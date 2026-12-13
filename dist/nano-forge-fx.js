@@ -1,5 +1,5 @@
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
-import {createNanoSalvageArt} from './nano-salvage-art.js';
+import {createNanoSalvageArt} from './nano-salvage-art.js?v=eclats-carbone';
 // Shared WebGPU/WebGL geometry: bounded instancing and no extra lights.
 export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAvailable=true,dropScale=1}={}){
  const root=new T.Group();root.name='Nanofabrication · plans et récupération';scene.add(root);
@@ -54,7 +54,7 @@ export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAva
    for(let i=bursts.length-1;i>=0;i--){const b=bursts[i];b.age+=dt;if(b.age>.65){bursts.splice(i,1);continue;}const u=b.age/.65;for(let j=0;j<8;j++){const a=j*.785+u*5,s=.01*(1-u)+.002;instance(swarm,swarm.count++,b.x*(1-u)+game.player.x*u+Math.cos(a)*.18*(1-u),b.y*(1-u)+((game.player.elevation||0)+1.1)*u,b.z*(1-u)+game.player.z*u+Math.sin(a)*.18*(1-u),s,s,s);}}
    swarm.instanceMatrix.needsUpdate=true;
   },
-  stats(){return{plans:plans.size,shards:salvage.count(),nanites:swarm.count,maxDraws:salvage.draws()+(swarm.count>0?1:0)+plans.size*5};},
+  stats(){return{plans:plans.size,shards:salvage.count(),fragments:salvage.fragmentCount(),nanites:swarm.count,maxDraws:salvage.draws()+(swarm.count>0?1:0)+plans.size*5};},
   dispose(){salvage.dispose();swarm.dispose();for(const g of plans.values())g.userData.dispose();plans.clear();root.removeFromParent();notice?.remove();for(const r of [steel,edge,glow,particleGeometry,baseGeometry,stemGeometry,caseGeometry,screenGeometry,ringGeometry])r.dispose();}
  };
 }

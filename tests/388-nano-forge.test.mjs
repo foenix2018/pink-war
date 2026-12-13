@@ -101,7 +101,7 @@ test('all combat chapter schematics are on real walkable ground, outside solid w
 });
 test('3D debris, nanite assembly and plan supports remain bounded and dispose without a renderer',()=>{
  const scene=new T.Scene(),g=fixture(),fx=createNanoForgeFX(T,{scene});g.nano.plans=[{id:'one',name:'Plan',x:4,y:0,z:0}];dropNanoSalvage(g,{x:4,z:0,tier:1});fx.handle({type:'nano-crafted',name:'Test',companion:'Gaby'});fx.update(g,.016);
- assert.equal(fx.stats().plans,1);assert.equal(fx.stats().shards,1);assert.equal(fx.stats().nanites,64);assert.ok(fx.stats().maxDraws<=9);g.nano.plans=[];fx.update(g,.016);assert.equal(fx.stats().plans,0);fx.dispose();assert.equal(scene.children.length,0);
+ assert.equal(fx.stats().plans,1);assert.equal(fx.stats().shards,1);assert.equal(fx.stats().nanites,64);assert.ok(fx.stats().maxDraws<=10);g.nano.plans=[];fx.update(g,.016);assert.equal(fx.stats().plans,0);fx.dispose();assert.equal(scene.children.length,0);
 });
 
 test('mission loading can read progression before the simulation is created',()=>{assert.equal(nanoSnapshot(undefined),null);assert.equal(nanoSnapshot(null),null);});

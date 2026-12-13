@@ -110,8 +110,34 @@ function build(T,form){
  return {geo,indicator};
 }
 
+// Ragged, low-profile fragments of sintered nano material, without glow.
+const MAX_FRAGMENTS=11;
+function makeNanoFragment(T){
+ const contour=[[-.92,-.22],[-.60,-.81],[.14,-.96],[.88,-.43],[.99,.23],[.25,.78],[-.77,.62]];
+ const heights=[.16,.31,.52,.24,.68,.26,.38];
+ const upper=contour.map(([x,z],i)=>[x*.79+.06,heights[i],z*.78-.02]);
+ const lower=contour.map(([x,z])=>[x,0,z]);
+ const peak=[-.12,.87,-.08],bottom=[0,0,0],verts=[],colors=[],tint=new T.Color();
+ function tri(a,b,c,paint){
+  tint.setHex(paint);verts.push(...a,...b,...c);
+  for(let i=0;i<3;i++)colors.push(tint.r,tint.g,tint.b);
+ }
+ for(let i=0;i<contour.length;i++){
+  const j=(i+1)%contour.length;
+  tri(peak,upper[j],upper[i],[0x343938,0x15181b,0x23282d,0x3e4547,0x191d21,0x282e2e,0x202426][i]);
+  tri(upper[i],lower[j],lower[i],i%3===0?0x454947:0x15191c);
+  tri(upper[i],upper[j],lower[j],i%2===0?0x2d3233:0x1c2023);
+  tri(bottom,lower[i],lower[j],0x111418);
+ }
+ const mesh=new T.BufferGeometry();
+ mesh.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+ mesh.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ mesh.computeVertexNormals();return mesh;
+}
+
 export function createNanoSalvageArt(T,parent,{dropScale=1}={}){
  const hull=new T.MeshStandardMaterial({vertexColors:true,metalness:.40,roughness:.6});
+ const carbon=new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.72});
  const status=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
  const setup=(geo,mat,name,capacity=CAPACITY)=>{
   const mesh=new T.InstancedMesh(geo,mat,capacity);
@@ -125,7 +151,8 @@ export function createNanoSalvageArt(T,parent,{dropScale=1}={}){
  // It is a status strip built into the object, not a floating rarity marker.
  const leds=setup(new T.BoxGeometry(.020,.004,.058),status,'Nanos · voyants de récupération');
  const cells=setup(build(T,'cell').geo,hull,'Nanos · cellules séparées',CAPACITY*4);
- const bodies=Object.values(models).map(v=>v.mesh),meshes=[...bodies,leds,cells];
+ const fragments=setup(makeNanoFragment(T),carbon,'Nanos · éclats noirs',CAPACITY*MAX_FRAGMENTS);
+ const bodies=Object.values(models).map(v=>v.mesh),meshes=[...bodies,leds,cells,fragments];
  const contact=createContactShadows(T,parent,CAPACITY,{name:'Nanos · ombres de contact',opacity:.8});
  const dummy=new T.Object3D(),led=new T.Object3D(),tint=new T.Color(),light=new T.Color();
  const poses=Array.from({length:CAPACITY},()=>({})),shadows=[];
@@ -173,6 +200,20 @@ export function createNanoSalvageArt(T,parent,{dropScale=1}={}){
      cells.setMatrixAt(cells.count,dummy.matrix);
      cells.setColorAt(cells.count++,tint.setRGB(wear,.94*wear,.91*wear));
     }
+    if(!player||Math.hypot(d.x-player.x,d.z-player.z)<24){
+     const n=1+state.pieces*2;
+     for(let j=0;j<n;j++){
+      const a=yaw+j*2.399963,drift=.5+.5*Math.sin(yaw*2.13+j*3.79);
+      const r=(.18+.23*drift)*k*(1-Math.min(.56,lift*3.8));
+      const size=(.016+.015*drift)*k;
+      dummy.position.set(d.x+Math.sin(a)*r,d.y+.003+lift*(.29+drift*.51)+(air?.07:0)+Math.abs(tip)*.024,d.z+Math.cos(a)*r);
+      dummy.rotation.set(tip*.38,a*1.7,tip*.2,'YXZ');
+      dummy.scale.set(size*(.88+.48*drift),size*(.40+.25*drift),size*(.74+.51*(1-drift)));dummy.updateMatrix();
+      fragments.setMatrixAt(fragments.count, dummy.matrix);
+      const dark=.68+.27*drift;
+      fragments.setColorAt(fragments.count++,tint.setRGB(dark,dark,dark));
+     }
+    }
     if(!air&&lift<.07&&(!player||Math.hypot(d.x-player.x,d.y-(player.elevation||0),d.z-player.z)<SHADOW_REACH)){
      const [w,b]=footprint[form],p=poses[shadows.length];
      Object.assign(p,{x:d.x,y:d.y+.007,z:d.z,w:w*k,d:b*k,yaw});shadows.push(p);
@@ -184,7 +225,8 @@ export function createNanoSalvageArt(T,parent,{dropScale=1}={}){
    contact.update(shadows);
   },
   count:()=>leds.count+cells.count,
-  draws:()=>bodies.filter(mesh=>mesh.count).length+(leds.count>0?1:0)+(cells.count>0?1:0)+(contact.mesh.count>0?1:0),
-  dispose(){contact.dispose();for(const mesh of meshes){mesh.dispose();mesh.geometry.dispose();mesh.removeFromParent();}hull.dispose();status.dispose();}
+  fragmentCount:()=>fragments.count,
+  draws:()=>bodies.filter(mesh=>mesh.count).length+(leds.count>0?1:0)+(cells.count>0?1:0)+(fragments.count>0?1:0)+(contact.mesh.count>0?1:0),
+  dispose(){contact.dispose();for(const mesh of meshes){mesh.dispose();mesh.geometry.dispose();mesh.removeFromParent();}hull.dispose();carbon.dispose();status.dispose();}
  };
 }
