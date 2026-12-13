@@ -23,6 +23,10 @@ scene.add(new T.HemisphereLight(0xe9edff,0x18202c,1.65));
 const key=new T.DirectionalLight(0xffdeef,2.65);key.position.set(-3,5,4);scene.add(key);
 const fill=new T.DirectionalLight(0x7bb9ff,1.15);fill.position.set(4,2,-3);scene.add(fill);
 const rim=new T.DirectionalLight(0xff70bd,1.7);rim.position.set(2,4,5);scene.add(rim);
+// The playable rigs face -Z. Light their fronts for inspection instead of
+// letting the ambient fill turn all the straps and carbon into silhouettes.
+const inspectionKey=new T.DirectionalLight(0xffeee0,2.25);inspectionKey.position.set(-2.2,3.8,-5);scene.add(inspectionKey);
+const inspectionFill=new T.DirectionalLight(0xd0e6ff,1.15);inspectionFill.position.set(3.2,1.9,-4);scene.add(inspectionFill);
 const base=new T.Mesh(new T.CylinderGeometry(.78,.87,.085,48),new T.MeshStandardMaterial({color:0x253040,metalness:.55,roughness:.5}));
 base.position.y=-1.13;scene.add(base);
 const baseRim=new T.Mesh(new T.TorusGeometry(.807,.009,7,48),new T.MeshBasicMaterial({color:0xf48ac7}));
@@ -441,6 +445,10 @@ async function initGalleryThumbStage(){
  const oppositeLight=new T.DirectionalLight(0x79baff,1.7);
  oppositeLight.position.set(4,1,-3);
  thumbScene.add(oppositeLight);
+ const frontLight=new T.DirectionalLight(0xffeee4,3.1);
+ frontLight.position.set(-2.6,4,-5.7);thumbScene.add(frontLight);
+ const frontFill=new T.DirectionalLight(0xcfe8ff,1.28);
+ frontFill.position.set(3.4,1.8,-4.7);thumbScene.add(frontFill);
  const accentLight=new T.DirectionalLight(0xfe69ba,1.7);
  accentLight.position.set(2,3,5);
  thumbScene.add(accentLight);
@@ -523,10 +531,10 @@ async function renderGalleryThumbnail(name){
    cam.updateMatrixWorld(true);
    selectedCamera=cam;
   }else if(actor.outfit){
-   centered.position.set(-center.x,-center.y,-center.z);
+   centered.position.set(-center.x,-center.y+size.y*.062,-center.z);
    stage.thumbPivot.scale.setScalar(1);
    stage.thumbPivot.rotation.set(0,0,0);
-   const cam=stage.portraitCamera,span=Math.max(size.y*1.14,size.x*1.20,.02),distance=Math.max(4,size.y*3);
+   const cam=stage.portraitCamera,span=Math.max(size.y*.94,size.x*1.16,.02),distance=Math.max(4,size.y*3);
    cam.left=-span/2;cam.right=span/2;cam.top=span/2;cam.bottom=-span/2;
    cam.position.set(distance*.21,distance*.06,-distance);cam.lookAt(0,0,0);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
    selectedCamera=cam;
