@@ -1,3 +1,4 @@
+import {parseGalleryOutfit,GALLERY_ENCOUNTERS} from './gallery-collection.js';
 import {shadowOverlay} from './shadow-reach-policy.js';
 import {installShadowReach} from './shadow-reach.js';
 import {createShadowControl,watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
@@ -12,7 +13,7 @@ const canvas = $('native-model'), viewer = $('viewer'), status = $('viewer-messa
 const arButton = $('ar-launch'), modelViewer = $('model');
 const renderer = new WebGPURenderer({canvas, antialias: !/iPhone|Android/i.test(navigator.userAgent), alpha: false, forceWebGL:true});
 const rendererReady=renderer.init().then(()=>installShadowReach(renderer));
-const galleryBuildVersion='2026-10-31-gab1-car14-communication-v2';
+const galleryBuildVersion='tenues-natives-1213';
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.22;
@@ -67,21 +68,41 @@ const enemyForms={'SPECTRE K-9':'spectre','R-11':'bulwark','SY-05':'synth','PO-0
 const surfaceMat=color=>new T.MeshStandardMaterial({color,metalness:.52,roughness:.47});
 function clearExports(){for(const u of exportUrls)URL.revokeObjectURL(u);exportUrls=[];}
 function setStatus(message){status.textContent=message;}
+const extraNames=new Set(['NOX-1','GHJU · CIVIL','LYLU · CIVIL',...GALLERY_ENCOUNTERS.map(e=>e.name)]);
 async function actualObject(name){
- if(name==='GHJU'||name==='LYLU'){
+ const outfit=parseGalleryOutfit(name);
+ if(outfit||name==='GHJU'||name==='LYLU'){
+  const hero=outfit?.hero??name;
   const [{characterForId},{createCharacterKit,createSoldier},{createSurfaceDetails},{buildGun},{installShadowUnit,applyShadowMaterials}] = await Promise.all([
    import('./characters.js'),import('./soldier.js'),import('./surfaces.js'),import('./weapons.js'),import('./shadow-unit-game.js')]);
-  const profile=characterForId(name.toLowerCase());
+  const profile=characterForId(hero.toLowerCase());
   const emblem=new T.Texture(),kit=createCharacterKit(emblem,createSurfaceDetails()),mats=palette(profile);
   if(typeof kit.setPalette==='function')kit.setPalette(profile.armor);
   const soldier=createSoldier(kit,()=>buildGun({mats,gloves:kit.gloves,sleeve:false,makeFlash:parent=>{const flash=new T.Object3D();parent.add(flash);return flash;}}),profile);
   applyShadowMaterials(kit,profile);
   installShadowUnit(soldier,profile);
   soldier.root.scale.setScalar(soldier.heightScale);
-  soldier.setWeapon(name==='GHJU'?7:6);
-  soldier.setLevel(1);
-  soldier.animate(0,false,0,0,0,.016,{preview:true});
-  return {root:soldier.root,animate:(t,dt)=>soldier.animate(t,false,0,0,0,dt,{preview:true}),source:'Rig et armure Shadow Unit du jeu',soldier,kit};
+  soldier.setWeapon(hero==='GHJU'?7:0);
+  soldier.setLevel(outfit?.level??1);
+  const flight={preview:true,unarmed:!!outfit};
+  const animate=(t,dt)=>soldier.animate(t,false,0,0,0,dt,flight);
+  animate(0,.016);
+  if(outfit){
+   const parts=soldier.shadowUnit;
+   const pending=outfit.level===6?[parts.ultimate.ready,parts.arm?.ready]:[parts.combat.ready,parts.helmet.faceReady];
+   let timer;
+   try{await Promise.race([Promise.allSettled(pending.filter(Boolean)),new Promise(resolve=>{timer=setTimeout(resolve,9000);})]);}
+   finally{clearTimeout(timer);}
+   const exact=outfit.level===6?parts.ultimate.visible:parts.combat.visible;
+   if(!exact){soldier.dispose();emblem.dispose();throw Error('Les pièces du modèle en jeu sont momentanément indisponibles. Réessaie.');}
+   animate(.12,.016);
+  }
+  return {root:soldier.root,animate,front:true,outfit,source:outfit?'Armure portée dans le jeu · '+outfit.name:'Rig et armure Shadow Unit du jeu',
+   soldier,kit,dispose(){soldier.root.removeFromParent();soldier.dispose();emblem.dispose();}};
+ }
+ if(extraNames.has(name)){
+  const {nativeGalleryExtra}=await import('./gallery-native-models.js');
+  const entry=await nativeGalleryExtra(T,name);if(entry)return entry;
  }
  if(name==='GAB-1'||name==='CAR-14'){
   const {createAICompanion}=await import('./ai-companions.js');
@@ -142,6 +163,17 @@ function repairMissingMaterials(root){
  });
  return repaired;
 }
+function visibleBounds(root){
+ const bounds=new T.Box3(),box=new T.Box3();
+ root.updateMatrixWorld(true);
+ root.traverseVisible(o=>{if((o.isMesh||o.isSkinnedMesh)&&o.geometry){
+  box.makeEmpty();
+  if(o.isSkinnedMesh){if(!o.boundingBox)o.computeBoundingBox();if(o.boundingBox)box.copy(o.boundingBox).applyMatrix4(o.matrixWorld);}
+  else{if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();if(o.geometry.boundingBox)box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);}
+  if(!box.isEmpty())bounds.union(box);
+ }});
+ return bounds;
+}
 function fitObject(root){
  if(!root?.traverse)throw Error('Le moteur ne fournit pas de scène 3D.');
  let meshes=0;root.traverse(o=>{if(o.isMesh||o.isSkinnedMesh)meshes++;});
@@ -150,7 +182,7 @@ function fitObject(root){
  // Invisible Gaby holograms must not shrink its default sphere on the pedestal.
  const hiddenHolo=root.getObjectByName?.('GAB-1 / optique vers projection')||root.getObjectByName?.('CAR-14 / optique vers projection');
  if(hiddenHolo&&hiddenHolo.parent)hiddenHolo.parent.remove(hiddenHolo);
- const bounds=new T.Box3().setFromObject(root);
+ const bounds=visibleBounds(root);
  if(hiddenHolo)root.add(hiddenHolo);
  if(bounds.isEmpty())throw Error('Géométrie sans dimensions.');
  const extent=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
@@ -216,10 +248,12 @@ function draw(now){
  requestAnimationFrame(draw);
 }
 function startDraw(){if(!running){running=true;previousTime=performance.now();requestAnimationFrame(draw);}}
-window.galleryClose=()=>{item?.stopSpeaking?.();if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;};
-window.galleryResetView=()=>{bearing=.45;elevation=.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
+window.galleryClose=()=>{item?.stopSpeaking?.();if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
+window.galleryAngle=(side='face')=>{bearing=(item?.front?Math.PI:0)+(side==='dos'?Math.PI:side==='profil'?Math.PI/2:.30);elevation=.12;zoom=item?.outfit?3.65:4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
+window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+.45;elevation=.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryToggleRotation=()=>{autoRotate=!autoRotate;$('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';};
-window.galleryBuild=async name=>{
+window.galleryBuild=async(name,{keepAngle=false}={})=>{
+ const previous={bearing,elevation,zoom,autoRotate};
  window.galleryClose();const token=++requestId;
  setStatus('Chargement du modèle actif · '+galleryBuildVersion+'…');
  arButton.disabled=true;modelViewer.hidden=true;canvas.hidden=false;
@@ -243,7 +277,9 @@ window.galleryBuild=async name=>{
       const option=document.createElement('option');option.value=value;option.textContent=label;return option;
     }));
    }}
-  bearing=name==='BR-11'?.30:.45;elevation=name==='BR-11'?.10:.16;zoom=4.1;groundTick=5;
+  if(keepAngle){({bearing,elevation,zoom,autoRotate}=previous);}
+  else{bearing=(entry.front?Math.PI:0)+(name==='BR-11'?.30:.45);elevation=name==='BR-11'?.10:.16;zoom=entry.outfit?3.65:4.1;if(entry.outfit)autoRotate=false;}
+  $('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';groundTick=5;
   setStatus(entry.source+' · '+count+' maillages'+(repaired?' · '+repaired+' matériaux réparés':'')+' · glisser pour tourner, pincer pour zoomer.');
   arButton.disabled=false;startDraw();
  }catch(e){if(token!==requestId)return;setStatus('Échec '+galleryBuildVersion+' · '+name+' : '+(e.message||e)+' · '+String(e.stack||'').slice(0,520));arButton.disabled=true;console.error('Galerie Pink Wars',name,e);}
@@ -289,7 +325,7 @@ window.galleryAR=async()=>{
    const exportRoot=new T.Group();
    // Explicitly locate the weapon holder: its userData.weaponModels contains all cached gun models.
    const weaponRoots=new Set();
-   if(active.name==='GHJU'||active.name==='LYLU')active.root.traverse(node=>{
+   if(active.soldier)active.root.traverse(node=>{
     if(Array.isArray(node.userData?.weaponModels)){
      // Do not exclude the holder: its direct children include both gloves.
      for(const weapon of node.userData.weaponModels)weaponRoots.add(weapon);
@@ -327,20 +363,20 @@ window.galleryAR=async()=>{
    });
    if(!exportRoot.children.length)throw Error('Aucun maillage compatible avec USDZ');
    // A character export must never contain an oversized weapon or stage prop.
-   if(active.name==='GHJU'||active.name==='LYLU'){
+   if(active.soldier){
     const rejects=[];
     for(const mesh of exportRoot.children){const b=new T.Box3().setFromObject(mesh),sz=b.getSize(new T.Vector3());if(sz.x>2.5||sz.y>3.2||sz.z>2.5)rejects.push(mesh);}
     for(const mesh of rejects)exportRoot.remove(mesh);
     if(!exportRoot.children.length)throw Error('Export AR : aucun maillage de personnage après filtrage');
    }
    // Normalize the AR snapshot to the character's actual height, not the hidden weapons' dimensions.
-   if(active.name==='GHJU'||active.name==='LYLU'){
+   if(active.soldier){
     const bounds=new T.Box3().setFromObject(exportRoot),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
-    if(size.y>.01){const scale=(active.name==='GHJU'?1.7:1.8)/size.y;for(const mesh of exportRoot.children){mesh.position.sub(center).multiplyScalar(scale);mesh.scale.multiplyScalar(scale);}}
+    if(size.y>.01){const scale=((active.outfit?.hero??active.name)==='GHJU'?1.7:1.8)/size.y;for(const mesh of exportRoot.children){mesh.position.sub(center).multiplyScalar(scale);mesh.scale.multiplyScalar(scale);}}
    }
    const bytes=await new USDZExporter().parseAsync(exportRoot,{maxTextureSize:1024});
    inspectionHands?.dispose();inspectionHands=null;
-   if(active.soldier){active.soldier.gun.visible=true;active.soldier.freeHand.visible=true;}
+   if(active.soldier){active.soldier.gun.visible=!active.outfit;active.soldier.freeHand.visible=!active.outfit;}
    const url=URL.createObjectURL(new Blob([bytes],{type:'model/vnd.usdz+zip'}));exportUrls.push(url);modelViewer.setAttribute('ios-src',url);
    // Quick Look opens from the second direct user gesture, after conversion.
   }else{
@@ -356,7 +392,7 @@ window.galleryAR=async()=>{
  }catch(e){arReady=false;setStatus('AR '+active.name+' : '+(e.message||e)+' · '+String(e.stack||'').slice(0,350));}
  finally{
   inspectionHands?.dispose();
-  if(active.soldier){active.soldier.gun.visible=true;active.soldier.freeHand.visible=true;}
+  if(active.soldier){active.soldier.gun.visible=!active.outfit;active.soldier.freeHand.visible=!active.outfit;}
   arPoseLocked=false;
   arButton.disabled=!item;
  }
@@ -422,15 +458,16 @@ async function renderGalleryThumbnail(name){
  let actor=null;
  try{
   actor=await actualObject(name);
+  stage.thumbRenderer.setSize(actor.outfit?384:224,actor.outfit?384:224,false);
   repairMissingMaterials(actor.root);
   actor.animate?.(0.12,.016);
   actor.root.updateMatrixWorld(true);
-  const box=new T.Box3().setFromObject(actor.root);
+  const box=visibleBounds(actor.root);
   if(box.isEmpty())throw Error('Modèle vide : '+name);
   const size=box.getSize(new T.Vector3());
   const center=box.getCenter(new T.Vector3());
   const isPerson=name==='GHJU'||name==='LYLU';
-  const isPortrait=isPerson||Object.hasOwn(enemyForms,name)||name==='REC-01'||name==='SE-03'||name==='SE-04';
+  const isPortrait=isPerson||name==='NOX-1'||name.endsWith(' · CIVIL')||Object.hasOwn(enemyForms,name)||name==='REC-01'||name==='SE-03'||name==='SE-04';
   const centered=new T.Group();
   centered.add(actor.root);
   stage.thumbPivot.add(centered);
@@ -485,12 +522,20 @@ async function renderGalleryThumbnail(name){
    cam.lookAt(0,0,0);
    cam.updateMatrixWorld(true);
    selectedCamera=cam;
+  }else if(actor.outfit){
+   centered.position.set(-center.x,-center.y,-center.z);
+   stage.thumbPivot.scale.setScalar(1);
+   stage.thumbPivot.rotation.set(0,0,0);
+   const cam=stage.portraitCamera,span=Math.max(size.y*1.14,size.x*1.20,.02),distance=Math.max(4,size.y*3);
+   cam.left=-span/2;cam.right=span/2;cam.top=span/2;cam.bottom=-span/2;
+   cam.position.set(distance*.21,distance*.06,-distance);cam.lookAt(0,0,0);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+   selectedCamera=cam;
   }else{
    // Weapons and companion spheres retain the full-object shot.
    const scale=2.1/Math.max(size.x,size.y,size.z,.02);
    centered.position.set(-center.x,-center.y,-center.z);
    stage.thumbPivot.scale.setScalar(scale);
-   stage.thumbPivot.rotation.y=name==='GAB-1'||name==='CAR-14'?.35:.10;
+   stage.thumbPivot.rotation.y=actor.front?Math.PI:(name==='GAB-1'||name==='CAR-14'?.35:.10);
    stage.thumbCamera.position.set(1.22,.50,3.45);
    stage.thumbCamera.lookAt(0,0,0);
   }
@@ -512,10 +557,11 @@ function applyGalleryThumbnail(img,src){
  if(holder)holder.dataset.state='ready';
 }
 async function processGalleryThumbnails(){
- if(galleryThumbBusy)return;
+ if(galleryThumbBusy||!viewer.hidden)return;
  galleryThumbBusy=true;
  try{
   while(galleryThumbQueue.length){
+   if(!viewer.hidden)break;
    const name=galleryThumbQueue.shift();
    galleryThumbQueued.delete(name);
    const waiters=galleryThumbWaiters.get(name);

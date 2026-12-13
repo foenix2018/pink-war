@@ -242,5 +242,5 @@ export function makePrimeArt(T,scene,{low=false}={}){
    }
   }
  }
- return {root,chamber,door,update};
+ return {root,chamber,door,model,update};
 }
