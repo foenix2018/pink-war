@@ -1,3 +1,4 @@
+import {STATION_ROOM_COLLIDERS} from './m01bis-station-rooms-plan.js';
 import {INFRA_FOOTPRINTS} from './m01bis-civil-infra-plan.js';
 import {YARD_EVAC,STREET_EVAC,HANGAR_EVAC} from './m01bis-lived-in-plan.js';
 import {CC0_VEHICLES} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
@@ -6,6 +7,7 @@ export const START=Object.freeze({x:-2.1,z:19.1,yaw:-.06});
 export const COLLIDERS=Object.freeze([
   ...YARD_EVAC,...HANGAR_EVAC,
   ...INFRA_FOOTPRINTS.yard,...INFRA_FOOTPRINTS.hangar,
+  ...STATION_ROOM_COLLIDERS,
   [-18.1,10.1,.19,15.25],[18.1,10.1,.19,15.25],[0,25.9,18.2,.225],
   [-10.9,2.84,9.1,.325],[10.9,2.84,9.1,.325],[-3,2.75,1.55,.43],[3,2.75,1.55,.43],
   [-14.4,-4.95,.18,8.2],[14.4,-4.95,.18,8.2],[-7.99,-13,6.52,.185],[7.99,-13,6.52,.185],
