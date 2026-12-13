@@ -4,7 +4,7 @@ import {configureUnit} from './ligne9-mission.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
 import {towerBlocks} from './m02bis-tower.js?v=quai-1';
 import {ArenaGame} from './game-logic.js';
-import {createM02Extension} from './m02-extension.js';
+import {createM02Extension} from './m02-extension.js?v=fronts-1';
 import {createEnemyFactory} from './enemies.js';
 import {MARKET_PROPS,STREET_PROPS,STREET_PATROL} from './m02bis-world.js?v=quai-1';
 import {createM02Street} from './m02-street.js';

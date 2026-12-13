@@ -11,6 +11,8 @@ export const M01BIS_MATERIAL_PROFILES=Object.freeze({
   redSteel:{maps:['vesper-paint_diff_512.jpg','rusty_painted_metal_normal_512.jpg','rusty_painted_metal_rough_512.jpg'],tint:0xa64e56,repeat:1.61,rough:.86,relief:.28},
   brushed:{maps:['vesper-steel_diff_512.jpg','rusty_painted_metal_normal_512.jpg','rusty_painted_metal_rough_512.jpg'],tint:0x989d9a,repeat:1.49,rough:.72,relief:.14},
   clinicResin:{maps:cc('concrete_floor'),tint:0x71899a,repeat:.81,rough:.84,relief:.18},
+  towerConcrete:{maps:cc('concrete_floor'),tint:0x85939d,repeat:.73,rough:.69,relief:.16},
+  vaultConcrete:{maps:cc('concrete_floor'),tint:0x64757c,repeat:.92,rough:.81,relief:.17},
   tile:{maps:ligne9('worn_tile_floor'),tint:0xc5c7be,repeat:1,rough:.91,relief:.29},
   wood:{made:'wood',tint:0xd3b298,repeat:1.34,rough:.87,relief:.39},
   paper:{made:'paper',tint:0xf0d6aa,repeat:2.5,rough:.99,relief:.14},
@@ -26,6 +28,8 @@ export function m01bisSurfaceFamily(name){
   if(/^Acier peint/.test(name))return 'redSteel';
   if(/^Acier brossé/.test(name))return 'brushed';
   if(/^Résine minérale · sol continu des Épars/.test(name))return 'clinicResin';
+  if(name==='Carrelage technique · granit de la tour')return 'towerConcrete';
+  if(name==='Carrelage technique · dalles de salle serveur')return 'vaultConcrete';
   if(/^Carrelage/.test(name))return 'tile';
   if(/^Bois/.test(name))return 'wood';
   if(/^Papier/.test(name))return 'paper';
