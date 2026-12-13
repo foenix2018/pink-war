@@ -290,7 +290,7 @@ export function dropNanoSalvage(game,enemy){
  if(!Number.isFinite(floor)||floor< -40)return;
  if(n.drops.length>=64)n.drops.shift();
  const landed=floor>=y-DROP_CLEARANCE;
- const d={id:++n.serial,x,y:landed?floor:y,z,value,form:enemy.form,until:game.time+180,landed,fallSpeed:0};
+ const d={id:++n.serial,x,y:landed?floor:y,z,value,form:enemy.form,elite:!!enemy.elite,until:game.time+180,landed,fallSpeed:0};
  n.drops.push(d);game.event('nano-drop',{...d});
 }
 export function placeNanoPlan(game,point){

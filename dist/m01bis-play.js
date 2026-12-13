@@ -31,7 +31,7 @@ import {createPinkWarsTouch} from './level2-input.js?v=feel-1';
 import {createStationRange} from './m01bis-range.js?v=feel-1';
 import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback.js';
 import {createM01NanoLoot} from './m01bis-nano-loot.js';
-import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-n1-1';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-nano-3d';
 import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=feel-1';
 import {mountCombatHud} from './combat-hud.js';
 import {ArenaGame,starterWeaponIndex,traceEnemyHit} from './game-logic.js';
@@ -937,7 +937,7 @@ async function boot(){
   for(let i=1;i<=steps;i++){const f=i/steps;if(!placementOpen(from.x+(to.x-from.x)*f,from.z+(to.z-from.z)*f,flags))return false;}
   return true;
  }
- const nanoFX=createNanoForgeFX(T,{scene,camera,workshopAvailable:false,dropScale:1.55});
+ const nanoFX=createNanoForgeFX(T,{scene,camera,workshopAvailable:false,dropScale:1.15});
  const navGuide=makeM01Guide((x,z,flags)=>canOccupy(x,z,.29,...flags));
  function showGuide(now,active){
   const stopped=stage===5&&!groupeComplete||stage===23&&!archiveComplete||gateField()&&!fieldControl();

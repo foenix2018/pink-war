@@ -42,7 +42,7 @@ import {linesFor,lineSeconds,logFor,ENDING} from './m07-story.js';
 import {softCube,softEnough} from './soft-pieces.js';
 import {createM07Hud} from './m07-hud.js?v=2';
 import {configureNanoForge,discoverNanoBlueprint,nanoSnapshot} from './nano-forge.js';
-import {createNanoForgeFX} from './nano-forge-fx.js';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-nano-3d';
 
 const params = new URLSearchParams(globalThis.location?.search ?? '');
 if(params.has('debug'))document.body.classList.add('m07-debug');

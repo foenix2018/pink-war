@@ -46,7 +46,7 @@ import {terminalItems,isWeaponOptionPart} from './workshop-terminal-catalog.js?v
 import {loadTerminalWeapons} from './workshop-terminal-models.js?v=terminal-integre-1';
 import {createBakedHero} from './workshop-terminal-baked.js?v=terminal-plat-1';
 import {createFlatTerminalView} from './workshop-terminal-flat.js?v=terminal-plat-1';
-import {createNanoForgeFX} from './nano-forge-fx.js';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-nano-3d';
 import {ARMOR_STAGES} from './armor-progression.js';
 import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=armor-compact-1';
 import {createRefugeSuitService,suitServiceAvailability} from './refuge-suit-service.js';
