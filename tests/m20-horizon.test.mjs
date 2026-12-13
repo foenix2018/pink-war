@@ -34,5 +34,5 @@ test('the main sky follows the active camera before the dawn dome is repositione
  const art=readFileSync(new URL('../dist/m20-art.js',import.meta.url),'utf8');
  const render=art.slice(art.indexOf('update(t,dt,camera,player)'));
  assert.match(render,/if\(camera\)placeSkyDome\(sky,camera\)/);
- assert.ok(render.indexOf('placeSkyDome(sky,camera)')<render.indexOf('updateDawnWeather(weather)'));
+ assert.ok(render.indexOf('placeSkyDome(sky,camera)')<render.indexOf('updateDawnWeather(weather,camera)'));
 });

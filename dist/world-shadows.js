@@ -51,7 +51,8 @@ export function createWorldShadows(T,{scene,renderer,light,profile={},direction=
   light.castShadow=shadowMaps;contacts.visible=enabled;
   for(const source of extraLights)source.castShadow=shadowMaps;
   const y=Number(focus.elevation)||0,texel=budget.span/budget.size,x=Math.round(focus.x/texel)*texel,z=Math.round(focus.z/texel)*texel;
-  light.target.position.set(x,y,z);light.position.set(x+direction.x,y+direction.y,z+direction.z);
+  const dir=light.userData.pwDynamicDirection??direction;
+  light.target.position.set(x,y,z);light.position.set(x+dir.x,y+dir.y,z+dir.z);
   const moved=Math.hypot(x-lastFocus.x,z-lastFocus.z,y-lastFocus.y)>(profile.shadowMoveThreshold??.3);
   const needsPeriodicRefresh=revision===null||revision!==lastRevision;
   if(shadowMaps&&(force||lastEnabled!==shadowMaps||time<lastMap||moved||(needsPeriodicRefresh&&time-lastMap>=1/budget.hz))){

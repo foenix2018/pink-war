@@ -23,7 +23,7 @@ import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {frameDelta} from './frame-timing.js';
-import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
+import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js?v=soleil-20';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {rendererBackend,rendererLabel} from './renderer-policy.js';
 import {createSupplyPickup} from './power-props.js';
@@ -58,7 +58,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m20-layout.js?v=m20-prime-arena-v2';
-import {createM20Art} from './m20-art.js?v=veille-schiste-2';
+import {createM20Art} from './m20-art.js?v=soleil-20';
 import {createM20Mission} from './m20-mission.js?v=rondes-4';
 import {linesFor,farewellLine,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-convergence-v2';
 
@@ -294,7 +294,7 @@ async function openEpilogue(){
  $('m20-film').hidden=false;
  audioReady();setScreenMusic('paused',20);ambience?.pause?.();cityBed?.mute();comms.clear();
  try{
-  const {createM20Film}=await import('./m20-film-controller.js');
+  const {createM20Film}=await import('./m20-film-controller.js?v=soleil-20');
   if(token!==filmToken)return;
   film=createM20Film(T,{compact:low()||navigator.maxTouchPoints>1,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
    gear:{ghju:readNanoProfile('ghju').equippedSuit,lylu:readNanoProfile('lylu').equippedSuit},

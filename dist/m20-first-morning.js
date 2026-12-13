@@ -1,3 +1,4 @@
+import {VEILLE_SUN,attachVeilleSolarHalo} from './m20-solar-halo.js';
 import {attachCloudFallback,placeSkyDome} from './campaign-cloud-sky.js';
 import {morningFacadeTier,planMorningFacade,facadePose,facadeGlassGeometry} from './m20-morning-facades.js';
 import {buildMorningFixtures} from './m20-morning-roof-fixtures.js';
@@ -8,7 +9,7 @@ import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {Assembly,matrix} from './geo.js';
 import {solveChain} from './hero-posing.js';
 import {ease} from './m20-post-credits-rules.js';
-import {DAWN_PHOTO} from './m20-dawn-cradle.js';
+import {DAWN_PHOTO,DAWN_PHOTO_ROTATION} from './m20-dawn-cradle.js?v=soleil-20';
 import {installPinkWarsSoldier} from './level2-player.js';
 export const MORNING_DURATION=45.4;
 export const MORNING_CREDITS_END=54.8;
@@ -138,14 +139,15 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
  for(let i=0;i<6;i++)box(steel,2.15+i*1.89,-4.74,-19.49,.045,.47,.050);
  a.build(out);for(const q of a.items)q.geometry.dispose();geo.push(...a.meshes.map(o=>o.geometry));
  const rim=new T.HemisphereLight(0xffe6d4,0x9aa9be,1.80);scene.add(rim);
- const sun=new T.DirectionalLight(0xffd4ae,2.61);sun.position.set(-11,6,-17);scene.add(sun);
+ const sun=new T.DirectionalLight(0xffd4ae,2.61);sun.position.fromArray(VEILLE_SUN);scene.add(sun);
+ const solarHalo=attachVeilleSolarHalo(T,{root:scene,sun,compact});
  const sky=new T.Mesh(new T.SphereGeometry(325,32,14),basic(0xffffff,{side:T.BackSide,depthWrite:false,fog:false}));geo.push(sky.geometry);sky.renderOrder=-50;sky.visible=false;sky.frustumCulled=false;scene.add(sky);
  const clouds=attachCloudFallback(T,scene,'epilogue',{low:compact,light:sun.position.toArray()});applyExteriorAtmosphere(T,scene,'epilogue',{sky,photo:true});
  let disposed=false,photo=false,players=[],t=0,st=morningAt(0);
  const photoReady=new T.TextureLoader().loadAsync(new URL(DAWN_PHOTO,import.meta.url).href).then(photoMap=>{
   if(disposed){photoMap.dispose();return;}
   photoMap.colorSpace=T.SRGBColorSpace;photoMap.repeat.x=-1;photoMap.offset.x=1;photoMap.updateMatrix();tex.push(photoMap);
-  clouds.dispose();sky.material.map=photoMap;sky.material.needsUpdate=true;sky.rotation.y=1.44;sky.visible=true;photo=true;
+  clouds.dispose();sky.material.map=photoMap;sky.material.needsUpdate=true;sky.rotation.y=DAWN_PHOTO_ROTATION;sky.visible=true;photo=true;
  }).catch(()=>{});
  const actors=Promise.all(['ghju','lylu'].map(async id=>{
   const g=await installPinkWarsSoldier(T,scene,id);
@@ -183,7 +185,7 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
   t=Math.min(MORNING_CREDITS_END,t+Math.max(0,dt||0));st=morningAt(t);
   const close=ease(4,17,t),wide=reduced?0:st.retract, angle=reduced?.28:.58-close*1.43+.75*ease(32.4,36,t)+wide*.38;
   const eye=[Math.sin(angle)*(3.76-close*.83)+5.2*wide,1.62+wide*4.4,2.52-close*.92+wide*6.92];
-  if(camera){camera.position.fromArray(eye);camera.fov=45+wide*6;camera.lookAt(wide*.75,1.38-wide*1.35,-1.80-wide*6.2);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);if(sky.visible)placeSkyDome(sky,camera);}
+  if(camera){camera.position.fromArray(eye);camera.fov=45+wide*6;camera.lookAt(wide*.75,1.38-wide*1.35,-1.80-wide*6.2);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);if(sky.visible)placeSkyDome(sky,camera);solarHalo.update({haze:st.city?.83:0,core:st.city?.82:0},camera);}
   const contact=ease(35.4,37.4,t)*(1-ease(40.9,42.4,t)),regard=ease(7.5,14,t)*(1-ease(21.3,25.9,t));
   for(const [i,p] of players.entries()){
    const m=p.model,s=i?1:-1;const root=m.root;
@@ -223,6 +225,6 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
   return st;
  }
  return {scene,ready:Promise.all([actors,photoReady,childReady]),tick,stats:()=>({time:t,actors:players.length,photo,traffic:vehicles.length,children:children.length,roofTiles:roof.tiles,roofTriangles:roof.triangles,roofFixtures,detailedFacades,facadePanes,city:st.city,credits:st.credit,done:st.done}),dispose(){
-  disposed=true;clouds.dispose();roof.dispose();releaseChildren();players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
+  disposed=true;solarHalo.dispose();clouds.dispose();roof.dispose();releaseChildren();players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
  }};
 }

@@ -1,5 +1,8 @@
+import {VEILLE_SUN,veilleSolarState,attachVeilleSolarHalo} from './m20-solar-halo.js';
 import {buildCampaignCloudSky} from './campaign-cloud-sky.js';
 export const DAWN_PHOTO='./assets/cc0-m20-env/vesper-aurore.webp';
+// Panoramic source brightest around u=.565; turn that patch toward the shared solar vector.
+export const DAWN_PHOTO_ROTATION=2.33;
 export const DAWN_HEADING=Object.freeze({elevation:12,rose:0xff7cac,ice:0x79dfff});
 const smooth=(a,b,t)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u);};
 export function dawnShot(time){
@@ -15,10 +18,12 @@ export function dawnWeatherBeat(farewell={},epilogue={}){
  return {active:time>0,time};
 }
 export function attachDawnWeather(T,{sky,scene,sun,textures,compact,alive=()=>true}){
- const dawn=buildCampaignCloudSky(T,scene,'epilogue',{low:compact,light:[-132,32,-110],surface:true});dawn.repeat.x=-1;dawn.offset.x=1;dawn.updateMatrix();textures.push(dawn);
+ const dawn=buildCampaignCloudSky(T,scene,'epilogue',{low:compact,light:VEILLE_SUN,surface:true});dawn.repeat.x=-1;dawn.offset.x=1;dawn.updateMatrix();textures.push(dawn);
  const oldFog=scene.fog?.color.clone(),fogTint=new T.Color(0xb7a3a8),oldDensity=scene.fog?.density;
  const oldSun=sun.color.clone(),sunTint=new T.Color(0xffc28d),base=sun.intensity;
- const oldPosition=sun.position.clone(),rimPosition=new T.Vector3(-132,32,-110);
+ const oldPosition=sun.position.clone().sub(sun.target.position),rimPosition=new T.Vector3(...VEILLE_SUN);
+ const direction=oldPosition.clone();sun.userData.pwDynamicDirection=direction;
+ const halo=attachVeilleSolarHalo(T,{root:sky.parent,sun,compact});
  // Blend to a real exposure on the same sphere budget. Reuse the mission fog
  // and directional light to keep the valley colour, shadow direction and sky in agreement.
  const dome=new T.Mesh(sky.geometry,new T.MeshBasicMaterial({map:dawn,side:T.BackSide,transparent:true,
@@ -31,21 +36,24 @@ export function attachDawnWeather(T,{sky,scene,sun,textures,compact,alive=()=>tr
   if(!alive()){tex.dispose();return;}
   tex.colorSpace=T.SRGBColorSpace;tex.repeat.x=-1;tex.offset.x=1;tex.updateMatrix();textures.push(tex);
   dome.material.map=tex;dome.material.toneMapped=false;dome.material.needsUpdate=true;
-  dome.rotation.y=1.44;photo=true;
+  dome.rotation.y=DAWN_PHOTO_ROTATION;photo=true;
  }).catch(()=>{});
- function dawnWeather({active,time}){
-  const t=active?smooth(0,7.1,time):0;
+ function dawnWeather({active,time},camera){
+  const solar=veilleSolarState(active,time),t=solar.light;
   dome.position.copy(sky.position);dome.scale.copy(sky.scale).multiplyScalar(.985);
   dome.visible=active;dome.material.opacity=smooth(0,5.2,active?time:0);
   sun.color.copy(oldSun).lerp(sunTint,t*.68);sun.intensity=base+t*.57;
-  sun.position.copy(oldPosition).lerp(rimPosition,t*.68);
+  direction.copy(oldPosition).lerp(rimPosition,t);
+  sun.position.copy(sun.target.position).add(direction);
+  halo.update(solar,camera);
   if(oldFog){
    scene.fog.color.copy(oldFog).lerp(fogTint,t*.66);
    if(Number.isFinite(oldDensity))scene.fog.density=oldDensity*(1-t*.15);
   }
  }
  dawnWeather.ready=ready;
- dawnWeather.dispose=()=>{dome.removeFromParent();dome.material.dispose();};
+ dawnWeather.dispose=()=>{halo.dispose();delete sun.userData.pwDynamicDirection;dome.removeFromParent();dome.material.dispose();};
+ dawnWeather.haloStats=halo.stats;
  dawnWeather.stats=()=>({photo,active:dome.visible,blend:dome.material.opacity,fogDensity:scene.fog?.density??null});
  return dawnWeather;
 }
