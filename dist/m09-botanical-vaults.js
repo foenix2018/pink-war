@@ -237,13 +237,24 @@ export function createM09BotanicalVaults(T,parent,{low=false}={}){
   }
   for(const s of [-1,1]){
    bar(area,metal,P(t,s*sideDistance,.51),P(t+.018,s*(sideDistance-.23),2.21),.074);
-   for(let j=0;j<7;j++){
-    const u=t+(j-3)*.008,H=3.63-.23*Math.sin(j), w=s*(4.27+j*.105);
-    const a=P(u,w,H),b=P(u-.011,w+Math.sin(j)*.42,H-1.11-(j%3)*.38);
-    bar(area,web,a,b,.027,.014);
-    for(let k=1;k<=(low?3:4);k++){
-     const v=mix(a,b,k/(low?3:4)),yaw=k*2.39+i,r=.36+rnd()*.23;
-     leaf(area,v,[v[0]+Math.cos(yaw)*r,v[1]-.08,v[2]+Math.sin(yaw)*r],.164,greens[k%4],yaw);
+   // Creepers run along the steel knee, then bend under their own weight.
+   // Their anchor and direction come from the same rib as the structure.
+   const knee=P(t,s*(sideDistance-.255),2.52),shoulder=P(t,s*3.8,3.98);
+   const count=low?5:7;
+   for(let j=0;j<count;j++){
+    const anchor=(j+.45)/count*.84+.08,base=mix(knee,shoulder,anchor);
+    const fall=Math.min(base[1]-P(t,0,1.63)[1],.49+.63*rnd()+.32*(j%3===0)),profile=rnd()*TAU;
+    let last=base;
+    for(let k=1;k<=4;k++){
+     const v=k/4,offset=.085*Math.sin(profile+k*.91)*v;
+     const n=[base[0]+dx/D*offset-dz/D*s*.15*v,base[1]-fall*v,base[2]+dz/D*offset+dx/D*s*.15*v];
+     twig(area,last,n,.014*(1-v*.62),.010*(1-v*.69));
+     const yaw=profile+k*2.39,r=(.12+rnd()*.155)*(1-v*.33);
+     const petiole=[n[0]+Math.cos(yaw)*r*.23,n[1]-.015,n[2]+Math.sin(yaw)*r*.23];
+     if(!low)twig(area,n,petiole,.006,.003);
+     leaf(area,low?n:petiole,[n[0]+Math.cos(yaw)*r,n[1]-.07-r*.14,n[2]+Math.sin(yaw)*r],r*.49,greens[(k+j+i)%3],yaw,j%3===1?'lance':'heart');
+     if(!low&&k===1&&j%3===2)flowerHead(area,n,.059,profile);
+     last=n;
     }
     vines++;
    }

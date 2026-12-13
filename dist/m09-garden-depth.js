@@ -184,11 +184,34 @@ export function createHangingGardens(T,root,materials,{low=false}={}){
    if(j%2===0)tuft(leaf,px,y+.08,pz,1.36,1.48,1.62,a);
   }
  }
- const meshes=[];let elements=0,triangles=0;
+ const elements=Array.from(bin.values()).reduce((n,s)=>n+s.length,0);
+ // Preserve both green tones in one mobile batch via vertex colour.
+ if(low){
+  const packed=[];
+  for(const m of [leaf,sprig]){
+   for(const g of bin.get(m)||[]){
+    const data=new Float32Array(g.attributes.position.count*3);
+    for(let i=0;i<data.length;i+=3){data[i]=m.color.r;data[i+1]=m.color.g;data[i+2]=m.color.b;}
+    packed.push({g,data});
+   }
+   bin.delete(m);
+  }
+  const total=packed.reduce((n,{g})=>n+(g.index?.count??g.attributes.position.count),0);
+  const colours=new Float32Array(total*3);let offset=0;
+  for(const {g,data} of packed){
+   const index=g.index?.array;
+   if(index)for(const i of index){colours.set(data.subarray(i*3,i*3+3),offset);offset+=3;}
+   else{colours.set(data,offset);offset+=data.length;}
+  }
+  const merged=merge(packed.map(({g})=>g));merged.setAttribute('color',new T.BufferAttribute(colours,3));
+  leaf.color.setHex(0xffffff);leaf.vertexColors=true;
+  bin.set(leaf,[merged]);for(const {g} of packed)g.dispose();
+ }
+ const meshes=[];let triangles=0;
  for(const [m,source] of bin){
-  const g=merge(source),mesh=new T.Mesh(g,m);mesh.name='Jardins / sous-faces cultivées et tours d’eau';
+  const g=source.length===1&&source[0].hasAttribute('color')?source[0]:merge(source),mesh=new T.Mesh(g,m);mesh.name='Jardins / sous-faces cultivées et tours d’eau';
   mesh.receiveShadow=false;mesh.userData.noWorldShadow=true;root.add(mesh);meshes.push(mesh);
-  elements+=source.length;triangles+=g.attributes.position.count/3;source.forEach(s=>s.dispose());
+  triangles+=g.attributes.position.count/3;source.forEach(s=>{if(s!==g)s.dispose();});
  }
  return {dispose(){for(const mesh of meshes){mesh.removeFromParent();mesh.geometry.dispose();}own.forEach(m=>m.dispose());foliage.dispose();},
   stats:()=>({troughs:plan.length,creepers,understory,towers:CULTURE_TOWERS.length,seals,planterFeeds,shades,elements,batches:meshes.length,triangles})};
