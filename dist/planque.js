@@ -31,7 +31,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=cerisier-1';
+import {loadHideoutArt} from './hideout-art.js?v=ouverture-2';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-versant-v1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-versant-v1';
@@ -176,20 +176,21 @@ async function boot(){
   renderer.onDeviceLost=()=>stopRefugeRender('Le moteur graphique a été interrompu.');
   renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio(graphics,devicePixelRatio,innerWidth,innerHeight));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
   const allowMaps=g=>(!g.phone||g.iosUltra)&&g.shadows&&!['low','performance'].includes(g.artQuality);let mapProfile=graphics;
-  const localMaps=()=>localShadowMapsAllowed(mapProfile,savedQuality);
-  renderer.pwLocalShadowBudget=true;let mapsAllowed=allowMaps(graphics);renderer.shadowMap.enabled=mapsAllowed&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;
+  const localMaps=()=>!safeRefuge&&localShadowMapsAllowed(mapProfile,savedQuality);
+  renderer.pwLocalShadowBudget=true;let mapsAllowed=allowMaps(graphics),mapsWarmed=!stagedRefuge;renderer.shadowMap.enabled=mapsWarmed&&mapsAllowed&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;
   scene=new T.Scene();scene.fog=new T.FogExp2(0x443b36,.0035);environment();
-  scene.add(new T.HemisphereLight(0xd1dde3,0x59483f,1.15));const sun=new T.DirectionalLight(0xffe1be,2.25);sun.position.set(0,13,7);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.setScalar(graphics.iosUltra?512:1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.5,far:56});sun.shadow.bias=-.0006;sun.shadow.intensity=.38;scene.add(sun,sun.target);
+  scene.add(new T.HemisphereLight(0xd1dde3,0x59483f,1.15));const sun=new T.DirectionalLight(0xffe1be,2.25);sun.position.set(0,13,7);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.setScalar(stagedRefuge?512:1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.5,far:56});sun.shadow.bias=-.0006;sun.shadow.intensity=.38;scene.add(sun,sun.target);
   let lastShadowScan=-Infinity;const shadowCadence=createRefugeShadowCadence({mobile:graphics.iosUltra});let managedShadows=!!graphics.hubUltra;
   syncRefugeShadows=(g,immersive=!!vr?.active)=>{
    if(g){mapProfile=g;mapsAllowed=allowMaps(g);managedShadows=refugeMacUltra=!!g.hubUltra;}
-   sun.castShadow=renderer.shadowMap.enabled=(mapsAllowed||localMaps())&&shadowsEnabled();
+   sun.castShadow=renderer.shadowMap.enabled=!safeRefuge&&(mapsWarmed||immersive)&&(mapsAllowed||localMaps())&&shadowsEnabled();
    const automatic=immersive;
    renderer.shadowMap.autoUpdate=sun.shadow.autoUpdate=automatic;
    shadowCadence.reset();
    if(sun.castShadow)renderer.shadowMap.needsUpdate=sun.shadow.needsUpdate=true;
   };
   refreshRefugeShadowMaps=()=>{
+   if(!mapsWarmed&&!safeRefuge&&firstFrameDone&&moving){mapsWarmed=true;syncRefugeShadows();}
    if(vr?.active||!sun.castShadow||renderer.frameBudget?.stats?.().shadowsSuppressed)return;
    const transfer=armorTransferBusy(),player=game?.player;
    // One small cached atlas follows the active part of the refuge on iOS.
@@ -217,7 +218,7 @@ async function boot(){
    scene.add(portraitFill,portraitFill.target);
   }
   overview=new T.OrthographicCamera(-15,15,15,-15,.05,230);overview.position.set(37,34,96);overview.lookAt(0,-2.4,20);visit=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);drone=new T.PerspectiveCamera(58,innerWidth/innerHeight,.05,190);frameDrone();portrait=new T.PerspectiveCamera(40,innerWidth/innerHeight,.025,180);third=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);camera=overview;
-  art=await loadHideoutArt(T,{webgpu:!!renderer.backend?.isWebGPUBackend,displayOutfits:false,deferExterior:true,hero:characterId,onProgress:progress,macCompact:refugeMacEconomy||refugeMacUltra,iosUltra:!!graphics.iosUltra,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;navigation=createHideoutNavigation(art.layout);
+  art=await loadHideoutArt(T,{webgpu:!!renderer.backend?.isWebGPUBackend,displayOutfits:false,deferExterior:true,deferShowcase:stagedRefuge,hero:characterId,onProgress:progress,macCompact:refugeMacEconomy||refugeMacUltra,iosUltra:!!graphics.iosUltra,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;navigation=createHideoutNavigation(art.layout);
   installNoxTable(art.layout,noxStatus(profile).found);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
   loungeMedia=createHideoutLoungeMedia(T,{low:lowImmersion});art.root.add(loungeMedia.root);
@@ -266,7 +267,12 @@ async function boot(){
   applyFitnessProfile();setView(startup.startInFirstPerson?'visit':fromMission?'third':params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');
   updatePlayerCamera();refreshExteriorSky();progress(.97,'Premier affichage du refuge…');
   await renderRefuge();if(renderStopped)return;
-  firstFrameDone=true;ready=true;$('loading').hidden=true;setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromMission?(civilMode?'Retour au sas AEGIS. La tenue est indisponible ; réessaie au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
+  firstFrameDone=true;ready=true;$('retry').hidden=true;$('loading').hidden=true;
+  if(stagedRefuge&&!safeRefuge)setTimeout(()=>{if(!renderStopped&&!leaving)void art.startShowcase();},850);
+  // A retry prioritizes recovery; the decorative catalog can still load
+  // once the user has left the startup screen and entered the apartment.
+  if(stagedRefuge&&safeRefuge)setTimeout(()=>{if(!renderStopped&&!leaving)void art.startShowcase();},3500);
+  setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromMission?(civilMode?'Retour au sas AEGIS. La tenue est indisponible ; réessaie au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
   if(!stagedRefuge&&civilMode&&rig)void nanoChambers.store(characterId,armorLevel).catch(error=>console.warn('Capsule '+characterId,error));
  }catch(error){console.error('La Planque',error);stopRefugeRender(error?.message||'Le refuge n’a pas pu s’ouvrir.');}
 }
@@ -1140,13 +1146,16 @@ async function renderRefuge(){
  if(renderer.renderAsync)await renderer.renderAsync(scene,camera);
  else renderer.render(scene,camera);
 }
+function exposeRefugeRecovery(){
+ const retry=$('retry');retry.hidden=false;retry.textContent='ROUVRIR EN MODE LÉGER';
+ retry.onclick=()=>location.assign(refugeRecoveryURL(location.href));
+}
 function stopRefugeRender(reason){
  if(renderStopped)return;
  renderStopped=true;ready=false;renderer?.setAnimationLoop(null);
  try{saveCurrent();}catch{}
  $('loading').hidden=false;progress(0,reason);
- const retry=$('retry');retry.hidden=false;retry.textContent='ROUVRIR EN MODE LÉGER';
- retry.onclick=()=>location.assign(refugeRecoveryURL(location.href));
+ exposeRefugeRecovery();
 }
 function frame(now){
  if(pending||!game||renderStopped)return;
@@ -1261,4 +1270,5 @@ function vrFrame(now,xrFrame){
 }
 
 window.addEventListener('pagehide',e=>{if(!e.persisted){stopNoxVoice();refugeShadowCoverage?.dispose();loungeMedia?.dispose();robotWorkshop?.dispose();noxBench?.dispose();}});
-void boot();
+const recoveryWait=setTimeout(()=>{if(!ready&&!renderStopped&&!safeRefuge)exposeRefugeRecovery();},14000);
+void boot().finally(()=>clearTimeout(recoveryWait));
