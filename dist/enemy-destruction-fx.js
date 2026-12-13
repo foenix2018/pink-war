@@ -19,6 +19,23 @@ export function enemyDamageStage(hp,maxHp){
 export function robotDeathDuration(form='stalker'){
  return form==='probe'?.40:['sentinel','se04'].includes(form)?.86:['brute','bulwark'].includes(form)?.70:.54;
 }
+// Nominal chassis envelopes, not HP or damage. The live world transform
+// then captures elite scale, encounter scale and variants of the same model.
+const BLAST_GABARIT=Object.freeze({
+ probe:[.43,.30],scuttler:[.63,.65],seer:[.83,.96],
+ synth:[.96,1.05],spectre:[1.04,1.10],listener:[1.04,1.10],
+ bulwark:[1.26,1.18],brute:[1.46,1.44],se04:[1.58,1.63],sentinel:[1.88,2.38]
+});
+export function robotBlastProfile(form='stalker',worldScale=1){
+ const [nominal,center]=Object.hasOwn(BLAST_GABARIT,form)?BLAST_GABARIT[form]:[1,1.15];
+ const scale=Number.isFinite(worldScale)&&worldScale>0?Math.max(.45,Math.min(2.4,worldScale)):1;
+ const power=Math.max(.24,Math.min(2.65,nominal*scale));
+ return {power,center:center*scale,radius:3.8*power,
+  density:Math.max(.26,Math.min(1,.17+.56*power)),
+  sparks:Math.round(4+10*power),chunks:Math.round(3+8*power),
+  duration:.72+.25*Math.min(2,power)};
+}
+
 // Knock-back of the chassis on the killing hit (m/s along the shot, lift in m/s, tumble in rad).
 export function robotKnockback(form='stalker'){
  if(form==='probe')return {speed:7.5,lift:1.2,tumble:2.6,chunks:7};
@@ -125,17 +142,18 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   burst.push({kind,x,y,z,size,life,age:0,xv,yv,zv,floor,impact,angle:rnd()*Math.PI*2,spin:(rnd()-.5)*18});
  }
  // Everything that leaves the chassis at once: flash, ring, sparks and plating thrown along (dx,dz).
- function rupture(x,y,z,floor,dx,dz,power=1,count=10,impact=null){
-  push('flash',x,y,z,2.1*power,.11);if(Number.isFinite(floor))push('ring',x,floor+.04,z,3.4*power,.32);
+ function rupture(x,y,z,floor,dx,dz,profile,impact=null){
+  const {power, sparks: countSparks, chunks: count}=profile,spread=Math.sqrt(power);
+  push('flash',x,y,z,2.1*power,.11*profile.duration);if(Number.isFinite(floor))push('ring',x,floor+.04,z,3.4*power,.32*profile.duration);
   const n=low?Math.ceil(count*.55):count;
   for(let i=0;i<n;i++){
    const a=rnd()*Math.PI*2,side=1.6+rnd()*3.4,along=2.5+rnd()*5.5;
-   push('chunk',x+(rnd()-.5)*.4,y+(rnd()-.3)*.7,z+(rnd()-.5)*.4,.7+rnd()*1.3,1.5+rnd()*.9,
-     dx*along+Math.cos(a)*side,2.2+rnd()*4.6,dz*along+Math.sin(a)*side,floor,impact);
+   push('chunk',x+(rnd()-.5)*.4*power,y+(rnd()-.3)*.7*power,z+(rnd()-.5)*.4*power,(.7+rnd()*1.3)*spread,(1.5+rnd()*.9)*profile.duration,
+     (dx*along+Math.cos(a)*side)*spread,(2.2+rnd()*4.6)*spread,(dz*along+Math.sin(a)*side)*spread,floor,impact);
   }
-  for(let i=0;i<(low?6:14);i++){
+  for(let i=0;i<(low?Math.ceil(countSparks*.46):countSparks);i++){
    if(particles.length>=budget)break;
-   particles.push({kind:'spark',x,y,z,xv:dx*(3+rnd()*7)+(rnd()-.5)*6,yv:1.5+rnd()*5,zv:dz*(3+rnd()*7)+(rnd()-.5)*6,life:.3+rnd()*.4,age:0,size:.11+rnd()*.06,angle:rnd()*6.28});
+   particles.push({kind:'spark',x,y,z,xv:(dx*(3+rnd()*7)+(rnd()-.5)*6)*spread,yv:(1.5+rnd()*5)*spread,zv:(dz*(3+rnd()*7)+(rnd()-.5)*6)*spread,life:(.3+rnd()*.4)*profile.duration,age:0,size:(.11+rnd()*.06)*spread,angle:rnd()*6.28});
   }
  }
  for(const mesh of [smoke,sparks,arcs]){mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh);}
@@ -217,11 +235,15 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
     soundFaultAt.set(e.id,elapsed+(stage.stage===4?.70:1.15)+rnd()*.22);
   }
  }
- function kill(model,{id=null,form='stalker',x,y,z,groundY=null,from=null}={}){
+ function kill(model,{id=null,form:modelForm,x,y,z,groundY=null,from=null}={}){
   if(!model)return;
   if(id!==null){timers.delete(id);soundFaultAt.delete(id);}
+  const form=modelForm||model.userData?.form||'stalker';
+  const world=model.getWorldScale?.(anchorScratch)||model.scale;
+  const scale=world?Math.cbrt(Math.abs(world.x*world.y*world.z)):1;
+  const profile=robotBlastProfile(form,scale);
   const p=model.position,kb=robotKnockback(form),record={
-   model,form,age:0,duration:robotDeathDuration(form),
+   model,form,profile,age:0,duration:robotDeathDuration(form),
    x:Number.isFinite(x)?x:p.x,z:Number.isFinite(z)?z:p.z,
    y:Number.isFinite(groundY)?groundY:tracksSurface?surfaceAt(p.x,p.z,p.y):p.y,
    startY:p.y,initialX:model.rotation.x,initialZ:model.rotation.z,
@@ -241,10 +263,9 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   model.position.set(record.x,record.startY,record.z);
   deaths.push(record);
   electricBurst({form,x:record.x,z:record.z,elevation:record.startY,yaw:model.rotation.y||0},low?5:9,.12,model);
-  const heavy=form==='sentinel'||form==='brute'||form==='bulwark';
-  rupture(record.x,record.startY+(form==='probe'?.3:heavy?1.5:1.15),record.z,record.y,dx,dz,heavy?1.35:form==='probe'?.75:1,kb.chunks);
+  rupture(record.x,record.startY+profile.center,record.z,record.y,dx,dz,profile);
   while(deaths.length>limit){
-   const old=deaths.shift();scene.remove(old.model);
+   const old=deaths.shift();old.model.removeFromParent();
   }
  }
  // Scripted mission props keep their authored collapse; add the same falling debris and audio
@@ -253,9 +274,9 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   const {x,y,z,form='synth'}=event;
   if(![x,y,z].every(Number.isFinite))return false;
   const floor=Number.isFinite(groundY)?Math.min(y,groundY):y;
-  const kb=robotKnockback(form),heavy=robotFailureCategory(form)==='SENTINEL'||robotFailureCategory(form)==='BRUTE';
-  rupture(x,y,z,floor,0,0,heavy?1.35:1,kb.chunks);
-  explosions.spawn({x,y,z,groundY:floor,radius:heavy?2.45:1.55});
+  const profile=robotBlastProfile(form,event.elite?1.3:1);
+  rupture(x,y,z,floor,0,0,profile);
+  explosions.spawn({x,y,z,groundY:floor,radius:profile.radius*.48,density:profile.density,duration:profile.duration});
   sound('blast',{id:event.id,x,y,z,form});
   return true;
  }
@@ -277,7 +298,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    if(Number.isFinite(d.y)&&height<=d.y){
     height=d.y;
     if(!d.landed){
-     d.landed=true;push('ring',d.x,d.y+.04,d.z,1.8,.22);
+     d.landed=true;push('ring',d.x,d.y+.04,d.z,1.8*d.profile.power,.22*d.profile.duration);
      for(let n=0;n<(low?2:5);n++)emit('spark',d.x,d.y+.15,d.z,.09);
     }
     d.vy=0;
@@ -293,23 +314,22 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
      electricBurst(origin,low?Math.max(2,Math.round(cue.count*.58)):cue.count,.12,d.model);
    }
    if(tracksSurface&&(!Number.isFinite(d.y)||!d.landed)&&d.age>=Math.max(d.duration+.30,1.9)){
-    scene.remove(d.model);deaths.splice(i,1);continue;
+    d.model.removeFromParent();deaths.splice(i,1);continue;
    }
    if(d.age<d.duration||tracksSurface&&!d.landed){
     if(d.age>.15&&rnd()<delta*(low?8:14)){
-      emit('smoke',d.x,d.model.position.y+1,d.z,.5);
+      emit('smoke',d.x,d.model.position.y+d.profile.center*.84,d.z,.5*d.profile.power);
       electricBurst(origin,low?2:4,.10,d.model);
     }
    }else{
     electricBurst(origin,low?8:16,.17,d.model);
     powerEyes(d.model,.035);
-    const size=d.form==='sentinel'?7.2:['brute','bulwark'].includes(d.form)?5.0:flying?3.0:3.8;
-    explosions.spawn({x:d.x,y:d.y+.7,z:d.z,radius:size});
-    sound('blast',{id:d.seed,x:d.x,y:d.y+.7,z:d.z,form:d.form});
-    rupture(d.x,d.y+.5,d.z,d.y,d.dx*.3,d.dz*.3,size/3.8,Math.round(robotKnockback(d.form).chunks*.8),{id:d.seed,form:d.form,hits:0,nextAt:0});
-    push('scorch',d.x,d.y+.03,d.z,size*.62,9);
-    for(let n=0;n<(low?5:11);n++)emit('spark',d.x,d.y+.7,d.z,.12);
-    scene.remove(d.model);deaths.splice(i,1);
+    const profile=d.profile,originY=d.y+Math.min(1.05,.56*profile.power);
+    explosions.spawn({x:d.x,y:originY,z:d.z,groundY:d.y,radius:profile.radius,density:profile.density,duration:profile.duration});
+    sound('blast',{id:d.seed,x:d.x,y:originY,z:d.z,form:d.form});
+    rupture(d.x,originY,d.z,d.y,d.dx*.3,d.dz*.3,{...profile,chunks:Math.round(profile.chunks*.8)},{id:d.seed,form:d.form,hits:0,nextAt:0});
+    push('scorch',d.x,d.y+.03,d.z,profile.radius*.62,9*profile.duration);
+    d.model.removeFromParent();deaths.splice(i,1);
    }
   }
   for(let i=particles.length-1;i>=0;i--){
@@ -362,12 +382,12 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   explosions.update(delta);
  }
  function reset(){
-  for(const d of deaths)scene.remove(d.model);deaths.length=0;
+  for(const d of deaths)d.model.removeFromParent();deaths.length=0;
   timers.clear();soundFaultAt.clear();particles.length=0;burst.length=0;smoke.count=sparks.count=arcs.count=0;flashes.count=rings.count=chunks.count=scorches.count=0;elapsed=0;
   explosions.dispose();explosions=createGrenadeExplosionV4(T,scene,blastOptions);
  }
  function dispose(){
-  for(const d of deaths)scene.remove(d.model);deaths.length=0;timers.clear();soundFaultAt.clear();particles.length=0;
+  for(const d of deaths)d.model.removeFromParent();deaths.length=0;timers.clear();soundFaultAt.clear();particles.length=0;
   explosions.dispose();
   for(const m of [smoke,sparks,arcs,flashes,rings,chunks,scorches])scene.remove(m);burst.length=0;
   chunkGeo.dispose();flashMat.dispose();ringMat.dispose();chunkMat.dispose();scorchMat.dispose();ringTex.dispose();
