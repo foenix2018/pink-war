@@ -1,4 +1,4 @@
-import {attachCollapsedIsland} from './m01bis-collapse.js?v=ilot-1';
+import {attachCollapsedIsland} from './m01bis-collapse.js?v=ilot-2';
 import {attachShopFitout} from './m01bis-shop-fitout.js?v=boutique-usage-1';
 import {attachAnnexCare} from './m01bis-annex-care.js?v=annexe-soins-1';
 import {attachM01StationRooms} from './m01bis-station-rooms.js?v=caserne-operationnelle-1';
@@ -43,7 +43,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=ilot-1';
+import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=ilot-2';
 import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbereBegins} from './m01bis-cerbere-config.js';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 

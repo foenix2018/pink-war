@@ -2,15 +2,30 @@ import {limb,merge} from './geo.js';
 import {COLLAPSE_EDGES,COLLAPSE_GUIDES} from './m01bis-collapse-plan.js';
 
 const tints={
- aggregate:0x777879, face:0x918b80, underside:0x606067, pale:0xafa79b,
- clinker:0x68584e, rust:0x715249, iron:0x46454a, galvanized:0x828580,
+ aggregate:0x4a423f, face:0x5b5048, underside:0x3c3537, pale:0x806f60,
+ clinker:0x514139, rust:0x61463a, iron:0x46454a, galvanized:0x828580,
  black:0x302f2f, amber:0xe9a971
 };
 
+function concreteGrain(T,low){
+ if(typeof document==='undefined')return null;
+ const n=low?64:128,canvas=document.createElement('canvas');canvas.width=canvas.height=n;
+ const ctx=canvas.getContext('2d');if(!ctx)return null;
+ const data=ctx.createImageData(n,n);
+ let seed=812;
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const i=(y*n+x)*4,k=rand(),wave=Math.sin(6.28318530718*(x*3+y*2)/n)*Math.cos(6.28318530718*(y*3-x)/n);
+  const v=216+wave*11+23*k-(k<.12?96*rand():0);
+  data.data.set([v,v-3,v-6,255],i);
+ }
+ ctx.putImageData(data,0,0);
+ const map=new T.CanvasTexture(canvas);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=low?2:4;return map;
+}
 export function attachCollapsedIsland(T,parent,{low=false}={}){
  const root=new T.Group();root.name='Cour06 / îlot effondré et accès au viaduc';parent.add(root);
  const materials=[
-  new T.MeshStandardMaterial({roughness:.92,vertexColors:true,flatShading:true}),
+  new T.MeshStandardMaterial({roughness:.92,vertexColors:true,flatShading:true,map:concreteGrain(T,low)}),
   new T.MeshStandardMaterial({roughness:.57,metalness:.40,vertexColors:true}),
   new T.MeshStandardMaterial({roughness:.38,vertexColors:true,emissive:0xffb875,emissiveIntensity:.39})
  ];
@@ -20,7 +35,7 @@ export function attachCollapsedIsland(T,parent,{low=false}={}){
   if(g.index){const non=g.toNonIndexed();g.dispose();g=non;}
   const count=g.attributes.position.count, rgb=new Float32Array(count*3), c=new T.Color(tints[key]);
   for(let i=0;i<count;i+=3){
-   const tone=key==='amber'?1:.81+rng()*.30;
+   const tone=key==='amber'?1:.90+rng()*.19;
    for(let j=0;j<3;j++)rgb.set([c.r*tone,c.g*tone,c.b*tone],3*(i+j));
   }
   batch[kind].push([g,rgb]);
@@ -28,7 +43,14 @@ export function attachCollapsedIsland(T,parent,{low=false}={}){
  function mesh(v,indices){
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(indices.flatMap(i=>v[i]),3));
-  g.computeVertexNormals();return g;
+  g.computeVertexNormals();
+  const pos=g.attributes.position,norm=g.attributes.normal,uv=new Float32Array(pos.count*2);
+  for(let i=0;i<pos.count;i++){
+   const a=Math.abs(norm.getX(i)),b=Math.abs(norm.getY(i)),c=Math.abs(norm.getZ(i));
+   const u=a>b&&a>c?pos.getZ(i):pos.getX(i),v=b>=a&&b>=c?pos.getZ(i):pos.getY(i);
+   uv.set([u*.74,v*.74],i*2);
+  }
+  g.setAttribute('uv',new T.BufferAttribute(uv,2));return g;
  }
  function box(c,x,y,z,w,h,d,k=0,a=0){
   const g=new T.BoxGeometry(w,h,d);if(a)g.rotateY(a);add(g.translate(x,y,z),c,k);
@@ -54,7 +76,7 @@ export function attachCollapsedIsland(T,parent,{low=false}={}){
   add(mesh(pts,idx),key);add(mesh(pts,cap),key==='clinker'?'clinker':'face');
  }
  function slab(f,kind){
-  const W=f.hx*.77,D=f.hz*.71,h=kind==='nez'?1.26:kind==='parement'?.89:.48,
+  const W=f.hx*.77,D=f.hz*.71,h=kind==='nez'?.72:kind==='parement'?.63:.45,
         thick=kind==='nez'?.39:.27;
   const outline=[[-W,-D],[-W,D*.64],[-.44*W,D],[.03*W,D*.79],[.30*W,D*.97],[W,D*.58],[W,-.73*D],[.31*W,-D]];
   const top=([x,z])=>.35+h*(.62-.37*x/W-.46*z/D);
