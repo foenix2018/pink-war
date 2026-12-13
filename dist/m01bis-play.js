@@ -1,3 +1,4 @@
+import {attachGreenhouseEntrance} from './m01bis-greenhouse-entry.js?v=1';
 import {removeOldArchiveCanopy} from './m01bis-archives-porch.js?v=1';
 import {m01LoadDeadline,preloadM01Route,m01SceneryVisibility,IncompleteM01RouteError} from './m01bis-preload.js?v=1';
 import {attachM01Edges} from './m01bis-edge.js?v=continuite-1';
@@ -831,7 +832,7 @@ async function boot(){
     if(/^Cabine10_/.test(o.name))liftDeck.push([o,o.position.y]);
    });
    if(!greenhouseLeaves.length||!liftLeaves.length||!liftDeck.length)throw Error('Éléments cinématiques du monte-charge manquants');
-   const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});finishGreenhouse(T,building,{low:profile.artQuality==='low'});
+   const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});finishGreenhouse(T,building,{low:profile.artQuality==='low'});attachGreenhouseEntrance(T,building,liveOptions);
    await Promise.all([materials.ready,patina]);
    attachM01LivedIn(T,building,'greenhouse',liveOptions);
    scene.add(building);greenhouseModel=building;greenhouseReady=true;
