@@ -1,4 +1,5 @@
-import {attachCollapsedIsland} from './m01bis-collapse.js?v=ilot-2';
+import {attachWestRoad} from './m01bis-road-wear.js?v=chaussee-1';
+import {attachCollapsedIsland} from './m01bis-collapse.js?v=chaussee-1';
 import {attachShopFitout} from './m01bis-shop-fitout.js?v=boutique-usage-1';
 import {attachAnnexCare} from './m01bis-annex-care.js?v=annexe-soins-1';
 import {attachM01StationRooms} from './m01bis-station-rooms.js?v=caserne-operationnelle-1';
@@ -695,6 +696,7 @@ async function boot(){
      attachM01LivedIn(T,building,'west',liveOptions);
      attachShopFitout(T,building,liveOptions).name='Boutique06_Usage';
      attachCollapsedIsland(T,building,liveOptions).name='Cour06_Ilot';
+     const roadFinish=attachWestRoad(T,building,liveOptions);void roadFinish.ready;
      westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});westReady=true;
    })().catch(error=>{
      westFailed=true;console.error('Boutique ouest / chargement',error);

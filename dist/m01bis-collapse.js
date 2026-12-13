@@ -3,7 +3,7 @@ import {COLLAPSE_EDGES,COLLAPSE_GUIDES} from './m01bis-collapse-plan.js';
 
 const tints={
  aggregate:0x4a423f, face:0x5b5048, underside:0x3c3537, pale:0x806f60,
- clinker:0x514139, rust:0x61463a, iron:0x46454a, galvanized:0x828580,
+ clinker:0x674b3e, mortar:0x70655a, stone:0x635b57, darkchip:0x393433, rust:0x61463a, iron:0x46454a, galvanized:0x828580,
  black:0x302f2f, amber:0xe9a971
 };
 
@@ -126,11 +126,35 @@ export function attachCollapsedIsland(T,parent,{low=false}={}){
   return g;
  }
  for(const spec of COLLAPSE_EDGES)mount(spec.id,spec.x,0,spec.z,()=>slab(spec,spec.id));
+ // Graded runout: long flakes next to the impact, mortar, brick cores and fine angular loose stone.
+ // Shared locally clustered positions keep the paved circulation lane readable.
+ function brick(x,z,w,h,d){
+  const turn=rng()*6.28,ca=Math.cos(turn),sa=Math.sin(turn);
+  const p=(u,v,y)=>[x+ca*u-sa*v,.009+y,z+sa*u+ca*v];
+  const base=[p(-.52*w,-.47*d,0),p(.5*w,-.45*d,0),p(.46*w,.45*d,0),p(-.49*w,.47*d,0)];
+  const crown=[p(-.46*w,-.42*d,.86*h),p(.48*w,-.39*d,h),p(.29*w,.40*d,.73*h),p(-.41*w,.45*d,.91*h)];
+  const v=base.concat(crown);
+  add(mesh(v,[0,4,1,1,4,5,1,5,2,2,5,6,2,6,3,3,6,7,3,7,0,0,7,4,4,7,5,5,7,6]),'clinker');
+  const a=crown[0],b=crown[3];const patch=[[a[0],a[1]+.009,a[2]],[b[0],b[1]+.008,b[2]],
+    p(-.15*w,.34*d,.915*h),p(-.13*w,-.29*d,.95*h)];
+  add(mesh(patch,[0,1,2,0,2,3]),'mortar');
+ }
  mount('Traînée de gravats',0,0,0,()=>{
-  for(let i=0;i<(low?43:91);i++){
-   const x=18.40+rng()*20.45,z=-90.20-rng()*3.92;
-   const size=.07+rng()*.31;
-   shard(x,.015,z,size,.041+rng()*.13,size*(.58+rng()*.65),i%5?'aggregate':'clinker',rng()-.50);
+  const accum=[[20.6,-91.21,2.2,1.26],[25.7,-91.56,2.65,1.50],[31.68,-92.35,2.52,1.66],[37.81,-92.76,2.55,1.58]];
+  for(const [x0,z0,w,d] of accum)for(let i=0;i<(low?17:34);i++){
+   const a=rng()*6.28318530718,r=rng()**.88;
+   const x=x0+w*r*Math.cos(a),z=z0+d*r*Math.sin(a),pick=rng();
+   if(z>-89.87||x>40.25)continue;
+   const scale=(1-r)*.65+.35;
+   if(pick<.22){
+    const l=(.15+rng()*.25)*scale;brick(x,z,l,.065+rng()*.071,l*(.56+rng()*.38));
+   }else if(pick<.40){
+    const l=(.25+rng()*.48)*scale;
+    shard(x,.008,z,l,.035+rng()*.076,l*(.31+rng()*.33),rng()<.4?'mortar':'aggregate',rng()-.35);
+   }else{
+    const l=(.048+rng()*.28)*scale;
+    shard(x,.008,z,l,.025+rng()*.095,l*(.55+rng()*.78),rng()<.28?'darkchip':'stone',rng()-.5);
+   }
   }
  });
  for(const [x,z] of COLLAPSE_GUIDES)mount('Projecteur du sas',x,2.77,z,guide);
