@@ -481,7 +481,7 @@ body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
  }
  .pw-mobile-skills-grid{display:grid;grid-template-columns:repeat(4, minmax(0,1fr));gap:5px}
  .pw-mobile-skill{width:51px;display:grid;justify-items:center;gap:5px;text-align:center}
- .pw-mobile-skill>span{display:block;font:650 8px/1.1 system-ui;white-space:nowrap}
+ .pw-mobile-skill>span{display:block;font:650 9px/1.05 system-ui;letter-spacing:0;white-space:normal;width:100%}
  .pw-mobile-skill [data-pw-skill-slot]{display:grid;place-items:center;width:45px;height:44px;position:relative}
  body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-skills [data-pw-skill-slot]>button:not([hidden]){
   position:relative!important;inset:auto!important;margin:0!important;padding:0!important;
@@ -500,7 +500,7 @@ body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
  body.pw-immersion-hud .pw-hud.pw-gear-open :is(.pw-mobile-combat,.pw-mobile-charge){display:none!important}
 }
 @media(pointer:coarse) and (max-width:340px){
- .pw-mobile-skill{width:47px}.pw-mobile-skill>span{font-size:7.5px}
+ .pw-mobile-skill{width:47px}.pw-mobile-skill>span{font-size:8px}
  .pw-mobile-skills-grid{gap:3px}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:540px){
