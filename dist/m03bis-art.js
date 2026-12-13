@@ -1,3 +1,4 @@
+import {hardwareDisplay} from './hardware-display.js';
 import {createM03bisAnnexFacade} from './m03bis-annex-facade.js';
 import {createM03bisFactoryMotion} from './m03bis-factory-motion.js';
 import {createM03bisFreight} from './m03bis-freight.js';
@@ -466,7 +467,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
         sheltered.unit.add(gem);
         gem.scale.setScalar(.32);
         gem.position.set(...sheltered.led);
-      } else if (it.log && !it.id.startsWith('doc-')) { const screen=new T.MeshBasicMaterial({map:signTex(['ARCHIVES','HORS RÉSEAU'],{bg:'#071820',fg:'#a7e9e4',w:256,h:128}),toneMapped:false});const stand=createFunctionalProp(T,'terminal',{w:.58,d:.5,h:1.28,low,M:{...M,glass:screen}});g.add(stand); }
+      } else if (it.log && !it.id.startsWith('doc-')) { const screen=new T.MeshBasicMaterial({map:hardwareDisplay(T,'helix'),toneMapped:false});const stand=createFunctionalProp(T,'terminal',{w:.58,d:.5,h:1.28,low,M:{...M,glass:screen}});g.add(stand); }
       else if (it.id.startsWith('doc-')) { const stand=createFunctionalProp(T,'terminal',{w:.52,d:.45,h:1.25,low,M});g.add(stand);const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
       let control=null;
       if(["alimentation", "balise", "transfo", "barriere", "treuil", "arrimage", "chaine"].includes(it.id)){

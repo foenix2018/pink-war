@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../dist/vendor/three.webgpu.min.js';
+import {buildVioletBolt,violetStormPulse} from '../dist/violet-storm-bolt.js';
+import {createDistantStormTrace} from '../dist/local-atmosphere-fx.js';
+
+const anchor=[[88,74,-105],[91,66,-104],[84,59,-102],[93,50,-101],[91,40,-99],[96,25,-95]];
+const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<1e-8);
+test('the new world bolt keeps the old anchors, varies by cycle and has finite forked rays',()=>{
+ const full=buildVioletBolt(anchor,{seed:2});
+ assert.deepEqual(full,buildVioletBolt(anchor,{seed:2}));
+ assert.notDeepEqual(full,buildVioletBolt(anchor,{seed:3}));
+ assert.equal(full[0].kind,'stem');
+ assert.equal(full.filter(p=>p.kind==='branch').length,10);
+ assert.ok(full.some(p=>p.kind==='twig'));
+ assert.ok(full[0].width>full[1].width);
+ for(const a of anchor)assert.ok(full[0].points.some(p=>near(a,p)));
+ for(const p of full)assert.ok(p.points.flat().every(Number.isFinite));
+ for(const b of full.filter(p=>p.kind==='branch'))assert.ok(full[0].points.some(a=>near(a,b.points[0])));
+ const budget=paths=>paths.reduce((sum,p)=>sum+2*(p.points.length-1),0);
+ assert.ok(budget(full)<1024);
+ assert.ok(budget(buildVioletBolt(anchor,{low:true}))<250);
+});
+test('M11 replaces the old trace with one purplish world mesh, not a second flash or light',()=>{
+ const root=new T.Scene(),flashes=[],fx=createDistantStormTrace(T,root,anchor,{onFlash:p=>flashes.push(p)});
+ const [group]=root.children,[mesh]=group.children;
+ assert.equal(group.children.length,1);
+ assert.ok(mesh.isMesh&&!mesh.isLine);
+ assert.equal(mesh.material.depthTest,true);
+ assert.equal(mesh.material.depthWrite,false);
+ assert.equal(mesh.material.forceSinglePass,true);
+ assert.equal(mesh.material.blending,T.AdditiveBlending);
+ const {data}=mesh.material.map.image;
+ assert.ok(data[4*128+2]>data[4*128]);
+ assert.ok(data[4*128]>data[4*128+1]);
+ fx.update(9.8,{reduced:true});assert.equal(group.visible,false);assert.equal(flashes.length,0);
+ fx.update(9.8,{reduced:false});assert.equal(group.visible,true);assert.equal(flashes.length,1);
+ const first=mesh.geometry;assert.ok(first.getAttribute('position').count>150);
+ fx.update(10.03);assert.equal(mesh.geometry,first);assert.equal(flashes.length,1);
+ fx.update(10.39);assert.equal(group.visible,false);
+ fx.update(42.8);assert.notEqual(mesh.geometry,first);assert.equal(flashes.length,2);
+ fx.dispose();assert.equal(root.children.length,0);
+});
+test('the pulse has a visible leader and no lingering glow or invalid opacity',()=>{
+ assert.equal(violetStormPulse(-.01),0);
+ assert.equal(violetStormPulse(0),0);
+ assert.ok(violetStormPulse(.028)>violetStormPulse(.43));
+ assert.ok(violetStormPulse(.43)>violetStormPulse(.77));
+ assert.equal(violetStormPulse(.78),0);
+ for(let i=0;i<800;i++)assert.ok(violetStormPulse(i/1000)>=0&&violetStormPulse(i/1000)<=1);
+});

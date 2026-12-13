@@ -1,3 +1,4 @@
+import {hardwareDisplay} from './hardware-display.js';
 import {m05OpenProp} from './mid-campaign-cover-shapes.js';
 import {attachRoomWorkAreas,M05_WORK_AREAS} from './m04-m05-room-work-areas.js';
 import {attachIndustrialRoomObjects,M05_ROOM_OBJECTS} from './m04-m05-room-objects.js';
@@ -884,7 +885,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         part(M.steel, .1, .1, .3, 0, 1.25, .42); moving = wheel; lamp.position.set(.3, 1.7, .25);
         const plate = new T.Mesh(new T.PlaneGeometry(.5, .18), new T.MeshStandardMaterial({ map: signTex(it.id.replace('vanne-', 'VANNE '), { bg: '#c9a227', fg: '#16181a', w: 256, h: 96 }) })); plate.position.set(0, 2.1, .02); g.add(plate);
       } else if (it.id.startsWith('preuve')) {
-        part(M.black, .9, 1.2, .25, 0, .6, .13); const screen = new T.Mesh(new T.PlaneGeometry(.75, .45), new T.MeshBasicMaterial({ map: signTex(['HELIX · JOURNAL', it.id === 'preuve-1' ? 'NŒUD 9-B · ARCHIVES' : 'ORDRE · ORDRES DE MAINTIEN'], { bg: '#04161c', fg: '#7fe7ff', w: 512, h: 300 }), toneMapped: false }));
+        part(M.black, .9, 1.2, .25, 0, .6, .13); const screen = new T.Mesh(new T.PlaneGeometry(.75, .45), new T.MeshBasicMaterial({ map: hardwareDisplay(T,'helix'), toneMapped: false }));
         screen.position.set(0, 1.45, .26); screen.rotation.x = -.15; g.add(screen); lamp.position.set(.36, 1.15, .27);
       } else if (it.id === 'relais-orme') {
         if (!onTable) { at.top = 1; part(M.steel, 1, .05, .55, 0, .975, -.28); part(M.steel, .05, .95, .05, -.45, .475, -.5); part(M.steel, .05, .95, .05, .45, .475, -.5); }

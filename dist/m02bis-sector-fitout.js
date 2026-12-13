@@ -1,5 +1,7 @@
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
+import {hardwareDisplayMaterial} from './hardware-display.js';
+
 const palette={
  steel:[0x657879,.49,.59], iron:[0x29373b,.79,.51], bright:[0xa9aea3,.56,.59],
  rubber:[0x232b28,.92,.07], bronze:[0x927057,.62,.49], canvas:[0x736344,.95,.02],
@@ -18,6 +20,18 @@ export function attachM02SectorFitout(T,area,sector){
   bins.get(id).push(g);
  };
  const box=(id,x,y,z,a,b,c)=>loc(id,new T.BoxGeometry(a,b,c),x,y,z);
+ const screenTop=(kind,x,y,z,w,h,d)=>{
+  const panel=hardwareDisplayMaterial(T,kind);
+  if(!panel.map){panel.dispose();box('iron',x,y,z,w,h,d);return;}
+  const [color,roughness,metalness]=palette.iron;
+  const casing=new T.MeshStandardMaterial({color,roughness,metalness});
+  const terminal=new T.Mesh(new T.BoxGeometry(w,h,d),[casing,casing,panel,casing,casing,casing]);
+  terminal.name='Écran intégré / '+kind;
+  terminal.position.set(x,y,z);
+  terminal.castShadow=terminal.receiveShadow=true;
+  root.add(terminal);
+ };
+
  const strut=(id,a,b,width,depth,round=false)=>{
   const A=new T.Vector3(...a),B=new T.Vector3(...b),M=A.clone().lerp(B,.5),len=A.distanceTo(B);
   const g=round?new T.CylinderGeometry(width,width,len,8):new T.BoxGeometry(width,len,depth);
@@ -77,7 +91,7 @@ export function attachM02SectorFitout(T,area,sector){
    for(const a of [-.38,.38])strut('steel',[-12.40,.58,z+a],[-12.40,1.55,z+a],.048,.052);
   }
   // Protected street-terminal cabling clearly terminates at the control body.
-  box('iron',-8.440,1.58,13.55,.83,.116,.75);
+  screenTop('depot',-8.440,1.58,13.55,.83,.116,.75);
   box('rubber',-8.43,1.46,13.908,.56,.065,.037);
   pipe('bronze',[[-8.75,1.72,13.36],[-8.82,2.05,13.38],[-8.82,3.40,13.38],[-9.5,3.54,13.38]],.025);
   for(const y of [1.87,2.63,3.22])box('steel',-8.82,y,13.385,.086,.061,.092);
@@ -152,7 +166,7 @@ export function attachM02SectorFitout(T,area,sector){
    for(const y of [2.4,3.5,4.47])box('bronze',45.737,y,z,.076,.085,.29);
   }
   // Command housing fitted to the existing plinth; the lever remains exposed.
-  box('iron',44.066,1.51,-84.60,.55,.124,1.06);
+  screenTop('cargo',44.066,1.51,-84.60,.55,.124,1.06);
   for(const z of [-85.05,-84.15])box('bright',43.790,1.301,z,.036,.275,.073);
   lens(43.776,1.399,-84.807,.024,.062,.105);
   pipe('bronze',[[44.54,.56,-84.89],[44.58,.22,-85.03],[44.59,.068,-85.09]],.032);

@@ -1,3 +1,4 @@
+import {hardwareDisplay} from './hardware-display.js';
 import {limb,loft,ball,merge} from './geo.js';
 
 // Models are original. Their organisation follows real fire-station reference:
@@ -113,13 +114,7 @@ export function addPvoMonitors(T,root,{low}={}){
   m.box('ink',x-.025,y+.016,z+.218,.383,.018,.132);
   for(let j=0;j<20;j++)m.box('alum',x-.179+j%10*.033,y+.028,z+.182+(j/10|0)*.042,.022,.005,.021);
   // Monitors are set dressing and don't present interactive or operational controls.
-  const canvas=document.createElement('canvas');canvas.width=320;canvas.height=176;
-  const c=canvas.getContext('2d');c.fillStyle='#153040';c.fillRect(0,0,320,176);c.fillStyle='#244e5e';c.fillRect(0,0,320,38);
-  c.fillStyle='#cbe5e7';c.font='bold 17px sans-serif';c.fillText(i?'AEGIS 07  /  REMISE':'AEGIS 07  /  VEILLE',13,26);
-  c.font='13px monospace';for(const [j,label] of (i?['ENGIN SECOURS','ENGIN INCENDIE','COUR TECHNIQUE']:['VEILLE LOCALE','LIAISON RADIO','JOURNAL DE BORD']).entries()){
-   const y=68+j*35;c.fillStyle='#273e48';c.fillRect(11,y-16,295,26);c.fillStyle=j===1?'#e1a468':'#9bc7c6';c.fillText(label,25,y);c.fillRect(249,y-10,32+j*5,5);
-  }
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  const map=hardwareDisplay(T,i?'engines':'watch');
   const screen=new T.Mesh(new T.PlaneGeometry(.558,.292),new T.MeshBasicMaterial({map,toneMapped:false,color:0xbbc5c6}));
   screen.position.set(x,y+.314,z+.037);displays.push(screen);
  }

@@ -77,10 +77,10 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
   cyl(coat,.07,.07,-.13,1.04,.18,Math.PI/2);
  }else if(kind==='defense'){
   // Armoured field command: protected display, two angled grips, radio handset and confirmation buttons.
-  box(metal,.46,.24,.095,0,1.18,.177);
-  box(dark,.36,.15,.03,0,1.19,.237);
+  box(metal,.49,.264,.095,0,1.18,.177);
+  box(dark,.38,.190,.023,0,1.197,.237);
   for(const x of [-.20,.20]){box(accent,.055,.28,.09,x,1.19,.24);cyl(metal,.029,.19,x,1.03,.265);}
-  if(!screen('defense',.332,.130,0,1.19,.255))box(status,.22,.026,.015,0,1.22,.257);
+  if(!screen('defense',.370,.175,0,1.197,.251))box(status,.22,.026,.015,0,1.22,.257);
   for(const x of [-.09,.09])cyl(accent,.044,.032,x,1.04,.234,Math.PI/2);
   cyl(dark,.019,.35,-.23,1.54,-.05);
  }else if(kind==='checkpoint'){
@@ -100,13 +100,13 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
   // Angled rugged terminal, document cartridge and separate keypad.
   const sh=new T.Shape();sh.moveTo(-.21,-.07);sh.lineTo(.21,-.07);sh.lineTo(.18,.21);sh.lineTo(-.18,.21);sh.closePath();
   add(new T.ExtrudeGeometry(sh,{depth:.045,bevelEnabled:false}),metal,0,1.15,.17,-.20);
-  box(dark,.32,.20,.018,0,1.21,.222,-.20);
-  if(!screen('data',.29,.171,0,1.21,.235,-.20))for(let j=0;j<4;j++)box(status,.24-j*.033,.010,.012,-.015,1.28-j*.032,.241,-.20);
+  box(dark,.354,.218,.018,0,1.215,.222,-.20);
+  if(!screen('data',.342,.202,0,1.215,.235,-.20))for(let j=0;j<4;j++)box(status,.24-j*.033,.010,.012,-.015,1.28-j*.032,.241,-.20);
   for(let i=0;i<4;i++)for(let j=0;j<2;j++)box(metal,.051,.021,.030,-.12+i*.078,1.015+j*.031,.194);
   box(dark,.15,.052,.06,0,.91,.15);box(metal,.11,.045,.05,.008,.91,.19);
  }else{
-  box(metal,.38,.24,.04,0,1.18,.16);box(dark,.33,.19,.022,0,1.18,.19);
-  if(!screen('console',.305,.167,0,1.18,.203))for(let j=0;j<3;j++)box(status,.20-j*.035,.014,.009,-.02,1.22-j*.044,.205);
+  box(metal,.44,.255,.04,0,1.18,.16);box(dark,.381,.208,.022,0,1.18,.19);
+  if(!screen('console',.365,.197,0,1.18,.203))for(let j=0;j<3;j++)box(status,.20-j*.035,.014,.009,-.02,1.22-j*.044,.205);
   for(let j=0;j<4;j++)box(metal,.05,.035,.035,-.12+j*.08,.99,.18);
  }
  lamp=cyl(status,.044,.035,.195,1.34,.145,Math.PI/2);box(metal,.52,.14,.085,0,1.448,.078);lamp.name='Voyant objectif / '+it.id;

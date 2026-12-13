@@ -25,3 +25,23 @@ test('shared profiles are distinct cached textures; chapter objectives keep thei
   assert.ok(!b.root.children.some(o=>o.name.startsWith('Écran intégré')));
  }finally{if(descriptor)Object.defineProperty(globalThis,'document',descriptor);else delete globalThis.document;}
 });
+
+test('existing N02 control desks carry one textured top, never an overlapping plane',async()=>{
+ const {attachM02SectorFitout,M02_SECTOR_FITOUT}=await import('../dist/m02bis-sector-fitout.js');
+ const descriptor=Object.getOwnPropertyDescriptor(globalThis,'document');
+ const fake=new Proxy({}, {get:(_,key)=>key==='measureText'?()=>({width:75}):()=>{}});
+ Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:()=>({getContext:()=>fake})}});
+ try{
+  for(const sector of M02_SECTOR_FITOUT){
+   const {root}=attachM02SectorFitout(T,new T.Group(),sector);
+   const screen=root.children.filter(mesh=>mesh.name.startsWith('Écran intégré'));
+   const selected={street:'depot',dock:'cargo'}[sector];
+   assert.equal(screen.length,selected?1:0,sector);
+   if(!selected)continue;
+   const box=screen[0];
+   assert.equal(box.geometry.type,'BoxGeometry');
+   assert.equal(box.material[2].map,hardwareDisplay(T,selected));
+   assert.ok(box.material.filter(mat=>mat.map).length===1);
+  }
+ }finally{if(descriptor)Object.defineProperty(globalThis,'document',descriptor);else delete globalThis.document;}
+});

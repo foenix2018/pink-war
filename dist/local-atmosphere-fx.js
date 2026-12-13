@@ -1,3 +1,5 @@
+import {createVioletStormBolt,violetStormPulse} from './violet-storm-bolt.js';
+
 // Fixed-cap environmental atmospherics. Only clients with an authored
 // source opt in. No post-process flash, point light, collision, or save state.
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -96,18 +98,14 @@ export function createLocalAtmosphere(T,root,sources,{low=false}={}){
 // once, never repeats inside the same weather cycle, and adds no cast light.
 export function createDistantStormTrace(T,root,points,{low=false,onFlash=null}={}){
  const group=new T.Group();group.name='Orage distant / éclair local';root.add(group);
- const color=new T.LineBasicMaterial({color:0xc8d4ff,transparent:true,opacity:0,depthWrite:false,toneMapped:false,fog:false});
- const branch=pts=>{const o=new T.Line(new T.BufferGeometry().setFromPoints(pts.map(p=>new T.Vector3(...p))),color);group.add(o);return o;};
- branch(points);
- let sounded=-1;
- if(!low&&points.length>=5){
-  const p=points[2];branch([p,[p[0]+5,p[1]-8,p[2]+.35],[p[0]+7,p[1]-16,p[2]+1.0]]);
- }
+ const bolt=createVioletStormBolt(T,points,{low});group.add(bolt.mesh);group.visible=false;
+ let sounded=-Infinity,shapeCycle=null;
  const match=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  return {update(time,{reduced=!!match?.matches}={}){
-  const cycle=time%33,age=cycle-9.6,opacity=age>=0&&age<.78?.37*Math.sin(Math.PI*Math.min(1,age/.78))**.66:0;
-  color.opacity=reduced?0:opacity;group.visible=color.opacity>.012;
-  const cycleIndex=Math.floor(time/33);
+  const cycleIndex=Math.floor(time/33),age=time-cycleIndex*33-9.6;
+  bolt.mesh.material.opacity=reduced?0:violetStormPulse(age);
+  bolt.mesh.visible=group.visible=bolt.mesh.material.opacity>.012;
+  if(group.visible&&shapeCycle!==cycleIndex){shapeCycle=cycleIndex;bolt.refresh(cycleIndex);}
   if(group.visible&&sounded!==cycleIndex){sounded=cycleIndex;const [x,y,z]=points[0];onFlash?.({x,y,z});}
- },stats:()=>({branches:group.children.length,visible:group.visible,castsLight:false}),dispose(){for(const o of group.children)o.geometry.dispose();color.dispose();group.removeFromParent();}};
+ },stats:()=>({branches:bolt.branches(),visible:group.visible,castsLight:false}),dispose(){bolt.dispose();group.removeFromParent();}};
 }

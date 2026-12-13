@@ -1,3 +1,4 @@
+import {paintHardwareInterface} from './hardware-display.js';
 import {bevelBox} from './geo.js';
 import {DATA_CONTROL,DATA_Y,DATA_Z} from './m19bis-data-plan.js';
 
@@ -17,10 +18,10 @@ export function buildArchiveConsole(T,root,mats,{box,rod}){
  box('thresholdSteel',[x,y+1.053,z],[.89,.16,.87],0,.057);
  const panel=new T.Group();panel.position.set(x-.12,y+1.277,z);panel.rotation.y=-Math.PI*.5;
  const tilted=new T.Group();tilted.rotation.x=-.25;panel.add(tilted);root.add(panel);
- const frame=new T.Mesh(bevelBox(.835,.423,.095,.037,1),mats.dark);tilted.add(frame);
+ const frame=new T.Mesh(bevelBox(.865,.455,.095,.037,1),mats.dark);tilted.add(frame);
  const cv=document.createElement('canvas');cv.width=384;cv.height=192;
  const c=cv.getContext('2d'),t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;
- const screen=new T.Mesh(new T.PlaneGeometry(.733,.325),new T.MeshBasicMaterial({map:t,toneMapped:false}));
+ const screen=new T.Mesh(new T.PlaneGeometry(.784,.369),new T.MeshBasicMaterial({map:t,toneMapped:false}));
  screen.position.z=.050;tilted.add(screen);
  for(const q of [-1,1]){
   rod('iron',[x+.275,y+1.08,z+q*.268],[x+.223,y+1.28,z+q*.268],.035);
@@ -34,12 +35,7 @@ export function buildArchiveConsole(T,root,mats,{box,rod}){
   const d=archiveDisplayState(state);
   if(d.key===previous)return;
   previous=d.key;
-  c.fillStyle='#122028';c.fillRect(0,0,384,192);
-  c.strokeStyle='#54707c';c.strokeRect(7,7,370,178);
-  c.fillStyle='#d2e7ec';c.font='19px monospace';c.fillText('ARCHIVES / ORDRE',23,47);
-  c.fillStyle=d.lamp;c.fillRect(24,72,8,39);
-  c.font='bold 22px monospace';c.fillText(d.label,49,100);
-  c.font='17px monospace';c.fillStyle='#a7c7d2';c.fillText(d.sub,23,148);
+  paintHardwareInterface(c,cv.width,cv.height,'ordre',{title:d.label,footer:d.sub,accent:d.lamp});
   t.needsUpdate=true;
  };
  update({});return {update,signal:()=>previous};

@@ -1,3 +1,4 @@
+import {paintHardwareInterface} from './hardware-display.js';
 import {setShadowFocus} from './shadow-reach-policy.js';
 import {applyWorldShadows} from './world-shadows.js';
 import {shadowAppearance,shadowsEnabled} from './shadow-options.js';
@@ -126,7 +127,9 @@ export function createNoxLabArt(T, scene, { low = false } = {}) {
   // Terminal de validation (diplôme) au fond.
   const dip = LAB_EXAMS.find(e => e.id === 'diploma').ring;
   const term = new T.Mesh(reg(new T.BoxGeometry(3.2, 2.4, .8)), metal); term.position.set(dip.x, 1.2, dip.z - 3.2); root.add(term);
-  const termScreen = new T.Mesh(reg(new T.PlaneGeometry(2.8, 1.5)), reg(new T.MeshBasicMaterial({ map: canvasTexture(T, 512, 256, (c, w, h) => { c.fillStyle = '#04100a'; c.fillRect(0, 0, w, h); c.fillStyle = '#3dff7a'; c.font = `900 56px ${titleFont}`; c.fillText('NX-1', 28, 80); c.font = `600 30px ${titleFont}`; c.fillStyle = '#cfeedd'; c.fillText('VALIDATION MOTRICE', 28, 128); c.fillText('MOUVEMENTS : 10 / 10', 28, 176); c.fillStyle = '#7fb89a'; c.font = `500 24px ${titleFont}`; c.fillText('ORDRE l’avait jeté.', 28, 222); }), toneMapped: false })));
+  const termScreen = new T.Mesh(reg(new T.PlaneGeometry(2.95, 1.63)), reg(new T.MeshBasicMaterial({ map: canvasTexture(T, 512, 256, (c,w,h)=>paintHardwareInterface(c,w,h,'nox',{
+      title:'VALIDATION MOTRICE',rows:['Parcours','Motorisation','Journal'],footer:'ORDRE L’AVAIT JETÉ',accent:'#77e9aa'
+    })), toneMapped: false })));
   termScreen.position.set(dip.x, 1.35, dip.z - 2.78); root.add(termScreen);
 
   // Éclairage : ambiance + quatre lampes qui suivent le joueur.

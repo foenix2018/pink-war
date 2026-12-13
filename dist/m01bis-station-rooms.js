@@ -1,3 +1,4 @@
+import {hardwareDisplayMaterial} from './hardware-display.js';
 import {mountStationBreathingGear,makeStationExhaust,addPvoMonitors} from './m01bis-station-equipment.js';
 import {limb,loft,ball,merge} from './geo.js';
 import {STATION_ROOM_ITEMS} from './m01bis-station-rooms-plan.js';
@@ -14,7 +15,7 @@ function buildRoom(T,low,parent,def,controller){
  g.position.set(x,.012,z);g.rotation.y=a;parent.add(g);
  let seed=381+id.length,lights=[];
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- const batches=[[],[],[]];
+ const batches=[[],[],[]],screens=[];
  const standard=(metalness,roughness,other={})=>new T.MeshStandardMaterial({vertexColors:true,metalness,roughness,...other});
  const materials=[standard(.14,.83),standard(.59,.53),standard(.09,.66,{emissive:0xffe0b0,emissiveIntensity:.67})];
  function put(geo,paint,kind=0){
@@ -165,8 +166,8 @@ function buildRoom(T,low,parent,def,controller){
    casement(x,1.03,2.21,i===2?'blue':'steel',i===1);
    for(const y of [2.26,2.31])box('steel',x,y,.084,1.03,.026,.441,1);
    if(i!==1){
-    box('screen',x,1.52,.234,.59,.22,.043,1);
-    for(let k=0;k<8;k++)box(k%3?'cyan':'teal',x-.228+k*.065,1.53+k%3*.009,.262,.041,.013,.008,k%3?2:0);
+    box('dark',x,1.52,.214,.615,.253,.057,1);
+    if(typeof document!=='undefined')screens.push(new T.PlaneGeometry(.560,.204).translate(x,1.52,.245));
    }
   }
   line('dark',[[-1.49,2.13,-.24],[-1.36,2.34,-.24],[-1.13,2.47,-.23],[1.50,2.47,-.23]],.039);
@@ -297,6 +298,13 @@ function buildRoom(T,low,parent,def,controller){
   let off=0;for(const e of parts){color.set(e.data,off);off+=e.data.length;e.geo.dispose();}
   geo.setAttribute('color',new T.BufferAttribute(color,3));geo.computeBoundingSphere();
   const mesh=new T.Mesh(geo,materials[i]);mesh.castShadow=i<2;mesh.receiveShadow=i<2;g.add(mesh);
+ }
+ if(screens.length){
+  const mount=new T.Group();mount.name='Caserne · faces des écrans techniques';
+  const geometry=merge(screens.map(screen=>screen.toNonIndexed()));
+  for(const screen of screens)screen.dispose();
+  mount.add(new T.Mesh(geometry,hardwareDisplayMaterial(T,'relay')));
+  g.add(mount);
  }
  if(lights.length)controller.push(...lights);
  return g;
