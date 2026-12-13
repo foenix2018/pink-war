@@ -1,4 +1,6 @@
+export {sculptRefugeSpur as refugeSpur} from './m12-refuge-geology.js?v=1';
 import {replacedRefugeFurnishing} from './m12-room-objects.js';
+import {attachM12Reception} from './m12-refuge-accueil.js?v=1';
 import {Assembly} from './geo.js';
 import {drawCivilBuilding} from './rigid-civil-buildings.js';
 import {SOUTH_PORTAL,REFUGE_GALLERY,REFUGE_CAMP,ENTRY_CONTROL_ROOM,ENTRY_CONTROL_SUPERSTRUCTURE,m12ShellPoint} from './m12-refuge-shell-plan.js';
@@ -57,6 +59,7 @@ export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compac
   }
  }
  arch(SOUTH_PORTAL,pale,true);
+ const reception=attachM12Reception(T,group,{box,beam,light,mats},{compact});
  for(const side of [-1,1]){
   const p=SOUTH_PORTAL;
   // Recessed open shutters park against the inner side of the great doorway.
@@ -69,7 +72,6 @@ export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compac
   box(p.x+side*8.15,p.y+2.56,p.z+1.156,1.11,4.79,.16,'dark');
   // Segmented emergency markers in the existing shutter housing.
   for(const h of [1.01,2.1,3.19,4.28])box(p.x+side*8.15,p.y+h,p.z+1.259,.118,.63,.055,'warm');
-  light(p.x+side*4.85,p.y+4.9,p.z+1.85,0xffbb79,83,16);
  }
  for(const at of southRefugeGuide())box(...at,.092,.008,.69,'gold');
  box(SOUTH_PORTAL.x,12,SOUTH_PORTAL.z,6.04,1.05,2.22,'steel');
@@ -101,14 +103,14 @@ export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compac
   panels++;
  }
  const heading=REFUGE_GALLERY[0],at=m12ShellPoint(heading,0,4.93,heading.depth/2+.067);
- fixed({title:'GALERIE D’EMBARQUEMENT',sub:'AEGIS · ABRI / QUAI',x:at[0],y:at[1],z:at[2],w:2.85,h:.31,yaw:heading.yaw,faction:'aegis',back:true});
+ fixed({title:'GALERIE D’EMBARQUEMENT',sub:'AEGIS · ABRI / QUAI',x:at[0],y:at[1],z:at[2],w:1.70,h:.235,yaw:heading.yaw,faction:'aegis',back:true});
  const retiredTriageProps=new Set(['medical-oxygen','valve-cap','monitor-base','monitor-screen']);
  const material={floor:'civicFloor',wall:'concrete',plinth:'dark',frame:'steel',metal:'paint',
   roof:'steel',glass:mats.m12RoomGlass?'m12RoomGlass':'glass',dark:'dark',linen:'white',edge:'gold',lamp:'warm'};
  for(const p of [ENTRY_CONTROL_ROOM,...REFUGE_CAMP]){
   drawCivilBuilding(p,{
    box:(b,m,id)=>{if(p===ENTRY_CONTROL_ROOM||!replacedRefugeFurnishing(id)&&!(p.id==='m12-triage'&&retiredTriageProps.has(id)))box(b.x,b.y,b.z,b.w,b.h,b.d,material[m]);},
-   sign:(title,sub,[x,y,z],yaw)=>fixed({title,sub,x,y,z,yaw,w:1.88,h:.26,faction:'medical'}),
+   sign:(title,sub,[x,y,z],yaw)=>fixed({title,sub,x,y,z,yaw,w:1.24,h:.22,faction:'medical'}),
   });
   light(p.x,p.y+2.55,p.z,0xffd5a5,p.profile==='medical'?58:45,8.5);
   if(p===ENTRY_CONTROL_ROOM){
@@ -125,25 +127,8 @@ export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compac
  }
  for(const m of batches.build(group)){m.userData.noWorldShadow=true;m.receiveShadow=false;geometries.push(m.geometry);}
  for(const i of batches.items)i.geometry.dispose();
- return {arches:1+REFUGE_GALLERY.length,bays:REFUGE_GALLERY.length-1,panels,abris:REFUGE_CAMP.length,entryRoom:ENTRY_CONTROL_ROOM.id,batches:geometries.length,
- dispose(){group.removeFromParent();geometries.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
-}
-
-export function refugeSpur(T,[x,z,y,w,d],index,{compact=false}={}){
- const N=compact?10:17,xyz=[],uv=[],ix=[];
- const rings=[[-51,1.05,0],[-28,.98,0],[y-14,.87,.10],[y-4,.59,-.13],[y,.28,-.175]];
- for(const [j,[h,r,t]] of rings.entries())for(let i=0;i<N;i++){
-  const a=(i+.52)*Math.PI*2/N,vr=1+.22*Math.sin(i*12.7+index*2)+.18*Math.cos(i*8.13+index*.8);
-  const X=x+Math.cos(a)*w*.51*r*vr+t*w,Z=z+Math.sin(a)*d*.50*r*vr+t*d*.18,
-   Y=h+(j>0?Math.cos(1.7*a+index)*Math.min(3.8+w*.02,Math.abs(y-h)+4.2):0);
-  xyz.push(X,Y,Z);uv.push((X+Z*.73)/5,Y/5);
-  if(j){const k=j*N+i,n=j*N+(i+1)%N;ix.push(k-N,n,n-N,k-N,k,n);}
- }
- const center=xyz.length/3;xyz.push(x-w*.16,y+.6,z);uv.push(0,0);
- for(let i=0;i<N;i++){const a=(rings.length-1)*N+i,b=(rings.length-1)*N+(i+1)%N;ix.push(a,center,b);}
- const o=new T.BufferGeometry();
- o.setAttribute('position',new T.Float32BufferAttribute(xyz,3));o.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- o.setIndex(ix);o.computeVertexNormals();return o;
+ return {arches:1+REFUGE_GALLERY.length,bays:REFUGE_GALLERY.length-1,panels,abris:REFUGE_CAMP.length,entryRoom:ENTRY_CONTROL_ROOM.id,batches:geometries.length,reception:{panels:reception.panels,outcrops:reception.outcrops},
+ dispose(){reception.dispose();group.removeFromParent();geometries.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
 }
 
 export function createRefugeMoon(T,root){

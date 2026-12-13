@@ -1,3 +1,4 @@
+import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 import {addM10ColonnadeProfile} from './m10-colonnade-profile.js';
 import {createHelixLobbyCrown} from './m10-lobby-crown.js';
 import {buildHelixCrownIcon,buildHelixLobbyCanopy} from './m10-crown-icon.js';
@@ -40,7 +41,7 @@ function tiledPlane(T, w, h, tile) {
 export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, camera, chapter=0, floorFinishes=null } = {}) {
   const low = quality === 'low', helixCampaign = chapter === 10, rng = seeded(9091);
   const root = new T.Group(); root.name = 'COURONNE HELIX'; scene.add(root);
-  let fpsChapter=null;
+  let fpsChapter=null,fountainSurface=null;
   const animated = [], stats = { instances: 0, meshes: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
 
@@ -102,7 +103,6 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     cratePanel: std({ color: 0x394751, roughness: .68, metalness: .55 }),
     trim: std({ color: 0x87939a, roughness: .43, metalness: .7 }),
     glass: std({ color: 0x8aa3ba, roughness: .04, metalness: .9, transparent: true, opacity: .26, depthWrite: false, name: 'verre' }),
-    water: std({ color: 0x0b1822, roughness: .04, metalness: .7 }),
     hedge: std({ color: 0x2f4c3d, roughness: .92, metalness: 0 }),
     soil: std({ color: 0x1b1a18, roughness: 1, metalness: 0 }),
     helix: new T.MeshBasicMaterial({ color: 0xff3a4c, toneMapped: false }),
@@ -270,7 +270,25 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
         break;
       }
       case 'scanner': queue(M.white, o.x, y, o.z, w, o.height, d); queue(M.ice, o.x, y + .3, o.z, w + .02, o.height - .6, .06); break;
-      case 'fountain': queue(M.white, o.x, y, o.z, w, o.height, d); queue(M.water, o.x, y + o.height - .05, o.z, w - .5, .02, d - .5); break;
+      case 'fountain': {
+        // Form a real basin below the line of the coping; the old box hid its water.
+        const rim=.25, insideW=w-rim*2,insideD=d-rim*2;
+        queue(M.white,o.x,y,o.z,w,o.height-.23,d);
+        queue(M.dark,o.x,y+o.height-.222,o.z,insideW,.018,insideD);
+        for(const sign of [-1,1]){
+          queue(M.white,o.x+sign*(w-rim)/2,y+o.height-.258,o.z,rim,.258,d);
+          queue(M.white,o.x,y+o.height-.258,o.z+sign*(d-rim)/2,insideW,.258,rim);
+          queue(M.trim,o.x+sign*(w-rim)/2,y+o.height-.029,o.z,rim+.04,.029,d+.034);
+          queue(M.trim,o.x,y+o.height-.029,o.z+sign*(d-rim)/2,insideW,.029,rim+.035);
+        }
+        fountainSurface??=createNeriticSurface(T,{webgpu,low,profile:'stream',swell:.11,flow:.62,exposure:.56,
+          color:0x182b39,shallowColor:0x467988,skyColor:0x9ca9bb,opacity:.93,refraction:false,
+          shore:{x:o.x,z:o.z,rx:insideW*.56,rz:insideD*.56}});
+        const pane=new T.Mesh(new T.PlaneGeometry(insideW+.022,insideD+.022,low?7:13,low?7:13),fountainSurface.material);
+        pane.rotation.x=-Math.PI*.5;pane.position.set(o.x,y+o.height-.10,o.z);
+        pane.name='HELIX / surface de la fontaine';pane.userData.noWorldShadow=true;add(pane);
+        break;
+      }
       case 'sculpture': { queue(M.white, o.x, y, o.z, w, .5, d); const k = new T.Mesh(new T.TorusKnotGeometry(.75, .2, 90, 10, 2, 3), M.metal); k.position.set(o.x, y + 2.1, o.z); k.castShadow = !low; k.userData.keepDynamic=true;animated.push(t => { k.rotation.y = t * .15; }); add(k); break; }
       case 'barrier': queue(M.metal, o.x, y, o.z, w, o.height, d); queue(M.helix, o.x, y + o.height - .12, o.z, w + .02, .05, d + .02); break;
       case 'desk': queue(M.white, o.x, y, o.z, w, o.height, d); queue(M.ice, o.x, y + o.height, o.z, w * .6, .02, d * .6); break;
@@ -509,6 +527,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     root, M, atmosphere, ready:Promise.all([planting?.ready, atmosphere?.ready]),
     build(collisions) { fpsChapter=createFPSChapter(T,root,{chapter:'couronne',obstacles:collisions,areas:[{id:'esplanade',label:'Esplanade HELIX',x1:-40,x2:40,z1:4,z2:60},...FLOORS.map(f=>({...f,floor:f.height,label:f.id}))],low,webgpu});for (const o of collisions) dress(o); flushPosts(); neons.meshes(); neons.build(); flushBoxes();planting?.build(); },
     update(t, dt, cam = camera) {
+      fountainSurface?.update(t);
       planting?.update(t);fpsChapter?.update(t,dt,cam?.position);
       if (cam && skyDome) { skyDome.position.copy(cam.position); sun.position.copy(cam.position).addScaledVector(sunDir, 800); sun.lookAt(cam.position); }
       for (const c of clouds) c.material.map.offset.x += c.userData.speed * dt;
@@ -519,7 +538,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     setGatesOpen(open) { gatesOpen = open; },
     setConsole(id, done) { const c = consoles.get(id); if (c) {c.done=!!done;c.control.setState(c.done);} },
     setAnchorPower(value) { anchorTarget = value; },
-    dispose() { westColonnade?.dispose();crownIcon?.dispose();featureCanopy?.dispose();lobbyPlate?.userData.dispose?.(); atmosphere?.dispose(); altitude.dispose(); },
+    dispose() { fountainSurface?.dispose();westColonnade?.dispose();crownIcon?.dispose();featureCanopy?.dispose();lobbyPlate?.userData.dispose?.(); atmosphere?.dispose(); altitude.dispose(); },
     stats() { return { ...stats,skyline:altitude.stats(),foliage:planting?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, anchorPower: +anchorPower.toFixed(2), crownIcon:crownIcon?.stats(), featureCanopy:featureCanopy?.stats(),westColonnade:westColonnade?.stats(), gatesOpen }; }
   };
 }

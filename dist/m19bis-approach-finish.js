@@ -61,14 +61,26 @@ export function finishCitadelSilhouette(T,fort,flags){
 }
 
 
-// Carve alternating lips and recesses inside the original outcrop envelope.
+// Massive rock faces, not a stack of shrinking rings with exposed horizontal lips.
 export function approachRockRings(x,y,z,w,h,d,seed){
- const profile=[[0,.94],[.20,1],[.31,.84],[.43,.88],[.55,.72],[.64,.76],[.81,.59],[1,.34]];
- return profile.map(([rise,spread],j)=>Array.from({length:10},(_,i)=>{
+ const rockProfiles=[
+  [[0,.80],[.18,.99],[.43,.94],[.67,.82],[.86,.64],[1,.38]],
+  [[0,.91],[.24,1],[.51,.91],[.70,.69],[.85,.48],[1,.26]],
+  [[0,.82],[.15,.98],[.42,.96],[.64,.86],[.83,.56],[1,.29]]
+ ];
+ const profile=rockProfiles[Math.abs(Math.floor(seed))%rockProfiles.length],yaw=unit(seed*87+112)*Math.PI*2;
+ const leanX=.15*(unit(seed*77+7)-.5),leanZ=.20*(unit(seed*71+17)-.5);
+ const n=10;
+ return profile.map(([rise,spread],j)=>Array.from({length:n},(_,i)=>{
   const t=(i+seed*.083)*Math.PI/5,k=unit(seed*91+i*11);
-  const a=(.77+.22*k)*spread*(.91+.09*unit(seed*97+i*23+j*5));
-  const yLocal=j===0?0:Math.min(1,rise*(.86+.14*k)+.042*Math.cos(t*2+.9));
-  return [x+w*(.5*Math.cos(t)*a-.075*rise),y-.72+(h+.72)*yLocal,z+d*(.5*Math.sin(t)*a+.043*rise)];
+  const a=(.77+.22*k)*spread;
+  // Unequal broad faces, a diagonal fracture and a single broken crown.
+  const fault=.16*Math.sin(t+.82+seed*.09)*rise+.052*Math.sin(2*t+rise*3+seed*.17);
+  const ex=Math.cos(t)*a+leanX*rise+fault*.36,ez=Math.sin(t)*a+leanZ*rise-fault*.23;
+  const rx=Math.max(-.99,Math.min(.99,ex*Math.cos(yaw)-ez*Math.sin(yaw)));
+  const rz=Math.max(-.99,Math.min(.99,ex*Math.sin(yaw)+ez*Math.cos(yaw)));
+  const yLocal=j===0?0:Math.min(1,Math.max(0,rise+(.095*Math.cos(t+seed)+.052*Math.cos(t*2+.9))*Math.sin(rise*2.35)));
+  return [x+w*.5*rx,y-.72+(h+.72)*yLocal,z+d*.5*rz];
  }));
 }
 

@@ -1,3 +1,13 @@
+import {EVAC_VIEWS} from './m16-evac-plan.js?v=m16-sans-pancartes-1';
+import {ESCAPE_VIEWS} from './m16-escape-tunnel-plan.js?v=m16-escape-1';
+import {ASSAUT_VIEWS} from './m16-assaut-plan.js?v=m16-assaut-3';
+import {SECURITY_VIEWS} from './m16-security-plan.js?v=m16-security-1';
+import {MAINTENANCE_VIEWS} from './m16-maintenance-plan.js?v=m16-maint-2';
+import {N16_WATER_VIEW} from './m16-drainage-view.js?v=pw-water-1';
+import {shadowsEnabled} from './shadow-options.js';
+import {MEMORY_VIEWS} from './m16-memory-full-plan.js?v=m16-mem-full-1';
+import {MEDICAL_VIEWS} from './m16-medical-plan.js?v=m16-medical-1';
+import {ARCHIVE_LINK_VIEWS} from './m16-archive-link-plan.js?v=m16-archives-coffre-1';
 import {CONCEPT_VIEWS} from './m16-concept-plan.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
@@ -29,7 +39,7 @@ import {walkingSurface} from './surface-steps.js';
 // CHAPITRE 16 — the AEGIS night siege on the shared combat / input / XR engine.
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
-import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js';
+import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js?v=m16-maint-2';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {createWeaponFeel} from './weapon-feel.js';
 import {playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserShot,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
@@ -42,7 +52,7 @@ import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,playPortalLaser} from './portal-laser-audio.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
-import {createAICompanion} from './ai-companions.js';
+import {createCampaignReplayCompanions} from './campaign-replay-companions.js?v=replay-pair-1';
 import {createAmbience} from './ambience.js';
 import {createFireBuffer} from './fire-input.js';
 import {createCompanionSkills} from './companion-skills.js';
@@ -52,8 +62,8 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m16-layout.js?v=m16-concept-final-1';
-import {createM16Art} from './m16-art.js?v=m16-concept-final-1';
+import * as L from './m16-layout.js?v=eau-vents-1';
+import {createM16Art} from './m16-art.js?v=parvis-1';
 import {createM16Mission} from './m16-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m16-story.js?v=nox-radio-1';
 
@@ -176,7 +186,7 @@ function closeDocument(){
 // ---------- World ----------
 function createWorld(profile){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM16Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=createM16Art(T,scene,{renderer,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -206,7 +216,7 @@ function setupPlayer(){
  camera.add(weapon);weapon.position.set(.19,-.24,-.56);
  attachViewmodelLight(camera,{rim:characterId==='lylu'?0x5fb0ff:0xff6fb8});
  combatEffects=createCampaignCombatEffects(T,scene,characterId);
- companion=createAICompanion(T,scene,characterId);
+ companion=createCampaignReplayCompanions(T,scene,characterId);
  companionSkills=createCompanionSkills({characterId,mission:16,mode:'campaign'});
  skillMenu=createCompanionMenu({getStatus:()=>companionSkills.snapshot(game),onUse:id=>companionSkills.use(id,{game,...aimRay()}),
   onChange(open){heldFire=false;keys.clear();fireInput.reset();touchControls?.reset();if(open)document.exitPointerLock?.();}});
@@ -435,7 +445,7 @@ function gameTick(dt){
  }
  if(running)mission.update(dt);
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
- companion?.update(dt,{game,camera,active:false,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});skillMenu?.refresh();
+ companion?.update(dt,{game,camera,active:false,showReplay:running,partnerSphereVisible:!!art?.partner?.sphereVisible,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});skillMenu?.refresh();
  ambience?.update(dt,{active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game),shelter:acousticMix(game.player).shelter});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
@@ -532,7 +542,7 @@ async function boot(){
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
-  renderer.shadowMap.enabled=false;
+  renderer.shadowMap.enabled=creatorMode(params)==='control'&&shadowsEnabled();
   bootStep='décor';status.textContent='Chargement du complexe BIO-LAB…';
   traversal=L.createTraversal();
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
@@ -541,7 +551,7 @@ async function boot(){
   if(creatorMode(params)==='control'){
    resize();
    const {startCreatorInspection,inspectionWaypoints}=await import('./creator-inspection.js');
-   startCreatorInspection({T,scene,camera,renderer,chapter:16,characterId,layout:L,art,waypoints:[...CONCEPT_VIEWS,...inspectionWaypoints(L)],onError:onRenderFailure});
+   startCreatorInspection({T,scene,camera,renderer,chapter:16,characterId,layout:L,art,waypoints:[...ARCHIVE_LINK_VIEWS,...MEDICAL_VIEWS,...MEMORY_VIEWS,...MAINTENANCE_VIEWS,...SECURITY_VIEWS,...ASSAUT_VIEWS,...ESCAPE_VIEWS,...EVAC_VIEWS,N16_WATER_VIEW,...CONCEPT_VIEWS,...inspectionWaypoints(L)],onError:onRenderFailure});
    return;
   }
   if(!profile.phone&&!profile.headset&&!low())sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low'},direction:art.sun.position.clone()});

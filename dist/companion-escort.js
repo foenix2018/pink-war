@@ -22,6 +22,15 @@ export function companionHover(player,time=0,defensive=true){
    z:player.z-Math.sin(yaw)*lateral+Math.cos(yaw)*back}};
 }
 
+// Replay escort positions within the first-person view, one on each flank.
+export function replayCompanionHover(player,time=0,defensive=true){
+ const yaw=player.yaw||0,c=Math.cos(yaw),s=Math.sin(yaw),phase=time*1.26+(defensive?0:Math.PI);
+ const y=(player.elevation||0)+(player.crouched?1.09:1.69);
+ const lateral=(defensive?-1:1)*(.77+.048*Math.sin(phase*.8)),ahead=1.96+.106*Math.cos(phase);
+ return {head:{x:player.x,y,z:player.z},
+  point:{x:player.x+lateral*c-ahead*s,y:y+.14+.077*Math.sin(phase),z:player.z-lateral*s-ahead*c}};
+}
+
 export function safeCompanionHover(head,wanted,obstacles=[],yaw=0){
  const inflated=obstacles.map(b=>({...b,hx:b.hx+.18,hz:b.hz+.18,y:(b.y||0)-.18,height:b.height+.36}));
  const safe=p=>companionClear(head,p,inflated);

@@ -1,3 +1,7 @@
+import {attachTalus,createTalusPlan,talusMask} from './pw-talus.js?v=1';
+import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
+import {snowDrift} from './campaign-massif-sculpt.js?v=cretes-1';
+import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 import {roomWallPlan,renderM15RoomWalls} from './m15-room-walls.js';
 import {buildAlpinePosts,isAlpineWindow} from './m15-alpine-posts.js';
 import {OBSERVATION_WALL,observationWindow} from './m15-observation-window.js';
@@ -29,7 +33,7 @@ import {M15_WATER,createCascadeGeometry,poolOutline} from './m15-cascade.js';
 import {renderExtractionDetail} from './m15-extraction-detail.js';
 import {interiorPlan,renderInteriorBay,resonanceFrame} from './m15-interior.js';
 import {loadM15Scans} from './m15-scan-materials.js';
-import {m15RockPlan,mountainTint,distantRelief,m15AlpineSnow,coniferGeometry,m15WorldCollisions} from './m15-environment.js';
+import {m15RockPlan,mountainTint,distantRelief,coniferGeometry,m15WorldCollisions} from './m15-environment.js?v=cretes-1';
 import {fillWorldRadiance} from './world-material-response.js';
 import {createPatrolFleet,animatePatrolRotors} from './patrol-fleet.js';
 import {railDetail,pipeDetail,renderInfrastructure} from './infrastructure-detail.js';
@@ -87,6 +91,8 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  mat('wallPanelGraphite',0x445462,.78,.23);mat('wallWorkshop',0x525b60,.68,.51);
  mat('wallCement',0x7d8790,.86,.05);
  gradeExteriorRock(T,15,mats.rock,mats.rockDark,mats.wetRock);
+ const geology=createGeologicalSurface(T,15,{compact});textures.push(geology.texture);
+ geology.bind(mats.rock);geology.bind(mats.rockDark);geology.bind(mats.wetRock,{wet:true});
  geo.box=new T.BoxGeometry(1,1,1);geo.cyl=new T.CylinderGeometry(1,1,1,compact?10:12);geo.rock=new T.IcosahedronGeometry(1,compact?1:2);{const p=geo.rock.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.17*Math.sin(x*12.7+y*8.9+z*5.4)+.09*Math.cos(x*23.2-y*17.1+z*13.7);p.setXYZ(i,x*f,y*f,z*f);}geo.rock.computeVertexNormals();}geo.leaf=new T.IcosahedronGeometry(1,0);geo.needles=coniferGeometry(T,{compact});geo.snowBough=coniferGeometry(T,{compact,snow:true});geo.sphere=new T.SphereGeometry(1,12,8);
  const tmp=new T.Object3D();function push(g,m){const key=g+'|'+m+'|'+Math.floor(tmp.position.x/64)+'|'+Math.floor(tmp.position.z/64)+'|'+Math.floor(tmp.position.y/32);if(!batch.has(key))batch.set(key,[]);tmp.updateMatrix();batch.get(key).push(tmp.matrix.clone());}
  function inst(g,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);push(g,m);}
@@ -586,33 +592,29 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  applyExteriorAtmosphere(T,scene,15,{sky,photo:true});
  sky.userData.noWorldShadow=true;sky.frustumCulled=false;sky.renderOrder=-1000;
  // Ground is a contiguous sculpted mesh with mesa plateaux directly beneath registered walking surfaces.
- // Nonuniform mesh: exact 2 m gameplay grid, coarse distant mountains. Same triangle order as groundSample.
- const coords=(m)=>{const out=[];for(let v=-m;v< -190;v+=10)out.push(v);for(let v=-190;v<=190;v+=2)out.push(v);for(let v=200;v<=m;v+=10)out.push(v);return out;},xs=coords(340),zs=coords(330),verts=[],uvs=[],colors=[],indices=[],snowWeights=[];
- // Snow accumulation responds to height and slope; paths remain darker and readable.
- const screeTint=trailScreeTintPlan({compact}),bedding=createBeddingGrade(T,15),screeColor=new T.Color();
- for(const z of zs)for(const x of xs){const y=L.groundSample(x,z),mount=distantRelief(x,z);
-  const relief=(u,v)=>L.groundSample(u,v)+distantRelief(u,v);
-  const slope=Math.hypot(relief(x+1,z)-relief(x-1,z),relief(x,z+1)-relief(x,z-1))*.5;
-  verts.push(x,y+mount,z);uvs.push(x/90,-z/90);const walk=L.inside(x,z);snowWeights.push(walk?0:Math.max(m15AlpineSnow(x,z,y+mount,slope),Math.max(0,Math.min(.46,(y-2)/30))*Math.max(0,1-slope*.78)*Math.pow(.5+.5*Math.sin(x*.15+z*.13+Math.sin(z*.09)*2.1),2)));const sample=screeTint(x,z,mountainTint(x,z,y+mount,walk,slope),walk);screeColor.setRGB(...sample);const exposed=!walk&&slope>.18&&snowWeights.at(-1)<.47;const c=bedding(screeColor,x,y+mount,z,exposed);colors.push(c.r,c.g,c.b);}
-
+ // The exact central grid is preserved. Snow is part of the rock face, not a second alpha mesh.
+ const coords=(m)=>{const a=[];for(let v=190;v<m;){v+=compact?(v<243?10:17):(v<241?7:v<290?9:13);a.push(v);}
+ return [...a.slice().reverse().map(v=>-v),...Array.from({length:191},(_,i)=>-190+i*2),...a];};
+ const xs=coords(360),zs=coords(352),verts=[],uvs=[],colors=[],indices=[];
+ for(const z of zs)for(const x of xs){const y=L.groundSample(x,z)+distantRelief(x,z);verts.push(x,y,z);uvs.push((x+z*.16)/26,(z-y*.49)/32);}
  for(let j=0;j<zs.length-1;j++)for(let i=0;i<xs.length-1;i++){const a=j*xs.length+i,b=a+xs.length,c=b+1,d=a+1;indices.push(a,b,d,b,c,d);}
- const terrain=new T.BufferGeometry();terrain.setAttribute('position',new T.Float32BufferAttribute(verts,3));terrain.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.setIndex(indices);terrain.computeVertexNormals();const groundMat=mats.rock.clone();groundMat.color.setHex(0xffffff);groundMat.vertexColors=true;groundMat.normalScale.set(.42,.42);const ground=mesh(terrain,groundMat,0,0,0);ground.name='Massif / terrain continu';
- // Snow stays conformal to the distant rock. Per-vertex coverage keeps irregular edges, not white floating cards.
- const snowPos=[],snowNorm=[],snowColor=[],snowUV=[],normal=terrain.attributes.normal;
- for(let i=0;i<indices.length;i+=3){
-  const tri=indices.slice(i,i+3);if(!tri.some(j=>snowWeights[j]>.025))continue;
-  for(const j of tri){
-   const x=verts[j*3],y=verts[j*3+1],z=verts[j*3+2],grey=.77+.14*Math.sin(y*.28+x*.21-z*.12)**2;
-   snowPos.push(x,y+.13,z);snowNorm.push(normal.getX(j),normal.getY(j),normal.getZ(j));
-   snowUV.push(x/22,-z/22);snowColor.push(grey*.83,grey*.93,grey,snowWeights[j]);
-  }
+ const slopeFans=createTalusPlan(15,{sample:L.groundSample,protect:(x,z)=>L.inside(x,z)||Math.abs(x)>189||Math.abs(z)>189,compact});
+ const talus=attachTalus(T,root,geology,slopeFans,{compact}),deposit=new T.Color(0x9b9187);
+ const terrain=new T.BufferGeometry();terrain.setAttribute('position',new T.Float32BufferAttribute(verts,3));terrain.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));terrain.setIndex(indices);terrain.computeVertexNormals();
+ const screeTint=trailScreeTintPlan({compact}),bedding=createBeddingGrade(T,15),base=new T.Color(),final=new T.Color(),snow=new T.Color(0xdce9f5),normal=terrain.attributes.normal;
+ let snowVertices=0;
+ for(let i=0;i<normal.count;i++){
+  const k=i*3,x=verts[k],y=verts[k+1],z=verts[k+2],ny=Math.max(.005,normal.getY(i)),slope=Math.sqrt(Math.max(0,1-ny*ny))/ny,walk=L.inside(x,z);
+  const c=screeTint(x,z,mountainTint(x,z,y,walk,slope),walk);
+  base.setRGB(...c.map(v=>Math.max(.06,Math.min(.68,v))));
+  const snowCover=walk?0:snowDrift(x,y,z,ny,{line:62,width:31,seed:1510,minNormal:.22});
+  if(snowCover>.32)snowVertices++;
+  final.copy(bedding(base,x,y,z,!walk&&slope>.2)).lerp(deposit,talusMask(slopeFans,x,z)*.39).lerp(snow,snowCover*.76);
+  colors.push(final.r,final.g,final.b);
  }
- const snowGeo=new T.BufferGeometry();snowGeo.setAttribute('position',new T.Float32BufferAttribute(snowPos,3));
- snowGeo.setAttribute('normal',new T.Float32BufferAttribute(snowNorm,3));snowGeo.setAttribute('uv',new T.Float32BufferAttribute(snowUV,2));
- snowGeo.setAttribute('color',new T.Float32BufferAttribute(snowColor,4));
- const snowMat=new T.MeshStandardMaterial({name:'neige compacte d’altitude',color:0xe6f3ff,roughness:.89,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,normalMap:mats.rock.normalMap,normalScale:new T.Vector2(.20,.20)});
- const snowField=mesh(snowGeo,snowMat,0,0,0);snowField.name='Massif / névés conformes à la roche';snowField.userData.noWorldShadow=true;
-
+ terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ const groundMat=mats.rock.clone();groundMat.color.setHex(0xffffff);groundMat.vertexColors=true;groundMat.normalScale.set(.42,.42);geology.bind(groundMat,{strength:.92});
+ const ground=mesh(terrain,groundMat,0,0,0);ground.name='Massif PINK / roche et névés sculptés';
  // Winding road markings and compacted gravel follow the actual terrain triangles.
  function trail(points,width,mat,tile){
   const pos=[],uv=[],idx=[],ribbon=m15TrailSamples(points,L.groundSample);
@@ -635,7 +637,7 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   concrete:[mats.concrete,mats.archiveFloor,mats.wallCement],road:[mats.road,routeMat],rust:[mats.rust],
   steel:[mats.steel,mats.dark,mats.reactorFloor,mats.wallWorkshop],grate:[mats.grate],
   ceramic:[mats.ceramic,mats.labFloor,mats.stasisFloor],paint:[mats.paint,mats.redPaint,mats.yellowPaint],
-  mountain:[groundMat],gravel:[trailMat]
+  gravel:[trailMat]
  },{compact});
  for(const r of L.EXPLORATION)trail(r.points,2.7,trailMat,M15_GRAVEL_TILE);
  for(const d of M15_DRIVEWAYS)trail(d.points,d.width,routeMat,2.8);
@@ -657,7 +659,8 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Archive terminals are rendered once at the authoritative collision position below.
  const wc=document.createElement('canvas');wc.width=128;wc.height=256;const wctx=wc.getContext('2d'),wi=wctx.createImageData(128,256);for(let j=0;j<256;j++)for(let i=0;i<128;i++){let k=(j*128+i)*4,v=.5+.26*Math.sin(i*.32+Math.sin(j*.08))+.15*Math.sin(i*.91-j*.09);wi.data[k]=80+v*110;wi.data[k+1]=125+v*120;wi.data[k+2]=170+v*85;wi.data[k+3]=110+v*140;}wctx.putImageData(wi,0,0);const flow=new T.CanvasTexture(wc);flow.wrapS=flow.wrapT=T.RepeatWrapping;flow.repeat.set(2,3);textures.push(flow);const fm=new T.MeshStandardMaterial({map:flow,color:0xb2d6ec,roughness:.27,transparent:true,opacity:.82,side:T.DoubleSide,depthWrite:false});for(const lane of [-1,0,1]){const f=mesh(createCascadeGeometry(T,{compact,lane}),fm,0,0,0);f.name='Cascade / ruissellement sur roche';}
  const poolShape=new T.Shape();poolOutline().forEach(([x,z],i)=>i?poolShape.lineTo(x,-z):poolShape.moveTo(x,-z));poolShape.closePath();
- const pool=mesh(new T.ShapeGeometry(poolShape),new T.MeshPhysicalMaterial({color:0x527a90,roughness:.22,metalness:.12,clearcoat:.4,side:T.DoubleSide}),0,M15_WATER.poolY,0);pool.rotation.x=-Math.PI/2;pool.name='Bassin naturel / ravin';
+ const neritic=createNeriticSurface(T,{webgpu,low:compact,profile:'stream',color:0x325d6b,shallowColor:0x638d9a,skyColor:0xa8becd,flow:1.04,opacity:.94,shore:{x:M15_WATER.x,z:M15_WATER.z,rx:3.64,rz:2.86},foam:{x:M15_WATER.x,z:M15_WATER.z-1.42,radius:1.51},refraction:false});
+ const pool=mesh(new T.ShapeGeometry(poolShape),neritic.material,0,M15_WATER.poolY,0);pool.rotation.x=-Math.PI/2;pool.name='Bassin naturel / ravin';
  // Fine foam streaks where the water enters the basin (no objective markers).
  const foamMat=new T.MeshBasicMaterial({color:0xd9f4f8,transparent:true,opacity:.38,depthWrite:false,side:T.DoubleSide});
  const foam=[];for(let i=0;i<(compact?7:13);i++){const o=mesh(new T.PlaneGeometry(.18+(i%3)*.10,.7+(i%5)*.11),foamMat,0,M15_WATER.poolY+.035,0);o.rotation.x=-Math.PI/2;foam.push(o);}
@@ -722,5 +725,5 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
   for(const {leaf,q} of v.doors)leaf.rotation.y+=(q*(v.open?1.40:0)-leaf.rotation.y)*Math.min(1,Math.max(0,dt)*3.4);
   v.podLight.intensity=v.physical?(v.open?6:8)+rf.pulse*3:v.open?2+rf.pulse*9:16+rf.pulse*7;
  }
- reactorLight.intensity=purged?1.0:22;updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));flow.offset.y=t*.55;windSock.rotation.y=-.7+.23*Math.sin(t*.6);windSock.rotation.z=.08*Math.sin(t*2);for(let i=0;i<foam.length;i++){const q=(t*.36+i/foam.length)%1;foam[i].position.set(M15_WATER.x+Math.sin(i*5.8)*(.40+q*1.25),M15_WATER.poolY+.04,M15_WATER.z-1.10+q*2.3);foam[i].scale.setScalar(.6+.4*Math.sin(q*Math.PI));}for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:rf.pulse});},stats:()=>({spatialParts,roomFurniture,archiveReading:archiveReading.stats(),alpinePosts:alpinePosts.stats,wallFinishes,localAtmosphere:localAtmosphere.stats(),glacierDome:glacierDome.stats,blueLab:blueLab.stats(),c01Facade:c01Facade.stats(),transcendance:{...machine.stats(),instances:L.PODS.length,archiveInstances:archivePods.length},familyMemory:familyMemory.stats(),photoSky,alpine:{...alpine,snowTriangles:snowPos.length/9},trailDepth,mountedSignCount,ceilingFixtureCount,revision:'m15-architecture-v2',explorationStops,rooms:authoredSpaces.rooms.length,doors:authoredSpaces.doors.length,partitions:authoredSpaces.walls.length,furniture:authoredSpaces.furniture.filter(p=>p.kind!=='cover').length,tacticalCover:authoredSpaces.cover.length,shelters:authoredSpaces.shelters.length,galleries:galleries.length,galleryRoofs,entryPortals:entryPortals.stats,serviceFacades:serviceFacades.stats,facadeBays:exteriorBays.length,cascade:'terrain-following',extractionHardware:true,interiorBays:interiorBays.length,resonating,resonanceAmount,outcrops:outcrops.length,scans:scanMaterials.stats(),objectiveStations:L.OBJECTIVE_STATIONS.length,instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;roomFurniture.dispose();archiveReading.dispose();alpinePosts.dispose();observationPaneGeometries.forEach(g=>g.dispose());observationGlass.dispose();supervisionGeometry.dispose();supervisionMat.dispose();localAtmosphere.dispose();machine.dispose();blueLab.dispose();glacierDome.dispose();serviceFacades.dispose();entryPortals.dispose();c01Facade.dispose();familyMemory.dispose();for(const h of holographs){h.material.dispose();for(const o of h.meshes)o.geometry.dispose();}sky.geometry.dispose();sky.material.dispose();partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
+ reactorLight.intensity=purged?1.0:22;updateLights(t,player);nucleus.rotation.y=t*.5;nucleus.scale.setScalar(purged?.28:1+.05*Math.sin(t*3));neritic.update(t);flow.offset.y=t*.55;windSock.rotation.y=-.7+.23*Math.sin(t*.6);windSock.rotation.z=.08*Math.sin(t*2);for(let i=0;i<foam.length;i++){const q=(t*.36+i/foam.length)%1;foam[i].position.set(M15_WATER.x+Math.sin(i*5.8)*(.40+q*1.25),M15_WATER.poolY+.04,M15_WATER.z-1.10+q*2.3);foam[i].scale.setScalar(.6+.4*Math.sin(q*Math.PI));}for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:rf.pulse});},stats:()=>({talus:talus.stats(),spatialParts,roomFurniture,archiveReading:archiveReading.stats(),alpinePosts:alpinePosts.stats,wallFinishes,localAtmosphere:localAtmosphere.stats(),glacierDome:glacierDome.stats,blueLab:blueLab.stats(),c01Facade:c01Facade.stats(),transcendance:{...machine.stats(),instances:L.PODS.length,archiveInstances:archivePods.length},familyMemory:familyMemory.stats(),photoSky,alpine:{...alpine,snowVertices},trailDepth,mountedSignCount,ceilingFixtureCount,revision:'m15-architecture-v2',explorationStops,rooms:authoredSpaces.rooms.length,doors:authoredSpaces.doors.length,partitions:authoredSpaces.walls.length,furniture:authoredSpaces.furniture.filter(p=>p.kind!=='cover').length,tacticalCover:authoredSpaces.cover.length,shelters:authoredSpaces.shelters.length,galleries:galleries.length,galleryRoofs,entryPortals:entryPortals.stats,serviceFacades:serviceFacades.stats,facadeBays:exteriorBays.length,cascade:'terrain-following',extractionHardware:true,interiorBays:interiorBays.length,resonating,resonanceAmount,outcrops:outcrops.length,scans:scanMaterials.stats(),objectiveStations:L.OBJECTIVE_STATIONS.length,instances:total,batchCount:batch.size,colliders:m15WorldCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;talus.dispose();neritic.dispose();roomFurniture.dispose();archiveReading.dispose();alpinePosts.dispose();observationPaneGeometries.forEach(g=>g.dispose());observationGlass.dispose();supervisionGeometry.dispose();supervisionMat.dispose();localAtmosphere.dispose();machine.dispose();blueLab.dispose();glacierDome.dispose();serviceFacades.dispose();entryPortals.dispose();c01Facade.dispose();familyMemory.dispose();for(const h of holographs){h.material.dispose();for(const o of h.meshes)o.geometry.dispose();}sky.geometry.dispose();sky.material.dispose();partner.dispose();scanMaterials.dispose();radiance?.dispose();for(const t of new Set(textures))t.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

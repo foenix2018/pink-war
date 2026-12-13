@@ -2,6 +2,7 @@ import {mountAegisCourSides,COUR_SIDE_VENTS} from './aegis-cour-sides-blender.js
 import {mountAegisCourEntry} from './aegis-cour-entry-blender.js';
 // Rue des Passerelles: the public high street between the private AEGIS apartment and its service wings.
 // All freestanding silhouettes are overhead; the three entrance clearances and promenade stay unobstructed.
+import {compactAegisPlateSize,paintAegisPlate} from './aegis-wayfinding.js?v=1';
 import {Assembly,bevelBox,matrix} from './geo.js';
 import {DISTRICT_ENTRIES,streetFrameMembers} from './hideout-district-layout.js?v=access-v3';
 
@@ -19,21 +20,7 @@ function labelTexture(T,low,draw){
  ctx.scale(canvas.width/768,canvas.height/168);draw(ctx);
  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=low?2:4;return t;
 }
-function plate(ctx,p,variant){
- const color=p.color;
- ctx.fillStyle=variant==='rear'?'#14242a':'#122027';ctx.fillRect(0,0,768,168);
- ctx.strokeStyle='#52616a';ctx.lineWidth=2;ctx.strokeRect(4,4,760,160);
- ctx.fillStyle=color;ctx.fillRect(0,0,768,5);ctx.fillRect(104,20,2,130);ctx.fillRect(116,142,616,2);
- for(let i=0;i<31;i++){
-  const x=(i*191)%767,y=(i*47)%165;
-  ctx.globalAlpha=.05+(i%3)*.035;ctx.fillStyle=i%2?'#ffffff':'#000000';ctx.fillRect(x,y,18+(i*19)%53,1+i%3);
- }
- ctx.globalAlpha=1;
- ctx.fillStyle=color;ctx.font='700 54px ui-monospace, monospace';ctx.fillText(p.code,20,96,72);
- ctx.font='600 15px ui-monospace, monospace';ctx.fillText('AEGIS',24,124);
- ctx.fillStyle='#f9ede2';ctx.font='800 52px sans-serif';ctx.fillText(p.title,123,84,620);
- ctx.fillStyle=color;ctx.font='700 25px ui-monospace, monospace';ctx.fillText(p.sub,125,124,602);
-}
+function plate(ctx,p){paintAegisPlate(ctx,768,168,{title:p.title,subtitle:p.sub,accent:p.color,code:p.code});}
 function streetPoster(ctx,p){
  ctx.fillStyle='#131b21';ctx.fillRect(0,0,768,168);ctx.fillStyle=p.color;ctx.fillRect(9,8,750,9);
  ctx.font='800 48px sans-serif';ctx.fillStyle='#ecded2';ctx.fillText(p.title,22,78,718);
@@ -65,9 +52,10 @@ export function createHideoutDistrictArt(T,{low=false,facadeZ=11.9,courEntryKit,
  const box=(m,s,p,r=0,rot=[0,0,0])=>batched.add(r?bevelBox(...s,r,1):new T.BoxGeometry(...s),m,matrix(p,rot),false);
  const limb=(m,a,b,r1,r2=r1)=>batched.limb(m,a,b,r1,r2,false);
  const solidPanel=(p,x,y,z,w,h,paint,ry=0)=>{
+  if(paint===plate)[w,h]=compactAegisPlateSize(w,h);
   const texture=labelTexture(T,low,ctx=>paint(ctx,p));if(!texture)return;
   textures.push(texture);
-  const m=new T.MeshBasicMaterial({map:texture,toneMapped:false,side:T.DoubleSide});
+  const m=paint===plate?new T.MeshStandardMaterial({map:texture,emissiveMap:texture,emissive:0xffffff,emissiveIntensity:.31,roughness:.65,metalness:.12}):new T.MeshBasicMaterial({map:texture,toneMapped:false,side:T.DoubleSide});
   materials.push(m);
   const mesh=new T.Mesh(new T.PlaneGeometry(w,h),m);mesh.position.set(x,y,z);mesh.rotation.y=ry;mesh.name='Signalétique / '+p.title;
   root.add(mesh);panels.push(mesh);
@@ -127,11 +115,10 @@ export function createHideoutDistrictArt(T,{low=false,facadeZ=11.9,courEntryKit,
   box(steel,[p.width+.57,.067,.12],[x,2.745,z+1.24],.012);
   box(insulator,[p.width+.07,.06,.18],[x,2.69,z+.38],.013);
   box(railLight,[p.width-.23,.028,.05],[x,2.653,z+.38],.006);
-  const h=.465,w=p.width-.42;
-  box(frame,[w+.092,h+.095,.090],[x,2.694,z+1.284],.017);
-  box(insulator,[w+.038,h+.032,.087],[x,2.692,z+1.307],.009);
+  const h=.465,w=p.width-.42,[ww,hh]=compactAegisPlateSize(w,h);
+  box(frame,[ww+.062,hh+.056,.090],[x,2.694,z+1.284],.017);
+  box(insulator,[ww+.036,hh+.028,.087],[x,2.692,z+1.307],.009);
   solidPanel(p,x,2.697,z+1.356,w,h,plate);
-  for(const s of [-1,1])box(marker,[.032,h*.66,.019],[x+s*(w*.5+.026),2.697,z+1.352],.004);
  }
  // The only residence entrance is a shallow folded arch, not a row of
  // competing storefronts. The lowest flange stays above the door opening.

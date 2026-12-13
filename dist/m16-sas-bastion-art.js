@@ -59,8 +59,8 @@ export function dressSasBastion(T,g,{box,mesh,beam,light,inst,mats,compact=false
 export const sasGlintSources=g=>[
  {x:g.x-.88,y:g.y+.96,z:g.z+.30,c:0xe74677,w:.82},
  {x:g.x+.88,y:g.y+.96,z:g.z+.30,c:0xed557f,w:.82},
- {x:g.x-3.19,y:g.y+2.28,z:g.z+.71,c:0xe2a971,w:.64},
- {x:g.x+3.19,y:g.y+2.28,z:g.z+.71,c:0xe5b78c,w:.65},
+ {x:g.x-3.59,y:g.y+2.935,z:g.z+3.369,c:0xe2a971,w:.64},
+ {x:g.x+3.59,y:g.y+2.935,z:g.z+3.369,c:0xe5b78c,w:.65},
  {x:g.x-5.31,y:g.y+4.895,z:g.z+3.91,c:0x9dbddd,w:1.05},
  {x:g.x+5.31,y:g.y+4.895,z:g.z+3.71,c:0xeeb18c,w:1.08},
 ];

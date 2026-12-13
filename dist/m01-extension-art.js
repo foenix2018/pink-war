@@ -1137,7 +1137,7 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', compactVis
     piece(M.dark, -30.4, 6.4, -84, .3, 4, 9.6);
   }
 
-  const livedIn=createLivedInDressing(T,root,{chapter:1,low,materials:details.M});
+  const livedIn=createLivedInDressing(T,root,{chapter:1,low,webgpu,materials:details.M});
 
   // ---------- Daylight adaptation inside the buildings ----------
   let adapt = 1; const cachesById = new Map();

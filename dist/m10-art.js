@@ -17,7 +17,7 @@ import {createModernSwitch} from './modern-switch.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {helixFixedThresholds,helixRoomOverhead} from './m10-fixed-thresholds.js?v=arena1';
-import {createCouronneArt} from './couronne-art.js?v=m10-couronne-v2';
+import {createCouronneArt} from './couronne-art.js?v=pw-water-2';
 import {parsePWM} from './blender-models.js';
 import {batchStaticGeometry} from './static-geometry-batch.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';

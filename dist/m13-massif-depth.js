@@ -1,3 +1,4 @@
+import {peakField,rockRib} from './campaign-massif-sculpt.js?v=cretes-1';
 import {WALLS,ROOMS,FLOORS,BRIDGES,ANNEXES,RAMPS,inside} from './m13-layout.js';
 
 export const MASSIF_SKY='./assets/cc0-m13-env/massif-levee.webp';
@@ -9,11 +10,12 @@ export const MASSIF_RIDGES=Object.freeze([
 const gauss=(v)=>Math.exp(-v*v);
 const sat=v=>Math.min(1,Math.max(0,v));
 const eased=v=>sat(v)**2*(3-2*sat(v));
-export function massifRidgeGeometry(T){
+const sculpt13=peakField(MASSIF_RIDGES.map((p,i)=>[p.x,p.z-46,p.h*1.23,p.w*.70,p.d*1.48,i%2?-.31:.53]),{seed:1310,scale:1.12,cut:.86});
+export function massifRidgeGeometry(T,{low=false}={}){
  const verts=[],colors=[],indices=[],samples=[];
  const bands=[
-  {segments:32,width:628,z:-212,rows:[[0,-49,0],[.31,1,.48],[.64,4,.93],[1,-28,.24]],offset:37,far:true},
-  {segments:60,width:526,z:-144,rows:[[0,-48,0],[.21,-25,.18],[.43,-12,.49],[.63,-3,.82],[.80,-6,.90],[1,-34,.36]],offset:0,far:false}
+  {segments:low?30:60,width:628,z:-212,rows:[[0,-49,0],[.18,-16,.28],[.31,1,.48],[.49,3,.74],[.64,4,.93],[.8,-8,.57],[1,-34,0]],offset:37,far:true},
+  {segments:low?46:92,width:526,z:-144,rows:[[0,-48,0],[.13,-34,.11],[.21,-25,.18],[.32,-19,.31],[.43,-12,.49],[.55,-6,.68],[.63,-3,.82],[.80,-6,.90],[.91,-14,.62],[1,-34,.27]],offset:0,far:false}
  ];
  // A continuous saddle between summits replaces the max-of-peaks seams.
  for(const b of bands){
@@ -29,8 +31,9 @@ export function massifRidgeGeometry(T){
    const crest=(19+numerator/denominator+
     6.4*Math.sin(u*.073+Math.sin(u*.023))+2.6*Math.sin(u*.152+depth*2))*edge;
    const folds=(3.6*Math.sin(u*.107-depth*5)+1.2*Math.sin(u*.234+depth*8))*edge*gain;
-   const y=bias+crest*gain+folds+(b.far?3*gain:0);
    const z=b.z-depth*(b.far?61:84)+yaw+5.9*Math.sin(x0*.035+depth*3)+2.4*Math.sin(x0*.079);
+   const strata=rockRib(x,bias+crest*gain,z,1313,9);
+   const y=bias+gain*(crest*.53+sculpt13(u,z+(b.far?43:-5))*.64+strata*10)+folds*.64;
    verts.push(x,y,z);samples.push({x,y,depth,far:b.far,edge,crest});
    if(row&&i<b.segments){
     const a=first+(row-1)*step+i,c=a+step;
@@ -148,5 +151,5 @@ export function distantMassifHeight(x,z){
  const edge=eased((325-Math.abs(x))/68)*eased((130-Math.abs(z))/57);
  const spine=.52+.36*Math.sin(x*.022+Math.sin(z*.023)*1.3)+.12*Math.cos(x*.043-z*.021);
  const layers=4.2*Math.sin(x*.064+z*.074)*Math.cos(z*.051-x*.038)+4.8*Math.sin(z*.043);
- return -14+edge*(26+54*spine+layers);
+ return -14+edge*(17+22*spine+layers*.65+sculpt13(x,z-120)*.68);
 }

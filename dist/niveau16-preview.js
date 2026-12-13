@@ -18,7 +18,7 @@ import {walkingSurface} from './surface-steps.js';
 // CHAPITRE 16 — the AEGIS night siege on the shared combat / input / XR engine.
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
-import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js';
+import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js?v=m16-maint-2';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {createWeaponFeel} from './weapon-feel.js';
 import {playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserShot,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
@@ -41,8 +41,8 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m16-layout.js';
-import {createM16Art} from './m16-art.js?v=m16-art-v1';
+import * as L from './m16-layout.js?v=eau-vents-1';
+import {createM16Art} from './m16-art.js?v=parvis-1';
 import {createM16Mission} from './m16-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m16-story.js';
 

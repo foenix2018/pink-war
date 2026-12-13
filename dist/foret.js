@@ -1,3 +1,5 @@
+import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
+import {ridge07,rockRib} from './campaign-massif-sculpt.js?v=cretes-1';
 import {m07PerimeterParts} from './mid-campaign-cover-shapes.js';
 import {buildM07Footing} from './m07-centre-footing.js';
 import {buildM07ExtractionGateway} from './m07-extraction-gateway.js';
@@ -6,7 +8,7 @@ import {watchShadows,shadowsEnabled} from './shadow-options.js';
 import {gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {buildCentreShell} from './m07-centre-shell.js';
 import {MEDICAL_BAY,MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
-import {M07_TERRAIN_KINDS,m07TerrainKind,divideTerrainIndices,installM07TerrainScans} from './m07-ground-palette.js';
+import {M07_TERRAIN_KINDS,m07TerrainKind,divideTerrainIndices,installM07TerrainScans} from './m07-ground-palette.js?v=pierre-strates-1';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createPhotoResponse} from './world-material-response.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -17,14 +19,14 @@ import {createFunctionalProp} from './functional-props.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import { createCascadeWater } from './water-detail.js';
-import { createChapterHorizon } from './chapter-horizon.js';
+import { createChapterHorizon } from './chapter-horizon.js?v=massifs-campagne-1';
 import { createM07SourceTreeGeometry } from './m07-source-trees.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {inertialMove,PLAYER_SPEEDS,TOUCH_SPEED_MULTIPLIER,touchAnalogSprint} from './locomotion.js';
 import {frameDelta} from './frame-timing.js';
 import {createFPSMotion} from './fps-motion.js';
 import {microSurfaceMaps} from './fps-environments.js';
-import {createWorldEffects} from './webgpu-world-fx.js';
+import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
 import {rendererLabel} from './renderer-policy.js';
 // PROTOTYPE — forêt des Sources (chapitre 07 « Mémoires locales », docs/pink-wars/SCENARIO_CH07_MEMOIRES_LOCALES.md).
 // Banc d'essai de performance, sans combat : un vallon de 200 × 200 m avec sous-bois, rivière et gué, moulin et
@@ -114,6 +116,10 @@ export function terrainHeight(x, z) {
   const r = riverInfo(x, z), d = r.d;
   let h = base0(z) + 4.5 * smooth(28, 115, d) + (fbm(x * .045, z * .045) - .45) * 2.6;
   h += CLIFF_H * smooth(CLIFF_Z, CLIFF_Z - 6, z) + (z < CLIFF_Z - 6 ? (fbm(x * .08, z * .08) - .5) * 2 : 0);
+  // Fluted granite above the plunge pool. Keep the stream, cave mouth and path cuts clear.
+  const exposed=smooth(7,18,d)*smooth(8,19,Math.abs(x-CAVE[0][0]))*smooth(3.5,8,pathDistance(x,z));
+  const bank=smooth(CLIFF_Z+2,CLIFF_Z-3,z)*smooth(CLIFF_Z-24,CLIFF_Z-9,z);
+  h+=exposed*bank*(rockRib(x,h,z,707,4.2)*5.7+1.6);
   // Platforms (blended over their margin), before the river so the riverbed always wins near the water.
   for (const p of PADS) {
     const ox = Math.max(p.x1 - x, 0, x - p.x2), oz = Math.max(p.z1 - z, 0, z - p.z2), w = 1 - smooth(0, p.blend, Math.hypot(ox, oz));
@@ -389,7 +395,7 @@ export function scatter(seed = 42) {
   return { trees, ferns, grass, rocks };
 }
 
-function terrainMesh(quality,micro) {
+function terrainMesh(quality,micro,geology) {
   const seg = quality === 'low' ? 140 : 220, g = new T.PlaneGeometry(HALF * 2, HALF * 2, seg, seg).rotateX(-Math.PI / 2), p = g.attributes.position;
   const c = new Float32Array(p.count * 3), moss = new T.Color(0x47612f), grassC = new T.Color(0x5d7a36), mud = new T.Color(0x5b4a35), stone = new T.Color(0x77736a), dirt = new T.Color(0x806a4b), k = new T.Color();
   const kind=new Uint8Array(p.count);
@@ -406,7 +412,7 @@ function terrainMesh(quality,micro) {
     c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b;
   }
   g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals();
-  const {mats,info}=installM07TerrainScans(T,{low:quality==='low',fallback:groundDetail(),micro});
+  const {mats,info}=installM07TerrainScans(T,{low:quality==='low',fallback:groundDetail(),micro,geology});
   const {order,groups}=divideTerrainIndices(g.index.array,kind);
   g.setIndex(new T.BufferAttribute(order,1));g.clearGroups();
   for(const q of groups)if(q.count){
@@ -432,7 +438,7 @@ function riverMesh({webgpu=false,low=false}={}) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
   };
   const fx=createWorldEffects(T,{webgpu,low});
-  const mat=fx.water({color:0x254d50,shallowColor:0x639887,skyColor:0xac999c,opacity:.86,flow:1.28,
+  const mat=fx.water({color:0x254d50,shallowColor:0x639887,skyColor:0xb0a5ae,opacity:.91,flow:1.28,profile:'stream',light:[-.37,.64,-.64],
     foam:{x:POOL.x,z:POOL.z-5,radius:6.8}});
   const group=new T.Group();group.name='Rivière · un seul lit jusqu’au bassin';
   group.add(new T.Mesh(make(CLIFF_Z-.08,200,11),mat),new T.Mesh(make(-200,CLIFF_Z-4,7),mat));
@@ -741,10 +747,10 @@ function medicalCentre(scene, colliders, quality='balanced') {
   const lights = glows.map(([x, y, z, c]) => { const m = new T.Mesh(new T.SphereGeometry(.12, 6, 4), new T.MeshBasicMaterial({ color: c, fog: false })); m.position.set(x, y, z); scene.add(m); return m; });
   return { lights, pink, cyan };
 }
-function cave(scene,quality='balanced') {
+function cave(scene,quality='balanced',geology) {
   const low=quality==='low',stats={profile:0,grains:0,cableSupports:0,loaded:0,failed:0};
   const source='./assets/cc0-m13/rocky_terrain_', loader=new T.TextureLoader();
-  const rock=new T.MeshStandardMaterial({name:'roche stratifiée du relais',vertexColors:true,side:T.BackSide,roughness:.88});gradeExteriorRock(T,7,rock);
+  const rock=new T.MeshStandardMaterial({name:'roche stratifiée du relais',vertexColors:true,side:T.BackSide,roughness:.88});gradeExteriorRock(T,7,rock);geology?.bind(rock,{wet:true});
   function scan(channel,assign,srgb=false){
     loader.load(source+channel+'_512.jpg',tex=>{
       tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;tex.anisotropy=low?2:4;
@@ -1045,7 +1051,7 @@ function skirt(scene, terrain, impostorGeometry, impostorMaterial, quality) {
   const outer = (x, z) => {
     const e = Math.max(Math.abs(x), Math.abs(z)), cx = clamp(x,-HALF,HALF), cz = clamp(z,-HALF,HALF);
     const edge = terrainHeight(cx,cz), u = smooth(HALF,HALF+140,e);
-    return edge + (6 + fbm(x*.012,z*.012)*55*(z<0?1.4:.8))*u;
+    return edge+u*(8+fbm(x*.012,z*.012)*15+ridge07(x,z)*.82);
   };
   // Reuse the exact edge vertices of the playable terrain, with the same UVs
   // and normals, then gradually open their ring into the surrounding valley.
@@ -1156,11 +1162,12 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const hemi = new T.HemisphereLight(0xc3e0de, 0x525949, 2.0); scene.add(hemi);
   const sun = new T.DirectionalLight(0xffdeae, 2.85); sun.position.copy(SUN_DIR).multiplyScalar(120); scene.add(sun, sun.target);
   if (shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 }); sun.shadow.bias = -.0006; }
-  const micro=microSurfaceMaps(T),terrain=terrainMesh(quality,micro.normal);scene.add(terrain);
+  const geology=createGeologicalSurface(T,7,{compact:quality==='low'});
+  const micro=microSurfaceMaps(T),terrain=terrainMesh(quality,micro.normal,geology);scene.add(terrain);
   const radiance=new Uint8Array(64*32*4);for(let y=0;y<32;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,k=y/31;radiance.set([Math.round(70+60*k),Math.round(91+9*k),Math.round(113-37*k),255],i);}const env=new T.DataTexture(radiance,64,32);env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;scene.environment=env;scene.environmentIntensity=.4;
   const river = riverMesh({webgpu,low:quality==='low'}); scene.add(river.group);
   const fall = waterfall(scene, quality, webgpu), colliders = [];
-  ruins(scene, colliders,quality); const centre = medicalCentre(scene, colliders,quality); const grotte = cave(scene,quality); sunbeams(scene);
+  ruins(scene, colliders,quality); const centre = medicalCentre(scene, colliders,quality); const grotte = cave(scene,quality,geology); sunbeams(scene);
   const relics = remnants(scene, colliders); skyline(scene); const drones = probes(scene), dust = motes(scene, quality === 'low' ? 120 : 260);
 
   // Vegetation.
@@ -1179,7 +1186,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const spruceNear = quality === 'low' ? spruceMid : createM07SourceTreeGeometry(T, 'spruce', 'near');
   const oakNear = quality === 'low' ? oakMid : createM07SourceTreeGeometry(T, 'oak', 'near');
   const treeNear=quality==='low'?14:20,treeMid=quality==='low'?32:46;
-  const forestRockSurface=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2)});gradeExteriorRock(T,7,forestRockSurface);
+  const forestRockSurface=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2)});gradeExteriorRock(T,7,forestRockSurface);geology.bind(forestRockSurface);
   const kinds = [
     vegetation(scene, 'épicéas alpins', con, [instanced(spruceNear, leaf, con.length, { shadow: shadows }), instanced(spruceMid, leaf, con.length, { shadow: shadows }), instanced(impostor(6, 10.5), imp('imp-conifer'), con.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.2 }),
     vegetation(scene, 'chênes', brd, [instanced(oakNear, leaf, brd.length, { shadow: shadows }), instanced(oakMid, leaf, brd.length, { shadow: shadows }), instanced(impostor(7.5, 8.5), imp('imp-broadleaf'), brd.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.0 }),
@@ -1195,7 +1202,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const cull = new T.PerspectiveCamera(100, 1.6, .1, 650), frustum = new T.Frustum(), pv = new T.Matrix4(), lastView = { q: new T.Quaternion(), x: 1e9, z: 1e9 };
   let refresh = 0;
   return {
-    skyDome, horizon, hemi, sun, terrain, river, fall, colliders, centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,
+    skyDome, horizon, hemi, sun, terrain, river, fall, colliders,disposeGeology:()=>geology.dispose(), centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,
     // Per frame: water, waterfall, beacons, probes, dust, cave darkness, vegetation levels of detail.
     update({ time, dt, camera, player, aspect = 1.6 }) {
       river.fx.update(time, camera.position); skyDome.position.copy(camera.position);

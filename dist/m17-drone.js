@@ -1,6 +1,6 @@
 import * as L from './m17-layout.js?v=m17-helix-5';
 import {ZONES} from './m17-zones-data.js?v=m17-helix-5';
-import {attachM17Zones} from './m17-zones.js?v=m17-helix-5';
+import {attachM17Zones} from './m17-zones.js?v=pw-water-1';
 import {createM17Art} from './m17-art.js?v=m17-helix-5';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),mobile=/iPhone|iPad|Android/.test(navigator.userAgent),gpu=q.get('gpu')==='1'||(!mobile&&q.get('gpu')!=='0'&&!!navigator.gpu);
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('Délai graphique dépassé')),ms))]);let T,renderer,canvas=$('world');const status=s=>$('status').textContent=s;

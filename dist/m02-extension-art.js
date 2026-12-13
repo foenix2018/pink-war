@@ -17,14 +17,14 @@ import {installWallFinish} from './architecture-finish.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createDispensaryDetails} from './dispensary-details.js';
 import {createLightShafts} from './light-shafts.js';
-import {createWorldEffects} from './webgpu-world-fx.js';
+import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
 import {upgradeLightBlocks} from './industrial-light.js';
 import {createEnclaveLife} from './m02-enclave-life.js';
 import {createM02EnclaveEquipment,isTreatmentTable} from './m02-enclave-equipment.js';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
 import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
 import { createNeonFixture } from './neon-fixture.js';
-import {createLivedInDressing} from './vesper-lived-in.js';
+import {createLivedInDressing} from './vesper-lived-in.js?v=pw-water-1';
 import {detailInterior,installInteriorAssets} from './m02-interior-detail.js';
 // M02 extension dressing: the enclave of the covered market (stalls turned into barricades and beds, dormitory
 // dormitories, kitchen, school corner, water purifier, dispensary, radio room, the service lift from the Archives) and
@@ -109,7 +109,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     white: flat(0xdedfd8, .5, .2, { phys: { clearcoat: .4, clearcoatRoughness: .3 } }), dark: flat(0x1a1f24, .5, .6, { phys: { clearcoat: .3, clearcoatRoughness: .4 } }), steel: flat(0x737d84, .32, .85, { phys: { clearcoat: .25, clearcoatRoughness: .3 } }), black: flat(0x0c0e10, .7, .3),
     wood: flat(0x5e4630, .85, 0, { phys: { clearcoat: .12, clearcoatRoughness: .6 } }), woodDark: flat(0x392a1d, .85, 0, { phys: { clearcoat: .12, clearcoatRoughness: .6 } }), fabric: flat(0x3f5560, .95, 0, { phys: { sheen: 1, sheenRoughness: .75, sheenColor: 0x9fb4c0 } }), tarp: flat(0x2f6f78, .9, 0, { side: T.DoubleSide, phys: { clearcoat: .35, clearcoatRoughness: .45 } }), tarpAmber: flat(0x9a6a2a, .9, 0, { side: T.DoubleSide, phys: { clearcoat: .35, clearcoatRoughness: .45 } }),
     blanket: flat(0x8b3b4a, .95, 0, { phys: { sheen: 1, sheenRoughness: .7, sheenColor: 0xd99aa6 } }), cardboard: flat(0x8a7458, .95, 0), paper: flat(0xe4ddc8, .95, 0, { side: T.DoubleSide }), sheet: flat(0xd8dfdc, .95, 0, { phys: { sheen: .8, sheenRoughness: .8, sheenColor: 0xffffff } }),
-    water: flat(0x13252c, .05, .2, { name: 'ruissellement', phys: { clearcoat: 1, clearcoatRoughness: .03 } }),
+    water: worldFx.water({profile:'runoff',puddle:true,flow:.28,color:0x253947,skyColor:0x8097aa,opacity:.66,refraction:false}),
     glass: flat(0x8fb1bb, .06, .5, { transparent: true, opacity: .18, depthWrite: false, side: T.DoubleSide }), screenOff: flat(0x0c1216, .2, .3), transitGlazing:flat(0x41586b,.24,.28),
     amber: glow(0xffb35c), cyan: glow(0x5fe0f0), green: glow(0x3dff8a), redGlow: glow(0xff3328), helix: glow(0xff2f45), rose: glow(accent)
   };
@@ -346,7 +346,9 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     for(const [x,z,w,d] of [[-4,76,3.5,1.1],[6,78.4,2.4,.85],[-6,-78,2.6,1.1],[5,-80,2.05,.8]]){
       const shape=new T.Shape(), wetSeed=seeded(Math.floor(rng()*0xffffffff));
       for(let i=0;i<11;i++){const a=i/11*TAU,r=.74+wetSeed()*.26,u=Math.cos(a)*w*.5*r,v=Math.sin(a)*d*.5*r;i?shape.lineTo(u,v):shape.moveTo(u,v);}
-      shape.closePath();const mesh=new T.Mesh(new T.ShapeGeometry(shape),M.water);
+      shape.closePath();const geo=new T.ShapeGeometry(shape),uv=geo.attributes.uv;
+      for(let k=0;k<uv.count;k++)uv.setXY(k,.5+uv.getX(k)/w,.5+uv.getY(k)/d);
+      const mesh=new T.Mesh(geo,M.water);
       mesh.position.set(x,.023,z);mesh.rotation.x=-Math.PI/2;mesh.receiveShadow=true;add(mesh);
     }
     stats.floorFinish=finishM02Floors({M,floorRect,piece,low});
@@ -768,7 +770,7 @@ export function createM02ExtensionArt(T, scene, { quality = 'normal', compact=fa
     sign(signTex(['LES ÉPARS', 'ON NE LAISSE PERSONNE'], { bg: '#06161b', fg: '#ff6fb4', w: 768, h: 192, border: '#5fe0f0' }), -14, 8.44, 79.72, Math.PI, 4.65, 1.03, { lit: true });
   }
 
-  const livedIn=createLivedInDressing(T,root,{chapter:2,low,materials:details.M});
+  const livedIn=createLivedInDressing(T,root,{chapter:2,low,webgpu,materials:details.M});
   const life=createEnclaveLife(T,root,{low,webgpu});
 
   // ---------- Night: how much of the moon and sky reaches the eye indoors ----------

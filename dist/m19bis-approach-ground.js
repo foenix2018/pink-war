@@ -1,4 +1,4 @@
-import {ROUTES} from './m19bis-layout.js';
+import {ROUTES} from './m19bis-layout.js?v=cretes-1';
 const clamp=(v)=>Math.max(0,Math.min(1,v));
 const smooth=(v)=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*t;

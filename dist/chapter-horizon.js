@@ -1,3 +1,4 @@
+import {mountainHorizon} from './campaign-massif-sculpt.js?v=cretes-1';
 import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
 import { createVesperBuildings } from './vesper-altitude.js';
 
@@ -197,19 +198,11 @@ function forestRidges(T, parent, profile, low) {
     sample:()=>({y:-40,color:floor}),
   });
   parent.add(new T.Mesh(ground,new T.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false})));
-  for (const [band, distance] of profile.ridges.entries()) {
-    const ridge = radialGround(T,{
-      radius: distance + 76, segments, fillCentre:false, radii: [(distance-74)/(distance+76),(distance-32)/(distance+76),distance/(distance+76),1],
-      sample(x, z, r, a) {
-        const crest = 29 + band * 35 + 48 * (.52 + .29 * Math.sin(a * 3 + band) + .18 * Math.sin(a * 7 - band));
-        const shape = Math.exp(-(((r - distance) / 44) ** 2));
-        const crowns = (Math.sin(a * 69) + Math.sin(a * 83 + band)) * (low ? 1.1 : 1.9);
-        const color = new T.Color([0x354638,0x545364,0x776675][band]).lerp(new T.Color(profile.sky[3]), (1 - shape) * .73);
-        return { y: -23 + (crest + crowns) * shape, color };
-      },
-    });
-    parent.add(new T.Mesh(ridge,new T.MeshBasicMaterial({ vertexColors:true, fog:false, toneMapped:false })));
-  }
+  const ridges=mountainHorizon(T,{low,seed:77,aspect:1.09,vapor:profile.sky[3],bands:profile.ridges.map((radius,i)=>({
+    radius,h:[89,146,197][i],depth:[122,174,230][i],tone:[0x344636,0x535363,0x706477][i],north:1.31,base:-42
+  }))});
+  const hillside=new T.Mesh(ridges,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,toneMapped:false}));
+  hillside.name='Sources / lointains forestiers sculptés';parent.add(hillside);
 }
 
 export function createChapterHorizon(T, scene, { chapter, low = false, webgpu = false, opening = null } = {}) {

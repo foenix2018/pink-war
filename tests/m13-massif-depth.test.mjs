@@ -10,7 +10,7 @@ test('rock pillars and crests are entirely outside the built routes',()=>{
   const x=p.getX(i),z=p.getZ(i);
   assert.ok([...DECKS,...ANNEXES,...RAMPS].every(f=>x<f.x1||x>f.x2||z<f.z1||z>f.z2));
  }
- assert.ok(g.index.count<2400);g.dispose();
+ assert.ok(g.index.count<13000);g.dispose();
 });
 test('every cladding segment fits one real wall and every appui is tied to a deck',()=>{
  for(const b of massifFacadePlan({compact:true})){
@@ -31,16 +31,23 @@ test('geometry only: all static details are counted and the sky is compact',()=>
 
 test('two distant ridgelines form continuous terrain with one bounded draw',()=>{
  const g=massifRidgeGeometry(T),s=g.userData.relief,p=g.attributes.position,c=g.attributes.color;
- assert.deepEqual(s,{layers:2,vertices:498,triangles:792,draws:1});
- assert.ok(g.index.count<=2400);
+ assert.equal(s.layers,2);
+ assert.equal(s.draws,1);
+ assert.equal(s.vertices,p.count);
+ assert.equal(s.triangles,g.index.count/3);
+ const mobile=massifRidgeGeometry(T,{low:true});
+ assert.ok(mobile.index.count<7400 && mobile.index.count<g.index.count*.58);
+ mobile.dispose();
  const maxHeight=Math.max(...Array.from({length:p.count},(_,i)=>p.getY(i)));
- assert.ok(maxHeight>40&&maxHeight<90);
+ assert.ok(maxHeight>55&&maxHeight<115);
  for(let i=0;i<p.count;i++){
   assert.ok(p.getZ(i)<-127);
   assert.ok([c.getX(i),c.getY(i),c.getZ(i)].every(v=>v>0&&v<.5));
  }
  // Neither edge of the near landform ends in a vertical cliff curtain.
- for(let i=132;i<p.count;i+=61)assert.ok(p.getY(i)<1);
+ let edges=0;
+ for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i))>260){edges++;assert.ok(p.getY(i)<15);}
+ assert.ok(edges>14);
  g.dispose();
 });
 test('outcrop sculpture respects the conservative walkway clearance radius in both profiles',()=>{

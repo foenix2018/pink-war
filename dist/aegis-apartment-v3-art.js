@@ -1,9 +1,10 @@
+import {attachWaterFilms} from './water-films.js?v=pw-water-2';
 import {finishBoxUV,finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,limb,merge} from './geo.js';
 import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {APARTMENT_V3_WALLS,APARTMENT_V3_FIXTURES} from './aegis-apartment-v3.js';
 
-export function createApartmentV3Art(T,materials,{low=false,finishes,suiteKit}={}){
+export function createApartmentV3Art(T,materials,{low=false,webgpu=false,finishes,suiteKit}={}){
  const root=new T.Group();root.name='AEGIS / appartement V3 · suites et cloisons';
  const own=[],geo=[],batches=new Map();
  const color=(c,r=.7,m=.08,e=0)=>{
@@ -137,5 +138,10 @@ export function createApartmentV3Art(T,materials,{low=false,finishes,suiteKit}={
   triangles+=(g.index?.count??g.attributes.position.count)/3;
   const mesh=new T.Mesh(g,m);mesh.name='Appartement V3 / '+m.name;mesh.receiveShadow=true;mesh.castShadow=!low&&!m.transparent;root.add(mesh);
  }
- return{root,stats:()=>({revision:4,suites:2,blenderFixtures,triangles,batches:batches.size}),dispose(){root.removeFromParent();geo.forEach(g=>g.dispose());own.forEach(m=>m.dispose());}};
+ const trays=attachWaterFilms(T,root,{low,webgpu,tone:0x263e49,sky:0xb8c9da,lightColor:0xd9e8ed,flow:.15,opacity:.63,exposure:.35,name:'Planque / films résiduels des douches',
+  sites:APARTMENT_V3_FIXTURES.filter(p=>p.kind==='shower').flatMap(p=>[[.14,-.07,.259,.246],[-.17,.23,.166,.167]].map(([dx,dz,rx,rz])=>{
+   const a=p.turn*Math.PI/2;
+   return {x:p.x+dx*Math.cos(a)+dz*Math.sin(a),z:p.z-dx*Math.sin(a)+dz*Math.cos(a),y:.137,rx,rz,angle:a};
+  }))});
+ return{root,updateWater:trays.update,stats:()=>({revision:4,suites:2,blenderFixtures,triangles,batches:batches.size}),dispose(){trays.dispose();root.removeFromParent();geo.forEach(g=>g.dispose());own.forEach(m=>m.dispose());}};
 }

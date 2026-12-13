@@ -19,6 +19,7 @@ test('six perimeter structures have three roof profiles and anchor to the actual
    for(const f of s.feet){
     const hits=new T.Raycaster(new T.Vector3(f.x,85,f.z),new T.Vector3(0,-1,0)).intersectObjects(meshes);
     assert.ok(hits.length&&f.bottom<hits[0].point.y-.4);
+    assert.ok(f.bottom>hits.at(-1).point.y+2,'foundation anchors to the exposed strata, not the sealed bottom');
     assert.ok(s.y>hits[0].point.y+.22);
     assert.deepEqual(walkSurfaces(f.x,f.z),[]);
    }

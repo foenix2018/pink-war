@@ -21,11 +21,11 @@ import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {makeTerraceWear} from './m01bis-a3-wear.js?v=surface-1';
 import {makeViaductWear} from './m01bis-viaduct-wear.js?v=surface-1';
-import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=matieres-2';
+import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=pw-water-2';
 import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=surface-1';
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=surface-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
-import {makeRescueWeather} from './m01bis-rescue-weather.js?v=surface-1';
+import {makeRescueWeather} from './m01bis-rescue-weather.js?v=pw-water-2';
 import {joinM01StationSlabs} from './m01bis-station-seams.js';
 import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=surface-1';
 import {attachM01bisMaterials} from './m01bis-materials.js?v=matieres-2';
@@ -627,7 +627,7 @@ async function boot(){
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
      rescueModel.visible=false;scene.add(rescueModel);
      rescueModel.traverse(o=>{if(/^Quartier04_Porte_[GD]/.test(o.name))annexLeaves.push([o,o.position.x,o.name.startsWith('Quartier04_Porte_G')?-1:1]);});
-     rescueWeather=makeRescueWeather(T,scene,{low:profile.artQuality==='low'});
+     rescueWeather=makeRescueWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});
      const materials=attachM01bisMaterials(T,rescueModel,surfaceOptions);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
      makeRescueWallWear(T,rescueModel);
@@ -667,7 +667,7 @@ async function boot(){
      building.traverse(o=>{if(/^Sas07_/.test(o.name))bridgeGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
-     westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low'});westReady=true;
+     westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});westReady=true;
    })().catch(error=>{
      westFailed=true;console.error('Boutique ouest / chargement',error);
      $('status').textContent='Boutique indisponible : recharge la page pour réessayer.';

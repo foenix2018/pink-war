@@ -3,7 +3,7 @@ import {buildForgeCarriers,detailForgeCarrierTrack} from './m19bis-forge-carrier
 import {makeFlowGeometry,forgeSurfaceMaterials} from './m19bis-forge-flow.js';
 import {buildForgeBelvedere} from './m19bis-forge-belvedere.js?v=m19-modernisation-11';
 import {buildForgeControl} from './m19bis-forge-control-art.js';
-import {height} from './m19bis-layout.js';
+import {height} from './m19bis-layout.js?v=cretes-1';
 import {renderForgeTransfer} from './m19bis-forge-transfer.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';

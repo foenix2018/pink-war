@@ -1,9 +1,10 @@
+import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 // Traces of everyday life, confined to existing furniture and planting beds.
 // All solid dressing has an authored support; floor marks have no collision.
 import {Assembly, bevelBox, matrix, limb, loft} from './geo.js';
 import {basinPlane,greenhouseBasinProfile} from './m01-greenhouse-basin.js';
 
-export function createLivedInDressing(T, parent, {chapter, low = false, materials: M} = {}) {
+export function createLivedInDressing(T, parent, {chapter, low = false, webgpu=false, materials: M} = {}) {
   const root = new T.Group(); root.name = 'VESPER / traces de vie'; parent.add(root);
   const fixed = new Assembly(), owned = [], textures = [], animated = [], placements = [];
   const stats = {objects:0, marks:0, fans:0, movingCloth:0, waterFeatures:0, batches:0, triangles:0};
@@ -105,10 +106,12 @@ export function createLivedInDressing(T, parent, {chapter, low = false, material
     for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*.5+(ring?.5:0));
     add(fixed,g,markMaterial,[x,y,z],[-Math.PI/2,0,yaw]);stats.marks++;
   }
+  let basinSurface=null;
   function waterBasin(o){
     const water=tinted(M.ceramic,0x47635b,'eau du bassin');water.transparent=true;water.opacity=.68;water.roughness=.18;water.metalness=0;water.depthWrite=false;
     const {waterY:level,nozzleX:nozzle,nozzleY,tapZ:z,water:contour}=greenhouseBasinProfile(o);
-    add(fixed,basinPlane(T,contour,level),water,[o.x,0,o.z]);
+    basinSurface??=createNeriticSurface(T,{webgpu,low,profile:'runoff',flow:.28,color:0x375955,shallowColor:0x688879,skyColor:0x9caab5,opacity:.76,refraction:false,side:T.DoubleSide});
+    add(fixed,basinPlane(T,contour,level),basinSurface.material,[o.x,0,o.z]);
     const rippleMat=new T.MeshBasicMaterial({name:'VESPER / rides de l’eau',color:0xadc5b6,transparent:true,opacity:0,depthWrite:false,toneMapped:false});owned.push(rippleMat);
     const ripple=new T.Mesh(new T.RingGeometry(.04,.048,low?16:24),rippleMat);ripple.rotation.x=-Math.PI/2;ripple.position.set(nozzle,level+.002,z);root.add(ripple);
     const drop=new T.Mesh(new T.SphereGeometry(.008,6,4),water);drop.scale.set(.7,1.7,.7);root.add(drop);
@@ -203,7 +206,7 @@ export function createLivedInDressing(T, parent, {chapter, low = false, material
       finish(fixed,root);
     },
     update(t,dt,power={}){
-      if(disposed||!root.visible)return;const step=Math.max(0,Math.min(.1,dt||0));
+      if(disposed||!root.visible)return;basinSurface?.update(t);const step=Math.max(0,Math.min(.1,dt||0));
       for(const a of animated){
         if(a.kind==='fan'){a.speed+=((power[a.power]?17:0)-a.speed)*(1-Math.exp(-step*3));a.root.rotation.z=(a.root.rotation.z+a.speed*step)%(Math.PI*2);}
         else if(a.kind==='water'){
@@ -213,6 +216,6 @@ export function createLivedInDressing(T, parent, {chapter, low = false, material
       }
     },
     stats:()=>({...stats,placements:placements.map(p=>({...p})),fanSpeeds:animated.filter(a=>a.kind==='fan').map(a=>({power:a.power,speed:a.speed}))}),
-    dispose(){if(disposed)return;disposed=true;root.removeFromParent();const geos=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);});for(const g of geos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}
+    dispose(){if(disposed)return;disposed=true;basinSurface?.dispose();root.removeFromParent();const geos=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);});for(const g of geos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}
   };
 }

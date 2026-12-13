@@ -4,8 +4,8 @@ export function createCourTree(T,{low,bark,steel,pink,stone,soil,hasBlenderPlant
  const own=[],geo=[],tex=[],buckets=new Map();
  let seed=29705;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const v=a=>new T.Vector3(...a);
- function geom(m){if(!buckets.has(m))buckets.set(m,{p:[],uv:[],i:[]});return buckets.get(m);}
- function add(g,p,u,w){const k=g.p.length/3;g.p.push(...p);g.uv.push(u,w);return k;}
+ function geom(m){if(!buckets.has(m))buckets.set(m,{p:[],uv:[],i:[],living:m===bark||m===flower});return buckets.get(m);}
+ function add(g,p,u,w){const k=g.p.length/3;g.p.push(...(g.living?[p[0]*1.124,.55+(p[1]-.55)*1.155,p[2]*1.124]:p));g.uv.push(u,w);return k;}
  function panel(m,a,b,c,d){const g=geom(m),k=add(g,a,0,0);add(g,b,1,0);add(g,c,1,1);add(g,d,0,1);g.i.push(k,k+1,k+2,k,k+2,k+3);}
  function tube(m,points,radii,sides){
   const g=geom(m),start=g.p.length/3;
@@ -22,16 +22,16 @@ export function createCourTree(T,{low,bark,steel,pink,stone,soil,hasBlenderPlant
  }
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
  const ctx=canvas.getContext('2d');
- for(let i=0;i<24;i++){
-  const x=12+rnd()*104,y=12+rnd()*104,s=3+rnd()*5;
+ for(let i=0;i<39;i++){
+  const x=12+rnd()*104,y=12+rnd()*104,s=3+rnd()*5.8;
   for(let j=0;j<5;j++){
-   const a=j*6.283/5;ctx.fillStyle=i%4===0?'#d8649c':i%3===0?'#ffcedc':'#f898b8';
+   const a=j*6.283/5;ctx.fillStyle=i%4===0?'#e66ca8':i%3===0?'#ffdbeb':'#fba3c4';
    ctx.beginPath();ctx.ellipse(x+Math.cos(a)*s*.73,y+Math.sin(a)*s*.73,s*.72,s*.41,a,0,Math.PI*2);ctx.fill();
   }
   ctx.fillStyle='#ffdfb4';ctx.beginPath();ctx.arc(x,y,s*.25,0,Math.PI*2);ctx.fill();
  }
  const atlas=new T.CanvasTexture(canvas);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4;tex.push(atlas);
- const flower=new T.MeshStandardMaterial({map:atlas,alphaTest:.5,side:T.DoubleSide,roughness:.88,emissive:0x9e395c,emissiveIntensity:.30});own.push(flower);
+ const flower=new T.MeshStandardMaterial({map:atlas,alphaTest:.5,side:T.DoubleSide,roughness:.88,emissive:0x9e395c,emissiveIntensity:.39});own.push(flower);
  const cord=low?8:11;
  tube(bark,[[0,.54,0],[.09,.92,.05],[.02,1.49,.18],[-.29,2.1,.23],[-.43,2.68,.37],[-.22,3.29,.49],[.01,3.83,.38]],[.44,.37,.31,.25,.19,.12,.028],cord);
  for(let i=0;i<7;i++){
@@ -45,7 +45,7 @@ export function createCourTree(T,{low,bark,steel,pink,stone,soil,hasBlenderPlant
   for(let j=0;j<3;j++){
    const a2=a+(j-1)*.52,b=[C[0]+Math.cos(a2)*(.51+rnd()*.52),C[1]+rnd()*.59,C[2]+Math.sin(a2)*(.55+rnd()*.57)];
    tube(bark,[B,C,b],[.052,.039,.008],5);
-   for(let k=0;k<(low?8:12);k++){
+   for(let k=0;k<(low?10:15);k++){
     const p=[b[0]+(rnd()-.5)*1.17,b[1]+(rnd()-.5)*.88,b[2]+(rnd()-.5)*1.13],r=.24+rnd()*.23,t=rnd()*6.283;
     const h=[Math.cos(t)*r,.10*(rnd()-.5),Math.sin(t)*r],q=[-.21*h[2],r*(.58+rnd()*.46),.21*h[0]];
     const pt=(s,l)=>p.map((x,j)=>x+s*h[j]+l*q[j]);

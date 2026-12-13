@@ -1,5 +1,6 @@
+import {attachWaterFilms} from './water-films.js?v=pw-water-2';
 // Street-only materials and rainfall. One small atlas pair, no reflected scene render.
-export function makeRescueWeather(T,scene,{low=false}={}){
+export function makeRescueWeather(T,scene,{low=false,webgpu=false}={}){
  const group=new T.Group();group.name='Quartier 04 / pluie et chaussée';group.visible=false;scene.add(group);
  let state=915;
  const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
@@ -53,13 +54,16 @@ export function makeRescueWeather(T,scene,{low=false}={}){
  }));
  roadWear.name='Quartier 04 / patine et reflets du bitume';
  roadWear.rotation.x=-Math.PI*.5;roadWear.position.set(40,.032,-41.8);group.add(roadWear);
+ const film=attachWaterFilms(T,group,{webgpu,low,flow:.32,tone:0x313947,sky:0x879db1,opacity:.54,name:'N01 / flaques du quartier secours',sites:[
+  [22.1,-38.7,1.52,.46],[29.6,-43.05,2.1,.48],[48.5,-44.3,1.11,.42],[54.1,-42.9,1.04,.36]
+ ].map(([x,z,rx,rz],i)=>({x,z,rx,rz,y:.041,angle:i*.11}))});
  const n=low?164:280,drop=new Float32Array(n*6),records=[];
  for(let i=0;i<n;i++)records.push([random(),random(),random()*10.8,5.6+random()*4]);
  const geoRain=new T.BufferGeometry();const rainPos=new T.BufferAttribute(drop,3).setUsage(T.DynamicDrawUsage);
  geoRain.setAttribute('position',rainPos);
  const rain=new T.LineSegments(geoRain,new T.LineBasicMaterial({color:0xbac8db,transparent:true,opacity:low?.24:.28,depthWrite:false}));
  rain.frustumCulled=false;group.add(rain);
- function step(x,z,seconds){
+ function step(x,z,seconds){film.update(seconds);
   for(let i=0;i<n;i++){
    const [f,g,h,s]=records[i],px=Math.min(64.6,Math.max(14.1,x-10+20*f)),pz=Math.min(-34.8,Math.max(-48.7,z-7+14*g));
    const y=((h-seconds*s)%10.8+10.8)%10.8,k=i*6;

@@ -3,7 +3,7 @@ import {detailThresholdGate,detailThresholdControl,detailHallJoint} from './m19b
 import {APPROACH_SPANS,SERVICE_SPANS,bridgeBearingSites,detailBridgeApproachSpan,detailBridgePedestal,mountBridgeBearings} from './m19bis-bridge-landing.js?v=m19-modernisation-11';
 import { Assembly, bevelBox, limb, matrix, profile } from './geo.js';
 import { metricUvs } from './m19bis-front-materials.js';
-import { height } from './m19bis-layout.js';
+import { height } from './m19bis-layout.js?v=cretes-1';
 import { THRESHOLD as P } from './m19bis-threshold-plan.js';
 
 export function buildThreshold(T,root,M,surfaces,{low=false}={}) {
@@ -200,9 +200,9 @@ export function buildThreshold(T,root,M,surfaces,{low=false}={}) {
  // Local terrain continuation: don't increase the shared campaign-size grid
  // for a void that only occupies the last sector.
  const terrain=new T.BufferGeometry(),verts=[],indices=[];
- const columns=17, rows=32;
+ const columns=25, rows=45;
  for(let j=0;j<rows;j++)for(let i=0;i<columns;i++){
-   const x=256+i*4,zz=-368+j*4,k=j*columns+i;
+   const x=256+i*(64/(columns-1)),zz=-368+j*(124/(rows-1)),k=j*columns+i;
    verts.push(x,height(x,zz),zz);
    if(i<columns-1&&j<rows-1)indices.push(k,k+columns,k+1,k+1,k+columns,k+columns+1);
  }

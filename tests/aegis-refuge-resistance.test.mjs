@@ -45,3 +45,19 @@ test('the rock shell blocks horizon rays except at the apartment and above the t
  assert.equal(cave.root.getObjectByName('AEGIS / voûte et puits ouvert').parent.visible,true);
  cave.dispose();
 });
+
+test('the relief thickens outward and stays within the compact render budget',async()=>{
+ for(const low of [false,true]){
+  const cave=createRefugeCavern(THREE,{low});await cave.ready;
+  const east=cave.root.getObjectByName('AEGIS / front rocheux est').geometry.getAttribute('position');
+  const west=cave.root.getObjectByName('AEGIS / front rocheux ouest').geometry.getAttribute('position');
+  const range=a=>Array.from({length:a.count},(_,i)=>a.getX(i));
+  const A=range(east),B=range(west);
+  assert.ok(Math.min(...A)>=30.299&&Math.max(...B)<=-30.299);
+  assert.ok(Math.max(...A)-Math.min(...A)>2.1);
+  assert.ok(Math.max(...B)-Math.min(...B)>2.1);
+  assert.equal(cave.snapshot().stoneBatches,8);
+  assert.ok(cave.snapshot().triangles<(low?4000:6400));
+  cave.dispose();
+ }
+});

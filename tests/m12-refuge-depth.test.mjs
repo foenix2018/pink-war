@@ -7,7 +7,7 @@ import {REFUGE_OUTPOSTS,SNOW_FIELD_SKY,paintRefugeDepth,refugeRidgeGeometry} fro
 test('backdrop ridges are far beyond walkable limits and have a compact geometry',()=>{
  const g=refugeRidgeGeometry(T,{low:true}),pos=g.getAttribute('position');
  for(let i=0;i<pos.count;i++)assert.ok(Math.hypot(pos.getX(i),pos.getZ(i))>190);
- assert.equal(g.index.count,84*2*3*6);assert.ok(g.getAttribute('color').count===pos.count);g.dispose();
+ assert.ok(g.index.count<=14500 && g.index.count>=4000);assert.ok(g.getAttribute('color').count===pos.count);g.dispose();
 });
 test('refuge annex silhouettes lie entirely off the existing decks and routes',()=>{
  for(const a of REFUGE_OUTPOSTS){

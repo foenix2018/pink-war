@@ -19,8 +19,8 @@ import {createObjectiveStation} from './physical-objectives.js';
 import {installWallFinish} from './architecture-finish.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import {createCargoContainer} from './m03-industrial-models.js';
-import { createChapterHorizon, extendPaving } from './chapter-horizon.js';
-import {createWorldEffects} from './webgpu-world-fx.js';
+import { createChapterHorizon, extendPaving } from './chapter-horizon.js?v=massifs-campagne-1';
+import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
 import {createPhotoResponse} from './world-material-response.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
@@ -159,7 +159,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     // Irregular rain pooling, paint at the dock and a flush service drain at the core.
     const openAreas=AREAS.filter(a=>!a.roof),puddlesPerArea=low?6:14;
     const water=rainWater.water({puddle:true,color:0x131325,skyColor:0x8984b0,flow:.4,opacity:.56});
-    const puddles=new T.InstancedMesh(new T.ShapeGeometry(new T.Shape(rainPoolOutline().map(([x,z])=>new T.Vector2(x,z)))).rotateX(-Math.PI/2),water,openAreas.length*puddlesPerArea);
+    const puddleGeo=new T.ShapeGeometry(new T.Shape(rainPoolOutline().map(([x,z])=>new T.Vector2(x,z))));
+    const puddleUv=puddleGeo.attributes.uv;for(let i=0;i<puddleUv.count;i++)puddleUv.setXY(i,.5+.49*puddleUv.getX(i),.5+.49*puddleUv.getY(i));
+    const puddles=new T.InstancedMesh(puddleGeo.rotateX(-Math.PI/2),water,openAreas.length*puddlesPerArea);
     const pose=new T.Object3D();
     let index=0;
     for(const a of openAreas)for(let k=0;k<puddlesPerArea;k++){

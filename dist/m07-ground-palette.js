@@ -22,7 +22,7 @@ export function divideTerrainIndices(indices,kind){
  return {order,groups};
 }
 
-export function installM07TerrainScans(T,{low, fallback, micro}){
+export function installM07TerrainScans(T,{low, fallback, micro, geology}){
  const definitions=[
   ['forêt / feuilles et humus','cc0-m15/forest_ground_04','nor',.95,51,1.10],
   ['sentiers et berge / granulats','cc0/gravel_embedded_concrete',null,.90,56,1.25],
@@ -59,6 +59,7 @@ export function installM07TerrainScans(T,{low, fallback, micro}){
  for(const [name,scan,normal,roughness,repeat,brightness] of definitions){
   const mat=new T.MeshStandardMaterial({name,vertexColors:true,map:fallback,roughness,
    color:new T.Color().setScalar(brightness),normalMap:micro,normalScale:new T.Vector2(.16,.16)});
+  if(geology&&name.startsWith('falaise')){geology.bind(mat);mats.push(mat);continue;}
   install(scan,'diff',repeat,t=>{mat.map=t;mat.needsUpdate=true;},true);
   if(!low&&normal){
    install(scan,normal,repeat,t=>{mat.normalMap=t;mat.normalScale.set(.34,.34);mat.needsUpdate=true;});

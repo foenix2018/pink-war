@@ -34,7 +34,7 @@ export function archiveConservation(p,{box,beam,light,compact}){
  light(x,y+2.49,fac+.43,warm,47,7.3);
  return true;
 }
-export function renderM16Concept(T,L,{root,box,beam,light,mats,geo,inst,mesh,sign,banner,compact}){
+export function renderM16Concept(T,L,{root,box,beam,light,mats,geo,inst,mesh,sign,banner,compact,replaceMaintenance=false,replaceSecurity=false,replaceEscape=false,replaceEvac=false}){
  const owned=[],tiles={},sealSources=[];let sealState=false;
  const b=(material,x,y,z,w,h,d,yaw=0)=>box(x,y,z,w,h,d,material,yaw);
  const rib=(material,a,c,r=.076)=>beam(a,c,r,material,'cyl');
@@ -81,57 +81,7 @@ export function renderM16Concept(T,L,{root,box,beam,light,mats,geo,inst,mesh,sig
    }
   }
  }
- // 03: medical dividers and suspended rails over the existing beds.
- const curtainTex=atlas(T,160,256,(c,w,h)=>{
-  const g=c.createLinearGradient(0,0,w,0);
-  for(let i=0;i<=24;i++)g.addColorStop(i/24,i%4===0?'#84aab5':i%4===2?'#2b424d':'#4c6875');
-  c.fillStyle=g;c.fillRect(0,0,w,h);
-  c.fillStyle='#618593';c.fillRect(0,14,w,6);c.fillRect(0,h-8,w,5);
- },owned);
- const drape=new T.MeshStandardMaterial({map:curtainTex,side:T.DoubleSide,roughness:.91});owned.push(drape);
- for(const p of L.PROPS.filter(p=>p.material==='medbed')){
-  const {x,z}=p,s=x<-45?-1:1,xx=x+s*1.41;
-  b('steel',xx,15.23,z,.16,.12,2.51);
-  for(const j of [-1,1])rib('steel',[xx,15.21,z+j*1.04],[xx,17.99,z+j*1.04],.054);
-  const g=new T.PlaneGeometry(1.84,2.54,compact?9:18,1),v=g.attributes.position;
-  for(let i=0;i<v.count;i++)v.setZ(i,.060*Math.cos(v.getX(i)*25.0));
-  g.computeVertexNormals();owned.push(g);
-  mesh(g,drape,xx,13.90,z-.20).rotation.y=Math.PI/2;
-  for(const j of [-.74,0,.74])b('dark',xx,15.18,z+j,.105,.15,.058);
-  railLamp(x,17.41,z,0,'blue',{power:137,color:blue,headroom:.59});
-  // Patient-monitor base and leads sit behind the original bed frame.
-  const a=x-1.10;
-  b('steel',a,13.38,z+.64,.14,.53,.17);
-  b('dark',a,13.69,z+.65,.68,.44,.21);
-  b('blue',a,13.70,z+.772,.55,.31,.05);
-  for(let j=0;j<5;j++)b('dark',a+(j-2)*.074,13.69+Math.sin(j*2.7)*.04,z+.803,.082,.021,.013);
-  feed('dark',[[a,13.56,z+.67],[a,13.27,z+.57],[a+.15,13.14,z+.44]],.021);
- }
- // 04: twin apparatus. Added arms run upward, leaving live optics and text alone.
- for(const [x,kind,color] of [[-54.15,'blue',blue],[-35.8,'pink',pink]]){
-  for(const s of [-1,1]){
-   const u=x+s*2.36;
-   feed('steel',[[u,12.28,-7.11],[u,16.18,-7.11],[u,17.98,-8.27],[u,19.29,-10.10]],.108);
-   feed(kind,[[u+s*.145,13.67,-7.03],[u+s*.145,16.04,-7.03],[u+s*.145,17.85,-8.18]],.044);
-   for(const yy of [14.2,15.4,16.0])b('dark',u,yy,-7.14,.36,.15,.31);
-  }
-  railLamp(x,17.60,-5.7,0,kind,{power:87,color,headroom:1.75});
- }
- // The glazed upper band leaves the original central opening unobstructed.
- for(const z of [-17.62]){
-  b('dark',-45,17.86,z,11.5,.42,.18);
-  for(let i=0;i<5;i++){
-   const x=-45+(i-2)*2.21;
-   b('steel',x,18.99,z,.086,2.1,.14);
-   b('glass',x,18.94,z+.099,2.05,1.96,.062);
-   b('dark',x,20.03,z,2.15,.095,.15);
-  }
- }
- const memorial=decal('memory-seal',5.2,5.2,(c,w,h)=>{
-  c.strokeStyle='rgba(197,63,105,.57)';c.lineWidth=7;c.beginPath();c.ellipse(w/2,h/2,w*.37,h*.37,0,0,Math.PI*2);c.stroke();
-  c.fillStyle='rgba(197,63,105,.39)';c.font='900 83px sans-serif';c.textAlign='center';c.fillText('PINK',w/2,h*.61);
- });
- groundArt(memorial,-45,1.10,5.8,5.8);
+ if(!replaceMaintenance){
  // 05: conduits run on the wall bays, and ladder tray and clamps attach to roof.
  for(const s of [-1,1]){
   const x=30+s*16.40;
@@ -153,13 +103,15 @@ export function renderM16Concept(T,L,{root,box,beam,light,mats,geo,inst,mesh,sig
   b('dark',xx,Y+.041,zz,.54,.017,1.94);
   for(let j=0;j<(compact?4:7);j++)b('steel',xx,Y+.053,zz+(j-(compact?1.5:3))*.254,.46,.017,.041);
  }
+ }
  // 06: actual refuge wall supports the closed secondary shutter. The working
  // opening is the original central ten metres, not the pictured side leaf.
- for(let k=0;k<11;k++){
+ for(let k=0;k<11&&!replaceMaintenance;k++){
   const z=(k-5)*2.1;
   b('grate',30,Y+.050,z,2.03,.026,1.96);
   for(const a of [-1,1])b('dark',30+a*1.10,Y+.051,z,.092,.03,2.04);
  }
+ if(!replaceSecurity){
  const sx=39.42,sz=-50.40;
  mats.conceptSeal=mats.warm.clone();owned.push(mats.conceptSeal);
  b('dark',sx,14.47,sz,7.54,4.85,.108);b('gateSlat',sx,14.26,sz-.083,6.89,4.23,.081);
@@ -178,6 +130,7 @@ export function renderM16Concept(T,L,{root,box,beam,light,mats,geo,inst,mesh,sig
   }
  });
  const warning=mesh(new T.PlaneGeometry(6.75,4.09),stripes,sx,14.23,sz-.143);warning.rotation.y=Math.PI;
+ }
  // 07 and 09: solid architecture explicitly shares the render and collision plan.
  for(const p of CONCEPT_SOLIDS){
   if(p.id.startsWith('tunnel-'))continue; // drawn by the arch assembly below
@@ -214,6 +167,7 @@ export function renderM16Concept(T,L,{root,box,beam,light,mats,geo,inst,mesh,sig
   b('dark',x,20.51,z,.152,.88,.153);
   b('red',x,20.979,z,.19,.098,.19);
  }
+ if(!replaceEscape){
  // 08: form supports fitted to the rock vault, cable bundles live outboard.
  for(const z of [6.8,13.7,20.6,27.5,34.4]){
   for(const s of [-1,1]){
@@ -232,6 +186,8 @@ export function renderM16Concept(T,L,{root,box,beam,light,mats,geo,inst,mesh,sig
  b('dark',111.85,15.27,29.03,.22,1.04,2.12);
  sign('AEGIS RELAIS',111.71,15.27,29.03,1.89,.71,'#a9ddf5',{yaw:-Math.PI/2,sub:'TRANSMISSIONS'});
  light(111.35,15.10,29.03,blue,42,7.7);
+ }
+ if(!replaceEvac){
  // 09: dark and warm engineering apron around the same aircraft and extraction.
  const runway=decal('evac-ring',12,12,(c,w,h)=>{
   c.strokeStyle='rgba(225,169,61,.79)';c.lineWidth=6;c.beginPath();
@@ -258,9 +214,10 @@ export function renderM16Concept(T,L,{root,box,beam,light,mats,geo,inst,mesh,sig
  }
  b('dark',150,14.06,117.38,1.68,.56,.67);
  b('glass',150,14.08,117.02,1.38,.37,.075);
+ }
  return {setSeal(value){
   sealState=!!value;const c=sealState?0xf14159:0xffb56a;
-  mats.conceptSeal.color.setHex(c);mats.conceptSeal.emissive.setHex(c);
+  mats.conceptSeal?.color.setHex(c);mats.conceptSeal?.emissive.setHex(c);
   for(const l of sealSources){l.color=c;l.intensity=sealState?67:47;}
  },stats:()=>({sealState,zones:CONCEPT_SECTORS.length,newShellParts:CONCEPT_SOLIDS.length,medicalCurtains:L.PROPS.filter(p=>p.material==='medbed').length}),
   dispose(){for(const o of owned)o.dispose();}};

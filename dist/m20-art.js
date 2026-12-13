@@ -1,3 +1,4 @@
+import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
 import {renderRelayServices} from './m20-relay-services.js';
 import {renderGalleryServices} from './m20-gallery-services.js';
 import {attachRefugeRecovery} from './m20-refuge-recovery.js';
@@ -28,7 +29,7 @@ import {attachLastWatchRoofs} from './m20-veille-envelopes.js';
 import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
 import {buildSeparationStructure} from './m20-separation-vault.js';
 import {createConvergenceArt} from './m20-convergence-art.js';
-import {VEILLE_SKY,veilleRidges,renderVeilleRoof,veilleApronJoints} from './m20-final-landscape.js';
+import {VEILLE_SKY,veilleRidges,renderVeilleRoof,veilleApronJoints} from './m20-final-landscape.js?v=cretes-1';
 import {finaleCeiling} from './m20-finale-fixtures.js';
 import {renderDawnCradle,attachDawnWeather,dawnPaving} from './m20-dawn-cradle.js';
 import {createM20Epilogue} from './m20-epilogue.js';
@@ -99,12 +100,13 @@ export function createM20Art(T,scene,{quality='normal',webgpu=false,characterId=
   concrete:[mats.concrete,mats.bunker,mats.scorch,mats.relayFloor,mats.veilleFloor,mats.refugeFloor,mats.lineFloor,mats.dawnFloor,mats.dawnPaver,mats.roadRibbon,mats.serviceRibbon],
   road:[mats.road],rust:[mats.rust],steel:[mats.steel,mats.dark,mats.galleryFloor],grate:[mats.grate,mats.channelFloor],
   ceramic:[mats.ceramic,mats.ivory,mats.pinkFloor,mats.memoryFloor],paint:[mats.paint,mats.redPaint,mats.yellowPaint,mats.aegis,mats.pinkPanel,mats.bluePanel],
-  mountain:[groundMat,ridgeRocks],
  },{compact});
  mats.concrete.color.setHex(0xb7afa4);mats.fabric.color.setHex(0x9f968a);mats.wood.metalness=0;
 
  for(const [n,c] of [['pink',0xff278c],['blue',0x50cfff],['red',0xff423e],['warm',0xffb56a],['green',0x74ffb7],['violet',0xb880ff]])mats[n]=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.65,roughness:.24,metalness:0,toneMapped:false});
  gradeExteriorRock(T,20,mats.rock,mats.rockDark,mats.wetRock);
+ const geology=createGeologicalSurface(T,20,{compact});textures.push(geology.texture);
+ geology.bind(mats.rock);geology.bind(mats.rockDark);geology.bind(mats.wetRock,{wet:true});geology.bind(groundMat,{strength:.95});geology.bind(ridgeRocks);
  geo.box=new T.BoxGeometry(1,1,1);geo.cyl=new T.CylinderGeometry(1,1,1,compact?10:12);geo.rock=new T.IcosahedronGeometry(1,compact?1:2);{const p=geo.rock.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.17*Math.sin(x*12.7+y*8.9+z*5.4)+.09*Math.cos(x*23.2-y*17.1+z*13.7);p.setXYZ(i,x*f,y*f,z*f);}geo.rock.computeVertexNormals();}geo.leaf=new T.IcosahedronGeometry(1,0);geo.needles=new T.ConeGeometry(1,1,7);geo.sphere=new T.SphereGeometry(1,12,8);
  const largerBatches=new Set();let roofBatch=false;const tmp=new T.Object3D();function push(g,m){const {x,y,z}=tmp.position;const cell=roofBatch?(x<-66?'veille-ouest':'veille-est'):[Math.floor(x/64),Math.floor(z/64),Math.floor(y/32)].join('|');const key=g+'|'+m+'|'+cell;if(Math.max(tmp.scale.x,tmp.scale.y,tmp.scale.z)>3||roofBatch||tmp.position.y>22)largerBatches.add(key);if(!batch.has(key))batch.set(key,[]);tmp.updateMatrix();batch.get(key).push(tmp.matrix.clone());}
  function inst(g,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);push(g,m);}
@@ -414,14 +416,14 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  const updateDawnWeather=attachDawnWeather(T,{sky,scene,sun,textures,compact,alive:()=>!disposed});
  // Ground is a contiguous sculpted mesh with mesa plateaux directly beneath registered walking surfaces.
  // Nonuniform mesh: exact 2 m gameplay grid, coarse distant mountains. Same triangle order as groundSample.
- const coords=(m)=>{const out=[];for(let v=-m;v< -190;v+=10)out.push(v);for(let v=-190;v<=190;v+=2)out.push(v);for(let v=200;v<=m;v+=10)out.push(v);return out;},xs=coords(340),zs=coords(330),verts=[],uvs=[],colors=[],indices=[];
+ const coords=(m)=>{const out=[];for(let v=-m;v< -190;v+=10)out.push(v);for(let v=-190;v<=190;v+=2)out.push(v);for(let v=200;v<=m;v+=10)out.push(v);return out;},xs=coords(190),zs=coords(190),verts=[],uvs=[],colors=[],indices=[];
  const compacted=new T.Color(0x8e8880),outer=new T.Color(0x696761);
  const bedding=createBeddingGrade(T,20);
  for(const z of zs)for(const x of xs){const y=L.groundSample(x,z),t=L.inside(x,z)?compacted:outer;verts.push(x,y,z);uvs.push(x/90,-z/90);const tone=bedding(t,x,y,z,!L.inside(x,z));colors.push(tone.r,tone.g,tone.b);}
  // Sous la halle, le relief n'est pas dessiné : la fosse, les dalles et les façades du laboratoire le remplacent (même grille physique).
  for(let j=0;j<zs.length-1;j++)for(let i=0;i<xs.length-1;i++){if(inHall(xs[i],zs[j])&&inHall(xs[i+1],zs[j+1]))continue;const a=j*xs.length+i,b=a+xs.length,c=b+1,d=a+1;indices.push(a,b,d,b,c,d);}
  const terrain=new T.BufferGeometry();terrain.setAttribute('position',new T.Float32BufferAttribute(verts,3));terrain.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.setIndex(indices);terrain.computeVertexNormals();const ground=mesh(terrain,groundMat,0,0,0);ground.name='Massif / terrain continu';
- const ridge=veilleRidges(L.groundSample),rGeom=new T.BufferGeometry();
+ const ridge=veilleRidges(L.groundSample,{compact}),rGeom=new T.BufferGeometry();
  rGeom.setAttribute('position',new T.Float32BufferAttribute(ridge.pos,3));
  rGeom.setAttribute('uv',new T.Float32BufferAttribute(ridge.uv,2));
  rGeom.setAttribute('color',new T.Float32BufferAttribute(ridge.color,3));

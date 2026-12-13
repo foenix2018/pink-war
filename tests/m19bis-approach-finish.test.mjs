@@ -20,11 +20,12 @@ test('le contraste de la citadelle ne modifie pas les matériaux partagés avec 
  assert.equal(m.fog,true);assert.equal(sample.material.fog,false);
  m.map=new T.Texture();result.syncMaps();assert.equal(sample.material.map,m.map);
 });
-test('les lèvres et creux de la roche restent dans le volume de départ',()=>{
+test('des rochers asymétriques et sans strates empilées restent dans leur volume initial',()=>{
  const args=[3,6,9,10,7,8,2],rings=approachRockRings(...args);
  assert.deepEqual(rings,approachRockRings(...args));
- assert.equal(rings.length,8);
+ assert.equal(rings.length,6);
  assert.ok(rings.flat().every(([x,y,z])=>Math.abs(x-3)<=5&&y>=5.28&&y<=13&&Math.abs(z-9)<=4));
  const span=r=>Math.max(...r.map(p=>p[0]))-Math.min(...r.map(p=>p[0]));
- assert.ok(span(rings[1])>span(rings[2])&&span(rings[3])>span(rings[2]));
+ assert.ok(span(rings[1])>span(rings[3])&&span(rings[3])>span(rings[5]));
+ assert.notDeepEqual(rings,approachRockRings(...args.slice(0,6),3));
 });

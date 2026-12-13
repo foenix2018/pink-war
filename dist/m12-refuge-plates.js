@@ -1,10 +1,10 @@
 export const RESONANCE_HEADER=Object.freeze({
- x:5,y:21.96,z:-31.6,w:3.26,h:.51,backW:3.51,backH:.68,backDepth:.18,hangers:[-1.30,1.30],
+ x:5,y:21.96,z:-31.6,w:2.24,h:.31,backW:2.36,backH:.39,backDepth:.16,hangers:[-.88,.88],
 });
 export const REFUGE_GATE_PLATES=Object.freeze([
- {id:'acces',title:'REFUGE AEGIS',sub:'ACCÈS D’URGENCE',x:-103,y:12,z:73.207,yaw:0,w:4.62,h:.63},
- {id:'retour',title:'SORTIE SUD',sub:'CONTRÔLE AEGIS',x:-103,y:12,z:70.793,yaw:Math.PI,w:3.37,h:.51},
- {id:'poteau',title:'ACCÈS REFUGE',sub:'SAUF PERSONNEL AEGIS',x:-108.961,y:6.14,z:72,yaw:Math.PI/2,w:1.55,h:.39},
+ {id:'acces',title:'REFUGE AEGIS',sub:'ACCÈS D’URGENCE',x:-103,y:12.28,z:73.207,yaw:0,w:2.70,h:.43},
+ {id:'retour',title:'SORTIE SUD',sub:'CONTRÔLE AEGIS',x:-103,y:12,z:70.793,yaw:Math.PI,w:1.88,h:.32},
+ {id:'poteau',title:'ACCÈS REFUGE',sub:'SAUF PERSONNEL AEGIS',x:-108.961,y:6.14,z:72,yaw:Math.PI/2,w:.82,h:.21},
 ].map(Object.freeze));
 
 export function refugeFacadePlates(buildings){
@@ -12,15 +12,15 @@ export function refugeFacadePlates(buildings){
   const [x,z,y,bw,bd,h]=buildings[index],south=face==='south',normal=south?1:-1,yaw=south?0:-Math.PI/2,wall=south?z+bd/2:x-bw/2;
   const coordinate=wall+normal*.084;
   return {id,index,title,sub,x:south?x+along:coordinate,z:south?coordinate:z+along,y:y+3.46,
-   w,h:.54,yaw,face,wall,along,span:south?bw:bd,baseY:y,wallHeight:h,approach,faction,back:true};
+   w,h:.31,yaw,face,wall,along,span:south?bw:bd,baseY:y,wallHeight:h,approach,faction,back:true};
  };
  return [
-  bind('breche',6,'south',0,'BRÈCHE EST','ZONE DE CONTRÔLE',2.52,[-100,-20.4],'occupation'),
-  bind('noyau',7,'south',0,'NOYAU DE CONTRÔLE','SERVEURS AEGIS',2.86,[-41,-36],'aegis'),
-  bind('defense',8,'south',0,'COUR DE DÉFENSE','REFUGE AEGIS',2.71,[31,-41.0],'aegis'),
-  bind('relais',10,'south',0,'RELAIS ORDRE','ACCÈS RESTREINT',2.39,[89,-25],'occupation'),
-  bind('embarquement',12,'west',0,'EMBARQUEMENT','RASSEMBLEMENT AEGIS',2.46,[90,29],'aegis'),
-  bind('evacuation',13,'west',0,'ÉVACUATION','QUAI FINAL AEGIS',2.42,[111,47],'escape'),
+  bind('breche',6,'south',0,'BRÈCHE EST','ZONE DE CONTRÔLE',1.50,[-100,-20.4],'occupation'),
+  bind('noyau',7,'south',0,'NOYAU DE CONTRÔLE','SERVEURS AEGIS',1.76,[-41,-36],'aegis'),
+  bind('defense',8,'south',0,'COUR DE DÉFENSE','REFUGE AEGIS',1.65,[31,-41.0],'aegis'),
+  bind('relais',10,'south',0,'RELAIS ORDRE','ACCÈS RESTREINT',1.55,[89,-25],'occupation'),
+  bind('embarquement',12,'west',0,'EMBARQUEMENT','RASSEMBLEMENT AEGIS',1.58,[90,29],'aegis'),
+  bind('evacuation',13,'west',0,'ÉVACUATION','QUAI FINAL AEGIS',1.60,[111,47],'escape'),
  ];
 }
 

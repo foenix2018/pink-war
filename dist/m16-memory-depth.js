@@ -1,5 +1,5 @@
 import {isArchiveBay} from './m16-refuge-shell.js';
-import {WALLS,ROOMS,groundSample} from './m16-layout.js';
+import {WALLS,ROOMS,groundSample} from './m16-layout.js?v=cretes-1';
 export const MEMORY_SKY='./assets/cc0-m16-env/refuge-memoires.webp';
 export const MEMORY_SERVICE_OUTPOSTS=Object.freeze([
   [-206,74,8,7,9],[-212,11,10,8,12],[-91,-204,8,7,12],[-24,-207,9,7,10],

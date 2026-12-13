@@ -22,7 +22,7 @@ import { createSurfaceDetails } from './surfaces.js';
 import { createEnemyFactory } from './enemies.js?v=3.77-briseur-v3';
 import {createEnemyDestructionFX} from './enemy-destruction-fx.js';
 import {probeRotorAt} from './probe-damage.js';
-import { createFortifiedArena, paintFortressSky } from './arena-fortress.js';
+import { createFortifiedArena, paintFortressSky } from './arena-fortress.js?v=pw-water-2';
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';

@@ -4,7 +4,7 @@ import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progressi
 import {usesStation} from './m16-objectives.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m16-layout.js';
+import * as L from './m16-layout.js?v=cretes-1';
 const noop=()=>{};
 export function createM16Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,campaign=false}={}){
  const zones=createZoneProgression(16,L);

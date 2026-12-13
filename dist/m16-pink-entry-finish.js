@@ -1,9 +1,11 @@
+import {buildCastPortal} from './m16-sas-structure-art.js?v=m16-sas-realisme-1';
+import {SAS_THROAT} from './m16-sas-structure-plan.js';
 import {gateMotionEnvelope} from './m16-refuge-shell.js?v=m16-access-2';
 
 export const ENTRY_BOOTH='access-prop-1--1';
 export const ENTRY_BUFFERS=['access-prop--1--1','access-prop--1-1','access-prop-1-1'];
 export function pinkEntryPlan(g){
- return {clearance:3.71,fasciaZ:g.z+.574,canopyZ:g.z+1.79,wetZ:[g.z+2.10,g.z+20.0],axis:g.x,openWidth:g.width,leaf:gateMotionEnvelope(g)};
+ return {clearance:SAS_THROAT.linerHead,fasciaZ:g.z+SAS_THROAT.plaqueFace,canopyZ:g.z+SAS_THROAT.front,wetZ:[g.z+2.10,g.z+20.0],axis:g.x,openWidth:g.width,leaf:gateMotionEnvelope(g)};
 }
 function texture(T,textures,w,h,paint){
  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');paint(c,w,h);
@@ -12,25 +14,10 @@ function texture(T,textures,w,h,paint){
 function hash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 export function mountPinkFront(T,g,{box,mesh,beam,light,inst,mats,textures,compact=false}){
  const {x,y,z}=g,p=pinkEntryPlan(g);
- // The spine and fascia stand in front of the lift pocket. None of their
- // thickness enters the leaf's full travel, and the underside is above it.
- mats.entryConcrete=mats.concrete.clone();mats.entryConcrete.color.setHex(0xb9bdc2);
- mats.entryConcrete.emissive.setHex(0x5c636f);mats.entryConcrete.emissiveIntensity=.20;
- for(const side of [-1,1]){
-  const u=x+side*(g.width*.5+.24);
-  box(u,y+2.85,z+.063,.44,5.67,.77,'entryConcrete');
-  box(u,y+3.89,z+.38,.58,.77,.44,'dark');
-  const foot=[u,y+3.76,z+.43],end=[u,y+3.93,z+1.93];
-  beam(foot,end,.13,'steel');
-  box(u,y+2.28,z+.54,.265,.48,.21,'steel');
-  box(u,y+2.28,z+.676,.141,.32,.068,'warm');
-  light(u,y+2.25,z+.91,side<0?0xffbe86:0xffd0a6,side<0?79:62,10.5);
- }
- box(x,y+4.90,p.fasciaZ,8.67,2.38,.54,'entryConcrete');
- box(x,y+6.41,p.fasciaZ-.015,8.70,.57,.53,'entryConcrete');
- box(x,y+6.74,p.fasciaZ-.016,8.91,.126,.68,'steel');
- box(x,y+3.853,p.canopyZ,7.46,.262,2.14,'dark');
- box(x,y+3.74,p.canopyZ+.71,7.25,.04,.32,'concrete');
+ // The opening and its return walls are a single physically deep mesh.
+ mats.entryConcrete=mats.concrete.clone();mats.entryConcrete.color.setHex(0xb9bec5);
+ mats.entryConcrete.emissive.setHex(0x69717a);mats.entryConcrete.emissiveIntensity=.20;
+ const portal=buildCastPortal(T,g,{box,mesh,beam,light,inst,mats,compact});
  const map=texture(T,textures,1024,280,(c,w,h)=>{
   c.save();
   c.fillStyle='rgba(151,39,73,.77)';c.beginPath();c.moveTo(w*.72,0);c.lineTo(w*.885,0);c.lineTo(w*.98,h);c.lineTo(w*.83,h);c.fill();
@@ -43,27 +30,16 @@ export function mountPinkFront(T,g,{box,mesh,beam,light,inst,mats,textures,compa
   }
  });
  const skin=new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:.92,metalness:0,polygonOffset:true,polygonOffsetFactor:-1});
- const stencil=mesh(new T.PlaneGeometry(8.65,2.34),skin,x,y+4.90,p.fasciaZ+.276);
+ const stencil=mesh(new T.PlaneGeometry(7.81,2.02),skin,x,y+SAS_THROAT.plaqueY,p.fasciaZ);
  stencil.name='PINK / marquage patiné sur béton';
- for(const side of [-1,1]){
-  const u=x+side*(g.width*.5+.24);
-  for(const a of [-1,1]){
-   const k=u+a*.144;
-   box(k,y+.12,z+.063,.072,.16,.12,'steel');
-  }
-  for(const [a,k] of [[.28,'dark'],[.46,'steel'],[.63,'dark']]){
-   const q=u+side*a;
-   beam([q,y+4.10,z+.861],[q+side*.36,y+6.44,z+.873],.029,k);
-  }
- }
  // Trees and pavilion at the edges are part of the existing site. Vines tie
  // into the two fascia returns instead of hanging in the walking corridor.
  for(const [s,n] of [[-1,compact?3:5],[1,compact?2:4]]){
   for(let j=0;j<n;j++){
-   const cx=x+s*(3.46+.31*j),len=.72+hash(12+j+s*43)*2.11;let a=[cx,y+6.74,z+.887];
+   const cx=x+s*(3.46+.31*j),len=.72+hash(12+j+s*43)*2.11;let a=[cx,y+6.27,z+3.289];
    const count=compact?5:8;
    for(let i=1;i<=count;i++){
-    const f=i/count,b=[cx+Math.sin(j*.7+i*.89)*(.12+f*.23),y+6.73-len*f,z+.889+.067*Math.sin(i*1.72)];
+    const f=i/count,b=[cx+Math.sin(j*.7+i*.89)*(.12+f*.23),y+6.26-len*f,z+3.286+.067*Math.sin(i*1.72)];
     beam(a,b,.017+(1-f)*.023,'rust');
     for(let k=0;k<(compact?2:3);k++){
      const a0=(k-1)*.142, col=(i+j+k)%4?'leaf':'leaf2';
@@ -86,7 +62,7 @@ export function mountPinkFront(T,g,{box,mesh,beam,light,inst,mats,textures,compa
  const damp=new T.MeshPhysicalMaterial({color:0xb4abb5,map:wet,transparent:true,depthWrite:false,roughness:.30,metalness:.065,clearcoat:compact?0:.32,polygonOffset:true,polygonOffsetFactor:-2});
  const o=mesh(new T.PlaneGeometry(7.7,p.wetZ[1]-p.wetZ[0]),damp,x,y+.062,(p.wetZ[1]+p.wetZ[0])*.5);
  o.rotation.x=-Math.PI*.5;o.name='PINK / ruissellement du parvis';o.receiveShadow=true;
- return {canopyClearance:p.clearance,booth:ENTRY_BOOTH,bufferCount:ENTRY_BUFFERS.length,vines:compact?5:9,wetApproach:true,dispose(){skin.dispose();damp.dispose();}};
+ return {canopyClearance:p.clearance,booth:ENTRY_BOOTH,bufferCount:ENTRY_BUFFERS.length,vines:compact?5:9,wetApproach:true,portalTriangles:portal.triangles,dispose(){portal.dispose();mats.entryConcrete.dispose();skin.dispose();damp.dispose();}};
 }
 
 export function detailPinkEntryProp(T,p,{box,mesh,beam,light,mats,glass,textures,compact=false}){

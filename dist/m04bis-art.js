@@ -1,3 +1,4 @@
+import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 import {buildStationFabric, suspendedSurveyDrone} from './m04-station-fabric.js';
 import {Assembly,bevelBox,limb,loft,matrix} from './geo.js';
 import {AREAS,DOORS,FLOORS,OBJECTIVE_STATIONS,SEQUENCES,areaAt} from './m04bis-layout.js?v=janus-station-2';
@@ -43,7 +44,8 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const enamel=new T.MeshStandardMaterial({map:tex('station-markings.webp',true,'m04bis'),roughness:.72,metalness:.18});
  const pink=metal(0x9d3e60,.61,.27);
  const archiveDisplay=tex('archive-display.webp',true,'m04bis');
- const damp=new T.MeshPhysicalMaterial({color:0x566271,metalness:.028,roughness:.26,roughnessMap:M.asphalt.roughnessMap,clearcoat:.45,clearcoatRoughness:.19,transparent:true,opacity:.17,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+ const runoff=createNeriticSurface(T,{webgpu,low,profile:'runoff',puddle:true,swell:0,color:0x374756,skyColor:0x8f9db6,flow:.34,exposure:.43,opacity:.60,refraction:false});
+ const damp=runoff.material;damp.polygonOffset=true;damp.polygonOffsetFactor=-1;damp.polygonOffsetUnits=-1;
  const apron=new T.MeshStandardMaterial({color:0xb1bec6,map:tex('concrete_floor_worn_001_diff_1024.jpg',true,'m04'),
   normalMap:tex('concrete_floor_worn_001_nor_1024.jpg',false,'m04'),roughnessMap:tex('concrete_floor_worn_001_rough_512.jpg',false,'m04'),
   normalScale:new T.Vector2(.31,.31),metalness:.025,roughness:.72});
@@ -1355,7 +1357,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   const fx=createElectricPortal(T,{height:3.6,low,webgpu}),group=fx.group;
   group.position.set(x,y,z);root.add(group);portals.push({fx,group,charge,hold,t:0,closing:false});
  }
- function update(t,dt,camera){
+ function update(t,dt,camera){runoff.update(t);
   const p=camera.position;
   const zone=p.y>22?null:areaAt(p.x,p.z);
   // The courtyard lies entirely behind the north door whenever the viewer is facing through

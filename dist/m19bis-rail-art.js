@@ -4,7 +4,7 @@ import {buildRailControl} from './m19bis-rail-control-art.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {RAIL_GATE,RAIL_PANEL,RAIL_END,RAIL_PIERS,RAIL_WAGONS,RAIL_TOWERS,makeRailGate,railCollisionParts} from './m19bis-rail-plan.js';
 import {metricUvs} from './m19bis-front-materials.js';
-import {height} from './m19bis-layout.js';
+import {height} from './m19bis-layout.js?v=cretes-1';
 
 const phase=n=>{const f=Math.sin(47.223+n*19.883)*16433.711;return f-Math.floor(f);};
 const lerp=(a,b,t)=>a+(b-a)*t;

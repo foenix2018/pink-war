@@ -1,4 +1,4 @@
-import {createWorldEffects} from './webgpu-world-fx.js';
+import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
 // M02 / W02 : atmospheric cues without post-processing, SSR, volumetric fog
 // or per-droplet geometry. Two instanced decal batches + tiny sprite pools.
 export function createStreetAtmosphere(T,root,{performance=false,seed=2196,webgpu=false}={}){

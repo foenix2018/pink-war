@@ -1,6 +1,7 @@
+import {attachWaterFilms} from './water-films.js?v=pw-water-2';
 // Dark cloud strata and pavement streaks use a pair of small atlases; neither
 // repeats the scene, adds a reflection camera, nor changes the collision map.
-export function makeStreetAtmosphere(T,low=false){
+export function makeStreetAtmosphere(T,low=false,webgpu=false){
  const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
  const texture=c=>{const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;};
  const sky=make(low?512:768,256),sg=sky.getContext('2d');
@@ -39,5 +40,7 @@ export function makeStreetAtmosphere(T,low=false){
  const wet=new T.Mesh(new T.PlaneGeometry(15.64,122.18),new T.MeshBasicMaterial({map:roadTexture,transparent:true,opacity:.65,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
  wet.rotation.x=-Math.PI*.5;wet.position.set(0,.034,18.67);
  const group=new T.Group();group.add(background,wet);group.visible=false;
- return {group,update(x,z){background.position.set(x,0,z);}};
+ const films=attachWaterFilms(T,group,{webgpu,low,flow:.24,tone:0x293d49,sky:0x8eabc5,opacity:.62,name:'N02bis / eau au pied des bordures',
+  sites:[[-6.33,35.65,.65,1.65],[6.58,20.2,.51,1.98],[-6.12,53.79,.72,1.22],[6.56,-10.2,.63,1.38],[-6.63,-25.34,.59,1.14]].map(([x,z,rx,rz],i)=>({x,z,rx,rz,y:.039,angle:.085*i}))});
+ return {group,update(x,z,time=0){background.position.set(x,0,z);films.update(time);}};
 }

@@ -13,13 +13,17 @@ export function createEparsMirror(T,renderer,branch,floorY,{zMin=103,zMax=148,xM
  const pos=new T.Vector3(),forward=new T.Vector3(),toward=new T.Vector3();
  const original=layer.material,mat=original.clone(),flat=[];
  const reflectMap={value:target.texture},mirrorMatrix={value:matrix};
+ const surfaceTime={value:0};
  const ready={value:0},amount={value:strength},invertX={value:flipX?1:0},joints={value:jointContrast};let warm=false,triangles=0,skip=0,hits=0;
  mat.onBeforeCompile=shader=>{
-  shader.uniforms.pwReflectMap=reflectMap;shader.uniforms.pwMirror=mirrorMatrix;shader.uniforms.pwReflectionReady=ready;shader.uniforms.pwAmount=amount;shader.uniforms.pwInvertX=invertX;shader.uniforms.pwJointContrast=joints;
+  shader.uniforms.pwSurfaceTime=surfaceTime;shader.uniforms.pwReflectMap=reflectMap;shader.uniforms.pwMirror=mirrorMatrix;shader.uniforms.pwReflectionReady=ready;shader.uniforms.pwAmount=amount;shader.uniforms.pwInvertX=invertX;shader.uniforms.pwJointContrast=joints;
   shader.vertexShader='uniform mat4 pwMirror; varying vec4 pwMirrorUV; varying vec2 pwWetWorld;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\npwMirrorUV=pwMirror * modelMatrix * vec4(transformed,1.0); pwWetWorld=(modelMatrix * vec4(transformed,1.0)).xz;');
-  shader.fragmentShader='uniform sampler2D pwReflectMap; uniform float pwReflectionReady; uniform float pwAmount; uniform float pwInvertX; uniform float pwJointContrast; varying vec4 pwMirrorUV; varying vec2 pwWetWorld;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.fragmentShader='uniform float pwSurfaceTime; uniform sampler2D pwReflectMap; uniform float pwReflectionReady; uniform float pwAmount; uniform float pwInvertX; uniform float pwJointContrast; varying vec4 pwMirrorUV; varying vec2 pwWetWorld;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
 vec2 pwUV=pwMirrorUV.xy/max(.01,pwMirrorUV.w)*.5+.5;
-vec2 pwRipple=vec2(sin(vViewPosition.z*13.+vViewPosition.x*7.)*.0036,cos(vViewPosition.z*8.6)*.0019);
+float pwTheta=dot(pwWetWorld,vec2(.82,.57))*4.1-pwSurfaceTime*1.1;
+float pwEta=dot(pwWetWorld,vec2(-.37,.93))*8.0+pwSurfaceTime*1.7;
+float pwDamp=1.-smoothstep(.3,1.9,max(fwidth(pwTheta),fwidth(pwEta)));
+vec2 pwRipple=vec2(sin(pwTheta)*.0024+cos(pwEta)*.0012,sin(pwEta)*.0019+cos(pwTheta)*.0013)*pwDamp;
 pwUV.x=mix(pwUV.x,1.-pwUV.x,pwInvertX);
 vec2 pwP=clamp(pwUV+pwRipple,.003,.997);
 vec3 pwRef=(texture2D(pwReflectMap,pwP).rgb*.66+texture2D(pwReflectMap,pwP+vec2(.004,0.)).rgb*.34);
@@ -30,7 +34,7 @@ float pwWetMask=mix(1.,mix(.46,1.,smoothstep(-.45,.39,pwJoint)),pwJointContrast)
 outgoingLight=mix(outgoingLight,pwRef*.77, clamp((0.44+pwFacing*.18)*pwAmount,0.,.78)*pwMask*pwWetMask*pwReflectionReady);
 #include <opaque_fragment>`);
  };
- mat.customProgramCacheKey=()=> 'pw-m17-epars-reflection-4';layer.material=mat;
+ mat.customProgramCacheKey=()=> 'pw-m17-epars-neritic-1';layer.material=mat;
  branch.updateWorldMatrix(true,true);
  for(const src of branch.children){
   if(!isEparsMirrorSource(src.material?.name))continue;
@@ -43,6 +47,7 @@ outgoingLight=mix(outgoingLight,pwRef*.77, clamp((0.44+pwFacing*.18)*pwAmount,0.
   proxyScene.add(object);flat.push(proxyMaterial);triangles+=n;
  }
  function update(source,dt){
+  surfaceTime.value+=Math.max(0,Math.min(.075,dt||0));
   if(!source?.isPerspectiveCamera||renderer.xr?.isPresenting)return;
   skip-=dt;if(warm&&skip>0)return;
   source.getWorldPosition(pos);if(pos.y<floorY+.15||pos.y>floorY+5.4||pos.x<xMin||pos.x>xMax||pos.z<zMin||pos.z>zMax){ready.value=0;return;}

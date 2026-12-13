@@ -2,7 +2,7 @@ import {galleryPlan} from './m15-gallery.js';
 import {M15_WATER} from './m15-cascade.js';
 import * as L from './m15-layout.js';
 import {smoothLoop} from './nature-audio.js';
-import {m15Shelter} from './m15-environment.js';
+import {m15Shelter} from './m15-environment.js?v=cretes-1';
 // Local, documented CC0 recordings and sci-fi samples. No oscillator fallback.
 export const M15_AUDIO_FILES=Object.freeze({
  generator:'./audio/cc0-machinery/generator.ogg',vent:'./audio/cc0-machinery/air-vent.mp3',

@@ -1,18 +1,22 @@
+import {attachTalus,createTalusPlan,talusMask} from './pw-talus.js?v=1';
+import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
+import {citadelOuterMassif,rockRib} from './campaign-massif-sculpt.js?v=cretes-1';
+import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 import {paintDeckWear} from './m19bis-deck-layout-art.js';
 import {loadChapter19Treads,chapter19CliffBands} from './m19bis-surface-family.js';
-import {buildRockFaces} from './m19bis-basin-rock-faces.js';
-import {approachRockRings,finishViaductConcrete,attachApproachFringe,finishCitadelSilhouette} from './m19bis-approach-finish.js?v=m19-modernisation-12';
+import {buildRockFaces} from './m19bis-basin-rock-faces.js?v=eboulis-1';
+import {approachRockRings,finishViaductConcrete,attachApproachFringe,finishCitadelSilhouette} from './m19bis-approach-finish.js?v=eboulis-1';
 import {renderReconSas} from './m19bis-recon-sas-art.js';
 import {approachGroundSample,partitionApproachTriangle,approachGroundColor} from './m19bis-approach-ground.js';
 import {planApproachViaduct,renderApproachViaduct} from './m19bis-viaduct-service.js';
 import {buildOrdreRoom} from './m19bis-ordre-art.js?v=m19-modernisation-19';
 import {buildSentinelHall} from './m19bis-sentinel-art.js?v=m19-modernisation-18';
-import {buildThreshold} from './m19bis-threshold-art.js?v=m19-modernisation-17';
+import {buildThreshold} from './m19bis-threshold-art.js?v=massifs-campagne-1';
 import {buildFactory} from './m19bis-factory-art.js?v=m19-modernisation-16';
 import {buildDataCathedral} from './m19bis-data-art.js?v=m19-modernisation-15';
 import {buildAscent} from './m19bis-lift-art.js?v=m19-modernisation-14';
-import {buildTunnel} from './m19bis-tunnel-art.js?v=m19-modernisation-12';
-import {buildBasin} from './m19bis-basin-art.js?v=m19-modernisation-12';
+import {buildTunnel} from './m19bis-tunnel-art.js?v=pw-water-2';
+import {buildBasin} from './m19bis-basin-art.js?v=pw-water-1';
 import {buildForge} from './m19bis-forge-art.js?v=m19-modernisation-12';
 import {buildRail} from './m19bis-rail-art.js?v=m19-modernisation-12';
 import {RAIL_ROUTE} from './m19bis-rail-plan.js';
@@ -20,7 +24,7 @@ import {loadFrontMaterials,metricUvs,trenchShade} from './m19bis-front-materials
 import {FRONT_PATH,segmentDistance} from './m19bis-front-plan.js';
 import {buildFront} from './m19bis-front-art.js?v=m19-modernisation-12';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
-import {height,groundGrid,GRID,ROUTES,OUTCROPS,PIERS,START,CITADEL,CITADEL_OFFSET,END,pathGrade} from './m19bis-layout.js';
+import {height,groundGrid,GRID,ROUTES,OUTCROPS,PIERS,START,CITADEL,CITADEL_OFFSET,END,pathGrade} from './m19bis-layout.js?v=cretes-1';
 import {loadM15Scans} from './m15-scan-materials.js';
 const rand=(n)=>{const x=Math.sin(214.137+n*77.91)*43758.5453;return x-Math.floor(x);};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -62,21 +66,25 @@ function irregular(T,rings){
  for(let i=1;i<n-1;i++){indices.push(0,i+1,i);const k=(rings.length-1)*n;indices.push(k,k+i,k+i+1);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
-export function createApproach(T,scene,{low=false}={}){
+export function createApproach(T,scene,{low=false,webgpu=false}={}){
  scene.background=new T.Color(0x5d616b);scene.fog=new T.FogExp2(0x89909f,.00405);
  const light=new T.DirectionalLight(0xdce5f1,2.5);light.position.set(-49,71,41);scene.add(light,new T.HemisphereLight(0xdbe5ff,0xa7aab8,2.60));
  const fill=new T.DirectionalLight(0xafc9ef,1.06);fill.position.set(17,29,-112);scene.add(fill);
  const root=new T.Group();root.name='19 bis / découverte';scene.add(root);
  const mk=(c,r=.68,m=.16)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:T.DoubleSide});
- const M={concrete:mk(0xa6a7aa,.92,.05),dark:mk(0x333944,.65,.42),wall:mk(0x5c6066,.87,.04),iron:mk(0x505664,.69,.54),rust:mk(0x715450,.91,.26),rock:mk(0xadb2bc,.92,.05),road:mk(0x88939f,.62,.08),face:mk(0x646b7a,.61,.41),rubber:mk(0x303239,.93,.01),
+ const M={concrete:mk(0xa6a7aa,.92,.05),dark:mk(0x333944,.65,.42),wall:mk(0x5c6066,.87,.04),iron:mk(0x505664,.69,.54),rust:mk(0x715450,.91,.26),rock:mk(0xada39c,.92,.05),road:mk(0x88939f,.62,.08),face:mk(0x646b7a,.61,.41),rubber:mk(0x303239,.93,.01),
   rose:new T.MeshBasicMaterial({color:0xf63999,toneMapped:false}),hot:new T.MeshBasicMaterial({color:0xffa4da,toneMapped:false}),blue:new T.MeshBasicMaterial({color:0x9bd5f7,toneMapped:false})};
  const faded=m=>m.clone();
- const ground=faded(M.rock),roadGround=faded(M.road);ground.vertexColors=roadGround.vertexColors=true;ground.color.setHex(0xe4edff);roadGround.color.setHex(0xb4bdcd);
+ const ground=faded(M.rock),roadGround=faded(M.road);ground.vertexColors=roadGround.vertexColors=true;ground.color.setHex(0xd0c8ba);roadGround.color.setHex(0xb4bdcd);
  M.viaduct=mk(0xafafad,.97,0);
- const outcrop=M.rock.clone();outcrop.color.setHex(0x9cabc0);outcrop.flatShading=true;M.outcrop=outcrop;
+ const outcrop=M.rock.clone();outcrop.color.setHex(0x878987);outcrop.flatShading=true;M.outcrop=outcrop;
+ const weathered=outcrop.clone(),oxidized=outcrop.clone();
+ weathered.color.setHex(0x929da2);oxidized.color.setHex(0x9e8e7f);M.outcropWeathered=weathered;M.outcropOxidized=oxidized;
+ const stoneKind=i=>i%5===1?'outcropOxidized':i%4===0?'outcropWeathered':'outcrop';
  const trenchGround=mk(0x99999a,.87,.02);trenchGround.vertexColors=true;
  const shoulder=mk(0xa6a7a5,.92,.025);shoulder.vertexColors=true;
- const scans=loadM15Scans(T,{concrete:[M.concrete],road:[M.road,roadGround],mountain:[M.rock,ground,outcrop],rust:[M.rust],steel:[M.iron,M.dark,M.face]}, {compact:low});
+ const scans=loadM15Scans(T,{concrete:[M.concrete],road:[M.road,roadGround],rust:[M.rust],steel:[M.iron,M.dark,M.face]}, {compact:low});
+ const geology=createGeologicalSurface(T,19,{compact:low});geology.bind(M.rock);geology.bind(ground,{strength:.95});geology.bind(outcrop);geology.bind(weathered);geology.bind(oxidized);
  const treads=loadChapter19Treads(T,{low});
  const frontSurfaces={treads,
    bunker:mk(0xafb2b1,.93,0),
@@ -96,7 +104,7 @@ export function createApproach(T,scene,{low=false}={}){
  const S=new Assembly(),fort=new Assembly();let assembly=fort;
  const add=(g,m,p,ry=0)=>{
   const t=p?matrix(p,[0,ry,0]):null;
-  if(m==='wall'||m==='viaduct'||m==='outcrop'){const world=metricUvs(g,t,m==='wall'?7.6:m==='viaduct'?3.4:2.6);assembly.add(world,M[m],null,false);world.dispose();}
+  if(m==='wall'||m==='viaduct'||m.startsWith('outcrop')){const world=metricUvs(g,t,m==='wall'?7.6:m==='viaduct'?3.4:2.6);assembly.add(world,M[m],null,false);world.dispose();}
   else assembly.add(g,M[m],t,false);
   g.dispose();
  };
@@ -233,10 +241,12 @@ export function createApproach(T,scene,{low=false}={}){
   const a=[x,y-.16,z],b=[x+dx,y+.45,z+dz],c=[x+dx*2,y+.68+rand(i)*.56,z+dz*1.62];
   rod('rust',a,b,.041,.035);rod('rust',b,c,.035,.024);
  }
+ // Sink the foot into the real slope even when opposite ends of one block span a steep grade.
+ const seatNatural=(rings)=>{for(const pt of rings[0])pt[1]=Math.min(pt[1],height(pt[0],pt[2])-.48);return rings;};
  // Rubble has authored foreground composition and matched core collision.
  for(const [i,[x,z,ww,hh,dd]] of OUTCROPS.entries()){
   const y=height(x,z);
-  add(irregular(T,approachRockRings(x,y,z,ww,hh,dd,i)),'outcrop');
+  add(irregular(T,seatNatural(approachRockRings(x,y,z,ww,hh,dd,i))),i===4||i===8?'concrete':stoneKind(i));
   // Exposed rods belong to isolated concrete wreckage, not natural outcrops.
   if(i===4||i===8)for(let j=0;j<4;j++){
    const n=i*15+j,b=[x+(rand(n)-.5)*ww*.66,y+hh*(.38+rand(n+4)*.43),z+dd*.26];
@@ -248,12 +258,15 @@ export function createApproach(T,scene,{low=false}={}){
   if(pathGrade(x,z)<1.9&&i%7!==0)continue;
   const y=height(x,z),s=.16+rand(i*7+3)**2*2.2;
   if(z> -38&&s>1.17&&pathGrade(x,z)>3.8){
-   add(irregular(T,approachRockRings(x,y,z,1.66*s,.68*s,1.4*s,i+137)),'outcrop');continue;
+   add(irregular(T,seatNatural(approachRockRings(x,y,z,1.66*s,.68*s,1.4*s,i+137))),stoneKind(i+137));continue;
   }
   add(irregular(T,[oct(x,y-s*.28,z,s*1.7,s*1.4,.51),oct(x+.12*s,y+s*.42,z-.16*s,s*.80,s*.64,.7)]),i%3?'concrete':'rock');
  }
  const reconSas=renderReconSas(T,root,M,frontSurfaces,height,{low});
  S.build(root);for(const q of S.items)q.geometry.dispose();S.items.length=0;
+ // The two rocked approaches, rail, water vaults and the full viaduct envelope stay clear.
+ const slopeFans=createTalusPlan(19,{sample:height,protect:(x,z)=>pathGrade(x,z)<9||z<-84||z>33||PIERS.some(([u,v])=>Math.hypot(u-x,v-z)<2.1),compact:low});
+ const talus=attachTalus(T,root,geology,slopeFans,{compact:low}),deposit=new T.Color(0x9f9083);
  const g=new T.BufferGeometry(),positions=[],colors=[],uv=[],rockTris=[],roadTris=[],frontTris=[],vergeTris=[],baseTris=[],h=groundGrid();
  const clay=new T.Color(0xb6c4df),streak=new T.Color(0x869bb3),wet=new T.Color(0xa6b6cf);
  let edgeTiles=0;
@@ -282,8 +295,11 @@ export function createApproach(T,scene,{low=false}={}){
  const deferred=[];
  for(let j=0;j<w;j++)for(let i=0;i<w;i++){
   const x=GRID.min+i*GRID.step,z=GRID.min+j*GRID.step,k=j*w+i,d=pathGrade(x,z),n=rand(((x+256)/2+(z+256)/2*257)*13);
-  positions.push(x,h[k],z);uv.push(x/4,z/4);
+  const relief=citadelOuterMassif(x,z);
+  positions.push(x,h[k],z);uv.push(x/4,(z-relief*.30)/4);
   const c=clay.clone().lerp(streak,n*.38).lerp(wet,d<3?.65:.10);
+  c.lerp(deposit,talusMask(slopeFans,x,z)*.34);
+  if(relief>0)c.multiplyScalar(.94+rockRib(x,h[k],z,1906,11)*.36);
   const nearFront=z<=-94&&z>=-195&&Math.abs(x)<=42;
   if(nearFront){
    const lane=segmentDistance(x,z,z<-149?RAIL_ROUTE:FRONT_PATH),rgb=trenchShade(x,z,h[k],lane);
@@ -335,28 +351,28 @@ export function createApproach(T,scene,{low=false}={}){
  const lmat=new T.LineBasicMaterial({color:0xffa4de,opacity:.74,transparent:true,toneMapped:false,depthWrite:false,fog:false});
  root.add(new T.LineSegments(lg,lmat));
  // Small irregular water films reflect the storm tint without a second scene render.
- const puddleMat=new T.MeshPhysicalMaterial({color:0x9b7a9e,metalness:.50,roughness:.27,clearcoat:.76,emissive:0x431d42,emissiveIntensity:.13,transparent:true,opacity:.58,depthWrite:false,side:T.DoubleSide});
+ const runoff=createNeriticSurface(T,{webgpu,low,profile:'runoff',puddle:true,flow:.34,color:0x36394a,skyColor:0x9b7a9e,opacity:.60,refraction:false,side:T.DoubleSide});
  for(const [i,[x,z,r]] of [[2.3,12.2,1.23],[-.83,-7.7,1.20],[5.3,-17,1.65],[-9,-31,1.3],[2.8,-42,2.22],[5.7,-51,1.52],[-5.7,-72,1.38]].entries()){
-  const a=[x,height(x,z)+.085,z],ix=[];
+  const a=[x,height(x,z)+.085,z],uv=[.5,.5],ix=[];
   for(let k=0;k<11;k++){
    const h=k/11*Math.PI*2,l=r*(.58+rand(i*27+k)*.47),xx=x+Math.sin(h)*l,zz=z+Math.cos(h)*l*.65;
-   a.push(xx,height(xx,zz)+.084,zz);ix.push(0,k+1,(k+1)%11+1);
+   a.push(xx,height(xx,zz)+.084,zz);uv.push(.5+.5*Math.sin(h)*l/r,.5+.5*Math.cos(h)*l/r);ix.push(0,k+1,(k+1)%11+1);
   }
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.setIndex(ix);geo.computeVertexNormals();
-  const water=new T.Mesh(geo,puddleMat);water.name='19bis / eau de ruissellement';water.renderOrder=2;root.add(water);
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
+  const water=new T.Mesh(geo,runoff.material);water.name='19bis / eau de ruissellement';water.renderOrder=2;root.add(water);
  }
  const glow=new T.PointLight(0xed439f,15,32,1.8);glow.position.set(2,height(END.x,END.z)+3.6,END.z+1);root.add(glow);
  const front=buildFront(T,root,M,{low,surfaces:frontSurfaces});
  const rail=buildRail(T,root,M,frontSurfaces,{low});
  const forge=buildForge(T,root,M,frontSurfaces,{low});
- const basin=buildBasin(T,root,M,frontSurfaces,{low});
- const tunnel=buildTunnel(T,root,M,frontSurfaces,{low});
+ const basin=buildBasin(T,root,M,frontSurfaces,{low,webgpu});
+ const tunnel=buildTunnel(T,root,M,frontSurfaces,{low,webgpu});
  const ascent=buildAscent(T,root,M,frontSurfaces,{low});
  const cathedral=buildDataCathedral(T,root,M,frontSurfaces,{low});
  const factory=buildFactory(T,root,M,frontSurfaces,{low});
  let ordreRoom=null;
  const ordre={
-  update(t,state,opts){
+  update(t,state,opts){runoff.update(t);
    if(opts.near&&!ordreRoom){ordreRoom=buildOrdreRoom(T,root,M,frontSurfaces,{low});paintDeckWear(T,root,treads);}
    ordreRoom?.update(t,state,opts);
   },
@@ -366,6 +382,6 @@ export function createApproach(T,scene,{low=false}={}){
  const threshold=buildThreshold(T,root,M,frontSurfaces,{low});
  const weatheredDeckBatches=paintDeckWear(T,root,treads);
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,reconSas,actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,sentinel,ordre,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready,castConcrete.ready,treads.ready,front.ready,basin.ready,ascent.ready,factory.ready,threshold.ready]).then(()=>{for(const wall of castWalls)wall.normalScale.setScalar(low?.52:.69);M.wall.normalScale.setScalar(.36);frontSurfaces.castDamp.roughness=.91;M.viaduct.normalScale.setScalar(low?.26:.34);finishViaductConcrete(T,M.viaduct);ground.normalScale.setScalar(low?.82:1.13);outcrop.normalScale.setScalar(low?.72:.98);silhouette.syncMaps();}),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
-  stats:()=>({edgeTiles,cliffBands,treads:treads.stats(),weatheredDeckBatches,fringe:fringe.stats,citadelFinishMaterials:silhouette.materials,reconSas:reconSas.stats(),viaduct:viaductStats,routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),castWalls:castConcrete.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats(),ascent:ascent.stats(),cathedral:cathedral.stats(),factory:factory.stats(),threshold:threshold.stats(),sentinel:sentinel.stats(),ordre:ordre.stats()})};
+ return {root,reconSas,disposeTerrainDetail:()=>talus.dispose(),actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,sentinel,ordre,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready,castConcrete.ready,treads.ready,front.ready,basin.ready,ascent.ready,factory.ready,threshold.ready]).then(()=>{for(const wall of castWalls)wall.normalScale.setScalar(low?.52:.69);M.wall.normalScale.setScalar(.36);frontSurfaces.castDamp.roughness=.91;M.viaduct.normalScale.setScalar(low?.26:.34);finishViaductConcrete(T,M.viaduct);ground.normalScale.setScalar(low?.82:1.13);outcrop.normalScale.setScalar(low?.72:.98);silhouette.syncMaps();}),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+  stats:()=>({talus:talus.stats(),edgeTiles,cliffBands,treads:treads.stats(),weatheredDeckBatches,fringe:fringe.stats,citadelFinishMaterials:silhouette.materials,reconSas:reconSas.stats(),viaduct:viaductStats,routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),castWalls:castConcrete.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats(),ascent:ascent.stats(),cathedral:cathedral.stats(),factory:factory.stats(),threshold:threshold.stats(),sentinel:sentinel.stats(),ordre:ordre.stats()})};
 }

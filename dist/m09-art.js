@@ -17,7 +17,7 @@ import {createMapInfoPanel} from './world-info-panel.js';
 import {gardenGatePlates} from './m09-sign-placements.js';
 import {stripGardenStairNosings,renderGardenStairNosings} from './m09-stair-nosings.js';
 import {stripGardenLinkGuide,renderGardenPassageServices} from './m09-passage-services.js';
-import { createWorldEffects } from './webgpu-world-fx.js';
+import { createWorldEffects } from './webgpu-world-fx.js?v=pw-water-2';
 import { cascadeGeometry, createCascadeWater } from './water-detail.js';
 import {createVesperAltitude} from './vesper-altitude.js';
 import {parsePWM} from './blender-models.js';
@@ -25,7 +25,7 @@ import {createWorldRadiance} from './world-material-response.js';
 import {createGardenFittings,gardenEquipment} from './m09-fittings.js';
 import {createGardenControlDisplays} from './m09-control-displays.js';
 import {gardenGeometrySectors,stripMeetingFloorLoops,stripExtractionFloorLoop} from './m09-geometry.js';
-import {gardenAqueduct,gardenBasinMap} from './m09-water.js';
+import {gardenAqueduct} from './m09-water.js';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createReunionSet} from './m09-reunion-set.js';
 import {DATA,INTERACTIONS,DOORS,STAGE_INDEX,midChapterSpaces} from './m09-layout.js?v=m09-botanique-v1';
@@ -145,24 +145,16 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
  for(const [i,p] of DATA.plan.pools.entries()){
   const hit=fallsAt.find(f=>Math.abs(f.y-p.y)<.3&&((f.x-p.x)/p.rx)**2+((f.z-p.z)/p.rz)**2<1.2);
   const deep=i<3?0x183e4b:0x24565d,shallow=0x709a8a;
-  const material=waterFX.water({color:deep,shallowColor:shallow,skyColor:0xbca5c6,
+  const material=waterFX.water({color:deep,shallowColor:shallow,skyColor:0xbca5c6,profile:'stream',
     opacity:.95,flow:i<3?.96:.63,foam:hit,shore:p,refraction:false});
   const geometry=new T.RingGeometry(.0001,1,low?56:88,low?5:11);
   geometry.rotateX(-Math.PI/2);
-  if(!webgpu){
-   const map=gardenBasinMap(T,p,{deep,shallow,foam:hit});
-   textures.add(map);material.map=map;material.color.setHex(0xffffff);
-   material.normalMap.channel=1;
-   const uv=geometry.attributes.uv.clone();
-   for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*p.rx/8,uv.getY(j)*p.rz/8);
-   geometry.setAttribute('uv1',uv);
-  }
   const mesh=addMesh(geometry,material,[p.x,p.y+.036,p.z]);
   mesh.scale.set(p.rx,1,p.rz);mesh.name='Bassin · eau profonde et écume du déversoir';waters.push(mesh);
  }
  // The upper aqueduct feeds the first spillway, beyond the reservoir's natural lip.
  const upstream=DATA.plan.waterfalls[0],sourcePool=DATA.plan.pools.find(p=>p.y===upstream.y);
- const feedMat=waterFX.water({color:0x4c7e7b,skyColor:0xbca5c6,opacity:.95,flow:1.18,refraction:false});
+ const feedMat=waterFX.water({color:0x4c7e7b,skyColor:0xbca5c6,profile:'stream',opacity:.95,flow:1.18,refraction:false});
  const feedGeo=gardenAqueduct(T,sourcePool,upstream,low);
  if(!webgpu)feedGeo.setAttribute('uv1',feedGeo.attributes.uv.clone());
  addMesh(feedGeo,feedMat,[upstream.x,upstream.y,upstream.z]).name='Canal du déversoir supérieur';

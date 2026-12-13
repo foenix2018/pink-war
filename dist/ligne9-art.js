@@ -15,9 +15,9 @@ import {renderLigne9UpperSpaces} from './m05-ceiling-spaces.js';
 import {finishM05Floors,subtractM05FloorRect as subtractRect} from './m05-floor-finish.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {installWallFinish} from './architecture-finish.js';
-import { createChapterHorizon } from './chapter-horizon.js';
+import { createChapterHorizon } from './chapter-horizon.js?v=massifs-campagne-1';
 import {createFPSChapter} from './fps-environments.js';
-import {createWorldEffects} from './webgpu-world-fx.js';
+import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createStairHardware} from './stair-hardware.js';
 import {upgradeLightBlocks} from './industrial-light.js';
@@ -728,7 +728,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     waterNormal.repeat.set(1, 1);
     for (const w of WATER) {
       const mat = worldFx.water({color:w.live?0x243f42:0x192c36,shallowColor:0x557777,
-        skyColor:w.live?0x778373:0x829cae,flow:w.drainable?1.06:.61,opacity:.91,normalMap:waterNormal});
+        skyColor:w.live?0x778373:0x829cae,profile:'cavern',flow:w.drainable?1.06:.61,opacity:.91,normalMap:waterNormal});
       const geo = new T.PlaneGeometry(w.x2-w.x1,w.z2-w.z1,worldFx.native?Math.min(24,Math.ceil((w.x2-w.x1)/2)):1,worldFx.native?Math.min(24,Math.ceil((w.z2-w.z1)/2)):1), uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w.x2 - w.x1) / 6, uv.getY(i) * (w.z2 - w.z1) / 6);
       const mesh = new T.Mesh(geo, mat); mesh.rotation.x = -Math.PI / 2; mesh.position.set((w.x1 + w.x2) / 2, w.level, (w.z1 + w.z2) / 2); add(mesh);
@@ -828,7 +828,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const floodPlanes = [];
   function buildFlood() {
     for (const id of ['chambre', 'voie', 'sas']) {
-      const r = ROOM[id], mat = worldFx.water({color:0x1b373d,shallowColor:0x668079,skyColor:0x6a888d,
+      const r = ROOM[id], mat = worldFx.water({color:0x1b373d,shallowColor:0x668079,skyColor:0x6a888d,profile:'cavern',
         opacity:.88,flow:1.44,normalMap:waterNormal});
       const mesh = new T.Mesh(new T.PlaneGeometry(r.x2-r.x1,r.z2-r.z1,worldFx.native?Math.min(24,Math.ceil((r.x2-r.x1)/2)):1,worldFx.native?Math.min(24,Math.ceil((r.z2-r.z1)/2)):1), mat); mesh.rotation.x = -Math.PI / 2; mesh.position.set((r.x1 + r.x2) / 2, -.05, (r.z1 + r.z2) / 2); mesh.visible = false; add(mesh);
       mesh.userData.floodRoom=id;floodPlanes.push(mesh);

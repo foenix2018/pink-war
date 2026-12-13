@@ -1,3 +1,4 @@
+import {ridge15,ease} from './campaign-massif-sculpt.js?v=cretes-1';
 import {spaceCollisions} from './m15-spaces.js';
 import {galleryCollisions,galleryShelter} from './m15-gallery.js';
 import * as L from './m15-layout.js';
@@ -46,26 +47,9 @@ export function mountainTint(x,z,y,walk,slope){
  return [stone*(1-snow)+snow*ice*.94,stone*(1-snow)*1.04+snow*ice*.99,stone*(1-snow)*1.12+snow*ice*1.05];
 }
 // A horseshoe of staggered glacial shoulders, arêtes and couloirs beyond the physical 380 m grid.
-const MASSIF=[
- [-164,-288,62,47,193,-.54],[-21,-314,64,61,243,.34],[125,-294,62,44,190,.58],
- [-285,-105,68,61,170,.35],[301,-97,50,73,170,-.52],
- [-313,132,52,81,120,.5],[268,158,65,57,127,-.38],[-30,295,115,49,116,.38],
-];
 export function distantRelief(x,z){
  const edge=Math.max(Math.abs(x),Math.abs(z))-190;
- if(edge<=0)return 0;
- let core=0,secondary=0;
- for(const [cx,cz,rx,rz,h,angle] of MASSIF){
-   const dx=x-cx,dz=z-cz,c=Math.cos(angle),s=Math.sin(angle);
-   const u=(dx*c+dz*s)/rx,w=(-dx*s+dz*c)/rz;
-   const stone=Math.exp(-.60*(u*u+w*w))*Math.max(0,1-.28*Math.abs(.84*u+.43*w)-.17*Math.abs(w));
-   const cleft=Math.pow(.5+.5*Math.cos(u*10.8+w*3.4+Math.sin(w*4.8)*.62),7);
-   const shards=.72+.23*Math.abs(Math.sin(u*3.7+w*1.6))+.066*Math.sin(z*.204+x*.133)-cleft*.16;
-   const e=h*stone*shards;
-   if(e>core){secondary=core;core=e;}else secondary=Math.max(secondary,e);
- }
- const churn=(.5+.5*Math.sin((x+z)*.042+Math.sin(z*.027)*2.3))*15;
- return eased(edge/52)*(core+secondary*.10+12+churn);
+ return ease(0,57,edge)*ridge15(x,z);
 }
 export function m15AlpineSnow(x,z,y,slope){
  const edge=Math.max(Math.abs(x),Math.abs(z))-190;

@@ -1,3 +1,5 @@
+import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
+import {ridge14,ease} from './campaign-massif-sculpt.js?v=cretes-1';
 import {replacesM14Furniture,attachM14FinalRooms} from './m14-final-rooms.js';
 import {OLD_CONSERVATION_FURNITURE,attachM14Conservation} from './m14-conservation-room.js';
 import {LAB_PREP,preparationRoomCollisions} from './m14-preparation-room.js';
@@ -85,6 +87,8 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  const scanMaterials=loadM15Scans(T,{concrete:[mats.concrete],road:[mats.road],rust:[mats.rust],steel:[mats.steel,mats.dark],grate:[mats.grate],ceramic:[mats.ceramic],paint:[mats.paint,mats.redPaint,mats.yellowPaint]},{compact});
  for(const [n,c] of [['pink',0xff278c],['blue',0x50cfff],['red',0xff423e],['warm',0xffb56a],['green',0x74ffb7],['violet',0xb880ff]])mats[n]=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.65,roughness:.24,metalness:0,toneMapped:false});
  gradeExteriorRock(T,14,mats.rock,mats.rockDark,mats.wetRock);
+ const geology=createGeologicalSurface(T,14,{compact});textures.push(geology.texture);
+ geology.bind(mats.rock);geology.bind(mats.rockDark);geology.bind(mats.wetRock,{wet:true});
  geo.box=new T.BoxGeometry(1,1,1);geo.cyl=new T.CylinderGeometry(1,1,1,compact?10:12);geo.rock=new T.IcosahedronGeometry(1,compact?1:2);{const p=geo.rock.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.17*Math.sin(x*12.7+y*8.9+z*5.4)+.09*Math.cos(x*23.2-y*17.1+z*13.7);p.setXYZ(i,x*f,y*f,z*f);}geo.rock.computeVertexNormals();}geo.leaf=new T.IcosahedronGeometry(1,0);geo.needles=new T.ConeGeometry(1,1,7);geo.sphere=new T.SphereGeometry(1,12,8);
  const tmp=new T.Object3D();function push(g,m){const key=g+'|'+m+'|'+Math.floor(tmp.position.x/64)+'|'+Math.floor(tmp.position.z/64)+'|'+Math.floor(tmp.position.y/32);if(!batch.has(key))batch.set(key,[]);tmp.updateMatrix();batch.get(key).push(tmp.matrix.clone());}
  function inst(g,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);push(g,m);}
@@ -398,8 +402,10 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
 
  // Ground is a contiguous sculpted mesh with mesa plateaux directly beneath registered walking surfaces.
  const terrain=new T.PlaneGeometry(680,650,compact?160:220,compact?155:210);terrain.rotateX(-Math.PI/2);const pp=terrain.attributes.position,uv=terrain.attributes.uv;
- for(let i=0;i<pp.count;i++){const x=pp.getX(i),z=pp.getZ(i),dist=Math.hypot(x/1.15,z),edge=Math.max(0,dist-210),mount=Math.min(115,edge*.72)*(.66+.34*Math.sin(x*.027+Math.cos(z*.04)));pp.setY(i,L.terrainHeight(x,z)+mount);uv.setXY(i,(x+340)/8,(z+325)/8);}
- terrain.computeVertexNormals();const ground=mesh(terrain,mats.rock,0,0,0);ground.name='Massif / terrasses géologiques';
+ for(let i=0;i<pp.count;i++){const x=pp.getX(i),z=pp.getZ(i),edge=Math.max(Math.abs(x),Math.abs(z));
+  const worked=L.terrainHeight(x,z),mount=ridge14(x,z)*ease(190,245,edge);
+  const height=worked+mount;pp.setY(i,height);uv.setXY(i,(x+340)/8,(z+325)/8);}
+ terrain.computeVertexNormals();const ground=mesh(terrain,mats.rock,0,0,0);ground.name='Massif / crêtes sèches et ravines';
  // Retaining walls prevent apparent floating slab edges even with the coarse mobile terrain.
  for(const f of [...L.FLOORS.filter(v=>L.GROUNDED.includes(v.id)),...L.TERRACES]){const {x,z,w,d,height:y}=f;box(x,y-2.4,z,w-.12,3.5,d-.12,'concrete');for(const q of [-1,1]){for(let k=-w/2+3;k<w/2-2;k+=5){box(x+k,y-2.8,z+q*(d/2-.15),.38,3.0,.36,'concrete');}for(let k=-d/2+3;k<d/2-2;k+=5){box(x+q*(w/2-.15),y-2.8,z+k,.36,3,.38,'concrete');}}}
  // Planted rock cuts away from the navigable deck; grounded yards use real gravel paving.

@@ -26,7 +26,7 @@ import {M02_CAMPAIGN_KEY,M02_PREVIEW_KEY,readM02CampaignCheckpoint,validateM02Ca
 import {showMissionFailure} from './mission-failure.js';
 import {TOWER_BADGE,TOWER_TRIGGER,VAULT_READER,VAULT_MODULE} from './m02bis-tower.js?v=quai-1';
 import {TRANSIT_CONSOLE,transitRestore,transitSurface} from './m02bis-transit.js?v=transit-1';
-import {makeStreetAtmosphere} from './m02bis-street-finish.js?v=surface-1';
+import {makeStreetAtmosphere} from './m02bis-street-finish.js?v=pw-water-2';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
@@ -327,7 +327,7 @@ function lighting(x,z){
  const indoors=towerReady&&z< -82.15;
  const street=streetReady&&z<79.44&&!indoors;
  streetCool.visible=streetAmber.visible=street;skyWash.intensity=street?1.09:0;
- if(streetAtmosphere){streetAtmosphere.group.visible=street;if(street)streetAtmosphere.update(x,z);}
+ if(streetAtmosphere){streetAtmosphere.group.visible=street;if(street)streetAtmosphere.update(x,z,performance.now()/1000);}
  bridgeLamp.visible=transitReady&&Math.abs(z+18)<13;
  towerLamp.visible=transitReady&&z<-45&&z>-71;
  parvisGlow.visible=towerReady&&z< -71&&z>-85;
@@ -501,7 +501,7 @@ async function boot(){
    await Promise.race([surface.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
    area.traverse(o=>{if(o.name.startsWith('TransitBouchon02'))streetClosure.push(o);});
    if(!streetClosure.length)throw Error('Fermeture de la rue absente');
-   scene.add(area);geometryRoots.push(area);streetAtmosphere=makeStreetAtmosphere(T,profile.artQuality==='low');scene.add(streetAtmosphere.group);streetReady=true;
+   scene.add(area);geometryRoots.push(area);streetAtmosphere=makeStreetAtmosphere(T,profile.artQuality==='low',!!renderer.backend?.isWebGPUBackend);scene.add(streetAtmosphere.group);streetReady=true;
   })().catch(error=>{
    streetFailed=true;console.error('Rue des Bas-Niveaux indisponible',error);
    $('status').textContent='Rue indisponible. Recharge la page pour réessayer.';
