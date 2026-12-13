@@ -1,4 +1,4 @@
-// GROZA–40 VESPER: original bullpup hard-surface videogame prop.
+// SILEX–40 VESPER: original bullpup hard-surface videogame prop.
 // The game frame is grip-centred; +Y is up and the muzzle faces -Z.
 import * as T from './vendor/three.webgpu.min.js';
 import {Assembly,profile,matrix} from './geo.js';
@@ -7,13 +7,13 @@ export const GROZA40_HOLD=Object.freeze({palm:Object.freeze([0,0,0]),support:GRO
 export const GROZA40_GRENADE_COOLDOWN=30;
 export function createGroza40(){
   const root=new T.Group(),a=new Assembly();
-  root.name='GROZA–40 VESPER / bullpup + lance-grenades 40 mm';
+  root.name='SILEX–40 VESPER / bullpup + lance-grenades 40 mm';
   const colors={frame:0x242830,armor:0x394047,metal:0x181d23,black:0x0b0e14,
     steel:0x707c82,edge:0x5c636a,carbon:0x2b3036,rubber:0x1d1e23,
     wood:0x693729,woodLight:0x8e5238,woodDark:0x41201b,
     amber:0xff924d,amberLight:0xffbf71,copper:0xbe653f,green:0x5ec29a};
   const mats=Object.fromEntries(Object.entries(colors).map(([k,v])=>[k,new T.MeshStandardMaterial({
-    name:'Groza40 '+k,color:v,metalness:/wood|rubber|carbon|black/.test(k)?.12:.75,
+    name:'Silex40 '+k,color:v,metalness:/wood|rubber|carbon|black/.test(k)?.12:.75,
     roughness:/wood|rubber/.test(k)?.76:.33,
     ...(k==='amberLight'?{emissive:0xff6e32,emissiveIntensity:.44}:{})
   })]));

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {ArenaGame,WEAPONS,GROZA_GRENADE} from '../dist/game-logic.js';
 import {ShootingRangeGame,RANGE_WEAPON_SLOTS,RANGE_ARMORY_SLOTS,traceRangeArmory} from '../dist/shooting-range.js';
 import {GROZA40_FRAME,GROZA40_GRENADE_COOLDOWN,createGroza40} from '../dist/groza40.js';
-test('GROZA–40 preserves the prior weapon indexes',()=>{
+test('SILEX–40 preserves the prior weapon indexes',()=>{
  assert.equal(WEAPONS[9].id,'iem');assert.equal(WEAPONS[10].id,'groza40');
  assert.equal(WEAPONS[10].capacity,30);assert.equal(GROZA40_GRENADE_COOLDOWN,30);
  assert.equal(createGroza40().userData.frame,GROZA40_FRAME);
@@ -44,7 +44,7 @@ test('range 40 mm uses an independent timer, not the classic charge stock',()=>{
  g.time=30;assert.equal(g.throwCharge(origin,dir),true);assert.equal(g.trainingShots,2);
 });
 
-test('GROZA–40 survives each campaign mission reset and checkpoint from chapter 3 through 6',async()=>{
+test('SILEX–40 survives each campaign mission reset and checkpoint from chapter 3 through 6',async()=>{
  const {createM03Mission}=await import('../dist/m03-mission.js');
  const {createM04Mission}=await import('../dist/m04-mission.js');
  const {createLigne9Mission}=await import('../dist/ligne9-mission.js');
@@ -68,4 +68,18 @@ test('GROZA–40 survives each campaign mission reset and checkpoint from chapte
    assert.equal(game.selectWeapon(10),true,`chapter ${level}: equipped after checkpoint`);
    assert.equal(game.weapon.id,'groza40');
  }
+});
+
+test('SILEX–40 is the public name in the weapon catalog, gallery and range, with preexisting save identity',async()=>{
+ const fs=await import('node:fs/promises');
+ const publicName='SILEX–40 VESPER';
+ assert.equal(WEAPONS[10].name,publicName);
+ assert.equal(WEAPONS[10].id,'groza40');
+ for(const path of ['galerie.html','gallery-3d.js','groza40.js']){
+  const code=await fs.readFile(new URL('../dist/'+path,import.meta.url),'utf8');
+  assert.ok(code.includes(publicName),path);
+  assert.ok(!code.includes('GROZA–40'),path);
+ }
+ const home=await fs.readFile(new URL('../dist/index.html',import.meta.url),'utf8');
+ assert.match(home,/data-range-weapon="10"[^>]*>SILEX–40</);
 });

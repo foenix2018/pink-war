@@ -95,7 +95,7 @@ export const WEAPONS = Object.freeze([
   Object.freeze({id:'duor9',name:'VX-9 DUO',label:'Doubles pistolets Orbital',level:1,damage:24,capacity:24,handCapacity:12,interval:.2,reload:1.65,speed:110,pellets:1,spread:0,chargeTime:0,splash:0,dual:true}),
   Object.freeze({id:'vortex',name:'VORTEX AR-7',label:'Fusil d’assaut tactique · indicateur rose',level:6,damage:43,capacity:36,interval:.115,reload:1.95,speed:175,pellets:1,spread:.009,chargeTime:0,splash:0}),
   Object.freeze({id:'iem',name:IEM_RULES.name,label:'Fusil à impulsion électromagnétique · immobilisation 3 s',level:10,damage:8,capacity:6,interval:1.3,reload:2.4,speed:160,pellets:1,spread:0,semiAuto:true,chargeTime:0,splash:0,stunSeconds:3}),
-  Object.freeze({id:'groza40',name:'GROZA–40 VESPER',label:'Bullpup 7,62 mm · lance-grenades 40 mm / 30 s',level:3,damage:26,capacity:30,interval:.12,reload:1.95,speed:180,pellets:1,spread:.011,chargeTime:0,splash:0})
+  Object.freeze({id:'groza40',name:'SILEX–40 VESPER',label:'Bullpup 7,62 mm · lance-grenades 40 mm / 30 s',level:3,damage:26,capacity:30,interval:.12,reload:1.95,speed:180,pellets:1,spread:.011,chargeTime:0,splash:0})
 ]);
 export const starterWeaponIndex=characterId=>characterId==='lylu'?6:7;
 export const VORTEX_SECONDARY_INDEX=8;
@@ -746,7 +746,7 @@ export class ArenaGame {
     this.player.shieldDeployed=!this.player.shieldDeployed;this.event('projected-shield-toggle',{active:this.player.shieldDeployed});return true;
   }
   melee(forward = forwardOf(this.player.yaw)) { return withActiveCampaignEnemies(this,()=>meleeStrike(this,forward)); }
-  // GROZA 40 mm uses the grenade control; armour charges keep their own pool.
+  // SILEX 40 mm uses the grenade control; armour charges keep their own pool.
   throwCharge(origin,direction){
     if(this.weapon?.id!=='groza40')return throwCharge(this,origin,direction);
     if(this.state!=='playing'||!this.isWeaponAvailable(this.weaponIndex)||this.time<this.grenade40ReadyAt)return false;
