@@ -6,9 +6,17 @@ export function dawnShot(time){
  const open=smooth(0,8.5,time);
  return {x:7.5+open*2.7,y:3.85+open*1.35,z:9.6-open*.95,target:2.08+open*.40,fov:46+open*5};
 }
+// A late environmental cue: the quiet section and the opening of the existing
+// farewell keep the original night. The curtain lifts before the film cut.
+export function dawnWeatherBeat(farewell={},epilogue={}){
+ if(epilogue.active)return {active:true,time:Math.max(0,epilogue.time||0)};
+ const elapsed=Number.isFinite(farewell.elapsed)?farewell.elapsed:0;
+ const time=farewell.active&&farewell.quiet?Math.max(0,elapsed-28)*.56:0;
+ return {active:time>0,time};
+}
 export function attachDawnWeather(T,{sky,scene,sun,textures,compact,alive=()=>true}){
  const dawn=buildCampaignCloudSky(T,scene,'epilogue',{low:compact,light:[-132,32,-110],surface:true});dawn.repeat.x=-1;dawn.offset.x=1;dawn.updateMatrix();textures.push(dawn);
- const oldFog=scene.fog?.color.clone(),fogTint=new T.Color(0xcc9b83),oldDensity=scene.fog?.density;
+ const oldFog=scene.fog?.color.clone(),fogTint=new T.Color(0xb7a3a8),oldDensity=scene.fog?.density;
  const oldSun=sun.color.clone(),sunTint=new T.Color(0xffc28d),base=sun.intensity;
  const oldPosition=sun.position.clone(),rimPosition=new T.Vector3(-132,32,-110);
  // Blend to a real exposure on the same sphere budget. Reuse the mission fog
@@ -26,17 +34,18 @@ export function attachDawnWeather(T,{sky,scene,sun,textures,compact,alive=()=>tr
   dome.rotation.y=1.44;photo=true;
  }).catch(()=>{});
  function dawnWeather({active,time}){
-  const t=active?smooth(0,6.2,time):0;
+  const t=active?smooth(0,7.1,time):0;
   dome.position.copy(sky.position);dome.scale.copy(sky.scale).multiplyScalar(.985);
-  dome.visible=active;dome.material.opacity=smooth(0,3.8,active?time:0);
+  dome.visible=active;dome.material.opacity=smooth(0,5.2,active?time:0);
   sun.color.copy(oldSun).lerp(sunTint,t*.68);sun.intensity=base+t*.57;
   sun.position.copy(oldPosition).lerp(rimPosition,t*.68);
   if(oldFog){
    scene.fog.color.copy(oldFog).lerp(fogTint,t*.66);
-   if(Number.isFinite(oldDensity))scene.fog.density=oldDensity*(1-t*.27);
+   if(Number.isFinite(oldDensity))scene.fog.density=oldDensity*(1-t*.15);
   }
  }
  dawnWeather.ready=ready;
+ dawnWeather.dispose=()=>{dome.removeFromParent();dome.material.dispose();};
  dawnWeather.stats=()=>({photo,active:dome.visible,blend:dome.material.opacity,fogDensity:scene.fog?.density??null});
  return dawnWeather;
 }
