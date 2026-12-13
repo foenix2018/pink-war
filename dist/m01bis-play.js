@@ -1,3 +1,4 @@
+import {attachGreenhouseLiftDetails} from './m01bis-greenhouse-lift.js?v=1';
 import {attachGreenhouseEntrance} from './m01bis-greenhouse-entry.js?v=1';
 import {removeOldArchiveCanopy} from './m01bis-archives-porch.js?v=1';
 import {m01LoadDeadline,preloadM01Route,m01SceneryVisibility,IncompleteM01RouteError} from './m01bis-preload.js?v=1';
@@ -156,6 +157,7 @@ function pollPad(dt,blocked){
 }
 
 let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=false,annexReady=false,annexDoor=0,annexFailed=false,westReady=false,westDoor=0,westFailed=false,bridgeReady=false,bridgeLift=0,bridgeFailed=false,a3Ready=false,a3Lift=0,a3Failed=false,archiveReady=false,archiveGrille=0,archiveDoor=0,archiveFailed=false;
+let liftDetails=null;
 let greenhouseReady=false,greenhouseFailed=false,preserveUnavailableSave=false,greenhouseGate=0,liftGate=0,ride=0,greenhouseModel=null;
 const greenhouseLeaves=[],liftLeaves=[],liftDeck=[];
 let copyTime=ARCHIVE_COPY_DURATION,nextCopySave=0;
@@ -833,6 +835,7 @@ async function boot(){
    });
    if(!greenhouseLeaves.length||!liftLeaves.length||!liftDeck.length)throw Error('Éléments cinématiques du monte-charge manquants');
    const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});finishGreenhouse(T,building,{low:profile.artQuality==='low'});attachGreenhouseEntrance(T,building,liveOptions);
+   liftDetails=attachGreenhouseLiftDetails(T,building,liveOptions);liftDeck.push([liftDetails.cabin,liftDetails.cabin.position.y]);
    await Promise.all([materials.ready,patina]);
    attachM01LivedIn(T,building,'greenhouse',liveOptions);
    scene.add(building);greenhouseModel=building;greenhouseReady=true;
@@ -870,11 +873,11 @@ async function boot(){
   for(const [o,x,d] of greenhouseLeaves)o.position.x=x+d*1.88*t;
  }
  function setLiftGate(t){
-  liftGate=t;
+  liftGate=t;liftDetails?.setMotion(liftGate,ride);
   for(const [o,x,d] of liftLeaves)o.position.x=x+d*2.08*t;
  }
  function setRide(t){
-  ride=t;const offset=greenhouseLiftY(t);
+  ride=t;liftDetails?.setMotion(liftGate,ride);const offset=greenhouseLiftY(t);
   for(const [o,y] of liftDeck)o.position.y=y+offset;
  }
  if(stage>=ANNEX_STAGE&&player.z<-49.6){
@@ -1212,6 +1215,7 @@ async function boot(){
   inputStatus:()=>({yaw:player.yaw,pitch:player.pitch,shots:shotCount,impacts:impactCount,hits:hitCount,lastSurface,trails:feedback.stats().laser.trails,sound:gestureAudio?.state}),
   repairedSlabSeams:()=>repairedSlabSeams,
   routeWarmup:()=>({...routeLoaded}),
+  cargoStatus:()=>liftDetails&&({height:liftDetails.cabin.position.y,signal:liftDetails.landing.userData.signal,deck:liftDeck[0]?.[0].position.y-liftDeck[0]?.[1]}),
   combatView:()=>({visible:fps.gun.visible,index:fps.gun.userData.index,aim:fps.aimBlend,jump:player.jumpY,suit:getGame().suitStats?.level??1,rigSuit,gloveSuit:fps.suitLevel,forearms:fps.outfitArms?.snapshot(),shieldCapacity:getGame().shieldCapacity,shieldUp:getGame().player.shieldDeployed,jetpack:armorFlight.jetpackActive===true,paused:screenPaused,ammo:getGame().ammo[getGame().weaponIndex]}),
   boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},
   snapshot:()=>({ready,backend,stage,hero,nanoLoot:missionNano.stats(),view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,defenseReady:!!defense,archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
