@@ -1,3 +1,4 @@
+import {ringWorkstationCollisions} from './m04-ring-workstations.js';
 import {northCoolingShotParts,northVentCollisions} from './m04-north-gallery.js';
 import {authoredRound} from './authored-patrol.js';
 import * as Canon from './m04-layout.js?v=janus-securite-v1';
@@ -81,6 +82,7 @@ const add=[
  prop('north-coolant-main',1.50,-36.04,.512,5.66,1.53,{shotParts:northCoolingShotParts()}),
  ...northVentCollisions(),
  ...[-33.12,-39.47].map(z=>prop('north-junction-box',-1.771,z,.204,.28,1.85)),
+ ...ringWorkstationCollisions(),
  ...[-1,1].flatMap(side=>[
   prop('ring-electrical-bay',side*9.52,-51.27,.81,.82,5.77),
   prop('ring-liquid-exchanger',side*13.9,-59.2,1.38,1.03,2.47),

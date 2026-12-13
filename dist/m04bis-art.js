@@ -1,3 +1,4 @@
+import {paintRingWorkstations,ringWorkstationLamps,createRingWorkShadows} from './m04-ring-workstations.js';
 import {addNorthGallery} from './m04-north-gallery.js';
 import {directionToSun,mountDaylightBays,planNorthlights} from './campaign-aperture-daylight.js';
 import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
@@ -91,6 +92,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const viewDirection=new T.Vector3();
  const pools=Array.from({length:low?3:5},()=>{const l=new T.PointLight(0xffc19b,0,13,1.78);scene.add(l);return l;});
  const region=id=>{if(!regions.has(id)){const a=new Assembly(),group=new T.Group();group.name='JANUS / '+id;root.add(group);regions.set(id,{a,group});}return regions.get(id);};
+ let workShadows=null;
  const racksByHall=new Map();
  function rackBatch(z){
   const key=z<28?'sud':'nord';
@@ -1058,6 +1060,9 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   grat(0,.001,-47.27,16.9,.47,'x');
   grat(0,.001,-55.04,14.4,.43,'x');
   for(const [x,z,r] of [[-8.3,-50.1,1.91],[7.2,-48.4,1.26],[-6.3,-55.99,1.3],[3.3,-56.23,1.74]])puddle(x,z,r,.41);
+  paintRingWorkstations({b,pipe,M,low,concrete:M.concrete});
+  lights.push(...ringWorkstationLamps());
+  workShadows?.dispose();workShadows=createRingWorkShadows(T,region('anneau').group);
   sectionOverride=null;
  }
  function inspectionDeck(){
@@ -1310,7 +1315,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   const fx=createElectricPortal(T,{height:3.6,low,webgpu}),group=fx.group;
   group.position.set(x,y,z);root.add(group);portals.push({fx,group,charge,hold,t:0,closing:false});
  }
- function update(t,dt,camera){runoff.update(t);daylight?.update(camera);
+ function update(t,dt,camera,player){runoff.update(t);daylight?.update(camera);workShadows?.update(player);
   const p=camera.position;
   const zone=p.y>22?null:areaAt(p.x,p.z);
   // The courtyard lies entirely behind the north door whenever the viewer is facing through
