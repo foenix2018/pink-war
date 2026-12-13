@@ -3,7 +3,7 @@ import {detailThresholdGate,detailThresholdControl,detailHallJoint} from './m19b
 import {APPROACH_SPANS,SERVICE_SPANS,bridgeBearingSites,detailBridgeApproachSpan,detailBridgePedestal,mountBridgeBearings} from './m19bis-bridge-landing.js?v=m19-modernisation-11';
 import { Assembly, bevelBox, limb, matrix, profile } from './geo.js';
 import { metricUvs } from './m19bis-front-materials.js';
-import { height } from './m19bis-layout.js?v=cretes-1';
+import { height } from './m19bis-layout.js?v=socles-1';
 import { THRESHOLD as P } from './m19bis-threshold-plan.js';
 
 export function buildThreshold(T,root,M,surfaces,{low=false}={}) {

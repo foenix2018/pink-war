@@ -1,16 +1,17 @@
+import {frontWreckSeat} from './m19bis-front-wreck-seat.js';
 import {FRONT_FIXTURE_MESH} from './m19bis-front-fixture-mesh.js';
 import {dressFrontDoorway} from './m19bis-front-doorways.js';
 import {buildFrontDrainage} from './m19bis-front-drainage.js';
 import {installFrontShelters} from './m19bis-front-shelters.js';
-import {SCOUTS,BASTIONS,scoutRoot} from './m19bis-front-combat.js?v=rondes-4';
+import {SCOUTS,BASTIONS,scoutRoot} from './m19bis-front-combat.js?v=socles-1';
 import {batchOrdreHardware} from './campaign-ordre-defenses.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {approvedRec04Vertices} from './rec04-approved-mesh.js';
 import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
 import {makeOrdreDefenses} from './ordre-defense-models.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
-import {height,CITADEL_OFFSET} from './m19bis-layout.js?v=cretes-1';
-import {BUNKERS,WRECKS,BROKEN_COVERS,FRONT_PATH,FRONT_EXIT,bunkerWalls,segmentDistance} from './m19bis-front-plan.js';
+import {height,CITADEL_OFFSET} from './m19bis-layout.js?v=socles-1';
+import {BUNKERS,WRECKS,BROKEN_COVERS,FRONT_PATH,FRONT_EXIT,bunkerWalls,segmentDistance} from './m19bis-front-plan.js?v=recon-sol-1';
 
 const hash=i=>{const x=Math.sin(31.3+i*78.23)*69577.4;return x-Math.floor(x);};
 const twopi=2*Math.PI;
@@ -49,9 +50,11 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
  const facade=surfaces.facade;
  const pallet={...M,lampWarm,lampCore,facade,concrete:surfaces.bunker,ceramic:surfaces.rubble,rust:surfaces.plate,ash:surfaces.burnt,stripe};
  const A=new Assembly();
+ let pieceMount=null;
  const metre={facade:1.55,concrete:2.55,ceramic:1.75,ash:1.70,rust:2.33};
  const add=(g,m,p,ry=0)=>{
-  const t=p?matrix(p,[0,ry,0]):null;
+  let t=p?matrix(p,[0,ry,0]):null;
+  if(pieceMount)t=t?pieceMount.clone().multiply(t):pieceMount;
   if(metre[m]){const u=metricUvs(g,t,metre[m]);A.add(u,pallet[m],null,false);u.dispose();}
   else A.add(g,pallet[m],t,false);
   g.dispose();
@@ -127,10 +130,16 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
    if(i===0||i===2||i===7)box('stripe',[x-w*.1,y+h*.32,z+.70],.85,.13,.025,0,0);
  }
  // Cars are torn-down hulks, not painted solid cubes.
- for(const [i,e] of WRECKS.entries()){
-  const {x,z,yaw}=e,y=height(x,z),w=1.38,d=2.28;
-  const local=(u,h,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),y+h,z-u*Math.sin(yaw)+v*Math.cos(yaw)];
-  box('ash',local(0,.35,0),2.42,.65,4.43,yaw,.26);
+ const fireMounts=[];
+ for(const e of WRECKS){
+  const {x,z}=e,w=1.38,d=2.28,{baseline,du,dv,c,s}=frontWreckSeat(e,height);
+  const across=new T.Vector3(c,du,-s).normalize(),toward=new T.Vector3(s,dv,c);
+  const up=toward.clone().cross(across).normalize();
+  toward.crossVectors(across,up).normalize();
+  pieceMount=new T.Matrix4().makeBasis(across,up,toward).setPosition(x,baseline,z);
+  fireMounts.push(new T.Vector3(0,1.12,-.62).applyMatrix4(pieceMount).toArray());
+  const local=(u,h,v)=>[u,h,v];
+  box('ash',local(0,.35,0),2.42,.65,4.43,0,.26);
   for(const s of [-1,1]){
    for(const v of [-1.4,1.42]){
     rod('rubber',local(s*1.07,.42,v),local(s*w,.42,v),.44,.41);
@@ -141,12 +150,13 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
    rod('iron',local(s*.99,.69,-1.23),local(s*.72,1.55,-.34),.075);
    rod('rust',local(s*.92,.66,1.4),local(s*.65,1.54,.70),.08);
    rod('iron',local(s*.73,1.54,-.34),local(s*.65,1.54,.70),.10);
-   box('dark',local(s*.82,.70,d-.13),.44,.29,.12,yaw,.035);
+   box('dark',local(s*.82,.70,d-.13),.44,.29,.12,0,.035);
   }
   rod('rust',local(-.73,1.55,-.34),local(.73,1.55,-.34),.08);
   rod('iron',local(-1.18,.34,d),local(1.09,.47,d-.15),.14);
-  box('rust',local(-.28,.76,-1.69),1.57,.14,.95,yaw+.14,.06);
-  box('ash',local(.30,.81,-1.51),.58,.40,.65,yaw,.08);
+  box('rust',local(-.28,.76,-1.69),1.57,.14,.95,.14,.06);
+  box('ash',local(.30,.81,-1.51),.58,.40,.65,0,.08);
+  pieceMount=null;
  }
  // Fractured aggregate piles are kept out of the clear center and the bunker mouths.
  for(let i=0;i<(low?128:220);i++){
@@ -189,9 +199,8 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
 
  // Local flame cards and lofted soot. The visual light is bounded to one visible wreck on low.
  const smoke=roughBillboard(T,'smoke'),fire=roughBillboard(T,'fire'),patches=[];
- const sources=[[12,-106,1.12],[-12,-122,1.3],[13,-141,1.4],[-16.3,-109,4.15],[19.1,-130,4.85]];
- for(const [j,[x,z,dy]] of sources.entries()){
-  const y=height(x,z)+dy;
+ const sources=[...fireMounts,...[[-16.3,-109,4.15],[19.1,-130,4.85]].map(([x,z,dy])=>[x,height(x,z)+dy,z])];
+ for(const [j,[x,y,z]] of sources.entries()){
   for(let k=0;k<(low?2:3);k++){
    const flame=new T.Sprite(new T.SpriteMaterial({map:fire,color:0xffc299,transparent:true,opacity:.91,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
    flame.position.set(x+(k-1)*.48,y+.38,z);group.add(flame);patches.push([flame,x+(k-1)*.48,y,z,j*7+k,'fire']);
@@ -239,11 +248,23 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
   const model=buildCampaignRecMesh(T,group,{x,y,z,scale:site.scale},src,{name:'ORDRE / REC-04 en patrouille',skin:0x515466,accent:0xff609d,spinPivot:[0,1.40,-.34],headPivot:[0,1.43,.31],independentHead:true});
   return {site,...model};
  });
+ // Dedicated footings from the exact envelopes shared with walking collisions.
+ const bastionSeats=new Assembly();
+ const seat=(g,m,p)=>{bastionSeats.add(g,m,matrix(p),false);g.dispose();};
  const bastions=BASTIONS.map(site=>{
+  const depth=site.top-site.foot;
+  seat(bevelBox(site.hx*2,depth,site.hz*2,.09,1),surfaces.bunker,[site.x,site.foot+depth*.5,site.z]);
+  seat(bevelBox(1.98,.058,1.91,.023,1),M.iron,[site.x,site.top+.029,site.z]);
+  for(const u of [-.87,.87])for(const v of [-.86,.86]){
+   const x=site.x+u,z=site.z+v,y=site.top+.052;
+   seat(limb([x,y,z],[x,y+.067,z],.085,.073,6),M.dark,[0,0,0]);
+  }
+
   const prop=makeOrdreDefenses(T,['turret']),model=prop.props[0];
   model.root.position.set(site.x,site.y,site.z);model.root.rotation.y=site.x<0?.41:-.43;model.root.scale.setScalar(site.scale);
   batchOrdreHardware(T,model);group.add(prop.root);return {site,prop};
  });
+ bastionSeats.build(group);for(const q of bastionSeats.items)q.geometry.dispose();bastionSeats.items.length=0;
  const indicatorGeo=new T.SphereGeometry(.11,8,6),indicatorMat=new T.MeshBasicMaterial({color:0xff4b73,toneMapped:false});
  const charges=[...SCOUTS,...BASTIONS].map(site=>{
   const light=new T.Mesh(indicatorGeo,indicatorMat);light.visible=false;group.add(light);return {site,light};

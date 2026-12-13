@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {INTERACTIONS,ordinalPose,sectorPose,buildCollisions,EXPLORATION} from '../dist/m19bis-drone-scene.js';
-import {COLLISIONS,ROUTES} from '../dist/m19bis-layout.js';
+import {COLLISIONS,ROUTES} from '../dist/m19bis-layout.js?v=socles-1';
 import {ORDRE_ROOM} from '../dist/m19bis-ordre-plan.js';
 
 test('standalone drone reads the played citadel and repeats its twelve waypoints',async()=>{

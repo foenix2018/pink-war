@@ -18,5 +18,6 @@ Ordre demandé : séquence de fin (« Premier matin » et « Les deux pixels »)
 | --- | --- |
 | Séquence de fin | Premier matin : chantiers raccordés aux façades et au sol, grues ancrées, terrasse de service et ombres de contact. Les deux pixels : usure du béton, gaines de plafond et raccords de salle technique. Texte, caméra, chronométrage et révélation préservés. |
 | 20 | Prêt et vérifié : continuité du point de séparation à la terrasse de l’Aube, béton irrégulier, caniveaux affleurants, caissons et lanternes sur les appuis existants. Onze lignes franchissent le sas après l’adieu ; deux relais, verrou et cinématique inchangés. Halo, reliefs et métal poli préservés. Comparaison WebGL à cadrage identique ; pas de test Safari physique. |
-| 19 | Prochaine passe : entrée de campagne officielle, jonction vers la citadelle et ancrage des éléments. |
-| 18bis → 1 | En attente, dans cet ordre. |
+| 19 | Prêt et vérifié : les deux chemins convergent vers le sas de reconnaissance par un seuil en béton suivant la pente, quatre caniveaux intégrés et un vrai écran. Épaves et bâtiments lointains ancrés au relief. Les deux Bastions quittent les toits pour des socles solides au sol, sans modifier les quatre ennemis ni leurs quatre largages de nanos. 119 tests 19bis, rendu WebGL, ouverture du vrai niveau et bascule en zone 2 en navigateur émulé. |
+| 18bis | Prochaine passe : reprendre l’entrée HELIX active, la jonction entre la halle JANUS et le secteur industriel, sans réintroduire l’ancien niveau. |
+| 17 → 1 | En attente, dans cet ordre. |

@@ -1,16 +1,13 @@
 import {dropNanoSalvage} from './nano-forge.js';
 import {segmentBox,segmentSphere} from './game-logic.js';
-import {BUNKERS} from './m19bis-front-plan.js';
-import {height} from './m19bis-layout.js?v=cretes-1';
+import {frontBastionPads} from './m19bis-front-bastions.js';
+import {height} from './m19bis-layout.js?v=socles-1';
 
 export const SCOUTS=Object.freeze([
  {id:'rec04-ouest',label:'REC-04 ouest',x:-8,z:-114,scale:1.55,offset:6.25,patrolX:2.4,patrolZ:5.0,pace:.46},
  {id:'rec04-est',label:'REC-04 est',x:10,z:-137,scale:1.38,offset:6.55,patrolX:3.3,patrolZ:4.2,pace:.39},
 ]);
-export const BASTIONS=Object.freeze(BUNKERS.map((b,i)=>({
- id:'bastion-'+(i?'est':'ouest'),label:'Bastion '+(i?'est':'ouest'),
- x:b.x,y:height(b.x,b.z)+b.roof+.32,z:b.z+2.42,scale:1.40
-})));
+export const BASTIONS=Object.freeze(frontBastionPads(height));
 
 export function scoutRoot(site,t,index){
  const a=t*site.pace+index*2.35,x=site.x+Math.sin(a)*site.patrolX,z=site.z+Math.cos(a)*site.patrolZ;

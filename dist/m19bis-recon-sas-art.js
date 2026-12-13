@@ -1,3 +1,6 @@
+import {makeReconApron,makeReconJoints} from './m19bis-recon-apron.js?v=recon-sol-1';
+import {hardwareDisplayMaterial} from './hardware-display.js';
+import {campaignPolishedTrim} from './campaign-polished-trim.js';
 import {Assembly,bevelBox,limb,matrix,profile} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {RECON_SAS as P} from './m19bis-recon-sas-plan.js';
@@ -15,12 +18,32 @@ export function renderReconSas(T,root,M,surfaces,height,{low=false}={}){
  const box=(m,x,y,zz,w,h,d,r=.055,tile=0)=>add(r<=.022?new T.BoxGeometry(w,h,d):bevelBox(w,h,d,r,1),m,[x,y,zz],tile);
  const tube=(m,a,b,r)=>add(limb(a,b,r,r,low?5:7),m);
  const cast=surfaces.thresholdConcrete,plate=surfaces.plate;
+ // Share the cast concrete maps. The edge fades onto the original rock/asphalt.
+ const apronMat=cast.clone();apronMat.transparent=true;apronMat.depthWrite=false;apronMat.vertexColors=true;
+ apronMat.color.setHex(0x9ca5af);apronMat.normalScale.setScalar(.40);
+ const apron=new T.Mesh(makeReconApron(T,height,{low}),apronMat);
+ apron.name='Reconnaissance / raccord béton';apron.receiveShadow=true;group.add(apron);
+ const joints=['base','steel'].map(k=>{
+  const o=new T.Mesh(makeReconJoints(T,height,k),k==='base'?M.dark:M.iron);
+  o.name='Reconnaissance / '+(k==='base'?'fond des caniveaux':'grilles affleurantes');
+  o.receiveShadow=true;group.add(o);return o;
+ });
  // Concrete jambs carry a deep roof; guide rails stop short of the walking lane.
  for(const side of [-1,1]){
   const cx=P.x+side*P.jambOffset,ground=height(cx,z)-.26;
   const h=base+4.96-ground;
   box(cast,cx,ground+h/2,z,1.66,h,1.96,.14,3.8);
   box(M.dark,cx,ground+.59,z,1.77,1.18,2.01,.07);
+  // Footing shoes buried in the existing jamb footprint, with visible ties.
+  for(const s of [-1,1]){
+   const yy=height(cx,z+s*.91);
+   box(M.iron,cx,yy+.125,z+s*.94,1.61,.24,.14,.026);
+   for(const u of [-.60,.60])tube(M.iron,[cx+u,yy+.13,z+s*.95],[cx+u,yy+.285,z+s*.95],.044);
+  }
+  const verge=cx+side*.64;
+  tube(M.dark,[verge,ground+.60,z+.98],[verge,base+3.99,z+.98],.057);
+  tube(M.dark,[verge,base+3.99,z+.98],[cx+side*.29,base+4.25,z+.94],.056);
+  for(const dy of [1.01,2.54,3.54])box(M.iron,verge,base+dy,z+.99,.18,.072,.10,.01);
   for(const s of [-1,1]){
    const face=z+s*.99;
    box(plate,cx,base+2.55,face,1.28,3.03,.095,.019,2.4);
@@ -52,7 +75,16 @@ export function renderReconSas(T,root,M,surfaces,height,{low=false}={}){
  const cap=profile([[-.40,0],[.32,0],[.35,.17],[-.37,.30]],.62,.026);
  add(cap,M.dark,[x,y+1.02,z]);
  const screen=bevelBox(.47,.026,.29,.008,1);screen.rotateX(.18);
- add(screen,M.blue,[x,y+1.263,z+.022]);
+ add(screen,M.dark,[x,y+1.263,z+.022]);
+ const panelMat=hardwareDisplayMaterial(T,'relay'),panelGeo=new T.PlaneGeometry(.391,.215);
+ const panel=new T.Mesh(panelGeo,panelMat);
+ panel.name='Reconnaissance / écran diagnostic';panel.rotation.x=-Math.PI*.5+.18;
+ panel.position.set(x,y+1.282,z+.026);group.add(panel);
+ const bezel=campaignPolishedTrim(T,'instrument',{compact:low});
+ for(const u of [-.213,.213]){
+  const frame=bevelBox(.018,.014,.249,.004,1);frame.rotateX(.18);
+  add(frame,bezel,[x+u,y+1.284,z+.026]);
+ }
  for(const [a,b] of [[[x+.26,y+.24,z-.18],[x+.42,y+.22,z-.19]],[[x+.42,y+.22,z-.19],[P.x+P.jambOffset-.64,base+.52,z-.20]]])
   tube(M.dark,a,b,.046);
  batch.build(group);
@@ -60,6 +92,8 @@ export function renderReconSas(T,root,M,surfaces,height,{low=false}={}){
  batch.items.length=0;
  return {
   sync(recon){status.color.setHex(recon?0xa9d9f6:0xebb079);},
-  stats:()=>({clearWidth:P.halfOpening*2,clearHeight:P.clearHeight,batches:batch.meshes.length})
+  passReady(){for(const k of ['map','normalMap','roughnessMap'])apronMat[k]=cast[k];apronMat.needsUpdate=true;},
+  disposePass(){for(const o of [apron,...joints,panel]){o.removeFromParent();o.geometry.dispose();}apronMat.dispose();panelMat.dispose();},
+  stats:()=>({clearWidth:P.halfOpening*2,clearHeight:P.clearHeight,batches:batch.meshes.length,groundedApron:true,drains:4,instrument:true})
  };
 }

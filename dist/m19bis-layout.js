@@ -1,3 +1,4 @@
+import {frontBastionColliders} from './m19bis-front-bastions.js';
 import {citadelOuterMassif,thresholdOuterMassif} from './campaign-massif-sculpt.js?v=cretes-1';
 import {RECON_SAS,reconSasCollisions} from './m19bis-recon-sas-plan.js';
 import {ORDRE_STATIC,ordreWalk} from './m19bis-ordre-plan.js';
@@ -10,7 +11,7 @@ import {tunnelGrade,tunnelCollisionParts,tunnelWalk} from './m19bis-tunnel-plan.
 import {basinGrade,basinCollisionParts,basinWalkSurface} from './m19bis-basin-plan.js';
 import {forgeGrade,forgeCollisionParts,forgeWalkSurface} from './m19bis-forge-plan.js';
 import {railGrade,railCollisionParts} from './m19bis-rail-plan.js';
-import {frontGrade,frontTrench,frontCollisions} from './m19bis-front-plan.js';
+import {frontGrade,frontTrench,frontCollisions} from './m19bis-front-plan.js?v=recon-sol-1';
 import {heightfieldHit} from './world-collision.js';
 export const START=Object.freeze({x:-2,z:23.5,yaw:-.065});
 export const GRID=Object.freeze({min:-368,max:256,step:2,n:313});
@@ -64,6 +65,7 @@ export function height(x,z){
 export function surface(x,z){return frontTrench(x,z)?'gravel':pathGrade(x,z)<2.7?'tarmac':'gravel';}
 export const COLLISIONS=Object.freeze([
  ...frontCollisions(height),
+ ...frontBastionColliders(height),
  ...railCollisionParts(height),
  ...forgeCollisionParts(),
  ...basinCollisionParts(),

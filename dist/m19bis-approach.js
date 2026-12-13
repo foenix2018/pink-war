@@ -8,25 +8,25 @@ import {paintDeckWear} from './m19bis-deck-layout-art.js';
 import {loadChapter19Treads,chapter19CliffBands} from './m19bis-surface-family.js';
 import {buildRockFaces} from './m19bis-basin-rock-faces.js?v=eboulis-1';
 import {approachRockRings,finishViaductConcrete,attachApproachFringe,finishCitadelSilhouette} from './m19bis-approach-finish.js?v=eboulis-1';
-import {renderReconSas} from './m19bis-recon-sas-art.js';
-import {approachGroundSample,partitionApproachTriangle,approachGroundColor} from './m19bis-approach-ground.js';
+import {renderReconSas} from './m19bis-recon-sas-art.js?v=recon-sol-1';
+import {approachGroundSample,partitionApproachTriangle,approachGroundColor} from './m19bis-approach-ground.js?v=socles-1';
 import {planApproachViaduct,renderApproachViaduct} from './m19bis-viaduct-service.js';
 import {buildOrdreRoom} from './m19bis-ordre-art.js?v=m19-modernisation-19';
 import {buildSentinelHall} from './m19bis-sentinel-art.js?v=m19-modernisation-18';
-import {buildThreshold} from './m19bis-threshold-art.js?v=massifs-campagne-1';
+import {buildThreshold} from './m19bis-threshold-art.js?v=socles-1';
 import {buildFactory} from './m19bis-factory-art.js?v=m19-modernisation-16';
 import {buildDataCathedral} from './m19bis-data-art.js?v=m19-modernisation-15';
 import {buildAscent} from './m19bis-lift-art.js?v=m19-modernisation-14';
 import {buildTunnel} from './m19bis-tunnel-art.js?v=pw-water-2';
-import {buildBasin} from './m19bis-basin-art.js?v=pw-water-1';
-import {buildForge} from './m19bis-forge-art.js?v=m19-modernisation-12';
-import {buildRail} from './m19bis-rail-art.js?v=m19-modernisation-12';
+import {buildBasin} from './m19bis-basin-art.js?v=socles-1';
+import {buildForge} from './m19bis-forge-art.js?v=socles-1';
+import {buildRail} from './m19bis-rail-art.js?v=socles-1';
 import {RAIL_ROUTE} from './m19bis-rail-plan.js';
 import {loadFrontMaterials,metricUvs,trenchShade} from './m19bis-front-materials.js';
-import {FRONT_PATH,segmentDistance} from './m19bis-front-plan.js';
-import {buildFront} from './m19bis-front-art.js?v=m19-modernisation-12';
+import {FRONT_PATH,segmentDistance} from './m19bis-front-plan.js?v=recon-sol-1';
+import {buildFront} from './m19bis-front-art.js?v=socles-2';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
-import {height,groundGrid,GRID,ROUTES,OUTCROPS,PIERS,START,CITADEL,CITADEL_OFFSET,END,pathGrade} from './m19bis-layout.js?v=cretes-1';
+import {height,groundGrid,GRID,ROUTES,OUTCROPS,PIERS,START,CITADEL,CITADEL_OFFSET,END,pathGrade} from './m19bis-layout.js?v=socles-1';
 import {loadM15Scans} from './m15-scan-materials.js';
 const rand=(n)=>{const x=Math.sin(214.137+n*77.91)*43758.5453;return x-Math.floor(x);};
 const w=GRID.n;
@@ -175,8 +175,9 @@ export function createApproach(T,scene,{low=false,webgpu=false}={}){
  for(let i=0;i<(low?34:53);i++){
   const x=-126+rand(i*4+10)*248,z=-100-rand(i*4+11)*46;if(x>-40&&x<41&&z>-151)continue;
   const y=height(x,z),h=1.8+rand(i*4+12)*11.5,d=4+rand(i*4+13)*7,ww=4+rand(i*17)*11;
-  add(irregular(T,[oct(x,y-.8,z,ww,d),oct(x,y+h*.76,z,ww*.91,d*.95),oct(x+1.7,y+h,z,ww*.57,d*.72)]),i%4?'wall':'dark');
-  if(i%3===0)rod('iron',[x,y+h-.6,z],[x+.49,y+h+3.2,z],.085,.025);
+  const foot=oct(x,y-.8,z,ww,d).map(([a,b,c])=>[a,Math.min(b,height(a,c)-.57),c]);
+  add(irregular(T,[foot,oct(x,y+h*.76,z,ww*.91,d*.95),oct(x+1.7,y+h,z,ww*.57,d*.72)]),i%4?'wall':'dark');
+  if(i%3===0)rod('iron',[x+1.7,y+h-.16,z],[x+2.03,y+h+3.2,z],.085,.025);
  }
  // The exposed rail deck rests on three surviving piers; two lower piers end in broken stems.
  const viaduct=planApproachViaduct(PIERS,height);
@@ -345,6 +346,6 @@ export function createApproach(T,scene,{low=false,webgpu=false}={}){
  const threshold=buildThreshold(T,root,M,frontSurfaces,{low});
  const weatheredDeckBatches=paintDeckWear(T,root,treads);
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,sun:light,reconSas,disposeTerrainDetail:()=>talus.dispose(),disposeExterior:()=>{skyBackdrop.dispose();discharges.dispose();horizon.removeFromParent();horizon.geometry.dispose();horizon.material.dispose();},actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,sentinel,ordre,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready,castConcrete.ready,treads.ready,front.ready,basin.ready,ascent.ready,factory.ready,threshold.ready]).then(()=>{for(const wall of castWalls)wall.normalScale.setScalar(low?.52:.69);M.wall.normalScale.setScalar(.36);frontSurfaces.castDamp.roughness=.91;M.viaduct.normalScale.setScalar(low?.26:.34);finishViaductConcrete(T,M.viaduct);ground.normalScale.setScalar(low?.82:1.13);outcrop.normalScale.setScalar(low?.72:.98);silhouette.syncMaps();}),update(t,combatTime){front.update(t,combatTime);discharges.update(t,!!reduced?.matches);},
+ return {root,sun:light,reconSas,disposeTerrainDetail:()=>talus.dispose(),disposeExterior:()=>{reconSas.disposePass();skyBackdrop.dispose();discharges.dispose();horizon.removeFromParent();horizon.geometry.dispose();horizon.material.dispose();},actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,sentinel,ordre,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready,castConcrete.ready,treads.ready,front.ready,basin.ready,ascent.ready,factory.ready,threshold.ready]).then(()=>{for(const wall of castWalls)wall.normalScale.setScalar(low?.52:.69);M.wall.normalScale.setScalar(.36);frontSurfaces.castDamp.roughness=.91;M.viaduct.normalScale.setScalar(low?.26:.34);finishViaductConcrete(T,M.viaduct);ground.normalScale.setScalar(low?.82:1.13);outcrop.normalScale.setScalar(low?.72:.98);silhouette.syncMaps();reconSas.passReady();}),update(t,combatTime){front.update(t,combatTime);discharges.update(t,!!reduced?.matches);},
   stats:()=>({talus:talus.stats(),edgeTiles,cliffBands,treads:treads.stats(),weatheredDeckBatches,fringe:fringe.stats,citadelFinishMaterials:silhouette.materials,reconSas:reconSas.stats(),viaduct:viaductStats,routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),castWalls:castConcrete.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats(),ascent:ascent.stats(),cathedral:cathedral.stats(),factory:factory.stats(),threshold:threshold.stats(),sentinel:sentinel.stats(),ordre:ordre.stats()})};
 }
