@@ -1,3 +1,4 @@
+import {COLLAPSE_FOOTPRINTS} from './m01bis-collapse-plan.js';
 import {SHOP_FOOTPRINTS} from './m01bis-shop-plan.js';
 import {ANNEX_CARE_FOOTPRINTS} from './m01bis-annex-care-plan.js';
 import {STATION_ROOM_COLLIDERS} from './m01bis-station-rooms-plan.js';
@@ -164,6 +165,7 @@ const WEST_STOCK=Object.freeze([
  [24.80,-72.19,1.30,.55],[23.12,-71.58,.42,.40],[30.94,-73.63,.66,.42],
 ]);
 const WEST_STREET=Object.freeze([
+ ...COLLAPSE_FOOTPRINTS,
  ...[[29.3,-82.5],[30.95,-82.5],[32.61,-82.5],[17.65,-86.35],[46.2,-90.84],[47.86,-90.84]].map(([x,z])=>[x,z,.80,.41]),
  [34.3,-86.4,.35,.29],[44.59,-89.05,.35,.29],
  [27.3,-81.9,.13,.13],[39.45,-87.29,.13,.13],[46.57,-88.8,.13,.13],
