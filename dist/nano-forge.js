@@ -282,7 +282,9 @@ function settleNanoSalvage(game,drop,dt){
  return true;
 }
 export function dropNanoSalvage(game,enemy){
- const n=game.nano;if(!n||game.mode==='training')return;
+ if(game.mode==='training')return;
+ if(game.missionNanoDrop)return game.missionNanoDrop(enemy);
+ const n=game.nano;if(!n)return;
  const value=nanoYield(enemy,{wave:game.wave,bonus:game.nanoStats?.salvage});
  const {x,z}=enemy,y=enemy.elevation||0,floor=salvageSupport(game,x,y,z);
  if(!Number.isFinite(floor)||floor< -40)return;
@@ -321,15 +323,20 @@ export function updateNanoForge(game,trace,dt=0){
  const reachable=(d,r)=>Math.hypot(p.x-d.x,p.z-d.z)<=r&&Math.abs((p.elevation||0)-d.y)<1.1&&!game.obstacles.some(b=>!b.noCollision&&!b.trigger&&trace(eye,{x:d.x,y:d.y+.4,z:d.z},b)!==null);
  let recovered=0,lastDrop=null;
  for(let i=n.drops.length-1;i>=0;i--){const d=n.drops[i];if(game.time>d.until||dt>0&&!settleNanoSalvage(game,d,Math.min(dt,.125))){n.drops.splice(i,1);continue;}if(d.landed===false||!reachable(d,1.6))continue;recovered+=d.value;lastDrop=d;n.drops.splice(i,1);}
- if(recovered){
-  n.profile.balance+=recovered;n.profile.totalCollected+=recovered;
-  persist(game);
-  if(n.creator){n.pendingSalvage+=recovered;persistCreatorSalvage(n);}
-  game.event('nano-collected',{value:recovered,balance:n.profile.balance,saved:n.saveOK,x:lastDrop.x,y:lastDrop.y+.5,z:lastDrop.z});
- }
+ if(recovered)creditNanoSalvage(game,recovered,lastDrop);
  for(let i=n.plans.length-1;i>=0;i--){const d=n.plans[i];d.blueprints=d.blueprints.filter(id=>!n.profile.discovered.includes(id));if(!d.blueprints.length){n.plans.splice(i,1);continue;}if(!reachable(d,1.8))continue;
   for(const id of d.blueprints)discoverNanoBlueprint(game,id);n.plans.splice(i,1);
  }
+}
+// Shared currency transaction for the canonical forge and mission-managed world drops.
+export function creditNanoSalvage(game,recovered,drop){
+ const n=game.nano;if(!n||!Number.isSafeInteger(recovered)||recovered<=0)return null;
+ n.profile.balance+=recovered;n.profile.totalCollected+=recovered;
+ persist(game);
+ if(n.creator){n.pendingSalvage+=recovered;persistCreatorSalvage(n);}
+ const event={type:'nano-collected',value:recovered,balance:n.profile.balance,saved:n.saveOK,x:drop.x,y:drop.y+.5,z:drop.z};
+ game.event(event.type,event);
+ return event;
 }
 export function nanoSnapshot(game){
  const n=game?.nano;return n?{hero:n.hero,companion:nanoCompanion(n.hero),campaign:n.campaign,saveOK:n.saveOK,balance:n.profile.balance,totalCollected:n.profile.totalCollected,discovered:[...n.profile.discovered],crafted:[...n.profile.crafted],suitStage:n.profile.suitStage,equippedSuit:n.profile.equippedSuit,fabricatedModules:[...n.profile.fabricatedModules],suitModules:{...n.profile.suitModules},upgrades:{...n.profile.upgrades},configurations:{...n.profile.configurations},plans:n.plans.map(p=>({...p,blueprints:[...p.blueprints]})),drops:n.drops.map(d=>({...d})),stats:{...game.nanoStats}}:null;

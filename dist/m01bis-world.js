@@ -1,3 +1,4 @@
+import {N1_WALL_REPAIR} from './m01bis-collision-repair.js';
 import {A3_FITOUT_FOOTPRINTS} from './m01bis-a3-fitout-plan.js';
 import {VIADUC_SERVICE_FOOTPRINTS} from './m01bis-viaduc-service-plan.js';
 import {WEST_CURTAIN_FOOTPRINTS} from './m01bis-perimeter-plan.js';
@@ -65,6 +66,7 @@ export const OPENING=[
 ];
 export const SHUTTER_STAGE=6;
 const RESCUE_PROPS=Object.freeze([
+ ...N1_WALL_REPAIR.street,
  ...INFRA_FOOTPRINTS.street,
  ...STREET_EVAC,
  CC0_VEHICLES.wreck.footprint, // épave en bord de chaussée
@@ -83,6 +85,7 @@ export const WEST_GATE_Z=-63.63;
 export const VIADUCT_STAGE=14;
 export const VIADUCT_WRECK=Object.freeze({asset:'wrecked-sedan',footprint:[66.5,-94.55,2.13,1.32],yaw:-Math.PI/2,y:.022});
 const VIADUCT_PROPS=Object.freeze([
+ ...N1_WALL_REPAIR.viaduct,
  ...VIADUC_SERVICE_FOOTPRINTS,
  ...INFRA_FOOTPRINTS.viaduct,
  [74.4,-86.12,3.51,3.37],[74.55,-89.90,3.90,.12],[74.55,-82.33,3.90,.12],
@@ -126,6 +129,8 @@ export function archiveSeconds(remaining,elapsed){
  return Math.max(0,Math.min(ARCHIVE_COPY_DURATION,remaining)-Math.max(0,elapsed));
 }
 const ARCHIVE_PROPS=Object.freeze([
+ ...N1_WALL_REPAIR.archive,
+ ...[
  [111.64,-55.55,.37,6.70],[125.99,-54.35,.52,8.35],
  [115.36,-59.70,1.35,.69],[117.07,-59.68,.255,.27],[115.54,-58.65,.25,.27],
  [122.49,-44.67,1.42,.66],[123.27,-45.93,.245,.27],
@@ -133,7 +138,8 @@ const ARCHIVE_PROPS=Object.freeze([
  [125.17,-51.41,.50,.50],[113.11,-48.35,.59,.59],[126.03,-45.60,.46,.46],
  [118.32,-44.47,.40,.40],[124.9,-63.28,.41,.41],
  [115.04,-53.62,.76,1.26],[123.51,-57.42,.76,1.26],[122.94,-49.73,.76,1.26],[114.76,-46.8,.76,1.26]
-].map(([x,z,hx,hz])=>[238.30-x,z,hx,hz]));
+].map(([x,z,hx,hz])=>[238.30-x,z,hx,hz])
+]);
 export const BIS_ARCHIVE_BALLISTICS=Object.freeze([
  [111.04,-53.55,.18,12.12],[127.35,-53.55,.18,12.12],
  [114.06,-65.35,3.04,.18],[123.70,-65.35,3.68,.18],
@@ -170,6 +176,7 @@ const WEST_STOCK=Object.freeze([
  [24.80,-72.19,1.30,.55],[23.12,-71.58,.42,.40],[30.94,-73.63,.66,.42],
 ]);
 const WEST_STREET=Object.freeze([
+ ...N1_WALL_REPAIR.island,
  ...WEST_CURTAIN_FOOTPRINTS,
  ...COLLAPSE_FOOTPRINTS,
  ...[[29.3,-82.5],[30.95,-82.5],[32.61,-82.5],[17.65,-86.35],[46.2,-90.84],[47.86,-90.84]].map(([x,z])=>[x,z,.80,.41]),
@@ -239,6 +246,20 @@ export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=fal
    const dx=Math.max(0,Math.abs(x-cx)-hx),dz=Math.max(0,Math.abs(z-cz)-hz);
    return dx*dx+dz*dz<r*r;
  });
+}
+// A checkpoint made before a wall repair may sit just inside the new footprint.
+// Project back to the nearest point in the same sector; do not reset campaign progress.
+export function recoverStationPosition(x,z,...flags){
+ if(canOccupy(x,z,.29,...flags))return {x,z};
+ const sector=(x,z)=>x>106.2&&z>=-86.5?6:x>=85.1&&z<-75?5:x>=52.2&&z<-74.8?4:z<=-63.89?3:x>=21.6&&z<-49.3?2:x>12.74&&z<-31?1:0;
+ const prior=sector(x,z);
+ for(let d=.12;d<=4.2;d+=.12){
+  for(let i=0;i<32;i++){
+   const a=i*Math.PI/16,u=x+Math.cos(a)*d,v=z+Math.sin(a)*d;
+   if(sector(u,v)===prior&&canOccupy(u,v,.29,...flags))return {x:u,z:v};
+  }
+ }
+ return null;
 }
 export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false,a3Open=false,archiveOpen=false,archiveDoor=false,greenhouse=false,liftGate=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.14));

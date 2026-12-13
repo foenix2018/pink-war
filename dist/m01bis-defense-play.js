@@ -38,7 +38,7 @@ export function createGeneratorDefense(options){return makeDefense('groupe',opti
 export function createArchivesDefense(options){return makeDefense('copie',options);}
 export function createFieldEncounter(stage,options){return makeDefense('field',{...options,fieldStage:stage});}
 export function createCerbereEncounter(options){return makeDefense('field',{...options,fieldStage:CERBERE_STAGE,boss:true});}
-function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,bossAsset=null,feedback=null,done=()=>{},failed=()=>{}}){
+function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,bossAsset=null,feedback=null,onNanoDrop=null,done=()=>{},failed=()=>{}}){
  const field=key==='field'?FIELD_SECTORS[fieldStage]:null;
  const area=field?.bounds??(key==='groupe'?bounds:archiveBounds);
  const fieldWalls=field?[...(field.walls||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:3.5,kind:'wall'})),
@@ -48,6 +48,7 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
  const height=(x,z)=>fieldStage===18||boss?archiveGround(z):0;
  game.traversal={height,surfaces:()=>[],routeForSurface:()=>null,bounds:area,routes:[],lifts:[]};
  game.player.worldBounds=boss?{...area,min:Math.min(area.minX,area.minZ)-3,max:Math.max(area.maxX,area.maxZ)+3}:area;game.replaceObstacles(game.obstacles);game.stage=key==='groupe'?'x-groupe':'x-copie';game.hideoutPreparationChecked=true;
+ if(onNanoDrop)game.missionNanoDrop=enemy=>onNanoDrop(game,enemy);
  if(official)game.configureWeaponAccess({mode:'campaign',level:1});
  game.enableArmorShield();game.enableProjectedShields();
  const bossModel=boss&&bossAsset?bindM01CerbereModel(T,bossAsset):null;
@@ -55,7 +56,7 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
  const flare=(c)=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.55,roughness:.65});
  const shared=new T.MeshStandardMaterial({color:0x374150,metalness:.45,roughness:.63});
  const enemies=createEnemyFactory({monster:shared,monsterFace:new T.MeshStandardMaterial({color:0x161b23}),cyan:flare(0x82eaf6),rose:flare(0xeb416f),violet:flare(0x905ae1),pale:flare(0xe3e9ee)},{detail:'low'});
- const marks=new Map();
+ const marks=new Map(),lootOrdinals=new Map();
  function render(dt=0){
   const ids=new Set();
   for(const e of game.enemies){
@@ -76,15 +77,17 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
     const guard=addEnemy({form:'stalker',x,z},'avenue-round');
     Object.assign(guard,{optionalRound:true,awareness:'patrol',alertedUntil:0,lastKnownX:x,lastKnownZ:z,patrolRoute:AVENUE_ROUND,patrolIndex:1,patrolAngle:heading,yaw:heading+Math.PI});
    }
-   if(boss)game.enemies.push(attachM01Cerbere(game.makeEnemy('scuttler',{...CERBERE_SPAWN,id:0,yaw:0}),game));
+   if(boss){const e=attachM01Cerbere(game.makeEnemy('scuttler',{...CERBERE_SPAWN,id:0,yaw:0}),game);e.m01NanoKey='cerbere';game.enemies.push(e);}
   }
   else {planned=HOLD_WAVES[key].map(([t,key])=>({at:game.time+t,key}));end=game.time+HOLDS[key];}
   game.player.hp=100;game.invulnerable=0;game.state='playing';game.toSpawn=0;game.nextWave=Infinity;game.spawnTimer=Infinity;
   return true;
  }
- function reset(){running=resolved=over=false;planned=[];pending=[];queue=[];game.activePortals=[];game.enemies=[];game.bullets=[];game.player.hp=100;game.triggerHeld=false;game.state='playing';render();}
+ function reset(){lootOrdinals.clear();running=resolved=over=false;planned=[];pending=[];queue=[];game.activePortals=[];game.enemies=[];game.bullets=[];game.player.hp=100;game.triggerHeld=false;game.state='playing';render();}
  function addEnemy(site,id){
    const e=game.makeEnemy(site.form,{...site,id:0,yaw:0});
+   const ordinal=lootOrdinals.get(id)||0;lootOrdinals.set(id,ordinal+1);
+   e.m01NanoKey=id+':'+ordinal;
    e.extension=id;e.worldBounds=area;
    if(site.elite){e.elite=true;e.hp*=1.8;e.maxHp=e.hp;e.radius=Math.max(e.radius,1.05);}
    if(site.role){e.defense={x:site.x,z:site.z,role:site.role,facing:site.facing||0};e.awareness='patrol';}
