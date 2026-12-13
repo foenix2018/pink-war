@@ -268,16 +268,18 @@ export function nanoWeapon(game,base){
 function salvageSupport(game,x,y,z){
  return game.groundHeight(x,z,y);
 }
+// Leave the hardware on the ground long enough to read even after a point-blank kill.
+export const NANO_PICKUP_DWELL=.9;
 const SALVAGE_GRAVITY=12, DROP_CLEARANCE=.035;
 function settleNanoSalvage(game,drop,dt){
  if(drop.landed&&game.time<(drop.nextSupportAt??0))return true;
  const floor=salvageSupport(game,drop.x,drop.y,drop.z);
  if(!Number.isFinite(floor)||floor< -40)return false;
- if(floor>=drop.y-DROP_CLEARANCE){drop.y=floor;drop.fallSpeed=0;drop.landed=true;drop.nextSupportAt=game.time+.12+.016*(drop.id%7);return true;}
+ if(floor>=drop.y-DROP_CLEARANCE){if(drop.landed===false)drop.readyAt=Math.max(drop.readyAt??0,game.time+NANO_PICKUP_DWELL);drop.y=floor;drop.fallSpeed=0;drop.landed=true;drop.nextSupportAt=game.time+.12+.016*(drop.id%7);return true;}
  drop.landed=false;
  const next=drop.y-drop.fallSpeed*dt-.5*SALVAGE_GRAVITY*dt*dt;
  drop.fallSpeed=Math.min(22,drop.fallSpeed+SALVAGE_GRAVITY*dt);
- if(next<=floor){drop.y=floor;drop.fallSpeed=0;drop.landed=true;}
+ if(next<=floor){drop.y=floor;drop.fallSpeed=0;drop.landed=true;drop.readyAt=Math.max(drop.readyAt??0,game.time+NANO_PICKUP_DWELL);}
  else drop.y=next;
  return true;
 }
@@ -290,7 +292,7 @@ export function dropNanoSalvage(game,enemy){
  if(!Number.isFinite(floor)||floor< -40)return;
  if(n.drops.length>=64)n.drops.shift();
  const landed=floor>=y-DROP_CLEARANCE;
- const d={id:++n.serial,x,y:landed?floor:y,z,value,form:enemy.form,elite:!!enemy.elite,until:game.time+180,landed,fallSpeed:0};
+ const d={id:++n.serial,x,y:landed?floor:y,z,value,form:enemy.form,elite:!!enemy.elite,until:game.time+180,readyAt:game.time+NANO_PICKUP_DWELL,landed,fallSpeed:0};
  n.drops.push(d);game.event('nano-drop',{...d});
 }
 export function placeNanoPlan(game,point){
@@ -322,7 +324,7 @@ export function updateNanoForge(game,trace,dt=0){
  const p=game.player,eye={x:p.x,y:(p.elevation||0)+1.3,z:p.z};
  const reachable=(d,r)=>Math.hypot(p.x-d.x,p.z-d.z)<=r&&Math.abs((p.elevation||0)-d.y)<1.1&&!game.obstacles.some(b=>!b.noCollision&&!b.trigger&&trace(eye,{x:d.x,y:d.y+.4,z:d.z},b)!==null);
  let recovered=0,lastDrop=null;
- for(let i=n.drops.length-1;i>=0;i--){const d=n.drops[i];if(game.time>d.until||dt>0&&!settleNanoSalvage(game,d,Math.min(dt,.125))){n.drops.splice(i,1);continue;}if(d.landed===false||!reachable(d,1.6))continue;recovered+=d.value;lastDrop=d;n.drops.splice(i,1);}
+ for(let i=n.drops.length-1;i>=0;i--){const d=n.drops[i];if(game.time>d.until||dt>0&&!settleNanoSalvage(game,d,Math.min(dt,.125))){n.drops.splice(i,1);continue;}if(d.landed===false||game.time<(d.readyAt??0)||!reachable(d,1.6))continue;recovered+=d.value;lastDrop=d;n.drops.splice(i,1);}
  if(recovered)creditNanoSalvage(game,recovered,lastDrop);
  for(let i=n.plans.length-1;i>=0;i--){const d=n.plans[i];d.blueprints=d.blueprints.filter(id=>!n.profile.discovered.includes(id));if(!d.blueprints.length){n.plans.splice(i,1);continue;}if(!reachable(d,1.8))continue;
   for(const id of d.blueprints)discoverNanoBlueprint(game,id);n.plans.splice(i,1);

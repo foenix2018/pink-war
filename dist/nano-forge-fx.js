@@ -1,5 +1,5 @@
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
-import {createNanoSalvageArt} from './nano-salvage-art.js?v=eclats-carbone';
+import {createNanoSalvageArt} from './nano-salvage-art.js?v=butin-sol-2';
 // Shared WebGPU/WebGL geometry: bounded instancing and no extra lights.
 export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAvailable=true,dropScale=1}={}){
  const root=new T.Group();root.name='Nanofabrication · plans et récupération';scene.add(root);

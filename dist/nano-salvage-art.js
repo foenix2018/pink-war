@@ -63,7 +63,7 @@ function build(T,form){
   plate(chamfer(.032,.086,.013),.127,.009,.003,0x273b3c);
   for(const x of [-.022,.022])box(.004,.003,.121,x,.140,0,0x708881);
   line(.026,0,.14,-.059);line(.019,0,.14,.059);
-  indicator=[0,.142,0,.68,1,1.35];
+  indicator=[0,.143,0,1.35,2.4,1.75];
  }else if(form==='module'){
   // Heavy generator block with offset ceramic armor, cast fins and copper contacts.
   const skirt=[[-.21,-.063],[-.153,-.121],[.16,-.121],[.202,-.079],[.214,.066],[.143,.119],[-.16,.119],[-.211,.061]];
@@ -80,7 +80,7 @@ function build(T,form){
   }
   for(const x of [-.128,.128])for(const z of [-.067,.067])bolt(x,.138,z);
   line(.031,-.059,.141,-.052,0x544d42);line(.035,-.059,.141,-.041,0xc3b794);
-  indicator=[0,.129,0,.82,1,1.15];
+  indicator=[0,.130,0,1.55,2.4,1.65];
  }else if(form==='cell'){
   // Small loose ceramic cell with a plated socket and impressed dust stripes.
   part(new T.CylinderGeometry(.025,.025,.089,8),0x6a8a82,0,.026,0,Math.PI/2);
@@ -103,7 +103,7 @@ function build(T,form){
   box(.028,.004,.087,.07,.061,0,0x222d30);
   for(const x of [-.128,.131])for(const z of [-.071,.068])bolt(x,.043,z);
   line(.029,.069,.061,-.053,0xc1b595);
-  indicator=[.07,.064,0,.75,1,1];
+  indicator=[.07,.067,0,1.40,2.4,1.40];
  }
  const geo=mergeGeometries(pieces);
  for(const g of pieces)g.dispose();
@@ -157,7 +157,7 @@ export function createNanoSalvageArt(T,parent,{dropScale=1}={}){
  const dummy=new T.Object3D(),led=new T.Object3D(),tint=new T.Color(),light=new T.Color();
  const poses=Array.from({length:CAPACITY},()=>({})),shadows=[];
  const running=new WeakMap();
- const shades={cassette:0x84e8c1,cartouche:0x95dce5,module:0xffc888};
+ const shades={cassette:0x99ffce,cartouche:0x99efff,module:0xffda99};
  const footprint={cassette:[.44,.27],cartouche:[.18,.40],module:[.49,.29]};
  const clear=()=>{for(const mesh of meshes)mesh.count=0;contact.clear();};
  return {
@@ -189,7 +189,7 @@ export function createNanoSalvageArt(T,parent,{dropScale=1}={}){
     const [x,y,z,sx,sy,sz]=model.indicator;
     led.position.set(x,y,z);led.scale.set(sx,sy,sz);led.updateMatrix();led.matrix.premultiply(dummy.matrix);
     leds.setMatrixAt(i,led.matrix);
-    leds.setColorAt(i,light.setHex(shades[form]).multiplyScalar(.60+.20*(.5+.5*Math.sin(time*3+yaw))));
+    leds.setColorAt(i,light.setHex(shades[form]).multiplyScalar(.84+.16*(.5+.5*Math.sin(time*3+yaw))));
     leds.count++;
     for(let j=1;j<state.pieces;j++){
      const a=yaw+(j-1)*Math.PI*.49+.45*Math.sin(j*2.7+yaw),r=(.214+j*.012)*k;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ArenaGame,WEAPONS,segmentBox} from '../dist/game-logic.js';
-import {configureNanoForge,discoverNanoBlueprint,dropNanoSalvage,nanoYield,nanoRecipes,updateNanoForge,readNanoProfile,NANO_STORAGE_PREFIX,normaliseNanoProfile,applyNanoLoadout,nanoSnapshot} from '../dist/nano-forge.js';
+import {NANO_PICKUP_DWELL,configureNanoForge,discoverNanoBlueprint,dropNanoSalvage,nanoYield,nanoRecipes,updateNanoForge,readNanoProfile,NANO_STORAGE_PREFIX,normaliseNanoProfile,applyNanoLoadout,nanoSnapshot} from '../dist/nano-forge.js';
 import {rechargeShield} from '../dist/armor-combat.js';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {createNanoForgeFX} from '../dist/nano-forge-fx.js';
@@ -23,11 +23,12 @@ test('a real kill leaves salvage on the corpse; it does not credit the wallet at
  const g=fixture(),e={id:2,x:4,z:0,elevation:0,hp:1,maxHp:1,tier:3,form:'synth',aimHeight:1.4};g.enemies.push(e);
  g.damageEnemy(e,10,{x:4,y:1,z:0});assert.equal(g.nano.drops.length,1);assert.equal(g.nano.profile.balance,0);
  g.damageEnemy(e,10,{x:4,y:1,z:0});assert.equal(g.nano.drops.length,1);
- g.player.x=4;updateNanoForge(g,segmentBox);assert.equal(g.nano.drops.length,0);assert.equal(g.nano.profile.balance,15);
+ g.player.x=4;updateNanoForge(g,segmentBox);assert.equal(g.nano.drops.length,1);
+ g.time=NANO_PICKUP_DWELL;updateNanoForge(g,segmentBox);assert.equal(g.nano.drops.length,0);assert.equal(g.nano.profile.balance,15);
  updateNanoForge(g,segmentBox);assert.equal(g.nano.profile.balance,15);
 });
 test('debris cannot be collected through walls or across floors',()=>{
- const g=fixture({boxes:[{x:.5,z:0,hx:.1,hz:3,height:3}]});dropNanoSalvage(g,{x:1,z:0,tier:1});updateNanoForge(g,segmentBox);assert.equal(g.nano.profile.balance,0);
+ const g=fixture({boxes:[{x:.5,z:0,hx:.1,hz:3,height:3}]});dropNanoSalvage(g,{x:1,z:0,tier:1});g.time=NANO_PICKUP_DWELL;updateNanoForge(g,segmentBox);assert.equal(g.nano.profile.balance,0);
  g.obstacles=[];g.nano.drops[0].y=3;updateNanoForge(g,segmentBox);assert.equal(g.nano.profile.balance,0);
  g.player.elevation=3;updateNanoForge(g,segmentBox);assert.ok(g.nano.profile.balance>0);
 });

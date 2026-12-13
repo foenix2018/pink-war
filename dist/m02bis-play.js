@@ -24,7 +24,9 @@ import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recor
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
 import {m02bisKit} from './m02bis-kit-data.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
-import {ArenaGame,traceEnemyHit} from './game-logic.js';
+import {ArenaGame,traceEnemyHit,segmentBox} from './game-logic.js';
+import {updateNanoForge} from './nano-forge.js';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-sol-2';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {mountCombatHud} from './combat-hud.js';
 import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
@@ -455,6 +457,7 @@ async function boot(){
  const {scene:model}=await m02Scene(loader,'arrival').catch(()=>{throw Object.assign(Error('Modèle d’arrivée indisponible'),{missing:[M02_SCENERY.arrival[0]]});});
  scene.add(model);const geometryRoots=[model];
  const feedback=official?createRebuiltCombatFeedback(T,scene,camera,hero,{low:profile.artQuality==='low',getContext:()=>combatSound&&!document.hidden?audioContext:null,getListener:()=>hudGame()?.player,getYaw:()=>-p.yaw}):null;
+ const nanoFX=createNanoForgeFX(T,{scene,camera,workshopAvailable:false,getWeapon:()=>fpsView?.gun});
  const hitFeedback=official?createHitFeedback(T,camera,{shieldCue:true}):null;
  const range=official?createStationRange(T,()=>geometryRoots):null;
  let openRangeGame=null,shots=0,impacts=0;
@@ -926,6 +929,9 @@ async function boot(){
     if(openRangeGame!==g){range.clear(g);openRangeGame=g;}
     Object.assign(g.player,{x:p.x,z:p.z,elevation:feet(),yaw:p.yaw,crouched:motion.crouched});
     g.cooldown=Math.max(0,g.cooldown-dt);g.time+=dt;
+    // The enemy simulation stops at encounter boundaries, but its loot must
+    // still settle and remain collectible when the player steps out of combat.
+    if(g===encounter?.game&&g.nano?.drops.length)updateNanoForge(g,segmentBox,dt);
     if(shooting||g.triggerHeld){const aim=targetAim();g.trigger(shooting,dt,aim.origin,aim.direction);}
    }
    if(g){
@@ -935,7 +941,7 @@ async function boot(){
      feedback?.event(event,g,event.type==='shot'&&screenView==='fps'&&!xr?.active?fpsView?.rayOrigin(null,event.hand):null);hitFeedback?.hit(event);
      if(event.type==='shot'&&!event.hostile&&!event.companion)shots++;
      if(event.type==='impact'&&!event.hostile)impacts++;
-     arcFX?.handle(event);
+     arcFX?.handle(event);nanoFX.handle(event);
      if(event.type.startsWith('projected-shield-'))shieldFX?.handle(event,g);
     }
     if(events.length){fpsView?.events(events,fpsAim);combatAudio?.consumeChapterAudio(events,g,p.yaw);}
@@ -944,6 +950,7 @@ async function boot(){
    showRouteGuide(now);
    if(encounter)update();else refreshCombatHud();
   }else{showRouteGuide(now);refreshCombatHud();}
+  nanoFX.update(stage<21&&!combatFailed?encounter?.game:null,blocked?0:dt);
   if(xr?.active){xr.update(dt);xr.renderScope();}
   arcFX?.update(encounter?.game,dt);
   shieldFX?.update(hudGame(),dt);

@@ -1,3 +1,4 @@
+import {dropNanoSalvage} from './nano-forge.js';
 import {approvedRec04Vertices} from './rec04-approved-mesh.js';
 import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
 import {segmentBox} from './world-collision.js';
@@ -35,6 +36,7 @@ export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='OR
   if(health===0){
    deadAt=game.time;finalPos={...flight,yaw:root.rotation.y};powered=alert=false;
    for(const m of bundles)if(m.userData.glow)m.visible=false;
+   dropNanoSalvage(game,{x:flight.x,z:flight.z,elevation:flight.y,form:'probe',tier:2});
    notice('ORDRE · REC-04 NEUTRALISÉ',2);
   }
   return true;

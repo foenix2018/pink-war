@@ -1,4 +1,4 @@
-import {creditNanoSalvage,nanoYield} from './nano-forge.js';
+import {creditNanoSalvage,nanoYield,NANO_PICKUP_DWELL} from './nano-forge.js';
 import {nanoSalvageForm,NANO_SALVAGE_FORMS} from './nano-salvage-art.js';
 
 // N1bis swaps combat runtimes at sector boundaries. Loot belongs to the map,
@@ -22,12 +22,14 @@ export function createM01NanoLoot(){
  function spawn(game,enemy,groundAt,canPlace){
   const key=enemy.m01NanoKey;
   if(!keyOK(key)||claimed.has(key)||drops.some(d=>d.key===key)||!bind(game))return null;
-  for(let i=0;i<25;i++){
-   const r=i===0?0:Math.ceil(i/8)*.24,a=(i-1)*Math.PI/4;
+  // Combat and exploration use separate collider sets. A kill close to a prop
+  // (or a large doorway) must not silently lose its loot if the footprints differ.
+  for(let i=0;i<=96;i++){
+   const r=i===0?0:Math.ceil(i/12)*.30,a=(i-1)*Math.PI/6;
    const x=enemy.x+Math.sin(a)*r,z=enemy.z+Math.cos(a)*r,y=groundAt(x,z);
    if(!Number.isFinite(y)||!canPlace(x,z))continue;
    if(drops.length>=LIMIT)drops.shift();
-   const d={key,id:++serial,x,y,z,value:nanoYield(enemy,{wave:game.wave,bonus:game.nanoStats?.salvage}),landed:true,visualForm:nanoSalvageForm(enemy),visualSpawnAt:time,readyAt:time+.36,until:time+TTL};
+   const d={key,id:++serial,x,y,z,value:nanoYield(enemy,{wave:game.wave,bonus:game.nanoStats?.salvage}),landed:true,visualForm:nanoSalvageForm(enemy),visualSpawnAt:time,readyAt:time+NANO_PICKUP_DWELL,until:time+TTL};
    drops.push(d);return d;
   }
   return null;

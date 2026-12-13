@@ -6,7 +6,7 @@ import {BUNKERS,FRONT_PATH} from '../dist/m19bis-front-plan.js';
 import {createFrontCombat} from '../dist/m19bis-front-combat.js';
 const setup=()=>{
  const g=new ArenaGame(COLLISIONS,()=>.5,createTraversal());
- g.mode='campaign';g.nextWave=Infinity;g.spawnTimer=Infinity;
+ g.configureWeaponAccess({mode:'campaign',level:19});g.nano.placed=true;g.nextWave=Infinity;g.spawnTimer=Infinity;
  const c=createFrontCombat();g.campaignPropTarget=c.hitbox;g.onCampaignPropImpact=x=>c.impact(x,g);
  return {c,g};
 };
@@ -32,6 +32,9 @@ test('all four hostile units can be neutralized by actual swept player shots fro
   assert.equal(c.snapshot().units.find(p=>p.id===u.id).hp,0,u.id);
  }
  assert.equal(c.remaining(),0);assert.ok(c.snapshot().neutralized);
+ const drops=g.drainEvents().filter(e=>e.type==='nano-drop');
+ assert.equal(drops.length,4,'each authored enemy emits one drop');
+ assert.deepEqual(drops.map(d=>d.form),['probe','probe','sentinel','sentinel']);
 });
 test('bunkers stop both detection and projectiles; a missed player shot does not advance the count',()=>{
  const {c,g}=setup(),b=BUNKERS[0];

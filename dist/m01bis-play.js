@@ -31,7 +31,7 @@ import {createPinkWarsTouch} from './level2-input.js?v=feel-1';
 import {createStationRange} from './m01bis-range.js?v=feel-1';
 import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback.js';
 import {createM01NanoLoot} from './m01bis-nano-loot.js';
-import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-nano-3d';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-sol-2';
 import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=feel-1';
 import {mountCombatHud} from './combat-hud.js';
 import {ArenaGame,starterWeaponIndex,traceEnemyHit} from './game-logic.js';

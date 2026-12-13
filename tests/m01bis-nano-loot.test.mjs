@@ -30,7 +30,7 @@ test('a real Caserne kill becomes visible grounded loot and remains collectable 
  assert.equal(loot.update(idle,point(d),.1,ok),null,'salvage is visible before point-blank pickup');
  assert.equal(loot.update(idle,{...point(d),elevation:2},.6,ok),null,'no pickup across floors');
  assert.equal(loot.update(idle,point(d),.1,()=>false),null,'no pickup through a wall');
- const collected=loot.update(idle,point(d),.016,ok);
+ const collected=loot.update(idle,point(d),.13,ok);
  assert.equal(collected.value,d.value);assert.equal(readNanoProfile('ghju',storage).balance,d.value);
  assert.equal(readNanoProfile('lylu',storage).balance,0);
  assert.equal(loot.update(idle,point(d),.016,ok),null);
@@ -48,7 +48,7 @@ test('retry and resume keep boss, patrol, archive exit and ground-drop identitie
  assert.equal(boss.game.enemies[0].m01NanoKey,'cerbere');
  assert.deepEqual(keys,['sortie:0','avenue-round:0']);
  const initial=loot.visual(p).nano.drops;
- loot.update(archive.game,point(initial[0]),.4,ok);
+ loot.update(archive.game,point(initial[0]),1,ok);
  const persisted=JSON.parse(JSON.stringify(loot.save()));
  const resumed=createM01NanoLoot();resumed.restore(persisted);assert.deepEqual(resumed.stats(),{drops:1,claimed:1});
  const retry=createArchivesDefense({...opts,onNanoDrop:(g,e)=>resumed.spawn(g,e,floor,ok)});init(retry.game,store);
@@ -60,7 +60,7 @@ test('retry and resume keep boss, patrol, archive exit and ground-drop identitie
 test('corrupt or duplicate checkpoint loot is rejected; drops relocate away from blocking decor',()=>{
  const loot=createM01NanoLoot(),storage=getStore(),g=init(new ArenaGame([],()=>.5,null,'ghju'),storage);
  const e={m01NanoKey:'field-8:0',x:0,z:0,form:'synth'};
- const d=loot.spawn(g,e,floor,(x,z)=>Math.hypot(x,z)>.1);assert.ok(Math.hypot(d.x,d.z)>.1);
+ const d=loot.spawn(g,e,floor,(x,z)=>Math.hypot(x,z)>1.3);assert.ok(Math.hypot(d.x,d.z)>1.3&&Math.hypot(d.x,d.z)<=1.51);
  assert.equal(loot.spawn(g,e,floor,ok),null);
  loot.restore({claimed:['bad key',null],drops:[{key:'invalid',x:0,y:0,z:0,value:Infinity,remaining:3}]});
  assert.deepEqual(loot.stats(),{drops:1,claimed:0});
@@ -75,7 +75,7 @@ test('creator play banks physically recovered material but never writes its expe
  assert.equal(g.nano.creator,true);assert.equal(g.nano.profile.equippedSuit,6);
  const d=loot.spawn(g,{m01NanoKey:'nid:2',x:-3,z:-22,form:'synth'},floor,ok);
  loot.update(g,point(d),.1,ok);assert.equal(readNanoProfile('lylu',store).balance,0);
- loot.update(g,point(d),.4,ok);
+ loot.update(g,point(d),.82,ok);
  const saved=readNanoProfile('lylu',store);assert.equal(saved.balance,d.value);assert.equal(saved.equippedSuit,1);
  assert.deepEqual(saved.discovered,[]);
 });

@@ -1,3 +1,4 @@
+import {dropNanoSalvage} from './nano-forge.js';
 import {segmentBox,segmentSphere} from './game-logic.js';
 import {BUNKERS} from './m19bis-front-plan.js';
 import {height} from './m19bis-layout.js?v=cretes-1';
@@ -75,7 +76,12 @@ export function createFrontCombat({onHit=()=>{}}={}){
  function impact(target,game){
   const u=units.find(d=>d.site.id===target.id);
   if(!active||!u?.hp)return false;
-  u.hp--;if(u.hp===0){u.deadAt=game.time;u.alarm=false;u.at=null;}
+  u.hp--;if(u.hp===0){
+   u.deadAt=game.time;u.alarm=false;u.at=null;
+   // These authored actors bypass ArenaGame.damageEnemy; use the same physical loot path.
+   const air=u.type==='rec04',x=u.body.x,z=u.body.z+(air?0:1.75);
+   dropNanoSalvage(game,{x,z,elevation:air?u.body.y:height(x,z),form:air?'probe':'sentinel',tier:4});
+  }
   onHit(u.site.id,game.time,u.hp===0);
   game.event('front-hit',{id:u.site.id,scale:u.site.scale,form:u.type,label:u.site.label,killed:u.hp===0,...center(u)});
   return true;
