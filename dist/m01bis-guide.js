@@ -1,4 +1,5 @@
 import {arrowGuidance} from './objective-arrow.js';
+import {stepStation} from './m01bis-world.js?v=campagne-1';
 const target=(label,x,z,r=.68)=>Object.freeze({label,x,z,r});
 const GOALS=Object.freeze({
  0:target('Entrée de la caserne',0,1.58),
@@ -30,8 +31,15 @@ const GOALS=Object.freeze({
  27:target('Commande de descente',114.94,-15.99,.85),
  29:target('Fin du chapitre',116.48,-16.60,2.38)
 });
+const WALK_GOALS=new Set([0,6,7,9,11,12,13,14,15,16,18,24,26]);
 export function guidanceGoal(stage,control){
- return control?target(control.title,...control.at,1.18):GOALS[stage]??null;
+ if(control)return target(control.title,...control.at,1.18);
+ const goal=GOALS[stage];
+ return goal&&WALK_GOALS.has(stage)?{...goal,walkStage:stage}:goal??null;
+}
+function reached(goal,p){
+ return sqr(p.x,p.z,goal.x,goal.z)<goal.r**2&&
+  (goal.walkStage===undefined||stepStation(goal.walkStage,p)!==goal.walkStage);
 }
 const sqr=(x,z,a,b)=>(x-a)**2+(z-b)**2;
 function heap(){
@@ -57,7 +65,7 @@ function walkableSpan(a,b,can){
 }
 export function findM01GuidePath(start,goal,can,{step=.39,maxNodes=5800}={}){
  if(!goal)return null;
- if(sqr(start.x,start.z,goal.x,goal.z)<=goal.r**2)return [];
+ if(reached(goal,start))return [];
  const delta=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]];
  const at=(x,z)=>({x:start.x+x*step,z:start.z+z*step});
  const key=(a,b)=>a+':'+b,visited=new Set(),memo=new Map(),best=new Map(),q=heap();
@@ -75,7 +83,7 @@ export function findM01GuidePath(start,goal,can,{step=.39,maxNodes=5800}={}){
   const cur=q.pop(),k=key(cur.x,cur.z);
   if(visited.has(k)||best.get(k)!==cur)continue;
   visited.add(k);
-  if(gap(cur.x,cur.z)<.001){last=cur;break;}
+  if(reached(goal,at(cur.x,cur.z))){last=cur;break;}
   for(const [dx,dz] of delta){
    const x=cur.x+dx,z=cur.z+dz,j=key(x,z);
    if(visited.has(j)||!open(x,z)||dx&&dz&&(!open(cur.x+dx,cur.z)||!open(cur.x,cur.z+dz)))continue;
@@ -105,16 +113,15 @@ export function makeM01Guide(can){
  return {
   update(now,p,goal,flags){
    if(!goal){plan=null;key='';return null;}
-   const nextKey=goal.label+':'+flags.map(Number).join('');
-   if(sqr(p.x,p.z,goal.x,goal.z)<goal.r**2){key='';plan=null;return {label:goal.label,near:true};}
-   while(plan?.length>1&&sqr(p.x,p.z,plan[0].x,plan[0].z)<.85**2)plan.shift();
-   if(now-last>390&&(
-    key!==nextKey||!origin||sqr(p.x,p.z,origin.x,origin.z)>2.35**2||
-    plan?.[0]&&!walkableSpan(p,plan[0],(x,z)=>can(x,z,flags))
-   )){
-    plan=findM01GuidePath(p,goal,(x,z)=>can(x,z,flags));key=nextKey;
+   const nextKey=[goal.label,goal.x,goal.z,goal.r,goal.walkStage,...flags.map(Number)].join(':');
+   if(reached(goal,p)){key='';plan=null;return {label:goal.label,near:true};}
+   const passable=(x,z)=>can(x,z,flags);
+   while(plan?.length>1&&sqr(p.x,p.z,plan[0].x,plan[0].z)<.85**2&&walkableSpan(p,plan[1],passable))plan.shift();
+   const blocked=plan?.[0]&&!walkableSpan(p,plan[0],passable);
+   if(key!==nextKey||!origin||now-last>390&&(blocked||sqr(p.x,p.z,origin.x,origin.z)>2.35**2)){
+    plan=findM01GuidePath(p,goal,passable);key=nextKey;
     origin={x:p.x,z:p.z};last=now;
-   }
+   }else if(blocked)return {label:goal.label,search:true};
    if(!plan?.length)return {label:goal.label,search:true};
    const q=plan[0],bearing=arrowGuidance(p,q,p.yaw)?.bearing??0;
    return {label:goal.label,angle:bearing,metres:Math.ceil(routeDistance(p,plan))};

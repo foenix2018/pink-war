@@ -3,7 +3,7 @@ import {attachGreenhouseEntrance} from './m01bis-greenhouse-entry.js?v=1';
 import {removeOldArchiveCanopy} from './m01bis-archives-porch.js?v=1';
 import {m01LoadDeadline,preloadM01Route,m01SceneryVisibility,IncompleteM01RouteError} from './m01bis-preload.js?v=1';
 import {attachM01Edges} from './m01bis-edge.js?v=continuite-1';
-import {makeM01Guide,guidanceGoal} from './m01bis-guide.js';
+import {makeM01Guide,guidanceGoal} from './m01bis-guide.js?v=seuils-1';
 import {splitStationSkyline} from './m01bis-collision-repair.js';
 import {attachArchiveApproach} from './m01bis-archives-approach.js?v=porche-2';
 import {makeA3Mist,MIST_FOG} from './m01bis-a3-mist.js?v=porche-2';

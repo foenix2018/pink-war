@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {canOccupy,START} from '../dist/m01bis-world.js';
+import {canOccupy,START,stepStation,moveStation} from '../dist/m01bis-world.js';
 import {findM01GuidePath,guidanceGoal,makeM01Guide} from '../dist/m01bis-guide.js';
 const f=Array(10).fill(true),can=(x,z)=>canOccupy(x,z,.29,...f);
 test('les étapes renvoient vers des accès praticables, pas des points de l’autre côté d’un mur',()=>{
@@ -34,4 +34,46 @@ test('le guide ne pointe pas au travers d’un barrage et indique une orientatio
  assert.ok(b.metres>=2);
  const c=guide.update(3000,{x:0,z:1.55,yaw:0},guidanceGoal(0),f);
  assert.equal(c.near,true);
+});
+
+test('la flèche ne valide ni le seuil de la caserne ni celui de l’annexe avant de les franchir',()=>{
+ for(const [stage,start] of [[0,{x:.02,z:2.125}],[9,{x:28.145,z:-53.155}]]){
+  assert.equal(stepStation(stage,start),stage);
+  const goal=guidanceGoal(stage);
+  assert.ok(Math.hypot(start.x-goal.x,start.z-goal.z)<goal.r);
+  const guide=makeM01Guide(can);
+  const hint=guide.update(0,{...start,yaw:0},goal,f);
+  assert.equal(hint.near,undefined);
+  assert.equal(hint.metres,1);
+  const route=findM01GuidePath(start,goal,can);
+  assert.equal(stepStation(stage,route.at(-1)),stage+1);
+ }
+});
+
+test('la flèche réagit aux portes sans recycler la direction du seuil précédent',()=>{
+ const guide=makeM01Guide((x,z,flags)=>canOccupy(x,z,.29,...flags));
+ const p={x:2.14,z:-36.51,yaw:0},goal=guidanceGoal(6),closed=[false,...f.slice(1)];
+ assert.ok(guide.update(1,p,goal,f).metres>=2);
+ assert.equal(guide.update(2,p,goal,closed).search,true);
+ assert.ok(guide.update(3,p,goal,f).metres>=2);
+});
+
+test('du départ au monte-charge, suivre les points de la flèche reste possible avec les portes de chaque étape',()=>{
+ const p={...START};
+ const panels={10:{title:'Réarmer l’annexe',at:[33.40,-57.2]},12:{title:'Rétablir la liaison locale',at:[33.64,-70.2]},15:{title:'Isoler le relais d’ORDRE',at:[70.19,-85.15]}};
+ for(let stage=0;stage<28;stage++){
+  if(stage===22)continue; // La copie et les vagues sont couvertes par les tests des Archives.
+  const flags=[stage>=6,true,stage>=9,stage>=11,stage>=14,stage>=16,stage>=18,stage>=20,stage>=24,stage>=26];
+  const walk=goal=>{
+   const route=findM01GuidePath(p,goal,(x,z)=>canOccupy(x,z,.29,...flags));
+   assert.ok(route,'trajet manquant : '+goal.label);
+   for(const q of route)moveStation(p,q.x-p.x,q.z-p.z,...flags);
+  };
+  if(panels[stage]){
+   walk(guidanceGoal(stage,panels[stage]));
+   assert.ok(Math.hypot(p.x-panels[stage].at[0],p.z-panels[stage].at[1])<1.38);
+  }
+  walk(guidanceGoal(stage));
+  assert.equal(stepStation(stage,p,true),stage+1,`étape ${stage} : ${p.x}, ${p.z}`);
+ }
 });
