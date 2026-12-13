@@ -1,8 +1,10 @@
+import {M02_PURPOSE_LAYOUT} from './m02bis-purpose-layout.js?v=usages-1';
 import {INTERACTIONS} from './m02-extension-layout.js';
 export const DOCK_CONTROL=INTERACTIONS.find(i=>i.id==='commande-quai');
 const box=(x,z,hx,hz,height,kind='wall')=>({x,z,hx,hz,height,kind});
 export const DOCK_MEMBRANE=box(14,-88,.17,2.01,3.24,'door');
 export const DOCK_PROPS=Object.freeze([
+ ...M02_PURPOSE_LAYOUT.dock,
  box(25.15,-92.68,2.72,.88,1.46,'cover'),box(21.50,-84.43,1.08,.80,1.08,'cover'),
  box(33.16,-94.62,1.39,.90,1.61,'cover'),box(39.88,-83.65,.83,.92,1.10,'cover'),
  box(35,-85.35,1.41,2.36,2.63,'cover'),box(44.25,-84.60,.42,.52,1.45,'cover')

@@ -40,7 +40,7 @@ test('Blender threshold lines up with radio slab, cables and a kinematic plug',a
 
 test('the bench illuminates before transmission, and the flex follows the moving connector',async()=>{
  const {m02bisRadioPower,radioPigtailPoints,attachRadioPigtail}=await import('../dist/m02bis-radio-detail.js');
- const room=await asset('poste-radio',270000);
+ const room=await asset('poste-radio',325000);
  assert.ok(room.children.some(o=>o.name.startsWith('RadioSignal02_')));
  assert.ok(room.children.some(o=>o.name.startsWith('RadioTravail02_')));
  assert.deepEqual([4,5,6].map(n=>m02bisRadioPower(n).station),[false,false,true]);
@@ -50,4 +50,15 @@ test('the bench illuminates before transmission, and the flex follows the moving
  const flex=attachRadioPigtail(T,room),mat=new T.Matrix4(),v=new T.Vector3(),mesh=room.children.find(n=>n.name.includes('flexible solidaire'));
  flex.update(0);mesh.getMatrixAt(3,mat);v.setFromMatrixPosition(mat);const before=v.x;
  flex.update(1);mesh.getMatrixAt(3,mat);v.setFromMatrixPosition(mat);assert.ok(Math.abs(before-v.x-.20)<1e-5);
+});
+
+test('le berceau et le poste sont équipés sans encombrer le passage entre les commandes',async()=>{
+ const room=await asset('poste-radio',325000);
+ const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far).intersectObject(room,true);
+ const charge=room.children.find(o=>o.name.startsWith('RadioCharge02_'));
+ const lenses=[];charge?.traverse(o=>{if(o.isMesh)lenses.push(o);});
+ assert.ok(lenses.some(l=>l.material.emissiveIntensity>0));
+ assert.ok(ray([31.44,.852,87.85],[-1,0,0],.48).some(hit=>lenses.includes(hit.object)));
+ for(const y of [.24,.8,1.58])assert.equal(ray([32.1,y,88.8],[0,0,-1],5.97).length,0);
+ assert.ok(ray([32.15,1.36,80.8],[0,0,-1],.67).some(hit=>hit.object.material.name.includes('Feutre absorbant')));
 });

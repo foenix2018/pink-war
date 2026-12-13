@@ -53,8 +53,8 @@ export function createM02Extension(game, { characterId = 'ghju', obstacles, hook
   function release(name) {
     const u = X.ENCOUNTERS[name].units[0];
     const portal = { id: 800 + (serial++), x: u.x, z: u.z, y: 0, yaw: Math.atan2(game.player.x - u.x, game.player.z - u.z), openedAt: game.time };
-    game.activePortals = [portal]; game.event('portals', { count: 1, sites: [{ ...portal }] });
-    h.cue('portal'); h.notice('DIRECTOIRE · RENFORTS EN APPROCHE'); pending.push({ name, at: game.time + PORTAL_CHARGE, close: game.time + PORTAL_CHARGE + 2.4 });
+    game.activePortals = [...game.activePortals,portal]; game.event('portals', { count: 1, sites: [{ ...portal }] });
+    h.cue('portal'); h.notice('DIRECTOIRE · RENFORTS EN APPROCHE'); pending.push({ name, portalId:portal.id, at: game.time + PORTAL_CHARGE, close: game.time + PORTAL_CHARGE + 2.4 });
     groups.set(name, []);
   }
   const alive = name => (groups.get(name) || []).filter(id => game.enemies.some(e => e.id === id)).length;
@@ -142,7 +142,7 @@ export function createM02Extension(game, { characterId = 'ghju', obstacles, hook
     for (let i = pending.length - 1; i >= 0; i--) {
       const q = pending[i];
       if (!q.deployed && game.time >= q.at) { q.deployed = true; deploy(q.name); if (q.name === 'quai2') say('agent'); }
-      if (game.time >= q.close) { pending.splice(i, 1); if (!pending.length) game.activePortals = []; }
+      if (game.time >= q.close) { pending.splice(i, 1); game.activePortals = game.activePortals.filter(p=>p.id!==q.portalId); }
     }
     if (hold) {
       while (hold.waves.length && game.time >= hold.start + hold.waves[0][0]) release(hold.waves.shift()[1]);

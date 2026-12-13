@@ -1,4 +1,5 @@
-import {DOCK_MEMBRANE,dockBlocks,fallsInDock} from './m02bis-dock.js?v=quai-1';
+import {M02_PURPOSE_LAYOUT} from './m02bis-purpose-layout.js?v=usages-1';
+import {DOCK_MEMBRANE,dockBlocks,fallsInDock} from './m02bis-dock.js?v=usages-1';
 import {INTERACTIONS} from './m02-extension-layout.js';
 export const TOWER_BADGE=INTERACTIONS.find(i=>i.id==='badge');
 export const VAULT_READER=INTERACTIONS.find(i=>i.id==='lecteur');
@@ -20,6 +21,7 @@ const geometry=[
 const door=part(0,-82.06,3.01,.26,4.13,'door');
 const vaultDoor=part(-14,-88,.21,2.02,3.24,'door');
 const vault=[
+ ...M02_PURPOSE_LAYOUT.vault,
  part(-40.1,-89,.16,7.05,5.75),part(-27,-96.1,13.1,.14,5.75),
  part(-27,-81.97,13.1,.17,5.75),
  ...[-34,-30,-26].map(x=>part(x,-90.02,.50,3.88,2.83,'cover')),

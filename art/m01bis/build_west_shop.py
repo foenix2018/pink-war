@@ -119,24 +119,67 @@ for i in range(9):
   if i+j in (4,8,11) and j not in (0,4):continue
   x=21.93+1.50*i;z=-66.72-1.96*j
   irregular('Dalle de plafond fendue',x,3.32,z,1.49,.082,1.96,grit[(i+j)%3]) if i+j in (5,10) else box('Sous-face patchée de plâtre',x,3.31,z,1.44,.037,1.90,plaster,.006)
-# Vitrine historique: vrais montants et parties de vitrage fissuré, pas de verre invisible dans la voie.
+zone='Vitrine06' # Outside face stays when distant shop furnishings are hidden.
+# The opening stays between the old jambs x=23.05 and x=31.61.
+# Its broken edge is carried by a steel beam and folded shopfront sections,
+# not a featureless hole or transparent collision across the exit.
+greenEnamel=mat('Acier émaillé · vert bouteille du commerce',(.071,.152,.135),.58,.26)
+glassGrey=mat('Verre fracturé · feuilleté grisé',(.164,.218,.221),.31,.08)
+glassGrey.surface_render_method='BLENDED'
+glassGrey.diffuse_color=(.164,.218,.221,.58)
+glassGrey.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.58
 for x in [21.61,23.05,31.61,34.34]:
- box('Vitrine · pilastre porteur',x,1.67,-76.10,.19,3.34,.27,metal,.019)
- box('Vitrine · pied de poteau ancré',x,.13,-76.10,.298,.25,.40,steel,.017)
+ box('Vitrine · pilastre porteur en té',x,1.67,-76.10,.19,3.34,.27,metal,.019)
+ for f in [-1,1]:
+  box('Vitrine · aile de profil acier',x,1.665,-76.10+f*.132,.248,3.31,.058,greenEnamel,.010)
+ box('Vitrine · pied de poteau ancré et platine',x,.13,-76.10,.298,.25,.40,steel,.017)
  for y in [.16,1.49,3.10]:bar('Vitrine · rivet saillant',(x,y,-75.936),(x,y,-75.902),.023,rustr,6)
 for x,w in [(22.32,1.56),(32.97,2.49)]:
  box('Vitrine · soubassement maçonné',x,.29,-76.10,w,.56,.27,grit[1],.035)
- box('Vitrine · traverse médiane',x,1.31,-76.12,w,.079,.084,metal,.009)
- box('Vitrine · châssis de l’alvéole supérieure',x,2.59,-76.12,w,.064,.085,metal,.009)
-for i in range(6):
- x=23.75+i*1.47
- box('Vitrine · linteau décaissé avec vitrage résiduel',x,3.04,-76.10,1.45,.38,.15,grit[(i+2)%5],.018)
-for x,side in [(21.72,1),(23.00,-1),(31.73,1),(34.18,-1)]:
- for y in [.58,1.36,2.62]:
-  f=.22+random.random()*.37
-  pts=[v(x,y,-76.125),v(x+side*f,y+.043,-76.125),v(x+side*.12,y+.48,-76.125),v(x,y+.67,-76.125)]
-  obj('Vitrage resté en feuillure',pts,[(0,1,2,3),(3,2,1,0)],glass0)
-  bar('Arête de fracture visible',(x+side*f,y+.043,-76.125),(x+side*.12,y+.48,-76.125),.005,pale,5)
+ box('Vitrine · tablette d’appui en pierre',x,.586,-76.10,w+.074,.087,.43,grit[2],.013)
+ box('Vitrine · traverse médiane',x,1.31,-76.12,w,.079,.084,greenEnamel,.009)
+ box('Vitrine · châssis de l’alvéole supérieure',x,2.59,-76.12,w,.064,.085,greenEnamel)
+# Shattered peripheral panels use true thickness and uneven gaps; no pane in the breach.
+for j,(lo,hi) in enumerate([(21.74,22.94),(31.75,34.20)]):
+ span=hi-lo
+ for k,(yl,yu) in enumerate([(.63,1.265),(1.36,2.54),(2.64,2.94)]):
+  side=1 if (j+k)%2 else -1
+  u=lo if side>0 else hi
+  g=glass0 if (k+j)%2 else glassGrey
+  depth=-76.115+(j-k)*.009
+  shape=[(u,yl),(u+side*span*.84,yl),(u+side*span*.61,yl+(yu-yl)*.21),
+   (u+side*span*.53,yl+(yu-yl)*.71),(u+side*span*.23,yl+(yu-yl)*.81),(u+side*span*.35,yu),(u,yu)]
+  skin('Vitre latérale feuilletée brisée',shape,depth,.016,g)
+  for a,b in zip(shape[1:6],shape[2:7]):
+   bar('Arête de fracture visible',(a[0],a[1],depth-.010),(b[0],b[1],depth-.012),.005,pale,5)
+  tip=lo+span*(.029 if side<0 else .971)
+  stub=[(tip,yl),(tip-side*span*.21,yl),(tip-side*span*.11,yl+(yu-yl)*.44),(tip,yu)]
+  skin('Reste de verre en feuillure opposée',stub,depth+.005,.012,g)
+for j in range(12):random.random() # Retain exact downstream fixture and gravel seed.
+# Beam and real folded fascia remain attached at each surviving steel jamb.
+box('Vitrine · âme porteuse de linteau',28,3.23,-76.108,12.88,.21,.21,metal,.016)
+for y in (3.104,3.355):
+ box('Vitrine · aile de la poutre à âme acier',28,y,-76.117,12.89,.062,.328,rustr,.012)
+for x,w,yy in [(23.28,3.02,3.051),(26.42,3.17,3.069),(29.90,3.60,3.061),(33.13,2.80,3.056)]:
+ box('Vitrine · parement de façade vert émaillé',x,yy,-76.287,w,.305,.092,greenEnamel,.016)
+ for h in (yy-.15,yy+.15):
+  box('Vitrine · joint plié et larmier',x,h,-76.340,w+.02,.037,.106,steel,.011)
+for s in (-1,1):
+ x=23.05 if s<0 else 31.61
+ # Torn shutter guide curls outward, always outside the main player clearance.
+ ps=[(x,3.01,-76.17),(x-s*.29,2.93,-76.27),(x-s*.64,2.79,-76.41),(x-s*.91,2.70,-76.64)]
+ for a,b in zip(ps,ps[1:]):bar('Rideau arraché · profil plié',a,b,.048,rustr,6)
+ for j in range(4):
+  pts=[(x-s*(.23+.082*j),3.093,-76.309),(x-s*(.38+.086*j),2.99,-76.42),
+     (x-s*(.53+.081*j),2.893,-76.50-.023*j),(x-s*(.49+.074*j),2.83,-76.58-.044*j)]
+  for a,b in zip(pts,pts[1:]):bar('Vitrine · extrémité de lame cintrée',a,b,.032,metal,6)
+# Local splinters lie against the two sills and never across the step-free bay.
+for x,z,n in [(22.48,-76.44,8),(32.66,-76.45,10)]:
+ for j in range(n):
+  t=j*2.39;r=.084+.019*(j%3);u=x+.035*j+.12*math.cos(t);q=z+.095*math.sin(t)-.021*j
+  obj('Éclat de verre couché au pied de la vitrine',[
+   v(u-r,.084,q-r*.6),v(u+r,.086,q-r*.26),v(u+r*.27,.079,q+r*.7)],[(0,1,2),(2,1,0)],glassGrey)
+zone='Boutique06'
 # Market shelves with cans, timber spacers, jars and stock cartons.
 for z in [-68.42,-71.18,-73.9]:
  for dz in [-.94,.94]:
@@ -341,33 +384,70 @@ for i in range(26):
  x=20.1+random.random()*19;z=-89.57-random.random()*4.3
  w=.19+random.random()*.5;h=.095+random.random()*.15
  irregular('Éclat périphérique peu saillant',x,h*.38,z,w,h,w*.66,grit[i%6])
-# Real floor cavities open onto the street; no dark quads stuck across solid wall.
+# The ruin exposes four distinct buildings, recognizable from the remaining
+# masonry and room divisions. Everything is behind the retained street wall.
+liner=[mat('Patine du béton fracassé · ancien enduit '+str(i),c,.97) for i,c in enumerate([
+ (.223,.218,.193),(.126,.179,.156),(.207,.151,.151),(.176,.169,.146)
+])]
+facade=[brick,grit[0],grit[3],grit[2]]
+reserve=random.Random(61013)
 for i in range(4):
  x=21.2+i*4.15;z=-99.62
- n=[5,6,5,4][i];h=n*2.52
- box('Mur de refend derrière les baies éventrées',x,h*.5,z-2.37,4.0,h,.28,grit[3],.038)
+ n=[5,6,5,4][i];h=n*2.52;finish=liner[i]
+ # Jagged stairwell key, drawn as solid 24-cm masonry, not a silhouette sheet.
+ left=x-1.94;right=x+1.94;back=z-2.37
+ shape=[(left,0),(right,0),(right,h-1.37),(right-.46,h-.94),(right-.56,h-1.10),
+  (right-.95,h-.48),(x+.35,h-.27),(x-.03,h-.62),(x-.56,h-.10),(left+.44,h-.39),(left,h-.96)]
+ skin('Îlot · refend arrière ébréché au droit de la cage',shape,back,.28,facade[i])
  for k in range(n):
   y=k*2.52
-  # The first/last rows missing on the collapsed side are jagged, with interior depth behind.
-  left=x-1.94+(0.76 if i==3 and k<3 else 0)
-  r=x+1.94-(.89 if i>=2 and k>=n-2 else 0)
+  l=left+(.64 if i==3 and k<3 else 0)
+  r=right-(.88 if i>=2 and k>=n-2 else 0)
   front=z+1.75-(.35 if i>=2 and k>=n-2 else 0)
-  box('Façade · plancher de séparation visible',.5*(r+left),y+.08,z-.45,r-left,.23,4.28,grit[(i+k)%6],.028)
-  for xx in [left+.11,r-.11]:
-   box('Façade · colonne ruinée reliée au plancher',xx,y+1.25,z+.10,.255,2.50,3.54,grit[i%4],.029)
-  box('Façade · retombée du linteau',.5*(left+r),y+2.35,front,r-left,.28,.25,grit[1],.035)
+  yc=y+.135;drop=.14+.058*((i+k)%3)
+  edge=[(l,y-.008),(l+(r-l)*.29,y-.013),(x-.12,y+drop*.71),(x+.13,y-.012),
+    (r-.26,y+.051),(r,y+.017),(r,y+.263),(r-.55,y+.227),(x+.12,y+.273),(l,y+.224)]
+  # Intact rear half supports the irregular front edge in every bay.
+  box('Îlot · table de plancher sur refend',(l+r)*.5,y+.105,z-.60,r-l,.23,3.98,grit[(i+k)%6])
+  skin('Îlot · nez de plancher éclaté',edge,front-.16,.48,grit[(k+i+1)%6])
+  for xx in (l+.14,r-.14):
+   if k==n-1:
+    yy=y+(.92 if xx>x else 1.48)
+    poly=[(xx-.13,y),(xx+.13,y),(xx+.13,yy-.24),(xx+.018,yy),(xx-.04,yy-.10),(xx-.13,yy-.29)]
+    skin('Îlot · potelet de maçonnerie ébréché en rive haute',poly,z+.46,.55,facade[i])
+   else:
+    box('Îlot · poteau porteur lié au plancher',xx,y+1.25,z+.10,.255,2.50,3.54,facade[i],.016)
+  # Room divisions return onto the rear wall; finishes stay inside, behind the façade.
+  if k>=1 and (k+i)%3!=0:
+   xx=x+(.30 if (i+k)%2 else -.40)
+   box('Îlot · bout de cloison intérieure crevée',xx,y+.92,z-1.14,.109,1.63,2.02,finish)
+   skin('Îlot · placage intérieur écaillé',
+    [(l+.22,y+.28),(r-.26,y+.28),(r-.42,y+.69),(x+.23,y+.83),(x-.51,y+1.12),(l+.25,y+.98)],back+.157,.018,finish)
+  if k<n-1 and (k+i)%4!=2:
+   box('Îlot · retombée du linteau survivant',(l+r)*.5,y+2.35,front,r-l,.25,.23,facade[i],.015)
   for bay in range(2):
-   xx=left+(r-left)*(.28+.46*bay)
-   if (i>=2 and k>=n-2 and bay==1) or (y<8 and random.random()<.30):
-    irregular('Allège cassée, avec éclat en pointe',xx-0.18,y+.40,front,.79,.53,.27,grit[i%6]);continue
-   box('Façade · allège restante',xx,y+.37,front,1.56,.60,.27,grit[(i+k)%6],.034)
-   for a in [-1,1]:
-    box('Façade · embrasure de baie',xx+a*.66,y+1.49,front,.16,1.64,.33,grit[2],.022)
-    box('Façade · reste du cadre de fenêtre',xx+a*.55,y+1.45,front-.014,.045,1.61,.086,metal,.007)
+   xx=l+(r-l)*(.27+.47*bay);width=min(1.47,(r-l)*.41);bw=width*.5
+   battered=k==n-1 or (i>=2 and k>=n-2 and bay==1) or reserve.random()<.30
+   if battered:
+    if bay==0:
+     skin('Îlot · allège arrachée en dents de scie',[(xx-bw,y+.09),(xx+bw,y+.09),(xx+bw,y+.23),(xx+.11,y+.30),(xx-.08,y+.53),(xx-bw,y+.65)],front,.26,facade[i])
+    if (i+k+bay)%2==0:
+     cable('Îlot · fer torsadé fixé au nez de dalle',[(xx-.31,y+.16,front-.17),(xx-.29,y+.13,front+.18),(xx-.19,y-.23,front+.32),(xx-.1,y-.29,front+.58)],.017,rustr)
+    continue
+   box('Îlot · allège maçonnée',xx,y+.36,front,width,.576,.26,facade[i],.018)
+   box('Îlot · appui en pierre encore fiché',xx,y+.663,front+.056,width+.16,.095,.34,grit[2],.013)
+   for side in (-1,1):
+    if (i+k+bay)%5==0 and side==1:continue
+    box('Îlot · tableau de baie irrégulier',xx+side*(bw-.068),y+1.485,front-.027,.119,1.66,.35,grit[2])
+    box('Îlot · feuillure de fenêtre en bois peint',xx+side*(bw-.162),y+1.465,front-.123,.047,1.53,.083,metal,.007)
    if (k+bay+i)%3==0:
-    obj('Verre résiduel au fond de la feuillure',[v(xx-.51,y+.68,front-.046),v(xx-.51,y+1.89,front-.046),v(xx+.36,y+.68,front-.046)],[(0,1,2),(2,1,0)],glass0)
-   if k%2==0:
-    cable('Fer arraché au bord du plancher',[(xx+.6,y+.37,front),(xx+.63,y+.43,front+.18),(xx+.51,y+.22,front+.40)],.014,rustr)
+    skin('Îlot · vitre encore prise dans la feuillure',[(xx-bw+.18,y+.70),(xx+bw-.29,y+.70),(xx+.17,y+.97),(xx-.23,y+1.13),(xx-bw+.18,y+1.87)],front-.143,.013,glass0)
+# Preserve the legacy downstream random stream for the gravel and skyline.
+for i,n in enumerate((5,6,5,4)):
+ for k in range(n):
+  for bay in range(2):
+   if (i>=2 and k>=n-2 and bay==1) or (k*2.52<8 and random.random()<.30):
+    for _ in range(30):random.random()
 # Broken asphalt and structural fragments clustered outside the main travel lane.
 for i in range(18):
  x=18.7+random.random()*20.7;z=-89.5-random.random()*3.26
@@ -409,6 +489,18 @@ for z in [-77.93,-81.06,-84.19,-90.45,-93.58]:
 box('Portail direction viaduc · linteau monolithe',52.89,3.98,-87.32,.56,.63,3.26,cement,.045)
 for z in [-85.72,-88.92]:
  box('Portail direction viaduc · jambage et semelle',52.89,1.98,z,.59,3.96,.28,grit[1],.035)
+# Finishing the retained threshold: guards anchored either side of the open lane.
+for s in (-1,1):
+ zz=-87.32+s*1.72
+ box('Raccord viaduc · sabot de jambage posé sur le béton',52.70,.29,zz,.559,.575,.46,grit[1],.031)
+ box('Raccord viaduc · profil de reprise de baie',52.58,1.93,zz,.15,3.18,.169,rustr,.017)
+ for y in (.63,1.55,2.47,3.08):
+  box('Raccord viaduc · platine vissée sur jambage',52.497,y,zz,.083,.086,.146,steel,.008)
+box('Raccord viaduc · goutte d’eau sur linteau',52.55,3.88,-87.32,.16,.135,3.37,grit[2],.019)
+box('Raccord viaduc · boîtier de veille encastré',52.551,3.626,-87.32,.135,.174,.724,metal,.021)
+box('Raccord viaduc · veille diffuse sous capot',52.489,3.595,-87.32,.027,.059,.53,amber,.010)
+for d in (-.053,.053):
+ box('Raccord viaduc · rainure de seuil affleurante',53.087+d,.025,-87.32,.051,.018,3.01,steel)
 zone='Sas07'
 box('Tablier relevable · acier nervuré',52.92,1.71,-87.32,.18,3.42,3.03,metal,.046)
 for y in [.24,.74,1.24,2.24,2.74,3.24]:

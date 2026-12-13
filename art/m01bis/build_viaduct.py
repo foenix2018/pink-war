@@ -195,20 +195,92 @@ for i in range(24):
  if -88.6<z<-84.3:continue
  r=.12+random.random()*.32
  prism('Éclat de béton de rive',x,.022,z,r,r*.49,r*.33,cement,5,.73)
-# Facades with real frames and sheltered underside, no placeholder vehicles.
-for x0,z0,n,step in [(55.88,-98.6,11,2.74),(56.4,-73.72,10,2.74)]:
- face=1 if z0<-90 else -1
- for j in range(n):
-  x=x0+j*step;h=5.2+(j%4)*1.02
-  box('Quartier périphérique · maçonnerie',x,h*.50,z0,2.7,h,1.61,brick,.032)
-  box('Quartier périphérique · joint de dilatation',x-1.32,h*.5,z0+.67*face,.13,h,.33,concrete,.015)
-  for y in [2.03,4.36]:
-   if y>=h-.60:continue
-   zz=z0+.822*face
-   box('Baie · retrait obscur et meneau',x,y,zz,1.57,1.33,.047,black,.023)
-   for xx in [x-.81,x+.81]:
-    box('Baie · tableau et arête saillants',xx,y,zz+.105*face,.192,1.58,.35,cement,.022)
-   box('Baie · appui et larmier',x,y-.73,zz+.08*face,1.77,.14,.41,cement,.018)
+# The viaduct frontage is a row of real buildings, not one repeat per window.
+# Separate plan widths, storey rhythms and door frames identify each former use.
+facade_materials=[
+ mat('Brique sombre · ancienne messagerie',(.22,.131,.098),.88),
+ mat('Béton gris · immeuble sur le carrefour',(.23,.222,.204),.91),
+ mat('Brique sombre · atelier sombre',(.118,.108,.103),.92),
+ mat('Béton gris · revêtement de la conciergerie',(.168,.185,.194),.9),
+]
+galv=mat('Acier thermolaqué · serrurerie des baies',(.110,.133,.137),.49,.46)
+glasses=[mat('Vitrage fumé · carreau ancien '+str(i),c,r,.05) for i,(c,r) in enumerate([
+ ((.085,.129,.15),.29),((.055,.084,.093),.44),((.114,.133,.12),.36)
+])]
+board=mat('Bois · contreplaqué ruiné',(.235,.171,.105),.91)
+def frontage(x,z,w,h,face,kind):
+ skin=facade_materials[kind]
+ f=z+.81*face
+ # Wall returns and landings enclose the 28 cm depth of the reveals.
+ def P(n,u,y,proj,a,b,d,material,bevel=0):
+  return box('Façade viaduc · '+n,x+u,y,f+proj*face,a,b,d,material,bevel if any(i in n for i in ('larmier','corniche','linteau','couvertine')) else 0)
+ P('masse arrière dans la parcelle',0,h*.5,-1.01,w,h,.99,skin,.03)
+ for s in (-1,1):
+  P('chaîne d’angle et retour porteur',s*(w*.5-.16),h*.5,-.29,.31,h,.94,skin,.025)
+ P('socle maçonné continu',0,.30,-.24,w,.60,.71,joint,.021)
+ P('acrotère sur couvertine',0,h-.10,-.18,w+.08,.28,.94,skin,.023)
+ P('rive de toiture en zinc',0,h+.062,-.14,w+.13,.045,1.03,galv,.011)
+ # Some little warehouses are read horizontally, while housing has stacked openings.
+ levels=([1.76,4.0,6.17] if kind in (0,3) else [1.71,4.32,7.02,9.46])
+ for row,y in enumerate(i for i in levels if i+1.00<h):
+  low=row==0
+  if low:
+   qty=[2,2,1,2][kind];opening=[1.93,1.05,2.38,1.26][kind]
+   if qty==1:opening=min(w-1.10,opening)
+   bh=[2.19,2.19,2.16,2.35][kind]
+  else:
+   qty=3 if kind==1 else 2
+   opening=min((w-.9)/qty-.31,[1.72,1.08,1.37,1.31][kind])
+   bh=[1.19,1.59,1.42,1.65][kind]
+  left=-w*.5+.30;right=w*.5-.30;span=(right-left)/qty
+  for j in range(qty+1):
+   u=left+j*span
+   ww=span-opening if j not in (0,qty) else (span-opening)*.5
+   offset=ww*.5 if j==0 else -ww*.5 if j==qty else 0
+   P('trumeau en pleine épaisseur',u+offset,y,-.29,ww+.014,bh,.65,skin,.013)
+  for j in range(qty):
+   u=left+(j+.5)*span
+   for side in (-1,1):
+    P('ébrasement biais de baie',u+side*(opening*.5-.061),y,-.18,.109,bh,.47,cement,.015)
+   P('appui massif avec goutte d’eau',u,y-bh*.5-.049,-.027,opening+.10,.113,.43,cement,.015)
+   P('linteau et joint creux',u,y+bh*.5+.073,-.055,opening+.11,.139,.41,skin,.019)
+   if low and kind in (0,2):
+    P('rideau d’atelier au fond du tableau',u,y,-.34,opening-.18,bh-.14,.063,dark,.012)
+    for k in range(7):
+     P('lame de rideau repliée',u,y-bh*.40+k*.133,-.301,opening-.23,.035,.041,galv)
+    P('seuil ciment du quai',u,.61,-.025,opening+.17,.20,.53,joint,.014)
+   elif low and j==0:
+    P('vantail de service rentré',u,y-.16,-.33,opening-.20,bh-.42,.092,board if kind==1 else galv,.014)
+    P('imposte du vestibule',u,y+bh*.39,-.32,opening-.24,.26,.033,glasses[0])
+    P('poignée sur rosace',u+opening*.30,y-.26,-.266,.055,.17,.061,steel,.009)
+   else:
+    # Pane sits behind the projecting masonry; separate leaves catch different reflections.
+    for q in (-1,1):
+     P('vitrage double feuillure',u+q*(opening-.22)*.25,y,-.35,(opening-.22)*.50-.03,bh-.22,.028,glasses[(kind+j+row+(q==1))%3])
+    P('meneau central de serrurerie',u,y,-.313,.060,bh-.18,.079,galv,.007)
+    P('traverse horizontale de vitrage',u,y+bh*.22,-.308,opening-.20,.045,.080,galv)
+    if (kind+j+row)%6==0:
+     P('contreplaqué de condamnation derrière cadre',u-opening*.20,y-bh*.13,-.306,opening*.44,bh*.66,.034,board,.008)
+  a=y+bh*.5+.14
+  upcoming=[k for k in levels if k>y and k+1.00<h]
+  b=(upcoming[0]-(1.14 if kind==3 else .85)) if upcoming else h-.14
+  if b>a+.035:P('allège liaisonnée au plancher',0,(a+b)*.5,-.28,w,b-a,.65,skin,.011)
+  if row:
+   P('bandeau de plancher sous les baies',0,y-bh*.5-.18,-.045,w+.03,.101,.35,cement,.009)
+ # Sculpt the skyline with anchored roof volumes and use different secondary details.
+ P('naissance de descente zinc',w*.44,h-.39,-.145,.28,.40,.34,galv,.016)
+ P('descente zinc et collier',w*.44,(h-.66)*.5,-.108,.081,h-.66,.10,galv,.010)
+ for yy in (1.34,3.54,h-.70):P('agrafe vissée dans trumeau',w*.44,yy,-.10,.178,.044,.13,joint,.008)
+ if kind==0 or kind==2:
+  P('lanterneau industriel fixé sur la toiture',-w*.14,h+.27,-.78,w*.44,.54,.67,skin,.032)
+  P('couvertine du lanterneau',-w*.14,h+.57,-.78,w*.47,.11,.80,galv,.018)
+ else:
+  P('mitron carré sur souche',w*.28,h+.24,-.63,.43,.48,.45,skin,.027)
+  P('plaque de souche débordante',w*.28,h+.50,-.63,.53,.069,.57,cement,.012)
+for z,face,fronts in [
+ (-98.64,1,[(55.98,3.62,5.87,2),(61.03,6.23,7.17,0),(67.55,6.58,10.08,1),(74.30,6.54,8.35,3),(81.10,6.48,6.42,2)]),
+ (-73.66,-1,[(57.22,4.08,6.88,3),(62.46,6.15,8.15,0),(69.44,7.42,10.82,1),(76.76,6.74,7.46,3),(82.66,4.88,6.06,2)])]:
+ for x,w,h,kind in fronts:frontage(x,z,w,h,face,kind)
 # Dense roadside clutter, anchored to the shoulder rather than the walkable strip.
 for x,z,n in [(56.29,-91.80,2),(61.03,-94.62,2),(79.56,-81.48,2),(80.55,-76.95,2)]:
  for j in range(n):

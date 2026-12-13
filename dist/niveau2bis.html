@@ -26,7 +26,14 @@ dialog h2{color:#ffcbe0;font-size:1.12rem;margin:.4rem 0}dialog p{line-height:1.
 #pw-grapple{bottom:13.6rem;right:max(1.4rem,env(safe-area-inset-right))}
 #pw-arc{bottom:13.6rem;right:max(5.9rem,calc(env(safe-area-inset-right) + 4.5rem))}
 .xr-mode :is(header,#dot,#stick,#action,#status,#combat,#fire,#mobility,[data-mission-countdown]){display:none!important}
-</style><link rel="stylesheet" href="./mission-countdown.css"></head>
-<body><canvas id="view" aria-label="Les Profondeurs, arrivée aux Bas-Niveaux"></canvas><header><section><b>PINK WARS · 02 BIS</b><div id="objective">Chargement des Bas-Niveaux…</div></section><nav><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="mission-vr" type="button" hidden>VR</button><a id="precedent" href="./niveau1bis.html">Retour au 1 bis</a></nav></header>
+</style><link rel="stylesheet" href="./mission-countdown.css"><link rel="stylesheet" href="./m02bis-load.css?v=chargement-1"></head>
+<body>
+<section id="m02-route-loading" role="status" aria-live="polite">
+ <div><small>PINK WARS · CHAPITRE 02</small><h2 id="m02-load-title">Préparation des Bas-Niveaux</h2>
+ <p id="m02-load-operating">0 / 8 secteurs prêts</p><progress id="m02-load-progress" max="8" value="0" aria-label="Secteurs prêts"></progress>
+ <p id="m02-load-detail">Les décors sont préparés avant de te rendre les commandes.</p>
+ <nav id="m02-load-actions" aria-label="Réessayer le chargement" hidden><a href="" id="m02-load-retry">Réessayer</a><a href="./index.html">Accueil</a><a id="m02-load-compat" hidden>Essayer en WebGL</a></nav></div>
+</section>
+<canvas id="view" aria-label="Les Profondeurs, arrivée aux Bas-Niveaux"></canvas><header><section><b>PINK WARS · 02 BIS</b><div id="objective">Chargement des Bas-Niveaux…</div></section><nav><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="mission-vr" type="button" hidden>VR</button><a id="precedent" href="./niveau1bis.html">Retour au 1 bis</a></nav></header>
 <div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="combat" hidden></div><button id="fire" hidden>Tir</button><div id="mobility" hidden><button id="jump" type="button">Saut</button><button id="crouch" aria-pressed="false" type="button">Accroupi</button></div><div id="status" role="status">Aperçu jouable · enclave et rue des Bas-Niveaux</div><dialog id="journal"></dialog>
-<script type="module" src="./m02bis-play.js?v=pw-water-2"></script></body></html>
+<script type="module" src="./m02bis-play.js?v=ombres-1"></script></body></html>

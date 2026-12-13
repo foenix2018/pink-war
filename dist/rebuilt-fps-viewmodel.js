@@ -1,9 +1,11 @@
 import {buildGun,attachViewmodelLight,weaponOptic} from './weapons.js';
 import {flatSightPose,magnifiedFov} from './optics.js';
+import {characterForId} from './characters.js';
+import {dressRebuiltFPSArms} from './fps-outfit-arms.js?v=n1-tenue-1';
 import {createWeaponFeel,recoilPose} from './weapon-feel.js';
 
 // Standard Pink Wars weapon/hand models only; no full-body suit is loaded in FPS.
-export function mountRebuiltViewmodel(T,scene,camera,hero){
+export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,loadPlates}={}){
  const blue=hero==='lylu',accent=blue?0x4da8ff:0xff4fa1;
  const mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
  const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -14,15 +16,16 @@ export function mountRebuiltViewmodel(T,scene,camera,hero){
  const gloves={fabric:mat(0x222736,.9,.08),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
  const gun=buildGun({mats,gloves,makeFlash:parent=>{const f=new T.Mesh(new T.SphereGeometry(.062,8,6),mats.rose);f.visible=false;parent.add(f);return f;}});
  gun.name='Pink Wars · bras et arme FPS';
+ const arms=outfitPlates?dressRebuiltFPSArms(T,gun,characterForId(hero),{load:loadPlates}):null;
  if(!camera.parent)scene.add(camera);
  camera.add(gun);
  const lights=attachViewmodelLight(camera,{rim:blue?0x5fb0ff:0xff6fb8});
  const feel=createWeaponFeel(),baseFov=camera.fov;
  let blend=0;
- let gait=0;
+ let gait=0,suitLevel=1;
  const origin=new T.Vector3();
  return {
-  gun,get aimBlend(){return blend;},
+  gun,get aimBlend(){return blend;},get suitLevel(){return suitLevel;},get outfitArms(){return arms;},
   rayOrigin(fallback,hand){
    const f=gun.userData.flashFor?.(hand)||gun.userData.flash;if(!gun.visible||!f)return fallback;
    camera.updateMatrixWorld(true);f.getWorldPosition(origin);
@@ -34,7 +37,11 @@ export function mountRebuiltViewmodel(T,scene,camera,hero){
    gun.visible=visible;
    for(const node of Object.values(lights))node.visible=visible;
    const a=gun.userData;
-   if(a.index!==g.weaponIndex){a.setVariant(g.weaponIndex);feel.reset();}
+   const changedWeapon=a.index!==g.weaponIndex;
+   if(changedWeapon){a.setVariant(g.weaponIndex);feel.reset();}
+   const level=outfitPlates?(g.suitStats?.level??1):1;
+   if(changedWeapon||suitLevel!==level){a.setLevel?.(level);suitLevel=level;arms?.fit();}
+   if(arms?.stage!==level)arms?.setStage(level);
    blend+=(Number(visible&&aim)-blend)*(dt?1-Math.exp(-18*dt):1);
    const optic=weaponOptic(g.weapon),mag=optic?.magnification??1;
    const fov=baseFov+(magnifiedFov(baseFov,Math.max(1.16,mag))-baseFov)*blend;

@@ -83,6 +83,7 @@ export function makeWestWeather(T,scene,{low=false,webgpu=false}={}){
    const [u,v,h,s]=seeds[i],xx=Math.max(17,Math.min(x>89?125.2:x>50?84.9:51,x-11+22*u));
    let zz=Math.max(-99,Math.min(x>50?-74.8:-76.45,z-12+22*v));
    if(xx<106)zz=Math.max(-96,zz);
+   if(xx>21.34&&xx<34.67&&zz>-76.18&&zz<-65.98)zz=-76.35-v*1.35;
    // No visible rain under the A3 cabin roof or its canvas.
    if(xx>109.68&&xx<121.16&&zz<-95.0)zz=-94.70+v*5.2;
    if(xx>109.6&&xx<114.45&&zz<-92.75&&zz>-95.0)zz=-92.69+v*4.9;
@@ -119,10 +120,9 @@ function finishFor(name) {
  return 'masonry';
 }
 
-function loadFinish(T, family) {
+function loadFinish(T, family, loader) {
  if (!finishSets.has(family)) {
   const [stem, normal, , suffix = '512.jpg'] = finishes[family];
-  const loader = new T.TextureLoader();
   const maps = ['diff', normal, 'rough'].map(async (channel) => {
    const url = new URL('./assets/'+stem+'_'+channel+'_'+suffix, import.meta.url);
    const t = await loader.loadAsync(url.href);
@@ -138,7 +138,7 @@ function loadFinish(T, family) {
  return finishSets.get(family);
 }
 
-export function attachWestPatina(T, building) {
+export function attachWestPatina(T, building,{loader=new T.TextureLoader(),allowApply=()=>true}={}) {
  const visited = new Set();
  const tasks = [];
  building.traverse(object => {
@@ -148,8 +148,8 @@ export function attachWestPatina(T, building) {
    visited.add(material);
    const family = finishFor(material.name);
    if (!family) continue;
-   tasks.push(loadFinish(T, family).then(maps => {
-    if (!maps) return;
+   tasks.push(loadFinish(T, family,loader).then(maps => {
+    if (!maps||!allowApply()) return;
     [material.map, material.normalMap, material.roughnessMap] = maps;
     if (family === 'masonry' || family === 'paving') material.color.lerp(new T.Color(0xd3c8b9), .27);
     if (family === 'soil') material.color.setHex(0xac9984);

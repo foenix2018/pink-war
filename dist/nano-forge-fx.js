@@ -1,6 +1,6 @@
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 // Shared WebGPU/WebGL geometry: bounded instanced debris and nanites, no extra lights.
-export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAvailable=true}={}){
+export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAvailable=true,dropScale=1}={}){
  const root=new T.Group();root.name='Nanofabrication · plans et récupération';scene.add(root);
  const steel=new T.MeshStandardMaterial({color:0x384953,metalness:.72,roughness:.45});
  const edge=new T.MeshStandardMaterial({color:0x81959f,metalness:.8,roughness:.31});
@@ -11,7 +11,7 @@ export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAva
  const baseGeometry=new T.CylinderGeometry(.23,.28,.07,12),stemGeometry=new T.CylinderGeometry(.045,.07,.23,10),caseGeometry=new T.CylinderGeometry(.36,.36,.055,6).rotateX(Math.PI/2),screenGeometry=new T.PlaneGeometry(.4,.46),ringGeometry=new T.TorusGeometry(.09,.008,5,20);
  const plans=new Map(),bursts=[],dummy=new T.Object3D(),center=new T.Vector3();let lastMessageUntil=0,collectValue=0,craftUntil=-100,craftSuit=false;
  const doc=globalThis.document,notice=doc?.createElement('aside');
- if(notice){notice.className='pw-nano-notice';notice.hidden=true;notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.innerHTML='<strong></strong><small></small><button type="button">Atelier nano →</button>';notice.querySelector('button').onpointerdown=e=>e.stopPropagation();notice.querySelector('button').onclick=e=>{e.stopPropagation();doc.dispatchEvent(new CustomEvent('pw-open-nanoforge'));notice.hidden=true;};doc.body.append(notice);}
+ if(notice){notice.className='pw-nano-notice';notice.hidden=true;notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.innerHTML='<strong></strong><small></small><button type="button">Atelier nano →</button>';notice.querySelector('button').hidden=!workshopAvailable;notice.querySelector('button').onpointerdown=e=>e.stopPropagation();notice.querySelector('button').onclick=e=>{e.stopPropagation();doc.dispatchEvent(new CustomEvent('pw-open-nanoforge'));notice.hidden=true;};doc.body.append(notice);}
  function message(title,detail='',duration=5){if(!notice)return;notice.querySelector('strong').textContent=title;notice.querySelector('small').textContent=detail;notice.hidden=!!doc.querySelector('.pw-gear-open');lastMessageUntil=performance.now()+duration*1000;}
  function tablet(plan){
   const group=new T.Group();group.name=plan.name;group.position.set(plan.x,plan.y,plan.z);group.add(new T.Mesh(baseGeometry,steel));group.children[0].position.y=.045;
@@ -47,7 +47,7 @@ export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAva
    const ids=new Set(n.plans.map(p=>p.id));for(const [id,g]of plans)if(!ids.has(id)){g.userData.dispose();g.removeFromParent();plans.delete(id);}
    for(const plan of n.plans){const g=plans.get(plan.id)||tablet(plan);g.visible=Math.hypot(plan.x-game.player.x,plan.z-game.player.z)<55;}
    shards.count=n.drops.length*3;cores.count=n.drops.length;
-   for(let i=0;i<n.drops.length;i++){const d=n.drops[i];for(let j=0;j<3;j++){const a=d.id*2.4+j*2.1;instance(shards,i*3+j,d.x+Math.sin(a)*.16,d.y+(d.landed===false?.08+j*.025:.043+j*.012),d.z+Math.cos(a)*.16,.07,.035,.11,a);}const pulse=.045+.012*Math.sin(game.time*4+i);instance(cores,i,d.x,d.y+(d.landed===false?.13:.092),d.z,pulse,pulse,pulse);}
+   for(let i=0;i<n.drops.length;i++){const d=n.drops[i];for(let j=0;j<3;j++){const a=d.id*2.4+j*2.1;instance(shards,i*3+j,d.x+Math.sin(a)*.16,d.y+(d.landed===false?.08+j*.025:.043+j*.012),d.z+Math.cos(a)*.16,.07,.035,.11,a);}const pulse=(.045+.012*Math.sin(game.time*4+i))*dropScale;instance(cores,i,d.x,d.y+(d.landed===false?.13:.092)*dropScale,d.z,pulse,pulse,pulse);}
    shards.instanceMatrix.needsUpdate=true;cores.instanceMatrix.needsUpdate=true;
    const at=craftSuit?null:getWeapon();if(at?.getWorldPosition)at.getWorldPosition(center);else center.set(game.player.x,(game.player.elevation||0)+1.1,game.player.z);
    craftUntil-=dt;swarm.count=0;

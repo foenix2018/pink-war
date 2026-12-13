@@ -1,3 +1,4 @@
+import {workshopBenchPoint,WORKSHOP_BENCH} from './aegis-workshop-placement.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {apartmentPoint} from './aegis-apartment-v3.js';
 // WebGPU-compatible, shared geometry and instancing; no per-frame geometry creation.
@@ -129,7 +130,7 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  function cup(x,y,z,angle=0){
   if(layout.apartmentV3){
    if(x< -4.5)return;
-   if(x>4)z+=8.2;else if(z> -4&&z<3.2)z-=2.5;
+   if(x>4){({x,z}=workshopBenchPoint({x,z}));angle+=WORKSHOP_BENCH.angle;}else if(z> -4&&z<3.2)z-=2.5;
   }
   const g=new T.Group();g.position.set(x,y,z);g.rotation.y=angle;personal.add(g);
   g.add(new T.Mesh(mugGeo,ceramic));const handle=new T.Mesh(handleGeo,ceramic);handle.position.set(.061,.047,0);g.add(handle);
@@ -138,7 +139,7 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  function book(x,y,z,angle=0,w=.17,d=.24){
   if(layout.apartmentV3){
    if(x< -4.5)return;
-   if(x>4)z+=8.2;else if(z> -4&&z<3.2)z-=2.5;
+   if(x>4){({x,z}=workshopBenchPoint({x,z}));angle+=WORKSHOP_BENCH.angle;}else if(z> -4&&z<3.2)z-=2.5;
   }
   const g=new T.Group();g.position.set(x,y,z);g.rotation.y=angle;personal.add(g);
   mesh(new T.BoxGeometry(w,.022,d),paper,g,0,.015,0);
@@ -151,8 +152,10 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  book(-8.14,.573,-9.12,.15,.13,.20);book(-5.64,.573,-9.12,-.16,.13,.20);
  cup(8.28,.951,-1.32,1.2);book(7.92,.951,-1.34,.2,.16,.23);
  // Closed fabric pouch and folded repair cloth on the workbench.
- mesh(new T.BoxGeometry(.23,.07,.15),fabricWarm,personal,8.65,.987,layout.apartmentV3?6.88:-1.32);
- mesh(new T.BoxGeometry(.25,.025,.18),fabricWarm,personal,7.48,.963,layout.apartmentV3?6.88:-1.32);
+ for(const [x,y,w,h,d] of [[8.65,.987,.23,.07,.15],[7.48,.963,.25,.025,.18]]){
+  const pt=layout.apartmentV3?workshopBenchPoint({x,z:-1.32}):{x,z:-1.32};
+  mesh(new T.BoxGeometry(w,h,d),fabricWarm,personal,pt.x,y,pt.z).rotation.y=layout.apartmentV3?WORKSHOP_BENCH.angle:0;
+ }
  redraw(null);
  return{root,update(_time,training){redraw(training);}, snapshot(){return{speakers:speakers.length,vortices:0,trainingDisplay:1,trainingDisplayState:screenState,physicalRoomSigns:placements.length,personalProps:personal.children.length,fitnessEquipment:layout.fitnessEquipment||[]};},dispose(){root.removeFromParent();for(const g of new Set(geo))g.dispose();for(const m of own)m.dispose();fabricMat.map?.dispose();fabricMat.normalMap?.dispose();screenMap.dispose();livedMap.dispose();}};
 }

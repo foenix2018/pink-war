@@ -6,7 +6,7 @@ import {refugeStartupPolicy} from '../dist/refuge-startup.js';
 import {segmentBox} from '../dist/game-logic.js';
 import {ShootingRangeGame} from '../dist/shooting-range.js';
 
-test('Mac hub presets cap the 3D canvas, preserve High and keep mobile unchanged',()=>{
+test('Mac and Apple mobile refuge use their own drawing-buffer presets',()=>{
  const browser={platform:'MacIntel',gpu:{}};
  const auto=graphicsProfile(browser,'auto');
  assert.equal(hubMacProfile(auto,'auto').maxPixels,380000);
@@ -20,7 +20,7 @@ test('Mac hub presets cap the 3D canvas, preserve High and keep mobile unchanged
  assert.equal(refugeStartupPolicy(high,{quality:'high'}).staged,false);
  const pc=graphicsProfile({platform:'Win32',gpu:{}},'high');assert.equal(hubMacProfile(pc,'high'),pc);
  assert.equal(refugeStartupPolicy(auto,{quality:'performance'}).render.maxPixels,300000);
- assert.equal(refugeStartupPolicy(graphicsProfile({...browser,maxTouchPoints:5},'auto')).render.maxPixels,550000);
+ assert.equal(refugeStartupPolicy(graphicsProfile({...browser,maxTouchPoints:5},'auto')).render.maxPixels,330000);
 });
 
 test('planque camera rejects distant colliders without losing any door or wall stop',()=>{
@@ -75,9 +75,9 @@ test('iOS Ultra is opt-in in the two hubs and keeps the safe refuge staged',()=>
  const refuge=refugeStartupPolicy(raw,{quality:'high'});
  assert.equal(refuge.staged,true);
  assert.equal(refuge.previewWidth,256);
- assert.equal(refuge.civilTextureEdge,512);
+ assert.equal(refuge.civilTextureEdge,320);
  assert.equal(refuge.render.iosUltra,true);
- assert.equal(refuge.render.shadows,true);
+ assert.equal(refuge.render.shadows,false);
  const safe=refugeStartupPolicy(raw,{safe:true,quality:'high'});
  assert.equal(safe.render.iosUltra,undefined);
  assert.equal(safe.render.shadows,false);

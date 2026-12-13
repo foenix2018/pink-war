@@ -1,7 +1,8 @@
+import {recoverM02ServicePosition} from './m02bis-service-furniture.js?v=usages-1';
 import {readM02Checkpoint} from './m02-checkpoint-index.js';
 import {planM02bisCheckpoint} from './m02bis-checkpoint-migration.js';
 import {m02bisKit} from './m02bis-kit-data.js';
-import {canOccupy,STAGES} from './m02bis-world.js?v=mobility-1';
+import {canOccupy,STAGES} from './m02bis-world.js?v=usages-1';
 import {transitRestore} from './m02bis-transit.js?v=transit-1';
 export const M02_CAMPAIGN_KEY='pink-wars-m02-campaign-v1-';
 export const M02_PREVIEW_KEY='pink-wars-edition-2bis-arrivee-1-';
@@ -12,8 +13,9 @@ export function validateM02CampaignSave(s,hero){
  const n=s.stage;
  if(!Number.isInteger(n)||n<0||n>=STAGES.length||n===20||n===22&&!m02ChoiceValid(s.choice))return null;
  const floor=n>=12?transitRestore(s.x,s.z,s.y):0;
- if(!canOccupy(s.x,s.z,true,.27,n>=3,n>=6,n>=9,n>=10,n>=12,n>=14,n>=14,n>=15,n>=18,n>=19)&&floor<=0)return null;
- return {...s,y:floor,choice:n===22?s.choice:null,kit:m02bisKit(s.kit,hero)};
+ const place=recoverM02ServicePosition(s.x,s.z,(x,z)=>canOccupy(x,z,true,.27,n>=3,n>=6,n>=9,n>=10,n>=12,n>=14,n>=14,n>=15,n>=18,n>=19));
+ if(!place&&floor<=0)return null;
+ return {...s,...place,y:floor,choice:n===22?s.choice:null,kit:m02bisKit(s.kit,hero)};
 }
 export function readM02CampaignCheckpoint(hero,storage){
  try{

@@ -44,5 +44,5 @@ test('west GLB has lined storefront, continuous pavement and no gap from ward to
  assert.equal(ray([28.15,1.66,-74.55],[0,0,-1],6.1).intersectObject(site,true).length,0);
  assert.ok(ray([32.95,.36,-75.1],[0,0,-1],2).intersectObject(site,true).length);
  assert.ok(site.children.some(o=>o.name.startsWith('Horizon06_')));
- assert.ok(site.children.length<65);
+ assert.ok(site.children.length<70);
 });

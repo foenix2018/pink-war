@@ -1,0 +1,6 @@
+# Niveau 2 · poste radio des Épars
+Passage à la suite du dispensaire. Banc de batteries remodélisé avec châssis contreventé, sangles, coffret isolant, cadran et voyant de connexion. Le voyant s'allume à partir des 82 % de l'insertion à la mise en service ; son intensité monte jusqu'au branchement complet. Le flexible et le déplacement de 20 cm de la fiche existante restent inchangés.
+- Au poste opérateur : casque sur support, cordon raccordé, distribution câblée contre la cloison et étagères sur brides fixes. Éclairage de maintenance froid au banc, ambiance plus chaude conservée au poste, aucune nouvelle pancarte.
+- L’aire libre, les coordonnées du banc et du récepteur, l’ordre branchement puis émission, la fréquence 147.3 et les données de sauvegarde sont inchangés.
+- Géométrie Blender dans `art/m02bis/build_radio.py`, compacte à 324 364 octets, sous le budget de 325 ko. gltfpack 1.3.0 avec `-cc -ce ext -kn -km -ke -kv -vtf -vp 15 -vn 7 -si 0.96 -se 0.0005 -slb`.
+- Tests du seuil, de la liaison animée, du rayon entre banc et console et du retour de progression. En navigateur mobile émulé, LYLU franchit le sas, branche le banc, atteint la radio, ouvre le dialogue d’Inès et sauvegarde l'étape 6. Aucun essai sur iPhone physique.

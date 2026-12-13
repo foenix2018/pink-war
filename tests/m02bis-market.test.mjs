@@ -52,3 +52,21 @@ test('the actual market wheel has a separate pivot and follows the original 25-s
  assert.equal(marketWheelAngle({name:'quai',remaining:10,total:50},8),0);
  assert.equal(marketWheelAngle(null,9),-6*Math.PI);
 });
+
+test('le nouveau seuil ne rétrécit pas le passage et masque le jour du linteau',async()=>{
+ const {attachMarketJunction}=await import('../dist/m02bis-market-junction.js');
+ const model=new T.Group();
+ const junction=attachMarketJunction(T,model);model.updateMatrixWorld(true);
+ assert.ok(junction.group.children.length<=13);
+ for(const z of [90.69,91.08,92,92.88,93.22])for(const y of [.072,.45,1.35,1.85,2.31]){
+  const ray=new T.Raycaster(new T.Vector3(14,y,z),new T.Vector3(-1,0,0),0,4.36);
+  assert.equal(ray.intersectObject(junction.group,true).length,0,[y,z]);
+ }
+ for(const z of [89.65,89.79,89.93])for(const y of [3.22,4.68,6.25]){
+  const ray=new T.Raycaster(new T.Vector3(10.3,y,z),new T.Vector3(1,0,0),0,3.3);
+  assert.ok(ray.intersectObject(junction.group,true).length,[y,z]);
+ }
+ for(const [gate,loaded,expected] of [[0,false,'closed'],[1,false,'closed'],[.93,true,'opening'],[.97,true,'open'],[0,true,'closed']]){
+  junction.setGate(gate,loaded);assert.equal(junction.phase,expected);
+ }
+});

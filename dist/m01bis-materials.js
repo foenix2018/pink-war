@@ -10,6 +10,9 @@ export const M01BIS_MATERIAL_PROFILES=Object.freeze({
   coated:{maps:cc('rusty_painted_metal'),tint:0x626e76,repeat:1.32,rough:.88,relief:.33},
   redSteel:{maps:['vesper-paint_diff_512.jpg','rusty_painted_metal_normal_512.jpg','rusty_painted_metal_rough_512.jpg'],tint:0xa64e56,repeat:1.61,rough:.86,relief:.28},
   brushed:{maps:['vesper-steel_diff_512.jpg','rusty_painted_metal_normal_512.jpg','rusty_painted_metal_rough_512.jpg'],tint:0x989d9a,repeat:1.49,rough:.72,relief:.14},
+  clinicResin:{maps:cc('concrete_floor'),tint:0x71899a,repeat:.81,rough:.84,relief:.18},
+  towerConcrete:{maps:cc('concrete_floor'),tint:0x85939d,repeat:.73,rough:.69,relief:.16},
+  vaultConcrete:{maps:cc('concrete_floor'),tint:0x64757c,repeat:.92,rough:.81,relief:.17},
   tile:{maps:ligne9('worn_tile_floor'),tint:0xc5c7be,repeat:1,rough:.91,relief:.29},
   wood:{made:'wood',tint:0xd3b298,repeat:1.34,rough:.87,relief:.39},
   paper:{made:'paper',tint:0xf0d6aa,repeat:2.5,rough:.99,relief:.14},
@@ -24,6 +27,9 @@ export function m01bisSurfaceFamily(name){
   if(/^Jaune sécurité/.test(name))return 'brushed';
   if(/^Acier peint/.test(name))return 'redSteel';
   if(/^Acier brossé/.test(name))return 'brushed';
+  if(/^Résine minérale · sol continu des Épars/.test(name))return 'clinicResin';
+  if(name==='Carrelage technique · granit de la tour')return 'towerConcrete';
+  if(name==='Carrelage technique · dalles de salle serveur')return 'vaultConcrete';
   if(/^Carrelage/.test(name))return 'tile';
   if(/^Bois/.test(name))return 'wood';
   if(/^Papier/.test(name))return 'paper';
@@ -61,7 +67,7 @@ function originalSurface(T,kind){
   return [alb,nor,rough].map(canvas=>new T.CanvasTexture(canvas));
 }
 const loaderTextures = new WeakMap();
-export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(), low=false}={}){
+export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(),low=false,allowApply=()=>true}={}){
   if(!loaderTextures.has(loader))loaderTextures.set(loader,new Map());
   const cache=loaderTextures.get(loader),assignments=new Map(),assigned=new Set();
   const texture=(file,repeat)=>{
@@ -94,7 +100,7 @@ export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(), low=
     }
     else maps=await Promise.all(spec.maps.map(file=>texture(file,spec.repeat)));
     const [diff,normal,rough]=maps;
-    if(!(diff||normal||rough))return;
+    if(!allowApply()||!(diff||normal||rough))return;
     result.bound++;
     for(const m of materials){
       if(diff){
@@ -102,6 +108,10 @@ export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(), low=
         const tint=m.name.startsWith('Brique sombre · gris charbon')?0x878a93:
           m.name.startsWith('Brique sombre · quartier anthracite')?0x7d8590:
           m.name.startsWith('Béton gris · quartier érodé')?0x8e979b:
+          m.name.startsWith('Brique sombre · ancienne messagerie')?0xb47d65:
+          m.name.startsWith('Brique sombre · atelier sombre')?0x777d85:
+          m.name.startsWith('Béton gris · immeuble sur le carrefour')?0xbab1a1:
+          m.name.startsWith('Béton gris · revêtement de la conciergerie')?0x81979c:
           m.name.startsWith('Jaune sécurité · marquage')?0xa78b49:
           m.name.startsWith('Jaune sécurité')?0xf5c54d:
           m.name.startsWith('Acier thermolaqué · tôle charbon')?0x525a63:spec.tint;

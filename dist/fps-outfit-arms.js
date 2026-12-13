@@ -23,11 +23,23 @@ export function forearmFrame(T,wrist,elbowDirection,indexRoot,thumbRoot,left=fal
   return new T.Matrix4().makeBasis(e1,e2,e3).setPosition(wrist);
 }
 
-export function dressFPSArms(T,gun,model,profile,{loadHeroTexture,load}={}){
+// Bind points of the canonical shared RLH rig. Rebuilt FPS scenes can fit the exact
+// pieces without fetching/decompressing the full third-person body just to get these eight points.
+const REBUILT_ARMS_BIND={
+  RightHand:[.3217506,1.0049699,-.0302294],RightForeArm:[.2673818,1.2583227,.0432317],
+  RightHandIndex1:[.3245071,.8917912,-.0221229],RightHandThumb1:[.3253913,.9592626,-.0540105],
+  LeftHand:[-.3217514,1.0049699,-.0267011],LeftForeArm:[-.2673826,1.2583227,.0441632],
+  LeftHandIndex1:[-.326962,.9114098,-.0186128],LeftHandThumb1:[-.3242561,.9605539,-.0459309],
+};
+export const dressRebuiltFPSArms=(T,gun,profile,options={})=>dressFPSArms(T,gun,null,profile,{...options,bindAt:n=>REBUILT_ARMS_BIND[n]?new T.Vector3(...REBUILT_ARMS_BIND[n]):null});
+
+export function dressFPSArms(T,gun,model,profile,{loadHeroTexture,load,bindAt}={}){
   const hand=gun.userData.hand,support=gun.userData.support;
-  if(!hand?.userData.rig||!model?.actor)return null;
-  const actor=model.actor,names=actor.bones.map(b=>b.name);
-  const bindAt=n=>{const i=names.indexOf('mixamorig'+n);return i<0?null:new T.Vector3().setFromMatrixPosition(new T.Matrix4().fromArray(actor.data.bones[i].inverse).invert());};
+  if(!hand?.userData.rig||!bindAt&&!model?.actor)return null;
+  if(!bindAt){
+    const actor=model.actor,names=actor.bones.map(b=>b.name);
+    bindAt=n=>{const i=names.indexOf('mixamorig'+n);return i<0?null:new T.Vector3().setFromMatrixPosition(new T.Matrix4().fromArray(actor.data.bones[i].inverse).invert());};
+  }
   const texture=loadHeroTexture?(name,srgb=true)=>loadHeroTexture(BASE+name,{srgb}):(name,srgb=true)=>{
     if(!textures.has(name))textures.set(name,new Promise((resolve,reject)=>new T.TextureLoader().load(BASE+name,t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;resolve(t);},undefined,reject)));
     return textures.get(name);};

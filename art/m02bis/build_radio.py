@@ -59,6 +59,12 @@ radio_work=mat('Radio · diffuseur du plan de travail',(.82,.88,.86),.51,0,1.95)
 wire=mat('Gaine rouge oxyde · alimentation',(.32,.048,.035),.74)
 wire_return=mat('Gaine bleue pétrole · retour',(.052,.15,.23),.74)
 wood=mat('Bois · vieux stratifié de dispensaire',(.22,.15,.09),.83)
+enamel=mat('Tôle de maintenance vert ardoise',(.135,.21,.205),.62,.26)
+linen_dark=mat('Feutre absorbant du poste radio',(.122,.159,.148),.97)
+wire_braid=mat('Tressage de casque',(.035,.047,.045),.92)
+meter_back=mat('Fond mat de cadran électrique',(.62,.54,.35),.78)
+meter_needle=mat('Aiguille oxydée du cadran',(.32,.058,.037),.63)
+charge_light=mat('Radio · voyant de banc',(.28,.61,.41),.47,0,1.20)
 def slab(x,z,w,d,m):box('Dalle continue',x,-.128,z,w,.258,d,m,.007)
 def tube(name,ps,r,m,n=8):
  for a,b in zip(ps,ps[1:]):bar(name,a,b,r,m,n)
@@ -95,6 +101,12 @@ for x in [28.26,39.73]:
 for x in [30.07,36.64]:
  box('Renfort traversant du plafond',x,3.04,85,.28,.22,9.64,fer,.016)
  for z in [82,86.40,89.25]:box('Boulonnage de traverse',x,2.921,z,.19,.07,.29,steel,.012)
+# Lamp seated in two corbels into the service wall, above the battery bank.
+for z in [87.06,87.82]:
+ bar('Bras mural du luminaire du banc',(28.139,2.407,z),(29.25,2.407,z),.032,steel,7)
+ box('Platine du luminaire contre le mur',28.14,2.405,z,.109,.173,.181,fer,.018)
+box('Capot étanche du luminaire de maintenance',29.25,2.37,87.44,.24,1.0*.129,1.13,fer,.025)
+box('Diffuseur de maintenance du banc',29.25,2.299,87.44,.183,.017,.94,radio_work,.01)
 # Recharge manuelle : cartouches prises en série, câbles fixés et isolés.
 for x in [29.63,30.85]:
  for z in [86.85,87.99]:
@@ -109,6 +121,32 @@ for j in range(4):
  box('Étiquette papier d’entretien',x,1.03,z+.203,.233,.123,.014,paper,.003)
  if j:
   tube('Pont de batterie posé',[(x-.18,1.226,z),(x-.42,1.31,z+.1),(x-.55,1.23,z+.12)],.026,rubber)
+# The backup batteries are held in a welded cradle with a protected meter.
+for x in [29.59,30.88]:
+ for z in [86.87,87.97]:
+  box('Pied ancré du banc',x,.031,z,.209,.061,.17,steel,.016)
+ for y in [.21,.43]:
+  bar('Entretoise du berceau batterie',(x,y,86.81),(x,y,88.02),.034,enamel,6)
+for z in [86.82,87.97]:
+ for y in [.29,.50]:
+  bar('Renfort transversal du banc',(29.57,y,z),(30.89,y,z),.029,enamel,6)
+box('Coffret de protection sous la borne',30.42,.563,87.42,.65,.345,.57,enamel,.026)
+for x in [29.86,30.48]:
+ box('Étrier supérieur des deux batteries',x,1.167,87.37,.157,.052,1.20,steel,.012)
+for z in [86.97,87.87]:
+ bar('Passe-câble protégé du berceau',(29.60,.91,z),(30.34,.91,z),.030,rubber,8)
+box('Cadran protégé sur la rive du banc',31.02,.985,87.87,.151,.239,.279,enamel,.023)
+box('Joint du cadran',31.101,.985,87.87,.027,.161,.218,rubber,.012)
+box('Cadran ambré en retrait',31.118,.985,87.87,.012,.123,.179,meter_back,.009)
+for j in range(7):
+ ang=math.pi*(.18+j*.105)
+ a=(31.126,.95+.064*math.sin(ang),87.87+.074*math.cos(ang))
+ b=(31.126,.95+.079*math.sin(ang),87.87+.089*math.cos(ang))
+ bar('Graduation du cadran',a,b,.0025,fer,5)
+bar('Aiguille du cadran fixe',(31.128,.951,87.867),(31.128,.986,87.929),.004,meter_needle,6)
+zone='RadioCharge02'
+box('Voyant protégé · branchement assis',31.109,.852,87.86,.022,.035,.067,charge_light,.008)
+zone='Radio02'
 box('Prise accessible près du banc',31.041,1.013,87.44,.15,.23,.27,steel,.023)
 box('Manchon de prise',31.119,1.013,87.44,.041,.087,.094,fer,.012)
 zone='Plug02'
@@ -163,6 +201,22 @@ for x,z,angle in [(30.68,82.004,-.18),(33.29,82.035,.13)]:
  for j in range(3):
   box('Page en carton du carnet de trafic',x,.986+j*.010,z,.36,.011,.217,paper,.003)
  bar('Reliure tressée du carnet',(x-.15,1.017,z-.114),(x+.15,1.017,z-.114),.016,cloth,8)
+# Closed headset resting on a low stand and held by the shape, not floating.
+xx,zz=30.56,81.89
+box('Socle du support de casque',xx,.988,zz,.301,.02,.276,enamel,.011)
+bar('Montant du support de casque',(xx,1.0,zz),(xx,1.225,zz),.027,steel,8)
+tube('Arceau souple du casque',[(xx+.119*math.cos(j*math.pi/12),1.132+.126*math.sin(j*math.pi/12),zz) for j in range(13)],.018,wire_braid,7)
+for dx in [-.12,.12]:
+ bar('Coque et coussinet du casque',(xx+dx-.032,1.113,zz),(xx+dx+.032,1.113,zz),.063,rubber,12)
+ bar('Garniture externe du casque',(xx+dx-.041,1.114,zz),(xx+dx+.041,1.114,zz),.045,enamel,12)
+tube('Cordon de casque vers le poste',[(xx+.12,1.065,zz),(xx+.13,1.010,zz+.066),(xx+.26,.993,zz+.19),(xx+.39,.993,zz+.22),(31.04,1.102,82.066)],.010,wire_braid,6)
+# Main anti-vibration spine clips into the wall and supports the rear fixtures.
+box('Dosseret de distribution câblée',32.15,1.34,80.196,3.94,.83,.143,enamel,.024)
+for x in [30.61,31.43,32.15,32.95,33.66]:
+ box('Trappe vissée de dosseret',x,1.362,80.283,.623,.64,.055,linen_dark,.017)
+ for y in [1.12,1.60]:
+  bar('Fixation de dosseret',(x-.234,y,80.306),(x-.234,y,80.324),.019,steel,7)
+ tube('Boucle raccordée au rail',[(x,1.18,80.326),(x,1.036,80.354),(x+.063,.986,80.57),(x+.063,.986,81.23)],.019,wire_return,7)
 # Plan de travail : source identifiée, abat-jour et deux entretoises.
 box('Capot rigide de l’éclairage d’établi',32.07,2.528,80.91,2.18,.136,.292,fer,.025)
 for x in [31.202,32.938]:
@@ -182,6 +236,9 @@ zone='Radio02'
 for x in [32,34.35,36.70]:
  for y in [1.73,2.17]:
   box('Étagère au fond du poste',x,y,80.38,2.05,.076,.57,steel,.014)
+  for xx in [x-.74,x+.74]:
+   box('Équerre plaquée au voile',xx,y-.125,80.164,.092,.243,.058,fer,.010)
+   bar('Contreventement d’étagère',(xx,y-.235,80.184),(xx,y-.040,80.618),.023,fer,7)
   for k in range(4):
    xx=x-.69+k*.44
    box('Boîtier de pièces de rechange',xx,y+.138,80.33,.34,.188,.31,plast if k%2 else rust,.022)

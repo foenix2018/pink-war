@@ -38,6 +38,7 @@ steel=mat('Acier brossé · inox d’hôpital',(.236,.265,.255),.48,.67)
 fer=mat('Acier thermolaqué · portiques',(.060,.078,.084),.60,.53)
 rust=mat('Métal nu rouille · conduites',(.23,.135,.075),.76,.41)
 cer=mat('Carrelage technique · faïence du dispensaire',(.35,.422,.406),.62)
+resin=mat('Résine minérale · sol continu des Épars',(.31,.36,.33),.81)
 plast=mat('Résine technique vert-de-gris',(.094,.22,.21),.56)
 greige=mat('Enduit minéral du dispensaire',(.52,.56,.52),.92)
 cloth=mat('Tissu effiloché · matelas civil',(.382,.423,.389),.87)
@@ -55,6 +56,12 @@ glass.surface_render_method='BLENDED'
 glass.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.31
 paper=mat('Papier jauni · registre',(.63,.51,.34),.87)
 wood=mat('Bois · vieux stratifié de dispensaire',(.22,.15,.09),.83)
+stitch=mat('Couture du linge de soins',(.38,.47,.42),.94)
+ink=mat('Encre mate · registre',(.065,.092,.084),.89)
+page=mat('Papier plié · registre ouvert',(.69,.61,.43),.91)
+clinic_amber=mat('Diffuseur opalin · poste de garde',(.92,.73,.47),.44,0,1.42)
+tin=mat('Flacons ambrés · dispensaire',(.25,.127,.046),.42)
+hygiene=mat('Céramique émaillée · zone de lavage',(.44,.55,.49),.57)
 def slab(x,z,w,d,m):box('Dalle continue',x,-.128,z,w,.258,d,m,.007)
 def tube(name,ps,r,m,n=8):
  for a,b in zip(ps,ps[1:]):bar(name,a,b,r,m,n)
@@ -72,7 +79,7 @@ def wax(x,y,z,w,h,d,m):
  o=obj('Coussin textile galbé',verts,[(0,1,2,3),(7,6,5,4),(4,5,1,0),(5,6,2,1),(6,7,3,2),(7,4,0,3)],m)
  b=o.modifiers.new('Rembourrage','BEVEL');b.width=.065;b.segments=2
 # Floor and walls follow M02: cab at x40–46, corridor x12–40 z90–94, clinic x12–28 z80–90.
-slab(43,92,6,8,seuil);slab(26,92,28,4,seuil);slab(20,85,16,10,cer)
+slab(43,92,6,8,seuil);slab(26,92,28,4,seuil);slab(20,85,16,10,resin)
 for z in [88,96]:box('Paroi épaisse de gaine de monte-charge',43,1.8,z,6.12,3.6,.27,beton,.018)
 box('Paroi arrière de cabine',46,1.8,92,.31,3.6,8.2,fer,.04)
 box('Plafond et traverses de l’ascenseur',43,3.18,92,6.16,.22,8.21,fer,.033)
@@ -146,9 +153,28 @@ for z in [80.16,89.87]:
  for x in (13.7,16.3,18.6,21.52,24.32,26.5):
   if z>85 and 18.4<x<21.6:continue
   box('Liseré de faïence à joints',x,.69,z,2.43,1.30,.06,cer,.008)
+# Twin fixed luminaires in the centre, with an actual housing flush to the soffit.
+for x,z in [(17.22,85.48),(22.91,85.48)]:
+ box('Suspente et boîtier au plafond',x,3.21,z,.28,.16,.28,fer,.022)
+ lamp(x,3.075,z,white)
 for x in [13.4,26.6]:
  for z in [82.45,86.2,88.65]:
   lamp(x,3.12,z,white,'z')
+def folded_linen(x,z,i):
+ # Top and overhanging fabric share one curved skin instead of a filled cuboid.
+ def pt(u,t):
+  a=(u-.5)*.81; b=(t-.5)*.86
+  yy=.77 + .023*math.sin(12*t+i)*math.sin(u*math.pi) + .014*math.cos(u*25+t*7+i)
+  drop=max(0,(abs(a)-.29)/.115)
+  return (x+a+.014*math.sin(t*7+i),yy-.137*(drop**1.65),z+.43+b+.028*math.sin(u*6+i))
+ n,m=13,13
+ verts=[v(*pt(j/n,k/m)) for k in range(m+1) for j in range(n+1)]
+ faces=[(q,q+n+1,q+n+2,q+1) for k in range(m) for j in range(n) for q in (k*(n+1)+j,)]
+ o=obj('Couverture ; pli et tombé irrégulier',verts,faces,blankets[i%3])
+ for face in o.data.polygons:face.use_smooth=True
+ o.modifiers.new('Épaisseur du textile','SOLIDIFY').thickness=.009
+ for uu in [.054,.946]:
+  tube('Couture latérale du linge',[(a,y+.008,c) for a,y,c in [pt(uu,k/10) for k in range(11)]],.004,stitch,5)
 def bed(x,z,i):
  for xx in [x-.32,x+.32]:
   tube('Châssis tubulaire de lit',[(xx,.22,z-.89),(xx,.57,z-.89),(xx,.61,z+.88),(xx,.24,z+.88)],.037,steel)
@@ -159,9 +185,13 @@ def bed(x,z,i):
  box('Plateau de lit embouti',x,.535,z,.86,.077,1.96,plast,.039)
  wax(x,.65,z,.84,.19,1.94,cloth)
  wax(x,.782,z-.68,.61,.144,.34,linen)
- wax(x,.756,z+.55,.80,.060,.65,blankets[i%3])
+ folded_linen(x,z,i)
  box('Tablette de chevet à tiroir',x+.81,.40,z-.75,.40,.73,.46,fer,.039)
  bar('Poignée de tablette',(x+.71,.53,z-.49),(x+.91,.53,z-.49),.022,steel)
+ if i in (0,2,4):
+  bar('Flacon de soin · corps',(x+.75,.771,z-.76),(x+.75,.889,z-.76),.049,tin,10)
+  bar('Flacon de soin · bouchon',(x+.75,.889,z-.76),(x+.75,.928,z-.76),.033,fer,9)
+  box('Sachet de compresse fermé',x+.90,.79,z-.70,.107,.041,.108,linen,.016)
  if i%2==0:
   xx=x-.57;zz=z-.85
   bar('Potence inox',(xx,.07,zz),(xx,1.97,zz),.022,steel)
@@ -175,10 +205,22 @@ for x in [21.37,22.63]:
 for y in [.28,.48,.66]:
  box('Bureau · tiroir',22.4,y,83.88,.34,.157,.18,steel,.016)
  bar('Bureau · poignée',(22.29,y,84.006),(22.55,y,84.006),.022,fer)
-box('Registre · couverture',22,.884,83.81,.28,.031,.32,plast,.007)
-box('Registre · cahier cousu',22,.901,83.81,.257,.027,.297,paper,.008)
-for i in range(7):
- box('Registre · ligne imprimée',22,.917,83.71+i*.026,.183,.002,.006,fer,.0008)
+# Book opens flat towards the player. The existing interaction remains at the desk.
+box('Registre ouvert · couverture en toile',22,.874,83.76,.481,.026,.338,plast,.011)
+for sign in [-1,1]:
+ corners=[(22+sign*u,.906+.017*math.sin(u*16.8),z) for u in [.006,.049,.112,.166,.226] for z in [83.607,83.913]]
+ o=obj('Registre · cahier courbé',[v(*c) for c in corners],[(j*2,j*2+2,j*2+3,j*2+1) if sign<0 else (j*2+1,j*2+3,j*2+2,j*2) for j in range(4)],page)
+ o.modifiers.new('Tranche cousue','SOLIDIFY').thickness=.025
+ for i in range(7):
+  pts=[(22+sign*u,.913+.017*math.sin(u*16.8),83.657+i*.032) for u in [.041,.071,.106,.147,.179+(.021 if i%3==0 else 0)]]
+  tube('Registre · lignes manuscrites',pts,.0019,ink,4)
+bar('Registre · couture du dos',(22,.912,83.608),(22,.912,83.915),.009,paper,8)
+box('Lampe de bureau · socle pesant',22.58,.877,83.39,.246,.049,.226,fer,.025)
+tube('Lampe de bureau · col cintré',[(22.58,.903,83.39),(22.58,1.19,83.39),(22.53,1.35,83.41),(22.40,1.39,83.48),(22.29,1.37,83.52)],.021,steel,10)
+box('Lampe de bureau · capot',22.28,1.335,83.57,.289,.116,.176,fer,.035)
+box('Lampe de bureau · verre dépoli',22.28,1.278,83.57,.223,.022,.118,clinic_amber,.016)
+box('Boîte à fiches partiellement ouverte',21.46,.918,83.38,.257,.134,.198,fer,.013)
+for j in range(5):box('Fiche Bristol rangée',21.38+j*.041,1.001+(.015 if j%2 else 0),83.38,.015,.15,.161,paper,.003)
 for z in [81.57,83.14,84.76]:
  box('Armoire médicale · fond et portes',27.64,1.08,z,.59,2.10,1.18,plast,.041)
  for zo in [-.29,.29]:
@@ -219,6 +261,17 @@ for x in [15.59,17.79,24.76]:
   ps.extend([v(u,2.31,zz),v(u,.72+.026*math.cos(j*.8),zz)])
  obj('Rideau textile en plis',ps,[(2*j,2*j+1,2*j+3,2*j+2) for j in range(16)],curtain)
  for j in range(9):bar('Fixation de toile',(x,2.32,80.57+j*.13),(x,2.375,80.57+j*.13),.011,steel,5)
+# Splashback belongs to the wash station, not the whole room.
+for row in range(3):
+ for col in range(7):
+  xx=21.14+col*.366+(.057 if row%2 else 0)
+  box('Crédence émaillée et joints creux',xx,1.31+row*.153,80.151,.354,.143,.044,hygiene,.005)
+# The rear part of the ward has its own wall-mounted service rail.
+for a,b in [(13.33,15.10),(15.66,17.41),(17.83,19.76),(24.69,26.72)]:
+ box('Goulotte de chevet ancrée au voile',(a+b)*.5,1.56,80.19,b-a,.145,.12,fer,.024)
+ for xx in (a+.16,b-.16):
+  box('Platine démontable de goulotte',xx,1.56,80.266,.169,.108,.042,steel,.016)
+  for dy in [-.025,.025]:bar('Prise de service', (xx-.027,1.56+dy,80.286),(xx+.027,1.56+dy,80.286),.008,fer,6)
 # Point d'eau fuit sous une tablette et garde les conduites visibles.
 box('Module évier · platine contre cloison',22.26,.78,80.41,2.34,.73,.60,plast,.041)
 box('Évier inox · plan embouti',22.26,1.16,80.45,2.39,.10,.65,steel,.029)

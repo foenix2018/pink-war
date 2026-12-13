@@ -25,9 +25,14 @@ test('canon initial reinforcements, 50 seconds and all waves, then the final cho
  assert.equal(E.useDock(p),false); E.game.enemies=[];
  assert.ok(E.useDock(p));const base=E.game.time;assert.equal(E.hold.total,50);
  const step=n=>{E.game.time=base+n;E.update({x:12,z:-81,y:0,yaw:0},.016,false,()=>({origin:{x:12,y:1.6,z:-81},direction:{x:1,y:0,z:0}}));};
- for(const [t,i] of [[3,1],[20,2],[34,3]]){
-  step(t+.01);step(t+3.45);assert.ok(E.game.enemies.some(e=>e.extension==='quai'+i));if(i<3)E.game.enemies=[];
- }
+ step(3.01);
+ assert.equal(E.game.activePortals.length,2,'les deux arrivées du premier front restent visibles');
+ step(6.45);
+ for(const i of [1,2])assert.equal(E.game.enemies.filter(e=>e.extension==='quai'+i).length,3);
+ step(8.7);assert.equal(E.game.activePortals.length,0);
+ E.game.enemies=[];step(20.1);assert.equal(E.game.enemies.length,0,'aucun mini-renfort au milieu du premier front');
+ step(34.01);assert.equal(E.game.activePortals.length,1);
+ step(37.45);assert.equal(E.game.enemies.filter(e=>e.extension==='quai3').length,3);
  step(50.01);assert.ok(opened);assert.equal(final,0);assert.equal(stage,20);
  E.game.enemies=[];step(51);assert.equal(final,1);
 });

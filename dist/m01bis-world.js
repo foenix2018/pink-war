@@ -1,7 +1,21 @@
+import {M01_EDGE_COLLIDERS} from './m01bis-edge-plan.js';
+import {N1_WALL_REPAIR} from './m01bis-collision-repair.js';
+import {A3_FITOUT_FOOTPRINTS} from './m01bis-a3-fitout-plan.js';
+import {VIADUC_SERVICE_FOOTPRINTS} from './m01bis-viaduc-service-plan.js';
+import {WEST_CURTAIN_FOOTPRINTS} from './m01bis-perimeter-plan.js';
+import {COLLAPSE_FOOTPRINTS} from './m01bis-collapse-plan.js';
+import {SHOP_FOOTPRINTS} from './m01bis-shop-plan.js';
+import {ANNEX_CARE_FOOTPRINTS} from './m01bis-annex-care-plan.js';
+import {STATION_ROOM_COLLIDERS} from './m01bis-station-rooms-plan.js';
+import {INFRA_FOOTPRINTS} from './m01bis-civil-infra-plan.js';
+import {YARD_EVAC,STREET_EVAC,HANGAR_EVAC} from './m01bis-lived-in-plan.js';
 import {CC0_VEHICLES} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
 // Canonical order, new coordinates. These are metre-scale gameplay footprints of the new Blender scene.
 export const START=Object.freeze({x:-2.1,z:19.1,yaw:-.06});
 export const COLLIDERS=Object.freeze([
+  ...YARD_EVAC,...HANGAR_EVAC,
+  ...INFRA_FOOTPRINTS.yard,...INFRA_FOOTPRINTS.hangar,
+  ...STATION_ROOM_COLLIDERS,...M01_EDGE_COLLIDERS.station,
   [-18.1,10.1,.19,15.25],[18.1,10.1,.19,15.25],[0,25.9,18.2,.225],
   [-10.9,2.84,9.1,.325],[10.9,2.84,9.1,.325],[-3,2.75,1.55,.43],[3,2.75,1.55,.43],
   [-14.4,-4.95,.18,8.2],[14.4,-4.95,.18,8.2],[-7.99,-13,6.52,.185],[7.99,-13,6.52,.185],
@@ -53,6 +67,9 @@ export const OPENING=[
 ];
 export const SHUTTER_STAGE=6;
 const RESCUE_PROPS=Object.freeze([
+ ...N1_WALL_REPAIR.street,...M01_EDGE_COLLIDERS.street,
+ ...INFRA_FOOTPRINTS.street,
+ ...STREET_EVAC,
  CC0_VEHICLES.wreck.footprint, // épave en bord de chaussée
  [24.44,-48.80,.46,.54],[31.42,-48.80,.46,.54],CC0_VEHICLES.ambulance.footprint,[25.2,-44.75,.72,.44],[24.12,-45.42,.72,.44],
  [38.4,-45.73,.72,.44],[48,-37.45,.72,.44],
@@ -69,6 +86,9 @@ export const WEST_GATE_Z=-63.63;
 export const VIADUCT_STAGE=14;
 export const VIADUCT_WRECK=Object.freeze({asset:'wrecked-sedan',footprint:[66.5,-94.55,2.13,1.32],yaw:-Math.PI/2,y:.022});
 const VIADUCT_PROPS=Object.freeze([
+ ...N1_WALL_REPAIR.viaduct,...M01_EDGE_COLLIDERS.bridge,
+ ...VIADUC_SERVICE_FOOTPRINTS,
+ ...INFRA_FOOTPRINTS.viaduct,
  [74.4,-86.12,3.51,3.37],[74.55,-89.90,3.90,.12],[74.55,-82.33,3.90,.12],
  [60.3,-94.8,1.38,1],[68.5,-93.32,1.38,1],[76.7,-91.76,1.38,1],[58.4,-75.1,1.38,1],
  [67.8,-76.83,1.38,1],[76.7,-79.01,1.38,1],
@@ -79,7 +99,7 @@ const VIADUCT_PROPS=Object.freeze([
  VIADUCT_WRECK.footprint
 ]);
 function bridgeOccupancy(x,z,r){
- if(x<=55.1)return z>-88.79+r&&z<-85.84-r;
+ if(x<=55.1)return z>-88.79+r&&z<-85.84-r&&!M01_EDGE_COLLIDERS.bridge.some(p=>hitsFootprint(x,z,r,p));
  return x<85.39-r&&z>-97.67+r&&z<-74.55-r&&!VIADUCT_PROPS.some(p=>hitsFootprint(x,z,r,p));
 }
 export const A3_STAGE=16;
@@ -87,6 +107,7 @@ export function terraceHeight(x){
  return x<=86.4?0.018:0.018+4.782*Math.min(1,(x-86.4)/20);
 }
 const A3_PROPS=Object.freeze([
+ ...A3_FITOUT_FOOTPRINTS,...M01_EDGE_COLLIDERS.a3,
  [109.34,-94.1,.39,.27],[110.26,-94.34,.43,.27],[112.51,-94.59,.36,.27],
  [123.01,-95.6,.43,.27],[123.98,-96.38,.36,.27],
  [109.84,-92.96,.07,.07],[113.68,-92.96,.07,.07],
@@ -109,6 +130,8 @@ export function archiveSeconds(remaining,elapsed){
  return Math.max(0,Math.min(ARCHIVE_COPY_DURATION,remaining)-Math.max(0,elapsed));
 }
 const ARCHIVE_PROPS=Object.freeze([
+ ...N1_WALL_REPAIR.archive,
+ ...[
  [111.64,-55.55,.37,6.70],[125.99,-54.35,.52,8.35],
  [115.36,-59.70,1.35,.69],[117.07,-59.68,.255,.27],[115.54,-58.65,.25,.27],
  [122.49,-44.67,1.42,.66],[123.27,-45.93,.245,.27],
@@ -116,7 +139,8 @@ const ARCHIVE_PROPS=Object.freeze([
  [125.17,-51.41,.50,.50],[113.11,-48.35,.59,.59],[126.03,-45.60,.46,.46],
  [118.32,-44.47,.40,.40],[124.9,-63.28,.41,.41],
  [115.04,-53.62,.76,1.26],[123.51,-57.42,.76,1.26],[122.94,-49.73,.76,1.26],[114.76,-46.8,.76,1.26]
-].map(([x,z,hx,hz])=>[238.30-x,z,hx,hz]));
+].map(([x,z,hx,hz])=>[238.30-x,z,hx,hz])
+]);
 export const BIS_ARCHIVE_BALLISTICS=Object.freeze([
  [111.04,-53.55,.18,12.12],[127.35,-53.55,.18,12.12],
  [114.06,-65.35,3.04,.18],[123.70,-65.35,3.68,.18],
@@ -147,11 +171,15 @@ function archiveOccupancy(x,z,r,door,greenhouse,liftGate){
  return x>111.04+r&&x<127.35-r&&z<-41.86-r&&!ARCHIVE_PROPS.some(p=>hitsFootprint(x,z,r,p));
 }
 const WEST_STOCK=Object.freeze([
+ ...SHOP_FOOTPRINTS,
  [21.97,-68.42,.37,.98],[21.97,-71.18,.37,.98],[21.97,-73.9,.37,.98],
  [23.35,-74.18,.61,.54],[24.61,-74.18,.61,.54],
  [24.80,-72.19,1.30,.55],[23.12,-71.58,.42,.40],[30.94,-73.63,.66,.42],
 ]);
 const WEST_STREET=Object.freeze([
+ ...N1_WALL_REPAIR.island,...M01_EDGE_COLLIDERS.west,
+ ...WEST_CURTAIN_FOOTPRINTS,
+ ...COLLAPSE_FOOTPRINTS,
  ...[[29.3,-82.5],[30.95,-82.5],[32.61,-82.5],[17.65,-86.35],[46.2,-90.84],[47.86,-90.84]].map(([x,z])=>[x,z,.80,.41]),
  [34.3,-86.4,.35,.29],[44.59,-89.05,.35,.29],
  [27.3,-81.9,.13,.13],[39.45,-87.29,.13,.13],[46.57,-88.8,.13,.13],
@@ -165,6 +193,7 @@ function westOccupancy(x,z,r){
  return x>16.87+r&&x<52.49-r&&z>-96.08+r&&!WEST_STREET.some(p=>hitsFootprint(x,z,r,p));
 }
 const ANNEX_PROPS=Object.freeze([
+ ...ANNEX_CARE_FOOTPRINTS,
  [24.32,-55.38,1.43,.52],[24.12,-56.53,1.77,.21],
  [32.22,-56.77,.43,.98],[32.28,-60,.43,.98],[24.1,-61.17,.43,.98],
  [30.82,-56.52,.24,.27],[30.75,-59.82,.24,.27],[25.41,-61.30,.24,.27],
@@ -218,6 +247,20 @@ export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=fal
    const dx=Math.max(0,Math.abs(x-cx)-hx),dz=Math.max(0,Math.abs(z-cz)-hz);
    return dx*dx+dz*dz<r*r;
  });
+}
+// A checkpoint made before a wall repair may sit just inside the new footprint.
+// Project back to the nearest point in the same sector; do not reset campaign progress.
+export function recoverStationPosition(x,z,...flags){
+ if(canOccupy(x,z,.29,...flags))return {x,z};
+ const sector=(x,z)=>x>106.2&&z>=-86.5?6:x>=85.1&&z<-75?5:x>=52.2&&z<-74.8?4:z<=-63.89?3:x>=21.6&&z<-49.3?2:x>12.74&&z<-31?1:0;
+ const prior=sector(x,z);
+ for(let d=.12;d<=4.2;d+=.12){
+  for(let i=0;i<32;i++){
+   const a=i*Math.PI/16,u=x+Math.cos(a)*d,v=z+Math.sin(a)*d;
+   if(sector(u,v)===prior&&canOccupy(u,v,.29,...flags))return {x:u,z:v};
+  }
+ }
+ return null;
 }
 export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false,a3Open=false,archiveOpen=false,archiveDoor=false,greenhouse=false,liftGate=false){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.14));

@@ -16,7 +16,9 @@ room('Salon',0,['bouquet',-.11,-1.92,.49],['rayonnage',-3.98,-7.55,0,L],['banque
 room('Entraînement',0,['banquette',-9.22,5.07],['linge',-9.6,5.07,.605],['gourde',-8.77,5.07,.605],['secours',-10.34,10.54,.53,L,.75]);
 room('Équipement',0,['vestes',7.9,-4.55,0,B],['sac-rose',6.08,-4.56,0,B],['sac-bleu',6.68,-4.59,0,3]);
 room('Armurerie',0,['reserve',10.27,-1.53,0,R],['transit',9.4,-2.38,0,R]);
-room('Atelier',0,['banquette',8.83,4.26],['transit',8.47,4.26,.605],['secours',9.17,4.26,.605],['touret',10.04,5.1],['transit',7.28,4.52]);
+// Leave the relocated workbench and its approach clear. The redundant bench
+// and its loose crates have their own placements in the other refuge rooms.
+room('Atelier',0,['touret',10.04,5.10]);
 room('Commandement',0,['fiches',-23.86,-2.83,0,B],['rayonnage',-26.25,-8.71,0,L],
  ['retours',-21.42,-8.75,0,.2],['vestes',-13.28,-2.83,0,B],['sac-kaki',-14.65,-2.89,0,B]);
 room('Infirmerie',0,['soins',13,-8.33,0,.23],['soins',17.27,-8.12,0,-.31],['secours',21.52,-9.43],

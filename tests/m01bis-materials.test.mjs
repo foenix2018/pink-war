@@ -12,7 +12,8 @@ test('Blender station separates masonry, pavement, paint, metal and interior fin
    .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
  const names=new Set();scene.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])names.add(m.name);});
  const families=new Set([...names].map(m01bisSurfaceFamily).filter(Boolean));
- assert.deepEqual([...families].sort(),Object.keys(M01BIS_MATERIAL_PROFILES).sort());
+ // The library is shared with chapter 2; its three bespoke floors do not belong in the station.
+ assert.deepEqual([...families].sort(),['brick','brushed','ceiling','coated','concrete','paper','polished','redSteel','road','tile','wood']);
  for(const maps of Object.values(M01BIS_MATERIAL_PROFILES).map(x=>x.maps).filter(Boolean))for(const f of maps){
    assert.ok(existsSync(new URL('../dist/assets/cc0/'+f,import.meta.url)),f);
  }

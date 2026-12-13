@@ -1,3 +1,4 @@
+import {workshopBenchPoint} from './aegis-workshop-placement.js';
 import {apartmentPoint,attachRoomTransform} from './aegis-apartment-v3.js';
 import {liftableCompanionMeshes} from './aegis-dock-display.js';
 import {parsePWM} from './blender-models.js';
@@ -5,7 +6,21 @@ import {readNanoProfile} from './nano-forge.js';
 import {suitStage} from './armor-progression.js';
 
 // Offline captures of the true animated rigs. No extra live rigs in the hideout.
-export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layout=null}={}){
+async function boundedShowcaseImages(loader,items,max){
+ if(!max)return loader.parseImagesAsync(items);
+ const images={};
+ for(const item of items||[]){
+  const result=await loader.parseImagesAsync([item]);Object.assign(images,result);
+  const source=result[item.uuid],im=source?.data,w=im?.naturalWidth||im?.width,h=im?.naturalHeight||im?.height;
+  if(!w||!h||Math.max(w,h)<=max)continue;
+  const canvas=document.createElement('canvas'),scale=max/Math.max(w,h);
+  canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+  const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)continue;
+  ctx.drawImage(im,0,0,canvas.width,canvas.height);source.data=canvas;source.needsUpdate=true;im.close?.();
+ }
+ return images;
+}
+export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layout=null,maxTextureEdge=0}={}){
  async function load(stem){
   const [meshResponse,materialResponse]=await Promise.all([stem+'.pwm.gz',stem+'-materials.json'].map(name=>fetch(new URL('./assets/hideout/'+name,import.meta.url))));
   if(!meshResponse.ok||!materialResponse.ok)throw Error('Présentoir indisponible : '+stem);
@@ -13,7 +28,7 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
   if(String.fromCharCode(...new Uint8Array(compressed,0,4))==='PWM1')bytes=compressed;
   else if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   else{const{gunzipSync}=await import('./vendor/fflate.module.js');const raw=gunzipSync(new Uint8Array(compressed));bytes=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);}
-  const definitions=await materialResponse.json(),loader=new T.ObjectLoader(),images=await loader.parseImagesAsync(definitions.images),textures=loader.parseTextures(definitions.textures,images);
+  const definitions=await materialResponse.json(),loader=new T.ObjectLoader(),images=await boundedShowcaseImages(loader,definitions.images,maxTextureEdge),textures=loader.parseTextures(definitions.textures,images);
   for(const texture of Object.values(textures))texture.anisotropy=low?2:4;
   const materials=loader.parseMaterials(definitions.materials,textures),parsed=parsePWM(T,bytes),root=new T.Group();
   // The catalogue is an immutable baked native-weapon mesh; move only the
@@ -28,10 +43,9 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
    // Companions remain on their authored pivots. Weapon objects use the
    // same per-object offset as their corrected mounting slot, never a scale.
    const weapons=definitions.catalogue.weapons.map(w=>{
-    const slot=layout.showcase.weapons.find(a=>a.index===w.index);
     const center=w.bounds.min.map((n,k)=>(n+w.bounds.max[k])/2);
     const next=apartmentPoint(center[0]>4?'atelier':'armurerie',{x:center[0],z:center[2]});
-    return {w,dx:next.x-center[0],dz:w.index===8?slot.z-(-.90):next.z-center[2]};
+    return {w,dx:next.x-center[0],dz:next.z-center[2],workshop:w.index===8};
    });
    for(const p of parsed.primitives){
     const a=p.geometry.attributes.position;
@@ -39,11 +53,20 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
      const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
      if(Math.abs(x)<4.0)continue;
      const found=weapons.find(({w})=>[x,y,z].every((v,k)=>v>=w.bounds.min[k]-.007&&v<=w.bounds.max[k]+.007));
-     if(found){a.setX(i,x+found.dx);a.setZ(i,z+found.dz);}
+     if(found?.workshop){
+      const q=workshopBenchPoint({x,z});a.setX(i,q.x);a.setZ(i,q.z);
+     }else if(found){a.setX(i,x+found.dx);a.setZ(i,z+found.dz);}
     }
     a.needsUpdate=true;p.geometry.computeBoundingSphere();
    }
-   for(const {w,dx,dz} of weapons)for(const edge of [w.bounds.min,w.bounds.max]){edge[0]+=dx;edge[2]+=dz;}
+   for(const {w,dx,dz,workshop} of weapons){
+    const {min,max}=w.bounds;
+    if(workshop){
+     const a=workshopBenchPoint({x:min[0],z:min[2]}),b=workshopBenchPoint({x:max[0],z:max[2]});
+     min[0]=Math.min(a.x,b.x);max[0]=Math.max(a.x,b.x);
+     min[2]=Math.min(a.z,b.z);max[2]=Math.max(a.z,b.z);
+    }else for(const edge of [min,max]){edge[0]+=dx;edge[2]+=dz;}
+   }
   }
   const lifting=new Map(),movingGeometries=[];
   function put(g,m,parent){

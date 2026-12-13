@@ -45,29 +45,74 @@ for x in (-18.1,18.1):
  box('Enceinte latérale · béton',x,1.52,10.1,.38,3.04,30.5,cement,.025)
  box('Enceinte · couvertine',x,3.08,10.1,.58,.16,30.7,dark,.018)
 box('Enceinte sur rue',0,1.52,25.9,36.4,3.04,.45,cement,.025)
-for x in (-10.9,10.9):
- box('Façade · rez-de-chaussée',x,2.25,2.84,18.20,4.50,.65,brick,.03)
+# The entry keeps its original footprint and 2.9 m clear opening. The former
+# vehicle bays are real recessed masonry openings with closed, opaque shutters.
+for sg in (-1,1):
+ left,right=4.46,20.0
+ spans=[(5.10,9.37),(10.05,14.23),(14.96,17.92)]
+ def face(n,u,y,z,w,h,d,m,b=0):return box(n,sg*u,y,z,w,h,d,m,b)
+ cursor=left
+ for j,(a,b) in enumerate(spans):
+  mid=(a+b)*.5;w=b-a;hh=3.12 if j<2 else 2.87
+  face('Aile secours · trumeau porteur en brique',(cursor+a)*.5,2.25,2.84,a-cursor,4.50,.65,brick,.026)
+  face('Aile secours · longue arrière du chambranle',mid,hh*.5,2.57,w,hh,.19,brick)
+  face('Aile secours · tympan maçonné',mid,(hh+4.50)*.5,2.84,w,4.5-hh,.65,brick,.026)
+  for s in (-1,1):
+   face('Baie de remise · tableau béton et rail de guidage',mid+s*(w*.5-.088),hh*.5,3.019,.174,hh,.38,cement,.018)
+   face('Baie de remise · coulisse galvanisée',mid+s*(w*.5-.201),hh*.5,2.93,.083,hh-.075,.069,steel)
+  face('Baie de remise · linteau monolithe',mid,hh+.095,3.011,w+.04,.263,.43,cement,.027)
+  face('Baie de remise · semelle de seuil',mid,.071,3.07,w+.045,.146,.49,cement,.019)
+  if j==2:
+   # One narrow personnel door and transom, distinct from vehicle access.
+   face('Porte personnel · cadre dormant',mid,1.31,2.84,w-.29,2.47,.112,dark,.020)
+   for s in (-1,1):
+    face('Porte personnel · vantail peint et vissé',mid+s*.01+(w-.48)*s*.25,1.264,2.94,(w-.48)*.50-.017,2.29,.109,wine,.023)
+    face('Porte personnel · plaque basse de protection',mid+(w-.48)*s*.25,.388,3.006,(w-.60)*.50,.27,.030,steel)
+    face('Porte personnel · petite poignée',mid+s*.12,1.17,3.015,.082,.164,.063,steel,.010)
+   face('Porte personnel · imposte dans le linteau',mid,2.67,2.89,w-.36,.28,.036,glass)
+  else:
+   face('Remise fermée · tablier d’acier peint',mid,hh*.5,2.86,w-.36,hh-.18,.13,wine if j==0 else dark,.020)
+   for k in range(13):
+    face('Remise fermée · lame et joint creux',mid,.23+k*.206,2.936,w-.405,.030,.037,steel if k in (0,12) else dark)
+   face('Remise · boîtier de fin de course',mid+w*.38,hh+.21,3.25,.25,.16,.17,steel,.014)
+  cursor=b
+ face('Aile secours · pilastre terminal dans le volume',(cursor+right)*.5,2.25,2.84,right-cursor,4.50,.65,brick,.03)
+# Unchanged portal; frame and canopy remain aligned with the walking opening.
 for x in (-3.0,3.0):
  box('Jambe de l’entrée',x,1.43,2.75,3.1,2.87,.86,cement,.048)
-# Inner 3.1 m threshold with no sill or obstructing bollard.
+ for y in (.22,2.65):
+  box('Entrée · assise en pierre taillée',x,y,3.098,3.09,.15,.25,cement,.018)
 box('Façade · linteau porteur',0,3.84,2.83,6.65,1.32,.81,cement,.055)
 box('Façade · bandeau inférieur',0,4.55,3.14,36.1,.24,1.02,steel,.025)
-box('Façade · volume supérieur',0,6.29,1.23,36.02,3.28,3.39,cement,.04)
+# Upper floor: original exterior and real 46-cm-deep glazing recesses.
+box('Étage · fond de la galerie vitrée',0,6.29,1.12,36.02,3.28,2.72,cement,.036)
+box('Étage · allège de béton coffré',0,5.08,2.70,36.04,.91,.53,cement,.026)
+box('Étage · linteau continu et joint d’ombre',0,7.44,2.70,36.04,.91,.53,cement,.028)
 box('Façade · dalle de couronnement',0,8.07,1.27,36.7,.26,3.8,dark,.024)
-for x in [-15,-11.6,-8.2,-4.8,4.8,8.2,11.6,15]:
- box('Baie noire · tableau',x,6.18,3.00,2.45,1.50,.17,dark,.04)
- box('Baie · retrait vitré',x,6.18,3.10,2.28,1.32,.05,glass,.015)
- for dx in [-1.12,-.38,.38,1.12]:box('Montant de vitrage',x+dx,6.18,3.17,.052,1.37,.054,steel)
- box('Appui extérieur',x,5.49,3.18,2.49,.084,.28,steel,.012)
-# Weather hood in folded zinc. Two returned edges cast a narrow shadow onto the brick.
-for x in [-15,-11.6,-8.2,-4.8,4.8,8.2,11.6,15]:
- for dx in (-.89,.89):
-  bar('Console de brise-soleil',(x+dx,6.75,3.14),(x+dx,7.03,3.80),.032,steel)
- for k in range(3):
-  z=3.27+k*.20
-  section=[(6.99,z),(7.08,z+.21),(7.046,z+.22),(6.956,z+.011)]
-  vs=[v(x+dx,y,zz) for dx in (-1.32,1.32) for y,zz in section]
-  obj('Volet de protection solaire en zinc',vs,[(0,1,2,3),(7,6,5,4)]+[(i,(i+1)%4,4+(i+1)%4,i+4) for i in range(4)],steel)
+cap=-18.02
+for j,(x,w) in enumerate([(-15.27,2.66),(-11.82,2.58),(-8.39,2.68),(-4.99,2.22),(4.95,2.13),(8.44,2.68),(11.95,2.66),(15.29,2.65)]):
+ a,b=x-w*.5,x+w*.5
+ box('Étage · trumeau porteur',.5*(cap+a),6.23,2.71,a-cap,1.51,.53,cement,.021)
+ cap=b
+ box('Étage · linteau de parement avec larmier',x,6.99,2.98,w+.20,.16,.48,cement,.024)
+ box('Étage · appui en pierre en deux ressauts',x,5.45,3.01,w+.17,.128,.43,cement,.019)
+ box('Étage · goutte d’eau sous appui',x,5.38,3.08,w+.12,.034,.22,dark)
+ for side in (-1,1):
+  box('Étage · retour biais du tableau',x+side*(w*.5-.087),6.225,2.787,.157,1.53,.39,cement,.014)
+  box('Étage · montant dormant',x+side*(w*.5-.20),6.225,2.68,.083,1.36,.083,steel)
+ for s in (-1,1):
+  box('Étage · feuille de vitrage dans la feuillure',x+s*(w-.38)*.25,6.225,2.625,(w-.38)*.5-.023,1.31,.031,glass)
+ box('Étage · meneau central',x,6.225,2.679,.064,1.34,.075,steel)
+ box('Étage · traverse à imposte',x,6.61,2.668,w-.36,.048,.077,steel)
+ if j in (0,1,6,7):
+  # Service awnings: sloping zinc quadrilateral and anchored console bars.
+  pts=[v(x+dx,y,z) for dx in (-w*.52,w*.52) for y,z in ((7.127,3.00),(7.045,3.56),(7.007,3.56),(7.086,3.00))]
+  obj('Brise-soleil d’atelier en zinc plié',pts,[(0,1,2,3),(7,6,5,4)]+[(i,(i+1)%4,4+(i+1)%4,i+4) for i in range(4)],dark)
+  for u in (-w*.36,w*.36):
+   bar('Console de brise-soleil scellée',(x+u,6.97,3.015),(x+u,7.03,3.515),.028,steel,6)
+ elif j in (2,5):
+  for k in range(4):box('Stores latéraux derrière le vitrage',x-w*.23,5.94+k*.137,2.563,w*.393,.033,.052,paper)
+box('Étage · pièce de rive pour fermeture de la façade',(cap+18.02)*.5,6.23,2.71,18.02-cap,1.51,.53,cement,.025)
 for x in (-17.65,-13.3,-9.9,-6.5,6.5,9.9,13.3,17.65):
  box('Contrefort · parement plié',x,2.18,3.32,.30,4.33,.25,dark,.03)
  for y in (.22,2.05,3.86):
@@ -81,6 +126,11 @@ for x in (-2.82,2.82):
  bar('Auvent · tirant',(x,4.40,3.22),(x,3.42,4.94),.064,steel)
  box('Auvent · console',x,3.28,4.25,.25,.24,2.10,steel,.029)
 box('Auvent · zinc nervuré',0,3.46,4.22,6.16,.145,2.45,dark,.02)
+for u in (-2.41,-1.62,-.81,0,.81,1.62,2.41):
+ box('Auvent · nervure pliée sur tôle',u,3.548,4.224,.032,.061,2.43,steel,.008)
+box('Auvent · gouttière avant à retour',0,3.455,5.501,6.27,.152,.125,steel,.014)
+box('Auvent · gouttière avant, ourlet',0,3.516,5.559,6.26,.035,.060,dark,.006)
+
 for x in (-1.88,1.88):
  box('Boîtier de secours',x,3.295,4.45,1.04,.16,.28,dark,.019)
  box('Diffuseur de secours',x,3.199,4.45,.92,.035,.23,amber,.014)
