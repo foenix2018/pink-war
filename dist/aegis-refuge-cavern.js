@@ -1,5 +1,5 @@
 import {strataNoise} from './campaign-massif-sculpt.js?v=cretes-1';
-import {COURTYARD_SHAFT,RESISTANCE_BANK} from './aegis-resistance-layout.js';
+import {COURTYARD_SHAFT,RESISTANCE_BANK,REFUGE_SUN_DIRECTION} from './aegis-resistance-layout.js';
 
 const asset='./assets/cc0-m13/rocky_terrain_';
 const halfWidth=30.3,southZ=54,northZ=-13.6;
@@ -154,7 +154,10 @@ export function createRefugeCavern(T,{low=false,referenceLight=false}={}){
  bank.finish();
  const daylight=new T.SpotLight(0xffe6d9,830,29,.34,.63,2);
  daylight.name='AEGIS / lumière du jour au cerisier';
- daylight.position.set(x+.38,throat+.7,z-.26);daylight.target.position.set(x,treeFloor+.2,z);
+ const sourceY=throat+.7,targetY=treeFloor+.2;
+ const sunTravel=(sourceY-targetY)/REFUGE_SUN_DIRECTION[1];
+ daylight.position.set(x+REFUGE_SUN_DIRECTION[0]*sunTravel,sourceY,z+REFUGE_SUN_DIRECTION[2]*sunTravel);
+ daylight.target.position.set(x,targetY,z);
  root.add(daylight,daylight.target);
  // Optically thin dusty air. World-aligned feathering uses vertex alpha
  // and the same built-in material on both rendering backends.
