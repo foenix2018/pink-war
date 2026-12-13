@@ -16,3 +16,11 @@ Le mix utilise deux couches par détonation avec une variation de vitesse, une a
 - Chromium avec SwiftShader sous Linux, rendu WebGL et WebGPU. Profil tactile iPhone 14 Pro émulé, deux sources au déclenchement, aucune nouvelle source en mode muet, reprise après réactivation.
 - Le test historique 385 attendait deux événements rupture, incompatibles avec la détonation unique du test 406. Le test 404 attendait le compteur simple du HUD antérieur aux deux modes. Les deux assertions suivent maintenant les contrats actifs.
 - Les essais ne couvrent pas chaque mission en conditions réelles. Restent à valider le mix à l’écoute sur les appareils cibles, le confort en réalité virtuelle et les performances matérielles.
+
+## Deuxième passe — refroidissement et fumée
+
+Comparaison avec le commit 66170153, même laboratoire et mêmes réglages. La séquence des flammes utilise 32 images de 160 × 160 obtenues en intégrant la densité et la couleur à travers un volume turbulent. La source originale `art/explosion/bake.cpp` comprend les commandes de génération. Le jeu partage une seule texture locale `assets/fx/billow.webp` de 1 280 × 640 par instance du moteur Three.js, soit 3,125 Mio en RGBA8 sans mipmaps. Les masques procéduraux précédents servent de repli pendant le décodage ou si le fichier manque.
+
+Chaque détonation avance indépendamment dans la séquence. Les flammes, la fumée et les débris ont des durées distinctes. Les particules suivent la caméra dans le monde, les projections chaudes s’allongent dans la direction de leur mouvement et leur luminosité décroît. Le reflet au sol est une approximation intégrée aux poussières. Le système ne calcule pas de simulation de fluides pendant le jeu et n'ajoute pas de lumière dynamique. Les trois lots sont réutilisés et libérés à la fermeture. Le son et les dégâts sont inchangés.
+
+Le comparatif montre les captures du moteur WebGL à pas fixe, avec la sonde, la Brute, le SILEX et la charge à impulsion. Les essais WebGPU emploient Chromium et SwiftShader. Ils ne mesurent pas les performances des téléphones et ordinateurs cibles.

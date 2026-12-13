@@ -66,3 +66,66 @@ test('all blast layers have matching local files and redistribution credits',()=
   assert.ok(read('index.html').toString().includes(entry.author));
  }
 });
+
+test('overlapping volumes share one texture but never share animated UVs, even when recycled',()=>{
+ let loads=0,disposed=0;
+ const texture=new T.Texture();
+ texture.addEventListener('dispose',()=>disposed++);
+ class TextureLoader{
+  load(url,onLoad){
+   assert.match(url,/assets\/fx\/billow\.webp$/);
+   loads++;onLoad(texture);
+  }
+ }
+ const runtime={...T,TextureLoader};
+ const previous=globalThis.document;
+ globalThis.document={createElementNS(){}};
+ try{
+  const scene=new T.Scene(),fx=createGrenadeExplosionV4(runtime,scene,{maxBlasts:2});
+  const other=createGrenadeExplosionV4(runtime,scene,{quality:'low'});
+  const first=fx.spawn({radius:5.5}),map=first.fire.geometry.attributes.uv;
+  fx.update(.29);
+  const second=fx.spawn({radius:5.5});
+  assert.equal(loads,1);
+  assert.equal(first.fire.material.map.uuid,second.smoke.material.map.uuid);
+  assert.notDeepEqual(map.array,second.fire.geometry.attributes.uv.array);
+  assert.equal(first.smoke.geometry.userData.frame,31);
+  const reused=fx.spawn({radius:1.75});
+  assert.equal(first.fire.uuid,reused.fire.uuid);
+  assert.equal(first.fire.geometry.userData.frame,0);
+  assert.equal(scene.children.length,6);
+  fx.dispose();assert.equal(disposed,0);other.dispose();other.dispose();
+  assert.equal(disposed,1);assert.equal(scene.children.length,0);
+ }finally{
+  if(previous===undefined)delete globalThis.document;
+  else globalThis.document=previous;
+ }
+});
+
+test('smoke outlasts the hot phase, dims and frees its slot without another allocation',()=>{
+ const scene=new T.Scene(),fx=createGrenadeExplosionV4(T,scene,{quality:'low'});
+ const event={x:1,y:2.1,z:0,groundY:2,radius:5.5};
+ const b=fx.spawn(event);
+ const m=new T.Matrix4();b.smoke.getMatrixAt(1,m);
+ assert.ok(Math.abs(m.elements[13]-2.018)<.001);
+ fx.update(.26);const peak=b.smoke.material.opacity;
+ fx.update(1.3);
+ assert.equal(b.fire.visible,false);
+ assert.equal(b.shards.visible,false);
+ assert.ok(b.smoke.visible&&b.smoke.material.opacity<peak);
+ fx.update(3);
+ assert.equal(scene.children.length,0);
+ const air=fx.spawn({...event,y:12});
+ assert.equal(air.smoke.uuid,b.smoke.uuid);
+ assert.ok(air.fire.visible&&air.shards.visible);
+ air.smoke.getMatrixAt(1,m);assert.equal(m.elements[13],-100);
+ fx.dispose();
+});
+
+test('engine atlas contains the original 32 square frames',()=>{
+ const file=readFileSync(new URL('../dist/assets/fx/billow.webp',import.meta.url));
+ assert.equal(file.subarray(8,16).toString(),'WEBPVP8X');
+ assert.equal(file.readUIntLE(24,3)+1,1280);
+ assert.equal(file.readUIntLE(27,3)+1,640);
+ assert.ok(file.length<320*1024);
+});
