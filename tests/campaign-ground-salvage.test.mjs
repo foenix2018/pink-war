@@ -44,7 +44,7 @@ test('N2 market kill uses new parts and black shards and credits real campaign s
  assert.ok(fx.stats().shards>=1);assert.ok(fx.stats().fragments>=3);
  Object.assign(game.player,{x:drop.x,z:drop.z,elevation:drop.y});
  updateNanoForge(game,segmentBox);
- assert.equal(readNanoProfile('ghju',storage).balance,0);
+ assert.equal(readNanoProfile('ghju',storage).balance,drop.value);
  game.time+=NANO_PICKUP_DWELL+.01;
  updateNanoForge(game,segmentBox);updateNanoForge(game,segmentBox);
  assert.equal(readNanoProfile('ghju',storage).balance,drop.value);

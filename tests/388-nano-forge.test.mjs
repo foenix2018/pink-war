@@ -19,18 +19,18 @@ test('nanite yield scales with enemy tier, mass, elite status and bounded recove
  assert.ok(nanoYield({form:'synth',tier:8})>light);assert.ok(nanoYield({form:'brute',tier:8,elite:true})>nanoYield({form:'brute',tier:8}));
  assert.equal(nanoYield({form:'synth',tier:2},{bonus:.3}),Math.round(light*1.3));
 });
-test('a real kill leaves salvage on the corpse; it does not credit the wallet at distance or on a duplicate hit',()=>{
+test('a real kill secures salvage at distance and leaves physical debris without paying twice',()=>{
  const g=fixture(),e={id:2,x:4,z:0,elevation:0,hp:1,maxHp:1,tier:3,form:'synth',aimHeight:1.4};g.enemies.push(e);
- g.damageEnemy(e,10,{x:4,y:1,z:0});assert.equal(g.nano.drops.length,1);assert.equal(g.nano.profile.balance,0);
+ g.damageEnemy(e,10,{x:4,y:1,z:0});assert.equal(g.nano.drops.length,1);assert.equal(g.nano.profile.balance,15);
  g.damageEnemy(e,10,{x:4,y:1,z:0});assert.equal(g.nano.drops.length,1);
  g.player.x=4;updateNanoForge(g,segmentBox);assert.equal(g.nano.drops.length,1);
  g.time=NANO_PICKUP_DWELL;updateNanoForge(g,segmentBox);assert.equal(g.nano.drops.length,0);assert.equal(g.nano.profile.balance,15);
  updateNanoForge(g,segmentBox);assert.equal(g.nano.profile.balance,15);
 });
 test('debris cannot be collected through walls or across floors',()=>{
- const g=fixture({boxes:[{x:.5,z:0,hx:.1,hz:3,height:3}]});dropNanoSalvage(g,{x:1,z:0,tier:1});g.time=NANO_PICKUP_DWELL;updateNanoForge(g,segmentBox);assert.equal(g.nano.profile.balance,0);
- g.obstacles=[];g.nano.drops[0].y=3;updateNanoForge(g,segmentBox);assert.equal(g.nano.profile.balance,0);
- g.player.elevation=3;updateNanoForge(g,segmentBox);assert.ok(g.nano.profile.balance>0);
+ const g=fixture({boxes:[{x:.5,z:0,hx:.1,hz:3,height:3}]});dropNanoSalvage(g,{x:1,z:0,tier:1});g.time=NANO_PICKUP_DWELL;updateNanoForge(g,segmentBox);assert.equal(g.nano.drops.length,1);
+ g.obstacles=[];g.nano.drops[0].y=3;updateNanoForge(g,segmentBox);assert.equal(g.nano.drops.length,1);
+ g.player.elevation=3;updateNanoForge(g,segmentBox);assert.equal(g.nano.drops.length,0);assert.equal(g.nano.profile.balance,9);
 });
 test('plans require exploration, correct chapter and one acquisition, then persist to the same hero only',()=>{
  const store=storage(),g=fixture({store,level:1});g.nano.plans=[{id:'matrice',blueprints:['matrice'],x:4,y:0,z:0}];updateNanoForge(g,segmentBox);assert.deepEqual(g.nano.profile.discovered,[]);
@@ -106,3 +106,25 @@ test('3D debris, nanite assembly and plan supports remain bounded and dispose wi
 });
 
 test('mission loading can read progression before the simulation is created',()=>{assert.equal(nanoSnapshot(undefined),null);assert.equal(nanoSnapshot(null),null);});
+
+test('voids, expiry, wave caps, a KO and a fresh load do not lose earned nanos',()=>{
+ const store=storage(),g=fixture({store});
+ g.groundHeight=()=>NaN;
+ dropNanoSalvage(g,{x:10,z:10,form:'probe',tier:2});
+ assert.equal(g.nano.drops.length,0);assert.equal(readNanoProfile('ghju',store).balance,10);
+ g.groundHeight=()=>0;
+ for(let i=0;i<70;i++)dropNanoSalvage(g,{x:20,z:20,form:'scuttler',tier:1});
+ assert.equal(g.nano.drops.length,64);
+ g.time=181;updateNanoForge(g,segmentBox);assert.equal(g.nano.drops.length,0);
+ g.state='over';const resumed=fixture({store});
+ assert.equal(resumed.nano.profile.balance,10+70*7);
+ assert.equal(readNanoProfile('lylu',store).balance,0);
+});
+test('a temporary storage failure retries the earned amount without crediting it again',()=>{
+ const store=storage(),g=fixture({store}),write=store.setItem;
+ store.setItem=()=>{throw Error('quota');};
+ dropNanoSalvage(g,{x:4,z:0,form:'scuttler',tier:1});
+ assert.equal(g.nano.profile.balance,7);assert.equal(g.nano.saveOK,false);
+ store.setItem=write;updateNanoForge(g,segmentBox);updateNanoForge(g,segmentBox);
+ assert.equal(g.nano.saveOK,true);assert.equal(readNanoProfile('ghju',store).balance,7);
+});

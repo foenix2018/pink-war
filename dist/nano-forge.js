@@ -7,6 +7,11 @@ import {GRAPPLE} from './grapple-logic.js';
 import {JETPACK_RULES} from './locomotion.js';
 
 export const NANO_STORAGE_PREFIX='pink-wars-nanoforge-v1-';
+const SALVAGE_RECEIPTS_LIMIT=1024;
+const validSalvageReceipt=id=>typeof id==='string'&&/^[a-z0-9:-]{1,48}\/[a-z0-9:-]{1,48}$/.test(id);
+function salvageReceipts(list){
+ return Array.isArray(list)?[...new Set(list.slice(-SALVAGE_RECEIPTS_LIMIT).filter(validSalvageReceipt))]:[];
+}
 export const NANO_BLUEPRINTS=Object.freeze([
  ...ARMOR_STAGES.slice(1).map(s=>({id:'tenue-'+s.level,level:s.chapter,name:'Plan de tenue · '+s.name,source:({2:'Dispensaire · maintenance',3:'Ligne 9 · atelier',4:'Jardins · archives Biotech',5:'Chapitre 15 · laboratoire de blindage',6:'Chapitre 17 · forge Shadow Unit'})[s.level],suit:s.level,cost:s.cost,story:s.addition})),
  {id:'matrice',level:1,name:'Matrice de manipulation nanométrique',source:'Archives du laboratoire',story:'Les nanites d’ORDRE peuvent réassembler notre matériel. Récupère-les sur les machines détruites.'},
@@ -50,6 +55,7 @@ export function normaliseNanoProfile(value){
  const p=freshNanoProfile();if(!value||value.version!==1)return p;
  let manufactured=1;if(value.suitVersion===1)for(const stage of ARMOR_STAGES.slice(1)){if(stage.level!==manufactured+1||!value.discovered?.includes('tenue-'+stage.level)||integer(value.suitStage,MAX_SUIT_STAGE)<stage.level)break;manufactured=stage.level;}p.suitStage=manufactured;p.equippedSuit=Math.min(manufactured,suitStage(value.equippedSuit||manufactured));
  p.balance=integer(value.balance);p.totalCollected=integer(value.totalCollected);p.revision=integer(value.revision);
+ if(value.salvageReceipts)p.salvageReceipts=salvageReceipts(value.salvageReceipts);
  p.discovered=NANO_BLUEPRINTS.filter(b=>value.discovered?.includes(b.id)).map(b=>b.id);
  p.crafted=NANO_BLUEPRINTS.filter(b=>Number.isInteger(b.weapon)&&value.crafted?.includes(b.weapon)&&p.discovered.includes(b.id)).map(b=>b.weapon);
  for(const r of NANO_RECIPES)for(const index of r.weapon?Array.from({length:11},(_,i)=>i):[null]){const key=upgradeKey(r,index),rank=integer(value.upgrades?.[key],r.max);if(rank&&p.discovered.includes(r.blueprint))p.upgrades[key]=rank;}
@@ -133,7 +139,7 @@ function persistCreatorSalvage(n){
   if(!n.salvageStorage)throw Error('Storage unavailable');
   const key=NANO_STORAGE_PREFIX+n.hero,raw=JSON.parse(n.salvageStorage.getItem(key)??'null');
   const profile=raw?.version===1?raw:freshNanoProfile(),value=n.pendingSalvage;
-  n.salvageStorage.setItem(key,JSON.stringify({...profile,balance:integer(integer(profile.balance)+value),totalCollected:integer(integer(profile.totalCollected)+value),revision:integer(integer(profile.revision)+1)}));
+  n.salvageStorage.setItem(key,JSON.stringify({...profile,balance:integer(integer(profile.balance)+value),totalCollected:integer(integer(profile.totalCollected)+value),revision:integer(integer(profile.revision)+1),salvageReceipts:salvageReceipts([...(profile.salvageReceipts||[]),...(n.profile.salvageReceipts||[])])}));
   n.saveOK=true;n.pendingSalvage=0;
  }catch{n.saveOK=false;}
 }
@@ -288,7 +294,11 @@ export function dropNanoSalvage(game,enemy){
  if(game.missionNanoDrop)return game.missionNanoDrop(enemy);
  const n=game.nano;if(!n)return;
  const value=nanoYield(enemy,{wave:game.wave,bonus:game.nanoStats?.salvage});
- const {x,z}=enemy,y=enemy.elevation||0,floor=salvageSupport(game,x,y,z);
+ const {x,z}=enemy,y=enemy.elevation||0;
+ // Bank the yield before looking for a landing site. Voids, distance and
+ // losing the fight can remove scenery, but not a reward already earned.
+ secureNanoSalvage(game,value,{x,y,z});
+ const floor=salvageSupport(game,x,y,z);
  if(!Number.isFinite(floor)||floor< -40)return;
  if(n.drops.length>=64)n.drops.shift();
  const landed=floor>=y-DROP_CLEARANCE;
@@ -323,22 +333,45 @@ export function updateNanoForge(game,trace,dt=0){
  const n=game.nano;if(!n)return;applyNanoLoadout(game);preparePlans(game);
  const p=game.player,eye={x:p.x,y:(p.elevation||0)+1.3,z:p.z};
  const reachable=(d,r)=>Math.hypot(p.x-d.x,p.z-d.z)<=r&&Math.abs((p.elevation||0)-d.y)<1.1&&!game.obstacles.some(b=>!b.noCollision&&!b.trigger&&trace(eye,{x:d.x,y:d.y+.4,z:d.z},b)!==null);
- let recovered=0,lastDrop=null;
- for(let i=n.drops.length-1;i>=0;i--){const d=n.drops[i];if(game.time>d.until||dt>0&&!settleNanoSalvage(game,d,Math.min(dt,.125))){n.drops.splice(i,1);continue;}if(d.landed===false||game.time<(d.readyAt??0)||!reachable(d,1.6))continue;recovered+=d.value;lastDrop=d;n.drops.splice(i,1);}
- if(recovered)creditNanoSalvage(game,recovered,lastDrop);
+ retryNanoSalvageSave(game);
+ let lastDrop=null;
+ for(let i=n.drops.length-1;i>=0;i--){const d=n.drops[i];if(game.time>d.until||dt>0&&!settleNanoSalvage(game,d,Math.min(dt,.125))){n.drops.splice(i,1);continue;}if(d.landed===false||game.time<(d.readyAt??0)||!reachable(d,1.6))continue;lastDrop=d;n.drops.splice(i,1);}
+ if(lastDrop)gatherNanoSalvage(game,lastDrop);
  for(let i=n.plans.length-1;i>=0;i--){const d=n.plans[i];d.blueprints=d.blueprints.filter(id=>!n.profile.discovered.includes(id));if(!d.blueprints.length){n.plans.splice(i,1);continue;}if(!reachable(d,1.8))continue;
   for(const id of d.blueprints)discoverNanoBlueprint(game,id);n.plans.splice(i,1);
  }
 }
-// Shared currency transaction for the canonical forge and mission-managed world drops.
-export function creditNanoSalvage(game,recovered,drop){
- const n=game.nano;if(!n||!Number.isSafeInteger(recovered)||recovered<=0)return null;
- n.profile.balance+=recovered;n.profile.totalCollected+=recovered;
+// If storage temporarily refuses a write, keep the earned balance in memory
+// and retry without incrementing it again. Creator gear stays sandboxed.
+export function retryNanoSalvageSave(game){
+ const n=game?.nano;if(!n?.salvageDirty)return;
+ const now=globalThis.performance?.now?.()??Date.now();
+ if(now<(n.salvageRetryAt??0))return;
+ n.salvageRetryAt=now+1000;
+ if(n.creator)persistCreatorSalvage(n);else persist(game);
+ n.salvageDirty=!n.saveOK;
+}
+export function secureNanoSalvage(game,value,drop,receipt){
+ const n=game.nano;if(!n||!Number.isSafeInteger(value)||value<=0)return null;
+ if(validSalvageReceipt(receipt)){
+  const prior=n.profile.salvageReceipts??[];
+  if(prior.includes(receipt))return null;
+  n.profile.salvageReceipts=salvageReceipts([...prior,receipt]);
+ }
+ n.profile.balance+=value;n.profile.totalCollected+=value;
+ // The receipt and credit reach storage in the same profile write.
  persist(game);
- if(n.creator){n.pendingSalvage+=recovered;persistCreatorSalvage(n);}
- const event={type:'nano-collected',value:recovered,balance:n.profile.balance,saved:n.saveOK,x:drop.x,y:drop.y+.5,z:drop.z};
+ if(n.creator){n.pendingSalvage+=value;persistCreatorSalvage(n);}
+ n.salvageDirty=!n.saveOK;
+ const event={type:'nano-secured',value,balance:n.profile.balance,saved:n.saveOK,x:drop.x,y:drop.y+.5,z:drop.z};
  game.event(event.type,event);
  return event;
+}
+// Older cached N1 clients still import this name.
+export const creditNanoSalvage=secureNanoSalvage;
+export function gatherNanoSalvage(game,drop){
+ const event={type:'nano-gathered',x:drop.x,y:drop.y+.5,z:drop.z};
+ game.event(event.type,event);return event;
 }
 export function nanoSnapshot(game){
  const n=game?.nano;return n?{hero:n.hero,companion:nanoCompanion(n.hero),campaign:n.campaign,saveOK:n.saveOK,balance:n.profile.balance,totalCollected:n.profile.totalCollected,discovered:[...n.profile.discovered],crafted:[...n.profile.crafted],suitStage:n.profile.suitStage,equippedSuit:n.profile.equippedSuit,fabricatedModules:[...n.profile.fabricatedModules],suitModules:{...n.profile.suitModules},upgrades:{...n.profile.upgrades},configurations:{...n.profile.configurations},plans:n.plans.map(p=>({...p,blueprints:[...p.blueprints]})),drops:n.drops.map(d=>({...d})),stats:{...game.nanoStats}}:null;

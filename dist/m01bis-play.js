@@ -30,8 +30,8 @@ import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js?v=n1-tenue-1';
 import {createPinkWarsTouch} from './level2-input.js?v=feel-1';
 import {createStationRange} from './m01bis-range.js?v=feel-1';
 import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback.js';
-import {createM01NanoLoot} from './m01bis-nano-loot.js';
-import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-sol-2';
+import {createM01NanoLoot} from './m01bis-nano-loot.js?v=butin-garanti';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-garanti';
 import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=feel-1';
 import {mountCombatHud} from './combat-hud.js';
 import {ArenaGame,starterWeaponIndex,traceEnemyHit} from './game-logic.js';
@@ -930,8 +930,11 @@ async function boot(){
  const floorY=()=>groundAt(player.x,player.z);
  const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&(greenhouseGate>=.97||bossLocked()),greenhouseReady&&liftGate>=.97];
  const placementOpen=(x,z,flags)=>canOccupy(x,z,.12,...flags)&&!(bossLocked()&&z<CERBERE_GATE_FACE);
+ let nanoRunRecorded=false;
  missionNanoDrop=(game,enemy)=>{
   const flags=space();
+  // Commit the run identity before the first receipt, even on an old checkpoint.
+  if(!nanoRunRecorded){save();nanoRunRecorded=true;}
   if(missionNano.spawn(game,enemy,groundAt,(x,z)=>placementOpen(x,z,flags)))saveQueue.queue();
  };
  function nanoReach(from,to){
@@ -955,6 +958,7 @@ async function boot(){
  let shotCount=0,impactCount=0,hitCount=0,lastSurface=null;
  function shotFeedback(events,g,aiming){
   for(const e of events){
+   nanoFX.handle(e);
    feedback.event(e,g,e.type==='shot'&&screenView==='fps'&&!xr?.active?fps.rayOrigin(null,e.hand):null);
    if(e.type.startsWith('projected-shield-'))shieldFX.handle(e,g);
    if(e.type==='shot'&&!e.hostile&&!e.companion)shotCount++;
@@ -1199,8 +1203,9 @@ async function boot(){
    }else if(!freeze){feedback.resetTrails();feedback.update(null,dt);if(hudIdle?.bullets.length)range.clear(hudIdle);}
    const nanoPlayer={x:player.x,z:player.z,elevation:floorY()+player.jumpY};
    if(nanoActive){
+    if(!nanoRunRecorded&&missionNano.stats().drops){save();nanoRunRecorded=true;}
     const pickup=missionNano.update(g,nanoPlayer,dt,nanoReach);
-    if(pickup){nanoFX.handle(pickup);save();}
+    if(pickup)save();
    }
    nanoFX.update(stage<28?missionNano.visual(nanoPlayer,nanoActive):null,dt);
    shieldFX.update(g,dt);

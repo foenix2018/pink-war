@@ -26,7 +26,7 @@ import {m02bisKit} from './m02bis-kit-data.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
 import {ArenaGame,traceEnemyHit,segmentBox} from './game-logic.js';
 import {updateNanoForge} from './nano-forge.js';
-import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-sol-2';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-garanti';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {mountCombatHud} from './combat-hud.js';
 import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';

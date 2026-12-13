@@ -38,7 +38,8 @@ export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAva
  return{
   handle(e){
    if(e.type==='nano-plan'){message(e.companion+' · '+e.name,e.story+(workshopAvailable?' · Portrait du compagnon → Atelier nano.':' · Plan conservé pour le prochain chapitre de combat.'),8);if(notice)notice.querySelector('button').hidden=!workshopAvailable;}
-   else if(e.type==='nano-collected'){if(performance.now()>lastMessageUntil)collectValue=0;collectValue+=e.value;message('+'+collectValue+' nanoparticules','Réserve : '+e.balance+' NP · '+(e.saved===false?'sauvegarde indisponible.':'récupérées sur les débris.'),3);if(bursts.length>=4)bursts.shift();bursts.push({x:e.x,y:e.y,z:e.z,until:0,age:0});}
+   else if(e.type==='nano-secured'||e.type==='nano-collected'){if(performance.now()>lastMessageUntil)collectValue=0;collectValue+=e.value;message('+'+collectValue+' nanoparticules','Réserve : '+e.balance+' NP · '+(e.saved===false?'sauvegarde en attente.':'butin mis en réserve.'),3);}
+   else if(e.type==='nano-gathered'){if(bursts.length>=4)bursts.shift();bursts.push({x:e.x,y:e.y,z:e.z,until:0,age:0});}
    else if(e.type==='nano-crafted'){craftUntil=1.8;craftSuit=!!e.suitStage;message(e.companion+' · '+e.name,'Les nanoparticules réassemblent ton équipement.',5);}
    else if(e.type==='nano-error')message('Fabrication suspendue',e.message,7);
   },

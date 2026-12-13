@@ -65,14 +65,14 @@ function killAirborne(g,elevation){
  const e={id:61,x:5,z:0,elevation,hp:1,maxHp:1,tier:3,form:'probe',aimHeight:.26};
  g.enemies.push(e);g.damageEnemy(e,100,{x:5,y:elevation+.26,z:0});return g.nano.drops[0];
 }
-test('real flying robot elimination drops salvage under gravity; it is collected exactly once after a visible landing',()=>{
+test('real flying robot elimination drops salvage under gravity; the amount is secured before a visible landing',()=>{
  const g=battle(),d=killAirborne(g,2.4);assert.equal(d.y,2.4);assert.equal(d.landed,false);
  Object.assign(g.player,{x:5,elevation:0});
  for(let i=0;i<20;i++)g.step(.016,{});
- assert.ok(d.y>1.3&&d.y<2.1,d.y);assert.equal(g.nano.profile.balance,0);
+ assert.ok(d.y>1.3&&d.y<2.1,d.y);assert.equal(g.nano.profile.balance,d.value);
  for(let i=0;i<45;i++)g.step(.016,{});
  assert.equal(d.y,0);assert.equal(d.landed,true);assert.equal(g.nano.drops.length,1);
- assert.equal(g.nano.profile.balance,0);
+ assert.equal(g.nano.profile.balance,d.value);
  for(let i=0;i<40;i++)g.step(.016,{});
  assert.equal(g.nano.drops.length,0);
  assert.equal(g.nano.profile.balance,d.value);
