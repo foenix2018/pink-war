@@ -1,3 +1,4 @@
+import {ELECTRIC_ROLE} from './electric-vfx-palette.js';
 import {chassisRadius,explosionProfile} from './explosion-profile.js';
 // Pink Wars — shared robot damage/destruction visual system (GPU instancing).
 // Active robots smoke progressively as their hull is damaged. A destroyed robot is
@@ -106,7 +107,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    arcGeo=new T.BoxGeometry(.026,.26,.026);
  const puffMat=new T.MeshBasicMaterial({map:smokeTex,transparent:true,opacity:.58,depthWrite:false,side:T.DoubleSide,toneMapped:false});
  const sparkMat=new T.MeshBasicMaterial({color:0xffbd6d,transparent:true,opacity:.94,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
- const arcMat=new T.MeshBasicMaterial({color:0xc2eeff,transparent:true,opacity:.97,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
+ const arcMat=new T.MeshBasicMaterial({color:new T.Color(ELECTRIC_ROLE.robotFailure).lerp(new T.Color(ELECTRIC_ROLE.core),.30),transparent:true,opacity:.97,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
  const smoke=new T.InstancedMesh(puffGeo,puffMat,budget),sparks=new T.InstancedMesh(sparkGeo,sparkMat,budget),
    arcs=new T.InstancedMesh(arcGeo,arcMat,budget);
  // Kill burst pools: flash and ground glow (additive billboards), torn plating, scorch marks.

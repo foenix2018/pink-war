@@ -1,3 +1,4 @@
+import {ELECTRIC_ROLE} from './electric-vfx-palette.js';
 // Validated Pink Wars electric breach: 3D branching arcs, split inductors and a WGSL field.
 // Regular materials keep the same geometry on WebGL / iPhone; the field uses native TSL on WebGPU.
 export const PORTAL_OPEN_SECONDS=2.65,PORTAL_CLOSE_SECONDS=1.95;
@@ -68,9 +69,9 @@ field=mesh(new T.PlaneGeometry(3.5,5.1,40,56),fieldMat,[0,2.72,0]);
   field=mesh(new T.PlaneGeometry(3.5,5.1),fieldMat,[0,2.72,0]);
   timeNode={value:0};openNode={value:0};arrivalNode={value:0};
  }
-const maxSegments=low?700:1400,arcGeo=new T.CylinderGeometry(1,1,1,6),coreMat=new T.MeshBasicMaterial({color:0xc8f9ff,toneMapped:false}),arcHalo=new T.MeshBasicMaterial({color:0x29bfff,transparent:true,opacity:.18,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
+const maxSegments=low?700:1400,arcGeo=new T.CylinderGeometry(1,1,1,6),coreMat=new T.MeshBasicMaterial({color:0xc8f9ff,toneMapped:false}),arcHalo=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.18,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
 const cores=new T.InstancedMesh(arcGeo,coreMat,maxSegments),halos=new T.InstancedMesh(arcGeo,arcHalo,maxSegments);for(const o of [cores,halos]){o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(o);}
-const coreColors=[new T.Color(0xbefaff),new T.Color(0xff90cd)],haloColors=[new T.Color(0x238eff),new T.Color(0xff157d)];
+const coreColors=[new T.Color(0xbefaff),new T.Color(0xff90cd)],haloColors=[new T.Color(ELECTRIC_ROLE.portalCold),new T.Color(ELECTRIC_ROLE.portalHot)];
 const pose=new T.Object3D(),up=new T.Vector3(0,1,0),delta=new T.Vector3(),a0=new T.Vector3(),a1=new T.Vector3();let used=0;
 const hash=(a,b=0)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x);};
 function line(a,b,r=.008,tint=0){if(used>=maxSegments)return;delta.copy(b).sub(a);const len=delta.length();if(len<.0001)return;pose.position.copy(a).add(b).multiplyScalar(.5);pose.quaternion.setFromUnitVectors(up,delta.divideScalar(len));pose.scale.set(r,len,r);pose.updateMatrix();cores.setMatrixAt(used,pose.matrix);cores.setColorAt(used,coreColors[tint?1:0]);pose.scale.set(r*3.5,len,r*3.5);pose.updateMatrix();halos.setMatrixAt(used,pose.matrix);halos.setColorAt(used,haloColors[tint?1:0]);used++;}

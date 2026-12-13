@@ -2,7 +2,7 @@ import {createGlove,GRIP} from './hands.js';
 import {createArcControl} from './arc-controls.js';
 import {createArmCannonFX} from './energy-ball-fx.js';
 import {ARC,arcBusy,arcCharge,arcAimPoint} from './arc-logic.js';
-import {armAccent} from './hero-arm-module.js';
+import {heroDischargeTint} from './electric-vfx-palette.js';
 import {ARM_MODULE_ANCHORS} from './arm-module-anchors.js';
 // Canon à énergie du bras gauche (tenue 6), couche « montrer et faire entendre » partagée par toutes les missions, comme le
 // grappin (grapple-fx.js). Le moteur (arc-logic.js) décide ; ici :
@@ -15,7 +15,7 @@ import {ARM_MODULE_ANCHORS} from './arm-module-anchors.js';
 const SIDE=new WeakMap();
 export function createArcFX(T,{scene,camera,renderer,getGame=()=>null,getModel=()=>null,getWeapon=()=>null,getLeftController=()=>null,canControl=()=>true,audio=()=>null,haptic=()=>{}}={}){
  const control=createArcControl({getGame,canControl});
- let accent=0xff1f8f;const fx=createArmCannonFX(T,{scene,accent});
+ let accent=heroDischargeTint('ghju');const fx=createArmCannonFX(T,{scene,accent});
  // Première personne : bras gauche (gant et manche de l'arme tenue, même tenue) et module (géométries partagées avec le
  // héros), dans le repère de la caméra.
  const fpsRoot=new T.Group();fpsRoot.name='Canon à énergie / bras gauche FPS';fpsRoot.visible=false;camera?.add(fpsRoot);
@@ -129,7 +129,7 @@ export function createArcFX(T,{scene,camera,renderer,getGame=()=>null,getModel=(
   },
   update(game,dt){
    if(disposed||!game)return;if(lastGame!==game){reset();lastGame=game;}
-   const hex=armAccent({id:game.characterId});if(hex!==accent){accent=hex;fx.setAccent(hex);handMats.glow.color.setHex(hex);handMats.accent.color.setHex(hex);}
+   const hex=heroDischargeTint(game.characterId);if(hex!==accent){accent=hex;fx.setAccent(hex);handMats.glow.color.setHex(hex);handMats.accent.color.setHex(hex);}
    const model=getModel(),arm=model?.shadowUnit?.arm,xr=!!renderer?.xr?.isPresenting,tracked=xr&&getLeftController(),firstPerson=!!camera&&!xr&&!model?.root?.visible;
    const a=game.arc,busy=game.arcEnabled&&arcBusy(a)&&game.player.hp>0,k=arcCharge(game);
    if(game.arcEnabled){camera?.updateWorldMatrix(true,false);camera?.getWorldPosition(eye);camera?.getWorldDirection(forward);

@@ -1,3 +1,4 @@
+import {heroDischargeTint,electricCss} from './electric-vfx-palette.js';
 import {dockTouchSkill} from './combat-touch-skills.js';
 import {DesktopGamepadInput} from './desktop-input.js';
 import {ARC,arcBusy,arcCooldown} from './arc-logic.js';
@@ -34,7 +35,7 @@ export function createArcControl({getGame,canControl=()=>true}={}){
   const busy=arcBusy(g.arc),charging=g.arc?.phase==='charge',cooldown=arcCooldown(g),miss=g.time-(g.arc?.errorAt??-100)<1;
   const state=charging?'charge':busy?'recover':cooldown>0?'cooldown':'ready',ready=cooldown>0?1-cooldown/ARC.cooldown:1,badge=charging?'⚡':cooldown>0?cooldown.toFixed(1)+' s':'ARC';
   const key=[state,badge,miss,g.characterId,Math.round(ready*40)].join('|');if(key===signature)return;signature=key;
-  button.dataset.state=state;button.dataset.miss=String(miss);button.disabled=state!=='ready';button.style.setProperty('--arc-accent',g.characterId==='lylu'?'#79bbff':'#ff80b2');button.style.setProperty('--arc-ready',ready.toFixed(3));
+  button.dataset.state=state;button.dataset.miss=String(miss);button.disabled=state!=='ready';button.style.setProperty('--arc-accent',electricCss(heroDischargeTint(g.characterId)));button.style.setProperty('--arc-ready',ready.toFixed(3));
   const label=charging?'Canon à énergie : charge':busy?'Canon à énergie : tir':cooldown>0?'Canon à énergie en réarmement':miss?g.arc.lastError:'Tirer une boule d’énergie électrique du bras gauche';
   button.setAttribute('aria-label',label);button.title=label+' · Y / clic molette · Manette : croix directionnelle →';button.querySelector('span').textContent=badge;
  }
