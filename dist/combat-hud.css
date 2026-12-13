@@ -430,3 +430,8 @@ body.pw-unified-hud [data-pw-immersion=jump][data-jump-mode]:not([data-jump-mode
  content:attr(data-jump-label);position:absolute;inset:auto 0 2px;text-align:center;pointer-events:none;
  font:750 7px/1 system-ui;letter-spacing:0;color:#e6f4ff;text-shadow:0 1px 3px #162132;
 }
+/* The equipment is interactive: transient radio subtitles must stay behind it. */
+.pw-hud.pw-gear-open{z-index:44}
+body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
+ left:50%;transform:translateX(-50%);max-width:38vw;
+}
