@@ -1,3 +1,4 @@
+import {attachM01LivedIn} from './m01bis-lived-in.js?v=evacuation-1';
 import {createShadowControl} from './shadow-options.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
@@ -37,7 +38,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=campagne-1';
+import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=evacuation-1';
 import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbereBegins} from './m01bis-cerbere-config.js';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
@@ -472,7 +473,9 @@ function mountPrintedSheet(parent, file, x, y, z, width) {
  sheet.position.set(x,y,z);
  parent.add(sheet);
 }
+let livedInStation;
 function sectorLighting(z,x,lookingBack=false,lookingWest=false){
+ livedInStation?.userData.stage(z);
  const street=x>16.2&&z<-31;
  const west=z<-64.4;
  const greenhouse=greenhouseReady&&x>110.3&&z>-41.77;
@@ -620,6 +623,8 @@ async function boot(){
    if(o.isMesh&&bounds.setFromObject(o).max.z<-12.80)workshopMeshes.push(o);
  });
  const repairedSlabSeams=joinM01StationSlabs(T,model);baseModel=model;scene.add(model);
+ const liveOptions={low:surfaceOptions.low};
+ livedInStation=attachM01LivedIn(T,model,'station',liveOptions);
  if(stage<3)void loadVehicle('yard');
  if(stage>=6)void loadVehicle('apron');
  let rescueTask=null;
@@ -635,6 +640,7 @@ async function boot(){
      const materials=attachM01bisMaterials(T,rescueModel,surfaceOptions);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
      makeRescueWallWear(T,rescueModel);
+     attachM01LivedIn(T,rescueModel,'street',liveOptions);
      rescueReady=true;
    })().catch(error=>{
      console.error('Quartier des secours / chargement',error);
@@ -653,6 +659,7 @@ async function boot(){
      building.traverse(o=>{if(/^Annexe05_Ouest_[GD]/.test(o.name))westLeaves.push([o,o.position.x,o.name.startsWith('Annexe05_Ouest_G')?-1:1]);});building.visible=false;finishAnnexMaterials(T,building);building.add(makeAnnexFloorWear(T));scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+     attachM01LivedIn(T,building,'annex',liveOptions);
      annexModel=building;annexReady=true;
    })().catch(error=>{
      annexFailed=true;console.error('Annexe médicale / chargement',error);
@@ -671,6 +678,7 @@ async function boot(){
      building.traverse(o=>{if(/^Sas07_/.test(o.name))bridgeGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+     attachM01LivedIn(T,building,'west',liveOptions);
      westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});westReady=true;
    })().catch(error=>{
      westFailed=true;console.error('Boutique ouest / chargement',error);
@@ -692,6 +700,7 @@ async function boot(){
      building.traverse(o=>{if(/^Sas08_/.test(o.name))a3Gate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);makeViaductWear(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+     attachM01LivedIn(T,building,'viaduct',liveOptions);
      bridgeModel=building;bridgeReady=true;
    })().catch(error=>{
      bridgeFailed=true;console.error('Carrefour / chargement',error);
@@ -711,6 +720,7 @@ async function boot(){
      building.traverse(o=>{if(/^Sas09_/.test(o.name))archiveGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);makeTerraceWear(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+     attachM01LivedIn(T,building,'a3',liveOptions);
      a3Model=building;a3Ready=true;
    })().catch(error=>{
      a3Failed=true;console.error('Terrasse A3 / chargement',error);
@@ -735,7 +745,8 @@ async function boot(){
    building.traverse(o=>{if(/^Sas10[GD]_/.test(o.name))greenhouseLeaves.push([o,o.position.x,o.name.startsWith('Sas10G_')?-1:1]);});
    const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);finishArchives(T,building);
    await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
-   archiveModel=building;archiveReady=true;
+   attachM01LivedIn(T,building,'archives',liveOptions);
+     archiveModel=building;archiveReady=true;
   })().catch(error=>{
     archiveFailed=true;console.error('Archives végétales / chargement',error);
     $('status').textContent='Archives indisponibles : recharge la page pour réessayer.';
@@ -753,6 +764,7 @@ async function boot(){
    if(!greenhouseLeaves.length||!liftLeaves.length||!liftDeck.length)throw Error('Éléments cinématiques du monte-charge manquants');
    const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);finishGreenhouse(T,building,{low:profile.artQuality==='low'});
    await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
+   attachM01LivedIn(T,building,'greenhouse',liveOptions);
    scene.add(building);greenhouseModel=building;greenhouseReady=true;
   })().catch(error=>{
     greenhouseFailed=true;console.error('Grande serre / chargement',error);

@@ -1,7 +1,9 @@
+import {YARD_EVAC,STREET_EVAC,HANGAR_EVAC} from './m01bis-lived-in-plan.js';
 import {CC0_VEHICLES} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
 // Canonical order, new coordinates. These are metre-scale gameplay footprints of the new Blender scene.
 export const START=Object.freeze({x:-2.1,z:19.1,yaw:-.06});
 export const COLLIDERS=Object.freeze([
+  ...YARD_EVAC,...HANGAR_EVAC,
   [-18.1,10.1,.19,15.25],[18.1,10.1,.19,15.25],[0,25.9,18.2,.225],
   [-10.9,2.84,9.1,.325],[10.9,2.84,9.1,.325],[-3,2.75,1.55,.43],[3,2.75,1.55,.43],
   [-14.4,-4.95,.18,8.2],[14.4,-4.95,.18,8.2],[-7.99,-13,6.52,.185],[7.99,-13,6.52,.185],
@@ -53,6 +55,7 @@ export const OPENING=[
 ];
 export const SHUTTER_STAGE=6;
 const RESCUE_PROPS=Object.freeze([
+ ...STREET_EVAC,
  CC0_VEHICLES.wreck.footprint, // épave en bord de chaussée
  [24.44,-48.80,.46,.54],[31.42,-48.80,.46,.54],CC0_VEHICLES.ambulance.footprint,[25.2,-44.75,.72,.44],[24.12,-45.42,.72,.44],
  [38.4,-45.73,.72,.44],[48,-37.45,.72,.44],
