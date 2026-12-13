@@ -1,3 +1,4 @@
+import {workshopBenchPoint} from './aegis-workshop-placement.js';
 import {apartmentPoint,attachRoomTransform} from './aegis-apartment-v3.js';
 import {liftableCompanionMeshes} from './aegis-dock-display.js';
 import {parsePWM} from './blender-models.js';
@@ -28,10 +29,9 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
    // Companions remain on their authored pivots. Weapon objects use the
    // same per-object offset as their corrected mounting slot, never a scale.
    const weapons=definitions.catalogue.weapons.map(w=>{
-    const slot=layout.showcase.weapons.find(a=>a.index===w.index);
     const center=w.bounds.min.map((n,k)=>(n+w.bounds.max[k])/2);
     const next=apartmentPoint(center[0]>4?'atelier':'armurerie',{x:center[0],z:center[2]});
-    return {w,dx:next.x-center[0],dz:w.index===8?slot.z-(-.90):next.z-center[2]};
+    return {w,dx:next.x-center[0],dz:next.z-center[2],workshop:w.index===8};
    });
    for(const p of parsed.primitives){
     const a=p.geometry.attributes.position;
@@ -39,11 +39,20 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
      const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
      if(Math.abs(x)<4.0)continue;
      const found=weapons.find(({w})=>[x,y,z].every((v,k)=>v>=w.bounds.min[k]-.007&&v<=w.bounds.max[k]+.007));
-     if(found){a.setX(i,x+found.dx);a.setZ(i,z+found.dz);}
+     if(found?.workshop){
+      const q=workshopBenchPoint({x,z});a.setX(i,q.x);a.setZ(i,q.z);
+     }else if(found){a.setX(i,x+found.dx);a.setZ(i,z+found.dz);}
     }
     a.needsUpdate=true;p.geometry.computeBoundingSphere();
    }
-   for(const {w,dx,dz} of weapons)for(const edge of [w.bounds.min,w.bounds.max]){edge[0]+=dx;edge[2]+=dz;}
+   for(const {w,dx,dz,workshop} of weapons){
+    const {min,max}=w.bounds;
+    if(workshop){
+     const a=workshopBenchPoint({x:min[0],z:min[2]}),b=workshopBenchPoint({x:max[0],z:max[2]});
+     min[0]=Math.min(a.x,b.x);max[0]=Math.max(a.x,b.x);
+     min[2]=Math.min(a.z,b.z);max[2]=Math.max(a.z,b.z);
+    }else for(const edge of [min,max]){edge[0]+=dx;edge[2]+=dz;}
+   }
   }
   const lifting=new Map(),movingGeometries=[];
   function put(g,m,parent){

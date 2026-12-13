@@ -1,3 +1,4 @@
+import {legacyWorkshopChairPoint,legacyWorkshopBenchPoint,legacyWorkshopWallPoint,isWorkshopWallCollider,isMainWorkshopBenchCollider,workshopBenchPoint,WORKSHOP_CHAIR,WORKSHOP_APPROACH,WORKSHOP_ROBOT_APPROACH,WORKSHOP_WALL_SHIFT} from './aegis-workshop-placement.js';
 // Plan V3 in the same world coordinates as the Blender refuge. North is -Z.
 // The foyer and the archive desk are not part of any relocation.
 const room=(id,name,x1,z1,x2,z2)=>Object.freeze({id,name,access:'interior',y:0,bounds:[x1,z1,x2,z2]});
@@ -128,6 +129,8 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
  layout.rooms=layout.rooms.filter(r=>!roomIds.has(r.id)).concat(APARTMENT_V3_ROOMS);
  layout.doors=layout.doors.filter(d=>!roomIds.has(d.id)).concat(APARTMENT_V3_DOORS,APARTMENT_V3_SUITE_DOORS);
  layout.stations=layout.stations.filter(s=>!['rest','bath'].includes(s.id)).map(s=>s.id==='gym-access'?{...s,x:-5.93,z:8.14}:s.id==='outfit-lockers'?{...s,x:8.42,z:-6.78}:s.id==='outfits'?{...apartmentPoint(s.room,s),z:-8.32}:apartmentPoint(s.room,s));
+ const workshop=layout.stations.find(s=>s.id==='workshop');if(workshop)Object.assign(workshop,WORKSHOP_APPROACH,{radius:1.55});
+ const robots=layout.stations.find(s=>s.id==='robots');if(robots)Object.assign(robots,WORKSHOP_ROBOT_APPROACH);
  layout.stations.push(...APARTMENT_V3_STATIONS.map(s=>({...s,actionId:s.id.startsWith('rest')?'rest':'bath'})));
  for(const type of ['rest','bath']){
   const s=APARTMENT_V3_STATIONS.find(k=>k.id===type+'-'+hero);
@@ -135,7 +138,9 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
  }
  layout.stations.push(anchor('apartment-tv','Télévision du salon','Utiliser la télévision',1.15,-1.69,'salon',1.52));
  layout.colliders=layout.colliders.flatMap(c=>{
-  if(isLegacyApartmentWall(c.id))return [];
+  if(isLegacyApartmentWall(c.id)||c.kind==='siège d’atelier')return [];
+  if(isMainWorkshopBenchCollider(c))return [workshopBenchPoint(c)];
+  if(isWorkshopWallCollider(c))return [{...c,z:c.z+WORKSHOP_WALL_SHIFT}];
   const y=c.y??0;
   if(y<-.03||y>3.64||!inPrivate(c.x,c.z))return [c];
   if(structural.has(c.kind)||c.kind==='mur carrelé de la salle de bain')return [];
@@ -149,10 +154,11 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
   if(id==='dortoir'||id==='bain')return [];
   return [{...apartmentPoint(id,c),hz:c.hz*(ROOM_MOVES[id]?.sz??1)}];
  });
+ layout.colliders.push({...WORKSHOP_CHAIR});
  layout.colliders.push(...APARTMENT_V3_WALLS.map(({w,d,h,...a})=>({...a,hx:w/2,hz:d/2,height:h})));
  layout.colliders.push(...APARTMENT_V3_FIXTURES.map(({hero,kind,x,z,w,d,h,turn})=>({hero,kind:kind==='bed'?'Dortoir':'suite-'+kind,x,z,y:0,hx:(turn?d:w)/2,hz:(turn?w:d)/2,height:h})));
  layout.fitnessEquipment=layout.fitnessEquipment.map(e=>e.id==='dumbbells'?{...e,x:-8.63,z:8.18}:e.id==='mat'?{...e,x:-8.45,z:8.16}:apartmentPoint('gym',e));
- for(const family of ['outfits','weapons'])layout.showcase[family]=layout.showcase[family].map(a=>{const place=apartmentPoint(family==='outfits'?'tenues':a.x>0?'atelier':'armurerie',a);return family==='outfits'?{...place,x:place.x+.28}:place;});
+ for(const family of ['outfits','weapons'])layout.showcase[family]=layout.showcase[family].map(a=>{const place=family==='weapons'&&a.index===8?workshopBenchPoint(a):apartmentPoint(family==='outfits'?'tenues':a.x>0?'atelier':'armurerie',a);return family==='outfits'?{...place,x:place.x+.28}:place;});
  for(const pos of layout.showcase.outfits){
   // The retired display rack was rectangular. Physical body now follows
   // the visible forge cylinder and the separate reservoir.
@@ -190,6 +196,11 @@ function legacySalonDetail(p,ids,material){
 function assignment(p,ids,material){
  const x=ids.reduce((s,j)=>s+p.getX(j),0)/3,y=ids.reduce((s,j)=>s+p.getY(j),0)/3,z=ids.reduce((s,j)=>s+p.getZ(j),0)/3;
  if(legacySalonDetail(p,ids,material))return 'retire';
+ if(!keepJambSurfaces.has(material)){
+  if(ids.every(j=>legacyWorkshopChairPoint(p.getX(j),p.getY(j),p.getZ(j))))return 'retire';
+  if(ids.every(j=>legacyWorkshopWallPoint(p.getX(j),p.getY(j),p.getZ(j))))return 'atelier-wall';
+  if(ids.every(j=>legacyWorkshopBenchPoint(p.getX(j),p.getY(j),p.getZ(j))))return 'atelier-bench';
+ }
  // Legacy upper partitions were segmented at door lintels. Their long end
  // faces survived the old 10.72m filter and crossed the V3 suit room at -5m
  // and the workshop/central passage at +3.2m without current colliders.
@@ -268,7 +279,13 @@ export function redistributeApartmentMesh(T,primitives){
    for(let i=0;i<seq.length;i++){
     const {key,j}=seq[i],off=i*attr.itemSize;
     for(let k=0;k<attr.itemSize;k++)out[off+k]=attr.array[j*attr.itemSize+k];
-    const m=key==='gym-rack'?{x:-19.86,z:1.55,sz:.87}:ROOM_MOVES[key];if(!m)continue;
+    if(key==='atelier-bench'){
+     if(name==='position'){
+      const point=workshopBenchPoint({x:out[off],z:out[off+2]});out[off]=point.x;out[off+2]=point.z;
+     }
+     continue;
+    }
+    const m=key==='atelier-wall'?{x:0,z:WORKSHOP_WALL_SHIFT,sz:1}:key==='gym-rack'?{x:-19.86,z:1.55,sz:.87}:ROOM_MOVES[key];if(!m)continue;
     if(name==='position'){out[off]+=m.x;out[off+2]=out[off+2]*m.sz+m.z;}
     if(name==='normal'&&m.sz!==1){
      const x=out[off],y=out[off+1],z=out[off+2]/m.sz,l=Math.hypot(x,y,z)||1;

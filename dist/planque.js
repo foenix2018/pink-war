@@ -1,3 +1,4 @@
+import {workshopBenchPoint} from './aegis-workshop-placement.js';
 import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
 import {createRefugeShadowCadence,refugeCameraClearance} from './hub-performance.js?v=hub-ios-ultra-1';
 import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
@@ -31,7 +32,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=ouverture-2';
+import {loadHideoutArt} from './hideout-art.js?v=atelier-mur-nord-1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-versant-v1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-versant-v1';
@@ -218,12 +219,12 @@ async function boot(){
    scene.add(portraitFill,portraitFill.target);
   }
   overview=new T.OrthographicCamera(-15,15,15,-15,.05,230);overview.position.set(37,34,96);overview.lookAt(0,-2.4,20);visit=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);drone=new T.PerspectiveCamera(58,innerWidth/innerHeight,.05,190);frameDrone();portrait=new T.PerspectiveCamera(40,innerWidth/innerHeight,.025,180);third=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);camera=overview;
-  art=await loadHideoutArt(T,{webgpu:!!renderer.backend?.isWebGPUBackend,displayOutfits:false,deferExterior:true,deferShowcase:stagedRefuge,hero:characterId,onProgress:progress,macCompact:refugeMacEconomy||refugeMacUltra,iosUltra:!!graphics.iosUltra,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;navigation=createHideoutNavigation(art.layout);
-  installNoxTable(art.layout,noxStatus(profile).found);
+  art=await loadHideoutArt(T,{webgpu:!!renderer.backend?.isWebGPUBackend,displayOutfits:false,deferExterior:true,deferShowcase:stagedRefuge,hero:characterId,onProgress:progress,macCompact:refugeMacEconomy||refugeMacUltra,iosUltra:!!graphics.iosUltra,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;
+  installNoxTable(art.layout,noxStatus(profile).found);navigation=createHideoutNavigation(art.layout);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
   loungeMedia=createHideoutLoungeMedia(T,{low:lowImmersion});art.root.add(loungeMedia.root);
   apartmentMedia=createHideoutLoungeMedia(T,{low:lowImmersion,wall:APARTMENT_TV_WALL,variant:'apartment'});art.root.add(apartmentMedia.root);
-  robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,deferRigs:stagedRefuge,idleDistance:refugeMacEconomy?6.5:11,location:apartmentPoint('atelier',{x:8.93,y:.95,z:-1.24}),onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
+  robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,deferRigs:stagedRefuge,idleDistance:refugeMacEconomy?6.5:11,location:workshopBenchPoint({x:8.93,y:.95,z:-1.24}),onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
   {const st=noxStatus(profile);
    if(st.found){noxBench=createNoxBench(T,{scene:art.root,low:lowImmersion,onAssembled:n=>{const fresh=readHideoutProfile(characterId);if(fresh.nox.shown<n){fresh.nox.shown=n;if(saveHideoutProfile(characterId,fresh))profile=fresh;}refreshImmersionPanel();}});noxBench.setStatus(st,{shown:st.shown,snap:true});}}
   if(art.layout.fitnessRuntimeRevision){
@@ -281,7 +282,7 @@ function civilSpots(){
  const station=id=>art.layout.stations.find(s=>s.id===id)||{x:0,z:0};
  // The nearest piece to its station: the dormitory has two beds, LYLU uses the one by the rest station.
  const find=(kind,id)=>{const st=station(id);return art.layout.colliders.filter(c=>c.kind===kind).sort((a,b)=>Math.hypot(a.x-st.x,a.z-st.z)-Math.hypot(b.x-st.x,b.z-st.z))[0];},chair=find('siège d’atelier','workshop'),bed=art.layout.colliders.find(c=>c.kind==='Dortoir'&&c.hero===characterId)||find('Dortoir','rest'),spots={};
- if(chair)spots.workshop={kind:'sit',x:chair.x,z:chair.z-.02,yaw:0};
+ if(chair)spots.workshop={kind:'sit',x:chair.x,y:chair.y,z:chair.z,yaw:chair.yaw??0};
  if(bed)spots.rest={kind:'lie',x:bed.x,y:(bed.y||0)+bed.height+.11,z:bed.z+bed.hz-.22,yaw:0};
  return spots;
 }
@@ -494,8 +495,8 @@ function roomStationModel(id){
   },{apartment});
  }
  if(id==='robots')return robotWorkshopMenu(robotWorkshop,{
-  request:change(robot=>{if(robotWorkshop?.request(robot))soundAt(apartmentPoint('atelier',AEGIS_ROBOT_AREA),'console');}),
-  recall:change(robot=>{if(robotWorkshop?.recall(robot))soundAt(apartmentPoint('atelier',AEGIS_ROBOT_AREA),'console');}),watch:()=>watch(apartmentPoint('atelier',AEGIS_ROBOT_AREA))
+  request:change(robot=>{if(robotWorkshop?.request(robot))soundAt(workshopBenchPoint(AEGIS_ROBOT_AREA),'console');}),
+  recall:change(robot=>{if(robotWorkshop?.recall(robot))soundAt(workshopBenchPoint(AEGIS_ROBOT_AREA),'console');}),watch:()=>watch(workshopBenchPoint(AEGIS_ROBOT_AREA))
  });
  return null;
 }
