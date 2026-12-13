@@ -1,5 +1,5 @@
 import {makeA3Mist,MIST_FOG} from './m01bis-a3-mist.js?v=brume-a3-2';
-import {attachA3Fitout} from './m01bis-a3-fitout.js?v=relais-a3-1';
+import {attachA3Fitout} from './m01bis-a3-fitout.js?v=beton-a3-2';
 import {attachViaductService} from './m01bis-viaduc-service.js?v=viaduc-service-1';
 import {attachWestPerimeter,attachGroundedHorizon} from './m01bis-perimeter.js?v=enceinte-1';
 import {attachWestRoad} from './m01bis-road-wear.js?v=chaussee-1';
@@ -33,7 +33,7 @@ import {migrateM01ToRebuilt,chapterOneNext} from './m01bis-integration.js?v=camp
 import {finishGreenhouse} from "./m01bis-greenhouse-finish.js?v=surface-1";
 import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
-import {makeTerraceWear} from './m01bis-a3-wear.js?v=surface-1';
+import {attachA3Floor} from './m01bis-a3-floor.js?v=beton-a3-2';
 import {makeViaductWear} from './m01bis-viaduct-wear.js?v=surface-1';
 import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=boutique-usage-1-pw-water-2';
 import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-soins-1';
@@ -747,7 +747,7 @@ async function boot(){
      building.name='Terrasse A3 / Blender';
      mountPrintedSheet(building,'schema-transmission.webp',115.63,6.61,-99.317,1.38);
      building.traverse(o=>{if(/^Sas09_/.test(o.name))archiveGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
-     const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);makeTerraceWear(T,building);
+     const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);attachA3Floor(T,building,liveOptions);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      attachM01LivedIn(T,building,'a3',liveOptions);
      attachA3Fitout(T,building,liveOptions);

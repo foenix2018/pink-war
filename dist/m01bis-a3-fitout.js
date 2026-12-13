@@ -4,7 +4,7 @@ import {A3_FITOUT,A3_RAMP_LIGHTS} from './m01bis-a3-fitout-plan.js';
 const paint={
  cream:0xbdb6a4, dark:0x303437, black:0x262727, iron:0x57595a, zinc:0x8e8d84,
  teal:0x59716a, oxide:0x705048, dust:0x78685b, amber:0xa98658, glass:0xe5cc98,
- status:0x96b7a0, frost:0xc2b0a1, joint:0x5c4d43, concrete:0x655043
+ status:0x96b7a0, frost:0xc2b0a1, joint:0x494848, concrete:0x5e5e5a
 };
 const deck=x=>.018+4.782*Math.min(1,Math.max(0,(x-86.4)/20));
 
