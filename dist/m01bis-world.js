@@ -1,3 +1,4 @@
+import {M01_EDGE_COLLIDERS} from './m01bis-edge-plan.js';
 import {N1_WALL_REPAIR} from './m01bis-collision-repair.js';
 import {A3_FITOUT_FOOTPRINTS} from './m01bis-a3-fitout-plan.js';
 import {VIADUC_SERVICE_FOOTPRINTS} from './m01bis-viaduc-service-plan.js';
@@ -14,7 +15,7 @@ export const START=Object.freeze({x:-2.1,z:19.1,yaw:-.06});
 export const COLLIDERS=Object.freeze([
   ...YARD_EVAC,...HANGAR_EVAC,
   ...INFRA_FOOTPRINTS.yard,...INFRA_FOOTPRINTS.hangar,
-  ...STATION_ROOM_COLLIDERS,
+  ...STATION_ROOM_COLLIDERS,...M01_EDGE_COLLIDERS.station,
   [-18.1,10.1,.19,15.25],[18.1,10.1,.19,15.25],[0,25.9,18.2,.225],
   [-10.9,2.84,9.1,.325],[10.9,2.84,9.1,.325],[-3,2.75,1.55,.43],[3,2.75,1.55,.43],
   [-14.4,-4.95,.18,8.2],[14.4,-4.95,.18,8.2],[-7.99,-13,6.52,.185],[7.99,-13,6.52,.185],
@@ -66,7 +67,7 @@ export const OPENING=[
 ];
 export const SHUTTER_STAGE=6;
 const RESCUE_PROPS=Object.freeze([
- ...N1_WALL_REPAIR.street,
+ ...N1_WALL_REPAIR.street,...M01_EDGE_COLLIDERS.street,
  ...INFRA_FOOTPRINTS.street,
  ...STREET_EVAC,
  CC0_VEHICLES.wreck.footprint, // épave en bord de chaussée
@@ -85,7 +86,7 @@ export const WEST_GATE_Z=-63.63;
 export const VIADUCT_STAGE=14;
 export const VIADUCT_WRECK=Object.freeze({asset:'wrecked-sedan',footprint:[66.5,-94.55,2.13,1.32],yaw:-Math.PI/2,y:.022});
 const VIADUCT_PROPS=Object.freeze([
- ...N1_WALL_REPAIR.viaduct,
+ ...N1_WALL_REPAIR.viaduct,...M01_EDGE_COLLIDERS.bridge,
  ...VIADUC_SERVICE_FOOTPRINTS,
  ...INFRA_FOOTPRINTS.viaduct,
  [74.4,-86.12,3.51,3.37],[74.55,-89.90,3.90,.12],[74.55,-82.33,3.90,.12],
@@ -98,7 +99,7 @@ const VIADUCT_PROPS=Object.freeze([
  VIADUCT_WRECK.footprint
 ]);
 function bridgeOccupancy(x,z,r){
- if(x<=55.1)return z>-88.79+r&&z<-85.84-r;
+ if(x<=55.1)return z>-88.79+r&&z<-85.84-r&&!M01_EDGE_COLLIDERS.bridge.some(p=>hitsFootprint(x,z,r,p));
  return x<85.39-r&&z>-97.67+r&&z<-74.55-r&&!VIADUCT_PROPS.some(p=>hitsFootprint(x,z,r,p));
 }
 export const A3_STAGE=16;
@@ -106,7 +107,7 @@ export function terraceHeight(x){
  return x<=86.4?0.018:0.018+4.782*Math.min(1,(x-86.4)/20);
 }
 const A3_PROPS=Object.freeze([
- ...A3_FITOUT_FOOTPRINTS,
+ ...A3_FITOUT_FOOTPRINTS,...M01_EDGE_COLLIDERS.a3,
  [109.34,-94.1,.39,.27],[110.26,-94.34,.43,.27],[112.51,-94.59,.36,.27],
  [123.01,-95.6,.43,.27],[123.98,-96.38,.36,.27],
  [109.84,-92.96,.07,.07],[113.68,-92.96,.07,.07],
@@ -176,7 +177,7 @@ const WEST_STOCK=Object.freeze([
  [24.80,-72.19,1.30,.55],[23.12,-71.58,.42,.40],[30.94,-73.63,.66,.42],
 ]);
 const WEST_STREET=Object.freeze([
- ...N1_WALL_REPAIR.island,
+ ...N1_WALL_REPAIR.island,...M01_EDGE_COLLIDERS.west,
  ...WEST_CURTAIN_FOOTPRINTS,
  ...COLLAPSE_FOOTPRINTS,
  ...[[29.3,-82.5],[30.95,-82.5],[32.61,-82.5],[17.65,-86.35],[46.2,-90.84],[47.86,-90.84]].map(([x,z])=>[x,z,.80,.41]),

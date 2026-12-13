@@ -1,3 +1,4 @@
+import {attachM01Edges} from './m01bis-edge.js?v=continuite-1';
 import {makeM01Guide,guidanceGoal} from './m01bis-guide.js';
 import {splitStationSkyline} from './m01bis-collision-repair.js';
 import {attachArchiveApproach} from './m01bis-archives-approach.js?v=porche-2';
@@ -55,7 +56,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,recoverStationPosition,moveStation,stepStation} from './m01bis-world.js?v=guide-collisions-1';
+import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,recoverStationPosition,moveStation,stepStation} from './m01bis-world.js?v=continuite-1-guide-collisions-1';
 import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbereBegins} from './m01bis-cerbere-config.js';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
@@ -665,7 +666,7 @@ async function boot(){
    if(isApron(o)){apronDressing.push(o);o.visible=false;return;}
    if(o.isMesh&&bounds.setFromObject(o).max.z<-12.80)workshopMeshes.push(o);
  });
- const repairedSlabSeams=joinM01StationSlabs(T,model);stationSkyline=splitStationSkyline(T,model);baseModel=model;scene.add(model);
+ const repairedSlabSeams=joinM01StationSlabs(T,model);stationSkyline=splitStationSkyline(T,model);attachM01Edges(T,model,'station');baseModel=model;scene.add(model);
  const liveOptions={low:surfaceOptions.low};
  livedInStation=attachM01LivedIn(T,model,'station',liveOptions);
  yardGallery=attachM01CivilInfra(T,model,'yard',liveOptions);
@@ -688,7 +689,7 @@ async function boot(){
      makeRescueWallWear(T,rescueModel);
      attachM01LivedIn(T,rescueModel,'street',liveOptions);
      attachM01CivilInfra(T,rescueModel,'street',liveOptions);
-     rescueReady=true;
+     attachM01Edges(T,rescueModel,'street');rescueReady=true;
    })().catch(error=>{
      console.error('Quartier des secours / chargement',error);
      $('status').textContent='Rue indisponible : recharge la page pour réessayer.';
@@ -731,7 +732,7 @@ async function boot(){
      attachCollapsedIsland(T,building,liveOptions).name='Cour06_Ilot';
      const roadFinish=attachWestRoad(T,building,liveOptions);void roadFinish.ready;
      attachGroundedHorizon(T,building,'west');attachWestPerimeter(T,building,liveOptions);
-     westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});westReady=true;
+     attachM01Edges(T,building,'west');westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});westReady=true;
    })().catch(error=>{
      westFailed=true;console.error('Boutique ouest / chargement',error);
      $('status').textContent='Boutique indisponible : recharge la page pour réessayer.';
@@ -756,7 +757,7 @@ async function boot(){
      attachViaductService(T,building,liveOptions);
      attachM01CivilInfra(T,building,'viaduct',liveOptions);
      attachGroundedHorizon(T,building,'bridge');
-     bridgeModel=building;bridgeReady=true;
+     attachM01Edges(T,building,'bridge');bridgeModel=building;bridgeReady=true;
    })().catch(error=>{
      bridgeFailed=true;console.error('Carrefour / chargement',error);
      $('status').textContent='Carrefour indisponible : recharge la page pour réessayer.';
@@ -778,7 +779,7 @@ async function boot(){
      attachM01LivedIn(T,building,'a3',liveOptions);
      attachA3Fitout(T,building,liveOptions);
      a3Mist=makeA3Mist(T,scene,liveOptions);
-     a3Model=building;a3Ready=true;
+     attachM01Edges(T,building,'a3');a3Model=building;a3Ready=true;
    })().catch(error=>{
      a3Failed=true;console.error('Terrasse A3 / chargement',error);
      $('status').textContent='Terrasse A3 indisponible : recharge la page pour réessayer.';
@@ -804,7 +805,7 @@ async function boot(){
    await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
    attachM01LivedIn(T,building,'archives',liveOptions);
      attachArchiveApproach(T,building,liveOptions);attachArchiveRampFloor(T,building,liveOptions);
-     archiveModel=building;archiveReady=true;
+     attachM01Edges(T,building,'archives');archiveModel=building;archiveReady=true;
   })().catch(error=>{
     archiveFailed=true;console.error('Archives végétales / chargement',error);
     $('status').textContent='Archives indisponibles : recharge la page pour réessayer.';
@@ -1223,9 +1224,10 @@ async function boot(){
   boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},
   snapshot:()=>({ready,backend,stage,hero,nanoLoot:missionNano.stats(),view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,defenseReady:!!defense,archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
   move(x,z){if(stage>=28)return [player.x,player.z];walkInStation(x,z,space());const next=gateField()?stage:stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
-  interact, defense:()=>fightRuntime(), capture(eye,target){
+  interact, defense:()=>fightRuntime(), capture(eye,target,{edges=true}={}){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
-   sectorLighting(eye[2],eye[0],target[2]>eye[2],target[0]<eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2,eye[0]>110&&eye[2]>-65.34);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);return canvas.toDataURL('image/png');
+   sectorLighting(eye[2],eye[0],target[2]>eye[2],target[0]<eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2,eye[0]>110&&eye[2]>-65.34);camera.position.set(...eye);camera.lookAt(...target);const groups=[];if(!edges)scene.traverse(o=>{if(o.name.startsWith('Limites construites /')&&o.visible){o.visible=false;groups.push(o);}});
+   try{renderer.render(scene,camera);return canvas.toDataURL('image/png');}finally{for(const o of groups)o.visible=true;}
   }
  };
  queueFrame();
