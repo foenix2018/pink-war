@@ -6,7 +6,7 @@ import {APARTMENT_V3_FIXTURES} from './aegis-apartment-v3.js';
 export function deckUV(x,y,z){
  return [(x+32)/64,(z+12+64*Math.round(-y/4.6))/192];
 }
-export function bakeDecks(T,low){
+export function bakeDecks(T,low,objects=[]){
  const size=low?256:512,scale=size/64;
  function surface(base){
   const c=document.createElement('canvas');c.width=size;c.height=size*3;
@@ -37,6 +37,7 @@ export function bakeDecks(T,low){
   if(a.kind==='rail'||a.h<.15||Math.abs(a.y/4.6-Math.round(a.y/4.6))>.01)continue;
   shadow(a.x,a.y,a.z,a.w,a.d,a.id==='arbre-bac');
  }
+ for(const a of objects)shadow(a.x,a.y,a.z,a.hx*2,a.hz*2);
  for(const {x,z,w,d,turn} of APARTMENT_V3_FIXTURES)shadow(x,0,z,turn?d:w,turn?w:d);
  for(const {x,y,z,width} of REFUGE_DOORS)pool(x,y,z,width*1.1,3.8,y===-9.2?'#669ac8':'#da9162');
  for(const {x,y,z,kind} of REFUGE_STRUCTURE)if(kind==='dining')pool(x,y,z,3.4,2.4,'#ffb66d');

@@ -1,4 +1,4 @@
-import {bakeDecks,deckUV} from './aegis-bounce.js';
+import {bakeDecks,deckUV} from './aegis-bounce.js?v=vie-3';
 import {APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js';
 import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=refuge-versant-v1';
 
@@ -84,7 +84,7 @@ function rubberMap(T){
  c.putImageData(img,0,0);
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=2;return map;
 }
-export async function makeRefugeFloors(T,materials,{low=false,finishes,apartmentV3=false}={}){
+export async function makeRefugeFloors(T,materials,{low=false,finishes,apartmentV3=false,objects=[]}={}){
  const root=new T.Group(),apartment=new T.Group();root.name='AEGIS / surfaces adaptées par pièce';apartment.name='Appartement / parquet et sols spécialisés';
  const tex=[],loader=new T.TextureLoader();
  const scans=async(stem,defaults,normalFile='nor')=>{
@@ -115,7 +115,7 @@ export async function makeRefugeFloors(T,materials,{low=false,finishes,apartment
   rubber:mk('dalles caoutchouc',0xaab0b9,.98,0,{map:rubber},.6,.6),
   steel:mk('platelage acier de service',0xa2adb7,.69,.32,deck,2.25,2.25)
  };
- const bounce=bakeDecks(T,low);
+ const bounce=bakeDecks(T,low,objects);
  tex.push(bounce.ao,bounce.light);
  for(const {material} of Object.values(styles)){
   material.lightMap=bounce.light;material.lightMapIntensity=4.2;
