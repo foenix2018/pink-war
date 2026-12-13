@@ -124,6 +124,7 @@ def frontAt(u):
 ring=[arch(j*math.pi/20,front,.065) for j in range(21)]
 rail('Verrière · arceau de tête à l’extérieur du vitrage',ring,.098,iron,8)
 rail('Verrière · joint du couvre-joint extérieur',[arch(j*math.pi/20,front-.067,.153) for j in range(21)],.041,bronze,7)
+box('Verrière · assise de reprise au-dessus de l’arc',118.55,4.657,-65.342,3.98,.246,.434,wall,.012)
 box('Verrière · traverse de pied sur le chaînage maçonné',cx,4.842,front,16.74,.203,.371,iron,.031)
 box('Verrière · bavette d’écoulement pliée',cx,4.741,front-.155,16.68,.060,.254,bronze,.013)
 D=[110.86,112.22,113.78,115.30,116.85,118.40,119.90,121.45,123.0,124.52,126.08,127.44]

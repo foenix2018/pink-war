@@ -26,6 +26,7 @@ test('the stone arch has depth and the new gable carries actual glazed panes to 
  const stone=hits(model,[118.55,4.244,-66.35],[0,0,1],1.22);
  assert.ok(stone.length&&stone[0].point.z<-65.8);
  assert.ok(stone.some(h=>h.point.z>-65.54));
+ assert.ok(hits(model,[118.55,4.66,-66.24],[0,0,1],1.0).some(h=>h.point.z<-65.50));
  for(const x of [115.64,117.32,118.88,123.39]){
   const h=hits(model,[x,6.40,-66.24],[0,0,1],1.0).find(h=>h.object.material.name.includes('Verrière ancienne'));
   assert.ok(h,[x]);assert.ok(h.point.z>-65.61&&h.point.z<-65.41);

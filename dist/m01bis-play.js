@@ -804,7 +804,7 @@ async function boot(){
   return archiveTask??=(async()=>{
    const [{scene:building},{scene:front}]=await Promise.all([
     loader.loadAsync('./assets/m01bis/archives-vegetales.glb?v=revision-2'),
-    loader.loadAsync('./assets/m01bis/archives-porche-detail.glb?v=1')
+    loader.loadAsync('./assets/m01bis/archives-porche-detail.glb?v=2')
    ]);
    removeOldArchiveCanopy(T,building);
    front.name='Porche et pignon vitré des Archives';building.add(front);
