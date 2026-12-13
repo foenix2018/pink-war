@@ -1,3 +1,4 @@
+import {createM02Grounding,m02GroundShadowSurface} from './m02bis-grounding.js?v=ombres-1';
 import {m02RouteEdges,m02Scene,M02_SCENERY,settleM02Surfaces,warmM02Scenery} from './m02bis-preload.js?v=chargement-1';
 import {createM02RouteGuide,m02GuideGoal} from './m02bis-guide.js?v=route-1';
 import {attachM02PurposeProps} from './m02bis-purpose-props.js?v=usages-1';
@@ -679,19 +680,23 @@ async function boot(){
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!dialog.open)rotate(e);});
  let time=0,pending=false,failed=false,raf=0,endingXR=false;
  function failFrame(e){failed=true;console.error(e);$('status').textContent='Rendu interrompu. Recharge la page.';}
+ scene.updateMatrixWorld(true); // the first frame already has the eight completed sector roots
+ const grounding=createM02Grounding(T,scene);
  const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:true});
  const shadowWorld=createWorldShadows(T,{scene,renderer,light:fill,profile:{...profile,localOnly:profile.economy||profile.phone||profile.artQuality==='low',shadowMoveThreshold:1.6},direction:fill.position.clone()});
- const shadowScene={player:null,enemies:[],obstacles:[],time:0,surfaceHeight:(x,z,_time,max)=>{
-   const deck=transitSurface(x,z,0);
-   return Number.isFinite(deck)&&deck<=max?deck:0;
- }};
+ const shadowScene={player:null,enemies:[],obstacles:[],time:0,surfaceHeight:(x,z,_time,max)=>m02GroundShadowSurface(x,z,max)};
+ function updateShadows(focus,force=false){
+  const g=hudGame();
+  shadowScene.player=focus;
+  shadowScene.enemies=g?.enemies??[];shadowScene.obstacles=g?.obstacles??[];
+  shadowScene.time=performance.now()*.001;
+  grounding.update(focus,shadowScene.enemies,shadowScene.time,stage);
+  shadowCoverage.update(shadowScene);
+  shadowWorld.update(shadowScene.time,focus,{force,maps:(!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low')||localShadowMapsAllowed(profile,query.get('quality')||'auto')});
+ }
  function draw(){
   if(pending)return;
-  const g=hudGame();
-  shadowScene.player={x:p.x,z:p.z,elevation:feet(),crouched:motion.crouched};
-  shadowScene.enemies=g?.enemies; if(g?.obstacles)shadowScene.obstacles=g.obstacles;
-  shadowScene.time=performance.now()*.001;shadowCoverage.update(shadowScene);
-  shadowWorld.update(shadowScene.time,shadowScene.player,{maps:(!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low')||localShadowMapsAllowed(profile,query.get('quality')||'auto')});
+  updateShadows({x:p.x,z:p.z,elevation:feet(),crouched:motion.crouched});
   try{
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){pending=true;r.catch(failFrame).finally(()=>{pending=false;});}
@@ -957,6 +962,7 @@ async function boot(){
  $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(!official&&mobilitySuit>1?'Essai tenue '+mobilitySuit+' sans sauvegarde':navigator.maxTouchPoints?'Joystick et regard tactile':'E action · Espace saut · C accroupi');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
   combatView:()=>({visible:fpsView?.gun.visible,ammo:hudGame()?.ammo[hudGame()?.weaponIndex],aim:fpsView?.aimBlend,shots,impacts,lock:targetLock?.target?.id??null,kit:hudGame()?.suitStats?.level,aimInput:fpsAim,paused:!!pauseDialog?.open}),
+  shadows:()=>({grounding:grounding.stats(),projected:shadowCoverage.stats(),maps:shadowWorld.stats()}),
   targets:()=>hudGame()?.enemies.map(e=>({id:e.id,x:e.x,z:e.z,y:e.elevation,hp:e.hp}))||[],
   snapshot:()=>({ready,stage,hero,routeWarmup:{...routeWarmup,textureFallback:[...routeWarmup.textureFallback]},logicalEdges:m02RouteEdges(stage),guidance:routeHintStage===stage?routeHint:null,view:screenView,rig:!!rig,purposePass:{...purposePass},buildingPass:{...buildingPass},sectorPhases:Object.fromEntries(Object.entries(sectorFitout).map(([id,f])=>[id,f.phase])),crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,radioCharge:chargeLights.some(([m])=>m.emissiveIntensity>.5),marketJunction:marketJunction.phase,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
    arcPhase:encounter?.game.arc.phase??'idle',arcShots:encounter?.game.arc.shots??0,arcVisual:arcFX?.stats().shots??0,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
@@ -964,7 +970,7 @@ async function boot(){
   combat:()=>encounter,
   capture(eye,target){
    if(!renderer.isWebGLRenderer)throw Error('Capture WebGL seulement');
-   lighting(eye[0],eye[2]);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);
+   lighting(eye[0],eye[2]);scene.updateMatrixWorld(true);updateShadows({x:eye[0],z:eye[2],elevation:Math.max(0,eye[1]-1.60)},true);camera.position.set(...eye);camera.lookAt(...target);renderer.render(scene,camera);
    return canvas.toDataURL('image/png');
   }}:{})
  };
