@@ -652,7 +652,7 @@ async function boot(){
     licensedProps[key]=prop;prop.visible=false;scene.add(prop);return prop;
    }).catch(error=>{console.error('Véhicule CC0 indisponible : '+key,error);return null;}));
  }
- const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=revision-2');
+ const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=caserne-facade-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  mountPrintedSheet(model,"plan-veille.webp",-8.10,2.23,-12.659,2.05);
  const surfaceOptions={loader:new T.TextureLoader(),low:profile.artQuality==='low'};
