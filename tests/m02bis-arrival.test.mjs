@@ -58,3 +58,21 @@ test('les équipements fixes n’occupent ni le seuil ni l’axe du couloir, et 
   assert.ok(ray.intersectObject(fit.group,true).length,'conduite et fixation visibles à '+x);
  }
 });
+
+test('le dispensaire conserve un sol affleurant sans carrelage et un registre physique au point de lecture',async()=>{
+ const data=readFileSync(new URL('../dist/assets/m02bis/arrivee-bas-niveaux.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
+ scene.updateMatrixWorld(true);
+ const below=(x,y,z,far)=>new T.Raycaster(new T.Vector3(x,y,z),new T.Vector3(0,-1,0),0,far).intersectObject(scene,true)[0];
+ for(const [x,z] of [[20,89.58],[20,88.6],[20,85.0],[22,84.43],[24.6,84.42]]){
+  assert.ok(canOccupy(x,z,true),[x,z]);
+  const floor=below(x,.25,z,.52);
+  assert.ok(floor&&Math.abs(floor.point.y)<.022,[x,z]);
+  assert.match(floor.object.material.name,/Résine minérale/);
+ }
+ assert.ok(canRead({x:22,z:84.43}));
+ assert.match(below(22.11,1.3,83.8,.6)?.object.material.name??'',/Papier plié/);
+ for(const [x,z] of [[14.46,82.08],[18.86,82.08],[25.80,87.6]]){
+  assert.match(below(x,1.43,z,.86)?.object.material.name??'',/Drap plié|Couture/);
+ }
+});
