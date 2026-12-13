@@ -1,3 +1,4 @@
+import {createReconstructionLinks,makeReconstructionJoint} from './m20-film-hard-surface.js?v=modeles-1';
 import {createFilmSurfacePack} from './m20-film-detail.js?v=hd-1';
 import {metricUvs} from './m19bis-front-materials.js';
 import {campaignPolishedTrim} from './campaign-polished-trim.js';
@@ -203,17 +204,21 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false,deta
  const temp=new T.Object3D(),color=new T.Color(),fine=new T.Color(0xd0f9f2),dull=new T.Color(0x63acbe);
  for(let i=0;i<vox.length;i++){temp.position.set(...vox[i]);temp.updateMatrix();voxels.setMatrixAt(i,temp.matrix);voxels.setColorAt(i,color.copy(dull).lerp(fine,value(i)));}
  voxels.instanceMatrix.needsUpdate=true;voxels.instanceColor.needsUpdate=true;voxels.computeBoundingSphere();voxels.count=0;chamber.add(voxels);
- const armMat=std(0x97a8af,.37,.57),jointMat=std(0x345561,.45,.61);
+ const armMat=std(0x97a8af,.37,.57);
  const cyl=capture(new T.CylinderGeometry(1,1,1,compact?10:16));
- const upper=node(cyl,armMat,null,chamber),fore=node(cyl,white,null,chamber),hydraulic=node(cyl,bronze,null,chamber);
+ const hydraulic=node(cyl,bronze,null,chamber);
  const alloy=campaignPolishedTrim(T,'machined',{compact});
- const rings=Array.from({length:4},(_,i)=>node(cyl,i%2?alloy:slate,null,chamber));
+ const jointKit={shell:armMat,dark:slate,inset:enamel,plate:white,polish:alloy};
+ const rig=createReconstructionLinks(T,chamber,jointKit);
+ geometry.push(...rig.pieces);
  const harness=Array.from({length:3},()=>node(cyl,rubber,null,chamber));
  const spine=node(cyl,black,null,chamber),returnTube=node(cyl,bronze,null,chamber);
  const workLight=new T.PointLight(0xffc48d,0,3.1,2);
  workLight.position.set(-1.5,2.14,-.96);chamber.add(workLight);
- const jig=node(capture(new T.SphereGeometry(1,15,12)),jointMat,null,chamber);jig.scale.setScalar(.143);
- const pivot=node(capture(new T.SphereGeometry(1,12,10)),jointMat,null,chamber);pivot.scale.setScalar(.122);
+ const elbowJoint=makeReconstructionJoint(T,chamber,jointKit,.132,{compact});
+ const topJoint=makeReconstructionJoint(T,chamber,jointKit,.119,{compact});
+ geometry.push(...elbowJoint.pieces,...topJoint.pieces);
+ const jig=elbowJoint.node,pivot=topJoint.node;
  const optic=new T.Group();chamber.add(optic);
  const neck=node(cyl,enamel,[0,-.06,0],optic);neck.scale.set(.084,.22,.084);
  const hood=node(cyl,slate,[0,-.19,0],optic);hood.scale.set(.112,.13,.112);
@@ -252,11 +257,8 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false,deta
   const p=vox[Math.min(vox.length-1,count)]||[0,.91,.8];
   const mount=new T.Vector3(-.77,3.46,-.57),elbow=new T.Vector3(-.49+.47*ease(42.9,48,t),2.29+.26*Math.cos(t*.17),.38),
    head=new T.Vector3(p[0]*.63,2.11-.48*ease(42.9,46.6,t),p[2]+.051),mark=new T.Vector3(p[0]*.5,1.02,p[2]);
-  align(upper,mount,elbow,.103);align(fore,elbow,head,.087);align(hydraulic,mount.clone().add(new T.Vector3(-.11,0,0)),elbow.clone().add(new T.Vector3(-.1,.12,0)),.038);
+  rig.update(mount,elbow,head);align(hydraulic,mount.clone().add(new T.Vector3(-.11,0,0)),elbow.clone().add(new T.Vector3(-.1,.12,0)),.038);
   const along=(a,b,t)=>a.clone().lerp(b,t),dr=(v)=>new T.Vector3(v,0,.048);
-  for(const [i,[a,b,t,r]] of [[mount,elbow,.19,.120],[mount,elbow,.82,.111],[elbow,head,.24,.101],[elbow,head,.83,.104]].entries()){
-   align(rings[i],along(a,b,t-.038),along(a,b,t+.030),r);
-  }
   const route=[along(mount,elbow,.10).add(dr(.108)),elbow.clone().add(dr(.137)),along(elbow,head,.53).add(dr(.108)),head.clone().add(dr(.079))];
   for(let i=0;i<3;i++)align(harness[i],route[i],route[i+1],.017);
   align(spine,along(elbow,head,.10).add(dr(-.073)),along(elbow,head,.88).add(dr(-.074)),.033);
@@ -270,7 +272,7 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false,deta
  }
  return {scene,ready:gltf,presentation:()=>s,
   play(){t=0;lastCue=0;lastPaint='';s=pixelsAt(0);},tick:update,
-  stats:()=>({time:t,scene:s.scene,crt:s.crt,dots:s.dots.filter(x=>x.visible).length,terminal:loaded,terminalFurniture,corridorFixtures,reconstruction,plantroom,voxels:voxels.count,voxelsTotal:vox.length,laser:laser.visible,door:s.door,face:false,ended:s.ended}),
+  stats:()=>({time:t,scene:s.scene,crt:s.crt,dots:s.dots.filter(x=>x.visible).length,terminal:loaded,terminalFurniture,corridorFixtures,reconstruction,reconstructionPieces:rig.pieces.length+elbowJoint.pieces.length+topJoint.pieces.length,plantroom,voxels:voxels.count,voxelsTotal:vox.length,laser:laser.visible,door:s.door,face:false,ended:s.ended}),
   dispose(){disposed=true;if(!detail)hd.dispose();for(const f of wear)f.dispose();for(const m of material)m.dispose();for(const g of geometry)g.dispose();for(const m of textures)m.dispose();terminal.traverse(o=>{if(o.isMesh&&!geometry.includes(o.geometry)){o.geometry.dispose();o.material?.dispose?.();}});}
  };
 }

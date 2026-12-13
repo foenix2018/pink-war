@@ -9,7 +9,7 @@ export const MORNING_VENTS=Object.freeze([
  {x:-4.65,z:-1.58,w:.83,h:.97,d:.66},
  {x:4.65,z:-1.58,w:.76,h:.92,d:.64},
 ]);
-export function buildMorningFixtures(mats,box){
+export function buildMorningFixtures(mats,box,{includeVents=true}={}){
  const {steel,shade,coat,worn,aluminum,black}=mats;let pieces=0;
  const B=(...a)=>{box(...a);pieces++;};
  for(const r of MORNING_CAPS){
@@ -38,7 +38,7 @@ export function buildMorningFixtures(mats,box){
   }
   place(aluminum,-span*.197,.925,0,.11,.058,.081);
  }
- for(const [i,p] of MORNING_VENTS.entries()){
+ if(includeVents)for(const [i,p] of MORNING_VENTS.entries()){
   const {x,z,w,h,d}=p;
   B(worn,x,.083,z,w,.071,d);
   B(black,x,.143,z,w-.079,.049,d-.081);
@@ -66,5 +66,5 @@ export function buildMorningFixtures(mats,box){
    B(steel,x+xx*(w/2-.034),.131,z+zz*(d/2-.032),.033,.025,.033);
   }
  }
- return {parapets:MORNING_CAPS.length,vents:MORNING_VENTS.length,pieces};
+ return {parapets:MORNING_CAPS.length,vents:includeVents?MORNING_VENTS.length:0,pieces};
 }

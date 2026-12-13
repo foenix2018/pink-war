@@ -1,6 +1,6 @@
 import {createFilmSurfacePack} from './m20-film-detail.js?v=hd-1';
-import {createFirstMorning} from './m20-first-morning.js?v=hd-1';
-import {createPostCredits} from './m20-post-credits.js?v=hd-1';
+import {createFirstMorning} from './m20-first-morning.js?v=modeles-1';
+import {createPostCredits} from './m20-post-credits.js?v=modeles-1';
 const samples={contact:'electric-arc.mp3',motor:'server-fans-loop.mp3',door:'factory-machinery-loop.mp3',trace:'welding-crackle.mp3'};
 function effects(getContext){
  const buffers={},playing=new Set();let waiting=null;

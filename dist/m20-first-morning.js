@@ -1,3 +1,4 @@
+import {mountRoofMachines,filmFacadeServiceBays} from './m20-film-hard-surface.js?v=modeles-1';
 import {createFilmSurfacePack,dressMorningRoofs} from './m20-film-detail.js?v=hd-1';
 import {metricUvs} from './m19bis-front-materials.js';
 import {campaignPolishedTrim} from './campaign-polished-trim.js';
@@ -6,7 +7,7 @@ import {renderMorningRepairs,renderDawnServiceGarden,morningCraneFootings} from 
 import {VEILLE_SUN,attachVeilleSolarHalo} from './m20-solar-halo.js';
 import {attachCloudFallback,placeSkyDome} from './campaign-cloud-sky.js';
 import {morningFacadeTier,planMorningFacade,facadePose,facadeGlassGeometry} from './m20-morning-facades.js?v=hd-1';
-import {buildMorningFixtures} from './m20-morning-roof-fixtures.js';
+import {buildMorningFixtures} from './m20-morning-roof-fixtures.js?v=modeles-1';
 import {mountMorningPavers} from './m20-morning-roof.js?v=hd-1';
 import {loadCrowdPack} from './campaign-crowd.js';
 import {dawnBuildingPlan,morningTowerGeometry} from './m20-dawn-buildings.js';
@@ -54,10 +55,11 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},detail
  const roof=mountMorningPavers(T,out,hd);
  box(concrete,0,.24,-3.78,11.8,.44,.47);
  for(const q of [-1,1])box(concrete,q*5.74,.22,1.52,.40,.43,10.9);
- const roofFixtures=buildMorningFixtures({
-  steel,shade,coat:std(0x5b6568,.69,.38),worn:std(0x75685e,.82,.22),
-  aluminum:std(0xa6a7a5,.52,.57),black:std(0x272d31,.87,.09),
- },box);
+ const hardware={steel,shade,coat:std(0x5b6568,.69,.38),worn:std(0x75685e,.82,.22),
+  aluminum:std(0xa6a7a5,.52,.57),black:std(0x272d31,.87,.09),copper:std(0x996c49,.56,.47)};
+ const roofFixtures=buildMorningFixtures(hardware,box,{includeVents:false});
+ const roofMachines=mountRoofMachines(T,out,{compact,mats:hardware});
+ roofFixtures.vents=roofMachines.units;
  const panes=[
   std(0x32465a,.51,.28),std(0x617687,.42,.27),std(0x414d5e,.48,.29),
   std(0xa49686,.58,.10),
@@ -65,8 +67,9 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},detail
  const glassProbe=campaignPolishedTrim(T,'instrument',{compact}).envMap;
  for(const p of [glaz,...panes.slice(0,3)]){p.envMap=glassProbe;p.envMapIntensity=.46;p.roughness*=.79;}
  panes[3].emissive.setHex(0x916a4b);panes[3].emissiveIntensity=.20;
+ const warmGlass=basic(0xdac29d);
  const faceTrim=[std(0x827f7b,.83,.08),std(0x5d6570,.68,.32),shade];
- let detailedFacades=0,facadePanes=0;const workSites=[],blocks=[],roofSites=[];
+ let detailedFacades=0,facadePanes=0,serviceBays=0;const workSites=[],blocks=[],roofSites=[];
  // Facades step towards the foreground and dense windows only near the visible axis.
  box(asphalt,0,-37,-149,526,.30,319);box(concrete,0,-36.79,-30,391,.18,12.0);
  for(let j=0;j<11;j++)box(tier[0],-208+j*41,-36.62,-129,7,.16,220);
@@ -103,6 +106,10 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},detail
    }
    // The front service housing is fixed to the roof, with no free-floating lights.
    for(const p of kit.rooftop)box(faceTrim[p.tone],p.x,p.y,p.z,p.w,p.h,p.d);
+   serviceBays+=filmFacadeServiceBays({row:iz,col:ix,i},at,top,stories,facadePose,(mark,t)=>{
+    const material={trim:faceTrim[0],glass:panes[1],joint:faceTrim[2],metal:hardware.aluminum,light:warmGlass}[mark];
+    a.add(unit,material,matrix(t.pos,t.rot,t.scale),false);
+   });
    detailedFacades++;facadePanes+=kit.panes.length;
   }else if(iz<6)for(let k=0;k<stories;k++){
    const y=top-1.6-k*3.35,p=form?form.at(y):{x,z,w,d};
@@ -242,7 +249,7 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},detail
   }
   return st;
  }
- return {scene,ready:Promise.all([actors,photoReady,childReady]),tick,stats:()=>({time:t,actors:players.length,photo,traffic:vehicles.length,children:children.length,roofTiles:roof.tiles,roofTriangles:roof.triangles,roofFixtures,rooftopHD,textureSize:hd.size,detailedFacades,facadePanes,repairs,cranes:footings.length,plants,city:st.city,credits:st.credit,done:st.done}),dispose(){
-  disposed=true;roofContacts.dispose();solarHalo.dispose();clouds.dispose();roof.dispose();if(!detail)hd.dispose();releaseChildren();players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
+ return {scene,ready:Promise.all([actors,photoReady,childReady]),tick,stats:()=>({time:t,actors:players.length,photo,traffic:vehicles.length,children:children.length,roofTiles:roof.tiles,roofTriangles:roof.triangles,roofFixtures,machines:{units:roofMachines.units,parts:roofMachines.pieces,batches:roofMachines.batches},serviceBays,rooftopHD,textureSize:hd.size,detailedFacades,facadePanes,repairs,cranes:footings.length,plants,city:st.city,credits:st.credit,done:st.done}),dispose(){
+  disposed=true;roofContacts.dispose();solarHalo.dispose();clouds.dispose();roof.dispose();roofMachines.dispose();if(!detail)hd.dispose();releaseChildren();players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
  }};
 }
