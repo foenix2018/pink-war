@@ -126,7 +126,7 @@ export function createRefugeCavern(T,{low=false}={}){
  for(let i=0;i<count;i++)for(let j=0;j<3;j++)
   bank.quad(ledge(i,j),ledge(i+1,j),ledge(i+1,j+1),ledge(i,j+1),([u,h,v])=>[u/12,(v+h*.65)/12],i+j);
  bank.finish();
- const daylight=new T.SpotLight(0xffe6c6,1550,29,.28,.66,2);
+ const daylight=new T.SpotLight(0xffe6d9,830,29,.34,.63,2);
  daylight.name='AEGIS / lumière du jour au cerisier';
  daylight.position.set(x+.38,throat+.7,z-.26);daylight.target.position.set(x,treeFloor+.2,z);
  root.add(daylight,daylight.target);

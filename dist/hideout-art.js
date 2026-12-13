@@ -37,13 +37,13 @@ import {createStreetDressing} from './hideout-district-dressing.js?v=access-v2';
 import {removeObsoleteDistrictFaces,normalizeDistrictPlan} from './hideout-district-layout.js?v=access-v3';
 import {createHideoutDistrictArt} from './hideout-district-art.js?v=cour-sides-v1';
 import {replaceHideoutBathroom} from './hideout-bathroom-renovation.js?v=private-audit-v1';
-import {makeRefugeFloors} from './aegis-refuge-floors.js?v=refuge-versant-v1';
+import {makeRefugeFloors} from './aegis-refuge-floors.js?v=verger-1';
 import {finishMaterial,loadAegisFinishMaps} from './aegis-material-finishes.js';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=salon-net-1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=ceiling-2';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=archives-v1';
-import {createRefugeArt} from './aegis-refuge-art.js?v=ceiling-1';
+import {createRefugeArt} from './aegis-refuge-art.js?v=verger-1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=salon-net-1';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=planter-1';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
@@ -171,7 +171,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  finally{workshopKit?.dispose();}
  const workshopFrame=attachRoomTransform(T,root,workshop.root,'atelier');
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
- const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=hub-fluidite-1'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=hub-fluidite-1')]);
+ const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=hub-fluidite-1'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=verger-1')]);
  let city=null,cityPending=null,cityFailed=false,cityDisposed=false,cityIsOverview=false,citySuspended=false,cityEpoch=0;
  const windowMap=materials.get('Panorama Vesper')?.map;
  function startExterior(){
@@ -234,17 +234,22 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,displayOutfi
  const gabAssistant=createGabAssistant(T,root);
  const apartment=root.children.filter(o=>o.name.startsWith('Blender / '));
  const upstairs=[aegis.root,showcase.root,extras?.root,domestic.root,privateRooms.root,docks.root,gymFrame,lockersFrame,workshopFrame,privateV3.root,salon?.root,district.root,street.root,floorFinishes.apartment,newShell.upper,contacts.mesh].filter(Boolean);
- let interior=false,showApartment=true;
+ // Below the landing the opaque upper slab hides the private furniture.
+ // Keep the shell, glazed facade and street visible over the parapet.
+ const privateContents=[showcase.root,extras?.root,domestic.root,privateRooms.root,docks.root,gymFrame,lockersFrame,workshopFrame,salon?.root].filter(Boolean);
+ let interior=false,showApartment=true,showPrivate=true;
  function syncVisibility(){
   for(const mesh of apartment)mesh.visible=showApartment&&(!mesh.userData.interior||interior);
   for(const group of upstairs)group.visible=showApartment;
+  if(!showPrivate)for(const group of privateContents)group.visible=false;
   contacts.mesh.visible=showApartment&&shadowsEnabled();
   apartmentCeiling.setVisible(showApartment&&interior);
  }
  const unwatchShadows=watchShadows(on=>{contacts.mesh.visible=showApartment&&on;});
  onProgress(.89,'Préparation de la planque');return{root,layout,materials,workshop,triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',showcase:()=>showcase.snapshot(),updateEnhancements(t,player,complete,charging,training){
   const seen=!player||player.elevation>-7.4&&player.z<35;
-  if(seen!==showApartment){showApartment=seen;syncVisibility();}
+  const roomsVisible=!player||player.elevation>-3.1||player.z<17;
+  if(seen!==showApartment||showPrivate!==roomsVisible){showApartment=seen;showPrivate=roomsVisible;syncVisibility();}
   apartmentCeiling.applyPlayer(player);aegis.updateCeilings(player);refuge.updateCeilings(player);
   cityIsOverview=!player;if(city)city.backdrop.visible=cityIsOverview;
   if(!player||player.z<14)extras?.update(t,training);if(!player||player.x>4&&player.z<12&&player.z>1.8)workshop.update(t);domestic.update(player);aegis.updateOperations(player);showcase.liftCompanions(docks.update(t,player,charging));district.update(t,player);street.update(player);refuge.update(t,player,complete);roomProps.update(player);gabAssistant.update(t,player);

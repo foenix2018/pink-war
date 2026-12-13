@@ -1,3 +1,4 @@
+import {bakeDecks,deckUV} from './aegis-bounce.js';
 import {APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js';
 import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=refuge-versant-v1';
 
@@ -47,7 +48,7 @@ function woodMap(T,veneer){
   for(let row=0;row<8;row++){
    c.save();c.beginPath();c.rect(0,row*32,256,32);c.clip();
    const stagger=64*(row%4),light=[1.11,1.00,1.06,1.15,.94,1.04,.98,1.09][row];
-   for(let b=-1;b<3;b++){
+   for(let b=-2;b<3;b++){
     const x=b*128+stagger;
     c.filter='brightness('+light+') saturate(.80)';
     c.drawImage(image,0,row*image.height/8,image.width,image.height/8,x,row*32,128,32);
@@ -101,32 +102,38 @@ export async function makeRefugeFloors(T,materials,{low=false,finishes,apartment
   finishes?.get('tile')?{map:finishes.get('tile')}:scans('ligne9/l9-anti_skid_tiles_{map}_512.jpg',concrete),
   scans('cc0/concrete_floor_{map}_512.jpg',concrete,'normal'),
  ]);
- const oak=woodMap(T),rubber=rubberMap(T);tex.push(oak,rubber);
+ const oak=woodMap(T,finishes?.get("walnut")),rubber=rubberMap(T);tex.push(oak,rubber);
  const mk=(name,color,roughness,metalness,maps,u,v)=>({u,v,material:new T.MeshStandardMaterial({name:'AEGIS / '+name,color,roughness,metalness,...maps,normalScale:new T.Vector2(.43,.43)})});
  const styles={
   catwalk:mk('platelage galvanisé',0xa2abb7,.75,.32,deck,2.7,2.7),
-  pavers:mk('dalles minérales de cour',0xaab3b7,.91,0,pavers,2.4,2.4),
+  pavers:mk('dalles minérales de cour',0xd1c4bb,.59,.14,pavers,3.2,3.2),
   clinical:mk('sol clinique antidérapant',0x91a6a2,.80,0,tile,1.8,1.8),
   operations:mk('béton de commandement',0x9ca5a8,.88,.015,operations,2.1,2.1),
-  concrete:mk('chape de circulation',0xa7afb4,.94,0,concrete,3,3),
+  concrete:mk('chape de circulation',0xb7afb0,.78,.045,operations,3.5,3.5),
   tile:mk('carrelage sanitaire antidérapant',0xb7b5af,.82,0,tile,1.8,1.8),
   oak:mk('parquet chêne huilé',0xffe8da,.77,0,{map:oak},2.52,1.68),
   rubber:mk('dalles caoutchouc',0xaab0b9,.98,0,{map:rubber},.6,.6),
   steel:mk('platelage acier de service',0xa2adb7,.69,.32,deck,2.25,2.25)
  };
+ const bounce=bakeDecks(T,low);
+ tex.push(bounce.ao,bounce.light);
+ for(const {material} of Object.values(styles)){
+  material.lightMap=bounce.light;material.lightMapIntensity=4.2;
+  material.aoMap=bounce.ao;material.aoMapIntensity=.98;
+ }
  const geometry=[],cells=refugeFloorCells();
  function append(parent,rows){
   const groups=new Map();
   for(const r of rows){
-   const key=r.y+'/'+r.finish;if(!groups.has(key))groups.set(key,{positions:[],uv:[],indices:[],finish:r.finish});
+   const key=r.y+'/'+r.finish;if(!groups.has(key))groups.set(key,{positions:[],uv:[],uv1:[],indices:[],finish:r.finish});
    const g=groups.get(key),i=g.positions.length/3,style=styles[r.finish];
    for(const [x,z] of [[r.x1,r.z1],[r.x1,r.z2],[r.x2,r.z2],[r.x2,r.z1]]){
-    g.positions.push(x,r.y,z);g.uv.push(...floorMetricUV(x,z,style.u,style.v));
+    g.positions.push(x,r.y,z);g.uv1.push(...deckUV(x,r.y,z));g.uv.push(...floorMetricUV(x,z,style.u,style.v));
    }
    g.indices.push(i,i+1,i+2,i,i+2,i+3);
   }
   for(const g of groups.values()){
-   const geo=new T.BufferGeometry();geo.setIndex(g.indices);geo.setAttribute('position',new T.Float32BufferAttribute(g.positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2));geo.computeVertexNormals();geo.computeBoundingSphere();geometry.push(geo);
+   const geo=new T.BufferGeometry();geo.setIndex(g.indices);geo.setAttribute('position',new T.Float32BufferAttribute(g.positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2));geo.setAttribute('uv1',new T.Float32BufferAttribute(g.uv1,2));geo.computeVertexNormals();geo.computeBoundingSphere();geometry.push(geo);
    const mesh=new T.Mesh(geo,styles[g.finish].material);mesh.name=styles[g.finish].material.name;mesh.receiveShadow=!low;parent.add(mesh);
   }
  }
