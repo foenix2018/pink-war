@@ -12,9 +12,9 @@ export const STATION_ROOM_ITEMS=Object.freeze([
  solid('lockers','wash',13.79,1.40,2.77,.86,-Math.PI/2),
  solid('technical','electrical',-12.32,-16.18,2.74,.86,Math.PI/2),
  solid('technical','rolling',-11.81,-18.04,.81,.62,Math.PI/2),
- solid('maintenance','spares',12.43,-20.4,2.94,.76,-Math.PI/2),
+ solid('maintenance','spares',12.43,-22.19,2.94,.76,-Math.PI/2),
  solid('maintenance','work-seat',8.55,-19.79,.66,.65),
- solid('maintenance','washdown',12.23,-32.45,3.98,1.10,-Math.PI/2),
+ solid('maintenance','washdown',12.23,-33.51,2.19,1.10,-Math.PI/2),
 ]);
 export const STATION_ROOM_COLLIDERS=Object.freeze([
  ...STATION_ROOM_ITEMS.map(({x,z,a,w,d})=>Object.freeze([x,z,(a?d:w)*.5,(a?w:d)*.5])),

@@ -236,6 +236,7 @@ function buildRoom(T,low,parent,def,controller){
   box('dark',0,2.13,.052,2.73,.066,.535,1);
   box('lamp',0,2.101,.287,2.37,.024,.094,2);
  }else if(id==='washdown'){
+  g.scale.x=.55;
   // Returned kit stops here: deep service basin, glove rack, sealed bin
   // with foot pedal and retained return hose. This is not the clean EPI shelf.
   for(const x of [-1.69,-.29]){

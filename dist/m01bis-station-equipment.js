@@ -2,7 +2,7 @@ import {limb,loft,ball,merge} from './geo.js';
 
 // Models are original. Their organisation follows real fire-station reference:
 // an enclosed live/work area, operational storage, and a distinct return point.
-export const CAB_EQUIPMENT = Object.freeze({x:12.43,z:-20.4,rotation:-Math.PI/2});
+export const CAB_EQUIPMENT = Object.freeze({x:12.43,z:-22.19,rotation:-Math.PI/2});
 export const EXHAUST_RAIL = Object.freeze({x:5.72,z:-29.77,lowY:3.18});
 export const PVO_POSITIONS=Object.freeze([
  Object.freeze({x:-11.46,y:.866,z:-10.98}),
