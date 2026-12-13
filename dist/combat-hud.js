@@ -74,6 +74,8 @@ function ensureStylesheet(doc) {
   if (doc.querySelector('link[data-pw-hud]')) return;
   const link = doc.createElement('link'); link.rel = 'stylesheet'; link.href = new URL(STYLESHEET, import.meta.url).href; link.dataset.pwHud = '';
   doc.head.append(link);
+  const glass=doc.createElement('link');glass.rel='stylesheet';glass.href=new URL('./combat-liquid-glass.css?v=compact-1',import.meta.url).href;glass.dataset.pwHudGlass='';
+  doc.head.append(glass);
 }
 
 export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage = false, onAction = null, onWeaponChange = null } = {}) {
@@ -294,7 +296,11 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       }
 
       dockEngineFire();const s=combatHudState(game);active=game.state!=='paused'&&game.state!=='lost'&&game.state!=='won'&&s.hp>0;if(!active)reset();
-      text('hp',String(Math.ceil(s.hp)));text('shield',String(Math.ceil(s.shield)));prop(vitals,'--fill',(s.hp/100).toFixed(3));
+      const hpLabel=String(Math.ceil(s.hp)),shieldLabel=String(Math.ceil(s.shield));
+      text('hp',hpLabel);text('shield',shieldLabel);
+      const digitFit=hpLabel.length+(s.shieldCapacity>0?shieldLabel.length:0)>6?'wide':'normal';
+      if(last.get('digits')!==digitFit){last.set('digits',digitFit);$('.pw-hud-numbers').dataset.digits=digitFit;}
+      prop(vitals,'--fill',(s.hp/100).toFixed(3));
       flag(vitals,'critical',s.critical);flag(vitals,'regenerating',s.regenerating);
       const shielded=s.shieldCapacity>0,broken=shielded&&s.shield<=0;shieldBar.hidden=shieldNumber.hidden=!shielded;
       if(shielded)prop(shieldBar,'--fill',(s.shield/s.shieldCapacity).toFixed(3));

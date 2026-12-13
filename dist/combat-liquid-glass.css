@@ -1,0 +1,138 @@
+/* Shared HUD finish. The fight view stays full-res: only panel-sized layers
+   have a backdrop filter; small controls use painted reflection gradients. */
+body.pw-immersion-hud{
+ --pw-glass-tint:#365b83;--pw-glass-ink:#111f39;
+ --pw-glass-edge:#e9f4ffa6;--pw-glass-rim:#ffffff63;--pw-glass-depth:#070f25;
+ --pw-game-glass:radial-gradient(ellipse 96% 72% at 20% 0%,#e0f6ff47,transparent 71%),
+   linear-gradient(155deg,#a8d7ff32 0%,#527aac16 25%,#10193424 55%,#6f8fb550),
+   linear-gradient(125deg,color-mix(in srgb,var(--pw-glass-tint) 62%,transparent),color-mix(in srgb,var(--pw-glass-ink) 79%,transparent));
+ --pw-glass-lip:inset 0 1px 0 #ffffffe6,inset 1px 0 #dceeff2c,inset 0 -2px 3px #a5c9ef24,0 3px 15px #050c2473;
+ --pw-glass-filter:blur(11px) saturate(143%);
+}
+body.pw-immersion-hud[data-pw-hero=lylu]{--pw-glass-tint:#326991}
+body.pw-immersion-hud.pw-hud-opaque{
+ --pw-game-glass:linear-gradient(155deg,#30455f,#17263b 65%,#263d55);
+ --pw-glass-filter:none;--pw-glass-edge:#c5dbeecc;
+}
+@media(prefers-reduced-transparency:reduce){
+ body.pw-immersion-hud{
+  --pw-game-glass:linear-gradient(155deg,#30455f,#17263b 65%,#263d55);
+  --pw-glass-filter:none;--pw-glass-edge:#c5dbeecc;
+ }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ body.pw-immersion-hud{
+  --pw-game-glass:radial-gradient(ellipse 96% 65% at 20% 0%,#d1eafe3d,transparent 78%),linear-gradient(153deg,#30455fe8,#16243add 76%,#2c405be9)
+ }
+}
+/* Card surfaces, including external pause and radio panels shared by the campaigns. */
+body.pw-immersion-hud .pw-hud :is(.pw-hud-vitals,.pw-hud-arms,.pw-hud-guide,.pw-hud-objective,.pw-hud-gear,.pw-mobile-skills,.pw-hud-palette),
+body.pw-immersion-hud :is(.pw-comms,dialog.fracture-pause,.pw-companion-panel){
+ background:var(--pw-game-glass)!important;border:1px solid var(--pw-glass-edge)!important;
+ box-shadow:var(--pw-glass-lip)!important;text-shadow:0 1px 3px #081125e3;
+ backdrop-filter:var(--pw-glass-filter)!important;-webkit-backdrop-filter:var(--pw-glass-filter)!important;
+}
+body.pw-immersion-hud .pw-hud :is(.pw-hud-vitals,.pw-hud-arms){border-radius:16px}
+body.pw-immersion-hud .pw-hud .pw-hud-vitals.critical{border-color:#ff8c9b!important}
+body.pw-immersion-hud .pw-hud .pw-hud-vitals.shield-broken{border-bottom-color:#ff8c9b!important}
+body.pw-immersion-hud .pw-hud :is(.pw-hud-mission,.pw-hud-context,.pw-hud-companion,.pw-hud-suit,.pw-mobile-charge,.pw-mobile-melee,.pw-mobile-skills-toggle,.pw-hud-crouch-direct,.pw-hud-engine-fire),
+body.pw-immersion-hud :is(.fracture-session-actions button,#pause-button),
+body.pw-immersion-hud :is(#touchControls #touchButtons button[data-pw-immersion],.game-hud .fire-row button[data-pw-immersion],#m02-touch-controls .m02-actions button[data-pw-immersion]),
+body.pw-immersion-hud :is(#touchControls #stick,.game-hud #move-stick .joystick-ring,#m02-touch-controls #m02-move .m02-stick-ring),
+body.pw-immersion-hud :is(#pw-grapple,#pw-arc,#pw-projected-shield,.pw-hud-grenade-direct,.pw-mobile-locked){
+ background:var(--pw-game-glass)!important;border-color:var(--pw-glass-edge)!important;
+ box-shadow:var(--pw-glass-lip)!important;-webkit-tap-highlight-color:transparent;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body.pw-immersion-hud :is(#touchControls #nub,.game-hud .joystick-knob,#m02-touch-controls .m02-stick-knob){
+ background:radial-gradient(ellipse at 32% 16%,#f3fcffbf,transparent 87%),linear-gradient(155deg,#a9c5e165,#172746c8)!important;
+ border-color:#eff9ffd1!important;box-shadow:var(--pw-glass-lip)!important
+}
+body.pw-immersion-hud .pw-hud .pw-hud-engine-fire{
+ --pw-glass-tint:#8e365f;--pw-glass-ink:#501536;border-color:#ffc3d5!important
+}
+body.pw-immersion-hud[data-pw-hero=lylu] .pw-hud .pw-hud-engine-fire{
+ --pw-glass-tint:#397da2;--pw-glass-ink:#143653;border-color:#b4e6ff!important
+}
+body.pw-immersion-hud.pw-hud-opaque .pw-hud .pw-hud-engine-fire{background:#713451!important}
+body.pw-immersion-hud.pw-hud-opaque[data-pw-hero=lylu] .pw-hud .pw-hud-engine-fire{background:#224d6d!important}
+body.pw-immersion-hud .pw-hud :is(.pw-mobile-skills-toggle[aria-expanded=true],.pw-hud-engine-fire[data-pw-pressed=true],.pw-mobile-charge[data-pw-pressed=true],.pw-hud-companion[aria-expanded=true],#pw-grapple[aria-pressed=true],#pw-projected-shield[aria-pressed=true],#pw-arc[data-state=charge]){
+ border-color:var(--pw-accent)!important;box-shadow:var(--pw-glass-lip),0 0 12px color-mix(in srgb,var(--pw-accent) 48%,transparent)!important;
+}
+body.pw-immersion-hud .pw-hud button:is(:active,[data-pw-pressed=true]){
+ box-shadow:var(--pw-glass-lip),0 0 12px #a9d8ffa1!important;
+}
+body.pw-immersion-hud :is(.pw-comms-toggle,.pw-comms-bubble,.pw-hud-gear-tabs,.pw-hud-gear-weapon,.pw-hud-gear-close,.pw-hud-gear-grenade,.pw-hud-gear-skills,.pw-hud-suit-shield,.fracture-choices button){
+ background:linear-gradient(145deg,#dcecff35,#212f4b77 75%)!important;
+ box-shadow:inset 0 1px #fff3,0 2px 7px #020a2355;
+}
+body.pw-immersion-hud .pw-hud :is(.pw-hud-gear-weapon[aria-pressed=true],[role=tab][aria-selected=true]){
+ background:linear-gradient(145deg,color-mix(in srgb,var(--pw-accent) 32%,#354e6d),#172840)!important
+}
+body.pw-immersion-hud .pw-hud .pw-mobile-skills-close{-webkit-tap-highlight-color:transparent}
+body.pw-immersion-hud .pw-hud .pw-mobile-skills-close:focus-visible{background:#c9e8ff36}
+body.pw-immersion-hud .pw-comms .pw-comms-content{min-width:0}
+body.pw-immersion-hud .pw-comms .pw-comms-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.pw-immersion-hud .pw-hud .pw-hud-weapon-mode{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+body.pw-immersion-hud .pw-hud .pw-hud-weapon{font-size:10px;letter-spacing:.045em}
+body.pw-immersion-hud .pw-hud .pw-hud-ammo{font-size:23px}
+body.pw-immersion-hud .pw-hud .pw-hud-capacity{font-size:12px}
+body.pw-immersion-hud .pw-hud .pw-hud-gear :is(p,li,small){overflow-wrap:anywhere}
+body.pw-immersion-hud .pw-hud .pw-hud-gear-weapon strong{min-width:0;overflow-wrap:anywhere}
+body.pw-immersion-hud .pw-hud .pw-hud-gear-tabs button{font-size:10px;letter-spacing:0}
+@media(pointer:coarse),(max-width:650px){
+ body.pw-immersion-hud .pw-hud{
+  --pw-readout:clamp(100px,32vw,126px);
+  --pw-left:max(12px,env(safe-area-inset-left));--pw-right:max(12px,env(safe-area-inset-right));
+ }
+ body.pw-immersion-hud .pw-hud :is(.pw-hud-arms,.pw-hud-vitals){width:var(--pw-readout);height:57px}
+ body.pw-immersion-hud .pw-hud .pw-hud-vitals{padding:8px 7px}
+ body.pw-immersion-hud .pw-hud .pw-hud-numbers{justify-content:center;gap:4px;width:100%;margin-top:3px}
+ body.pw-immersion-hud .pw-hud .pw-hud-numbers>span{min-width:0;max-width:100%;gap:2px}
+ body.pw-immersion-hud .pw-hud .pw-hud-numbers svg{width:12px;height:12px;flex:none}
+ body.pw-immersion-hud .pw-hud .pw-hud-numbers b{min-height:0;font-size:clamp(14px,3.8vw,16px);font-weight:850}
+ body.pw-immersion-hud .pw-hud .pw-hud-numbers[data-digits=wide] b{font-size:clamp(11px,3.2vw,14px)}
+ body.pw-immersion-hud .pw-hud .pw-hud-vitals .pw-hud-note{
+  inset:auto 5px 16px;font:700 8px/1 system-ui;max-width:calc(100% - 10px);overflow:hidden;text-overflow:ellipsis;text-align:center;letter-spacing:0
+ }
+ body.pw-immersion-hud .pw-hud .pw-hud-arms .pw-hud-reload{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:10px 20px 10px;
+  min-height:0;width:100%;gap:1px;align-content:center;padding:5px 8px;line-height:1
+ }
+ body.pw-immersion-hud .pw-hud .pw-hud-weapon{font-size:9px;line-height:1;margin:0;letter-spacing:.02em;min-width:0}
+ body.pw-immersion-hud .pw-hud .pw-hud-ammo-row{display:flex;align-items:center;gap:4px;min-width:0}
+ body.pw-immersion-hud .pw-hud .pw-hud-ammo{font-size:clamp(17px,4.7vw,21px)}
+ body.pw-immersion-hud .pw-hud .pw-hud-capacity{font-size:11px;margin:0}
+ body.pw-immersion-hud .pw-hud .pw-hud-weapon-mode{
+  position:static;grid-row:3;min-width:0;max-width:100%;font:650 8px/1.12 system-ui;letter-spacing:0;
+  display:block;margin:0;padding:0;border-radius:0;background:transparent;text-align:left;color:#dbe9fb
+ }
+ body.pw-immersion-hud .pw-hud .pw-hud-arms:is(.reloading,.empty) .pw-hud-weapon-mode{display:none}
+ body.pw-immersion-hud .pw-hud .pw-hud-arms .pw-hud-note{
+  inset:auto 8px 6px;font:750 8px/1 system-ui;letter-spacing:.03em;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis
+ }
+ body.pw-immersion-hud .pw-hud .pw-hud-guide{
+  top:calc(var(--pw-top) + 28px)!important;
+  max-width:calc(100vw - var(--pw-left) - var(--pw-right) - var(--pw-readout) - var(--pw-readout) - 6px);
+  padding:4px 6px!important;overflow:hidden
+ }
+ body.pw-immersion-hud .pw-hud .pw-guide-route{gap:3px}
+ body.pw-immersion-hud .pw-hud .pw-guide-route i{font-size:15px;line-height:15px;flex:none}
+ body.pw-immersion-hud .pw-hud .pw-guide-route b{font:750 clamp(9px,2.65vw,12px)/1 system-ui;letter-spacing:0;white-space:nowrap}
+ body.pw-immersion-hud .pw-hud .pw-hud-suit{padding:2px 6px;font-size:8px;min-height:17px}
+ body.pw-immersion-hud .pw-hud .pw-hud-companion-name{font-size:8px;letter-spacing:.025em}
+ body.pw-immersion-hud .pw-comms[data-expanded=false]{
+  top:calc(max(16px,env(safe-area-inset-top)) + 79px);
+  width:min(298px,calc(100vw - max(10px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)) - 54px))
+ }
+ body.pw-immersion-hud .pw-comms[data-expanded=false] .pw-comms-entry{grid-template-columns:31px minmax(0,1fr);gap:6px}
+ body.pw-immersion-hud .pw-comms[data-expanded=false] .pw-comms-avatar{width:31px;height:36px}
+ body.pw-immersion-hud .pw-comms[data-expanded=false] .pw-comms-words{
+  font:500 11px/1.32 system-ui,sans-serif;letter-spacing:0;max-height:calc(1.32em * 6);overflow-wrap:anywhere
+ }
+ body.pw-immersion-hud .pw-comms[data-expanded=false] .pw-comms-name{font-size:9px;letter-spacing:.035em}
+ body.pw-immersion-hud .pw-comms[data-expanded=false] .pw-comms-toggle{font-size:11px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:510px){
+ body.pw-immersion-hud .pw-comms[data-expanded=false]{width:min(280px,38vw)}
+}
