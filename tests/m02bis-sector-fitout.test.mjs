@@ -64,3 +64,10 @@ test('the worn tiled look is not used on tower and vault floors',async()=>{
  assert.equal(m01bisSurfaceFamily('Carrelage technique · dalles de salle serveur'),'vaultConcrete');
  assert.equal(m01bisSurfaceFamily('Carrelage technique · faïence du dispensaire'),'tile');
 });
+
+test('the dock return closes the side slit without blocking the convoy opening',()=>{
+ const area=new T.Group();const {root}=attachM02SectorFitout(T,area,'dock');area.updateMatrixWorld(true);
+ const hits=(y,z)=>new T.Raycaster(new T.Vector3(45.75,y,z),new T.Vector3(1,0,0),0,1.1).intersectObject(root,true).length;
+ assert.ok(hits(3.55,-85.35));assert.ok(hits(6.52,-90.04));
+ assert.equal(hits(1.50,-90.04),0);
+});

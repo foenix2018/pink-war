@@ -110,6 +110,14 @@ export function attachM02SectorFitout(T,area,sector){
    for(let k=0;k<8;k++)box('steel',x-.28+k*.08,1.040,-90.55,.057,.024,.141);
    pipe('blue',[[x,1.16,-91.24],[x+.16,1.047,-91.27],[x+.37,1.012,-91.35],[x+.43,.902,-91.56]],.018);
   }
+  // Two different short status graphs rather than white rectangles.
+  for(const x of [-1.85,1.85]){
+   for(const y of [1.525,1.572])box('blue',x-.09,y,-91.011,.62,.011,.014);
+   for(let i=0;i<8;i++){
+    const h=.033+((i*(x<0?3:5)+2)%6)*.021;
+    box('blue',x-.33+i*.091,1.226+h/2,-91.012,.045,h,.014);
+   }
+  }
   for(const x of [-.20,.20])box('bronze',x,1.011,-90.49,.045,.083,.392);
   for(const z of [-90.69,-90.30])box('bronze',0,1.010,z,.38,.070,.045);
   // West card-reader shroud fixed to the existing wall, not over the opening.
@@ -157,6 +165,9 @@ export function attachM02SectorFitout(T,area,sector){
   // Visible rail service beyond the opening, past the end of the walkable quay.
   // Continuous bed, side walls and a dark return replace the exposed backdrop.
   box('iron',53.55,-.17,-90.04,15.82,.35,8.35);
+  box('iron',46.45,3.35,-85.48,.46,6.70,1.66);
+  box('iron',46.45,3.35,-94.09,.46,6.70,.57);
+  box('iron',46.45,6.36,-90.04,.46,1.10,8.48);
   for(const z of [-94.10,-85.98]){
    box('iron',53.50,3.102,z,15.50,6.37,.36);
    box('steel',53.46,.38,z+(z<-90?.19:-.19),15.37,.43,.11);

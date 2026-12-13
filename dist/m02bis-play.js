@@ -1,4 +1,4 @@
-import {attachM02SectorFitout} from './m02bis-sector-fitout.js?v=continuite-1';
+import {attachM02SectorFitout} from './m02bis-sector-fitout.js?v=continuite-2';
 import {attachMarketJunction} from './m02bis-market-junction.js?v=halle-1';
 import {attachM02ArrivalFitout} from './m02bis-arrival-fitout.js?v=quai-1';
 import {createShadowControl} from './shadow-options.js';
