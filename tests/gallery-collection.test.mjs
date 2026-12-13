@@ -34,6 +34,7 @@ test('new dossiers show real encounter geometry stripped of the room and retain 
 test('the NOX dossier uses the exact lab GLB and not a substitute portrait',()=>{
  const code=readFileSync(new URL('../dist/gallery-native-models.js',import.meta.url),'utf8');
  assert.match(code,/new GLTFLoader\(\)\.loadAsync\(NOX_GLB\)/);
+ assert.match(code,/applyRobotVariant\(\{\},root,body\)/);
  const glb=readFileSync(new URL('../dist/assets/nox/nox-1.glb',import.meta.url));
  assert.equal(glb.subarray(0,4).toString(),'glTF');
 });

@@ -16,13 +16,18 @@ export async function nativeGalleryExtra(T,name){
  }
  if(name==='NOX-1'){
   // Parse the gameplay GLB independently. Do not mount or unlock NOX in the player's save.
-  const [{GLTFLoader},{NOX_GLB}]=await Promise.all([import('./vendor/s19-gltf-loader.js'),import('./nox-soldier.js')]);
+  const [{GLTFLoader},{NOX_GLB},{applyRobotVariant}]=await Promise.all([
+   import('./vendor/s19-gltf-loader.js'),import('./nox-soldier.js'),import('./nox-variant.js')]);
   const gltf=await new GLTFLoader().loadAsync(NOX_GLB);
-  const root=gltf.scene;root.name='NOX-1 · corps du laboratoire';root.rotation.y=Math.PI;
-  const mixer=new T.AnimationMixer(root),idle=gltf.animations.find(c=>c.name==='nox_idle');
+  const root=new T.Group(),body=gltf.scene;
+  root.name='NOX-1 · corps du laboratoire';body.rotation.y=Math.PI;root.add(body);
+  // The unprocessed GLB is the shared CARG1 mesh. Use the same black/green
+  // finish, visor and antenna retrofit as createNoxSoldier, never the base colors.
+  applyRobotVariant({},root,body);
+  const mixer=new T.AnimationMixer(body),idle=gltf.animations.find(c=>c.name==='nox_idle');
   if(idle)mixer.clipAction(idle).play();
   return {root,front:true,source:'NOX-1 · GLB et animation de repos du laboratoire',
-   animate:(_t,dt)=>mixer.update(dt),dispose(){mixer.stopAllAction();mixer.uncacheRoot(root);disposeGroup(root);}};
+   animate:(_t,dt)=>mixer.update(dt),dispose(){mixer.stopAllAction();mixer.uncacheRoot(body);disposeGroup(root);}};
  }
  if(name==='CERBÈRE-Ω'){
   const {makeCerbereModel}=await import('./m05-cerbere-model.js?v=cerbere-1');
