@@ -1,3 +1,4 @@
+import {deferredRefugeShowcase} from './refuge-deferred-showcase.js';
 import {shadowOverlay} from './shadow-reach-policy.js';
 import {createGabAssistant} from './aegis-gab-routine.js';
 import {APARTMENT_CEILING_ZONES,createAegisCeilingKit,retireApartmentCeiling} from './aegis-ceiling-kit.js';
@@ -48,7 +49,7 @@ import {createRefugeArt} from './aegis-refuge-art.js?v=cerisier-1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=salon-net-1';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=planter-1';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
-export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false,displayOutfits=true,deferExterior=false,hero='ghju',macCompact=false,iosUltra=false}={}){
+export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false,displayOutfits=true,deferExterior=false,deferShowcase=false,hero='ghju',macCompact=false,iosUltra=false}={}){
  const root=new T.Group();root.name='La Planque · modélisation Blender';onProgress(.08,'Géométrie du refuge');
  const [meshResponse,materialResponse,layoutResponse]=await Promise.all(['planque.pwm.gz','materials.json','layout.json'].map(f=>fetch(new URL('./assets/hideout/'+f,import.meta.url))));
  for(const response of [meshResponse,materialResponse,layoutResponse])if(!response.ok)throw Error('Ressource de la planque indisponible ('+response.status+')');
@@ -193,7 +194,12 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
   // depends on the city resource, even if a pending aerial load is dropped.
   city?.dispose();city=null;
  }
- const [showcase]=await Promise.all([loadHideoutShowcase(T,{low,displayOutfits,layout}),deferExterior?null:startExterior()]);root.add(showcase.root);
+ const loadShowcase=()=>loadHideoutShowcase(T,{low,displayOutfits,layout});
+ const showcase=deferShowcase?deferredRefugeShowcase(new T.Group(),loadShowcase,{
+  onError:error=>console.warn('Planque / présentoirs décoratifs',error)
+ }):await loadShowcase();
+ if(!deferExterior)await startExterior();
+ root.add(showcase.root);
  const doors=createHideoutDoors(layout,materials,{low,doorKit:await doorTask});root.add(doors.root);
  // The original opaque furniture meshes span walls and entire rooms.
  // Mobile submits only the sector bounds in view, using identical faces.
@@ -243,7 +249,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
   apartmentCeiling.setVisible(showApartment&&interior);
  }
  const unwatchShadows=watchShadows(on=>{contacts.mesh.visible=showApartment&&on;});
- onProgress(.89,'Préparation de la planque');return{root,layout,materials,workshop,triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',showcase:()=>showcase.snapshot(),updateEnhancements(t,player,complete,charging,training){
+ onProgress(.89,'Préparation de la planque');return{root,layout,materials,workshop,triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',startShowcase:()=>showcase.start?.(),showcase:()=>showcase.snapshot(),updateEnhancements(t,player,complete,charging,training){
   const seen=!player||player.elevation>-7.4&&player.z<35;
   if(seen!==showApartment){showApartment=seen;syncVisibility();}
   apartmentCeiling.applyPlayer(player);aegis.updateCeilings(player);refuge.updateCeilings(player);

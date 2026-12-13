@@ -1,3 +1,4 @@
+import {attachM01CivilInfra} from './m01bis-civil-infra.js?v=galeries-1';
 import {attachM01LivedIn} from './m01bis-lived-in.js?v=evacuation-1';
 import {createShadowControl} from './shadow-options.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
@@ -38,7 +39,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=evacuation-1';
+import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=galeries-1';
 import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbereBegins} from './m01bis-cerbere-config.js';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
@@ -473,9 +474,11 @@ function mountPrintedSheet(parent, file, x, y, z, width) {
  sheet.position.set(x,y,z);
  parent.add(sheet);
 }
-let livedInStation;
+let livedInStation,yardGallery,hangarBay;
 function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  livedInStation?.userData.stage(z);
+ if(yardGallery)yardGallery.visible=z>-9;
+ if(hangarBay)hangarBay.visible=z<-13;
  const street=x>16.2&&z<-31;
  const west=z<-64.4;
  const greenhouse=greenhouseReady&&x>110.3&&z>-41.77;
@@ -625,6 +628,8 @@ async function boot(){
  const repairedSlabSeams=joinM01StationSlabs(T,model);baseModel=model;scene.add(model);
  const liveOptions={low:surfaceOptions.low};
  livedInStation=attachM01LivedIn(T,model,'station',liveOptions);
+ yardGallery=attachM01CivilInfra(T,model,'yard',liveOptions);
+ hangarBay=attachM01CivilInfra(T,model,'hangar',liveOptions);
  if(stage<3)void loadVehicle('yard');
  if(stage>=6)void loadVehicle('apron');
  let rescueTask=null;
@@ -641,6 +646,7 @@ async function boot(){
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
      makeRescueWallWear(T,rescueModel);
      attachM01LivedIn(T,rescueModel,'street',liveOptions);
+     attachM01CivilInfra(T,rescueModel,'street',liveOptions);
      rescueReady=true;
    })().catch(error=>{
      console.error('Quartier des secours / chargement',error);
@@ -701,6 +707,7 @@ async function boot(){
      const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);makeViaductWear(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      attachM01LivedIn(T,building,'viaduct',liveOptions);
+     attachM01CivilInfra(T,building,'viaduct',liveOptions);
      bridgeModel=building;bridgeReady=true;
    })().catch(error=>{
      bridgeFailed=true;console.error('Carrefour / chargement',error);

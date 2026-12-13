@@ -1,9 +1,11 @@
+import {INFRA_FOOTPRINTS} from './m01bis-civil-infra-plan.js';
 import {YARD_EVAC,STREET_EVAC,HANGAR_EVAC} from './m01bis-lived-in-plan.js';
 import {CC0_VEHICLES} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
 // Canonical order, new coordinates. These are metre-scale gameplay footprints of the new Blender scene.
 export const START=Object.freeze({x:-2.1,z:19.1,yaw:-.06});
 export const COLLIDERS=Object.freeze([
   ...YARD_EVAC,...HANGAR_EVAC,
+  ...INFRA_FOOTPRINTS.yard,...INFRA_FOOTPRINTS.hangar,
   [-18.1,10.1,.19,15.25],[18.1,10.1,.19,15.25],[0,25.9,18.2,.225],
   [-10.9,2.84,9.1,.325],[10.9,2.84,9.1,.325],[-3,2.75,1.55,.43],[3,2.75,1.55,.43],
   [-14.4,-4.95,.18,8.2],[14.4,-4.95,.18,8.2],[-7.99,-13,6.52,.185],[7.99,-13,6.52,.185],
@@ -55,6 +57,7 @@ export const OPENING=[
 ];
 export const SHUTTER_STAGE=6;
 const RESCUE_PROPS=Object.freeze([
+ ...INFRA_FOOTPRINTS.street,
  ...STREET_EVAC,
  CC0_VEHICLES.wreck.footprint, // épave en bord de chaussée
  [24.44,-48.80,.46,.54],[31.42,-48.80,.46,.54],CC0_VEHICLES.ambulance.footprint,[25.2,-44.75,.72,.44],[24.12,-45.42,.72,.44],
@@ -72,6 +75,7 @@ export const WEST_GATE_Z=-63.63;
 export const VIADUCT_STAGE=14;
 export const VIADUCT_WRECK=Object.freeze({asset:'wrecked-sedan',footprint:[66.5,-94.55,2.13,1.32],yaw:-Math.PI/2,y:.022});
 const VIADUCT_PROPS=Object.freeze([
+ ...INFRA_FOOTPRINTS.viaduct,
  [74.4,-86.12,3.51,3.37],[74.55,-89.90,3.90,.12],[74.55,-82.33,3.90,.12],
  [60.3,-94.8,1.38,1],[68.5,-93.32,1.38,1],[76.7,-91.76,1.38,1],[58.4,-75.1,1.38,1],
  [67.8,-76.83,1.38,1],[76.7,-79.01,1.38,1],
