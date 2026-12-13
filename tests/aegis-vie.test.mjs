@@ -12,7 +12,9 @@ import {installGymFurniture} from '../dist/aegis-gym-art.js';
 import {normalizeDistrictPlan} from '../dist/hideout-district-layout.js';
 import {replaceHideoutBathroom} from '../dist/hideout-bathroom-renovation.js';
 import {extendAegisLayout} from '../dist/hideout-aegis.js';
-import {extendRefugeLayout} from '../dist/aegis-refuge-layout.js';
+import {createHideoutDoorState} from '../dist/hideout-doors.js';
+import {ArenaGame} from '../dist/game-logic.js';
+import {createRefugeTraversal,extendRefugeLayout} from '../dist/aegis-refuge-layout.js';
 import {createHideoutNavigation} from '../dist/hideout-navigation.js';
 
 function plan(hero){
@@ -103,3 +105,31 @@ for(const hero of ['ghju','lylu']){
   }
  });
 }
+
+test('the game capsule reaches each furnished station from rest with moving door leaves',()=>{
+ const world=plan('ghju');
+ world.colliders.push(...obstacles());
+ const nav=createHideoutNavigation(world);
+ const from=world.stations.find(s=>s.id==='cour');
+ for(const station of world.stations){
+  const doors=createHideoutDoorState(world);
+  const game=new ArenaGame([...world.colliders,...doors.colliders],()=>.5,createRefugeTraversal());
+  game.nextWave=Infinity;game.toSpawn=0;game.inHideout=true;
+  const p=game.player;
+  Object.assign(p,{x:from.x,z:from.z,elevation:from.elevation});
+  for(const node of nav.path(p,station)){
+   for(let frame=0;frame<1900;frame++){
+    const dx=node.x-p.x,dz=node.z-p.z,d=Math.hypot(dx,dz);
+    if(d<.18)break;
+    const yaw=-Math.atan2(dx,-dz);
+    for(const door of doors.states){
+     if(door.manual&&Math.abs(p.elevation-door.y)<.8&&Math.hypot(p.x-door.x,p.z-door.z)<2.4)doors.open(door.id);
+    }
+    doors.update(1/60,p,{moving:true});
+    game.step(1/60,{x:0,z:-Math.min(1,d/.4),yaw,moveYaw:yaw});
+   }
+   assert.ok(Math.hypot(node.x-p.x,node.z-p.z)<.18,station.id+' blocked at '+p.x+','+p.z);
+  }
+  assert.ok(Math.abs((station.elevation??0)-p.elevation)<.25,station.id+' wrong deck');
+ }
+});

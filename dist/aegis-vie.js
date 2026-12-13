@@ -16,7 +16,7 @@ room('Salon',0,['bouquet',-.11,-1.92,.49],['rayonnage',-3.98,-7.55,0,L],['banque
 room('Entraînement',0,['banquette',-9.22,5.07],['linge',-9.6,5.07,.605],['gourde',-8.77,5.07,.605],['secours',-10.34,10.54,.53,L,.75]);
 room('Équipement',0,['vestes',7.9,-4.55,0,B],['sac-rose',6.08,-4.56,0,B],['sac-bleu',6.68,-4.59,0,3]);
 room('Armurerie',0,['reserve',10.27,-1.53,0,R],['transit',9.4,-2.38,0,R]);
-room('Atelier',0,['reserve',8.8,4.35],['touret',10.04,5.1],['transit',7.28,4.52]);
+room('Atelier',0,['banquette',8.83,4.26],['transit',8.47,4.26,.605],['secours',9.17,4.26,.605],['touret',10.04,5.1],['transit',7.28,4.52]);
 room('Commandement',0,['fiches',-23.86,-2.83,0,B],['rayonnage',-26.25,-8.71,0,L],
  ['retours',-21.42,-8.75,0,.2],['vestes',-13.28,-2.83,0,B],['sac-kaki',-14.65,-2.89,0,B]);
 room('Infirmerie',0,['soins',13,-8.33,0,.23],['soins',17.27,-8.12,0,-.31],['secours',21.52,-9.43],
@@ -30,7 +30,7 @@ room('Ingénierie',0,['inspection',14.28,8.56,.98,B],['inspection',21.63,8.63,.9
 room('Bibliothèque',0,['rayonnage',10.99,21.5,0,L],['retours',17.54,22.64,0,2.86],
  ['lampe',16.28,21.86,.82,B],['crayons',14.2,21.9,.82],['dossiers',13.72,21.63,.82,3.05],
  ['culture',26.18,20.78,0,R],['banquette',26.18,18.55,0,R]);
-room('Cuisine',-4.6,['froid',24.98,17.24],['epicerie',11.4,18.95,0,L],
+room('Cuisine',-4.6,['froid',24.75,17.24],['epicerie',11.4,18.95,0,L],
  ['plateau',15.84,17.61,1.038],['avocat',16.32,17.6,1.038],['soupe',20.84,17.58,1.038]);
 room('Réfectoire',-4.6,['epicerie',24.29,27.8,0,B],['plateau',13.45,25.39,.81,3.06],['soupe',14.152,25.159,.831],
  ['gourde',13.06,25.51,.81],['plateau',18.33,20.86,.81,.1],['soupe',19.002,21.141,.831],
