@@ -1,3 +1,4 @@
+import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
 import {createRefugeShadowCadence,refugeCameraClearance} from './hub-performance.js?v=hub-ios-ultra-1';
 import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
@@ -174,27 +175,31 @@ async function boot(){
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();stopRefugeRender('Le moteur graphique a été interrompu.');});
   renderer.onDeviceLost=()=>stopRefugeRender('Le moteur graphique a été interrompu.');
   renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio(graphics,devicePixelRatio,innerWidth,innerHeight));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
-  const allowMaps=g=>(!g.phone||g.iosUltra)&&g.shadows&&!['low','performance'].includes(g.artQuality);let mapsAllowed=allowMaps(graphics);renderer.shadowMap.enabled=mapsAllowed&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;
+  const allowMaps=g=>(!g.phone||g.iosUltra)&&g.shadows&&!['low','performance'].includes(g.artQuality);let mapProfile=graphics;
+  const localMaps=()=>localShadowMapsAllowed(mapProfile,savedQuality);
+  renderer.pwLocalShadowBudget=true;let mapsAllowed=allowMaps(graphics);renderer.shadowMap.enabled=mapsAllowed&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;
   scene=new T.Scene();scene.fog=new T.FogExp2(0x443b36,.0035);environment();
-  scene.add(new T.HemisphereLight(0xd1dde3,0x59483f,1.15));const sun=new T.DirectionalLight(0xffe1be,2.25);sun.position.set(0,13,7);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.setScalar(graphics.iosUltra?512:1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:.5,far:42});sun.shadow.bias=-.0006;sun.shadow.intensity=.38;scene.add(sun,sun.target);
-  const shadowCadence=createRefugeShadowCadence({mobile:graphics.iosUltra});let managedShadows=!!graphics.hubUltra;
+  scene.add(new T.HemisphereLight(0xd1dde3,0x59483f,1.15));const sun=new T.DirectionalLight(0xffe1be,2.25);sun.position.set(0,13,7);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.setScalar(graphics.iosUltra?512:1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.5,far:56});sun.shadow.bias=-.0006;sun.shadow.intensity=.38;scene.add(sun,sun.target);
+  let lastShadowScan=-Infinity;const shadowCadence=createRefugeShadowCadence({mobile:graphics.iosUltra});let managedShadows=!!graphics.hubUltra;
   syncRefugeShadows=(g,immersive=!!vr?.active)=>{
-   if(g){mapsAllowed=allowMaps(g);managedShadows=refugeMacUltra=!!g.hubUltra;}
-   sun.castShadow=renderer.shadowMap.enabled=mapsAllowed&&shadowsEnabled();
-   const automatic=!managedShadows||immersive;
+   if(g){mapProfile=g;mapsAllowed=allowMaps(g);managedShadows=refugeMacUltra=!!g.hubUltra;}
+   sun.castShadow=renderer.shadowMap.enabled=(mapsAllowed||localMaps())&&shadowsEnabled();
+   const automatic=immersive;
    renderer.shadowMap.autoUpdate=sun.shadow.autoUpdate=automatic;
    shadowCadence.reset();
    if(sun.castShadow)renderer.shadowMap.needsUpdate=sun.shadow.needsUpdate=true;
   };
   refreshRefugeShadowMaps=()=>{
-   if(!managedShadows||vr?.active||!sun.castShadow)return;
+   if(vr?.active||!sun.castShadow||renderer.frameBudget?.stats?.().shadowsSuppressed)return;
    const transfer=armorTransferBusy(),player=game?.player;
    // One small cached atlas follows the active part of the refuge on iOS.
-   const local=graphics.iosUltra&&player&&['visit','third','portrait'].includes(view);
+   const local=player&&['visit','third','portrait','fps'].includes(view);
    const x=local?4*Math.round(player.x/4):0,y=local?2*Math.round(player.elevation/2):0,z=local?4*Math.round(player.z/4):0;
    const key=[view,Number(civilMode),armorLevel,Number(transfer),x,y,z].join(':');
-   if(shadowCadence.due(performance.now(),{key,moving:moving||transfer||!!training})){
-    if(graphics.iosUltra){sun.target.position.set(x,y,z);sun.position.set(x,y+13,z+7);}
+   const now=performance.now();
+   if(now-lastShadowScan>1200){applyWorldShadows(scene);lastShadowScan=now;}
+   if(shadowCadence.due(now,{key,moving:moving||transfer||!!training})){
+    sun.target.position.set(x,y,z);sun.position.set(x,y+13,z+7);
     renderer.shadowMap.needsUpdate=sun.shadow.needsUpdate=true;
    }
   };

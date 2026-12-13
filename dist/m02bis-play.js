@@ -1,5 +1,5 @@
 import {createShadowControl} from './shadow-options.js';
-import {createWorldShadows} from './world-shadows.js';
+import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createPinkWarsTouch} from './level2-input.js?v=touch-2';
 import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback.js';
@@ -621,7 +621,7 @@ async function boot(){
  let time=0,pending=false,failed=false,raf=0,endingXR=false;
  function failFrame(e){failed=true;console.error(e);$('status').textContent='Rendu interrompu. Recharge la page.';}
  const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:true});
- const shadowWorld=createWorldShadows(T,{scene,renderer,light:fill,profile:{...profile,shadowMoveThreshold:1.6},direction:fill.position.clone()});
+ const shadowWorld=createWorldShadows(T,{scene,renderer,light:fill,profile:{...profile,localOnly:profile.economy||profile.phone||profile.artQuality==='low',shadowMoveThreshold:1.6},direction:fill.position.clone()});
  const shadowScene={player:null,enemies:[],obstacles:[],time:0,surfaceHeight:(x,z,_time,max)=>{
    const deck=transitSurface(x,z,0);
    return Number.isFinite(deck)&&deck<=max?deck:0;
@@ -632,7 +632,7 @@ async function boot(){
   shadowScene.player={x:p.x,z:p.z,elevation:feet(),crouched:motion.crouched};
   shadowScene.enemies=g?.enemies; if(g?.obstacles)shadowScene.obstacles=g.obstacles;
   shadowScene.time=performance.now()*.001;shadowCoverage.update(shadowScene);
-  shadowWorld.update(shadowScene.time,shadowScene.player,{maps:!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low'});
+  shadowWorld.update(shadowScene.time,shadowScene.player,{maps:(!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low')||localShadowMapsAllowed(profile,query.get('quality')||'auto')});
   try{
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){pending=true;r.catch(failFrame).finally(()=>{pending=false;});}

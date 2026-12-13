@@ -1,3 +1,4 @@
+import {setShadowFocus,SHADOW_REACH} from './shadow-reach-policy.js';
 import {createContactShadows} from './contact-shadows.js';
 import {shadowsEnabled,watchShadowMode,getShadowMode} from './shadow-options.js';
 import {targetPosition} from './shooting-range.js';
@@ -61,7 +62,7 @@ export function softShadowPose(box,floor,lights=[],{actor=false}={}){
 }
 
 function solidMesh(o){
- if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.visible||!occluders.test(o.name||'')||transparentKinds.test(o.name||''))return false;
+ if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.visible||transparentKinds.test(o.name||''))return false;
  if(Array.isArray(o.material)||!o.material?.isMeshStandardMaterial||o.material.transparent||o.material.emissiveIntensity>1.1)return false;
  return true;
 }
@@ -91,25 +92,27 @@ export function createSoftShadowCoverage(T,scene,{compact=false}={}){
      lights.push({x:position.x,y:position.y,z:position.z,range:o.distance||12,power:o.intensity});
     }
    }
-   if(art.length>=96||!solidMesh(o)||noShadowParent(o))return;
+   if(art.length>=144||!solidMesh(o)||noShadowParent(o))return;
    position.setFromMatrixPosition(o.matrixWorld);
    if(Math.hypot(position.x-focus.x,position.z-focus.z)>42)return;
    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
    if(!o.geometry.boundingBox)return;
    worldBox.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
    const {min,max}=worldBox,b={x:(min.x+max.x)/2,z:(min.z+max.z)/2,y:min.y,hx:(max.x-min.x)/2,hz:(max.z-min.z)/2,height:max.y-min.y,kind:o.name};
-   if(b.hx<8&&b.hz<8&&isGroundShadowCaster(b))art.push(b);
+   if((occluders.test(b.kind)||b.height>=.20&&b.hx>=.09&&b.hz>=.09)&&b.hx<8&&b.hz<8&&isGroundShadowCaster(b))art.push(b);
   });
   const primary=lights.filter(l=>l.directional).sort((a,b)=>b.power-a.power);
   lights=primary.concat(lights.filter(l=>!l.directional));
  }
  function floorFor(game){return (x,z,max)=>game.surfaceHeight?.(x,z,game.time,max);}
  function update(game,focus=game?.player){
-  if(!alive||!game||!focus||!shadowsEnabled())return;
+  if(!alive||!game||!focus)return;
+  setShadowFocus(scene,focus);
+  if(!shadowsEnabled())return;
   if(!Number.isFinite(focus.x)||!Number.isFinite(focus.z))return;
   if(!decor){
-   decor=createContactShadows(T,scene,limit,{rectangular:true,opacity:.27,name:'Ombres de contact / décor unifié'});
-   actors=createContactShadows(T,scene,actorLimit,{opacity:.44,name:'Ombres de contact / acteurs unifiés'});
+   decor=createContactShadows(T,scene,limit,{rectangular:true,opacity:.30,name:'Ombres de contact / décor unifié'});
+   actors=createContactShadows(T,scene,actorLimit,{opacity:.47,name:'Ombres de contact / acteurs unifiés'});
    scene.userData.softCoverageActive=(scene.userData.softCoverageActive||0)+1;
   }
   const time=game.time??0,y=focus.elevation??focus.y??0;
@@ -118,7 +121,7 @@ export function createSoftShadowCoverage(T,scene,{compact=false}={}){
   const floor=floorFor(game);
   if(staticDirty||revision===1&&time-lastStat>=1.4){
    lastBoxes=game.obstacles;seen={x:focus.x,z:focus.z,y};lastStat=time;revision++;
-   const near=b=>(b.shadowTerrain||Math.abs((b.y??0)-y)<8)&&Math.hypot(Math.max(0,Math.abs(b.x-focus.x)-b.hx),Math.max(0,Math.abs(b.z-focus.z)-b.hz))<(compact?23:34);
+   const near=b=>(b.shadowTerrain||Math.abs((b.y??0)-y)<8)&&Math.hypot(Math.max(0,Math.abs(b.x-focus.x)-b.hx),Math.max(0,Math.abs(b.z-focus.z)-b.hz))<SHADOW_REACH+1;
    const boxes=(game.obstacles||[]).filter(b=>isGroundShadowCaster(b)&&near(b));
    for(const b of art)if(near(b)&&!boxes.some(a=>Math.abs((a.y??0)-b.y)<.45&&Math.abs(a.x-b.x)<=a.hx+.1&&Math.abs(a.z-b.z)<=a.hz+.1))boxes.push(b);
    totalEligible=boxes.length;
@@ -140,7 +143,7 @@ export function createSoftShadowCoverage(T,scene,{compact=false}={}){
   lastAct=time;
   const bodies=[];
   function actor(x,z,y,scale=1){
-   if(bodies.length>=actorLimit||![x,z,y].every(Number.isFinite)||Math.hypot(x-focus.x,z-focus.z)>35)return;
+   if(bodies.length>=actorLimit||![x,z,y].every(Number.isFinite)||Math.hypot(x-focus.x,z-focus.z)>SHADOW_REACH+2)return;
    const pose=softShadowPose({x,z,y,hx:.26*scale,hz:.20*scale,height:1.55},floor,lights,{actor:true});
    if(pose)bodies.push(pose);
   }

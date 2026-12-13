@@ -1,6 +1,9 @@
+import {setShadowFocus} from './shadow-reach-policy.js';
+import {applyWorldShadows} from './world-shadows.js';
+import {shadowAppearance,shadowsEnabled} from './shadow-options.js';
 // Laboratoire NOX-1 : le décor. Une salle d'évaluation de 154 m, huit zones à la suite, dessinée d'après les cotes de
 // nox-lab-course.js (les mêmes que la simulation : ce que l'on voit est ce qui bloque). Lumières : un ciel de plafonniers
-// émissifs et quatre lampes qui suivent NOX ; aucune ombre portée dynamique, coût modeste.
+// émissifs et quatre lampes qui suivent NOX, dont un plafonnier à ombre locale.
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {LAB_HALL, LAB_EXAMS, LAB_START, labObstacles} from './nox-lab-course.js';
 
@@ -128,14 +131,30 @@ export function createNoxLabArt(T, scene, { low = false } = {}) {
 
   // Éclairage : ambiance + quatre lampes qui suivent le joueur.
   root.add(new T.HemisphereLight(0xdff7ef, 0x2a3c40, 2.1));
-  const lamps = []; for (let i = 0; i < (low ? 2 : 4); i++) { const l = new T.PointLight(0xdffff2, 38, 24, 1.5); l.position.set(0, 8.2, LAB_START.z - i * 14); root.add(l); lamps.push(l); }
+  const lamps = []; for (let i = 0; i < (low ? 2 : 4); i++) { const l = i===0?new T.SpotLight(0xdffff2,53,30,Math.PI*.32,.58,1.65):new T.PointLight(0xdffff2,38,24,1.5); l.position.set(0, 8.2, LAB_START.z - i * 14); root.add(l); lamps.push(l); }
 
+  const ceilingKey=lamps[0];root.add(ceilingKey.target);
+  ceilingKey.shadow.mapSize.set(low?512:768,low?512:768);
+  ceilingKey.shadow.camera.near=.5;ceilingKey.shadow.camera.far=28;ceilingKey.shadow.normalBias=.027;
+  ceilingKey.shadow.autoUpdate=false;
+  let lastRefresh=-Infinity,wasCasting=false,reflag=-Infinity;
   const colorFor = (state) => state === 'done' ? BLUE : state === 'current' ? GREEN : GREY;
   let lastKey = '';
-  function update(sim, time = 0) {
+  function update(sim,time=0,renderer=null,allowed=false) {
     const lab = sim?.lab; if (!lab) return;
     const px = sim.player?.x ?? 0, pz = sim.player?.z ?? 0;
     lamps.forEach((l, i) => l.position.set(Math.max(-5, Math.min(5, px)), 8.4, pz - 6 - i * 12 + 12));
+    setShadowFocus(scene,sim.player);
+    ceilingKey.target.position.set(Math.max(-5,Math.min(5,px))*.6,0,pz-1);
+    const cast=!!renderer&&allowed&&shadowsEnabled()&&!renderer.frameBudget?.stats?.().shadowsSuppressed;
+    ceilingKey.castShadow=cast;
+    if(renderer)renderer.shadowMap.enabled=cast;
+    if(cast&&(time<reflag||time-reflag>.9||!wasCasting)){applyWorldShadows(scene);reflag=time;}
+    if(cast&&(!wasCasting||time<lastRefresh||time-lastRefresh>=.18)){
+      const style=shadowAppearance();ceilingKey.shadow.intensity=style.intensity;ceilingKey.shadow.radius=style.radius;
+      ceilingKey.shadow.needsUpdate=renderer.shadowMap.needsUpdate=true;lastRefresh=time;
+    }
+    wasCasting=cast;
     const key = lab.learned.join(',') + '|' + (lab.exam?.id || '');
     if (key !== lastKey) {
       lastKey = key;
@@ -149,6 +168,6 @@ export function createNoxLabArt(T, scene, { low = false } = {}) {
     plates.forEach((p, i) => { const t = lab.targets?.[i]; const fold = t?.hit ? Math.min(1, (sim.time - (t.hitAt ?? sim.time)) / .35) : 0; p.pivot.rotation.x = -fold * 1.45; });
     padRing.rotation.z = time * .4;
   }
-  function dispose() { for (const o of own) o.dispose?.(); scene.remove(root); }
+  function dispose() { ceilingKey.shadow.dispose();for (const o of own) o.dispose?.(); scene.remove(root); }
   return { root, obstacles: labObstacles(), update, dispose, shadows: null, stats: () => ({ meshes: root.children.length, lamps: lamps.length }) };
 }

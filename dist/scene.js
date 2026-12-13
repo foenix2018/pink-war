@@ -7,7 +7,7 @@ import {createSupplyPickup} from './power-props.js';
 import {createElectricPortal,createElectricPortalSet} from './electric-portal.js';
 import {createStairHardware} from './stair-hardware.js';
 import { createSentinel } from './sentinel-mk9.js';
-import {createWorldShadows,createGroundOcclusion} from './world-shadows.js';
+import {createWorldShadows,createGroundOcclusion,localShadowMapsAllowed} from './world-shadows.js';
 import * as T from './vendor/three.webgpu.min.js';
 import { WebGLRenderer } from './vendor/three.module.min.js';
 import { PORTAL, COVER_WALLS, CATWALK, WEAPONS,starterWeaponIndex } from './game-logic.js';
@@ -108,14 +108,14 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   const hemisphere=new T.HemisphereLight(0xa9c9e5,0x344058,1.32);scene.add(hemisphere);
   const sun = new T.DirectionalLight(0xb5d7ff, 2.25); sun.position.set(-30, 50, 20); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -40; sun.shadow.camera.right = 40; sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40; sun.shadow.camera.near = 1; sun.shadow.camera.far = 135; sun.shadow.bias = -.0015; sun.shadow.normalBias = .045; scene.add(sun);scene.add(sun.target);
-  const worldShadows=createWorldShadows(T,{scene,renderer,light:sun,profile,direction:{x:-30,y:50,z:20}});
+  const worldShadows=createWorldShadows(T,{scene,renderer,light:sun,profile:{...profile,localOnly:profile.economy||profile.phone},direction:{x:-30,y:50,z:20}});
   let shadowTime=0,shadowEntities=[],shadowHeight=e=>e.elevation||e.homeHeight||0;
   function trackShadows(x,z,elevation=0){
     // Selection changes the canonical sun direction; the map follows play.
     const direction=rangeActive?{x:-4,y:4.4,z:3}:{x:-30,y:50,z:20};
     // Ground contact remains active, but the stand owns its own ceiling maps.
     worldShadows.update(shadowTime,{x,z,elevation},{entities:shadowEntities,heightAt:shadowHeight,
-      maps:!rangeActive&&activeProfile.shadows,manageRenderer:!rangeActive});
+      maps:!rangeActive&&(activeProfile.shadows||localShadowMapsAllowed(activeProfile,quality)),manageRenderer:!rangeActive});
     sun.position.set(sun.target.position.x+direction.x,elevation+direction.y,sun.target.position.z+direction.z);
   }
   const rim = new T.DirectionalLight(0x9abfff, 1.08); rim.position.set(30, 12, -35); scene.add(rim);
@@ -328,7 +328,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   function sync(sim,time,dt){
     if(arenaRoot.visible)city?.sync?.(sim);
     if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);if(!rangeActive){shadowTime=sim.time;shadowEntities=[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);}
-    setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);if(rangeActive&&!labActive)rangeArt.update(sim);if(labActive&&labArt)labArt.update(sim,time);
+    setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);if(rangeActive&&!labActive)rangeArt.update(sim);if(labActive&&labArt)labArt.update(sim,time,renderer,localShadowMapsAllowed(activeProfile,quality));
     if(rangeActive&&!labActive){const observer=sim.interactionPosition||sim.player;if(Math.hypot(observer.x,observer.z-34.9)<12)rangeArt.setArmoryModels(fpsGun.userData.weaponModels,fpsGun.userData.kenneyVersion||0,character.id);rangeArt.shadows.update(sim.time,sim,false,{playerCaster:soldier.root.visible&&!renderer.xr?.isPresenting,armoryRevision:rangeArt.armoryRevision});}
     for(const event of sim.events||[]){
       if(event.type==='kill')beginDeath(event.id,sim,event);
@@ -386,7 +386,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
     renderer.shadowMap.autoUpdate=!(rangeActive&&current.hubUltra);
-    if(rangeActive)rangeArt.shadows.setActive(true,renderer,{dynamic:rangeDynamicShadows(current,quality),dirtyOnly:current.hubUltra});
+    if(rangeActive)rangeArt.shadows.setActive(!labActive,renderer,{dynamic:rangeDynamicShadows(current,quality),dirtyOnly:current.hubUltra});
     else renderer.shadowMap.enabled=shadowsEnabled()&&current.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
   }
   const stereo = new T.StereoCamera(); stereo.aspect = .5; stereo.eyeSep = .064;
@@ -453,7 +453,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     if(rangeActive)worldShadows.update(0,{x:0,z:0},{enabled:false,maps:false,manageRenderer:false});
     if(wasActive&&!rangeActive)rangeArt.update(null);
     rangeArt.root.visible=rangeActive&&!labActive;if(labArt)labArt.root.visible=rangeActive&&labActive;
-    rangeArt.shadows.setActive(rangeActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality),dirtyOnly:activeProfile.hubUltra});
+    rangeArt.shadows.setActive(rangeActive&&!labActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality),dirtyOnly:activeProfile.hubUltra});
     sun.castShadow=!rangeActive&&shadowsEnabled()&&activeProfile.shadows;
     if(!rangeActive)renderer.shadowMap.enabled=shadowsEnabled()&&activeProfile.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
     // The original portal and its particles are NOT children of arenaRoot.

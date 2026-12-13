@@ -1,3 +1,4 @@
+import {shadowOverlay} from './shadow-reach-policy.js';
 import {watchShadows} from './shadow-options.js';
 // Soft contact marks under the authored objects. One instanced draw; no shadow camera.
 export const EPARS_CONTACTS=Object.freeze([
@@ -23,7 +24,7 @@ export function createEparsContacts(T,root,rows=EPARS_CONTACTS){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const geometry=new T.PlaneGeometry(1,1);geometry.rotateX(-Math.PI/2);
  const material=new T.MeshBasicMaterial({map,transparent:true,opacity:.69,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
- const batch=new T.InstancedMesh(geometry,material,rows.length);batch.name='Épars / ombres de contact des objets';batch.renderOrder=2;batch.visible=false;root.add(batch);
+ const batch=new T.InstancedMesh(geometry,shadowOverlay(material),rows.length);batch.name='Épars / ombres de contact des objets';batch.renderOrder=2;batch.visible=false;root.add(batch);
  const dummy=new T.Object3D();
  rows.forEach(([x,z,w,d,yaw],i)=>{
   dummy.position.set(x,rows===ATELIERS_CONTACTS ? .106 : .088,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(w,1,d);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);
@@ -51,7 +52,7 @@ function createZoneBakedShadows(T,root,b,asset,label,{compact=false}={}){
  const geometry=new T.PlaneGeometry(b.xMax-b.xMin,b.zMax-b.zMin);
  const material=new T.MeshBasicMaterial({transparent:true,opacity:compact?.94:.78,
   depthWrite:false,toneMapped:false,alphaTest:.016});
- const mesh=new T.Mesh(geometry,material);
+ const mesh=new T.Mesh(geometry,shadowOverlay(material));
  mesh.name=label+' / ombres pré-calculées';
  mesh.rotation.x=-Math.PI/2;
  mesh.position.set((b.xMin+b.xMax)/2,b.y,(b.zMin+b.zMax)/2);

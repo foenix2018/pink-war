@@ -12,7 +12,7 @@ const listeners=new Set(),modeListeners=new Set();
 export const getShadowMode=()=>mode;
 export const shadowsEnabled=()=>mode!=='off';
 export const shadowAppearance=()=>mode==='realistic'
- ? {intensity:.88,radius:1.25,contact:2.05,projection:1.85}
+ ? {intensity:.98,radius:1.10,contact:2.9,projection:2.25}
  : {intensity:.42,radius:2.7,contact:1,projection:1};
 function update(next){
  if(next===mode)return;

@@ -20,7 +20,7 @@ import {isolateM02bisSelection} from './m02bis-kit.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {frameDelta} from './frame-timing.js';
-import {createWorldShadows} from './world-shadows.js?v=janus-shadow-cache-1';
+import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js?v=janus-shadow-cache-1';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {playEndCinematic} from './end-cinematic.js';
 import {upgradeForWebGPU} from './webgpu-upgrade.js';
@@ -609,7 +609,8 @@ async function boot(){
   const finishWebGPU=()=>{if(params.get('finish')!=='1'||low())return null;try{const add=upgradeForWebGPU(T,scene,{camera});webgpuFinish=Object.fromEntries(Object.keys(add).map(k=>[k,(webgpuFinish?.[k]||0)+add[k]]));return webgpuFinish;}catch(error){console.warn('M04 WebGPU finish skipped:',error);return null;}};
   finishWebGPU();setTimeout(finishWebGPU,8000);
   try{filmLook=mountFilmLook({canvas,low:low(),graded:()=>!!renderer?.fpsPresentation?.stats?.().enabled});}catch(error){console.warn('film look skipped',error);}
-  if(!profile.phone&&!profile.headset&&!low())sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low'},direction:art.sun.position.clone()});
+  const nativeMaps=!profile.phone&&!profile.headset&&!low();
+  sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,localOnly:!nativeMaps,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low',mapsAllowed:()=>nativeMaps||localShadowMapsAllowed(profile,activeQuality)},direction:art.sun.position.clone()});
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
   setupPlayer();resize();
   xr=createMissionXR({getWorld:()=>({T,scene,camera,renderer,game,weapon,soldier:playerRig?.model.root,obstacles:collisions,accent:characterId==='lylu'?'#80baff':'#ef91b4',

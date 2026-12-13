@@ -1,3 +1,4 @@
+import {shadowOverlay} from './shadow-reach-policy.js';
 import {createGabAssistant} from './aegis-gab-routine.js';
 import {APARTMENT_CEILING_ZONES,createAegisCeilingKit,retireApartmentCeiling} from './aegis-ceiling-kit.js';
 import {loadAegisCourPlanterKit} from './aegis-cour-planter-blender.js';
@@ -262,7 +263,7 @@ function addHideoutContacts(T,root,layout){
  const contactKinds=/Dortoir|suite-|Gym |Salon central|table des archives|socle|Atelier nanométrique|tenue exposée|Mur d’armes|réserve des accessoires/i;
  const footprints=layout.colliders.filter(c=>(c.y??0)<.42&&(c.y??0)>-.04&&Math.abs(c.x)<10.7&&Math.abs(c.z)<11.4&&contactKinds.test(c.kind))
   .map(c=>[c.x,c.z,Math.min(5.55,c.hx*2+.32),Math.min(3.55,c.hz*2+.32)]);
- const mesh=new T.InstancedMesh(geometry,material,footprints.length),o=new T.Object3D();mesh.name='Ombres de contact du mobilier';mesh.renderOrder=1;
+ const mesh=new T.InstancedMesh(geometry,shadowOverlay(material),footprints.length),o=new T.Object3D();mesh.name='Ombres de contact du mobilier';mesh.renderOrder=1;
  footprints.forEach(([x,z,w,d],i)=>{o.position.set(x,.061,z);o.rotation.x=-Math.PI/2;o.scale.set(w,d,1);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});mesh.instanceMatrix.needsUpdate=true;root.add(mesh);
  return{mesh,dispose(){mesh.dispose();geometry.dispose();material.dispose();map.dispose();}};
 }

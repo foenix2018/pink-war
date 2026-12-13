@@ -1,5 +1,5 @@
 import {createShadowControl} from './shadow-options.js';
-import {createWorldShadows} from './world-shadows.js';
+import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {createM01SaveQueue} from './m01bis-save.js?v=revision-1';
@@ -932,7 +932,7 @@ async function boot(){
  }
 
  const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:true});
- const shadowWorld=createWorldShadows(T,{scene,renderer,light:sky,profile:{...profile,shadowMoveThreshold:1.6},direction:sky.position.clone()});
+ const shadowWorld=createWorldShadows(T,{scene,renderer,light:sky,profile:{...profile,localOnly:profile.economy||profile.phone||profile.artQuality==='low',shadowMoveThreshold:1.6},direction:sky.position.clone()});
  const shadowScene={player:null,enemies:[],obstacles:[],time:0,surfaceHeight:groundAt};
  function updateShadows(){
    const g=getGame();
@@ -940,7 +940,7 @@ async function boot(){
    shadowScene.enemies=g.enemies;shadowScene.obstacles=g.obstacles;
    shadowScene.time=performance.now()*.001;
    shadowCoverage.update(shadowScene);
-   shadowWorld.update(shadowScene.time,shadowScene.player,{maps:!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low'});
+   shadowWorld.update(shadowScene.time,shadowScene.player,{maps:(!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low')||localShadowMapsAllowed(profile,query.get('quality')||'auto')});
  }
  function draw(){
    if(pending)return;

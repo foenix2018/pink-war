@@ -1,4 +1,4 @@
-import {shadowsEnabled} from './shadow-options.js';
+import {shadowsEnabled,getShadowMode} from './shadow-options.js';
 // Resolution follows sustained foreground frame cost, never a single loading hitch.
 // CSS/HUD size, world geometry, movement speed and offscreen/XR renders stay intact.
 export function createFrameBudget({enabled=true,minScale=.55,slowFrame=36}={}){
@@ -29,6 +29,7 @@ export function installRenderBudget(renderer,profile={},now=()=>performance.now(
  let activeProfile=profile,budget=createFrameBudget({enabled:!!profile.adaptive,minScale:profile.frameMinimumScale,slowFrame:profile.frameTargetMs??(profile.economy?30:36)}),baseRatio=renderer.getPixelRatio?.()||1;
  let last=null,busy=false,disposed=false,savedShadows=null,savedGrade=null,pendingProfile=null,pendingRatio=false;
  const foreground=()=>!renderer.domElement?.ownerDocument?.hidden;
+ const economicalShadows=()=>activeProfile.economy&&!(renderer.pwLocalShadowBudget&&getShadowMode()==='realistic');
  function effects(degraded){
   if(degraded){
    if(renderer.shadowMap){savedShadows??=renderer.shadowMap.enabled;renderer.shadowMap.enabled=false;}
@@ -50,7 +51,7 @@ export function installRenderBudget(renderer,profile={},now=()=>performance.now(
   if(foreground()){
    const previous=budget.snapshot();
    if(last!==null){const next=budget.sample(time-last);if(next.scale!==previous.scale)setRatio(baseRatio*next.scale);}
-   last=time;effects(!activeProfile.preserveFrameEffects&&(budget.snapshot().degraded||activeProfile.economy));
+   last=time;effects(!activeProfile.preserveFrameEffects&&(budget.snapshot().degraded||economicalShadows()));
   }else{last=null;budget.reset();}
   busy=true;
   try{
@@ -61,7 +62,7 @@ export function installRenderBudget(renderer,profile={},now=()=>performance.now(
  }
  renderer.render=(scene,camera,...args)=>draw(render,scene,camera,args);
  if(renderAsync)renderer.renderAsync=(scene,camera,...args)=>draw(renderAsync,scene,camera,args);
- const api={stats:()=>({...budget.snapshot(),baseRatio,pixelRatio:baseRatio*budget.snapshot().scale,shadowsSuppressed:!activeProfile.preserveFrameEffects&&(activeProfile.economy||budget.snapshot().degraded)}),configure(next){
+ const api={stats:()=>({...budget.snapshot(),baseRatio,pixelRatio:baseRatio*budget.snapshot().scale,shadowsSuppressed:!activeProfile.preserveFrameEffects&&(economicalShadows()||budget.snapshot().degraded)}),configure(next){
   if(busy){pendingProfile=next;return;}configure(next);
  }};
  if(dispose)renderer.dispose=()=>{disposed=true;dispose();};

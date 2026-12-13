@@ -1,3 +1,4 @@
+import {installShadowReach} from './shadow-reach.js';
 import {EXIT_VIEWS} from './m16-exit-handoff-plan.js?v=1';
 import {MASSIF_VIEWS} from './m16-massif.js?v=cretes-1';
 import {EVAC_VIEWS} from './m16-evac-plan.js?v=m16-sans-pancartes-1';
@@ -18,7 +19,7 @@ const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),m
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('Délai graphique dépassé')),ms))]);let T,renderer,canvas=$('world');const status=s=>$('status').textContent=s;
 async function init(){if(gpu){try{status('Initialisation WebGPU…');T=await timeout(import('./vendor/three.webgpu.min.js'),10000);renderer=new T.WebGPURenderer({canvas,antialias:!mobile});await timeout(renderer.init(),7000);return;}catch(e){try{renderer?.dispose()}catch{}const c=canvas.cloneNode();canvas.replaceWith(c);canvas=c;}}
 status('Initialisation WebGL 2…');T=await timeout(import('./vendor/three.module.min.js'),10000);renderer=new T.WebGLRenderer({canvas,antialias:!mobile,preserveDrawingBuffer:true});}
-try{await init();renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=!mobile&&q.get('quality')!=='low'&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.6));renderer.setSize(innerWidth,innerHeight,false);
+try{await init();installShadowReach(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.shadowMap.enabled=!mobile&&q.get('quality')!=='low'&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1:1.6));renderer.setSize(innerWidth,innerHeight,false);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.08,1400);
 status('Construction de la géométrie réelle M16…');const art=createM16Art(T,scene,{renderer,quality:mobile||q.get('quality')==='low'?'low':'normal',mobile,webgpu:!!renderer.backend?.isWebGPUBackend});await timeout(art.ready,45000);if(art.stats().scans.failed)console.warn('Un matériau M16 utilise sa texture de secours.');
 $('sector').parentElement.append(createShadowControl());

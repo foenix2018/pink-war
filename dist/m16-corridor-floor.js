@@ -1,3 +1,4 @@
+import {shadowOverlay} from './shadow-reach-policy.js';
 import {getShadowMode,shadowAppearance} from './shadow-options.js';
 import {CORRIDOR_SURFACES} from './m16-corridor-finish-plan.js?v=m16-escape-1';
 
@@ -33,7 +34,7 @@ export function attachCorridorFinish(T,{root,mesh,box,compact=false,renderer=nul
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4;data.data[k]=data.data[k+1]=data.data[k+2]=180+40*noise(i*.091,j*.088)+26*hash(i+13,j);data.data[k+3]=255;}
   g.putImageData(data,0,0);
  },true);rough.wrapS=rough.wrapT=T.RepeatWrapping;rough.repeat.set(3.1,5.1);
- const makeShadowMaterial=map=>keep(new T.MeshBasicMaterial({map,transparent:true,opacity:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,toneMapped:false}));
+ const makeShadowMaterial=map=>keep(shadowOverlay(new T.MeshBasicMaterial({map,transparent:true,opacity:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,toneMapped:false})));
  function wallShadow(s,sgn,start,reverse){
   return texture(compact?215:390,96,(g,w,h)=>{
    const data=g.createImageData(w,h),len=s.max-start;
@@ -173,7 +174,7 @@ export function attachCorridorFinish(T,{root,mesh,box,compact=false,renderer=nul
    for(const mesh of shadowMeshes){
     const mat=mesh.material;
     if(!baseOpacities.has(mat))baseOpacities.set(mat,mat.opacity);
-    mat.opacity=Math.min(.72,baseOpacities.get(mat)*(mode==='realistic'?1.48:1));
+    mat.opacity=Math.min(.72,baseOpacities.get(mat)*(mode==='realistic'?1.72:1));
    }
    if(detailLight){const style=shadowAppearance();detailLight.shadow.radius=style.radius;detailLight.shadow.intensity=style.intensity;}
   }

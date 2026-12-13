@@ -35,7 +35,7 @@ test('three modes persist, vary contrast, and disable baked shading and the rend
  setShadowsEnabled(true);
  maps.update(2,focus);assert.equal(staticShade.stats().tiles,1);assert.equal(staticShade.stats().triangles,2);
  assert.equal(staticShade.stats().shadowPasses,0);assert.equal(renderer.shadowMap.enabled,true);
- assert.equal(getShadowMode(),'realistic');assert.equal(light.shadow.intensity,.88);assert.equal(light.intensity,2.4);
+ assert.equal(getShadowMode(),'realistic');assert.equal(light.shadow.intensity,.98);assert.equal(light.intensity,2.4);
  const realisticRadius=light.shadow.radius;
  const baked=staticShade.root.children[0].material;
  const realisticOpacity=baked.opacity;

@@ -1,3 +1,5 @@
+import {shadowOverlay} from './shadow-reach-policy.js';
+import {installShadowReach} from './shadow-reach.js';
 import {createShadowControl,watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 import {applyWorldShadows} from './world-shadows.js';
 // Galerie Pink Wars — aperçu NATIF des objets du moteur, sans proxy ni modèle factice.
@@ -9,7 +11,7 @@ const $ = id => document.getElementById(id);
 const canvas = $('native-model'), viewer = $('viewer'), status = $('viewer-message');
 const arButton = $('ar-launch'), modelViewer = $('model');
 const renderer = new WebGPURenderer({canvas, antialias: !/iPhone|Android/i.test(navigator.userAgent), alpha: false, forceWebGL:true});
-const rendererReady=renderer.init();
+const rendererReady=renderer.init().then(()=>installShadowReach(renderer));
 const galleryBuildVersion='2026-10-31-gab1-car14-communication-v2';
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -25,7 +27,7 @@ base.position.y=-1.13;scene.add(base);
 const baseRim=new T.Mesh(new T.TorusGeometry(.807,.009,7,48),new T.MeshBasicMaterial({color:0xf48ac7}));
 baseRim.rotation.x=-Math.PI/2;baseRim.position.y=-1.083;scene.add(baseRim);
 const contactShadow=new T.Mesh(new T.CircleGeometry(.68,32),new T.MeshBasicMaterial({color:0x020710,opacity:.42,transparent:true,depthWrite:false}));
-contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=-1.084;scene.add(contactShadow);
+contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=-1.084;shadowOverlay(contactShadow.material);scene.add(contactShadow);
 document.querySelector('header')?.append(createShadowControl());
 $('viewer-title')?.after(createShadowControl());
 rendererReady.then(()=>{

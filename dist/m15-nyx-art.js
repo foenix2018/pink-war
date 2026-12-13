@@ -1,3 +1,4 @@
+import {shadowOverlay} from './shadow-reach-policy.js';
 import {NYX_GENERATORS} from './m15-nyx.js';
 import {enemySpatialMix,enemyListener} from './enemy-audio-profiles.js';
 export function createM15NyxArt(T,scene,{low=false}={}){
@@ -60,7 +61,7 @@ export function createM15NyxArt(T,scene,{low=false}={}){
  });
  // An actual contact shadow is exclusive to the interactive chassis.
  const contactMat=lit(0x090c13,{transparent:true,opacity:.35,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
- const shadow=mesh(new T.CircleGeometry(.79,20),contactMat,root,0,0,0);
+ const shadow=mesh(new T.CircleGeometry(.79,20),shadowOverlay(contactMat),root,0,0,0);
  shadow.rotation.x=-Math.PI*.5;shadow.scale.set(1,.74,1);
  const dustG=new T.BufferGeometry(),dust=new Float32Array(24*3);
  dustG.setAttribute('position',new T.BufferAttribute(dust,3));

@@ -1,3 +1,5 @@
+import {applyWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
+import {shadowsEnabled,shadowAppearance} from './shadow-options.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {makeCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-2';
@@ -75,7 +77,7 @@ let combatEffects=null,companion=null,ambience=null,localAcoustics=null,companio
 let meleeQueued=false,chargeQueued=false,touchSprinting=false,xr=null,fallbackGun=null,fallbackHand=null;
 let enemyDestructionFX=null;
 const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,getListener:()=>game?.player,getYaw:()=>yaw});
-let reading=null,lamp=null,lampMode='auto',lampOn=false,subtitlePlane=null;
+let reading=null,lamp=null,lampMode='auto',lampOn=false,subtitlePlane=null,lampMapProfile=null,lampMapAt=-Infinity,lampFlagAt=-Infinity;
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
@@ -196,6 +198,7 @@ function createWorld(){
  art.build(collisions);
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,36,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
+ lamp.shadow.mapSize.set(768,768);lamp.shadow.camera.near=.15;lamp.shadow.camera.far=23;lamp.shadow.normalBias=.023;lamp.shadow.autoUpdate=false;
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
  subtitlePlane=new T.Mesh(new T.PlaneGeometry(.62,.121),new T.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
  subtitlePlane.userData.canvas=sc;subtitlePlane.position.set(0,-.16,-1.05);subtitlePlane.renderOrder=101;subtitlePlane.visible=false;subtitlePlane.frustumCulled=false;camera.add(subtitlePlane);
@@ -302,6 +305,14 @@ function updateLamp(dt){
  if(eye&&lamp.parent!==scene){scene.add(lamp);scene.add(lamp.target);}
  if(!eye&&lamp.parent!==camera){camera.add(lamp);camera.add(lamp.target);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);}
  if(eye){const f=new T.Vector3();eye.getWorldPosition(lamp.position);eye.getWorldDirection(f);lamp.target.position.copy(lamp.position).addScaledVector(f,6);lamp.target.updateMatrixWorld();}
+ const cast=!!(lampOn&&lampMapProfile&&localShadowMapsAllowed(lampMapProfile,activeQuality)&&shadowsEnabled()&&!eye&&!renderer.frameBudget?.stats?.().shadowsSuppressed);
+ const switched=cast!==lamp.castShadow;
+ lamp.castShadow=renderer.shadowMap.enabled=cast;
+ if(cast&&(switched||clock-lampFlagAt>.9)){applyWorldShadows(scene);lampFlagAt=clock;}
+ if(cast&&(switched||clock-lampMapAt>.18)){
+  const style=shadowAppearance();lamp.shadow.intensity=style.intensity;lamp.shadow.radius=style.radius;
+  lamp.shadow.needsUpdate=renderer.shadowMap.needsUpdate=true;lampMapAt=clock;
+ }
 }
 async function loadAuthenticSoldier(){
  if(weaponReady)return;weaponReady=true;
@@ -533,13 +544,14 @@ async function boot(){
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
+  lampMapProfile=profile;
   compactByDefault=compactMissionArt(profile,activeQuality);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
-  renderer.shadowMap.enabled=false;
+  renderer.shadowMap.enabled=false;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.pwLocalShadowBudget=true;
   bootStep='décor';status.textContent='Construction de la station Halles-Basses…';
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,400);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld();

@@ -1,3 +1,4 @@
+import {installShadowReach} from './shadow-reach.js';
 import {createShadowControl,watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
@@ -12,6 +13,7 @@ try{
  if(q.get('renderer')==='webgpu'){
   renderer=new T.WebGPURenderer({canvas,antialias:true});await renderer.init();
  }else renderer=new WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:q.has('clean')});
+ installShadowReach(renderer);
  renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1:1.55));
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.09;
  renderer.shadowMap.enabled=!compact&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;
