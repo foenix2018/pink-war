@@ -37,6 +37,17 @@ export function createVeilleDisplays(T,mesh){
  };
 }
 
+// Sand-blasted gasket line between screen glass and brushed metal. Outer
+// strips sit outside the active face, so never paint over the interface.
+export function renderSilverBezel(box,x,y,z,w,h,{edge=.047,depth=.038}={}){
+ const gap=.012,outerW=w+2*(edge+gap),outerH=h+2*(edge+gap);
+ for(const d of [-1,1]){
+  box(x+d*(w*.5+gap+edge*.5),y,z,edge,outerH,depth,'brushedSilver');
+  box(x,y+d*(h*.5+gap+edge*.5),z,w+gap*2,edge,depth,'brushedSilver');
+ }
+ return {outerW,outerH};
+}
+
 // Four legacy placeholder cubes on the terrace become real maintenance
 // stations. Every part remains inside the bounding box already used in play.
 export function renderTerraceFieldKit(p,{box,cyl,beam,display,compact=false}){
@@ -50,7 +61,11 @@ export function renderTerraceFieldKit(p,{box,cyl,beam,display,compact=false}){
  B(0,.15,0,3.37,.30,2.52,'bunker');
  for(const u of [-1.34,1.34])for(const v of [-.90,.90])C(u,.322,v,.11,.08,'steel');
  B(0,1.06,0,2.81,1.48,1.79,west?(north?'ivory':'aegis'):(north?'bluePanel':'dark'));
- B(0,1.91,-.08,2.88,.21,1.87,'steel');B(0,2.12,-.54,2.98,.20,.96,'dark');
+ B(0,1.90,-.08,2.88,.185,1.87,'dark');
+ B(0,2.009,-.08,2.89,.044,1.88,'brushedSilver');
+ B(0,2.111,-.54,2.98,.171,.96,'dark');
+ B(0,2.219,-.54,2.99,.048,.97,'brushedSilver');
+ B(0,2.224,-.065,2.95,.055,.036,'brushedSilver');
  for(const u of [-1.30,1.30]){
   B(u,1.01,.92,.19,1.33,.16,'steel');B(u,1.76,.97,.18,.12,.17,'rust');
   rail([u,1.86,.78],[u,2.14,-.11],.082);
@@ -60,19 +75,21 @@ export function renderTerraceFieldKit(p,{box,cyl,beam,display,compact=false}){
   // The larger screen is a recessed topographical station, not an illuminated sign.
   B(-.27,1.42,.952,1.85,.89,.105,'dark');
   screen(north?'console':'relay',-.27,1.42,1.011,1.69,.75);
+  renderSilverBezel(B,-.27,1.42,1.016,1.69,.75,{edge:.049});
   B(-.27,.91,1.02,1.86,.071,.32,'steel');
   for(let i=0;i<9;i++)B(-1.015+i*.16,.959,1.072,.098,.019,.106,'rubber');
   B(1.01,1.34,.953,.54,.79,.092,'aegis');
-  rail([1.13,1.70,.96],[1.13,1.70,1.14],.072);
+  rail([1.13,1.70,.96],[1.13,1.70,1.14],.072,'rubber');
   for(let i=0;i<5;i++)B(.98,1.12-i*.105,1.011,.36,.038,.034,'steel');
   for(const u of [-.20,.32])C(u,2.45,-.58,.052,.56,'steel');
   rail([-.39,2.61,-.58],[.51,2.61,-.58],.048);
  }else{
   B(.44,1.48,.950,1.36,.70,.108,'dark');
   screen(north?'lab':'data',.44,1.48,1.012,1.23,.57);
+  renderSilverBezel(B,.44,1.48,1.017,1.23,.57,{edge:.040});
   for(const u of [-1.02,-.51]){
    B(u,1.08,.966,.39,1.15,.10,'bluePanel');
-   rail([u-.12,.49,1.05],[u-.12,1.61,1.05],.066);
+   rail([u-.12,.49,1.05],[u-.12,1.61,1.05],.066,'rubber');
    for(let i=0;i<(compact?6:9);i++)B(u,.57+i*.09,1.034,.23,.043,.039,'steel');
   }
   for(const u of [.22,.46,.70])B(u,.89,.955,.111,.065,.09,u>.5?'warm':'aegis');
