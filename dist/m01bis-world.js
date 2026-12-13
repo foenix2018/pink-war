@@ -1,3 +1,4 @@
+import {ANNEX_CARE_FOOTPRINTS} from './m01bis-annex-care-plan.js';
 import {STATION_ROOM_COLLIDERS} from './m01bis-station-rooms-plan.js';
 import {INFRA_FOOTPRINTS} from './m01bis-civil-infra-plan.js';
 import {YARD_EVAC,STREET_EVAC,HANGAR_EVAC} from './m01bis-lived-in-plan.js';
@@ -174,6 +175,7 @@ function westOccupancy(x,z,r){
  return x>16.87+r&&x<52.49-r&&z>-96.08+r&&!WEST_STREET.some(p=>hitsFootprint(x,z,r,p));
 }
 const ANNEX_PROPS=Object.freeze([
+ ...ANNEX_CARE_FOOTPRINTS,
  [24.32,-55.38,1.43,.52],[24.12,-56.53,1.77,.21],
  [32.22,-56.77,.43,.98],[32.28,-60,.43,.98],[24.1,-61.17,.43,.98],
  [30.82,-56.52,.24,.27],[30.75,-59.82,.24,.27],[25.41,-61.30,.24,.27],

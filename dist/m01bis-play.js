@@ -1,3 +1,4 @@
+import {attachAnnexCare} from './m01bis-annex-care.js?v=annexe-soins-1';
 import {attachM01StationRooms} from './m01bis-station-rooms.js?v=caserne-operationnelle-1';
 import {attachM01CivilInfra} from './m01bis-civil-infra.js?v=galeries-1';
 import {attachM01LivedIn} from './m01bis-lived-in.js?v=evacuation-1';
@@ -28,7 +29,7 @@ import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {makeTerraceWear} from './m01bis-a3-wear.js?v=surface-1';
 import {makeViaductWear} from './m01bis-viaduct-wear.js?v=surface-1';
 import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=pw-water-2';
-import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=surface-1';
+import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-soins-1';
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=surface-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
 import {makeRescueWeather} from './m01bis-rescue-weather.js?v=pw-water-2';
@@ -40,7 +41,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=caserne-operationnelle-1';
+import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,moveStation,stepStation} from './m01bis-world.js?v=annexe-soins-1';
 import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbereBegins} from './m01bis-cerbere-config.js';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
@@ -475,7 +476,7 @@ function mountPrintedSheet(parent, file, x, y, z, width) {
  sheet.position.set(x,y,z);
  parent.add(sheet);
 }
-let livedInStation,yardGallery,hangarBay,stationRooms;
+let livedInStation,yardGallery,hangarBay,stationRooms,annexCare;
 function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  livedInStation?.userData.stage(z);
  stationRooms?.update(x,z,stage>=5);
@@ -499,6 +500,7 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  if(rescueModel)rescueModel.visible=x>6.0&&x<74&&(z>-68||lookingBack)&&z<-29&&lift>.55;
  if(annexModel)annexModel.visible=annexReady&&Math.abs(x-27.93)<19&&z< -39&&z>-77.5;
  annexCold.visible=annexRose.visible=interior&&annexReady;
+ if(interior)annexCare?.update(armedFields.has(10)||stage>10);
  const westInView=westReady&&z<-55&&x>14&&x<90;
  if(westModel){
    westModel.visible=westInView&&(!bridge||x<60.2||lookingWest);
@@ -669,6 +671,7 @@ async function boot(){
      const materials=attachM01bisMaterials(T,building,surfaceOptions);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      attachM01LivedIn(T,building,'annex',liveOptions);
+     annexCare=attachAnnexCare(T,building,liveOptions);
      annexModel=building;annexReady=true;
    })().catch(error=>{
      annexFailed=true;console.error('Annexe médicale / chargement',error);

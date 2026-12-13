@@ -49,11 +49,7 @@ export function finishAnnexMaterials(T,building){
    const tex=new T.CanvasTexture(b);tex.colorSpace=T.SRGBColorSpace;tex.flipY=false;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=2;return tex;
  }
  let seed=298;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- const linoleum=texture((x,y)=>{
-   const edge=Math.min(x%48,y%48,47-x%48,47-y%48);
-   const t=100+18*rand()+12*Math.sin(x*.163+y*.079)*Math.cos(y*.111-x*.058)+4*(((x/48|0)*7+(y/48|0)*11)%5);
-   const k=edge===0?.73:edge===1?1.06:1;return [t*k,t*k+3,t*k+7];
- });
+ const linoleum=texture((x,y)=>annexLinoleumPixel(x,y,n));
  const linen=texture((x,y)=>{
    const fold=.89+.067*Math.sin(x*.128)+.039*Math.cos(y*.163+x*.024);
    const weave=10*Math.cos(x*Math.PI)+9*Math.cos(y*Math.PI)+16*(rand()-.5);
@@ -67,10 +63,21 @@ export function finishAnnexMaterials(T,building){
  const seen=new Set();
  building.traverse(o=>{
    if(!o.isMesh||!o.material||seen.has(o.material))return;const m=o.material;seen.add(m);
-   if(m.name.startsWith('Sol PVC')){m.color.setHex(0x909ca8);m.map=linoleum;m.roughness=.43;}
+   if(m.name.startsWith('Sol PVC')){m.color.setHex(0x97a4a8);m.map=linoleum;m.roughness=.57;}
    else if(m.name.startsWith('Toile de soin'))m.map=linen;
    else if(m.name.startsWith('Céramique médicale')||m.name.startsWith('Émail médical'))m.map=enamel;
    else return;
    m.needsUpdate=true;
  });
+}
+
+// A rolled resilient floor, not a grid of square tiles. Use matching edges
+// and one longitudinal joint at the material's 2.4m coverage period.
+export function annexLinoleumPixel(x,y,n=192){
+ const wrap=i=>(i%n+n)%n,x0=wrap(x),y0=wrap(y);
+ const noise=(a,b)=>{let v=Math.imul(a+6389,2246822519)^Math.imul(b+4799,3266489917);v=Math.imul(v^(v>>>13),668265263);return ((v^(v>>>16))>>>0)/4294967295-.50;};
+ const u=x0/n*Math.PI*2,v=y0/n*Math.PI*2;
+ const seam=Math.min(x0,n-x0);
+ const shade=118+4.5*Math.sin(5*u+3*v)+3.3*Math.cos(8*v-7*u)+2.4*Math.cos(11*u+16*v)+noise(x0,y0)*10-(seam===0?8:seam===1?3:0);
+ return [shade,shade+7,shade+10];
 }
