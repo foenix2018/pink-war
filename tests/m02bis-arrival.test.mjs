@@ -38,3 +38,23 @@ test('exported Blender GLB has real floor, door opening and detail within loadin
  assert.equal(ray([20,1.32,91.4],[0,0,-1],2.7).length,0);
  assert.ok(ray([15,1.32,91.4],[0,0,-1],2.7).length);
 });
+
+test('les équipements fixes n’occupent ni le seuil ni l’axe du couloir, et le voyant suit le vantail',async()=>{
+ const {attachM02ArrivalFitout}=await import('../dist/m02bis-arrival-fitout.js');
+ const parent=new T.Group(),fit=attachM02ArrivalFitout(T,parent);
+ assert.equal(fit.group.parent,parent);
+ assert.ok(fit.group.children.length<=13,'géométrie regroupée pour limiter les appels de rendu');
+ const lens=fit.group.children.filter(o=>o.material.emissive.getHex()===0xe3752c);
+ assert.equal(lens.length,2);
+ fit.setGate(.9);assert.equal(lens[0].material.emissive.getHex(),0xe3752c);
+ fit.setGate(1);assert.equal(lens[0].material.emissive.getHex(),0x4ab67d);
+ fit.setGate(0);assert.equal(lens[0].material.emissive.getHex(),0xe3752c);
+ parent.updateMatrixWorld(true);
+ for(const y of [.08,.32,1.08,1.68,2.32])for(const z of [90.82,91.46,92,92.6,93.18]){
+  assert.equal(new T.Raycaster(new T.Vector3(45,y,z),new T.Vector3(-1,0,0),0,25).intersectObject(fit.group,true).length,0,[y,z]);
+ }
+ for(const x of [25.64,32.11,35.6,39.51]){
+  const ray=new T.Raycaster(new T.Vector3(x,2.38,93.25),new T.Vector3(0,0,1),0,.64);
+  assert.ok(ray.intersectObject(fit.group,true).length,'conduite et fixation visibles à '+x);
+ }
+});

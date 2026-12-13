@@ -1,3 +1,4 @@
+import {attachM02ArrivalFitout} from './m02bis-arrival-fitout.js?v=quai-1';
 import {createShadowControl} from './shadow-options.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
@@ -287,7 +288,10 @@ scene.add(new T.HemisphereLight(0xe4f0e9,0x535947,1.19));
 const fill=new T.DirectionalLight(0xfaf2d8,1.30);fill.position.set(-5,12,8);scene.add(fill);
 function point(color,w,d,x,y,z){const obj=new T.PointLight(color,w,d,2);obj.position.set(x,y,z);scene.add(obj);return obj;}
 const cab=point(0xfad6a4,36,8,43,2.80,91.36);
-const tunnel=point(0xfbc1e6,51,9,38,2.65,92.03);
+const tunnel=point(0xf3bacc,32,8.2,38,2.58,92.03);
+const conduitNear=point(0xc9f0e2,23,7.3,36.12,2.80,91.13);
+const conduitMid=point(0xc5ede3,26,8.1,31.68,2.80,92.9);
+const conduitFar=point(0xf3dbbb,24,7.8,26.65,2.80,91.13);
 const hall=point(0xf8e2ce,42,10,20.6,2.69,92.02);
 const clinic=point(0xd0f9f1,41,12,20,2.24,85.10);
 const radioGlow=point(0xfaa965,25,9,33.2,2.25,85.94);
@@ -317,6 +321,8 @@ let fpsView=null,fpsAim=false;
 function lighting(x,z){
  cab.visible=x>34.5&&z>88;
  tunnel.visible=x>25&&z>88;
+ const inArrival=x>16&&z>87;
+ for(const lamp of [conduitNear,conduitMid,conduitFar])lamp.visible=inArrival&&Math.abs(x-lamp.position.x)<13;
  hall.visible=x<29&&z>85;
  clinic.visible=x<28&&z<94;
  radioGlow.visible=radioReady&&x>28&&z<91.8;
@@ -407,8 +413,9 @@ async function boot(){
  model.traverse(o=>{if(o.name.startsWith('MarketEntry_'))marketEntry.push([o,o.position.y]);if(o.name.startsWith('LiftLeaf_'))kinematic.push([o,o.position.y]);if(o.name.startsWith('RadioSas_'))radioSas.push([o,o.position.y]);});
  if(!kinematic.length)throw Error('Vantail du monte-charge introuvable');
  const materials=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});attachWestPatina(T,model);
+ const arrivalFitout=attachM02ArrivalFitout(T,model);
  await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
- function setGate(n){gate=n;for(const [o,y] of kinematic)o.position.y=y+2.68*n;}
+ function setGate(n){gate=n;for(const [o,y] of kinematic)o.position.y=y+2.68*n;arrivalFitout.setGate(n);}
  let radioTask=null,plugProgress=0,powerPhase=-1,radioTail=null;
  function setRadioGate(n){radioGate=n;for(const [o,y] of radioSas)o.position.y=y+2.70*n;}
  function showRadioPower(t){
