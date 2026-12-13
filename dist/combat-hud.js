@@ -88,7 +88,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     <button type="button" class="pw-hud-companion pw-glass" aria-label="Équipement GAB-1" aria-expanded="false" aria-controls="pw-tactical-gear"><canvas width="128" height="128" aria-hidden="true"></canvas><span class="pw-hud-companion-name">GAB-1</span><span class="pw-hud-companion-chevron">›</span></button>
     <section class="pw-hud-gear pw-glass" id="pw-tactical-gear" role="dialog" aria-label="Équipement tactique" hidden><header><strong>ÉQUIPEMENT</strong><button type="button" class="pw-hud-gear-close" aria-label="Fermer l'équipement">×</button></header><nav class="pw-hud-gear-tabs" role="tablist" aria-label="Catégories"><button type="button" role="tab" data-gear-tab="armes" aria-selected="true">Armes</button><button type="button" role="tab" data-gear-tab="tenue" aria-selected="false">Tenue</button><button type="button" role="tab" data-gear-tab="grenades" aria-selected="false">Grenades</button><button type="button" role="tab" data-gear-tab="nano" aria-selected="false">Atelier nano</button><button type="button" role="tab" data-gear-tab="options" aria-selected="false">Options</button></nav><div class="pw-hud-gear-pane" data-gear-pane="armes"><small class="pw-hud-gear-hint">Sélectionner une arme débloquée</small><div class="pw-hud-weapon-list" role="group" aria-label="Armes disponibles"></div></div><div class="pw-hud-gear-pane pw-hud-suit-pane" data-gear-pane="tenue" hidden><strong></strong><p></p><ul></ul><small></small><button type="button" class="pw-hud-suit-shield" hidden></button></div><div class="pw-hud-gear-pane" data-gear-pane="grenades" hidden><button type="button" class="pw-hud-gear-grenade">${hudIcon('grenade')}<span><strong></strong><small>Lancer · touche B</small></span><b class="pw-hud-gear-charges">0</b></button></div><div class="pw-hud-gear-pane" data-gear-pane="nano" hidden></div><div class="pw-hud-gear-pane" data-gear-pane="options" hidden><button type="button" class="pw-hud-gear-skills" hidden>COMPÉTENCES DU COMPAGNON</button><small class="pw-hud-gear-locked">Compétences avancées du compagnon : mission 7.</small></div></section>
     <div class="pw-hud-hit" aria-hidden="true"><i></i></div>
-    <div class="pw-hud-touch"><button type="button" class="pw-hud-more" aria-label="Actions secondaires" aria-expanded="false">${hudIcon('more')}</button><div class="pw-hud-palette pw-glass" hidden role="group" aria-label="Actions secondaires"><button type="button" data-armor="charge" aria-label="Lancer une charge à impulsion">${hudIcon('charge')}<span>Charge <b class="pw-hud-charges">2</b></span></button><button type="button" data-armor="melee" aria-label="Frappe de mêlée">${hudIcon('melee')}<span>Mêlée</span></button><button type="button" data-hud-action="crouch" aria-pressed="false">${hudIcon('down-double')}<span>Accroupi</span></button><button type="button" data-hud-action="sprint" aria-pressed="false">${hudIcon('sprint')}<span>Course</span></button></div></div>
+    <div class="pw-hud-touch"><button type="button" class="pw-hud-more" aria-label="Actions secondaires" aria-expanded="false">${hudIcon('more')}</button><div class="pw-hud-palette pw-glass" hidden role="group" aria-label="Actions secondaires"><button type="button" data-armor="charge" aria-label="Lancer une charge à impulsion">${hudIcon('charge')}<span>Charge <b class="pw-hud-charges">2</b></span></button><button type="button" data-hud-action="crouch" aria-pressed="false">${hudIcon('down-double')}<span>Accroupi</span></button><button type="button" data-hud-action="sprint" aria-pressed="false">${hudIcon('sprint')}<span>Course</span></button></div></div>
     <button type="button" class="pw-hud-context pw-glass" data-hud-action="interact" hidden>${hudIcon('interact')}<span></span><kbd>F</kbd></button>`;
   (parent||doc.body).append(root);doc.body.classList.add('pw-unified-hud','pw-immersion-hud');if(lobbyPage)doc.body.classList.add('pw-hud-lobby-page');
   const $=s=>root.querySelector(s),vitals=$('.pw-hud-vitals'),arms=$('.pw-hud-arms'),palette=$('.pw-hud-palette'),more=$('.pw-hud-more'),mission=$('.pw-hud-mission'),objective=$('.pw-hud-objective'),context=$('.pw-hud-context');
@@ -105,19 +105,16 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   }
   const nodes={tag:$('.pw-hud-tag'),hp:$('.pw-hud-value'),shield:$('.pw-hud-shield-value'),vitalNote:$('.pw-hud-vitals .pw-hud-note'),weapon:$('.pw-hud-weapon'),ammo:$('.pw-hud-ammo'),capacity:$('.pw-hud-capacity'),armsNote:$('.pw-hud-arms .pw-hud-note'),charges:$('.pw-hud-charges')};
   const shieldBar=$('.pw-hud-shield'),shieldNumber=$('.pw-shield-number'),hitRing=$('.pw-hud-hit'),chargeButton=$('[data-armor=charge]'),crouchButton=$('[data-hud-action=crouch]'),sprintButton=$('[data-hud-action=sprint]');
-  // Reuse the existing melee/crouch commands as always-visible touch buttons.
-  // Crouch takes the former fire position; fire moves above it and melee directly above fire.
-  // Run is handled by the left analog stick; retain keyboard and gamepad sprint bindings.
-  const touchActionLayer=$('.pw-hud-touch'),meleeButton=$('[data-armor=melee]');
+  // The right-side charge is the single direct action above fire.
+  const touchActionLayer=$('.pw-hud-touch');
   // Grenade uses the actual impulse-charge stock. No duplicate game inventory.
   const grenadeButton=doc.createElement('button');grenadeButton.type='button';
   grenadeButton.className='pw-hud-grenade-direct pw-glass';
   grenadeButton.dataset.hudAction='grenade';
   grenadeButton.setAttribute('aria-label','Lancer une grenade à impulsion');
   grenadeButton.innerHTML=hudIcon('grenade')+'<span class="pw-hud-grenade-count" aria-hidden="true">0</span>';
-  touchActionLayer.append(meleeButton,crouchButton,grenadeButton,chargeButton);
-  const touchSkills=mountTouchSkills(doc,root,{grenade:grenadeButton,charge:chargeButton,melee:meleeButton});
-  meleeButton.classList.add('pw-hud-melee-direct');
+  touchActionLayer.append(crouchButton,grenadeButton,chargeButton);
+  const touchSkills=mountTouchSkills(doc,root,{grenade:grenadeButton,charge:chargeButton});
   crouchButton.classList.add('pw-hud-crouch-direct');
   sprintButton.remove();more.hidden=true;palette.hidden=true;
   const gear=$('.pw-hud-gear'),portrait=$('.pw-hud-companion'),gearList=$('.pw-hud-weapon-list'),gearGrenade=$('.pw-hud-gear-grenade'),gearSkills=$('.pw-hud-gear-skills');
@@ -235,7 +232,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const outside=e=>{if(root.contains(e.target))return;const wasOpen=open||gearOpen;setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');if(wasOpen&&e.target.tagName==='CANVAS'){e.preventDefault();e.stopImmediatePropagation();}};
   // Shared input feedback: one delegated listener covers every combat mode, including
   // engine-owned buttons added after HUD initialization. Does not synthesize game input.
-  const feedbackSelector='[data-pw-immersion],.pw-hud-companion,.pw-hud-gear button,.pw-hud-reload,.pw-hud-crouch-direct,.pw-hud-melee-direct,.pw-hud-grenade-direct,.pw-mobile-combat button,.pw-mobile-charge,.pw-hud-context,.pw-hud-mission';
+  const feedbackSelector='[data-pw-immersion],.pw-hud-companion,.pw-hud-gear button,.pw-hud-reload,.pw-hud-crouch-direct,.pw-hud-grenade-direct,.pw-mobile-combat button,.pw-mobile-charge,.pw-hud-context,.pw-hud-mission';
   const pressedPointers=new Map();
   const pressStart=e=>{
     if(!active||disposed)return;
@@ -307,7 +304,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       flag(vitals,'shield-broken',broken);flag(vitals,'shield-charging',s.shieldCharging);
       text('vitalNote',s.critical?'CRITIQUE':broken?'BOUCLIER ROMPU':'');text('charges',String(s.charges));
       const ready=!s.launcher40||s.launcherRemaining===0,can=canLaunch();
-      touchSkills.update(active&&combatActions);chargeButton.hidden=!active||!combatActions;grenadeButton.hidden=!combatActions;meleeButton.hidden=!combatActions;
+      touchSkills.update(active&&combatActions);chargeButton.hidden=!active||!combatActions;grenadeButton.hidden=!combatActions;
       chargeButton.disabled=!active||!can;chargeButton.setAttribute('aria-label',s.launcher40?'Tirer une grenade 40 mm · '+(ready?'prête':'rechargement '+s.launcherRemaining+' secondes'):'Lancer une charge à impulsion · '+s.charges+' disponibles');
       grenadeButton.disabled=!active||!can;
       grenadeButton.querySelector('.pw-hud-grenade-count').textContent=s.launcher40?(ready?'40':String(s.launcherRemaining)):String(s.charges);

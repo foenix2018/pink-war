@@ -15,7 +15,7 @@ test('live skill moves only when the HUD has a touch slot',()=>{
 test('one shared touch tray keeps the native actions and resets visibility safely',()=>{
  const read=p=>readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
  const h=read('combat-hud.js'),s=read('combat-touch-skills.js'),css=read('combat-hud.css');
- assert.match(h,/mountTouchSkills\(doc,root,\{grenade:grenadeButton,charge:chargeButton,melee:meleeButton\}\)/);
+ assert.match(h,/mountTouchSkills\(doc,root,\{grenade:grenadeButton,charge:chargeButton\}\)/);
  assert.match(h,/function reset\(\)\{touchSkills.setOpen\(false\)/);
  assert.match(h,/else if\(kind==='grenade'\)\{if\(canLaunch\(\)\)onAction\?\.\('charge'\)/);
  assert.match(s,/panel.inert=!open/);assert.match(s,/aria-expanded/);assert.match(s,/aria-label="Fermer les compétences"/);
@@ -32,4 +32,13 @@ test('touch circles use the fist and suppress visible writing but keep accessibl
  assert.match(h,/aria-label="Compétences"/);assert.doesNotMatch(h,/<span>Compétences<\/span>/);
  assert.match(css,/height:var\(--pw-orb-size\).*border-radius:50%/);
  assert.match(css,/jump.*::after\{\s*content:none!important;display:none!important/);
+});
+
+test('the mobile action column no longer duplicates the charge button',()=>{
+ const read=p=>readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
+ const h=read('combat-hud.js'),s=read('combat-touch-skills.js');
+ assert.doesNotMatch(h,/data-armor="melee"|meleeButton/);
+ assert.doesNotMatch(s,/pw-mobile-melee/);
+ assert.match(h,/touchActionLayer.append\(crouchButton,grenadeButton,chargeButton\)/);
+ assert.match(s,/charge\.querySelector\('svg'\)\.outerHTML=hudIcon\('melee'\)/);
 });

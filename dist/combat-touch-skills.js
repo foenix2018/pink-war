@@ -1,7 +1,6 @@
 import {hudIcon} from './hud-appearance.js';
 
 const ICON={
- butt:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.3 14.5 8.6-5.3 2.8 1.1 3.8-2.6 2 3.1-9 5.7-3.1 1-3.2-.1z"/><path d="m3 8 3 2m.7-5 .9 3.1m.9 12.7 2-1.6"/></svg>',
  skills:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 21.2 12 12 21.2 2.8 12Z"/><path d="M12 7v10M7 12h10"/></svg>',
  grapple:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 21c4 0 7-3 7-7v-2m0 0-3 3m3-3 2 3M5 4l8 9m-8 1 4 4 4-4M7 6l3-3"/></svg>',
  arc:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-13h-6z"/></svg>',
@@ -12,7 +11,7 @@ const SKILLS=[
  ['grenade','Grenade',hudIcon('grenade')],['shield','Bouclier',hudIcon('shield')],
 ];
 
-export function mountTouchSkills(doc,root,{grenade,charge,melee}){
+export function mountTouchSkills(doc,root,{grenade,charge}){
  const wrap=doc.createElement('div');wrap.className='pw-mobile-combat';
  wrap.innerHTML=`
   <button type="button" class="pw-mobile-skills-toggle" aria-label="Compétences" aria-expanded="false" aria-controls="pw-mobile-skills">${ICON.skills}</button>
@@ -43,8 +42,6 @@ export function mountTouchSkills(doc,root,{grenade,charge,melee}){
  bind(toggle,focus=>setOpen(!open,{focus}));bind(close,focus=>setOpen(false,{focus}));
  charge.classList.add('pw-mobile-charge');
  charge.querySelector('svg').outerHTML=hudIcon('melee');
- melee.classList.add('pw-mobile-melee');
- melee.querySelector('svg').outerHTML=ICON.butt;
  wrap.hidden=true;root.append(wrap);place();
  query?.addEventListener?.('change',place);
  return {get open(){return open;},setOpen,update(visible){
