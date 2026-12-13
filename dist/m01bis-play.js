@@ -679,7 +679,7 @@ async function boot(){
    return rescueTask??=(async()=>{
      // Decorative vehicles never gate entry, checkpoint restore, or material readiness.
      void loadVehicle('ambulance');void loadVehicle('wreck');
-     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=facades-1');
+     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=facades-2');
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
      rescueModel.visible=false;scene.add(rescueModel);
      rescueModel.traverse(o=>{if(/^Quartier04_Porte_[GD]/.test(o.name))annexLeaves.push([o,o.position.x,o.name.startsWith('Quartier04_Porte_G')?-1:1]);});
@@ -748,7 +748,7 @@ async function boot(){
      void mountLicensedVehicle(T,loader,VIADUCT_WRECK).then(wreck=>{
       bridgeWreck=wreck;wreck.visible=false;scene.add(wreck);
      }).catch(error=>console.warn('Épave CC0 du viaduc',error));
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/carrefour-viaduc.glb?v=facades-1');
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/carrefour-viaduc.glb?v=facades-2');
      building.name='Carrefour sous viaduc / Blender';
      building.traverse(o=>{if(/^Sas08_/.test(o.name))a3Gate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);makeViaductWear(T,building);

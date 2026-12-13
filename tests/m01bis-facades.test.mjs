@@ -10,13 +10,22 @@ async function mesh(name,max){
  assert.ok(b.length<max,`${name}: ${b.length} bytes`);
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
    .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
- scene.updateMatrixWorld(true);return scene;
+ scene.updateMatrixWorld(true);
+ let texturedMasonry=0;
+ scene.traverse(o=>{
+  if(!o.isMesh||!o.material.name.startsWith('Brique'))return;
+  const uv=o.geometry.getAttribute('uv');
+  assert.ok(uv&&Array.from(uv.array).some(q=>Math.abs(q)>4),'géométrie de brique : conserver les UV métriques des textures chargées par le moteur');
+  texturedMasonry++;
+ });
+ assert.ok(texturedMasonry>0);
+ return scene;
 }
 function ray(scene,point,dir,far=3){
  return new T.Raycaster(new T.Vector3(...point),new T.Vector3(...dir),0,far).intersectObject(scene,true);
 }
 test('real glazing lies behind the rescue street facade and the dispatch has its own bays',async()=>{
- const street=await mesh('quartier-secours',655000);
+ const street=await mesh('quartier-secours',735000);
  const direction=[0,0,1];
  const pane=ray(street,[31.71,4,-35.62],direction)[0];
  const wall=ray(street,[32.51,4,-35.62],direction)[0];
@@ -28,7 +37,7 @@ test('real glazing lies behind the rescue street facade and the dispatch has its
  assert.ok(street.children.some(n=>n.name.startsWith('Quartier04_Porte_D')));
 });
 test('viaduct storefronts have recesses, closed doors and separate grounded architectural masses',async()=>{
- const bridge=await mesh('carrefour-viaduc',700000);
+ const bridge=await mesh('carrefour-viaduc',790000);
  const pane=ray(bridge,[59.89,4.0,-96.89],[0,0,-1])[0];
  const pier=ray(bridge,[61.03,4.0,-96.89],[0,0,-1])[0];
  assert.ok(pane&&pier&&pane.distance-pier.distance>.15,[pane?.distance,pier?.distance]);
