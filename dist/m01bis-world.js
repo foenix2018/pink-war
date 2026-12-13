@@ -1,3 +1,4 @@
+import {VIADUC_SERVICE_FOOTPRINTS} from './m01bis-viaduc-service-plan.js';
 import {WEST_CURTAIN_FOOTPRINTS} from './m01bis-perimeter-plan.js';
 import {COLLAPSE_FOOTPRINTS} from './m01bis-collapse-plan.js';
 import {SHOP_FOOTPRINTS} from './m01bis-shop-plan.js';
@@ -81,6 +82,7 @@ export const WEST_GATE_Z=-63.63;
 export const VIADUCT_STAGE=14;
 export const VIADUCT_WRECK=Object.freeze({asset:'wrecked-sedan',footprint:[66.5,-94.55,2.13,1.32],yaw:-Math.PI/2,y:.022});
 const VIADUCT_PROPS=Object.freeze([
+ ...VIADUC_SERVICE_FOOTPRINTS,
  ...INFRA_FOOTPRINTS.viaduct,
  [74.4,-86.12,3.51,3.37],[74.55,-89.90,3.90,.12],[74.55,-82.33,3.90,.12],
  [60.3,-94.8,1.38,1],[68.5,-93.32,1.38,1],[76.7,-91.76,1.38,1],[58.4,-75.1,1.38,1],
