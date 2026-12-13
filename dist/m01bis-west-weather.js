@@ -138,7 +138,7 @@ function loadFinish(T, family, loader) {
  return finishSets.get(family);
 }
 
-export function attachWestPatina(T, building,{loader=new T.TextureLoader()}={}) {
+export function attachWestPatina(T, building,{loader=new T.TextureLoader(),allowApply=()=>true}={}) {
  const visited = new Set();
  const tasks = [];
  building.traverse(object => {
@@ -149,7 +149,7 @@ export function attachWestPatina(T, building,{loader=new T.TextureLoader()}={}) 
    const family = finishFor(material.name);
    if (!family) continue;
    tasks.push(loadFinish(T, family,loader).then(maps => {
-    if (!maps) return;
+    if (!maps||!allowApply()) return;
     [material.map, material.normalMap, material.roughnessMap] = maps;
     if (family === 'masonry' || family === 'paving') material.color.lerp(new T.Color(0xd3c8b9), .27);
     if (family === 'soil') material.color.setHex(0xac9984);

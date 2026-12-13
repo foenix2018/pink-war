@@ -67,7 +67,7 @@ function originalSurface(T,kind){
   return [alb,nor,rough].map(canvas=>new T.CanvasTexture(canvas));
 }
 const loaderTextures = new WeakMap();
-export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(), low=false}={}){
+export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(),low=false,allowApply=()=>true}={}){
   if(!loaderTextures.has(loader))loaderTextures.set(loader,new Map());
   const cache=loaderTextures.get(loader),assignments=new Map(),assigned=new Set();
   const texture=(file,repeat)=>{
@@ -100,7 +100,7 @@ export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(), low=
     }
     else maps=await Promise.all(spec.maps.map(file=>texture(file,spec.repeat)));
     const [diff,normal,rough]=maps;
-    if(!(diff||normal||rough))return;
+    if(!allowApply()||!(diff||normal||rough))return;
     result.bound++;
     for(const m of materials){
       if(diff){

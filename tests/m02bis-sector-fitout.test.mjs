@@ -39,12 +39,12 @@ test('lighting plates, backed equipment and rails keep the six main pedestrian a
  assert.ok(!canOccupy(0,79.18,true,.27,true,true,false));
 });
 
-test('street asset is prefetched during the defence and gating cannot show an unloaded exit',()=>{
+test('street asset is prepared before playing and an unavailable street cannot show an unloaded exit',()=>{
  const code=readFileSync(new URL('../dist/m02bis-play.js',import.meta.url),'utf8');
- assert.match(code,/stage>=8&&marketReady&&!streetTask\)void loadStreet/);
+ assert.match(code,/await warmM02Scenery\(\{/);
+ assert.match(code,/street:\{load:loadStreet,isReady:\(\)=>streetReady\}/);
  assert.match(code,/stage>=9&&streetReady&&marketExit<1/);
- assert.match(code,/if\(streetReady\)setMarketExit\(1\)/);
- assert.match(code,/preserveSave=true;stage=9;Object\.assign\(p,\{x:0,z:81\.03,y:0\}\)/);
+ assert.match(code,/if\(stage>=9\)setMarketExit\(1\)/);
 });
 
 test('the convoy opens on a grounded staging tunnel beyond the walking limit',()=>{

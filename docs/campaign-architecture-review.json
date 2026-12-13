@@ -54,6 +54,8 @@
       "chapter": 2,
       "state": "expansion-validated-locally-device-review-pending",
       "evidence": [
+        "docs/pink-wars/n02-chargement-complet.md",
+        "tests/m02bis-preload.test.mjs",
         "docs/pink-wars/n02-guidage-commun.md",
         "tests/m02bis-guide.test.mjs",
         "docs/pink-wars/n02-usages-des-bas-niveaux.md",
