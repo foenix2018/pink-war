@@ -1,3 +1,4 @@
+import {mountDaylightBays,planNorthlights} from './campaign-aperture-daylight.js';
 import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 import {buildStationFabric, suspendedSurveyDrone} from './m04-station-fabric.js';
 import {Assembly,bevelBox,limb,loft,matrix} from './geo.js';
@@ -1338,7 +1339,12 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   b(M.concrete,x,h+.68,z,w+.45,.86,.63);b(M.rust,x,h+.695,z+.34,w+.35,.63,.1);
   for(const k of [-.32,-.11,.11,.32])b(M.black,x+w*k,h+.68,z+.40,.078,.28,.036);
  }
+ let daylight;
  function build(obstacles){
+  const sunDirection=sun.position.toArray(),hangar=AREAS.find(a=>a.id==='hangar');
+  daylight?.dispose();
+  const clear=obstacles.filter(o=>o.kind!=='verrière JANUS'&&o.kind!=='versant JANUS');
+  daylight=mountDaylightBays(T,root,planNorthlights(hangar,m04HangarRoofPlan,m04HangarLantern,sunDirection,clear),{low,sunDirection,dustStrength:.024,groundStrength:.51,name:'JANUS · lumière filtrée par les lanterneaux',radius:22,maxActive:low?2:3});
   ground();for(const o of obstacles)detail(o);architecture();entranceDetails();courtSystems();shopSystems();serverServices();nordMaintenance();ringService();inspectionDeck();archiveNiche();
   buildStationFabric({T,M,masonry,pink,enamel,low,b,pipe,light,region,
    select:id=>{sectionOverride=id;}});
@@ -1357,7 +1363,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   const fx=createElectricPortal(T,{height:3.6,low,webgpu}),group=fx.group;
   group.position.set(x,y,z);root.add(group);portals.push({fx,group,charge,hold,t:0,closing:false});
  }
- function update(t,dt,camera){runoff.update(t);
+ function update(t,dt,camera){runoff.update(t);daylight?.update(camera);
   const p=camera.position;
   const zone=p.y>22?null:areaAt(p.x,p.z);
   // The courtyard lies entirely behind the north door whenever the viewer is facing through

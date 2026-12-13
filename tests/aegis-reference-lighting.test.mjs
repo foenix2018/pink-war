@@ -25,7 +25,7 @@ test('la collerette laisse libre le rayon du puits et le faisceau se cache en vu
   assert.ok(air.children.some(o=>o.isSpotLight&&o.intensity>0));
   lit.setCutaway(true);lit.update({x,z,elevation:treeFloor});
   assert.ok(!air.visible&&air.children.every(o=>!o.isSpotLight||o.intensity===0));
-  assert.equal(lit.stats().rayPlanes,low?5:9);assert.equal(lit.stats().galleryBays,7);
+  assert.equal(lit.stats().rayPlanes,0);assert.ok(lit.stats().volume);assert.equal(lit.stats().galleryBays,7);
   assert.ok(solids.filter(o=>o[6]>3).every(o=>o[2]>=3.45||o[2]<.1));
   lit.dispose();assert.equal(root.children.length,0);m.dispose();
  }

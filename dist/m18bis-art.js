@@ -626,7 +626,7 @@ export async function buildM18Bis(T,scene,{compact=false}={}){
  const shaftPromise=buildShaft18Bis(T,root,{compact});
  const anchorsPromise=buildAnchors18Bis(T,root,{compact});
  const corePromise=buildCoreAccess18Bis(T,root,{compact});
- const [janusArt,bunkerArt,chambreArt,separationArt,shaftArt,anchorsArt,coreArt,...contents]=await Promise.allSettled([buildJanus18Bis(T,root,{compact}),buildBunker18Bis(T,root,{compact}),buildChambre18Bis(T,root,{compact}),separationPromise,shaftPromise,anchorsPromise,corePromise,...loads,Promise.all([
+ const [janusArt,bunkerArt,chambreArt,separationArt,shaftArt,anchorsArt,coreArt,...contents]=await Promise.allSettled([buildJanus18Bis(T,root,{compact,sunDirection:sun.position.toArray()}),buildBunker18Bis(T,root,{compact}),buildChambre18Bis(T,root,{compact}),separationPromise,shaftPromise,anchorsPromise,corePromise,...loads,Promise.all([
   import('./vendor/s19-gltf-loader.js'),fetchPinkBinary(new URL('./assets/m18bis/portique.glb.gz',import.meta.url),{expectedBytes:515788,valid:b=>String.fromCharCode(...b.slice(0,4))==='glTF'})
  ]).then(async([{GLTFLoader},bytes])=>{
   const {scene:model}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
@@ -642,5 +642,5 @@ export async function buildM18Bis(T,scene,{compact=false}={}){
  if(anchorsArt.status!=='fulfilled')throw Error('Ancrages indisponibles : '+anchorsArt.reason?.message);
  if(coreArt.status!=='fulfilled')throw Error('Accès au cœur indisponible : '+coreArt.reason?.message);
  if(!gateLoaded)throw Error('Portique Blender indisponible : '+contents.at(-1)?.reason?.message);
- return {root,sun,coreDoor:coreArt.value.setDoorOpen,followSky(p){sky.position.copy(p);shaftArt.value?.updateLights?.(p);anchorsArt.value?.updateLights?.(p);coreArt.value?.updateLights?.(p);},stats:{blender:1,facades:BUILDINGS.length,batches:objects.length,janus:janusArt.value,archives:archivesArt,bunker:bunkerArt.value,chambre:chambreArt.value,separation:separationArt.value,shaft:shaftArt.value,anchors:anchorsArt.value,core:coreArt.value}};
+ return {root,sun,coreDoor:coreArt.value.setDoorOpen,followSky(p,camera){sky.position.copy(p);if(camera)janusArt.value.updateDaylight(camera);shaftArt.value?.updateLights?.(p);anchorsArt.value?.updateLights?.(p);coreArt.value?.updateLights?.(p);},stats:{blender:1,facades:BUILDINGS.length,batches:objects.length,janus:janusArt.value,archives:archivesArt,bunker:bunkerArt.value,chambre:chambreArt.value,separation:separationArt.value,shaft:shaftArt.value,anchors:anchorsArt.value,core:coreArt.value}};
 }

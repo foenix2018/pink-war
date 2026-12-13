@@ -58,7 +58,7 @@ try{
    const p=moveArrival(eye,look.x,look.z);eye.x=p.x;eye.z=p.z;
   }
   if(!high){eye.y+=(1.70+arrivalGroundAt(eye.x,eye.z)-eye.y)*Math.min(1,dt*15);camera.position.copy(eye);}
-  result.followSky(camera.position);
+  result.followSky(camera.position,camera);
   renderer.render(scene,camera);
  }
  if(q.has('still'))frame(performance.now());else renderer.setAnimationLoop(frame);
