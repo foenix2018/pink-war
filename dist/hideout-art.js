@@ -49,7 +49,7 @@ import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=archives-v1';
 import {createRefugeArt} from './aegis-refuge-art.js?v=cerisier-1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=salon-net-1';
-import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=planter-1';
+import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=atelier-mur-nord-2';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false,displayOutfits=true,deferExterior=false,deferShowcase=false,hero='ghju',macCompact=false,iosUltra=false}={}){
  const root=new T.Group();root.name='La Planque · modélisation Blender';onProgress(.08,'Géométrie du refuge');

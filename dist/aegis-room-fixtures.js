@@ -1,3 +1,4 @@
+import {workshopBenchPoint,attachWorkshopBench} from './aegis-workshop-placement.js';
 import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
 import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {limb, loft, merge} from './geo.js';
@@ -380,7 +381,7 @@ export function createAegisRoomFixtures(T,{low=false,apartmentV3=false,clinicBle
  ];
  const rendered=new Map();
  function build(def){
-  const b=builder(T,low),group=new T.Group();group.position.y=def.y;const move=apartmentV3&&ROOM_MOVES[def.id];if(move){group.position.x=move.x+(def.id==='tenues'?4.95:0);group.position.z=move.z;group.scale.z=move.sz;}group.name='Objets / '+def.id;
+  const b=builder(T,low),group=new T.Group();group.position.y=def.y;const move=apartmentV3&&ROOM_MOVES[def.id];if(move){group.position.x=move.x+(def.id==='tenues'?4.95:0);group.position.z=move.z;group.scale.z=move.sz;}if(apartmentV3&&def.id==='atelier')attachWorkshopBench(group);group.name='Objets / '+def.id;
   makeFixtures(T,def.id,b,low,clinicBlender,sasBlender,planterBlender);
   let triangles=0;
   b.pools.forEach((g,i)=>{
@@ -399,7 +400,7 @@ export function createAegisRoomFixtures(T,{low=false,apartmentV3=false,clinicBle
   const nearby=[];
   for(const def of AEGIS_ROOM_FIXTURES){
    if(apartmentV3&&['dortoir','bain'].includes(def.id))continue;
-   const place=apartmentV3?apartmentPoint(def.id,def):def;if(apartmentV3&&def.id==='tenues')place.x+=4.95;
+   const place=apartmentV3?(def.id==='atelier'?workshopBenchPoint(def):apartmentPoint(def.id,def)):def;if(apartmentV3&&def.id==='tenues')place.x+=4.95;
    const distance=visible&&player&&Math.abs((player.elevation??0)-def.y)<1.55?Math.hypot(player.x-place.x,player.z-place.z):Infinity;
    const item=rendered.get(def.id);
    if(item)item.group.visible=distance<8.6;

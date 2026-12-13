@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from '../dist/vendor/three.webgpu.min.js';
+import {createAegisRoomFixtures} from '../dist/aegis-room-fixtures.js';
 import {parsePWM} from '../dist/blender-models.js';
 import {createWorkshopChair} from '../dist/aegis-workshop-chair.js';
 import {installApartmentV3,redistributeApartmentMesh} from '../dist/aegis-apartment-v3.js';
@@ -66,4 +67,14 @@ test('original visible furniture carries its own size to the new wall; old chair
  const original=workshopBenchPoint({x:0,z:0});
  assert.equal(contains(a,(x,y,z)=>legacyWorkshopChairPoint(x,y,z-8.20)),0); // former world position
  assert.ok(contains(a,(x,y,z)=>legacyWorkshopBenchPoint(x-original.x,y,z-original.z))>=oldDesk*.95);
+});
+
+test('tray, roll and sensor remain planted on their moved tabletop',()=>{
+ const f=createAegisRoomFixtures(T,{low:true,apartmentV3:true});
+ f.update({x:6.52,z:4.59,elevation:0});
+ const g=f.root.getObjectByName('Objets / atelier');assert.ok(g);
+ const b=new T.Box3().setFromObject(g,true);
+ assert.ok(b.min.z>=WORKSHOP_BENCH.z-.72&&b.max.z<=WORKSHOP_BENCH.z+.72);
+ assert.ok(b.min.y>.91&&b.min.y<1.01,'tray is on the tabletop');
+ f.dispose();
 });
