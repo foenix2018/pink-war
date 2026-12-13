@@ -24,3 +24,12 @@ test('one shared touch tray keeps the native actions and resets visibility safel
  assert.match(css,/prefers-reduced-motion:reduce[^{]*\{\.pw-mobile-skills\{transition:none/);
  assert.match(css,/orientation:landscape.*max-height:540px/);
 });
+
+test('touch circles use the fist and suppress visible writing but keep accessible names',()=>{
+ const read=p=>readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
+ const h=read('combat-touch-skills.js'),css=read('combat-hud.css');
+ assert.match(h,/charge\.querySelector\('svg'\)\.outerHTML=hudIcon\('melee'\)/);
+ assert.match(h,/aria-label="Compétences"/);assert.doesNotMatch(h,/<span>Compétences<\/span>/);
+ assert.match(css,/height:var\(--pw-orb-size\).*border-radius:50%/);
+ assert.match(css,/jump.*::after\{\s*content:none!important;display:none!important/);
+});

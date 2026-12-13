@@ -439,7 +439,7 @@ body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
 /* Touch combat: live engine buttons inside a small animated ability tray. */
 .pw-mobile-combat,.pw-mobile-charge{display:none!important}
 @media(pointer:coarse){
- body.pw-immersion-hud .pw-hud[data-touch-skills=true]{--pw-charge-rise:82px;--pw-skill-rise:147px;--pw-skill-accent:#ff8bbc}
+ body.pw-immersion-hud .pw-hud[data-touch-skills=true]{--pw-charge-rise:82px;--pw-skill-rise:146px;--pw-orb-size:56px;--pw-skill-accent:#ff8bbc}
  body.pw-immersion-hud .pw-hud[data-touch-skills=true][data-hero=lylu]{--pw-skill-accent:#83c1ff}
  body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-combat:not([hidden]){display:contents!important}
  body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-charge:not([hidden]),
@@ -447,29 +447,28 @@ body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
   position:fixed!important;left:auto!important;top:auto!important;display:grid!important;place-items:center;align-content:center;gap:3px;
   pointer-events:auto;touch-action:manipulation;z-index:24;box-sizing:border-box;
   padding:0!important;margin:0!important;transform:none!important;
-  right:calc(var(--pw-right) + 2px)!important;
+  width:var(--pw-orb-size);height:var(--pw-orb-size);min-width:var(--pw-orb-size);min-height:var(--pw-orb-size);border-radius:50%!important;
+  right:calc(var(--pw-right) + (74px - var(--pw-orb-size)) / 2)!important;
   color:#f8f2fd;background:linear-gradient(145deg,#c1d9ff29,#452c535e),#192a42cf;
   border:1px solid #dacfe585;box-shadow:inset 0 1px #fff3,0 3px 12px #0005;
   font:700 9px/1 system-ui;letter-spacing:0;white-space:nowrap;
  }
  body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-charge:not([hidden]){
-  bottom:calc(var(--pw-stick-bottom) + var(--pw-charge-rise))!important;width:68px;height:53px;border-radius:22px
+  bottom:calc(var(--pw-stick-bottom) + var(--pw-charge-rise))!important
  }
- .pw-hud .pw-mobile-charge-label{display:block!important}
- .pw-hud .pw-mobile-charge-label b{opacity:.68}
  .pw-hud .pw-mobile-charge:disabled{opacity:.44}
  body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-skills-toggle{
   bottom:calc(var(--pw-stick-bottom) + var(--pw-skill-rise))!important;
-  width:78px;height:49px;right:var(--pw-right)!important;border-radius:15px;
+
  }
  .pw-mobile-skills-toggle[aria-expanded=true]{border-color:var(--pw-skill-accent)!important;color:var(--pw-skill-accent)!important}
  body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-melee{
-  right:calc(var(--pw-right) + 79px)!important;bottom:calc(var(--pw-stick-bottom) + var(--pw-charge-rise) + 5px)!important;
+  right:calc(var(--pw-right) + 73px)!important;bottom:calc(var(--pw-stick-bottom) + var(--pw-charge-rise) + 5px)!important;
   width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important
  }
  .pw-mobile-combat svg,.pw-mobile-charge svg{width:20px!important;height:20px!important;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
  .pw-mobile-skills{
-  position:fixed;z-index:25;right:var(--pw-right);bottom:calc(var(--pw-stick-bottom) + var(--pw-skill-rise) + 58px);
+  position:fixed;z-index:25;right:var(--pw-right);bottom:calc(var(--pw-stick-bottom) + var(--pw-skill-rise) + var(--pw-orb-size) + 8px);
   display:flex;align-items:flex-start;gap:4px;padding:8px 4px 7px 8px;max-width:calc(100vw - var(--pw-right) - 12px);
   color:#fff;background:#131e30f2;border:1px solid #e4d7ed79;border-radius:17px;box-shadow:0 6px 24px #0007;
   transform-origin:bottom right;transform:translateY(7px) scale(.96);opacity:0;visibility:hidden;pointer-events:none;
@@ -480,8 +479,7 @@ body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
   transition-delay:0s
  }
  .pw-mobile-skills-grid{display:grid;grid-template-columns:repeat(4, minmax(0,1fr));gap:5px}
- .pw-mobile-skill{width:51px;display:grid;justify-items:center;gap:5px;text-align:center}
- .pw-mobile-skill>span{display:block;font:650 9px/1.05 system-ui;letter-spacing:0;white-space:normal;width:100%}
+ .pw-mobile-skill{width:48px;display:grid;justify-items:center}
  .pw-mobile-skill [data-pw-skill-slot]{display:grid;place-items:center;width:45px;height:44px;position:relative}
  body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-skills [data-pw-skill-slot]>button:not([hidden]){
   position:relative!important;inset:auto!important;margin:0!important;padding:0!important;
@@ -494,19 +492,27 @@ body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
  .pw-mobile-skills-close{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;touch-action:manipulation;pointer-events:auto}
  .pw-mobile-skills-close svg{width:17px!important;height:17px!important}
  .pw-mobile-skills :focus-visible,.pw-mobile-skills-toggle:focus-visible,.pw-mobile-charge:focus-visible{outline:2px solid #fff;outline-offset:2px}
- .pw-mobile-skills .pw-hud-grenade-count{width:17px!important;height:17px!important;font-size:9px!important}
- .pw-mobile-skills :is(#pw-grapple,#pw-arc,#pw-projected-shield) span{font-size:8px!important;padding:2px 3px!important;min-width:0!important;right:-2px!important}
  body:is(.in-xr,.xr-mode,.stereo-mode) .pw-hud :is(.pw-mobile-combat,.pw-mobile-charge){display:none!important}
  body.pw-immersion-hud .pw-hud.pw-gear-open :is(.pw-mobile-combat,.pw-mobile-charge){display:none!important}
 }
-@media(pointer:coarse) and (max-width:340px){
- .pw-mobile-skill{width:47px}.pw-mobile-skill>span{font-size:8px}
- .pw-mobile-skills-grid{gap:3px}
-}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:540px){
- body.pw-immersion-hud .pw-hud[data-touch-skills=true]{--pw-charge-rise:68px;--pw-skill-rise:118px}
- body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-charge:not([hidden]){height:44px;width:62px}
- body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-skills-toggle{height:44px}
- .pw-mobile-skills{bottom:calc(var(--pw-stick-bottom) + var(--pw-skill-rise) + 50px)}
+ body.pw-immersion-hud .pw-hud[data-touch-skills=true]{--pw-charge-rise:68px;--pw-skill-rise:118px;--pw-orb-size:46px}
+ body.pw-immersion-hud .pw-hud[data-touch-skills=true] :is(.pw-mobile-charge:not([hidden]),.pw-mobile-skills-toggle){right:calc(var(--pw-right) + (62px - var(--pw-orb-size)) / 2)!important}
+ body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-melee{bottom:calc(var(--pw-stick-bottom) + var(--pw-charge-rise) + 1px)!important}
+
 }
 @media(prefers-reduced-motion:reduce){.pw-mobile-skills{transition:none!important}}
+
+/* Icon-only touch controls: retain live aria labels, but no text or badges on buttons. */
+@media(pointer:coarse){
+ body.pw-immersion-hud .pw-hud[data-touch-skills=true] :is(.pw-mobile-charge,.pw-mobile-melee,.pw-mobile-skills button) :is(span,kbd),
+ body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-hud-context :is(span,kbd){
+  display:none!important
+ }
+ body.pw-immersion-hud.pw-unified-hud [data-pw-immersion=jump][data-jump-mode]::after{
+  content:none!important;display:none!important
+ }
+ body.pw-immersion-hud .pw-hud[data-touch-skills=true] :is(.pw-mobile-charge,.pw-mobile-skills-toggle) svg{
+  width:25px!important;height:25px!important
+ }
+}
