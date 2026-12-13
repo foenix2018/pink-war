@@ -1,3 +1,4 @@
+import {mountTouchSkills} from './combat-touch-skills.js';
 import {hudSuitState,hudWeaponMode} from './combat-hud-loadout.js';
 import {nanoRecipes,nanoSnapshot,nanoMagazineCapacity} from './nano-forge.js';
 import {createNanoForgePanel} from './nano-forge-ui.js';
@@ -9,7 +10,7 @@ import {WEAPONS,weaponCycleOrder} from './game-logic.js';
 import {paintCompanionPortrait} from './companion-portrait.js';
 let activeCombatHud = null;
 export const getActiveCombatHud = () => activeCombatHud;
-const STYLESHEET = 'combat-hud.css?v=niveau06-2';
+const STYLESHEET = 'combat-hud.css?v=competences-tactiles-1';
 const HEROES = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
 export const HUD_SEGMENTS = 10;
 
@@ -112,7 +113,8 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   grenadeButton.dataset.hudAction='grenade';
   grenadeButton.setAttribute('aria-label','Lancer une grenade à impulsion');
   grenadeButton.innerHTML=hudIcon('grenade')+'<span class="pw-hud-grenade-count" aria-hidden="true">0</span>';
-  touchActionLayer.append(meleeButton,crouchButton,grenadeButton);
+  touchActionLayer.append(meleeButton,crouchButton,grenadeButton,chargeButton);
+  const touchSkills=mountTouchSkills(doc,root,{grenade:grenadeButton,charge:chargeButton,melee:meleeButton});
   meleeButton.classList.add('pw-hud-melee-direct');
   crouchButton.classList.add('pw-hud-crouch-direct');
   sprintButton.remove();more.hidden=true;palette.hidden=true;
@@ -134,7 +136,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   function equipmentState(){return combatEquipmentState(currentGame,root.dataset.hero);}
   function setGearOpen(value){
     gearOpen=!!value&&!root.hidden&&active;
-    if(gearOpen)setOpen(false);
+    if(gearOpen){setOpen(false);touchSkills.setOpen(false);}
     gear.hidden=!gearOpen;portrait.setAttribute('aria-expanded',String(gearOpen));root.classList.toggle('pw-gear-open',gearOpen);
     if(gearOpen){objective.hidden=true;mission.setAttribute('aria-expanded','false');doc.exitPointerLock?.();refreshEquipment();gear.querySelector('.pw-hud-gear-close').focus({preventScroll:true});}
     else if(!root.hidden&&doc.activeElement?.closest?.('.pw-hud-gear'))portrait.focus({preventScroll:true});
@@ -213,7 +215,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const prop=(element,k,v)=>{if(element.style.getPropertyValue(k)!==v)element.style.setProperty(k,v);};
   const flag=(element,name,on)=>{if(element.classList.contains(name)!==on)element.classList.toggle(name,on);};
   function setOpen(value){open=!!value&&!root.hidden&&active;palette.hidden=!open;more.setAttribute('aria-expanded',String(open));root.classList.toggle('pw-actions-open',open);if(open){objective.hidden=true;mission.setAttribute('aria-expanded','false');}}
-  function reset(){setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');if(sprinting){sprinting=false;onAction?.('sprint',false);}sprintButton.setAttribute('aria-pressed','false');root.classList.remove('pw-sprinting');}
+  function reset(){touchSkills.setOpen(false);setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');if(sprinting){sprinting=false;onAction?.('sprint',false);}sprintButton.setAttribute('aria-pressed','false');root.classList.remove('pw-sprinting');}
   function command(kind){if(!active||root.hidden||disposed)return;setOpen(false);if(kind==='sprint'){sprinting=!sprinting;sprintButton.setAttribute('aria-pressed',String(sprinting));root.classList.toggle('pw-sprinting',sprinting);onAction?.(kind,sprinting);}else if(kind==='grenade'){if(canLaunch())onAction?.('charge');}else onAction?.(kind);}
   // Native click provides one command per tap and keyboard/screen-reader activation.
   // Held fire/aim keep their original captured pointer handlers in each engine.
@@ -221,8 +223,9 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     // Crouch (and so the slide) acts on the press itself: with a thumb already on the joystick, iOS does not reliably deliver
     // the click of a second finger, so the button looked dead exactly when running. The click that may follow is ignored.
     const pressNow=button.dataset.hudAction==='crouch';
-    button.addEventListener('pointerdown',e=>{e.stopPropagation();if(pressNow){window.__pwCrouchPressAt=performance.now();command('crouch');}});
-    button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(pressNow&&performance.now()-(window.__pwCrouchPressAt||-1e4)<900)return;command(button.dataset.armor||button.dataset.hudAction);if(e.detail>0)button.blur();});
+    const immediate=button===grenadeButton||button===chargeButton;let pressedAt=-1e4;
+    button.addEventListener('pointerdown',e=>{e.stopPropagation();if(pressNow){window.__pwCrouchPressAt=performance.now();command('crouch');}else if(immediate&&e.pointerType==='touch'&&!button.disabled){pressedAt=performance.now();e.preventDefault();command(button.dataset.armor||button.dataset.hudAction);}});
+    button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(immediate&&e.detail!==0&&performance.now()-pressedAt<700)return;if(pressNow&&performance.now()-(window.__pwCrouchPressAt||-1e4)<900)return;command(button.dataset.armor||button.dataset.hudAction);if(e.detail>0)button.blur();});
   }
   root.addEventListener('keydown',e=>{if(['Space','Enter'].includes(e.code))e.stopPropagation();});
   more.onclick=e=>{e.stopPropagation();setOpen(!open);};
@@ -230,7 +233,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const outside=e=>{if(root.contains(e.target))return;const wasOpen=open||gearOpen;setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');if(wasOpen&&e.target.tagName==='CANVAS'){e.preventDefault();e.stopImmediatePropagation();}};
   // Shared input feedback: one delegated listener covers every combat mode, including
   // engine-owned buttons added after HUD initialization. Does not synthesize game input.
-  const feedbackSelector='[data-pw-immersion],.pw-hud-companion,.pw-hud-gear button,.pw-hud-reload,.pw-hud-crouch-direct,.pw-hud-melee-direct,.pw-hud-grenade-direct,.pw-hud-context,.pw-hud-mission';
+  const feedbackSelector='[data-pw-immersion],.pw-hud-companion,.pw-hud-gear button,.pw-hud-reload,.pw-hud-crouch-direct,.pw-hud-melee-direct,.pw-hud-grenade-direct,.pw-mobile-combat button,.pw-mobile-charge,.pw-hud-context,.pw-hud-mission';
   const pressedPointers=new Map();
   const pressStart=e=>{
     if(!active||disposed)return;
@@ -253,7 +256,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   for(const event of ['pointerup','pointercancel','lostpointercapture'])doc.addEventListener(event,pressEnd,true);
   doc.defaultView.addEventListener('blur',clearPresses);
   doc.addEventListener('visibilitychange',clearPresses);
-  const key=e=>{if(e.code==='Escape'&&(open||gearOpen||!objective.hidden)){e.preventDefault();e.stopImmediatePropagation();setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');portrait.focus({preventScroll:true});}};
+  const key=e=>{if(e.code==='Escape'&&touchSkills.open){e.preventDefault();e.stopImmediatePropagation();touchSkills.setOpen(false,{focus:true});return;}if(e.code==='Escape'&&(open||gearOpen||!objective.hidden)){e.preventDefault();e.stopImmediatePropagation();setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');portrait.focus({preventScroll:true});}};
   const blur=()=>reset(),visibility=()=>{if(doc.hidden)reset();};
   doc.addEventListener('pointerdown',outside,true);doc.addEventListener('keydown',key,true);doc.addEventListener('pw-hud-overlay',blur);doc.defaultView.addEventListener('blur',blur);doc.addEventListener('visibilitychange',visibility);
   const api={root,setOpen,setGearOpen,reset,equipmentState,chooseWeapon,hasNanoForge(){return !!currentGame?.nano;},nanoState(){return currentGame?.nano?{...nanoSnapshot(currentGame),weapon:currentGame.weapon.name,weaponIndex:currentGame.weaponIndex,recipes:nanoRecipes(currentGame)}:null;},fabricateNano(id){return currentGame?.fabricateNano(id)||false;},setNanoConfiguration(mode){return currentGame?.setNanoConfiguration(mode)||false;},throwGrenade(){if(canLaunch()&&active){command('charge');return true;}return false;},get isOpen(){return open||gearOpen;},
@@ -298,8 +301,8 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       flag(vitals,'shield-broken',broken);flag(vitals,'shield-charging',s.shieldCharging);
       text('vitalNote',s.critical?'CRITIQUE':broken?'BOUCLIER ROMPU':'');text('charges',String(s.charges));
       const ready=!s.launcher40||s.launcherRemaining===0,can=canLaunch();
-      grenadeButton.hidden=!combatActions;meleeButton.hidden=!combatActions;
-      chargeButton.disabled=!can;chargeButton.setAttribute('aria-label',s.launcher40?'Tirer une grenade 40 mm · '+(ready?'prête':'rechargement '+s.launcherRemaining+' secondes'):'Lancer une charge à impulsion · '+s.charges+' disponibles');
+      touchSkills.update(active&&combatActions);chargeButton.hidden=!active||!combatActions;grenadeButton.hidden=!combatActions;meleeButton.hidden=!combatActions;
+      chargeButton.disabled=!active||!can;chargeButton.setAttribute('aria-label',s.launcher40?'Tirer une grenade 40 mm · '+(ready?'prête':'rechargement '+s.launcherRemaining+' secondes'):'Lancer une charge à impulsion · '+s.charges+' disponibles');
       grenadeButton.disabled=!active||!can;
       grenadeButton.querySelector('.pw-hud-grenade-count').textContent=s.launcher40?(ready?'40':String(s.launcherRemaining)):String(s.charges);
       grenadeButton.setAttribute('aria-label',s.launcher40?'Lance-grenades 40 mm · '+(ready?'PRÊT':'Recharge dans '+s.launcherRemaining+' secondes'):'Lancer une grenade à impulsion · '+s.charges+' disponibles');
@@ -315,6 +318,6 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       return s;
     },
     setVisible(visible){if(!visible)reset();root.hidden=!visible;},
-    dispose(){if(disposed)return;reset();disposed=true;clearPresses();doc.removeEventListener('pointerdown',pressStart,true);for(const event of ['pointerup','pointercancel','lostpointercapture'])doc.removeEventListener(event,pressEnd,true);doc.defaultView.removeEventListener('blur',clearPresses);doc.removeEventListener('visibilitychange',clearPresses);doc.removeEventListener('pointerdown',outside,true);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pw-hud-overlay',blur);doc.defaultView.removeEventListener('blur',blur);doc.removeEventListener('visibilitychange',visibility);if(engineFire&&engineFireHome?.isConnected){engineFire.classList.remove('pw-hud-engine-fire');engineFireHome.insertBefore(engineFire,engineFireNext?.parentNode===engineFireHome?engineFireNext:null);}doc.removeEventListener('pw-open-nanoforge',openNano);nanoPanel.dispose();root.remove();if(activeCombatHud===api)activeCombatHud=null;doc.body.classList.remove('pw-unified-hud','pw-immersion-hud','pw-hud-lobby-page');}
+    dispose(){if(disposed)return;reset();disposed=true;clearPresses();doc.removeEventListener('pointerdown',pressStart,true);for(const event of ['pointerup','pointercancel','lostpointercapture'])doc.removeEventListener(event,pressEnd,true);doc.defaultView.removeEventListener('blur',clearPresses);doc.removeEventListener('visibilitychange',clearPresses);doc.removeEventListener('pointerdown',outside,true);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pw-hud-overlay',blur);doc.defaultView.removeEventListener('blur',blur);doc.removeEventListener('visibilitychange',visibility);if(engineFire&&engineFireHome?.isConnected){engineFire.classList.remove('pw-hud-engine-fire');engineFireHome.insertBefore(engineFire,engineFireNext?.parentNode===engineFireHome?engineFireNext:null);}doc.removeEventListener('pw-open-nanoforge',openNano);nanoPanel.dispose();touchSkills.dispose();root.remove();if(activeCombatHud===api)activeCombatHud=null;doc.body.classList.remove('pw-unified-hud','pw-immersion-hud','pw-hud-lobby-page');}
   };api.setCharacter(characterId);activeCombatHud=api;return api;
 }
