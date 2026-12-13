@@ -1,3 +1,5 @@
+import {attachMorningContacts} from './m20-morning-contact.js';
+import {renderMorningRepairs,renderDawnServiceGarden,morningCraneFootings} from './m20-morning-repair.js';
 import {VEILLE_SUN,attachVeilleSolarHalo} from './m20-solar-halo.js';
 import {attachCloudFallback,placeSkyDome} from './campaign-cloud-sky.js';
 import {morningFacadeTier,planMorningFacade,facadePose,facadeGlassGeometry} from './m20-morning-facades.js';
@@ -52,7 +54,7 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
  ];
  panes[3].emissive.setHex(0x916a4b);panes[3].emissiveIntensity=.20;
  const faceTrim=[std(0x827f7b,.83,.08),std(0x5d6570,.68,.32),shade];
- let detailedFacades=0,facadePanes=0;
+ let detailedFacades=0,facadePanes=0;const workSites=[],blocks=[];
  // Facades step towards the foreground and dense windows only near the visible axis.
  box(asphalt,0,-37,-149,526,.30,319);box(concrete,0,-36.79,-30,391,.18,12.0);
  for(let j=0;j<11;j++)box(tier[0],-208+j*41,-36.62,-129,7,.16,220);
@@ -66,6 +68,9 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
    const g=morningTowerGeometry(T,form);a.add(g,wall,undefined,false);g.dispose();
   }else box(wall,x,baseY,z,w,h,d);
   const ledge=form?form.at(top):{x,z,w,d};
+  blocks.push({x,z,w:w+1.4,d:d+1.4});
+  if((iz===1&&(ix===6||ix===8))||(iz===2&&ix===5))
+   workSites.push({x,z,w,d,top,at:form?form.at:()=>({x,z,w,d})});
   if(i%3!==0){
    box(tier[(i+2)%tier.length],ledge.x+ledge.w*.1,top+2.15,ledge.z-ledge.d*.08,ledge.w*.62,4.2,ledge.d*.58);
    box(concrete,ledge.x,top+.15,ledge.z,ledge.w+.45,.33,ledge.d+.45);
@@ -100,23 +105,13 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
  }
  // Interrupted rooflines and works on two adjacent blocks give the skyline a human scale.
  const copper=std(0x7b6954,.73,.32),warm=std(0x9b8064,.80,.24),mesh=std(0x526a66,.67,.26);
- const braces=[[-28,8,-52],[16,5.6,-71],[-56,7.2,-90]];
- for(const [j,[x,y,z]] of braces.entries()){
-  const span=7+j*1.35;
-  for(const side of [-1,1]){
-   box(copper,x+side*span*.42,y-1.6,z,.11,3.8,.14);
-   box(copper,x+side*span*.42,y-1.6,z+1.6,.11,3.8,.14);
-  }
-  for(const yy of [-3.35,-1.7,-.06]){
-   box(plank,x,y+yy,z+.92,span,.16,2.1);
-   box(warm,x,y+yy+.52,z+1.97,span,.055,.047);
-   for(let k=0;k<6;k++)box(copper,x+(k-2.5)*span/6,y+yy+.30,z+2,.039,.64,.04);
-  }
-  for(let k=0;k<6;k++){const a0=(k-2.5)*span/6;box(mesh,x+a0,y-1.32,z+2.03,span/6-.10,2.62,.028);}
- }
  const beam=(m,a0,b0,r)=>a.limb(m,a0,b0,r,r,false);
- for(const [x,z,height,boom] of [[-22,-86,16,24],[37,-145,24,34]]){
-  const feet=-13,y=feet+height;
+ const repairs=renderMorningRepairs(workSites,{box,beam,compact,mat:{shade,plank,steel,cloth:mesh,weathered:copper}});
+ const footings=morningCraneFootings(blocks,[[-39,-86,43,24],[35,-145,50,34]]);
+ for(const [x,z,height,boom] of footings){
+  const feet=-36.61,y=feet+height;
+  box(concrete,x,feet+.18,z+.42,2.4,.36,2.5);
+  for(const q of [-1,1])box(shade,x+q*.58,feet+.38,z+.42,.36,.15,1.4);
   for(const q of [-1,1]){
    const xx=x+q*.42;beam(warm,[xx,feet,z],[xx,y,z],.085);
    beam(warm,[xx,feet,z+.84],[xx,y,z+.84],.085);
@@ -137,10 +132,13 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
  box(grass,8.52,-4.99,-17.4,2.72,.05,2.72);box(plank,4.48,-4.96,-17.4,1.14,.074,2.70);
  box(steel,6.85,-4.52,-19.49,9.55,.09,.078);
  for(let i=0;i<6;i++)box(steel,2.15+i*1.89,-4.74,-19.49,.045,.47,.050);
+ const plants=renderDawnServiceGarden({box,beam,compact,mat:{shade,concrete,soil:std(0x443930,.98,0),
+  leaf:std(0x6a814e,.86,.02),dry:std(0x938256,.89,.02),pale:std(0x83945d,.81,.02)}});
  a.build(out);for(const q of a.items)q.geometry.dispose();geo.push(...a.meshes.map(o=>o.geometry));
  const rim=new T.HemisphereLight(0xffe6d4,0x9aa9be,1.80);scene.add(rim);
  const sun=new T.DirectionalLight(0xffd4ae,2.61);sun.position.fromArray(VEILLE_SUN);scene.add(sun);
  const solarHalo=attachVeilleSolarHalo(T,{root:scene,sun,compact});
+ const roofContacts=attachMorningContacts(T,scene);
  const sky=new T.Mesh(new T.SphereGeometry(325,32,14),basic(0xffffff,{side:T.BackSide,depthWrite:false,fog:false}));geo.push(sky.geometry);sky.renderOrder=-50;sky.visible=false;sky.frustumCulled=false;scene.add(sky);
  const clouds=attachCloudFallback(T,scene,'epilogue',{low:compact,light:sun.position.toArray()});applyExteriorAtmosphere(T,scene,'epilogue',{sky,photo:true});
  let disposed=false,photo=false,players=[],t=0,st=morningAt(0);
@@ -200,6 +198,7 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
    }
    m.actor?.skeleton?.update();
   }
+  roofContacts.update(camera,players);
   for(const {root,i} of vehicles){
    const f=((t*(4.4+i*.62)+i*49.97)%238)-119;
    root.position.set(i%2?-f:f,3.4+i*3.8,-60-i*15.3);root.rotation.y=i%2?Math.PI:0;
@@ -224,7 +223,7 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},onDisp
   }
   return st;
  }
- return {scene,ready:Promise.all([actors,photoReady,childReady]),tick,stats:()=>({time:t,actors:players.length,photo,traffic:vehicles.length,children:children.length,roofTiles:roof.tiles,roofTriangles:roof.triangles,roofFixtures,detailedFacades,facadePanes,city:st.city,credits:st.credit,done:st.done}),dispose(){
-  disposed=true;solarHalo.dispose();clouds.dispose();roof.dispose();releaseChildren();players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
+ return {scene,ready:Promise.all([actors,photoReady,childReady]),tick,stats:()=>({time:t,actors:players.length,photo,traffic:vehicles.length,children:children.length,roofTiles:roof.tiles,roofTriangles:roof.triangles,roofFixtures,detailedFacades,facadePanes,repairs,cranes:footings.length,plants,city:st.city,credits:st.credit,done:st.done}),dispose(){
+  disposed=true;roofContacts.dispose();solarHalo.dispose();clouds.dispose();roof.dispose();releaseChildren();players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
  }};
 }

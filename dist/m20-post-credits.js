@@ -1,3 +1,5 @@
+import {campaignPolishedTrim} from './campaign-polished-trim.js';
+import {attachPixelFloor,renderPixelPlantroom} from './m20-pixels-surface.js';
 import {addReconstructionFixtures} from './m20-pixels-reconstruction.js';
 import {addCorridorFixtures} from './m20-pixels-corridor.js';
 import {addTerminalFurniture} from './m20-pixels-terminal-furniture.js';
@@ -61,6 +63,11 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
   for(let i=0;i<8;i++)box(a,black,x-w*.47+i*w*.13,.004,z,.012,.009,d*.97);
  }
  shell(A,0,.7,7.7,7.0,3.8);wall(A,stone,0,1.9,4.2,7.7,3.8,.15);
+ const wear=[
+  attachPixelFloor(T,room,{z:.70,w:7.40,d:6.72,compact}),
+  attachPixelFloor(T,vault,{z:5.05,w:3.43,d:7.63,compact}),
+  attachPixelFloor(T,vault,{z:-1.85,w:6.84,d:5.63,compact}),
+ ];
  const terminalFurniture=addTerminalFurniture(A,{enamel,black,slate,silver,olive,rust,rubber,bronze},box,rail);
  for(const s of [-1,1]){
   const x=s*2.85,z=-1.52;
@@ -129,6 +136,8 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
   return{a,light,t:35.05+i*.46};
  });
  const reconstruction=addReconstructionFixtures(V,{black,slate,enamel,silver,bronze,rubber,olive,white},box,rail);
+ const plantroom=renderPixelPlantroom(A,V,{box,rail,compact,mat:{black,slate,enamel,steel:silver,copper:bronze,
+  polish:campaignPolishedTrim(T,'machined',{compact})}});
  const chamber=new T.Group();chamber.position.set(0,0,-2.16);vault.add(chamber);
  const chamberBase=new Assembly();const C=(...a)=>box(chamberBase,...a);
  for(const y of [.11,.24,.31,3.41,3.63])disc(chamberBase,y===.24?enamel:y===3.41?bronze:slate,0,y,0,y===.31?1.39:1.55,y===.11?.23:.134);
@@ -234,7 +243,7 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
  }
  return {scene,ready:gltf,presentation:()=>s,
   play(){t=0;lastCue=0;lastPaint='';s=pixelsAt(0);},tick:update,
-  stats:()=>({time:t,scene:s.scene,crt:s.crt,dots:s.dots.filter(x=>x.visible).length,terminal:loaded,terminalFurniture,corridorFixtures,reconstruction,voxels:voxels.count,voxelsTotal:vox.length,laser:laser.visible,door:s.door,face:false,ended:s.ended}),
-  dispose(){disposed=true;for(const m of material)m.dispose();for(const g of geometry)g.dispose();for(const m of textures)m.dispose();terminal.traverse(o=>{if(o.isMesh&&!geometry.includes(o.geometry)){o.geometry.dispose();o.material?.dispose?.();}});}
+  stats:()=>({time:t,scene:s.scene,crt:s.crt,dots:s.dots.filter(x=>x.visible).length,terminal:loaded,terminalFurniture,corridorFixtures,reconstruction,plantroom,voxels:voxels.count,voxelsTotal:vox.length,laser:laser.visible,door:s.door,face:false,ended:s.ended}),
+  dispose(){disposed=true;for(const f of wear)f.dispose();for(const m of material)m.dispose();for(const g of geometry)g.dispose();for(const m of textures)m.dispose();terminal.traverse(o=>{if(o.isMesh&&!geometry.includes(o.geometry)){o.geometry.dispose();o.material?.dispose?.();}});}
  };
 }

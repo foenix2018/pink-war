@@ -1,5 +1,5 @@
-import {createFirstMorning} from './m20-first-morning.js?v=soleil-20';
-import {createPostCredits} from './m20-post-credits.js';
+import {createFirstMorning} from './m20-first-morning.js?v=epilogue-revue-1';
+import {createPostCredits} from './m20-post-credits.js?v=epilogue-revue-1';
 const samples={contact:'electric-arc.mp3',motor:'server-fans-loop.mp3',door:'factory-machinery-loop.mp3',trace:'welding-crackle.mp3'};
 function effects(getContext){
  const buffers={},playing=new Set();let waiting=null;
