@@ -1,6 +1,12 @@
 import {attachApertureDaylight} from './aperture-daylight.js';
 const midpoint=points=>[0,1,2].map(i=>points.reduce((s,p)=>s+p[i],0)/points.length);
 const normalized=v=>{const d=Math.hypot(...v);return v.map(x=>x/d);};
+// In Three.js the target is not necessarily the origin. Read the actual
+// emitter-to-target axis, so translating a directional shadow rig does not rotate it.
+export function directionToSun(light){
+ const a=light.position,b=light.target?.position??{x:0,y:0,z:0};
+ return [a.x-b.x,a.y-b.y,a.z-b.z];
+}
 export function projectedPane(source,sun,receiver){
  const [sx,sy,sz]=sun;
  if(sy<=0||source.some(p=>p[1]<=receiver))return null;
@@ -26,12 +32,12 @@ function segmentHits(a,b,box){
  return last>.0001&&first<.9999;
 }
 export function daylightBoxHits(a,b,o){return segmentHits(a,b,o.lo?o:bounds(o));}
-export function clearAperture(pane,sun,blockers,area){
+export function clearAperture(pane,sun,blockers,area,normal=[0,1,0]){
  const middle=midpoint(pane.source),aim=midpoint(pane.footprint),dir=normalized(sun);
  for(const p of pane.footprint)if(p[0]<area.x1+.1||p[0]>area.x2-.1||p[2]<area.z1+.1||p[2]>area.z2-.1)return false;
  return pane.source.every((p,i)=>{
   const a=p.map((v,j)=>.78*v+.22*middle[j]),b=pane.footprint[i].map((v,j)=>.78*v+.22*aim[j]);
-  const start=a.map((v,j)=>v+dir[j]*8),stop=[b[0],b[1]+.045,b[2]];
+  const start=a.map((v,j)=>v+dir[j]*8),stop=b.map((v,j)=>v+normal[j]*.045);
   return !blockers.some(o=>daylightBoxHits(start,stop,o));
  });
 }
@@ -81,16 +87,29 @@ export function planJanusDaylight(j,sun,blockers){
  const result=[],ridge=j.x+.42,edgeY=8.40,peak=12.02;
  const span=(j.zFront-j.zBack)/8,area={x1:j.xLeft,x2:j.xRight,z1:j.zBack,z2:j.zFront};
  const slope=x=>edgeY+(peak-edgeY)*(x-j.xLeft)/(ridge-j.xLeft)-.045;
+ // Morning light in this chapter is low along the long axis. If it reaches
+ // the masonry before the floor, project onto the real back wall instead.
+ const rearZ=j.zBack+.151;
+ function rearReceiver(source){
+  if(sun[2]<=0)return null;
+  const footprint=source.map(p=>{const t=(p[2]-rearZ)/sun[2];return [p[0]-sun[0]*t,p[1]-sun[1]*t,rearZ];});
+  if(footprint.some(q=>q[0]>7.86||q[0]<j.xLeft+.22||q[1]<.28||q[1]>8.08))return null;
+  const p={source,footprint};
+  return clearAperture(p,sun,blockers,area,[0,0,1])?p:null;
+ }
  for(let i=0;i<8;i++){
   const z=j.zBack+i*span+.22,zz=z+span-.44;
   const panes=[[.39,.60],[.72,.92]].map(([u,v])=>{
    const x=j.xLeft+(ridge-j.xLeft)*u,xx=j.xLeft+(ridge-j.xLeft)*v;
-   return projectedPane([[x,slope(x),z],[xx,slope(xx),z],[xx,slope(xx),zz],[x,slope(x),zz]],sun,.020);
-  }).filter(p=>p&&clearAperture(p,sun,blockers,area));
+   const source=[[x,slope(x),z],[xx,slope(xx),z],[xx,slope(xx),zz],[x,slope(x),zz]];
+   const floor=projectedPane(source,sun,.020);
+   return floor&&clearAperture(floor,sun,blockers,area)?floor:rearReceiver(source);
+  }).filter(Boolean);
   if(panes.length)result.push({panes,p:midpoint(panes.flatMap(p=>p.footprint))});
  }
  return result;
 }
+
 export function planNorthlights(room,roofPlan,lantern,sun,blockers){
  blockers=compile(blockers);
  const result=[];

@@ -1,7 +1,7 @@
 import {workshopBenchPoint} from './aegis-workshop-placement.js';
 import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
 import {createRefugeShadowCadence,refugeCameraClearance} from './hub-performance.js?v=hub-ios-ultra-1';
-import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
+import {RESISTANCE_ROOMS,REFUGE_SUN_DIRECTION} from './aegis-resistance-layout.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
 import {playWorldControl} from './world-controls-audio.js';
@@ -181,7 +181,7 @@ async function boot(){
   const localMaps=()=>!compactAppleRefuge&&localShadowMapsAllowed(mapProfile,savedQuality);
   renderer.pwLocalShadowBudget=true;let mapsAllowed=allowMaps(graphics),mapsWarmed=!stagedRefuge;renderer.shadowMap.enabled=mapsWarmed&&mapsAllowed&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;
   scene=new T.Scene();scene.fog=new T.FogExp2(0x443b36,.0035);environment();
-  scene.add(new T.HemisphereLight(0xd1dde3,0x59483f,1.15));const sun=new T.DirectionalLight(0xffe1be,2.25);sun.position.set(0,13,7);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.setScalar(stagedRefuge?512:1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.5,far:56});sun.shadow.bias=-.0006;sun.shadow.intensity=.38;scene.add(sun,sun.target);
+  scene.add(new T.HemisphereLight(0xd1dde3,0x59483f,1.15));const sun=new T.DirectionalLight(0xffe1be,2.25);sun.position.set(...REFUGE_SUN_DIRECTION);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.setScalar(stagedRefuge?512:1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.5,far:56});sun.shadow.bias=-.0006;sun.shadow.intensity=.38;scene.add(sun,sun.target);
   let lastShadowScan=-Infinity;const shadowCadence=createRefugeShadowCadence({mobile:graphics.iosUltra});let managedShadows=!!graphics.hubUltra;
   syncRefugeShadows=(g,immersive=!!vr?.active)=>{
    if(g){mapProfile=g;mapsAllowed=allowMaps(g);managedShadows=refugeMacUltra=!!g.hubUltra;}
@@ -203,7 +203,7 @@ async function boot(){
    const now=performance.now();
    if(now-lastShadowScan>1200){applyWorldShadows(scene);lastShadowScan=now;}
    if(shadowCadence.due(now,{key,moving:moving||transfer||!!training})){
-    sun.target.position.set(x,y,z);sun.position.set(x,y+13,z+7);
+    sun.target.position.set(x,y,z);sun.position.set(x+REFUGE_SUN_DIRECTION[0],y+REFUGE_SUN_DIRECTION[1],z+REFUGE_SUN_DIRECTION[2]);
     renderer.shadowMap.needsUpdate=sun.shadow.needsUpdate=true;
    }
   };

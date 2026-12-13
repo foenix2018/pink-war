@@ -1,4 +1,4 @@
-import {mountDaylightBays,planMemoryDaylight} from './campaign-aperture-daylight.js';
+import {directionToSun,mountDaylightBays,planMemoryDaylight} from './campaign-aperture-daylight.js';
 import {attachTalus,createTalusPlan,talusMask} from './pw-talus.js?v=1';
 import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
 import {alpineSurface} from './m16-massif.js?v=cretes-1';
@@ -150,7 +150,7 @@ export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId=
  const archiveVault=attachArchiveRockVault(T,L.ROOMS.find(r=>r.id==='archives'),root,mats,{compact});
  const memoryRoom=L.ROOMS.find(r=>r.id==='memory');
  const memoryRoof=attachMemoryRoof(T,memoryRoom,{mats,beam,mesh,compact,northGlazed:true});
- const memorySun=sun.position.toArray();
+ const memorySun=directionToSun(sun);
  const daylight=mountDaylightBays(T,root,planMemoryDaylight(memoryRoom,memoryRoofPlan,memorySun,L.buildCollisions().filter(o=>o.kind!=='toiture des mémoires')),{low:compact,sunDirection:memorySun,dustStrength:.060,groundStrength:.71,name:'M16 · lumière dans la salle des mémoires',radius:26,maxActive:compact?2:3});
  for(const c of memoryGableLintels(memoryRoom))if(c.z!==-18)box(c.x,c.y+c.height/2,c.z,2*c.hx,c.height,2*c.hz,'concrete');
  // Glass-walled offices, labs and data galleries. Doorways remain open.

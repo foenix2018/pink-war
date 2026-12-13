@@ -1,3 +1,4 @@
+import {directionToSun} from './campaign-aperture-daylight.js';
 import {buildCoreAccess18Bis} from './m18bis-core-access.js';
 import {buildAnchors18Bis} from './m18bis-anchors.js';
 import {buildShaft18Bis} from './m18bis-shaft.js';
@@ -626,7 +627,7 @@ export async function buildM18Bis(T,scene,{compact=false}={}){
  const shaftPromise=buildShaft18Bis(T,root,{compact});
  const anchorsPromise=buildAnchors18Bis(T,root,{compact});
  const corePromise=buildCoreAccess18Bis(T,root,{compact});
- const [janusArt,bunkerArt,chambreArt,separationArt,shaftArt,anchorsArt,coreArt,...contents]=await Promise.allSettled([buildJanus18Bis(T,root,{compact,sunDirection:sun.position.toArray()}),buildBunker18Bis(T,root,{compact}),buildChambre18Bis(T,root,{compact}),separationPromise,shaftPromise,anchorsPromise,corePromise,...loads,Promise.all([
+ const [janusArt,bunkerArt,chambreArt,separationArt,shaftArt,anchorsArt,coreArt,...contents]=await Promise.allSettled([buildJanus18Bis(T,root,{compact,sunDirection:directionToSun(sun)}),buildBunker18Bis(T,root,{compact}),buildChambre18Bis(T,root,{compact}),separationPromise,shaftPromise,anchorsPromise,corePromise,...loads,Promise.all([
   import('./vendor/s19-gltf-loader.js'),fetchPinkBinary(new URL('./assets/m18bis/portique.glb.gz',import.meta.url),{expectedBytes:515788,valid:b=>String.fromCharCode(...b.slice(0,4))==='glTF'})
  ]).then(async([{GLTFLoader},bytes])=>{
   const {scene:model}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');

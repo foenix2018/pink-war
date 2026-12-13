@@ -1,5 +1,6 @@
 // Service rooms are cut into the same bank at courtyard level.
 export const RESISTANCE_BANK=Object.freeze({left:-26.85,right:19.875,court:37,front:43.1,back:51.2});
+export const REFUGE_SUN_DIRECTION=Object.freeze([.58,13,1.34]);
 export const COURTYARD_SHAFT=Object.freeze({x:0,z:29.7,treeFloor:-4.6,throat:8.7,lip:19.8,radius:3.2,skyRadius:4.65});
 export const RESISTANCE_ROOMS=Object.freeze([
  {id:'resistance-school',name:'École du refuge',action:'Lire le cahier de classe',left:-26.85,right:-14.8,x:-20.75,approach:[-20.12,46.21],

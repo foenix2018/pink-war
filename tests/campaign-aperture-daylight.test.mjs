@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
-import {projectedPane,clearAperture,mountDaylightBays,planFoundryDaylight,planJanusDaylight,planGardenDaylight,planMemoryDaylight,planNorthlights} from '../dist/campaign-aperture-daylight.js';
+import {directionToSun,projectedPane,clearAperture,mountDaylightBays,planFoundryDaylight,planJanusDaylight,planGardenDaylight,planMemoryDaylight,planNorthlights} from '../dist/campaign-aperture-daylight.js';
 import * as M4 from '../dist/m04bis-layout.js';
 import * as M6 from '../dist/m06-layout.js';
 import * as M9 from '../dist/m09-layout.js';
@@ -34,7 +34,7 @@ test('only clear physical roof bays receive light in the foundry and the four gl
  assert.deepEqual(new Set(n9.map(s=>s.currentArea)),new Set(['research','pavilion','core']));
  const n16=planMemoryDaylight(M16.ROOMS.find(r=>r.id==='memory'),memoryRoofPlan,[-80,110,-75],M16.buildCollisions().filter(o=>o.kind!=='toiture des mémoires'));
  assert.ok(n16.length>=3);
- const n18=planJanusDaylight(M18.JANUS,[6,12,10],M18.SOLIDS.map(o=>({...o,h:o.h??(o.id?.startsWith('janus-paroi')?8.5:2.1)})));
+ const n18=planJanusDaylight(M18.JANUS,[5,12,23],M18.SOLIDS.map(o=>({...o,h:o.h??(o.id?.startsWith('janus-paroi')?8.5:2.1)})));
  assert.ok(n18.length>=1);
 });
 test('only nearby apertures consume draws or keep allocated volume geometry',()=>{
@@ -46,4 +46,20 @@ test('only nearby apertures consume draws or keep allocated volume geometry',()=
  assert.equal(fx.stats().active,2);
  camera.position.set(91,2,1);fx.update(camera);assert.equal(root.children.length,1);
  assert.equal(fx.stats().active,1);fx.dispose();assert.equal(root.children.length,0);
+});
+
+test('all four edges follow the same target-relative direction, independent of camera or sun-rig translations',()=>{
+ const light=new T.DirectionalLight();
+ light.position.set(6,12,10);light.target.position.set(1,0,-13);
+ const axis=directionToSun(light);assert.deepEqual(axis,[5,12,23]);
+ const ray=new T.Vector3(...axis).normalize();
+ for(const hit of planJanusDaylight(M18.JANUS,axis,M18.SOLIDS.map(o=>({...o,h:o.h??(o.id?.startsWith('janus-paroi')?8.5:2.1)}))))for(const pane of hit.panes){
+  for(let i=0;i<4;i++){
+   const direction=new T.Vector3(...pane.source[i]).sub(new T.Vector3(...pane.footprint[i])).normalize();
+   assert.ok(direction.distanceTo(ray)<1e-10);
+  }
+  assert.ok(pane.footprint.every(p=>Math.abs(p[2]-(M18.JANUS.zBack+.151))<1e-8),'surfaces on the rear wall, not the obstructed floor');
+ }
+ light.position.addScalar(30);light.target.position.addScalar(30);
+ assert.deepEqual(directionToSun(light),axis);
 });

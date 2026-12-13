@@ -1,4 +1,4 @@
-import {mountDaylightBays,planNorthlights} from './campaign-aperture-daylight.js';
+import {directionToSun,mountDaylightBays,planNorthlights} from './campaign-aperture-daylight.js';
 import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 import {buildStationFabric, suspendedSurveyDrone} from './m04-station-fabric.js';
 import {Assembly,bevelBox,limb,loft,matrix} from './geo.js';
@@ -1341,7 +1341,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  }
  let daylight;
  function build(obstacles){
-  const sunDirection=sun.position.toArray(),hangar=AREAS.find(a=>a.id==='hangar');
+  const sunDirection=directionToSun(sun),hangar=AREAS.find(a=>a.id==='hangar');
   daylight?.dispose();
   const clear=obstacles.filter(o=>o.kind!=='verrière JANUS'&&o.kind!=='versant JANUS');
   daylight=mountDaylightBays(T,root,planNorthlights(hangar,m04HangarRoofPlan,m04HangarLantern,sunDirection,clear),{low,sunDirection,dustStrength:.024,groundStrength:.51,name:'JANUS · lumière filtrée par les lanterneaux',radius:22,maxActive:low?2:3});

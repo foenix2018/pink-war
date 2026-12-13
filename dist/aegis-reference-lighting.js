@@ -1,6 +1,6 @@
 import {attachApertureDaylight} from './aperture-daylight.js';
 import {projectedPane} from './campaign-aperture-daylight.js';
-import {COURTYARD_SHAFT as SHAFT} from './aegis-resistance-layout.js';
+import {COURTYARD_SHAFT as SHAFT,REFUGE_SUN_DIRECTION} from './aegis-resistance-layout.js';
 import {pavementTone,pavementGrain} from './aegis-pavement.js?v=vent-1';
 
 const cap=x=>Math.max(0,Math.min(1,x));
@@ -56,11 +56,13 @@ export function createAegisReferenceLighting(T,root,{low=false,steel,metal,dark,
   beam(steel,[cx+c*3.18,throat+.042,cz+s*3.18],[cx+c*3.80,throat-.27,cz+s*3.80],.065);
  }
  // The existing round rock throat, lit obliquely without crossed planes.
- const r=2.84,y=throat-.065,sun=[.75,13.4,-.92];
+ const r=2.84,y=throat-.065,sun=REFUGE_SUN_DIRECTION;
  const aperture=[[cx-r,y,cz-r],[cx+r,y,cz-r],[cx+r,y,cz+r],[cx-r,y,cz+r]];
  const daylight=attachApertureDaylight(T,atmosphere,{low,radial:true,panes:[projectedPane(aperture,sun,SHAFT.treeFloor+.072)],sunDirection:sun,dustStrength:.060,groundStrength:.55,tint:0xffe6c6,name:'AEGIS / lumière poussiéreuse du puits'});
  const focus=new T.SpotLight(0xffd3ac,0,25,.44,.82,1.78);
- focus.name='AEGIS / lumière sur le cerisier';focus.position.set(cx,throat-.24,cz);focus.target.position.set(cx-.33,SHAFT.treeFloor+.8,cz+.16);
+ focus.name='AEGIS / lumière sur le cerisier';focus.position.set(cx,throat-.24,cz);
+ const t=(focus.position.y-SHAFT.treeFloor-.8)/sun[1];
+ focus.target.position.set(cx-sun[0]*t,SHAFT.treeFloor+.8,cz-sun[2]*t);
  atmosphere.add(focus,focus.target);
 
  // Gold wash on the rock-side pillars and skirt strips below two galleries.

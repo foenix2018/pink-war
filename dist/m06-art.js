@@ -19,7 +19,7 @@ import {createObjectiveStation} from './physical-objectives.js';
 import {installWallFinish} from './architecture-finish.js';
 import {createCargoContainer} from './m03-industrial-models.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js?v=massifs-campagne-1';
-import {mountDaylightBays,planFoundryDaylight} from './campaign-aperture-daylight.js';
+import {directionToSun,mountDaylightBays,planFoundryDaylight} from './campaign-aperture-daylight.js';
 import {createPhotoResponse} from './world-material-response.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
@@ -626,7 +626,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     root, M, sun, openPortal,dispose(){daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return Promise.all([photo.ready,modelsReady]);},
     build(obstacles) {
       daylight?.dispose();
-      const sunDirection=sun.position.toArray();
+      const sunDirection=directionToSun(sun);
       daylight=mountDaylightBays(T,root,planFoundryDaylight(AREAS,m06RoofSpans,sunDirection,obstacles),{low,sunDirection,dustStrength:.098,groundStrength:.96,name:'M06 · soleil dans la halle',radius:33,maxActive:low?2:3});
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s6-'));
       const rooms=midChapterSpaces();

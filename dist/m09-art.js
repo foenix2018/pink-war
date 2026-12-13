@@ -1,4 +1,4 @@
-import {mountDaylightBays,planGardenDaylight} from './campaign-aperture-daylight.js';
+import {directionToSun,mountDaylightBays,planGardenDaylight} from './campaign-aperture-daylight.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {attachGardenRoomObjects} from './m09-room-objects.js';
 import {buildCollisions as gardenFurnitureSolids} from './m09-layout.js';
@@ -68,7 +68,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
  const partner=reunion?createHeroPartnerActor(T,scene,{characterId,low,meeting}):null;
  const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const sun=new T.DirectionalLight(0xffd5bd,2.35);sun.position.set(170,210,-150);scene.add(sun);
- const gardenSun=sun.position.toArray();
+ const gardenSun=directionToSun(sun);
  const daylight=mountDaylightBays(T,root,planGardenDaylight(DATA.platforms,gardenSun,gardenFurnitureSolids()),{low,sunDirection:gardenSun,dustStrength:.070,groundStrength:.75,name:'M09 · soleil sous les dômes cultivés',radius:28,maxActive:low?2:3});
  const fill=new T.DirectionalLight(0xa3bdeb,.95);fill.position.set(-100,65,180);scene.add(fill);
  const ambient=new T.HemisphereLight(0xced6f0,0x46534c,1.32);scene.add(ambient);

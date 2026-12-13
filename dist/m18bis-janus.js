@@ -4,7 +4,7 @@ import {metricUvs} from './m19bis-front-materials.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
 import {ARCHIVES,JANUS,janusWalls,SOLIDS} from './m18bis-layout.js';
 
-export async function buildJanus18Bis(T,root,{compact,sunDirection=[6,12,10]}) {
+export async function buildJanus18Bis(T,root,{compact,sunDirection=[5,12,23]}) {
  const group=new T.Group();group.name='18 bis / atelier de métrologie JANUS';root.add(group);
  const kit=new Assembly(),{x,z,zFront,zBack,xLeft,xRight}=JANUS;
  const m=(color,roughness=.76,metalness=.1)=>new T.MeshStandardMaterial({color,roughness,metalness});
