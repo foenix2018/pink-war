@@ -12,12 +12,12 @@ h1{font-size:clamp(15px,2.5vw,22px);margin:3px 0;letter-spacing:.08em}header sma
 #message{position:fixed;bottom:120px;left:15px;font-size:10px;color:#d2e5fa;pointer-events:none}
 @media(max-width:640px){header{top:8px;left:8px;padding:8px 10px}#stats{top:9px;right:8px;padding:6px;font-size:9px;max-width:125px}#panel{padding:8px;gap:6px}#panel label{flex:1 1 190px;justify-content:center}#panel input{width:90px}#panel select,#panel button{padding:7px 9px;font-size:10px}#message{bottom:155px}}
 </style></head><body><canvas id="view"></canvas>
-<header><small>LABORATOIRE · AUCUNE PUBLICATION</small><h1>DÉSACTIVATION DES MACHINES</h1><small>COURTS-CIRCUITS · FUMÉE · CHUTE · EXPLOSION</small></header>
+<header><small>LABORATOIRE · AUCUNE PUBLICATION</small><h1>EXPLOSIONS</h1><small>COURTS-CIRCUITS · FUMÉE · CHUTE · EXPLOSION</small></header>
 <div id="stats">Initialisation WebGPU / WebGL…</div>
 <div id="message">Tourner la caméra avec le doigt · Étincelles ancrées sur le modèle réel</div>
 <nav id="panel" aria-label="Contrôles du laboratoire">
-<label>ROBOT <select id="robot"><option value="seer">REC-01 · Reconnaissance</option><option value="brute">BR-11 · Brute</option><option value="bulwark">R-11 · Rempart</option></select></label>
+<label>SOURCE <select id="robot"><option value="probe">Sonde</option><option value="seer" selected>REC-01 · Reconnaissance</option><option value="brute">BR-11 · Brute</option><option value="bulwark">R-11 · Rempart</option><option value="launcher">SILEX · 5,5 m</option><option value="charge">Impulsion · 7,5 m</option></select></label>
 <label>DÉGÂTS <input id="damage" aria-label="Pourcentage de dégâts" type="range" min="0" max="99" step="1" value="78"><span id="health">22 PV</span></label>
 <button id="destroy" type="button">DÉSACTIVER</button><button id="restart" type="button">RECOMMENCER</button><button id="sound" type="button" aria-pressed="true">SON ACTIVÉ</button>
 </nav>
-<script type="module" src="./enemy-destruction-lab.js?v=20261101-shutdown-audio"></script></body></html>
+<script type="module" src="./enemy-destruction-lab.js?v=blast-1"></script></body></html>

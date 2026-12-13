@@ -1,3 +1,4 @@
+import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createCheckpointBeacon} from './checkpoint-beacon.js';
 import {createProjectedShieldFX} from './projected-shield-fx.js';
@@ -123,10 +124,23 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
     const core=new T.Mesh(lensGeometry,coreMaterial);core.position.y=.108;core.scale.y=.7;g.add(core);g.userData.core=core;
     scene.add(g); flying.set(id, g); return g;
   };
+  const right=new T.Vector3(1,0,0),orientation=new T.Quaternion();
+  const blastAudio=createRobotShutdownAudio({
+    getContext:audio,getListener:()=>listener()||getGame()?.player,
+    getYaw:()=>{
+      if(!camera)return 0;
+      right.set(1,0,0).applyQuaternion(camera.getWorldQuaternion(orientation));
+      return Math.atan2(-right.z,right.x);
+    },maxVoices:low?2:4
+  });
   const blast=at=>{
     const game=getGame();
     const groundY=game?.surfaceHeight?.(at.x,at.z,game.time,at.y+.1);
-    explosion.spawn({...at,groundY});
+    const fx=explosion.spawn({...at,groundY});
+    const ctx=audio();
+    if(ctx?.state!=='running')return;
+    if(ctx.decodeAudioData)blastAudio.play('blast',{...at,radius:fx.radius,form:'grenade'});
+    else play('charge-blast',distanceGain(at)); // Legacy contexts without sample decoding only.
   };
 
   // Short synthesised cues, filtered and kept quiet under the weapons.
@@ -197,7 +211,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         case 'melee': play(event.hit ? 'melee-hit' : 'melee'); haptic(event.hit ? 'parry' : 'weapon'); break;
         case 'charge-throw': play('charge-throw'); haptic('reload'); break;
         case 'charge-bounce': play('charge-bounce', Math.min(1, event.speed / 7) * distanceGain(event)); break;
-        case 'charge-blast': play('charge-blast', distanceGain(event) * (event.kind==='launcher'?1.25:1.6)); blast(event); haptic('damage'); break;
+        case 'charge-blast': blast(event); haptic('damage'); break;
         case 'charge-gain': play('charge-gain'); break;
       }
     },
@@ -222,6 +236,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         g.userData.core.visible = Math.floor(game.time * rate) % 2 === 0;
       }
       for (const [id, g] of flying) if (!live.has(id)) { scene.remove(g); flying.delete(id); }
+      blastAudio.sync();
       explosion.update(dt);
     },
     shadowStats(){return shadowCoverage.stats();},
@@ -237,7 +252,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
       checkpoint?.dispose();shadowCoverage.dispose();
       hitFeedback?.dispose();
       for (const g of flying.values()) scene.remove(g); flying.clear();
-      explosion.dispose();
+      blastAudio.dispose();explosion.dispose();
       for(const item of [bodyGeometry,lugGeometry,headGeometry,flangeGeometry,collarGeometry,leverGeometry,leverTipGeometry,pinGeometry,ringGeometry,bandGeometry,lensGeometry,bodyMaterial,lugMaterial,steelMaterial,darkMaterial,rimMaterial,coreMaterial])item.dispose();
     }
   };

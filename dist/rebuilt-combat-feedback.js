@@ -29,11 +29,11 @@ export function createRebuiltCombatFeedback(T,scene,camera,hero,{low=false,getCo
    if(e.type==='charge-blast'&&[e.x,e.y,e.z].every(Number.isFinite)){
     grenades??=createGrenadeExplosionV4(T,scene,{camera,maxBlasts:low?2:4,quality:low?'low':'normal'});
     grenades.spawn({...e,groundY:robotFallGround(game,e.x,e.y,e.z)});
-    audio.play('blast',{...e,form:'brute'});
+    audio.play('blast',{...e,form:'grenade'});
    }
   },
-  update(game,dt){if(game)effects.update(game,dt,camera);robots?.update(dt);grenades?.update(dt);},
-  resetTrails(){effects.reset();},
+  update(game,dt){audio.sync();if(game)effects.update(game,dt,camera);robots?.update(dt);grenades?.update(dt);},
+  resetTrails(){effects.reset();audio.stop();},
   stats(){return {...effects.stats(),robots:robots?.stats(),grenades:grenades?.stats()};}
  };
 }

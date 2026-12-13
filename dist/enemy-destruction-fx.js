@@ -1,6 +1,7 @@
+import {chassisRadius} from './explosion-profile.js';
 // Pink Wars — shared robot damage/destruction visual system (GPU instancing).
 // Active robots smoke progressively as their hull is damaged. A destroyed robot is
-// hit hard: impact flash, shock ring, sparks and torn plating thrown along the shot,
+// hit hard: impact flash, ground glow, sparks and torn plating thrown along the shot,
 // the chassis knocked off its feet and slammed down in about half a second, then a
 // detonation that leaves a scorch mark. No slow power-down.
 // No combat damage is applied here: gameplay keeps ownership of kills & scoring.
@@ -100,37 +101,42 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
  const arcMat=new T.MeshBasicMaterial({color:0xc2eeff,transparent:true,opacity:.97,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
  const smoke=new T.InstancedMesh(puffGeo,puffMat,budget),sparks=new T.InstancedMesh(sparkGeo,sparkMat,budget),
    arcs=new T.InstancedMesh(arcGeo,arcMat,budget);
- // Kill burst pools: flash and shock ring (additive billboards), torn plating, scorch marks.
- const ringTex=(()=>{
+ // Kill burst pools: flash and ground glow (additive billboards), torn plating, scorch marks.
+ const glowTex=(()=>{
   const n=64,d=new Uint8Array(n*n*4);
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-   const r=Math.hypot(x-n*.5,y-n*.5)/(n*.5),a=clamp01(1-Math.abs(r-.82)/.14),off=(y*n+x)*4;
-   d[off]=255;d[off+1]=236;d[off+2]=205;d[off+3]=Math.floor(255*a*a);
+   const r=Math.hypot(x-n*.5,y-n*.5)/(n*.5),a=clamp01(1-r),off=(y*n+x)*4;
+   d[off]=255;d[off+1]=168;d[off+2]=70;d[off+3]=Math.floor(255*a*a);
   }
   const t=new T.DataTexture(d,n,n,T.RGBAFormat);t.minFilter=T.LinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;
  })();
- const burstBudget=low?64:200,chunkGeo=new T.BoxGeometry(.13,.05,.19);
+ const burstBudget=low?64:200,chunkGeo=new T.BufferGeometry();
+ // Bent panel, chipped corner and folded lip. Flat normals read as different facets mid-flight.
+ const corners=[[-.077,.01,-.09],[.042,.02,-.08],[.071,0,-.045],[.065,-.01,.082],[-.045,.012,.097],[-.065,-.025,.082],[.055,-.05,.072]];
+ const indices=[0,1,2,0,2,4,2,3,4,4,3,5,5,3,6];
+ chunkGeo.setAttribute('position',new T.Float32BufferAttribute(indices.flatMap(i=>corners[i]),3));
+ chunkGeo.computeVertexNormals();
  const flashMat=new T.MeshBasicMaterial({map:smokeTex,color:0xffe2b0,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,toneMapped:false});
- const ringMat=new T.MeshBasicMaterial({map:ringTex,color:0xffc890,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,toneMapped:false});
- const chunkMat=new T.MeshBasicMaterial({color:0x39424d,toneMapped:false});
+ const glowMat=new T.MeshBasicMaterial({map:glowTex,color:0xffc890,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+ const chunkMat=new T.MeshStandardMaterial({color:0x71777e,metalness:.45,roughness:.55,side:T.DoubleSide,flatShading:true});
  const scorchMat=new T.MeshBasicMaterial({map:smokeTex,color:0x050608,transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide,toneMapped:false});
- const flashes=new T.InstancedMesh(puffGeo,flashMat,burstBudget),rings=new T.InstancedMesh(puffGeo,ringMat,burstBudget),
+ const flashes=new T.InstancedMesh(puffGeo,flashMat,burstBudget),glows=new T.InstancedMesh(puffGeo,glowMat,burstBudget),
    chunks=new T.InstancedMesh(chunkGeo,chunkMat,burstBudget),scorches=new T.InstancedMesh(puffGeo,scorchMat,low?6:12);
- for(const mesh of [scorches,chunks,rings,flashes]){mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh);}
- scorches.renderOrder=2;rings.renderOrder=9;flashes.renderOrder=10;
+ for(const mesh of [scorches,chunks,glows,flashes]){mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh);}
+ scorches.renderOrder=2;glows.renderOrder=9;flashes.renderOrder=10;
  const burst=[],flatAxis=new T.Vector3(1,0,0);
  function push(kind,x,y,z,size,life,xv=0,yv=0,zv=0,floor=0,impact=null){
   const cap=kind==='scorch'?(low?6:12):burstBudget;
   if(burst.filter(b=>b.kind===kind).length>=cap){const i=burst.findIndex(b=>b.kind===kind);if(i>=0)burst.splice(i,1);}
   burst.push({kind,x,y,z,size,life,age:0,xv,yv,zv,floor,impact,angle:rnd()*Math.PI*2,spin:(rnd()-.5)*18});
  }
- // Everything that leaves the chassis at once: flash, ring, sparks and plating thrown along (dx,dz).
+ // Everything that leaves the chassis at once: flash, glow, sparks and plating thrown along (dx,dz).
  function rupture(x,y,z,floor,dx,dz,power=1,count=10,impact=null){
-  push('flash',x,y,z,2.1*power,.11);if(Number.isFinite(floor))push('ring',x,floor+.04,z,3.4*power,.32);
+  push('flash',x,y,z,2.1*power,.11);if(Number.isFinite(floor))push('glow',x,floor+.04,z,6*power,.32);
   const n=low?Math.ceil(count*.55):count;
   for(let i=0;i<n;i++){
-   const a=rnd()*Math.PI*2,side=1.6+rnd()*3.4,along=2.5+rnd()*5.5;
-   push('chunk',x+(rnd()-.5)*.4,y+(rnd()-.3)*.7,z+(rnd()-.5)*.4,.7+rnd()*1.3,1.5+rnd()*.9,
+   const a=rnd()*Math.PI*2,side=(1.6+rnd()*3.4)*Math.sqrt(power),along=2.5+rnd()*5.5;
+   push('chunk',x+(rnd()-.5)*.4,y+(rnd()-.3)*.7,z+(rnd()-.5)*.4,(.62+rnd()*1.08)*Math.sqrt(power),1.5+rnd()*.9,
      dx*along+Math.cos(a)*side,2.2+rnd()*4.6,dz*along+Math.sin(a)*side,floor,impact);
   }
   for(let i=0;i<(low?6:14);i++){
@@ -221,7 +227,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   if(!model)return;
   if(id!==null){timers.delete(id);soundFaultAt.delete(id);}
   const p=model.position,kb=robotKnockback(form),record={
-   model,form,age:0,duration:robotDeathDuration(form),
+   model,form,radius:chassisRadius(form,model.scale),age:0,duration:robotDeathDuration(form),
    x:Number.isFinite(x)?x:p.x,z:Number.isFinite(z)?z:p.z,
    y:Number.isFinite(groundY)?groundY:tracksSurface?surfaceAt(p.x,p.z,p.y):p.y,
    startY:p.y,initialX:model.rotation.x,initialZ:model.rotation.z,
@@ -242,21 +248,25 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   deaths.push(record);
   electricBurst({form,x:record.x,z:record.z,elevation:record.startY,yaw:model.rotation.y||0},low?5:9,.12,model);
   const heavy=form==='sentinel'||form==='brute'||form==='bulwark';
-  rupture(record.x,record.startY+(form==='probe'?.3:heavy?1.5:1.15),record.z,record.y,dx,dz,heavy?1.35:form==='probe'?.75:1,kb.chunks);
+  rupture(record.x,record.startY+(form==='probe'?.3:heavy?1.5:1.15),record.z,record.y,dx,dz,record.radius/3.8,kb.chunks);
   while(deaths.length>limit){
    const old=deaths.shift();scene.remove(old.model);
   }
  }
  // Scripted mission props keep their authored collapse; add the same falling debris and audio
  // without replacing that model or owning its visibility.
+ function detonate(id,form,x,y,z,groundY,radius){
+  const source={id,form,x,y,z,groundY,radius};
+  explosions.spawn(source);
+  sound('blast',source);
+ }
  function burstAt(event,groundY){
   const {x,y,z,form='synth'}=event;
   if(![x,y,z].every(Number.isFinite))return false;
   const floor=Number.isFinite(groundY)?Math.min(y,groundY):y;
-  const kb=robotKnockback(form),heavy=robotFailureCategory(form)==='SENTINEL'||robotFailureCategory(form)==='BRUTE';
-  rupture(x,y,z,floor,0,0,heavy?1.35:1,kb.chunks);
-  explosions.spawn({x,y,z,groundY:floor,radius:heavy?2.45:1.55});
-  sound('blast',{id:event.id,x,y,z,form});
+  const kb=robotKnockback(form),radius=chassisRadius(form,event.scale);
+  rupture(x,y,z,floor,0,0,radius/3.8,kb.chunks);
+  detonate(event.id,form,x,y,z,floor,radius);
   return true;
  }
  function update(dt=0){
@@ -277,7 +287,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    if(Number.isFinite(d.y)&&height<=d.y){
     height=d.y;
     if(!d.landed){
-     d.landed=true;push('ring',d.x,d.y+.04,d.z,1.8,.22);
+     d.landed=true;push('glow',d.x,d.y+.04,d.z,1.8,.14);
      for(let n=0;n<(low?2:5);n++)emit('spark',d.x,d.y+.15,d.z,.09);
     }
     d.vy=0;
@@ -303,9 +313,8 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    }else{
     electricBurst(origin,low?8:16,.17,d.model);
     powerEyes(d.model,.035);
-    const size=d.form==='sentinel'?7.2:['brute','bulwark'].includes(d.form)?5.0:flying?3.0:3.8;
-    explosions.spawn({x:d.x,y:d.y+.7,z:d.z,radius:size});
-    sound('blast',{id:d.seed,x:d.x,y:d.y+.7,z:d.z,form:d.form});
+    const size=d.radius;
+    detonate(d.seed,d.form,d.x,d.y+size*.16,d.z,d.y,size);
     rupture(d.x,d.y+.5,d.z,d.y,d.dx*.3,d.dz*.3,size/3.8,Math.round(robotKnockback(d.form).chunks*.8),{id:d.seed,form:d.form,hits:0,nextAt:0});
     push('scorch',d.x,d.y+.03,d.z,size*.62,9);
     for(let n=0;n<(low?5:11);n++)emit('spark',d.x,d.y+.7,d.z,.12);
@@ -346,13 +355,13 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
     }
     b.y=b.floor+.03;if(Math.abs(b.yv)>1.2){b.yv=-b.yv*.34;b.xv*=.55;b.zv*=.55;b.spin*=.5;}else{b.yv=0;b.xv*=.8;b.zv*=.8;b.spin=0;}}
   }
-  for(const [type,mesh] of [['flash',flashes],['ring',rings],['chunk',chunks],['scorch',scorches]]){
+  for(const [type,mesh] of [['flash',flashes],['glow',glows],['chunk',chunks],['scorch',scorches]]){
    let k=0;
    for(const b of burst){
     if(b.kind!==type)continue;
     const u=b.age/b.life;pos.set(b.x,b.y,b.z);
     if(type==='flash'){sc.setScalar(Math.max(.0001,b.size*(.55+u*.9)*(1-u*u)));if(camera)rotation.copy(camera.quaternion);else rotation.identity();}
-    else if(type==='ring'){sc.setScalar(Math.max(.0001,b.size*(.25+.75*(1-(1-u)*(1-u)))*(1-u*.25)));rotation.setFromAxisAngle(flatAxis,-Math.PI/2);if(u>.6)sc.setScalar(Math.max(.0001,b.size*(1-(u-.6)*.6)));}
+    else if(type==='glow'){sc.setScalar(Math.max(.0001,b.size*(1-u*u)));rotation.setFromAxisAngle(flatAxis,-Math.PI/2);}
     else if(type==='scorch'){sc.setScalar(Math.max(.0001,b.size*Math.min(1,u*40)*(u>.75?(1-u)*4:1)));rotation.setFromAxisAngle(flatAxis,-Math.PI/2);}
     else{sc.setScalar(Math.max(.0001,b.size*(u>.8?(1-u)*5:1)));tiltAxis.set(Math.sin(b.angle*.7),.4,Math.cos(b.angle*.7));tiltAxis.normalize?.();rotation.setFromAxisAngle(tiltAxis,b.angle);}
     matrix.compose(pos,rotation,sc);mesh.setMatrixAt(k++,matrix);
@@ -363,14 +372,14 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
  }
  function reset(){
   for(const d of deaths)scene.remove(d.model);deaths.length=0;
-  timers.clear();soundFaultAt.clear();particles.length=0;burst.length=0;smoke.count=sparks.count=arcs.count=0;flashes.count=rings.count=chunks.count=scorches.count=0;elapsed=0;
+  timers.clear();soundFaultAt.clear();particles.length=0;burst.length=0;smoke.count=sparks.count=arcs.count=0;flashes.count=glows.count=chunks.count=scorches.count=0;elapsed=0;
   explosions.dispose();explosions=createGrenadeExplosionV4(T,scene,blastOptions);
  }
  function dispose(){
   for(const d of deaths)scene.remove(d.model);deaths.length=0;timers.clear();soundFaultAt.clear();particles.length=0;
   explosions.dispose();
-  for(const m of [smoke,sparks,arcs,flashes,rings,chunks,scorches])scene.remove(m);burst.length=0;
-  chunkGeo.dispose();flashMat.dispose();ringMat.dispose();chunkMat.dispose();scorchMat.dispose();ringTex.dispose();
+  for(const m of [smoke,sparks,arcs,flashes,glows,chunks,scorches])scene.remove(m);burst.length=0;
+  chunkGeo.dispose();flashMat.dispose();glowMat.dispose();chunkMat.dispose();scorchMat.dispose();glowTex.dispose();
   puffGeo.dispose();sparkGeo.dispose();arcGeo.dispose();puffMat.dispose();sparkMat.dispose();arcMat.dispose();smokeTex.dispose();
  }
  return {mark,kill,burstAt,update,reset,dispose,setSoundHandler:handler=>{soundHandler=typeof handler==='function'?handler:null;},stats:()=>({damagedParticles:particles.length,electricArcs:particles.filter(p=>p.kind==='arc').length,falling:deaths.length,burst:burst.length,chunks:burst.filter(b=>b.kind==='chunk').length,explosions:explosions.stats().active})};

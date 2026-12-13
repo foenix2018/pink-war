@@ -179,7 +179,7 @@ async function boot(){
  const armor=createArmorFeedback({T,scene,camera,renderer,getGame:()=>game,getModel:()=>rig?.model,getWeapon:()=>gun,
   getLeftController:()=>xr.entries.find(e=>e.source?.handedness==='left'&&e.tracked)?.mount,
   canControl:()=>ready&&!paused&&!finished,low:p.phone||p.artQuality==='low',listener:()=>game.player,
-  accent:characterId==='lylu'?0x80baff:0xef91b4,audio:()=>audio?.state==='running'?audio:null,haptic:kind=>xr.haptic(kind)});
+  accent:characterId==='lylu'?0x80baff:0xef91b4,audio:()=>audioEnabled&&audio?.state==='running'?audio:null,haptic:kind=>xr.haptic(kind)});
  function begin(resume=false){
   game.mode='campaign';game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:19});game.enableProjectedShields();
   if(!resume)saveM19Checkpoint(characterId,{});

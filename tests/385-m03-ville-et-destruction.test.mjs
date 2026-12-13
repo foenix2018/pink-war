@@ -36,12 +36,12 @@ test('a destroyed machine is thrown, slammed and blown up in well under a second
  const fx=createEnemyDestructionFX(T,scene,{camera,onSound:k=>sounds.push(k)});
  const model=new T.Group();model.position.set(0,0,0);scene.add(model);
  fx.kill(model,{id:1,form:'stalker',x:0,z:0,groundY:0});
- assert.equal(sounds[0],'rupture','the kill opens on a hard crack, not a power-down');assert.ok(fx.stats().chunks>=8,'plating torn off at once');
+ assert.deepEqual(sounds,[],'the chassis tears before the single landing detonation');assert.ok(fx.stats().chunks>=8,'plating torn off at once');
  for(let i=0;i<6;i++)fx.update(.05);
  assert.ok(model.position.z<-.5,'knocked away from the shooter: '+model.position.z);assert.ok(Math.abs(model.rotation.x)>.9,'already on its back');
  for(let i=0;i<8;i++)fx.update(.05);
- assert.equal(fx.stats().falling,0);assert.equal(model.parent,null);assert.ok(fx.stats().explosions>0);assert.equal(sounds.filter(k=>k==='rupture').length,2);
- for(let i=0;i<80;i++)fx.update(.05);assert.ok(fx.stats().burst>=1,'the scorch mark stays for a while');
+ assert.equal(fx.stats().falling,0);assert.equal(model.parent,null);assert.ok(fx.stats().explosions>0);assert.equal(sounds[0],'blast');assert.equal(sounds.filter(k=>k==='blast').length,1);
+ for(let i=0;i<80;i++)fx.update(.05);assert.equal(sounds.filter(k=>k==='blast').length,1);assert.ok(sounds.slice(1).every(k=>k==='debris'));assert.ok(fx.stats().burst>=1,'the scorch mark stays for a while');
  fx.reset();assert.equal(fx.stats().burst,0);fx.dispose();
 });
 

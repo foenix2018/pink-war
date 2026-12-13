@@ -7,9 +7,11 @@ test('iPhone grenade button uses existing charge stock, fires once via click and
  const hud=read('combat-hud.js'),game=read('game.js'),appearance=read('hud-appearance.js');
  assert.match(hud,/grenadeButton\.dataset\.hudAction='grenade'/);
  assert.match(hud,/touchActionLayer\.append\(meleeButton,crouchButton,grenadeButton\)/);
- assert.match(hud,/kind==='grenade'\)\{if\(\(Number\(currentGame\?\.charges\)\|\|0\)>0\)onAction\?\.\('charge'\)/);
- assert.match(hud,/grenadeButton\.disabled=!active\|\|s\.charges<=0/);
- assert.match(hud,/\.pw-hud-grenade-count'\)\.textContent=String\(s\.charges\)/);
+ assert.match(hud,/kind==='grenade'\)\{if\(canLaunch\(\)\)onAction\?\.\('charge'\)/);
+ assert.match(hud,/return \(Number\(g\.charges\)\|\|0\)>0&&time>=\(Number\(g\.chargeReadyAt\)\|\|0\)/);
+ assert.match(hud,/can=canLaunch\(\)/);
+ assert.match(hud,/grenadeButton\.disabled=!active\|\|!can/);
+ assert.match(hud,/\.pw-hud-grenade-count'\)\.textContent=s\.launcher40\?\(ready\?'40':String\(s\.launcherRemaining\)\):String\(s\.charges\)/);
  assert.match(game,/kind==='charge'\)chargeQueued=true/);
  assert.match(appearance,/grenade:'<path/);
 });

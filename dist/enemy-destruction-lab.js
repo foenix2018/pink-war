@@ -1,3 +1,6 @@
+import {createArmorFeedback} from './armor-feedback.js';
+import {CHARGE_RADIUS} from './armor-combat.js';
+import {GROZA_GRENADE} from './game-logic.js';
 import {rendererLabel} from './renderer-policy.js';
 // Pink Wars: actual RECO1, Brute V3 and Rempart combat models.
  // Interactive calibration page; never imported by the public game.
@@ -10,17 +13,18 @@ import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('view'),status=$('stats'),select=$('robot'),health=$('health'),slider=$('damage');
-let renderer,engine,fx,robot=null,entity=null,dead=false,last=0,time=0,yaw=.48,pitch=.12,drag=null,labAudioCtx=null,labMuted=false;
+let renderer,engine,fx,grenades,robot=null,entity=null,dead=false,last=0,time=0,yaw=.48,pitch=.12,drag=null,labAudioCtx=null,labMuted=false;
 function unlockLabAudio(){
  if(labMuted)return;
  try{
   const Context=window.AudioContext||window.webkitAudioContext;
   if(!Context)return;
   labAudioCtx ||=new Context();
+  void shutdownAudio.preload(labAudioCtx);
   labAudioCtx.resume?.().catch?.(()=>{});
  }catch(error){console.warn('Audio indisponible sur cet appareil',error);}
 }
-const shutdownAudio=createRobotShutdownAudio({getContext:()=>!labMuted&&labAudioCtx?.state!=='closed'?labAudioCtx:null,getListener:()=>({x:0,z:4,elevation:0}),getYaw:()=>0});
+const shutdownAudio=createRobotShutdownAudio({getContext:()=>!labMuted&&labAudioCtx?.state!=='closed'?labAudioCtx:null,getListener:()=>camera.position,getYaw:()=>yaw});
 function setLabMute(muted){
  labMuted=!!muted;if(labMuted)shutdownAudio.stop();
  $('sound').textContent=labMuted?'SON DÉSACTIVÉ':'SON ACTIVÉ';
@@ -38,13 +42,25 @@ const floor=new T.Mesh(new T.CylinderGeometry(3,3,.25,44),mk(0x3e414f,.66,.45));
 const ringMat=new T.MeshBasicMaterial({color:0xff7cb5,toneMapped:false});
 const ring=new T.Mesh(new T.TorusGeometry(2.62,.025,8,64),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=-.074;scene.add(ring);
 const grid=new T.GridHelper(22,22,0x516078,0x343f50);grid.position.y=-.085;scene.add(grid);
-function pointCamera(){const target=robot?.userData?.form==='brute'?1.30:1.08;
- camera.position.set(5*Math.sin(yaw)*Math.cos(pitch),target+2.2*Math.sin(pitch)+1.7,5*Math.cos(yaw)*Math.cos(pitch));
+const isCharge=()=>['launcher','charge'].includes(select.value);
+function pointCamera(){const target=select.value==='brute'?1.30:1.08;
+ const distance=isCharge()?9:6;
+ camera.position.set(distance*Math.sin(yaw)*Math.cos(pitch),target+2.2*Math.sin(pitch)+1.7,distance*Math.cos(yaw)*Math.cos(pitch));
  camera.lookAt(0,target,0);
 }
 function makeRobot(){
  if(robot){scene.remove(robot);robot=null;}
  fx?.reset();shutdownAudio.stop();
+ grenades?.dispose();grenades=null;
+ entity=null;dead=false;time=0;
+ slider.disabled=isCharge();
+ $('destroy').textContent=isCharge()?'DÉCLENCHER':'DÉSACTIVER';
+ if(isCharge()){
+  health.textContent=(select.value==='charge'?CHARGE_RADIUS:GROZA_GRENADE.radius)+' m';
+  grenades=createArmorFeedback({T,scene,camera,low:navigator.maxTouchPoints>1,
+   audio:()=>labMuted?null:labAudioCtx,listener:()=>camera.position});
+  return;
+ }
  const form=select.value,quality=/iPhone|OculusBrowser|Quest|Android/i.test(navigator.userAgent)?'low':'high';
  robot=engine.create(false,true,form);
  robot.position.set(0,0,0);robot.rotation.y=Math.PI*.20;
@@ -57,7 +73,13 @@ function applyDamage(){if(!entity||dead)return;entity.hp=100-Number(slider.value
 select.onchange=makeRobot;slider.oninput=applyDamage;
 $('restart').onclick=()=>{unlockLabAudio();slider.value='78';makeRobot()};
 $('destroy').onclick=()=>{
- unlockLabAudio();if(!robot||!entity||dead)return;
+ unlockLabAudio();
+ if(grenades){
+  const launcher=select.value==='launcher';
+  grenades.handle({type:'charge-blast',kind:launcher?'launcher':'charge',x:0,y:.06,z:0,radius:launcher?GROZA_GRENADE.radius:CHARGE_RADIUS});
+  return;
+ }
+ if(!robot||!entity||dead)return;
  dead=true;health.textContent='0 PV';
  fx.kill(robot,{id:entity.id,form:entity.form,x:0,z:0,groundY:0});
  entity=null;robot=null; // destruction FX owns rig until its final explosion.
@@ -81,10 +103,11 @@ function frame(now){
   robot.userData.animate?.(time,0,false,entity,time);
   fx.mark(entity,robot,dt);
  }
- fx.update(dt);
+ fx.update(dt);grenades?.update(null,dt);
  if(Math.floor(time*4)!==Math.floor((time-dt)*4)){
   const stats=fx.stats();
-  status.textContent=(rendererLabel(renderer).toUpperCase())+' · '+(robotFailureCategory(entity?.form||select.value))+
+  if(grenades)status.textContent=rendererLabel(renderer)+' · '+health.textContent;
+  else status.textContent=(rendererLabel(renderer).toUpperCase())+' · '+(robotFailureCategory(entity?.form||select.value))+
    '\nPV '+(entity?.hp??0)+' / 100\nÉTINCELLES '+stats.electricArcs+
    '\nPARTICULES '+stats.damagedParticles+'\nCHUTES '+stats.falling+
    '\nEXPLOSIONS '+stats.explosions;

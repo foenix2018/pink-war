@@ -1,4 +1,5 @@
-// Sample-only machine foley, with credits in audio/cc0-mechanical and audio/combat.
+import {chassisRadius,explosionProfile} from './explosion-profile.js';
+// Sample-only machine foley, with credits in audio/cc0-mechanical, audio/combat and audio/blast.
 export function robotShutdownPitch(form='stalker'){
  if(['brute','sentinel','se04','bastion'].includes(form))return {base:92,fall:36,body:1.3};
  if(form==='bulwark')return {base:135,fall:48,body:1.12};
@@ -10,7 +11,7 @@ const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 export function robotShutdownSpatial(source={},listener=null,yaw=0){
  if(!listener)return {gain:1,pan:0,distance:0};
  const dx=(Number(source.x)||0)-(Number(listener.x)||0),dz=(Number(source.z)||0)-(Number(listener.z)||0);
- const dy=(Number(source.y)||0)-((Number(listener.elevation)||0)+1.5);
+ const dy=(Number(source.y)||0)-(Number.isFinite(listener.y)?listener.y:(Number(listener.elevation)||0)+1.5);
  const distance=Math.hypot(dx,dy,dz);
  const pan=clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,distance),-.88,.88);
  return {gain:clamp(Math.pow(1+distance/12,-1.45),0,1),pan,distance};
@@ -19,7 +20,9 @@ export function robotShutdownSpatial(source={},listener=null,yaw=0){
 export const ROBOT_SAMPLES=Object.freeze({
  relayA:'./audio/cc0-mechanical/contact-ferme-a.wav',
  relayB:'./audio/cc0-mechanical/contact-ferme-b.wav',
- blast:'./audio/combat/shotgun-body.wav',
+ blast:'./audio/blast/Explode2.mp3',
+ compact:'./audio/blast/Explode1.mp3',
+ rubble:'./audio/blast/Debris.mp3',
  heavy:'./audio/combat/metal-heavy.wav',
  medium:'./audio/combat/metal-medium.wav',
  light:'./audio/combat/metal-light.wav'
@@ -35,14 +38,18 @@ export function loadRobotSamples(ctx,fetcher=globalThis.fetch){
  })).then(entries=>{const bank=Object.fromEntries(entries);cache.set(ctx,bank);return bank;}).finally(()=>pending.delete(ctx));
  pending.set(ctx,task);return task;
 }
-export function robotSamplePlan(kind,form='stalker',variant=0){
+export function robotSamplePlan(kind,form='stalker',variant=0,radius=chassisRadius(form)){
  const heavy=robotShutdownPitch(form).body>=1.1,flying=form==='probe',rate=heavy?.87:flying?1.13:1;
  const relay=variant%2?'relayA':'relayB',body=heavy?'heavy':flying||form==='sensor'?'light':'medium';
  switch(kind){
-  case 'blast':return [
-   {key:'blast',rate:heavy?.73:flying?1.09:.90,gain:heavy?.84:flying?.55:.71,duration:heavy?.42:.30,delay:0,cutoff:heavy?1700:2350},
-   {key:body,rate,gain:heavy?.40:.29,duration:.10,delay:.007,cutoff:2800}
-  ];
+  case 'blast':{
+   const p=explosionProfile(radius),grenade=form==='grenade',speed=p.rate*(1+[0,.033,-.027,.014][variant%4]);
+   return [
+    {key:p.radius<4?'compact':'blast',rate:speed,gain:p.gain,duration:p.duration,delay:0,cutoff:4900-p.power*1450},
+    {key:grenade?'rubble':body,rate:speed*.93,gain:grenade?.42:.34,duration:grenade?p.duration*.83:.19,
+     delay:grenade?.085:.018,cutoff:3800}
+   ];
+  }
   case 'debris':return [{key:heavy&&variant%3===0?'medium':'light',rate:(heavy?.82:flying?1.16:1)+(variant%3)*.10,gain:heavy?.63:.54,duration:.115,delay:0,cutoff:heavy?2950:4100}];
   case 'fault':case 'glitch':return [{key:relay,rate,gain:.20,duration:.085,delay:0,cutoff:2500}];
   default:return [];
@@ -52,11 +59,18 @@ export function createRobotShutdownAudio({getContext=()=>null,getListener=()=>nu
  const voices=new Set();let disposed=false,played=0,variant=0;
  function finish(v){if(v.closed)return;v.closed=true;voices.delete(v);for(const n of v.nodes){try{n.disconnect();}catch{}}}
  function play(kind,source={}){
-  const ctx=getContext?.();if(disposed||ctx?.state!=='running'||voices.size>=maxVoices)return false;
+  const ctx=getContext?.();if(disposed||ctx?.state!=='running')return false;
   const spatial=robotShutdownSpatial(source,getListener?.(),getYaw?.()||0);
-  const plan=robotSamplePlan(kind,source.form,variant++);
+  const plan=robotSamplePlan(kind,source.form,variant++,source.radius);
   if(!plan.length||spatial.distance>65||spatial.gain<.018)return false;
-  const v={nodes:[],sources:[],closed:false};voices.add(v);
+  if(voices.size>=maxVoices){
+   // A mechanical click must never drown out a detonation.
+   if(kind!=='blast')return false;
+   const quiet=[...voices].find(v=>v.kind!=='blast');
+   if(!quiet)return false;
+   stopVoice(quiet);
+  }
+  const v={kind,ctx,nodes:[],sources:[],closed:false};voices.add(v);
   const requested=ctx.currentTime;
   const begin=bank=>{
    if(v.closed||disposed||ctx.state!=='running'||ctx!==getContext?.()||ctx.currentTime-requested>.30){finish(v);return;}
@@ -79,8 +93,18 @@ export function createRobotShutdownAudio({getContext=()=>null,getListener=()=>nu
   if(cache.has(ctx))begin(cache.get(ctx));else void loadRobotSamples(ctx).then(begin,()=>finish(v));
   return true;
  }
- function stop(){for(const v of [...voices]){for(const src of v.sources){try{src.stop();}catch{}}finish(v);}}
+ function stopVoice(v){for(const src of v.sources){try{src.stop();}catch{}}finish(v);}
+ function stop(){for(const v of [...voices])stopVoice(v);}
  function dispose(){disposed=true;stop();}
  function preload(ctx=getContext?.(),fetcher){return loadRobotSamples(ctx,fetcher);}
- return {play,stop,dispose,preload,stats:()=>({active:voices.size,played})};
+ let warmed=null;
+ function sync(){
+  const ctx=getContext?.();
+  if(disposed||ctx===warmed&&!voices.size)return;
+  for(const v of voices)if(v.ctx!==ctx||ctx?.state!=='running')stopVoice(v);
+  if(ctx===warmed)return;
+  warmed=ctx?.state==='running'?ctx:null;
+  if(warmed)void preload(warmed);
+ }
+ return {play,stop,dispose,preload,sync,stats:()=>({active:voices.size,played})};
 }
