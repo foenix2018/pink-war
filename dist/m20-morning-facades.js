@@ -19,7 +19,17 @@ export function planMorningFacade({i,at,top,stories,detail}){
     const tall=style===1?1.52:style===2?1.14:1.04;
     const gap=[.030,.015,.037][style];
     add(panes,'glass',side,u,y,ww-gap,tall,.036,r>.91?3:r>.61?1:r>.33?2:0);
-    if(detail==='near')add(surround,'sill',side,u,y-tall/2-.06,ww-gap+.015,.13,.19,r>.5?0:1);
+    if(detail==='near'){
+     const span=ww-gap;
+     add(surround,'sill',side,u,y-tall/2-.06,span+.015,.13,.19,r>.5?0:1);
+     if(front||k<4){
+      const tone=style===0?0:1,depth=style===2?.145:.184;
+      for(const q of [-1,1])add(surround,'joinery-upright',side,u+q*span*.486,y,.009,tall+.12,depth,tone);
+      add(surround,'joinery-header',side,u,y+tall*.5,span+.008,.075,depth,tone);
+      if(style!==2||b%2===0)add(surround,'joinery-mullion',side,u+span*(style===1?.12:-.085),y,.0065,tall-.01,.124,2);
+      if(r>.72&&r<.91)add(surround,'joinery-lower',side,u,y-tall*.17,span,.058,.135,tone);
+     }
+    }
     if(style===1&&detail==='near'&&front&&b<n-1)add(surround,'fin',side,u+ww*.5,y-.43,.013,2.50,.24,1);
    }
    if(k%2===0&&style!==2)add(surround,'belt',side,0,y+.87,width+.10,.12,.23,style===1?1:0);

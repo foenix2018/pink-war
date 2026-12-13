@@ -19,7 +19,7 @@ export function morningPavers(){
  return tiles;
 }
 
-export function mountMorningPavers(T,root){
+export function mountMorningPavers(T,root,detail=null){
  const p=[],uv=[],colors=[],color=new T.Color();
  function push(v,mul){
   p.push(...v);uv.push(v[0]*1.33,v[2]*1.33);
@@ -40,7 +40,7 @@ export function mountMorningPavers(T,root){
  for(const [key,values,size] of [['position',p,3],['uv',uv,2],['color',colors,3]])g.setAttribute(key,new T.Float32BufferAttribute(values,size));
  g.computeVertexNormals();g.computeBoundingSphere();
  let tex=null;
- if(typeof document!=='undefined'){
+ if(!detail&&typeof document!=='undefined'){
   const c=document.createElement('canvas');c.width=c.height=128;
   const ctx=c.getContext('2d');
   if(ctx){
@@ -54,6 +54,7 @@ export function mountMorningPavers(T,root){
   }
  }
  const m=new T.MeshStandardMaterial({color:0xffffff,roughness:.89,metalness:.012,map:tex,vertexColors:true,bumpMap:tex,bumpScale:.004});
+ if(detail)detail.apply(m,{strength:.57});
  const deck=new T.Mesh(g,m);deck.name='Épilogue / dalles du toit et reprises';deck.receiveShadow=true;root.add(deck);
  return {tiles:tiles.length,triangles:p.length/9,dispose(){deck.removeFromParent();g.dispose();m.dispose();tex?.dispose();}};
 }

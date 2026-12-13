@@ -1,5 +1,6 @@
-import {createFirstMorning} from './m20-first-morning.js?v=epilogue-revue-1';
-import {createPostCredits} from './m20-post-credits.js?v=epilogue-revue-1';
+import {createFilmSurfacePack} from './m20-film-detail.js?v=hd-1';
+import {createFirstMorning} from './m20-first-morning.js?v=hd-1';
+import {createPostCredits} from './m20-post-credits.js?v=hd-1';
 const samples={contact:'electric-arc.mp3',motor:'server-fans-loop.mp3',door:'factory-machinery-loop.mp3',trace:'welding-crackle.mp3'};
 function effects(getContext){
  const buffers={},playing=new Set();let waiting=null;
@@ -32,8 +33,9 @@ export function createM20Film(T,{compact=false,reduced=false,gear={},getContext=
  const fade=element.querySelector('[data-fade]'),caption=element.querySelector('[data-caption]'),title=element.querySelector('[data-title]'),loading=element.querySelector('[data-loading]');
  let ready=false,disposed=false,mode='loading',time=0,lastText='';
  element.hidden=false;fade.style.opacity='1';caption.hidden=true;title.hidden=true;loading.hidden=false;
- const morning=createFirstMorning(T,{compact,reduced,gear});
- const pixels=createPostCredits(T,{compact,reduced,cue:e=>{if(!document.hidden)audio.play(e);}});
+ const detail=createFilmSurfacePack(T,{compact});
+ const morning=createFirstMorning(T,{compact,reduced,gear,detail});
+ const pixels=createPostCredits(T,{compact,reduced,detail,cue:e=>{if(!document.hidden)audio.play(e);}});
  const settled=Promise.allSettled([morning.ready,pixels.ready]).then(()=>{if(!disposed){ready=true;loading.hidden=true;mode='morning';}});
  void audio.ready();
  function tick(dt,ratio=2){
@@ -54,7 +56,7 @@ export function createM20Film(T,{compact=false,reduced=false,gear={},getContext=
   return{camera,scene:view,ended,music};
  }
  function close(resetOverlay=true){
-  if(disposed)return;disposed=true;audio.stop();morning.dispose();pixels.dispose();if(!resetOverlay)return;element.hidden=true;
+  if(disposed)return;disposed=true;audio.stop();morning.dispose();pixels.dispose();detail.dispose();if(!resetOverlay)return;element.hidden=true;
   fade.style.opacity='1';title.hidden=caption.hidden=true;loading.hidden=false;
  }
  return {tick,close,ready:settled,stats:()=>({ready,mode,time,first:morning.stats(),post:pixels.stats()})};

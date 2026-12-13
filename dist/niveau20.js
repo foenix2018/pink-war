@@ -1,3 +1,4 @@
+import {filmPixelRatio} from './m20-film-detail.js?v=hd-1';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {playPrimeCue} from './m20-prime-audio.js?v=m20-prime-arena-v2';
 import {PRIME_POSITION} from './m20-prime-rules.js?v=m20-prime-arena-v2';
@@ -278,7 +279,7 @@ function syncDevices(){
  const done=new Set(mission.done),reads=new Set(mission.reads);
  for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,it.log?reads.has(it.log):done.has(it.id));
 }
-let epilogue=false,film=null,filmToken=0,filmMusic=false;const retiredFilms=[];
+let epilogue=false,film=null,filmToken=0,filmMusic=false,filmCanvas=false,launchRenderProfile=null;const retiredFilms=[];
 function closeEpilogue(){
  filmToken++;if(film){if(framePending)retiredFilms.push(film);else film.close();}film=null;epilogue=false;filmMusic=false;
  document.body.classList.remove('m20-film-open');
@@ -294,7 +295,7 @@ async function openEpilogue(){
  $('m20-film').hidden=false;
  audioReady();setScreenMusic('paused',20);ambience?.pause?.();cityBed?.mute();comms.clear();
  try{
-  const {createM20Film}=await import('./m20-film-controller.js?v=epilogue-revue-1');
+  const {createM20Film}=await import('./m20-film-controller.js?v=hd-1');
   if(token!==filmToken)return;
   film=createM20Film(T,{compact:low()||navigator.maxTouchPoints>1,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
    gear:{ghju:readNanoProfile('ghju').equippedSuit,lylu:readNanoProfile('lylu').equippedSuit},
@@ -578,6 +579,7 @@ function animation(t,frame){
  if(!framePending&&!recovering){
   // Shared overlays are updated only by the active film; retire GPU resources after its last frame.
   for(const old of retiredFilms.splice(0))old.close(!film&&!epilogue);
+  if(filmCanvas!==!!(epilogue&&film))resize();
   if(epilogue){
    if(!film)return;
    const f=film.tick(dt,innerWidth/innerHeight);filmMusic=f.music;
@@ -602,7 +604,16 @@ function onRenderFailure(error){
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
  const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
- renderer.setPixelRatio(renderPixelRatio(m20CanvasProfile(profile,activeQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
+ const base=renderPixelRatio(m20CanvasProfile(profile,activeQuality),devicePixelRatio,width,height);
+ const cinematic=!!(epilogue&&film);
+ if(cinematic!==filmCanvas){
+  const standard=launchRenderProfile||profile;
+  const detail=cinematic&&activeQuality!=='low'&&activeQuality!=='performance';
+  renderer.frameBudget?.configure(detail?{...standard,frameMinimumScale:.61,frameTargetMs:39,preserveFrameEffects:true}:standard);
+ }
+ filmCanvas=cinematic;
+ renderer.setPixelRatio(filmCanvas?filmPixelRatio(profile,devicePixelRatio,width,height,base,activeQuality):base);
+ renderer.setSize(width,height,false);
 }
 function pauseMission(){heroAudio.stop();cityBed?.mute();
  combatHud?.reset();touchSprinting=false;
@@ -619,7 +630,7 @@ async function boot(){
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
-  compactByDefault=compactMissionArt(profile,activeQuality);
+  launchRenderProfile=profile;compactByDefault=compactMissionArt(profile,activeQuality);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));

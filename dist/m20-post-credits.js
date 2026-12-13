@@ -1,3 +1,5 @@
+import {createFilmSurfacePack} from './m20-film-detail.js?v=hd-1';
+import {metricUvs} from './m19bis-front-materials.js';
 import {campaignPolishedTrim} from './campaign-polished-trim.js';
 import {attachPixelFloor,renderPixelPlantroom} from './m20-pixels-surface.js';
 import {addReconstructionFixtures} from './m20-pixels-reconstruction.js';
@@ -17,33 +19,27 @@ function fillGlass(T,w,h,depth){
  for(let i=0;i<p.count;i++){const x=p.getX(i)/(w*.5),y=p.getY(i)/(h*.5);p.setZ(i,depth*(1-.59*x*x-.41*y*y));}
  p.needsUpdate=true;g.computeVertexNormals();return g;
 }
-export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={}){
+export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false,detail=null}={}){
  const scene=new T.Scene();scene.background=new T.Color(0x020407);scene.fog=new T.FogExp2(0x090d11,.047);
  const room=new T.Group(),vault=new T.Group();scene.add(room,vault);room.name='Les deux pixels / salle informatique';vault.name='Les deux pixels / annexe de reconstruction';
+ const hd=detail||createFilmSurfacePack(T,{compact});
  const geometry=[],material=[],textures=[],unit=new T.BoxGeometry(1,1,1);geometry.push(unit);
  const std=(color,roughness=.66,metalness=.2,more={})=>{const m=new T.MeshStandardMaterial({color,roughness,metalness,...more});material.push(m);return m;};
  const basic=(color,more={})=>{const m=new T.MeshBasicMaterial({color,toneMapped:false,...more});material.push(m);return m;};
  const node=(g,m,p,parent)=>{const a=new T.Mesh(g,m);if(p)a.position.set(...p);parent.add(a);return a;};
  const capture=g=>{geometry.push(g);return g;};
- const concreteCanvas=document.createElement('canvas');concreteCanvas.width=256;concreteCanvas.height=256;
- const paint=concreteCanvas.getContext('2d');const noise=paint.createImageData(256,256);
- const spots=Array.from({length:22},(_,i)=>[256*value(10+i),256*value(40+i),5+value(70+i)*37,7+value(100+i)*60,(value(130+i)-.68)*35]);
- for(let i=0;i<65536;i++){
-  const a=i%256,b=i>>8,j=i*4;
-  let v=117+value(i)*28;
-  for(const [x,y,rx,ry,p] of spots){const dx=Math.min(Math.abs(a-x),256-Math.abs(a-x))/rx,dy=Math.min(Math.abs(b-y),256-Math.abs(b-y))/ry;v+=p*Math.max(0,1-dx*dx-dy*dy);}
-  v+=(value((a*.31)|0)-.5)*12;
-  noise.data[j]=v;noise.data[j+1]=v*.94;noise.data[j+2]=v*.86;noise.data[j+3]=255;
- }
- paint.putImageData(noise,0,0);
- const tex=new T.CanvasTexture(concreteCanvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(3,3);tex.anisotropy=4;textures.push(tex);
- const stone=std(0x718387,.91,.03,{map:tex}), slate=std(0x304654,.48,.56),
+ const stone=std(0x69787c,.91,.03), slate=std(0x304654,.48,.56),
   olive=std(0x465851,.68,.33), enamel=std(0x606d71,.53,.44),
   silver=std(0x85969a,.41,.62), black=std(0x242e34,.81,.19),
   rust=std(0x726050,.83,.37), bronze=std(0x9b6a45,.57,.53), rubber=std(0x202026,.92,.01),
   white=std(0xcfd8d9,.44,.28), cold=basic(0xa6c9d6), warn=basic(0xb59058);
  const A=new Assembly(),V=new Assembly();
- const box=(a,m,x,y,z,w,h,d,r=0)=>a.add(unit,m,matrix([x,y,z],[0,r,0],[w,h,d]),false);
+ hd.apply(stone,{strength:.34});
+ const box=(a,m,x,y,z,w,h,d,r=0)=>{
+  const t=matrix([x,y,z],[0,r,0],[w,h,d]);
+  if(m!==stone){a.add(unit,m,t,false);return;}
+  const g=metricUvs(unit,t,1.68);a.add(g,m,null,false);g.dispose();
+ };
  const rail=(a,m,pts,r=.027)=>{
   const path=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
   const g=new T.TubeGeometry(path,compact?9:15,r,compact?6:8,false);
@@ -101,7 +97,7 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
   if(disposed){g.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.();});return;}
   terminal.add(g.scene);stub.visible=false;loaded=true;
  }).catch(()=>{});
- const sky=new T.HemisphereLight(0xb4ccd6,0x806454,.95);scene.add(sky);
+ const sky=new T.HemisphereLight(0xb4ccd6,0x706159,.69);scene.add(sky);
  const desk=new T.PointLight(0xc9dce6,0,9,2);desk.position.set(-1.3,3.3,1.24);room.add(desk);
  const edge=new T.PointLight(0xaa7550,0,6,2);edge.position.set(2.1,2.13,-1.32);room.add(edge);
  const screenGlow=new T.PointLight(0xa8d5b7,0,2.65,2);screenGlow.position.set(-.05,1.64,.50);room.add(screenGlow);
@@ -127,12 +123,23 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
   const g=new T.Group();g.position.set(q*.755,1.49,3.057);vault.add(g);
   const plate=node(unit,enamel,null,g);plate.scale.set(1.49,2.94,.26);
   const inset=node(unit,slate,[0,.21,.139],g);inset.scale.set(1.29,1.77,.035);
-  const handle=node(unit,bronze,[-q*.35,.08,.173],g);handle.scale.set(.053,.44,.038);return {g,q};
+  const handle=node(unit,bronze,[-q*.35,.08,.173],g);handle.scale.set(.053,.44,.038);
+  for(const u of [-.621,.621]){
+   const seal=node(unit,rubber,[u,.21,.157],g);seal.scale.set(.023,1.70,.022);
+   for(const v of [-.56,.98]){
+    const screw=node(unit,silver,[u*.91,v,.161],g);screw.scale.set(.038,.034,.023);
+   }
+  }
+  for(const v of [-1.23,-1.09,-.95]){
+   const grille=node(unit,black,[0,v,.137],g);grille.scale.set(1.11,.037,.031);
+  }
+  const sill=node(unit,slate,[0,-1.365,.143],g);sill.scale.set(1.39,.103,.057);
+  return {g,q};
  });
  const panels=[7.55,6.32,5.09,3.86,2.37,-.67,-3.36].map((z,i)=>{
   const y=i<5?3.29:3.71;box(V,slate,0,y+.045,z,1.82,.16,.29);
   const a=node(unit,basic(0x161b22),[0,y-.06,z],vault);a.scale.set(1.55,.024,.15);
-  const light=new T.PointLight(0xbcd8eb,0,6);light.position.set(0,y-.25,z);vault.add(light);
+  const light=new T.PointLight(i%3===0?0xd4e8f4:0xa9d0e7,0,6.6);light.position.set(0,y-.27,z);vault.add(light);
   return{a,light,t:35.05+i*.46};
  });
  const reconstruction=addReconstructionFixtures(V,{black,slate,enamel,silver,bronze,rubber,olive,white},box,rail);
@@ -141,6 +148,11 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
  const chamber=new T.Group();chamber.position.set(0,0,-2.16);vault.add(chamber);
  const chamberBase=new Assembly();const C=(...a)=>box(chamberBase,...a);
  for(const y of [.11,.24,.31,3.41,3.63])disc(chamberBase,y===.24?enamel:y===3.41?bronze:slate,0,y,0,y===.31?1.39:1.55,y===.11?.23:.134);
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6,x=Math.sin(a)*1.386,z=Math.cos(a)*1.386;
+  disc(chamberBase,silver,x,3.363,z,.050,.025);
+  if(i%2===0)C(black,x*.87,3.341,z*.87,.102,.045,.086);
+ }
  for(let i=0;i<6;i++){
   const angle=i*Math.PI/3+.13,x=Math.sin(angle)*1.49,z=Math.cos(angle)*1.49;
   if(z>.52)continue; // front remains a true opening for the shot
@@ -194,6 +206,12 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
  const armMat=std(0x97a8af,.37,.57),jointMat=std(0x345561,.45,.61);
  const cyl=capture(new T.CylinderGeometry(1,1,1,compact?10:16));
  const upper=node(cyl,armMat,null,chamber),fore=node(cyl,white,null,chamber),hydraulic=node(cyl,bronze,null,chamber);
+ const alloy=campaignPolishedTrim(T,'machined',{compact});
+ const rings=Array.from({length:4},(_,i)=>node(cyl,i%2?alloy:slate,null,chamber));
+ const harness=Array.from({length:3},()=>node(cyl,rubber,null,chamber));
+ const spine=node(cyl,black,null,chamber),returnTube=node(cyl,bronze,null,chamber);
+ const workLight=new T.PointLight(0xffc48d,0,3.1,2);
+ workLight.position.set(-1.5,2.14,-.96);chamber.add(workLight);
  const jig=node(capture(new T.SphereGeometry(1,15,12)),jointMat,null,chamber);jig.scale.setScalar(.143);
  const pivot=node(capture(new T.SphereGeometry(1,12,10)),jointMat,null,chamber);pivot.scale.setScalar(.122);
  const optic=new T.Group();chamber.add(optic);
@@ -235,6 +253,15 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
   const mount=new T.Vector3(-.77,3.46,-.57),elbow=new T.Vector3(-.49+.47*ease(42.9,48,t),2.29+.26*Math.cos(t*.17),.38),
    head=new T.Vector3(p[0]*.63,2.11-.48*ease(42.9,46.6,t),p[2]+.051),mark=new T.Vector3(p[0]*.5,1.02,p[2]);
   align(upper,mount,elbow,.103);align(fore,elbow,head,.087);align(hydraulic,mount.clone().add(new T.Vector3(-.11,0,0)),elbow.clone().add(new T.Vector3(-.1,.12,0)),.038);
+  const along=(a,b,t)=>a.clone().lerp(b,t),dr=(v)=>new T.Vector3(v,0,.048);
+  for(const [i,[a,b,t,r]] of [[mount,elbow,.19,.120],[mount,elbow,.82,.111],[elbow,head,.24,.101],[elbow,head,.83,.104]].entries()){
+   align(rings[i],along(a,b,t-.038),along(a,b,t+.030),r);
+  }
+  const route=[along(mount,elbow,.10).add(dr(.108)),elbow.clone().add(dr(.137)),along(elbow,head,.53).add(dr(.108)),head.clone().add(dr(.079))];
+  for(let i=0;i<3;i++)align(harness[i],route[i],route[i+1],.017);
+  align(spine,along(elbow,head,.10).add(dr(-.073)),along(elbow,head,.88).add(dr(-.074)),.033);
+  align(returnTube,along(mount,elbow,.34).add(dr(-.090)),along(mount,elbow,.91).add(dr(-.101)),.019);
+  workLight.intensity=4.3*ease(37.8,38.5,t);
   jig.position.copy(elbow);pivot.position.copy(mount);optic.position.copy(head);
   laser.visible=s.linelight;if(s.linelight)align(laser,head.clone().add(new T.Vector3(0,-.265,0)),mark,.009);
   trace.position.copy(mark);trace.intensity=s.linelight?3.5:0;lens.visible=s.linelight;
@@ -244,6 +271,6 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
  return {scene,ready:gltf,presentation:()=>s,
   play(){t=0;lastCue=0;lastPaint='';s=pixelsAt(0);},tick:update,
   stats:()=>({time:t,scene:s.scene,crt:s.crt,dots:s.dots.filter(x=>x.visible).length,terminal:loaded,terminalFurniture,corridorFixtures,reconstruction,plantroom,voxels:voxels.count,voxelsTotal:vox.length,laser:laser.visible,door:s.door,face:false,ended:s.ended}),
-  dispose(){disposed=true;for(const f of wear)f.dispose();for(const m of material)m.dispose();for(const g of geometry)g.dispose();for(const m of textures)m.dispose();terminal.traverse(o=>{if(o.isMesh&&!geometry.includes(o.geometry)){o.geometry.dispose();o.material?.dispose?.();}});}
+  dispose(){disposed=true;if(!detail)hd.dispose();for(const f of wear)f.dispose();for(const m of material)m.dispose();for(const g of geometry)g.dispose();for(const m of textures)m.dispose();terminal.traverse(o=>{if(o.isMesh&&!geometry.includes(o.geometry)){o.geometry.dispose();o.material?.dispose?.();}});}
  };
 }
