@@ -1,3 +1,5 @@
+import {installShadowReach} from './shadow-reach.js';
+import {createShadowControl,watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {buildM18Bis} from './m18bis-art.js';
@@ -11,9 +13,10 @@ try{
  if(q.get('renderer')==='webgpu'){
   renderer=new T.WebGPURenderer({canvas,antialias:true});await renderer.init();
  }else renderer=new WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:q.has('clean')});
+ installShadowReach(renderer);
  renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1:1.55));
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.09;
- renderer.shadowMap.enabled=!compact;if(T.PCFSoftShadowMap)renderer.shadowMap.type=T.PCFSoftShadowMap;
+ renderer.shadowMap.enabled=!compact&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;
  const size=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);};
  function restart(aerial=false,zone='helix'){
   high=aerial;const a=zone==='seuil-coeur'?CORE_ENTRY_VIEW:zone==='rampe-coeur'?{x:9.62,y:1.70,z:-218.4,look:[9.62,2.7,-224.05],fov:64}:zone==='coeur-compare'?CORE_MATCH_VIEW:zone==='coeur'?CORE_VIEW:zone==='seuil-ancrages'?ANCHORS_ENTRY_VIEW:zone==='escalier-ancrages'?{x:2.08,y:1.70,z:-177.93,look:[2.08,1.70,-181.60],fov:64}:zone==='ancrages'?ANCHORS_VIEW:zone==='seuil-puits'?SHAFT_ENTRY_VIEW:zone==='puits'?SHAFT_VIEW:zone==='reserve-separation'?SEPARATION_RESERVE_VIEW:zone==='seuil-separation'?SEPARATION_ENTRY_VIEW:zone==='separation'?SEPARATION_VIEW:zone==='analyse'?ANALYSE_VIEW:zone==='chambre'?CHAMBRE_VIEW:zone==='bunker'?BUNKER_VIEW:zone==='archives'?ARCHIVES_VIEW:zone==='janus'?JANUS_VIEW:ARRIVAL;
@@ -24,6 +27,12 @@ try{
  }
  restart(false,q.get('zone'));size();window.addEventListener('resize',size);
  const result=await buildM18Bis(T,scene,{compact});
+ $('hide').parentElement.append(createShadowControl());
+ watchShadowMode(()=>{
+  result.sun.castShadow=renderer.shadowMap.enabled=!compact&&shadowsEnabled();
+  const {intensity,radius}=shadowAppearance();result.sun.shadow.intensity=intensity;result.sun.shadow.radius=radius;
+  if(result.sun.castShadow)renderer.shadowMap.needsUpdate=true;
+ });
  $('load').hidden=true;
  $('restart').onclick=()=>restart();$('workshop').onclick=()=>restart(false,'janus');$('archives').onclick=()=>restart(false,'archives');$('bunker').onclick=()=>restart(false,'bunker');$('chambre').onclick=()=>restart(false,'chambre');$('high').onclick=()=>restart(!high);$('separation').onclick=()=>restart(false,'separation');$('puits').onclick=()=>restart(false,'puits');$('ancrages').onclick=()=>restart(false,'ancrages');$('coeur').onclick=()=>restart(false,'coeur');
  $('hide').onclick=()=>document.body.classList.toggle('clean');

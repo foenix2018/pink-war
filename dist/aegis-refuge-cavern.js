@@ -1,15 +1,16 @@
+import {strataNoise} from './campaign-massif-sculpt.js?v=cretes-1';
 import {COURTYARD_SHAFT,RESISTANCE_BANK} from './aegis-resistance-layout.js';
 
 const asset='./assets/cc0-m13/rocky_terrain_';
 const halfWidth=30.3,southZ=54,northZ=-13.6;
 const bayHalfWidth=4.25,bayBottom=.65,bayTop=3.45;
-const bands=[-25,-11,-7.2,-4.8,-2.4,.15,3.8,6.1];
+const bands=[-25,-11,-8.6,-6.7,-4.8,-3.0,-1.3,.15,1.9,3.8,5.02,6.1];
 const {x,z,throat,lip,radius,skyRadius,treeFloor}=COURTYARD_SHAFT;
 const tau=Math.PI*2;
 const mix=(a,b,t)=>a+(b-a)*t;
 const wobble=(s,t)=>Math.sin(s*1.93+t*.77)*.51+Math.sin(s*.81-t*2.35)*.33+Math.cos(s*3.35+t*.85)*.16;
 
-export function createRefugeCavern(T,{low=false}={}){
+export function createRefugeCavern(T,{low=false,referenceLight=false}={}){
  const root=new T.Group();root.name='AEGIS / roche stratifiée et puits du cerisier';
  const cutaway=new T.Group();cutaway.name='AEGIS / voûte et roche masquées sur le plan';root.add(cutaway);
  const stone=new T.MeshStandardMaterial({name:'AEGIS / roche taillée',vertexColors:true,side:T.DoubleSide,roughness:.91,metalness:.015,emissive:0x16131a,emissiveIntensity:.26});
@@ -37,16 +38,29 @@ export function createRefugeCavern(T,{low=false}={}){
   {id:'nord-ouest',a:[bayHalfWidth,northZ],b:[halfWidth,northZ]}
  ];
  const rimHeight=(u,v)=>10.4+Math.sin(u*.14+v*.097)*.73+Math.cos(u*.235-v*.19)*.45;
+ // The fracture field affects the wall's actual contour, not only its UVs.
+ // Offset walls away from the floor footprint; the window jambs stay pinned.
+ function fracture(u,h,v){
+  const A=u*.72+h*.39+v*.17,B=v*.88-h*.49-u*.21;
+  const bank=strataNoise(A,B,9.3,122),joint=strataNoise(A+h*.49,B-v*.15,3.37,127);
+  const shear=Math.sin(h*1.03+u*.14-v*.077+(bank-.5)*3.2);
+  return {bank,joint,shear};
+ }
  function wallPoint(u,v,h,pin){
   if(pin||h===-25)return [u,h,v];
-  const n=wobble(u*.44+v*.32,h),factor=(h>=6.1?.77:1)*n;
-  return [u+(Math.abs(u)===halfWidth?factor*1.75:0),h+n*.67,v+(v===northZ||v===southZ?factor*1.65:0)];
+  const {bank,joint,shear}=fracture(u,h,v),n=(bank-.52)*2.1+(joint-.46)*1.12+shear*.18;
+  const setback=.13+Math.abs(n)*1.73+.58*bank;
+  const xx=Math.abs(u)===halfWidth?Math.sign(u)*setback:0;
+  const zz=v===northZ?-setback:v===southZ?setback:0;
+  const lift=(bank-.5)*.81+(joint-.5)*.66+shear*.16;
+  return [u+xx,h+lift,v+zz];
  }
  function paint([u,h,v]){
-  const bed=h+u*.16-v*.084;
-  const layer=.69+.12*Math.sin(bed*1.76)+.09*Math.sin(bed*4.6)+.14*wobble(u*.38+v*.38,h*.61);
-  const darkening=.93+Math.min(1,Math.max(0,h/17))*.16;
-  return [layer*.62*darkening,layer*.54*darkening,layer*.53*darkening];
+  const {bank,joint,shear}=fracture(u,h,v);
+  const layer=.60+.22*bank+.11*joint+.052*shear;
+  const stain=Math.max(0,.43-bank)*.26, damp=Math.max(0,.27-joint)*.16;
+  const exposure=.89+Math.min(1,Math.max(0,h/17))*.16;
+  return [(layer*.62+stain)*exposure,(layer*.55+.08*damp)*exposure,(layer*.53+.08*damp)*exposure];
  }
  function bundle(name,parent){
   const pos=[],uv=[],rgba=[];
@@ -74,11 +88,12 @@ export function createRefugeCavern(T,{low=false}={}){
  const topUV=([u,,v])=>[u/9,v/9];
  const edges=sides.map(side=>{
   const [u0,v0]=side.a,[u1,v1]=side.b,distance=Math.hypot(u1-u0,v1-v0);
-  const segments=Math.max(2,Math.ceil(distance/(low?2.45:1.75)));
+  const segments=Math.max(2,Math.ceil(distance/(low?2.6:1.83)));
   const points=Array.from({length:segments+1},(_,i)=>[mix(u0,u1,i/segments),mix(v0,v1,i/segments)]);
   const wall=bundle(side.id==='baie'?'embrasure de la baie':'front rocheux '+side.id,['sud','est'].includes(side.id)?cutaway:root);
   const wallUV=([u,h,v])=>[(Math.abs(u1-u0)>1?u:v)/14,h/12];
-  const levels=side.id==='baie'?[...bands.slice(0,6),bayBottom,bayTop,...bands.slice(6)]:bands;
+  const lines=low?[-25,-11,-7.2,-4.8,-2.4,.15,3.8,6.1]:bands;
+  const levels=side.id==='baie'?[...lines.filter(h=>h<bayBottom),bayBottom,bayTop,...lines.filter(h=>h>bayTop)]:lines;
   const at=(i,h)=>wallPoint(...points[i],h,i===0||i===segments||side.id==='baie'&&h>=bayBottom&&h<=bayTop);
   for(let i=0;i<segments;i++){
    for(let j=1;j<levels.length;j++){
@@ -91,17 +106,21 @@ export function createRefugeCavern(T,{low=false}={}){
   wall.finish();return points.slice(0,-1);
  }).flat();
  function roofPoint([u,v],row){
-  const angle=Math.atan2(v-z,u-x),noise=wobble(angle*1.74,row);
+  const angle=Math.atan2(v-z,u-x),bed=fracture(u,row*1.6,v);
+  const noise=(bed.bank-.5)*1.38+(bed.joint-.5)*.47+wobble(angle*1.74,row)*.42;
   const t=[0,.29,.61,.86,1][row],r=radius*(1+noise*.095);
   if(row===4)return [u,rimHeight(u,v),v];
   const u0=x+r*Math.cos(angle),v0=z+r*Math.sin(angle);
-  const level=[throat,7.58,8.35,9.45][row]+noise*(row?.87:.49);
+  const level=[throat,7.58,8.35,9.45][row]+(row?Math.abs(noise)*1.10:noise*.43);
   return [mix(u0,u,t),level,mix(v0,v,t)];
  }
  function chimneyPoint([u,v],row){
   if(!row)return roofPoint([u,v],0);
-  const a=Math.atan2(v-z,u-x),noise=wobble(a*1.74,row*.73),r=mix(radius,skyRadius,row/4)*(1+noise*.12+.055*Math.sin(a*4+row*.36));
-  return [x+r*Math.cos(a)+row*.12,mix(throat,lip,row/4)+noise*.65,z+r*Math.sin(a)-row*.09];
+  const a=Math.atan2(v-z,u-x),R=mix(radius,skyRadius,row/4);
+  const p=fracture(x+R*Math.cos(a),throat+row*2.7,z+R*Math.sin(a));
+  const cleft=.17+.66*p.bank+.30*p.joint;
+  const r=R+cleft*(.31+row*.13)+.11*Math.sin(a*5+row*.54);
+  return [x+r*Math.cos(a)+row*.12,mix(throat,lip,row/4)+(p.joint-.5)*.72,z+r*Math.sin(a)-row*.09];
  }
  for(const [i,a] of edges.entries()){
   const b=edges[(i+1)%edges.length];
@@ -116,14 +135,21 @@ export function createRefugeCavern(T,{low=false}={}){
  // of the new rooms, making their concrete lintels read as cut entrances.
  const {left,right,front}=RESISTANCE_BANK;
  const bank=bundle('affleurement du versant',cutaway);
- const count=low?24:34;
+ const count=low?30:42,rows=[
+  [front+.16,-.34,0],[front+.82,.59,.65],[front+1.86,1.94,1.32],
+  [front+3.34,2.90,1.80],[front+5.58,4.58,1.23],[southZ+.83,8.5,0]
+ ];
  function ledge(i,j){
-  const u=mix(left-2,right+1.8,i/count),f=Math.sin(u*.39)*.58+Math.sin(u*.78+.6)*.29;
-  const v=[front+.16,front+1.94,front+5.23,southZ+.83][j]+f*(j===3?0:1.55);
-  const height=[-.34,.94,3.54,8.5][j]+wobble(i*.38,j)*[.24,.63,1.32,.90][j];
-  return [u,height,v];
+  const u=mix(left-2,right+1.8,i/count),[baseV,baseY,rough]=rows[j];
+  const p=fracture(u,baseY,baseV),field=strataNoise(u+baseY*.71,baseV*.67-baseY*.59,5.25,901);
+  const split=Math.pow(Math.abs(field-.49)*2,.66),step=Math.sin(.72*u+.81*baseY+p.bank*2.7);
+  // Retreat on one side of each oblique fracture; the face cannot project
+  // through the lintels or past the edge of the original walkable court.
+  const v=Math.max(front+.155,baseV+rough*((p.bank-.43)*2.46+(p.joint-.5)*1.53+split*.44+step*.54));
+  const h=baseY+(j?(p.bank-.5)*1.68+(p.joint-.5)*.62+step*.48:0);
+  return [u,h,v];
  }
- for(let i=0;i<count;i++)for(let j=0;j<3;j++)
+ for(let i=0;i<count;i++)for(let j=0;j<rows.length-1;j++)
   bank.quad(ledge(i,j),ledge(i+1,j),ledge(i+1,j+1),ledge(i,j+1),([u,h,v])=>[u/12,(v+h*.65)/12],i+j);
  bank.finish();
  const daylight=new T.SpotLight(0xffe6d9,830,29,.34,.63,2);
@@ -152,9 +178,9 @@ export function createRefugeCavern(T,{low=false}={}){
  lightGeometry.setIndex(indices);lightGeometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
  lightGeometry.setAttribute('color',new T.Float32BufferAttribute(colors,4));
  const air=new T.MeshBasicMaterial({transparent:true,vertexColors:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,toneMapped:false,blending:T.AdditiveBlending});
- const rays=new T.Mesh(lightGeometry,air);rays.name='AEGIS / poussière dans le puits';root.add(rays);
+ const rays=new T.Mesh(lightGeometry,air);rays.name='AEGIS / poussière dans le puits';rays.visible=!referenceLight;root.add(rays);
  return {
-  root,ready,setCutaway(on){cutaway.visible=!on;rays.visible=!on;},
+  root,ready,setCutaway(on){cutaway.visible=!on;rays.visible=!on&&!referenceLight;},
   snapshot:()=>({stoneBatches:meshes.length,triangles:meshes.reduce((n,m)=>n+m.geometry.attributes.position.count/3,0),
    maps:textures.length,aperture:{x,z,throat,lip,radius,skyRadius},lightTarget:daylight.target.position.toArray()}),
   dispose(){disposed=true;root.removeFromParent();for(const mesh of meshes)mesh.geometry.dispose();stone.dispose();lightGeometry.dispose();air.dispose();for(const texture of textures)texture.dispose();}

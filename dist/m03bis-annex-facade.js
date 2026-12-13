@@ -1,3 +1,4 @@
+import {shadowOverlay} from './shadow-reach-policy.js';
 import {loadM01ArchivesModel} from './m01-archives-model.js';
 import {shadowsEnabled} from './shadow-options.js';
 export const ANNEX_FRONTON=Object.freeze({x:-10.28,y:5.72,z:40.45,yaw:Math.PI/2,wall:[33.5,52.5]});
@@ -40,7 +41,7 @@ export function createM03bisAnnexFacade(T,parent,{doc=globalThis.document,load=(
  ]){
   const mesh=new T.Mesh(geo,m);mesh.position.set(x,.039,z);mesh.rotation.y=a;mesh.scale.set(w,1,d);wet.add(mesh);
  }
- const shade=new T.Mesh(geo,graphite);shade.name='Ombre de contact du fronton';
+ const shade=new T.Mesh(geo,shadowOverlay(graphite));shade.name='Ombre de contact du fronton';
  shade.position.set(-10.56,.035,spec.z);shade.scale.set(1.40,1,7.2);root.add(shade);
  return {points,update(eye,powered=false){
   if(!eye)return;const near=Math.hypot(eye.x-spec.x,eye.z-spec.z)<75;

@@ -1,7 +1,7 @@
 import {assignAuthoredRound} from './authored-patrol.js';
 import {syncChapterRound} from './campaign-local-patrols.js';
 import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progression.js';
-import {m15WorldCollisions} from './m15-environment.js';
+import {m15WorldCollisions} from './m15-environment.js?v=cretes-1';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import * as L from './m15-layout.js';

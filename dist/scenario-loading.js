@@ -1,9 +1,25 @@
 /* Loading overlay for Pink Wars. No timers/fake network percentages:
    bar advances only when the engine completes actual initialization steps. */
 export const SCENARIO_LOADING_ART = Object.freeze({
+  noxlab: Object.freeze({
+    src:'art/loading/nox-1-laboratoire.webp',portrait:'art/loading/nox-1-laboratoire-portrait.webp',
+    fallback:'art/loading/nox-1-laboratoire.webp',eyebrow:'AEGIS / RÉÉDUCATION MOTRICE',
+    title:'Laboratoire NOX-1',description:'Sortie du berceau. Dix épreuves pour réapprendre à bouger.'
+  }),
   training: {src:'art/loading/stand-de-tir-hq.avif?v=hq-20261106b',fallback:'art/updates/36313/stand.webp',title:'Stand de tir',description:'Centre de qualification · chargement des équipements et des cibles.'},
   arena: {src:'art/loading/arene-hq.avif?v=hq-20261106b',fallback:'art/updates/367/arena-ghju.webp',title:'Arène · Survie',description:'Vingt vagues d’ORDRE · initialisation des tourelles et de l’arène fortifiée.'}
 });
+// A <picture> source wins over img.src on iPhone. Restore the campaign source
+// when leaving NOX so the dedicated wallpaper cannot leak into another mode.
+const originalPortraits=new WeakMap();
+export function syncNoxLabPortrait(img,active){
+ const portrait=img?.closest('picture')?.querySelector('source[media*="portrait"]');
+ if(!portrait)return;
+ if(!originalPortraits.has(portrait))originalPortraits.set(portrait,portrait.getAttribute('srcset'));
+ const src=active?SCENARIO_LOADING_ART.noxlab.portrait:originalPortraits.get(portrait);
+ if(src===null)portrait.removeAttribute('srcset');
+ else if(portrait.getAttribute('srcset')!==src)portrait.setAttribute('srcset',src);
+}
 const byId=id=>document.getElementById(id);
 export function setLoadingProgress(value,description=''){
  const root=byId('loading-screen');if(!root)return;
@@ -20,9 +36,10 @@ export function beginScenarioLoading(mode,characterId='ghju',status='Initialisat
  const img=root.querySelector('img[data-character-art]');
  const cfg=SCENARIO_LOADING_ART[mode];
  root.dataset.mode=mode;
+ syncNoxLabPortrait(img,mode==='noxlab');
  if(cfg){
   const eyebrow=root.querySelector('.loading-copy .eyebrow');
-  if(eyebrow)eyebrow.textContent=mode==='training'?'CENTRE DE QUALIFICATION / VESPER':'MODE SURVIE / VESPER';
+  if(eyebrow)eyebrow.textContent=cfg.eyebrow||(mode==='training'?'CENTRE DE QUALIFICATION / VESPER':'MODE SURVIE / VESPER');
   if(img){img.onerror=()=>{img.onerror=null;if(img.getAttribute('src')!==cfg.fallback)img.src=cfg.fallback;};img.src=cfg.src;}
   if(byId('loading-title'))byId('loading-title').textContent=cfg.title;
   if(byId('loading-description'))byId('loading-description').textContent=cfg.description;

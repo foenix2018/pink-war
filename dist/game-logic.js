@@ -938,7 +938,9 @@ export class ArenaGame {
     const impulseX=(p.jumpImpulseX||0)*dt,impulseZ=(p.jumpImpulseZ||0)*dt;
     const substeps=Math.max(1,Math.ceil((Math.hypot(dx,dz)+Math.hypot(impulseX,impulseZ))/(this.traversal?.maxMoveStep||Infinity)));
     const grappleMoved=updateGrapple(this,dt);
-    if(!grappleMoved)for(let step=0;step<substeps;step++){
+    const climbing=this.traversal?.climb;
+    const climbed=!grappleMoved&&climbing?.(p,{dt,dx:(Math.cos(moveYaw)*lateralSpeed+Math.sin(moveYaw)*iz*speed)*moveScale*dt,dz:(-Math.sin(moveYaw)*lateralSpeed+Math.cos(moveYaw)*iz*speed)*moveScale*dt});
+    if(!grappleMoved&&!climbed)for(let step=0;step<substeps;step++){
       moveInArena(p,dx/substeps,dz/substeps,.55,this.obstacles);
       if(impulseX||impulseZ)moveInArena(p,impulseX/substeps,impulseZ/substeps,.55,this.obstacles);
       this.settle(p,dt/substeps,true);

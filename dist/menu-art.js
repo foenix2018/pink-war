@@ -1,4 +1,4 @@
-import {SCENARIO_LOADING_ART} from './scenario-loading.js?v=hq-20261106b';
+import {SCENARIO_LOADING_ART,syncNoxLabPortrait} from './scenario-loading.js?v=noxlab-wallpaper-1';
 import {portraitFocusFor} from './mission-briefing.js';
 // Menu illustration selected by mission and existing playable character.
 // The original level-1 GHJU / LYLU art is never overwritten.
@@ -13,6 +13,7 @@ export function syncMenuArtwork(characterId,mode='campaign',root=document){
     // Only replace the chapter-specific loading artwork.
     const isWelcome=Boolean(image.closest('#welcome-art'));
     const scenario=SCENARIO_LOADING_ART[mode];
+    if(!isWelcome)syncNoxLabPortrait(image,mode==='noxlab');
     const source=isWelcome?image.dataset[hero+'Src']:scenario?scenario.src:mission?coverFor(mission):image.dataset[hero+'Src'];
     if(source&&image.getAttribute('src')!==source)image.setAttribute('src',source);
     image.dataset.hero=hero;
@@ -22,13 +23,14 @@ export function syncMenuArtwork(characterId,mode='campaign',root=document){
   const description=root.getElementById('loading-description');
   if(description)description.textContent=level3?'Le convoi des oubliés : annexe médicale, atelier, relais A3, pylône de surveillance.':level2
     ?'Les Bas-Niveaux de Vesper, tenus par le Directoire : l’enclave, la galerie marchande, puis la tour de transit.'
+    :mode==='noxlab'?SCENARIO_LOADING_ART.noxlab.description
     :mode==='arena'
       ?'Les machines d’ORDRE traversent les portes de transfert. Tenez la position.'
       :mode==='training'
         ?'Vérifiez vos armes avant de retourner dans les rues de Vesper.'
         :'Une transmission porte VEILLE-4, l’indicatif de vos parents avant la Chute.';
   const title=root.getElementById('loading-title');
-  if(title)title.textContent=mission===17?"17 — Le soulèvement des hommes":mission===18?"18 — Le prix de la liberté":mission===19?"19 — Débrancher un dieu":mission===20?"20 — La dernière veille":mission===16?'16 — Ce qui reste de nous':mission===15?'15 — Les quatre enfants':mission===14?'14 — La Tour de convergence':mission===13?'13 — Les vies sous contrôle':mission===5?'05 — La Ligne Noyée':mission===4?'04 — Le Protocole Interdit':level3?'03 — Le Convoi des Oubliés':level2?'02 — Les Profondeurs':'01 — Le Dernier Signal';
+  if(title)title.textContent=mode==='noxlab'?SCENARIO_LOADING_ART.noxlab.title:mission===17?"17 — Le soulèvement des hommes":mission===18?"18 — Le prix de la liberté":mission===19?"19 — Débrancher un dieu":mission===20?"20 — La dernière veille":mission===16?'16 — Ce qui reste de nous':mission===15?'15 — Les quatre enfants':mission===14?'14 — La Tour de convergence':mission===13?'13 — Les vies sous contrôle':mission===5?'05 — La Ligne Noyée':mission===4?'04 — Le Protocole Interdit':level3?'03 — Le Convoi des Oubliés':level2?'02 — Les Profondeurs':'01 — Le Dernier Signal';
   const credit=root.querySelector('.lobby-art-credit');
   if(credit)credit.textContent=level3?'VESPER · LES ANCIENNES ARCHIVES · MISSION 03':level2?'VESPER · LES BAS-NIVEAUX · NIVEAU 02':'VESPER · ILLUSTRATION D’AMBIANCE · V.3.47';
 }

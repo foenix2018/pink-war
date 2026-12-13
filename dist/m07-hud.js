@@ -1,3 +1,4 @@
+import {createShadowControl} from './shadow-options.js';
 import {hudIcon} from './hud-appearance.js';
 import {createMusicControl} from './music-options.js';
 // Chapter 07 exploration HUD – classic Pink Wars placement and authentic companion portrait.
@@ -19,7 +20,8 @@ export function createM07Hud({characterId='ghju',onMove=()=>{},onRun=()=>{},onIn
 <span class="m07-help">ZQSD · Souris · Maj courir · E lire · Échap pause</span>
 <div class="m07-pause-screen" hidden><div class="m07-pause-panel m07-glass"><h2>PAUSE</h2><p>Chapitre 07 · Mémoires locales</p><button type="button" data-resume>REPRENDRE</button><a href="./index.html?mode=foret">RETOUR À L'ACCUEIL</a></div></div>`;
   document.body.append(root);document.body.classList.add('m07-hud-enabled');
-  root.querySelector('[data-resume]').before(createMusicControl());
+  const shadowControl=createShadowControl();
+  root.querySelector('[data-resume]').before(createMusicControl(),shadowControl);
   const q=sel=>root.querySelector(sel), portrait=q('.m07-companion'),detail=q('.m07-companion-detail'),
     objective=q('.m07-objective'),info=q('.m07-objective-detail'),pause=q('.m07-pause-screen'),action=q('.m07-action'),
     stick=q('.m07-joystick'),knob=q('.m07-knob');
@@ -49,6 +51,6 @@ export function createM07Hud({characterId='ghju',onMove=()=>{},onRun=()=>{},onIn
       const show=!!canInteract&&!finished&&!paused;
       if(show!==wasAction){action.hidden=!show;wasAction=show;}
     },
-    dispose(){root.remove();document.body.classList.remove('m07-hud-enabled');}
+    dispose(){shadowControl.dispose();root.remove();document.body.classList.remove('m07-hud-enabled');}
   };
 }

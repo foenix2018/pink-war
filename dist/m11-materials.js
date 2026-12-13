@@ -1,10 +1,11 @@
+import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
 import {FLOOR_SURFACES} from './m11-floor-spec.js';
 import {createVesperSurfaces} from './vesper-surfaces.js';
 import {createPhotoResponse,createWorldRadiance} from './world-material-response.js';
 
 export function createM11Materials(T,scene,{low=false}={}){
  const loader=new T.TextureLoader(),photo=createPhotoResponse(T,{low,loader}),maps=new Map();
- const materials={},finish=createVesperSurfaces(T,{low});
+ const materials={},finish=createVesperSurfaces(T,{low}),geology=createGeologicalSurface(T,11,{compact:low});
  function scanned(name,color,roughness,metalness,source,tile){
   if(!maps.has(source)){
    const tex=loader.load(source);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;
@@ -21,8 +22,8 @@ export function createM11Materials(T,scene,{low=false}={}){
  const scan=name=>'./assets/ligne9/l9-'+name+'_diff_512.jpg';
  scanned('concrete',0xb4ad9e,.97,.015,scan('concrete_wall_006'),3.2);
  scanned('brick',0x9b7760,.96,.02,'./assets/cc0/m01-brick-diff_512.jpg',2.5);
- scanned('rock',0x85848f,.94,.02,'./assets/cc0-m13/rocky_terrain_diff_512.jpg',5.4);
- scanned('wetRock',0x555f69,.79,.05,'./assets/cc0-m13/rocky_terrain_diff_512.jpg',3.2);
+ solid('rock',0x85848f,.94,.02);materials.rock.userData.tile=5.4;geology.bind(materials.rock);
+ solid('wetRock',0x5e6773,.79,.02);materials.wetRock.userData.tile=3.2;geology.bind(materials.wetRock,{wet:true});
  scanned('steel',0x8e9798,.67,.54,scan('metal_plate'),1.9);
  scanned('paint',0x7f8983,.77,.39,cc('rusty_painted_metal'),2.0);
  scanned('civicRoofGrey',0x8195a3,.88,.13,cc('corrugated_iron'),2.1);
@@ -83,6 +84,6 @@ export function createM11Materials(T,scene,{low=false}={}){
  }
  const light=createWorldRadiance(T,{cool:0x9ca4d2,warm:0xf4a1ba,low});
  scene.environment=light;scene.environmentIntensity=.64;
- return {materials,ready:Promise.all([photo.ready,...floorTasks]),stats:()=>({...photo.stats(),floorTextures:floorLoaded,floorTextureFailures:floorFailed}),dispose(){floorMaterialsDisposed=true;for(const promise of floorCache.values())void promise.then(tex=>tex?.dispose());photo.dispose();finish.dispose();for(const map of maps.values())map.dispose();
+ return {materials,ready:Promise.all([photo.ready,...floorTasks]),stats:()=>({...photo.stats(),floorTextures:floorLoaded,floorTextureFailures:floorFailed}),dispose(){floorMaterialsDisposed=true;for(const promise of floorCache.values())void promise.then(tex=>tex?.dispose());photo.dispose();finish.dispose();geology.dispose();for(const map of maps.values())map.dispose();
   if(scene.environment===light)scene.environment=null;light.dispose();for(const m of Object.values(materials))m.dispose();}};
 }

@@ -1,4 +1,8 @@
-import {createM12ExteriorModules} from './m12-outpost-foundations.js';
+import {northDistrictRock,paintNorthDistrict,createNorthProfiles} from './m12-north-district.js?v=quartier-2';
+import {pavementTint,pavementGrain} from './aegis-pavement.js?v=vent-1';
+import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
+import {createNeriticSurface} from './neritic-surface.js?v=vent-1';
+import {createM12ExteriorModules} from './m12-outpost-foundations.js?v=refuge-strates-1';
 import {createM12BridgeStructure} from './m12-bridge-structure.js';
 import {BRIDGE_RUNS} from './m12-bridge-structure-plan.js';
 import {createM12PerimeterMist,M12_RESERVOIR_HEIGHT} from './m12-perimeter-mist.js';
@@ -17,6 +21,7 @@ import {SHUTTLE} from './m12-evac-shuttle-plan.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {Assembly} from './geo.js';
 import {drawM12OpenRail} from './m12-open-rails.js';
+import {M12_RECEPTION_RAIN_ROOF} from './m12-refuge-accueil.js?v=1';
 import {rainCoverHeight} from './weather-world-audio.js';
 import {attachRefugeNightObjects} from './m12-room-objects.js?v=triage-1';
 import {createBlenderTriageCots} from './m12-triage-blender.js';
@@ -29,11 +34,12 @@ import {FRAME_GRID} from './m12-dome-frame-plan.js';
 import {createDomeFrame} from './m12-dome-frame.js';
 import {createRefugeGeneratorArt,REFUGE_GENERATOR_SITES} from './m12-generator-art.js?v=retour-1';
 import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
-import {buildRefugeShell,refugeSpur,createRefugeMoon} from './m12-refuge-shell.js?v=raccord-aegis-1';
+import {buildRefugeShell,refugeSpur,createRefugeMoon} from './m12-refuge-shell.js?v=accueil-aegis-1';
+import {sculptRefugeFoundation} from './m12-refuge-geology.js?v=1';
+import {aegisPlateFace} from './aegis-wayfinding.js?v=1';
 import {REFUGE_SPURS} from './m12-refuge-shell-plan.js';
-import {SNOW_FIELD_SKY,REFUGE_OUTPOSTS,refugeRidgeGeometry,paintRefugeDepth} from './m12-refuge-depth.js';
-import {createMapInfoPanel} from './world-info-panel.js';
-import {RESONANCE_HEADER,REFUGE_GATE_PLATES,refugeFacadePlates,refugeCoreCeiling} from './m12-refuge-plates.js';
+import {SNOW_FIELD_SKY,REFUGE_OUTPOSTS,refugeRidgeGeometry,paintRefugeDepth} from './m12-refuge-depth.js?v=cretes-1';
+import {RESONANCE_HEADER,REFUGE_GATE_PLATES,refugeFacadePlates,refugeCoreCeiling} from './m12-refuge-plates.js?v=compactes-accueil-1';
 import {renderResonanceBays} from './m12-resonance-bays.js';
 import {M12_FLOOR_BY_AREA,M12_FLOOR_METRIC} from './m12-floor-spec.js';
 import {createObjectiveStation} from './physical-objectives.js';
@@ -75,7 +81,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const surfaceSets={},scanReadiness=[];
  let scanLoaded=0,scanFailed=0;
  const loader=new T.TextureLoader();
- const scans={concrete:['ligne9/l9-concrete_wall_006','nor','512'],steel:['ligne9/l9-metal_plate','nor','512'],road:['cc0/asphalt_03','normal',compact?'512':'1k'],grate:['ligne9/l9-rusty_metal_grid','nor','512'],civicFloor:['ligne9/l9-anti_skid_tiles','nor','512'],wearFloor:['cc0/concrete_floor','normal','512']};
+ const scans={concrete:['ligne9/l9-concrete_wall_006','nor','512'],steel:['ligne9/l9-metal_plate','nor','512'],road:['cc0/asphalt_03','normal',compact?'512':'1k'],grate:['ligne9/l9-rusty_metal_grid','nor','512'],};
  function surface(kind){if(surfaceSets[kind])return surfaceSets[kind];const scan=scans[kind];if(scan){const [stem,nor,res]=scan;const load=(channel,color=false)=>{let complete;scanReadiness.push(new Promise(resolve=>{complete=resolve;}));const t=loader.load('./assets/'+stem+'_'+channel+'_'+res+'.jpg',()=>{scanLoaded++;complete();},undefined,()=>{scanFailed++;complete();console.warn('M12 scan indisponible',stem,channel);});t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=compact?2:4;t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;textures.push(t);return t;};return surfaceSets[kind]={map:load('diff',true),normalMap:compact&&kind.endsWith('Floor')?null:load(nor),roughnessMap:load('rough')};}const N=compact?256:512,H=new Float32Array(N*N),R=new Float32Array(N*N),base=new Float32Array(N*N),pi=Math.PI*2;
   const sample=(x,y)=>H[((y+N)%N)*N+(x+N)%N];
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,u=x/N,v=y/N,grain=rnd()-.5,stain=Math.sin(pi*(u*3+v))*Math.cos(pi*(v*2-u)),mottle=Math.sin(pi*(u*9+v*5))*Math.sin(pi*(v*7-u*2)),wet=Math.max(0,stain*.7+mottle*.3-.12);
@@ -107,14 +113,17 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  mats.m12Pane=new T.MeshBasicMaterial({color:0x9db6c6,vertexColors:true,transparent:true,opacity:.18,depthWrite:false,forceSinglePass:true});
  mats.m12RoomGlass=new T.MeshStandardMaterial({color:0x8db7c7,roughness:.27,metalness:.09,transparent:true,opacity:.26,depthWrite:false,forceSinglePass:true});
  mats.m12BayInterior=new T.MeshBasicMaterial({color:0xffffff,vertexColors:true});
- const wearFloor=surface('wearFloor'),civicFloor=surface('civicFloor');
- mat('wearFloor',0x909da8,.94,.02,wearFloor);mat('civicFloor',0xaab4bd,.91,.01,civicFloor);
+ const grit=pavementGrain(T,{compact});textures.push(grit);
+ for(const [id,color,rough] of [['wearFloor',0x7d8287,.89],['civicFloor',0xa6a7a5,.84],['domeFloor',0x8497a4,.87],['airFloor',0x737b81,.88],['deckRoad',0x474e57,.89]]){
+  mat(id,color,rough,.014);Object.assign(mats[id],{map:grit,bumpMap:grit,bumpScale:.035,vertexColors:true});
+ }
  mat('serviceFloor',0x99a9b5,.79,.34,steel);
- mat('domeFloor',0x7d95a6,.91,.02,wearFloor);mat('airFloor',0x8190a0,.92,.01,wearFloor);
  for(const [n,c] of [['pink',0xff278c],['blue',0x50cfff],['red',0xff423e],['warm',0xffb56a],['green',0x74ffb7],['violet',0xb880ff]])mats[n]=new T.MeshBasicMaterial({color:c,toneMapped:false});
  const triageCots=createBlenderTriageCots(T,root,mats);
  const infirmary=createM12Infirmary(T,root,mats);
  gradeExteriorRock(T,12,mats.rock,mats.rockDark,mats.wetRock);
+ const geology=createGeologicalSurface(T,12,{compact});textures.push(geology.texture);
+ geology.bind(mats.rock);geology.bind(mats.rockDark);geology.bind(mats.wetRock,{wet:true});
  geo.box=new T.BoxGeometry(1,1,1);geo.cyl=new T.CylinderGeometry(1,1,1,compact?10:12);geo.rock=new T.IcosahedronGeometry(1,compact?1:2);{const p=geo.rock.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.17*Math.sin(x*12.7+y*8.9+z*5.4)+.09*Math.cos(x*23.2-y*17.1+z*13.7);p.setXYZ(i,x*f,y*f,z*f);}geo.rock.computeVertexNormals();}geo.leaf=new T.IcosahedronGeometry(1,0);geo.needles=new T.ConeGeometry(1,1,7);geo.sphere=new T.SphereGeometry(1,12,8);
  const tmp=new T.Object3D();function push(g,m){const key=g+'|'+m+'|'+Math.floor(tmp.position.x/48)+'|'+Math.floor(tmp.position.z/48);if(!batch.has(key))batch.set(key,[]);tmp.updateMatrix();batch.get(key).push(tmp.matrix.clone());}
  function inst(g,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);push(g,m);}
@@ -131,28 +140,20 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  const fixedPanels=[];
  function fixed(p){
-  const nx=Math.sin(p.yaw||0),nz=Math.cos(p.yaw||0);
-  if(p.back)box(p.x-nx*.105,p.y,p.z-nz*.105,p.w+.22,p.h+.15,.14,'steel',p.yaw||0);
-  const panel=createMapInfoPanel(T,{title:p.title,subtitle:p.sub||'',sector:'VESPER / REFUGE',family:p.faction,
-   width:p.w,height:p.h,accent:p.faction==='occupation'?'#f68bb2':'#a2cee3',low:compact,style:'physical'});
-  // The retroreflective face remains readable in the blackout without another light.
-  for(const face of panel.children){
-   const material=face.material;
-   if(material?.isMeshStandardMaterial&&material.map){material.side=T.FrontSide;material.emissiveMap=material.map;material.emissive.setHex(0xffffff);material.emissiveIntensity=.32;}
-  }
-  panel.position.set(p.x,p.y,p.z);panel.rotation.y=p.yaw||0;root.add(panel);fixedPanels.push(panel);
+  const yaw=p.yaw||0,nx=Math.sin(yaw),nz=Math.cos(yaw);
+  // Thin recessed face on a wall or an existing equipment housing. The
+  // longer rear mount remains only where a facade needs a hidden bracket.
+  if(p.back)box(p.x-nx*.105,p.y,p.z-nz*.105,p.w+.076,p.h+.048,.14,'steel',yaw);
+  box(p.x-nx*.020,p.y,p.z-nz*.020,p.w+.029,p.h+.024,.037,'dark',yaw);
+  const panel=aegisPlateFace(T,{title:p.title,subtitle:p.sub,w:p.w,h:p.h,
+   accent:p.faction==='occupation'?'#d18a98':p.faction==='medical'?'#aacec5':'#84bdc7',low:compact});
+  panel.position.set(p.x,p.y,p.z);root.add(panel);textures.push(panel.material.map);
+  panel.name='AEGIS / plaque '+p.title;panel.rotation.y=yaw;panel.userData.noWorldShadow=true;fixedPanels.push(panel);
  }
  const lightSources=[],lightPool=Array.from({length:compact?3:5},()=>{const l=new T.PointLight(0xffffff,0,20,2);root.add(l);return l;});function light(x,y,z,color,energy=18,range=18){const l={position:new T.Vector3(x,y,z),color,intensity:energy,distance:range};lightSources.push(l);return l;}let lastLight=-10;function updateLights(t,p){if(t-lastLight>.18||t<lastLight){lastLight=t;const x=p?.x??-103,y=(p?.elevation??4)+1.5,z=p?.z??76;const selected=lightSources.map(l=>({l,d:Math.hypot(l.position.x-x,l.position.y-y,l.position.z-z)})).filter(a=>a.l.intensity>0&&a.d<a.l.distance+12).sort((a,b)=>a.d-b.d).slice(0,lightPool.length);lightPool.forEach((l,i)=>{const a=selected[i]?.l;l.userData.source=a||null;if(a){l.position.copy(a.position);l.color.setHex(a.color);l.distance=a.distance;}});}lightPool.forEach(l=>{l.intensity=l.userData.source?.intensity||0;});}
  const rail=(a,b,road=false)=>drawM12OpenRail({box,beam},a,b,{road});
  function lamp(x,z,y,bright=false){cyl(x,y+2.35,z,.085,4.7,'steel');box(x,y+4.75,z+.5,.22,.19,1.2,'steel');box(x,y+4.63,z+.9,.30,.07,.48,'warm');if(bright)light(x,y+4.5,z+.9,0xffae61,28,13);}
 
- // The distant skyline has fewer components and dim interiors, since it is behind the ridge.
- function skyline(x,z,y,w,d,h){
-  box(x,y+h/2,z,w,h,d,'concrete');
-  box(x,y+h+.28,z,w*.84,.56,d*.84,'steel');
-  for(let xx=x-w/2+1;xx<x+w/2-.6;xx+=compact?3.2:2.8)for(let yy=y+2.8;yy<y+h-.7;yy+=compact?4.8:3.5)box(xx,yy,z+d/2+.025,1.3,.9,.05,rnd()>.73?'m12WindowLit':'m12Glazing');
-  for(let yy=y+5;yy<y+h;yy+=7)box(x,yy,z+d/2+.07,w-.1,.13,.12,'dark');
- }
  function tower(x,z,y,h){
   box(x,y+h/2,z,2.6,h,2.6,'dark');box(x,y+h,z,3.5,.60,3.5,'steel');
   const top=y+h;
@@ -171,24 +172,34 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  function tree(x,z,y){const h=6+rnd()*8,lean=(rnd()-.5)*.55;beam([x,y,z],[x+lean,y+h*.94,z],.19,'rust','cyl');const tiers=compact?4:6;for(let i=0;i<tiers;i++){const frac=i/tiers,yy=y+h*(.32+frac*.63),r=h*(.205-frac*.16),n=compact?4:6,phase=rnd()*6.283;for(let j=0;j<n;j++){const a=phase+j*Math.PI*2/n,dx=Math.cos(a)*r,dz=Math.sin(a)*r;beam([x+lean*frac,yy,z],[x+dx,yy-.35,z+dz],.055,'rust','cyl');inst('needles',(i+j)%3?'leaf':'leaf2',x+dx*.64+lean*frac,yy+.06,z+dz*.64,r*.58,h*.16,r*.55,.17*Math.sin(a),a,.22*Math.cos(a));if(!compact)inst('leaf','leaf2',x+dx*.9,yy-.22,z+dz*.9,r*.44,h*.072,r*.38,0,a);}}inst('needles','leaf',x+lean,y+h*.94,z,h*.09,h*.23,h*.09);}
  // Construct disjoint decks from the union of the plan rectangles. One surface per cell.
+ const cuts=(a,b)=>{const n=Math.max(1,Math.ceil((b-a)/3.2));return Array.from({length:n},(_,i)=>a+(b-a)*i/n);};
  const xs=[...new Set(L.FLOORS.flatMap(f=>[f.x1,f.x2]))].sort((a,b)=>a-b),zs=[...new Set(L.FLOORS.flatMap(f=>[f.z1,f.z2]))].sort((a,b)=>a-b);
+ const tileFor=m=>m==='road'?1.35:m==='serviceFloor'?M12_FLOOR_METRIC[m].tile:1.55;
+ const deckMat=m=>m==='road'?mats.deckRoad:mats[m];
  const deckBatches=new Map(),cells=[];
  function quad(p,material){if(!deckBatches.has(material))deckBatches.set(material,{pos:[],uv:[],idx:[]});
-  const {pos,uv,idx}=deckBatches.get(material),tile=M12_FLOOR_METRIC[material].tile,k=pos.length/3;
-  for(const v of p){pos.push(...v);uv.push(v[0]/tile,-v[2]/tile);}idx.push(k,k+1,k+2,k,k+2,k+3);
+  const {pos,uv,idx}=deckBatches.get(material),tile=tileFor(material),k=pos.length/3;
+  for(const v of p){pos.push(...v);uv.push((v[0]*.91+v[2]*.415)/tile,(v[0]*.415-v[2]*.91)/tile);}idx.push(k,k+1,k+2,k,k+2,k+3);
  }
  for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++){
   const x1=xs[i],x2=xs[i+1],z1=zs[j],z2=zs[j+1],x=(x1+x2)/2,z=(z1+z2)/2;
   const f=L.FLOORS.filter(f=>x>f.x1&&x<f.x2&&z>f.z1&&z<f.z2).sort((a,b)=>b.height-a.height)[0];
   if(!f)continue;
   const y=f.height,material=M12_FLOOR_BY_AREA[f.id];cells.push({x1,x2,z1,z2,y});
-  box(x,y-.62,z,x2-x1,1.24,z2-z1,'concrete');box(x,y-12.8,z,x2-x1,24.36,z2-z1,'rock');
-  quad([[x1,y+.008,z1],[x1,y+.008,z2],[x2,y+.008,z2],[x2,y+.008,z1]],material);
+  box(x,y-.62,z,x2-x1,1.24,z2-z1,'concrete');
+  const X=[...cuts(x1,x2),x2],Z=[...cuts(z1,z2),z2],Y=y+.008;
+  for(let ix=1;ix<X.length;ix++)for(let iz=1;iz<Z.length;iz++)quad([[X[ix-1],Y,Z[iz-1]],[X[ix-1],Y,Z[iz]],[X[ix],Y,Z[iz]],[X[ix],Y,Z[iz-1]]],material);
  }
  for(const [material,{pos,uv,idx}] of deckBatches){
   const deck=new T.BufferGeometry();deck.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   deck.setAttribute('uv',new T.Float32BufferAttribute(uv,2));deck.setIndex(idx);deck.computeVertexNormals();
-  mesh(deck,mats[material],0,0,0).name='AEGIS / sol '+material;
+  const m=deckMat(material);if(m.vertexColors)pavementTint(T,deck);
+  mesh(deck,m,0,0,0).name='AEGIS / sol '+material;
+ }
+ // One continuous rock skin per platform, never one rectangular extrusion per floor cell.
+ for(const [i,f] of L.FLOORS.entries()){
+  const stone=mesh(sculptRefugeFoundation(T,f,i,{compact}),mats.rock,0,0,0);
+  stone.name='AEGIS / soubassement taillé – '+f.id;
  }
  const {floorAt,nearRoute}=L;
  for(const {p,q,x,y,z,nx,nz,span,railed,buttress} of L.EXPOSED_EDGES){
@@ -202,7 +213,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const strips=new Map(),detailedBridgeSpans=new Set(BRIDGE_RUNS.flat());let distance=0;
  for(const [spanIndex,{a,b,panels,edges}] of L.ROAD_DECKS.entries()){
   const mid=a.map((v,j)=>(v+b[j])*.5),de=L.FLOORS.find(f=>mid[0]>=f.x1&&mid[0]<=f.x2&&mid[2]>=f.z1&&mid[2]<=f.z2&&Math.abs(f.height-mid[1])<.4);
-  const material=de?M12_FLOOR_BY_AREA[de.id]:'serviceFloor',tile=M12_FLOOR_METRIC[material].tile;
+  const material=de?M12_FLOOR_BY_AREA[de.id]:'serviceFloor',tile=tileFor(material);
   if(!strips.has(material))strips.set(material,{pos:[],uv:[],idx:[]});
   const {pos,uv,idx}=strips.get(material),span=Math.hypot(...b.map((v,j)=>v-a[j]));
   for(const [i,panel]of panels.entries()){
@@ -210,7 +221,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
    for(const [j,[x,y,z]] of panel.entries()){
     const end=j%2,side=j<2?across[0]:across[1],center=end?b:a;
     pos.push(x,y+.008,z);
-    uv.push(de?x/tile:Math.hypot(x-center[0],z-center[2])*side/tile,de?-z/tile:(distance+span*end)/tile);
+    uv.push(de?(x*.91+z*.415)/tile:Math.hypot(x-center[0],z-center[2])*side/tile,de?(x*.415-z*.91)/tile:(distance+span*end)/tile);
    }
    idx.push(k,k+1,k+2,k+2,k+1,k+3);
   }
@@ -221,7 +232,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
   distance+=span;
  }
  for(const [material,{pos,uv,idx}] of strips){
-  const ribbon=new T.BufferGeometry();ribbon.setAttribute('position',new T.Float32BufferAttribute(pos,3));ribbon.setAttribute('uv',new T.Float32BufferAttribute(uv,2));ribbon.setIndex(idx);ribbon.computeVertexNormals();const m=mats[material].clone();m.side=T.DoubleSide;mesh(ribbon,m,0,0,0).name='AEGIS / liaison '+material;
+  const ribbon=new T.BufferGeometry();ribbon.setAttribute('position',new T.Float32BufferAttribute(pos,3));ribbon.setAttribute('uv',new T.Float32BufferAttribute(uv,2));ribbon.setIndex(idx);ribbon.computeVertexNormals();const m=deckMat(material).clone();if(m.vertexColors)pavementTint(T,ribbon);m.side=T.DoubleSide;mesh(ribbon,m,0,0,0).name='AEGIS / liaison '+material;
  }
  // The AEGIS emergency route uses low amber studs. Magenta identifies only Résonance.
  const routeBeacons=refugeRouteBeacons();
@@ -232,15 +243,15 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const evacRailLights=planEvacRailLights(L.ROAD_DECKS,L.ROAD_RAILS);
  drawEvacRailLights(evacRailLights,box);
  // Route finish: separate lane paint, wet patches, bridge anti-slip plates, drainage and edge strips.
- const wetPos=[],wetIndices=[],rampGrip=new Assembly();
+ const wetPos=[],wetUV=[],wetIndices=[],rampGrip=new Assembly();
  function pool(x,y,z,w,d,yaw){
   const k=wetPos.length/3,sections=11,c=Math.cos(yaw),s=Math.sin(yaw);
-  wetPos.push(x,y,z);
+  wetPos.push(x,y,z);wetUV.push(.5,.5);
   for(let i=0;i<sections;i++){
    const a=i/sections*Math.PI*2+Math.sin(k*1.35)*.38;
    const uneven=.77+.15*Math.sin(3*a+k*.31)+.071*Math.cos(5*a+k*.093);
    const u=Math.cos(a)*w*.5*uneven,v=Math.sin(a)*d*.5*uneven;
-   wetPos.push(x+u*c+v*s,y,z-u*s+v*c);
+   wetPos.push(x+u*c+v*s,y,z-u*s+v*c);wetUV.push(.5+.5*Math.cos(a)*uneven,.5+.5*Math.sin(a)*uneven);
   }
   for(let i=0;i<sections;i++)wetIndices.push(k,k+1+(i+1)%sections,k+1+i);
  }
@@ -261,15 +272,16 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
   }}}
  }
  rampGrip.build(root);for(const {geometry} of rampGrip.items)geometry.dispose();
+ const routeFilms=createNeriticSurface(T,{webgpu,low:compact,profile:'runoff',puddle:true,flow:.24,opacity:.48,color:0x344452,skyColor:0x899eaf,exposure:.39});
  if(wetPos.length){
   const wet=new T.BufferGeometry();wet.setAttribute('position',new T.Float32BufferAttribute(wetPos,3));
-  wet.setIndex(wetIndices);wet.computeVertexNormals();mesh(wet,mats.puddle,0,0,0).name='AEGIS / flaques à contours irréguliers';
+  wet.setAttribute('uv',new T.Float32BufferAttribute(wetUV,2));wet.setIndex(wetIndices);wet.computeVertexNormals();mesh(wet,routeFilms.material,0,0,0).name='AEGIS / flaques à contours irréguliers';
  }
  // Canyon forest, falls, and ORDRE's distant citadel.
  // The reservoir continues beneath the far ridges, not to the rectangular
  // edge formerly visible from the edge railing and inspection camera.
- const lake=mats.water.clone();lake.color.setHex(0x3e5365);lake.roughness=.70;lake.emissive.setHex(0x4d6379);lake.emissiveIntensity=.20;
- const reservoir=mesh(new T.PlaneGeometry(1100,1100),lake,0,M12_RESERVOIR_HEIGHT,0);
+ const neritic=createNeriticSurface(T,{webgpu,low:compact,profile:'reservoir',color:0x234454,shallowColor:0x587e82,skyColor:0xa7bdd4,lightColor:0xc2dcff,flow:.73,opacity:1,refraction:false,light:[-.53,.32,-.79],swell:.23});
+ const reservoir=mesh(new T.PlaneGeometry(1100,1100,compact?22:47,compact?22:47),neritic.material,0,M12_RESERVOIR_HEIGHT,0);
  reservoir.rotation.x=-Math.PI/2;reservoir.userData.noWorldShadow=true;reservoir.name='M12 / lac de retenue';
  const {texture:mistTexture,...perimeterMist}=createM12PerimeterMist(T,root,{compact});textures.push(mistTexture);
  for(const [i,position] of REFUGE_SPURS.entries()){
@@ -287,8 +299,30 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
   }
  }
 
- for(let i=0;i<18;i++){let x=-88+rnd()*175,z=-155+rnd()*16,h=14+rnd()*35;skyline(x,z,17,6+rnd()*9,9,h);}
- box(68,46,-169,16,57,14,'dark');box(68,77,-169,4,22,5,'pink');sign('ORDRE',68,46,-161.85,15,5,'#ff389c');for(const r of [13,22,31]){let ring=mesh(new T.TorusGeometry(r,.13,6,72),mats.pink,68,77,-169);ring.rotation.x=Math.PI/2;}
+ // Burn the previous random sequence locally to keep unrelated props, trees
+ // and the distant rain distribution at their previous coordinates.
+ for(let i=0;i<18;i++){const x=-88+rnd()*175; rnd();const h=14+rnd()*35,w=6+rnd()*9;
+  for(let xx=x-w/2+1;xx<x+w/2-.6;xx+=compact?3.2:2.8)for(let yy=2.8;yy<h-.7;yy+=compact?4.8:3.8)rnd();
+ }
+ const northRock=mats.rock.clone();northRock.vertexColors=true;geology.bind(northRock);
+ const northShelf=mesh(northDistrictRock(T,{compact}),northRock,0,0,0);
+ northShelf.name='AEGIS / assise rocheuse continue du quartier nord';
+ const districtSurface=mats.deckRoad.clone();districtSurface.vertexColors=false;mats.northAsphalt=districtSurface;
+ const northTint=(id,color,map,roughness,metalness=0,glow=0,power=0)=>{
+  mats[id]=new T.MeshStandardMaterial({color,map:map?.map??null,roughness,metalness,emissive:glow,emissiveIntensity:power});
+ };
+ northTint('northConcrete',0xa2aaa7,concrete,.91,.025,0x828988,.16);
+ northTint('northRoof',0x535f69,steel,.74,.36,0x596573,.071);
+ northTint('northZinc',0x829293,steel,.63,.40,0x637982,.115);
+ northTint('northRender',0xb6aca0,concrete,.91,.025,0x766c62,.092);
+ northTint('northGlass',0x476879,null,.34,.23,0x37484e,.17);
+ northTint('northWindow',0xccb49e,null,.41,.13,0xdd9559,.41);
+ northTint('northGlow',0xffd3a6,null,.42,.07,0xffb775,.83);
+ northTint('northRelay',0x914763,null,.51,.08,0xff396c,.44);
+ const districtProfiles=createNorthProfiles(T,root,mats);
+ const district=paintNorthDistrict({box,beam,light,prism:districtProfiles.prism},{compact});
+ const northDistrict={...district,...districtProfiles.build()};
+
  const facadeSigns=refugeFacadePlates(L.BUILDINGS);
  const rebuiltFacades=drawM12Buildings(T,root,planM12Buildings(L.LOCKED_BUILDINGS,facadeSigns),mats,{compact});
  for(const [x,z,y,w,d,h] of L.LOCKED_BUILDINGS){
@@ -316,7 +350,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const shell=buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compact});
  for(const p of REFUGE_GATE_PLATES)fixed({...p,faction:'aegis'});
  for(const l of INFIRMARY.lights)light(INFIRMARY.x+l.u,INFIRMARY.y+l.h-.23,INFIRMARY.z+l.v,0xd1e9e3,38,5.1);
- light(-103,9,69,0xff318f,76,21);
+ light(-103,9,69,0xff719f,31,11);
  const civilVans=createM12CivilVans(T,root,{compact});
  lamp(-96,44,4,true);lamp(-66,37,4,true);lamp(-58,23,4,true);
  // Three generators, conduits, control displays and defensive gun silhouettes.
@@ -329,7 +363,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
 
  for(const {label,x,z,y} of REFUGE_GENERATOR_SITES)
-  fixed({title:label,sub:'CIRCUIT DU REFUGE',x,y:y+3.144,z:z+1.723,w:.96,h:.21,faction:'industrial'});
+  fixed({title:label,sub:'CIRCUIT DU REFUGE',x,y:y+3.144,z:z+1.723,w:.76,h:.16,faction:'industrial'});
 
  for(const [x,z,y] of [[-109,-30,10],[-76,-16,10],[31,-55,16],[57,-48,16]]){cyl(x,y+.3,z,.95,.6);box(x,y+1,z,1.45,.75,1.3,'dark');beam([x,y+1.1,z],[x,y+1.25,z+2],.22,'steel','cyl');box(x,y+1.1,z+.68,.6,.12,.07,'blue');}
  // Fires at breach: animated emissive tongues and smoke sprites, restricted number for mobile.
@@ -356,8 +390,8 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  box(header.x,header.y,header.z,header.backW,header.backH,header.backDepth,'dark');
  for(const u of header.hangers){
   const x=header.x+u,canopyY=resonanceDomeSurface(x,header.z);
-  beam([x,header.y+.31,header.z],[x,canopyY,header.z],.058,'steel','cyl');
-  box(x,header.y+.27,header.z,.25,.18,.244,'steel');
+  beam([x,header.y+header.backH*.5,header.z],[x,canopyY,header.z],.058,'steel','cyl');
+  box(x,header.y+header.backH*.5-.04,header.z,.25,.18,.244,'steel');
  }
  for(const s of [-1,1])fixed({title:'DÔME DE RÉSONANCE',sub:s===1?'AEGIS · ACCÈS':'AEGIS · SORTIE',
   x:header.x,y:header.y,z:header.z+s*.126,yaw:s===1?0:Math.PI,w:header.w,h:header.h,faction:'aegis'});
@@ -440,7 +474,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  resonanceModel.update(dt,{mode:visualMode,age:Math.max(0,time-visualStart),center,reduced:!!noMotion?.matches});
  partner.setCompanionVisible(visualMode==='off');
 
- if(rain&&player){const roofs=L.M12_RAIN_ROOFS.filter(r=>Math.abs(player.x-r.x)<16+r.hx&&Math.abs(player.z-r.z)<16+r.hz);for(let i=0;i<rain.count;i++){const x=player.x+((i*7.919)%30)-15,z=player.z+((i*4.311)%30)-15,y=player.elevation+((i*1.137-t*13)%16+16)%16;tmp.position.set(x,y,z);tmp.rotation.set(.18,0,-.12);const sheltered=rainCoverHeight(x,z,player.elevation+.2,roofs);tmp.scale.setScalar(Number.isFinite(sheltered)&&y<sheltered+.2?0:1);tmp.updateMatrix();rain.setMatrixAt(i,tmp.matrix);}rain.instanceMatrix.needsUpdate=true;}
- partner.update(t,dt,camera,{pulse:resonance?1:0});
- },stats:()=>({routeBeacons:routeBeacons.length,evacRailLights:evacRailLights.length,triageCots:triageCots.stats(),infirmary:infirmary.stats(),domeFrame:domeFrame.stats(),shuttle:shuttle.stats(),relay:relay.stats(),yard:yard.stats(),breachWrecks:breachWrecks.stats(),civilVans:civilVans.stats(),bridgeStructure:bridgeStructure.stats(),exteriorModules:exteriorModules.stats(),coreEquipment:{sites:coreEquipment.sites.length,triangles:coreEquipment.triangles},roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},genExhaust:genExhaust.stats(),portalGuardrooms,rebuiltFacades,perimeterMist,revision:'m12-art-v6',photoSky,facilityCrowns,shell:{arches:shell.arches,bays:shell.bays,panels:shell.panels,abris:shell.abris,entryRoom:shell.entryRoom,batches:shell.batches,spurs:REFUGE_SPURS.length},skyRenderer:skyDome?'dome':photoSky?'equirectangular':'colour',refugeDepth,resonanceBays:resonanceBays.count,resonanceEquipment:resonanceEquipment.stats(),fixedPlaques:fixedPanels.length,coreCeiling:coreCeiling.length,batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:REFUGE_GENERATOR_SITES.length,generatorArt:generators.stats(),waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance,resonanceVisual:resonanceModel.stats(),civilians:civilians.stats()}),dispose(){shell.dispose();moon.dispose();if(disposed)return;disposed=true;if(scene.background===skyMap)scene.background=null;if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}skyMap?.dispose();triageCots.dispose();infirmary.dispose();domeFrame.dispose();shuttle.dispose();relay.dispose();yard.dispose();breachWrecks.dispose();civilVans.dispose();bridgeStructure.dispose();exteriorModules.dispose();resonanceEquipment.dispose();coreEquipment.dispose();objects.dispose();resonanceModel.dispose();genExhaust.dispose();generators.dispose();civilians.dispose();partner.dispose();for(const p of fixedPanels){p.userData.dispose?.();p.removeFromParent();}root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
+ if(rain&&player){const roofs=[...L.M12_RAIN_ROOFS,M12_RECEPTION_RAIN_ROOF].filter(r=>Math.abs(player.x-r.x)<16+r.hx&&Math.abs(player.z-r.z)<16+r.hz);for(let i=0;i<rain.count;i++){const x=player.x+((i*7.919)%30)-15,z=player.z+((i*4.311)%30)-15,y=player.elevation+((i*1.137-t*13)%16+16)%16;tmp.position.set(x,y,z);tmp.rotation.set(.18,0,-.12);const sheltered=rainCoverHeight(x,z,player.elevation+.2,roofs);tmp.scale.setScalar(Number.isFinite(sheltered)&&y<sheltered+.2?0:1);tmp.updateMatrix();rain.setMatrixAt(i,tmp.matrix);}rain.instanceMatrix.needsUpdate=true;}
+ neritic.update(t);routeFilms.update(t);partner.update(t,dt,camera,{pulse:resonance?1:0});
+ },stats:()=>({routeBeacons:routeBeacons.length,evacRailLights:evacRailLights.length,triageCots:triageCots.stats(),infirmary:infirmary.stats(),domeFrame:domeFrame.stats(),shuttle:shuttle.stats(),relay:relay.stats(),yard:yard.stats(),breachWrecks:breachWrecks.stats(),civilVans:civilVans.stats(),bridgeStructure:bridgeStructure.stats(),exteriorModules:exteriorModules.stats(),coreEquipment:{sites:coreEquipment.sites.length,triangles:coreEquipment.triangles},roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},genExhaust:genExhaust.stats(),portalGuardrooms,rebuiltFacades,perimeterMist,revision:'m12-art-v6',photoSky,facilityCrowns,shell:{arches:shell.arches,bays:shell.bays,panels:shell.panels,abris:shell.abris,entryRoom:shell.entryRoom,batches:shell.batches,reception:shell.reception,spurs:REFUGE_SPURS.length},skyRenderer:skyDome?'dome':photoSky?'equirectangular':'colour',refugeDepth,northDistrict,resonanceBays:resonanceBays.count,resonanceEquipment:resonanceEquipment.stats(),fixedPlaques:fixedPanels.length,coreCeiling:coreCeiling.length,batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:REFUGE_GENERATOR_SITES.length,generatorArt:generators.stats(),waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance,resonanceVisual:resonanceModel.stats(),civilians:civilians.stats()}),dispose(){shell.dispose();moon.dispose();if(disposed)return;disposed=true;neritic.dispose();routeFilms.dispose();if(scene.background===skyMap)scene.background=null;if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}skyMap?.dispose();triageCots.dispose();infirmary.dispose();domeFrame.dispose();shuttle.dispose();relay.dispose();yard.dispose();breachWrecks.dispose();civilVans.dispose();bridgeStructure.dispose();exteriorModules.dispose();resonanceEquipment.dispose();coreEquipment.dispose();objects.dispose();resonanceModel.dispose();genExhaust.dispose();generators.dispose();civilians.dispose();partner.dispose();for(const p of fixedPanels){p.geometry.dispose();p.material.dispose();p.removeFromParent();}root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
 }

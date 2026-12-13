@@ -7,7 +7,7 @@ import {createSupplyPickup} from './power-props.js';
 import {createElectricPortal,createElectricPortalSet} from './electric-portal.js';
 import {createStairHardware} from './stair-hardware.js';
 import { createSentinel } from './sentinel-mk9.js';
-import {createWorldShadows,createGroundOcclusion} from './world-shadows.js';
+import {createWorldShadows,createGroundOcclusion,localShadowMapsAllowed} from './world-shadows.js';
 import * as T from './vendor/three.webgpu.min.js';
 import { WebGLRenderer } from './vendor/three.module.min.js';
 import { PORTAL, COVER_WALLS, CATWALK, WEAPONS,starterWeaponIndex } from './game-logic.js';
@@ -22,12 +22,13 @@ import { createSurfaceDetails } from './surfaces.js';
 import { createEnemyFactory } from './enemies.js?v=3.77-briseur-v3';
 import {createEnemyDestructionFX} from './enemy-destruction-fx.js';
 import {probeRotorAt} from './probe-damage.js';
-import { createFortifiedArena, paintFortressSky } from './arena-fortress.js';
+import { createFortifiedArena, paintFortressSky } from './arena-fortress.js?v=pw-water-2';
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';
 import { createShootingRangeArt } from './shooting-range-art.js?v=hub-ios-ultra-1';
 import { createMoon } from './moon.js';
+import { createNoxLabArt } from './nox-lab-art.js?v=noxlab-1';
 import {createCampaignArt as createBreachArt} from './breach-art.js';
 import { graphicsProfile,renderPixelRatio,createCompatibleRenderer,warmRenderer } from './renderer-policy.js';
 
@@ -107,14 +108,14 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   const hemisphere=new T.HemisphereLight(0xa9c9e5,0x344058,1.32);scene.add(hemisphere);
   const sun = new T.DirectionalLight(0xb5d7ff, 2.25); sun.position.set(-30, 50, 20); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -40; sun.shadow.camera.right = 40; sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40; sun.shadow.camera.near = 1; sun.shadow.camera.far = 135; sun.shadow.bias = -.0015; sun.shadow.normalBias = .045; scene.add(sun);scene.add(sun.target);
-  const worldShadows=createWorldShadows(T,{scene,renderer,light:sun,profile,direction:{x:-30,y:50,z:20}});
+  const worldShadows=createWorldShadows(T,{scene,renderer,light:sun,profile:{...profile,localOnly:profile.economy||profile.phone},direction:{x:-30,y:50,z:20}});
   let shadowTime=0,shadowEntities=[],shadowHeight=e=>e.elevation||e.homeHeight||0;
   function trackShadows(x,z,elevation=0){
     // Selection changes the canonical sun direction; the map follows play.
     const direction=rangeActive?{x:-4,y:4.4,z:3}:{x:-30,y:50,z:20};
     // Ground contact remains active, but the stand owns its own ceiling maps.
     worldShadows.update(shadowTime,{x,z,elevation},{entities:shadowEntities,heightAt:shadowHeight,
-      maps:!rangeActive&&activeProfile.shadows,manageRenderer:!rangeActive});
+      maps:!rangeActive&&(activeProfile.shadows||localShadowMapsAllowed(activeProfile,quality)),manageRenderer:!rangeActive});
     sun.position.set(sun.target.position.x+direction.x,elevation+direction.y,sun.target.position.z+direction.z);
   }
   const rim = new T.DirectionalLight(0x9abfff, 1.08); rim.position.set(30, 12, -35); scene.add(rim);
@@ -327,8 +328,8 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   function sync(sim,time,dt){
     if(arenaRoot.visible)city?.sync?.(sim);
     if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);if(!rangeActive){shadowTime=sim.time;shadowEntities=[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);}
-    setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);if(rangeActive)rangeArt.update(sim);
-    if(rangeActive){const observer=sim.interactionPosition||sim.player;if(Math.hypot(observer.x,observer.z-34.9)<12)rangeArt.setArmoryModels(fpsGun.userData.weaponModels,fpsGun.userData.kenneyVersion||0,character.id);rangeArt.shadows.update(sim.time,sim,false,{playerCaster:soldier.root.visible&&!renderer.xr?.isPresenting,armoryRevision:rangeArt.armoryRevision});}
+    setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);if(rangeActive&&!labActive)rangeArt.update(sim);if(labActive&&labArt)labArt.update(sim,time,renderer,localShadowMapsAllowed(activeProfile,quality));
+    if(rangeActive&&!labActive){const observer=sim.interactionPosition||sim.player;if(Math.hypot(observer.x,observer.z-34.9)<12)rangeArt.setArmoryModels(fpsGun.userData.weaponModels,fpsGun.userData.kenneyVersion||0,character.id);rangeArt.shadows.update(sim.time,sim,false,{playerCaster:soldier.root.visible&&!renderer.xr?.isPresenting,armoryRevision:rangeArt.armoryRevision});}
     for(const event of sim.events||[]){
       if(event.type==='kill')beginDeath(event.id,sim,event);
       if(event.type==='probe-rotor-destroyed')burst(event.x,event.y,event.z,palette.violet,8);
@@ -385,7 +386,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
     renderer.shadowMap.autoUpdate=!(rangeActive&&current.hubUltra);
-    if(rangeActive)rangeArt.shadows.setActive(true,renderer,{dynamic:rangeDynamicShadows(current,quality),dirtyOnly:current.hubUltra});
+    if(rangeActive)rangeArt.shadows.setActive(!labActive,renderer,{dynamic:rangeDynamicShadows(current,quality),dirtyOnly:current.hubUltra});
     else renderer.shadowMap.enabled=shadowsEnabled()&&current.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
   }
   const stereo = new T.StereoCamera(); stereo.aspect = .5; stereo.eyeSep = .064;
@@ -407,7 +408,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
       // Fresh resources avoid reusing texture state from a destroyed GPU device.
       const next = await createScene(nextCanvas, nextQuality, true,character.id,{startInRange:rangeActive});
       next.setCampaignActive(campaignActive,'breach');
-      next.setRangeActive(rangeActive);
+      next.setRangeActive(rangeActive);if(labActive)next.setLabActive(true);
       next.camera.position.copy(camera.position); next.camera.rotation.copy(camera.rotation); next.camera.fov = camera.fov; next.camera.updateProjectionMatrix();
       next.soldier.root.position.copy(soldier.root.position); next.soldier.root.rotation.copy(soldier.root.rotation); next.soldier.root.scale.copy(soldier.root.scale);
       await next.warm();
@@ -419,7 +420,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   let campaignArt=emptyCampaignArt,breachArt=null,breachActive=false;
   const rangeArt=createShootingRangeArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset,ultraMac:!!profile.hubUltra,iosUltra:!!profile.iosUltra});
   const rangeObstacles=[...rangeArt.obstacles];
-  let campaignActive=false,rangeActive=false;
+  let campaignActive=false,rangeActive=false,labActive=false,labArt=null;
   resize();
   function styleBreach(){scene.fog.color.setHex(0x171329);sky.material.map=skyTexture;sky.material.needsUpdate=true;renderer.toneMappingExposure=1.05;hemisphere.intensity=.95;sun.intensity=1.8;rim.intensity=.48;hemisphere.color.setHex(0x9eafff);sun.color.setHex(0x9ebaff);portal.visible=false;dust.visible=false;}
   function setCampaignActive(enabled){
@@ -451,8 +452,8 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     if(wasActive!==rangeActive)resize();
     if(rangeActive)worldShadows.update(0,{x:0,z:0},{enabled:false,maps:false,manageRenderer:false});
     if(wasActive&&!rangeActive)rangeArt.update(null);
-    rangeArt.root.visible=rangeActive;
-    rangeArt.shadows.setActive(rangeActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality),dirtyOnly:activeProfile.hubUltra});
+    rangeArt.root.visible=rangeActive&&!labActive;if(labArt)labArt.root.visible=rangeActive&&labActive;
+    rangeArt.shadows.setActive(rangeActive&&!labActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality),dirtyOnly:activeProfile.hubUltra});
     sun.castShadow=!rangeActive&&shadowsEnabled()&&activeProfile.shadows;
     if(!rangeActive)renderer.shadowMap.enabled=shadowsEnabled()&&activeProfile.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
     // The original portal and its particles are NOT children of arenaRoot.
@@ -463,12 +464,17 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     if(!campaignActive&&!rangeActive)ensureArena();
     campaignArt.setVisible(campaignActive&&!rangeActive);
     arenaRoot.visible=!campaignActive&&!rangeActive;
-    obstacles.splice(0,obstacles.length,...(rangeActive?rangeObstacles:campaignActive?campaignArt.obstacles:arenaObstacles));
-    scene.fog.color.setHex(rangeActive?0x222536:campaignActive?0x847572:0x302030);
-    scene.fog.density=rangeActive?.0045:campaignActive?.0058:.0034;
+    obstacles.splice(0,obstacles.length,...(rangeActive?(labActive&&labArt?labArt.obstacles:rangeObstacles):campaignActive?campaignArt.obstacles:arenaObstacles));
+    scene.fog.color.setHex(rangeActive?(labActive?0x0b1416:0x222536):campaignActive?0x847572:0x302030);
+    scene.fog.density=rangeActive?(labActive?.0075:.0045):campaignActive?.0058:.0034;
     if(rangeActive){rangeArt.enableMaterials();sun.color.setHex(0xffe9c9);renderer.toneMappingExposure=.93;hemisphere.intensity=0;sun.intensity=0;rim.intensity=0;moon.group.visible=false;sky.visible=false;}
     else {sky.visible=true;renderer.toneMappingExposure=campaignActive?.84:1.08;hemisphere.intensity=campaignActive?.62:.85;sun.intensity=campaignActive?1.36:1.25;rim.intensity=campaignActive?.18:1.08;}
     if(breachActive&&!rangeActive)styleBreach();
+  }
+  function setLabActive(enabled){
+    labActive=!!enabled;
+    if(labActive&&!labArt)labArt=createNoxLabArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset});
+    setRangeActive(labActive);
   }
   if(startInRange)setRangeActive(true);
   else{
@@ -476,7 +482,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     arenaRoot.visible=true;
     obstacles.push(...arenaObstacles);
   }
-  return {T,scene,camera,moon,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},rangeArt,setRangeActive,setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
+  return {T,scene,camera,moon,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},rangeArt,setRangeActive,setLabActive,get labActive(){return labActive;},get labArt(){return labArt;},setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
     holsterGun,setPlayerVisible,
     get lost(){return lost;},get backend(){return rendererLabel(renderer);},render:()=>{if(!lost){camera.updateWorldMatrix(true,false);moon.update(camera);lightBlade();renderer.render(scene,camera);}}};
 }

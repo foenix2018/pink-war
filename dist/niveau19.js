@@ -1,9 +1,10 @@
+import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {showMissionFailure} from './mission-failure.js';
 import {mountCombatHud} from './combat-hud.js';
-import {createAICompanion} from './ai-companions.js';
+import {createCampaignReplayCompanions} from './campaign-replay-companions.js?v=replay-pair-1';
 import {readM19Checkpoint,saveM19Checkpoint} from './m19-checkpoint-index.js';
 import {addHideoutDebrief,clearHideoutDebrief} from './hideout-links.js';
 import {playWorldControl,preloadWorldControls} from './world-controls-audio.js';
@@ -46,8 +47,8 @@ import {walkingSurface} from './surface-steps.js';
 import {createMotorAudio} from './motor-sample-audio.js';
 import {createDataArchive,dataNear,dataWalkSurface,DATA_CONTROL,DATA_END} from './m19bis-data-plan.js';
 import {createFactoryEncounter,factoryNear,factoryWalk,FACTORY_CONSOLE,FACTORY_EXIT,FACTORY_GATE} from './m19bis-factory-plan.js';
-import {createApproach} from './m19bis-approach.js?v=m19-modernisation-19';
-import {START,END,COLLISIONS,createTraversal,height,isNearEnd} from './m19bis-layout.js';
+import {createApproach} from './m19bis-approach.js?v=eboulis-1';
+import {START,END,COLLISIONS,createTraversal,height,isNearEnd} from './m19bis-layout.js?v=cretes-1';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search);
 const characterId=q.get('character')==='lylu'?'lylu':'ghju',quality=readMissionQuality(q);
 let renderFailed=false;
@@ -63,10 +64,11 @@ async function boot(){
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();fail(Error('Contexte WebGL perdu'));});
  loading.set(.27,'Construction de la citadelle');
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
- const camera=new T.PerspectiveCamera(59,innerWidth/innerHeight,.065,850),scene=new T.Scene(),art=createApproach(T,scene,{low:p.phone||p.artQuality==='low'});
+ const camera=new T.PerspectiveCamera(59,innerWidth/innerHeight,.065,850),scene=new T.Scene(),art=createApproach(T,scene,{low:p.phone||p.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});
  const gate=makeRailGate(height),forge=createForgeCycle(),basin=makeBasinHydraulics(),tunnel=makeTunnelVentilation(),ascent=makeAscentLift(),cathedral=createDataArchive(),factory=createFactoryEncounter(),threshold=createThresholdGate(),sentinel=createSentinelHall(),ordre=createOrdreVisit();
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(p,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
+ const sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...p,localOnly:p.phone||p.economy,shadowMoveThreshold:2},direction:art.sun.position.clone()});
  const draw=()=>renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
  if(creatorMode(q)==='control'||q.has('aerial')){
   camera.fov=70;camera.updateProjectionMatrix();
@@ -80,7 +82,8 @@ async function boot(){
   await art.ready;
   startCreatorInspection({T,scene,camera,renderer,chapter:19,characterId,waypoints,art:{
    update(time,_dt,camera){
-    const {x,z}=camera.position;
+    const {x,y,z}=camera.position;
+    sunShadows.update(time,{x,z,elevation:y},{maps:(!p.phone&&!p.headset&&p.shadows&&quality!=="low")||localShadowMapsAllowed(p,quality)});
     art.showSkyline(!(x>32.6&&z<-326));
     art.update(time,time);
     art.rail.sync(gate);art.reconSas.sync(false);art.forge.update(time,forge.snapshot());art.basin.update(time,basin.snapshot(),z<-220);
@@ -113,7 +116,7 @@ async function boot(){
   const target=sentry.findHit(from,to,near);return target?{...target,hall:true}:null;
  };
  game.onCampaignPropImpact=target=>target.hall?sentry.impact(target,game):combat.impact(target,game);
- const fx=createCampaignCombatEffects(T,scene,characterId,{low:p.phone||p.artQuality==='low'}),companion=createAICompanion(T,scene,characterId);
+ const fx=createCampaignCombatEffects(T,scene,characterId,{low:p.phone||p.artQuality==='low'}),companion=createCampaignReplayCompanions(T,scene,characterId);
  scene.add(camera);
  let rig=null,gloveMaterials=null,view=readPreferredView(),gun=null,audio=null,ventAudio=null,ascentAudio=null,enemyFoley=null,lastShot=-99,notice='',noticeUntil=0,mouseFire=false,mouseAim=false,pending=false;
  let viewReady=null,loadRig=null;
@@ -323,7 +326,7 @@ async function boot(){
  arm();
  begin(q.get('resume')!=='0');
  updateCamera();loading.set(.72,'Chargement des matériaux');await art.ready;
- loading.set(.91,'Premier rendu');await draw();$('load').hidden=true;ready=true;pause.setVisible(!finished);
+ loading.set(.91,'Premier rendu');sunShadows.update(0,game.player,{maps:(!p.phone&&!p.headset&&p.shadows&&quality!=='low')||localShadowMapsAllowed(p,quality),force:true});await draw();$('load').hidden=true;ready=true;pause.setVisible(!finished);
  if(!finished)await loading.finish();else loading.root.hidden=true;
  if(!finished&&navigator.xr)void loadRig();
  function tick(now,frame){
@@ -422,7 +425,7 @@ async function boot(){
     }
    }
    fx.update(game,dt,camera);destruction?.update(dt);
-   companion.update(dt,{game,camera,active:true,assistance:engaged,torchEnabled:false,tracked:xr.active,reloadGun:view==='third'?rig?.model.gun:gun,audioContext:audio,sound:audioEnabled});
+   companion.update(dt,{game,camera,active:true,showReplay:true,assistance:engaged,torchEnabled:false,tracked:xr.active,reloadGun:view==='third'?rig?.model.gun:gun,audioContext:audio,sound:audioEnabled});
    armor.update(game,dt);
    const model=rig?.model;
    if(model&&view==='third'&&!xr.active){
@@ -504,6 +507,7 @@ async function boot(){
    hud.update(game);hud.setObjective({label:$('zone-title').textContent,detail:text});
    hud.setContext(close?$('use').textContent.replace(/^F · /,''):'');
   }
+  sunShadows.update(t,game.player,{maps:(!p.phone&&!p.headset&&p.shadows&&quality!=="low")||localShadowMapsAllowed(p,quality)});
   Promise.resolve().then(draw).then(()=>frames++).catch(fail).finally(()=>busy=false);
   }catch(error){fail(error);}
  }

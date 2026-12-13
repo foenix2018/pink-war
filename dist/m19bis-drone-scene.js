@@ -1,5 +1,5 @@
-import {createApproach} from './m19bis-approach.js?v=m19-modernisation-19';
-import {START,END,ROUTES,COLLISIONS,CITADEL,height} from './m19bis-layout.js';
+import {createApproach} from './m19bis-approach.js?v=eboulis-1';
+import {START,END,ROUTES,COLLISIONS,CITADEL,height} from './m19bis-layout.js?v=cretes-1';
 import {FRONT_EXIT} from './m19bis-front-plan.js';
 import {RAIL_PANEL,makeRailGate} from './m19bis-rail-plan.js';
 import {FORGE_CONSOLE,FORGE_DECK,createForgeCycle} from './m19bis-forge-plan.js';
@@ -32,8 +32,8 @@ export function ordinalPose(){
 export function sectorPose(p){return p.axis==='x'
  ? [p.x-3,p.y+2.7,p.z,p.x+7,p.y+2,p.z]
  : [p.x,p.y+2.6,p.z+2.8,p.x,p.y+1.7,p.z-6];}
-export function createDroneScene(T,scene,{low=false}={}){
- const art=createApproach(T,scene,{low}),rail=makeRailGate(height),forge=createForgeCycle(),basin=makeBasinHydraulics(),tunnel=makeTunnelVentilation(),lift=makeAscentLift(),data=createDataArchive(),factory=createFactoryEncounter(),threshold=createThresholdGate(true),hall=createSentinelHall(),ordre=createOrdreVisit(),empty={enemies:[]};
+export function createDroneScene(T,scene,{low=false,webgpu=false}={}){
+ const art=createApproach(T,scene,{low,webgpu}),rail=makeRailGate(height),forge=createForgeCycle(),basin=makeBasinHydraulics(),tunnel=makeTunnelVentilation(),lift=makeAscentLift(),data=createDataArchive(),factory=createFactoryEncounter(),threshold=createThresholdGate(true),hall=createSentinelHall(),ordre=createOrdreVisit(),empty={enemies:[]};
  hall.reset(true);ordre.reset(false,true);ordre.start();ordre.step(10.2,true);
  return {ready:art.ready,update(t,_dt,camera){
   const {x,z}=camera.position;

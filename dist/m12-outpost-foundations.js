@@ -1,7 +1,7 @@
 import {parsePWM} from './blender-models.js';
 import {gunzipSync} from './vendor/fflate.module.js';
 import {drawM12Buildings,planM12Buildings} from './m12-refuge-buildings.js';
-import {planM12ExteriorModules} from './m12-outpost-foundations-plan.js';
+import {planM12ExteriorModules} from './m12-outpost-foundations-plan.js?v=refuge-strates-1';
 
 export const OUTPOST_MODEL=new URL('./assets/m12/outpost-foundations.pwm.gz',import.meta.url);
 export function createM12ExteriorModules(T,parent,mats,{compact=false,fetchImpl=globalThis.fetch}={}){

@@ -1,6 +1,6 @@
 import {segmentBox,segmentSphere} from './game-logic.js';
 import {BUNKERS} from './m19bis-front-plan.js';
-import {height} from './m19bis-layout.js';
+import {height} from './m19bis-layout.js?v=cretes-1';
 
 export const SCOUTS=Object.freeze([
  {id:'rec04-ouest',label:'REC-04 ouest',x:-8,z:-114,scale:1.55,offset:6.25,patrolX:2.4,patrolZ:5.0,pace:.46},

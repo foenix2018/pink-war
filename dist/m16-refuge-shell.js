@@ -41,13 +41,12 @@ export function gatePlaqueMount(g,q){
 export function gateMotionEnvelope(g){
  return {minX:g.x-g.width/2,maxX:g.x+g.width/2,minZ:g.z-.22,maxZ:g.z+.22,yTop:g.y+g.height+3.14};
 }
-export function refugeGateShell(T,g,{mesh,box,beam,mats,compact=false,exposedCrown=true}){
+export function refugeGateShell(T,g,{mesh,box,beam,mats,compact=false,exposedCrown=true,wayfinding=true}){
  const mantle=mats.concrete.clone();mantle.color.setHex(0xa1979e);
  // Empty channel accommodates both carriage rails and the entire 3.14 m lift.
  for(const q of [-1,1]){
   box(g.x,g.y+4.81,g.z+q*.244,g.width+.67,2.38,.043,'gatePaint');
-  const plaque=gatePlaqueMount(g,q);
-  box(g.x,plaque.y,plaque.bodyZ,3.83,.54,plaque.depth,'steel');
+  if(wayfinding){const plaque=gatePlaqueMount(g,q);box(g.x,plaque.y,plaque.bodyZ,3.83,.54,plaque.depth,'steel');}
   box(g.x,g.y+3.57,g.z+q*.329,g.width+.81,.28,.214,'steel');
   for(const x of [-1,1]){
    const px=g.x+x*(g.width/2+.24);

@@ -1,3 +1,4 @@
+import {citadelOuterMassif,thresholdOuterMassif} from './campaign-massif-sculpt.js?v=cretes-1';
 import {RECON_SAS,reconSasCollisions} from './m19bis-recon-sas-plan.js';
 import {ORDRE_STATIC,ordreWalk} from './m19bis-ordre-plan.js';
 import {HALL_STATIC,sentinelWalk} from './m19bis-sentinel-plan.js';
@@ -48,7 +49,7 @@ function raw(x,z){
  const left=(5.4+5.0*Math.sin(z*.043+.5)**2)*sm((-x-14)/27);
  const cliff=(18+10*Math.sin(x*.034+1.6)**2)*sm((Math.abs(x)-47)/50);
  const crater=(4.8*basin(x,z,23,-23,14)+3.6*basin(x,z,-31,-54,11)+2.2*basin(x,z,15,-67,8))*margin;
- return thresholdGrade(x,z,shaftGrade(x,z,tunnelGrade(x,z,basinGrade(x,z,forgeGrade(x,z,railGrade(x,z,frontGrade(x,z,crest+noise*(2.5+along)+right+left+cliff-crater)))))));
+ return thresholdGrade(x,z,shaftGrade(x,z,tunnelGrade(x,z,basinGrade(x,z,forgeGrade(x,z,railGrade(x,z,frontGrade(x,z,crest+noise*(2.5+along)+right+left+cliff-crater+citadelOuterMassif(x,z)+thresholdOuterMassif(x,z))))))));
 }
 let samples;
 export function groundGrid(){

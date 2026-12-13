@@ -1,4 +1,4 @@
-import { rippleNormalMap, waterPuddleMask } from './water-detail.js';
+import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 // Reflection cameras contain lens/pose data only; cloning a player's camera also
 // clones its held weapons and their large/circular model metadata.
 export function bareReflectionCamera(T,source,cache){
@@ -33,7 +33,7 @@ export function createReflectionScene(T,{objectLimit=96,triangleLimit=100000}={}
 export function createWorldEffects(T,{webgpu=false,low=false,reflections=false}={}){
  const native=!!(webgpu&&T.TSL&&T.MeshBasicNodeMaterial),S=T.TSL;
  const clock=native?S.uniform(0):{value:0},materials=new Set(),geometry=new Set(),volumes=[],volumeMaterials=new Map();
- let mirror=null,mirrorHeight=null,disposed=false,depthSample=null,reflectionScene=null,waterDepth=null,defaultWaterNormal=null,puddleMask=null;
+ let mirror=null,mirrorHeight=null,disposed=false,depthSample=null,reflectionScene=null,waterDepth=null;
  if(native&&reflections&&!low){mirrorHeight=S.uniform(.034);mirror=S.reflector({resolutionScale:.25,bounces:false,generateMipmaps:false});mirror.target.position.y=.034;mirror.target.rotation.x=-Math.PI/2;
   const base=mirror.reflector,renderReflection=base.updateBefore;reflectionScene=createReflectionScene(T);
   base.getVirtualCamera=source=>bareReflectionCamera(T,source,base.virtualCameras);
@@ -56,17 +56,13 @@ export function createWorldEffects(T,{webgpu=false,low=false,reflections=false}=
  }
  function water({
   color=0x102a34,shallowColor=0x4e8b89,skyColor=0x738da8,opacity=.88,
-  refraction=true,puddle=false,normalMap=null,flow=.75,foam=null,shore=null,
+  refraction=true,puddle=false,normalMap=null,flow=.75,foam=null,shore=null,profile='stream',light,lightColor,swell,exposure,
  }={}){
-  if(!native){
-   const normal=normalMap||(defaultWaterNormal??=rippleNormalMap(T));
-   const alphaMap=puddle?(puddleMask??=waterPuddleMask(T)):null;
-   const material=own(new T.MeshStandardMaterial({color,
-    roughness:puddle?.21:.16,metalness:.08,transparent:true,opacity,
-    normalMap:normal,normalScale:new T.Vector2(.42,.42),alphaMap,
-    depthWrite:!puddle,side:T.FrontSide}));
-   material.userData.worldEffect=puddle?'reflective-puddle':'water';
-   return material;
+  // Legacy puddles keep the genuine planar mirror if present. All substantial surfaces
+  // use the new spectrum with the existing refraction and bounded reflection policies.
+  if(!puddle||!mirror){
+   const f=createNeriticSurface(T,{webgpu,low,clock,profile,color,shallowColor,skyColor,opacity,refraction,puddle,flow,foam,shore,light,lightColor,swell,exposure,mirror,mirrorHeight});
+   return own(f.material);
   }
   const {positionWorld:p,positionLocal,normalLocal,vec2,vec3,sin,cos,materialOpacity}=S;
   const a=p.x.mul(.78).add(p.z.mul(.56)).sub(clock.mul(flow));
@@ -170,12 +166,11 @@ export function createWorldEffects(T,{webgpu=false,low=false,reflections=false}=
  const worldPosition=native?new T.Vector3():null;
  function update(t,eye=null){
   clock.value=t;
-  if(defaultWaterNormal)defaultWaterNormal.offset.set(t*.022,t*.014);
   if(eye)for(const v of volumes){v.mesh.getWorldPosition(worldPosition);const dx=eye.x-worldPosition.x,dz=eye.z-worldPosition.z;v.mesh.visible=dx*dx+dz*dz<(low?30:55)**2;}
  }
  return{native,clock,hologram,water,volume,fog,update,reflectionTarget:mirror?.target,
   setReflectionHeight(y){if(mirrorHeight){mirrorHeight.value=y;mirror.target.position.y=y;}},
   stats:()=>({native,volumes:volumes.length,reflectionPasses:mirror?1:0,reflectionResolutionScale:mirror?.25:0,volumeSteps:native?(low?6:10):0,reflectionObjects:reflectionScene?.stats().objects||0,reflectionObjectLimit:reflectionScene?.stats().objectLimit||0}),
-  dispose(){if(disposed)return;disposed=true;for(const v of volumes)v.mesh.removeFromParent();for(const m of materials)m.dispose();for(const g of geometry)g.dispose();mirror?.target.removeFromParent();mirror?.dispose();reflectionScene?.dispose();defaultWaterNormal?.dispose();puddleMask?.dispose();}
+  dispose(){if(disposed)return;disposed=true;for(const v of volumes)v.mesh.removeFromParent();for(const m of materials)m.dispose();for(const g of geometry)g.dispose();mirror?.target.removeFromParent();mirror?.dispose();reflectionScene?.dispose();}
  };
 }

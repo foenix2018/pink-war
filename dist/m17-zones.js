@@ -1,10 +1,11 @@
+import {rippleNormalMap} from './water-detail.js';
 // Niveau 17 · décors Blender des neuf zones (d'après la planche « Le soulèvement des hommes »).
 // Les modèles sont construits par art/m17/build.py ; une maille par matériau et par zone.
 // Le plan (collisions, emprises) est synchrone ; les modèles se chargent autour du joueur.
 import {PERIMETER} from './m17-perimeter-data.js?v=vesper-remparts-1';
 import {ZONES} from './m17-zones-data.js?v=m17-helix-5';
 import {attachBarrageGlints} from './m17-wet-street.js?v=m17-helix-5';
-import {createEparsMirror} from './m17-wet-mirror.js?v=m17-helix-5';
+import {createEparsMirror} from './m17-wet-mirror.js?v=pw-water-1';
 import {createEparsContacts,ATELIERS_CONTACTS,createAegisShadows,createAbriShadows,createRelaisShadows,createFretShadows,createOrdreShadows,createResistanceShadows,createHelixShadows} from './m17-epars-contact.js?v=m17-helix-5';
 import {REFINEMENT} from './m17-refinement-data.js?v=densite-1';
 const refinements=new Map(REFINEMENT.map(z=>[z.zone,z]));
@@ -252,6 +253,7 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   matCache.set(name,m);return m;
  }
  // Géométries recopiées dans l'instance de three du chapitre (le chargeur GLB embarque la sienne).
+ let runoffNormal=null,runoffClock=0;
  function copyGeometry(g){
   const out=new T.BufferGeometry();
   for(const k of ['position','normal','uv']){const a=g.getAttribute(k);if(a)out.setAttribute(k,new T.BufferAttribute(new Float32Array(a.array),a.itemSize));}
@@ -274,6 +276,9 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
     surface.alphaMap=tex('./assets/m17/carrefour-ruissellement.webp',false);
     surface.transparent=true;surface.opacity=z.zone===9?(compact?.59:.70):(compact?.72:.90);
     surface.depthWrite=false;surface.alphaTest=.024;surface.envMapIntensity=.84;
+   }
+   if(surface.name==='Flaque'||surface.name==='Filigrane de pluie'){
+    runoffNormal??=rippleNormalMap(T);surface.normalMap=runoffNormal;surface.normalScale?.set(.21,.17);surface.needsUpdate=true;
    }
    const mesh=new T.Mesh(g,surface);if(surface.alphaMap)mesh.userData.ownsRunoff=true;mesh.name=o.name;mesh.receiveShadow=true;mesh.castShadow=false;
    mesh.matrixAutoUpdate=false;mesh.updateMatrix();group.add(mesh);triangles+=(g.index?g.index.count:g.attributes.position.count)/3;
@@ -326,6 +331,7 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
  }
  let overview=false;
  function update(x,z,dt=1/60,{all=false}={}){
+  runoffClock+=Math.max(0,Math.min(.075,dt||0));if(runoffNormal)runoffNormal.offset.set(runoffClock*.020,-runoffClock*.013);
   const i=nearestIndex(x,z);
   if(i!==current||all!==overview){current=i;overview=all;ensure(i,all);}
   else if(ZONES.some(z=>wanted.has(z.zone)&&!loaded.has(z.zone)&&!pending.has(z.zone)&&(retryAt.get(z.zone)??0)<=Date.now()))ensure(i,all);
@@ -405,5 +411,5 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
  async function whenReady(x,z,{all=false,includeDetails=false}={}){update(x,z,0,{all});await Promise.all([rampartReady,...pending.values()]);if(includeDetails)await Promise.all([...finishPending.values(),aegisShadows?.ready(),abriShadows?.ready(),relaisShadows?.ready(),fretShadows?.ready(),ordreShadows?.ready(),resistanceShadows?.ready(),helixShadows?.ready()]);}
  return {root,update,whenReady,renderReflections(camera,dt){try{eparsMirror?.update(camera,dt);}catch(error){console.warn('Reflets du Barrage désactivés',error);eparsMirror?.dispose();eparsMirror=null;}},
   stats:()=>({loaded:[...loaded.keys()],pending:[...pending.keys()],refined:[...finishes.keys()],triangles:[...loaded.values()].reduce((n,g)=>n+g.userData.triangles,0)+[...finishes.values()].reduce((n,g)=>n+g.userData.triangles,0),perimeter:[...ramparts.keys()].sort(),perimeterTriangles:[...ramparts.values()].reduce((n,g)=>n+g.userData.triangles,0),materials:matCache.size,haze:!!baseFog,aegisShadows:aegisShadows?.stats()??null,abriShadows:abriShadows?.stats()??null,relaisShadows:relaisShadows?.stats()??null,fretShadows:fretShadows?.stats()??null,ordreShadows:ordreShadows?.stats()??null,resistanceShadows:resistanceShadows?.stats()??null,helixShadows:helixShadows?.stats()??null,ordreWreck:loaded.get(7)?.userData.carrefourWreck??null,mirror:eparsMirror?.stats()??null}),
-  dispose(){disposed=true;if(baseFog&&scene.fog===baseFog.fog){scene.fog.density=baseFog.density;scene.fog.color.copy(baseFog.color);}wetStreet?.dispose();eparsContacts?.dispose();shopContacts?.dispose();aegisShadows?.dispose();abriShadows?.dispose();relaisShadows?.dispose();fretShadows?.dispose();ordreShadows?.dispose();resistanceShadows?.dispose();helixShadows?.dispose();eparsMirror?.dispose();for(const g of ramparts.values())disposeGroup(g);ramparts.clear();for(const g of loaded.values())disposeGroup(g);loaded.clear();finishes.clear();wanted.clear();for(const m of matCache.values())m.dispose();for(const t of textures)t.dispose();lights.forEach(l=>l.removeFromParent());root.removeFromParent();}};
+  dispose(){disposed=true;runoffNormal?.dispose();if(baseFog&&scene.fog===baseFog.fog){scene.fog.density=baseFog.density;scene.fog.color.copy(baseFog.color);}wetStreet?.dispose();eparsContacts?.dispose();shopContacts?.dispose();aegisShadows?.dispose();abriShadows?.dispose();relaisShadows?.dispose();fretShadows?.dispose();ordreShadows?.dispose();resistanceShadows?.dispose();helixShadows?.dispose();eparsMirror?.dispose();for(const g of ramparts.values())disposeGroup(g);ramparts.clear();for(const g of loaded.values())disposeGroup(g);loaded.clear();finishes.clear();wanted.clear();for(const m of matCache.values())m.dispose();for(const t of textures)t.dispose();lights.forEach(l=>l.removeFromParent());root.removeFromParent();}};
 }

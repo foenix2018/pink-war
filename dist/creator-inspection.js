@@ -1,3 +1,4 @@
+import {createWorldShadows} from './world-shadows.js';
 import {mountM02Inspection} from './m02-inspection.js';
 
 export function inspectionWaypoints(layout){
@@ -22,6 +23,11 @@ export function startCreatorInspection({T,scene,camera,renderer,chapter,characte
  }
  document.body.classList.remove('pw-shaded');
  document.documentElement.classList.remove('pw-auto-story');
+ const q=new URLSearchParams(location.search);
+ const compact=/iPhone|iPad|Android|Quest|Oculus/i.test(navigator.userAgent)||navigator.maxTouchPoints>1;
+ const projected=art?.sun?.isDirectionalLight&&(!compact&&q.get('quality')!=='low')
+  ?createWorldShadows(T,{scene,renderer,light:art.sun,profile:{artQuality:'low',shadowMoveThreshold:4},direction:art.sun.position.clone()})
+  :null;
  let last=0;
  const point={x:0,y:0,z:0,elevation:0};
  async function frame(now){
@@ -30,6 +36,7 @@ export function startCreatorInspection({T,scene,camera,renderer,chapter,characte
   point.x=camera.position.x;point.z=camera.position.z;point.y=point.elevation=camera.position.y-1.6;
   try{
    art?.update(now/1000,dt,camera,point,{done:[],time:0,total:1});
+   projected?.update(now/1000,point,{revision:0});
    if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
    controls.afterRender();
   }catch(error){

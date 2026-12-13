@@ -1,3 +1,4 @@
+import {rockRib,strataNoise} from './campaign-massif-sculpt.js?v=cretes-1';
 import {automaticStage} from './campaign-zone-progression.js';
 import {attachM11RoomFitouts,createM11FitoutKit} from './m11-room-fitouts.js';
 import {createLocalAtmosphere,createDistantStormTrace} from './local-atmosphere-fx.js';
@@ -20,14 +21,14 @@ import {vesperDistrictSigns,VESPER_EDGE_SIGNS} from './m11-wayfinding.js?v=plaqu
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m11-layout.js?v=quai-evacuation-1';
-import {createM11Materials} from './m11-materials.js?v=nosing-1';
+import {createM11Materials} from './m11-materials.js?v=pierre-strates-1';
 import {createM11Neon,m11TaskLamp} from './m11-lighting.js';
 import {buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware.js';
 import {createM11Construction,districtBuilding,watchTower,reliefTree,railM11} from './m11-construction.js?v=plaque-20261204';
 import {buildM11CrestLanding} from './m11-crest-landing.js';
 import {createM11BlenderClimb} from './m11-climb-blender.js';
 import {buildM11Roads,buildM11Aircraft} from './m11-structures.js?v=nosing-1';
-import {createWorldEffects} from './webgpu-world-fx.js';
+import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
 import {createCascadeWater,cascadeGeometry} from './water-detail.js';
 import {createVesperBuildings} from './vesper-altitude.js';
 
@@ -81,26 +82,34 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  function cliff(x,z,y,w,d,index){
   sector('Gorge / falaise '+index);
-  const n=12,top=[],under=[],middle=[],bottom=[];
-  for(let i=0;i<n;i++){
-   const a=(i+.49)*Math.PI*2/n,c=Math.cos(a),s=Math.sin(a),f=.87+rnd()*.13;
-   top.push([x+c*w*.49*f,y+3.1*Math.cos(a*2+index*.8)-(i%4)*2.1,z+s*d*.50*f]);
-   under.push([x+c*w*.66*f,y-10-(i%4)*3.9,z+s*d*.67*f]);
-   middle.push([x+c*w*.75*f,y-28-(i%3)*3.0,z+s*d*.77*f]);
-   bottom.push([x+c*w*.64*f,y-59,z+s*d*.65*f]);
+  const n=low?20:34, rings=[], layers=[
+   [y-59,.65,0],[y-41,.74,.05],[y-27,.74,.11],[y-15,.66,.16],
+   [y-9,.56,.14],[y-2,.49,.10],[y+2,.28,.09]];
+  for(const [j,[alt,r,fault]] of layers.entries()){
+   const row=[];
+   for(let i=0;i<n;i++){
+    const a=2*Math.PI*(i+.33)/n,c=Math.cos(a),q=Math.sin(a);
+    const rib=rockRib(x+c*w*.5,alt,z+q*d*.5,1151+index,7);
+    const teeth=strataNoise(x+c*w*.4,z+q*d*.41,17,114+index)-.5;
+    const k=r*(.91+.43*rib+.24*teeth),lift=Math.sin(a*2+index*.93)*2.8+teeth*6+rib*5;
+    const vx=x+c*w*k+w*fault*.27,vz=z+q*d*k+d*fault*.29;
+    const floor=L.walkSurfaces(vx,vz).reduce((a,p)=>Math.min(a,p.height-.72),Infinity);
+    row.push([vx,Math.min(floor,alt+(j?lift:0)),vz]);
+   }
+   rings.push(row);
+   if(j)for(let i=0;i<n;i++){
+    const q=(i+1)%n,below=rings[j-1];quad(below[q],below[i],row[i],row[q],j<2||((i+index)%7<2&&j<5)?'wetRock':'rock');
+   }
   }
-  const centre=[x+w*.093,y+5.4,z-d*.06];
+  const cap=rings.at(-1),tip=[x+w*.093,y+5.4,z-d*.06];
   for(let i=0;i<n;i++){
-   const j=(i+1)%n;
-   quad(under[j],under[i],top[i],top[j],i%3?'rock':'wetRock');
-   quad(middle[j],middle[i],under[i],under[j],'rock');
-   quad(bottom[j],bottom[i],middle[i],middle[j],'wetRock');
-   const p=top[i],q=top[j];
-   quad(p,centre,q,[(p[0]+q[0])/2,(p[1]+q[1])/2-.08,(p[2]+q[2])/2],'rock');
-   const [px,py,pz]=under[i],s=2+rnd()*3;
-   stamp('pebble','olive',[px,py+1.3,pz],[s,1+s*.24,s*.86],[0,i*.52,.22]);
+   const p=cap[i],q=cap[(i+1)%n];
+   quad(p,tip,q,[(p[0]+q[0])/2,(p[1]+q[1])/2-.08,(p[2]+q[2])/2],'rock');
+   if(i%3===0){const [px,py,pz]=rings[3][i],d=1.6+rnd()*2.2;
+    stamp('pebble','olive',[px,py+1,pz],[d,1+d*.21,d*.84],[0,i*.53,.22]);}
   }
  }
+
  const shelves=[[-137,62,0,48,61],[-131,-12,6,59,53],[-102,-66,16,44,52],[158,-63,25,46,58],[151,21,8,48,70],[-130,-126,22,104,75],[9,-155,36,149,91],[122,-145,33,117,99],[-90,109,-4,73,32],[88,97,-5,62,51]];
  shelves.forEach((p,i)=>cliff(...p,i));
  const skylineRoot=new T.Group();root.add(skylineRoot);
@@ -217,7 +226,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    position.setZ(j,position.getZ(j)*238*Math.sqrt(Math.max(0,1-r*r)));
   }
   plane.computeBoundingSphere();
-  const material=effects.water({color:0x294850,shallowColor:0x6a836f,skyColor:0xc38da9,
+  const material=effects.water({color:0x294850,shallowColor:0x6a836f,skyColor:0xc38da9,profile:'stream',
    opacity:.94,refraction:false,flow:.92,foam});
   mesh(plane,material,[centre,bottom+.012,0],'Gorge / eau et écume du déversoir '+i);
  }

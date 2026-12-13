@@ -1,6 +1,7 @@
+import {attachWaterFilms} from './water-films.js?v=pw-water-2';
 // One painted sky plane, a wet-ground atlas and a small set of rain lines.
 // All weather coordinates are in the new sector, never over the ward.
-export function makeWestWeather(T,scene,{low=false}={}){
+export function makeWestWeather(T,scene,{low=false,webgpu=false}={}){
  const group=new T.Group();group.name='Boutique ouest / pluie et horizon';group.visible=false;scene.add(group);
  let seed=7212;
  const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -66,6 +67,7 @@ export function makeWestWeather(T,scene,{low=false}={}){
   map:tex(ground),transparent:true,opacity:.94,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2
  }));
  mirrored.rotation.x=-Math.PI*.5;mirrored.position.set(ox+L*.5,.030,oz+D*.5);group.add(mirrored);
+ const films=attachWaterFilms(T,group,{webgpu,low,flow:.32,tone:0x2d2b37,sky:0xb39ab5,opacity:.57,name:'N01 / flaques de la rue',sites:[[24.8,-72.2,1.51,.83],[30.94,-73.63,.93,.6],[30.95,-82.5,2.44,.63],[34.3,-86.40,.75,.73]].map(([x,z,rx,rz],i)=>({x,z,rx,rz,y:.039,angle:.19*i}))});
  const n=low?144:228,drop=new Float32Array(n*6);
  const seeds=Array.from({length:n},()=>[rng(),rng(),rng()*12,6+rng()*3]);
  const rainGeom=new T.BufferGeometry(),rainBuf=new T.BufferAttribute(drop,3).setUsage(T.DynamicDrawUsage);
@@ -73,6 +75,7 @@ export function makeWestWeather(T,scene,{low=false}={}){
  const rain=new T.LineSegments(rainGeom,new T.LineBasicMaterial({color:0xc9bed8,transparent:true,opacity:low?.24:.31,depthWrite:false}));
  rain.frustumCulled=false;group.add(rain);
  function step(x,z,t,dry=false){
+  films.update(t);
   rain.visible=!dry;
   background.position.set(x,0,z);
   background.rotation.y=(z>-73&&x>110?-.24:-1.87)* Math.max(0,Math.min(1,(x-87)/17));

@@ -1,4 +1,4 @@
-import {createWorldEffects} from './webgpu-world-fx.js';
+import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
 // Feathered optics work in both WebGL and WebGPU with ordinary materials.
 export function createArenaOptics(T,{low=false,webgpu=false,effects=null}={}){
  const worldFx=effects||createWorldEffects(T,{webgpu,low});

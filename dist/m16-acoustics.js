@@ -1,4 +1,4 @@
-import {EQUIPMENT,areaAt} from './m16-layout.js';
+import {EQUIPMENT,areaAt} from './m16-layout.js?v=cretes-1';
 import {zoneMix,createRecordedZoneAudio} from './recorded-zone-audio.js';
 export const SOURCES=Object.freeze([
  ...EQUIPMENT.filter(e=>['generator','coolant'].includes(e.material)).map(e=>({id:e.id,room:areaAt(e.x,e.z),kind:e.material==='generator'?'generator':'vent',x:e.x,z:e.z,y:e.y+1.3,r:22,gain:.07})),

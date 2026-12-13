@@ -1,5 +1,6 @@
-import {buildBasinRockFaces} from './m19bis-basin-rock-faces.js';
-import {height} from './m19bis-layout.js';
+import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
+import {buildBasinRockFaces} from './m19bis-basin-rock-faces.js?v=eboulis-1';
+import {height} from './m19bis-layout.js?v=cretes-1';
 import {paintSpillFilm,detailSpillMouth} from './m19bis-basin-spill-finish.js';
 import {buildBasinGateFrame,drawBasinGateLeaf,trimBasinTunnelTail,drawBasinTunnelSill} from './m19bis-basin-gate-art.js';
 import {detailBasinTurbine,attachBasinRotors} from './m19bis-basin-turbines.js';
@@ -43,7 +44,7 @@ function display(T,top,bottom){
  c.fillStyle='#afdfe9';c.font='bold 22px monospace';c.fillText(top,13,35);c.fillStyle='#e99fd6';c.font='16px monospace';c.fillText(bottom,13,66);c.fillText('F  /  ACTION',13,95);
  const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:t,toneMapped:false});
 }
-export function buildBasin(T,scene,M,surfaces,{low=false}={}){
+export function buildBasin(T,scene,M,surfaces,{low=false,webgpu=false}={}){
  const group=new T.Group();group.name='19 bis / 05 Bassin de refroidissement';scene.add(group);
  const frost=new T.MeshStandardMaterial({color:0x233d48,metalness:.40,roughness:.48,emissive:0x0c2432,emissiveIntensity:.20});
  const luminous=new T.MeshBasicMaterial({color:0xff7ac9,toneMapped:false});
@@ -171,7 +172,8 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
  batch.build(lock);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;
 
  waterMaps.normal.repeat.set(13,17);waterMaps.surface.repeat.set(4.5,6.3);
- const water=new T.Mesh(basinWaterGeometry(T,SPILLS,low),new T.MeshPhysicalMaterial({color:0xb4c5ce,map:waterMaps.surface,vertexColors:true,metalness:.23,roughness:.35,clearcoat:.59,clearcoatRoughness:.35,normalMap:waterMaps.normal,normalScale:new T.Vector2(.41,.36),emissive:0x142229,emissiveIntensity:.24}));
+ const neritic=createNeriticSurface(T,{webgpu,low,profile:'cooling',color:0x24414b,shallowColor:0x50737d,skyColor:0x989dba,light:[.34,.59,.63],lightColor:0xeeaccf,flow:1.18,opacity:1,refraction:false,side:T.DoubleSide,foam:{x:SPILLS[0].tx,z:SPILLS[0].tz,radius:7.8}});
+ const water=new T.Mesh(basinWaterGeometry(T,SPILLS,low),neritic.material);water.name='N19 / surface du bassin de refroidissement';
  water.rotation.x=-Math.PI/2;water.position.set(8.7,WATER_Y,-277.95);group.add(water);
  const foam=forgeBasinFoam(T,group,SPILLS);
  const reflection=[];
@@ -208,7 +210,7 @@ export function buildBasin(T,scene,M,surfaces,{low=false}={}){
    if(!cameraNear)return;
    const t=reduced?.matches?1:time,k=state.position;
    lock.position.y=y+k*4.32;gateFrame.update(k);valve.update(state);water.position.y=WATER_Y-k*.26;
-   waterMaps.normal.offset.set(t*.026,-t*.04);waterMaps.surface.offset.set(t*.019,t*.044);waterMaps.streak.offset.set(0,-t*.53);
+   neritic.update(t);waterMaps.streak.offset.set(0,-t*.53);
    waterMaps.reflection.offset.y=t*.074;foam.update(t,water.position.y,k);
    for(const [i,m] of reflection.entries()){m.position.y=water.position.y+.018+i*.0006;m.material.opacity=.32+.10*Math.sin(t*(.7+i*.035)+i*2.7);}
    for(const [i,r] of rotors.entries())r.rotation.z=(i?-1:1)*(.46*t+k*.65);

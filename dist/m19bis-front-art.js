@@ -9,7 +9,7 @@ import {approvedRec04Vertices} from './rec04-approved-mesh.js';
 import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
 import {makeOrdreDefenses} from './ordre-defense-models.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
-import {height,CITADEL_OFFSET} from './m19bis-layout.js';
+import {height,CITADEL_OFFSET} from './m19bis-layout.js?v=cretes-1';
 import {BUNKERS,WRECKS,BROKEN_COVERS,FRONT_PATH,FRONT_EXIT,bunkerWalls,segmentDistance} from './m19bis-front-plan.js';
 
 const hash=i=>{const x=Math.sin(31.3+i*78.23)*69577.4;return x-Math.floor(x);};

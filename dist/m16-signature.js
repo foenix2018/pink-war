@@ -34,7 +34,7 @@ export function planSignature(L,base){
  }
  return {frames,solids};
 }
-export function renderSignature(plan,{box,beam,tube,sign,banner,light}){
+export function renderSignature(plan,{box,beam,tube,sign,banner,light,wayfinding=true}){
  for(const f of plan.frames){
   const {x,y,z,span,alongX,depth,color}=f,half=span/2;
   const F=(u,v,t)=>[x+(alongX?t:u),y+v,z+(alongX?u:t)];
@@ -56,7 +56,7 @@ export function renderSignature(plan,{box,beam,tube,sign,banner,light}){
     banner?.(F(q*(half-1.08),3.7,-.43),1.45,1.58,alongX,f.sector==='evac'?'AEGIS':f.sector==='arena'||f.sector==='security'?'ORDRE':'PINK');
    }
   }
-  if(f.main){
+  if(f.main&&wayfinding){
    const c=SIGNATURE_CASING;
    B(0,c.y,0,c.w,c.h,c.d,'dark');
    for(const t of [1,-1])sign(f.title,...F(0,c.y,t*c.face),c.plateW,c.plateH,'#ffd9e8',{yaw:alongX?t*Math.PI/2:t>0?0:Math.PI,sub:f.sub,mounted:true});

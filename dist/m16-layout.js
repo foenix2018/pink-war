@@ -1,3 +1,15 @@
+import {alpineBedrock,alpineShoulder} from './m16-massif.js?v=cretes-1';
+import {evacColliders} from './m16-evac-plan.js?v=m16-evac-1';
+import {escapeTunnelColliders,escapePlanningReservations} from './m16-escape-tunnel-plan.js?v=m16-escape-1';
+import {assautColliders,assautReserved,assautSurfaces,relocateAssautShelter} from './m16-assaut-plan.js?v=m16-assaut-3';
+import {securityArchitecture,SECURITY_REMOVED_PROP,SECURITY_CLEAR_ISLANDS} from './m16-security-plan.js?v=m16-security-1';
+import {servicePlatformCollisions,maintenanceUpperSurfaces,climbMaintenanceLadder,maintenanceLandingReservations} from './m16-maintenance-vertical.js?v=m16-maint-2';
+import {maintenanceColliders} from './m16-maintenance-plan.js?v=m16-maint-2';
+import {drainageBank} from './m16-drainage-plan.js?v=vent-1';
+import {fullMemoryColliders,suppressMemoryDensity,suppressMemorySignature} from './m16-memory-full-plan.js';
+import {bedsideColliders,medicalLinkHasOldIsland,medicalLinkSupersedes,medicalStructureColliders} from './m16-medical-plan.js';
+import {archiveLinkColliders,archiveLinkSupersedes} from './m16-archive-link-plan.js';
+import {throatColliders} from './m16-sas-structure-plan.js';
 import {conceptColliders} from './m16-concept-plan.js';
 import {sasBastionColliders} from './m16-sas-bastion-plan.js';
 import {mergeCampaignSquads,packCombatReserves} from './campaign-wave-rhythm.js';
@@ -6,10 +18,10 @@ import {memoryRoofCollisions} from './m16-gallery-roof.js';
 import {memoryGalleryColliders} from './m16-memory-gallery.js';
 import {GATE,gatePanel,gatePiers,planStations} from './m16-objectives.js';
 export {GATE};
-import {floorSound} from './m16-floor-spec.js';
+import {floorSound} from './m16-floor-spec.js?v=jonction-aegis-1';
 import {heightfieldHit,slabCollision} from './world-collision.js';
 import {planSignature} from './m16-signature.js';
-import {planM16Density,m16DensityCollisions} from './m16-density.js?v=m16-access-4';
+import {planM16Density,m16DensityCollisions} from './m16-density.js?v=m16-mem-full-1';
 import {planChapterSpaces,chapterSpaceCollisions} from './campaign-space-plan.js';
 // M16 — Laboratoire oublié. All dimensions in metres; shared layout for render, physics and mission.
 export const LEVEL_ID='m16-memoires',PLAN={chapter:16,title:'Ce qui reste de nous'},Y=12,START={x:-150,z:105,y:12,yaw:0};
@@ -46,8 +58,8 @@ export const baseInside=(x,z)=>DECKS.some(f=>insideRect(f,x,z));
 function exact(x,z){for(const f of DECKS)if(insideRect(f,x,z))return{id:f.id,height:f.height};for(const r of RAMPS)if(insideRect(r,x,z))return{id:r.id,height:rampHeight(r,x,z)};return null;}
 function near(x,z){let best=null;const add=(d,h,id,limit)=>{const score=d/limit;if(score<=1&&(!best||score<best.score))best={id,height:h,score};};for(const f of DECKS)add(rectDist(f,x,z),f.height,f.id,6);for(const r of RAMPS)add(rectDist(r,x,z),rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z))),r.id,5);for(const s of segs){const q=nearestSeg(s,x,z);add(q.d,q.h,s.id,s.width/2);}return best;}
 export const inside=(x,z)=>!!(exact(x,z)||near(x,z));
-export function walkSurfaces(x,z,t=0){return x>=-190&&x<=190&&z>=-190&&z<=190?[{id:'mountain',height:groundSample(x,z),surface:floorSound(x,z,ROOMS,SURFACE_APRONS)}]:[];}
-export function createTraversal(){const height=(x,z)=>x>=-190&&x<=190&&z>=-190&&z<=190?groundSample(x,z):-65;return{routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};}
+export function walkSurfaces(x,z,t=0){return x>=-190&&x<=190&&z>=-190&&z<=190?[{id:'mountain',height:groundSample(x,z),surface:floorSound(x,z,ROOMS,SURFACE_APRONS)},...maintenanceUpperSurfaces(x,z),...assautSurfaces(x,z)]:[];}
+export function createTraversal(){const height=(x,z,t,max=Infinity)=>{const ground=x>=-190&&x<=190&&z>=-190&&z<=190?groundSample(x,z):-65;if(max<=ground)return ground;return Math.max(ground,...[...maintenanceUpperSurfaces(x,z),...assautSurfaces(x,z)].filter(p=>p.height<=max).map(p=>p.height));};return{climb:climbMaintenanceLadder,routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:groundSample}};}
 export const areaAt=(x,z)=>(exact(x,z)||near(x,z))?.id||'montagne';
 export const UPPER_RAILS=[],RAILS=[],SLOPE_RAILS=[];
 const S=(id,x,z,y,w,d,h,material)=>({id,x,z,y,w,d,h,material});
@@ -57,13 +69,16 @@ export const PODS=[];
 export const MACHINES=[S('memory-table',-56,12,12,5,3,1.45,'memory-table'),S('medical-scanner',-54,60,12,5,3,3.1,'scanner'),S('aircraft',150,120,12,15,10,4,'aircraft')];
 export const EQUIPMENT=TERRACES.flatMap(f=>[-1,1].map(q=>S(f.id+'-'+q,f.x+q*f.w*.33,f.z+(f.id==='archive-service'?-5:5),12,3.3,2.7,2.5,({ 'archive-service':'generator','medical-service':'coolant','evac-service':'cargo'}[f.id]))));
 export const SOLIDS=[...WALLS,...PROPS,...MACHINES,...EQUIPMENT],DRESS_PROPS=[...PROPS,...EQUIPMENT];
-export function terrainHeight(x,z){const e=exact(x,z)||near(x,z);if(e)return e.height;const valley=-41+7*Math.sin(x*.033)*Math.cos(z*.027)+4*Math.sin(z*.079+x*.041);let value=valley;
- const blend=(d,h,w)=>{const t=Math.max(0,1-d/w);value=Math.max(value,valley+(h-valley)*t*t*(3-2*t));};
- for(const f of DECKS)blend(Math.max(0,rectDist(f,x,z)-6),f.height,23);
- for(const r of RAMPS)blend(Math.max(0,rectDist(r,x,z)-5),rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z))),20);
- for(const s of segs){const q=nearestSeg(s,x,z);blend(Math.max(0,q.d-s.width/2),q.h,19);}
- const ridge=68*Math.exp(-Math.pow((z+155)/49,2))*Math.exp(-Math.pow((x+22)/150,2));
- return Math.max(value,valley+ridge+5*Math.sin(x*.11+z*.062));}
+export function terrainHeight(x,z){
+ const e=exact(x,z)||near(x,z);if(e)return e.height;
+ const natural=alpineBedrock(x,z);
+ let nearest=Infinity,grade=null;
+ const consider=(d,height)=>{if(d<nearest){nearest=d;grade={height};}};
+ for(const f of DECKS)consider(Math.max(0,rectDist(f,x,z)-6),f.height);
+ for(const r of RAMPS)consider(Math.max(0,rectDist(r,x,z)-5),rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z))));
+ for(const s of segs){const q=nearestSeg(s,x,z);consider(Math.max(0,q.d-s.width/2),q.h);}
+ return drainageBank(x,z,alpineShoulder(x,z,nearest,grade,natural));
+}
 // The same triangulated heightfield drives terrain rendering and ground contact.
 export const GROUND_GRID={min:-190,max:190,step:2,n:191};
 let groundGrid=null;
@@ -76,7 +91,7 @@ const deckAndRoofCollisions=[
  ...memoryRoofCollisions(ROOMS.find(r=>r.id==='memory')),
  ...ROOMS.filter(r=>r.id!=='memory').map(r=>slabCollision(r.x,r.z,r.height+r.h+.36,(r.w+.5)/2,(r.d+.5)/2,.36,{kind:'toiture',surface:'metal'})),
 ];
-function baseBuildCollisions(){const solid=SOLIDS.map(p=>({kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...memoryGalleryColliders(),...solid,...gatePiers(),...TREES.filter(t=>Math.abs(t.x)<190&&Math.abs(t.z)<190).map(t=>({kind:'tree',x:t.x,z:t.z,y:t.y,hx:.23,hz:.23,height:t.h*.58,navPad:.12})),...EXPLORATION_LOGS.map(p=>{const {x,z}=terminalPosition(p);return{kind:'archive-terminal',x,z,y:groundSample(x,z),hx:.45,hz:.38,height:1.25,navPad:.08};}),...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
+function baseBuildCollisions(){const solid=SOLIDS.map(p=>({...(p.id===SECURITY_REMOVED_PROP?{id:p.id}:{}),kind:p.material,x:p.x,z:p.z,y:p.y,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.12}));return [...deckAndRoofCollisions,...maintenanceColliders(),...servicePlatformCollisions(),...securityArchitecture(),...assautColliders(),...escapeTunnelColliders(),...evacColliders(),...memoryGalleryColliders(),...solid,...gatePiers(),...TREES.filter(t=>Math.abs(t.x)<190&&Math.abs(t.z)<190).map(t=>({kind:'tree',x:t.x,z:t.z,y:t.y,hx:.23,hz:.23,height:t.h*.58,navPad:.12})),...EXPLORATION_LOGS.map(p=>{const {x,z}=terminalPosition(p);return{kind:'archive-terminal',x,z,y:groundSample(x,z),hx:.45,hz:.38,height:1.25,navPad:.08};}),...[...UPPER_RAILS,...SLOPE_RAILS].flatMap(r=>{const n=r.y0===r.y1?1:Math.max(1,Math.ceil(Math.hypot(r.b-r.x,r.d-r.z)/2));return Array.from({length:n},(_,i)=>{const t=(i+.5)/n;return{kind:'rail',x:r.x+(r.b-r.x)*t,z:r.z+(r.d-r.z)*t,y:r.y0+(r.y1-r.y0)*t-.25,hx:Math.max(.12,Math.abs(r.b-r.x)/n/2),hz:Math.max(.12,Math.abs(r.d-r.z)/n/2),height:1.65,navPad:.12};});})];}
 const defs=[
  ['access',-150,100,'Rejoindre le refuge temporaire'],
  ['gate',-150,84,'Rétablir le sas PINK'],
@@ -124,16 +139,17 @@ export function guideTarget(i,p){const a=GUIDES[i]||[];let k=0,best=Infinity;a.f
 export const DURATION_TARGET_MIN=30;
 
 let authoredSpaceCache=null;
-export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:16,sectorProfiles:{"maintenance":{"wanted":3,"theme":{"type":"bench","labels":["MAINTENANCE / DIAGNOSTIC","CIRCUITS / INSTRUMENTATION","ATELIER / ÉQUIPEMENTS"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},"tunnel":{"wanted":3,"theme":{"type":"control","labels":["SECOURS / TRANSMISSIONS","POSTE DE REPLI","CONTRÔLE / VENTILATION"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},"archives":{"wanted":3,"theme":{"type":"archive","labels":["ARCHIVES FAMILIALES / CONSERVATION","ARCHIVES / CONSULTATION","REGISTRES / TRANSFERTS PINK"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},"medical":{"wanted":3,"theme":{"type":"medical","labels":["SOINS / TRIAGE","QUARTIER MÉDICAL / OBSERVATION","ASSISTANCE / MATÉRIEL"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},access:{wanted:1,theme:{type:'control',labels:['SAS PINK / CONTRÔLE DES ACCÈS']},compactSizes:[[5.0,4.4],[4.4,5.0],[4.2,4.0],[3.8,4.2]],positions:[.96,.80,.62,.44,.25,.10],offsets:[[-1,1],[1,1],[-1,-1],[1,-1]]}},floors:FLOORS,rooms:ROOMS,base:baseBuildCollisions(),route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:[]});
+export function chapterSpaces(){if(!authoredSpaceCache){const t=createTraversal();authoredSpaceCache=planChapterSpaces({chapter:16,sectorProfiles:{"maintenance":{"wanted":3,"theme":{"type":"bench","labels":["MAINTENANCE / DIAGNOSTIC","CIRCUITS / INSTRUMENTATION","ATELIER / ÉQUIPEMENTS"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},"tunnel":{"wanted":3,"theme":{"type":"control","labels":["SECOURS / TRANSMISSIONS","POSTE DE REPLI","CONTRÔLE / VENTILATION"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},"archives":{"wanted":3,"theme":{"type":"archive","labels":["ARCHIVES FAMILIALES / CONSERVATION","ARCHIVES / CONSULTATION","REGISTRES / TRANSFERTS PINK"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},"medical":{"wanted":3,"theme":{"type":"medical","labels":["SOINS / TRIAGE","QUARTIER MÉDICAL / OBSERVATION","ASSISTANCE / MATÉRIEL"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4.2,4],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},access:{wanted:1,theme:{type:'control',labels:['SAS PINK / CONTRÔLE DES ACCÈS']},compactSizes:[[5.0,4.4],[4.4,5.0],[4.2,4.0],[3.8,4.2]],positions:[.96,.80,.62,.44,.25,.10],offsets:[[-1,1],[1,1],[-1,-1],[1,-1]]}},floors:FLOORS,rooms:ROOMS,base:[...baseBuildCollisions(),...maintenanceLandingReservations(),...assautReserved(),...escapePlanningReservations()],route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:INTERACTIONS,encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:typeof EXPLORATION==='undefined'?[]:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),skip:[]});
+ relocateAssautShelter(authoredSpaceCache);
  const service=planChapterSpaces({chapter:16,floors:TERRACES,rooms:[],base:[...baseBuildCollisions(),...chapterSpaceCollisions(authoredSpaceCache)],route:GUIDES.flat().map(p=>[p.x,p.y,p.z]),interactions:[...INTERACTIONS,...EXPLORATION_LOGS],encounters:[...Object.values(ENCOUNTERS).flat(),...Object.values(REINFORCEMENTS).flat()],supplies:SUPPLIES,exploration:EXPLORATION,heightAt:(x,z,y)=>t.height(x,z,0,y),sectorProfiles:{"archive-service":{"wanted":1,"theme":{"type":"archive","labels":["COUR DES ARCHIVES / RÉCEPTION"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},"medical-service":{"wanted":1,"theme":{"type":"bench","labels":["MAINTENANCE MÉDICALE / FLUIDES"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]},"evac-service":{"wanted":1,"theme":{"type":"control","labels":["AEGIS / RÉCEPTION LOGISTIQUE"]},"compactSizes":[[5.2,4.4],[4.4,5.2],[4,3.8]],"positions":[0.98,0.86,0.72,0.56,0.4,0.25,0.1]}}});
  for(const key of ['walls','doors','furniture','shelters','rooms','coverage','omitted'])authoredSpaceCache[key].push(...service[key]);
  }return authoredSpaceCache;}
 let densityCache=null;
-export function densityPlan(){if(!densityCache){const spaces=chapterSpaces();densityCache=planM16Density({FLOORS,TERRACES,BRIDGES,EXPLORATION,EXPLORATION_LOGS,INTERACTIONS,GUIDES,SUPPLIES,ENCOUNTERS,REINFORCEMENTS,createTraversal},[...baseBuildCollisions(),...chapterSpaceCollisions(spaces)],spaces);}return densityCache;}
+export function densityPlan(){if(!densityCache){const spaces=chapterSpaces();densityCache=planM16Density({FLOORS,TERRACES,BRIDGES,EXPLORATION,EXPLORATION_LOGS,INTERACTIONS,GUIDES,SUPPLIES,ENCOUNTERS,REINFORCEMENTS,createTraversal},[...baseBuildCollisions(),...chapterSpaceCollisions(spaces)],spaces);densityCache.islands=densityCache.islands.filter(p=>!((p.sector==='evac'||p.sector==='evac-lane')&&p.x>121.85&&p.x<157.4&&p.z>=92.0&&p.z<=123.45)&&!(p.sector==='arena'&&((p.kind==='cover'&&p.x>97.6&&p.x<103.4&&p.z>-59.15&&p.z<-55.7)||(p.kind==='control'&&p.x>99&&p.x<108&&p.z>-72.1&&p.z<-66.0)))&&!SECURITY_CLEAR_ISLANDS.includes(p.id)&&!['m16-dense-entry-a-1','m16-dense-entry-b-1','m16-dense-entry-b-2'].includes(p.id)&&!medicalLinkHasOldIsland(p)&&!suppressMemoryDensity(p));const link=densityCache.coverage.find(p=>p.id==='archives-med');if(link)link.count=0;for(const c of densityCache.coverage.filter(c=>c.id==='memory'||c.id==='med-memory'))c.count=densityCache.islands.filter(p=>p.sector===c.id).length;}return densityCache;}
 let signatureCache=null;
-export function signaturePlan(){if(!signatureCache)signatureCache=planSignature({FLOORS,BRIDGES,GUIDES,EXPLORATION},[...baseBuildCollisions(),...chapterSpaceCollisions(chapterSpaces()),...m16DensityCollisions(densityPlan())]);return signatureCache;}
+export function signaturePlan(){if(!signatureCache){signatureCache=planSignature({FLOORS,BRIDGES,GUIDES,EXPLORATION},[...baseBuildCollisions(),...chapterSpaceCollisions(chapterSpaces()),...m16DensityCollisions(densityPlan())]);signatureCache.frames=signatureCache.frames.filter(f=>f.id!=='m16-portal-arena'&&f.id!=='m16-portal-evac'&&!f.id.startsWith('m16-gallery-evac-lane-')&&!f.id.startsWith('m16-gallery-arena-tunnel-')&&!archiveLinkSupersedes(f.id)&&!medicalLinkSupersedes(f.id)&&!suppressMemorySignature(f.id));signatureCache.solids=signatureCache.solids.filter(p=>!p.id.startsWith('m16-portal-arena-solid-')&&!p.id.startsWith('m16-portal-evac-solid-')&&!p.id.startsWith('m16-gallery-evac-lane-')&&!p.id.startsWith('m16-gallery-arena-tunnel-')&&!archiveLinkSupersedes(p.id)&&!medicalLinkSupersedes(p.id)&&!suppressMemorySignature(p.id));}return signatureCache;}
 let fixedCache=null;
 function fixedCollisions(){return fixedCache??=( [...baseBuildCollisions(),...lateRoomShotCollisions(chapterSpaces(),16,chapterSpaceCollisions(chapterSpaces())),...m16DensityCollisions(densityPlan()),...signaturePlan().solids]);}
 let stationCache=null;
 export function objectiveStations(){if(!stationCache)stationCache=planStations({interactions:INTERACTIONS,guides:GUIDES,trails:EXPLORATION,obstacles:[...fixedCollisions(),gatePanel()],ground:groundSample});return stationCache.stations;}
-export function buildCollisions({gateOpen=true}={}){objectiveStations();return [...fixedCollisions(),...stationCache.solids,...sasBastionColliders(),...conceptColliders(),...(gateOpen?[]:[gatePanel()])];}
+export function buildCollisions({gateOpen=true}={}){objectiveStations();return [...fixedCollisions().filter(c=>c.id!==SECURITY_REMOVED_PROP&&c.kind!=='medbed'&&c.kind!=='écran de mémoire'),...PROPS.filter(p=>p.material==='medbed').flatMap(bedsideColliders),...medicalStructureColliders(),...fullMemoryColliders(),...stationCache.solids,...sasBastionColliders(),...throatColliders(),...archiveLinkColliders(),...conceptColliders(),...(gateOpen?[]:[gatePanel()])];}

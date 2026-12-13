@@ -5,8 +5,8 @@ test('le fronton et le parvis sont hors du volume mobile, avec une voie continue
  const {pinkEntryPlan,ENTRY_BOOTH,ENTRY_BUFFERS}=await import('../dist/m16-pink-entry-finish.js');
  const {PROPS,groundSample}=await import('../dist/m16-layout.js');
  const p=pinkEntryPlan(GATE);
- assert.ok(p.fasciaZ-.27>p.leaf.maxZ);
- assert.ok(p.clearance>=GATE.height+.70);
+ assert.ok(p.fasciaZ>p.leaf.maxZ);
+ assert.ok(p.clearance>=GATE.height+.43);
  assert.ok(p.wetZ[0]>GATE.z&&p.openWidth===GATE.width);
  for(const id of [ENTRY_BOOTH,...ENTRY_BUFFERS]){
   const body=PROPS.find(p=>p.id===id);

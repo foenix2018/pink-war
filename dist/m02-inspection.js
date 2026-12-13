@@ -1,3 +1,4 @@
+import {createShadowControl} from './shadow-options.js';
 import {createCompanionModel} from './companion-model.js';
 
 // Fly through the playable M02 scene with mission simulation paused.
@@ -42,6 +43,8 @@ export function mountM02Inspection({view, renderer, chapter=2, waypoints=M02_INS
       <div class="m02-drone-stick" aria-label="Déplacement tactile"><span></span></div>
       <div><button type="button" data-lift="up">Monter</button><button type="button" data-lift="down">Descendre</button></div>
     </div>`;
+  const shadowControl=createShadowControl();panel.querySelector("header").append(shadowControl);
+  window.addEventListener("pagehide",e=>{if(!e.persisted)shadowControl.dispose();});
   document.body.append(panel);
   for (const id of ['pwMission','pwSettings']) document.getElementById(id)?.style.setProperty('display','none');
   const play = new URL(location.href);

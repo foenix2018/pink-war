@@ -14,7 +14,9 @@ import {mountFilmLook} from './film-look.js';
 const cameraFeel=createCameraFeel();let filmLook=null,filmOn=null;
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import { ArenaGame, PORTAL, MAX_LEVEL, WEAPONS, starterWeaponIndex, weaponCycleOrder, clamp, segmentSphere, segmentBox, COMBO_WINDOW, PICKUP_HEAL, comboMultiplier } from './game-logic.js';
-import { createScene } from './scene.js?v=hub-ios-ultra-4';
+import { createScene } from './scene.js?v=noxlab-1';
+import { NoxLabGame } from './nox-lab-game.js?v=noxlab-1';
+import { speakNox, stopNoxVoice } from './nox-voice.js?v=voix-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,createPortalLaserController} from './portal-laser-audio.js';
 import { VRController } from './vr.js';
@@ -40,8 +42,8 @@ import {clearHideoutDebrief} from './hideout-links.js';
 import { ShootingRangeGame,traceTrainingTarget } from './shooting-range.js?v=hub-fluidite-1';
 import {sightPoint} from './sight-line.js';
 import {GAME_VERSION,showLaunchError} from './launch-ui.js';
-import {syncMenuArtwork} from './menu-art.js?v=hq-20261212';
-import {beginScenarioLoading,setLoadingProgress,endScenarioLoading} from './scenario-loading.js?v=hq-20261106b';
+import {syncMenuArtwork} from './menu-art.js?v=noxlab-wallpaper-1';
+import {beginScenarioLoading,setLoadingProgress,endScenarioLoading} from './scenario-loading.js?v=noxlab-wallpaper-1';
 import {createAICompanion} from './ai-companions.js?v=3.80-gab1-communication';
 import {bindViewButton,mountViewControl,readPreferredView,savePreferredView,normalizeView} from './view-options.js?v=3.74.0';
 import {companionAvailable} from './companion-escort.js';
@@ -106,16 +108,16 @@ function armorActions(input){
   if(chargeQueued||input.charge){const {origin,direction}=armorView();game.throwCharge({x:origin.x+direction.x*.45,y:origin.y-.18,z:origin.z+direction.z*.45},direction);}
   meleeQueued=chargeQueued=false;
 }
-let selectedMode=['arena','training','campaign','campaign2','breach'].includes(boot?.mode)?boot.mode:'campaign',launchBusy=false;
+let selectedMode=['arena','training','campaign','campaign2','breach','noxlab'].includes(boot?.mode)?boot.mode:'campaign',launchBusy=false;
 let trainingWeaponIndex=Number.isInteger(boot?.trainingWeaponIndex)&&boot.trainingWeaponIndex>=0&&boot.trainingWeaponIndex<WEAPONS.length&&boot.trainingWeaponIndex!==5?boot.trainingWeaponIndex:null;
 function selectMode(mode){
   if(phase!=='lobby'||launchBusy)return;
-  selectedMode=['campaign','campaign2','campaign3','campaign4','ligne9','campaign6','foret','campaign8','arena','training','breach'].includes(mode)?mode:'campaign';
+  selectedMode=['campaign','campaign2','campaign3','campaign4','ligne9','campaign6','foret','campaign8','arena','training','breach','noxlab'].includes(mode)?mode:'campaign';
   syncMenuArtwork(character.id,selectedMode);
   for(const button of document.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===selectedMode));
-  $('mission-title').textContent=selectedMode==='foret'?'07 — Mémoires Locales':selectedMode==='campaign6'?'06 — Le Cœur d’Acier':selectedMode==='breach'?'Opération Brèche — mission bonus':selectedMode==='ligne9'?'05 — La Ligne Noyée':selectedMode==='campaign4'?'04 — Le Protocole Interdit':selectedMode==='campaign3'?'03 — Le Convoi des Oubliés':selectedMode==='campaign2'?'02 — Les Profondeurs':selectedMode==='campaign'?'01 — Le Dernier Signal':selectedMode==='arena'?'Survie — Les brèches':'Centre de tir — Qualification';
-  $('mission-description').textContent=selectedMode==='campaign6'?'La fonderie automatisée de Vesper-Nord, que nomment les bons P-0 de la Ligne 9 : parc à ferraille, halle de coulée, chaîne lourde des BR-11 et l’unité SY-05 qui apprend de chaque combat. Sauver les techniciens d’AEGIS. Mission longue avec points de contrôle.':selectedMode==='foret'?'Le soir de la fonderie, la forêt des Sources : sous-bois, gué, moulin et aqueduc en ruine, cascade et grotte, sur la piste de l’antenne de recherche de tes parents. Version de travail : décor et histoire, sans combat pour l’instant.':selectedMode==='breach'?'Six secteurs industriels, deux relais, trois stabilisateurs et un gardien avant extraction.':selectedMode==='ligne9'?'Ligne 9 inondée sous les Halles-Basses : rétablir le courant, relancer les pompes P9, ouvrir l’écluse et découvrir ce qu’ORDRE cache sous l’eau. Mission longue avec points de contrôle.':selectedMode==='campaign2'?'Bas-Niveaux de Vesper : marchés, ruelles pluvieuses, enclave de secours et archives HELIX.':selectedMode==='campaign'?'Ancien poste de secours, évacuation interrompue, journal clandestin et relais ORDRE à saboter. Retrouver une trace de votre famille.':selectedMode==='arena'?'Vingt vagues avec les nouveaux châssis ORDRE. Tourelles blindées : sniper à distance ou attaque à moins de 5 m.':'Cibles fixes, proches et lointaines ; trajectoires latérales et avant-arrière ; accélération continue. Mesurez votre précision.';
-  if(world)$('play-label').textContent=selectedMode==='foret'?'JOUER LE CHAPITRE 07':selectedMode==='campaign6'?'JOUER LE CHAPITRE 06':selectedMode==='ligne9'?'JOUER LE CHAPITRE 05':selectedMode==='campaign4'?'JOUER LE CHAPITRE 04':selectedMode==='campaign3'?'JOUER LE CHAPITRE 03':selectedMode==='campaign2'?'JOUER LE CHAPITRE 02':selectedMode==='campaign'?'JOUER LE NIVEAU 1':selectedMode==='arena'?'LANCER LA SURVIE':'ENTRER AU STAND DE TIR';
+  $('mission-title').textContent=selectedMode==='noxlab'?'Laboratoire NOX-1':selectedMode==='foret'?'07 — Mémoires Locales':selectedMode==='campaign6'?'06 — Le Cœur d’Acier':selectedMode==='breach'?'Opération Brèche — mission bonus':selectedMode==='ligne9'?'05 — La Ligne Noyée':selectedMode==='campaign4'?'04 — Le Protocole Interdit':selectedMode==='campaign3'?'03 — Le Convoi des Oubliés':selectedMode==='campaign2'?'02 — Les Profondeurs':selectedMode==='campaign'?'01 — Le Dernier Signal':selectedMode==='arena'?'Survie — Les brèches':'Centre de tir — Qualification';
+  $('mission-description').textContent=selectedMode==='noxlab'?'Le monde d’essai de NOX : dix épreuves à la suite, de la marche au diplôme. Il repart de zéro et réapprend chaque mouvement un par un : sprint, sauts, accroupi, glissade, tir, rechargement. Sa progression est sauvegardée.':selectedMode==='campaign6'?'La fonderie automatisée de Vesper-Nord, que nomment les bons P-0 de la Ligne 9 : parc à ferraille, halle de coulée, chaîne lourde des BR-11 et l’unité SY-05 qui apprend de chaque combat. Sauver les techniciens d’AEGIS. Mission longue avec points de contrôle.':selectedMode==='foret'?'Le soir de la fonderie, la forêt des Sources : sous-bois, gué, moulin et aqueduc en ruine, cascade et grotte, sur la piste de l’antenne de recherche de tes parents. Version de travail : décor et histoire, sans combat pour l’instant.':selectedMode==='breach'?'Six secteurs industriels, deux relais, trois stabilisateurs et un gardien avant extraction.':selectedMode==='ligne9'?'Ligne 9 inondée sous les Halles-Basses : rétablir le courant, relancer les pompes P9, ouvrir l’écluse et découvrir ce qu’ORDRE cache sous l’eau. Mission longue avec points de contrôle.':selectedMode==='campaign2'?'Bas-Niveaux de Vesper : marchés, ruelles pluvieuses, enclave de secours et archives HELIX.':selectedMode==='campaign'?'Ancien poste de secours, évacuation interrompue, journal clandestin et relais ORDRE à saboter. Retrouver une trace de votre famille.':selectedMode==='arena'?'Vingt vagues avec les nouveaux châssis ORDRE. Tourelles blindées : sniper à distance ou attaque à moins de 5 m.':'Cibles fixes, proches et lointaines ; trajectoires latérales et avant-arrière ; accélération continue. Mesurez votre précision.';
+  if(world)$('play-label').textContent=selectedMode==='noxlab'?'ENTRER DANS LE LABORATOIRE':selectedMode==='foret'?'JOUER LE CHAPITRE 07':selectedMode==='campaign6'?'JOUER LE CHAPITRE 06':selectedMode==='ligne9'?'JOUER LE CHAPITRE 05':selectedMode==='campaign4'?'JOUER LE CHAPITRE 04':selectedMode==='campaign3'?'JOUER LE CHAPITRE 03':selectedMode==='campaign2'?'JOUER LE CHAPITRE 02':selectedMode==='campaign'?'JOUER LE NIVEAU 1':selectedMode==='arena'?'LANCER LA SURVIE':'ENTRER AU STAND DE TIR';
 }
 for(const button of document.querySelectorAll('[data-mode]'))button.onclick=()=>selectMode(button.dataset.mode);
 // Chapter cards (Histoire) pick the campaign mission once this module owns the launch button; the home
@@ -307,11 +309,27 @@ selectView(view); $('view-button').onclick = () => selectView(view === 'fps' ? '
 optionsViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,onSelect:selectView,canChange:()=>!vr?.active});
 pauseViewControl=bindViewButton($('pause-view'),{getView:()=>view,onSelect:selectView,canChange:()=>!vr?.active});
 
-function pause() { if (phase !== 'playing') return;document.exitPointerLock?.();setScreenMusic('paused');ambience?.pause(); phase = 'paused'; resetInput(); pauseViewControl.refresh(); if (vr?.mode !== 'xr') $('pause-dialog').showModal(); }
+
+// Laboratoire NOX-1 : bandeau d'épreuve (le HUD unifié masque la pastille d'objectif), pastilles de progression et chrono.
+let noxLabPanel=null,noxLabKey='';
+function noxLabHud(lab){
+  if(!lab){if(noxLabPanel&&!noxLabPanel.hidden)noxLabPanel.hidden=true;return;}
+  if(!noxLabPanel){noxLabPanel=document.createElement('section');noxLabPanel.id='noxlab-hud';noxLabPanel.setAttribute('aria-live','polite');document.body.append(noxLabPanel);}
+  const ex=lab.exam,run=lab.run;
+  const key=[ex?.id,lab.progress.done,lab.hits,run?Math.floor(run.elapsed*10):'-'].join('|');
+  if(key===noxLabKey&&!noxLabPanel.hidden)return;noxLabKey=key;noxLabPanel.hidden=false;
+  const pips=Array.from({length:lab.progress.total},(_,i)=>`<i class="${i<lab.progress.done?'done':ex&&i===lab.progress.done?'now':''}"></i>`).join('');
+  const timer=run?`<em>${run.elapsed.toFixed(1)} s${ex?.limit?' / '+ex.limit+' s':''}</em>`:'';
+  const shots=ex?.id==='shoot'?`<em>${lab.hits}/${lab.plates}</em>`:'';
+  noxLabPanel.innerHTML=ex?`<small>ÉPREUVE ${String(ex.n).padStart(2,'0')} / ${lab.progress.total}</small><b>${ex.title}</b><span>${ex.goal}</span><p>${ex.hint}</p>${timer}${shots}<div class="pips">${pips}</div>`
+    :`<small>DIPLÔME OBTENU</small><b>Les dix mouvements sont de retour</b><span>Reviens quand tu veux, putain.</span><div class="pips">${pips}</div>`;
+}
+function pause() { if (phase !== 'playing') return;stopNoxVoice();document.exitPointerLock?.();setScreenMusic('paused');ambience?.pause(); phase = 'paused'; resetInput(); pauseViewControl.refresh(); $('pause-lab-reset').hidden=game?.mode!=='noxlab'; if (vr?.mode !== 'xr') $('pause-dialog').showModal(); }
 function resume() { if (phase !== 'paused') return; for (const d of document.querySelectorAll('dialog[open]')) d.close(); phase = 'playing'; resetInput(); audioReady(); }
 function openPanel(id) { document.exitPointerLock?.();if(id==='settings-dialog')optionsViewControl?.refresh(); if (phase === 'playing') { phase = 'paused'; resetInput();setScreenMusic('paused');ambience?.pause(); } for (const d of document.querySelectorAll('dialog[open]')) d.close(); $(id).showModal(); }
 function closePanel(dialog) { if(dialog.id==='outfit-dialog'){closeOutfit();return;} dialog.close(); if (phase === 'paused') $('pause-dialog').showModal(); }
 $('pause-button').onclick = pause; $('resume-button').onclick = resume;
+$('pause-lab-reset').onclick=()=>{if(game?.mode==='noxlab'){game.resetMemory();resume();}};
 $('how-button').onclick = () => openPanel('help-dialog'); $('settings-button').onclick = () => openPanel('settings-dialog'); $('pause-help').onclick = () => openPanel('help-dialog');
 $('lore-button').onclick=()=>openPanel('lore-dialog');
 $('pause-lore').onclick=()=>openPanel('lore-dialog');
@@ -360,7 +378,7 @@ async function home() {
   document.exitPointerLock?.();for (const d of document.querySelectorAll('dialog[open]')) d.close(); phase = 'lobby'; resetInput();
   document.body.classList.remove('playing'); $('game-hud').hidden = true; setScreenMusic('paused');ambience?.pause();world.resetDynamic();
   saberAudio?.update({active:false,equipped:false});
-  world.setRangeActive(false);world.setCampaignActive(false);selectMode(selectedMode);
+  noxLabHud(null);stopNoxVoice();world.setLabActive(false);world.setRangeActive(false);world.setCampaignActive(false);selectMode(selectedMode);
   $('damage-flash').style.setProperty('--injury', '0'); $('damage-flash').classList.remove('active'); $('wave-announcement').classList.remove('show');
 }
 $('quit-button').onclick = home; $('end-home').onclick = home;
@@ -390,15 +408,17 @@ async function start() {
   if(selectedMode==='campaign4'){openMissionPage(4);return;}
   if(selectedMode==='campaign'){openMissionPage(1);return;}
   if (!world||launchBusy) return;
+  if(selectedMode==='noxlab'&&character.id!=='nox')selectCharacter('nox',false);
   launchBusy=true;
   selectView(readPreferredView(),false);
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   const newCampaign=selectedMode==='breach';
   if(!vr?.active){beginScenarioLoading(selectedMode,character.id,'Préparation du secteur de combat…');setLoadingProgress(51,'Préparation des équipements…');}
   world.setCampaignActive(newCampaign,'breach');
-  world.setRangeActive(selectedMode==='training');
+  world.setLabActive(selectedMode==='noxlab');if(selectedMode!=='noxlab')world.setRangeActive(selectedMode==='training');
   const checkpoint=selectedMode==='breach'&&game?.state==='over'?game.checkpoint:null;
   game=armed(selectedMode==='breach'?new BreachLevel1(world.obstacles,Math.random,character.id):
+    selectedMode==='noxlab'?new NoxLabGame(world.obstacles,Math.random,'nox',{storage:window.localStorage}):
     selectedMode==='training'?new ShootingRangeGame(world.obstacles,Math.random,trainingWeaponIndex??starterWeaponIndex(character.id),character.id):new ArenaGame(world.obstacles,Math.random,null,character.id));
   if(checkpoint)game.resumeCheckpoint(checkpoint);
   portalAudio.reset();world.resetDynamic(); phase = 'loading'; yaw = 0; pitch = -.075;
@@ -407,7 +427,7 @@ async function start() {
   lastWeaponSlot=0;holsterRemaining=0;
   try{
     if(!vr?.active){
-      if(!['training','arena'].includes(selectedMode))$('loading-title').textContent=selectedMode==='breach'?'Opération Brèche':selectedMode==='campaign'?'Le dernier signal':'Les brèches';
+      if(!['training','arena','noxlab'].includes(selectedMode))$('loading-title').textContent=selectedMode==='breach'?'Opération Brèche':selectedMode==='campaign'?'Le dernier signal':'Les brèches';
       setLoadingProgress(64,'Construction des objets et synchronisation des cibles…');
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       world.campaignArt.update(game,clock);world.sync(game,clock,0);updateCamera();
@@ -571,6 +591,7 @@ function handleEvents() {
     if(game.mode==='campaign'&&settings.sound&&audioContext&&['circuit-isolated','workshop-power'].includes(event.type))playFieldCue(audioContext,'isolate',{source:event,listener:game.player,yaw:listenerHeading()});
     armorFeedback().handle(event);
     if(event.type==='campaign'){
+      if(event.nox&&settings.sound!==false)speakNox(event.subtitle);
       if(vr.mode!=='xr')announce(event.title,event.subtitle);
       tone(410,680,.16,.025,'sine');
     }
@@ -597,6 +618,9 @@ function handleEvents() {
       const marker=$('hit-marker');marker.classList.remove('hit');void marker.offsetWidth;marker.classList.add('hit');
       vr.haptic('hit');
     }
+    if(event.type==='lab-hit'){world.impact?.({...event,noDecal:true});world.burst(event.x,event.y,event.z,0x3dff7a,event.bullseye?20:10);tone(event.bullseye?980:720,520,.12,.04,'triangle');const marker=$('hit-marker');marker.classList.remove('hit');void marker.offsetWidth;marker.classList.add('hit');}
+    if(event.type==='lab-learned'){tone(520,1040,.32,.05,'sine');setTimeout(()=>tone(780,1300,.28,.04,'sine'),160);}
+    if(event.type==='lab-fail'){tone(260,120,.22,.04,'sawtooth');}
     if(event.type==='hideout-prepared')world.setEquipment(event.armorLevel);
     if(event.type==='training-control'&&settings.sound&&audioContext)playWorldControl(audioContext,event,{player:game.player,yaw:listenerHeading(),blocked:(a,b)=>game.blocked(a,b)});
     if(event.type==='training-stage'){if(vr.mode!=='xr')announce(event.label,'NOUVEL EXERCICE · VITESSE CROISSANTE');tone(460,820,.24,.03,'sine');}
@@ -701,7 +725,7 @@ function updateHud() {
   pickup.hidden=!nearby;pickup.textContent=nearby?`RÉCUPÉRER ${WEAPONS[nearby.index].name} · F / X`:'';
   const interaction=game.getInteraction?.();
   combatHud.setContext(interaction?.label||(nearby?'Récupérer '+WEAPONS[nearby.index].name:null));
-  combatHud.setObjective({guided:game.mode==='campaign',guidance:game.mode==='campaign'?arrowGuidance(game.player,game.guidance?.(),game.player.yaw):null,label:game.mode==='training'?(game.trainingActive?'STAND · '+game.trainingLevel.number+'/05':'STAND · EN ATTENTE'):game.mode==='campaign'?(selectedMode==='breach'?'OPÉRATION BRÈCHE':'MISSION 01'):'VAGUE '+String(Math.max(1,game.wave)).padStart(2,'0')+'/20',detail:game.mode==='training'?(game.trainingActive?game.trainingLevel.label+' · Score '+game.score+' · Précision '+game.trainingAccuracy+' %':'Activez le bouton ambré dans votre box · F / ACTION'):game.mode==='campaign'?(game.campaign?.subtitle||'Rejoindre le relais des archives.'):(game.fortressArena?`${game.turrets.filter(t=>t.hp>0).length}/8 tourelles · Sniper ou attaque à moins de 5 m`:'Repousser les machines et récupérer les armes des brèches.')});
+  if(game.mode==='noxlab'){const lab=game.snapshot().lab,ex=lab.exam;noxLabHud(lab);combatHud.setObjective({guided:false,guidance:null,label:ex?'LABORATOIRE · ÉPREUVE '+String(ex.n).padStart(2,'0')+'/10 · '+ex.title.toUpperCase():'LABORATOIRE · DIPLÔME OBTENU',detail:ex?(ex.goal+(lab.run?' · '+lab.run.elapsed.toFixed(1)+' s'+(ex.limit?' / '+ex.limit+' s':''):'')+(ex.id==='shoot'?' · '+lab.hits+'/'+lab.plates:'')):'Les dix mouvements sont de retour. Reviens quand tu veux, putain.'});}else{noxLabHud(null);combatHud.setObjective({guided:game.mode==='campaign',guidance:game.mode==='campaign'?arrowGuidance(game.player,game.guidance?.(),game.player.yaw):null,label:game.mode==='training'?(game.trainingActive?'STAND · '+game.trainingLevel.number+'/05':'STAND · EN ATTENTE'):game.mode==='campaign'?(selectedMode==='breach'?'OPÉRATION BRÈCHE':'MISSION 01'):'VAGUE '+String(Math.max(1,game.wave)).padStart(2,'0')+'/20',detail:game.mode==='training'?(game.trainingActive?game.trainingLevel.label+' · Score '+game.score+' · Précision '+game.trainingAccuracy+' %':'Activez le bouton ambré dans votre box · F / ACTION'):game.mode==='campaign'?(game.campaign?.subtitle||'Rejoindre le relais des archives.'):(game.fortressArena?`${game.turrets.filter(t=>t.hp>0).length}/8 tourelles · Sniper ou attaque à moins de 5 m`:'Repousser les machines et récupérer les armes des brèches.')});}
   if(interaction){pickup.hidden=false;pickup.textContent=`${interaction.label} · F`;pickup.ariaLabel=interaction.label;}
   $('ammo-label').textContent = game.weapon.melee?'∞':game.ammo[game.weaponIndex];
   $('ammo-capacity').textContent = game.weapon.melee?'':`/ ${game.weapon.capacity}`;
@@ -1072,6 +1096,7 @@ try {
     try{await world.warm();world.render();}catch(error){world=await world.recover({quality:'low'});wireRobotShutdownAudio();game.replaceObstacles(world.obstacles);world.lobby(0);await world.warm();world.render();}
   }
   selectMode(selectedMode);if(boot?.intent!=='play')$('loading-screen').hidden=true;$('play-button').disabled = false;$('outfit-button').disabled=false;
+  if(/(?:^|[?&])labdebug=1(?:&|$)/.test(location.search))window.__PINKWAR_LAB=Object.freeze({game:()=>game,world:()=>world});
   window.__PINKWAR = window.__ROSEE = Object.freeze({ snapshot: () => ({ version:GAME_VERSION,companion:narrativeCompanion?.snapshot(),skills:companionSkills?.snapshot(game),skillsMenuOpen:skillMenu?.isOpen||false,phase, view, frames,recovering,recoveryAttempts,graphics:world.graphics, vr:vr.mode, vrHand:vr.settings.hand,vrFrameRate:vr.frameRate,vrFoveation:vr.perf?.foveation||0,vrTurn:vr.settings.turn,vrPrecision:vr.precision,arenaPrepared:world.arenaPrepared,aiming,aimBlend,cameraFov:world.camera.fov,laserEffects:world.laserStats?.(),city:world.cityStats?.(),vrTrackingLost:vr.trackingLost,vrSightVisible:vr.sight?.group.visible||false,vrHelpVisible:vr.hud?.help?.plane.visible||false, sensor:vr.sensor,characterId:character.id,characterName:character.name,universe:world.character.universe,modelCharacter:world.soldier.root.name,environmentAccent:world.palette.rose,modelEquipmentLevel:world.soldier.equipmentLevel,modelVisibleParts:world.soldier.visibleParts,modelBatches:world.soldier.batchCount,modelSource:world.soldier.actor?.data.source,modelNativeMotion:world.soldier.nativeMotion,modelNativeBones:world.soldier.nativeSkeleton?.bones.length,modelShadowUnit:world.soldier.shadowUnit?{profile:world.soldier.shadowUnit.profile,helmet:world.soldier.shadowUnit.armour.helmet.name,cape:world.soldier.shadowUnit.cape.anchor.visible,tabard:false}:null,modelCrouchBlend:world.soldier._low??0,modelGaitWeight:world.soldier._gaitWeight??0,modelHipHeight:world.soldier.hips.position.y,cameraCrouchBlend:crouchCameraBlend,musicEnabled:settings.music!==false,musicPlaying:screenMusicSnapshot().playing,musicSection:screenMusicSnapshot().surface,musicVoices:screenMusicSnapshot().voices||0,audioState:audioContext?.state||'idle',weaponFeedback:{...weaponFeel.state},previewLevel,coverCount:world.obstacles.filter(b=>b.cover).length, backend: world.backend, camera: world.camera.position.toArray(), yaw, pitch,
     selectedMode,guidance:game.guidance?.()||null,weaponModels:{...world.fpsGun.userData.kenneyAssets},training:game.mode==='training'?game.snapshot().training:null,rangeTargets:world.rangeArt.targetCount,rangeShadows:world.rangeArt.shadows.stats(),shadowCoverage:armorFx?.shadowStats(),campaignArt:world.campaignArt.stats(),inputs: { move: { ...move }, look: { ...look }, firing: firingPointers.size > 0 || keys.has('Space') }, drawCalls: world.renderer.info.render.calls, ...game.snapshot(),equipment:equipmentForCharacter(game.wave,character.id) }) });
   bindCanvas();world.renderer.setAnimationLoop(frame);

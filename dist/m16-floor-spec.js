@@ -1,12 +1,17 @@
+import {exitGrateAt} from './m16-exit-handoff-plan.js?v=1';
+import {evacLinkAt} from './m16-evac-plan.js?v=m16-evac-1';
+import {escapeGrateAt,escapeFloorAt} from './m16-escape-tunnel-plan.js?v=m16-escape-1';
+import {maintenanceGrateAt} from './m16-maintenance-plan.js?v=m16-maint-2';
+import {coveredConcreteAt} from './m16-corridor-finish-plan.js?v=m16-maint-2';
 export {m15TrailSamples as m16TrailSamples} from './m15-floor-spec.js';
 
 export const ROOM_FLOORS=Object.freeze({
  archives:{material:'archiveFloor',tile:2.55,sound:'concrete'},
  medical:{material:'medicalFloor',tile:1.55,sound:'concrete'},
  memory:{material:'memoryFloor',tile:2.55,sound:'concrete'},
- maintenance:{material:'serviceFloor',tile:1.75,sound:'metal'},
+ maintenance:{material:'archiveFloor',tile:2.55,sound:'concrete'},
  security:{material:'securityFloor',tile:2.55,sound:'concrete'},
- tunnel:{material:'serviceFloor',tile:1.75,sound:'metal'},
+ tunnel:{material:'archiveFloor',tile:2.55,sound:'concrete'},
 });
 export const APRONS=Object.freeze({
  access:{material:'securityFloor',tile:2.55,sound:'concrete'},
@@ -31,7 +36,10 @@ function nearLine(x,z,points,r){
  return false;
 }
 export function floorSound(x,z,rooms,aprons){
+ if(maintenanceGrateAt(x,z)||escapeGrateAt(x,z)||exitGrateAt(x,z))return 'metal';
+ if(escapeFloorAt(x,z)||evacLinkAt(x,z))return 'concrete';
  const room=rooms.find(r=>inFace(x,z,r));if(room&&ROOM_FLOORS[room.id])return ROOM_FLOORS[room.id].sound;
+ if(coveredConcreteAt(x,z))return 'concrete';
  if(aprons.some(r=>APRONS[r.id]&&inFace(x,z,r)))return 'concrete';
  if(nearLine(x,z,PRIMARY_PATH.points,PRIMARY_PATH.width/2))return 'tarmac';
  return 'gravel';

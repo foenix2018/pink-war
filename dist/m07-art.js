@@ -10,7 +10,7 @@ import {createModernSwitch} from './modern-switch.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
-import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, waterY, POOL, CLIFF_Z, riverX, groundHeight, SUN_DIR } from './foret.js?v=m07-centre-cascade-v1';
+import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, waterY, POOL, CLIFF_Z, riverX, groundHeight, SUN_DIR } from './foret.js?v=cretes-1';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
 import { INTERACTIONS, OBJECTIVE_STATIONS, M07_CONTROL_MACHINES, midChapterSpaces } from './m07-layout.js';
 
@@ -99,7 +99,7 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
       learnt.level=Math.max(0,learnt.level-dt*.24);
       for(const [m,scale] of lights)m.scale.copy(scale).multiplyScalar(1+learnt.level*(.44+.26*Math.sin(t*8)));
     },
-    setDoor() {}, setLine() {}, dispose(){eddies.dispose();objects.dispose();},
+    setDoor() {}, setLine() {}, dispose(){world.disposeGeology();eddies.dispose();objects.dispose();},
     playMemory:(id,t)=>memory.play(id,t),restoreMemory:ids=>memory.restore(ids),
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },

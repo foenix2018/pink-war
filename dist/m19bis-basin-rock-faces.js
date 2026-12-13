@@ -1,4 +1,5 @@
-import {approachRockRings} from './m19bis-approach-finish.js';
+import {rockRib,strataNoise} from './campaign-massif-sculpt.js?v=cretes-1';
+import {approachRockRings} from './m19bis-approach-finish.js?v=eboulis-1';
 
 const seed=n=>{const s=Math.sin(81.25+n*39.293)*47657.29;return s-Math.floor(s);};
 // Basalt-like shelves in the far natural bank. Center and full footprint stay
@@ -24,7 +25,10 @@ export function buildRockFaces(T,height,sites,{low=false}={}){
   for(const v of rings[0])v[1]=Math.min(v[1],height(v[0],v[2])-.58);
   // Keep the rise irregular along Z rather than building regular horizontal ledges.
   for(let j=1;j<rings.length;j++)for(const [i,v] of rings[j].entries()){
-   v[1]+=(seed(p.id+i*19)-.5)*p.h*.27*j/(rings.length-1);
+   const t=j/(rings.length-1),r=rockRib(v[0],v[1],v[2],p.id,2.1);
+   const shift=1+(r*.30+(strataNoise(v[0],v[2],2.7,p.id+10)-.5)*.11)*Math.sin(t*Math.PI*.85);
+   v[0]=p.x+(v[0]-p.x)*shift;v[2]=p.z+(v[2]-p.z)*shift;
+   v[1]+=((seed(p.id+i*19)-.5)*.22+r*.43)*p.h*t;
   }
   const n=rings[0].length;
   for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++){

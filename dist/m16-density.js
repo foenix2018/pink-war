@@ -42,7 +42,7 @@ export function planM16Density(L,base,spaces){
 }
 export function renderM16Density(plan,{box,beam,sign,light,tube,photo,sphere}){
  for(const p of plan.islands){
-  const {x,y,z,kind,rot,w,d}=p;
+  const {x,y,z,rot,w,d}=p,kind=p.sector==='memory'&&p.kind==='bunk'?'memorySupport':p.kind;
   const localW=rot?d:w,localD=rot?w:d;
   const B=(u,v,t,a,b,c,m,solid=true)=>box(x+(rot?t:u),y+v,z+(rot?u:t),rot?c:a,b,rot?a:c,m,solid,p.id);
   const F=(u,v,t)=>[x+(rot?t:u),y+v,z+(rot?u:t)];
@@ -61,7 +61,36 @@ export function renderM16Density(plan,{box,beam,sign,light,tube,photo,sphere}){
    top(0,2.14,-localD/2+.24,localW,.10,.17,'steel');
   }
   if(kind==='archive'){shelf(-localW*.23,.12,localW*.43,localD*.55,2.0);shelf(localW*.24,.12,localW*.43,localD*.55,2.0);}
+  else if(kind==='medical'&&p.sector==='medical'){
+   // Consumables/preparation: the observation beds live in the four modelled bays.
+   frame(0,.12,localW*.79,localD*.55,.95);
+   B(0,.96,.12,localW*.80,.096,localD*.55,'medChrome');
+   B(-localW*.21,.48,.12,localW*.34,.77,localD*.50,'medEnamel');
+   for(let j=0;j<3;j++){
+    top(-localW*.21,.24+j*.22,.12+localD*.26,localW*.28,.14,.059,'medLiner');
+    top(-localW*.21,.27+j*.22,.155+localD*.26,localW*.21,.026,.046,'medChrome');
+   }
+   B(localW*.22,1.10,-.18,.52,.25,.40,'medGray');
+   top(localW*.22,1.229,-.18,.45,.025,.338,'medIvory');
+   top(-localW*.19,1.04,.34,.52,.065,.37,'medEnamel');
+   for(const j of [-1,0,1])top(-.31+j*.125,1.112,.34,.052,.095,.051,j===0?'medRose':'medEnamel');
+  }
   else if(kind==='medical'){bed(-localW*.18,.22,localW*.45,localD*.72);B(localW*.30,.55,.18,.65,1.1,.60,'steel');top(localW*.30,1.32,.18,.52,.40,.12,'dark');top(localW*.30,1.33,.25,.43,.30,.03,'blue');for(let j=0;j<3;j++)top(localW*.30,.25+j*.25,.50,.40,.07,.04,'white');}
+  else if(kind==='memorySupport'){
+   B(0,.14,-.24,localW*.79,.28,localD*.55,'memGraphite');
+   B(0,.66,-.24,localW*.77,.87,localD*.53,'memRiser');
+   B(0,1.10,-.24,localW*.80,.105,localD*.58,'memAlu');
+   for(const j of [-1,0,1]){
+    for(const k of [-1,1]){
+     top(k*localW*.19,.68+j*.227,-.24+localD*.275,localW*.35,.185,.054,'memGraphite');
+     top(k*localW*.19,.705+j*.227,-.24+localD*.294,localW*.22,.027,.039,'memAlu');
+    }
+   }
+   B(-localW*.16,1.235,-.31,.69,.24,.51,'memGraphite');
+   top(-localW*.16,1.36,-.31,.631,.027,.461,'memRiser');
+   B(localW*.24,1.20,.12,.54,.17,.42,'memAlu');
+   top(localW*.24,1.27,.12,.42,.023,.34,'memGraphite');
+  }
   else if(kind==='bunk'){bed(-localW*.13,.20,localW*.55,localD*.72,true);crate(localW*.32,.35,.65,.65,.66);}
   else if(kind==='locker'){shelf(0,0,localW*.84,localD*.65,1.85);}
   else if(kind==='cargo'){crate(-localW*.21,-localD*.15,localW*.40,localD*.44,.85);crate(localW*.23,localD*.14,localW*.38,localD*.46,.63);if(!p.link)crate(-localW*.21,-localD*.15,localW*.34,localD*.36,.48);}

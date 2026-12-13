@@ -14,10 +14,10 @@ import {createMapInfoPanel} from './world-info-panel.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {industrialFinish,installIndustrialAssets} from './industrial-cc0-art.js';
 import {createPhotoResponse} from './world-material-response.js';
-import { createChapterHorizon } from './chapter-horizon.js';
+import { createChapterHorizon } from './chapter-horizon.js?v=massifs-campagne-1';
 import {createServiceInfrastructure,WORKSHOP_EQUIPMENT} from './m03-coherence.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
-import {createWorldEffects} from './webgpu-world-fx.js';
+import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
 import {createGroundOcclusion} from './world-shadows.js';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createStairHardware} from './stair-hardware.js';
@@ -604,7 +604,7 @@ export function createM03Art(T, scene, { quality = 'normal', compact=false, webg
   }
 
   return {
-    root, M, build, openPortal, collapse,
+    root, M, sun:moon, build, openPortal, collapse,
     update(t, dt, eye, player, { van = null, beaconOff = false, collapseTime=t, collapseBroken=false, collapsePaused=false } = {}) {
       collapse.update(collapseTime,collapsePaused?0:dt,eye,{broken:collapseBroken,reduced:!!collapseMotion?.matches,player});
       const e = eye.position;

@@ -17,7 +17,7 @@ export function memoryRoofCollisions(r){
  return profile.slice(1).map(([x,y],i)=>({...rampCollision([...profile[i],z],[x,y,z],w,.185),
   kind:'toiture des mémoires',surface:i===3||i===4?'glass':'metal'})).concat(memoryGableLintels(r));
 }
-export function attachMemoryRoof(T,r,{mats,beam,mesh,compact}){
+export function attachMemoryRoof(T,r,{mats,beam,mesh,compact,northGlazed=false}){
  const {profile,steps,base}=memoryRoofPlan(r),glass=new T.MeshStandardMaterial({color:0x9ec4d3,transparent:true,opacity:.23,depthWrite:false,roughness:.27,side:T.DoubleSide,forceSinglePass:true});
  const positions=new Map();let panels=0;
  const Q=(m,points,tri=false)=>{
@@ -39,7 +39,7 @@ export function attachMemoryRoof(T,r,{mats,beam,mesh,compact}){
   const q1=[A(p,steps[0]),A(q,steps[0]),[q[0],base,steps[0]],[p[0],base,steps[0]]];
   if(p[1]===base)q1.pop();else if(q[1]===base)q1.splice(2,1);
   // Raised masonry end caps; the ground-level doorway is deliberately out of scope.
-  Q(mats.concrete,q1,q1.length===3);
+  if(!northGlazed)Q(mats.concrete,q1,q1.length===3);
   const last=steps.at(-1);
   Q(mats.concrete,q1.map(([x,y])=>[x,y,last]).reverse(),q1.length===3);
  }

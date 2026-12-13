@@ -1,3 +1,4 @@
+import {attachWaterFilms} from './water-films.js?v=pw-water-2';
 import {addTunnelExtraction,extractionSpeed} from './m19bis-tunnel-vent.js';
 import {staggeredDeckPanels} from './m19bis-deck-layout-art.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
@@ -41,7 +42,7 @@ function monitor(T,title){
   t.needsUpdate=true;
  }};
 }
-export function buildTunnel(T,scene,M,surfaces,{low=false}={}){
+export function buildTunnel(T,scene,M,surfaces,{low=false,webgpu=false}={}){
  const root=new T.Group();root.name='19 bis / 06 Les Entrailles';root.visible=false;scene.add(root);
  const roof=new T.Group();roof.name='06 / voûte démontable en coupe';root.add(roof);
  const dark=new T.MeshStandardMaterial({color:0x202731,metalness:.20,roughness:.80});
@@ -239,26 +240,11 @@ export function buildTunnel(T,scene,M,surfaces,{low=false}={}){
   const item=new T.Sprite(new T.SpriteMaterial({map:mood,color:i%3===0?0xc287a7:0x8ea1bd,transparent:true,opacity:.48,depthWrite:false}));
   root.add(item);fog.push({x,z,item,phase:rand(i)*tau});
  }
- const puddles=[];
- const moisture=document.createElement('canvas');moisture.width=moisture.height=64;
- const wet=moisture.getContext('2d'),pixels=wet.createImageData(64,64);
- for(let j=0;j<64;j++)for(let i=0;i<64;i++){
-  const u=(i-31.5)/31.5,v=(j-31.5)/31.5,r=Math.hypot(u,v),a=Math.atan2(v,u);
-  const contour=.78+.10*Math.sin(3*a+.8)+.065*Math.cos(5*a+.23)+.041*Math.sin(8*a);
-  const fade=Math.max(0,Math.min(1,(contour-r)/.19));
-  const k=4*(i+j*64),f=Math.round(249*fade*fade*(3-2*fade));
-  pixels.data[k]=pixels.data[k+1]=pixels.data[k+2]=f;pixels.data[k+3]=255;
- }
- wet.putImageData(pixels,0,0);
- const feather=new T.CanvasTexture(moisture);
- for(let i=0;i<16;i++){
+ const sites=Array.from({length:16},(_,i)=>{
   const x=23.0+rand(i*4+13)*8.9,z=-308-rand(i*4+14)*37,r=.54+rand(i*7)*.98;
-  const m=new T.Mesh(new T.PlaneGeometry(2*r,1.9*r),new T.MeshPhysicalMaterial({
-   color:0x333e4b,metalness:.27,roughness:.37,clearcoat:.70,emissive:i%4===0?0x562b50:0x293f4d,
-   emissiveIntensity:.13,transparent:true,opacity:.43,alphaMap:feather,depthWrite:false
-  }));
-  m.position.set(x,y+.037+i*.0005,z);m.rotation.set(-Math.PI/2,0,i*1.63);m.scale.y=.39+rand(i)*.56;root.add(m);puddles.push(m);
- }
+  return {x,z,y:y+.037+i*.0005,rx:r,rz:r*.95*(.39+rand(i)*.56),angle:i*1.63};
+ });
+ const puddles=attachWaterFilms(T,root,{sites,webgpu,low,tone:0x303a49,sky:0x8c87a8,flow:.24,opacity:.47,exposure:.29,name:'N19 / films d’eau des galeries'});
  const scout=buildCampaignRecMesh(T,root,{x:26.3,y:.1,z:-318.3,scale:.98},approvedRec04Vertices(),{name:'ORDRE / REC-04 de maintenance',skin:0x515466,accent:0xff609d,spinPivot:[0,1.40,-.34],headPivot:[0,1.43,.31],independentHead:true});
  for(const [i,z] of [-309.4,-321.7,-335.2].entries()){
   if(low&&i===1)continue;
@@ -283,6 +269,6 @@ export function buildTunnel(T,scene,M,surfaces,{low=false}={}){
     const u=.5+.5*Math.sin(t*.56+p.phase);p.item.position.set(p.x+1.12*u,y+.37+.31*u,p.z+.78*u);
     p.item.scale.set(3.9+u*3.1,1.40+u*.48,1);p.item.material.opacity=(.54-k*.18)*u;
    }
-   for(const [i,o] of puddles.entries())o.material.emissiveIntensity=.20+.22*Math.max(0,Math.sin(t*.70+i*.53));
+   puddles.update(t);
   }};
 }

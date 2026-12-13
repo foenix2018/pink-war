@@ -1,3 +1,4 @@
+import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {readM02CampaignChoice} from './m02-campaign-checkpoint.js';
 import {missionCountdown} from './mission-countdown.js';
@@ -50,7 +51,7 @@ import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,playPortalLaser} from './portal-laser-audio.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
-import {createAICompanion} from './ai-companions.js';
+import {createCampaignReplayCompanions} from './campaign-replay-companions.js?v=replay-pair-1';
 import {createAmbience} from './ambience.js';
 import {createM03RecordedAudio,m03RecordedMix} from './m03-recorded-audio.js?v=usine-1';
 import {createFireBuffer} from './fire-input.js';
@@ -73,7 +74,7 @@ const params=new URLSearchParams(location.search);
 const reconstruction=true;
 const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=await Promise.all([
  import('./m03-reconstruction-layout.js?v=rondes-2').then(m=>m.reconstructionOpening),
- import('./m03-reconstruction-art.js?v=cables-rouges-1'),
+ import('./m03-reconstruction-art.js?v=pw-water-3'),
  import('./m03-reconstruction-sector.js?v=surface-1')
 ]);
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
@@ -85,6 +86,7 @@ const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('qual
 const activeQuality=prepareMissionQuality(quality,params);
 let compactByDefault=false;
 const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
+let sunShadows=null,mapsAllowed=false;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules';
 let yaw=0,pitch=0,noticeUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
 let jumpQueued=false,crouchQueued=false,firePressQueued=false,heldFire=false,weaponReady=false,audioCtx=null;
@@ -228,7 +230,7 @@ function setupPlayer(){
  camera.add(weapon);weapon.position.set(.19,-.24,-.56);
  attachViewmodelLight(camera,{rim:characterId==='lylu'?0x5fb0ff:0xff6fb8});
  combatEffects=createCampaignCombatEffects(T,scene,characterId,{low:low()});
- companion=createAICompanion(T,scene,characterId);
+ companion=createCampaignReplayCompanions(T,scene,characterId);
  companionSkills=createCompanionSkills({characterId,mission:3,mode:'campaign'});
  skillMenu=createCompanionMenu({getStatus:()=>companionSkills.snapshot(game),onUse:id=>companionSkills.use(id,{game,...aimRay()}),
   onChange(open){heldFire=false;keys.clear();fireInput.reset();touchControls?.reset();if(open)document.exitPointerLock?.();}});
@@ -480,7 +482,7 @@ function gameTick(dt){
   rec04?.update(game,{active,neutralized,ground:(x,z)=>traversal.height(x,z,game.time,site.flightHeight)});
  }
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
- companion?.update(dt,{game,camera,active:false,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});skillMenu?.refresh();
+ companion?.update(dt,{game,camera,active:false,showReplay:running,partnerSphereVisible:!!art?.partner?.sphereVisible,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});skillMenu?.refresh();
  ambience?.update(dt,{active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),extras:[rec04?.audioSource()],head:xr?.active?renderer.xr.getCamera(camera).position:null},weather:{rain:.72,cover:L.m03RainCover(game.player.x,game.player.z)?1:0},surface:walkingSurface(game,{ground:m03GroundSurface}),shelter:m03RecordedMix(game.player).shelter});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
@@ -547,7 +549,7 @@ function animation(t,frame){
  if(filmLook){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;filmLook.setEnabled(!filmXr);}filmLook.update(dt,{health:(game?.player.hp??100)/100});}
  if(endCine)try{endCine.update(dt);}catch(error){console.warn('M03 end cinematic frame:',error);endCine.skip();}
  if(!framePending&&!recovering){
-  try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{sunShadows?.update(clock,game?.player,{maps:true});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;inspection?.afterRender();}).catch(err=>{framePending=false;onRenderFailure(err);});}
    else inspection?.afterRender();}
   catch(err){onRenderFailure(err);}
@@ -590,10 +592,12 @@ async function boot(){
   sector=await fetchSector();traversal=sectorTraversal(sector.meta);
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,820);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld();
+  mapsAllowed=!profile.phone&&!profile.headset&&profile.shadows&&!low();
+  sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,localOnly:!mapsAllowed,shadowMoveThreshold:2,mapsAllowed:()=>mapsAllowed||localShadowMapsAllowed(profile,activeQuality)},direction:art.sun.position.clone()});
   if(creatorMode(params)==='control'){
    resize();
    const {startCreatorInspection}=await import('./creator-inspection.js');
-   startCreatorInspection({T,scene,camera,renderer,chapter:3,characterId,layout:L,art,onError:onRenderFailure});
+   startCreatorInspection({T,scene,camera,renderer,chapter:3,characterId,layout:L,art:{update(t,dt,cam,point,state){art.update(t,dt,cam,point,state);sunShadows.update(t,point,{maps:true});}},onError:onRenderFailure});
    return;
   }
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';

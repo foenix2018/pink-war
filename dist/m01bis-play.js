@@ -1,3 +1,6 @@
+import {createShadowControl} from './shadow-options.js';
+import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
+import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {createM01SaveQueue} from './m01bis-save.js?v=revision-1';
 import {createFireBuffer} from './fire-input.js';
@@ -21,11 +24,11 @@ import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {makeTerraceWear} from './m01bis-a3-wear.js?v=surface-1';
 import {makeViaductWear} from './m01bis-viaduct-wear.js?v=surface-1';
-import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=matieres-2';
+import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=pw-water-2';
 import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=surface-1';
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=surface-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
-import {makeRescueWeather} from './m01bis-rescue-weather.js?v=surface-1';
+import {makeRescueWeather} from './m01bis-rescue-weather.js?v=pw-water-2';
 import {joinM01StationSlabs} from './m01bis-station-seams.js';
 import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=surface-1';
 import {attachM01bisMaterials} from './m01bis-materials.js?v=matieres-2';
@@ -355,6 +358,7 @@ function togglePause(){
  if(screenPaused){document.exitPointerLock?.();$('m01-pause-panel').showModal();}else $('m01-pause-panel').close();
 }
 $('m01-pause').onclick=togglePause;$('m01-resume').onclick=togglePause;
+$('m01-pause-panel').append(createShadowControl());
 $('m01-pause-panel').addEventListener('cancel',e=>{e.preventDefault();togglePause();});
 const fireBtn=$('fire');
 fireBtn.onpointerdown=e=>{e.preventDefault();fireBtn.setPointerCapture(e.pointerId);firing=fireEdge=true;};
@@ -627,7 +631,7 @@ async function boot(){
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
      rescueModel.visible=false;scene.add(rescueModel);
      rescueModel.traverse(o=>{if(/^Quartier04_Porte_[GD]/.test(o.name))annexLeaves.push([o,o.position.x,o.name.startsWith('Quartier04_Porte_G')?-1:1]);});
-     rescueWeather=makeRescueWeather(T,scene,{low:profile.artQuality==='low'});
+     rescueWeather=makeRescueWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});
      const materials=attachM01bisMaterials(T,rescueModel,surfaceOptions);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
      makeRescueWallWear(T,rescueModel);
@@ -667,7 +671,7 @@ async function boot(){
      building.traverse(o=>{if(/^Sas07_/.test(o.name))bridgeGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
-     westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low'});westReady=true;
+     westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});westReady=true;
    })().catch(error=>{
      westFailed=true;console.error('Boutique ouest / chargement',error);
      $('status').textContent='Boutique indisponible : recharge la page pour réessayer.';
@@ -844,7 +848,8 @@ async function boot(){
  window.addEventListener('blur',()=>{aimIntent=false;});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
- const floorY=()=>player.x>106.2&&player.z>-86.22?archiveGround(player.z)+(stage>=28&&greenhouseReady?greenhouseLiftY(ride):0):player.x>85.08&&player.z<-75?terraceHeight(player.x):0;
+ const groundAt=(x,z)=>x>106.2&&z>-86.22?archiveGround(z)+(stage>=28&&greenhouseReady?greenhouseLiftY(ride):0):x>85.08&&z<-75?terraceHeight(x):0;
+ const floorY=()=>groundAt(player.x,player.z);
  const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&(greenhouseGate>=.97||bossLocked()),greenhouseReady&&liftGate>=.97];
  const eye=()=>floorY()+player.jumpY+(player.crouched?1.16:1.68);
  const fps=mountRebuiltViewmodel(T,scene,camera,hero);
@@ -926,12 +931,24 @@ async function boot(){
   });
  }
 
+ const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:true});
+ const shadowWorld=createWorldShadows(T,{scene,renderer,light:sky,profile:{...profile,localOnly:profile.economy||profile.phone||profile.artQuality==='low',shadowMoveThreshold:1.6},direction:sky.position.clone()});
+ const shadowScene={player:null,enemies:[],obstacles:[],time:0,surfaceHeight:groundAt};
+ function updateShadows(){
+   const g=getGame();
+   shadowScene.player={x:player.x,z:player.z,elevation:floorY()+player.jumpY,crouched:player.crouched};
+   shadowScene.enemies=g.enemies;shadowScene.obstacles=g.obstacles;
+   shadowScene.time=performance.now()*.001;
+   shadowCoverage.update(shadowScene);
+   shadowWorld.update(shadowScene.time,shadowScene.player,{maps:(!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low')||localShadowMapsAllowed(profile,query.get('quality')||'auto')});
+ }
  function draw(){
    if(pending)return;
+   updateShadows();
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){pending=true;r.catch(fail).finally(()=>{pending=false;});}
  }
- applyCamera();if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
+ applyCamera();updateShadows();if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
  if(official){
   document.title='Pink Wars · 01 — Le Dernier Signal';
   const stamp=document.querySelector('header b');if(stamp)stamp.textContent='PINK WARS · CHAPITRE 01';

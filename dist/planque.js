@@ -1,3 +1,4 @@
+import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
 import {createRefugeShadowCadence,refugeCameraClearance} from './hub-performance.js?v=hub-ios-ultra-1';
 import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
@@ -5,7 +6,7 @@ import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js?v=compact-1';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
-import {createShadowControl,shadowsEnabled,watchShadows} from './shadow-options.js';
+import {createShadowControl,shadowsEnabled,watchShadowMode,shadowAppearance,SHADOW_MODE_ORDER,getShadowMode,setShadowMode} from './shadow-options.js';
 import {refugeStartupPolicy,canLoadRefugeExterior,refugeRecoveryURL} from './refuge-startup.js?v=hub-ios-ultra-1';
 import {prepareMissionQuality,rememberMissionQuality,missionQualityURL} from './mission-quality.js';
 import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js';
@@ -14,7 +15,8 @@ import {refugeLifePhase,AEGIS_LIFE} from './aegis-refuge-life.js';
 import {DISTRICT_PLACES} from './hideout-district-layout.js';
 import {createNoxBench} from './hideout-nox-bench.js';
 import {NOX_TABLE,NOX_STAGES,NOX_TARGET,NOX_DEPOSITS,noxStatus,installNoxTable,planNoxDeposit,applyNoxDeposit} from './nox-repair.js';
-import {createNoxTalk} from './nox-character.js';
+import {createNoxTalk} from './nox-character.js?v=voix-1';
+import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-1';
 import {noxMemoryAt} from './nox-story.js?v=histoire-1';
 import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=aegis-tv-r2';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
@@ -29,7 +31,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=verger-1';
+import {loadHideoutArt} from './hideout-art.js?v=vie-2';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-versant-v1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-versant-v1';
@@ -73,7 +75,7 @@ let savedQuality=prepareMissionQuality($('hideout-quality'),params);
 let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,camera,overview,visit,drone,art,game,navigation,rig,nanoFx,nanoPanel,nanoChambers,nanoUI=null,ready=false,view='overview',cameraYaw=0,cameraPitch=-.13,armorLevel=readNanoProfile(characterId).equippedSuit;
 let droneSpeed=8,droneLift=0,droneCapture=false;
 let apartmentMedia=null,loungeMedia=null,robotWorkshop=null,immersionPanel=null,noxBench=null;
-const noxTalk=createNoxTalk(20261212);
+const noxTalk=createNoxTalk(20261212,{onSay:line=>speakNox(line)});
 let noxMem=-1;
 let outfitPreview=null,outfitTarget=null,outfitCamera=null,outfitReading=false,outfitPreviewUnavailable=false,outfitPreviewWidth=384,workshopFamily='laser',workshopTerminal=null,terminalBooted=false,workshopFocus=null,training=null,fitnessProps=null,fitnessHUDStamp='';
 let vr=null,vrMessage=null,vrMenuId=null,vrEye=null,vrView='third',vrGraphics=null,vrWorkshopSlot=null;
@@ -173,33 +175,41 @@ async function boot(){
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();stopRefugeRender('Le moteur graphique a été interrompu.');});
   renderer.onDeviceLost=()=>stopRefugeRender('Le moteur graphique a été interrompu.');
   renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio(graphics,devicePixelRatio,innerWidth,innerHeight));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
-  const allowMaps=g=>(!g.phone||g.iosUltra)&&g.shadows&&!['low','performance'].includes(g.artQuality);let mapsAllowed=allowMaps(graphics);renderer.shadowMap.enabled=mapsAllowed&&shadowsEnabled();renderer.shadowMap.type=T.PCFSoftShadowMap;
-  scene=new T.Scene();scene.fog=new T.FogExp2(0x423349,.014);environment();
-  scene.add(new T.HemisphereLight(0xaecffd,0x83637a,.72));const sun=new T.DirectionalLight(0xffdebc,1.04);sun.position.set(0,13,7);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.setScalar(graphics.iosUltra?512:1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:.5,far:42});sun.shadow.bias=-.0006;sun.shadow.intensity=.38;scene.add(sun,sun.target);
-  const shadowCadence=createRefugeShadowCadence({mobile:graphics.iosUltra});let managedShadows=!!graphics.hubUltra;
+  const allowMaps=g=>(!g.phone||g.iosUltra)&&g.shadows&&!['low','performance'].includes(g.artQuality);let mapProfile=graphics;
+  const localMaps=()=>!safeRefuge&&localShadowMapsAllowed(mapProfile,savedQuality);
+  renderer.pwLocalShadowBudget=true;let mapsAllowed=allowMaps(graphics),mapsWarmed=!stagedRefuge;renderer.shadowMap.enabled=mapsWarmed&&mapsAllowed&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;
+  scene=new T.Scene();scene.fog=new T.FogExp2(0x443b36,.0035);environment();
+  scene.add(new T.HemisphereLight(0xd1dde3,0x59483f,1.15));const sun=new T.DirectionalLight(0xffe1be,2.25);sun.position.set(0,13,7);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.setScalar(stagedRefuge?512:1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.5,far:56});sun.shadow.bias=-.0006;sun.shadow.intensity=.38;scene.add(sun,sun.target);
+  let lastShadowScan=-Infinity;const shadowCadence=createRefugeShadowCadence({mobile:graphics.iosUltra});let managedShadows=!!graphics.hubUltra;
   syncRefugeShadows=(g,immersive=!!vr?.active)=>{
-   if(g){mapsAllowed=allowMaps(g);managedShadows=refugeMacUltra=!!g.hubUltra;}
-   sun.castShadow=renderer.shadowMap.enabled=mapsAllowed&&shadowsEnabled();
-   const automatic=!managedShadows||immersive;
+   if(g){mapProfile=g;mapsAllowed=allowMaps(g);managedShadows=refugeMacUltra=!!g.hubUltra;}
+   sun.castShadow=renderer.shadowMap.enabled=!safeRefuge&&(mapsWarmed||immersive)&&(mapsAllowed||localMaps())&&shadowsEnabled();
+   const automatic=immersive;
    renderer.shadowMap.autoUpdate=sun.shadow.autoUpdate=automatic;
    shadowCadence.reset();
    if(sun.castShadow)renderer.shadowMap.needsUpdate=sun.shadow.needsUpdate=true;
   };
   refreshRefugeShadowMaps=()=>{
-   if(!sun.castShadow)return;
+   if(!mapsWarmed&&!safeRefuge&&firstFrameDone&&moving){mapsWarmed=true;syncRefugeShadows();}
+   if(vr?.active||!sun.castShadow||renderer.frameBudget?.stats?.().shadowsSuppressed)return;
    const transfer=armorTransferBusy(),player=game?.player;
    // Move the existing shadow camera in 4 m steps. Keep the light direction
    // constant when going from the apartment to the garden or service deck.
    const local=player&&view!=='overview';
    const x=local?4*Math.round((view==='drone'?drone.position.x:player.x)/4):0,y=local?2*Math.round((view==='drone'?drone.position.y-1.6:player.elevation)/2):0,z=local?4*Math.round((view==='drone'?drone.position.z:player.z)/4):0;
-   sun.target.position.set(x,y,z);sun.position.set(x,y+13,z+7);
-   if(!managedShadows||vr?.active)return;
    const key=[view,Number(civilMode),armorLevel,Number(transfer),x,y,z].join(':');
-   if(shadowCadence.due(performance.now(),{key,moving:moving||transfer||!!training})){
+   const now=performance.now();
+   if(now-lastShadowScan>1200){applyWorldShadows(scene);lastShadowScan=now;}
+   if(shadowCadence.due(now,{key,moving:moving||transfer||!!training})){
+    sun.target.position.set(x,y,z);sun.position.set(x,y+13,z+7);
     renderer.shadowMap.needsUpdate=sun.shadow.needsUpdate=true;
    }
   };
-  const unwatchShadows=watchShadows(()=>syncRefugeShadows());
+  const unwatchShadows=watchShadowMode(()=>{
+   const {intensity,radius}=shadowAppearance();
+   sun.shadow.intensity=intensity;sun.shadow.radius=radius;
+   syncRefugeShadows();
+  });
   window.addEventListener('pagehide',e=>{if(!e.persisted)unwatchShadows();});
   for(const [color,x,z,intensity]of [[0xffb978,-7,-7,12],[0xaad9e4,7,-2,22]]){const light=new T.PointLight(color,intensity,18,2);light.position.set(x,3,z);scene.add(light);}
   if(lylu){
@@ -209,7 +219,7 @@ async function boot(){
    scene.add(portraitFill,portraitFill.target);
   }
   overview=new T.OrthographicCamera(-15,15,15,-15,.05,230);overview.position.set(37,34,96);overview.lookAt(0,-2.4,20);visit=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);drone=new T.PerspectiveCamera(58,innerWidth/innerHeight,.05,190);frameDrone();portrait=new T.PerspectiveCamera(40,innerWidth/innerHeight,.025,180);third=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);camera=overview;
-  art=await loadHideoutArt(T,{displayOutfits:false,deferExterior:true,hero:characterId,onProgress:progress,macCompact:refugeMacEconomy||refugeMacUltra,iosUltra:!!graphics.iosUltra,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;navigation=createHideoutNavigation(art.layout);
+  art=await loadHideoutArt(T,{webgpu:!!renderer.backend?.isWebGPUBackend,displayOutfits:false,deferExterior:true,deferShowcase:stagedRefuge,hero:characterId,onProgress:progress,macCompact:refugeMacEconomy||refugeMacUltra,iosUltra:!!graphics.iosUltra,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;navigation=createHideoutNavigation(art.layout);
   installNoxTable(art.layout,noxStatus(profile).found);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
   loungeMedia=createHideoutLoungeMedia(T,{low:lowImmersion});art.root.add(loungeMedia.root);
@@ -258,7 +268,12 @@ async function boot(){
   applyFitnessProfile();setView(startup.startInFirstPerson?'visit':fromMission?'third':params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');
   updatePlayerCamera();refreshExteriorSky();progress(.97,'Premier affichage du refuge…');
   await renderRefuge();if(renderStopped)return;
-  firstFrameDone=true;ready=true;$('loading').hidden=true;setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromMission?(civilMode?'Retour au sas AEGIS. La tenue est indisponible ; réessaie au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
+  firstFrameDone=true;ready=true;$('retry').hidden=true;$('loading').hidden=true;
+  if(stagedRefuge&&!safeRefuge)setTimeout(()=>{if(!renderStopped&&!leaving)void art.startShowcase();},850);
+  // A retry prioritizes recovery; the decorative catalog can still load
+  // once the user has left the startup screen and entered the apartment.
+  if(stagedRefuge&&safeRefuge)setTimeout(()=>{if(!renderStopped&&!leaving)void art.startShowcase();},3500);
+  setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromMission?(civilMode?'Retour au sas AEGIS. La tenue est indisponible ; réessaie au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
   if(!stagedRefuge&&civilMode&&rig)void nanoChambers.store(characterId,armorLevel).catch(error=>console.warn('Capsule '+characterId,error));
  }catch(error){console.error('La Planque',error);stopRefugeRender(error?.message||'Le refuge n’a pas pu s’ouvrir.');}
 }
@@ -433,14 +448,15 @@ function noxPanelModel(){
  const topics=noxTalk.topics.map(t=>({id:'nox-'+t.id,label:t.label,sub:t.sub,onSelect:()=>{noxTalk.ask(t.id,st.phase);noxBench?.speak(3.6,clock);refreshImmersionPanel();}}));
  const gifts=full?[]:[...NOX_DEPOSITS.map(v=>({id:'nox-give-'+v,label:'Verser '+v.toLocaleString('fr-FR')+' NP',sub:bal<1?'Réserve personnelle vide':'Tes nano : '+bal.toLocaleString('fr-FR')+' NP',onSelect:()=>noxDeposit(v)})),
   {id:'nox-give-all',label:'Tout verser',sub:'Jusqu’à '+Math.min(bal,NOX_TARGET-st.reserve).toLocaleString('fr-FR')+' NP',onSelect:()=>noxDeposit(NOX_TARGET)}];
- const past={id:'nox-past',label:'D’où tu viens ?',sub:'Ses souvenirs récupérés',onSelect:()=>{const all=noxMemoryAt(99,st.stage,characterId);noxMem=all?all.index:0;noxBench?.speak(3.6,clock);refreshImmersionPanel();}};
+ const past={id:'nox-past',label:'D’où tu viens ?',sub:'Ses souvenirs récupérés',onSelect:()=>{const all=noxMemoryAt(99,st.stage,characterId);noxMem=all?all.index:0;speakNox(noxMemoryAt(noxMem,st.stage,characterId)?.memory?.text);noxBench?.speak(3.6,clock);refreshImmersionPanel();}};
  const mem=noxMem>=0?noxMemoryAt(noxMem,st.stage,characterId):null;
  if(mem){
-  const m=mem.memory,go=d=>()=>{noxMem=Math.max(0,Math.min(mem.total-1,mem.index+d));noxBench?.speak(3.6,clock);refreshImmersionPanel();};
-  const nav=[...(mem.index>0?[{id:'nox-mem-prev',label:'◀ Souvenir précédent',sub:(mem.index)+' / '+mem.total,onSelect:go(-1)}]:[]),...(mem.index<mem.total-1?[{id:'nox-mem-next',label:'Souvenir suivant ▶',sub:(mem.index+2)+' / '+mem.total,onSelect:go(1)}]:[]),{id:'nox-mem-close',label:'Revenir à NOX',sub:'Fermer le dossier',onSelect:()=>{noxMem=-1;refreshImmersionPanel();}}];
+  const m=mem.memory,go=d=>()=>{noxMem=Math.max(0,Math.min(mem.total-1,mem.index+d));speakNox(noxMemoryAt(noxMem,st.stage,characterId)?.memory?.text);noxBench?.speak(3.6,clock);refreshImmersionPanel();};
+  const nav=[...(mem.index>0?[{id:'nox-mem-prev',label:'◀ Souvenir précédent',sub:(mem.index)+' / '+mem.total,onSelect:go(-1)}]:[]),...(mem.index<mem.total-1?[{id:'nox-mem-next',label:'Souvenir suivant ▶',sub:(mem.index+2)+' / '+mem.total,onSelect:go(1)}]:[]),{id:'nox-mem-close',label:'Revenir à NOX',sub:'Fermer le dossier',onSelect:()=>{noxMem=-1;stopNoxVoice();refreshImmersionPanel();}}];
   return {title:'NOX-1',kicker:'DOSSIER NX-1 · '+m.stamp,body:['« '+m.text+' »','SOUVENIR '+(mem.index+1)+' / '+mem.total+' · '+m.title.toUpperCase()],buttons:[...nav,...gifts]};
  }
- return {title:'NOX-1',kicker:'AEGIS · ATELIER NANO · ÉTABLI DE NOX',body:[noxTalk.current.text,noxStatusLine(st)],buttons:[past,...topics,...gifts]};
+ const lab={id:'nox-lab',label:'Lancer le laboratoire',sub:'Dix épreuves : il réapprend chaque mouvement',onSelect:enterNoxLab};
+ return {title:'NOX-1',kicker:'AEGIS · ATELIER NANO · ÉTABLI DE NOX',body:[noxTalk.current.text,noxStatusLine(st)],buttons:[lab,past,...topics,...gifts]};
 }
 function roomStationModel(id){
  if(id===FORUM_WELCOME.id){
@@ -739,6 +755,13 @@ async function travel(door,url,text){
 function enterRange(){
  if(leaving)return;
  saveCurrent();return travel('aegis-range',hideoutRangeURL({characterId,renderer:params.get('renderer'),quality:savedQuality}),'Ouverture du stand de tir…');
+}
+function enterNoxLab(){
+ if(leaving)return;
+ saveCurrent();
+ const q=new URLSearchParams({mode:'noxlab',character:'nox',source:'refuge-nox'});
+ if(params.get('renderer')==='webgl')q.set('renderer','webgl');
+ return travel('aegis-range','./index.html?'+q,'Ouverture du laboratoire de NOX…');
 }
 function depart(level,map=null){
  if(leaving)return;
@@ -1127,13 +1150,16 @@ async function renderRefuge(){
  if(renderer.renderAsync)await renderer.renderAsync(scene,camera);
  else renderer.render(scene,camera);
 }
+function exposeRefugeRecovery(){
+ const retry=$('retry');retry.hidden=false;retry.textContent='ROUVRIR EN MODE LÉGER';
+ retry.onclick=()=>location.assign(refugeRecoveryURL(location.href));
+}
 function stopRefugeRender(reason){
  if(renderStopped)return;
  renderStopped=true;ready=false;renderer?.setAnimationLoop(null);
  try{saveCurrent();}catch{}
  $('loading').hidden=false;progress(0,reason);
- const retry=$('retry');retry.hidden=false;retry.textContent='ROUVRIR EN MODE LÉGER';
- retry.onclick=()=>location.assign(refugeRecoveryURL(location.href));
+ exposeRefugeRecovery();
 }
 function frame(now){
  if(pending||!game||renderStopped)return;
@@ -1208,7 +1234,7 @@ function openVRStation(id){vrMenuId=id;vr.menu.show(stationMenu(id,vrContext()))
 function vrRefresh(){if(vr?.menu?.open&&vrMenuId&&vrMenuId!=='pause')vr.menu.refresh(stationMenu(vrMenuId,vrContext()),{keepPage:true});}
 function closeVRMenu(){vr.menu.hide();vrMenuId=null;}
 const vrPauseModel=()=>pauseMenu({settings:vr.settings,stations:art.layout.stations,actions:vrPauseActions});
-const vrPauseActions={resume:()=>closeVRMenu(),toggleTurn:()=>{vr.toggleTurn();vr.menu.refresh(vrPauseModel());},goTo:s=>vrGoTo(s),
+const vrPauseActions={resume:()=>closeVRMenu(),toggleTurn:()=>{vr.toggleTurn();vr.menu.refresh(vrPauseModel());},goTo:s=>vrGoTo(s),cycleShadows:()=>{const i=SHADOW_MODE_ORDER.indexOf(getShadowMode());setShadowMode(SHADOW_MODE_ORDER[(i+1)%SHADOW_MODE_ORDER.length]);vr.menu.refresh(vrPauseModel());},
  home:()=>{saveCurrent();void vr.exit().then(()=>location.assign('./index.html'));},exit:()=>{rememberMissionVR(false,{clearURL:true});closeVRMenu();void vr.exit();}};
 function openVRPause(){vrMenuId='pause';vr.menu.show(vrPauseModel());}
 function vrGoTo(station){
@@ -1247,5 +1273,6 @@ function vrFrame(now,xrFrame){
  renderer.render(scene,camera);
 }
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){refugeShadowCoverage?.dispose();loungeMedia?.dispose();robotWorkshop?.dispose();noxBench?.dispose();}});
-void boot();
+window.addEventListener('pagehide',e=>{if(!e.persisted){stopNoxVoice();refugeShadowCoverage?.dispose();loungeMedia?.dispose();robotWorkshop?.dispose();noxBench?.dispose();}});
+const recoveryWait=setTimeout(()=>{if(!ready&&!renderStopped&&!safeRefuge)exposeRefugeRecovery();},14000);
+void boot().finally(()=>clearTimeout(recoveryWait));

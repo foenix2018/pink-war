@@ -1,4 +1,5 @@
-import {watchShadows} from './shadow-options.js';
+import {shadowOverlay} from './shadow-reach-policy.js';
+import {watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
@@ -72,13 +73,13 @@ export function createProjectedShadows(T,parent,receivers,boxes,options={}){
    texture.magFilter=texture.minFilter=T.LinearFilter;texture.needsUpdate=true;
    const {x1,x2,z1,z2,y}=area,geometry=new T.PlaneGeometry(x2-x1,z2-z1);
    const material=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
-   const plane=new T.Mesh(geometry,material);
+   const plane=new T.Mesh(geometry,shadowOverlay(material));
    plane.name='Projection douce / '+(area.id||'décor');plane.rotation.x=-Math.PI/2;plane.position.set((x1+x2)/2,y+.016,(z1+z2)/2);plane.renderOrder=2;
    root.add(plane);owned.push({texture,geometry,material});casters+=tile.casters;triangles+=2;tiles++;
   }
  }
  let master=true;
- function sync(){root.visible=managed&&master;if(root.visible)build();}
- const unwatch=watchShadows(on=>{master=on;sync();});
+ function sync(){root.visible=managed&&master;if(root.visible){build();for(const o of owned)o.material.opacity=shadowAppearance().projection;}}
+ const unwatch=watchShadowMode(()=>{master=shadowsEnabled();sync();});
  return {root,setActive(on){managed=!!on;sync();},stats:()=>({visible:root.visible,casters,tiles,triangles,shadowPasses:0}),dispose(){unwatch();root.removeFromParent();for(const o of owned){o.texture.dispose();o.geometry.dispose();o.material.dispose();}}};
 }

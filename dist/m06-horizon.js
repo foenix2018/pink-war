@@ -1,3 +1,5 @@
+import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
+import {ridge06,mountainHorizon} from './campaign-massif-sculpt.js?v=cretes-1';
 import {CAMPAIGN_EXTERIORS,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
 import { radialGround } from './chapter-horizon.js';
 // CHAPITRE 06 — what lies beyond the foundry fence: relief, ridges, forest, a working industrial skyline and a late-afternoon
@@ -20,7 +22,7 @@ function makeNoise(seed) {
 export const PLAY_HALF = 112;                       // flat ground, metres from the centre
 const HEAPS = Object.freeze([[-175, 95, 34, 20], [190, -120, 40, 24], [-150, -200, 30, 18], [210, 150, 26, 16], [20, -230, 36, 20]]); // x, z, radius, height
 
-export function createFoundryHorizon(T, { scene, low = false, fogColor = 0x8a5d45, sun = [-70, 45, 40], textureUrl = './assets/cc0/gravel_embedded_concrete_diff_512.jpg' } = {}) {
+export function createFoundryHorizon(T, { scene, low = false, fogColor = 0x8a5d45, sun = [-70, 45, 40] } = {}) {
   const group = new T.Group(); group.name = 'M06 / horizon'; scene.add(group);
   const noise = makeNoise(606), rng = seeded(61), disposables = [], animated = [];
   const own = o => { disposables.push(o); return o; };
@@ -33,9 +35,10 @@ export function createFoundryHorizon(T, { scene, low = false, fogColor = 0x8a5d4
     if (k <= 0) return -.2;
     const far = smooth(150, 700, Math.hypot(x, z)), n = noise(x * .006 + 11, z * .006 + 7, 5), m = noise(x * .02, z * .02, 3);
     // Rim of the quarry the foundry sits in (a rough berm at 125-145 m), then rolling hills that grow with distance.
-    const rim = Math.exp(-(((d - 136) / 16) ** 2)) * (4 + 5 * m);
+    const rim = Math.exp(-(((d - 136 - (m-.5)*24) / 17) ** 2)) * (4 + 6 * m)*smooth(PLAY_HALF,PLAY_HALF+20,d);
     let h = -.2 + rim + k * (3 + 20 * n) + far * (95 * n * n + 30 * m) * (.35 + .65 * noise(x * .002, z * .002, 2) * 1.6);
     // The south edge (rail spur) stays low, with a gentle embankment; a river-like cut would go here later.
+    h += ridge06(x,z)*smooth(PLAY_HALF+12,PLAY_HALF+102,d)*.78;
     if (z > 0) h *= 1 - .55 * smooth(0, 160, z) * smooth(260, 120, Math.abs(x));
     for (const [hx, hz, r, hh] of HEAPS) { const dd = Math.hypot(x - hx, z - hz) / r; if (dd < 1.8) h += hh * Math.exp(-dd * dd * 1.9) * (1 - .35 * Math.exp(-(((dd - .35) / .25) ** 2))); }
     return h;
@@ -54,22 +57,16 @@ export function createFoundryHorizon(T, { scene, low = false, fogColor = 0x8a5d4
       return { y:h,color:bed(c,x,h,z,d>PLAY_HALF+9) };
     },
   }));
-  const map = new T.TextureLoader().load(textureUrl); map.wrapS = map.wrapT = T.RepeatWrapping; map.colorSpace = T.SRGBColorSpace; map.anisotropy = low ? 2 : 6; own(map);
-  const terrain = new T.Mesh(tg, own(new T.MeshStandardMaterial({ map, vertexColors: true, roughness: .96, metalness: 0 }))); terrain.name = 'terrain'; terrain.receiveShadow = false; group.add(terrain);
+  const surface=createGeologicalSurface(T,6,{compact:low});own(surface.texture);
+  const material=surface.bind(own(new T.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0})),{strength:.64});
+  const terrain=new T.Mesh(tg,material);terrain.name='Fonderie / terrain et scories';terrain.receiveShadow=false;group.add(terrain);
 
-  // ---------- Three layers of ridges lost in the haze (not fogged: they carry their own haze) ----------
-  function ridge(radius, top, haze, seed, base = -40) {
-    const N = 360, pos = [], col = [], idx = [], r = makeNoise(seed), ct = new T.Color(), cb = new T.Color(fogColor);
-    ct.set(haze);
-    for (let i = 0; i <= N; i++) {
-      const a = i / N * TAU, h = top * (.25 + .75 * Math.pow(r(Math.cos(a) * 2.2 + 5, Math.sin(a) * 2.2 + 5, 4), 1.4) * 1.8);
-      for (const [y, t] of [[base, 0], [h, 1]]) { pos.push(Math.cos(a) * radius, y, Math.sin(a) * radius); const cc = cb.clone().lerp(ct, t); col.push(cc.r, cc.g, cc.b); }
-      if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-    }
-    const g = own(new T.BufferGeometry()); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
-    const m = new T.Mesh(g, own(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false, depthWrite: true }))); m.renderOrder = -4; group.add(m);
-  }
-  ridge(1050, 150, 0x5a3e44, 3); ridge(1500, 230, 0x6d4a4c, 8); ridge(2000, 300, 0x7c5852, 13);
+  const skyline=mountainHorizon(T,{low,seed:606,vapor:fogColor,aspect:1.12,bands:[
+   {radius:1000,h:170,depth:258,tone:0x503b42,north:1.17},
+   {radius:1440,h:238,depth:339,tone:0x64484c,north:1.12},
+   {radius:1890,h:296,depth:399,tone:0x785755}]});
+  const distant=new T.Mesh(own(skyline),own(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,toneMapped:false})));
+  distant.name='Fonderie / crêtes de carrière érodées';distant.renderOrder=-4;group.add(distant);
 
   // ---------- Industrial skyline ----------
   const std = (color, roughness = .7, metalness = .3, extra = {}) => own(new T.MeshStandardMaterial({ color, roughness, metalness, ...extra }));

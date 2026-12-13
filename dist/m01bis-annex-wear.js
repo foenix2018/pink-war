@@ -1,9 +1,11 @@
-// Floor-only wear and local contact shading: one texture, one plane.
+import {shadowOverlay} from './shadow-reach-policy.js';
+// Keep floor grime separate from the contact shadow so only the shadow fades.
 // These are baked hints, not a second render or a claim of raytraced reflections.
 export function makeAnnexFloorWear(T){
  const xMin=21.86,zMin=-63.68,w=12.28,d=10.72;
  const canvas=document.createElement('canvas');canvas.width=448;canvas.height=392;
- const c=canvas.getContext('2d');const u=x=>(x-xMin)*canvas.width/w,v=z=>(z-zMin)*canvas.height/d;
+ const shadeCanvas=document.createElement('canvas');shadeCanvas.width=canvas.width;shadeCanvas.height=canvas.height;
+ let c=shadeCanvas.getContext('2d');const u=x=>(x-xMin)*canvas.width/w,v=z=>(z-zMin)*canvas.height/d;
  let seed=3391;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  function stain(x,z,rx,rz,rgb,alpha){
    c.save();c.translate(u(x),v(z));c.scale(rx*canvas.width/w,rz*canvas.height/d);
@@ -14,6 +16,7 @@ export function makeAnnexFloorWear(T){
  for(const [x,z,rx,rz] of [[24.32,-55.38,1.67,.67],[24.12,-56.53,1.76,.39],[32.22,-56.77,.67,1.18],[32.28,-60,.67,1.18],[24.1,-61.17,.67,1.18],[30.82,-56.52,.46,.5],[30.75,-59.82,.46,.49],[25.41,-61.30,.46,.49]]){
    stain(x,z,rx,rz,'6,7,9',.74);
  }
+ c=canvas.getContext('2d');
  for(let i=0;i<94;i++){
    const x=xMin+rng()*w,z=zMin+rng()*d,perimeter=x<xMin+2||x>xMin+w-2||z<zMin+1.15;
    stain(x,z,.075+rng()*.52,.06+rng()*.36,perimeter?'55,41,20':'20,24,28',perimeter?.38:.23);
@@ -27,7 +30,10 @@ export function makeAnnexFloorWear(T){
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
  const mat=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
  const mesh=new T.Mesh(new T.PlaneGeometry(w,d),mat);
- mesh.name='Annexe 05 / ombres de contact et traces de sol';mesh.rotation.x=-Math.PI*.5;mesh.position.set(xMin+w*.5,.031,zMin+d*.5);
+ const shadeTex=new T.CanvasTexture(shadeCanvas);shadeTex.colorSpace=T.SRGBColorSpace;
+ const contact=new T.Mesh(mesh.geometry,shadowOverlay(new T.MeshBasicMaterial({map:shadeTex,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3})));
+ contact.name='Annexe 05 / ombres de contact';contact.position.z=.002;contact.renderOrder=2;mesh.add(contact);
+ mesh.name='Annexe 05 / traces de sol';mesh.rotation.x=-Math.PI*.5;mesh.position.set(xMin+w*.5,.031,zMin+d*.5);
  return mesh;
 }
 

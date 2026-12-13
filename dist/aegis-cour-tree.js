@@ -4,8 +4,8 @@ export function createCourTree(T,{low,bark,steel,pink,stone,soil,hasBlenderPlant
  const own=[],geo=[],tex=[],buckets=new Map();
  let seed=29705;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const v=a=>new T.Vector3(...a);
- function geom(m){if(!buckets.has(m))buckets.set(m,{p:[],uv:[],i:[]});return buckets.get(m);}
- function add(g,p,u,w){const k=g.p.length/3;g.p.push(...p);g.uv.push(u,w);return k;}
+ function geom(m){if(!buckets.has(m))buckets.set(m,{p:[],uv:[],i:[],living:m===bark||m===flower});return buckets.get(m);}
+ function add(g,p,u,w){const k=g.p.length/3;g.p.push(...(g.living?[p[0]*1.124,.55+(p[1]-.55)*1.155,p[2]*1.124]:p));g.uv.push(u,w);return k;}
  function panel(m,a,b,c,d){const g=geom(m),k=add(g,a,0,0);add(g,b,1,0);add(g,c,1,1);add(g,d,0,1);g.i.push(k,k+1,k+2,k,k+2,k+3);}
  function tube(m,points,radii,sides){
   const g=geom(m),start=g.p.length/3;

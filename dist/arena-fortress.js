@@ -1,7 +1,7 @@
 import {arenaEquipmentShots,arenaPylonParts,arenaPylonShots} from './arena-shot-shapes.js';
 import {ARENA_COMBAT_LAYOUT,ARENA_COMBAT_ZONES} from './arena-combat-layout.js';
 import {createFunctionalProp} from './functional-props.js';
-import {createWorldEffects} from './webgpu-world-fx.js';
+import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
 import {createArenaWeathering} from './arena-weathering.js';
 import {createArenaOptics} from './arena-optics.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
@@ -29,9 +29,9 @@ export function createFortifiedArena(T,scene,obstacles,coverWalls,{quality='low'
  const owned=[],maps=[],a=new Assembly(),beams=[],beacons=[],spots=[],panels=[],stat={map:'fortified-arena',perimeterHeight:14,perimeterKind:'armoured-wall',perimeterWalls:4,towers:0,searchlights:0,meshes:0,triangles:0};
  const std=(name,color,roughness=.75,metalness=.1)=>{const m=new T.MeshStandardMaterial({name,color,roughness,metalness});owned.push(m);return m;};
  const M={concrete:std('béton graphite',0x98939b,.86),steel:std('acier patiné',0x97a2ad,.48,.75),black:std('joints',0x151a22,.7,.35),rust:std('acier oxydé',0x4c3136,.9,.4),yellow:std('signalétique ivoire',0xb8ada3,.85),leaf:std('feuillage',0x33463b),road:std('asphalte humide',0x92909b,.9,.02),paint:std('panneaux blindés',0x78818e,.68,.48),wet:std('flaques',0x10111a,.16,.30),cloth:std('bannières',0x722443,.92)};
- if(worldFx.native)M.wet=worldFx.water({color:0x17242c,puddle:true,refraction:false,opacity:.82});
+ M.wet=worldFx.water({color:0x17242c,skyColor:0x928ba9,puddle:true,refraction:false,opacity:.73,flow:.32,exposure:.52});
  M.cloth.side=T.DoubleSide;
- if(environment)for(const m of [M.steel,M.paint,M.wet]){m.envMap=environment;m.envMapIntensity=.65;}
+ if(environment)for(const m of [M.steel,M.paint]){m.envMap=environment;m.envMapIntensity=.65;}
  const arenaFill=new T.AmbientLight(0xb594aa,.95);root.add(arenaFill);
  const pink=new T.MeshBasicMaterial({name:'balises magenta',color:0xff247e,toneMapped:false}),white=new T.MeshBasicMaterial({name:'projecteurs',color:0xc7e6ff,toneMapped:false});owned.push(pink,white);M.accent=pink;
  const canvas=(w,h,paint)=>{if(typeof document==='undefined')return null;const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;maps.push(map);return map;};
@@ -175,7 +175,7 @@ export function createFortifiedArena(T,scene,obstacles,coverWalls,{quality='low'
  }
  const floor=new T.Mesh(new T.PlaneGeometry(220,220),M.road);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
  root.add(floor);
- const weathering=createArenaWeathering(T,root,{low,wetMaterial:M.wet});
+ const weathering=createArenaWeathering(T,root,{low,wetMaterial:M.wet.normalScale?M.wet:null});
  // Distant industrial skyline is beyond the walls, never another combat obstacle.
  for(let i=0;i<52;i++){const side=i%4,j=Math.floor(i/4),u=-160+j*27,dep=140+(i%3)*18,h=22+(i*17%32),x=side<2?(side===0?-dep:dep):u,z=side<2?u:(side===2?-dep:dep);
   box(M.black,[10+(i%3)*4,h,13],[x,h/2,z]);box(M.paint,[6,h*.1,8],[x,h,z]);rod(M.black,[x,h,z],[x,h+9,z],.12);

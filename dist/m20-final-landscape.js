@@ -1,41 +1,24 @@
+import {ease,ridge20,rockRib} from './campaign-massif-sculpt.js?v=cretes-1';
 export const VEILLE_SKY='./assets/cc0-m20-env/vesper-veille-nuages.webp';
 
-// Distant Vesper folds outside the walked terrain. Three separate rock strata,
-// not a billboard: the terrace and outer road see a different amount of each slope.
-const FOLDS=[
- {axis:'x',at:-207,start:-190,step:29,crest:[18,24,16,27,42,30,51,43,32,28,40,25,17,26,12,10]},
- {axis:'z',at:-212,start:-208,step:31,crest:[16,14,24,37,48,31,43,40,57,38,33,24,17,10]},
- {axis:'x',at:201,start:-195,step:27,crest:[16,22,39,44,31,32,23,37,48,44,35,48,32,29,17,10]},
- {axis:'z',at:218,start:-212,step:30,crest:[21,31,34,21,29,48,46,24,27,39,26,22,17,13]},
-];
-export function veilleRidges(sample){
- const pos=[],uv=[],color=[],idx=[];
- for(const ridge of FOLDS){
-  const n=(ridge.crest.length-1)*3+1,start=pos.length/3,sign=Math.sign(ridge.at);
-  const control=i=>ridge.crest[Math.min(ridge.crest.length-1,Math.max(0,i))];
-  const crest=k=>{
-   const i=Math.floor(k),t=k-i,a=control(i-1),b=control(i),c=control(i+1),d=control(i+2);
-   return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*b-3*c+d-a)));
-  };
-  for(const [row,height,depth] of [[0,0,0],[1,.25,17],[2,.62,34],[3,1,51],[4,.54,75],[5,0,91]]){
-   for(let i=0;i<n;i++){
-    const k=i/3;
-    const u=ridge.start+ridge.step*k+(row?Math.sin(k*1.61+row*.43)*9:0);
-    const v=ridge.at+sign*(depth+Math.sin(k*1.85+row*.7)*4+Math.cos(k*.74+row*.42)*3);
-    const [x,z]=ridge.axis==='x'?[v,u]:[u,v];
-    const y=sample(x,z)+((crest(k)*1.72+(Math.sin(k*4.5+row*.61)+Math.cos(k*6.37))*2.2)*height)-.3;
-    pos.push(x,y,z);uv.push(x/19+y/94,z/19+y/83);
-    const t=.43+.075*row+.07*Math.sin(k*1.93+row*.87);
-    color.push(t*.92,t,t*1.12);
-   }
-  }
-  for(let r=0;r<5;r++)for(let i=0;i<n-1;i++){
-   const a=start+r*n+i,b=a+n;
-   if((ridge.axis==='x'&&sign>0)||(ridge.axis==='z'&&sign<0))idx.push(a,a+1,b,a+1,b+1,b);
-   else idx.push(a,b,a+1,a+1,b,b+1);
-  }
+// One continuous exterior apron. It starts at the exact last physics vertex,
+// runs into several unequal crags and rejoins bedrock behind the summits.
+export function veilleRidges(sample,{compact=false}={}){
+ const pos=[],uv=[],color=[],idx=[],N=compact?128:188;
+ const start=190,end=364,rings=compact?13:19;
+ for(let r=0;r<=rings;r++)for(let i=0;i<N;i++){
+  const a=i/N*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
+  const t=r/rings,v=start+(end-start)*t,scale=v/Math.max(Math.abs(c),Math.abs(s));
+  const x=c*scale,z=s*scale,e=sample(x,z);
+  // Keep the low view from the dawn terrace open between neighboring peaks.
+  const dawnSaddle=1-.47*ease(58,96,x)*ease(165,120,x)*ease(-200,-240,z);
+  const y=e-.13+ridge20(x,z)*ease(0,.27,t)*ease(1,.73,t)*dawnSaddle;
+  const tint=.51+rockRib(x,y,z,2068,12)*.36+.13*ease(-32,85,y);
+  pos.push(x,y,z);uv.push((x+z*.14)/15,(z-y*.49)/18);
+  color.push(tint*.94,tint,tint*1.07);
+  if(r<rings){const p=r*N+i,q=r*N+(i+1)%N;idx.push(p,q,p+N,q,q+N,p+N);}
  }
- return {pos,uv,color,idx,count:FOLDS.length};
+ return {pos,uv,color,idx,count:4};
 }
 export function renderVeilleRoof(L,{box,beam,cyl},compact){
  let formwork=0,stacks=0,gutters=0,roofSupports=0,pieces=0;

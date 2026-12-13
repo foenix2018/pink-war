@@ -63,7 +63,8 @@ test('M16 shelter access uses the authored door and its actual cabin is reachabl
 test('M16 material classification and trail mesh follow actual surface',()=>{
  for(const r of L.ROOMS){assert.ok(ROOM_FLOORS[r.id]);assert.equal(L.walkSurfaces(r.x,r.z)[0].surface,ROOM_FLOORS[r.id].sound);}
  for(const r of L.TERRACES){assert.ok(APRONS[r.id]);assert.equal(L.walkSurfaces(r.x,r.z)[0].surface,'concrete');}
- assert.equal(L.walkSurfaces(-150,74)[0].surface,'tarmac');
+ assert.equal(L.walkSurfaces(-150,74)[0].surface,'concrete');
+ assert.equal(L.walkSurfaces(-7.5,0)[0].surface,'concrete');
  assert.equal(L.walkSurfaces(-74,125)[0].surface,'gravel');
  for(const r of L.EXPLORATION){
   const n=m16TrailSamples(r.points,L.groundSample);
@@ -72,11 +73,11 @@ test('M16 material classification and trail mesh follow actual surface',()=>{
 });
 
 test('memory screens separate the two recordings and keep both console approaches free',async()=>{
- const {MEMORY_REELS}=await import('../dist/m16-memory-gallery.js');
+ const {MEMORY_BAYS}=await import('../dist/m16-memory-full-plan.js');
  const screens=cols.filter(c=>c.kind==='écran de mémoire');
- assert.deepEqual(MEMORY_REELS.map(r=>r.id),['gab','car']);assert.equal(screens.length,2);
- for(const reel of MEMORY_REELS){
-  assert.ok(screens.some(c=>c.x===reel.x&&c.z===reel.z&&c.height>4.4));
+ assert.deepEqual(MEMORY_BAYS.map(r=>r.id),['gab','car']);assert.equal(screens.length,2);
+ for(const reel of MEMORY_BAYS){
+  assert.ok(screens.some(c=>c.x===reel.x&&c.z===reel.signZ&&c.y>=13.8&&c.height>2));
   assert.equal(L.groundSample(reel.x,reel.z),12);
   for(const s of L.objectiveStations().filter(p=>p.id==='gab'||p.id==='car')){
    assert.ok(screens.every(c=>Math.hypot(s.x-c.x,s.z-c.z)>4));

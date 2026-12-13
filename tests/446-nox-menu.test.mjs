@@ -12,7 +12,8 @@ test('NOX n\'est proposé que complètement réparé (chapitre 18 + 5 000 nano),
  assert.equal(noxRepairedInStorage(store()),false,'aucune sauvegarde');
  assert.equal(noxRepairedInStorage(store({[KEY('ghju')]:save(done(17),5000)})),false,'chapitre 18 manquant');
  assert.equal(noxRepairedInStorage(store({[KEY('ghju')]:save(done(18),4999)})),false,'4 999 nano');
- assert.equal(noxRepairedInStorage(store({[KEY('ghju')]:save(done(18),5000,false)})),false,'jamais retrouvé');
+ assert.equal(noxRepairedInStorage(store({[KEY('ghju')]:save(done(18),5000,false)})),true,'chapitre 6 fini avant NOX : retrouvé d\u2019office');
+ assert.equal(noxRepairedInStorage(store({[KEY('ghju')]:save(done(5),5000,false)})),false,'chapitre 6 jamais fini');
  assert.equal(noxRepairedInStorage(store({[KEY('ghju')]:save(done(18),5000)})),true);
  assert.equal(noxRepairedInStorage(store({[KEY('lylu')]:save(done(18),5000)})),true,'sauvegarde de LYLU');
  assert.equal(noxRepairedInStorage({getItem:()=>{throw new Error('bloqué');}}),false,'stockage indisponible');

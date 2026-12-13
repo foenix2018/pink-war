@@ -3,7 +3,7 @@ import {Assembly,bevelBox,matrix,limb} from './geo.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
 import {createGroundOcclusion} from './world-shadows.js';
-import {createWorldEffects} from './webgpu-world-fx.js';
+import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
 // Authored rooms and physical solids drive the finish. No visual-only solid is
 // added to a doorway, stair or playable lane. Small fittings remain wall mounted.
 export const FPS_PALETTES=Object.freeze({
