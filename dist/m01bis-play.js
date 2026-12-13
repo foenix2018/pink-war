@@ -1,3 +1,4 @@
+import {attachWestPerimeter,attachGroundedHorizon} from './m01bis-perimeter.js?v=enceinte-1';
 import {attachWestRoad} from './m01bis-road-wear.js?v=chaussee-1';
 import {attachCollapsedIsland} from './m01bis-collapse.js?v=chaussee-1';
 import {attachShopFitout} from './m01bis-shop-fitout.js?v=boutique-usage-1';
@@ -697,6 +698,7 @@ async function boot(){
      attachShopFitout(T,building,liveOptions).name='Boutique06_Usage';
      attachCollapsedIsland(T,building,liveOptions).name='Cour06_Ilot';
      const roadFinish=attachWestRoad(T,building,liveOptions);void roadFinish.ready;
+     attachGroundedHorizon(T,building,'west');attachWestPerimeter(T,building,liveOptions);
      westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});westReady=true;
    })().catch(error=>{
      westFailed=true;console.error('Boutique ouest / chargement',error);
@@ -720,6 +722,7 @@ async function boot(){
      await Promise.race([materials.ready,new Promise(resolve=>setTimeout(resolve,1500))]);
      attachM01LivedIn(T,building,'viaduct',liveOptions);
      attachM01CivilInfra(T,building,'viaduct',liveOptions);
+     attachGroundedHorizon(T,building,'bridge');
      bridgeModel=building;bridgeReady=true;
    })().catch(error=>{
      bridgeFailed=true;console.error('Carrefour / chargement',error);
