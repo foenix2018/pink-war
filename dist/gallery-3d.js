@@ -27,6 +27,7 @@ baseRim.rotation.x=-Math.PI/2;baseRim.position.y=-1.083;scene.add(baseRim);
 const contactShadow=new T.Mesh(new T.CircleGeometry(.68,32),new T.MeshBasicMaterial({color:0x020710,opacity:.42,transparent:true,depthWrite:false}));
 contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=-1.084;scene.add(contactShadow);
 document.querySelector('header')?.append(createShadowControl());
+$('viewer-title')?.after(createShadowControl());
 rendererReady.then(()=>{
  renderer.shadowMap.type=T.PCFShadowMap;
  key.shadow.mapSize.set(512,512);key.shadow.camera.near=.2;key.shadow.camera.far=14;
