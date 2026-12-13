@@ -17,7 +17,9 @@ test('each canonical chapter mounts the real shared combat HUD, not the HUD demo
 });
 test('chapter one preloads the complete route without a mission-stage condition',()=>{
  const src=read('m01bis-play.js');
- assert.match(src,/routeWarmup=\[loadRescue,loadAnnex,loadWest,loadBridge,loadA3,loadArchives/);
- assert.match(src,/ready=true;[\s\S]*?setTimeout\(\(\)=>void warmChapterRoute\(\),100\)/);
- assert.match(src,/chapterHud\.update\(g\)/);
+ const route=src.slice(src.indexOf('const routeJobs='),src.indexOf('const limit=surfaceOptions.low'));
+ for(const loader of ['loadRescue','loadAnnex','loadWest','loadBridge','loadA3','loadArchives'])assert.ok(route.includes('load:'+loader));
+ assert.ok(src.indexOf('await preloadM01Route(routeJobs')<src.indexOf('ready=true;'));
+ assert.ok(src.indexOf("label:'Grande serre',load:loadGreenhouse")<src.indexOf('ready=true;'));
+ assert.match(src,/chapterHud\.update\(g,\{/);
 });

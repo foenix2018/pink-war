@@ -1,3 +1,4 @@
+import {createProjectedShieldFX} from './projected-shield-fx.js';
 import {createM02Grounding,m02GroundShadowSurface} from './m02bis-grounding.js?v=ombres-1';
 import {m02RouteEdges,m02Scene,M02_SCENERY,settleM02Surfaces,warmM02Scenery} from './m02bis-preload.js?v=chargement-1';
 import {createM02RouteGuide,m02GuideGoal} from './m02bis-guide.js?v=route-1';
@@ -58,7 +59,8 @@ const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const officialState=official?await import('./m02-campaign-state.js'):null;
 const equipped=official?(await import('./nano-forge.js')).readNanoProfile(hero,storage).equippedSuit:1;
 const p={...START,y:0}, keys=new Set(), stick={x:0,z:0};
-const padInput=createM02bisPad(),motion=createM02bisMobility(),mobilitySuit=official?equipped:rehearsalSuit(query);
+const padInput=createM02bisPad(),motion=createM02bisMobility();
+let mobilitySuit=official?equipped:rehearsalSuit(query);
 const feet=()=>p.y+motion.elevation, eyeDrop=()=>motion.crouched?CROUCH_DROP:0;
 let jumpPressed=false,crouchToggle=false,touchJump=false,vrLow=false,grappleSystem=null,grappleFX=null,arcFX=null,arcControl=null,bindArc=null;
 function clearMobilityInput(){jumpPressed=crouchToggle=touchJump=false;}
@@ -204,13 +206,13 @@ function refreshCombatHud(){
  if(combatHud.root.hidden===shown)combatHud.setVisible(shown);
  if(!shown)return;
  if(game.player.crouched!==motion.crouched)game.player.crouched=motion.crouched;
- combatHud.update(game);
+ const combat=!!encounter?.activeAt(p);
+ combatHud.update(game,{combatActions:combat,capabilities:{level:official?game.suitStats?.level:mobilitySuit,
+   grapple:!!grappleSystem&&game.state==='playing'&&stage<21,arc:!!arcControl&&!!game.arcEnabled&&combat,lock:official&&combat}});
+
  const guidance=routeHintStage===stage?routeHint:null;
  combatHud.setObjective({label:'MISSION 02',detail:STAGES[stage],guided:!!guidance,guidance});
  combatHud.setContext(action.hidden?'':action.textContent);
- const combat=!!encounter?.activeAt(p);
- // Posture and mobility are always available. Attacks remain contextual.
- for(const button of combatHud.root.querySelectorAll('.pw-hud-melee-direct,.pw-hud-grenade-direct'))button.hidden=!combat;
 }
 function tickExplorationReload(dt){
  const game=hudGame();
@@ -388,7 +390,7 @@ function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
   model.root.visible=pose.showHero;model.root.position.set(p.x,feet(),p.z);model.root.rotation.y=p.yaw;
   const game=hudGame();
   if(game&&model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
-  const level=official?equipped:mobilitySuit>1?mobilitySuit:game?.hideoutArmorLevel;
+  const level=official?game?.suitStats?.level??mobilitySuit:mobilitySuit>1?mobilitySuit:game?.hideoutArmorLevel;
   if(level&&model.equipmentLevel!==level)model.setLevel(level);
   if(pose.showHero&&dt)model.animate(now,moving,p.pitch,0,Number(fire&&!arcBusy(game?.arc)),dt,{sprint,vx:motion.velocity.x,vz:motion.velocity.z,firing:!!fire,airborne:!motion.grounded,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,...heroFlightFlags({...motion,arcActive:game?.player.arcActive})});
  }else{camera.position.set(p.x,1.68+feet()-eyeDrop(),p.z);if(model)model.root.visible=false;}
@@ -414,6 +416,8 @@ async function boot(){
   // Read the same prepared loadout as the combat runtime without consuming
   // or saving AEGIS preparation outside the normal encounter entry path.
   officialState.prepareM02CampaignCombat(standby,hero,storage,{kit:checkpointKit});
+  mobilitySuit=standby.suitStats?.level??mobilitySuit;
+  standby.enableProjectedShields();
  }else restoreM02bisKit(standby,checkpointKit);
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
  const xrModule=navigator.xr?await import('./mission-xr.js'):null;
@@ -683,6 +687,9 @@ async function boot(){
  scene.updateMatrixWorld(true); // the first frame already has the eight completed sector roots
  const grounding=createM02Grounding(T,scene);
  const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:true});
+ const shieldFX=official?createProjectedShieldFX(T,{scene,camera,renderer,getGame:hudGame,getModel:()=>rig?.model,
+  getWeapon:()=>fpsView?.gun,getLeftController:()=>xr?.entries?.find(e=>e.source?.handedness==='left'&&e.tracked)?.anchor,
+  canControl:()=>ready&&!pauseDialog?.open&&!dialog.open&&!combatFailed&&stage<21,low:profile.artQuality==='low'}):null;
  const shadowWorld=createWorldShadows(T,{scene,renderer,light:fill,profile:{...profile,localOnly:profile.economy||profile.phone||profile.artQuality==='low',shadowMoveThreshold:1.6},direction:fill.position.clone()});
  const shadowScene={player:null,enemies:[],obstacles:[],time:0,surfaceHeight:(x,z,_time,max)=>m02GroundShadowSurface(x,z,max)};
  function updateShadows(focus,force=false){
@@ -732,8 +739,8 @@ async function boot(){
   const goal=enabled?m02GuideGoal(stage,p,{flags,patrolCleared,hold:encounter?.hold?.name,enemies:encounter?.game.enemies.length??0}):null;
   routeHintStage=stage;routeHint=routeGuide.update(now,p,goal,flags);
  }
- const canGrapple=()=>ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21;
- const arcActive=()=>mobilitySuit===6&&ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21&&!document.hidden&&encounter?.activeAt(p);
+ function canGrapple(){return ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21;}
+ function arcActive(){return mobilitySuit===6&&ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21&&!document.hidden&&encounter?.activeAt(p);}
  function syncArc(){
   if(!bindArc||!encounter)return;
   arcControl??=bindArc(encounter.game,{enabled:arcActive,tether:()=>grappleSystem?.game.grapple});
@@ -929,6 +936,7 @@ async function boot(){
      if(event.type==='shot'&&!event.hostile&&!event.companion)shots++;
      if(event.type==='impact'&&!event.hostile)impacts++;
      arcFX?.handle(event);
+     if(event.type.startsWith('projected-shield-'))shieldFX?.handle(event,g);
     }
     if(events.length){fpsView?.events(events,fpsAim);combatAudio?.consumeChapterAudio(events,g,p.yaw);}
     feedback?.update(g,dt);hitFeedback?.update(dt);
@@ -938,6 +946,7 @@ async function boot(){
   }else{showRouteGuide(now);refreshCombatHud();}
   if(xr?.active){xr.update(dt);xr.renderScope();}
   arcFX?.update(encounter?.game,dt);
+  shieldFX?.update(hudGame(),dt);
   if(grappleSystem){grappleSystem.sync();grappleFX.update(grappleSystem.game,dt);}
   const hold=encounter?.hold;
   if(marketWheel)marketWheel.rotation.z=marketWheelAngle(hold,stage);
@@ -954,7 +963,7 @@ async function boot(){
     onJump:()=>{jumpPressed=true;},onInteract:interact,onReload:()=>hudAction('reload'),onNext:()=>hudAction('next'),onCrouch:()=>hudAction('crouch'),
     onView:()=>changeView(screenView==='fps'?'third':'fps')});
   if(touchControls.root){document.body.classList.add('pw-m02-standard-touch');fireBtn.removeAttribute('data-m02');}
-  combatHud=mountCombatHud({characterId:hero,onAction:hudAction});
+  combatHud=mountCombatHud({characterId:hero,onAction:hudAction,onWeaponChange:save});
   combatHud.root.querySelector('.pw-hud-context kbd').textContent='E';
  }
  showRouteGuide(performance.now());save();update();

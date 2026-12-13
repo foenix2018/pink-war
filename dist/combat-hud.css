@@ -413,3 +413,20 @@ body.pw-immersion-hud .pw-hud.pw-guided .pw-hud-context span{display:block!impor
 .pw-hud .pw-hud-guide{top:calc(var(--pw-top) + 30px)!important;left:50%!important;transform:translate(-50%,-50%)!important;max-width:calc(100vw - 2 * (var(--pw-left) + 136px));z-index:2}
 @media (pointer:fine) and (min-width:900px){.pw-hud .pw-hud-guide{top:calc(var(--pw-top) + 48px)!important;max-width:calc(100vw - 2 * (var(--pw-left) + 380px))}}
 @media (max-width:440px){.pw-hud .pw-hud-guide{padding:5px 9px!important}.pw-hud .pw-hud-guide .pw-guide-route{gap:5px}.pw-hud .pw-hud-guide .pw-guide-route i{font-size:18px;line-height:18px}.pw-hud .pw-hud-guide .pw-guide-route b{font-size:13px}}
+
+/* Niveau 06 : même disposition, indications de la tenue sans ouvrir un deuxième HUD. */
+.pw-hud .pw-hud-suit{position:absolute;top:calc(100% + 4px);left:0;min-height:20px;padding:2px 7px;border-radius:6px;pointer-events:auto;font:750 9px/1.1 system-ui;letter-spacing:.06em;white-space:nowrap;color:#f5fbff}
+.pw-hud .pw-hud-suit[data-fuel]:not([data-fuel=""]){background:linear-gradient(to right,#627fcbbb var(--pw-fuel),#263144e8 var(--pw-fuel));}
+.pw-hud .pw-hud-weapon-mode{position:absolute;top:calc(100% + 4px);right:0;white-space:nowrap;font:650 9px/1.2 system-ui;color:#e3f0fd;background:#0d1a26d9;padding:3px 6px;border-radius:5px;text-align:right;pointer-events:none}
+.pw-hud .pw-hud-arms.reloading .pw-hud-weapon-mode,.pw-hud .pw-hud-arms.empty .pw-hud-weapon-mode{display:none}
+.pw-hud-suit-pane p{margin:7px 0;color:#d4e5f2;font-size:12px}
+.pw-hud-suit-pane ul{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 11px;padding:0;list-style:none}
+.pw-hud-suit-pane li{border:1px solid #dfeeff38;border-radius:999px;padding:3px 8px;font-size:11px;color:#ebf6ff;background:#172b3b}
+.pw-hud-suit-pane small{display:block;color:#cad7e2;line-height:1.35}
+.pw-hud .pw-hud-suit-shield{margin-top:9px;min-height:38px;border:1px solid var(--pw-accent);background:#193348;border-radius:9px;padding:4px 12px;color:#fff}
+.pw-hud .pw-hud-gear-tabs button{min-width:0;padding:2px 4px}
+.pw-hud [hidden]{display:none!important}
+body.pw-unified-hud [data-pw-immersion=jump][data-jump-mode]:not([data-jump-mode=simple])::after{
+ content:attr(data-jump-label);position:absolute;inset:auto 0 2px;text-align:center;pointer-events:none;
+ font:750 7px/1 system-ui;letter-spacing:0;color:#e6f4ff;text-shadow:0 1px 3px #162132;
+}

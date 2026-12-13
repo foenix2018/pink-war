@@ -18,6 +18,7 @@ test('Chapter 2 makes the fire control available before a combat and renders rea
  assert.match(code,/\(!official&&\(!inFight\|\|!encounter\)\)/);
  assert.match(code,/g.trigger\(shooting,dt,aim.origin,aim.direction\)/);
  assert.match(code,/range.step\(g,dt\)/);
- assert.match(code,/laser\?\.update\(g.bullets,dt,g\)/);
+ assert.match(code,/feedback\?\.update\(g,dt\)/);
+ assert.match(read('campaign-combat-effects.js'),/\.update\(game\.bullets/);
  assert.match(read('niveau2.html'),/id="m02-pause-panel"/);
 });

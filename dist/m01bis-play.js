@@ -38,7 +38,7 @@ import {ArenaGame,starterWeaponIndex,traceEnemyHit} from './game-logic.js';
 import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
 import {missionVRRequested} from './mission-view-continuity.js';
-import {readHideoutProfile,recordHideoutArrival} from './hideout-state.js';
+import {applyHideoutPreparation,readHideoutProfile,recordHideoutArrival} from './hideout-state.js';
 import {m01StickMotion,createM01PadSprint,M01_GAMEPAD} from './m01-gamepad.js';
 import {readM01Checkpoint,readM01ExtensionCheckpoint} from './checkpoint-index.js';
 import {migrateM01ToRebuilt,chapterOneNext} from './m01bis-integration.js?v=campagne-1';
@@ -126,12 +126,13 @@ function unlockAudio(){
 window.addEventListener('pointerdown',unlockAudio,{passive:true,capture:true});
 window.addEventListener('touchend',unlockAudio,{passive:true,capture:true});
 window.addEventListener('keydown',unlockAudio,{passive:true});
-function exposedKit(g){return {ammo:[...g.ammo],health:g.player.hp,shield:g.player.shield,charges:g.charges,weaponIndex:g.weaponIndex,owned:[...g.ownedWeapons],dualAmmo:{...g.dual.ammo}};}
+function exposedKit(g){return {ammo:[...g.ammo],health:g.player.hp,shield:g.player.shield,charges:g.charges,weaponIndex:g.weaponIndex,owned:[...g.ownedWeapons],slots:g.carriedWeapons?.slice(),dualAmmo:{...g.dual.ammo}};}
 function restoreKit(g,kit){
  if(!kit)return;
  for(let i=0;i<g.ammo.length;i++)if(Number.isFinite(kit.ammo?.[i]))g.ammo[i]=Math.max(0,Math.min(g.ammo[i],kit.ammo[i]));
  if(Array.isArray(kit.owned))for(const id of kit.owned)if(Number.isInteger(id)&&id>=0&&id<g.ammo.length&&g.isWeaponAvailable(id))g.ownedWeapons.add(id);
- if(g.ownedWeapons.has(kit.weaponIndex))g.selectWeapon(kit.weaponIndex);
+ if(Array.isArray(kit.slots)&&kit.slots.length)g.setCarriedWeapons(kit.slots);
+ if(g.canEquipWeapon(kit.weaponIndex))g.selectWeapon(kit.weaponIndex);
  if(kit.dualAmmo)g.restoreDualAmmo(kit.dualAmmo);
  if(Number.isFinite(kit.health))g.player.hp=Math.max(1,Math.min(100,kit.health));
  if(Number.isFinite(kit.shield))g.player.shield=Math.max(0,Math.min(g.shieldCapacity||60,kit.shield));
@@ -187,7 +188,8 @@ const activeFight=()=>{const battle=fightRuntime();return !defenseFailed&&!!batt
 // The same engine inventory backs the HUD between fights; the 3P/VR rig is not needed to read it.
 function idleGame(){
  if(!hudIdle){hudIdle=new ArenaGame([],Math.random,null,hero);hudIdle.configureWeaponAccess({mode:'campaign',level:1});
-  hudIdle.enableArmorShield();hudIdle.enableProjectedShields();}
+  hudIdle.enableArmorShield();hudIdle.enableProjectedShields();
+  if(official)applyHideoutPreparation(hudIdle);}
  if(appliedKit!==carried){
   // Reset magazine baselines when changing to a new checkpoint snapshot.
   for(let i=0;i<hudIdle.ammo.length;i++)if(Number.isFinite(carried?.ammo?.[i]))hudIdle.ammo[i]=carried.ammo[i];
@@ -226,7 +228,7 @@ function tickMissionHud(dt,immediate=false){
   }
  }
  hudClock+=dt;
- if(immediate||lastHudGame!==g||hudClock>=1/18){chapterHud.update(g);lastHudGame=g;hudClock=0;}
+ if(immediate||lastHudGame!==g||hudClock>=1/18){chapterHud.update(g,{capabilities:{grapple:false,arc:false,lock:activeFight()}});lastHudGame=g;hudClock=0;}
 }
 const defaultWeaponIndex=starterWeaponIndex(hero);
 const countdown=createMissionCountdown(document);

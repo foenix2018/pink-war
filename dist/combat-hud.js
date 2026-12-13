@@ -1,3 +1,4 @@
+import {hudSuitState,hudWeaponMode} from './combat-hud-loadout.js';
 import {nanoRecipes,nanoSnapshot,nanoMagazineCapacity} from './nano-forge.js';
 import {createNanoForgePanel} from './nano-forge-ui.js';
 // Shared combat HUD for M01, M02, the Arena and the Range (book §11: health and ammunition always on screen,
@@ -8,7 +9,7 @@ import {WEAPONS,weaponCycleOrder} from './game-logic.js';
 import {paintCompanionPortrait} from './companion-portrait.js';
 let activeCombatHud = null;
 export const getActiveCombatHud = () => activeCombatHud;
-const STYLESHEET = 'combat-hud.css?v=doto';
+const STYLESHEET = 'combat-hud.css?v=niveau06-1';
 const HEROES = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
 export const HUD_SEGMENTS = 10;
 
@@ -30,7 +31,7 @@ const BULLET='<svg class="pw-hud-bullet" viewBox="0 0 8 20" aria-hidden="true"><
 export function combatEquipmentState(game,hero='ghju'){
  const owned=game?.ownedWeapons instanceof Set?game.ownedWeapons:new Set();
  return {hero:hero==='lylu'?'lylu':'ghju',weaponIndex:game?.weaponIndex??-1,charges:Math.max(0,Number(game?.charges)||0),
-  weapons:(game?.carriedWeapons||weaponCycleOrder(owned,game?.characterId||hero)).filter(index=>game?.isWeaponAvailable?.(index)!==false).map(index=>({index,name:WEAPONS[index].name,
+  weapons:(game?.carriedWeapons||weaponCycleOrder(owned,game?.characterId||hero)).filter(index=>WEAPONS[index]&&(game?.canEquipWeapon?.(index)??(game?.isWeaponAvailable?.(index)!==false))).map(index=>({index,name:WEAPONS[index].name,
    ammo:game?.ammo?.[index]??0,capacity:game?.nanoWeapons?nanoMagazineCapacity(game,index):WEAPONS[index].capacity,melee:!!WEAPONS[index].melee}))};
 }
 
@@ -42,15 +43,16 @@ export function combatHudState(game) {
   const capacity = weapon.melee ? 0 : Math.max(0, Number(weapon.capacity) || 0);
   const ammo = weapon.melee ? 0 : Math.max(0, Number(game?.ammo?.[game?.weaponIndex]) || 0);
   const reloadTime = Math.max(.001, Number(weapon.reload) || 1), reloading = (Number(game?.reloadRemaining) || 0) > 0;
+  const mode=hudWeaponMode(game,weapon);
   return {
-    hp, critical: hp > 0 && hp < 30, regenerating: !!game?.regenerating && hp < 100,
+    mode, hp, critical: hp > 0 && hp < 30, regenerating: !!game?.regenerating && hp < 100,
     weapon: weapon.name || weapon.id || '', melee: !!weapon.melee, ammo, capacity,
     reloading, reloadProgress: reloading ? Math.max(0, Math.min(1, 1 - game.reloadRemaining / reloadTime)) : 0,
     empty: !weapon.melee && capacity > 0 && ammo === 0 && !reloading,
     // Armour layer (3.63): shield over health, impulse charges, and the direction of the last hit.
     shieldCapacity: Math.max(0, Number(game?.shieldCapacity) || 0), shield: Math.max(0, Number(player.shield) || 0),
     shieldCharging: !!game?.shieldCharging, charges: Math.max(0, Number(game?.charges) || 0),
-    launcher40:weapon.id==='groza40',launcherRemaining:weapon.id==='groza40'?Math.max(0,Math.ceil((Number(game?.grenade40ReadyAt)||0)-(Number(game?.time)||0))):0,
+    launcher40:mode.kind==='launcher',launcherRemaining:Math.ceil(mode.cooldown),
     hit: hitBearing(game)
   };
 }
@@ -73,15 +75,15 @@ function ensureStylesheet(doc) {
   doc.head.append(link);
 }
 
-export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage = false, onAction = null } = {}) {
+export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage = false, onAction = null, onWeaponChange = null } = {}) {
   const doc=document;ensureStylesheet(doc);restoreHudContrast(doc);skinCombatControls(doc);
   const root=doc.createElement('section');root.className='pw-hud';root.dataset.layout='immersion';root.setAttribute('aria-label','État de combat');
   root.innerHTML=`<button type="button" class="pw-hud-mission pw-glass" aria-expanded="false" aria-label="Afficher l’objectif">${hudIcon('objective')}<span></span></button>
     <section class="pw-hud-guide pw-glass" hidden aria-label="Guidage de mission"><div class="pw-guide-heading"><small></small><span class="pw-guide-route"><i aria-hidden="true">↑</i><b></b></span></div><p class="pw-guide-title"></p><p class="pw-guide-instruction"></p><progress max="1" hidden aria-label="Avancement de la manœuvre"></progress></section><section class="pw-hud-objective pw-glass" hidden aria-label="Objectif actuel"><small></small><p></p></section>
-    <div class="pw-hud-vitals pw-glass" role="status" aria-label="Santé et bouclier"><span class="pw-hud-tag" hidden></span><div class="pw-hud-numbers"><span class="pw-shield-number">${hudIcon('shield')}<b class="pw-hud-shield-value">60</b></span><span>${hudIcon('health')}<b class="pw-hud-value">100</b></span></div><div class="pw-hud-shield" hidden><i></i></div><div class="pw-hud-bar"><i></i></div><span class="pw-hud-note"></span></div>
-    <div class="pw-hud-arms pw-glass"><button type="button" class="pw-hud-reload" data-hud-action="reload" aria-label="Recharger l’arme"><span class="pw-hud-weapon-glyph"></span><span class="pw-hud-weapon"></span><span class="pw-hud-ammo-row"><b class="pw-hud-ammo">0</b><small class="pw-hud-capacity"></small>${BULLET}</span><span class="pw-hud-reload-track"><i></i></span></button><button type="button" class="pw-hud-swap" data-hud-action="next" aria-label="Arme suivante">${hudIcon('swap')}</button><span class="pw-hud-note" role="status"></span></div>
+    <div class="pw-hud-vitals pw-glass" role="status" aria-label="Santé et bouclier"><span class="pw-hud-tag" hidden></span><button type="button" class="pw-hud-suit pw-glass" hidden aria-label="Voir la tenue"></button><div class="pw-hud-numbers"><span class="pw-shield-number">${hudIcon('shield')}<b class="pw-hud-shield-value">60</b></span><span>${hudIcon('health')}<b class="pw-hud-value">100</b></span></div><div class="pw-hud-shield" hidden><i></i></div><div class="pw-hud-bar"><i></i></div><span class="pw-hud-note"></span></div>
+    <div class="pw-hud-arms pw-glass"><button type="button" class="pw-hud-reload" data-hud-action="reload" aria-label="Recharger l’arme"><span class="pw-hud-weapon-glyph"></span><span class="pw-hud-weapon"></span><span class="pw-hud-ammo-row"><b class="pw-hud-ammo">0</b><small class="pw-hud-capacity"></small>${BULLET}</span><span class="pw-hud-weapon-mode"></span><span class="pw-hud-reload-track"><i></i></span></button><button type="button" class="pw-hud-swap" data-hud-action="next" aria-label="Arme suivante">${hudIcon('swap')}</button><span class="pw-hud-note" role="status"></span></div>
     <button type="button" class="pw-hud-companion pw-glass" aria-label="Équipement GAB-1" aria-expanded="false" aria-controls="pw-tactical-gear"><canvas width="128" height="128" aria-hidden="true"></canvas><span class="pw-hud-companion-name">GAB-1</span><span class="pw-hud-companion-chevron">›</span></button>
-    <section class="pw-hud-gear pw-glass" id="pw-tactical-gear" role="dialog" aria-label="Équipement tactique" hidden><header><strong>ÉQUIPEMENT</strong><button type="button" class="pw-hud-gear-close" aria-label="Fermer l'équipement">×</button></header><nav class="pw-hud-gear-tabs" role="tablist" aria-label="Catégories"><button type="button" role="tab" data-gear-tab="armes" aria-selected="true">Armes</button><button type="button" role="tab" data-gear-tab="grenades" aria-selected="false">Grenades</button><button type="button" role="tab" data-gear-tab="nano" aria-selected="false">Atelier nano</button><button type="button" role="tab" data-gear-tab="options" aria-selected="false">Options</button></nav><div class="pw-hud-gear-pane" data-gear-pane="armes"><small class="pw-hud-gear-hint">Sélectionner une arme débloquée</small><div class="pw-hud-weapon-list" role="group" aria-label="Armes disponibles"></div></div><div class="pw-hud-gear-pane" data-gear-pane="grenades" hidden><button type="button" class="pw-hud-gear-grenade">${hudIcon('grenade')}<span>Grenade à impulsion<small>Lancer · touche B</small></span><b class="pw-hud-gear-charges">0</b></button></div><div class="pw-hud-gear-pane" data-gear-pane="nano" hidden></div><div class="pw-hud-gear-pane" data-gear-pane="options" hidden><button type="button" class="pw-hud-gear-skills" hidden>COMPÉTENCES DU COMPAGNON</button><small class="pw-hud-gear-locked">Compétences avancées du compagnon : mission 7.</small></div></section>
+    <section class="pw-hud-gear pw-glass" id="pw-tactical-gear" role="dialog" aria-label="Équipement tactique" hidden><header><strong>ÉQUIPEMENT</strong><button type="button" class="pw-hud-gear-close" aria-label="Fermer l'équipement">×</button></header><nav class="pw-hud-gear-tabs" role="tablist" aria-label="Catégories"><button type="button" role="tab" data-gear-tab="armes" aria-selected="true">Armes</button><button type="button" role="tab" data-gear-tab="tenue" aria-selected="false">Tenue</button><button type="button" role="tab" data-gear-tab="grenades" aria-selected="false">Grenades</button><button type="button" role="tab" data-gear-tab="nano" aria-selected="false">Atelier nano</button><button type="button" role="tab" data-gear-tab="options" aria-selected="false">Options</button></nav><div class="pw-hud-gear-pane" data-gear-pane="armes"><small class="pw-hud-gear-hint">Sélectionner une arme débloquée</small><div class="pw-hud-weapon-list" role="group" aria-label="Armes disponibles"></div></div><div class="pw-hud-gear-pane pw-hud-suit-pane" data-gear-pane="tenue" hidden><strong></strong><p></p><ul></ul><small></small><button type="button" class="pw-hud-suit-shield" hidden></button></div><div class="pw-hud-gear-pane" data-gear-pane="grenades" hidden><button type="button" class="pw-hud-gear-grenade">${hudIcon('grenade')}<span><strong></strong><small>Lancer · touche B</small></span><b class="pw-hud-gear-charges">0</b></button></div><div class="pw-hud-gear-pane" data-gear-pane="nano" hidden></div><div class="pw-hud-gear-pane" data-gear-pane="options" hidden><button type="button" class="pw-hud-gear-skills" hidden>COMPÉTENCES DU COMPAGNON</button><small class="pw-hud-gear-locked">Compétences avancées du compagnon : mission 7.</small></div></section>
     <div class="pw-hud-hit" aria-hidden="true"><i></i></div>
     <div class="pw-hud-touch"><button type="button" class="pw-hud-more" aria-label="Actions secondaires" aria-expanded="false">${hudIcon('more')}</button><div class="pw-hud-palette pw-glass" hidden role="group" aria-label="Actions secondaires"><button type="button" data-armor="charge" aria-label="Lancer une charge à impulsion">${hudIcon('charge')}<span>Charge <b class="pw-hud-charges">2</b></span></button><button type="button" data-armor="melee" aria-label="Frappe de mêlée">${hudIcon('melee')}<span>Mêlée</span></button><button type="button" data-hud-action="crouch" aria-pressed="false">${hudIcon('down-double')}<span>Accroupi</span></button><button type="button" data-hud-action="sprint" aria-pressed="false">${hudIcon('sprint')}<span>Course</span></button></div></div>
     <button type="button" class="pw-hud-context pw-glass" data-hud-action="interact" hidden>${hudIcon('interact')}<span></span><kbd>F</kbd></button>`;
@@ -141,15 +143,45 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     const game=currentGame;if(!game||game.state!=='playing')return false;
     if(index===game.weaponIndex){setGearOpen(false);return true;}
     if(!game.selectWeapon(index))return false;
-    setGearOpen(false);refreshEquipment();return true;
+    onWeaponChange?.(index,game);setGearOpen(false);refreshEquipment();return true;
   }
   let companionAvailable=true;
-  const canLaunch=()=>currentGame?.weapon?.id==='groza40'?(Number(currentGame?.time)||0)>=(Number(currentGame?.grenade40ReadyAt)||0):(Number(currentGame?.charges)||0)>0;
+  const suitButton=$('.pw-hud-suit'),suitPane=$('.pw-hud-suit-pane'),shieldCommand=$('.pw-hud-suit-shield');
+  let suitSignature='',suitNow=null,actionCombat=true;
+  function paintSuit(s){
+    const signature=JSON.stringify([s.level,s.name,s.cap,s.duration,s.resistance,s.fabrication,s.progression,s.shieldOn,s.shieldReady]);
+    suitPane.dataset.level=String(s.level);
+    if(signature===suitSignature)return;
+    suitSignature=signature;suitButton.hidden=!s.level;
+    suitButton.textContent=s.level?'TENUE '+s.level:'';
+    suitButton.title=s.name;
+    suitButton.setAttribute('aria-label','Voir la tenue équipée : '+s.name);
+    suitPane.querySelector('strong').textContent=s.level?'TENUE '+s.level+' / 6 · '+s.name:s.name.toUpperCase();
+    suitPane.querySelector('p').textContent=s.resistance?'Dégâts à la santé réduits de '+s.resistance+' %.':'Protection de base.';
+    const labels=[s.cap.doubleJump?'Double saut':'Saut simple',
+      ...(s.cap.jetpack?['NPS-03 · '+s.duration+' s']:[]),...(s.cap.shield?['Bouclier projetable']:[]),
+      ...(s.cap.grapple?['Grappin']:[]),...(s.cap.arc?['Canon à énergie']:[]),...(s.cap.lock?['Verrouillage en visant']:[])];
+    suitPane.querySelector('ul').replaceChildren(...labels.map(label=>{const el=doc.createElement('li');el.textContent=label;return el;}));
+    const progress=suitPane.querySelector('small');
+    progress.textContent=(s.fabrication>s.level&&s.level?'Tenue '+s.fabrication+' fabriquée mais non équipée. ':'')+s.progression;
+    progress.hidden=!progress.textContent;
+    shieldCommand.hidden=!s.cap.shield;shieldCommand.disabled=!s.shieldReady;
+    shieldCommand.textContent=s.shieldOn?'Ranger le bouclier':'Déployer le bouclier';
+  }
+  shieldCommand.onclick=()=>{if(active&&suitNow?.shieldReady&&currentGame?.toggleProjectedShield?.()){suitSignature='';setGearOpen(false);}};
+  suitButton.onclick=e=>{e.stopPropagation();setGearOpen(true);showGearTab('tenue');};
+
+  const canLaunch=()=>{
+    const g=currentGame;if(!actionCombat||g?.state!=='playing')return false;
+    const time=Number(g.time)||0;
+    if(g.weapon?.id==='groza40')return g.isWeaponAvailable?.(g.weaponIndex)!==false&&time>=(Number(g.grenade40ReadyAt)||0);
+    return (Number(g.charges)||0)>0&&time>=(Number(g.chargeReadyAt)||0);
+  };
   function refreshEquipment(){
     if(!gearOpen)return;
     nanoPanel.refresh();
     const s=equipmentState(),game=currentGame,unlocked=companionAvailable&&doc.querySelector('.pw-companion')?.dataset.unlocked==='true';
-    const signature=JSON.stringify([s.hero,s.weaponIndex,s.charges,game?.weapon?.id==='groza40'?Math.max(0,Math.ceil((game.grenade40ReadyAt||0)-(game.time||0))):null,s.weapons.map(w=>[w.index,w.ammo]),unlocked]);
+    const signature=JSON.stringify([s.hero,s.weaponIndex,s.charges,game?.weapon?.id==='groza40'?Math.max(0,Math.ceil((game.grenade40ReadyAt||0)-(game.time||0))):null,s.weapons.map(w=>[w.index,w.ammo,w.capacity]),unlocked,canLaunch()]);
     if(signature===gearSignature)return;gearSignature=signature;
     gearList.replaceChildren();
     for(const w of s.weapons){
@@ -162,6 +194,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       b.append(glyph,name,amount,check);b.onclick=()=>chooseWeapon(w.index);gearList.append(b);
     }
     $('.pw-hud-gear-charges').textContent=game?.weapon?.id==='groza40'?Math.max(0,Math.ceil((game.grenade40ReadyAt||0)-(game.time||0)))+' S':String(s.charges);gearGrenade.disabled=!canLaunch()||game?.state!=='playing';
+    gearGrenade.querySelector('strong').textContent=game?.weapon?.id==='groza40'?'Lance-grenades 40 mm':'Grenade à impulsion';
     gearSkills.hidden=!unlocked;$('.pw-hud-gear-locked').hidden=unlocked||!companionAvailable;
   }
   const gearTabs=[...root.querySelectorAll('[data-gear-tab]')];
@@ -240,23 +273,32 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     },
     setObjective({label='',detail='',guided=false,guidance=null}={}){setGuidance(guided?{label,title:detail,instruction:'',...guidance}:null);const signature=label+'|'+detail;mission.hidden=!label;if(signature===objectiveKey)return;objectiveKey=signature;mission.querySelector('span').textContent=label;objective.querySelector('small').textContent=label;objective.querySelector('p').textContent=detail;mission.setAttribute('aria-label',label+' : afficher l’objectif');objective.hidden=true;mission.setAttribute('aria-expanded','false');},
     setContext(label){label=label||'';if(contextLabel===label)return;contextLabel=label;context.hidden=!label;context.querySelector('span').textContent=label;context.setAttribute('aria-label',label||'Interagir');},
-    update(game){
-      const jumpButton=doc.getElementById('m02-touch-controls')?.querySelector('[data-m02=jump]');
-      const jumpMode=game?.player?.jetpackEnabled?'jetpack':game?.player?.doubleJumpEnabled?'double':'simple';
-      if(jumpButton&&jumpButton.dataset.jumpMode!==jumpMode){
-        const label=jumpMode==='jetpack'?'NPS-03 : maintenir le deuxième appui et se diriger pour voler':jumpMode==='double'?'Deux appuis pour le double saut':'Saut simple · le double saut nécessite la tenue Céramique';
-        jumpButton.dataset.jumpMode=jumpMode;jumpButton.textContent=jumpMode==='simple'?'SAUT':'SAUT ×2';
+    update(game,{capabilities={},combatActions=true}={}){
+      actionCombat=combatActions;currentGame=game;
+      const suit=hudSuitState(game,capabilities);suitNow=suit;paintSuit(suit);
+      if(last.get('fuel')!==suit.fuel){last.set('fuel',suit.fuel);suitButton.dataset.fuel=suit.fuel===null?'':String(Math.ceil(suit.fuel*100));
+        prop(suitButton,'--pw-fuel',suit.fuel===null?'100%':Math.ceil(suit.fuel*100)+'%');}
+      const jumpButton=doc.querySelector('#m02-touch-controls [data-m02=jump],#jump-button,#btnJump');
+      const jumpMode=suit.cap.jetpack?'jetpack':suit.cap.doubleJump?'double':'simple';
+      const jumpKey=jumpMode+'|'+suit.duration;
+      if(jumpButton&&jumpButton.dataset.jumpKey!==jumpKey){
+        const label=jumpMode==='jetpack'?'NPS-03 : maintenir le deuxième appui pour voler jusqu’à '+suit.duration+' secondes':jumpMode==='double'?'Deux appuis pour le double saut':'Saut simple · le double saut nécessite la tenue Céramique';
+        jumpButton.dataset.jumpMode=jumpMode;jumpButton.dataset.jumpKey=jumpKey;
+        const jumpText=jumpMode==='simple'?'SAUT':jumpMode==='double'?'SAUT ×2':'NPS-03';
+        if(jumpButton.matches('[data-m02=jump]')&&!jumpButton.querySelector('svg'))jumpButton.textContent=jumpText;
+        else jumpButton.dataset.jumpLabel=jumpText;
         jumpButton.setAttribute('aria-label',label);jumpButton.title=label;
       }
 
-      dockEngineFire();currentGame=game;const s=combatHudState(game);active=game.state!=='paused'&&game.state!=='lost'&&game.state!=='won'&&s.hp>0;if(!active)reset();
+      dockEngineFire();const s=combatHudState(game);active=game.state!=='paused'&&game.state!=='lost'&&game.state!=='won'&&s.hp>0;if(!active)reset();
       text('hp',String(Math.ceil(s.hp)));text('shield',String(Math.ceil(s.shield)));prop(vitals,'--fill',(s.hp/100).toFixed(3));
       flag(vitals,'critical',s.critical);flag(vitals,'regenerating',s.regenerating);
       const shielded=s.shieldCapacity>0,broken=shielded&&s.shield<=0;shieldBar.hidden=shieldNumber.hidden=!shielded;
       if(shielded)prop(shieldBar,'--fill',(s.shield/s.shieldCapacity).toFixed(3));
       flag(vitals,'shield-broken',broken);flag(vitals,'shield-charging',s.shieldCharging);
       text('vitalNote',s.critical?'CRITIQUE':broken?'BOUCLIER ROMPU':'');text('charges',String(s.charges));
-      const ready=!s.launcher40||s.launcherRemaining===0,can=ready&&(s.launcher40||s.charges>0);
+      const ready=!s.launcher40||s.launcherRemaining===0,can=canLaunch();
+      grenadeButton.hidden=!combatActions;meleeButton.hidden=!combatActions;
       chargeButton.disabled=!can;chargeButton.setAttribute('aria-label',s.launcher40?'Tirer une grenade 40 mm · '+(ready?'prête':'rechargement '+s.launcherRemaining+' secondes'):'Lancer une charge à impulsion · '+s.charges+' disponibles');
       grenadeButton.disabled=!active||!can;
       grenadeButton.querySelector('.pw-hud-grenade-count').textContent=s.launcher40?(ready?'40':String(s.launcherRemaining)):String(s.charges);
@@ -265,7 +307,9 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       const arc=s.hit?(s.hit.angle*180/Math.PI).toFixed(0)+'|'+s.hit.strength.toFixed(2):'';
       if(last.get('arc')!==arc){last.set('arc',arc);hitRing.style.opacity=s.hit?s.hit.strength.toFixed(2):'0';if(s.hit)hitRing.style.setProperty('--angle',(s.hit.angle*180/Math.PI).toFixed(1)+'deg');}
       if(last.get('glyph')!==game.weaponIndex){last.set('glyph',game.weaponIndex);$('.pw-hud-weapon-glyph').innerHTML=s.melee&&!WEAPONS[game.weaponIndex]?'':weaponGlyph(game.weaponIndex);}text('weapon',s.weapon.toUpperCase());text('ammo',s.melee?'LAME':String(s.ammo));text('capacity',s.melee?'':'/ '+s.capacity);
-      prop(arms,'--fill',(s.reloading?s.reloadProgress:s.melee?1:s.capacity?s.ammo/s.capacity:0).toFixed(3));
+      const modeLabel=s.mode.label;if(last.get('mode')!==modeLabel){last.set('mode',modeLabel);$('.pw-hud-weapon-mode').textContent=modeLabel;arms.title=modeLabel;}
+      arms.dataset.weaponMode=s.mode.kind;
+      prop(arms,'--fill',(s.reloading?s.reloadProgress:s.mode.chargeRatio>0?s.mode.chargeRatio:s.melee?1:s.capacity?s.ammo/s.capacity:0).toFixed(3));
       flag(arms,'reloading',s.reloading);flag(arms,'empty',s.empty);flag(arms,'low',!s.melee&&!s.reloading&&s.capacity>0&&s.ammo>0&&s.ammo<=s.capacity*.25);
       text('armsNote',s.reloading?'RECHARGE':s.empty?'VIDE':'');$('.pw-hud-reload').disabled=s.melee||s.reloading;refreshEquipment();
       return s;
