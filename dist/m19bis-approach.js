@@ -1,4 +1,5 @@
 import {attachCloudFallback} from './campaign-cloud-sky.js';
+import {attachCitadelDischarges,buildCitadelHorizon} from './m19bis-horizon.js';
 import {attachTalus,createTalusPlan,talusMask} from './pw-talus.js?v=1';
 import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
 import {citadelOuterMassif,rockRib} from './campaign-massif-sculpt.js?v=cretes-1';
@@ -28,35 +29,7 @@ import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {height,groundGrid,GRID,ROUTES,OUTCROPS,PIERS,START,CITADEL,CITADEL_OFFSET,END,pathGrade} from './m19bis-layout.js?v=cretes-1';
 import {loadM15Scans} from './m15-scan-materials.js';
 const rand=(n)=>{const x=Math.sin(214.137+n*77.91)*43758.5453;return x-Math.floor(x);};
-const mix=(a,b,t)=>a+(b-a)*t;
 const w=GRID.n;
-// A single wrapped cloud layer, shared by the approach and the last bridge.
-function clouds(T,low){
- const cv=document.createElement('canvas');cv.width=low?1024:2048;cv.height=cv.width/2;const c=cv.getContext('2d');
- c.scale(cv.width/1200,cv.height/600);const bg=c.createLinearGradient(0,0,0,600);
- for(const [t,col] of [[0,'#1b2029'],[.18,'#252938'],[.37,'#45495a'],[.46,'#555863'],[.52,'#81818d'],[.68,'#777e8d'],[1,'#646b7a']])bg.addColorStop(t,col);
- c.fillStyle=bg;c.fillRect(0,0,1200,600);
- const clump=(x,y,r,s,stops)=>{
-  for(const offset of [-1200,0,1200]){
-   const xx=x+offset;if(xx+r<0||xx-r>1200)continue;
-   c.save();c.translate(xx,y);c.scale(1,s);
-   const g=c.createRadialGradient(0,0,0,0,0,r);
-   for(const [at,color] of stops)g.addColorStop(at,color);
-   c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore();
-  }
- };
- for(let i=0;i<350;i++){
-  const x=rand(i*3)*1200,theta=x/1200*Math.PI*2;
-  const y=82+rand(i*3+1)*179+18*Math.sin(theta*3+.4),r=18+rand(i*3+2)*75;
-  const dark=rand(i*5)<.51,alpha=(.08+rand(i*7+2)*.24)*Math.min(1,(y-55)/75);
-  clump(x,y,r,.24+rand(i*2)*.35,[[0,dark?`rgba(14,18,31,${alpha})`:`rgba(161,157,179,${alpha*.62})`],[1,'rgba(39,42,49,0)']]);
- }
- // The broad wash behind the citadel is stronger than the distant echo over the bridge.
- for(const [x,y,r,s,opacity] of [[892,220,159,.47,.56],[910,207,77,.61,.41],[854,235,109,.38,.31],[707,227,71,.76,.42],[956,205,88,.31,.29]]){
-  clump(x,y,r,s,[[0,`rgba(247,62,143,${opacity})`],[.46,`rgba(188,37,96,${opacity*.51})`],[1,'rgba(85,33,92,0)']]);
- }
- const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;return t;
-}
 function irregular(T,rings){
  const a=[],indices=[],uv=[];
  for(let j=0;j<rings.length;j++)for(const [i,p] of rings[j].entries()){a.push(...p);uv.push(i*.56,j*.74);}
@@ -68,11 +41,12 @@ function irregular(T,rings){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
 export function createApproach(T,scene,{low=false,webgpu=false}={}){
- scene.background=new T.Color(0x5d616b);scene.fog=new T.FogExp2(0x89909f,.00405);
+ scene.background=new T.Color(0x5d616b);scene.fog=new T.FogExp2(0x8e899d,.00405);
  const light=new T.DirectionalLight(0xdce5f1,2.5);light.position.set(-49,71,41);scene.add(light,new T.HemisphereLight(0xdbe5ff,0xa7aab8,2.60));
- const clouds=attachCloudFallback(T,scene,19,{low,light:light.position.toArray()});
+ const skyBackdrop=attachCloudFallback(T,scene,19,{low,light:light.position.toArray()});
  const fill=new T.DirectionalLight(0xafc9ef,1.06);fill.position.set(17,29,-112);scene.add(fill);
  const root=new T.Group();root.name='19 bis / découverte';scene.add(root);
+ const horizon=buildCitadelHorizon(T,{grid:GRID,height,low,fogColor:scene.fog.color.getHex()});root.add(horizon);
  const mk=(c,r=.68,m=.16)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:T.DoubleSide});
  const M={concrete:mk(0xa6a7aa,.92,.05),dark:mk(0x333944,.65,.42),wall:mk(0x5c6066,.87,.04),iron:mk(0x505664,.69,.54),rust:mk(0x715450,.91,.26),rock:mk(0xada39c,.92,.05),road:mk(0x88939f,.62,.08),face:mk(0x646b7a,.61,.41),rubber:mk(0x303239,.93,.01),
   rose:new T.MeshBasicMaterial({color:0xf63999,toneMapped:false}),hot:new T.MeshBasicMaterial({color:0xffa4da,toneMapped:false}),blue:new T.MeshBasicMaterial({color:0x9bd5f7,toneMapped:false})};
@@ -101,8 +75,6 @@ export function createApproach(T,scene,{low=false,webgpu=false}={}){
  const castWalls=[M.wall,frontSurfaces.bunker,frontSurfaces.facade,frontSurfaces.thresholdConcrete,frontSurfaces.castShadow,frontSurfaces.castDamp];
  const castConcrete=loadM15Scans(T,{cast:castWalls},{compact:low,assets:{cast:'m19bis/bunker-coffrage'}});
  const textures=loadFrontMaterials(T,{ground:[trenchGround,shoulder],concrete:[M.viaduct,frontSurfaces.rubble,frontSurfaces.thresholdDeck],steel:[frontSurfaces.burnt,frontSurfaces.plate]},low);
- const sky=new T.Mesh(new T.SphereGeometry(470,32,16),new T.MeshBasicMaterial({map:clouds(T,low),side:T.BackSide,toneMapped:false,fog:false,depthWrite:false}));
- sky.name='19bis / ciel continu';sky.position.set(0,25,-135);sky.renderOrder=-10;root.add(sky);
  const S=new Assembly(),fort=new Assembly();let assembly=fort;
  const add=(g,m,p,ry=0)=>{
   const t=p?matrix(p,[0,ry,0]):null;
@@ -340,18 +312,7 @@ export function createApproach(T,scene,{low=false,webgpu=false}={}){
   const mesh=new T.Mesh(rock,outcrop);mesh.name='N19 / escarpements '+id;root.add(mesh);
   return {id,sites:sites.length,triangles};
  });
- const arc=[];
- function fork(a,b,seed,side=false){
-  let p=a;
-  for(let i=1;i<=9;i++){const t=i/9,q=a.map((v,k)=>mix(v,b[k],t)+(i===9?0:(rand(seed+i*6+k)-.5)*(k===2?9:9)));arc.push(...p,...q);
-   if(!side&&(i===3||i===6))fork(q,[q[0]+(i===3?-1:1)*19,q[1]-12,q[2]+5],seed+i*3,true);p=q;}
- }
- for(const [i,p] of [[-83,134,-227],[-49,161,-244],[7,153,-223],[28,169,-232],[94,145,-249]].entries()){
-  fork(p,[p[0]+24+rand(i)*19,p[1]-19-rand(i)*13,p[2]+16],i*32);
- }
- const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(arc,3));
- const lmat=new T.LineBasicMaterial({color:0xffa4de,opacity:.74,transparent:true,toneMapped:false,depthWrite:false,fog:false});
- root.add(new T.LineSegments(lg,lmat));
+ const discharges=attachCitadelDischarges(T,root,{low});
  // Small irregular water films reflect the storm tint without a second scene render.
  const runoff=createNeriticSurface(T,{webgpu,low,profile:'runoff',puddle:true,flow:.34,color:0x36394a,skyColor:0x9b7a9e,opacity:.60,refraction:false,side:T.DoubleSide});
  for(const [i,[x,z,r]] of [[2.3,12.2,1.23],[-.83,-7.7,1.20],[5.3,-17,1.65],[-9,-31,1.3],[2.8,-42,2.22],[5.7,-51,1.52],[-5.7,-72,1.38]].entries()){
@@ -384,6 +345,6 @@ export function createApproach(T,scene,{low=false,webgpu=false}={}){
  const threshold=buildThreshold(T,root,M,frontSurfaces,{low});
  const weatheredDeckBatches=paintDeckWear(T,root,treads);
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,sun:light,reconSas,disposeTerrainDetail:()=>{talus.dispose();clouds.dispose();},actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,sentinel,ordre,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready,castConcrete.ready,treads.ready,front.ready,basin.ready,ascent.ready,factory.ready,threshold.ready]).then(()=>{for(const wall of castWalls)wall.normalScale.setScalar(low?.52:.69);M.wall.normalScale.setScalar(.36);frontSurfaces.castDamp.roughness=.91;M.viaduct.normalScale.setScalar(low?.26:.34);finishViaductConcrete(T,M.viaduct);ground.normalScale.setScalar(low?.82:1.13);outcrop.normalScale.setScalar(low?.72:.98);silhouette.syncMaps();}),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+ return {root,sun:light,reconSas,disposeTerrainDetail:()=>talus.dispose(),disposeExterior:()=>{skyBackdrop.dispose();discharges.dispose();horizon.removeFromParent();horizon.geometry.dispose();horizon.material.dispose();},actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,sentinel,ordre,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready,castConcrete.ready,treads.ready,front.ready,basin.ready,ascent.ready,factory.ready,threshold.ready]).then(()=>{for(const wall of castWalls)wall.normalScale.setScalar(low?.52:.69);M.wall.normalScale.setScalar(.36);frontSurfaces.castDamp.roughness=.91;M.viaduct.normalScale.setScalar(low?.26:.34);finishViaductConcrete(T,M.viaduct);ground.normalScale.setScalar(low?.82:1.13);outcrop.normalScale.setScalar(low?.72:.98);silhouette.syncMaps();}),update(t,combatTime){front.update(t,combatTime);discharges.update(t,!!reduced?.matches);},
   stats:()=>({talus:talus.stats(),edgeTiles,cliffBands,treads:treads.stats(),weatheredDeckBatches,fringe:fringe.stats,citadelFinishMaterials:silhouette.materials,reconSas:reconSas.stats(),viaduct:viaductStats,routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),castWalls:castConcrete.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats(),ascent:ascent.stats(),cathedral:cathedral.stats(),factory:factory.stats(),threshold:threshold.stats(),sentinel:sentinel.stats(),ordre:ordre.stats()})};
 }
