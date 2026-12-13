@@ -64,7 +64,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m04bis-layout.js?v=janus-station-2';
-import {createM04BisArt} from './m04bis-art.js?v=pw-water-2-portique-soleil';
+import {createM04BisArt} from './m04bis-art.js?v=pw-water-2-archive-pink';
 import {createM04Mission} from './m04bis-mission.js?v=janus-station-2';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m04-story.js';
 

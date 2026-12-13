@@ -147,6 +147,8 @@
       "chapter": 4,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/revue-n04-janus/archive-pink.md",
+        "tests/m04-pink-archive.test.mjs",
         "docs/pink-wars/revue-n04-janus/portique-soleil.md",
         "tests/m04-portico-skylight.test.mjs",
         "docs/pink-wars/revue-n04-janus/anneau-stabilisateurs.md",

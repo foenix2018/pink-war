@@ -1,3 +1,4 @@
+import {paintArchiveDesk,paintArchiveShelf,mountArchiveWorkLight} from './m04-pink-archive.js';
 import {porticoLightPlan,PORTICO_ROOF_LIGHT,PORTICO_CUBBIES,PORTICO_LANTERN_TRIMMERS} from './m04-portico-skylight.js';
 import {createContactShadows} from './contact-shadows.js';
 import {paintRingWorkstations,ringWorkstationLamps,createRingWorkShadows,prioritizeRingLights} from './m04-ring-workstations.js';
@@ -94,7 +95,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const viewDirection=new T.Vector3();
  const pools=Array.from({length:low?3:5},()=>{const l=new T.PointLight(0xffc19b,0,13,1.78);scene.add(l);return l;});
  const region=id=>{if(!regions.has(id)){const a=new Assembly(),group=new T.Group();group.name='JANUS / '+id;root.add(group);regions.set(id,{a,group});}return regions.get(id);};
- let workShadows=null,porticoSun=null,porticoShadows=null;
+ let workShadows=null,porticoSun=null,porticoShadows=null,archiveWorkLight=null;
  const racksByHall=new Map();
  function rackBatch(z){
   const key=z<28?'sud':'nord';
@@ -436,23 +437,18 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     const id=x<0?'relais-ouest':'relais-est';cabinet(x,y,z,d,h,w,{paint:M.blue,button:id,yaw:x<0?Math.PI/2:-Math.PI/2});light(x*.982,y+h+.46,z,0xffc18c,26,10);
     for(const off of [-.69,-.47,.47,.69])poly(M.red,[[x,y+h-.1,z+off],[x,y+h+.64,z+off],[x,y+h+1.1,z+off+.25],[x,y+h+1.1,z+off+2]],.071);return;}
    case 'workbench':case 'terminal':case 'console':
-    bench(x,y,z,w,d);
     if(kind==='console'){
+     const deskSurface=M.ivory.clone();deskSurface.color.setHex(0x7f8479);deskSurface.roughness=.91;deskSurface.metalness=.07;
+     const priorSection=sectionOverride;sectionOverride='archive';
+     paintArchiveDesk({b,pipe,M,low,top:deskSurface});sectionOverride=priorSection;
      const holder=new T.Group();holder.position.set(x,y+.97,z);holder.rotation.y=-.14;holder.scale.setScalar(1.16);root.add(holder);
      tasks.push(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m04bis/terminal-pink.glb').then(g=>{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});holder.add(g.scene);
-      // Swing the articulated lamp towards the paper log beside the terminal.
-      // Its foot and the power lead stay bolted at the original position.
-      const lampParts=g.scene.children.filter(node=>/^(Pied.de.lampe|Bras.de.lampe|Capot.lampe|Diffuseur.ambre)/i.test(node.name));
-      const foot=lampParts.find(node=>/^Pied/i.test(node.name));
-      if(foot){
-       const swivel=new T.Group();swivel.position.copy(foot.position);g.scene.add(swivel);
-       for(const node of lampParts)swivel.attach(node);
-       swivel.rotation.y=1.98;
-      }
+      // Preserve the original hardware, but replace its old bundled lamp
+      // with the single powered and aimed fixture on the new work surface.
+      for(const node of [...g.scene.children])if(/^(Pied.de.lampe|Bras.de.lampe|Capot.lampe|Diffuseur.ambre)/i.test(node.name))node.removeFromParent();
       const crt=new T.Mesh(new T.PlaneGeometry(.536,.293),new T.MeshBasicMaterial({map:archiveDisplay,toneMapped:false}));
       crt.position.set(0,.50,.110);crt.rotation.x=-.156;holder.add(crt);}).catch(()=>{const display=new T.Mesh(new T.BoxGeometry(.61,.39,.2),M.iron);display.position.y=.36;holder.add(display);}));
-     b(M.ivory,x+.95,y+.979,z+.25,.40,.028,.25);light(x+.8,2.55,z+.12,0xffc18c,9,5);
-    }else screen(x,y+.945,z-.20*d,M.cyan);
+    }else{bench(x,y,z,w,d);screen(x,y+.945,z-.20*d,M.cyan);}
     return;
    case 'crates':case 'fps-cover':case 'batteries':
     for(const s of [-1,1])trunk(x+s*w*.24,y,z,w*.44,h*.57,d*.83);
@@ -1141,22 +1137,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   }
   sectionOverride=null;
  }
- function archiveCase(x,z){
-  const y=0,d=.79,w=1.13;
-  b(M.black,x,.086,z,w,.16,d);
-  for(const u of [-.47,.47]){
-   b(M.steel,x+u*w,.94,z,.091,1.83,d);
-   b(M.iron,x+u*w,.94,z+d*.445,.102,1.85,.071);
-  }
-  b(M.rust,x,1.83,z,w,.11,d);
-  b(M.black,x,.93,z-d*.41,w*.88,1.71,.075);
-  for(let n=0;n<3;n++){
-   const Y=.30+n*.51;
-   b(M.steel,x,Y,z,w*.94,.061,d*.9);
-   if(n<2)trunk(x-.08,Y+.032,z,.70,.34,.57);
-   else{b(M.iron,x,Y+.168,z,.84,.231,.57);for(const u of [-.18,.18])b(M.amber,x+u,Y+.193,z+.294,.066,.037,.020);}
-  }
- }
+ function archiveCase(x,z){paintArchiveShelf({b,pipe,M,low},x,z);}
  function archiveSeat(x,z){
   const stem=.12;
   pipe(M.iron,[x,.098,z],[x,.56,z],stem);
@@ -1172,14 +1153,6 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   b(M.rubber,x,1.0,z+.303,.55,.49,.065);
   for(const u of [-.21,.21])b(M.iron,x+u,.988,z+.267,.018,.423,.017);
  }
- function archiveLamp(x,z){
-  b(M.iron,x,1.001,z,.34,.074,.30);
-  poly(M.steel,[[x,1.035,z],[x-.06,1.325,z],[x+.08,1.62,z+.099],[x+.35,1.73,z+.244]],.032);
-  poly(M.black,[[x+.042,1.05,z+.036],[x-.012,1.35,z+.041],[x+.09,1.58,z+.146],[x+.38,1.73,z+.277]],.016);
-  pipe(M.iron,[x+.336,1.68,z+.255],[x+.43,1.59,z+.285],.16,.286);
-  pipe(M.amber,[x+.432,1.586,z+.285],[x+.442,1.565,z+.286],.249);
-  lights.push({x:x+.47,y:1.55,z:z+.31,color:0xffba70,intensity:26,distance:7,accent:true});
- }
  function archiveNiche(){
   sectionOverride='archive';
   // Under-deck archive, with an open approach from both sides of the desk.
@@ -1194,25 +1167,11 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     pipe(M.iron,[side*5.30,2.65,z],[side*5.19,4.59,z+.42],.060);
    }
    for(const k of [0,.16,.31])poly(k===.16?M.black:M.red,[[side*5.15,.29,-78.25-k],[side*5.15,2.55,-78.25-k],[side*4.95,2.79,-78.26-k],[side*4.55,2.89,-78.28-k],[side*3.13,2.89,-79.0-k]],.053);
-   light(side*4.72,3.85,-76.90,0xffc18c,66,13,Math.PI/2,true);
+   light(side*4.72,3.85,-76.90,0xc0d9eb,39,11,Math.PI/2,true);
   }
   grat(0,0,-74.68,7.29,.34,'x');
   for(const X of [-2.57,2.57])line(X,-75.1,.052,3.62,M.ivory,.013);
-  archiveLamp(-1.69,-77.50);
-  // There is a dedicated place for reagents, trace logs and a manual probe.
-  for(const X of [-1.43,1.53]){
-   b(M.iron,X,.40,-77.57,.51,.72,.69);
-   for(let j=0;j<3;j++){
-    b(M.steel,X,.29+j*.172,-77.191,.451,.122,.056);
-    b(M.black,X,.33+j*.172,-77.151,.141,.032,.066);
-   }
-  }
-  b(M.black,-1.03,1.011,-77.23,.39,.046,.277);
-  b(M.ivory,-1.02,1.042,-77.224,.351,.023,.24);
-  pipe(M.iron,[-1.064,1.062,-77.298],[-.918,1.062,-77.243],.015);
-  b(M.iron,1.53,1.105,-77.73,.46,.294,.31);
-  for(const X of [1.41,1.63])pipe(M.ivory,[X,1.18,-77.581],[X,1.18,-77.552],.076);
-  for(let i=0;i<3;i++)b(i===1?M.amber:M.black,1.38+i*.12,1.04,-77.542,.049,.043,.018);
+  archiveWorkLight?.dispose();archiveWorkLight=mountArchiveWorkLight(T,region('archive').group);
   sectionOverride=null;
  }
  function architecture(){
@@ -1346,7 +1305,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   const fx=createElectricPortal(T,{height:3.6,low,webgpu}),group=fx.group;
   group.position.set(x,y,z);root.add(group);portals.push({fx,group,charge,hold,t:0,closing:false});
  }
- function update(t,dt,camera,player){runoff.update(t);daylight?.update(camera);workShadows?.update(player);porticoSun?.update(camera);
+ function update(t,dt,camera,player){runoff.update(t);daylight?.update(camera);workShadows?.update(player);porticoSun?.update(camera);archiveWorkLight?.update(camera,player);
   if(porticoShadows){const nearby=player&&Math.hypot(player.x,(player.elevation||0)-6,player.z+90)<30;porticoShadows.update(nearby?[
    ...PORTICO_CUBBIES.map(o=>({x:o.x,z:o.z,y:6.047,w:1.99,d:1.24})),
    ...[-10.45,10.45].flatMap(x=>[-93.85,-87.56].map(z=>({x,z,y:6.047,w:1.04,d:1.02})))

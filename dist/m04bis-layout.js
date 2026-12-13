@@ -1,3 +1,4 @@
+import {archiveDeskShotParts} from './m04-pink-archive.js';
 import {westContainmentRoofPanels,PORTICO_CUBBIES,PORTICO_LANTERN_TRIMMERS} from './m04-portico-skylight.js';
 import {ringWorkstationCollisions} from './m04-ring-workstations.js';
 import {northCoolingShotParts,northVentCollisions} from './m04-north-gallery.js';
@@ -107,5 +108,5 @@ const add=[
 // The mission keeps documented landmarks, gates, and reach distances. The art starts from
 // an empty scene and is not an import or a layer of the original environment.
 export function buildCollisions(options={}){
- return [...Canon.buildCollisions(options).filter(o=>!o.id?.startsWith('s4-') && !['forklift','batteries'].includes(o.kind)).map(o=>o.kind==='rack'?{...o,height:5.35}:o),...add];
+ return [...Canon.buildCollisions(options).filter(o=>!o.id?.startsWith('s4-') && !['forklift','batteries'].includes(o.kind)).map(o=>o.kind==='rack'?{...o,height:5.35}:o.kind==='console'?{...o,shotBounds:{...o,height:1.88},shotParts:archiveDeskShotParts()}:o),...add];
 }
