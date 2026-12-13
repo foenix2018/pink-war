@@ -1,3 +1,4 @@
+import {createJanusDisplays} from './m04-future-displays.js';
 import {paintArchiveDesk,paintArchiveShelf,mountArchiveWorkLight} from './m04-pink-archive.js';
 import {porticoLightPlan,PORTICO_ROOF_LIGHT,PORTICO_CUBBIES,PORTICO_LANTERN_TRIMMERS} from './m04-portico-skylight.js';
 import {createContactShadows} from './contact-shadows.js';
@@ -8,8 +9,6 @@ import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 import {buildStationFabric, suspendedSurveyDrone} from './m04-station-fabric.js';
 import {Assembly,bevelBox,limb,loft,matrix} from './geo.js';
 import {AREAS,DOORS,FLOORS,OBJECTIVE_STATIONS,SEQUENCES,areaAt} from './m04bis-layout.js?v=janus-station-2';
-import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {m04HangarRoofPlan,m04HangarLantern} from './m04-hangar-roof.js';
 import {M04_BASE_PANELS} from './m04-floor-finish.js';
 import {reserveM04WetPatch} from './m04bis-surface-stability.js';
@@ -49,7 +48,6 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   normalScale:new T.Vector2(.27,.27),metalness:.49,roughness:.72});
  const enamel=new T.MeshStandardMaterial({map:tex('station-markings.webp',true,'m04bis'),roughness:.72,metalness:.18});
  const pink=metal(0x9d3e60,.61,.27);
- const archiveDisplay=tex('archive-display.webp',true,'m04bis');
  const runoff=createNeriticSurface(T,{webgpu,low,profile:'runoff',puddle:true,swell:0,color:0x374756,skyColor:0x8f9db6,flow:.34,exposure:.43,opacity:.60,refraction:false});
  const damp=runoff.material;damp.polygonOffset=true;damp.polygonOffsetFactor=-1;damp.polygonOffsetUnits=-1;
  const apron=new T.MeshStandardMaterial({color:0xb1bec6,map:tex('concrete_floor_worn_001_diff_1024.jpg',true,'m04'),
@@ -95,7 +93,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const viewDirection=new T.Vector3();
  const pools=Array.from({length:low?3:5},()=>{const l=new T.PointLight(0xffc19b,0,13,1.78);scene.add(l);return l;});
  const region=id=>{if(!regions.has(id)){const a=new Assembly(),group=new T.Group();group.name='JANUS / '+id;root.add(group);regions.set(id,{a,group});}return regions.get(id);};
- let workShadows=null,porticoSun=null,porticoShadows=null,archiveWorkLight=null;
+ let workShadows=null,porticoSun=null,porticoShadows=null,archiveWorkLight=null,futureDisplays=null;
  const racksByHall=new Map();
  function rackBatch(z){
   const key=z<28?'sud':'nord';
@@ -441,13 +439,6 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
      const deskSurface=M.ivory.clone();deskSurface.color.setHex(0x7f8479);deskSurface.roughness=.91;deskSurface.metalness=.07;
      const priorSection=sectionOverride;sectionOverride='archive';
      paintArchiveDesk({b,pipe,M,low,top:deskSurface});sectionOverride=priorSection;
-     const holder=new T.Group();holder.position.set(x,y+.97,z);holder.rotation.y=-.14;holder.scale.setScalar(1.16);root.add(holder);
-     tasks.push(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/m04bis/terminal-pink.glb').then(g=>{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});holder.add(g.scene);
-      // Preserve the original hardware, but replace its old bundled lamp
-      // with the single powered and aimed fixture on the new work surface.
-      for(const node of [...g.scene.children])if(/^(Pied.de.lampe|Bras.de.lampe|Capot.lampe|Diffuseur.ambre)/i.test(node.name))node.removeFromParent();
-      const crt=new T.Mesh(new T.PlaneGeometry(.536,.293),new T.MeshBasicMaterial({map:archiveDisplay,toneMapped:false}));
-      crt.position.set(0,.50,.110);crt.rotation.x=-.156;holder.add(crt);}).catch(()=>{const display=new T.Mesh(new T.BoxGeometry(.61,.39,.2),M.iron);display.position.y=.36;holder.add(display);}));
     }else{bench(x,y,z,w,d);screen(x,y+.945,z-.20*d,M.cyan);}
     return;
    case 'crates':case 'fps-cover':case 'batteries':
@@ -550,20 +541,10 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    case 'archive-vault':{
     sectionOverride='archive';
     b(M.concrete,x,1.4,z,w,h,d);
-    b(M.iron,x,2.86,z,w+.12,.20,d+.12);
-    b(M.iron,x,1.70,z+d*.527,w*.88,1.13,.124);
-    b(M.black,x,1.77,z+d*.645,w*.83,.933,.035);
-    for(const k of [-.40,.40]){
-     b(M.steel,x+k*w,1.74,z+d*.676,.101,.94,.045);
-     b(M.rust,x+k*w,1.735,z+d*.699,.073,.79,.023);
-    }
-    for(const Y of [1.32,2.18])b(M.steel,x,Y,z+d*.69,w*.827,.075,.069);
-    for(const k of [-.309,.309])b(M.iron,x+k*w,1.75,z+d*.69,.51,.73,.079);
-    b(M.rust,x,2.46,z+d*.57,w*.71,.159,.116);
-    for(const k of [-.24,0,.24])poly(M.red,[[x+k*w,2.5,z+d*.66],[x+k*w,2.62,z+d*.638],[x+k*w,2.70,z+d*.605],[x+k*w*.57,2.72,z+d*.59]],.040);
+    b(M.iron,x,2.80,z,w+.02,.13,d+.008);
+    // The old window and sign are removed; the new glass face has its own frame.
     sectionOverride=null;return;
-   }
-  }
+   }  }
  }
  function reactor(x,z,w){
   const r=w*.44;
@@ -1294,6 +1275,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    const x=s.x,z=s.z,y=s.y;
    cabinet(x,y,z,.52,1.43,.46,{paint:M.iron,button:s.id,sides:1,yaw:0});
   }
+  futureDisplays?.dispose();futureDisplays=createJanusDisplays(T,region,{low});
   for(const d of DOORS)makeDoor(d);
   for(const {a,group} of [...regions.values(),...racksByHall.values(),{a:hangarRacks,group:hangarRackGroup}]){
    pieces+=a.items.length;
@@ -1355,9 +1337,9 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  }
  return {root,sun,M,openPortal,get ready(){return Promise.all(tasks);},build,update,setDoor(id,v){const d=doors.get(id);if(d)d.target=v?1:0;},
   setPower(id,v){const d=controls.get(id);if(d)d.powered=!!v;},breach(v){targetPower=v;},
-  markDone(id,v=true){const d=controls.get(id);if(d)d.done=!!v;},
+  markDone(id,v=true){futureDisplays?.remember(id,v);const d=controls.get(id);if(d)d.done=!!v;},
   setAvailable(list){const set=new Set(list);for(const [id,d]of controls)d.available=set.has(id);},
   blockingDoors:()=>[...doors].filter(([,d])=>(d.h+.36)*d.open<2).map(([id])=>id),
   shadowSignature:()=>String(lastRegion)+':'+Array.from(doors.values(),d=>Math.round(d.open*24)).join(','),
-  stats:()=>({independent:true,sequences:SEQUENCES.length,regions:regions.size,pieces,triangles:Math.round(triangles),lightPool:pools.length,portals:portals.length,doors:Object.fromEntries([...doors].map(([k,v])=>[k,v.open]))})};
+  stats:()=>({displays:futureDisplays?.stats(),independent:true,sequences:SEQUENCES.length,regions:regions.size,pieces,triangles:Math.round(triangles),lightPool:pools.length,portals:portals.length,doors:Object.fromEntries([...doors].map(([k,v])=>[k,v.open]))})};
 }

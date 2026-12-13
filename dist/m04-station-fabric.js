@@ -124,9 +124,7 @@ export function buildStationFabric({T,M,masonry,pink,enamel,low,b,pipe,light,reg
   for(const X of [-87,-45])pipe(M.iron,[X,9.84,Z],[X+(X<-65?-3:3),7.07,Z],.16);
  }
  select('atelier');
- plate('atelier',4,52,3.56,25.72,3.0,.99,Math.PI);
  select('relais-est');
- plate('relais-est',5,91.70,2.56,26.30,2.48,.81,-halfTurn);
  // Oil-level sight glass, flange, gauge and sample cock on the real transformer.
  for(const Y of [.67,1.60])pipe(M.steel,[85.35,Y,36.64],[84.99,Y,36.64],.10);
  pipe(M.black,[85.03,.68,36.64],[85.03,1.62,36.64],.088);
@@ -179,7 +177,6 @@ export function buildStationFabric({T,M,masonry,pink,enamel,low,b,pipe,light,reg
   b(M.steel,x,11.36,-90.0,1.12,.13,.11);
  }
  select('archive');
- plate('archive',9,0,1.77,-78.69,2.98,.98);
  // Wall-mounted service records leave both approaches to the console free.
  for(const side of [-1,1]){
   const X=side*3.69,Z=-78.79;

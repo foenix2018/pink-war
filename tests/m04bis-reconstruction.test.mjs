@@ -14,7 +14,7 @@ test('ten rebuilt sectors are loaded by the sole canonical chapter 4 entry',()=>
  assert.match(source('niveau4.js'),/m04bis-art\.js/);
  assert.doesNotMatch(source('niveau4.js'),/['"]\.\/m04-art\.js/);
  assert.notDeepEqual(L.START,Canon.START);
- assert.match(source('m04bis-art.js'),/terminal-pink\.glb/);
+ assert.match(source('m04bis-art.js'),/m04-future-displays\.js/);
 });
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}};
 function setup(hero){

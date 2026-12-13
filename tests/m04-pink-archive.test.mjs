@@ -15,7 +15,7 @@ test('console interaction and footwell stay clear while the desk plate and drawe
  assert.equal(game.blocked({x:0,y:1.55,z:-74.62},{x:0,y:1.55,z:-75.6}),false);
  const check=(x,y)=>traceShotCollider({x,y,z:-75},{x,y,z:-79},desk);
  assert.equal(check(0,.52),null);
- assert.ok(check(0,.94)); assert.ok(check(-1.11,.5)); assert.ok(check(0,1.55));
+ assert.ok(check(0,.94)); assert.ok(check(-1.11,.5)); assert.ok(check(.23,1.23)); assert.equal(check(0,1.62),null);
 });
 test('single task light aims at the folio and is inactive outside the archive',()=>{
  const parent=new T.Group(),fx=mountArchiveWorkLight(T,parent);

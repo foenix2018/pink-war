@@ -1,3 +1,4 @@
+import {janusDisplayMounts} from './m04-future-displays.js';
 import {archiveDeskShotParts} from './m04-pink-archive.js';
 import {westContainmentRoofPanels,PORTICO_CUBBIES,PORTICO_LANTERN_TRIMMERS} from './m04-portico-skylight.js';
 import {ringWorkstationCollisions} from './m04-ring-workstations.js';
@@ -63,6 +64,7 @@ export const CONTAINMENT_ROOF=Object.freeze([
  ...[[34.5,-69,25.5,26],[0,-47,9,4],[0,-86,9,9]].map(([x,z,hx,hz])=>prop('containment-roof',x,z,hx,hz,.34,{y:18.28}))
 ]);
 const add=[
+ ...janusDisplayMounts(),
  // Side equipment stays out of the apron crossing and the 4m inspection threshold.
  prop('quay-med-trolley',14.75,81.04,.55,.72,1.12),prop('quay-med-trolley',-19.85,77.21,.55,.72,1.12),
  prop('quay-breakers',21.6,75.12,.78,.36,1.90),prop('quay-breakers',-16.5,75.00,.78,.36,1.90),
@@ -108,5 +110,5 @@ const add=[
 // The mission keeps documented landmarks, gates, and reach distances. The art starts from
 // an empty scene and is not an import or a layer of the original environment.
 export function buildCollisions(options={}){
- return [...Canon.buildCollisions(options).filter(o=>!o.id?.startsWith('s4-') && !['forklift','batteries'].includes(o.kind)).map(o=>o.kind==='rack'?{...o,height:5.35}:o.kind==='console'?{...o,shotBounds:{...o,height:1.88},shotParts:archiveDeskShotParts()}:o),...add];
+ return [...Canon.buildCollisions(options).filter(o=>!o.id?.startsWith('s4-') && !['forklift','batteries'].includes(o.kind)).map(o=>o.kind==='rack'?{...o,height:5.35}:o.kind==='console'?{...o,shotBounds:{...o,height:1.56},shotParts:archiveDeskShotParts()}:o),...add];
 }
