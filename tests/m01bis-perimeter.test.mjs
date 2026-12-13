@@ -45,5 +45,7 @@ test('les quatre tours ont leurs fondations et les murs laissent les deux accès
   moveStation(p,x-p.x,z-p.z,true,true,true,true,true);
   assert.ok(Math.hypot(p.x-x,p.z-z)<.15,JSON.stringify(p));
  }
+ assert.equal(canOccupy(44.50,-76.81,.29,true,true,true,true,true),false);
+ assert.equal(canOccupy(19.25,-76.82,.29,true,true,true,true,true),false);
  assert.equal(canOccupy(52.62,-87.32,.29,true,true,true,true,false),false);
 });
