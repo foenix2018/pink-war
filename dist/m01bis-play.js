@@ -43,7 +43,7 @@ import {m01StickMotion,createM01PadSprint,M01_GAMEPAD} from './m01-gamepad.js';
 import {readM01Checkpoint,readM01ExtensionCheckpoint} from './checkpoint-index.js';
 import {migrateM01ToRebuilt,chapterOneNext} from './m01bis-integration.js?v=campagne-1';
 import {finishGreenhouse} from "./m01bis-greenhouse-finish.js?v=surface-1";
-import {attachGreenhouseSun,M01_MORNING_LIGHT} from './m01bis-greenhouse-sun.js';
+import {attachGreenhouseSun,M01_MORNING_LIGHT} from './m01bis-greenhouse-sun.js?v=diffusion';
 import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {attachA3Floor,attachArchiveRampFloor} from './m01bis-a3-floor.js?v=porche-2';
@@ -827,7 +827,7 @@ async function boot(){
     $('status').textContent='Archives indisponibles : recharge la page pour réessayer.';
   });
  }
- let greenhouseTask=null;
+ let greenhouseTask=null,greenhouseSun=null;
  function loadGreenhouse(){
   return greenhouseTask??=(async()=>{
    const {scene:building}=await loader.loadAsync('./assets/m01bis/grande-serre.glb?v=revision-2');
@@ -838,7 +838,7 @@ async function boot(){
    });
    if(!greenhouseLeaves.length||!liftLeaves.length||!liftDeck.length)throw Error('Éléments cinématiques du monte-charge manquants');
    const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});finishGreenhouse(T,building,{low:profile.artQuality==='low'});attachGreenhouseEntrance(T,building,liveOptions);
-   attachGreenhouseSun(T,building,{low:profile.artQuality==='low'});
+   greenhouseSun=attachGreenhouseSun(T,building,{low:profile.artQuality==='low'});
    liftDetails=attachGreenhouseLiftDetails(T,building,liveOptions);liftDeck.push([liftDetails.cabin,liftDetails.cabin.position.y]);
    await Promise.all([materials.ready,patina]);
    attachM01LivedIn(T,building,'greenhouse',liveOptions);
@@ -1046,6 +1046,7 @@ async function boot(){
  function draw(){
    if(pending)return;
    updateShadows();
+   if(greenhouseModel?.visible)greenhouseSun?.update(camera);
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){pending=true;r.catch(fail).finally(()=>{pending=false;});}
  }
@@ -1227,7 +1228,7 @@ async function boot(){
   interact, defense:()=>fightRuntime(), capture(eye,target,{edges=true}={}){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
    sectorLighting(eye[2],eye[0],target[2]>eye[2],target[0]<eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2,eye[0]>110&&eye[2]>-65.34);camera.position.set(...eye);camera.lookAt(...target);const groups=[];if(!edges)scene.traverse(o=>{if(o.name.startsWith('Limites construites /')&&o.visible){o.visible=false;groups.push(o);}});
-   try{renderer.render(scene,camera);return canvas.toDataURL('image/png');}finally{for(const o of groups)o.visible=true;}
+   try{if(greenhouseModel?.visible)greenhouseSun?.update(camera);renderer.render(scene,camera);return canvas.toDataURL('image/png');}finally{for(const o of groups)o.visible=true;}
   }
  };
  queueFrame();

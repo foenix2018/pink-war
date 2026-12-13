@@ -34,9 +34,20 @@ test('mobile beam and receiver are just two depth-tested passes, without new lig
   assert.equal(art.group.children.length,2);
   for(const m of art.group.children){
    assert.ok(m.isMesh&&m.material.depthTest&&!m.material.depthWrite);
-   assert.ok(!m.castShadow&&m.material.map.isDataTexture);
-   assert.ok(m.geometry.attributes.position.count<=36);
+   assert.ok(!m.castShadow&&m.material.forceSinglePass);
+   assert.ok(m.geometry.attributes.position.count<=10000);
   }
+  const [floor,air]=art.group.children;
+  assert.ok(floor.material.map.isDataTexture&&!air.material.map);
+  assert.equal(floor.material.blendSrc,T.DstColorFactor);
+  assert.equal(air.geometry.attributes.color.itemSize,4);
+  const camera=new T.PerspectiveCamera(),geometries=new Set();
+  for(const eye of [[118,8,-33],[130,4,-33],[116,4,-24]]){
+   camera.position.set(...eye);art.update(camera);
+   geometries.add(air.geometry);
+   assert.ok(air.material.opacity>0&&air.material.opacity<.12);
+  }
+  assert.ok(geometries.size>=2,'sample stack follows the real point of view');
   art.dispose();assert.equal(scene.children.length,0);
  }
 });
