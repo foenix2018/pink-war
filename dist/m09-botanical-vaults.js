@@ -1,3 +1,4 @@
+import {gardenLeafGeometry,gardenLeafMaps,gardenTwigGeometry} from './m09-leaf-surface.js';
 import {Assembly,limb,matrix} from './geo.js';
 import {DATA,linkEnds,linkPoint} from './m09-layout.js';
 import {CULTURE_FITTINGS,CULTURE_TUBES} from './m09-botanical-plan.js';
@@ -55,55 +56,63 @@ export function createM09BotanicalVaults(T,parent,{low=false}={}){
  };
  const frame=mat(0x536960,.45,.61),web=mat(0x243b36,.64,.31),metal=mat(0x8f9c82,.50,.53);
  const vessel=mat(0x7d8f6e,.77,.15),soil=mat(0x2d3727,.94);
- const greens=[0x376f33,0x67963c,0x8ea744,0x2f624b].map(c=>mat(c,.80,.02,{side:T.DoubleSide}));
- const flowers=[0xc9598f,0xeb719d,0xcaaa62].map(c=>mat(c,.76,.01,{side:T.DoubleSide,emissive:c,emissiveIntensity:.13}));
+ const foliage=gardenLeafMaps(T,{low});
+ const greens=[0x416f3c,0x6a913e,0x91a158,0x346958].map((c,i)=>mat(c,.62+i*.036,0,{
+  side:T.DoubleSide,map:foliage.map,normalMap:foliage.normalMap,normalScale:new T.Vector2(.29,.29),
+  emissive:c,emissiveIntensity:.082
+ }));
+ const flowers=[0xbf5481,0xe29aa9,0xc6a271].map(c=>mat(c,.78,0,{side:T.DoubleSide,emissive:c,emissiveIntensity:.045}));
+ const pollen=mat(0xc39554,.85),shoot=mat(0x596643,.81,0,{side:T.DoubleSide}),vein=mat(0x87945a,.72);
  const glass=mat(0x9de2bb,.21,.08,{transparent:true,opacity:.26,depthWrite:false,forceSinglePass:true,side:T.DoubleSide});
  const grow=new T.MeshBasicMaterial({color:0xb0de78,toneMapped:false});materials.push(grow);
  const accent=new T.MeshBasicMaterial({color:0xf06eac,toneMapped:false});materials.push(accent);
  const rnd=random(9317),owned=[];
- let leaves=0,vines=0,capsules=0,canopies=0;
+ let leaves=0,vines=0,capsules=0,canopies=0,blooms=0;
  const geom=(bucket,g,m,transform=null)=>{
   bucket.add(g,m,transform,false);g.dispose();
  };
  const bar=(bucket,ma,a,b,r,r2=r)=>geom(bucket,limb(a,b,r,r2,low?5:7),ma);
+ const twig=(bucket,a,b,r,r2)=>geom(bucket,gardenTwigGeometry(T,a,b,r,r2),shoot);
  const poly=(bucket,ma,points)=>geom(bucket,facet(T,points),ma);
  const cyl=(bucket,m,pos,r,h)=>{
   geom(bucket,new T.CylinderGeometry(r,r*1.04,h,low?9:14),m,matrix(pos));
  };
- function leaf(bucket,a,b,w,m,roll=0){
-  const v=new T.Vector3().fromArray(b).sub(new T.Vector3().fromArray(a));
-  const cross=new T.Vector3(v.z,.16*Math.sin(roll),-v.x).normalize().multiplyScalar(w);
-  if(w>.17){
-   const q=mix(a,b,.29),r=mix(a,b,.66);
-   q[1]+=.080;r[1]+=.15;
-   const side=(o,f,drop)=>o.map((v,i)=>v+cross.getComponent(i)*f-(i===1?drop:0));
-   const points=[a,side(q,.73,.067),q,side(q,-.73,.062),side(r,.98,.12),r,side(r,-.98,.11),b];
-   geom(bucket,facet(T,points,[0,1,2,0,2,3,1,4,5,1,5,2,2,5,6,2,6,3,4,7,5,5,7,6]),m);
-   if(!low&&w>.23){
-    bar(bucket,greens[2],a,q,.011,.008);bar(bucket,greens[2],q,r,.008,.004);
-   }
-  }else{
-   const mid=mix(a,b,.53);mid[1]+=.14;
-   const left=mid.map((v,i)=>v+cross.getComponent(i)*(i===1?1:.96));
-   const right=mid.map((v,i)=>v-cross.getComponent(i));
-   left[1]-=.12;right[1]-=.10;
-   poly(bucket,m,[a,left,b,mid]);poly(bucket,m,[a,mid,b,right]);
+ function leaf(bucket,a,b,w,m,roll=0,species='heart'){
+  const phase=.5+.5*Math.sin(roll*1.17);
+  geom(bucket,gardenLeafGeometry(T,a,b,w,{species,roll:Math.sin(roll)*.83,phase,low}),m);
+  if(!low&&w>.26&&species!=='petal'){
+   const mid=mix(a,b,.45),tip=mix(a,b,.77);mid[1]+=.083;tip[1]+=.045;
+   bar(bucket,vein,a,mid,.007,.004);bar(bucket,vein,mid,tip,.004,.002);
   }
   leaves++;
-
  }
- function plant(bucket,x,y,z,h,flower=false){
-  const twist=rnd()*TAU,end=[x+.22*Math.cos(twist),y+h,z+.22*Math.sin(twist)];
-  bar(bucket,web,[x,y,z],end,.032,.012);
-  for(let j=0;j<(low?4:6);j++){
-   const a=j*2.39996+twist,o=mix([x,y,z],end,.29+j*.10), r=(h*.29+.27)*(1-j*.07);
-   const b=[o[0]+Math.cos(a)*r,o[1]+.17+rnd()*.24,o[2]+Math.sin(a)*r];
-   leaf(bucket,o,b,.11+rnd()*.12,greens[(j+Math.floor(twist))%greens.length],a);
+ function flowerHead(bucket,o,r,twist){
+  const tone=flowers[Math.round(twist*10)%flowers.length];
+  const center=[o[0],o[1]+r*.10,o[2]];
+  const n=low?4:5;
+  for(let j=0;j<n;j++){
+   const a=j*TAU/n+twist;
+   const rand=.86+.11*Math.sin(2.4*j+twist),rr=r*rand;
+   leaf(bucket,center,[o[0]+Math.cos(a)*rr,o[1]+rr*.27,o[2]+Math.sin(a)*rr],rr*.48,tone,a,'petal');
   }
-  if(flower)for(let j=0;j<5;j++){
-   const a=j*TAU/5+twist;
-   leaf(bucket,end,[end[0]+Math.cos(a)*.24,end[1]+.13,end[2]+Math.sin(a)*.24],.13,flowers[j%flowers.length],a);
+  geom(bucket,low?new T.TetrahedronGeometry(r*.17):new T.SphereGeometry(r*.17,8,4),pollen,matrix([o[0],o[1]+r*.21,o[2]]));
+  blooms++;
+ }
+ function plant(bucket,x,y,z,h,flower=false,covered=false){
+  const twist=rnd()*TAU,base=[x,y,z];
+  const drift=covered?h*.13:Math.min(.24,h*.28);
+  const mid=[x+drift*Math.cos(twist-.42),y+h*.57,z+drift*Math.sin(twist-.42)];
+  const end=[x+drift*Math.cos(twist),y+h,z+drift*Math.sin(twist)];
+  const thick=Math.min(.026,h*.055);
+  twig(bucket,base,mid,thick,thick*.69);twig(bucket,mid,end,thick*.69,thick*.32);
+  for(let j=0;j<(low?3:5);j++){
+   const a=j*2.39996+twist,t=.26+j*(low?.207:.121),o=t<.57?mix(base,mid,t/.57):mix(mid,end,(t-.57)/.43);
+   const r=(covered?Math.min(.42,h*.51):h*.36+.19)*(1-j*.081);
+   const b=[o[0]+Math.cos(a)*r,o[1]+r*(.15+.30*rnd()),o[2]+Math.sin(a)*r];
+   const start=low?o:mix(o,b,.17);if(!low)twig(bucket,o,start,thick*.47,thick*.31);
+   leaf(bucket,start,b,r*(.27+.11*rnd()),greens[(j+Math.floor(twist))%greens.length],a,j%3===0?'lance':'heart');
   }
+  if(flower)flowerHead(bucket,end,covered?Math.min(.103,h*.22):.14+Math.min(.07,h*.11),twist);
  }
  for(const p of DATA.platforms.filter(x=>['research','pavilion'].includes(x.id))){
   const batch=new Assembly(),vitrine=new Assembly(),steps=low?20:32;
@@ -139,7 +148,7 @@ export function createM09BotanicalVaults(T,parent,{low=false}={}){
      cyl(vitrine,glass,[x,Y+.245,z],r,h);
      cyl(batch,metal,[x,Y+.465,z],r+.025,.07);
      bar(batch,grow,[x-.09,Y+.12,z],[x+.069,Y+.40,z],.024);
-     plant(batch,x,Y+.07,z,.26,j%3===0);capsules++;
+     plant(batch,x,Y+.07,z,.26,j%3===0,true);capsules++;
     }
     for(const t of CULTURE_TUBES.filter(t=>t.z===o.z-.22)){
      const {x,z,radius:r,height:h}=t,y=o.y+t.bottom;
@@ -151,7 +160,7 @@ export function createM09BotanicalVaults(T,parent,{low=false}={}){
       bar(batch,metal,[x+side*r*.97,y+.085,z],[x+side*r*.97,y+h,z],.042);
       bar(batch,grow,[x+side*r*.50,y+.24,z+.10],[x+side*r*.50,y+h-.20,z+.10],.021);
      }
-     plant(batch,x,y+.19,z,h*.75,t.side===1);capsules++;
+     plant(batch,x,y+.19,z,h*.71,t.side===1,true);capsules++;
     }
    } else{
     for(let j=0;j<14;j++){
@@ -184,13 +193,20 @@ export function createM09BotanicalVaults(T,parent,{low=false}={}){
     plant(batch,lead[0],lead[1]+.014,lead[2],.59+rnd()*.68,j%3===0);
     if(j%2===0)plant(batch,B[0],B[1]+.018,B[2],.38+rnd()*.62,j%4===0);
     if(j%2===0||p.id==='pavilion'){
-     let from=A;const fall=1.15+rnd()*(p.id==='pavilion'?3.95:2.73),seed=rnd()*TAU;
+     let from=A;const fall=1.15+rnd()*(p.id==='pavilion'?3.52:2.55),seed=rnd()*TAU;
      for(let q=1;q<=5;q++){
-      const to=[A[0]+Math.sin(seed+q*.72)*.43,A[1]-fall*q/5,A[2]+Math.cos(seed+q*.61)*.52];
-      bar(batch,web,from,to,.026,.015);
-      const yaw=seed+q*2.4,r=.51+rnd()*.38;
-      leaf(batch,to,[to[0]+Math.cos(yaw)*r,to[1]-.11,to[2]+Math.sin(yaw)*r],.24+rnd()*.08,greens[q%greens.length],yaw);
-      if(q%2===0&&p.id==='pavilion')leaf(batch,to,[to[0]-Math.cos(yaw)*r,to[1]-.29,to[2]-Math.sin(yaw)*r],.12,flowers[(i+q)%3],yaw);
+      const u=q/5,amplitude=.19+.29*u;
+      const to=[A[0]+(Math.sin(seed+q*.69)-Math.sin(seed))*amplitude,A[1]-fall*u,A[2]+(Math.cos(seed+q*.81)-Math.cos(seed))*amplitude];
+      twig(batch,from,to,.026*(1-u*.61),.022*(1-u*.66));
+      const yaw=seed+q*2.39996,r=(.49+rnd()*.41)*(1-u*.37);
+      const petiole=low?to:[to[0]+Math.cos(yaw)*r*.23,to[1]-.06,to[2]+Math.sin(yaw)*r*.23];
+      if(!low)twig(batch,to,petiole,.013,.008);
+      leaf(batch,petiole,[to[0]+Math.cos(yaw)*r,to[1]-r*.38,to[2]+Math.sin(yaw)*r],r*(.31+.084*rnd()),greens[(q+i)%greens.length],yaw,q%3?'heart':'lance');
+      if(!low&&q%2===0&&p.id==='pavilion'){
+       const side=yaw+2.56,end=[to[0]+Math.cos(side)*r*.51,to[1]-.15,to[2]+Math.sin(side)*r*.51];
+       leaf(batch,to,end,r*.17,greens[(q+i+1)%greens.length],side,'lance');
+       if(j%5===0)flowerHead(batch,end,.11,seed+i);
+      }
       from=to;
      }
      vines++;
@@ -225,8 +241,8 @@ export function createM09BotanicalVaults(T,parent,{low=false}={}){
     const u=t+(j-3)*.008,H=3.63-.23*Math.sin(j), w=s*(4.27+j*.105);
     const a=P(u,w,H),b=P(u-.011,w+Math.sin(j)*.42,H-1.11-(j%3)*.38);
     bar(area,web,a,b,.027,.014);
-    for(let k=1;k<=4;k++){
-     const v=mix(a,b,k/4),yaw=k*2.39+i,r=.36+rnd()*.23;
+    for(let k=1;k<=(low?3:4);k++){
+     const v=mix(a,b,k/(low?3:4)),yaw=k*2.39+i,r=.36+rnd()*.23;
      leaf(area,v,[v[0]+Math.cos(yaw)*r,v[1]-.08,v[2]+Math.sin(yaw)*r],.164,greens[k%4],yaw);
     }
     vines++;
@@ -242,7 +258,7 @@ export function createM09BotanicalVaults(T,parent,{low=false}={}){
  for(const mesh of area.build(root)){mesh.name='Jardins suspendus / arches de passerelle';mesh.userData.noWorldShadow=true;owned.push(mesh);}
  for(const it of area.items)it.geometry.dispose();
  return {
-  stats:()=>({beds:CULTURE_FITTINGS.length,canopies,capsules,leaves,vines,bridgeArches,batches:owned.length,triangles:owned.reduce((n,m)=>n+m.geometry.attributes.position.count/3,0)}),
-  dispose(){root.removeFromParent();for(const mesh of owned)mesh.geometry.dispose();for(const m of materials)m.dispose();},
+  stats:()=>({beds:CULTURE_FITTINGS.length,canopies,capsules,leaves,vines,blooms,bridgeArches,batches:owned.length,triangles:owned.reduce((n,m)=>n+m.geometry.attributes.position.count/3,0)}),
+  dispose(){root.removeFromParent();for(const mesh of owned)mesh.geometry.dispose();for(const m of materials)m.dispose();foliage.dispose();},
  };
 }
