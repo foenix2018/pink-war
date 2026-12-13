@@ -54,6 +54,8 @@
       "chapter": 2,
       "state": "expansion-validated-locally-device-review-pending",
       "evidence": [
+        "docs/pink-wars/n02-poste-radio-epars.md",
+        "tests/m02bis-radio.test.mjs",
         "docs/pink-wars/n02-dispensaire-epars.md",
         "tests/m02bis-arrival.test.mjs",
         "tests/m02-transit-side-shafts.test.mjs",

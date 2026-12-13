@@ -296,7 +296,8 @@ const hall=point(0xf8e2ce,42,10,20.6,2.69,92.02);
 const clinic=point(0xddece4,20,10.5,20,2.47,85.10);
 const wardLight=point(0xccede4,16,6.7,17.22,2.87,85.48);
 const registerLight=point(0xffe6bc,4.0,2.8,22.28,1.235,83.57);
-const radioGlow=point(0xfaa965,25,9,33.2,2.25,85.94);
+const radioGlow=point(0xedbc92,21,8.5,33.2,2.10,85.94);
+const radioBay=point(0xd1e8d9,14,5.6,29.52,2.183,87.44);
 const radioScreen=point(0xfce6be,31,5.1,32.07,2.38,81.29);
 const marketWarm=point(0xf0af6c,118,22,-19,4.11,87);
 const marketPink=point(0xe782b7,110,19,-3.3,4.54,94.1);
@@ -328,9 +329,10 @@ function lighting(x,z){
  hall.visible=x<29&&z>85;
  clinic.visible=x<28&&z<94;
  wardLight.visible=registerLight.visible=x>11.8&&x<28.4&&z>79.7&&z<91.7;
- radioGlow.visible=radioReady&&x>28&&z<91.8;
+ radioGlow.visible=radioReady&&x>28&&x<40.25&&z>79.7&&z<91.8;
  radioScreen.visible=radioGlow.visible&&stage>=5&&z<86.6;
- if(radioGlow.visible)radioGlow.intensity=stage>=5?25:16;
+ radioBay.visible=radioGlow.visible&&z>83.6;
+ if(radioGlow.visible)radioGlow.intensity=stage>=5?21:15;
  if(radioScreen.visible)radioScreen.intensity=stage>=6?31:16;
  marketWarm.visible=marketReady&&x<2&&z>=78.05;
  marketPink.visible=marketReady&&x<15&&z>=78.05;
@@ -412,7 +414,7 @@ async function boot(){
  const hitFeedback=official?createHitFeedback(T,camera,{shieldCue:true}):null;
  const range=official?createStationRange(T,()=>geometryRoots):null;
  let openRangeGame=null,shots=0,impacts=0;
- const kinematic=[],radioSas=[],plug=[],screens=[],frequency=[],benchLight=[],marketEntry=[],marketExitMesh=[];
+ const kinematic=[],radioSas=[],plug=[],screens=[],frequency=[],benchLight=[],chargeLights=[],marketEntry=[],marketExitMesh=[];
  model.traverse(o=>{if(o.name.startsWith('MarketEntry_'))marketEntry.push([o,o.position.y]);if(o.name.startsWith('LiftLeaf_'))kinematic.push([o,o.position.y]);if(o.name.startsWith('RadioSas_'))radioSas.push([o,o.position.y]);});
  if(!kinematic.length)throw Error('Vantail du monte-charge introuvable');
  const materials=attachM01bisMaterials(T,model,{low:profile.artQuality==='low'});attachWestPatina(T,model);
@@ -429,15 +431,16 @@ async function boot(){
   for(const [m,e] of screens)m.emissiveIntensity=e*level;
   for(const [m,e] of benchLight)m.emissiveIntensity=e*work;
   for(const n of frequency)n.visible=station;
+  for(const [m,e] of chargeLights)m.emissiveIntensity=e*(stage>=5?Math.max(0,Math.min(1,(t-.82)/.17)):0);
   radioTail?.update(t);
  }
  function loadRadio(){
   return radioTask??=(async()=>{
-   const {scene:room}=await loader.loadAsync('./assets/m02bis/poste-radio.glb?v=atelier-radio-1');
+   const {scene:room}=await loader.loadAsync('./assets/m02bis/poste-radio.glb?v=berceau-radio-1');
    room.traverse(o=>{
     if(o.name.startsWith('Plug02_'))plug.push([o,o.position.x]);
     if(o.name.startsWith('RadioSignal02_'))frequency.push(o);
-    const targets=o.name.startsWith('RadioEcrans02_')?screens:o.name.startsWith('RadioTravail02_')?benchLight:null;
+    const targets=o.name.startsWith('RadioEcrans02_')?screens:o.name.startsWith('RadioTravail02_')?benchLight:o.name.startsWith('RadioCharge02_')?chargeLights:null;
     if(targets)o.traverse(f=>{if(f.isMesh&&f.material.emissive?.getHex()!==0&&f.material.emissiveIntensity>0&&!targets.some(q=>q[0]===f.material))targets.push([f.material,f.material.emissiveIntensity]);});
    });
    if(!radioSas.length||!plug.length||!screens.length)throw Error('Éléments cinématiques radio absents');
@@ -905,7 +908,7 @@ async function boot(){
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
   combatView:()=>({visible:fpsView?.gun.visible,ammo:hudGame()?.ammo[hudGame()?.weaponIndex],aim:fpsView?.aimBlend,shots,impacts,lock:targetLock?.target?.id??null,kit:hudGame()?.suitStats?.level,aimInput:fpsAim,paused:!!pauseDialog?.open}),
   targets:()=>hudGame()?.enemies.map(e=>({id:e.id,x:e.x,z:e.z,y:e.elevation,hp:e.hp}))||[],
-  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
+  snapshot:()=>({ready,stage,hero,view:screenView,rig:!!rig,crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,radioCharge:chargeLights.some(([m])=>m.emissiveIntensity>.5),marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
    arcPhase:encounter?.game.arc.phase??'idle',arcShots:encounter?.game.arc.shots??0,arcVisual:arcFX?.stats().shots??0,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   ...(!official?{move(x,z){move(p,x-p.x,z-p.z,gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady,transitReady,transitGate>.98,towerReady,towerGate>.98,vaultReady&&vaultGate>.98,dockReady);next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,
