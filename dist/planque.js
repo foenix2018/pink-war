@@ -31,7 +31,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=ouverture-2';
+import {loadHideoutArt} from './hideout-art.js?v=vie-3';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-versant-v1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-versant-v1';
@@ -54,7 +54,7 @@ import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js'
 import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
-import {createCivilHero} from './lylu-civil-hideout.js?v=civil-mocap-2';
+import {createCivilHero} from './lylu-civil-hideout.js?v=civil-mocap-3';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1';
 import {drawGymActivity} from './hideout-gym-equipment.js';
@@ -162,7 +162,7 @@ function refreshExteriorSky(){
 const INTERIOR_BACKGROUND=new T.Color(0x10121d);
 function environment(){
  scene.background=INTERIOR_BACKGROUND;
- const env=document.createElement('canvas');env.width=512;env.height=256;const e=env.getContext('2d');e.fillStyle='#243245';e.fillRect(0,0,512,256);e.fillStyle='#c2b6c7';e.fillRect(0,15,512,40);e.fillStyle='#b28b6e';e.fillRect(70,75,90,40);e.fillStyle='#89a7b6';e.fillRect(335,75,75,40);const tex=new T.CanvasTexture(env);tex.colorSpace=T.SRGBColorSpace;tex.mapping=T.EquirectangularReflectionMapping;scene.environment=tex;scene.environmentIntensity=.65;
+ const env=document.createElement('canvas');env.width=512;env.height=256;const e=env.getContext('2d');e.fillStyle='#243245';e.fillRect(0,0,512,256);e.fillStyle='#c2b6c7';e.fillRect(0,15,512,40);e.fillStyle='#b28b6e';e.fillRect(70,75,90,40);e.fillStyle='#89a7b6';e.fillRect(335,75,75,40);const tex=new T.CanvasTexture(env);tex.colorSpace=T.SRGBColorSpace;tex.mapping=T.EquirectangularReflectionMapping;scene.environment=tex;scene.environmentIntensity=.49;
 }
 async function boot(){
  try{
@@ -193,9 +193,10 @@ async function boot(){
    if(!mapsWarmed&&!safeRefuge&&firstFrameDone&&moving){mapsWarmed=true;syncRefugeShadows();}
    if(vr?.active||!sun.castShadow||renderer.frameBudget?.stats?.().shadowsSuppressed)return;
    const transfer=armorTransferBusy(),player=game?.player;
-   // One small cached atlas follows the active part of the refuge on iOS.
-   const local=player&&['visit','third','portrait','fps'].includes(view);
-   const x=local?4*Math.round(player.x/4):0,y=local?2*Math.round(player.elevation/2):0,z=local?4*Math.round(player.z/4):0;
+   // Move the existing shadow camera in 4 m steps. Keep the light direction
+   // constant when going from the apartment to the garden or service deck.
+   const local=player&&view!=='overview';
+   const x=local?4*Math.round((view==='drone'?drone.position.x:player.x)/4):0,y=local?2*Math.round((view==='drone'?drone.position.y-1.6:player.elevation)/2):0,z=local?4*Math.round((view==='drone'?drone.position.z:player.z)/4):0;
    const key=[view,Number(civilMode),armorLevel,Number(transfer),x,y,z].join(':');
    const now=performance.now();
    if(now-lastShadowScan>1200){applyWorldShadows(scene);lastShadowScan=now;}
@@ -210,7 +211,7 @@ async function boot(){
    syncRefugeShadows();
   });
   window.addEventListener('pagehide',e=>{if(!e.persisted)unwatchShadows();});
-  for(const [color,x,z,intensity]of [[0xffc48e,-7,-7,40],[0xaad9e4,7,-2,30]]){const light=new T.PointLight(color,intensity,18,2);light.position.set(x,3,z);scene.add(light);}
+  for(const [color,x,z,intensity]of [[0xffb978,-7,-7,12],[0xaad9e4,7,-2,22]]){const light=new T.PointLight(color,intensity,18,2);light.position.set(x,3,z);scene.add(light);}
   if(lylu){
    portraitFill=new T.DirectionalLight(0xeaf0ff,1.8);
    portraitFill.name='Éclairage du portrait LYLU';
@@ -1010,6 +1011,7 @@ function stopTraining(completed=false){
  fitnessProps?.updateActivity(characterId,profile.fitness,null,0);$('fitness-hud').hidden=true;
 }
 function refugeFootGround(x,z,y){return game.footGroundHeight(x,z,y);}
+const droneObserver={x:0,z:0,elevation:0};
 function update(dt){
  const control=pads.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
  const sprint=control.sprint||touchAnalogSprint(touch.x,touch.z);
@@ -1021,7 +1023,9 @@ function update(dt){
   drone.position.z=clamp(drone.position.z+speed*(-Math.sin(yaw)*dx+Math.cos(yaw)*dz),-27,114);
   drone.position.y=clamp(drone.position.y+speed*clamp(lift,-1,1),-13,45);
   drone.rotation.y-=control.lookX*dt;drone.rotation.x=clamp(drone.rotation.x-control.lookY*dt,-1.47,1.35);
-  $('action').hidden=true;art.updateEnhancements?.(clock,null,profile.completed);return;
+  droneObserver.x=drone.position.x;droneObserver.z=drone.position.z;
+  droneObserver.elevation=drone.position.y< -5?-9.2:drone.position.y<-.32?-4.6:0;
+  $('action').hidden=true;art.updateEnhancements?.(clock,droneObserver,profile.completed);return;
  }
  if(paused){updatePlayerCamera();if(control.pause)resumeHideout();return;}
  if(control.pause){if(opened)closePanel();else pauseHideout();return;}

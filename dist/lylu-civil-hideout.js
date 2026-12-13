@@ -149,7 +149,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    if(campaignBlend<.001)campaignBlend=0;
    if(campaignBlend>.999)campaignBlend=1;
    mixer.update(step);
-   if((useCampaign||mocap)&&visible&&source===motionRig&&followCampaign)motionRig.update(time,step,{position,yaw,velocity,ground,moving,sprint,crouched});
+   if(motionRig&&(useCampaign||mocap)&&visible&&source===motionRig&&followCampaign)motionRig.update(time,step,{position,yaw,velocity,ground,moving,sprint,crouched});
    if(visible&&campaignBlend)applySource(campaignBlend);
    if(useCampaign&&visible&&position){
      // Campaign soles belong to armoured boots. Correct the civil shoes'

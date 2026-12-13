@@ -33,6 +33,32 @@ export function createHideoutDoorState(layout){
  return{states,colliders,update,snapshot:()=>states.map(d=>({id:d.id,name:d.name,open:d.open,hold:d.hold})),open(id){const d=states.find(d=>d.id===id);if(d)d.hold=3;}};
 }
 
+// Planar projection on the existing sliding panes. The ceramic frit stays
+// bonded to the glass as the shared door instances retract in either axis.
+function frittedGlass(geometry,material){
+ const width=128,height=256,data=new Uint8Array(width*height*4);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const u=Math.abs(x-63.5),v=Math.abs(y-127.5);
+  const grain=((x*43+y*17+x*y*9)%21)-10;
+  let value=107+Math.sin(y*.014)*48+Math.sin(.034*(x+y*.6))*9+grain;
+  if(u>59||v>121||u+v>171)value=50+grain;
+  else if(u>57||v>119||Math.abs(u+v-169)<1)value=203;
+  else if(y>=139&&y<=161)value=(x+y)%18<5?197:76;
+  else if(y===135||y===165||y===35||y===39)value=204;
+  else if(y<34&&((x+y)%8)<1)value*=.61;
+  const i=(y*width+x)*4;
+  data[i]=value*.86;data[i+1]=value*.97;data[i+2]=value*1.07;data[i+3]=255;
+ }
+ const map=new T.DataTexture(data,width,height,T.RGBAFormat);
+ map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;
+ map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true;
+ const p=geometry.getAttribute('position'),uv=new T.BufferAttribute(new Float32Array(p.count*2),2);
+ for(let i=0;i<p.count;i++)uv.setXY(i,.5+p.getX(i)/.92,.5+p.getY(i)/2.4);
+ geometry.setAttribute('uv',uv);
+ const m=material.clone();m.map=map;m.roughness=.43;m.emissiveIntensity=.047;
+ return m;
+}
+
 export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
  const state=createHideoutDoorState(layout),root=new T.Group();root.name='Portes coulissantes en verre dépoli';root.userData.blender=!!doorKit;
  const box=(size,position)=>bevelBox(...size,.012,low?1:2).applyMatrix4(matrix(position));
@@ -43,8 +69,9 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
   box([.93,.065,.075],[0,1.23,0]),box([.93,.065,.075],[0,-1.23,0])
  ]),seal=doorKit?.DoorSeal??merge([box([.018,2.4,.056],[-.46,0,0]),box([.018,2.4,.056],[.46,0,0])]),light=doorKit?.DoorLight??merge([-1,1].map(side=>new T.CylinderGeometry(.004,.004,.42,10).applyMatrix4(matrix([side*.445,.68,.047]))));
  const lightMaterial=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}),tint=new T.Color(),closedTint=new T.Color(0xff4e9d),openTint=new T.Color(0x63d7ff);
+ const pane=frittedGlass(glass,materials.get('Verre dépoli des portes'));
  const count=state.states.length*2,parts=[
-  [glass,materials.get('Verre dépoli des portes')],
+  [glass,pane],
   [frame,materials.get('Métal brossé')],
   [seal,materials.get('Cuir et joints')],
   [light,lightMaterial]
@@ -90,5 +117,5 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
  }
  const panelArt=createDoorPanelArt(T,state.states,{low});root.add(panelArt.root);
  sync();
- return{...state,root,panels:panelArt.snapshot,panelTarget:(p,yaw)=>doorPanelTarget(state.states,p,yaw),applyDoorCamera:low?sync:null,update(dt,player,options){state.update(dt,player,options);if(!low)sync();panelArt.update();},dispose(){root.removeFromParent();panelArt.dispose();for(const mesh of [...parts,...handles]){mesh.dispose();mesh.geometry.dispose();}lightMaterial.dispose();}};
+ return{...state,root,panels:panelArt.snapshot,panelTarget:(p,yaw)=>doorPanelTarget(state.states,p,yaw),applyDoorCamera:low?sync:null,update(dt,player,options){state.update(dt,player,options);if(!low)sync();panelArt.update();},dispose(){root.removeFromParent();panelArt.dispose();for(const mesh of [...parts,...handles]){mesh.dispose();mesh.geometry.dispose();}pane.map.dispose();pane.dispose();lightMaterial.dispose();}};
 }

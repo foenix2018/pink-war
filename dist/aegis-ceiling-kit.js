@@ -38,9 +38,9 @@ function foldedChannel(T){
 }
 export function createAegisCeilingKit(T,materials,zones,{name='AEGIS / plafonds ajustés',low=false}={}){
  const root=new T.Group();root.name=name;
- const skin=(materials.get('Toiture technique')??materials.get('Acier patiné')).clone();
+ const skin=(materials.get('Toiture technique')??materials.get('Acier patiné'))?.clone()??new T.MeshStandardMaterial({color:0x202534,roughness:.72});
  skin.color.multiplyScalar(1.38);skin.metalness*=.48;
- const frame=materials.get('Cadres anthracite');
+ const frame=materials.get('Cadres anthracite')??skin;
  const zinc=materials.get('Métal brossé')??frame;
  const amber=new T.MeshBasicMaterial({color:0xffdfa9,toneMapped:false});
  const ice=new T.MeshBasicMaterial({color:0xd9efff,toneMapped:false});

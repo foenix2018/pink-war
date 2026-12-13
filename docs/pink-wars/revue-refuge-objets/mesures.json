@@ -1,0 +1,756 @@
+[
+  {
+    "id": "bureau",
+    "time": 7.0,
+    "lieu": "Bureau AEGIS",
+    "modifications": "Deux fauteuils sur roulettes, un vestiaire, des dossiers et un sac de terrain.",
+    "eye": [
+      -6,
+      -3,
+      44
+    ],
+    "target": [
+      -10,
+      -3.3,
+      49
+    ],
+    "deck": -4.6,
+    "avant": [
+      143,
+      197775
+    ],
+    "apres": [
+      145,
+      220002
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "chambre",
+    "time": 11.4,
+    "lieu": "Chambre de GHJU",
+    "modifications": "Banquette, panneau à tasseaux, badges suspendus, sac rose et dossiers.",
+    "eye": [
+      -7.65,
+      1.58,
+      -9.47
+    ],
+    "target": [
+      -5.32,
+      1.42,
+      -4.04
+    ],
+    "deck": 0,
+    "avant": [
+      1020,
+      1125856
+    ],
+    "apres": [
+      1023,
+      1141402
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "maintenance",
+    "time": 7.8,
+    "lieu": "Atelier de survie",
+    "modifications": "Pompe avec manomètre près des cuves, dévidoir et banc de contrôle.",
+    "eye": [
+      13.7,
+      -3,
+      44.2
+    ],
+    "target": [
+      15,
+      -3,
+      50
+    ],
+    "deck": -4.6,
+    "avant": [
+      139,
+      192579
+    ],
+    "apres": [
+      140,
+      198227
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "courouest",
+    "time": 11.8,
+    "lieu": "Cour ouest",
+    "modifications": "Bacs de culture étagés, irrigation, banc de repos et sac de terrain.",
+    "eye": [
+      -5,
+      -3,
+      34.1
+    ],
+    "target": [
+      -16,
+      -2.87,
+      32
+    ],
+    "deck": -4.6,
+    "avant": [
+      370,
+      349597
+    ],
+    "apres": [
+      372,
+      368737
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "archives",
+    "time": 7.4,
+    "lieu": "Archives de la Résistance",
+    "modifications": "Fichier, chariot de retours, livres et poste de classement.",
+    "eye": [
+      5.4,
+      -3,
+      44.22
+    ],
+    "target": [
+      2.6,
+      -3.26,
+      49.5
+    ],
+    "deck": -4.6,
+    "avant": [
+      173,
+      220689
+    ],
+    "apres": [
+      175,
+      241359
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "bibliotheque",
+    "time": 9.4,
+    "lieu": "Bibliothèque",
+    "modifications": "Rayonnage latéral, chariot de livres et équipement de lecture.",
+    "eye": [
+      17,
+      1.58,
+      18.3
+    ],
+    "target": [
+      15,
+      1.2,
+      22
+    ],
+    "deck": 0,
+    "avant": [
+      458,
+      414283
+    ],
+    "apres": [
+      461,
+      434471
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "ecole",
+    "time": 14.6,
+    "lieu": "École",
+    "modifications": "Pots à crayons, dossiers, sacs des élèves et fauteuil derrière le bureau.",
+    "eye": [
+      -18,
+      -3,
+      43.72
+    ],
+    "target": [
+      -20,
+      -3.2,
+      50.7
+    ],
+    "deck": -4.6,
+    "avant": [
+      145,
+      197891
+    ],
+    "apres": [
+      147,
+      220114
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "repos",
+    "time": 12.2,
+    "lieu": "Salle de repos",
+    "modifications": "Étagère de livres, chariot, sac, fleurs et plantations sur le mur du fond.",
+    "eye": [
+      -12.21,
+      -3.02,
+      30.77
+    ],
+    "target": [
+      -19.8,
+      -3.25,
+      34
+    ],
+    "deck": -4.6,
+    "avant": [
+      283,
+      295799
+    ],
+    "apres": [
+      285,
+      314935
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "provisions",
+    "time": 18.2,
+    "lieu": "Chaîne du froid",
+    "modifications": "Vitrine réfrigérée adaptée du modèle libre et garnie pour le refuge.",
+    "eye": [
+      22,
+      -3,
+      21.21
+    ],
+    "target": [
+      24.6,
+      -3.46,
+      17.33
+    ],
+    "deck": -4.6,
+    "avant": [
+      276,
+      331228
+    ],
+    "apres": [
+      260,
+      344984
+    ],
+    "revision": "30ea4900"
+  },
+  {
+    "id": "cantine",
+    "time": 13.8,
+    "lieu": "Réfectoire",
+    "modifications": "Plateaux, soupe, gourdes et provisions. Les places des résidents ont été préservées.",
+    "eye": [
+      12,
+      -3,
+      27
+    ],
+    "target": [
+      19,
+      -3.4,
+      19
+    ],
+    "deck": -4.6,
+    "avant": [
+      496,
+      485396
+    ],
+    "apres": [
+      433,
+      490978
+    ],
+    "revision": "30ea4900"
+  },
+  {
+    "id": "cuisine",
+    "time": 10.6,
+    "lieu": "Service du réfectoire",
+    "modifications": "Réserve de denrées sur le côté et nouvelle mise en place au comptoir.",
+    "eye": [
+      20,
+      -3,
+      21
+    ],
+    "target": [
+      17,
+      -3,
+      16.9
+    ],
+    "deck": -4.6,
+    "avant": [
+      746,
+      889000
+    ],
+    "apres": [
+      677,
+      760340
+    ],
+    "revision": "30ea4900"
+  },
+  {
+    "id": "clinique",
+    "time": 9.8,
+    "lieu": "Infirmerie",
+    "modifications": "Chariots de soins, linge et stock médical entre les lits et le long des parois.",
+    "eye": [
+      16,
+      1.58,
+      -4.5
+    ],
+    "target": [
+      18,
+      1.25,
+      -9.45
+    ],
+    "deck": 0,
+    "avant": [
+      154,
+      242416
+    ],
+    "apres": [
+      155,
+      250560
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "ingenierie",
+    "time": 16.6,
+    "lieu": "Ingénierie",
+    "modifications": "Postes de contrôle assis, éclairage de travail et matériel de maintenance.",
+    "eye": [
+      17,
+      1.57,
+      4.44
+    ],
+    "target": [
+      20,
+      1.2,
+      9.3
+    ],
+    "deck": 0,
+    "avant": [
+      439,
+      385098
+    ],
+    "apres": [
+      441,
+      403042
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "transmissions",
+    "time": 16.2,
+    "lieu": "Transmissions",
+    "modifications": "Étagère de matériel et dévidoir en retrait du passage vers le commandement.",
+    "eye": [
+      -18,
+      1.57,
+      6.99
+    ],
+    "target": [
+      -14.99,
+      1.2,
+      3.12
+    ],
+    "deck": 0,
+    "avant": [
+      656,
+      933143
+    ],
+    "apres": [
+      661,
+      962814
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "commandement",
+    "time": 10.2,
+    "lieu": "Commandement",
+    "modifications": "Rayonnages latéraux et chariot à proximité des postes de veille.",
+    "eye": [
+      -17,
+      1.58,
+      -4.4
+    ],
+    "target": [
+      -20,
+      1,
+      -9
+    ],
+    "deck": 0,
+    "avant": [
+      154,
+      211451
+    ],
+    "apres": [
+      155,
+      221207
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "forum",
+    "time": 14.2,
+    "lieu": "Forum",
+    "modifications": "Vêtements de secours et matériel de départ sur le côté de la salle.",
+    "eye": [
+      -10,
+      -3,
+      25
+    ],
+    "target": [
+      -17,
+      -3,
+      18
+    ],
+    "deck": -4.6,
+    "avant": [
+      418,
+      464327
+    ],
+    "apres": [
+      419,
+      470347
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "atelier",
+    "time": 13.4,
+    "lieu": "Atelier nano",
+    "modifications": "Banquette et mallettes sous le moniteur, dévidoir au pied des armoires.",
+    "eye": [
+      6.5,
+      1.62,
+      5.9
+    ],
+    "target": [
+      8.6,
+      1.15,
+      4.35
+    ],
+    "deck": 0,
+    "avant": [
+      370,
+      572075
+    ],
+    "apres": [
+      375,
+      601981
+    ],
+    "revision": "30ea4900"
+  },
+  {
+    "id": "tenues",
+    "time": 17.4,
+    "lieu": "Tenues de combat",
+    "modifications": "Portant avec vestes, cintres et bottes face aux capsules.",
+    "eye": [
+      5.94,
+      1.6,
+      -8.27
+    ],
+    "target": [
+      8,
+      1.12,
+      -4.54
+    ],
+    "deck": 0,
+    "avant": [
+      767,
+      883237
+    ],
+    "apres": [
+      772,
+      908517
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "armurerie",
+    "time": 17.8,
+    "lieu": "Armurerie privée",
+    "modifications": "Valises de transit sur rayonnage latéral, à côté des présentoirs existants.",
+    "eye": [
+      5.32,
+      1.6,
+      2.1
+    ],
+    "target": [
+      8.65,
+      1.22,
+      -2.14
+    ],
+    "deck": 0,
+    "avant": [
+      467,
+      738966
+    ],
+    "apres": [
+      471,
+      760638
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "vestiaire",
+    "time": 8.6,
+    "lieu": "Vestiaire collectif",
+    "modifications": "Vêtements suspendus, banquette, sacs et linge plié.",
+    "eye": [
+      2,
+      -7.55,
+      31
+    ],
+    "target": [
+      4,
+      -7.82,
+      24
+    ],
+    "deck": -9.2,
+    "avant": [
+      490,
+      386881
+    ],
+    "apres": [
+      494,
+      411736
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "arsenal",
+    "time": 9.0,
+    "lieu": "Armurerie collective",
+    "modifications": "Banc de contrôle et matériel de maintenance près des présentoirs.",
+    "eye": [
+      -5,
+      -7.55,
+      30
+    ],
+    "target": [
+      -7.6,
+      -7.77,
+      22
+    ],
+    "deck": -9.2,
+    "avant": [
+      428,
+      331993
+    ],
+    "apres": [
+      483,
+      487227
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "logistique",
+    "time": 8.2,
+    "lieu": "Logistique",
+    "modifications": "Réserve de denrées, matériel de circulation d’eau et boîtes de transport.",
+    "eye": [
+      14,
+      -7.55,
+      29
+    ],
+    "target": [
+      15,
+      -7.65,
+      22
+    ],
+    "deck": -9.2,
+    "avant": [
+      440,
+      339833
+    ],
+    "apres": [
+      394,
+      344901
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "sas",
+    "time": 15.0,
+    "lieu": "Accès aux missions",
+    "modifications": "Vestes, trousse de secours et paquetage à gauche du sas.",
+    "eye": [
+      22,
+      -7.55,
+      29
+    ],
+    "target": [
+      23.55,
+      -7.8,
+      21
+    ],
+    "deck": -9.2,
+    "avant": [
+      433,
+      454551
+    ],
+    "apres": [
+      435,
+      466507
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "stand",
+    "time": 17.0,
+    "lieu": "Accès au stand",
+    "modifications": "Dépôt des effets personnels, mallette de secours et banquette.",
+    "eye": [
+      -21,
+      -7.55,
+      38
+    ],
+    "target": [
+      -24.32,
+      -7.86,
+      34.4
+    ],
+    "deck": -9.2,
+    "avant": [
+      241,
+      223561
+    ],
+    "apres": [
+      242,
+      227747
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "lylu",
+    "time": 15.4,
+    "lieu": "Chambre de LYLU",
+    "modifications": "Sac bleu et linge sur le banc, patères et badges au-dessus.",
+    "eye": [
+      -7.65,
+      1.58,
+      -1.47
+    ],
+    "target": [
+      -5.32,
+      1.42,
+      3.83
+    ],
+    "deck": 0,
+    "avant": [
+      865,
+      981822
+    ],
+    "apres": [
+      868,
+      995387
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "bain",
+    "time": 15.8,
+    "lieu": "Salle d’eau",
+    "modifications": "Gobelet, brosses et flacon à pompe sur le meuble du lavabo.",
+    "eye": [
+      -9.44,
+      1.52,
+      -8.39
+    ],
+    "target": [
+      -9.22,
+      1.3,
+      -10.07
+    ],
+    "deck": 0,
+    "avant": [
+      182,
+      275242
+    ],
+    "apres": [
+      183,
+      279270
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "gym",
+    "time": 11.0,
+    "lieu": "Entraînement",
+    "modifications": "Serviettes et gourde sur le banc à côté des appareils.",
+    "eye": [
+      -5.28,
+      1.55,
+      10.48
+    ],
+    "target": [
+      -8.3,
+      1.3,
+      6.6
+    ],
+    "deck": 0,
+    "avant": [
+      435,
+      610599
+    ],
+    "apres": [
+      439,
+      630530
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "salon",
+    "time": 13.0,
+    "lieu": "Salon",
+    "modifications": "Bouquet sur la table basse et bibliothèque près de la baie.",
+    "eye": [
+      -0.94,
+      1.55,
+      1.56
+    ],
+    "target": [
+      0,
+      1,
+      -3.9
+    ],
+    "deck": 0,
+    "avant": [
+      494,
+      717213
+    ],
+    "apres": [
+      497,
+      732423
+    ],
+    "revision": "c0614a34"
+  },
+  {
+    "id": "cour",
+    "time": 12.6,
+    "lieu": "Cour centrale",
+    "modifications": "Contrôle d’ensemble de la circulation entre le cerisier, les cultures et les escaliers.",
+    "eye": [
+      2,
+      -2.95,
+      38.5
+    ],
+    "target": [
+      0,
+      -0.8,
+      29.7
+    ],
+    "deck": -4.6,
+    "avant": [
+      618,
+      613669
+    ],
+    "apres": [
+      619,
+      621573
+    ],
+    "revision": "c0614a34"
+  }
+]
