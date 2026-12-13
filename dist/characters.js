@@ -34,7 +34,7 @@ export const NOX_PROFILE=Object.freeze({...LYLU,id:'nox',name:'NOX-1',colorWord:
   mobility:Object.freeze({maxAirJumps:2,speedMul:1.28,jumpMul:1.08,slideCooldownMul:.45})});
 // NOX-1 is offered in the menus once he is completely repaired on the refuge workbench (chapter 18 done and 5 000 nano paid in,
 // see nox-repair.js) on either hero's save. ?character=nox still forces him for tests.
-export const NOX_FORCED=(()=>{try{return typeof location!=='undefined'&&/(?:^|[?&])character=nox(?:&|$)/.test(location.search);}catch{return false;}})();
+export const NOX_FORCED=(()=>{try{return typeof location!=='undefined'&&/(?:^|[?&])(?:character=nox|mode=noxlab)(?:&|$)/.test(location.search);}catch{return false;}})();
 export const NOX_ENABLED=NOX_FORCED||noxRepairedInStorage();
 export function characterForId(id) {
   if(id==='nox'&&NOX_ENABLED)return NOX_PROFILE;

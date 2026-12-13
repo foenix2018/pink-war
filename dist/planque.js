@@ -438,7 +438,8 @@ function noxPanelModel(){
   const nav=[...(mem.index>0?[{id:'nox-mem-prev',label:'◀ Souvenir précédent',sub:(mem.index)+' / '+mem.total,onSelect:go(-1)}]:[]),...(mem.index<mem.total-1?[{id:'nox-mem-next',label:'Souvenir suivant ▶',sub:(mem.index+2)+' / '+mem.total,onSelect:go(1)}]:[]),{id:'nox-mem-close',label:'Revenir à NOX',sub:'Fermer le dossier',onSelect:()=>{noxMem=-1;refreshImmersionPanel();}}];
   return {title:'NOX-1',kicker:'DOSSIER NX-1 · '+m.stamp,body:['« '+m.text+' »','SOUVENIR '+(mem.index+1)+' / '+mem.total+' · '+m.title.toUpperCase()],buttons:[...nav,...gifts]};
  }
- return {title:'NOX-1',kicker:'AEGIS · ATELIER NANO · ÉTABLI DE NOX',body:[noxTalk.current.text,noxStatusLine(st)],buttons:[past,...topics,...gifts]};
+ const lab={id:'nox-lab',label:'Lancer le laboratoire',sub:'Dix épreuves : il réapprend chaque mouvement',onSelect:enterNoxLab};
+ return {title:'NOX-1',kicker:'AEGIS · ATELIER NANO · ÉTABLI DE NOX',body:[noxTalk.current.text,noxStatusLine(st)],buttons:[lab,past,...topics,...gifts]};
 }
 function roomStationModel(id){
  if(id===FORUM_WELCOME.id){
@@ -737,6 +738,13 @@ async function travel(door,url,text){
 function enterRange(){
  if(leaving)return;
  saveCurrent();return travel('aegis-range',hideoutRangeURL({characterId,renderer:params.get('renderer'),quality:savedQuality}),'Ouverture du stand de tir…');
+}
+function enterNoxLab(){
+ if(leaving)return;
+ saveCurrent();
+ const q=new URLSearchParams({mode:'noxlab',character:'nox',source:'refuge-nox'});
+ if(params.get('renderer')==='webgl')q.set('renderer','webgl');
+ return travel('aegis-range','./index.html?'+q,'Ouverture du laboratoire de NOX…');
 }
 function depart(level,map=null){
  if(leaving)return;
