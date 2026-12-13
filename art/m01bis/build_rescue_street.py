@@ -181,9 +181,51 @@ for k in range(22):
  a=k*math.pi/22;b=(k+1)*math.pi/22
  bar('Porche · réglette magenta sous l’arche',(ax+3.03*math.cos(a),3.4+3.03*math.sin(a),az+.33),(ax+3.03*math.cos(b),3.4+3.03*math.sin(b),az+.33),.034,rose,6)
 box('Centre de secours · linteau du sas',ax,3.15,-49.99,5.56,.36,.33,st,.034)
+# The care entrance uses hygienic enamel, ground-out safety glazing and an
+# accessible threshold. Leave the existing large arch and moving opening alone.
+clinic=mat('Céramique de soins · ivoire usé',(.44,.467,.441),.71)
+clinicShadow=mat('Émail de soins · vert grisé',(.113,.198,.177),.57,.14)
+opal=mat('Vitrage opale de soins · diffus',(.246,.364,.367),.33,.06)
+diffuse=mat('Diffuseur opale sous marquise',(.81,.88,.84),.42,0,.82)
+for s in (-1,1):
+ xc=ax+s*4.18
+ box('Annexe · assise de rive en béton',xc,.145,-49.23,.86,.29,.734,drab,.029)
+ box('Annexe · jambage maçonné derrière le vitrage fixe',xc,1.63,-49.77,.91,3.26,.57,cement)
+ box('Annexe · plaque émaillée du soubassement',xc,.51,-49.390,.74,.72,.103,clinicShadow)
+ box('Annexe · châssis fixe avec retour profond',xc,1.98,-49.48,.788,1.92,.17,st,.016)
+ box('Annexe · verre opale fixe',xc,1.99,-49.375,.633,1.65,.035,opal)
+ for yy in (1.13,1.97,2.88):
+  box('Annexe · traverse de la baie fixe',xc,yy,-49.341,.71,.057,.127,st)
+ for sx in (-1,1):
+  box('Annexe · encadrement de céramique en profondeur',xc+sx*.397,2.04,-49.351,.125,1.92,.29,clinic,.017)
+ for j in range(3):
+  box('Annexe · linteau de céramique jointoyée',xc,2.985+.095*j,-49.311,.81,.083,.176,clinic)
+ # Protective strip only across the fixed side wings, no bar through a passage.
+ for yy in (.865,1.012):
+  box('Annexe · pare-chocs inox fixé sur vitre latérale',xc,yy,-49.221,.749,.041,.087,steel)
+# Leave both animated leaf material buckets at exactly two per side.
 for x in (ax-1.42,ax+1.42):
- box('Centre de secours · panneau de porte',x,1.52,-49.89,2.63,2.88,.085,steel,.022)
- box('Centre de secours · oculus',x,2.23,-49.835,1.42,.61,.039,light,.014)
+ box('Centre de secours · panneau de porte',x,1.52,-49.89,2.84,2.88,.085,steel,.022)
+ for sx in (-1,1):
+  u=x+sx*.529
+  box('Centre de secours · oculus opale feuilleté',u,2.09,-49.828,.941,.92,.043,light)
+  box('Centre de secours · panneau de porte dormant',u,2.616,-49.786,1.00,.046,.048,steel)
+  box('Centre de secours · panneau de porte appui',u,1.60,-49.779,1.00,.050,.055,steel)
+ box('Centre de secours · panneau de porte protection',x,.535,-49.822,2.60,.377,.058,steel)
+ box('Centre de secours · panneau de porte poignée rentrante',x+(.93 if x<ax else -.93),1.25,-49.815,.067,.228,.062,steel)
+ if x>ax:box('Centre de secours · panneau de porte couvre-joint central',ax+.018,1.51,-49.814,.092,2.80,.043,steel)
+
+# Recessed transom, with three glass divisions, above the moving leaves.
+for j in (-2,-1,0,1,2):
+ xc=ax+j*1.03
+ box('Annexe · imposte fixe opale sur cadre',xc,3.39,-49.788,.901,.218,.048,opal)
+ for px in (-.473,.473):
+  box('Annexe · intercalaire de l’imposte',xc+px,3.39,-49.734,.052,.228,.138,st)
+box('Annexe · bandeau d’acier au-dessus du sas',ax,3.54,-49.70,5.56,.092,.287,clinicShadow)
+# Antislip strip and drainage remain flush with the existing door threshold.
+for j in range(4):
+ z=-49.40+j*.087
+ box('Annexe · rail affleurant du seuil antidérapant',ax,.021,z,5.42,.022,.035,steel)
 # Porche : marquise et tirants fixés dans la maçonnerie, vitrage haut en retrait.
 # Tous les ajouts au sol restent derrière les piliers et ne changent pas le trajet.
 for s in (-1,1):
@@ -200,6 +242,13 @@ box('Porche · égout de marquise',ax,3.94,-47.04,6.83,.123,.14,st,.021)
 for x in (ax-2.40,ax+2.4):
  box('Porche · rail du diffuseur',x,3.845,-47.77,.67,.092,.29,st,.023)
  box('Porche · lampe chaude sous marquise',x,3.789,-47.77,.43,.045,.18,gold,.013)
+# Lightweight white cassettes in the underside of the actual canopy.
+for j in [-2,-1,0,1,2]:
+ xc=ax+j*1.12
+ box('Annexe · cassette émaillée sous la marquise',xc,4.007,-47.71,1.086,.072,.77,clinic,.009)
+ for zz in [-47.862,-47.54]:
+  box('Annexe · ligne opale encastrée au plafond',xc,3.966,zz,.889,.024,.062,diffuse)
+
 # Half-round zinc collector under the canopy and shoes returning water to the kerb.
 section=[(3.915-.154*math.sin(math.pi*k/10),-46.93+.154*math.cos(math.pi*k/10)) for k in range(11)]
 vs=[v(x,y,z) for x in [ax-3.4,ax+3.4] for y,z in section]

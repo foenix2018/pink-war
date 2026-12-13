@@ -679,7 +679,7 @@ async function boot(){
    return rescueTask??=(async()=>{
      // Decorative vehicles never gate entry, checkpoint restore, or material readiness.
      void loadVehicle('ambulance');void loadVehicle('wreck');
-     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=facades-2');
+     const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=annexe-facade-1');
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
      rescueModel.visible=false;scene.add(rescueModel);
      rescueModel.traverse(o=>{if(/^Quartier04_Porte_[GD]/.test(o.name))annexLeaves.push([o,o.position.x,o.name.startsWith('Quartier04_Porte_G')?-1:1]);});

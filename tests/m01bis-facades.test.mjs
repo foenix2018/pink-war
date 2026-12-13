@@ -25,7 +25,7 @@ function ray(scene,point,dir,far=3){
  return new T.Raycaster(new T.Vector3(...point),new T.Vector3(...dir),0,far).intersectObject(scene,true);
 }
 test('real glazing lies behind the rescue street facade and the dispatch has its own bays',async()=>{
- const street=await mesh('quartier-secours',735000);
+ const street=await mesh('quartier-secours',750000);
  const direction=[0,0,1];
  const pane=ray(street,[31.71,4,-35.62],direction)[0];
  const wall=ray(street,[32.51,4,-35.62],direction)[0];
