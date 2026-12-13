@@ -1,3 +1,4 @@
+import {serviceFurnitureAt} from './m02bis-service-furniture.js?v=desserte-1';
 import {towerGround} from './m02bis-tower.js?v=quai-1';
 import {transitGround,transitStep} from './m02bis-transit.js?v=transit-1';
 export const START=Object.freeze({x:43,z:92,yaw:Math.PI*.5,pitch:0});
@@ -69,7 +70,7 @@ const obstacles=[
 ];
 const inside=(v,a,b)=>v>a&&v<b;
 export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false,transitOpen=false,transitDoor=false,towerOpen=false,towerDoor=false,vaultDoor=false,dockOpen=false){
- if(!Number.isFinite(x)||!Number.isFinite(z))return false;
+ if(!Number.isFinite(x)||!Number.isFinite(z)||serviceFurnitureAt(x,z,r))return false;
  if(towerOpen&&transitDoor&&z< -68.16)return towerGround(x,z,r,towerDoor,vaultDoor,dockOpen);
  if(streetOpen&&exitOpen&&z<79.1)return streetOccupancy(x,z,r,transitOpen,transitDoor);
  if(x>=39.78-r&&x<=40.27+r)
