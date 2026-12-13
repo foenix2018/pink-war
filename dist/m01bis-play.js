@@ -722,7 +722,7 @@ async function boot(){
  }
  function loadWest(){
    return westTask??=(async()=>{
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/boutique-ouest.glb?v=revision-2');
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/boutique-ouest.glb?v=vitrine-1');
      building.name='Boutique et îlot / Blender';
      building.traverse(o=>{if(/^Sas07_/.test(o.name))bridgeGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);attachWestPatina(T,building);

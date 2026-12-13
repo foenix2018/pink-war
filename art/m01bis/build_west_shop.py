@@ -119,24 +119,67 @@ for i in range(9):
   if i+j in (4,8,11) and j not in (0,4):continue
   x=21.93+1.50*i;z=-66.72-1.96*j
   irregular('Dalle de plafond fendue',x,3.32,z,1.49,.082,1.96,grit[(i+j)%3]) if i+j in (5,10) else box('Sous-face patchée de plâtre',x,3.31,z,1.44,.037,1.90,plaster,.006)
-# Vitrine historique: vrais montants et parties de vitrage fissuré, pas de verre invisible dans la voie.
+zone='Vitrine06' # Outside face stays when distant shop furnishings are hidden.
+# The opening stays between the old jambs x=23.05 and x=31.61.
+# Its broken edge is carried by a steel beam and folded shopfront sections,
+# not a featureless hole or transparent collision across the exit.
+greenEnamel=mat('Acier émaillé · vert bouteille du commerce',(.071,.152,.135),.58,.26)
+glassGrey=mat('Verre fracturé · feuilleté grisé',(.164,.218,.221),.31,.08)
+glassGrey.surface_render_method='BLENDED'
+glassGrey.diffuse_color=(.164,.218,.221,.58)
+glassGrey.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.58
 for x in [21.61,23.05,31.61,34.34]:
- box('Vitrine · pilastre porteur',x,1.67,-76.10,.19,3.34,.27,metal,.019)
- box('Vitrine · pied de poteau ancré',x,.13,-76.10,.298,.25,.40,steel,.017)
+ box('Vitrine · pilastre porteur en té',x,1.67,-76.10,.19,3.34,.27,metal,.019)
+ for f in [-1,1]:
+  box('Vitrine · aile de profil acier',x,1.665,-76.10+f*.132,.248,3.31,.058,greenEnamel,.010)
+ box('Vitrine · pied de poteau ancré et platine',x,.13,-76.10,.298,.25,.40,steel,.017)
  for y in [.16,1.49,3.10]:bar('Vitrine · rivet saillant',(x,y,-75.936),(x,y,-75.902),.023,rustr,6)
 for x,w in [(22.32,1.56),(32.97,2.49)]:
  box('Vitrine · soubassement maçonné',x,.29,-76.10,w,.56,.27,grit[1],.035)
- box('Vitrine · traverse médiane',x,1.31,-76.12,w,.079,.084,metal,.009)
- box('Vitrine · châssis de l’alvéole supérieure',x,2.59,-76.12,w,.064,.085,metal,.009)
-for i in range(6):
- x=23.75+i*1.47
- box('Vitrine · linteau décaissé avec vitrage résiduel',x,3.04,-76.10,1.45,.38,.15,grit[(i+2)%5],.018)
-for x,side in [(21.72,1),(23.00,-1),(31.73,1),(34.18,-1)]:
- for y in [.58,1.36,2.62]:
-  f=.22+random.random()*.37
-  pts=[v(x,y,-76.125),v(x+side*f,y+.043,-76.125),v(x+side*.12,y+.48,-76.125),v(x,y+.67,-76.125)]
-  obj('Vitrage resté en feuillure',pts,[(0,1,2,3),(3,2,1,0)],glass0)
-  bar('Arête de fracture visible',(x+side*f,y+.043,-76.125),(x+side*.12,y+.48,-76.125),.005,pale,5)
+ box('Vitrine · tablette d’appui en pierre',x,.586,-76.10,w+.074,.087,.43,grit[2],.013)
+ box('Vitrine · traverse médiane',x,1.31,-76.12,w,.079,.084,greenEnamel,.009)
+ box('Vitrine · châssis de l’alvéole supérieure',x,2.59,-76.12,w,.064,.085,greenEnamel)
+# Shattered peripheral panels use true thickness and uneven gaps; no pane in the breach.
+for j,(lo,hi) in enumerate([(21.74,22.94),(31.75,34.20)]):
+ span=hi-lo
+ for k,(yl,yu) in enumerate([(.63,1.265),(1.36,2.54),(2.64,2.94)]):
+  side=1 if (j+k)%2 else -1
+  u=lo if side>0 else hi
+  g=glass0 if (k+j)%2 else glassGrey
+  depth=-76.115+(j-k)*.009
+  shape=[(u,yl),(u+side*span*.84,yl),(u+side*span*.61,yl+(yu-yl)*.21),
+   (u+side*span*.53,yl+(yu-yl)*.71),(u+side*span*.23,yl+(yu-yl)*.81),(u+side*span*.35,yu),(u,yu)]
+  skin('Vitre latérale feuilletée brisée',shape,depth,.016,g)
+  for a,b in zip(shape[1:6],shape[2:7]):
+   bar('Arête de fracture visible',(a[0],a[1],depth-.010),(b[0],b[1],depth-.012),.005,pale,5)
+  tip=lo+span*(.029 if side<0 else .971)
+  stub=[(tip,yl),(tip-side*span*.21,yl),(tip-side*span*.11,yl+(yu-yl)*.44),(tip,yu)]
+  skin('Reste de verre en feuillure opposée',stub,depth+.005,.012,g)
+for j in range(12):random.random() # Retain exact downstream fixture and gravel seed.
+# Beam and real folded fascia remain attached at each surviving steel jamb.
+box('Vitrine · âme porteuse de linteau',28,3.23,-76.108,12.88,.21,.21,metal,.016)
+for y in (3.104,3.355):
+ box('Vitrine · aile de la poutre à âme acier',28,y,-76.117,12.89,.062,.328,rustr,.012)
+for x,w,yy in [(23.28,3.02,3.051),(26.42,3.17,3.069),(29.90,3.60,3.061),(33.13,2.80,3.056)]:
+ box('Vitrine · parement de façade vert émaillé',x,yy,-76.287,w,.305,.092,greenEnamel,.016)
+ for h in (yy-.15,yy+.15):
+  box('Vitrine · joint plié et larmier',x,h,-76.340,w+.02,.037,.106,steel,.011)
+for s in (-1,1):
+ x=23.05 if s<0 else 31.61
+ # Torn shutter guide curls outward, always outside the main player clearance.
+ ps=[(x,3.01,-76.17),(x-s*.29,2.93,-76.27),(x-s*.64,2.79,-76.41),(x-s*.91,2.70,-76.64)]
+ for a,b in zip(ps,ps[1:]):bar('Rideau arraché · profil plié',a,b,.048,rustr,6)
+ for j in range(4):
+  pts=[(x-s*(.23+.082*j),3.093,-76.309),(x-s*(.38+.086*j),2.99,-76.42),
+     (x-s*(.53+.081*j),2.893,-76.50-.023*j),(x-s*(.49+.074*j),2.83,-76.58-.044*j)]
+  for a,b in zip(pts,pts[1:]):bar('Vitrine · extrémité de lame cintrée',a,b,.032,metal,6)
+# Local splinters lie against the two sills and never across the step-free bay.
+for x,z,n in [(22.48,-76.44,8),(32.66,-76.45,10)]:
+ for j in range(n):
+  t=j*2.39;r=.084+.019*(j%3);u=x+.035*j+.12*math.cos(t);q=z+.095*math.sin(t)-.021*j
+  obj('Éclat de verre couché au pied de la vitrine',[
+   v(u-r,.084,q-r*.6),v(u+r,.086,q-r*.26),v(u+r*.27,.079,q+r*.7)],[(0,1,2),(2,1,0)],glassGrey)
+zone='Boutique06'
 # Market shelves with cans, timber spacers, jars and stock cartons.
 for z in [-68.42,-71.18,-73.9]:
  for dz in [-.94,.94]:
