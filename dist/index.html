@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="fracture.css?v=3.96.0"><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&display=swap">
-<link rel="stylesheet" href="scenario-loading.css?v=20261112-art-only"><link rel="stylesheet" href="noxlab-entry.css?v=2"><link rel="stylesheet" href="liquid-glass.css?v=8-pw-mode-icons"><link rel="stylesheet" href="mode-icons-fullbleed.css?v=3-aegis-hideout"><link rel="stylesheet" href="character-emblems.css?v=20261212-nox-2">
+<link rel="stylesheet" href="scenario-loading.css?v=noxlab-wallpaper-1"><link rel="stylesheet" href="noxlab-entry.css?v=2"><link rel="stylesheet" href="liquid-glass.css?v=8-pw-mode-icons"><link rel="stylesheet" href="mode-icons-fullbleed.css?v=3-aegis-hideout"><link rel="stylesheet" href="character-emblems.css?v=20261212-nox-2">
 <style id="story-navigation-style">#lobby.story-page .intro > :not(#story-map){display:none!important}#lobby.story-page #story-map{display:flex!important}#lobby.story-page .intro{min-height:360px}</style><script defer src="./pw-identity.js?v=2"></script></head>
 <body>
   <canvas id="world" aria-label="Arène 3D de Pink war"></canvas>
@@ -133,11 +133,14 @@
   <button id="vr-exit" class="vr-exit" aria-label="Quitter la VR" title="Quitter la VR" hidden>×</button><div id="stereo-reticle" class="stereo-reticle" hidden aria-hidden="true"><i></i><i></i></div><div id="vr-phone-note" class="vr-phone-note" hidden></div>
   <div id="loading-error" class="loading-error" role="alert" hidden><strong id="loading-error-title">Le chargement a été interrompu.</strong><p id="loading-error-message">Relancez le jeu en mode compatible.</p><a id="compatible-retry" class="solid-button" href="?v=3.96.0&amp;renderer=webgl">RELANCER EN MODE COMPATIBLE →</a><button id="copy-game-link" class="secondary-button">COPIER LE LIEN DU JEU</button><details><summary>Détail de l’erreur</summary><pre id="loading-error-detail"></pre><button id="copy-diagnostic" class="secondary-button">COPIER LE DIAGNOSTIC</button></details><small id="copy-game-status" role="status"></small></div>
   <script type="module">
-  try {
+  const arrival=new URLSearchParams(location.search);
+  // The explicit laboratory launch at the workbench should not detour
+  // through the title cinematic before showing the requested wallpaper.
+  if(!(arrival.get('mode')==='noxlab'&&arrival.get('source')==='refuge-nox'))try {
     const {showTitleSplash}=await import('./title-splash.js?v=archive-aegis');
     await showTitleSplash();
   } catch(error) { console.warn('Pink Wars: écran de présentation indisponible',error); }
-  await import('./entry.js?v=noxlab-1');
+  await import('./entry.js?v=noxlab-wallpaper-1');
 </script>
 <link rel="stylesheet" href="./chapter-cover-gallery.css?v=doto-chapters">
 <link rel="stylesheet" href="./story-map.css?v=carte-20261206">

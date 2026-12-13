@@ -14,8 +14,8 @@ import {DesktopGamepadInput} from './desktop-input.js';
 import {createGamepadAid,gamepadsNow} from './ios-gamepad.js';
 import {graphicsProfile} from './renderer-policy.js';
 import {GAME_VERSION,showLaunchError,compatibleLaunchURL} from './launch-ui.js';
-import {syncMenuArtwork} from './menu-art.js?v=hq-20261212';
-import {beginScenarioLoading,setLoadingProgress} from './scenario-loading.js?v=hq-20261106b';
+import {syncMenuArtwork} from './menu-art.js?v=noxlab-wallpaper-1';
+import {beginScenarioLoading,setLoadingProgress} from './scenario-loading.js?v=noxlab-wallpaper-1';
 import {createMissionLoading} from './mission-loading.js';
 import {mountViewControl,readPreferredView,savePreferredView} from './view-options.js?v=3.74.0';
 
@@ -133,6 +133,7 @@ const earlyViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,o
 $('settings-dialog').querySelector('.setting-row').before(earlyViewControl.row);
 async function begin(intent='play'){
   if(loading)return;
+  if(mode==='noxlab'&&intent!=='outfit')character='nox';
   // NOX-1 n'est encore implémenté que dans l'arène et le stand de tir : les chapitres sont écrits pour GHJU et LYLU.
   if(character==='nox'&&intent==='outfit'){$('launch-status').textContent='NOX-1 n’a pas d’armures à essayer : c’est un robot.';return;}
   if(character==='nox'&&(intent==='play'||intent==='vr')&&mode!=='arena'&&mode!=='training'&&mode!=='noxlab'){$('launch-status').textContent='NOX-1 ne joue pas encore la campagne : choisis l’arène, le stand de tir ou le laboratoire, ou GHJU / LYLU.';return;}
@@ -189,7 +190,7 @@ async function begin(intent='play'){
   if(settings.sound||settings.music!==false)try{const Audio=window.AudioContext||window.webkitAudioContext;
     window.__PINKWAR_BOOT_AUDIO ||=new Audio();window.__PINKWAR_BOOT_AUDIO.resume().catch(()=>{});}catch{}
   try{
-    modulePromise ||=import('./game.js?v=noxlab-2');await modulePromise;
+    modulePromise ||=import('./game.js?v=noxlab-wallpaper-1');await modulePromise;
     for(const d of document.querySelectorAll('dialog'))d.removeEventListener('cancel',earlyCancel);
     if(!window.__PINKWAR||window.__PINKWAR.snapshot().phase==='error')throw new Error('Initialisation interrompue.');
     loading=false;
@@ -209,7 +210,7 @@ $('lore-dialog').append(replay);
 $('loading-screen').hidden=true;
 $('online-launch').hidden=location.protocol!=='file:';
 refresh();
-if(refugeRange)void begin('play');
+if(refugeRange||(mode==='noxlab'&&launchParams.get('source')==='refuge-nox'))void begin('play');
 // iOS Safari / DualShock 4: controller navigation works before any 3D code is
 // loaded. The controller must be neutral once before its first intentional press.
 createGamepadAid();

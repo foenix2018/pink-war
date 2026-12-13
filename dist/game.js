@@ -41,8 +41,8 @@ import {clearHideoutDebrief} from './hideout-links.js';
 import { ShootingRangeGame,traceTrainingTarget } from './shooting-range.js?v=hub-fluidite-1';
 import {sightPoint} from './sight-line.js';
 import {GAME_VERSION,showLaunchError} from './launch-ui.js';
-import {syncMenuArtwork} from './menu-art.js?v=hq-20261212';
-import {beginScenarioLoading,setLoadingProgress,endScenarioLoading} from './scenario-loading.js?v=hq-20261106b';
+import {syncMenuArtwork} from './menu-art.js?v=noxlab-wallpaper-1';
+import {beginScenarioLoading,setLoadingProgress,endScenarioLoading} from './scenario-loading.js?v=noxlab-wallpaper-1';
 import {createAICompanion} from './ai-companions.js?v=3.80-gab1-communication';
 import {bindViewButton,mountViewControl,readPreferredView,savePreferredView,normalizeView} from './view-options.js?v=3.74.0';
 import {companionAvailable} from './companion-escort.js';
@@ -407,6 +407,7 @@ async function start() {
   if(selectedMode==='campaign4'){openMissionPage(4);return;}
   if(selectedMode==='campaign'){openMissionPage(1);return;}
   if (!world||launchBusy) return;
+  if(selectedMode==='noxlab'&&character.id!=='nox')selectCharacter('nox',false);
   launchBusy=true;
   selectView(readPreferredView(),false);
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
