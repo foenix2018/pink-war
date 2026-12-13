@@ -75,3 +75,27 @@ export function attachDawnPause(T,root,floor,{box,mesh,geo,mats,steelSurface}){
   for(const mat of matsOwn)mat.dispose();
  }};
 }
+
+// Flush cutoff drains between the viewing patio and the mountain. Break the
+// empty strip with usable infrastructure rather than props in the walk lane.
+export function renderDawnDrainage(floor,{box,compact=false}){
+ if(floor?.id!=='sector-8')return {runs:0,grates:0};
+ let grates=0;
+ const lengths=[{x:94.6,span:12.6},{x:114.6,span:17.2}], z=floor.z1+1.79, y=floor.height;
+ for(const {x,span} of lengths){
+  box(x,y+.059,z,span+.18,.018,.49,'concrete');
+  box(x,y+.072,z,span,.012,.32,'dark');
+  for(const s of [-1,1])box(x,y+.083,z+s*.157,span,.025,.037,'steel');
+  const n=Math.floor(span/.91);
+  for(let i=0;i<n;i++){
+   const k=x-span*.5+(i+.5)*(span/n),nBars=compact?5:7;
+   for(let j=0;j<nBars;j++)box(k+((j+.5)/nBars-.5)*.81,y+.084,z,.042,.024,.274,'steel');
+   if(i===n-1||i%4===0){
+    box(k,y+.098,z,.34,.018,.28,'dark');
+    for(const s of [-1,1])box(k+.12*s,y+.109,z,.035,.01,.055,'steel');
+   }
+   grates++;
+  }
+ }
+ return {runs:lengths.length,grates};
+}

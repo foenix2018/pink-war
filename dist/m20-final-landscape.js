@@ -1,18 +1,38 @@
-import {ease,ridge20,rockRib} from './campaign-massif-sculpt.js?v=cretes-1';
+import {ease,ridge20,rockRib,strataNoise} from './campaign-massif-sculpt.js?v=cretes-1';
 export const VEILLE_SKY='./assets/cc0-m20-env/vesper-veille-nuages.webp';
+
+// Erosion widens into steep ravines and leaves discontinuous shale shoulders.
+export function veilleErosion(x,z,crest){
+ const az=Math.atan2(z,x);
+ const local=strataNoise(x,z,95,3144);
+ const rake=.37*Math.sin(az*2.7+.44)+(local-.5)*.49;
+ const along=x*Math.cos(rake)+z*Math.sin(rake);
+ const cross=z*Math.cos(rake)-x*Math.sin(rake);
+ const drift=(strataNoise(along,cross,41,3028)-.5)*22;
+ const channel=1-Math.abs(2*strataNoise(along+drift,cross*.44,18.5,3061)-1);
+ const fissure=1-Math.abs(2*strataNoise(along-drift*.6,cross*.78,9.2,3077)-1);
+ const ledges=strataNoise(along*.67+drift,cross,15,3042);
+ const bench=ease(.32,.68,ledges)-.5;
+ const crown=ease(78,116,crest);
+ return ease(7,40,crest)*((1-.66*crown)*((11+8*local)*bench-16*channel**5-6*fissure**5)
+  +4.6*(strataNoise(x,z,7.8,3019)-.5)-10.5*crown);
+}
 
 // One continuous exterior apron. It starts at the exact last physics vertex,
 // runs into several unequal crags and rejoins bedrock behind the summits.
 export function veilleRidges(sample,{compact=false}={}){
- const pos=[],uv=[],color=[],idx=[],N=compact?128:188;
- const start=190,end=364,rings=compact?13:19;
+ const pos=[],uv=[],color=[],idx=[],N=compact?168:248;
+ const start=190,end=364,rings=compact?17:24;
  for(let r=0;r<=rings;r++)for(let i=0;i<N;i++){
   const a=i/N*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
   const t=r/rings,v=start+(end-start)*t,scale=v/Math.max(Math.abs(c),Math.abs(s));
   const x=c*scale,z=s*scale,e=sample(x,z);
   // Keep the low view from the dawn terrace open between neighboring peaks.
   const dawnSaddle=1-.47*ease(58,96,x)*ease(165,120,x)*ease(-200,-240,z);
-  const y=e-.13+ridge20(x,z)*ease(0,.27,t)*ease(1,.73,t)*dawnSaddle;
+  const single=ridge20(x,z), cap=ease(67,112,single);
+  const average=(ridge20(x-5.3,z)+ridge20(x+5.3,z)+ridge20(x,z-5.3)+ridge20(x,z+5.3))*.25;
+  const crest=single+(average-single)*cap*.64;
+  const y=e-.13+(crest+veilleErosion(x,z,crest))*ease(0,.27,t)*ease(1,.73,t)*dawnSaddle;
   const tint=.51+rockRib(x,y,z,2068,12)*.36+.13*ease(-32,85,y);
   pos.push(x,y,z);uv.push((x+z*.14)/15,(z-y*.49)/18);
   color.push(tint*.94,tint,tint*1.07);

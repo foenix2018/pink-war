@@ -64,3 +64,11 @@ test('the two Blender models fit their envelopes and share small downloads',()=>
  }
  assert.ok(bytes<22_000&&triangles<1700);
 });
+
+test('mountain runoff drains cover the south rim only, with no lip or objective obstruction',async()=>{
+ const {renderDawnDrainage}=await import('../dist/m20-dawn-terrace.js');
+ const f={id:'sector-8',x1:83,x2:127,z1:-152,z2:-108,height:12}, calls=[];
+ const r=renderDawnDrainage(f,{box:(...a)=>calls.push(a)});
+ assert.equal(r.runs,2);assert.ok(r.grates>25);
+ assert.ok(calls.every(([x,y,z,w,h,d])=>x-w/2>f.x1&&x+w/2<f.x2&&z-d/2>f.z1&&z+d/2<f.z1+2.2&&y+h/2<12.12));
+});

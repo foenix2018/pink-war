@@ -50,3 +50,46 @@ test('both rendering backends use the slate atlas, and all three terrain meshes 
  assert.match(s,/weatherVeilleRock\(T,horizonShape,\{far:true\}\)/);
  await geo.ready;geo.dispose();m.dispose();
 });
+
+test('Veille uses two unrelated, warped readings without changing the other chapters',()=>{
+ const make=chapter=>{
+  const g=createGeologicalSurface(T,chapter,{compact:true}),m=g.bind(new T.MeshStandardNodeMaterial());
+  const s={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>'};
+  m.onBeforeCompile(s,null);g.dispose();
+  return {shader:s.fragmentShader,node:m.colorNode};
+ };
+ const veille=make(20),n19=make(19);
+ assert.match(veille.shader,/vec4 chips=/);
+ assert.match(veille.shader,/7\.91/);assert.match(veille.shader,/8\.59/);
+ assert.match(veille.shader,/ore=mix\(ore,chips/);
+ assert.doesNotMatch(n19.shader,/vec4 chips=/);
+ assert.ok(veille.node?.isNode);
+});
+
+test('outcrops are embedded into the slope and remain beyond the entire walking grid',async()=>{
+ const {planVeilleOutcrops,buildVeilleOutcrops}=await import('../dist/m20-veille-outcrops.js');
+ const slope=(x,z)=>15+x*.08-z*.05;
+ for(const compact of [false,true]){
+  const blocks=planVeilleOutcrops({compact});
+  const geo=buildVeilleOutcrops(T,slope,{compact}),p=geo.attributes.position;
+  assert.equal(geo.userData.attached,blocks.length);
+  assert.ok(blocks.length>130&&geo.userData.triangles<9000);
+  assert.ok(blocks.every(b=>Math.max(Math.abs(b.x),Math.abs(b.z))-Math.hypot(b.w,b.d)>190));
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),z=p.getZ(i),y=p.getY(i);
+   assert.ok(Math.max(Math.abs(x),Math.abs(z))>190);
+   if(i%21<7)assert.ok(y<slope(x,z)-.06);
+   if(i%21>=14)assert.ok(y>slope(x,z));
+  }
+  geo.dispose();
+ }
+});
+
+test('outcrop placement uses actual visible triangles on the highest layer',async()=>{
+ const {veilleSurfaceSampler}=await import('../dist/m20-veille-outcrops.js');
+ const plate=y=>new T.PlaneGeometry(10,10,2,2).rotateX(-Math.PI/2).translate(30,y,-215);
+ const lower=plate(5),upper=plate(8),sample=veilleSurfaceSampler(lower,upper);
+ assert.equal(sample(30,-215),8);assert.equal(sample(32,-215),8);
+ assert.equal(sample(41,-215),undefined);
+ lower.dispose();upper.dispose();
+});
