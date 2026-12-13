@@ -1,4 +1,4 @@
-import {chassisRadius} from './explosion-profile.js';
+import {chassisRadius,explosionProfile} from './explosion-profile.js';
 // Pink Wars — shared robot damage/destruction visual system (GPU instancing).
 // Active robots smoke progressively as their hull is damaged. A destroyed robot is
 // hit hard: impact flash, ground glow, sparks and torn plating thrown along the shot,
@@ -26,6 +26,14 @@ export function robotKnockback(form='stalker'){
  if(['sentinel','se04'].includes(form))return {speed:1.4,lift:.6,tumble:1.15,chunks:18};
  if(form==='brute'||form==='bulwark')return {speed:2.4,lift:1.1,tumble:1.3,chunks:14};
  return {speed:4.6,lift:2.6,tumble:1.5,chunks:10};
+}
+
+// Secondary particles share the same visual envelope as its main blast and audio.
+export function robotBlastProfile(form='stalker',worldScale=1){
+ const scale=typeof worldScale==='number'?(Number.isFinite(worldScale)&&worldScale>0?worldScale:1):worldScale||1;
+ const radius=chassisRadius(form,scale),power=radius/3.8,duration=explosionProfile(radius).duration;
+ return {radius,power,duration,density:Math.min(1,.17+.12*radius),
+  sparks:Math.round(4+radius*2.2),chunks:Math.round(4+radius*2.2)};
 }
 
 // Chassis-local failure contacts. The game uses form='seer' for RECO1 and
@@ -131,7 +139,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   burst.push({kind,x,y,z,size,life,age:0,xv,yv,zv,floor,impact,angle:rnd()*Math.PI*2,spin:(rnd()-.5)*18});
  }
  // Everything that leaves the chassis at once: flash, glow, sparks and plating thrown along (dx,dz).
- function rupture(x,y,z,floor,dx,dz,power=1,count=10,impact=null){
+ function rupture(x,y,z,floor,dx,dz,power=1,count=10,impact=null,sparksCount=14){
   push('flash',x,y,z,2.1*power,.11);if(Number.isFinite(floor))push('glow',x,floor+.04,z,6*power,.32);
   const n=low?Math.ceil(count*.55):count;
   for(let i=0;i<n;i++){
@@ -139,7 +147,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
    push('chunk',x+(rnd()-.5)*.4,y+(rnd()-.3)*.7,z+(rnd()-.5)*.4,(.62+rnd()*1.08)*Math.sqrt(power),1.5+rnd()*.9,
      dx*along+Math.cos(a)*side,2.2+rnd()*4.6,dz*along+Math.sin(a)*side,floor,impact);
   }
-  for(let i=0;i<(low?6:14);i++){
+  for(let i=0;i<(low?Math.ceil(sparksCount*.46):sparksCount);i++){
    if(particles.length>=budget)break;
    particles.push({kind:'spark',x,y,z,xv:dx*(3+rnd()*7)+(rnd()-.5)*6,yv:1.5+rnd()*5,zv:dz*(3+rnd()*7)+(rnd()-.5)*6,life:.3+rnd()*.4,age:0,size:.11+rnd()*.06,angle:rnd()*6.28});
   }
@@ -223,11 +231,13 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
     soundFaultAt.set(e.id,elapsed+(stage.stage===4?.70:1.15)+rnd()*.22);
   }
  }
- function kill(model,{id=null,form='stalker',x,y,z,groundY=null,from=null}={}){
+ function kill(model,{id=null,form:modelForm,x,y,z,groundY=null,from=null}={}){
   if(!model)return;
+  const form=modelForm||model.userData?.form||'stalker';
+  const profile=robotBlastProfile(form,model.getWorldScale?.(anchorScratch)||model.scale);
   if(id!==null){timers.delete(id);soundFaultAt.delete(id);}
   const p=model.position,kb=robotKnockback(form),record={
-   model,form,radius:chassisRadius(form,model.scale),age:0,duration:robotDeathDuration(form),
+   model,form,profile,age:0,duration:robotDeathDuration(form),
    x:Number.isFinite(x)?x:p.x,z:Number.isFinite(z)?z:p.z,
    y:Number.isFinite(groundY)?groundY:tracksSurface?surfaceAt(p.x,p.z,p.y):p.y,
    startY:p.y,initialX:model.rotation.x,initialZ:model.rotation.z,
@@ -248,15 +258,15 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   deaths.push(record);
   electricBurst({form,x:record.x,z:record.z,elevation:record.startY,yaw:model.rotation.y||0},low?5:9,.12,model);
   const heavy=form==='sentinel'||form==='brute'||form==='bulwark';
-  rupture(record.x,record.startY+(form==='probe'?.3:heavy?1.5:1.15),record.z,record.y,dx,dz,record.radius/3.8,kb.chunks);
+  rupture(record.x,record.startY+(form==='probe'?.3:heavy?1.5:1.15),record.z,record.y,dx,dz,profile.power,profile.chunks,null,profile.sparks);
   while(deaths.length>limit){
-   const old=deaths.shift();scene.remove(old.model);
+   const old=deaths.shift();old.model.removeFromParent();
   }
  }
  // Scripted mission props keep their authored collapse; add the same falling debris and audio
  // without replacing that model or owning its visibility.
- function detonate(id,form,x,y,z,groundY,radius){
-  const source={id,form,x,y,z,groundY,radius};
+ function detonate(id,form,x,y,z,groundY,profile){
+  const source={id,form,x,y,z,groundY,radius:profile.radius,density:profile.density};
   explosions.spawn(source);
   sound('blast',source);
  }
@@ -264,9 +274,9 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   const {x,y,z,form='synth'}=event;
   if(![x,y,z].every(Number.isFinite))return false;
   const floor=Number.isFinite(groundY)?Math.min(y,groundY):y;
-  const kb=robotKnockback(form),radius=chassisRadius(form,event.scale??(event.elite?1.3:1));
-  rupture(x,y,z,floor,0,0,radius/3.8,kb.chunks);
-  detonate(event.id,form,x,y,z,floor,radius);
+  const profile=robotBlastProfile(form,event.scale??(event.elite?1.3:1));
+  rupture(x,y,z,floor,0,0,profile.power,profile.chunks,null,profile.sparks);
+  detonate(event.id,form,x,y,z,floor,profile);
   return true;
  }
  function update(dt=0){
@@ -303,22 +313,22 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
      electricBurst(origin,low?Math.max(2,Math.round(cue.count*.58)):cue.count,.12,d.model);
    }
    if(tracksSurface&&(!Number.isFinite(d.y)||!d.landed)&&d.age>=Math.max(d.duration+.30,1.9)){
-    scene.remove(d.model);deaths.splice(i,1);continue;
+    d.model.removeFromParent();deaths.splice(i,1);continue;
    }
    if(d.age<d.duration||tracksSurface&&!d.landed){
     if(d.age>.15&&rnd()<delta*(low?8:14)){
-      emit('smoke',d.x,d.model.position.y+1,d.z,.5);
+      emit('smoke',d.x,d.model.position.y+Math.min(1.7,d.profile.power),d.z,.5*Math.sqrt(d.profile.power));
       electricBurst(origin,low?2:4,.10,d.model);
     }
    }else{
     electricBurst(origin,low?8:16,.17,d.model);
     powerEyes(d.model,.035);
-    const size=d.radius;
-    detonate(d.seed,d.form,d.x,d.y+size*.16,d.z,d.y,size);
-    rupture(d.x,d.y+.5,d.z,d.y,d.dx*.3,d.dz*.3,size/3.8,Math.round(robotKnockback(d.form).chunks*.8),{id:d.seed,form:d.form,hits:0,nextAt:0});
+    const profile=d.profile,size=profile.radius;
+    detonate(d.seed,d.form,d.x,d.y+size*.16,d.z,d.y,profile);
+    rupture(d.x,d.y+.5,d.z,d.y,d.dx*.3,d.dz*.3,profile.power,Math.round(profile.chunks*.8),{id:d.seed,form:d.form,hits:0,nextAt:0},profile.sparks);
     push('scorch',d.x,d.y+.03,d.z,size*.62,9);
     for(let n=0;n<(low?5:11);n++)emit('spark',d.x,d.y+.7,d.z,.12);
-    scene.remove(d.model);deaths.splice(i,1);
+    d.model.removeFromParent();deaths.splice(i,1);
    }
   }
   for(let i=particles.length-1;i>=0;i--){
@@ -371,12 +381,12 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   explosions.update(delta);
  }
  function reset(){
-  for(const d of deaths)scene.remove(d.model);deaths.length=0;
+  for(const d of deaths)d.model.removeFromParent();deaths.length=0;
   timers.clear();soundFaultAt.clear();particles.length=0;burst.length=0;smoke.count=sparks.count=arcs.count=0;flashes.count=glows.count=chunks.count=scorches.count=0;elapsed=0;
   explosions.reset();
  }
  function dispose(){
-  for(const d of deaths)scene.remove(d.model);deaths.length=0;timers.clear();soundFaultAt.clear();particles.length=0;
+  for(const d of deaths)d.model.removeFromParent();deaths.length=0;timers.clear();soundFaultAt.clear();particles.length=0;
   explosions.dispose();
   for(const m of [smoke,sparks,arcs,flashes,glows,chunks,scorches])scene.remove(m);burst.length=0;
   chunkGeo.dispose();flashMat.dispose();glowMat.dispose();chunkMat.dispose();scorchMat.dispose();glowTex.dispose();

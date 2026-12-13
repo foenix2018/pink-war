@@ -28,7 +28,7 @@ export function createM18BisCampaignArt(T,scene,{compact,characterId,loadHeroTex
   build(){},setDoor(){},setLine(){},adapt(){},setResonance(){},openPortal(){},reset,requestDoor(open){opened=!!open;},corePassable(){return opened&&door>=.24;},restoreDoor(){opened=true;door=1;art?.coreDoor?.(1);},
   markDone(id,on=true){const d=map.get(id);if(d){d.done=on;apply(d);}if(id==='s8-0')opened=on;},
   setAvailable(ids){for(const [id,s] of map){s.available=ids.includes(id);apply(s);}},
-  update(t,dt,camera,p,{stage,hold,time=t}={}){if(!art)return;art.followSky(camera.position);testimony.update({stage,hold,player:p,timestamp:time,reduced:compact});door=Math.min(1,Math.max(0,door+(opened?1:-1)*dt*.54));art.coreDoor?.(door);partner.update(t,dt,camera,{pulse:0});},
+  update(t,dt,camera,p,{stage,hold,time=t}={}){if(!art)return;art.followSky(camera.position,camera);testimony.update({stage,hold,player:p,timestamp:time,reduced:compact});door=Math.min(1,Math.max(0,door+(opened?1:-1)*dt*.54));art.coreDoor?.(door);partner.update(t,dt,camera,{pulse:0});},
   stats:()=>art?{...art.stats,revision:'m18bis-campaign-preview',campaignDoor:door,testimony:testimony.stats()}:null,
  };
 }

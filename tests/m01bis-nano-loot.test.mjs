@@ -25,7 +25,7 @@ test('a real Caserne kill becomes visible grounded loot and remains collectable 
  assert.equal(battle.game.nano.drops.length,0);
  const d=loot.visual(p).nano.drops[0];assert.equal(d.y,0);assert.equal(d.landed,true);
  const fx=createNanoForgeFX(T,{scene,camera,workshopAvailable:false});fx.update(loot.visual(p),.016);
- assert.equal(fx.stats().shards,3);assert.equal(readNanoProfile('ghju',storage).balance,0);
+ assert.equal(fx.stats().shards,1);assert.equal(readNanoProfile('ghju',storage).balance,0);
  const idle=init(new ArenaGame([],()=>.5,null,'ghju'),storage);
  assert.equal(loot.update(idle,point(d),.1,ok),null,'salvage is visible before point-blank pickup');
  assert.equal(loot.update(idle,{...point(d),elevation:2},.6,ok),null,'no pickup across floors');

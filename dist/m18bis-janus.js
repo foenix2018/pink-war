@@ -1,9 +1,10 @@
+import {mountDaylightBays,planJanusDaylight} from './campaign-aperture-daylight.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
-import {ARCHIVES,JANUS,janusWalls} from './m18bis-layout.js';
+import {ARCHIVES,JANUS,janusWalls,SOLIDS} from './m18bis-layout.js';
 
-export async function buildJanus18Bis(T,root,{compact}) {
+export async function buildJanus18Bis(T,root,{compact,sunDirection=[5,12,23]}) {
  const group=new T.Group();group.name='18 bis / atelier de métrologie JANUS';root.add(group);
  const kit=new Assembly(),{x,z,zFront,zBack,xLeft,xRight}=JANUS;
  const m=(color,roughness=.76,metalness=.1)=>new T.MeshStandardMaterial({color,roughness,metalness});
@@ -142,5 +143,7 @@ export async function buildJanus18Bis(T,root,{compact}) {
  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
  scene.position.set(q.x,0,q.z);scene.name='18 bis / banc optique Blender';group.add(scene);
  scene.traverse(o=>{if(o.isMesh){o.castShadow=!compact;o.receiveShadow=true;}});
- return {blender:1,glazed:8,prepPanes:JANUS.prepPanes.length,batches:batch.length};
+ const collisions=SOLIDS.filter(o=>o.id!=='janus').map(o=>({...o,h:o.h??(o.id?.startsWith('janus-paroi')?8.5:2.1)}));
+ const light=mountDaylightBays(T,group,planJanusDaylight(JANUS,sunDirection,collisions),{low:compact,sunDirection,dustStrength:.071,groundStrength:.80,name:'JANUS 18 bis · soleil dans l’atelier',radius:24,maxActive:compact?2:3});
+ return {blender:1,glazed:8,prepPanes:JANUS.prepPanes.length,batches:batch.length,updateDaylight:light.update,daylight:light.stats};
 }

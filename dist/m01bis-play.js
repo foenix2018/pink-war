@@ -31,7 +31,7 @@ import {createPinkWarsTouch} from './level2-input.js?v=feel-1';
 import {createStationRange} from './m01bis-range.js?v=feel-1';
 import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback.js';
 import {createM01NanoLoot} from './m01bis-nano-loot.js';
-import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-n1-1';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-nano-3d';
 import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=feel-1';
 import {mountCombatHud} from './combat-hud.js';
 import {ArenaGame,starterWeaponIndex,traceEnemyHit} from './game-logic.js';
@@ -43,6 +43,7 @@ import {m01StickMotion,createM01PadSprint,M01_GAMEPAD} from './m01-gamepad.js';
 import {readM01Checkpoint,readM01ExtensionCheckpoint} from './checkpoint-index.js';
 import {migrateM01ToRebuilt,chapterOneNext} from './m01bis-integration.js?v=campagne-1';
 import {finishGreenhouse} from "./m01bis-greenhouse-finish.js?v=surface-1";
+import {attachGreenhouseSun,M01_MORNING_LIGHT} from './m01bis-greenhouse-sun.js?v=diffusion';
 import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {attachA3Floor,attachArchiveRampFloor} from './m01bis-a3-floor.js?v=porche-2';
@@ -420,7 +421,7 @@ const scene=new T.Scene();scene.background=new T.Color(0x505568);scene.fog=new T
 const a3MistColor=new T.Color(MIST_FOG.color);let a3Mist;
 const camera=new T.PerspectiveCamera(64,1,.065,130);
 const hemi=new T.HemisphereLight(0xb2c5e0,0x574b4a,1.06);
-const sky=new T.DirectionalLight(0xa6b1db,1.55);sky.position.set(-11,25,11);
+const sky=new T.DirectionalLight(0xa6b1db,1.55);sky.position.set(...M01_MORNING_LIGHT);
 const portal=new T.PointLight(0xffdcc2,65,11,2);portal.position.set(0,3.01,4.59);
 const watch=new T.PointLight(0xffdec1,43,11,2);watch.position.set(-8.1,2.89,-11.4);
 const lockers=new T.PointLight(0xffdec0,38,10,2);lockers.position.set(8.75,2.70,-11.84);
@@ -826,7 +827,7 @@ async function boot(){
     $('status').textContent='Archives indisponibles : recharge la page pour réessayer.';
   });
  }
- let greenhouseTask=null;
+ let greenhouseTask=null,greenhouseSun=null;
  function loadGreenhouse(){
   return greenhouseTask??=(async()=>{
    const {scene:building}=await loader.loadAsync('./assets/m01bis/grande-serre.glb?v=revision-2');
@@ -837,6 +838,7 @@ async function boot(){
    });
    if(!greenhouseLeaves.length||!liftLeaves.length||!liftDeck.length)throw Error('Éléments cinématiques du monte-charge manquants');
    const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});finishGreenhouse(T,building,{low:profile.artQuality==='low'});attachGreenhouseEntrance(T,building,liveOptions);
+   greenhouseSun=attachGreenhouseSun(T,building,{low:profile.artQuality==='low'});
    liftDetails=attachGreenhouseLiftDetails(T,building,liveOptions);liftDeck.push([liftDetails.cabin,liftDetails.cabin.position.y]);
    await Promise.all([materials.ready,patina]);
    attachM01LivedIn(T,building,'greenhouse',liveOptions);
@@ -937,7 +939,7 @@ async function boot(){
   for(let i=1;i<=steps;i++){const f=i/steps;if(!placementOpen(from.x+(to.x-from.x)*f,from.z+(to.z-from.z)*f,flags))return false;}
   return true;
  }
- const nanoFX=createNanoForgeFX(T,{scene,camera,workshopAvailable:false,dropScale:1.55});
+ const nanoFX=createNanoForgeFX(T,{scene,camera,workshopAvailable:false,dropScale:1.15});
  const navGuide=makeM01Guide((x,z,flags)=>canOccupy(x,z,.29,...flags));
  function showGuide(now,active){
   const stopped=stage===5&&!groupeComplete||stage===23&&!archiveComplete||gateField()&&!fieldControl();
@@ -1044,6 +1046,7 @@ async function boot(){
  function draw(){
    if(pending)return;
    updateShadows();
+   if(greenhouseModel?.visible)greenhouseSun?.update(camera);
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){pending=true;r.catch(fail).finally(()=>{pending=false;});}
  }
@@ -1225,7 +1228,7 @@ async function boot(){
   interact, defense:()=>fightRuntime(), capture(eye,target,{edges=true}={}){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
    sectorLighting(eye[2],eye[0],target[2]>eye[2],target[0]<eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2,eye[0]>110&&eye[2]>-65.34);camera.position.set(...eye);camera.lookAt(...target);const groups=[];if(!edges)scene.traverse(o=>{if(o.name.startsWith('Limites construites /')&&o.visible){o.visible=false;groups.push(o);}});
-   try{renderer.render(scene,camera);return canvas.toDataURL('image/png');}finally{for(const o of groups)o.visible=true;}
+   try{if(greenhouseModel?.visible)greenhouseSun?.update(camera);renderer.render(scene,camera);return canvas.toDataURL('image/png');}finally{for(const o of groups)o.visible=true;}
   }
  };
  queueFrame();

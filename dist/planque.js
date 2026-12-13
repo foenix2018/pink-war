@@ -1,7 +1,8 @@
+import {restoreHudContrast} from './hud-appearance.js';
 import {workshopBenchPoint} from './aegis-workshop-placement.js';
 import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
 import {createRefugeShadowCadence,refugeCameraClearance} from './hub-performance.js?v=hub-ios-ultra-1';
-import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
+import {RESISTANCE_ROOMS,REFUGE_SUN_DIRECTION} from './aegis-resistance-layout.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
 import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
 import {playWorldControl} from './world-controls-audio.js';
@@ -46,7 +47,7 @@ import {terminalItems,isWeaponOptionPart} from './workshop-terminal-catalog.js?v
 import {loadTerminalWeapons} from './workshop-terminal-models.js?v=terminal-integre-1';
 import {createBakedHero} from './workshop-terminal-baked.js?v=terminal-plat-1';
 import {createFlatTerminalView} from './workshop-terminal-flat.js?v=terminal-plat-1';
-import {createNanoForgeFX} from './nano-forge-fx.js';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-nano-3d';
 import {ARMOR_STAGES} from './armor-progression.js';
 import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=armor-compact-1';
 import {createRefugeSuitService,suitServiceAvailability} from './refuge-suit-service.js';
@@ -70,7 +71,7 @@ const $=id=>document.getElementById(id),params=new URLSearchParams(location.sear
 let savedHero='ghju';try{savedHero=localStorage.getItem('pink-war-character')||'ghju';}catch{}
 const characterId=(params.get('character')||savedHero)==='lylu'?'lylu':'ghju',lylu=characterId==='lylu';
 try{localStorage.setItem('pink-war-character',characterId);}catch{}
-document.body.classList.add('hideout-page');document.documentElement.style.setProperty('--accent',lylu?'#65bfff':'#ff6cae');$('refuge-hero-name').textContent=characterId.toUpperCase();
+document.body.classList.add('hideout-page');restoreHudContrast(document);document.documentElement.style.setProperty('--accent',lylu?'#65bfff':'#ff6cae');$('refuge-hero-name').textContent=characterId.toUpperCase();
 for(const b of document.querySelectorAll('[data-hero]')){b.setAttribute('aria-pressed',String(b.dataset.hero===characterId));b.onclick=()=>{saveCurrent();const u=new URL(location.href);u.searchParams.set('character',b.dataset.hero);location.assign(u.href);};}
 let savedQuality=prepareMissionQuality($('hideout-quality'),params);
 let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,camera,overview,visit,drone,art,game,navigation,rig,nanoFx,nanoPanel,nanoChambers,nanoUI=null,ready=false,view='overview',cameraYaw=0,cameraPitch=-.13,armorLevel=readNanoProfile(characterId).equippedSuit;
@@ -181,7 +182,7 @@ async function boot(){
   const localMaps=()=>!compactAppleRefuge&&localShadowMapsAllowed(mapProfile,savedQuality);
   renderer.pwLocalShadowBudget=true;let mapsAllowed=allowMaps(graphics),mapsWarmed=!stagedRefuge;renderer.shadowMap.enabled=mapsWarmed&&mapsAllowed&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;
   scene=new T.Scene();scene.fog=new T.FogExp2(0x443b36,.0035);environment();
-  scene.add(new T.HemisphereLight(0xd1dde3,0x59483f,1.15));const sun=new T.DirectionalLight(0xffe1be,2.25);sun.position.set(0,13,7);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.setScalar(stagedRefuge?512:1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.5,far:56});sun.shadow.bias=-.0006;sun.shadow.intensity=.38;scene.add(sun,sun.target);
+  scene.add(new T.HemisphereLight(0xd1dde3,0x59483f,1.15));const sun=new T.DirectionalLight(0xffe1be,2.25);sun.position.set(...REFUGE_SUN_DIRECTION);sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.setScalar(stagedRefuge?512:1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.5,far:56});sun.shadow.bias=-.0006;sun.shadow.intensity=.38;scene.add(sun,sun.target);
   let lastShadowScan=-Infinity;const shadowCadence=createRefugeShadowCadence({mobile:graphics.iosUltra});let managedShadows=!!graphics.hubUltra;
   syncRefugeShadows=(g,immersive=!!vr?.active)=>{
    if(g){mapProfile=g;mapsAllowed=allowMaps(g);managedShadows=refugeMacUltra=!!g.hubUltra;}
@@ -203,7 +204,7 @@ async function boot(){
    const now=performance.now();
    if(now-lastShadowScan>1200){applyWorldShadows(scene);lastShadowScan=now;}
    if(shadowCadence.due(now,{key,moving:moving||transfer||!!training})){
-    sun.target.position.set(x,y,z);sun.position.set(x,y+13,z+7);
+    sun.target.position.set(x,y,z);sun.position.set(x+REFUGE_SUN_DIRECTION[0],y+REFUGE_SUN_DIRECTION[1],z+REFUGE_SUN_DIRECTION[2]);
     renderer.shadowMap.needsUpdate=sun.shadow.needsUpdate=true;
    }
   };
@@ -834,9 +835,9 @@ function refreshRefugeHud(){
  action.disabled=returning&&!canReturnArmor();
  action.classList.toggle('outfit-return',returning);
  const actionLabel=action.querySelector('span');
- if(near&&actionLabel.textContent!==near.action)actionLabel.textContent=near.action;
- const jump=$('refuge-jump'),jumpLabel=game.player.doubleJumpEnabled===true?'SAUT ×2':'SAUT';
- if(jump.textContent!==jumpLabel)jump.textContent=jumpLabel;
+ if(near&&actionLabel.textContent!==near.action){actionLabel.textContent=near.action;action.setAttribute('aria-label',near.action);action.title=near.action;}
+ const jump=$('refuge-jump'),jumpLabel=game.player.doubleJumpEnabled===true?'Double saut':'Sauter';
+ if(jump.getAttribute('aria-label')!==jumpLabel){jump.setAttribute('aria-label',jumpLabel);jump.title=jumpLabel;}
  const status=[Math.ceil(game.player.hp),Math.ceil(game.player.shield),game.shieldCapacity,game.nano.profile.balance].join(':');
  if(status!==lastStatus){
   lastStatus=status;

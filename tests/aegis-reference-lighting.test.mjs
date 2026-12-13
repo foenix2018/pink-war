@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {createAegisReferenceLighting,AEGIS_REFERENCE_ZONES as Z} from '../dist/aegis-reference-lighting.js';
-import {COURTYARD_SHAFT} from '../dist/aegis-resistance-layout.js';
+import {COURTYARD_SHAFT,REFUGE_SUN_DIRECTION} from '../dist/aegis-resistance-layout.js';
 import {REFUGE_DECKS} from '../dist/aegis-refuge-layout.js';
 test('les trois parements restent sur leurs plateformes et n’ajoutent aucune marche',()=>{
  assert.deepEqual(Z.map(p=>p.id),['cour','galerie','foyer']);
@@ -22,10 +22,13 @@ test('la collerette laisse libre le rayon du puits et le faisceau se cache en vu
    assert.ok(Math.abs(o.position.y-throat)<.4);
   }
   lit.update({x,z,elevation:treeFloor});
-  assert.ok(air.children.some(o=>o.isSpotLight&&o.intensity>0));
+  const spot=air.children.find(o=>o.isSpotLight&&o.intensity>0);
+  assert.ok(spot);
+  const tilt=spot.position.clone().sub(spot.target.position).normalize();
+  assert.ok(tilt.distanceTo(new T.Vector3(...REFUGE_SUN_DIRECTION).normalize())<1e-10);
   lit.setCutaway(true);lit.update({x,z,elevation:treeFloor});
   assert.ok(!air.visible&&air.children.every(o=>!o.isSpotLight||o.intensity===0));
-  assert.equal(lit.stats().rayPlanes,low?5:9);assert.equal(lit.stats().galleryBays,7);
+  assert.equal(lit.stats().rayPlanes,0);assert.ok(lit.stats().volume);assert.equal(lit.stats().galleryBays,7);
   assert.ok(solids.filter(o=>o[6]>3).every(o=>o[2]>=3.45||o[2]<.1));
   lit.dispose();assert.equal(root.children.length,0);m.dispose();
  }

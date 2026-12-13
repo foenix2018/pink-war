@@ -104,9 +104,15 @@ export function createGrenadeExplosionV4(T,scene,{camera=null,maxBlasts=4,qualit
   if(blasts.length>=CAP)drop(blasts.shift());
   const slot=pool.pop()||createSlot();
   const b={...slot,age:0,position:{x:at.x||0,y:at.y||0,z:at.z||0},...explosionProfile(at.radius),phase:(serial++*2.39996)%6.28318};
+  // Secondary robot blasts use a lighter subset of the preallocated slots.
+  // Non-robot blasts and recycled slots always reset to full capacity.
+  const density=Number.isFinite(at.density)?Math.max(.25,Math.min(1,at.density)):1;
+  b.fire.count=Math.max(3,Math.round(fireCount*density));
+  b.smoke.count=Math.max(3,Math.round(smokeCount*density));
+  b.shards.count=Math.max(3,Math.round(shardCount*density));
   b.floor=Number.isFinite(at.groundY)?Math.min(b.position.y,at.groundY):b.position.y;
   b.dustContact=clamp(1-(b.position.y-b.floor)/2.8);
-  for(let i=0;i<fireCount;i++){
+  for(let i=0;i<b.fire.count;i++){
    const heat=rand(i,62);
    b.fire.setColorAt(i,tint.setRGB(i<3?2.3:1,i<3?1.6:.63+.35*heat,i<3?1.25:.38+.36*heat));
   }
@@ -135,7 +141,7 @@ export function createGrenadeExplosionV4(T,scene,{camera=null,maxBlasts=4,qualit
   b.smoke.visible=time<3.48;
   b.shards.visible=time<1.53;
   const heat=Math.exp(-time*6.3);
-  if(b.smoke.visible)for(let i=0;i<smokeCount;i++){
+  if(b.smoke.visible)for(let i=0;i<b.smoke.count;i++){
    // A brief, irregular reflection on the actual landing surface, within the dust pass.
    if(i===1){
     const glow=b.dustContact*clamp(1-time/.36);
@@ -171,7 +177,7 @@ export function createGrenadeExplosionV4(T,scene,{camera=null,maxBlasts=4,qualit
    put(b.smoke,i,x,y,z,size*1.14,size,1,(rand(i,54)-.5)*1.7+Math.sin(roll)*.47);
   }
   if(b.smoke.visible){b.smoke.instanceColor.needsUpdate=true;b.smoke.instanceMatrix.needsUpdate=true;}
-  if(wasBurning||b.fire.visible)for(let i=0;i<fireCount;i++){
+  if(wasBurning||b.fire.visible)for(let i=0;i<b.fire.count;i++){
    const flash=i<3,delay=flash?0:.008+rand(i,61)*.05;
    const age=time-delay,life=flash?.084:.61+rand(i,20)*.17;
    if(!b.fire.visible||age<0||age>=life){put(b.fire,i,0,-100,0,.0001,.0001,.0001);continue;}
@@ -186,7 +192,7 @@ export function createGrenadeExplosionV4(T,scene,{camera=null,maxBlasts=4,qualit
     size*reach,size*reach,1,(rand(i,65)-.5)*1.65+age*(i%2?1:-1)*.86);
   }
   // Drag slows the fragments continuously. The hot ones cool as their streak shortens.
-  if(b.shards.visible)for(let i=0;i<shardCount;i++){
+  if(b.shards.visible)for(let i=0;i<b.shards.count;i++){
    const age=time-rand(i,30)*.061,life=.68+rand(i,31)*.84;
    if(age<=0||age>=life){put(b.shards,i,0,-100,0,.0001,.0001,.0001,0,true);continue;}
    const a=b.phase+i*2.39996,hot=i%3!==0,speed=2.6+rand(i,33)*(hot?16:6);

@@ -1,4 +1,5 @@
 import {creditNanoSalvage,nanoYield} from './nano-forge.js';
+import {nanoSalvageForm,NANO_SALVAGE_FORMS} from './nano-salvage-art.js';
 
 // N1bis swaps combat runtimes at sector boundaries. Loot belongs to the map,
 // not the briefly active defense game, and each authored spawn has a stable key.
@@ -26,7 +27,7 @@ export function createM01NanoLoot(){
    const x=enemy.x+Math.sin(a)*r,z=enemy.z+Math.cos(a)*r,y=groundAt(x,z);
    if(!Number.isFinite(y)||!canPlace(x,z))continue;
    if(drops.length>=LIMIT)drops.shift();
-   const d={key,id:++serial,x,y,z,value:nanoYield(enemy,{wave:game.wave,bonus:game.nanoStats?.salvage}),landed:true,readyAt:time+.36,until:time+TTL};
+   const d={key,id:++serial,x,y,z,value:nanoYield(enemy,{wave:game.wave,bonus:game.nanoStats?.salvage}),landed:true,visualForm:nanoSalvageForm(enemy),visualSpawnAt:time,readyAt:time+.36,until:time+TTL};
    drops.push(d);return d;
   }
   return null;
@@ -49,8 +50,8 @@ export function createM01NanoLoot(){
   if(Array.isArray(saved?.claimed))for(const key of saved.claimed.slice(0,512))if(keyOK(key))claimed.add(key);
   if(Array.isArray(saved?.drops))for(const d of saved.drops.slice(0,LIMIT)){
    if(!keyOK(d?.key)||claimed.has(d.key)||drops.some(e=>e.key===d.key)||![d.x,d.y,d.z,d.remaining].every(Number.isFinite)||d.remaining<=0||!Number.isSafeInteger(d.value)||d.value<1||d.value>100000)continue;
-   drops.push({key:d.key,id:++serial,x:d.x,y:d.y,z:d.z,value:d.value,landed:true,readyAt:time+.36,until:time+Math.min(TTL,d.remaining)});
+   drops.push({key:d.key,id:++serial,x:d.x,y:d.y,z:d.z,value:d.value,visualForm:NANO_SALVAGE_FORMS.includes(d.visualForm)?d.visualForm:undefined,landed:true,readyAt:time+.36,until:time+Math.min(TTL,d.remaining)});
   }
  }
- return{bind,spawn,update,restore,save:()=>({claimed:[...claimed],drops:drops.map(({key,x,y,z,value,until})=>({key,x,y,z,value,remaining:Math.max(0,until-time)}))}),visual:(player,active=true)=>({state:active?'playing':'paused',time,player,nano:{plans,drops}}),stats:()=>({drops:drops.length,claimed:claimed.size})};
+ return{bind,spawn,update,restore,save:()=>({claimed:[...claimed],drops:drops.map(({key,x,y,z,value,visualForm,until})=>({key,x,y,z,value,visualForm,remaining:Math.max(0,until-time)}))}),visual:(player,active=true)=>({state:active?'playing':'paused',time,player,nano:{plans,drops}}),stats:()=>({drops:drops.length,claimed:claimed.size})};
 }

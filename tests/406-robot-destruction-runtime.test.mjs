@@ -55,3 +55,23 @@ test('shared scenes and missions consume the same destruction FX and preserve ga
  assert.ok(robotDeathDuration('probe')<robotDeathDuration('brute'));
  assert.ok(enemyDamageStage(15,100).sparks>enemyDamageStage(75,100).sparks);
 });
+test('live chassis scale changes the fire and smoke rendered on a mobile particle budget',()=>{
+ const measure=(form,scale)=>{
+  const scene=new T.Scene(),carrier=new T.Group(),model=new T.Group(),fx=createEnemyDestructionFX(T,scene,{low:true});
+  carrier.scale.setScalar(scale);carrier.add(model);scene.add(carrier);
+  fx.kill(model,{form,groundY:0});
+  for(let i=0;i<80&&fx.stats().explosions===0;i++)fx.update(.025);
+  const fire=scene.getObjectByName('IX-09 · boule de feu'),smoke=scene.getObjectByName('IX-09 · fumée volumétrique');
+  assert.ok(fire&&smoke,'runtime spawns secondary fire and smoke');
+  fx.update(.025);
+  const m=new T.Matrix4(),v=new T.Vector3();fire.getMatrixAt(0,m);v.setFromMatrixScale(m);
+  const result={width:v.x,fire:fire.count,smoke:smoke.count};
+  assert.ok(result.fire<=14&&result.smoke<=42);
+  fx.dispose();
+  return result;
+ };
+ const scout=measure('probe',1),regular=measure('stalker',1),elite=measure('stalker',1.3),sentinel=measure('sentinel',1);
+ assert.ok(scout.width<regular.width&&regular.width<elite.width&&elite.width<sentinel.width);
+ assert.ok(scout.fire<regular.fire&&regular.fire<elite.fire&&elite.fire<sentinel.fire);
+ assert.ok(scout.smoke<regular.smoke&&regular.smoke<elite.smoke&&elite.smoke<sentinel.smoke);
+});

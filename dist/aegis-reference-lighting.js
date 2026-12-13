@@ -1,4 +1,6 @@
-import {COURTYARD_SHAFT as SHAFT} from './aegis-resistance-layout.js';
+import {attachApertureDaylight} from './aperture-daylight.js';
+import {projectedPane} from './campaign-aperture-daylight.js';
+import {COURTYARD_SHAFT as SHAFT,REFUGE_SUN_DIRECTION} from './aegis-resistance-layout.js';
 import {pavementTone,pavementGrain} from './aegis-pavement.js?v=vent-1';
 
 const cap=x=>Math.max(0,Math.min(1,x));
@@ -53,28 +55,14 @@ export function createAegisReferenceLighting(T,root,{low=false,steel,metal,dark,
   const a=i*Math.PI*2/n,c=Math.cos(a),s=Math.sin(a);
   beam(steel,[cx+c*3.18,throat+.042,cz+s*3.18],[cx+c*3.80,throat-.27,cz+s*3.80],.065);
  }
- // Broad diffuse curtains, with fading edges and staggered shafts. Built
- // from normals/materials common to GL and GPU, not a screen overlay.
- const rays=[],colors=[],ids=[],n=low?5:9;
- for(let i=0;i<n;i++){
-  const a=i*Math.PI/n+.16,p=Math.cos(a),q=Math.sin(a),nX=-q,nZ=p;
-  for(let j=0;j<=10;j++)for(let k=0;k<=12;k++){
-   const t=j/10,u=k/6-1,y=SHAFT.treeFloor+.32+t*(throat-SHAFT.treeFloor-.53);
-   const w=3.44-.95*t,offset=.112*Math.sin(i*2.6+t*.1);
-   const x=cx-.52*(1-t)+p*u*w+nX*offset,z=cz+.19*(1-t)+q*u*w+nZ*offset;
-   const side=1-smooth(.34,1,Math.abs(u)),height=smooth(0,.33,t)*(1-smooth(.89,1,t));
-   const plumes=.72+.28*Math.sin(u*12.55+i*1.65);
-   rays.push(x,y,z);colors.push(1.0,.786,.55,side*height*plumes*(low?.052:.039));
-   if(j&&k){const b=(i*11+j)*13+k,a=b-13;ids.push(a-1,b-1,a,a,b-1,b);}
-  }
- }
- const fogG=keep(new T.BufferGeometry());fogG.setAttribute('position',new T.Float32BufferAttribute(rays,3));
- fogG.setAttribute('color',new T.Float32BufferAttribute(colors,4));fogG.setIndex(ids);
- const haze=keep(new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,transparent:true,depthWrite:false,
-  blending:T.AdditiveBlending,toneMapped:false,forceSinglePass:true}));
- const beamlet=new T.Mesh(fogG,haze);beamlet.name='AEGIS / lumière poussiéreuse du puits';beamlet.renderOrder=2;beamlet.userData.noWorldShadow=true;atmosphere.add(beamlet);
+ // The existing round rock throat, lit obliquely without crossed planes.
+ const r=2.84,y=throat-.065,sun=REFUGE_SUN_DIRECTION;
+ const aperture=[[cx-r,y,cz-r],[cx+r,y,cz-r],[cx+r,y,cz+r],[cx-r,y,cz+r]];
+ const daylight=attachApertureDaylight(T,atmosphere,{low,radial:true,panes:[projectedPane(aperture,sun,SHAFT.treeFloor+.072)],sunDirection:sun,dustStrength:.060,groundStrength:.55,tint:0xffe6c6,name:'AEGIS / lumière poussiéreuse du puits'});
  const focus=new T.SpotLight(0xffd3ac,0,25,.44,.82,1.78);
- focus.name='AEGIS / lumière sur le cerisier';focus.position.set(cx,throat-.24,cz);focus.target.position.set(cx-.33,SHAFT.treeFloor+.8,cz+.16);
+ focus.name='AEGIS / lumière sur le cerisier';focus.position.set(cx,throat-.24,cz);
+ const t=(focus.position.y-SHAFT.treeFloor-.8)/sun[1];
+ focus.target.position.set(cx-sun[0]*t,SHAFT.treeFloor+.8,cz-sun[2]*t);
  atmosphere.add(focus,focus.target);
 
  // Gold wash on the rock-side pillars and skirt strips below two galleries.
@@ -155,7 +143,11 @@ export function createAegisReferenceLighting(T,root,{low=false,steel,metal,dark,
    const inside=player&&Math.hypot(player.x-cx,player.z-cz)<28&&player.elevation>-7.8;
    focus.intensity=inside&&!lastCutaway?(low?66:104):0;
    if(skim)skim.intensity=inside&&!lastCutaway?620:0;
-  },setCutaway(on){lastCutaway=!!on;atmosphere.visible=!lastCutaway;},stats:()=>({zones:AEGIS_REFERENCE_ZONES.length,collar:true,rayPlanes:n,galleryBays:7}),
-  dispose(){focus.dispose?.();skim?.dispose?.();architecture.removeFromParent();atmosphere.removeFromParent();for(const o of own)o.dispose();}
+  },updateDaylight(camera){
+   const p=camera.position;
+   daylight.group.visible=!lastCutaway&&Math.hypot(p.x-cx,p.z-cz)<27;
+   if(daylight.group.visible)daylight.update(camera);
+  },setCutaway(on){lastCutaway=!!on;atmosphere.visible=!lastCutaway;},stats:()=>({zones:AEGIS_REFERENCE_ZONES.length,collar:true,rayPlanes:0,volume:true,galleryBays:7}),
+  dispose(){daylight.dispose();focus.dispose?.();skim?.dispose?.();architecture.removeFromParent();atmosphere.removeFromParent();for(const o of own)o.dispose();}
  };
 }

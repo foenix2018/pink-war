@@ -4,7 +4,7 @@ import {createCheckpointBeacon} from './checkpoint-beacon.js';
 import {createProjectedShieldFX} from './projected-shield-fx.js';
 import {createGrappleFX} from './grapple-fx.js';
 import {createArcFX} from './arc-fx.js';
-import {createNanoForgeFX} from './nano-forge-fx.js';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-nano-3d';
 // Feedback of the armour layer (armor-combat.js) shared by M01, M02, the Arena and the Range: synthesised sounds,
 // controller rumble, impulse charges in flight and their pulse, and the strike motion of the held weapon.
 // No dynamic light is added (a new light recompiles every material on Quest): additive meshes only.
