@@ -1,4 +1,5 @@
 import {attachCloudFallback} from './campaign-cloud-sky.js';
+import {attachHelixHorizon} from './m18bis-horizon.js';
 import {directionToSun} from './campaign-aperture-daylight.js';
 import {buildCoreAccess18Bis} from './m18bis-core-access.js';
 import {buildAnchors18Bis} from './m18bis-anchors.js';
@@ -13,7 +14,7 @@ import {metricUvs} from './m19bis-front-materials.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
 import {BUILDINGS,GATE,HELIX_CALMER,HELIX_HUT,HELIX_WALL,JANUS,JANUS_LINK,JANUS_ROOF_STEPS,JANUS_STREET_PROFILE,SERVICE_TERMINUS,janusWalls} from './m18bis-layout.js';
 export async function buildM18Bis(T,scene,{compact=false}={}){
- scene.fog=new T.Fog(0xa6b2c3,48,119);
+ scene.fog=new T.Fog(0xaebed0,49,116);
  scene.background=new T.Color(0x9caec2);
  const root=new T.Group();scene.add(root);
  const m=(color,roughness=.70,metalness=.12)=>new T.MeshStandardMaterial({color,roughness,metalness});
@@ -71,22 +72,6 @@ export async function buildM18Bis(T,scene,{compact=false}={}){
    if(k==='rock'){mats.helixFace.map=t;mats.helixFace.emissiveMap=t;mats.helixFace.emissive.set(0x93816c);mats.helixFace.emissiveIntensity=.20;mats.helixFace.needsUpdate=true;}
   }catch{}
  });
- // Low sun and a photographic-style procedural dawn, without the concept sheet as a skybox.
- const sc=document.createElement('canvas');sc.width=768;sc.height=384;
- const cx=sc.getContext('2d'),g=cx.createLinearGradient(0,0,0,384);
- for(const [a,c] of [[0,'#52729e'],[.32,'#92a9cb'],[.42,'#bfc9dc'],[.48,'#d5c9d9'],[.525,'#e1c3c4'],[.56,'#d6babc'],[.72,'#8797ad'],[1,'#768591']])g.addColorStop(a,c);
- cx.fillStyle=g;cx.fillRect(0,0,768,384);
- // Thin cirrus bands with a wrapped longitudinal field; no seam as the player turns.
- const clouds=cx.getImageData(0,0,768,384),data=clouds.data;
- for(let y=145;y<223;y++)for(let x=0;x<768;x++){
-  const t=x/768*2*Math.PI;
-  const drift=y*.46+2.7*Math.sin(t*5)+1.2*Math.cos(t*18);
-  const knots=.49*Math.sin(t*13+y*.066)+.32*Math.sin(t*27-y*.223)+.14*Math.sin(t*55+y*.11);
-  const veil=Math.max(0,Math.sin(drift)*.57+knots-.48)*Math.exp(-(((y-184)/23)**2));
-  const ix=4*(y*768+x),n=Math.min(.59,veil*1.72);
-  for(const [i,tone] of [ [0,227],[1,218],[2,227] ])data[ix+i]=Math.round(data[ix+i]*(1-n)+tone*n);
- }
- cx.putImageData(clouds,0,0);
  // Low-resolution glazing reflection baked from the same dawn palette; it avoids
  // a second scene render and keeps the façade opaque where there is a solid wall.
  const pane=document.createElement('canvas');pane.width=96;pane.height=128;
@@ -97,14 +82,12 @@ export async function buildM18Bis(T,scene,{compact=false}={}){
  pc.fillStyle='rgba(231,231,236,.18)';pc.fillRect(8,28,58,1);pc.fillRect(10,30,37,1);
  const glazing=new T.CanvasTexture(pane);glazing.colorSpace=T.SRGBColorSpace;
  for(const k of ['glass','darkGlass'])mats[k].map=glazing;
- const skyTex=new T.CanvasTexture(sc);skyTex.colorSpace=T.SRGBColorSpace;
- const sky=new T.Mesh(new T.SphereGeometry(122,24,16),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,depthWrite:false,toneMapped:false,fog:false}));
- sky.renderOrder=-75;root.add(sky);
  const hemi=new T.HemisphereLight(0xb9cdee,0x666058,2.12);scene.add(hemi);
  const sun=new T.DirectionalLight(0xe4eeff,1.10);sun.position.set(6,12,10);scene.add(sun);
- attachCloudFallback(T,scene,18,{low:compact,light:sun.position.toArray()});
  sun.castShadow=!compact;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-24,right:24,top:25,bottom:-25,near:.8,far:90});sun.shadow.normalBias=.027;
  sun.target.position.set(1,0,-13);scene.add(sun.target);
+ attachCloudFallback(T,scene,18,{low:compact,light:directionToSun(sun)});
+ attachHelixHorizon(T,root,{compact});
  const lamp=(x,y,z,power,r)=>{const o=new T.PointLight(0xffb05f,power,r,2);o.position.set(x,y,z);root.add(o);};
  for(const x of [-2.43,2.75])lamp(x,5.08,GATE.z+.30,26,6.6);
  // Soft open-sky fill on the sign face; no hard secondary shadow pass.
