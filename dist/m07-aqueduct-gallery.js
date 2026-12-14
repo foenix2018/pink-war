@@ -11,12 +11,12 @@ export function planM07AqueductGallery(a,terrain,water){
  const at=(s,h,o)=>[a.x0+u*s-v*o,top+h,a.z0+v*s+u*o];
  return {a,span,top,at,runs:runs.map(r=>({...r,start:r.from*span,end:r.to*span}))};
 }
-export function attachM07AqueductGallery(T,root,a,terrain,water,{low=false,map=null}={}){
+export function attachM07AqueductGallery(T,root,a,terrain,water,{low=false,map=null,normalMap=null}={}){
  const p=planM07AqueductGallery(a,terrain,water),{span,at}=p;
  const materials={
-  stone:new T.MeshStandardMaterial({map,color:0xaab4a5,roughness:.98}),
-  shadow:new T.MeshStandardMaterial({map,color:0x788780,roughness:.99}),
-  moss:new T.MeshStandardMaterial({color:0x465b36,emissive:0x252f1b,emissiveIntensity:.13,roughness:1}),
+  stone:new T.MeshStandardMaterial({map,normalMap,color:0xc9c6b8,roughness:.94}),
+  shadow:new T.MeshStandardMaterial({map,normalMap,color:0xacada1,roughness:.97}),
+  moss:new T.MeshStandardMaterial({map,normalMap,color:0x9b9e83,roughness:1}),
  };
  const layers=new Map();
  function tri(key,a,b,c){if(!layers.has(key))layers.set(key,[]);layers.get(key).push(...a,...b,...c);}

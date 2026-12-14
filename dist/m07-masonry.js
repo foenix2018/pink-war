@@ -1,3 +1,4 @@
+import {m07ExitLaneContains} from './m07-exit-connection.js?v=1';
 export function m07ArchProfile(span,deckBase){
  const outer=span*.5-.20,inner=outer-.36,rise=Math.min(2.42,outer*.94);
  return {outer,inner,rise,base:deckBase-rise+.025,thickness:.36,depth:2.08};
@@ -26,4 +27,13 @@ export function m07PlantInPaving(x,z){
  const p=M07_WALK_FINISH,t=M07_CENTRE_THRESHOLD;
  return (x>t.x1-.23&&x<t.x2+.23&&z>t.z1-.26&&z<t.z2+.21) || (x>p.x1-.12&&x<p.x2+.12&&z>p.z1-3.1&&z<p.z2+.12) ||
         (x>48&&x<62&&z>4.8&&z<19.2);
+}
+
+// Real final paving and occupied building footprints, not a sector-wide mask.
+export const M07_PAVED_GROUND=Object.freeze([
+ [43.7,66.7,-19.58,-6.4], [65.85,67.74,-40.5,-8.3], [30.76,79.26,-5.18,31.28],
+ [72.0,78.0,-8.13,-3.40], [34,66,-42,-20], [68,82,-42,-24], [32,42,-16,-8],
+].map(Object.freeze));
+export function m07PlantOnHardscape(x,z){
+ return m07ExitLaneContains(x,z)||m07PlantInPaving(x,z)||M07_PAVED_GROUND.some(([a,b,c,d])=>x>a-.24&&x<b+.24&&z>c-.24&&z<d+.24);
 }

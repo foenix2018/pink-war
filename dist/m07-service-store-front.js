@@ -17,6 +17,11 @@ export function buildM07ServiceStore(T,{plan,low,materials,transform,parts}){
  const box=(m,x,y,z,w,h,d)=>add(new T.BoxGeometry(w,h,d).translate(x,y,z),m);
  const rs=.112;
  box(dark,o.x,o.y+o.h/2,-.37,o.w+.03,o.h+.02,.13);
+ // The rolling drum recess closes behind the lintel. An oblique view
+ // cannot see daylight through a supposed closed shutter.
+ box(dark,o.x,o.y+o.h-.052,-.212,o.w+.056,.123,.497);
+ box(metal,o.x,o.y+o.h-.105,-.051,o.w+.013,.062,.108);
+
  const N=low?13:19,slat=(o.h-.07)/N;
  for(let i=0;i<N;i++){
   const z=-.283+Math.min(i,N-1-i)*.0004;

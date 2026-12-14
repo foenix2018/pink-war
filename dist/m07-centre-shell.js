@@ -1,4 +1,5 @@
-import {m07ServiceStorePlan,buildM07ServiceStore} from './m07-service-store-front.js';
+import {buildM07MainPortal} from './m07-centre-parvis.js?v=1';
+import {m07ServiceStorePlan,buildM07ServiceStore} from './m07-service-store-front.js?v=2';
 import {addCentreRoof} from './m07-centre-roof.js';
 
 // Coordinates are in the facade's local space: x along the wall, y above grade, z out.
@@ -31,7 +32,7 @@ export function buildCentreShell(T,{parts,materials,slab,colliders,ground,low,x1
       const A=a===x1?a+depth:a,B=b===x2?b-depth:b,C=c===z1?c+depth:c,E=e===z2?e-depth:e;
       slab(B-A,H+.4,E-C,(A+B)*.5,(C+E)*.5,y-.4,concrete,0,false);
    }
- }else colliders.push({x,z,hx:w*.5+.35,hz:d*.5+.35,ry:0,top:collisionTop});
+ }else if(kind!=='servers')colliders.push({x,z,hx:w*.5+.35,hz:d*.5+.35,ry:0,top:collisionTop});
  for(const [fx,fz,width,angle,isFront] of [[x,z2,w,0,true],[x2,z,d,Math.PI*.5,false],[x,z1,w,Math.PI,false],[x1,z,d,-Math.PI*.5,false]]){
    const {entry,holes}=centreOpenings({width,height:H,kind,isFront,doorOffset:(entryX??x)-x});
    const service=isFront&&kind==='store'?m07ServiceStorePlan(width,H):null;
@@ -83,11 +84,10 @@ export function buildCentreShell(T,{parts,materials,slab,colliders,ground,low,x1
         box(q.x,q.y+q.h*.5,-.275,.065,q.h,.072,metal);
       }
    }
-   if(entry&&kind!=='archive'){
+   if(entry&&kind==='servers')surround({...entry,y:0});
+   if(entry&&kind==='main'){
       surround({...entry,y:0});
-      box(entry.x,entry.h*.5,-depth-.06,entry.w,entry.h,.112,dark);
-      for(const u of [-.25,.25])box(entry.x+entry.w*u,entry.h*.5,-.34,entry.w*.485,entry.h-.12,.105,kind==='servers'?metal:rust);
-      for(const a of [-1,1])box(entry.x+a*.21,1.58,-.265,.042,.28,.061,metal);
+      buildM07MainPortal(T,{opening:entry,box,add,tr,materials});
    }
    if(kind==='main'){
      // Tapered board-formed canopy, cut from one continuous shell rather than beams on the path.

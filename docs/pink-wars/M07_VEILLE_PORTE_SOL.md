@@ -1,0 +1,7 @@
+# Annexe VEILLE fermée : porte de transfert et sol gris
+
+Suite du lot local « Centre + Ruisseau », sur la base de production `dbfe244198cd43d20ae748b66b75d5195adcd77e`. La façade, la marquise et les appareillages sont conservés.
+- Porte de transfert à deux vantaux extérieurs sur rails, métal peint, deux regards dépolis, joint central, guides bas et voyant d'état. Elle est fermée hors approche, détecte l'entrée et la sortie, maintient la baie ouverte tant qu'elle est occupée, puis se referme. Les vantaux glissent le long du mur, sans balayer l'allée.
+- Deux colliders, alignés en permanence sur les vantaux ; ils bloquent le déplacement et les tirs quand la porte est fermée, puis laissent libre l'ouverture. Les colliders restent liés à la partie après recharge d'un checkpoint. Le dossier reste accessible : son lecteur est désormais fixé au mur droit, juste après la porte.
+- Béton/sol brun remplacé par de la résine gris bleuté antidérapante, panneaux à joints décalés, guides inox, rigoles latérales et dalle de seuil continue jusqu'à la cour. La traversée suit la hauteur du sol neuf : le sol de la salle est désormais de niveau et son seuil se raccorde à la cour par une pente continue.
+- Comparaison visuelle WebGL en mode Performance avec la scène de campagne, déplacements testés avec le moteur de collisions dans les deux sens, rayons fermés/ouverts et 74 tests ciblés. Pas de test physique ni de mise en ligne.

@@ -1,0 +1,6 @@
+# Chapitre 7 : vallons et affleurements
+
+Ce lot reprend la passe locale « Arbres ramifiés » (base publique `dbfe244198cd43d20ae748b66b75d5195adcd77e`) sans retoucher les arbres, le rendu de l'eau ni le moulin.
+- Six ondulations principales alternent avec des creux forestiers. La même hauteur alimente le terrain, la traversée et le placement de la végétation. L'échantillonnage à 0,5 m donne +1,52 m au maximum et −0,39 m au minimum. Les sentiers, le chenal, les aqueducs et la route restent au niveau antérieur. Les positions horizontales des 1 300 arbres et des roches existantes sont inchangées.
+- 11 affleurements uniques en 3D, bas partiellement enterré et quelques accents de mousse. Les quatre plus gros ont une collision ; les autres restent de petits affleurements. L'herbe est masquée sous l'emprise de chaque roche seulement. Une géométrie groupée de 644 triangles. La texture réemploie le scan CC0 « Rocky Terrain », Amal Kumar / Poly Haven, déjà présent dans le projet et documenté dans `dist/assets/cc0-m13/LICENSE.md`.
+- Avant/après dans le moteur WebGL en mode Performance. Les deux vues finales donnent 34→35 et 38→39 appels, 234 050→235 974 et 230 786→231 390 triangles. Ce n'est pas une mesure de FPS sur appareil réel. Comparaison des interactions et rencontres sans différence ; pas de partie complète sur tablette, ni publication.

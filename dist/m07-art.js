@@ -1,26 +1,22 @@
-import {attachCascadeRoomObjects} from './m07-room-objects.js';
-import {attachCascadeEddies} from './m07-cascade-eddies.js';
+import {attachCascadeRoomObjects} from './m07-room-objects.js?v=portail-2';
 import {attachM07AqueductGallery} from './m07-aqueduct-gallery.js';
 import {createM07CentreJournal} from './m07-centre-journal.js';
-import {createMedicalMemory} from './m07-medical-memory-art.js';
-import {createM07ForestDepth} from './m07-forest-depth.js?v=m07-centre-cascade-v1';
+import {createMedicalMemory} from './m07-medical-memory-art.js?v=veille-machines-1';
+import {createM07ForestDepth} from './m07-forest-depth.js?v=aqueduc-sud-2';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createModernSwitch} from './modern-switch.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
-import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, waterY, POOL, CLIFF_Z, riverX, groundHeight, SUN_DIR } from './foret.js?v=m07-blender-1';
+import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, groundHeight, SUN_DIR } from './foret.js?v=m07-aqueduc-sud-26';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
-import { INTERACTIONS, OBJECTIVE_STATIONS, M07_CONTROL_MACHINES, midChapterSpaces } from './m07-layout.js';
+import { INTERACTIONS, OBJECTIVE_STATIONS, M07_CONTROL_MACHINES, midChapterSpaces } from './m07-layout.js?v=aqueduc-sud-2';
 
 export function createM07Art(T, scene, { quality = 'normal', webgpu = false, characterId='ghju', onPortalClose = () => {} } = {}) {
   const low = quality === 'low', root = new T.Group(); root.name = 'M07 / forêt des Sources'; scene.add(root);
   const world = buildForestWorld(scene, { quality: low ? 'low' : 'balanced', webgpu, shadows: false });
-  const ruin=scene.getObjectByName('ruines');
-  const stoneMap=ruin?.children.find(m=>m.material?.map)?.material.map;
-  const aqueductGallery=attachM07AqueductGallery(T,root,AQUEDUCTS[0],terrainHeight,waterAt,{low,map:stoneMap});
-  const eddies=attachCascadeEddies(T,root,{x:(riverX(CLIFF_Z-6)+POOL.x)*.5,z:CLIFF_Z+.2,y:waterY(POOL.z),low});
+  const aqueductGallery=attachM07AqueductGallery(T,root,AQUEDUCTS[0],terrainHeight,waterAt,{low,map:world.aqueductFinish.dressed.map,normalMap:world.aqueductFinish.dressed.normalMap});
   const memory=createMedicalMemory(T,root,{floor:CENTRE.y,low,characterId});
   const forestDepth=createM07ForestDepth(T,scene,root,world,{low});
   const layoutRooms=midChapterSpaces();
@@ -30,6 +26,12 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
   // ---------- Interaction markers (documents are always readable; actions light up when available) ----------
   const devices = new Map();
   for (const it of INTERACTIONS) {
+    if(it.physical===false)continue;
+    if(it.id==='doc-dossier'){
+      const station=world.centre.dossierReader;
+      devices.set(it.id,{it,g:station.root,station,done:false,available:false});
+      continue;
+    }
     const g = new T.Group(); g.position.set(it.x,it.id==='doc-dossier'||it.id==='doc-journal'?groundHeight(it.x,it.z):(it.y||0),it.z); root.add(g);
     const face=OBJECTIVE_STATIONS.find(s=>s.id===it.id);
     if(face){
@@ -77,11 +79,10 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
 
   const aspect = () => (globalThis.innerWidth || 16) / (globalThis.innerHeight || 9);
   return {
-    root, sun: world.sun, world, openPortal, get ready() { return world.blenderReady; },
+    root, sun: world.sun, world, openPortal, get ready() { return Promise.all([world.blenderReady,memory.ready]); },
     build() {},
     update(t, dt, eye, player) {
       memory.update(t);
-      eddies.update(t,eye?.position);
       const cam = eye?.isCamera ? eye : null;
       if (cam && player) forestDepth.update(world.update({time:t,dt,camera:cam,player,aspect:aspect()}));
       const blink = .5 + .5 * Math.sin(t * 5);
@@ -99,11 +100,11 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
       learnt.level=Math.max(0,learnt.level-dt*.24);
       for(const [m,scale] of lights)m.scale.copy(scale).multiplyScalar(1+learnt.level*(.44+.26*Math.sin(t*8)));
     },
-    setDoor() {}, setLine() {}, dispose(){world.disposeGeology();eddies.dispose();objects.dispose();},
+    setDoor() {}, setLine() {}, dispose(){world.disposeGeology();world.disposeWaterfall();objects.dispose();},
     playMemory:(id,t)=>memory.play(id,t),restoreMemory:ids=>memory.restore(ids),
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return {roomObjects:{rooms:objects.rooms,input:objects.input,output:objects.output},eddies:eddies.stats(),aqueductGallery,serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
+    stats() { return {roomObjects:{rooms:objects.rooms,input:objects.input,output:objects.output},eddies:world.fall.foam.stats(),aqueductGallery,serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
   };
 }

@@ -1,5 +1,4 @@
 import {packRoomMeshes} from './m09-room-craft.js';
-import {MEDICAL_CASES} from './m07-medical-bay-spec.js';
 
 // Existing roof, rock, court freight and furniture anchors only. The forest,
 // its water and the playable footpaths are not filled with arbitrary props.
@@ -36,19 +35,6 @@ export function attachCascadeRoomObjects(T,root,{floor,court,relay,furniture,gro
   b('coal',-.746,.832,.070,.07,.018,.112);
   b('optic',-.77,.839,.07,.034,.008,.075);
  }
- {
-  const f=MEDICAL_CASES[1],{b,c,pipe}=parts('archive',f.x,floor,f.z);
-  // The recorder and two archive reels occupy the drawer-top beside the scanner.
-  b('coal',.05,1.28,-.45,.62,.16,.51);
-  b('teal',.05,1.365,-.46,.60,.024,.493);
-  for(const dx of [-.143,.243]){
-   c('chrome',dx,1.398,-.48,.085,.03);
-   c('rubber',dx,1.419,-.48,.062,.025);
-   c('enamel',dx,1.434,-.48,.021,.013);
-  }
-  b('optic',.02,1.37,-.289,.32,.034,.05);
-  pipe('rubber',[.25,1.32,-.69],[.37,1.29,-.77],.017);
- }
  // Relay casings and cable fittings are now part of the authored Blender model.
  for(const [x,z,id,yaw] of [[38,22,'chargement',.16],[70,4,'secours',-.21]]){
   const {b,c,pipe}=parts(id,x,court-.1,z,yaw);
@@ -65,18 +51,12 @@ export function attachCascadeRoomObjects(T,root,{floor,court,relay,furniture,gro
  // Across the exterior, attach evidence of maintenance to existing structures:
  // no loose interpolation props in the water, cave throat or forest paths.
  for(const [id,x,z,yaw] of [
-  ['lisière',-88,82.22,0],['sous-bois',-38.72,41.1,-.67],['gué',-37.96,12.05,.10],
-  ['moulin',9.39,-32.55,0],['cascade',23.28,-67.94,-.31],
+  ['sous-bois',-38.72,41.1,-.67],['gué',-37.96,12.05,.10],
+  ['moulin',9.39,-32.55,0],
   ['centre',45.12,-19.73,0],['aqueduc',65.98,37.10,0]
  ]){
   const y=ground(x,z)-(id==='centre'?.46:0),{b,c,pipe}=parts(id,x,y,z,yaw);
-  if(id==='lisière'){
-   b('coal',0,1.17,0,.26,.42,.12);
-   b('teal',0,1.19,.071,.18,.27,.030);
-   c('chrome',0,1.27,.103,.039,.037,.039,Math.PI/2);
-   b('paint',0,1.135,.098,.12,.036,.018);
-   pipe('rubber',[0,.965,.017],[0,.54,-.061],.029);
-  }else if(id==='sous-bois'){
+  if(id==='sous-bois'){
    b('coal',0,.76,0,.17,.13,.66,0,.15);
    for(const w of [-.21,0,.21]){
     c('tan',0,.88,w,.093,.173);c('enamel',0,.984,w,.068,.035);
@@ -95,13 +75,6 @@ export function attachCascadeRoomObjects(T,root,{floor,court,relay,furniture,gro
    c('rubber',0,.99,.198,.067,.043,.067,Math.PI/2);
    pipe('coal',[0,1.00,.21],[.32,.68,.197],.035);
    b('enamel',-.02,.71,.096,.21,.052,.025);
-  }else if(id==='cascade'){
-   b('coal',0,.65,0,.31,.16,.34);
-   c('chrome',0,.81,.09,.087,.20,.073,Math.PI/2);
-   c('orange',0,.80,.211,.061,.041,.061,Math.PI/2);
-   pipe('rubber',[0,.57,0],[.09,.295,-.08],.027);
-   b('coal',.075,.276,-.06,.064,.544,.068);
-   b('chrome',.075,.041,-.06,.24,.078,.30);
   }else if(id==='centre'){
    b('chrome',0,1.06,0,.54,.67,.092);
    b('teal',0,1.06,.058,.43,.55,.030);

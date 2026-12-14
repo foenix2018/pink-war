@@ -86,11 +86,17 @@ export function m07PerimeterParts(ground){
  for(let x=-100;x<=-58;x+=3){
   if(x>-88&&x<-81)continue;
   B(0x3d4248,x,ground(x,82)+1.3,82,.16,2.6,.16);
+  // West pillar terminates the fence; a rail must never straddle the opening.
+  if(x===-88)continue;
   const mid=ground(x+1.5,82);
   for(const y of [.35,1.3,2.3])B(0x7a838b,x+1.5,mid+y,82,3,.06,.06);
   for(let k=0;k<6;k++)B(0x6a737a,x+.25+k*.5,mid+1.25,82,.03,2.1,.03);
  }
  for(const x of [-88,-80.5])B(0x2e3237,x,ground(x,82)+1.7,82,.4,3.4,.4);
+ const next=-79.75,anchored=ground(next,82);
+ for(const y of [.35,1.30,2.30])B(0x697880,next,anchored+y,82,1.5,.060,.06);
+ for(const x of [-80.05,-79.75,-79.45])B(0x667474,x,ground(x,82)+1.25,82,.034,2.10,.034);
+
  B(0x2f343a,-92,ground(-92,82.5)+1.3,82.08,5,2.4,.06);
  const east=M07_AEGIS_PLATES.find(p=>p.id==='est'),ey=ground(east.yX,east.yZ)+east.offsetY;
  for(const dy of [-.23,.23])B(0x535c60,east.x,ey+dy,82.066,3.08,.075,.132);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {createM07Canopy,TREE_FOOT_RADIUS} from '../dist/m07-living-canopy.js';
-import {scatter,terrainHeight} from '../dist/foret.js?v=m07-blender-1';
+import {scatter,terrainHeight} from '../dist/foret.js?v=m07-moulin-2';
 import {buildCollisions} from '../dist/m07-layout.js';
 
 test('new firs and beeches are spatial at every LOD, with bounded, progressively simpler meshes',()=>{
@@ -20,7 +20,7 @@ test('new firs and beeches are spatial at every LOD, with bounded, progressively
 });
 test('new trees share the original grounded placements and keep existing collision clearance',()=>{
  const trees=scatter(42).trees;const byXZ=new Map(trees.map(t=>[t.x+':'+t.z,t]));
- assert.ok(trees.length>1900);
+ assert.equal(trees.length,Math.floor(scatter(42,{fullCanopy:true}).trees.length/2));
  assert.equal(TREE_FOOT_RADIUS,.4);
  assert.ok(trees.every(t=>Math.abs(t.y+.1-terrainHeight(t.x,t.z))<1e-8));
  const trunks=buildCollisions().filter(x=>x.kind==='trunk');

@@ -8,18 +8,19 @@ import {assignAuthoredRound} from './authored-patrol.js';
 import { WEAPONS, weaponAllowedForCharacter } from './game-logic.js';
 import { configureUnit } from './ligne9-mission.js';
 import { keepPressure } from './ligne9-layout.js';
-import * as L from './m07-layout.js';
+import * as L from './m07-layout.js?v=aqueduc-sud-2';
+import {m07DossierReachable} from './m07-medical-bay-spec.js?v=lecteur-1';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2, ADAPT_EVERY = 9, ADAPT_RADIUS = 7, ADAPTED = .3;
 const S = L.STAGE_INDEX, noop = () => {};
 const ACTIVE = Object.freeze({ sousbois: ['sousbois'], gue: ['gue', 'gue1', 'gue2'], ruines: ['ruines', 'ruines2'], cascade: ['cascade'], grotte: ['grotte', 'rampants1', 'rampants2'], centre: ['centre'], cour: ['cour1', 'cour2', 'cour3', 'cour4', 'n08'], sortie: ['sortie', 'sortie2'] });
 const RESTORE = Object.freeze({ sousbois: ['sousbois'], gue: ['gue'], ruines: ['ruines'], cascade: ['cascade'], grotte: ['grotte'], centre: ['centre'], sortie: ['sortie'] });
 
-export function createM07Mission({ game, characterId = 'ghju', hooks = {} }) {
+export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extraObstacles = [] }) {
   const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, adapt: noop, n08: noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, adapt = null, nextAdapt = Infinity, adaptations = 0, n08Deployed = false;
-  const collisions = L.buildCollisions();
+  const collisions = [...L.buildCollisions(),...extraObstacles];
 
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
@@ -100,6 +101,7 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {} }) {
     nearInteraction() {
       const p = game.player;
       for (const it of L.INTERACTIONS) {
+        if(it.id==='doc-dossier'&&!m07DossierReachable(p.x,p.z))continue;
         if (Math.abs((p.elevation || 0) - (it.y || 0)) > 1.6 || Math.hypot(p.x - it.x, p.z - it.z) > it.radius) continue;
         if (it.log) return it;
         if (api.available(it.id)) return it;

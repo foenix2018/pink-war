@@ -1,7 +1,18 @@
+import {southGatewayBodies} from './m07-extraction-gateway.js?v=appuis-2';
+import {m07AmbulanceCollider} from './m07-evac-metric.js?v=1';
+import {courtStretcherCollider} from './m07-court-triage.js?v=3';
+import {westGateBodies} from './m07-west-court-gate.js?v=2';
+import {serviceCoolerCollider} from './m07-service-annex.js?v=2';
+import {centreLinkColliders} from './m07-centre-link.js?v=1';
+import {serverRoomColliders} from './m07-server-room.js?v=2';
+import {m07MillDriveColliders} from './m07-mill-drive.js?v=1';
+import {m07PylonCollision,m07PylonClearance} from './m07-fallen-pylon.js?v=2';
+import {m07DeadwoodCollisions} from './m07-first-woodland.js?v=chablis-2';
+import {M07_MOUTH} from './m07-cave-mouth.js?v=1';
 import { TREE_FOOT_RADIUS } from './m07-living-canopy.js';
 import {authoredRound} from './authored-patrol.js';
-import {m07PerimeterShots} from './mid-campaign-cover-shapes.js';
-import {MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
+import {m07PerimeterShots} from './mid-campaign-cover-shapes.js?v=m07-portail-2';
+import {MEDICAL_ARCHIVE,MEDICAL_CASES,M07_DOSSIER_READER,archiveSolids} from './m07-medical-bay-spec.js?v=lecteur-1';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // CHAPITRE 07 — « Mémoires locales » : la forêt des Sources jouée avec le moteur de combat commun (ArenaGame).
 // La géographie (relief, rivière, gué, moulin, aqueducs, cascade, grotte, Centre de la Cascade, cour d'extraction)
@@ -9,7 +20,7 @@ import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // (relief, plancher de la grotte, gué), les collisions (falaise, parois de la grotte, ruines, bâtiments, troncs et
 // rochers du parcours), les rencontres d'ORDRE (d'après le budget de m07-story.js), les étapes, les interactions.
 // Mètres ; yaw comme sur les autres pages three.js (0 regarde vers −z).
-import { terrainHeight, groundHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=m07-blender-1';
+import { terrainHeight, groundHeight, forestFordHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=m07-aqueduc-sud-26';
 
 export const LEVEL_ID = 'memoires-locales';
 export const START = Object.freeze({ x: -84, z: 94, yaw: 0 });
@@ -27,7 +38,7 @@ export const areaAt = (x, z) => ZONE_IDS[zoneAt(x, z)] || 'sousbois';
 // ---------- Walkable ground: the relief, the cave floor, and the ford (wading) ----------
 export function walkHeight(x, z) {
   const g = groundHeight(x, z), r = riverInfo(x, z);
-  return r.d < 6 && z > CLIFF_Z ? Math.max(g, waterY(r.z) - .45) : g;
+  return forestFordHeight(x,z,r.d < 6 && z > CLIFF_Z ? Math.max(g, waterY(r.z) - .45) : g);
 }
 export function createTraversal() {
   return {
@@ -67,15 +78,16 @@ function built() {
     for (let i = 0; i <= a.piers; i++) { if (i === a.gap) continue; const x = a.x0 + dx / L * span * i, z = a.z0 + dz / L * span * i; out.push(box('pier', x, z, 1.1, 1.1, 12, { surface: 'stone' })); }
   }
   // Medical centre: four buildings; the court wall with its two gaps.
-  for (const [x1, x2, z1, z2, h] of [[34, 66, -42, -20, 8.2], [68, 82, -42, -24, 6.6], [32, 42, -16, -8, 4.2]]) out.push(box('building', (x1 + x2) / 2, (z1 + z2) / 2, (x2 - x1) / 2 + .2, (z2 - z1) / 2 + .2, h + CENTRE.y));
+  for (const [x1, x2, z1, z2, h] of [[34, 66, -42, -20, 8.2], [32, 42, -16, -8, 4.2]]) out.push(box('building', (x1 + x2) / 2, (z1 + z2) / 2, (x2 - x1) / 2 + .2, (z2 - z1) / 2 + .2, h + CENTRE.y));
+  out.push(...serverRoomColliders(CENTRE.y),...centreLinkColliders(CENTRE.y),serviceCoolerCollider(terrainHeight),...westGateBodies(terrainHeight),...southGatewayBodies(COURT));
   for(const [x1,x2,z1,z2] of archiveSolids())out.push(box('building',(x1+x2)*.5,(z1+z2)*.5,(x2-x1)*.5+.2,(z2-z1)*.5+.2,MEDICAL_ARCHIVE.h+CENTRE.y));
   for(const a of MEDICAL_CASES)out.push(box('medical-prop',a.x,a.z,a.hx,a.hz,a.h+CENTRE.y,{id:a.id,surface:'metal'}));
   for (const [x1, z1, x2, z2] of [[30, -6, 30, -1], [30, 7, 30, 32], [30, 32, 66, 32], [76, 32, 80, 32], [80, 32, 80, -6]]) out.push(box('court-wall', (x1 + x2) / 2, (z1 + z2) / 2, Math.abs(x2 - x1) / 2 + .35, Math.abs(z2 - z1) / 2 + .35, 1.3 + COURT.y));
   for (const [x, z, n] of [[38, 22, 3], [70, 4, 2], [44, 28, 2], [74, 18, 3], [36, 0, 2]]) out.push(box('crates', x + (n > 1 ? .75 : 0), z + (n > 2 ? .75 : 0), n > 1 ? 1.5 : .8, n > 2 ? 1.5 : .8, 1.1 + COURT.y, { surface: 'metal', cover: true }));
-  out.push(box('ambulance', 64, 26, 2.6, 1.3, 2.2 + COURT.y, { surface: 'metal', yaw: .3 }));
+  out.push(m07AmbulanceCollider(terrainHeight),courtStretcherCollider(terrainHeight));
   // Remnants: the AEGIS truck, the rusted car, the fallen pylon, the downed ORDRE machine; the fence with its gate.
   out.push(box('truck', -72, 90.5, 4.1, 1.6, 3.5, { surface: 'metal', yaw: Math.PI / 2 - .2 }), box('car', -24, 56, 2.3, 1.2, 1.6, { surface: 'metal', yaw: -.5 }),
-    box('pylon', -41, 42, 13.5, 2.4, 2.2, { surface: 'metal', yaw: .9 }), box('machine', 40, 24, 1.6, 1.3, 1.6 + COURT.y, { surface: 'metal', yaw: .7 }));
+    box('machine', 40, 24, 1.6, 1.3, 1.6 + COURT.y, { surface: 'metal', yaw: .7 }));
   out.push(box('fence', -94, 82, 6, .15, 2.6, { surface: 'metal' }), box('fence', -70, 82, 10.5, .15, 2.6, { surface: 'metal' }));
   return out;
 }
@@ -83,8 +95,9 @@ function built() {
 function vegetation() {
   const w = scatter(42), near = (x, z) => z > CLIFF_Z && [...PATH, ...PATH_EAST].some(([px, pz]) => Math.hypot(x - px, z - pz) < 26);   // not on the plateau, above the cave
   const out = [];
-  for (const t of w.trees) if (near(t.x, t.z)) out.push(box('trunk', t.x, t.z, TREE_FOOT_RADIUS * t.s + .15, TREE_FOOT_RADIUS * t.s + .15, 6, { surface: 'wood', cover: true }));
+  for (const t of w.trees) if (near(t.x, t.z)&&m07PylonClearance(t.x,t.z,1.52)) out.push(box('trunk', t.x, t.z, TREE_FOOT_RADIUS * t.s + .15, TREE_FOOT_RADIUS * t.s + .15, 6, { surface: 'wood', cover: true }));
   for (const r of w.rocks) if (!r.step && r.s > .8 && near(r.x, r.z)) out.push(box('rock', r.x, r.z, .7 * r.s, .7 * r.s, 1.1 * r.s, { surface: 'rock', cover: true }));
+  for(const r of w.woodlandStones)if(r.solid)out.push(box('woodland-outcrop',r.x,r.z,r.a*.78,r.b*.78,r.h,{yaw:-r.yaw,surface:'rock',cover:true}));
   return out;
 }
 let cached = null;
@@ -121,10 +134,10 @@ export const INTERACTIONS = Object.freeze([
   it('doc-sentier', -80, 70, 'LIRE LE PANNEAU DE L’ANTENNE', { log: 'sentier' }),
   it('doc-epars', -62, 16, 'LIRE LES NOTES D’ÉPARS', { log: 'epars' }),
   it('doc-moulin', MILL.x + 1, MILL.z + 2, 'LIRE LE REGISTRE DU MOULIN', { log: 'moulin' }),
-  it('doc-toise', CAVE[0][0] - 1.6, CAVE[0][1] + 2.5, 'LIRE LES MARQUES DANS LA ROCHE', { log: 'toise' }),
+  it('doc-toise', M07_MOUTH.docX, M07_MOUTH.docZ, 'LIRE LES MARQUES DANS LA ROCHE', { log: 'toise', physical:false, radius:1.55 }),
   it('doc-relais', relay.x, relay.z + 1.2, 'LIRE LE JOURNAL DU RELAIS', { log: 'relais-grotte' }),
   it('doc-journal', 50, -18.5, 'LIRE LE JOURNAL DU CENTRE', { log: 'journal' }),
-  it('doc-dossier', 75, -6.5, 'LIRE LE DOSSIER TRANSCENDANCE', { log: 'dossier' })
+  it('doc-dossier', M07_DOSSIER_READER.approachX, M07_DOSSIER_READER.z, M07_DOSSIER_READER.label, { log:'dossier', radius:M07_DOSSIER_READER.radius })
 ].map(i => Object.freeze({ ...i, y: walkHeight(i.x, i.z) })));
 export const SUPPLIES = Object.freeze([['heal', -78, 60], ['cell', -66, 22], ['heal', -30, 2], ['cell', 6, -22], ['heal', 18, -44], ['cell', 30, -66],
   ['heal', 44, -88], ['cell', 28, -20], ['heal', 36, 14], ['cell', 74, 10], ['heal', 70, 36], ['cell', 86, 46]].map(([kind, x, z]) => Object.freeze({ kind, x, z, y: walkHeight(x, z) })));
@@ -178,4 +191,5 @@ export { POOL, CENTRE, COURT };
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache)midSpacesCache=planMidChapter({chapter:7,areas:[{id:'cour',x1:COURT.x1,x2:COURT.x2,z1:COURT.z1,z2:COURT.z2,height:COURT.y}],base:baseBuildCollisions(),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,heightAt:walkHeight,specs:[["cour","medical","AEGIS / TRIAGE ET SECOURS"]]});return midSpacesCache;}
-export function buildCollisions(){return [...m07PerimeterShots(baseBuildCollisions(),terrainHeight),...chapterSpaceCollisions(midChapterSpaces()),...M07_CONTROL_MACHINES.map(m=>({...m,kind:'carter technique',surface:'metal',navPad:.16}))];}
+const pylonCover=m07PylonCollision(terrainHeight);
+export function buildCollisions(){return [...m07PerimeterShots(baseBuildCollisions(),terrainHeight),...chapterSpaceCollisions(midChapterSpaces()),...m07DeadwoodCollisions(terrainHeight),...pylonCover.bodies,...m07MillDriveColliders(MILL,terrainHeight),...M07_CONTROL_MACHINES.map(m=>({...m,kind:'carter technique',surface:'metal',navPad:.16}))];}

@@ -1,13 +1,14 @@
 // Local, deterministic cave dressing. The walkable height and wall layout stay
 // authoritative in m07-layout.js. Shapes and fittings cannot lower the roof.
 export function caveRockBand(x,y,z,grain){
- const seam=y+.22*Math.sin(z*.29)+.046*x;
- const fold=.5+.5*Math.sin(seam*10+.23*Math.sin(x*.48));
- const stripe=Math.pow(fold,4);
- const damp=Math.min(1,Math.max(0,1.22-y*.54));
  const noise=Math.max(0,Math.min(1,grain));
- const base=.27+.22*noise+stripe*.18-damp*.11;
- return {r:base+stripe*.065,g:base*.94+damp*.026,b:base*.83+damp*.060,roughness:.72+damp*.09};
+ // Interrupted beds, mixed fracture angles and damp shale at the foot of the wall.
+ const seam=y+.16*Math.sin(z*.34)+.09*Math.sin(x*.52+z*.22)+.028*x+.14*(noise-.5);
+ const bed=.5+.5*Math.sin(seam*8.6+.64*Math.sin(z*.61-y*.8));
+ const stripe=Math.pow(bed,4)*(.53+.47*Math.sin(x*.6-z*.45)**2);
+ const damp=Math.min(1,Math.max(0,1.22-y*.54));
+ const base=.33+.24*noise+stripe*.103-damp*.145;
+ return {r:base*.93+stripe*.047,g:base*.97+damp*.022,b:base*.98+damp*.051,roughness:.72+damp*.09};
 }
 export function caveRoofRelief(clearance,angle,x,z,grain){
  // Erode highs and make the section irregular only above head level.
