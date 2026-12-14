@@ -382,7 +382,7 @@ async function boot(){
    }
    pending=meleeQueued=chargeQueued=false;
    ascent.step(dt,player);
-   game.step(dt,{x:clamp(c.moveX+st.x,-1,1),z:clamp(c.moveZ+st.z,-1,1),yaw,moveYaw:c.moveYaw??yaw,sprint:c.sprint||st.sprint||touchSprint,jump:c.jump||st.jump||jumpPressed,jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle});
+   game.step(dt,{x:clamp(c.moveX+st.x,-1,1),z:clamp(c.moveZ+st.z,-1,1),yaw,moveYaw:c.moveYaw??yaw,xrRunBlend:xrState?.runBlend,xrSprintGrip:xrState?.sprintGrip,xrAim:xrState?.aim,sprint:c.sprint||st.sprint||touchSprint,jump:c.jump||st.jump||jumpPressed,jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle});
    const leaf=gate.snapshot();
    const minZ=ascentDone?-364.4:tunnelDone?-349.2:basinDone?-346.1:forgeDone?-305:railDone?-244:cleared?(leaf.open?-195:RAIL_GATE.z+.13):recon?-149:FRONT_ENTRY_Z+2;
    const maxX=hallDone?ORDRE_ROOM.end-.38:thresholdDone?SENTINEL_HALL.end-.5:factoryDone?THRESHOLD.end-.48:cathedralDone?199.5:ascentDone?135:tunnelDone?66:basinDone?42:38;

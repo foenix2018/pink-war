@@ -1,3 +1,6 @@
+import {xrTravelSpeed} from './xr-stick-motion.js';
+import {createPauseGraphics} from './pause-graphics.js?v=1';
+import {readMissionQuality} from './mission-quality.js';
 import {createProjectedShieldFX} from './projected-shield-fx.js';
 import {createM02Grounding,m02GroundShadowSurface} from './m02bis-grounding.js?v=ombres-1';
 import {m02RouteEdges,m02Scene,M02_SCENERY,settleM02Surfaces,warmM02Scenery} from './m02bis-preload.js?v=chargement-1';
@@ -260,12 +263,12 @@ function toggleM02Pause(){
  if(!pauseDialog||!ready||dialog.open||combatFailed||xr?.active||stage>=21)return;
  keys.clear();firing=fireEdge=false;touchControls?.reset();combatHud?.reset();
  if(pauseDialog.open)pauseDialog.close();
- else{document.exitPointerLock?.();pauseDialog.showModal();}
+ else{document.exitPointerLock?.();pauseGraphics.refresh();pauseDialog.showModal();}
  refreshCombatHud();
 }
 $('m02-pause')?.addEventListener('click',toggleM02Pause);
 $('m02-resume')?.addEventListener('click',toggleM02Pause);
-pauseDialog?.append(createShadowControl());
+const pauseGraphics=createPauseGraphics();pauseDialog?.append(pauseGraphics,createShadowControl());
 pauseDialog?.addEventListener('cancel',e=>{e.preventDefault();toggleM02Pause();});
 window.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!combatHud?.isOpen){if(!pauseDialog?.open)toggleM02Pause();return;}
@@ -424,7 +427,7 @@ async function boot(){
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
  const xrModule=navigator.xr?await import('./mission-xr.js'):null;
  const immersive=!!xrModule&&await xrModule.immersiveRendererPreferred();
- const profile=vesperGraphicsProfile(environment,query.get('quality')||'low',{renderer:query.get('renderer'),immersive});
+ const profile=vesperGraphicsProfile(environment,readMissionQuality(query,undefined,/Win/i.test(navigator.platform)&&navigator.maxTouchPoints>1?'auto':'low'),{renderer:query.get('renderer'),immersive});
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  const targetLock=official?createSuit6TargetLock(T,{traceEnemyHit}):null;
  const lockForward=new T.Vector3();
@@ -875,7 +878,7 @@ async function boot(){
    phone.lookDX=phone.lookDY=0;
   }
   const touchSprint=phone?.sprint??touchAnalogSprint(stick.x,stick.z);
-  const sprint=controls?.sprint??!!(pad?.sprint||held('ShiftLeft','ShiftRight')||touchSprint);
+  const sprint=controls?controls.sprint&&!controls.aim:!!(pad?.sprint||held('ShiftLeft','ShiftRight')||touchSprint);
   const blocked=dialog.open||pauseDialog?.open||combatFailed||combatHud?.isOpen;
   if(touchControls?.root)document.body.classList.toggle('pw-m02-input-locked',blocked||stage>=21||!!xr?.active);
   const shooting=(controls?.fire??(firing||fireEdge||pad?.fire||held('KeyF')))&&!blocked&&stage<21;
@@ -894,7 +897,7 @@ async function boot(){
    if(oldCrouched!==motion.crouched)crouchBtn.setAttribute('aria-pressed',String(motion.crouched));
    const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+(phone?.x??stick.x)+pad.move.x);
    const z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+(phone?.z??stick.z)+pad.move.z);
-   const v=motion.crouched?1.1:controls?.sprint||pad?.sprint||touchSprint?4.6:held('ShiftLeft','ShiftRight')?4.3:2.9+(pad?.move.runBlend??0)*1.12;
+   const v=motion.crouched?1.1:controls?xrTravelSpeed(2.9,4.6,controls.runBlend,controls.sprintGrip,controls.aim):pad?.sprint||touchSprint?4.6:held('ShiftLeft','ShiftRight')?4.3:2.9+(pad?.move.runBlend??0)*1.12;
    const speed=v*(verifiedMobility?.movement??1)*dt/Math.max(1,Math.hypot(x,z)),yaw=controls?.moveYaw??p.yaw;
    const slide=motion.slideTravel,impulse=tetherMoved?null:m02bisImpulse(motion,dt);
    if(!tetherMoved&&(x||z||slide||impulse)){

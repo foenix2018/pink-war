@@ -398,7 +398,7 @@ function gameTick(dt){
  const jumpPressed=jumpQueued||controls.jumpPressed;
  const jump=controls.jump||touch.jump||jumpQueued;jumpQueued=false;
  game.nextWave=Infinity;game.toSpawn=0;
- game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint,jump,jumpPressed,crouchToggle});
+ game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint,jump,jumpPressed,crouchToggle});
  art.partner?.step(game,mission.stage,dt,subtitle?.who);
  heroAudio.update(game,enableAudio);
  missionTime+=dt;weaponFeel.update(dt);snapCamera();

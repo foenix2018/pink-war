@@ -37,7 +37,7 @@ test('all twenty Planque launches preserve profile, character, resume and explic
   const url=decode(chapterURL(+chapter,{characterId:'lylu',renderer:'webgl',resume:true,quality:profile}));
   assert.equal(url.pathname,'/'+path);
   for(const [k,v] of Object.entries({character:'lylu',renderer:'webgl',resume:'1',autostart:'1',quality:profile}))assert.equal(url.searchParams.get(k),v);
-  assert.equal(url.searchParams.has('prologue'),chapter==='1');
+  assert.equal(url.searchParams.has('official'),chapter==='1');
  }
  assert.equal(chapterURL(0,{quality:'performance'}),null);
  assert.equal(decode(hideoutURL({level:20,quality:'low'})).searchParams.get('quality'),'low');
@@ -49,15 +49,26 @@ test('all twenty Planque launches preserve profile, character, resume and explic
 
 test('both renderer initialization and resize use the same canonical profile in the twenty live boot modules',()=>{
  const source=s=>readFileSync(new URL('../dist/'+s,import.meta.url),'utf8');
- for(let level=2;level<=20;level++){
-  const name=({2:'level2-test',5:'ligne9'})[level]??'niveau'+level,s=source(name+'.js');
+ for(let level=3;level<=20;level++){
+  const name=({5:'ligne9'})[level]??'niveau'+level,s=source(name+'.js');
+  if(level===19){
+   assert.match(s,/quality=readMissionQuality\(q\)/);
+   assert.match(s,/createCompatibleRenderer\([\s\S]{1,250}profile:p/);
+   assert.match(s,/renderPixelRatio\(p,devicePixelRatio/);
+   assert.match(s,/createPauseMenu\(/);
+   continue;
+  }
   assert.match(s,/const activeQuality=prepareMissionQuality\(quality,/);
   assert.match(s,/graphicsProfile\(environment,activeQuality,/);
   assert.match(s,/graphicsProfile\(\{[^\n]+?\},activeQuality\)/);
   assert.match(s,/rememberMissionQuality\(quality.value\)/);
   assert.doesNotMatch(s,/quality\.value='(?:low|normal|high)'/);
  }
- assert.match(source('m01bis-play.js'),/vesperGraphicsProfile\(environment,query\.get\('quality'\)/);
+ for(const name of ['m01bis-play.js','m02bis-play.js']){
+  const s=source(name);assert.match(s,/vesperGraphicsProfile\(environment,readMissionQuality\(query,/);
+  assert.match(s,/renderPixelRatio\(profile,devicePixelRatio/);
+  assert.match(s,/createPauseGraphics\(\)/);
+ }
  assert.match(source('planque.js'),/chapterURL\(level,\{[^\n]+quality:savedQuality/);
  assert.match(source('game.js'),/settings.quality=selectedMissionQuality\(location.search,settings\)/);
 });

@@ -13,9 +13,9 @@ export function normalizeMissionQuality(value){
  const key=value.trim().toLowerCase();
  return Object.hasOwn(aliases,key)?aliases[key]:null;
 }
-export function selectedMissionQuality(search,saved){
+export function selectedMissionQuality(search,saved,fallback='auto'){
  const query=search instanceof URLSearchParams?search:new URLSearchParams(search);
- return normalizeMissionQuality(query.get('quality'))??normalizeMissionQuality(saved?.quality)??'auto';
+ return normalizeMissionQuality(query.get('quality'))??normalizeMissionQuality(saved?.quality)??fallback;
 }
 function readSettings(storage){
  try{
@@ -23,7 +23,7 @@ function readSettings(storage){
   return value&&typeof value==='object'&&!Array.isArray(value)?value:{};
  }catch{return {};}
 }
-export const readMissionQuality=(search,storage)=>selectedMissionQuality(search,readSettings(storage));
+export const readMissionQuality=(search,storage,fallback)=>selectedMissionQuality(search,readSettings(storage),fallback);
 export function rememberMissionQuality(value,storage){
  const quality=normalizeMissionQuality(value);
  if(!quality)return null;

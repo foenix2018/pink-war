@@ -12,6 +12,11 @@ from pathlib import Path
 # nom → (couleur de base linéaire, rugosité, métal, émission). Le moteur ajoute les cartes CC0
 # d'après le préfixe du nom (voir dist/m17-zones.js, FINISHES).
 MATERIALS = {
+    'Acier porteur Vesper': ((.162,.19,.218),.46,.86,0),
+    'Zinc galvanisé Vesper': ((.44,.50,.55),.44,.92,0),
+    'Acier nu Vesper': ((.52,.55,.57),.32,.96,0),
+    'Pavés continus Vesper nord': ((.30,.29,.28),.72,0,0),
+    'Pavés continus Vesper est': ((.30,.29,.28),.72,0,0),
     'Flamme du carrefour': ((.87,.22,.036),.72,0,1.0),
     'Braise du carrefour': ((.95,.58,.18),.63,0,1.85),
     'Roues de secours Vesper': ((.075,.068,.060),.9,.05,0),
@@ -384,7 +389,7 @@ STORY = 3.05
 
 
 def facade(F, s, u0, u1, side, height=17.0, stone='Pierre haussmannienne', lit=.22, shops=True,
-           balconies=(2, 5), ivy=0.0, depth=6.0, gaps=(), awnings=(), graffiti=(), seed=0, civic=False):
+           balconies=(2, 5), ivy=0.0, depth=6.0, gaps=(), awnings=(), graffiti=(), seed=0, civic=False, ground_arches=(), roof_front_cut=None, joined_gables=False):
     """Front d'immeubles haussmanniens le long de u ∈ [u0,u1] sur la ligne latérale s.
     side = +1 : l'immeuble est à droite (façade tournée vers -s) ; -1 : à gauche.
     gaps : intervalles (a,b) en u laissés ouverts (rues, accès)."""
@@ -406,7 +411,8 @@ def facade(F, s, u0, u1, side, height=17.0, stone='Pierre haussmannienne', lit=.
             variant=(i+seed+int(a))%4 if civic else None
             if civic:
                 st=('Pierre ocre','Pierre haussmannienne','Pierre sombre','Pierre haussmannienne')[variant]
-            _building(F, s, ua, ub, side, hh, st, k, lit, shops, balconies, ivy, depth, rng, awnings, graffiti, variant)
+            _building(F,s,ua,ub,side,hh,st,k,lit,shops,balconies,ivy,depth,rng,awnings,graffiti,variant,ground_arches,
+                      roof_front_cut=roof_front_cut,joined_gables=joined_gables,free_ends=(i==0 and a>u0+.01,i+k==n and b<u1-.01))
             i += k
         # collision : bloc plein derrière le nu de façade
         F.col('immeuble', s + side * depth / 2, (a + b) / 2, depth, b - a, height)
@@ -415,7 +421,7 @@ def facade(F, s, u0, u1, side, height=17.0, stone='Pierre haussmannienne', lit=.
         for uu, sign_ in ((a, -1), (b, 1)):
             if abs(uu - u0) < .01 and sign_ < 0 or abs(uu - u1) < .01 and sign_ > 0:
                 continue
-            _gable(F, s, uu, side, height, depth, stone, sign_)
+            if not joined_gables:_gable(F,s,uu,side,height,depth,stone,sign_)
 
 
 def _split(u0, u1, gaps):
@@ -442,7 +448,7 @@ def _gable(F, s, u, side, height, depth, stone, sgn):
     F.P('Pierre sombre', p)
 
 
-def _building(F, s, ua, ub, side, height, stone, bays, lit, shops, balconies, ivy, depth, rng, awnings, graffiti, civic=None):
+def _building(F, s, ua, ub, side, height, stone, bays, lit, shops, balconies, ivy, depth, rng, awnings, graffiti, civic=None, ground_arches=(), roof_front_cut=None, joined_gables=False, free_ends=(False,False)):
     n = -side  # normale de façade vers la rue (en s)
     bw = (ub - ua) / bays
     gf = 4.3  # rez-de-chaussée
@@ -494,6 +500,16 @@ def _building(F, s, ua, ub, side, height, stone, bays, lit, shops, balconies, iv
     for i in range(bays):
         a, b = ua + i * bw, ua + (i + 1) * bw
         m = .42
+        # Une baie sur mesure prend la place du remplissage générique, pas le dessus.
+        reserved=[(max(a,l),min(b,r)) for l,r in ground_arches if l<b and r>a]
+        if reserved:
+            rng.random() # conserver le tirage des autres baies et des étages
+            cursor=a
+            for l,r in sorted(reserved):
+                if cursor<l: plane(cursor,l,0,gf)
+                cursor=max(cursor,r)
+            if cursor<b: plane(cursor,b,0,gf)
+            continue
         plane(a, a + m, 0, gf)
         plane(b - m, b, 0, gf)
         plane(a + m, b - m, 3.35, gf)
@@ -528,27 +544,53 @@ def _building(F, s, ua, ub, side, height, stone, bays, lit, shops, balconies, iv
                 F.box(wall, s + n * .3, y0 - .18, ua + i * bw if i < bays else ub - .1, .55, .3, .22)
             _rail(F, s + n * .88, ua + .1, ub - .1, side, y0 + .15, .95, reduced=civic is not None)
         _band(F, s, ua, ub, side, y0 + STORY, .12, .1, wall)
-    # corniche et toit mansardé (zinc), lucarnes
-    _band(F, s, ua - .05, ub + .05, side, top, .45, .38, wall)
-    m0, m1 = top + .3, top + (3.4 if civic is None else (4.62,3.8,2.42,3.2)[civic])
-    pts = [(s + n * .2, m0, ua), (s + n * .2, m0, ub), (s - n * 1.7, m1, ub), (s - n * 1.7, m1, ua)]
-    if side < 0:
-        pts = [pts[1], pts[0], pts[3], pts[2]]
-    F.P(roof, pts)
-    tp = [(s - n * 1.7, m1, ua), (s - n * 1.7, m1, ub), (s + side * depth, m1, ub), (s + side * depth, m1, ua)]
-    if side > 0:
-        tp = [tp[1], tp[0], tp[3], tp[2]]
-    F.P(roof, tp)
-    if civic is not None:
-        for j in (ua,ub):
-            F.P(roof,[(s+n*.20,m0,j),(s-n*1.7,m1,j),(s+side*depth,m1,j),(s+side*depth,m0,j)])
-        F.box('Fonte noire',s+n*.24,m0, (ua+ub)/2,.115,.118,ub-ua+.10)
+    # Comble à la cote exacte de chaque bâtiment. Dans le retour nord AEGIS,
+    # les six premiers mètres sont déjà couverts par l'immeuble de la place.
+    ra=max(ua,roof_front_cut) if roof_front_cut is not None else ua
+    if ra>=ub-.08:return
+    clipped=ra>ua+.01
+    repaired=clipped or (joined_gables and any(free_ends))
+    if repaired:roof='Zinc toiture'
+    _band(F,s,ra-(0 if clipped else .05),ub+.05,side,top,.45,.38,wall)
+    m0,m1=top+.3,top+(3.4 if civic is None else (4.62,3.8,2.42,3.2)[civic])
+    xf,xk,xb=s+n*.2,s-n*1.7,s+side*depth
+    pts=[(xf,m0,ra),(xf,m0,ub),(xk,m1,ub),(xk,m1,ra)]
+    if side<0:pts=[pts[1],pts[0],pts[3],pts[2]]
+    F.P(roof,pts)
+    tp=[(xk,m1,ra),(xk,m1,ub),(xb,m1,ub),(xb,m1,ra)]
+    if side>0:tp=[tp[1],tp[0],tp[3],tp[2]]
+    F.P(roof,tp)
+    if repaired:
+        # Joints debout à pas variable, pris sur le versant et coupés par les vrais bords.
+        j=ra+.28
+        while j<ub-.31:
+            F.P(roof,[(xf,m0+.009,j-.014),(xf,m0+.023,j+.014),(xk,m1+.020,j)])
+            j+=.53+.071*math.sin(1.7*j+side)+.042*math.sin(4.53*j+s)
+
+    if civic is not None or clipped:
+        for index,j in enumerate((ra,ub)):
+            open_party=joined_gables and free_ends[index]
+            # Rue latérale : la pierre suit la coupe de la mansarde et rejoint le bâti sous la corniche.
+            if open_party or (clipped and index==0):
+                e=.012 if index==0 else -.012
+                zz=j+e
+                if open_party:
+                    F.P(wall,[(s,0,zz),(xb,0,zz),(xb,top,zz),(s,top,zz)])
+                F.P(wall,[(xf,top,zz),(xk,top,zz),(xk,m1-.027,zz),(xf,m0-.020,zz)])
+                F.P(wall,[(xk,top,zz),(xb,top,zz),(xb,m1-.027,zz),(xk,m1-.027,zz)])
+                # Solin replié à même la couverture, pas de plaque libre en dépassement.
+                edge=j+(.075 if index==0 else -.075)
+                F.P(roof,[(xf,m0+.018,j),(xk,m1+.018,j),(xk,m1+.018,edge),(xf,m0+.018,edge)])
+                F.P(roof,[(xk,m1+.018,j),(xb,m1+.018,j),(xb,m1+.018,edge),(xk,m1+.018,edge)])
+            elif civic is not None:
+                F.P(roof,[(xf,m0,j),(xk,m1,j),(xb,m1,j),(xb,m0,j)])
+        F.box('Fonte noire',s+n*.24,m0,(ra+ub)/2,.115,.118,ub-ra)
     for i in range(bays):
         if i % 2:
             continue
         c = ua + (i + .5) * bw
         if civic is None:
-            F.box(roof, s - n * .55, m0 + 1.25, c, 1.3, 1.5, 1.2)
+            if c>=ra+.64:F.box(roof,s-n*.55,m0+1.25,c,1.3,1.5,1.2)
             continue
         x=s-n*.18
         y=m0+.98
@@ -560,8 +602,9 @@ def _building(F, s, ua, ub, side, height, stone, bays, lit, shops, balconies, iv
             F.P(roof,[(x+n*.41,y+.57,c+k*.65),(x+n*.41,y+1.06,c),
                       (x-n*1.28,y+1.84,c),(x-n*.94,y+1.05,c+k*.65)])
         F.box('Vitre sombre' if rng.random() > lit else 'Fenêtre éclairée', s + n * .07, m0 + 1.2, c, .05, .95, .7)
-    for c in (ua + .6, ub - .6):
-        F.box('Pierre ocre', s + side * 2.2, m1 + .9, c, .9, 1.8, .7)
+    for c in (ra+.6,ub-.6):
+        if ub-ra<1.6 and c>=(ra+ub)*.5:continue
+        F.box('Pierre ocre',s+side*2.2,m1+.9,c,.9,1.8,.7)
         for k in (-.2, .2):
             F.cyl('Acier rouillé', (s + side * 2.2, m1 + 1.8, c + k), (s + side * 2.2, m1 + 2.25, c + k), .09, 6)
     # lierre : tiges qui descendent de la façade, feuilles en cartes posées contre la pierre
@@ -616,18 +659,27 @@ def _rail(F, s, a, b, side, y, h, reduced=False):
         F.cyl('Fonte noire', (s, y + h * .55, u - .18), (s, y + h * .55, u + .18), .07, 6, caps=False)
 
 
-def street(F, s0, s1, u0, u1, sidewalk=3.2, curb=True, puddles=6, seed=1, surface='Pavés mouillés'):
+def street(F, s0, s1, u0, u1, sidewalk=3.2, curb=True, puddles=6, seed=1, surface='Pavés mouillés', sidewalk_openings=None, dry_ends=0.0):
     """Chaussée pavée mouillée entre s0 et s1, trottoirs le long des façades, flaques."""
     rng = random.Random(seed)
     y = .046
     F.P(surface, [(s0 + sidewalk, y, u1), (s1 - sidewalk, y, u1), (s1 - sidewalk, y, u0), (s0 + sidewalk, y, u0)])
-    for a, b in ((s0, s0 + sidewalk), (s1 - sidewalk, s1)):
-        F.P('Trottoir', [(a, y + .012, u1), (b, y + .012, u1), (b, y + .012, u0), (a, y + .012, u0)])
-    if curb:
-        for sc, k in ((s0 + sidewalk, 1), (s1 - sidewalk, -1)):
-            F.box('Bordure granit', sc + k * .1, y + .05, (u0 + u1) / 2, .2, .1, u1 - u0)
+    openings=sidewalk_openings or {}
+    for a,b,side in ((s0,s0+sidewalk,-1),(s1-sidewalk,s1,1)):
+        gaps=openings.get(side,())
+        for lo,hi in _split(u0,u1,gaps) if gaps else ((u0,u1),):
+            F.P('Trottoir',[(a,y+.012,hi),(b,y+.012,hi),(b,y+.012,lo),(a,y+.012,lo)])
+            if curb:
+                edge=b+.1 if side<0 else a-.1
+                F.box('Bordure granit',edge,y+.05,(lo+hi)/2,.2,.1,hi-lo)
+        for lo,hi in gaps:
+            lo,hi=max(lo,u0),min(hi,u1)
+            if hi>lo:F.P(surface,[(a,y,hi),(b,y,hi),(b,y,lo),(a,y,lo)])
     for _ in range(puddles):
         cs, cu = rng.uniform(s0 + sidewalk + 1, s1 - sidewalk - 1), rng.uniform(u0 + 1, u1 - 1)
+        if dry_ends and min(cu-u0,u1-cu)<dry_ends:
+            for j in range(12):rng.random()
+            continue
         _puddle(F, cs, cu, rng.uniform(.8, 2.4), rng.uniform(.5, 1.4), rng)
 
 

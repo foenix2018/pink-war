@@ -1,3 +1,6 @@
+import {xrTravelSpeed} from './xr-stick-motion.js';
+import {createPauseGraphics} from './pause-graphics.js?v=1';
+import {readMissionQuality} from './mission-quality.js';
 import {attachGreenhouseLiftDetails} from './m01bis-greenhouse-lift.js?v=1';
 import {attachGreenhouseEntrance} from './m01bis-greenhouse-entry.js?v=1';
 import {removeOldArchiveCanopy} from './m01bis-archives-porch.js?v=1';
@@ -335,7 +338,7 @@ function showEnding(){
   const p=document.createElement('p');p.textContent=line.speaker.name+' : '+line.text;dialog.append(p);
  }
  const recap=document.createElement('p');recap.textContent=ENDING.text[hero];dialog.append(recap);
- const next=document.createElement('a');next.className='stamp';next.textContent=ENDING.next;next.href=chapterOneNext({hero,official,search:query});dialog.append(next);
+ const next=document.createElement('a');next.className='stamp';next.textContent=ENDING.next;next.href=chapterOneNext({hero,official,search:new URLSearchParams(location.search)});dialog.append(next);
  if(official)commitOfficialChapterOne();
  const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>dialog.close();dialog.append(close);
  const home=document.createElement('a');home.href='./';home.textContent=' Retour à l’accueil';dialog.append(home);
@@ -398,11 +401,11 @@ function togglePause(){
    writeText(suitName,'Tenue '+s.level+' · '+s.name);
    writeText(suitDetail,s.description);
   }
-  document.exitPointerLock?.();$('m01-pause-panel').showModal();
+  document.exitPointerLock?.();pauseGraphics.refresh();$('m01-pause-panel').showModal();
  }else $('m01-pause-panel').close();
 }
 $('m01-pause').onclick=togglePause;$('m01-resume').onclick=togglePause;
-$('m01-pause-panel').append(createShadowControl());
+const pauseGraphics=createPauseGraphics();$('m01-pause-panel').append(pauseGraphics,createShadowControl());
 const suitPanel=document.createElement('section'),suitName=document.createElement('h3'),suitDetail=document.createElement('p');
 suitPanel.hidden=true;suitPanel.append(suitName,suitDetail);$('m01-pause-panel').append(suitPanel);
 $('m01-pause-panel').addEventListener('cancel',e=>{e.preventDefault();togglePause();});
@@ -644,7 +647,7 @@ async function boot(){
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
  const xrModule=navigator.xr?await import('./mission-xr.js'):null;
  const immersive=!!xrModule&&await xrModule.immersiveRendererPreferred();
- const profile=vesperGraphicsProfile(environment,query.get('quality')||'low',{renderer:query.get('renderer'),immersive});
+ const profile=vesperGraphicsProfile(environment,readMissionQuality(query,undefined,/Win/i.test(navigator.platform)&&navigator.maxTouchPoints>1?'auto':'low'),{renderer:query.get('renderer'),immersive});
  // The same photographed dawn appears through openings and in brushed metal.
  const imageLoader=new T.TextureLoader();
  const images={loadAsync:url=>m01LoadDeadline(()=>imageLoader.loadAsync(url),{ms:7000,label:url,disposeLate:tex=>tex.dispose()})};
@@ -1148,7 +1151,7 @@ async function boot(){
       if(!player.jumpY&&rising<0){rising=0;armorFlight.grounded=true;armorFlight.jetpackActive=false;}
      }
      const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+(mobile?.x||joystick.x)+padMoving.x),z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+(mobile?.z||joystick.z)+padMoving.z);
-     rigSprint=!player.crouched&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=player.crouched?1.65:rigSprint?4.6:2.9+(controls?0:padMoving.runBlend)*1.12,n=Math.max(1,Math.hypot(x,z));
+     rigSprint=!player.crouched&&!controls?.aim&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=player.crouched?1.65:controls?xrTravelSpeed(2.9,4.6,controls.runBlend,controls.sprintGrip,controls.aim):rigSprint?4.6:2.9+padMoving.runBlend*1.12,n=Math.max(1,Math.hypot(x,z));
      const yaw=controls?.moveYaw??player.yaw;
      if(stage<28&&(x||z)){const oldX=player.x,oldZ=player.z;walkInStation((x*Math.cos(yaw)+z*Math.sin(yaw))*speed*dt/n,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed*dt/n,space());rigMoving=player.x!==oldX||player.z!==oldZ;}
      let next=gateField()?stage:stepStation(stage,player);

@@ -1,3 +1,4 @@
+import {showMissionQuality,normalizeMissionQuality} from './mission-quality.js';
 import {noxVoiceEnabled,setNoxVoiceEnabled,speakNox} from './nox-voice.js?v=voix-1';
 import {m03ChapterURL} from './m03-reconstruction-campaign.js?v=canonique-2';
 import {readM03ReconstructionSave,authorizeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
@@ -57,7 +58,7 @@ function refresh(){
   const vrLaunch=$('vr-button');
   if(vrLaunch){vrLaunch.disabled=loading;vrLaunch.title='';}
   $('sound-setting').checked=!!settings.sound;$('music-setting').checked=settings.music!==false;
-  $('sensitivity').value=settings.sensitivity;$('quality').value=['auto','low','balanced','high'].includes(settings.quality)?settings.quality:'auto';
+  $('sensitivity').value=settings.sensitivity;showMissionQuality($('quality'),normalizeMissionQuality(settings.quality)??'auto');
   $('launch-status').textContent=loading?'Chargement du secteur…':`V. ${GAME_VERSION} · prêt à lancer`;
   // Carte Histoire : une zone choisie n'est valable que pour son chapitre.
   if(startZone&&chapterForMode(mode)!==startZone.level)startZone=null;

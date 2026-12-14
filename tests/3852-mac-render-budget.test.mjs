@@ -26,7 +26,7 @@ test('automatic Retina Mac keeps GPU routing but removes default supersampling a
  const ratio=renderPixelRatio(p,2,1512,982),pixels=1512*982*ratio*ratio;
  assert.ok(pixels<=900001);assert.ok(pixels/2400000<.38);
  const low=graphicsProfile(mac,'low');assert.equal(low.economy,true);assert.equal(low.shadows,false);
- const high=graphicsProfile(mac,'high');assert.equal(high.economy,false);assert.equal(high.adaptive,false);
+ const high=graphicsProfile(mac,'high');assert.equal(high.economy,false);assert.equal(high.adaptive,true);assert.equal(high.preserveFrameEffects,true);
  assert.equal(high.antialias,true);assert.equal(high.shadows,true);assert.equal(high.artQuality,'high');
  assert.equal(gradePolicy(high).enabled,true);assert.ok(renderPixelRatio(high,2,1512,982)>ratio);
 });

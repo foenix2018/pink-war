@@ -73,9 +73,9 @@ test('stations VR : armes, tenues, missions, archives et repos suivent les règl
 
 test('menu de pause, aide de station et station la plus proche (sans appareils de sport)',()=>{
   const calls=[],settings={snapTurn:false},stations=[{id:'weapons',name:'Armoire'},{id:'rest',name:'Lit'}];
-  const p=pauseMenu({settings,stations,actions:{resume:()=>calls.push('resume'),toggleTurn:()=>calls.push('turn'),goTo:s=>calls.push(s.id),home:()=>calls.push('home'),exit:()=>calls.push('exit')}});
-  assert.deepEqual(p.buttons.map(b=>b.label.split(' ')[0]),['Reprendre','Rotation','Aller','Aller','Retour','Quitter']);
-  p.buttons.forEach(b=>b.onSelect());assert.deepEqual(calls,['resume','turn','weapons','rest','home','exit']);
+  const p=pauseMenu({settings,stations,actions:{resume:()=>calls.push('resume'),toggleTurn:()=>calls.push('turn'),cycleShadows:()=>calls.push('shadows'),goTo:s=>calls.push(s.id),home:()=>calls.push('home'),exit:()=>calls.push('exit')}});
+  assert.deepEqual(p.buttons.map(b=>b.label.split(' ')[0]),['Reprendre','Rotation','Ombres','Aller','Aller','Retour','Quitter']);
+  p.buttons.forEach(b=>b.onSelect());assert.deepEqual(calls,['resume','turn','shadows','weapons','rest','home','exit']);
   assert.match(pauseMenu({settings:{snapTurn:true},stations:[],actions:{}}).buttons[1].label,/30°/);
   assert.equal(stationHint(null),'');assert.match(stationHint({id:'weapons'}),/^A · /);
   const all=[{id:'fitness-bike',x:0,z:0,radius:2,room:'gym'},{id:'weapons',x:1,z:0,radius:1.5,room:'a'},{id:'rest',x:1.2,z:0,radius:1.5,room:'b'}];
@@ -123,10 +123,10 @@ test('la planque câble la VR : rendu WebGL au casque, bouton, boucle XR, aucun 
   const js=read('planque.js'),html=read('planque.html'),vr=read('planque-vr.js');
   assert.match(html,/id="vr"[^>]*hidden/);
   for(const part of ['createHideoutVR','headsetAvailable','immersiveRendererPreferred','setupVR(graphics)','function vrFrame','renderer.xr.enabled=false','nearestStation','openVRStation','depart(level)'])assert.ok(js.includes(part),part);
-  assert.match(js,/setView\('visit'\);\s*vr\.enter\(\)/,'la caméra de la vue visite est active avant que le rig VR ne l’emporte');
+  assert.match(js,/setView\('visit'\);\s*(?:return\s+)?vr\.enter\(\)/,'la caméra de la vue visite est active avant que le rig VR ne l’emporte');
   assert.match(js,/!xrFrame\)return/,'un rappel sans image XR est ignoré');
   assert.match(js,/graphicsProfile\([^;]*params\.get\('renderer'\)==='webgl'\|\|await immersiveRendererPreferred\(\)\)/,'WebGL obligatoire pour une session immersive');
   assert.ok(!/showModal|\$\('panel'\)/.test(js.slice(js.indexOf('function vrFrame'),js.indexOf('void boot()'))),'la boucle VR n’ouvre aucun dialogue');
-  for(const part of ["'immersive-vr'","'local-floor'",'syncTrackedHands','getController','setAnimationLoop(onFrame)'])assert.ok(vr.includes(part),part);
+  for(const part of ["'immersive-vr'","'local-floor'",'syncTrackedHands','getController','setAnimationLoop(bindXRFrameBudget'])assert.ok(vr.includes(part),part);
   assert.ok(!/fitness-/.test(read('planque-vr-menu.js')),'rien sur les appareils de sport dans le menu');
 });

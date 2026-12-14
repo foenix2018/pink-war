@@ -64,8 +64,10 @@ def shell(F, W=H, back=None, front=None, left=None, right=None, seed=1, ivy=(0, 
     left/right en u, front/back en s."""
     lw = kw.pop('lit', .22)
     facade = kit.facade
-    facade(F, -W, -H, H, -1, gaps=left or (), seed=seed, lit=lw, ivy=ivy[0], **kw)
-    facade(F, W, -H, H, 1, gaps=right or (), seed=seed + 1, lit=lw, ivy=ivy[1], **kw)
+    arches = kw.pop('ground_arches', {})
+    joined = kw.pop('join_north_roofs',False)
+    facade(F, -W, -H, H, -1, gaps=left or (), seed=seed, lit=lw, ivy=ivy[0],ground_arches=arches.get(-1,()),joined_gables=joined,**kw)
+    facade(F, W, -H, H, 1, gaps=right or (), seed=seed + 1, lit=lw, ivy=ivy[1], ground_arches=arches.get(1, ()), **kw)
     # repère tourné à droite : s' = -u, u' = s
     R = turned(F, 1)
     facade(R, -H, -W + .01, W - .01, -1, gaps=front or (), seed=seed + 2, lit=lw, **kw)
@@ -91,6 +93,11 @@ def link_street(F, side, W=H, length=None, seed=7, banners=True, lights=True):
         kit.facade(S,LINK,start,start+19,1,seed=seed+1,lit=.20,height=17.8)
         kit.facade(S,LINK+.69,start+19,start+29,1,seed=seed+7,lit=.11,height=14.2)
         kit.facade(S,LINK+1.02,start+29,end,1,seed=seed+11,lit=.09,height=11.5)
+    elif F.zone==3 and side=='left':
+        # Les façades et leurs collisions restent au même endroit ; les combles de
+        # la rue commencent après la profondeur de six mètres des façades de place.
+        for sd,st in ((-1,seed),(1,seed+1)):
+            kit.facade(S,sd*LINK,start,end,sd,seed=st,lit=.25,height=16.5,roof_front_cut=start+6.05)
     elif F.zone==7 and side=='right':
         # The next street steps down in two staggered blocks, retaining its original reserved width.
         slender=getattr(F.g,'slimAllRails',False)
@@ -103,7 +110,10 @@ def link_street(F, side, W=H, length=None, seed=7, banners=True, lights=True):
     else:
         kit.facade(S, -LINK, start, end, -1, seed=seed, lit=.25, height=16.5)
         kit.facade(S, LINK, start, end, 1, seed=seed + 1, lit=.25, height=16.5)
-    kit.street(S, -LINK, LINK, start - .02, end, sidewalk=2.2, puddles=4, seed=seed)
+    repaved=F.zone in (1,2)
+    pavement=('Pavés continus Vesper nord' if F.zone==1 else 'Pavés continus Vesper est') if repaved else 'Pavés mouillés'
+    kit.street(S,-LINK,LINK,start if repaved else start-.02,end,sidewalk=2.2,puddles=4,seed=seed,
+               surface=pavement,dry_ends=4.8 if repaved else 0.)
     rng = random.Random(seed)
     if banners:
         for k in range(3):
@@ -136,12 +146,15 @@ def side_street(F, side, W, half=EXPLO, seed=9):
     kit.street(S, -half, half, W - .02, H + 4, sidewalk=1.6, puddles=1, seed=seed)
 
 
-def ground(F, W=H, seed=1, puddles=8):
-    """Sol : chaussée pavée entre les fronts, trottoirs de 3 m, bordures de granit."""
-    kit.street(F, -W, W, -H, H, sidewalk=SIDEWALK, curb=True, puddles=puddles, seed=seed)
-    for u0 in (-H, H - SIDEWALK):
-        F.P('Trottoir', [(-W + SIDEWALK, .058, u0), (W - SIDEWALK, .058, u0),
-                         (W - SIDEWALK, .058, u0 + SIDEWALK), (-W + SIDEWALK, .058, u0 + SIDEWALK)])
+def ground(F, W=H, seed=1, puddles=8, surface='Pavés mouillés', open_ends=(), sidewalk_openings=None):
+    """Chaussée pavée et trottoirs. Au débouché réel, pas de béton en travers."""
+    kit.street(F,-W,W,-H,H,sidewalk=SIDEWALK,curb=True,puddles=puddles,seed=seed,
+               surface=surface,sidewalk_openings=sidewalk_openings)
+    for end,u0 in (('back',-H),('front',H-SIDEWALK)):
+        gaps=[(-LINK,LINK)] if end in open_ends else []
+        lanes=kit._split(-W+SIDEWALK,W-SIDEWALK,gaps) if gaps else [(-W+SIDEWALK,W-SIDEWALK)]
+        for a,b in lanes:
+            F.P('Trottoir',[(a,.058,u0),(b,.058,u0),(b,.058,u0+SIDEWALK),(a,.058,u0+SIDEWALK)])
 
 
 def _frayed_cloth(F, region, s, top, u, width, height, phase=0, rot=0, material="Toile portée Épars",steps=24,rows=3):
@@ -680,7 +693,7 @@ def zone1(g):
     F = frame(g, 1)
     W = 11.0
     shell(F, W=W, front=[(-LINK, LINK)], seed=11, ivy=(1.0, .35))
-    ground(F, W=W, seed=12, puddles=14)
+    ground(F,W=W,seed=12,puddles=14,surface='Pavés continus Vesper nord',open_ends=('front',))
     link_street(F, 'front', W=W, seed=13)
     # ─ Façade gauche : marquise rose sur l'épicerie, bannières, pochoir de l'emblème, lierre
     _awning(F, -W, -11.9, -1.5, -1, depth=2.8, y=3.47)
@@ -757,7 +770,7 @@ def zone1(g):
             ue=u0+i*w*.29
             F.P('Pied de mur mouillé',[(s,.078,ue),(s,.078,ue+w*.74),(s+sd*.05,y+(i%2)*.11,ue+w*.37)])
             F.P('Épars mortier',[(s+sd*.08,.082,ue),(s+sd*.55,.082,ue+w*.15),(s+sd*.11,.082,ue+w*.55)])
-    g.buckets['Pavés Épars']=g.buckets.pop('Pavés mouillés')
+    if 'Pavés mouillés' in g.buckets:g.buckets['Pavés Épars']=g.buckets.pop('Pavés mouillés')
     g.buckets['Pierre Épars']=g.buckets.pop('Pierre haussmannienne')
     g.buckets['Béton Épars']=g.buckets.pop('Béton barrière')
 
@@ -825,9 +838,11 @@ def zone2(g):
     F = frame(g, 2)
     W = 8.5
     shell(F, W=W, back=[(-LINK, LINK)], front=[(-LINK, LINK)], right=[(-LINK, LINK)], left=[(-EXPLO, EXPLO)],
-          seed=21, ivy=(0,0),lit=.11,shops=False)
+          seed=21, ivy=(0,0),lit=.11,shops=False,
+          ground_arches={sd: [(c-r,c+r) for side,_,c,r,_ in ATELIER_ARCS if side==sd] for sd in (-1,1)})
     _ateliers_vista(F)
-    ground(F, W=W, seed=22, puddles=0)
+    ground(F,W=W,seed=22,puddles=0,surface='Pavés continus Vesper nord',open_ends=('back','front'),
+           sidewalk_openings={1:[(-4.8,4.8)]})
     link_street(F, 'right', W=W, seed=23)
     side_street(F, 'left', W=W, seed=24)
     rng = random.Random(25)
@@ -849,14 +864,6 @@ def zone2(g):
     F.sign('Pochoir rose', 'pochoir', -W + .06, 2.4, -21.0, 2.6, 1.3, rot=math.pi / 2, back=False)
     for sd, u, y in ((-1, -15.5, 8.6), (-1, 9.5, 8.2), (1, -8.5, 8.4), (1, 16.5, 8.0)):
         _frayed_cloth(F,'banniere_pw',sd*(W-.38),y+1.65,u,1.78,4.3,phase=u*.22,rot=-sd*math.pi/2)
-    # Deux porches reconnaissables, ancrés en retrait aux baies de travail.
-    for s,u in ((-8.46,-18.3),(8.46,-18.9)):
-        toward=1 if s<0 else -1
-        for z in (u-.96,u+.96):
-            F.box('Menuiserie',s+toward*.16,1.77,z,.27,3.48,.128)
-            F.box('Acier rouillé',s+toward*.31,.78,z,.033,.252,.12)
-        F.box('Fonte noire',s+toward*.11,3.37,u,.17,.26,2.16)
-        F.sign('Enseignes','chevrons',s+toward*.22,3.40,u,.83,.15,rot=toward*math.pi/2,back=False)
     # passerelle à bannière au fond de la rue
     for sd in (-1, 1):
         F.cyl('Acier échafaudage', (sd * 6.2, 0, 27.0), (sd * 6.2, 6.4, 27.0), .07, 6)
@@ -877,19 +884,19 @@ def zone2(g):
     _leaves(F,-W+1,W-1,-21,21,130,rng)
     _ateliers_chausse(F)
     _ateliers_pierre_et_pignons(F)
-    _ateliers_trolley(F,-6.15,-19.49,side=-1)
-    _ateliers_trolley(F,6.70,-19.25,side=1)
+    _ateliers_trolley(F,-6.15,-21.03,side=-1)
+    _ateliers_trolley(F,6.70,-21.11,side=1)
     _ateliers_trolley(F,-6.65,7.65,side=-1)
     _ateliers_grounded_lines(F)
     _ateliers_plantations(F)
     _ateliers_devanture_service(F)
-    g.buckets['Pavés ateliers']=g.buckets.pop('Pavés mouillés')
+    if 'Pavés mouillés' in g.buckets:g.buckets['Pavés ateliers']=g.buckets.pop('Pavés mouillés')
     g.buckets['Pierre ateliers']=g.buckets.pop('Pierre haussmannienne')
 
 def _ateliers_plantations(F):
     # Lierre sorti des fissures ou suspendu aux balcons, feuilles découpées et ombrées.
     for i,(side,u,y,w,h) in enumerate((
-        (-1,-20.3,1.10,1.48,3.54),(-1,-18.95,5.25,1.68,3.88),
+        (-1,-21.36,.41,.76,3.51),(-1,-18.95,5.25,1.68,3.88),
         (-1,-14.05,4.92,1.36,3.64),(-1,-8.25,7.14,1.66,3.83),
         (-1,10.65,4.62,1.43,3.69),(1,-18.05,5.00,1.51,4.02),
         (1,-13.07,5.95,1.57,3.44),(1,12.42,5.01,1.6,3.63))):
@@ -911,19 +918,20 @@ def _ateliers_plantations(F):
 
 def _ateliers_devanture_service(F):
     # Racks de pièces et panneaux inclinés au bord de l’atelier, vissés à leurs appuis.
-    for direction,u in ((-1,-17.46),(1,-17.48),(1,-11.26)):
+    for direction,u in ((-1,-16.15),(1,-11.26)):
         n=-direction; s=direction*8.47
         shelf=s+n*.66
-        for du in (-.45,.45):
-            F.box('Fonte noire',shelf,.85,u+du,.077,1.68,.084)
-            F.box('Acier rouillé',shelf,.115,u+du,.24,.15,.166)
-        for j,y in enumerate((.47,.90,1.32)):
-            F.box('Bois caisse',shelf-n*.12,y,u,.51,.051,.966)
-            for k in range(3):
-                z=u+(k-1)*.243
-                mat='Bois caisse' if (j+k)%3 else 'Caisse peinte Épars'
-                F.box(mat,shelf-.17*n,y+.09,z,.307,.14,.208)
-                F.box('Toile écrue',shelf-.014*n,y+.103,z,.012,.033,.081)
+        if direction>0:
+            for du in (-.45,.45):
+                F.box('Fonte noire',shelf,.85,u+du,.077,1.68,.084)
+                F.box('Acier rouillé',shelf,.115,u+du,.24,.15,.166)
+            for j,y in enumerate((.47,.90,1.32)):
+                F.box('Bois caisse',shelf-n*.12,y,u,.51,.051,.966)
+                for k in range(3):
+                    z=u+(k-1)*.243
+                    mat='Bois caisse' if (j+k)%3 else 'Caisse peinte Épars'
+                    F.box(mat,shelf-.17*n,y+.09,z,.307,.14,.208)
+                    F.box('Toile écrue',shelf-.014*n,y+.103,z,.012,.033,.081)
         if direction<0:
             s_=-6.93
             for z in (u-.51,u+.54):
@@ -984,7 +992,7 @@ def _ateliers_trolley(F,s,u,side):
 
 def _ateliers_grounded_lines(F):
     # Les câbles suivent les montants des vraies baies puis remontent vers les coffrets.
-    for side,u in ((-1,-18.50),(-1,-10.65),(1,-18.8),(1,-12.1),(-1,8.35)):
+    for side,u in ((-1,-16.03),(-1,-7.85),(1,-15.58),(1,-12.1),(-1,8.35)):
         s=side*8.46;n=-side
         F.box('Fonte noire',s+n*.13,2.50,u-.43,.221,.28,.238)
         F.box('Acier rouillé',s+n*.255,2.51,u-.43,.037,.19,.174)
@@ -1063,9 +1071,71 @@ def _ateliers_vista(F):
         F.cyl('Fonte noire',(x,0,u),(x,h,u),.085,7)
         kit.floodlight(F,x,h-.24,u-.15,n=2)
 
+# Un référentiel unique pour la découpe du mur, les claveaux et les menuiseries.
+ATELIER_ARCS = ((-1,-20.5,-18.48,1.34,(-15.53,1.20)),
+                (-1,-13.2,-10.26,1.22,(-7.23,1.03)),
+                (1,-21.2,-18.97,1.13,(-17.015,.60)))
+ATELIER_SPRING, ATELIER_SEGMENTS = 2.69, 11
+
+def _atelier_arch_point(mid, radius, j):
+    a=math.pi*j/ATELIER_SEGMENTS
+    return (mid+math.cos(a)*radius, ATELIER_SPRING+math.sin(a)*radius*.77)
+
+def _atelier_arch_joinery(F, side, mid, width, finish):
+    n=-side
+    x=side*8.5
+    sill,rail=.105,2.52
+    def surf(mat, depth, coords):
+        pts=[(x+n*depth,y,u) for u,y in coords]
+        F.P(mat,pts if side>0 else list(reversed(pts)))
+    def panel(mat, depth, a,b,lo,hi):
+        surf(mat,depth,[(a,lo),(b,lo),(b,hi),(a,hi)])
+    # Le tableau relie le vrai nu du mur aux vantaux en retrait ; ce n’est plus un décor plaqué.
+    door=-.255
+    for sign in (-1,1):
+        u=mid+sign*width
+        pts=[(x,sill,u),(x+n*door,sill,u),(x+n*door,ATELIER_SPRING,u),(x,ATELIER_SPRING,u)]
+        F.P('Pierre sombre',pts if side==sign else list(reversed(pts)))
+    F.box('Pierre sombre',x+n*door*.5,sill-.022,mid,-door,.052,width*2)
+    for k in range(ATELIER_SEGMENTS):
+        a,y=_atelier_arch_point(mid,width,k+1)
+        b,z=_atelier_arch_point(mid,width,k)
+        surf('Pierre haussmannienne',0,[(a,y),(b,z),(b,4.3),(a,4.3)])
+        curve=[(x,y,a),(x,z,b),(x+n*door,z,b),(x+n*door,y,a)]
+        F.P('Pierre sombre',curve if side>0 else list(reversed(curve)))
+        surf('Vitre sombre',door-.017,[(a,rail),(b,rail),(b,z),(a,y)])
+        F.cyl('Fonte noire',(x+n*(door+.022),y-.025,a),(x+n*(door+.022),z-.025,b),.031,6)
+    for sign in (-1,1):
+        u=mid+sign*(width-.043)
+        F.box('Menuiserie',x+n*(door+.020),(ATELIER_SPRING+sill)*.5,u,.075,ATELIER_SPRING-sill,.088)
+    F.box('Menuiserie',x+n*(door+.040),rail,mid,.096,.117,width*2-.08)
+    F.box('Menuiserie',x+n*(door+.012),(sill+rail)*.5,mid,.037,rail-sill-.077,.073)
+    for j in (2,4,5.5,7,9):
+        u,h=_atelier_arch_point(mid,width-.021,j)
+        if j==5.5: h-=.011
+        F.cyl('Fonte noire',(x+n*(door+.016),rail+.025,mid+(u-mid)*.19),
+              (x+n*(door+.016),h-.042,u),.019,6)
+    # Deux vantaux séparés, chacun avec ses traverses et ses paumelles.
+    for sign in (-1,1):
+        a,b=sorted((mid+sign*.013,mid+sign*(width-.073)))
+        c=(a+b)*.5; span=b-a
+        F.box(finish,x+n*(door-.036),(rail+sill)*.5,c,.069,rail-sill-.078,span)
+        for k in range(1,5):
+            u=a+span*k/5
+            panel('Menuiserie',door+.002,u-.005,u+.005,sill+.05,rail-.065)
+        for yy in (.34,1.07,2.19):
+            F.box('Menuiserie',x+n*(door+.027),yy,c,.050,.092,span-.021)
+        for yy in (.36,2.17):
+            u=mid+sign*(width-.102)
+            F.box('Fonte noire',x+n*(door+.055),yy,u-sign*.115,.044,.054,.27)
+            F.cyl('Fonte noire',(x+n*(door+.079),yy-.071,u),(x+n*(door+.079),yy+.082,u),.026,7)
+        u=mid+sign*.097
+        F.box('Fonte noire',x+n*(door+.029),1.145,u,.048,.145,.072)
+        F.cyl('Rail acier',(x+n*(door+.084),1.195,u),(x+n*(door+.084),1.11,u),.016,6)
+
 def _ateliers_pierre_et_pignons(F):
     # Arches en claveaux et pilastres creusés faisant lire deux ateliers historiques.
-    for side,mid,wide in ((-1,-18.48,1.34),(-1,-10.26,1.22),(1,-18.97,1.13)):
+    for (side,_,mid,wide,_),finish in zip(ATELIER_ARCS,('Bois caisse','Menuiserie','Caisse peinte Épars')):
         x=side*8.46; n=-side
         for sign in (-1,1):
             z=mid+sign*(wide+.068)
@@ -1076,14 +1146,15 @@ def _ateliers_pierre_et_pignons(F):
                       .29+(k%2)*.082,.302,.29)
             F.box('Pierre sombre',x+n*.15,2.615,z,.47,.12,.43)
         def arc(j,r,offset):
-            a=math.pi*j/11
-            return (x+n*offset,2.69+math.sin(a)*r*.77,mid+math.cos(a)*r)
+            u,y=_atelier_arch_point(mid,r,j)
+            return (x+n*offset,y,u)
         for j in range(11):
             a,b=j+.055,j+1-.055
             lo,hi=wide,wide+( .285 if j==5 else .239)
             mat='Pierre sombre' if j in (0,10) else ('Pierre ocre' if j%3 else 'Pierre haussmannienne')
             F.P(mat,[arc(a,lo,.248),arc(b,lo,.248),arc(b,hi,.248),arc(a,hi,.248)])
             F.P('Pierre sombre',[arc(a,lo,.05),arc(b,lo,.05),arc(b,lo,.247),arc(a,lo,.247)])
+        _atelier_arch_joinery(F,side,mid,wide,finish)
         F.box('Zinc toiture',x+n*.23,3.98,mid,.39,.09,wide*2+.78)
     # Les pignons qui apparaissent aux débouchés ont enfin fenêtres, balcons et vrais bandeaux.
     for side,u,normal in ((-1,-4.5,1),(-1,4.5,-1),(1,-7,1),(1,7,-1)):
@@ -1109,59 +1180,57 @@ def _ateliers_pierre_et_pignons(F):
 
 def _ateliers_chausse(F):
     rng=random.Random(17302)
-    # Regards à fleur du pavé et flaques aux bords véritablement discontinus.
+    # Regards à fleur. La pierre garde une humidité diffuse sans plaques de verre polygonales.
     for u in (-19.2,-12.4,-3.5,8.2,17.4):
         s=-.86-.30*rng.random()
         F.box('Fonte noire',s,.060,u,.89,.021,.44)
         for k in range(12):
             F.box('Rail acier',s+(k-5.5)*.063,.073,u,.031,.011,.411)
-        for s in (-4.25,3.72,(rng.random()-.5)*3.3):
-            outline=[]
-            for j in range(19):
-                a=math.tau*j/19; f=rng.uniform(.66,1.04)
-                outline.append((s+math.cos(a)*(1.2 if abs(s)>3 else .82)*f,.081,u+math.sin(a)*(1.9 if abs(s)>3 else 2.31)*f))
-            for j in range(len(outline)):
-                F.P('Filigrane de pluie',[(s,.081,u),outline[(j+1)%len(outline)],outline[j]])
-    # Reprises anciennes de chaussée et drainage des caniveaux. Relief de surface seulement.
-    for s,u,w,d in ((-3.49,-21.5,.71,2.4),(2.38,-17.5,1.08,3.8),(.74,-12.1,.89,2.9),
-                    (-2.70,-7.3,.96,2.6),(2.69,-3.1,.90,2.4),(-.58,4.52,.68,2.7),(1.6,10.64,.81,2.7)):
-        # Rapiéçage en coupe suivant plusieurs joints, pas des taches circulaires uniformes.
-        rib=[]
-        for i in range(13):
-            t=i/12
-            settle=s+(t-.5)*d*.31+rng.choice((-.09,0,.12))
-            half=w*(.30+.59*math.sin(math.pi*t)**.35)*rng.uniform(.77,1.03)
-            z=u+(t-.5)*d*2
-            rib.append(((settle-half,.0506,z),(settle+half,.0506,z+rng.uniform(-.06,.06))))
-        for i in range(len(rib)-1):
-            if i not in (2,7):
-                a,b=rib[i]
-                c,d_=rib[i+1]
-                F.P('Pavés repris des ateliers',[a,c,d_,b])
+        # Préserver la disposition des détails conservés.
+        for _ in range(58):rng.random()
+    # Pas de second tapis de pavés sur la chaussée. Garder la disposition des détails existants.
+    for _ in range(7*13):
+        for j in range(3):rng.random() if j else rng.choice((-.09,0,.12))
     for side in (-1,1):
         for j in range(50):
             u=-21.8+j*.875
             s=side*(4.88+.20*rng.random())
             b=side*(5.32+.045*rng.random())
             end=u+.82+rng.random()*.09
-            F.P('Mortier de rive des ateliers',[(s,.0504,u),(b,.0504,u+.092),(b,.0504,end),
-                     (s+side*.12*rng.random(),.0504,end-.011)])
-    # Fragments de la peinture de chantier laissés dans le passage piéton.
-    for k in range(13):
-        s=-4.1+k*.648
-        for j in range(4):
-            u=-20.95+(j*.235+rng.uniform(-.041,.039))
-            if rng.random()<.28: continue
-            w=rng.uniform(.31,.44)
-            F.P('Marquage usé',[(s,.0532,u),(s+w,.0532,u+.022),(s+w*.91,.0532,u+.14),(s+.019,.0532,u+.152)])
+            edge=s+side*.12*rng.random()
+            if side<0 or end<=-4.8 or u>=4.8:
+                F.P('Mortier de rive des ateliers',[(s,.0504,u),(b,.0504,u+.092),(b,.0504,end),(edge,.0504,end-.011)])
+    # Les anciens tirets répétés ont disparu ; reproduire uniquement leur tirage.
+    for _ in range(13*4):
+        rng.random()
+        if rng.random()>=.28:rng.random()
     for _ in range(25):
         s,u=rng.uniform(-6.3,6.3),rng.uniform(-20.6,20.6)
         F.P('Fonte noire',[(s,.080,u),(s+.23,.080,u+.18),(s+.30,.080,u+.44),(s+.12,.080,u+.19)])
+
+def atelier_wall_aperture(side,u0):
+    # Stone jambs measured from _ateliers_pierre_et_pignons. Windows,
+    # limestone arches and their support volumes remain in the base facade.
+    for sd,start,centre,radius,shelf in ATELIER_ARCS:
+        if side==sd and abs(u0-start)<.03:
+            return dict(rack=centre,jambs=(centre-radius-.068,centre+radius+.068),shelf=shelf)
+    return None
+
+
+ATELIER_BENCHES = {(-1,-18.48):(-16.86,-14.18),
+                   (-1,-10.26):(-8.72,-6.30),
+                   (1,-18.97):(-17.40,-16.08)}
+
+def _atelier_canopy_stay(arch, u):
+    if arch and abs(u-arch['rack']) < (arch['jambs'][1]-arch['rack'])+.31:
+        return 4.12, None
+    return 3.86, 3.01
 
 def _atelier(F, s, u0, u1, side, kind, rng):
     """Atelier ouvert sur le trottoir : auvent incliné, lambrequin rose festonné, établi, étagères,
     lampes suspendues, bouteilles de gaz. `s` = plan de façade, `side` = -1 à gauche, +1 à droite."""
     n = -side
+    arch=atelier_wall_aperture(side,u0)
     dep = 2.7
     edge = s + n * dep
     for u in (u0 + .1, u1 - .1):
@@ -1181,45 +1250,63 @@ def _atelier(F, s, u0, u1, side, kind, rng):
         F.P(mat,[(s,4.17,a),(s,4.17,b),(xb,yb,b),(xa,ya,a)])
         F.P(mat,[(xa,ya,a),(xb,yb,b),(xb+n*.023,yb-.12,b),(xa+n*.014,ya-.19,a)])
     for u in (u0+.23,(u0+u1)*.5,u1-.23):
-        F.cyl('Acier rouillé',(s,3.86,u),(edge,3.40,u),.037,7,caps=False)
-        F.cyl('Acier rouillé',(s,3.01,u),(edge,3.38,u),.030,6,caps=False)
-        F.box('Fonte noire',s+n*.075,3.69,u,.16,.28,.145)
-    # Râtelier et signalétique sur la maçonnerie plutôt qu’au milieu du trottoir.
+        high,low=_atelier_canopy_stay(arch,u)
+        F.cyl('Acier rouillé',(s,high,u),(edge,3.40,u),.037,7,caps=False)
+        if low is not None:
+            F.cyl('Acier rouillé',(s,low,u),(edge,3.38,u),.030,6,caps=False)
+        F.box('Fonte noire',s+n*.075,high-.17 if low is not None else high,u,.16,.28 if low is not None else .128,.145)
+    # Les travées à claveaux utilisent un seul support, délimité par leurs vrais jambages.
     mid=(u0+u1)*.5
-    F.box('Pied de mur mouillé',s+n*.076,1.71,mid,.085,2.62,u1-u0-.37)
-    F.box('Menuiserie',s+n*.156,2.04,mid,.13,.80,1.82)
-    F.box('Bois caisse',s+n*.227,2.04,mid,.022,.63,1.59)
-    if kind in ('meca','elec'):
-        for j in range(6):
-            u=mid-.66+j*.221
-            yl=1.78+.078*(j%3)
-            F.cyl('Rail acier',(s+n*.245,yl,u),(s+n*.245,yl+.19,u+.027),.020,5)
-            F.cyl('Rail acier',(s+n*.250,yl+.21,u+.029),(s+n*.281,yl+.21,u+.029),.041,6)
-        for i in range(8):
-            u=mid-.70+i*.197
-            for y in (1.78,1.98,2.23):
-                zz=s+n*.240
-                F.P('Fonte noire',[(zz,y-.011,u-.011),(zz,y+.011,u-.011),(zz,y+.011,u+.011),(zz,y-.011,u+.011)])
-    else:
-        F.box('Toile écrue',s+n*.251,2.06,mid+.3,.014,.32,.31)
-    for i in (-1,1):
-        u=mid+i*.99
-        F.box('Fonte noire',s+n*.16,2.13,u,.19,1.24,.34)
-        kit.cable_run(F,[(s+n*.21,2.65,u),(s+n*.18,3.13,u),(s+n*.17,3.16,u+i*.64)],r=.019)
+    if not arch:
+        rack,scale,inset=mid,1.,0.
+        F.box('Pied de mur mouillé',s+n*.076,1.71,mid,.085,2.62,u1-u0-.37)
+        F.box('Menuiserie',s+n*(.156-inset),2.02,rack,.13,.73,1.82*scale)
+        F.box('Bois caisse',s+n*(.227-inset),2.02,rack,.022,.59,1.59*scale)
+        if kind in ('meca','elec'):
+            for j in range(6):
+                u=rack+(-.66+j*.221)*scale
+                yl=1.77+.076*(j%3)
+                F.cyl('Rail acier',(s+n*(.245-inset),yl,u),(s+n*(.245-inset),yl+.174,u+.027),.020,5)
+                F.cyl('Rail acier',(s+n*(.250-inset),yl+.194,u+.029),(s+n*(.281-inset),yl+.194,u+.029),.041,6)
+            for i in range(8):
+                u=rack+(-.70+i*.197)*scale
+                for y in (1.77,1.97,2.21):
+                    zz=s+n*(.240-inset)
+                    F.P('Fonte noire',[(zz,y-.011,u-.011),(zz,y+.011,u-.011),(zz,y+.011,u+.011),(zz,y-.011,u+.011)])
+        else:
+            F.box('Toile écrue',s+n*(.251-inset),2.045,rack+.3*scale,.014,.32,.31)
+        for i in (-1,1):
+            u=mid+i*.99
+            F.box('Fonte noire',s+n*.16,2.13,u,.19,1.24,.34)
+            kit.cable_run(F,[(s+n*.21,2.65,u),(s+n*.18,3.13,u),(s+n*.17,3.16,u+i*.64)],r=.019)
     # établi le long du mur
     bw = s + n * .45
-    F.box('Bois caisse', bw, .9, (u0 + u1) / 2, .8, .07, u1 - u0 - .8, tile=1.2)
-    F.box('Acier échafaudage', bw, .45, (u0 + u1) / 2, .7, .04, u1 - u0 - 1.0)
-    for u in (u0 + .5, u1 - .5):
-        for d in (-.33, .33):
-            F.box('Fonte noire', bw + d, .45, u, .05, .9, .05)
-    F.col('établi', bw, (u0 + u1) / 2, .9, u1 - u0 - .6, 1.0)
-    # outillage sur l'établi
+    a,b=ATELIER_BENCHES[(side,arch['rack'])] if arch else (u0+.4,u1-.4)
+    bc,span=(a+b)*.5,b-a
+    F.box('Bois caisse',bw,.9,bc,.8,.07,span,tile=1.2)
+    F.box('Acier échafaudage',bw,.45,bc,.7,.04,span-.2)
+    for u in (a+.1,b-.1):
+        for d in (-.33,.33):
+            F.box('Fonte noire',bw+d,.45,u,.05,.9,.05)
+    F.col('établi',bw,bc,.9,span if arch else u1-u0-.6,1.)
+    # Limiter l'encombrement de l'établi court, sans modifier les tirages des autres accessoires.
     for i in range(int((u1 - u0) * 1.1)):
-        u = rng.uniform(u0 + .7, u1 - .7)
-        r = rng.random()
+        z=rng.uniform(u0+.7,u1-.7)
+        r=rng.random()
+        u=z if not arch else a+.19+(span-.38)*(z-u0-.7)/(u1-u0-1.4)
+        if arch and (i%2 or abs(u-bc)<(.69 if kind=='meca' else .43)):
+            if r < .3: rng.uniform(-.2,.2); rng.uniform(-.3,.3)
+            elif r < .55: rng.uniform(.12,.3); rng.uniform(.04,.09)
+            elif r >= .75: rng.uniform(-.5,.5)
+            continue
         if r < .3:
-            F.box('Caisse militaire', bw + rng.uniform(-.2, .2), 1.04, u, .32, .22, .26, rot=rng.uniform(-.3, .3))
+            xc=bw+rng.uniform(-.2,.2)
+            yaw=rng.uniform(-.3,.3)
+            F.box('Caisse militaire',xc,1.04,u,.32,.22,.26,rot=yaw)
+            if side<0 and u1<0:
+                # Deepen the existing case lid and mount a clasp on its near face.
+                F.box('Fonte noire',xc,1.151,u,.33,.018,.27,rot=yaw,skip=('bottom',))
+                F.box('Rail acier',xc+n*.169,1.094,u,.026,.072,.054,rot=yaw,skip=('back','bottom'))
         elif r < .55:
             F.cyl('Acier rouillé', (bw, .94, u), (bw, .94 + rng.uniform(.12, .3), u), rng.uniform(.04, .09), 7)
         elif r < .75:
@@ -1227,13 +1314,29 @@ def _atelier(F, s, u0, u1, side, kind, rng):
             F.box('Écran rose' if kind == 'elec' else 'Acier échafaudage', bw + n * .12, 1.02, u, .02, .1, .3)
         else:
             F.box('Bois caisse', bw, .97, u, .5, .08, .14, rot=rng.uniform(-.5, .5))
-    # étagères murales chargées
-    for u in (u0 + .9, u1 - .9):
-        for y in (1.6, 2.15, 2.7):
-            F.box('Bois caisse', s + n * .2, y, u, .36, .04, 1.2, tile=1.2)
+    # Une étagère ne traverse jamais la pierre de taille ; dans les travées
+    # à arche les étagères existantes libèrent la baie et longent le trumeau voisin.
+    for si,old_u in enumerate((u0+.9,u1-.9)):
+        for y in (1.6,2.15,2.7):
+            if arch:
+                u,span=arch['shelf']
+                y=y if si==0 else .30+(y-1.6)*.30
+                if si==1:
+                    # Preserve the seeded assortment of unrelated objects, but
+                    # don't create another pile in the same niche.
+                    rng.random();rng.random()
+                    continue
+                ds=.16
+            else:
+                u,span,ds=old_u,1.2,.20
+            F.box('Bois caisse',s+n*ds,y,u,.36,.04,span,tile=1.2)
             for j in range(2):
-                F.box('Caisse militaire' if rng.random() < .5 else 'Bois caisse', s + n * .2, y + .13, u + (j - 1) * .38,
-                      .26, .22, .28)
+                du=(j-.5)*span*.46 if arch else (j-1)*.38
+                F.box('Caisse militaire' if rng.random()<.5 else 'Bois caisse',s+n*ds,y+.13,u+du,
+                      .246 if arch else .26,.22,min(.28,span*.38))
+            if arch:
+                for dv in (-span*.35,span*.35):
+                    F.box('Fonte noire',s+n*.064,y-.078,u+dv,.139,.108,.073)
     # lampes suspendues à abat-jour
     for i in range(3):
         u = u0 + (u1 - u0) * (i + .5) / 3
@@ -1259,11 +1362,11 @@ def _atelier(F, s, u0, u1, side, kind, rng):
         u=u1-.55
         x=edge-n*.42
         kit.cable_run(F,[(x+n*.128,1.06,u),(x+n*.21,1.10,u-.13),
-                         (x+n*.18,.85,u-.49),(bw+n*.19,.88,u-.91)],r=.019)
+                         (x+n*.18,.85,u-.49),(bw+n*.19,.88,bc-.5 if arch else u-.91)],r=.019)
     if kind == 'meca':
-        _cable_reel(F, edge - n * .6, u0 + .9, .45)
+        _cable_reel(F,edge-n*.6,-13.80 if arch else u0+.9,.45)
     # Un équipement reconnaissable dans chaque travée : établi propre au métier.
-    u=mid-.24
+    u=bc-.16 if arch else mid-.24
     if kind=='meca':
         F.box('Fonte noire',bw,1.015,u,.54,.118,1.32)
         F.cyl('Acier échafaudage',(bw,1.27,u-.53),(bw,1.27,u+.52),.086,8)
@@ -1287,13 +1390,44 @@ def _atelier(F, s, u0, u1, side, kind, rng):
         F.box('Fonte noire',bw+n*.26,1.025,u+.67,.2,.17,.26)
         F.cyl('Rail acier',(bw+n*.33,.994,u+.67),(bw+n*.54,.994,u+.67),.022,6)
     else:
-        for j in range(4):
-            _epars_crate(F,bw,.91,mid+(j-1.5)*.57,.476,.48,.235,.14*j,wood=j%2==0)
+        items=2 if arch else 4
+        for j in range(items):
+            _epars_crate(F,bw,.91,bc+(j-(items-1)*.5)*.57,.476,.48,.235,.14*j,wood=j%2==0)
         for j in range(2):
-            _epars_crate(F,bw+n*.04,.026,mid+(j-.5)*.76,.62,.62,.343,math.pi/2,wood=True)
+            _epars_crate(F,bw+n*.04,.026,bc+(j-.5)*(.52 if arch else .76),.62,.62,.343,math.pi/2,wood=True)
     # Le chevalet parasite laisse la place à un vrai montant de baie.
     for u in (u0+.11,u1-.11):
         F.box('Fonte noire',edge,.12,u,.23,.18,.23)
+    _finir_marquee_existante(F,s,u0,u1,side,arch)
+
+
+def _finir_marquee_existante(F,s,u0,u1,side,arch=None):
+    # Existing wall and cloth stay untouched. Close only the contacts between
+    # the fabric, its wall, the existing stays and their existing feet.
+    n=-side
+    edge=s+n*2.7
+    centre=(u0+u1)*.5
+    # Folded zinc flashing covers the wall/cloth seam. The lower flange slopes over the existing canvas.
+    a,b=u0+.037,u1-.037
+    F.P('Zinc de Vesper',[(s+n*.012,4.237,a),(s+n*.007,4.237,b),(s+n*.127,4.147,b),(s+n*.127,4.147,a)])
+    F.P('Fonte noire',[(s+n*.127,4.147,a),(s+n*.127,4.147,b),(s+n*.119,4.117,b),(s+n*.119,4.117,a)])
+    # Actual shoes embrace the old braces at both masonry ends, not decorative beams across the shop.
+    for u in (u0+.23,u1-.23):
+        high,low=_atelier_canopy_stay(arch,u)
+        y=high if low is None else 3.874
+        F.box('Fonte noire',s+n*.075,y,u,.148,.12 if low is None else .213,.194,skip=('back','bottom'))
+        for dv in (-.062,.062):
+            bolt=y+(.018 if low is None else .041)
+            F.cyl('Rail acier',(s+n*.148,bolt,u+dv),(s+n*.170,bolt,u+dv),.023,5)
+    for u in (u0+.1,u1-.1):
+        F.box('Zinc de Vesper',edge,.070,u,.275,.023,.276,skip=('bottom',))
+        for g in (-.093,.093):
+            F.cyl('Acier rouillé',(edge+g,.082,u+g),(edge+g,.110,u+g),.022,5)
+        F.cyl('Rail acier',(edge,3.255,u),(edge,3.335,u),.073,6)
+    # Adjacent slabs close the gap at the wall without laying a new sidewalk or a raised step.
+    for k in (-1,1):
+        u=centre+k*(u1-u0)*.32
+        F.box('Bordure granit',s+n*.195,.0543,u,.364,.0227,.61,skip=('bottom',),tile=1.22)
 
 
 def _cable_reel(F, s, u, r):
@@ -1341,8 +1475,8 @@ def zone3(g):
     marché sous toile rose à gauche, emblème PW peint au sol."""
     F = frame(g, 3)
     W = H
-    shell(F, W=W, back=[(-LINK, LINK)], front=[(-7.6,8.0)], left=[(-LINK, LINK)], right=[(-EXPLO, H)], seed=31, ivy=(0, 0), shops=False, lit=.14, civic=True)
-    ground(F, W=W, seed=32, puddles=0)
+    shell(F, W=W, back=[(-LINK, LINK)], front=[(-7.6,8.0)], left=[(-LINK, LINK)], right=[(-EXPLO, H)], seed=31, ivy=(0, 0), shops=False, lit=.14, civic=True, join_north_roofs=True)
+    ground(F,W=W,seed=32,puddles=0,surface='Pavés continus Vesper est',open_ends=('back',))
     _aegis_road_and_depth(F)
     link_street(F, 'left', W=W, seed=33)
     side_street(F, 'right', W=W, seed=34)
@@ -1378,14 +1512,13 @@ def zone3(g):
     _epars_crate_group(F,-11.0,-13.,38)
     for s_, u in ((-11.0, -12.6), (9.0, -17.1), (-6.0, 6.0)):
         _vieille_lanterne(F,s_,.405,u,.9)
-    kit.cable_run(F, [(9.0, .06, -16.6), (8.0, .06, -9.0), (4.0, .06, 2.0), (2.5, 1.5, 5.6)], r=.03)
-    kit.cable_run(F, [(-11.0, .06, -12.0), (-4.0, .06, -2.0), (-1.0, .06, 3.0), (.5, 1.5, 5.6)], r=.03)
+    _aegis_stage_power(F)
     for u in (-14.0, -2.0, 10.0):
         kit.string_lights(F,(-W+.3,7.2,u),(W-.3,7.6,u+6),sag=1.4,n=12,bulbs=False)
         for t in (.18,.44,.73,.89):
             _vieille_lanterne(F,-W+.31+(2*W-.61)*t,7.2+.4*t-5.6*t*(1-t)-.20,u+6*t,.66)
     _leaves(F,-W+1,W-1,-21,21,63,rng)
-    g.buckets['Pavés place AEGIS']=g.buckets.pop('Pavés mouillés')
+    if 'Pavés mouillés' in g.buckets:g.buckets['Pavés place AEGIS']=g.buckets.pop('Pavés mouillés')
     g.buckets['Pierre place AEGIS']=g.buckets.pop('Pierre haussmannienne')
 
 
@@ -1427,33 +1560,8 @@ def _aegis_bordure_arrivee(F):
         F.box('Acier rouillé',s,.114,u-.682,1.36,.083,.30)
 
 def _aegis_road_and_depth(F):
-    rng=random.Random(3017)
-    # Nappes disjointes : des arêtes irrégulières entre les pavés, jamais sur le pochoir.
-    for j in range(12):
-        u=-20.8+j*2.85
-        for i in range(10):
-            x=-13.1+i*2.91
-            if -14.35<u<-2.9 and abs(x)<5.5 or rng.random()<.23:
-                continue
-            s=x+rng.uniform(-.20,.20)
-            t=u+rng.uniform(-.24,.24)
-            r=rng.uniform(.52,1.12)
-            q=rng.uniform(.58,1.10)
-            outline=[]
-            for n in range(8):
-                a=math.tau*n/8
-                m=rng.uniform(.68,1.02)
-                outline.append((s+r*m*math.cos(a),.081,t+q*m*math.sin(a)))
-            for n in range(8):
-                F.P('Filigrane de pluie',[(s,.081,t),outline[(n+1)%8],outline[n]])
-    for side in (-1,1):
-        for i in range(10):
-            u=-13.6+i*.97
-            x=side*rng.uniform(4.49,4.90)
-            d=rng.uniform(.27,.40)
-            r=rng.uniform(.20,.39)
-            F.P('Filigrane de pluie',[(x-r,.081,u-d*.51),(x-r*.65,.081,u+d*.91),
-                   (x+r*.17,.081,u+d),(x+r,.081,u-d*.37)])
+    # L'eau résiduelle est encodée dans la rugosité des pavés, à hauteur réelle.
+    # Les cinq avaloirs d'origine restent les points bas visibles de la place.
     for ss,u in ((-12.4,-18.7),(10.26,-18.55),(-11.94,-4.7),(11.8,-1.8),(-7.5,12.8)):
         F.box('Fonte noire',ss,.060,u,.45,.026,1.25)
         for i in range(11): F.box('Rail acier',ss,.076,u+(i-5)*.107,.4,.009,.038)
@@ -1518,6 +1626,31 @@ def _aegis_cabinet(F,s,u,proof):
                      (s+.83,.086,u+.78),(s+1.23,.086,u+1.04)],r=.033)
     if proof:
         F.box('Garance atelier',s+.52,.42,u+.09,.047,.50,.66)
+
+def _aegis_stage_power(F):
+    """Deux fourreaux sous la chaussée, visibles seulement aux émergences."""
+    metal='Zinc galvanisé Vesper'
+    def hatch(x,z):
+        # Couvercle à fleur des pavés (niveau .046) sur un cadre sombre.
+        F.box('Fonte noire',x,.046,z,.385,.026,.29)
+        F.box(metal,x,.061,z,.342,.011,.246)
+        for side in (-1,1):
+            F.cyl('Fonte noire',(x+side*.127,.066,z),(x+side*.127,.070,z),.018,5)
+    for x,z,d in ((9.,-16.60,1),(-11.,-12.,-1)):
+        hatch(x,z)
+        F.box('Fonte noire',x+d*.23,.176,z-.29,.183,.22,.141)
+        F.box(metal,x+d*.23,.205,z-.36,.151,.152,.025)
+        kit.cable_run(F,[(x,.068,z-.076),(x+d*.11,.087,z-.15),
+                         (x+d*.23,.102,z-.27),(x+d*.23,.126,z-.29)],r=.019)
+    for x in (-.58,3.54):
+        # L'émergence remonte contre la jupe et finit sur une prise de panneau.
+        hatch(x,5.25)
+        F.box('Fonte noire',x,.282,5.423,.159,.217,.132)
+        F.box(metal,x,.30,5.35,.143,.152,.021)
+        F.cyl(metal,(x,.164,5.36),(x,.192,5.36),.036,6)
+        kit.cable_run(F,[(x,.070,5.25),(x,.093,5.30),(x,.136,5.36),
+                         (x,.171,5.36)],r=.021)
+
 
 def _aegis_forecourt(F):
     # Les bricoles lourdes et les lampes de premier plan restent hors du passage.
@@ -1808,9 +1941,14 @@ def _stage(F, s, u):
     _mast(F,s+.41,u+4.6,0.,22.5,dish=False)
     _aegis_radio_array(F,s+.41,u+4.6)
     F.box('Pierre sombre',s+.42,.37,u+4.6,2.49,.74,2.49)
-    for x in (-.85,.85):
-        for z in (-.85,.85):
-            F.cyl('Rail acier',(s+.41+x,.69,u+4.6+z),(s+.41+x,.781,u+4.6+z),.101,8)
+    # Les quatre pieds du treillis reposent sur des platines en acier galvanisé.
+    # A y=.74, le pied effilé est à .879 m du centre du mât.
+    for x in (-.879,.879):
+        for z in (-.879,.879):
+            px,pz=s+.41+x,u+4.6+z
+            F.box('Zinc galvanisé Vesper',px,.751,pz,.31,.028,.28)
+            for dx in (-.105,.105):
+                F.cyl('Zinc galvanisé Vesper',(px+dx,.765,pz),(px+dx,.808,pz),.038,6)
     _frayed_cloth(F,'banniere_pw',s+.43,14.3,u+3.51,1.86,5.31,.86)
     for k in range(4):
         t=k*.22
@@ -2526,20 +2664,20 @@ def zone5(g):
 def _relay_open_bays(F,w):
     # Reuse the column grid; open bays remain walkable below the bolted steel lintels.
     for u in (-16.5,-11.,-5.5,5.5,11.,16.5):
-        F.box('Acier rouillé',w,.09,u,.71,.18,.72)
+        F.box('Acier porteur Vesper',w,.09,u,.71,.18,.72)
         F.box('Brique du relais',w,.37,u,.59,.56,.58)
         for d in (-.135,.135):
-            F.box('Rail acier',w+d,4.62,u,.066,8.48,.46)
+            F.box('Acier porteur Vesper',w+d,4.62,u,.066,8.48,.46)
         for y in (1.13,8.14):
             F.box('Acier échafaudage',w-.202,y,u,.054,.25,.49)
         for end in (-1,1):
             t=u+end*.88
-            F.cyl('Acier rouillé',(w,7.24,u),(w,8.19,t),.074,5)
-            F.P('Acier échafaudage',[(w-.217,7.90,u),(w-.217,8.22,u),(w-.217,8.22,t)])
+            F.cyl('Acier porteur Vesper',(w,7.24,u),(w,8.19,t),.074,5)
+            F.P('Acier porteur Vesper',[(w-.217,7.90,u),(w-.217,8.22,u),(w-.217,8.22,t)])
     for a,b in ((-16.5,-11.),(-11.,-5.5),(5.5,11.),(11.,16.5)):
         u=(a+b)/2
-        F.box('Acier rouillé',w,8.18,u,.33,.15,b-a-.13)
-        F.box('Acier échafaudage',w,8.52,u,.47,.19,b-a-.11)
+        F.box('Acier porteur Vesper',w,8.18,u,.33,.15,b-a-.13)
+        F.box('Acier porteur Vesper',w,8.52,u,.47,.19,b-a-.11)
         F.box('Zinc patiné AEGIS',w-.014,8.35,u,.24,.25,b-a-.18)
         for k in range(3):
             t=a+1.05+k*1.67
@@ -2861,18 +2999,18 @@ def _relay_hall(F, WL, WR, L, rng):
     F.col('mur', (-WL + WR) / 2, L + T / 2, WL + WR + T, T, h)
     # rangée de poteaux d'acier côté cour (pas au droit du poste de veille u = 0)
     for u in (-16.5, -11.0, -5.5, 5.5, 11.0, 16.5, L - .3):
-        F.box('Fonte noire', WR, h / 2, u, .35, h, .35)
+        F.box('Acier porteur Vesper', WR, h / 2, u, .35, h, .35)
         F.col('poteau', WR, u, .5, .5, h)
-    F.box('Fonte noire', WR, h - .3, 0, .4, .6, 2 * L)
+    F.box('Acier porteur Vesper', WR, h - .3, 0, .4, .6, 2 * L)
     # charpente : fermes en treillis, pannes, toiture, verrière partielle
     for u in (-16.5, -11.0, -5.5, 0.0, 5.5, 11.0, 16.5):
-        F.cyl('Fonte noire', (-WL, h - .6, u), (WR, h - .6, u), .09, 6)
-        F.cyl('Fonte noire', (-WL, h + .9, u), (WR, h + .9, u), .07, 6)
+        F.cyl('Acier porteur Vesper', (-WL, h - .6, u), (WR, h - .6, u), .09, 6)
+        F.cyl('Acier porteur Vesper', (-WL, h + .9, u), (WR, h + .9, u), .07, 6)
         n = 8
         for i in range(n):
             a = -WL + (WL + WR) * i / n
             b = -WL + (WL + WR) * (i + 1) / n
-            F.cyl('Fonte noire', (a, h - .6, u), (b, h + .9, u), .04, 4)
+            F.cyl('Acier porteur Vesper', (a, h - .6, u), (b, h + .9, u), .04, 4)
         for k in range(2):
             x = -6.0 + k * 9.0
             F.cyl('Câble', (x, h - .6, u + 2.0), (x, 6.2, u + 2.0), .01, 4, caps=False)
@@ -2886,9 +3024,9 @@ def _relay_hall(F, WL, WR, L, rng):
         else:
             for k in range(6):
                 x=1.89+k*1.058
-                F.cyl('Acier rouillé',(x,h+1.25-k*.08,a),(x,h+1.25-k*.08,b),.047,6)
+                F.cyl('Acier porteur Vesper',(x,h+1.25-k*.08,a),(x,h+1.25-k*.08,b),.047,6)
             for v in (a+.84,a+2.49,b-.12):
-                F.cyl('Métal cuivre relais',(1.89,h+1.25,v),(WR+.24,h+.76,v),.047,6)
+                F.cyl('Acier porteur Vesper',(1.89,h+1.25,v),(WR+.24,h+.76,v),.047,6)
             F.P('Verre Épars froid',[(1.89,h+1.24,a),(1.89,h+1.24,a+1.24),(4.87,h+.99,a+1.24),(4.87,h+.99,a)])
     F.col('toiture', (-WL + WR) / 2, 0, WL + WR + 1.0, 2 * L + 1.4, .45, y=h + .55)
     # contrefort de brique et appui des fermes sur le mur gauche

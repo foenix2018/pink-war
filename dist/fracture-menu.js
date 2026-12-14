@@ -1,3 +1,4 @@
+import {createPauseGraphics} from './pause-graphics.js?v=1';
 import {DesktopGamepadInput,desktopButtonPressed,readGamepadList} from './desktop-input.js';
 import {createShadowControl} from './shadow-options.js';
 import {createHudContrastControl} from './hud-appearance.js';
@@ -13,9 +14,9 @@ export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{
  const settings=document.createElement('section');settings.className='fracture-settings';settings.hidden=true;settings.setAttribute('aria-label','Réglages de la partie');settings.append(createHudContrastControl());
  const settingsContent=document.createElement('div');settingsContent.className='fracture-settings-content';settings.append(settingsContent);
  const viewControl=view?mountViewControl(settingsContent,view):null;
- const shadowControl=createShadowControl();settingsContent.append(createMusicControl(),shadowControl);
+ const shadowControl=createShadowControl(),graphics=createPauseGraphics();settingsContent.prepend(graphics);settingsContent.append(createMusicControl(),shadowControl);
  const back=document.createElement('button');back.type='button';back.className='fracture-settings-back';back.textContent='Retour à la pause';settings.append(back);dialog.append(settings);let settingsOpen=false;const moved=[];
- function showSettings(value){viewControl?.refresh();shadowControl.refresh();settingsOpen=!!value;settings.hidden=!settingsOpen;dialog.querySelector('.fracture-choices').hidden=settingsOpen;dialog.querySelector('h2').textContent=settingsOpen?'Réglages.':'En pause.';if(settingsOpen&&!moved.length)for(const selector of settingsSelectors){const node=document.querySelector(selector);if(node){moved.push({node,parent:node.parentNode,next:node.nextSibling});settingsContent.append(node);}}(settingsOpen?back:dialog.querySelector('[data-pause-action=settings]')).focus();}
+ function showSettings(value){viewControl?.refresh();shadowControl.refresh();if(value)graphics.refresh();settingsOpen=!!value;settings.hidden=!settingsOpen;dialog.querySelector('.fracture-choices').hidden=settingsOpen;dialog.querySelector('h2').textContent=settingsOpen?'Réglages.':'En pause.';if(settingsOpen&&!moved.length)for(const selector of settingsSelectors){const node=document.querySelector(selector);if(node){moved.push({node,parent:node.parentNode,next:node.nextSibling});settingsContent.append(node);}}(settingsOpen?back:dialog.querySelector('[data-pause-action=settings]')).focus();}
  back.onclick=()=>showSettings(false);
  const actions=document.createElement('nav');actions.className='fracture-session-actions';actions.setAttribute('aria-label','Pause et réalité virtuelle');
  actions.innerHTML='<button data-session="vr" aria-label="Passer en VR" title="Passer en VR"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l2 9-3 2h-4l-3-3-3 3H5l-3-2L4 7Z"/><circle cx="7" cy="12" r="2"/><circle cx="17" cy="12" r="2"/></svg><span>VR</span></button><button data-session="pause" aria-label="Menu pause" title="Menu pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button>';

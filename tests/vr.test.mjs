@@ -47,12 +47,13 @@ test('GHJU renders one pistol per controller and a left shot vibrates only the l
 
 test('Quest Touch Plus keeps left movement, right trigger and grip independent of source order',()=>{
   const {state,left,right}=setup();
+  state.input(); // observe the real stick at neutral when the XR session starts
   left.gamepad.axes=[.9,.9,.4,-.8];right.gamepad.axes=[.9,.9,.6,.9];
   down(left,0); // The left trigger never fires.
   assert.equal(state.input().fire,false);
   // 3.63.26 grips: right middle finger sprints, left middle finger raises the optic.
   down(right,0);right.gamepad.buttons[1].value=.8;
-  let input=state.input();assert.equal(input.x,.4);assert.equal(input.z,-.8);assert.equal(input.fire,true);assert.equal(input.sprint,true);assert.equal(input.turn,.6);assert.equal(input.tilt,0);
+  let input=state.input();assert.ok(input.x>.32&&input.x<.4);assert.ok(input.z<-.64&&input.z>-.8);assert.ok(input.runBlend>.7);assert.equal(input.fire,true);assert.equal(input.sprint,true);assert.equal(input.turn,.6);assert.equal(input.tilt,0);
   down(left,1);input=state.input();assert.equal(input.aim,true);assert.equal(input.sprint,true,'raising the optic does not release the sprint grip');
   assert.equal(input.precision,false,'in a headset no grip toggles the flat-screen precision mode');
   down(right,0,false);right.gamepad.buttons[0].value=.4;assert.equal(state.input().fire,true);
@@ -230,7 +231,7 @@ test('left-handed option changes aiming hand, but physical A/B/X/Y buttons stay 
  down(left,0);assert.equal(state.input().fire,true);down(left,0,false);
  down(right,1);assert.equal(state.input().aim,true,'left-handed: the free right hand raises the optic');down(right,1,false);state.input();
  right.gamepad.axes=[0,0,.4,-.8];left.gamepad.axes=[0,0,.9,.9];let input=state.input();
- assert.equal(input.x,.4);assert.equal(input.z,-.8);assert.equal(input.turn,.9);
+ assert.ok(input.x>.32&&input.x<.4);assert.ok(input.z<-.64&&input.z>-.8);assert.ok(input.runBlend>.7);assert.equal(input.turn,.9);
  down(right,4);assert.equal(state.input().jump,true);down(right,4,false);state.input();
  down(right,5);state.input();assert.equal(reloads.length,1);down(right,5,false);state.input();
  down(left,5);state.input();assert.deepEqual(cycles,[1]);down(left,5,false);state.input();

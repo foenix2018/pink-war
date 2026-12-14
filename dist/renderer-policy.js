@@ -1,4 +1,5 @@
-import {installRenderBudget} from './render-budget.js?v=hub-ultra-1';
+import {installRenderBudget} from './render-budget.js?v=pause-graphismes-1';
+import {registerPauseGraphics} from './pause-graphics.js?v=1';
 // The wrapper's class is not its backend: WebGPURenderer can fall back to WebGL2.
 export function rendererBackend(renderer){
  if(!renderer)return 'unavailable';
@@ -16,17 +17,28 @@ export function graphicsProfile(environment={},quality='auto',forceWebGL=false){
   const phone=!headset&&(ios||/Android.*Mobile/i.test(ua));
   const compatible=environment.rendererHint==='webgl';
   const mac=!ios&&(/Macintosh|Mac OS X/i.test(ua)||/^Mac/i.test(environment.platform||''));
+  // Un PC tactile avec souris attachée garde son interface desktop, mais pas le coût Retina.
+  const tablet=!headset&&((/Windows/i.test(ua)||/^Win/i.test(environment.platform||''))&&touch>1||/Android/i.test(ua)&&!phone);
+  const tabletEconomy=tablet&&quality!=='high';
   const fast=quality==='performance'&&!headset;
-  const economy=mac&&['auto','balanced','low','performance'].includes(quality);
+  const macEconomy=mac&&['auto','balanced','low','performance'].includes(quality);
+  const economy=macEconomy||tabletEconomy;
   const mobileLow=phone&&(fast||quality==='low');
   // MacBooks share Apple GPU memory with the CPU. Budget the actual drawing buffer, not the CSS viewport.
   const macPixels=({performance:580000,low:660000,auto:720000,balanced:840000})[quality];
-  const adaptive=!headset&&['auto','balanced','low','performance'].includes(quality);
-  return {ios,mac,phone,headset,compatible,economy,adaptive,frameTargetMs:economy?25:undefined,preferWebGL:forceWebGL||ios||compatible||!environment.gpu,
+  const detailAdaptive=!headset&&quality==='high'&&(mac||tablet||ios);
+  const adaptive=detailAdaptive||!headset&&['auto','balanced','low','performance'].includes(quality);
+  const detailPixels=ios?720000:tablet?1120000:1550000;
+  const tabletPixels=({performance:450000,low:510000,auto:610000,balanced:800000})[quality]??1150000;
+  return {quality,ios,mac,phone,tablet,headset,compatible,economy,adaptive,detailAdaptive,
+    frameTargetMs:detailAdaptive?(ios?29:27):economy?25:undefined,
+    frameMinimumScale:detailAdaptive?(ios?.71:.70):undefined,preserveFrameEffects:detailAdaptive,
+    gradeSceneSamples:detailAdaptive?2:undefined,
+    pixelRatioCap:tabletEconomy?1:phone?(quality==='high'?1.15:fast?.82:mobileLow?.90:1):compatible||economy||fast?1:quality==='low'?1:quality==='balanced'?1.4:quality==='high'?2:1.8,
+    preferWebGL:forceWebGL||ios||compatible||!environment.gpu,
     antialias:!phone&&!compatible&&!economy&&!fast,shadows:!economy&&!fast&&!mobileLow,
-    pixelRatioCap:phone?(quality==='high'?1.15:fast?.82:mobileLow?.90:1):compatible||economy||fast?1:quality==='low'?1:quality==='balanced'?1.4:quality==='high'?2:1.8,
-    maxPixels:phone?(fast?550000:mobileLow?650000:750000):economy?macPixels:fast?850000:compatible?1100000:quality==='balanced'?2000000:quality==='high'?3200000:2400000,
-    artQuality:phone||compatible||economy||fast?'low':quality==='balanced'?'high':quality,skyWidth:phone||compatible||economy||fast||quality==='low'?1024:2048};
+    maxPixels:detailAdaptive?detailPixels:phone?(fast?550000:mobileLow?650000:750000):tabletEconomy?tabletPixels:macEconomy?macPixels:fast?850000:compatible?1100000:quality==='balanced'?2000000:quality==='high'?3200000:2400000,
+    artQuality:detailAdaptive?'high':phone||compatible||economy||fast?'low':quality==='balanced'?'high':quality,skyWidth:phone||compatible||economy||fast||quality==='low'?1024:2048};
 }
 
 // Vesper's dense Blender scene favors the same mature backend as iPhone
@@ -34,7 +46,7 @@ export function graphicsProfile(environment={},quality='auto',forceWebGL=false){
 // other levels, quality tiers and immersive compatibility rules are unchanged.
 export function vesperGraphicsProfile(environment={},quality='auto',{renderer=null,immersive=false}={}){
  const profile=graphicsProfile(environment,quality,renderer==='webgl'||immersive);
- if(profile.mac&&!profile.headset&&renderer!=='webgpu')return {...profile,preferWebGL:true};
+ if((profile.mac||profile.tablet&&profile.economy)&&!profile.headset&&renderer!=='webgpu')return {...profile,preferWebGL:true};
  return profile;
 }
 
@@ -52,7 +64,17 @@ function deadline(promise,milliseconds,label){
 
 export async function createCompatibleRenderer({canvas,WebGPU,WebGL,profile,timeout=6000}){
   let renderer,initialFailure=null,retired=false;
-  const present=async r=>{const {installShadowReach}=await import('./shadow-reach.js');installShadowReach(r);if((r.backend?.isWebGPUBackend||r.isWebGLRenderer)&&!profile.phone&&!profile.headset&&!profile.compatible&&!['low','performance'].includes(profile.artQuality)&&r.domElement?.ownerDocument){const {installFPSGrade}=await import('./fps-grade.js?v=hub-ultra-1');installFPSGrade(r,profile);}installRenderBudget(r,profile);return r;};
+  const present=async r=>{const {installShadowReach}=await import('./shadow-reach.js');installShadowReach(r);if((r.backend?.isWebGPUBackend||r.isWebGLRenderer)&&!profile.phone&&!profile.headset&&!profile.compatible&&!['low','performance'].includes(profile.artQuality)&&r.domElement?.ownerDocument){const {installFPSGrade}=await import('./fps-grade.js?v=hub-ultra-1');installFPSGrade(r,profile);}const budget=installRenderBudget(r,profile);
+   if(budget?.setLiveProfile&&!profile.headset){
+    const env=r.domElement?.ownerDocument?.defaultView?.navigator;
+    const compatible=rendererBackend(r)==='webgl'&&profile.compatible;
+    const unregister=registerPauseGraphics(r.domElement,{quality:budget.quality,apply(quality){
+     const selected=graphicsProfile({userAgent:env?.userAgent,platform:env?.platform,maxTouchPoints:env?.maxTouchPoints,gpu:env?.gpu,rendererHint:compatible?'webgl':undefined},quality);
+     budget.setLiveProfile({...selected,orthographicBudget:true,liveQuality:quality});
+    }});
+    const release=r.dispose?.bind(r);if(release)r.dispose=()=>{unregister();release();};
+   }
+   return r;};
   const make=Renderer=>new Renderer({canvas,antialias:profile.antialias,alpha:false,powerPreference:profile.phone?'default':'high-performance'});
   if(!profile.preferWebGL){
     try{

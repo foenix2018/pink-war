@@ -1,9 +1,17 @@
+import {batchStaticGeometry} from './static-geometry-batch.js';
+import {isEparsMirrorSource} from './m17-wet-mirror.js?v=pw-water-1';
+import {attachFreightRearWalls} from './m17-fret-back-walls.js?v=2';
+import {STRUCTURAL_METAL,mapM17StructuralMetal,createM17StructuralSky} from './m17-structural-metal.js?v=2';
+import {STREET_PAVE_CHARTS,mapM17StreetPaving} from './m17-street-surfaces.js?v=1';
+import {CHURCH_ATLAS_NAMES,churchUVGeometry} from './m17-church-surfaces.js?v=1';
+import {applyM17FacadePatina} from './m17-facade-patina.js';
+import {attachM17Runoff} from './m17-runoff-detail.js';
 import {rippleNormalMap} from './water-detail.js';
 // Niveau 17 · décors Blender des neuf zones (d'après la planche « Le soulèvement des hommes »).
 // Les modèles sont construits par art/m17/build.py ; une maille par matériau et par zone.
 // Le plan (collisions, emprises) est synchrone ; les modèles se chargent autour du joueur.
 import {PERIMETER} from './m17-perimeter-data.js?v=vesper-remparts-1';
-import {ZONES} from './m17-zones-data.js?v=m17-helix-5';
+import {ZONES} from './m17-zones-data.js?v=estrade-aegis-17-1';
 import {attachBarrageGlints} from './m17-wet-street.js?v=m17-helix-5';
 import {createEparsMirror} from './m17-wet-mirror.js?v=pw-water-1';
 import {createEparsContacts,ATELIERS_CONTACTS,createAegisShadows,createAbriShadows,createRelaisShadows,createFretShadows,createOrdreShadows,createResistanceShadows,createHelixShadows} from './m17-epars-contact.js?v=m17-helix-5';
@@ -76,7 +84,7 @@ const SETS={
  eparsPierre:'./assets/m17/epars-pierre',eparsBeton:'./assets/m17/epars-beton',
  rempart:'./assets/m17/vesper-rempart',asphalteHelix:'./assets/m17/helix-asphalte',
  garance:'./assets/m17/atelier-garance',chanvre:'./assets/m17/atelier-chanvre',
- metalCaisse:'./assets/cc0/rusty_painted_metal',abriPierre:'./assets/m17/abri-pierre',abriLinge:'./assets/m17/abri-linge',zincAegis:'./assets/m17/aegis-zinc',
+ metalCaisse:'./assets/cc0/rusty_painted_metal',abriLinge:'./assets/m17/abri-linge',zincAegis:'./assets/m17/aegis-zinc',
  brique:'./assets/m17/red_brick_03',beton:'./assets/m17/concrete_floor_worn_001',
 };
 const FINISH={
@@ -139,14 +147,8 @@ const FINISH={
  'Beton du relais':{set:'eparsBeton',normal:'beton',color:0x5d6571,rough:.64,repeat:.87,env:.81},
  'Plan imprimé du relais':{screen:'relais-ecrans.jpg',emission:0,env:.22},
  'Écrans du relais':{screen:'relais-ecrans.jpg',emission:1.24,env:.34},
- 'Pierre patinée nef':{set:'abriPierre',color:0xc2b7a8,rough:.91,repeat:.91,env:.37},
- 'Pierre humide nef':{set:'abriPierre',color:0x777576,rough:.87,repeat:1.04,env:.29},
- 'Pierre claire nef':{set:'abriPierre',color:0xcfbfa8,rough:.91,repeat:1.08,env:.39},
  'Jour poussiéreux refuge':{softGlass:'abri-jour.png'},
- 'Verrière travaillée refuge':{window:'abri-verriere',emission:.67,env:.45},
  'Linge épais refuge':{set:'abriLinge',noNormal:true,color:0xf9fcff,rough:.99,repeat:1.29,env:.28},
- 'Ardoise nef':{set:'eparsBeton',normal:'beton',color:0x626975,rough:.69,repeat:1.55,env:.72},
- 'Ardoise nef sombre':{set:'eparsBeton',normal:'beton',color:0x4c5158,rough:.81,repeat:1.81,env:.41},
  'Drap refuge':{set:'chanvre',noNormal:true,color:0x9aa8b9,rough:.98,repeat:1.12,env:.23},
  'Pavés place AEGIS':{set:'paves',color:0x626068,rough:.36,repeat:1.09,env:1.31},
  'Pierre place AEGIS':{set:'pierre',color:0xc2b6a7,rough:.94,repeat:.87},
@@ -191,6 +193,8 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
  let baseFog=null;const distanceHaze=new T.Color(0xa7a7b0);
 
  const wetStreet=details?attachBarrageGlints(T,root):null;
+ const runoff=details?attachM17Runoff(T,root,{compact}):null;
+ const reducedEffects=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const eparsContacts=details?createEparsContacts(T,root):null;
  const aegisShadows=details?createAegisShadows(T,root,{compact}):null;
  const abriShadows=details?createAbriShadows(T,root,{compact}):null;
@@ -201,7 +205,7 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
  const ordreShadows=details?createOrdreShadows(T,root,{compact}):null;
  const shopContacts=details?createEparsContacts(T,root,ATELIERS_CONTACTS):null;
  const loader=new T.TextureLoader(),texCache=new Map(),matCache=new Map(),loaded=new Map(),pending=new Map();
- const textures=[],ramparts=new Map();
+ const textures=[],ramparts=new Map(),patinaMaterials=new Map();
  const lights=Array.from({length:low?0:compact?2:4},()=>{const l=new T.PointLight(0xffb36b,0,14,2);scene.add(l);return l;});
  // Reflets : le ciel couvert du niveau sert de carte d'environnement aux seules matières des zones.
  let envMap=null;
@@ -212,9 +216,65 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   texCache.set(path,t);textures.push(t);return t;
  }
  const size='512';
- function material(src){
-  const name=src.name;
-  if(matCache.has(name))return matCache.get(name);
+ function churchAtlas(type){
+  const suffix=compact&&type!=='vitraux'?'compact':'atlas';
+  const t=tex('./assets/m17/nef-'+type+'-'+suffix+'.webp?v=1',type!=='relief');
+  t.wrapS=t.wrapT=T.ClampToEdgeWrapping;return t;
+ }
+ function churchMaterial(src){
+  const name=src.name;const key='Nef : '+name;
+  if(matCache.has(key))return matCache.get(key);
+  const glass=name==='Verrière travaillée refuge',floor=name.startsWith('Ardoise');
+  const map=churchAtlas(glass?'vitraux':'calcaire');
+  const m=new T.MeshStandardMaterial({name,map,side:T.DoubleSide,
+    color:glass||name==='Pierre claire nef'?0xffffff:name==='Pierre humide nef'?0xe6e5e3:name==='Ardoise nef sombre'?0xf2f2f0:0xf9f8f6,
+    metalness:0,roughness:glass?.38:floor?.81:.89});
+  if(glass){m.emissiveMap=map;m.emissive.setHex(0xffffff);m.emissiveIntensity=.58;}
+  else if(!low){m.normalMap=churchAtlas('relief');m.normalScale.set(.66,.66);}
+  if(envMap){m.envMap=envMap;m.envMapIntensity=glass?.35:floor?.54:.27;}
+  matCache.set(key,m);return m;
+ }
+ function streetMaterial(src,chart){
+  const name=src.name;if(matCache.has(name))return matCache.get(name);
+  const preset=compact?'compact':'hd';
+  function texture(kind){
+   const t=tex('./assets/m17/vesper-paves-'+chart.key+'-'+kind+'-'+preset+'.webp?v=3',kind==='couleur');
+   t.wrapS=t.wrapT=T.ClampToEdgeWrapping;return t;
+  }
+  const m=new T.MeshStandardMaterial({name,map:texture('couleur'),side:T.DoubleSide,
+    color:0xf2f1f0,roughness:.72,metalness:0});
+  if(chart.key==='est'){m.roughness=1;m.roughnessMap=texture('rugosite');}
+  if(!low){m.normalMap=texture('relief');m.normalScale.set(.62,.62);}
+  if(envMap){m.envMap=envMap;m.envMapIntensity=.49;}
+  matCache.set(name,m);return m;
+ }
+ let structuralSky=null;
+ function structuralMetal(name,slot){
+  const key='Structure / '+name;
+  if(matCache.has(key))return matCache.get(key);
+  if(!structuralSky){structuralSky=createM17StructuralSky(T);textures.push(structuralSky);}
+  function map(kind){
+   const t=tex('./assets/m17/metal-structure-'+kind+'-'+(compact?'compact':'hd')+'.webp?v=2',kind==='base');
+   t.wrapS=t.wrapT=T.ClampToEdgeWrapping;return t;
+  }
+  const orm=map('orm');
+  const m=new T.MeshStandardMaterial({name,map:map('base'),roughnessMap:orm,metalnessMap:orm,
+    roughness:1,metalness:1,side:T.DoubleSide,envMap:structuralSky,envMapIntensity:[.71,.82,1.04,.64][slot]});
+  m.userData.structuralMetal=true;
+  if(!low){m.normalMap=map('normal');m.normalScale.set(.66,.66);}
+  matCache.set(key,m);return m;
+ }
+ function aegisJoinRoof(T,g){
+  const pos=g.attributes.position, array=new Float32Array(pos.count*2);
+  for(let i=0;i<pos.count;i++){
+   array[i*2]=(pos.getX(i)+116)/81;
+   array[i*2+1]=(pos.getZ(i)+45)/133;
+  }
+  g.setAttribute('uv',new T.BufferAttribute(array,2));
+ }
+ function material(src,aegisRoof=false){
+  const name=src.name,key=aegisRoof?name+' / AEGIS':name;
+  if(matCache.has(key))return matCache.get(key);
   const f=FINISH[name]||{};
   if(f.softGlass){
    const m=new T.MeshBasicMaterial({name,map:tex('./assets/m17/'+f.softGlass,true),color:0xffffff,
@@ -230,6 +290,10 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
    if(!low&&!f.noNormal){m.normalMap=tex((f.normal?SETS[f.normal]:base)+'_'+(f.normalSuffix??'nor')+'_'+size+'.jpg',false);m.normalScale=new T.Vector2(.62,.62);}
    m.roughnessMap=tex(base+'_rough_'+size+'.jpg',false);m.roughness=f.rough??1;
    if(f.color!==undefined)m.color.setHex(f.color);
+  }
+  if(aegisRoof){
+   m.map=tex('./assets/m17/aegis-zinc-jonction-'+(compact?'compact':'hd')+'.webp?v=1',true);
+   m.map.wrapS=m.map.wrapT=T.ClampToEdgeWrapping;m.color.setHex(0xfaf9f6);m.roughness=.78;m.metalness=.53;
   }
   if(f.fabric){
    m.map=tex('./assets/m17/'+f.fabric,true);m.roughness=f.rough;m.color.setHex(f.color);
@@ -250,7 +314,7 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   }
   if(!f.set&&!f.atlas&&f.color!==undefined){m.color.setHex(f.color);m.roughness=f.rough??m.roughness;m.metalness=f.metal??m.metalness;}
   if(envMap&&!f.atlas){m.envMap=envMap;m.envMapIntensity=f.env??(m.metalness>.3?.7:.35);}
-  matCache.set(name,m);return m;
+  matCache.set(key,m);return m;
  }
  // Géométries recopiées dans l'instance de three du chapitre (le chargeur GLB embarque la sienne).
  let runoffNormal=null,runoffClock=0;
@@ -265,12 +329,28 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   const [{GLTFLoader},bytes]=await Promise.all([import('./vendor/s19-gltf-loader.js'),
    fetchPinkBinary(url,{fetchImpl,expectedBytes:z.bytes,valid:b=>b[0]===103&&b[1]===108&&b[2]===84&&b[3]===70})]);
   const {scene:glb}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),new URL('.',url).href);
-  const group=new T.Group();group.name=z.perimeter?'Rempart de Vesper / '+z.key:(detail?'Finitions Blender / ':'Zone ')+z.zone;let triangles=0;
+  const group=new T.Group();group.name=z.perimeter?'Rempart de Vesper / '+z.key:(detail?'Finitions Blender / ':'Zone ')+z.zone;let triangles=0,patinaBatches=0;
   glb.updateMatrixWorld(true);
   glb.traverse(o=>{
    if(!o.isMesh)return;
-   const g=copyGeometry(o.geometry);g.applyMatrix4(new T.Matrix4().fromArray(o.matrixWorld.elements));
-   let surface=material(o.material);
+   let g=copyGeometry(o.geometry);g.applyMatrix4(new T.Matrix4().fromArray(o.matrixWorld.elements));
+   const church=z.zone===4&&!z.perimeter&&CHURCH_ATLAS_NAMES.has(o.material.name);
+   if(church)g=churchUVGeometry(T,g,o.material.name);
+   const pavement=STREET_PAVE_CHARTS[o.material.name];
+   if(pavement)mapM17StreetPaving(T,g,pavement);
+   const sourceName=o.material.name;
+   const metal=z.perimeter?undefined:z.zone===5?(
+      sourceName==='Zinc toiture'||sourceName==='Zinc patiné AEGIS'?1:sourceName==='Rail acier'?2:STRUCTURAL_METAL[sourceName]
+    ):z.zone===6?(sourceName==='Fonte de la halle'?0:STRUCTURAL_METAL[sourceName]):
+      z.zone===3&&sourceName==='Zinc galvanisé Vesper'?1:undefined;
+   if(metal!==undefined)g=mapM17StructuralMetal(T,g,metal,z.zone===3?'aegis':undefined);
+   const aegisRoof=z.zone===3&&!detail&&!z.perimeter&&o.material.name==='Zinc toiture';
+   if(aegisRoof)aegisJoinRoof(T,g);
+   let surface=church?churchMaterial(o.material):pavement?streetMaterial(o.material,pavement):metal!==undefined?structuralMetal(o.material.name,metal):material(o.material,aegisRoof);
+   // Les anciennes flaques triangulées ne se superposent plus à la patine humide de la nef.
+   if(z.zone===4&&!z.perimeter&&!detail&&surface.name==='Filigrane de pluie'){
+    g.dispose();o.geometry.dispose?.();return;
+   }
    if((z.zone>=7&&z.zone<=9)&&!detail&&!z.perimeter&&surface.name==='Filigrane de pluie'){
     surface=surface.clone();
     surface.alphaMap=tex('./assets/m17/carrefour-ruissellement.webp',false);
@@ -280,11 +360,20 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
    if(surface.name==='Flaque'||surface.name==='Filigrane de pluie'){
     runoffNormal??=rippleNormalMap(T);surface.normalMap=runoffNormal;surface.normalScale?.set(.21,.17);surface.needsUpdate=true;
    }
-   const mesh=new T.Mesh(g,surface);if(surface.alphaMap)mesh.userData.ownsRunoff=true;mesh.name=o.name;mesh.receiveShadow=true;mesh.castShadow=false;
+   if(details&&!z.perimeter&&surface.isMeshStandardMaterial&&!surface.transparent&&!surface.alphaTest&&applyM17FacadePatina(T,g,surface.name)){
+    if(!patinaMaterials.has(surface)){
+     const layered=surface.clone();layered.name=surface.name+' / patine métrique';layered.vertexColors=true;patinaMaterials.set(surface,layered);
+    }
+    surface=patinaMaterials.get(surface);patinaBatches++;
+   }
+   // Superseded decorative quads had directions unrelated to the actual sun.
+   if(surface.name==='Jour poussiéreux refuge'){g.dispose();o.geometry.dispose?.();return;}
+   const mesh=new T.Mesh(g,surface);if(surface.alphaMap)mesh.userData.ownsRunoff=true;if(pavement)mesh.userData.noWorldShadow=true;mesh.name=o.name;mesh.receiveShadow=true;mesh.castShadow=false;
    mesh.matrixAutoUpdate=false;mesh.updateMatrix();group.add(mesh);triangles+=(g.index?g.index.count:g.attributes.position.count)/3;
    o.geometry.dispose?.();
   });
-  group.userData.triangles=triangles;
+  group.userData.triangles=triangles;group.userData.patinaBatches=patinaBatches;
+  if(z.zone===6&&!z.perimeter&&!detail)attachFreightRearWalls(T,group);
   if(z.zone===7&&!z.perimeter&&!detail&&typeof document!=='undefined'){
    try{
     const {installCarrefourWreck}=await import('./m17-carrefour-wreck.js?v=2');
@@ -300,19 +389,27 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
  }
  let current=-1,lightClock=0,wanted=new Set();
  const retryAt=new Map(),finishes=new Map(),finishPending=new Map();
- function disposeGroup(group){group.userData.disposeCarrefourWreck?.();group.removeFromParent();group.traverse(o=>{o.geometry?.dispose();if(o.userData.ownsRunoff)o.material.dispose();});}
+ function disposeGroup(group){group.userData.disposeCarrefourWreck?.();group.removeFromParent();group.traverse(o=>{o.geometry?.dispose();if(o.userData.ownsRunoff||o.userData.ownsFreightRearWall)o.material.dispose();});}
  function ensure(index,all=false){
   wanted=all?new Set(ZONES.map(z=>z.zone)):want(index);
   for(const z of ZONES){
    if(!wanted.has(z.zone)||loaded.has(z.zone)||pending.has(z.zone)||(retryAt.get(z.zone)??0)>Date.now())continue;
    pending.set(z.zone,load(z).then(group=>{
     if(disposed||!wanted.has(z.zone)){disposeGroup(group);return;}
-    loaded.set(z.zone,group);root.add(group);
+    loaded.set(z.zone,group);root.add(group);runoff?.bindZone(z.zone,group);
     onZone?.(z.zone,group);
     const f=details&&refinements.get(z.zone);
     if(f&&!finishPending.has(z.zone))finishPending.set(z.zone,load(f,true).then(layer=>{
       if(disposed||!wanted.has(z.zone)||!loaded.has(z.zone)){disposeGroup(layer);return;}
-      finishes.set(z.zone,layer);loaded.get(z.zone).add(layer);
+      const parent=loaded.get(z.zone);
+    finishes.set(z.zone,layer);parent.add(layer);
+    if(compact||low){
+     const result=batchStaticGeometry(T,parent,{sector:28,minParts:2,name:'M17 / décor fixe groupé',
+      include:o=>(o.parent===parent||o.parent===layer)&&!o.userData.ownsRunoff&&!o.material?.alphaTest&&!o.material?.emissiveMap&&
+        !/Flaque|Filigrane de pluie/.test(o.material?.name??'')&&!isEparsMirrorSource(o.material?.name),
+      onMerge:o=>o.geometry.dispose()});
+     parent.userData.savedDraws=result.savedDraws;
+    }
     }).catch(error=>console.warn('Finitions 17, zone '+z.zone,error)).finally(()=>finishPending.delete(z.zone)));
    }).catch(error=>{retryAt.set(z.zone,Date.now()+5000);console.error('Zone '+z.zone+' du niveau 17 indisponible',error);}).finally(()=>pending.delete(z.zone)));
   }
@@ -333,6 +430,7 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
  function update(x,z,dt=1/60,{all=false}={}){
   runoffClock+=Math.max(0,Math.min(.075,dt||0));if(runoffNormal)runoffNormal.offset.set(runoffClock*.020,-runoffClock*.013);
   const i=nearestIndex(x,z);
+  runoff?.update(ZONES[i].zone,x,z,dt,{all,reduced:!!reducedEffects?.matches});
   if(i!==current||all!==overview){current=i;overview=all;ensure(i,all);}
   else if(ZONES.some(z=>wanted.has(z.zone)&&!loaded.has(z.zone)&&!pending.has(z.zone)&&(retryAt.get(z.zone)??0)<=Date.now()))ensure(i,all);
   const ateliers=!all&&i===1&&z>23&&z<68&&Math.abs(x+145)<9.3;
@@ -343,7 +441,9 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
   const ordre=!all&&i===6&&x>80.8&&x<127.5&&z>-138&&z<-92;
   const abri=!all&&i===3&&x>-80.5&&x<-59.5&&z>-57.5&&z<-12.5;
   const aegis=!all&&i===2&&x>-92&&x<-48&&Math.abs(z-45)<18;
-  wantedReflection=details&&!compact&&!low&&renderer?.isWebGLRenderer&&!all
+  const renderQuality=renderer?.frameBudget?.quality?.();
+  const restrained=renderQuality==='performance'||renderQuality==='low';
+  wantedReflection=details&&!compact&&!low&&!restrained&&renderer?.isWebGLRenderer&&!all
     ?(i===0&&z>102&&z<149?1:ateliers?2:aegis?3:abri?4:relais?5:fret?6:ordre?7:resistance?8:helix?9:0):0;
   if(wantedReflection!==reflectingZone) {
    eparsMirror?.dispose();eparsMirror=null;reflectingZone=0;
@@ -405,11 +505,11 @@ export function attachM17Zones(T,scene,{floorY=12,compact=false,low=false,fetchI
     if(lowWall&&lights.length>=4)podium.push(lowWall);
     for(const a of podium.reverse()){near.splice(near.indexOf(a),1);near.unshift(a);}
    }
-   lights.forEach((p,k)=>{const n=near[k];if(!n){p.intensity=0;return;}p.position.set(n.l.x,n.l.y+floorY,n.l.z);p.color.setHex(n.l.color);p.distance=n.l.distance;p.intensity=18*n.l.power;});
+   lights.forEach((p,k)=>{const n=near[k];if(!n){p.intensity=0;return;}p.position.set(n.l.x,n.l.y+floorY,n.l.z);p.color.setHex(n.l.color);p.distance=n.l.distance;p.intensity=(abri||relais||fret?11.2:7.6)*n.l.power;});
   }
  }
- async function whenReady(x,z,{all=false,includeDetails=false}={}){update(x,z,0,{all});await Promise.all([rampartReady,...pending.values()]);if(includeDetails)await Promise.all([...finishPending.values(),aegisShadows?.ready(),abriShadows?.ready(),relaisShadows?.ready(),fretShadows?.ready(),ordreShadows?.ready(),resistanceShadows?.ready(),helixShadows?.ready()]);}
- return {root,update,whenReady,renderReflections(camera,dt){try{eparsMirror?.update(camera,dt);}catch(error){console.warn('Reflets du Barrage désactivés',error);eparsMirror?.dispose();eparsMirror=null;}},
-  stats:()=>({loaded:[...loaded.keys()],pending:[...pending.keys()],refined:[...finishes.keys()],triangles:[...loaded.values()].reduce((n,g)=>n+g.userData.triangles,0)+[...finishes.values()].reduce((n,g)=>n+g.userData.triangles,0),perimeter:[...ramparts.keys()].sort(),perimeterTriangles:[...ramparts.values()].reduce((n,g)=>n+g.userData.triangles,0),materials:matCache.size,haze:!!baseFog,aegisShadows:aegisShadows?.stats()??null,abriShadows:abriShadows?.stats()??null,relaisShadows:relaisShadows?.stats()??null,fretShadows:fretShadows?.stats()??null,ordreShadows:ordreShadows?.stats()??null,resistanceShadows:resistanceShadows?.stats()??null,helixShadows:helixShadows?.stats()??null,ordreWreck:loaded.get(7)?.userData.carrefourWreck??null,mirror:eparsMirror?.stats()??null}),
-  dispose(){disposed=true;runoffNormal?.dispose();if(baseFog&&scene.fog===baseFog.fog){scene.fog.density=baseFog.density;scene.fog.color.copy(baseFog.color);}wetStreet?.dispose();eparsContacts?.dispose();shopContacts?.dispose();aegisShadows?.dispose();abriShadows?.dispose();relaisShadows?.dispose();fretShadows?.dispose();ordreShadows?.dispose();resistanceShadows?.dispose();helixShadows?.dispose();eparsMirror?.dispose();for(const g of ramparts.values())disposeGroup(g);ramparts.clear();for(const g of loaded.values())disposeGroup(g);loaded.clear();finishes.clear();wanted.clear();for(const m of matCache.values())m.dispose();for(const t of textures)t.dispose();lights.forEach(l=>l.removeFromParent());root.removeFromParent();}};
+ async function whenReady(x,z,{all=false,includeDetails=false}={}){update(x,z,0,{all});await Promise.all([rampartReady,runoff?.ready,...pending.values()]);if(includeDetails)await Promise.all([...finishPending.values(),aegisShadows?.ready(),abriShadows?.ready(),relaisShadows?.ready(),fretShadows?.ready(),ordreShadows?.ready(),resistanceShadows?.ready(),helixShadows?.ready()]);}
+ return {root,update,whenReady,hasRampart:key=>ramparts.has(key),renderReflections(camera,dt){try{eparsMirror?.update(camera,dt);}catch(error){console.warn('Reflets du Barrage désactivés',error);eparsMirror?.dispose();eparsMirror=null;}},
+  stats:()=>({savedDraws:[...loaded.values()].reduce((n,g)=>n+(g.userData.savedDraws??0),0),runoff:runoff?.stats()??null,patinaBatches:[...loaded.values(),...finishes.values()].reduce((s,g)=>s+(g.userData.patinaBatches||0),0),loaded:[...loaded.keys()],pending:[...pending.keys()],refined:[...finishes.keys()],triangles:[...loaded.values()].reduce((n,g)=>n+g.userData.triangles,0)+[...finishes.values()].reduce((n,g)=>n+g.userData.triangles,0),perimeter:[...ramparts.keys()].sort(),perimeterTriangles:[...ramparts.values()].reduce((n,g)=>n+g.userData.triangles,0),materials:matCache.size,haze:!!baseFog,aegisShadows:aegisShadows?.stats()??null,abriShadows:abriShadows?.stats()??null,relaisShadows:relaisShadows?.stats()??null,fretShadows:fretShadows?.stats()??null,ordreShadows:ordreShadows?.stats()??null,resistanceShadows:resistanceShadows?.stats()??null,helixShadows:helixShadows?.stats()??null,ordreWreck:loaded.get(7)?.userData.carrefourWreck??null,mirror:eparsMirror?.stats()??null}),
+  dispose(){disposed=true;runoff?.dispose();runoffNormal?.dispose();if(baseFog&&scene.fog===baseFog.fog){scene.fog.density=baseFog.density;scene.fog.color.copy(baseFog.color);}wetStreet?.dispose();eparsContacts?.dispose();shopContacts?.dispose();aegisShadows?.dispose();abriShadows?.dispose();relaisShadows?.dispose();fretShadows?.dispose();ordreShadows?.dispose();resistanceShadows?.dispose();helixShadows?.dispose();eparsMirror?.dispose();for(const g of ramparts.values())disposeGroup(g);ramparts.clear();for(const g of loaded.values())disposeGroup(g);loaded.clear();finishes.clear();wanted.clear();for(const m of patinaMaterials.values())m.dispose();patinaMaterials.clear();for(const m of matCache.values())m.dispose();for(const t of textures)t.dispose();lights.forEach(l=>l.removeFromParent());root.removeFromParent();}};
 }

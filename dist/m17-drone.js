@@ -1,7 +1,7 @@
-import * as L from './m17-layout.js?v=m17-helix-5';
-import {ZONES} from './m17-zones-data.js?v=m17-helix-5';
-import {attachM17Zones} from './m17-zones.js?v=pw-water-1';
-import {createM17Art} from './m17-art.js?v=m17-helix-5';
+import * as L from './m17-layout.js?v=estrade-aegis-17-1';
+import {ZONES} from './m17-zones-data.js?v=estrade-aegis-17-1';
+import {attachM17Zones} from './m17-zones.js?v=estrade-aegis-17-1';
+import {createM17Art} from './m17-art.js?v=estrade-aegis-17-1';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),mobile=/iPhone|iPad|Android/.test(navigator.userAgent),gpu=q.get('gpu')==='1'||(!mobile&&q.get('gpu')!=='0'&&!!navigator.gpu);
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('Délai graphique dépassé')),ms))]);let T,renderer,canvas=$('world');const status=s=>$('status').textContent=s;
 async function init(){if(gpu){try{status('Initialisation WebGPU…');T=await timeout(import('./vendor/three.webgpu.min.js'),10000);renderer=new T.WebGPURenderer({canvas,antialias:!mobile});await timeout(renderer.init(),7000);return;}catch(e){try{renderer?.dispose()}catch{}const c=canvas.cloneNode();canvas.replaceWith(c);canvas=c;}}

@@ -1,3 +1,5 @@
+import {createXRStickMotion} from './xr-stick-motion.js';
+import {createXRFrameBudget} from './xr-frame-budget.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {createXRShieldButton} from './xr-shield-button.js';
 import { clamp, segmentBox, segmentSphere, traceEnemyHit } from './game-logic.js';
@@ -51,7 +53,7 @@ export function questControls(hand = 'right') {
     [b.reload, 'Recharger la batterie'],
     [b.next, 'Arme suivante'],
     [`Joystick ${mainM}`, 'Rotation fluide'],
-    [`Joystick ${sideM}`, 'Se déplacer'],
+    [`Joystick ${sideM}`, 'Marcher ou courir selon la poussée vers l’avant'],
     [`Gâchette MAJEUR ${sideF}`, 'Épauler / viser : amène la lunette devant l’œil · relâcher pour revenir à la main'],
     [`Clic joystick ${sideM}`, 'Terminal / arme proche : interagir · sinon : s’accroupir'],
     [b.jump, 'Saut · second appui : double saut / rebond mural'],
@@ -291,7 +293,7 @@ export class VRController {
       await this.hooks.webGL();
       const world = this.hooks.world(), { T, scene, camera, renderer } = world;
       this.session = session; this.mode = 'xr'; this.rig = new T.Group(); scene.add(this.rig); this.rig.add(camera);
-      this.previous.clear(); this.snapArmed = true; this.precision = false; this.trackingLost = false;
+      this.previous.clear(); (this.xrStick ||= createXRStickMotion()).reset(); this.snapArmed = true; this.precision = false; this.trackingLost = false;
       this.lastMoveYaw = null; this.cancelTrigger();
       camera.clearViewOffset();
       camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); world.weapon.visible = false; world.soldier.root.visible = false;
@@ -301,7 +303,7 @@ export class VRController {
       renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; this.shadowTick = 0;
       session.updateRenderState({ depthNear: .08, depthFar: 650 });
       const rates = Array.from(session.supportedFrameRates || []), rate = pickFrameRate(rates);
-      this.perf = { rates, rate: rate || session.frameRate || 72, foveation: .5, frames: 0, total: 0, warmup: 3 };
+      this.perf = { rates, rate: rate || session.frameRate || 72, foveation: .5, governor:createXRFrameBudget({initial:.5}), clock:0, frames: 0, total: 0, warmup: 3 };
       if (rate) this.setFrameRate(rate);
       this.controllers = [0, 1].map(index => {
         const ray = renderer.xr.getController(index); this.rig.add(ray);
@@ -431,7 +433,7 @@ export class VRController {
       syncTrackedHands(this.controllers,this.session,frame,this.hooks.world().renderer.xr.getReferenceSpace());
       this.applyRoles();
     }
-    const result = { x: 0, z: 0, turn: 0, tilt: 0, snap: 0, gamepadMoving:false, fire: false, fireHands:{left:false,right:false}, sprint: false, precision: false, aim:false, jump: false, jumpHeld:false, pickup: false, crouchToggle: false, melee: false, charge: false };
+    const result = { x: 0, z: 0, runBlend:0,sprintGrip:false, turn: 0, tilt: 0, snap: 0, gamepadMoving:false, fire: false, fireHands:{left:false,right:false}, sprint: false, precision: false, aim:false, jump: false, jumpHeld:false, pickup: false, crouchToggle: false, melee: false, charge: false };
     const dual=!!this.hooks.game?.()?.weapon?.dual,rawHands={left:false,right:false},trackedHands={left:false,right:false};
     const arcArmed=this.mode==='xr'&&!!this.hooks.game?.()?.arcArmedXR&&!!this.hooks.game?.()?.arcEnabled;
     const xr = this.mode === 'xr', cfg = settingsOf(this), mainHand = cfg.hand, sideHand = otherHand(mainHand);
@@ -468,9 +470,12 @@ export class VRController {
       if(xr&&['left','right'].includes(source.handedness)){rawHands[source.handedness]=pressed(pad.buttons[0]);trackedHands[source.handedness]=tracked;}
       const stick = xr && axes.length >= 4 ? 2 : 0;
       const axis = xr ? deadzone : desktopAxis;
-      if (side && tracked) {
-        result.x += axis(axes[stick]); result.z += axis(axes[stick + 1]);
-        result.sprint ||= (xr ? false : pressed(pad.buttons[DESKTOP_BUTTONS.sprint]));
+      if(side&&xr){
+        const motion=(this.xrStick ||= createXRStickMotion()).read(axes,{tracked:tracked&&phase==='playing'&&!skillsConsumed});
+        result.x=motion.x;result.z=motion.z;result.runBlend=motion.runBlend;result.sprint ||= motion.sprint;
+      }else if(side&&tracked){
+        result.x+=axis(axes[stick]);result.z+=axis(axes[stick+1]);
+        result.sprint ||= pressed(pad.buttons[DESKTOP_BUTTONS.sprint]);
       }
       if (main) {
         mainTracked ||= tracked; rawFire ||= pressed(pad.buttons[xr ? 0 : DESKTOP_BUTTONS.fire]);
@@ -478,7 +483,7 @@ export class VRController {
         this.handPose.mainGrip = Math.max(this.handPose.mainGrip, amount(pad.buttons[xr ? 1 : DESKTOP_BUTTONS.aim]));
         // Flat-screen pads only: in a headset the right grip sprints and the left grip raises the optic.
         result.precision ||= !xr && tracked && pressed(pad.buttons[DESKTOP_BUTTONS.aim]);
-        if(xr)result.sprint ||= tracked && squeezed(pad.buttons[1]);
+        if(xr){result.sprintGrip=tracked&&squeezed(pad.buttons[1]);result.sprint ||= result.sprintGrip;}
         if (xr) {
           const turn = axes[stick] || 0;
           if (tracked) result.turn += deadzone(turn); // continuous angular velocity, never snap-turns
@@ -532,6 +537,7 @@ export class VRController {
       if(!visible||lostTrackingNow&&phase==='playing')this.hooks.pause?.();
     }
     const playing = (this.hooks.phase?.() || phase) === 'playing';
+    if(xr&&(!playing||skillsConsumed||!visible||!trackedHands[sideHand])){this.xrStick?.reset();result.runBlend=0;result.sprintGrip=false;}
     if(skillsConsumed){this.cancelTrigger();this.precision=this.aiming=false;return { ...result,x:0,z:0,turn:0,tilt:0,snap:0,fire:false,fireHands:{left:false,right:false},sprint:false,precision:false,aim:false,jump:false,jumpHeld:false,pickup:false,crouchToggle:false };}
     if (!playing) { result.x = result.z = result.turn = result.tilt = result.snap = 0; result.sprint = result.precision = result.aim = false; result.jump = false;result.jumpHeld=false;result.pickup = false; if (xr) this.cancelTrigger(); }
     if((!xr||mainTracked)&&(dual&&xr?!rawHands.left&&!rawHands.right:!rawFire))this.triggerBlocked=false;
@@ -589,11 +595,16 @@ export class VRController {
     if (plan.side) buzz(padOf(this, otherHand(main)), plan.side);
   }
   trackPerformance(dt) {
-    const perf = this.perf; if (!perf || this.hooks.phase() !== 'playing') return;
+    const perf = this.perf; if(!perf)return;
+    const active=this.hooks.phase()==='playing';
+    perf.clock+=1000*dt;
+    const change=perf.governor?.tick(perf.clock,this.session?.frameRate||perf.rate,active);
+    if(change!==null&&change!==undefined){perf.foveation=change;this.hooks.world().renderer.xr.setFoveation?.(change);}
+    if(!active)return;
     if ((perf.warmup -= dt) > 0) return;
     perf.frames++; perf.total += dt;
     if (perf.frames < 120) return;
-    const step = perfStep(perf, perf.total / perf.frames); perf.frames = 0; perf.total = 0;
+    const step = perf.foveation>=1?perfStep(perf,perf.total/perf.frames):null; perf.frames = 0; perf.total = 0;
     if (!step) return;
     perf.warmup = 2;
     if (step.foveation) { perf.foveation = step.foveation; this.hooks.world().renderer.xr.setFoveation?.(step.foveation); }

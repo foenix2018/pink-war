@@ -1256,7 +1256,7 @@ function vrFrame(now,xrFrame){
  const free=!vr.menu.open&&!leaving,sx=free?c.x:0,sz=free?c.z:0;
  art.updateDoors(dt,game.player,{moving:Math.hypot(sx,sz)>.03});
  if(free){
-  game.step(dt,{x:sx,z:sz,yaw:c.yaw,moveYaw:c.moveYaw,sprint:c.sprint,jump:c.jump,jumpPressed:c.jumpPressed,gamepadMoving:true,touchMoving:false});
+  game.step(dt,{x:sx,z:sz,yaw:c.yaw,moveYaw:c.moveYaw,xrRunBlend:c.runBlend,xrSprintGrip:c.sprintGrip,sprint:c.sprint,jump:c.jump,jumpPressed:c.jumpPressed,gamepadMoving:true,touchMoving:false});
   vr.syncPose();
  }
  heroAudio.update(game,free&&!!refugeContext);

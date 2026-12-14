@@ -51,11 +51,11 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m17-layout.js?v=m17-helix-5';
+import * as L from './m17-layout.js?v=estrade-aegis-17-1';
 import {uprisingAt} from './m17-uprising.js';
-import {createM17Art} from './m17-art.js?v=m17-helix-5';
-import {attachM17Zones} from './m17-zones.js?v=pw-water-1';
-import {createM17Mission} from './m17-mission.js?v=m17-helix-5';
+import {createM17Art} from './m17-art.js?v=estrade-aegis-17-1';
+import {attachM17Zones} from './m17-zones.js?v=estrade-aegis-17-1';
+import {createM17Mission} from './m17-mission.js?v=estrade-aegis-17-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
@@ -187,7 +187,7 @@ function createWorld(profile){
  art=createM17Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Décors Blender des neuf zones, chargés autour du joueur (planche « Le soulèvement des hommes »).
- zones=attachM17Zones(T,scene,{floorY:L.Y,compact:low()||!!profile.phone,low:low(),renderer});
+ zones=attachM17Zones(T,scene,{floorY:L.Y,compact:low()||(activeQuality!=='high'&&!!profile.phone),low:low(),renderer});
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
@@ -406,7 +406,7 @@ function gameTick(dt){
  const jumpPressed=jumpQueued||controls.jumpPressed;
  const jump=controls.jump||touch.jump||jumpQueued;jumpQueued=false;
  game.nextWave=Infinity;game.toSpawn=0;
- game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint,jump,jumpPressed,crouchToggle});
+ game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint,jump,jumpPressed,crouchToggle});
  art.partner?.step(game,mission.stage,dt,subtitle?.who);
  heroAudio.update(game,enableAudio);
  missionTime+=dt;weaponFeel.update(dt);snapCamera();

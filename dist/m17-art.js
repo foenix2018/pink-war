@@ -1,3 +1,5 @@
+import {buildCampaignCloudSky,placeSkyDome} from './campaign-cloud-sky.js?v=jour17-1';
+import {createM17Daylight,M17_SUN} from './m17-daylight.js?v=1';
 import {campaignInstanceSectors} from './campaign-render-sectors.js';
 import {renderFurnitureList} from './m14-room-props.js';
 import {planLateRooms} from './m15-m20-room-program.js';
@@ -9,7 +11,7 @@ import {createM17RuinRoofBatch} from './m17-ruin-profile-plan.js';
 import {attachUprisingRoofs} from './m17-civic-roofs.js';
 import {createRallyHardware} from './m17-rally-hardware.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
-import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
+import {gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
 import {createUprisingArt} from './m17-uprising-art.js';
 import {paintUrbanDepth,paintRuinedRoof} from './m17-urban-depth.js?v=m17-helix-5';
 import {cityDoor,cityCeiling,cityTrailPlaque,streetPlaques,urbanDrainLayout} from './m17-city-fixtures.js';
@@ -28,13 +30,15 @@ import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m17-layout.js?v=m17-helix-5';
-import {zoneOwns,retireLegacyInZones} from './m17-zones.js?v=pw-water-1';
-// AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
+import * as L from './m17-layout.js?v=estrade-aegis-17-1';
+import {zoneOwns,retireLegacyInZones} from './m17-zones.js?v=estrade-aegis-17-1';
+// AEGIS uprising — authored mobile art kit, instanced solids and texture atlases.
 export function createM17Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,spatialBudget=false,loadHeroTexture}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M17 — Le soulèvement des hommes';scene.add(root);
- scene.background=new T.Color(0x7d8085);scene.fog=new T.FogExp2(0x8b8c8f,.0036);applyExteriorAtmosphere(T,scene,17);
- const sun=new T.DirectionalLight(0xf3ede4,1.55);sun.position.set(-80,110,-75);scene.add(sun,new T.HemisphereLight(0xc9ced6,0x4d4943,1.5));
+ scene.background=new T.Color(0xa6c8ed);scene.fog=new T.FogExp2(0xc0cddb,.00245);
+ const sun=new T.DirectionalLight(0xffeed3,2.52);sun.position.set(...M17_SUN);
+ const bounce=new T.HemisphereLight(0xc5ddfa,0x646363,1.27);scene.add(sun,bounce);
+ const daylight=createM17Daylight(T,root,{compact});
  let seed=213;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const mats={},geo={},batch=new Map(),textures=[],markers=new Map(),gens=new Map(),falls=[],fires=[],beacons=[],civil=[];let shieldDome=null,orbA=null,orbB=null,radio=null;
  // Tileable authored surface maps: independent albedo, roughness and tangent-space normal.
@@ -286,19 +290,13 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  mounted({title:'SORTIE VERS HELIX',sub:'AEGIS / ACCÈS',x:exit.x,y:exit.y+3.46,z:exit.z-1.513,yaw:Math.PI,w:4.54,h:.46,family:'aegis'});
  box(exit.x,exit.y+4.36,exit.z+2.09,4.13,.53,.20,'steel');
  mounted({title:'ACCÈS À LA PLACE',sub:'RETOUR / AEGIS',x:exit.x,y:exit.y+4.36,z:exit.z+2.228,w:3.85,h:.39,family:'aegis'});
-  // Mountain silhouettes and atmospheric sunset: soft haze rather than overtexturing.
- const skyCanvas=document.createElement('canvas');skyCanvas.width=1024;skyCanvas.height=512;const sc=skyCanvas.getContext('2d'),grad=sc.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#11192f');grad.addColorStop(.42,'#29334d');grad.addColorStop(.62,'#76506c');grad.addColorStop(.75,'#ce805e');grad.addColorStop(1,'#343348');sc.fillStyle=grad;sc.fillRect(0,0,1024,512);const skyTex=new T.CanvasTexture(skyCanvas);skyTex.colorSpace=T.SRGBColorSpace;textures.push(skyTex);const sky=mesh(new T.SphereGeometry(800,32,16),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false}),0,30,0);
-
- let photoSky=false, disposed=false;
- const skyTask=new T.TextureLoader().loadAsync(new URL('./assets/cc0-m17-env/ciel-couvert-paris.webp',import.meta.url).href).then(tex=>{
-  if(disposed){tex.dispose();return;}
-  tex.colorSpace=T.SRGBColorSpace;textures.push(tex);
-  const uv=sky.geometry.getAttribute('uv');
-  for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
-  uv.needsUpdate=true;sky.material.map=tex;sky.material.color.setHex(0x9caec6);sky.material.toneMapped=false;sky.material.needsUpdate=true;
-  sky.rotation.y=.94;photoSky=true;
- }).catch(()=>{});
- applyExteriorAtmosphere(T,scene,17,{sky,photo:true});
+ // Day sky generated locally, with the bright opening in the same direction as the sun.
+ const skyTex=buildCampaignCloudSky(T,scene,17,{low:compact,light:M17_SUN,surface:true});
+ textures.push(skyTex);
+ const sky=mesh(new T.SphereGeometry(800,32,16),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}),0,30,0);
+ skyTex.repeat.x=-1;skyTex.offset.x=1;skyTex.updateMatrix();
+ const photoSky=false;let disposed=false;
+ const skyTask=Promise.resolve();
  sky.userData.noWorldShadow=true;sky.frustumCulled=false;sky.renderOrder=-1000;
  // Ground is a contiguous sculpted mesh with mesa plateaux directly beneath registered walking surfaces.
  // Nonuniform mesh: exact 2 m gameplay grid, coarse distant mountains. Same triangle order as groundSample.
@@ -375,5 +373,5 @@ const memoryOrbs=[],alarmLamps=[];let focal=null;const feature=L.MACHINES[0],las
  for(let i=lightSources.length;i--;)if(zoneOwns(lightSources[i].position.x,lightSources[i].position.z))lightSources.splice(i,1);
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,loadHeroTexture,showcase:{x:-145,y:12,z:135}});let alert=false;
  function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='arena')alert=val;if(id==='s2-2')reportsRelayed=val;if(id==='s4-1')civicAppeal=val;}
- return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...sceneWalls,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,uprising.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{stageId,hold,time=t}={}){uprising.update({time,stageId,hold,player,reduced:!!preferStill?.matches,relayed:reportsRelayed,appeal:civicAppeal});if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!preferStill?.matches,powered:!hold&&stageId!=='s4-1'});carrefourSmoke.update(t,camera,player,{reduced:!!preferStill?.matches});updateLights(t,player);if(focal)focal.rotation.y=.12*Math.sin(t*.7);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({spatialParts,roomFurniture,localAtmosphere:localAtmosphere.stats(),carrefourSmoke:carrefourSmoke.stats(),liberationFrontage:liberationFrontage.stats,civicWallForms:civicWallForms.stats,neighborhoodShelters:neighborhoodShelters.stats,civicRoofs:civicRoofs.stats,photoSky,rallyHardware:rallyHardware.stats(),urbanDepth,uprising:uprising.stats(),mountedSignCount,ceilingFixtureCount,drainCount:drains.length,freight,revision:'m17-art-v2-surfaces',scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;roomFurniture.dispose();localAtmosphere.dispose();carrefourSmoke.dispose();liberationFrontage.dispose();civicRoofs.dispose();neighborhoodShelters.dispose();civicWallForms.dispose();skylineRoofs.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();textile.dispose();scanMaterials.dispose();uprising.dispose();partner.dispose();rallyHardware.dispose();root.removeFromParent();sun.removeFromParent();}};
+ return {root,sun,auditArchitecture:()=>auditRenderedArchitecture(T,root,[...sceneWalls,...authoredSpaces.walls],authoredSpaces.furniture),partner,ready:Promise.all([partner.ready,scanMaterials.ready,skyTask,uprising.ready]),build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance(){},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{stageId,hold,time=t}={}){uprising.update({time,stageId,hold,player,reduced:!!preferStill?.matches,relayed:reportsRelayed,appeal:civicAppeal});if(camera){placeSkyDome(sky,camera);daylight.update(camera);}localAtmosphere.update(t,camera,player,{reduced:!!preferStill?.matches,powered:!hold&&stageId!=='s4-1'});carrefourSmoke.update(t,camera,player,{reduced:!!preferStill?.matches});updateLights(t,player);if(focal)focal.rotation.y=.12*Math.sin(t*.7);for(const m of memoryOrbs){m.g.position.y=m.y+.08*Math.sin(t*1.4);m.g.rotation.y=t*.3;}for(const m of alarmLamps)m.material.color.setHex(alert&&Math.sin(t*5)>0?0xff3344:0x382122);for(let i=0;i<drones.length;i++){const a=t*.14+i*Math.PI/3;drones[i].position.set(-20+Math.cos(a)*112,40+i*3,-65+Math.sin(a)*95);drones[i].rotation.y=-a;animatePatrolRotors(drones[i],t);}mist.forEach((m,i)=>m.o.position.set(m.x+Math.sin(t*.08+i)*9,m.y,m.z));partner.update(t,dt,camera,{pulse:0});},stats:()=>({spatialParts,roomFurniture,localAtmosphere:localAtmosphere.stats(),carrefourSmoke:carrefourSmoke.stats(),liberationFrontage:liberationFrontage.stats,civicWallForms:civicWallForms.stats,neighborhoodShelters:neighborhoodShelters.stats,civicRoofs:civicRoofs.stats,photoSky,daylight:daylight.stats(),rallyHardware:rallyHardware.stats(),urbanDepth,uprising:uprising.stats(),mountedSignCount,ceilingFixtureCount,drainCount:drains.length,freight,revision:'m17-art-v2-surfaces',scans:scanMaterials.stats(),objectiveStations:L.objectiveStations().length,roomsAdded:authoredSpaces.rooms.length,sheltersAdded:authoredSpaces.shelters.length,doorsAdded:authoredSpaces.doors.length,unresolvedSpaces:authoredSpaces.omitted,instances:total,batchCount:batch.size,colliders:L.buildCollisions().length,zones:L.FLOORS.length,platforms:0,exploration:L.EXPLORATION.length,ramps:L.RAMPS.length,props:L.PROPS.length+L.EQUIPMENT.length+L.PODS.length,grounded:L.GROUNDED.length,terraces:L.TERRACES.length}),dispose(){if(disposed)return;disposed=true;daylight.dispose();roomFurniture.dispose();localAtmosphere.dispose();carrefourSmoke.dispose();liberationFrontage.dispose();civicRoofs.dispose();neighborhoodShelters.dispose();civicWallForms.dispose();skylineRoofs.dispose();sky.geometry.dispose();sky.material.map?.dispose();sky.material.dispose();textile.dispose();scanMaterials.dispose();uprising.dispose();partner.dispose();rallyHardware.dispose();root.removeFromParent();sun.removeFromParent();}};
 }

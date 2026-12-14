@@ -1,7 +1,9 @@
+import {createXRStickMotion} from './xr-stick-motion.js';
+import {bindXRFrameBudget} from './xr-frame-budget.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {syncTrackedHands} from './xr-hands.js';
 import {createXRMenuPanel} from './planque-vr-menu.js';
-import {turnStep,stickAxis} from './planque-vr-stations.js';
+import {turnStep} from './planque-vr-stations.js';
 import {buzz} from './haptics.js';
 
 // La planque en réalité virtuelle : même monde, même simulation, mêmes stations que sur écran.
@@ -17,6 +19,7 @@ export async function headsetAvailable(){
 
 export function createHideoutVR({getWorld,onFrame,onEnter=()=>{},onExit=()=>{},onClosePanel=()=>{},getYaw=()=>0,setYaw=()=>{}}){
   let session=null,rig=null,busy=false,entries=[],menu=null,hud=null,yaw=0,controls=null,settings=readHideoutVRSettings();
+  const stickMotion=createXRStickMotion();
   const previous=new Map(),turnState={held:false};
   const edge=(name,value)=>{const hit=value&&!previous.get(name);previous.set(name,value);return hit;};
   const idle=()=>({x:0,z:0,moveYaw:yaw,yaw,interact:false,pause:false,menuOpen:true});
@@ -38,14 +41,14 @@ export function createHideoutVR({getWorld,onFrame,onEnter=()=>{},onExit=()=>{},o
       let opened;try{
         opened=await pending;session=opened;const {T,scene,camera,renderer}=w;yaw=getYaw();
         rig=new T.Group();rig.name='Planque / rig VR';scene.add(rig);rig.add(camera);camera.clearViewOffset?.();camera.position.set(0,0,0);camera.rotation.set(0,0,0);
-        renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setFramebufferScaleFactor?.(.85);renderer.xr.setFoveation?.(.7);
+        renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setFramebufferScaleFactor?.(.85);renderer.xr.setFoveation?.(.55);
         entries=[0,1].map(index=>{const ray=renderer.xr.getController(index),anchor=new T.Group(),mount=new T.Group();anchor.matrixAutoUpdate=false;anchor.visible=false;rig.add(ray,anchor);anchor.add(mount);mount.position.set(0,-.012,.018);
           const hand=w.createHand();mount.add(hand);return{ray,anchor,mount,hand,source:null,tracked:false};});
         menu=createXRMenuPanel(T,scene,{accent:w.accent,onClose:()=>onClosePanel()});
         makeHud(T,camera);
         opened.addEventListener('end',finish,{once:true});
         opened.addEventListener('visibilitychange',()=>{if(opened.visibilityState!=='visible')w.onHidden?.();});
-        document.body.classList.add('xr-mode');await renderer.xr.setSession(opened);renderer.setAnimationLoop(onFrame);previous.clear();onEnter();api.syncPose();
+        document.body.classList.add('xr-mode');await renderer.xr.setSession(opened);renderer.setAnimationLoop(bindXRFrameBudget(renderer,opened,onFrame,{active:()=>!menu?.open}));stickMotion.reset();previous.clear();onEnter();api.syncPose();
       }catch(error){if(opened)await opened.end().catch(()=>{});if(session)finish();throw error;}finally{busy=false;}
     },
     // Place l'origine du repère de jeu : le joueur est là où le rig est, aux pieds de l'utilisateur.
@@ -58,12 +61,14 @@ export function createHideoutVR({getWorld,onFrame,onEnter=()=>{},onExit=()=>{},o
       const pause=edge('pause',!!left?.tracked&&down(lp?.buttons[4])),interactPressed=edge('interact',!!right?.tracked&&down(rp?.buttons[4]));
       const trigger=right?.tracked?down(rp?.buttons[0]):false;
       for(const e of entries){e.hand.visible=!!e.tracked;e.hand.scale.x=(e.source?.handedness==='left'?-1:1)*Math.abs(e.hand.scale.x);e.hand.userData.animate?.({grip:e.source?.gamepad?.buttons?.[1]?.value||0,trigger:e.source?.gamepad?.buttons?.[0]?.value||0,reload:0},dt,e.source?.handedness==='left'?-1:1);}
-      if(menu.open){const consumed=menu.update({camera:w.camera,ray:right?.tracked?right.ray:null,trigger});return controls={...idle(),pause,menuOpen:consumed,interact:false};}
+      if(session.visibilityState&&session.visibilityState!=='visible'){stickMotion.reset();return controls=idle();}
+      if(menu.open){stickMotion.reset();const consumed=menu.update({camera:w.camera,ray:right?.tracked?right.ray:null,trigger});return controls={...idle(),pause,menuOpen:consumed,interact:false};}
       menu.update({camera:w.camera,ray:null,trigger:false});
       yaw=turnStep({value:rp?.axes?.[2],yaw,dt,snap:settings.snapTurn,state:turnState});setYaw(yaw);api.syncPose();
       const forward=new T.Vector3();w.camera.getWorldDirection(forward);const moveYaw=Math.atan2(-forward.x,-forward.z);
       const jump=!!right?.tracked&&down(rp?.buttons[5]);
-      return controls={x:stickAxis(lp?.axes?.[2]),z:stickAxis(lp?.axes?.[3]),moveYaw,yaw,interact:interactPressed,pause,menuOpen:false,jump,jumpPressed:edge('jump',jump),sprint:!!right?.tracked&&down(rp?.buttons[1])};
+      const motion=stickMotion.read(lp?.axes,{tracked:!!left?.tracked,grip:!!right?.tracked&&down(rp?.buttons[1])});
+      return controls={...motion,moveYaw,yaw,interact:interactPressed,pause,menuOpen:false,jump,jumpPressed:edge('jump',jump)};
     },
     // Texte court dans le champ de vision : aide de la station proche ou dernier message de la planque.
     say(text){

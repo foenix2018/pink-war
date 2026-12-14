@@ -278,7 +278,7 @@ function finishMission(){
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Ambulance ${Math.ceil(mission.van.hp)} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
  const showPanel=()=>{startButton.textContent='REJOUER LE NIVEAU 3 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
   $('home').hidden=false;
-  if(reconstruction)$('home').onclick=()=>location.assign(m03NextChapterURL(location.href,{characterId,quality:activeQuality,renderer:params.get('renderer'),revision:GAME_VERSION}).href);
+  if(reconstruction)$('home').onclick=()=>location.assign(m03NextChapterURL(location.href,{characterId,quality:new URLSearchParams(location.search).get('quality')??activeQuality,renderer:params.get('renderer'),revision:GAME_VERSION}).href);
   addHideoutDebrief($('panel-text').parentElement,{level:3,characterId,game});};
  // In-engine end scene on the quay (the hero and her sphere, their exchange in the transmission panel), once the
  // regulation register has been read and closed. The headset goes straight to the end panel.
@@ -435,7 +435,7 @@ function gameTick(dt){
  const jumpPressed=jumpQueued||controls.jumpPressed;
  const jump=controls.jump||touch.jump||jumpQueued;jumpQueued=false;
  game.nextWave=Infinity;game.toSpawn=0;
- game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint,jump,jumpPressed,crouchToggle});
+ game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint,jump,jumpPressed,crouchToggle});
  heroAudio.update(game,enableAudio);
  missionTime+=dt;weaponFeel.update(dt);cameraFeel.update(dt,{speed:Math.hypot(game.playerVelocity.x,game.playerVelocity.z),grounded:game.player.grounded,verticalSpeed:game.player.verticalSpeed,strafe:x,sprint,aim:aimBlend});snapCamera();
  if(meleeQueued||controls.melee){const view=new T.Vector3();camera.getWorldDirection(view);game.melee({x:view.x,z:view.z});}
