@@ -1,5 +1,6 @@
+import {ECLIPSE_SLOT} from './eclipse-knife.js';
 import {attachControllerJournal} from './controller-journal.js';
-import {mountTouchSkills} from './combat-touch-skills.js';
+import {mountTouchSkills} from './combat-touch-skills.js?v=eclipse-tools-1';
 import {hudSuitState,hudWeaponMode} from './combat-hud-loadout.js';
 import {nanoRecipes,nanoSnapshot,nanoMagazineCapacity} from './nano-forge.js';
 import {createNanoForgePanel} from './nano-forge-ui.js';
@@ -11,7 +12,7 @@ import {WEAPONS,weaponCycleOrder} from './game-logic.js';
 import {paintCompanionPortrait} from './companion-portrait.js';
 let activeCombatHud = null;
 export const getActiveCombatHud = () => activeCombatHud;
-const STYLESHEET = 'combat-hud.css?v=competences-tactiles-icones';
+const STYLESHEET = 'combat-hud.css?v=eclipse-tools-1';
 const HEROES = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
 export const HUD_SEGMENTS = 10;
 
@@ -32,8 +33,10 @@ const BULLET='<svg class="pw-hud-bullet" viewBox="0 0 8 20" aria-hidden="true"><
 
 export function combatEquipmentState(game,hero='ghju'){
  const owned=game?.ownedWeapons instanceof Set?game.ownedWeapons:new Set();
+ const carried=game?.carriedWeapons||weaponCycleOrder(owned,game?.characterId||hero);
+ const visible=game?.canEquipWeapon?.(ECLIPSE_SLOT)?[...new Set([...carried,ECLIPSE_SLOT])]:carried;
  return {hero:hero==='lylu'?'lylu':'ghju',weaponIndex:game?.weaponIndex??-1,charges:Math.max(0,Number(game?.charges)||0),
-  weapons:(game?.carriedWeapons||weaponCycleOrder(owned,game?.characterId||hero)).filter(index=>WEAPONS[index]&&(game?.canEquipWeapon?.(index)??(game?.isWeaponAvailable?.(index)!==false))).map(index=>({index,name:WEAPONS[index].name,
+  weapons:visible.filter(index=>WEAPONS[index]&&(game?.canEquipWeapon?.(index)??(game?.isWeaponAvailable?.(index)!==false))).map(index=>({index,name:WEAPONS[index].name,
    ammo:game?.ammo?.[index]??0,capacity:game?.nanoWeapons?nanoMagazineCapacity(game,index):WEAPONS[index].capacity,melee:!!WEAPONS[index].melee}))};
 }
 
@@ -114,8 +117,16 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   grenadeButton.dataset.hudAction='grenade';
   grenadeButton.setAttribute('aria-label','Lancer une grenade à impulsion');
   grenadeButton.innerHTML=hudIcon('grenade')+'<span class="pw-hud-grenade-count" aria-hidden="true">0</span>';
-  touchActionLayer.append(crouchButton,grenadeButton,chargeButton);
-  const touchSkills=mountTouchSkills(doc,root,{grenade:grenadeButton,charge:chargeButton});
+  const eclipseButton=doc.createElement('button');eclipseButton.type='button';
+  eclipseButton.className='pw-hud-eclipse-direct pw-glass';eclipseButton.hidden=true;
+  eclipseButton.setAttribute('aria-label','Équiper ÉCLIPSE-01');eclipseButton.title='ÉCLIPSE-01';
+  eclipseButton.innerHTML=weaponGlyph(ECLIPSE_SLOT);
+  let eclipsePressAt=-1e4;
+  const equipEclipse=()=>active&&!root.hidden&&!gearOpen&&!journal.open&&!doc.querySelector('dialog[open]')&&chooseWeapon(ECLIPSE_SLOT);
+  eclipseButton.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.pointerType==='touch'&&!eclipseButton.disabled){e.preventDefault();eclipsePressAt=performance.now();equipEclipse();}});
+  eclipseButton.onclick=e=>{e.preventDefault();e.stopPropagation();if(e.detail===0||performance.now()-eclipsePressAt>700)equipEclipse();};
+  touchActionLayer.append(crouchButton,grenadeButton,chargeButton,eclipseButton);
+  const touchSkills=mountTouchSkills(doc,root,{grenade:grenadeButton,charge:chargeButton,eclipse:{icon:weaponGlyph(ECLIPSE_SLOT),equip:equipEclipse}});
   crouchButton.classList.add('pw-hud-crouch-direct');
   sprintButton.remove();more.hidden=true;palette.hidden=true;
   const gear=$('.pw-hud-gear'),portrait=$('.pw-hud-companion'),gearList=$('.pw-hud-weapon-list'),gearGrenade=$('.pw-hud-gear-grenade'),gearSkills=$('.pw-hud-gear-skills');
@@ -234,7 +245,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const outside=e=>{if(root.contains(e.target))return;const wasOpen=open||gearOpen;setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');if(wasOpen&&e.target.tagName==='CANVAS'){e.preventDefault();e.stopImmediatePropagation();}};
   // Shared input feedback: one delegated listener covers every combat mode, including
   // engine-owned buttons added after HUD initialization. Does not synthesize game input.
-  const feedbackSelector='[data-pw-immersion],.pw-hud-companion,.pw-hud-gear button,.pw-hud-reload,.pw-hud-crouch-direct,.pw-hud-grenade-direct,.pw-mobile-combat button,.pw-mobile-charge,.pw-hud-context,.pw-hud-mission';
+  const feedbackSelector='[data-pw-immersion],.pw-hud-companion,.pw-hud-gear button,.pw-hud-reload,.pw-hud-crouch-direct,.pw-hud-grenade-direct,.pw-hud-eclipse-direct,.pw-mobile-combat button,.pw-mobile-charge,.pw-hud-context,.pw-hud-mission';
   const pressedPointers=new Map();
   const pressStart=e=>{
     if(!active||disposed)return;
@@ -279,6 +290,9 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     setContext(label){label=label||'';if(contextLabel===label)return;contextLabel=label;context.hidden=!label;context.querySelector('span').textContent=label;context.setAttribute('aria-label',label||'Interagir');},
     update(game,{capabilities={},combatActions=true,journalPosition=null}={}){
       actionCombat=combatActions;currentGame=game;journal.update(game,journalPosition);
+      eclipseButton.hidden=typeof game?.selectWeapon!=='function'||game?.canEquipWeapon?.(ECLIPSE_SLOT)!==true;
+      eclipseButton.disabled=!active||game?.state!=='playing';
+      eclipseButton.setAttribute('aria-pressed',String(game?.weaponIndex===ECLIPSE_SLOT));
       const suit=hudSuitState(game,capabilities);suitNow=suit;paintSuit(suit);
       if(last.get('fuel')!==suit.fuel){last.set('fuel',suit.fuel);suitButton.dataset.fuel=suit.fuel===null?'':String(Math.ceil(suit.fuel*100));
         prop(suitButton,'--pw-fuel',suit.fuel===null?'100%':Math.ceil(suit.fuel*100)+'%');}
@@ -306,7 +320,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       flag(vitals,'shield-broken',broken);flag(vitals,'shield-charging',s.shieldCharging);
       text('vitalNote',s.critical?'CRITIQUE':broken?'BOUCLIER ROMPU':'');text('charges',String(s.charges));
       const ready=!s.launcher40||s.launcherRemaining===0,can=canLaunch();
-      touchSkills.update(active&&combatActions);chargeButton.hidden=!active||!combatActions;grenadeButton.hidden=!combatActions;
+      touchSkills.update(active&&combatActions,{eclipseAvailable:!eclipseButton.hidden,eclipseEquipped:game.weaponIndex===ECLIPSE_SLOT});chargeButton.hidden=!active||!combatActions;grenadeButton.hidden=!combatActions;
       chargeButton.disabled=!active||!can;chargeButton.setAttribute('aria-label',s.launcher40?'Tirer une grenade 40 mm · '+(ready?'prête':'rechargement '+s.launcherRemaining+' secondes'):'Lancer une charge à impulsion · '+s.charges+' disponibles');
       grenadeButton.disabled=!active||!can;
       grenadeButton.querySelector('.pw-hud-grenade-count').textContent=s.launcher40?(ready?'40':String(s.launcherRemaining)):String(s.charges);
@@ -314,7 +328,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       crouchButton.setAttribute('aria-pressed',String(!!game.player?.crouched));
       const arc=s.hit?(s.hit.angle*180/Math.PI).toFixed(0)+'|'+s.hit.strength.toFixed(2):'';
       if(last.get('arc')!==arc){last.set('arc',arc);hitRing.style.opacity=s.hit?s.hit.strength.toFixed(2):'0';if(s.hit)hitRing.style.setProperty('--angle',(s.hit.angle*180/Math.PI).toFixed(1)+'deg');}
-      if(last.get('glyph')!==game.weaponIndex){last.set('glyph',game.weaponIndex);$('.pw-hud-weapon-glyph').innerHTML=s.melee&&!WEAPONS[game.weaponIndex]?'':weaponGlyph(game.weaponIndex);}text('weapon',s.weapon.toUpperCase());text('ammo',s.melee?'LAME':String(s.ammo));text('capacity',s.melee?'':'/ '+s.capacity);
+      if(last.get('glyph')!==game.weaponIndex){last.set('glyph',game.weaponIndex);$('.pw-hud-weapon-glyph').innerHTML=s.melee&&!WEAPONS[game.weaponIndex]?'':weaponGlyph(game.weaponIndex);}text('weapon',s.weapon.toUpperCase());text('ammo',s.melee?(game.hasEclipseCore?.()===false?(game.eclipseDrop?'AU SOL':game.bullets?.some(b=>b.phaseKnife)?'EN VOL':'À RECRÉER'):'LAME'):String(s.ammo));text('capacity',s.melee?'':'/ '+s.capacity);
       const modeLabel=s.mode.label;if(last.get('mode')!==modeLabel){last.set('mode',modeLabel);$('.pw-hud-weapon-mode').textContent=modeLabel;arms.title=modeLabel;}
       arms.dataset.weaponMode=s.mode.kind;
       prop(arms,'--fill',(s.reloading?s.reloadProgress:s.mode.chargeRatio>0?s.mode.chargeRatio:s.melee?1:s.capacity?s.ammo/s.capacity:0).toFixed(3));

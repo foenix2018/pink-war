@@ -480,6 +480,11 @@ body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
  }
  .pw-mobile-skills-grid{display:grid;grid-template-columns:repeat(4, minmax(0,1fr));gap:5px}
  .pw-mobile-skill{width:48px;display:grid;justify-items:center}
+ .pw-mobile-combat[data-eclipse=true] .pw-mobile-skills-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .pw-mobile-skill[hidden]{display:none!important}
+ .pw-mobile-eclipse{color:#ffb5df;border:1px solid #e5c4db;background:#22304ae6}
+ .pw-mobile-eclipse svg{fill:currentColor!important;stroke:none!important;width:29px!important;transform:rotate(-30deg)}
+ .pw-mobile-eclipse[aria-pressed=true]{color:white;border-color:#ff8bbc}
  .pw-mobile-skill [data-pw-skill-slot]{display:grid;place-items:center;width:45px;height:44px;position:relative}
  body.pw-immersion-hud .pw-hud[data-touch-skills=true] .pw-mobile-skills [data-pw-skill-slot]>button:not([hidden]){
   position:relative!important;inset:auto!important;margin:0!important;padding:0!important;
@@ -516,3 +521,27 @@ body.pw-immersion-hud .pw-hud.pw-m01-hud .pw-hud-mission:not([hidden]){
   width:25px!important;height:25px!important
  }
 }
+
+/* Permanent holster shortcut: available without opening the ability tray. */
+.pw-hud .pw-hud-eclipse-direct:not([hidden]){
+ position:fixed;left:auto;top:auto;right:calc(var(--pw-right) + 71px);
+ bottom:calc(var(--pw-stick-bottom, 28px) + var(--pw-charge-rise, 82px) + 6px);
+ display:grid;place-items:center;pointer-events:auto;touch-action:manipulation;z-index:24;
+ width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;
+ border:1px solid #e5c4db;background:#22304ae6;color:#ffb5df;
+}
+.pw-hud .pw-hud-eclipse-direct .pw-hud-glyph{display:block;width:27px;height:14px;transform:rotate(-30deg);fill:currentColor;pointer-events:none}
+.pw-hud .pw-hud-eclipse-direct[aria-pressed=true]{color:#fff;border-color:#ff8bbc;box-shadow:0 0 0 2px #ff8bbc72}
+.pw-hud .pw-hud-eclipse-direct:disabled{opacity:.52}
+.pw-gear-open .pw-hud-eclipse-direct:not([hidden]),body:has(dialog[open]) .pw-hud-eclipse-direct:not([hidden]){display:none}
+
+#view-button[hidden],body.pw-hud-lobby-page #view[hidden]{display:none!important}
+/* Shared mission pause location; home and viewpoint live inside its dialog. */
+body.pw-unified-hud :is(#m01-pause,#m02-pause){
+ position:fixed;z-index:25;top:calc(max(16px,env(safe-area-inset-top)) + 69px);right:max(12px,env(safe-area-inset-right));
+ width:38px;min-width:38px;height:40px;padding:0;pointer-events:auto;
+ border-radius:12px;border:1px solid #e8ecff85;color:#f7f3ff;background:#172238c9;
+ backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+
+@media(pointer:coarse) and (max-width:370px){.pw-mobile-combat[data-eclipse=true] .pw-mobile-skills-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

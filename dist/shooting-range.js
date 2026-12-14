@@ -194,7 +194,7 @@ export class ShootingRangeGame extends ArenaGame {
     // Reset the drill, never the world clock used by projectiles and animation.
     this.trainingElapsed=0;this.score=0;this.trainingHits=0;this.trainingShots=0;this.trainingEscapes=0;
     this.trainingCombo=0;this.trainingBestCombo=0;this.combo=0;this.bestCombo=0;this.comboUntil=-1;
-    this.trainingActive=false;this.targets=[];this.pendingHits=[];this.bullets=[];this.thrownCharges=[];this.targetDelay=.18;
+    this.trainingActive=false;this.targets=[];this.pendingHits=[];this.bullets=this.bullets.filter(b=>b.phaseKnife);this.thrownCharges=[];this.targetDelay=.18;
     this.refillWeapon();this.event('training-reset',{weapon:this.weapon.id});return true;
   }
   getInteraction(){

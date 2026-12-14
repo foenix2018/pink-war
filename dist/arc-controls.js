@@ -35,7 +35,7 @@ export function createArcControl({getGame,canControl=()=>true}={}){
   const key=[state,badge,miss,g.characterId,Math.round(ready*40)].join('|');if(key===signature)return;signature=key;
   button.dataset.state=state;button.dataset.miss=String(miss);button.disabled=state!=='ready';button.style.setProperty('--arc-accent',g.characterId==='lylu'?'#79bbff':'#ff80b2');button.style.setProperty('--arc-ready',ready.toFixed(3));
   const label=charging?'Canon à énergie : charge':busy?'Canon à énergie : tir':cooldown>0?'Canon à énergie en réarmement':miss?g.arc.lastError:'Tirer une boule d’énergie électrique du bras gauche';
-  button.setAttribute('aria-label',label);button.title=label+' · Y / clic molette · Manette : sélectionner puis R1';button.querySelector('span').textContent=badge;
+  button.setAttribute('aria-label',label);button.title=label+' · Y / clic molette · Manette : ↑ puis R1';button.querySelector('span').textContent=badge;
  }
  function poll(){if(disposed)return;sync();frame=requestAnimationFrame(poll);}frame=requestAnimationFrame(poll);
  return{button,sync,dispose(){disposed=true;cancelAnimationFrame(frame);window.removeEventListener('keydown',key);document.removeEventListener('pointerdown',middleClick,true);document.removeEventListener('mousedown',auxDefault,true);document.removeEventListener('auxclick',auxDefault,true);button.remove();}};

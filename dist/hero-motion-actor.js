@@ -8,6 +8,7 @@ export function createHeroMotionActor(data,{legacyIdle=null,label='Squelette de 
   const byName=new Map(bones.map(b=>[b.name,b])),bone=name=>byName.get('mixamorig'+name);
   const mixer=new T.AnimationMixer(root),actions=Object.fromEntries(data.clips.map(c=>{const a=mixer.clipAction(c.animation);a.play();a.enabled=true;a.setEffectiveWeight(c.name==='idle'?1:0);return [c.name,a];}));
   let state='idle';const weights=Object.fromEntries(Object.keys(actions).map(key=>[key,key==='idle'?1:0]));
+  const cMoving=new Set(data.clips.filter(c=>c.mocap?.moving).map(c=>c.name));
   const nativePose=bones.map(b=>({b,p:b.position.clone(),q:b.quaternion.clone()}));
   const api={root,bones,bone,mixer,actions,data,
     animateNative(time,dt=.016,motion='idle',speed=1,gait=null){
@@ -17,7 +18,7 @@ export function createHeroMotionActor(data,{legacyIdle=null,label='Squelette de 
         actions[next].time=['walk','walkRifle','run'].includes(state)?((previous.time/previous.getClip().duration-oldStrike+nextStrike+1)%1)*actions[next].getClip().duration:nextStrike*actions[next].getClip().duration;
       }
       state=next;
-      for(const [key,a] of Object.entries(actions)){const target=authored?(gait.weights[key]||0):Number(key===state);weights[key]+=(target-weights[key])*(1-Math.exp(-dt*11));a.setEffectiveWeight(weights[key]);a.timeScale=key==='idle'||key==='rifle'?1:speed;}
+      for(const [key,a] of Object.entries(actions)){const target=authored?(gait.weights[key]||0):Number(key===state);weights[key]+=(target-weights[key])*(1-Math.exp(-dt*11));if(gait?.lockFlight&&cMoving.has(key))weights[key]=0;a.setEffectiveWeight(weights[key]);a.timeScale=key==='idle'||key==='rifle'?1:speed;}
       if(authored)for(const c of data.clips){
         if(!c.mocap?.moving)continue;
         const a=actions[c.name],duration=c.duration,phase=gait.clock/c.mocap.cycles+c.mocap.offset;

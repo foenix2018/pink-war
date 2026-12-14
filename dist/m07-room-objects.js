@@ -49,25 +49,7 @@ export function attachCascadeRoomObjects(T,root,{floor,court,relay,furniture,gro
   b('optic',.02,1.37,-.289,.32,.034,.05);
   pipe('rubber',[.25,1.32,-.69],[.37,1.29,-.77],.017);
  }
- {
-  const {b,c,pipe}=parts('relais',relay.x,relay.y-.8,relay.z);
-  b('coal',0,.080,0,.87,.10,.53); b('teal',0,.695,-.266,.72,1.17,.042);
-  for(const x of [-.327,.327]){
-   c('chrome',x,.145,.182,.039,.05);
-   c('chrome',x,.145,-.182,.039,.05);
-   pipe('tan',[x,.179,-.23],[x*.92,.29,-.27],.034);
-   pipe('tan',[x*.92,.29,-.27],[x*.92,1.08,-.27],.034);
-  }
-  for(const y of [.64,.77,.90,1.03])b('chrome',0,y,-.294,.245,.031,.023);
-  b('orange',.28,.94,-.295,.095,.15,.025);
-  // Side-readable service plate and cable outlet, visible on cave approach.
-  b('chrome',-.455,.85,-.016,.031,.40,.34);
-  b('coal',-.474,.85,-.016,.019,.32,.28);
-  for(const yy of [.742,.804,.866,.928])b('teal',-.488,yy,-.024,.012,.033,.23);
-  b('orange',-.486,1.10,-.021,.021,.075,.09);
-  pipe('tan',[-.441,.67,-.115],[-.454,.36,-.144],.036);
-  pipe('tan',[-.454,.36,-.144],[-.386,.174,-.218],.036);
- }
+ // Relay casings and cable fittings are now part of the authored Blender model.
  for(const [x,z,id,yaw] of [[38,22,'chargement',.16],[70,4,'secours',-.21]]){
   const {b,c,pipe}=parts(id,x,court-.1,z,yaw);
   // Sealed transport cases tell what was being loaded out, without adding cover.

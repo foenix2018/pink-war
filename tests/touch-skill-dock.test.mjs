@@ -15,8 +15,8 @@ test('live skill moves only when the HUD has a touch slot',()=>{
 test('one shared touch tray keeps the native actions and resets visibility safely',()=>{
  const read=p=>readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
  const h=read('combat-hud.js'),s=read('combat-touch-skills.js'),css=read('combat-hud.css');
- assert.match(h,/mountTouchSkills\(doc,root,\{grenade:grenadeButton,charge:chargeButton\}\)/);
- assert.match(h,/function reset\(\)\{touchSkills.setOpen\(false\)/);
+ assert.match(h,/mountTouchSkills\(doc,root,\{grenade:grenadeButton,charge:chargeButton,eclipse:/);
+ assert.match(h,/function reset\(\)\{(?:journal.close\(\);)?touchSkills.setOpen\(false\)/);
  assert.match(h,/else if\(kind==='grenade'\)\{if\(canLaunch\(\)\)onAction\?\.\('charge'\)/);
  assert.match(s,/panel.inert=!open/);assert.match(s,/aria-expanded/);assert.match(s,/aria-label="Fermer les compétences"/);
  for(const [file,skill] of [['grapple-controls','grapple'],['arc-controls','arc'],['projected-shield-controls','shield']])
@@ -39,6 +39,16 @@ test('the mobile action column no longer duplicates the charge button',()=>{
  const h=read('combat-hud.js'),s=read('combat-touch-skills.js');
  assert.doesNotMatch(h,/data-armor="melee"|meleeButton/);
  assert.doesNotMatch(s,/pw-mobile-melee/);
- assert.match(h,/touchActionLayer.append\(crouchButton,grenadeButton,chargeButton\)/);
+ assert.match(h,/touchActionLayer.append\(crouchButton,grenadeButton,chargeButton,eclipseButton\)/);
  assert.match(s,/charge\.querySelector\('svg'\)\.outerHTML=hudIcon\('melee'\)/);
+});
+
+test('the ÉCLIPSE tool equips the existing carried slot rather than launching a new projectile',()=>{
+ const read=p=>readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
+ const h=read('combat-hud.js'),s=read('combat-touch-skills.js');
+ assert.match(s,/data-pw-skill-slot="eclipse"/);
+ assert.match(s,/eclipse\?\.equip\?\.\(\)/);
+ assert.match(h,/!doc.querySelector\('dialog\[open\]'\)&&chooseWeapon\(ECLIPSE_SLOT\)/);
+ assert.match(h,/eclipseAvailable:!eclipseButton.hidden/);
+ assert.doesNotMatch(s,/throwEclipse/);
 });

@@ -1,4 +1,4 @@
-import {ECLIPSE,eclipseProjectile,eclipseImpact} from './eclipse-knife.js';
+import {ECLIPSE,ECLIPSE_SLOT,ECLIPSE_PICKUP_RADIUS,eclipseProjectile,eclipseImpact} from './eclipse-knife.js';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {steerSuit6Projectile,attachSuit6Guidance} from './suit6-projectile-guidance.js';
 import {enemyDischargeKind,ENEMY_FLIGHT_SCALE} from './enemy-discharge.js';
@@ -9,7 +9,7 @@ export {segmentBox};
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
 import {applyHideoutPreparation,readHideoutProfile,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
 import {trackMaintenanceUse} from './nano-maintenance.js';
-import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNanoSalvage,updateNanoForge,nanoSnapshot,fabricateNano,setNanoConfiguration,setNanoWeaponPart,nanoMagazineCapacity} from './nano-forge.js';
+import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNanoSalvage,updateNanoForge,nanoSnapshot,fabricateNano,setNanoConfiguration,setNanoWeaponPart,nanoMagazineCapacity,setEclipseNanoCore} from './nano-forge.js';
 import {createGrappleState,toggleGrapple,releaseGrapple,updateGrapple,grappleAttached} from './grapple-logic.js';
 import {ARC,createArcState,triggerArc,cancelArc,updateArc,arcLowersRifle} from './arc-logic.js';
 import {describeEnemyImpact} from './enemy-body-response.js';
@@ -350,7 +350,7 @@ export class ArenaGame {
     this.enemies = []; this.bullets = []; this.events = [];
     this.suit6Guide=null;this.suit6CentralRay=false;
     this.turrets=this.fortressArena?createArenaTurrets():[];
-    this.wave = 0; this.score = 0; this.kills = 0; this.time = 0; this.eclipseReadyAt=0;this.medkitReserve=0;
+    this.wave = 0; this.score = 0; this.kills = 0; this.time = 0; this.eclipseReadyAt=0;this.eclipseSessionCore=true;this.eclipseDrop=null;this.medkitReserve=0;
     this.combo = 0; this.comboUntil = -1; this.bestCombo = 0; this.pickups = [];
     this.endless=false;this.footstepDistance=0;
     this.state = 'playing'; this.cooldown = 0; this.invulnerable = 0;
@@ -360,7 +360,7 @@ export class ArenaGame {
     this.weaponIndex = starterWeaponIndex(this.characterId); this.ammo = WEAPONS.map(w => w.capacity);
     this.dual={ammo:{left:12,right:12},readyAt:{left:0,right:0},shotAt:{left:-Infinity,right:-Infinity},held:{left:false,right:false},next:'right',flatAt:0};
     this.carriedWeapons=null;
-    this.ownedWeapons = new Set(starterWeaponOrder(this.characterId)); this.weaponOffers = []; // Primary + VORTEX AR-7 as second weapon; preserve the VX-9.
+    this.ownedWeapons = new Set([...starterWeaponOrder(this.characterId),ECLIPSE_SLOT]); this.weaponOffers = []; // Primary + VORTEX AR-7 as second weapon; preserve the VX-9.
     this.reloadRemaining = 0; this.charge = 0; this.triggerHeld = false; this.semiPending=false;
     this.aimingPrecision=false;
     this.lastDamage = 0; this.regenerating = false;
@@ -461,7 +461,15 @@ export class ArenaGame {
     return this;
   }
   setFitness(fitness){this.fitnessStats=fitness?fitnessBonuses(fitness):null;}
-  get weapon() { return nanoWeapon(this,WEAPONS[this.weaponIndex]); }
+  hasEclipseCore(){return this.eclipseSessionCore!==false&&this.nano?.profile?.eclipseCore!==false;}
+  get weapon() {
+    const w=nanoWeapon(this,WEAPONS[this.weaponIndex]);
+    if(w.melee&&!this.hasEclipseCore()){
+      if(this.eclipseCoatedBlade?.base!==w)this.eclipseCoatedBlade={base:w,weapon:Object.freeze({...w,phaseCore:false})};
+      return this.eclipseCoatedBlade.weapon;
+    }
+    return w;
+  }
   fabricateNano(id){return fabricateNano(this,id);}
   setNanoWeaponPart(index,kind,id){return setNanoWeaponPart(this,index,kind,id);}
   setNanoConfiguration(mode){return setNanoConfiguration(this,mode);}
@@ -473,10 +481,12 @@ export class ArenaGame {
     this.dual.ammo=valid?{...saved}:{left:Math.floor(total/2),right:Math.ceil(total/2)};
   }
   canEquipWeapon(index){
+    if(index===ECLIPSE_SLOT)return true;
     return this.ownedWeapons.has(index)&&weaponAllowedForCharacter(index,this.characterId)
       &&this.isWeaponAvailable(index)&&(!this.carriedWeapons||this.carriedWeapons.includes(index));
   }
   setCarriedWeapons(slots){
+    this.ownedWeapons.add(ECLIPSE_SLOT);
     this.carriedWeapons=missionWeaponSlots(this.characterId,slots,i=>this.ownedWeapons.has(i)&&this.isWeaponAvailable(i));
     this.ownedWeapons.add(this.carriedWeapons[0]);
     this.player.carriedWeapons=this.carriedWeapons;
@@ -518,6 +528,7 @@ export class ArenaGame {
     this.cooldown = Math.max(this.cooldown, .25); this.event('weapon', { index, name: this.weapon.name }); return true;
   }
   cycleWeapon(direction = 1) {
+    this.ownedWeapons.add(ECLIPSE_SLOT);
     const slots=this.carriedWeapons||weaponCycleOrder(this.ownedWeapons,this.characterId).filter(i=>this.isWeaponAvailable(i));
     if(slots.length<2)return false;
     const at=slots.indexOf(this.weaponIndex),offset=direction<0?-1:1;
@@ -648,25 +659,44 @@ export class ArenaGame {
     return field.waypoint(enemy)||soundWaypoint(enemy,target,this.obstacles,segmentBox);
   }
   throwEclipse(origin=null,direction=null){
-    const idx=WEAPONS.findIndex(w=>w.id===ECLIPSE.legacySlot);
-    if(this.state!=='playing'||!this.canEquipWeapon(idx)||this.time<(this.eclipseReadyAt??0))return false;
+    const idx=ECLIPSE_SLOT;
+    if(this.state!=='playing'||this.inHideout||!this.hasEclipseCore()||!this.canEquipWeapon(idx)||this.time<(this.eclipseReadyAt??0))return false;
     const p=this.player;origin??={x:p.x,y:p.elevation+(p.crouched?.95:1.43),z:p.z};
     direction??={...forwardOf(p.yaw||0),y:0};
     if(![origin.x,origin.y,origin.z].every(Number.isFinite))return false;
     const from=clipMuzzleOrigin(p,origin,this.obstacles),b=eclipseProjectile(this.nextId,from,direction,p.elevation);
     if(!b)return false;
+    if(!setEclipseNanoCore(this,false))return false;
+    this.eclipseSessionCore=false;this.eclipseDrop=null;this.bladePrevious=null;
     this.nextId++;this.bullets.push(b);this.eclipseReadyAt=this.time+ECLIPSE.recharge;
     this.cooldown=Math.max(this.cooldown,this.weapon.melee?this.weapon.interval:0);
     this.emitNoise('eclipse',6,from);
     this.event('shot',{weapon:'eclipse',power:1,bulletId:b.id,origin:{...from},direction:{...direction},color:b.color,eclipse:true});
     return true;
   }
+  settleEclipse(point,bullet){
+    if(this.hasEclipseCore()||!bullet?.phaseKnife||this.eclipseDrop||![point?.x,point?.y,point?.z].every(Number.isFinite))return;
+    const h=Math.hypot(bullet.vx,bullet.vz)||1;
+    const x=point.x-.18*bullet.vx/h,z=point.z-.18*bullet.vz/h;
+    if(this.player.worldCanWalk?.(x,z)===false)return;
+    const floor=this.groundHeight(x,z,point.y-.13);
+    if(!Number.isFinite(floor)||floor>point.y+.19)return;
+    this.eclipseDrop={x,y:floor+.09,z,yaw:Math.atan2(bullet.vx,-bullet.vz),placedAt:this.time};
+    this.event('eclipse-drop',this.eclipseDrop);
+  }
+  recoverEclipse(player=this.player){
+    const d=this.eclipseDrop;if(!d||this.hasEclipseCore()||this.state!=='playing'||this.time<d.placedAt+.22)return false;
+    if(Math.hypot(player.x-d.x,player.z-d.z)>ECLIPSE_PICKUP_RADIUS||Math.abs((player.elevation||0)-d.y)>.75)return false;
+    if(this.blocked({x:player.x,y:(player.elevation||0)+.56,z:player.z},{x:d.x,y:d.y+.14,z:d.z}))return false;
+    if(!setEclipseNanoCore(this,true))return false;
+    this.eclipseDrop=null;this.eclipseSessionCore=true;this.eclipseReadyAt=0;this.event('eclipse-recovered',d);return true;
+  }
   shoot(origin, direction, charge = 1, hand = null) {
     if(!this.isWeaponAvailable(this.weaponIndex))return false;
     // The rifle (or blade) is lowered while the left arm charges and fires the energy ball.
     if(arcLowersRifle(this.arc))return false;
     if(this.weapon.melee){
-      if(this.state!=='playing'||this.cooldown>0)return false;
+      if(this.state!=='playing'||this.cooldown>0||!this.hasEclipseCore())return false;
       if(origin&&direction&&[origin.x,origin.y,origin.z,direction.x,direction.y,direction.z].every(Number.isFinite)){
         const n=Math.hypot(direction.x,direction.y,direction.z);
         if(n<.001)return false;
@@ -800,7 +830,7 @@ export class ArenaGame {
   get bladePhase(){return this.weapon.melee?Math.max(0,Math.min(1,(this.time-this.bladeSlashAt)/.42)):1;}
   updateBlade(segment,dt,guard=false,head=null){
     this.bladeGuard=!!guard;
-    if(!this.weapon.melee||this.state!=='playing'||!segment||segment.extension<.95){this.bladePrevious=null;this.bladeSpeed=0;return;}
+    if(!this.weapon.melee||!this.hasEclipseCore()||this.state!=='playing'||!segment||segment.extension<.95){this.bladePrevious=null;this.bladeSpeed=0;return;}
     const previous=this.bladePrevious;
     this.bladeEye=head?{x:head.x,y:head.y,z:head.z}:{x:this.player.x,y:this.player.elevation+1.35,z:this.player.z};
     this.bladeSpeed=previous&&dt>0?Math.min(12,Math.hypot(segment.tip.x-previous.tip.x-this.playerVelocity.x*dt,segment.tip.y-previous.tip.y-this.playerVelocity.y*dt,segment.tip.z-previous.tip.z-this.playerVelocity.z*dt)/dt):0;
@@ -1000,6 +1030,7 @@ export class ArenaGame {
       }
     }
     if (this.pickups.length) this.collectPickups();
+    if(this.eclipseDrop)this.recoverEclipse();
     updateNanoForge(this,segmentBox,dt);
     if (this.nextWave >= 0) { this.nextWave -= dt; if (this.nextWave <= 0) this.beginWave(); }
     if (this.toSpawn > 0 && this.enemies.length<MAX_ACTIVE_ENEMIES) { this.spawnTimer -= dt; if (this.spawnTimer <= 0) {
@@ -1253,7 +1284,7 @@ export class ArenaGame {
         const normal=hitBox?shotContactNormal(at,hitBox,start):{x:0,y:1,z:0};
         this.event('impact', { ...at, bulletId:b.id, discharge:b.discharge, form:b.form, reflected:b.reflected, launcher:b.grenade, trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:start, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.color!=null?{color:b.color}:{}),surface:target?'robot':surface,normal,direction:{x:b.vx,y:b.vy,z:b.vz} });
         if(b.grenade)this.event('charge-blast',{...at,radius:b.splash,kind:'launcher'});
-        if(b.phaseKnife)eclipseImpact(this,target,zone,at);
+        if(b.phaseKnife){eclipseImpact(this,target,zone,at);this.settleEclipse(at,b);}
         else if(missionProp)this.onCampaignPropImpact?.(missionProp,{at,bullet:b});
         else if (target === this.player) { const n=Math.hypot(b.vx,b.vz)||1; this.damage(b.damage,{x:this.player.x-b.vx/n*8,z:this.player.z-b.vz/n*8},{at,shieldContact}); }
         else if(target?.defenceTurret)this.damageDefenseTurret(target,projectileDamage(b,at),{weapon:b.weapon,at,source:{x:b.originX??start.x,y:b.originY??start.y,z:b.originZ??start.z,companion:!!b.companion}});
@@ -1268,7 +1299,7 @@ export class ArenaGame {
         this.bullets.splice(i, 1);
       } else {
         b.x = end.x; b.y = end.y; b.z = end.z; b.life -= dt;
-        if (b.life <= 0 || b.x <= bulletMin || b.x >= bulletMax || b.z <= bulletMin || b.z >= bulletMax || (!terrain && b.y < 0)) this.bullets.splice(i, 1);
+        if (b.life <= 0 || b.x <= bulletMin || b.x >= bulletMax || b.z <= bulletMin || b.z >= bulletMax || (!terrain && b.y < 0)){if(b.phaseKnife&&b.x>bulletMin&&b.x<bulletMax&&b.z>bulletMin&&b.z<bulletMax)this.settleEclipse(end,b);this.bullets.splice(i,1);}
       }
     }
     if (this.wave > 0 && this.toSpawn === 0 && this.enemies.length === 0 && this.nextWave < 0 && this.state === 'playing') {
@@ -1279,7 +1310,7 @@ export class ArenaGame {
     }
   }
   snapshot() { return { fortressArena:!!this.fortressArena,turrets:this.turrets.map(t=>({...t,target:t.target&&{...t.target}})), equipment: this.equipment, state: this.state, player: { ...this.player }, wave: this.wave, maxLevel: MAX_LEVEL, endless:this.endless, score: this.score, kills: this.kills, time: this.time,
-    nano:nanoSnapshot(this),grapple:{...this.grapple,anchor:this.grapple.anchor&&{...this.grapple.anchor},velocity:{...this.grapple.velocity}},weaponIndex: this.weaponIndex, weapon: { ...this.weapon }, unlockedWeapons: this.unlockedWeapons.map(w => w.id),weaponOffers:this.weaponOffers.map(offer=>({...offer})), ammo: this.ammo[this.weaponIndex],
+    eclipse:{available:this.hasEclipseCore(),drop:this.eclipseDrop&&{...this.eclipseDrop}},nano:nanoSnapshot(this),grapple:{...this.grapple,anchor:this.grapple.anchor&&{...this.grapple.anchor},velocity:{...this.grapple.velocity}},weaponIndex: this.weaponIndex, weapon: { ...this.weapon }, unlockedWeapons: this.unlockedWeapons.map(w => w.id),weaponOffers:this.weaponOffers.map(offer=>({...offer})), ammo: this.ammo[this.weaponIndex],
     reloadRemaining: this.reloadRemaining, charge: this.charge, regenerating: this.regenerating, regenIn: Math.max(0, REGEN_DELAY - (this.time - this.lastDamage)),
     toSpawn: this.toSpawn, nextWave: this.nextWave, activePortals:this.activePortals.map(p=>({...p})), enemies: this.enemies.map(e => ({ ...e })), bullets: this.bullets.map(b => ({ ...b })),
     shield: this.player.shield || 0, shieldCapacity: this.shieldCapacity || 0, shieldDeployed:!!this.player.shieldDeployed,projectedShields:!!this.projectedShieldsEnabled, shieldCharging: !!this.shieldCharging, charges: this.charges, thrownCharges: (this.thrownCharges || []).map(c => ({ ...c })), lastHit: this.lastHit && { ...this.lastHit }, meleeAt: this.meleeAt,

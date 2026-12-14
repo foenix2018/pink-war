@@ -662,7 +662,6 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyX')meleeQueued=true;
  if(e.code==='KeyB')chargeQueued=true;
  if(e.code==='KeyC')crouchQueued=true;
- if(e.code==='KeyV')changeView();
  if(e.code==='KeyL')toggleLamp();
  if(e.code==='Space')firePressQueued=true;
  if(/^Digit[1-8]$/.test(e.code))game.selectWeapon(Number(e.code.slice(-1))-1);

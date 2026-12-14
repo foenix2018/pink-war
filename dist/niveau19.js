@@ -282,7 +282,7 @@ async function boot(){
   keys.add(e.code);if(e.repeat)return;
   if(e.code==='KeyF')interact();if(e.code==='KeyC')crouch=true;
   if(canFight()&&e.code==='KeyR')game.reload();if(canFight()&&e.code==='KeyE')game.cycleWeapon();
-  if(e.code==='KeyV')cameraMode();if(e.code==='KeyH'&&!paused)game.toggleProjectedShield();
+  if(e.code==='KeyH'&&!paused)game.toggleProjectedShield();
   if(e.code==='KeyB')chargeQueued=true;if(e.code==='KeyX')meleeQueued=true;
   if(e.code==='Space'||e.code==='KeyJ')jumpPressed=true;
  });
@@ -300,7 +300,7 @@ async function boot(){
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  document.addEventListener('visibilitychange',()=>{if(document.hidden)enemyFoley?.mute();});
  window.addEventListener('pagehide',e=>{if(!e.persisted)enemyFoley?.dispose();});
- $('restart').onclick=()=>begin(true);$('clean').onclick=cameraMode;$('use').onclick=interact;
+ $('restart').onclick=()=>begin(true);$('use').onclick=interact;
  $('pause-shield').onclick=()=>game.toggleProjectedShield();
  $('result').addEventListener('cancel',e=>e.preventDefault());
  function aimRay(){

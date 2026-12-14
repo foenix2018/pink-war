@@ -11,7 +11,7 @@ export function createHeroJump(model,solveChain,footFloor){
  const neutral=feet.map(f=>inverseRoot.clone().multiply(f.getWorldQuaternion(new T.Quaternion())));
  const start=feet.map(()=>({p:new T.Vector3(),q:new T.Quaternion(),reach:0})),pelvis={p:new T.Vector3(),q:new T.Quaternion()},restPelvis=new T.Vector3();
  const articulated=[...legs,...knees],captured=articulated.map(b=>b.quaternion.clone());
- let wasAirborne=false,lastVertical=0,age=0,landAge=Infinity,launched=false,lead=0,impact=0,entryWeight=0;
+ let wasAirborne=false,lastVertical=0,age=0,landAge=Infinity,launched=false,lead=0,impact=0,entryWeight=0,thrust=0;
  const state={phase:'grounded',airTime:0,landingTime:0,tuck:0,compression:0,weight:0,launches:0};
  function capture(){
   root.updateMatrixWorld(true);const inverse=root.getWorldQuaternion(new T.Quaternion()).invert();
@@ -29,8 +29,9 @@ export function createHeroJump(model,solveChain,footFloor){
    lead=Math.abs(start[0].p.z-start[1].p.z)>.025?Number(start[1].p.z<start[0].p.z):(state.launches-1)%2;
   }
   if(!airborne&&wasAirborne){capture();landAge=0;impact=clamp(-lastVertical/8,.15,1);}
+  thrust+=(Number(airborne&&!!flight.jetpack)-thrust)*(1-Math.exp(-dt*13));state.thrust=thrust;
   if(airborne){
-   age+=dt;state.phase=vy>1?'takeoff':vy<-.8?'descent':'apex';
+   age+=dt;state.phase=flight.jetpack?'powered':vy>1?'takeoff':vy<-.8?'descent':'apex';
    const fold=launched?smooth(age,.07,.25):0,prepare=smooth(-vy,.6,5.2);
    state.tuck=fold*(1-prepare);state.weight=T.MathUtils.lerp(entryWeight,1,smooth(age,0,.12));state.compression=0;
   }else{
@@ -67,12 +68,15 @@ export function createHeroJump(model,solveChain,footFloor){
     p.x+=travel.x*tuck*(leading?.07:-.035)*running;
     p.z+=tuck*(leading?-.12:.085)*follow+travel.z*tuck*(leading?.065:-.035)*running+.018*float;
     p.z+=push*(leading?-.015:.035);p.x=sign*Math.max(.085,sign*p.x);
-    const pitch=(-.19*push-tuck*(leading?.08:.20))*(1-prepare);
+    // Powered flight has a stable, slightly split stance instead of repeating
+    // locomotion. Stick direction biases the pose without rotating a gait cycle.
+    p.lerp(new T.Vector3(sign*.149,base+(leading?.17:.135),.088+(leading?-.025:.045)+travel.z*running*.055),thrust);
+    const pitch=T.MathUtils.lerp((-.19*push-tuck*(leading?.08:.20))*(1-prepare),.13,thrust);
     const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),pitch).multiply(neutral[i]);
     p.lerpVectors(start[i].p,p,settle);q.slerpQuaternions(start[i].q,q.clone(),settle);
     targets[i].p.copy(p);targets[i].q.copy(q);
    }
-   rotate(spine,(-.045*push-.13*tuck-.04*prepare+.02*Math.sin(age*5)*tuck)*state.weight,-travel.x*.025*state.weight);
+   rotate(spine,T.MathUtils.lerp(-.045*push-.13*tuck-.04*prepare+.02*Math.sin(age*5)*tuck,travel.z*.105*running,thrust)*state.weight,-travel.x*(.025+thrust*.095)*state.weight);
    rotate(body,.025*tuck*state.weight);
   }else{
    // The old contact planner used to hide this transition by retaining its

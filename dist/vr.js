@@ -6,7 +6,7 @@ import { clamp, segmentBox, segmentSphere, traceEnemyHit } from './game-logic.js
 import { portalIndicators } from './portal-indicator.js';
 import { createObjectiveGuide, objectiveIndicator } from './objective-guidance.js';
 import {routeControllerEdges} from './controller-journal.js';
-import { DesktopGamepadInput, desktopAxis, DESKTOP_BUTTONS, createHeldCross } from './desktop-input.js';
+import { DesktopGamepadInput, desktopAxis, DESKTOP_BUTTONS, createHeldCross, desktopActionPressed } from './desktop-input.js';
 import { syncTrackedHands } from './xr-hands.js';
 import { WEAPON_FRAME, weaponOptic } from './weapons.js';
 import { eyeAlignedSight, trackedBarrelRay } from './sight-line.js';
@@ -496,7 +496,7 @@ export class VRController {
         // Left middle-finger grip shoulders the optic; right grip is sprint.
         result.aim ||= tracked && pressed(pad.buttons[1]);
       }
-      const edge = (key, index, action = key) => { const id = `${source.handedness}:${key}`, down = pressed(pad.buttons[index]); if (down && !this.previous.get(id) && tracked) actions.add(action); this.previous.set(id, down); };
+      const edge = (key, index, action = key) => { const id = `${source.handedness}:${key}`, down = !xr&&key==='journal'?desktopActionPressed(pad,'journal'):pressed(pad.buttons[index]); if (down && !this.previous.get(id) && tracked) actions.add(action); this.previous.set(id, down); };
       if(xr&&source.handedness==='right'){result.jumpHeld ||= tracked&&pressed(pad.buttons[4]);edge('jump',4);edge('reload',5);}
       if(xr&&source.handedness==='left'){edge('pause',4);edge('next',5);}
       if(!xr&&main){result.jumpHeld ||= tracked&&pressed(pad.buttons[DESKTOP_BUTTONS.jump]);edge('reload',DESKTOP_BUTTONS.reload);edge('next',DESKTOP_BUTTONS.next);}

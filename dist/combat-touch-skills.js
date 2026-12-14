@@ -11,7 +11,7 @@ const SKILLS=[
  ['grenade','Grenade',hudIcon('grenade')],['shield','Bouclier',hudIcon('shield')],
 ];
 
-export function mountTouchSkills(doc,root,{grenade,charge}){
+export function mountTouchSkills(doc,root,{grenade,charge,eclipse=null}){
  const wrap=doc.createElement('div');wrap.className='pw-mobile-combat';
  wrap.innerHTML=`
   <button type="button" class="pw-mobile-skills-toggle" aria-label="Compétences" aria-expanded="false" aria-controls="pw-mobile-skills">${ICON.skills}</button>
@@ -19,11 +19,16 @@ export function mountTouchSkills(doc,root,{grenade,charge}){
     <div class="pw-mobile-skills-grid">${SKILLS.map(([key,label,icon])=>`
       <div class="pw-mobile-skill"><div data-pw-skill-slot="${key}">
         <button type="button" class="pw-mobile-locked" disabled aria-label="${label} indisponible">${icon}</button>
-      </div></div>`).join('')}</div>
+      </div></div>`).join('')}
+      <div class="pw-mobile-skill pw-mobile-eclipse-skill" hidden><div data-pw-skill-slot="eclipse">
+        <button type="button" class="pw-mobile-eclipse pw-glass" aria-label="Équiper ÉCLIPSE-01" aria-pressed="false" title="ÉCLIPSE-01">${eclipse?.icon??''}</button>
+      </div></div>
+    </div>
     <button type="button" class="pw-mobile-skills-close" aria-label="Fermer les compétences">${ICON.close}</button>
   </div>`;
  const [toggle,panel]=wrap.children,close=panel.querySelector('.pw-mobile-skills-close');
  const query=doc.defaultView.matchMedia?.('(pointer:coarse)');
+ const bladeSlot=panel.querySelector('.pw-mobile-eclipse-skill'),blade=bladeSlot.querySelector('button');
  const slot=key=>wrap.querySelector('[data-pw-skill-slot="'+key+'"]');
  const place=()=>{if(query?.matches){slot('grenade').append(grenade);root.dataset.touchSkills='true';}
   else {root.querySelector('.pw-hud-touch').append(grenade);delete root.dataset.touchSkills;setOpen(false);}};
@@ -37,15 +42,21 @@ export function mountTouchSkills(doc,root,{grenade,charge}){
  }
  function bind(button,action){let touched=-1e4;
   button.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.pointerType==='touch'&&e.isPrimary!==undefined&&e.button===0){touched=performance.now();e.preventDefault();action(false);}});
-  button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(e.detail===0||performance.now()-touched>700)action(e.detail===0);});
+  button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const keyboard=e.detail===0&&e.pointerType!=='touch'&&!e.sourceCapabilities?.firesTouchEvents;if(keyboard||performance.now()-touched>700)action(keyboard);});
  }
  bind(toggle,focus=>setOpen(!open,{focus}));bind(close,focus=>setOpen(false,{focus}));
+ bind(blade,focus=>{if(open&&!bladeSlot.hidden&&eclipse?.equip?.())setOpen(false,{focus});});
  charge.classList.add('pw-mobile-charge');
  charge.querySelector('svg').outerHTML=hudIcon('melee');
  wrap.hidden=true;root.append(wrap);place();
  query?.addEventListener?.('change',place);
- return {get open(){return open;},setOpen,update(visible){
-  const next=!!visible&&!!query?.matches;if(next!==shown){shown=next;wrap.hidden=!next;if(!next)setOpen(false);}
+ return {get open(){return open;},setOpen,update(visible,{eclipseAvailable=false,eclipseEquipped=false}={}){
+  const next=!!visible&&!!query?.matches;
+  if(next!==shown){shown=next;wrap.hidden=!next;if(!next)setOpen(false);}
+  const bladeVisible=next&&!!eclipse&&eclipseAvailable;
+  if(bladeSlot.hidden===bladeVisible){bladeSlot.hidden=!bladeVisible;wrap.dataset.eclipse=String(bladeVisible);}
+  const pressed=String(!!eclipseEquipped);
+  if(blade.getAttribute('aria-pressed')!==pressed)blade.setAttribute('aria-pressed',pressed);
  },dispose(){query?.removeEventListener?.('change',place);wrap.remove();}};
 }
 

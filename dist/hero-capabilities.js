@@ -11,6 +11,7 @@ export const HERO_CAPABILITIES=Object.freeze({
 });
 // Flags every model.animate() call must carry (the body pose, the pack flames and its fuel gauge read them).
 export const heroFlightFlags=player=>({
+  airborne:player.grounded===false||!!player.jetpackActive,verticalSpeed:player.verticalSpeed??0,
   slide:!!player.sliding,jetpack:!!player.jetpackActive,jetpackFuel:player.grounded?1:jetpackFuel(player),
   ...(typeof player.doubleJumpEnabled==='boolean'?{jetpackStage:player.jetpackEnabled?3:player.doubleJumpEnabled?2:1}:{}),
   ...(player.nps03Pulse>0&&!player.grounded?{pneumaticPulse:player.nps03Pulse/NPS03_PULSE_DURATION}:{}),

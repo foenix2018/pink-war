@@ -45,7 +45,7 @@ import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,playPortalLaser} from './portal-laser-audio.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
-import {createCampaignReplayCompanions} from './campaign-replay-companions.js?v=replay-pair-1';
+import {createCampaignReplayCompanions} from './campaign-replay-companions.js?v=foundry-single-replay-1';
 import {createAmbience} from './ambience.js';
 import {createFireBuffer} from './fire-input.js';
 import {createCompanionSkills} from './companion-skills.js';
@@ -208,7 +208,7 @@ function setupPlayer(){
  camera.add(weapon);weapon.position.set(.19,-.24,-.56);
  attachViewmodelLight(camera,{rim:characterId==='lylu'?0x5fb0ff:0xff6fb8});
  combatEffects=createCampaignCombatEffects(T,scene,characterId);
- companion=createCampaignReplayCompanions(T,scene,characterId);
+ companion=createCampaignReplayCompanions(T,scene,characterId,{allowReplayPair:false});
  companionSkills=createCompanionSkills({characterId,mission:6,mode:'campaign'});
  skillMenu=createCompanionMenu({getStatus:()=>companionSkills.snapshot(game),onUse:id=>companionSkills.use(id,{game,...aimRay()}),
   onChange(open){heldFire=false;keys.clear();fireInput.reset();touchControls?.reset();if(open)document.exitPointerLock?.();}});
@@ -597,7 +597,6 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyX')meleeQueued=true;
  if(e.code==='KeyB')chargeQueued=true;
  if(e.code==='KeyC')crouchQueued=true;
- if(e.code==='KeyV')changeView();
  if(e.code==='KeyL')toggleLamp();
  if(e.code==='Space')firePressQueued=true;
  if(/^Digit[1-8]$/.test(e.code))game.selectWeapon(Number(e.code.slice(-1))-1);

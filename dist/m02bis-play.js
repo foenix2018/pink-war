@@ -273,7 +273,6 @@ pauseDialog?.addEventListener('cancel',e=>{e.preventDefault();toggleM02Pause();}
 window.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!combatHud?.isOpen){if(!pauseDialog?.open)toggleM02Pause();return;}
  if(pauseDialog?.open)return;
- if(e.code==='KeyV'&&!e.repeat&&!dialog.open){changeView(screenView==='fps'?'third':'fps');return;}
  if(!dialog.open&&ready&&!combatFailed&&!xr?.active&&/^(KeyJ|Space|KeyC)$/.test(e.code)){
   if(!e.repeat){if(e.code==='KeyC')crouchToggle=true;else jumpPressed=true;}
   keys.add(e.code);e.preventDefault();return;
@@ -717,7 +716,7 @@ async function boot(){
  }
  const held=(...k)=>Number(k.some(x=>keys.has(x)));
  function pollPad(dt){
-  let device;try{device=Array.from(navigator.getGamepads?.()||[]).find(g=>g?.connected&&g.axes?.length>=4&&g.buttons?.length>=16);}catch{}
+  let device;try{device=Array.from(navigator.getGamepads?.()||[]).find(g=>g?.connected&&g.axes?.length>=4);}catch{}
   const openDialog=pauseDialog?.open?pauseDialog:failureUI?.open?failureUI:dialog;
   const controls=padInput.poll(device,{menu:openDialog.open,hidden:document.hidden,dt});
   if(controls.pause){toggleM02Pause();return {...controls,fire:false,jump:false,jumpPressed:false};}
@@ -732,7 +731,8 @@ async function boot(){
    if(controls.action&&openDialog.contains(document.activeElement)&&document.activeElement.matches('button,a[href]'))document.activeElement.click();
   }else{
    if(controls.action&&!action.hidden)interact();
-   if(controls.reload&&!combatFailed&&!dialog.open)hudGame()?.reload();
+   if(controls.weaponNext)hudAction('next');
+   else if(controls.reload&&!combatFailed&&!dialog.open)hudGame()?.reload();
    if(!combatFailed&&!dialog.open){
     p.yaw-=controls.look.x*2.7*dt;p.pitch=T.MathUtils.clamp(p.pitch-controls.look.z*2.15*dt,-1.30,1.30);
    }

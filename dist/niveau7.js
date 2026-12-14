@@ -10,7 +10,7 @@ import {createAcoustics,mix as acousticMix,acousticFlags} from './m07-acoustics.
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
-import {POOL,waterY} from './foret.js?v=cretes-1';
+import {POOL,waterY} from './foret.js?v=m07-blender-1';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
@@ -54,7 +54,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m07-layout.js';
-import {createM07Art} from './m07-art.js?v=cretes-1';
+import {createM07Art} from './m07-art.js?v=m07-blender-1';
 import {createM07Mission} from './m07-mission.js?v=rondes-3';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=nox-radio-1';
 
@@ -589,7 +589,6 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyX')meleeQueued=true;
  if(e.code==='KeyB')chargeQueued=true;
  if(e.code==='KeyC')crouchQueued=true;
- if(e.code==='KeyV')changeView();
  if(e.code==='KeyL')toggleLamp();
  if(e.code==='Space')firePressQueued=true;
  if(/^Digit[1-8]$/.test(e.code))game.selectWeapon(Number(e.code.slice(-1))-1);

@@ -1,3 +1,4 @@
+import { TREE_FOOT_RADIUS } from './m07-living-canopy.js';
 import {authoredRound} from './authored-patrol.js';
 import {m07PerimeterShots} from './mid-campaign-cover-shapes.js';
 import {MEDICAL_ARCHIVE,MEDICAL_CASES,archiveSolids} from './m07-medical-bay-spec.js';
@@ -8,7 +9,7 @@ import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // (relief, plancher de la grotte, gué), les collisions (falaise, parois de la grotte, ruines, bâtiments, troncs et
 // rochers du parcours), les rencontres d'ORDRE (d'après le budget de m07-story.js), les étapes, les interactions.
 // Mètres ; yaw comme sur les autres pages three.js (0 regarde vers −z).
-import { terrainHeight, groundHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=cretes-1';
+import { terrainHeight, groundHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=m07-blender-1';
 
 export const LEVEL_ID = 'memoires-locales';
 export const START = Object.freeze({ x: -84, z: 94, yaw: 0 });
@@ -82,7 +83,7 @@ function built() {
 function vegetation() {
   const w = scatter(42), near = (x, z) => z > CLIFF_Z && [...PATH, ...PATH_EAST].some(([px, pz]) => Math.hypot(x - px, z - pz) < 26);   // not on the plateau, above the cave
   const out = [];
-  for (const t of w.trees) if (near(t.x, t.z)) out.push(box('trunk', t.x, t.z, .4 * t.s + .15, .4 * t.s + .15, 6, { surface: 'wood', cover: true }));
+  for (const t of w.trees) if (near(t.x, t.z)) out.push(box('trunk', t.x, t.z, TREE_FOOT_RADIUS * t.s + .15, TREE_FOOT_RADIUS * t.s + .15, 6, { surface: 'wood', cover: true }));
   for (const r of w.rocks) if (!r.step && r.s > .8 && near(r.x, r.z)) out.push(box('rock', r.x, r.z, .7 * r.s, .7 * r.s, 1.1 * r.s, { surface: 'rock', cover: true }));
   return out;
 }

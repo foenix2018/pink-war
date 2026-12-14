@@ -82,7 +82,7 @@ export class RoomGame extends ArenaGame {
     this.enemies.push(e);this.toSpawn--;this.spawned++;this.event('spawn',{id:e.id,x:e.x,y:e.elevation+e.aimHeight,z:e.z});return true;
   }
   updateBlade(segment,dt,guard=false,head=this.head){
-    this.bladeGuard=guard;if(!this.weapon.melee||!this.running||!this.room.hasFloor()||!segment||segment.extension<.95){this.bladePrevious=null;this.bladeSpeed=0;return;}
+    this.bladeGuard=guard;if(!this.weapon.melee||!this.hasEclipseCore()||!this.running||!this.room.hasFloor()||!segment||segment.extension<.95){this.bladePrevious=null;this.bladeSpeed=0;return;}
     this.bladeEye={...head};const previous=this.bladePrevious;
     this.bladeSpeed=previous&&dt>0?Math.min(12,Math.hypot(segment.tip.x-previous.tip.x-this.playerVelocity.x*dt,segment.tip.y-previous.tip.y-this.playerVelocity.y*dt,segment.tip.z-previous.tip.z-this.playerVelocity.z*dt)/dt):0;
     if(!this.blocked(head,segment.base)&&(this.bladeSpeed>.65||this.bladePhase<1)){
@@ -107,7 +107,7 @@ export class RoomGame extends ArenaGame {
     if(this.roomPhase==='scan'&&!this.activePortals.length&&this.wave>0&&this.nextWave<0&&Math.floor(this.time)!==Math.floor(this.time-dt)){if(this.openRoomPortals())this.activateWave();}
     if(this.nextWave>=0){this.nextWave-=dt;this.roomPhase='between';if(this.nextWave<=0)this.beginWave();}
     if(this.toSpawn>0){this.spawnTimer-=dt;if(this.spawnTimer<=0&&this.enemies.length<this.maxActive)this.spawnTimer=this.spawnEnemy()?Math.max(.7,2-this.wave*.055):.7;}
-    this.moveEnemies(dt);this.moveBullets(dt);
+    this.moveEnemies(dt);this.moveBullets(dt);if(this.eclipseDrop)this.recoverEclipse();
     if(this.roomPhase==='wave'&&!this.toSpawn&&!this.enemies.length&&this.state==='playing'){
       if(this.wave===MAX_LEVEL){this.state='won';this.roomPhase='won';this.event('won');}
       else{this.nextWave=6;this.roomPhase='between';this.event('wave-clear',{wave:this.wave});}
@@ -191,10 +191,10 @@ export class RoomGame extends ArenaGame {
       if(b.hostile&&playerHit!==null&&playerHit<nearest&&exposedImpact(this,a,end,playerHit,playerBody)){nearest=playerHit;target=this.player;}
       if(!b.hostile)for(const e of this.enemies){const hit=traceEnemyHit(a,end,e);if(hit&&hit.t<nearest&&exposedImpact(this,a,end,hit.t,enemySightPoint(e))){nearest=hit.t;target=e;zone=hit.zone;multiplier=hit.multiplier;}}
       if(nearest<=1){const at=mix(a,end,nearest);this.event('impact',{...at,bulletId:b.id,weapon:b.weapon,discharge:b.discharge,form:b.form,reflected:b.reflected,launcher:b.grenade,trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:a,color:b.color,hostile:b.hostile,enemy:!!target,splash:b.splash||0,power:b.power||1,surface:target?'robot':wall?.surface||'concrete',normal:wall?.normal||{x:0,y:1,z:0}});
-        if(b.phaseKnife)eclipseImpact(this,target,zone,at);else if(target===this.player)this.damage(b.damage);else if(target)this.damageEnemy(target,projectileDamage(b,at)*reco1ProjectileScale(target,zone),at,zone,multiplier);
+        if(b.phaseKnife){eclipseImpact(this,target,zone,at);this.settleEclipse(at,b);}else if(target===this.player)this.damage(b.damage);else if(target)this.damageEnemy(target,projectileDamage(b,at)*reco1ProjectileScale(target,zone),at,zone,multiplier);
         if(!b.hostile&&b.splash>0)for(const e of [...this.enemies])if(e!==target){const c={x:e.x,y:e.elevation+e.aimHeight,z:e.z},d=Math.hypot(c.x-at.x,c.y-at.y,c.z-at.z);if(d<b.splash&&!this.blocked(a,c))this.damageEnemy(e,b.damage*(1-d/b.splash*.65),c);}
         this.bullets.splice(i,1);
-      }else{Object.assign(b,end);b.life-=dt;if(b.life<=0)this.bullets.splice(i,1);}
+      }else{Object.assign(b,end);b.life-=dt;if(b.life<=0){if(b.phaseKnife)this.settleEclipse(end,b);this.bullets.splice(i,1);}}
     }
   }
   snapshot(){return {...super.snapshot(),roomPhase:this.roomPhase,maxActive:this.maxActive,pendingOffers:[...this.pendingOffers],physicalHead:{...this.head}};}

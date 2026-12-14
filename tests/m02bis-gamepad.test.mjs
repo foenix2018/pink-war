@@ -33,3 +33,14 @@ test('Cross jump is held with a distinct edge; R3 crouches only once',()=>{
  assert.equal(input.poll(p,{menu:true}).jump,false);
  set(p,0,false);set(p,11,false);assert.equal(input.poll(p).jump,false);
 });
+
+test('Triangle cycles a carried weapon in play, never while navigating a dialog',()=>{
+ const input=createM02bisPad(),p=pad();input.poll(p);
+ set(p,3);
+ assert.equal(input.poll(p).weaponNext,true);
+ assert.equal(input.poll(p).weaponNext,false);
+ set(p,3,false);input.poll(p,{menu:true});
+ set(p,3);
+ assert.equal(input.poll(p,{menu:true}).weaponNext,false);
+ assert.equal(input.poll(p).weaponNext,false,'holding Triangle while closing a dialog must not switch weapons');
+});

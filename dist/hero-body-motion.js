@@ -37,14 +37,15 @@ export function createHeroBodyMotion(model,options={}){
   }
 
   function update(time,moving,recoil,dt,flight,{aiming=false,beforeJump=null,freeLeft=false}={}){
+      if(flight.jetpack&&!flight.airborne)flight={...flight,airborne:true};
       const motionState=locomotion.sample(moving,dt,flight,this._lastRootPosition);this._lastRootPosition=root.position.clone();this.locomotion=motionState;
       this.jumpPose=jump.sample(dt,flight);
       const speed=motionState.speed,travelling=moving&&speed>.08,forward=Math.abs(motionState.travelDirection.x)<.85&&!motionState.backward;
       this._runMode=!flight.crouched&&forward&&(!!flight.sprint||speed>(this._runMode?3.2:3.8));
       const run=this._runMode,motion=travelling&&!flight.airborne?(run?'run':aiming?'walkRifle':'walk'):aiming?'rifle':'idle';this.nativeMotion=motion;
       const gaitCycle=locomotion.advanceGait(motion,dt,flight);this.nativeMotion=gaitCycle.motion;
-      actor.animateNative(time,dt,motion,1,gaitCycle);
-      low+=(Number(!!flight?.crouched)-low)*(1-Math.exp(-dt*8));this._low=low;gait+=(Number(travelling)-gait)*(1-Math.exp(-dt*9));this._gaitWeight=gait;
+      actor.animateNative(time,dt,motion,1,flight.jetpack?{...gaitCycle,lockFlight:true}:gaitCycle);
+      low+=(Number(!!flight?.crouched)-low)*(1-Math.exp(-dt*8));this._low=low;gait+=(Number(travelling&&!flight.airborne)-gait)*(1-Math.exp(-dt*9));this._gaitWeight=gait;
       if(!flight.airborne){
         root.updateMatrixWorld(true);
         // The legacy skin is now a measurement-only source outside the scene.
@@ -61,8 +62,8 @@ export function createHeroBodyMotion(model,options={}){
       body.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),recoilBody*.025));
       if(lower>.001&&!flight?.airborne)for(let i=0;i<2;i++){solveLegChain(legs[i],knees[i],feet[i],footTargets[i],root.localToWorld(new T.Vector3(i===0?-.12:.12,.55,-.55)));feet[i].quaternion.copy(feet[i].parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(footQuats[i]));}
       locomotion.pose(dt,flight);locomotion.plant(dt,flight);
-      slideAmount+=(Number(!!flight.slide)-slideAmount)*(1-Math.exp(-dt*(flight.slide?16:10)));this._slide=slideAmount;
-      if(slideAmount>.01)applySlidePose(slideAmount);
+      slideAmount+=(Number(!!flight.slide&&!flight.airborne)-slideAmount)*(1-Math.exp(-dt*(flight.slide?16:10)));this._slide=slideAmount;
+      if(slideAmount>.01&&!flight.airborne)applySlidePose(slideAmount);
       beforeJump?.(gaitCycle);
       jump.pose(flight,motionState,freeLeft);
     return motionState;

@@ -1,3 +1,4 @@
+import {ECLIPSE_SLOT} from './eclipse-knife.js';
 import {appendMissionQuality} from './mission-quality.js';
 import {normalizeFitness} from './hideout-fitness.js';
 import {readNanoProfile,nanoMagazineCapacity,NANO_RECIPES,recordMaintenanceWear} from './nano-forge.js';
@@ -41,7 +42,7 @@ const heroOf=id=>id==='lylu'?'lylu':'ghju';
 const chapter=n=>Number.isInteger(Number(n))&&CHAPTER_ROUTES[Number(n)]?Number(n):1;
 const validIndex=i=>Number.isInteger(i)&&i>=0&&i<=10;
 export const missionSidearm=hero=>hero==='lylu'?0:7;
-export const isDorsalWeapon=index=>validIndex(index)&&index!==0&&index!==7;
+export const isDorsalWeapon=index=>validIndex(index)&&index!==0&&index!==7&&index!==ECLIPSE_SLOT;
 // Revision 2 (December 2026): the refuge no longer packs a long gun by default. Until then a fresh profile silently
 // carried the VORTEX AR-7 on the back; that default is dropped once from older saves. A long gun chosen afterwards
 // (armory, or picked up in the field) is saved under the current revision and kept.
@@ -49,7 +50,7 @@ export const LOADOUT_REVISION=2;
 const LEGACY_DEFAULT_DORSAL=8;
 export function missionWeaponSlots(hero,value,allows=validIndex){
  const dorsal=Array.isArray(value)?value.find(index=>isDorsalWeapon(index)&&allows(index)):null;
- return dorsal==null?[missionSidearm(hero)]:[missionSidearm(hero),dorsal];
+ return dorsal==null?[missionSidearm(hero),ECLIPSE_SLOT]:[missionSidearm(hero),dorsal,ECLIPSE_SLOT];
 }
 function restoreWeaponSlots(hero,slots,held){
  const legacyDorsals=Array.isArray(slots)&&slots.filter(isDorsalWeapon).length>1;

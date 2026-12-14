@@ -1,4 +1,7 @@
 // ÉCLIPSE-01 is a fictional single-target phase disruption, not damage.
+export const ECLIPSE_SLOT=5;
+export const ECLIPSE_LAB_COST=100;
+export const ECLIPSE_PICKUP_RADIUS=.95;
 export const ECLIPSE=Object.freeze({name:'ÉCLIPSE-01',legacySlot:'aurora',range:16,speed:22,stun:3,recharge:8,close:1.26});
 export function eclipseProjectile(id,origin,direction,elevation=0){
  if(!origin||!direction||![origin.x,origin.y,origin.z,direction.x,direction.y,direction.z].every(Number.isFinite))return null;

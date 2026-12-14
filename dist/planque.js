@@ -1,3 +1,4 @@
+import {mountWorkshopEclipse,workshopEclipseOffer} from './workshop-eclipse.js';
 import {restoreHudContrast} from './hud-appearance.js';
 import {workshopBenchPoint} from './aegis-workshop-placement.js';
 import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
@@ -27,7 +28,7 @@ import {AEGIS_MEDIA_AREA,AEGIS_ROBOT_AREA,loungeTVMenu,robotWorkshopMenu} from '
 import {createAmbience} from './ambience.js';
 import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=refuge-versant-v1';
 import {createRefugeReverb} from './aegis-refuge-reverb.js?v=refuge-versant-v1';
-import {readNanoProfile,equipNanoSuit,setRefugeSuitWorn,fitNanoModule,nanoRecipes,nanoMagazineCapacity,saveNanoProfile} from './nano-forge.js';
+import {readNanoProfile,equipNanoSuit,setRefugeSuitWorn,fitNanoModule,nanoRecipes,nanoMagazineCapacity,saveNanoProfile,rebuildEclipseAtLab} from './nano-forge.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
@@ -548,8 +549,9 @@ function mountRefugeWorkshop(content,focus){
    },profile:createGameTerminalProfile(game,characterId),onClose:closePanel,onChange:sync,
    sound:kind=>{unlockRefugeAudio();playTerminalBeep(refugeContext,kind);},
    extraFamilies:[{id:'forge',label:'FORGE',code:'05',mount(parent){
-    const forge=createNanoForgePanel({parent,getGame,showParts:false,onRefresh:()=>{sync();terminal.refresh();}});
-    forge.refresh();return forge;
+    const eclipse=mountWorkshopEclipse(parent,getGame,()=>{sync();forge.refresh();terminal.refresh();});
+    const forge=createNanoForgePanel({parent,getGame,showParts:false,onRefresh:()=>{sync();eclipse.refresh();terminal.refresh();}});
+    forge.refresh();return {dispose(){eclipse.dispose();forge.dispose();}};
    }}],
    view:{show:item=>ensureView()?.show(item),resize:(w,h)=>view?.resize(w,h),render:dt=>view?.render(dt),project:()=>view?.project()||[],
     rotate:(x,y)=>view?.rotate(x,y),zoom:k=>view?.zoom(k),reset:()=>view?.reset(),compact:on=>view?.compact(on)}});
@@ -1211,6 +1213,7 @@ function vrContext(){
    onFamily:kind=>{workshopFamily=kind;vrWorkshopSlot=null;vr.menu.refresh(stationMenu('workshop',vrContext()));},
    onSlot:slot=>{vrWorkshopSlot=slot;vr.menu.refresh(stationMenu('workshop',vrContext()));},
    onFit:(kind,id,slot)=>{if(!fitNanoModule(game,kind,id,slot))return;art.workshop.select(kind,id,game.nano.profile.balance);art.workshop.pulse();saveCurrent();message('Module installé.');vrRefresh();},
+   eclipse:{...workshopEclipseOffer(game),onSelect:()=>{const ok=rebuildEclipseAtLab(game);if(ok){saveCurrent();art.workshop.pulse();}message(ok?'Lame ÉCLIPSE-01 recréée.':'Fabrication annulée. Aucun nano dépensé.',4);vrRefresh();}},
    repair:{...equipmentRepairOffer(game,characterId),onSelect:()=>{const r=repairAllEquipment(game,characterId);if(r.ok){art.workshop.pulse();saveCurrent();}message(r.message,r.ok?4:6);vrRefresh();}}
   }),
   actions:{

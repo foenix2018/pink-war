@@ -529,12 +529,12 @@ export function createLegacySoldier(kit, createGun, profileInfo) {
       const forward=-(vx*Math.sin(yaw)+vz*Math.cos(yaw)),lateral=vx*Math.cos(yaw)-vz*Math.sin(yaw);
       // RLH firefighter-motion V692 uses grounded stance/swing phases, pelvis counter-rotation
       // and stable IK grips. Adapt that kinematic model to Pink War's lightweight joint hierarchy.
-      const speed=Math.hypot(vx,vz), airborne=!!flight?.airborne, rising=(flight?.verticalSpeed||0)>0;
+      const speed=Math.hypot(vx,vz), airborne=!!(flight?.airborne||flight?.jetpack), rising=(flight?.verticalSpeed||0)>0;
       const crouched=!!flight?.crouched,aiming=!!flight?.firing||trigger>.1||!!flight?.aim;
       const run=!crouched&&(!!flight?.sprint||speed>8);
       const targetWeight=moving&&!airborne?Math.min(1,speed/(crouched?2.6:4.5)):0;
       this._gaitWeight=(this._gaitWeight??0)+(targetWeight-(this._gaitWeight??0))*Math.min(1,elapsed*9);
-      const step=this._gaitWeight;
+      const step=airborne?0:this._gaitWeight;
       if(this._gaitPhase===undefined)this._gaitPhase=0;
       const strideLength=crouched?.16:run?.42:.29;
       const cycleRate=Math.max(.01,speed)/Math.max(.15,strideLength);
@@ -568,8 +568,8 @@ export function createLegacySoldier(kit, createGun, profileInfo) {
         hips.position.y=.92;
         hips.rotation.x=rising?-.07:.08;
         spine.rotation.x=rising?-.09:.04;
-        resolveLeg(0,ankleRest+.23,-.13,-.12);
-        resolveLeg(1,ankleRest+.19,.06,-.05);
+        resolveLeg(0,ankleRest+(flight.jetpack?.17:.23),flight.jetpack?.06:-.13,-.12);
+        resolveLeg(1,ankleRest+(flight.jetpack?.135:.19),flight.jetpack?.13:.06,-.05);
       } else {
         const relaxedStagger=(1-step)*(1-low)*(ready?0:.032);
         resolveLeg(0,ankleRest+l.y,l.z-relaxedStagger,l.roll*step);

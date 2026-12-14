@@ -21,15 +21,20 @@ test('Blender station separates masonry, pavement, paint, metal and interior fin
  const binding=attachM01bisMaterials(T,scene,{low:true,loader:{loadAsync(url){requested.push(url);return Promise.resolve(new T.Texture());}}});
  await binding.ready;
  assert.equal(binding.stats().bound,9);
- assert.equal(requested.length,27);
+ assert.equal(requested.length,25);
  scene.traverse(o=>{if(!o.isMesh)return;
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
    const f=m01bisSurfaceFamily(m.name);if(!M01BIS_MATERIAL_PROFILES[f]?.maps)return;
    assert.ok(o.geometry.getAttribute("uv")?.count>0,m.name);
    if(f==="brick"){const a=o.geometry.getAttribute("uv");assert.ok(Array.from(a.array).some(v=>Math.abs(v)>4),"UV conservées en mètres");}
    assert.equal(m.map?.colorSpace,T.SRGBColorSpace);
-   assert.equal(m.normalMap?.colorSpace,T.NoColorSpace);
-   assert.equal(m.roughnessMap?.colorSpace,T.NoColorSpace);
+   if(f==='road'){
+    assert.equal(m.normalMap,null);assert.equal(m.roughnessMap,null);
+    assert.equal(m.map.repeat.x,.12);assert.equal(m.map.repeat.y,.12);
+   }else{
+    assert.equal(m.normalMap?.colorSpace,T.NoColorSpace);
+    assert.equal(m.roughnessMap?.colorSpace,T.NoColorSpace);
+   }
    assert.ok(!m.map.flipY&&m.map.repeat.x>0);
   }
  });
@@ -54,4 +59,27 @@ test('hangar coatings reuse the steel maps without losing the safety yellow',asy
  assert.equal(yellow.map,steel.map);
  assert.equal(yellow.color.getHex(),0xf5c54d);
  assert.equal(steel.color.getHex(),0x989d9a);
+});
+
+test('the exact runway substrate binds only to asphalt, at runway scale and roughness',async()=>{
+ const root=new T.Group();
+ const road=new T.MeshStandardMaterial({name:'Asphalte humide · quartier',normalMap:new T.Texture(),roughnessMap:new T.Texture()});
+ const curb=new T.MeshStandardMaterial({name:'Béton gris · trottoir'});
+ for(const m of [road,curb])root.add(new T.Mesh(new T.PlaneGeometry(),m));
+ const requested=[];
+ const binding=attachM01bisMaterials(T,root,{loader:{async loadAsync(url){
+  requested.push(url);const t=new T.Texture();t.name=url.split('/').at(-1);return t;
+ }}});
+ await binding.ready;
+ assert.equal(road.map.name,'rlh-worn-asphalt-fine.webp');
+ assert.equal(road.normalMap,null);
+ assert.equal(road.roughnessMap,null);
+ assert.equal(road.roughness,.97);
+ assert.equal(road.map.repeat.x,.12);assert.equal(road.map.repeat.y,.12);
+ assert.equal(curb.map.name,'l9-concrete_wall_006_diff_512.jpg');
+ assert.equal(road.color.getHex(),0xffffff);
+ assert.equal(requested.length,4);
+ const webp=readFileSync(new URL('../dist/assets/urban/'+road.map.name,import.meta.url));
+ assert.equal(webp.toString('ascii',8,12),'WEBP');
+ assert.ok(webp.length<512*1024);
 });

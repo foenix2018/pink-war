@@ -82,3 +82,30 @@ test('pausing mid-air freezes the flight layer, all native bones and the cape ex
  for(let i=0;i<20;i++)m.animate(game.time,false,0,0,1,0,{airborne:true,verticalSpeed:0});
  assert.deepEqual(pose(),before);assert.equal(JSON.stringify(m.jumpPose),flight);assert.deepEqual(m.shadowUnit.cape.anchor.children[0].geometry.attributes.position.array,cloth);m.dispose();
 });
+
+test('NPS-03 sustained horizontal flight cannot keep locomotion clips or step contacts active',()=>{
+ const m=hero(),dt=1/60,p=new T.Vector3(),q=new T.Vector3();
+ try{
+  for(let i=0;i<60;i++){
+   m.root.position.z=-i*.075;
+   m.animate(i*dt,true,0,0,0,dt,{velocity:{x:0,z:-4.5},sprint:true});
+  }
+  assert.ok(m.actor.actions.run.getEffectiveWeight()>.6);
+  for(let i=0;i<50;i++){
+   m.root.position.set(i*.058,3,-4.5);
+   m.animate((i+60)*dt,true,0,0,0,dt,{velocity:{x:3.48,z:0},sprint:true,jetpack:true,verticalSpeed:0,airborne:i!==0});
+   assert.equal(m.jumpPose.phase,'powered');
+   assert.equal(m.actor.actions.run.getEffectiveWeight(),0);
+   assert.ok(m.locomotion.planted.every(v=>!v));
+   if(i===28)m.root.worldToLocal(m.feet[0].getWorldPosition(p));
+  }
+  m.root.worldToLocal(m.feet[0].getWorldPosition(q));
+  assert.ok(q.distanceTo(p)<.02,'settled flight does not cycle running feet');
+  for(let i=0;i<65;i++){
+   m.root.position.set(3.0,0,-4.5-i*.075);
+   m.animate((110+i)*dt,true,0,0,0,dt,{velocity:{x:0,z:-4.5},airborne:false,sprint:true});
+  }
+  assert.equal(m.jumpPose.phase,'grounded');
+  assert.ok(m.actor.actions.run.getEffectiveWeight()>.6,'run resumes after landing');
+ }finally{m.dispose();}
+});

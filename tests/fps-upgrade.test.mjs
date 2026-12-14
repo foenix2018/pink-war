@@ -45,3 +45,15 @@ test('the arena has three connected sectors with open spawn and bounded static g
 test('the full presentation is restricted to desktop quality; phone, headset and performance keep the direct render',()=>{
  assert.ok(gradePolicy({artQuality:'normal'}).enabled);for(const profile of [{phone:true},{headset:true},{compatible:true},{artQuality:'low'},{artQuality:'performance'}])assert.equal(gradePolicy(profile).enabled,false);
 });
+
+test('first-person run bob and running weapon pose are suppressed during horizontal flight',()=>{
+ const motion=createFPSMotion(),velocity={x:0,z:-7};
+ for(let i=0;i<60;i++)motion.update({time:i/60,dt:1/60,velocity,sprinting:true});
+ assert.ok(motion.state.sprint>.9);
+ for(let i=0;i<30;i++){
+  const pose=motion.update({time:(60+i)/60,dt:1/60,velocity,sprinting:true,grounded:false});
+  assert.equal(pose.sprint,0);assert.equal(Math.abs(pose.cameraY),0);assert.equal(Math.abs(pose.y),0);
+ }
+ const landed=motion.update({time:1.5,dt:1/60,velocity,sprinting:true});
+ assert.ok(landed.sprint>0);
+});

@@ -115,8 +115,8 @@ test('effet : la boule suit le projectile du moteur et éclate à son impact, sa
   fx.dispose();
 });
 
-test('commandes : bouton HUD, Y, clic molette, manette → ; casque : bouton ARC du poignet + gâchette gauche',()=>{
-  const c=read('arc-controls.js');assert.match(c,/id='pw-arc'/);assert.match(c,/KeyY/);assert.match(c,/buttons\[15\]/);assert.match(c,/button!==1/);
+test('commandes : bouton HUD, Y, clic molette, manette ↑ puis R1 ; casque : bouton ARC du poignet + gâchette gauche',()=>{
+  const c=read('arc-controls.js');assert.match(c,/id='pw-arc'/);assert.match(c,/KeyY/);assert.match(c,/Manette : ↑ puis R1/);assert.doesNotMatch(c,/buttons\[1[2-5]\]/);assert.match(read('controller-journal.js'),/up:g\.arcEnabled/);assert.match(c,/button!==1/);
   assert.match(read('armor-feedback.js'),/createArcFX/);
   assert.match(read('xr-shield-button.js'),/kind==='arc'/);
   for(const f of ['vr.js','mission-xr.js']){const s=read(f);assert.match(s,/kind:'arc'/,f);assert.match(s,/arcArmedXR/,f);assert.match(s,/triggerArc\(/,f);}

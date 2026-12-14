@@ -1,3 +1,4 @@
+import {RLH_RUNWAY_ALBEDO,RLH_RUNWAY_BASE,configureRunwayTexture,applyRunwaySurface} from './m01-rlh-runway.js';
 const bounds=Object.freeze({x:16.381,z:-97.709,w:36.638,d:21.598,y:.0033});
 export const WEST_ROAD_BOUNDS=bounds;
 export const WEST_ROAD_MATERIAL='Patine du béton fracassé · bitume mouillé';
@@ -32,7 +33,7 @@ export function attachWestRoad(T,parent,{low=false,loader:providedLoader}={}){
   rgb.set(surfaceColor(x,z),3*i);
  }
  p.setAttribute('color',new T.BufferAttribute(rgb,3));
- const mat=new T.MeshStandardMaterial({color:0x797470,roughness:.96,metalness:0,envMapIntensity:.12,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+ const mat=new T.MeshStandardMaterial({color:RLH_RUNWAY_BASE,roughness:.96,metalness:0,envMapIntensity:.12,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
  const road=new T.Mesh(p,mat);road.name='Enrobé à granulats de l’îlot';road.receiveShadow=true;root.add(road);
  if(typeof document!=='undefined'){
   const c=document.createElement('canvas'),s=low?.60:1;
@@ -68,18 +69,11 @@ export function attachWestRoad(T,parent,{low=false,loader:providedLoader}={}){
  const ready=Promise.resolve().then(async()=>{
   if(typeof document==='undefined')return false;
   const loader=providedLoader??new T.TextureLoader();
-  const maps=await Promise.all(['diff','normal','rough'].map(async type=>{
-   try{
-    const t=await loader.loadAsync(new URL('./assets/cc0/asphalt_03_'+type+'_512.jpg',import.meta.url).href);
-    t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=type==='diff'?T.SRGBColorSpace:T.NoColorSpace;
-    t.anisotropy=low?4:8;t.needsUpdate=true;return t;
-   }catch{return null;}
-  }));
-  const [diff,normal,rough]=maps;
-  if(diff){mat.map=diff;mat.color.setHex(0xc0c0c0);}
-  if(normal){mat.normalMap=normal;mat.normalScale.set(.67,.67);}
-  if(rough)mat.roughnessMap=rough;
-  mat.needsUpdate=true;return !!diff;
+  try{
+   const t=await loader.loadAsync(new URL('./assets/'+RLH_RUNWAY_ALBEDO,import.meta.url).href);
+   applyRunwaySurface(mat,configureRunwayTexture(T,t,1.53,{low}));
+   return true;
+  }catch{return false;}
  });
  // The Blender slab remains in place below the replaceable top finish and retains its vertical edge.
  function setEnabled(v){root.visible=v;}

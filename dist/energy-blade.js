@@ -1,3 +1,4 @@
+import {createEclipseSparks} from './eclipse-sparks.js';
 import * as T from './vendor/three.webgpu.min.js';
 export const BLADE_LENGTH=.31;
 export function createEnergyBlade(color=0xff80b2){
@@ -11,7 +12,7 @@ export function createEnergyBlade(color=0xff80b2){
   const core=new T.Mesh(lumen,coreMat),halo=new T.Mesh(blade,haloMat);
   haloMat.opacity=.82;haloMat.side=T.DoubleSide;
   core.scale.y=halo.scale.y=.001;core.position.y=halo.position.y=BLADE_LENGTH*.001/2;
-  root.add(core,halo);root.visible=false;
+  const sparks=createEclipseSparks(T,color);root.add(core,halo,sparks.root);root.visible=false;
   let progress=0,extension=0,lastTime=null;
   const base=new T.Vector3(),tip=new T.Vector3();
   // Only the main trigger powers the blade; release retracts over 180ms.
@@ -25,10 +26,10 @@ export function createEnergyBlade(color=0xff80b2){
     if(accent)haloMat.color.copy(accent);
     const length=Math.max(.001,extension);
     core.scale.y=halo.scale.y=length;core.position.y=halo.position.y=BLADE_LENGTH*length/2;
-    halo.scale.x=halo.scale.z=1+Math.sin(time*73)*.065;
+    halo.scale.x=halo.scale.z=1+Math.sin(time*73)*.065;sparks.update(time,extension,accent);
   },deployInstant(time){
     // A copied outgoing saber is already open at the start of holstering.
-    progress=1;extension=1;lastTime=time;root.visible=true;
+    progress=1;extension=1;lastTime=time;root.visible=true;sparks.update(time,1);
     core.scale.y=halo.scale.y=1;core.position.y=halo.position.y=BLADE_LENGTH/2;
   },reset(){
     progress=0;extension=0;lastTime=null;root.visible=false;
@@ -36,5 +37,5 @@ export function createEnergyBlade(color=0xff80b2){
   },get extension(){return extension;},segment(){
     root.updateWorldMatrix(true,false);root.localToWorld(base.set(0,0,0));root.localToWorld(tip.set(0,BLADE_LENGTH*extension,0));
     return {base:{x:base.x,y:base.y,z:base.z},tip:{x:tip.x,y:tip.y,z:tip.z},extension};
-  },dispose(){root.removeFromParent();core.geometry.dispose();halo.geometry.dispose();coreMat.dispose();haloMat.dispose();}};
+  },dispose(){sparks.dispose();root.removeFromParent();core.geometry.dispose();halo.geometry.dispose();coreMat.dispose();haloMat.dispose();}};
 }

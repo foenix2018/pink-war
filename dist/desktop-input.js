@@ -5,10 +5,14 @@ export const DESKTOP_BUTTONS = Object.freeze({ jump: 0, interact: 1, reload: 2, 
   aim: 6, fire: 7, pause: 9, sprint: 10, crouch: 11, up: 12, down: 13, left: 14, right: 15, journal:17 });
 export const desktopAxis = value => Number.isFinite(value) && Math.abs(value) > DESKTOP_DEADZONE ? Math.max(-1, Math.min(1, value)) : 0;
 export const desktopButtonPressed = button => !!button?.pressed || (Number.isFinite(button?.value) && button.value > .15);
+// WebKit may omit the physical touchpad click (WebKit #266293). Share/View is an
+// independent, unbound fallback; Home and touch contact never open the journal.
+export const desktopActionPressed = (pad,action) => desktopButtonPressed(pad?.buttons?.[DESKTOP_BUTTONS[action]]) ||
+ (action==='journal' && desktopButtonPressed(pad?.buttons?.[8]));
 export const readGamepadList = () => { try { return Array.from(globalThis.navigator?.getGamepads?.() || []); } catch { return []; } };
 const button = (value = 0, touched = false) => ({ value: Math.max(0, Math.min(1, value)), pressed: value > .15, touched: touched || value > 0 });
 const identity = pad => `${pad.index}:${pad.id}:${pad.sourceMapping || pad.mapping}`;
-const active = pad => pad.axes.slice(0, 4).some(value => desktopAxis(value) !== 0) || Array.from(pad.buttons).slice(0,16).some(desktopButtonPressed);
+const active = pad => pad.axes.slice(0, 4).some(value => desktopAxis(value) !== 0) || (Array.from(pad.buttons).slice(0,16).some(desktopButtonPressed) || desktopActionPressed(pad,'journal'));
 const knownDualShock4 = id => /\b054c\b.*\b(?:05c4|09cc|0ba0)\b/i.test(id) || /\bdualshock\s*4\b/i.test(id);
 
 // The macOS HID layout is shared by USB/Bluetooth DS4 revisions. Axis 3/4

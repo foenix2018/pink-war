@@ -300,7 +300,7 @@ function selectView(next,remember=true) {
   if(remember&&!vr?.active)savePreferredView(view);
   for (const button of document.querySelectorAll('[data-view]')) { const selected = button.dataset.view === view; button.classList.toggle('selected', selected); button.setAttribute('aria-pressed', String(selected)); }
   $('game-view-label').textContent = view === 'fps' ? 'VUE FPS' : 'VUE 3e PERSONNE';
-  $('view-button').title = view === 'fps' ? 'Passer en troisième personne (V)' : 'Passer en vue FPS (V)';
+  $('view-button').title = view === 'fps' ? 'Passer en troisième personne depuis Pause' : 'Passer en vue FPS depuis Pause';
   optionsViewControl?.refresh();pauseViewControl?.refresh();
   if(world&&game&&['playing','paused'].includes(phase))updateCamera();
 }
@@ -467,7 +467,6 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Escape') { if (phase === 'playing') { e.preventDefault(); pause(); } return; }
   if (phase !== 'playing') return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-  if (e.code === 'KeyV' && !e.repeat) selectView(view === 'fps' ? 'third' : 'fps');
   if (e.code === 'KeyR' && !e.repeat) game.reload();
   if (e.code === 'KeyE' && !e.repeat) game.cycleWeapon();
   if (e.code === 'KeyF' && !e.repeat) pickupQueued = true;

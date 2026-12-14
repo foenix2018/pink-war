@@ -709,7 +709,9 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
       g.userData.setFlash(false,time);return;
     }
     if(g.userData.index===6)models[6].userData.animate({time,kick,impulse,reloadProgress,reloading});
-    blade?.update(time,g.userData.index===5&&!!bladeHeld,mats.rose.color);
+    // In a live loadout the armed core stays open while equipped, including between inputs.
+    const eclipseArmed=weaponSpec?.melee===true?weaponSpec.phaseCore!==false:!!bladeHeld;
+    blade?.update(time,g.userData.index===5&&eclipseArmed,mats.rose.color);
     collar.visible=g.userData.index!==5&&!models[g.userData.index].userData.integratedEmitter;
     if(g.userData.index===5){heatRing.visible=false;flash.visible=false;return;}
     const accent = g.userData.index===9?iemTint:mats.rose?.color || new T.Color(0xff80b2);

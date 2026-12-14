@@ -16,7 +16,7 @@ export function campaignFinishedForCompanions(storage){
  }
  return false;
 }
-export function createCampaignReplayCompanions(T,scene,characterId='ghju',{storage}={}){
+export function createCampaignReplayCompanions(T,scene,characterId='ghju',{storage,allowReplayPair=true}={}){
  const primary=createAICompanion(T,scene,characterId);
  primary.root.visible=false;
  const unlock=campaignFinishedForCompanions(storage),secondaryDefensive=characterId==='lylu';
@@ -39,7 +39,7 @@ export function createCampaignReplayCompanions(T,scene,characterId='ghju',{stora
    assistance:args.active&&args.assistance!==false,
    torchEnabled:args.active&&args.torchEnabled!==false,
    communicationsEnabled:!!args.active});
-  if(partnerSphereVisible){if(side)side.root.visible=false;anchored=false;return;}
+  if(!allowReplayPair||partnerSphereVisible){if(side)side.root.visible=false;anchored=false;return;}
   if(!side)install();
   const time=Math.min(.05,Math.max(0,Number(dt)||0));age+=time;
   const {head,point}=replayCompanionHover(game.player,age,secondaryDefensive);

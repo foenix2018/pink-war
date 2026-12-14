@@ -188,10 +188,11 @@ export function createNanoWorkshopPanel({parent,getGame,initialFamily='laser',wo
 }
 
 // `repair` (facultatif) : remise à neuf de tout l’équipement, comme le terminal de maintenance de l’écran.
-export function nanoWorkshopVRMenu({game,family,slot,onFamily,onSlot,onFit,repair=null}){
+export function nanoWorkshopVRMenu({game,family,slot,onFamily,onSlot,onFit,repair=null,eclipse=null}){
  const p=game.nano.profile,choices=workshopSlots(game,family);
  const selected=choices.find(([key])=>key===slot)||choices.find(([key])=>key===(family==='suit'?p.equippedSuit:game.weaponIndex))||choices[0];
  const buttons=Object.entries(MODULE_FAMILIES).map(([key,{name}])=>({label:name,active:key===family,onSelect:()=>onFamily(key)}));
+ if(eclipse)buttons.unshift({label:'Recréer ÉCLIPSE-01 · '+eclipse.cost+' nanos',sub:eclipse.status,disabled:!eclipse.enabled,onSelect:eclipse.onSelect});
  if(repair)buttons.unshift({label:'Tout réparer',sub:repair.count?repair.count+' objet'+(repair.count>1?'s':'')+' · '+repair.cost+' NP':'Équipement à 100 %',disabled:!repair.count||!repair.affordable,onSelect:repair.onSelect});
  if(selected){
   const next=choices[(choices.indexOf(selected)+1)%choices.length];

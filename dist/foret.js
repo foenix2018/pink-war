@@ -1,3 +1,4 @@
+import {M07_MODELS,m07ModelAnchors,replaceM07Model} from './m07-blender-models.js';
 import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
 import {ridge07,rockRib} from './campaign-massif-sculpt.js?v=cretes-1';
@@ -21,7 +22,7 @@ import {createCivilCar} from './civil-vehicle-detail.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import { createCascadeWater } from './water-detail.js';
 import { createChapterHorizon } from './chapter-horizon.js?v=massifs-campagne-1';
-import { createM07SourceTreeGeometry } from './m07-source-trees.js';
+import { createM07Canopy,TREE_FOOT_RADIUS } from './m07-living-canopy.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {inertialMove,PLAYER_SPEEDS,TOUCH_SPEED_MULTIPLIER,touchAnalogSprint} from './locomotion.js';
 import {frameDelta} from './frame-timing.js';
@@ -199,20 +200,6 @@ function plantTexture(kind) {
         const x = 8 + r() * 112, top = 20 + r() * 70, bend = (r() - .5) * 22; g.strokeStyle = `rgb(${70 + r() * 50},${120 + r() * 50},${40 + r() * 25})`; g.lineWidth = 1.5 + r() * 1.5;
         g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x + bend * .3, (128 + top) / 2, x + bend, top); g.stroke();
       }
-    } else {
-      // Far tree impostor: conifer or broadleaf silhouette with shading.
-      const conifer = kind === 'imp-conifer';
-      g.fillStyle = '#4a3423'; g.fillRect(60, 96, 8, 32);
-      for (let i = 0; i < 900; i++) {
-        let x, y, inside;
-        do {
-          x = r() * w; y = r() * 112;
-          inside = conifer ? Math.abs(x - 64) < (y / 112) * 46 + 2 && y > 4 : Math.hypot((x - 64) / 54, (y - 52) / 50) < 1 - r() * .12;
-        } while (!inside);
-        const light = (1 - x / w) * .35 + (1 - y / 112) * .25;
-        g.fillStyle = conifer ? `rgb(${30 + light * 60},${68 + light * 80},${42 + light * 40})` : `rgb(${52 + light * 70},${92 + light * 90},${38 + light * 30})`;
-        g.beginPath(); g.arc(x, y, 3 + r() * 4, 0, TAU); g.fill();
-      }
     }
   }, { alpha: true });
 }
@@ -239,57 +226,11 @@ function lumpy(geometry, amount, seed) {
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + (noise(v.x * 2 + seed, v.y * 2 + v.z * 2) - .5) * amount + (r() - .5) * amount * .3; p.setXYZ(i, v.x * k, v.y * k, v.z * k); }
   geometry.computeVertexNormals(); return geometry;
 }
-// Trees. Every part is welded (indexed) before lighting so the normals are smooth: no faceted low-poly look. Trunks
-// taper and lean, conifer tiers droop with ragged skirts, broadleaf crowns are clusters of noisy leaf masses, darker in
-// their own shade and lighter where the sun hits the top.
-function bentTrunk(h, r0, r1, segs, seed, color) {
-  const g = weld(new T.CylinderGeometry(r1, r0, h, segs, 6, true).translate(0, h / 2, 0)), p = g.attributes.position, lean = (noise(seed, 3.1) - .5) * .5, v = new T.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i); const t = v.y / h, a = Math.atan2(v.z, v.x), bark = 1 + (noise(a * 3 + seed, v.y * 2.2) - .5) * .22;
-    p.setXYZ(i, v.x * bark + lean * t * t * h * .25, v.y, v.z * bark + lean * .4 * t * t * h * .25);
-  }
-  g.computeVertexNormals(); return paint(g, color, .25, seed);
-}
-function leafMass(radius, detail, seed, shade, light) {
-  const g = weld(new T.IcosahedronGeometry(radius, detail)), p = g.attributes.position, c = new Float32Array(p.count * 3), v = new T.Vector3(), k = new T.Color(), lo = new T.Color(shade), hi = new T.Color(light);
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i); const n = fbm(v.x * .9 + seed, v.y * .9 + v.z * .7), f = 1 + (n - .5) * .75 + (noise(v.x * 3.4 + seed, v.z * 3.4 + v.y * 3.4) - .5) * .2;
-    v.multiplyScalar(f); if (v.y < -radius * .3) v.y = -radius * .3 + (v.y + radius * .3) * .45; p.setXYZ(i, v.x, v.y, v.z);
-    k.copy(lo).lerp(hi, clamp(.5 + v.y / radius * .55, 0, 1) * (.75 + n * .35)); c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b;
-  }
-  g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
-}
-function conifer(lod) {
-  const parts = [bentTrunk(lod ? 4 : 5, .32, .12, lod ? 6 : 9, 3, 0x4b3424)];
-  const tiers = lod ? 4 : 7, seg = lod ? 8 : 13, shade = new T.Color(0x1d4029), tip = new T.Color(0x3f7a45), k = new T.Color();
-  for (let i = 0; i < tiers; i++) {
-    const t = i / tiers, rad = 2.7 * (1 - t * .78), hgt = lod ? 2.6 : 2.1, y = 1.9 + i * (lod ? 1.75 : 1.02);
-    const g = weld(new T.ConeGeometry(rad, hgt, seg, 3, true)), p = g.attributes.position, c = new Float32Array(p.count * 3), v = new T.Vector3();
-    for (let q = 0; q < p.count; q++) {
-      v.fromBufferAttribute(p, q); const a = Math.atan2(v.z, v.x), rim = clamp((-v.y / hgt) + .5, 0, 1);
-      // Branch tips: the skirt droops and is ragged, the radius waves around the tier.
-      const wave = 1 + (noise(a * 2.6 + i * 7, i) - .5) * .35 * rim, droop = rim * rim * (.25 + noise(a * 5 + i, 2) * .45);
-      p.setXYZ(q, v.x * wave, v.y - droop, v.z * wave);
-      k.copy(shade).lerp(tip, rim * .8 + (1 - t) * .1); c[q * 3] = k.r; c[q * 3 + 1] = k.g; c[q * 3 + 2] = k.b;
-    }
-    g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals(); parts.push(g.translate(0, y + hgt / 2, 0));
-  }
-  return merge(parts);
-}
-function broadleaf(lod) {
-  const parts = [bentTrunk(lod ? 3.6 : 4.2, .42, .2, lod ? 6 : 9, 5, 0x5a4330)];
-  if (!lod) for (const [a, l, tilt] of [[.6, 2.2, .75], [-.9, 1.9, .7], [2.3, 2, .8], [3.6, 1.6, .9]]) parts.push(paint(weld(new T.CylinderGeometry(.06, .16, l, 6).translate(0, l / 2, 0).rotateZ(tilt).rotateY(a).translate(0, 3.1, 0)), 0x5a4330, .2, 7));
-  for (const g of parts) if (!g.attributes.normal || g.index) g.computeVertexNormals();
-  // Crown: leaf masses spread on an ellipsoid around (0, 5.4, 0).
-  const masses = lod ? [[0, 5.4, 0, 2.3], [1.2, 4.7, .6, 1.5], [-1.1, 4.9, -.7, 1.6]] : [[0, 5.6, 0, 1.9], [1.5, 5, .5, 1.5], [-1.4, 5.1, -.6, 1.55], [.4, 4.6, 1.6, 1.35], [-.5, 4.5, -1.6, 1.3], [1.1, 6.4, -.9, 1.25], [-1, 6.5, .8, 1.2], [.1, 7.1, .1, 1.1], [2.1, 4.2, -.7, 1.05], [-2, 4.3, .9, 1]];
-  masses.forEach(([x, y, z, r], n) => parts.push(leafMass(r, lod ? 0 : 1, 20 + n * 3.7, 0x2a5424, 0x6a9e3c).translate(x, y, z)));
-  return merge(parts);
-}
 function withUV(parts) {
   const geos = parts.map(g => g.toNonIndexed()); let n = 0; for (const g of geos) n += g.attributes.position.count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
   for (const g of geos) { pos.set(g.attributes.position.array, o * 3); uv.set(g.attributes.uv.array, o * 2); const c = g.attributes.position.count; for (let i = 0; i < c; i++) nor.set([0, 1, 0], (o + i) * 3); o += c; }
-  // Plants and impostors are lit from above whatever side is seen: no dark back faces.
+  // Ground plants are lit from above whatever side is seen: no dark back faces.
   const out = new T.BufferGeometry(); out.setAttribute('position', new T.BufferAttribute(pos, 3)); out.setAttribute('normal', new T.BufferAttribute(nor, 3)); out.setAttribute('uv', new T.BufferAttribute(uv, 2)); out.computeBoundingSphere(); return out;
 }
 // Rocks: a welded (indexed) sphere so the normals are smooth, displaced by coherent noise, flattened, with a flat
@@ -335,7 +276,7 @@ function vegetation(scene, kind, instances, meshes, { near, mid, far, radius = 4
         if (!frustum.intersectsSphere(sphere)) continue;
         const level = d < nearD ? 0 : d < midD ? 1 : 2, mesh = meshes[level]; if (!mesh) continue;
         const i = counts[level]++; if (i >= mesh.instanceMatrix.count) continue;
-        q.setFromAxisAngle(up, level === 2 ? Math.atan2(cx - it.x, cz - it.z) : it.r);
+        q.setFromAxisAngle(up, it.r);
         // Small plants grow in over the last quarter of their radius instead of popping in.
         const grow = fade ? clamp((farD - d) / (farD * .25), 0, 1) : 1, sc = it.s * grow;
         m4.compose(p.set(it.x, it.y, it.z), q, s.set(sc * (it.sx || 1), sc, sc * (it.sz || 1))); mesh.setMatrixAt(i, m4);
@@ -508,6 +449,7 @@ function ruins(scene, colliders,quality) {
   block(12, 5.5, .8, mx, mz - 5); block(5, 3.2, .8, mx - 3.5, mz + 5); block(3, 6.2, .8, mx + 4.5, mz + 5);
   block(.8, 4.4, 10, mx - 6, mz); block(.8, 2.2, 6, mx + 6, mz - 2);
   block(3, .6, 2, mx + 2, mz + 1.5, null, .4,stone,true); block(1.6, 1.2, 1.4, mx - 2, mz + 2.5, null, .9,stone,true); block(2.2, .8, 1.2, mx + 8.5, mz + 7, null, .2,stone,true);
+  const wheelStart=group.children.length;
   // Mill wheel: twin timber rims, real radial spokes, paddles, iron hub and axle.
   // Keep the original radius and centre so the assembly stays at the mill wall.
   const wheelY=terrainHeight(mx-7,mz)+2,wx=mx-7.4,wz=mz+1;
@@ -521,6 +463,11 @@ function ruins(scene, colliders,quality) {
   for(let i=0;i<16;i++){const a=i*Math.PI/8;wheelPart(new T.BoxGeometry(.91,.18,.42),timber,wx,wheelY+Math.cos(a)*2.28,wz+Math.sin(a)*2.28,a);}
   wheelPart(new T.CylinderGeometry(.35,.35,1.12,12),iron,wx,wheelY,wz,0,0,Math.PI/2);
   wheelPart(new T.CylinderGeometry(.12,.12,2.0,12),iron,wx+.18,wheelY,wz,0,0,Math.PI/2);
+  const oldWheel=group.children.slice(wheelStart);
+  group.remove(...oldWheel);
+  const oldWheelGroup=new T.Group();oldWheelGroup.add(...mergeStatic(oldWheel));
+  const anchors=m07ModelAnchors(MILL,CENTRE,COURT,terrainHeight);
+  const wheel=replaceM07Model(T,scene,oldWheelGroup,M07_MODELS.wheel,anchors.wheel);
   // The aqueducts: one across the upper river near the waterfall (a span has fallen), one along the exfiltration route.
   for (const a of AQUEDUCTS) {
     const dx = a.x1 - a.x0, dz = a.z1 - a.z0, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, ry = -Math.atan2(dz, dx), span = L / a.piers;
@@ -551,6 +498,7 @@ function ruins(scene, colliders,quality) {
   for (const m of [...group.children]) if (m.geometry?.type === 'BoxGeometry' && m.scale.y > 0) { const cap = new T.Mesh(new T.BoxGeometry(m.geometry.parameters.width + .1, .12, m.geometry.parameters.depth + .1), moss); cap.position.copy(m.position); cap.position.y += m.geometry.parameters.height / 2; cap.rotation.copy(m.rotation); group.add(cap); }
   // One draw call per material instead of one per stone.
   const merged = mergeStatic([...group.children]); group.clear(); for (const m of merged) group.add(m);
+  group.userData.blenderReady=wheel.ready;
   return group;
 }
 // The Centre de la Cascade, the VEILLE team's medical antenna, swallowed by the forest; its extraction court to the
@@ -635,6 +583,7 @@ function medicalCentre(scene, colliders, quality='balanced') {
     const m=new T.Mesh(new T.CylinderGeometry(r1,r2,h,quality==='low'?8:16),mat);
     m.position.set(x,y,z);m.rotation.set(rx,0,rz);m.castShadow=true;parts.push(m);
   };
+  const tanksStart=parts.length;
   for(const [x,z] of [[40,-36],[45,-36]]){
     for(const dx of [-1,1])for(const dz of [-1,1]){
       slab(.16,2,.16,x+dx,z+dz,Y+7.8,metal,0,false);
@@ -654,6 +603,7 @@ function medicalCentre(scene, colliders, quality='balanced') {
     roofCylinder(.09,.09,2.0,x+1.2,Y+8.8,z,rust);
     roofCylinder(.13,.13,.065,x+1.2,Y+9.45,z,metal);
   }
+  const oldTanks=new T.Group();oldTanks.add(...mergeStatic(parts.splice(tanksStart)));
   // Reconcile the complementary mast and photovoltaic geometry from PR #71.
   const roofY=Y+8.3,segments=quality==='low'?10:18;
   const roofPart=(geometry,material,x,y,z,rx=0,ry=0,rz=0)=>{
@@ -729,6 +679,7 @@ function medicalCentre(scene, colliders, quality='balanced') {
   const fit=Math.min(1,2.2/(wreck.userData.vehicle.height||2.2));wreck.scale.setScalar(fit);
   wreck.position.set(64,YC-.1,26);wreck.rotation.y=.3;scene.add(wreck);
   colliders.push({x:64,z:26,hx:2.5*fit,hz:1.2*fit,ry:.3,top:YC-.1+wreck.userData.vehicle.height*fit});
+  const lightsStart=parts.length;
   // Floodlight poles at the corners of the court (dead).
   for(const [x,z] of [[31.5,30.5],[78.5,30.5],[78.5,-4.5]]){
     // Weathered tubular mast, bolted pedestal and two unpowered projector heads.
@@ -745,9 +696,13 @@ function medicalCentre(scene, colliders, quality='balanced') {
       lens.rotation.x=heading*.16;
     }
   }
+  const oldFloodlights=new T.Group();oldFloodlights.add(...mergeStatic(parts.splice(lightsStart)));
+  const anchors=m07ModelAnchors(MILL,CENTRE,COURT,terrainHeight);
+  const tank=replaceM07Model(T,scene,oldTanks,M07_MODELS.tank,anchors.tank);
+  const floodlight=replaceM07Model(T,scene,oldFloodlights,M07_MODELS.floodlight,anchors.floodlight);
   for (const m of mergeStatic(parts)) scene.add(m);
   const lights = glows.map(([x, y, z, c]) => { const m = new T.Mesh(new T.SphereGeometry(.12, 6, 4), new T.MeshBasicMaterial({ color: c, fog: false })); m.position.set(x, y, z); scene.add(m); return m; });
-  return { lights, pink, cyan };
+  return { lights, pink, cyan, blenderReady:Promise.all([tank.ready,floodlight.ready]) };
 }
 function cave(scene,quality='balanced',geology) {
   const low=quality==='low',stats={profile:0,grains:0,cableSupports:0,loaded:0,failed:0};
@@ -823,12 +778,13 @@ function cave(scene,quality='balanced',geology) {
     addSpan([CHAMBER.x+2.35,2.54,CHAMBER.z-2.58],[CHAMBER.x+2.35,3.12,CHAMBER.z-2.58],.026,metal);
     addSpan([CHAMBER.x+4.18,3.11,CHAMBER.z-2.58],[CHAMBER.x+4.18,4.07,CHAMBER.z-2.58],.025,metal);
   }
-  const relay=new T.Group(),relayModel=createFunctionalProp(T,'terminal',{w:.9,d:.5,h:1.6,low:true,M:{steel:new T.MeshStandardMaterial({color:0x75828b,roughness:.55,metalness:.65}),dark:new T.MeshStandardMaterial({color:0x223038}),cyan:new T.MeshBasicMaterial({color:0x3fd0ff})}});relayModel.position.y=-.8;relay.add(relayModel);
+  const relay=new T.Group(),relayModel=createFunctionalProp(T,'terminal',{w:.9,d:.5,h:1.6,low:true,M:{steel:new T.MeshStandardMaterial({color:0x75828b,roughness:.55,metalness:.65}),dark:new T.MeshStandardMaterial({color:0x223038}),cyan:new T.MeshBasicMaterial({color:0x3fd0ff})}});relayModel.position.y=-.8;const fallback=new T.Group();fallback.add(relayModel);
   const end = { x: CHAMBER.x + 2.4, z: CHAMBER.z - 1.9 }; relay.position.set(end.x, CAVE_FLOOR + .8, end.z); scene.add(relay);
+  const relayBlender=replaceM07Model(T,relay,fallback,M07_MODELS.relay,[[0,-.8,0,0]]);
  createTechnicalFloorKit(T,scene,{low:true}).add('relay',{x1:CHAMBER.x+.2,x2:CHAMBER.x+4.0,z1:CHAMBER.z-3.1,z2:CHAMBER.z+.72},{y:CAVE_FLOOR+.014,details:false});
   const glow = new T.PointLight(0x58d8ff, 60, 18, 1.4); glow.position.set(end.x, CAVE_FLOOR + 1.6, end.z + 1); scene.add(glow);
   const fill = new T.PointLight(0x3a8cff, 30, 16, 1.4); fill.position.set(CHAMBER.x - 2, CAVE_FLOOR + 2.4, CHAMBER.z + 2); scene.add(fill);
-  return { relay, glow, stats };
+  return { relay, glow, stats, blenderReady:relayBlender.ready };
 }
 // Sunset: the sun sits low in the west-north-west, behind the cliff; the light is long, orange and warm.
 export const SUN_DIR = new T.Vector3(-.78, .16, -.6).normalize();
@@ -1047,8 +1003,8 @@ function createN08(scene) {
   return api;
 }
 
-// Beyond the playable square (±100 m): wooded hills on a coarse terrain, and conifer impostors on them.
-function skirt(scene, terrain, impostorGeometry, impostorMaterial, quality) {
+// Beyond the playable square: low-detail 3D sapins and hêtres on the surrounding hills.
+function skirt(scene, terrain, treeGeometry, treeMaterial, quality) {
   const shade = new T.Color(), nearColor = new T.Color(), rangeColor = new T.Color();
   const dark = new T.Color(0x2e4424), light = new T.Color(0x4a5a34);
   const outer = (x, z) => {
@@ -1089,10 +1045,17 @@ function skirt(scene, terrain, impostorGeometry, impostorMaterial, quality) {
   border.forEach((b,i)=>normal.setXYZ(i,src.normal.getX(b),src.normal.getY(b),src.normal.getZ(b)));
   const ground=new T.Mesh(geometry,Array.isArray(terrain.material)?terrain.material[0]:terrain.material);
   ground.name='Forêt · vallon continu';scene.add(ground);
-  const r = rng(404), count = quality === 'low' ? 900 : 2200, trees = new T.InstancedMesh(impostorGeometry, impostorMaterial, count), m4 = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), pos = new T.Vector3(); let n = 0;
-  for (let i = 0; i < count * 4 && n < count; i++) { const x = (r() - .5) * 560, z = (r() - .5) * 560; if (Math.max(Math.abs(x), Math.abs(z)) < HALF + 4) continue; if (z > 160 && Math.abs(x) < 200) continue;
-    const s = 1.1 + r() * 1.3; trees.setMatrixAt(n++, m4.compose(pos.set(x, outer(x, z) - .3, z), q.setFromAxisAngle(new T.Vector3(0, 1, 0), r() * TAU), sc.set(s, s * (.9 + r() * .4), s))); }
-  trees.count = n; trees.instanceMatrix.needsUpdate = true; trees.computeBoundingSphere(); scene.add(trees);
+  const r=rng(404),count=quality==='low'?760:1680,trees=treeGeometry.map(g=>new T.InstancedMesh(g,treeMaterial,count));
+  const m4=new T.Matrix4(),q=new T.Quaternion(),sc=new T.Vector3(),pos=new T.Vector3(),up=new T.Vector3(0,1,0),tint=new T.Color(),used=[0,0];
+  for(let i=0,n=0;i<count*4&&n<count;i++){
+    const x=(r()-.5)*560,z=(r()-.5)*560;
+    if(Math.max(Math.abs(x),Math.abs(z))<HALF+4||(z>160&&Math.abs(x)<200))continue;
+    const s=1.04+r()*1.23,spec=r()<(z<-18?.74:.53)?0:1,mesh=trees[spec],k=used[spec]++;
+    mesh.setMatrixAt(k,m4.compose(pos.set(x,outer(x,z)-.23,z),q.setFromAxisAngle(up,r()*TAU),sc.set(s,s*(.83+r()*.34),s)));
+    mesh.setColorAt(k,tint.setScalar(.79+r()*.30));n++;
+  }
+  for(const [i,t] of trees.entries()){t.name='Forêt vivante / versant / '+i;t.count=used[i];t.instanceMatrix.needsUpdate=true;t.instanceColor.needsUpdate=true;t.computeBoundingSphere();scene.add(t);}
+
 }
 
 // ---------------------------------------------------------------- Story layer --------------------------------------
@@ -1170,41 +1133,38 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const radiance=new Uint8Array(64*32*4);for(let y=0;y<32;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,k=y/31;radiance.set([Math.round(70+60*k),Math.round(91+9*k),Math.round(113-37*k),255],i);}const env=new T.DataTexture(radiance,64,32);env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;scene.environment=env;scene.environmentIntensity=.4;
   const river = riverMesh({webgpu,low:quality==='low'}); scene.add(river.group);
   const fall = waterfall(scene, quality, webgpu), colliders = [];
-  ruins(scene, colliders,quality); const centre = medicalCentre(scene, colliders,quality); const grotte = cave(scene,quality,geology); sunbeams(scene);
+  const oldMill=ruins(scene, colliders,quality); const centre = medicalCentre(scene, colliders,quality); const grotte = cave(scene,quality,geology); sunbeams(scene);
   const relics = remnants(scene, colliders); skyline(scene); const drones = probes(scene), dust = motes(scene, quality === 'low' ? 120 : 260);
 
   // Vegetation.
   const world = scatter(42), Q = { low: .65, balanced: 1, high: 1.35 }[quality];
-  // M07 / Forêt des Sources: original chêne + épicéa models supplied by the creator.
-  // Bake authored branch and leaf geometry once per species and LOD; the existing
-  // visibility/instancing system still handles each of the 2600 potential trees.
-  // Shorter high-detail ranges keep Quest/iPhone performance bounded.
-  const leaf = new T.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: T.DoubleSide });
-  const imp = kind => new T.MeshStandardMaterial({ map: plantTexture(kind), alphaTest: .5, roughness: 1 });
-  const plant = kind => new T.MeshStandardMaterial({ map: plantTexture(kind), alphaTest: .45, roughness: 1 });
-  const con = world.trees.filter(t => t.conifer), brd = world.trees.filter(t => !t.conifer);
-  const impostor = (w, h) => withUV([new T.PlaneGeometry(w, h).translate(0, h / 2, 0), new T.PlaneGeometry(w, h).translate(0, h / 2, 0).rotateY(Math.PI)]);
-  const spruceMid = createM07SourceTreeGeometry(T, 'spruce', 'mid');
-  const oakMid = createM07SourceTreeGeometry(T, 'oak', 'mid');
-  const spruceNear = quality === 'low' ? spruceMid : createM07SourceTreeGeometry(T, 'spruce', 'near');
-  const oakNear = quality === 'low' ? oakMid : createM07SourceTreeGeometry(T, 'oak', 'near');
-  const treeNear=quality==='low'?14:20,treeMid=quality==='low'?32:46;
+  // The old imported trees and camera-facing silhouettes are replaced at all distances.
+  const leaf=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,side:T.DoubleSide});
+  const plant=kind=>new T.MeshStandardMaterial({map:plantTexture(kind),alphaTest:.45,roughness:1});
+  const con=world.trees.filter(t=>t.conifer),brd=world.trees.filter(t=>!t.conifer);
+  const treeArea=(species,points)=>['near','mid','far'].map((lod,i)=>{
+    const g=createM07Canopy(T,species,quality==='low'&&i===0?'mid':lod);
+    const m=instanced(g,leaf,points.length,{shadow:shadows&&i<2});m.name=g.name;return m;
+  });
+  const sapins=treeArea('sapin',con),hetres=treeArea('hetre',brd);
+  const treeNear=quality==='low'?15:23,treeMid=quality==='low'?42:57;
   const forestRockSurface=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2)});gradeExteriorRock(T,7,forestRockSurface);geology.bind(forestRockSurface);
   const kinds = [
-    vegetation(scene, 'épicéas alpins', con, [instanced(spruceNear, leaf, con.length, { shadow: shadows }), instanced(spruceMid, leaf, con.length, { shadow: shadows }), instanced(impostor(6, 10.5), imp('imp-conifer'), con.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.2 }),
-    vegetation(scene, 'chênes', brd, [instanced(oakNear, leaf, brd.length, { shadow: shadows }), instanced(oakMid, leaf, brd.length, { shadow: shadows }), instanced(impostor(7.5, 8.5), imp('imp-broadleaf'), brd.length)], { near: treeNear, mid: treeMid, far: 260, radius: 5.0 }),
+    vegetation(scene, 'conifères', con, sapins, { near: treeNear, mid: treeMid, far: 260, radius: 5.2 }),
+    vegetation(scene, 'feuillus', brd, hetres, { near: treeNear, mid: treeMid, far: 260, radius: 5.0 }),
     vegetation(scene, 'fougères', world.ferns.filter(p=>!m07PlantInPaving(p.x,p.z)), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
     vegetation(scene, 'herbes', world.grass.filter(p=>!m07PlantInPaving(p.x,p.z)&&!(p.x>MEDICAL_BAY.x1-.27&&p.x<MEDICAL_BAY.x2+.27&&p.z>MEDICAL_BAY.z1-.32&&p.z<MEDICAL_BAY.z2+.48)), [instanced(withUV([0, 1, 2, 3].map(i => new T.PlaneGeometry(1.2, .7).translate(0, .35, 0).rotateY(i * Math.PI / 2))), plant('grass'), 6000), null, null], { near: 24, mid: 24, far: 24, radius: .4, fade: true }),
     vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?2:3), forestRockSurface, world.rocks.length), instanced(rock(3, 1), forestRockSurface, world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2 })
   ];
-  skirt(scene, terrain, impostor(6, 10.5), imp('imp-conifer'), quality);
+  skirt(scene,terrain,[sapins[2].geometry,hetres[2].geometry],leaf,quality);
   // Trunks and rocks block the player (the stepping stones of the ford stay walkable).
   const trunks = new Map();
-  for (const t of [...world.trees.map(t => ({ x: t.x, z: t.z, radius: .4 * t.s + .15 })), ...world.rocks.filter(r => !r.step && r.s > .55).map(r => ({ x: r.x, z: r.z, radius: .82 * r.s * Math.max(r.sx, r.sz) }))]) { const k = `${Math.floor(t.x / 6)},${Math.floor(t.z / 6)}`; (trunks.get(k) || trunks.set(k, []).get(k)).push(t); }
+  for (const t of [...world.trees.map(t => ({ x: t.x, z: t.z, radius: TREE_FOOT_RADIUS * t.s + .15 })), ...world.rocks.filter(r => !r.step && r.s > .55).map(r => ({ x: r.x, z: r.z, radius: .82 * r.s * Math.max(r.sx, r.sz) }))]) { const k = `${Math.floor(t.x / 6)},${Math.floor(t.z / 6)}`; (trunks.get(k) || trunks.set(k, []).get(k)).push(t); }
 
   const cull = new T.PerspectiveCamera(100, 1.6, .1, 650), frustum = new T.Frustum(), pv = new T.Matrix4(), lastView = { q: new T.Quaternion(), x: 1e9, z: 1e9 };
   let refresh = 0;
   return {
+    blenderReady:Promise.all([oldMill.userData.blenderReady,centre.blenderReady,grotte.blenderReady]),
     skyDome, horizon, hemi, sun, terrain, river, fall, colliders,disposeGeology:()=>geology.dispose(), centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,
     // Per frame: water, waterfall, beacons, probes, dust, cave darkness, vegetation levels of detail.
     update({ time, dt, camera, player, aspect = 1.6 }) {

@@ -1,3 +1,4 @@
+import {RLH_RUNWAY_ALBEDO,configureRunwayTexture,applyRunwaySurface} from './m01-rlh-runway.js';
 // The Blender UV atlas is in world metre units (one UV tile = 2.4 m).
 const ligne9 = stem => ['diff','nor','rough'].map(channel => '../ligne9/l9-'+stem+'_'+channel+'_512.jpg');
 const cc=stem=>[stem+'_diff_512.jpg',stem+'_normal_512.jpg',stem+'_rough_512.jpg'];
@@ -92,6 +93,15 @@ export function attachM01bisMaterials(T,root,{loader=new T.TextureLoader(),low=f
   const result={families:[...assignments.keys()],bound:0};
   const ready=Promise.all([...assignments].map(async([id,materials])=>{
     const spec=M01BIS_MATERIAL_PROFILES[id];
+    if(id==='road'){
+      const key='rlh-runway/'+low;
+      if(!cache.has(key))cache.set(key,loader.loadAsync(new URL('./assets/'+RLH_RUNWAY_ALBEDO,import.meta.url).href)
+        .then(t=>configureRunwayTexture(T,t,2.4,{flipY:false,low})).catch(()=>null));
+      const texture=await cache.get(key);
+      if(!allowApply()||!texture)return;
+      for(const m of materials)applyRunwaySurface(m,texture);
+      result.bound++;return;
+    }
     let maps;
     if(spec.made){
       const key=spec.made+'/'+low;

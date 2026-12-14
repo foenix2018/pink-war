@@ -1,3 +1,4 @@
+import {RLH_RUNWAY_ALBEDO,configureRunwayTexture,applyRunwaySurface} from './m01-rlh-runway.js';
 import {attachWaterFilms} from './water-films.js?v=pw-water-2';
 // One painted sky plane, a wet-ground atlas and a small set of rain lines.
 // All weather coordinates are in the new sector, never over the ward.
@@ -99,7 +100,6 @@ const finishSets = new Map();
 const finishes = {
  masonry: ['ligne9/l9-concrete_wall_006', 'nor', .40],
  paving: ['cc0/concrete_floor', 'normal', .25],
- road: ['cc0/asphalt_03', 'normal', .34],
  oxidized: ['ligne9/l9-green_metal_rust', 'nor', .29],
  enamel: ['cc0/rusty_painted_metal', 'normal', .17],
  sheet: ['ligne9/l9-metal_plate', 'nor', .22],
@@ -148,6 +148,12 @@ export function attachWestPatina(T, building,{loader=new T.TextureLoader(),allow
    visited.add(material);
    const family = finishFor(material.name);
    if (!family) continue;
+   if(family==='road'){
+    if(!finishSets.has('rlh-runway'))finishSets.set('rlh-runway',loader.loadAsync(new URL('./assets/'+RLH_RUNWAY_ALBEDO,import.meta.url).href)
+     .then(t=>configureRunwayTexture(T,t,2.4,{flipY:false})).catch(()=>null));
+    tasks.push(finishSets.get('rlh-runway').then(t=>{if(t&&allowApply())applyRunwaySurface(material,t);}));
+    continue;
+   }
    tasks.push(loadFinish(T, family,loader).then(maps => {
     if (!maps||!allowApply()) return;
     [material.map, material.normalMap, material.roughnessMap] = maps;

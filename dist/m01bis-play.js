@@ -1,4 +1,4 @@
-import {createHeldCross,DESKTOP_BUTTONS,normalizeDesktopGamepad} from './desktop-input.js';
+import {createHeldCross,DESKTOP_BUTTONS,normalizeDesktopGamepad,desktopActionPressed} from './desktop-input.js';
 import {routeControllerEdges} from './controller-journal.js';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
@@ -149,8 +149,8 @@ const m01Cross=createHeldCross();
 function pollPad(dt,blocked){
  let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).map(normalizeDesktopGamepad).find(Boolean);}catch{}
  if(!pad){m01Cross(false,0);padButtons.clear();padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;padSprint.reset();return;}
- function tap(id){const pressed=!!pad.buttons[id]?.pressed,edge=pressed&&!padButtons.has(id);if(pressed)padButtons.add(id);else padButtons.delete(id);return edge;}
- const edges=new Set(Object.entries(DESKTOP_BUTTONS).filter(([,n])=>tap(n)).map(([a])=>a));
+ function tap(id,a){const pressed=desktopActionPressed(pad,a),edge=pressed&&!padButtons.has(id);if(pressed)padButtons.add(id);else padButtons.delete(id);return edge;}
+ const edges=new Set(Object.entries(DESKTOP_BUTTONS).filter(([a,n])=>tap(n,a)).map(([a])=>a));
  const consumed=routeControllerEdges(edges);
  if(edges.has('pause')){togglePause();blocked=true;}
  const action=!consumed&&edges.has('interact'),sprint=edges.has('sprint'),reload=edges.has('reload'),crouch=edges.has('crouch');
@@ -168,7 +168,7 @@ function pollPad(dt,blocked){
  if(blocked)return;
  const look=m01StickMotion(pad.axes[2]||0,pad.axes[3]||0);
  player.yaw-=look.x*2.7*dt;player.pitch=Math.max(-1.35,Math.min(1.35,player.pitch-look.z*2.15*dt));
- if(reload)hudCommand('reload');if(jump)tryJump();if(crouch)hudCommand('crouch');
+ if(edges.has('next'))hudCommand('next');else if(reload)hudCommand('reload');if(jump)tryJump();if(crouch)hudCommand('crouch');
 }
 
 let stage=0,pending=false,backend=null,ready=false,renderError=null,rescueReady=false,annexReady=false,annexDoor=0,annexFailed=false,westReady=false,westDoor=0,westFailed=false,bridgeReady=false,bridgeLift=0,bridgeFailed=false,a3Ready=false,a3Lift=0,a3Failed=false,archiveReady=false,archiveGrille=0,archiveDoor=0,archiveFailed=false;
@@ -378,7 +378,6 @@ function ui(){
 }
 $('action').onclick=interact;
 window.addEventListener('keydown',e=>{
-  if(e.code==='KeyV'&&!e.repeat&&!$('journal').open){changeScreenView(screenView==='fps'?'third':'fps');return;}
   if(e.code==='KeyR'&&!e.repeat){hudCommand('reload');return;}
   if(e.code==='KeyC'&&!e.repeat){hudCommand('crouch');return;}
   if(e.code==='KeyE'&&!e.repeat){interact();return;}

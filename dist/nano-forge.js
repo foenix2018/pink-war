@@ -1,3 +1,4 @@
+import {ECLIPSE_LAB_COST} from './eclipse-knife.js';
 import {creatorSuit} from './creator-mode.js';
 import {ARMOR_STAGES,MAX_SUIT_STAGE,suitStage,suitCapabilities} from './armor-progression.js';
 // Campaign nanofabrication. No renderer, DOM or circular combat imports.
@@ -54,6 +55,7 @@ export function freshNanoProfile(){return{version:1,revision:0,balance:0,discove
 export function normaliseNanoProfile(value){
  const p=freshNanoProfile();if(!value||value.version!==1)return p;
  let manufactured=1;if(value.suitVersion===1)for(const stage of ARMOR_STAGES.slice(1)){if(stage.level!==manufactured+1||!value.discovered?.includes('tenue-'+stage.level)||integer(value.suitStage,MAX_SUIT_STAGE)<stage.level)break;manufactured=stage.level;}p.suitStage=manufactured;p.equippedSuit=Math.min(manufactured,suitStage(value.equippedSuit||manufactured));
+ if(value.eclipseCore===false)p.eclipseCore=false;
  p.balance=integer(value.balance);p.totalCollected=integer(value.totalCollected);p.revision=integer(value.revision);
  if(value.salvageReceipts)p.salvageReceipts=salvageReceipts(value.salvageReceipts);
  p.discovered=NANO_BLUEPRINTS.filter(b=>value.discovered?.includes(b.id)).map(b=>b.id);
@@ -130,6 +132,26 @@ function persist(game){
  if(!n.campaign||n.creator)return true;
  if(!n.storage){n.saveOK=false;return false;}
  try{n.storage.setItem(NANO_STORAGE_PREFIX+n.hero,JSON.stringify(n.profile));n.saveOK=true;return true;}catch{n.saveOK=false;return false;}
+}
+// Combat never spends nanites; the only paid action is a confirmed rebuild at NOX’s bench.
+export function setEclipseNanoCore(game,ready){
+ const n=game.nano;if(!n)return true;
+ const previous=n.profile.eclipseCore;
+ if(ready===false)n.profile.eclipseCore=false;else delete n.profile.eclipseCore;
+ if(!n.campaign||!n.storage)return true;
+ if(persist(game))return true;
+ if(previous===false)n.profile.eclipseCore=false;else delete n.profile.eclipseCore;
+ return false;
+}
+export function rebuildEclipseAtLab(game){
+ const n=game?.nano;
+ if(!n||!game.inHideout||game.state!=='playing'||game.player.hp<=0||n.profile.eclipseCore!==false||n.profile.balance<ECLIPSE_LAB_COST)return false;
+ const before=structuredClone(n.profile);
+ n.profile.balance-=ECLIPSE_LAB_COST;delete n.profile.eclipseCore;
+ if(!persist(game)){n.profile=before;return false;}
+ game.eclipseSessionCore=true;game.eclipseDrop=null;game.eclipseReadyAt=0;
+ game.event('nano-crafted',{name:'Lame ÉCLIPSE-01 recréée',cost:ECLIPSE_LAB_COST});
+ return true;
 }
 // Only material physically recovered in Creator Play leaves the sandbox.
 // Never write the test suit, discovered plans, upgrades or experimental purchases.

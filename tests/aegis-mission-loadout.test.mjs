@@ -26,13 +26,13 @@ test('the refuge loadout starts with the hero’s pistol and keeps one valid dor
  hub.hideoutLoadout=[9,2,2,1,8,10];hub.weaponIndex=2;
  assert.equal(prepareHideoutDeparture(hub,{level:3,storage:store,now:1}),true);
  const mission=sim(3,store);assert.equal(applyHideoutPreparation(mission,{storage:store}),true);
- assert.deepEqual(mission.carriedWeapons,[0,2]);assert.equal(mission.weaponIndex,0);
+ assert.deepEqual(mission.carriedWeapons,[0,2,5]);assert.equal(mission.weaponIndex,0);
  assert.equal(mission.selectWeapon(10),false);
  assert.equal(mission.cycleWeapon(),true);assert.equal(mission.weaponIndex,2);
  persistMissionWeapons(mission,store);
  const restored=sim(3,store);restored.player.hp=26;
  assert.equal(applyHideoutPreparation(restored,{storage:store}),true);
- assert.deepEqual(restored.player.carriedWeapons,[0,2]);assert.equal(restored.weaponIndex,2);
+ assert.deepEqual(restored.player.carriedWeapons,[0,2,5]);assert.equal(restored.weaponIndex,2);
  assert.equal(restored.player.hp,26);
  assert.deepEqual(readHideoutProfile('ghju',store).missionWeapons,[]);
 });
@@ -43,7 +43,7 @@ test('a field pickup replaces only the dorsal weapon and keeps both GHJU pistols
  game.setCarriedWeapons([7,1]);game.weaponIndex=7;
  game.weaponOffers.push({index:3,x:game.player.x,z:game.player.z,elevation:game.player.elevation});
  assert.equal(game.collectWeapon(),true);
- assert.deepEqual(game.carriedWeapons,[7,3]);assert.equal(game.weaponIndex,3);
+ assert.deepEqual(game.carriedWeapons,[7,3,5]);assert.equal(game.weaponIndex,3);
  assert.equal(game.ownedWeapons.has(1),true);assert.equal(game.canEquipWeapon(1),false);
 });
 
@@ -51,9 +51,9 @@ test('old three-slot saves restore the previously selected long gun with the her
  const store=storage();
  store.setItem('pink-wars-hideout-v1-ghju',JSON.stringify({version:1,owned:[0,1,2,7,8],selectedWeapon:2,missionWeapons:[8,1,2],
   activeLoadout:{level:3,slots:[8,1,2],selected:2}}));
- assert.deepEqual(readHideoutProfile('ghju',store).missionWeapons,[7,2]);
+ assert.deepEqual(readHideoutProfile('ghju',store).missionWeapons,[7,2,5]);
  const mission=sim(3,store,'ghju');assert.equal(applyHideoutPreparation(mission,{storage:store}),true);
- assert.deepEqual(mission.carriedWeapons,[7,2]);assert.equal(mission.weaponIndex,2);
+ assert.deepEqual(mission.carriedWeapons,[7,2,5]);assert.equal(mission.weaponIndex,2);
 });
 
 test('the dorsal mount angles the muzzle down and each pistol is drawn from its own hip',()=>{

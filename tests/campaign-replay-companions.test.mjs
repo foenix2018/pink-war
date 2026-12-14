@@ -49,3 +49,18 @@ test('une première partie ne reçoit aucune nouvelle sphère et la recherche re
  }
  b.dispose();
 });
+test('La fonderie ne crée que la sphère du héros en relecture, sans déverrouillage prématuré ni attaque bonus',()=>{
+ for(const [hero,name] of [['ghju','Gaby'],['lylu','Cara']]){
+  for(const unlocked of [false,true]){
+   const scene=new T.Scene(),g=game();
+   const companion=createCampaignReplayCompanions(T,scene,hero,{storage:storage(unlocked?{'pink-wars-last-cleared':'20'}:{}),allowReplayPair:false});
+   companion.update(.016,{game:g,active:false,showReplay:true});
+   const shots=companion.snapshot();
+   assert.deepEqual(shots.spheres.filter(s=>s.visible).map(s=>s.name),unlocked?[name]:[]);
+   assert.equal(shots.spheres.filter(s=>s.position===null).length,1);
+   assert.equal(shots.assists,0);
+   assert.ok(!scene.children.some(o=>o.name.includes('escorte de relecture')));
+   companion.dispose();
+  }
+ }
+});

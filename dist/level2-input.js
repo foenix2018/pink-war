@@ -5,24 +5,23 @@ export {touchAnalogSprint} from './locomotion.js';
 // Input mappings are imported from the game's production desktop-input module
 // instead of copying arbitrary button values.
 import {routeControllerEdges} from './controller-journal.js';
-import {DesktopGamepadInput,DESKTOP_BUTTONS,desktopAxis,createHeldCross} from './desktop-input.js';
+import {DesktopGamepadInput,DESKTOP_BUTTONS,desktopAxis,createHeldCross,desktopActionPressed} from './desktop-input.js';
 import {desktopZoomHeld} from './desktop-modifier-controls.js';
 export const PINK_WARS_KEYS=Object.freeze({
   forward:['KeyW','KeyZ','ArrowUp'],back:['KeyS','ArrowDown'],left:['KeyA','KeyQ','ArrowLeft'],right:['KeyD','ArrowRight'],
   fire:'MouseLeft',jump:['Space','KeyJ'],interact:'KeyF',next:'KeyE',reload:'KeyR',
-  crouch:'KeyC',view:'KeyV',pause:'Escape',sprint:['ShiftLeft','ShiftRight'],
+  crouch:'KeyC',pause:'Escape',sprint:['ShiftLeft','ShiftRight'],
   melee:'KeyX',charge:'KeyB'
 });
 export function createPinkWarsInput(){
  const input=new DesktopGamepadInput(),previous=new Set(),heldCross=createHeldCross();
- const pressed=(p,n)=>!!p?.buttons[n]?.pressed||Number(p?.buttons[n]?.value||0)>.15;
  const held=(keys,...codes)=>codes.some(k=>keys.has(k));
  function read(dt,keys,devices,{focused=true}={}){
   const pad=input.select(devices||[],{focused});
   const normalized=pad?pad.axes:[0,0,0,0];
   const actions={};const edges=new Set();
-  for(const [action,index] of Object.entries(DESKTOP_BUTTONS)){
-    const state=pad&&pressed(pad,index);
+  for(const action of Object.keys(DESKTOP_BUTTONS)){
+    const state=desktopActionPressed(pad,action);
     const token='gamepad:'+action;
     if(state&&!previous.has(token))edges.add(action);
     if(state)previous.add(token);else previous.delete(token);
@@ -56,7 +55,7 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
  const root=document.createElement('div');root.id='m02-touch-controls';
  root.innerHTML='<div class="m02-stick" id="m02-move" aria-label="Déplacement"><div class="m02-stick-ring"><span class="m02-stick-knob"></span></div><small>SE DÉPLACER</small></div>'+
    
-   '<div class="m02-actions"><button data-m02="aim">VISER</button><button data-m02="fire">TIR</button><button data-m02="jump" aria-label="Sauter">SAUT</button><button data-m02="interact">F · ACTION</button><button data-m02="next">ARME</button><button data-m02="reload">↻</button><button data-m02="crouch">ACCROUPI</button><button data-m02="view">VUE</button><button data-m02="pause">Ⅱ</button></div>';
+   '<div class="m02-actions"><button data-m02="aim">VISER</button><button data-m02="fire">TIR</button><button data-m02="jump" aria-label="Sauter">SAUT</button><button data-m02="interact">F · ACTION</button><button data-m02="next">ARME</button><button data-m02="reload">↻</button><button data-m02="crouch">ACCROUPI</button><button data-m02="pause">Ⅱ</button></div>';
  document.body.append(root);
  const state={x:0,z:0,lookX:0,lookY:0,lookDX:0,lookDY:0,fire:false,aim:false,sprint:false,jump:false};
  const aimButton=root.querySelector('[data-m02="aim"]');let aimLatched=false;
