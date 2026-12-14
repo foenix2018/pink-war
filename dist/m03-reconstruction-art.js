@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {attachM03ReconstructionWater} from './m03-reconstruction-water.js?v=pw-water-3';
 import {attachM03OrderLooms} from './m03-order-looms.js';
 import {createM03OrderProps,orderLightSpill} from './m03-order-props.js';
@@ -17,6 +18,8 @@ export function createM03Art(T,scene,{sector,compact=false,webgpu=false}){
   const lamps=Array.from({length:compact?3:6},()=>new T.PointLight(0xffffff,0,12,2));
   const localLights=[...meta.lights,...orderLightSpill.filter(l=>l.id.startsWith('Usine /')?!!mid.usine:!!meta.landmarks)];
   let roadWater=null;
+ const tech=createTechnicalFloorKit(T,atelier,{low:compact});
+  tech.add('atelier',{x1:11.05,x2:31.17,z1:-25.16,z2:-13.65},{y:.149,details:true,approach:false});
   function build(){
     roadWater?.dispose();
     roadWater=attachM03ReconstructionWater(T,[avenue,annexe,atelier,depot,...Object.values(mid)],{webgpu,compact});
@@ -142,5 +145,5 @@ export function createM03Art(T,scene,{sector,compact=false,webgpu=false}){
     for(const o of devices[id])o.visible=!on;
     if(id==='cellules')selectionHash='';
   }
-  return {build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({roadWaterSurfaces:roadWater?.stats().patchMeshes??0,bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),perimeter:perimeter?.stats(),order:order?.stats(),looms:looms?.stats,props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){roadWater?.dispose();}}};
+  return {build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({roadWaterSurfaces:roadWater?.stats().patchMeshes??0,bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),perimeter:perimeter?.stats(),order:order?.stats(),looms:looms?.stats,props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){tech.dispose();roadWater?.dispose();}}};
 }

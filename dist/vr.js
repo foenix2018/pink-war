@@ -5,7 +5,8 @@ import {createXRShieldButton} from './xr-shield-button.js';
 import { clamp, segmentBox, segmentSphere, traceEnemyHit } from './game-logic.js';
 import { portalIndicators } from './portal-indicator.js';
 import { createObjectiveGuide, objectiveIndicator } from './objective-guidance.js';
-import { DesktopGamepadInput, desktopAxis, DESKTOP_BUTTONS } from './desktop-input.js';
+import {routeControllerEdges} from './controller-journal.js';
+import { DesktopGamepadInput, desktopAxis, DESKTOP_BUTTONS, createHeldCross } from './desktop-input.js';
 import { syncTrackedHands } from './xr-hands.js';
 import { WEAPON_FRAME, weaponOptic } from './weapons.js';
 import { eyeAlignedSight, trackedBarrelRay } from './sight-line.js';
@@ -48,7 +49,7 @@ export function questControls(hand = 'right') {
   // Labels follow the shooting hand: its index fires and its grip sprints; the free grip raises the optic.
   return [
     [`Manette ${mainF}`, 'Pistolet : le canon est la visée'],
-    [`Gâchette INDEX ${mainF}`, 'Tirer · AURORA : maintenir pour déployer la lame'],
+    [`Gâchette INDEX ${mainF}`, 'Tirer · ÉCLIPSE-01 : lancer à distance, frapper de près'],
     [`Gâchette MAJEUR ${mainF}`, 'Courir (maintenir) · prise de tir conservée'],
     [b.reload, 'Recharger la batterie'],
     [b.next, 'Arme suivante'],
@@ -511,7 +512,14 @@ export class VRController {
         // or pickup while the stick stays held must never cause a second crouch.
         edge('stick', 3, interaction ? 'pickup' : 'crouch');
       }
-      if (!xr) { edge('pause', DESKTOP_BUTTONS.pause); edge('jump', DESKTOP_BUTTONS.jump); edge('pickup', DESKTOP_BUTTONS.interact); edge('crouch', DESKTOP_BUTTONS.crouch);edge('companion',DESKTOP_BUTTONS.companion); }
+      if (!xr) { edge('pause', DESKTOP_BUTTONS.pause); edge('jump', DESKTOP_BUTTONS.jump); edge('pickup', DESKTOP_BUTTONS.interact); edge('crouch', DESKTOP_BUTTONS.crouch);for(const a of ['up','down','left','right','journal'])edge(a,DESKTOP_BUTTONS[a]); }
+    }
+    if(!xr){
+      if(actions.has('pickup'))actions.add('interact');
+      if(routeControllerEdges(actions)){this.heldDesktopCross?.(false,0);return {...result,x:0,z:0,turn:0,tilt:0,sprint:false,jumpHeld:false};}
+      const now=performance.now(),dt=(now-(this.lastDesktopCrossFrame??now))/1000;
+      this.lastDesktopCrossFrame=now;
+      if((this.heldDesktopCross ||= createHeldCross())(result.jumpHeld&&phase==='playing',dt))actions.add('jump');
     }
     // Sample tracking loss before the pause panel consumes the frame. Otherwise
     // resuming with X could treat the next frame as a *new* loss and repause.

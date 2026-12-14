@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {ARCHIVES,BUNKER,archiveBackWalls} from './m18bis-layout.js';
@@ -15,6 +16,8 @@ export function buildArchives18Bis(T,root,{compact}){
   light:new T.MeshBasicMaterial({color:0xffe6c6,toneMapped:false})
  };
  const uv=new Set(['base','deck']);
+ const technical=createTechnicalFloorKit(T,owner,{low:compact});
+ technical.add('archives',{x1:xLeft+.16,x2:xRight-.16,z1:zBack+.14,z2:zFront-.13},{y:.012,approach:{axis:'x',side:1,centre:A.portal.x,width:A.portal.w}});
  const g=(k,s,t)=>{const aUV=uv.has(k)?metricUvs(s,t,3.2):null;a.add(aUV??s,materials[k],aUV?null:t,!compact&&k!=='light'&&k!=='pane');aUV?.dispose();s.dispose();};
  const b=(k,x,y,z,w,h,d,r=.018,rx=0,ry=0,rz=0)=>g(k,r?bevelBox(w,h,d,Math.min(r,Math.min(w,h,d)/3),1):new T.BoxGeometry(w,h,d),matrix([x,y,z],[rx,ry,rz]));
  const line=(k,p,q,r)=>g(k,limb(p,q,r,r,compact?6:9));

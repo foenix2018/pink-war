@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
 import {m05OpenProp} from './mid-campaign-cover-shapes.js';
 import {attachRoomWorkAreas,M05_WORK_AREAS} from './m04-m05-room-work-areas.js';
 import {attachIndustrialRoomObjects,M05_ROOM_OBJECTS} from './m04-m05-room-objects.js';
@@ -57,6 +58,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const low = quality === 'low', rng = seeded(905);
   const worldFx=createWorldEffects(T,{webgpu,low,reflections:true});
   const root = new T.Group(); root.name = 'LIGNE 9'; scene.add(root);if(worldFx.reflectionTarget)root.add(worldFx.reflectionTarget);
+ const technical=createTechnicalFloorKit(T,root,{low});
   let fpsChapter=null;
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
@@ -417,7 +419,8 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       let parts = [{ x1: r.x1, x2: r.x2, z1: r.z1, z2: r.z2 }];
       if (r.id === 'escalier') parts = [{ x1: r.x1, x2: r.x2, z1: STAIRS[0].bottomZ, z2: r.z2 }];
       for (const w of pits) parts = parts.flatMap(p => subtractRect(p, w));
-      for (const p of parts) floorRect(FLOOR[r.look] || M.concrete, p.x1, p.x2, p.z1, p.z2, 0);
+      if(isTechnicalRoom('05',r.id))technical.add(r.id,r,{y:.009,exclusions:pits,details:true});
+      else for (const p of parts) floorRect(FLOOR[r.look] || M.concrete, p.x1, p.x2, p.z1, p.z2, 0);
       if(LIGNE9_VAULTS[r.id])stats.vaults[r.id]=buildLigne9Vault(r,{M,quad,piece,low});
       else if(M05_TECH_CHAMBERS.includes(r.id)){
         (stats.technicalChambers??={})[r.id]=renderM05TechnicalChamber(r,{M,quad});

@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
@@ -27,6 +28,8 @@ export async function buildBunker18Bis(T,root,{compact}){
  // The lower slab and thick perimeter make a distinct volume after the archive hall.
  const w=xRight-xLeft,d=zFront-zBack;
  b('floor',x,-.058,z,w,.108,d,.032);
+ const technical=createTechnicalFloorKit(T,group,{low:compact});
+ technical.add('bunker',{x1:xLeft+.16,x2:xRight-.16,z1:zBack+.14,z2:zFront-.13},{y:.012,approach:{axis:'x',side:1,centre:B.portal.x,width:B.portal.w}});
  b('wall',x,h+.11,z,w+.14,.26,d,.027);
  for(const wall of bunkerBackWalls)b('wall',wall.x,h*.5,zBack,wall.w,h,.29,.037);
  b('wall',CHAMBRE.portal.x,(h+3.31)/2,zBack,CHAMBRE.portal.w,h-3.31,.29,.032);

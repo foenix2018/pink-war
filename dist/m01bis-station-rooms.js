@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {mountStationBreathingGear,makeStationExhaust,addPvoMonitors} from './m01bis-station-equipment.js';
 import {limb,loft,ball,merge} from './geo.js';
 import {STATION_ROOM_ITEMS} from './m01bis-station-rooms-plan.js';
@@ -307,6 +308,10 @@ export function attachM01StationRooms(T,parent,{low=false}={}){
  const groups=Object.fromEntries(['hall','watch','lockers','technical','maintenance'].map(id=>{
   const g=new T.Group();g.name='Caserne / '+id;root.add(g);return [id,g];
  }));
+ for(const [id,b] of Object.entries({
+  technical:{x1:-12.85,x2:-9.40,z1:-19.54,z2:-14.33},
+  maintenance:{x1:7.81,x2:12.85,z1:-25.32,z2:-18.40}
+ }))createTechnicalFloorKit(T,groups[id],{low}).add(id,b,{y:.021,details:false});
  const controlled=[];
  for(const def of STATION_ROOM_ITEMS)buildRoom(T,low,groups[def.room],def,controlled);
  const exhaust=makeStationExhaust(T,{low});groups.maintenance.add(exhaust);

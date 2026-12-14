@@ -1,7 +1,9 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {MED_ASSETS} from './m16-medical-meshes.js';
 import {bedsidePlan,MEDICAL_LINK,MEDICAL_WINDOW,OBSERVATION_SHELL} from './m16-medical-plan.js';
 
 export function medicalKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,compact}){
+ const technical=createTechnicalFloorKit(T,root,{low:compact});
  const Y=12,owned=[],b=(m,x,y,z,w,h,d)=>box(x,y,z,w,h,d,m);
  const part=(name,m,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>inst('med-'+name,m,x,y,z,sx,sy,sz,rx,ry,rz);
  const bar=(m,a,c,d=.034)=>beam(a,c,d,m,'cyl');
@@ -227,7 +229,7 @@ export function medicalKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,compac
   for(let j=0;j<6;j++)coldFixture(-84.80+j*4.19,15.89,70,0,j===0,true);
  }
  function room(){
-  floorAt(-45,70,34,28);
+  technical.add('medical',{x:-45,z:70,w:34,d:28},{y:12.067,details:true,approach:{axis:'x',side:-1,centre:-45,width:3.3}});
   for(const z of [56.33,83.67])for(const x of [-59.34,-52.25,-37.72,-31.36]){
    // Clipped two-line service conduits run on concrete, not across the observation glass.
    if(z<70&&x>-40)continue;
@@ -262,5 +264,5 @@ export function medicalKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,compac
   for(const x of [-54.8,-44.7,-35.1])coldFixture(x,17.71,70,0);
   for(const x of [-54.8,-44.7,-35.1])for(const s of [-1,1])bar('medGray',[x+s*.73,17.76,70],[x+s*.73,18.04,70],.043);
  }
- return {wall,bed,connector,room,dispose(){for(const o of owned)o.dispose();}};
+ return {wall,bed,connector,room,dispose(){technical.dispose();for(const o of owned)o.dispose();}};
 }

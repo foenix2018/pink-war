@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
 import {ridge07,rockRib} from './campaign-massif-sculpt.js?v=cretes-1';
 import {m07PerimeterParts} from './mid-campaign-cover-shapes.js';
@@ -618,6 +619,7 @@ function medicalCentre(scene, colliders, quality='balanced') {
   });
   shell('main',34,66,-42,-20,8.2,50);
   shell('servers',68,82,-42,-24,6.6,75);
+ createTechnicalFloorKit(T,scene,{low:true}).add('medical-server',{x1:68.28,x2:81.72,z1:-41.72,z2:-24.25},{y:Y+.021});
   const a=MEDICAL_ARCHIVE, bay=MEDICAL_BAY;
   shell('archive',a.x1,a.x2,a.z1,a.z2,a.h,bay.entrance);
   // Finish the original walk-in exam bay without moving its interactable objects.
@@ -823,6 +825,7 @@ function cave(scene,quality='balanced',geology) {
   }
   const relay=new T.Group(),relayModel=createFunctionalProp(T,'terminal',{w:.9,d:.5,h:1.6,low:true,M:{steel:new T.MeshStandardMaterial({color:0x75828b,roughness:.55,metalness:.65}),dark:new T.MeshStandardMaterial({color:0x223038}),cyan:new T.MeshBasicMaterial({color:0x3fd0ff})}});relayModel.position.y=-.8;relay.add(relayModel);
   const end = { x: CHAMBER.x + 2.4, z: CHAMBER.z - 1.9 }; relay.position.set(end.x, CAVE_FLOOR + .8, end.z); scene.add(relay);
+ createTechnicalFloorKit(T,scene,{low:true}).add('relay',{x1:CHAMBER.x+.2,x2:CHAMBER.x+4.0,z1:CHAMBER.z-3.1,z2:CHAMBER.z+.72},{y:CAVE_FLOOR+.014,details:false});
   const glow = new T.PointLight(0x58d8ff, 60, 18, 1.4); glow.position.set(end.x, CAVE_FLOOR + 1.6, end.z + 1); scene.add(glow);
   const fill = new T.PointLight(0x3a8cff, 30, 16, 1.4); fill.position.set(CHAMBER.x - 2, CAVE_FLOOR + 2.4, CHAMBER.z + 2); scene.add(fill);
   return { relay, glow, stats };

@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {rockRib,strataNoise} from './campaign-massif-sculpt.js?v=cretes-1';
 import {automaticStage} from './campaign-zone-progression.js';
 import {attachM11RoomFitouts,createM11FitoutKit} from './m11-room-fitouts.js';
@@ -35,6 +36,11 @@ import {createVesperBuildings} from './vesper-altitude.js';
 export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',onStormFlash=null}={}){
  const low=quality==='low',root=new T.Group();root.name='Vesper · La Traversée';scene.add(root);
  const roomPlan=L.midChapterSpaces();
+ const technical=createTechnicalFloorKit(T,root,{low});
+ for(const r of roomPlan.walls.filter(r=>r.kind==='ceiling'&&['helix','controle','barrage'].includes(r.room))){
+  const p=roomPlan.furniture.find(o=>o.room===r.room);if(!p)continue;
+  technical.add(r.room,{x:r.x,z:r.z,w:r.w-.48,d:r.d-.44},{y:p.y+.031,approach:{axis:'z',side:-1,centre:r.z,width:2.8}});
+ }
  renderMidChapter(T,root,{...roomPlan,furniture:[]},{low});
  scene.background=new T.Color(0x423958);
  scene.fog=new T.FogExp2(0x6a587b,.0043);applyExteriorAtmosphere(T,scene,11);
@@ -298,7 +304,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    skyMap?.dispose();
    partner.dispose();
    neon.dispose();hydraulics.dispose();for(const {panel} of markers.values())panel?.dispose();for(const relay of relays.values())relay.dispose();
-   sunlight.dispose();climbFrame.dispose();kit.dispose();fitoutKit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();
+   technical.dispose();sunlight.dispose();climbFrame.dispose();kit.dispose();fitoutKit.dispose();skyline.dispose();effects.dispose();cascade.dispose();materials.dispose();
    for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();
    spillMist.dispose();windMist.dispose();stormTrace.dispose();tailrace.dispose();gorgeBounce.removeFromParent();root.removeFromParent();sun.removeFromParent();sky.removeFromParent();
   },

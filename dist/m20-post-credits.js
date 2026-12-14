@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {addReconstructionFixtures} from './m20-pixels-reconstruction.js';
 import {addCorridorFixtures} from './m20-pixels-corridor.js';
 import {addTerminalFurniture} from './m20-pixels-terminal-furniture.js';
@@ -128,6 +129,8 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
   const light=new T.PointLight(0xbcd8eb,0,6);light.position.set(0,y-.25,z);vault.add(light);
   return{a,light,t:35.05+i*.46};
  });
+ const technical=createTechnicalFloorKit(T,vault,{low:compact,accent:0xb5ddd5});
+ technical.add('reconstruction',{x1:-3.18,x2:3.18,z1:-4.55,z2:.76},{y:.013,nominal:.66,approach:{axis:'x',side:1,centre:0,width:2.6}});
  const reconstruction=addReconstructionFixtures(V,{black,slate,enamel,silver,bronze,rubber,olive,white},box,rail);
  const chamber=new T.Group();chamber.position.set(0,0,-2.16);vault.add(chamber);
  const chamberBase=new Assembly();const C=(...a)=>box(chamberBase,...a);
@@ -235,6 +238,6 @@ export function createPostCredits(T,{compact=false,cue=()=>{},reduced=false}={})
  return {scene,ready:gltf,presentation:()=>s,
   play(){t=0;lastCue=0;lastPaint='';s=pixelsAt(0);},tick:update,
   stats:()=>({time:t,scene:s.scene,crt:s.crt,dots:s.dots.filter(x=>x.visible).length,terminal:loaded,terminalFurniture,corridorFixtures,reconstruction,voxels:voxels.count,voxelsTotal:vox.length,laser:laser.visible,door:s.door,face:false,ended:s.ended}),
-  dispose(){disposed=true;for(const m of material)m.dispose();for(const g of geometry)g.dispose();for(const m of textures)m.dispose();terminal.traverse(o=>{if(o.isMesh&&!geometry.includes(o.geometry)){o.geometry.dispose();o.material?.dispose?.();}});}
+  dispose(){technical.dispose();disposed=true;for(const m of material)m.dispose();for(const g of geometry)g.dispose();for(const m of textures)m.dispose();terminal.traverse(o=>{if(o.isMesh&&!geometry.includes(o.geometry)){o.geometry.dispose();o.material?.dispose?.();}});}
  };
 }

@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {Assembly,bevelBox,matrix} from './geo.js';
 import {DATA} from './m09-layout.js?v=m09-sols-v1';
@@ -83,6 +84,8 @@ export function createGardenControlDisplays(T,root,{low=false}={}){
   indices.push(a,a+1,a+2,a,a+2,a+3);
  }
  const group=new T.Group();group.name='ORDRE · contrôle du complexe';root.add(group);
+ const technical=createTechnicalFloorKit(T,group,{low});
+ technical.add('control',{x,z,w:13.6,d:12.5},{y:y+.031,approach:false});
  frame.build(group);
  lip.dispose();rail.dispose();for(const item of frame.items)item.geometry.dispose();
  const geometry=new T.BufferGeometry();
@@ -95,7 +98,7 @@ export function createGardenControlDisplays(T,root,{low=false}={}){
  refreshDoto(()=>{if(!disposed){phase='';setState(powered,isolatedState);}});
  return{
   setState,stats:()=>({displays:labels.length}),
-  dispose(){
+  dispose(){technical.dispose();
    disposed=true;
    group.removeFromParent();
    for(const mesh of group.children)mesh.geometry.dispose();

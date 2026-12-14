@@ -1,9 +1,8 @@
 import {dockTouchSkill} from './combat-touch-skills.js';
-import {DesktopGamepadInput} from './desktop-input.js';
 import {ARC,arcBusy,arcCooldown} from './arc-logic.js';
 // Bouton HUD du canon à énergie (tenue 6), sur le modèle du grappin (au-dessus de lui ; sur téléphone à l'horizontale, à sa
 // gauche, la colonne de droite touchant le panneau de l'arme) : un appui = le bras gauche se tend, le fusil s'abaisse,
-// la boule se charge 0,45 s puis part vers le réticule. Clavier Y, clic molette sur la scène, manette : croix directionnelle →.
+// la boule se charge 0,45 s puis part vers le réticule. Clavier Y, clic molette sur la scène, manette : sélectionner puis R1.
 export const ARC_ICON='<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="9.5"/><path class="pw-arc-bolt" d="M15.6 5.8 9.8 15h4.6l-2 7.2 5.8-9.2h-4.6z"/><path d="M3 9.5l2.2 1.2M2.6 17.6l2.4-.6M25 9.5l-2.2 1.2M25.4 17.6l-2.4-.6"/></svg>';
 export function createArcControl({getGame,canControl=()=>true}={}){
  if(typeof document==='undefined')return{sync(){},dispose(){}};
@@ -19,7 +18,7 @@ export function createArcControl({getGame,canControl=()=>true}={}){
  @media(pointer:coarse) and (orientation:landscape) and (max-height:540px){#pw-arc{right:calc(var(--pw-right,max(16px,env(safe-area-inset-right))) + 124px);bottom:calc(var(--pw-stick-bottom,max(25px,env(safe-area-inset-bottom))) + 190px);width:48px;height:48px;min-width:48px;min-height:48px;padding:8px}#pw-arc svg{width:26px;height:26px}}
  body.xr-mode #pw-arc,body.in-xr #pw-arc,body.stereo-mode #pw-arc{display:none!important}`;document.head.append(style);}
  const button=document.createElement('button');button.id='pw-arc';button.type='button';button.hidden=true;button.innerHTML='<i aria-hidden="true"></i>'+ARC_ICON+'<span aria-hidden="true">ARC</span><kbd aria-hidden="true">Y</kbd>';document.body.append(button);
- const pads=new DesktopGamepadInput();let lastPad=null,down=false,frame=0,disposed=false,signature='';
+ let frame=0,disposed=false,signature='';
  const active=()=>{const g=getGame?.(),hud=document.querySelector('.pw-hud');return !!(g?.arcEnabled&&g.state==='playing'&&g.player.hp>0&&canControl()&&!document.hidden&&(!document.hasFocus||document.hasFocus())&&!document.querySelector('dialog[open]')&&!hud?.hidden&&!hud?.classList.contains('pw-gear-open')&&!document.body.matches('.xr-mode,.in-xr'));};
  const fire=()=>{if(active())getGame().triggerArc();sync();};
  const key=e=>{if(e.code!=='KeyY'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||e.target?.isContentEditable)return;if(active()){e.preventDefault();fire();}};
@@ -36,8 +35,8 @@ export function createArcControl({getGame,canControl=()=>true}={}){
   const key=[state,badge,miss,g.characterId,Math.round(ready*40)].join('|');if(key===signature)return;signature=key;
   button.dataset.state=state;button.dataset.miss=String(miss);button.disabled=state!=='ready';button.style.setProperty('--arc-accent',g.characterId==='lylu'?'#79bbff':'#ff80b2');button.style.setProperty('--arc-ready',ready.toFixed(3));
   const label=charging?'Canon à énergie : charge':busy?'Canon à énergie : tir':cooldown>0?'Canon à énergie en réarmement':miss?g.arc.lastError:'Tirer une boule d’énergie électrique du bras gauche';
-  button.setAttribute('aria-label',label);button.title=label+' · Y / clic molette · Manette : croix directionnelle →';button.querySelector('span').textContent=badge;
+  button.setAttribute('aria-label',label);button.title=label+' · Y / clic molette · Manette : sélectionner puis R1';button.querySelector('span').textContent=badge;
  }
- function poll(){if(disposed)return;const pad=pads.select(navigator.getGamepads?.()||[],{focused:active()});if(pads.activeKey!==lastPad){lastPad=pads.activeKey;down=false;}const next=!!pad?.buttons[15]?.pressed;if(next&&!down&&active())fire();down=next;sync();frame=requestAnimationFrame(poll);}frame=requestAnimationFrame(poll);
- return{button,sync,dispose(){disposed=true;cancelAnimationFrame(frame);window.removeEventListener('keydown',key);document.removeEventListener('pointerdown',middleClick,true);document.removeEventListener('mousedown',auxDefault,true);document.removeEventListener('auxclick',auxDefault,true);button.remove();pads.reset();}};
+ function poll(){if(disposed)return;sync();frame=requestAnimationFrame(poll);}frame=requestAnimationFrame(poll);
+ return{button,sync,dispose(){disposed=true;cancelAnimationFrame(frame);window.removeEventListener('keydown',key);document.removeEventListener('pointerdown',middleClick,true);document.removeEventListener('mousedown',auxDefault,true);document.removeEventListener('auxclick',auxDefault,true);button.remove();}};
 }

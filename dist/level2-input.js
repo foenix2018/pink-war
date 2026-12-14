@@ -4,7 +4,8 @@ export {touchAnalogSprint} from './locomotion.js';
 // M02 official Pink Wars controls adapter.
 // Input mappings are imported from the game's production desktop-input module
 // instead of copying arbitrary button values.
-import {DesktopGamepadInput,DESKTOP_BUTTONS,desktopAxis} from './desktop-input.js';
+import {routeControllerEdges} from './controller-journal.js';
+import {DesktopGamepadInput,DESKTOP_BUTTONS,desktopAxis,createHeldCross} from './desktop-input.js';
 import {desktopZoomHeld} from './desktop-modifier-controls.js';
 export const PINK_WARS_KEYS=Object.freeze({
   forward:['KeyW','KeyZ','ArrowUp'],back:['KeyS','ArrowDown'],left:['KeyA','KeyQ','ArrowLeft'],right:['KeyD','ArrowRight'],
@@ -13,7 +14,7 @@ export const PINK_WARS_KEYS=Object.freeze({
   melee:'KeyX',charge:'KeyB'
 });
 export function createPinkWarsInput(){
- const input=new DesktopGamepadInput(),previous=new Set();
+ const input=new DesktopGamepadInput(),previous=new Set(),heldCross=createHeldCross();
  const pressed=(p,n)=>!!p?.buttons[n]?.pressed||Number(p?.buttons[n]?.value||0)>.15;
  const held=(keys,...codes)=>codes.some(k=>keys.has(k));
  function read(dt,keys,devices,{focused=true}={}){
@@ -27,6 +28,8 @@ export function createPinkWarsInput(){
     if(state)previous.add(token);else previous.delete(token);
     actions[action]=!!state;
   }
+  const consumed=routeControllerEdges(edges);const repeatCross=heldCross(!consumed&&actions.jump,dt);
+  if(consumed)return {moveX:0,moveZ:0,lookX:0,lookY:0};
   return {
    gamepadMoving:!!(desktopAxis(normalized[0])||desktopAxis(normalized[1])),
    moveX:desktopAxis(normalized[0])+(held(keys,...PINK_WARS_KEYS.right)?1:0)-(held(keys,...PINK_WARS_KEYS.left)?1:0),
@@ -37,13 +40,13 @@ export function createPinkWarsInput(){
    companion:edges.has('companion'),
    aim:actions.aim||desktopZoomHeld(keys),
    sprint:actions.sprint||held(keys,...PINK_WARS_KEYS.sprint),
-   jump:actions.jump||held(keys,...PINK_WARS_KEYS.jump),jumpPressed:edges.has('jump'),
+   jump:actions.jump||held(keys,...PINK_WARS_KEYS.jump),jumpPressed:edges.has('jump')||repeatCross,
    crouchToggle:edges.has('crouch'),
    interact:edges.has('interact'),next:edges.has('next'),reload:edges.has('reload'),pause:edges.has('pause'),
    melee:edges.has('melee'),charge:edges.has('charge')
   };
  }
- return {read,reset(){input.reset();previous.clear();}};
+ return {read,reset(){input.reset();previous.clear();heldCross(false,0);}};
 }
 // Shared Pink Wars / RLH mobile input: left movement stick, right half swipe-camera.
 // Keep gamepad/keyboard mappings from DesktopGamepadInput unchanged.

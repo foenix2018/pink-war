@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {ArenaGame} from '../dist/game-logic.js';
 import {M01_GAMEPAD,createM01PadSprint,m01StickMotion} from '../dist/m01-gamepad.js';
 
-test('Cross interacts, R3 jumps and L3 toggles sprint until the stick centres',()=>{
- assert.deepEqual(M01_GAMEPAD,{interact:0,jump:11,sprint:10});
+test('Rond interacts, Cross jumps and L3 toggles sprint until the stick centres',()=>{
+ assert.deepEqual(M01_GAMEPAD,{interact:1,jump:0,sprint:10});
  const sprint=createM01PadSprint(),neutral=m01StickMotion(0,0),stick=m01StickMotion(0,-1);
  assert.equal(sprint.update(stick,false),false);
  assert.equal(sprint.update(stick,true),true);

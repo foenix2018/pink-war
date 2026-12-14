@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
 import {directionToSun,mountDaylightBays,planNorthlights} from './campaign-aperture-daylight.js';
 import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 import {buildStationFabric, suspendedSurveyDrone} from './m04-station-fabric.js';
@@ -224,9 +225,11 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   const a=g.attributes.position;for(let i=1;i<a.count;i++){const f=.88+.12*Math.sin(i*12.01);a.setXYZ(i,a.getX(i)*w*f,0,a.getZ(i)*d*f);}
   g.computeVertexNormals();at(x,z).add(g,damp,matrix([x,.009,z]),false);g.dispose();
  }
+ const technical=createTechnicalFloorKit(T,root,{low:low||compact});
  function ground(){
   for(const p of M04_BASE_PANELS){const x=(p.x1+p.x2)/2,z=(p.z1+p.z2)/2;sectionOverride=p.id;
    const w=p.x2-p.x1,d=p.z2-p.z1;b(p.id==='cour'?courtFloor:p.id==='quai'?platform:p.id==='sas'?inspection:p.id==='hangar'?shopFloor:p.id==='anneau'?ringFloor:['atelier','relais-est'].includes(p.id)?technicalFloor:M.concrete,x,-.13,z,w,.26,d);
+   if(isTechnicalRoom('04',p.id)){technical.add(p.id,p,{y:.012});continue;}
    for(let i=p.x1+4;i<p.x2-.5;i+=6)line(i,z,.023,d-.1,M.black,.009);
    for(let i=p.z1+4;i<p.z2-.5;i+=6)line(x,i,w-.1,.023,M.black,.009);
   }
@@ -1412,5 +1415,5 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   setAvailable(list){const set=new Set(list);for(const [id,d]of controls)d.available=set.has(id);},
   blockingDoors:()=>[...doors].filter(([,d])=>(d.h+.36)*d.open<2).map(([id])=>id),
   shadowSignature:()=>String(lastRegion)+':'+Array.from(doors.values(),d=>Math.round(d.open*24)).join(','),
-  stats:()=>({independent:true,sequences:SEQUENCES.length,regions:regions.size,pieces,triangles:Math.round(triangles),lightPool:pools.length,portals:portals.length,doors:Object.fromEntries([...doors].map(([k,v])=>[k,v.open]))})};
+  stats:()=>({technicalFloor:technical.stats(),independent:true,sequences:SEQUENCES.length,regions:regions.size,pieces,triangles:Math.round(triangles),lightPool:pools.length,portals:portals.length,doors:Object.fromEntries([...doors].map(([k,v])=>[k,v.open]))})};
 }

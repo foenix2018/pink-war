@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {M02_SERVICE_FURNITURE} from './m02bis-service-furniture.js?v=usages-1';
 
@@ -149,7 +150,9 @@ export function attachM02BuildingFinish(T,area,sector){
    box('steel',x,1.77,80.24,2.00,.031,.087);
   }
  }
+ const tech=sector==='radio'||sector==='vault'?createTechnicalFloorKit(T,root,{low:true}):null;
  if(sector==='radio'){
+  tech.add('poste-radio',{x1:28.32,x2:39.68,z1:80.40,z2:89.55},{y:.021});
   use('poste radio');
   cart(M02_SERVICE_FURNITURE.radio,false);
   for(const x of [28.185,39.816]){
@@ -297,6 +300,7 @@ export function attachM02BuildingFinish(T,area,sector){
   for(const x of [-2.27,-1.14,0,1.14,2.27])box('plate',x,2.06,-93.73,.11,.603,.15);
  }
  if(sector==='vault'){
+  tech.add('coffre-technique',{x1:-39.25,x2:-14.92,z1:-95.74,z2:-82.41},{y:.021});
   use('plafond technique');
   // Colour-coded overhead services occupy separate bays and feed the racks.
   for(const z of [-93.2,-89.23,-84.59]){
@@ -374,7 +378,7 @@ export function attachM02BuildingFinish(T,area,sector){
   }
   const mesh=new T.Mesh(mergeGeometries(parts),materials.get(id));
   mesh.name=section+' · '+id;sections.get(section).add(mesh);
-  for(const p of parts)p.dispose();
+  tech?.dispose();for(const p of parts)p.dispose();
  }
  area.add(root);return root;
 }

@@ -1,3 +1,5 @@
+import {janusLinkColliders} from './m08-junctions.js';
+import {janusPerimeterColliders} from './m08-zone-finish.js';
 import {authoredRound} from './authored-patrol.js';
 import {attachMidRailShots} from './mid-campaign-cover-shapes.js';
 import {rampCollision,slabCollision} from './world-collision.js';
@@ -75,6 +77,7 @@ const wz = (x, z1, z2, h, gaps, extra) => wall('z', x, z1, z2, h, gaps, extra);
 
 function walls() {
   const out = [
+    ...janusPerimeterColliders(),
     // Service entrance: the gate yard, open on the delivery dock to the east.
     ...wz(-45, 70, 100, 6, [], { look: 'fence' }), ...wx(70, -45, -5, 8, [], { look: 'panel' }), ...wz(-5, 70, 100, 8, [[83, 12]], { look: 'panel' }),
     // Workshops: the dock side with the badge gate (portique) and the maintenance airlock (sas) to the interconnection centre.
@@ -174,7 +177,7 @@ const physicalSurfaces=[
 ];
 function baseBuildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);
-  return [...physicalSurfaces,...chapterCovers('m08'), ...walls(), ...supports(), ...props(), ...DOORS.filter(d => !openSet.has(d.id)).map(doorCollider)]
+  return [...physicalSurfaces,...janusLinkColliders(),...chapterCovers('m08'), ...walls(), ...supports(), ...props(), ...DOORS.filter(d => !openSet.has(d.id)).map(doorCollider)]
     .map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.2 }));
 }
 
@@ -276,4 +279,22 @@ export function midChapterSpaces(){
  }
  return midSpacesCache;
 }
-export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(c=>c.kind==='rail'&&c.look==='roof-rail'?attachMidRailShots(8,c):c),...chapterSpaceCollisions(midChapterSpaces())];}
+export const JANUS_DOOR_TRAVEL=.60;
+export function janusServiceDoors(){return midChapterSpaces().doors;}
+export function janusServiceDoorCollider(d){
+ return {id:d.id,door:d.id,kind:'door',surface:'metal',x:d.x,z:d.z,y:d.y,
+  hx:d.axis==='x'?d.gap/2:.095,hz:d.axis==='x'?.095:d.gap/2,height:d.h,navPad:.06};
+}
+export function buildCollisions(options={}){const open=new Set(options.serviceOpen||[]); return [...baseBuildCollisions(options).map(c=>c.kind==='rail'&&c.look==='roof-rail'?attachMidRailShots(8,c):c),...chapterSpaceCollisions(midChapterSpaces()),...janusServiceDoors().filter(d=>!open.has(d.id)).map(janusServiceDoorCollider)];}
+// Real openings already present in the JANUS architecture. The inside point
+// is tucked against the opaque side of the jamb; approach crosses its gap.
+export const JANUS_REINFORCEMENT_INGRESS=Object.freeze({
+ ateliers2:Object.freeze({door:'portique',points:[[1,67],[-1.2,61.35],[-9.3,59.15]]}),
+ noeud1:Object.freeze({door:'sas',points:[[-12.6,27.2],[-8.9,20.55],[.75,19.65]]}),
+ extraction1:Object.freeze({door:'archives',points:[[-63.5,-35.25],[-69.1,-37],[-70.65,-44.45]]})
+});
+// Service truck already staged on the loading dock. Start on its blind side
+// and run around the rear bumper rather than teleporting in front of it.
+export const JANUS_DOCK_TRUCK_INGRESS=Object.freeze({
+ id:'quai-camion',points:Object.freeze([[42.75,79],[42.75,85.2],[42.75,89.5],[39.6,90.8]].map(Object.freeze))
+});

@@ -1,3 +1,5 @@
+import {createHeldCross,DESKTOP_BUTTONS,normalizeDesktopGamepad} from './desktop-input.js';
+import {routeControllerEdges} from './controller-journal.js';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
 import {readMissionQuality} from './mission-quality.js';
@@ -143,11 +145,19 @@ function restoreKit(g,kit){
  if(Number.isFinite(kit.charges))g.charges=Math.max(0,Math.min(4,kit.charges));
 }
 const gateField=()=>!!FIELD_SECTORS[stage]&&!clearedFields.has(stage);
+const m01Cross=createHeldCross();
 function pollPad(dt,blocked){
- let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected);}catch{}
- if(!pad){padButtons.clear();padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;padSprint.reset();return;}
+ let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).map(normalizeDesktopGamepad).find(Boolean);}catch{}
+ if(!pad){m01Cross(false,0);padButtons.clear();padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;padSprint.reset();return;}
  function tap(id){const pressed=!!pad.buttons[id]?.pressed,edge=pressed&&!padButtons.has(id);if(pressed)padButtons.add(id);else padButtons.delete(id);return edge;}
- const action=tap(M01_GAMEPAD.interact),sprint=tap(M01_GAMEPAD.sprint),reload=tap(3),jump=tap(1),crouch=tap(2);
+ const edges=new Set(Object.entries(DESKTOP_BUTTONS).filter(([,n])=>tap(n)).map(([a])=>a));
+ const consumed=routeControllerEdges(edges);
+ if(edges.has('pause')){togglePause();blocked=true;}
+ const action=!consumed&&edges.has('interact'),sprint=edges.has('sprint'),reload=edges.has('reload'),crouch=edges.has('crouch');
+ const hold=m01Cross(!blocked&&!consumed&&!!pad.buttons[M01_GAMEPAD.jump]?.pressed,dt);
+ const jump=edges.has('jump')||hold;
+ if(consumed){padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;return;}
+ if(!blocked&&edges.has('charge'))hudCommand('charge');
  padMoving=m01StickMotion(pad.axes[0]||0,pad.axes[1]||0);
  padBoost=padSprint.update(padMoving,sprint,blocked);
  padFiring=!blocked&&(pad.buttons[7]?.value||0)>.45;padAim=!blocked&&(pad.buttons[6]?.value||0)>.40;
@@ -232,7 +242,7 @@ function tickMissionHud(dt,immediate=false){
   }
  }
  hudClock+=dt;
- if(immediate||lastHudGame!==g||hudClock>=1/18){chapterHud.update(g,{capabilities:{grapple:false,arc:false,lock:activeFight()}});lastHudGame=g;hudClock=0;}
+ if(immediate||lastHudGame!==g||hudClock>=1/18){chapterHud.update(g,{journalPosition:player,capabilities:{grapple:false,arc:false,lock:activeFight()}});lastHudGame=g;hudClock=0;}
 }
 const defaultWeaponIndex=starterWeaponIndex(hero);
 const countdown=createMissionCountdown(document);
@@ -1144,7 +1154,7 @@ async function boot(){
      if(controls?.jumpPressed)tryJump(true);
      if(player.jumpY>0||rising){
       armorFlight.verticalSpeed=rising;
-      const jumpHeld=controls?.jump??(keys.has('Space')||keys.has('KeyJ')||padButtons.has(1)||mobile?.jump===true);
+      const jumpHeld=controls?.jump??(keys.has('Space')||keys.has('KeyJ')||padButtons.has(M01_GAMEPAD.jump)||mobile?.jump===true);
       const hovering=updateJetpack(armorFlight,dt,jumpHeld);
       player.jumpY=Math.max(0,player.jumpY+armorFlight.verticalSpeed*dt);
       rising=armorFlight.verticalSpeed-(hovering?0:9.81*dt);

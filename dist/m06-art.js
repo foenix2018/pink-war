@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {midRailParts,midFenceParts,paintChainLinkMask} from './mid-campaign-cover-shapes.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
@@ -146,10 +147,12 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
   // ---------- Grounds, roofs (skylights broken: light shafts come through) ----------
   const FLOOR = { voie: M.asphalt, ferraille: M.asphalt, coulee: M.slab, chaine: M.antiSkid, coeur: M.plate, quai: M.slab, cabine: M.grid };
+  const technical=createTechnicalFloorKit(T,root,{low});
   function buildGrounds() {
     add(extendPaving(T,M.asphalt,{radius:128,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48}));
     for (const a of AREAS) {
-      if (a.id !== 'cabine') floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006);
+      if(a.id==='coeur')technical.add('coeur',a,{y:.009,details:false});
+      else if (a.id !== 'cabine') floorRect(FLOOR[a.id] || M.slab, a.x1, a.x2, a.z1, a.z2, .006);
       for(const {from,to} of m06RoofSpans(a)){
         if(a.id==='cabine')box(M.corrugated,a.x1,a.x2,a.roof,a.roof+.08,from,to,{skip:[]});
         else ceilRect(M.corrugated,a.x1,a.x2,from,to,a.roof);
@@ -199,7 +202,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       if (f.ramp) {
         createFloorRampHardware(T,root,{...f,z1:f.id==='rampe-pont'?-12:f.z1},{low,materials:{steel:M.steel,dark:M.dark,tread:M.grid}});
         // palier-pont owns the flat section; emitting it here too caused z-fighting.
-      } else { box(M.grid, f.x1, f.x2, f.height - .16, f.height, f.z1, f.z2, { skip: [] }); box(M.yellow, f.x1, f.x2, f.height - .3, f.height - .16, f.z1, f.z2, { skip: ['top', 'bottom'] }); }
+      } else { box(M.grid, f.x1, f.x2, f.height - .16, f.height, f.z1, f.z2, { skip: [] });
+        if(f.id==='cabine')technical.add('cabine',f,{y:f.height+.009,details:true,approach:{axis:'z',side:1,centre:(f.z1+f.z2)*.5,width:4}}); box(M.yellow, f.x1, f.x2, f.height - .3, f.height - .16, f.z1, f.z2, { skip: ['top', 'bottom'] }); }
     }
     // Booth: glass front, consoles. Crane: the bridge beams and the cab where Kim hides.
     box(M.glass, -28, -18, HEIGHTS.cabine, HEIGHTS.cabine + 2.4, 43.9, 44, { skip: ['top', 'bottom'] }); roomObjects.build({x:-23,y:HEIGHTS.cabine,z:51.4,w:8,d:.8,h:1.42},'booth');
@@ -656,6 +660,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { serverCables:powerLooms?.stats,revision:'m06-casting-shell-v3',atmosphere:coolantFX.stats(),...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:daylight?.stats().active??0,daylight:daylight?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return {technicalFloor:technical.stats(), serverCables:powerLooms?.stats,revision:'m06-casting-shell-v3',atmosphere:coolantFX.stats(),...stats, foundryDepth:foundryDepth.stats(), photo:photo.stats(),shaftVolumes:daylight?.stats().active??0,daylight:daylight?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

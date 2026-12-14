@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {bakeDecks,deckUV} from './aegis-bounce.js?v=vie-3';
 import {APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js';
 import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=refuge-versant-v1';
@@ -138,6 +139,9 @@ export async function makeRefugeFloors(T,materials,{low=false,finishes,apartment
   }
  }
  const upper=apartmentV3?[...apartmentFinishes.filter(r=>r.id.startsWith('aegis-')),...APARTMENT_V3_FLOORS]:apartmentFinishes;
- append(root,cells);append(apartment,upper);
- return {root,apartment,stats:()=>({finishes:Object.keys(styles).length,textures:tex.length,draws:root.children.length+apartment.children.length,triangles:(cells.length+upper.length)*2}),dispose(){root.removeFromParent();apartment.removeFromParent();for(const g of geometry)g.dispose();for(const {material} of Object.values(styles))material.dispose();for(const t of tex)t.dispose();}};
+ const technical=createTechnicalFloorKit(T,apartment,{low});
+ const technicalUpper=upper.filter(r=>r.id==='atelier'||r.id==='aegis-command');
+ for(const r of technicalUpper)technical.add(r.id,r,{y:r.y,approach:r.id==='atelier'?{axis:'z',side:-1,centre:9.10,width:1.88}:false});
+ append(root,cells);append(apartment,upper.filter(r=>!technicalUpper.includes(r)));
+ return {root,apartment,stats:()=>({finishes:Object.keys(styles).length,textures:tex.length,draws:root.children.length+apartment.children.length,triangles:(cells.length+upper.length)*2}),dispose(){technical.dispose();root.removeFromParent();apartment.removeFromParent();for(const g of geometry)g.dispose();for(const {material} of Object.values(styles))material.dispose();for(const t of tex)t.dispose();}};
 }

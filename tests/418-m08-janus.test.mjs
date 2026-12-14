@@ -79,3 +79,46 @@ test('both heroes hear the same confirmed radio exchange before boarding, with t
  }
  assert.match(read('niveau8.js'),/if\(id==='fin'\)subtitles\.unshift\(\.\.\.lines\)/);
 });
+
+
+test('JANUS optional service doors do not bypass progression, open on interaction, and clear the threshold after the animation',()=>{
+  const {g,m,go,use}=world();
+  const doors=L.janusServiceDoors();assert.equal(doors.length,3);
+  assert.deepEqual(doors.map(d=>d.room),['ateliers','archives','securite']);
+  const d=doors[0],entry=d.z+1.5;
+  go(d.x,entry,d.y);assert.equal(m.nearInteraction()?.optionalDoor,undefined);
+  assert.ok(m.collisions.some(c=>c.id===d.id));
+  go(10,84);g.enemies.length=0;assert.ok(use('badge'));
+  go(d.x,entry,d.y);assert.equal(m.nearInteraction()?.id,d.id);
+  assert.equal(m.interact()?.id,d.id);assert.equal(m.stageId,'ateliers');
+  assert.equal(m.nearInteraction()?.id===d.id,false);
+  assert.ok(m.collisions.some(c=>c.id===d.id),'the closed leaf still blocks during its travel');
+  for(let i=0;i<130;i++){g.step(1/60,{x:0,z:-1,yaw:0,moveYaw:0});m.update(1/60);}
+  assert.ok(!m.collisions.some(c=>c.id===d.id));
+  assert.ok(g.player.z<d.z-.4,'walk crossed the now-open threshold');
+  assert.ok(doors.slice(1).every(d=>m.collisions.some(c=>c.id===d.id)));
+  m.restoreCheckpoint();assert.ok(m.collisions.some(c=>c.id===d.id));assert.ok(m.opened.includes('portique'));
+});
+
+test('all three JANUS service door frames retain a clear central route on both sides when open',()=>{
+  const {g,m,go,run,use}=world();
+  function cross(d,side){
+    const along=d.axis==='x',s=(along?{x:0,z:side}:{x:side,z:0});
+    go(d.x+s.x*1.58,d.z+s.z*1.58,d.y);assert.equal(m.nearInteraction()?.id,d.id);
+    assert.equal(m.interact()?.id,d.id);run(1,{clear:true});
+    const {x,z}=g.player;
+    const signed=()=> (g.player.x-d.x)*s.x+(g.player.z-d.z)*s.z;
+    for(let i=0;i<150&&signed()>-.45;i++)g.step(1/60,{x:-s.x,z:-s.z,yaw:0,moveYaw:0});
+    assert.ok((g.player.x-d.x)*s.x+(g.player.z-d.z)*s.z<-.1,`${d.id} / ${x} ${z}`);
+    for(let i=0;i<150&&signed()<.45;i++)g.step(1/60,{x:s.x,z:s.z,yaw:0,moveYaw:0});
+    assert.ok((g.player.x-d.x)*s.x+(g.player.z-d.z)*s.z>.1,`${d.id} / retour`);
+
+  }
+  go(10,84);g.enemies.length=0;assert.ok(use('badge'));
+  cross(L.janusServiceDoors().find(d=>d.room==='ateliers'),1);
+  go(-40,30);g.enemies.length=0;run(PORTAL_CHARGE+.5);g.enemies.length=0;m.update();
+  assert.ok(use('atelier'));assert.ok(use('noeud'));run(L.HOLDS.noeud+1,{clear:true});
+  assert.equal(m.stageId,'securite');cross(L.janusServiceDoors().find(d=>d.room==='securite'),1);
+  go(-60,-10);g.enemies.length=0;assert.ok(use('surveillance'));assert.equal(m.stageId,'archives');
+  cross(L.janusServiceDoors().find(d=>d.room==='archives'),-1);
+});

@@ -74,6 +74,7 @@ export function createHologramComms({doc=document,expanded=false,maxMessages=4,g
   history.push({who:line.who,speaker:line.speaker,text:String(line.text||'')});
   if(history.length>Math.max(2,maxMessages))history.shift();
   const elem=card(line);list.append(elem);
+  if(doc.defaultView?.CustomEvent)doc.dispatchEvent(new doc.defaultView.CustomEvent('pw-journal-radio',{detail:{name:elem.querySelector('.pw-comms-name')?.textContent,text:String(line.text||'')}}));
   while(list.children.length>Math.max(2,maxMessages))list.firstElementChild.remove();
   const wasShown=!root.hidden&&!leaving;stopLeaving();root.hidden=false;clock=0;hidden=false;
   replay(wasShown?'pw-comms-bump':'pw-comms-enter');

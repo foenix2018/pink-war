@@ -39,7 +39,7 @@ const RAW_WEAPON_FRAME = Object.freeze([
   Object.freeze({ id: 'lance', muzzle: Object.freeze([0, .071, -.895]), support: Object.freeze([0, -.052, -.30]), length: 1.16 }),
   Object.freeze({ id: 'thorn', muzzle: Object.freeze([0, .12, -.85]), support: Object.freeze([0, -.05, -.34]), length: 1.05 }),
   Object.freeze({ id: 'nova', muzzle: Object.freeze([0, .11, -.655]), support: Object.freeze([0, -.058, -.29]), length: .9 }),
-  Object.freeze({ id:'aurora',muzzle:Object.freeze([0,.14,0]),support:null,length:1.22,melee:true }),
+  Object.freeze({ id:'aurora',muzzle:Object.freeze([0,.14,0]),support:null,length:.45,melee:true }),
   M12_FRAME,
   Object.freeze({id:'duor9',muzzle:Object.freeze([0,.124,-.329]),support:Object.freeze([-.44,0,0]),length:.40,dual:true}),
   Object.freeze({id:'vortex',muzzle:Object.freeze([0,.138,-.729]),support:Object.freeze([0,.045,-.41]),length:1.08}),
@@ -357,18 +357,20 @@ function buildNova(m) {
   return a;
 }
 
-function buildAurora(m){
+function buildEclipse(m){
   const a=new Assembly();
-  a.limb(m.dark,[0,-.115,0],[0,.13,0],.023,.026);
-  a.limb(m.steel,[0,-.108,0],[0,-.084,0],.030,.030);
-  a.limb(m.armorLight,[0,.078,0],[0,.137,0],.035,.029);
-  for(let i=0;i<6;i++)a.add(torus(.025,.0025,PI*2,5,18),m.steel,matrix([0,-.07+i*.022,0],[PI/2,0,0]));
-  both(s=>{a.box(m.armor,[.008,.095,.017],[s*.026,.014,0],[0,0,0],.002);a.box(m.rose,[.002,.073,.007],[s*.031,.014,0],[0,0,0],.001,false);});
-  a.ball(m.pale,[0,.145,0],[.025,.009,.025],false);
-  a.box(m.rose,[.009,.016,.004],[0,.042,-.027],[0,0,0],.001,false);
+  a.box(m.dark,[.047,.182,.036],[0,-.013,0],[0,0,0],.011);
+  a.box(m.armor,[.054,.064,.043],[0,.099,0],[0,0,-.07],.010);
+  a.box(m.steel,[.061,.026,.049],[0,.127,0],[0,0,0],.006);
+  a.box(m.steel,[.046,.026,.042],[0,-.099,0],[0,0,0],.006);
+  both(s=>{
+    a.box(m.armorLight,[.010,.061,.027],[s*.028,.081,0],[0,0,-s*.10],.004);
+    a.box(m.rose,[.004,.022,.010],[s*.034,.083,0],[0,0,0],.001,false);
+    for(let i=0;i<5;i++)a.box(m.steel,[.004,.004,.025],[s*.025,-.058+i*.020,0],[0,0,-s*.19],.001);
+  });
   return a;
 }
-const BUILDERS = [null, null, null, null, buildNova,buildAurora];
+const BUILDERS = [null, null, null, null, buildNova,buildEclipse];
 
 // Small exposed energy cells sit beside each receiver and react to ammunition, charge and reload.
 const BATTERY_LAYOUT = Object.freeze([

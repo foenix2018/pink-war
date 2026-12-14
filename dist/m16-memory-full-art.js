@@ -1,7 +1,9 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {MEMORY_SEATS} from './m16-memory-seats.js';
 import {MEMORY_BAYS,MEMORY_CHESTS,MEMORY_CROWN,MEMORY_CONNECTOR,MEMORY_WINDOW_WALLS} from './m16-memory-full-plan.js';
 
 export function memoryFullKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,compact}){
+ const technical=createTechnicalFloorKit(T,root,{low:compact});
  const owned=[],keep=r=>{owned.push(r);return r;};
  const B=(m,x,y,z,w,h,d)=>box(x,y,z,w,h,d,m);
  const pipe=(m,a,b,r)=>beam(a,b,r,m,'cyl');
@@ -272,7 +274,8 @@ export function memoryFullKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,com
   }
  }
  function wholeRoom(){
-  layered(wet,-45,12.065,0,44,36,-Math.PI/2);
+ technical.add('memory',{x:-45,z:0,w:44,d:36},{y:12.072,details:true,approach:false});
+  layered(wet,-45,12.052,0,44,36,-Math.PI/2);
   layered(stamp,-45,12.075,2.55,7.8,7.8,-Math.PI/2);
   MEMORY_BAYS.forEach((v,i)=>platform(v,tones[i],i));
   roofGlass();rearPiers();
@@ -312,5 +315,5 @@ export function memoryFullKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,com
  }
  function setDone(id,v){if(active.has(id))active.set(id,!!v);}
  function update(t){for(const o of traceLights)o.m.opacity=active.get(o.id)?.81:.31+.08*Math.sin(t*2.35+(o.id==='gab'?0:.55));}
- return {windowWall,wholeRoom,connector,setDone,update,stats:()=>({screens:2,active:[...active.values()].filter(Boolean).length}),dispose(){for(const item of owned)item.dispose();}};
+ return {windowWall,wholeRoom,connector,setDone,update,stats:()=>({screens:2,active:[...active.values()].filter(Boolean).length}),dispose(){technical.dispose();for(const item of owned)item.dispose();}};
 }

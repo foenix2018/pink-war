@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
 import {campaignInstanceSectors} from './campaign-render-sectors.js';
 import {m01DetailInRange} from './m01-frame-work.js';
 import {M01_DRILL_YARD_MESH,M01_DRILL_YARD_LIGHT,m01DrillYardLightRoom,m01DrillYardFootprints,streamM01DrillYard} from './m01-blender-drill-yard.js';
@@ -60,6 +61,7 @@ function canvasTexture(T, w, h, paint, { repeat = false, color = true } = {}) {
 export function createM01ExtensionArt(T, scene, { quality = 'normal', compactVisibility=false, camera, renderer, webgpu=false, characterId='ghju', onDoorMotion=()=>{} } = {}) {
   const low = quality === 'low', rng = seeded(707);
   const root = new T.Group(); root.name = 'M01 / Station 07 et Archives végétales'; scene.add(root);
+ const technical=createTechnicalFloorKit(T,root,{low});
   const details = createVesperProps(T, root, {low});
   let fpsChapter=null,workstations=null,bayKit=null,serviceKit=null,technicalKit=null,technicalScope=null,dispatchKit=null,lockerKit=null,hangarKit=null,benchKit=null,yardKit=null;
   const dispatchSlots={};
@@ -424,7 +426,8 @@ export function createM01ExtensionArt(T, scene, { quality = 'normal', compactVis
   // ---------- Rooms: floors, ceilings, roofs ----------
   function buildRooms() {
     for (const r of ROOMS) {
-      floorRect(M[M01_FLOORS[r.id]?.mat] || M.slab, r.x1, r.x2, r.z1, r.z2, .004);
+      if(isTechnicalRoom('01',r.id))technical.add(r.id,r,{y:.008});
+      else floorRect(M[M01_FLOORS[r.id]?.mat] || M.slab, r.x1, r.x2, r.z1, r.z2, .004);
       if (!roofed(r) || r.look === 'greenhouse') continue;
       if(r.id==='hall'){
         for(const p of archivesHallRoof())ceilRect(M.plaster,p.x1,p.x2,p.z1,p.z2,p.y);

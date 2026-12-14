@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
@@ -25,6 +26,8 @@ export async function buildChambre18Bis(T,root,{compact}){
  // Continuous stone shell with lower wood wainscot on the rest side.
  const w=xRight-xLeft,d=zFront-zBack;
  b('floor',x,-.052,z,w,.101,d,.026);
+ const technical=createTechnicalFloorKit(T,group,{low:compact});
+ for(const p of H.annexes)technical.add(p.id,{x1:p.frontX+.08,x2:H.xRight-.15,z1:p.z1+.09,z2:p.z2-.09},{y:.012,approach:{axis:'z',side:-1,centre:p.doorZ,width:p.doorW}});
  b('wall',x,h+.07,z,w+.14,.26,d,.027);
  for(const p of separationEntryWalls)b('wall',p.x,h*.5,p.z,p.w,h,p.d,.036);
  b('wall',6.03,(h+2.77)/2,zBack,2.20,h-2.77,.29,.025);

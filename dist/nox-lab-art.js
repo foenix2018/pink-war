@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {setShadowFocus} from './shadow-reach-policy.js';
 import {applyWorldShadows} from './world-shadows.js';
 import {shadowAppearance,shadowsEnabled} from './shadow-options.js';
@@ -23,14 +24,9 @@ export function createNoxLabArt(T, scene, { low = false } = {}) {
   const std = (color, rough = .55, metal = .35, extra = {}) => reg(new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra }));
   const glow = (color, opacity = 1) => reg(new T.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, toneMapped: false }));
 
-  // Sol : dalles sombres, joints verts discrets.
-  const floorTex = canvasTexture(T, 256, 256, (c, w, h) => {
-    c.fillStyle = '#1b2b2e'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#3f7a66'; c.lineWidth = 3; c.strokeRect(1.5, 1.5, w - 3, h - 3);
-    c.strokeStyle = '#2a4a44'; c.lineWidth = 1; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
-    c.fillStyle = 'rgba(61,255,122,.10)'; c.fillRect(0, 0, 10, 10);
-  }, { repeat: [width / 2.2, length / 2.2] });
-  const floor = new T.Mesh(reg(new T.PlaneGeometry(width, length)), std(0xffffff, .38, .5, { map: floorTex })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, midZ); root.add(floor);
+  const technical=createTechnicalFloorKit(T,root,{low,accent:0x65e5aa});
+  technical.add('hall',{x1:x0,x2:x1,z1:zEnd,z2:zStart},{y:0,nominal:.95});
+  reg(technical);
 
   // Murs : panneaux alternés et bandeaux lumineux.
   const wallTex = canvasTexture(T, 512, 256, (c, w, h) => {
@@ -169,5 +165,5 @@ export function createNoxLabArt(T, scene, { low = false } = {}) {
     padRing.rotation.z = time * .4;
   }
   function dispose() { ceilingKey.shadow.dispose();for (const o of own) o.dispose?.(); scene.remove(root); }
-  return { root, obstacles: labObstacles(), update, dispose, shadows: null, stats: () => ({ meshes: root.children.length, lamps: lamps.length }) };
+  return { root, obstacles: labObstacles(), update, dispose, shadows: null, stats: () => ({ technicalFloor:technical.stats(), meshes: root.children.length, lamps: lamps.length }) };
 }

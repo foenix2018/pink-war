@@ -1,3 +1,4 @@
+import {createJanusLabMetal} from './m08-laboratory-floor.js?v=plaques-2';
 import {addCathedralPracticals,addCathedralFloorGlancingLight,DATA_DISPLAY_BAYS,dataDisplayMount} from './m19bis-cathedral-finish.js';
 import {staggeredDeckPanels} from './m19bis-deck-layout-art.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
@@ -46,7 +47,8 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
  const blue=new T.MeshBasicMaterial({color:0x7ad8fc,toneMapped:false});
  const white=new T.MeshBasicMaterial({color:0xffe6fc,toneMapped:false});
  const acoustic=new T.MeshStandardMaterial({color:0x303940,metalness:.27,roughness:.72});
- const floorAlloy=new T.MeshStandardMaterial({color:0x3e4b54,metalness:.24,roughness:.76,normalMap:surfaces.plate.normalMap,normalScale:new T.Vector2(.19,.19)});
+ const labFinish=createJanusLabMetal(T,{low});
+ const floorAlloy=labFinish.metal;floorAlloy.envMapIntensity*=.82;
  const accessAlloy=floorAlloy.clone();accessAlloy.color.setHex(0x48525b);
  const fiber=new T.MeshStandardMaterial({color:0xba7745,metalness:.05,roughness:.72});
  const cloth=new T.MeshStandardMaterial({color:0x69334f,roughness:.81,side:T.DoubleSide});

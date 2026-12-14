@@ -212,7 +212,7 @@ function refreshCombatHud(){
  if(!shown)return;
  if(game.player.crouched!==motion.crouched)game.player.crouched=motion.crouched;
  const combat=!!encounter?.activeAt(p);
- combatHud.update(game,{combatActions:combat,capabilities:{level:official?game.suitStats?.level:mobilitySuit,
+ combatHud.update(game,{journalPosition:p,combatActions:combat,capabilities:{level:official?game.suitStats?.level:mobilitySuit,
    grapple:!!grappleSystem&&game.state==='playing'&&stage<21,arc:!!arcControl&&!!game.arcEnabled&&combat,lock:official&&combat}});
 
  const guidance=routeHintStage===stage?routeHint:null;
@@ -718,8 +718,10 @@ async function boot(){
  const held=(...k)=>Number(k.some(x=>keys.has(x)));
  function pollPad(dt){
   let device;try{device=Array.from(navigator.getGamepads?.()||[]).find(g=>g?.connected&&g.axes?.length>=4&&g.buttons?.length>=16);}catch{}
-  const openDialog=failureUI?.open?failureUI:dialog;
-  const controls=padInput.poll(device,{menu:openDialog.open,hidden:document.hidden});
+  const openDialog=pauseDialog?.open?pauseDialog:failureUI?.open?failureUI:dialog;
+  const controls=padInput.poll(device,{menu:openDialog.open,hidden:document.hidden,dt});
+  if(controls.pause){toggleM02Pause();return {...controls,fire:false,jump:false,jumpPressed:false};}
+  if(controls.charge)hudAction('charge');
   if(openDialog.open){
    if(controls.previous||controls.next){
     const choices=[...openDialog.querySelectorAll('button:not(:disabled),a[href]')];

@@ -231,6 +231,7 @@
       "chapter": 8,
       "state": "zone-audit-pending",
       "evidence": [
+        "tests/campaign-physical-arrivals.test.mjs",
         "tests/m08-janus-command-crown.test.mjs",
         "tests/m08-interconnection-covers.test.mjs",
         "tests/m08-workshop-archive-roofs.test.mjs",

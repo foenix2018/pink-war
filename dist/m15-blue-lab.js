@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {attachBlueLabVault} from './m15-blue-lab-vault.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {LAB,LAB_BLUE,BLUE_PODS,LAB_STRUCTURE,LAB_STAIRS,LAB_STEPS} from './m15-blue-lab-spec.js?v=1';
@@ -69,10 +70,8 @@ export function createBlueLab(T,{root,light,concrete,floor,compact=false}){
  const {x:X,y:Y,z:Z}=LAB;
  const ceilingVaults=attachBlueLabVault(T,{materials:M,stash,parent:lab,compact});
  // Brushed plates separated by seams, with cable drains and low runway lighting.
- for(let i=0;i<10;i++)for(let j=0;j<7;j++){
-  const x=X-6.12+i*1.36,z=Z-3.85+j*1.23;
-  cube(lab,M.slab,x,Y+.025,z,1.347,.045,1.216);
- }
+ const technical=createTechnicalFloorKit(T,lab,{low:compact});
+ technical.add('laboratoire-bleu',{x:X,z:Z,w:LAB.width-.22,d:LAB.depth-.22},{y:Y+.047,details:false});
  const half=LAB.width/2,front=LAB.depth/2;
  for(const side of [-1,1]){
   const corner=X+side*3.1,rail=X+side*5.36,inner=X+side*6.66;
@@ -273,5 +272,5 @@ export function createBlueLab(T,{root,light,concrete,floor,compact=false}){
   for(const m of mapped){m.material.map=t;m.material.needsUpdate=true;m.visible=true;}surfaceReady=true;
  }).catch(()=>{});
  return{root:lab,states,ready,stats:()=>({ceilingVaults,batches,triangles,surfaceReady,pods:[...states].map(([id,s])=>({id,open:s.open,body:s.figure.visible,blue:s.color}))}),
- dispose(){disposed=true;lab.removeFromParent();atlas?.dispose();for(const d of owned)d.dispose();for(const m of mapped)m.material.dispose();for(const m of Object.values(M))m.dispose();for(const s of states.values())s.indicatorMat.dispose();}};
+ dispose(){disposed=true;technical.dispose();lab.removeFromParent();atlas?.dispose();for(const d of owned)d.dispose();for(const m of mapped)m.material.dispose();for(const m of Object.values(M))m.dispose();for(const s of states.values())s.indicatorMat.dispose();}};
 }

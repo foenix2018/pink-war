@@ -158,8 +158,8 @@ export function createNanoWorkshopPanel({parent,getGame,initialFamily='laser',wo
   $('.nano-blueprint').hidden=!catalog;
   empty.hidden=!!catalog;action.hidden=!catalog&&kind!=='blade';
   if(!catalog){
-   empty.textContent=kind==='blade'?'Les réglages d’impact et de précision d’AURORA se fabriquent dans la forge.':'Aucun équipement compatible dans l’inventaire.';
-   action.disabled=false;action.textContent='Ouvrir la forge AURORA';
+   empty.textContent=kind==='blade'?'Les réglages d’impact et de précision d’ÉCLIPSE-01 se fabriquent dans la forge.':'Aucun équipement compatible dans l’inventaire.';
+   action.disabled=false;action.textContent='Ouvrir la forge ÉCLIPSE-01';
    workbench?.select('laser','standard',p.balance);
    return;
   }

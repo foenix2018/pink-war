@@ -4,6 +4,7 @@ import {createIEMEffects} from './iem-fx.js';
 // Actual projectile trails, with a fixed budget of two instanced draws and three
 // short-lived lights. No per-shot light allocation, shadows or full-screen bloom.
 export const LASER_TRAILS=Object.freeze({
+  eclipse:{radius:.019,length:1.46,light:190,color:0xff56c7},
   iem:{radius:.014,length:5.2,light:145,color:0x54dfff},
   m12:{radius:.008,length:1.75,light:120},r9:{radius:.014,length:2.9,light:105},
   duor9:{radius:.014,length:2.9,light:105},bloom:{radius:.011,length:2.2,light:85},
@@ -38,11 +39,16 @@ function profileFor(weapon,hostile,launcher,discharge,form){
 const isPoint=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z);
 // Approximate diameter (m) of the illuminated point of contact.
 export const IMPACT_GLOW=Object.freeze({
-  iem:.5,m12:.18,r9:.18,bloom:.21,lance:.44,thorn:.68,nova:1.30,aurora:.40
+  eclipse:.54,iem:.5,m12:.18,r9:.18,bloom:.21,lance:.44,thorn:.68,nova:1.30,aurora:.40
 });
 export function createLaserFX(T,scene,palette={}) {
   const group=new T.Group();group.name='Laser cores, halos and pulse lights';scene.add(group);
   const electrical=createIEMEffects(T,scene),plainWhite=new T.Color(0xfffafc);
+  const phaseOutline=new T.Shape();phaseOutline.moveTo(-.040,-.04);phaseOutline.lineTo(.034,-.04);phaseOutline.lineTo(.041,.02);phaseOutline.lineTo(.021,.141);phaseOutline.lineTo(-.007,.232);phaseOutline.lineTo(-.021,.067);phaseOutline.closePath();
+  const phaseShape=new T.ExtrudeGeometry(phaseOutline,{depth:.009,bevelEnabled:false});
+  const phaseMaterial=new T.MeshBasicMaterial({color:0xff65cd,toneMapped:false});
+  const phaseBlades=new T.InstancedMesh(phaseShape,phaseMaterial,8);
+  phaseBlades.name='ÉCLIPSE-01 / couteau projeté';phaseBlades.count=0;phaseBlades.frustumCulled=false;group.add(phaseBlades);
   const accent=new T.Color(palette.rose??0xff80b2),history=new Map(),residuals=[];
   const geometry=new T.CylinderGeometry(1,.23,1,6,1,true),capacity=CAPACITY;
   // Longitudinal fade for the white core; a separate soft radial falloff
@@ -193,7 +199,11 @@ export function createLaserFX(T,scene,palette={}) {
     return index+1;
   }
   function update(bullets=[],dt=0,game=null) {
-    if(disposed)return;electrical.update(game);dt=Math.max(0,Math.min(.1,dt));clock+=dt;let count=0,enemyTrails=0;
+    if(disposed)return;electrical.update(game);dt=Math.max(0,Math.min(.1,dt));clock+=dt;let count=0,enemyTrails=0,knives=0;
+    for(const blade of bullets){if(!blade.phaseKnife||knives>=phaseBlades.instanceMatrix.count||!isPoint(blade))continue;
+      delta.set(blade.vx,blade.vy,blade.vz).normalize();q.setFromUnitVectors(up,delta);
+      mid.set(blade.x,blade.y,blade.z).addScaledVector(delta,-.14);scale.set(1,1,1);matrix.compose(mid,q,scale);phaseBlades.setMatrixAt(knives++,matrix);}
+    phaseBlades.count=knives;phaseBlades.visible=knives>0;if(knives)phaseBlades.instanceMatrix.needsUpdate=true;
     for(const bullet of bullets) {
       // The arm cannon draws its own energy ball. A deflected bolt has a
       // new origin; never draw a streak back toward its former shooter.
@@ -271,9 +281,9 @@ export function createLaserFX(T,scene,palette={}) {
     }
     for(const light of lights){light.userData.life=Math.max(0,light.userData.life-dt);light.intensity=light.userData.life?light.userData.energy*(light.userData.life/light.userData.max)**2:0;}
   }
-  function reset(){hostileTrailCount=0;electrical.reset();history.clear();residuals.length=0;groundAfterglow.length=0;contactMarks.length=0;for(const m of [contactOuter,contactInner]){m.count=0;m.visible=false;}footprints.count=0;footprints.visible=false;for(const m of [core,halo]){m.count=0;m.visible=false;}for(const light of lights){light.intensity=0;light.userData.life=0;}}
+  function reset(){phaseBlades.count=0;phaseBlades.visible=false;hostileTrailCount=0;electrical.reset();history.clear();residuals.length=0;groundAfterglow.length=0;contactMarks.length=0;for(const m of [contactOuter,contactInner]){m.count=0;m.visible=false;}footprints.count=0;footprints.visible=false;for(const m of [core,halo]){m.count=0;m.visible=false;}for(const light of lights){light.intensity=0;light.userData.life=0;}}
   return {shot,impact,update,reset,setVisible(value){group.visible=value;},setAccent(color){accent.setHex(color);for(const l of lights)l.color.copy(accent);},
     stats:()=>({iem:electrical.stats(),trails:core.count,hostileTrails:hostileTrailCount,capacity,groundGlows:footprints.count,impactGlows:contactOuter.count,lightCount:lights.length,activeLights:lights.filter(l=>l.intensity>0).length,cachedProjectiles:history.size}),
-    dispose(){if(disposed)return;disposed=true;reset();electrical.dispose();group.removeFromParent();core.dispose();halo.dispose();footprints.dispose();contactOuter.dispose();contactInner.dispose();contactGeometry.dispose();contactOuterMaterial.dispose();contactInnerMaterial.dispose();footprintGeometry.dispose();footprintMaterial.dispose();footprintTexture.dispose();trailTexture.dispose();haloTexture.dispose();haloGeometry.dispose();geometry.dispose();coreMaterial.dispose();haloMaterial.dispose();}
+    dispose(){if(disposed)return;disposed=true;reset();electrical.dispose();phaseBlades.dispose();phaseShape.dispose();phaseMaterial.dispose();group.removeFromParent();core.dispose();halo.dispose();footprints.dispose();contactOuter.dispose();contactInner.dispose();contactGeometry.dispose();contactOuterMaterial.dispose();contactInnerMaterial.dispose();footprintGeometry.dispose();footprintMaterial.dispose();footprintTexture.dispose();trailTexture.dispose();haloTexture.dispose();haloGeometry.dispose();geometry.dispose();coreMaterial.dispose();haloMaterial.dispose();}
   };
 }

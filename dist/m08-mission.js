@@ -1,3 +1,4 @@
+import {planPhysicalArrival,preferCampaignPatrol} from './campaign-physical-arrivals.js';
 import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 import {assignAuthoredRound} from './authored-patrol.js';
 // CHAPITRE 08 — déroulé de la mission, indépendant du rendu (même schéma que m06/m07, joué de bout en bout dans les
@@ -7,7 +8,7 @@ import {assignAuthoredRound} from './authored-patrol.js';
 import { WEAPONS, weaponAllowedForCharacter } from './game-logic.js';
 import { configureUnit } from './ligne9-mission.js';
 import { keepPressure } from './ligne9-layout.js';
-import * as L from './m08-layout.js?v=m08-sols-v1';
+import * as L from './m08-layout.js?v=janus-links-1';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2, ADAPT_EVERY = 9, ADAPT_RADIUS = 7, ADAPTED = .3;
 const S = L.STAGE_INDEX, noop = () => {};
@@ -20,6 +21,7 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
   const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, adapt: noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set(), opened = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, adapt = null, nextAdapt = Infinity, adaptations = 0, liftOpen = false;
+  const serviceOpen=new Set(), serviceOpening=new Map();
   let collisions = L.buildCollisions();
 
   const id = () => L.STAGES[stage].id;
@@ -33,19 +35,24 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
     } game.checkpointPosition = { ...L.STAGES[stage].checkpoint, id: L.STAGES[stage].id, label: L.STAGES[stage].label }; h.stage(stage, L.STAGES[stage]); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   const boss = () => game.enemies.find(e => e.n08);
-  function rebuild() { collisions = L.buildCollisions({ open: [...opened] }); game.replaceObstacles(collisions); h.setObstacles(collisions); }
+  function rebuild() { collisions = L.buildCollisions({ open: [...opened],serviceOpen }); game.replaceObstacles(collisions); h.setObstacles(collisions); }
   function openDoor(name) { if (opened.has(name)) return; opened.add(name); rebuild(); h.setDoor(name, true); h.cue('door'); }
 
-  function deploy(name, { alert = false } = {}) {
+  function deploy(name, { alert = false, patrol = false, ingress = null } = {}) {
     const enc = L.ENCOUNTERS[name], ids = []; game.wave = enc.wave;
     if (!Number.isFinite(game.spawned)) game.spawned = 0;
     for (const u of enc.units) {
       game.toSpawn = 1; game.activePortals = [{ id: 900 + (serial++), x: u.x, z: u.z, yaw: 0, openedAt: game.time }];
       game.spawnEnemy(); const e = game.enemies.at(-1); if (!e) continue;
-      configureUnit(e, u, enc.wave); e.mission = name; ids.push(e.id);
+      configureUnit(e, u, enc.wave);
+      if(ingress)e.campaignIngress=ingress;
+      if(name==='quai'&&!ids.length&&game.campaignArrivalPolicy&&planPhysicalArrival(game,{homeHeight:0,radius:.8},L.JANUS_DOCK_TRUCK_INGRESS))
+        e.campaignIngress=L.JANUS_DOCK_TRUCK_INGRESS;
+      if(patrol&&preferCampaignPatrol(game,e))e.janusGuard=true;
+      e.mission = name; ids.push(e.id);
       if (u.n08) Object.assign(e, { n08: true, maxHp: e.hp, damageScale: 1, radius: 1.1, homeX: u.x, homeZ: u.z });
       if(u.patrolRoute){
-        assignAuthoredRound(e,u.patrolRoute);
+        assignAuthoredRound(e,u.patrolRoute);preferCampaignPatrol(game,e);
         e.elevation=e.homeHeight=e.lastKnownHeight=game.surfaceHeight(e.x,e.z);
       }
       else if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
@@ -54,8 +61,11 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
     groups.set(name, ids); return ids;
   }
   function release(name) {
-    const enc = L.ENCOUNTERS[name];
-    if (enc.portal) { h.openPortal(enc.portal.x, 0, enc.portal.z, { charge: PORTAL_CHARGE }); h.cue('portal'); h.notice('ORDRE · RENFORTS EN APPROCHE'); pending.push({ name, at: game.time + PORTAL_CHARGE }); groups.set(name, []); }
+    const enc = L.ENCOUNTERS[name],route=L.JANUS_REINFORCEMENT_INGRESS[name];
+    const ingress=game.campaignArrivalPolicy&&route&&opened.has(route.door)&&
+      planPhysicalArrival(game,{homeHeight:0,radius:.95},route);
+    if(ingress){h.cue('alarm');h.notice('ORDRE · RENFORTS EN APPROCHE');deploy(name,{alert:true,ingress:route});}
+    else if (enc.portal) { h.openPortal(enc.portal.x, 0, enc.portal.z, { charge: PORTAL_CHARGE }); h.cue('portal'); h.notice('ORDRE · RENFORTS EN APPROCHE'); pending.push({ name, at: game.time + PORTAL_CHARGE }); groups.set(name, []); }
     else deploy(name, { alert: true });
   }
   function startHold(name) { hold = { name, start: game.time, until: game.time + L.HOLDS[name], waves: groupDefenceWaves(L.HOLD_WAVES[name] || [],L.ENCOUNTERS) }; h.cue('hold'); }
@@ -70,7 +80,15 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
     game.nextWave = Infinity; game.toSpawn = 0; game.spawnTimer = Infinity; game.spawned = 0;
     pending.length = 0; groups.clear(); hold = null; pressureAt = 0; adapt = null; nextAdapt = Infinity; h.clear(); supplies();
   }
-  function setWorld() { for (const d of L.DOORS) h.setDoor(d.id, opened.has(d.id)); }
+  function setWorld() {
+    for (const d of L.DOORS) h.setDoor(d.id, opened.has(d.id));
+    for (const d of L.janusServiceDoors()) h.setDoor(d.id, serviceOpen.has(d.id));
+  }
+  function resetServiceDoors(){serviceOpen.clear();serviceOpening.clear();}
+  function serviceAccess(d){
+    const rank={ateliers:S.ateliers,securite:S.securite,archives:S.archives};
+    return stage>=rank[d.room];
+  }
   // The supervision guardian takes ADAPTED of the damage while the player stays near the spot it learnt.
   function adaptation() {
     const n = boss(); if (!n) return;
@@ -87,12 +105,12 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },
     alive,
     start() {
-      opened.clear(); done.clear(); said.clear(); reads.clear(); completed = false; adaptations = 0; liftOpen = false;
+      resetServiceDoors();opened.clear(); done.clear(); said.clear(); reads.clear(); completed = false; adaptations = 0; liftOpen = false;
       freshGame(L.START); setStage(S.entree); setWorld(); say('entree');
     },
     restoreCheckpoint() {
       const at = Math.min(stage, S.ascenseur), sid = L.STAGES[at].id;
-      opened.clear(); for (const d of OPEN_AT[sid] || []) opened.add(d);
+      resetServiceDoors();opened.clear(); for (const d of OPEN_AT[sid] || []) opened.add(d);
       if (sid === 'ascenseur') { liftOpen = false; done.delete('appel'); said.delete('ascenseur'); said.delete('fin'); }
       if (sid === 'supervision') { done.delete('gardien'); reads.delete('maj-17-11'); reads.delete('autorisation-kessler'); }
       freshGame(L.STAGES[at].checkpoint); setStage(at);
@@ -106,7 +124,10 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
         if (it.log) return it;
         if (api.available(it.id)) return it;
       }
-      return null;
+      const door=L.janusServiceDoors().filter(d=>serviceAccess(d)&&!serviceOpen.has(d.id)&&!serviceOpening.has(d.id)&&
+       Math.abs((p.elevation||0)-d.y)<1.35&&Math.hypot(p.x-d.x,p.z-d.z)<=2.15)
+       .sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
+      return door?{...door,optionalDoor:true,label:'Ouvrir · '+door.title}:null;
     },
     available(key) {
       if (hold) return false;
@@ -123,13 +144,17 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
     interact() {
       if (game.state !== 'playing') return null;
       const it = api.nearInteraction(); if (!it) return null;
+      if (it.optionalDoor) {
+        serviceOpening.set(it.id,game.time+L.JANUS_DOOR_TRAVEL);h.setDoor(it.id,true);h.cue('door');
+        return it;
+      }
       if (it.log) {
         reads.add(it.log); h.cue('read');
         if (id() === 'supervision' && reads.has('maj-17-11') && reads.has('autorisation-kessler') && !groups.has('gardien')) { say('kessler'); deploy('gardien', { alert: true }); nextAdapt = game.time + ADAPT_EVERY; say('gardien'); h.cue('alarm'); }
         return it;
       }
       const key = it.id;
-      if (key === 'badge') { done.add(key); say('badge'); openDoor('portique'); setStage(S.ateliers); h.cue('console'); }
+      if (key === 'badge') { done.add(key); say('badge'); openDoor('portique'); setStage(S.ateliers); if(game.campaignArrivalPolicy&&!groups.has('ateliers'))deploy('ateliers',{patrol:true}); h.cue('console'); }
       else if (key === 'atelier') { done.add(key); say('atelier'); openDoor('sas'); setStage(S.centre); h.cue('console'); say('centre'); }
       else if (key === 'noeud') { say('noeud'); startHold(key); h.notice('NŒUD JANUS · CONNEXION EN COURS'); }
       else if (key === 'surveillance') { done.add(key); say('surveillance'); openDoor('archives'); setStage(S.archives); deploy('archives', { alert: true }); say('archives'); game.grantCharges(1); }
@@ -141,14 +166,19 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
     },
     update(dt = 1 / 60) {
       if (completed || game.state !== 'playing') return;
+      let changed=false;
+      for(const [key,at] of serviceOpening)if(game.time>=at){
+       serviceOpening.delete(key);serviceOpen.add(key);changed=true;
+      }
+      if(changed)rebuild();
       const room = areaOfPlayer(), s = id(), p = game.player;
       for (let i = pending.length - 1; i >= 0; i--) if (game.time >= pending[i].at) { const { name } = pending.splice(i, 1)[0]; deploy(name, { alert: true }); }
-      if (game.time >= pressureAt) { pressureAt = game.time + PRESSURE_EVERY; const ids = (ACTIVE[s] || []).flatMap(name => groups.get(name) || []); if (ids.length) keepPressure(game, ids); }
+      if (game.time >= pressureAt) { pressureAt = game.time + PRESSURE_EVERY; const ids = (ACTIVE[s] || []).flatMap(name => groups.get(name) || []); if (ids.length) keepPressure(game, ids.filter(id=>!game.enemies.some(e=>e.id===id&&e.janusGuard&&e.awareness==='patrol'))); }
       if (hold) {
         while (hold.waves.length && game.time >= hold.start + hold.waves[0][0]) release(hold.waves.shift()[1]);
         if (game.time >= hold.until) {
           const name = hold.name; hold = null; done.add(name); h.cue('stage');
-          if (name === 'noeud') { say('noeudOk'); openDoor('securite'); setStage(S.securite); game.grantCharges(1); }
+          if (name === 'noeud') { say('noeudOk'); openDoor('securite'); setStage(S.securite); if(game.campaignArrivalPolicy&&!groups.has('securite'))deploy('securite',{patrol:true}); game.grantCharges(1); }
           if (name === 'extraction') { say('extractionOk'); openDoor('galerie'); setStage(S.supervision); deploy('supervision'); game.grantCharges(1); }
           if (name === 'transmission') { say('transmissionOk'); setStage(S.ascenseur); deploy('ascenseur', { alert: true }); game.grantCharges(1); }
           if (name === 'appel') { liftOpen = true; openDoor('ascenseur'); h.notice('ASCENSEUR · PORTES OUVERTES · MONTER À BORD'); }
@@ -156,9 +186,9 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
       }
       // Places and events.
       if (s === 'entree' && room === 'quai') { setStage(S.quai); deploy('quai', { alert: true }); say('quai'); }
-      if (s === 'ateliers' && room === 'ateliers' && !groups.has('ateliers')) { deploy('ateliers', { alert: true }); say('ateliers'); }
-      if (s === 'ateliers' && groups.has('ateliers') && !done.has('ateliers-wave') && alive('ateliers') <= 4) { done.add('ateliers-wave'); release('ateliers2'); }
-      if (s === 'securite' && (room === 'securite' || room === 'couloir') && !groups.has('securite')) { deploy('securite', { alert: true }); say('securite'); }
+      if (s === 'ateliers' && room === 'ateliers') { if(!groups.has('ateliers'))deploy('ateliers', { alert: true }); say('ateliers'); }
+      if (s === 'ateliers' && room === 'ateliers' && groups.has('ateliers') && !done.has('ateliers-wave') && alive('ateliers') <= 4) { done.add('ateliers-wave'); release('ateliers2'); }
+      if(s==='securite'&&(room==='securite'||room==='couloir')){if(!groups.has('securite'))deploy('securite',{alert:true});say('securite');}
       if (s === 'supervision' && room === 'supervision') say('supervision');
       if (s === 'supervision' && groups.has('gardien')) { adaptation(); if (alive('gardien') === 0) { done.add('gardien'); say('gardienOk'); openDoor('toit'); setStage(S.antenne); say('antenne'); game.grantCharges(1); } }
       if (s === 'ascenseur' && liftOpen && Math.abs(p.x - L.LIFT.x) < L.LIFT.hx - .5 && Math.abs(p.z - L.LIFT.z) < L.LIFT.hz - .5) { completed = true; setStage(S.fin); h.finish(); }

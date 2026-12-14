@@ -1,3 +1,4 @@
+import {ECLIPSE,eclipseProjectile,eclipseImpact} from './eclipse-knife.js';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {steerSuit6Projectile,attachSuit6Guidance} from './suit6-projectile-guidance.js';
 import {enemyDischargeKind,ENEMY_FLIGHT_SCALE} from './enemy-discharge.js';
@@ -91,7 +92,7 @@ export const WEAPONS = Object.freeze([
   Object.freeze({ id: 'lance', name: 'ARES X9', label: 'Fusil de précision numérique', level: 5, damage: 160, capacity: 5, interval: .85, reload: 2.15, speed: 280, pellets: 1, spread: 0, semiAuto:true, chargeTime: 0, splash: 0 }),
   Object.freeze({ id: 'thorn', name: 'THORN', label: 'Canon à rail', level: 7, damage: 190, capacity: 6, interval: .28, reload: 2.1, speed: 200, pellets: 1, spread: 0, chargeTime: .7, splash: 1.8 }),
   Object.freeze({ id: 'nova', name: 'NOVA', label: 'Canon à énergie', level: 9, damage: 340, capacity: 4, interval: .4, reload: 2.4, speed: 80, pellets: 1, spread: 0, chargeTime: 1.05, splash: 5 }),
-  Object.freeze({ id:'aurora',name:'AURORA',label:'Sabre à énergie',level:2,damage:155,capacity:0,interval:.48,reload:0,speed:0,pellets:0,spread:0,semiAuto:true,chargeTime:0,splash:0,melee:true }),
+  Object.freeze({ id:'aurora',name:ECLIPSE.name,label:'Couteau énergétique · neutralisation temporaire',level:2,damage:155,capacity:0,interval:.48,reload:0,speed:0,pellets:0,spread:0,semiAuto:true,chargeTime:0,splash:0,melee:true }),
   Object.freeze({id:'m12',name:'M–12',label:'Fusil à pompe',level:4,damage:18,capacity:8,interval:.88,reload:2.8,speed:170,pellets:8,spread:.038,semiAuto:true,chargeTime:0,splash:0,falloffStart:12,falloffEnd:40,minDamage:.2}),
   Object.freeze({id:'duor9',name:'VX-9 DUO',label:'Doubles pistolets Orbital',level:1,damage:24,capacity:24,handCapacity:12,interval:.2,reload:1.65,speed:110,pellets:1,spread:0,chargeTime:0,splash:0,dual:true}),
   Object.freeze({id:'vortex',name:'VORTEX AR-7',label:'Fusil d’assaut tactique · indicateur rose',level:6,damage:43,capacity:36,interval:.115,reload:1.95,speed:175,pellets:1,spread:.009,chargeTime:0,splash:0}),
@@ -349,7 +350,7 @@ export class ArenaGame {
     this.enemies = []; this.bullets = []; this.events = [];
     this.suit6Guide=null;this.suit6CentralRay=false;
     this.turrets=this.fortressArena?createArenaTurrets():[];
-    this.wave = 0; this.score = 0; this.kills = 0; this.time = 0;
+    this.wave = 0; this.score = 0; this.kills = 0; this.time = 0; this.eclipseReadyAt=0;this.medkitReserve=0;
     this.combo = 0; this.comboUntil = -1; this.bestCombo = 0; this.pickups = [];
     this.endless=false;this.footstepDistance=0;
     this.state = 'playing'; this.cooldown = 0; this.invulnerable = 0;
@@ -646,12 +647,36 @@ export class ArenaGame {
     field.update(target,this.time);
     return field.waypoint(enemy)||soundWaypoint(enemy,target,this.obstacles,segmentBox);
   }
+  throwEclipse(origin=null,direction=null){
+    const idx=WEAPONS.findIndex(w=>w.id===ECLIPSE.legacySlot);
+    if(this.state!=='playing'||!this.canEquipWeapon(idx)||this.time<(this.eclipseReadyAt??0))return false;
+    const p=this.player;origin??={x:p.x,y:p.elevation+(p.crouched?.95:1.43),z:p.z};
+    direction??={...forwardOf(p.yaw||0),y:0};
+    if(![origin.x,origin.y,origin.z].every(Number.isFinite))return false;
+    const from=clipMuzzleOrigin(p,origin,this.obstacles),b=eclipseProjectile(this.nextId,from,direction,p.elevation);
+    if(!b)return false;
+    this.nextId++;this.bullets.push(b);this.eclipseReadyAt=this.time+ECLIPSE.recharge;
+    this.cooldown=Math.max(this.cooldown,this.weapon.melee?this.weapon.interval:0);
+    this.emitNoise('eclipse',6,from);
+    this.event('shot',{weapon:'eclipse',power:1,bulletId:b.id,origin:{...from},direction:{...direction},color:b.color,eclipse:true});
+    return true;
+  }
   shoot(origin, direction, charge = 1, hand = null) {
     if(!this.isWeaponAvailable(this.weaponIndex))return false;
     // The rifle (or blade) is lowered while the left arm charges and fires the energy ball.
     if(arcLowersRifle(this.arc))return false;
     if(this.weapon.melee){
       if(this.state!=='playing'||this.cooldown>0)return false;
+      if(origin&&direction&&[origin.x,origin.y,origin.z,direction.x,direction.y,direction.z].every(Number.isFinite)){
+        const n=Math.hypot(direction.x,direction.y,direction.z);
+        if(n<.001)return false;
+        const a=clipMuzzleOrigin(this.player,origin,this.obstacles),reach=ECLIPSE.close/n;
+        const b={x:a.x+direction.x*reach,y:a.y+direction.y*reach,z:a.z+direction.z*reach};
+        const closeEnemy=this.enemies.some(e=>{if(e.arrivalPending||e.hp<=0)return false;const hit=traceEnemyHit(a,b,e);
+          if(!hit)return false;
+          const p={x:a.x+(b.x-a.x)*hit.t,y:a.y+(b.y-a.y)*hit.t,z:a.z+(b.z-a.z)*hit.t};return !this.blocked(a,p);});
+        if(!closeEnemy&&this.time>=this.eclipseReadyAt)return this.throwEclipse(origin,direction);
+      }
       this.cooldown=this.weapon.interval;this.bladeSlashAt=this.time;this.bladeSlashSide*=-1;
       this.emitNoise('blade-swing',14,origin);this.event('blade-swing',{weapon:'aurora',origin:{...origin}});return true;
     }
@@ -853,13 +878,23 @@ export class ArenaGame {
     const pickup = { id: this.nextId++, kind: this.player.hp < 70 ? 'heal' : 'cell', x: target.x, y: target.elevation || 0, z: target.z, until: this.time + PICKUP_LIFE };
     this.pickups.push(pickup); this.event('pickup-drop', { ...pickup });
   }
+  useMedkit(){
+    if(this.state!=='playing'||this.player.hp>=100||!(this.medkitReserve>0))return false;
+    this.medkitReserve--;this.player.hp=Math.min(100,this.player.hp+PICKUP_HEAL);
+    this.event('pickup',{kind:'heal',x:this.player.x,y:this.player.elevation+.6,z:this.player.z,reserve:true});
+    return true;
+  }
   collectPickups() {
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const pickup = this.pickups[i];
       if (this.time > pickup.until) { this.pickups.splice(i, 1); continue; }
       if (Math.hypot(pickup.x - this.player.x, pickup.z - this.player.z) > PICKUP_RADIUS || Math.abs(pickup.y - this.player.elevation) > 1.4) continue;
+      if(pickup.kind==='heal'&&this.player.hp>=100&&this.medkitReserve>=2)continue;
       this.pickups.splice(i, 1);
-      if (pickup.kind === 'heal') this.player.hp = Math.min(100, this.player.hp + PICKUP_HEAL);
+      if (pickup.kind === 'heal') {
+        if(this.player.hp>=100)this.medkitReserve=Math.min(2,(this.medkitReserve??0)+1);
+        else this.player.hp=Math.min(100,this.player.hp+PICKUP_HEAL);
+      }
       else { if (!this.weapon.melee) { this.refillWeapon(); this.reloadRemaining = 0; } grantCharges(this, 1); }
       this.event('pickup', { kind: pickup.kind, x: pickup.x, y: pickup.y + .6, z: pickup.z });
     }
@@ -1171,7 +1206,8 @@ export class ArenaGame {
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i], start = { x: b.x, y: b.y, z: b.z };
       if(b.suit6Guide)steerSuit6Projectile(this,b,dt);
-      const end = { x: b.x + b.vx * dt, y: b.y + b.vy * dt, z: b.z + b.vz * dt };
+      const motion=b.phaseKnife?Math.min(dt,Math.max(0,b.life)):dt;
+      const end = { x: b.x + b.vx * motion, y: b.y + b.vy * motion, z: b.z + b.vz * motion };
       if(b.hostile&&this.weapon.melee&&this.bladePrevious?.extension>.95){
         const contact=bladeBulletContact(start,end,this.bladePrevious.base,this.bladePrevious.tip,this.bladeGuard?.10:.075);
         const playerHit=segmentSphere(start,end,{x:this.player.x,y:this.player.elevation+(this.player.crouched?.58:1.25),z:this.player.z},this.player.crouched?.46:.62);
@@ -1199,7 +1235,7 @@ export class ArenaGame {
         const box=turretHitbox(turret),hit=segmentBox(start,end,box);
         if(hit!==null&&hit<nearest){nearest=hit;target=b.hostile?null:turret;hitBox=b.hostile?box:null;surface='metal';zone='torso';multiplier=1;}
       }
-      if(this.campaignPropTarget){
+      if(this.campaignPropTarget&&!b.phaseKnife){
         missionProp=this.campaignPropTarget(start,end,nearest,b);
         if(missionProp){nearest=missionProp.t;target=null;shieldContact=false;hitBox=null;surface='metal';}
       }
@@ -1217,7 +1253,8 @@ export class ArenaGame {
         const normal=hitBox?shotContactNormal(at,hitBox,start):{x:0,y:1,z:0};
         this.event('impact', { ...at, bulletId:b.id, discharge:b.discharge, form:b.form, reflected:b.reflected, launcher:b.grenade, trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:start, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.color!=null?{color:b.color}:{}),surface:target?'robot':surface,normal,direction:{x:b.vx,y:b.vy,z:b.vz} });
         if(b.grenade)this.event('charge-blast',{...at,radius:b.splash,kind:'launcher'});
-        if(missionProp)this.onCampaignPropImpact?.(missionProp,{at,bullet:b});
+        if(b.phaseKnife)eclipseImpact(this,target,zone,at);
+        else if(missionProp)this.onCampaignPropImpact?.(missionProp,{at,bullet:b});
         else if (target === this.player) { const n=Math.hypot(b.vx,b.vz)||1; this.damage(b.damage,{x:this.player.x-b.vx/n*8,z:this.player.z-b.vz/n*8},{at,shieldContact}); }
         else if(target?.defenceTurret)this.damageDefenseTurret(target,projectileDamage(b,at),{weapon:b.weapon,at,source:{x:b.originX??start.x,y:b.originY??start.y,z:b.originZ??start.z,companion:!!b.companion}});
         else if (target) this.damageEnemy(target, projectileDamage(b,at)*reco1ProjectileScale(target,zone), at, zone, multiplier,{x:b.originX??this.player.x,z:b.originZ??this.player.z,elevation:b.originElevation??this.player.elevation,weapon:b.weapon,...(b.stunSeconds!==undefined?{stunSeconds:b.stunSeconds}:{}),...(b.companion?{companion:true}:{})});

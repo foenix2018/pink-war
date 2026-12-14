@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
 import {metricUvs} from './m19bis-front-materials.js';
@@ -32,10 +33,6 @@ export async function buildSeparation18Bis(T,root,{compact}){
  const bar=(mat,start,end,r,r2=r,n=8)=>put(mat,limb(start,end,r,r2,n));
  const ring=(mat,cx,y,cz,r,thick)=>put(mat,new T.TorusGeometry(r,thick,6,40),matrix([cx,y,cz],[Math.PI/2,0,0]));
  b('wall',x,-.087,z,w+.14,.158,d+.16,.018);
- for(let i=0;i<9;i++)for(let j=0;j<14;j++){
-  const dw=w/9,dd=d/14;
-  b('tile',S.xLeft+(i+.50)*dw,-.015,S.zFront-(j+.50)*dd,dw-.021,.028,dd-.021);
- }
  for(const p of separationWalls)b('wall',p.x,S.h/2,p.z,p.w,S.h,p.d,.015);
  b('wall',x,S.h+.055,z,w,.16,d);
  // Actual ceiling trays between the longer members; access hatches frame the large opening.
@@ -663,6 +660,8 @@ export async function buildSeparation18Bis(T,root,{compact}){
  const ctx=cv.getContext('2d');ctx.fillStyle='#222b31';ctx.font='bold 50px sans-serif';ctx.fillText('LABORATOIRE',16,68);ctx.fillText('DE SÉPARATION',16,126);
  const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;
  const sign=new T.Mesh(new T.PlaneGeometry(3.28,1.025),new T.MeshBasicMaterial({map:tx,alphaTest:.3}));sign.position.set(fx-.61,4.29,zz+.129);group.add(sign);
+ const technical=createTechnicalFloorKit(T,group,{low:compact});
+ technical.add('separation',{x1:S.xLeft+.08,x2:S.xRight-.08,z1:S.zBack+.08,z2:S.zFront-.08},{y:.012,nominal:.82,approach:{axis:'x',side:1,centre:S.entry.x,width:S.entry.w}});
  const meshes=kit.build(group);for(const q of kit.items)q.geometry.dispose();
  const url=new URL('./assets/m18bis/separation-optique.glb.gz',import.meta.url);
  const chassisUrl=new URL('./assets/m18bis/separation-pupitre.glb.gz',import.meta.url);

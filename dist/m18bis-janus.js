@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {mountDaylightBays,planJanusDaylight} from './campaign-aperture-daylight.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';
@@ -33,6 +34,8 @@ export async function buildJanus18Bis(T,root,{compact,sunDirection=[5,12,23]}) {
  // Concrete envelope, sloped west glazing, and opaque east roof. No opaque
  // slab under the window: the glass is visible from the actual floor.
  b('floor',x,-.062,z,15.2,.12,17.74);
+ const technical=createTechnicalFloorKit(T,group,{low:compact});
+ technical.add('janus',{x1:xLeft+.15,x2:xRight-.15,z1:zBack+.15,z2:zFront-.15},{y:.012,approach:{axis:'x',side:1,centre:JANUS.gateX,width:JANUS.gateWidth}});
  for(const xx of [xLeft,xRight])b('mineral',xx,4.22,z,.23,8.48,17.72,.037);
  for(const wall of janusWalls.filter(p=>p.id.startsWith('janus-paroi-fond')))
   b('mineral',wall.x,4.32,wall.z,wall.w,8.64,wall.d,.046);
@@ -89,8 +92,8 @@ export async function buildJanus18Bis(T,root,{compact,sunDirection=[5,12,23]}) {
  // Paint marks flush around the optics footprint.
  const q=JANUS.bench;
  for(const s of [-1,1]){
-  b('yellow',q.x+s*2.32,.006,q.z,.061,.012,3.19);
-  for(const zz of [q.z-1.59,q.z+1.59])b('yellow',q.x+s*1.76,.006,zz,1.13,.011,.061);
+  b('yellow',q.x+s*2.32,.014,q.z,.061,.006,3.19);
+  for(const zz of [q.z-1.59,q.z+1.59])b('yellow',q.x+s*1.76,.014,zz,1.13,.006,.061);
  }
  // Preparation is a real adjacent room with a walk-in opening in the front.
  // Two panes and the rear equipment are visible from the main aisle.

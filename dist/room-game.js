@@ -1,3 +1,4 @@
+import {eclipseImpact} from './eclipse-knife.js';
 import {enemyDischargeKind,ENEMY_FLIGHT_SCALE} from './enemy-discharge.js';
 import {exposedImpact} from './world-collision.js';
 import {isReco1,RECO1,reco1ProjectileScale} from './reco1-profile.js';
@@ -29,6 +30,7 @@ export class RoomGame extends ArenaGame {
     if(this.footstepDistance>.95){this.footstepDistance=0;this.emitNoise('step',6);}
   }
   blocked(a,b){return !!this.room?.trace(a,b);}
+  throwEclipse(origin=this.head,direction=null){if(!this.running||!this.room.hasFloor()||this.roomPhase==='scan'||this.blocked(this.head,origin))return false;return super.throwEclipse(origin,direction);}
   shoot(origin,direction,charge=1,hand=null){if(!this.running||this.roomPhase==='scan'||this.blocked(this.head,origin))return false;return super.shoot(origin,direction,charge,hand);}
   trigger(held,dt,origin,direction){if(!this.running||!this.room.hasFloor()||this.roomPhase==='scan'){this.triggerHeld=false;this.semiPending=false;this.charge=0;return;}return super.trigger(held,dt,origin,direction);}
   emitNoise(kind,radius,position=this.head){
@@ -170,7 +172,7 @@ export class RoomGame extends ArenaGame {
   moveBullets(dt){
     const playerBody={x:this.head.x,y:this.head.y-.22,z:this.head.z};
     for(let i=this.bullets.length-1;i>=0;i--){
-      const b=this.bullets[i],a={x:b.x,y:b.y,z:b.z},end={x:b.x+b.vx*dt,y:b.y+b.vy*dt,z:b.z+b.vz*dt},wall=this.room.trace(a,end);
+      const b=this.bullets[i],motion=b.phaseKnife?Math.min(dt,Math.max(0,b.life)):dt,a={x:b.x,y:b.y,z:b.z},end={x:b.x+b.vx*motion,y:b.y+b.vy*motion,z:b.z+b.vz*motion},wall=this.room.trace(a,end);
       const playerHit=b.hostile?segmentSphere(a,end,playerBody,.32):null;
       if(b.hostile&&this.companionWard?.until>this.time&&this.companionWard.remaining>0){
         const shieldHit=segmentSphere(a,end,playerBody,1.7);
@@ -189,7 +191,7 @@ export class RoomGame extends ArenaGame {
       if(b.hostile&&playerHit!==null&&playerHit<nearest&&exposedImpact(this,a,end,playerHit,playerBody)){nearest=playerHit;target=this.player;}
       if(!b.hostile)for(const e of this.enemies){const hit=traceEnemyHit(a,end,e);if(hit&&hit.t<nearest&&exposedImpact(this,a,end,hit.t,enemySightPoint(e))){nearest=hit.t;target=e;zone=hit.zone;multiplier=hit.multiplier;}}
       if(nearest<=1){const at=mix(a,end,nearest);this.event('impact',{...at,bulletId:b.id,weapon:b.weapon,discharge:b.discharge,form:b.form,reflected:b.reflected,launcher:b.grenade,trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:a,color:b.color,hostile:b.hostile,enemy:!!target,splash:b.splash||0,power:b.power||1,surface:target?'robot':wall?.surface||'concrete',normal:wall?.normal||{x:0,y:1,z:0}});
-        if(target===this.player)this.damage(b.damage);else if(target)this.damageEnemy(target,projectileDamage(b,at)*reco1ProjectileScale(target,zone),at,zone,multiplier);
+        if(b.phaseKnife)eclipseImpact(this,target,zone,at);else if(target===this.player)this.damage(b.damage);else if(target)this.damageEnemy(target,projectileDamage(b,at)*reco1ProjectileScale(target,zone),at,zone,multiplier);
         if(!b.hostile&&b.splash>0)for(const e of [...this.enemies])if(e!==target){const c={x:e.x,y:e.elevation+e.aimHeight,z:e.z},d=Math.hypot(c.x-at.x,c.y-at.y,c.z-at.z);if(d<b.splash&&!this.blocked(a,c))this.damageEnemy(e,b.damage*(1-d/b.splash*.65),c);}
         this.bullets.splice(i,1);
       }else{Object.assign(b,end);b.life-=dt;if(b.life<=0)this.bullets.splice(i,1);}

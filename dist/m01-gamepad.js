@@ -1,4 +1,4 @@
-export const M01_GAMEPAD=Object.freeze({interact:0,jump:11,sprint:10});
+export const M01_GAMEPAD=Object.freeze({interact:1,jump:0,sprint:10});
 // The Gamepad API reports stick deflection, not pressure on the left stick.
 // Keep the full remaining analog range after the dead zone.
 export function m01StickMotion(x,z){

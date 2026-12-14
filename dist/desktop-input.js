@@ -1,8 +1,8 @@
 // Prefer the browser's standard mapping. Raw HID devices must match a known
 // DualShock 4 signature: treating a resting trigger as a stick caused drift.
 export const DESKTOP_DEADZONE = .2;
-export const DESKTOP_BUTTONS = Object.freeze({ jump: 0, crouch: 1, reload: 2, next: 3, charge: 4, melee: 5,
-  aim: 6, fire: 7, pause: 9, sprint: 10, interact: 11, companion:12 });
+export const DESKTOP_BUTTONS = Object.freeze({ jump: 0, interact: 1, reload: 2, next: 3, charge: 4, melee: 5,
+  aim: 6, fire: 7, pause: 9, sprint: 10, crouch: 11, up: 12, down: 13, left: 14, right: 15, journal:17 });
 export const desktopAxis = value => Number.isFinite(value) && Math.abs(value) > DESKTOP_DEADZONE ? Math.max(-1, Math.min(1, value)) : 0;
 export const desktopButtonPressed = button => !!button?.pressed || (Number.isFinite(button?.value) && button.value > .15);
 export const readGamepadList = () => { try { return Array.from(globalThis.navigator?.getGamepads?.() || []); } catch { return []; } };
@@ -41,6 +41,15 @@ export function normalizeDesktopGamepad(pad) {
     buttons, vibrationActuator: pad.vibrationActuator, hapticActuators: pad.hapticActuators };
 }
 
+export function createHeldCross(){
+ let elapsed=0, sent=false;
+ return function tick(held,dt){
+  if(!held){elapsed=0;sent=false;return false;}
+  elapsed+=Math.max(0,Math.min(.1,Number(dt)||0));
+  if(!sent&&elapsed>=.23){sent=true;return true;}
+  return false;
+ };
+}
 export class DesktopGamepadInput {
   constructor() { this.ready = new Set(); this.activeKey = null; }
   reset() { this.ready.clear(); this.activeKey = null; }

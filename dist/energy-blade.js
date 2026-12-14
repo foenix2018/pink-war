@@ -1,9 +1,15 @@
 import * as T from './vendor/three.webgpu.min.js';
-export const BLADE_LENGTH=1.08;
+export const BLADE_LENGTH=.31;
 export function createEnergyBlade(color=0xff80b2){
-  const root=new T.Group();root.name='AURORA energy blade';root.position.set(0,.14,0);
+  const root=new T.Group();root.name='ÉCLIPSE-01 / lame de phase';root.position.set(0,.14,0);
   const coreMat=new T.MeshBasicMaterial({color:0xf8fbff,toneMapped:false}),haloMat=new T.MeshBasicMaterial({color,transparent:true,opacity:.55,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
-  const core=new T.Mesh(new T.CapsuleGeometry(.010,BLADE_LENGTH-.02,5,12),coreMat),halo=new T.Mesh(new T.CapsuleGeometry(.024,BLADE_LENGTH-.048,5,14),haloMat);
+  const shape=new T.Shape();
+  shape.moveTo(-.014,0);shape.lineTo(.013,0);shape.lineTo(.039,.052);shape.lineTo(.026,.191);shape.lineTo(-.007,BLADE_LENGTH);shape.lineTo(-.020,.195);shape.lineTo(-.019,.044);shape.closePath();
+  const blade=new T.ExtrudeGeometry(shape,{depth:.006,bevelEnabled:false});blade.translate(0,-BLADE_LENGTH/2,-.003);
+  const channel=new T.Shape();channel.moveTo(-.005,0);channel.lineTo(.006,.016);channel.lineTo(.010,.060);channel.lineTo(-.005,BLADE_LENGTH-.003);channel.lineTo(-.009,.12);channel.closePath();
+  const lumen=new T.ExtrudeGeometry(channel,{depth:.009,bevelEnabled:false});lumen.translate(0,-BLADE_LENGTH/2,-.0045);
+  const core=new T.Mesh(lumen,coreMat),halo=new T.Mesh(blade,haloMat);
+  haloMat.opacity=.82;haloMat.side=T.DoubleSide;
   core.scale.y=halo.scale.y=.001;core.position.y=halo.position.y=BLADE_LENGTH*.001/2;
   root.add(core,halo);root.visible=false;
   let progress=0,extension=0,lastTime=null;

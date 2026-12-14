@@ -54,8 +54,8 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m08-layout.js?v=m08-sols-v1';
-import {createM08Art} from './m08-art.js?v=amenagement-pieces-v1';
+import * as L from './m08-layout.js?v=janus-links-1';
+import {createM08Art} from './m08-art.js?v=janus-plaques-1';
 import {createM08Mission} from './m08-mission.js?v=rondes-3';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m08-story.js?v=nox-radio-1';
 
@@ -354,6 +354,7 @@ function updateActors(dt){
   enemyDestructionFX?.update(dt);
  const active=new Set();
  for(const b of game.bullets){
+  if(b.phaseKnife)continue;
   active.add(b.id);let mesh=shotMeshes.get(b.id);
   if(!mesh){mesh=new T.Mesh(projectileCore,b.hostile?shotMaterial.hostile:shotMaterial.friendly);shotMeshes.set(b.id,mesh);scene.add(mesh);}
   mesh.position.set(b.x,b.y,b.z);
@@ -465,7 +466,7 @@ function updateHUD(){
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'CHAPITRE 08 · '+(area?.label||'Les ordres de JANUS'),detail:stageInfo?.label||''});
- $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
+ $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / Rond · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');

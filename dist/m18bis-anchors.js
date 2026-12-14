@@ -1,3 +1,4 @@
+import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
@@ -33,6 +34,8 @@ export async function buildAnchors18Bis(T,root,{compact}){
  }
  const w=A.xRight-A.xLeft,d=A.zFront-A.zBack,x=(A.xRight+A.xLeft)/2,z=(A.zFront+A.zBack)/2,h=A.h;
  b('floor',x,-.087,z,w+.20,.17,d+.03);
+ const technical=createTechnicalFloorKit(T,group,{low:compact});
+ technical.add('ancrages',A,{y:.012,approach:false});
  b('dark',x,h+.087,z,w+.38,.17,d+.24);
  for(const xx of [A.xLeft,A.xRight])b('wall',xx,h*.5,z,.28,h,d);
  for(const [lo,hi] of [[A.xLeft,C.x-C.link.w*.5],[C.x+C.link.w*.5,A.xRight]])b('wall',(lo+hi)*.5,h*.5,A.zBack,hi-lo,h,.28);

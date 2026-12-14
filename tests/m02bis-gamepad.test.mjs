@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createM02bisPad} from '../dist/m02bis-gamepad.js';
-const pad=()=>({index:0,connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))});
+const pad=()=>({index:0,id:'DualShock 4',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))});
 const set=(p,i,v=true)=>{p.buttons[i]={pressed:v,value:Number(v)};};
 test('DualShock: radial dead zone, analog walk/run, L3 sprint until release of the stick',()=>{
  const input=createM02bisPad(),p=pad();
@@ -14,22 +14,22 @@ test('DualShock: radial dead zone, analog walk/run, L3 sprint until release of t
 });
 test('Cross and square are edges, right stick looks, and R2 must be released after a menu',()=>{
  const input=createM02bisPad(),p=pad();
- input.poll(p);p.axes[2]=.62;set(p,0);set(p,3);set(p,7);
+ input.poll(p);p.axes[2]=.62;set(p,1);set(p,2);set(p,7);
  const hit=input.poll(p);
  assert.ok(hit.look.x>.5);assert.ok(hit.action&&hit.reload&&hit.fire);
  const held=input.poll(p);assert.ok(!held.action&&!held.reload&&held.fire);
  set(p,13);assert.ok(input.poll(p,{menu:true}).next);
- set(p,0,false);input.poll(p,{menu:true});set(p,0);assert.ok(input.poll(p,{menu:true}).action);
+ set(p,1,false);input.poll(p,{menu:true});set(p,1);assert.ok(input.poll(p,{menu:true}).action);
  assert.equal(input.poll(p).fire,false);
  set(p,7,false);input.poll(p);set(p,7);assert.equal(input.poll(p).fire,true);
  assert.equal(input.poll(p,{hidden:true}).fire,false);assert.equal(input.poll(p).fire,false);
  assert.equal(input.poll(null).sprint,false);
 });
-test('R3 jump is held with a distinct edge; Circle crouches only once',()=>{
+test('Cross jump is held with a distinct edge; R3 crouches only once',()=>{
  const input=createM02bisPad(),p=pad();input.poll(p);
- set(p,11);set(p,1);const first=input.poll(p);
+ set(p,0);set(p,11);const first=input.poll(p);
  assert.ok(first.jump&&first.jumpPressed&&first.crouchToggle);
  const held=input.poll(p);assert.ok(held.jump&&!held.jumpPressed&&!held.crouchToggle);
  assert.equal(input.poll(p,{menu:true}).jump,false);
- set(p,1,false);set(p,11,false);assert.equal(input.poll(p).jump,false);
+ set(p,0,false);set(p,11,false);assert.equal(input.poll(p).jump,false);
 });

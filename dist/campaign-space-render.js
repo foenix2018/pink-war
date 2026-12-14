@@ -13,10 +13,10 @@ export function renderCampaignSpaces(plan,{box,beam,sign,light,compact=false,flo
   // Visible open sliding leaves recessed beside the clear aperture, rails, handles and access reader.
   for(const q of [-1,1]){
    B(q*(gap/2+.08),h/2,0,.16,h,.30,'steel');
-   B(q*(gap/2+w/2+.16),doorH/2,.20,w,doorH,.12,'paint');
+   if(!p.movingLeaves)B(q*(gap/2+w/2+.16),doorH/2,.20,w,doorH,.12,'paint');
    B(q*(gap/2+.26),1.22,.28,.10,.26,.055,'dark');
    B(q*(gap/2+.28),1.46,.29,.10,.12,.04,'green');
-   B(q*(gap/2+w/2+.16),.58,.27,w*.8,.11,.025,'yellowPaint');
+   if(!p.movingLeaves)B(q*(gap/2+w/2+.16),.58,.27,w*.8,.11,.025,'yellowPaint');
   }
   B(0,h+.075,0,gap+.35,.15,.38,'dark');
   B(0,h-.065,0,gap,.045,.12,'warm');

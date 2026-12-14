@@ -20,7 +20,7 @@ export const NANO_BLUEPRINTS=Object.freeze([
  {id:'ares',level:2,name:'Plan ARES X9',source:'Poste de surveillance',weapon:2,cost:180},
  {id:'stabilisateur',level:3,name:'Stabilisateur adaptatif',source:'Atelier du convoi',story:'Reconfigure l’arme entre impact et précision, sans changer de modèle.'},
  {id:'treuil',level:3,name:'Microtreuil renforcé',source:'Atelier logistique',story:'Un moteur plus nerveux pour le grappin. L’ancrage reste limité à 20 mètres.'},
- {id:'aurora',level:3,name:'Plan AURORA',source:'Archives du convoi',weapon:5,cost:200},
+ {id:'aurora',level:3,name:'Plan ÉCLIPSE-01',source:'Archives du convoi',weapon:5,cost:200},
  {id:'recycleur',level:4,name:'Recycleur de champ',source:'Station JANUS · serveur',story:'Récupère une partie du flux dissipé pour recharger plus vite le bouclier.'},
  {id:'thorn',level:4,name:'Plan THORN',source:'Hangar de drones JANUS',weapon:3,cost:280},
  {id:'nova',level:5,name:'Plan NOVA',source:'Ligne 9 · relais des Halles',weapon:4,cost:360},
