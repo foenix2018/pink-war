@@ -1,4 +1,4 @@
-import {mountCampaignGuards} from './campaign-human-guards.js?v=6';
+import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 let ordreHumains=null;
 import {EVAC_VIEWS} from './m16-evac-plan.js?v=m16-sans-pancartes-1';
 import {ESCAPE_VIEWS} from './m16-escape-tunnel-plan.js?v=m16-escape-1';

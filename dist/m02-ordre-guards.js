@@ -1,4 +1,4 @@
-import {attachJanusGuards} from './m08-augmented-guards.js?v=human-carry-5';
+import {attachJanusGuards} from './m08-augmented-guards.js?v=human-roster-6';
 import {ORDRE_PROFILES} from './campaign-defenders.js';
 import {janusPlayerPulse} from './m08-defender-posts.js';
 import {createGuardParts} from './m08-guard-neutralization.js?v=stations-1';
@@ -20,11 +20,15 @@ export const M02_ORDRE_STATIONS=Object.freeze([
  station('coffre','Coffre de données',-24.65,-87.56,1.42,3.8,[18],[-29.04,-18.9,-91.60,-83.0],
   [[-23.48,-88.04],[-23.05,-89.89],[-24.65,-87.56]]),
  station('quai','Quai du convoi',35.00,-88.64,-1.30,6.6,[19,20],[30.40,40.5,-93.40,-86.40],
-  [[36.28,-89.41],[37.16,-90.62],[35.00,-88.64]])
+  [[36.28,-89.41],[37.16,-90.62],[35.00,-88.64]]),
+ station('tour-est','Aile est de la tour',8.5,-89.2,-.785,2.7,[15,16,17],[5.5,11.5,-92.2,-86.2],
+  [[9.8,-89.2],[9.8,-88.2],[8.5,-89.2]],'poste'),
+ station('quai-acces','Accès de fret du quai',26,-90,-.785,5.4,[19,20],[23,29,-93,-87],
+  [[27.3,-90],[27.3,-89],[26,-90]])
 ]);
 export function m02GuardReach(post,p,stage){
  if(stage<post.stages[0]||stage>=21)return false;
- if(post.id==='m02-controle')return p.x>-13.5&&p.x<13.5&&p.z< -80.3;
+ if(post.id==='m02-controle'||post.id==='m02-tour-est')return p.x>-13.5&&p.x<13.5&&p.z< -80.3;
  if(post.id==='m02-coffre')return p.x< -13.49&&p.z< -81.8;
  return p.x>13.49&&p.z< -82.15;
 }
@@ -40,7 +44,7 @@ export function createM02OrdreGuards(T,scene,{low,hero,storage}){
   profile:ORDRE_PROFILES.introduction,
   plan:post=>({post,objective:post.id,label:post.label,kind:post.kind,bounds:post.bounds,route:post.route,initialDelay:2.6+post.phase*.25,wait:2.4}),
   active:(p,ctx)=>m02GuardReach(p,ctx.player,ctx.stage),
-  visible:(p,v)=>(v?.stage??0)>=p.stages[0],
+  visible:(p,v)=>(v?.stage??0)>=p.stages[0]&&(v?.stage??0)<21,
   walkable:m02GuardWalkable
  };
  const layer=attachJanusGuards(T,scene,[],{low,stations:M02_ORDRE_STATIONS,policy});

@@ -1,4 +1,4 @@
-import {mountCampaignGuards} from './campaign-human-guards.js?v=6';
+import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 import {M01_ORDRE_STAGE,M01_ORDRE_STATIONS} from './m01-ordre-post.js?v=1';
 import {createHeldCross,DESKTOP_BUTTONS,normalizeDesktopGamepad,desktopActionPressed} from './desktop-input.js';
 import {routeControllerEdges} from './controller-journal.js';

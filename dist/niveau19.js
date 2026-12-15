@@ -1,4 +1,4 @@
-import {mountCampaignGuards} from './campaign-human-guards.js?v=6';
+import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 import {m19HudGuide} from './m19bis-hud-guide.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';

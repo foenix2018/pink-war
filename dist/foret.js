@@ -1,3 +1,5 @@
+import {attachM07ForestFloor,planM07ForestFloor} from './m07-forest-floor.js?v=1';
+import {attachM07Weeds,planM07Weeds} from './m07-weeds.js?v=sous-bois-2';
 import {makeM07PlantViewGate} from './m07-render-cost.js?v=1';
 import {m07AmbulanceCollider,fitM07Ambulance} from './m07-evac-metric.js?v=1';
 import {mountM07CourtTriage,courtStretcherCollider,wearM07CourtWreck} from './m07-court-triage.js?v=3';
@@ -228,6 +230,7 @@ function canvasTexture(w, h, draw, { repeat = 1, alpha = false } = {}) {
   if (repeat !== 1) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat, repeat); }
   if (alpha) t.premultiplyAlpha = false; return t;
 }
+const woodlandCover=(x,z)=>fbm(x*.109+41,z*.116-19)*.70+fbm(x*.29-15,z*.25+8)*.30;
 const groundDetail = () => canvasTexture(256, 256, (g, w, h) => {
   const img = g.createImageData(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -248,11 +251,6 @@ function plantTexture(kind) {
           g.fillStyle = `rgb(${60 + r() * 30},${110 + r() * 40},${40 + r() * 20})`;
           for (const s of [-1, 1]) { g.beginPath(); g.ellipse(px + Math.cos(a + s * 1.3) * l * .6, py + Math.sin(a + s * 1.3) * l * .6, l * .7, 2.2, a + s * 1.3, 0, TAU); g.fill(); }
         }
-      }
-    } else if (kind === 'grass') {
-      for (let b = 0; b < 46; b++) {
-        const x = 8 + r() * 112, top = 20 + r() * 70, bend = (r() - .5) * 22; g.strokeStyle = `rgb(${70 + r() * 50},${120 + r() * 50},${40 + r() * 25})`; g.lineWidth = 1.5 + r() * 1.5;
-        g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x + bend * .3, (128 + top) / 2, x + bend, top); g.stroke();
       }
     }
   }, { alpha: true });
@@ -410,12 +408,13 @@ export function scatter(seed = 42, {fullCanopy = false} = {}) {
 
 function terrainMesh(quality,micro,geology) {
   const seg = quality === 'low' ? 140 : 220, g = new T.PlaneGeometry(HALF * 2, HALF * 2, seg, seg).rotateX(-Math.PI / 2), p = g.attributes.position;
-  const c = new Float32Array(p.count * 3), ledge=new T.Color(0x9a9280), moss = new T.Color(0x47612f), grassC = new T.Color(0x5d7a36), mud = new T.Color(0x5b4a35), stone = new T.Color(0x77736a), dirt = new T.Color(0x806a4b), k = new T.Color();
+  const c = new Float32Array(p.count * 3), ledge=new T.Color(0x9a9280), moss = new T.Color(0x4f6340), humus = new T.Color(0x565044), duff = new T.Color(0x716352), mud = new T.Color(0x5b4a35), stone = new T.Color(0x77736a), dirt = new T.Color(0x806a4b), k = new T.Color();
   const kind=new Uint8Array(p.count);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), h = terrainHeight(x, z); p.setY(i, h);
     const slope = Math.min(1, (Math.abs(terrainHeight(x + 1, z) - h) + Math.abs(terrainHeight(x, z + 1) - h)) * .55);
-    k.copy(grassC).lerp(moss, fbm(x * .07, z * .07));
+    const cover=woodlandCover(x,z);
+    k.copy(humus).lerp(duff,fbm(x*.17+3,z*.12)*.75).lerp(moss,smooth(.32,.68,cover)*.91);
     const rd = riverInfo(x, z).d; if (rd < 6.5) k.lerp(mud, 1 - smooth(3.5, 6.5, rd));
     const built=inRect(CENTRE,x,z,1)||inRect(COURT,x,z,1),road=segDistance(ROAD,x,z)<4;
     if(built||road)k.lerp(stone,.55);
@@ -1365,11 +1364,23 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   }
   for(const r of outcrops)if(r.solid)colliders.push({x:r.x,z:r.z,hx:r.a*.78,hz:r.b*.78,ry:r.yaw,top:r.y+r.h});
 
+  const disallowBase=(x,z)=>m07PlantOnHardscape(x,z)||isServerApron(x,z)||isCentreLinkPaving(x,z)||isServiceApron(x,z)||westCourtPaved(x,z)||
+    (x>MEDICAL_BAY.x1-.27&&x<MEDICAL_BAY.x2+.27&&z>MEDICAL_BAY.z1-.32&&z<MEDICAL_BAY.z2+.48)||!remainsClear({x,z});
+  const safePlants=(x,z,r)=>!disallowBase(x,z)&&colliders.every(o=>{
+    if(!Number.isFinite(o.hx)||!Number.isFinite(o.hz))return true;
+    const dx=x-o.x,dz=z-o.z,co=Math.cos(o.ry||0),si=Math.sin(o.ry||0),m=r*.55+.08;
+    return Math.abs(dx*co-dz*si)>o.hx+m||Math.abs(dx*si+dz*co)>o.hz+m;
+  });
+  const plantsContext={terrain:terrainHeight,path:pathDistance,river:riverInfo,water:waterAt,low:quality==='low',trees:living,allowed:safePlants};
+  const weedsPlan=planM07Weeds(plantsContext);
+  const weeds=attachM07Weeds(T,scene,weedsPlan,{low:quality==='low'});
+  const weedsCrowns=weedsPlan.flatMap(g=>g.plants);
+  const floor=attachM07ForestFloor(T,scene,planM07ForestFloor({...plantsContext,cover:woodlandCover,crowns:weedsCrowns}),{low:quality==='low'});
+  const oldFernClear=p=>woodlandCover(p.x,p.z)>.51&&hash(p.x*3,p.z*3)<.38&&!weedsCrowns.some(v=>Math.hypot(p.x-v.x,p.z-v.z)<.55+v.footprint);
   const kinds = [
     vegetation(scene, 'conifères', con, sapins, { near: treeNear, mid: treeMid, far: 260, radius: 5.2, fade:true, stableTrees:true }),
     vegetation(scene, 'feuillus', brd, hetres, { near: treeNear, mid: treeMid, far: 260, radius: 5.0, fade:true, stableTrees:true }),
-    vegetation(scene, 'fougères', world.ferns.filter(p=>!m07PlantOnHardscape(p.x,p.z)&&!isServerApron(p.x,p.z)&&!isCentreLinkPaving(p.x,p.z)&&!isServiceApron(p.x,p.z)&&!westCourtPaved(p.x,p.z)&&remainsClear(p)), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
-    vegetation(scene, 'herbes', world.grass.filter(p=>!m07PlantOnHardscape(p.x,p.z)&&!isServerApron(p.x,p.z)&&!isCentreLinkPaving(p.x,p.z)&&!isServiceApron(p.x,p.z)&&!westCourtPaved(p.x,p.z)&&remainsClear(p)&&!(p.x>MEDICAL_BAY.x1-.27&&p.x<MEDICAL_BAY.x2+.27&&p.z>MEDICAL_BAY.z1-.32&&p.z<MEDICAL_BAY.z2+.48)), [instanced(withUV([0, 1, 2, 3].map(i => new T.PlaneGeometry(1.2, .7).translate(0, .35, 0).rotateY(i * Math.PI / 2))), plant('grass'), 6000), null, null], { near: 24, mid: 24, far: 24, radius: .4, fade: true }),
+    vegetation(scene, 'fougères', world.ferns.filter(p=>oldFernClear(p)&&!m07PlantOnHardscape(p.x,p.z)&&!isServerApron(p.x,p.z)&&!isCentreLinkPaving(p.x,p.z)&&!isServiceApron(p.x,p.z)&&!westCourtPaved(p.x,p.z)&&remainsClear(p)), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
     vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?1:2), forestRockSurface, world.rocks.length), instanced(rock(3, 1), forestRockSurface, world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2 })
   ];
   skirt(scene,terrain,[sapins[2].geometry,hetres[2].geometry],treeMaterials,quality);
@@ -1387,12 +1398,12 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   }
 
   return {
-    blenderReady:Promise.all([oldMill.userData.blenderReady,centre.blenderReady,grotte.blenderReady,entry.ready,millLink.ready,millDrive.ready.then(()=>{grotte.stats.millDrive=millDrive.stats();}),fallenPylon.ready.then(()=>{grotte.stats.fallenPylon=fallenPylon.stats();}),firstWoodland.ready.then(()=>{grotte.stats.firstWoodland=firstWoodland.stats();}),...treeReady]),updateVegetation,aqueductFinish:oldMill.userData.aqueductFinish,
-    skyDome, horizon, hemi, sun, terrain, river, fall, colliders,disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(), centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,
+    blenderReady:Promise.all([weeds.ready,oldMill.userData.blenderReady,centre.blenderReady,grotte.blenderReady,entry.ready,millLink.ready,millDrive.ready.then(()=>{grotte.stats.millDrive=millDrive.stats();}),fallenPylon.ready.then(()=>{grotte.stats.fallenPylon=fallenPylon.stats();}),firstWoodland.ready.then(()=>{grotte.stats.firstWoodland=firstWoodland.stats();}),...treeReady]),updateVegetation,aqueductFinish:oldMill.userData.aqueductFinish,
+    skyDome, horizon, hemi, sun, terrain, river, fall, colliders,disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(), centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,weeds,floor,
     // Per frame: water, waterfall, beacons, probes, dust, cave darkness, vegetation levels of detail.
     update({ time, dt, camera, player, aspect = 1.6 }) {
       river.fx.update(time, camera.position); skyDome.position.copy(camera.position);
-      updateVegetation(camera,dt,aspect);
+      updateVegetation(camera,dt,aspect);weeds.update(time,camera);floor.update(camera);
       fall.update(time,camera.position);
       grotte.glow.intensity = 22 + Math.sin(time * 3) * 3.5; drones.update(time); dust.update(time, camera.position);
       for (const [k, l] of [...relics.lights, ...centre.lights].entries()) l.visible = Math.sin(time * (2 + k) + k) > -.2;

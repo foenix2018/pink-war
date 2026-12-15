@@ -1,3 +1,4 @@
+import {JANUS_EXTRA_GUARDS} from './m08-ordre-reinforcements.js?v=1';
 import {janusPlayerPulse} from './m08-defender-posts.js';
 import {createGuardParts} from './m08-guard-neutralization.js?v=2';
 import {QUAY_WATCH_ACCESS} from './m08-quay-enclosure.js?v=4';
@@ -61,7 +62,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m08-layout.js?v=janus-defenders-2';
-import {createM08Art} from './m08-art.js?v=janus-augmented-guards-18';
+import {createM08Art} from './m08-art.js?v=janus-augmented-guards-19';
 import {createM08Mission} from './m08-mission.js?v=janus-guard-access-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m08-story.js?v=nox-radio-1';
 
@@ -88,7 +89,7 @@ const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='ru
 const keys=new Set(),enemyMeshes=new Map(),shotMeshes=new Map(),pickupMeshes=new Map();
 let traversal=null,collisions=[],mission=null,missionTime=0,shotsFired=0,hits=0;
 const completed=()=>!!mission?.completed;
-const janusParts=createGuardParts(characterId);
+const janusParts=createGuardParts(characterId,undefined,JANUS_EXTRA_GUARDS.map(p=>p.id));
 let guardToastUntil=0,guardThreatUntil=0;
 function guardToast(text,seconds){
  const o=$('guard-toast');if(!o)return;o.textContent=text;o.hidden=false;guardToastUntil=clock+seconds;
@@ -434,7 +435,7 @@ function gameTick(dt){
  const climbing=watchControls.climbing;
  art.updateWatchAccess(watchControls.step(dt,game));
  game.step(dt,{x:climbing?0:x,z:climbing?0:z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!climbing&&sprint,jump:!climbing&&jump,jumpPressed:!climbing&&jumpPressed,crouchToggle:!climbing&&crouchToggle});
- art.stepGuardDefense(dt,clock,{player:game.player,active:running&&!paused&&!reading&&game.state==='playing',
+ art.stepGuardDefense(dt,clock,{stage:mission?.stageId,player:game.player,active:running&&!paused&&!reading&&game.state==='playing',
   climbing:watchControls.climbing,wall:guardOccluded,obstacles:game.obstacles,
   playerThreatened:clock<guardThreatUntil,fire:(a,b)=>janusPlayerPulse(game,a,b),
   onNotice:p=>guardToast(p.kind==='alerte'?'Guérite · alerte transmise':p.label+' · présence repérée',1.8)});
@@ -538,7 +539,7 @@ function animation(t,frame){
   if(inverter)inverter.update({x:game.player.x,z:game.player.z,yaw},running&&!paused&&!reading&&enableAudio&&!document.hidden&&area==='centre');}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.setGuardView({player:game?.player,climbing:watchControls.climbing,wall:guardOccluded});art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M08 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.setGuardView({stage:mission?.stageId,player:game?.player,climbing:watchControls.climbing,wall:guardOccluded});art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M08 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});

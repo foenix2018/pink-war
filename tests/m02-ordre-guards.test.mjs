@@ -7,8 +7,8 @@ import {findJanusShelter} from '../dist/m08-defender-posts.js';
 import {segmentBox} from '../dist/world-collision.js';
 
 const bounds=p=>towerBlocks(true,p.stages[0]>=18,p.stages[0]>=19);
-test('three distinct N2 defense posts, no human placement in the civilian sector or during extraction',()=>{
- assert.equal(posts.length,3); assert.equal(new Set(posts.map(p=>p.id)).size,3);
+test('five distinct N2 defense posts, no human placement in the civilian sector or during extraction',()=>{
+ assert.equal(posts.length,5); assert.equal(new Set(posts.map(p=>p.id)).size,5);
  for(const p of posts){
   for(const n of [0,6,7,9,10,11,12,13,14,21,22])assert.equal(m02GuardReach(p,p,n),false);
   assert(m02GuardReach(p,p,p.stages[0]));
@@ -28,12 +28,12 @@ test('N2 boots, full patrol legs and module/door approaches remain on playable, 
   }
  }
  const objective=[{x:0,z:-89.4},{x:-18.6,z:-86.4},{x:43,z:-84.6}];
- posts.forEach((p,i)=>assert(p.route.every(v=>Math.hypot(v.x-objective[i].x,v.z-objective[i].z)>2.35)));
+ posts.forEach(p=>assert(p.route.every(v=>objective.every(o=>Math.hypot(v.x-o.x,v.z-o.z)>2.35))));
 });
 test('all posts can use a real nearby full-body cover without crossing solid props',()=>{
  for(const [index,p] of posts.entries()){
   const obstacles=bounds(p),plan={post:p,bounds:p.bounds};
-  const exposedOrigins=[[[-6.0,-84.4],[-5.3,-86.5]],[[-20.5,-86],[-23.0,-86],[-20.5,-90]],[[30,-88.4],[32.1,-89.3],[36.7,-90.1]]][index];
+  const exposedOrigins=[[[-6.0,-84.4],[-5.3,-86.5]],[[-20.5,-86],[-23.0,-86],[-20.5,-90]],[[30,-88.4],[32.1,-89.3],[36.7,-90.1]]][index]??[];
   let result;
   // Validate exposed approach directions on the shipped collision geometry,
   // not a fabricated infinite wall.
@@ -64,7 +64,7 @@ test('N2 guards use stable shot IDs, fall in playable bounds and award only one 
   assert(parts.collect(p.id));assert(!parts.collect(p.id));
  }
  const janus=createGuardParts('ghju',storage);
- assert.equal(janus.total(),3);assert(janus.collect('vigie-1'));
- assert.equal(createGuardParts('ghju',storage,posts.map(p=>p.id)).total(),4);
+ assert.equal(janus.total(),posts.length);assert(janus.collect('vigie-1'));
+ assert.equal(createGuardParts('ghju',storage,posts.map(p=>p.id)).total(),posts.length+1);
  assert.equal(createGuardParts('lylu',storage,posts.map(p=>p.id)).total(),0);
 });

@@ -1,4 +1,4 @@
-import {mountCampaignGuards} from './campaign-human-guards.js?v=6';
+import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 let ordreHumains=null;
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {playPrimeCue} from './m20-prime-audio.js?v=m20-prime-arena-v2';

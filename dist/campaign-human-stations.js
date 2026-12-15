@@ -1,5 +1,6 @@
+import {ORDRE_REINFORCEMENTS} from './campaign-human-reinforcements.js?v=1';
 // Postes fictionnels, placés sur les cartes de la campagne principale.
-export const CAMPAIGN_ORDRE_STATIONS=Object.freeze({
+const CAMPAIGN_INITIAL_STATIONS=Object.freeze({
  3:[
   {"id":"depot","label":"Accès au dépôt logistique du Directoire","stage":"depot","x":14.5,"y":0.134,"z":-29,"yaw":4.3794226,"route":[[15.55,-29],[13.45,-29],[14.5,-29]],"bounds":[12,18.35,-32.85,-27]},
   {"id":"transfo","label":"Poste électrique du viaduc","stage":"transfo","x":-24.65,"y":0.134,"z":-73.2,"yaw":0.85,"route":[[-24.12,-72.02],[-23.08,-70.3],[-24.65,-73.2]],"bounds":[-27.0,-20.4,-75.1,-67.15]},
@@ -74,3 +75,7 @@ export const CAMPAIGN_ORDRE_STATIONS=Object.freeze({
   {"id":"m20-corridor","label":"Corridor du réseau · sauvegarde des souvenirs","stage":"s4-0","x":23,"y":12,"z":-39.5,"yaw":-2.64,"route":[[22.6,-40.95],[21.47,-40.46],[23,-39.5]],"bounds":[19.7,26.3,-42.8,-36.2],"weapon":"VIGIE-8","duty":"veille","phase":4.05},
  ],
 });
+
+export const CAMPAIGN_ORDRE_STATIONS=Object.freeze(Object.fromEntries(
+ Object.entries(CAMPAIGN_INITIAL_STATIONS).map(([level,posts])=>[level,Object.freeze([...posts,...(ORDRE_REINFORCEMENTS[level]??[])])])
+));

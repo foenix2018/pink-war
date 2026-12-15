@@ -1,9 +1,9 @@
-import {attachJanusGuards} from './m08-augmented-guards.js?v=human-carry-5';
+import {attachJanusGuards} from './m08-augmented-guards.js?v=human-roster-6';
 import {ORDRE_PROFILES} from './campaign-defenders.js';
 import {janusPlayerPulse} from './m08-defender-posts.js?v=stations-1';
 import {createGuardParts} from './m08-guard-neutralization.js?v=stations-1';
 import {footprintContains,solidCollider} from './world-collision.js';
-import {CAMPAIGN_ORDRE_STATIONS} from './campaign-human-stations.js';
+import {CAMPAIGN_ORDRE_STATIONS} from './campaign-human-stations.js?v=renforts-1';
 
 const finite=(v)=>Number.isFinite(v);
 export function guardPlacementOpen(game,v,radius=.29){
@@ -51,7 +51,6 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
  const order=stages.map(s=>typeof s==='string'?s:s.id);
  const posts=stations.map((p,i)=>normalizeGuardStation(p,level,i,game));
  if(!posts.length)return {ready:Promise.resolve(true),collectNearby:()=>false,stats:()=>({posts:[]}),threatNear:()=>false,beforeStep(){},afterStep(){},reset(){},dispose(){}};
- if(posts.length>3)throw new RangeError('Trois rigs par secteur');
  const eligible=(p,beat)=>guardStageReached(p,beat,order);
  const parts=createGuardParts(characterId,undefined,posts.map(p=>p.id));
  const policy={

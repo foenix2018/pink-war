@@ -21,7 +21,7 @@ test('distinct optional stations cover all intended campaign maps without duplic
  const ids=Object.values(roster).flatMap(posts=>posts.map(p=>p.id));
  assert.equal(new Set(ids).size,ids.length);
  assert.deepEqual(Object.keys(roster).map(Number),[3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20]);
- assert.deepEqual([...new Set(Object.values(roster).map(a=>a.length))].sort(),[1,2,3]);
+ assert.deepEqual([...new Set(Object.values(roster).map(a=>a.length))].sort(),[1,3,4,5,6]);
 });
 for(const [level,stations] of Object.entries(roster))test('N'+level+' · staged guards have walkable spots and patrols',()=>{
  const game=models[level],stages=(layouts[level]?.STAGES??[]).map(s=>s.id??s);
@@ -53,7 +53,7 @@ test('floor and blockers prevent fictional guards from walking through a wall or
 test('the three N3 placements can actually break line of sight behind existing opaque geometry',()=>{
  const witnesses=[[10.71969221,-30.30739168],[-20.68958176,-72.63867358],[-26.71980646,-93.83298391]];
  const game=models[3];
- for(const [i,s] of roster[3].entries()){
+ for(const [i,s] of roster[3].slice(0,3).entries()){
   const p=normalizeGuardStation(s,3,i,game),[x,z]=witnesses[i],floor=game.traversal.height(x,z);
   const player={x,y:floor+1.26,z,elevation:floor};
   assert(!game.obstacles.some(o=>shotIntersection(player,{x:p.x,y:p.y+1.49,z:p.z},o)!==null));

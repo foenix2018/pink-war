@@ -1,4 +1,4 @@
-import {mountCampaignGuards} from './campaign-human-guards.js?v=6';
+import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 let ordreHumains=null;
 import {applyWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {shadowsEnabled,shadowAppearance} from './shadow-options.js';

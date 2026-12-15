@@ -1,5 +1,6 @@
 import {JANUS_BADGE_ACCESS,JANUS_BADGE_COVER} from './m08-badge-access.js?v=2';
-import {attachJanusGuards} from './m08-augmented-guards.js?v=human-carry-5';
+import {attachJanusGuards,janusGuardPosts} from './m08-augmented-guards.js?v=human-roster-6';
+import {janusGuardRoster} from './m08-ordre-reinforcements.js?v=1';
 import {mountWatchConsoles} from './m08-watch-console.js?v=blender-1';
 import {createWatchInteriorMaterials,paintWatchInterior} from './m08-watch-interior.js?v=1';
 import {createWatchLadderMaterials,renderWatchStairs} from './m08-watch-stairs.js?v=acier-1';
@@ -1225,7 +1226,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       stats.watchAccess=watchAccessArt.stats;
       stats.watchInterior=QUAY_WATCH_ACCESS.map(a=>paintWatchInterior(M.watchInterior,a,{quad,floorRect,ceilRect,piece,low}));
       watchConsoles?.dispose();watchConsoles=mountWatchConsoles(T,root,M,QUAY_WATCH_ACCESS,{low});
-      augmentedGuards?.dispose();augmentedGuards=attachJanusGuards(T,root,QUAY_WATCH_ACCESS,{low});
+      const guardRoster=janusGuardRoster(janusGuardPosts(QUAY_WATCH_ACCESS),QUAY_WATCH_ACCESS,
+        {obstacles,traversal:CABLE_LAYOUT.createTraversal()},CABLE_LAYOUT.STAGES.map(s=>s.id));
+      augmentedGuards?.dispose();augmentedGuards=attachJanusGuards(T,root,QUAY_WATCH_ACCESS,{low,...guardRoster});
       quayCameras?.dispose();quayCameras=attachQuayCameras(T,M,root,{piece,low});
       Object.assign(janusDepth,paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect,enhanceEast:true})); for (const o of obstacles) dress(o); loadModels();
       workshop=attachJanusWorkshop(T,root,workshopProps,{low,fallback:fallbackModels});

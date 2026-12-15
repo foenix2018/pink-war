@@ -1,4 +1,4 @@
-import {mountCampaignGuards} from './campaign-human-guards.js?v=6';
+import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 let ordreHumains=null;
 import {createM13DoorController} from './m13-motor-doors.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';

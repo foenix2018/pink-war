@@ -44,12 +44,12 @@ test('the official entrypoint of each of the 20 levels reaches the revised guard
  for(let i=1;i<=20;i++){
   const [html,js]=entries[i]??[`niveau${i}`,`niveau${i}`];
   const body=await readFile(new URL(`../dist/${html}.html`,import.meta.url),'utf8');
-  assert.match(body,new RegExp(`\\./${js}\\.js\\?v=[^"' ]+-jambes-1-equipement-5`),`stale module for level ${i}`);
+  assert.match(body,new RegExp(`\\./${js}\\.js\\?v=[^"' ]+-jambes-1-equipement-5-renforts`),`stale module for level ${i}`);
   const route=await readFile(new URL(`../dist/${js}.js`,import.meta.url),'utf8');
-  const next=i===2?'m02-ordre-guards.js?v=6':i===8?'m08-art.js?v=janus-augmented-guards-18':'campaign-human-guards.js?v=6';
+  const next=i===2?'m02-ordre-guards.js?v=7':i===8?'m08-art.js?v=janus-augmented-guards-19':'campaign-human-guards.js?v=7';
   assert.ok(route.includes(next),`stale guard module for level ${i}`);
   const guard=await readFile(new URL(`../dist/${next.split('?')[0]}`,import.meta.url),'utf8');
-  assert.ok(guard.includes('m08-augmented-guards.js?v=human-carry-5'),`stale guard pose for level ${i}`);
+  assert.ok(guard.includes('m08-augmented-guards.js?v=human-roster-6'),`stale guard pose for level ${i}`);
  }
 });
 test('all three models have two articulated gloves and no stock palm faces under them',async()=>{

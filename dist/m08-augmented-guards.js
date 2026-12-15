@@ -96,8 +96,33 @@ export function retireGuardHandShell(T,mesh,bones,sleeve=true){
  mesh.userData.guardContactVertices=kept;
  return (orig.length-length)/3;
 }
+const GUARD_VARIANTS=3;
+export const GUARD_LEVEL_LIMIT=6;
+export const GUARD_ACTIVE_LIMIT=3;
+export function guardVisibleLimit(low=false){return low?3:4;}
+function duplicateGuardRig(T,source){
+ const clone=source.clone(true),map=new Map();
+ function pair(a,b){map.set(a,b);a.children.forEach((c,i)=>pair(c,b.children[i]));}
+ pair(source,clone);
+ for(const [a,b] of map){
+  if(!a.isSkinnedMesh)continue;
+  const joints=a.skeleton.bones.map(bone=>map.get(bone));
+  if(joints.some(bone=>!bone))throw Error('Os ORDRE hors du modèle');
+  // The sleeve and heel index buffers are edited per rig; never share them
+  // with another guard. Immutable textures/materials remain shared.
+  b.geometry=a.geometry.clone();
+  b.bind(new T.Skeleton(joints,a.skeleton.boneInverses.map(m=>m.clone())),a.bindMatrix.clone());
+ }
+ return clone;
+}
+const rankGuards=(actors,e,limit,keep=0)=>[...actors].sort((a,b)=>{
+ const score=o=>Math.hypot(o.p.x-e.x,(o.p.y-e.y)*1.6,o.p.z-e.z)-(o.rig.visible?keep:0)
+      -(o.fall&&Math.hypot(o.p.x-e.x,o.p.z-e.z)<4?2:0);
+ return score(a)-score(b);
+}).slice(0,limit);
 export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=null}={}){
- const posts=(stations??janusGuardPosts(towers)).map((p,index)=>({...p,index})),actors=[],materials=new Set(),textures=new Set(),geometries=new Set(),skeletons=new Set();
+ const posts=(stations??janusGuardPosts(towers)).map((p,index)=>({...p,index,variant:index%GUARD_VARIANTS})),actors=[],materials=new Set(),textures=new Set(),geometries=new Set(),skeletons=new Set();
+ if(posts.length>GUARD_LEVEL_LIMIT)throw new RangeError('Six postes ORDRE par niveau');
  const tmp=new T.Quaternion(),Y=new T.Vector3(0,1,0),X=new T.Vector3(1,0,0);
  const bounded=(a,side,chain,target,pole,min,max)=>{
   const [u,v,w]=chain.map(k=>a.bones[side+k].b);
@@ -125,7 +150,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
  const contactMat=new T.MeshBasicMaterial({map:contactTex,transparent:true,opacity:.66,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
  materials.add(contactMat);
  let mounted=null,disposed=false,offline=false,last=-Infinity,bytes=0,error=null,equipment=null,view=null,lastGuardPulse=-Infinity;
- const byId=new Map();
+ const byId=new Map();let activeIds=new Set();
  const clean=()=>{
   mounted?.removeFromParent();for(const a of actors)for(const g of a.gloves??[])g.userData.dispose();equipment?.dispose();equipment=null;
   for(const s of skeletons)s.dispose();
@@ -144,6 +169,14 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
    const raw=gunzipSync(packed),{GLTFLoader}=await import('./vendor/s19-gltf-loader.js');
    const gltf=await new GLTFLoader().parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),'');
    mounted=gltf.scene;mounted.name=stations?'ORDRE · humains augmentés':'JANUS · humains augmentés';
+   const originals=Array.from({length:GUARD_VARIANTS},(_,i)=>mounted.getObjectByName('NOX-Rig-'+(i+1)));
+   if(originals.some(x=>!x))throw Error('Rig NOX manquant');
+   const rigs=posts.map((p,i)=>{
+    const source=originals[p.variant],rig=i<GUARD_VARIANTS?source:duplicateGuardRig(T,source);
+    if(i>=GUARD_VARIANTS){rig.name='NOX-Rig-'+(i+1);mounted.add(rig);}
+    return rig;
+   });
+   for(const rig of originals)rig.visible=false;
    mounted.traverse(o=>{if(o.isMesh){
     geometries.add(o.geometry);
     if(o.skeleton)skeletons.add(o.skeleton);
@@ -157,17 +190,17 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
    equipment=makeJanusEquipment(T);
    const rangerMaterial=guardRangerMaterial(T);
    for(const [i,p] of posts.entries()){
-    const rig=mounted.getObjectByName('NOX-Rig-'+(i+1));if(!rig)throw Error('Rig NOX manquant');
+    const rig=rigs[i];rig.visible=false;
     const bones=Object.fromEntries(supported.map(k=>{
      const b=rigBone(rig,k);if(!b)throw Error('Os NOX absent : '+k);
      const inv=b.getWorldQuaternion(new T.Quaternion()).invert();
      return [k,{b,base:b.quaternion.clone(),origin:b.position.clone(),rotation:b.getWorldQuaternion(new T.Quaternion()),yaw:Y.clone().applyQuaternion(inv),pitch:X.clone().applyQuaternion(inv)}];
     }));
-    const rangers=fitGuardRangers(T,rig,bones,i,{geometries,materials,skeletons},rangerMaterial);
+    const rangers=fitGuardRangers(T,rig,bones,p.variant,{geometries,materials,skeletons},rangerMaterial);
     const holster=p.weapon==='NOD-2'?equipment.holster():null;
     const rifle=p.weapon==='VIGIE-8'?equipment.carbine():null;
     const radio=p.duty==='radio'?equipment.radio():null;
-    const module=equipment.salvageModule();module.position.set(.079,[1.159,1.248,1.214][i],[.163,.200,.184][i]);
+    const module=equipment.salvageModule();module.position.set(.079,[1.159,1.248,1.214][p.variant],[.163,.200,.184][p.variant]);
     module.rotation.x=Math.PI/2;rig.add(module);bones.Spine2.b.attach(module);
     if(holster){holster.position.set(.170,.825,.081);holster.rotation.set(.19,.28,-.45);rig.add(holster);bones.Hips.b.attach(holster);}
     if(radio){
@@ -186,7 +219,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
      const g=createGlove(equipment.gloveMaterials,{mirror:i===1,sleeve:false});
      g.name='ORDRE – gant '+(i===0?'droit':'gauche');
      g.userData.setLevel(1);
-     const size=[.91,.99,.96][p.index];
+     const size=[.91,.99,.96][p.variant];
      const joint=bones[side+'Hand'].b, fore=bones[side+'ForeArm'].b;
      g.scale.multiplyScalar(size);
      if(rifle){
@@ -394,7 +427,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
    // updateMatrixWorld() override. Refresh the attached inverse before
    // sampling CPU skinning, especially on the second contact pass.
    if(m.bindMode==='attached')m.bindMatrixInverse.copy(m.matrixWorld).invert();
-   const body=m.name.startsWith('Visage'),height=[1.68,1.81,1.75][a.p.index];
+   const body=m.name.startsWith('Visage'),height=[1.68,1.81,1.75][a.p.variant];
    const vertices=m.geometry.attributes.position;
    const retained=m.userData.guardContactVertices;
    for(let i=0;i<vertices.count;i+=full?1:11){
@@ -421,7 +454,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
  }
  const clipA=new T.Quaternion(),clipB=new T.Quaternion();
  function capturedBackFall(a,age,u){
-  const {rig,bones:b,fall:f,p}=a,clip=JANUS_BACK_FALL[p.index];
+  const {rig,bones:b,fall:f,p}=a,clip=JANUS_BACK_FALL[p.variant];
   // Keep the source's loss of balance, contact and final settling, but
   // shorten its long stationary hold to match an immediate game hit.
   const phase=u<.22?.46*(u/.22):.46+.54*((u-.22)/.78);
@@ -535,12 +568,17 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   }
  };
  function stepDefense(dt,t,ctx){
+  activeIds=new Set();
   if(!ctx?.player||!ctx?.active)return;
-  // Do not advance decision state while playing unrelated parts of the level.
-  for(const a of actors){
-   if(a.fall)continue;
+  // Select only the nearby squad; other posts exist but cannot patrol or fire.
+  const source=ctx.player,eye={x:source.x,y:(source.elevation||0)+1.4,z:source.z};
+  const nearby=actors.filter(({p,fall,rig})=>!fall&&(actors.length<=GUARD_ACTIVE_LIMIT||rig.visible)&&
+    Math.hypot(p.x-source.x,p.z-source.z)<=19&&(!policy?.active||policy.active(p,ctx)));
+  const squad=rankGuards(nearby,eye,GUARD_ACTIVE_LIMIT);
+  activeIds=new Set(squad.map(a=>a.p.id));
+  for(const a of actors)if(!activeIds.has(a.p.id))a.target=null;
+  for(const a of squad){
    const {p,rig,defensePlan:plan}=a;
-   if(Math.hypot(p.x-ctx.player.x,p.z-ctx.player.z)>19||policy?.active&&!policy.active(p,ctx))continue;
    const player=ctx.player,eye={x:p.x,y:p.y+1.49-.46*(p.crouchBlend||0),z:p.z};
    const landing=p.index>0?towers[p.index-1]?.ladder:null;
    const atLanding=!!landing&&Math.abs((player.elevation||0)-landing.top)<.24&&Math.hypot(player.x-landing.x,player.z-landing.step)<.87;
@@ -553,8 +591,8 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
    a.ai=a.defender.step(dt,{
     active:true,visible:seen,player,controlsLocked:ctx.climbing,
     walkable:(v,_from,_home,coverRoute)=>policy?.walkable?policy.walkable(plan,v,ctx,coverRoute):janusDefenderCanStep(coverRoute?guardShelterArea(plan):plan,v,towers,ctx.obstacles,player),
-    takingCover:seen&&ctx.playerThreatened&&p.index<3,
-    findShelter:()=>policy?.walkable?findJanusShelter(p,plan,towers,ctx,target,{walkable:v=>policy.walkable(plan,v,ctx,true),area:plan}):findJanusShelter(p,plan,towers,ctx,target),
+    takingCover:seen&&ctx.playerThreatened,
+    findShelter:()=>policy?.walkable&&!p.nativeJanus?findJanusShelter(p,plan,towers,ctx,target,{walkable:v=>policy.walkable(plan,v,ctx,true),area:plan}):findJanusShelter(p,plan,towers,ctx,target),
     shelterValid:cover=>guardShelterValid(p,cover,target),
     clearToPulse:plan.kind==='impulsion'&&seen&&!ctx.wall(eye,target),
     allowPulse:()=>t-lastGuardPulse>1.18
@@ -581,7 +619,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   let best=null,near=max;
   for(const a of actors){
    const {p}=a;
-   if(a.fall||p.x<Math.min(start.x,end.x)-.56||p.x>Math.max(start.x,end.x)+.56||
+   if(a.fall||(actors.length>GUARD_ACTIVE_LIMIT&&view?.player&&!a.rig.visible)||p.x<Math.min(start.x,end.x)-.56||p.x>Math.max(start.x,end.x)+.56||
       p.z<Math.min(start.z,end.z)-.56||p.z>Math.max(start.z,end.z)+.56||
       p.y>Math.max(start.y,end.y)||p.y+1.90<Math.min(start.y,end.y)||active&&!active(p))continue;
    const hit=guardShot(p,start,end,near);if(hit){near=hit.t;best=hit;}
@@ -622,7 +660,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   const y=player.elevation||0;
   let best=null,dist=2.1;
   for(const a of actors){
-   if(a.pose!=='neutralisé'||a.loot||parts?.has(a.p.id)||Math.abs(y-a.p.y)>.56)continue;
+   if(a.pose!=='neutralisé'||(actors.length>GUARD_ACTIVE_LIMIT&&view?.player&&!a.rig.visible)||a.loot||parts?.has(a.p.id)||Math.abs(y-a.p.y)>.56)continue;
    const f=a.fall,target={x:f.x+f.dx*.79,y:a.p.y+.30,z:f.z+f.dz*.79};
    const d=Math.hypot(player.x-target.x,player.z-target.z);
    if(d<dist&&!blocked?.({x:player.x,y:y+1.00,z:player.z},target)){
@@ -636,7 +674,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   if(!a||a.pose!=='neutralisé'||a.loot||!parts.collect(id))return false;
   a.loot=true;a.module.visible=false;return true;
  },reset(filter=null){
-  last=-Infinity;lastGuardPulse=-Infinity;
+  last=-Infinity;lastGuardPulse=-Infinity;activeIds.clear();
   for(const a of actors){
    if(filter&&!filter(a.p))continue;
    if(a.rifle&&a.fall){
@@ -655,15 +693,19 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   if(!e||!actors.length)return;
   const tick=t<last||t-last>=1/(low?12:20);
   if(tick)last=t;
+  const near=actors.filter(({p})=>Math.hypot(p.x-e.x,p.y-e.y,p.z-e.z)<(low?27:40)&&(!policy?.visible||policy.visible(p,view)));
+  const screen=new Set(rankGuards(near,e,guardVisibleLimit(low),2.7));
   for(const actor of actors){
-   const {rig,p}=actor,d=(p.x-e.x)**2+(p.y-e.y)**2+(p.z-e.z)**2;
-   rig.visible=d<(low?27:40)**2&&(!policy?.visible||policy.visible(p,view));
+   const {rig,p}=actor,enter=!rig.visible&&screen.has(actor);
+   rig.visible=screen.has(actor);
    if(actor.fall&&actor.rifle)actor.rifle.visible=rig.visible;
    if(!rig.visible)actor.bodyShade.visible=false;
-   else if(tick)actor.rangers.userData.setNearDetail(d<(low?7:13)**2);
-   // A brief hit is perceptible at 60/30 Hz but skipped by the idle background budget.
-   if(actor.fall&&actor.pose==='chute'&&(rig.visible||tick))downPose(actor,t);
-   else if(tick&&rig.visible)actor.fall?downPose(actor,t):poseActor(actor,t);
+   else if(tick||enter)actor.rangers.userData.setNearDetail(Math.hypot(p.x-e.x,p.y-e.y,p.z-e.z)<(low?7:13));
+   // The capped squad is animated; a pending off-screen fall can still
+   // settle at its normal clock time so progress and loot do not change.
+   if(actor.fall&&actor.pose==='chute'&&(rig.visible||t>=actor.fall.start+actor.fall.duration))downPose(actor,t);
+   else if((tick||enter)&&rig.visible)actor.fall?downPose(actor,t):poseActor(actor,t);
+   if(!rig.visible)actor.bodyShade.visible=false;
   }
- },stats(){return {rig:'NOX-1',bytes,error,offline,posts:actors.map(({rig,p,pose,fall,loot,ai})=>({id:p.id,weapon:p.weapon,pose,visible:rig.visible,fall:fall?.kind??null,motion:fall?(fall.captured?'Mixamo · chute':'Mixamo · impact') : null,defense:fall?'neutralisé':ai?.phase??'poste',pulses:ai?.pulses??0,loot,position:{x:rig.position.x,y:rig.position.y,z:rig.position.z}}))};},dispose(){disposed=true;clean();actors.length=0;byId.clear();}};
+ },stats(){return {rig:'NOX-1',bytes,error,offline,budget:{decision:GUARD_ACTIVE_LIMIT,render:guardVisibleLimit(low),active:activeIds.size},posts:actors.map(({rig,p,pose,fall,loot,ai})=>({id:p.id,weapon:p.weapon,pose,visible:rig.visible,fall:fall?.kind??null,motion:fall?(fall.captured?'Mixamo · chute':'Mixamo · impact') : null,defense:fall?'neutralisé':ai?.phase??'poste',pulses:ai?.pulses??0,loot,position:{x:rig.position.x,y:rig.position.y,z:rig.position.z}}))};},dispose(){disposed=true;clean();actors.length=0;byId.clear();}};
 }

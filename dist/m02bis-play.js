@@ -1,4 +1,4 @@
-import {createM02OrdreGuards} from './m02-ordre-guards.js?v=6';
+import {createM02OrdreGuards} from './m02-ordre-guards.js?v=7';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
 import {readMissionQuality} from './mission-quality.js';
