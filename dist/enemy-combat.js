@@ -1,4 +1,4 @@
-import {RECO1,isReco1,reco1MuzzleLocal} from './reco1-profile.js';
+import {RECO1,RECO1_HIT_ZONES,isReco1,reco1MuzzleLocal} from './reco1-profile.js';
 import {REMPART,rempartMuzzleLocal,getRempartWeaponMotion} from './rempart-profile.js';
 import {carriesFieldRifle,fieldRifleMuzzle,listenerToolMuzzle} from './enemy-weapon-layout.js';
 export const ROBOT_HEAD_TOP=2.014,ROBOT_SENSOR_Y=1.88,ROBOT_CROUCH_DROP=.52,MAX_COVER_CROUCH=1.4;
@@ -54,4 +54,37 @@ export function aimReco1(enemy,target){
   enemy.aimPitch=Math.max(-1.05,Math.min(1.10,Math.atan2(dy,Math.hypot(x,z))));
   enemy.aimYaw=Math.atan2(-x,-z);
  }
+}
+
+// The cover planner samples the same target volumes as the projectile trace.
+export function robotTargetSpheres(enemy){
+ const height=enemy.elevation||0,scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1);
+ const yaw=enemy.yaw||0,cos=Math.cos(yaw),sin=Math.sin(yaw),crawl=enemy.form==='scuttler';
+  const zones=enemy.form==='se04'?[
+    ['head',0,3.83,-.4,.20],
+    ['weakpoint',0,3.15,.72,.32],
+    ['weakpoint',-1.10,3.96,-.2,.43],['weakpoint',1.10,3.96,-.2,.43],
+    ['torso',0,3.10,-.10,.87],['torso',0,2.25,0,.48],
+    ['limb',-1.20,2.65,0,.40],['limb',1.20,2.65,0,.40],
+    ['limb',-.81,1.40,0,.42],['limb',.81,1.40,0,.42],
+    ['limb',-.89,.39,0,.54],['limb',.89,.39,0,.54]
+  ]:isReco1(enemy.form)?RECO1_HIT_ZONES:enemy.form==='probe'?[
+    ['head',0,.55,-.48,.18],['torso',0,.55,0,.44],
+    ['limb',-.61,.49,-.42,.24],['limb',.61,.49,-.42,.24],
+    ['limb',-.61,.49,.42,.24],['limb',.61,.49,.42,.24]
+  ]:crawl?[
+    ['head',0,.85,-.44,.28],
+    ['torso',0,.79,.07,.51],
+    ['limb',-.61,.43,.14,.28],['limb',.61,.43,.14,.28]
+  ]:[
+    ['head',0,1.88,-.05,.28],
+    ['torso',0,1.27,0,.54],
+    ['limb',-.54,1.22,0,.23],['limb',.54,1.22,0,.23],
+    ['limb',-.2,.55,0,.29],['limb',.2,.55,0,.29]
+  ];
+  if(enemy.form==='bulwark')for(const zone of zones){if(zone[0]==='head'){zone[2]=1.738;zone[3]=-.20;zone[4]=.18;}else if(zone[0]==='limb'&&zone[2]>1){zone[1]=Math.sign(zone[1])*.64;zone[2]=1.15;zone[3]=-.18;zone[4]=.34;}}
+ return zones.map(([zone,ox,oy,oz,r])=>{
+  const lowered=oy-(enemy.form==='se04'?0:enemy.coverCrouch||0)*(oy>1?.52:.16);
+  return {zone,x:enemy.x+(ox*cos+oz*sin)*scale,y:height+lowered*scale,z:enemy.z+(-ox*sin+oz*cos)*scale,r:r*scale};
+ });
 }

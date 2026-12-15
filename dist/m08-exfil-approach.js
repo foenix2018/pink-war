@@ -66,9 +66,16 @@ export function renderExfilApproach({M,piece,box,quad,floorRect,low}){
  }
  for(const l of EXFIL_PRACTICALS.slice(0,3)){
   for(const s of [-1,1])piece(M.agedSteel,l.x+s*.88,l.y+.20,l.z,.093,E.y-l.y-.198,.112);
-  piece(M.graphite,l.x,l.y+.025,l.z,2.77,.198,.39);
-  piece(M.helixSteel,l.x,l.y-.012,l.z,2.81,.046,.428);
-  piece(M.coolOpal,l.x,l.y-.022,l.z,2.57,.026,.228);
+  // The lens is inset in a real extruded housing, fed up to the metal canopy.
+  piece(M.graphite,l.x,l.y+.012,l.z,2.77,.199,.39);
+  piece(M.relayHDAlloy,l.x,l.y-.012,l.z,2.81,.052,.428);
+  piece(M.bayBacking,l.x,l.y-.024,l.z,2.65,.029,.263);
+  for(const s of [-1,1]){
+   piece(M.commandDark,l.x+s*1.325,l.y-.024,l.z,.145,.116,.432);
+   piece(M.helixSteel,l.x+s*1.207,l.y-.037,l.z,.013,.024,.266);
+   piece(M.agedSteel,l.x+s*.88,l.y+.222,l.z-.105,.092,E.y-l.y-.22,.075);
+  }
+  for(const x of [l.x-.602,l.x+.602])piece(M.coolOpal,x,l.y-.034,l.z,1.173,.019,.192);
  }
  // Flush removable cable covers and wayfinding inlays along the dry lane.
  for(const x of [L.x1+.16,L.x2-.16]){
@@ -81,13 +88,24 @@ export function renderExfilApproach({M,piece,box,quad,floorRect,low}){
  for(const [i,p] of EXFIL_EQUIPMENT.entries()){
   const {x,z,w,d,h}=p;
   piece(M.graphite,x,0,z,w+.055,.125,d+.055);
-  piece(M.commandDark,x,.125,z,w,h-.125,d);
-  piece(M.helixSteel,x,h-.12,z,w+.102,.12,d+.081);
-  piece(M.bayBacking,x,.19,z-d*.510,w-.106,h-.36,.036);
-  piece(M.graphite,x,.485,z-d*.529,w-.23,.301,.051);
-  for(let n=0;n<(low?4:7);n++)piece(M.agedSteel,x,.499+n*(low?.062:.034),z-d*.574,w-.33,.015,.022);
-  piece(i?M.ledBlue:M.ledWhite,x+.24,h-.27,z-d*.55,.145,.038,.019);
-  piece(M.graphite,x-w*.504,.255,z+.045,.14,.53,.133);
+  piece(M.commandDark,x,.125,z,w-.027,h-.217,d-.027);
+  const front=z-d*.5;
+  piece(M.relayHDAlloy,x,h-.109,z,w,.104,d);
+  piece(M.graphite,x,.20,front+.036,w-.084,h-.37,.077);
+  piece(M.eastHDRim,x,i?1.12:.70,front+.017,w-.147,h-(i?1.31:.87),.049);
+  for(const f of [-1,1]){
+   piece(M.relayHDAlloy,x+f*(w*.5-.034),.192,front+.044,.049,h-.35,.094);
+   piece(M.agedSteel,x+f*(w*.5-.114),h*.50,front+.008,.048,.155,.037);
+  }
+  const ventY=i?.44:.265,ventH=i?.44:.34,slots=low?5:9;
+  for(const r of [-1,1]){
+   piece(M.eastHDDeckEdge,x+r*(w-.29)*.25,ventY,front+.015,(w-.31)*.5,ventH,.054);
+   const step=ventH/(slots+1);
+   for(let n=1;n<=slots;n++)piece(M.graphite,x+r*(w-.29)*.25,ventY+n*step,front-.018,(w-.38)*.5,.018,.021);
+  }
+  piece(M.graphite,x+.16,h-.29,front+.006,.267,.094,.048);
+  for(const [j,color] of [i?M.ledBlue:M.ledWhite,M.ledWhite,M.agedSteel].entries())
+   piece(color,x+.088+j*.075,h-.255,front-.020,.039,.020,.013);
  }
  return {roofBays:zs.length-1,posts:EXFIL_POSTS.length,equipment:EXFIL_EQUIPMENT.length,lamps:EXFIL_PRACTICALS.length-1};
 }

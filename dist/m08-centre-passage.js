@@ -33,7 +33,6 @@ export function renderJanusCentrePassage({T,M,obstacles,piece,box,quad,floorRect
   const postsX=w.x1<-5?w.x1+.19:w.x2-.19;
   for(const z of [16.70,23.30]){
    piece(M.graphite,postsX,0,z,.46,.115,.39);
-   piece(M.agedSteel,postsX,.115,z,.23,5.61,.24);
    for(const a of [-.125,.125])for(const b of [-.118,.118])
     piece(M.steel,postsX+a,.115,z+b,.058,.043,.058);
    piece(M.bayLiner,x,5.49,z,W,.26,.23);
@@ -54,12 +53,6 @@ export function renderJanusCentrePassage({T,M,obstacles,piece,box,quad,floorRect
   piece(M.graphite,lamp,5.482,20,.36,.19,2.52);
   piece(M.steel,lamp,5.459,20,.36,.049,2.46);
   piece(M.coolOpal,lamp,5.450,20,.218,.019,2.14);
- }
- // Unequal countersunk strips leave the original door's moving rail alone.
- for(const x of [-8.52,-6.69,-3.39,-1.34]){
-  floorRect(M.joinSeal,x-.105,x+.105,17.22,22.78,.019);
-  floorRect(M.agedSteel,x-.071,x+.071,17.25,22.75,.020);
-  for(const z of [17.42,19.1,20.9,22.58])floorRect(M.steel,x-.048,x+.048,z-.025,z+.025,.021);
  }
  for(const [a,b,z] of JANUS_CENTRE_TROLLEY_RUNS){
   const n=Math.ceil((b-a)/1.52),step=(b-a)/n;

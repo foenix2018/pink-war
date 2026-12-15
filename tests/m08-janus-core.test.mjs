@@ -31,7 +31,7 @@ test('le cœur Blender tient dans le gabarit jouable, sous la toiture',()=>{
 test('le décor remplace le tube par un modèle fixe et ne double pas les sources',()=>{
  const a=get('m08-art.js').toString(),k=get('m08-core.js').toString();
  assert(!a.includes('rotating data rings'));
- assert(a.includes('effects.core?.update(t)'));
+ assert(a.includes('effects.core?.update(t,eye)'));
  assert(a.includes('skyReady,effects.core?.ready'));
  assert.equal((k.match(/new T\.PointLight/g)||[]).length,1);
  assert(k.includes('dropFallback();group.add(scene)'));

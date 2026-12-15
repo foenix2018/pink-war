@@ -1,8 +1,9 @@
+import {bodyScreened,opaqueCover} from './body-cover.js';
 import {REMPART} from './rempart-profile.js';
 import {isReco1,RECO1} from './reco1-profile.js';
 // Local cover choices use only the last heard/seen position. No knowledge of a
 // concealed player's live position, teleportation, or shots through walls.
-import {enemyScale,rangedMuzzle,ROBOT_HEAD_TOP,ROBOT_SENSOR_Y,ROBOT_CROUCH_DROP,MAX_COVER_CROUCH} from './enemy-combat.js';
+import {enemyScale,rangedMuzzle,ROBOT_HEAD_TOP,ROBOT_SENSOR_Y,ROBOT_CROUCH_DROP,MAX_COVER_CROUCH,robotTargetSpheres} from './enemy-combat.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),scaleOf=e=>enemyScale(e.form,e.elite)*(e.roomScale||1);
 export const coverEyeHeight=(enemy,cover)=> (enemy.elevation||0)+((isReco1(enemy.form)?RECO1.sensorY:enemy.form==='bulwark'?REMPART.sensorY:ROBOT_SENSOR_Y)-ROBOT_CROUCH_DROP*(cover?.crouchAmount??(cover?.crouch?1:0)))*scaleOf(enemy);
 export function coverProgress(enemy,time){
@@ -41,19 +42,33 @@ export function grenadeAvoidance(enemy,{time,hazards=[],obstacles,segmentBox}){
   return {point:enemy.evadePoint,stopDistance:.4,canFire:false,state:'evade',speedScale:1.25,crouched:false};
  enemy.evadePoint=null;return null;
 }
+export function robotFullyCovered(enemy,point,cover,threat,margin=.035){
+ if(!cover?.wall||!point||!threat)return false;
+ const e={...enemy,...point,coverCrouch:cover.crouchAmount??0,
+   yaw:Math.atan2(threat.x-point.x,threat.z-point.z)+Math.PI};
+ return bodyScreened(threat,robotTargetSpheres(e),{obstacle:cover.wall,floor:enemy.elevation||0,margin});
+}
+export function coverStillBlocks(enemy,cover,threat,time){
+ if(!cover)return false;
+ if(!Number.isFinite(cover.checkAt)||time>=cover.checkAt||Math.hypot((cover.previousX??0)-threat.x,(cover.previousZ??0)-threat.z)>.44){
+  cover.valid=robotFullyCovered(enemy,cover.hidden,cover,threat);
+  cover.previousX=threat.x;cover.previousZ=threat.z;cover.checkAt=time+.17;
+ }
+ return cover.valid;
+}
 export function chooseTacticalCover(enemy,threat,obstacles,allies,segmentBox,time=0){
-  const floor=enemy.elevation||0,r=enemy.radius||.65,margin=r+.23,scale=scaleOf(enemy),headTop=isReco1(enemy.form)?RECO1.headTop:enemy.form==='bulwark'?REMPART.coverTop:ROBOT_HEAD_TOP,minimum=(headTop-ROBOT_CROUCH_DROP*MAX_COVER_CROUCH)*scale+.045;
-  const free=p=>obstacles.every(b=>b.walkableSurface||(b.y||0)+b.height<floor+.12||(b.y||0)>floor+1.9||Math.abs(p.x-b.x)>b.hx+r+.08||Math.abs(p.z-b.z)>b.hz+r+.08);
+  const floor=enemy.elevation||0,r=enemy.radius||.65,margin=r+.28,scale=scaleOf(enemy),headTop=Math.max(...robotTargetSpheres({...enemy,coverCrouch:0}).map(p=>(p.y+p.r-floor)/scale)),minimum=(headTop-ROBOT_CROUCH_DROP*MAX_COVER_CROUCH)*scale+.022;
+  const free=p=>(enemy.worldCanWalk?.(p.x,p.z,r,enemy)!==false)&&obstacles.every(b=>b.walkableSurface||(b.y||0)+b.height<floor+.12||(b.y||0)>floor+1.9||Math.abs(p.x-b.x)>b.hx+r+.08||Math.abs(p.z-b.z)>b.hz+r+.08);
   let best=null;
-  const walls=obstacles.filter(w=>!w.walkableSurface&&(w.y||0)<=floor+.2&&(w.y||0)+w.height>=floor+minimum&&distance(enemy,w)<=22).sort((a,b)=>distance(enemy,a)-distance(enemy,b)).slice(0,24);
+  const walls=obstacles.filter(w=>opaqueCover(w)&&!w.walkableSurface&&(w.y||0)<=floor+.2&&(w.y||0)+w.height>=floor+minimum&&distance(enemy,w)<=22).sort((a,b)=>distance(enemy,a)-distance(enemy,b)).slice(0,24);
   for(const wall of walls){
-    const crouchAmount=Math.max(0,Math.min(MAX_COVER_CROUCH,(floor+headTop*scale+.035-((wall.y||0)+wall.height))/(ROBOT_CROUCH_DROP*scale))),crouch=crouchAmount>.01;
+    const crouchAmount=Math.max(0,Math.min(MAX_COVER_CROUCH,(floor+headTop*scale+.063-((wall.y||0)+wall.height))/(ROBOT_CROUCH_DROP*scale))),crouch=crouchAmount>.01;
     const eye=p=>({x:p.x,y:coverEyeHeight(enemy,{crouchAmount}),z:p.z});
     const standing=p=>({x:p.x,y:floor+(isReco1(enemy.form)?RECO1.sensorY:enemy.form==='bulwark'?REMPART.sensorY:ROBOT_SENSOR_Y)*scale,z:p.z});
     for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]]){
       if((wall.x-threat.x)*nx+(wall.z-threat.z)*nz<=0)continue;
       const tx=-nz,tz=nx,normal=nx?wall.hx:wall.hz,tangent=nx?wall.hz:wall.hx;
-      for(const side of [-1,1])for(const inset of [.35*scale+.12,1.8*scale]){
+      for(const side of [-1,1])for(const inset of [.95*scale+.18,1.70*scale,2.4*scale]){
         if(tangent<.27*scale)continue;
         const along=Math.max(0,tangent-inset)*side;
         const hidden={x:wall.x+nx*(normal+margin)+tx*along,z:wall.z+nz*(normal+margin)+tz*along};
@@ -62,8 +77,7 @@ export function chooseTacticalCover(enemy,threat,obstacles,allies,segmentBox,tim
         if(travel>16||range<6||range>46||!free(hidden)||!free(peek))continue;
         if(enemy.tactics?.failedCovers?.some(p=>p.until>time&&distance(p,hidden)<1.1))continue;
         if(segmentBox(eye(hidden),threat,wall)===null)continue;
-        const top={...hidden,y:floor+(headTop-ROBOT_CROUCH_DROP*crouchAmount)*scale};
-        if(segmentBox(top,threat,wall)===null)continue;
+        if(!robotFullyCovered(enemy,hidden,{wall,crouchAmount},threat,.065))continue;
         if(obstacles.some(b=>segmentBox(standing(peek),threat,b)!==null))continue;
         const muzzle=rangedMuzzle({...enemy,x:peek.x,z:peek.z,coverCrouch:0,aimPitch:0,yaw:Math.atan2(threat.x-peek.x,threat.z-peek.z)+Math.PI});
         if(obstacles.some(b=>segmentBox(muzzle,threat,b)!==null))continue;
@@ -81,23 +95,23 @@ export function chooseTacticalCover(enemy,threat,obstacles,allies,segmentBox,tim
 export function tacticalOrder(enemy,{time,threat,seen,obstacles,allies,segmentBox}){
   if(enemy.form!=='synth')return null;
   const t=enemy.tactics||=( {state:'advance',cover:null,nextPlan:0,until:0,shots:0} );
-  if(enemy.awareness==='patrol'||!Number.isFinite(threat?.x)||Math.abs((enemy.elevation||0)-(threat.y-1.25))>.7){t.cover=null;t.state='advance';return null;}
+  if(enemy.awareness==='patrol'||!Number.isFinite(threat?.x)||Math.abs((enemy.elevation||0)-(threat.floor??threat.y-1.25))>.7){t.cover=null;t.state='advance';return null;}
   const underFire=(enemy.suppressedUntil||0)>time;
-  const changed=t.cover&&segmentBox({x:t.cover.hidden.x,y:coverEyeHeight(enemy,t.cover),z:t.cover.hidden.z},threat,t.cover.wall)===null;
+  const changed=t.cover&&!coverStillBlocks(enemy,t.cover,threat,time);
   if(changed){t.cover=null;t.nextPlan=time+.3;}
   if(!t.cover&&time>=t.nextPlan){t.nextPlan=time+1.4;t.cover=chooseTacticalCover(enemy,threat,obstacles,allies,segmentBox,time);if(t.cover){t.state='relocate';t.until=time+9;}}
   if(!t.cover)return null;
   if(!coverProgress(enemy,time))return null;
   if(t.state==='relocate'){
-    if(distance(enemy,t.cover.hidden)<.48){t.state='cover';t.until=time+1.15+(enemy.id%4)*.23;}
+    if(distance(enemy,t.cover.hidden)<.12&&robotFullyCovered(enemy,enemy,t.cover,threat)){t.state='cover';t.until=time+1.15+(enemy.id%4)*.23;}
     else if(time>t.until){t.cover=null;t.nextPlan=time+2;return null;}
   }else if(t.state==='cover'&&time>=t.until&&!underFire){t.state='peek';t.until=time+3.2;t.shots=0;}
   else if(t.state==='peek'&&(underFire||time>=t.until||t.shots>=2)){t.state='return';t.until=time+4;}
   else if(t.state==='return'){
-    if(distance(enemy,t.cover.hidden)<.48){t.state='cover';t.until=time+1.25+(enemy.id%3)*.3;}
+    if(distance(enemy,t.cover.hidden)<.12&&robotFullyCovered(enemy,enemy,t.cover,threat)){t.state='cover';t.until=time+1.25+(enemy.id%3)*.3;}
     else if(time>t.until){t.cover=null;t.nextPlan=time+1;return null;}
   }
   const point=t.state==='peek'?t.cover.peek:t.cover.hidden;
-  return {point,stopDistance:.28,canFire:t.state==='peek'&&seen&&distance(enemy,point)<.65,state:t.state,
+  return {point,stopDistance:t.state==='peek'?.24:.078,canFire:t.state==='peek'&&seen&&distance(enemy,point)<.65,state:t.state,
     crouched:!!t.cover.crouch&&t.state!=='peek',crouchAmount:t.state==='peek'?0:t.cover.crouchAmount,speedScale:underFire?1.15:1};
 }

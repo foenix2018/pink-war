@@ -1,3 +1,4 @@
+import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 // Silhouette holographique du terminal d’atelier : le vrai modèle du jeu (arme, héroïne en tenue) rendu en bleu sur
 // noir — cœur sombre et contour lumineux (matcap), arêtes vives nettes et arêtes cachées en transparence, comme un plan
 // technique. Les points des pièces sont calculés sur le modèle puis projetés à l’écran pour l’interface.
@@ -15,7 +16,12 @@ function rimMatcap(T){
 }
 
 export function createTerminalView({T,WebGLRenderer,canvas,loadWeapons,loadHero}){
- const renderer=new WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+ const device=canvas.ownerDocument?.defaultView?.navigator;
+ const caps=graphicsProfile(device,'high',true);
+ // The HTML callouts stay in CSS pixels. This auxiliary context should
+ // not compete with the active refuge for a full Retina framebuffer.
+ const preview={...caps,pixelRatioCap:caps.phone?1:1.35,maxPixels:caps.phone?320000:720000};
+ const renderer=new WebGLRenderer({canvas,antialias:caps.antialias,alpha:true,powerPreference:caps.phone?'default':'high-performance'});
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(28,1,.01,40);
  const fill=new T.MeshMatcapMaterial({matcap:rimMatcap(T),polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
@@ -135,7 +141,10 @@ void main(){float k=radius>0.?mix(${floor.toFixed(2)},1.,1.-smoothstep(radius*.7
   return done&&my===token;
  }
  function resize(w,h,ratio=Math.min(devicePixelRatio||1,2)){
-  sizeW=Math.max(1,w);sizeH=Math.max(1,h);renderer.setPixelRatio(ratio);renderer.setSize(sizeW,sizeH,false);camera.aspect=sizeW/sizeH;camera.updateProjectionMatrix();
+  const width=Math.max(1,w),height=Math.max(1,h),dpr=renderPixelRatio(preview,ratio,width,height);
+  if(width===sizeW&&height===sizeH&&renderer.getPixelRatio()===dpr)return;
+  sizeW=width;sizeH=height;renderer.setDrawingBufferSize(sizeW,sizeH,dpr);
+  camera.aspect=sizeW/sizeH;camera.updateProjectionMatrix();
  }
  function render(dt=0){
   if(!current)return;

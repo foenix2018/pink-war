@@ -1,3 +1,4 @@
+import {initializeCampaignContact,readCampaignContact,campaignHomeOrder} from './campaign-enemy-context.js';
 import {ECLIPSE,ECLIPSE_SLOT,ECLIPSE_PICKUP_RADIUS,eclipseProjectile,eclipseImpact} from './eclipse-knife.js';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {steerSuit6Projectile,attachSuit6Guidance} from './suit6-projectile-guidance.js';
@@ -19,7 +20,7 @@ import {inertialMove,PLAYER_SPEEDS,GAMEPAD_SPEED_MULTIPLIER,TOUCH_SPEED_MULTIPLI
 import {MAX_SIMULATION_STEP,simulationSlices} from './frame-timing.js';
 import {ensureEnemyBubble,shieldFacesSource,tracePlayerShield,traceEnemyShield,playerShieldFrame,enemyShieldFrame} from './projected-shield-logic.js';
 import {createArenaTurrets,fortressWaveUnit,turretHitbox,damageDefenseTurret,updateArenaTurrets} from './arena-defense.js';
-import {isReco1,RECO1_HIT_ZONES,reco1ProjectileScale} from './reco1-profile.js';
+import {isReco1,reco1ProjectileScale} from './reco1-profile.js';
 import {tacticalOrder,grenadeAvoidance} from './tactical-enemies.js';
 import {squadOrder,relayVisualContact,clearSquadFiringLane,registerIncomingFire} from './enemy-squads.js';
 import {individualCombatOrder} from './enemy-brain.js';
@@ -32,7 +33,7 @@ import {PROBE_ROTORS,probeRotorAt,probeRotorIndex,probeRotorMaxHp,damageProbeRot
 import { NOISE_RADIUS, SHOT_RADIUS, propagateNoise, soundWaypoint } from './hearing.js';
 import { tryJump, updateJetpack, JETPACK_RULES, SLIDE_RULES, canSlide, startSlide, endSlide, slideVelocity, tickSlideCooldown } from './locomotion.js';
 import { hostileShotProfile, predictShot } from './enemy-fire.js';
-import { enemyDurability, enemyVolley, rangedMuzzle, enemyScale, enemySightPoint, remembersCoverContact, aimReco1 } from './enemy-combat.js';
+import { enemyDurability, enemyVolley, rangedMuzzle, enemyScale, enemySightPoint, remembersCoverContact, aimReco1, robotTargetSpheres } from './enemy-combat.js';
 import { sweepBlade, bladeBulletContact, reflectedVelocity } from './blade-combat.js';
 import { SHIELD_MAX, CHARGE_START, CHARGE_FUSE, CHARGE_RADIUS, soakDamage, rechargeShield, meleeStrike, updateMelee, throwCharge, grantCharges, updateCharges, forwardOf, MELEE_IMPACT_DELAY } from './armor-combat.js';
 // World units are metres. The playable arena is exactly 200 × 200 m.
@@ -197,9 +198,6 @@ export function traceEnemyHit(start, end, enemy) {
     const t=segmentSphere(start,end,{x:enemy.x,y:height+(enemy.aimHeight||1.15),z:enemy.z},enemy.hitRadius||1.05);
     return t===null?null:{t,zone:'torso',multiplier:1};
   }
-  const elite=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1);
-  const yaw=enemy.yaw||0,cos=Math.cos(yaw),sin=Math.sin(yaw);
-  const crawl=enemy.form==='scuttler';
   if(enemy.form==='probe'){
     let rotorHit=null;
     for(let i=0;i<PROBE_ROTORS.length;i++){
@@ -209,33 +207,9 @@ export function traceEnemyHit(start, end, enemy) {
     }
     if(rotorHit)return rotorHit;
   }
-  const zones=enemy.form==='se04'?[
-    ['head',0,3.83,-.4,.20],
-    ['weakpoint',0,3.15,.72,.32],
-    ['weakpoint',-1.10,3.96,-.2,.43],['weakpoint',1.10,3.96,-.2,.43],
-    ['torso',0,3.10,-.10,.87],['torso',0,2.25,0,.48],
-    ['limb',-1.20,2.65,0,.40],['limb',1.20,2.65,0,.40],
-    ['limb',-.81,1.40,0,.42],['limb',.81,1.40,0,.42],
-    ['limb',-.89,.39,0,.54],['limb',.89,.39,0,.54]
-  ]:isReco1(enemy.form)?RECO1_HIT_ZONES:enemy.form==='probe'?[
-    ['head',0,.55,-.48,.18],['torso',0,.55,0,.44],
-    ['limb',-.61,.49,-.42,.24],['limb',.61,.49,-.42,.24],
-    ['limb',-.61,.49,.42,.24],['limb',.61,.49,.42,.24]
-  ]:crawl?[
-    ['head',0,.85,-.44,.28],
-    ['torso',0,.79,.07,.51],
-    ['limb',-.61,.43,.14,.28],['limb',.61,.43,.14,.28]
-  ]:[
-    ['head',0,1.88,-.05,.28],
-    ['torso',0,1.27,0,.54],
-    ['limb',-.54,1.22,0,.23],['limb',.54,1.22,0,.23],
-    ['limb',-.2,.55,0,.29],['limb',.2,.55,0,.29]
-  ];
-  if(enemy.form==='bulwark')for(const zone of zones){if(zone[0]==='head'){zone[2]=1.738;zone[3]=-.20;zone[4]=.18;}else if(zone[0]==='limb'&&zone[2]>1){zone[1]=Math.sign(zone[1])*.64;zone[2]=1.15;zone[3]=-.18;zone[4]=.34;}}
   let best=null;
-  for(const [zone,ox,oy,oz,r] of zones) {
-    const lowered=oy-(enemy.form==='se04'?0:enemy.coverCrouch||0)*(oy>1?.52:.16);
-    const hit=segmentSphere(start,end,{x:enemy.x+(ox*cos+oz*sin)*elite,y:height+lowered*elite,z:enemy.z+(-ox*sin+oz*cos)*elite},r*elite);
+  for(const sphere of robotTargetSpheres(enemy)) {
+    const {zone,r}=sphere,hit=segmentSphere(start,end,sphere,r);
     if(hit!==null && (best===null || hit<best.t))best={t:hit,zone,multiplier:(enemy.form==='se04'?(zone==='weakpoint'?2.8:zone==='head'?1.7:zone==='limb'?.72:1):HIT_ZONE_DAMAGE[zone])*(enemy.form==='bulwark'&&zone==='torso'?.72:1)};
   }
   return best;
@@ -1043,6 +1017,7 @@ export class ArenaGame {
     for (const e of this.enemies) {
       if(e.iemUntil>this.time){e.motionX=e.motionZ=0;e.shotIntent=null;e.burstRemaining=0;e.chargeProgress=0;continue;}
       if(typeof e.stepCustom==='function'){e.stepCustom(this,dt);continue;}
+      const sectorDuty=initializeCampaignContact(this,e);
       if(e.form==='probe'){updateProbe(this,e,dt,segmentBox);continue;}
       e.maxHp ??= e.hp;
       e.aimHeight ??= e.elite ? 1.35 : 1.15;
@@ -1059,12 +1034,13 @@ export class ArenaGame {
       const facing=e.yaw===undefined?(e.patrolAngle||0):e.yaw-Math.PI;
       const facingX=Math.sin(facing),facingZ=Math.cos(facing);
       const directionDot=(facingX*dx+facingZ*dz)/horizontalDistance;
-      const seen=unobstructed && horizontalDistance<(e.patrolRoute?.range??(e.elite?50:38))
+      const isVisible=unobstructed && horizontalDistance<(e.patrolRoute?.range??(e.elite?50:38))
         && (horizontalDistance<5 || directionDot>-.28);
+      const seen=readCampaignContact(sectorDuty,dt,isVisible,horizontalDistance,e.awareness==='engaged');
       if(seen){
         if(e.awareness!=='engaged')this.event('spotted',{id:e.id});
-        e.awareness='engaged';e.lastSeenAt=this.time;e.lastKnownX=this.player.x;e.lastKnownZ=this.player.z;e.lastKnownHeight=this.player.elevation;
-        e.alertedUntil=this.time+(e.form==='synth'?10:3.8);
+        e.awareness='engaged';e.lastSeenAt=this.time;e.lastKnownX=this.player.x;e.lastKnownZ=this.player.z;e.lastKnownHeight=this.player.elevation;e.lastKnownEyeY=this.player.elevation+(this.player.crouched?.95:1.55);
+        e.alertedUntil=this.time+(sectorDuty?.p.memory??(e.form==='synth'?10:3.8));
       }else if(this.time<(e.alertedUntil||0)||remembersCoverContact(e,this.time)){
         e.awareness='search';
       }else{
@@ -1091,11 +1067,13 @@ export class ArenaGame {
           e.patrolTimer=1.25+this.random()*2.6;
           e.patrolAngle=(e.patrolAngle||0)+(this.random()-.5)*2.1;
         }
-        const homeX=e.homeX??PORTAL.x,homeZ=(e.homeZ??PORTAL.z)+4;
+        const homeX=e.homeX??PORTAL.x,homeZ=(e.homeZ??PORTAL.z)+(sectorDuty?0:4);
         const offsetX=e.x-homeX,offsetZ=e.z-homeZ;
         if(Math.hypot(offsetX,offsetZ)>17)e.patrolAngle=Math.atan2(-offsetX,-offsetZ);
         destinationX=e.x+Math.sin(e.patrolAngle||0)*5;
         destinationZ=e.z+Math.cos(e.patrolAngle||0)*5;
+        const home=campaignHomeOrder(sectorDuty,e,this.time);
+        if(home){destinationX=home.x;destinationZ=home.z;}
       }
       // An alerted ground unit approaches the bottom of the stairs, then climbs.
       // It never snaps onto a balcony just because it walked underneath it.
@@ -1145,7 +1123,7 @@ export class ArenaGame {
       // A slot behind a wall or a crate is no slot: that unit goes straight for the player.
       if(slot&&this.obstacles.some(b=>!b.walkableSurface&&segmentBox({x:this.player.x,y:eye.y,z:this.player.z},{x:slot.x,y:eye.y,z:slot.z},{...b,hx:b.hx+e.radius,hz:b.hz+e.radius})!==null))slot=null;
       if(slot){destinationX=slot.x;destinationZ=slot.z;}
-      const tacticContext={time:this.time,seen,threat:{x:e.lastKnownX,y:(e.lastKnownHeight||0)+1.25,z:e.lastKnownZ},obstacles:this.obstacles,allies:this.enemies,hazards:this.chargeHazards(),segmentBox};
+      const tacticContext={time:this.time,seen,threat:{x:e.lastKnownX,y:e.lastKnownEyeY??((e.lastKnownHeight||0)+1.55),floor:e.lastKnownHeight||0,z:e.lastKnownZ},obstacles:this.obstacles,allies:this.enemies,hazards:this.chargeHazards(),segmentBox};
       relayVisualContact(e,tacticContext);
       specialistVisualRelay(e,tacticContext);
       // Grenade avoidance and survival retain priority over specialist tactics.

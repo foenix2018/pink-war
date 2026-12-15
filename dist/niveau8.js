@@ -1,3 +1,9 @@
+import {janusPlayerPulse} from './m08-defender-posts.js';
+import {createGuardParts} from './m08-guard-neutralization.js?v=2';
+import {QUAY_WATCH_ACCESS} from './m08-quay-enclosure.js?v=4';
+import {createWatchControls} from './m08-watch-stairs.js?v=acier-1';
+const watchControls=createWatchControls(QUAY_WATCH_ACCESS);
+import {createJanusInverterAudio} from './m08-inverter-audio.js?v=1';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
@@ -54,9 +60,9 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m08-layout.js?v=janus-exfil-1';
-import {createM08Art} from './m08-art.js?v=janus-objects-mist-1';
-import {createM08Mission} from './m08-mission.js?v=janus-exfil-1';
+import * as L from './m08-layout.js?v=janus-defenders-2';
+import {createM08Art} from './m08-art.js?v=janus-augmented-guards-18';
+import {createM08Mission} from './m08-mission.js?v=janus-guard-access-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m08-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
@@ -75,13 +81,20 @@ let combatEffects=null,companion=null,ambience=null,companionSkills=null,skillMe
 let meleeQueued=false,chargeQueued=false,touchSprinting=false,xr=null,fallbackGun=null,fallbackHand=null;
 let enemyDestructionFX=null,janusCamera=null;
 const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,getListener:()=>game?.player,getYaw:()=>yaw});
-let reading=null,lamp=null,lampMode='auto',lampOn=false,cityBed=null,subtitlePlane=null;
+let reading=null,lamp=null,lampMode='auto',lampOn=false,cityBed=null,inverter=null,subtitlePlane=null;
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
 const keys=new Set(),enemyMeshes=new Map(),shotMeshes=new Map(),pickupMeshes=new Map();
 let traversal=null,collisions=[],mission=null,missionTime=0,shotsFired=0,hits=0;
 const completed=()=>!!mission?.completed;
+const janusParts=createGuardParts(characterId);
+let guardToastUntil=0,guardThreatUntil=0;
+function guardToast(text,seconds){
+ const o=$('guard-toast');if(!o)return;o.textContent=text;o.hidden=false;guardToastUntil=clock+seconds;
+}
+const guardOccluded=(a,b)=>game?.blockedByShot(a,b);
+const nearbyElectronics=()=>art?.guardLootNear(game.player,(a,b)=>game.blockedByShot(a,b),janusParts);
 const heroName=characterId==='lylu'?'LYLU':'GHJU';
 
 const pauseMenu=createPauseMenu({title:'08 — LES ORDRES DE JANUS',canOpen:()=>started&&!completed()&&!reading,
@@ -97,7 +110,7 @@ function audioReady(){
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
   audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();void comms.preloadAudio();audioCtx.resume?.().catch?.(()=>{});
   setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);ambience=createAmbience(audioCtx,{chapter:'m08',localVentilation:true});
-  cityBed=createAcoustics(audioCtx);
+  cityBed=createAcoustics(audioCtx);inverter=createJanusInverterAudio(audioCtx);
  }catch(error){console.warn('M06 audio',error);}
 }
 document.addEventListener('pointerdown',audioReady,{once:true,capture:true,passive:true});
@@ -194,10 +207,22 @@ function enemyMaterials(){
 function setupPlayer(){
  collisions=L.buildCollisions();
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:8});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
- game.campaignPropTarget=(start,end,max,b)=>!b.hostile&&!b.partner&&!b.companion?janusCamera?.hitbox(start,end,max):null;
- game.onCampaignPropImpact=target=>{if(target.id==='janus-vigie')janusCamera?.impact(game);};
+ const settle=game.settle.bind(game);
+ game.settle=(actor,dt,isPlayer)=>{if(actor!==game.player||!watchControls.climbing)settle(actor,dt,isPlayer);};
+ game.campaignPropTarget=(start,end,max,b)=>{
+  if(b.hostile||b.partner||b.companion)return null;
+  const guard=art.guardHitbox(start,end,max);
+  return janusCamera?.hitbox(start,end,guard?.t??max)??guard??null;
+ };
+ game.onCampaignPropImpact=(target,{at,bullet}={})=>{
+  if(target.id==='janus-vigie')janusCamera?.impact(game);
+  else if(bullet&&art.neutralizeGuard(target,bullet,clock)){
+   game.event('hit',{...at,playerSource:true,neutralized:true});
+   guardToast('Garde neutralisé · pièce sur son équipement',2.2);
+  }
+ };
  mission=createM08Mission({game,characterId,hooks:{
-  setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),adapt:spot=>art.adapt({...spot,y:traversal.height(spot.x,spot.z)}),
+  setObstacles:list=>{collisions=list;art.updateWatchAccess(watchControls.sync(list));},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),adapt:spot=>art.adapt({...spot,y:traversal.height(spot.x,spot.z)}),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
@@ -224,7 +249,8 @@ function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 // ---------- Mission presentation (rules in m08-mission.js) ----------
 function startMission(){
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- mission.start();lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
+ guardToastUntil=0;guardThreatUntil=0;if($('guard-toast'))$('guard-toast').hidden=true;
+ watchControls.reset();art.resetGuards();mission.start();lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();janusCamera?.reset();
@@ -235,6 +261,11 @@ function clearVisuals(){
 }
 function interact(){
  if(!running)return;if(reading){closeDocument();return;}
+ if(watchControls.use(game)){heldFire=false;fireInput.reset();return;}
+ const electronics=nearbyElectronics();
+ if(electronics&&art.collectGuardParts(electronics.id,janusParts)){
+  guardToast('Pièce électronique récupérée · Total : '+janusParts.total(),3);return;
+ }
  const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log)openDocument(it.log);
@@ -244,7 +275,7 @@ function syncDevices(){
  for(const it of L.INTERACTIONS)art.markDone(it.id,it.log?reads.has(it.log):done.has(it.id));
 }
 function finishMission(){
- running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
+ running=false;ambience?.pause?.();cityBed?.mute();inverter?.mute();document.exitPointerLock?.();
  try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,8)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
  $('panel-title').innerHTML='Les ordres <em>de JANUS</em>';
@@ -400,17 +431,24 @@ function gameTick(dt){
  const jumpPressed=jumpQueued||controls.jumpPressed;
  const jump=controls.jump||touch.jump||jumpQueued;jumpQueued=false;
  game.nextWave=Infinity;game.toSpawn=0;
- game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint,jump,jumpPressed,crouchToggle});
+ const climbing=watchControls.climbing;
+ art.updateWatchAccess(watchControls.step(dt,game));
+ game.step(dt,{x:climbing?0:x,z:climbing?0:z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!climbing&&sprint,jump:!climbing&&jump,jumpPressed:!climbing&&jumpPressed,crouchToggle:!climbing&&crouchToggle});
+ art.stepGuardDefense(dt,clock,{player:game.player,active:running&&!paused&&!reading&&game.state==='playing',
+  climbing:watchControls.climbing,wall:guardOccluded,obstacles:game.obstacles,
+  playerThreatened:clock<guardThreatUntil,fire:(a,b)=>janusPlayerPulse(game,a,b),
+  onNotice:p=>guardToast(p.kind==='alerte'?'Guérite · alerte transmise':p.label+' · présence repérée',1.8)});
  heroAudio.update(game,enableAudio);
  missionTime+=dt;weaponFeel.update(dt);snapCamera();
- if(meleeQueued||controls.melee){const view=new T.Vector3();camera.getWorldDirection(view);game.melee({x:view.x,z:view.z});}
- if(chargeQueued||controls.charge){const eye=xr?.active?renderer.xr.getCamera():camera,from=new T.Vector3(),dir=new T.Vector3();eye.getWorldPosition(from);eye.getWorldDirection(dir);
+ weapon.visible=view==='fps'&&!climbing;
+ if(!climbing&&(meleeQueued||controls.melee)){const view=new T.Vector3();camera.getWorldDirection(view);game.melee({x:view.x,z:view.z});}
+ if(!climbing&&(chargeQueued||controls.charge)){const eye=xr?.active?renderer.xr.getCamera():camera,from=new T.Vector3(),dir=new T.Vector3();eye.getWorldPosition(from);eye.getWorldDirection(dir);
   if(view!=='fps'&&!xr?.active)from.set(game.player.x,game.player.elevation+1.5,game.player.z);
   game.throwCharge({x:from.x+dir.x*.45,y:from.y-.18,z:from.z+dir.z*.45},dir);}
  meleeQueued=chargeQueued=false;
  if(firePressQueued)fireInput.press(game.time);
- const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
- updateSoldier(dt,Math.hypot(x,z)>.1,sprint,firing);
+ const firing=!climbing&&fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
+ updateSoldier(dt,!climbing&&Math.hypot(x,z)>.1,!climbing&&sprint,firing);
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
  if((mouseAim||touch.aim||controls.aim)&&!xr?.active&&game.suitStats?.level===6&&game.reloadRemaining<=0){
   const lockAim=view==='third'?aimRay():null;
@@ -418,15 +456,15 @@ function gameTick(dt){
   suitLock.update({game,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??suitLockRay,viewport:canvas,enemies:activeCampaignEnemies(game)});
  }else suitLock.clear();
  const ammoBefore=game.ammo[game.weaponIndex];
- if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
- else if(firing||game.charge>0){const aim=aimRay();suitLock.fire(game,firing,dt,aim.origin,aim.direction);}
+ if(!climbing&&xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
+ else if(!climbing&&(firing||game.charge>0)){const aim=aimRay();suitLock.fire(game,firing,dt,aim.origin,aim.direction);}
  else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammoBefore)fireInput.consume();
  updateActors(dt);
  for(const e of game.drainEvents()){
   if(enableAudio&&audioCtx&&!document.hidden)playEnemyEvent(audioCtx,e,{game,yaw,head:xr?.active?renderer.xr.getCamera(camera).position:null});
   combatEffects?.event(e);armorFx.handle(e);
-  if(e.type==='shot'){shotsFired++;xr?.haptic('shot',e.weapon,e.hand);weaponFeel.fire(e.weapon||game.weapon.id,e.power||1,aimBlend>.5);if(enableAudio&&audioCtx)try{playLaserShot(audioCtx,e,e.power||1,game.weapon.id);}catch{}}
+  if(e.type==='shot'){guardThreatUntil=clock+1.2;shotsFired++;xr?.haptic('shot',e.weapon,e.hand);weaponFeel.fire(e.weapon||game.weapon.id,e.power||1,aimBlend>.5);if(enableAudio&&audioCtx)try{playLaserShot(audioCtx,e,e.power||1,game.weapon.id);}catch{}}
   if(e.type==='hit'){hits++;hitUntil=clock+.12;}
   if(e.type==='damage')$('damage').style.boxShadow='inset 0 0 105px #c52c5e77';
   if(e.type==='weapon')weaponFeel.reset();
@@ -463,10 +501,11 @@ let lastDevices='';
 const HOLD_LABEL={noeud:'CONNEXION AU NŒUD JANUS',extraction:'COPIE DES ARCHIVES HELIX',transmission:'TRANSMISSION À AEGIS',appel:'ASCENSEUR DE SERVICE'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
- const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
+ const it=reading?null:watchControls.climbing?null:watchControls.near(game.player)??nearbyElectronics()??mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'CHAPITRE 08 · '+(area?.label||'Les ordres de JANUS'),detail:stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / Rond · '+it.label;
+ if(clock>guardToastUntil&&$('guard-toast'))$('guard-toast').hidden=true;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
@@ -495,10 +534,11 @@ function animation(t,frame){
  }
  if(started){updateSubtitles(running?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
-  cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
+  cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});
+  if(inverter)inverter.update({x:game.player.x,z:game.player.z,yaw},running&&!paused&&!reading&&enableAudio&&!document.hidden&&area==='centre');}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M08 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.setGuardView({player:game?.player,climbing:watchControls.climbing,wall:guardOccluded});art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M08 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
@@ -520,7 +560,7 @@ function resize(){
 }
 function pauseMission(){heroAudio.stop();
  combatHud?.reset();touchSprinting=false;
- if(!running||paused)return;paused=true;running=false;ambience?.pause?.();cityBed?.mute();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
+ if(!running||paused)return;paused=true;running=false;ambience?.pause?.();cityBed?.mute();inverter?.mute();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
  touchControls?.reset();pinkControls.reset();document.exitPointerLock?.();pauseMenu.show();
 }
 function unpauseMission(){
@@ -636,14 +676,14 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M08=Object.freeze({
- snapshot:()=>({nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'m08-sols-v1',acoustics:cityBed?.stats(),janusCamera:janusCamera?.snapshot(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({nano:nanoSnapshot(game),piecesElectroniques:janusParts.total(),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'m08-sols-v1',acoustics:cityBed?.stats(),inverter:inverter?.stats(),janusCamera:janusCamera?.snapshot(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
- debug:params.has('debug')?{teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
+ debug:params.has('debug')?{watchSnapshot:()=>({climbing:watchControls.climbing,prompt:watchControls.near(game.player)?.label}),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
   interact:()=>{interact();return reading;},close:()=>closeDocument(),skip:seconds=>{game.time+=seconds;mission.update(1/60);},god:()=>{game.invulnerable=1e9;},
   use:id=>{const it=L.INTERACTIONS.find(i=>i.id===id);Object.assign(game.player,{x:it.x,z:it.z,elevation:it.y||0,grounded:true,verticalSpeed:0});interact();return {reading,stage:mission.stageId};},
@@ -651,4 +691,5 @@ window.__PINK_M08=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();janusCamera?.dispose();cityBed?.dispose();ambience?.dispose();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)inverter?.mute();});
+window.addEventListener('pagehide',e=>{inverter?.mute();if(!e.persisted){inverter?.dispose();arrivalPresentation?.dispose();janusCamera?.dispose();cityBed?.dispose();ambience?.dispose();}});

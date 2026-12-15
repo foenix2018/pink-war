@@ -45,7 +45,7 @@ test('trim is anchored on the existing trucks, archives and fixtures without new
  const M=new Proxy({},{get:(_,p)=>p}),parts=[],cyl=[],s=renderJanusReferenceDetails(T,M,obstacles,{box(){},piece:(...p)=>parts.push(p),cylinder:(...p)=>cyl.push(p),low:true});
  assert.equal(obstacles.length,n);
  assert.equal(s.trucks,2);assert.equal(s.racks,12);assert.equal(s.ceiling,4);assert.equal(s.archiveLamps,12);
- assert.equal(cyl.length,24);
+ assert.equal(cyl.length,0); // wheel and trim geometry is now part of the authored Blender asset
  assert(s.sources.every(s=>s.aim[1]<s.y&&s.range<=28));
  assert(parts.some(p=>p[0]==='coolOpal'));assert(parts.some(p=>p[0]==='ledMagenta'));
 });

@@ -1,4 +1,5 @@
 import {EAST_SERVICE_SHED_IDS,renderEastServiceShed} from './m08-east-corridor.js?v=7';
+import {renderQuayViaduct} from './m08-quay-viaduct.js?v=1';
 // Fixed art only. No collision, objectives, NPCs or light allocation.
 export const JANUS_SKY = './assets/cc0-m08-env/janus-front-orage.webp';
 export const JANUS_SKY_FALLBACK = './assets/cc0-m08-env/janus-orage.webp';
@@ -112,7 +113,10 @@ export function paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect,enhanc
       }
     }
   }
-  for(const {x,z,span,height:h} of FREIGHT_FRAMES){
+  const viaduct=renderQuayViaduct(M,{box,quad,piece,low});
+  elements+=viaduct.draw;
+  const retained=FREIGHT_FRAMES.filter(f=>f.z<0);
+  for(const {x,z,span,height:h} of retained){
     const a=span*.5,y=-.21;
     for(const side of [-1,1]){
       const u=x+side*a;
@@ -135,5 +139,5 @@ export function paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect,enhanc
     elements++;floorRect(M.dark,x-1.35,x+1.35,z-.205,z+.205,.009);
     for(let u=-1.24;u<1.26;u+=low?.25:.18){elements++;floorRect(M.grid,x+u,x+u+.061,z-.163,z+.163,.013);}
   }
-  return {wallBays:bays.length,sheds:SERVICE_SHEDS.length,eastFacades,frames:FREIGHT_FRAMES.length,drains:8,fixtures,elements};
+  return {wallBays:bays.length,sheds:SERVICE_SHEDS.length,eastFacades,frames:retained.length,viaduct,drains:8,fixtures,elements};
 }

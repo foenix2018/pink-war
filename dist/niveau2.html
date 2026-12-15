@@ -52,7 +52,10 @@ body.pw-m02-standard-touch #m02-touch-controls .m02-stick-knob{position:absolute
 body.pw-m02-standard-touch .pw-hud .pw-hud-crouch-direct,body.pw-m02-standard-touch #m02-touch-controls [data-m02=interact]{display:none!important}
 body.pw-m02-input-locked #m02-touch-controls,body.xr-mode :is(#m02-touch-controls,#m02-pause){display:none!important}
 body.pw-m02-input-locked .pw-hud-engine-fire{visibility:hidden!important;pointer-events:none!important}
-</style><link rel="stylesheet" href="./mobile-controls-v7.css"><link rel="stylesheet" href="./mission-countdown.css"><link rel="stylesheet" href="./m02bis-load.css?v=chargement-1"></head>
+</style><link rel="stylesheet" href="./mobile-controls-v7.css"><link rel="stylesheet" href="./mission-countdown.css"><link rel="stylesheet" href="./m02bis-load.css?v=chargement-1"><style>
+#ordre-notice{position:fixed;z-index:24;left:50%;top:max(5.5rem,calc(env(safe-area-inset-top) + 4.5rem));transform:translateX(-50%);padding:.55rem .9rem;max-width:85vw;text-align:center;color:#fff4fb;border:1px solid #ffc8e07a;border-radius:1rem;background:#1a101cd6;font:600 .85rem system-ui;pointer-events:none}
+#ordre-notice[hidden]{display:none}
+</style></head>
 <body>
 <section id="m02-route-loading" role="status" aria-live="polite">
  <div><small>PINK WARS · CHAPITRE 02</small><h2 id="m02-load-title">Préparation des Bas-Niveaux</h2>
@@ -62,4 +65,4 @@ body.pw-m02-input-locked .pw-hud-engine-fire{visibility:hidden!important;pointer
 </section>
 <canvas id="view" aria-label="Les Profondeurs, arrivée aux Bas-Niveaux"></canvas><header><section><b>PINK WARS · CHAPITRE 02</b><div id="objective">Chargement des Bas-Niveaux…</div></section><nav><button id="mission-vr" type="button" hidden>VR</button></nav></header><button id="m02-pause" type="button" aria-label="Pause">Ⅱ</button>
 <div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="combat" hidden></div><button id="fire" data-m02="fire" hidden>Tir</button><div id="mobility" hidden><button id="jump" data-m02="jump" type="button">Saut</button><button id="m02-aim" type="button" aria-label="Viser" aria-pressed="false">Viser</button><button id="crouch" aria-pressed="false" type="button">Accroupi</button></div><div id="status" role="status">Chargement · Les Profondeurs</div><dialog id="journal"></dialog><dialog id="m02-pause-panel" aria-label="Pause"><h2>PAUSE</h2><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="m02-resume" type="button">Reprendre</button> <a id="precedent" href="./index.html">Retour à l’accueil</a></dialog>
-<script type="module" src="./m02bis-play.js?v=ombres-1-hud06-nanos-garantis-graphismes-1-eclipse-pause-1"></script></body></html>
+<script type="module" src="./m02bis-play.js?v=ombres-1-hud06-nanos-garantis-graphismes-1-eclipse-pause-1-ordre-1-jambes-1-equipement-5"></script></body></html>

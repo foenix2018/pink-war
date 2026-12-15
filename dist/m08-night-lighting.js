@@ -10,10 +10,10 @@ export const JANUS_NIGHT=Object.freeze({
  quai:[.0168,0x384d5d,1.11,.34,2.35,1.16],
  antenne:[.0177,0x405667,1.16,.33,2.43,1.14],
  ateliers:[.0070,0x273440,1.13,.37,1.13,1.15],
- centre:[.0059,0x253445,1.19,.39,.87,1.18],
+ centre:[.0059,0x253445,.92,.30,.58,1.18],
  couloir:[.0039,0x242c38,1.12,.33,.79,1.12],
  securite:[.0047,0x292f3e,1.19,.36,.83,1.14],
- archives:[.0042,0x263645,1.14,.36,.72,1.11],
+ archives:[.0042,0x263645,.84,.27,.39,1.18],
  galerie:[.0072,0x344452,1.14,.36,.98,1.19],
  supervision:[.0049,0x30374a,1.27,.39,.83,1.13],
  'couvert-est':[.0061,0x324452,1.17,.37,1.22,1.16],
@@ -101,10 +101,10 @@ export function janusContactProfiles(obstacles){
   // Use the Blender wheel positions, not the broad rectangular truck collider.
   if(o.kind==='truck'){
    const yaw=o.yaw||0,c=Math.cos(yaw),s=Math.sin(yaw);
-   for(const z of [-6.8,-4.4,-3.4,6.2,7.5,8.5])for(const x of [-1.17,1.17]){
-    floor.push({kind:'wheel-contact',x:o.x+c*x+s*z,z:o.z-s*x+c*z,hx:.18,hz:.23,y:0,height:.38,shadowStrength:.30});
+   for(const z of [-7.8,-4.83,5.47,6.74,8.01])for(const x of (z===-4.83?[-1.096,-.875,.875,1.096]:[-1.087,1.087])){
+    floor.push({kind:'wheel-contact',x:o.x+c*x+s*z,z:o.z-s*x+c*z,hx:z===-4.83?.157:.196,hz:.219,y:0,height:.38,shadowStrength:.38});
    }
-   floor.push({...o,kind:'truck-underbody',hx:.79,hz:7.13,z:o.z+.38,shadowStrength:.12});
+   floor.push({...o,kind:'truck-underbody',hx:.84,hz:7.42,z:o.z+.18,shadowStrength:.15});
    continue;
   }
   const shadowStrength=o.kind==='rack'||o.kind==='container'?.28:.23;

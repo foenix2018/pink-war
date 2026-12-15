@@ -178,6 +178,10 @@ export function renderVesperEastSkyline(M,layout,piece,floorRect,low){
      }
      if(i%3===0||variant===2)at(0,y-.265,faceLen-.41,.131,variant===2?.33:.21,M.vesperMetal,cut);
     }
+    if(M.vesperAccent&&axis===variant%2&&k===1&&(variant===0||variant===3)){
+     at(faceLen*.09,b-1.10,faceLen*.55,.164,.057,M.vesperAccent,.209);
+     if(variant===3)at(faceLen*.38,b-7.22,.195,4.21,.057,M.vesperAccent,.212);
+    }
     const ribs=variant===0?4:variant===2?6:3;
     for(let j=0;j<ribs;j++){
      const u=(j+.5-ribs/2)*(faceLen/ribs);

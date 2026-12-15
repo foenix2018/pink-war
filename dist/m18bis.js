@@ -1,3 +1,5 @@
+import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
+import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
 import {installShadowReach} from './shadow-reach.js';
 import {createShadowControl,watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 import * as T from './vendor/three.webgpu.min.js';
@@ -6,18 +8,19 @@ import {buildM18Bis} from './m18bis-art.js';
 import {CORE_VIEW,CORE_MATCH_VIEW,CORE_ENTRY_VIEW,ANCHORS_VIEW,ANCHORS_ENTRY_VIEW,arrivalGroundAt,ANALYSE_VIEW,ARCHIVES_VIEW,ARRIVAL,BUNKER_VIEW,CHAMBRE_VIEW,JANUS_VIEW,SEPARATION_VIEW,SEPARATION_RESERVE_VIEW,SEPARATION_ENTRY_VIEW,SHAFT_VIEW,SHAFT_ENTRY_VIEW,moveArrival} from './m18bis-layout.js';
 const $=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search),compact=q.get('quality')==='compact';
+const profile={...graphicsProfile(navigator,compact?'performance':'high'),preserveFrameEffects:true};
 const canvas=$('world'),scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.065,124);
 const inputs=new Set(),eye=new T.Vector3(),look=new T.Vector3(),euler=new T.Euler(0,0,0,'YXZ');
 let rotor=null,moving=false,high=false,renderer;
 try{
  if(q.get('renderer')==='webgpu'){
-  renderer=new T.WebGPURenderer({canvas,antialias:true});await renderer.init();
- }else renderer=new WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:q.has('clean')});
+  renderer=new T.WebGPURenderer({canvas,antialias:profile.antialias});await renderer.init();
+ }else renderer=new WebGLRenderer({canvas,antialias:profile.antialias,preserveDrawingBuffer:q.has('clean')});
  installShadowReach(renderer);
- renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1:1.55));
+ installRenderBudget(renderer,q.has('still')?{...profile,adaptive:false}:profile);
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.09;
  renderer.shadowMap.enabled=!compact&&shadowsEnabled();renderer.shadowMap.type=T.PCFShadowMap;
- const size=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);};
+ const size=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,Math.min(devicePixelRatio,1.55),innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);};
  function restart(aerial=false,zone='helix'){
   high=aerial;const a=zone==='seuil-coeur'?CORE_ENTRY_VIEW:zone==='rampe-coeur'?{x:9.62,y:1.70,z:-218.4,look:[9.62,2.7,-224.05],fov:64}:zone==='coeur-compare'?CORE_MATCH_VIEW:zone==='coeur'?CORE_VIEW:zone==='seuil-ancrages'?ANCHORS_ENTRY_VIEW:zone==='escalier-ancrages'?{x:2.08,y:1.70,z:-177.93,look:[2.08,1.70,-181.60],fov:64}:zone==='ancrages'?ANCHORS_VIEW:zone==='seuil-puits'?SHAFT_ENTRY_VIEW:zone==='puits'?SHAFT_VIEW:zone==='reserve-separation'?SEPARATION_RESERVE_VIEW:zone==='seuil-separation'?SEPARATION_ENTRY_VIEW:zone==='separation'?SEPARATION_VIEW:zone==='analyse'?ANALYSE_VIEW:zone==='chambre'?CHAMBRE_VIEW:zone==='bunker'?BUNKER_VIEW:zone==='archives'?ARCHIVES_VIEW:zone==='janus'?JANUS_VIEW:ARRIVAL;
   camera.fov=aerial?58:(a.fov??58);camera.updateProjectionMatrix();
@@ -62,5 +65,5 @@ try{
   renderer.render(scene,camera);
  }
  if(q.has('still'))frame(performance.now());else renderer.setAnimationLoop(frame);
- window.__M18BIS_QA__={stats:result.stats,position:()=>camera.position.toArray(),overview:()=>restart(true),restart:()=>restart(),freeze:()=>renderer.setAnimationLoop(null),resume:()=>{time=performance.now();renderer.setAnimationLoop(frame);},render:()=>({...renderer.info.render})};
+ window.__M18BIS_QA__={stats:result.stats,position:()=>camera.position.toArray(),overview:()=>restart(true),restart:()=>restart(),freeze:()=>renderer.setAnimationLoop(null),resume:()=>{renderer.frameBudget?.resetTiming();time=performance.now();renderer.setAnimationLoop(frame);},render:()=>({...renderer.info.render})};
 }catch(e){$('load').textContent='Le 18 bis ne démarre pas : '+e.message;console.error(e);}

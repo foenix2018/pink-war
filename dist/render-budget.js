@@ -1,10 +1,10 @@
 import {shadowsEnabled,getShadowMode} from './shadow-options.js';
 // Resolution follows sustained foreground frame cost, never a single loading hitch.
 // CSS/HUD size, world geometry, movement speed and offscreen/XR renders stay intact.
-export function createFrameBudget({enabled=true,minScale=.55,slowFrame=36,downshift=.85,boost=.05}={}){
- let scale=1,average=0,samples=0,total=0,fastWindows=0,warmup=2,degraded=false,window=[];
+export function createFrameBudget({enabled=true,minScale=.55,slowFrame=36,fastFrame=23,downshift=.85,boost=.05,stableWindows=4}={}){
+ let scale=1,average=0,p90=0,samples=0,total=0,fastWindows=0,warmup=2,degraded=false,window=[];
  function resetWindow(){samples=0;total=0;fastWindows=0;window=[];}
- const snapshot=()=>({enabled,scale,average,degraded});
+ const snapshot=()=>({enabled,scale,average,p90,degraded});
  return {snapshot,reset(){resetWindow();warmup=2;},sample(ms){
   if(!enabled)return snapshot();
   if(!Number.isFinite(ms)||ms<=0||ms>5000){resetWindow();return snapshot();}
@@ -13,23 +13,24 @@ export function createFrameBudget({enabled=true,minScale=.55,slowFrame=36,downsh
   if(total<600||samples<6)return snapshot();
   // Trim one outlier at each end so shader compilation cannot trigger a downgrade.
   const sorted=window.sort((a,b)=>a-b).slice(1,-1);
+  p90=sorted[Math.floor((sorted.length-1)*.9)];
   average=sorted.reduce((sum,value)=>sum+value,0)/sorted.length;window=[];samples=total=0;
-  if(average>slowFrame){scale=Math.max(minScale,scale*downshift);fastWindows=0;degraded=scale<.85||average>45;}
-  else if(average<23){
-   if(++fastWindows>=4){scale=Math.min(1,scale+boost);fastWindows=0;if(scale===1)degraded=false;}
+  if(average>slowFrame||sorted.length>=10&&p90>slowFrame*1.35){scale=Math.max(minScale,scale*downshift);fastWindows=0;degraded=scale<.85||average>45;}
+  else if(average<fastFrame&&p90<fastFrame+3){
+   if(++fastWindows>=stableWindows){scale=Math.min(1,scale+boost);fastWindows=0;if(scale===1)degraded=false;}
   }else fastWindows=0;
   return snapshot();
  }};
 }
 
 const frameSettings=p=>({enabled:!!p.adaptive,minScale:p.frameMinimumScale,
- slowFrame:p.frameTargetMs??(p.economy?30:36),downshift:p.detailAdaptive?.91:.85,boost:p.detailAdaptive?.035:.05});
+ slowFrame:p.frameTargetMs??(p.economy?30:36),fastFrame:p.frameRecoveryMs,stableWindows:p.frameRecoveryWindows,downshift:p.detailAdaptive?.91:.85,boost:p.detailAdaptive?.05:.07});
 export function installRenderBudget(renderer,profile={},now=()=>performance.now()){
  if(renderer.frameBudget||!renderer.render||!renderer.setPixelRatio)return renderer.frameBudget;
  const render=renderer.render.bind(renderer),renderAsync=renderer.renderAsync?.bind(renderer);
  const setRatio=renderer.setPixelRatio.bind(renderer),setSize=renderer.setSize?.bind(renderer),dispose=renderer.dispose?.bind(renderer);
  let activeProfile=profile,budget=createFrameBudget(frameSettings(profile)),baseRatio=renderer.getPixelRatio?.()||1;
- let liveProfile=null,w=1,h=1;
+ let liveProfile=null,w=1,h=1,appliedRatio=baseRatio,pendingSize=null,insideRatio=false;
  const preferredRatio=()=>{
   if(!liveProfile||renderer.xr?.isPresenting)return baseRatio;
   const density=renderer.domElement?.ownerDocument?.defaultView?.devicePixelRatio||baseRatio;
@@ -49,25 +50,53 @@ export function installRenderBudget(renderer,profile={},now=()=>performance.now(
    if(savedGrade!==null&&renderer.fpsPresentation){renderer.fpsPresentation.setEnabled(savedGrade);savedGrade=null;}
   }
  }
- renderer.setPixelRatio=value=>{baseRatio=value;if(busy){pendingRatio=true;return;}return setRatio(drawRatio());};
- if(setSize)renderer.setSize=(width,height,updateStyle)=>{
-  const changed=width!==w||height!==h;w=width;h=height;
-  const result=setSize(width,height,updateStyle);
-  if(liveProfile&&changed){if(busy)pendingRatio=true;else setRatio(drawRatio());}
-  return result;
+ // The original setPixelRatio also resizes Three's canvas/targets. Coalesce
+ // requests so a fixed ratio or a resize during an async render does no extra work.
+ function applyRatio(){
+  const value=drawRatio();if(Math.abs(appliedRatio-value)<=1e-5)return;
+  insideRatio=true;try{setRatio(value);appliedRatio=value;}finally{insideRatio=false;}
+ }
+ renderer.setPixelRatio=value=>{
+  if(renderer.xr?.isPresenting)return setRatio(value);
+  // RendererUtils restores the already-scaled ratio inside a post-process.
+  // Never treat that restoration as a new requested base DPR.
+  if(busy&&Math.abs(appliedRatio-value)<=1e-5)return;
+  baseRatio=value;if(busy){pendingRatio=true;return;}applyRatio();
  };
- function configure(next){effects(false);activeProfile=liveProfile||next;next=activeProfile;budget=createFrameBudget(frameSettings(next));last=null;setRatio(drawRatio());}
+ function applySize(width,height,updateStyle){
+  const changed=width!==w||height!==h;w=width;h=height;
+  if(!changed&&updateStyle===false)return;
+  // Three may internally call setSize on setPixelRatio; keep the outer resize
+  // authoritative, including its CSS sizing flag.
+  if(liveProfile&&changed)applyRatio();
+  return setSize(width,height,updateStyle);
+ }
+ if(setSize)renderer.setSize=(width,height,updateStyle)=>{
+  if(insideRatio||renderer.xr?.isPresenting)return setSize(width,height,updateStyle);
+  if(busy){pendingSize=[width,height,updateStyle];return;}
+  return applySize(width,height,updateStyle);
+ };
+ const clearTiming=()=>{last=null;budget.reset();};
+ const doc=renderer.domElement?.ownerDocument;
+ doc?.addEventListener?.('visibilitychange',clearTiming);
+ function configure(next){effects(false);activeProfile=liveProfile||next;next=activeProfile;budget=createFrameBudget(frameSettings(next));last=null;applyRatio();}
  const main=(scene,camera)=>!busy&&!disposed&&scene?.isScene&&(camera?.isPerspectiveCamera||activeProfile.orthographicBudget&&camera?.isOrthographicCamera)
   &&!renderer.xr?.isPresenting&&!renderer.getRenderTarget?.()&&!renderer.getScissorTest?.();
  function draw(original,scene,camera,args){
   if(!main(scene,camera))return original(scene,camera,...args);
   if(pendingProfile){configure(pendingProfile);pendingProfile=null;}
-  if(pendingRatio){setRatio(drawRatio());pendingRatio=false;}
+  if(pendingSize){const args=pendingSize;pendingSize=null;applySize(...args);}
+  if(pendingRatio){applyRatio();pendingRatio=false;}
   const time=now();
   if(foreground()){
    const previous=budget.snapshot();
-   if(last!==null){const next=budget.sample(time-last);if(next.scale!==previous.scale)setRatio(drawRatio());}
-   last=time;effects(!activeProfile.preserveFrameEffects&&(budget.snapshot().degraded||economicalShadows()));
+   // Several screens/compositors can issue draws in the same display frame.
+   // Do not feed them back as unrealistically high FPS. A resume is not a spike.
+   if(last===null)last=time;
+   else if(time-last>=6){const span=time-last;last=time;
+    if(span>5000)budget.reset();
+    else if(budget.sample(span).scale!==previous.scale)applyRatio();
+   }effects(!activeProfile.preserveFrameEffects&&(budget.snapshot().degraded||economicalShadows()));
   }else{last=null;budget.reset();}
   busy=true;
   try{
@@ -80,11 +109,11 @@ export function installRenderBudget(renderer,profile={},now=()=>performance.now(
  if(renderAsync)renderer.renderAsync=(scene,camera,...args)=>draw(renderAsync,scene,camera,args);
  const api={quality:()=>liveProfile?.quality??activeProfile.quality,stats:()=>({...budget.snapshot(),baseRatio:preferredRatio(),pixelRatio:drawRatio(),quality:liveProfile?.quality??activeProfile.quality,liveQuality:liveProfile?.quality??null,shadowsSuppressed:!activeProfile.preserveFrameEffects&&(economicalShadows()||budget.snapshot().degraded)}),configure(next){
   if(busy){pendingProfile=next;return;}configure(next);
- },setLiveProfile(next){
+ },resetTiming:clearTiming,setLiveProfile(next){
   liveProfile=next;
   if(busy){pendingProfile=next;return;}
   configure(next);
  }};
- if(dispose)renderer.dispose=()=>{disposed=true;dispose();};
+ if(dispose)renderer.dispose=()=>{disposed=true;doc?.removeEventListener?.('visibilitychange',clearTiming);dispose();};
  renderer.frameBudget=api;return api;
 }

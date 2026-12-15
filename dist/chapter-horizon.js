@@ -1,6 +1,6 @@
 import {mountainHorizon} from './campaign-massif-sculpt.js?v=cretes-1';
 import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
-import { createVesperBuildings } from './vesper-altitude.js';
+import { createVesperBuildings } from './vesper-altitude.js?v=janus-neon-1';
 
 const TAU = Math.PI * 2;
 const smooth = (a, b, x) => {

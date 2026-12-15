@@ -64,9 +64,9 @@ const segments=Object.freeze({
  ascenseur:[[82.9,93.1,-5.58,-5.33,'neutral'],[85.9,90.1,-3.3,-3.07,'amber']]
 });
 const near=(x,z,a)=>x>a.x1&&x<a.x2&&z>a.z1&&z<a.z2;
-export function renderJanusZoneFinish({AREAS,M,piece,box,floorRect,screenMaterial,securityScreens,low}){
+export function renderJanusZoneFinish({AREAS,M,piece,box,floorRect,screenMaterial,low}){
  const count={},set=(id,...args)=>{piece(...args);count[id]=(count[id]||0)+1;};
- const gate='entree',dock='quai',lab='securite';
+ const gate='entree',dock='quai';
  const line={neutral:M.routeGray,cool:M.routeCool,amber:M.routeAmber};
  for(const a of AREAS)for(const [x1,x2,z1,z2,id] of (['entree','quai','ateliers','antenne'].includes(a.id)?segments[a.id]:[])){
   // Living traffic stripes in actual floor paint, not giant neon UI guides.
@@ -125,15 +125,6 @@ export function renderJanusZoneFinish({AREAS,M,piece,box,floorRect,screenMateria
   set('couloir',M.ledWhite,x,3.24,z-.126,1.48,.065,.032);
   set('couloir',M.agedSteel,x,3.37,z,1.88,.17,.18);
  }
- // Surveillance wall: three backplates and filtered display, no panels on either side of the door aperture.
- for(const [i,x] of [-87,-82,-60].entries()){
-  const z=-39.685;
-  set(lab,M.graphite,x,2.64,z,4.18,1.70,.21);
-  set(lab,M.agedSteel,x,2.73,z+.064,3.91,1.51,.13);
-  set(lab,M.dark,x,2.84,z+.152,3.67,1.25,.045);
-  set(lab,securityScreens?.[[0,2,3][i]]??screenMaterial,x,2.93,z+.179,3.45,1.065,.017);
-  set(lab,M.steel,x,4.26,z,4.04,.073,.27);
- }
  // Archive aisle ends with top-mounted vented shrouds on the real server cases.
  for(let x=-90;x<=-50;x+=8)for(const z of [-88,-70]){
   set('archives',M.agedSteel,x,3.15,z,2.20,.12,11.67);
@@ -162,10 +153,6 @@ export function renderJanusZoneFinish({AREAS,M,piece,box,floorRect,screenMateria
  }
  // Lift deflector attached to the shaft, above the fully clear 4 m opening.
  set('ascenseur',M.agedSteel,88,4.67,-1.63,5.60,.28,.80);
- for(const x of [85.67,90.33]){
-  set('ascenseur',M.steel,x,4.38,-1.62,.16,.36,.78);
-  set('ascenseur',M.agedSteel,x,4.3,-1.47,.35,.135,.53);
- }
  set('ascenseur',M.ledWhite,88,4.636,-1.62,3.48,.045,.147);
  return count;
 }

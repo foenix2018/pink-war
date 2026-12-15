@@ -1,3 +1,4 @@
+import {makeM07PlantViewGate} from './m07-render-cost.js?v=1';
 import {m07AmbulanceCollider,fitM07Ambulance} from './m07-evac-metric.js?v=1';
 import {mountM07CourtTriage,courtStretcherCollider,wearM07CourtWreck} from './m07-court-triage.js?v=3';
 import {buildM07WestCourtGate,westGateBodies,westCourtPaved} from './m07-west-court-gate.js?v=2';
@@ -326,10 +327,10 @@ function vegetation(scene, kind, instances, meshes, { near, mid, far, radius = 4
   }
   for(const m of meshes)if(m){m.frustumCulled=false;m.count=0;scene.add(m);}
   return {
-    kind,count:instances.length,visible:0,scanned:0,
+    kind,count:instances.length,visible:0,scanned:0,samples:0,
     update(camera,frustum,quality){
       counts.fill(0);nearD=near*quality;midD=mid*quality;near2=nearD*nearD;mid2=midD*midD;currentFrustum=frustum;
-      this.scanned=grid.scan(camera.position.x,camera.position.z,far,collect);
+      this.samples++;this.scanned=grid.scan(camera.position.x,camera.position.z,far,collect);
       let visible=0;
       for(let i=0;i<meshes.length;i++){
         const m=meshes[i];if(!m)continue;
@@ -1376,20 +1377,15 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const trunks = new Map();
   for (const t of [...living.map(t => ({ x: t.x, z: t.z, radius: TREE_FOOT_RADIUS * t.s + .15 })), ...world.rocks.filter(r => !r.step && r.s > .55).map(r => ({ x: r.x, z: r.z, radius: .82 * r.s * Math.max(r.sx, r.sz) }))]) { const k = `${Math.floor(t.x / 6)},${Math.floor(t.z / 6)}`; (trunks.get(k) || trunks.set(k, []).get(k)).push(t); }
 
-  const cull = new T.PerspectiveCamera(100, 1.6, .1, 650), frustum = new T.Frustum(), pv = new T.Matrix4(), lastView = { q: new T.Quaternion(), x: 1e9, z: 1e9 };
-  let refresh = 0, viewAge = 1;
+  const cull=new T.PerspectiveCamera(100,1.6,.1,650),frustum=new T.Frustum(),pv=new T.Matrix4(),plantGate=makeM07PlantViewGate();
   function updateVegetation(camera,dt,aspect,force=false){
-      refresh-=dt;viewAge+=dt;
-      const dx=camera.position.x-lastView.x,dz=camera.position.z-lastView.z;
-      const moved=Math.abs(camera.quaternion.dot(lastView.q))<.9993876||dx*dx+dz*dz>1.44;
-      if(force||refresh<=0||(moved&&viewAge>=.044)||cull.aspect!==aspect*1.25){
-        if(cull.aspect!==aspect*1.25){cull.aspect=aspect*1.25;cull.updateProjectionMatrix();}
-        cull.position.copy(camera.position);cull.quaternion.copy(camera.quaternion);cull.updateMatrixWorld();
-        pv.multiplyMatrices(cull.projectionMatrix,cull.matrixWorldInverse);frustum.setFromProjectionMatrix(pv);
-        lastView.q.copy(camera.quaternion);lastView.x=camera.position.x;lastView.z=camera.position.z;
-        refresh=.1;viewAge=0;for(const k of kinds)k.update(camera,frustum,Q);
-      }
+    if(!plantGate.shouldRefresh(camera,dt,aspect,force))return;
+    if(cull.aspect!==aspect*1.25){cull.aspect=aspect*1.25;cull.updateProjectionMatrix();}
+    cull.position.copy(camera.position);cull.quaternion.copy(camera.quaternion);cull.updateMatrixWorld();
+    pv.multiplyMatrices(cull.projectionMatrix,cull.matrixWorldInverse);frustum.setFromProjectionMatrix(pv);
+    for(const k of kinds)k.update(camera,frustum,Q);
   }
+
   return {
     blenderReady:Promise.all([oldMill.userData.blenderReady,centre.blenderReady,grotte.blenderReady,entry.ready,millLink.ready,millDrive.ready.then(()=>{grotte.stats.millDrive=millDrive.stats();}),fallenPylon.ready.then(()=>{grotte.stats.fallenPylon=fallenPylon.stats();}),firstWoodland.ready.then(()=>{grotte.stats.firstWoodland=firstWoodland.stats();}),...treeReady]),updateVegetation,aqueductFinish:oldMill.userData.aqueductFinish,
     skyDome, horizon, hemi, sun, terrain, river, fall, colliders,disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(), centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,

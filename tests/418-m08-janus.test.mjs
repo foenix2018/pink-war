@@ -44,7 +44,7 @@ test('every interaction, spawn, supply and checkpoint is reachable once the door
 
 test('the whole chapter runs: badge, workshops, node 45 s, surveillance, archives 30 s, Kessler and the guardian, antenna 60 s, lift 30 s',()=>{
   const {g,m,said,go,run,use}=world();
-  go(10,84);assert.equal(m.stageId,'quai');assert.equal(m.groups().quai.deployed,6);g.enemies.length=0;
+  go(10,84);assert.equal(m.stageId,'quai');assert.equal(m.groups().quai.deployed,4);assert.equal(m.groups().rondesTours.deployed,2);g.enemies.length=0;
   assert.ok(use('badge'));assert.equal(m.stageId,'ateliers');assert.ok(m.opened.includes('portique'));
   go(-40,30);assert.equal(m.groups().ateliers.deployed,9);g.enemies.length=0;run(PORTAL_CHARGE+.5);g.enemies.length=0;m.update();
   assert.ok(use('atelier'));assert.equal(m.stageId,'centre');

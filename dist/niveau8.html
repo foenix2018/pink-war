@@ -37,6 +37,7 @@ body.aiming #crosshair{opacity:.23;transform:translate(-50%,-50%) scale(.52)}
 #timer-bar{height:100%;width:100%;background:#5fb8ff}
 #van{position:absolute;top:max(58px,calc(env(safe-area-inset-top) + 50px));left:50%;transform:translateX(-50%);width:min(300px,calc(100vw - 150px));padding:6px 10px;background:rgba(9,14,22,.8);border:1px solid #9fe3c866;border-radius:9px}
 #van-label{font-size:10px;font-weight:900;letter-spacing:.12em;text-align:center;color:#d8f7ea}#van-track{height:4px;margin-top:4px;background:#ffffff1f;border-radius:3px;overflow:hidden}#van-bar{height:100%;width:100%;background:#9fe3c8}
+#guard-toast{position:absolute;left:50%;top:66%;transform:translateX(-50%);width:max-content;max-width:83vw;padding:9px 13px;border:1px solid #f6bf66a0;border-radius:10px;background:#151927ed;color:#ffdc9c;font-size:12px;line-height:1.28;text-align:center;letter-spacing:.04em}
 #van.danger{border-color:#ff5a4a99}#van.danger #van-bar{background:#ff5a4a}#timer.danger{border-color:#ff5a4a99}#timer.danger #timer-bar{background:#ff5a4a}#timer.danger #timer-label{color:#ffc4bc}
 #doc{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:18px;background:#000a}
 #doc[hidden]{display:none}
@@ -71,7 +72,7 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
   <div id="top"><div id="objective">Les ordres de JANUS</div><div id="hint"></div></div>
   <div id="van" hidden><div id="van-label"></div><div id="van-track"><div id="van-bar"></div></div></div>
   <div id="timer" hidden><div id="timer-label"></div><div id="timer-track"><div id="timer-bar"></div></div></div>
-  <div id="crosshair"></div><div id="prompt"></div><div id="notice"></div><div id="subtitle" aria-live="polite"></div><span id="renderer"></span>
+  <div id="guard-toast" role="status" hidden></div><div id="crosshair"></div><div id="prompt"></div><div id="notice"></div><div id="subtitle" aria-live="polite"></div><span id="renderer"></span>
 </div>
 <div id="doc" hidden><article><small id="doc-stamp"></small><h2 id="doc-title"></h2><div id="doc-body"></div><button id="doc-close" type="button">REPOSER LE DOCUMENT (F)</button></article></div>
 <button id="pwMission" class="pw-minimal-action" aria-label="Afficher l’objectif" title="Objectif" onclick="document.body.classList.toggle('pw-objective-open');document.body.classList.remove('pw-graphics-open')">◎</button><button id="pwSettings" class="pw-minimal-action" aria-label="Afficher les réglages" title="Réglages" onclick="document.body.classList.toggle('pw-graphics-open');document.body.classList.remove('pw-objective-open')">⚙</button><select id="quality" aria-label="Qualité graphique"><option value="normal">QUALITÉ NORMALE</option><option value="low">PERFORMANCE</option></select>
@@ -92,7 +93,7 @@ decorateShade(document.getElementById("shade"),{mission:8,characterId:new URLSea
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./niveau8.html?character=lylu&renderer=webgl';
-import('./niveau8.js?v=janus-objects-mist-1').catch(error=>{
+import('./niveau8.js?v=janus-augmented-guards-13-jambes-1-equipement-5').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

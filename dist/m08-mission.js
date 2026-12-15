@@ -8,7 +8,7 @@ import {assignAuthoredRound} from './authored-patrol.js';
 import { WEAPONS, weaponAllowedForCharacter } from './game-logic.js';
 import { configureUnit } from './ligne9-mission.js';
 import { keepPressure } from './ligne9-layout.js';
-import * as L from './m08-layout.js?v=janus-exfil-1';
+import * as L from './m08-layout.js?v=janus-defenders-2';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2, ADAPT_EVERY = 9, ADAPT_RADIUS = 7, ADAPTED = .3;
 const S = L.STAGE_INDEX, noop = () => {};
@@ -30,8 +30,10 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
   const setStage = next => {
     stage = typeof next === 'string' ? S[next] : next;
     if((stage===S.entree||stage===S.quai)&&!groups.has('rondesQuai'))deploy('rondesQuai');
-    if(stage>=S.ateliers&&groups.has('rondesQuai')){
-      const ids=new Set(groups.get('rondesQuai'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesQuai');
+    if(stage===S.quai&&!groups.has('rondesTours'))deploy('rondesTours',{patrol:true});
+    if(stage>=S.ateliers)for(const name of ['rondesQuai','rondesTours']){
+      if(!groups.has(name))continue;
+      const ids=new Set(groups.get(name));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete(name);
     } game.checkpointPosition = { ...L.STAGES[stage].checkpoint, id: L.STAGES[stage].id, label: L.STAGES[stage].label }; h.stage(stage, L.STAGES[stage]); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   const boss = () => game.enemies.find(e => e.n08);

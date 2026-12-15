@@ -145,5 +145,5 @@ export function createM03Art(T,scene,{sector,compact=false,webgpu=false}){
     for(const o of devices[id])o.visible=!on;
     if(id==='cellules')selectionHash='';
   }
-  return {build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({roadWaterSurfaces:roadWater?.stats().patchMeshes??0,bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),perimeter:perimeter?.stats(),order:order?.stats(),looms:looms?.stats,props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){tech.dispose();roadWater?.dispose();}}};
+  return {sun:night,build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({roadWaterSurfaces:roadWater?.stats().patchMeshes??0,bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),perimeter:perimeter?.stats(),order:order?.stats(),looms:looms?.stats,props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){tech.dispose();roadWater?.dispose();}}};
 }

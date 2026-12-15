@@ -1,3 +1,5 @@
+import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
+import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
 import {parseGalleryOutfit,GALLERY_ENCOUNTERS} from './gallery-collection.js';
 import {shadowOverlay} from './shadow-reach-policy.js';
 import {installShadowReach} from './shadow-reach.js';
@@ -11,8 +13,9 @@ import {WebGPURenderer} from './vendor/three.webgpu.min.js';
 const $ = id => document.getElementById(id);
 const canvas = $('native-model'), viewer = $('viewer'), status = $('viewer-message');
 const arButton = $('ar-launch'), modelViewer = $('model');
-const renderer = new WebGPURenderer({canvas, antialias: !/iPhone|Android/i.test(navigator.userAgent), alpha: false, forceWebGL:true});
-const rendererReady=renderer.init().then(()=>installShadowReach(renderer));
+const galleryProfile={...graphicsProfile(navigator,'high',true),preserveFrameEffects:true};
+const renderer = new WebGPURenderer({canvas, antialias: galleryProfile.antialias, alpha: false, forceWebGL:true});
+const rendererReady=renderer.init().then(()=>{installShadowReach(renderer);installRenderBudget(renderer,galleryProfile);});
 const galleryBuildVersion='tenues-natives-1213';
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -207,12 +210,12 @@ function draw(now){
  const rect=canvas.getBoundingClientRect();
  if(rect.width>0&&rect.height>0){
   const width=Math.max(1,Math.floor(rect.width)),height=Math.max(1,Math.floor(rect.height));
-  const dpr=Math.min(devicePixelRatio||1,previewRatioCap);
+  const dpr=renderPixelRatio(galleryProfile,Math.min(devicePixelRatio||1,previewRatioCap),width,height);
   if(width!==lastCanvasWidth||height!==lastCanvasHeight||dpr!==lastPixelRatio){
    renderer.setPixelRatio(dpr);renderer.setSize(width,height,false);
    lastCanvasWidth=width;lastCanvasHeight=height;lastPixelRatio=dpr;
+   camera.aspect=width/height;camera.updateProjectionMatrix();
   }
-  camera.aspect=width/height;camera.updateProjectionMatrix();
   if(autoRotate)bearing+=dt*.40;
   camera.position.set(zoom*Math.sin(bearing)*Math.cos(elevation),zoom*Math.sin(elevation)+.15,zoom*Math.cos(bearing)*Math.cos(elevation));
   camera.lookAt(0,0,0);
@@ -251,7 +254,7 @@ function draw(now){
  if(frameFailure){running=false;return;}
  requestAnimationFrame(draw);
 }
-function startDraw(){if(!running){running=true;previousTime=performance.now();requestAnimationFrame(draw);}}
+function startDraw(){if(!running){running=true;renderer.frameBudget?.resetTiming();previousTime=performance.now();requestAnimationFrame(draw);}}
 window.galleryClose=()=>{item?.stopSpeaking?.();if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
 window.galleryAngle=(side='face')=>{bearing=(item?.front?Math.PI:0)+(side==='dos'?Math.PI:side==='profil'?Math.PI/2:.30);elevation=.12;zoom=item?.outfit?3.65:4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+.45;elevation=.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};

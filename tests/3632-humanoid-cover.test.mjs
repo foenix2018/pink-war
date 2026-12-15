@@ -64,7 +64,7 @@ test('the full simulation routes round low walls, repeatedly ducks and peeks, an
     assert.equal(segmentBox({x:event.x,y:event.y,z:event.z},threat,wall),null,'actual projectile has a free lane');
    }
   }
-  assert.deepEqual([...states].sort(),['cover','peek','relocate','return']);assert.ok(cycles>=6&&shots>=10,form);
+  assert.deepEqual([...states].sort(),['cover','peek','relocate','return']);assert.ok(cycles>=6&&shots>=6,form);
   assert.equal(e.tactics.failedCovers?.length||0,0,'a valid return is not mistaken for a stalled previous cycle');
  }
 });

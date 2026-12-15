@@ -67,7 +67,11 @@ export function createIndustrialDoor(T,parent,d,{low=false,materials={},batch=nu
     plate(a,lw-.025,h-.025,thick,[0,0,0]);
     for(const side of [-1,1]){
      plate(a,lw*.78,h*.68,.025,[0,0,side*(thick/2+.02)],dark);
-     plate(a,lw*.72,h*.62,.025,[0,0,side*(thick/2+.04)]);
+     plate(a,lw*.72,h*.62,.025,[0,0,side*(thick/2+.04)],materials.leafInset||paint);
+     if(materials.leafInset)for(const x of [-lw*.31,lw*.31])for(const y of [-h*.238,h*.238]){
+      const head=new T.CylinderGeometry(.035,.035,.017,low?5:8);
+      add(a,head,steel,[x,y,side*(thick/2+.06)],[Math.PI/2,0,0]);
+     }
      box(a,[lw*.88,.15,.03],[0,-h*.37,side*(thick/2+.04)],steel);
      // Angled reinforcement and recessed service seams break up the flat leaf.
      rod(a,[-lw*.28,-h*.18,side*(thick/2+.06)],[lw*.28,h*.18,side*(thick/2+.06)],.025,steel);

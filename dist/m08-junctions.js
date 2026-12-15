@@ -52,9 +52,10 @@ export function janusRouteSurfaceAt(part,x,z){
  if(part.spine.some(p=>touch(p,[x,z])))return 'spine';
  return Object.entries(part.rooms).find(([,arr])=>arr.some(p=>touch(p,[x,z])))?.[0]??null;
 }
-export function renderJanusThresholds({doors,FLOORS,M,piece,floorRect,low}){
+export function renderJanusThresholds({doors,FLOORS,M,piece,floorRect,low,customLiftLanding=false}){
  const all=janusThresholds(doors);
  for(const d of all){
+  if(d.id==='ascenseur'&&customLiftLanding)continue;
   const c=d.centre,f=d.fixed,w=d.w;
   const X=d.axis==='x',p=(m,u,y,v,wide,h,deep)=>piece(m,X?c+u:f+v,y,X?f+v:c+u,X?wide:deep,h,X?deep:wide);
   const F=(m,u0,u1,v0,v1,y)=>X?floorRect(m,c+u0,c+u1,f+v0,f+v1,y):floorRect(m,f+v0,f+v1,c+u0,c+u1,y);

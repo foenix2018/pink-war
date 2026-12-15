@@ -1,3 +1,4 @@
+import {chooseCampaignLanding,physicalIngressHint} from './campaign-enemy-context.js';
 import {planPhysicalArrival,samplePhysicalArrival} from './campaign-physical-arrivals.js';
 import {PORTAL_OPEN_SECONDS,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 // Campaign arrival policy: initial units exist at load; all subsequent scripted
@@ -17,7 +18,11 @@ export function activeCampaignEnemies(game){return (game?.enemies||[]).filter(e=
 export function visibleCampaignEnemies(game){return (game?.enemies||[]).filter(e=>!e.arrivalPending||e.arrivalVisible);}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function gatePlan(game,e,s){
- const physical=planPhysicalArrival(game,e,e.campaignIngress);
+ const v=chooseCampaignLanding(game,e);
+ if(v){Object.assign(e,{x:v.x,z:v.z,homeX:v.x,homeZ:v.z,homeHeight:v.y});
+  if(e.form!=='probe')e.elevation=v.y;
+  e.campaignLandingAdjusted=true;}
+ const physical=planPhysicalArrival(game,e,e.campaignIngress??physicalIngressHint(game,e));
  if(physical)return {e,id:'campaign-ingress-'+(++s.serial),physical,openedAt:game.time,endX:physical.last.x,endZ:physical.last.z,endY:e.elevation||0,activated:false};
  const x=e.x,z=e.z,y=Number.isFinite(e.homeHeight)?e.homeHeight:(e.elevation||0),height=e.elevation||0;
  const yaw=Math.atan2(game.player.x-x,game.player.z-z),dx=Math.sin(yaw),dz=Math.cos(yaw);

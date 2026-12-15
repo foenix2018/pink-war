@@ -1,3 +1,5 @@
+import {janusBadgeWalls} from './m08-badge-access.js?v=2';
+import {quayEnclosureColliders,QUAY_WATCH,QUAY_WATCH_ACCESS} from './m08-quay-enclosure.js?v=5';
 import {exfilColliders} from './m08-exfil-approach.js?v=1';
 import {relayCabinetColliders} from './m08-relay-approach.js?v=1';
 import {commandRoofCollider} from './m08-command-chamber.js?v=1';
@@ -10,6 +12,7 @@ import {authoredRound} from './authored-patrol.js';
 import {attachMidRailShots} from './mid-campaign-cover-shapes.js';
 import {rampCollision,slabCollision} from './world-collision.js';
 import {janusRoofBands} from './m08-joint-roofs.js';
+import {planJanusWeatherRoof} from './m08-weatherproof.js?v=2';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import { chapterCovers } from './fps-level-layout.js';
 // CHAPITRE 08 — « Les ordres de JANUS » (bible, Acte II, chapitre 8). Le complexe industriel JANUS / HELIX de Vesper,
@@ -49,6 +52,9 @@ export const areaAt = (x, z) => AREAS.find(a => x >= a.x1 && x <= a.x2 && z >= a
 // ---------- Walkable heights: the workshop catwalk and the roof of the antenna, with their ramps ----------
 const floor = (id, x1, x2, z1, z2, height, extra = {}) => Object.freeze({ id, x1, x2, z1, z2, height, ...extra });
 export const FLOORS = Object.freeze([
+  floor('palier-guichet',9.64,14.31,62.03,65.94,.26),
+  floor('marche-guichet-haute',14.31,14.52,64.54,65.75,.17),
+  floor('marche-guichet-basse',14.52,14.75,64.54,65.75,.085),
   floor('passerelle', -80, -24, 36, 42, HEIGHTS.passerelle),
   floor('rampe-passerelle', -24, -18, 36, 58, 0, { ramp: 'z', from: HEIGHTS.passerelle, to: 0, start: 42 }),
   floor('palier-passerelle', -24, -18, 36, 42, HEIGHTS.passerelle),
@@ -58,11 +64,13 @@ export const FLOORS = Object.freeze([
 function rampHeight(f, z) { const k = Math.min(1, Math.max(0, (z - f.start) / (f.z2 - f.start))); return f.from + (f.to - f.from) * k; }
 export function createTraversal() {
   const on = (f, x, z) => x >= f.x1 && x <= f.x2 && z >= f.z1 && z <= f.z2;
-  const h = (f, x, z) => f.ramp ? rampHeight(f, z) : f.height;
+  const fAll=[...FLOORS,...QUAY_WATCH_ACCESS.flatMap(a=>a.floor)];
+  const h = (f, x, z) => f.ramp ? rampHeight(f, z)
+    : f.from!==undefined ? f.from+(f.to-f.from)*(x-f.x1)/(f.x2-f.x1) : f.height;
   return {
     routes: [], lifts: [],
-    surfaces(x, z) { return FLOORS.filter(f => on(f, x, z)).map(f => ({ id: f.id, height: h(f, x, z) })); },
-    height(x, z, time = 0, max = Infinity) { let v = 0; for (const f of FLOORS) if (on(f, x, z)) { const k = h(f, x, z); if (k <= max + .01) v = Math.max(v, k); } return v; },
+    surfaces(x, z) { return fAll.filter(f => on(f, x, z)).map(f => ({ id: f.id, height: h(f, x, z) })); },
+    height(x, z, time = 0, max = Infinity) { let v = 0; for (const f of fAll) if (on(f, x, z)) { const k = h(f, x, z); if (k <= max + .01) v = Math.max(v, k); } return v; },
     routeForSurface() { return null; }
   };
 }
@@ -84,6 +92,7 @@ const wz = (x, z1, z2, h, gaps, extra) => wall('z', x, z1, z2, h, gaps, extra);
 function walls() {
   const out = [
     ...janusPerimeterColliders(),
+    ...quayEnclosureColliders(),
     ...JANUS_SAS_SHELL.wings.flatMap(w=>[16.70,23.30].map(z=>
       at('sas-atelier-appui',w.x1<-5?w.x1+.19:w.x2-.19,z,.23,.195,5.48,{surface:'metal'}))),
     box('dock-back',LOGISTICS_DOCK_BACK.x1,LOGISTICS_DOCK_BACK.x2,LOGISTICS_DOCK_BACK.z1-.068,LOGISTICS_DOCK_BACK.z2,
@@ -137,7 +146,7 @@ function props() {
   add('guardhouse', -36, 78, 3, 2.5, 3.2, 'concrete'); add('crates', -14, 90, 1.4, 1.4, 1.6); add('barrier', -25, 74, 3, .3, 1.1);
   // Delivery dock: two JANUS semi-trailers, containers, the badge booth, gates, loading bays.
   add('truck', 40, 78, 1.6, 9, 4.2, 'metal', { yaw: 0 }); add('truck', 64, 72, 1.6, 9, 4.2, 'metal', { yaw: 0 }); add('container', 84, 88, 6, 1.4, 2.8); add('container', 84, 60, 6, 1.4, 2.8);
-  add('booth', 12, 64, 2.4, 2, 3, 'glass'); add('crates', 24, 52, 1.4, 1.2, 1.6); add('crates', -2.5 + 8, 40, 1.2, 1.2, 1.4); add('bay-dock', 30, 96, 30, 1.4, 1.4, 'concrete');
+  add('booth', 12, 64, 2.4, 2, 3, 'glass', {noCollision:true}); add('crates', 24, 52, 1.4, 1.2, 1.6); add('crates', -2.5 + 8, 40, 1.2, 1.2, 1.4); add('bay-dock', 30, 96, 30, 1.4, 1.4, 'concrete');
   // Workshops: assembly lines with robot arms, parts racks, a forklift.
   for (const z of [22, 58]) { add('assembly', -60, z, 14, 2, 1.2); for (const x of [-70, -56, -42]) { add('robot-arm', x, z - 4, .9, .9, 3.4); add('robot-arm', x + 6, z + 4, .9, .9, 3.4); } }
   add('parts', -88, 48, 1.4, 6, 3); add('parts', -88, 24, 1.4, 6, 3); add('forklift', -30, 28, 1.2, 2, 2.2);
@@ -176,6 +185,8 @@ export function doorCollider(d) {
 }
 // Thin covers follow the visible roof and deck, including real skylight openings.
 const physicalSurfaces=[
+ ...planJanusWeatherRoof(AREAS,LIFT).map(r=>slabCollision((r.x1+r.x2)/2,(r.z1+r.z2)/2,r.top,
+  (r.x2-r.x1)/2,(r.z2-r.z1)/2,r.top-r.y,{kind:r.kind==='skylight'?'toiture-vitree':'toiture-jonction',surface:r.kind==='skylight'?'glass':'metal'})),
  ...JANUS_SAS_SHELL.wings.map(w=>slabCollision((w.x1+w.x2)/2,20,JANUS_SAS_SHELL.top,(w.x2-w.x1)/2,3.52,
   JANUS_SAS_SHELL.top-JANUS_SAS_SHELL.clear,{kind:'sas-atelier-toiture',surface:'metal'})),
  slabCollision(LOGISTICS_AWNING.x,LOGISTICS_AWNING.z,LOGISTICS_AWNING.roof,LOGISTICS_AWNING.hx,LOGISTICS_AWNING.hz,
@@ -191,7 +202,7 @@ const physicalSurfaces=[
 ];
 function baseBuildCollisions({ open = [] } = {}) {
   const openSet = new Set(open);
-  return [...physicalSurfaces,...janusLinkColliders(),...chapterCovers('m08'), ...walls(), ...supports(), ...props(), ...DOORS.filter(d => !openSet.has(d.id)).map(doorCollider)]
+  return [...physicalSurfaces,...janusLinkColliders(),...chapterCovers('m08'), ...walls(), ...supports(), ...props(), ...janusBadgeWalls(), ...DOORS.filter(d => !openSet.has(d.id)).map(doorCollider)]
     .map(o => ({ ...o, navPad: Math.min(o.hx, o.hz) < .7 ? .7 : 1.2 }));
 }
 
@@ -233,7 +244,8 @@ export const ENCOUNTERS = Object.freeze({
     patrolUnit('listener',[[40,63],[42.5,63],[42.5,66.5],[40,66.5]],19),
     patrolUnit('stalker',[[68,79],[70.5,79],[70.5,82.5],[68,82.5]],16)
   ]},
-  quai: { wave: 4, units: [unit('stalker', 30, 66), unit('probe', 50, 60), unit('se04', 56, 86), unit('stalker', 76, 80), unit('probe', 20, 84), unit('scuttler', 46, 92)] },
+  rondesTours:{wave:4,units:[patrolUnit('se04',QUAY_WATCH[1].guard,20),patrolUnit('stalker',QUAY_WATCH[0].guard,18)]},
+  quai: { wave: 4, units: [unit('stalker', 30, 66), unit('probe', 50, 60),unit('probe', 20, 84), unit('scuttler', 46, 92)] },
   ateliers: { wave: 5, units: [unit('stalker', -36, 50), unit('scuttler', -48, 30), unit('scuttler', -66, 50), unit('probe', -50, 64), unit('seer', -80, 32), unit('stalker', -20, 14), unit('bulwark', -74, 16), unit('stalker', -30, 64), unit('listener', -56, 14)] },
   ateliers2: { wave: 5, portal: { x: -84, z: 60 }, units: [unit('brute', -84, 60)] },
   noeud1: { wave: 5, portal: { x: 36, z: 20 }, units: [unit('stalker', 36, 20), unit('scuttler', 34, 24), unit('probe', 38, 16)] },
@@ -304,7 +316,7 @@ export function buildCollisions(options={}){const open=new Set(options.serviceOp
 // is tucked against the opaque side of the jamb; approach crosses its gap.
 export const JANUS_REINFORCEMENT_INGRESS=Object.freeze({
  ateliers2:Object.freeze({door:'portique',points:[[1,67],[-1.2,61.35],[-9.3,59.15]]}),
- noeud1:Object.freeze({door:'sas',points:[[-12.6,27.2],[-8.9,20.55],[.75,19.65]]}),
+ noeud1:Object.freeze({door:'sas',points:[[-12.6,27.2],[-11.2,21.5],[-8.9,20.55],[.75,19.65]]}),
  extraction1:Object.freeze({door:'archives',points:[[-63.5,-35.25],[-69.1,-37],[-70.65,-44.45]]})
 });
 // Service truck already staged on the loading dock. Start on its blind side

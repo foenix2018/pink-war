@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {AREAS,DOORS,buildCollisions,createTraversal} from '../dist/m08-layout.js';
 import {JANUS_PERIMETER,JANUS_SERVICE_LIGHTS,planJanusCeilingLights,renderJanusZoneFinish,janusFloorWear} from '../dist/m08-zone-finish.js';
+import {renderSecurityHD} from '../dist/m08-security-hd.js';
 import {janusRoofBands} from '../dist/m08-joint-roofs.js';
 import {JANUS_WORKSHOP_BYTES,planJanusWorkshop} from '../dist/m08-workshop-machines.js';
 import {segmentBox} from '../dist/world-collision.js';
@@ -11,6 +12,9 @@ import {segmentBox} from '../dist/world-collision.js';
 test('les onze zones ont traitement, éclairement local et usure propre',()=>{
  const M=new Proxy({},{get:(_,p)=>p}),f=()=>{};
  const out=renderJanusZoneFinish({AREAS,M,box:f,piece:f,floorRect:f,screenMaterial:'atlas',low:false});
+ const security=renderSecurityHD({M,piece:f,quad:f,floorRect:f,areas:AREAS,low:false});
+ assert.ok(security.banks>0&&security.displays>0);
+ out.securite=security.banks;
  assert.deepEqual(Object.keys(out).sort(),AREAS.map(a=>a.id).sort());
  assert.deepEqual(JANUS_SERVICE_LIGHTS.map(s=>s.id).sort(),AREAS.map(a=>a.id).sort());
  for(const area of AREAS){

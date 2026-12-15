@@ -1,3 +1,4 @@
+import {createM02OrdreGuards} from './m02-ordre-guards.js?v=6';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
 import {readMissionQuality} from './mission-quality.js';
@@ -147,6 +148,16 @@ const dockAction=()=>dockReady&&stage===19&&!encounter?.hold&&encounter?.game.en
 const dockFight=()=>dockReady&&(stage===19&&(encounter?.hold||encounter?.game.enemies.length)||stage===20)&&p.z< -82&&p.x>11.8;
 const badgeAction=()=>towerReady&&stage===16&&Math.hypot(p.x-TOWER_BADGE.x,p.z-TOWER_BADGE.z)<1.50;
 const towerAction=()=>transitReady&&stage===13&&p.y<.10&&near(p,TRANSIT_CONSOLE);
+let ordreGuards=null,guardTime=0,guardToastUntil=0,guardToastElement;
+function nearbyGuardPart(){
+ if(stage<15||stage>=21||combatFailed)return null;
+ return ordreGuards?.near(encounter?.game,{x:p.x,z:p.z,elevation:feet()});
+}
+function guardNotice(message){
+ if(!guardToastElement)return;
+ guardToastElement.textContent=message;
+ guardToastElement.hidden=false;guardToastUntil=guardTime+2.7;
+}
 function interact(){
  if(!ready||dialog.open||xr?.reading||(!motion.grounded||grappleAttached(grappleSystem?.game.grapple))&&!combatFailed)return;
  if(combatFailed&&encounter){
@@ -156,6 +167,7 @@ function interact(){
   else if(stage>=15){Object.assign(p,{x:0,z:-78.6,y:0,yaw:0});encounter.towerStart(stage,p);}
   else if(stage>=10){p.x=0;p.z=stage===10?74:50;p.yaw=0;encounter.streetStart(stage,p,patrolCleared);}
   else{p.x=10;p.z=92;p.yaw=Math.PI/2;encounter.reset(stage);}
+  ordreGuards?.reset(stage);
   encounter.restoreKit(checkpointKit,{recover:true});
   save();update();return;
  }
@@ -167,6 +179,8 @@ function interact(){
    update();return;
   }
  }
+ const electronics=nearbyGuardPart();
+ if(electronics&&ordreGuards.collect(electronics.id)){guardNotice('Pièce électronique récupérée');update();return;}
  if(dockAction()&&encounter?.useDock(p)){update();return;}
  if((badgeAction()||vaultReader()||vaultModule())&&encounter){
   const result=encounter.useTower(p);
@@ -234,8 +248,9 @@ function update(){
  $('fire').hidden=!!touchControls?.root||(!official&&(!inFight||!encounter))||combatFailed||stage>=21;
  const clinic=streetReady&&stage===10&&near(p,STREET_CLINIC),terminal=streetReady&&stage===11&&patrolCleared&&near(p,STREET_TERMINAL);
  const battery=radioReady&&stage===4&&near(p,BATTERY),radio=radioReady&&stage>=5&&near(p,RADIO);
- action.hidden=seenIntro&&!(stage>=2&&canRead(p))&&!battery&&!radio&&!crank&&!combatFailed&&!clinic&&!terminal&&!bridgeAction()&&!towerAction()&&!badgeAction()&&!vaultReader()&&!vaultModule()&&!dockAction();
- action.textContent=dockAction()?'Bloquer le convoi':vaultReader()?'Présenter le badge au lecteur':vaultModule()?'Prendre le module de décryptage':badgeAction()?'Prendre le badge du Directoire':bridgeAction()?'Consulter la passerelle':towerAction()?'Ouvrir le sas de la tour':combatFailed?'Reprendre au point de contrôle':crank?'Tourner la manivelle':clinic?'Identifier le poste de soins':terminal?'Consulter le terminal HELIX':!seenIntro?'Écouter le briefing':battery?'Raccorder les batteries':radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
+ const electronics=nearbyGuardPart();
+ action.hidden=!electronics&&seenIntro&&!(stage>=2&&canRead(p))&&!battery&&!radio&&!crank&&!combatFailed&&!clinic&&!terminal&&!bridgeAction()&&!towerAction()&&!badgeAction()&&!vaultReader()&&!vaultModule()&&!dockAction();
+ action.textContent=electronics?'Récupérer la pièce électronique':dockAction()?'Bloquer le convoi':vaultReader()?'Présenter le badge au lecteur':vaultModule()?'Prendre le module de décryptage':badgeAction()?'Prendre le badge du Directoire':bridgeAction()?'Consulter la passerelle':towerAction()?'Ouvrir le sas de la tour':combatFailed?'Reprendre au point de contrôle':crank?'Tourner la manivelle':clinic?'Identifier le poste de soins':terminal?'Consulter le terminal HELIX':!seenIntro?'Écouter le briefing':battery?'Raccorder les batteries':radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
  refreshCombatHud();
 }
 function next(){
@@ -440,6 +455,14 @@ async function boot(){
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),textureLoader=new T.TextureLoader();
  const surfaceLow=profile.artQuality==='low';
+ // Start the compact shared asset alongside the existing preload; no pop-in
+ // once this chapter gives the player control. Isolate a missing optional asset.
+ if(official){
+  ordreGuards=createM02OrdreGuards(T,scene,{low:surfaceLow,hero,storage});
+  guardToastElement=document.createElement('div');guardToastElement.hidden=true;
+  guardToastElement.id='ordre-notice';guardToastElement.setAttribute('role','status');
+  document.body.append(guardToastElement);
+ }
  const routeWarmup={ready:0,total:Object.keys(M02_SCENERY).length,textureFallback:[]};
  const pendingSceneLabels=new Set(Object.values(M02_SCENERY).map(([label])=>label));
  function reportProgress({ready,total,label}){
@@ -537,6 +560,7 @@ async function boot(){
     towerStage(id){const n=({'x-tour':15,'x-badge':16,'x-coffre':17,'x-manifeste':18,'x-quai':19,'x-fin':20})[id];if(n&&stage<21){stage=n;dropBadge();save();update();}}
   }});
   if(official){
+   ordreGuards?.bind(encounter.game,()=>stage,()=>guardTime,guardNotice);
    const carried=captureM02bisKit(standby,hero)??checkpointKit;
    preparation=officialState.prepareM02CampaignCombat(encounter.game,hero,storage,{kit:carried});
    checkpointKit=preparation.kit;
@@ -652,6 +676,7 @@ async function boot(){
   vault:{load:loadVault,isReady:()=>vaultReady},
   dock:{load:loadDock,isReady:()=>dockReady}
  },{limit:surfaceLow?2:3,onProgress:reportProgress});
+ await ordreGuards?.ready;
  syncRouteEdges();
  if(stage>=4)setRadioGate(1);
  if(stage>=7)setMarketGate(1);
@@ -926,6 +951,11 @@ async function boot(){
   if(!blocked&&stage<21){
    const g=hudGame(),inFight=!!encounter?.activeAt(p);
    if(openRangeGame&&(inFight||g!==openRangeGame)){range.clear(openRangeGame);openRangeGame=null;}
+   guardTime+=dt;
+   if(inFight&&ordreGuards&&stage>=15){
+    Object.assign(g.player,{x:p.x,z:p.z,elevation:feet(),yaw:p.yaw,crouched:motion.crouched});
+    ordreGuards.tick(g,stage,dt,guardTime);
+   }
    if(inFight||!official&&encounter){
     g.aimingPrecision=fpsAim;
     try{encounter.update(p,dt,shooting,official?suitAim:targetAim,motion);}finally{g.suit6CentralRay=false;g.suit6Guide=null;}
@@ -944,7 +974,7 @@ async function boot(){
     if(official&&!inFight)events.push(...range.step(g,dt));
     for(const event of events){
      feedback?.event(event,g,event.type==='shot'&&screenView==='fps'&&!xr?.active?fpsView?.rayOrigin(null,event.hand):null);hitFeedback?.hit(event);
-     if(event.type==='shot'&&!event.hostile&&!event.companion)shots++;
+     if(event.type==='shot'&&!event.hostile&&!event.companion){shots++;ordreGuards?.playerShot(guardTime);}
      if(event.type==='impact'&&!event.hostile)impacts++;
      arcFX?.handle(event);nanoFX.handle(event);
      if(event.type.startsWith('projected-shield-'))shieldFX?.handle(event,g);
@@ -955,6 +985,10 @@ async function boot(){
    showRouteGuide(now);
    if(encounter)update();else refreshCombatHud();
   }else{showRouteGuide(now);refreshCombatHud();}
+  if(ordreGuards){
+   ordreGuards.update(guardTime,{x:p.x,y:feet()+1.45,z:p.z},stage,encounter?.game);
+   if(guardToastElement&&guardTime>guardToastUntil)guardToastElement.hidden=true;
+  }
   nanoFX.update(stage<21&&!combatFailed?encounter?.game:null,blocked?0:dt);
   if(xr?.active){xr.update(dt);xr.renderScope();}
   arcFX?.update(encounter?.game,dt);
@@ -984,6 +1018,7 @@ async function boot(){
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
   combatView:()=>({visible:fpsView?.gun.visible,ammo:hudGame()?.ammo[hudGame()?.weaponIndex],aim:fpsView?.aimBlend,shots,impacts,lock:targetLock?.target?.id??null,kit:hudGame()?.suitStats?.level,aimInput:fpsAim,paused:!!pauseDialog?.open}),
   shadows:()=>({grounding:grounding.stats(),projected:shadowCoverage.stats(),maps:shadowWorld.stats()}),
+  guards:()=>ordreGuards?.stats(),
   targets:()=>hudGame()?.enemies.map(e=>({id:e.id,x:e.x,z:e.z,y:e.elevation,hp:e.hp}))||[],
   snapshot:()=>({ready,stage,hero,routeWarmup:{...routeWarmup,textureFallback:[...routeWarmup.textureFallback]},logicalEdges:m02RouteEdges(stage),guidance:routeHintStage===stage?routeHint:null,view:screenView,rig:!!rig,purposePass:{...purposePass},buildingPass:{...buildingPass},sectorPhases:Object.fromEntries(Object.entries(sectorFitout).map(([id,f])=>[id,f.phase])),crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,radioCharge:chargeLights.some(([m])=>m.emissiveIntensity>.5),marketJunction:marketJunction.phase,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
    arcPhase:encounter?.game.arc.phase??'idle',arcShots:encounter?.game.arc.shots??0,arcVisual:arcFX?.stats().shots??0,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),

@@ -1,0 +1,12 @@
+{
+  "author": "Adobe Mixamo",
+  "terms": "https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html",
+  "referenceRevision": "561630539fe2055c117309c3d24c2cfc4d6763d5",
+  "referenceRepository": "https://github.com/webaverse/app",
+  "clips": [
+    {"path":"public/animations/pain_back.fbx","sha256":"738d40cc415138b54eb032ae37169662057fc82b788a18c547b3a9274a4871cf","use":"Impact"},
+    {"path":"public/animations/unused/Standing React Death Backward.fbx","sha256":"2056e0aa1f17f3c4881e98844fb43b5c69f6e71d1bc9aa37d0cdba1b17c5bb0a","use":"Nonlethal back fall where there is enough floor clearance"}
+  ],
+  "assetPolicy": "In-game animation tracks only; no original FBX redistributed. No gameplay death state.",
+  "retarget": "tools/bake_janus_fall.py"
+}

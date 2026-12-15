@@ -126,6 +126,22 @@ function cityGeometry(T, layout, config) {
     block(facade, tower, top - shoulder - .05, shoulder, width * (stepped ? .68 : .91), depth * .82, color, stepped ? -width * .07 : 0);
     block(details, tower, top - .4, 1.15, width * (stepped ? .72 : .95), depth * .87, metal, stepped ? -width * .07 : 0);
     block(details, tower, top + .75, style === 0 ? 3.05 : 1.55, width * .44, depth * .53, metal);
+    if(config.neonAccents&&band<2){
+      // A few fitted modules on the actual exterior face; no transparent glow cards in the sky.
+      const id=Math.floor(tower.phase*100),near=band===0;
+      const color=id%2===0?0xd84899:0xba3b88,faceDepth=depth*.5+.036;
+      if(id%5<2){
+        const y=floor+Math.min(podiumHeight-shoulder-3,Math.max(14,podiumHeight*(id%3===0?.37:.56)));
+        for(const side of [-1,1])block(details,tower,y,near?.39:.49,width*(id%3===0?.73:.51),.112,color,-side*width*.08,side*faceDepth);
+        if(near&&id%7===0)for(const side of [-1,1])block(details,tower,y+.75,.26,.10,depth*.39,0x993170,side*(width*.5+.039),depth*.07);
+      }else if(near&&id%5===3&&podiumHeight>40){
+        const x=width*(stepped?-.07:0),half=width*(stepped?.68:.91)*.5;
+        for(const side of [-1,1]){
+          block(details,tower,top-shoulder*.77,shoulder*.52,.31,.16,color,x+side*(half-.23),side*(depth*.41+.061));
+          block(details,tower,top-shoulder*.23,.26,half*.74,.105,0xc83581,x+side*.11*width,side*(depth*.41+.046));
+        }
+      }
+    }
     if (band < 2) {
       // Roof plant and corner fins make the silhouettes legible without adding draw calls.
       block(details, tower, top + 3.8, 3.3 + style * 1.4, width * .26, depth * .34, metal, width * .13, -depth * .1);

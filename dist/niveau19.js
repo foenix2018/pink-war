@@ -1,3 +1,4 @@
+import {mountCampaignGuards} from './campaign-human-guards.js?v=6';
 import {m19HudGuide} from './m19bis-hud-guide.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
@@ -176,6 +177,10 @@ async function boot(){
    arm();if(!rig){void loadRig();throw Error('Équipement VR en préparation. Réessayez dans un instant.');}return xr.enter();
   },onHome:()=>location.assign('./index.html?screen=chapters')});
  pause.setVisible(false);
+ const ordreHumains=mountCampaignGuards(T,scene,game,{level:19,characterId,stage:()=>!ascentDone?null:!cathedralDone?'archive':'factory',
+  stages:['archive','factory'],low:p.phone||p.artQuality==='low',canAct:()=>ready&&!paused&&!finished&&mode==='walk',
+  notice:(message,seconds)=>{notice=message;noticeUntil=t+seconds;}});
+ await ordreHumains.ready;
  const armor=createArmorFeedback({T,scene,camera,renderer,getGame:()=>game,getModel:()=>rig?.model,getWeapon:()=>gun,
   getLeftController:()=>xr.entries.find(e=>e.source?.handedness==='left'&&e.tracked)?.mount,
   canControl:()=>ready&&!paused&&!finished,low:p.phone||p.artQuality==='low',listener:()=>game.player,
@@ -227,6 +232,7 @@ async function boot(){
  function interact(){
   sound();
   if(paused||mode!=='walk'||game.state!=='playing')return false;
+  if(ordreHumains.collectNearby())return true;
   if(arrive())return true;
   let control=null;
   if(cleared&&!railDone&&railNear(game.player,RAIL_PANEL)&&gate.start()){
@@ -349,7 +355,7 @@ async function boot(){
    const player=game.player,px=player.x,pz=player.z;
    const frontEngaged=recon&&!cleared&&player.z<=-93,assemblerEngaged=cathedralDone&&!factoryDone&&player.x>=139.25;
    const hallEngaged=thresholdDone&&!hallDone&&player.x>=SENTINEL_HALL.start;
-   const engaged=frontEngaged||assemblerEngaged||hallEngaged;
+   const engaged=frontEngaged||assemblerEngaged||hallEngaged||ordreHumains.threatNear();
    combat.tick(game,frontEngaged);factory.step(dt,game,assemblerEngaged);
    sentinel.step(dt,game,hallEngaged&&player.x>=SENTINEL_HALL.reveal);
    sentry.setPhase({active:hallEngaged,neutralized:hallDone});sentry.update(game);

@@ -14,6 +14,10 @@ export function initPrologueRenderer(container){
   'auto',new URLSearchParams(location.search).get('renderer')==='webgl');
  const compact=caps.phone||caps.economy||navigator.maxTouchPoints>1;
  caps.artQuality=compact?'low':'performance';caps.antialias=!compact&&caps.antialias;caps.maxPixels=Math.min(caps.maxPixels,compact?720000:1550000);
+ // The illustration sequence is intentionally paced at a lower rate.
+ // Judge sustained misses against that cadence, not the playable 3D target.
+ caps.frameTargetMs=compact?62:46;
+ caps.frameRecoveryMs=compact?55:38;
  const deinit=()=>{
   clearTimeout(watch);liveCanvas.remove();world?.dispose();world=null;
   try{renderer?.dispose();}catch{}renderer=null;

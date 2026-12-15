@@ -1,3 +1,4 @@
+import {maintainKnownCampaignContact} from './campaign-enemy-context.js';
 import {chapterCovers} from './fps-level-layout.js';
 // COURONNE HELIX — standalone level (cyberpunk setting, sandbox combat in the spirit of the roadmap).
 // Book: W09 « Couronne HELIX » (Tome II §23) at dusk on the heights of Vesper (§34), mission path of M10
@@ -230,15 +231,8 @@ export const ENCOUNTERS = Object.freeze({
 // around where the player roughly is (within `range`), instead of returning to patrol mid-stair. Their own
 // perception still decides when they actually see, shoot or take cover.
 export const PRESSURE_RANGE = 60;
-export function keepPressure(game, ids, { range = PRESSURE_RANGE, spread = 3 } = {}) {
-  const p = game.player; let pressed = 0;
-  for (const e of game.enemies) {
-    if (!ids.includes(e.id) || e.awareness === 'engaged' || Math.hypot(e.x - p.x, e.z - p.z) > range) continue;
-    const a = (e.id * 2.39996) % (Math.PI * 2);
-    Object.assign(e, { awareness: 'search', alertedUntil: game.time + 6, lastKnownX: p.x + Math.cos(a) * spread, lastKnownZ: p.z + Math.sin(a) * spread, lastKnownHeight: p.elevation });
-    pressed++;
-  }
-  return pressed;
+export function keepPressure(game, ids, { range = PRESSURE_RANGE } = {}) {
+ return maintainKnownCampaignContact(game,ids,range);
 }
 export const FLOOR_HEIGHT = Object.freeze({ ground: 0, terrace: HEIGHTS.terrace, parvis: HEIGHTS.parvis, ancrage: HEIGHTS.ancrage });
 

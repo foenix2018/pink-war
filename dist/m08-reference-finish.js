@@ -1,3 +1,7 @@
+import {dockDoorLights} from './m08-dock-doors.js?v=1';
+import {RELAY_HD_DECK,RELAY_HD_LIGHTS} from './m08-relay-hd.js?v=1';
+import {CORE_HD_EMITTERS,planCoreWallCladding} from './m08-centre-hd.js?v=1';
+import {ARCHIVE_HD_LAMPS,rackStatusLights} from './m08-archive-hd.js?v=1';
 // JANUS reference finish. This module owns only visual objects and materials.
 // The directional specular footprints mirror the actual emitters across the
 // floor plane and run without a second full-scene render on either renderer.
@@ -6,26 +10,32 @@ export const JANUS_REFLECT_FIELDS=Object.freeze({
  centre:{x1:-4.7,x2:44.75,z1:-29.75,z2:29.75,max:18},
  archives:{x1:-98,x2:-35.3,z1:-98,z2:-40.1,max:18},
  'couvert-est':{x1:83.95,x2:92.1,z1:-39.0,z2:-1.20,max:15},
- ascenseur:{x1:83.95,x2:92.1,z1:-39.0,z2:-1.20,max:15}
+ ascenseur:{x1:83.95,x2:92.1,z1:-39.0,z2:-1.20,max:15},
+ antenne:{...RELAY_HD_DECK,max:9}
 });
 const COOL=0xd0edf7,FUCHSIA=0xff46b1,ICE=0x75d4f7;
 const emitter=(zone,x,y,z,color,energy,width)=>({zone,x,y,z,color,energy,width});
 export const JANUS_REFERENCE_EMITTERS=Object.freeze([
- ...[12.86,21.43,30,38.57,47.14,55.71].map(x=>emitter('quai',x,5.08,94.82,0xffd5a5,.83,.95)),
- ...[-1,1].flatMap(side=>[[40,78],[64,72]].flatMap(([x,z])=>[-4,-2.8,-1.6,-.4,.8,2,3.2,4.4,5.6,6.8].map((k,i)=>emitter('quai',x+side*1.545,2.0,z+k,FUCHSIA,.56+(i%3)*.10,1.19)))),
- ...[40,64].flatMap((x,i)=>[-.91,.91].map(dx=>emitter('quai',x+dx,1.36,[78,72][i]-7.92,ICE,.88,.62))),
- ...[2.2,4.4,6.8,9.3].flatMap(y=>[[0,-2.16],[-1.95,-.70],[1.95,-.70],[0,2.14]].map(([x,z])=>emitter('centre',20+x,y,z,FUCHSIA,.55,.91))),
- ...[[7.8,6.6,20.45],[25.85,6.6,12.40],[4.4,11,-11],[35,11,-10],[3.6,10,12],[36,9,16]].map(([x,y,z])=>emitter('centre',x,y,z,COOL,.80,1.03)),
- ...[-90,-82,-74,-66,-58,-50].flatMap((x,i)=>[-88,-70].flatMap(z=>[
-   emitter('archives',x-1.19,3.42,z,ICE,.57,.60),
-   emitter('archives',x+1.19,.42,z+5.88,FUCHSIA,.64,.92),
-   ...(i%2===0?[emitter('archives',x+3.8,8.05,z+3.6,COOL,1,.98)]:[])
+ ...dockDoorLights().map(l=>emitter('quai',l.x,l.y,l.z,l.color,.85,.82)),
+ ...[[40,78],[64,72]].flatMap(([x,z])=>[-1,1].flatMap(s=>[
+  emitter('quai',x+s*.929,1.31,z-8.89,0xe6f4ff,.64,.41),
+  emitter('quai',x+s*1.055,.880,z+8.965,0xff463d,.39,.33)
  ])),
- ...[-92,-80,-68,-56].flatMap(z=>[-84,-68,-52].map(x=>emitter('archives',x,7.77,z,COOL,.80,1.08))),
- ...[-36.9,-29.85,-23.2,-19.17,-13.49,-8.32].map(z=>emitter('couvert-est',88,3.62,z,COOL,1,1.37)),
+ ...[2.2,4.4,6.8,9.3].flatMap(y=>[[0,-2.16],[-1.95,-.70],[1.95,-.70],[0,2.14]].map(([x,z])=>emitter('centre',20+x,y,z,FUCHSIA,.55,.91))),
+ ...CORE_HD_EMITTERS.map(({x,y,z})=>emitter('centre',x,y,z,COOL,1.03,1.30)),
+ ...planCoreWallCladding().filter(p=>p.lamp).map(({axis,a,b,fixed})=>emitter('centre',axis==='z'?(a+b)*.5:fixed-.257,.64,axis==='z'?fixed+.257:(a+b)*.5,0xffcb98,.81,.86)),
+ ...[[7.8,6.6,20.45],[25.85,6.6,12.40],[4.4,11,-11],[35,11,-10],[3.6,10,12],[36,9,16]].map(([x,y,z])=>emitter('centre',x,y,z,COOL,.80,1.03)),
+ ...[-90,-82,-74,-66,-58,-50].flatMap((x,i)=>[-88,-70].flatMap((z,j)=>[
+   emitter('archives',x-1.19,3.26,z,ICE,.45,.67),
+   emitter('archives',x+1.19,.42,z+5.88,FUCHSIA,.64,.92),
+   (()=>{const p=rackStatusLights({x,z,hx:1.2,hz:6},2*i+j);return emitter('archives',p.x,p.y,p.z,FUCHSIA,1.05,.82);})()
+ ])),
+ ...ARCHIVE_HD_LAMPS.map(({x,y,z})=>emitter('archives',x,y,z,COOL,1.15,1.36)),
+ ...RELAY_HD_LIGHTS.map((p,i)=>emitter('antenne',p.x,p.y,p.z,p.color,i?.85:.91,.83)),
+ ...[-36.9,-29.85,-23.2,-19.17,-13.49,-8.32].map((z,i)=>emitter('couvert-est',88,3.62,z,COOL,i%2===0?1.32:1.15,.85)),
  ...[-37.19,-30,-22.22,-12.24,-6.27].flatMap((z,i)=>[
-  emitter('couvert-est',i<3?85.02:84.88,1.055,z,FUCHSIA,.71,.64),
-  emitter('couvert-est',i<3?90.98:91.12,1.317,z,0xffd7af,.71,.58)
+  emitter('couvert-est',i<3?85.02:84.88,1.055,z,FUCHSIA,.91,.67),
+  emitter('couvert-est',i<3?90.98:91.12,1.317,z,0xffd7af,.76,.62)
  ])
 ].map(Object.freeze));
 
@@ -43,15 +53,15 @@ export function planJanusSpecular(zone,eye,low,emitters=JANUS_REFERENCE_EMITTERS
  const key=zone==='ascenseur'?'couvert-est':zone,results=[];
  for(const s of emitters){
   if(s.zone!==key)continue;
-  const p=mirrorJanusLight(s,eye);if(!p)continue;
+  const floor=f.floor??.018,p=mirrorJanusLight(s,eye,floor);if(!p)continue;
   const d=Math.hypot(s.x-eye.x,s.z-eye.z),vx=eye.x-p.x,vz=eye.z-p.z,dist=Math.hypot(vx,vz);
   if(d>45||dist<.001)continue;
-  const width=s.width*(.80+Math.min(.38,d*.015)),length=Math.min(f.max,2.65+d*.177+s.y*.30);
+  const width=s.width*(.80+Math.min(.38,d*.015)),length=Math.min(f.max,2.65+d*.177+(s.y-floor+.018)*.30);
   const energy=s.energy*(1-smooth(24,45,d))*(.85+smooth(0,6,dist)*.21)*fadeField(f,p.x,p.z);
   if(energy<=.028)continue;
   const bounds=Math.min(p.x-f.x1,f.x2-p.x,p.z-f.z1,f.z2-p.z);
   const scale=Math.min(1,bounds*1.94/Math.hypot(width,length));
-  results.push({...p,width:width*scale,length:length*scale,yaw:Math.atan2(vx,vz),color:s.color,energy});
+  results.push({...p,y:f.y??.031,width:width*scale,length:length*scale,yaw:Math.atan2(vx,vz),color:s.color,energy});
  }
  const shown=results.sort((a,b)=>b.energy-a.energy).slice(0,low?24:42);
  return shown.map((p,i)=>{
@@ -102,7 +112,7 @@ export function attachJanusSpecular(T,root,low){
   last=zone;lastGain=gain;Object.assign(origin,e);
   const streaks=planJanusSpecular(zone,e,low);
   for(const [i,s] of streaks.entries()){
-   pose.position.set(s.x,.031,s.z);pose.rotation.y=s.yaw;pose.scale.set(s.width,1,s.length);pose.updateMatrix();
+   pose.position.set(s.x,s.y,s.z);pose.rotation.y=s.yaw;pose.scale.set(s.width,1,s.length);pose.updateMatrix();
    mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,color.setHex(s.color).multiplyScalar(s.energy*gain));
   }
   mesh.count=streaks.length;mesh.instanceMatrix.needsUpdate=true;
@@ -116,27 +126,13 @@ export function renderJanusReferenceDetails(T,M,obstacles,{box,piece,cylinder,lo
  const sources=[],cool=(x,y,z,aim,intensity=106,range=13)=>sources.push({x,y,z,aim,intensity,range,angle:.63,color:new T.Color(COOL)});
  for(const o of obstacles){
   if(o.kind==='truck'){
-   const {x,z}=o;trucks++;
-   // Align panel returns, door handles, side skirts and wheel bearings on the Blender vehicle.
-   for(const side of [-1,1]){
-    const f=x+side*1.508;
-    piece(M.refTruckTrim,f,1.116,z+2,.065,.17,13.88);
-    piece(M.refTruckTrim,f,3.94,z+2,.061,.095,13.86);
-    for(const k of [-4.62,-2.11,.41,2.93,5.45,8.70])
-     piece(M.refTruckSeam,f+side*.013,1.34,z+k,.027,2.45,.030);
-    for(const k of [-6.72,-4.40,-3.40,6.20,7.50,8.50])
-     cylinder(M.refTruckTrim,x+side*1.415,.55,z+k,.24,.080,{axis:'x',segments:low?8:12});
-    piece(M.refTruckTrim,x+side*1.311,2.59,z-6.49,.045,.089,1.41);
-    piece(M.refTruckTrim,x+side*.935,1.258,z-7.94,.44,.215,.12);
-    piece(M.coolOpal,x+side*.935,1.323,z-8.011,.347,.091,.022);
-    piece(M.refTruckTrim,x+side*1.505,1.427,z+2.86,.05,.058,.32);
-    piece(M.ledYellow,x+side*1.535,1.439,z+2.86,.019,.036,.23);
+   trucks++;
+   // The lamp lenses, locking bars and wheel hardware live in the Blender model.
+   // Source positions match the two optics, not the old neon body stripe.
+   for(const s of [-1,1]){
+    const x=o.x+s*.929,z=o.z-8.90;
+    cool(x,1.31,z,[x+s*.065,.08,z-6.15],45,11);
    }
-   for(const a of [-.68,.68]){
-    piece(M.refTruckTrim,x+a,1.24,z+9.065,.044,2.47,.07);
-    piece(M.ledRed,x+a*1.77,1.142,z+9.085,.16,.13,.039);
-   }
-   cool(x,1.36,z-7.94,[x,0,z-13.48],48,11);
   }
   if(o.kind==='rack'&&o.look==='archive'){
    racks++;
@@ -160,12 +156,12 @@ export function renderJanusReferenceDetails(T,M,obstacles,{box,piece,cylinder,lo
   cool(x,y-.07,z,[x*.87+2,1.80,z*.86],190,22);ceiling++;
  }
  // The archive front row catches the industrial white light and reads as equipment, not silhouettes.
- for(const z of [-92,-80,-68,-56])for(const x of [-84,-68,-52]){
+ for(const {x,z} of ARCHIVE_HD_LAMPS){
   piece(M.refCeilingMetal,x,7.88,z,2.1,.20,.53);
   piece(M.refTruckTrim,x,7.847,z,2.14,.043,.55);
   piece(M.coolOpal,x,7.826,z,1.87,.024,.242);
   for(const a of [-.72,.72])piece(M.refTruckTrim,x+a,8.08,z,.095,.91,.107);
-  cool(x,7.80,z,[x-.72,1.45,z+.98],140,15);archiveLamps++;
+  cool(x,7.80,z,[x-.20,.15,z+.21],187,17);archiveLamps++;
  }
  // Flush white maintenance lines on the dark window mullions, not more signs.
  for(const x of [0.25,8,16,24,32,40]){

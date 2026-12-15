@@ -1,4 +1,4 @@
-import {installRenderBudget} from './render-budget.js?v=pause-graphismes-1';
+import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
 import {registerPauseGraphics} from './pause-graphics.js?v=1';
 // The wrapper's class is not its backend: WebGPURenderer can fall back to WebGL2.
 export function rendererBackend(renderer){
@@ -26,14 +26,15 @@ export function graphicsProfile(environment={},quality='auto',forceWebGL=false){
   const mobileLow=phone&&(fast||quality==='low');
   // MacBooks share Apple GPU memory with the CPU. Budget the actual drawing buffer, not the CSS viewport.
   const macPixels=({performance:580000,low:660000,auto:720000,balanced:840000})[quality];
-  const detailAdaptive=!headset&&quality==='high'&&(mac||tablet||ios);
+  const detailAdaptive=!headset&&quality==='high';
   const adaptive=detailAdaptive||!headset&&['auto','balanced','low','performance'].includes(quality);
-  const detailPixels=ios?720000:tablet?1120000:1550000;
+  const detailPixels=phone?720000:tablet?1120000:mac?1550000:compatible?1600000:3200000;
   const tabletPixels=({performance:450000,low:510000,auto:610000,balanced:800000})[quality]??1150000;
   return {quality,ios,mac,phone,tablet,headset,compatible,economy,adaptive,detailAdaptive,
-    frameTargetMs:detailAdaptive?(ios?29:27):economy?25:undefined,
-    frameMinimumScale:detailAdaptive?(ios?.71:.70):undefined,preserveFrameEffects:detailAdaptive,
-    gradeSceneSamples:detailAdaptive?2:undefined,
+    frameTargetMs:phone?26:economy?25:24,frameRecoveryMs:phone?21:19,frameRecoveryWindows:6,
+    frameMinimumScale:detailAdaptive?(phone?.71:.70):undefined,
+    preserveFrameEffects:detailAdaptive||['auto','balanced'].includes(quality),
+    gradeSceneSamples:detailAdaptive&&(ios||tablet||mac||compatible)?2:undefined,
     pixelRatioCap:tabletEconomy?1:phone?(quality==='high'?1.15:fast?.82:mobileLow?.90:1):compatible||economy||fast?1:quality==='low'?1:quality==='balanced'?1.4:quality==='high'?2:1.8,
     preferWebGL:forceWebGL||ios||compatible||!environment.gpu,
     antialias:!phone&&!compatible&&!economy&&!fast,shadows:!economy&&!fast&&!mobileLow,

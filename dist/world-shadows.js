@@ -34,6 +34,10 @@ export function createWorldShadows(T,{scene,renderer,light,profile={},direction=
  const geometry=new T.PlaneGeometry(1,1),material=new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.27,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false});
  shadowOverlay(material);
  const contacts=new T.InstancedMesh(geometry,material,64);contacts.name='Ombres de contact mobiles';contacts.frustumCulled=false;contacts.count=0;contacts.visible=shadowsEnabled();contacts.renderOrder=1;scene.add(contacts);
+ // Compare the source transform before composing the matrix, with one
+ // conservative upload range for both WebGL and WebGPU.
+ const contactTransform=new Float64Array(64*4).fill(NaN);
+ let contactUploads=0,contactWrites=0;
  const matrix=new T.Matrix4(),rotation=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2),position=new T.Vector3(),scale=new T.Vector3();
  let lastRevision=null,lastMap=-Infinity,lastFlags=-Infinity,lastEnabled=null,lastFocus={x:Infinity,y:Infinity,z:Infinity},updates=0,managesRenderer=true;
  const stopPreference=watchShadowMode(()=>{
@@ -59,15 +63,28 @@ export function createWorldShadows(T,{scene,renderer,light,profile={},direction=
    for(const source of extraLights)if(source.visible)source.shadow.needsUpdate=true;
    lastMap=time;lastFocus={x,y,z};lastRevision=revision;updates++;
   }
-  lastEnabled=shadowMaps;let count=0;
+  lastEnabled=shadowMaps;let count=0,firstChanged=64,lastChanged=-1;
   if(enabled&&!scene.userData?.softCoverageActive)for(const e of entities){
-   if(count>=64||!Number.isFinite(e.x)||!Number.isFinite(e.z)||Math.hypot(e.x-focus.x,e.z-focus.z)>SHADOW_REACH+2)continue;
+   if(count>=64||!Number.isFinite(e.x)||!Number.isFinite(e.z)||(e.x-focus.x)**2+(e.z-focus.z)**2>(SHADOW_REACH+2)**2)continue;
    const floor=heightAt(e);if(!Number.isFinite(floor)||(e.elevation||0)-floor>=1.8)continue;const height=Math.max(0,(e.elevation||0)-floor),radius=Math.max(.3,Math.min(1.3,e.radius||.45))*(2.1+Math.min(2,height)*.35);
-   position.set(e.x,floor+.022,e.z);scale.set(radius,radius*.82,1);matrix.compose(position,rotation,scale);contacts.setMatrixAt(count++,matrix);
+   const i=count*4;
+   if(e.x!==contactTransform[i]||floor!==contactTransform[i+1]||e.z!==contactTransform[i+2]||radius!==contactTransform[i+3]){
+    contactTransform[i]=e.x;contactTransform[i+1]=floor;contactTransform[i+2]=e.z;contactTransform[i+3]=radius;
+    position.set(e.x,floor+.022,e.z);scale.set(radius,radius*.82,1);matrix.compose(position,rotation,scale);contacts.setMatrixAt(count,matrix);
+    firstChanged=Math.min(firstChanged,count);lastChanged=count;contactWrites++;
+   }
+   count++;
   }
-  contacts.count=count;contacts.instanceMatrix.needsUpdate=true;
+  contacts.count=count;
+  if(lastChanged>=0){
+   const buffer=contacts.instanceMatrix,previous=buffer.updateRanges[0];
+   // More than one update can happen before the next render. Merge the
+   // unconsumed range before replacing it.
+   const start=Math.min(firstChanged*16,previous?.start??Infinity),end=Math.max((lastChanged+1)*16,previous?previous.start+previous.count:0);
+   buffer.clearUpdateRanges();buffer.addUpdateRange(start,end-start);buffer.needsUpdate=true;contactUploads++;
+  }
  }
- return {update,light,contacts,budget,stats:()=>({...budget,enabled:!!lastEnabled,updates,contacts:contacts.count}),dispose(){stopPreference();contacts.removeFromParent();geometry.dispose();material.dispose();texture.dispose();}};
+ return {update,light,contacts,budget,stats:()=>({...budget,enabled:!!lastEnabled,updates,contacts:contacts.count,contactUploads,contactWrites}),dispose(){stopPreference();contacts.removeFromParent();geometry.dispose();material.dispose();texture.dispose();}};
 }
 
 // Baked contact darkening from ground-level collision geometry. No extra light,

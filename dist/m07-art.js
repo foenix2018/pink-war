@@ -1,17 +1,18 @@
+import {syncM07Device} from './m07-render-cost.js?v=1';
 import {attachCascadeRoomObjects} from './m07-room-objects.js?v=portail-2';
 import {attachM07AqueductGallery} from './m07-aqueduct-gallery.js';
 import {createM07CentreJournal} from './m07-centre-journal.js';
 import {createMedicalMemory} from './m07-medical-memory-art.js?v=veille-machines-1';
-import {createM07ForestDepth} from './m07-forest-depth.js?v=aqueduc-sud-2';
+import {createM07ForestDepth} from './m07-forest-depth.js?v=m07-fluidite-1';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createModernSwitch} from './modern-switch.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
-import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, groundHeight, SUN_DIR } from './foret.js?v=m07-aqueduc-sud-26';
+import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, groundHeight, SUN_DIR } from './foret.js?v=m07-fluidite-1';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
-import { INTERACTIONS, OBJECTIVE_STATIONS, M07_CONTROL_MACHINES, midChapterSpaces } from './m07-layout.js?v=aqueduc-sud-2';
+import { INTERACTIONS, OBJECTIVE_STATIONS, M07_CONTROL_MACHINES, midChapterSpaces } from './m07-layout.js?v=m07-fluidite-1';
 
 export function createM07Art(T, scene, { quality = 'normal', webgpu = false, characterId='ghju', onPortalClose = () => {} } = {}) {
   const low = quality === 'low', root = new T.Group(); root.name = 'M07 / forêt des Sources'; scene.add(root);
@@ -67,6 +68,7 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
     }}):createObjectiveStation(T,g,it,{chapter:7,low,local:true});
     devices.set(it.id,{it,g,station,done:false,available:false});
   }
+  for(const d of devices.values())syncM07Device(d);
   // ---------- Portals of ORDRE ----------
   const portals = [];
   function openPortal(x, y, z, { charge = 3.2, hold = 2.2 } = {}) {
@@ -85,11 +87,6 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
       memory.update(t);
       const cam = eye?.isCamera ? eye : null;
       if (cam && player) forestDepth.update(world.update({time:t,dt,camera:cam,player,aspect:aspect()}));
-      const blink = .5 + .5 * Math.sin(t * 5);
-      for (const d of devices.values()) {
-        const doc = !!d.it.log, color = d.done ? 0x3dff8a : doc ? 0xe8f6ff : d.available ? 0xffb35c : 0x3a2a1a;
-        d.station.setState(d.done,d.available||doc);
-      }
       for (let i = portals.length - 1; i >= 0; i--) {
         const p = portals[i]; p.age += dt; const end = p.charge + p.hold, closingAge = p.age >= end ? p.age - end : null;
         if (closingAge !== null && !p.closing) { p.closing = true; onPortalClose(p.group.position); }
@@ -103,8 +100,8 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
     setDoor() {}, setLine() {}, dispose(){world.disposeGeology();world.disposeWaterfall();objects.dispose();},
     playMemory:(id,t)=>memory.play(id,t),restoreMemory:ids=>memory.restore(ids),
     adapt() { learnt.level=1; },
-    markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
-    setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
+    markDone(id, isDone = true) { const d = devices.get(id); if(d){d.done=isDone;syncM07Device(d);} },
+    setAvailable(list) { const set = new Set(list); for(const [id,d] of devices){d.available=set.has(id);syncM07Device(d);} },
     stats() { return {roomObjects:{rooms:objects.rooms,input:objects.input,output:objects.output},eddies:world.fall.foam.stats(),aqueductGallery,serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
   };
 }

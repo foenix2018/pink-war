@@ -86,11 +86,5 @@ export function renderRelayApproach({M,piece,floorRect,low}){
   }
   piece(i?M.ledWhite:M.ledBlue,x-w*.559,6+h-.241,z+.15,.013,.028,.242);
  }
- for(const x of [94.55,94.82]){
-  const z=-84.36;
-  piece(M.graphite,x,6.024,z,.094,.069,5.88);
-  for(const t of [-87.10,-85.38,-83.12,-81.57])piece(M.helixSteel,x,6.023,t,.16,.069,.059);
- }
- for(const z of [-87.22,-87.04])piece(M.agedSteel,92.94,6.018,z,3.55,.094,.087);
  return {beacons:RELAY_RAMP_BEACONS.length*2,cabinets:RELAY_CABINETS.length,serviceLights:RELAY_BASE_LIGHTS.length};
 }

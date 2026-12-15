@@ -45,7 +45,7 @@ test('canopy stops rain and airborne bodies but keeps passage clear both ways, a
 test('lights have practical fixture support and surface hardware does not form trip obstacles',()=>{
  const M=new Proxy({},{get:(_,p)=>p}),pieces=[],floor=[];
  const s=renderJanusLogistics({obstacles:obs,M,box:()=>{},piece:(...v)=>pieces.push(v),floorRect:(...v)=>floor.push(v)});
- assert.deepEqual(s,{arms:12,canopies:1,dockBumpers:14,fixtures:9,dockWallModules:14});
+ assert.deepEqual(s,{arms:12,canopies:1,dockBumpers:0,fixtures:6,dockWallModules:14});
  assert(floor.every(([m,a,b,c,d,y])=>a<b&&c<d&&y<=.022));
  assert(logisticsLights().every(s=>s.aim[1]<s.y&&s.range<=17));
  assert(logisticsLights().every(l=>l.x===12||pieces.some(([m,x,y,z])=>(m==='warmOpal'||m==='coolOpal')&&Math.hypot(l.x-x,l.y-y,l.z-z)<.15)));

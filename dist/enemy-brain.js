@@ -33,7 +33,7 @@ function radio(e,{allies=[],threat,time,seen}){
   if(a===e||a.hp<=0||distance(a,e)>16||Math.abs((a.elevation||0)-(e.elevation||0))>1.1)continue;
   if(a.awareness==='engaged')continue;
   a.awareness='search';a.lastKnownX=threat.x;a.lastKnownZ=threat.z;
-  a.lastKnownHeight=threat.y-1.25;a.lastHeardAt=time;
+  a.lastKnownHeight=threat.floor??threat.y-1.25;a.lastHeardAt=time;
   a.alertedUntil=Math.max(a.alertedUntil||0,time+6);
  }
  return true;
@@ -42,7 +42,7 @@ export function individualCombatOrder(e,ctx){
  const profile=personalities[e.form];
  if(!profile||e.awareness==='patrol'||!Number.isFinite(ctx.threat?.x)||!Number.isFinite(ctx.threat?.z))return null;
  const {time,threat,seen,obstacles=[],segmentBox}=ctx;
- if(Math.abs((e.elevation||0)-(threat.y-1.25))>1)return null;
+ if(Math.abs((e.elevation||0)-(threat.floor??threat.y-1.25))>1)return null;
  const original=e.maxHp||e.hp||1;
  const threshold=profile.retreat+(e.id%5-2)*.018;
  if(e.hp/original>threshold)return null;

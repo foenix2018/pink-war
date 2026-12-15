@@ -11,7 +11,7 @@ test('Performance on Retina Mac renders fewer pixels than Auto with expensive pa
  assert.ok(size(performance)<size(low)&&size(low)<=size(auto)&&size(auto)<size(high));
  assert.equal(performance.maxPixels,580000);assert.equal(performance.economy,true);
  assert.equal(performance.shadows,false);assert.equal(performance.antialias,false);assert.equal(performance.artQuality,'low');assert.equal(performance.adaptive,true);
- assert.equal(performance.preferWebGL,false);assert.equal(high.shadows,true);assert.equal(high.maxPixels,3200000);
+ assert.equal(performance.preferWebGL,false);assert.equal(high.shadows,true);assert.equal(high.maxPixels,1550000);
 });
 test('iPhone Economy and Performance cap only the canvas and preserve the iOS backend',()=>{
  const [f,l,a,h]=['performance','low','auto','high'].map(q=>graphicsProfile(phone,q));

@@ -1,4 +1,4 @@
-import {chooseTacticalCover,coverEyeHeight,coverProgress} from './tactical-enemies.js';
+import {chooseTacticalCover,coverStillBlocks,robotFullyCovered,coverProgress} from './tactical-enemies.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const eye=e=>({x:e.x,y:(e.elevation||0)+1.25,z:e.z});
 
@@ -8,7 +8,7 @@ export function squadOrder(e,ctx){
  const {time,threat,seen,obstacles,allies,segmentBox}=ctx;
  if(['synth','probe'].includes(e.form))return null;
  const t=e.tactics||={state:'advance',nextPlan:0,until:0,shots:0,cover:null};
- if(e.awareness==='patrol'||!Number.isFinite(threat?.x)||!Number.isFinite(threat?.z)||Math.abs((e.elevation||0)-(threat.y-1.25))>.7){t.cover=null;t.flank=null;t.state='advance';return null;}
+ if(e.awareness==='patrol'||!Number.isFinite(threat?.x)||!Number.isFinite(threat?.z)||Math.abs((e.elevation||0)-(threat.floor??threat.y-1.25))>.7){t.cover=null;t.flank=null;t.state='advance';return null;}
  const range=distance(e,threat),underFire=(e.suppressedUntil||0)>time;
  if(range<=6)t.cover=null;
  if(t.cover&&!['relocate','cover','peek','return'].includes(t.state))t.cover=null;
@@ -17,8 +17,8 @@ export function squadOrder(e,ctx){
   if(ally){const n=distance(ally,threat)||1,p={x:ally.x+(threat.x-ally.x)/n*2.4,z:ally.z+(threat.z-ally.z)/n*2.4};
    if(free(p,e,obstacles)){t.cover=null;t.state='guard';return {point:p,stopDistance:.7,canFire:true,state:'guard',speedScale:.8};}}
  }
- if(e.ranged&&e.form!=='brute'&&range>6){
-  if(t.cover&&segmentBox({...t.cover.hidden,y:coverEyeHeight(e,t.cover)},threat,t.cover.wall)===null){t.cover=null;t.nextPlan=time+.35;}
+ if((e.ranged||underFire||t.cover)&&(!['brute','se04'].includes(e.form)||underFire||t.cover)&&range>6){
+  if(t.cover&&!coverStillBlocks(e,t.cover,threat,time)){t.cover=null;t.nextPlan=time+.35;}
   if(!t.cover&&time>=t.nextPlan&&(seen||underFire)){
    t.nextPlan=time+2.2;t.cover=chooseTacticalCover(e,threat,obstacles,allies,segmentBox,time);
    if(t.cover){t.state='relocate';t.until=time+8;}
@@ -26,12 +26,12 @@ export function squadOrder(e,ctx){
   if(t.cover){
    if(!coverProgress(e,time))return null;
    if(t.state==='relocate'||t.state==='return'){
-    if(distance(e,t.cover.hidden)<.5){t.state='cover';t.until=time+.8+(e.id%3)*.25;}
+    if(distance(e,t.cover.hidden)<.12&&robotFullyCovered(e,e,t.cover,threat)){t.state='cover';t.until=time+.8+(e.id%3)*.25;}
     else if(time>t.until){t.cover=null;t.nextPlan=time+3;t.state='advance';return null;}
    }else if(t.state==='cover'&&time>=t.until&&!underFire){t.state='peek';t.until=time+2.8;t.shots=0;}
    else if(t.state==='peek'&&(underFire||t.shots>=2||time>=t.until)){t.state='return';t.until=time+4;}
    const point=t.state==='peek'?t.cover.peek:t.cover.hidden;
-   return {point,stopDistance:.28,canFire:t.state==='peek'&&seen&&distance(e,point)<.7,state:t.state,speedScale:underFire?1.12:1,
+   return {point,stopDistance:t.state==='peek'?.24:.078,canFire:t.state==='peek'&&seen&&distance(e,point)<.7,state:t.state,speedScale:underFire?1.12:1,
     crouched:!!t.cover.crouch&&t.state!=='peek',crouchAmount:t.state==='peek'?0:t.cover.crouchAmount};
   }
  }
@@ -69,7 +69,7 @@ export function relayVisualContact(e,{time,seen,threat,allies,obstacles,segmentB
  for(const ally of allies){
   if(ally===e||ally.awareness==='engaged'||distance(e,ally)>18||Math.abs((e.elevation||0)-(ally.elevation||0))>1)continue;
   if(obstacles.some(b=>segmentBox(eye(e),eye(ally),b)!==null))continue;
-  ally.lastKnownX=threat.x;ally.lastKnownZ=threat.z;ally.lastKnownHeight=threat.y-1.25;
+  ally.lastKnownX=threat.x;ally.lastKnownZ=threat.z;ally.lastKnownHeight=threat.floor??threat.y-1.25;
   ally.awareness='search';ally.lastHeardAt=time;ally.alertedUntil=Math.max(ally.alertedUntil||0,time+4);
  }
 }

@@ -1,3 +1,4 @@
+import {cutQuayChannels} from './m08-quay-apron.js?v=1';
 import {cutJanusRect} from './m08-junctions.js';
 
 const R=(x1,x2,z1,z2)=>({x1,x2,z1,z2});
@@ -58,13 +59,13 @@ export function planJanusLogistics(a,regions,obstacles=[]){
   for(const [i,r] of routes.entries())panels.push(...pours(r,4.8,8.8,'loadingConcrete',i+6,.026).map(x=>({...x,finish:x.finish*r.finish})));
   panels.push(...pours(a,11.28,12.41,'quayConcretePass',12,.030).flatMap(r=>cut([r],masks).map(c=>({...r,...c}))));
  }
- return keep(panels,regions);
+ const trimmed=keep(panels,regions);
+ return a.id==='quai'?cutQuayChannels(trimmed):trimmed;
 }
 
 export function logisticsLights(){
  return [
   ...[-3.68,-6.32].map(x=>({x,y:5.025,z:83,aim:[x+(x<-5?-1.5:1.75),0,83],angle:.72,color:0xd9d3bb,intensity:146,range:17})),
-  ...[14.15,31.25,48.38].map(x=>({x,y:5.04,z:94.11,aim:[x,.45,89.48],angle:.65,color:0xffd0a1,intensity:155,range:16})),
   {x:12,y:2.52,z:61.74,aim:[12,0,57.3],angle:.70,color:0xf0d1a2,intensity:61,range:10},
   ...[23.61,59.47].flatMap(z=>[-66,-50].map(x=>({x,y:6.14,z,aim:[x,.58,z+2.7],angle:.63,color:0xdbeaf2,intensity:152,range:15})))
  ];
@@ -143,22 +144,9 @@ export function renderJanusLogistics({obstacles,M,piece,box,floorRect,low}){
   for(const a of [-.31,.31])for(const b of [-.31,.31])piece(M.steel,x+a,.175,41.5+b,.085,.064,.076);
   piece(M.bayLiner,x,.271,41.5,.62,.48,.62);
  }
- // Real hood fixtures and bumper backing on the existing dock face.
- for(const x of [14.15,31.25,48.38]){
-  piece(M.steel,x,5.052,94.51,1.13,.14,.27);
-  piece(M.graphite,x,5.018,94.24,.94,.18,.48);
-  piece(M.warmOpal,x,5.005,94.13,.78,.021,.23);
- }
- for(const x of [4.29,12.86,21.43,30,38.57,47.14,55.71]){
-  for(const s of [-1,1]){
-   piece(M.agedSteel,x+s*1.28,.72,94.565,.38,.55,.13); // backing sits on the existing vertical face
-   piece(M.graphite,x+s*1.28,.75,94.478,.28,.47,.12);
-   for(const y of [.80,1.11])piece(M.steel,x+s*1.28,y,94.411,.075,.05,.025);
-  }
- }
  // Seven recessed wheel stops painted onto the quay, not physical obstacles.
  for(const [i,x] of [4.29,12.86,21.43,30,38.57,47.14,55.71].entries()){
   for(const s of [-1,1])floorRect(M.routeAmber,x+s*1.42-.036,x+s*1.42+.036,92.03-(i%2)*.23,94.21,.021);
  }
- return {arms:arm.length,canopies:1,dockBumpers:14,fixtures:9,dockWallModules:14};
+ return {arms:arm.length,canopies:1,dockBumpers:0,fixtures:6,dockWallModules:14};
 }

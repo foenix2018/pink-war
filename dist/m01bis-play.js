@@ -1,3 +1,5 @@
+import {mountCampaignGuards} from './campaign-human-guards.js?v=6';
+import {M01_ORDRE_STAGE,M01_ORDRE_STATIONS} from './m01-ordre-post.js?v=1';
 import {createHeldCross,DESKTOP_BUTTONS,normalizeDesktopGamepad,desktopActionPressed} from './desktop-input.js';
 import {routeControllerEdges} from './controller-journal.js';
 import {xrTravelSpeed} from './xr-stick-motion.js';
@@ -93,7 +95,18 @@ const fieldControls={
 const fieldControl=()=>fieldControls[stage]&&!armedFields.has(stage)?fieldControls[stage]:null;
 const controlNear=o=>Math.hypot(player.x-o.at[0],player.z-o.at[1])<1.38;
 const controlModels=new Map();
-let fieldBattle=null,fieldBattleStage=null,fieldTask=null,fieldBroken=false,carried=null;
+let fieldBattle=null,fieldBattleStage=null,fieldTask=null,fieldBroken=false,carried=null,ordreField=null,ordreLow=false;
+let ordreNoticeTimer=0,ordreStatusBase=null;
+function ordreFieldNotice(message,seconds=2){
+ const elt=$('status');
+ if(!ordreNoticeTimer)ordreStatusBase=elt.textContent;
+ clearTimeout(ordreNoticeTimer);elt.textContent=message;
+ ordreNoticeTimer=setTimeout(()=>{if(elt.textContent===message)elt.textContent=ordreStatusBase;ordreNoticeTimer=0;},seconds*1000);
+}
+function clearOrdreField(){
+ ordreField?.dispose();ordreField=null;
+}
+const isOrdreField=()=>!!ordreField&&stage===M01_ORDRE_STAGE&&fieldBattleStage===stage;
 const padSprint=createM01PadSprint(),padButtons=new Set();
 let padMoving={x:0,z:0,runBlend:0},padFiring=false,padBoost=false,padAim=false;
 let getCerbereAsset=null;
@@ -108,13 +121,18 @@ async function enterField(){
  if(!spec||fieldControl()||clearedFields.has(n)||fieldTask||fieldBroken||fieldBattleStage===n)return;
  if(n===CERBERE_STAGE&&(!greenhouseReady||!cerbereBegins(player)||!getCerbereAsset))return;
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
- if(fieldBattle){fieldBattle.reset();fieldBattle=null;}
+ if(fieldBattle){clearOrdreField();fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
  fieldTask=Promise.all([import('./m01bis-defense-play.js?v=butin-n1-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
   if(stage!==n||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
   const options={T,hero,scene,official,bossAsset,feedback,onNanoDrop:missionNanoDrop,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
   fieldBattle.start();restoreKit(fieldBattle.game,carried);
+  if(official&&n===M01_ORDRE_STAGE){
+   ordreField=mountCampaignGuards(T,scene,fieldBattle.game,{level:1,characterId:hero,stage:()=>stage,stations:M01_ORDRE_STATIONS,low:ordreLow,wrapStep:false,
+    canAct:()=>isOrdreField()&&!defenseFailed&&!screenPaused&&!xrPaused&&!xr?.reading&&!$('journal').open&&!chapterHud?.isOpen,
+    notice:ordreFieldNotice});
+  }
  }).catch(error=>{fieldBroken=true;console.error('Patrouille indisponible',error);$('status').textContent='Patrouille indisponible. Recharge la page.';}).finally(()=>{fieldTask=null;});
 }
 let gestureAudio=null,feedback=null;
@@ -198,7 +216,7 @@ function loadArchiveDefense(){
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
 }
 const fightRuntime=()=>fieldBattleStage===stage?fieldBattle:stage>=ARCHIVE_COPY_STAGE&&stage<=23?archiveDefense:defense;
-const activeFight=()=>{const battle=fightRuntime();return !defenseFailed&&!!battle&&(battle.running||battle.game.enemies.length>0)&&((stage>=5&&stage<=6)||(stage===22||stage===23)||gateField());};
+const activeFight=()=>{const battle=fightRuntime();return !defenseFailed&&!!battle&&(isOrdreField()||(battle.running||battle.game.enemies.length>0)&&((stage>=5&&stage<=6)||(stage===22||stage===23)||gateField()));};
 // The same engine inventory backs the HUD between fights; the 3P/VR rig is not needed to read it.
 function idleGame(){
  if(!hudIdle){hudIdle=new ArenaGame([],Math.random,null,hero);hudIdle.configureWeaponAccess({mode:'campaign',level:1});
@@ -282,7 +300,7 @@ function interact(){
     Object.assign(player,CERBERE_CHECKPOINT);void enterField();save();ui();return true;
    }
    if(fieldBattleStage===stage&&FIELD_SECTORS[stage]){
-    fieldBattle?.reset();fieldBattle=null;fieldBattleStage=null;if(carried)carried={...carried,health:100};
+    clearOrdreField();fieldBattle?.reset();fieldBattle=null;fieldBattleStage=null;if(carried)carried={...carried,health:100};
     const [x,z]=FIELD_SECTORS[stage].start;Object.assign(player,{x,z,yaw:0,pitch:0});
     void enterField();save();ui();return true;
    }
@@ -295,6 +313,7 @@ function interact(){
    else Object.assign(player,{x:1.02,z:-34.5,yaw:0,pitch:0});
    save();ui();return true;
   }
+  if(isOrdreField()&&ordreField.collectNearby())return true;
   if(stage===5&&!groupeComplete){
    const o=OPENING[5];
    if(defense?.running||startingGroupe||Math.hypot(player.x-o.at[0],player.z-o.at[1])>=o.radius)return false;
@@ -657,6 +676,7 @@ async function boot(){
  const xrModule=navigator.xr?await import('./mission-xr.js'):null;
  const immersive=!!xrModule&&await xrModule.immersiveRendererPreferred();
  const profile=vesperGraphicsProfile(environment,readMissionQuality(query,undefined,/Win/i.test(navigator.platform)&&navigator.maxTouchPoints>1?'auto':'low'),{renderer:query.get('renderer'),immersive});
+ ordreLow=profile.artQuality==='low'||profile.phone;
  // The same photographed dawn appears through openings and in brushed metal.
  const imageLoader=new T.TextureLoader();
  const images={loadAsync:url=>m01LoadDeadline(()=>imageLoader.loadAsync(url),{ms:7000,label:url,disposeLate:tex=>tex.dispose()})};
@@ -1116,6 +1136,7 @@ async function boot(){
    for(const [n,p] of controlModels)if(n!==stage)p.g.visible=false;
    showFieldPanel(stage);
    if(gateField())void enterField();
+   if(ordreField&&!isOrdreField())clearOrdreField();
    if(fieldBattle&&stage!==fieldBattleStage&&(fieldBattle.game.enemies.length||fieldBattle.game.bullets.length))fieldBattle.reset();
    if(stage===4&&!defenseTask&&!defenseLoadProblem)void loadDefense();
    if(stage===5&&!groupeComplete&&!defenseFailed&&!defenseLoadProblem&&!defense?.running&&!startingGroupe)startGroupe();
@@ -1197,9 +1218,24 @@ async function boot(){
     if(combat){
      if(hudIdle?.bullets.length)range.clear(hudIdle);
      g.player.crouched=player.crouched;
-     try{fightRuntime().update(player,dt,rigFiring,()=>{
-      const ray=aim();ray.direction=suitLock.resolveShot(g,ray.origin,ray.direction);return ray;
-     },Math.min(.20,elapsed));}finally{g.suit6CentralRay=false;g.suit6Guide=null;}
+     const battle=fightRuntime(),guardBattle=isOrdreField();
+     const targetedAim=()=>{const ray=aim();ray.direction=suitLock.resolveShot(g,ray.origin,ray.direction);return ray;};
+     try{
+      if(guardBattle){
+       Object.assign(g.player,{x:player.x,z:player.z,yaw:player.yaw,elevation:floorY()+player.jumpY,grounded:!player.jumpY});
+       ordreField.beforeStep(dt);
+      }
+      if(guardBattle&&!battle.running&&!g.enemies.length){
+       // The optional guard does not set the field's completion condition.
+       // Sustain projectiles and interaction while the player stays in this
+       // sector, without restarting its authored robot wave.
+       const ray=targetedAim();g.trigger(rigFiring,dt,ray.origin,ray.direction);
+       ArenaGame.prototype.step.call(g,dt,{yaw:player.yaw});
+       if(g.state==='over'){defenseFailed=true;firing=false;ui();}
+       else if(rigFiring||g.player.hp!==carried?.health){carried=exposedKit(g);saveQueue.queue();}
+      }else battle.update(player,dt,rigFiring,targetedAim,Math.min(.20,elapsed));
+      if(guardBattle)ordreField.afterStep();
+     }finally{g.suit6CentralRay=false;g.suit6Guide=null;}
      shotFeedback(g.drainEvents(),g,aiming);
     }else{
      g.player.elevation=floorY()+player.jumpY;
@@ -1242,7 +1278,7 @@ async function boot(){
   boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},
   snapshot:()=>({ready,backend,stage,hero,nanoLoot:missionNano.stats(),view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,defenseReady:!!defense,archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
   move(x,z){if(stage>=28)return [player.x,player.z];walkInStation(x,z,space());const next=gateField()?stage:stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
-  interact, defense:()=>fightRuntime(), capture(eye,target,{edges=true}={}){
+  interact, defense:()=>fightRuntime(), ordre:()=>ordreField?.stats(), capture(eye,target,{edges=true}={}){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
    sectorLighting(eye[2],eye[0],target[2]>eye[2],target[0]<eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2,eye[0]>110&&eye[2]>-65.34);camera.position.set(...eye);camera.lookAt(...target);const groups=[];if(!edges)scene.traverse(o=>{if(o.name.startsWith('Limites construites /')&&o.visible){o.visible=false;groups.push(o);}});
    try{if(greenhouseModel?.visible)greenhouseSun?.update(camera);renderer.render(scene,camera);return canvas.toDataURL('image/png');}finally{for(const o of groups)o.visible=true;}

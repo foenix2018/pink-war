@@ -1,8 +1,10 @@
+import {attachCoreDischarge} from './m08-core-discharge.js?v=1';
 import {fetchPinkBinary} from './pink-binary-payload.js';
 
 export const JANUS_CORE_ASSET_BYTES=1589852; // measured from the GLB export
 export function attachJanusInterconnectionCore(T,parent,o,{low=false,materials:M,fetchImpl=globalThis.fetch}={}){
  const group=new T.Group();group.name='JANUS / cœur d’interconnexion';group.position.set(o.x,o.y??0,o.z);parent.add(group);
+ const discharge=attachCoreDischarge(T,group,{compact:low});
  const fallback=new T.Group();group.add(fallback);
  const assets=new Set(),pulse=[],badges=[];
  const lamp=new T.PointLight(0xff36a9,106,17.0,1.65);lamp.position.set(0,5.48,0);group.add(lamp);
@@ -43,18 +45,25 @@ export function attachJanusInterconnectionCore(T,parent,o,{low=false,materials:M
    assets.add(n.geometry);assets.add(n.material);
    if(n.material.name==='JANUS Pulse')pulse.push(n.material);
    if(n.material.name==='JANUS Status')badges.push(n.material);
+   if(M.coreHDRadiance&&/Inox|Tôle|Cuivre/.test(n.material.name)){
+    n.material.envMap=M.coreHDRadiance;n.material.envMapIntensity=.66;
+    n.material.roughness=Math.min(.52,n.material.roughness);
+    n.material.needsUpdate=true;
+   }
    n.castShadow=!low;n.receiveShadow=true;
    stat.triangles+=(n.geometry.index?.count??n.geometry.attributes.position.count)/3;
    stat.materials++;
   });
   if(!stopped){dropFallback();group.add(scene);stat.loaded=true;stat.fallback=false;}
  })().catch(error=>{if(!stopped)console.warn('JANUS / cœur détaillé indisponible :', error);});
- return {ready,stats:()=>({...stat}),update(t){
+ return {ready,stats:()=>({...stat,discharge:discharge.stats()}),update(t,eye){
+  const p=eye?.position??eye;
+  discharge.update(t,stat.loaded&&p&&Math.hypot(p.x-o.x,p.z-o.z)<27);
   const swell=.5+.5*Math.sin(t*1.41);
-  lamp.intensity=(low?90:108)+swell*(low?17:24);
+  lamp.intensity=(low?99:128)+swell*(low?20:30);
   for(const m of pulse)m.emissiveIntensity=(low?1.66:1.88)+swell*.47;
   for(const m of badges)m.emissiveIntensity=.58+.18*Math.sin(t*2+.7);
  },dispose(){
-  if(stopped)return;stopped=true;group.removeFromParent();dropFallback();assets.forEach(x=>x.dispose());assets.clear();
+  if(stopped)return;stopped=true;discharge.dispose();group.removeFromParent();dropFallback();assets.forEach(x=>x.dispose());assets.clear();
  }};
 }

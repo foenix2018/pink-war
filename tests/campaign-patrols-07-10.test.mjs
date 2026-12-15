@@ -43,14 +43,18 @@ test('07: trackside scouts stay on the forest ground and leave before the ford',
  m.restoreCheckpoint();assert.equal(patrols(g).length,2);
  go(-35,14);assert.equal(m.stageId,'gue');assert.equal(patrols(g).length,0);
 });
-test('08: two dock sentries remain separate from the badge encounter',()=>{
+test('08: quay and tower sentries remain optional and separate from badge defenders',()=>{
  const g=new ArenaGame(C8.buildCollisions(),()=>.5,C8.createTraversal(),'lylu');
  const m=createM08Mission({game:g,characterId:'lylu'});m.start();
  validate(g,C8,'quai',patrols(g),['listener','stalker']);
  moved(g,patrols(g)[0]);
  Object.assign(g.player,{x:20,z:70,elevation:g.surfaceHeight(20,70)});m.update();
- assert.equal(m.stageId,'quai');assert.equal(m.alive('quai'),6);
- m.restoreCheckpoint();assert.equal(patrols(g).length,2);assert.equal(m.alive('quai'),6);
+ assert.equal(m.stageId,'quai');assert.equal(m.alive('quai'),4);
+ m.restoreCheckpoint();assert.equal(patrols(g).length,4);assert.equal(m.alive('quai'),4);
+ assert.equal(m.alive('rondesQuai'),2);assert.equal(m.alive('rondesTours'),2);
+ for(const e of patrols(g).filter(e=>e.mission==='rondesTours')){
+   assert.ok(e.patrolRoute.points.every(([x,z])=>C8.areaAt(x,z)==='quai'));
+ }
  const i=C8.INTERACTIONS.find(i=>i.id==='badge');g.enemies=patrols(g);Object.assign(g.player,{x:i.x,z:i.z,elevation:i.y});
  assert.ok(m.interact());assert.equal(m.stageId,'ateliers');assert.equal(patrols(g).length,0);
 });

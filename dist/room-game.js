@@ -131,9 +131,9 @@ export class RoomGame extends ArenaGame {
     for(const e of this.enemies){
       const eye=enemySightPoint(e),seen=!this.blocked(eye,this.head),distance=Math.hypot(this.head.x-e.x,this.head.z-e.z),remembered=e.alertedUntil>this.time||remembersCoverContact(e,this.time);
       e.awareness=seen?'engaged':remembered?'search':'patrol';
-      if(seen){e.lastKnownX=this.head.x;e.lastKnownZ=this.head.z;e.lastKnownHeight=this.player.elevation;e.lastSeenAt=this.time;e.alertedUntil=this.time+10;}
+      if(seen){e.lastKnownX=this.head.x;e.lastKnownZ=this.head.z;e.lastKnownHeight=this.player.elevation;e.lastKnownEyeY=this.head.y;e.lastSeenAt=this.time;e.alertedUntil=this.time+10;}
       let target=seen?this.head:remembered?{x:e.lastKnownX,z:e.lastKnownZ}:null;
-      const tacticContext={time:this.time,seen,threat:{x:e.lastKnownX,y:(e.lastKnownHeight||0)+1.25,z:e.lastKnownZ},obstacles:coverBoxes,allies:this.enemies,hazards:this.companionHazards,segmentBox};
+      const tacticContext={time:this.time,seen,threat:{x:e.lastKnownX,y:e.lastKnownEyeY??((e.lastKnownHeight||0)+1.55),floor:e.lastKnownHeight||0,z:e.lastKnownZ},obstacles:coverBoxes,allies:this.enemies,hazards:this.companionHazards,segmentBox};
       relayVisualContact(e,tacticContext);const order=grenadeAvoidance(e,tacticContext)||tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext);e.combatPose=order?.state||'advance';
       e.coverCrouch=(e.coverCrouch||0)+((order?.crouchAmount??Number(!!order?.crouched))-(e.coverCrouch||0))*(1-Math.exp(-dt*12));
       if(order)target={...order.point,y:e.groundY};

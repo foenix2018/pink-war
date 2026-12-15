@@ -17,14 +17,14 @@ test('JANUS weathered bays stay on solid spans, and drains stay flush on exterio
  }
  for(const [x,z] of JANUS_TRENCH_DRAINS) assert.ok(AREAS.some(a=>!a.roof&&x>a.x1+1.35&&x<a.x2-1.35&&z>a.z1+.21&&z<a.z2-.21));
 });
-test('JANUS groups by existing wall materials plus three silhouette materials',()=>{
+test('JANUS groups walls, far silhouettes and the quay viaduct by material',()=>{
  const M=new Proxy({},{get:(_,key)=>key});
  for(const low of [true,false]){
   const used=new Set();let operations=0;
   const draw=(m,...v)=>{used.add(m);operations++;assert.ok(!v.includes(undefined))};
   const data=paintJanusDepth({low,obstacles:walls,M,box:draw,quad:draw,piece:draw,floorRect:draw});
   assert.equal(operations,data.elements);assert.ok(data.wallBays>=55);
-  assert.ok(used.size<=11);assert.ok(data.fixtures>15);
+  assert.ok(used.size<=15);assert.equal(data.frames,2);assert.equal(data.viaduct.piers,9);assert.ok(data.fixtures>15);
  }
 });
 test('JANUS photo sky is small and preserves the existing sky on network failure',async()=>{

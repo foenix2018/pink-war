@@ -1,3 +1,4 @@
+import {maintainKnownCampaignContact} from './campaign-enemy-context.js';
 import {CERBERE_ARENA as C} from './m05-cerbere-arena.js?v=m05-arena-2';
 import {attachM05PropShots} from './mid-campaign-cover-shapes.js';
 import {M05_P9_DESK} from './m05-p9-console.js';
@@ -344,15 +345,8 @@ export function roomAt(x, z) { return ROOMS.find(r => x >= r.x1 && x <= r.x2 && 
 // Encounter pressure, as in the Couronne HELIX: machines of the active groups that lost the player search
 // around where he roughly is, within the same room or its neighbours.
 export const PRESSURE_RANGE = 45;
-export function keepPressure(game, ids, { range = PRESSURE_RANGE, spread = 2.5 } = {}) {
-  const p = game.player; let pressed = 0;
-  for (const e of game.enemies) {
-    if (!ids.includes(e.id) || e.awareness === 'engaged' || Math.hypot(e.x - p.x, e.z - p.z) > range) continue;
-    const a = (e.id * 2.39996) % (Math.PI * 2);
-    Object.assign(e, { awareness: 'search', alertedUntil: game.time + 6, lastKnownX: p.x + Math.cos(a) * spread, lastKnownZ: p.z + Math.sin(a) * spread, lastKnownHeight: p.elevation });
-    pressed++;
-  }
-  return pressed;
+export function keepPressure(game, ids, { range = PRESSURE_RANGE } = {}) {
+ return maintainKnownCampaignContact(game,ids,range);
 }
 
 let midSpacesCache=null;

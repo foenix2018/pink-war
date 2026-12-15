@@ -20,7 +20,7 @@ import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // (relief, plancher de la grotte, gué), les collisions (falaise, parois de la grotte, ruines, bâtiments, troncs et
 // rochers du parcours), les rencontres d'ORDRE (d'après le budget de m07-story.js), les étapes, les interactions.
 // Mètres ; yaw comme sur les autres pages three.js (0 regarde vers −z).
-import { terrainHeight, groundHeight, forestFordHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=m07-aqueduc-sud-26';
+import { terrainHeight, groundHeight, forestFordHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=m07-fluidite-1';
 
 export const LEVEL_ID = 'memoires-locales';
 export const START = Object.freeze({ x: -84, z: 94, yaw: 0 });
@@ -147,8 +147,8 @@ const unit = (form, x, z, extra = {}) => { const p = freeSpot(x, z, form==='se04
 const patrolUnit=(form,points,range)=>Object.freeze({form,x:points[0][0],z:points[0][1],patrolRoute:authoredRound(points,range)});
 export const ENCOUNTERS = Object.freeze({
   rondesSousBois:{wave:3,units:[
-    patrolUnit('stalker',[[-77,63],[-74.5,63],[-74.5,66.5],[-77,66.5]],15),
-    patrolUnit('scuttler',[[-53,59],[-50.5,59],[-50.5,62.5],[-53,62.5]],12)
+    patrolUnit('stalker',[[-75.61,62.43],[-72.91,62.43],[-72.91,65.53],[-75.61,65.53]],15),
+    patrolUnit('scuttler',[[-53,59],[-50.3,59],[-50.3,62.1],[-53,62.1]],12)
   ]},
   sousbois: { wave: 3, units: [unit('probe', -72, 40), unit('stalker', -60, 30), unit('scuttler', -66, 20), unit('probe', -50, 10), unit('stalker', -76, 26), unit('scuttler', -56, 22)] },
   gue: { wave: 4, units: [unit('stalker', -6, 14), unit('bulwark', -4, 2), unit('probe', -10, -4)] },
