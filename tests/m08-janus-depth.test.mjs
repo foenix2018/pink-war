@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {AREAS,DOORS,buildCollisions} from '../dist/m08-layout.js';
-import {JANUS_SKY,SERVICE_SHEDS,FREIGHT_FRAMES,JANUS_TRENCH_DRAINS,janusWallBays,paintJanusDepth,installJanusSky} from '../dist/m08-janus-depth.js';
+import {JANUS_SKY,JANUS_SKY_FALLBACK,SERVICE_SHEDS,FREIGHT_FRAMES,JANUS_TRENCH_DRAINS,janusWallBays,paintJanusDepth,installJanusSky} from '../dist/m08-janus-depth.js';
 const walls=buildCollisions({open:DOORS.map(d=>d.id)});
 test('JANUS freight silhouettes and their footprints stay outside playable areas',()=>{
  const outside=(x,z,hx,hz)=>AREAS.every(a=>x+hx<a.x1||x-hx>a.x2||z+hz<a.z1||z-hz>a.z2);
@@ -36,4 +36,11 @@ test('JANUS photo sky is small and preserves the existing sky on network failure
  const tex={};
  await installJanusSky(T,scene,{load:(p,ok)=>ok(tex)},result);
  assert.deepEqual(tex,{colorSpace:'s',mapping:'e'});assert.equal(scene.background,tex);assert.ok(result.photoSky);
+ assert.equal(result.skyVariant,'front-orage');
+ const fallback={}, paths=[];
+ await installJanusSky(T,scene,{load:(p,ok,progress,fail)=>{paths.push(p);if(p===JANUS_SKY)fail();else ok(fallback);}},result);
+ assert.deepEqual(paths,[JANUS_SKY,JANUS_SKY_FALLBACK]);
+ assert.equal(result.skyVariant,'panorama-secours');assert.equal(scene.background,fallback);
+ assert.equal(b.readUInt16LE(26)&0x3fff,2048);assert.equal(b.readUInt16LE(28)&0x3fff,1024);
+
 });

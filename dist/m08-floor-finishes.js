@@ -1,4 +1,4 @@
-import {AREAS,areaAt,FLOORS} from './m08-layout.js?v=janus-coherence-2';
+import {AREAS,areaAt,FLOORS} from './m08-layout.js?v=janus-centre-2';
 
 // Material keys shared by visuals and footsteps. Metric module sizes are in metres.
 export const JANUS_FLOORS=Object.freeze(Object.fromEntries([

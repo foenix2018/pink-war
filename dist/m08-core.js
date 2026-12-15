@@ -5,7 +5,7 @@ export function attachJanusInterconnectionCore(T,parent,o,{low=false,materials:M
  const group=new T.Group();group.name='JANUS / cœur d’interconnexion';group.position.set(o.x,o.y??0,o.z);parent.add(group);
  const fallback=new T.Group();group.add(fallback);
  const assets=new Set(),pulse=[],badges=[];
- const lamp=new T.PointLight(0xff4d9e,100,23,1.52);lamp.position.set(0,5.48,0);group.add(lamp);
+ const lamp=new T.PointLight(0xff36a9,106,17.0,1.65);lamp.position.set(0,5.48,0);group.add(lamp);
  const stat={loaded:false,fallback:true,triangles:0,materials:0};
  let stopped=false;
  function mesh(g,m,p){
@@ -51,8 +51,8 @@ export function attachJanusInterconnectionCore(T,parent,o,{low=false,materials:M
  })().catch(error=>{if(!stopped)console.warn('JANUS / cœur détaillé indisponible :', error);});
  return {ready,stats:()=>({...stat}),update(t){
   const swell=.5+.5*Math.sin(t*1.41);
-  lamp.intensity=(low?65:82)+swell*(low?13:24);
-  for(const m of pulse)m.emissiveIntensity=(low?1.12:1.45)+swell*.38;
+  lamp.intensity=(low?90:108)+swell*(low?17:24);
+  for(const m of pulse)m.emissiveIntensity=(low?1.66:1.88)+swell*.47;
   for(const m of badges)m.emissiveIntensity=.58+.18*Math.sin(t*2+.7);
  },dispose(){
   if(stopped)return;stopped=true;group.removeFromParent();dropFallback();assets.forEach(x=>x.dispose());assets.clear();

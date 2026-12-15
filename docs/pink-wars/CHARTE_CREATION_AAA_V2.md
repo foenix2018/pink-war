@@ -22,6 +22,7 @@ S’inspirer de ces références en créant des ressources originales et en cons
 - Relier les décors à l’histoire et aux événements vécus. Donner aux lieux de la profondeur, de la densité et une ambiance reconnaissable. Éviter les décors fades, vides ou répétitifs.
 - Respecter l’échelle des bâtiments, véhicules, personnages et objets.
 - Vérifier la crédibilité du décor en FPS, en TPS et en vue aérienne. Retirer tout élément provisoire visible avant livraison.
+- Toute vraie fenêtre doit laisser voir derrière le verre et refléter son environnement selon l’angle : ouverture réelle dans la géométrie, vitrage physique non opaque, reflets adaptés à la lumière du lieu. Ne pas simuler une fenêtre par une plaque colorée devant un mur plein. Les baies sont contrôlées de face et de biais dans le moteur ; les collisions des vitrages sont conservées.
 
 ## 3. Formes primaires et objets finis
 

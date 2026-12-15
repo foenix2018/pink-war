@@ -1,4 +1,4 @@
-import {DOORS,HELIX_BUILDING} from './m08-layout.js';
+import {DOORS,HELIX_BUILDING} from './m08-layout.js?v=janus-centre-2';
 
 const gaps=Object.fromEntries(DOORS.filter(d=>d.id!=='ascenseur').map(d=>[d.id,
  Object.freeze({...d,top:({portique:10,sas:12,securite:12,archives:8,galerie:8,toit:12})[d.id]})]));

@@ -73,16 +73,6 @@ export function attachJanusRoomObjects(T,root,plan,M){
   }
  }
  {
-  const {B,C,S,P}=init('antenne',90,6,-86.2);
-  for(const x of [-.47,.47]){
-   P('alloy',[x,.16,-.44],[x*.5,.75,-.10],.09);
-   C('ink',x,.138,-.44,.15,.082);
-  }
-  S('part',0,.686,.041,.68,.444,.26);
-  P('ash',[0,.43,.031],[.27,.19,.08],.055);
-  B('marker',0,.696,.182,.42,.085,.025);
- }
- {
   const {B,C,S,P}=init('ascenseur',87,1.45,-1.55);
   S('part',0,0,0,.43,.67,.10);
   B('optic',0,.145,-.057,.30,.15,.025);

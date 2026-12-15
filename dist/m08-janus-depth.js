@@ -1,5 +1,7 @@
+import {EAST_SERVICE_SHED_IDS,renderEastServiceShed} from './m08-east-corridor.js?v=7';
 // Fixed art only. No collision, objectives, NPCs or light allocation.
-export const JANUS_SKY = './assets/cc0-m08-env/janus-orage.webp';
+export const JANUS_SKY = './assets/cc0-m08-env/janus-front-orage.webp';
+export const JANUS_SKY_FALLBACK = './assets/cc0-m08-env/janus-orage.webp';
 const shore = (x,z,halfX,halfZ,height) => Object.freeze({x,z,halfX,halfZ,height});
 export const SERVICE_SHEDS = Object.freeze([
   shore(-47,134,22,10,9), shore(9,133,19,12,10), shore(83,141,16,11,8),
@@ -15,13 +17,17 @@ export const FREIGHT_FRAMES = Object.freeze([
 
 export function installJanusSky(T,scene,loader,result){
   return new Promise(resolve=>{
-    loader.load(JANUS_SKY,texture=>{
+    const finish=(texture,variant)=>{
       texture.colorSpace=T.SRGBColorSpace;
       texture.mapping=T.EquirectangularReflectionMapping;
       scene.background=texture;
       scene.backgroundIntensity=1;
-      result.photoSky=true; resolve();
-    },undefined,()=>{result.photoError=true;resolve();});
+      result.photoSky=true;result.photoError=false;result.skyVariant=variant;
+      resolve();
+    };
+    const failed=()=>{result.photoError=true;resolve();};
+    loader.load(JANUS_SKY,t=>finish(t,'front-orage'),undefined,()=>
+      loader.load(JANUS_SKY_FALLBACK,t=>finish(t,'panorama-secours'),undefined,failed));
   });
 }
 
@@ -44,7 +50,7 @@ export function janusWallBays(obstacles,low){
 
 export const JANUS_TRENCH_DRAINS=Object.freeze([[5,84],[20,88],[34,81],[46,86],[72,79],[90,69],[17,38],[-30,92]].map(Object.freeze));
 
-export function paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect}){
+export function paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect,enhanceEast=false}){
   const bays=janusWallBays(obstacles,low);
   let elements=0, fixtures=0;
   const strip=(...args)=>{elements++;piece(...args)};
@@ -78,7 +84,12 @@ export function paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect}){
   }
   // Depot roofs, opaque facades and wire-cut portico shapes. Geometry uses the same
   // quad / solid batches as the rest of the map; no individual meshes to traverse.
-  for(const {x,z,halfX:a,halfZ:b,height:h} of SERVICE_SHEDS){
+  let eastFacades=0;
+  for(const shed of SERVICE_SHEDS){
+    const {x,z,halfX:a,halfZ:b,height:h}=shed;
+    if(enhanceEast&&EAST_SERVICE_SHED_IDS.includes(x+':'+z)&&M.eastDepot){
+      eastFacades+=renderEastServiceShed(M,shed,body,facet,strip,low);continue;
+    }
     const g=-.21,rise=1.6+a*.11;
     body(M.districtShed,x-a,x+a,g,h,z-b,z+b,{skip:['bottom','top']});
     facet(M.districtRoof,[x-a-.45,h,z+b+.34],[a+.45,rise,0],[0,0,-2*b-.68]);
@@ -124,5 +135,5 @@ export function paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect}){
     elements++;floorRect(M.dark,x-1.35,x+1.35,z-.205,z+.205,.009);
     for(let u=-1.24;u<1.26;u+=low?.25:.18){elements++;floorRect(M.grid,x+u,x+u+.061,z-.163,z+.163,.013);}
   }
-  return {wallBays:bays.length,sheds:SERVICE_SHEDS.length,frames:FREIGHT_FRAMES.length,drains:8,fixtures,elements};
+  return {wallBays:bays.length,sheds:SERVICE_SHEDS.length,eastFacades,frames:FREIGHT_FRAMES.length,drains:8,fixtures,elements};
 }

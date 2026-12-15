@@ -125,9 +125,47 @@ def semi_truck():
     a.box('dark', (0, .9, 2), (2.6, .3, 14)); a.box('graphite', (0, 2.6, 9.02), (2.9, 2.9, .05))
     for z in (6.5, 7.8, 9.0 - .2):
         for s in (-1, 1): a.cyl('rubber', (s * 1.2, .55, z - .3), .55, .4, seg=16, axis='x')
-    a.box('graphite', (0, 1.0, -5.6), (2.6, .5, 4.6))                                         # tractor chassis
-    a.box('paintGrey', (0, 2.2, -6.6), (2.6, 2.4, 2.4)); a.box('glass', (0, 2.8, -7.81), (2.3, 1.0, .03))
-    a.box('dark', (0, 1.25, -7.85), (2.4, .6, .1)); a.box('ledBlue', (-.9, 1.35, -7.9), (.4, .12, .02)); a.box('ledBlue', (.9, 1.35, -7.9), (.4, .12, .02))
+    # Aerodynamic tractor cab: hand-shaped silhouette, recesses for real glass
+    # and a visible dashboard. All extents still fit the original collider.
+    from m04_assets import G
+    def panel(mat, *coords):
+        bm = a.bm(mat)
+        bm.faces.new([bm.verts.new(G(*q)) for q in coords])
+    a.box('graphite', (0, .94, -5.53), (2.68, .47, 4.65))
+    rings = [
+        [(-1.25,1.28,-6.45),(-1.09,1.31,-7.59),(-.83,1.29,-7.81),(.83,1.29,-7.81),(1.09,1.31,-7.59),(1.25,1.28,-6.45)],
+        [(-1.27,2.13,-6.48),(-1.19,2.17,-7.48),(-.94,2.19,-7.70),(.94,2.19,-7.70),(1.19,2.17,-7.48),(1.27,2.13,-6.48)],
+        [(-1.21,3.37,-6.49),(-1.04,3.35,-7.02),(-.86,3.38,-7.26),(.86,3.38,-7.26),(1.04,3.35,-7.02),(1.21,3.37,-6.49)],
+        [(-.98,3.64,-6.34),(-.86,3.66,-6.91),(-.67,3.68,-7.13),(.67,3.68,-7.13),(.86,3.66,-6.91),(.98,3.64,-6.34)]
+    ]
+    for j in range(len(rings)-1):
+        for i in range(5):
+            mat='glass' if j==1 and i in (0,1,2,3,4) else 'paintGrey'
+            panel(mat,rings[j][i],rings[j][i+1],rings[j+1][i+1],rings[j+1][i])
+    # Rear cabin bulkhead and curved roof, leaving glass in the raked front.
+    for sign in (-1,1):
+        k=0 if sign<0 else 5
+        for j in range(3):
+            u,v=rings[j][k],rings[j+1][k]
+            panel('paintGrey',u,v,(sign*(1.24 if j<2 else 1.05),v[1],-5.15),(sign*1.24,u[1],-5.15))
+        a.bar('paintGrey',(sign*1.27,2.13,-6.48),(sign*1.21,3.37,-6.49),.066,6)
+        a.bar('paintGrey',(sign*.94,2.19,-7.70),(sign*.86,3.38,-7.26),.072,6)
+        a.box('dark',(sign*1.245,1.87,-6.56),(.048,.093,.26))
+        a.box('steel',(sign*1.31,1.045,-6.17),(.11,.091,.68))
+        a.bar('graphite',(sign*1.17,2.72,-7.14),(sign*1.42,2.67,-7.10),.027,6)
+        a.box('dark',(sign*1.45,2.79,-7.07),(.13,.33,.13))
+    panel('paintGrey',(-.98,3.64,-6.34),(-.86,3.66,-6.91),(-.67,3.68,-7.13),(.67,3.68,-7.13),(.86,3.66,-6.91),(.98,3.64,-6.34),(.98,3.52,-5.18),(-.98,3.52,-5.18))
+    a.box('paintGrey',(0,2.43,-5.17),(2.41,2.09,.13))
+    a.box('dark',(0,1.975,-7.055),(2.11,.22,.59))
+    for sign in (-1,1):
+        a.box('graphite',(sign*.57,2.13,-5.98),(.53,.67,.29))
+        a.box('dark',(sign*.57,2.52,-5.98),(.32,.23,.22))
+    a.box('dark',(0,1.55,-7.865),(1.21,.49,.11))
+    for j in range(6):
+        a.box('steel',(0,1.36+j*.071,-7.925),(1.14,.026,.031))
+    a.box('paintGrey',(0,1.123,-7.81),(2.44,.24,.31))
+    for sign in (-1,1):
+        a.box('ledBlue',(sign*.94,1.35,-7.94),(.28,.11,.027))
     for z in (-6.8, -4.4, -3.4):
         for s in (-1, 1): a.cyl('rubber', (s * 1.15, .55, z), .55, .4, seg=16, axis='x')
     for s in (-1, 1): a.cyl('steel', (s * 1.35, 3.0, -5.3), .1, 2.4, seg=8)                     # exhaust stacks

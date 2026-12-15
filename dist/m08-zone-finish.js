@@ -64,7 +64,7 @@ const segments=Object.freeze({
  ascenseur:[[82.9,93.1,-5.58,-5.33,'neutral'],[85.9,90.1,-3.3,-3.07,'amber']]
 });
 const near=(x,z,a)=>x>a.x1&&x<a.x2&&z>a.z1&&z<a.z2;
-export function renderJanusZoneFinish({AREAS,M,piece,box,floorRect,screenMaterial,low}){
+export function renderJanusZoneFinish({AREAS,M,piece,box,floorRect,screenMaterial,securityScreens,low}){
  const count={},set=(id,...args)=>{piece(...args);count[id]=(count[id]||0)+1;};
  const gate='entree',dock='quai',lab='securite';
  const line={neutral:M.routeGray,cool:M.routeCool,amber:M.routeAmber};
@@ -126,12 +126,12 @@ export function renderJanusZoneFinish({AREAS,M,piece,box,floorRect,screenMateria
   set('couloir',M.agedSteel,x,3.37,z,1.88,.17,.18);
  }
  // Surveillance wall: three backplates and filtered display, no panels on either side of the door aperture.
- for(const x of [-87,-82,-60]){
+ for(const [i,x] of [-87,-82,-60].entries()){
   const z=-39.685;
   set(lab,M.graphite,x,2.64,z,4.18,1.70,.21);
   set(lab,M.agedSteel,x,2.73,z+.064,3.91,1.51,.13);
   set(lab,M.dark,x,2.84,z+.152,3.67,1.25,.045);
-  set(lab,screenMaterial,x,2.93,z+.179,3.45,1.065,.017);
+  set(lab,securityScreens?.[[0,2,3][i]]??screenMaterial,x,2.93,z+.179,3.45,1.065,.017);
   set(lab,M.steel,x,4.26,z,4.04,.073,.27);
  }
  // Archive aisle ends with top-mounted vented shrouds on the real server cases.
@@ -160,13 +160,6 @@ export function renderJanusZoneFinish({AREAS,M,piece,box,floorRect,screenMateria
   set('supervision',M.agedSteel,x,4.78,z,3.65,.17,.16,yaw);
   if(i%2===0)set('supervision',M.ledBlue,x,4.75,z,1.21,.035,.20,yaw);
  }
- // Roof antenna: service shoes on the existing susceptor footprint, no geometry on the ramp mouth.
- for(const [x,z] of [[88.4,-89.4],[91.6,-89.4],[88.4,-86.6],[91.6,-86.6]]){
-  set('antenne',M.agedSteel,x,6.014,z,.89,.075,.68);
-  for(const s of [-1,1])set('antenne',M.steel,x+s*.30,6.085,z,.077,.046,.09);
- }
- set('antenne',M.graphite,90,8.41,-89.73,.79,.095,.14);
- set('antenne',M.ledBlue,90,8.37,-89.73,.50,.045,.112);
  // Lift deflector attached to the shaft, above the fully clear 4 m opening.
  set('ascenseur',M.agedSteel,88,4.67,-1.63,5.60,.28,.80);
  for(const x of [85.67,90.33]){
@@ -207,5 +200,6 @@ export function mountJanusFloor(T,root,a,material,low,regions=[a],{height=.006}=
  g.setIndex(idx);g.computeBoundingSphere();
  const m=material.clone();m.vertexColors=true;
  const mesh=new T.Mesh(g,m);mesh.name='JANUS / sol '+a.id;mesh.receiveShadow=true;root.add(mesh);
- return {dispose(){mesh.removeFromParent();g.dispose();m.dispose();}};
+ return {sync(){m.map=material.map;m.roughnessMap=material.roughnessMap;m.normalMap=material.normalMap;m.normalScale.copy(material.normalScale);m.needsUpdate=true;},
+  dispose(){mesh.removeFromParent();g.dispose();m.dispose();}};
 }

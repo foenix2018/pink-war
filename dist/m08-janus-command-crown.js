@@ -8,7 +8,7 @@ export function planM08CommandCrown(b){
    outline.map(([i,j])=>[x+W*i+u,b.h+h,z+D*j+v]));
  return {sections,x,z};
 }
-export function attachM08CommandCrown(T,root,b,M,{low=false}={}){
+export function attachM08CommandCrown(T,root,b,M,{low=false,glass=null}={}){
  const {sections:S,x,z}=planM08CommandCrown(b),layers=new Map(),parts=[];
  function tri(k,a,b,c){if(!layers.has(k))layers.set(k,[]);layers.get(k).push(...a,...b,...c);}
  function q(k,a,b,c,d){tri(k,a,b,c);tri(k,a,c,d);}
@@ -39,7 +39,7 @@ export function attachM08CommandCrown(T,root,b,M,{low=false}={}){
  }
  const rim=S.at(-1),center=[x,rim[0][1]-.02,z];
  for(let i=0;i<8;i++)tri('panel',center,rim[(i+1)%8],rim[i]);
- const material=new T.MeshPhysicalMaterial({color:0xb76c7d,roughness:.27,metalness:.055,transparent:true,opacity:.37,depthWrite:false,forceSinglePass:true,side:T.DoubleSide});
+ const material=glass??new T.MeshPhysicalMaterial({color:0xb76c7d,roughness:.27,metalness:.055,transparent:true,opacity:.37,depthWrite:false,forceSinglePass:true,side:T.DoubleSide});
  let triangles=0;
  for(const [k,p] of layers){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));

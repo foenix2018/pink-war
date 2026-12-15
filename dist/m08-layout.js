@@ -1,3 +1,9 @@
+import {exfilColliders} from './m08-exfil-approach.js?v=1';
+import {relayCabinetColliders} from './m08-relay-approach.js?v=1';
+import {commandRoofCollider} from './m08-command-chamber.js?v=1';
+import {supervisionRoomColliders} from './m08-supervision-room.js?v=1';
+import {JANUS_SAS_SHELL} from './m08-centre-passage.js?v=1';
+import {LOGISTICS_AWNING,LOGISTICS_DOCK_BACK} from './m08-logistics-pass.js?v=1';
 import {janusLinkColliders} from './m08-junctions.js';
 import {janusPerimeterColliders} from './m08-zone-finish.js';
 import {authoredRound} from './authored-patrol.js';
@@ -78,6 +84,10 @@ const wz = (x, z1, z2, h, gaps, extra) => wall('z', x, z1, z2, h, gaps, extra);
 function walls() {
   const out = [
     ...janusPerimeterColliders(),
+    ...JANUS_SAS_SHELL.wings.flatMap(w=>[16.70,23.30].map(z=>
+      at('sas-atelier-appui',w.x1<-5?w.x1+.19:w.x2-.19,z,.23,.195,5.48,{surface:'metal'}))),
+    box('dock-back',LOGISTICS_DOCK_BACK.x1,LOGISTICS_DOCK_BACK.x2,LOGISTICS_DOCK_BACK.z1-.068,LOGISTICS_DOCK_BACK.z2,
+     LOGISTICS_DOCK_BACK.y,LOGISTICS_DOCK_BACK.top-LOGISTICS_DOCK_BACK.y,{surface:'metal',id:'janus-paroi-quai'}),
     // Service entrance: the gate yard, open on the delivery dock to the east.
     ...wz(-45, 70, 100, 6, [], { look: 'fence' }), ...wx(70, -45, -5, 8, [], { look: 'panel' }), ...wz(-5, 70, 100, 8, [[83, 12]], { look: 'panel' }),
     // Workshops: the dock side with the badge gate (portique) and the maintenance airlock (sas) to the interconnection centre.
@@ -166,6 +176,10 @@ export function doorCollider(d) {
 }
 // Thin covers follow the visible roof and deck, including real skylight openings.
 const physicalSurfaces=[
+ ...JANUS_SAS_SHELL.wings.map(w=>slabCollision((w.x1+w.x2)/2,20,JANUS_SAS_SHELL.top,(w.x2-w.x1)/2,3.52,
+  JANUS_SAS_SHELL.top-JANUS_SAS_SHELL.clear,{kind:'sas-atelier-toiture',surface:'metal'})),
+ slabCollision(LOGISTICS_AWNING.x,LOGISTICS_AWNING.z,LOGISTICS_AWNING.roof,LOGISTICS_AWNING.hx,LOGISTICS_AWNING.hz,
+ LOGISTICS_AWNING.roof-LOGISTICS_AWNING.clear,{kind:'auvent-cour-quai',surface:'metal'}),
  ...FLOORS.map(f=>{
   const x=(f.x1+f.x2)/2,z=(f.z1+f.z2)/2;
   if(f.ramp==='x')return rampCollision([f.x1,f.from,z],[f.x2,f.to,z],(f.z2-f.z1)/2,.16);
@@ -285,7 +299,7 @@ export function janusServiceDoorCollider(d){
  return {id:d.id,door:d.id,kind:'door',surface:'metal',x:d.x,z:d.z,y:d.y,
   hx:d.axis==='x'?d.gap/2:.095,hz:d.axis==='x'?.095:d.gap/2,height:d.h,navPad:.06};
 }
-export function buildCollisions(options={}){const open=new Set(options.serviceOpen||[]); return [...baseBuildCollisions(options).map(c=>c.kind==='rail'&&c.look==='roof-rail'?attachMidRailShots(8,c):c),...chapterSpaceCollisions(midChapterSpaces()),...janusServiceDoors().filter(d=>!open.has(d.id)).map(janusServiceDoorCollider)];}
+export function buildCollisions(options={}){const open=new Set(options.serviceOpen||[]); return [...baseBuildCollisions(options).map(c=>c.kind==='rail'&&c.look==='roof-rail'?attachMidRailShots(8,c):c),...chapterSpaceCollisions(midChapterSpaces()),...janusServiceDoors().filter(d=>!open.has(d.id)).map(janusServiceDoorCollider),...supervisionRoomColliders(),commandRoofCollider(),...relayCabinetColliders(),...exfilColliders()];}
 // Real openings already present in the JANUS architecture. The inside point
 // is tucked against the opaque side of the jamb; approach crosses its gap.
 export const JANUS_REINFORCEMENT_INGRESS=Object.freeze({

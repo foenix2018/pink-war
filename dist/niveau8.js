@@ -7,7 +7,7 @@ import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {createJanusCamera,JANUS_CAMERA} from './m08-janus-camera.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
-import {createAcoustics,mix as acousticMix} from './m08-acoustics.js?v=m08-sols-v1';
+import {createAcoustics,mix as acousticMix} from './m08-acoustics.js?v=janus-centre-2';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
@@ -54,9 +54,9 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m08-layout.js?v=janus-links-1';
-import {createM08Art} from './m08-art.js?v=janus-plaques-1';
-import {createM08Mission} from './m08-mission.js?v=rondes-3';
+import * as L from './m08-layout.js?v=janus-exfil-1';
+import {createM08Art} from './m08-art.js?v=janus-objects-mist-1';
+import {createM08Mission} from './m08-mission.js?v=janus-exfil-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m08-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
@@ -502,7 +502,7 @@ function animation(t,frame){
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
-  try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{art.prepareQuayReflection?.(renderer,eye,clock);const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
  }

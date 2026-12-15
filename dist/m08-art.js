@@ -1,16 +1,38 @@
+import {attachVesperLowMist,JANUS_CITY_FOG} from './m08-vesper-low-mist.js?v=2';
+import {attachQuayMirror,createQuayRainNormal} from './m08-quay-mirror.js?v=3';
+import {attachJanusSpecular,createJanusWetTexture,renderJanusReferenceDetails} from './m08-reference-finish.js?v=4';
+import {createJanusNight,attachJanusBanks,attachJanusContacts,renderJanusWallPractical} from './m08-night-lighting.js?v=3';
+import {createArchitecturalGlazing} from './architectural-glazing.js?v=1';
+import {renderJanusHallGlass,badgeBoothSide,renderJanusHelixWindows,buildJanusServiceLeaf} from './m08-local-glazing.js?v=1';
+import {createVesperGlass} from './m08-vesper-glass.js?v=1';
+import {VESPER_NIGHT as VN,VESPER_PBR as VP,VESPER_NIGHT_DISTRICT} from './m08-vesper-night.js?v=1';
+import {isVesperEastTower,renderVesperEastSkyline} from './m08-vesper-east.js?v=4';
+import {renderEastDropCeiling,renderEastHardstanding} from './m08-east-corridor.js?v=7';
+import {EXFIL_LANE,EXFIL_PRACTICALS,exfilCoverAt,planExfilDeck,renderExfilApproach} from './m08-exfil-approach.js?v=1';
+import {AEGIS_DISH_SIGN,createAegisDish} from './m08-aegis-dish.js?v=2';
+import {RELAY_BASE_LIGHTS,planRelayDeck,renderRelayApproach} from './m08-relay-approach.js?v=2';
+import {COMMAND_LIGHTS,renderCommandChamber,commandShelterAt} from './m08-command-chamber.js?v=1';
+import {SUP_ROOM_LIGHTS,createSupervisionSideScreens,renderSupervisionAntechamber,supervisionRoomShelter} from './m08-supervision-room.js?v=1';
+import {GALLERY_LANE,GALLERY_CUTS,cutGalleryFloor,planGalleryDeck,renderGalleryFitout,GALLERY_PRACTICALS} from './m08-gallery-pass.js?v=1';
+import {renderHelixConduits,helixConduitLights} from './m08-helix-conduits.js?v=3';
+import {HELIX_LANES,planHelixLane,janusHelixLights,renderJanusHelix} from './m08-helix-pass.js?v=2';
+import {partitionJanusSecurityLane,createJanusSecurityFeeds,janusSecurityLights,renderJanusSecurity} from './m08-security-pass.js?v=1';
+import {renderJanusCentrePassage,centrePassageLights,janusSasRainShelter} from './m08-centre-passage.js?v=1';
+import {JANUS_FLOOR_PALETTE,JANUS_FLOOR_SOURCE,janusFloorPractical} from './m08-floor-palette.js?v=1';
+import {M08_LOGISTICS_IDS,planJanusLogistics,logisticsLights,janusLogisticsRain,renderJanusLogistics} from './m08-logistics-pass.js?v=1';
 import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
 import {createJanusLabMetal,planJanusLabDeck,notchJanusPaving,renderJanusLabInlays,renderJanusLabJunctionPlates} from './m08-laboratory-floor.js?v=plaques-2';
 import {partitionJanusDeck,cutJanusRect,renderJanusThresholds,renderJanusCanopies,janusRainShelterAt,JANUS_CANOPY} from './m08-junctions.js?v=2';
 import {attachJanusWorkshop} from './m08-workshop-machines.js?v=2';
-import {JANUS_SERVICE_LIGHTS,JANUS_WORK_LAMPS,janusServiceAim,planJanusCeilingLights,renderJanusZoneFinish,mountJanusFloor} from './m08-zone-finish.js?v=5';
-import {attachJanusInterconnectionCore} from './m08-core.js?v=1';
+import {JANUS_SERVICE_LIGHTS,JANUS_WORK_LAMPS,janusServiceAim,planJanusCeilingLights,renderJanusZoneFinish,mountJanusFloor} from './m08-zone-finish.js?v=janus-antenne-1';
+import {attachJanusInterconnectionCore} from './m08-core.js?v=reflets-1';
 import {refreshDoto} from './doto-canvas.js';
 import {midRailParts} from './mid-campaign-cover-shapes.js';
-import * as CABLE_LAYOUT from './m08-layout.js?v=janus-links-1';
+import * as CABLE_LAYOUT from './m08-layout.js?v=janus-exfil-1';
 import {attachServerCableLooms} from './server-cable-looms.js';
-import {attachJanusRoomObjects} from './m08-room-objects.js';
+import {attachJanusRoomObjects} from './m08-room-objects.js?v=janus-antenne-1';
 import {attachDockRunoff,QUAI_DRAINS} from './m08-dock-runoff.js';
-import {attachM08CommandCrown} from './m08-janus-command-crown.js';
+import {attachM08CommandCrown} from './m08-janus-command-crown.js?v=2';
 import {m08QuayFootingProfile,renderM08QuayFooting} from './m08-quay-footings.js';
 import {renderM08InterconnectionCovers} from './m08-interconnection-covers.js';
 import {renderM08ServiceRoofs} from './m08-workshop-archive-roofs.js';
@@ -18,16 +40,16 @@ import {renderM08HelixEnvelope} from './m08-helix-envelope.js';
 import {createM08SupervisionDisplays,paintM08SupervisionAtlas} from './m08-supervision-display.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildExfilShell} from './m08-exfil-shell.js';
-import {installJanusSky,paintJanusDepth} from './m08-janus-depth.js';
-import {JANUS_FLOORS,JANUS_FLOOR_REPORT,floorSeams,rainPoolOutline} from './m08-floor-finishes.js';
+import {installJanusSky,paintJanusDepth} from './m08-janus-depth.js?v=janus-front-orage-1';
+import {JANUS_FLOORS,JANUS_FLOOR_REPORT,floorSeams,rainPoolOutline} from './m08-floor-finishes.js?v=janus-centre-2';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {installWallFinish} from './architecture-finish.js';
 import {createFreightTruck} from './freight-truck-detail.js';
 import {createCargoContainer} from './m03-industrial-models.js';
-import { createChapterHorizon, extendPaving } from './chapter-horizon.js?v=massifs-campagne-1';
+import { createChapterHorizon, extendPaving } from './chapter-horizon.js?v=janus-nuit-est-1';
 import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
-import {createPhotoResponse} from './world-material-response.js';
+import {createPhotoResponse,createWorldRadiance} from './world-material-response.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createFloorRampHardware} from './stair-hardware.js';
@@ -39,9 +61,9 @@ import {createLevelNeons} from './level-neons.js';
 // Blender models (tools/blender/m08_assets.py): the JANUS tower and its glowing core, the round supervision chamber,
 // the AEGIS dish, the HELIX archive racks, the assembly arms, the JANUS semi-trailers, the roof coolers. Around them:
 // the HELIX building with its lit floors, the lift shaft, catwalks, rain, a city skyline and searchlights.
-import { AREAS, DOORS, INTERACTIONS, OBJECTIVE_STATIONS, FLOORS, HEIGHTS, TOWER, CHAMBER, HELIX_BUILDING, LIFT, midChapterSpaces, janusServiceDoors, JANUS_DOOR_TRAVEL } from './m08-layout.js?v=janus-links-1';
+import { AREAS, DOORS, INTERACTIONS, OBJECTIVE_STATIONS, FLOORS, HEIGHTS, TOWER, CHAMBER, HELIX_BUILDING, LIFT, midChapterSpaces, janusServiceDoors, JANUS_DOOR_TRAVEL } from './m08-layout.js?v=janus-exfil-1';
 import { createSignage } from './signage.js';
-import {M08_ROUTE_PLATES,JANUS_FACADE_PLATE,M08_LIFT_WAYFINDING,m08ReaderArrow} from './m08-route-plates.js';
+import {M08_ROUTE_PLATES,JANUS_FACADE_PLATE,M08_LIFT_WAYFINDING,m08ReaderArrow} from './m08-route-plates.js?v=janus-centre-2';
 import {janusRoofBands,renderJanusOverhead,renderJanusWallLiners} from './m08-joint-roofs.js';
 import { createFunctionalProp } from './functional-props.js';
 import { softCube, splitPieces } from './soft-pieces.js';
@@ -65,10 +87,13 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   scene.fog = new T.FogExp2(0x1a1024, low ? .0105 : .0085);applyExteriorAtmosphere(T,scene,8);
   // Blue-grey storm bounce keeps the undersides of equipment readable without
   // changing the sky, the directional moon or the scene exposure.
-  const sky = new T.HemisphereLight(0xa6b8cf, 0x51484f, 1.53);
-  scene.add(sky);scene.add(new T.AmbientLight(0x6a7d8d,.51));
+  const sky = new T.HemisphereLight(0xa6b8cf, 0x47535e, 1.53);
+  const ambient=new T.AmbientLight(0x8393a4,.51);scene.add(sky);scene.add(ambient);
   const sun = new T.DirectionalLight(0xc5d7fa, 1.8); sun.position.set(60, 90, -40); scene.add(sun);   // moonlight through the clouds
-  stats.horizon=createChapterHorizon(T,scene,{chapter:8,low,webgpu}).stats();
+  const mood=createJanusNight(T,scene,AREAS,{sky,ambient,sun});
+  let contactLighting,mist,cityMist,specular,quayMirror,wallPracticals=0;
+  const eastTowers=[];
+  stats.horizon=createChapterHorizon(T,scene,{chapter:8,low,webgpu,cityPalette:{...VESPER_NIGHT_DISTRICT,...JANUS_CITY_FOG},excludeCity:t=>{if(!isVesperEastTower(t))return false;eastTowers.push(t);return true;}}).stats();
 
   // ---------- Materials ----------
   const loader = new T.TextureLoader(),photo=createPhotoResponse(T,{low});
@@ -86,7 +111,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     shutter: tiled(L9('rusted_shutter'), 0x9a8270, .6, .4, 3), antiSkid: tiled(L9('anti_skid_tiles'), 0x6a6460, .75, .2, 2), corrugated: tiled(CC('corrugated_iron'), 0x7a6a5a, .5, .55, 2),
     steel: tiled(L9('metal_plate'),0x9ba5ab,.49,.72,2),
     soot: std(0x1c1816, .85, .3), yellow: std(0xd9a21e, .55, .2), dark: std(0x181614, .55, .6), black: std(0x0b0a09, .6, .3), white: std(0xbdb6ac, .5, .2), rust: tiled(L9('green_metal_rust'),0x8a6e59,.86,.35,1.8),
-    graphite: tiled(CC('rusty_painted_metal'),0x51545b,.78,.32,1.6), aegis: tiled(CC('rusty_painted_metal'),0x82919a,.76,.32,1.6), glass: std(0x9a8a7a, .1, .5, { transparent: true, opacity: .25 }),
+    graphite: tiled(CC('rusty_painted_metal'),0x51545b,.78,.32,1.6), aegis: tiled(CC('rusty_painted_metal'),0x82919a,.76,.32,1.6),
     molten: glow(0xff8a2a), moltenHot: glow(0xffd27a), ledRed: glow(0xff3328), ledYellow: glow(0xffc23a), ledWhite: glow(0xfff0d8), ledBlue: glow(0x4aa8ff), ledMagenta: glow(0xff3fb4), screen: glow(0xc04a2a)
   };
 
@@ -133,19 +158,25 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   const cylinder = (m, x, y, z, r, h, { segments = 20, r2 = r, axis = 'y' } = {}) => { const c = new T.Mesh(new T.CylinderGeometry(r2, r, h, segments), m); c.position.set(x, y, z); if (axis === 'x') c.rotation.z = Math.PI / 2; if (axis === 'z') c.rotation.x = Math.PI / 2; return add(c); };
 
+  // One luminance texture per material family; keep the original metric UVs and scan relief.
+  const neutralMaps=new Map();
+  function neutralGround(name){
+    const [color,family,rough,metal,tile]=JANUS_FLOOR_PALETTE[name];
+    const map=neutralMaps.get(family)??neutralMaps.set(family,tex('./assets/m08/sols/'+family+'-neutre.webp')).get(family);
+    const m=std(color,rough,metal,{map});m.userData.tile=tile;
+    return photo.bind(m,JANUS_FLOOR_SOURCE[family]);
+  }
   // ---------- Night materials ----------
-  M.wet = std(0x6a6474, .26, .3, { map: tex(CC('vesper-asphalt')) }); M.wet.userData.tile = 4;
+  M.wet=neutralGround('wet');
   M.concreteDark = tiled(L9('concrete_wall_006'), 0x7a7482, .88, .05, 3);
   M.panel = tiled(L9('metal_plate'), 0x8a8494, .45, .6, 2.5);
-  M.window = new T.MeshBasicMaterial({ color: 0x9fc8ff, toneMapped: false, transparent: true, opacity: .55 });
-  M.windowPink = new T.MeshBasicMaterial({ color: 0xff7ad0, toneMapped: false, transparent: true, opacity: .6 });
   M.screen = glow(0x3aa0ff); M.ledPink = M.ledMagenta; M.paintGrey = M.aegis; M.rubber = M.black; M.concrete = M.concreteDark;
 
   // ---------- Grounds, roofs ----------
-  M.courtAsphalt=tiled(CC('asphalt_03'),0x777e87,.66,.01,8);
-  M.quayConcrete=tiled(CC('concrete_floor'),0x979a9f,.88,.01,8.7);
-  M.walkConcrete=tiled(CC('concrete_floor'),0x90989e,.87,.01,8.7);
-  M.resin=tiled(CC('concrete_floor'),0x8b959e,.79,.015,8.7);
+  M.courtAsphalt=neutralGround('courtAsphalt');
+  M.quayConcrete=neutralGround('quayConcrete');
+  M.walkConcrete=neutralGround('walkConcrete');
+  M.resin=neutralGround('resin');
   M.agedSteel=tiled(L9('metal_plate'),0x6c808b,.56,.47,4.6);
   const labAlloy=createJanusLabMetal(T,{low});
   M.coreDeck=labAlloy.metal;
@@ -153,32 +184,173 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   M.routeCool=std(0x62909e,.77,.13);
   M.routeAmber=std(0x9a8358,.82,.04);
   M.wallJanus=tiled(L9('concrete_wall_006'),0x7d8b91,.86,.04,5.3);
-  M.archiveDeck=tiled(L9('metal_plate'),0x889398,.71,.42,5.9);
-  M.controlTile=tiled(CC('concrete_floor'),0x8e979e,.81,.045,8.7);
-  M.roofMembrane=tiled(CC('asphalt_03'),0x555d68,.86,0,2.6);
+  M.archiveDeck=neutralGround('archiveDeck');
+  M.controlTile=neutralGround('controlTile');
+  M.roofMembrane=neutralGround('roofMembrane');
   M.grout=std(0x50565c,.91,0);
   M.deckJoint=std(0x4c5560,.86,.20);
-  M.joinStone=tiled(CC('concrete_floor'),0x8c9399,.84,.025,8.7);
+  M.joinStone=neutralGround('joinStone');
   M.joinSteel=std(0x57646d,.61,.58);
   M.joinSeal=std(0x353d43,.88,.13);
   const technical=createTechnicalFloorKit(T,root,{low});
   const finishedFloors=[];
-  function buildGrounds() {
+  M.entryBase=M.courtAsphalt;
+  M.deckGrid=neutralGround('deckGrid');
+  M.runwayPatch=neutralGround('runwayPatch');
+  M.entryConcrete=neutralGround('entryConcrete');
+  M.quayConcretePass=neutralGround('quayConcretePass');
+  M.loadingConcrete=neutralGround('loadingConcrete');
+  M.shopConcrete=neutralGround('shopConcrete');
+  M.machineBed=neutralGround('machineBed');
+  M.armSteel=neutralGround('armSteel');
+  M.serviceDeck=neutralGround('serviceDeck');
+  const dockRadiance=createWorldRadiance(T,{low,cool:0xa8bdd8,warm:0xd9e5ee,width:64,height:32});
+  for(const m of [M.armSteel,M.serviceDeck]){m.envMap=dockRadiance;m.envMapIntensity=.72;}
+  M.bayBacking=std(0x515e65,.72,.37);
+  M.bayLiner=tiled(CC('corrugated_iron'),0x8c999d,.72,.40,3.15);
+  M.bayLinerAlt=tiled(CC('corrugated_iron'),0x7d8b90,.74,.39,3.69);
+  M.warmOpal=std(0xe4e9ec,.68,0,{emissive:0xe0e7eb,emissiveIntensity:1.28});
+  M.coolOpal=std(0xdce9ee,.68,0,{emissive:0xd9ecff,emissiveIntensity:1.38});
+  M.helixSteel=tiled(L9('metal_plate'),0xb1bdc6,.35,.77,2.4);
+  M.helixSteel.envMap=dockRadiance;M.helixSteel.envMapIntensity=.83;
+  M.helixCableArmored=std(0x606e79,.36,.78,{envMap:dockRadiance,envMapIntensity:.91});
+  M.helixCableRubber=std(0x333b43,.36,.12,{envMap:dockRadiance,envMapIntensity:.68});
+  M.helixSatin=std(0x939fa9,.43,.70,{map:tex('./assets/m08/sols/acier-helix-satine.webp?v=2'),envMap:dockRadiance,envMapIntensity:.83});
+  M.helixSatin.userData.tile=2.85;
+  M.supCeiling=tiled(L9('metal_plate'),0x8c9ca8,.49,.68,4.35);
+  M.supAnodized=tiled(CC('rusty_painted_metal'),0x7d8c98,.54,.48,4.9);
+  for(const m of [M.supCeiling,M.supAnodized]){m.envMap=dockRadiance;m.envMapIntensity=.71;}
+  // The reference finish keeps the texture's joint geometry and adds material response.
+  const wetMicro=createJanusWetTexture(T,'surface');
+  const wetFinish=(m,hex,roughness,metalness,reflection)=>{
+   m.color.setHex(hex);m.roughness=roughness;m.metalness=metalness;m.envMap=dockRadiance;
+   m.envMapIntensity=reflection;m.roughnessMap=wetMicro;m.needsUpdate=true;
+  };
+  wetFinish(M.quayConcretePass,0x414e5c,.43,.15,.46);
+  wetFinish(M.quayConcrete,0x424e5b,.44,.17,.45);
+  wetFinish(M.loadingConcrete,0x3e4b54,.48,.14,.41);
+  wetFinish(M.runwayPatch,0x475664,.44,.12,.65);
+  wetFinish(M.coreDeck,0x46525e,.42,.31,.40);
+  wetFinish(M.archiveDeck,0x657481,.40,.48,.74);
+  const polishedLane=M.helixSatin.clone();polishedLane.name='JANUS / acier humide du couloir est';
+  wetFinish(polishedLane,0x414d57,.44,.29,.43);
+  wetFinish(M.helixSatin,0x596875,.41,.38,.50);
+  const wetMetalNormal=createQuayRainNormal(T);
+  M.refTruckSkin=new T.MeshPhysicalMaterial({color:0x8795a1,map:tex(CC('corrugated_iron')),normalMap:wetMetalNormal,normalScale:new T.Vector2(.80,.51),
+   roughness:.38,metalness:.78,roughnessMap:wetMicro,clearcoat:.80,clearcoatRoughness:.20,envMap:dockRadiance,envMapIntensity:1.07});
+  M.refTruckCab=new T.MeshPhysicalMaterial({color:0x323d49,roughness:.32,metalness:.64,roughnessMap:wetMicro,normalMap:wetMetalNormal,
+   normalScale:new T.Vector2(.38,.29),clearcoat:.84,clearcoatRoughness:.16,envMap:dockRadiance,envMapIntensity:1.11});
+  M.refTruckTrim=std(0x55646e,.31,.73,{envMap:dockRadiance,envMapIntensity:1.07});
+  M.refTruckSeam=std(0x242e37,.43,.48);
+  M.refCeilingMetal=std(0x323d49,.38,.59,{envMap:dockRadiance,envMapIntensity:.92});
+  const refNewMats=[polishedLane,M.refTruckSkin,M.refTruckCab,M.refTruckTrim,M.refTruckSeam,M.refCeilingMetal];
+  M.commandSteel=M.helixSatin.clone();M.commandSteel.color.setHex(0x899aa7);M.commandSteel.roughness=.43;
+  M.commandDark=M.commandSteel.clone();M.commandDark.color.setHex(0x5c6e7c);M.commandDark.roughness=.51;
+  M.relaySatin=M.helixSatin.clone();M.relaySatin.color.setHex(0x899aa7);M.relaySatin.roughness=.54;
+  M.aegisBase=std(0x36434c,.63,.40);
+  M.aegisGunmetal=std(0x576a78,.48,.66);
+  M.aegisSteel=std(0x9caeb7,.33,.79);
+  M.aegisFace=std(0x9caab1,.45,.59);
+  M.aegisFacet=std(0x909fa7,.47,.59);
+  for(const m of [M.aegisGunmetal,M.aegisSteel,M.aegisFace,M.aegisFacet]){m.envMap=dockRadiance;m.envMapIntensity=.74;}
+  M.aegisSeal=std(0x181f24,.68,.10);
+  M.aegisCyan=std(0x8cdaed,.47,.19,{emissive:0x42c5ed,emissiveIntensity:1.04});
+  let aegisDish=null;
+  M.eastDepot=std(VN.depot,.84,.09);
+  M.eastOffice=std(VN.office,.83,.09);
+  M.eastSkirt=std(VN.base,.89,.06);
+  M.eastEdge=std(VN.edging,.70,.34);
+  M.eastRoof=std(VN.roof,.77,.32);
+  M.eastShutter=std(VN.shutter,.61,.52);
+  const glazing=(color,emissive,emissiveIntensity)=>std(color,VP.glass.roughness,VP.glass.metalness,{envMap:dockRadiance,envMapIntensity:VP.glass.reflection,emissive,emissiveIntensity});
+  M.eastGlassDark=glazing(VN.darkPane,0x0d1b20,.10);
+  M.eastGlassBlue=glazing(VN.petrolPane,0x1e3940,.15);
+  M.eastGlassWarm=glazing(VN.amberPane,0x915623,.19);
+  const panorama=(color)=>new T.MeshBasicMaterial({color,toneMapped:false});
+  M.eastYard=panorama(VN.yard);
+  const weather=(color,key,tile)=>{
+    const m=std(color,VP.road.roughness,VP.road.metalness,{map:tex('./assets/m08/sols/'+key+'-neutre.webp')});
+    m.userData.tile=tile;return m;
+  };
+  M.eastRoad=weather(0x505456,'bitume',9.4);
+  M.eastWalk=weather(0x626c70,'beton',6.73);
+  M.eastLine=panorama(VN.paint);
+  M.vesperConcrete=weather(VN.charcoal,'beton',4.70);
+  M.vesperConcrete.roughness=VP.charcoal.roughness;M.vesperConcrete.metalness=VP.charcoal.metalness;
+  M.vesperMetal=std(VN.zinc,VP.zinc.roughness,VP.zinc.metalness,{envMap:dockRadiance,envMapIntensity:.35});
+  M.vesperDark=std(VN.deep,.79,.25);
+  M.vesperTower=std(VN.tower,.80,.14,{fog:false});
+  M.vesperFarConcrete=std(VN.towerConcrete,.89,.04,{fog:false});
+  M.vesperFarMetal=std(VN.towerMetal,.59,.56,{fog:false});
+  M.vesperFarDark=std(VN.towerBase,.83,.15,{fog:false});
+  const serviceGlass=createVesperGlass(T,dockRadiance);
+  const localGlass=createArchitecturalGlazing(T,dockRadiance);
+  M.glass=localGlass.panels.clear;M.glassSmoked=localGlass.panels.smoked;
+  stats.localGlazing={reflection:'reflet de secours',hall:0,boothSides:0,helix:0,serviceLeaves:0,blender:0};
+  const glazingReady=skyReady.then(()=>{
+    if(!janusDepth.photoSky)return;
+    serviceGlass.bindSky(scene.background);localGlass.bindEnvironment(scene.background);
+    stats.localGlazing.reflection='ciel de JANUS';
+  });
+  M.vesperUseGlass=true;M.localDepotGlazing=true;
+  M.vesperClear=serviceGlass.panels.clear;M.vesperPetrol=serviceGlass.panels.petrol;
+  M.vesperInner=std(0x596062,.83,.03);
+  M.vesperRoomLight=std(0xe3b486,.72,.03,{emissive:0xbe8048,emissiveIntensity:1.04});
+  const farGlass=color=>new T.MeshBasicMaterial({color,toneMapped:false,fog:false});
+  const cityM={...M,vesperMetal:M.vesperFarMetal,vesperConcrete:M.vesperFarConcrete,vesperDark:M.vesperFarDark,
+    eastGlassDark:farGlass(VN.farDark),eastGlassBlue:farGlass(VN.farPetrol),eastGlassWarm:farGlass(VN.farAmber)};
+  const supervisionSide=createSupervisionSideScreens(T);
+  const floorsToSync=[],securityFeeds=createJanusSecurityFeeds(T);
+  const labRooms=new Set(M08_LOGISTICS_IDS);
+  const fixedLogistics={panels:0,batches:0};
+  function buildGrounds(obstacles) {
     const lab=AREAS.find(a=>a.id==='centre');
     const paving=extendPaving(T,M.wet,{radius:340,tile:M.wet.userData.tile,low,y:-.01,drop:.48});
     add(notchJanusPaving(T,paving,lab));
     const deck=partitionJanusDeck(AREAS,DOORS),labDeck=planJanusLabDeck(lab,deck.spine);
     finishedFloors.push(mountJanusFloor(T,root,lab,labAlloy.vent,low,labDeck.bed,{height:-.012}));
-    finishedFloors.push(mountJanusFloor(T,root,{id:'spine',x1:-108,x2:108,z1:-108,z2:108},M.joinStone,low,labDeck.outside));
+    const lane=partitionJanusSecurityLane(labDeck.outside), corridor=AREAS.find(a=>a.id==='couloir');
+    const helix=planHelixLane(lane.out),archives=AREAS.find(a=>a.id==='archives');
+    const helixDeck=mountJanusFloor(T,root,archives,M.helixSatin,low,helix.panels,{height:.007});
+    floorsToSync.push(helixDeck);
+    finishedFloors.push(helixDeck,mountJanusFloor(T,root,archives,M.grout,low,helix.bed,{height:.001}));
+    stats.helixDeck={panels:helix.panels.length};
+    const gallery=AREAS.find(a=>a.id==='galerie'),galleryPlan=planGalleryDeck(helix.spine);
+    const galleryDeck=mountJanusFloor(T,root,gallery,M.helixSatin,low,galleryPlan.panels,{height:.007});
+    floorsToSync.push(galleryDeck);
+    finishedFloors.push(galleryDeck,mountJanusFloor(T,root,gallery,M.grout,low,[GALLERY_LANE],{height:.001}));
+    stats.galleryDeck={panels:galleryPlan.panels.length};
+    const exfil=planExfilDeck(galleryPlan.spine),liftArea=AREAS.find(a=>a.id==='ascenseur');
+    const exfilDeck=mountJanusFloor(T,root,liftArea,polishedLane,low,exfil.panels,{height:.007});
+    floorsToSync.push(exfilDeck);
+    finishedFloors.push(exfilDeck,mountJanusFloor(T,root,liftArea,M.grout,low,[EXFIL_LANE],{height:.001}));
+    stats.exfilDeck={panels:exfil.panels.length};
+    const spineFloor=mountJanusFloor(T,root,{id:'spine',x1:-108,x2:108,z1:-108,z2:108},M.joinStone,low,exfil.spine);
+    const securityLane=mountJanusFloor(T,root,corridor,M.walkConcrete,low,lane.deck,{height:.007});
+    floorsToSync.push(spineFloor,securityLane);
+    finishedFloors.push(spineFloor,securityLane,mountJanusFloor(T,root,corridor,M.grout,low,lane.bed,{height:.001}));
+    stats.securityDeck={panels:lane.deck.length};
     for (const a of AREAS) {
       const finish=JANUS_FLOORS[a.id];
-      if(a.id!=='centre'&&isTechnicalRoom('08',a.id)){
-        technical.add(a.id,a,{y:.008,exclusions:deck.spine,details:a.id==='archives'});
-      }else finishedFloors.push(mountJanusFloor(T,root,a,M[finish.material],low,a.id==='centre'?labDeck.metal:deck.rooms[a.id]));
+      if(labRooms.has(a.id)){
+        const regions=deck.rooms[a.id],panels=planJanusLogistics(a,regions,obstacles),groups=new Map();
+        for(const p of panels)(groups.get(p.type)??groups.set(p.type,[]).get(p.type)).push(p);
+        // Visible joints have a real lower bed instead of a line over a continuous top face.
+        const bed=mountJanusFloor(T,root,a,M.grout,low,regions,{height:.001});finishedFloors.push(bed);
+        for(const [type,rows] of groups){
+          const m=mountJanusFloor(T,root,a,M[type],low,rows,{height:.009});finishedFloors.push(m);floorsToSync.push(m);
+        }
+        fixedLogistics.panels+=panels.length;fixedLogistics.batches+=groups.size+1;
+      }else if(a.id!=='centre'&&isTechnicalRoom('08',a.id)){
+        technical.add(a.id,a,{y:.008,exclusions:a.id==='archives'?[...deck.spine,...HELIX_LANES]:a.id==='supervision'?[...deck.spine,...GALLERY_CUTS]:deck.spine,details:a.id==='archives'});
+      }else {
+        const f=mountJanusFloor(T,root,a,M[finish.material],low,a.id==='centre'?labDeck.metal:(a.id==='ascenseur'||a.id==='antenne')?deck.rooms[a.id].flatMap(p=>cutJanusRect(p,EXFIL_LANE)):a.id==='galerie'?cutGalleryFloor(deck.rooms[a.id].flatMap(p=>HELIX_LANES.reduce((v,r)=>v.flatMap(q=>cutJanusRect(q,r)),[p]))):deck.rooms[a.id]);
+        finishedFloors.push(f); floorsToSync.push(f);
+      }
       const joint=finish.surface==='metal'?M.deckJoint:M.grout;
-      for(const [x1,x2,z1,z2] of (isTechnicalRoom('08',a.id)?[]:floorSeams(a,finish))){
+      for(const [x1,x2,z1,z2] of ((labRooms.has(a.id)||isTechnicalRoom('08',a.id))?[]:floorSeams(a,finish))){
         let parts=[{x1,x2,z1,z2}];
-        for(const cut of deck.spine)parts=parts.flatMap(r=>cutJanusRect(r,cut));
+        for(const cut of (a.id==='galerie'?[...deck.spine,...HELIX_LANES,...GALLERY_CUTS]:(a.id==='ascenseur'||a.id==='antenne')?[...deck.spine,EXFIL_LANE]:deck.spine))parts=parts.flatMap(r=>cutJanusRect(r,cut));
         for(const t of parts)floorRect(joint,t.x1,t.x2,t.z1,t.z2,.0075);
       }
       for(const {from,to} of janusRoofBands(a))ceilRect(M.corrugated,a.x1,a.x2,from,to,a.roof);
@@ -189,7 +361,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     stats.wallLiners=renderJanusWallLiners({M,piece,low});
     // Irregular rain pooling, paint at the dock and a flush service drain at the core.
     const openAreas=AREAS.filter(a=>!a.roof),puddlesPerArea=low?6:14;
-    const water=rainWater.water({puddle:true,color:0x131325,skyColor:0x8984b0,flow:.4,opacity:.56});
+    const water=rainWater.water({puddle:true,color:0x151b23,skyColor:0x7b8797,flow:.4,opacity:.56});
     const puddleGeo=new T.ShapeGeometry(new T.Shape(rainPoolOutline().map(([x,z])=>new T.Vector2(x,z))));
     const puddleUv=puddleGeo.attributes.uv;for(let i=0;i<puddleUv.count;i++)puddleUv.setXY(i,.5+.49*puddleUv.getX(i),.5+.49*puddleUv.getY(i));
     const puddles=new T.InstancedMesh(puddleGeo.rotateX(-Math.PI/2),water,openAreas.length*puddlesPerArea);
@@ -197,8 +369,10 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     let index=0;
     for(const a of openAreas)for(let k=0;k<puddlesPerArea;k++){
       const x=a.x1+3+rng()*(a.x2-a.x1-6),z=a.z1+3+rng()*(a.z2-a.z1-6),radius=1+rng()*3;
+      const width=radius*(1+rng())*.5;
+      const underCanopy=janusLogisticsRain(x,z)>0;
       pose.position.set(x,.025,z);
-      pose.scale.set(radius,1,radius*(1+rng())*.5);
+      pose.scale.set(underCanopy?0:radius,1,underCanopy?0:width);
       pose.rotation.y=rng()*TAU;pose.updateMatrix();
       puddles.setMatrixAt(index++,pose.matrix);
     }
@@ -215,8 +389,14 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // Catwalk of the workshops and the antenna roof, with their ramps.
   function buildDecks() {
     for (const f of FLOORS) {
-      if (f.ramp) { createFloorRampHardware(T, root, { ...f, z1: f.start }, { low, materials: { steel: M.steel, dark: M.dark, tread: M.grid } }); continue; }
-      box(M.grid, f.x1, f.x2, f.height - .16, f.height, f.z1, f.z2, { skip: [] }); box(M.yellow, f.x1, f.x2, f.height - .3, f.height - .16, f.z1, f.z2, { skip: ['top', 'bottom'] });
+      if (f.ramp) { createFloorRampHardware(T, root, { ...f, z1: f.start }, { low, materials: { steel: M.steel, dark: M.dark, tread: M.deckGrid } }); continue; }
+      box(f.id==='toit'?M.graphite:M.deckGrid, f.x1, f.x2, f.height - .16, f.height, f.z1, f.z2, { skip: [] });
+      if(f.id==='toit'){
+        const deck=planRelayDeck(f);
+        const installed=mountJanusFloor(T,root,{...f,id:'antenne'},M.relaySatin,low,deck,{height:f.height+.006});
+        finishedFloors.push(installed);
+        stats.relayDeck={panels:deck.length};
+      } box(M.yellow, f.x1, f.x2, f.height - .3, f.height - .16, f.z1, f.z2, { skip: ['top', 'bottom'] });
       for(let x=f.x1+1.35;x<f.x2-1.35;x+=6.1)
         piece(M.routeCool,x,f.height-.243,f.z2+.018,.46,.067,.041);
     }
@@ -227,7 +407,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const z of [18, 62]) { box(M.grid, -96, -8, 7.8, 8, z - 1, z + 1, { skip: [] }); piece(M.yellow, -52, 8.6, z + 1, 88, .05, .05); piece(M.yellow, -52, 8.6, z - 1, 88, .05, .05); }
   }
   // Walls from the colliders (sooty brick, chain-link fences), lintels over the openings.
-  const WALL = { panel: M.panel, 'janus-infill':M.wallJanus, glass: M.glass, tower: M.concreteDark, chamber: null };
+  const WALL = { panel: M.panel, 'janus-infill':M.wallJanus, tower: M.concreteDark, chamber: null };
   function buildWalls(obstacles) {
     const lines = new Map();let quayFootings=0,quayFootingTris=0;
     for (const o of obstacles) {
@@ -262,7 +442,8 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         for (const y of [h - .22, h - .06]) alongFence(M.rust, 0, y, len, .022, .022);
         continue;
       }
-      box(WALL[o.look] || M.concreteDark, x1, x2, 0, o.height, z1, z2);
+      if(o.look==='glass')stats.localGlazing.hall+=renderJanusHallGlass(o,M,{box,piece});
+      else box(WALL[o.look] || M.concreteDark, x1, x2, 0, o.height, z1, z2);
       const footing=m08QuayFootingProfile(o);
       box(M.dark, x1 - .01, x2 + .01, 0, .9, z1 - .01, z2 + .01, { skip: ['top', 'bottom',...(footing?[footing==='hall'?'+z':'+x']:[])] });
       if(footing){quayFootings++;quayFootingTris+=renderM08QuayFooting(o,footing,M,quad);}
@@ -324,44 +505,30 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
   const soft = (m, x, y, z, sx, sy, sz, ry = 0, parent = root) => { const o = new T.Mesh(softCube(T), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.y = ry; parent.add(o); stats.meshes++; return o; };
   const deferred = [],workshopProps=[]; let modelsReady = Promise.resolve(),workshop;
-  const BLENDER = { truck: 'truck', rack: 'rack', cooling: 'cooling', dish: 'dish' };
+  const BLENDER = { truck: 'truck', rack: 'rack', cooling: 'cooling' };
   function fallbackModels(list) {
     for(const o of list){
       const w=o.hx*2,d=o.hz*2,h=o.height,along=w>=d;
       let p;
       if(o.kind==='truck'){p=createFreightTruck(T,{length:Math.max(w,d),width:Math.min(w,d),low,M});p.rotation.y=along?0:Math.PI/2;}
-      else if(o.kind==='robot-arm'||o.kind==='dish'){
+      else if(o.kind==='robot-arm'){
         // Articulated mechanical fallback, not a solid volume.
         p=new T.Group();const mat=M.steel,base=new T.Mesh(new T.CylinderGeometry(Math.min(w,d)*.36,Math.min(w,d)*.42,h*.12,12),M.dark);base.position.y=h*.06;p.add(base);
         const arm=new T.Mesh(new T.CylinderGeometry(Math.min(w,d)*.09,Math.min(w,d)*.12,h*.60,10),mat);arm.position.y=h*.39;arm.rotation.z=.16;p.add(arm);
         const joint=new T.Mesh(new T.SphereGeometry(Math.min(w,d)*.13,10,8),M.graphite);joint.position.set(-h*.046,h*.68,0);p.add(joint);
-        if(o.kind==='dish'){const dish=new T.Mesh(new T.SphereGeometry(Math.min(w,d)*.37,16,8,0,Math.PI*2,0,Math.PI*.35),M.steel);dish.rotation.z=Math.PI*.78;dish.position.y=h*.75;p.add(dish);}
-        else{const boom=new T.Mesh(new T.CylinderGeometry(Math.min(w,d)*.075,Math.min(w,d)*.10,h*.32,10),mat);boom.rotation.z=-Math.PI*.32;boom.position.set(h*.095,h*.79,0);p.add(boom);}
+        const boom=new T.Mesh(new T.CylinderGeometry(Math.min(w,d)*.075,Math.min(w,d)*.10,h*.32,10),mat);boom.rotation.z=-Math.PI*.32;boom.position.set(h*.095,h*.79,0);p.add(boom);
       }else{p=createFunctionalProp(T,o.kind==='rack'?'rack':'generator',{w,d,h,low,M});}
       p.position.set(o.x,o.y||0,o.z);add(p);
     }
   }
   function dress(o) {
-    if (o.kind === 'fps-cover') return;
+    if (o.kind === 'fps-cover'||(o.kind.startsWith('sup-room-')||o.kind==='sup-command-ceiling'||o.kind==='relay-service-cabinet'||o.kind.startsWith('exfil-extension-')||o.kind==='exfil-terrestrial-cabinet')) return;
     if (o.kind === 'assembly')workshopProps.push(o);
     if (o.kind === 'robot-arm'){workshopProps.push(o);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
+    if(o.kind==='dish'){aegisDish=createAegisDish(T,root,o,{low,M});return;}
     if (BLENDER[o.kind]) {
       deferred.push(o);
-      if(o.kind==='dish'){
-        // Screen-visible inspection panels around the existing Blender pedestal.
-        const y=o.y||0;
-        for(const [side,q] of [[1,-1],[-1,1]]){
-          const z=o.z+side*2.035;
-          piece(M.graphite,o.x+q*.50,y+.09,z,1.25,.27,.15);
-          piece(M.steel,o.x+q*.50,y+.352,z,1.30,.055,.20);
-          for(let i=0;i<4;i++)piece(M.steel,o.x+q*.5+(i-1.5)*.24,y+.19,z+side*.082,.13,.024,.021);
-        }
-        for(const x of [o.x-1.06,o.x+1.06]){
-          piece(M.steel,x,y+.002,o.z,.079,.011,d);
-          piece(M.yellow,x,y+.008,o.z+1.81,.20,.012,.29);
-        }
-      }
       if(o.kind==='rack'&&o.look==='archive'){
         // Keep the authored Blender cabinet. Mark the service ends with frame-mounted plates.
         for(const side of [-1,1]){
@@ -406,6 +573,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         piece(M.dark,o.x,h-.12,o.z,w+.06,.12,d+.06);
         piece(M.steel,o.x,h-.22,o.z,w+.10,.065,d+.10);
         piece(M.ledWhite,o.x,top+.09,z2-.03,w*.50,.04,.04);
+        piece(M.plate,o.x+.43,.87,o.z-.92,2.38,.082,.64);
+        for(const x of [o.x-.63,o.x+1.49])piece(M.graphite,x,.13,o.z-.92,.086,.74,.46);
+        piece(M.vesperRoomLight,o.x,2.98,o.z,1.42,.045,.112);
         // Door panel and handle stay within the end wall.
         piece(M.dark,x1+w*.17,.13,z2-.04,w*.22,top-.13,.04);
         piece(M.steel,x1+w*.23,.92,z2-.015,.055,.15,.022);
@@ -436,10 +606,12 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
           for(const x of [o.x-.75,o.x+.75])piece(M.steel,x,sill,z,.075,header-sill,.18);
         }
         for(const x of [x1+.1,x2-.1]){
-          piece(M.panel,x,.26,o.z,.16,roof-.26,d-.24);
-          piece(M.graphite,x,sill+.13,o.z,.17,.76,1.74);
-          piece(M.glass,x,sill+.20,o.z,.19,.61,1.60);
+          badgeBoothSide(M,piece,{x,z:o.z,depth:d,sill,roof});
+          stats.localGlazing.boothSides++;
         }
+        piece(M.plate,o.x-.40,.89,o.z+.80,2.54,.085,.59);
+        for(const x of [o.x-1.52,o.x+.76])piece(M.graphite,x,.26,o.z+.80,.085,.63,.40);
+        piece(M.vesperRoomLight,o.x,2.72,o.z+.29,1.26,.041,.105);
         // Side access door, counter hatch, speaker grille, gutters and weatherproof fixture.
         piece(M.graphite,x2-.015,.23,o.z+1.10,.035,2.06,1.04);
         piece(M.steel,x2-.023,1.01,o.z+.80,.065,.09,.16);
@@ -453,12 +625,12 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         break;}
       case 'bay-dock': {
         // Receiving apron with articulated loading gates and bumpers, not freestanding slabs.
-        box(M.concreteDark,x1,x2,0,h,z1,z2);
+        box(M.wallJanus,x1,x2,0,h,z1,z2);
         piece(M.yellow,o.x,h-.025,z1+.10,w,.027,.20);
         const bays=Math.floor(w/8), span=w/bays, back=z2-.28, front=z1+.20;
         for(let i=0;i<bays;i++){
           const x=x1+(i+.5)*span, opening=3.45;
-          piece(M.plate,x,h,back,opening,3.54,.14);
+          piece(M.bayLiner,x,h,back,opening,3.54,.14);
           for(let slat=0;slat<(low?7:13);slat++){
             const rowH=3.54/(low?7:13);
             piece(M.steel,x,h+slat*rowH+rowH*.20,back-.08,opening-.08,.035,.075);
@@ -468,7 +640,6 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
             piece(M.graphite,side,h-.10,back,.31,3.96,.29);
             piece(M.steel,side,h+.02,front,.20,3.76,.24);
             piece(M.graphite,side,h-.02,front,.38,.16,.40);
-            piece(M.dark,x+sign*1.28,h-.61,z1+.04,.29,.55,.13);
             piece(M.yellow,side,h+.25,front,.23,.59,.27);
           }
           piece(M.graphite,x,h+3.68,o.z,opening+.66,.29,d-.24);
@@ -559,12 +730,6 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         part(M.dark,0,h-.55,d*.407,w*.62,.25,.115);
         part(M.screen,0,h-.493,d*.470,w*.44,.119,.022);
         part(M.steel,w*.28,h-.50,d*.468,.055,.18,.029);
-        // Flush cable-tray plates along the radial service runs; no new collider.
-        for(let i=0;i<5;i++){
-          const z=-d*.56-i*.61;
-          part(M.coreDeck,0,.007,z,.38,.012,.57);
-          for(const q of [-1,1])part(M.steel,q*.156,.020,z,.048,.009,.54);
-        }
         break;}
       case 'console-row': case 'desk': {
         // Video-surveillance workstations face open aisles. All structural pieces stay inside the given hull.
@@ -583,9 +748,11 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
           for(const side of [-1,1]){
             const sx=x+side*wide*.235;
             piece(M.steel,sx,h*.746,o.z-d*.17,.08,h*.08,.14);
-            piece(M.dark,sx,h*.82,o.z-d*.19,wide*.44,h*.166,.086);
-            piece(M.screen,sx,h*.849,o.z-d*.145,wide*.379,h*.109,.014);
-            piece(M.ledBlue,sx+wide*.157,h*.823,o.z-d*.143,.028,.012,.014);
+            const front=o.z-d*.19+.044, channel=(k+(side===1?2:0)+(o.z<-25?1:0))%4;
+            piece(M.bayBacking,sx,h*.751,o.z-d*.19,wide*.44,h*.249,.087);
+            piece(securityFeeds.materials[channel],sx,h*.783,front+.004,wide*.394,h*.187,.008);
+            piece(M.steel,sx,h*.758,front+.013,wide*.413,.020,.030);
+            piece(M.ledBlue,sx+wide*.157,h*.755,front+.021,.028,.012,.014);
           }
           piece(M.dark,x-wide*.35,h*.23,o.z+d*.22,wide*.25,h*.40,d*.31);
           for(let i=0;i<(low?3:6);i++)piece(M.plate,x-wide*.35,h*.40+i*.042,o.z+d*.383,wide*.17,.014,.026);
@@ -655,39 +822,19 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // The HELIX building: dark concrete, lit floors behind ribbon windows, magenta trims, roof coolers, the big sign.
   function helixBuilding(o) {
     const { x1, x2, z1, z2, h } = HELIX_BUILDING;
-    // Preserve the solid gameplay envelope. The outer skin is now a separately constructed facade.
-    box(M.concreteDark,x1+.22,x2-.22,0,h,z1+.22,z2-.22);
-    const face=(along,fixed,lo,hi,side)=>{
-      const length=hi-lo,count=Math.max(2,Math.ceil(length/4.2)),step=length/count,at=(mat,u,y,span,height,depth,offset=0)=>{
-        const pos=fixed+side*offset;
-        piece(mat,along?u:pos,y,along?pos:u,along?span:depth,height,along?depth:span);
-      };
-      at(M.plate,(lo+hi)/2,0,length,2.8,.20,-.10);
-      for(let y=3;y<h-2;y+=4){
-        for(let i=0;i<count;i++){
-          const u=lo+(i+.5)*step;
-          at(M.dark,u,y,step-.12,1.38,.045,-.11);
-          at((i+Math.floor(y/4))%5===0?M.windowPink:M.window,u,y+.10,step-.34,1.08,.04,-.075);
-          at(M.steel,u-step/2+.08,y,.11,1.42,.16,-.02);
-          at(M.steel,u,y-.06,step-.06,.10,.19,0);
-          at(M.plate,u,y+1.40,step-.10,Math.min(2.48,h-y-1.4),.18,-.08);
-        }
-        at(M.dark,(lo+hi)/2,y+1.35,length,.15,.18,.02);
-      }
-      at(M.steel,(lo+hi)/2,h-.27,length,.27,.27,-.03);
-    };
-    face(true,z1,x1,x2,-1);face(true,z2,x1,x2,1);face(false,x1,z1,z2,-1);face(false,x2,z1,z2,1);
+    // The collider is unchanged. Open ribbon bays look into the shallow lit floor behind.
+    stats.localGlazing.helix=renderJanusHelixWindows(HELIX_BUILDING,M,{box,piece,low});
     for(const x of [x1+.11,x2-.11])for(const z of [z1+.11,z2-.11])piece(M.steel,x,0,z,.24,h,.24);
     piece(M.ledMagenta, (x1 + x2) / 2, h, z2 + .1, x2 - x1, .1, .1); piece(M.ledMagenta, x1 - .1, h, (z1 + z2) / 2, .1, .1, z2 - z1);
     stats.helixEnvelope=renderM08HelixEnvelope(HELIX_BUILDING,M,{quad,box,piece,low,withCommandCrown:true});
-    stats.commandCrown=attachM08CommandCrown(T,root,HELIX_BUILDING,M,{low});
+    stats.commandCrown=attachM08CommandCrown(T,root,HELIX_BUILDING,M,{low,glass:M.glassSmoked});
     for (const [x, z] of [[54, -20], [68, -20], [54, 0], [68, 0], [54, 20], [68, 20]]) deferred.push({ kind: 'cooling', x, z, y: h, yaw: 0, hx: 3, hz: 3, height: 3 });
   }
 
   // ---------- Effects: rain, searchlights from the tower, patrolling drones, the city skyline ----------
   function buildEffects() {
     // Rain: streaks recycled in a box around the eye.
-    const N = low ? 700 : 1800, pos = new Float32Array(N * 6), seeds = new Float32Array(N * 3);
+    const N = low ? 1050 : 2450, pos = new Float32Array(N * 6), seeds = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { seeds[i * 3] = rng() * 40 - 20; seeds[i * 3 + 1] = rng() * 24; seeds[i * 3 + 2] = rng() * 40 - 20; }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
     const rain = new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0x9aa8c8, transparent: true, opacity: .32, depthWrite: false })); rain.frustumCulled = false; add(rain);
@@ -711,7 +858,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const j=i*3,k=i*6;
         let y=seeds[j+1]-dt*22;if(y<0)y+=24;seeds[j+1]=y;
         const x=eye.x+seeds[j],z=eye.z+seeds[j+2],lower=eye.y-4+y,end=lower+.9;
-        const roof=janusRainShelterAt(roofs,x,z);
+        const roof=Math.max(janusRainShelterAt(roofs,x,z),janusLogisticsRain(x,z),janusSasRainShelter(x,z),supervisionRoomShelter(x,z),commandShelterAt(x,z),exfilCoverAt(x,z));
         const start=Math.min(end,Math.max(lower,roof+.029));
         pos[k]=x+(.05/.9)*(start-lower);pos[k+1]=start;pos[k+2]=z;
         pos[k+3]=x+.05;pos[k+4]=end;pos[k+5]=z;
@@ -724,11 +871,28 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   // ---------- Blender centrepieces ----------
   function loadModels() {
     const list = deferred.splice(0);
-    modelsReady = loadBlenderModels(T, { files: { tower: 'janus_tower', ring: 'supervision_ring', dish: 'dish', rack: 'server_rack', truck: 'semi_truck', cooling: 'cooling_unit' }, M:{...M,screen:displayBack}, base: './assets/m08/models/', low }).then(lib => {
-      lib.place('tower', [{ x: TOWER.x, z: TOWER.z, yaw: 0 }], root); const ring=lib.place('ring', [{ x: CHAMBER.x, z: CHAMBER.z, yaw: 0 }], root);
-      if(ring)createM08SupervisionDisplays(T,root,CHAMBER,displayMaterial,'outer');
-      for (const [kind, key] of Object.entries(BLENDER)) lib.place(key, list.filter(o => o.kind === kind).map(o => ({ x: o.x, y: o.y || 0, z: o.z, yaw: o.yaw || 0 })), root);
-      stats.blender = lib.stats;
+    modelsReady = loadBlenderModels(T, { files: { tower: 'janus_tower', ring: 'supervision_ring', rack: 'server_rack', truck: 'semi_truck_reference', cooling: 'cooling_unit' }, M:{...M,screen:displayBack,white:M.refTruckSkin,paintGrey:M.refTruckCab}, base: './assets/m08/models/', low }).then(lib => {
+      const tower=lib.place('tower', [{ x: TOWER.x, z: TOWER.z, yaw: 0 }], root); const ring=lib.place('ring', [{ x: CHAMBER.x, z: CHAMBER.z, yaw: 0 }], root);
+      return glazingReady.then(()=>{
+        for(const model of [tower,ring])model?.traverse(mesh=>{
+          if(!mesh.name.endsWith(' / glass'))return;
+          mesh.material.envMap=M.glass.envMap;mesh.material.needsUpdate=true;
+          mesh.userData.noWorldShadow=true;stats.localGlazing.blender++;
+        });
+      }).then(()=>{if(ring)createM08SupervisionDisplays(T,root,CHAMBER,displayMaterial,'outer');
+      for (const [kind,key] of Object.entries(BLENDER)){
+        const asset=lib.place(key,list.filter(o=>o.kind===kind).map(o=>({x:o.x,y:o.y||0,z:o.z,yaw:o.yaw||0})),root);
+        if(kind==='truck')asset?.traverse(mesh=>{
+          if(!mesh.isMesh)return;
+          if(mesh.name.endsWith(' / glass')){
+            mesh.material.envMap=M.glass.envMap;mesh.material.side=T.DoubleSide;mesh.material.opacity=.27;mesh.material.needsUpdate=true;
+            mesh.userData.noWorldShadow=true;
+          }else if(mesh.name.endsWith(' / white')||mesh.name.endsWith(' / paintGrey')){
+            mesh.material.envMap=janusDepth.photoSky?scene.background:dockRadiance;mesh.material.needsUpdate=true;
+          }
+        });
+      }
+      stats.blender = lib.stats;});
     }).catch(error => { console.warn('M08 / modèles Blender indisponibles, volumes de repli', error); fallbackModels(list); flushGeometry(); });
   }
   // ---------- Doors ----------
@@ -749,15 +913,10 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const leaf=new T.Group();g.add(leaf);leaves.push({leaf,sign});
         const part=(material,x,y,z,width,height,depth)=>{
           const o=new T.Mesh(new T.BoxGeometry(width,height,depth),material);o.position.set(x,y,z);
-          o.receiveShadow=true;o.castShadow=!low;leaf.add(o);
+          o.receiveShadow=true;o.castShadow=!low&&!material.transparent;leaf.add(o);
         };
-        part(M.plate,0,h/2+.025,0,w,h,.155);
-        for(const y of [.23,h-.19])part(M.steel,0,y,0,w+.006,.09,.158);
-        for(const q of [-1,1]){
-          part(M.dark,0,h*.66,q*.087,w*.64,.21,.019);
-          part(M.glass,0,h*.66,q*.101,w*.58,.15,.014);
-          part(M.yellow,-sign*(w*.5-.07),.80,q*.092,.083,.32,.022);
-        }
+        buildJanusServiceLeaf(M,part,w,h,sign);
+        stats.localGlazing.serviceLeaves++;
       }
       serviceDoors.set(d.id,{d,leaves,progress:0,opened:false});
     }
@@ -832,7 +991,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     // The fascia is cylindrical; short folded brackets bridge the gap to a flat plate.
     for(const side of [-1,1])piece(M.graphite,CHAMBER.x+side*.91,.711,CHAMBER.z+4.477,.13,.158,.245);
     signs.mounted(['SUPERVISION','POSTE D’OBSERVATION'], {w:2.34,h:.32,x:CHAMBER.x,y:.79,z:CHAMBER.z+4.604,yaw:0});
-    signs.mounted(['AEGIS','RELAIS DE TOIT'], {color:'#9fd8ff',color2:'#e5e9f2',w:1.04,h:.17,x:89.50,y:HEIGHTS.toit+.265,z:-85.872,yaw:0});
+    signs.mounted(['AEGIS','RELAIS DE TOIT'], {...AEGIS_DISH_SIGN,color:'#9fd8ff',color2:'#e5e9f2'});
   }
   // ---------- Light pool ----------
   const sources = [
@@ -840,8 +999,11 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     {x:12,y:2.55,z:61.94,color:new T.Color(0xffdfb8),intensity:19,range:9,fixture:false},
     ...Array.from({length:7},(_,i)=>({x:(i+.5)*60/7,y:5.21,z:94.83,color:new T.Color(0xffd5a5),intensity:24,range:10,fixture:false}))
   ];
-  for(const s of planJanusCeilingLights(AREAS))
-    sources.push({...s,aim:s.diffuse?null:[s.x,0,s.z],angle:.70,indoor:true,fixture:false,color:new T.Color(s.color)});
+  for(const s of planJanusCeilingLights(AREAS)){
+    const directional=['couloir','securite','archives'].includes(s.area);
+    sources.push({...s,intensity:s.area==='archives'?s.intensity*.54:directional?s.intensity*.78:s.intensity,
+      aim:s.diffuse&&!directional?null:[s.x,0,s.z],angle:.70,indoor:true,fixture:false,color:new T.Color(s.color)});
+  }
   for(const s of JANUS_WORK_LAMPS)
     sources.push({...s,aim:[s.x,1.15,s.z+.72],angle:.63,indoor:true,fixture:false,color:new T.Color(s.color)});
   for(const s of JANUS_SERVICE_LIGHTS)
@@ -852,9 +1014,28 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   for(const z of [-49.56,-46.58])sources.push({x:36.14,y:8.51,z,aim:[36,0,z],angle:.70,color:new T.Color(0xc9d9e3),intensity:69,range:13});
   const outside=[[-35,92,1],[9,92,-1],[30,56,1],[56,92,-1],[80,66,1],[92,50,-1]];
-  function buildFixtures(){
+  function buildFixtures(obstacles){
+    // Dock luminaires aim down the steel shutters and warm the threshold, not the whole sky.
+    for(const x of [12.86,21.43,30,38.57,47.14,55.71]){
+      piece(M.graphite,x,4.995,94.82,1.83,.21,.33);
+      piece(M.refTruckTrim,x,5.021,94.633,1.77,.105,.08);
+      piece(M.warmOpal,x,5.030,94.575,1.51,.045,.086);
+      sources.push({area:'quai',x,y:5.09,z:94.57,aim:[x,.88,92.56],angle:.58,
+        color:new T.Color(0xffcc9a),intensity:151,range:15,warmDock:true});
+    }
+    // Drain covers sit flush at the edge of two pours. They never run under wheels.
+    for(const [x1,x2,z] of [[11.2,46.6,64.7],[29.5,72.7,90.88]]){
+      floorRect(M.joinSeal,x1,x2,z-.185,z+.185,.0205);
+      for(const q of [-1,1])floorRect(M.helixSteel,x1,x2,z+.148*q-.018,z+.148*q+.018,.025);
+      for(let x=x1+.07;x<x2-.07;x+=low?.113:.078)floorRect(M.agedSteel,x,x+.029,z-.128,z+.128,.024);
+    }
+    const lighting=renderJanusReferenceDetails(T,M,obstacles,{box,piece,cylinder,low});
+    const {sources:fixtureSources,...meta}=lighting;stats.refModels=meta;sources.push(...fixtureSources);
+    const wallLights=renderJanusWallPractical(T,M,piece);
+    wallPracticals=wallLights.length;sources.push(...wallLights);
+    for(const s of [...logisticsLights(),...centrePassageLights(),...janusSecurityLights(),...janusHelixLights(),...helixConduitLights(),...GALLERY_PRACTICALS,...SUP_ROOM_LIGHTS,...COMMAND_LIGHTS,...RELAY_BASE_LIGHTS,...EXFIL_PRACTICALS])sources.push({...s,color:new T.Color(s.color),fixture:false});
     for(const [x,z,sign] of outside){
-      const zz=z+sign*1.05,y=6.7;
+      const zz=z+sign*1.05,y=6.7,dockSide=z===92&&x>0;
       piece(M.concreteDark,x,0,z,.62,.18,.62);
       piece(M.agedSteel,x,.18,z,.46,.072,.46);
       for(const dx of [-.16,.16])for(const dz of [-.16,.16])piece(M.steel,x+dx,.244,z+dz,.052,.043,.052);
@@ -863,7 +1044,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       piece(M.dark,x,6.57,zz,.42,.13,.56);
       piece(M.steel,x,6.56,zz,.43,.045,.58);
       piece(M.ledWhite,x,6.54,zz,.29,.020,.41);
-      sources.push({x,y:y-.19,z:zz,color:new T.Color(0xe4d2b4),intensity:131,range:22,aim:[x,0,zz+sign*3.4],angle:.65,fixture:false});
+      sources.push({x,y:y-.19,z:zz,color:new T.Color(0xdde8f3),intensity:dockSide?134:117,range:22,aim:dockSide?[x,2.65,95.3]:[x,0,zz+sign*3.4],angle:.65,fixture:false});
     }
   }
 
@@ -873,7 +1054,11 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     add(l,scene);add(fill,scene);scene.add(l.target);return {l,fill,s:null,level:0};
   });
   function updatePool(dt, e) {
-    const wanted = sources.map(s => ({ s, d: Math.hypot(s.x - e.x, s.y - e.y, s.z - e.z) / Math.sqrt(s.intensity / 10) })).filter(o => o.d < 28).sort((a, b) => a.d - b.d).slice(0, POOL).map(o => o.s), set = new Set(wanted);
+    const zone=mood.stats().zone;
+    const wanted = sources.map(s => {
+      const d=Math.hypot(s.x-e.x,s.y-e.y,s.z-e.z),scope=s.area&&s.area!==zone&&s.area!=='open'?1.31:1;
+      return {s,d:d/Math.sqrt(s.intensity/10)*scope,near:d<s.range+4};
+    }).filter(o => o.near&&o.d<28).sort((a, b) => a.d - b.d).slice(0, POOL).map(o => o.s), set = new Set(wanted);
     for (const slot of pool) { if (slot.s && !set.has(slot.s)) slot.level = Math.max(0, slot.level - dt * 6); else if (slot.s) slot.level = Math.min(1, slot.level + dt * 5); if (slot.level <= 0) slot.s = null; }
     for (const s of wanted) if (!pool.some(p => p.s === s)) { const free = pool.find(p => !p.s); if (free) { free.s = s; free.level = 0; } }
     for(const slot of pool){
@@ -882,7 +1067,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       const light=s.aim?slot.l:slot.fill;
       light.position.set(s.x,s.y-.035,s.z);
       if(s.aim){light.target.position.set(...s.aim);light.angle=s.angle??.72;}
-      light.color.copy(s.color);light.distance=s.range;light.intensity=s.intensity*slot.level*(s.aim?1:.66);
+      light.color.setHex(s.warmDock?s.color.getHex():janusFloorPractical(s.color.getHex()));light.distance=s.range;light.intensity=s.intensity*slot.level*mood.practical()*(s.aim?1:.59);
     }
     stats.lights = pool.filter(p => p.s).length;
   }
@@ -910,7 +1095,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   let serverLooms;
   return {
     root, M, sun, openPortal,
-    dispose(){technical.dispose();finishedFloors.splice(0).forEach(f=>f.dispose());labAlloy.dispose();workshop?.dispose();effects.core?.dispose();serverLooms?.dispose();serverLooms=null;}, get ready() { return Promise.all([photo.ready, modelsReady, skyReady,effects.core?.ready,workshop?.ready]); },
+    dispose(){contactLighting?.dispose();mist?.dispose();cityMist?.dispose();specular?.dispose();quayMirror?.dispose();wetMicro.dispose();wetMetalNormal.dispose();refNewMats.forEach(m=>m.dispose());serviceGlass.dispose();localGlass.dispose();aegisDish?.dispose();M.relaySatin.dispose();M.commandSteel.dispose();M.commandDark.dispose();supervisionSide.dispose();securityFeeds.dispose();dockRadiance.dispose();neutralMaps.forEach(t=>t.dispose());technical.dispose();finishedFloors.splice(0).forEach(f=>f.dispose());labAlloy.dispose();workshop?.dispose();effects.core?.dispose();serverLooms?.dispose();serverLooms=null;}, get ready() { return Promise.all([photo.ready.then(()=>floorsToSync.forEach(f=>f.sync?.())), modelsReady,aegisDish?.ready, glazingReady, skyReady,effects.core?.ready,workshop?.ready]); },
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s8-'));
       const rooms=midChapterSpaces();
@@ -918,24 +1103,47 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[],doors:rooms.doors.map(d=>({...d,movingLeaves:true}))},{low,materials:M});buildServiceDoors();updateServiceDoors(0);
       stats.roomObjects=attachJanusRoomObjects(T,root,rooms,M);
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
-      buildGrounds(); buildDecks(); buildWalls(obstacles);
-      Object.assign(janusDepth,paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect})); for (const o of obstacles) dress(o); loadModels();
+      buildGrounds(obstacles); buildDecks(); buildWalls(obstacles);
+      Object.assign(janusDepth,paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect,enhanceEast:true})); for (const o of obstacles) dress(o); loadModels();
       workshop=attachJanusWorkshop(T,root,workshopProps,{low,fallback:fallbackModels});
       buildExfilShell({LIFT,M,box,quad,low});
       stats.links=renderJanusThresholds({doors:DOORS,FLOORS,M,piece,floorRect,low});
       stats.links.canopies=renderJanusCanopies(M,piece,box);
-      stats.zoneFinish=renderJanusZoneFinish({AREAS,M,box,piece,floorRect,screenMaterial:displayMaterial,low});
-      buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
+      stats.zoneFinish=renderJanusZoneFinish({AREAS,M,box,piece,floorRect,screenMaterial:displayMaterial,securityScreens:securityFeeds.materials,low});
+      stats.logistics={...fixedLogistics,...renderJanusLogistics({obstacles,M,piece,box,floorRect,low})};
+      stats.centrePassage=renderJanusCentrePassage({T,M,obstacles,piece,box,quad,floorRect,low});
+      stats.relayApproach=renderRelayApproach({M,piece,floorRect,low});
+      stats.eastSkyline=renderVesperEastSkyline(cityM,eastTowers,piece,floorRect,low);
+      stats.eastHardstanding=renderEastHardstanding(M,floorRect,piece);
+      stats.eastCorridor=renderEastDropCeiling({T,M,add,piece,quad,low});
+      stats.exfilApproach=renderExfilApproach({M,piece,box,quad,floorRect,low});
+      stats.commandChamber=renderCommandChamber({M,piece,box,quad,floorRect,low});
+      stats.supervisionSide=renderSupervisionAntechamber({M,piece,box,quad,floorRect,screens:supervisionSide.media,low});
+      stats.galleryFinish=renderGalleryFitout({M,piece,floorRect,low});
+      stats.helixConduits=renderHelixConduits({T,M,add,piece,low});
+      stats.helixFinish=renderJanusHelix({M,piece,floorRect,obstacles,low});
+      stats.securityFinish=renderJanusSecurity({M,piece,floorRect,obstacles,low});
+      buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures(obstacles);
+      contactLighting?.dispose();mist?.dispose();
+      contactLighting=attachJanusContacts(T,root,obstacles,low);
+      mist=attachJanusBanks(T,root,low);
+      cityMist?.dispose();cityMist=attachVesperLowMist(T,root,{low});
+      specular?.dispose();specular=attachJanusSpecular(T,root,low);
+      quayMirror?.dispose();quayMirror=attachQuayMirror(T,root,{low,webgpu});
       neons.meshes(); neons.build(); flushGeometry(); flushPieces();
     },
     update(t, dt, eye, player) {
-      const e = eye.position; dockRunoff.update(t,e); rainWater.update(t); updatePool(dt, e); updateEffects(t, dt, e); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
+      const e = eye.position; mood.update(dt,e); specular?.update(mood.stats().zone,e); dockRunoff.update(t,e); rainWater.update(t); updatePool(dt, e); updateEffects(t, dt, e); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
       for (const f of animated) f(t, dt); signs.update(t);
+    },
+    prepareQuayReflection(renderer,eye,t){
+      const reflect=quayMirror?.render(renderer,scene,eye,t);
+      specular?.update(mood.stats().zone,eye.position,reflect?.44:1);
     },
     setDoor(id, open) { const d = doors.get(id); if (d) d.state = open ? 'open' : 'closed'; const service=serviceDoors.get(id);if(service){service.opened=!!open;if(!open)updateServiceDoors(0);} },
     adapt() { learnt.level=1; },
-    markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
+    markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; if(id==='surveillance')securityFeeds.setOffline(isDone); },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats,technicalFloor:technical.stats(),workshop:workshop?.stats(),janusCore:effects.core?.stats(),serverCables:serverLooms?.stats, drainRunoff:dockRunoff.stats(),janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats,cityMist:cityMist?.stats(),quayMirror:quayMirror?.stats(),referenceFinish:{...stats.refModels,...specular?.stats()},mood:{...mood.stats(),contacts:contactLighting?.count??0,mist:mist?.count??0,wallPracticals},aegisDish:aegisDish?.stats(),vesperGlass:serviceGlass.facts(),technicalFloor:technical.stats(),workshop:workshop?.stats(),janusCore:effects.core?.stats(),serverCables:serverLooms?.stats, drainRunoff:dockRunoff.stats(),janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

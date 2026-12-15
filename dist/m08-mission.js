@@ -8,7 +8,7 @@ import {assignAuthoredRound} from './authored-patrol.js';
 import { WEAPONS, weaponAllowedForCharacter } from './game-logic.js';
 import { configureUnit } from './ligne9-mission.js';
 import { keepPressure } from './ligne9-layout.js';
-import * as L from './m08-layout.js?v=janus-links-1';
+import * as L from './m08-layout.js?v=janus-exfil-1';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2, ADAPT_EVERY = 9, ADAPT_RADIUS = 7, ADAPTED = .3;
 const S = L.STAGE_INDEX, noop = () => {};
