@@ -43,3 +43,30 @@ export function m01SceneryVisibility(x,z,{ride=0}={}){
   greenhouse:x>108&&z>-63
  };
 }
+
+// GLB network transfer is abortable. Retry transient server/network failures
+// before parsing, so a failed first attempt can never mount duplicate scenery.
+export async function fetchM01Model(url,{fetcher=globalThis.fetch,ms=20000,retryDelay=480,signal,wait=t=>new Promise(r=>setTimeout(r,t)),onRetry}={}){
+ let failure;
+ for(let attempt=0;attempt<2;attempt++){
+  if(signal?.aborted)throw signal.reason;
+  const controller=new AbortController();
+  const cancel=()=>controller.abort(signal?.reason);
+  signal?.addEventListener('abort',cancel,{once:true});
+  const timer=setTimeout(()=>controller.abort(new Error('Délai réseau dépassé')),ms);
+  try{
+   const response=await fetcher(url,{signal:controller.signal,cache:attempt?'reload':'default'});
+   if(!response.ok){
+    const err=Error('HTTP '+response.status+' : '+url);
+    err.permanent=response.status>=400&&response.status<500&&![408,425,429].includes(response.status);
+    throw err;
+   }
+   const data=await response.arrayBuffer();
+   if(data.byteLength<20||new DataView(data).getUint32(0,true)!==0x46546c67)throw Error('Modèle GLB incomplet : '+url);
+   return data;
+  }catch(error){failure=error;if(error.permanent||signal?.aborted)throw error;}
+  finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
+  if(attempt===0){onRetry?.(url);await wait(retryDelay);}
+ }
+ throw failure;
+}

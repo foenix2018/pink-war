@@ -341,7 +341,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
       if(event.type==='probe-rotor-destroyed')burst(event.x,event.y,event.z,palette.violet,8);
     }
     enemyFailureFX.update(dt);
-    soldier.root.scale.setScalar(soldier.heightScale);soldier.root.position.set(sim.player.x,sim.player.elevation||0,sim.player.z);soldier.root.rotation.y=sim.player.yaw;
+    soldier.root.scale.setScalar(soldier.heightScale);soldier.root.position.set(sim.player.x+(sim.player.tpsCoverOffset?.x||0),sim.player.elevation||0,sim.player.z+(sim.player.tpsCoverOffset?.z||0));soldier.root.rotation.y=sim.player.tpsCoverYaw??sim.player.yaw;
     const present=new Set();for(const e of visibleCampaignEnemies(sim)){
       if(e.form==='probe'&&e.rotorDestroyed?.some(Boolean)&&sim.time>=(probeSparkAt.get(e.id)||0)){
         const index=e.rotorDestroyed.findIndex(Boolean),p=probeRotorAt(e,index);

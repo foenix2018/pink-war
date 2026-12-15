@@ -1,3 +1,5 @@
+import {createPlayerCover} from './player-cover.js?v=1';
+const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 import {M01_ORDRE_STAGE,M01_ORDRE_STATIONS} from './m01-ordre-post.js?v=1';
 import {createHeldCross,DESKTOP_BUTTONS,normalizeDesktopGamepad,desktopActionPressed} from './desktop-input.js';
@@ -8,7 +10,7 @@ import {readMissionQuality} from './mission-quality.js';
 import {attachGreenhouseLiftDetails} from './m01bis-greenhouse-lift.js?v=1';
 import {attachGreenhouseEntrance} from './m01bis-greenhouse-entry.js?v=1';
 import {removeOldArchiveCanopy} from './m01bis-archives-porch.js?v=1';
-import {m01LoadDeadline,preloadM01Route,m01SceneryVisibility,IncompleteM01RouteError} from './m01bis-preload.js?v=1';
+import {m01LoadDeadline,fetchM01Model,preloadM01Route,m01SceneryVisibility,IncompleteM01RouteError} from './m01bis-preload.js?v=recup-2';
 import {attachM01Edges} from './m01bis-edge.js?v=continuite-1';
 import {makeM01Guide,guidanceGoal} from './m01bis-guide.js?v=seuils-1';
 import {splitStationSkyline} from './m01bis-collision-repair.js';
@@ -123,7 +125,7 @@ async function enterField(){
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
  if(fieldBattle){clearOrdreField();fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
- fieldTask=Promise.all([import('./m01bis-defense-play.js?v=butin-n1-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
+ fieldTask=Promise.all([import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
   if(stage!==n||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
   const options={T,hero,scene,official,bossAsset,feedback,onNanoDrop:missionNanoDrop,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
@@ -200,7 +202,7 @@ const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3(),lockForward=new T
 const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
 window.addEventListener('blur',()=>suitLock.clear());
 function loadDefense(){
- return defenseTask??=import('./m01bis-defense-play.js?v=butin-n1-1').then(m=>{
+ return defenseTask??=import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2').then(m=>{
   defense=m.createGeneratorDefense({T,hero,scene,official,feedback,onNanoDrop:missionNanoDrop,done(){groupeComplete=true;carried=exposedKit(defense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return defense;
  }).catch(error=>{defenseTask=null;defenseLoadProblem=true;console.error('Défense du groupe indisponible',error);$('status').textContent='Défense indisponible. Recharge la page pour réessayer.';return null;});
@@ -210,7 +212,7 @@ function startGroupe(){
  startingGroupe=true;ui();void loadDefense().then(d=>{startingGroupe=false;if(stage===5&&d?.start())restoreKit(d.game,carried);ui();});return true;
 }
 function loadArchiveDefense(){
- return archiveCombatTask??=import('./m01bis-defense-play.js?v=butin-n1-1').then(m=>{
+ return archiveCombatTask??=import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2').then(m=>{
   archiveDefense=m.createArchivesDefense({T,hero,scene,official,feedback,onNanoDrop:missionNanoDrop,done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return archiveDefense;
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
@@ -694,7 +696,16 @@ async function boot(){
  hangarWear.visible=false;scene.add(hangarWear);
  backend=rendererBackend(renderer);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=false;
  const gltf=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
- const loader={loadAsync:url=>m01LoadDeadline(()=>gltf.loadAsync(url),{label:url})};
+ const loader={async loadAsync(url){
+  if(!/\.glb(?:[?#]|$)/i.test(url))return m01LoadDeadline(()=>gltf.loadAsync(url),{label:url,ms:36000});
+  const target=new URL(url,location.href);
+  const bytes=await fetchM01Model(target.href,{ms:profile.phone?24000:19000,onRetry:()=>{
+    if(!ready)$('status').textContent='Connexion lente : nouvel essai du chargement…';
+  }});
+  return m01LoadDeadline(()=>gltf.parseAsync(bytes,new URL('.',target).href),{label:url,ms:36000,disposeLate:late=>{
+   late?.scene?.traverse(o=>{o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();});
+  }});
+ }};
  let cerbereModelTask=null,cerberePreload=false;
  getCerbereAsset=()=>cerbereModelTask??=(loader.loadAsync(CERBERE_ASSET).catch(error=>{cerbereModelTask=null;throw error;}));
  const vehicleTasks={};
@@ -1020,10 +1031,10 @@ async function boot(){
   if(xr?.active){fps.update(g,{visible:false});if(rig)rig.model.root.visible=false;xr.syncPose();return;}
   camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
   if(screenView==='third'&&rig){
-   const flags=space(),pose=m01Shoulder(player,floorY()+player.jumpY-(player.crouched?.50:0),(x,z,r)=>canOccupy(x,z,r,...flags));
+   const flags=space(),pose=m01Shoulder(player,floorY()+player.jumpY-(player.crouched?.50:0),(x,z,r)=>canOccupy(x,z,r,...flags),end=>playerCover.cameraEnd(end));
    camera.position.set(pose.x,pose.y,pose.z);
    const m=rig.model;
-   m.root.visible=pose.showHero;m.root.position.set(player.x,floorY()+player.jumpY,player.z);m.root.rotation.y=player.yaw;
+   m.root.visible=pose.showHero;m.root.position.set(player.x,floorY()+player.jumpY,player.z);playerCover.place(m.root);m.root.rotation.y=playerCover.yaw(player.yaw);
    if(g&&m.weapon!==g.weaponIndex)m.setWeapon(g.weaponIndex);
    if(pose.showHero&&dt)m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt,{sprint:rigSprint,aim:aimIntent,airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
   }else{camera.position.set(player.x,eye(),player.z);if(rig)rig.model.root.visible=false;}
@@ -1033,6 +1044,7 @@ async function boot(){
  const screenViewButton=bindViewButton($('mission-view'),{getView:()=>screenView,onSelect:next=>changeScreenView(next),canChange:()=>!xr?.active&&!viewBusy});
  changeScreenView=async next=>{
   if(xr?.active||viewBusy)return;
+  if(next!=='third')playerCover.show(false);
   if(next==='third'&&!rig){
    viewBusy=true;screenViewButton.refresh();
    try{await loadRig();}catch{$('status').textContent='Le personnage 3P n’a pas chargé. Réessaie.';return;}
@@ -1120,6 +1132,7 @@ async function boot(){
    }else pollPad(dt,$('journal').open||defenseFailed||chapterHud?.isOpen||screenPaused);
    const freeze=!!($('journal').open||xrPaused||xr?.reading||chapterHud?.isOpen||screenPaused);
    if(freeze&&xr?.active){draw();return;}
+   if(freeze||xr?.active||screenView!=='third'||defenseFailed||stage>=28)playerCover.show(false);
    if(screenPaused){chapterHud?.setVisible(false);document.body.classList.add('pw-m01-input-locked');draw();return;}
    const mobile=touchControls?.state;
    const orbit=touchControls?.step(dt)||0;
@@ -1183,7 +1196,17 @@ async function boot(){
      const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+(mobile?.x||joystick.x)+padMoving.x),z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+(mobile?.z||joystick.z)+padMoving.z);
      rigSprint=!player.crouched&&!controls?.aim&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=player.crouched?1.65:controls?xrTravelSpeed(2.9,4.6,controls.runBlend,controls.sprintGrip,controls.aim):rigSprint?4.6:2.9+padMoving.runBlend*1.12,n=Math.max(1,Math.hypot(x,z));
      const yaw=controls?.moveYaw??player.yaw;
-     if(stage<28&&(x||z)){const oldX=player.x,oldZ=player.z;walkInStation((x*Math.cos(yaw)+z*Math.sin(yaw))*speed*dt/n,(z*Math.cos(yaw)-x*Math.sin(yaw))*speed*dt/n,space());rigMoving=player.x!==oldX||player.z!==oldZ;}
+     const flags=space(), coverMove=playerCover.step({...player,elevation:floorY(),grounded:player.jumpY<.01&&!rising},activeFight()?fightRuntime().game.obstacles:[],{
+      dt,x,z,yaw,allow:screenView==='third'&&!!rig&&!xr?.active&&stage<28,jump:player.jumpY>.01,aim:aimIntent||padAim||firing,radius:.29,
+      clear:(px,pz,r)=>canOccupy(px,pz,r,...flags)});
+     if(coverMove?.newYaw!=null)player.yaw=coverMove.newYaw;
+     if(coverMove){rigSprint=false;if(coverMove.low)player.crouched=true;}
+     if(stage<28&&(x||z||coverMove)){
+      const oldX=player.x,oldZ=player.z;
+      walkInStation(coverMove?coverMove.vx*dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed*dt/n,
+        coverMove?coverMove.vz*dt:(z*Math.cos(yaw)-x*Math.sin(yaw))*speed*dt/n,flags);
+      rigMoving=coverMove?coverMove.moving:player.x!==oldX||player.z!==oldZ;
+     }
      let next=gateField()?stage:stepStation(stage,player);
      if(next!==stage){stage=next;save();}
      ui();

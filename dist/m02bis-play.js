@@ -1,3 +1,5 @@
+import {createPlayerCover} from './player-cover.js?v=1';
+const playerCover=createPlayerCover();
 import {createM02OrdreGuards} from './m02-ordre-guards.js?v=7';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
@@ -404,9 +406,9 @@ function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
  if(xr?.active){fpsView?.update(hudGame(),{visible:false});if(model)model.root.visible=false;xr.syncPose();return;}
  camera.rotation.set(p.pitch,p.yaw,0,'YXZ');
  if(screenView==='third'&&model){
-  const pose=m01Shoulder(p,feet()-eyeDrop(),shoulderClear());
+  const pose=m01Shoulder(p,feet()-eyeDrop(),shoulderClear(),end=>playerCover.cameraEnd(end));
   camera.position.set(pose.x,pose.y,pose.z);
-  model.root.visible=pose.showHero;model.root.position.set(p.x,feet(),p.z);model.root.rotation.y=p.yaw;
+  model.root.visible=pose.showHero;model.root.position.set(p.x,feet(),p.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(p.yaw);
   const game=hudGame();
   if(game&&model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   const level=official?game?.suitStats?.level??mobilitySuit:mobilitySuit>1?mobilitySuit:game?.hideoutArmorLevel;
@@ -808,6 +810,7 @@ async function boot(){
  const viewUI=bindViewButton(viewButton,{getView:()=>screenView,onSelect:next=>changeView(next),canChange:()=>!xr?.active&&!viewBusy});
  changeView=async next=>{
   if(xr?.active||viewBusy)return;
+  if(next!=='third')playerCover.show(false);
   if(next==='third'&&!rig){
    viewBusy=true;viewUI.refresh();
    try{await loadRig();}catch{$('status').textContent='Le personnage 3P n’a pas chargé. Réessaie.';return;}
@@ -927,19 +930,28 @@ async function boot(){
    const v=motion.crouched?1.1:controls?xrTravelSpeed(2.9,4.6,controls.runBlend,controls.sprintGrip,controls.aim):pad?.sprint||touchSprint?4.6:held('ShiftLeft','ShiftRight')?4.3:2.9+(pad?.move.runBlend??0)*1.12;
    const speed=v*(verifiedMobility?.movement??1)*dt/Math.max(1,Math.hypot(x,z)),yaw=controls?.moveYaw??p.yaw;
    const slide=motion.slideTravel,impulse=tetherMoved?null:m02bisImpulse(motion,dt);
-   if(!tetherMoved&&(x||z||slide||impulse)){
+   const flags=gates(),[shutter,...doors]=flags;
+   const coverMove=playerCover.step({...p,elevation:feet(),grounded:motion.grounded,sliding:motion.sliding},hudGame()?.obstacles??[],{
+    dt,x,z,yaw,allow:screenView==='third'&&!!rig&&!xr?.active&&!tetherMoved&&stage<21,jump:jump||jumpEdge,aim:fpsAim||shooting,radius:.27,
+    clear:p.y<=.085?(px,pz,r)=>canOccupy(px,pz,shutter,r,...doors):null});
+   if(coverMove?.newYaw!=null)p.yaw=coverMove.newYaw;
+   if(coverMove?.low)motion.crouched=true;
+   if(coverMove){
+    move(p,coverMove.vx*dt,coverMove.vz*dt,...flags,(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor));
+   }else if(!tetherMoved&&(x||z||slide||impulse)){
     move(p,(slide?slide.x*dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed)+(impulse?.x??0),(slide?slide.z*dt:(z*Math.cos(yaw)-x*Math.sin(yaw))*speed)+(impulse?.z??0),...gates(),(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor));
    }
    moving=p.x!==ox||p.z!==oz;if(moving){next();initFight();initStreet();}
    recordM02bisTravel(motion,p.x-ox,p.z-oz,dt);
   }else if(blocked){
+   playerCover.show(false);
    grappleSystem?.tick(dt,{paused:true});clearMobilityInput();keys.delete('Space');keys.delete('KeyJ');
    // Finish landing without accepting a buffered jump or crouch on closing the journal.
    updateM02bisMobility(motion,p,dt,{blocked:true,stage,suit:mobilitySuit,verified:verifiedMobility});
   }
   $('mobility').hidden=combatFailed||stage>=21;
   if(mobilitySuit>=3)mobilityAudio.update({player:motion},combatSound&&!document.hidden&&!dialog.open&&!combatFailed);
-  cameraFor({now:now*.001,dt,moving,sprint,fire:shooting});
+  cameraFor({now:now*.001,dt,moving,sprint:!playerCover.active&&sprint,fire:shooting});
   syncArc();
   if(targetLock){
    if(!blocked&&stage<21&&!xr?.active&&fpsAim&&encounter?.activeAt(p)){

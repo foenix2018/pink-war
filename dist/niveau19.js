@@ -1,3 +1,5 @@
+import {createPlayerCover} from './player-cover.js?v=1';
+const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 import {m19HudGuide} from './m19bis-hud-guide.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
@@ -315,6 +317,7 @@ async function boot(){
   return {origin:{x:pp.x,y:pp.elevation+(pp.crouched?.98:1.67),z:pp.z},direction:camera.getWorldDirection(dir)};
  }
  function updateCamera(){
+  if(view!=='third'||xr.active||mode!=='walk')playerCover.show(false);
   if(mode!=='walk')return;
   if(xr.active){xr.syncPose();return;}
   const pp=game.player,y=pp.elevation+(pp.crouched?.98:1.67);
@@ -324,6 +327,7 @@ async function boot(){
   if(view==='third'&&model){
    const start={x:pp.x,y,z:pp.z},distance=3.55;
    const end={x:pp.x+Math.sin(yaw)*distance*Math.cos(pitch)+Math.cos(yaw)*.50,y:y-Math.sin(pitch)*distance+.25,z:pp.z+Math.cos(yaw)*distance*Math.cos(pitch)-Math.sin(yaw)*.50};
+   playerCover.cameraEnd(end);
    let limit=1;
    for(const box of game.obstacles){if(box.noCollision)continue;const hit=segmentBox(start,end,box);if(hit!==null)limit=Math.min(limit,Math.max(.03,hit-.045));}
    camera.position.set(start.x,start.y,start.z).lerp(target.set(end.x,end.y,end.z),limit);
@@ -348,11 +352,14 @@ async function boot(){
   const c=xrState?{...xrState,moveX:xrState.x,moveZ:xrState.z,lookX:0,lookY:0}:pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
   setScreenMusic(paused||finished||game.state!=='playing'?'paused':'gameplay',19,undefined,{game,dialogue:ordre.snapshot().cue.speaking});
   if(c.pause)togglePause();
-  if(paused||finished||hud.isOpen||xr.active||mode!=='walk')suitLock.clear();
+  if(paused||finished||hud.isOpen||xr.active||mode!=='walk'||game.state!=='playing'){suitLock.clear();playerCover.show(false);}
   if(!paused&&!finished&&!hud.isOpen&&mode==='walk'&&game.state==='playing'){
    const st=touch.state,orbit=touch.step(dt);
    yaw-=c.lookX*dt+st.lookDX*.0034+orbit*dt;pitch=clamp(pitch-c.lookY*dt-st.lookDY*.0032,-1.34,1.34);st.lookDX=st.lookDY=0;
    const player=game.player,px=player.x,pz=player.z;
+   const coverMove=playerCover.step(player,game.obstacles,{dt,x:clamp(c.moveX+st.x,-1,1),z:clamp(c.moveZ+st.z,-1,1),yaw,
+    allow:view==='third'&&!!rig&&!xrState&&game.grapple?.phase==='idle',jump:c.jump||st.jump||jumpPressed,aim:mouseAim||c.aim||st.aim||mouseFire||st.fire||c.fire});
+   if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
    const frontEngaged=recon&&!cleared&&player.z<=-93,assemblerEngaged=cathedralDone&&!factoryDone&&player.x>=139.25;
    const hallEngaged=thresholdDone&&!hallDone&&player.x>=SENTINEL_HALL.start;
    const engaged=frontEngaged||assemblerEngaged||hallEngaged||ordreHumains.threatNear();
@@ -388,7 +395,7 @@ async function boot(){
    }
    pending=meleeQueued=chargeQueued=false;
    ascent.step(dt,player);
-   game.step(dt,{x:clamp(c.moveX+st.x,-1,1),z:clamp(c.moveZ+st.z,-1,1),yaw,moveYaw:c.moveYaw??yaw,xrRunBlend:xrState?.runBlend,xrSprintGrip:xrState?.sprintGrip,xrAim:xrState?.aim,sprint:c.sprint||st.sprint||touchSprint,jump:c.jump||st.jump||jumpPressed,jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle});
+   game.step(dt,{coverMove,x:clamp(c.moveX+st.x,-1,1),z:clamp(c.moveZ+st.z,-1,1),yaw,moveYaw:c.moveYaw??yaw,xrRunBlend:xrState?.runBlend,xrSprintGrip:xrState?.sprintGrip,xrAim:xrState?.aim,sprint:!coverMove&&(c.sprint||st.sprint||touchSprint),jump:c.jump||st.jump||jumpPressed,jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle});
    const leaf=gate.snapshot();
    const minZ=ascentDone?-364.4:tunnelDone?-349.2:basinDone?-346.1:forgeDone?-305:railDone?-244:cleared?(leaf.open?-195:RAIL_GATE.z+.13):recon?-149:FRONT_ENTRY_Z+2;
    const maxX=hallDone?ORDRE_ROOM.end-.38:thresholdDone?SENTINEL_HALL.end-.5:factoryDone?THRESHOLD.end-.48:cathedralDone?199.5:ascentDone?135:tunnelDone?66:basinDone?42:38;
@@ -436,7 +443,7 @@ async function boot(){
    armor.update(game,dt);
    const model=rig?.model;
    if(model&&view==='third'&&!xr.active){
-    model.root.position.set(player.x,player.elevation,player.z);model.root.rotation.y=yaw;
+    model.root.position.set(player.x,player.elevation,player.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(yaw);
     if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
     if(model.equipmentLevel!==game.suitStage)model.setLevel(game.suitStage||1);
     model.animate(game.time,Math.hypot(game.planarVelocity.x,game.planarVelocity.z)>.1,0,0,0,dt,

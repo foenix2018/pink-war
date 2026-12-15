@@ -1,0 +1,141 @@
+import {colliderYaw,solidCollider,colliderBaseAt,segmentBox} from './world-collision.js';
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+const dot=(x,z,a,b)=>x*a+z*b;
+const approach=(a,b,k)=>a+(b-a)*k;
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const STOP=.13, GRAB=1.36;
+const usable=b=>solidCollider(b)&&!b.walkableSurface&&!b.stairBody&&!b.slope
+ &&b.shape!=='disc'&&!b.noPlayerCover&&Number.isFinite(b.hx)&&Number.isFinite(b.hz)&&b.height>=1.02;
+function faceClear(p,f,boxes,radius){
+ const x=f.px+f.nx*f.gap,z=f.pz+f.nz*f.gap,y=(p.elevation||0)+.65;
+ const a={x:p.x,y,z:p.z},b={x,y,z};
+ return !boxes.some(o=>o!==f.box&&solidCollider(o)&&!o.walkableSurface&&
+   segmentBox(a,b,{...o,hx:o.hx+radius*.85,hz:o.hz+radius*.85})!==null);
+}
+export function findPlayerCover(p,boxes,looking,radius=.55){
+ let best=null,score=Infinity;
+ for(const b of boxes){
+  if(!usable(b)||Math.abs(b.x-p.x)>b.hx+b.hz+GRAB||Math.abs(b.z-p.z)>b.hx+b.hz+GRAB)continue;
+  const y=p.elevation||0,base=colliderBaseAt(b,p.x,p.z),top=base+b.height;
+  if(base>y+.42||top<y+1.02)continue;
+  const rot=colliderYaw(b),c=Math.cos(rot),s=Math.sin(rot);
+  for(const [nx,nz,size,half] of [[c,-s,b.hx,b.hz],[-c,s,b.hx,b.hz],[s,c,b.hz,b.hx],[-s,-c,b.hz,b.hx]]){
+   if(half<.39)continue;
+   const tx=nz,tz=-nx,px=b.x+nx*size,pz=b.z+nz*size;
+   const off=dot(p.x-px,p.z-pz,nx,nz),along=dot(p.x-px,p.z-pz,tx,tz);
+   if(off<radius*.68||off>GRAB||Math.abs(along)>half-.06)continue;
+   const d=off+.16*clamp(dot(Math.sin(looking),Math.cos(looking),nx,nz),-1,1)*-1;
+   if(d<score&&faceClear(p,{box:b,px:px+tx*along,pz:pz+tz*along,nx,nz,gap:radius+.085},boxes,radius)){
+    score=d;best={box:b,px,pz,nx,nz,tx,tz,span:half-STOP,gap:radius+.085,low:top-y<1.53};
+   }
+  }
+ }
+ return best;
+}
+// Compatibility with earlier campaign modules whose walks are defined by
+// named room footprints rather than the shared 3-D collider list.
+export function findFootprintCover(p,clear,looking,radius=.29){
+ let best=null,score=Infinity;
+ for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const tx=nz,tz=-nx;
+  for(let d=.10;d<=GRAB;d+=.075){
+   const px=p.x-nx*d,pz=p.z-nz*d;
+   if(clear(px,pz,.015))continue;
+   if(clear(px+tx*.33,pz+tz*.33,.015)||clear(px-tx*.33,pz-tz*.33,.015))break;
+   const edge=d-.038,pox=p.x-nx*edge,poz=p.z-nz*edge,gap=radius+.11;
+   if(!clear(pox+nx*gap,poz+nz*gap,radius*.98))break;
+   const limit=dir=>{let n=.23;while(n<6&&!clear(px+tx*dir*n,pz+tz*dir*n,.015)
+     &&clear(pox+tx*dir*n+nx*gap,poz+tz*dir*n+nz*gap,radius*.98))n+=.12;return Math.max(.12,n-.14);};
+   const lo=limit(-1),hi=limit(1),off=(hi-lo)*.5;
+   const value=edge-.16*dot(Math.sin(looking),Math.cos(looking),nx,nz);
+   if(value<score){score=value;best={px:pox+tx*off,pz:poz+tz*off,nx,nz,tx,tz,span:(hi+lo)/2,gap,low:false,
+    probe:{depth:.058}};}
+   break;
+  }
+ }
+ return best;
+}
+function makeButton(onPress,doc=globalThis.document){
+ if(!doc?.body)return null;
+ if(!doc.querySelector('link[data-pw-cover-css]')){
+  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./player-cover.css?v=1',import.meta.url).href;link.dataset.pwCoverCss='';doc.head.append(link);
+ }
+ const b=doc.createElement('button');b.type='button';b.className='pw-player-cover';b.hidden=true;
+ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16M8 4h3m-3 16h3M15.2 7.5h.02M11.5 18l1.5-4 3.5.2 1.7 3.8M12.8 13.8l1-3.5 4.2 1.7"/><circle cx="15.2" cy="7" r="1.7"/></svg>';
+ b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();onPress();});
+ b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(e.detail===0)onPress();});
+ doc.body.append(b);return b;
+}
+export function createPlayerCover(doc=globalThis.document){
+ let f=null,wanted=false,actorYaw=null,enabled=false,backTime=0,last=null,near=false,check=0,peek=0,steer=0,visual=0;
+ const button=makeButton(()=>{if(enabled)wanted=true;},doc);
+ const press=()=>{if(enabled)wanted=true;};
+ const desktop=e=>{if(e.code!=='KeyG'||e.repeat||!enabled||e.target?.closest?.('input,textarea,select,dialog[open],[contenteditable]'))return;
+  e.preventDefault();press();};
+ doc?.addEventListener('keydown',desktop);
+ function exit(){f=null;last=null;backTime=0;peek=0;steer=0;visual=0;}
+ function show(v){enabled=!!v;if(!enabled){wanted=false;exit();actorYaw=null;}
+  if(button){button.hidden=!enabled||!near&&!f;const label=f?'Quitter le couvert':'Se mettre à couvert';if(button.getAttribute('aria-label')!==label){
+   button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(!!f));button.title=label+' (G)';}}
+ }
+ function step(p,boxes,{dt,x=0,z=0,yaw=0,allow=true,jump=false,aim=false,radius=.55,clear=null}){
+  const pick=()=>findPlayerCover(p,boxes,yaw,radius)??(clear?findFootprintCover(p,clear,yaw,radius):null);
+  if(!allow){show(false);return null;}
+  enabled=true;check-=dt;
+  const grab=wanted;wanted=false;let newYaw=null;
+  if(f&&grab){exit();show(true);return null;}
+  if(jump||p.grounded===false||p.sliding||p.jetpackActive||p.hp===0){exit();near=false;show(true);return null;}
+  if(!f&&(grab||check<=0)){
+   const found=pick();near=!!found;check=.16;
+   if(grab&&found){
+    f=found;actorYaw??=yaw;
+    const q=dot(-Math.sin(yaw),-Math.cos(yaw),f.tx,f.tz),dir=q<0?-1:1;
+    // Keep an oblique shoulder view on entry instead of pushing the camera into the wall.
+    newYaw=Math.atan2(-(f.tx*dir*.92+f.nx*.38),-(f.tz*dir*.92+f.nz*.38));
+   }
+  }
+  if(!f){actorYaw=null;show(true);return null;}
+  if(f.box&&(!boxes.includes(f.box)||!usable(f.box))||last&&Math.hypot(p.x-last.x,p.z-last.z)>1.45){exit();show(true);return null;}
+  const dx=p.x-f.px,dz=p.z-f.pz,normal=dot(dx,dz,f.nx,f.nz),along=dot(dx,dz,f.tx,f.tz);
+  if(normal<radius*.58||normal>GRAB+.16||Math.abs(along)>f.span+.29||
+    f.box&&((p.elevation||0)<colliderBaseAt(f.box,p.x,p.z)-.47||(p.elevation||0)>colliderBaseAt(f.box,p.x,p.z)+f.box.height-1.0)){
+   exit();show(true);return null;
+  }
+  if(f.probe&&clear&&clear(f.px+f.tx*along-f.nx*f.probe.depth,f.pz+f.tz*along-f.nz*f.probe.depth,.015)){exit();show(true);return null;}
+  backTime=z>.54&&z>Math.abs(x)*.85?backTime+dt:0;
+  if(backTime>=.075){exit();show(true);return null;}
+  last={x:p.x,z:p.z};const yawNow=newYaw??yaw;
+  // Horizontal stick always slides along the face. Keep the mapping screen-relative
+  // except near a straight side view, when the last stable orientation is retained.
+  const projected=dot(Math.cos(yawNow),-Math.sin(yawNow),f.tx,f.tz);
+  if(Math.abs(projected)>.28||!steer)steer=projected<0?-1:1;
+  const lateral=clamp(x,-1,1)*steer*(f.low?1.27:1.75);
+  const target=clamp(along+lateral*dt,-f.span,f.span);
+  const alongSpeed=dt>0?(target-along)/dt:0;
+  visual=approach(visual,Math.max(0,f.gap-.28)*clamp(1-Math.abs(f.gap-normal)*2.8,0,1),1-Math.exp(-dt*15));
+  const normalSpeed=clamp((f.gap-normal)*13,-3.3,1.3);
+  const openSide=Math.abs(projected)<.28?steer:Math.sign(projected);
+  const nearEdge=f.span-Math.abs(along)<.53;
+  const normalView=dot(-Math.sin(yawNow),-Math.cos(yawNow),f.nx,f.nz);
+  const peekTarget=aim&&(nearEdge||f.low||normalView>.19)?1:0;
+  peek=approach(peek,peekTarget,1-Math.exp(-dt*12));
+  const away=Math.atan2(-f.nx,-f.nz),turn=clamp(wrap(yawNow-away),-1.62,1.62);
+  actorYaw=(actorYaw??yawNow)+wrap(away+turn*peek-(actorYaw??yawNow))*(1-Math.exp(-dt*15));
+  show(true);
+  return {vx:f.tx*alongSpeed+f.nx*normalSpeed,vz:f.tz*alongSpeed+f.nz*normalSpeed,
+   moving:Math.abs(alongSpeed)>.10,low:f.low,newYaw,slide:alongSpeed,openSide};
+ }
+ return {step,show,press,exit,
+  get active(){return !!f;},get peek(){return peek;},
+  yaw(yaw){return f?actorYaw??yaw:yaw;},
+  place(root){
+   if(!f)return;
+   root.position.x-=f.nx*visual*(1-.38*peek);
+   root.position.z-=f.nz*visual*(1-.38*peek);
+  },
+  pose(){return f?{x:-f.nx*visual*(1-.38*peek),z:-f.nz*visual*(1-.38*peek)}:null;},
+  cameraEnd(end){if(f){const inset=.81+peek*.18;end.x+=f.nx*inset;end.z+=f.nz*inset;}},
+  snapshot(){return f?{active:true,peek,normal:[f.nx,f.nz],low:f.low}: {active:false};},
+  dispose(){doc?.removeEventListener('keydown',desktop);button?.remove();exit();}
+ };
+}

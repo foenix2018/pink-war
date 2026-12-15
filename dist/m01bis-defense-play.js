@@ -1,3 +1,4 @@
+import {m01bisShotCollider} from './m01bis-ballistics.js?v=1';
 import {fieldAttackSize} from './campaign-wave-rhythm.js';
 import {removeRebuiltRobot} from './rebuilt-combat-feedback.js';
 import {CampaignLevel1} from './campaign-level1.js';
@@ -27,7 +28,7 @@ for(const [id,spots] of Object.entries(locations)){
 export const generatorSites=id=>mappedSites.get(id)??[];
 const doorway={x:2.15,z:-37.15,hx:2.86,hz:.23,y:0,height:5.48,kind:'door'};
 const bounds={minX:-17.9,maxX:17.9,minZ:-45.1,maxZ:25.65};
-const cover=COLLIDERS.map(([x,z,hx,hz],i)=>({x,z,hx,hz,y:0,height:i<17||hz>3.9?3.5:Math.min(1.7,.77+Math.max(hx,hz)*.12),kind:i<17?'wall':'cover'}));
+const cover=COLLIDERS.map(([x,z,hx,hz],i)=>({x,z,hx,hz,y:0,height:i<17||hz>3.9?3.5:Math.min(1.7,.77+Math.max(hx,hz)*.12),kind:i<17?'wall':'cover'})).map(b=>m01bisShotCollider(b));
 const archiveBounds={minX:111.08,maxX:127.30,minZ:-65.36,maxZ:-41.88};
 const archiveCover=BIS_ARCHIVE_BALLISTICS.map(([x,z,hx,hz],i)=>({x,z,hx,hz,y:0,height:i<6||hz>4?3.5:Math.min(1.82,.81+Math.max(hx,hz)*.19),kind:i<6?'wall':'cover'}));
 const CHARGE=3.2;
@@ -42,7 +43,7 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
  const field=key==='field'?FIELD_SECTORS[fieldStage]:null;
  const area=field?.bounds??(key==='groupe'?bounds:archiveBounds);
  const fieldWalls=field?[...(field.walls||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:3.5,kind:'wall'})),
- ...(field.props||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:Math.min(1.75,.78+Math.max(hx,hz)*.16),kind:'cover'}))].map(o=>fieldStage===18?{...o,y:0,height:8}:o):null;
+ ...(field.props||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:Math.min(1.75,.78+Math.max(hx,hz)*.16),kind:'cover'}))].map(o=>m01bisShotCollider(fieldStage===18?{...o,y:0,height:8}:o,fieldStage)):null;
  const game=new CampaignLevel1(fieldWalls??(key==='groupe'?[...cover,doorway]:archiveCover),Math.random,hero);
  // Keep the legacy chapter's mission state machine out of this alternate route.
  const height=(x,z)=>fieldStage===18||boss?archiveGround(z):0;
@@ -102,7 +103,7 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
  }
  function update(p,dt,pressed,aim,clockDt=dt){
   if(over||!running&&!game.enemies.length)return;
-  Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:height(p.x,p.z)+(p.jumpY||0),verticalSpeed:0,grounded:!(p.jumpY>0)});
+  Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:height(p.x,p.z)+(p.jumpY||0),verticalSpeed:0,grounded:!(p.jumpY>0),crouched:!!p.crouched});
   if(clockDt>dt)game.time+=clockDt-dt;
   const facing=aim();game.trigger(pressed,dt,facing.origin,facing.direction);
   ArenaGame.prototype.step.call(game,dt,{yaw:p.yaw});

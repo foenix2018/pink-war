@@ -7,11 +7,11 @@ export function resolveM01View(search){
 
 // Sweep the same doors, walls and props as the feet, starting at the hero,
 // without forcing a minimum pullback that would put the eye beyond a wall.
-export function m01Shoulder(player,height,canOccupy){
+export function m01Shoulder(player,height,canOccupy,adjustEnd=null){
  const {x,z,yaw,pitch}=player,arm=3.45;
  const horiz=arm*Math.cos(pitch);
- const dx=horiz*Math.sin(yaw)+.57*Math.cos(yaw);
- const dz=horiz*Math.cos(yaw)-.57*Math.sin(yaw);
+ const end={x:x+horiz*Math.sin(yaw)+.57*Math.cos(yaw),z:z+horiz*Math.cos(yaw)-.57*Math.sin(yaw)};
+ adjustEnd?.(end);const dx=end.x-x,dz=end.z-z;
  const count=Math.ceil(Math.hypot(dx,dz)/.105);
  let t=1;
  for(let i=1;i<=count;i++){const f=i/count;if(!canOccupy(x+dx*f,z+dz*f,.14)){t=(i-1)/count;break;}}

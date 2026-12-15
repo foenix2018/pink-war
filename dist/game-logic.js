@@ -932,6 +932,9 @@ export class ArenaGame {
     if (magnitude > 1) { ix /= magnitude; iz /= magnitude; }
     // RLH-inspired locomotion: jump is an edge-triggered ballistic state, independent of frame rate.
     const p = this.player, jumpDown = !!(input.jump||input.jumpPressed);
+    const coverMove=input.coverMove&&p.grounded&&!jumpDown&&!p.sliding&&this.grapple?.phase==='idle'&&
+      Number.isFinite(input.coverMove.vx)&&Number.isFinite(input.coverMove.vz)?input.coverMove:null;
+    if(coverMove?.low)p.crouched=true;
     tickSlideCooldown(p,dt);
     if(input.sprint||Math.hypot(this.planarVelocity.x,this.planarVelocity.z)>=SLIDE_RULES.runSpeed)p.lastRunAt=this.time;
     const crouchedBefore=p.crouched;
@@ -939,7 +942,7 @@ export class ArenaGame {
       const base=colliderBaseAt(b,p.x,p.z);
       return solidCollider(b)&&base>=p.elevation+.94&&base<p.elevation+1.8&&footprintContains(b,p.x,p.z,.46);
     });
-    if(input.crouchToggle) {
+    if(input.crouchToggle&&!coverMove) {
       if(p.crouched&&lowCeiling()){
         if(p.sliding)endSlide(p);
         p.crouched=true;
@@ -974,7 +977,9 @@ export class ArenaGame {
     const moveScale=input.touchMoving?TOUCH_SPEED_MULTIPLIER:input.gamepadMoving?GAMEPAD_SPEED_MULTIPLIER:1;
     const slide=slideVelocity(p,dt);
     if(crouchedBefore&&!p.crouched&&lowCeiling())p.crouched=true;
-    const travel=slide?(this.planarVelocity.x=slide.x,this.planarVelocity.z=slide.z,{x:slide.x*dt,z:slide.z*dt}):inertialMove(this.planarVelocity,(Math.cos(moveYaw)*lateralSpeed+Math.sin(moveYaw)*iz*speed)*moveScale,(-Math.sin(moveYaw)*lateralSpeed+Math.cos(moveYaw)*iz*speed)*moveScale,dt,{grounded:p.grounded,crouched:p.crouched});
+    const travel=coverMove?
+      (this.planarVelocity.x=clamp(coverMove.vx,-4,4),this.planarVelocity.z=clamp(coverMove.vz,-4,4),
+      {x:this.planarVelocity.x*dt,z:this.planarVelocity.z*dt}):slide?(this.planarVelocity.x=slide.x,this.planarVelocity.z=slide.z,{x:slide.x*dt,z:slide.z*dt}):inertialMove(this.planarVelocity,(Math.cos(moveYaw)*lateralSpeed+Math.sin(moveYaw)*iz*speed)*moveScale,(-Math.sin(moveYaw)*lateralSpeed+Math.cos(moveYaw)*iz*speed)*moveScale,dt,{grounded:p.grounded,crouched:p.crouched});
     const dx=travel.x,dz=travel.z;
     // Fine treads must be sampled along the whole move, including sprint at low FPS.
     // Subdivide locomotion and gravity together; AI, firing and mission time still tick once.
@@ -993,7 +998,8 @@ export class ArenaGame {
     // Stop storing momentum into a blocked face; sliding along its other axis remains free.
     if(Math.abs(p.x-oldX)<Math.abs(dx)*.35)this.planarVelocity.x=0;
     if(Math.abs(p.z-oldZ)<Math.abs(dz)*.35)this.planarVelocity.z=0;
-    this.movement={sprint:!!input.sprint,aiming:!!this.aimingPrecision,grounded:p.grounded};
+    p.tpsCoverYaw=coverMove?coverMove.bodyYaw:null;p.tpsCoverOffset=coverMove?.bodyOffset??null;
+    this.movement={sprint:!!input.sprint&&!coverMove,aiming:!!this.aimingPrecision,grounded:p.grounded};
     if(dt>0)this.playerVelocity={x:(p.x-oldX)/dt,y:(p.elevation-oldY)/dt,z:(p.z-oldZ)/dt};
     if(!wasGrounded&&p.grounded)this.emitNoise('land',NOISE_RADIUS.land);
     if(p.grounded){

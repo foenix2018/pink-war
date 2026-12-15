@@ -1,3 +1,5 @@
+import {createPlayerCover} from './player-cover.js?v=1';
+const playerCover=createPlayerCover();
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {movingLiftSource} from './environment-machine-mix.js';
@@ -485,6 +487,7 @@ window.addEventListener('pagehide',event=>{jetpackAudio.stop();robotShutdownAudi
 window.addEventListener('resize', () => { world?.resize(settings.quality); resetInput(); });
 
 function updateCamera() {
+  if(view!=='third'||vr?.mode!=='off'||phase!=='playing'||game.state!=='playing'||combatHud?.isOpen)playerCover.show(false);
   const compactRange=game.mode==='training'&&vr?.mode==='off';
   if(!compactRange||world.camera.view?.enabled)world.camera.clearViewOffset();
   if (vr?.mode === 'xr') { vr.positionRig(); return; }
@@ -508,6 +511,7 @@ function updateCamera() {
     const distance = 5.1, start = { x: p.x, y: cameraShoulder + elevation, z: p.z };
     const end = { x: p.x + Math.sin(yaw) * distance * Math.cos(pitch) + Math.cos(yaw) * .65,
       y: cameraShoulder + elevation - Math.sin(pitch) * distance, z: p.z + Math.cos(yaw) * distance * Math.cos(pitch) - Math.sin(yaw) * .65 };
+    playerCover.cameraEnd(end);
     let nearest = 1;
     for (const box of world.obstacles) { const hit = segmentBox(start, end, { ...box, hx: box.hx + .2, hz: box.hz + .2 }); if (hit !== null) nearest = Math.min(nearest, Math.max(.09, hit - .05)); }
     camera.position.set(start.x + (end.x - start.x) * nearest, Math.max(.35, start.y + (end.y - start.y) * nearest), start.z + (end.z - start.z) * nearest);
@@ -954,7 +958,11 @@ function stepFrame(timestamp, xrFrame) {
     $('aim-button').setAttribute('aria-pressed',String(aiming));
     currentSprinting=!aiming&&(touchSprinting||vrInput.sprint||keys.has('ShiftLeft')||keys.has('ShiftRight')||(move.id!==null&&Math.hypot(move.x,move.y)>=.88));
     game.precisionAiming=aimBlend>.55;
-    game.step(dt, { x, z, yaw: facing, moveYaw, xrRunBlend:vr.mode==='xr'?vrInput.runBlend:undefined, xrSprintGrip:vrInput.sprintGrip, gamepadMoving:vrInput.gamepadMoving, touchMoving:vr.mode!=='xr'&&move.id!==null&&!!(move.x||move.y), sprint: currentSprinting, jump,jumpPressed,crouchToggle });
+    const coverMove=playerCover.step(game.player,game.obstacles,{dt,x,z,yaw:facing,
+      allow:view==='third'&&vr.mode==='off'&&game.grapple?.phase==='idle',jump,aim:aiming||keys.has('MouseLeft')});
+    if(coverMove?.newYaw!=null)yaw=moveYaw=coverMove.newYaw;
+    if(coverMove){currentSprinting=false;coverMove.bodyYaw=playerCover.yaw(yaw);coverMove.bodyOffset=playerCover.pose();}
+    game.step(dt, { coverMove,x,z,yaw:coverMove?yaw:facing, moveYaw, xrRunBlend:vr.mode==='xr'?vrInput.runBlend:undefined, xrSprintGrip:vrInput.sprintGrip, gamepadMoving:vrInput.gamepadMoving, touchMoving:vr.mode!=='xr'&&move.id!==null&&!!(move.x||move.y), sprint: currentSprinting, jump,jumpPressed,crouchToggle });
     jetpackAudio.update(!!game.player.jetpackActive&&settings.sound,jetpackFuel(game.player));
     cameraFeel.update(dt,{speed:Math.hypot(game.playerVelocity.x,game.playerVelocity.z),grounded:game.player.grounded,verticalSpeed:game.player.verticalSpeed,strafe:x,sprint:currentSprinting,aim:aimBlend});
     try{filmLook ||= mountFilmLook({canvas:document.getElementById('world'),graded:()=>!!world?.renderer?.fpsPresentation?.stats?.().enabled});const on=game.state==='playing'&&vr?.mode!=='xr'&&vr?.mode!=='stereo';if(on!==filmOn){filmOn=on;filmLook.setEnabled(on);}filmLook.update(dt,{health:game.player.hp/100});}catch{}
