@@ -1,4 +1,6 @@
-import {createPlayerCover} from './player-cover.js?v=1';
+import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js?v=1';
+import {shotIntersection} from './world-collision.js';
+import {createPlayerCover} from './player-cover.js?v=aim-2';
 const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 let ordreHumains=null;
@@ -372,7 +374,7 @@ async function loadAuthenticSoldier(){
   weapon.removeFromParent();weapon=canonicalGun;camera.add(weapon);weapon.position.set(.19,-.24,-.56);snapCamera();
  }catch(error){console.warn('M20 / personnage Shadow Unit optionnel',error);}
 }
-function updateSoldier(dt,moving,sprint,firing){
+function updateSoldier(dt,moving,sprint,firing,aiming3P=false){
  const model=playerRig?.model;if(!model)return;
  try{
   model.root.position.set(game.player.x,game.player.elevation,game.player.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(yaw);
@@ -380,21 +382,22 @@ function updateSoldier(dt,moving,sprint,firing){
   if(game.hideoutArmorLevel&&model.equipmentLevel!==game.hideoutArmorLevel)model.setLevel(game.hideoutArmorLevel);
   model.gun.userData.setCombatState?.({weaponSpec:game.weapon,nanoReload:game.nanoReloading,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,reloading:game.reloadRemaining>0,
    reloadProgress:game.weapon.reload?1-game.reloadRemaining/game.weapon.reload:0,charge:game.charge});
-  model.animate(game.time,moving,weaponFeel.state.pitch,0,Number(firing),dt,{airborne:!game.player.grounded,verticalSpeed:game.player.verticalSpeed,crouched:game.player.crouched,...heroFlightFlags(game.player),firing:!!firing,sprint,aim:aimBlend>.2});
+  model.animate(game.time,moving,weaponFeel.state.pitch,0,Number(firing),dt,{airborne:!game.player.grounded,verticalSpeed:game.player.verticalSpeed,crouched:game.player.crouched,...heroFlightFlags(game.player),firing:!!firing,sprint,aim:aimBlend>.2,...tpsAimFrame(T,{camera,enabled:view==='third'&&!xr?.active,aiming:aiming3P||firing,game,enemies:activeCampaignEnemies(game)})});
  }catch(error){console.warn('M20 / animation',error);scene.remove(model.root);playerRig=null;}
 }
 function aimRay(){
  if(xr?.active)return xr.aim();
  const forward=new T.Vector3();camera.getWorldDirection(forward);
  const far=camera.position.clone().addScaledVector(forward,220);let near=1,target=far;
- for(const box of collisions){const hit=segmentBox(camera.position,far,box);if(hit!==null&&hit<near){near=hit;target=camera.position.clone().lerp(far,hit);}}
+ for(const box of collisions){const hit=shotIntersection(camera.position,far,box);if(hit!==null&&hit<near){near=hit;target=camera.position.clone().lerp(far,hit);}}
  for(const e of activeCampaignEnemies(game)){const hit=traceEnemyHit(camera.position,far,e);if(hit&&hit.t<near){near=hit.t;target=camera.position.clone().lerp(far,hit.t);}}
  const prop=mission?.prime&&game.campaignPropTarget?.(camera.position,far,near,{});
  if(prop)target=camera.position.clone().lerp(far,prop.t);
  const gun=view==='third'?playerRig?.model?.gun:weapon,muzzle=gun?.userData?.flashFor?.(game.nextDualHand)||gun?.userData?.flash,origin=new T.Vector3();
- if(muzzle){try{muzzle.updateWorldMatrix(true,false);muzzle.getWorldPosition(origin);}catch{origin.copy(camera.position).addScaledVector(forward,.23);}}
+ if(view==='third'&&readTpsMuzzle(T,playerRig?.model,game.nextDualHand,origin)){}
+ else if(muzzle){try{muzzle.updateWorldMatrix(true,false);muzzle.getWorldPosition(origin);}catch{origin.copy(camera.position).addScaledVector(forward,.23);}}
  else origin.copy(camera.position).addScaledVector(forward,.23);
- return {origin,direction:target.clone().sub(origin).normalize()};
+ const aim=target.clone().sub(origin);return {origin,direction:aim.dot(forward)>.02?aim.normalize():forward};
 }
 
 // ---------- Rendering of the simulation ----------
@@ -467,7 +470,7 @@ function gameTick(dt){
  const jumpPressed=jumpQueued||controls.jumpPressed;
  const jump=controls.jump||touch.jump||jumpQueued;jumpQueued=false;
  game.nextWave=Infinity;game.toSpawn=0;
- const coverMove=playerCover.step(game.player,game.obstacles,{dt,x,z,yaw,allow:view==='third'&&!!playerRig&&!xr?.active&&game.grapple?.phase==='idle',jump,aim:aiming||heldFire||touch.fire||controls.fire});
+ const coverMove=playerCover.step(game.player,game.obstacles,{dt,x,z,yaw,allow:view==='third'&&!!playerRig&&!xr?.active&&game.grapple?.phase==='idle',jump,aim:mouseAim||touch.aim||controls.aim||heldFire||touch.fire||controls.fire});
  if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
  game.step(dt,{coverMove,x,z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!coverMove&&sprint,jump,jumpPressed,crouchToggle});
  art.partner?.step(game,mission.stage,dt,subtitle?.who);
@@ -480,7 +483,7 @@ function gameTick(dt){
  meleeQueued=chargeQueued=false;
  if(firePressQueued)fireInput.press(game.time);
  const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
- updateSoldier(dt,coverMove?coverMove.moving:(Math.hypot(x,z)>.1),!coverMove&&(sprint),firing);
+ updateSoldier(dt,coverMove?coverMove.moving:(Math.hypot(x,z)>.1),!coverMove&&(sprint),firing,!!(mouseAim||touch.aim||controls.aim));
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
  if((mouseAim||touch.aim||controls.aim)&&game.reloadRemaining<=0&&!xr?.active&&game.suitStats?.level===6&&!mission.inSilence){
   const lockAim=view==='third'?aimRay():null;

@@ -1,0 +1,7 @@
+# Visée 3P : canon, couvert et sonde des Archives
+
+- En 3P, les tirs des chapitres indépendants et du moteur de campagne utilisent l'extrémité animée de l'arme, avec le bon côté pour le duo. Le point visé vient du réticule ; les obstacles restent dans la trajectoire.
+- Le squelette tourne vers la visée même sans optique. Le canon monte ou descend avec le réticule, puis les bras sont recalculés autour de leurs prises. Près d'un coin réellement dégagé, le joueur se décale dans la direction visée et revient se plaquer quand il relâche. Sur couvert bas, la visée peut relever le personnage si le plafond le permet.
+- La sonde de la descente des Archives au niveau 1 dépassait la limite globale historique de 99 m. La simulation emploie désormais les limites rectangulaires réelles du secteur pour la sonde, les entités au sol et les projectiles. Le diagnostic a aussi montré que d'anciens tirs créés sur cette rampe pouvaient être supprimés avant d'atteindre leur cible, même quand la trajectoire était libre.
+
+Vérifications : positions et élimination de la sonde sur la rampe dans la simulation de campagne ; présence dans ses limites après chargement du véritable niveau 1 ; visée du rig GHJU et LYLU, appui des mains, départ du tir des deux canons, ouverture et retour au coin, trajectoires bloquées par les parties solides. Les tests navigateur obéissent au profil WebGL ; aucune mesure sur appareil physique.

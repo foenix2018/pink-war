@@ -67,13 +67,13 @@ function makeButton(onPress,doc=globalThis.document){
  doc.body.append(b);return b;
 }
 export function createPlayerCover(doc=globalThis.document){
- let f=null,wanted=false,actorYaw=null,enabled=false,backTime=0,last=null,near=false,check=0,peek=0,steer=0,visual=0;
+ let f=null,wanted=false,actorYaw=null,enabled=false,backTime=0,last=null,near=false,check=0,peek=0,steer=0,visual=0,lean=0;
  const button=makeButton(()=>{if(enabled)wanted=true;},doc);
  const press=()=>{if(enabled)wanted=true;};
  const desktop=e=>{if(e.code!=='KeyG'||e.repeat||!enabled||e.target?.closest?.('input,textarea,select,dialog[open],[contenteditable]'))return;
   e.preventDefault();press();};
  doc?.addEventListener('keydown',desktop);
- function exit(){f=null;last=null;backTime=0;peek=0;steer=0;visual=0;}
+ function exit(){f=null;last=null;backTime=0;peek=0;steer=0;visual=0;lean=0;}
  function show(v){enabled=!!v;if(!enabled){wanted=false;exit();actorYaw=null;}
   if(button){button.hidden=!enabled||!near&&!f;const label=f?'Quitter le couvert':'Se mettre à couvert';if(button.getAttribute('aria-label')!==label){
    button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(!!f));button.title=label+' (G)';}}
@@ -97,7 +97,7 @@ export function createPlayerCover(doc=globalThis.document){
   if(!f){actorYaw=null;show(true);return null;}
   if(f.box&&(!boxes.includes(f.box)||!usable(f.box))||last&&Math.hypot(p.x-last.x,p.z-last.z)>1.45){exit();show(true);return null;}
   const dx=p.x-f.px,dz=p.z-f.pz,normal=dot(dx,dz,f.nx,f.nz),along=dot(dx,dz,f.tx,f.tz);
-  if(normal<radius*.58||normal>GRAB+.16||Math.abs(along)>f.span+.29||
+  if(normal<radius*.58||normal>GRAB+.16||Math.abs(along)>f.span+(f.box?.height>0?.78:.29)||
     f.box&&((p.elevation||0)<colliderBaseAt(f.box,p.x,p.z)-.47||(p.elevation||0)>colliderBaseAt(f.box,p.x,p.z)+f.box.height-1.0)){
    exit();show(true);return null;
   }
@@ -110,20 +110,29 @@ export function createPlayerCover(doc=globalThis.document){
   const projected=dot(Math.cos(yawNow),-Math.sin(yawNow),f.tx,f.tz);
   if(Math.abs(projected)>.28||!steer)steer=projected<0?-1:1;
   const lateral=clamp(x,-1,1)*steer*(f.low?1.27:1.75);
-  const target=clamp(along+lateral*dt,-f.span,f.span);
-  const alongSpeed=dt>0?(target-along)/dt:0;
+  const normalView=dot(-Math.sin(yawNow),-Math.cos(yawNow),f.nx,f.nz);
+  const tangentView=dot(-Math.sin(yawNow),-Math.cos(yawNow),f.tx,f.tz);
+  const endSign=along<0?-1:1,edgeDistance=f.span-Math.abs(along);
+  const canLean=f.box&&!f.low&&edgeDistance<.82&&normalView<.18&&tangentView*endSign>-.30;
+  // Aiming turns the shoulders even midway along a wall; exposing the body
+  // is a separate, bounded animation near the corner, never a teleport.
+  peek=approach(peek,aim?1:0,1-Math.exp(-dt*13));
+  lean=approach(lean,aim&&canLean?1:0,1-Math.exp(-dt*9));
+  const allowance=f.box?.height>0? .68*lean:0;
+  let target=clamp(along+lateral*dt,-f.span-allowance,f.span+allowance);
+  if(lean>.025&&Math.abs(x)<.16){
+   const leanTarget=endSign*(f.span+.65*lean);
+   target=along+clamp(leanTarget-along,-1.62*dt,1.62*dt);
+  }
+  const alongSpeed=dt>0?clamp((target-along)/dt,-1.78,1.78):0;
   visual=approach(visual,Math.max(0,f.gap-.28)*clamp(1-Math.abs(f.gap-normal)*2.8,0,1),1-Math.exp(-dt*15));
   const normalSpeed=clamp((f.gap-normal)*13,-3.3,1.3);
   const openSide=Math.abs(projected)<.28?steer:Math.sign(projected);
-  const nearEdge=f.span-Math.abs(along)<.53;
-  const normalView=dot(-Math.sin(yawNow),-Math.cos(yawNow),f.nx,f.nz);
-  const peekTarget=aim&&(nearEdge||f.low||normalView>.19)?1:0;
-  peek=approach(peek,peekTarget,1-Math.exp(-dt*12));
-  const away=Math.atan2(-f.nx,-f.nz),turn=clamp(wrap(yawNow-away),-1.62,1.62);
-  actorYaw=(actorYaw??yawNow)+wrap(away+turn*peek-(actorYaw??yawNow))*(1-Math.exp(-dt*15));
+  const away=Math.atan2(-f.nx,-f.nz),limit=1.38+lean*.89,turn=clamp(wrap(yawNow-away),-limit,limit);
+  actorYaw=(actorYaw??yawNow)+wrap(away+turn*peek-(actorYaw??yawNow))*(1-Math.exp(-dt*16));
   show(true);
   return {vx:f.tx*alongSpeed+f.nx*normalSpeed,vz:f.tz*alongSpeed+f.nz*normalSpeed,
-   moving:Math.abs(alongSpeed)>.10,low:f.low,newYaw,slide:alongSpeed,openSide};
+   moving:Math.abs(alongSpeed)>.10,low:f.low,stand:f.low&&peek>.42&&normalView<.34,newYaw,slide:alongSpeed,openSide};
  }
  return {step,show,press,exit,
   get active(){return !!f;},get peek(){return peek;},
@@ -135,7 +144,7 @@ export function createPlayerCover(doc=globalThis.document){
   },
   pose(){return f?{x:-f.nx*visual*(1-.38*peek),z:-f.nz*visual*(1-.38*peek)}:null;},
   cameraEnd(end){if(f){const inset=.81+peek*.18;end.x+=f.nx*inset;end.z+=f.nz*inset;}},
-  snapshot(){return f?{active:true,peek,normal:[f.nx,f.nz],low:f.low}: {active:false};},
+  snapshot(){return f?{active:true,peek,normal:[f.nx,f.nz],low:f.low,lean,bodyYaw:actorYaw}: {active:false};},
   dispose(){doc?.removeEventListener('keydown',desktop);button?.remove();exit();}
  };
 }

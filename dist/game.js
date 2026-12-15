@@ -1,4 +1,5 @@
-import {createPlayerCover} from './player-cover.js?v=1';
+import {tpsAimFrame} from './third-person-aim.js?v=1';
+import {createPlayerCover} from './player-cover.js?v=aim-2';
 const playerCover=createPlayerCover();
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
@@ -554,7 +555,7 @@ function updateWeaponVisuals(dt, firing, moving) {
       velocity:game.playerVelocity,
       ground:(x,z,y)=>game.footGroundHeight(x,z,y),
       crouched: game.player.crouched, airJumps: game.player.airJumps||0, firing: trigger>0,
-      sprint: currentSprinting, aim: !!(aiming||firing||game.charge>0),saberSwing:game.weapon.melee?bladeSwingPose(game.bladePhase,game.bladeSlashSide):null
+      sprint: currentSprinting, aim: !!(aiming||firing||game.charge>0),...tpsAimFrame(world.T,{camera:world.camera,enabled:view==='third'&&vr?.mode==='off',aiming:aiming||firing||game.charge>0,game}),saberSwing:game.weapon.melee?bladeSwingPose(game.bladePhase,game.bladeSlashSide):null
     });
     if (view === 'fps') world.fpsGun.userData.animateHands?.(trigger, trigger ? .34 : .18, reloadLift, dt);
   }
@@ -959,7 +960,7 @@ function stepFrame(timestamp, xrFrame) {
     currentSprinting=!aiming&&(touchSprinting||vrInput.sprint||keys.has('ShiftLeft')||keys.has('ShiftRight')||(move.id!==null&&Math.hypot(move.x,move.y)>=.88));
     game.precisionAiming=aimBlend>.55;
     const coverMove=playerCover.step(game.player,game.obstacles,{dt,x,z,yaw:facing,
-      allow:view==='third'&&vr.mode==='off'&&game.grapple?.phase==='idle',jump,aim:aiming||keys.has('MouseLeft')});
+      allow:view==='third'&&vr.mode==='off'&&game.grapple?.phase==='idle',jump,aim:aiming||mouseAim||touchAimLatched||aimPointers.size>0||vrInput.precision||keys.has('MouseLeft')});
     if(coverMove?.newYaw!=null)yaw=moveYaw=coverMove.newYaw;
     if(coverMove){currentSprinting=false;coverMove.bodyYaw=playerCover.yaw(yaw);coverMove.bodyOffset=playerCover.pose();}
     game.step(dt, { coverMove,x,z,yaw:coverMove?yaw:facing, moveYaw, xrRunBlend:vr.mode==='xr'?vrInput.runBlend:undefined, xrSprintGrip:vrInput.sprintGrip, gamepadMoving:vrInput.gamepadMoving, touchMoving:vr.mode!=='xr'&&move.id!==null&&!!(move.x||move.y), sprint: currentSprinting, jump,jumpPressed,crouchToggle });

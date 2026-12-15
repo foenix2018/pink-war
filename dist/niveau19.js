@@ -1,4 +1,5 @@
-import {createPlayerCover} from './player-cover.js?v=1';
+import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
+import {createPlayerCover} from './player-cover.js?v=aim-2';
 const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 import {m19HudGuide} from './m19bis-hud-guide.js';
@@ -314,6 +315,8 @@ async function boot(){
  function aimRay(){
   if(xr.active)return xr.aim();
   const pp=game.player;
+  if(view==='third'&&rig)return tpsShotRay(T,{camera,model:rig.model,hand:game.nextDualHand,obstacles:game.obstacles,enemies:game.enemies,
+   fallback:new T.Vector3(pp.x,pp.elevation+(pp.crouched?.90:1.28),pp.z)});
   return {origin:{x:pp.x,y:pp.elevation+(pp.crouched?.98:1.67),z:pp.z},direction:camera.getWorldDirection(dir)};
  }
  function updateCamera(){
@@ -366,6 +369,16 @@ async function boot(){
    combat.tick(game,frontEngaged);factory.step(dt,game,assemblerEngaged);
    sentinel.step(dt,game,hallEngaged&&player.x>=SENTINEL_HALL.reveal);
    sentry.setPhase({active:hallEngaged,neutralized:hallDone});sentry.update(game);
+   updateCamera();
+   const bodyAim=!!(mouseAim||c.aim||st.aim),bodyFire=!!(mouseFire||st.fire||c.fire||pending);
+   const model=rig?.model;
+   if(model&&view==='third'&&!xr.active){
+    model.root.position.set(player.x,player.elevation,player.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(yaw);
+    if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
+    if(model.equipmentLevel!==game.suitStage)model.setLevel(game.suitStage||1);
+    model.animate(game.time,Math.hypot(game.planarVelocity.x,game.planarVelocity.z)>.1,0,0,Number(bodyFire),dt,
+     {airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!coverMove&&(c.sprint||st.sprint),aim:bodyAim,...tpsAimFrame(T,{camera,enabled:true,aiming:bodyAim||bodyFire,game})});
+   }
    if(!engaged)suitLock.clear();
    if(engaged){
     arm();if(c.reload)game.reload();if(c.next)game.cycleWeapon();
@@ -441,14 +454,6 @@ async function boot(){
    fx.update(game,dt,camera);destruction?.update(dt);
    companion.update(dt,{game,camera,active:true,showReplay:true,assistance:engaged,torchEnabled:false,tracked:xr.active,reloadGun:view==='third'?rig?.model.gun:gun,audioContext:audio,sound:audioEnabled});
    armor.update(game,dt);
-   const model=rig?.model;
-   if(model&&view==='third'&&!xr.active){
-    model.root.position.set(player.x,player.elevation,player.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(yaw);
-    if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
-    if(model.equipmentLevel!==game.suitStage)model.setLevel(game.suitStage||1);
-    model.animate(game.time,Math.hypot(game.planarVelocity.x,game.planarVelocity.z)>.1,0,0,0,dt,
-     {airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:c.sprint||st.sprint,aim:game.aimingPrecision});
-   }
    jumpPressed=crouch=false;updateCamera();
   }
   if(!paused)t+=dt;

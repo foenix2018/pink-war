@@ -1,4 +1,5 @@
-import {createPlayerCover} from './player-cover.js?v=1';
+import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
+import {createPlayerCover} from './player-cover.js?v=aim-2';
 const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 import {M01_ORDRE_STAGE,M01_ORDRE_STATIONS} from './m01-ordre-post.js?v=1';
@@ -1036,7 +1037,7 @@ async function boot(){
    const m=rig.model;
    m.root.visible=pose.showHero;m.root.position.set(player.x,floorY()+player.jumpY,player.z);playerCover.place(m.root);m.root.rotation.y=playerCover.yaw(player.yaw);
    if(g&&m.weapon!==g.weaponIndex)m.setWeapon(g.weaponIndex);
-   if(pose.showHero&&dt)m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt,{sprint:rigSprint,aim:aimIntent,airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
+   if(pose.showHero&&dt)m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt,{sprint:rigSprint,aim:aimIntent,...tpsAimFrame(T,{camera,enabled:true,aiming:aimIntent||padAim||rigFiring||keys.has('ControlLeft')||keys.has('ControlRight'),game:g}),airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
   }else{camera.position.set(player.x,eye(),player.z);if(rig)rig.model.root.visible=false;}
   fps.update(g,{dt,aim:aimIntent||keys.has('ControlLeft')||keys.has('ControlRight')||padAim,moving:rigMoving,firing:rigFiring,visible:screenView==='fps'&&stage<28&&!defenseFailed});
  }
@@ -1197,10 +1198,10 @@ async function boot(){
      rigSprint=!player.crouched&&!controls?.aim&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=player.crouched?1.65:controls?xrTravelSpeed(2.9,4.6,controls.runBlend,controls.sprintGrip,controls.aim):rigSprint?4.6:2.9+padMoving.runBlend*1.12,n=Math.max(1,Math.hypot(x,z));
      const yaw=controls?.moveYaw??player.yaw;
      const flags=space(), coverMove=playerCover.step({...player,elevation:floorY(),grounded:player.jumpY<.01&&!rising},activeFight()?fightRuntime().game.obstacles:[],{
-      dt,x,z,yaw,allow:screenView==='third'&&!!rig&&!xr?.active&&stage<28,jump:player.jumpY>.01,aim:aimIntent||padAim||firing,radius:.29,
+      dt,x,z,yaw,allow:screenView==='third'&&!!rig&&!xr?.active&&stage<28,jump:player.jumpY>.01,aim:aimIntent||padAim||firing||padFiring||keys.has('ControlLeft')||keys.has('ControlRight'),radius:.29,
       clear:(px,pz,r)=>canOccupy(px,pz,r,...flags)});
      if(coverMove?.newYaw!=null)player.yaw=coverMove.newYaw;
-     if(coverMove){rigSprint=false;if(coverMove.low)player.crouched=true;}
+     if(coverMove){rigSprint=false;if(coverMove.low)player.crouched=!coverMove.stand;}
      if(stage<28&&(x||z||coverMove)){
       const oldX=player.x,oldZ=player.z;
       walkInStation(coverMove?coverMove.vx*dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed*dt/n,
@@ -1229,8 +1230,8 @@ async function boot(){
     if(xr?.active)return xr.aim();
     camera.updateMatrixWorld();camera.getWorldDirection(shotDirection);
     if(screenView==='third'&&rig){
-     const target=traceSight(T,camera.position,shotDirection,{obstacles:g.obstacles,enemies:g.enemies});
-     shotOrigin.set(player.x,eye(),player.z);shotDirection.copy(target).sub(shotOrigin).normalize();
+     return tpsShotRay(T,{camera,model:rig.model,hand:g.nextDualHand,obstacles:g.obstacles,enemies:g.enemies,
+      fallback:shotOrigin.set(player.x,floorY()+player.jumpY+(player.crouched?.90:1.28),player.z),origin:shotOrigin,direction:shotDirection});
     }else shotOrigin.copy(camera.position).addScaledVector(shotDirection,.045);
     return {origin:shotOrigin,direction:shotDirection};
    }

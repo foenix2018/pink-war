@@ -97,7 +97,7 @@ export function createRLHSoldier(kit,createGun,profile){
   const arms=['Left','Right'].map(side=>({side,shoulder:bone(side+'Arm'),upper:bone(side+'Arm'),fore:bone(side+'ForeArm'),hand:bone(side+'Hand'),elbow:new T.Vector3(),wrist:new T.Vector3()}));
   const armor=createAegisArmor(actor,kit,profile);
   const chestRest=body.getWorldPosition(new T.Vector3());
-  let level=1,weapon=0,anchor=new T.Vector3(),carry=0,previewCarry=false;
+  let level=1,weapon=0,anchor=new T.Vector3(),carry=0,previewCarry=false,tpsWeight=0;
   // Canon à énergie du bras gauche (arc-logic.js) : la main gauche quitte l'arme, le fusil s'abaisse dans la main droite.
   let arcArm=false;
   const supported=()=>!arcArm&&(!!WEAPON_FRAME[weapon].dual||!!WEAPON_FRAME[weapon].support&&!previewCarry);
@@ -129,6 +129,22 @@ export function createRLHSoldier(kit,createGun,profile){
       root.updateMatrixWorld(true);const targets=wristTargets(),move=new T.Vector3(),s=root.getWorldScale(new T.Vector3()).y;let corrections=0;
       for(let i=0;i<2;i++){if(i===0&&!supported())continue;const a=arms[i],center=a.upper.getWorldPosition(new T.Vector3()),delta=center.clone().sub(targets[i]),distance=delta.length(),reach=(a.fore.position.length()+a.hand.position.length())*s-.006*s;if(distance>reach){move.add(delta.normalize().multiplyScalar((distance-reach)/s));corrections++;}}
       if(!corrections)break;move.applyQuaternion(root.getWorldQuaternion(new T.Quaternion()).invert());mount.position.addScaledVector(move,.8/corrections);
+    }
+  }
+  // Orient the weapon first, then solve the existing shoulder/elbow/wrist
+  // chains to its grips. Rotating the final mesh alone detaches the hands.
+  const sightLocal=new T.Vector3(),tipLocal=new T.Vector3(),axis=new T.Vector3(),sightQ=new T.Quaternion(),flatForward=new T.Vector3(0,0,-1);
+  function alignWorldWeapon(target,hand,weight){
+    const tip=gun.userData.flashFor?.(hand)||gun.userData.flash;
+    if(!tip?.parent||!target||weight<=.001)return;
+    for(let i=0;i<2;i++){
+      tip.getWorldPosition(tipLocal);mount.worldToLocal(tipLocal);
+      sightLocal.copy(target);mount.worldToLocal(sightLocal);sightLocal.sub(tipLocal);
+      if(sightLocal.lengthSq()<.0225)break;
+      const yaw=clamp(Math.atan2(-sightLocal.x,-sightLocal.z),-.94,.94);
+      const pitch=clamp(Math.atan2(sightLocal.y,Math.hypot(sightLocal.x,sightLocal.z)),-.85,1.23);
+      axis.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+      sightQ.setFromUnitVectors(flatForward,axis);gun.quaternion.slerp(sightQ,weight);
     }
   }
   function attachFreeHand(){
@@ -177,6 +193,9 @@ export function createRLHSoldier(kit,createGun,profile){
         mount.position.lerp(ready,carry);
       }
       if(WEAPON_FRAME[weapon].melee){const slash=flight?.saberSwing||{};gun.rotation.set((slash.x||0)-.12,slash.y||0,slash.z||0);}else{gun.rotation.y=gun.rotation.z=0;}
+      const worldAim=flight.aimTarget&&!reload&&!arcArm&&!WEAPON_FRAME[weapon].melee;
+      tpsWeight+=(Number(!!worldAim)-tpsWeight)*(1-Math.exp(-dt*17));
+      if(worldAim)alignWorldWeapon(flight.aimTarget,flight.aimHand,trigger>.1?.95:tpsWeight*.9);
       gun.userData.animateHands(trigger,.18+recoilBody*.3,reload,dt);rest.userData.animate({relax:.65},dt);attachFreeHand();
       solveArms();actor.skeleton.update();
       jetpackFX.setStage(flight.jetpackStage??level);

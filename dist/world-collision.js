@@ -3,6 +3,14 @@
 export const colliderYaw = b => b.collisionYaw ?? b.surfaceYaw ?? 0;
 export const solidCollider = b => !b.noCollision && !b.trigger;
 
+export function worldAxisLimits(bounds,axis,radius=0,fallback=null,extent=99){
+  const suffix=axis.toUpperCase();
+  const low=bounds?.['min'+suffix]??bounds?.min??fallback?.['min'+suffix]??fallback?.min??-extent;
+  const high=bounds?.['max'+suffix]??bounds?.max??fallback?.['max'+suffix]??fallback?.max??extent;
+  const pad=Math.min(Math.max(0,radius),Math.max(0,(high-low)*.5));
+  return [low+pad,high-pad];
+}
+
 export function footprintContains(b, x, z, padding = 0) {
   const dx = x - b.x, dz = z - b.z;
   const hx = b.hx + padding, hz = b.hz + padding;

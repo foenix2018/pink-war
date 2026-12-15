@@ -1,4 +1,4 @@
-import {colliderYaw,collisionNormal} from './world-collision.js';
+import {colliderYaw,worldAxisLimits,collisionNormal} from './world-collision.js';
 import {hasLocalFireSlot} from './enemy-engagement.js';
 // S-03: former municipal surveillance probes now controlled by the hostile AI.
 // Flight is simulated in three dimensions; roofs and catwalk undersides remain
@@ -13,13 +13,11 @@ export const PROBE = Object.freeze({radius: .9, height: 1.08, aimHeight: .55, ho
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 export function moveProbe(game, enemy, dx, dy, dz, segmentBox) {
-  const high = (enemy.worldBounds?.max ?? game.player?.worldBounds?.max ?? 99) - PROBE.radius;
-  const low = (enemy.worldBounds?.min ?? game.player?.worldBounds?.min ?? -99) + PROBE.radius;
   for (const [axis, delta] of [['x', dx], ['z', dz], ['elevation', dy]]) {
     if (Math.abs(delta) < 1e-9) continue;
     const start = {x: enemy.x, y: enemy.elevation + PROBE.aimHeight, z: enemy.z};
     const end = {...start}; const coordinate = axis === 'elevation' ? 'y' : axis;
-    end[coordinate] = axis === 'elevation' ? Math.max(PROBE.aimHeight + .15, start.y + delta) : clamp(start[coordinate] + delta, low, high);
+    end[coordinate] = axis === 'elevation' ? Math.max(PROBE.aimHeight + .15, start.y + delta) : clamp(start[coordinate]+delta,...worldAxisLimits(enemy.worldBounds,axis,PROBE.radius,game.player?.worldBounds));
     const terrain=game.traversal?.traceGround;
     const ground=terrain&&terrain({...start,y:start.y-PROBE.aimHeight},{...end,y:end.y-PROBE.aimHeight});
     let nearest=ground==null?1:Math.max(0,ground-.01);

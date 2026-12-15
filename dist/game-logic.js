@@ -5,7 +5,7 @@ import {steerSuit6Projectile,attachSuit6Guidance} from './suit6-projectile-guida
 import {enemyDischargeKind,ENEMY_FLIGHT_SCALE} from './enemy-discharge.js';
 import {fitnessBonuses} from './hideout-fitness.js';
 import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} from './campaign-arrivals.js';
-import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,shotContactNormal,traceShotCollider,shotIntersection,colliderBaseAt,exposedImpact} from './world-collision.js';
+import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,shotContactNormal,traceShotCollider,shotIntersection,colliderBaseAt,exposedImpact,worldAxisLimits} from './world-collision.js';
 export {segmentBox};
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
 import {applyHideoutPreparation,readHideoutProfile,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
@@ -166,9 +166,9 @@ export function clipMuzzleOrigin(player, muzzle, obstacles) {
 }
 
 export function moveInArena(entity, dx, dz, radius, obstacles) {
-  const high = (entity.worldBounds?.max ?? (ARENA_SIZE / 2 - 1)) - radius;
-  const low = (entity.worldBounds?.min ?? -(ARENA_SIZE / 2 - 1)) + radius;
-  let x = clamp(entity.x + dx, low, high), z = clamp(entity.z + dz, low, high);
+  const [minX,maxX]=worldAxisLimits(entity.worldBounds,'x',radius,null,ARENA_SIZE/2-1);
+  const [minZ,maxZ]=worldAxisLimits(entity.worldBounds,'z',radius,null,ARENA_SIZE/2-1);
+  let x=clamp(entity.x+dx,minX,maxX),z=clamp(entity.z+dz,minZ,maxZ);
   if(entity.worldCanWalk&&!entity.worldCanWalk(x,entity.z,radius,entity))x=entity.x;
   for (const b of obstacles) {
     if (!solidCollider(b) || b.walkableSurface || !bodyOverlapsHeight(entity,b)) continue;
@@ -934,7 +934,7 @@ export class ArenaGame {
     const p = this.player, jumpDown = !!(input.jump||input.jumpPressed);
     const coverMove=input.coverMove&&p.grounded&&!jumpDown&&!p.sliding&&this.grapple?.phase==='idle'&&
       Number.isFinite(input.coverMove.vx)&&Number.isFinite(input.coverMove.vz)?input.coverMove:null;
-    if(coverMove?.low)p.crouched=true;
+
     tickSlideCooldown(p,dt);
     if(input.sprint||Math.hypot(this.planarVelocity.x,this.planarVelocity.z)>=SLIDE_RULES.runSpeed)p.lastRunAt=this.time;
     const crouchedBefore=p.crouched;
@@ -942,6 +942,7 @@ export class ArenaGame {
       const base=colliderBaseAt(b,p.x,p.z);
       return solidCollider(b)&&base>=p.elevation+.94&&base<p.elevation+1.8&&footprintContains(b,p.x,p.z,.46);
     });
+    if(coverMove?.low)p.crouched=!coverMove.stand||lowCeiling();
     if(input.crouchToggle&&!coverMove) {
       if(p.crouched&&lowCeiling()){
         if(p.sliding)endSlide(p);
@@ -1217,7 +1218,8 @@ export class ArenaGame {
       if (this.state !== 'playing') break;
     }
     updateArenaTurrets(this);
-    const {min: bulletMin = -99, max: bulletMax = 99} = this.player.worldBounds || {};
+    const [bulletMinX,bulletMaxX]=worldAxisLimits(this.player.worldBounds,'x');
+    const [bulletMinZ,bulletMaxZ]=worldAxisLimits(this.player.worldBounds,'z');
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i], start = { x: b.x, y: b.y, z: b.z };
       if(b.suit6Guide)steerSuit6Projectile(this,b,dt);
@@ -1283,7 +1285,8 @@ export class ArenaGame {
         this.bullets.splice(i, 1);
       } else {
         b.x = end.x; b.y = end.y; b.z = end.z; b.life -= dt;
-        if (b.life <= 0 || b.x <= bulletMin || b.x >= bulletMax || b.z <= bulletMin || b.z >= bulletMax || (!terrain && b.y < 0)){if(b.phaseKnife&&b.x>bulletMin&&b.x<bulletMax&&b.z>bulletMin&&b.z<bulletMax)this.settleEclipse(end,b);this.bullets.splice(i,1);}
+        const outside=b.x<=bulletMinX||b.x>=bulletMaxX||b.z<=bulletMinZ||b.z>=bulletMaxZ;
+        if(b.life<=0||outside||(!terrain&&b.y<0)){if(b.phaseKnife&&!outside)this.settleEclipse(end,b);this.bullets.splice(i,1);}
       }
     }
     if (this.wave > 0 && this.toSpawn === 0 && this.enemies.length === 0 && this.nextWave < 0 && this.state === 'playing') {
