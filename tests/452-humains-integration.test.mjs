@@ -34,3 +34,30 @@ test('la scène branche le soldat humain et la foule de Vesper utilise des acteu
  const vesper=readFileSync(dist('m00-vesper-life.js'),'utf8');
  assert.match(vesper,/createHumanActor/);assert.doesNotMatch(vesper,/loadCrowdPack/);
 });
+
+test('le soldat tire comme un humain : réaction, rafales, dispersion, chargeur et rechargement',async()=>{
+ const {trooperInit,trooperReady,trooperAim,trooperAfterShot,trooperSpread,SOLDIER_TUNING}=await import('../dist/human-combat-ai.js');
+ let s=7;const rng=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+ const e=trooperInit({burstRemaining:0},rng);
+ assert.equal(trooperReady(e,10,false),false);assert.equal(trooperReady(e,10,true),false,'délai de réaction au premier contact');
+ assert.ok(e.reactAt>10.25&&e.reactAt<11,'réaction entre 0,28 et 0,9 s');assert.equal(trooperReady(e,e.reactAt+.01,true),true);
+ assert.equal(trooperReady(e,12,false),false);assert.equal(e.reactAt,null,'la réaction repart à zéro quand le contact est perdu');
+ assert.ok(trooperSpread(e,30,0)>trooperSpread(e,5,0),'plus de dispersion à distance');assert.ok(trooperSpread(e,10,5)>trooperSpread(e,10,0),'plus de dispersion sur une cible qui court');
+ const muzzle={x:0,y:1.4,z:0},target={x:0,y:1.5,z:-20};let far=0;for(let i=0;i<200;i++){const t=trooperAim(e,muzzle,target,0,rng);far=Math.max(far,Math.hypot(t.x-target.x,t.z-target.z));}
+ assert.ok(far>.05&&far<4,'tir imprécis mais pas aberrant : '+far);
+ let shots=0,reloads=0,bursts=[],cur=0,t=0;e.burstRemaining=0;
+ for(let i=0;i<200;i++){const r=trooperAfterShot(e,t,rng);shots++;e.burstRemaining=r.burst;cur++;if(r.reload)reloads++;if(r.burst===0){bursts.push(cur);cur=0;}t+=r.wait;}
+ assert.ok(reloads>=5&&reloads<=8,'un rechargement tous les '+SOLDIER_TUNING.mag+' coups : '+reloads);
+ assert.ok(bursts.every(n=>n>=1&&n<=SOLDIER_TUNING.burst[1]),'rafales de 1 à 5 coups');assert.ok(bursts.some(n=>n>=3),'des vraies rafales');
+ assert.ok(e.reloadUntil>0);
+});
+test('une manche réelle : le soldat réagit, tire par rafales, recharge et ne produit aucune valeur absurde',()=>{
+ const g=new ArenaGame([],()=>.5);g.wave=2;g.toSpawn=0;g.nextWave=999;g.invulnerable=999;
+ let e=null;for(let i=0;i<40&&!e;i++){g.spawned=i;g.spawnEnemy();const c=g.enemies.at(-1);if(c.form==='trooper')e=c;else g.enemies.pop();}
+ assert.ok(e);Object.assign(e,{x:g.player.x,z:g.player.z-12,awareness:'engaged',yaw:Math.PI,lastSeenAt:g.time,lastKnownX:g.player.x,lastKnownZ:g.player.z});
+ const shots=[],reloads=[];const ev=g.event.bind(g);g.event=(n,d)=>{if(n==='enemy-shot'&&d.form==='trooper')shots.push(g.time);if(n==='enemy-reload')reloads.push(g.time);return ev(n,d);};
+ for(let i=0;i<60*40;i++)g.step(1/60,{x:0,z:0,yaw:0,moveYaw:0});
+ assert.ok(shots.length>=8,'le soldat tire : '+shots.length);assert.ok(Number.isFinite(e.x)&&Number.isFinite(e.z)&&Number.isFinite(e.hp));
+ assert.ok(shots[0]-0>=.2,'pas de tir instantané');
+ const gaps=shots.slice(1).map((v,i)=>v-shots[i]);assert.ok(gaps.some(x=>x<.3),'rafales');assert.ok(gaps.some(x=>x>.8),'pauses entre les rafales');
+});

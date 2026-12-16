@@ -1,4 +1,5 @@
 import {loadCrowdPack} from './campaign-crowd.js';
+import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js';
 import {createAegisFeaturedCast} from './aegis-featured-cast.js';
 import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=forum-v1';
 
@@ -43,7 +44,7 @@ export function refugeBodyCue(role,index,t,reduced=false,near=false){
 export const REFUGE_BACKUP_CAST=Object.freeze({
  'briefing-officer':'H_FORUM','logistics-operator':'H_REPARATION'
 });
-export function createRefugeLife(T,root,{low=false,loadCrowd=loadCrowdPack,loadFeatured}={}){
+export function createRefugeLife(T,root,{low=false,loadCrowd=loadCrowdPack,loadFeatured,loadHumans=async ids=>({clips:await loadHumanClips(),bodies:await Promise.all(ids.map(loadHumanBody))})}={}){
  const group=new T.Group();group.name='AEGIS / habitants et bulletin du refuge';root.add(group);
  const model=new T.Group();model.name='AEGIS / personnages du refuge';group.add(model);
  let phase='quotidien',disposed=false,loaded=false,count=0;
@@ -83,6 +84,20 @@ export function createRefugeLife(T,root,{low=false,loadCrowd=loadCrowdPack,loadF
    place(box,i%2?dark:bottle,group,x-.16+(i%3)*.06,y,13.353,.85-(i%3)*.16,.024,.016);
   }
  }
+ // Habitants réalistes (corps Rocketbox, assis / debout, mouvements Mixamo) : ils remplacent les anciens mannequins dès qu'ils sont
+ // chargés ; en cas d'échec de chargement, les anciens mannequins restent en place (repli).
+ const humans=new Map();let humansTried=false,lastT=null;
+ function startHumans(people){
+  if(humansTried)return;humansTried=true;
+  const ids=people.map((_,i)=>HUMAN_CIVIL[(i*5+2)%HUMAN_CIVIL.length]);
+  Promise.resolve().then(()=>loadHumans(ids)).then(({clips,bodies})=>{
+   if(disposed)return;
+   people.forEach((p,i)=>{
+    const actor=createHumanActor(ids[i],bodies[i],clips,{seed:301+i});actor.setIntent({armed:false});
+    actor.root.visible=false;actor.root.name='AEGIS / '+p.id+' / humain';actor.root.userData.shadowActor={scale:.80};model.add(actor.root);humans.set(p.id+'|'+p.role,actor);
+   });
+  }).catch(error=>console.warn('AEGIS / habitants réalistes indisponibles (repli sur les mannequins)',error?.message||error));
+ }
  let ready=null,crowdAttempts=0,retryAt=0,lastUpdate=0;
  function start(){crowdAttempts++;return ready=Promise.resolve().then(()=>loadCrowd('planque'))
  .then(glb=>{
@@ -99,6 +114,7 @@ export function createRefugeLife(T,root,{low=false,loadCrowd=loadCrowdPack,loadF
    rigs.push({p,i,body,bones,hip:bones.Pelvis.position.y});
   }
   loaded=rigs.filter(r=>!r.p.backup).length===people.length;
+  startHumans(people);
  }).catch(error=>{if(!disposed){ready=null;retryAt=lastUpdate+2.5;console.warn('AEGIS / habitants détaillés indisponibles',error);}});}
  function update(t,player,complete=[]){
   if(disposed)return;
@@ -110,7 +126,19 @@ export function createRefugeLife(T,root,{low=false,loadCrowd=loadCrowdPack,loadF
   for(const {p,i,body,bones:b,hip} of rigs){
    const current=p.backup?featured.useBackup(p.id):!p.phases||p.phases.includes(phase);
    const distance=player?Math.hypot(p.x-player.x,p.z-player.z):0;
-   body.visible=!featured.visible(p.id)&&current&&(!player||(distance<(low?22:34)&&Math.abs((player.elevation??0)-p.y)<5.4));
+   const shown=!featured.visible(p.id)&&current&&(!player||(distance<(low?22:34)&&Math.abs((player.elevation??0)-p.y)<5.4));
+   const human=!p.backup?humans.get(p.id+'|'+p.role):null;
+   if(human){
+    body.visible=false;human.root.visible=shown;human.setActive(shown);
+    if(!shown)continue;count++;
+    const c=refugeBodyCue(p.role,i,t,reduced,distance<2.4),dt=lastT===null||t===lastT?0.016:Math.min(.1,Math.max(.001,t-lastT));
+    // Les postes gardent le cap de l'ancien modèle (regard vers +Z à yaw 0) ; le jeu regarde −Z : on ajoute π.
+    human.root.position.set(p.x,p.y-.004,p.z);human.root.rotation.y=p.yaw+Math.PI;
+    human.setIntent({vx:0,vz:0,crouch:false,sit:c.sitting,sitDrop:p.role==='lounge'?.30:.40});
+    human.update(dt);
+    continue;
+   }
+   body.visible=shown;
    if(!body.visible)continue;count++;
    const c=refugeBodyCue(p.role,i,t,reduced,distance<2.4);
    const cook=p.role.startsWith('staff-canteen');
@@ -127,8 +155,9 @@ export function createRefugeLife(T,root,{low=false,loadCrowd=loadCrowdPack,loadF
     b['Thigh'+k].rotation.x=-flex;b['Knee'+k].rotation.x=flex*(p.role==='lounge'?1.23:1.17);b['Foot'+k].rotation.x=-flex*.20;
    }
   }
+  lastT=t;
  }
  update(0);
  return{get ready(){return ready;},update,stats:()=>({phase,bulletin:AEGIS_LIFE[phase].headline,loaded,cast:rigs.filter(r=>!r.p.backup).length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
-  dispose(){disposed=true;featured.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
+  dispose(){disposed=true;for(const h of humans.values())h.dispose();humans.clear();featured.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }

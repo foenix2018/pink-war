@@ -16,7 +16,7 @@ export function trooperStats() { return {live: live.size}; }
 
 export function createTrooperEnemy(id = 1) {
  const root = new T.Group(); root.name = 'Soldat ORDRE'; root.userData.form = 'trooper'; root.userData.human = true;
- const state = {actor: null, last: null, lastShot: -99, lastHit: -99, prev: null, hp: null, dead: false, loading: true};
+ const state = {actor: null, last: null, lastShot: -99, lastHit: -99, lastReload: -99, prev: null, hp: null, dead: false, loading: true};
  root.userData.state = state;
  const bodyId = TROOPER_BODIES[Math.abs(id) % TROOPER_BODIES.length];
  Promise.all([loadHumanBody(bodyId), loadHumanClips()]).then(([body, clips]) => {
@@ -35,6 +35,7 @@ export function createTrooperEnemy(id = 1) {
   const speed = Math.hypot(vx, vz);
   if (e.hitAt !== undefined && e.hitAt > state.lastHit) { state.lastHit = e.hitAt; a.hit(e.hitZone === 'head'); }
   if (e.lastShotAt !== undefined && e.lastShotAt > state.lastShot) { state.lastShot = e.lastShotAt; a.fire(); }
+  if(e.reloadAt!==undefined&&e.reloadAt>state.lastReload){state.lastReload=e.reloadAt;a.reload();}
   const engaged = e.awareness === 'engaged' || e.awareness === 'alert';
   a.setIntent({vx: Math.min(speed, 6) * (vx / (speed || 1)), vz: Math.min(speed, 6) * (vz / (speed || 1)), aiming: engaged && speed < 2.2,
    crouch: (e.coverCrouch || 0) > .5, armed: true, aimPitch: e.aimPitch || 0});

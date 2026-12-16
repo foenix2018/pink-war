@@ -313,3 +313,32 @@ export function createSoldierBrain({id, squad, x = 0, z = 0, yaw = 0, rank = 'tr
  };
  return m;
 }
+
+// --- Discipline de tir du soldat de l'arène -------------------------------------------------------------------------
+// Le déplacement, les couverts et les ordres d'escouade de l'arène restent ceux du moteur (`enemy-tactics`, `enemy-squads`).
+// Ce volet ajoute ce qui rend le tir humain : délai de réaction, dispersion selon la distance et la vitesse de la cible,
+// rafales de 2 à 5 coups, chargeur de 30 et rechargement qui laisse le joueur respirer.
+export function trooperInit(e, rng = Math.random) { e.skill = 0.45 + rng() * 0.45; e.mag = SOLDIER_TUNING.mag; e.reactAt = null; e.reloadUntil = 0; e.reloadAt = -99; return e; }
+export function trooperReady(e, now, seen) {
+ if (!seen) { e.reactAt = null; return false; }
+ e.reactAt ??= now + 0.28 + (1 - (e.skill ?? 0.6)) * 0.55;
+ return now >= e.reactAt && now >= (e.reloadUntil || 0);
+}
+export function trooperSpread(e, distance, targetSpeed) {
+ const skill = e.skill ?? 0.6;
+ return Math.max(0.012, 0.18 * (1.25 - skill) * 0.35 + (distance / SOLDIER_TUNING.sightRange) * 0.06 + Math.min(0.12, targetSpeed * 0.02));
+}
+export function trooperAim(e, muzzle, target, targetSpeed, rng = Math.random) {
+ const d = Math.hypot(target.x - muzzle.x, target.y - muzzle.y, target.z - muzzle.z), s = trooperSpread(e, d, targetSpeed) * d;
+ return {x: target.x + (rng() - 0.5) * 2 * s, y: target.y + (rng() - 0.5) * 2 * s * 0.6, z: target.z + (rng() - 0.5) * 2 * s};
+}
+// Appelé après chaque coup : prépare le suivant. Renvoie {burst, wait, reload}.
+export function trooperAfterShot(e, now, rng = Math.random) {
+ e.mag = (e.mag ?? SOLDIER_TUNING.mag) - 1;
+ if (e.mag <= 0) { e.mag = SOLDIER_TUNING.mag; e.reloadUntil = now + SOLDIER_TUNING.reloadTime; e.reloadAt = now; return {burst: 0, wait: SOLDIER_TUNING.reloadTime, reload: true}; }
+ if (!(e.burstRemaining > 0)) {
+  const [lo, hi] = SOLDIER_TUNING.burst, size = lo + Math.floor(rng() * (hi - lo + 1)) - 1;
+  return {burst: Math.max(0, size), wait: 0.9 + rng() * 1.1, reload: false};
+ }
+ return {burst: e.burstRemaining - 1, wait: SOLDIER_TUNING.fireGap, reload: false};
+}

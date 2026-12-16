@@ -21,6 +21,7 @@ import {MAX_SIMULATION_STEP,simulationSlices} from './frame-timing.js';
 import {ensureEnemyBubble,shieldFacesSource,tracePlayerShield,traceEnemyShield,playerShieldFrame,enemyShieldFrame} from './projected-shield-logic.js';
 import {createArenaTurrets,fortressWaveUnit,turretHitbox,damageDefenseTurret,updateArenaTurrets} from './arena-defense.js';
 import {isReco1,reco1ProjectileScale} from './reco1-profile.js';
+import {trooperInit,trooperReady,trooperAim,trooperAfterShot} from './human-combat-ai.js';
 import {tacticalOrder,grenadeAvoidance} from './tactical-enemies.js';
 import {squadOrder,relayVisualContact,clearSquadFiringLane,registerIncomingFire} from './enemy-squads.js';
 import {individualCombatOrder} from './enemy-brain.js';
@@ -603,6 +604,7 @@ export class ArenaGame {
       attackTimer: .8 + this.random() * .6, phase: this.random() * Math.PI * 2,
       awareness:'patrol',lastSeenAt:-999,lastKnownX:x,lastKnownZ:z,lastKnownHeight:homeHeight,patrolAngle:angle,patrolTimer:.7+this.random()*2,alertedUntil:0 };
 
+    if(form==='trooper')trooperInit(enemy,()=>this.random());
     if(form==='sentinel'){enemy.awareness='engaged';enemy.lastSeenAt=this.time;enemy.yaw=Math.PI;}
     if(this.traversal?.bounds)enemy.worldBounds=this.traversal.bounds;
     if(this.traversal?.canWalk)enemy.worldCanWalk=this.traversal.canWalk;
@@ -1186,7 +1188,7 @@ export class ArenaGame {
       if(!seen||e.stunnedUntil>this.time){e.burstRemaining=0;e.chargeProgress=0;e.shotIntent=null;}
       else e.chargeProgress=e.ranged&&e.attackTimer>0&&e.attackTimer<.25?1-e.attackTimer/.25:0;
       // Never attack through walls or while merely searching the last seen position.
-      const attackAllowed=(!order||order.canFire)&&e.awareness==='engaged';
+      const attackAllowed=(!order||order.canFire)&&e.awareness==='engaged'&&(e.form!=='trooper'||trooperReady(e,this.time,seen));
       const hadMeleeIntent=!!e.meleeIntent;
       const meleeHit=updateMeleeIntent(e,{time:this.time,seen,allowed:attackAllowed,player:this.player,blocked:(a,b)=>this.blocked(a,b)});
       if(!hadMeleeIntent&&e.meleeIntent)this.event('enemy-melee-windup',{...enemySightPoint(e),form:e.form,id:e.id});
@@ -1200,7 +1202,8 @@ export class ArenaGame {
         const weapon=e.form==='se04'?(e.se04Attack==='missile'?'nova':'r9'):e.form==='sentinel'?(Math.floor(this.time/4)%2?'nova':'r9'):'enemy';
         const discharge=enemyDischargeKind(e.form,weapon),speed=profile.speed*ENEMY_FLIGHT_SCALE[discharge];
         let muzzle=rangedMuzzle(e);
-        const target=predictShot(muzzle,playerHead,this.playerVelocity,speed,profile.lead);
+        let target=predictShot(muzzle,playerHead,this.playerVelocity,speed,profile.lead);
+        if(e.form==='trooper')target=trooperAim(e,muzzle,target,Math.hypot(this.playerVelocity?.x||0,this.playerVelocity?.z||0),()=>this.random());
         if(isReco1(e.form)){aimReco1(e,target);muzzle=rangedMuzzle(e);}
         if(!this.blockedByShot(enemySightPoint(e),muzzle)&&!this.blockedByShot(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
           const n=Math.hypot(target.x-muzzle.x,target.y-muzzle.y,target.z-muzzle.z)||1;
@@ -1212,7 +1215,8 @@ export class ArenaGame {
             life:3,damage:volley.damage,hostile:true,weapon,splash:e.form==='se04'&&e.se04Attack==='missile'?1.7:e.form==='sentinel'&&Math.floor(this.time/4)%2?2.8:0});
           if(e.form==='se04')e.se04ShotIndex=(e.se04ShotIndex||0)+1;
           e.burstRemaining=e.burstRemaining>0?e.burstRemaining-1:volley.count-1;
-          e.attackTimer=e.burstRemaining>0?(e.form==='se04'&&e.se04Attack==='missile'?.22:volley.gap):e.form==='se04'?3.4:profile.interval;e.lastShotAt=this.time;e.chargeProgress=0;if(e.tactics)e.tactics.shots++;
+          e.attackTimer=e.burstRemaining>0?(e.form==='se04'&&e.se04Attack==='missile'?.22:volley.gap):e.form==='se04'?3.4:profile.interval;e.lastShotAt=this.time;
+          if(e.form==='trooper'){const nx=trooperAfterShot(e,this.time,()=>this.random());e.burstRemaining=nx.burst;e.attackTimer=nx.wait;if(nx.reload)this.event('enemy-reload',{form:e.form,id:e.id});}e.chargeProgress=0;if(e.tactics)e.tactics.shots++;
           e.aimPitch=Math.atan2(target.y-muzzle.y,Math.hypot(target.x-muzzle.x,target.z-muzzle.z));
           this.event('enemy-shot',{...muzzle,form:e.form,id:e.id,weapon,bulletId,discharge});
         }else{e.attackTimer=.3;e.burstRemaining=0;}

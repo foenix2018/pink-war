@@ -1,5 +1,5 @@
 import {createM13CivicStreet} from './m13-civic-street.js';
-import {loadCrowdPack} from './campaign-crowd.js';
+import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js';
 import {m13WalkwayCanopies,attachM13WalkwayCanopy} from './m13-walkway-canopies.js';
 import {buildCivicShop} from './m13-civic-shops.js';
 import {RESIDENCES,buildResidentialDistrict} from './m13-residential-profiles.js';
@@ -175,17 +175,14 @@ export function createCivicBlock(T,parent,{low=false}={}){
  box.dispose();cyl.dispose();chamfer.dispose();
  const residents=[];
  let call=null,disposed=false,cue=civicCue();
- const ready=loadCrowdPack('quartier')
- .then(glb=>{
-  if(disposed){glb.scene.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose?.();}});return;}
-  glb.scene.traverse(o=>{if(o.isMesh){assets.add(o.geometry);mats.add(o.material);}});
-  const keys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
+ // Habitants réalistes (corps Rocketbox, marche Mixamo) : file d'attente à l'enregistrement et allers-retours dans le secteur.
+ const BODY_IDS=CIVIC_POSES.map((_,i)=>HUMAN_CIVIL[i%HUMAN_CIVIL.length]);
+ const ready=Promise.all([loadHumanClips(),...BODY_IDS.map(loadHumanBody)])
+ .then(([clips,...bodies])=>{
+  if(disposed)return;
   for(const [i,spec] of CIVIC_POSES.entries()){
-   const rig=glb.scene.getObjectByName(spec.src)?.clone(true);
-   if(!rig)continue;rig.name='Secteur 13 / '+spec.task;
-   const b=Object.fromEntries(keys.map(k=>[k,rig.getObjectByName(spec.src+'_'+k)]));
-   if(Object.values(b).some(v=>!v))continue;
-   rig.scale.setScalar(spec.scale||1);world.add(rig);residents.push({i,rig,b,hip:b.Pelvis.position.y});
+   const actor=createHumanActor(BODY_IDS[i],bodies[i],clips,{seed:101+i});actor.setIntent({armed:false});
+   actor.root.name='Secteur 13 / '+spec.task;actor.root.scale.setScalar(spec.scale||1);world.add(actor.root);residents.push({i,actor,last:null});
   }
  }).catch(error=>console.warn('Secteur 13 / modèles civils indisponibles',error));
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
@@ -198,19 +195,16 @@ export function createCivicBlock(T,parent,{low=false}={}){
    signAssets.get('queue').paint(cue.state==='pending'?'CONTRÔLE / ATTENTE':cue.changed?'ACCÈS EN VÉRIFICATION':'ENREGISTREMENT',
     cue.changed?'Traitement manuel au poste':'Merci de rester dans la file',cue.state==='pending'?'#ff8b79':'#cfab9f');
   }
-  for(const {i,rig,b,hip} of residents){
-   const pose=residentPose(i,t,cue,reduced),stride=reduced?0:Math.sin(t*5.2+i*.9)*pose.walk;
-   rig.position.set(pose.x,y+.04,pose.z);rig.rotation.y=pose.yaw;
-   b.Pelvis.position.y=hip+.025*Math.abs(stride);b.Head.rotation.y=(reduced?0:Math.sin(t*.83+i*.67)*.1)+(pose.talk?.16:0);
-   b.Chest.rotation.x=.06+pose.walk*.095;
-   for(const [side,k] of [[-1,'L'],[1,'R']]){
-    b['Upper'+k].rotation.x=-stride*.18*side+(pose.talk&&side===1?-.53:-.12);
-    b['Elbow'+k].rotation.x=pose.talk&&side===1?-.70:-.23;
-    b['Thigh'+k].rotation.x=stride*.42*side;
-    b['Knee'+k].rotation.x=Math.max(0,-stride*side)*.56;b['Foot'+k].rotation.x=-stride*.12*side;
-   }
+  for(const r of residents){
+   const {i,actor}=r,pose=residentPose(i,t,cue,reduced);
+   const dt=r.last===null||t===r.last?0.016:Math.min(.1,Math.max(.001,t-r.last));r.last=t;
+   // residentPose garde le cap de l'ancien modèle (regard vers +Z à yaw 0) ; le jeu regarde −Z : on ajoute π.
+   const yaw=pose.yaw+Math.PI,v=reduced?0:pose.walk*1.5;
+   actor.root.position.set(pose.x,y+.04,pose.z);actor.root.rotation.y=yaw;
+   actor.setIntent({vx:-Math.sin(yaw)*v,vz:-Math.cos(yaw)*v});
+   actor.setActive(world.visible);actor.update(dt);
   }
  }
  return{ready:Promise.all([ready,street.ready]),update,stats:()=>({passageCanopies:passageCanopies.length,passageTriangles,homes:RESIDENCES.length,architecture:residences.stats,stores:STORES.length,shops:shopFronts,street:street.stats(),residents:residents.length,visible:world.visible,control:cue.state,controlChanged:cue.changed}),
-   dispose(){disposed=true;street.dispose();residences.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
+   dispose(){disposed=true;for(const r of residents)r.actor.dispose();street.dispose();residences.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }

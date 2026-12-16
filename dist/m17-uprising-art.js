@@ -1,4 +1,4 @@
-import {loadCrowdPack} from './campaign-crowd.js';
+import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {RALLY_RELAY,CIVIC_RELAY,ASSEMBLY,CIVIC_ASSEMBLY,assemblyPose,civicPose,uprisingAt} from './m17-uprising.js';
 
@@ -99,19 +99,16 @@ export function createUprisingArt(T,parent,{compact=false,ground=()=>0}={}){
   tmp.scale.set(3.2,3.2,1);tmp.updateMatrix();aura.setMatrixAt(i,tmp.matrix);
  }
  root.add(point,aura);point.computeBoundingSphere();aura.computeBoundingSphere();foot.computeBoundingSphere();tower.computeBoundingSphere();
- const rigKeys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
- const clear=()=>{for(const g of actorGeo)g.dispose();for(const m of actorMaterials)m.dispose();actorGeo.clear();actorMaterials.clear();};
- const ready=loadCrowdPack('soulevement').then(g=>{
-  g.scene.traverse(o=>{if(o.isMesh){actorGeo.add(o.geometry);actorMaterials.add(o.material);}});
-  if(disposed){clear();return;}
-  for(const [i,row] of [...ASSEMBLY,...CIVIC_ASSEMBLY].entries()){
-   const source=g.scene.getObjectByName(row.id),body=source?.clone(true);if(!body)continue;
-   body.name=row.role;root.add(body);
-   const bone=Object.fromEntries(rigKeys.map(k=>[k,body.getObjectByName(row.id+'_'+k)]));
-   if(Object.values(bone).some(o=>!o)){body.removeFromParent();continue;}
-   actors.push({i,body,bone,hip:bone.Pelvis.position.y});
+ // Assemblée réaliste (corps Rocketbox, marche Mixamo) ; la mise en scène (positions, cap, geste) reste celle de assemblyPose / civicPose.
+ const ROWS=[...ASSEMBLY,...CIVIC_ASSEMBLY],BODY_IDS=ROWS.map((_,i)=>HUMAN_CIVIL[(i*3+1)%HUMAN_CIVIL.length]);
+ const clear=()=>{for(const a of actors)a.actor.dispose();actors.length=0;};
+ const ready=Promise.all([loadHumanClips(),...BODY_IDS.map(loadHumanBody)]).then(([clips,...bodies])=>{
+  if(disposed)return;
+  for(const [i,row] of ROWS.entries()){
+   const actor=createHumanActor(BODY_IDS[i],bodies[i],clips,{seed:201+i});actor.setIntent({armed:false});
+   actor.root.name=row.role;root.add(actor.root);actors.push({i,actor,last:null,prev:null});
   }
-  readyActors=actors.length===ASSEMBLY.length+CIVIC_ASSEMBLY.length;
+  readyActors=actors.length===ROWS.length;
  }).catch(e=>console.warn('N17 / assemblée',e));
  function paint(screen,index,signal){
   const c=screen.c.getContext('2d'),pct=Math.floor(signal.packet*100),response=signal.response>.48;
@@ -146,22 +143,15 @@ export function createUprisingArt(T,parent,{compact=false,ground=()=>0}={}){
   point.visible=aura.visible=signal.activity>.34;
   skylineColor.opacity=.22+signal.activity*.59;
   haloColor.opacity=.06+signal.activity*.10+(reduced?0:Math.sin(time*.67)*.017);
-  for(const {i,body,bone:b,hip} of actors){
-   const secondary=i>=ASSEMBLY.length;body.visible=near[secondary?1:0];if(!body.visible)continue;
-   const pose=secondary?civicPose(i-ASSEMBLY.length,signal,reduced):assemblyPose(i,signal,reduced),w=pose.walk,s=pose.gait;
-   body.position.set(pose.x,pose.y+.013,pose.z);body.rotation.y=pose.yaw;
-   b.Pelvis.position.y=hip+.025*Math.abs(w*s);
-   b.Chest.rotation.x=.07+pose.gesture*.15;
-   b.Head.rotation.y=.35*pose.gesture+(reduced?0:Math.sin(time*1.2+i*.9)*.14);
-   b.UpperL.rotation.x=.22*w*s-pose.gesture*.77;
-   b.ElbowL.rotation.x=-.19-.53*pose.gesture;
-   b.UpperR.rotation.x=-.22*w*s;
-   b.ElbowR.rotation.x=-.21;
-   b.ThighL.rotation.x=-.30*w*s;
-   b.ThighR.rotation.x=.30*w*s;
-   b.KneeL.rotation.x=.13*w*Math.max(0,s);
-   b.KneeR.rotation.x=.13*w*Math.max(0,-s);
-   b.FootL.rotation.x=-.077*w*s;b.FootR.rotation.x=.077*w*s;
+  for(const r of actors){
+   const {i,actor}=r,secondary=i>=ASSEMBLY.length;actor.setActive(near[secondary?1:0]);actor.root.visible=near[secondary?1:0];if(!actor.root.visible)continue;
+   const pose=secondary?civicPose(i-ASSEMBLY.length,signal,reduced):assemblyPose(i,signal,reduced);
+   const dt=r.last===null||time===r.last?0.016:Math.min(.1,Math.max(.001,time-r.last));r.last=time;
+   // Les poses gardent le cap de l'ancien modèle (regard vers +Z à yaw 0) ; le jeu regarde −Z : on ajoute π.
+   actor.root.position.set(pose.x,pose.y+.013,pose.z);actor.root.rotation.y=pose.yaw+Math.PI;
+   const moved=r.prev&&!reduced?{x:(pose.x-r.prev.x)/dt,z:(pose.z-r.prev.z)/dt}:{x:0,z:0},sp=Math.hypot(moved.x,moved.z);
+   r.prev={x:pose.x,z:pose.z};const k=sp>3?3/sp:1;
+   actor.setIntent({vx:moved.x*k,vz:moved.z*k});actor.update(dt);
   }
   last={mode:signal.mode,packet:signal.packet,response:signal.response,stations:2,people:actors.length,loaded:readyActors,lights:point.visible?loc.length:0,stageId};
  }

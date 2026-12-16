@@ -1,4 +1,4 @@
-import {loadCrowdPack} from './campaign-crowd.js';
+import {createHumanActor,loadHumanBody,loadHumanClips} from './human-actor.js';
 const height=16;
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
@@ -31,49 +31,33 @@ export function refugeePose(index,mode,seconds,reduced=false){
  }
  return {x:r.home[0],y:height,z:r.home[1],yaw:.25+index*.47,walk:0,distance:0,crouch:0,gesture:.12};
 }
+const REFUGEE_BODIES=['civ_f07','civ_m09','civ_med'];
 export function createRefugeCivilians(T,parent){
  const root=new T.Group();root.name='N12 / Groupe civil du triage';root.visible=false;parent.add(root);
- let rigs=[],disposed=false,model=null,visibleCount=0;
- const roles=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
- const disposeModel=scene=>{
-  const g=new Set(),m=new Set();
-  scene?.traverse(o=>{if(o.isMesh){g.add(o.geometry);m.add(o.material);}});for(const x of g)x.dispose();for(const x of m)x.dispose();
- };
- const ready=loadCrowdPack('triage')
- .then(g=>{
-  if(disposed){disposeModel(g.scene);return;}
-  model=g.scene;root.add(model);
-  rigs=REFUGEE_PLAN.map(row=>{
-   const body=model.getObjectByName(row.id);
-   if(!body)throw Error('M12 modèle absent : '+row.id);
-   const bone=Object.fromEntries(roles.map(key=>[key,body.getObjectByName(row.id+'_'+key)]));
-   if(Object.values(bone).some(o=>!o))throw Error('M12 pivots absents : '+row.id);
-   body.name=row.name;body.userData.shadowActor={scale:.80};return {body,bone,shape:bone.Pelvis.position.y};
+ let rigs=[],disposed=false,visibleCount=0,lastNow=null;
+ // Rescapés réalistes (corps Rocketbox, marche et accroupi Mixamo) : la mise en scène (trajets, accroupi) reste celle de refugeePose.
+ const ready=Promise.all([loadHumanClips(),...REFUGEE_BODIES.map(loadHumanBody)])
+ .then(([clips,...bodies])=>{
+  if(disposed)return;
+  rigs=REFUGEE_PLAN.map((row,i)=>{
+   const actor=createHumanActor(REFUGEE_BODIES[i],bodies[i],clips,{seed:31+i});actor.setIntent({armed:false});
+   actor.root.name=row.name;root.add(actor.root);return {actor};
   });
  }).catch(e=>console.warn('M12 / groupe civil',e));
  function update({mode='off',stage,age=0,now=0,reduced=false}={}){
   root.visible=['resonance','assaut','relais','extraction','evacuation'].includes(stage);
-  visibleCount=root.visible?rigs.length:0;if(!root.visible)return;
+  visibleCount=root.visible?rigs.length:0;if(!root.visible){for(const r of rigs)r.actor.setActive(false);return;}
+  const dt=lastNow===null||now===lastNow?0.016:Math.min(.1,Math.max(.001,now-lastNow));lastNow=now;
   for(let i=0;i<rigs.length;i++){
-   const {body,bone:b,shape}=rigs[i];
+   const {actor}=rigs[i];actor.setActive(true);
    const p=refugeePose(i,mode==='off'&&['relais','extraction','evacuation'].includes(stage)?'evac':mode,age,reduced);
-   const breath=reduced?0:Math.sin(now*2.08+i*1.84),s=p.distance*6.6+i*.21;
-   const movement=p.walk*(reduced?.65:1),flex=.71*p.crouch;
-   body.position.set(p.x,p.y,p.z);body.rotation.y=p.yaw;
-   b.Pelvis.position.y=shape-.79*(1-Math.cos(flex))+.014*movement*Math.abs(Math.sin(s*2));
-   b.Chest.rotation.x=.21*p.crouch+.09*movement+breath*.017;b.Chest.rotation.z=.025*movement*Math.sin(s);
-   b.Head.rotation.x=-.14*p.crouch+.05*breath;b.Head.rotation.y=.055*breath+i*.11;
-   for(const [side,key] of [[-1,'L'],[1,'R']]){
-    const stride=.28*movement*Math.sin(s)*side;
-    b['Thigh'+key].rotation.x=-flex+stride;
-    b['Knee'+key].rotation.x=2*flex+Math.max(0,-stride)*.52;
-    b['Foot'+key].rotation.x=-flex-.48*stride;
-    b['Upper'+key].rotation.x=-stride*.54-.16*p.gesture;
-    b['Upper'+key].rotation.z=side*.09*(1-p.crouch);
-    b['Elbow'+key].rotation.x=-.24-.48*p.gesture;
-   }
-   if(i===2){b.UpperR.rotation.x=-.08-.12*movement*Math.cos(s);b.ElbowR.rotation.x=-.08;}
+   const r=actor.root;r.position.set(p.x,p.y,p.z);
+   // refugeePose donne un cap à la manière de l'ancien modèle (regard vers +Z à yaw 0) ; le jeu regarde −Z : on ajoute π.
+   const yaw=p.yaw+Math.PI;r.rotation.y=yaw;
+   const v=p.walk*(reduced?1.0:1.35)*(p.crouch>.45?.7:1);
+   actor.setIntent({vx:-Math.sin(yaw)*v,vz:-Math.cos(yaw)*v,crouch:p.crouch>.45});
+   actor.update(dt);
   }
  }
- return{ready,update,stats:()=>({loaded:rigs.length,visible:visibleCount}),dispose(){disposed=true;disposeModel(model);root.removeFromParent();}};
+ return{ready,update,stats:()=>({loaded:rigs.length,visible:visibleCount}),dispose(){disposed=true;for(const r of rigs)r.actor.dispose();rigs=[];root.removeFromParent();}};
 }

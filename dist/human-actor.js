@@ -87,7 +87,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
  const B = {
   pelvis: bone('Bip01 Pelvis'), spine: bone('Bip01 Spine'), spine1: bone('Bip01 Spine1'), spine2: bone('Bip01 Spine2'),
   neck: bone('Bip01 Neck'), head: bone('Bip01 Head'), handR: bone('Bip01 R Hand'), handL: bone('Bip01 L Hand'),
-  foreR: bone('Bip01 R Forearm'), upperR: bone('Bip01 R UpperArm'), upperL: bone('Bip01 L UpperArm'), foreL: bone('Bip01 L Forearm')
+  foreR: bone('Bip01 R Forearm'), thighL: bone('Bip01 L Thigh'), thighR: bone('Bip01 R Thigh'), calfL: bone('Bip01 L Calf'), calfR: bone('Bip01 R Calf'), upperR: bone('Bip01 R UpperArm'), upperL: bone('Bip01 L UpperArm'), foreL: bone('Bip01 L Forearm')
  };
  const mixer = new T.AnimationMixer(model), set = fitClipsFor(id, model, clips), actions = {};
  for (const name of [...LOOPING, ...ONCE]) {
@@ -110,7 +110,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
  const st = {
   vx: 0, vz: 0, speed: 0, armed: meta.role === 'ordre', aiming: false, crouch: false, look: null,
   phase: ((seed * 0.6180339) % 1), weights: {}, once: null, onceT: 0, onceLen: 0, dead: false, deadVariant: 0,
-  ik: 0, flinch: 0, kick: 0, aimYaw: 0, aimPitch: 0, headYaw: 0, headPitch: 0, active: true, t: 0
+  sit: 0, sitTarget: 0, ik: 0, flinch: 0, kick: 0, aimYaw: 0, aimPitch: 0, headYaw: 0, headPitch: 0, active: true, t: 0
  };
  for (const k of Object.keys(actions)) st.weights[k] = 0;
  st.weights[st.armed ? 'rifle_idle' : 'idle'] = 1;
@@ -163,6 +163,9 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
  }
  function layers(dt) {
   model.updateWorldMatrix(true, true);
+  // Assis : cuisses à l'horizontale, jambes repliées, bassin abaissé à hauteur d'assise (le haut du corps garde son mouvement).
+  model.position.y = (model.userData.baseY ??= model.position.y) - st.sit * (st.sitDrop ?? 0.37);
+  if (st.sit > 0.01) { for (const k of ['L', 'R']) { twist(B['thigh' + k], axX, 1.5 * st.sit); twist(B['calf' + k], axX, -1.45 * st.sit); } twist(B.spine1, axX, 0.05 * st.sit); twist(B.neck, axX, -0.10 * st.sit); twist(B.head, axX, -0.16 * st.sit); model.updateWorldMatrix(true, true); }
   const flinch = st.flinch, kick = st.kick;
   if (flinch > 0.01) { twist(B.spine1, axX, -0.12 * flinch); twist(B.spine2, axX, -0.14 * flinch); twist(B.head, axX, 0.1 * flinch); }
   const aimOn = st.aiming && st.armed && !st.dead;
@@ -252,6 +255,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
    if (STRIDE[k]) { a.timeScale = 0; a.time = st.phase * a.getClip().duration; }
   }
   mixer.update(dt);
+  st.sit = smooth(st.sit, st.sitTarget, dt, 6);
   st.flinch = smooth(st.flinch, 0, dt, 7); st.kick = smooth(st.kick, 0, dt, 12);
   // regard : cible monde -> yaw/pitch locaux (lissés)
   if (st.look) {
@@ -266,10 +270,12 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
 
  const api = {
   id, root, model, bones: B, mixer, actions, state: st, meta, mount, update, setWeapon, fitWeapon, MOUNT,
-  setIntent({vx, vz, aiming, armed, crouch, look, aimYaw, aimPitch} = {}) {
+  setIntent({vx, vz, aiming, armed, crouch, look, aimYaw, aimPitch, sit, sitDrop} = {}) {
    if (vx !== undefined) st.vx = vx; if (vz !== undefined) st.vz = vz;
    if (aiming !== undefined) st.aiming = !!aiming; if (armed !== undefined) st.armed = !!armed;
    if (crouch !== undefined) st.crouch = !!crouch;
+   if (sit !== undefined) st.sitTarget = sit ? 1 : 0;
+   if (sitDrop !== undefined) st.sitDrop = sitDrop;
    if (look !== undefined) st.look = look ? (st.look || new T.Vector3()).copy(look) : null;
    if (aimYaw !== undefined) st.aimYaw = aimYaw; if (aimPitch !== undefined) st.aimPitch = aimPitch;
   },
