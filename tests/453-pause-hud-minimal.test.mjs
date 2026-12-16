@@ -34,3 +34,11 @@ test('niveaux 1 et 2 : même pause que les autres (reprendre, réglages, VR, acc
  assert.doesNotMatch(read('m01bis-play.js'),/\$\('m01-pause-panel'\)\.append\(pauseGraphics/);
  assert.match(read('fracture.css'),/\.fracture-pause \.fracture-choices\[hidden\]\{display:none!important\}/);
 });
+test('même mise en forme partout : une feuille commune pour les pauses',()=>{
+ const css=read('pause-uniform.css');
+ assert.match(css,/@import url\('\.\/pink-type\.css/);
+ assert.match(css,/font-family:var\(--pw-title-font\)/);
+ assert.match(read('index.html'),/pause-uniform\.css/);assert.match(read('planque.html'),/pause-uniform\.css/);
+ assert.match(read('mission-pause.js'),/pause-uniform\.css/);
+ for(const f of ['index.html','planque.html']){const html=read(f);assert.ok(!/>(REPRENDRE|RÉGLAGES|RETOUR À L’ACCUEIL|PASSER EN VR)</.test(pauseBlock(html,'pause-dialog')),f+' : libellés en minuscules/majuscules mixtes comme la pause partagée');}
+});

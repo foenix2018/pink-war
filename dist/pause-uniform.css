@@ -1,0 +1,31 @@
+@import url('./pink-type.css?v=1');
+/* Pause uniforme : même mise en forme que la pause partagée (fracture-menu.js) pour
+   l'arène / l'entraînement (index.html), la planque et les niveaux 1 et 2.
+   Police des titres et des boutons = pink-type.css, accent = --fracture. */
+:root{--pw-pause-accent:var(--fracture,#ef91b4);--pw-pause-panel:var(--fracture-panel,#101c29ed)}
+html body dialog:is(.pause-dialog,#settings-dialog),html body dialog.mission-pause{
+ position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(410px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;max-height:calc(100dvh - 32px);overflow:auto;
+ padding:30px!important;color:#e8edf0;background:var(--pw-pause-panel)!important;border:1px solid #93a9bc55!important;border-radius:24px!important;
+ box-shadow:0 24px 90px #030a1c99!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);text-align:left}
+html body dialog:is(.pause-dialog,#settings-dialog)::backdrop,html body dialog.mission-pause::backdrop{background:#07101dd6;backdrop-filter:blur(7px)}
+html body dialog:is(.pause-dialog,#settings-dialog) .eyebrow,html body dialog.mission-pause .pw-pause-kicker{display:block;margin:0 0 14px!important;font:600 10px/1.5 system-ui!important;letter-spacing:.18em!important;text-transform:uppercase;color:var(--pw-pause-accent)!important}
+html body dialog:is(.pause-dialog,#settings-dialog) h2,html body dialog.mission-pause h2{margin:0 0 15px!important;font-size:42px!important;font-weight:400;line-height:1.1;letter-spacing:.065em;color:#fff}
+html body dialog:is(.pause-dialog,#settings-dialog)>p,html body dialog.mission-pause>p{margin:0;font:13px/1.65 system-ui!important;letter-spacing:0;color:#bccad4!important}
+html body dialog:is(.pause-dialog,#settings-dialog) .fracture-choices,html body dialog.mission-pause .mission-pause-main,html body dialog.mission-pause .mission-pause-settings{display:grid;gap:10px;margin-top:24px}
+html body dialog:is(.pause-dialog,#settings-dialog) .fracture-choices[hidden],html body dialog.mission-pause :is(.mission-pause-main,.mission-pause-settings)[hidden]{display:none!important}
+html body dialog:is(.pause-dialog,#settings-dialog) .fracture-choices>:is(button,a),html body dialog.mission-pause :is(.mission-pause-main>button,.mission-pause-main>a,.mission-pause-settings>button){
+ display:flex!important;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;width:100%;min-height:46px;margin:0!important;padding:13px 20px!important;
+ border:1px solid #7894a45c!important;border-radius:13px!important;background:#233447cc!important;color:#eef1f1!important;box-shadow:inset 0 1px #ffffff12;
+ font-family:var(--pw-title-font);font-size:14px!important;font-weight:600;letter-spacing:.055em;text-transform:none;text-decoration:none;text-align:left;cursor:pointer}
+html body dialog:is(.pause-dialog,#settings-dialog) .fracture-choices>:is(button,a):hover,html body dialog.mission-pause :is(.mission-pause-main>*,.mission-pause-settings>button):hover{filter:brightness(1.14)}
+html body dialog:is(.pause-dialog,#settings-dialog) .fracture-choices>:is(button,a):focus-visible,html body dialog.mission-pause :is(button,a):focus-visible{outline:2px solid var(--pw-pause-accent);outline-offset:4px}
+html body dialog:is(.pause-dialog,#settings-dialog) .fracture-choices>.fracture-primary,html body dialog.mission-pause .mission-pause-main>:first-child{background:var(--pw-pause-accent)!important;border-color:transparent!important;color:#101c29!important;box-shadow:0 12px 30px #020b18a1}
+html body dialog:is(.pause-dialog,#settings-dialog) .fracture-choices>:is(button,a):disabled{opacity:.5;cursor:default}
+/* Boutons posés directement dans la boîte (retour des réglages, enregistrer) : même gabarit. */
+html body dialog:is(.pause-dialog,#settings-dialog)>:is(.solid-button,.secondary-button):not(.icon-button):not(.close-dialog.icon-button){display:flex!important;align-items:center;justify-content:space-between;box-sizing:border-box;width:100%;min-height:46px;margin:14px 0 0!important;padding:13px 20px!important;border:1px solid #7894a45c!important;border-radius:13px!important;background:#233447cc!important;color:#eef1f1!important;font-family:var(--pw-title-font);font-size:14px!important;font-weight:600;letter-spacing:.055em;text-transform:none;cursor:pointer}
+html body dialog:is(.pause-dialog,#settings-dialog)>.solid-button{background:var(--pw-pause-accent)!important;border-color:transparent!important;color:#101c29!important}
+/* Contenu des réglages (planque, niveaux 1 et 2) : même police de texte, mêmes lignes. */
+html body dialog:is(.pause-dialog,#settings-dialog) .setting-row,html body dialog.mission-pause .setting-row{font:13px system-ui;letter-spacing:0;color:#d4dde3}
+html body dialog:is(.pause-dialog,#settings-dialog) .fracture-controls summary{font:600 12px system-ui;letter-spacing:.04em;color:var(--pw-pause-accent)}
+@media(max-width:700px){html body dialog:is(.pause-dialog,#settings-dialog),html body dialog.mission-pause{padding:24px!important}html body dialog:is(.pause-dialog,#settings-dialog) h2,html body dialog.mission-pause h2{font-size:34px!important}}
+@media(max-height:550px) and (min-width:701px){html body dialog:is(.pause-dialog,#settings-dialog),html body dialog.mission-pause{padding:20px!important}html body dialog:is(.pause-dialog,#settings-dialog) h2,html body dialog.mission-pause h2{font-size:30px!important}html body dialog:is(.pause-dialog,#settings-dialog) .fracture-choices,html body dialog.mission-pause :is(.mission-pause-main,.mission-pause-settings){margin-top:14px;gap:7px}}

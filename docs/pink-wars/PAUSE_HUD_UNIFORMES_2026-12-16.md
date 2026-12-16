@@ -25,3 +25,9 @@ Tests : `453-pause-hud-minimal` (5).
 
 ## HUD des niveaux 1 et 2 (vérification)
 Les niveaux 1 et 2 montaient déjà le HUD unifié (`mountCombatHud`) : le portrait du compagnon et son panneau « ARMES · NP cumulés » y sont donc les mêmes que dans les autres niveaux (relevé dans un navigateur : 0 onglet, ligne NP, liste des armes). Pas de bouton de compagnon DOM en plus. Non fait : le panneau de poignet VR du compagnon (`createCompanionMenu`) n'est pas branché aux niveaux 1 et 2, faute de pouvoir le tester sans casque ; `niveau2bis` (aperçu non officiel) n'a pas de HUD de combat.
+
+## Calligraphie et mise en forme (même jour)
+Constat : trois habillages différents (police système en majuscules à l'arène, titre en gras sans police titre à la planque, boîte sans titre aux niveaux 1 et 2). Référence prise : la pause partagée (`fracture-menu.js`).
+- `pause-uniform.css` (importe `pink-type.css`) : boîte de 410 px, accent `--fracture`, titre « En pause. » en police titre, surtitre en petites capitales, texte d'aide, boutons en police titre à casse mixte, bouton principal rose avec flèche à droite ; chargé par `index.html`, `planque.html` et `mission-pause.js`. Il couvre aussi les réglages de l'arène et de la planque.
+- Libellés alignés : « Reprendre → », « Réglages », « Passer en VR », « Retour à l'accueil ».
+- Pas encore alignés : les écrans modaux qui ne sont pas des pauses (aide, histoire, tenue, plan, journal) gardent leur style.
