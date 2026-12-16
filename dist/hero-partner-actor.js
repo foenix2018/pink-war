@@ -144,7 +144,7 @@ export function createHeroPartnerActor(T, scene, {
     get hero() { return rig ? id : null; },
     get performer(){return rig?.model||null;},
     get performerKit(){return rig?.kit||null;},
-    get sphereName() { return companion ? id === 'ghju' ? 'Gaby' : 'Cara' : null; },
+    get sphereName() { return companion ? id === 'ghju' ? 'GAB-1' : 'CAR-14' : null; },
     get visible() { return !!rig?.model.root.visible; },
     stats: () => body ? {
       hero: id, mode: body.mode, motion: rig?.model.nativeMotion, dialogue: body.dialogue,

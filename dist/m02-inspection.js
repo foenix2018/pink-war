@@ -31,7 +31,7 @@ export function mountM02Inspection({view, renderer, chapter=2, waypoints=M02_INS
       @media (pointer:coarse) {#m02-inspection .m02-drone-mobile{display:flex}}
     </style>
     <header>
-      ${creator?'<select aria-label="Piloter"><option value="lylu">CAR-14 · Cara</option><option value="ghju">GAB-1 · Gaby</option></select>':''}
+      ${creator?'<select aria-label="Piloter"><option value="lylu">CAR-14</option><option value="ghju">GAB-1</option></select>':''}
       <select aria-label="Secteur du niveau ${chapter}"></select>
       <label>Vitesse <input type="range" min="2" max="28" step="2" value="6"></label>
       <button type="button" class="m02-drone-capture">Capture</button>

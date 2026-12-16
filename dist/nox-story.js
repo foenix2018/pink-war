@@ -8,7 +8,7 @@
 // chaque combat, la fonderie de Vesper-Nord a un parc à ferraille, AEGIS est dirigée par Mara Voss.
 export const NOX_MEMORY_COUNT = 13;
 
-// {sphere} = la petite sphère qui accompagne le héros (Gaby pour GHJU, Cara pour LYLU) ; {hero} = le héros joué.
+// {sphere} = la petite sphère qui accompagne le héros (GAB-1 pour GHJU, CAR-14 pour LYLU : leurs numéros, jamais leurs surnoms avant la révélation) ; {hero} = le héros joué.
 const M = (stage, title, stamp, text) => Object.freeze({ stage, title, stamp, text });
 const RAW = Object.freeze([
   M(0, 'Un numéro', 'MÉMOIRE EN VRAC · PRIORITÉ 0',
@@ -46,7 +46,7 @@ export const NOX_STORY_ARC = Object.freeze({
   oath: 'se venger d\'ORDRE en servant AEGIS'
 });
 
-const SPHERE = Object.freeze({ ghju: 'Gaby', lylu: 'Cara' });
+const SPHERE = Object.freeze({ ghju: 'GAB-1', lylu: 'CAR-14' });
 const HERO = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
 const fill = (text, hero) => text.replaceAll('{sphere}', SPHERE[hero] || SPHERE.ghju).replaceAll('{hero}', HERO[hero] || HERO.ghju);
 

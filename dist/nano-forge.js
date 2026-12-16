@@ -1,6 +1,6 @@
 import {ECLIPSE_LAB_COST} from './eclipse-knife.js';
 import {RESEARCH_SITES} from './research-sites.js';
-import {findsForLevel,readResearch,collectFind} from './research-finds.js';
+import {findsForLevel,readResearch,collectFind,heroLoadout} from './research-finds.js';
 import {creatorSuit} from './creator-mode.js';
 import {ARMOR_STAGES,MAX_SUIT_STAGE,suitStage,suitCapabilities} from './armor-progression.js';
 // Campaign nanofabrication. No renderer, DOM or circular combat imports.
@@ -52,7 +52,7 @@ const SITE={
  5:[{x:0,z:-46}],6:[{x:0,z:44}],7:[{x:6,z:82}],8:[{x:0,z:64}],9:[{x:-94,y:14,z:62}],10:[{x:21,y:12,z:-67}]
 };
 const integer=(v,max=1e8)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
-export const nanoCompanion=hero=>hero==='lylu'?'Cara · CAR-14':'Gaby · GAB-1';
+export const nanoCompanion=hero=>hero==='lylu'?'CAR-14':'GAB-1';
 export function freshNanoProfile(){return{version:1,revision:0,balance:0,discovered:[],crafted:[],upgrades:{},configurations:{},weaponParts:{},fabricatedModules:[],suitModules:{},maintenance:{},totalCollected:0,suitVersion:1,suitStage:1,equippedSuit:1};}
 export function normaliseNanoProfile(value){
  const p=freshNanoProfile();if(!value||value.version!==1)return p;
@@ -263,6 +263,19 @@ function applyNanoStats(game){
  if(game.player.jetpackEnabled)game.player.jetpackDuration=wear.jetpackDuration;
  game.shieldCapacity=game.baseShieldCapacity>0?game.baseShieldCapacity+game.nanoStats.shieldBonus:0;
  game.player.shield=Math.min(game.player.shield||0,game.shieldCapacity);
+ applyHeroGear(game);
+}
+// Plans de recherche pour GHJU / LYLU : actifs d’office. Seuls les plans retrouvés comptent ; hors campagne (créateur, pas de stockage) : aucun effet.
+export function applyHeroGear(game){
+ const n=game.nano,p=game.player;if(!n||!p)return;
+ const gear=n.campaign&&!n.creator&&n.storage&&(n.hero==='ghju'||n.hero==='lylu')?heroLoadout(readResearch(n.storage),n.hero):null;
+ // Idempotent : on retire d’abord les facteurs posés la fois d’avant, pour ne jamais les cumuler d’une application à l’autre.
+ const old=n.heroGearFactors;
+ if(old){p.speedMul=(p.speedMul||1)/old.speed;p.jumpMul=(p.jumpMul||1)/old.jump;p.slideCooldownMul=(p.slideCooldownMul||1)/old.slide;n.heroGearFactors=null;}
+ n.heroGear=gear?.active?gear:null;
+ if(!gear?.active)return;
+ const f={speed:1+gear.speedMul,jump:1+gear.jumpMul,slide:1+gear.slideCooldownMul};
+ p.speedMul=(p.speedMul||1)*f.speed;p.jumpMul=(p.jumpMul||1)*f.jump;p.slideCooldownMul=(p.slideCooldownMul||1)*f.slide;n.heroGearFactors=f;
 }
 
 export function applyNanoLoadout(game){
@@ -283,11 +296,12 @@ export function nanoWeapon(game,base){
  const u=n.profile.upgrades,i=game.weaponIndex,parts=n.profile.weaponParts?.[i],precision=n.profile.configurations[i]==='precision';
  // Crans et usure du terminal de l’atelier (nano-maintenance.js).
  const care=weaponMaintenance(n.profile.maintenance,base);
- if(!u['impact:'+i]&&!u['reload:'+i]&&!precision&&!Object.keys(parts||{}).length&&isNeutralWeaponMaintenance(care)){n.weaponCache={key,value:base};return base;}
+ const gearReload=1+(n.heroGear?.reloadMul||0);
+ if(!u['impact:'+i]&&!u['reload:'+i]&&!precision&&!Object.keys(parts||{}).length&&gearReload===1&&isNeutralWeaponMaintenance(care)){n.weaponCache={key,value:base};return base;}
  const laser=WEAPON_PARTS.laser[parts?.laser],barrel=WEAPON_PARTS.barrel[parts?.barrel],magazine=WEAPON_PARTS.magazine[parts?.magazine];
  const value={...base,...parts,capacity:nanoMagazineCapacity(game,i),
   damage:base.damage*(1+.1*(u['impact:'+i]||0))*(precision?.95:1)*(barrel?.damage||1)*care.damage,
-  interval:base.interval*(barrel?.interval||1)*care.interval,reload:base.reload*(1-.08*(u['reload:'+i]||0))*(magazine?.reload||1)*care.reload,
+  interval:base.interval*(barrel?.interval||1)*care.interval,reload:base.reload*(1-.08*(u['reload:'+i]||0))*(magazine?.reload||1)*care.reload*gearReload,
   spread:base.spread*(precision?.6:1)*(laser?.spread||1)*care.spread,chargeTime:base.chargeTime*care.chargeTime};
  if(care.stunSeconds!==undefined)value.stunSeconds=care.stunSeconds;
  if(care.launcherCooldown!==undefined)value.launcherCooldown=care.launcherCooldown;
@@ -369,7 +383,8 @@ export function placeResearchFinds(game){
 export function collectResearchPlan(game,plan){
  const n=game.nano,find=n?.storage?collectFind(plan.research,n.storage):null;
  if(!find)return false;
- game.event('research-found',{id:find.id,title:find.title,kind:find.kind,source:find.source,companion:nanoCompanion(n.hero)});return true;
+ if(find.for&&find.for!=='nox'&&find.kind!=='archive'){n.profile.revision++;n.weaponCache=null;applyNanoLoadout(game);}
+ game.event('research-found',{id:find.id,title:find.title,kind:find.kind,for:find.for,effectText:find.effectText,note:find.heroNote,source:find.source,companion:nanoCompanion(n.hero)});return true;
 }
 export function updateNanoForge(game,trace,dt=0){
  const n=game.nano;if(!n)return;applyNanoLoadout(game);preparePlans(game);

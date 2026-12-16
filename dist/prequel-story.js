@@ -143,30 +143,30 @@ export const PREQUEL = [
   },
   {
     id: 'ghju',
-    title: 'GHJU et Gaby',
+    title: 'GHJU et GAB-1',
     date: 'Protection civile · témoignage de terrain',
     source: 'Mara Voss · dossier GHJU',
     image: './art/updates/3664/gaby-active.webp',
     alt: 'Le module de soutien GAB-1, sphère blindée à optique rose.',
-    caption: 'GAB-1, dite Gaby. Bouclier, soins et assistance à GHJU.',
+    caption: 'GAB-1. Bouclier, soins et assistance à GHJU.',
     paragraphs: [
       'GHJU est restée dans les réseaux de protection civile. Elle reconnaît les lieux où trente personnes peuvent se mettre à couvert et ceux où une foule risque de s’enfermer. Quand elle examine une cour, elle cherche d’abord la porte que les autres pourront prendre derrière elle. Elle porte le rose sur une armure Shadow Unit et garde toujours une fréquence libre pour son frère.',
-      'GAB-1, que GHJU appelle Gaby, est une petite sphère autonome à optique rose. Elle surveille l’état de GHJU, fournit des soins et peut déployer une protection. Elle parle doucement, mais sait interrompre GHJU au milieu d’une phrase si elle entend un danger.',
-      'Sur un enregistrement de sortie, GHJU dit « Si je passe, les autres pourront passer. » Gaby lui répond « Tu as compté la distance. Je compte aussi le retour. » Je l’ai conservé pour ceci. Quand GHJU pense à ceux qu’elle doit ramener, Gaby la compte parmi eux.'
+      'GAB-1 est une petite sphère autonome à optique rose. Elle surveille l’état de GHJU, fournit des soins et peut déployer une protection. Elle parle doucement, mais sait interrompre GHJU au milieu d’une phrase si elle entend un danger.',
+      'Sur un enregistrement de sortie, GHJU dit « Si je passe, les autres pourront passer. » GAB-1 lui répond « Tu as compté la distance. Je compte aussi le retour. » Je l’ai conservé pour ceci. Quand GHJU pense à ceux qu’elle doit ramener, GAB-1 la compte parmi eux.'
     ]
   },
   {
     id: 'lylu',
-    title: 'LYLU et Cara',
+    title: 'LYLU et CAR-14',
     date: 'Réseaux des Épars · témoignage de terrain',
     source: 'Mara Voss · dossier LYLU',
     image: './art/updates/3664/cara-active.webp',
     alt: 'Le module de reconnaissance CAR-14, sphère blindée à optique bleue.',
-    caption: 'CAR-14, dite Cara. Reconnaissance, ciblage et soutien offensif auprès de LYLU.',
+    caption: 'CAR-14. Reconnaissance, ciblage et soutien offensif auprès de LYLU.',
     paragraphs: [
       'LYLU a grandi de l’autre côté de Vesper, parmi les Épars. Les années suivant la Chute lui ont appris à lire l’état d’un moteur au bruit et à remettre un accès en service avec ce que contient un sac d’intervention. Il suit les anciens réseaux de maintenance pour se déplacer entre les quartiers. Le bleu de son armure Shadow Unit sert de repère lorsque la radio doit rester muette.',
-      'CAR-14, dite Cara, est l’autre sphère que nous avons pu observer. Son optique est bleue. Elle repère les mouvements, aide LYLU à choisir une cible et peut amplifier ses systèmes offensifs. En conversation, elle est plus directe que Gaby, surtout lorsque LYLU est déjà en train de faire ce qu’il lui avait promis d’éviter.',
-      '« L’ascenseur est hors service », annonce Cara sur un canal d’essai. « Le moteur, oui », répond LYLU. « Si tu montes sur le toit de la cabine, je note que tu avais compris l’avertissement. » Il rit. Cette façon de parler, Gaby et Cara ne l’ont apprise dans aucun manuel que nous ayons retrouvé. Des pans de leur mémoire restent chiffrés.'
+      'CAR-14 est l’autre sphère que nous avons pu observer. Son optique est bleue. Elle repère les mouvements, aide LYLU à choisir une cible et peut amplifier ses systèmes offensifs. En conversation, elle est plus directe que GAB-1, surtout lorsque LYLU est déjà en train de faire ce qu’il lui avait promis d’éviter.',
+      '« L’ascenseur est hors service », annonce CAR-14 sur un canal d’essai. « Le moteur, oui », répond LYLU. « Si tu montes sur le toit de la cabine, je note que tu avais compris l’avertissement. » Il rit. Cette façon de parler, GAB-1 et CAR-14 ne l’ont apprise dans aucun manuel que nous ayons retrouvé. Des pans de leur mémoire restent chiffrés.'
     ]
   },
   {

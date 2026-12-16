@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ArenaGame, segmentBox} from '../dist/game-logic.js';
-import {configureNanoForge, updateNanoForge} from '../dist/nano-forge.js';
+import {configureNanoForge, updateNanoForge, collectResearchPlan, applyNanoLoadout, nanoWeapon} from '../dist/nano-forge.js';
 import {NoxLabGame} from '../dist/nox-lab-game.js';
 import {saveHideoutProfile, readHideoutProfile} from '../dist/hideout-state.js';
 import {RESEARCH_SITES} from '../dist/research-sites.js';
 import {createResearchView} from '../dist/nox-research-panel.js';
 import {
   RESEARCH_FINDS, RESEARCH_TOTAL, RESEARCH_STORAGE_KEY, researchById, findsForLevel, readResearch, saveResearch, collectFind, researchCounts,
-  installStatus, toggleEquip, isEquipped, noxLoadout, normalizeResearch, freshResearch
+  installStatus, toggleEquip, isEquipped, noxLoadout, normalizeResearch, freshResearch, heroLoadout
 } from '../dist/research-finds.js';
 
 const flat = {height: () => 0, surfaces: () => [], routes: [], lifts: []};
@@ -31,10 +31,15 @@ test('le catalogue : identifiants uniques, au moins une archive par chapitre, pl
   for (const f of RESEARCH_FINDS) {
     assert.ok(f.title && f.source && f.stamp && f.footer && f.lines.length >= 2, f.id);
     assert.match(f.id, /^n\d\d-/); assert.equal(Number(f.id.slice(1, 3)), f.level, f.id + ' : le préfixe suit le chapitre');
-    if (f.kind !== 'archive') {
+    if (f.kind !== 'archive' && f.for === 'nox') {
       assert.ok(f.level >= 6, f.id + ' : personne ne connaît NOX avant le chapitre 6');
       assert.ok(Number.isInteger(f.needStage) && f.needStage >= 1 && f.needStage <= 12, f.id);
       assert.ok(f.effectText && f.noxReact, f.id);
+    } else if (f.kind !== 'archive') {
+      assert.ok(['ghju', 'lylu'].includes(f.for), f.id);
+      assert.ok(['arme', 'accessoire'].includes(f.kind), f.id + ' : un plan de héros est une arme ou un accessoire');
+      assert.ok(f.effectText && f.heroNote && Object.keys(f.effect).length, f.id);
+      assert.equal(f.needStage, undefined, f.id + ' : un plan de héros n’attend aucune réparation');
     }
   }
   const kinds = new Set(RESEARCH_FINDS.map(f => f.kind));
@@ -170,4 +175,59 @@ test('laboratoire de NOX : les plans installés changent le saut, la glissade, l
     lab.step(.016, {yaw: 0});
     assert.ok(lab.player.jumpMul > base.player.jumpMul || (base.step(.016, {yaw: 0}), lab.player.jumpMul > base.player.jumpMul));
   } finally { globalThis.localStorage = prevLocal; }
+});
+
+test('plans de héros : GHJU et LYLU ont les leurs, actifs d’office, jamais installables sur NOX', () => {
+  const mine = hero => RESEARCH_FINDS.filter(f => f.for === hero);
+  assert.ok(mine('ghju').length >= 4 && mine('lylu').length >= 4, 'au moins quatre plans par héros');
+  for (const hero of ['ghju', 'lylu']) { assert.ok(mine(hero).some(f => f.kind === 'arme') && mine(hero).some(f => f.kind === 'accessoire'), hero); }
+  const s = freshResearch(); s.found = ['n04-chargeur-rapide', 'n05-genouilleres', 'n12-sangle', 'n14-gilet-evacuation', 'n05-ressort-percuteur'];
+  const g = heroLoadout(s, 'ghju'), l = heroLoadout(s, 'lylu');
+  assert.ok(g.reloadMul < 0 && g.slideCooldownMul < 0 && g.speedMul > 0 && g.active);
+  assert.deepEqual(l.ids, ['n05-ressort-percuteur']); assert.ok(l.reloadMul < 0 && l.speedMul === 0);
+  assert.equal(heroLoadout(freshResearch(), 'ghju').active, false);
+  assert.equal(installStatus(s, 'n04-chargeur-rapide', 12).ok, false, 'pas d’installation sur NOX');
+  assert.deepEqual(noxLoadout(Object.assign(freshResearch(), {found: ['n04-chargeur-rapide'], equipped: {corps: [], arme: 'n04-chargeur-rapide', accessoire: null}}), 12).weapons, [], 'un plan de héros ne devient jamais une arme de NOX');
+  // plafonds
+  const all = freshResearch(); all.found = RESEARCH_FINDS.map(f => f.id);
+  const cap = heroLoadout(all, 'ghju'); assert.ok(cap.reloadMul >= -.25 && cap.speedMul <= .06 && cap.jumpMul <= .1 && cap.slideCooldownMul >= -.25);
+});
+
+test('plans de héros en jeu : la recharge, la glissade et la vitesse changent, sans se cumuler à chaque application', () => {
+  const st = store(), g = fixture({hero: 'ghju', level: 5, st});
+  const base = nanoWeapon(g, g.nanoWeapons[g.weaponIndex]).reload, p = g.player;
+  const was = {speed: p.speedMul || 1, slide: p.slideCooldownMul || 1};
+  for (const id of ['n04-chargeur-rapide', 'n05-genouilleres']) collectResearchPlan(g, {research: id});
+  const after = nanoWeapon(g, g.nanoWeapons[g.weaponIndex]).reload;
+  assert.ok(after < base, 'recharge plus courte'); assert.ok(Math.abs(after / base - .9) < 1e-6, 'exactement −10 %');
+  assert.ok(Math.abs(p.slideCooldownMul / was.slide - .9) < 1e-6);
+  for (let i = 0; i < 5; i++) { g.nano.profile.revision++; applyNanoLoadout(g); }
+  assert.ok(Math.abs(p.slideCooldownMul / was.slide - .9) < 1e-6, 'pas de cumul à la réapplication');
+  assert.ok(Math.abs(nanoWeapon(g, g.nanoWeapons[g.weaponIndex]).reload / base - .9) < 1e-6);
+  assert.ok(g.events.some(e => e.type === 'research-found' && e.for === 'ghju' && /GAB-1/.test(e.companion) && e.effectText));
+});
+
+test('plans de héros : LYLU ne reçoit pas ceux de GHJU, un plan de NOX ne touche pas les héros, le mode créateur n’a aucun effet', () => {
+  const st = store(), l = fixture({hero: 'lylu', level: 5, st}), base = nanoWeapon(l, l.nanoWeapons[l.weaponIndex]).reload;
+  collectResearchPlan(l, {research: 'n04-chargeur-rapide'});
+  assert.equal(nanoWeapon(l, l.nanoWeapons[l.weaponIndex]).reload, base, 'le plan est rangé mais ne sert pas à LYLU');
+  assert.equal(l.events.find(e => e.type === 'research-found').companion, 'CAR-14');
+  collectResearchPlan(l, {research: 'n05-ressort-percuteur'});
+  assert.ok(Math.abs(nanoWeapon(l, l.nanoWeapons[l.weaponIndex]).reload / base - .9) < 1e-6);
+  const g = fixture({hero: 'ghju', level: 8, st: store()}); const gb = nanoWeapon(g, g.nanoWeapons[g.weaponIndex]).reload;
+  collectResearchPlan(g, {research: 'n09-bras-vortex'}); assert.equal(nanoWeapon(g, g.nanoWeapons[g.weaponIndex]).reload, gb);
+  const c = new ArenaGame([], () => .5, flat, 'ghju'); c.configureWeaponAccess({mode: 'creator', level: 5}); c.nano = null; configureNanoForge(c, {storage: st});
+  assert.equal(c.nano.heroGear, null);
+});
+
+test('plans de héros : l’établi les présente dans le dossier et dans l’équipement, sans bouton d’installation', () => {
+  const st = store(), s = readResearch(st); s.found = ['n04-chargeur-rapide', 'n05-ressort-percuteur', 'n09-bras-vortex']; saveResearch(s, st);
+  const view = createResearchView({speak() {}, refresh() {}, stage: () => 9, storage: st});
+  view.entryButtons()[0].onSelect(); const first = view.model();
+  assert.match(first.body.join(' '), /GHJU/); assert.match(first.body.join(' '), /Actif d’office/);
+  assert.ok(!first.buttons.some(b => b.id === 'nox-research-equip'), 'pas d’installation pour un plan de héros');
+  view.entryButtons()[1].onSelect(); const equip = view.model();
+  assert.match(equip.body.join(' '), /GHJU : recharge −10 %/); assert.match(equip.body.join(' '), /LYLU : recharge −10 %/);
+  assert.ok(!equip.buttons.some(b => /n04-chargeur-rapide|n05-ressort/.test(b.id)));
+  assert.ok(equip.buttons.some(b => b.id === 'nox-equip-n09-bras-vortex'));
 });

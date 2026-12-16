@@ -98,7 +98,7 @@ test('branché dans les 12 chapitres et dans la carte de transmission', async ()
   const { readFileSync } = await import('node:fs');
   for (const n of NOX_RADIO_CHAPTERS) {
     const s = readFileSync(new URL(`../dist/m${String(n).padStart(2, '0')}-story.js`, import.meta.url), 'utf8');
-    assert.match(s, new RegExp(`withNoxRadio\\(${n}, ?baseLinesFor\\)`), 'm' + n);
+    assert.match(s, new RegExp(`withNoxRadio\\(${n}, ?(?:withStoryDepth\\(${n}, ?)?baseLinesFor\\)?\\)`), 'm' + n);
     const l = readFileSync(new URL(`../dist/niveau${n}.js`, import.meta.url), 'utf8');
     assert.match(l, new RegExp(`m${String(n).padStart(2, '0')}-story\\.js\\?v=nox-radio-1`), 'niveau' + n);
   }

@@ -4,16 +4,20 @@ Demande : « Rajoute un travail de recherche dans les niveaux en quête d'élém
 
 ## Ce qui existe
 
-**39 trouvailles**, définies dans `dist/research-finds.js` :
+**48 trouvailles**, définies dans `dist/research-finds.js` :
 
 | Sorte | Nombre | Rôle |
 |---|---|---|
 | Archive | 26 | Au moins une par chapitre (1 à 20) ; deux aux chapitres 1 à 5 et 15. Les chapitres 9 à 14, qui n'avaient aucun document, en reçoivent une chacun. |
 | Pièce de corps | 5 | Servos de jambes, gyroscope de bassin, noyau à refroidissement passif, régulateur haute tension, antennes longue portée. |
-| Arme | 4 | Bras-canon VORTEX AR-7, carabine SILEX-40 VESPER, carabine THORN, bobine VOLTIS IEM. |
-| Accessoire | 4 | Ceinture de chargeurs, bandoulière de chargeurs, semelles à griffes, plaque dorsale. |
+| Arme | 9 | NOX (4) : bras-canon VORTEX AR-7, carabine SILEX-40 VESPER, carabine THORN, bobine VOLTIS IEM. GHJU (2) : chargeur à ouverture rapide (ch. 4), sangle à trois points (ch. 12). LYLU (3) : ressort de percuteur (ch. 5), culasse allégée (ch. 8), culasse à verrou rapide (ch. 13). |
+| Accessoire | 8 | NOX (4) : ceinture de chargeurs, bandoulière, semelles à griffes, plaque dorsale. GHJU (2) : genouillères de maintenance (ch. 5), gilet d'évacuation (ch. 14). LYLU (2) : semelles de sentier (ch. 7), harnais de réparateur (ch. 16). |
 
-Les plans pour NOX n'existent qu'à partir du chapitre 6 (personne ne le connaît avant). Les archives des chapitres 1 à 14 ne disent jamais la parenté des sphères ni « NOX » avant sa découverte (tests `455` et `456`).
+Les plans pour NOX n'existent qu'à partir du chapitre 6 (personne ne le connaît avant). Les plans de GHJU et de LYLU commencent au chapitre 4 et ne parlent jamais de NOX.
+
+### Plans de GHJU et de LYLU
+
+Un plan de héros **n'a rien à installer** : il est actif d'office, dès qu'il est retrouvé, pour le héros qu'il vise (champ `for`). Le monde est partagé : un plan trouvé en jouant l'autre héros est rangé et sert dès qu'on joue celui qu'il vise. Effets lus par le jeu normal (`nano-forge.js`, `applyHeroGear`) : vitesse et saut (`speedMul`, `jumpMul`), délai de glissade (`slideCooldownMul`), durée de recharge (`nanoWeapon`). Plafonds : recharge −25 %, glissade −25 %, vitesse +6 %, saut +10 %. Facteurs retirés avant d'être réappliqués (pas de cumul). Aucun effet en mode créateur ni hors campagne. La sphère commente à la lecture (`heroNote`), sous le nom **GAB-1** ou **CAR-14** seulement. Valeurs d'exercice, pas un équilibrage validé en jeu. Les archives des chapitres 1 à 14 ne disent jamais la parenté des sphères ni « NOX » avant sa découverte (tests `455` et `456`).
 
 ## Comment ça se joue
 

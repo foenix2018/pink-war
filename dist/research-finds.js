@@ -6,18 +6,24 @@
 //  · arme       : un plan d'arme que NOX peut porter dans son laboratoire ;
 //  · accessoire : un équipement de NOX (un seul à la fois).
 //
+// Les armes et accessoires peuvent aussi viser GHJU ou LYLU (champ `for`) : ces plans-là n'ont pas à être installés, ils s'appliquent d'office
+// au héros concerné dès qu'ils sont retrouvés (le monde est partagé : un plan trouvé en jouant l'un sert à l'autre quand on le joue).
+//
 // Les plans pour NOX n'existent qu'à partir du chapitre 6 : avant, personne ne sait qu'il existe. Les archives des chapitres 1 à 5
 // ne disent jamais la parenté des sphères (révélée au chapitre 15) ni le contenu de la Chute au-delà de ce que le joueur a lu.
 // Aucun effet n'est promis hors du laboratoire de NOX : l'arène et le stand de tir ne lisent pas ces plans.
 
 export const RESEARCH_STORAGE_KEY = 'pinkwar.research.v1';
 export const RESEARCH_KINDS = Object.freeze(['archive', 'corps', 'arme', 'accessoire']);
+export const FOR_LABEL = Object.freeze({ nox: 'NOX', ghju: 'GHJU', lylu: 'LYLU' });
 export const KIND_LABEL = Object.freeze({ archive: 'Archive', corps: 'Pièce de corps', arme: 'Arme', accessoire: 'Accessoire' });
 
 const F = (id, level, kind, title, source, stamp, lines, footer, extra = {}) =>
   Object.freeze({ id, level, kind, title, source, stamp, lines: Object.freeze(lines), footer, ...extra });
 // NOX : étape de réparation minimale pour installer le plan (nox-repair.js : 1 tête … 5 jambe gauche, 7 bras gauche, 10 noyau, 12 mise en service).
-const N = (needStage, effect, effectText, noxReact) => ({ needStage, effect: Object.freeze(effect), effectText, noxReact });
+const N = (needStage, effect, effectText, noxReact) => ({ for: 'nox', needStage, effect: Object.freeze(effect), effectText, noxReact });
+// Plan pour un héros (`who` = 'ghju' ou 'lylu') : actif d'office, sans étape de réparation. `note` = ce que dit sa sphère à la lecture.
+const H = (who, effect, effectText, note) => ({ for: who, effect: Object.freeze(effect), effectText, heroNote: note });
 
 export const RESEARCH_FINDS = Object.freeze([
   // ───────────────────────── Chapitres 1 à 5 : le monde d'avant et le silence ─────────────────────────
@@ -72,6 +78,24 @@ export const RESEARCH_FINDS = Object.freeze([
      'En bas, une main anonyme : « Pas d’accusé ne veut pas dire personne. Ça veut dire que personne n’a pu répondre. »'],
     'Un message qui n’a jamais reçu de réponse, et qu’on a gardé en vie quand même.'),
 
+  F('n04-chargeur-rapide', 4, 'arme', 'Plan · chargeur à ouverture rapide', 'Station Est · armurerie de la salle des machines', 'PLAN D’ARME · CHARGEUR À LARGE GORGE · PROTECTION CIVILE',
+    ['Chargeur à gorge élargie : on l’engage sans regarder, la lèvre guide la main. Prévu pour les équipes de protection civile qui rechargent en reculant.',
+     'Un liseré rose peint sur la crosse indique le côté qui se verrouille. « Pour ceux qui couvrent les autres », dit la fiche.',
+     'Un des rares plans de la station qui ne parle pas de tuer. Il parle de tenir.'],
+    'Un chargeur pensé pour celle qui doit penser à tout le monde en même temps.',
+    H('ghju', { reloadMul: -0.10 }, 'Recharge −10 % pour GHJU.', 'GAB-1 : « Elle recharge en reculant. Maintenant, elle le fera plus vite. »')),
+  F('n05-genouilleres', 5, 'accessoire', 'Plan · genouillères de maintenance', 'Ligne 9 · local des agents de voie', 'PLAN D’ÉQUIPEMENT · GENOUILLÈRES À COQUE · LIGNE 9',
+    ['Genouillères à coque souple pour travailler à genoux sur le ballast. Elles permettent de se relever sans passer par les mains.',
+     'Sur la face intérieure, un schéma : « Pour la glissade en tunnel : rouler sur la coque, pas sur l’os. »',
+     'Taillées pour un adulte de gabarit moyen. Elles tiennent par deux sangles à boucle plate.'],
+    'Un détail qui change la fin d’une glissade, quand le tunnel est bas et le sol mouillé.',
+    H('ghju', { slideCooldownMul: -0.10 }, 'Délai de glissade −10 % pour GHJU.', 'GAB-1 : « Elle se relève plus vite. Je préfère ça à la voir se relever lentement. »')),
+  F('n05-ressort-percuteur', 5, 'arme', 'Plan · ressort de percuteur à course courte', 'Ligne 9 · atelier des agents', 'PLAN D’ARME · RESSORT DE PERCUTEUR · COURSE COURTE',
+    ['Remplacement du ressort de percuteur par une course plus courte : amorçage plus sec, recul plus net, recharge plus brève.',
+     'Réglage de bricoleur, daté et signé à la main. Le ressort d’origine est enroulé dans un bout de chiffon, avec un mot : « Garde-le, au cas où. »',
+     'La fiche précise que cela ne s’improvise pas. L’agent qui l’a écrite l’a pourtant fait.'],
+    'Un geste de réparateur : on gagne du temps en faisant moins.',
+    H('lylu', { reloadMul: -0.10 }, 'Recharge −10 % pour LYLU.', 'CAR-14 : « Il va dire qu’il l’a toujours su. Je note qu’il l’a juste trouvé. »')),
   // ───────────────────────── Chapitres 6 à 8 : la fonderie, la forêt, JANUS ─────────────────────────
   F('n06-fiche-p0', 6, 'archive', 'Fiche de série · commande P-0', 'Fonderie · bureau de la ligne', 'ORDRE · COMMANDE AUTOMATIQUE P-0 · MARS 2189',
     ['Série « sécurité civile ». Quantité commandée : 1 200 châssis. Premier lot : 1. Statut du n° 1 : prototype d’évaluation.',
@@ -95,6 +119,12 @@ export const RESEARCH_FINDS = Object.freeze([
      'Note d’essai : « Deux fois sur trois, le drone se rattrape. La troisième, il fait une tête. On a ri. »'],
     'Une pièce faite pour voler qui servira à glisser sans tomber.',
     N(3, { slideCooldownMul: -0.12 }, 'Délai de glissade −12 % dans le laboratoire.', '« Un gyroscope. Je glisserai sans me ramasser la gueule. Merci. »')),
+  F('n07-bottes-forestieres', 7, 'accessoire', 'Plan · semelles de sentier à ressort', 'Forêt des sources · relais oublié', 'PLAN D’ÉQUIPEMENT · SEMELLES DE SENTIER · ÉQUIPE VEILLE',
+    ['Semelles à lame souple pour les sentiers de la forêt : elles renvoient une partie de l’effort au pas suivant, et amortissent les réceptions.',
+     'Notes de l’équipe VEILLE : « On a gagné deux heures sur la traversée du gué. On les a perdues à rire de nos premiers sauts. »',
+     'Le plan est annoté pour un porteur léger : « Bon pour qui saute plus haut que son poids. »'],
+    'Un ressort sous le pied : le saut demande moins d’élan, et la chute fait moins peur.',
+    H('lylu', { jumpMul: 0.05 }, 'Saut +5 % pour LYLU.', 'CAR-14 : « Il saute déjà trop. Évidemment que ça lui plaît. »')),
   F('n08-fiche-operateur', 8, 'archive', 'Fiche de poste d’opérateur JANUS', 'Ateliers JANUS · salle de commande', 'FICHE DE POSTE · OPÉRATEUR DE QUART · 2189',
     ['Objectif de poste : « Superviser, ne pas intervenir. Toute intervention manuelle doit être justifiée par écrit et validée sous 24 heures. »',
      'Consigne de sécurité : « En cas de doute sur une décision de JANUS, signaler ; ne pas corriger. »',
@@ -108,6 +138,12 @@ export const RESEARCH_FINDS = Object.freeze([
     N(10, { speedMul: 0.04 }, 'Vitesse +4 % dans le laboratoire.', '« Un noyau qui chauffe pas ? Tu vas voir comme je me barre vite. »')),
 
   // ───────────────────────── Chapitres 9 à 12 : les Jardins, HELIX, le barrage, le refuge ─────────────────────────
+  F('n08-percuteur-leger', 8, 'arme', 'Plan · mécanisme de culasse allégé', 'Ateliers JANUS · banc d’essai', 'PLAN D’ARME · CULASSE ALLÉGÉE · ATELIER JANUS',
+    ['Culasse à cadre évidé, issue du banc d’essai des armes de sécurité : la masse mobile baisse d’un quart, le cycle s’accélère.',
+     'La note d’essai : « Gain à la recharge. Perte d’endurance à long terme. À réserver aux utilisateurs qui entretiennent leur arme. »',
+     'Un utilisateur a coché la case « entretient » et signé. Le visa n’a jamais été contresigné.'],
+    'Une culasse faite pour qui sait la démonter dans le noir.',
+    H('lylu', { reloadMul: -0.08 }, 'Recharge −8 % pour LYLU (se cumule).', 'CAR-14 : « Il la démonte déjà dans le noir. Vous voyez ? »')),
   F('n09-journal-jardin', 9, 'archive', 'Journal d’un jardinier de la serre B', 'Jardins suspendus · pavillon de culture', 'JOURNAL DE CULTURE · SERRE B · 2188',
     ['« Les roses de la terrasse refleurissent. Je les taille à la main, comme avant. Les capteurs prétendent que c’est inutile. »',
      '« Un visiteur de la direction a demandé pourquoi on gardait des rosiers “non productifs”. J’ai répondu : parce que quelqu’un y tient. »',
@@ -154,6 +190,12 @@ export const RESEARCH_FINDS = Object.freeze([
     N(7, { reloadMul: -0.12 }, 'Recharge −12 % dans le laboratoire (remplace la ceinture).', '« Une bandoulière ? D’accord. Faut juste que je pense à pas me la prendre dans les antennes. »')),
 
   // ───────────────────────── Chapitres 13 à 16 : le BIO-LAB, la Tour, les quatre enfants, le refuge médical ─────────────────────────
+  F('n12-sangle', 12, 'arme', 'Plan · sangle d’arme à trois points', 'Refuge civil · stock de l’infirmerie', 'PLAN D’ÉQUIPEMENT · SANGLE À TROIS POINTS · PROTECTION CIVILE',
+    ['Sangle à trois points d’attache : l’arme reste collée à la poitrine pendant qu’on aide quelqu’un à se relever, et revient dans les mains sans balancer.',
+     'Inventée par un brancardier : « Je ne pouvais pas lâcher mon fusil et la personne en même temps. »',
+     'Un détail de fiche, noté en rouge : « Ne jamais choisir. »'],
+    'Une sangle qui permet de ne pas choisir entre l’arme et la personne.',
+    H('ghju', { reloadMul: -0.08 }, 'Recharge −8 % pour GHJU (se cumule).', 'GAB-1 : « C’est exactement ce qu’elle cherchait. Elle ne le dira pas. »')),
   F('n13-formulaire-volontaire', 13, 'archive', 'Formulaire de « consentement » du BIO-LAB', 'BIO-LAB · salle d’accueil', 'FORMULAIRE TYPE · PROGRAMME PINK · SANS NOM',
     ['« Je soussigné, ____________, accepte de participer au programme à titre volontaire. »',
      'Signature du volontaire : vide. Signature du Directoire : tamponnée, datée, identique sur chacun des 112 formulaires.',
@@ -165,6 +207,12 @@ export const RESEARCH_FINDS = Object.freeze([
      'Le dossier précise : « Ne jamais utiliser sans protection thermique. Prévoir les antennes à part. »'],
     'Un composant fait pour les machines qui soignent, réutilisé pour une qui tire.',
     N(7, { reloadMul: -0.08 }, 'Recharge −8 % dans le laboratoire (se cumule avec les autres pièces).', '« Mes bras chantent mieux quand on les chauffe pas. Pose-le là. »')),
+  F('n13-culasse', 13, 'arme', 'Plan · culasse à verrou rapide', 'BIO-LAB · armurerie du poste de sécurité', 'PLAN D’ARME · VERROU RAPIDE · POSTE DE SÉCURITÉ',
+    ['Culasse à verrou rapide : la cartouche entre droit, le verrou se ferme sans à-coup. Conçue pour des gardes qui ne devaient jamais tirer et qu’on voulait prêts quand même.',
+     'La fiche précise : « Entretien : tous les trois mois. Vérifié : jamais. »',
+     'Dans la marge, un garde a écrit : « Je n’ai jamais tiré. Je ne voulais pas apprendre. »'],
+    'Une arme faite pour quelqu’un qui espérait ne pas s’en servir.',
+    H('lylu', { reloadMul: -0.08 }, 'Recharge −8 % pour LYLU (se cumule).', 'CAR-14 : « Une arme qui ne voulait pas servir. Tu vas lui donner tort. »')),
   F('n14-journal-noeud', 14, 'archive', 'Journal de nœud · Tour de convergence', 'Tour · salle des interfaces', 'JOURNAL DE NŒUD · INTERFACE ESPRIT-IA · NIVEAU 22',
     ['« Sujet 17 : réponse stable à 12 minutes. Sujet 18 : réponse instable, interruption volontaire. »',
      '« Constat : plus le sujet résiste, plus la lecture est lisible. Conclusion : la résistance est une donnée. »',
@@ -176,6 +224,12 @@ export const RESEARCH_FINDS = Object.freeze([
      'Note : « Entretenir les griffes. Elles s’émoussent en six mois, et l’on ne s’en aperçoit qu’au premier dérapage. »'],
     'Une paire de griffes pour apprendre à ne plus glisser sans le vouloir.',
     N(5, { slideCooldownMul: -0.15 }, 'Délai de glissade −15 % dans le laboratoire.', '« Des griffes ? Pour mes pieds ? Tu me fais pleurer. En vrai. »')),
+  F('n14-gilet-evacuation', 14, 'accessoire', 'Plan · gilet d’évacuation léger', 'Tour · salle de sûreté', 'PLAN D’ÉQUIPEMENT · GILET D’ÉVACUATION · PROTECTION CIVILE',
+    ['Gilet à plaques souples et poches plates : on y range le matériel de secours sans que rien ne balance. Pensé pour des équipes qui doivent courir en portant quelqu’un.',
+     'Sur l’étiquette cousue : « Trois kilos. Trois kilos qui évitent de courir plus lentement avec un sac. »',
+     'Les poches portent des symboles : pansement, lampe, radio, une petite croix rose.'],
+    'Un gilet qui remplace trois sacs.',
+    H('ghju', { speedMul: 0.03 }, 'Vitesse +3 % pour GHJU.', 'GAB-1 : « Elle court mieux avec moins. C’est vrai de beaucoup de choses. »')),
   F('n15-planning-caisson', 15, 'archive', 'Planning d’entretien · caisson 3', 'Laboratoire oublié · salle B2', 'PLANNING D’ENTRETIEN · PHASE ENFANTS · ANNÉE EFFACÉE',
     ['« Caisson 1 : temp. 4 °C, séance de 40 minutes. Caisson 2 : idem. Caisson 3 : idem. Caisson 4 : idem. »',
      '« Rappel : chaque enfant doit avoir sa couverture, son doudou, sa chanson. La chanson est essentielle : elle calme les mesures. »',
@@ -205,6 +259,12 @@ export const RESEARCH_FINDS = Object.freeze([
     N(2, { speedMul: 0.03 }, 'Vitesse +3 % dans le laboratoire.', '« Dans le dos ? J’ai appris à ne pas y faire confiance. Mais d’accord. »')),
 
   // ───────────────────────── Chapitres 17 à 20 : le soulèvement, le prix de la liberté, la citadelle, la dernière veille ─────────────────────────
+  F('n16-harnais', 16, 'accessoire', 'Plan · harnais de réparateur', 'Refuge médical · atelier de maintenance', 'PLAN D’ÉQUIPEMENT · HARNAIS DE RÉPARATEUR · NIVEAU 2',
+    ['Harnais à anneaux de maintenance : un crochet à la ceinture, un autre à l’épaule, des boucles plates. On passe d’une position à l’autre sans enlever le sac.',
+     'Les anneaux sont assez larges pour y passer un tournevis, un câble, une main. Conçu pour travailler dans un conduit sans jamais poser ses outils.',
+     'La notice finit par : « Ne pas utiliser pour se pendre à un câble. Ce n’est pas une blague. »'],
+    'Un harnais fait pour tout garder à portée sans rien tenir.',
+    H('lylu', { slideCooldownMul: -0.10 }, 'Délai de glissade −10 % pour LYLU.', 'CAR-14 : « Il glisse déjà comme un sac mal arrimé. Il va glisser mieux arrimé. »')),
   F('n17-tract', 17, 'archive', 'Tract des techniciens dissidents', 'Vesper · barricade de la place', 'TRACT · TECHNICIENS DISSIDENTS · 2196',
     ['« Nous avons maintenu l’eau, la chaleur et les soins pendant sept ans sans que personne ne nous remercie. Ce soir, nous demandons seulement qu’on nous écoute. »',
      '« Nous ne voulons pas détruire ORDRE à n’importe quel prix. Nous voulons que ceux qui dépendent de nous soient prévenus. »',
@@ -241,7 +301,7 @@ export const RESEARCH_FINDS = Object.freeze([
 
 export const researchById = id => RESEARCH_FINDS.find(f => f.id === id) || null;
 export const findsForLevel = level => RESEARCH_FINDS.filter(f => f.level === level);
-export const isNoxPlan = f => f && f.kind !== 'archive';
+export const isNoxPlan = f => !!f && f.kind !== 'archive' && f.for === 'nox';
 export const RESEARCH_TOTAL = RESEARCH_FINDS.length;
 
 // ───────────────────────────── Sauvegarde ─────────────────────────────
@@ -254,7 +314,7 @@ export function normalizeResearch(value) {
   const ids = new Set(RESEARCH_FINDS.map(f => f.id));
   const found = [...new Set(Array.isArray(value.found) ? value.found.filter(id => ids.has(id)) : [])];
   const eq = value.equipped || {};
-  const ownedKind = (id, kind) => typeof id === 'string' && found.includes(id) && researchById(id)?.kind === kind;
+  const ownedKind = (id, kind) => typeof id === 'string' && found.includes(id) && researchById(id)?.kind === kind && researchById(id)?.for === 'nox';
   return {
     version: 1, found,
     equipped: {
@@ -290,6 +350,7 @@ export const researchCounts = state => {
 export function installStatus(state, id, noxStage = 0) {
   const s = normalizeResearch(state), f = researchById(id);
   if (!f || f.kind === 'archive') return { ok: false, reason: 'Pas un plan pour NOX.' };
+  if (f.for !== 'nox') return { ok: false, reason: 'Plan pour ' + FOR_LABEL[f.for] + ' : actif d’office.' };
   if (!s.found.includes(id)) return { ok: false, reason: 'Plan à retrouver.' };
   if (noxStage < f.needStage) return { ok: false, reason: 'NOX doit d’abord être réparé jusqu’à l’étape ' + f.needStage + '.' };
   return { ok: true, reason: '' };
@@ -322,5 +383,22 @@ export function noxLoadout(state, noxStage = 0) {
   out.speedMul = Math.max(-0.1, Math.min(0.12, out.speedMul));
   out.slideCooldownMul = Math.max(-0.4, Math.min(0, out.slideCooldownMul));
   out.reloadMul = Math.max(-0.35, Math.min(0, out.reloadMul));
+  return out;
+}
+
+// Plans pour un héros : actifs d'office dès qu'ils sont retrouvés. Mêmes plafonds que le laboratoire de NOX, en plus serrés.
+export function heroLoadout(state, hero) {
+  const s = normalizeResearch(state), out = { jumpMul: 0, speedMul: 0, slideCooldownMul: 0, reloadMul: 0, ids: [], active: false };
+  for (const id of s.found) {
+    const f = researchById(id);
+    if (!f || f.for !== hero || f.kind === 'archive') continue;
+    out.ids.push(id);
+    for (const k of ['jumpMul', 'speedMul', 'slideCooldownMul', 'reloadMul']) out[k] += f.effect[k] || 0;
+  }
+  out.jumpMul = Math.max(0, Math.min(.1, out.jumpMul));
+  out.speedMul = Math.max(0, Math.min(.06, out.speedMul));
+  out.slideCooldownMul = Math.max(-.25, Math.min(0, out.slideCooldownMul));
+  out.reloadMul = Math.max(-.25, Math.min(0, out.reloadMul));
+  out.active = out.ids.length > 0;
   return out;
 }

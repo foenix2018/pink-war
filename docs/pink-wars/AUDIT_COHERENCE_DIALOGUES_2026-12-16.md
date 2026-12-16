@@ -24,7 +24,7 @@ Demande : « Vérifie la cohérence du scénario. Dialogues, échanges, j'aimera
 
 ## Questions ouvertes (décision de l'auteur, rien n'a été modifié)
 
-- **Le prénom des sphères.** Elles s'appellent « Gaby » et « Cara » dès le chapitre 1, et GHJU a deux petites sœurs prénommées Gabrielle et Carla (bible : « dans ses souvenirs, Gabrielle et Carla ont disparu »). Pendant quatorze chapitres personne ne relève la coïncidence. Deux lectures possibles : ironie dramatique voulue (rien à changer), ou fausse piste à instaurer (une réplique de GHJU qui écarte l'idée trop vite, par exemple au chapitre 9). Je ne tranche pas.
+- **Le prénom des sphères — tranché par l'auteur.** Jusqu'à la révélation (chapitre 15), les sphères ne s'appellent que **GAB-1** et **CAR-14** : plus de « Gaby » ni « Cara » à l'écran (prologue, notifications nano, menu d'inspection, NOX, hologramme). Les identifiants internes (`Gaby`, `Cara`, clés `gaby`/`cara`) restent, ils ne s'affichent pas. Les prénoms apparaissent au chapitre 15 (vidéo familiale) et le choix de nom au chapitre 16.
 - **Chapitres 17 à 20** : leurs scripts sont déjà denses et le chapitre 20 est canonique (adieu de 42 secondes, deux pixels). Je n'y ai ajouté que des archives.
 - **Chapitres 1 à 8** : relus par échantillon seulement (dates, heures, numéros), pas ligne par ligne.
 

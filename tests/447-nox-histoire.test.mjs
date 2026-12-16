@@ -31,7 +31,8 @@ test('l\'histoire tient : rebut d\'ORDRE, colère, vengeance en servant AEGIS', 
 });
 test('la sphère et le héros suivent le personnage joué', () => {
   const g = noxAllMemories('ghju'), l = noxAllMemories('lylu');
-  assert.match(g[11].text, /Gaby/); assert.match(l[11].text, /Cara/);
+  assert.match(g[11].text, /GAB-1/); assert.match(l[11].text, /CAR-14/);
+  for (const m of [...g, ...l]) assert.doesNotMatch(m.text, /Gaby|Cara\b/, 'jamais le surnom avant la révélation : ' + m.title);
   assert.match(g[12].text, /GHJU/); assert.match(l[12].text, /LYLU/);
   for (const m of [...g, ...l]) assert.ok(!/[{}]/.test(m.text), 'aucun marqueur oublié : ' + m.title);
 });

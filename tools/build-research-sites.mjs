@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+import { findsForLevel } from '../dist/research-finds.js';
 const round = v => Math.round(v * 10) / 10;
 const sites = {
   // Chapitres 1 et 2 : pas de plan de niveau, on reprend les emplacements des plans nano (nano-forge.js, SITE) décalés de 3 m.
@@ -21,7 +22,9 @@ for (let level = 3; level <= 20; level++) {
     return Number.isFinite(c?.x) && Number.isFinite(c?.z) ? { x: c.x, z: c.z, y: Number.isFinite(c.y) ? c.y : undefined } : null;
   }).filter(Boolean);
   const body = pts.slice(0, Math.max(3, pts.length - 1));
-  const pick = [.25, .5, .75].map(f => body[Math.min(body.length - 1, Math.max(0, Math.round((body.length - 1) * f)))]);
+  // Un emplacement par trouvaille au minimum (3 mini) : fractions réparties sur le parcours.
+  const count = Math.max(3, findsForLevel(level).length), fractions = Array.from({ length: count }, (_, i) => (i + 1) / (count + 1));
+  const pick = fractions.map(f => body[Math.min(body.length - 1, Math.max(0, Math.round((body.length - 1) * f)))]);
   const used = new Set();
   const out = [];
   for (const [i, p] of pick.entries()) {
