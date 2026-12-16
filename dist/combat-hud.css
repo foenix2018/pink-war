@@ -545,3 +545,7 @@ body.pw-unified-hud :is(#m01-pause,#m02-pause){
 }
 
 @media(pointer:coarse) and (max-width:370px){.pw-mobile-combat[data-eclipse=true] .pw-mobile-skills-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Sous-menu du compagnon : choix des armes et NP cumulés seulement. */
+.pw-hud-gear-np{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 10px;padding:7px 10px;border-radius:10px;background:#0a182455;border:1px solid #ffffff1c;font-size:11px;font-weight:650;letter-spacing:.08em;color:#bbcadb}
+.pw-hud-gear-np b{font-size:15px;letter-spacing:.02em;color:var(--pw-accent)}

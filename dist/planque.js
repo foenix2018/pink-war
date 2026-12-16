@@ -950,14 +950,12 @@ function bindWorld(){
  $('overview-view').onclick=()=>setView(view==='overview'?lastPlayView:'overview');
  $('pause-button').onclick=pauseHideout;$('resume-button').onclick=resumeHideout;$('pause-dialog').addEventListener('cancel',e=>{e.preventDefault();resumeHideout();});
  $('quit-button').onclick=()=>{saveCurrent();location.assign('./index.html');};
- $('pause-outfit').onclick=()=>pauseStation('outfits');$('pause-lore').onclick=()=>pauseStation('archive');
  $('pause-settings').onclick=()=>{$('pause-dialog').close();$('hideout-settings').showModal();softShadowControl.refresh();};
  const backSettings=()=>{$('hideout-settings').close();$('pause-dialog').showModal();};
  $('settings-back').onclick=backSettings;$('hideout-settings').addEventListener('cancel',e=>{e.preventDefault();backSettings();});
  const softShadowControl=createShadowControl();$('hideout-view-setting').after(softShadowControl);
  const viewOptions={getView:()=>lastPlayView==='visit'?'fps':'third',onSelect:selectPlayView};
- pauseViewControl=bindViewButton($('pause-view'),viewOptions);optionsViewControl=mountViewControl($('hideout-view-setting'),viewOptions);
- $('pause-help').onclick=()=>{$('pause-commands').open=true;$('pause-commands').scrollIntoView({block:'nearest'});};
+ optionsViewControl=mountViewControl($('hideout-view-setting'),viewOptions);
  let settings={};try{settings=JSON.parse(localStorage.getItem('rosee-settings')||'{}');}catch{}
  $('hideout-music').checked=settings.music!==false;$('hideout-music').onchange=()=>{settings.music=$('hideout-music').checked;try{localStorage.setItem('rosee-settings',JSON.stringify(settings));}catch{}setMusicEnabled(settings.music);};
  mountCreatorSetting($('hideout-settings'));

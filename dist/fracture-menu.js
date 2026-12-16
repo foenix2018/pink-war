@@ -9,8 +9,8 @@ export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{
  const dialog=document.createElement('dialog');dialog.className='fracture-pause';dialog.setAttribute('aria-label','Menu pause');
  dialog.innerHTML='<p class="fracture-kicker"></p><h2>En pause.</h2><p class="fracture-description">Le monde attend votre retour.</p><div class="fracture-choices"><button data-pause-action="resume" class="fracture-primary">Reprendre <span>→</span></button><button data-pause-action="settings">Réglages</button><button data-pause-action="vr"></button><button data-pause-action="home">Retour à l’accueil</button></div><p class="fracture-status" role="status"></p>';
  dialog.querySelector('.fracture-kicker').textContent=title;dialog.querySelector('[data-pause-action="vr"]').textContent=vrLabel;
- const pauseViewControl=view?bindViewButton(document.createElement('button'),view):null;
- if(pauseViewControl){pauseViewControl.button.type='button';pauseViewControl.button.dataset.pauseView='';dialog.querySelector('[data-pause-action="resume"]').after(pauseViewControl.button);}
+  // Le choix FPS / 3P est dans Réglages (mountViewControl) : la pause ne garde que les boutons nécessaires.
+ const pauseViewControl=null;
  const settings=document.createElement('section');settings.className='fracture-settings';settings.hidden=true;settings.setAttribute('aria-label','Réglages de la partie');settings.append(createHudContrastControl());
  const settingsContent=document.createElement('div');settingsContent.className='fracture-settings-content';settings.append(settingsContent);
  const viewControl=view?mountViewControl(settingsContent,view):null;

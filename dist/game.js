@@ -310,7 +310,6 @@ function selectView(next,remember=true) {
 for (const button of document.querySelectorAll('[data-view]')) button.onclick = () => selectView(button.dataset.view);
 selectView(view); $('view-button').onclick = () => selectView(view === 'fps' ? 'third' : 'fps');
 optionsViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,onSelect:selectView,canChange:()=>!vr?.active});
-pauseViewControl=bindViewButton($('pause-view'),{getView:()=>view,onSelect:selectView,canChange:()=>!vr?.active});
 
 
 // Laboratoire NOX-1 : bandeau d'épreuve (le HUD unifié masque la pastille d'objectif), pastilles de progression et chrono.
@@ -327,15 +326,15 @@ function noxLabHud(lab){
   noxLabPanel.innerHTML=ex?`<small>ÉPREUVE ${String(ex.n).padStart(2,'0')} / ${lab.progress.total}</small><b>${ex.title}</b><span>${ex.goal}</span><p>${ex.hint}</p>${timer}${shots}<div class="pips">${pips}</div>`
     :`<small>DIPLÔME OBTENU</small><b>Les dix mouvements sont de retour</b><span>Reviens quand tu veux, putain.</span><div class="pips">${pips}</div>`;
 }
-function pause() { if (phase !== 'playing') return;stopNoxVoice();document.exitPointerLock?.();setScreenMusic('paused');ambience?.pause(); phase = 'paused'; resetInput(); pauseViewControl.refresh(); $('pause-lab-reset').hidden=game?.mode!=='noxlab'; if (vr?.mode !== 'xr') $('pause-dialog').showModal(); }
+function pause() { if (phase !== 'playing') return;stopNoxVoice();document.exitPointerLock?.();setScreenMusic('paused');ambience?.pause(); phase = 'paused'; resetInput(); pauseViewControl?.refresh(); $('pause-lab-reset').hidden=game?.mode!=='noxlab'; if (vr?.mode !== 'xr') $('pause-dialog').showModal(); }
 function resume() { if (phase !== 'paused') return; for (const d of document.querySelectorAll('dialog[open]')) d.close(); phase = 'playing'; resetInput(); audioReady(); }
 function openPanel(id) { document.exitPointerLock?.();if(id==='settings-dialog')optionsViewControl?.refresh(); if (phase === 'playing') { phase = 'paused'; resetInput();setScreenMusic('paused');ambience?.pause(); } for (const d of document.querySelectorAll('dialog[open]')) d.close(); $(id).showModal(); }
 function closePanel(dialog) { if(dialog.id==='outfit-dialog'){closeOutfit();return;} dialog.close(); if (phase === 'paused') $('pause-dialog').showModal(); }
 $('pause-button').onclick = pause; $('resume-button').onclick = resume;
 $('pause-lab-reset').onclick=()=>{if(game?.mode==='noxlab'){game.resetMemory();resume();}};
-$('how-button').onclick = () => openPanel('help-dialog'); $('settings-button').onclick = () => openPanel('settings-dialog'); $('pause-help').onclick = () => openPanel('help-dialog');
+$('how-button').onclick = () => openPanel('help-dialog'); $('settings-button').onclick = () => openPanel('settings-dialog'); $('pause-help')?.addEventListener('click',()=>openPanel('help-dialog'));
 $('lore-button').onclick=()=>openPanel('lore-dialog');
-$('pause-lore').onclick=()=>openPanel('lore-dialog');
+$('pause-lore')?.addEventListener('click',()=>openPanel('lore-dialog'));
 $('pause-settings').onclick=()=>openPanel('settings-dialog');
 for (const button of document.querySelectorAll('.close-dialog')) button.onclick = () => closePanel(button.closest('dialog'));
 for (const dialog of document.querySelectorAll('dialog')) {
@@ -369,7 +368,7 @@ function closeOutfit() {
   if(phase==='lobby')world.lobby(clock,Math.max(1,game.wave));
   else{world.sync(game,clock,0);updateCamera();if(phase==='paused')$('pause-dialog').showModal();else if(phase==='over')$('end-dialog').showModal();}
 }
-$('outfit-button').onclick=$('hud-outfit-button').onclick=$('pause-outfit').onclick=openOutfit;
+$('outfit-button').onclick=$('hud-outfit-button').onclick=openOutfit;
 $('outfit-front').onclick=()=>{$('outfit-rotation').value=180;};$('outfit-back').onclick=()=>{$('outfit-rotation').value=0;};
 
 async function home() {

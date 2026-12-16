@@ -1,0 +1,28 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const read=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
+const buttonsOf=html=>[...html.matchAll(/<button[^>]*?(?:id="([^"]+)"|data-pause-action="([^"]+)")[^>]*>/g)].map(m=>m[1]||m[2]);
+function pauseBlock(html,id){const a=html.indexOf('<dialog id="'+id+'"');return html.slice(a,html.indexOf('</dialog>',a));}
+test('pause du jeu et de la planque : seulement les boutons nécessaires',()=>{
+ const idx=pauseBlock(read('index.html'),'pause-dialog');
+ assert.deepEqual(buttonsOf(idx),['resume-button','pause-vr','pause-lab-reset','pause-settings','quit-button']);
+ for(const gone of ['pause-view','pause-outfit','pause-lore','pause-help','personnage.html','mains.html','fracture-controls'])assert.ok(!idx.includes(gone),gone);
+ const pl=pauseBlock(read('planque.html'),'pause-dialog');
+ assert.deepEqual(buttonsOf(pl),['resume-button','pause-settings','quit-button']);
+ for(const gone of ['pause-view','pause-outfit','pause-lore','pause-help','personnage.html','mains.html','pause-commands'])assert.ok(!pl.includes(gone),gone);
+});
+test('les commandes restent consultables dans les réglages',()=>{
+ assert.match(read('index.html'),/<dialog id="settings-dialog"[\s\S]*Commandes et raccourcis/);
+ assert.match(read('planque.html'),/<dialog id="hideout-settings"[\s\S]*Commandes et raccourcis/);
+});
+test('pause partagée des niveaux 3 à 20 : reprendre, réglages, VR, accueil',()=>{
+ const menu=read('fracture-menu.js');
+ assert.match(menu,/data-pause-action="resume"[\s\S]*data-pause-action="settings"[\s\S]*data-pause-action="vr"[\s\S]*data-pause-action="home"/);
+ assert.doesNotMatch(menu,/\.after\(pauseViewControl\.button\)/);
+});
+test('sous-menu du compagnon : armes et NP cumulés seulement',()=>{
+ const hud=read('combat-hud.js'),xr=read('companion-menu.js');
+ for(const gone of ['data-gear-tab','data-gear-pane="tenue"','data-gear-pane="grenades"','data-gear-pane="nano"','data-gear-pane="options"','createNanoForgePanel','pw-hud-open-skills\'))'])assert.ok(!hud.includes(gone),gone);
+ assert.match(hud,/pw-hud-gear-np/);assert.match(hud,/data-gear-pane="armes"/);assert.match(hud,/nanoSnapshot\(currentGame\)/);
+ assert.match(xr,/NP cumulés/);assert.match(xr,/pw-companion-weapons/);
+ assert.doesNotMatch(xr,/hud\?\.throwGrenade|xr\.tab==='skills'|xr\.tab==='nano'/);
+});

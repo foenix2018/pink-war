@@ -42,8 +42,12 @@ test('tactical UI connects to real selectWeapon/charge without changing the shar
  assert.match(css,/body\.pw-unified-hud \.pw-companion-toggle\{display:none!important\}/);
  assert.match(xr,/getActiveCombatHud\(\)/);
  assert.match(xr,/hud\?\.chooseWeapon\(w\.index\)/);
- assert.match(xr,/hud\?\.throwGrenade\(\)/);
- assert.match(xr,/xr\.tab==='skills'/);
+ // Sous-menu du compagnon : armes et NP cumulés seulement (pas de grenade ni de compétences).
+ assert.doesNotMatch(xr,/hud\?\.throwGrenade/);
+ assert.doesNotMatch(xr,/xr\.tab==='skills'/);
+ assert.match(xr,/nanoState/);
+ assert.doesNotMatch(hud,/data-gear-tab/);
+ assert.match(hud,/pw-hud-gear-np/);
 });
 
 test('normal health and ammo snapshot remains independent of the tactical panel',()=>{
