@@ -22,3 +22,6 @@ Panneau « ARMES » : ligne **NP cumulés** (solde de la réserve nano) + liste 
 - Rendu logiciel, aucun iPhone / Dell / Quest / MacBook.
 
 Tests : `453-pause-hud-minimal` (5).
+
+## HUD des niveaux 1 et 2 (vérification)
+Les niveaux 1 et 2 montaient déjà le HUD unifié (`mountCombatHud`) : le portrait du compagnon et son panneau « ARMES · NP cumulés » y sont donc les mêmes que dans les autres niveaux (relevé dans un navigateur : 0 onglet, ligne NP, liste des armes). Pas de bouton de compagnon DOM en plus. Non fait : le panneau de poignet VR du compagnon (`createCompanionMenu`) n'est pas branché aux niveaux 1 et 2, faute de pouvoir le tester sans casque ; `niveau2bis` (aperçu non officiel) n'a pas de HUD de combat.
