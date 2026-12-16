@@ -7,6 +7,7 @@ import {createSupplyPickup} from './power-props.js';
 import {createElectricPortal,createElectricPortalSet} from './electric-portal.js';
 import {createStairHardware} from './stair-hardware.js';
 import { createSentinel } from './sentinel-mk9.js';
+import {createTrooperEnemy,preloadTroopers} from './trooper-enemy.js';
 import {createWorldShadows,createGroundOcclusion,localShadowMapsAllowed} from './world-shadows.js';
 import * as T from './vendor/three.webgpu.min.js';
 import { WebGLRenderer } from './vendor/three.module.min.js';
@@ -305,6 +306,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     seenDeaths.add(event);
     const original=monsters.get(id);
     if(!original){enemyFailureFX.burstAt(event,sim.surfaceHeight(event.x,event.z,sim.time,event.y));return;}
+    if(original.userData.human){monsters.delete(id);original.userData.die?.();fallenHumans.push({m:original,until:sim.time+7});return;}
     monsters.delete(id);
     const ground=sim.surfaceHeight(event.x,event.z,sim.time,original.position.y+.1);
     enemyFailureFX.kill(original,{id,form:event.form||original.userData.form,x:event.x,z:event.z,groundY:ground});
@@ -316,8 +318,9 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     portalSites=rangeActive?[]:campaignPortalSites(sim,{includeAuthored:true});portalTime=time;electricPortals.sync(portalSites,time,portalFrame);
   }
   const monsters=new Map(), particles=[],probeSparkAt=new Map();
+  const fallenHumans=[];let troopersWarm=false;
   const enemyFactory=createEnemyFactory(mats,{detail:profile.phone||profile.headset||quality==='low'?'low':'high'});
-  const createMonster=(elite,ranged,form)=>{if(form==='sentinel'){const sentinel=createSentinel(T,scene);const m=sentinel.root;m.userData.animate=(time,phase,healthy,e)=>{sentinel.update(.016,{moving:Math.hypot(e.vx||0,e.vz||0)>.1||e.awareness==='engaged',awareness:e.awareness,shotAt:e.lastShotAt??-9});};m.userData.sentinel=sentinel;return m;}return enemyFactory.create(elite,ranged,form);};
+  const createMonster=(elite,ranged,form,id)=>{if(form==='trooper')return createTrooperEnemy(id);if(form==='sentinel'){const sentinel=createSentinel(T,scene);const m=sentinel.root;m.userData.animate=(time,phase,healthy,e)=>{sentinel.update(.016,{moving:Math.hypot(e.vx||0,e.vz||0)>.1||e.awareness==='engaged',awareness:e.awareness,shotAt:e.lastShotAt??-9});};m.userData.sentinel=sentinel;return m;}return enemyFactory.create(elite,ranged,form);};
   // Sparks share two instanced meshes (rose and violet), whatever their number.
   const SPARKS=320,sparkPools=[mats.rose,mats.violet].map(material=>{
     const pool=new T.InstancedMesh(geometries.ico,material,SPARKS);pool.count=0;pool.frustumCulled=false;pool.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(pool);return pool;
@@ -332,6 +335,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   function makePickup(kind){return createSupplyPickup(T,{kind,webgpu:!!renderer.backend?.isWebGPUBackend,accent:palette.rose,low:profile.phone||quality==='low'}).root;}
   function resetDynamic(){city?.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt.update(null);combatFX.reset();laserFX.reset();traversal?.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);for(const g of station.own)g.dispose();}weaponStations.clear();for(const m of monsters.values())scene.remove(m);monsters.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
   function sync(sim,time,dt){
+    if(!troopersWarm&&sim.wave>=1&&sim.ordreTroopers!==false){troopersWarm=true;preloadTroopers();}
     if(arenaRoot.visible)city?.sync?.(sim);
     if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);if(!rangeActive){shadowTime=sim.time;shadowEntities=[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);}
     setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);if(rangeActive&&!labActive)rangeArt.update(sim);if(labActive&&labArt)labArt.update(sim,time,renderer,localShadowMapsAllowed(activeProfile,quality));
@@ -347,11 +351,12 @@ export async function createScene(canvas, quality, forceWebGL = false, character
         const index=e.rotorDestroyed.findIndex(Boolean),p=probeRotorAt(e,index);
         if(p)burst(p.x,p.y,p.z,palette.violet,3);
         probeSparkAt.set(e.id,sim.time+.62+(e.id%3)*.11);
-      }present.add(e.id);let m=monsters.get(e.id);if(!m){m=createMonster(e.elite,e.ranged,e.form);m.rotation.order='YXZ';monsters.set(e.id,m);if(!m.parent)scene.add(m);}m.position.set(e.x,e.elevation||0,e.z);m.rotation.y=e.yaw??(Math.atan2(sim.player.x-e.x,sim.player.z-e.z)+Math.PI);m.userData.animate(time,e.phase,e.limpUntil<=time,e,sim.time);enemyFailureFX.mark(e,m,dt);
+      }present.add(e.id);let m=monsters.get(e.id);if(!m){m=createMonster(e.elite,e.ranged,e.form,e.id);m.rotation.order='YXZ';monsters.set(e.id,m);if(!m.parent)scene.add(m);}m.position.set(e.x,e.elevation||0,e.z);m.rotation.y=e.yaw??(Math.atan2(sim.player.x-e.x,sim.player.z-e.z)+Math.PI);m.userData.animate(time,e.phase,e.limpUntil<=time,e,sim.time);enemyFailureFX.mark(e,m,dt);
       // A hit rocks the body back, away from the shooter, for a fifth of a second (harder on a head shot).
-      const sinceHit=sim.time-(e.hitAt??-9);m.rotation.x=!m.userData.reco1&&sinceHit<.22?Math.sin(sinceHit/.22*Math.PI)*(e.hitZone==='head'?.2:.11):0;}
+      const sinceHit=sim.time-(e.hitAt??-9);m.rotation.x=!m.userData.reco1&&!m.userData.human&&sinceHit<.22?Math.sin(sinceHit/.22*Math.PI)*(e.hitZone==='head'?.2:.11):0;}
+    for(let i=fallenHumans.length-1;i>=0;i--){const f=fallenHumans[i];f.m.userData.update?.(dt);if(sim.time>=f.until||!f.m.parent){f.m.userData.dispose?.();fallenHumans.splice(i,1);}}
     for(const id of probeSparkAt.keys())if(!present.has(id))probeSparkAt.delete(id);
-    for(const[id,m]of monsters){if(!present.has(id)){if(m.userData.sentinel)m.userData.sentinel.dispose();else scene.remove(m);monsters.delete(id);}}
+    for(const[id,m]of monsters){if(!present.has(id)){if(m.userData.sentinel)m.userData.sentinel.dispose();else if(m.userData.human)m.userData.dispose?.();else scene.remove(m);monsters.delete(id);}}
     const live=new Set();for(const p of sim.pickups||[]){live.add(p.id);let m=pickupMeshes.get(p.id);if(!m){m=makePickup(p.kind);pickupMeshes.set(p.id,m);scene.add(m);}
       // Blinks during its last 2.5 s; the ring stays on the floor while the item bobs.
       const left=p.until-sim.time;m.visible=left>2.5||Math.floor(left*6)%2===0;

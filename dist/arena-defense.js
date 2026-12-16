@@ -6,8 +6,8 @@ export const ARENA_TURRETS=Object.freeze([
 
 export function fortressWaveUnit(wave,ordinal){
  const roster=wave===1?['stalker','synth','stalker','scuttler','spectre']:
-  ['stalker','synth','seer','spectre','brute','probe','stalker','scuttler',
-   ...(wave>=4?['listener','spectre']:[]),...(wave>=7?['bulwark','brute']:[])];
+  ['stalker','synth','seer','spectre','brute','probe','trooper','scuttler',
+   ...(wave>=4?['listener','trooper','spectre']:['trooper']),...(wave>=7?['bulwark','brute']:[])];
  const form=roster[(ordinal+wave-1)%roster.length];
  return {form,elite:wave>=5&&form==='brute'&&ordinal%3===1};
 }

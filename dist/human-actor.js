@@ -1,0 +1,290 @@
+import * as T from './vendor/three.webgpu.min.js';
+import {solveChain} from './hero-posing.js';
+
+// Réalistes : corps humains Rocketbox (Microsoft, MIT) sur un seul squelette « Bip01 », mouvements Mixamo retargetés
+// (tools/blender/human_roster.py). Un acteur = un corps skinné + une bibliothèque de clips partagée ; le repère est celui du jeu
+// (le personnage regarde −Z quand root.rotation.y = 0).
+export const HUMAN_BODIES = Object.freeze({
+ ordre_m1: Object.freeze({role: 'ordre', sex: 'm', label: 'Soldat ORDRE · lourd'}),
+ ordre_m3: Object.freeze({role: 'ordre', sex: 'm', label: 'Soldat ORDRE · fusilier'}),
+ ordre_f1: Object.freeze({role: 'ordre', sex: 'f', label: 'Soldate ORDRE'}),
+ ordre_off: Object.freeze({role: 'ordre', sex: 'm', rank: 'officer', label: 'Officier ORDRE'}),
+ civ_m01: Object.freeze({role: 'civil', sex: 'm', label: 'Civil'}),
+ civ_m05: Object.freeze({role: 'civil', sex: 'm', label: 'Civil · gilet'}),
+ civ_m09: Object.freeze({role: 'civil', sex: 'm', label: 'Civil · pull'}),
+ civ_f01: Object.freeze({role: 'civil', sex: 'f', label: 'Civile · chemisier'}),
+ civ_f03: Object.freeze({role: 'civil', sex: 'f', label: 'Civile · débardeur'}),
+ civ_f07: Object.freeze({role: 'civil', sex: 'f', label: 'Civile · veste'}),
+ civ_med: Object.freeze({role: 'civil', sex: 'f', label: 'Soignante'}),
+ civ_work: Object.freeze({role: 'civil', sex: 'm', label: 'Ouvrier'})
+});
+export const HUMAN_ORDRE = Object.freeze(Object.keys(HUMAN_BODIES).filter(k => HUMAN_BODIES[k].role === 'ordre'));
+export const HUMAN_CIVIL = Object.freeze(Object.keys(HUMAN_BODIES).filter(k => HUMAN_BODIES[k].role === 'civil'));
+
+const CANON_PELVIS = new T.Vector3(0, 0.8951874, 0);      // bassin du corps de référence (Military_Male_01), repère glTF
+// Longueur de foulée (m par cycle complet) de chaque mouvement de déplacement : sert à caler la cadence sur la vitesse réelle.
+const STRIDE = Object.freeze({walk: 1.35, run: 3.3, sprint: 4.2, rifle_walk: 1.35, rifle_walk_back: 1.15, rifle_strafe_l: 1.1,
+ rifle_strafe_r: 1.1, rifle_run: 3.2, rifle_run_l: 2.8, rifle_run_r: 2.8, crouch_walk: 1.0});
+const WALK_SPEED = 1.35, RUN_SPEED = 3.9;
+const LOOPING = ['idle', 'rifle_idle', 'rifle_aim', 'crouch_idle', 'pistol_aim', ...Object.keys(STRIDE)];
+const ONCE = ['hit', 'knockback', 'reload', 'roll', 'punch', 'jump', 'crouch_down', 'crouch_up', 'death_a', 'death_b', 'death_c'];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const smooth = (cur, target, dt, rate) => cur + (target - cur) * (1 - Math.exp(-dt * rate));
+
+let loaderPromise = null;
+const loadGLB = url => (loaderPromise ||= import('./vendor/s19-gltf-loader.js').then(m => new m.GLTFLoader())).then(l => l.loadAsync(url));
+const bodyCache = new Map(), fitted = new Map();
+let clipsPromise = null;
+export const humanAssetUrl = name => new URL('./assets/humans/' + name, import.meta.url).href;
+export function loadHumanBody(id) {
+ if (!HUMAN_BODIES[id]) throw new Error('Corps inconnu : ' + id);
+ if (!bodyCache.has(id)) bodyCache.set(id, loadGLB(humanAssetUrl(id + '.glb')));
+ return bodyCache.get(id);
+}
+export function loadHumanClips() {
+ clipsPromise ||= loadGLB(humanAssetUrl('human-clips.glb')).then(g => new Map(g.animations.map(a => [a.name, a])));
+ return clipsPromise;
+}
+export function preloadHumans(ids, {fetchImpl} = {}) { return Promise.all([loadHumanClips(), ...ids.map(loadHumanBody)]); }
+
+// Chaque corps a son propre bassin : on décale la piste de position du bassin, jamais l'amplitude du mouvement.
+function fitClipsFor(id, model, clips) {
+ if (fitted.has(id)) return fitted.get(id);
+ const pelvis = model.getObjectByName('Bip01_Pelvis'), shift = pelvis ? pelvis.position.clone().sub(CANON_PELVIS) : new T.Vector3();
+ const out = new Map();
+ for (const [name, clip] of clips) {
+  const c = clip.clone();
+  for (const track of c.tracks) if (track.name === 'Bip01_Pelvis.position') {
+   const v = track.values;
+   for (let i = 0; i < v.length; i += 3) { v[i] += shift.x; v[i + 1] += shift.y; v[i + 2] += shift.z; }
+  }
+  out.set(name, c);
+ }
+ fitted.set(id, out);
+ return out;
+}
+
+export function cloneSkinned(source) {
+ const clone = source.clone(true), a = [], b = [];
+ source.traverse(o => a.push(o)); clone.traverse(o => b.push(o));
+ const map = new Map(a.map((o, i) => [o, b[i]]));
+ b.forEach((o, i) => {
+  const s = a[i];
+  if (!s.isSkinnedMesh) return;
+  o.skeleton = new T.Skeleton(s.skeleton.bones.map(x => map.get(x)), s.skeleton.boneInverses.map(m => m.clone()));
+  o.bind(o.skeleton, s.bindMatrix);
+ });
+ return clone;
+}
+
+export function createHumanActor(id, body, clips, {seed = 1} = {}) {
+ const meta = HUMAN_BODIES[id], model = cloneSkinned(body.scene);
+ const root = new T.Group(); root.name = 'Humain · ' + id;
+ const facing = new T.Group(); facing.rotation.y = Math.PI; facing.add(model); root.add(facing);   // le GLB regarde +Z, le jeu −Z
+ root.userData.human = {id, role: meta.role};
+ model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+ const bone = n => model.getObjectByName(n.replace(/ /g, '_'));
+ const B = {
+  pelvis: bone('Bip01 Pelvis'), spine: bone('Bip01 Spine'), spine1: bone('Bip01 Spine1'), spine2: bone('Bip01 Spine2'),
+  neck: bone('Bip01 Neck'), head: bone('Bip01 Head'), handR: bone('Bip01 R Hand'), handL: bone('Bip01 L Hand'),
+  foreR: bone('Bip01 R Forearm'), upperR: bone('Bip01 R UpperArm'), upperL: bone('Bip01 L UpperArm'), foreL: bone('Bip01 L Forearm')
+ };
+ const mixer = new T.AnimationMixer(model), set = fitClipsFor(id, model, clips), actions = {};
+ for (const name of [...LOOPING, ...ONCE]) {
+  const clip = set.get(name); if (!clip) continue;
+  const a = mixer.clipAction(clip);
+  a.enabled = true; a.setEffectiveWeight(0); a.play();
+  if (ONCE.includes(name)) { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.paused = true; a.time = 0; }
+  actions[name] = a;
+ }
+ const FING = ['R', 'L'].map(side => ({bones: [0, 1, 2, 3, 4].map(f => [f ? 'Finger' + f : 'Finger0', f ? 'Finger' + f + '1' : 'Finger01', f ? 'Finger' + f + '2' : 'Finger02'].map(n => bone('Bip01 ' + side + ' ' + n)).filter(Boolean))}));
+ for (const h of FING) for (const chain of h.bones) for (const b of chain) b.userData.base0 = b.quaternion.clone();
+ const qCurl = new T.Quaternion(), axZ = new T.Vector3(0, 0, 1);
+ function curl() {
+  const armed = st.armed && !st.dead && weapon, amounts = armed ? [0.8, 0.85] : [st.dead ? 0.15 : 0.3, st.dead ? 0.15 : 0.3];
+  FING.forEach((h, hi) => h.bones.forEach((chain, fi) => chain.forEach((b, k) => {
+   const a = amounts[hi] * (fi === 0 ? [0.25, 0.45, 0.3][k] : [0.9, 1.1, 0.8][k]);
+   b.quaternion.copy(b.userData.base0).multiply(qCurl.setFromAxisAngle(axZ, a));
+  })));
+ }
+ const st = {
+  vx: 0, vz: 0, speed: 0, armed: meta.role === 'ordre', aiming: false, crouch: false, look: null,
+  phase: ((seed * 0.6180339) % 1), weights: {}, once: null, onceT: 0, onceLen: 0, dead: false, deadVariant: 0,
+  ik: 0, flinch: 0, kick: 0, aimYaw: 0, aimPitch: 0, headYaw: 0, headPitch: 0, active: true, t: 0
+ };
+ for (const k of Object.keys(actions)) st.weights[k] = 0;
+ st.weights[st.armed ? 'rifle_idle' : 'idle'] = 1;
+ const events = {fire: null};
+
+ // ---- arme : montée sur la main droite, orientation réglée une fois pour toutes (voir MOUNT)
+ const mount = new T.Group(); mount.name = 'Arme';
+ if (B.handR) B.handR.add(mount);
+ let weapon = null;
+ const MOUNT = {p: [0.02, 0.0, 0.0], q: [0, 0, 0, 1]};
+
+ function setWeapon(obj, mount_ = MOUNT) {
+  if (weapon) mount.remove(weapon);
+  weapon = obj; if (!obj) return;
+  mount.position.fromArray(mount_.p); mount.quaternion.fromArray(mount_.q); mount.add(obj);
+  root.userData.weapon = obj;
+ }
+
+ // Cale l'arme sur la pose de visée réelle : le canon suit l'axe main droite -> main gauche, la poignée est dans la paume droite
+ // et l'arme est mise à l'échelle pour que l'avant-garde tombe dans la paume gauche. Mesuré une fois, sur le clip, jamais à l'œil.
+ function fitWeapon(obj, {grip = [0, -0.075, -0.07], fore = [0, -0.03, 0.16], palm = 0.085, clip = 'rifle_aim', scale = 1.12} = {}) {
+  if (weapon) mount.remove(weapon);
+  weapon = obj; if (!obj) return;
+  const saved = {}; for (const [k, a] of Object.entries(actions)) { saved[k] = [a.getEffectiveWeight(), a.time, a.timeScale, a.paused]; a.setEffectiveWeight(k === clip ? 1 : 0); if (k === clip) a.time = 0; }
+  mixer.update(0); root.updateMatrixWorld(true); model.updateWorldMatrix(true, true);
+  const pw = (hand, fore_) => { const h = hand.getWorldPosition(new T.Vector3()), f = fore_.getWorldPosition(new T.Vector3()); return h.add(h.clone().sub(f).normalize().multiplyScalar(palm)); };
+  const pr = pw(B.handR, B.foreR), pl = pw(B.handL, B.foreL);
+  const z = pl.clone().sub(pr), dist = z.length(); z.normalize();
+  const up = new T.Vector3(0, 1, 0), x = new T.Vector3().crossVectors(up, z).normalize(), y = new T.Vector3().crossVectors(z, x);
+  const rw = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
+  const g = new T.Vector3(...grip), f = new T.Vector3(...fore), sc = scale;
+  obj.userData.foregrip = f; obj.userData.grip = g;
+  const origin = pr.clone().sub(g.clone().multiplyScalar(sc).applyQuaternion(rw));
+  const hq = B.handR.getWorldQuaternion(new T.Quaternion()), hp = B.handR.getWorldPosition(new T.Vector3()), hinv = hq.clone().invert();
+  mount.position.copy(origin.sub(hp).applyQuaternion(hinv)); mount.quaternion.copy(hinv.multiply(rw)); mount.scale.setScalar(sc);
+  mount.add(obj); root.userData.weapon = obj; weapon = obj;
+  for (const [k, a] of Object.entries(actions)) { a.setEffectiveWeight(saved[k][0]); a.time = saved[k][1]; a.timeScale = saved[k][2]; a.paused = saved[k][3]; }
+  mixer.update(0);
+  return {scale: sc, dist};
+ }
+
+ // ---- couches procédurales (dans le repère de l'acteur : x droite, y haut, −z devant ; θ>0 autour de +x = regarder en haut)
+ const qP = new T.Quaternion(), qR = new T.Quaternion(), qD = new T.Quaternion(), axX = new T.Vector3(1, 0, 0), axY = new T.Vector3(0, 1, 0);
+ function twist(b, axis, angle) {
+  if (!b || !angle) return;
+  b.parent.getWorldQuaternion(qP); root.getWorldQuaternion(qR);
+  qD.setFromAxisAngle(axis, angle).premultiply(qR).multiply(qR.clone().invert());   // delta monde = R · d · R⁻¹
+  b.quaternion.premultiply(qP.clone().invert().multiply(qD).multiply(qP));          // local' = P⁻¹ · delta · P · local
+  b.updateMatrixWorld(true);
+ }
+ function layers(dt) {
+  model.updateWorldMatrix(true, true);
+  const flinch = st.flinch, kick = st.kick;
+  if (flinch > 0.01) { twist(B.spine1, axX, -0.12 * flinch); twist(B.spine2, axX, -0.14 * flinch); twist(B.head, axX, 0.1 * flinch); }
+  const aimOn = st.aiming && st.armed && !st.dead;
+  if (aimOn || kick > 0.01) {
+   const yaw = clamp(st.aimYaw, -0.7, 0.7), pit = clamp(st.aimPitch, -0.6, 0.6);
+   twist(B.spine, axY, yaw * 0.15); twist(B.spine1, axY, yaw * 0.25); twist(B.spine2, axY, yaw * 0.3);
+   twist(B.spine1, axX, pit * 0.2 + kick * 0.04); twist(B.spine2, axX, pit * 0.3 + kick * 0.07);
+   twist(B.upperR, axX, kick * 0.05); twist(B.upperL, axX, kick * 0.05);
+   twist(B.neck, axY, -yaw * 0.12); twist(B.head, axX, -pit * 0.18);
+  }
+  if (st.look && !st.dead) {
+   twist(B.neck, axY, st.headYaw * 0.4); twist(B.head, axY, st.headYaw * 0.6);
+   twist(B.neck, axX, st.headPitch * 0.35); twist(B.head, axX, st.headPitch * 0.65);
+  }
+  leftHand(dt);
+  curl();
+ }
+ const pLeft = new T.Vector3(), pPole = new T.Vector3(), pDir = new T.Vector3(), qs = [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()];
+ // La main gauche va chercher l'avant-garde de l'arme (poignée tenue par la droite), sauf pendant un geste libre.
+ function leftHand(dt) {
+  const want = !!weapon && weapon.userData.foregrip && st.armed && !st.dead && !st.once ? 1 : 0;
+  st.ik = smooth(st.ik, want, dt, want ? 10 : 6);
+  if (st.ik < 0.02) return;
+  const chain = [B.upperL, B.foreL, B.handL];
+  chain.forEach((b, i) => qs[i].copy(b.quaternion));
+  model.updateWorldMatrix(true, true);
+  weapon.updateWorldMatrix(true, false);
+  pLeft.copy(weapon.userData.foregrip); weapon.localToWorld(pLeft);
+  pDir.copy(B.handL.getWorldPosition(new T.Vector3())).sub(B.foreL.getWorldPosition(new T.Vector3())).normalize();
+  pLeft.addScaledVector(pDir, -0.085);
+  pPole.set(-0.3, 1.05, 0.25); root.localToWorld(pPole);
+  solveChain(B.upperL, B.foreL, B.handL, pLeft, pPole);
+  if (st.ik < 0.999) chain.forEach((b, i) => { const solved = b.quaternion.clone(); b.quaternion.copy(qs[i]).slerp(solved, st.ik); });
+  model.updateWorldMatrix(true, true);
+ }
+
+ function playOnce(name, {fade = 0.08, rate = 1} = {}) {
+  const a = actions[name]; if (!a) return false;
+  a.reset(); a.enabled = true; a.paused = false; a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = rate; a.play();
+  st.once = name; st.onceT = 0; st.onceLen = a.getClip().duration / Math.max(rate, 0.05);
+  return true;
+ }
+
+ const q0 = new T.Quaternion(), v0 = new T.Vector3(), headWorld = new T.Vector3();
+ function update(dt) {
+  if (!st.active) return;
+  dt = Math.min(dt, 0.1); st.t += dt;
+  const yaw = root.rotation.y, cos = Math.cos(yaw), sin = Math.sin(yaw);
+  const lx = st.vx * cos - st.vz * sin, lz = st.vx * sin + st.vz * cos, fwd = -lz, left = -lx;
+  st.speed = Math.hypot(st.vx, st.vz);
+  const target = {};
+  for (const k of Object.keys(actions)) target[k] = 0;
+  if (st.dead) {
+   target['death_' + 'abc'[st.deadVariant % 3]] = 1;
+  } else if (st.once) {
+   target[st.once] = 1;
+   st.onceT += dt; if (st.onceT >= st.onceLen) { st.once = null; }
+  } else if (st.crouch) {
+   if (st.speed > 0.15) target.crouch_walk = 1; else target.crouch_idle = 1;
+  } else if (st.speed < 0.12) {
+   if (st.armed) target[st.aiming ? 'rifle_aim' : 'rifle_idle'] = 1; else target.idle = 1;
+  } else if (!st.armed) {
+   const blend = clamp((st.speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1);
+   const base = clamp(st.speed / 0.5, 0, 1);   // arrêt -> marche
+   target.idle = 1 - base; target.walk = base * (1 - blend); target.run = base * blend;
+  } else {
+   const mag = Math.hypot(fwd, left) || 1, f = fwd / mag, l = left / mag;
+   const wF = Math.max(0, f), wB = Math.max(0, -f), wL = Math.max(0, l), wR = Math.max(0, -l);
+   const norm = (wF + wB + wL + wR) || 1, run = clamp((st.speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1), base = clamp(st.speed / 0.5, 0, 1);
+   target[st.aiming ? 'rifle_aim' : 'rifle_idle'] = 1 - base;
+   target.rifle_walk += (wF / norm) * base * (1 - run); target.rifle_run += (wF / norm) * base * run;
+   target.rifle_walk_back += (wB / norm) * base;
+   target.rifle_strafe_l += (wL / norm) * base * (1 - run); target.rifle_run_l += (wL / norm) * base * run;
+   target.rifle_strafe_r += (wR / norm) * base * (1 - run); target.rifle_run_r += (wR / norm) * base * run;
+  }
+  let stride = 0, total = 0;
+  for (const k of Object.keys(actions)) {
+   const rate = st.dead || st.once === k ? 14 : 9;
+   st.weights[k] = smooth(st.weights[k], target[k] || 0, dt, rate);
+   if (STRIDE[k]) { stride += STRIDE[k] * st.weights[k]; total += st.weights[k]; }
+  }
+  const cycles = total > 0.001 ? st.speed / (stride / total) : 0;
+  st.phase = (st.phase + dt * cycles) % 1;
+  for (const [k, a] of Object.entries(actions)) {
+   const w = st.weights[k];
+   a.setEffectiveWeight(w);
+   if (STRIDE[k]) { a.timeScale = 0; a.time = st.phase * a.getClip().duration; }
+  }
+  mixer.update(dt);
+  st.flinch = smooth(st.flinch, 0, dt, 7); st.kick = smooth(st.kick, 0, dt, 12);
+  // regard : cible monde -> yaw/pitch locaux (lissés)
+  if (st.look) {
+   B.head.getWorldPosition(headWorld);
+   root.worldToLocal(v0.copy(st.look).setY(st.look.y));
+   const hl = root.worldToLocal(headWorld.clone());
+   const dx = v0.x - hl.x, dy = v0.y - hl.y, dz = v0.z - hl.z, tyaw = clamp(Math.atan2(-dx, -dz), -1.2, 1.2), tpit = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.45, 0.45);
+   st.headYaw = smooth(st.headYaw, tyaw, dt, 5); st.headPitch = smooth(st.headPitch, tpit, dt, 5);
+  } else { st.headYaw = smooth(st.headYaw, 0, dt, 4); st.headPitch = smooth(st.headPitch, 0, dt, 4); }
+  layers(dt);
+ }
+
+ const api = {
+  id, root, model, bones: B, mixer, actions, state: st, meta, mount, update, setWeapon, fitWeapon, MOUNT,
+  setIntent({vx, vz, aiming, armed, crouch, look, aimYaw, aimPitch} = {}) {
+   if (vx !== undefined) st.vx = vx; if (vz !== undefined) st.vz = vz;
+   if (aiming !== undefined) st.aiming = !!aiming; if (armed !== undefined) st.armed = !!armed;
+   if (crouch !== undefined) st.crouch = !!crouch;
+   if (look !== undefined) st.look = look ? (st.look || new T.Vector3()).copy(look) : null;
+   if (aimYaw !== undefined) st.aimYaw = aimYaw; if (aimPitch !== undefined) st.aimPitch = aimPitch;
+  },
+  hit(heavy = false) { if (st.dead) return; st.flinch = 1; if (heavy) playOnce(Math.random() < 0.5 ? 'hit' : 'knockback', {rate: 1.2}); else if (!st.once && !st.crouch) playOnce('hit', {rate: 1.35}); },
+  fire() { st.kick = 1; events.fire?.(); },
+  reload() { if (!st.dead && !st.once) playOnce('reload', {rate: 1.15}); },
+  die(variant = 0) { if (st.dead) return; st.dead = true; st.deadVariant = variant; st.once = null; const a = actions['death_' + 'abc'[variant % 3]]; if (a) { a.reset(); a.paused = false; a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.play(); } },
+  get dead() { return st.dead; },
+  get deadProgress() { const a = actions['death_' + 'abc'[st.deadVariant % 3]]; return st.dead && a ? clamp(a.time / a.getClip().duration, 0, 1) : 0; },
+  playOnce,
+  onFire(fn) { events.fire = fn; },
+  setActive(v) { st.active = !!v; },
+  headPosition(out = new T.Vector3()) { return B.head.getWorldPosition(out); },
+  dispose() { mixer.stopAllAction(); mixer.uncacheRoot(model); }
+ };
+ update(0.016);
+ return api;
+}

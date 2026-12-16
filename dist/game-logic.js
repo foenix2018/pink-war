@@ -580,24 +580,26 @@ export class ArenaGame {
     const elite = unit?unit.elite:!special && this.wave >= 3 && ordinal % (this.wave >= 8 ? 3 : 5) === 2;
     const probe = unit?unit.form==='probe':!special && this.wave >= 3 && !elite && (ordinal % 6 === 3 || (this.wave >= 7 && ordinal > 0 && ordinal % 6 === 0));
     const forms = ['stalker','scuttler','seer','brute'];
-    const form = unit?unit.form:this.wave===1 && ordinal===0 ? 'sentinel' : special || (probe ? 'probe' : elite ? 'brute' : forms[(ordinal + this.wave - 1) % forms.length]);
-    const ranged = form==='spectre'?false:probe || ['synth','listener','bulwark'].includes(form) || (!unit&&!!special) || form==='seer' || (this.wave>=3&&ordinal%3===1) || (this.wave>=5&&form==='brute');
+    // Soldats ORDRE humains : une recrue sur quatre à partir de la vague 2 (jamais pour les forces d'arène à rôle imposé).
+    const trooper=!unit&&!special&&!probe&&!elite&&this.ordreTroopers!==false&&this.wave>=2&&ordinal%4===3;
+    const form = unit?unit.form:trooper?'trooper':this.wave===1 && ordinal===0 ? 'sentinel' : special || (probe ? 'probe' : elite ? 'brute' : forms[(ordinal + this.wave - 1) % forms.length]);
+    const ranged = form==='trooper'?true:form==='spectre'?false:probe || ['synth','listener','bulwark'].includes(form) || (!unit&&!!special) || form==='seer' || (this.wave>=3&&ordinal%3===1) || (this.wave>=5&&form==='brute');
     const angle = this.random() * Math.PI * 2;
     const available=this.activePortals.filter(p=>p.openedAt<=this.time);
     const site=available.length?available[ordinal%available.length]:this.activePortals[0]||PORTAL;
     const front=form==='sentinel'?this.sentinelSpawn():null;
     const x=front?front.x:site.x+Math.sin(site.yaw||0)*3.2+Math.cos(angle)*.95;
     const z=front?front.z:site.z+Math.cos(site.yaw||0)*3.2+Math.sin(angle)*.95;
-    const aimHeight = probe ? PROBE.aimHeight : form === 'scuttler' ? .88 : isReco1(form)?1.16:['seer','listener'].includes(form) ? 1.38 : ['brute','bulwark'].includes(form) ? 1.42 : 1.15;
+    const aimHeight = form==='trooper'?1.32:probe ? PROBE.aimHeight : form === 'scuttler' ? .88 : isReco1(form)?1.16:['seer','listener'].includes(form) ? 1.38 : ['brute','bulwark'].includes(form) ? 1.42 : 1.15;
     const homeHeight = this.surfaceHeight(x, z,this.time,.3);
     const enemy = { id: this.nextId++, x, z, elevation: homeHeight + (probe ? PROBE.hover : 0),grounded:!probe,verticalSpeed:0,homeHeight,
       hp: form==='sentinel'?1200:enemyDurability(this.wave,form,elite), elite, ranged:ranged||form==='synth'||form==='sentinel', form, aimHeight,
       ...(probe?{rotorHp:Array(4).fill(probeRotorMaxHp(this.wave,elite)),rotorDestroyed:[false,false,false,false]}:{}),
-      speed: form==='sentinel'?1.5:isReco1(form)?Math.min(2.7,1.8+(this.wave-1)*.04):probe ? Math.min(5,3.6 + this.wave * .07) : Math.min(4.3,2.4+(this.wave-1)*.055)*(form==='bulwark'?.7:form==='spectre'?1.18:form==='scuttler'?1.12:1),
+      speed: form==='sentinel'?1.5:form==='trooper'?Math.min(3.1,2.2+(this.wave-1)*.05):isReco1(form)?Math.min(2.7,1.8+(this.wave-1)*.04):probe ? Math.min(5,3.6 + this.wave * .07) : Math.min(4.3,2.4+(this.wave-1)*.055)*(form==='bulwark'?.7:form==='spectre'?1.18:form==='scuttler'?1.12:1),
       tier: Math.max(1,Math.ceil(this.wave/2)),limpUntil:0,stunnedUntil:0,
       homeX:site.x,homeZ:site.z,portalId:site.id,
-      radius: form==='sentinel'?1.4:isReco1(form)?.45:probe ? PROBE.radius : elite ? 1.05 : form === 'scuttler' ? .86 : form === 'brute' ? .95 : .8,
-      hitRadius: form==='sentinel'?1.65:isReco1(form)?.42:probe ? .44 : form === 'scuttler' ? .91 : form === 'brute' ? 1.18 : form === 'seer' ? .94 : 1.05,
+      radius: form==='sentinel'?1.4:form==='trooper'?.45:isReco1(form)?.45:probe ? PROBE.radius : elite ? 1.05 : form === 'scuttler' ? .86 : form === 'brute' ? .95 : .8,
+      hitRadius: form==='sentinel'?1.65:form==='trooper'?.42:isReco1(form)?.42:probe ? .44 : form === 'scuttler' ? .91 : form === 'brute' ? 1.18 : form === 'seer' ? .94 : 1.05,
       attackTimer: .8 + this.random() * .6, phase: this.random() * Math.PI * 2,
       awareness:'patrol',lastSeenAt:-999,lastKnownX:x,lastKnownZ:z,lastKnownHeight:homeHeight,patrolAngle:angle,patrolTimer:.7+this.random()*2,alertedUntil:0 };
 

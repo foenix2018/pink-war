@@ -1,4 +1,8 @@
-import {loadCrowdPack} from './campaign-crowd.js';
+import {createHumanActor, loadHumanBody, loadHumanClips} from './human-actor.js';
+
+// Vesper : passants réalistes (corps Rocketbox, marche Mixamo) à la place des anciens mannequins articulés par sinusoïdes.
+// Les trajets, les vitesses et les mises en scène restent ceux du prologue ; seule l'enveloppe change : chaque passant est un
+// acteur humain dont la cadence suit la vitesse réelle, et la famille de la veille est debout / accroupie auprès du lit.
 const stages=[
  [-1,9.92,12,-32],
  [1,10.05,-5,-42],
@@ -7,58 +11,48 @@ const stages=[
  [-1,10.31,-13,-54],
  [1,9.98,-60,-22]
 ];
-const names=['VESPER_01','VESPER_02','VESPER_03','VESPER_04','VESPER_05','VESPER_06'];
+const WALKERS=['civ_f01','civ_m05','civ_f07','civ_m09','civ_f03','civ_work'];
+const FAMILY=['civ_f03','civ_m01'];
 export function createVesperLife(T,root,{compact=false,medical=null}={}){
  const group=new T.Group();group.name='Vesper / trajets piétons';root.add(group);
- let disposed=false,performers=[],geometries=new Set(),materials=new Set();
- let family=[];
- const ready=loadCrowdPack('vesper').then(g=>{
-  g.scene.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material);}});
-  if(disposed){clear();return;}
-  const routes=compact?5:stages.length;
-  if(medical){
-   for(const [i,n] of ['VEILLE_MERE','VEILLE_PERE'].entries()){
-    const o=g.scene.getObjectByName(n)?.clone(true);if(!o)continue;
-    o.name=i===0?'Mère / VEILLE-4':'Père / VEILLE-4';medical.add(o);
-    family.push({o,left:o.getObjectByName(n+'_ElbowL'),chest:o.getObjectByName(n+'_Chest')});
-   }
-  }
+ let disposed=false,performers=[],family=[],last=null;
+ const routes=compact?4:stages.length;
+ const ids=[...WALKERS.slice(0,routes),...(medical?FAMILY:[])];
+ const ready=Promise.all([loadHumanClips(),...ids.map(loadHumanBody)]).then(([clips,...bodies])=>{
+  if(disposed)return;
+  const make=(id,i,seed)=>{const a=createHumanActor(id,bodies[i],clips,{seed});a.setIntent({armed:false});return a;};
   for(let i=0;i<routes;i++){
-   const name=names[i%names.length],source=g.scene.getObjectByName(name),actor=source?.clone(true);if(!actor)continue;
-   group.add(actor);
-   const bone=Object.fromEntries(['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'].map(id=>[id,actor.getObjectByName(name+'_'+id)]));
-   if(Object.values(bone).some(x=>!x))continue;
-   performers.push({actor,bone,body:bone.Pelvis.position.y,route:stages[i]});
+   const actor=make(ids[i],i,11+i*5);group.add(actor.root);
+   performers.push({actor,route:stages[i]});
+  }
+  if(medical)for(let k=0;k<FAMILY.length;k++){
+   const actor=make(ids[routes+k],routes+k,71+k);actor.root.name=k===0?'Mère / VEILLE-4':'Père / VEILLE-4';medical.add(actor.root);
+   family.push({actor,side:k===0?-1:1});
   }
  }).catch(()=>{});
- function clear(){for(const g of geometries)g.dispose();for(const m of materials)m.dispose();geometries.clear();materials.clear();}
  function update(index,seconds,f,reduced){
+  const dt=last===null||seconds===last?0.016:Math.min(.1,Math.max(.001,seconds-last));last=seconds;
   for(const [i,a] of family.entries()){
-   const side=i===0?-1:1,lean=f.signal*.20;
-   a.o.position.set(side*3.59,.01,-9.41+(i===0?0:.32));
-   a.o.rotation.y=-side*1.35;
-   if(a.left)a.left.rotation.x=-.14-lean*3.2;
-   if(a.chest)a.chest.rotation.x=.07+lean;
+   const side=a.side;
+   a.actor.root.position.set(side*3.59,.01,-9.41+(i===0?0:.32));
+   a.actor.root.rotation.y=side*1.38;
+   a.actor.setIntent({vx:0,vz:0,crouch:i===0?f.signal>.55:false});
+   a.actor.update(dt);
   }
   group.visible=index<4;
+  for(const p of performers)p.actor.setActive(group.visible);
   if(!group.visible)return;
   for(const [i,p] of performers.entries()){
    const [side,lane,from,to]=p.route,sign=Math.sign(to-from),distance=Math.abs(to-from);
    const speed=(i%2?.73:1.04)*(1+f.worldCut*.40),shift=(index*3.1+(reduced?0:seconds))*speed;
    const move=shift%distance,turn=f.worldCut*(i%2?-1:1)*.52;
-   p.actor.position.set(side*(lane+turn*.42),.012,from+move*sign);
-   p.actor.rotation.y=(sign<0?Math.PI:0)+turn;
-   const k=move*6.2+i*.4,bob=reduced?0:Math.abs(Math.sin(k*2))*.018;
-   const b=p.bone;b.Pelvis.position.y=p.body+bob;b.Chest.rotation.x=.055+f.worldCut*.11;b.Head.rotation.y=.15*Math.sin(index+turn+i);
-   for(const [z,s] of [[-1,'L'],[1,'R']]){
-    const swing=reduced?0:Math.sin(k)*z;
-    b['Thigh'+s].rotation.x=-.30*swing;
-    b['Knee'+s].rotation.x=.20*Math.max(0,swing);
-    b['Upper'+s].rotation.x=.19*swing-.06;
-    b['Elbow'+s].rotation.x=-.16-.09*Math.abs(swing);
-    b['Foot'+s].rotation.x=-.10*swing;
-   }
+   const r=p.actor.root;
+   r.position.set(side*(lane+turn*.42),.012,from+move*sign);
+   const yaw=(sign>0?Math.PI:0)+turn;r.rotation.y=yaw;
+   const v=reduced?0:speed;
+   p.actor.setIntent({vx:-Math.sin(yaw)*v,vz:-Math.cos(yaw)*v,crouch:false});
+   p.actor.update(dt);
   }
  }
- return{ready,update,stats:()=>performers.length,dispose(){disposed=true;group.removeFromParent();for(const p of family)p.o.removeFromParent();clear();}};
+ return{ready,update,stats:()=>performers.length,dispose(){disposed=true;group.removeFromParent();for(const p of performers)p.actor.dispose();for(const p of family){p.actor.root.removeFromParent();p.actor.dispose();}performers=[];family=[];}};
 }
