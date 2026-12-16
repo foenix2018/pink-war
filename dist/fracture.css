@@ -96,3 +96,6 @@ body.playing #lobby,body.outfit-mode #lobby{display:none}
  #lobby .intro{margin-bottom:16px}
 }
 @media(prefers-reduced-motion:reduce){#lobby .mode-choice button,#lobby .mode-choice a{transition:none}}
+
+/* Réglages de la pause partagée : la liste principale se cache vraiment (aussi sans HUD de combat). */
+.fracture-settings[hidden],.fracture-pause .fracture-choices[hidden]{display:none!important}

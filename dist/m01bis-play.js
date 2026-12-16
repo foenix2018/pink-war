@@ -7,6 +7,7 @@ import {createHeldCross,DESKTOP_BUTTONS,normalizeDesktopGamepad,desktopActionPre
 import {routeControllerEdges} from './controller-journal.js';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
+import {mountMissionPause} from './mission-pause.js';
 import {readMissionQuality} from './mission-quality.js';
 import {attachGreenhouseLiftDetails} from './m01bis-greenhouse-lift.js?v=1';
 import {attachGreenhouseEntrance} from './m01bis-greenhouse-entry.js?v=1';
@@ -436,9 +437,10 @@ function togglePause(){
  }else $('m01-pause-panel').close();
 }
 $('m01-pause').onclick=togglePause;$('m01-resume').onclick=togglePause;
-const pauseGraphics=createPauseGraphics();$('m01-pause-panel').append(pauseGraphics,createShadowControl());
+const missionPause=mountMissionPause($('m01-pause-panel'),{resumeId:'m01-resume'});
+const pauseGraphics=createPauseGraphics();missionPause.add(pauseGraphics,createShadowControl());
 const suitPanel=document.createElement('section'),suitName=document.createElement('h3'),suitDetail=document.createElement('p');
-suitPanel.hidden=true;suitPanel.append(suitName,suitDetail);$('m01-pause-panel').append(suitPanel);
+suitPanel.hidden=true;suitPanel.append(suitName,suitDetail);missionPause.add(suitPanel);
 $('m01-pause-panel').addEventListener('cancel',e=>{e.preventDefault();togglePause();});
 const fireBtn=$('fire');
 fireBtn.onpointerdown=e=>{e.preventDefault();fireBtn.setPointerCapture(e.pointerId);firing=fireEdge=true;};

@@ -26,3 +26,11 @@ test('sous-menu du compagnon : armes et NP cumulés seulement',()=>{
  assert.match(xr,/NP cumulés/);assert.match(xr,/pw-companion-weapons/);
  assert.doesNotMatch(xr,/hud\?\.throwGrenade|xr\.tab==='skills'|xr\.tab==='nano'/);
 });
+test('niveaux 1 et 2 : même pause que les autres (reprendre, réglages, VR, accueil)',()=>{
+ const mod=read('mission-pause.js');
+ assert.match(mod,/main\.append\(resume,settingsButton,vrButton,home\)/);
+ assert.match(mod,/settings\.append\(view\)/);
+ for(const f of ['m01bis-play.js','m02bis-play.js'])assert.match(read(f),/mountMissionPause\(/,f);
+ assert.doesNotMatch(read('m01bis-play.js'),/\$\('m01-pause-panel'\)\.append\(pauseGraphics/);
+ assert.match(read('fracture.css'),/\.fracture-pause \.fracture-choices\[hidden\]\{display:none!important\}/);
+});

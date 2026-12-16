@@ -40,6 +40,7 @@ import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
 import {mountMarketWheel,marketWheelAngle} from './m02bis-market-detail.js';
 import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
+import {mountMissionPause} from './mission-pause.js';
 import {missionVRRequested} from './mission-view-continuity.js';
 import {createM02bisPad} from './m02bis-gamepad.js?v=mobility-1';
 import {DOCK_CONTROL} from './m02bis-dock.js?v=usages-1';
@@ -286,7 +287,8 @@ function toggleM02Pause(){
 }
 $('m02-pause')?.addEventListener('click',toggleM02Pause);
 $('m02-resume')?.addEventListener('click',toggleM02Pause);
-const pauseGraphics=createPauseGraphics();pauseDialog?.append(pauseGraphics,createShadowControl());
+const missionPause=mountMissionPause(pauseDialog,{resumeId:'m02-resume'});
+const pauseGraphics=createPauseGraphics();missionPause?.add(pauseGraphics,createShadowControl());
 pauseDialog?.addEventListener('cancel',e=>{e.preventDefault();toggleM02Pause();});
 window.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!combatHud?.isOpen){if(!pauseDialog?.open)toggleM02Pause();return;}
