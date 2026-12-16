@@ -30,4 +30,6 @@ Les niveaux 1 et 2 montaient déjà le HUD unifié (`mountCombatHud`) : le portr
 Constat : trois habillages différents (police système en majuscules à l'arène, titre en gras sans police titre à la planque, boîte sans titre aux niveaux 1 et 2). Référence prise : la pause partagée (`fracture-menu.js`).
 - `pause-uniform.css` (importe `pink-type.css`) : boîte de 410 px, accent `--fracture`, titre « En pause. » en police titre, surtitre en petites capitales, texte d'aide, boutons en police titre à casse mixte, bouton principal rose avec flèche à droite ; chargé par `index.html`, `planque.html` et `mission-pause.js`. Il couvre aussi les réglages de l'arène et de la planque.
 - Libellés alignés : « Reprendre → », « Réglages », « Passer en VR », « Retour à l'accueil ».
-- Pas encore alignés : les écrans modaux qui ne sont pas des pauses (aide, histoire, tenue, plan, journal) gardent leur style.
+- Écran « Hors de combat » (`mission-failure.js`) aligné : même police titre et mêmes boutons, mais toujours opaque et sans flou (voulu : l'état de défaite ne montre rien derrière).
+- Déjà homogènes avant ce passage : aide, histoire, tenue, arsenal, fin de partie, VR (écrans de l'accueil).
+- Volontairement laissés à leur style : le menu et les panneaux de la planque (interface numérique, police Doto) et les journaux d'archives des niveaux 1 et 2 (documents en jeu, papier sépia). Les passer en police titre casserait leur parti pris ; à reprendre si tu le souhaites.

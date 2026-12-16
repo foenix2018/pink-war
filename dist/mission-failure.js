@@ -4,15 +4,19 @@ const COPY=Object.freeze({
  home:'Retour à l’accueil',
 });
 const DIALOG_ID='pw-mission-failure';
-const FONT_URL=new URL('./fonts/doto-latin.woff2',import.meta.url).href;
+const TYPE_URL=new URL('./pink-type.css?v=1',import.meta.url).href;
+// Même calligraphie et mêmes boutons que la pause (pause-uniform.css), mais toujours opaque et sans flou :
+// l'état de défaite ne doit laisser voir ni l'art du chapitre ni les anciens panneaux.
 const CSS=`
-@font-face{font-family:Doto;src:url("${FONT_URL}") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
-#pw-mission-failure{box-sizing:border-box;width:min(24rem,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;margin:auto;padding:clamp(16px,5vw,28px);border:0;border-radius:12px;background:#0d121b!important;box-shadow:none!important;backdrop-filter:none!important;color:#f0f3f8;text-align:center;font:700 16px Doto,system-ui,sans-serif}
+@import url("${TYPE_URL}");
+#pw-mission-failure{box-sizing:border-box;width:min(410px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;margin:auto;padding:clamp(20px,5vw,30px);border:1px solid #93a9bc55;border-radius:24px;background:#101c29!important;box-shadow:none!important;backdrop-filter:none!important;color:#e8edf0;text-align:left;font:13px/1.65 system-ui,sans-serif}
 #pw-mission-failure::backdrop{background:#070a10!important;backdrop-filter:none!important}
-#pw-mission-failure h2{margin:0 0 18px;font:700 clamp(1.35rem,5vw,1.9rem)/1.13 Doto,system-ui,sans-serif}
-#pw-mission-failure button{display:block;width:100%;min-height:48px;margin:0;padding:8px 10px;border:1px solid #485b71;border-radius:7px;background:#192433;color:#f0f3f8;font:inherit;letter-spacing:normal;text-transform:none;white-space:normal;cursor:pointer}
-#pw-mission-failure button+button{margin-top:8px;background:transparent}
-#pw-mission-failure button:focus-visible{outline:2px solid #9ed5ff;outline-offset:2px}
+#pw-mission-failure h2{margin:0 0 20px;font:400 clamp(30px,8vw,42px)/1.1 var(--pw-title-font,system-ui),system-ui,sans-serif;letter-spacing:.065em;text-transform:uppercase;color:#fff}
+#pw-mission-failure button{display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;width:100%;min-height:46px;margin:0;padding:13px 20px;border:1px solid #7894a45c;border-radius:13px;background:#233447;color:#eef1f1;font:600 14px var(--pw-title-font,system-ui),system-ui,sans-serif;letter-spacing:.055em;text-transform:none;white-space:normal;text-align:left;cursor:pointer}
+#pw-mission-failure button:first-of-type{background:var(--fracture,#ef91b4);border-color:transparent;color:#101c29}
+#pw-mission-failure button+button{margin-top:10px}
+#pw-mission-failure button:first-of-type+button{background:#233447}
+#pw-mission-failure button:focus-visible{outline:2px solid var(--fracture,#ef91b4);outline-offset:4px}
 `;
 // A dedicated opaque modal keeps chapter art and old panels out of the defeat
 // state. Chapter-specific code still owns saves and checkpoint restoration.
