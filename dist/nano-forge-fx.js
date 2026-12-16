@@ -26,7 +26,7 @@ export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAva
    for(let i=16;i<256;i+=24){c.beginPath();c.moveTo(i,0);c.lineTo(i,320);c.stroke();}for(let i=8;i<320;i+=24){c.beginPath();c.moveTo(0,i);c.lineTo(256,i);c.stroke();}
    c.strokeStyle='#c2fff0';c.lineWidth=3;c.strokeRect(12,12,232,296);c.beginPath();c.moveTo(40,165);c.lineTo(76,117);c.lineTo(170,117);c.lineTo(216,155);c.lineTo(154,194);c.lineTo(78,194);c.closePath();c.stroke();
    for(const [x,y] of [[76,117],[170,117],[154,194],[78,194]]){c.beginPath();c.arc(x,y,10,0,Math.PI*2);c.stroke();}
-   c.font='bold 23px '+DOTO_CANVAS;c.fillStyle='#dafff6';c.textAlign='center';c.fillText('PLAN NANO',128,55);c.font='650 16px '+DOTO_CANVAS;c.fillText('SCHÉMA RÉCUPÉRABLE',128,265);
+   const label=plan.kind==='archive'?['ARCHIVE','DOCUMENT À LIRE']:plan.research?['PLAN NOX','PIÈCE POUR NOX']:['PLAN NANO','SCHÉMA RÉCUPÉRABLE'];c.font='bold 23px '+DOTO_CANVAS;c.fillStyle='#dafff6';c.textAlign='center';c.fillText(label[0],128,55);c.font='650 16px '+DOTO_CANVAS;c.fillText(label[1],128,265);
    };
    paint();
    texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
@@ -38,6 +38,7 @@ export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAva
  return{
   handle(e){
    if(e.type==='nano-plan'){message(e.companion+' · '+e.name,e.story+(workshopAvailable?' · Portrait du compagnon → Atelier nano.':' · Plan conservé pour le prochain chapitre de combat.'),8);if(notice)notice.querySelector('button').hidden=!workshopAvailable;}
+   else if(e.type==='research-found'){message(e.companion+' · '+(e.kind==='archive'?'Archive':'Plan pour NOX')+' · '+e.title,'Rangé au dossier de recherche · Planque → établi de NOX.',8);}
    else if(e.type==='nano-secured'||e.type==='nano-collected'){if(performance.now()>lastMessageUntil)collectValue=0;collectValue+=e.value;message('+'+collectValue+' nanoparticules','Réserve : '+e.balance+' NP · '+(e.saved===false?'sauvegarde en attente.':'butin mis en réserve.'),3);}
    else if(e.type==='nano-gathered'){if(bursts.length>=4)bursts.shift();bursts.push({x:e.x,y:e.y,z:e.z,until:0,age:0});}
    else if(e.type==='nano-crafted'){craftUntil=1.8;craftSuit=!!e.suitStage;message(e.companion+' · '+e.name,'Les nanoparticules réassemblent ton équipement.',5);}

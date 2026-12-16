@@ -71,8 +71,9 @@ import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './rende
 import {linesFor,lineSeconds,logFor,ENDING} from './m07-story.js';
 import {softCube,softEnough} from './soft-pieces.js';
 import {createM07Hud} from './m07-hud.js?v=2';
-import {configureNanoForge,discoverNanoBlueprint,nanoSnapshot} from './nano-forge.js';
-import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-nano-3d';
+import {configureNanoForge,discoverNanoBlueprint,nanoSnapshot,collectResearchPlan} from './nano-forge.js';
+import {findsForLevel,readResearch} from './research-finds.js';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=recherche-1';
 
 import {woodlandPatch,woodlandHeightDelta,woodlandStones,woodlandRockGeometry,woodlandRockFootprint,woodlandRockMaterial} from './m07-woodland-relief.js?v=1';
 import {planM07Riverbed,makeM07RiverbedGeometry} from './m07-riverbed.js?v=1';
@@ -1449,6 +1450,11 @@ export async function boot() {
   configureNanoForge(nanoGame);nanoGame.nano.placed=true;
   const nanoPoint={x:grotte.relay.position.x+.8,y:CAVE_FLOOR,z:grotte.relay.position.z+1.3};
   if(!nanoGame.nano.profile.discovered.includes('spectral'))nanoGame.nano.plans.push({id:'spectral',name:'Filtre de récupération spectral',blueprints:['spectral'],...nanoPoint});
+  // Recherche (research-finds.js) : les deux trouvailles du chapitre 7 sont posées dans la chambre du relais, à côté du plan spectral.
+  if(nanoGame.nano.storage&&!nanoGame.nano.creator){
+   const got=new Set(readResearch(nanoGame.nano.storage).found);
+   findsForLevel(7).filter(f=>!got.has(f.id)).forEach((f,i)=>nanoGame.nano.plans.push({id:'research:'+f.id,research:f.id,kind:f.kind,blueprints:[],name:f.title,x:nanoPoint.x+(i?1.5:-1),y:nanoPoint.y,z:nanoPoint.z+(i?-.3:.35)}));
+  }
   const nanoFx=createNanoForgeFX(T,{scene,camera,workshopAvailable:false});
   const nanoStyle=document.createElement('link');nanoStyle.rel='stylesheet';nanoStyle.href=new URL('./nano-forge.css',import.meta.url).href;document.head.append(nanoStyle);
   const gameplayHud=createM07Hud({characterId,onMove:(x,z)=>ctl.setVirtualMove(x,z),onRun:value=>ctl.setVirtualRun(value),onInteract:()=>{const button=$('prompt');if(button&&!button.hidden&&$('doc').hidden)button.click();}});
@@ -1518,7 +1524,8 @@ export async function boot() {
     }
     player.y=terrainY+jumpOffset;
     Object.assign(nanoGame.player,{x:player.x,z:player.z,elevation:player.y});nanoGame.time=time;
-    if(zoneAt(player.x,player.z)==='La grotte'&&Math.hypot(player.x-nanoPoint.x,player.z-nanoPoint.z)<1.8&&Math.abs(player.y-nanoPoint.y)<1.2&&discoverNanoBlueprint(nanoGame,'spectral'))nanoGame.nano.plans.length=0;
+    if(zoneAt(player.x,player.z)==='La grotte'&&Math.hypot(player.x-nanoPoint.x,player.z-nanoPoint.z)<1.8&&Math.abs(player.y-nanoPoint.y)<1.2&&discoverNanoBlueprint(nanoGame,'spectral'))nanoGame.nano.plans=nanoGame.nano.plans.filter(p=>p.research);
+    for(const d of nanoGame.nano.plans.filter(p=>p.research))if(Math.hypot(player.x-d.x,player.z-d.z)<1.8&&Math.abs(player.y-d.y)<1.2&&collectResearchPlan(nanoGame,d))nanoGame.nano.plans.splice(nanoGame.nano.plans.indexOf(d),1);
     for(const event of nanoEvents.splice(0))nanoFx.handle(event);nanoFx.update(nanoGame,dt);
     camera.position.set(player.x, player.y + 1.65, player.z); camera.rotation.set(ctl.look.pitch, ctl.look.yaw, 0, 'YXZ');
     if(!bench){const pose=motion.update({time,dt,velocity:actualVelocity,yaw:ctl.look.yaw,pitch:ctl.look.pitch,grounded:jumpOffset<=.015,verticalSpeed:jumpVelocity});camera.position.y+=pose.cameraY;camera.rotation.z+=pose.cameraRoll;}

@@ -1,4 +1,6 @@
 import {ECLIPSE_LAB_COST} from './eclipse-knife.js';
+import {RESEARCH_SITES} from './research-sites.js';
+import {findsForLevel,readResearch,collectFind} from './research-finds.js';
 import {creatorSuit} from './creator-mode.js';
 import {ARMOR_STAGES,MAX_SUIT_STAGE,suitStage,suitCapabilities} from './armor-progression.js';
 // Campaign nanofabrication. No renderer, DOM or circular combat imports.
@@ -350,6 +352,24 @@ function preparePlans(game){
    const atIndex=i-(older.length?1:0),site=sites[Math.max(0,atIndex)%sites.length],candidate={...site,x:site.x+(atIndex<0?2.7:Math.floor(atIndex/sites.length)*1.35)};
   const at=placeNanoPlan(game,candidate);if(at)n.plans.push({id:groups[i].map(b=>b.id).join('+'),blueprints:groups[i].map(b=>b.id),name:groups[i].length>1?'Archive de plans récupérables':groups[i][0].name,...at});
  }
+ placeResearchFinds(game);
+}
+// Recherche (research-finds.js) : archives de lore et plans pour NOX posés sur le parcours, une tablette chacun. Jamais en essai Créateur
+// (profil sandbox) ni sans stockage : la trouvaille doit pouvoir être gardée, sinon elle serait ramassée pour rien.
+export function placeResearchFinds(game){
+ const n=game.nano;if(!n||!n.campaign||n.creator||!n.storage)return;
+ const found=new Set(readResearch(n.storage).found),sites=RESEARCH_SITES[n.level]||[];
+ findsForLevel(n.level).filter(f=>!found.has(f.id)&&!n.plans.some(p=>p.research===f.id)).forEach((f,i)=>{
+  for(let k=0;k<sites.length;k++){
+   const at=placeNanoPlan(game,sites[(i+k)%sites.length]);
+   if(at&&!n.plans.some(p=>Math.hypot(p.x-at.x,p.z-at.z)<1.2)){n.plans.push({id:'research:'+f.id,research:f.id,kind:f.kind,blueprints:[],name:f.title,...at});break;}
+  }
+ });
+}
+export function collectResearchPlan(game,plan){
+ const n=game.nano,find=n?.storage?collectFind(plan.research,n.storage):null;
+ if(!find)return false;
+ game.event('research-found',{id:find.id,title:find.title,kind:find.kind,source:find.source,companion:nanoCompanion(n.hero)});return true;
 }
 export function updateNanoForge(game,trace,dt=0){
  const n=game.nano;if(!n)return;applyNanoLoadout(game);preparePlans(game);
@@ -359,7 +379,9 @@ export function updateNanoForge(game,trace,dt=0){
  let lastDrop=null;
  for(let i=n.drops.length-1;i>=0;i--){const d=n.drops[i];if(game.time>d.until||dt>0&&!settleNanoSalvage(game,d,Math.min(dt,.125))){n.drops.splice(i,1);continue;}if(d.landed===false||game.time<(d.readyAt??0)||!reachable(d,1.6))continue;lastDrop=d;n.drops.splice(i,1);}
  if(lastDrop)gatherNanoSalvage(game,lastDrop);
- for(let i=n.plans.length-1;i>=0;i--){const d=n.plans[i];d.blueprints=d.blueprints.filter(id=>!n.profile.discovered.includes(id));if(!d.blueprints.length){n.plans.splice(i,1);continue;}if(!reachable(d,1.8))continue;
+ for(let i=n.plans.length-1;i>=0;i--){const d=n.plans[i];
+  if(d.research){if(reachable(d,1.8)){collectResearchPlan(game,d);n.plans.splice(i,1);}continue;}
+  d.blueprints=d.blueprints.filter(id=>!n.profile.discovered.includes(id));if(!d.blueprints.length){n.plans.splice(i,1);continue;}if(!reachable(d,1.8))continue;
   for(const id of d.blueprints)discoverNanoBlueprint(game,id);n.plans.splice(i,1);
  }
 }

@@ -3,6 +3,9 @@
 import {ArenaGame, WEAPONS, starterWeaponIndex} from './game-logic.js';
 import {traceTrainingTarget} from './shooting-range.js';
 import {shotIntersection} from './world-collision.js';
+import {readResearch, noxLoadout} from './research-finds.js';
+import {readHideoutProfile} from './hideout-state.js';
+import {noxStatus, NOX_STAGES} from './nox-repair.js';
 import {LAB_EXAMS, LAB_START, LAB_LINES, readLab, saveLab, freshLab, currentExam, labAbilities, examAtZ, labProgress} from './nox-lab-course.js';
 
 const NO_TERRAIN = Object.freeze({ routes: [], lifts: [], surfaces: () => [], height: () => 0, routeForSurface: () => null });
@@ -10,6 +13,15 @@ const SHOOT_EXAM = LAB_EXAMS.find(e => e.id === 'shoot');
 const ringOf = exam => exam?.ring || null;
 export const labRingReached = (player, ring) => !!ring && Math.hypot(player.x - ring.x, player.z - ring.z) <= ring.r
   && (ring.y == null ? (player.elevation || 0) < .6 : player.grounded && (player.elevation || 0) >= ring.y - .15);
+
+// Équipement de NOX (research-finds.js) : plans de corps, arme et accessoire installés à l'établi de la planque. Le laboratoire est le seul
+// endroit qui les lit. L'étape de réparation est la plus avancée des deux héros (chacun a son propre établi).
+export function labLoadout(storage) {
+  try {
+    const stage = ['ghju', 'lylu'].map(h => { const st = noxStatus(readHideoutProfile(h)); return st.repaired ? NOX_STAGES : st.stage; }).reduce((a, b) => Math.max(a, b), 0);
+    return noxLoadout(readResearch(storage), stage);
+  } catch { return noxLoadout(null, 0); }
+}
 
 export class NoxLabGame extends ArenaGame {
   constructor(obstacles = [], random = Math.random, characterId = 'nox', { storage } = {}) {
@@ -20,13 +32,16 @@ export class NoxLabGame extends ArenaGame {
     // La salle fait 154 m de long : on élargit les limites du monde (200 m par défaut, centrées sur 0).
     this.player.worldBounds = { min: -140, max: 140 };
     const starter = starterWeaponIndex('nox');
-    this.ownedWeapons = new Set([starter]); this.ammo = WEAPONS.map(w => w.capacity); this.weaponIndex = starter;
+    this.loadout = labLoadout(storage);
+    this.ownedWeapons = new Set([starter, ...this.loadout.weapons]); this.ammo = WEAPONS.map(w => w.capacity); this.weaponIndex = starter;
     this.targets = SHOOT_EXAM.plates.map((t, i) => ({ id: i + 1, kind: 'fixed-near', born: 0, readyAt: 0, life: Infinity, x: t.x, y: t.y, z: t.z, radius: t.r, range: 0, phase: 0, speed: 1, hit: false, expired: false }));
     this.run = null; this.exam = null; this.abilities = labAbilities(this.lab.learned, null);
     this.reloadedInExam = false; this.examStartedAt = {}; this.prevZ = this.player.z; this.failedAt = -99;
     this.nextWave = -1; this.toSpawn = 0; this.wave = 0; this.state = 'playing';
     this.event('campaign', { title: LAB_LINES.welcome.title, subtitle: LAB_LINES.welcome.subtitle });
   }
+  // Les armes portées par plan sont disponibles ici même si le chapitre qui les ouvre en campagne n'est pas lancé (la VOLTIS IEM, par exemple).
+  isWeaponAvailable(index) { return this.loadout?.weapons.includes(index) || super.isWeaponAvailable(index); }
   get labProgress() { return labProgress(this.lab.learned); }
   persist() { return saveLab(this.lab, this.storage); }
   // « Effacer la mémoire » : NOX repart de la marche.
@@ -74,7 +89,7 @@ export class NoxLabGame extends ArenaGame {
     const p = this.player, here = examAtZ(p.z, this.lab.learned), ab = labAbilities(this.lab.learned, here?.id || null);
     this.abilities = ab;
     p.worldBounds = { min: -140, max: 140 };
-    Object.assign(p, { speedMul: ab.speedMul, maxAirJumps: ab.maxAirJumps, doubleJumpEnabled: ab.double || ab.triple, jumpMul: 1.08, slideCooldownMul: .45 });
+    Object.assign(p, { speedMul: ab.speedMul * (1 + this.loadout.speedMul), maxAirJumps: ab.maxAirJumps, doubleJumpEnabled: ab.double || ab.triple, jumpMul: 1.08 * (1 + this.loadout.jumpMul), slideCooldownMul: .45 * (1 + this.loadout.slideCooldownMul) });
     const inp = { ...input };
     if (!ab.sprint) inp.sprint = false;
     if (!ab.jump) { inp.jump = false; inp.jumpPressed = false; }
@@ -91,6 +106,7 @@ export class NoxLabGame extends ArenaGame {
   reload() {
     if (!this.abilities?.reload) return false;
     const done = super.reload();
+    if (done && this.loadout.reloadMul) this.reloadRemaining *= 1 + this.loadout.reloadMul;
     if (done && this.exam?.id === 'reload') this.reloadedInExam = true;
     return done;
   }

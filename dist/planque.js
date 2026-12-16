@@ -21,6 +21,7 @@ import {NOX_TABLE,NOX_STAGES,NOX_TARGET,NOX_DEPOSITS,noxStatus,installNoxTable,p
 import {createNoxTalk} from './nox-character.js?v=voix-1';
 import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-1';
 import {noxMemoryAt} from './nox-story.js?v=histoire-1';
+import {createResearchView} from './nox-research-panel.js?v=recherche-1';
 import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=aegis-tv-r2';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
 import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js?v=hub-fluidite-1';
@@ -48,7 +49,7 @@ import {terminalItems,isWeaponOptionPart} from './workshop-terminal-catalog.js?v
 import {loadTerminalWeapons} from './workshop-terminal-models.js?v=terminal-integre-1';
 import {createBakedHero} from './workshop-terminal-baked.js?v=terminal-plat-1';
 import {createFlatTerminalView} from './workshop-terminal-flat.js?v=terminal-plat-1';
-import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-nano-3d';
+import {createNanoForgeFX} from './nano-forge-fx.js?v=recherche-1';
 import {ARMOR_STAGES} from './armor-progression.js';
 import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from './hideout-nano-chambers.js?v=armor-compact-1';
 import {createRefugeSuitService,suitServiceAvailability} from './refuge-suit-service.js';
@@ -80,6 +81,7 @@ let droneSpeed=8,droneLift=0,droneCapture=false;
 let apartmentMedia=null,loungeMedia=null,robotWorkshop=null,immersionPanel=null,noxBench=null;
 const noxTalk=createNoxTalk(20261212,{onSay:line=>speakNox(line)});
 let noxMem=-1;
+const researchView=createResearchView({speak:line=>speakNox(line),refresh:()=>refreshImmersionPanel(),stage:()=>{const st=noxStatus(profile);return st.repaired?NOX_STAGES:st.stage;}});
 let outfitPreview=null,outfitTarget=null,outfitCamera=null,outfitReading=false,outfitPreviewUnavailable=false,outfitPreviewWidth=384,workshopFamily='laser',workshopTerminal=null,terminalBooted=false,workshopFocus=null,training=null,fitnessProps=null,fitnessHUDStamp='';
 let vr=null,vrMessage=null,vrMenuId=null,vrEye=null,vrView='third',vrGraphics=null,vrWorkshopSlot=null;
 let civil=null,civilMode=true,civilLoading=false,portrait=null,third=null,paused=false,pauseViewControl=null,optionsViewControl=null,lastPlayView='third',returningArmor=false,returnStation=null;
@@ -390,7 +392,7 @@ function terminalStart(family){
  const part={optic:'visee',laser:'laser',barrel:'canon',magazine:'chargeur'}[family];
  return{family:'weapons',item:weapon?.id||null,part:weapon?.parts.some(p=>p.id===part)?part:null};
 }
-function closePanel(){if(healing)return;clearSuitService();immersionPanel=null;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;openedStation=null;keys.clear();touch.x=touch.z=0;$('panel').close();$('panel').classList.remove('workshop-panel','armory-carousel-panel','refuge-mission-panel');document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;visibleHero();}
+function closePanel(){if(healing)return;researchView.reset();clearSuitService();immersionPanel=null;civil?.playFitness(null);outfitPreview=null;nanoUI=null;opened=null;openedStation=null;keys.clear();touch.x=touch.z=0;$('panel').close();$('panel').classList.remove('workshop-panel','armory-carousel-panel','refuge-mission-panel');document.body.classList.remove('panel-open');nanoPanel?.dispose();nanoPanel=null;visibleHero();}
 function stowLongGun(){
  const packed=game?.hideoutLoadout?.find(isDorsalWeapon);
  if(packed==null||!chooseDorsalWeapon(null))return false;
@@ -501,6 +503,7 @@ function noxPanelModel(){
  const gifts=full?[]:[...NOX_DEPOSITS.map(v=>({id:'nox-give-'+v,label:'Verser '+v.toLocaleString('fr-FR')+' NP',sub:bal<1?'Réserve personnelle vide':'Tes nano : '+bal.toLocaleString('fr-FR')+' NP',onSelect:()=>noxDeposit(v)})),
   {id:'nox-give-all',label:'Tout verser',sub:'Jusqu’à '+Math.min(bal,NOX_TARGET-st.reserve).toLocaleString('fr-FR')+' NP',onSelect:()=>noxDeposit(NOX_TARGET)}];
  const past={id:'nox-past',label:'D’où tu viens ?',sub:'Ses souvenirs récupérés',onSelect:()=>{const all=noxMemoryAt(99,st.stage,characterId);noxMem=all?all.index:0;speakNox(noxMemoryAt(noxMem,st.stage,characterId)?.memory?.text);noxBench?.speak(3.6,clock);refreshImmersionPanel();}};
+ const dossier=researchView.model();if(dossier)return dossier;
  const mem=noxMem>=0?noxMemoryAt(noxMem,st.stage,characterId):null;
  if(mem){
   const m=mem.memory,go=d=>()=>{noxMem=Math.max(0,Math.min(mem.total-1,mem.index+d));speakNox(noxMemoryAt(noxMem,st.stage,characterId)?.memory?.text);noxBench?.speak(3.6,clock);refreshImmersionPanel();};
@@ -508,7 +511,7 @@ function noxPanelModel(){
   return {title:'NOX-1',kicker:'DOSSIER NX-1 · '+m.stamp,body:['« '+m.text+' »','SOUVENIR '+(mem.index+1)+' / '+mem.total+' · '+m.title.toUpperCase()],buttons:[...nav,...gifts]};
  }
  const lab={id:'nox-lab',label:'Lancer le laboratoire',sub:'Dix épreuves : il réapprend chaque mouvement',onSelect:enterNoxLab};
- return {title:'NOX-1',kicker:'AEGIS · ATELIER NANO · ÉTABLI DE NOX',body:[noxTalk.current.text,noxStatusLine(st)],buttons:[lab,past,...topics,...gifts]};
+ return {title:'NOX-1',kicker:'AEGIS · ATELIER NANO · ÉTABLI DE NOX',body:[noxTalk.current.text,noxStatusLine(st)],buttons:[lab,past,...researchView.entryButtons(),...topics,...gifts]};
 }
 function roomStationModel(id){
  if(id===FORUM_WELCOME.id){
