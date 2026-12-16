@@ -283,6 +283,8 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
   fire() { st.kick = 1; events.fire?.(); },
   reload() { if (!st.dead && !st.once) playOnce('reload', {rate: 1.15}); },
   die(variant = 0) { if (st.dead) return; st.dead = true; st.deadVariant = variant; st.once = null; const a = actions['death_' + 'abc'[variant % 3]]; if (a) { a.reset(); a.paused = false; a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.play(); } },
+  // Relève un acteur tombé (remise à zéro d'un poste) : coupe la chute et rend la main au mouvement normal.
+  revive() { if (!st.dead) return; st.dead = false; st.once = null; for (const n of ['death_a', 'death_b', 'death_c']) { const a = actions[n]; if (a) { a.stop(); a.enabled = true; a.setEffectiveWeight(0); a.play(); a.paused = true; a.time = 0; } } },
   get dead() { return st.dead; },
   get deadProgress() { const a = actions['death_' + 'abc'[st.deadVariant % 3]]; return st.dead && a ? clamp(a.time / a.getClip().duration, 0, 1) : 0; },
   playOnce,

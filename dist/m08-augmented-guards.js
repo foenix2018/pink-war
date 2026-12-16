@@ -11,6 +11,7 @@ import {makeJanusEquipment} from './m08-guard-equipment.js?v=5';
 import {createGlove,GRIP} from './hands.js';
 import {solveChain} from './hero-posing.js';
 import {gunzipSync} from './vendor/fflate.module.js';
+import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_ORDRE} from './human-actor.js';
 
 export const GUARD_RIG_URL=new URL('./assets/m08/models/janus_augmented_guards.glb.gz?v=boots-9',import.meta.url);
 export function janusGuardPosts(towers){
@@ -152,7 +153,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
  let mounted=null,disposed=false,offline=false,last=-Infinity,bytes=0,error=null,equipment=null,view=null,lastGuardPulse=-Infinity;
  const byId=new Map();let activeIds=new Set();
  const clean=()=>{
-  mounted?.removeFromParent();for(const a of actors)for(const g of a.gloves??[])g.userData.dispose();equipment?.dispose();equipment=null;
+  mounted?.removeFromParent();for(const a of actors){if(a.human){a.human.root.removeFromParent();a.human.dispose();a.human=null;}}humansOn=false;for(const a of actors)for(const g of a.gloves??[])g.userData.dispose();equipment?.dispose();equipment=null;
   for(const s of skeletons)s.dispose();
   for(const m of materials)m.dispose();
   for(const g of geometries)g.dispose();
@@ -265,9 +266,37 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
     actors.push(a);byId.set(p.id,a);
 
    }
-   root.add(mounted);bytes=packed.length;return true;
+   root.add(mounted);bytes=packed.length;startHumans();return true;
   }catch(e){error=e.message;clean();actors.length=0;return false;}
  })();
+ // Gardes réalistes (corps Rocketbox gris foncé, mouvements Mixamo) : couche purement visuelle posée sur la logique existante
+ // (postes, ronde, alerte, couvert, chute). L'ancien rig reste calculé mais n'est plus dessiné ; si le chargement échoue, il reste visible.
+ let humansOn=false,lastHumanT=null;const HIDE_LAYER=7;
+ function startHumans(){
+  const bodies=posts.map((p,i)=>HUMAN_ORDRE[(i+p.variant)%HUMAN_ORDRE.length]);
+  Promise.all([loadHumanClips(),...bodies.map(loadHumanBody)]).then(([clips,...gltfs])=>{
+   if(disposed||!mounted)return;
+   actors.forEach((a,i)=>{
+    const h=createHumanActor(bodies[i],gltfs[i],clips,{seed:401+i});
+    if(a.p.weapon==='VIGIE-8'){h.fitWeapon(equipment.carbine());h.setIntent({armed:true});}else h.setIntent({armed:false});
+    h.root.visible=false;h.root.name='ORDRE / '+a.p.id+' / humain';mounted.parent.add(h.root);a.human=h;a.humanPrev=null;a.humanFall=false;
+   });
+   mounted.traverse(o=>o.layers.set(HIDE_LAYER));humansOn=true;
+  }).catch(error=>console.warn('ORDRE / gardes réalistes indisponibles (repli sur l\'ancien rig)',error?.message||error));
+ }
+ function syncHuman(a,t,dt){
+  const h=a.human;if(!h)return;
+  const {rig,p}=a;h.root.visible=rig.visible;h.setActive(rig.visible);
+  if(!rig.visible)return;
+  h.root.position.copy(rig.position);h.root.rotation.y=rig.rotation.y+Math.PI;
+  if(a.fall&&!a.humanFall){a.humanFall=true;h.die(a.p.index%3);}
+  if(!a.fall&&a.humanFall){a.humanFall=false;h.revive();}
+  const prev=a.humanPrev||(a.humanPrev={x:rig.position.x,z:rig.position.z}),d=Math.max(.001,dt);
+  const vx=(rig.position.x-prev.x)/d,vz=(rig.position.z-prev.z)/d;prev.x=rig.position.x;prev.z=rig.position.z;
+  const sp=Math.hypot(vx,vz),k=sp>4?4/sp:1,alert=a.ai?.phase==='alerte'||a.attention?.mix>.5;
+  h.setIntent({vx:vx*k,vz:vz*k,crouch:(p.crouchBlend||0)>.5,aiming:alert&&p.weapon==='VIGIE-8'});
+  h.update(dt);
+ }
  function set(b,axis,x){b.b.quaternion.copy(b.base).multiply(tmp.setFromAxisAngle(b[axis],x));}
  const armPose=(actor,side,target,roll)=>{
   const {rig,bones:b}=actor,sign=side==='Left'?1:-1;
@@ -707,5 +736,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
    else if((tick||enter)&&rig.visible)actor.fall?downPose(actor,t):poseActor(actor,t);
    if(!rig.visible)actor.bodyShade.visible=false;
   }
+  const dtH=lastHumanT===null||t===lastHumanT?0.016:Math.min(.1,Math.max(.001,t-lastHumanT));lastHumanT=t;
+  if(humansOn)for(const actor of actors)syncHuman(actor,t,dtH);
  },stats(){return {rig:'NOX-1',bytes,error,offline,budget:{decision:GUARD_ACTIVE_LIMIT,render:guardVisibleLimit(low),active:activeIds.size},posts:actors.map(({rig,p,pose,fall,loot,ai})=>({id:p.id,weapon:p.weapon,pose,visible:rig.visible,fall:fall?.kind??null,motion:fall?(fall.captured?'Mixamo · chute':'Mixamo · impact') : null,defense:fall?'neutralisé':ai?.phase??'poste',pulses:ai?.pulses??0,loot,position:{x:rig.position.x,y:rig.position.y,z:rig.position.z}}))};},dispose(){disposed=true;clean();actors.length=0;byId.clear();}};
 }
