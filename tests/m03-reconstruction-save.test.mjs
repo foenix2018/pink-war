@@ -12,7 +12,7 @@ function starter(source,hero,saves,reconstruction=true,accept=true){
   const events=[];
   const mission={stage:0,done:[],start(){this.stage=0;events.push('start');},
     loadCheckpoint(save){events.push('load:'+save.stage);if(accept)this.stage=save.stage;return accept;}};
-  const context={game:{time:0},subtitles:[],comms:{clear(){}},art:{markDone(){},collapse:{restore(){}}},
+  const context={game:{time:0},playerCover:{show(){}},subtitles:[],comms:{clear(){}},art:{markDone(){},collapse:{restore(){}}},
     L:{INTERACTIONS:[],START:{id:'start'},STAGES:Array.from({length:10},(_,i)=>({checkpoint:{id:i}}))},
     reconstruction,characterId:hero,mission,lookFrom:cp=>events.push(cp.id),
     readM03ReconstructionSave:id=>readM03ReconstructionSave(id,saves),

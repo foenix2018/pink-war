@@ -26,7 +26,7 @@ async function asset(name,max){
  scene.updateMatrixWorld(true);return scene;
 }
 test('Blender threshold lines up with radio slab, cables and a kinematic plug',async()=>{
- const [arrive,radio]=await Promise.all([asset('arrivee-bas-niveaux',620000),asset('poste-radio',460000)]);
+ const [arrive,radio]=await Promise.all([asset('arrivee-bas-niveaux',680000),asset('poste-radio',460000)]);
  const sash=arrive.children.filter(o=>o.name.startsWith('RadioSas_'));assert.ok(sash.length>=2);
  assert.ok(radio.children.some(o=>o.name.startsWith('Plug02_')));
  assert.ok(radio.children.some(o=>o.name.startsWith('RadioEcrans02_')));
@@ -40,7 +40,7 @@ test('Blender threshold lines up with radio slab, cables and a kinematic plug',a
 
 test('the bench illuminates before transmission, and the flex follows the moving connector',async()=>{
  const {m02bisRadioPower,radioPigtailPoints,attachRadioPigtail}=await import('../dist/m02bis-radio-detail.js');
- const room=await asset('poste-radio',325000);
+ const room=await asset('poste-radio',430000);
  assert.ok(room.children.some(o=>o.name.startsWith('RadioSignal02_')));
  assert.ok(room.children.some(o=>o.name.startsWith('RadioTravail02_')));
  assert.deepEqual([4,5,6].map(n=>m02bisRadioPower(n).station),[false,false,true]);
@@ -53,7 +53,7 @@ test('the bench illuminates before transmission, and the flex follows the moving
 });
 
 test('le berceau et le poste sont équipés sans encombrer le passage entre les commandes',async()=>{
- const room=await asset('poste-radio',325000);
+ const room=await asset('poste-radio',430000);
  const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far).intersectObject(room,true);
  const charge=room.children.find(o=>o.name.startsWith('RadioCharge02_'));
  const lenses=[];charge?.traverse(o=>{if(o.isMesh)lenses.push(o);});
@@ -61,4 +61,21 @@ test('le berceau et le poste sont équipés sans encombrer le passage entre les 
  assert.ok(ray([31.44,.852,87.85],[-1,0,0],.48).some(hit=>lenses.includes(hit.object)));
  for(const y of [.24,.8,1.58])assert.equal(ray([32.1,y,88.8],[0,0,-1],5.97).length,0);
  assert.ok(ray([32.15,1.36,80.8],[0,0,-1],.67).some(hit=>hit.object.material.name.includes('Feutre absorbant')));
+});
+
+test('le poste radio conserve une circulation libre sous ses cassettes et ses trappes',async()=>{
+ const room=await asset('poste-radio',430000);
+ const shot=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far).intersectObject(room,true);
+ const ceiling=shot([31.33,2.55,83.62],[0,1,0],.83);
+ assert.ok(ceiling[0]?.point.y>2.99&&ceiling[0]?.point.y<3.12);
+ const joint=shot([33.6,.15,84.33],[0,-1,0],.3)[0];
+ assert.ok(joint.object.material.name.includes('joint graphite'));
+ assert.ok(joint.point.y>.001&&joint.point.y<.006);
+ const offJoint=shot([33.6,.15,84.44],[0,-1,0],.3)[0];
+ assert.ok(offJoint.object.material.name.includes('dalle de service'));
+ assert.ok(Math.abs(offJoint.point.y)<.003);
+ const desk=shot([32,1.05,82.19],[0,-1,0],.3)[0];
+ assert.ok(desk.object.material.name.includes('acier brossé établi'));
+ assert.ok(desk.object.material.metalness>.55);
+ for(const y of [.15,.85,1.6])assert.equal(shot([34.14,y,89.8],[0,0,-1],5.3).length,0);
 });

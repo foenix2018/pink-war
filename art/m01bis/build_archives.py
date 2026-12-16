@@ -275,13 +275,48 @@ for x,z in [(117.07,-59.68),(115.54,-58.65),(123.27,-45.93)]:
 # Reading service desk and a real recessed off-network terminal in the copy alcove.
 table(122.49,-44.67,2.82,1.27);deskLamp(121.71,-44.57)
 for i in range(3):book(121.72,.995+i*.081,-44.19,.425,.073,.30,books[(i+2)%6])
-box('VEILLE-4 · terminal de copie sur semelle',123.00,1.13,-44.44,.71,.31,.56,iron,.046)
-box('VEILLE-4 · écran en projection, encastré',123.00,1.45,-44.53,.633,.356,.148,iron,.032)
-box('VEILLE-4 · verre et couche optique',123.00,1.46,-44.62,.533,.254,.025,glaze,.013)
+terminal_enamel=mat('VEILLE · laque graphite',(.044,.075,.088),.48,.21)
+terminal_al=mat('VEILLE · aluminium satiné',(.32,.35,.37),.33,.76)
+terminal_blue=mat('VEILLE · fond optique bleu pétrole',(.020,.075,.094),.23,.12,.25)
+terminal_cyan=mat('VEILLE · affichage cyan',(.20,.63,.69),.49,0,1.16)
+terminal_dim=mat('VEILLE · affichage secondaire',(.078,.209,.242),.57,0,.54)
+terminal_amber=mat('VEILLE · voyant mémoire',(.69,.31,.095),.46,0,.82)
+tx=123.00
+box('VEILLE-4 · bâti d’atelier',tx,1.095,-44.45,.768,.224,.541,terminal_enamel,.029)
+box('VEILLE-4 · rebord rapporté',tx,1.206,-44.46,.733,.038,.503,terminal_al,.012)
+for x in (tx-.25,tx+.25):
+ for z in (-44.282,-44.656):box('VEILLE-4 · pied caoutchouc',x,.981,z,.114,.058,.093,black,.013)
+for x in (tx-.270,tx+.270):
+ box('VEILLE-4 · joint de charnière',x,1.228,-44.351,.079,.095,.075,black,.013)
+ bar('VEILLE-4 · axe et rondelle',(x-.045,1.268,-44.35),(x+.045,1.268,-44.35),.034,terminal_al,12)
+box('VEILLE-4 · coque d’affichage',tx,1.464,-44.414,.702,.420,.117,terminal_enamel,.030)
+box('VEILLE-4 · cadre satiné',tx,1.465,-44.477,.641,.368,.021,terminal_al,.010)
+box('VEILLE-4 · joint noir encastré',tx,1.466,-44.491,.600,.333,.014,black,.008)
+box('VEILLE-4 · vitrage fumé sur dalle',tx,1.466,-44.500,.578,.313,.006,terminal_blue,.005)
+# The casing includes physical connectors, a keyboard and a status display rather than a luminous blank plate.
+box('VEILLE-4 · ligne de titre',tx,1.596,-44.505,.515,.008,.002,terminal_cyan)
+for j in range(4):
+ y=1.547-j*.033
+ box('VEILLE-4 · séparation de ligne',tx-.146,y,-44.505,.180,.005,.002,terminal_dim)
+ box('VEILLE-4 · témoin de canal',tx-.244,y,-44.508,.010,.009,.002,terminal_cyan if j<3 else terminal_amber)
+for j in range(12):
+ h=[.021,.029,.038,.030,.025,.048,.077,.046,.039,.050,.035,.063][j]
+ box('VEILLE-4 · histogramme',tx+.012+j*.018,1.428+h*.5,-44.507,.008,h,.002,terminal_cyan)
+for j in range(3):
+ box('VEILLE-4 · barre de sauvegarde',tx-.120+j*.079,1.352,-44.505,.060,.012,.002,terminal_cyan if j<2 else terminal_dim,.002)
+for row,n in enumerate([10,10,9,7]):
+ z=-44.557-row*.032
+ for j in range(n):
+  off=(j-(n-1)/2)*.048
+  box('VEILLE-4 · touche avec retour',tx+off,1.228,z,.039,.017,.024,terminal_al if j==n-1 else terminal_enamel,.005)
+box('VEILLE-4 · pavé de validation',tx+.289,1.226,-44.656,.068,.018,.056,terminal_al,.006)
+for i in range(3):
+ x=tx-.264+i*.037
+ box('VEILLE-4 · logement de voyant',x,1.118,-44.725,.026,.031,.011,black,.002)
+ box('VEILLE-4 · témoin derrière lentille',x,1.121,-44.732,.012,.010,.003,terminal_amber if i==1 else terminal_cyan,.001)
 for i in range(7):
- box('VEILLE-4 · touchers de clavier',122.735+i*.087,1.307,-44.78,.059,.034,.106,bronze,.008)
-for i in range(4):
- box('VEILLE-4 · voyant de secours',122.775+i*.133,1.366,-44.62,.054,.045,.080,violet,.008)
+ box('VEILLE-4 · grille d’aspiration',tx+.353,1.094,-44.31-i*.045,.015,.024,.022,black,.003)
+rail('VEILLE-4 · câble vissé au dos',[(tx+.237,1.085,-44.18),(tx+.29,1.047,-44.11),(tx+.40,1.011,-44.078),(tx+.619,1.000,-44.112)],.017,black,7)
 for x in [121.9,123.51]:
  rail('VEILLE-4 · câble hors réseau',[(x,1.02,-45.07),(x+.07,.49,-45.19),(x+.19,.078,-45.41),(x+.66,.062,-45.65)],.029,iron)
 # Botanical mesh cards arc off 3D stems; paired folds have different response to skylight.

@@ -76,12 +76,8 @@ export function attachM02SectorFitout(T,area,sector){
    box('iron',-12.40,.11,z,.58,.21,1.18);
    for(const a of [-.38,.38])strut('steel',[-12.40,.58,z+a],[-12.40,1.55,z+a],.048,.052);
   }
-  // Protected street-terminal cabling clearly terminates at the control body.
-  box('iron',-8.440,1.58,13.55,.83,.116,.75);
-  box('rubber',-8.43,1.46,13.908,.56,.065,.037);
-  pipe('bronze',[[-8.75,1.72,13.36],[-8.82,2.05,13.38],[-8.82,3.40,13.38],[-9.5,3.54,13.38]],.025);
-  for(const y of [1.87,2.63,3.22])box('steel',-8.82,y,13.385,.086,.061,.092);
-  box('iron',-8.85,1.06,13.586,.09,.21,.23);lens(-8.899,1.072,13.64,.018,.07,.07);
+  // The terminal enclosure and cable connections now ship in its GLB.
+  box('iron',-8.793,1.343,13.859,.056,.117,.045);lens(-8.793,1.343,13.889,.025,.073,.021);
  }
  if(sector==='transit'){
   // Segmented kick plates are fixed to rail posts; the stair openings stay free.
@@ -91,33 +87,17 @@ export function attachM02SectorFitout(T,area,sector){
     for(const p of [x+.08,x+d-.08])box('bright',p,12.16,z+(z<-18?.05:-.05),.038,.052,.025);
    }
   }
-  // Central terminal and the return sas: casings, readable connection, no narrowing.
-  box('iron',0,13.10,-19.67,1.30,.16,.71);
-  for(const x of [-.46,.46])pipe('bronze',[[x,12.94,-19.82],[x,12.29,-19.82],[x,12.02,-19.71]],.024);
-  box('iron',.48,12.71,-19.305,.131,.205,.048);lens(.478,12.72,-19.273,.055,.092,.016);
-  box('iron',-5,1.311,-58.56,.68,.122,.623);
-  box('opal',-5,1.238,-58.237,.45,.022,.077);
-  lens(-4.78,1.055,-58.293,.065,.068,.018);
+  // The GLB contains the enclosures and cable routings. Keep only the
+  // state emitters here so the fittings respond to the campaign state.
+  box('iron',.534,12.827,-19.351,.073,.131,.035);lens(.534,12.828,-19.325,.034,.077,.014);
+  box('iron',-7.632,1.290,-60.580,.054,.122,.035);lens(-7.632,1.290,-60.553,.029,.069,.015);
   for(const x of [-7.237,-2.763]){
    box('iron',x,3.36,-60.501,.142,.294,.136);lens(x,3.359,-60.419,.066,.094,.020);
   }
  }
  if(sector==='tower'){
-  // Main control furniture: hoods, keys, badge tray and cable strain relief.
-  for(const x of [-1.85,1.85]){
-   box('iron',x,1.716,-91.11,1.13,.098,.39);
-   box('rubber',x,1.001,-90.57,.82,.057,.27);
-   for(let k=0;k<8;k++)box('steel',x-.28+k*.08,1.040,-90.55,.057,.024,.141);
-   pipe('blue',[[x,1.16,-91.24],[x+.16,1.047,-91.27],[x+.37,1.012,-91.35],[x+.43,.902,-91.56]],.018);
-  }
-  // Two different short status graphs rather than white rectangles.
-  for(const x of [-1.85,1.85]){
-   for(const y of [1.525,1.572])box('blue',x-.09,y,-91.011,.62,.011,.014);
-   for(let i=0;i<8;i++){
-    const h=.033+((i*(x<0?3:5)+2)%6)*.021;
-    box('blue',x-.33+i*.091,1.226+h/2,-91.012,.045,h,.014);
-   }
-  }
+  // The screens and keyboards are part of the rebuilt GLB; only the
+  // badge tray and state-linked reader remain in this runtime pass.
   for(const x of [-.20,.20])box('bronze',x,1.011,-90.49,.045,.083,.392);
   for(const z of [-90.69,-90.30])box('bronze',0,1.010,z,.38,.070,.045);
   // West card-reader shroud fixed to the existing wall, not over the opening.
@@ -137,10 +117,7 @@ export function attachM02SectorFitout(T,area,sector){
     for(let n=0;n<6;n++)box('steel',x,1.46+n*.096,z+s*.033,.571,.024,.023);
    }
   }
-  // A cradle around the existing removable module, independent of its model.
-  for(const x of [-18.93,-18.54])box('bronze',x,1.106,-85.62,.054,.071,.33);
-  for(const z of [-85.46,-85.78])box('iron',-18.74,1.106,z,.353,.054,.052);
-  box('iron',-18.51,1.845,-85.25,.982,.082,.29);
+  // The cradle and terminal ship in the rebuilt GLB; retain the state indicator.
   lens(-18.27,1.187,-85.57,.074,.038,.022);
  }
  if(sector==='dock'){
@@ -151,10 +128,9 @@ export function attachM02SectorFitout(T,area,sector){
    box('steel',45.654,4.58,z,.21,.272,.31);lens(45.514,4.587,z,.027,.107,.116);
    for(const y of [2.4,3.5,4.47])box('bronze',45.737,y,z,.076,.085,.29);
   }
-  // Command housing fitted to the existing plinth; the lever remains exposed.
-  box('iron',44.066,1.51,-84.60,.55,.124,1.06);
-  for(const z of [-85.05,-84.15])box('bright',43.790,1.301,z,.036,.275,.073);
-  lens(43.776,1.399,-84.807,.024,.062,.105);
+  // The GLB now includes the housing and glass; the state lens remains live.
+  box('iron',43.818,1.458,-84.807,.067,.067,.128);
+  lens(43.778,1.458,-84.807,.025,.039,.096);
   pipe('bronze',[[44.54,.56,-84.89],[44.58,.22,-85.03],[44.59,.068,-85.09]],.032);
   // Sealed civilian container: hardware in its existing collision envelope.
   for(const x of [34.14,35.86]){

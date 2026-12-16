@@ -7,12 +7,13 @@ import {canOccupy} from '../dist/m02bis-world.js';
 import {transitSurface} from '../dist/m02bis-transit.js';
 
 test('six distinct sectors have batched fixed fittings and three readable continuity states',()=>{
- const refs={market:[4.9,1.82,80.487],street:[-8.899,1.072,13.64],transit:[-7.237,3.359,-60.419],tower:[-13.636,1.396,-86.515],vault:[-18.27,1.187,-85.57],dock:[43.776,1.399,-84.807]};
+ const refs={market:[4.9,1.82,80.487],street:[-8.793,1.343,13.889],transit:[-7.237,3.359,-60.419],tower:[-13.636,1.396,-86.515],vault:[-18.27,1.187,-85.57],dock:[43.778,1.458,-84.807]};
  for(const sector of M02_SECTOR_FITOUT){
   const area=new T.Group();
   const f=attachM02SectorFitout(T,area,sector);
   assert.equal(f.root.parent,area);
-  assert.ok(f.root.children.length>=5&&f.root.children.length<=13,sector);
+  if(sector==='tower'||sector==='vault')assert.equal(f.root.children.length,4,'les consoles statiques sont désormais dans le GLB');
+  else assert.ok(f.root.children.length>=5&&f.root.children.length<=13,sector);
   const lens=f.root.children.find(o=>o.name.endsWith('état')&&o.position.toArray().every((v,i)=>Math.abs(v-refs[sector][i])<.001));
   assert.ok(lens,sector);
   assert.equal(f.phase,'idle');assert.equal(lens.material.emissive.getHex(),0x8c3d2c);

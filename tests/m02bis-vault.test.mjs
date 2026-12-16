@@ -34,3 +34,20 @@ test('Blender floor is continuous at the vault threshold and supports all aisles
  for(const [x,z] of [[-14.06,-88],[-18.6,-86.4],[-28,-89],[-36.5,-93]])assert.ok(ray([x,.32,z],[0,-1,0],.49).some(i=>Math.abs(i.point.y)<.06));
  assert.ok(ray([-18.74,1.30,-85.62],[0,-1,0],.31).some(i=>i.point.y>1.12));
 });
+
+test('le module est séparé du berceau et le terminal conserve un accès par l’allée',async()=>{
+ const b=readFileSync(new URL('../dist/assets/m02bis/coffre-de-donnees.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+ scene.updateMatrixWorld(true);
+ const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far).intersectObject(scene,true);
+ const cartridge=scene.children.filter(n=>n.name.startsWith('CoffreModule02_'));
+ assert.ok(cartridge.length>=2);
+ const display=ray([-18.51,1.48,-86.05],[0,0,1],.86);
+ const pane=display.find(h=>h.object.material.name.includes('verre fumé du terminal'));
+ assert.ok(pane?.object.material.transparent&&pane.object.material.opacity<.32);
+ for(const x of [-32,-28])for(const y of [.23,1.27,1.66,2.4])
+  assert.equal(ray([x,y,-85.36],[0,0,-1],9.19).length,0,[x,y]);
+ const play=readFileSync(new URL('../dist/m02bis-play.js',import.meta.url),'utf8');
+ assert.match(play,/for\(const module of vaultModuleMeshes\)module\.visible=stage<19/);
+});

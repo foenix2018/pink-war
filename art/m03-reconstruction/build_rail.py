@@ -13,7 +13,18 @@ def build_rail(S,box,bar,mat,lamp,typeface,vehicle=None):
     coat=mat('Gare / tôle ardoise du train',(.113,.149,.174),.38,.54,bump=.008)
     amber=mat('Gare / peinture de portique',(.54,.257,.038),.56,.32,bump=.012)
     pink=mat('Gare / bande de secours magenta',(.51,.037,.19),.38,e=.75)
-    glass=mat('Gare / vitrage feuilleté bleuté',(.054,.114,.152),.18,.27)
+    glass=mat('Gare / vitrage feuilleté bleuté',(.73,.84,.92),.17)
+    gp=glass.node_tree.nodes.get('Principled BSDF')
+    gp.inputs['Transmission Weight'].default_value=.92
+    gp.inputs['IOR'].default_value=1.48
+    cabglass=glass.copy();cabglass.name='Gare / vitre de régulation'
+    wind=mat('Gare / glace fumée de locomotive',(.069,.14,.18),.19,.25)
+    approach=wet.copy();approach.name='Gare / goudron usé du raccord'
+    platform=conc.copy();platform.name='Gare / dalle de quai jointée'
+    brushed=mat('Gare / acier satiné de protection',(.286,.328,.36),.44,.68,bump=.006)
+    textile=mat('Gare / textile sanitaire froid',(.16,.29,.315),.86,bump=.011)
+    paper=mat('Gare / pages du registre',(.72,.74,.72),.81,bump=.003)
+    diag=mat('Gare / données lumineuses',(.072,.55,.63),.39,e=.9)
     rubber=mat('Gare / caoutchouc de cale',(.033,.039,.037),.74,bump=.005)
     wood=mat('Gare / bois des palettes',(.31,.211,.119),.78,bump=.018)
     cream=mat('Gare / inscriptions claires',(.59,.57,.45),.57)
@@ -41,14 +52,19 @@ def build_rail(S,box,bar,mat,lamp,typeface,vehicle=None):
         for p in o.data.polygons:p.use_smooth=N>7 and len(p.vertices)==4
         return o
 
+    # 01 · Continue the previous asphalt grade through the freight approach.
     b('Gare · dalle de fret au niveau de la voie basse',-2.7,196,-.160,44,86,.33,wet)
-    b('Gare · voie routière de raccordement',-2.03,161,-.095,13.12,17,.202,wet)
+    b('Gare · voie routière de raccordement',-2.03,161,-.095,13.12,17,.202,approach)
+    # 04 · Textured dark ballast, steel rails and foot clamps.
     for x in (-11.6,cx,4.76):
         y0,y1=(171.63,252.95) if x==cx else (168.3,252.95)
         b('Voie · lit de ballast',x,(y0+y1)/2,.028,2.79,y1-y0,.052,ballast,.009)
         for i in range(math.floor((y1-y0)/.72)+1):
             y=y0+.72*i
             b('Voie · traverse et selles',x,y,.081,2.48,.21,.103,conc,.020)
+            if i%2==0:
+                for dx in (-.717,.717):
+                    b('Voie · selle de rail',x+dx,y,.139,.219,.164,.036,dark,.008)
         for dx in (-.717,.717):
             for z,w,h in [(.142,.147,.033),(.188,.054,.084),(.235,.083,.026)]:
                 b('Voie · profil de rail',x+dx,(y0+y1)/2,z,w,y1-y0,h,steel,.004)
@@ -58,14 +74,20 @@ def build_rail(S,box,bar,mat,lamp,typeface,vehicle=None):
         for p,q in zip(points,points[1:]):rod('Aiguillage · branche de garage',p,q,.080,steel)
     b('Aiguillage · boîtier de commande',6.82,235.55,.18,.64,.59,.22,dark,.034)
     rod('Aiguillage · tringle mécanique',(5.2,235.28,.154),(6.61,235.28,.154),.038,steel)
+    # 02 · Unique jointed concrete material across the original quay surfaces.
     for x,w in [(-14.65,3.8),(.75,5.71),(8.82,4.2)]:
-        b('Quai · dalle sur soutènement',x,194,.492,w,49.0,.940,conc,.041)
+        b('Quai · dalle sur soutènement',x,194,.492,w,49.0,.940,platform,.041)
         for i in range(35):
             y=170.2+i*1.35
             b('Quai · nez de rive',x-w/2+.088,y,.959,.22,1.34,.073,steel,.014)
         b('Quai · bordure de sécurité',x-w/2+.264,194,.969,.13,47.8,.027,amber,.007)
+    # 03 · Small steel protection plates, without reducing the loading or walking width.
     for x,y in [(-1.61,170.72),(-1.61,173.08),(-1.61,175.44),(-1.61,177.81)]:
         b('Quai · borne tire-câble',x,y,1.241,.225,.21,.59,dark,.028)
+        b('Quai · platine de borne',x,y,.990,.305,.302,.038,brushed,.011)
+        for dx in (-.108,.108):
+            for dy in (-.106,.106):
+                b('Quai · tête de fixation de borne',x+dx,y+dy,1.019,.043,.039,.025,dark,.005)
     for y in (172.7,178.65,185.03,192.56,200.43,208.3,216.14):
         for x in (-16.45,11.02):
             b('Halle · dé de fondation',x,y,.303,.93,.95,.594,conc,.055)
@@ -75,9 +97,15 @@ def build_rail(S,box,bar,mat,lamp,typeface,vehicle=None):
         for x in (-16.25,10.85):
             rod('Halle · arbalétrier',(x,y,8.45),(-2.70,y,10.05),.17,dark)
             rod('Halle · diagonale',(x*.48-2.7*.52,y,8.59),(-2.70,y,10.02),.092,dark)
+    # 05 · Roof liner ribs follow both steel slopes, with guarded lights.
     for x in (-9.69,4.17):
         panel=b('Halle · couverture à pente douce',x,194.44,9.30,14.18,49.08,.182,dark)
         panel.rotation_euler[1]=.112 if x>0 else -.112
+        slope=panel.rotation_euler[1]
+        for j in range(9):
+            dx=-6.66+j*1.665
+            zz=9.30-math.sin(slope)*dx-.099
+            b('Halle · nervure sous toiture',x+math.cos(slope)*dx,194.44,zz,.046,48.66,.054,brushed,.003).rotation_euler[1]=slope
     for side in (-1,1):
         for i in range(12):
             y=171.55+3.99*i;x=-16.64 if side<0 else 11.19
@@ -88,6 +116,8 @@ def build_rail(S,box,bar,mat,lamp,typeface,vehicle=None):
         for x in (-8.63,3.71):
             b('Quai · rampe lumineuse carénée',x,y,7.44,1.53,.319,.161,dark,.029)
             b('Quai · lentille',x,y,7.337,1.42,.236,.043,lampface,.014)
+            for dy in (-.081,.081):
+                b('Quai · arceau sous luminaire',x,y+dy,7.301,1.34,.022,.021,brushed,.004)
             for dx in (-.53,.53):rod('Quai · suspente de luminaire',(x+dx,y,7.52),(x+dx,y,9.33),.035,steel)
             lamp('Gare / lumière '+str(i)+' '+str(x),(x,y,7.28),(x,y,1.05),560 if x<0 else 470,(.78,.86,1) if i%3 else (1,.77,.50),1.25)
     for i,y in enumerate((179.65,204.33)):
@@ -105,9 +135,13 @@ def build_rail(S,box,bar,mat,lamp,typeface,vehicle=None):
     b('Cabine · dalle côté quai',x,y,.961,4.05,4.92,.145,conc)
     vv=[p for d in (.066,0) for p in [(3.54,y-.96,.963-d),(4.30,y-.96,1.034-d),(4.30,y+.96,1.034-d),(3.54,y+.96,.963-d)]]
     mesh('Cabine · seuil en pente continue',vv,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],steel)
+    # 08 · Existing stretcher and axle dimensions are retained.
     for yy in (185.35,188.52):
         xg=-14.02
-        b('Secours · drap technique sur brancard',xg,yy,1.741,.65,1.68,.125,note,.058)
+        b('Secours · drap technique sur brancard',xg,yy,1.741,.65,1.68,.125,textile,.058)
+        b('Secours · coussin lavable',xg,yy+.565,1.826,.451,.306,.102,textile,.046)
+        for dy in (-.45,.31):
+            b('Secours · sangle du brancard',xg,yy+dy,1.807,.62,.083,.012,rubber,.005)
         for dx in (-.35,.35):
             rod('Secours · longeron du brancard',(xg+dx,yy-.93,1.656),(xg+dx,yy+.93,1.656),.045,steel)
             for dy in (-.58,.58):
@@ -115,16 +149,48 @@ def build_rail(S,box,bar,mat,lamp,typeface,vehicle=None):
                 axis('Secours · roulette',(xg+dx*.79-.035,yy+dy*.82,1.038),(xg+dx*.79+.035,yy+dy*.82,1.038),.067,rubber,14)
     for yy in (y-2.34,y+2.34):b('Cabine · paroi latérale',x,yy,2.49,4.19,.18,2.89,coat)
     b('Cabine · mur arrière',x+2.05,y,2.49,.20,4.59,2.89,coat)
+    # 06 · Window openings are glazed between visible framed seats.
     for yy in (y-1.65,y+1.65):
-        b('Cabine · vitrage de réception',x-2.04,yy,2.287,.042,1.25,1.54,glass,.011)
+        b('PW_RailCabGlass',x-2.04,yy,2.287,.017,1.213,1.502,cabglass,.004)
+        for dy in (-.616,.616):
+            b('Cabine · montant fin de baie',x-2.043,yy+dy,2.287,.109,.055,1.555,brushed,.008)
+        for z in (1.531,3.046):
+            b('Cabine · traverse de la baie',x-2.045,yy,z,.126,1.302,.067,brushed,.009)
         b('Cabine · soubassement',x-2.03,yy,1.399,.16,1.26,.81,coat,.017)
     b('Cabine · linteau de l’accès',x-2.05,y,3.52,.20,2.29,.48,coat)
     b('Cabine · toiture de régulation',x,y,3.97,4.28,4.85,.19,dark,.019)
+    # Service lining inside the same shell, with screws and short ceiling cassettes.
+    b('Cabine · parement de sol incombustible',x,y,1.035,3.98,4.55,.006,platform,.002)
+    for k in range(4):
+        yy=y-1.66+1.106*k
+        for z,hh in ((1.588,.97),(2.659,1.12)):
+            b('Cabine · module mural arrière',x+1.929,yy,z,.051,1.080,hh,coat,.009)
+        b('Cabine · joint cache-câble arrière',x+1.897,yy,2.079,.024,1.102,.045,brushed,.004)
+    for side in (-1,1):
+        for k in range(3):
+            xx=x-1.33+1.32*k
+            b('Cabine · module mural latéral',xx,y+side*2.236,2.20,1.297,.055,2.19,coat,.011)
+        b('Cabine · rive de parement',x,y+side*2.205,1.143,4.01,.026,.097,brushed,.006)
+    for i in range(3):
+        for j in range(3):
+            b('Cabine · cassette de plafond',x-1.33+1.33*i,y-1.51+1.51*j,3.857,1.308,1.475,.035,dark,.007)
+    b('Cabine · barrette LED au plafond',x,y,3.816,.130,1.452,.041,lampface,.010)
+    b('Cabine · goulotte fixée au mur',x+1.887,y+.481,2.00,.065,.097,1.40,brushed,.008)
+    b('Cabine · boîtier de terminaison',x+1.870,y+.481,2.784,.108,.220,.213,coat,.014)
+
     label('RÉGULATION',x-2.165,y,3.48,.168,(-1,0,0))
+    # 07 · Integrated desk, bound open register and a screen with content.
     b('Registre · console de quai',x+1.18,y-.62,1.452,1.21,.86,.97,steel,.046)
     b('Registre · plateau incliné',x+1.03,y-.65,1.971,1.34,1.03,.099,dark,.021)
-    b('Registre · livre de régulation',x+.81,y-.49,2.045,.38,.30,.043,note,.014)
+    b('Registre · couverture du livre',x+.81,y-.49,2.045,.38,.30,.026,note,.012)
+    for dx in (-.093,.093):
+        b('Registre · cahier ouvert',x+.81+dx,y-.49,2.066,.174,.276,.021,paper,.010)
+        for i in range(5):
+            b('Registre · ligne imprimée',x+.81+dx,y-.579+i*.039,2.078,.119,.007,.002,dark)
+    b('Registre · support écran',x+1.47,y-.88,2.119,.10,.135,.26,brushed,.012)
     b('Registre · écran du poste',x+1.47,y-.88,2.321,.083,.48,.36,screen,.018)
+    for d,w in ((.095,.34),(.047,.27),(-.012,.32)):
+        b('Registre · ligne de données',x+1.421,y-.88,2.321+d,.008,w,.013,diag,.004)
     lamp('Gare / cabine',(x,y,3.77),(x+.7,y,1.1),176,(.65,.81,1),.72)
     # The train is a moving group. Wheelsets use the central track gauge.
     train=group('Train sanitaire 7 · ancre du convoi')
@@ -148,16 +214,31 @@ def build_rail(S,box,bar,mat,lamp,typeface,vehicle=None):
             yy=174.24+1.62*i
             b('Wagon · ancrage de sangle',X,yy,1.271,.084,.162,.091,amber,.014)
     label('SANITAIRE 7',cx+1.707,178.84,.951,.188,(1,0,0))
-    # Patient car and cladding, then a faceted locomotive body, not a cuboid nose.
-    b('Wagon sanitaire · caisse',cx,195.55,2.18,3.33,16.91,2.69,coat,.134)
+    # 09 · Patient car keeps the same external envelope, with real framed openings.
+    b('Wagon sanitaire · plancher de caisse',cx,195.55,.862,3.33,16.91,.094,coat,.032)
     b('Wagon sanitaire · gorge de toit',cx,195.54,3.524,2.98,16.46,.325,dark,.115)
+    for yy in (187.16,203.94):
+        b('Wagon sanitaire · cloison de bout',cx,yy,2.18,3.33,.142,2.69,coat,.046)
     for side in (-1,1):
-        X=cx+side*1.674
-        b('Wagon sanitaire · liseré',X,195.55,3.183,.041,16.62,.092,pink,.012)
+        X=cx+side*1.608
+        b('Wagon sanitaire · bandeau inférieur',X,195.55,1.45,.116,16.91,1.23,coat,.035)
+        b('Wagon sanitaire · bandeau supérieur',X,195.55,3.273,.116,16.91,.532,coat,.027)
+        b('Wagon sanitaire · liseré',X+side*.065,195.55,3.183,.017,16.62,.092,pink,.006)
+        last=187.1
         for yy in (189.95,192.92,195.93,198.86,201.15):
-            b('Wagon sanitaire · feuillure de baie',X,yy,2.539,.079,1.85,.935,dark,.087)
-            b('Wagon sanitaire · vitre feuilletée',X+side*.045,yy,2.530,.034,1.62,.725,glass,.051)
-            b('Wagon sanitaire · montant de vitre',X+side*.070,yy,2.52,.037,.046,.701,steel,.010)
+            left=yy-.926;right=yy+.926
+            b('Wagon sanitaire · panneau entre baies',X,(last+left)/2,2.541,.116,left-last-.008,.935,coat,.024)
+            for dy in (-.874,.874):
+                b('Wagon sanitaire · montant de baie',X+side*.018,yy+dy,2.539,.135,.095,.934,dark,.017)
+            for zz in (2.116,2.961):
+                b('Wagon sanitaire · traverse de baie',X+side*.018,yy,zz,.139,1.819,.096,dark,.013)
+            b('Wagon sanitaire · vitre feuilletée',X+side*.069,yy,2.530,.014,1.691,.754,glass,.007)
+            b('Wagon sanitaire · montant de vitre',X+side*.087,yy,2.52,.030,.046,.738,brushed,.008)
+            b('Wagon sanitaire · banquette intérieure',cx+side*1.218,yy,1.298,.565,1.64,.246,textile,.044)
+            b('Wagon sanitaire · dossier intérieur',cx+side*1.464,yy,1.789,.096,1.61,.836,textile,.035)
+            last=right
+        b('Wagon sanitaire · fermeture de flanc',X,(last+204.0)/2,2.541,.116,204.0-last,.935,coat,.024)
+        b('Wagon sanitaire · panneau d’accès',X+side*.066,188.01,2.13,.027,1.19,2.24,brushed,.022)
     def profile(y,w,zlo,zhi,taper):
         return [(cx-w,y,zlo+.22),(cx-w+.20,y,zlo),(cx+w-.20,y,zlo),(cx+w,y,zlo+.22),
                 (cx+w,y,zhi-.47),(cx+w-taper,y,zhi),(cx-w+taper,y,zhi),(cx-w,y,zhi-.47)]
@@ -168,7 +249,7 @@ def build_rail(S,box,bar,mat,lamp,typeface,vehicle=None):
     mesh('Locomotive 7 · carrosserie polygonale ajustée',pts,faces,coat)
     for side in (-1,1):
         x=cx+side*.71
-        g=b('Locomotive · pare-brise incliné',x,219.45,2.922,1.13,.061,.46,glass,.025)
+        g=b('Locomotive · pare-brise incliné',x,219.45,2.922,1.13,.061,.46,wind,.025)
         g.rotation_euler[0]=-.33
         b('Locomotive · optique protégée',cx+side*.735,221.464,1.912,.385,.105,.150,lampface,.034)
         b('Locomotive · veilleuse magenta',cx+side*1.06,221.433,1.615,.078,.073,.28,pink,.019)
@@ -182,6 +263,7 @@ def build_rail(S,box,bar,mat,lamp,typeface,vehicle=None):
         b('Train · flasque d’attelage',cx,yy,1.18,.73,.147,.130,steel,.021)
     parent(train,set(S.objects)-moving)
 
+    # 10 · Continuous load ramp, with striae seated on its pitch.
     # Ramp follows a continuous grade; used by the same ambulance asset in rail preview.
     ramp_start=164.0;ramp_end=172.89;gz=.016;roofz=decktop
     ramp=group('Arrimage · rampe sur charnière',(cx,ramp_end,roofz))
@@ -190,9 +272,13 @@ def build_rail(S,box,bar,mat,lamp,typeface,vehicle=None):
     rest=[mesh('Arrimage · tablier embouti',verts,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],steel)]
     for j in range(26):
         t=(j+.37)/26;y=ramp_start+(ramp_end-ramp_start)*t;z=gz+(roofz-gz)*t
-        rest.append(b('Arrimage · strie antidérapante',cx,y,z+.004,3.09,.058,.012,dark,.002))
+        rest.append(b('Arrimage · strie antidérapante',cx,y,z+.008,3.02,.049,.015,brushed,.002))
     for side in (-1,1):
         rest.append(rod('Arrimage · rive balisée',(cx+side*1.535,ramp_start,gz+.046),(cx+side*1.535,ramp_end,roofz+.047),.077,amber))
+    for side in (-1,1):
+        for j in (3,10,17,24):
+            t=(j+.37)/26;y=ramp_start+(ramp_end-ramp_start)*t;z=gz+(roofz-gz)*t
+            rest.append(b('Arrimage · tête de fixation en rive',cx+side*1.465,y,z+.016,.041,.045,.009,dark,.002))
     parent(ramp,rest)
     chocks=[]
     for side in (-1,1):

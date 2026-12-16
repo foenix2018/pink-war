@@ -46,3 +46,28 @@ test('visible floor, badge and motorized door exported as independent nodes from
  assert.ok(ray([1,2.1,-80],[0,0,-1],3).some(i=>i.object.parent.name.startsWith('TourPorte02')));
  assert.ok(ray([0,1.30,-90.49],[0,-1,0],.7).some(i=>i.object.parent.name.startsWith('TourBadge02')));
 });
+
+test('le parvis et le hall gardent leurs axes libres avec des joints au ras du sol',async()=>{
+ const b=readFileSync(new URL('../dist/assets/m02bis/tour-du-transit.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+   .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+ scene.updateMatrixWorld(true);
+ const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far).intersectObject(scene,true);
+ for(const [x,z] of [[.33,-77.08],[.92,-86.38]]){
+  const first=ray([x,.32,z],[0,-1,0],.49)[0];
+  assert.ok(first.object.material.name.includes('joint graphite'));
+  assert.ok(first.point.y>.001&&first.point.y<.006);
+ }
+ for(const x of [-1.85,1.85]){
+  const face=ray([x,1.42,-90.39],[0,0,-1],.75);
+  const lens=face.find(h=>h.object.material.name.includes('dalle optique transparente'));
+  assert.ok(lens?.object.material.transparent&&lens.object.material.opacity<.32);
+ }
+ const entrance=scene.children.filter(n=>n.name.startsWith('TourPorte02'));
+ assert.ok(entrance.length);
+ for(const node of entrance)node.position.y+=4.4;
+ scene.updateMatrixWorld(true);
+ for(const x of [-2.4,0,2.4])for(const y of [.24,.83,1.62,2.38])
+  assert.equal(ray([x,y,-79.75],[0,0,-1],5.03).length,0,[x,y]);
+ assert.ok(ray([0,1.22,-90.49],[0,-1,0],.27).some(h=>h.object.parent.name.startsWith('TourBadge02')));
+});

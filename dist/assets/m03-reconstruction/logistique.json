@@ -3,8 +3,8 @@
   "bundles": {
     "atelier": {
       "meshes": 48,
-      "triangles": 77086,
-      "bytes": 3982280,
+      "triangles": 78622,
+      "bytes": 4088272,
       "colliders": [
         {
           "kind": "Atelier · jambage sur avenue",

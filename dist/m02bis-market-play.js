@@ -7,7 +7,8 @@ import {ArenaGame} from './game-logic.js';
 import {createM02Extension} from './m02-extension.js?v=fronts-1';
 import {createEnemyFactory} from './enemies.js';
 import {MARKET_PROPS,STREET_PROPS,STREET_PATROL} from './m02bis-world.js?v=usages-1';
-import {createM02Street} from './m02-street.js';
+import {createM02Street} from './m02-street.js?v=sas-lateral-1';
+import {TRANSIT_CONSOLE} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
 export const M02_STREET_ROUNDS=Object.freeze([
  authoredRound([[-1,22],[-1,18],[1,18],[1,22]],11),
  authoredRound([[1,7],[1,3],[-1,3],[-1,7]],12),
@@ -53,7 +54,7 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
   }
   game.activePortals=[];game.toSpawn=0;game.spawnTimer=Infinity;game.nextWave=Infinity;
  }
- const street=createM02Street(game,{deploy:deployPatrol,earlyPatrol:true,onStage:(i,reason)=>{if(reason!=='restore')hooks.streetStage?.(i,reason,street.snapshot);},onEpilogue:()=>hooks.streetEpilogue?.()});
+ const street=createM02Street(game,{transitConsole:TRANSIT_CONSOLE,deploy:deployPatrol,earlyPatrol:true,onStage:(i,reason)=>{if(reason!=='restore')hooks.streetStage?.(i,reason,street.snapshot);},onEpilogue:()=>hooks.streetEpilogue?.()});
  const streetBlocks=()=>[wall(-13.66,18.4,.15,61.06),wall(13.66,18.4,.15,61.06),wall(0,79.94,13.60,.16),wall(0,-42.46,13.77,.18),...STREET_PROPS.map(o=>({...o,kind:'cover'}))];
  function epilogueBlocks(open,vault){
   return [wall(-13.66,-51.8,.15,9.3),wall(13.66,-51.8,.15,9.3),

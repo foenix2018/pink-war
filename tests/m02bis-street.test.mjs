@@ -35,3 +35,35 @@ test('the Blender street has actual ground at the transition and both interactio
  assert.ok(ray([-1.57,1.30,52.99],[0,-1,0],.5).some(i=>i.point.y>.88),'actual register on table');
  assert.ok(ray([-8.39,1.35,14.57],[0,0,-1],.8).length,'actual terminal screen');
 });
+
+test('le poste de soins conserve son accès et dispose de vitrages et fixations visibles',async()=>{
+ const b=readFileSync(new URL('../dist/assets/m02bis/rue-et-poste-de-soins.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+ scene.updateMatrixWorld(true);
+ const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far).intersectObject(scene,true);
+ const deck=ray([-4.50,.4,50],[0,-1,0],.48)[0];
+ assert.ok(deck.object.material.name.includes('Résine minérale'));
+ assert.ok(Math.abs(deck.point.y-.0545)<.004);
+ const glass=ray([-11.60,1.48,49.34],[-1,0,0],.7).find(hit=>hit.object.material.name.includes('vitre fumée transparente'));
+ assert.ok(glass?.object.material.transparent&&glass.object.material.opacity<.25);
+ assert.ok(ray([-6.52,2.50,53.42],[0,1,0],.90).some(hit=>hit.object.material.name.startsWith('Soins · tôle pliée')));
+ for(const y of [.12,.78,1.58])assert.equal(ray([.55,y,52.10],[-1,0,0],5.25).length,0);
+ const plinth=ray([9.531,.24,53],[0,-1,0],.22);
+ assert.ok(plinth.some(hit=>hit.object.material.name.includes('acier patiné des mâts')));
+});
+
+test('le terminal HELIX raccordé conserve son écran et ses commandes en retrait',async()=>{
+ const b=readFileSync(new URL('../dist/assets/m02bis/rue-et-poste-de-soins.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+ scene.updateMatrixWorld(true);
+ const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far).intersectObject(scene,true);
+ const face=ray([-8.39,1.35,14.61],[0,0,-1],.82);
+ assert.ok(face[0]?.object.material.name.includes('verre optique'));
+ assert.ok(face.some(hit=>hit.object.material.name.includes('façade sombre')));
+ assert.ok(face[0]?.object.material.opacity<.35);
+ assert.ok(ray([-8.45,1.22,13.89],[0,-1,0],.18).some(hit=>hit.object.material.name.includes('laque graphite')));
+ const clamp=ray([-8.61,2.38,14.17],[0,0,-1],.73);
+ assert.ok(clamp.some(hit=>hit.object.material.name.includes('acier satiné bleui')));
+});

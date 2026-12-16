@@ -1,6 +1,6 @@
 import {RLH_RUNWAY_ALBEDO,configureRunwayTexture,applyRunwaySurface} from './m01-rlh-runway.js';
 import {attachWaterFilms} from './water-films.js?v=pw-water-2';
-// One painted sky plane, a wet-ground atlas and a small set of rain lines.
+// One wet-ground atlas and a small set of rain lines. The sky is global.
 // All weather coordinates are in the new sector, never over the ward.
 export function makeWestWeather(T,scene,{low=false,webgpu=false}={}){
  const group=new T.Group();group.name='Boutique ouest / pluie et horizon';group.visible=false;scene.add(group);
@@ -8,26 +8,8 @@ export function makeWestWeather(T,scene,{low=false,webgpu=false}={}){
  const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  function canvas(w,h){const b=document.createElement('canvas');b.width=w;b.height=h;return b;}
  function tex(b){const t=new T.CanvasTexture(b);t.colorSpace=T.SRGBColorSpace;t.anisotropy=low?2:4;return t;}
- const sky=canvas(512,256),sg=sky.getContext('2d'),img=sg.createImageData(sky.width,sky.height);
- const grid=Array.from({length:64},()=>Array.from({length:64},rng));
- const smooth=x=>x*x*(3-2*x);
- function value(x,y){
-  const u=Math.floor(x),v=Math.floor(y),a=smooth(x-u),b=smooth(y-v);
-  const c=grid[v&63],d=grid[(v+1)&63];
-  return (c[u&63]*(1-a)+c[(u+1)&63]*a)*(1-b)+(d[u&63]*(1-a)+d[(u+1)&63]*a)*b;
- }
- for(let y=0;y<256;y++)for(let x=0;x<512;x++){
-  const u=x/512,v=y/256,glow=Math.exp(-((u-.76)**2*141+(v-.50)**2*33));
-  const strata=(.42*value(u*9,v*11)+.34*value(u*21+v*3,v*24)+.17*value(u*48,v*43)+.07*value(u*94,v*90));
-  const cloud=Math.max(0,Math.min(1,(strata-.31)*1.94)),horizon=Math.max(0,1-Math.abs(v-.72)*2);
-  const index=(y*512+x)*4;
-  const cold=60+77*horizon+cloud*57,mauve=glow*(.56+cloud*.55);
-  img.data[index]=cold+mauve*111;img.data[index+1]=cold*.85+mauve*34;
-  img.data[index+2]=cold*.99+mauve*78;img.data[index+3]=255;
- }
- sg.putImageData(img,0,0);
- const background=new T.Mesh(new T.SphereGeometry(94,32,16),new T.MeshBasicMaterial({map:tex(sky),side:T.BackSide,fog:false,toneMapped:false,depthWrite:false}));
- background.renderOrder=-50;background.frustumCulled=false;group.add(background);
+ // Preserve deterministic ground and rain placements from the previous atlas.
+ for(let i=0;i<64*64;i++)rng();
  const W=448,H=320,L=36.64,D=27.8,ox=16.38,oz=-97.72;
  const u=x=>(x-ox)*W/L,v=z=>(z-oz)*H/D;
  const ground=canvas(W,H),g=ground.getContext('2d');
@@ -78,8 +60,6 @@ export function makeWestWeather(T,scene,{low=false,webgpu=false}={}){
  function step(x,z,t,dry=false){
   films.update(t);
   rain.visible=!dry;
-  background.position.set(x,0,z);
-  background.rotation.y=(z>-73&&x>110?-.24:-1.87)* Math.max(0,Math.min(1,(x-87)/17));
   for(let i=0;i<n;i++){
    const [u,v,h,s]=seeds[i],xx=Math.max(17,Math.min(x>89?125.2:x>50?84.9:51,x-11+22*u));
    let zz=Math.max(-99,Math.min(x>50?-74.8:-76.45,z-12+22*v));

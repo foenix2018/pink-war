@@ -3,13 +3,17 @@ import {matrix,loft} from './geo.js';
 
 // The drone is on the bridge crane's existing hook. Its stabilisers and lifting
 // eyes sit above the work aisle, in the gap between the two rack banks.
-export function suspendedSurveyDrone({T,M,b,pipe,region},x,y,z){
+export function suspendedSurveyDrone({T,M,b,pipe,region,low=false},x,y,z){
  const batch=region('hangar').a;
  const put=(geometry,material,position,rotation)=>{
+  if(material===M.surveyShell&&geometry.attributes.uv){
+   const {uv,position:p}=geometry.attributes;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,p.getZ(i)*.83+p.getX(i)*.41,p.getY(i)*.86+p.getX(i)*.3);
+  }
   batch.add(geometry,material,matrix(position,rotation));geometry.dispose();
  };
- const skin=loft([[0,.05,.06],[.55,.29,.26],[1.6,.47,.42],[2.5,.51,.44],[3.36,.40,.32],[3.85,.29,.23]],12);
- put(skin,M.ivory,[x+2.03,y+.60,z],[0,0,Math.PI/2]);
+ const skin=loft([[0,.05,.06],[.55,.29,.26],[1.6,.47,.42],[2.5,.51,.44],[3.36,.40,.32],[3.85,.29,.23]],low?10:14);
+ put(skin,M.surveyShell??M.ivory,[x+2.03,y+.60,z],[0,0,Math.PI/2]);
  for(const side of [-1,1]){
   const X=x-.16,Z=z+side*1.52;
   const outline=new T.Shape();
@@ -18,12 +22,17 @@ export function suspendedSurveyDrone({T,M,b,pipe,region},x,y,z){
   }
   outline.closePath();
   const wing=new T.ExtrudeGeometry(outline,{depth:.085,bevelEnabled:true,bevelSegments:1,bevelThickness:.04,bevelSize:.045});
-  put(wing,M.ivory,[x,y+.56,z],[-Math.PI/2,0,0]);
+  put(wing,M.surveyShell??M.ivory,[x,y+.56,z],[-Math.PI/2,0,0]);
   pipe(M.iron,[X-.68,y+.56,Z],[X+.61,y+.56,Z],.245,.19,batch);
   pipe(M.black,[X+.61,y+.56,Z],[X+.65,y+.56,Z],.157,.143,batch);
   pipe(M.steel,[X-.69,y+.56,Z],[X-.61,y+.56,Z],.223,.235,batch);
-  pipe(M.black,[x-.64,y+.85,z+side*.30],[x,6.70,z],.024,.024,batch);
-  pipe(M.black,[x+.71,y+.84,z+side*.29],[x,6.70,z],.024,.024,batch);
+  // 05: each existing sling ends in a pin and a bolted lifting plate on the shell.
+  for(const [u,v] of [[-.64,.27],[.71,.245]]){
+   const zz=z+side*v,Y=y+.827;
+   b(M.iron,x+u,Y-.019,zz,.237,.065,.187,0,batch);
+   pipe(M.steel,[x+u,Y+.061,zz-.052],[x+u,Y+.061,zz+.052],.050,.050,batch);
+   pipe(M.black,[x+u,Y+.060,zz],[x,6.683,z],.021,.021,batch);
+  }
   pipe(M.iron,[x-.58,y+.37,z+side*.27],[x-.85,y+.07,z+side*.62],.065,.044,batch);
   b(M.rubber,x-.85,y+.09,z+side*.62,.44,.17,.13,0,batch);
  }

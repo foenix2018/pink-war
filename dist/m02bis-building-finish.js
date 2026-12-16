@@ -228,10 +228,10 @@ export function attachM02BuildingFinish(T,area,sector){
    for(const a of [-1.83,1.77])box('steel',x+k*.092,3.21,z+a,.16,.099,.089);
   }
   use('poste de soins');
-  for(const x of [-10.95,-8.70,-6.44,-4.18])for(const z of [49.62,53.42,56.78])ceilingBay(x,z,1.96,2.56,3.316,'paint');
+  // Les cassettes sont désormais intégrées au modèle Blender du poste.
   for(const z of [48.40,51.58,55.25,57.56])box('steel',-7.92,3.199,z,9.72,.123,.131);
   for(const z of [49.7,51.8,53.90,55.99])wallSkin(-13.54,1.73,z,1,1.96,1.72,'glaze');
-  for(const z of [48.15,57.856]){
+  for(const z of [48.015,57.985]){
    for(const x of [-12.18,-10.07,-8.00,-5.95,-4.00]){
     box('paint',x,1.10,z,1.91,.73,.106);
     box('steel',x,1.50,z,1.96,.053,.123);

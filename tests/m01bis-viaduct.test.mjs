@@ -28,7 +28,7 @@ test('carrefour connected at grade, with gated entry and route around the optica
  route.slice().reverse().concat([[45,-86.5]]).forEach(([x,z])=>go(x,z));
 });
 test('viaduct GLB has solid deck over open lanes and a continuous drivable floor',async()=>{
- const street=await mesh('boutique-ouest',940000),site=await mesh('carrefour-viaduc',790000);
+ const street=await mesh('boutique-ouest',980000),site=await mesh('carrefour-viaduc',880000);
  const gate=street.children.filter(o=>/^Sas07_/.test(o.name));assert.ok(gate.length>=2);
  const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far);
  const atGate=ray([51.8,1.66,-87.32],[1,0,0],2.20).intersectObject(street,true);

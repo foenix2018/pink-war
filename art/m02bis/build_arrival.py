@@ -79,7 +79,30 @@ def wax(x,y,z,w,h,d,m):
  o=obj('Coussin textile galbé',verts,[(0,1,2,3),(7,6,5,4),(4,5,1,0),(5,6,2,1),(6,7,3,2),(7,4,0,3)],m)
  b=o.modifiers.new('Rembourrage','BEVEL');b.width=.065;b.segments=2
 # Floor and walls follow M02: cab at x40–46, corridor x12–40 z90–94, clinic x12–28 z80–90.
-slab(43,92,6,8,seuil);slab(26,92,28,4,seuil);slab(20,85,16,10,resin)
+deck=mat('Arrivée · acier de platelage',(.21,.248,.251),.54,.48)
+panels=mat('Arrivée · béton gris du couloir',(.225,.247,.249),.81)
+latch=mat('Arrivée · inox satiné',(.29,.335,.348),.34,.78)
+enamel=mat('Arrivée · émail graphite',(.075,.112,.115),.59,.19)
+indicator=mat('Arrivée · optique verte fumée',(.049,.178,.161),.36,.18,.24)
+slab(43,92,6,8,seuil)
+# Mount the moving platform's visible steel sheets flush to the walking surface.
+for j,(lo,hi) in enumerate([(40.44,42.18),(42.22,43.97),(44.01,45.79)]):
+ for k,(a,b) in enumerate([(88.19,90.13),(90.17,93.83),(93.87,95.81)]):
+  box('Cabine · plaque emboutie encastrée',(lo+hi)*.5,-.009,(a+b)*.5,hi-lo,.035,b-a,deck,.008)
+  for x in [lo+.11,hi-.11]:
+   for z in [a+.106,b-.106]:
+    bar('Cabine · vis affleurante',(x,.009,z),(x,.016,z),.023,latch,6)
+for x in [41.09,44.82]:
+ for z in [88.31,95.69]:
+  box('Cabine · bride de bord anti-arrachement',x,.029,z,.568,.046,.179,latch,.009)
+slab(26,92,28,4,seuil)
+# Concrete pours have a continuous under-slab and staggered expansion joints.
+for z,edges in [
+ (90.985,[12.08,16.36,20.18,24.51,28.27,32.78,36.16,39.75]),
+ (93.015,[12.08,14.61,18.64,22.64,26.35,30.77,34.49,38.17,39.75])]:
+ for a,b in zip(edges,edges[1:]):
+  box('Couloir · dalle affleurante à joint creux',(a+b)*.5,-.010,z,b-a-.050,.035,1.970,panels,.008)
+slab(20,85,16,10,resin)
 for z in [88,96]:box('Paroi épaisse de gaine de monte-charge',43,1.8,z,6.12,3.6,.27,beton,.018)
 box('Paroi arrière de cabine',46,1.8,92,.31,3.6,8.2,fer,.04)
 box('Plafond et traverses de l’ascenseur',43,3.18,92,6.16,.22,8.21,fer,.033)
@@ -92,8 +115,21 @@ for z in [89.22,94.77]:
   bar('Garde-corps de plateforme', (x,.98,z-.52),(x,.98,z+.52),.047,steel)
 box('Linteau mécanique à double rail',40,2.98,92,.54,.78,3.08,fer,.045)
 for zz in [90.43,93.57]:box('Rail latéral du sas',40,1.36,zz,.52,2.72,.16,steel,.022)
-box('Contrôle physique de sortie',40.39,1.18,93.62,.24,.35,.32,fer,.029)
-box('Voyant protégé',40.53,1.24,93.62,.038,.12,.19,green,.011)
+# Existing switch sits at its canonical position, away from the opening.
+cx,cz=40.39,93.62
+box('Sas · boîtier de sortie moulé',cx,1.188,cz,.254,.402,.310,enamel,.021)
+box('Sas · plaque de façade',cx+.126,1.184,cz,.043,.363,.274,latch,.009)
+box('Sas · joint encastré',cx+.154,1.190,cz,.018,.310,.234,rubber,.006)
+box('Sas · module de commande',cx+.167,1.187,cz,.022,.271,.204,enamel,.008)
+box('Sas · fenêtre de signal à verre fumé',cx+.182,1.265,cz,.015,.082,.164,indicator,.006)
+for z in [-.05,0,.05]:
+ box('Sas · témoin lumineux derrière le verre',cx+.193,1.268,cz+z,.006,.027,.023,green,.004)
+bar('Sas · collerette du bouton',(cx+.180,1.120,cz),(cx+.214,1.120,cz),.052,latch,10)
+bar('Sas · touche en retrait',(cx+.212,1.120,cz),(cx+.225,1.120,cz),.032,rubber,10)
+for z in [-.106,.106]:
+ for y in [1.052,1.327]:
+  bar('Sas · vis en façade',(cx+.153,y,cz+z),(cx+.163,y,cz+z),.012,rubber,6)
+tube('Sas · câble en gaine scellée',[(cx,1.003,cz),(cx,.921,cz),(cx,.841,cz+.104),(cx,.841,cz+.306)],.022,rubber,8)
 for z in [89.6,94.39]:lamp(43,2.98,z,amber)
 for j in range(13):
  box('Caillebotis affleurant du seuil',40+(j-6)*.07,.006,92,.039,.017,2.92,steel,.004)
@@ -140,8 +176,20 @@ for x in [13.3,17.05,22.72,26.35,30.05,33.71,37.40]:
 for z,y,r,m in [(93.49,2.63,.081,rust),(93.22,2.81,.062,fer),(90.29,2.78,.057,rust)]:
  tube('Réseau posé',[(12.6,y,z),(38.55,y,z),(39.09,y-.38,z),(39.47,y-.38,z)],r,m)
 for x in [16.4,23.44,31.0,35.88]:
- box('Armoire à trappes du couloir',x,.55,93.69,.67,1.01,.26,fer,.037)
- for y in [.36,.49,.62]:box('Fente de ventilation',x,y,93.535,.32,.023,.024,steel,.006)
+ z=93.69
+ box('Armoire · coffret plié sur patins',x,.56,z,.674,.991,.255,enamel,.024)
+ box('Armoire · cadre encastré du vantail',x,.566,z-.127,.619,.911,.037,latch,.009)
+ box('Armoire · porte sur joint',x,.566,z-.150,.562,.840,.026,enamel,.006)
+ box('Armoire · bande de ventilation en retrait',x,.416,z-.164,.379,.271,.013,rubber,.007)
+ for y in [.321,.366,.411,.456,.501]:
+  box('Armoire · lamelle inclinée',x,y,z-.171,.335,.014,.032,latch,.004)
+ for y in [.316,.835]:
+  bar('Armoire · charnière double', (x-.261,y-.044,z-.174),(x-.261,y+.045,z-.174),.026,latch,10)
+  bar('Armoire · axe de charnière',(x-.261,y+.042,z-.175),(x-.261,y+.061,z-.175),.014,rubber,8)
+ tube('Armoire · poignée tirée',[(x+.168,.639,z-.165),(x+.168,.651,z-.209),(x+.168,.796,z-.209),(x+.168,.806,z-.165)],.018,latch,8)
+ bar('Armoire · verrou rond',(x+.173,.585,z-.164),(x+.173,.585,z-.181),.024,latch,9)
+ for dx in [-.205,.205]:
+  box('Armoire · pied de scellement',x+dx,.033,z,.103,.057,.237,latch,.010)
 for xx in [18.47,21.53]:
  box('Dormant réutilisé de la clinique',xx,1.29,90,.105,2.55,.29,steel,.016)
  box('Pare-chocs sanitaire',xx,.29,90.13,.14,.08,.28,plast,.016)

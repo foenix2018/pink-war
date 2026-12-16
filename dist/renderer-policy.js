@@ -31,7 +31,7 @@ export function graphicsProfile(environment={},quality='auto',forceWebGL=false){
   const detailPixels=phone?720000:tablet?1120000:mac?1550000:compatible?1600000:3200000;
   const tabletPixels=({performance:450000,low:510000,auto:610000,balanced:800000})[quality]??1150000;
   return {quality,ios,mac,phone,tablet,headset,compatible,economy,adaptive,detailAdaptive,
-    frameTargetMs:phone?26:economy?25:24,frameRecoveryMs:phone?21:19,frameRecoveryWindows:6,
+    frameTargetMs:phone?24:tablet?21.5:macEconomy?25:19.5,frameRecoveryMs:phone?18.5:tablet?17.8:macEconomy?19:17.2,frameRecoveryWindows:6,
     frameMinimumScale:detailAdaptive?(phone?.71:.70):undefined,
     preserveFrameEffects:detailAdaptive||['auto','balanced'].includes(quality),
     gradeSceneSamples:detailAdaptive&&(ios||tablet||mac||compatible)?2:undefined,

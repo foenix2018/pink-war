@@ -50,11 +50,7 @@ export function finishAnnexMaterials(T,building){
  }
  let seed=298;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const linoleum=texture((x,y)=>annexLinoleumPixel(x,y,n));
- const linen=texture((x,y)=>{
-   const fold=.89+.067*Math.sin(x*.128)+.039*Math.cos(y*.163+x*.024);
-   const weave=10*Math.cos(x*Math.PI)+9*Math.cos(y*Math.PI)+16*(rand()-.5);
-   const t=fold*210+weave;return [t,t-6,t-9];
- });
+ const linen=texture((x,y)=>annexLinenPixel(x,y,n));
  const enamel=texture((x,y)=>{
    const w=Math.sin(x*.032+y*.041)*Math.sin(y*.066-x*.029);
    const t=183+18*w+30*(rand()-.5)-(x%43<2&&y%38<6?48:0);
@@ -80,4 +76,15 @@ export function annexLinoleumPixel(x,y,n=192){
  const seam=Math.min(x0,n-x0);
  const shade=118+4.5*Math.sin(5*u+3*v)+3.3*Math.cos(8*v-7*u)+2.4*Math.cos(11*u+16*v)+noise(x0,y0)*10-(seam===0?8:seam===1?3:0);
  return [shade,shade+7,shade+10];
+}
+
+
+// Long directional threads and low-contrast tone variations. The textile
+// forms are supplied by the mesh; the map must not draw a second checkerboard.
+export function annexLinenPixel(x,y,n=192){
+ const wrap=i=>(i%n+n)%n,u=wrap(x)*Math.PI*2/n,v=wrap(y)*Math.PI*2/n;
+ const fiber=2.3*Math.sin(53*u+1.4*Math.cos(2*v)+.31*Math.sin(3*u+5*v))+1.1*Math.cos(71*u+5*v);
+ const depth=200+2.8*Math.sin(3*u+2*v)+2.5*Math.cos(7*v-5*u)+1.4*Math.sin(21*u+15*v);
+ const tone=depth+fiber;
+ return [tone,tone-2,tone-4];
 }

@@ -1,14 +1,14 @@
 import {m01LoadDeadline,preloadM01Route} from './m01bis-preload.js';
 
 export const M02_SCENERY=Object.freeze({
- arrival:['Arrivée et dispensaire','arrivee-bas-niveaux.glb?v=dispensaire-1'],
- radio:['Poste radio','poste-radio.glb?v=berceau-radio-1'],
- market:['Marché couvert','marche-couvert.glb?v=mecanique-1'],
- street:['Rue et poste de soins','rue-et-poste-de-soins.glb?v=transit-1'],
- transit:['Passerelles','passerelles-et-transit.glb?v=tour-1'],
- tower:['Tour du Transit','tour-du-transit.glb?v=quai-1'],
- vault:['Coffre de données','coffre-de-donnees.glb?v=coffre-1'],
- dock:['Quai du Directoire','quai-du-directoire.glb?v=quai-1']
+ arrival:['Arrivée et dispensaire','arrivee-bas-niveaux.glb?v=sas-hd-1'],
+ radio:['Poste radio','poste-radio.glb?v=poste-hd-1'],
+ market:['Marché couvert','marche-couvert.glb?v=etals-hd-1'],
+ street:['Rue et poste de soins','rue-et-poste-de-soins.glb?v=soins-hd-1-helix-hd-1'],
+ transit:['Passerelles','passerelles-et-transit.glb?v=tour-1-pied-hd-1-tablier-hd-1-sas-lateral-1'],
+ tower:['Tour du Transit','tour-du-transit.glb?v=quai-1-parvis-hd-1'],
+ vault:['Coffre de données','coffre-de-donnees.glb?v=coffre-1-coffre-hd-1'],
+ dock:['Quai du Directoire','quai-du-directoire.glb?v=quai-1-quai-hd-1']
 });
 export function m02Scene(loader,id,options={}){
  const [label,file]=M02_SCENERY[id];

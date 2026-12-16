@@ -27,6 +27,11 @@ earth=material('Périmètre · roche grise compactée',(.12,.14,.146),.96)
 moss=material('Périmètre · traces de mousse humide',(.124,.161,.117),.94)
 tar=material('Périmètre · asphalte et gravier d’accotement',(.056,.067,.071),.91)
 niches=material('Périmètre · intérieur des drains',(.021,.032,.033),.9)
+north_strip=material('Portail / nuance de dalle',(.27,.29,.315),.84)
+blue_cabinet=material('Portail / ardoise du coffret',(.16,.216,.247),.59,.48)
+lamp_shell=material('Portail / acier des luminaires',(.139,.176,.202),.48,.61)
+lamp_lens=material('Portail / nuance de lentille',(.77,.855,.94),.34)
+status_lens=material('Portail / nuance de balise',(.88,.52,.138),.39)
 all_verts=[]
 
 def part(tile,mat,verts,faces):
@@ -124,6 +129,88 @@ prism(tile,base,north,(left,right),8.12,8.55,8.6,25.8,8.6,25.8)
 for x0,x1 in ((left-.50,left),(right,right+.50)):
     prism(tile,base,north,(x0,x1),0,8.23,9.75,26.06,9.75,26.06)
 prism(tile,niches,north,(left-.50,right+.50),-.08,8.53,26.1,26.43,26.1,26.43)
+# Portal fitout. Measurements and validation rays for all three tracks are unchanged.
+asset='Nord.Portail'
+xyz=lambda u,v,h:(u,v,h)
+def fixed(n,m,x,y,z,w,d,h):
+    prism(asset,m,xyz,(x-w/2,x+w/2),z-h/2,z+h/2,y-d/2,y+d/2,y-d/2,y+d/2)
+def portal_soffit(x):
+    return arch_base+rise*math.sqrt(max(0,1-(2*(x-left)/span-1)**2))
+
+# 01 · Correctly aligned stone ribs on the face; keep the lowest edge above the portal.
+for j in range(17):
+    xa=left+span*j/17+.020;xb=left+span*(j+1)/17-.020
+    a,b=portal_soffit(xa)+.308,portal_soffit(xb)+.308
+    pts=[(x,y,h) for y in (225.709,225.917) for x,h in [(xa,a),(xb,b),(xb,b+.212),(xa,a+.212)]]
+    part(asset,cap,pts,FACES)
+# 02 · Distinct concrete strips on the outer edges of the train envelope.
+for x,w in [(-14.117,1.52),(7.204,1.33)]:
+    fixed('accotement',north_strip,x,227.87,.071,w,19.86,.125)
+    for i in range(10):
+        y=218.05+i*1.94
+        fixed('joints d’accotement',base,x,y,.135,w-.034,.023,.010)
+    for xx in (x-w*.44,x+w*.44):
+        fixed('chanfrein de rive',cap,xx,227.86,.133,.035,19.61,.011)
+# 03 · Shaped toe plate on both existing wing cheeks, seated to the concrete.
+for x in (-15.10,8.35):
+    direction=1 if x<0 else -1
+    fixed('patin de piédroit',base,x+direction*.109,225.71,.258,.220,.669,.508)
+    fixed('parement de piédroit',cap,x+direction*.104,225.716,2.52,.194,.215,4.995)
+    fixed('plaque de protection du piédroit',steel,x+direction*.135,225.574,.832,.266,.122,1.25)
+    for xx in (x+direction*.056,x+direction*.212):
+        for zz in (.325,1.253):
+            fixed('fixation du piédroit',drain,xx,225.502,zz,.059,.028,.060)
+# 04 · Drainage trench beyond the traversable shoulders and dropped outlet into it.
+for x in (-14.765,7.823):
+    fixed('caniveau',niches,x,224.57,.14,.208,5.32,.014)
+    for j in range(33):fixed('barre de grille',drain,x,222.03+j*.156,.149,.190,.034,.016)
+    fixed('sortie de descente',base,x,226.635,.232,.207,.42,.252)
+# 05 · Two supported, ventilated cabinets off the rails, not generic cubes on the track.
+for x,y in [(-15.53,223.60),(8.88,224.48)]:
+    fixed('pied du coffret',base,x,y,.133,.799,.764,.239)
+    fixed('corps du coffret',blue_cabinet,x,y,.928,.623,.578,1.35)
+    fixed('porte rapportée du coffret',drain,x,y-.306,.938,.558,.062,1.214)
+    fixed('grille de fond du coffret',niches,x,y-.343,.539,.460,.019,.426)
+    for j in range(7):
+        fixed('ailette du coffret',lamp_shell,x,y-.361,.379+j*.052,.425,.033,.024)
+    fixed('poignée du coffret',steel,x+.196,y-.341,1.084,.048,.069,.175)
+    for z in (.57,1.406):
+        fixed('charnière',lamp_shell,x-.291,y-.337,z,.090,.079,.139)
+    fixed('voyant ambre du coffret',status_lens,x-.143,y-.350,1.351,.106,.039,.061)
+    fixed('bande de couverture du coffret',drain,x,y,1.605,.705,.651,.058)
+# 06 · Protected wall lights, real housings and glass covers, both behind the portal facade.
+for x,y,side in [(-14.86,227.26,1),(8.12,228.70,-1),(-14.84,235.42,1),(8.14,238.03,-1),(-14.84,244.50,1),(8.14,244.50,-1)]:
+    fixed('platine d’éclairage',lamp_shell,x,y,3.98,.202,.377,.250)
+    fixed('console d’éclairage',drain,x+side*.183,y,3.904,.350,.121,.092)
+    fixed('coque de luminaire',lamp_shell,x+side*.35,y,3.873,.391,.582,.167)
+    fixed('lentille opaline',lamp_lens,x+side*.35,y,3.767,.314,.529,.042)
+    for dy in (-.185,.185):
+        fixed('patte de cage du luminaire',steel,x+side*.35,y+dy,3.734,.365,.036,.027)
+# 07 · Edge protection and replaceable guards outside all rail clearance rays.
+for x in (-14.80,7.92):
+    for y in (217.97,220.38,222.77,225.05):
+        fixed('platine de borne',steel,x,y,.176,.265,.271,.098)
+        fixed('borne de service',lamp_shell,x,y,.426,.146,.154,.507)
+        fixed('manchon ambre',status_lens,x,y,.563,.152,.162,.062)
+# 08 · Route trays sit on anchored saddles, with visible joints at bends.
+for x in (-14.92,8.20):
+    inward=1 if x<0 else -1
+    fixed('goulotte de liaison',steel,x+inward*.042,231.50,2.353,.113,10.43,.107)
+    for y in (226.59,228.12,229.74,231.13,232.88,234.71,236.34):
+        fixed('bride de goulotte',drain,x+inward*.070,y,2.353,.132,.096,.151)
+    fixed('terminaison de goulotte',blue_cabinet,x+inward*.08,236.79,2.353,.202,.327,.265)
+# 09 · Position markers mounted to the cheeks and visible with the cab at night.
+for x in (-15.37,8.63):
+    fixed('socle de balise',base,x,225.10,.109,.339,.321,.20)
+    fixed('tige de balise',steel,x,225.10,.866,.095,.102,1.51)
+    fixed('boîtier de balise',lamp_shell,x,225.10,1.597,.205,.211,.262)
+    fixed('capot de balise',drain,x,225.086,1.756,.241,.287,.062)
+    fixed('repère de voie ambre',status_lens,x,224.97,1.606,.137,.049,.097)
+# 10 · A short stock of spare fastenings and carriers, bolted under the east apron.
+for i,y in enumerate((220.31,220.84,221.37)):
+    fixed('support d’outillage',steel,9.33,y,.269,.658,.337,.457)
+    fixed('boîte d’entretien nervurée',blue_cabinet,9.33,y,.527,.61,.345,.142)
+    for z in (.477,.563):fixed('nervure d’outillage',drain,9.018,y,z,.037,.327,.026)
 # Piers hide the bevel junction where two inclined walls meet.
 for x0,x1 in ((-53.55,-52.85),(55.85,56.55)):
     for y0,y1 in ((-19.31,-18.95),(225.95,226.50)):
@@ -134,12 +221,19 @@ for x0,x1 in ((-53.55,-52.85),(55.85,56.55)):
 
 groups={}
 for (tile,mat),(verts,faces) in buckets.items():
-    category='métal' if mat in (steel,drain) else 'minéral'
+    category=('piste' if mat==north_strip else 'luminaire' if mat==lamp_lens else 'ambre' if mat==status_lens else 'métal' if mat in (steel,drain,blue_cabinet,lamp_shell) else 'minéral')
     v,f,colors=groups.setdefault((tile,category),([],[],[]))
     off=len(v);v.extend(verts);f.extend([[i+off for i in face] for face in faces])
     colors.extend([tuple(mat.diffuse_color)]*len(verts))
 family={'métal':material('Périmètre · acier et zinc', (1,1,1),.45,.54),
-        'minéral':material('Périmètre · béton et pierre', (1,1,1),.80,.025)}
+        'minéral':material('Périmètre · béton et pierre', (1,1,1),.80,.025),
+        'piste':material('Portail / dalle de service grise',(1,1,1),.84),
+        'luminaire':material('Portail / lentille diffuse',(1,1,1),.40),
+        'ambre':material('Portail / balise ambre',(1,1,1),.39)}
+family['luminaire'].node_tree.nodes.get('Principled BSDF').inputs['Emission Color'].default_value=(.71,.85,1,1)
+family['luminaire'].node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value=1.45
+family['ambre'].node_tree.nodes.get('Principled BSDF').inputs['Emission Color'].default_value=(1,.54,.16,1)
+family['ambre'].node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value=.68
 for m in family.values():
     node=m.node_tree.nodes.new('ShaderNodeVertexColor');node.layer_name='Revêtement'
     m.node_tree.links.new(node.outputs['Color'],m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])

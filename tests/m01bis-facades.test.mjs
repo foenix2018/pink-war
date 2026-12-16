@@ -37,7 +37,7 @@ test('real glazing lies behind the rescue street facade and the dispatch has its
  assert.ok(street.children.some(n=>n.name.startsWith('Quartier04_Porte_D')));
 });
 test('viaduct storefronts have recesses, closed doors and separate grounded architectural masses',async()=>{
- const bridge=await mesh('carrefour-viaduc',790000);
+ const bridge=await mesh('carrefour-viaduc',880000);
  const pane=ray(bridge,[59.89,4.0,-96.89],[0,0,-1])[0];
  const pier=ray(bridge,[61.03,4.0,-96.89],[0,0,-1])[0];
  assert.ok(pane&&pier&&pane.distance-pier.distance>.15,[pane?.distance,pier?.distance]);

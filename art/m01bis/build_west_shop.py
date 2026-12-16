@@ -200,27 +200,49 @@ for z in [-68.42,-71.18,-73.9]:
    else:
     box('Carton plié et étiqueté',xx,y+.172,zz,.21,.21,.26,tan,.024)
     box('Reste d’adhésif sur carton',xx+.106,y+.162,zz,.01,.133,.067,paper,.003)
-# Vitrine froide de boissons hors tension, profondeur visible grâce aux clayettes.
-for x in [23.35,24.61]:
+# Cabinet from the old market, transparent doors and cold equipment still out of service.
+shop_metal=mat('Boutique · inox satiné',(.24,.30,.31),.35,.76)
+shop_plastic=mat('Boutique · polymère graphite',(.062,.080,.081),.58,.12)
+shop_glass=mat('Boutique · verre transparent réfléchissant',(.66,.75,.73),.15,.095)
+shop_glass.surface_render_method='BLENDED'
+shop_glass.diffuse_color=(.66,.75,.73,.19)
+shop_glass.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.19
+for side,x in enumerate([23.35,24.61]):
  for dx in [-.55,.55]:
   box('Glacière · joue en acier profilé',x+dx,1.17,-74.220,.11,2.28,.97,metal,.028)
  for y in [.22,2.28]:
   box('Glacière · capot embouti',x,y,-74.180,1.19,.25,.96,coat,.037)
- box('Glacière · tôle de fond nervurée',x,1.23,-74.610,1.07,1.86,.066,metal,.02)
- for y in [.62,1.04,1.43,1.83]:
-  box('Glacière · clayette amovible',x,y,-74.210,1.05,.058,.69,steel,.007)
-  for i in range(3):
-   xx=x+(i-1)*.30
-   bar('Glacière · bouteille vide',(xx,y+.03,-74.320),(xx,y+.22,-74.320),.055,iodine,10)
-   bar('Glacière · bouchon',(xx,y+.217,-74.320),(xx,y+.26,-74.320),.031,pale,8)
- box('Glacière · vitrage sale',x,1.24,-73.690,.98,1.93,.031,glass0)
- for dx in [-.425,.425]:
-  box('Glacière · cadre de vitre',x+dx,1.24,-73.664,.066,1.96,.053,steel,.008)
- bar('Glacière · poignée affleurante',(x+.31,.88,-73.620),(x+.31,1.36,-73.620),.034,steel)
- for dx,y in [(-.32,1.66),(.19,.89),(.26,1.11)]:
-  bar('Glacière · rayure dans le verre',(x+dx,y,-73.659),(x+dx+.14,y-.18,-73.659),.003,pale,5)
- for dx in [-.405,.405]:
-  box('Glacière · joint d’étanchéité encastré',x+dx,1.24,-73.662,.040,1.86,.014,black,.003)
+ box('Glacière · tôle de fond nervurée',x,1.23,-74.610,1.07,1.86,.066,shop_plastic,.02)
+ for i in range(7):
+  box('Glacière · fente de ventilation en retrait',x-.404+i*.135,.203,-73.695,.079,.062,.015,shop_plastic,.004)
+ for j,y in enumerate([.62,1.04,1.43,1.83]):
+  box('Glacière · clayette amovible',x,y,-74.210,1.05,.045,.69,steel,.007)
+  box('Glacière · rebord de retenue',x,y+.042,-73.875,.997,.071,.032,shop_metal,.006)
+  for i in range(4):
+   if (i+j+side*2)%5==0:continue
+   xx=x+(i-1.5)*.212;zz=-74.247-(.115 if (j+i)%3==0 else .015)
+   h=.180+.04*((i+side+j)%3);r=.047+.006*((j+i)%2)
+   if (i+side)%3==0:
+    bar('Glacière · canette',(xx,y+.024,zz),(xx,y+.024+h,zz),r,iodine if j%2 else coat,9)
+    for yy in (y+.029,y+.024+h):
+     bar('Glacière · bague de sertissage',(xx,yy,zz),(xx,yy+.010,zz),r+.004,shop_metal,10)
+   else:
+    bar('Glacière · corps de bouteille',(xx,y+.024,zz),(xx,y+.024+h*.69,zz),r,iodine if j%2 else glassGrey,10)
+    bar('Glacière · épaule arrondie',(xx,y+.024+h*.63,zz),(xx,y+.024+h*.81,zz),r*.78,iodine,10)
+    bar('Glacière · goulot',(xx,y+.024+h*.77,zz),(xx,y+.024+h*.99,zz),r*.47,pale,9)
+    bar('Glacière · banderole papier',(xx,y+.064,zz),(xx,y+.11,zz),r+.002,paper if i%2 else coat,10)
+ # One pane, not two overlapping alpha layers. Reflection comes from the authored material.
+ obj('Glacière · vitre unique', [v(x-.446, .298,-73.671),v(x+.446,.298,-73.671),v(x+.446,2.198,-73.671),v(x-.446,2.198,-73.671)],
+     [(0,1,2,3)],shop_glass)
+ for dx in [-.459,.459]:
+  box('Glacière · montant en inox',x+dx,1.24,-73.662,.074,1.98,.058,shop_metal,.007)
+  box('Glacière · joint de vitrage',x+dx*.92,1.24,-73.652,.026,1.92,.018,black,.003)
+ for y in [.30,2.18]:
+  box('Glacière · traverse du cadre',x,y,-73.658,.981,.076,.064,shop_metal,.008)
+ for y in [.97,1.34]:
+  box('Glacière · patte de poignée',x+.317,y,-73.608,.065,.060,.094,shop_metal,.010)
+ bar('Glacière · âme de poignée',(x+.317,.95,-73.556),(x+.317,1.36,-73.556),.021,shop_metal,10)
+ bar('Glacière · poignée caoutchouc',(x+.317,1.01,-73.556),(x+.317,1.30,-73.556),.022,shop_plastic,10)
 # Counter left foreground: worn enamel, POS on a tilting stand, warm emergency lamp.
 def case(x,z,w,d,h):
  box('Coffre · châssis chanfreiné',x,h*.47,z,w,h*.91,d,metal,.046)
@@ -238,11 +260,38 @@ box('Comptoir · socle de protection latéral',x,.49,z+.489,2.26,.28,.047,coat,.
 box('Comptoir · plateau zinc bordé',x,1.09,z,2.59,.138,1.03,steel,.055)
 box('Comptoir · panneau de bord usé',x,1.09,z+.536,2.43,.068,.074,pale,.019)
 drape('Toile de protection du comptoir',25.26,1.176,-72.16,1.10,.68,.78,banner,True)
-box('Caisse · tiroir et index de pièces',24.26,1.198,-72.27,.55,.09,.43,metal,.027)
-box('Caisse · embase pivotante',24.26,1.277,-72.27,.168,.132,.179,metal,.020)
-pts=[v(a,b,c) for a,b,c in [(24.03,1.32,-72.23),(24.49,1.32,-72.23),(24.49,1.66,-72.47),(24.03,1.66,-72.47),(24.03,1.31,-72.30),(24.49,1.31,-72.30),(24.49,1.62,-72.54),(24.03,1.62,-72.54)]]
-obj('Caisse · capot du terminal incliné',pts,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],metal)
-obj('Caisse · dalle de verre incrustée',[v(a,b,c) for a,b,c in [(24.062,1.354,-72.249),(24.459,1.354,-72.249),(24.459,1.626,-72.441),(24.062,1.626,-72.441)]],[(0,1,2,3),(3,2,1,0)],dust)
+shop_screen=mat('Boutique · écran fumé',(.035,.076,.085),.24,.15)
+shop_ink=mat('Boutique · veille résiduelle',(.11,.38,.35),.59,0,.59)
+px,pz=24.26,-72.27
+box('Caisse · fond du tiroir',px,1.202,pz,.556,.091,.426,shop_plastic,.015)
+for dx in [-.21,.21]:
+ for dz in [-.145,.145]:box('Caisse · pied souple',px+dx,1.163,pz+dz,.056,.018,.054,black,.006)
+box('Caisse · panneau en retrait',px,1.200,pz+.214,.511,.061,.019,shop_metal,.006)
+box('Caisse · prise en creux',px,1.196,pz+.229,.193,.026,.008,black,.003)
+bar('Caisse · cylindre de serrure',(px+.172,1.201,pz+.224),(px+.172,1.201,pz+.242),.014,shop_plastic,10)
+box('Caisse · platine pivotante',px,1.260,pz,.225,.037,.239,shop_metal,.011)
+bar('Caisse · fût de l’embase',(px,1.265,pz),(px,1.455,pz-.091),.049,shop_plastic,10)
+bar('Caisse · axe de bascule',(px-.081,1.436,pz-.09),(px+.081,1.436,pz-.09),.025,shop_metal,12)
+# Merchandise side faces the customer; the head tilts above its stand rather than floating.
+def panel(name,left,right,bottom,top,offset,matr):
+ def p2(x,t):return v(x,1.333+t*.313,-72.220-t*.217+offset)
+ points=[p2(left,bottom),p2(right,bottom),p2(right,top),p2(left,top)]
+ return obj(name,points,[(0,1,2,3)],matr)
+rect=[(px-.236,1.333,-72.225),(px+.236,1.333,-72.225),(px+.236,1.646,-72.442),(px-.236,1.646,-72.442)]
+pts=[v(a,b,c+shift) for shift in (-.052,0) for a,b,c in rect]
+obj('Caisse · tête écran et châssis',pts,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],shop_plastic)
+panel('Caisse · pourtour satiné',px-.217,px+.217,.04,.96,.002,shop_metal)
+panel('Caisse · joint en retrait',px-.194,px+.194,.115,.906,.004,black)
+panel('Caisse · surface du verre',px-.182,px+.182,.146,.871,.007,shop_screen)
+panel('Caisse · ligne d’en-tête',px-.161,px+.163,.773,.801,.010,shop_ink)
+# Sparse terminal/receipt graphic at low intensity, without generic glowing blocks.
+for i in range(5):
+ y=.66-i*.090
+ panel('Caisse · ligne de ticket',px-.154,px+.064+(i%3)*.016,y,y+.013,.010,shop_ink)
+ panel('Caisse · total aligné',px+.104,px+.151,y,y+.013,.010,shop_ink)
+for i in range(4):
+ panel('Caisse · sérigraphie de bouton',px+.064+i*.028,px+.073+i*.028,.081,.099,.011,shop_plastic)
+cable('Caisse · alimentation reliée à l’embase',[(px-.127,1.399,-72.396),(px-.158,1.207,-72.469),(px-.31,1.170,-72.514),(px-.35,1.170,-72.624),(px-.35,.996,-72.685)],.010,black)
 for i in range(3):
  box('Comptoir · papiers gondolés',24.4+i*.22,1.168+i*.001,-71.933-i*.008,.30,.009,.21,paper,.004)
 # A roll-fed ticket printer feeding a curved paper slip beside the till.
@@ -252,8 +301,13 @@ vs=[v(px+dx,y,pz+dz) for dx in (-.142,.142) for dz,y in section]
 obj('Imprimante de caisse · coque moulée',vs,[(0,1,2,3,4,5),(11,10,9,8,7,6)]+[(k,(k+1)%6,6+(k+1)%6,6+k) for k in range(6)],metal)
 bar('Imprimante · rouleau presseur',(px-.113,1.337,pz+.116),(px+.113,1.337,pz+.116),.020,black,10)
 strip=[(.12,1.345),(.19,1.369),(.23,1.33),(.21,1.25),(.25,1.185)]
-vs=[v(px+dx,y,pz+dz) for dx in (-.089,.089) for dz,y in strip]
-obj('Ticket enroulé sur le bord de caisse',vs,[(k,5+k,6+k,k+1) for k in range(4)],paper)
+vs=[v(px+dx,y,pz+dz) for dx in (-.072,.072) for dz,y in strip]
+faces=[(k,5+k,6+k,k+1) for k in range(4)]
+obj('Ticket enroulé sur le bord de caisse',vs,faces+[tuple(reversed(f)) for f in faces],paper)
+for dx in [-.119,.119]:
+ box('Imprimante · embout de vis',px+dx,1.262,pz+.142,.021,.021,.007,shop_metal,.004)
+box('Imprimante · fente du massicot',px,1.327,pz+.132,.241,.015,.006,black,.002)
+bar('Imprimante · rebord du massicot',(px-.116,1.319,pz+.144),(px+.116,1.319,pz+.144),.007,shop_metal,8)
 x,z=25.86,-72.32
 bar('Lampe de réserve · socle',(x,1.16,z),(x,1.213,z),.115,metal,12)
 bar('Lampe de réserve · corps de verre épais',(x,1.22,z),(x,1.46,z),.066,amber,12)

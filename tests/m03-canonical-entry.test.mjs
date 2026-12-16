@@ -30,3 +30,11 @@ test('the numbered chapter uses exactly the active reconstruction boot and uncha
  const n19=at('dist/niveau19bis.html');
  assert.match(n19,/location\.replace\('\.\/niveau19\.html'\+location\.search\+location\.hash\)/);
 });
+test('the chapter four handoff is available in the visible mission debrief',()=>{
+ const js=at('dist/niveau3.js'),html=at('dist/niveau3.html');
+ assert.match(js,/const refuge=addHideoutDebrief.*level:3/);
+ assert.match(js,/actions=refuge\?\.closest\('\.pw-debrief-actions'\)/);
+ assert.match(js,/next\.href=nextURL;next\.textContent='Continuer au niveau 4/);
+ assert.match(js,/actions\.prepend\(next\)/);
+ assert.match(html,/data-debrief-next\]\{grid-column:1\/-1/);
+});

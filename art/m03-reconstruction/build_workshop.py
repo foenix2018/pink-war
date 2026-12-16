@@ -163,11 +163,20 @@ def build_workshop(S,y0,box,bar,mat,lamp,typeface):
         b('Établi · tablier',x,y,.90,2.62,.75,.22,black,.025)
         for dx in (-1.20,1.20):
             for dy in (-.30,.30):b('Établi · pied',x+dx,y+dy,.55,.084,.085,.89,steel,.014)
-        b('Panneau d’outillage',x,y-.45,1.67,2.70,.105,1.11,steel,.016)
+        # Step the panel ahead of the column flanges. The rear brackets
+        # extend to the wall; supports and fasteners stay behind the face.
+        panel_y=y-.29
+        for dx in (-.81,.81):
+            for h in (1.36,2.03):
+                b('Panneau · entretoise murale',x+dx,y-.641,h,.086,.626,.071,roof,.008)
+        b('Panneau d’outillage',x,panel_y,1.67,2.70,.105,1.11,steel,.016)
+        for dx in (-1.285,1.285):
+            for h in (1.17,2.169):
+                cylinder('Panneau · vis noyée',(x+dx,panel_y+.052,h),(x+dx,panel_y+.061,h),.012,alu,6)
         for j in range(5):
             xx=x-1.10+j*.36;h=1.85-(j%2)*.28
-            rod('Panneau · clé suspendue',(xx,y-.374,h),(xx+.07,y-.374,h-.24),.036,alu)
-            tube('Panneau · tête de clé',[(xx+.045,y-.37,h-.24),(xx+.09,y-.37,h-.27),(xx+.14,y-.37,h-.225)],.019,alu)
+            rod('Panneau · clé suspendue',(xx,panel_y+.076,h),(xx+.07,panel_y+.076,h-.24),.036,alu)
+            tube('Panneau · tête de clé',[(xx+.045,panel_y+.08,h-.24),(xx+.09,panel_y+.08,h-.27),(xx+.14,panel_y+.08,h-.225)],.019,alu)
         for dx in (-.88,.75):
             b('Servante · caisse rouge',x+dx,y+.20,.53,.67,.60,.84,red,.042)
             for z in (.38,.52,.65,.78):
@@ -213,4 +222,11 @@ def validate_workshop(S,y0):
             assert not hit, (p,q,o.name)
     verin=next(o for o in S.objects if o.get('objectif')=='verin')
     assert len(verin.children)==9
+    panels=[o for o in S.objects if o.name.startswith('Panneau d’outillage')]
+    flanges=[o for o in S.objects
+             if o.name.startswith('Poteau de charpente · aile') and o.location.y<y0]
+    assert len(panels)==3 and len(flanges)==8
+    back=lambda o: min((o.matrix_world@Vector(v)).y for v in o.bound_box)
+    front=lambda o: max((o.matrix_world@Vector(v)).y for v in o.bound_box)
+    assert min(map(back,panels)) - max(map(front,flanges)) >= .045, 'Panneau et poteau se chevauchent'
     print('ATELIER : 8 rayons libres, terminal et vérin abordables, corps du vérin isolé.',flush=True)

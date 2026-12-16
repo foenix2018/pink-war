@@ -1,7 +1,7 @@
 import {createNanoReloadBeam} from './nano-reload-beam.js';
 import {segmentBox} from './game-logic.js';
 import {createCompanionModel} from './companion-model.js';
-import {COMPANION_SHOT,companionNeedsProtection,companionThreat,companionClear,companionHover,replayCompanionHover,safeCompanionHover,fireCompanionShot} from './companion-escort.js?v=replay-pair-1';
+import {COMPANION_SHOT,companionNeedsProtection,companionThreat,companionClear,companionHover,replayCompanionHover,campaignCompanionHover,safeCompanionHover,fireCompanionShot} from './companion-escort.js?v=hero-escort-1';
 import {createCompanionTorch} from './companion-torch.js';
 import {createGabCommunication,companionMoodForEvent} from './companion-communication.js';
 
@@ -13,7 +13,7 @@ export function createAICompanion(T,scene,characterId='ghju'){
  const flash=new T.PointLight(color,0,2.2,2);root.add(flash);
  const up=new T.Vector3(0,1,0),target=new T.Vector3(),end=new T.Vector3(),muzzle=new T.Vector3(),direction=new T.Vector3(),forward=new T.Vector3(),q=new T.Quaternion(),face=new T.Matrix4();
  let energy=100,cooldown=0,pulse=0,initialized=false,assists=0,state='Follow',disposed=false,age=0,lastAlert=-100,lastWorry=-100;
- function update(dt,{game,camera,active=true,assistance=true,torchEnabled=true,communicationsEnabled=true,formation=null,tracked=false,reloadGun=null,audioContext=null,sound=true}={}){
+ function update(dt,{game,camera,active=true,assistance=true,torchEnabled=true,communicationsEnabled=true,formation=null,followPlayer=null,placementClear=null,tracked=false,reloadGun=null,audioContext=null,sound=true}={}){
   if(disposed)return;
   const reloading=dt>0&&game?.state==='playing'&&game.player.hp>0&&game.nanoReloading&&reloadGun?.userData.reloadPort;
   root.visible=active||!!reloading;
@@ -21,25 +21,39 @@ export function createAICompanion(T,scene,characterId='ghju'){
   if(!root.visible){flash.intensity=0;torch.update(0,{active:false});communication?.reset();return;}
   dt=Math.min(.05,Math.max(0,dt));if(!dt||game?.state!=='playing')return;
   age+=dt;energy=Math.min(100,energy+dt*4);cooldown=Math.max(0,cooldown-dt);pulse=Math.max(0,pulse-dt*2);
-  const hover=(formation==='replay'?replayCompanionHover:companionHover)(game.player,age,defensive);
+  const player=followPlayer??game.player,yaw=player.yaw||0;
+  if(formation==='campaign'&&camera)camera.getWorldDirection(direction);
+  const hover=formation==='campaign'
+   ?campaignCompanionHover(player,age,defensive,{aspect:camera?.aspect,pitch:camera?direction.y:0})
+   :(formation==='replay'?replayCompanionHover:companionHover)(player,age,defensive);
   if(tracked&&camera){camera.getWorldPosition(direction);for(const axis of ['x','y','z'])hover.point[axis]+=direction[axis]-hover.head[axis];Object.assign(hover.head,{x:direction.x,y:direction.y,z:direction.z});}
   if(reloading&&formation!=='replay'){
-   const yaw=game.player.yaw||0,side=defensive?-.36:.36;
+   const side=defensive?-.36:.36;
    const x=Math.cos(yaw),z=Math.sin(yaw);
    Object.assign(hover.point,{x:hover.head.x+side*x-.90*z,y:hover.head.y+.21,z:hover.head.z-side*z-.90*x});
   }
-  const safe=safeCompanionHover(hover.head,hover.point,game.obstacles,game.player.yaw||0);
+  const allowed=p=>!placementClear||placementClear(p.x,p.z);
+  const {head,point}=hover;
+  const fromHead=u=>({x:head.x+(point.x-head.x)*u,y:head.y+(point.y-head.y)*u,z:head.z+(point.z-head.z)*u});
+  let safe=safeCompanionHover(head,point,game.obstacles,yaw);
+  if(!allowed(safe)){
+   const dx=point.x-head.x,dz=point.z-head.z,lateral=dx*Math.cos(yaw)-dz*Math.sin(yaw);
+   const other={x:point.x-2*lateral*Math.cos(yaw),y:point.y,z:point.z+2*lateral*Math.sin(yaw)};
+   safe=[safeCompanionHover(head,other,game.obstacles,yaw),...([.7,.50,.30].map(u=>safeCompanionHover(head,fromHead(u),game.obstacles,yaw)))].find(allowed)
+    ??{...head,y:head.y+.19};
+  }
   target.set(safe.x,safe.y,safe.z);
   if(!initialized||root.position.distanceTo(target)>5){root.position.copy(target);initialized=true;}
   else{
    const next=root.position.clone().lerp(target,1-Math.exp(-dt*(reloading?12:8)));let fraction=1;
    for(const box of game.obstacles){const hit=segmentBox(root.position,next,{...box,hx:box.hx+.16,hz:box.hz+.16,y:(box.y||0)-.16,height:box.height+.32});if(hit!==null)fraction=Math.min(fraction,Math.max(0,hit-.02));}
-   root.position.lerp(next,fraction);
+   if(!allowed(root.position)||!allowed(next))root.position.copy(target);
+   else root.position.lerp(next,fraction);
    // Reanchor after the player passes a doorway instead of leaving a stuck
    // sphere behind the wall. The new anchor is clear from the player's head.
    if(fraction<.01&&root.position.distanceTo(target)>1.5)root.position.copy(target);
   }
-  const yaw=game.player.yaw||0;forward.set(-Math.sin(yaw),0,-Math.cos(yaw));
+  forward.set(-Math.sin(yaw),0,-Math.cos(yaw));
   if(camera){camera.getWorldDirection(direction);if(tracked){forward.x=direction.x;forward.z=direction.z;}forward.y=T.MathUtils.clamp(direction.y,-.5,.25);}
   const foe=active&&assistance&&companionNeedsProtection(game)?companionThreat(game,root.position):null;
   // Speech is reserved for meaningful warnings and support actions. Gunshots never spam it.

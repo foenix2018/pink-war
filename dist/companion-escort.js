@@ -31,6 +31,19 @@ export function replayCompanionHover(player,time=0,defensive=true){
   point:{x:player.x+lateral*c-ahead*s,y:y+.14+.077*Math.sin(phase),z:player.z-lateral*s-ahead*c}};
 }
 
+// In gameplay the orb follows the hero's own side, far enough forward
+// to stay in shot on a narrow phone screen without blocking the reticle.
+export function campaignCompanionHover(player,time=0,defensive=true,{aspect=1.6,pitch=0}={}){
+ const hover=replayCompanionHover(player,time,defensive),yaw=player.yaw||0,
+  x=hover.point.x-hover.head.x,z=hover.point.z-hover.head.z,c=Math.cos(yaw),s=Math.sin(yaw),
+  lateral=(x*c-z*s)*Math.min(1,Math.max(.45,aspect*.83));
+ const ahead=-(x*s+z*c);
+ hover.point.x=hover.head.x+lateral*c-ahead*s;
+ hover.point.z=hover.head.z-lateral*s-ahead*c;
+ hover.point.y+=Math.min(.62,Math.max(-.57,pitch*ahead*.94));
+ return hover;
+}
+
 export function safeCompanionHover(head,wanted,obstacles=[],yaw=0){
  const inflated=obstacles.map(b=>({...b,hx:b.hx+.18,hz:b.hz+.18,y:(b.y||0)-.18,height:b.height+.36}));
  const safe=p=>companionClear(head,p,inflated);

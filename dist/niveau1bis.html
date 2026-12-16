@@ -32,6 +32,15 @@ dialog h2{color:#ffcbe0;font-size:1.12rem;margin:.4rem 0}dialog p{line-height:1.
 #m01-load-detail,#m01-load-count{margin:.75rem 0;color:#e3dce6}
 #m01-route-progress{width:100%;height:.65rem;accent-color:#ff88b4}
 #m01-load-card a:not([hidden]){display:inline-block;margin:.35rem .5rem .1rem 0;border:1px solid #6d627d;border-radius:5px;padding:.5rem .7rem}
+#m01-ending[hidden],#m01-lift-status[hidden]{display:none}
+#m01-lift-status{position:fixed;z-index:25;left:50%;bottom:max(2rem,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(85vw,21rem);padding:.8rem 1rem;background:#111a27ee;border:1px solid #aa799a;border-radius:.65rem;color:#ffe8f6;text-align:center;pointer-events:none}
+#m01-lift-status progress{display:block;width:100%;margin-top:.4rem;accent-color:#ffa1cb}
+#m01-ending{position:fixed;inset:0;z-index:11000;display:grid;place-items:center;overflow:auto;padding:1rem;background:#090e18de}
+#m01-ending article{width:min(100%,36rem);max-height:calc(100dvh - 2rem);overflow:auto;padding:clamp(1rem,4vw,2rem);border:1px solid #816b8c;border-radius:1rem;background:#131c29;color:#f7edf7}
+#m01-ending article>small{color:#ffa1cb;font-weight:700;letter-spacing:.12em}
+#m01-ending nav{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin-top:1.5rem}
+#m01-ending-next{display:inline-block;background:#fbc2dc;color:#241521;border-radius:.65rem;padding:.8rem 1rem;font-weight:750;text-decoration:none}
+#m01-ending a:focus-visible{outline:2px solid white;outline-offset:3px}
 </style><link rel="stylesheet" href="./mobile-controls-v7.css"><link rel="stylesheet" href="./m01bis-hud.css?v=touch-2"></head>
 <body><section id="m01-route-loading" aria-labelledby="m01-load-title">
  <div id="m01-load-card"><header>PINK WARS · NIVEAU 01</header>
@@ -45,4 +54,10 @@ dialog h2{color:#ffcbe0;font-size:1.12rem;margin:.4rem 0}dialog p{line-height:1.
 <div id="dot"></div><div id="stick" aria-label="Déplacement"><span></span></div><button id="action" hidden>Interagir</button><div id="status" role="status">Nouvelle scène · visite de la station</div><dialog id="journal"></dialog><dialog id="m01-pause-panel" aria-label="Pause"><h2>PAUSE</h2><button id="mission-view" type="button">FPS · Passer en 3P</button><button id="m01-resume" type="button">Reprendre</button> <a href="./index.html">Retour à l’accueil</a></dialog>
 <div id="boss-hud" hidden><span>CERBÈRE-Ω</span><progress id="boss-hp" aria-label="Points de vie de Cerbère" value="2000" max="2000"></progress></div>
 <div id="combat" hidden></div><button id="fire" hidden>Tir</button>
-<script type="module" src="./m01bis-play.js?v=seuils-1-hud06-verriere-diffusion-nanos-garantis-graphismes-1-eclipse-pause-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2"></script></body></html>
+<div id="m01-lift-status" hidden>Descente du monte-charge<progress id="m01-lift-progress" max="1" value="0" aria-label="Progression de la descente"></progress></div>
+<section id="m01-ending" aria-labelledby="m01-ending-title" hidden><article>
+ <small>CHAPITRE 01 TERMINÉ</small><h1 id="m01-ending-title"></h1>
+ <div id="m01-ending-lines"></div><p id="m01-ending-recap"></p>
+ <nav aria-label="Suite de la campagne"><a id="m01-ending-next">Continuer au niveau 2</a><a id="m01-ending-replay">Rejouer le niveau 1</a><a href="./index.html">Retour à l’accueil</a></nav>
+</article></section>
+<script type="module" src="./m01bis-play.js?v=seuils-1-hud06-verriere-diffusion-nanos-garantis-graphismes-1-eclipse-pause-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-sortie-1-objets-hd-1-soins-hd-1-boutique-hd-1-viaduc-hd-3-metal-use-1-serre-hd-2-rejouer-1-couvert-3p3-pause-restart-1-accroupi-fixe-1"></script></body></html>

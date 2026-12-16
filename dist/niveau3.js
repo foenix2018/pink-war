@@ -1,6 +1,6 @@
 import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js?v=1';
 import {shotIntersection} from './world-collision.js';
-import {createPlayerCover} from './player-cover.js?v=aim-2';
+import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 let ordreHumains=null;
@@ -57,16 +57,16 @@ import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,playPortalLaser} from './portal-laser-audio.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
-import {createCampaignReplayCompanions} from './campaign-replay-companions.js?v=replay-pair-1';
+import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
 import {createAmbience} from './ambience.js';
 import {createM03RecordedAudio,m03RecordedMix} from './m03-recorded-audio.js?v=usine-1';
 import {createFireBuffer} from './fire-input.js';
 import {createCompanionSkills} from './companion-skills.js';
 import {createCompanionMenu} from './companion-menu.js';
-import {createPauseMenu} from './fracture-menu.js';
+import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
-import {mountCombatHud} from './combat-hud.js';
+import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {readM03ReconstructionSave,writeM03ReconstructionSave,m03RestartIsAuthorized,completeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
 import {reconstructionTarget} from './m03-reconstruction-layout.js?v=rondes-2';
@@ -80,8 +80,8 @@ const params=new URLSearchParams(location.search);
 const reconstruction=true;
 const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=await Promise.all([
  import('./m03-reconstruction-layout.js?v=rondes-2').then(m=>m.reconstructionOpening),
- import('./m03-reconstruction-art.js?v=fluidite-n3-lune-1'),
- import('./m03-reconstruction-sector.js?v=surface-1')
+ import('./m03-reconstruction-art.js?v=fluidite-n3-lune-1-arrivee-hd-2-sas-1-soins-1-etablis-2-levage-1-seuil-1-expeditions-1-cour-1-modules-1-guerite-1-paliers-1-matieres-2-poste-2-power-2-usine-1-echangeur-2-gare-1-audit-1-abords-1-nord-4'),
+ import('./m03-reconstruction-sector.js?v=surface-1-atelier-2-modules-1-guerite-1-paliers-1-matieres-2-acier-1-goudron-1-poste-2-power-2-usine-1-echangeur-2-gare-1-audit-1-abords-1-nord-4')
 ]);
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
 let inspection=null, loadingCheckpoint=false;
@@ -112,7 +112,7 @@ const heroName=characterId==='lylu'?'LYLU':'GHJU';
 
 const pauseMenu=createPauseMenu({title:'03 — LE CONVOI DES ABSENTS',canOpen:()=>started&&!completed()&&!reading,
  view:{getView:()=>xr?.active?'fps':view,onSelect:next=>changeView(next),canChange:next=>!xr?.active&&(next==='fps'||!!playerRig)},
- onPause:()=>pauseMission(),onResume:()=>unpauseMission(),onVR:()=>xr?.enter(),onHome:async()=>{await xr?.exit();location.assign('./index.html');}});
+ onCheckpoint:retryMissionCheckpoint,onPause:()=>pauseMission(),onResume:()=>unpauseMission(),onVR:()=>xr?.enter(),onHome:async()=>{await xr?.exit();location.assign('./index.html');}});
 pauseMenu.setVisible(false);
 
 // ---------- Sound ----------
@@ -236,7 +236,7 @@ function setupPlayer(){
  camera.add(weapon);weapon.position.set(.19,-.24,-.56);
  attachViewmodelLight(camera,{rim:characterId==='lylu'?0x5fb0ff:0xff6fb8});
  combatEffects=createCampaignCombatEffects(T,scene,characterId,{low:low()});
- companion=createCampaignReplayCompanions(T,scene,characterId);
+ companion=createCampaignPlayerCompanion(T,scene,characterId);
  companionSkills=createCompanionSkills({characterId,mission:3,mode:'campaign'});
  skillMenu=createCompanionMenu({getStatus:()=>companionSkills.snapshot(game),onUse:id=>companionSkills.use(id,{game,...aimRay()}),
   onChange(open){heldFire=false;keys.clear();fireInput.reset();touchControls?.reset();if(open)document.exitPointerLock?.();}});
@@ -285,8 +285,16 @@ function finishMission(){playerCover.show(false);
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Ambulance ${Math.ceil(mission.van.hp)} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
  const showPanel=()=>{startButton.textContent='REJOUER LE NIVEAU 3 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
   $('home').hidden=false;
-  if(reconstruction)$('home').onclick=()=>location.assign(m03NextChapterURL(location.href,{characterId,quality:new URLSearchParams(location.search).get('quality')??activeQuality,renderer:params.get('renderer'),revision:GAME_VERSION}).href);
-  addHideoutDebrief($('panel-text').parentElement,{level:3,characterId,game});};
+  const nextURL=reconstruction?m03NextChapterURL(location.href,{characterId,quality:new URLSearchParams(location.search).get('quality')??activeQuality,renderer:params.get('renderer'),revision:GAME_VERSION}).href:null;
+  if(nextURL)$('home').onclick=()=>location.assign(nextURL);
+  const refuge=addHideoutDebrief($('panel-text').parentElement,{level:3,characterId,game});
+  const actions=refuge?.closest('.pw-debrief-actions');
+  if(nextURL&&actions&&!actions.querySelector('[data-debrief-next]')){
+   const next=document.createElement('a');next.dataset.debriefNext='';
+   next.href=nextURL;next.textContent='Continuer au niveau 4 →';
+   actions.prepend(next);
+  }
+ };
  // In-engine end scene on the quay (the hero and her sphere, their exchange in the transmission panel), once the
  // regulation register has been read and closed. The headset goes straight to the end panel.
  const stage=()=>{
@@ -494,7 +502,7 @@ function gameTick(dt){
   rec04?.update(game,{active,neutralized,ground:(x,z)=>traversal.height(x,z,game.time,site.flightHeight)});
  }
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
- companion?.update(dt,{game,camera,active:false,showReplay:running,partnerSphereVisible:!!art?.partner?.sphereVisible,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});companionSkills?.flushEffects(armorFx);skillMenu?.refresh();
+ companion?.update(dt,{game,camera,active:false,escort:running,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});companionSkills?.flushEffects(armorFx);skillMenu?.refresh();
  ambience?.update(dt,{active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),extras:[rec04?.audioSource()],head:xr?.active?renderer.xr.getCamera(camera).position:null},weather:{rain:.72,cover:L.m03RainCover(game.player.x,game.player.z)?1:0},surface:walkingSurface(game,{ground:m03GroundSurface}),shelter:m03RecordedMix(game.player).shelter});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
@@ -651,9 +659,10 @@ async function boot(){
    return;
   }
   const token=reconstruction?params.get('restart'):null;
-  const restart=m03RestartIsAuthorized(characterId,token);
+  const restart=m03RestartIsAuthorized(characterId,token)||params.get('pause-restart')==='level';
   startMission({restart});snapCamera();art.update(0,0,camera,game.player,{van:mission.van});
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
+  if(params.get('pause-restart')==='level')writeM03ReconstructionSave(characterId,null);
   if(token){
    if(restart)completeM03Restart(characterId,token);
    const clean=new URL(location.href);clean.searchParams.delete('restart');
@@ -676,10 +685,11 @@ function begin(){
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.collapse.restore(mission.done.includes('treuil'),game.time);lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
- if(shade.classList.contains('lost')){shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.collapse.restore(mission.done.includes('treuil'),game.time);lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();return;}
+ if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
  if(completed()){startMission();}
  begin();
 });

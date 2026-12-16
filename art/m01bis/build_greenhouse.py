@@ -78,8 +78,9 @@ glaze.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.21
 rose=mat('Luminaire rose des boutures',(.89,.092,.252),.48,0,2.1)
 cool=mat('Luminaire étanche opalin',(.62,.67,.55),.48,0,.8)
 def p(x,y,z):return (x,y,z)
+slabGrey=mat('Serre · béton gris lavé des dalles',(.16,.18,.183),.77)
 def floor(x,z,w,d):
- box('Dalle continue en béton',x,-.116,z,w,.268,d,pav,.012)
+ box('Dalle continue en béton',x,-.116,z,w,.268,d,slabGrey,.012)
 def arch(x):
  return 5.39+math.sqrt(max(0,1-((x-119.2)/9.0)**2))*4.40
 def quad(name,a,b,c,d,m):
@@ -112,9 +113,12 @@ for n in range(7):
    if i in (0,13):
     y=2.63
     quad('Façade vitrée dans sa feuillure',(x,y,z+.03),(x,y,z2-.03),(x,arch(x),z2-.03),(x,arch(x),z+.03),glaze)
-for z in [-38,-33.5,-29,-24.5,-20]:
- for x in [114.7,117.7,120.8]:
-  box('Dalles de maintenance à joint creux',x,.021,z,2.86,.015,4.35,pav,.008)
+# Slabs keep their original height and recess. End joints stagger from lane to lane.
+for x,edges in [(114.7,[-40.26,-36.95,-32.84,-27.95,-23.48,-17.89]),
+                (117.7,[-40.26,-38.16,-34.53,-29.65,-25.23,-21.05,-17.89]),
+                (120.8,[-40.26,-36.42,-31.74,-28.19,-24.73,-19.94,-17.89])]:
+ for lo,hi in zip(edges,edges[1:]):
+  box('Dalle évasée de maintenance, joint creux',x,.021,(lo+hi)*.5,2.86,.015,hi-lo-.054,slabGrey,.007)
 for x in [117.14,119.60]:
  for j in range(62):
   z=-40+j*.36
@@ -203,13 +207,34 @@ for i in range(43):
  rail('Vigne sur le treillis de la verrière',[(x,y,z),(x+.18,y-.55,z+.18),(x+.41,y-d,z-.14)],.015,greens,5)
  for j in range(5):
   frond(x+.06*j,y-j*d*.205,z,random.uniform(0,math.tau),.34,.075,-.73,random.choice(leaf))
-for x,z in [(125.38,-28.76),(126.82,-17.9)]:
- prism('Vase de récupération d’eau à fond bombé',x,.44,z,1.06,1.06,2.88,frame,24)
- prism('Épaulement soudé',x,3.27,z,1.06,1.06,.39,galv,24,.72)
- prism('Pied de réservoir',x,.03,z,.81,.81,.47,concrete,16)
- for y in [.70,1.85,3.13]:
-  prism('Cerce de réservoir',x,y,z,1.085,1.085,.054,rust,24)
- rail('Retour irrigation',[(x,3.65,z),(x,4.25,z),(x,4.25,z+1.4),(128.1,4.25,z+1.4),(128.1,1.05,z+1.4)],.064,galv,8)
+# Water collection and return on the existing reservoir footprints.
+serviceSteel=mat('Serre · acier inoxydable de service',(.245,.285,.289),.36,.74)
+servicePaint=mat('Serre · émail vert graphite',(.055,.105,.087),.61,.21)
+waterGauge=mat('Serre · jauge bleutée sous optique',(.085,.254,.245),.34,.12,.12)
+for i,(x,z) in enumerate([(125.38,-28.76),(126.82,-17.9)]):
+ prism('Cuve · anneau inférieur de renfort',x,.415,z,1.015,1.015,.082,serviceSteel,24)
+ prism('Cuve · corps soudé et chemisé',x,.469,z,1.041,1.041,2.78,servicePaint,24)
+ prism('Cuve · lèvre de l’épaulement',x,3.23,z,1.056,1.056,.059,serviceSteel,24)
+ prism('Cuve · épaulement supérieur',x,3.285,z,1.041,1.041,.354,servicePaint,24,.72)
+ prism('Cuve · trappe de visite ronde',x,3.640,z,.379,.379,.063,serviceSteel,16)
+ prism('Cuve · pied scellé',x,.027,z,.815,.815,.452,concrete,16)
+ for y in [.72,1.86,3.107]:
+  prism('Cuve · bandeau boulonné',x,y,z,1.059,1.059,.063,serviceSteel,24)
+  for ox,oz in [(-.984,-.316),(-.83,.629)]:
+   bar('Cuve · fixation du bandeau',(x+ox,y+.028,z+oz),(x+ox-.018,y+.028,z+oz),.031,dark,7)
+ # Service manifold faces the aisle without extending beyond the basin footprint.
+ gx,gz=x-.948,z+.265
+ box('Cuve · bride isolante de jauge',gx,1.66,gz,.144,1.141,.135,servicePaint,.015)
+ box('Cuve · montant inox de jauge',gx-.077,1.66,gz,.047,1.081,.109,serviceSteel,.010)
+ box('Cuve · fond gradué',gx-.105,1.69,gz,.013,.891,.081,black,.005)
+ box('Cuve · indicateur de niveau',gx-.113,1.52+i*.104,gz,.013,.51+i*.208,.029,waterGauge,.004)
+ for j in range(9):box('Cuve · trait de jauge',gx-.121,1.276+j*.100,gz+.026,.010,.008,.019,serviceSteel)
+ for yy in [1.093,2.224]:
+  rail('Cuve · raccord fermé de jauge',[(gx,yy,gz),(gx+.114,yy,gz),(gx+.119,yy,z+.124)],.029,serviceSteel,8)
+ rail('Cuve · retour connecté',[(x,3.65,z),(x,4.25,z),(x,4.25,z+1.4),(128.1,4.25,z+1.4),(128.1,1.05,z+1.4)],.064,serviceSteel,8)
+ for y in [1.26,2.32,3.58]:
+  box('Cuve · platine de conduite au mur',128.14,y,z+1.4,.098,.134,.198,servicePaint,.012)
+  bar('Cuve · collier sur le retour',(128.1,y-.042,z+1.4),(128.1,y+.042,z+1.4),.088,serviceSteel,10)
 for x in [111.44,127.6]:
  for i in range(33):
   z=-40+i*.72+random.uniform(-.26,.26);y0=random.uniform(4.95,5.78)
@@ -253,11 +278,28 @@ for j in range(11):
  x=X-2.42+j*.484
  box('Lames de ventilation au-dessus de la porte',x,4.56,D+.015,.39,.39,.134,frame,.027)
  bar('Raidisseur de grille',(x-.15,4.41,D-.09),(x+.15,4.71,D-.09),.030,galv,6)
-box('Caisson de transmission',X-.9,6.5,D+.3,1.36,.63,.89,rust,.08)
-bar('Tambour de câble',(X-.65,6.65,D+.52),(X+.97,6.65,D+.52),.41,galv,20)
-for j in range(14):
- x=X-.62+j*.121
- bar('Gorge hélicoïdale du tambour',(x,6.65,D+.52),(x+.032,6.65,D+.52),.424,frame,20)
+# Visible lifting assembly stays above the gate; it does not change the animation.
+for x in [X-1.76,X+1.68]:
+ box('Treuil · platine sur la poutre',x,6.295,D+.53,.62,.116,.673,serviceSteel,.025)
+ box('Treuil · support trapézoïdal',x,6.487,D+.53,.24,.31,.562,servicePaint,.036)
+ for dx in [-.212,.212]:
+  for dz in [-.238,.238]:
+   bar('Treuil · boulon de platine',(x+dx,6.349,D+.53+dz),(x+dx,6.387,D+.53+dz),.037,serviceSteel,6)
+bar('Treuil · axe porté par les flasques',(X-1.73,6.665,D+.52),(X+1.77,6.665,D+.52),.104,serviceSteel,16)
+bar('Treuil · tambour acier',(X-.74,6.665,D+.52),(X+1.19,6.665,D+.52),.361,servicePaint,24)
+for x in [X-.755,X+1.197]:
+ bar('Treuil · flasque renforcée',(x-.045,6.665,D+.52),(x+.045,6.665,D+.52),.439,serviceSteel,24)
+for j in range(12):
+ x=X-.691+j*.164
+ bar('Treuil · spire apparente',(x,6.665,D+.52),(x+.044,6.665,D+.52),.391,galv,20)
+box('Treuil · carter du réducteur',X-1.13,6.619,D+.53,.63,.663,.638,servicePaint,.063)
+bar('Treuil · moteur coaxial',(X-1.81,6.662,D+.52),(X-1.42,6.662,D+.52),.234,servicePaint,18)
+for j in range(5):
+ x=X-1.80+j*.069
+ bar('Treuil · ailette de refroidissement',(x,6.662,D+.52),(x+.024,6.662,D+.52),.255,serviceSteel,16)
+for x in [X-1.57,X+.11,X+1.56]:
+ bar('Treuil · patte anti-contact',(x,6.332,D+.14),(x,7.199,D+.14),.034,serviceSteel,8)
+bar('Treuil · arête du protecteur',(X-1.62,7.198,D+.14),(X+1.63,7.198,D+.14),.037,serviceSteel,10)
 for x in [X-.97,X+.97]:
  bar('Câble de traction',(x,6.63,D+.48),(x,-7.2,D+.48),.044,black)
 box('Fond de cage et ancrages arrière',X,-.21,B,4.92,15.46,.38,cement,.049)
@@ -285,8 +327,18 @@ for j in range(22):box('Profil antidérapant du platelage',X,.034,-18.04+j*.127,
 for x in [X-2.05,X+2.05]:
  for z in [-17.96,-15.36]:bar('Montant de cabine',(x,.05,z),(x,1.13,z),.056,frame,7)
  bar('Garde-corps de cabine',(x,1.11,-17.99),(x,1.11,-15.36),.050,galv,8)
-box('Boîtier intérieur de descente',X-1.54,1.11,-15.69,.32,.49,.24,frame,.036)
-box('Bouton de descente derrière le garde-corps',X-1.54,1.18,-15.84,.11,.11,.041,cool,.015)
+cx=X-1.54
+box('Cabine · boîtier de descente à fixation arrière',cx,1.11,-15.685,.325,.473,.229,servicePaint,.024)
+box('Cabine · panneau de commande en retrait',cx,1.122,-15.806,.277,.391,.019,serviceSteel,.010)
+box('Cabine · fond d’optique',cx,1.233,-15.822,.189,.092,.017,black,.009)
+for i in [-1,0,1]:
+ box('Cabine · témoin de course',cx+.049*i,1.236,-15.834,.022,.027,.008,waterGauge,.003)
+bar('Cabine · collerette du bouton',(cx,1.094,-15.819),(cx,1.094,-15.859),.058,servicePaint,12)
+bar('Cabine · bouton de descente',(cx,1.094,-15.855),(cx,1.094,-15.879),.037,cool,12)
+for dx in [-.106,.106]:
+ for y in [.961,1.281]:
+  bar('Cabine · vis du boîtier',(cx+dx,y,-15.824),(cx+dx,y,-15.833),.015,black,7)
+rail('Cabine · câble jusqu’au rail de cabine',[(cx,.904,-15.681),(cx,.797,-15.641),(cx-.15,.673,-15.616),(cx-.366,.669,-15.616)],.014,black,8)
 
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()

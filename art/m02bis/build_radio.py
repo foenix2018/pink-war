@@ -58,7 +58,9 @@ radio_signal=mat('Radio · affichage ambre',(.85,.51,.16),.52,0,1.56)
 radio_work=mat('Radio · diffuseur du plan de travail',(.82,.88,.86),.51,0,1.95)
 wire=mat('Gaine rouge oxyde · alimentation',(.32,.048,.035),.74)
 wire_return=mat('Gaine bleue pétrole · retour',(.052,.15,.23),.74)
-wood=mat('Bois · vieux stratifié de dispensaire',(.22,.15,.09),.83)
+steel_top=mat('Radio · acier brossé établi',(.155,.185,.187),.49,.62)
+seam=mat('Radio · joint graphite',(.032,.039,.043),.93)
+slab_trim=mat('Radio · profil gris de service',(.124,.139,.149),.52,.62)
 enamel=mat('Tôle de maintenance vert ardoise',(.135,.21,.205),.62,.26)
 linen_dark=mat('Feutre absorbant du poste radio',(.122,.159,.148),.97)
 wire_braid=mat('Tressage de casque',(.035,.047,.045),.92)
@@ -83,6 +85,16 @@ def wax(x,y,z,w,h,d,m):
  b=o.modifiers.new('Rembourrage','BEVEL');b.width=.065;b.segments=2
 zone='Radio02'
 slab(34,85,12,10,seuil)
+# Flush cut lines in the slab surface. Each aisle is paved in a distinct
+# running bond; no raised plate or collision change at the sas.
+for z,stops in [(81.87,[31.95,35.88]),(84.33,[30.12,33.96,37.88]),(87.16,[32.72,36.69]),(89.13,[30.89,34.61,38.01])]:
+ box('Joint scié transversal',34,.0028,z,11.73,.0034,.018,seam)
+ prev={81.87:80.15,84.33:81.87,87.16:84.33,89.13:87.16}[z]
+ for x in stops:box('Joint scié décalé',x,.0028,(prev+z)/2,.015,.0034,z-prev,seam)
+for x in [28.18,39.82]:
+ box('Plinthe métallique de protection contre le voile',x,.119,84.98,.067,.232,9.71,slab_trim,.009)
+ box('Gorge sombre de plinthe',x,.236,84.98,.074,.018,9.71,fer,.004)
+
 box('Voile côté dispensaire',28.0,1.63,85,.26,3.26,10.22,beton,.022)
 box('Voile côté monte-charge',40,1.63,85,.26,3.26,10.22,beton,.022)
 box('Mur de fond du poste',34,1.63,80,12.08,3.26,.27,beton,.024)
@@ -101,6 +113,18 @@ for x in [28.26,39.73]:
 for x in [30.07,36.64]:
  box('Renfort traversant du plafond',x,3.04,85,.28,.22,9.64,fer,.016)
  for z in [82,86.40,89.25]:box('Boulonnage de traverse',x,2.921,z,.19,.07,.29,steel,.012)
+# Acoustic metal deck inserts stop short of the lights and cable runs.
+for a,b in [(28.58,29.91),(30.29,32.36),(32.42,33.95),(34.31,36.48),(36.83,37.78),(38.17,39.42)]:
+ for j,(c,d) in enumerate([(80.57,82.61),(82.66,84.83),(84.88,87.04),(87.09,89.44)]):
+  box('Cassette métallique de plafond', (a+b)/2,3.126,(c+d)/2,b-a,.086,d-c,enamel if j%3==2 else slab_trim,.016)
+  if b-a>1.45:
+   for zz in [c+.075,d-.075]:
+    box('Rive pliée fixée à la cassette',(a+b)/2,3.074,zz,b-a-.13,.022,.035,slab_trim,.005)
+for x,z in [(31.33,83.62),(35.36,88.19)]:
+ box('Cadre de trappe de visite',x,3.071,z,.83,.078,.69,slab_trim,.015)
+ box('Panneau de visite démontable',x,3.029,z,.731,.030,.588,enamel,.008)
+ for dx in [-.341,.341]:
+  for dz in [-.271,.271]:bar('Vis captive de trappe',(x+dx,3.019,z+dz),(x+dx,3.002,z+dz),.019,steel,6)
 # Lamp seated in two corbels into the service wall, above the battery bank.
 for z in [87.06,87.82]:
  bar('Bras mural du luminaire du banc',(28.139,2.407,z),(29.25,2.407,z),.032,steel,7)
@@ -111,10 +135,17 @@ box('Diffuseur de maintenance du banc',29.25,2.299,87.44,.183,.017,.94,radio_wor
 for x in [29.63,30.85]:
  for z in [86.85,87.99]:
   bar('Jambe réglable du banc',(x,.02,z),(x,.77,z),.054,fer,8)
+for x in [29.63,30.85]:
+ for z in [86.85,87.99]:
+  box('Patin sous le pied',x,.009,z,.16,.017,.14,rubber,.006)
 box('Banc de batteries · plateau isolant',30.23,.816,87.42,1.49,.132,1.38,fer,.037)
 for j in range(4):
  x=29.90+(j%2)*.61;z=87.06+(j//2)*.69
  box('Cartouche de secours à poignées',x,1.014,z,.48,.27,.39,plast,.035)
+ box('Joint périphérique du couvercle',x,1.112,z,.468,.025,.378,rubber,.015)
+ for dx in [-.15,.15]:
+  box('Bride rabattable de cartouche',x+dx,1.10,z+.196,.052,.082,.026,steel,.008)
+  bar('Goupille de bride',(x+dx-.034,1.139,z+.193),(x+dx+.034,1.139,z+.193),.012,fer,8)
  for dx in [-.18,.18]:
   bar('Borne de batterie',(x+dx,1.16,z),(x+dx,1.227,z),.036,brass)
   bar('Poignée de cartouche',(x+dx,1.171,z+.068),(x+dx,1.171,z+.169),.025,rubber)
@@ -170,7 +201,9 @@ for z in [87.75,88.00]:
  bar('Presse-étoupe à la sortie du coffret',(28.45,.95,z),(28.45,.83,z),.047,rust,8)
  tube('Dérivation vers les conduites',[(28.45,.87,z),(28.47,.74,z),(28.40,.53,z)],.021,wire if z<87.8 else wire_return,8)
 # Poste opérateur, micro orientable, émetteur accordable et casques.
-box('Établi à bords arrondis',32, .91,81.59,3.36,.129,1.30,wood,.049)
+box('Établi à bords arrondis',32, .91,81.59,3.36,.129,1.30,steel_top,.041)
+box('Chant métallique rapporté',32,.875,82.23,3.196,.047,.039,slab_trim,.009)
+box('Passe-câbles horizontal sous établi',32,.745,81.89,3.06,.104,.179,fer,.011)
 for x in [30.48,33.52]:
  for z in [81.12,82.08]:
   bar('Pied renforcé de console',(x,.025,z),(x,.876,z),.049,fer)
@@ -180,7 +213,11 @@ for x in [31.16,32.06,32.87]:
  box('Face avant du récepteur',x,1.20,81.71,.78,.415,.72,fer,.042)
  box('Capot d’accès radio',x,1.428,81.69,.75,.052,.64,steel,.018)
  for j in range(7):
-  box('Aération du récepteur',x+.31,1.456,81.41+j*.086,.056,.025,.048,rubber,.006)
+  box('Aération du récepteur',x+.28,1.456,81.42+j*.080,.128,.018,.024,rubber,.005)
+ for dx in [-.323,.323]:
+  box('Oreille déportée du châssis',x+dx,1.203,82.075,.074,.28,.036,fer,.009)
+  for y in [1.102,1.306]:
+   bar('Vis captive de façade',(x+dx,y,82.083),(x+dx,y,82.103),.014,steel,6)
  for dx in [-.245,.23]:
   bar('Molette striée du récepteur',(x+dx,1.17,82.06),(x+dx,1.17,82.142),.049,steel,12)
  for i in range(4):
@@ -248,7 +285,11 @@ for i in range(3):
  box('Rack de pièces, casier profond',x,1.03,z,1.14,2.02,.87,fer,.034)
  for y in [.44,.94,1.47]:
   box('Caisson de récupération',x-.065,y,z,1.05,.37,.73,rust,.038)
-  bar('Tirette latérale',(x-.602,y,z-.18),(x-.602,y,z+.18),.019,steel)
+  box('Joint et réserve du tiroir',x-.60,y,z,.021,.321,.665,rubber,.011)
+  box('Façade pliée du tiroir',x-.619,y+.024,z,.035,.262,.63,enamel,.014)
+  for zz in [z-.174,z+.174]:bar('Ancrage de tirette',(x-.624,y,zz),(x-.680,y,zz),.017,steel,8)
+  bar('Tirette latérale',(x-.680,y,z-.174),(x-.680,y,z+.174),.017,steel,8)
+  box('Plaquette mate de repérage',x-.641,y+.095,z-.165,.012,.034,.139,linen_dark,.004)
 # Ventilation : cadre, volets à 45° et deux brides au plafond.
 for z in [82.45,87.39]:
  box('Caison de reprise d’air',39.54,2.74,z,.73,.47,1.51,fer,.037)

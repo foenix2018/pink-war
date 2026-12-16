@@ -43,7 +43,7 @@ test('the guidance uses the right stair going up and the left on the way down',(
  assert.ok(p.y>11.6&&Math.hypot(p.x,p.z+18)<1.5,p);
  assert.equal(follow(13,p).label,'Descente par l’escalier gauche');
  assert.ok(p.y<.09&&Math.abs(p.x+7.45)<.33,p);
- assert.equal(follow(13,p).label,'Console du sas');
+ assert.equal(follow(13,p).label,'Pupitre à gauche du sas');
 });
 
 test('closed thresholds stay cues, never 0 m or a line through a door',()=>{

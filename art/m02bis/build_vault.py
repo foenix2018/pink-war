@@ -77,6 +77,15 @@ base=mat('Carrelage technique · dalles de salle serveur',(.195,.229,.237),.68,.
 chill=mat('Verre optique froid',(.093,.62,.75),.36,.1,2.4)
 heat=mat('Voyants circuits haut régime',(.88,.16,.09),.44,0,1.6)
 rub=mat('Caoutchouc de gaine noire',(.014,.028,.031),.8)
+iron=mat('Coffre · acier bleui des baies',(.089,.132,.158),.62,.53)
+satin=mat('Coffre · inox industriel satiné',(.174,.216,.233),.60,.55)
+blackout=mat('Coffre · résine noire du tableau',(.018,.040,.051),.66)
+fine_blue=mat('Coffre · écran de diagnostic cyan',(.105,.454,.543),.45,0,1.43)
+terminal_glass=mat('Coffre · verre fumé du terminal',(.061,.189,.247),.24,.15)
+terminal_glass.surface_render_method='BLENDED'
+terminal_glass.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.27
+harness=[mat('Coffre · gaine repérée '+n,c,.76,.10) for n,c in [('bleu',(.043,.115,.151)),('brun oxyde',(.172,.069,.043)),('graphite',(.049,.064,.071))]]
+
 zone='CoffreSocle02'
 slab(-27,-89.04,26.24,14.18,base)
 for x,z,w,h,d in [(-27,-96.1,26.2,5.75,.28),(-27,-81.97,26.2,5.75,.34),(-40.1,-89, .32,5.75,14.1)]:
@@ -92,42 +101,79 @@ for x in [-37,-33,-29,-25,-21,-17]:
  for z in [-92.5,-86.05]:
   box('Goulotte au plafond et raidisseurs',x,4.52,z,3.15,.22,.33,silver,.039)
   for n in range(4):box('Fixation de plateau perforé',x-.9+n*.58,4.40,z,.18,.054,.46,steel,.010)
-for w in range(6):
- x=-36.2+w*3.51
- for j in range(6):
-  z=-94.63+j*2.15
-  box('Joint de sol léger',x,.006,z,3.45,.009,.019,silver,.002)
+# Les dalles et leurs joints sont fournis par le plancher technique déjà posé.
 def rack(x,z,i):
- box('Baie serveur à quatre montants',x,1.43,z,.96,2.73,1.48,plate,.036)
+ box('Baie serveur à quatre montants',x,1.43,z,.96,2.73,1.48,iron,.033)
  for s in [-1,1]:
   for side in [-1,1]:
-   box('Montant incrusté de baie',x+s*.43,1.41,z+side*.685,.087,2.76,.114,silver,.015)
+   box('Montant incrusté de baie',x+s*.43,1.41,z+side*.685,.087,2.76,.114,satin,.012)
+  zz=z+s*.741
   for j in range(8):
-   zz=z+s*.733;y=.43+j*.263
-   box('Tiroir de stockage en feuillure',x,y,zz,.78,.197,.025,silver,.021)
-   box('Prise de tiroir horizontale',x-.22,y,zz+s*.023,.19,.063,.032,plate,.015)
-   box('Fente de ventilation latérale',x+.19,y,zz+s*.022,.27,.046,.026,rub,.007)
+   y=.43+j*.263;typ=(i+j+(1 if s>0 else 0))%4
+   box('Tiroir de stockage en feuillure',x,y,zz,.78,.197,.038,satin if typ in [0,2] else iron,.015)
+   if typ in [0,3]:
+    for dx in [-.239,.239]:
+     box('Ancrage de tirette du tiroir',x+dx,y,zz+s*.020,.068,.071,.047,iron)
+    box('Tirette repliée du tiroir',x,y,zz+s*.039,.490,.039,.037,iron)
+   else:
+    for k in range(4):
+     box('Fente découpée du module',x-.263,y-.058+k*.038,zz+s*.023,.18,.015,.013,blackout)
+    box('Port noir encastré',x+.087,y,zz+s*.020,.101,.054,.024,blackout)
+    box('Bague de connecteur',x+.088,y,zz+s*.035,.068,.030,.013,satin)
    if (i+j)%3!=0:
-    box('Témoin encastré de canal',x+.299,y+.06,zz+s*.014,.041,.032,.016,chill if (i+j)%4 else heat,.005)
+    box('Témoin encastré de canal',x+.299,y+.06,zz+s*.022,.038,.025,.013,chill if (i+j)%4 else heat)
+  box('Pied ventilé sous les tiroirs',x,.207,zz,.76,.168,.034,iron,.008)
+  for y in [.161,.207,.251]:box('Lumière de plinthe ventilée',x,y,zz+s*.023,.61,.018,.012,blackout)
+ # Removable, recessed-looking side skins; also readable from the walkway.
+ for side in [-1,1]:
+  xf=x+side*.474
+  box('Flanc démontable de baie',xf,1.42,z,.031,2.52,1.30,iron,.012)
+  for zz in [z-.598,z+.598]:
+   box('Pli de rigidité du flanc',xf+side*.024,1.42,zz,.018,2.36,.039,satin)
+  for y in [.636,1.91]:
+   for slot in range(5):box('Fente emboutie du panneau latéral',xf+side*.029,y+slot*.063,z,.014,.026,.81,blackout)
+  box('Cartouche de maintenance du flanc',xf+side*.030,1.458,z+.336,.016,.145,.263,satin,.008)
  for xx in [x-.28,x+.28]:
-  bar('Colonne de câblage et raccord',(xx,2.83,z),(xx,3.93,z),.045,rub,7)
+  bar('Colonne de câblage et raccord',(xx,2.79,z),(xx,3.98,z),.035,rub,7)
+  bar('Presse-étoupe à la tête de la baie',(xx,2.75,z),(xx,2.85,z),.056,satin,7)
 for n,x in enumerate([-34,-30,-26]):
  zone=f'CoffreBaies{n}'
  for i in range(5):rack(x,-93.14+i*1.56,i+n)
  for i in range(3):
-  z=-93.35+i*2.1
-  tube('Faisceau rouge descendant bien ancré',[(x-.31,4.53,z-.52),(x-.26,4.19,z-.36),(x-.24,3.57,z),(x-.05,3.06,z+.29),(x+.14,2.80,z+.35)],.059,rust,8)
-  for y in [3.2,3.75]:
-   box('Bride de routage de câble',x-.20,y,z,.22,.11,.08,silver,.013)
+  z=-93.14+i*1.56
+  for j in [-1,0,1]:
+   dx=j*.086
+   tube('Faisceau descendant bridé vers la baie',[(x-.31+dx,4.51,z-.48),(x-.29+dx,4.24,z-.31),(x-.215+dx,3.68,z-.17),(x-.108+dx,3.10,z-.08),(x-.04+dx,2.79,z)],.022,harness[j],7)
+  for y,xx,zz in [(3.2,x-.13,z-.094),(3.75,x-.23,z-.182)]:
+   box('Bride plate de routage de fibre',xx,y,zz,.226,.069,.085,satin)
 zone='CoffrePoste02'
-box('Ligne de terminal sur table de maintenance',-18.6,1.02,-85.36,2.25,.126,.78,silver,.050)
+box('Table d’intervention à chant inox',-18.6,1.02,-85.36,2.25,.126,.78,satin,.036)
+box('Rail de façade de la table',-18.6,.982,-85.731,2.14,.095,.041,iron,.011)
 for x in [-19.45,-17.74]:
- box('Piétement creux avec renfort de fixation',x,.48,-85.36,.22,.91,.65,plate,.043)
-box('Boîtier blindé du terminal',-18.51,1.43,-85.25,.92,.78,.19,plate,.076)
-box('Surface translucide terminal',-18.51,1.45,-85.365,.77,.62,.034,chill,.017)
-for i in range(5):
- box('Lignes d’interface · déchiffrement',-18.56,1.26+i*.094,-85.387,.53-.066*(i%3),.015,.009,steel,.002)
-box('Module déchiffrable amovible',-18.74,1.11,-85.62,.28,.078,.26,rust,.019)
+ box('Piétement creux avec renfort de fixation',x,.511,-85.36,.22,.91,.65,iron,.031)
+ box('Semelle réglable du poste',x,.047,-85.36,.29,.085,.69,satin,.018)
+box('Socle de l’écran avec rotule en retrait',-18.51,1.104,-85.24,.54,.044,.341,iron,.013)
+bar('Pivot du terminal masqué par son boîtier',(-18.51,1.126,-85.21),(-18.51,1.325,-85.21),.056,satin,10)
+box('Boîtier blindé du terminal',-18.51,1.485,-85.25,.94,.653,.238,iron,.042)
+box('Cadre avant du terminal',-18.51,1.481,-85.378,.838,.553,.049,satin,.014)
+box('Matrice sombre en retrait',-18.51,1.48,-85.405,.767,.476,.016,blackout,.008)
+for i in range(7):
+ w=.19+(i%4)*.111
+ box('Lignes d’interface · déchiffrement',-18.79+w*.5,1.31+i*.053,-85.417,w,.013,.008,fine_blue,.002)
+box('Verre translucide du terminal',-18.51,1.482,-85.427,.766,.469,.012,terminal_glass,.008)
+box('Coque clavier étanche',-18.00,1.110,-85.576,.62,.042,.261,satin,.012)
+for row in range(3):
+ for col in range(9):box('Touche basse du clavier',-18.235+col*.056,1.139,-85.671+row*.069,.042,.029,.045,blackout,.004)
+for x in [-18.913,-18.561]:
+ box('Butée latérale de station de module',x,1.099,-85.62,.040,.056,.321,iron,.008)
+box('Prise fixe à l’arrière du berceau',-18.74,1.105,-85.467,.331,.077,.049,satin,.010)
+tube('Câble de données vers la sous-face',[(-18.80,1.168,-85.430),(-18.85,1.122,-85.417),(-19.33,1.10,-85.315),(-19.44,.997,-85.31),(-19.45,.64,-85.34)],.021,harness[0],7)
+zone='CoffreModule02'
+box('Module déchiffrable amovible',-18.74,1.124,-85.62,.271,.098,.252,harness[1],.022)
+box('Cornière métallique du module',-18.74,1.172,-85.622,.248,.021,.230,satin,.010)
+box('Insert isolant du module',-18.74,1.184,-85.619,.180,.012,.166,blackout,.005)
+bar('Voyant du module amovible',(-18.817,1.194,-85.678),(-18.677,1.194,-85.678),.011,fine_blue,6)
+zone='CoffrePoste02'
 for x in [-22,-19,-16.5]:
  box('Unité de climatisation suspendue',x,3.97,-82.76,1.32,.68,.78,plate,.069)
  for i in range(7):

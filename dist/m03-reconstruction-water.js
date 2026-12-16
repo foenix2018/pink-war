@@ -1,5 +1,5 @@
 import {createNeriticSurface} from './neritic-surface.js?v=pw-water-3';
-const isAuthoredWater=m=>/poches?\s+d[’' ]eau/i.test(m?.name||'');
+const isAuthoredWater=m=>/poches?\s+d[’' ]eau|^Poste \/ eau au sol$|^Échangeur \/ eau de ruissellement$/i.test(m?.name||'');
 export function attachM03ReconstructionWater(T,roots,{webgpu=false,compact=false}={}){
  const surface=createNeriticSurface(T,{webgpu,low:compact,profile:'runoff',puddle:true,edgeMask:false,
   flow:.23,opacity:.65,color:0x263645,skyColor:0x8e9cae,refraction:false,exposure:.45,side:T.DoubleSide});

@@ -26,7 +26,7 @@ const floorY=(root,name,x,z)=>new T.Raycaster(new T.Vector3(x,1,z),new T.Vector3
 const overlap=(a,b)=>Math.min(a.max.x,b.max.x)>Math.max(a.min.x,b.min.x)&&Math.min(a.max.z,b.max.z)>Math.max(a.min.z,b.min.z);
 test('Ch2 separates the tower approach from the end of the transit road',async()=>{
  const [tower,road]=await Promise.all([asset('m02bis/tour-du-transit.glb'),asset('m02bis/passerelles-et-transit.glb')]);
- const name='ApprocheTour02_Patine_du_béton_fracassé_·_dalle_de_service',transit='RouteTransit02_Asphalte_humide_·_Bas-Niveaux';
+ const name='ApprocheTour02_Directoire_·_béton_gris_du_parvis',transit='RouteTransit02_Asphalte_humide_·_Bas-Niveaux';
  const a=bounds(tower,name),b=bounds(road,transit);
  const h=floorY(tower,name,0,-69),existing=floorY(road,transit,0,-69);
  assert.ok(overlap(a,b));assert.ok(Number.isFinite(h)&&Math.abs(h-existing)<.003,JSON.stringify({h,existing}));
@@ -38,18 +38,18 @@ test('Ch2 separates the tower approach from the end of the transit road',async()
 });
 test('Ch3 keeps the actual layered avenue, exchange and freight approaches separated',async()=>{
  const [avenue,echangeur,gare]=await Promise.all([asset('m03-reconstruction/avenue.glb'),asset('m03-reconstruction/echangeur.glb'),asset('m03-reconstruction/gare.glb')]);
- const t=bounds(echangeur,'Tuilage_echangeur059'),g=bounds(gare,'Tuilage_gare014'),w=bounds(avenue,'Tuilage_avenue052');
- assert.ok(overlap(g,bounds(gare,'Tuilage_gare015')));
- const exchangeBefore=floorY(echangeur,'Tuilage_echangeur059',15,-161),exchangePrimary=floorY(echangeur,'Tuilage_echangeur006',15,-161);
- const trainBefore=floorY(gare,'Tuilage_gare014',0,-162),trainPrimary=floorY(gare,'Tuilage_gare015',0,-162);
+ const t=bounds(echangeur,'PW_InterTerrainHorizon'),g=bounds(gare,'PW_GareDalleFret'),w=bounds(avenue,'Tuilage_avenue052');
+ assert.ok(overlap(g,bounds(gare,'PW_GareVoieAcces')));
+ const exchangeBefore=floorY(echangeur,'PW_InterTerrainHorizon',15,-161),exchangePrimary=floorY(echangeur,'PW_InterTerrainVallon',15,-161);
+ const trainBefore=floorY(gare,'PW_GareDalleFret',0,-162),trainPrimary=floorY(gare,'PW_GareVoieAcces',0,-162);
  assert.ok(Math.abs(exchangeBefore-exchangePrimary)<.003,JSON.stringify({exchangeBefore,exchangePrimary}));
  assert.ok(Math.abs(trainBefore-trainPrimary)<.003,JSON.stringify({trainBefore,trainPrimary}));
  assert.equal(seatM03SurfaceLayers({avenue,echangeur,gare}),3);
  assert.equal(seatM03SurfaceLayers({avenue,echangeur,gare}),0);
- assert.ok(t.max.y-bounds(echangeur,'Tuilage_echangeur059').max.y>.044);
- assert.ok(g.max.y-bounds(gare,'Tuilage_gare014').max.y>.027);
- assert.ok(exchangePrimary-floorY(echangeur,'Tuilage_echangeur059',15,-161)>.04);
- assert.ok(trainPrimary-floorY(gare,'Tuilage_gare014',0,-162)>.024);
+ assert.ok(t.max.y-bounds(echangeur,'PW_InterTerrainHorizon').max.y>.044);
+ assert.ok(g.max.y-bounds(gare,'PW_GareDalleFret').max.y>.027);
+ assert.ok(exchangePrimary-floorY(echangeur,'PW_InterTerrainHorizon',15,-161)>.04);
+ assert.ok(trainPrimary-floorY(gare,'PW_GareDalleFret',0,-162)>.024);
  assert.ok(bounds(avenue,'Tuilage_avenue052').max.y-w.max.y>.009);
 });
 test('Ch4 prohibits intersecting wet patches while retaining adjacent patches',()=>{

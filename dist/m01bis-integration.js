@@ -1,4 +1,4 @@
-import {canOccupy} from './m01bis-world.js?v=campagne-1';
+import {canOccupy,GREENHOUSE_END} from './m01bis-world.js?v=campagne-1';
 const legacyPoints={
  'x-cour':[0,-2.1,19.1,0],'x-garde':[1,0,-1.7,0],'x-vestiaires':[2,0,-10.0,0],
  'x-groupe':[3,0,-15.2,0],'x-remise':[5,0,-31.0,0],'x-sortie':[7,3.8,-41.8,0],
@@ -26,4 +26,15 @@ export function chapterOneNext({hero,official,search}){
  if(official){params.set('source','campaign');params.set('autostart','1');}
  for(const name of ['renderer','quality'])if(search.has(name))params.set(name,search.get(name));
  return (official?'./niveau2.html':'./niveau2bis.html')+'?'+params;
+}
+
+// The run checkpoint and durable campaign unlock are intentionally independent.
+// A completed run never supplies a player position for a new entry.
+export function planM01Entry({resume,rebuilt,legacy=()=>null,legacyFinished=()=>false}={}){
+ if(resume==='0')return {checkpoint:null,completedRun:false};
+ if(rebuilt?.stage===GREENHOUSE_END)return {checkpoint:null,completedRun:true};
+ if(rebuilt)return {checkpoint:rebuilt,completedRun:false};
+ const old=legacy();
+ if(old?.extension?.stage==='x-fin'&&legacyFinished())return {checkpoint:null,completedRun:true};
+ return {checkpoint:old?.checkpoint??null,completedRun:false};
 }

@@ -1,7 +1,7 @@
 import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
 import {directionToSun,mountDaylightBays,planNorthlights} from './campaign-aperture-daylight.js';
 import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
-import {buildStationFabric, suspendedSurveyDrone} from './m04-station-fabric.js';
+import {buildStationFabric, suspendedSurveyDrone} from './m04-station-fabric.js?v=hangar-relais-1';
 import {Assembly,bevelBox,limb,loft,matrix} from './geo.js';
 import {AREAS,DOORS,FLOORS,OBJECTIVE_STATIONS,SEQUENCES,areaAt} from './m04bis-layout.js?v=janus-station-2';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
@@ -51,8 +51,45 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const apron=new T.MeshStandardMaterial({color:0xb1bec6,map:tex('concrete_floor_worn_001_diff_1024.jpg',true,'m04'),
   normalMap:tex('concrete_floor_worn_001_nor_1024.jpg',false,'m04'),roughnessMap:tex('concrete_floor_worn_001_rough_512.jpg',false,'m04'),
   normalScale:new T.Vector2(.31,.31),metalness:.025,roughness:.72});
- const platform=apron.clone();platform.color.setHex(0x69717a);platform.roughness=.46;platform.metalness=.07;
- const courtFloor=M.asphalt.clone();courtFloor.color.setHex(0xa6a7ab);courtFloor.roughness=.54;courtFloor.metalness=.13;
+ // 01 · One metre-aligned, non-repeating albedo for the whole arrival platform.
+ const platform=apron.clone();platform.color.setHex(0xb9c1cb);platform.roughness=.87;platform.metalness=.02;
+ platform.map=tex('quai-dalles-jointes.webp',true,'m04bis');
+ platform.map.wrapS=platform.map.wrapT=T.ClampToEdgeWrapping;platform.normalScale.set(.072,.072);
+ platform.roughnessMap=null;
+ const quayWear=M.rust.clone();quayWear.color.setHex(0x798795);quayWear.roughness=.72;
+ const quayPlastic=metal(0x394751,.77,.24);
+ const carriageSeat=metal(0x43575c,.83,.09);
+ const trainPractical=lit(0xa6c8c0);
+ const courtFloor=M.asphalt.clone();courtFloor.map=tex('cour-enrobe-gris.webp',true,'m04bis');
+ courtFloor.color.setHex(0xa7adb4);courtFloor.normalScale.set(.44,.44);courtFloor.roughness=1;courtFloor.metalness=.018;
+ // The weathering, cast relief and finish variation share one metric UV.
+ const wearAtlas=(name)=>{
+  const mat=apron.clone();
+  mat.color.setHex(0xb4bdc4);mat.roughness=1;mat.metalness=.018;
+  mat.map=tex(name+'-beton.webp',true,'m04bis');
+  mat.normalMap=tex(name+'-relief.webp',false,'m04bis');
+  mat.roughnessMap=tex(name+'-rugosite.webp',false,'m04bis');
+  for(const map of [mat.map,mat.normalMap,mat.roughnessMap])map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
+  mat.normalScale.set(.88,.88);return mat;
+ };
+ const courtApron=wearAtlas('parvis-sud'),westApron=wearAtlas('seuil-ouest'),hangarSlabs=wearAtlas('hangar-atelier');
+ const ringEntry=wearAtlas('anneau-entree');ringEntry.color.setHex(0xa6b2be);ringEntry.normalScale.set(.66,.66);
+ const benchEnamel=M.rust.clone();benchEnamel.color.setHex(0x718694);benchEnamel.roughness=.85;benchEnamel.metalness=.29;
+ const benchInox=M.rust.clone();benchInox.color.setHex(0xb3c2ca);benchInox.roughness=.57;benchInox.metalness=.73;
+ const satinCoat=(rgb,roughness,metalness,grain)=>{
+  const mat=metal(rgb,roughness,metalness);
+  mat.normalMap=M.rust.normalMap;mat.normalScale.set(grain,grain);mat.roughnessMap=M.rust.roughnessMap;
+  return mat;
+ };
+ const surveyShell=satinCoat(0xa6b1bb,.74,.34,.31);
+ const hoistCoat=satinCoat(0xb88637,.75,.30,.34);
+ const relayEnamel=satinCoat(0x52697b,.78,.28,.43);
+ const thresholdSteel=satinCoat(0x87939d,.79,.43,.36);
+ const boardCast=masonry.clone();boardCast.color.setHex(0xa6a7a4);boardCast.normalScale.set(.83,.83);
+ const galvWeather=M.rust.clone();galvWeather.color.setHex(0x7d8b94);galvWeather.normalScale.set(.55,.55);galvWeather.metalness=.58;galvWeather.roughness=.91;
+ const courtGalv=M.rust.clone();courtGalv.color.setHex(0x9caab2);courtGalv.roughness=.73;
+ const courtCoat=M.rust.clone();courtCoat.color.setHex(0x606f70);courtCoat.metalness=.31;
+ const courtClear=lit(0xf1d3a7);
  // A small generated relief map gives the walkable deck pressed diamonds rather than deep roof corrugation.
  function pressedDeckNormal(){
   const n=96,period=12,data=new Uint8Array(n*n*4);
@@ -73,10 +110,16 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  }
  const catwalkFloor=photo('rusty_painted_metal',0x90979d,.34,.49,.38);
  catwalkFloor.normalMap=pressedDeckNormal();catwalkFloor.roughnessMap=tex('rusty_painted_metal_rough_512.jpg');
- const ringFloor=M.concrete.clone();ringFloor.color.setHex(0x7d838a);ringFloor.roughness=.54;ringFloor.metalness=.10;
+ const crownTread=satinCoat(0x677783,.76,.44,.33);crownTread.normalMap=catwalkFloor.normalMap;
+ const ringFloor=M.concrete.clone();ringFloor.map=tex('anneau-gris.webp',true,'m04bis');ringFloor.color.setHex(0xaeb8c3);ringFloor.normalScale.set(.49,.49);ringFloor.roughness=.88;ringFloor.metalness=.027;
  const technicalFloor=apron.clone();technicalFloor.color.setHex(0x747879);technicalFloor.roughness=.51;technicalFloor.metalness=.10;
- const shopFloor=apron.clone();shopFloor.color.setHex(0x7d7e83);shopFloor.roughness=.50;shopFloor.metalness=.075;
- const inspection=apron.clone();inspection.color.setHex(0x6a7075);inspection.roughness=.49;inspection.metalness=.055;
+ const shopFloor=hangarSlabs;shopFloor.color.setHex(0xa6b1bb);
+ const inspection=apron.clone();inspection.color.setHex(0x818e9a);
+ inspection.roughness=.87;inspection.roughnessMap=null;inspection.metalness=.026;
+ inspection.normalScale.set(.32,.32);
+ const sasCoated=M.rust.clone();sasCoated.color.setHex(0x889ba9);sasCoated.metalness=.24;sasCoated.roughness=.73;
+ const sasSatin=M.rust.clone();sasSatin.color.setHex(0x8e9ba8);sasSatin.metalness=.67;sasSatin.roughness=.48;
+ const sasFrost=lit(0xa6c8c0);
  const castWall=masonry.clone();castWall.color.setHex(0x818080);castWall.roughness=.71;
  const wetPatches=[];
  const regions=new Map(),lights=[],doors=new Map(),controls=new Map(),portals=[],reactorFX=[];
@@ -111,7 +154,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  function b(mat,x,y,z,w,h,d,r=0,a=null){
   if(Math.min(w,h,d)<=.003)return;
   const g=Math.min(w,h,d)<.16||low&&Math.min(w,h,d)<.30?new T.BoxGeometry(w,h,d):bevelBox(w,h,d,smooth(w,Math.min(h,d)),1);
-  if(mat.map){
+  if(mat.map||mat.normalMap){
    // Project each face at metre scale; bevel-box UVs otherwise stretch the narrow
    // centre strip over most of a wall. Local sign/rotation follows the part.
    const {uv,position,normal}=g.attributes;
@@ -120,6 +163,16 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     const u=nx>ny&&nx>nz?position.getZ(i):position.getX(i);
     const v=ny>=nx&&ny>=nz?position.getZ(i):position.getY(i);
     uv.setXY(i,(u+x*.13)/2.8,(v+z*.17)/2.8);
+   }
+  }
+  if(mat===platform||mat===courtApron||mat===westApron||mat===hangarSlabs||mat===ringEntry){
+   const {uv,position}=g.attributes;
+   for(let i=0;i<uv.count;i++){
+    const X=x+position.getX(i),Z=z+position.getZ(i);
+    if(mat===westApron)uv.setXY(i,(X+39.75)/8.4,(Z-24.4)/7.2);
+    else if(mat===ringEntry)uv.setXY(i,(X+17)/34,(-42-Z)/16.6);
+    else if(mat===hangarSlabs)uv.setXY(i,(X+92)/52,1-Z/56);
+    else uv.setXY(i,mat===platform?(X+24)/48:(X+11.8)/23.6,mat===platform?(Z-74)/22:(Z-46)/16);
    }
   }
   (a??at(x,z)).add(g,mat,matrix([x,y,z],[0,r,0]));g.dispose();
@@ -142,7 +195,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(let i=0;i<=n;i++){const f=i/n,x=x1+(x2-x1)*f,z=z1+(z2-z1)*f;pipe(mat,[x,y+.035,z],[x,y+h,z],.042);b(M.steel,x,y+.027,z,.17,.052,.17);}
   for(const zOff of [h,h*.53])pipe(mat,[x1,y+zOff,z1],[x2,y+zOff,z2],.039);
  }
- function cabinet(x,y,z,w,h,d,{paint=M.iron,sides=2,yaw=0,button=null}={}){
+ function cabinet(x,y,z,w,h,d,{paint=M.iron,sides=2,yaw=0,button=null,handle=true}={}){
   const a=region(sectionOverride||areaAt(x,z)||'enceinte').a;
   const pos=(u,v,k)=>[x+Math.cos(yaw)*u+Math.sin(yaw)*k,y+v,z-Math.sin(yaw)*u+Math.cos(yaw)*k];
   const B=(mat,u,v,k,sx,sy,sz)=>b(mat,...pos(u,v,k),sx,sy,sz,yaw,a);
@@ -155,7 +208,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   if(button){
    const q=new T.Mesh(bevelBox(.12,.068,.015,.008,1),M.alert.clone());q.position.set(...pos(0,h*.73,d*.575));q.rotation.y=yaw;root.add(q);
    const p1=pos(-.04,h*.58,d*.60),p2=pos(.13,h*.67,d*.63);
-   pipe(M.red,p1,p2,.039,.037,a);controls.set(button,{q,done:false,powered:false,available:false});
+   if(handle)pipe(M.red,p1,p2,.039,.037,a);controls.set(button,{q,done:false,powered:false,available:false});
   }
  }
  function trunk(x,y,z,w,h,d){
@@ -188,10 +241,153 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   b(M.black,x,y+.45,z,.73,.47,.12);b(M.iron,x,y+.45,z+.068,.648,.39,.018);
   for(let j=0;j<5;j++)b(mat,x-(j%2)*.08,y+.52-j*.034,z+.083,.42-(j%2)*.08,.007,.008);
  }
- function columnMachines(x,y,z,w,d,h){
+ // East cage uses JANUS's common frame language, but distributes coolant and
+ // power through a rear manifold rather than the west cage's air exchangers.
+ function eastStabilizerShell(x,y,z,w,d,h){
+  const A=(mat,X,Y,Z,W,H,D,r=0)=>b(mat,x+X,y+Y,z+Z,W,H,D,r);
+  const P=(mat,a,c,r)=>pipe(mat,[x+a[0],y+a[1],z+a[2]],[x+c[0],y+c[1],z+c[2]],r);
+  // 1. Two-part cast grey machine bed, with a seam and a shorter front edge.
+  A(ringFloor,0,.105,-.270,w,.21,d-.54);
+  A(M.black,0,.225,-.278,w*.927,.047,d*.795);
+  A(M.rust,0,.337,0,1.67,.166,1.62);
+  // 2. Folded jambs, feet and visible fasteners, aligned with the old cage.
+  for(const s of [-1,1])for(const v of [-1,1]){
+   const X=s*1.275,Z=v*1.22;
+   A(ringFloor,X,.109,Z,.46,.217,.43);
+   A(M.rust,X,.257,Z,.416,.086,.40);
+   A(M.iron,X,2.035,Z,.199,3.456,.172);
+   A(M.steel,X+s*.076,2.035,Z,.036,3.456,.22);
+   for(const a of [-1,1])A(M.steel,X+a*.145,.315,Z-v*.12,.063,.029,.063);
+  }
+  // 3. Boxed head frame with steel cap and separately seated rear yoke.
+  for(const side of [-1,1]){
+   A(M.rust,side*1.275,h-.19,0,.285,.169,2.74);
+   A(M.iron,side*1.275,h-.351,0,.181,.18,2.65);
+   A(M.steel,0,h-.19,side*1.22,2.36,.17,.274);
+  }
+  A(M.iron,0,h-.397,-1.16,2.405,.193,.385);
+  // 4. Rear load braces tied to the yoke and side jambs.
+  for(const side of [-1,1]){
+   P(M.steel,[side*1.255,2.66,-1.228],[side*.65,3.735,-1.16],.065);
+   A(M.rust,side*1.255,2.66,-1.224,.23,.27,.249);
+  }
+  // 5. Separate pressure cylinders with welded collars and top flanges.
+  for(const Y of [.77,2.17])A(M.iron,-1.272,Y,0,.115,.163,2.44);
+  for(const Z of [-.66,.14]){
+   P(M.rust,[-1.137,.498,Z],[-1.137,2.55,Z],.196);
+   P(M.iron,[-1.137,.42,Z],[-1.137,.54,Z],.239);
+   P(M.steel,[-1.137,2.53,Z],[-1.137,2.64,Z],.223);
+   for(const Y of [.77,2.17])P(M.iron,[-1.137,Y-.06,Z],[-1.137,Y+.06,Z],.219);
+   A(M.rust,-1.05,2.19,Z,.295,.12,.17);
+  }
+  // 6. Feed and return header linked to both cylinders and the upper frame.
+  P(M.iron,[-1.135,2.903,-1.04],[-1.135,2.903,.165],.083);
+  for(const Z of [-.66,.14]){
+   P(M.iron,[-1.135,2.63,Z],[-1.135,2.9,Z],.066);
+   P(M.steel,[-1.135,2.69,Z],[-1.135,2.77,Z],.094);
+  }
+  P(M.iron,[-1.135,2.903,-1.04],[-.936,3.09,-1.22],.083);
+  P(M.iron,[-.936,3.09,-1.22],[.72,3.09,-1.22],.083);
+  A(M.rust,.64,3.136,-1.23,.145,.215,.242);
+  // 7. Closed connector tray: its inlet aligns with the existing red route.
+  A(M.iron,.015,.28,-1.152,1.21,.46,.55);
+  A(M.rust,.015,.509,-1.152,1.23,.072,.57);
+  for(let j=0;j<4;j++){
+   const X=.25*j-.36;
+   P(M.steel,[X,.102,-1.46],[X,.102,-1.34],.071);
+   P(M.red,[X,.102,-1.355],[X,.102,-1.10],.053);
+  }
+  // 8. Removable field cabinet, with relief doors, hinge knuckles and pulls.
+  A(M.black,1.126,1.333,-.56,.36,1.39,.94);
+  for(const Z of [-.804,-.34]){
+   A(M.rust,1.329,1.333,Z,.071,1.264,.421);
+   A(M.steel,1.378,1.49,Z+.096,.05,.172,.051);
+   for(const Y of [.882,1.77])P(M.iron,[1.352,Y-.044,Z-.195],[1.352,Y+.044,Z-.195],.028);
+  }
+  // 9. Two damped gauges on the upper coolant feed (no added light).
+  for(const Z of [-.64,.13]){
+   P(M.iron,[-1.36,2.53,Z],[-1.29,2.53,Z],.119);
+   P(M.black,[-1.382,2.53,Z],[-1.36,2.53,Z],.095);
+   A(M.ivory,-1.385,2.557,Z+.013,.013,.028,.082);
+   A(M.cyan,-1.385,2.515,Z-.011,.013,.016,.045);
+  }
+  // 10. Separate anti-slip inspection step; does not enter the control plinth.
+  A(M.iron,-.338,.263,1.07,1.42,.067,.43);
+  A(crownTread,-.338,.302,1.07,1.350,.024,.379);
+  for(const X of [-.939,.263])A(M.iron,X,.317,1.07,.062,.015,.289);
+ }
+
+ // West enclosure follows the authored 3.2 m footprint. No new colliders,
+ // screen triggers, approach obstacles or mechanical light sources are added.
+ function westStabilizerShell(x,y,z,w,d,h){
+  const A=(mat,X,Y,Z,W,H,D,r=0)=>b(mat,x+X,y+Y,z+Z,W,H,D,r);
+  const P=(mat,a,c,r)=>pipe(mat,[x+a[0],y+a[1],z+a[2]],[x+c[0],y+c[1],z+c[2]],r);
+  // 1. Raised concrete equipment curb, separated from the steel shell.
+  A(ringFloor,0,.112,0,w,.224,d);
+  A(M.black,0,.268,0,w*.925,.086,d*.925);
+  A(M.rust,0,.365,0,w*.514,.110,d*.514);
+  // 2. Four bolted pads and channel-section posts.
+  for(const s of [-1,1])for(const v of [-1,1]){
+   const X=s*w*.413,Z=v*d*.413;
+   A(M.rust,X,.325,Z,.43,.089,.42);
+   A(M.iron,X,2.047,Z,.196,3.38,.205);
+   A(M.steel,X+s*.076,2.047,Z,.041,3.38,.218);
+   for(const a of [-1,1])A(M.steel,X+a*.142,.38,Z-v*.12,.063,.029,.063);
+  }
+  // 3. Segmented drip cap and folded cross-members; no panel over the core.
+  for(const side of [-1,1]){
+   A(M.rust,side*w*.414,h-.21,0,.31,.16,d*.91);
+   A(M.iron,side*w*.414,h-.37,0,.194,.19,d*.88);
+   A(M.rust,0,h-.21,side*d*.414,w*.77,.16,.31);
+   A(M.iron,0,h-.37,side*d*.414,w*.77,.19,.199);
+  }
+  // 4. Free-standing expansion braces inside the rear bays.
+  for(const s of [-1,1]){
+   P(M.steel,[s*w*.413,.50,-d*.414],[s*w*.413,1.22,-d*.10],.052);
+   P(M.steel,[s*w*.413,3.58,-d*.414],[s*w*.413,2.96,-d*.16],.052);
+  }
+  // 5. Rear split exchangers with recessed, dirty slots and steel louvers.
+  for(const X of [-.64,.64]){
+   A(M.black,X,1.65,-d*.42,1.09,1.38,.16);
+   A(M.rust,X,2.36,-d*.42,1.15,.095,.21);
+   A(M.rust,X,.94,-d*.42,1.15,.095,.21);
+   for(let j=0;j<7;j++)A(M.iron,X,1.13+j*.169,-d*.453,.96,.092,.057);
+  }
+  // 6. Removable switchgear skin on the left bay, with separate fasteners.
+  A(M.black,-w*.419,1.15,.41,.178,1.25,1.07);
+  A(M.rust,-w*.451,1.15,.41,.083,1.123,.967);
+  for(const Z of [.01,.82])for(const Y of [.68,1.61])A(M.steel,-w*.469,Y,Z,.037,.062,.060);
+  A(M.steel,-w*.468,1.30,.72,.041,.217,.072);
+  // 7. Lower insulated return circuit ending at actual-sized glands.
+  for(const X of [.69,.94]){
+   P(M.iron,[X,.40,-1.14],[X,.58,-1.01],.059);
+   P(M.iron,[X,.58,-1.01],[X,.58,-.54],.059);
+   P(M.steel,[X,.58,-1.02],[X,.58,-.93],.087);
+   P(M.steel,[X,.58,-.60],[X,.58,-.52],.087);
+  }
+  // 8. Upper protected loom and hangers, ending into the rear exchanger.
+  for(const shift of [0,.117]){
+   P(M.rubber,[.84+shift,2.40,-1.19],[.84+shift,3.32,-1.19],.034);
+   P(M.rubber,[.84+shift,3.32,-1.19],[.70+shift,3.52,-.96],.034);
+   P(M.rubber,[.70+shift,3.52,-.96],[.34+shift,3.52,-.42],.034);
+   for(const Y of [2.44,2.91])P(M.steel,[.84+shift,Y,-1.19],[.84+shift,Y+.044,-1.19],.061);
+  }
+  // 9. Small indicator slits under a guard, away from the interact prompt.
+  A(M.black,-w*.412,1.62,d*.454,.178,.50,.102);
+  A(M.steel,-w*.412,1.91,d*.447,.221,.067,.145);
+  for(const a of [-1,0,1])A(a===0?M.amber:M.cyan,-w*.412,1.61+a*.103,d*.483,.078,.028,.012);
+  // 10. Separate anti-slip maintenance threshold within the old footprint.
+  A(M.iron,0,.345,d*.300,1.98,.058,.53);
+  for(const X of [-.86,0,.86])A(M.steel,X,.378,d*.302,X===0?1.43:.255,.016,.48);
+  for(const X of [-.93,.93])A(M.yellow,X,.39,d*.351,.077,.016,.165);
+ }
+
+ function columnMachines(x,y,z,w,d,h,west=false,east=false){
+  if(!west&&!east){
   b(M.black,x,y+.085,z,w,.17,d);
   b(M.rust,x,y+.25,z,w*.91,.22,d*.91);
   b(M.steel,x,y+.385,z,w*.84,.074,d*.84);
+  }
   const rad=w*.239;
   pipe(M.black,[x,y+.42,z],[x,y+h-.43,z],rad*.83);
   for(let i=0;i<8;i++){
@@ -200,6 +396,8 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    if(i%2===0)pipe(M.violet,[x,Y-.021,z],[x,Y+.021,z],rad*1.156);
    for(const k of [-.65,.65])b(M.steel,x+rad*k,Y,z+rad*.809,.105,.17,.12);
   }
+  if(west){westStabilizerShell(x,y,z,w,d,h);return;}
+  if(east){eastStabilizerShell(x,y,z,w,d,h);return;}
   for(const u of [-.43,.43])for(const v of [-.43,.43]){
    const X=x+u*w,Z=z+v*d;
    b(M.iron,X,y+h*.515,Z,.16,h*.91,.17);b(M.steel,X,y+.32,Z,.32,.115,.30);
@@ -223,13 +421,24 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   if(!reserveM04WetPatch(wetPatches,x,z,w,d))return;
   const g=new T.CircleGeometry(1,17);g.rotateX(-Math.PI/2);
   const a=g.attributes.position;for(let i=1;i<a.count;i++){const f=.88+.12*Math.sin(i*12.01);a.setXYZ(i,a.getX(i)*w*f,0,a.getZ(i)*d*f);}
-  g.computeVertexNormals();at(x,z).add(g,damp,matrix([x,.009,z]),false);g.dispose();
+  g.computeVertexNormals();const h=sectionOverride==='anneau'&&Math.abs(x)<16.85&&z< -42.1&&z> -58.5?.020:.009;at(x,z).add(g,damp,matrix([x,h,z]),false);g.dispose();
  }
  const technical=createTechnicalFloorKit(T,root,{low:low||compact});
  function ground(){
   for(const p of M04_BASE_PANELS){const x=(p.x1+p.x2)/2,z=(p.z1+p.z2)/2;sectionOverride=p.id;
    const w=p.x2-p.x1,d=p.z2-p.z1;b(p.id==='cour'?courtFloor:p.id==='quai'?platform:p.id==='sas'?inspection:p.id==='hangar'?shopFloor:p.id==='anneau'?ringFloor:['atelier','relais-est'].includes(p.id)?technicalFloor:M.concrete,x,-.13,z,w,.26,d);
+   // The hangar atlas already contains the real staggered joints; no second grid.
+   if(p.id==='quai'||p.id==='sas'||p.id==='hangar')continue;
    if(isTechnicalRoom('04',p.id)){technical.add(p.id,p,{y:.012});continue;}
+   if(p.id==='cour'){
+    for(let i=0,from=p.z1;from<p.z2-.30;i++){
+     const to=Math.min(p.z2,from+5.9+(i%5)*.49);
+     if(to<p.z2-.30)line(x,to,w-.1,.017,M.iron,.007);
+     for(let q=p.x1+2.6+(i%3)*1.73;q<p.x2-.30;q+=7.1)line(q,(to+from)*.5,.015,to-from-.09,M.iron,.007);
+     from=to;
+    }
+    continue;
+   }
    for(let i=p.x1+4;i<p.x2-.5;i+=6)line(i,z,.023,d-.1,M.black,.009);
    for(let i=p.z1+4;i<p.z2-.5;i+=6)line(x,i,w-.1,.023,M.black,.009);
   }
@@ -257,9 +466,98 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const z of [94.35,84.6])line(0,z,46,.10);
   grat(5,0,88,.43,11.8);sectionOverride=null;
  }
+ // Ring side walls: all relief is recessed into the original 0.40 m wall,
+ // so the pre-existing collision still meets its deepest and tallest edges.
+ const ringWallConcrete=masonry.clone();ringWallConcrete.color.setHex(0x8e9ba8);
+ const ringWallRepair=ringFloor.clone();ringWallRepair.color.setHex(0xa6a6a4);
+ function ringSidewall(o){
+  const {x,z,hx,hz,y,height:H}=o,sign=Math.sign(x),span=hz*2;
+  const A=(mat,Z,Y,D,L,U,T)=>b(mat,x-sign*(hx-D),y+Y,z+Z,T,U,L);
+  const P=(mat,a,c,r)=>pipe(mat,[x-sign*(hx-a[2]),y+a[1],z+a[0]],[x-sign*(hx-c[2]),y+c[1],z+c[0]],r);
+  // PAROIS 01 · Dark load-bearing backing and continuous shadow seam.
+  A(ringWallConcrete,0,H*.5,.293,span,H,.210);
+  // PAROIS 02 · The exposed inner face is made of staggered concrete shuttering.
+  for(const [Y,U,edges] of [[2.03,3.98,[-27,-20.3,-13.7,-6.1,1.9,9.3,17.4,22.9,27]],[5.98,3.82,[-27,-23.9,-16.2,-8.7,-.9,6.8,13.3,20.2,27]],[8.93,2.01,[-27,-19.2,-12.1,-4.8,3.3,10.4,17.7,23.2,27]]]){
+   for(let j=1;j<edges.length;j++){
+    const a=edges[j-1]*span/54,c=edges[j]*span/54;
+    A((j+Math.floor(Y))%4===0?ringWallRepair:ringWallConcrete,(a+c)*.5,Y,.142,c-a-.064,U,.085);
+   }
+  }
+  // PAROIS 03 · Waist-height impact liners sit in their own steel lips.
+  const stations=[-23.62,-15.58,-7.42,1.32,8.48,16.31,23.32];
+  for(let i=0;i<stations.length;i++){
+   const Z=stations[i]*span/54,L=[5.55,5.08,5.87,5.31,4.76,5.92,4.72][i]*span/54;
+   A(M.iron,Z,.77,.075,L,.974,.083);
+   A(thresholdSteel,Z,.81,.039,L-.158,.746,.055);
+   A(M.rust,Z,.365,.035,L-.072,.07,.054);
+   for(const e of [-1,1])A(M.steel,Z+e*(L*.5-.155),.91,.013,.067,.067,.023);
+  }
+  // PAROIS 04 · Anchored steel mullions at selected panel joints.
+  for(const J of [-20.25,-11.80,-3.40,5.26,13.91,21.10]){
+   const Z=J*span/54;
+   A(M.iron,Z,5.17,.085,.24,9.16,.155);
+   A(M.rust,Z,5.17,.031,.101,8.98,.058);
+   for(const Y of [1.32,4.12,6.73,9.51]){
+    A(M.iron,Z,Y,.076,.361,.17,.13);
+    for(const t of [-.118,.118])A(M.steel,Z+t,Y,.012,.042,.044,.022);
+   }
+  }
+  // PAROIS 05 · Intake racks are louvered, not fake holes into the exterior wall.
+  for(const J of [-23.8,-8.55,9.75,22.7]){
+   const Z=J*span/54;
+   A(M.black,Z,5.04,.081,2.74,1.39,.093);
+   for(const Y of [4.32,5.77])A(M.rust,Z,Y,.042,2.86,.125,.075);
+   for(const v of [-1.4,1.4])A(M.rust,Z+v,5.04,.043,.12,1.38,.074);
+   for(let i=0;i<8;i++)A(M.iron,Z,4.53+i*.147,.021,2.56,.092,.038);
+  }
+  // PAROIS 06 · Two continuous metal cableways leave access height free.
+  for(const Y of [3.83,6.67]){
+   A(M.iron,0,Y,.055,span-.37,.142,.094);
+   for(let j=-12;j<=12;j++){
+    const Z=j*span/26;
+    A(j%3===0?M.steel:M.rust,Z,Y,.028,.074,.23,.049);
+   }
+  }
+  // PAROIS 07 · Different drops on the two sides lead into visible junction boxes.
+  for(const J of sign>0?[-17.42,4.53,18.48]:[-15.98,-.21,17.92]){
+   const Z=J*span/54;
+   A(M.black,Z,2.36,.063,.76,.61,.104);
+   A(M.rust,Z,2.36,.035,.657,.511,.054);
+   A(M.steel,Z+.149,2.38,.012,.065,.187,.021);
+   for(const a of [-.105,.105]){
+    P(a<0?M.black:M.red,[Z+a,3.80,.046],[Z+a,2.643,.046],.036);
+    A(M.steel,Z+a,2.666,.043,.117,.091,.077);
+   }
+  }
+  // PAROIS 08 · Textured steel access hatches above the kick plates.
+  for(const J of sign>0?[-25.05,-5.22,15.48]:[-23.21,2.42,13.13]){
+   const Z=J*span/54;
+   A(M.black,Z,1.92,.072,1.38,1.17,.105);
+   A(M.rust,Z,1.92,.037,1.219,1.017,.063);
+   for(const Y of [1.57,2.28])A(M.steel,Z-.495,Y,.015,.096,.089,.027);
+   A(M.steel,Z+.348,1.94,.014,.089,.25,.026);
+  }
+  // PAROIS 09 · Fittings mounted to the wall with a restrained neutral task beam.
+  for(const J of [-24.3,-15.9,-6.65,2.21,10.15,19.63,24.6]){
+   const Z=J*span/54;
+   A(M.iron,Z,4.45,.058,1.03,.187,.109);
+   A(M.white,Z,4.423,.014,.864,.046,.023);
+   lights.push({x:x-sign*(hx+.25),y:y+4.29,z:z+Z,color:0xdfebf5,intensity:34,distance:11,accent:true});
+  }
+  // PAROIS 10 · Segmented grey coping and cap fixings.
+  for(let i=0;i<9;i++){
+   const L=span/9,Z=(i-4)*L;
+   A(M.iron,Z,H-.14,.152,L-.035,.257,.302);
+   A(M.rust,Z,H-.054,.180,L-.071,.104,.351);
+  }
+ }
+
  function wall(o){
+  if(o.look==='janus'&&Math.abs(o.x)===60&&o.z===-69&&o.hz===27){ringSidewall(o);return;}
   const {x,z,hx,hz,y,height:H}=o,alongX=hx>hz,span=(alongX?hx:hz)*2;
-  if(o.look==='pipes'&&!alongX)b(masonry,x,y+H*.5,z,hz*2,H,hx*2,Math.PI/2);
+  if(z===62&&o.look==='janus')b(boardCast,x,y+H*.5,z,hx*2,H,hz*2);
+  else if(x===-40&&o.look==='janus')b(boardCast,x,y+H*.5,z,hx*2,H,hz*2);
+  else if(o.look==='pipes'&&!alongX)b(masonry,x,y+H*.5,z,hz*2,H,hx*2,Math.PI/2);
   else b(o.look==='panel'?M.rust:masonry,x,y+H*.5,z,hx*2,H,hz*2);
   b(M.iron,x,y+.29,z,hx*2+.055,.52,hz*2+.055);
   b(M.steel,x,y+H-.075,z,hx*2+.105,.15,hz*2+.105);
@@ -289,19 +587,29 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     b(M.iron,x+offset,4.0,z,2.38,.26,1.48);
     for(let i=0;i<8;i++)b(M.steel,x+offset-.94+i*.27,4.14,z,.075,.08,1.29);
    }
+   // 03 · Side inspection aprons attach to the same carriage envelope.
    for(const s of [-1,1]){
     const Z=z+s*d*.50;
+    b(quayWear,x,.929,Z+s*.044,w-.20,.239,.088);
+    for(const k of [-.35,.35]){
+     const X=x+w*k;
+     b(M.iron,X,.92,Z+s*.093,1.36,.222,.036);
+     for(const u of [-.51,.51])b(M.steel,X+u,.919,Z+s*.12,.047,.125,.032);
+    }
     b(pink,x,1.29,Z+s*.02,w-.14,.13,.09);
     b(M.blue,x,3.30,Z,w-.12,.36,.15);b(M.ivory,x,1.89,Z,w-.12,.43,.139);
-    b(M.black,x,2.50,Z-s*.26,w-.25,.93,.055);
+    // 04 · Deep window reveals, seats and a softly lit interior, not a tinted black decal.
+    b(M.black,x,2.51,Z-s*.45,w-.25,.97,.061);
+    b(trainPractical,x,2.899,Z-s*.389,w-.48,.031,.023);
     for(let j=0;j<7;j++){
      const X=x+(j-3)*1.61;
      // Openings are cut from the band by separate mullions; glazing sits behind the external frame.
      b(M.rust,X-.703,2.55,Z,.231,.88,.15);b(M.steel,X,2.12,Z,1.23,.050,.13);
      b(M.iron,X,2.97,Z,1.24,.088,.15);b(M.glass,X,2.56,Z-s*.067,1.24,.73,.027);
      if(j%2===1){
-      b(M.amber,X,2.83,Z-s*.165,.87,.027,.02);
-      b(M.blue,X-.25,2.44,Z-s*.20,.33,.32,.15);
+      b(carriageSeat,X-.237,2.462,Z-s*.307,.343,.468,.164);
+      b(M.iron,X-.239,2.276,Z-s*.248,.381,.084,.162);
+      b(trainPractical,X+.18,2.809,Z-s*.301,.416,.019,.021);
      }
      b(M.black,X,1.15,Z+s*.02,1.13,.052,.04);
      bolt(X-.60,1.76,Z+s*.11,.026);bolt(X+.60,1.76,Z+s*.11,.026);
@@ -337,7 +645,14 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
      b(M.iron,x+u*w,.61,z,.064,.66,d*.77);
      pipe(M.steel,[x+u*w-.058,.145,z+d*.33],[x+u*w+.058,.145,z+d*.33],.127);
     }
+     // 08. Cable reels gain a true axle end, retaining hubs and a parked connector.
     const Y=.64;
+    for(const dir of [-1,1]){
+     pipe(benchInox,[x+dir*w*.344,Y,z],[x+dir*w*.439,Y,z],.081);
+     pipe(M.iron,[x+dir*w*.433,Y,z],[x+dir*w*.473,Y,z],.046);
+    }
+    b(benchInox,x+.32*w,.154,z+.39*d,.141,.085,.133);
+    pipe(M.black,[x+.32*w,.156,z+.43*d],[x+.32*w,.156,z+.481*d],.038);
     pipe(M.black,[x-w*.36,Y,z],[x+w*.36,Y,z],r*.72);
     for(const u of [-.34,.34])pipe(M.steel,[x+w*u-.039,Y,z],[x+w*u+.039,Y,z],r);
     const count=low?8:12;
@@ -345,20 +660,44 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     poly(M.red,[[x+w*.24,Y+r*.71,z],[x+w*.33,Y+r*.65,z+.13],[x+w*.43,Y+.11,z+.25],[x+w*.37,.16,z+.37]],.043);return;
    }
    case 'court-pump-skid':{
-    b(M.steel,x,.132,z,w,.263,d);
-    for(const k of [-.40,.40])b(M.black,x+w*k,.26,z,.22,.15,d*.90);
+    // COUR HD 06 · A bolted spreader skid with realistic feet and slot anchors.
+    b(courtGalv,x,.119,z,w-.027,.238,d-.027);
+    for(const k of [-.40,.40]){
+     const X=x+w*k;
+     b(M.black,X,.26,z,.22,.15,d*.90);
+     for(const q of [-.395,.395]){
+      b(courtGalv,X,.290,z+q*d,.191,.063,.193);
+      bolt(X,.329,z+q*d,.043);
+     }
+    }
     for(const k of [-.23,.23]){
      const Z=z+d*k;
      pipe(M.black,[x-.56,.78,Z],[x+.43,.78,Z],.38);
      pipe(M.rust,[x-.25,.78,Z],[x+.67,.78,Z],.305);
      for(const u of [-.54,-.22,.45,.62])pipe(M.steel,[x+u,.78,Z],[x+u+.067,.78,Z],.365);
      for(let i=0;i<5;i++)pipe(M.iron,[x-.18+.126*i,.78,Z],[x-.15+.126*i,.78,Z],.337);
-     poly(M.red,[[x-.48,1.10,Z],[x-.48,1.42,Z],[x-.75,1.65,Z],[x-1.10,1.65,Z]],.098);
-     b(M.iron,x+.37,.36,Z,.61,.23,.50);b(M.black,x+.66,1.02,Z,.21,.23,.26);
+     // COUR HD 07 · Distinct pump shaft, volute discharge, flange ring and small gauge.
+     poly(courtCoat,[[x-.48,1.10,Z],[x-.48,1.43,Z],[x-.75,1.65,Z],[x-1.10,1.65,Z]],.098);
+     pipe(courtGalv,[x-.48,1.205,Z],[x-.48,1.286,Z],.154);
+     pipe(M.iron,[x-1.141,1.65,Z],[x-1.08,1.65,Z],.145);
+     pipe(courtGalv,[x-1.107,1.66,Z],[x-1.107,1.756,Z],.048);
+     pipe(M.iron,[x-1.107,1.763,Z+.048],[x-1.107,1.763,Z-.033],.066);
+     pipe(M.ivory,[x-1.107,1.763,Z+.053],[x-1.107,1.763,Z+.064],.049);
+     b(M.black,x-1.099,1.772,Z+.066,.008,.039,.008,.0);
+     b(courtGalv,x+.37,.36,Z,.61,.23,.50);b(M.black,x+.66,1.02,Z,.21,.23,.26);
     }
-    cabinet(x-1.06,0,z-d*.32,.50,1.46,.44,{paint:M.iron,sides:1});
-    b(M.yellow,x+1.23,.61,z,.12,1.05,d*.94);
-    for(const k of [-.42,.42])b(M.steel,x+1.23,.18,z+k*d,.27,.25,.23);
+    // COUR HD 08 · Separate ventilated starter cabinet and guards with fixed conduit.
+    cabinet(x-1.02,0,z-d*.32,.50,1.46,.44,{paint:courtCoat,sides:1});
+    b(courtGalv,x-1.02,1.485,z-d*.32,.395,.081,.382);
+    poly(M.black,[[x-1.02,1.51,z-d*.32],[x-.97,1.56,z-d*.32],[x-.77,1.21,z-d*.32],[x-.77,.35,z-d*.32]],.030);
+    for(const k of [-.37,.37]){
+     const Z=z+k*d;
+     b(courtCoat,x+1.20,.56,Z,.146,.847,.163);
+     b(courtGalv,x+1.20,.91,Z,.136,.045,.176);
+     b(M.yellow,x+1.20,.966,Z,.139,.111,.169);
+     b(courtGalv,x+1.20,.163,Z,.27,.248,.232);
+    }
+    b(M.yellow,x+1.19,.66,z,.116,.094,d*.82);
     return;
    }
    case 'court-isolation': {
@@ -374,23 +713,37 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    case 'pillar':case 'janus-gantry-leg':case 'court-pylon':
     b(kind==='court-pylon'?M.concrete:kind==='pillar'?M.iron:M.yellow,x,y+h/2,z,w*.66,h,d*.67);for(const s of [-1,1])b(M.steel,x+s*w*.4,y+h/2,z,w*.20,h,d);
     b(M.steel,x,y+.08,z,w+.27,.16,d+.23);b(M.iron,x,y+h-.12,z,w+.13,.24,d+.12);if(kind==='court-pylon'){light(x,y+h-1,z+.41,0xffc18c,335,33);light(x,y+h-1,z-.41,0xb7d2fa,350,34);}return;
+   // 08 · Braked caster housings, a chest latch and bump pads stay within the trolley footprint.
    case 'quay-med-trolley': {
     b(M.steel,x,.73,z,w-.045,.095,d-.055);
     b(M.black,x,.24,z,w-.14,.13,d-.12);
     for(const u of [-.40,.40])for(const v of [-.38,.38]){
      const X=x+w*u,Z=z+d*v;pipe(M.steel,[X,.15,Z],[X,.75,Z],.029);
-     pipe(M.rubber,[X-.029,.12,Z],[X+.028,.12,Z],.088);
+     pipe(M.rubber,[X-.029,.088,Z],[X+.028,.088,Z],.088);
+     pipe(M.steel,[X-.042,.088,Z],[X+.044,.088,Z],.037);
+     b(M.iron,X,.160,Z,.122,.069,.154);
+     b(M.red,X,.164,Z-d*.036,.069,.030,.107);
     }
     for(const u of [-.39,.39])pipe(M.steel,[x+w*u,.75,z-d*.44],[x+w*u,1.08,z-d*.44],.026);
     pipe(M.steel,[x-w*.39,1.08,z-d*.44],[x+w*.39,1.08,z-d*.44],.027);
     trunk(x,.78,z+.09,w*.79,.28,d*.48);
+    for(const u of [-.23,.23])b(M.steel,x+w*u,.931,z+.09+d*.255,.103,.086,.038);
+    for(const u of [-.465,.465])b(quayPlastic,x+w*u,.760,z,.072,.076,d*.70);
     b(M.ivory,x,1.077,z+.08,.23,.012,.06);b(M.red,x,1.080,z+.08,.06,.012,.20);
     return;
    }
+   // 07 · Paired breakers have separate housings, bushing collars and a wall termination.
    case 'quay-breakers':
-    cabinet(x,y,z,w,h,d,{paint:M.iron,sides:2});for(const u of [-.28,.28])
-     poly(M.black,[[x+w*u,1.83,z],[x+w*u,2.24,z],[x+w*u,2.42,z-.35],[x+w*u,2.42,z-1.10]],.049);
-    b(M.yellow,x,1.43,z+d*.58,.17,.16,.018);return;
+    cabinet(x,y,z,w,h,d,{paint:M.iron,sides:2});for(const u of [-.28,.28]){
+     const X=x+w*u;
+     b(M.steel,X,1.931,z,.153,.087,.151);
+     poly(M.black,[[X,1.83,z],[X,2.24,z],[X,2.42,z-.35],[X,2.42,74.18]],.044);
+     b(quayWear,X,2.42,74.16,.192,.208,.308);
+     b(M.black,X,1.46,z+d*.581,.167,.197,.028);
+     b(M.amber,X,1.49,z+d*.608,.055,.021,.014);
+    }
+    b(M.yellow,x,1.43,z+d*.586,.133,.119,.018);return;
+   // 09 · Main badge station stays accessible; add external framing, vents and a real desk plinth.
    case 'guard-post':
     b(M.concrete,x,y+.50,z,w,1,d);b(M.concrete,x,y+h-.11,z,w+.12,.24,d+.12);
     for(const u of [-.46,.46])for(const v of [-.46,.46])b(M.iron,x+u*w,y+h*.61,z+v*d,.17,h*.74,.17);
@@ -399,6 +752,11 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     b(M.glass,x,y+1.72,z+d*.47,w-.28,1.34,.064);
     b(M.rust,x+w*.468,y+1.73,z,.087,1.39,d-.27);
     b(M.steel,x,y+1.025,z+d*.48,w-.14,.075,.18);
+    b(quayWear,x,y+.490,z-d*.502,w-.16,.714,.056);
+    b(M.iron,x+w*.232,y+.56,z-d*.518,.842,.525,.043);
+    for(let i=0;i<7;i++)b(M.steel,x+w*.232,y+.365+i*.051,z-d*.533,.717,.021,.036);
+    b(M.black,x-.48,y+.605,z-d*.519,.25,.108,.038);
+    for(const u of [-.441,.441])b(M.steel,x+w*u,y+.696,z-d*.529,.068,.386,.033);
     b(M.iron,x,y+h+.035,z,w+.14,.12,d+.14);
     b(M.rust,x,y+h+.102,z,w+.04,.050,d+.05);
     bench(x,y,z+.45,w*.72,.67);screen(x+.31,y+.98,z+.42);
@@ -421,18 +779,28 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     return;
    }
    case 'badge-stand':return;
-   case 'badge-reader':
-    cabinet(x,y,z,w,h,d,{paint:M.iron,button:'scanner',sides:1});
-    b(M.black,x,1.47,z+.454,.41,.145,.093);b(M.glass,x,1.47,z+.502,.34,.100,.024);
-    for(let i=0;i<3;i++)b(M.cyan,x-.070-i%2*.04,1.444+i*.021,z+.519,.144-i%2*.034,.005,.006);
-    b(M.steel,x,1.20,z+.460,.36,.055,.11);b(M.black,x-.08,1.215,z+.522,.155,.018,.019);
+   // SAS HD 04 · Badge pedestal, angled display, gasket, thumb slot and fixed cable exit.
+   case 'badge-reader': {
+    cabinet(x,y,z-.055,w,h,d*.785,{paint:sasCoated,button:'scanner',sides:1,handle:false});
+    b(M.iron,x,.041,z,w-.012,.081,d-.018);
+    for(const u of [-.28,.28])for(const v of [-.32,.32])bolt(x+u,.080,z+v,.023,.66);
+    b(sasSatin,x,1.46,z+.326,.615,.171,.112);
+    b(M.black,x,1.471,z+.392,.515,.136,.039);
+    b(M.glass,x,1.481,z+.417,.457,.087,.019);
+    for(let i=0;i<3;i++)b(M.cyan,x-.066-i%2*.049,1.463+i*.019,z+.410,.193-i%2*.045,.005,.006);
+    b(sasSatin,x,1.20,z+.325,.385,.079,.123);
+    b(M.black,x,1.212,z+.395,.220,.030,.023);
+    b(sasFrost,x,1.257,z+.390,.186,.018,.020);
+    b(M.iron,x,.307,z-.351,.228,.248,.070);
+    poly(M.black,[[x,.315,z-.376],[x,.211,z-.381],[x,.069,z-.381]],.033);
+    b(sasSatin,x,.054,z-.367,.146,.094,.103);
     return;
+   }
    case 'transformer':case 'relay-transformer':case 'archive-power':case 'generator':transformer(x,z,w,d,h,y);return;
    case 'tank':case 'coolant':tank(x,z,Math.min(hx,hz),h,y);return;
-   case 'relay cabinet':{
+   case 'relay cabinet':
     if(x>0){eastRelayCabinet(o);return;}
-    const id=x<0?'relais-ouest':'relais-est';cabinet(x,y,z,d,h,w,{paint:M.blue,button:id,yaw:x<0?Math.PI/2:-Math.PI/2});light(x*.982,y+h+.46,z,0xffc18c,26,10);
-    for(const off of [-.69,-.47,.47,.69])poly(M.red,[[x,y+h-.1,z+off],[x,y+h+.64,z+off],[x,y+h+1.1,z+off+.25],[x,y+h+1.1,z+off+2]],.071);return;}
+    westRelayCabinet(o);return;
    case 'workbench':case 'terminal':case 'console':
     bench(x,y,z,w,d);
     if(kind==='console'){
@@ -452,7 +820,22 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
      b(M.ivory,x+.95,y+.979,z+.25,.40,.028,.25);light(x+.8,2.55,z+.12,0xffc18c,9,5);
     }else screen(x,y+.945,z-.20*d,M.cyan);
     return;
+   // 10 · Cargo on the platform is stacked on actual runners and cleated feet.
    case 'crates':case 'fps-cover':case 'batteries':
+    if(kind==='crates'&&areaAt(x,z)==='quai'){
+     const cx=x,cz=z;
+     for(const k of [-.356,0,.356]){
+      b(M.iron,cx+k*w,.085,cz,w*.095,.17,d*.90);
+      for(const q of [-.31,.31])b(M.black,cx+k*w,.056,cz+q*d,w*.113,.112,d*.134);
+     }
+     for(const v of [-.35,-.17,.03,.22,.38])b(quayWear,cx,.207,cz+v*d,w*.92,.078,d*.132);
+     for(const u of [-.235,.235])trunk(cx+w*u,.25,cz,w*.43,h*.56,d*.70);
+     trunk(cx-w*.17,.25+h*.56,cz-d*.021,w*.50,h*.28,d*.63);
+     for(const u of [-.24,.08]){
+      for(const v of [-.376,.376])b(M.steel,cx+u*w,.235+h*.72,cz+v*d,.045,.244,.065);
+     }
+     return;
+    }
     for(const s of [-1,1])trunk(x+s*w*.24,y,z,w*.44,h*.57,d*.83);
     trunk(x-w*.23,y+h*.57,z,w*.45,h*.43,d*.73);return;
    case 'bench':bench(x,y-.47,z,w,d);return;
@@ -463,7 +846,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     for(const s of [-.51,.51])for(let i=0;i<13;i++)b(M.iron,x+s*w,y+h*.50,z+((i+.5)/13-.5)*d,.095,h*.86,.13);
     for(const s of [-.24,.24])pipe(M.steel,[x+s*w,.21,z+d*.509],[x+s*w,h-.18,z+d*.509],.035);return;
    case 'suspended-survey-drone':
-    suspendedSurveyDrone({T,M,b,pipe,region},x,y,z);return;
+    suspendedSurveyDrone({T,M:{...M,surveyShell},b,pipe,region,low},x,y,z);return;
    case 'coolant-feeder':{
     const R=h*.34,Y=h-R-.06;
     pipe(M.rust,[x,Y,z-hz],[x,Y,z+hz],R);
@@ -510,8 +893,12 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     for(const u of [-.44,0,.44])poly(M.red,[[x+u*w,y+.43,z-d*.57],[x+u*w,y+2.6,z-d*.57],[x+u*w,y+3.0,z-d*.53],[x+u*w,y+5.37,z-d*.56]],.038);
     sectionOverride=null;return;}
    case 'server-aisle':case 'servers':
-    sectionOverride='rack-hall';dataRack(x,y,z,w,h,d,o.facing??1,kind==='server-aisle');sectionOverride=null;return;
+    sectionOverride='rack-hall';
+    if(kind==='server-aisle'&&z<26)serviceRackBank(o);
+    else dataRack(x,y,z,w,h,d,o.facing??1,kind==='server-aisle');
+    sectionOverride=null;return;
    case 'server-workstation':{
+    if(z<7&&x<52){serverEntryDesk(o);return;}
     workshopBench(x,z,w,d);
     for(const k of [-.30,.30]){
      b(M.black,x-.34,1.31,z+d*k,.087,.434,.45);b(M.iron,x-.282,1.31,z+d*k,.020,.34,.366);
@@ -546,7 +933,9 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     for(const k of [-.40,.40])poly(M.red,[[x+k*w,1.0,z+d*.51],[x+k*w,h*.63,z+d*.51],[x+k*w,h*.70,z+d*.39]],.11);
     light(x,5.34,z+d*.52,0xffc18c,153,23);return;
    case 'reactor':reactor(x,z,w);return;
-   case 'stabilizer':case 'gantry stabilizer':columnMachines(x,y,z,w,d,h);return;
+   case 'stabilizer':case 'gantry stabilizer':
+    if(kind==='stabilizer'&&x===30&&z===-60){columnMachines(x,y,z,w,d,h,false,true);return;}
+    columnMachines(x,y,z,w,d,h,kind==='stabilizer'&&x===-30&&z===-60);return;
    case 'archive-seat':sectionOverride='archive';archiveSeat(x,z);sectionOverride=null;return;
    case 'archive-spares':sectionOverride='archive';archiveCase(x,z);sectionOverride=null;return;
    case 'archive-vault':{
@@ -569,36 +958,112 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  }
  function reactor(x,z,w){
   const r=w*.44;
-  const foundation=loft([[0,r*1.06,r*1.06],[.20,r*1.06,r*1.06],[.33,r,r],[1.16,r,r],[1.44,r*.87,r*.87],[1.62,r*.86,r*.86]],low?18:32);
-  at(x,z).add(foundation,M.concrete,matrix([x,0,z]));foundation.dispose();
-  pipe(M.iron,[x,1.49,z],[x,1.68,z],r*.866);
-  pipe(M.steel,[x,1.68,z],[x,1.83,z],r*.82);
+  const polar=(angle,R)=>[x+Math.sin(angle)*R,z+Math.cos(angle)*R];
+  // JANUS COURONNE 01 · Neutral cast concrete with metre-scale UVs and the original envelope.
+  const foundation=loft([[0,r*1.06,r*1.06],[.20,r*1.06,r*1.06],[.33,r,r],[1.16,r,r],[1.44,r*.87,r*.87],[1.62,r*.86,r*.86]],low?24:40);
+  const {uv,position}=foundation.attributes;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(2*Math.PI*r/2.65),position.getY(i)/2.65);
+  at(x,z).add(foundation,ringFloor,matrix([x,0,z]));foundation.dispose();
+  // JANUS COURONNE 02 · Segmented steel retaining skirt and a relief band at the concrete seam.
+  for(const [Y,s,R,mat] of [[.092,1.060,.032,M.iron],[.172,1.057,.031,thresholdSteel],[.333,.997,.026,thresholdSteel]]){
+   const g=new T.TorusGeometry(r*s,R,5,low?36:64);
+   g.rotateX(Math.PI/2);at(x,z).add(g,mat,matrix([x,Y,z]));g.dispose();
+  }
+  for(let i=0;i<16;i++){
+   const a=(i+.5)*Math.PI/8,[X,Z]=polar(a,r*1.062);
+   b(M.iron,X,.140,Z,.159,.138,.059,a);
+   const [u,v]=polar(a,r*1.068);bolt(u,.200,v,.028,.37);
+  }
+  // JANUS COURONNE 03 · Bolted inspection leaves inset into the service skirt.
   for(let i=0;i<8;i++){
-   const a=(i+.5)*Math.PI/4,S=Math.sin(a),C=Math.cos(a),X=x+S*r*.92,Z=z+C*r*.92;
+   const a=(i+1)*Math.PI/4,S=Math.sin(a),C=Math.cos(a),[X,Z]=polar(a,r);
+   b(M.iron,X,.735,Z,.939,.618,.097,a);
+   b(relayEnamel,X+S*.054,.742,Z+C*.054,.836,.544,.058,a);
+   b(thresholdSteel,X+S*.086,.745,Z+C*.086,.558,.095,.028,a);
+   for(const k of [-.333,.333])for(const Y of [.539,.945])
+    pipe(M.steel,[X+C*k+S*.066,Y,Z-S*k+C*.066],[X+C*k+S*.099,Y,Z-S*k+C*.099],.023);
+  }
+  pipe(M.iron,[x,1.49,z],[x,1.68,z],r*.866);
+  pipe(galvWeather,[x,1.68,z],[x,1.83,z],r*.82);
+  for(let i=0;i<8;i++){
+   const a=(i+.5)*Math.PI/4,S=Math.sin(a),C=Math.cos(a),[X,Z]=polar(a,r*.92);
    const H=i%2===0?17.83:13.9;
-   b(M.concrete,X,H*.47,Z,1.04,H*.94,.98,a);
+   // JANUS COURONNE 04 · Steel shoes and visible anchor studs within the existing footprint.
+   b(ringFloor,X,.109,Z,1.63,.213,1.63,a);
+   b(thresholdSteel,X,.237,Z,1.574,.063,1.566,a);
+   b(M.iron,X,.554,Z,1.479,.562,1.469,a);
+   for(const u of [-.586,.586])for(const v of [-.578,.578]){
+    const U=X+C*u+S*v,V=Z-S*u+C*v;
+    b(galvWeather,U,.275,V,.192,.076,.175,a);
+    bolt(U,.326,V,.044,.54);
+   }
+   for(const k of [-.490,.490])pipe(galvWeather,[X+C*k+S*.53,.351,Z-S*k+C*.53],[X+C*k+S*.43,.845,Z-S*k+C*.43],.061);
+   // JANUS COURONNE 05 · Cool-toned uprights with dark inset channels and continuous steel skins.
+   b(ringFloor,X,H*.47,Z,1.04,H*.94,.98,a);
    b(M.iron,X,H*.54,Z,.79,H*.86,1.02,a);
-   b(M.steel,X-S*.497,H*.54,Z-C*.497,.37,H*.84,.16,a);
-   b(M.iron,X,.43,Z,1.52,.864,1.53,a);
-   b(M.concrete,X,.107,Z,1.63,.213,1.63,a);
-   for(const Y of [2.67,6.6,10.38,13.43])b(M.steel,X,Y,Z,1.29,.19,1.31,a);
+   b(relayEnamel,X-S*.497,H*.54,Z-C*.497,.37,H*.84,.16,a);
+   for(const k of [-.403,.403]){
+    b(galvWeather,X+C*k+S*.389,4.009,Z-S*k+C*.389,.102,5.969,.144,a);
+    for(const Y of [1.209,3.994,6.841])b(thresholdSteel,X+C*k+S*.466,Y,Z-S*k+C*.466,.156,.121,.109,a);
+   }
+   // JANUS COURONNE 06 · Two lower structural sleeves with individual connector plates.
+   for(const Y of [2.67,6.6,10.38,13.43]){
+    b(M.steel,X,Y,Z,1.29,.19,1.31,a);
+    if(Y<7)for(const k of [-.438,.438]){
+     b(M.iron,X+C*k+S*.662,Y,Z-S*k+C*.662,.189,.281,.125,a);
+     pipe(thresholdSteel,[X+C*k+S*.698,Y,Z-S*k+C*.698],[X+C*k+S*.740,Y,Z-S*k+C*.740],.049);
+    }
+   }
    if(i%2===0){
-    for(const k of [-.26,0,.26])poly(k===0?M.black:M.red,[[X+C*k,1.81,Z-S*k],[X+C*k,.53,Z-S*k],[X+C*k+S*.44,.153,Z-S*k+C*.44],[X+C*k+S*.98,.116,Z-S*k+C*.98]],.081);
+    // JANUS COURONNE 07 · Cable glands and protected service returns, no open-ended leads.
+    for(const k of [-.26,0,.26]){
+     const A=X+C*k,B=Z-S*k;
+     const J=[A+S*.773,.136,B+C*.773];
+     poly(k===0?M.black:M.red,[[A,1.81,B],[A,.535,B],[A+S*.437,.217,B+C*.437],J,[A+S*.96,.135,B+C*.96]],.068);
+     pipe(thresholdSteel,[A,1.825,B],[A,1.784,B],.103);
+     pipe(galvWeather,J,[A+S*.887,.135,B+C*.887],.087);
+    }
+    b(M.iron,X+S*.975,.105,Z+C*.975,.702,.207,.396,a);
+    b(thresholdSteel,X+S*1.024,.224,Z+C*1.024,.664,.054,.339,a);
+    // JANUS COURONNE 08 · Visible lamp brackets and glass diffusers, original light treatment retained.
     const LX=X+S*.58,LZ=Z+C*.58;
     b(M.black,LX,4.1,LZ,.305,.382,.195,a);
-    b(M.white,LX+S*.11,4.09,LZ+C*.11,.225,.245,.052,a);
+    b(thresholdSteel,LX+S*.09,4.11,LZ+C*.09,.284,.306,.102,a);
+    b(M.white,LX+S*.15,4.09,LZ+C*.15,.217,.227,.032,a);
+    for(const dy of [-.136,.135])b(M.iron,LX+S*.170,4.09+dy,LZ+C*.170,.286,.043,.202,a);
     lights.push({x:LX+S*.16,y:4.08,z:LZ+C*.16,color:0xffe1b5,intensity:58,distance:11});
    }
   }
-  // Mechanical hoops hug the active containment column at increasing elevations.
+  // JANUS COURONNE 09 · Lower hoop saddles carry tie-rods; higher hoops and energy stay unchanged.
   for(const [Y,s] of [[2.52,.80],[5.50,.90],[10.55,.88],[14.93,.84],[17.22,.81]]){
    const radius=r*s;
    const g=new T.TorusGeometry(radius,.158,low?5:7,low?28:40);
    g.rotateX(Math.PI/2);at(x,z).add(g,M.iron,matrix([x,Y,z]));g.dispose();
    for(let i=0;i<8;i++){
     const a=(i+.5)*Math.PI/4,S=Math.sin(a),C=Math.cos(a);
-    b(M.steel,x+S*radius,Y,z+C*radius,.55,.26,.38,a);
-    if(i%2===0)pipe(M.steel,[x+S*radius,Y,z+C*radius],[x+S*r*.91,Y-.49,z+C*r*.91],.082);
+    const [X,Z]=polar(a,radius);
+    b(M.steel,X,Y,Z,.55,.26,.38,a);
+    if(i%2===0)pipe(M.steel,[X,Y,Z],[x+S*r*.91,Y-.49,z+C*r*.91],.082);
+    if(Y<6)for(const k of [-.207,.207]){
+     const u=X+k*C,v=Z-k*S;
+     b(thresholdSteel,u,Y+.082,v,.088,.284,.310,a);bolt(u,Y+.220,v,.037,.51);
+    }
+   }
+  }
+  // JANUS COURONNE 10 · Actual grippy panels over the original walkable crown collider.
+  const R=9.99,segments=32;
+  for(let i=0;i<segments;i++){
+   const a=(i+.5)*Math.PI*2/segments,[X,Z]=polar(a,R);
+   const mid=a-Math.PI/2,half=Math.PI/segments-.00235,lo=mid-half,hi=mid+half;
+   const outer=R+.614,inner=R-.614,sector=new T.Shape();
+   sector.absarc(0,0,outer,lo,hi,false);
+   sector.lineTo(Math.cos(hi)*inner,Math.sin(hi)*inner);
+   sector.absarc(0,0,inner,hi,lo,true);sector.closePath();
+   const tread=new T.ExtrudeGeometry(sector,{depth:.129,bevelEnabled:false,curveSegments:2});
+   at(X,Z).add(tread,crownTread,matrix([x,9.109,z],[-Math.PI/2,0,0]));tread.dispose();
+   if(i%2===0){
+    b(galvWeather,X,9.082,Z,.132,.093,1.254,a);
+    for(const v of [-.395,.395])bolt(X+Math.sin(a)*v,9.240,Z+Math.cos(a)*v,.038,.46);
    }
   }
   const BASE=1.84;
@@ -626,12 +1091,20 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   // A platform canopy carried by bay frames. Glazing occupies real gaps between the posts.
   for(const s of [-1,1]){
    const X=s*15.3;
+   // 05 · Folded canopy underside with raised seams and end caps.
    b(M.roof,X,5.08,76.45,16.75,.17,4.0);
+   for(const z of [74.94,75.56,76.18,76.8,77.42,78.02])
+    b(quayWear,X,4.978,z,16.42,.054,.072);
+   for(const x of [X-8.14,X+8.14])b(M.iron,x,4.939,76.45,.107,.099,3.90);
    b(M.iron,X,4.81,78.38,16.75,.33,.23);
    b(M.steel,X,5.18,78.30,16.82,.16,.21);
    for(const x of [s*7.13,s*13.40,s*21.35]){
     b(M.steel,x,2.4,78.25,.25,4.8,.31);
+    // 06 · Baseplates and stiffeners tie the posts visibly into the decking.
     b(M.black,x,.14,78.25,.43,.28,.48);
+    b(quayWear,x,.113,78.25,.46,.085,.47);
+    for(const dx of [-.152,.152])for(const dz of [-.157,.157])bolt(x+dx,.158,78.25+dz,.032);
+    for(const z of [78.117,78.383])b(M.iron,x,.314,z,.172,.39,.069);
     b(M.iron,x,4.76,76.45,.21,.23,3.8);
     pipe(M.iron,[x,3.75,74.55],[x,4.65,76.13],.077);
     light(x,4.65,77.69,0xffc18c,41,12);
@@ -657,18 +1130,45 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    grat(x,0,81.1,2.15,.30,'x');
    line(x+1.12,81.1,.035,1.75,M.black,.018);
   }
+  // 02 · Drain frames and flush road-edge joinery protect the approach.
+  for(const x of [-18.4,-12.1,10.6,20.2]){
+   for(const z of [80.925,81.278])b(M.steel,x,.022,z,2.195,.021,.047);
+   for(const u of [-1.04,1.04])for(const z of [80.925,81.278])bolt(x+u,.029,z,.025,.28);
+  }
+  for(const X of [-21.55,20.80]){
+   b(M.iron,X,.017,94.82,1.45,.028,.150);
+   b(M.steel,X,.038,94.81,1.38,.019,.091);
+  }
   // Railway electrical cabinets, trolley and medical cases all occupy defined colliders.
   // Faded safety paint follows the platform edge, but keeps boarding gaps clear.
   for(let i=0;i<20;i++){const x=-22+i*2.28;if(i%6===4)continue;line(x,94.82,1.49,.064,M.ivory,.013);}
   for(let i=0;i<21;i++){const x=-21+i*2.04;line(x,85.10,.66,.041,M.ivory,.014);}
   for(const [x,z,r] of [[-12.4,84.86,1.7],[-7,88.4,2.7],[10.3,87.7,1.82],[19.4,84.73,2.0]])puddle(x,z,r,.22);
   sectionOverride='sas';
+  // SAS HD 01 · Offset construction joints, sill plates and local wear at the three thresholds.
+  const cuts=[62.02,64.14,66.84,69.52,72.23,74.00];
+  for(let i=1;i<cuts.length-1;i++){
+   const z=cuts[i];line(0,z,6.70,.022,M.black,.005);
+   const x=i%2?.48:-.78;line(x,(z+cuts[i+1])*.5,.014,cuts[i+1]-z-.04,M.black,.004);
+  }
+  for(const z of [62.28,65.63,71.81,73.64]){
+   b(M.iron,0,.013,z,3.54,.018,.107);b(sasSatin,0,.019,z,3.40,.011,.077);
+   for(const x of [-1.57,-1.03,1.03,1.57])bolt(x,.023,z,.018,.19);
+  }
   // The reader and both gates share a cable tray. Industrial ribs hold it above the walkthrough.
   for(const side of [-1,1]){
    const x=side*3.03;
    const sideWall=side*3.72;
    // Narrow service gallery with a steel dado and concrete between the vertical stiffeners.
-   b(castWall,sideWall,2.1,68,11.44,4.2,.24,Math.PI/2);b(M.rust,sideWall-side*.151,.62,68,11.47,1.24,.11,Math.PI/2);
+   b(castWall,sideWall,2.1,68,11.44,4.2,.24,Math.PI/2);
+   // SAS HD 02 · Removable dado panels anchored into the existing walls.
+   const wallCuts=[62.27,63.63,65.35,67.49,69.12,71.04,73.71];
+   for(let j=1;j<wallCuts.length;j++){
+    const a=wallCuts[j-1],c=wallCuts[j],mid=(a+c)*.5;
+    b(j%3===0?sasSatin:sasCoated,sideWall-side*.159,.65,mid,.102,1.15,c-a-.032);
+    for(const z of [a+.101,c-.098])for(const y of [.243,1.089])
+     pipe(M.steel,[sideWall-side*.210,y,z],[sideWall-side*.221,y,z],.024);
+   }
    b(M.steel,sideWall-side*.20,1.26,68,.13,.065,11.49);
    b(M.black,sideWall-side*.12,.063,68,.15,.126,11.49);
    for(const z of [62.41,65.53,68.14,71.72,73.58]){
@@ -692,6 +1192,13 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    b(M.black,x,3.99,67.98,.41,.13,11.4);
    for(let z=62.65;z<74;z+=.42)b(M.steel,x,3.818,z,.46,.040,.066);
    for(const u of [-.12,.02,.14])poly(u===.02?M.red:M.black,[[x+u,3.88,62.24],[x+u,3.88,70],[x+u,3.88,73.6]],.037);
+   // SAS HD 07 · Positive terminations and straps at each bend of the visible loom.
+   for(const z of [62.43,64.01,67.81,70.73,73.56]){
+    b(sasSatin,x,3.934,z,.464,.080,.125);
+    b(M.iron,x+side*.294,3.886,z,.137,.188,.175);
+    for(const u of [-.181,.181])bolt(x+u,3.971,z,.023);
+   }
+   for(const z of [62.25,73.56])b(sasCoated,x,3.877,z,.46,.21,.182);
    for(const z of [64.1,67.9,71.15,73.35]){
     b(M.iron,side*5.95,4.02,z,7.96,.28,.18);
     b(M.steel,side*5.95,3.858,z,8.0,.049,.35);
@@ -703,9 +1210,32 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    }
    line(side*1.99,67.98,.075,11.75,M.ivory);
    line(side*2.41,67.98,.044,11.75,M.yellow);
-   grat(side*2.85,0,68,.49,9.20);
+   // SAS HD 03 · Five lift-out drain trays and recessed lifting keys.
+   const drainX=side*2.85;
+   b(M.black,drainX,.006,68,.55,.013,9.30);
+   for(const dx of [-.271,.271])b(sasSatin,drainX+dx,.015,68,.038,.024,9.30);
+   for(const z of [64.32,66.16,68,69.84,71.68]){
+    for(let i=0;i<15;i++)b(M.iron,drainX,.019,z+(i-7)*.109,.503,.023,.042);
+    for(const t of [-.873,.873]){
+     b(sasSatin,drainX,.015,z+t,.521,.024,.052);
+     b(M.black,drainX,.034,z+t,.088,.011,.022);
+    }
+   }
+  }
+  // SAS HD 06 · Metal ceiling cassettes with offset joins and two screwed access hatches.
+  const bays=[[62.25,63.978],[64.236,67.772],[68.024,71.022],[71.286,73.215],[73.485,73.91]];
+  for(const [a,c] of bays)for(const x of [-1.209,1.209]){
+   b(sasCoated,x,4.048,(a+c)*.5,2.38,.107,c-a);
+   b(M.iron,x,3.986,a+.048,2.34,.039,.096);
+  }
+  for(const [x,z] of [[-.94,66.36],[.86,69.27]]){
+   b(sasSatin,x,3.971,z,1.07,.050,.91);
+   b(sasCoated,x,3.944,z,.961,.033,.803);
+   for(const u of [-.433,.433])for(const v of [-.355,.355])bolt(x+u,3.941,z+v,.019,-.42);
+   b(M.black,x,3.918,z+.298,.193,.026,.057);
   }
   for(const z of [65.6,71.8]){
+   // SAS HD 05 · Folded, instrumented inspection portal ribs. Keep the existing clear opening.
    for(const side of [-1,1]){
     const x=side*1.91;
     b(M.black,x,.085,z,.34,.17,.48);b(M.steel,x,2.95,z,.30,.34,.48);
@@ -713,35 +1243,74 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     b(M.black,x,1.44,z+.253,.24,1.38,.034);
     for(let i=0;i<6;i++)b(M.steel,x,1.26+i*.085,z+.275,.139,.028,.018);
     b(M.alert,x,2.80,z+.26,.12,.064,.03);
+    for(const y of [.55,2.32]){
+     b(sasSatin,x,y,z+.245,.311,.106,.133);
+     b(M.black,x-side*.010,y+.010,z+.32,.105,.044,.036);
+    }
+    for(const dz of [-.175,.179])bolt(x,.171,z+dz,.032);
     poly(M.red,[[x,3.14,z],[x,3.54,z],[side*2.23,3.82,z],[side*3.03,3.89,z]],.039);
    }
    b(M.iron,0,3.12,z+.31,4.15,.25,.15);
    for(let i=0;i<12;i++)pipe(M.steel,[-1.88+i*.34,3.17,z+.396],[-1.88+i*.34,3.17,z+.437],.025);
-   for(const x of [-.9,.9])b(M.white,x,3.065,z+.397,1.34,.034,.024);
+   // SAS HD 08 · Diffusers seated in two-piece housings, with a proper optical recess.
+   for(const x of [-.9,.9]){
+    b(sasSatin,x,3.050,z+.400,1.45,.108,.118);
+    b(M.black,x,3.033,z+.464,1.347,.070,.024);
+    b(sasFrost,x,3.037,z+.479,1.243,.032,.011);
+    for(const u of [-.685,.685])b(M.iron,x+u,3.049,z+.470,.067,.088,.048);
+   }
   }
   for(const x of [-2.35,2.35]){
    b(M.black,x,2.7,62.29,.29,.45,.18);b(M.amber,x,2.73,62.40,.17,.22,.036);
    poly(M.iron,[[x,2.92,62.28],[x,3.61,62.28],[x,3.82,62.6],[Math.sign(x)*3.02,3.88,62.77]],.053);
   }
-  light(0,3.85,68.12,0xe8ecfb,40,9,0,true);
+  light(0,3.47,68.12,0xe1ecfb,48,9,0,true);
   sectionOverride=null;
  }
  function courtSystems(){
   sectionOverride='cour';
+  // COUR HD 01 · Concrete apron with metric atlas, staggered cuts and repairs.
+  b(courtApron,0,.009,54,23.60,.022,16.0);
+  // COUR HD 02 · Intercept drainage on either side without raising the walking lane.
+  for(const x of [-10.54,10.54]){
+   b(M.black,x,.018,54.95,.49,.016,13.50);
+   for(const u of [-.238,.238])b(courtGalv,x+u,.025,54.95,.037,.020,13.50);
+   for(const z of [49.10,50.77,52.44,54.11,55.78,57.45,59.12,60.79]){
+    for(let i=-5;i<=5;i++)b(M.iron,x,.033,z+i*.135,.397,.018,.050);
+    for(const q of [-.796,.796]){
+     b(courtGalv,x,.028,z+q,.470,.018,.052);
+     b(M.black,x,.040,z+q,.073,.008,.023);
+    }
+   }
+  }
+  // COUR HD 03 · Flush sas threshold and edge joint, not an obstruction.
+  b(M.black,0,.020,61.78,4.14,.022,.196);
+  b(courtGalv,0,.035,61.78,3.98,.017,.155);
+  for(const x of [-1.89,-1.34,-.81,.81,1.34,1.89])bolt(x,.044,61.78,.023,.18);
+  // COUR HD 04 · Reinforced feet and gussets on the existing ramp approach.
+  b(M.iron,0,.015,46.085,3.97,.022,.171);
+  for(const x of [-1.83,-1.21,-.57,.57,1.21,1.83])bolt(x,.028,46.090,.023,.18);
+  for(const x of [-3.02,3.02]){
+   b(courtGalv,x,.145,44.10,.36,.15,.34);
+   for(const dx of [-.131,.131]){
+    for(const dz of [-.124,.124])bolt(x+dx,.223,44.10+dz,.032);
+    b(M.iron,x+dx,.456,44.10,.072,.46,.239);
+   }
+  }
   // Service doors connect the two working buildings to the court.
   for(const s of [-1,1]){
    const half=s<0?3:2,z=28,x=s*39.68;
    const pier=s<0?.91:.74;
    for(const k of [-1,1]){
     const Z=z+k*(half+pier*.5);
-    b(M.concrete,x,3.54,Z,1.08,7.08,pier);
-    b(M.rust,x-s*.58,2.95,Z,.14,5.90,pier*.79);
+    b(s<0?boardCast:M.concrete,x,3.54,Z,1.08,7.08,pier);
+    b(s<0?galvWeather:M.rust,x-s*.58,2.95,Z,.14,5.90,pier*.79);
     b(M.steel,x-s*.65,.22,Z,.22,.44,pier*.92);
     b(M.steel,x,6.53,Z,1.18,.15,pier+.06);
    }
-   b(M.concrete,x,8.35,z,1.89,.81,2*half+2*pier+.38);
+   b(s<0?boardCast:M.concrete,x,8.35,z,1.89,.81,2*half+2*pier+.38);
    b(M.iron,x-s*1.04,8.14,z,.28,.43,2*half+2*pier+.41);
-   for(const k of [-.6,.6])light(x-s*.85,7.81,z+k*half,0xffc18c,126,17,Math.PI/2);
+   if(s>0)for(const k of [-.6,.6])light(x-s*.85,7.81,z+k*half,0xffc18c,126,17,Math.PI/2);
    for(const Z of [17,22,34,41]){
     poly(M.red,[[s*39.57,2.1,Z],[s*39.57,6.73,Z],[s*39.45,7.05,Z+.34],[s*38.85,7.05,Z+.69]],.125);
     for(const y of [2.26,4.35,6.10])pipe(M.steel,[s*39.57,y,Z],[s*39.57,y+.065,Z],.154);
@@ -789,7 +1358,16 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const x of [-5.7,5.7])light(x,6.81,26.25,0xffc18c,150,26,0,true);
   for(const x of [-3.02,3.02]){b(M.iron,x,2.4,44.1,.19,4.8,.22);b(M.steel,x,.084,44.1,.32,.16,.34);}
   b(M.iron,0,4.72,44.1,6.34,.26,.24);
-  for(const x of [-2.64,2.64])light(x,4.68,44.15,0xffc18c,103,23,0,true);
+  // COUR HD 05 · Suspended light beam with housings, capped conduit and structural collars.
+  for(const x of [-2.64,2.64]){
+   b(courtCoat,x,4.546,44.10,.671,.157,.303);
+   b(courtGalv,x,4.480,44.10,.608,.110,.279);
+   b(courtClear,x,4.416,44.10,.479,.022,.197);
+   for(const a of [-.263,.263])b(M.iron,x+a,4.446,44.10,.068,.091,.268);
+   const side=Math.sign(x);
+   poly(M.black,[[x,4.64,44.22],[x,4.758,44.255],[side*3.008,4.758,44.255],[side*3.008,4.66,44.255]],.020);
+   light(x,4.391,44.15,0xffc18c,103,23,0,true);
+  }
   // Coolant return header above the west wall; each run has a support and collars.
   for(const dz of [0,1.18]){
    const z0=10.4+dz;
@@ -802,29 +1380,152 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    tank(x,z,r,h,6.0);
    b(M.black,x,6.0,z,r*2.6,.48,r*2.6);
   }
-  light(16.6,3.8,45.1,0xffc18c,62,12,0,true);
-  b(M.iron,16.6,2.01,45.13,.14,4.02,.16);
-  b(M.steel,16.6,.105,45.13,.33,.21,.34);
+  // COUR HD 09 · Service task lamp head, bracket, junction box and anchored base.
+  {
+   const x=16.6,z=45.13;
+   b(courtCoat,x,2.00,z,.147,4.0,.157);
+   b(courtGalv,x,.105,z,.329,.21,.331);
+   for(const dx of [-.116,.116])for(const dz of [-.120,.120])bolt(x+dx,.214,z+dz,.026);
+   poly(M.iron,[[x,3.883,z],[x,3.963,z+.192],[x,3.946,z+.360]],.056);
+   b(courtCoat,x,3.921,z+.412,.357,.210,.344);
+   b(courtGalv,x,3.824,z+.436,.330,.065,.331);
+   b(courtClear,x,3.787,z+.447,.235,.025,.253);
+   b(M.iron,x,.860,z+.105,.181,.306,.077);
+   b(courtGalv,x,.846,z+.164,.126,.259,.055);
+   light(x,3.76,z+.447,0xffc18c,62,12,0,true);
+  }
+  // COUR HD 10 · Inspection covers terminate the side feeder visually outside the main apron.
+  for(const z of [47.67,48.69,49.71]){
+   b(M.black,17.36,.010,z,.807,.023,.905);
+   b(courtGalv,17.36,.023,z,.727,.025,.813);
+   b(M.iron,17.36,.038,z,.146,.017,.085);
+   for(const u of [-.29,.29])for(const v of [-.325,.325])bolt(17.36+u,.041,z+v,.021,.22);
+  }
+  sectionOverride=null;
+ }
+ function westCourtLink(){
+  sectionOverride='cour';
+  // WEST HD 01 · Aggregate, jagged repairs and darker rolling traces.
+  // WEST HD 02 · Registered chipped-joint normal for the parvis and the threshold.
+  // WEST HD 03 · Different roughness for rubber tracks, open pores and dry concrete.
+  // WEST HD 04 · A separate metric apron meets the hangar at its real grade.
+  b(westApron,-35.55,.007,28,8.4,.022,7.2);
+  // WEST HD 05 · Cast facade and jambs, with physical pour joints and form ties.
+  for(const x of [-7.15,7.15]){
+   for(const y of [1.71,3.55,5.42]){
+    b(M.iron,x,y,61.785,9.1,.020,.030);
+    for(const d of [-3.02,0,3.02])pipe(M.black,[x+d,y-.27,61.797],[x+d,y-.27,61.762],.034);
+   }
+  }
+  for(const z of [21.5,35]){
+   for(const y of [2.28,4.52,6.63]){
+    b(M.iron,-39.789,y,z,.023,.023,4.7);
+    for(const d of [-1.47,1.47])pipe(M.black,[-39.776,y-.31,z+d],[-39.747,y-.31,z+d],.034);
+   }
+  }
+  for(const z of [24.53,31.47]){
+   for(const y of [.64,2.77,4.95]){
+    b(galvWeather,-38.992,y,z,.068,.258,.478);
+    for(const d of [-.17,.17])pipe(M.steel,[-38.957,y,z+d],[-38.925,y,z+d],.034);
+   }
+  }
+  // WEST HD 06 · Load-bearing threshold plates with narrow, flush expansion gaps.
+  b(M.black,-39.73,.014,28,.64,.029,5.79);
+  for(const z of [25.68,26.84,28,29.16,30.32]){
+   b(galvWeather,-39.73,.025,z,.60,.015,1.127);
+   for(const d of [-.42,.42])bolt(-39.52,.032,z+d,.023,.19);
+  }
+  // WEST HD 07 · Wheel-rated grating interrupts runoff before the doorway.
+  b(M.black,-37.32,.021,28,.27,.014,5.76);
+  for(const d of [-.145,.145])b(galvWeather,-37.32+d,.031,28,.032,.017,5.76);
+  for(let i=0;i<36;i++)b(galvWeather,-37.32,.031,25.24+i*.158,.257,.015,.045);
+  // WEST HD 08 · Anchored electrical cut-out with gland and two wall runs.
+  const X=-39.46,Z=33.05;
+  b(galvWeather,-39.755,1.63,Z,.120,1.10,.88);
+  b(M.iron,X,1.63,Z,.49,.95,.72);
+  b(galvWeather,X+.26,1.63,Z,.046,.855,.648);
+  b(M.black,X+.30,1.63,Z-.235,.038,.26,.049);
+  b(M.steel,X+.32,1.63,Z-.24,.074,.109,.039);
+  b(M.cyan,X+.288,1.83,Z+.09,.016,.027,.077);
+  for(const v of [-.23,.23]){
+   poly(galvWeather,[[X,2.11,Z+v],[X,4.62,Z+v],[-39.57,4.91,Z+v],[-39.57,6.8,Z+v],[-39.25,7.21,31.6+v]],.038);
+   for(const y of [2.40,3.48,4.34,5.83,6.52])b(galvWeather,X-.12,y,Z+v,.38,.081,.132);
+  }
+  // WEST HD 09 · Photocell housings sit on the jamb, not in the doorway.
+  for(const z of [24.82,31.18]){
+   b(M.iron,-39.056,1.13,z,.127,.225,.21);
+   b(galvWeather,-38.976,1.135,z,.065,.185,.179);
+   b(M.black,-38.936,1.128,z,.034,.096,.092);
+   b(M.amber,-38.914,1.149,z,.012,.030,.057);
+  }
+  // WEST HD 10 · Two recessed fixtures, supported by the lintel, same light budget.
+  for(const z of [26.21,29.79]){
+   b(galvWeather,-39.515,7.99,z,.587,.471,.101);
+   b(M.iron,-39.203,7.83,z,.39,.188,.84);
+   b(galvWeather,-39.203,7.73,z,.375,.095,.815);
+   b(courtClear,-39.203,7.674,z,.234,.019,.576);
+   for(const v of [-.231,.231])b(M.iron,-39.203,7.662,z+v,.368,.019,.031);
+   lights.push({x:-39.04,y:7.59,z,color:0xffc18c,intensity:126,distance:17});
+  }
   sectionOverride=null;
  }
  function workshopBench(x,z,w,d){
-  // Oriented along the maintenance row: an actual worktop with a vise and instrument.
-  b(M.black,x,.14,z,w*.88,.18,d*.94);
-  for(const k of [-.36,.36]){
-   b(M.iron,x,.48,z+k*d,w*.87,.69,d*.26);
-   for(const i of [0,1,2]){b(M.steel,x+w*.453,.27+i*.19,z+k*d,.061,.14,d*.225);b(M.black,x+w*.49,.297+i*.19,z+k*d,.031,.023,d*.13);}
+  // JANUS interior: bolted, brushed and painted metal, all inside the authored fixture volume.
+  const A=w*.43,U=d*.446;
+  // 02. Floor plates and frame braces anchor the stand.
+  for(const u of [-A,A])for(const v of [-U,U]){
+   b(benchInox,x+u,.019,z+v,.185,.037,.220);b(M.iron,x+u,.449,z+v,.105,.873,.115);
+   bolt(x+u,.043,z+v+(v<0?.067:-.067),.023,.22);
   }
-  b(M.rust,x,.92,z,w,.135,d);
-  b(M.steel,x+w*.515,.922,z,.065,.09,d+.08);
-  b(M.steel,x-w*.1,1.057,z+.31*d,.29,.12,.32);
-  b(M.black,x-w*.1,1.15,z+.31*d,.27,.11,.24);
-  for(const k of [-1,1])b(M.steel,x-w*.1,1.21,z+.31*d+k*.086,.24,.059,.046);
-  pipe(M.iron,[x-w*.1,1.13,z+.31*d],[x+w*.15,1.13,z+.31*d],.027);
-  pipe(M.steel,[x+w*.15,1.065,z+.31*d],[x+w*.15,1.18,z+.31*d],.013);
+  for(const v of [-U,U])b(M.iron,x,.221,z+v,w*.90,.101,.091);
+  b(M.iron,x-A,.344,z,.080,.104,d*.89);
+  // 03. Proper drawer throats, folded steel faces, housing and grab handles.
+  const front=x+A+.029;
+  for(const k of [-.35,.35]){
+   const Z=z+k*d;
+   b(M.black,x,.493,Z,w*.864,.698,d*.256);
+   b(benchEnamel,x,.493,Z,w*.756,.684,d*.244);
+   for(const i of [0,1,2]){
+    const Y=.306+i*.188;
+    b(benchEnamel,front,Y,Z,.043,.163,d*.227);
+    b(benchInox,front+.029,Y+.028,Z,.061,.041,d*.117);
+    b(M.black,front+.054,Y-.044,Z+.245,.012,.021,.083);
+   }
+  }
+  // 04. Folded worktop and fasteners grip a recessed, replaceable insert.
+  b(benchInox,x,.923,z,w,.135,d);
+  b(M.black,x,.996,z,w*.865,.019,d*.67);
+  b(benchEnamel,x,1.008,z,w*.855,.012,d*.653);
+  for(const u of [-.44,.44])for(const v of [-.451,.451])bolt(x+w*u,.984,z+d*v,.025,.18);
+  // 05. Vise fixed on a swivel plate; split jaws and proper spindle.
+  const V=z+.31*d,S=x-w*.1;
+  pipe(benchInox,[S,1.007,V],[S,1.054,V],.181);
+  b(M.iron,S,1.105,V,.283,.136,.304);
+  for(const k of [-1,1])b(benchInox,S,1.200,V+k*.078,.242,.067,.054);
+  pipe(benchInox,[S,1.12,V],[x+w*.18,1.12,V],.024);
+  pipe(M.iron,[x+w*.18,1.052,V],[x+w*.18,1.188,V],.015);
+  // 06. Task light clamped to the bench, complete with pivot hubs and feed.
   const ax=x-w*.39,az=z-d*.34;
-  poly(M.yellow,[[ax,1,az],[ax,1.52,az],[ax+.31,1.80,az+.20],[ax+.47,1.62,az+.34]],.034);
-  b(M.black,ax+.48,1.52,az+.36,.28,.15,.25);b(M.amber,ax+.48,1.435,az+.36,.20,.027,.175);
-  lights.push({x:ax+.36,y:1.40,z:az+.35,color:0xffbc7b,intensity:22,distance:7});
+  b(benchInox,ax,1.018,az,.155,.066,.171);
+  for(const v of [-.057,.057])
+   poly(benchInox,[[ax,1.05,az+v],[ax+.039,1.48,az+v],[ax+.285,1.72,az+.20+v],[ax+.51,1.573,az+.34+v]],.020);
+  pipe(M.black,[ax+.039,1.48,az-.083],[ax+.039,1.48,az+.083],.050);
+  pipe(benchInox,[ax+.285,1.72,az+.12],[ax+.285,1.72,az+.28],.036);
+  poly(M.black,[[ax,1.04,az+.093],[ax+.065,1.41,az+.093],[ax+.32,1.70,az+.264],[ax+.51,1.55,az+.39]],.010);
+  b(benchEnamel,ax+.51,1.526,az+.36,.291,.102,.247);
+  b(M.amber,ax+.51,1.465,az+.36,.231,.019,.182);
+  lights.push({x:ax+.51,y:1.425,z:az+.36,color:0xffbc7b,intensity:22,distance:7});
+  // 07. Diagnostic module with glass inset, connectors and cables into the test cradle.
+  const dx=x+w*.11,dz=z-d*.219;
+  b(M.black,dx,1.102,dz,.448,.179,.421);
+  b(benchEnamel,dx,1.184,dz,.458,.087,.426);
+  b(M.black,dx,1.230,dz,.382,.016,.329);
+  b(M.cyan,dx-.055,1.240,dz-.04,.218,.008,.176);
+  b(M.glass,dx-.055,1.245,dz-.04,.225,.011,.183);
+  for(const v of [-.071,.071]){
+   pipe(benchInox,[dx+v,1.099,dz+.211],[dx+v,1.099,dz+.249],.029);
+   poly(M.black,[[dx+v,1.099,dz+.249],[dx+v,1.034,dz+.330],[x+v,1.027,z-.39],[x+v,1.063,z-.30]],.010);
+  }
  }
  function droneService(x,z){
   cabinBox(x,z);
@@ -865,21 +1566,122 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   }
   for(const z of [12,26,40]){
    const X=-47.0;
-   grat(X,0,z,2.72,.47,'x');line(X-1.6,z,.084,2.3,M.yellow);
+   // 09. Replace the raised bars with flush wheel-rated service channels.
+   b(M.black,X,.005,z,2.72,.015,.47);
+   for(const v of [-.228,.228])b(benchInox,X,.016,z+v,2.72,.012,.026);
+   for(let i=0;i<24;i++)b(galvWeather,X-1.29+i*.112,.018,z,.044,.013,.434);
+   for(const x of [X-1.36,X+1.36])b(benchInox,x,.017,z,.04,.019,.47);
+   line(X-1.6,z,.084,2.3,M.yellow);
   }
-  // Rail trolley, cable and hook belong to the overhead crane rather than floating loose.
-  b(M.steel,-67,9.41,28,.72,.15,1.50);
-  for(const x of [-67.43,-66.57])for(const z of [27.47,28.53])pipe(M.black,[x-.09,9.37,z],[x+.09,9.37,z],.165);
-  for(const x of [-67.16,-66.84])pipe(M.black,[x,9.05,28],[x,7.10,28],.024);
-  b(M.yellow,-67,7.08,28,.46,.24,.31);
-  const hook=new T.TorusGeometry(.23,.059,6,16,5.05);at(-67,28).add(hook,M.steel,matrix([-67,6.75,28],[0,Math.PI/2,-.53]));hook.dispose();
+  // 10. Strain-relieved feed and covers on two existing overhead runs near the entry.
+  for(const z of [20,36]){
+   const x=-46;
+   b(benchEnamel,x,5.92,z+.08,.51,.315,.350);
+   b(benchInox,x,5.813,z+.104,.473,.111,.300);
+   pipe(M.iron,[x+.263,5.92,z],[x+.362,5.92,z],.109);
+   poly(M.black,[[x,5.77,z+.115],[x,5.59,z+.12],[x,4.90,z+.10],[x,4.65,z+.10]],.021);
+   for(const y of [5.51,5.03])b(benchInox,x,y,z+.053,.115,.039,.159);
+  }
+  westCrane();
   for(const [x,z] of [[-85.2,32.4],[-87.6,26.3],[-81.1,32.4],[-58.4,32.4],[-54.9,26.35]])puddle(x,z,1.37,.31);
   for(const z of [17.6,30.23,38.04,46.6])line(-86.2,z,7.8,.05,M.ivory);
   sectionOverride=null;
  }
+ function serviceRackBank(o){
+  const {x,z,hx,hz,height:h,facing:f}=o,y=o.y||0,w=hx*2,d=hz*2,F=x+f*(hx-.078);
+  const A=at(x,z),n=low?8:10,pitch=d/n;
+  const front=(mat,offset,Y,Z,dd,hh,ww)=>b(mat,F+offset*f,y+Y,Z,dd,hh,ww,0,A);
+  // JANUS BAIES 01 · Levelled feet and steel plinth, not a monolithic slab on the floor.
+  b(M.black,x,y+.130,z,w-.058,.151,d-.025,0,A);
+  for(const zOff of [-hz+.18,-hz+3.16,0,hz-3.16,hz-.18])for(const side of [-1,1]){
+   const X=x+side*(hx-.159),Z=z+zOff;
+   b(galvWeather,X,y+.018,Z,.237,.035,.223,0,A);
+   pipe(benchInox,[X,y+.031,Z],[X,y+.093,Z],.065,.047,A);
+  }
+  // JANUS BAIES 02 · Dark powder-coated casing, steel uprights and vented end plates.
+  b(relayEnamel,x-f*.037,y+h*.515,z,w-.147,h*.882,d-.061,0,A);
+  b(benchInox,x,y+h-.047,z,w-.026,.074,d-.016,0,A);
+  for(const end of [-1,1]){
+   const Z=z+end*(hz-.026);
+   b(relayEnamel,x,y+h*.523,Z,w-.033,h*.886,.041,0,A);
+   b(M.black,x-f*.10,y+1.175,Z+end*.031,.553,.619,.016,0,A);
+   for(let j=0;j<7;j++)b(benchInox,x-f*.10,y+.919+j*.080,Z+end*.045,.527,.018,.019,0,A);
+   for(const X of [x-f*.308,x+f*.328])b(benchInox,X,y+1.58,Z+end*.036,.043,2.52,.027,0,A);
+  }
+  for(let i=0;i<n;i++){
+   const Z=z-hz+(i+.5)*pitch,D=pitch-.085;
+   for(const side of [-1,1]){
+    front(benchInox,.026,1.609,Z+side*(D*.496),.071,2.694,.035);
+    if(!low||i%2===0)for(const Y of [.43,.77,1.135,1.508,1.90,2.242,2.592])
+     front(M.black,.067,Y,Z+side*(D*.494),.009,.030,.018);
+   }
+   // JANUS BAIES 03 · Alternating compute, storage and blanking modules with distinct face heights.
+   const order=(i%3===0?[.37,.29,.26,.23,.36,.19]:i%3===1?[.25,.39,.39,.25,.23,.19]:[.30,.26,.32,.34,.31,.16]);
+   let Y=.365;
+   for(let j=0;j<order.length;j++){
+    const H=order[j],mid=Y+H*.5;
+    front(M.black,-.006,mid,Z,.052,H-.011,D*.934);
+    front(j===2?galvWeather:relayEnamel,.019,mid,Z,.035,H-.032,D*.845);
+    // JANUS BAIES 04 · Replace blank rectangles with intake slots in each dense module.
+    if(j===0||j===2||j===4){
+     front(M.black,.041,mid,Z+.031,.014,H*.57,D*.526);
+     const slats=low?3:5;
+     for(let q=0;q<slats;q++)
+      front(benchInox,.051,mid+H*(-.23+(q+.5)*.46/slats),Z+.031,.013,.012,D*.493);
+    }
+    // JANUS BAIES 05 · Hot-swap grips and captive screws, all behind the aisle clearance.
+    for(const side of [-1,1]){
+     front(benchInox,.054,mid,Z+side*D*.352,.062,.047,.067);
+     if(!low||j%2===0)front(M.iron,.050,mid+H*.28,Z+side*D*.405,.022,.021,.022);
+    }
+    // JANUS BAIES 06 · Recessed status lights on the chassis, no extra point lights.
+    front(M.black,.046,mid-.036,Z-D*.248,.022,.045,.089);
+    front((i+j)%5===0?M.amber:M.cyan,.059,mid-.036,Z-D*.248,.017,.016,.047);
+    Y+=H+.054;
+   }
+   // JANUS BAIES 07 · Patch panel ports and short patch leads seated in both sockets.
+   front(M.black,.028,2.527,Z,.046,.16,D*.853);
+   for(let q=0;q<(low?5:8);q++){
+    const k=low?5:8,zz=Z+D*(-.342+(q+.5)*.684/k);
+    front(benchInox,.054,2.551,zz,.029,.047,.054);
+    front(M.black,.073,2.551,zz,.013,.026,.034);
+   }
+   if(i%2===0)for(const q of [-1,1]){
+    const zz=Z+q*.17,C=F+f*.079,material=q<0?M.blue:M.red;
+    for(const [Y,P] of [[2.55,zz],[2.419,zz+.132]]){
+     front(benchInox,.058,Y,P,.032,.049,.048);
+     front(M.black,.079,Y,P,.012,.024,.027);
+    }
+    for(const [u,v] of [[[C,y+2.55,zz],[C+f*.060,y+2.489,zz+.064]],[[C+f*.060,y+2.489,zz+.064],[C+f*.034,y+2.420,zz+.128]],[[C+f*.034,y+2.420,zz+.128],[C,y+2.419,zz+.132]]])pipe(material,u,v,.013,.013,A);
+   }
+   // JANUS BAIES 08 · Actual power and data drops run from chassis glands to tray.
+   if(i%2===0){
+    const U=x-f*.34;
+    for(const v of [-.125,.125]){
+     const zz=Z+v;
+     pipe(benchInox,[x,y+h-.054,zz],[x,y+h+.083,zz],.063,.063,A);
+     const pts=[[x,y+h+.059,zz],[x,y+3.59,zz],[x-f*.097,y+3.86,zz],[U,y+4.087,zz]];
+     for(let j=1;j<pts.length;j++)pipe(v<0?M.black:M.red,pts[j-1],pts[j],.028,.028,A);
+    }
+   }
+  }
+ }
  function dataRack(x,y,z,w,h,d,facing=1,clad=false){
   const n=Math.max(1,Math.round(d/(low?1.18:.99)));
   b(M.black,x,y+h*.51,z,w*.87,h*.95,d-.06);
+  const north=z>26,origin=x-facing*(clad?.34:.32);
+  if(north&&!clad){
+   b(relayEnamel,origin,y+h+.709,z,.281,.191,d-.13);
+   b(benchInox,origin,y+h+.808,z,.299,.055,d-.10);
+   for(const atZ of [z-d*.333,z,z+d*.331]){
+    b(benchInox,origin,y+h+.571,atZ,.407,.071,.082);
+    pipe(M.iron,[origin,y+h+.62,atZ],[origin,y+h+.691,atZ],.040);
+   }
+   for(const v of [-1,1])b(thresholdSteel,origin,y+h+.714,z+v*(d*.5-.043),.313,.215,.062);
+   poly(M.black,[[origin,y+h+.791,z],[origin,3.55,z],[origin+.13,3.77,z],[x+.61,4.059,z],[x+.61,4.369,z]],.052);
+   b(relayEnamel,x+.61,4.420,z,.309,.124,.343);
+  }
+
   for(const end of [-1,1]){
    const Z=z+end*d*.497;
    b(M.iron,x,y+h*.51,Z,w*.835,h*.88,.052);
@@ -911,10 +1713,92 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    if((clad&&i%(low?3:2)===0)||(!clad&&i%(low?4:2)===0)){
     for(const k of (low?[-.16,.16]:[-.24,0,.24])){
      const zz=Z+k*D;
-     poly(k===0?M.black:M.red,[[x,y+h-.04,zz],[x,y+h+.35,zz],[x-facing*.12,y+h+.57,zz],[x-facing*.35,y+h+.79,zz]],.036);
+     const top=north?(clad?4.102:y+h+.699):y+h+.79;
+     poly(k===0?M.black:M.red,[[x,y+h-.04,zz],[x,y+h+.35,zz],[x-facing*.12,y+h+.55,zz],[origin,top,zz]],.036);
+     if(north)pipe(benchInox,[origin,top-.037,zz],[origin,top+.033,zz],.061);
+
     }
    }
   }
+ }
+ function westCrane(){
+  const X=-67,Z=28;
+  // 01: four trolley wheels bear on the beam flanges, with side plates and axles.
+  for(const side of [-1,1]){
+   const z=Z+side*.396;
+   b(hoistCoat,X,9.525,z,1.36,.35,.095);
+   for(const u of [-.47,.47]){
+    pipe(M.black,[X+u,9.516,z-side*.148],[X+u,9.516,z-side*.062],.111);
+    pipe(benchInox,[X+u,9.516,z-side*.048],[X+u,9.516,z+side*.073],.049);
+   }
+  }
+  b(M.iron,X,9.227,Z,1.04,.23,.87);
+  // 02: enclosed geared motor, ribs and a cable drum below the beam.
+  pipe(hoistCoat,[X-.63,9.051,Z],[X+.61,9.051,Z],.246);
+  for(const u of [-.63,.61])pipe(benchInox,[X+u-.026,9.051,Z],[X+u+.026,9.051,Z],.264);
+  for(const u of [-.52,-.41,-.30,-.19])pipe(benchInox,[X+u,9.051,Z],[X+u+.025,9.051,Z],.255);
+  b(M.iron,X-.37,9.248,Z+.364,.324,.126,.212);
+  // 03: a single, twin-fall line meets the sheave cheeks of the block.
+  for(const u of [-.183,.183]){
+   pipe(M.black,[X+u,8.860,Z],[X+u,7.043,Z],.023);
+   for(const side of [-1,1])pipe(benchInox,[X+u,7.047,Z+side*.090],[X+u,7.047,Z+side*.125],.066);
+  }
+  for(const side of [-1,1])b(hoistCoat,X,7.04,Z+side*.113,.52,.245,.065);
+  b(M.iron,X,6.91,Z,.35,.079,.236);
+  // 04: safety shackle joins the block to the original four-leg sling apex.
+  const link=new T.TorusGeometry(.105,.029,5,low?10:16);
+  at(X,Z).add(link,benchInox,matrix([X,6.765,Z],[0,Math.PI/2,0]));link.dispose();
+  pipe(benchInox,[X,6.78,Z-.118],[X,6.78,Z+.118],.037);
+ }
+ function westRelayCabinet(o){
+  const {x,z,height:h,hx,hz}=o,y=o.y||0,w=2*hz;
+  // 06: plinth and dressed steel casing, kept inside the existing collider.
+  b(M.black,x,y+.087,z,2*hx,.174,w);
+  b(relayEnamel,x-.037,y+h*.528,z,2*hx-.077,h*.925,w-.01);
+  b(benchInox,x-.009,y+h-.032,z,2*hx-.028,.064,w);
+  const F=x+hx-.139;
+  for(const side of [-1,1]){
+   const Z=z+w*.248*side;
+   b(M.black,F,y+h*.52,Z,.065,2.22,1.230);
+   b(relayEnamel,F+.047,y+h*.52,Z,.092,2.155,1.175);
+   // 07: separate recessed grilles, cabinet hinges and sealed fasteners.
+   for(const yy of [.376,2.187]){
+    b(M.black,F+.098,y+yy,Z,.018,.269,.864);
+    for(let i=0;i<5;i++)b(benchInox,F+.119,y+yy-.089+i*.044,Z,.018,.018,.839);
+   }
+   for(const yy of [.55,1.91])b(benchInox,F+.105,y+yy,Z+side*.557,.048,.193,.054);
+   for(const k of [-.464,.464])for(const yy of [.267,2.444])pipe(M.iron,[F+.086,y+yy,Z+k],[F+.112,y+yy,Z+k],.027);
+  }
+  // 08: meter and distinct status rail; the mission drives the same relay ID.
+  b(M.black,F+.100,y+1.647,z-.517,.035,.448,.687);
+  b(M.cyan,F+.117,y+1.708,z-.517,.012,.219,.508);
+  b(M.glass,F+.130,y+1.708,z-.517,.016,.228,.521);
+  for(let i=0;i<4;i++)b(benchInox,F+.126,y+1.478,z-.729+i*.142,.018,.062,.060);
+  const q=new T.Mesh(new T.BoxGeometry(.020,.035,.30),M.alert.clone());
+  q.position.set(F+.139,y+1.305,z-.514);region('hangar').group.add(q);
+  const hinge=new T.Group();hinge.name='JANUS / levier du relais ouest';
+  hinge.position.set(F+.110,y+1.175,z+.588);region('hangar').group.add(hinge);
+  b(M.black,F+.106,y+1.387,z+.588,.036,.552,.327);
+  for(const [from,to,r,mat] of [[[0,0,-.071],[0,0,.071],.068,M.iron],[[0,0,0],[.111,.268,0],.031,benchInox],[[.111,.268,-.056],[.111,.268,.056],.054,M.red]]){
+   const g=limb(from,to,r,r,8);hinge.add(new T.Mesh(g,mat));
+  }
+  controls.set('relais-ouest',{q,hinge,done:false,powered:false,available:false,travel:.64});
+  // 09: upper glands route both runs into a wall-fixed trunk, under the existing deck.
+  b(M.iron,-91.76,y+4.275,z+.31,.236,.273,3.54);
+  b(benchInox,-91.624,y+4.279,z+.31,.068,.196,3.47);
+  for(const v of [-1.32,-.46,.63,1.78])b(benchInox,-91.75,y+4.107,z+v,.315,.09,.092);
+  for(const v of [-.81,-.55,.55,.81]){
+   pipe(benchInox,[x,y+h-.027,z+v],[x,y+h+.095,z+v],.085);
+   poly(v<0?M.red:M.black,[[x,y+h+.066,z+v],[x,y+3.26,z+v],[x-.12,y+3.55,z+v],[-91.66,y+3.71,z+v],[-91.66,y+4.14,z+v]],.055);
+  }
+  poly(galvWeather,[[-91.70,y+4.248,z+2.01],[-91.70,y+4.248,z+2.53],[-91.73,y+4.465,z+2.68],[-91.73,y+5.88,z+2.68]],.070);
+  // 10: task light and its support/feed mounted to the existing wall, not midair.
+  b(relayEnamel,-91.774,y+3.268,z,.25,.251,.448);
+  b(M.iron,-91.29,y+3.28,z,.89,.135,.18);
+  b(relayEnamel,-90.88,y+3.206,z,.376,.204,.701);
+  b(courtClear,-90.88,y+3.088,z,.255,.033,.529);
+  poly(M.black,[[-91.674,y+3.36,z],[-91.674,y+3.96,z],[-91.674,y+4.14,z]],.029);
+  lights.push({x:-90.89,y:y+3.035,z,color:0xffc18c,intensity:47,distance:11,accent:true});
  }
  function eastRelayCabinet(o){
   const {x,z,y,height:h,hx,hz}=o,w=hz*2,d=hx*2;
@@ -945,6 +1829,210 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   controls.set('relais-est',{q,hinge,done:false,powered:false,available:false});
   lights.push({x:F-.7,y:2.96,z:z+.77,color:0xffae69,intensity:57,distance:11,accent:true});
  }
+ function serverEntryDesk(o){
+  const {x,z,hx,hz}=o,w=2*hx,d=2*hz;
+  // 01. Folded service bench, anchored inside the same authored footprint.
+  for(const u of [-.409,.409])for(const v of [-.431,.431]){
+   b(M.iron,x+w*u,.457,z+d*v,.111,.89,.103);
+   b(benchInox,x+w*u,.024,z+d*v,.199,.043,.184);
+   bolt(x+w*u,.048,z+d*v,.023,.24);
+  }
+  for(const v of [-.43,.43])b(M.iron,x,.207,z+d*v,w*.87,.111,.088);
+  b(benchInox,x,.923,z,w,.135,d);
+  b(M.black,x,.993,z,w*.884,.019,d*.891);
+  b(relayEnamel,x,.999,z,w*.870,.013,d*.863);
+  // 02. Recessed ventilated diagnostics rack and latching lower panels.
+  const A=x+w*.42,Z=z-d*.278;
+  b(M.black,x,.499,Z,w*.81,.744,d*.330);
+  for(const v of [-1,1])b(relayEnamel,x,.509,Z+v*d*.157,w*.792,.743,.039);
+  for(let i=0;i<4;i++){
+   const Y=.276+i*.132;
+   b(relayEnamel,A,Y,Z,.078,.115,d*.282);
+   for(const v of [-.115,.115])b(benchInox,A+.049,Y,Z+v*d,.028,.039,.096);
+   for(let j=0;j<4;j++)b(M.black,A+.043,Y,z+(j-1.5)*.043-d*.281,.012,.017,.024);
+   b(i===1?M.amber:M.cyan,A+.051,Y,Z+.076,.012,.014,.026);
+  }
+  // 03. Dual glazing, graphite backs and bolted articulated monitor arms.
+  for(const [off,H] of [[-.25,1.435],[.245,1.394]]){
+   const zz=z+d*off;
+   b(benchInox,x-.352,1.030,zz,.254,.067,.201);
+   pipe(M.iron,[x-.352,1.063,zz],[x-.352,H-.056,zz],.039);
+   pipe(benchInox,[x-.356,H-.056,zz],[x-.230,H-.056,zz],.031);
+   b(M.black,x-.200,H,zz,.100,.444,.746);
+   b(relayEnamel,x-.147,H,zz,.021,.417,.712);
+   b(M.black,x-.133,H,zz,.014,.363,.650);
+   b(M.glass,x-.117,H,zz,.018,.349,.639);
+   for(let i=0;i<5;i++){
+    const zz2=zz-.259+i*.101;
+    b(i%3===0?M.blue:M.cyan,x-.121,H-.061+(i%2)*.027,zz2,.010,.082+.05*(i%2),.058);
+   }
+   b(M.cyan,x-.119,H+.117,zz,.009,.014,.486);
+  }
+  // 04. Low-profile key caps, touchpad and keyboard tray fixed to the top.
+  b(M.iron,x+.259,1.030,z+.089,.342,.050,.709);
+  for(let row=0;row<4;row++)for(let key=0;key<(low?8:11);key++){
+   b(key===2&&row===0?M.blue:relayEnamel,x+.149+row*.069,1.061,z-.195+key*(low?.078:.058),.045,.012,.041);
+  }
+  b(M.black,x+.205,1.021,z+.635,.226,.030,.222);
+  // 05. Routed power and data under the top, no wires across the player route.
+  const cz=z-d*.355;
+  b(M.iron,x-.437,.811,cz,.141,.227,.221);
+  for(const [off,H,v] of [[-.25,1.435,-.066],[.245,1.394,.066]]){
+   const zz=z+d*off;
+   pipe(benchInox,[x-.248,H-.111,zz],[x-.287,H-.111,zz],.029);
+   poly(v<0?M.black:M.blue,[[x-.279,H-.111,zz],[x-.372,H-.112,zz],[x-.395,1.039,zz],[x-.467,.952,zz],[x-.467,.927,cz+v],[x-.466,.805,cz+v]],.016);
+   pipe(benchInox,[x-.466,.805,cz+v],[x-.466,.717,cz+v],.029);
+  }
+ }
+ function serverEntryFixtures(){
+  sectionOverride='atelier';
+  // 06. Existing 4 m apron opening takes steel reveals, without narrowing the span.
+  for(const z of [25.937,30.063]){
+   b(relayEnamel,40.31,1.96,z,.835,3.87,.105);
+   b(benchInox,40.72,1.96,z,.058,3.87,.125);
+   for(const y of [.29,1.26,2.24,3.41])pipe(M.iron,[40.683,y,z],[40.759,y,z],.033);
+   b(galvWeather,40.35,.143,z,.82,.286,.127);
+  }
+  // 07. Recessed stainless sill and wheel-rated drainage, kept just above deck.
+  b(M.black,40.17,.014,28,.76,.019,3.87);
+  for(let i=0;i<5;i++){
+   const z=26.49+i*.755;
+   b(thresholdSteel,40.17,.024,z,.717,.014,.726);
+   for(const u of [-.30,.30])bolt(40.17+u,.032,z,.023,.21);
+  }
+  b(M.black,41.28,.016,28,.238,.022,3.82);
+  for(let i=0;i<23;i++)b(thresholdSteel,41.28,.028,26.24+i*.16,.226,.014,.053);
+  // 08. Braced lintel light and feeds follow the overhead route, never the walkway.
+  b(M.iron,40.38,4.145,28,.846,.239,4.21);
+  // Access to the cable runs remains possible through the split metal soffit.
+  for(const x of [41.38,42.82,44.26,45.70,47.14]){
+   for(const z of [27.041,28.959])b(relayEnamel,x,4.346,z,1.399,.069,1.843);
+   b(benchInox,x,4.381,28,1.426,.073,.098);
+  }
+  for(const z of [26.108,29.892])b(M.iron,44.98,4.298,z,7.40,.119,.133);
+  for(const x of [41.99,44.83,47.64])b(benchInox,x,4.310,28,.084,.085,3.722);
+
+  for(const side of [-1,1]){
+   const Z=28+1.32*side;
+   b(relayEnamel,40.70,3.955,Z,.45,.144,.802);
+   b(courtClear,40.70,3.873,Z,.227,.028,.591);
+   poly(M.black,[[40.66,4.032,Z],[40.78,4.106,Z],[40.78,4.106,28]],.024);
+   for(const u of [-.26,.26])b(benchInox,40.704,3.877,Z+u,.453,.030,.037);
+  }
+  b(relayEnamel,40.73,4.102,28,.352,.218,.348);
+  lights.push({x:41.02,y:3.765,z:28,color:0xe8ecf1,intensity:45,distance:11,accent:true});
+  // 09. Adapt the 3 m opening into the first server aisle, with coated jambs and guide lights.
+  for(const side of [-1,1]){
+   const X=52+side*1.537;
+   b(relayEnamel,X,1.73,26,.101,3.433,.758);
+   b(benchInox,X,1.73,26.39,.109,3.44,.09);
+   b(M.black,X,1.06,26.440,.136,.222,.064);
+   b(M.cyan,X,1.06,26.474,.062,.105,.018);
+  }
+  b(M.iron,52,3.56,26,3.183,.219,.787);
+  b(benchInox,52,3.52,26.422,2.936,.143,.073);
+  // 10. Capped, clamped trunk across the same opening, tied into the existing ceiling run.
+  b(relayEnamel,52,4.007,26,3.438,.165,.191);
+  for(const x of [50.52,51.57,52.62,53.51])b(benchInox,x,4.000,26,.060,.218,.241);
+  pipe(galvWeather,[52,4.007,26],[52,4.235,26],.072);
+  poly(M.iron,[[52,4.233,26],[52,4.233,25.39],[52,3.996,25.03],[52,3.927,25.0]],.057);
+  sectionOverride=null;
+ }
+ function secondServerLink(){
+  sectionOverride='atelier';
+  // JANUS LIAISON 01 · Fixed three-metre reveal frames the north hall without a new door.
+  for(const side of [-1,1]){
+   const X=60+side*1.562;
+   b(relayEnamel,X,1.695,30,.127,3.376,.718);
+   for(const z of [29.617,30.366])b(benchInox,X,1.702,z,.131,3.405,.080);
+   b(galvWeather,X,.146,30,.141,.286,.731);
+   for(const y of [.377,1.656,2.973])pipe(M.iron,[X,y,29.571],[X,y,29.534],.031);
+  }
+  b(relayEnamel,60,3.502,30,3.246,.239,.707);
+  b(benchInox,60,3.446,29.599,3.091,.122,.098);
+  // JANUS LIAISON 02 · Segmented steel sill with a visible compressible expansion joint.
+  b(M.black,60,.014,30,2.976,.021,1.13);
+  for(let i=0;i<5;i++){
+   const x=58.824+i*.588;
+   b(thresholdSteel,x,.025,30,.565,.017,1.066);
+   for(const z of [29.60,30.40])bolt(x,.033,z,.021,.19);
+  }
+  // JANUS LIAISON 03 · Screened access cabinet fixed to the corridor wall, clear of the opening.
+  const C=62.65,Q=29.66;
+  b(benchInox,C,1.378,Q,.505,.814,.151);
+  b(relayEnamel,C,1.372,Q-.123,.449,.754,.124);
+  b(M.black,C,1.566,Q-.192,.279,.196,.026);
+  b(M.cyan,C,1.570,Q-.209,.192,.075,.013);
+  b(M.glass,C,1.57,Q-.214,.204,.085,.014);
+  for(let i=0;i<3;i++)b(thresholdSteel,C-.078+i*.079,1.364,Q-.211,.031,.053,.022);
+  poly(M.iron,[[C,1.758,Q-.11],[C,2.71,Q-.11],[C,3.029,Q-.107],[C-.29,3.328,Q-.084],[C-.29,3.77,Q-.083]],.031);
+  for(const y of [2.068,2.786,3.477])b(benchInox,C-(y>3.4?.29:0),y,Q-.058,.149,.063,.151);
+  // JANUS LIAISON 04 · Task strips sit flush under the lintel and follow existing light tones.
+  for(const x of [59.24,60.76]){
+   b(M.iron,x,3.397,29.943,.719,.072,.227);
+   b(M.white,x,3.352,29.942,.575,.024,.142);
+  }
+  lights.push({x:60,y:3.307,z:30.09,color:0xe9eff5,intensity:38,distance:11,accent:true});
+  // JANUS LIAISON 05 · Flush maintenance chase, kept to the wall side of the main corridor.
+  for(const [x,w] of [[64.44,4.88],[70.19,5.92],[76.47,5.80]]){
+   b(M.black,x,.018,29.29,w,.019,.459);
+   for(const shift of [-.239,.239])b(thresholdSteel,x,.030,29.29+shift,w,.013,.028);
+   const count=low?8:11;
+   for(let j=0;j<count;j++){
+    const X=x+w*((j+.5)/count-.5);
+    b(thresholdSteel,X,.032,29.29,w/count-.023,.016,.421);
+    b(M.black,X,.042,29.29,.120,.008,.038);
+   }
+  }
+  // JANUS LIAISON 06 · Rectangular extraction supply under the roof, with flanged sections.
+  const D=54.77,Y=4.165;
+  for(const [Z,length] of [[38.5,2.62],[41.18,2.65],[43.86,2.66],[46.65,2.86],[49.58,2.99]]){
+   b(relayEnamel,D,Y,Z,.472,.345,length);
+   for(const t of [-1,1]){
+    b(benchInox,D,Y,Z+t*(length*.5-.041),.517,.394,.071);
+   }
+  }
+  for(const z of [38.33,42.84,46.94,50.34]){
+   b(benchInox,D,3.998,z,.638,.059,.093);
+   for(const x of [D-.287,D+.287])pipe(M.iron,[x,4.018,z],[x,4.49,z],.024);
+  }
+  // JANUS LIAISON 07 · Angled returns feed grilles above the end racks, out of walking height.
+  for(const z of [37.46,49.94]){
+   b(M.iron,D,4.049,z,.414,.487,.671);
+   b(relayEnamel,D,3.783,z,.581,.112,.726);
+   for(let i=0;i<8;i++)b(thresholdSteel,D,3.717,z-.267+i*.076,.477,.027,.039);
+   for(const dx of [-.245,.245])pipe(benchInox,[D+dx,3.74,z],[D+dx,3.704,z],.027);
+  }
+  // JANUS LIAISON 08 · Visible chilled supply terminates into a bolted distribution head.
+  const V=37.13;
+  for(const v of [0,.34]){
+   for(const y of [1.459,2.345,3.379]){
+    pipe(benchInox,[53.51,y,V+v],[53.51,y+.053,V+v],.165);
+    b(thresholdSteel,53.79,y+.027,V+v,.339,.080,.101);
+   }
+   pipe(galvWeather,[54.285,3.96,V+v],[54.368,3.96,V+v],.156);
+   b(relayEnamel,54.45,3.963,V+v,.174,.289,.292);
+  }
+  // JANUS LIAISON 09 · Data trunk hung off cross rails between the doorway and east passage.
+  for(const [x,w] of [[63.7,6.35],[70.12,6.42],[76.52,6.40]]){
+   b(relayEnamel,x,4.015,29.31,w,.171,.293);
+   b(benchInox,x,3.927,29.31,w,.053,.329);
+   for(const off of [-2.46,0,2.46]){
+    b(thresholdSteel,x+off,3.951,29.31,.078,.147,.418);
+    pipe(M.iron,[x+off,4.038,29.31],[x+off,4.48,29.31],.026);
+   }
+  }
+  // JANUS LIAISON 10 · The existing east portal gains junction boxes and an illuminated reveal.
+  for(const z of [25.952,30.048]){
+   b(relayEnamel,79.897,1.761,z,.478,3.512,.084);
+   b(benchInox,79.641,1.768,z,.061,3.495,.102);
+   b(M.iron,79.601,1.18,z,.084,.337,.119);
+   b(M.cyan,79.55,1.176,z,.018,.120,.055);
+  }
+  b(M.iron,79.87,3.674,28,.527,.236,4.16);
+  b(courtClear,79.874,3.541,28,.191,.027,2.815);
+  sectionOverride=null;
+ }
  function serverServices(){
   sectionOverride='atelier';
   for(const Z of [15,43]){
@@ -958,7 +2046,21 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
      b(M.steel,U,4.053,z,.69,.08,.092);
      for(const side of [-1,1])pipe(M.iron,[U+side*.28,4.08,z],[U+side*.28,4.48,z],.024);
     }
-    for(const k of [-.142,0,.142])poly(k===0?M.black:M.red,[[U+k,4.17,Z-6.82],[U+k,4.17,Z+6.78]],.032);
+    for(const k of [-.142,0,.142])poly(k===0?M.black:M.red,[[U+k,4.17,Z-(Z>26?6.381:6.82)],[U+k,4.17,Z+(Z>26?6.381:6.78)]],.032);
+    if(Z>26)for(const e of [-1,1])b(thresholdSteel,U,4.144,Z+6.423*e,.563,.141,.076);
+
+    // JANUS BAIES 09 · Captive tray ends and straps keep the service runs tied to the ceiling.
+    if(Z<26){
+     for(const zEnd of [Z-6.435,Z+6.435]){
+      b(galvWeather,U,4.130,zEnd,.577,.147,.079);
+      for(const s of [-1,1])pipe(benchInox,[U+s*.222,4.141,zEnd-.051],[U+s*.222,4.141,zEnd+.051],.028);
+     }
+     for(const zz of [Z-4.1,Z-.8,Z+2.55,Z+5.41]){
+      b(benchInox,U,4.209,zz,.481,.024,.081);
+      for(const v of [-.248,.248])b(benchInox,U+v,4.157,zz,.043,.125,.085);
+     }
+    }
+
     grat(X+face*.655,0,Z,.27,12.6);
    }
    for(const z of [Z-6.1,Z-2.7,Z+1.1,Z+5.2]){
@@ -975,6 +2077,20 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     const Z=z+shift;
     poly(M.steel,[[X,1.08,Z+.63],[X,1.08,Z+.25],[X,1.18,Z+.04],[X,1.43,Z],[X,3.55,Z],[X+.07,3.79,Z],[X+.29,3.96,Z],[X+.81,3.96,Z]],.118);
     for(const y of [1.50,2.38,3.41])pipe(M.iron,[X,y,Z],[X,y+.073,Z],.153);
+    // JANUS BAIES 10 · Insulated supply and return get real flange pairs and seated saddles.
+    if(z<26){
+     for(const yy of [1.566,2.215,3.287]){
+      pipe(relayEnamel,[X,yy,Z],[X,yy+.203,Z],.145);
+      for(const atY of [yy-.021,yy+.201])pipe(benchInox,[X,atY,Z],[X,atY+.041,Z],.164);
+     }
+     for(const yy of [2.364,3.391]){
+      b(benchInox,X+.173,yy+.04,Z,.251,.082,.268);
+      pipe(M.iron,[X+.121,yy+.039,Z],[X+.280,yy+.039,Z],.041);
+     }
+     pipe(M.blue,[X,2.564,Z],[X,2.625,Z],.132);
+     pipe(benchInox,[X+.81,3.96,Z],[X+.87,3.96,Z],.159);
+     b(relayEnamel,X+.918,3.96,Z,.150,.327,.357);
+    }
    }
    pipe(M.iron,[X-.028,1.73,z],[X-.233,1.73,z],.05);
    const v=new T.TorusGeometry(.098,.019,5,14);at(X,z).add(v,M.red,matrix([X-.234,1.73,z],[0,Math.PI/2,0]));v.dispose();
@@ -1012,92 +2128,222 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  function nordMaintenance(){
   sectionOverride='maintenance';
   const X=1.48,Y=1.00,start=-30.7,end=-41.35;
-  pipe(M.rust,[X,Y,start],[X,Y,end],.398);
+  // JANUS NORD 01 · Removable steel deck sections with staggered panel seams.
+  const drains=[-31.62,-33.40,-35.20,-37.00,-38.80,-40.60];
+  b(M.black,0,.009,-36.03,2.093,.021,11.67);
+  for(let i=0;i<8;i++){
+   const Z=-31.01-i*1.436;
+   for(const side of [-1,1]){
+    const shift=side>0&&i!==0?.142:0;
+    const lo=Z-shift-.691,hi=Z-shift+.691;
+    let a=lo;
+    for(const cut of drains.slice().reverse()){
+     if(cut+.092<=a||cut-.092>=hi)continue;
+     const b1=Math.max(a,cut-.092);
+     if(b1-a>.04)b(thresholdSteel,side*.517,.025,(a+b1)/2,1.015,.026,b1-a);
+     a=Math.min(hi,cut+.092);
+    }
+    if(hi-a>.04)b(thresholdSteel,side*.517,.025,(a+hi)/2,1.015,.026,hi-a);
+    for(const zOff of [-.54,.54])if(drains.every(k=>Math.abs(k-Z+shift-zOff)>.122))bolt(side*.903,.037,Z-shift+zOff,.024,.20);
+   }
+  }
+  // JANUS NORD 02 · Inset transverse drainage bands, not the former protruding grates.
+  for(const z of drains){
+   b(M.black,0,.020,z,2.105,.021,.164);
+   for(const side of [-1,1])b(thresholdSteel,0,.033,z+side*.083,2.104,.014,.026);
+   for(let j=0;j<20;j++)b(thresholdSteel,-.995+j*.104,.035,z,.045,.009,.139);
+  }
+  // JANUS NORD 03 · Tapered skirting and non-glare guide marks at service points only.
+  for(const x of [-1.104,1.104]){
+   b(thresholdSteel,x,.039,-36.04,.080,.047,11.64);
+   for(const z of [-30.70,-34.42,-36.81,-39.62,-41.37]){
+    b(M.black,x,.066,z,.063,.010,.223);
+    b(hoistCoat,x,.071,z,.042,.008,.141);
+   }
+  }
+  // JANUS NORD 04 · Ceiling is a fitted, removable metal system rather than one sheet.
+  b(M.iron,0,3.966,-36,3.93,.115,11.88);
+  for(let i=0;i<7;i++){
+   const z=-30.88-i*1.701;
+   for(const x of [-.988,.988])b(relayEnamel,x,3.897,z,1.930,.074,1.653);
+   b(thresholdSteel,0,3.864,z,.066,.059,1.650);
+   for(const x of [-1.892,1.892])b(M.iron,x,3.861,z,.093,.076,1.679);
+  }
+  // JANUS NORD 05 · Gasketed work luminaires bolted to their existing ceiling crossbars.
+  for(const z of [-31.33,-34.26,-37.22,-40.12]){
+   b(M.black,0,3.79,z,3.86,.14,.245);
+   b(thresholdSteel,0,3.723,z,3.82,.046,.277);
+   for(const x of [-1.35,1.35])b(benchInox,x,3.696,z,.290,.046,.296);
+   b(relayEnamel,0,3.669,z,.492,.151,.366);
+   b(M.black,0,3.581,z,.419,.038,.303);
+   b(M.white,0,3.562,z,.351,.023,.237);
+   for(const x of [-.217,.217])b(benchInox,x,3.602,z,.039,.087,.313);
+   lights.push({x:0,y:3.47,z,color:0xe9e0d1,intensity:38,distance:7.7,accent:true});
+  }
+  // JANUS NORD 06 · Portal trim and floor sill frame the open entry to the ring.
+  for(const x of [-1.941,1.941]){
+   b(relayEnamel,x,1.66,-41.81,.128,3.23,.404);
+   b(benchInox,x,1.661,-42.029,.146,3.223,.049);
+   b(M.iron,x,.123,-41.821,.149,.246,.433);
+  }
+  b(M.iron,0,3.44,-41.82,3.86,.151,.421);
+  b(thresholdSteel,0,3.377,-41.802,3.74,.060,.415);
+  b(courtClear,0,3.336,-41.816,1.53,.022,.129);
+  for(let i=0;i<6;i++)b(thresholdSteel,-1.558+i*.624,.026,-41.859,.599,.023,.592);
+  // JANUS NORD 07 · Flanged coolant pipe, bolted feet and fitted insulation sleeves.
+  pipe(M.rust,[X,Y,start-.46],[X,Y,end+.46],.398);
   for(const z of [-32.7,-37.9])pipe(pink,[X,Y,z-.21],[X,Y,z+.21],.402);
-  pipe(M.steel,[1.66,.362,start],[1.66,.362,end],.088);
+  pipe(galvWeather,[1.66,.362,start],[1.66,.362,end],.088);
   pipe(M.black,[1.86,.42,start],[1.86,.42,end],.073);
   for(const z of [-31.68,-34.24,-36.92,-39.62,-41.0]){
-   pipe(M.iron,[X,Y,z-.09],[X,Y,z+.09],.469);
-   for(let i=0;i<8;i++){
-    const a=2*Math.PI*i/8,xx=X+.429*Math.cos(a),yy=Y+.429*Math.sin(a);
-    pipe(M.steel,[xx,yy,z-.119],[xx,yy,z-.067],.027);
-    if(!low)pipe(M.steel,[xx,yy,z+.067],[xx,yy,z+.119],.027);
+   pipe(M.iron,[X,Y,z-.095],[X,Y,z+.095],.452);
+   for(const j of [-.078,.078])pipe(thresholdSteel,[X,Y,z+j-.027],[X,Y,z+j+.027],.468);
+   for(let i=0;i<(low?6:8);i++){
+    const a=2*Math.PI*i/(low?6:8),xx=X+.429*Math.cos(a),yy=Y+.429*Math.sin(a);
+    pipe(M.steel,[xx,yy,z-.126],[xx,yy,z+.124],.024);
    }
-   b(M.concrete,1.56,.092,z,.76,.184,.57);
-   for(const k of [-.25,.25])pipe(M.steel,[X+k,.178,z],[X+k*.55,.71,z],.085);
-   b(M.iron,1.58,.174,z,.61,.077,.32);
+   b(masonry,1.56,.091,z,.76,.184,.57);
+   b(thresholdSteel,1.56,.196,z,.716,.058,.503);
+   for(const dx of [-.271,.271])for(const dz of [-.177,.177])bolt(1.56+dx,.223,z+dz,.032);
+   for(const k of [-.25,.25])pipe(galvWeather,[X+k,.207,z],[X+k*.55,.71,z],.085);
   }
   for(const z of [start,end]){
-   poly(M.rust,[[X,Y,z],[X,Y+.28,z],[X+.058,Y+.51,z],[X+.24,Y+.68,z],[X+.60,Y+.72,z]],.355);
+   const k=z===start?-1:1;
+   const path=new T.CatmullRomCurve3([[X,Y,z+.49*k],[X,Y+.021,z+.217*k],[X+.055,Y+.263,z+.052*k],[X+.206,Y+.527,z],[X+.444,Y+.699,z],[X+.546,Y+.722,z]].map(v=>new T.Vector3(...v)));
+   const elbow=new T.TubeGeometry(path,low?13:22,.395,low?10:15,false);
+   at(X,z).add(elbow,M.rust);elbow.dispose();
+   pipe(thresholdSteel,[1.811,1.71,z],[2.015,1.72,z],.403);
+   b(M.iron,1.968,1.72,z,.154,.865,.878);
   }
+  // JANUS NORD 08 · Closed tray ends, real braces and cables turning into wall entries.
   const cableX=-1.52;
   b(M.black,cableX,3.54,-36,.54,.11,11.3);
-  for(const side of [-1,1])b(M.steel,cableX+side*.267,3.51,-36,.035,.117,11.32);
+  for(const side of [-1,1])b(galvWeather,cableX+side*.267,3.51,-36,.035,.117,11.29);
   for(const z of [-31.58,-33.40,-35.28,-37.32,-39.16,-40.99]){
-   pipe(M.iron,[-1.95,3.15,z],[-1.24,3.53,z],.045);
-   b(M.steel,-1.59,3.524,z,.71,.108,.096);
+   pipe(M.iron,[-1.95,3.15,z],[-1.245,3.53,z],.045);
+   b(thresholdSteel,-1.59,3.524,z,.71,.108,.096);
+   b(relayEnamel,-1.912,3.178,z,.111,.256,.291);
+   pipe(M.steel,[-1.851,3.157,z-.084],[-1.819,3.157,z-.084],.028);
   }
-  for(const off of [-.154,-.048,.060,.155])poly(off===.060?M.black:M.red,[[cableX+off,3.565,-30.45],[cableX+off,3.565,-41.54]],.031);
+  for(const z of [-30.52,-41.43]){
+   b(relayEnamel,-1.64,3.533,z,.657,.255,.223);
+   pipe(galvWeather,[-1.64,3.648,z],[-1.64,3.892,z],.081);
+  }
+  for(const off of [-.154,-.048,.060,.155])poly(off===.060?M.black:M.red,[[cableX+off,3.55,-30.60],[cableX+off,3.55,-41.35]],.030);
+  // JANUS NORD 09 · Wall junction boxes have recessed meters, fitted doors and cable glands.
   for(const [z,y] of [[-33.12,1.29],[-39.47,1.54]]){
-   b(M.iron,-1.776,y,z,.221,.63,.54);
-   b(M.rust,-1.654,y,z,.075,.579,.488);
-   b(M.steel,-1.603,y-.017,z+.192,.044,.18,.057);
-   b(M.ivory,-1.610,y+.144,z-.074,.025,.073,.12);
-   for(const k of [-.143,0,.142])poly(k===0?M.black:M.red,[[-1.763,y+.30,z+k],[-1.763,2.93,z+k],[-1.71,3.20,z+k],[-1.49,3.56,z-.26+k]],.037);
+   b(relayEnamel,-1.776,y,z,.221,.63,.54);
+   b(M.black,-1.668,y,z,.057,.600,.505);
+   b(relayEnamel,-1.624,y,z,.053,.552,.469);
+   b(M.black,-1.589,y+.128,z-.021,.022,.163,.265);
+   b(M.cyan,-1.576,y+.127,z-.021,.012,.075,.161);
+   b(M.glass,-1.568,y+.125,z-.021,.014,.102,.190);
+   for(const Z of [z-.179,z+.178])pipe(thresholdSteel,[-1.608,y-.203,Z],[-1.575,y-.203,Z],.027);
+   pipe(benchInox,[-1.589,y-.155,z+.169],[-1.562,y-.038,z+.169],.027);
+   for(const k of [-.143,0,.142]){
+    pipe(thresholdSteel,[-1.763,y+.267,z+k],[-1.763,y+.382,z+k],.055);
+    poly(k===0?M.black:M.red,[[-1.763,y+.348,z+k],[-1.763,2.93,z+k],[-1.71,3.20,z+k],[-1.49,3.55,z-.26+k]],.032);
+   }
   }
-  // An inset service access against the wall, not a new game objective.
+  // JANUS NORD 10 · Preserve the existing glazed service leaf, with a proper frame and hinges.
   const Xdoor=-1.85,Zdoor=-35.59;
   b(M.iron,Xdoor,1.31,Zdoor,.19,2.56,1.54);
-  b(M.rust,Xdoor+.113,1.31,Zdoor,.051,2.43,1.41);
+  b(relayEnamel,Xdoor+.113,1.31,Zdoor,.053,2.43,1.41);
   b(M.black,Xdoor+.142,1.87,Zdoor,.021,.69,1.05);
   b(M.glass,Xdoor+.159,1.87,Zdoor,.023,.60,.978);
-  for(const u of [-.45,.45])b(M.steel,Xdoor+.166,1.87,Zdoor+u,.035,.66,.05);
-  pipe(M.steel,[Xdoor+.16,1.08,Zdoor-.49],[Xdoor+.295,1.08,Zdoor-.49],.032);
-  pipe(M.steel,[Xdoor+.29,1.08,Zdoor-.49],[Xdoor+.29,1.08,Zdoor-.27],.030);
-  b(M.iron,0,3.92,-36,3.93,.16,11.89);
-  for(const z of [-31.33,-34.26,-37.22,-40.12]){
-   b(M.black,0,3.79,z,3.86,.14,.32);
-   b(M.steel,0,3.73,z,3.82,.045,.36);
-   b(M.iron,0,3.665,z,.408,.095,.34);
-   b(M.white,0,3.610,z,.293,.026,.254);
-   lights.push({x:0,y:3.47,z,color:0xddd4c6,intensity:38,distance:7.7,accent:true});
-  }
-  b(M.rubber,0,.013,-36.04,2.10,.025,11.66);
-  for(const z of [-31.62,-33.4,-35.2,-37.0,-38.8,-40.6])grat(0,.026,z,2.16,.33,'x');
-  for(const x of [-1.12,1.12]){
-   b(M.steel,x,.028,-36.04,.081,.043,11.64);
-   for(let i=0;i<16;i++)b(M.yellow,x,.054,-30.9-i*.67,.061,.010,.20);
-  }
+  for(const u of [-.52,.52])b(thresholdSteel,Xdoor+.165,1.87,Zdoor+u,.035,.692,.055);
+  for(const y of [1.525,2.212])b(thresholdSteel,Xdoor+.166,y,Zdoor,.037,.053,1.084);
+  for(const y of [.455,1.454,2.258])pipe(benchInox,[Xdoor+.160,y-.102,Zdoor+.695],[Xdoor+.160,y+.102,Zdoor+.695],.048);
+  b(M.iron,Xdoor+.162,1.080,Zdoor-.484,.034,.287,.287);
+  pipe(benchInox,[Xdoor+.164,1.08,Zdoor-.49],[Xdoor+.265,1.08,Zdoor-.49],.032);
+  pipe(benchInox,[Xdoor+.265,1.08,Zdoor-.49],[Xdoor+.265,1.08,Zdoor-.27],.030);
   sectionOverride=null;
  }
  function ringService(){
   sectionOverride='anneau';
+  // JANUS ANNEAU 01 · Meter-aligned grey concrete with a unique wear atlas and staggered pours.
+  const breaks=[-58.6,-55.255,-54.825,-47.505,-47.035,-42.0];
+  for(const j of [0,2,4])b(ringEntry,0,.002,(breaks[j]+breaks[j+1])*.5,34,.031,breaks[j+1]-breaks[j]);
+  const drain=(x,z,w,d)=>{
+   b(M.black,x,.008,z,w,.018,d);
+   for(const g of [-.5,.5])b(thresholdSteel,x,.019,z+g*(d-.035),w,.019,.036);
+   const n=Math.ceil(w/(low?.31:.23));
+   for(let i=0;i<n;i++)b(thresholdSteel,x+w*((i+.5)/n-.5),.020,z,.068,.015,d-.052);
+  };
+  // JANUS ANNEAU 02 · Full-width recessed drains with flush steel lips and plated side closures.
+  for(const [z,d] of [[-47.27,.47],[-55.04,.43]]){
+   drain(0,z,33.928,d);
+   for(const X of [-16.94,16.94])b(thresholdSteel,X,.018,z,.079,.025,d);
+  }
+  // JANUS ANNEAU 03 · Movement joints at the apron border use real narrow metal edging.
+  for(const x of [-16.968,16.968])for(const [lo,hi] of [[-58.58,-55.30],[-54.79,-47.55],[-47.00,-42.01]]){
+   b(thresholdSteel,x,.020,(lo+hi)/2,.083,.018,hi-lo);
+   for(let z=lo+.25;z<hi-.15;z+=1.07)bolt(x,.030,z,.021,.23);
+  }
+  b(thresholdSteel,0,.023,-42.072,4.05,.021,.132);
+  // JANUS ANNEAU 04 · Low-profile route guides only at service crossings and not a painted grid.
+  for(const x of [-11.4,11.4]){
+   for(const [z,d] of [[-46.14,1.42],[-49.82,3.83],[-53.58,2.24],[-56.75,2.54]])line(x,z,.075,d,hoistCoat,.023);
+   for(const z of [-47.75,-51.72,-55.36]){
+    b(M.black,x,.022,z,.227,.028,.226);
+    b(benchInox,x,.036,z,.184,.023,.174);
+    b(M.cyan,x,.050,z,.113,.013,.112);
+   }
+  }
   for(const side of [-1,1]){
-   const X=side*9.52;
-   // Power distribution at the entrance, anchored to concrete footings.
-   b(M.concrete,X,.24,-51.27,1.59,.48,1.61);
-   b(M.iron,X,3.06,-51.27,1.20,5.16,1.26);
-   b(M.rust,X,4.78,-51.27,1.45,.78,1.52);
-   b(M.steel,X,5.695,-51.27,1.55,.14,1.59);
-   b(M.black,X,2.91,-50.61,1.04,.88,.13);
-   for(let l=0;l<6;l++)b(M.steel,X,2.57+l*.12,-50.523,.87,.037,.06);
-   b(M.iron,X,1.12,-50.57,.58,.71,.11);
-   b(M.cyan,X,1.32,-50.499,.31,.047,.021);
-   light(X,5.33,-50.46,0xffc18c,123,18,0,true);
+   const X=side*9.52,Z=-51.27;
+   // JANUS ANNEAU 05 · Cast feet and anchor plates within the original equipment footprints.
+   b(ringFloor,X,.208,Z,1.61,.415,1.62);
+   b(thresholdSteel,X,.431,Z,1.593,.102,1.593);
+   for(const dx of [-.671,.671])for(const dz of [-.646,.646]){
+    b(M.iron,X+dx,.494,Z+dz,.219,.069,.203);
+    bolt(X+dx,.533,Z+dz,.058,.64);
+   }
+   // JANUS ANNEAU 06 · Folded corner uprights and removable sectioned covers on the same core.
+   b(M.iron,X,3.044,Z,1.210,5.151,1.262);
+   b(relayEnamel,X,4.769,Z,1.437,.762,1.477);
+   b(thresholdSteel,X,5.691,Z,1.552,.134,1.567);
+   for(const dx of [-.648,.648])for(const dz of [-.676,.676]){
+    b(thresholdSteel,X+dx,3.077,Z+dz,.086,5.149,.113);
+   }
+   for(const [y,h] of [[.958,.669],[1.943,.955],[4.023,1.097],[5.277,.623]]){
+    b(relayEnamel,X,y,Z+.658,1.257,h,.069);
+    for(const dx of [-.522,.522])b(M.iron,X+dx,y,Z+.701,.042,h*.85,.045);
+   }
+   // JANUS ANNEAU 07 · Recessed fin banks behind slotted intake, bolted at the column face.
+   b(M.iron,X,2.943,Z+.650,1.273,.850,.097);
+   b(M.black,X,2.943,Z+.709,1.176,.762,.049);
+   for(let i=0;i<(low?7:10);i++)b(thresholdSteel,X,2.613+i*(low?.104:.076),Z+.744,1.103,.035,.063);
+   for(const v of [-.551,.551])for(const yy of [2.609,3.267])pipe(M.steel,[X+v,yy,Z+.728],[X+v,yy,Z+.764],.031);
+   // JANUS ANNEAU 08 · Protected inspection meter and status lights set into the new door.
+   b(M.black,X,1.344,Z+.708,.604,.438,.137);
+   b(relayEnamel,X,1.348,Z+.788,.532,.366,.058);
+   b(M.black,X,1.392,Z+.824,.373,.163,.025);
+   b(M.cyan,X,1.391,Z+.838,.265,.064,.013);
+   b(M.glass,X,1.389,Z+.848,.285,.081,.017);
+   for(const k of [-.155,0,.155])b(M.iron,X+k,1.242,Z+.830,.057,.048,.041);
+   // JANUS ANNEAU 09 · Armoured conduits land in a bolted channel off the central walkway.
    const pole=side*9.98;
    for(const off of [-.29,-.09,.12,.31]){
-    poly(off===-.09?M.black:M.red,[[pole+off,2.70,-51.75],[pole+off,.60,-51.75],[pole+off,.23,-52.10],[pole+off,.122,-52.61],[pole+off,.122,-56.7],[pole+off,.113,-57.12]],.063);
+    const x=pole+off;
+    poly(off===-.09?M.black:M.red,[[x,2.70,-51.75],[x,.60,-51.75],[x,.243,-52.10],[x,.119,-52.61],[x,.114,-53.12]],.056);
+    pipe(benchInox,[x,.152,-52.17],[x,.123,-52.31],.080);
    }
-   grat(pole,.003,-56.80,1.13,5.36);
-   for(const z of [-53.12,-54.78,-56.12])b(M.iron,pole,.123,z,1.08,.079,.153);
-   // Covered channel disappears under the core, keeping the cross-aisle flush.
+   b(M.iron,pole,.050,-55.15,1.135,.070,4.17);
+   for(const z of [-53.43,-54.17,-54.91,-55.65,-56.39,-57.13]){
+    b(thresholdSteel,pole,.086,z,1.111,.036,.711);
+    for(const dx of [-.430,.430])bolt(pole+dx,.103,z,.034,.22);
+    b(M.black,pole,.106,z,.156,.014,.053);
+   }
+   // The existing inner cross-channel remains clear for crossing.
    grat(side*6.86,0,-59.29,6.41,.63,'x');
    line(side*6.70,-59.72,5.96,.053,M.yellow,.021);
-  }
-  for(const x of [-11.4,11.4]){
-   const side=Math.sign(x);
-   line(x,-52.4,.102,10.4,M.ivory);
-   for(let j=0;j<7;j++)line(x+side*.27,-48.42-j*.90,.17,.10,M.yellow,.019);
+   // JANUS ANNEAU 10 · Column lighting supported by anchored armatures, with a neutral task beam.
+   b(M.iron,X,5.272,Z+.746,.682,.247,.161);
+   b(relayEnamel,X,5.344,Z+.966,.397,.169,.398);
+   b(benchInox,X,5.268,Z+1.104,.546,.152,.358);
+   b(M.white,X,5.172,Z+1.106,.371,.038,.232);
+   lights.push({x:X,y:5.054,z:Z+1.642,color:0xe9ebeb,intensity:53,distance:14,accent:true});
   }
   // Safety framing along the rear process deck; it does not occupy the gantry ramp.
   for(const side of [-1,1]){
@@ -1111,8 +2357,6 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    }
    for(const x of [X-3.4,X+3.4])light(x,6.12,-75.79,0xffc18c,103,23);
   }
-  grat(0,.001,-47.27,16.9,.47,'x');
-  grat(0,.001,-55.04,14.4,.43,'x');
   for(const [x,z,r] of [[-8.3,-50.1,1.91],[7.2,-48.4,1.26],[-6.3,-55.99,1.3],[3.3,-56.23,1.74]])puddle(x,z,r,.41);
   sectionOverride=null;
  }
@@ -1273,7 +2517,8 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    for(let z=25;z<57;z+=8){poly(M.red,[[side*39,1.3,z],[side*39,5.2,z],[side*38.6,5.7,z],[side*36.7,5.7,z]],.12);}
   }
   for(const x of [-12.2,12.2]){line(x,20,.14,67);for(let z=-24;z<59;z+=7)line(x+(x<0?-.44:.44),z,.09,2.6);}
-  for(const z of [-20,-6,9,23,37,52]){light(-2,4.24,z,0xffc18c,32,13);light(2,4.24,z,0xffc18c,30,13);}
+  // The straight deck ends at z=36. The apron now lights from its supported beam, not floating heads.
+  for(const z of [-20,-6,9,23]){light(-2,4.24,z,0xffc18c,32,13);light(2,4.24,z,0xffc18c,30,13);}
   sectionOverride='hangar';
   const hangar=AREAS.find(a=>a.id==='hangar'),roof=m04HangarRoofPlan(hangar,.2);
   for(const z of [1.8,10.43,18.1,26.8,34.5,42.4,50.7,55.8]){
@@ -1303,7 +2548,10 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    // Filtered night light admits cool highlights through the northlights.
    lights.push({x:-66,y:eave-.45,z:ridge,color:0x96b4ff,intensity:166,distance:23});
   }
-  b(M.yellow,-65,9.6,28,48,.56,.58);b(M.iron,-67,9.15,28,1.42,.51,1.15);pipe(M.black,[-67,9.04,28],[-67,6.71,28],.047);
+  // The travelling beam keeps its footprint; westCrane owns the only hoist and cable system.
+  b(galvWeather,-65,9.60,28,48,.47,.43);
+  for(const y of [9.365,9.835])b(hoistCoat,-65,y,28,48,.076,.65);
+  for(const x of [-88.86,-41.14])b(M.iron,x,9.61,28,.26,.61,.89);
   for(const z of [8,20,36,49]){
    light(-89,4.6,z,0xffc18c,87,16);light(-46,4.6,z,0xb7d2fa,68,16);
    pipe(M.red,[-44,5.92,z],[-90,5.92,z],.086);for(let x=-87;x<-46;x+=7)pipe(M.steel,[x,5.9,z],[x,11.8,z],.036);
@@ -1336,11 +2584,37 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   b(M.rust,0,h*.52,0,w,h,.25,0,a);
   for(let i=1;i<=4;i++)b(M.steel,0,h*i/5,0,w-.06,.063,.32,0,a);
   for(const u of [-w*.40,w*.40])b(M.yellow,u,h*.51,.155,.095,h*.88,.028,0,a);
+  const inspectionDoor=d.id==='sas'||d.id==='quai';
+  // SAS HD 09 · A bottom seal, guides and service access move with the doors.
+  if(inspectionDoor){
+   b(M.black,0,.100,0,w-.058,.107,.296,0,a);
+   for(const u of [-w*.463,w*.463]){
+    b(sasSatin,u,h*.52,0,.123,h*.85,.311,0,a);
+    for(const y of [h*.242,h*.748])b(M.black,u,y,0,.144,.146,.348,0,a);
+   }
+   for(const side of [-1,1]){
+    b(sasCoated,0,h*.68,side*.138,.81,.356,.054,0,a);
+    b(sasSatin,0,h*.68,side*.183,.723,.278,.043,0,a);
+    b(M.iron,.178,h*.68,side*.215,.128,.077,.032,0,a);
+   }
+  }
   a.build(g);for(const it of a.items)it.geometry.dispose();a.items.length=0;
   b(M.iron,x,h+.19,z,w+.62,.36,.61);for(const s of [-1,1])b(M.steel,x+s*(w/2+.117),h*.52,z,.233,h+.32,.53);
   doors.set(d.id,{g,h,open:d.open?1:0,target:d.open?1:0});g.position.y=(d.open?1:0)*(h+.36);g.visible=!d.open;
   b(M.concrete,x,h+.68,z,w+.45,.86,.63);b(M.rust,x,h+.695,z+.34,w+.35,.63,.1);
   for(const k of [-.32,-.11,.11,.32])b(M.black,x+w*k,h+.68,z+.40,.078,.28,.036);
+  // SAS HD 10 · Fixed starter housings with service grilles and rails behind the threshold.
+  if(inspectionDoor){
+   for(const k of [-1,1]){
+    const X=x+k*(w*.5+.132);
+    b(sasCoated,X,h+.464,z+.206,.492,.267,.392);
+    b(sasSatin,X,h+.477,z+.416,.411,.207,.061);
+    for(let j=0;j<5;j++)b(M.black,X,h+.401+j*.036,z+.453,.299,.013,.013);
+    b(M.iron,X,.098,z,.315,.174,.548);
+    for(const t of [-.184,.184])bolt(X,.177,z+t,.031);
+    b(M.iron,X,h*.555,z-.297,.137,h*.84,.112);
+   }
+  }
  }
  let daylight;
  function build(obstacles){
@@ -1348,7 +2622,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   daylight?.dispose();
   const clear=obstacles.filter(o=>o.kind!=='verrière JANUS'&&o.kind!=='versant JANUS');
   daylight=mountDaylightBays(T,root,planNorthlights(hangar,m04HangarRoofPlan,m04HangarLantern,sunDirection,clear),{low,sunDirection,dustStrength:.024,groundStrength:.51,name:'JANUS · lumière filtrée par les lanterneaux',radius:22,maxActive:low?2:3});
-  ground();for(const o of obstacles)detail(o);architecture();entranceDetails();courtSystems();shopSystems();serverServices();nordMaintenance();ringService();inspectionDeck();archiveNiche();
+  ground();for(const o of obstacles)detail(o);architecture();entranceDetails();courtSystems();westCourtLink();shopSystems();serverServices();serverEntryFixtures();secondServerLink();nordMaintenance();ringService();inspectionDeck();archiveNiche();
   buildStationFabric({T,M,masonry,pink,enamel,low,b,pipe,light,region,
    select:id=>{sectionOverride=id;}});
   for(const s of OBJECTIVE_STATIONS)if(s.id.startsWith('stab-')){
@@ -1406,7 +2680,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   }
   for(const d of controls.values()){
    d.q.material.color.setHex(d.done||d.powered?0x59d0cb:d.available?0xffba70:0x9a3227);
-   if(d.hinge)d.hinge.rotation.z+=( (d.done||d.powered?-.98:d.available?-.19:0)-d.hinge.rotation.z)*Math.min(1,dt*4.5);
+   if(d.hinge)d.hinge.rotation.z+=( (d.done||d.powered?-(d.travel??.98):d.available?-.19:0)-d.hinge.rotation.z)*Math.min(1,dt*4.5);
   }
  }
  return {root,sun,M,openPortal,get ready(){return Promise.all(tasks);},build,update,setDoor(id,v){const d=doors.get(id);if(d)d.target=v?1:0;},

@@ -3,13 +3,13 @@ export const TRANSIT_BRIDGE={minX:-8.75,maxX:8.75,minZ:-20.05,maxZ:-15.95,y:12};
 const RIGHT={x:7.45,start:9,finish:-15.95,up:true};
 const LEFT={x:-7.45,start:-20.05,finish:-46.55,up:false};
 const HALF=1.30, LANDING=.94;
-export const TRANSIT_CONSOLE={x:-5,z:-57,radius:1.75};
+export const TRANSIT_CONSOLE=Object.freeze({x:-7.90,z:-59.51,radius:1.38});
 export const TRANSIT_WALL_Z=-42.48;
 export const TRANSIT_DOOR_Z=-61;
 export const TRANSIT_BLOCKS=Object.freeze([
  {x:-7.45,z:5.2,hx:.50,hz:.50},{x:7.45,z:-10.3,hx:.5,hz:.50},
  {x:-7.45,z:-29.36,hx:.50,hz:.5},{x:-7.45,z:-39.25,hx:.5,hz:.5},
- {x:-5,z:-58.59,hx:.33,hz:.30},
+ {x:-7.90,z:-60.66,hx:.34,hz:.11},
  {x:9.63,z:-54.1,hx:1.1,hz:2.1},{x:-10.28,z:-50.75,hx:1.15,hz:2.55}
 ]);
 const on=(v,a,b)=>v>=a&&v<=b;

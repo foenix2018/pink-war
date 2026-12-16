@@ -99,15 +99,28 @@ for dx in [-.9,-.35]:
  box('Tranche de registre',x+dx,1.093,z+.159,.27,.029,.052,dark,.004)
 # Carried to triage on the admission desk; modeled two pressed halves and a folding grip.
 bx,bz=25.12,-55.47
-box('Mallette de tri · fond embouti',bx,1.20,bz,.76,.31,.38,white,.065)
-box('Mallette de tri · joint',bx,1.35,bz,.75,.042,.373,dark,.018)
-box('Mallette de tri · couvercle',bx,1.405,bz,.76,.09,.38,red,.038)
+inox=mat('Inox de soin satiné',(.29,.335,.355),.34,.79)
+shell=mat('Composite médical gris ardoise',(.10,.158,.172),.51,.22)
+box('Mallette de tri · coque inférieure',bx,1.179,bz,.736,.245,.37,shell,.048)
+for dx in [-.275,.275]:
+ for dz in [-.125,.125]:box('Mallette · pied posé sur le comptoir',bx+dx,1.056,bz+dz,.088,.017,.066,black,.006)
+box('Mallette de tri · joint noir encastré',bx,1.304,bz,.735,.025,.365,black,.009)
+box('Mallette de tri · couvercle nervuré',bx,1.361,bz,.736,.095,.370,red,.028)
+for q in range(7):
+ x=bx+(q-3)*.080
+ box('Mallette · nervure moulée',x,1.406,bz-.057,.033,.020,.223,red,.009)
 for side in (-1,1):
- bar('Poignée rabattable · pivot',(bx+side*.135,1.444,bz),(bx+side*.135,1.53,bz),.022,steel)
- box('Fermoir inox',bx+side*.247,1.35,bz+.196,.065,.104,.036,steel,.012)
-bar('Poignée antidérapante',(bx-.135,1.53,bz),(bx+.135,1.53,bz),.029,dark)
-box('Croix de secours · traverse',bx,1.21,bz+.195,.176,.045,.01,red)
-for dy in (-.055,.055):box('Croix de secours · montant',bx,1.21+dy,bz+.195,.045,.066,.01,red)
+ x=bx+side*.248
+ box('Mallette · butée d’angle',bx+side*.349,1.225,bz+.163,.070,.145,.066,black,.015)
+ box('Mallette · platine du fermoir',x,1.285,bz+.185,.078,.113,.025,black,.008)
+ bar('Mallette · axe du fermoir',(x-.025,1.329,bz+.205),(x+.025,1.329,bz+.205),.014,inox,10)
+ box('Mallette · crochet profilé',x,1.286,bz+.215,.052,.072,.028,inox,.011)
+ bar('Mallette · pivot de poignée',(bx+side*.116,1.426,bz+.016),(bx+side*.116,1.477,bz+.015),.018,inox,10)
+ bar('Mallette · charnière arrière',(x-.028,1.304,bz-.190),(x+.028,1.304,bz-.190),.016,inox,10)
+bar('Mallette · poignée caoutchouc',(bx-.116,1.477,bz+.015),(bx+.116,1.477,bz+.015),.022,black,12)
+box('Mallette · médaillon de secours',bx,1.212,bz+.191,.147,.117,.012,white,.017)
+box('Mallette · croix horizontale',bx,1.212,bz+.199,.087,.021,.005,red,.002)
+box('Mallette · croix verticale',bx,1.212,bz+.200,.021,.084,.006,red,.002)
 box('Document à lire · dossier de garde',24.85,1.09,-55.01,.36,.036,.255,red,.011)
 for i in range(6):
  box('Trace de texte sur le registre',24.85,1.110,-55.11+i*.031,.21 if i%2 else .25,.002,.006,paper)
@@ -131,32 +144,56 @@ for x in [22.38,25.86]:
  box('Casiers · montant acier',x,1.26,-56.54,.064,1.66,.35,steel,.011)
 # Poste opératoire sur la droite : trois lits crédibles et un luminaire articulé.
 bedwest=mat('Similicuir · mousse de matelas',(.268,.274,.251),.90)
-def bed(x,z):
- for dx in [-.36,.36]:
-  bar('Lit · longeron',(x+dx,.51,z-.86),(x+dx,.51,z+.86),.037,steel)
-  bar('Lit · rail de sécurité',(x+dx,.91,z-.66),(x+dx,.91,z+.34),.032,steel)
+def caster(x,z,large,side):
+ r=.106 if large else .056
+ # Axle supported by two fork cheeks, a distinct tyre and a hub, with a working-looking brake pedal.
+ y=.019+r
+ for q in (-1,1):
+  bar('Galet · bras de fourche',(x+q*r*.39,y,z),(x+q*r*.24,y+r*.91,z-.012),r*.17,inox,8)
+ bar('Galet · pneu',(x-r*.30,y,z),(x+r*.30,y,z),r,black,12)
+ bar('Galet · moyeu',(x-r*.34,y,z),(x+r*.34,y,z),r*.55,inox,12)
+ bar('Galet · axe',(x-r*.485,y,z),(x+r*.485,y,z),r*.16,steel,8)
+ box('Galet · pédale texturée',x+side*r*.18,y+r*.72,z+r*.69,r*.58,r*.21,r*.74,red,r*.07)
+def bed(x,z,index):
+ for dx in [-.336,.336]:
+  bar('Lit · longeron bas',(x+dx,.278,z-.775),(x+dx,.278,z+.775),.030,inox)
+  bar('Lit · longeron haut',(x+dx,.51,z-.86),(x+dx,.51,z+.86),.035,steel)
+  bar('Lit · rail de sécurité',(x+dx,.91,z-.66),(x+dx,.91,z+.34),.025,inox)
+  bar('Lit · barre inférieure du rail',(x+dx,.74,z-.62),(x+dx,.74,z+.30),.014,steel,7)
   for dz in [-.72,.72]:
-   bar('Lit · potence du galet',(x+dx,.15,z+dz),(x+dx,.53,z+dz),.035,dark)
-   bar('Lit · roulette',(x+dx-.034,.115,z+dz),(x+dx+.034,.115,z+dz),.115,black)
+   caster(x+dx,z+dz,True,1 if dx>0 else -1)
+   bar('Lit · pivot vertical',(x+dx,.21,z+dz-.012),(x+dx,.331,z+dz-.012),.029,steel)
   for dz in [-.54,.24]:
-   bar('Lit · bras du rail',(x+dx,.66,z+dz),(x+dx,.91,z+dz),.026,steel)
- box('Lit · sommier articulé',x,.57,z,.79,.10,1.88,dark,.042)
- box('Lit · matelas segmenté',x,.665,z,.75,.112,1.77,bedwest,.055)
- box('Lit · oreiller de soin',x,.748,z-.61,.59,.133,.38,cloth,.06)
- box('Lit · couverture repliée',x,.754,z+.48,.735,.063,.76,cloth,.028)
+   bar('Lit · bras articulé du rail',(x+dx,.60,z+dz),(x+dx,.91,z+dz),.019,inox)
+   bar('Lit · moyeu du rail',(x+dx-.026,.646,z+dz),(x+dx+.026,.646,z+dz),.034,dark,8)
+  bar('Lit · articulation élévatrice',(x+dx,.28,z-.48),(x+dx,.53,z+.45),.026,inox)
+  bar('Lit · articulation élévatrice',(x+dx,.28,z+.46),(x+dx,.53,z-.50),.026,steel)
+ box('Lit · sommier articulé',x,.564,z,.779,.078,1.87,shell,.027)
+ for zz,l in [(-.596,.508),(-.035,.575),(.575,.522)]:
+  box('Lit · matelas segmenté',x,.652,z+zz,.721,.120,l,bedwest,.048)
+ box('Lit · oreiller de soin',x+.028*(index-1),.746,z-.604,.53,.105,.347,cloth,.05)
  for j in range(3):
-  box('Lit · ourlet du drap',x,.789-j*.009,z+.801+j*.013,.719,.009,.021,white,.004)
+  box('Lit · couverture pliée',x,.735+j*.018,z+.45+j*.025,.697-j*.016,.028,.668-j*.021,dyed if index==1 and j==2 else cloth,.013)
+  bar('Lit · ourlet du drap',(x-.331,.747+j*.018,z+.789+j*.013),(x+.331,.747+j*.018,z+.789+j*.013),.006,white,6)
  box('Lit · pied émaillé',x,.788,z+.917,.69,.32,.073,red,.034)
+ box('Lit · insert de poignée',x,.885,z+.958,.265,.074,.022,black,.015)
  box('Collecteur mural · air médical',x,1.23,z-1.08,.72,.094,.093,white,.012)
-for x,z in [(32.22,-56.77),(32.28,-60.0),(24.1,-61.17)]:bed(x,z)
-for x,z in [(30.82,-56.52),(30.75,-59.82),(25.41,-61.30)]:
+for i,(x,z) in enumerate([(32.22,-56.77),(32.28,-60.0),(24.1,-61.17)]):bed(x,z,i)
+for i,(x,z) in enumerate([(30.82,-56.52),(30.75,-59.82),(25.41,-61.30)]):
  for y in [.40,.85]:
-  box('Chariot de soin · plateau embouti',x,y,z,.48,.073,.53,steel,.027)
- for a in [-.197,.197]:
-  for b in [-.211,.211]:
-   bar('Chariot de soin · tube inox',(x+a,.13,z+b),(x+a,.92,z+b),.021,steel)
+  box('Chariot de soin · plateau embouti',x,y,z,.48,.054,.53,shell,.020)
+  for dx in [-.22,.22]:box('Chariot de soin · profil de plateau',x+dx,y+.031,z,.028,.046,.493,inox,.006)
+  for dz in [-.241,.241]:box('Chariot de soin · profil de plateau',x,y+.031,z+dz,.475,.046,.030,inox,.006)
+ for a in [-.186,.186]:
+  for b in [-.201,.201]:
+   bar('Chariot de soin · tube inox',(x+a,.096,z+b),(x+a,.92,z+b),.021,inox)
+   caster(x+a,z+b,False,1 if a>0 else -1)
+  bar('Chariot · retour de poignée',(x+a,.88,z+.21),(x+a,.998,z+.243),.016,inox,8)
+ bar('Chariot · poignée fermée',(x-.186,.998,z+.243),(x+.186,.998,z+.243),.016,inox,8)
+ box('Chariot de soin · tiroir et feuillure',x,.749,z,.393,.125,.464,shell,.015)
+ box('Chariot de soin · poignée du tiroir',x,.772,z+.236,.224,.029,.035,inox,.008)
  for a in [-.12,.06]:
-  box('Pince et compresse sous étui',x+a,.923,z,.082,.063,.19,white,.012)
+  box('Pince et compresse sous étui',x+a,.909,z-.028,.082,.061,.17,white,.012)
 # Plis des rideaux en double face et ourlet : ne traversent pas la voie.
 def curtains(x,z,length):
  bar('Rail de rideau suspendu',(x,2.79,z),(x,2.79,z-length),.026,steel)
@@ -173,12 +210,20 @@ for x,z in [(32.00,-56.95),(31.75,-59.96)]:
  bar('Scialytique · fixation plafond',(x+.3,3.29,z-.52),(x+.3,2.89,z-.52),.061,steel)
  bar('Scialytique · bras supérieur',(x+.3,2.89,z-.52),(x,2.78,z-.06),.049,white)
  bar('Scialytique · dernier pivot',(x,2.78,z-.06),(x,2.54,z),.052,steel)
- bar('Scialytique · disque profilé',(x,2.50,z),(x,2.61,z),.42,white,16)
+ bar('Scialytique · capot arrière',(x,2.549,z),(x,2.644,z),.406,shell,26)
+ bar('Scialytique · anneau d’inox',(x,2.524,z),(x,2.549,z),.423,inox,26)
+ bar('Scialytique · optique noire en retrait',(x,2.507,z),(x,2.531,z),.388,black,26)
  for i in range(7):
   a=i*math.tau/7
-  p=(x+.288*math.cos(a),z+.288*math.sin(a))
-  bar('Scialytique · lentille séparée',(p[0],2.485,p[1]),(p[0],2.51,p[1]),.081,cold,8)
- bar('Scialytique · poignée stérile',(x,2.37,z),(x,2.52,z),.034,dark,8)
+  p=(x+.277*math.cos(a),z+.277*math.sin(a))
+  bar('Scialytique · cuvette aluminium',(p[0],2.485,p[1]),(p[0],2.513,p[1]),.081,inox,12)
+  bar('Scialytique · verre diffusant',(p[0],2.480,p[1]),(p[0],2.492,p[1]),.056,cold,10)
+  for j in [-1,1]:
+   xx=p[0]+j*.063*math.cos(a+.50);zz=p[1]+j*.063*math.sin(a+.50)
+   bar('Scialytique · vis de cuvette',(xx,2.476,zz),(xx,2.489,zz),.007,dark,6)
+ bar('Scialytique · siège du manche',(x,2.483,z),(x,2.543,z),.115,inox,16)
+ bar('Scialytique · poignée stérile',(x,2.36,z),(x,2.513,z),.039,black,12)
+ bar('Scialytique · arrêt de la poignée',(x,2.358,z),(x,2.382,z),.052,inox,12)
 for x,z in [(33.62,-57.76),(33.62,-58.07),(22.25,-60.25)]:
  bar('Oxygène · bouteille',(x,.11,z),(x,.91,z),.113,white,12)
  bar('Oxygène · épaule',(x,.85,z),(x,.965,z),.091,steel,10)

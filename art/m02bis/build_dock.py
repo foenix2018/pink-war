@@ -80,8 +80,25 @@ vermilion=mat('Diffuseur balise d’urgence',(.95,.11,.08),.44,0,2.1)
 hazard=mat('Peinture d’allée du quai',(.499,.367,.151),.82)
 prison=mat('Acier peint · conteneur sanitaire mat',(.152,.227,.221),.58,.60)
 proof=mat('Bois · réemploi du quai',(.205,.149,.095),.83)
+joint=mat('Quai · joint graphite',(.029,.039,.048),.94)
+deck=mat('Béton gris · dalle de manutention du quai',(.11,.145,.164),.87)
+enamel=mat('Quai · acier laqué anthracite',(.067,.098,.116),.63,.47)
+inox=mat('Quai · inox patiné des fixations',(.194,.240,.256),.58,.62)
+readout=mat('Quai · matrice d’écran sombre',(.019,.046,.057),.56,.14)
+ink=mat('Quai · mesure cyan sous verre',(.125,.482,.524),.48,0,1.10)
+lens=mat('Quai · verre optique',(.116,.227,.259),.24,.12)
+lens.surface_render_method='BLENDED'
+lens.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.27
+
 zone='QuaiGrosOeuvre02'
-slab(30,-89.10,32.36,14.18,cast)
+slab(30,-89.10,32.36,14.18,deck)
+# Broken-bond expansion joints, kept flush along the central cargo lane.
+for z in [-93.82,-90.42,-86.91,-84.23]:
+ box('Joint élastomère de dalle',30,.003,z,31.71,.0034,.023,joint)
+for a,b,xs in [(-95.07,-93.82,[19.84,25.39,32.16,40.31]),(-93.82,-90.42,[16.31,23.20,29.03,36.57,42.01]),
+ (-90.42,-86.91,[19.83,25.92,33.78,39.14,44.08]),(-86.91,-84.23,[17.36,23.96,30.28,37.14,42.62])]:
+ for x in xs:box('Coupe irrégulière des dalles de charge',x,.003,(a+b)*.5,.020,.0034,a-b-.029,joint)
+
 for z in [-96.1,-82.04]:
  box('Béton coupe-feu et semelle continue',30,4.94,z,32.32,9.88,.36,cast,.075)
  for x in [17.6,22.94,28.28,33.62,38.96,44.30]:
@@ -98,7 +115,7 @@ for z in [-95.17,-83.06]:
  for x in [17.18,24.5,32.6,40.77]:
   box('Caniveau de service avec cadre métallique',x,.025,z,5.72,.047,.29,charcoal,.017)
   for j in range(13):
-   box('Grille de visite en barres',x-2.67+j*.44,.054,z,.072,.032,.262,titan,.006)
+   box('Grille de visite en barres',x-2.67+j*.44,.054,z,.072,.032,.262,inox)
 for x in [15.74,16.5,17.26,18.02,21.6,22.36,23.12,23.88,27.56,28.32,29.08,37.57,38.33,39.09,42.01,42.77,43.53]:
  for z in [-91.1,-86.9]:box('Marquage de couloir usé',x,.006,z,.47,.011,.077,hazard,.005)
 zone='QuaiPalans02'
@@ -111,7 +128,12 @@ for x in [22.65,38.1]:
  for y in [7.03,7.41]:box('Tablier du pont roulant',x,y,-89.08,.61,.17,12.05,yellow,.041)
  for i in range(10):box('Entretoise du pont roulant',x,7.21,-93.72+i*1.03,.44,.38,.28,titan,.028)
  xx=x+.065; zz=-90.4 if x<30 else -86.03
- box('Palan à engrenage sur son chariot',xx,6.91,zz,.79,.53,.73,charcoal,.077)
+ box('Palan à engrenage sur son chariot',xx,6.91,zz,.79,.53,.73,enamel,.047)
+ for sign in [-1,1]:
+  box('Flasque du réducteur de palan',xx+sign*.397,6.89,zz,.065,.331,.511,inox,.018)
+  for dy in [-.103,.103]:
+   for dz in [-.161,.161]:bar('Goujon du réducteur',(xx+sign*.428,6.89+dy,zz+dz),(xx+sign*.454,6.89+dy,zz+dz),.019,inox,6)
+ box('Gorge du tambour et passage de la chaîne',xx,6.647,zz,.45,.112,.44,inox,.017)
  tube('Chaîne courte avec retenue sur le palan',[(xx,6.7,zz),(xx,5.88,zz),(xx+.12,5.61,zz),(xx+.31,5.72,zz)],.058,titan)
 zone='QuaiFret02'
 def crate(x,z,w,d,h):
@@ -138,10 +160,18 @@ for side in [-1,1]:
  box('Soupirail de ventilation en retrait',x+side*.64,2.07,z-2.31,.45,.205,.048,charcoal,.024)
 box('Plaque de scellé cargo',x,1.35,z-2.320,.36,.15,.048,yellow,.014)
 zone='QuaiCommande02'
-box('Pupitre du verrouillage à montant consolidé',44.25,.62,-84.60,.79,1.26,.94,charcoal,.084)
-box('Capot pare-éclats de commande',44.05,1.31,-84.60,.45,.29,1.03,titan,.048)
-box('Écran temps et réseau en feuillure',43.81,1.33,-84.60,.025,.184,.71,azure,.021)
+# Keep the latch command on its original side, never across the cargo route.
+box('Semelle du pupitre latéral',44.25,.057,-84.60,.79,.11,.94,inox,.028)
+box('Pupitre du verrouillage à montant consolidé',44.25,.63,-84.60,.716,1.05,.822,enamel,.041)
+box('Capot pare-éclats de commande',44.08,1.309,-84.60,.506,.315,1.010,inox,.037)
+box('Bord à joint du moniteur de quai',43.815,1.344,-84.60,.048,.224,.812,enamel,.015)
+box('Matrice encastrée du moniteur de quai',43.785,1.344,-84.60,.015,.169,.719,readout,.008)
+for k in range(8):
+ box('Canal affiché du verrouillage',43.775,1.316+.012*(k%3),-84.85+k*.068,.007,.038+.015*(k%4),.039,ink,.002)
+box('Vitre encastrée de la commande de quai',43.768,1.344,-84.60,.009,.167,.712,lens,.008)
+box('Plat de levier et bague du pupitre',43.855,1.106,-84.71,.090,.145,.203,enamel,.011)
 bar('Levier du verrouillage sur pupitre',(43.80,1.09,-84.71),(43.62,1.12,-84.71),.054,yellow,9)
+for k in range(5):box('Fente de ventilation du pupitre',44.25,.44+k*.096,-84.182,.416,.033,.016,readout)
 for z in [-94,-86.08]:
  box('Glissière de porte du convoi',45.91,2.98,z,.59,5.96,.28,titan,.042)
  lamp(45.44,4.8,z,vermilion,'z')

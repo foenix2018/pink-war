@@ -1,5 +1,10 @@
+import {addMissionRestartActions,navigateMissionRestart,finishMissionRestart} from './mission-restart.js?v=1';
+import {m01PauseCheckpoint,m01CheckpointFlags} from './m01bis-pause-checkpoint.js?v=1';
+import {applyExteriorMetal} from './m01bis-exterior-metal.js?v=exterieur-1';
+import {createStationEscape} from './m01bis-unstuck.js?v=1';
+import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
 import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
-import {createPlayerCover} from './player-cover.js?v=aim-2';
+import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 import {M01_ORDRE_STAGE,M01_ORDRE_STATIONS} from './m01-ordre-post.js?v=1';
@@ -44,7 +49,7 @@ import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback.js';
 import {createM01NanoLoot} from './m01bis-nano-loot.js?v=butin-garanti';
 import {createNanoForgeFX} from './nano-forge-fx.js?v=butin-garanti';
 import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=feel-1';
-import {mountCombatHud} from './combat-hud.js';
+import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
 import {ArenaGame,starterWeaponIndex,traceEnemyHit} from './game-logic.js';
 import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
@@ -52,15 +57,16 @@ import {missionVRRequested} from './mission-view-continuity.js';
 import {applyHideoutPreparation,readHideoutProfile,recordHideoutArrival} from './hideout-state.js';
 import {m01StickMotion,createM01PadSprint,M01_GAMEPAD} from './m01-gamepad.js';
 import {readM01Checkpoint,readM01ExtensionCheckpoint} from './checkpoint-index.js';
-import {migrateM01ToRebuilt,chapterOneNext} from './m01bis-integration.js?v=campagne-1';
-import {finishGreenhouse} from "./m01bis-greenhouse-finish.js?v=surface-1";
+import {migrateM01ToRebuilt,chapterOneNext,planM01Entry} from './m01bis-integration.js?v=campagne-2-rejouer';
+import {finishGreenhouse} from "./m01bis-greenhouse-finish.js?v=serre-hd-2";
 import {attachGreenhouseSun,M01_MORNING_LIGHT} from './m01bis-greenhouse-sun.js?v=diffusion';
 import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {attachA3Floor,attachArchiveRampFloor} from './m01bis-a3-floor.js?v=porche-2';
-import {makeViaductWear} from './m01bis-viaduct-wear.js?v=surface-1';
-import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=parcours-complet-1';
-import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-soins-1';
+import {makeViaductWear} from './m01bis-viaduct-wear.js?v=matiere-hd-3';
+import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=sky-continu-1';
+import {makeM01Sky} from './m01bis-sky.js?v=sky-continu-1';
+import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-soins-hd-1';
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=surface-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
 import {makeRescueWeather} from './m01bis-rescue-weather.js?v=pw-water-2';
@@ -82,6 +88,7 @@ const fireBuffer=createFireBuffer(.20),missionNano=createM01NanoLoot();
 let missionNanoDrop=null;
 const query=new URLSearchParams(location.search);
 const official=query.get('official')==='1';
+const pauseRestart=query.get('pause-restart');let leavingForRestart=false;
 const hero=query.get('character')==='lylu'?'lylu':'ghju';
 const key='pink-wars-edition-1bis-reconstruction-1-'+hero;
 const player={...START,pitch:0,crouched:false,jumpY:0};
@@ -272,21 +279,36 @@ const keys=new Set(),joystick={x:0,z:0,pointer:null};
 function restore(){
   if(query.get('resume')==='0')return;
   try{
-    let s=JSON.parse(localStorage.getItem(key)||'null');
-    if(!s&&official)s=migrateM01ToRebuilt(readM01ExtensionCheckpoint(hero),readM01Checkpoint(hero),hero);
+    const rebuilt=JSON.parse(localStorage.getItem(key)||'null');
+    const entry=planM01Entry({resume:query.get('resume'),rebuilt,legacy:()=>{
+      if(!official)return null;
+      const extension=readM01ExtensionCheckpoint(hero);
+      return {extension,checkpoint:migrateM01ToRebuilt(extension,readM01Checkpoint(hero),hero)};
+    },legacyFinished:()=>readHideoutProfile(hero).completed.includes(1)});
+    if(entry.completedRun){
+      // A stage-29 checkpoint can have reached disk before writing the completion.
+      if(official)commitOfficialChapterOne();
+      return true;
+    }
+    const s=entry.checkpoint;
     if(Number.isInteger(s?.stage)&&s.stage>=0&&s.stage<OPENING.length&&Number.isFinite(s.x)&&Number.isFinite(s.z)){
-      const position=recoverStationPosition(s.x,s.z,s.stage>=SHUTTER_STAGE,true,s.stage>=ANNEX_STAGE,s.stage>=WEST_STAGE,s.stage>=VIADUCT_STAGE,s.stage>=A3_STAGE,s.stage>=ARCHIVE_STAGE,s.stage>=20,s.stage>=GREENHOUSE_STAGE,s.stage>=26);
+      const flags=m01CheckpointFlags(s.stage);
+      let position=recoverStationPosition(s.x,s.z,...flags);
+      // A retry never reuses a saved position against a wall or in a closed lift.
+      const blocked=!position||position.x!==s.x||position.z!==s.z;
+      const authored=pauseRestart==='checkpoint'||blocked||s.stage===28?m01PauseCheckpoint(s.stage,s):null;
+      position=authored??position;
       if(!position){preserveUnavailableSave=true;return;}
-      stage=s.stage===28?27:s.stage;
+      stage=authored?.stage??(s.stage===28?27:s.stage);
       for(const field of Object.keys(FIELD_SECTORS).map(Number))if(field<stage||s.clearedFields?.includes?.(field))clearedFields.add(field);
       for(const a of [10,12,15])if(a<stage||s.armedFields?.includes?.(a))armedFields.add(a);
       carried=s.carried??null;missionNano.restore(s.nanoLoot);
-      groupeComplete=stage>=6||Boolean(s.groupeComplete);archiveComplete=stage>=24||Boolean(s.archiveComplete);ride=stage===GREENHOUSE_END?1:0;copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=position.x;player.z=position.z;player.yaw=Number.isFinite(s.yaw)?s.yaw:START.yaw;
+      groupeComplete=stage>=6||Boolean(s.groupeComplete);archiveComplete=stage>=24||Boolean(s.archiveComplete);copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=position.x;player.z=position.z;player.yaw=authored?.yaw??(Number.isFinite(s.yaw)?s.yaw:START.yaw);
       if(stage===CERBERE_STAGE&&!clearedFields.has(stage)&&!cerbereBegins(player))Object.assign(player,CERBERE_CHECKPOINT);
     }
   }catch{}
 }
-function writeCheckpoint(){if(preserveUnavailableSave)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime,groupeComplete,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],carried,nanoLoot:missionNano.save()}));}catch{}}
+function writeCheckpoint(){if(preserveUnavailableSave||leavingForRestart)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime,groupeComplete,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],carried,nanoLoot:missionNano.save()}));}catch{}}
 const saveQueue=createM01SaveQueue(writeCheckpoint);
 function save(){saveQueue.flush();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveQueue.flushPending();});
@@ -361,21 +383,31 @@ function commitOfficialChapterOne(){
  }catch{}
 }
 function showEnding(){
- if(xr?.active){
-  if(!exitingForEnding){exitingForEnding=true;void xr.exit().then(()=>{exitingForEnding=false;showEnding();}).catch(error=>{exitingForEnding=false;console.error(error);});}
-  return;
+ const end=$('m01-ending');
+ if(end.hidden){
+  if(official)commitOfficialChapterOne();
+  $('journal').close();
+  $('m01-pause-panel').close();
+  document.exitPointerLock?.();
+  const lines=$('m01-ending-lines');
+  for(const line of linesFor('depart',hero)){
+   const p=document.createElement('p');p.textContent=line.speaker.name+' : '+line.text;lines.append(p);
+  }
+  $('m01-ending-title').textContent=ENDING.title;
+  $('m01-ending-recap').textContent=ENDING.text[hero];
+  $('m01-ending-next').href=chapterOneNext({hero,official,search:query});
+  const replay=new URL(location.href);replay.searchParams.delete('resume');
+  $('m01-ending-replay').href=replay.href;
+  $('m01-lift-status').hidden=true;
+  end.hidden=false;
+  document.body.classList.add('pw-m01-finished','pw-m01-input-locked');
+  $('m01-ending-next').focus({preventScroll:true});
  }
- const dialog=$('journal');dialog.replaceChildren();
- const h=document.createElement('h2');h.textContent=ENDING.title;dialog.append(h);
- for(const line of linesFor('depart',hero)){
-  const p=document.createElement('p');p.textContent=line.speaker.name+' : '+line.text;dialog.append(p);
+ // Publish the exit on the flat screen even if closing an XR session fails.
+ if(xr?.active&&!exitingForEnding){
+  exitingForEnding=true;
+  void Promise.resolve().then(()=>xr.exit()).catch(console.error).finally(()=>{exitingForEnding=false;});
  }
- const recap=document.createElement('p');recap.textContent=ENDING.text[hero];dialog.append(recap);
- const next=document.createElement('a');next.className='stamp';next.textContent=ENDING.next;next.href=chapterOneNext({hero,official,search:new URLSearchParams(location.search)});dialog.append(next);
- if(official)commitOfficialChapterOne();
- const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>dialog.close();dialog.append(close);
- const home=document.createElement('a');home.href='./';home.textContent=' Retour à l’accueil';dialog.append(home);
- if(!dialog.open)dialog.showModal();
 }
 function ui(){
   const o=OPENING[stage],panel=fieldControl();
@@ -422,8 +454,9 @@ function tryJump(fromXR=false){
  // Keep the rebuilt ground jump at its original height; the second impulse belongs to the equipped suit.
  if(jump)rising=armorFlight.verticalSpeed=jump==='ground'?3.35:armorFlight.verticalSpeed;
 }
+let requestStationEscape=()=>{};
 function togglePause(){
- if(!ready||defenseFailed||xr?.active||$('journal').open)return;
+ if(!ready||stage>=GREENHOUSE_END||xr?.active||$('journal').open)return;
  screenPaused=!screenPaused;
  keys.clear();firing=fireEdge=false;fireBuffer.reset();touchControls?.reset();chapterHud?.reset();
  if(screenPaused){
@@ -439,6 +472,12 @@ function togglePause(){
 $('m01-pause').onclick=togglePause;$('m01-resume').onclick=togglePause;
 const missionPause=mountMissionPause($('m01-pause-panel'),{resumeId:'m01-resume'});
 const pauseGraphics=createPauseGraphics();missionPause.add(pauseGraphics,createShadowControl());
+const escapeButton=document.createElement('button');
+escapeButton.type='button';escapeButton.textContent='Se dégager';
+escapeButton.onclick=()=>{if(screenPaused&&requestStationEscape())togglePause();};
+$('m01-pause-panel').querySelector('.mission-pause-main').append(escapeButton);
+function restartM01(kind){leavingForRestart=true;navigateMissionRestart(kind);}
+addMissionRestartActions($('m01-pause-panel').querySelector('.mission-pause-main'),{onRestart:()=>restartM01('level'),onCheckpoint:()=>restartM01('checkpoint')});
 const suitPanel=document.createElement('section'),suitName=document.createElement('h3'),suitDetail=document.createElement('p');
 suitPanel.hidden=true;suitPanel.append(suitName,suitDetail);missionPause.add(suitPanel);
 $('m01-pause-panel').addEventListener('cancel',e=>{e.preventDefault();togglePause();});
@@ -453,7 +492,8 @@ function touchStick(e){
 $('stick').onpointerdown=e=>{joystick.pointer=e.pointerId;$('stick').setPointerCapture(e.pointerId);touchStick(e);};
 $('stick').onpointermove=e=>{if(joystick.pointer===e.pointerId)touchStick(e);};
 $('stick').onlostpointercapture=()=>{joystick.pointer=null;joystick.x=joystick.z=0;$('stick').firstElementChild.style.transform='';};
-const scene=new T.Scene();scene.background=new T.Color(0x505568);scene.fog=new T.FogExp2(0x464d60,.018);
+const scene=new T.Scene();
+const companion=createCampaignPlayerCompanion(T,scene,hero);scene.background=new T.Color(0x505568);scene.fog=new T.FogExp2(0x464d60,.018);
 const a3MistColor=new T.Color(MIST_FOG.color);let a3Mist;
 const camera=new T.PerspectiveCamera(64,1,.065,130);
 const hemi=new T.HemisphereLight(0xb2c5e0,0x574b4a,1.06);
@@ -675,24 +715,25 @@ function loadingRoute(part,readyCount=0,max=8){
  $('m01-load-count').textContent=readyCount+' / '+max+' zones';
 }
 async function boot(){
- restore();
+ const restartingCompletedRun=restore();
  if(stage>=SHUTTER_STAGE)setLift(5.48);
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
  const xrModule=navigator.xr?await import('./mission-xr.js'):null;
  const immersive=!!xrModule&&await xrModule.immersiveRendererPreferred();
  const profile=vesperGraphicsProfile(environment,readMissionQuality(query,undefined,/Win/i.test(navigator.platform)&&navigator.maxTouchPoints>1?'auto':'low'),{renderer:query.get('renderer'),immersive});
  ordreLow=profile.artQuality==='low'||profile.phone;
- // The same photographed dawn appears through openings and in brushed metal.
+ // The horizon is shared by all sectors; the photographed environment is only for reflections.
+ scene.background=makeM01Sky(T);
+ scene.backgroundIntensity=1;
+ scene.backgroundRotation.y=.48;
  const imageLoader=new T.TextureLoader();
  const images={loadAsync:url=>m01LoadDeadline(()=>imageLoader.loadAsync(url),{ms:7000,label:url,disposeLate:tex=>tex.dispose()})};
  const dawn=profile.artQuality==='low'?'./assets/m01bis/aube-256.webp':'./assets/cc0-m01-env/vesper-wasteland-dawn.webp';
  const dawnReady=images.loadAsync(dawn).then(panorama => {
   panorama.colorSpace=T.SRGBColorSpace;
   panorama.mapping=T.EquirectangularReflectionMapping;
-  scene.background=panorama;
   scene.environment=panorama;
-  scene.backgroundIntensity=.72;
-  scene.backgroundRotation.y=scene.environmentRotation.y=.48;
+  scene.environmentRotation.y=.48;
  }).catch(()=>{});
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  hangarWear=makeM01HangarWear(T,{mobile:profile.artQuality==='low'});
@@ -717,12 +758,12 @@ async function boot(){
     licensedProps[key]=prop;prop.visible=false;scene.add(prop);return prop;
    }).catch(error=>{console.error('Véhicule CC0 indisponible : '+key,error);return null;}));
  }
- const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=caserne-facade-1');
+ const glb=await loader.loadAsync('./assets/m01bis/aegis07-initial.glb?v=caserne-facade-1-objets-hd-1');
  const model=glb.scene;model.name='AEGIS 07 / scène Blender reconstruite';
  const stationSheet=mountPrintedSheet(model,'plan-veille.webp',-8.10,2.23,-12.659,2.05,images);
  const surfaceOptions={loader:images,low:profile.artQuality==='low'};
  const surfaced=attachM01bisMaterials(T,model,surfaceOptions);
- const stationFinish=surfaced.ready;
+ const stationFinish=surfaced.ready.then(()=>applyExteriorMetal(T,model,'station',surfaceOptions));
  model.updateMatrixWorld(true);
  const bounds=new T.Box3();
  const isApron=o=>o.name.startsWith('Desserte03_');
@@ -749,6 +790,7 @@ async function boot(){
      makeRescueWallWear(T,rescueModel);
      attachM01LivedIn(T,rescueModel,'street',liveOptions);
      attachM01CivilInfra(T,rescueModel,'street',liveOptions);
+     applyExteriorMetal(T,rescueModel,'street',liveOptions);
      attachM01Edges(T,rescueModel,'street');rescueReady=true;
    })().catch(error=>{
      console.error('Quartier des secours / chargement',error);
@@ -762,7 +804,7 @@ async function boot(){
  }
  function loadAnnex(){
    return annexTask??=(async()=>{
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/annexe-medicale.glb?v=revision-2');
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/annexe-medicale.glb?v=revision-2-soins-hd-1');
      building.name='Annexe médicale / Blender';
      building.traverse(o=>{if(/^Annexe05_Ouest_[GD]/.test(o.name))westLeaves.push([o,o.position.x,o.name.startsWith('Annexe05_Ouest_G')?-1:1]);});building.visible=false;finishAnnexMaterials(T,building);building.add(makeAnnexFloorWear(T));scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);
@@ -782,7 +824,7 @@ async function boot(){
  }
  function loadWest(){
    return westTask??=(async()=>{
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/boutique-ouest.glb?v=ilot-2');
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/boutique-ouest.glb?v=ilot-2-boutique-hd-1');
      building.name='Boutique et îlot / Blender';
      building.traverse(o=>{if(/^Sas07_/.test(o.name))bridgeGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});
@@ -792,6 +834,7 @@ async function boot(){
      attachCollapsedIsland(T,building,liveOptions).name='Cour06_Ilot';
      const roadFinish=attachWestRoad(T,building,{...liveOptions,loader:images});await roadFinish.ready;
      attachGroundedHorizon(T,building,'west');attachWestPerimeter(T,building,liveOptions);
+     applyExteriorMetal(T,building,'shop',liveOptions);
      attachM01Edges(T,building,'west');westModel=building;westWeather=makeWestWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});westReady=true;
    })().catch(error=>{
      westFailed=true;console.error('Boutique ouest / chargement',error);
@@ -805,15 +848,17 @@ async function boot(){
  }
  function loadBridge(){
    return bridgeTask??=(async()=>{
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/carrefour-viaduc.glb?v=facades-2');
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/carrefour-viaduc.glb?v=facades-2-objets-hd-1');
      building.name='Carrefour sous viaduc / Blender';
      building.traverse(o=>{if(/^Sas08_/.test(o.name))a3Gate.push([o,o.position.y]);});building.visible=false;scene.add(building);
-     const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});makeViaductWear(T,building);
+     const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});
      await Promise.all([materials.ready,patina]);
+     makeViaductWear(T,building);
      attachM01LivedIn(T,building,'viaduct',liveOptions);
      attachViaductService(T,building,liveOptions);
      attachM01CivilInfra(T,building,'viaduct',liveOptions);
      attachGroundedHorizon(T,building,'bridge');
+     applyExteriorMetal(T,building,'viaduct',liveOptions);
      attachM01Edges(T,building,'bridge');bridgeModel=building;bridgeReady=true;
    })().catch(error=>{
      bridgeFailed=true;console.error('Carrefour / chargement',error);
@@ -827,7 +872,7 @@ async function boot(){
  }
  function loadA3(){
    return a3Task??=(async()=>{
-     const {scene:building}=await loader.loadAsync('./assets/m01bis/terrasse-a3.glb?v=revision-2');
+     const {scene:building}=await loader.loadAsync('./assets/m01bis/terrasse-a3.glb?v=revision-2-objets-hd-1');
      building.name='Terrasse A3 / Blender';
      const sheet=mountPrintedSheet(building,'schema-transmission.webp',115.63,6.61,-99.317,1.38,images);
      building.traverse(o=>{if(/^Sas09_/.test(o.name))archiveGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
@@ -836,6 +881,7 @@ async function boot(){
      await sheet;attachM01LivedIn(T,building,'a3',liveOptions);
      attachA3Fitout(T,building,liveOptions);
      a3Mist=makeA3Mist(T,scene,liveOptions);
+     applyExteriorMetal(T,building,'a3',liveOptions);
      attachM01Edges(T,building,'a3');a3Model=building;a3Ready=true;
    })().catch(error=>{
      a3Failed=true;console.error('Terrasse A3 / chargement',error);
@@ -855,7 +901,7 @@ async function boot(){
  function loadArchives(){
   return archiveTask??=(async()=>{
    const [{scene:building},{scene:front}]=await Promise.all([
-    loader.loadAsync('./assets/m01bis/archives-vegetales.glb?v=revision-2'),
+    loader.loadAsync('./assets/m01bis/archives-vegetales.glb?v=revision-2-objets-hd-1'),
     loader.loadAsync('./assets/m01bis/archives-porche-detail.glb?v=2')
    ]);
    removeOldArchiveCanopy(T,building);
@@ -867,6 +913,7 @@ async function boot(){
    await Promise.all([materials.ready,patina]);
    attachM01LivedIn(T,building,'archives',liveOptions);
      attachArchiveApproach(T,building,liveOptions);attachArchiveRampFloor(T,building,liveOptions);
+     applyExteriorMetal(T,building,'archives',liveOptions);
      attachM01Edges(T,building,'archives');archiveModel=building;archiveReady=true;
   })().catch(error=>{
     archiveFailed=true;console.error('Archives végétales / chargement',error);
@@ -876,7 +923,7 @@ async function boot(){
  let greenhouseTask=null,greenhouseSun=null;
  function loadGreenhouse(){
   return greenhouseTask??=(async()=>{
-   const {scene:building}=await loader.loadAsync('./assets/m01bis/grande-serre.glb?v=revision-2');
+   const {scene:building}=await loader.loadAsync('./assets/m01bis/grande-serre.glb?v=revision-2-serre-hd-2');
    building.name='Grande serre / Blender';building.visible=false;
    building.traverse(o=>{
     if(/^Lift10[GD]_/.test(o.name))liftLeaves.push([o,o.position.x,o.name.startsWith('Lift10G_')?-1:1]);
@@ -888,6 +935,7 @@ async function boot(){
    liftDetails=attachGreenhouseLiftDetails(T,building,liveOptions);liftDeck.push([liftDetails.cabin,liftDetails.cabin.position.y]);
    await Promise.all([materials.ready,patina]);
    attachM01LivedIn(T,building,'greenhouse',liveOptions);
+   applyExteriorMetal(T,building,'greenhouse',liveOptions);
    scene.add(building);greenhouseModel=building;greenhouseReady=true;
   })().catch(error=>{
     greenhouseFailed=true;console.error('Grande serre / chargement',error);
@@ -974,6 +1022,21 @@ async function boot(){
  window.addEventListener('resize',resize);resize();
  const groundAt=(x,z)=>x>106.2&&z>-86.22?archiveGround(z)+(stage>=28&&greenhouseReady?greenhouseLiftY(ride):0):x>85.08&&z<-75?terraceHeight(x):0;
  const floorY=()=>groundAt(player.x,player.z);
+ const escape=createStationEscape();
+ const escapeClear=(flags)=>(x,z,r)=>canOccupy(x,z,r,...flags)&&!(bossLocked()&&z<CERBERE_GATE_FACE+r);
+ function relocateStation(point){
+  if(!point)return false;
+  Object.assign(player,point,{jumpY:0});rising=0;armorFlight.verticalSpeed=0;
+  armorFlight.jetpackActive=false;armorFlight.grounded=true;playerCover.show(false);
+  return true;
+ }
+ requestStationEscape=()=>{
+  if(stage>=27||defenseFailed)return false;
+  const flags=space(),clear=escapeClear(flags);
+  const old=escape.find({player,stage,clear});
+  const fixed=!clear(player.x,player.z,.29)?recoverStationPosition(player.x,player.z,...flags):null;
+  return relocateStation(old||(fixed&&clear(fixed.x,fixed.z,.29)?fixed:null));
+ };
  const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&(greenhouseGate>=.97||bossLocked()),greenhouseReady&&liftGate>=.97];
  const placementOpen=(x,z,flags)=>canOccupy(x,z,.12,...flags)&&!(bossLocked()&&z<CERBERE_GATE_FACE);
  let nanoRunRecorded=false;
@@ -1108,6 +1171,9 @@ async function boot(){
 
  }
  ready=true;
+ // Store the new start only after the scene has loaded; no other chapter save is touched.
+ if(restartingCompletedRun||['level','checkpoint'].includes(pauseRestart))save();
+ finishMissionRestart();
  $('m01-route-loading').hidden=true;
  touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onAim:value=>{aimIntent=value;},onFire:value=>{firing=value;if(value)fireEdge=true;},onJump:tryJump,
    onInteract:interact,onReload:()=>hudCommand('reload'),onNext:()=>hudCommand('next'),onCrouch:()=>hudCommand('crouch'),
@@ -1115,13 +1181,14 @@ async function boot(){
  if(touchControls.root){document.body.classList.add('pw-m01-standard-touch');$('fire').hidden=true;}
  chapterHud=mountCombatHud({characterId:hero,onAction:hudCommand});
  chapterHud.root.classList.add('pw-m01-hud');chapterHud.root.querySelector('.pw-hud-context kbd').textContent='E';tickMissionHud(0);ui();$('status').textContent=greenhouseFailed?'Grande serre indisponible : recharge la page pour réessayer.':`${hero.toUpperCase()} · ${backend==='webgl'?'WebGL':'WebGPU'} · ${navigator.maxTouchPoints>0?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir'}`;
- resumeScreenView();
+ if(stage===GREENHOUSE_END)showEnding();else resumeScreenView();
  const held=(...codes)=>Number(codes.some(c=>keys.has(c)));
  let time=0,raf=0,weatherAt=0;
  const frameSamples=query.has('debug')?[]:null;let sampleCursor=0;
  function queueFrame(){if(!raf)raf=requestAnimationFrame(now=>{raf=0;frame(now);});}
  function frame(now,xrFrame){
    if(renderError||xr?.active&&!xrFrame)return;
+   if(stage===GREENHOUSE_END){showEnding();return;}
    if(!xr?.active)queueFrame();
    nowSeconds=now*.001;
    const elapsed=time?Math.max(0,(now-time)/1000):0;
@@ -1170,10 +1237,13 @@ async function boot(){
      setGreenhouseGate(Math.min(1,greenhouseGate+dt*1.50));
    if(greenhouseReady&&stage>=26&&stage<28&&liftGate<1)setLiftGate(Math.min(1,liftGate+dt*1.24));
    if(greenhouseReady&&stage===28){
-    if(liftGate>0)setLiftGate(Math.max(0,liftGate-dt*1.25));
+    const liftStatus=$('m01-lift-status');liftStatus.hidden=!!xr?.active;
+    $('m01-lift-progress').value=ride;
+    const liftDt=document.hidden?0:Math.min(elapsed,.75);
+    if(liftGate>0)setLiftGate(Math.max(0,liftGate-liftDt*1.25));
     else {
-     setRide(Math.min(1,ride+Math.min(elapsed,.20)/4.8));
-     if(ride===1){stage=GREENHOUSE_END;save();ui();showEnding();}
+     setRide(Math.min(1,ride+liftDt/4.8));
+     if(ride===1){stage=GREENHOUSE_END;save();ui();showEnding();return;}
     }
    }
    if(stage>=21&&stage<=23&&!archiveCombatTask&&!archiveLoadProblem)void loadArchiveDefense();
@@ -1209,6 +1279,12 @@ async function boot(){
       walkInStation(coverMove?coverMove.vx*dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed*dt/n,
         coverMove?coverMove.vz*dt:(z*Math.cos(yaw)-x*Math.sin(yaw))*speed*dt/n,flags);
       rigMoving=coverMove?coverMove.moving:player.x!==oldX||player.z!==oldZ;
+     }
+     if(stage<27){
+      const clear=escapeClear(flags);
+      const old=escape.tick(dt,{player,stage,clear,grounded:player.jumpY<.01&&!rising,requested:Math.hypot(x,z)>.30,moved:rigMoving});
+      const fixed=!old&&player.jumpY<.01&&!rising&&!clear(player.x,player.z,.29)?recoverStationPosition(player.x,player.z,...flags):null;
+      relocateStation(old||(fixed&&clear(fixed.x,fixed.z,.29)?fixed:null));
      }
      let next=gateField()?stage:stepStation(stage,player);
      if(next!==stage){stage=next;save();}
@@ -1282,6 +1358,10 @@ async function boot(){
     if(pickup)save();
    }
    nanoFX.update(stage<28?missionNano.visual(nanoPlayer,nanoActive):null,dt);
+   const clearFlags=space();
+   companion.update(freeze?0:dt,{game:g,camera:xr?.active?renderer.xr.getCamera(camera):camera,
+    escort:ready&&!defenseFailed&&stage<28,tracked:!!xr?.active,followPlayer:{...nanoPlayer,yaw:player.yaw,crouched:player.crouched},
+    placementClear:(x,z)=>canOccupy(x,z,.15,...clearFlags),reloadGun:screenView==='third'?rig?.model.gun:fps.gun});
    shieldFX.update(g,dt);
    if(shotCount!==shotsBefore)fireBuffer.consume();
    showGuide(now,ready&&!freeze&&!defenseFailed&&!xr?.active);
@@ -1302,12 +1382,13 @@ async function boot(){
   cargoStatus:()=>liftDetails&&({height:liftDetails.cabin.position.y,signal:liftDetails.landing.userData.signal,deck:liftDeck[0]?.[0].position.y-liftDeck[0]?.[1]}),
   combatView:()=>({visible:fps.gun.visible,index:fps.gun.userData.index,aim:fps.aimBlend,jump:player.jumpY,suit:getGame().suitStats?.level??1,rigSuit,gloveSuit:fps.suitLevel,forearms:fps.outfitArms?.snapshot(),shieldCapacity:getGame().shieldCapacity,shieldUp:getGame().player.shieldDeployed,jetpack:armorFlight.jetpackActive===true,paused:screenPaused,ammo:getGame().ammo[getGame().weaponIndex]}),
   boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},
-  snapshot:()=>({ready,backend,stage,hero,nanoLoot:missionNano.stats(),view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,defenseReady:!!defense,archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
+  snapshot:()=>({companions:companion.snapshot(),ready,backend,stage,hero,nanoLoot:missionNano.stats(),view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,defenseReady:!!defense,archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
   move(x,z){if(stage>=28)return [player.x,player.z];walkInStation(x,z,space());const next=gateField()?stage:stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
-  interact, defense:()=>fightRuntime(), ordre:()=>ordreField?.stats(), capture(eye,target,{edges=true}={}){
+  interact, defense:()=>fightRuntime(), ordre:()=>ordreField?.stats(), capture(eye,target,{edges=true,viewmodel=true}={}){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
    sectorLighting(eye[2],eye[0],target[2]>eye[2],target[0]<eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2,eye[0]>110&&eye[2]>-65.34);camera.position.set(...eye);camera.lookAt(...target);const groups=[];if(!edges)scene.traverse(o=>{if(o.name.startsWith('Limites construites /')&&o.visible){o.visible=false;groups.push(o);}});
-   try{if(greenhouseModel?.visible)greenhouseSun?.update(camera);renderer.render(scene,camera);return canvas.toDataURL('image/png');}finally{for(const o of groups)o.visible=true;}
+   const gunVisible=fps.gun.visible;if(!viewmodel)fps.gun.visible=false;
+   try{if(greenhouseModel?.visible)greenhouseSun?.update(camera);renderer.render(scene,camera);return canvas.toDataURL('image/png');}finally{fps.gun.visible=gunVisible;for(const o of groups)o.visible=true;}
   }
  };
  queueFrame();

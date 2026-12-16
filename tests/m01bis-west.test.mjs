@@ -31,7 +31,7 @@ test('wet street accessible without jumps or teleport; unopened west door and pe
  assert.equal(stage,14);
 });
 test('west GLB has lined storefront, continuous pavement and no gap from ward to street',async()=>{
- const ward=await mesh('annexe-medicale',345000),site=await mesh('boutique-ouest',940000);
+ const ward=await mesh('annexe-medicale',475000),site=await mesh('boutique-ouest',980000);
  const doors=ward.children.filter(o=>/^Annexe05_Ouest_[GD]/.test(o.name));
  assert.equal(doors.length,4);
  function ray(p,d,f){return new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,f);}
@@ -44,5 +44,5 @@ test('west GLB has lined storefront, continuous pavement and no gap from ward to
  assert.equal(ray([28.15,1.66,-74.55],[0,0,-1],6.1).intersectObject(site,true).length,0);
  assert.ok(ray([32.95,.36,-75.1],[0,0,-1],2).intersectObject(site,true).length);
  assert.ok(site.children.some(o=>o.name.startsWith('Horizon06_')));
- assert.ok(site.children.length<70);
+ assert.ok(site.children.length<=73);
 });

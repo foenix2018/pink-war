@@ -72,7 +72,21 @@ def wax(x,y,z,w,h,d,m):
  o=obj('Coussin textile galbé',verts,[(0,1,2,3),(7,6,5,4),(4,5,1,0),(5,6,2,1),(6,7,3,2),(7,4,0,3)],m)
  b=o.modifiers.new('Rembourrage','BEVEL');b.width=.065;b.segments=2
 zone='Marche02'
+market_deck=mat('Marché · acier patiné des comptoirs',(.105,.131,.137),.49,.62)
+market_rail=mat('Marché · acier galvanisé des armatures',(.211,.236,.241),.51,.64)
+market_joint=mat('Marché · joint fin en graphite',(.036,.042,.047),.94)
+market_stock=mat('Marché · composite gris ardoise',(.135,.167,.171),.74,.19)
 slab(-9,89,42,18,seuil)
+# Recessed-looking expansion cuts trace the two banks of stalls. Stop at
+# the service drains, the central gate threshold and the existing walls.
+for z in [83.94,88.62,94.08]:
+ box('Joint longitudinal de dalle',-9,.0025,z,41.28,.0026,.020,market_joint)
+for a,b,stops in [(80.34,83.94,[-24.32,-16.13,-9.41,1.34,7.86]),
+ (84.59,88.62,[-27.19,-21.42,-14.15,-7.01,1.22,8.4]),
+ (88.62,93.31,[-23.66,-17.07,-10.65,-4.18,3.54,10.48]),
+ (94.08,97.68,[-26.91,-20.71,-14.12,-6.47,1.91,8.51])]:
+ for x in stops:box('Coupe transversale décalée',x,.0025,(a+b)/2,.019,.0026,b-a-.026,market_joint)
+
 slab(0,79.18,6.12,1.66,seuil)
 for x in [-3.02,3.02]:box("Parapet du seuil de l’enclave",x,.68,79.12,.30,1.37,1.87,beton,.029)
 canvas=[mat('Toile de stand · '+str(i),c) for i,c in enumerate([(.30,.099,.085),(.23,.298,.256),(.32,.260,.141),(.182,.225,.278)])]
@@ -132,12 +146,16 @@ for x,z in [(-27,84.8),(-22,94.9),(-16,84.8),(-10,95.3),(-4.3,84.7),(1.6,94.7),(
 for x in [-26,-19.7,-13.1,-6.3,3.8,9.2]:
  for z in [84.46,93.43]:
   box('Rigole technique avec cadre',x,.006,z,3.73,.021,.190,fer,.009)
-  for j in range(22):box('Barre de caniveau',x-1.74+j*.165,.009,z,.041,.031,.173,steel,.005)
+  for j in range(22):box('Barre de caniveau',x-1.74+j*.165,.009,z,.041,.031,.173,steel)
 def stall(x,z,i):
  sign=1 if z<89 else -1
  for dx in [-1.25,1.25]:
   for dz in [-.56,.60]:bar('Montant vissé de stand',(x+dx,.025,z+dz),(x+dx,2.53,z+dz),.05,fer,8)
- box('Plateau usé d’étal',x,.96,z,2.64,.15,1.21,wood,.051)
+ box('Plateau ancien en acier satiné',x,.96,z,2.64,.15,1.21,market_deck,.037)
+ box('Chant plié du comptoir',x,.958,z+sign*.596,2.54,.069,.043,market_rail,.009)
+ box('Tablier déposé sur le châssis',x,.808,z+sign*.488,2.26,.162,.061,market_deck,.012)
+ for dx in [-1.18,1.18]:
+  for dz in [-.53,.54]:box('Semelle du pied de l’étal',x+dx,.015,z+dz,.124,.027,.093,market_rail)
  for dx in [-1.16,1.16]:
   box('Flanc en panneau avec zone pied',x+dx,.48,z,.10,.85,1.13,fer,.023)
  box('Arrière étal et casiers',x,.44,z-sign*.51,2.28,.71,.12,plast,.029)
@@ -145,10 +163,30 @@ def stall(x,z,i):
   xx=x-1.11+j*.48
   box('Casier avec poignée de récupération',xx,.67,z-sign*.30,.37,.31,.34,steel,.035)
   bar('Tirette vissée',(xx-.106,.71,z-sign*.08),(xx+.106,.71,z-sign*.08),.018,fer)
- for j in range(10):
-  xx=x-1.34+j*.298
-  quad('Auvent cousu en bandes',[(xx,2.51,z-sign*.69),(xx+.298,2.51,z-sign*.69),(xx+.298,2.21,z+sign*.91),(xx,2.21,z+sign*.91)],canvas[(i+j%3//2)%4])
-  box('Bord à revers en toile',xx+.149,2.13,z+sign*.93,.307,.136,.047,canvas[(i+j%3//2)%4],.016)
+ # Tubular awning frame and tensioned, naturally bowed canvas rather
+ # than disconnected flags. Cloth settles between tied front uprights.
+ for dx in [-1.25,1.25]:
+  a=(x+dx,2.48,z-sign*.64);b=(x+dx,2.22,z+sign*.87)
+  bar('Bras incliné de l’auvent',a,b,.034,market_rail,7)
+  tube('Fixation de l’auvent au montant avant',[b,(x+dx,2.27,z+sign*.57)],.023,market_rail,7)
+  bar('Jambe de force intérieure',(x+dx,2.22,z-sign*.59),(x+dx*.79,2.45,z-sign*.59),.022,market_rail,6)
+ for t,h in [(-.646,2.48),(.877,2.22)]:
+  bar('Barre transversale de mise en tension',(x-1.29,h,z+sign*t),(x+1.29,h,z+sign*t),.027,market_rail,7)
+ def cloth_point(n,j):
+  u=n/12;v=j/4
+  cx=x+(u-.5)*2.73
+  duck=.105*math.sin(math.pi*v)*math.sin(math.pi*u)**1.4
+  wave=.021*math.sin(5.5*math.pi*u+i)*math.sin(math.pi*v)
+  return (cx,2.508-.257*v-duck+wave,z+sign*(-.669+1.571*v))
+ for n in range(12):
+  for j in range(4):
+   quad('Toile tendue de récupération',[cloth_point(n,j),cloth_point(n+1,j),cloth_point(n+1,j+1),cloth_point(n,j+1)],canvas[i%4])
+  def edge(k):
+   px,py,pz=cloth_point(k,4)
+   return (px,py-(.111+.032*math.sin(k*math.pi/12)),pz+sign*.022)
+  quad('Ourlet de l’auvent',[cloth_point(n,4),cloth_point(n+1,4),edge(n+1),edge(n)],canvas[i%4])
+ for n in [2,10]:
+  tube('Cordage de la rive d’auvent',[cloth_point(n,j) for j in range(5)],.007,cloth,5)
  for j in range(3):
   xx=x-.83+j*.79
   box('Plateau de récupération',xx,1.072,z-sign*.19,.68,.069,.51,steel,.021)
@@ -183,7 +221,12 @@ for x,z in [(-27.03,81.48),(-20.24,81.48),(-13.49,81.48),(-7.3,81.48),(-18.7,96.
 # Bulk stock as waist-height playable cover and a narrow survivor worktable.
 for x,z in [(-25.4,88.95),(-19.1,87.82),(-12.55,91.89),(-6.60,87.61),(2.81,89.41),(-23.19,85.04),(-15.27,94.08),(-4.37,93.59),(6.09,96.34)]:
  for y in [.19,.61]:
-  box('Caisse cerclée de récupération',x,y,z,1.20,.38,.77,wood,.044)
+  box('Caisse rigide de récupération',x,y,z,1.19,.367,.746,market_stock,.041)
+  for zz in [-.355,.355]:
+   for yy in [-.138,.118]:box('Nervure du coffre empilable',x,y+yy,z+zz,1.12,.042,.033,market_deck)
+  for d in [-.30,.30]:
+   box('Verrou affleurant du couvercle',x+d,y+.103,z+.371,.101,.099,.037,market_rail)
+  box('Rebord rigide d’empilage',x,y+.17,z,1.198,.055,.774,market_deck)
   for dx in [-.47,.47]:box('Collier acier de la caisse',x+dx,y,z, .092,.406,.80,steel,.015)
  for y in [.51,.70]:bar('Poignée des caisses',(x-.14,y,z+.395),(x+.14,y,z+.395),.021,fer)
 for x,z in [(7.80,84.27),(-27.45,85.45)]:

@@ -16,6 +16,10 @@ def build_factory(S,box,bar,mat,lamp,typeface,sentinel_path):
     beacon=mat('Usine / témoin d’arrêt',(.60,.065,.037),.41,e=.9)
     label=mat('Usine / ivoire industriel',(.59,.58,.52),.65)
     screen=mat('Usine / terminal diagnostic',(.06,.206,.375),.40,e=1)
+    wall_skin=mat('Usine / tôle ardoise',(.135,.171,.188),.63,.43,bump=.008)
+    edge=mat('Usine / acier de rive',(.284,.326,.347),.38,.71)
+    whiteled=mat('Usine / LED froides',(.66,.80,.96),.31,e=1.72)
+    terminal_data=mat('Usine / données terminal',(.049,.36,.46),.42,e=.94)
     arc=mat('Usine / arc de soudure visible',(.48,.75,1),.29,e=9)
     spark=mat('Usine / étincelle chaude',(.96,.43,.09),.34,e=7)
     for m in (beacon,arc,spark):m.use_fake_user=True
@@ -44,8 +48,15 @@ def build_factory(S,box,bar,mat,lamp,typeface,sentinel_path):
         for p,v in zip(spl.bezier_points,pts):p.co=v;p.handle_left_type='AUTO';p.handle_right_type='AUTO'
         ob=bpy.data.objects.new(n,cu);S.collection.objects.link(ob);cu.materials.append(m);return ob
     y0=87.06;L=-47.12;R=-11.02;SOUTH=81;NORTH=93.12
+    # 01 · One jointed, metric concrete material on the existing full slab.
     b('Usine · dalle continue',-29.075,y0,.067,36.16,12.12,.134,floor)
-    b('Usine · seuil de plain-pied',-11.02,84.19,.126,.42,4.2,.018,metal,.003)
+    # 02 · A striated steel threshold, flush to the outside approach.
+    b('Usine · seuil de plain-pied',-11.02,84.19,.131,.42,4.2,.012,edge,.003)
+    for i in range(24):
+        b('Usine · nervure affleurante de seuil',-11.03,82.20+i*.172,.139,.31,.033,.004,metal,.001)
+    for x in (-11.20,-10.85):
+        b('Usine · rive faible de seuil',x,84.19,.14,.026,4.08,.007,dark,.002)
+
     b('Usine · façade basse sud',-11.18,81.79,4.39,.31,1.52,8.52,grey)
     b('Usine · façade basse nord',-11.18,89.83,4.39,.31,6.52,8.52,grey)
     b('Usine · linteau de hangar',-11.18,84.24,6.40,.33,4.35,4.50,grey)
@@ -57,9 +68,24 @@ def build_factory(S,box,bar,mat,lamp,typeface,sentinel_path):
         b('Usine · voile extérieur',-29.04,y,4.38,36.09,.24,8.49,grey)
         b('Usine · voile anti-choc',-29.04,y+(.175 if y<y0 else -.175),.65,35.88,.17,.60,dark,.024)
     b('Usine · mur du fond',L,y0,4.36,.34,12.05,8.46,grey)
+    # 03 · Interior wall panels stop shy of the uprights and the door swing.
+    for y in (81.234,92.884):
+        for x in (-14.52,-17.98,-21.45,-24.86,-28.31,-31.78,-35.23,-38.67,-42.14,-45.14):
+            b('Usine · parement de paroi en tôle',x,y,2.52,2.96,.052,3.04,wall_skin,.012)
+        for z in (1.01,4.09):
+            b('Usine · rive de parement mural',-29.08,y,z,35.42,.046,.066,edge,.007)
+    for y in (82.10,84.02,85.94,87.86,89.78,91.70):
+        b('Usine · panneau coffré du fond',-46.924,y,2.52,.053,1.885,3.04,wall_skin,.011)
+    # 04 · Roof standing seams follow each of the two sloped steel sheets.
     for y in (84.08,90.01):
         roof=b('Usine · bac acier',-29.04,y,8.63,36.63,6.25,.19,dark)
         roof.rotation_euler[0]=-.12 if y>y0 else .12
+        angle=roof.rotation_euler[0]
+        for j in range(7):
+            dy=-2.71+j*.9
+            zz=8.63+math.sin(angle)*dy-.103
+            b('Usine · nervure sous bac acier',-29.04,y+math.cos(angle)*dy,zz,36.03,.057,.058,wall_skin,.004).rotation_euler[0]=angle
+
     for i,x in enumerate((-13.64,-19.47,-25.34,-31.25,-37.32,-43.21,-46.54)):
         for y in (81.25,92.89):
             b('Poteau de halle · patin boulonné',x,y,.246,.43,.48,.191,metal,.028)
@@ -72,7 +98,13 @@ def build_factory(S,box,bar,mat,lamp,typeface,sentinel_path):
     for i,x in enumerate((-14.6,-19.9,-25.2,-30.8,-36.6,-42.2)):
         for y in (84.28,89.53):
             b('Usine · réglette à cage',x,y,6.36,1.37,.34,.15,dark,.018)
-            b('Usine · diffuseur',x,y,6.257,1.24,.24,.055,label,.013)
+            # 05 · Cage, real LED diffuser and endcaps on the existing light.
+            b('Usine · diffuseur',x,y,6.257,1.24,.24,.055,whiteled,.013)
+            for dx in (-.573,.573):
+                b('Usine · embout de réglette',x+dx,y,6.229,.093,.267,.038,wall_skin,.010)
+            for dy in (-.103,.103):
+                b('Usine · barre de protection de réglette',x,y+dy,6.217,1.17,.019,.019,edge,.003)
+
             for dx in (-.49,.49):rod('Usine · suspension au plafond',(x+dx,y,6.41),(x+dx,y,8.54),.034,dark)
             lamp('Usine / éclairage fixe '+str(i)+' '+str(y),(x,y,6.18),(x,y,.27),
                  315 if y>85 else 430,(1,.72,.44) if i in (0,4) and y>85 else (.75,.82,1),.94)
@@ -85,13 +117,20 @@ def build_factory(S,box,bar,mat,lamp,typeface,sentinel_path):
             x=-16.0-i*3.25
             b('Convoyeur · jambe conique',x,y,.40,.19,.15,.48,metal,.020)
             b('Convoyeur · pied chevillé',x,y,.17,.34,.38,.07,dark,.015)
+    # 07 · Conveyor cross-braces are attached below its moving lane.
+    for x in (-17.28,-22.73,-27.63,-33.95,-39.90,-42.81):
+        rod('Convoyeur · entretoise basse',(x,yy-1.10,.354),(x,yy+1.10,.354),.104,wall_skin)
+        for y in (yy-1.18,yy+1.18):
+            b('Convoyeur · éclisse d’entretoise',x,y,.377,.215,.21,.17,edge,.019)
     for i in range(73):
         x=startx-.386*i
         pose(cylinder('Convoyeur · rouleau usiné',.105,metal if i%2 else grey,12),(x,yy-1.15,.799),(x,yy+1.15,.799))
     for x in (-16.60,-22.1,-28.1,-34.0,-40.0):
         b('Convoyeur · carter moto-réducteur',x,yy+1.34,.62,.75,.49,.43,dark,.046)
         for z in (.52,.62,.72):b('Convoyeur · ailette de carter',x,yy+1.615,z,.59,.07,.039,metal,.011)
+    # 06 · Safety rails gain steel kick strips on the machine side.
     for x0,x1 in [(-20.0,-15.58),(-25.61,-22.34),(-33.71,-27.78),(-42.82,-36.24)]:
+        b('Ligne · plinthe pare-chocs', (x0+x1)/2,85.965,.267,x1-x0,.058,.191,wall_skin,.012)
         for zz,r in ((1.24,.071),(.69,.055)):
             pose(cylinder('Ligne · garde-corps tubulaire',r,orange,16),(x0,85.91,zz),(x1,85.91,zz))
         for x in (x0,(x0+x1)/2,x1):
@@ -130,6 +169,11 @@ def build_factory(S,box,bar,mat,lamp,typeface,sentinel_path):
     roots=[(-21.95,91.18,.71),(-30.74,91.18,.71),(-38.77,91.18,.71)]
     for i,(x,y,z) in enumerate(roots):
         b('Bras · embase d’ancrage',x,y,.22,.82,.83,.174,dark,.042)
+        # 08 · Visible fixings on the rotating machine’s static foundation.
+        for dx in (-.308,.308):
+            for dy in (-.316,.316):
+                normal_z(cylinder('Bras · boulon d’ancrage',.042,edge,6),(x+dx,y+dy,.333),.069)
+        b('Bras · carter fixe inspection',x+.449,y,.338,.151,.419,.233,wall_skin,.018)
         normal_z(cylinder('Bras · couronne de pivot',.329,metal), (x,y,.424),.26)
         normal_z(cylinder('Bras · colonne ocre',.262,orange), (x,y,.646),.30)
         A=cylinder('Bras · corps inférieur',.183,orange,16)
@@ -149,14 +193,33 @@ def build_factory(S,box,bar,mat,lamp,typeface,sentinel_path):
                 delta=Vector((radius*math.cos(theta), radius*math.sin(theta),.14+(j%5)*.084))
                 p=Vector(aim)+delta*.38;q=p+delta*.22
                 fx.append(pose(cylinder('Soudure · étincelle visible',.014,spark if j%3 else arc,8),p,q))
+    # 09 · Diagnostic terminals with inset displays and service hatches.
     for x in (-22.06,-30.56,-39.10):
         b('Diagnostic · socle',x,91.99,1.54,1.11,.43,2.76,dark,.04)
         b('Diagnostic · écran dans sa baie',x,91.74,2.16,.91,.045,.58,screen,.016)
         sign('CONTRÔLE',x,91.701,2.19,.107,(0,-1,0))
+        b('Diagnostic · trappe à quatre vis',x,91.754,.725,.931,.067,.83,wall_skin,.026)
+        for dx in (-.378,.378):
+            for z in (.382,1.069):
+                b('Diagnostic · fixation de trappe',x+dx,91.711,z,.037,.020,.034,edge,.004)
+        for z,w in ((2.310,.65),(2.054,.63),(2.012,.42)):
+            b('Diagnostic · signal affiché translucide',x-.09,91.711,z,w,.012,.014,terminal_data,.004)
+
         for j in range(3):b('Diagnostic · témoin de voie',x-.227+j*.227,91.71,1.32,.081,.030,.091,magenta,.010)
+    # 10 · End station wiring seats in two separate wall and desk boxes.
+    b('Pupitre arrêt chaîne · platine boulonnée',-43.98,83.35,.17,.80,.75,.066,edge,.014)
+    b('Pupitre arrêt chaîne · sortie du socle',-44.20,83.27,.526,.15,.152,.155,dark,.018)
+    b('Pupitre arrêt chaîne · terminaison murale',-45.12,81.29,.307,.308,.187,.219,wall_skin,.023)
+    for x in (-44.30,-43.66):
+        for y in (83.08,83.62):
+            normal_z(cylinder('Pupitre arrêt chaîne · boulon',.039,edge,6),(x,y,.223),.048)
     b('Pupitre arrêt chaîne · piédestal',-43.98,83.35,.663,.64,.59,1.02,dark,.06)
     b('Pupitre arrêt chaîne · console ancrée',-43.87,83.35,1.295,.52,.70,.31,metal,.031)
     b('Pupitre arrêt chaîne · écran',-43.586,83.35,1.34,.026,.55,.177,screen,.012)
+    b('Pupitre arrêt chaîne · plaque signalétique',-43.616,83.35,1.03,.074,.652,.181,wall_skin,.014)
+    b('Pupitre arrêt chaîne · touche protégée',-43.552,83.53,1.185,.071,.092,.070,beacon,.018)
+    b('Pupitre arrêt chaîne · tracé sur afficheur',-43.570,83.35,1.364,.009,.404,.014,terminal_data,.005)
+    b('Pupitre arrêt chaîne · tracé sur afficheur',-43.570,83.298,1.316,.009,.302,.012,terminal_data,.004)
     sign('ARRÊT CHAÎNE',-43.57,83.35,1.03,.095)
     state_lens=b('Pupitre arrêt chaîne · témoin',-43.590,83.14,1.188,.032,.146,.069,magenta,.009)
     tube('Pupitre arrêt chaîne · goulotte au mur', [(-44.21,83.25,.52),(-44.7,83.30,.33),(-45.02,82.64,.286),(-45.12,81.35,.294)],.028,rubber)

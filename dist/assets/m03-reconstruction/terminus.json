@@ -2,10 +2,70 @@
   "basis": "glTF Y-up, metres; Blender (x,y,z) → game (x,z,-y)",
   "bundles": {
     "echangeur": {
-      "meshes": 95,
-      "triangles": 69904,
-      "bytes": 3987692,
+      "meshes": 127,
+      "triangles": 105024,
+      "bytes": 807100,
       "colliders": [
+        {
+          "kind": "Abords · borne de protection",
+          "x": -19.850000381469727,
+          "z": -134.3300018310547,
+          "hx": 0.11750030517578125,
+          "hz": 0.1255035400390625,
+          "y": 0.029000014066696167,
+          "height": 0.5480000078678131,
+          "blocksInteraction": true
+        },
+        {
+          "kind": "Abords · borne de protection.001",
+          "x": -19.850000381469727,
+          "z": -136.86000061035156,
+          "hx": 0.11750030517578125,
+          "hz": 0.1255035400390625,
+          "y": 0.029000014066696167,
+          "height": 0.5480000078678131,
+          "blocksInteraction": true
+        },
+        {
+          "kind": "Abords · borne de protection.002",
+          "x": -19.850000381469727,
+          "z": -139.39999389648438,
+          "hx": 0.11750030517578125,
+          "hz": 0.1255035400390625,
+          "y": 0.029000014066696167,
+          "height": 0.5480000078678131,
+          "blocksInteraction": true
+        },
+        {
+          "kind": "Abords · cabinet sur socle",
+          "x": -23.860000610351562,
+          "z": -137.22000122070312,
+          "hx": 0.26000022888183594,
+          "hz": 0.3950042724609375,
+          "y": 0.12999999523162842,
+          "height": 1.3300000429153442,
+          "blocksInteraction": true
+        },
+        {
+          "kind": "Abords · casier de stockage",
+          "x": -30.25,
+          "z": -143.6300048828125,
+          "hx": 0.4099998474121094,
+          "hz": 0.7089996337890625,
+          "y": 0.009999990463256836,
+          "height": 1.0820000171661377,
+          "blocksInteraction": true
+        },
+        {
+          "kind": "Abords · chariot sur cadre",
+          "x": -28.260000228881836,
+          "z": -135.72999572753906,
+          "hx": 0.6200008392333984,
+          "hz": 0.3950042724609375,
+          "y": 0.2510000169277191,
+          "height": 0.273999959230423,
+          "blocksInteraction": true
+        },
         {
           "kind": "Treuil · bâti",
           "x": -16.110000133514404,
@@ -29,9 +89,9 @@
       ]
     },
     "gare": {
-      "meshes": 77,
-      "triangles": 132972,
-      "bytes": 7872920,
+      "meshes": 97,
+      "triangles": 192600,
+      "bytes": 1722804,
       "colliders": [
         {
           "kind": "Cabine · mur arrière",
@@ -785,6 +845,26 @@
         1.0
       ],
       "watts": 470.0,
+      "circuit": null
+    },
+    {
+      "id": "Abords / entretien ouest",
+      "position": [
+        -23.53,
+        5.43,
+        -137.58
+      ],
+      "aim": [
+        -23.2828,
+        4.4679,
+        -137.4644
+      ],
+      "color": [
+        0.7599999904632568,
+        0.8600000143051147,
+        1.0
+      ],
+      "watts": 360.0,
       "circuit": null
     }
   ],

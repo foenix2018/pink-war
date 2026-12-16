@@ -1,8 +1,55 @@
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
+import {greenhouseSlabGrain} from './m01bis-greenhouse-finish.js?v=serre-hd-2';
+
+export function arrivalMaterialKind(name=''){
+ if(name.startsWith('Arrivée · acier de platelage'))return 'deck';
+ if(name.startsWith('Arrivée · béton gris du couloir'))return 'concrete';
+ return null;
+}
+export function arrivalSurfacePixel(x,y,n=128,kind='concrete'){
+ const mod=i=>(i%n+n)%n,u=mod(x)/n*Math.PI*2,v=mod(y)/n*Math.PI*2;
+ const p=greenhouseSlabGrain(x,y,n);
+ if(kind==='concrete')return p;
+ const brush=1.1*Math.cos(37*v+1.6*Math.sin(7*u))+.46*Math.cos(57*v+13*u);
+ const scuff=5*Math.max(0,Math.sin(14*v+3*u+.8*Math.cos(7*u))-.54)**2;
+ return {shade:184+(p.shade-161)*.56+brush+24*scuff,rough:.69-.12*scuff+(p.rough-.85)*.21,
+  height:.50+(p.height-.50)*.29+.005*brush+.012*scuff};
+}
+function finishArrivalMaterials(T,model,low){
+ const maps=new Map(),seen=new Set();
+ const textureSet=kind=>{
+  if(maps.has(kind))return maps.get(kind);
+  const n=low?128:192,data=[0,1,2].map(()=>new Uint8Array(n*n*4)),height=new Float32Array(n*n);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const p=arrivalSurfacePixel(x,y,n,kind),j=y*n+x,i=j*4,C=p.shade,R=p.rough*255;
+   data[0].set([C,C+2,C+3,255],i);data[2].set([R,R,R,255],i);height[j]=p.height;
+  }
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const dx=(height[y*n+(x+1)%n]-height[y*n+(x+n-1)%n])*1.9;
+   const dy=(height[((y+1)%n)*n+x]-height[((y+n-1)%n)*n+x])*1.9,L=Math.hypot(dx,dy,1);
+   data[1].set([128-127*dx/L,128-127*dy/L,128+127/L,255],4*(y*n+x));
+  }
+  const out=data.map((d,i)=>{
+   const t=new T.DataTexture(d,n,n,T.RGBAFormat,T.UnsignedByteType);
+   t.colorSpace=i===0?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;
+   t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;
+   t.repeat.setScalar(1.7);t.anisotropy=low?2:4;t.needsUpdate=true;return t;
+  });maps.set(kind,out);return out;
+ };
+ model.traverse(o=>{
+  if(!o.isMesh||seen.has(o.material))return;
+  const m=o.material,kind=arrivalMaterialKind(m?.name);if(!kind)return;seen.add(m);
+  [m.map,m.normalMap,m.roughnessMap]=textureSet(kind);
+  m.color.setHex(kind==='deck'?0x6e7477:0x696d71);m.metalness=kind==='deck'?.46:0;
+  m.roughness=1;m.normalScale.setScalar(kind==='deck'?.16:.36);m.needsUpdate=true;
+ });
+}
+
 // Décor solidaire des parois de l'arrivée. Les vantaux, le sol et les
 // collisions restent ceux du sas d'origine (aucune surépaisseur au seuil).
-export function attachM02ArrivalFitout(T,model){
+export function attachM02ArrivalFitout(T,model,{low=false}={}){
+ finishArrivalMaterials(T,model,low);
  const group=new T.Group();group.name='Bas-Niveaux / équipements du monte-charge et du couloir';
  const palette={
   frame:[0x344144,.51,.55],steel:[0x7d8c8a,.41,.62],dark:[0x131b1c,.77,.24],

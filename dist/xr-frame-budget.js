@@ -21,9 +21,23 @@ export function createXRFrameBudget({initial=.55}={}){
 }
 export function bindXRFrameBudget(renderer,session,onFrame,{initial=.55,active=()=>true}={}){
  const budget=createXRFrameBudget({initial});
+ let last=null,pressure=0,pending=false,retryAfter=0;
  return (now,frame)=>{
-  const change=budget.tick(now,session?.frameRate,active()&&(!session?.visibilityState||session.visibilityState==='visible'));
+  const running=active()&&(!session?.visibilityState||session.visibilityState==='visible');
+  const hz=session?.frameRate;
+  const change=budget.tick(now,hz,running);
   if(change!==null)try{renderer.xr.setFoveation?.(change);}catch{/* Runtime without adjustable foveation. */}
+  const dt=last===null?0:now-last;last=running&&Number.isFinite(now)?now:null;
+  if(!running||!Number.isFinite(hz)||hz<=72||budget.stats().foveation<.999||dt<=0||dt>=200){pressure=0;}
+  else pressure=Math.max(0,pressure+(dt>1.17*1000/hz?dt:-dt));
+  if(pressure>=1800&&!pending&&now>=retryAfter&&typeof session.updateTargetFrameRate==='function'){
+   pressure=0;retryAfter=now+8000;
+   const next=Array.from(session.supportedFrameRates??[]).filter(rate=>Number.isFinite(rate)&&rate>=72&&rate<hz).sort((a,b)=>b-a)[0];
+   if(next){
+    const from=hz;pending=true;
+    Promise.resolve().then(()=>{if(session.frameRate===from&&active()&&(!session.visibilityState||session.visibilityState==='visible'))return session.updateTargetFrameRate(next);}).then(()=>budget.reset(),()=>{}).finally(()=>{pending=false;});
+   }
+  }
   return onFrame(now,frame);
  };
 }

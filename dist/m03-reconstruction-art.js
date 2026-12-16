@@ -1,14 +1,32 @@
+import {portalGalleryLights} from './m03-north-portal.js?v=2';
+import {finishM03AuditWorkshopDeck} from './m03-audit-surfaces.js?v=1';
+import {createM03WinchLine,TRAILER_DRAG} from './m03-winch-line.js?v=2';
+import {makeM03CourtLining} from './m03-court-lining.js?v=1';
+import {fitM03BoothGlass,fitM03RelayGlass,fitM03FreightGlass} from './m03-booth-glass.js?v=3';
+import {makeM03YardModules} from './m03-yard-modules.js?v=1';
+import {makeM03YardLink} from './m03-yard-link.js?v=1';
+import {makeM03DepotDispatch} from './m03-depot-dispatch.js?v=1';
+import {makeM03DepotThreshold} from './m03-depot-threshold.js?v=1';
 import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
-import {attachM03ReconstructionWater} from './m03-reconstruction-water.js?v=pw-water-3';
+import {attachM03ReconstructionWater} from './m03-reconstruction-water.js?v=inter-1';
 import {attachM03OrderLooms} from './m03-order-looms.js';
 import {createM03OrderProps,orderLightSpill} from './m03-order-props.js';
 import {createM03FactoryMotion} from './m03-factory-motion.js';
 import {createM03PerimeterLights} from './m03-perimeter-lights.js';
+import {makeM03WestAvenueFitout} from './m03-west-avenue-fitout.js?v=arrivee-hd-2';
+
+import {makeM03ClinicAccessFitout} from './m03-clinic-access-fitout.js?v=sas-1';
+
+import {makeM03ClinicTreatmentFitout} from './m03-clinic-treatment-fitout.js?v=soins-1';
+
+import {makeM03WorkshopServiceFitout} from './m03-workshop-service-fitout.js?v=etablis-1';
+
+import {makeM03WorkshopLiftFitout} from './m03-workshop-lift-fitout.js?v=levage-1';
 
 export function createM03Art(T,scene,{sector,compact=false,webgpu=false}){
   const {avenue,annexe,atelier,depot,ambulance,meta,mid={}}=sector;
   let powered=false, room=false, selectionHash='',factory,perimeter,order,looms;
-  const taken=new Set(),power={annexe:false,viaduc:false,usine:true},movable={cellule:false,barriere:false,remorque:false},doorNodes=[],arms=[],terminal={Train:[],Rampe:[],Remorque:[],Bretelle:[]};
+  const taken=new Set(),power={annexe:false,viaduc:false,usine:true},movable={cellule:false,barriere:false,remorque:false},doorNodes=[],statusMaterials=new Set(),arms=[],terminal={Train:[],Rampe:[],Remorque:[],Bretelle:[]};
   const origins=new Map();
   const devices={kit:[],verin:[],cellules:[]},poweredMaterials=new Map();
   const originalName=o=>o.userData.name||o.name;
@@ -16,16 +34,38 @@ export function createM03Art(T,scene,{sector,compact=false,webgpu=false}){
   const hemisphere=new T.HemisphereLight(0xa6c5ed,0x514c4a,1.08);
   const night=new T.DirectionalLight(0xb9cafa,1.36);night.position.set(-11,27,6);
   const lamps=Array.from({length:compact?3:6},()=>new T.PointLight(0xffffff,0,12,2));
-  const localLights=[...meta.lights,...orderLightSpill.filter(l=>l.id.startsWith('Usine /')?!!mid.usine:!!meta.landmarks)];
-  let roadWater=null;
+  const localLights=[...meta.lights,...(meta.northPortal?portalGalleryLights:[]),...orderLightSpill.filter(l=>l.id.startsWith('Usine /')?!!mid.usine:!!meta.landmarks)];
+  let winchLine=null,roadWater=null,westFitout=null,clinicFitout=null,treatmentFitout=null,workshopFitout=null,liftFitout=null,depotThreshold=null,depotDispatch=null,yardLink=null,yardModules=null,courtLining=null;
  const tech=createTechnicalFloorKit(T,atelier,{low:compact});
-  tech.add('atelier',{x1:11.05,x2:31.17,z1:-25.16,z2:-13.65},{y:.149,details:true,approach:false});
+  const workshopDeck=tech.add('atelier',{x1:11.05,x2:31.17,z1:-25.16,z2:-13.65},{y:.149,details:true,approach:false});
+  finishM03AuditWorkshopDeck(workshopDeck?.group,sector.workshopAuditZinc);
+  const signalPoste=new Set();
+  function paintPostSignal(on){
+    for(const m of signalPoste){
+      m.color.setRGB(...(on?[.04,.40,.23]:[.56,.082,.026]));
+      m.emissive.copy(m.color);
+      m.emissiveIntensity=on?1.7:1.1;
+    }
+  }
   function build(){
     roadWater?.dispose();
+    fitM03BoothGlass(mid.cour,{compact});
+    fitM03RelayGlass(mid.relais,{compact});
+    fitM03FreightGlass(mid.gare,{compact});
     roadWater=attachM03ReconstructionWater(T,[avenue,annexe,atelier,depot,...Object.values(mid)],{webgpu,compact});
     scene.background=new T.Color(0x0d1523);
     scene.fog=new T.FogExp2(0x1e2839,.011);
     scene.add(avenue,annexe,atelier,depot,...Object.values(mid),rig,hemisphere,night,...lamps);
+    if(meta.landmarks&&!westFitout){westFitout=makeM03WestAvenueFitout(T);avenue.add(westFitout);}
+    if(meta.landmarks&&!clinicFitout){clinicFitout=makeM03ClinicAccessFitout(T);annexe.add(clinicFitout);}
+    if(meta.landmarks&&!workshopFitout){workshopFitout=makeM03WorkshopServiceFitout(T);atelier.add(workshopFitout);}
+    if(meta.landmarks&&!liftFitout){liftFitout=makeM03WorkshopLiftFitout(T,{compact});atelier.add(liftFitout);}
+    if(meta.landmarks&&meta.bundles?.depot&&!depotThreshold){depotThreshold=makeM03DepotThreshold(T,{compact});depot.add(depotThreshold);}
+    if(meta.landmarks&&meta.bundles?.depot&&!depotDispatch){depotDispatch=makeM03DepotDispatch(T,{compact});depot.add(depotDispatch);}
+    if(meta.landmarks&&mid.cour&&!yardLink){yardLink=makeM03YardLink(T,{compact});mid.cour.add(yardLink);}
+    if(meta.landmarks&&mid.cour&&!yardModules){yardModules=makeM03YardModules(T,{compact});mid.cour.add(yardModules);}
+    if(meta.landmarks&&mid.cour&&!courtLining){courtLining=makeM03CourtLining(T,{compact});mid.cour.add(courtLining);}
+    if(meta.landmarks&&!treatmentFitout){treatmentFitout=makeM03ClinicTreatmentFitout(T);annexe.add(treatmentFitout);}
     annexe.traverse(o=>{
       if(/Kit médical/.test(originalName(o)))devices.kit.push(o);
       if(!o.isMesh)return;
@@ -46,8 +86,18 @@ export function createM03Art(T,scene,{sector,compact=false,webgpu=false}){
     order=createM03OrderProps(T,scene,{street:!!meta.landmarks,factory:!!mid.usine});
     looms=attachM03OrderLooms(T,scene,{depot:!!meta.bundles?.depot,poste:!!mid.poste,usine:!!mid.usine});
     looms.setCircuitPower('m03-poste',power.viaduc);
-    mid.cour?.traverse(o=>{if(/^PW_Door_R-0[12]_/.test(originalName(o))){doorNodes.push(o);origins.set(o,o.position.clone());}});
+    mid.poste?.traverse(o=>{
+      for(const m of Array.isArray(o.material)?o.material:[o.material])
+        if(m?.name==='Poste / témoin d’attente')signalPoste.add(m);
+    });
+    paintPostSignal(power.viaduc);
+    mid.cour?.traverse(o=>{
+      const name=originalName(o);
+      if(/^PW_Door_R-0[12]_/.test(name)){doorNodes.push(o);origins.set(o,o.position.clone());}
+      if(/^PW_CellStatus_R-0[12](?:[._]\d+)?$/.test(name))o.traverse(lens=>{if(lens.material?.emissive)statusMaterials.add(lens.material);});
+    });
     mid.relais?.traverse(o=>{if(/^PW_Bras_-?1_/.test(originalName(o))){arms.push(o);origins.set(o,{position:o.position.clone(),quaternion:o.quaternion.clone()});}});
+    if(!winchLine)winchLine=createM03WinchLine(T,mid.echangeur);
     for(const root of [mid.echangeur,mid.gare])root?.traverse(o=>{
       const actor=/^PW_(Train|Rampe|Remorque|Bretelle)_/.exec(originalName(o))?.[1];
       if(actor){terminal[actor].push(o);origins.set(o,{position:o.position.clone(),quaternion:o.quaternion.clone()});}
@@ -58,12 +108,12 @@ export function createM03Art(T,scene,{sector,compact=false,webgpu=false}){
     if(!(zone in power)||power[zone]===on)return;
     power[zone]=on;selectionHash='';
     if(zone==='usine'){factory?.setPower(on);order?.setPower(on);looms?.setCircuitPower('m03-usine',on);}
-    if(zone==='viaduc')looms?.setCircuitPower('m03-poste',on);
+    if(zone==='viaduc'){looms?.setCircuitPower('m03-poste',on);paintPostSignal(on);}
     if(zone!=='annexe')return;
     powered=on;selectionHash='';
     for(const [m,intensity] of poweredMaterials)m.emissiveIntensity=on?intensity:0;
   }
-  let doorAngle=0,gateAngle=0,haul=0,fall=0,depart=0,hadFinal=false;
+  let unlockedStatus=null,doorAngle=0,gateAngle=0,haul=0,fall=0,depart=0,hadFinal=false;
   const xAxis=new T.Vector3(1,0,0);
   const zAxis=new T.Vector3(0,0,1);
   function setMovable(id,on){
@@ -75,6 +125,15 @@ export function createM03Art(T,scene,{sector,compact=false,webgpu=false}){
     factory?.update(dt,view.x,view.z);
     perimeter?.update(view);
     doorAngle=T.MathUtils.damp(doorAngle,Number(movable.cellule),8,dt);
+    const accessible=doorAngle>.95;
+    if(accessible!==unlockedStatus){
+      unlockedStatus=accessible;
+      for(const m of statusMaterials){
+        m.color.setHex(accessible?0x3c9b64:0xaf392c);
+        m.emissive.setHex(accessible?0x2fb269:0xbe3324);
+        m.emissiveIntensity=.9;
+      }
+    }
     gateAngle=T.MathUtils.damp(gateAngle,Number(movable.barriere),5,dt);
     for(const o of doorNodes)o.position.z=origins.get(o).z+(originalName(o).includes('R-01')?-1:1)*2.08*doorAngle;
     for(const o of arms){
@@ -90,7 +149,8 @@ export function createM03Art(T,scene,{sector,compact=false,webgpu=false}){
     const hauled=hold?.name==='treuil'?T.MathUtils.clamp(1-hold.remaining/hold.total,0,1):Number(movable.remorque);
     haul=T.MathUtils.damp(haul,hauled,7,dt);
     fall=T.MathUtils.damp(fall,movable.remorque?1:0,1.22,dt);
-    for(const o of terminal.Remorque)o.position.x=origins.get(o).position.x-9.72*haul;
+    for(const o of terminal.Remorque)o.position.x=origins.get(o).position.x-TRAILER_DRAG*haul;
+    winchLine?.setProgress(haul);
     for(const o of terminal.Train)o.position.z=origins.get(o).position.z-24*depart*depart;
     const rotate=(o,pivot,axis,angle)=>{
       const origin=origins.get(o);
@@ -145,5 +205,5 @@ export function createM03Art(T,scene,{sector,compact=false,webgpu=false}){
     for(const o of devices[id])o.visible=!on;
     if(id==='cellules')selectionHash='';
   }
-  return {sun:night,build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({roadWaterSurfaces:roadWater?.stats().patchMeshes??0,bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),perimeter:perimeter?.stats(),order:order?.stats(),looms:looms?.stats,props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){tech.dispose();roadWater?.dispose();}}};
+  return {sun:night,build,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},stats:()=>({roadWaterSurfaces:roadWater?.stats().patchMeshes??0,bundles:4+Object.keys(mid).length,annexePowered:powered,movable:{...movable},power:{...power},factory:factory?.stats(),perimeter:perimeter?.stats(),order:order?.stats(),looms:looms?.stats,props:{...Object.fromEntries(Object.entries(devices).map(([id,objects])=>[id,{total:objects.length,visible:objects.filter(o=>o.visible).length}]))}}),collapse:{trigger(){},restore(){},dispose(){tech.dispose();roadWater?.dispose();for(const fitout of [westFitout,clinicFitout,treatmentFitout,workshopFitout,liftFitout])if(fitout){for(const m of fitout.children){m.geometry.dispose();m.material.dispose();}fitout.removeFromParent();}for(const fitout of [depotThreshold,depotDispatch,yardLink,yardModules,courtLining])if(fitout){for(const m of fitout.children){m.geometry.dispose();m.material.dispose();}fitout.removeFromParent();}westFitout=clinicFitout=treatmentFitout=workshopFitout=liftFitout=null;depotThreshold=depotDispatch=yardLink=yardModules=courtLining=null;statusMaterials.clear();unlockedStatus=null;}}};
 }

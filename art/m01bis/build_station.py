@@ -385,9 +385,29 @@ for x in (-9.62,-8.0,-5.7,-4.39):
  bar('Groupe · montant de garde-corps',(x,.39,-21.82),(x,1.55,-21.82),.049,ochre)
 for x1,x2 in [(-9.62,-8.0),(-5.7,-4.39)]:
  for y in (1.03,1.55):bar('Groupe · lisse de protection',(x1,y,-21.82),(x2,y,-21.82),.049,ochre)
-gen('Groupe · coffret de démarrage',2.46,1.34,.74,.46,.91,.35,dark,.035)
-gen('Groupe · sélecteur marche',2.46,1.37,.93,.12,.17,.082,ochre,.019)
-gen('Groupe · témoin de marche',2.46,1.61,.934,.095,.07,.07,greenlamp,.01)
+brushed=mat('Groupe · inox satiné',(.30,.34,.36),.34,.81)
+instrument=mat('Groupe · vitrage de mesure',(.019,.052,.059),.21,.20)
+cyan_g=mat('Groupe · luminescence instrument',(.19,.62,.65),.54,0,.66)
+gen('Groupe · coffret sur platines',2.46,1.34,.74,.46,.91,.35,dark,.034)
+gen('Groupe · cadre d’instrumentation',2.46,1.40,.923,.421,.674,.047,brushed,.011)
+gen('Groupe · joint de service',2.46,1.408,.952,.366,.600,.018,dark,.006)
+gen('Groupe · optique scellée',2.46,1.551,.963,.300,.185,.021,instrument,.009)
+for i in range(9):
+ h=.018+.009*((i*i+3*i)%9)
+ gen('Groupe · charge sur afficheur',2.344+i*.027,1.50+h*.5,.976,.011,h,.003,cyan_g,.001)
+for i in range(3):
+ gen('Groupe · embase de commande',2.34+i*.12,1.335,.973,.081,.079,.039,dark,.016)
+ gen('Groupe · bouton isolé',2.34+i*.12,1.335,.998,.054,.052,.027,greenlamp if i==0 else ochre if i==2 else brushed,.009)
+for i in range(4):
+ gen('Groupe · évent en retrait',2.46,1.17+i*.035,.970,.221,.012,.010,dark,.002)
+for x in [2.28,2.64]:
+ for y in [1.108,1.697]:
+  bar('Groupe · boulon du capot',(gx+x,y,gz+.953),(gx+x,y,gz+.975),.018,brushed,6)
+for dx in [-.167,0,.167]:
+ xx=gx+2.46+dx
+ bar('Groupe · presse-étoupe',(xx,.857,gz+.739),(xx,.912,gz+.739),.046,brushed,8)
+ for a,b in zip([(xx,.856,gz+.739),(xx,.778,gz+.724),(xx-.08,.706,gz+.658)],[(xx,.778,gz+.724),(xx-.08,.706,gz+.658),(xx-.255,.693,gz+.464)]):
+  bar('Groupe · câble raccordé',a,b,.021,dark,7)
 bar('Réserve · cuve verticale',(-10.45,.16,-19.09),(-10.45,3.00,-19.09),.68,wine,16)
 for y in (.22,.62,2.67,2.98):
  bar('Réserve · cerclage acier',(-10.45,y,-19.09),(-10.45,y+.085,-19.09),.704,steel,16)

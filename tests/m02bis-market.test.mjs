@@ -17,7 +17,7 @@ test('the market is stage gated, west entrance and exit preserve physical obstac
  assert.ok(near({x:4.6,z:82.40},CRANK));
 });
 test('new hallway and market meshes align with walkable floor and a moving grille',async()=>{
- const load=async file=>{const b=readFileSync(new URL('../dist/assets/m02bis/'+file+'.glb',import.meta.url));assert.ok(b.length<980000);const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');scene.updateMatrixWorld(true);return scene;};
+ const load=async file=>{const b=readFileSync(new URL('../dist/assets/m02bis/'+file+'.glb',import.meta.url));assert.ok(b.length<1000000);const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');scene.updateMatrixWorld(true);return scene;};
  const [home,market]=await Promise.all([load('arrivee-bas-niveaux'),load('marche-couvert')]);
  const door=home.children.filter(o=>o.name.startsWith('MarketEntry_')),gate=market.children.filter(o=>o.name.startsWith('MarketExit_'));
  assert.ok(door.length&&gate.length);
@@ -69,4 +69,25 @@ test('le nouveau seuil ne rétrécit pas le passage et masque le jour du linteau
  for(const [gate,loaded,expected] of [[0,false,'closed'],[1,false,'closed'],[.93,true,'opening'],[.97,true,'open'],[0,true,'closed']]){
   junction.setGate(gate,loaded);assert.equal(junction.phase,expected);
  }
+});
+
+test('les tissus d’étals rejoignent leurs armatures sans rabaisser le passage et les joints sont affleurants',async()=>{
+ const b=readFileSync(new URL('../dist/assets/m02bis/marche-couvert.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+ scene.updateMatrixWorld(true);
+ const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far).intersectObject(scene,true);
+ for(const [x,z] of [[-13.81,82.51],[-5.30,95.43]]){
+  const canvas=ray([x,3,z],[0,-1,0],.85).find(hit=>hit.object.material.name.includes('Toile de stand'));
+  assert.ok(canvas&&canvas.point.y>2.2&&canvas.point.y<2.5);
+  const bench=ray([x,1.52,z+(z<89?.32:-.32)],[0,-1,0],.58);
+  assert.ok(bench.some(hit=>hit.object.material.name.includes('acier patiné des comptoirs')));
+ }
+ const cut=ray([-9.66,.3,83.94],[0,-1,0],.52)[0];
+ assert.ok(cut.object.material.name.includes('joint fin en graphite'));
+ assert.ok(cut.point.y>.001&&cut.point.y<.006);
+ for(const y of [.12,.78,1.6])assert.equal(ray([10.67,y,92],[-1,0,0],15).length,0);
+ const oldBins=ray([-19.1,1.35,87.82],[0,-1,0],1.28);
+ assert.ok(oldBins.some(hit=>hit.object.material.name.includes('acier patiné des comptoirs')));
+ assert.ok(!canOccupy(-19.1,87.82,true,.27,true,true));
 });

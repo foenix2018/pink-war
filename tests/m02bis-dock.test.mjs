@@ -58,3 +58,21 @@ test('migration rehearsal copies only matching heroes to safe positions without 
   assert.ok(plan?.copyOnly,stage);
  }
 });
+
+test('sol jointoyé et pupitre latéral laissent passer le joueur vers le convoi',async()=>{
+ const b=readFileSync(new URL('../dist/assets/m02bis/quai-du-directoire.glb',import.meta.url));
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+ .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+ scene.updateMatrixWorld(true);
+ const ray=(p,d,far)=>new T.Raycaster(new T.Vector3(...p),new T.Vector3(...d),0,far).intersectObject(scene,true);
+ const seam=ray([24,.3,-90.42],[0,-1,0],.49)[0];
+ assert.ok(seam?.object.material.name.includes('joint graphite'));
+ assert.ok(seam.point.y>.001&&seam.point.y<.006);
+ const pane=ray([42.99,1.34,-84.58],[1,0,0],.85).find(h=>h.object.material.name.includes('verre optique'));
+ assert.ok(pane?.object.material.transparent&&pane.object.material.opacity<.32);
+ const shutter=scene.children.filter(n=>n.name.startsWith('PorteConvoi02'));
+ assert.ok(shutter.length);for(const n of shutter)n.position.y+=5.9;
+ scene.updateMatrixWorld(true);
+ for(const z of [-90.9,-90,-88.8])for(const y of [.23,1.36,2.1])
+  assert.equal(ray([17.1,y,z],[1,0,0],29.4).length,0,[y,z]);
+});

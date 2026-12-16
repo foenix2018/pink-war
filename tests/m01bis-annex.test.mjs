@@ -27,7 +27,7 @@ test('annex door stays solid during loading; continuous playable route and archi
  }
 });
 test('annex GLB spans the threshold to the ward; exterior portal has moving leaves but no fixed wall',async()=>{
- const hall=await mesh('annexe-medicale',345000);
+ const hall=await mesh('annexe-medicale',475000);
  const street=await mesh('quartier-secours',750000);
  const leaves=street.children.filter(o=>/^Quartier04_Porte_[GD]/.test(o.name));
  assert.equal(leaves.length,4);

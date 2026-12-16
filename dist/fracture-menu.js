@@ -1,16 +1,20 @@
+import {addMissionRestartActions,finishMissionRestart} from './mission-restart.js?v=1';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
 import {DesktopGamepadInput,desktopButtonPressed,readGamepadList} from './desktop-input.js';
 import {createShadowControl} from './shadow-options.js';
 import {createHudContrastControl} from './hud-appearance.js';
 import {createMusicControl} from './music-options.js';
-import {bindViewButton,mountViewControl} from './view-options.js?v=3.74.0';
+import {mountViewControl} from './view-options.js?v=3.74.0';
 // Shared screen pause menu. A click requesting WebXR keeps its user activation.
-export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{},onVR=()=>{},onHome=()=>location.assign('./index.html'),canOpen=()=>true,vrLabel='Passer en VR',settingsSelectors=[],view=null}={}){
+export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{},onVR=()=>{},onHome=()=>location.assign('./index.html'),canOpen=()=>true,vrLabel='Passer en VR',settingsSelectors=[],view=null,onRestart,onCheckpoint}={}){
  const dialog=document.createElement('dialog');dialog.className='fracture-pause';dialog.setAttribute('aria-label','Menu pause');
  dialog.innerHTML='<p class="fracture-kicker"></p><h2>En pause.</h2><p class="fracture-description">Le monde attend votre retour.</p><div class="fracture-choices"><button data-pause-action="resume" class="fracture-primary">Reprendre <span>→</span></button><button data-pause-action="settings">Réglages</button><button data-pause-action="vr"></button><button data-pause-action="home">Retour à l’accueil</button></div><p class="fracture-status" role="status"></p>';
  dialog.querySelector('.fracture-kicker').textContent=title;dialog.querySelector('[data-pause-action="vr"]').textContent=vrLabel;
   // Le choix FPS / 3P est dans Réglages (mountViewControl) : la pause ne garde que les boutons nécessaires.
  const pauseViewControl=null;
+ addMissionRestartActions(dialog.querySelector('.fracture-choices'),{
+  onRestart,onCheckpoint:onCheckpoint&&(()=>{hide(false);return onCheckpoint();}),onError:message=>{status(message);show();}
+ });
  const settings=document.createElement('section');settings.className='fracture-settings';settings.hidden=true;settings.setAttribute('aria-label','Réglages de la partie');settings.append(createHudContrastControl());
  const settingsContent=document.createElement('div');settingsContent.className='fracture-settings-content';settings.append(settingsContent);
  const viewControl=view?mountViewControl(settingsContent,view):null;
@@ -48,5 +52,5 @@ export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{
  actions.querySelector('[data-session="pause"]').onclick=()=>open?hide():show();actions.querySelector('[data-session="vr"]').onclick=enterVR;
  dialog.addEventListener('cancel',e=>{e.preventDefault();settingsOpen?showSettings(false):hide();});
  const key=e=>{if(!open&&document.querySelector('.pw-actions-open'))return;if(e.code!=='Escape'||!canOpen()||document.querySelector('.pw-prologue')||(!open&&document.querySelector('dialog[open]')))return;e.preventDefault();e.stopImmediatePropagation();if(open&&settingsOpen)showSettings(false);else open?hide():show();};document.addEventListener('keydown',key,true);
- return{dialog,actions,show,hide,status,get isOpen(){return open;},setVisible(value){actions.hidden=!value;},dispose(){hide(false);shadowControl.dispose();document.removeEventListener('keydown',key,true);for(const m of moved.reverse())m.parent.insertBefore(m.node,m.next?.parentNode===m.parent?m.next:null);dialog.remove();actions.remove();}};
+ return{dialog,actions,show,hide,status,get isOpen(){return open;},setVisible(value){actions.hidden=!value;if(value&&onCheckpoint)finishMissionRestart();},dispose(){hide(false);shadowControl.dispose();document.removeEventListener('keydown',key,true);for(const m of moved.reverse())m.parent.insertBefore(m.node,m.next?.parentNode===m.parent?m.next:null);dialog.remove();actions.remove();}};
 }

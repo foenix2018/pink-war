@@ -170,17 +170,43 @@ for x0,x1,z in [(70.7,78.4,-89.9),(70.7,78.4,-82.33)]:
   for s in [-1,1]:
    end=min(x1,max(x0,x+s*.56))
    bar('Grillage · fil diagonal tendu',(x,.23,z+.014*s),(end,1.58,z+.014*s),.007,steel,5)
-# Signal clusters, modeled armored housings, reflected pavements and location-specific fixtures.
+# Original accessories mounted to the existing footprints and mast anchors.
+viaInox=mat('Viaduc · inox satiné',(.224,.286,.303),.34,.78)
+viaPaint=mat('Viaduc · émail graphite',(.056,.085,.092),.54,.20)
+viaOptic=mat('Viaduc · verre fumé technique',(.032,.077,.085),.23,.12)
 for x,z,s in [(58.19,-89.61,1),(66.89,-93.38,-1),(78.54,-94.2,-1),(82.32,-78.61,1)]:
  prism('Pied scellé d’un lampadaire',x,.07,z,.29,.28,.21,concrete,8,.87)
  bar('Lampadaire · mât et croix d’ancrage',(x,.20,z),(x,4.87,z),.074,dark,10)
+ for dx in [-.10,.10]:
+  for dz in [-.10,.10]:
+   bar('Lampadaire · boulon sur platine',(x+dx,.262,z+dz),(x+dx,.282,z+dz),.019,viaInox,6)
+ box('Lampadaire · trappe de maintenance',x,.557,z+.073,.104,.315,.026,viaPaint,.011)
+ for y in [.447,.671]:
+  bar('Lampadaire · vis de trappe',(x,y,z+.089),(x,y,z+.096),.015,viaInox,7)
  rail('Lampadaire · potence tubulaire',[(x,4.84,z),(x,4.84,z+.63*s),(x,4.74,z+.95*s)],.057,steel)
- box('Lampadaire · coffre et verre',x,4.69,z+.93*s,.45,.17,.48,dark,.038)
- box('Lampadaire · diffuseur',x,4.588,z+.96*s,.34,.048,.33,pink if s>0 else amber,.013)
+ box('Lampadaire · coque supérieure',x,4.731,z+.93*s,.45,.112,.48,viaPaint,.027)
+ box('Lampadaire · rebord moulé',x,4.665,z+.93*s,.465,.041,.488,viaInox,.010)
+ box('Lampadaire · joint et optique',x,4.635,z+.96*s,.347,.025,.355,viaOptic,.008)
+ for i in [-1,0,1]:
+  box('Lampadaire · optique segmentée',x,4.618,z+(.96+i*.109)*s,.283,.018,.087,pink if s>0 else amber,.008)
 for x,z in [(59.2,-90.43),(64.22,-91.99),(70.33,-86.1),(72.08,-88.65),(79.40,-88.33),(81.52,-80.5)]:
- box('Balise sur coffret · acier patiné',x,.485,z,.42,.90,.48,dark,.045)
- box('Balise sur coffret · verrou inox',x,.72,z+.248,.18,.07,.07,steel,.016)
- box('Balise sur coffret · lentille magenta',x,.47,z+.258,.20,.073,.036,pink,.008)
+ box('Coffret · pied boulonné',x,.074,z,.418,.111,.361,viaInox,.012)
+ box('Coffret · coque thermolaquée',x,.483,z,.421,.77,.420,viaPaint,.025)
+ box('Coffret · couvre-joint supérieur',x,.866,z+.013,.437,.071,.456,viaInox,.014)
+ box('Coffret · joint de capot',x,.478,z+.211,.367,.673,.013,black,.009)
+ box('Coffret · panneau encastré',x,.477,z+.226,.334,.64,.027,viaPaint,.009)
+ for y in [.31,.65]:
+  bar('Coffret · canon de charnière',(x-.169,y-.037,z+.244),(x-.169,y+.037,z+.244),.018,viaInox,9)
+ for y in [.31,.349,.388]:
+  box('Coffret · fente de convection',x,y,z+.241,.214,.016,.009,black,.003)
+ box('Coffret · joint de la balise',x,.612,z+.246,.239,.133,.026,viaInox,.005)
+ box('Coffret · verre fumé encastré',x,.612,z+.262,.198,.095,.013,viaOptic,.006)
+ for i in [-1,0,1]:
+  box('Coffret · cellule lumineuse derrière le verre',x+i*.06,.612,z+.270,.039,.037,.005,pink,.004)
+ bar('Coffret · serrure',(x+.106,.482,z+.243),(x+.106,.482,z+.258),.024,viaInox,10)
+ for d in [-.07,.070]:
+  bar('Coffret · presse-étoupe',(x+d,.108,z+.039),(x+d,.153,z+.039),.021,viaInox,8)
+  rail('Coffret · alimentation attachée',[(x+d,.112,z+.039),(x+d,.070,z+.005),(x+d,.034,z-.113)],.013,black,7)
 for x,z in [(61.25,-92.86),(61.98,-92.18),(60.0,-93.3),(80.37,-79.95),(82,-80.23),(84.1,-80.36)]:
  p=[(x-.85,.09),(x+.83,.09),(x+.56,.91),(x+.40,1.03),(x-.47,1.03),(x-.64,.63)]
  obj('Barrage · profils et plats d’un séparateur', [v(a,b,z+d) for d in [-.31,.31] for a,b in p],[(5,4,3,2,1,0),(6,7,8,9,10,11)]+[(j,(j+1)%6,(j+1)%6+6,j+6)for j in range(6)],concrete)

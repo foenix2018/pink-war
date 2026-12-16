@@ -80,9 +80,28 @@ cool=mat('Lampes de sas du Directoire',(.49,.74,.85),.48,.10,2.1)
 alert=mat('Éclairage des lecteurs HELIX',(.88,.16,.12),.47,0,1.63)
 display=mat('Écran opalin du contrôle',(.098,.58,.67),.39,.18,2.0)
 smoke=mat('Vitrage fumé de la tour',(.069,.107,.116),.29,.19)
+ledger=mat('Directoire · inox satiné du contrôle',(.159,.211,.230),.59,.57)
+cabinet=mat('Directoire · laque anthracite',(.048,.068,.084),.68,.46)
+seal=mat('Directoire · joint graphite',(.028,.036,.044),.93)
+porch=mat('Directoire · béton gris du parvis',(.122,.153,.177),.85)
+console_face=mat('Directoire · matrice sombre',(.020,.050,.066),.50,.12)
+trace=mat('Directoire · tracé de télémétrie',(.111,.454,.526),.40,0,1.12)
+glass2=mat('Directoire · dalle optique transparente',(.121,.256,.300),.24,.12)
+glass2.surface_render_method='BLENDED'
+glass2.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.27
+
 # The widened landing connects the already-lit auxiliary vestibule to the actual tower.
 zone='ApprocheTour02'
-slab(0,-75.03,28,13.95,seuil)
+slab(0,-75.03,28,13.95,porch)
+# Expansion lines follow broken-bond slabs and stop at the two thresholds.
+for z in [-70.51,-73.72,-77.08,-80.35]:
+ box('Joint large de dilatation au parvis',0,.0036,z,26.8,.0038,.029,seal)
+for a,b,xs in [(-70.51,-73.72,[-7.62,-2.62,3.55,9.11]),(-73.72,-77.08,[-9.11,-4.29,1.36,6.83]),
+ (-77.08,-80.35,[-7.52,-2.54,3.08,9.02])]:
+ for x in xs:box('Joint transversal décalé des grandes dalles',x,.0036,(a+b)*.5,.022,.0038,a-b-.034,seal)
+for x in [-2.47,2.47]:
+ box('Liseré de seuil en tôle mate',x,.004,-81.15,1.17,.009,.294,ledger,.003)
+
 for z in [-70.1,-73.25,-76.55,-79.75]:
  for x in [-12.2,11.3]:
   box('Soutènement en retrait et joint vertical',x,2.52,z,.58,5.04,3.23,slate,.040)
@@ -93,7 +112,10 @@ for x in [-7.16,-2.84]:
 box('Linteau du passage prolongé',-5,4.15,-68.87,4.62,.37,2.16,black,.039)
 for i in range(10):
  for x in [-10.62,9.91]:
-  box('Drain de parvis en fonte à lames',x,.031,-73.63-i*.57,.32,.034,.39,titan,.011)
+  z=-73.63-i*.57
+  box('Collecteur à cadre de fonte',x,.010,z,.342,.019,.555,cabinet,.008)
+  for j in range(4):box('Barreau affleurant de la grille',x,.020,z-.197+j*.13,.291,.018,.052,ledger)
+
 for z in [-74.8,-77.7,-80.6]:
  for i in range(7):
   box('Passage piéton de la tour, effacé au centre',-2.37+i*.79,.008,z,.46,.012,.22,ochre,.004)
@@ -113,6 +135,17 @@ for sign in [-1,1]:
  box('Glissière lourde d’entrée et butée',x,2.43,-82.05,.34,4.86,.97,black,.077)
  box('Joint métallique de porte',x-sign*.104,2.24,-81.56,.093,4.48,.047,titan,.022)
  lamp(sign*2.35,4.66,-81.54,cool)
+ # Controls and cable runs keep the threshold clear, fixed into the tower pier.
+ xx=sign*3.59
+ box('Boîtier de connexion ancré au jambage',xx,2.08,-81.646,.51,1.12,.25,cabinet,.036)
+ box('Capot replié à fixations',xx,2.08,-81.503,.427,.979,.061,ledger,.017)
+ for dx in [-.159,.159]:
+  for dy in [-.411,.411]:
+   bar('Vis de visite du boîtier',(xx+dx,2.08+dy,-81.472),(xx+dx,2.08+dy,-81.450),.017,ledger,7)
+ tube('Gaine de la motorisation fixée à la façade',[(xx,2.64,-81.54),(xx,3.82,-81.54),(xx,4.05,-81.56),(sign*2.76,4.39,-81.60)],.047,ledger,8)
+ for y in [2.91,3.48,3.85]:
+  box('Collier sur la gaine de façade',xx,y,-81.59,.172,.095,.15,cabinet,.011)
+
 box('Poutre mère à la traversée de baie',0,4.87,-82.24,6.12,1.32,1.09,slate,.083)
 box('Fascia et local de ventilation haut',0,9.0,-83.3,6.2,7.03,3.13,slate,.12)
 for i in range(13):
@@ -130,6 +163,11 @@ for x in [-1.50,1.50]:
 box('Noyau de verrouillage',0,1.46,-81.81,.59,.78,.2,titan,.066)
 zone='HallTransit02'
 slab(0,-88.06,28.2,12.13,floor)
+for z in [-83.81,-86.38,-88.95,-91.52]:
+ box('Joint souple transversal du hall',0,.003,z,27.56,.0038,.025,seal)
+for a,b,xs in [(-82.22,-83.81,[-9.66,-4.13,3.64,9.41]),(-83.81,-86.38,[-11.75,-6.10,0,6.10,11.75]),(-86.38,-88.95,[-9.44,-3.94,3.94,9.44]),(-91.52,-93.89,[-8.75,-4.35,4.35,8.75])]:
+ for x in xs:box('Joint décalé du sol de contrôle',x,.003,(a+b)*.5,.017,.0038,a-b-.026,seal)
+
 for x in [-14,14]:
  for a,b in [(-94.1,-90),(-86,-82.22)]:
   box('Cloison du hall avec son épaisseur',x,3.82,(a+b)*.5,.32,7.64,b-a,slate,.046)
@@ -160,7 +198,13 @@ for x in [-8,8]:
  for z in [-87.51,-84.51]:
   box('Portique de scanner et plaque de service',x,1.27,z,.31,2.24,.28,black,.041)
   box('Émetteur encastré',x,1.81,z,.315,.24,.285,alert,.018)
- box('Guide de tête incliné du capteur',x,2.43,-86,.35,.17,3.05,black,.024)
+ box('Guide de tête incliné du capteur',x,2.43,-86,.35,.17,3.05,cabinet,.024)
+ for z in [-87.51,-84.51]:
+  box('Trappe vissée de pied du scanner',x,1.03,z+.115,.224,.56,.05,ledger,.011)
+  for xx in [x-.082,x+.082]:
+   for y in [.818,1.237]:bar('Vis captive sur trappe du portique',(xx,y,z+.14),(xx,y,z+.161),.013,ledger,6)
+  tube('Arrivée de signal intégrée au portique',[(x,.329,z),(x,.429,z-.17),(x,2.34,z-.17)],.025,cabinet,7)
+
  lamp(x,2.32,-86,display,'z')
 for x in [-4.8,4.8]:
  box('Garde de tir · pupitre pare-éclats',x,.51,-86.9,1.55,1.02,.68,black,.075)
@@ -171,16 +215,34 @@ for x in [-11,11]:
  box('Bac de collecte de condensats',x,.422,-84.4,1.72,.844,1.73,slate,.091)
  box('Couvercle grillagé sur bac',x,.85,-84.4,1.69,.06,1.70,titan,.019)
  for n in range(5):box('Montant en retrait de la grille',x+(n-2)*.24,.873,-84.4,.075,.025,1.44,black,.002)
-box('Bureau de contrôle principal à niches',0,.91,-90.96,5.92,.17,1.42,titan,.078)
+# Keep the badge and controls at the original position, and use backs
+# and supports rather than floating screens or a freestanding middle post.
+box('Bureau de contrôle principal à niches',0,.91,-90.96,5.92,.17,1.42,ledger,.043)
+box('Rail à façades démontables sous le bureau',0,.794,-90.41,5.67,.139,.111,cabinet,.016)
 for x in [-2.54,0,2.54]:
- box('Support nervuré du pupitre',x,.45,-91.09,.52,.86,1.13,black,.07)
+ box('Support nervuré du pupitre',x,.45,-91.09,.52,.86,1.13,cabinet,.04)
+ box('Semelle d’ancrage du bureau',x,.037,-91.09,.59,.071,1.17,ledger,.013)
 for x in [-1.85,1.85]:
- box('Boîtier épais d’écran d’état',x,1.40,-91.13,1.07,.63,.18,black,.074)
- box('Écran dans le joint de façade',x,1.40,-91.031,.956,.52,.019,display,.021)
- bar('Rotule du moniteur',(x,.99,-91.03),(x,1.22,-91.03),.05,titan,9)
+ bar('Col orientable du moniteur',(x,1.005,-91.17),(x,1.20,-91.16),.060,ledger,10)
+ box('Semelle du moniteur au plan de travail',x,1.014,-91.17,.49,.038,.34,cabinet,.014)
+ box('Coque ventilée du moniteur',x,1.42,-91.13,1.107,.653,.197,cabinet,.042)
+ box('Cadre satiné du moniteur',x,1.416,-91.025,1.018,.567,.062,ledger,.017)
+ box('Écran en retrait',x,1.416,-90.987,.922,.471,.018,console_face,.009)
+ for j in range(10):
+  h=.038+((j*3+(1 if x<0 else 4))%7)*.039
+  box('Canal du réseau dans l’écran',x-.383+j*.079,1.245+h*.48,-90.975,.040,h,.004,trace,.001)
+ for y in [1.209,1.596]:box('Ligne fine de contrôle',x,y,-90.975,.797,.009,.004,trace)
+ box('Verre transparent de la dalle de contrôle',x,1.416,-90.962,.913,.463,.011,glass2,.008)
+ box('Boîtier clavier bas',x,1.029,-90.57,.79,.063,.323,cabinet,.02)
+ for row in range(3):
+  for j in range(12):
+   box('Touche en résine basse',x-.351+j*.063,1.067,-90.662+row*.069,.053,.015,.050,console_face,.004)
+ tube('Faisceau derrière le moniteur',[(x,1.398,-91.232),(x,1.101,-91.294),(x+.062,.933,-91.361),(x+.25,.811,-91.43)],.024,cabinet,7)
 for x in [-6,-4.7,4.7,6]:
- box('Casiers ventilés de contrôle',x,1.02,-93.68,1.19,2.01,.50,titan,.061)
- for i in range(4):box('Persienne sur casier',x,1.45+i*.085,-93.41,.63,.036,.034,black,.009)
+ box('Casiers ventilés de contrôle',x,1.02,-93.68,1.19,2.01,.50,cabinet,.040)
+ box('Capot ajusté du casier',x,1.042,-93.42,1.008,1.81,.06,ledger,.018)
+ for i in range(6):box('Fente de ventilation sur casier',x,1.43+i*.068,-93.38,.73,.027,.023,console_face)
+ bar('Poignée externe du casier',(x+.366,.944,-93.369),(x+.366,1.204,-93.369),.025,ledger,8)
 zone='TourBadge02'
 box('Badge de l’officier · support et bague',0,1.022,-90.49,.21,.048,.29,copper,.016)
 box('Bande réfléchissante du badge',0,1.05,-90.49,.15,.011,.11,ochre,.005)

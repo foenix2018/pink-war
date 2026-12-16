@@ -80,6 +80,8 @@ night=mat('Vitrage fumé · atelier fermé',(.055,.105,.127),.44,.38)
 litNight=mat('Vitrage intérieur éclairé, bleu poussiéreux',(.205,.31,.34),.51,.05,.54)
 warmGlass=mat('Vitrage intérieur éclairé, ambre vieilli',(.33,.246,.136),.51,.06,.65)
 trench=mat('Béton humide · trottoir',(.09,.117,.127),.68)
+galv=mat('Rue · zinc satiné sur acier exposé',(.182,.206,.211),.56,.64)
+post_dark=mat('Rue · acier patiné des mâts',(.077,.092,.098),.69,.55)
 ivory=mat('Peinture écaillée boîte · marquage ivoire',(.475,.434,.369),.80)
 leaf=[mat('Feuillage de rue '+str(i),c) for i,c in enumerate([(.078,.158,.092),(.159,.212,.102),(.103,.133,.071)])]
 slab(0,18.55,27.5,122.4,asphalt)
@@ -93,7 +95,7 @@ for side in [-1,1]:
   z=77-j*5.42
   box('Bouche d’égout à cadre acier',side*7.51,.012,z,.39,.027,.93,fer,.009)
   for k in range(7):
-   box('Barreau d’égout',side*7.51,.030,z-.37+k*.111,.32,.034,.033,steel,.006)
+   box('Barreau d’égout',side*7.51,.030,z-.37+k*.111,.32,.034,.033,steel)
  if side<0:
   for j in range(6):
    z=71.4-j*16.75
@@ -162,41 +164,97 @@ for z in [71.4,53.0,36.8,20.8,5.4,-12.1,-28.3]:
  zone='RueLamp%03d'%int((z+46)/40)
  for side in [-1,1]:
   x=side*9.41
-  bar('Mât à embase sur trottoir',(x,.13,z),(x,4.83,z),.075,fer,9)
-  tube('Console de réverbère à retour',[(x,4.57,z),(x-side*.29,4.81,z),(x-side*1.12,4.81,z)],.061,steel)
-  lamp(x-side*1.09,4.77,z,amber if side>0 else cold)
+  box('Semelle boulonnée sur le trottoir',x,.067,z,.34,.038,.31,post_dark,.012)
+  for dx,dz in [(-.112,-.107),(.112,-.107),(-.112,.107),(.112,.107)]:
+   bar('Ancrage galvanisé du mât',(x+dx,.083,z+dz),(x+dx,.111,z+dz),.019,galv,6)
+  bar('Fût renforcé à sa base',(x,.084,z),(x,.77,z),.107,post_dark,10)
+  bar('Collier entre les deux tronçons',(x,.71,z),(x,.75,z),.112,galv,10)
+  bar('Mât à embase sur trottoir',(x,.713,z),(x,4.83,z),.075,post_dark,9)
+  box('Trappe de raccordement dans le fût',x-side*.091,.448,z,.022,.268,.121,post_dark,.007)
+  tube('Console de réverbère à retour',[(x,4.57,z),(x-side*.29,4.81,z),(x-side*1.12,4.81,z)],.061,galv)
+  box('Capot étanche de la tête LED',x-side*1.11,4.79,z,.91,.155,.265,post_dark,.029)
+  box('Joint du bloc optique',x-side*1.13,4.71,z,.815,.027,.220,rubber,.009)
+  box('Verre strié de la lampe',x-side*1.13,4.69,z,.752,.019,.184,amber if side>0 else cold,.008)
  # Cabling belongs to the underlying architecture; straight cable segment dips before pulling taut.
  if z not in (5.4,-12.1,-28.3):
   tube('Faisceau aérien soutenu',[(-13.89,6.93,z),(-8.1,6.29,z+.35),(0,5.97,z+.53),(8.2,6.40,z+.24),(13.89,6.95,z)],.032,rubber,7)
 zone='PosteSoins02'
-# Hallway roof over the first medical refuge, attached to façade and room partitions.
-box('Banquette de soins · sol antidérapant',-6.25,.015,53.0,11.7,.079,10.58,cer,.025)
+clinic_resin=mat('Résine minérale · sol continu des Épars',(.11,.15,.166),.88)
+clinic_sheet=mat('Soins · tôle pliée gris froid',(.16,.196,.209),.53,.47)
+clinic_shell=mat('Soins · acier émaillé gris ardoise',(.071,.117,.127),.62,.38)
+clinic_glass=mat('Soins · vitre fumée transparente',(.271,.40,.45),.23,.14)
+clinic_glass.surface_render_method='BLENDED'
+clinic_glass.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.21
+top_steel=mat('Soins · inox satiné du comptoir',(.19,.225,.238),.49,.62)
+# Keep the original medical floor height and emergency aisle; the front
+# edge is the same walkable threshold, with a narrow non-slip insert.
+box('Banquette de soins · sol antidérapant',-6.25,.015,53.0,11.7,.079,10.58,clinic_resin,.025)
+for z in [49.20,52.07,56.04]:
+ box('Joint de fractionnement en mastic',-6.25,.0564,z,11.51,.0026,.019,rubber)
+box('Profil de seuil biseauté de la travée',-.457,.046,53,.081,.017,10.25,galv,.006)
 for z in [47.85,58.15]:
  box('Retour du poste de soins',-8.28,1.76,z,9.43,3.53,.252,beton,.031)
 box('Plafond ancien de la pharmacie',-7.82,3.49,53.0,10.55,.253,10.48,fer,.036)
+# Exterior electrical feed visibly terminates inside the shelter overhead.
+for xx in [-11.9,-9.6,-7.2,-4.8]:
+ box('Joint de coffrage extérieur',xx,1.79,58.277,.016,3.29,.005,clinic_shell)
+for x in [-10.92,-8.69]:
+ box('Boîtier étanche de façade',x,2.52,58.321,.51,.47,.093,post_dark,.022)
+ box('Capot démontable en zinc',x,2.52,58.375,.416,.358,.031,galv,.011)
+ for dx in [-.159,.159]:
+  for dy in [-.126,.126]:
+   bar('Vis de capot extérieur',(x+dx,2.52+dy,58.384),(x+dx,2.52+dy,58.401),.015,top_steel,6)
+tube('Gaine apparente vers la toiture',[(-11.15,2.70,58.334),(-11.15,3.03,58.334),(-10.91,3.16,58.334),(-4.27,3.16,58.334),(-4.16,3.16,58.01),(-4.16,3.16,57.87)],.041,clinic_sheet,8)
+for x in [-10.76,-9.41,-8.06,-6.69,-5.30,-4.39]:
+ box('Bride chevillée au béton',x,3.16,58.306,.095,.134,.110,clinic_shell,.008)
+box('Rive de toiture repliée',-2.517,3.443,53,.074,.223,10.47,clinic_sheet,.010)
+
+for j,(a,b) in enumerate([(-12.72,-10.51),(-10.44,-8.22),(-8.14,-5.88),(-5.81,-3.66)]):
+ for k,(c,d) in enumerate([(48.13,50.31),(50.37,52.63),(52.69,55.22),(55.28,57.85)]):
+  box('Cassette de plafond en tôle', (a+b)/2,3.337,(c+d)/2,b-a,.071,d-c,clinic_sheet if (j+k)%3 else clinic_shell,.008)
 for z in [48.02,52.26,57.86]:
  pillar(-2.61,z,3.41)
  tube('Renfort d’auvent', [(-3.78,3.35,z),(-2.63,3.35,z),(-2.63,2.57,z)],.052,steel)
  lamp(-5.60,3.26,z,cold)
+ tube('Conduite patient en plafond',[(-12.41,3.16,z),(-12.02,3.20,z),(-5.64,3.20,z)],.038,clinic_sheet,7)
+ for xx in [-11.9,-8.65,-5.63]:box('Bride du chemin médical',xx,3.225,z,.09,.13,.112,clinic_shell,.008)
 for x in [-10.80,-8.79,-6.78,-4.75]:
  z=55.54
- box('Brancard de secours · plateau',x,.462,z,.81,.116,1.85,plast,.035)
+ box('Brancard de secours · plateau',x,.462,z,.81,.116,1.85,clinic_shell,.028)
  wax(x,.565,z,.77,.13,1.74,cloth)
  wax(x,.654,z-.56,.6,.095,.37,linen)
  for dx in [-.336,.336]:
   tube('Cadre tubulaire de brancard',[(x+dx,.16,z-.83),(x+dx,.49,z-.83),(x+dx,.50,z+.84),(x+dx,.16,z+.84)],.034,steel)
+  tube('Entretoise repliable du piètement',[(x+dx,.19,z-.58),(x+dx,.39,z),(x+dx,.19,z+.58)],.023,top_steel,7)
   for zz in [z-.82,z+.82]:
-   bar('Roue du brancard',(x+dx-.034,.101,zz),(x+dx+.034,.101,zz),.099,rubber,10)
+   bar('Roue à bandage du brancard',(x+dx-.034,.113,zz),(x+dx+.034,.113,zz),.063,rubber,10)
+   bar('Moyeu du brancard',(x+dx-.040,.113,zz),(x+dx+.040,.113,zz),.027,top_steel,8)
+   box('Fourche du support de roulette',x+dx,.181,zz,.064,.11,.08,clinic_sheet,.009)
+  tube('Ridelle rabattable du brancard',[(x+dx,.515,z-.48),(x+dx,.709,z-.42),(x+dx,.709,z+.23),(x+dx,.515,z+.32)],.022,top_steel,7)
  box('Couverture pliée',x,.644,z+.53,.74,.08,.54,blankets[1],.023)
 for z in [49.6,51.25,52.9]:
- box('Armoire de soins à vitrage renforcé',-12.40,1.09,z,.77,2.03,1.29,plast,.054)
+ box('Fond replié de l’armoire de soins',-12.756,1.09,z,.071,2.03,1.29,clinic_shell,.013)
+ for dz in [-.606,.606]:box('Flanc en tôle de l’armoire',-12.385,1.09,z+dz,.75,2.03,.076,clinic_shell,.012)
+ for y in [.10,.82,1.31,1.66,2.082]:
+  box('Tablette et rive de l’armoire',-12.385,y,z,.75,.062,1.215,clinic_sheet,.009)
  for zz in [z-.31,z+.31]:
-  box('Vitrage incorporé, non saillant',-11.993,1.48,zz,.018,.64,.49,glass,.007)
-  bar('Poignée de porte sanctionnée',( -11.964,1.03,zz),(-11.964,1.25,zz),.021,steel)
-# Physical contact desk at the canonical objective, accessible from the avenue.
-box('Comptoir du poste de soins',-1.89,.819,53.0,1.78,.11,.73,wood,.049)
+  for dy in [-.366,.366]:box('Traverse de la porte vitrée',-12.008,1.466+dy,zz,.040,.077,.575,clinic_sheet,.009)
+  for dz in [-.279,.279]:box('Montant de la porte vitrée',-12.008,1.466,zz+dz,.040,.706,.050,clinic_sheet,.006)
+  box('Vitrage transparent en retrait',-12.002,1.466,zz,.014,.657,.523,clinic_glass,.002)
+  box('Panneau plein du battant inférieur',-12.01,.621,zz,.062,.77,.55,clinic_shell,.012)
+  bar('Tirette verticale de porte',(-11.969,.869,zz),(-11.969,1.027,zz),.016,top_steel,8)
+  for y in [1.32,1.66]:
+   box('Boîte de pansements posée sur tablette',-12.312,y+.093,zz-.088,.26,.159,.178,greige,.011)
+   box('Trousse souple en réserve',-12.287,y+.074,zz+.121,.32,.115,.141,blankets[1 if y<1.6 else 2],.013)
+# Retain the same interaction point, same desk top height and footprint.
+box('Comptoir du poste de soins',-1.89,.819,53.0,1.78,.11,.73,top_steel,.032)
+box('Chant tombé du comptoir',-1.89,.781,52.641,1.68,.087,.038,clinic_sheet,.006)
+box('Tiroir mince du registre',-1.90,.707,52.740,1.41,.108,.216,clinic_shell,.012)
+bar('Tirette du tiroir',(-2.13,.710,52.611),(-1.68,.710,52.611),.016,top_steel,7)
 for x in [-2.57,-1.19]:
- for z in [52.72,53.27]:bar('Pied métallique du comptoir',(x,.055,z),(x,.77,z),.043,fer)
+ for z in [52.72,53.27]:
+  bar('Pied métallique du comptoir',(x,.055,z),(x,.77,z),.043,clinic_sheet)
+  box('Semelle du comptoir',x,.074,z,.115,.041,.105,clinic_shell,.009)
 box('Planchette du registre de rue',-1.58,.899,52.99,.29,.035,.36,paper,.010)
 bar('Arrêt de la planchette',(-1.734,.919,52.83),(-1.426,.919,52.83),.016,steel,7)
 for j in range(6):
@@ -212,14 +270,48 @@ box('Galerie HELIX · fond en dalle béton',-11.95,1.85,14.4,.33,3.7,8.05,beton,
 box('Galerie HELIX · plafond du poste',-10.14,3.68,14.32,3.81,.23,7.94,fer,.048)
 for z in [10.38,18.22]:pillar(-8.37,z,3.61)
 lamp(-8.72,3.47,14.3,cold,'z')
-box('Terminal HELIX · corps sous capot',-8.43,.78,13.54,.79,1.39,.68,fer,.053)
-box('Terminal HELIX · écran dans sa feuillure',-8.38,1.35,13.905,.56,.303,.025,cold,.013)
-for j in range(6):
- box('Graphique du terminal',-8.57+j*.068,1.345,13.920,.037,.086+.071*(j%3),.015,plast,.003)
-box('Clavier protégé du terminal',-8.39,1.115,13.962,.48,.067,.211,steel,.017)
+# Keep the functional terminal at its canonical position, with a solid
+# enclosure and recessed face facing +z. It isn't a sign pasted onto a cube.
+frame=mat('HELIX · acier satiné bleui',(.128,.173,.190),.45,.63)
+panel=mat('HELIX · laque graphite du coffret',(.049,.064,.071),.65,.43)
+recess=mat('HELIX · façade sombre de l’écran',(.021,.055,.064),.51,.21)
+screen_ink=mat('HELIX · affichage turquoise',(.155,.558,.623),.48,.08,1.14)
+screen_standby=mat('HELIX · voyant ambre sous lentille',(.59,.236,.080),.44,0,1.35)
+screen_glass=mat('HELIX · verre optique satiné',(.102,.242,.28),.24,.14)
+screen_glass.surface_render_method='BLENDED'
+screen_glass.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.29
+box('Embase boulonnée sur le béton',-8.43,.037,13.54,.755,.073,.64,frame,.025)
+box('Fût arrière du terminal HELIX',-8.43,.636,13.47,.67,1.14,.525,panel,.061)
+box('Coiffe rabattue de l’écran',-8.43,1.341,13.565,.788,.481,.588,frame,.048)
+box('Lunette sombre de l’écran dans sa feuillure',-8.43,1.341,13.861,.676,.373,.046,panel,.018)
+box('Matrice noire de l’interface',-8.43,1.343,13.888,.606,.303,.019,recess,.012)
+# Abstract status display, deliberately not an extra waypoint or objective.
+for j,(xx,hh) in enumerate([(-8.66,.044),(-8.595,.089),(-8.530,.057),(-8.465,.139),(-8.400,.099),(-8.335,.160),(-8.27,.116),(-8.205,.139)]):
+ box('Canal affiché dans la matrice',xx,1.240+hh*.5,13.902,.022,hh,.003,screen_ink)
+for y in [1.226,1.470]:box('Ligne de référence de l’interface',-8.43,y,13.902,.496,.008,.003,screen_ink)
+box('Verre optique au-dessus de la matrice',-8.43,1.341,13.91,.612,.303,.009,screen_glass,.009)
+box('Capot à bords rabattus du clavier',-8.43,1.103,13.887,.63,.084,.307,frame,.024)
+box('Fond de clavier étanche',-8.43,1.151,13.929,.523,.020,.202,recess,.012)
+for row in range(3):
+ for col in range(10):
+  box('Touche en résine capuchonnée',-8.66+col*.045,1.169,13.851+row*.051,.036,.018,.036,panel,.004)
+box('Touche de validation',-8.194,1.170,13.955,.062,.025,.048,screen_standby,.005)
+for dz in [-.127,.075]:
+ for y in [.49,.75]:bar('Vis captive sur la trappe latérale',(-8.104,y,13.47+dz),(-8.077,y,13.47+dz),.016,frame,6)
+for y in [.46,.52,.58,.64,.70]:
+ box('Persienne d’évacuation thermique',-8.075,y,13.47,.021,.022,.265,frame,.004)
+box('Coffret de dérivation fixé en sous-face',-8.61,3.239,13.56,.31,.217,.43,panel,.016)
+tube('Raccord blindé de la tête du terminal',[(-8.61,3.18,13.55),(-8.61,1.82,13.55),(-8.61,1.59,13.49)],.026,panel,8)
+for y in [1.83,2.38,2.96]:bar('Bride sertie du raccord terminal',(-8.61,y-.031,13.55),(-8.61,y+.031,13.55),.042,frame,7)
+# Flush matte pads only over existing sidewalk; no raised obstacles at the threshold.
+for z in [11.54,14.01,17.19]:
+ box('Joint du trottoir le long de la galerie',-10.13,.0538,z,3.74,.005,.021,rubber)
 for z in [12.13,15.29]:
- box('Armoire électrique de la galerie',-11.54,.77,z,.65,1.49,.62,plast,.043)
- tube('Câble du terminal fixé en conduite',[(-11.54,1.44,z),(-11.54,3.27,z),(-8.54,3.27,z),(-8.46,3.27,13.47),(-8.46,1.37,13.47)],.041,rust)
+ box('Armoire électrique de la galerie',-11.54,.77,z,.65,1.49,.62,clinic_shell,.035)
+ box('Battant du tableau électrique',-11.196,.80,z,.051,1.29,.551,clinic_sheet,.019)
+ for j in range(6):box('Fente emboutie du battant',-11.165,1.203-j*.058,z,.012,.019,.372,recess)
+ bar('Poignée arrondie du battant',(-11.121,.74,z+.195),(-11.121,1.02,z+.195),.022,frame,8)
+ tube('Câble du terminal fixé en conduite',[(-11.54,1.44,z),(-11.54,3.27,z),(-8.54,3.27,z),(-8.46,3.27,13.47),(-8.46,1.56,13.47)],.041,frame)
 # World UVs and batches: compact deterministic equal-material buckets.
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get();buckets={}

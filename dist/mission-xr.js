@@ -1,5 +1,5 @@
 import {createXRStickMotion} from './xr-stick-motion.js';
-import {bindXRFrameBudget} from './xr-frame-budget.js';
+import {bindXRFrameBudget} from './xr-frame-budget.js?v=cadence-1';
 import {missionVRRequested,rememberMissionVR,mountMissionVRContinuation} from './mission-view-continuity.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {createXRShieldButton} from './xr-shield-button.js';

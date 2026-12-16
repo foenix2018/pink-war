@@ -18,6 +18,11 @@ def build_cour(S,y0,box,bar,mat,lamp,typeface):
     lit=mat('Cour / projecteur blanc',(.8,.87,1),.31,e=2.7)
     screen=mat('Cour / terminal cyan',(.105,.30,.39),.37,e=.55)
     glass=mat('Cour / vitrage fumé de guérite',(.067,.098,.108),.13,.19)
+    booth_glass=mat('Cour / guérite verre feuilleté',(.76,.87,.94),.14)
+    glass_bsdf=next(n for n in booth_glass.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+    glass_bsdf.inputs['Transmission Weight'].default_value=.92
+    glass_bsdf.inputs['IOR'].default_value=1.48
+    gasket=mat('Cour / joint EPDM guérite',(.031,.039,.043),.77)
     dull=mat('Cour / peintures de circulation',(.43,.39,.272),.57,bump=.009)
     def b(n,x,y,z,w,d,h,m,bevel=0):return box(n,x,y0+y,z,w,d,h,m,bevel)
     def rod(n,a,c,t,m):return bar(n,(a[0],y0+a[1],a[2]),(c[0],y0+c[1],c[2]),t,m)
@@ -68,7 +73,13 @@ def build_cour(S,y0,box,bar,mat,lamp,typeface):
     for y in (2.66,5.62):b('Guérite · paroi latérale',35.36,y,1.53,4.22,.19,2.80,paint,.029)
     b('Guérite · fond',37.40,4.14,1.53,.22,2.96,2.80,paint,.022)
     b('Guérite · soubassement de guichet',33.24,4.13,.58,.21,2.96,.89,paint,.029)
-    b('Guérite · fenêtre d’observation',33.24,4.13,1.71,.075,2.70,1.28,glass,.012)
+    b('PW_BoothGlass',33.24,4.13,1.71,.034,2.70,1.28,booth_glass)
+    for z in (1.095,2.326):
+        b('Guérite · joint horizontal',33.218,4.13,z,.031,2.65,.029,gasket)
+    for y in (2.788,5.472):
+        b('Guérite · joint vertical',33.218,y,1.711,.031,.027,1.22,gasket)
+    b('Guérite · appui plié avec goutte d’eau',33.132,4.13,1.043,.18,2.85,.044,steel,.008)
+    b('Guérite · retombée de l’appui',33.048,4.13,1.023,.024,2.81,.046,steel,.006)
     for z in (1.04,2.37):b('Guérite · traverse du vitrage',33.20,4.13,z,.16,2.84,.086,steel,.016)
     for y in (2.78,4.12,5.48):b('Guérite · cadre du vitrage',33.19,y,1.70,.16,.089,1.37,steel,.014)
     b('Guérite · toiture et bavette',35.31,4.13,2.85,4.55,3.24,.23,frame,.038)
@@ -78,6 +89,22 @@ def build_cour(S,y0,box,bar,mat,lamp,typeface):
     b('Guérite · terminal encastré',34.42,4.43,1.14,.17,.56,.47,frame,.031)
     b('Guérite · écran du terminal',34.321,4.43,1.16,.031,.45,.32,screen,.014)
     for y,z in [(3.14,.38),(3.68,.38),(4.37,.38),(4.92,.38)]:b('Guérite · casier de consignation',36.61,y,z,.73,.47,.48,frame,.035)
+    # Desktop equipment lies on the original work surface; conduit stays on
+    # the return wall and never crosses the opening used in gameplay.
+    b('Guérite · base de lampe',34.21,5.18,1.009,.28,.22,.036,frame,.008)
+    rod('Guérite · bras de lampe',(34.21,5.18,1.02),(34.30,5.18,1.52),.040,steel)
+    rod('Guérite · potence de lampe',(34.30,5.18,1.52),(34.01,5.18,1.60),.036,steel)
+    b('Guérite · lampe de travail',33.92,5.18,1.577,.25,.13,.060,frame,.013)
+    b('Guérite · optique de travail',33.92,5.18,1.544,.207,.092,.012,lit,.006)
+    b('Guérite · boîtier radio',34.04,3.98,1.075,.26,.25,.174,frame,.013)
+    b('Guérite · écran radio',33.896,3.98,1.097,.031,.15,.058,screen,.009)
+    for j in range(3):b('Guérite · touche radio',33.885,3.93+j*.048,1.042,.022,.023,.022,steel,.005)
+    b('Guérite · goulotte murale',34.20,5.508,1.79,.075,.074,1.44,frame,.012)
+    for z in (1.20,1.58,2.02,2.42):
+        b('Guérite · bride de goulotte',34.20,5.479,z,.12,.07,.040,steel,.007)
+    b('Guérite · coffret de répartition',34.20,5.469,1.20,.31,.16,.238,paint,.017)
+    rod('Guérite · raccord de lampe',(34.21,5.18,1.025),(34.20,5.38,1.025),.022,gasket)
+    rod('Guérite · retour de câble',(34.20,5.38,1.025),(34.20,5.45,1.18),.022,gasket)
     b('Guérite · caméra sous auvent',33.04,2.81,2.58,.38,.16,.151,frame,.025)
     b('Guérite · optique protégée',32.824,2.81,2.58,.075,.097,.097,glass,.018)
     lamp('Cour / lumière dans la guérite',(35.66,y0+4.05,2.58),(33.36,y0+4.14,1.25),62,(.59,.78,1),.55)
@@ -105,9 +132,10 @@ def build_cour(S,y0,box,bar,mat,lamp,typeface):
         for zz in (.39,1.24,2.08):panels.append(b('Porte · renfort',42.951,cy,zz,.07,1.78,.11,steel,.014))
         panels.append(b('Porte · prise encastrée',42.902,cy+.70,1.07,.08,.173,.07,rubber,.015))
         parent(door,panels)
-        b('Module · pupitre latéral',43.05,cy-1.66,1.27,.235,.42,.49,frame,.049)
-        b('Module · lecteur de contrôle',42.916,cy-1.66,1.39,.039,.316,.172,screen,.021)
-        indicator=b('Module · voyant de verrou',42.909,cy-1.66,1.12,.032,.176,.09,alert,.015)
+        reader_y=cy+math.copysign(1.66,cy)
+        b('Module · pupitre latéral',43.05,reader_y,1.27,.235,.42,.49,frame,.049)
+        b('Module · lecteur de contrôle',42.916,reader_y,1.39,.039,.316,.172,screen,.021)
+        indicator=b('PW_CellStatus_R-0'+str(idx),42.909,reader_y,1.12,.032,.176,.09,alert,.015)
         b('Module · banc fixé',48.9,cy+1.24,.50,2.17,.53,.147,steel,.042)
         b('Module · pied du banc',49.24,cy+1.24,.314,.35,.40,.37,frame,.021)
         b('Module · grille d’aération',46.26,cy-2.13,2.43,.93,.12,.43,frame,.042)
@@ -116,6 +144,11 @@ def build_cour(S,y0,box,bar,mat,lamp,typeface):
         b('Module · vitrine du projecteur',42.813,cy,2.95,.035,.23,.117,lit,.014)
         lamp('Cour / projecteur module '+str(idx),(42.79,y0+cy,2.88),(39.40,y0+cy*.51,.20),185,(.76,.86,1),.48)
         lamp('Cour / néon intérieur '+str(idx),(46.55,y0+cy,2.89),(44.24,y0+cy,.45),43,(.80,.84,1),.75)
+        # Both panels slide inwards. Verify the reader cabinet sits well
+        # beyond the entire lateral travel, not just the closed footprint.
+        read_clear=abs(reader_y-cy)-.42/2-1.99/2
+        assert read_clear>=.40,(idx,read_clear)
+        assert abs((cy-math.copysign(2.08,cy))-reader_y)>3.7
         doors.append((door,door.location.y,indicator))
     b('Cour · armoire électrique autonome',52.70,4.20,1.02,1.17,.97,1.74,frame,.059)
     b('Cour · panneau de l’armoire',52.056,4.20,1.03,.15,.86,1.58,paint,.038)

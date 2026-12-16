@@ -3,7 +3,7 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const dot=(x,z,a,b)=>x*a+z*b;
 const approach=(a,b,k)=>a+(b-a)*k;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const STOP=.13, GRAB=1.36;
+const STOP=.13, GRAB=1.65;
 const usable=b=>solidCollider(b)&&!b.walkableSurface&&!b.stairBody&&!b.slope
  &&b.shape!=='disc'&&!b.noPlayerCover&&Number.isFinite(b.hx)&&Number.isFinite(b.hz)&&b.height>=1.02;
 function faceClear(p,f,boxes,radius){
@@ -58,7 +58,7 @@ export function findFootprintCover(p,clear,looking,radius=.29){
 function makeButton(onPress,doc=globalThis.document){
  if(!doc?.body)return null;
  if(!doc.querySelector('link[data-pw-cover-css]')){
-  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./player-cover.css?v=1',import.meta.url).href;link.dataset.pwCoverCss='';doc.head.append(link);
+  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./player-cover.css?v=2',import.meta.url).href;link.dataset.pwCoverCss='';doc.head.append(link);
  }
  const b=doc.createElement('button');b.type='button';b.className='pw-player-cover';b.hidden=true;
  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16M8 4h3m-3 16h3M15.2 7.5h.02M11.5 18l1.5-4 3.5.2 1.7 3.8M12.8 13.8l1-3.5 4.2 1.7"/><circle cx="15.2" cy="7" r="1.7"/></svg>';
@@ -68,15 +68,25 @@ function makeButton(onPress,doc=globalThis.document){
 }
 export function createPlayerCover(doc=globalThis.document){
  let f=null,wanted=false,actorYaw=null,enabled=false,backTime=0,last=null,near=false,check=0,peek=0,steer=0,visual=0,lean=0;
- const button=makeButton(()=>{if(enabled)wanted=true;},doc);
+ const button=makeButton(()=>{if(enabled&&(near||f))wanted=true;},doc);
  const press=()=>{if(enabled)wanted=true;};
  const desktop=e=>{if(e.code!=='KeyG'||e.repeat||!enabled||e.target?.closest?.('input,textarea,select,dialog[open],[contenteditable]'))return;
   e.preventDefault();press();};
  doc?.addEventListener('keydown',desktop);
  function exit(){f=null;last=null;backTime=0;peek=0;steer=0;visual=0;lean=0;}
  function show(v){enabled=!!v;if(!enabled){wanted=false;exit();actorYaw=null;}
-  if(button){button.hidden=!enabled||!near&&!f;const label=f?'Quitter le couvert':'Se mettre à couvert';if(button.getAttribute('aria-label')!==label){
-   button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(!!f));button.title=label+' (G)';}}
+  if(button){
+   // Keep the control discoverable in 3P. It does not activate until a physical face is in reach.
+   const disabled=!near&&!f;
+   if(button.hidden===enabled)button.hidden=!enabled;
+   if(button.disabled!==disabled)button.disabled=disabled;
+   const label=f?'Quitter le couvert':'Se mettre à couvert';
+   if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+   const pressed=String(!!f);
+   if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+   const hint=button.disabled?'Approche-toi d’un mur':label+' (G)';
+   if(button.title!==hint)button.title=hint;
+  }
  }
  function step(p,boxes,{dt,x=0,z=0,yaw=0,allow=true,jump=false,aim=false,radius=.55,clear=null}){
   const pick=()=>findPlayerCover(p,boxes,yaw,radius)??(clear?findFootprintCover(p,clear,yaw,radius):null);

@@ -131,12 +131,41 @@ def flight(section,x,start,finish,up):
    z-=.94
 flight('Montee02',7.45,9,-15.95,True)
 flight('Descente02',-7.45,-20.05,-46.55,False)
+# Dress only the entry to the stair. The original clinched treads and
+# movement dimensions remain unchanged, so there is no clipping across the width.
+zone='Montee02'
+zinc=mat('HELIX · acier galvanisé des semelles',(.234,.266,.277),.58,.65)
+slate=mat('HELIX · acier patiné des longerons',(.080,.112,.127),.63,.53)
+for x in [6.16,8.74]:
+ box('Semelle du garde-corps au pied d’escalier',x,.031,8.866,.269,.060,.403,slate,.012)
+ for dx in [-.097,.097]:
+  for dz in [-.140,.140]:bar('Goujon de semelle avec tête acier',(x+dx,.055,8.866+dz),(x+dx,.079,8.866+dz),.021,zinc,6)
+ shifted=x+(-.055 if x<7 else .055)
+ box('Platine verticale repliée de pied de limon',x,.148,8.664,.261,.20,.16,zinc,.016)
+ tube('Fourreau d’arrivée sous le limon',[(shifted,.063,9.023),(shifted,.063,8.829),(shifted,.147,8.657),(shifted,.492,7.925)],.032,slate,8)
+ for y,z in [(.194,8.48),(.524,7.82),(.913,7.056), (1.30,6.31)]:
+  box('Gousset plat riveté du garde-corps',x,y,z,.135,.188,.095,slate,.012)
+  for dy in [-.055,.052]:bar('Rivet de gousset',(x-.06,y+dy,z),(x+.063,y+dy,z),.015,zinc,6)
 zone='PontTransit02'
+deck=mat('Transit · tôle galvanisée grenaillée',(.136,.172,.184),.62,.59)
+deck_edge=mat('Transit · acier carbone des traverses',(.074,.096,.106),.66,.57)
+deck_seal=mat('Transit · graphite des joints',(.025,.033,.039),.93)
+indicator=mat('Transit · diode de balisage opale',(.40,.64,.70),.50,0,1.08)
+panel=mat('Transit · écran graphite',(.028,.062,.071),.42,.19)
+ink=mat('Transit · affichage bleuté',(.151,.493,.553),.48,0,1.28)
+lens=mat('Transit · verre optique',(.204,.349,.385),.23,.12)
+lens.surface_render_method='BLENDED'
+lens.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value=.28
 # The deck is a structural truss with egress openings at the two stair landings.
-box('Tablier porteur nervuré',0,11.82,-18,17.50,.36,4.10,wrought,.025)
+box('Tablier porteur nervuré',0,11.82,-18,17.50,.344,4.10,wrought,.025)
 for i in range(23):
  x=-8.36+i*.76
- box('Dalle métallique de marche à joint affleurant',x,11.988,-18,.747,.03,4.03,treads,.008)
+ box('Dalle métallique de marche à joint affleurant',x,11.987,-18,.747,.026,4.03,deck,.006)
+ if i%2==0:
+  for z in [-19.75,-16.25]:
+   for dx in [-.27,.27]:
+    bar('Vis de platelage affleurante',(x+dx,11.994,z),(x+dx,12.004,z),.019,zinc,6)
+ if i in (0,22):box('Plaque de raccord en bout de tablier',x,12.001,-18,.087,.007,3.98,deck_edge,.003)
  box('Entretoise de pont',x,11.38,-18,.133,.244,4.16,wrought,.026)
 for z in [-20.05,-15.95]:
  for y in [10.47,11.56]:
@@ -149,6 +178,16 @@ for z in [-20.05,-15.95]:
   for i in range(10):
    x=a+(b-a)*i/9
    bar('Poteau de platine du pont',(x,12,z),(x,13.13,z),.041,wrought,8)
+   box('Selle soudée du poteau de rambarde',x,12.022,z,.136,.053,.133,deck_edge,.010)
+   if i%2==0:
+    for dx in [-.041,.041]:bar('Goujon de selle',(x+dx,12.043,z),(x+dx,12.061,z),.015,zinc,6)
+ for i in [1,4,7,10]:
+  x=-8.78+i*1.46
+  box('Gousset de liaison du treillis',x,11.525,z,.48,.29,.135,deck_edge,.012)
+  for dx in [-.146,.146]:
+   for y in [11.448,11.582]:
+    zz=z+(-.073 if z<-18 else .073)
+    bar('Tête de rivet du gousset',(x+dx,y,zz-.015),(x+dx,y,zz+.015),.018,zinc,6)
 for x in [-8.75,8.75]:rail(x,-20.05,12,-15.95,12,1 if x>0 else -1)
 for x,z,h in [(-7.45,5.2,7.20),(7.45,-10.3,9.05),(-7.45,-29.36,7.31),(-7.45,-39.25,2.96)]:
  # First pair are street columns, visually distinct from staircase underside.
@@ -165,9 +204,22 @@ for x in [-11.9,11.9]:
 for x in [-4.3,4.3]:
  for z in [-19.80,-16.2]:
   lamp(x,10.54,z,cold)
-box('Appareil de transit au centre du pont',0,12.41,-19.67,1.18,.79,.63,wrought,.073)
-box('Écran du pont sous parement',0,12.88,-19.337,.83,.31,.05,green,.018)
-bar('Conduit raccordé à la boîte',(0,12.26,-19.38),(0,12.26,-19.92),.078,rust,8)
+box('Console de passerelle · socle fixé au tablier',0,12.052,-19.67,1.19,.103,.621,deck_edge,.013)
+box('Console de passerelle · étai replié',0,12.412,-19.69,1.10,.691,.545,deck_edge,.032)
+box('Cadre inox de la console du pont',0,12.835,-19.64,1.19,.329,.557,deck,.032)
+box('Matrice encastrée de la console du pont',0,12.839,-19.355,.963,.240,.023,panel,.013)
+for j in range(8):
+ x=-.40+j*.109
+ box('Segment de l’état du réseau',x,12.816+(.025 if j%2 else 0),-19.340,.059,.089+.021*(j%3),.007,ink,.003)
+box('Verre satiné de la console du pont',0,12.837,-19.331,.952,.230,.010,lens,.006)
+tube('Raccord de la console dans la rive',[(0,12.37,-19.89),(0,12.17,-19.98),(0,11.92,-20.01)],.043,slate,8)
+zone='Descente02'
+# Subtle markers bolted to the outside of the stringer at deck and landings.
+for z,y in [(-20.36,11.82),(-28.19,8.04),(-36.79,4.08),(-45.92,.56)]:
+ for x,side in [(-8.75,-1),(-6.15,1)]:
+  box('Collier sur limon de descente',x,y-.046,z,.198,.130,.166,deck_edge,.014)
+  box('Balisage encastré au bout du palier',x,y+.065,z,.151,.093,.233,deck_edge,.019)
+  box('Verre opale du balisage latéral',x-side*.075,y+.070,z,.019,.042,.137,indicator,.006)
 zone='SasTransit02'
 # Plinth, rebates, ribs and an actual aperture to the vestibule.
 for x,w in [(-10.52,6.42),(5.47,16.56)]:
@@ -187,9 +239,27 @@ zone='TransitFond02'
 box('Panneau intérieur vers le prochain secteur',-5,1.99,-68.72,4.57,3.98,.38,wrought,.055)
 zone='SasTransit02'
 lamp(-5,3.97,-65.29,white)
-box('Console sur son piétement et fourreau',-5,.64,-58.59,.66,1.22,.58,wrought,.056)
-box('Écran rentrant de l’accès de transit',-5,1.15,-58.27,.48,.262,.074,cold,.019)
-bar('Câble principal au sol, protégé',(-5,.060,-58.7),(-5,.060,-60.7),.048,rust,8)
+# Sas: mount the reader directly on the left concrete pier, facing the
+# approaching player. No floor pedestal or cables remain across the opening.
+cx,front=-7.90,-60.59
+box('Platine du lecteur chevillée au massif',cx,1.235,-60.759,.665,.575,.087,deck_edge,.032)
+for x in [cx-.269,cx+.269]:
+ for y in [1.029,1.442]:bar('Vis captive sur la platine murale',(x,y,-60.718),(x,y,-60.688),.026,zinc,6)
+box('Boîtier du pupitre mural',cx,1.242,-60.662,.583,.419,.173,deck,.025)
+box('Matrice protégée du pupitre',cx,1.291,front,.489,.194,.026,panel,.010)
+for j in range(4):
+ box('État des verrous sur le pupitre',cx-.145+j*.096,1.282,front+.015,.061,.041,.007,ink,.004)
+box('Verre optique encastré du pupitre',cx,1.290,front+.023,.486,.186,.012,lens,.008)
+for dx in [-.201,-.072,.061,.192]:
+ box('Touche physique de la commande de sas',cx+dx,1.089,front+.015,.068,.041,.035,zinc,.006)
+# Cable enters above the reader and follows the facade into the side rail.
+tube('Montée de gaine vers le vantail',[(cx,1.443,-60.697),(cx,2.01,-60.711),(cx,3.54,-60.711),(-7.74,3.76,-60.708),(-6.87,3.76,-60.708),(-6.87,3.76,-60.93)],.041,zinc,8)
+for y in [1.87,2.57,3.32]:box('Collier de fixation sur le massif',cx,y,-60.744,.133,.079,.102,deck_edge,.009)
+box('Collier sur départ du rail',-6.859,3.76,-60.71,.133,.079,.102,deck_edge,.009)
+for z in [-61.77,-63.54,-65.94,-67.64]:
+ for x in [-6.83,-3.17]:box('Plinthe de protection dans le vestibule',x,.12,z,.086,.164,1.53,deck_edge,.009)
+for z in [-62.44,-64.15,-66.53,-68.11]:
+ box('Joint transversal du sas',-5,.0031,z,3.58,.004,.021,deck_seal)
 zone='TransitVantail02'
 box('Vantail mobile à doubles nervures',-5,1.89,-61.035,4.31,3.78,.24,wrought,.048)
 for i in range(7):

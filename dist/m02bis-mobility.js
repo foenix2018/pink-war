@@ -1,7 +1,7 @@
 import {m02bisReboundWalls} from './m02bis-structure.js';
 import {ARMOR_STAGES,suitCapabilities} from './armor-progression.js';
 import {JETPACK_RULES,SLIDE_RULES,tryJump,updateJetpack,canSlide,startSlide,endSlide,slideVelocity,tickSlideCooldown} from './locomotion.js';
-import {transitSurface} from './m02bis-transit.js?v=transit-1';
+import {transitSurface} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
 
 const RADIUS=.27;
 export const CROUCH_DROP=.55;

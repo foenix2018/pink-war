@@ -152,7 +152,7 @@ body.pw-unified-hud .pw-companion-toggle{display:none!important}
 }
 
 /* 3.82 - tactical bottom layout, aim centred on left joystick vertical axis. */
-body.pw-immersion-hud{--pw-stick-bottom:max(28px,calc(env(safe-area-inset-bottom) + 10px));--pw-stick-size:112px;--pw-control-centre:calc(var(--pw-stick-bottom) + var(--pw-stick-size) / 2);--pw-control-spacing:56px}
+body.pw-immersion-hud{--pw-stick-bottom:max(28px,calc(env(safe-area-inset-bottom) + 10px));--pw-stick-size:112px;--pw-control-centre:max(calc(var(--pw-stick-bottom) + var(--pw-stick-size) / 2),calc(env(safe-area-inset-bottom) + 84px));--pw-control-spacing:56px}
 body.pw-immersion-hud .pw-hud-mission,body.pw-immersion-hud .pw-hud-objective{display:none!important}
 body.pw-immersion-hud .pw-hud .pw-hud-melee-direct span,body.pw-immersion-hud .pw-hud .pw-hud-crouch-direct span{display:none!important}
 @media(pointer:coarse){
@@ -549,3 +549,21 @@ body.pw-unified-hud :is(#m01-pause,#m02-pause){
 /* Sous-menu du compagnon : choix des armes et NP cumulés seulement. */
 .pw-hud-gear-np{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 10px;padding:7px 10px;border-radius:10px;background:#0a182455;border:1px solid #ffffff1c;font-size:11px;font-weight:650;letter-spacing:.08em;color:#bbcadb}
 .pw-hud-gear-np b{font-size:15px;letter-spacing:.02em;color:var(--pw-accent)}
+
+/* Dedicated stance action: the touch menu or a fine primary pointer cannot hide it. */
+body.pw-immersion-hud .pw-hud>.pw-hud-crouch-direct:not([hidden]){
+ position:fixed;display:grid;place-items:center;box-sizing:border-box;margin:0;padding:0;
+ left:50%!important;right:auto!important;top:auto!important;
+ bottom:calc(var(--pw-control-centre) - var(--pw-control-spacing) - 24px)!important;
+ width:48px!important;height:48px!important;min-width:48px;min-height:48px;
+ transform:translateX(-50%)!important;z-index:27;pointer-events:auto;
+ border-radius:50%;border:1px solid #e8f5fbb5!important;
+ background:linear-gradient(145deg,#dae9f531,#14233671),#15263acd!important;
+ color:#f4faff;text-shadow:none;
+}
+body.pw-immersion-hud .pw-hud>.pw-hud-crouch-direct[aria-pressed=true]{
+ color:var(--pw-accent);background:#294254ec!important;border-color:var(--pw-accent)!important;
+ box-shadow:inset 0 0 0 1px var(--pw-accent),0 0 14px #b8dbf160;
+}
+body.pw-immersion-hud .pw-hud>.pw-hud-crouch-direct svg{width:26px!important;height:26px!important}
+body:is(.in-xr,.xr-mode,.stereo-mode) .pw-hud>.pw-hud-crouch-direct{display:none!important}

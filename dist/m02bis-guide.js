@@ -1,6 +1,6 @@
 import {arrowGuidance} from './objective-arrow.js';
-import {BATTERY,RADIO,CRANK,STREET_CLINIC,STREET_TERMINAL,canOccupy} from './m02bis-world.js?v=usages-1';
-import {TRANSIT_CONSOLE,transitSurface} from './m02bis-transit.js?v=transit-1';
+import {BATTERY,RADIO,CRANK,STREET_CLINIC,STREET_TERMINAL,canOccupy} from './m02bis-world.js?v=usages-1-sas-lateral-1';
+import {TRANSIT_CONSOLE,transitSurface} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
 import {TOWER_BADGE,VAULT_READER,VAULT_MODULE} from './m02bis-tower.js?v=usages-1';
 import {DOCK_CONTROL} from './m02bis-dock.js?v=usages-1';
 
@@ -23,7 +23,7 @@ const endpoints={
  right:target('Pied de l’escalier droit',7.45,9.12,.31),
  bridge:target('Terminal de la passerelle',0,-17.98,.65,{mode:'upper',action:true}),
  left:target('Descente par l’escalier gauche',-7.45,-46.71,.26,{mode:'upper'}),
- transitConsole:action('Console du sas',TRANSIT_CONSOLE,.70,-5,-56.92),
+ transitConsole:action('Pupitre à gauche du sas',TRANSIT_CONSOLE,.70,TRANSIT_CONSOLE.x,TRANSIT_CONSOLE.z),
  transitGate:target('Entrée du sas du Transit',-5,-60.28,.35),
  parvis:target('Parvis, au-delà du sas',-5,-76.02,.52),
  badge:action('Badge du poste de contrôle',TOWER_BADGE,.65),

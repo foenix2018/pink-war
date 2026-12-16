@@ -1,11 +1,11 @@
 import {createContactShadows} from './contact-shadows.js';
 import {getShadowMode,shadowsEnabled} from './shadow-options.js';
 import {SHADOW_REACH} from './shadow-reach-policy.js';
-import {MARKET_PROPS,STREET_PROPS} from './m02bis-world.js?v=usages-1';
+import {MARKET_PROPS,STREET_PROPS} from './m02bis-world.js?v=usages-1-sas-lateral-1';
 import {M02_SERVICE_FURNITURE} from './m02bis-service-furniture.js?v=usages-1';
 import {m02bisReboundWalls} from './m02bis-structure.js';
 import {towerBlocks} from './m02bis-tower.js?v=usages-1';
-import {TRANSIT_BLOCKS,transitSurface} from './m02bis-transit.js?v=transit-1';
+import {TRANSIT_BLOCKS,transitSurface} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
 
 const box=(x,z,hx,hz,height,kind='cover')=>({x,z,hx,hz,height,kind});
 const feet=(xs,zs,hx=.15,hz=hx)=>xs.flatMap(x=>zs.map(z=>box(x,z,hx,hz,.22)));
@@ -19,7 +19,8 @@ const arrival=[
  box(32,81.59,1.68,.65,.97),...feet([30.48,33.52],[81.12,82.08],.06,.07),M02_SERVICE_FURNITURE.radio
 ];
 const lampPosts=[71.4,53,36.8,20.8,5.4,-12.1,-28.3].flatMap(z=>[-9.41,9.41].map(x=>box(x,z,.13,.13,4.8)));
-const transit=TRANSIT_BLOCKS.map((part,i)=>({...part,height:[7.2,9.05,7.31,2.96,1.22,1.94,1.94][i]}));
+// The wall-mounted reader is not a standing floor fixture.
+const transit=TRANSIT_BLOCKS.map((part,i)=>({...part,height:[7.2,9.05,7.31,2.96,0,1.94,1.94][i]})).filter(b=>b.height>0);
 const late=towerBlocks(true,true,true);
 const tower=late.filter(b=>b.kind!=='door'&&Math.abs(b.x)<=14);
 const vault=late.filter(b=>b.x< -14);

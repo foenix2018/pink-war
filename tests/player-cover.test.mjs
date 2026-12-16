@@ -47,3 +47,59 @@ test('cover is passed through ordinary physics without a teleport and keeps low 
  assert.equal(g.player.crouched,true);assert.equal(g.movement.sprint,false);assert.equal(g.player.tpsCoverYaw,2);
  g.step(.016,{x:-1});assert.equal(g.player.tpsCoverYaw,null);
 });
+
+test('3P cover button is always discoverable, only actionable near a wall, and hidden outside 3P',()=>{
+ const nodes=[];
+ const element=()=>({attributes:{},dataset:{},listeners:{},hidden:false,
+  setAttribute(n,v){this.attributes[n]=v},getAttribute(n){return this.attributes[n]},
+  addEventListener(n,f){this.listeners[n]=f},remove(){}});
+ const doc={head:{append(){}},body:{append(b){nodes.push(b)}},createElement:element,querySelector(){return null},addEventListener(){}};
+ const p={...fixture(),z:4},cover=createPlayerCover(doc),b=nodes[0];
+ assert.equal(b.hidden,true);
+ for(let i=0;i<14;i++)cover.step(p,[wall],options);
+ assert.equal(b.hidden,false);assert.equal(b.disabled,true);
+ assert.match(b.title,/Approche-toi/);
+ b.listeners.pointerdown({preventDefault(){},stopPropagation(){}});
+ assert.equal(cover.step(p,[wall],options),null);
+ p.z=1.75;
+ for(let i=0;i<14;i++)cover.step(p,[wall],options);
+ assert.equal(b.disabled,false);
+ b.listeners.pointerdown({preventDefault(){},stopPropagation(){}});
+ assert.ok(cover.step(p,[wall],options));
+ assert.equal(b.getAttribute('aria-pressed'),'true');
+ b.listeners.pointerdown({preventDefault(){},stopPropagation(){}});
+ assert.equal(cover.step(p,[wall],options),null);
+ assert.equal(b.getAttribute('aria-pressed'),'false');
+ cover.step(p,[wall],{...options,allow:false});assert.equal(b.hidden,true);
+});
+
+const campaignWalls=[
+ [4,'m04bis',[-21,60.25,0],[-21,62]],
+ [7,'m07',[24.90065040694402,-71.22114982559542,2.858],[22.65065040694402,-71.22114982559542]],
+ [8,'m08',[-71.5,68.2,0],[-71.5,70]],
+ [17,'m17',[-176,78.45,11.76826412677765],[-176,81.2]],
+ [20,'m20',[-151.5,15.15,12],[-151.5,17]]
+];
+for(const [chapter,module,point,wallCenter] of campaignWalls)test('chapter '+chapter+' authored cover supports attach and backward release',async()=>{
+ const {buildCollisions}=await import('../dist/'+module+'-layout.js');
+ const boxes=buildCollisions(), [x,z,elevation]=point, p={x,z,elevation,grounded:true,hp:100};
+ const face=findPlayerCover(p,boxes,0);
+ assert.ok(face);assert.deepEqual([face.box.x,face.box.z],wallCenter);
+ const cover=createPlayerCover(null);
+ cover.step(p,boxes,options);cover.press();assert.ok(cover.step(p,boxes,options));
+ assert.equal(cover.active,true);
+ for(let i=0;i<8;i++)cover.step(p,boxes,{...options,z:1});
+ assert.equal(cover.active,false);
+});
+
+test('chapter 1 opening uses its actual Caserne footprint without an active battle',async()=>{
+ const {canOccupy}=await import('../dist/m01bis-world.js');
+ const clear=(x,z,r)=>canOccupy(x,z,r);
+ const p={x:-8,z:4.75,elevation:0,grounded:true,hp:100};
+ assert.equal(clear(p.x,p.z,.29),true);
+ assert.ok(findFootprintCover(p,clear,0,.29));
+ const cover=createPlayerCover(null), input={...options,radius:.29,clear};
+ cover.step(p,[],input);cover.press();assert.ok(cover.step(p,[],input));
+ for(let i=0;i<8;i++)cover.step(p,[],{...input,z:1});
+ assert.equal(cover.active,false);
+});

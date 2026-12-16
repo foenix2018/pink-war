@@ -14,7 +14,12 @@ clinic = bpy.data.collections['03.02 Annexe médicale']
 clinic_nodes = set(clinic.objects)
 factory_only='--factory-only' in sys.argv
 root = bpy.data.objects.get('Ambulance d’Inès · Tevy CC0 LOD1')
-assert factory_only or (root and root.parent is None), 'Generate the opening blend without --rail'
+court_only='--court-only' in sys.argv
+a3_only='--a3-only' in sys.argv
+power_only='--power-only' in sys.argv
+inter_only='--inter-only' in sys.argv
+freight_only='--freight-only' in sys.argv
+assert freight_only or inter_only or power_only or a3_only or court_only or factory_only or '--logistics-only' in sys.argv or (root and root.parent is None), 'Generate the opening blend without --rail'
 car_nodes = {root, *root.children_recursive} if root else set()
 lights = []
 logistics_only='--logistics-only' in sys.argv
@@ -55,7 +60,7 @@ def export(name, nodes):
         'Relais · poteau','Relais · pilier','Barrage · butée','Barrage · socle',
         'Poste · mur','Transformateur · cuve','Usine · mur','Usine · poteau','Usine · voile extérieur','Usine · façade basse',
         'Halle · allège béton','Cabine · paroi latérale','Cabine · mur arrière',
-        'Cabine · soubassement','Portique · socle','Treuil · massif','Treuil · bâti')
+        'Cabine · soubassement','Portique · socle','Treuil · massif','Treuil · bâti','Abords · cabinet sur socle','Abords · chariot sur cadre','Abords · casier de stockage','Abords · borne de protection')
     dynamic_prefixes = ('Coffret de réarmement · levier','Kit médical · valise rose',
                          'Kit médical · poignée','Kit médical · loquet','Vérin ·','Cellule ·')
     triangles = 0
@@ -96,12 +101,22 @@ def export(name, nodes):
         group=o.parent.name if o.parent else ''
         node_id=('PW_Door_'+group[:4]+'_'+o.name) if 'Porte coulissante' in group else (
             'PW_Bras_'+group.split()[-1]+'_'+o.name if group.startswith('Barrage · pivot') else None)
+        if o.name.startswith(('PW_CellStatus_','PW_BoothGlass','PW_RelayGlass')):
+            node_id=o.name
         if not node_id and o.parent:
             for prefix,kind in [('Train sanitaire 7','Train'),('Arrimage · rampe sur','Rampe'),
                 ('Remorque du barrage','Remorque'),('Bretelle nord · tronçon basculant','Bretelle')]:
                 if group.startswith(prefix):
                     node_id='PW_'+kind+'_'+'_'.join(m.name if m else 'none' for m in mesh.materials)
                     break
+        if name == 'gare':
+            if o.name=='Gare · dalle de fret au niveau de la voie basse':node_id='PW_GareDalleFret'
+            if o.name=='Gare · voie routière de raccordement':node_id='PW_GareVoieAcces'
+            if o.name.startswith('PW_RailCabGlass'):node_id=o.name
+        if name == 'echangeur':
+            if o.name=='Horizon · sol continu sous les volumes':node_id='PW_InterTerrainHorizon'
+            if o.name=='PW_WinchCable':node_id=o.name
+            if o.name=='Échangeur · sol porteur du vallon':node_id='PW_InterTerrainVallon'
         if name == 'usine':
             if o.name.startswith('PW_FactoryArm_'):
                 node_id = o.name
@@ -150,13 +165,19 @@ def export(name, nodes):
     path=out/(name+'.glb')
     bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_animations=False,
                              export_cameras=False, export_lights=False)
-    assert path.is_file() and triangles>0 and (colliders or relay_only or terminal_only)
+    assert path.is_file() and triangles>0 and (colliders or relay_only or terminal_only or inter_only or freight_only)
     manifest['bundles'][name]={'meshes':len(batched),'triangles':triangles,'bytes':path.stat().st_size,
                                'colliders':colliders}
 
 # Freeze original selection before creating any runtime meshes.
 street = [o for o in scene.objects if avenue(o)]
-if terminal_only:
+if inter_only:
+    export('echangeur',set(bpy.data.collections['03.09 Échangeur effondré'].objects))
+    manifest['lights']=lights
+    (out/'echangeur.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+    sys.exit(0)
+
+if terminal_only or freight_only:
     gare=bpy.data.collections['03.10 Gare de fret et train sanitaire']
     # Le quai longitudinal est haut de 96 cm : liaison douce pour parvenir au registre à pied.
     points=[(x,y,z+d) for d in (-.11,0) for x,y,z in
@@ -167,7 +188,7 @@ if terminal_only:
     rampmesh.materials.append(slab.data.materials[0])
     access=bpy.data.objects.new('Accès voyageurs · plan incliné du quai central',rampmesh);gare.objects.link(access)
     bpy.context.view_layer.update()
-    export('echangeur',set(bpy.data.collections['03.09 Échangeur effondré'].objects))
+    if not freight_only:export('echangeur',set(bpy.data.collections['03.09 Échangeur effondré'].objects))
     export('gare',set(gare.objects))
     manifest['lights']=lights
     manifest['landmarks']={key:game_co(scene[anchor]) for key,anchor in {
@@ -179,6 +200,24 @@ if terminal_only:
 if factory_only:
     export('usine',set(bpy.data.collections['03.08 Usine de reconditionnement'].objects))
     (out/'usine.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+    sys.exit(0)
+
+if court_only:
+    export('cour',set(bpy.data.collections['03.05 Cour de rétention'].objects))
+    manifest['lights']=lights
+    (out/'cour.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+    sys.exit(0)
+
+if power_only:
+    export('poste',set(bpy.data.collections['03.07 Poste électrique'].objects))
+    manifest['lights']=lights
+    (out/'poste.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
+    sys.exit(0)
+
+if a3_only:
+    export('relais',set(bpy.data.collections['03.06 Relais A3 et barrage'].objects))
+    manifest['lights']=lights
+    (out/'a3.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
     sys.exit(0)
 
 if relay_only:

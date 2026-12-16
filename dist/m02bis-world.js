@@ -1,7 +1,7 @@
 import {M02_PURPOSE_LAYOUT} from './m02bis-purpose-layout.js?v=usages-1';
 import {serviceFurnitureAt} from './m02bis-service-furniture.js?v=usages-1';
 import {towerGround} from './m02bis-tower.js?v=usages-1';
-import {transitGround,transitStep} from './m02bis-transit.js?v=transit-1';
+import {transitGround,transitStep} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
 export const START=Object.freeze({x:43,z:92,yaw:Math.PI*.5,pitch:0});
 export const REGISTER=Object.freeze({x:22,z:84.06,radius:1.04});
 export const BATTERY=Object.freeze({x:31,z:87.4,radius:.91});

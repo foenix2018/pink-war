@@ -32,11 +32,11 @@ test('partitioning is a visual-only change, keeps every transform and never disp
 });
 test('idle views avoid tracing walls for an imaginary shot; a charged weapon still resolves on release',()=>{
  for(const page of ['ligne9',...[3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20].map(n=>'niveau'+n)]){
-  const code=source(page+'.js');assert.match(code,/firing\|\|game\.charge>0\)\s*\{/);
+  const code=source(page+'.js');assert.match(code,/firing\|\|game\.charge>0\)\)?\s*\{/);
   assert.doesNotMatch(code,/^ const aim=aimRay\(\);$/m);
  }
  assert.match(source('planque.js'),/art\.suspendExterior\(compactArmor\|\|panoramicOnly\)/);
- assert.match(source('scene.js'),/if\(rangeActive\)rangeArt\.update\(sim\)/);
+ assert.match(source('scene.js'),/if\(rangeActive(?:&&!labActive)?\)rangeArt\.update\(sim\)/);
 });
 
 test('compact startup skips the duplicate whole-world portal warmup without removing the pooled portal meshes',()=>{

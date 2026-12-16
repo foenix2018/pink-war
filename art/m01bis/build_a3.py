@@ -169,14 +169,32 @@ for dx in [-.90,.90]:
 box('Tiroir · verrou et guides',x+.49,5.57,z+.29,.61,.163,.53,dark,.028)
 for j in range(4):
  box('Transmission · carnet annoté',x+.42+j*.16,5.815+j*.005,z+.08,.28,.013,.21,bare,.006)
-box('Transmission · pupitre radio refroidi',x-.61,5.99,z,.63,.36,.45,iron,.048)
-for j in range(6):
- box('Radio · fente de convection',x-.83+j*.085,6.121,z+.229,.038,.023,.013,black,.003)
-for dx in [-.80,-.59,-.41]:
- bar('Radio · bouton sur collerette',(x+dx,5.986,z+.224),(x+dx,5.986,z+.270),.052,oxide,10)
-box('Radio · verre du vumètre en retrait',x-.61,6.069,z+.226,.38,.074,.025,glass,.009)
+radio_enamel=mat('A3 · émail graphite',(.075,.106,.114),.50,.19)
+radio_alloy=mat('A3 · aluminium satiné',(.34,.37,.38),.33,.79)
+radio_screen=mat('A3 · écran verre fumé',(.018,.056,.063),.24,.15,.25)
+radio_cyan=mat('A3 · électroluminescence froide',(.22,.68,.76),.44,0,1.08)
+cx=x-.61
+box('A3 · châssis radio en deux flasques',cx,5.992,z,.686,.340,.464,radio_enamel,.030)
+box('A3 · face d’instrument usinée',cx,5.989,z+.234,.638,.302,.028,radio_alloy,.012)
+box('A3 · joint de l’optique',cx,6.042,z+.251,.488,.134,.010,black,.007)
+box('A3 · optique fumée',cx,6.044,z+.258,.462,.113,.008,radio_screen,.006)
+for u,h in enumerate([.010,.018,.022,.015,.029,.041,.066,.029,.019,.016,.023,.011,.029,.018,.011,.024]):
+ box('A3 · tracé de la porteuse',cx-.190+u*.0255,6.013+h/2,z+.263,.011,h,.002,radio_cyan if u in range(3,10) else glass)
 for i in range(7):
- box('Radio · graduation derrière la vitre',x-.76+i*.047,6.063,z+.240,.009,.035,.005,cold,.001)
+ box('A3 · ouïe profonde du dissipateur',cx-.24+i*.08,6.167,z-.019,.038,.009,.239,black,.004)
+ box('A3 · lèvre de refroidissement',cx-.24+i*.08,6.169,z-.143,.039,.017,.021,radio_alloy,.004)
+for a in (-1,1):
+ for y in (5.874,6.103):
+  bar('A3 · tête de vis hexagonale',(cx+a*.279,y,z+.249),(cx+a*.279,y,z+.254),.013,black,6)
+ for zz in [-.146,.146]:
+  box('A3 · patin antichoc',cx+a*.276,5.825,z+zz,.12,.028,.075,black,.010)
+for a in (.119,.209):
+ bar('A3 · embase d’encodeur',(cx+a,5.924,z+.25),(cx+a,5.924,z+.266),.038,black,12)
+ bar('A3 · molette en alliage',(cx+a,5.924,z+.266),(cx+a,5.924,z+.291),.029,radio_alloy,14)
+ box('A3 · trait de position',cx+a,5.939,z+.294,.004,.014,.003,black)
+for i in range(5):
+ box('A3 · touche en retrait',cx-.235+i*.051,5.925,z+.258,.032,.024,.014,radio_enamel,.004)
+box('A3 · repère de voie',cx-.221,6.103,z+.264,.065,.012,.003,radio_cyan,.002)
 rail('Radio · conduite branchée sur l’antenne',[(x-.92,5.99,z-.23),(x-1.11,5.76,z-.24),(x-1.33,5.2,z-.66),(x-1.54,4.90,z-.85)],.031,black)
 # Dispatch headphones hang on a folded hook at the side of the set.
 cx,cy,cz=116.30,6.19,-98.27

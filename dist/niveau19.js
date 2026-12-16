@@ -1,5 +1,5 @@
 import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
-import {createPlayerCover} from './player-cover.js?v=aim-2';
+import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
 import {m19HudGuide} from './m19bis-hud-guide.js';
@@ -8,15 +8,15 @@ import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.j
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {showMissionFailure} from './mission-failure.js';
-import {mountCombatHud} from './combat-hud.js';
-import {createCampaignReplayCompanions} from './campaign-replay-companions.js?v=replay-pair-1';
+import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
+import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
 import {readM19Checkpoint,saveM19Checkpoint} from './m19-checkpoint-index.js';
 import {addHideoutDebrief,clearHideoutDebrief} from './hideout-links.js';
 import {playWorldControl,preloadWorldControls} from './world-controls-audio.js';
 import {createMissionLoading} from './mission-loading.js';
 import {readMissionQuality,compactAutoCanvas} from './mission-quality.js';
 import {creatorMode} from './creator-mode.js';
-import {createPauseMenu} from './fracture-menu.js';
+import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {readPreferredView,savePreferredView} from './view-options.js';
 import {installPinkWarsSoldier} from './level2-player.js';
@@ -121,7 +121,7 @@ async function boot(){
   const target=sentry.findHit(from,to,near);return target?{...target,hall:true}:null;
  };
  game.onCampaignPropImpact=target=>target.hall?sentry.impact(target,game):combat.impact(target,game);
- const fx=createCampaignCombatEffects(T,scene,characterId,{low:p.phone||p.artQuality==='low'}),companion=createCampaignReplayCompanions(T,scene,characterId);
+ const fx=createCampaignCombatEffects(T,scene,characterId,{low:p.phone||p.artQuality==='low'}),companion=createCampaignPlayerCompanion(T,scene,characterId);
  scene.add(camera);
  let rig=null,gloveMaterials=null,view=readPreferredView(),gun=null,audio=null,ventAudio=null,ascentAudio=null,enemyFoley=null,lastShot=-99,notice='',noticeUntil=0,mouseFire=false,mouseAim=false,pending=false;
  let viewReady=null,loadRig=null;
@@ -176,7 +176,7 @@ async function boot(){
  function chooseView(next){if(xr.active)return false;view=next;savePreferredView(view);updateCamera();return true;}
  const pause=createPauseMenu({title:'19 — Débrancher un dieu',canOpen:()=>ready&&!finished,
   view:{getView:()=>xr.active?'fps':view,onSelect:chooseView,canChange:next=>!xr.active&&(next==='fps'||!!rig)},
-  onPause:()=>setPaused(true),onResume:()=>setPaused(false),onVR:async()=>{
+  onPause:()=>setPaused(true),onResume:()=>setPaused(false),onCheckpoint:()=>{playerCover.show(false);setPaused(false);begin(true);},onVR:async()=>{
    arm();if(!rig){void loadRig();throw Error('Équipement VR en préparation. Réessayez dans un instant.');}return xr.enter();
   },onHome:()=>location.assign('./index.html?screen=chapters')});
  pause.setVisible(false);
@@ -452,7 +452,7 @@ async function boot(){
     }
    }
    fx.update(game,dt,camera);destruction?.update(dt);
-   companion.update(dt,{game,camera,active:true,showReplay:true,assistance:engaged,torchEnabled:false,tracked:xr.active,reloadGun:view==='third'?rig?.model.gun:gun,audioContext:audio,sound:audioEnabled});
+   companion.update(dt,{game,camera,active:true,escort:true,assistance:engaged,torchEnabled:false,tracked:xr.active,reloadGun:view==='third'?rig?.model.gun:gun,audioContext:audio,sound:audioEnabled});
    armor.update(game,dt);
    jumpPressed=crouch=false;updateCamera();
   }

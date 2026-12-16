@@ -7,9 +7,13 @@ import {shadowReachWeight} from '../dist/shadow-reach-policy.js';
 
 test('all eight sectors contribute real fixture footprints, including clinic wheels and radio feet',()=>{
  assert.equal(Object.keys(M02_GROUNDING_SECTORS).length,8);
- for(const boxes of Object.values(M02_GROUNDING_SECTORS)){
-  assert.ok(boxes.length>=7);
-  assert.ok(boxes.map(b=>m02FixtureShadow(b)).filter(Boolean).length>=3);
+ for(const [sector,boxes] of Object.entries(M02_GROUNDING_SECTORS)){
+  assert.ok(boxes.length>=(sector==='transit'?6:7),sector);
+  const shadows=boxes.map(b=>m02FixtureShadow(b)).filter(Boolean);
+  if(sector==='transit'){
+   assert.deepEqual(shadows.map(b=>[b.x,b.z]),[[9.63,-54.1],[-10.28,-50.75]]);
+   assert.ok(!boxes.some(b=>b.z===-58.59||b.z===-60.66),'aucune ombre de socle pour le pupitre mural');
+  }else assert.ok(shadows.length>=3,sector);
  }
  assert.equal(M02_GROUNDING_SECTORS.arrival.filter(b=>b.height===.22).length,24);
  assert.equal(M02_GROUNDING_SECTORS.radio.filter(b=>b.height===.22).length,8);

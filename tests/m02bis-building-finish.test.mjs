@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {attachM02BuildingFinish,BUILDING_SECTIONS} from '../dist/m02bis-building-finish.js';
 
@@ -28,7 +29,7 @@ test('the eight shells cover each authored subsection and stay within the polygo
  assert.ok(total>17500&&total<25200,total);
 });
 
-test('shell architecture has physical overhead detail and attached walls, but leaves movement corridors free',()=>{
+test('shell architecture has physical overhead detail and attached walls, but leaves movement corridors free',async()=>{
  const routes={
   arrival:[[34.5,1.66,92],[-1,0,0],21.5],
   radio:[[34,1.66,89.30],[0,0,-1],6.82],
@@ -54,8 +55,16 @@ test('shell architecture has physical overhead detail and attached walls, but le
   dock:[[25.9,1.73,-91.82],9.74]
  };
  for(const [id,[p,limit]] of Object.entries(ceilings)){
-  const {root}=built(id);
-  assert.ok(ray(root,p,[0,1,0],limit-p[1]).length,id);
+  const {root,area}=built(id);
+  if(id==='street'){
+   const {GLTFLoader}=await import('../dist/vendor/addons/loaders/GLTFLoader.js');
+   const {MeshoptDecoder}=await import('../dist/vendor/addons/libs/meshopt_decoder.module.js');
+   const b=readFileSync(new URL('../dist/assets/m02bis/rue-et-poste-de-soins.glb',import.meta.url));
+   const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+      .parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+   area.add(scene);area.updateMatrixWorld(true);
+  }
+  assert.ok(ray(id==='street'?area:root,p,[0,1,0],limit-p[1]).length,id);
  }
  const {root:dock}=built('dock');
  assert.equal(ray(dock,[46.46,2.2,-90.04],[1,0,0],13).length,0,'tunnel');

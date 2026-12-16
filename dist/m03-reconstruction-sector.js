@@ -1,3 +1,14 @@
+import {finishM03NorthPortal,portalSideProps} from './m03-north-portal.js?v=2';
+import {applyM03AuditSurfaces,auditSurfaceFiles} from './m03-audit-surfaces.js?v=1';
+import {applyM03FreightSurfaces,freightSurfaceFiles} from './m03-freight-surfaces.js?v=1';
+import {RLH_RUNWAY_ALBEDO,configureRunwayTexture} from './m01-rlh-runway.js';
+import {applyM03InterSurfaces,interSurfaceFile,westPadFile} from './m03-inter-surfaces.js?v=2';
+import {applyM03FactorySurfaces,factorySurfaceFile} from './m03-factory-surfaces.js?v=1';
+import {applyM03PowerSurfaces,powerSurfaceFile} from './m03-power-surfaces.js?v=1';
+import {applyM03A3Road,a3RoadFile} from './m03-a3-road.js?v=1';
+import * as T from './vendor/three.module.min.js';
+import {createWorldRadiance} from './world-material-response.js';
+import {applyM03CourtSurfaces,courtSurfaceFiles} from './m03-court-surfaces.js?v=3';
 import {orderRackObstacles} from './m03-order-props.js';
 import {TextureLoader,RepeatWrapping,LinearMipmapLinearFilter,LinearFilter} from './vendor/three.module.min.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
@@ -38,6 +49,7 @@ export function sectorTraversal(){
 export function sectorObstacles(meta){
   const barrier=(x,z,hx,hz)=>({x,z,hx,hz,y:0,height:4,kind:'Limite du lot de test'});
   return [...Object.values(meta.bundles).flatMap(b=>b.colliders),
+    ...(meta.northPortal?portalSideProps:[]),
     ...(meta.bundles.usine?orderRackObstacles():[]),
     barrier(-53,-103,.2,124),barrier(56,-103,.2,124),barrier(1,19,56,.2),barrier(1,-226,56,.2),
     {kind:'rive du palier A3',x:8.86,z:-82.36,hx:.049,hz:2.47,y:3.40,height:1.04},
@@ -45,9 +57,9 @@ export function sectorObstacles(meta){
 }
 const modelFiles=[
   ['avenue','avenue.glb'],['annexe','annexe.glb'],['ambulance','ambulance.glb'],
-  ['atelier','atelier.glb'],['depot','depot.glb'],['cour','cour.glb'],
-  ['relais','relais.glb'],['poste','poste.glb'],['usine','usine.glb?v=motion-1'],
-  ['echangeur','echangeur.glb'],['gare','gare.glb'],['perimetre','perimetre.glb?v=soutenement-1',true]
+  ['atelier','atelier.glb?v=panneaux-2'],['depot','depot.glb'],['cour','cour.glb?v=modules-1-guerite-1'],
+  ['relais','relais.glb?v=poste-2'],['poste','poste.glb?v=hd-2'],['usine','usine.glb?v=fitout-1'],
+  ['echangeur','echangeur.glb?v=abords-1'],['gare','gare.glb?v=hd-1'],['perimetre','perimetre.glb?v=nord-3',true]
 ];
 
 // Two network slots, exactly one glTF decode at a time. Include the last
@@ -88,8 +100,8 @@ export async function loadSectorModels(loader,fetchFile=globalThis.fetch,{warn=c
 export function seatM03SurfaceLayers({avenue,echangeur,gare}){
   let seated=0;
   for(const [root,name,dy] of [
-    [echangeur,'Tuilage_echangeur059',-.045], // overlapping concrete terrain rectangles
-    [gare,'Tuilage_gare014',-.028],         // asphalt under the approach/continuation
+    [echangeur,echangeur?.getObjectByName('PW_InterTerrainHorizon')?'PW_InterTerrainHorizon':'Tuilage_echangeur059',-.045], // overlapping concrete terrain rectangles
+    [gare,gare?.getObjectByName('PW_GareDalleFret')?'PW_GareDalleFret':'Tuilage_gare014',-.028],         // asphalt under the approach/continuation
     [avenue,'Tuilage_avenue052',.010],      // shallow water patches clear their asphalt
   ]){
     const node=root?.getObjectByName(name);
@@ -101,12 +113,23 @@ export function seatM03SurfaceLayers({avenue,echangeur,gare}){
 
 export async function fetchSector(){
   const json=async name=>{const req=await fetch(new URL(name,url));if(!req.ok)throw Error('Manifeste '+name+' introuvable ('+req.status+')');return req.json();};
-  const [opening,logistics,middle,last]=await Promise.all(['ouverture.json','logistique.json','relais.json','terminus.json'].map(json));
+  const [opening,logistics,middle,last]=await Promise.all(['ouverture.json','logistique.json?v=atelier-2','relais.json?v=modules-1-guerite-1-paliers-1-acier-1-poste-2-power-2-usine-1','terminus.json?v=echangeur-1-gare-1-abords-1'].map(json));
   const meta={...opening,bundles:{...opening.bundles,...logistics.bundles,...middle.bundles,...last.bundles},
     lights:[...opening.lights,...logistics.lights,...middle.lights,...last.lights],landmarks:{...opening.landmarks,...logistics.landmarks,...middle.landmarks,...last.landmarks}};
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const {avenue,annexe,ambulance,atelier,depot,...mid}=await loadSectorModels(loader);
   seatM03SurfaceLayers({avenue,echangeur:mid.echangeur,gare:mid.gare});
+  // One small reflection probe for exposed A3 steel only; no dynamic capture.
+  const a3Steel=/^A3 \/ (acier strié microbillé|relief acier poli|tube galvanisé brossé|acier plié du barrage)/;
+  const a3Radiance=createWorldRadiance(T,{cool:0xb9cafa,warm:0xffc77d,low:true});
+  mid.relais.traverse(o=>{
+    if(!o.isMesh)return;
+    for(const m of Array.isArray(o.material)?o.material:[o.material]){
+      if(m?.name==='A3 / vitre feuilletée cabine'){m.envMap=a3Radiance;m.envMapIntensity=.46;m.needsUpdate=true;continue;}
+      if(!m||!a3Steel.test(m.name))continue;
+      m.envMap=a3Radiance;m.envMapIntensity=.78;m.needsUpdate=true;
+    }
+  });
   const surfaces=new TextureLoader(),maps=new Map(),seen=new Set();
   function addRelief(root){
     root.traverse(o=>{
@@ -119,7 +142,7 @@ export async function fetchSector(){
           if(m.clearcoat>0){m.clearcoat=Math.min(m.clearcoat,.45);m.clearcoatRoughness=Math.max(m.clearcoatRoughness,.32);}
         }
         for(const t of [m.map,m.normalMap,m.roughnessMap])if(t){t.anisotropy=4;t.minFilter=LinearMipmapLinearFilter;t.magFilter=LinearFilter;t.needsUpdate=true;}
-        if(m.normalMap)continue;
+        if(m.normalMap||a3Steel.test(m.name))continue;
         const family=/asphalte|poches d’eau/i.test(m.name)?'asphalt_03':
           /béton|enduit|pierre|plâtre/i.test(m.name)?'concrete_floor':
           /acier|volet|inox|aluminium/i.test(m.name)?'rusty_painted_metal':null;
@@ -134,5 +157,20 @@ export async function fetchSector(){
     });
   }
   for(const root of [avenue,annexe,atelier,depot,...Object.values(mid)])addRelief(root);
-  return {meta,avenue,annexe,atelier,depot,ambulance,mid};
+  const textures=Object.fromEntries(await Promise.all(Object.entries({...courtSurfaceFiles,a3Road:a3RoadFile,powerFloor:powerSurfaceFile,factoryFloor:factorySurfaceFile,interFloor:interSurfaceFile,westPad:westPadFile,...freightSurfaceFiles,...auditSurfaceFiles,roadGround:'../'+RLH_RUNWAY_ALBEDO}).map(async ([surface,file])=>{
+    try{return [surface,await surfaces.loadAsync(new URL(file,url).href)];}
+    catch{return [surface,null];}
+  })));
+  applyM03CourtSurfaces(mid.cour,textures);
+  applyM03CourtSurfaces(mid.relais,textures);
+  applyM03A3Road([avenue,mid.relais],textures.a3Road);
+  applyM03PowerSurfaces(mid.poste,{floor:textures.powerFloor,wall:textures.wall,metal:textures.metal},a3Radiance);
+  applyM03FactorySurfaces(mid.usine,{floor:textures.factoryFloor,wall:textures.wall,metal:textures.metal},a3Radiance);
+  applyM03InterSurfaces(mid.echangeur,{floor:textures.interFloor,wall:textures.wall,metal:textures.metal,westPad:textures.westPad},a3Radiance);
+  if(textures.roadGround)configureRunwayTexture(T,textures.roadGround,2.8,{flipY:false,low:true});
+  applyM03FreightSurfaces(mid.gare,textures,a3Radiance);
+  const audit=applyM03AuditSurfaces({avenue,annexe,atelier,depot},textures);
+  finishM03NorthPortal(mid.perimetre,{wall:textures.wall,metal:textures.metal,pad:textures.westPad},a3Radiance);
+  meta.northPortal=Boolean(mid.perimetre);
+  return {meta,avenue,annexe,atelier,depot,ambulance,mid,audit,workshopAuditZinc:textures['audit-atelier-zinc']};
 }
