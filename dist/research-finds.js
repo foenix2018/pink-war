@@ -79,7 +79,7 @@ export const RESEARCH_FINDS = Object.freeze([
     'Un message qui n’a jamais reçu de réponse, et qu’on a gardé en vie quand même.'),
 
   F('n04-chargeur-rapide', 4, 'arme', 'Plan · chargeur à ouverture rapide', 'Station Est · armurerie de la salle des machines', 'PLAN D’ARME · CHARGEUR À LARGE GORGE · PROTECTION CIVILE',
-    ['Chargeur à gorge élargie : on l’engage sans regarder, la lèvre guide la main. Prévu pour les équipes de protection civile qui rechargent en reculant.',
+    ['Chargeur à gorge élargie et base évasée : on l’engage sans regarder, la base guide la main. Prévu pour les équipes de protection civile qui rechargent en reculant.',
      'Un liseré rose peint sur la crosse indique le côté qui se verrouille. « Pour ceux qui couvrent les autres », dit la fiche.',
      'Un des rares plans de la station qui ne parle pas de tuer. Il parle de tenir.'],
     'Un chargeur pensé pour celle qui doit penser à tout le monde en même temps.',

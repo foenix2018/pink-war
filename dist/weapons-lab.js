@@ -1,7 +1,7 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createCharacterKit} from './soldier.js';
-import {buildGun} from './weapons.js';
+import {buildGun,WEAPON_FRAME} from './weapons.js';
 import {createSurfaceDetails} from './surfaces.js';
 import {characterForId} from './characters.js';
 import {setKenneyAccent} from './kenney-blasters.js';
@@ -24,9 +24,12 @@ const pointers=new Map();canvas.onpointerdown=e=>{pointers.set(e.pointerId,[e.cl
 canvas.onpointermove=e=>{const p=pointers.get(e.pointerId);if(!p)return;const old=[...pointers.values()];pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===1){angle+=(e.clientX-p[0])*.008;elevation=Math.max(-1,Math.min(1,elevation+(e.clientY-p[1])*.006));}else{const a=[...pointers.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),before=Math.hypot(old[0][0]-old[1][0],old[0][1]-old[1][1]);zoom=Math.max(.35,Math.min(3,zoom*before/Math.max(1,d)));}};
 canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId);canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.35,Math.min(3,zoom*Math.exp(e.deltaY*.001)));};
 const query=new URLSearchParams(location.search);selectWeapon(query.has('weapon')?Number(query.get('weapon')):6);palette(query.get('character')||'lylu');
+if(query.has('angle'))angle=Number(query.get('angle'));if(query.has('elev'))elevation=Number(query.get('elev'));if(query.has('zoom'))zoom=Number(query.get('zoom'));
+const gearIds=(query.get('gear')||'').split(',').filter(Boolean);
+const gearSpec=()=>gearIds.length&&WEAPON_FRAME[weapon]?{id:WEAPON_FRAME[weapon].id,gear:gearIds}:null;
 function frame(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   const now=performance.now()/1000,elapsed=now-shotAt,reload=Math.max(0,(now-reloadAt)/2.8),reloading=reload<1;
-  gun.userData.setCombatState({time:now,dualState,ammo:elapsed<10?7:8,capacity:8,impulse:Math.max(0,1-elapsed*18),kick:Math.max(0,.09*Math.exp(-elapsed*15)),reloading,reloadProgress:reload});
+  gun.userData.setCombatState({weaponSpec:gearSpec(),time:now,dualState,ammo:elapsed<10?7:8,capacity:8,impulse:Math.max(0,1-elapsed*18),kick:Math.max(0,.09*Math.exp(-elapsed*15)),reloading,reloadProgress:reload});
   gun.userData.setFlash(elapsed<.045,now);
   gun.position.z=weapon!==7&&elapsed<.25?.05*Math.sin(Math.min(1,elapsed/.25)*Math.PI):0;
   gun.userData.hand.visible=$('hands').checked;gun.userData.support.visible=$('hands').checked&&weapon!==0;gun.userData.animateHands(0,.2,0,.016);

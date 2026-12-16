@@ -1,6 +1,6 @@
 import {ECLIPSE_LAB_COST} from './eclipse-knife.js';
 import {RESEARCH_SITES} from './research-sites.js';
-import {findsForLevel,readResearch,collectFind,heroLoadout} from './research-finds.js';
+import {findsForLevel,readResearch,collectFind,heroLoadout,researchById} from './research-finds.js';
 import {creatorSuit} from './creator-mode.js';
 import {ARMOR_STAGES,MAX_SUIT_STAGE,suitStage,suitCapabilities} from './armor-progression.js';
 // Campaign nanofabrication. No renderer, DOM or circular combat imports.
@@ -296,13 +296,14 @@ export function nanoWeapon(game,base){
  const u=n.profile.upgrades,i=game.weaponIndex,parts=n.profile.weaponParts?.[i],precision=n.profile.configurations[i]==='precision';
  // Crans et usure du terminal de l’atelier (nano-maintenance.js).
  const care=weaponMaintenance(n.profile.maintenance,base);
- const gearReload=1+(n.heroGear?.reloadMul||0);
- if(!u['impact:'+i]&&!u['reload:'+i]&&!precision&&!Object.keys(parts||{}).length&&gearReload===1&&isNeutralWeaponMaintenance(care)){n.weaponCache={key,value:base};return base;}
+ const gearReload=1+(n.heroGear?.reloadMul||0),gear=(n.heroGear?.ids||[]).filter(id=>researchById(id)?.kind==='arme');
+ if(!u['impact:'+i]&&!u['reload:'+i]&&!precision&&!Object.keys(parts||{}).length&&gearReload===1&&!gear.length&&isNeutralWeaponMaintenance(care)){n.weaponCache={key,value:base};return base;}
  const laser=WEAPON_PARTS.laser[parts?.laser],barrel=WEAPON_PARTS.barrel[parts?.barrel],magazine=WEAPON_PARTS.magazine[parts?.magazine];
  const value={...base,...parts,capacity:nanoMagazineCapacity(game,i),
   damage:base.damage*(1+.1*(u['impact:'+i]||0))*(precision?.95:1)*(barrel?.damage||1)*care.damage,
   interval:base.interval*(barrel?.interval||1)*care.interval,reload:base.reload*(1-.08*(u['reload:'+i]||0))*(magazine?.reload||1)*care.reload*gearReload,
   spread:base.spread*(precision?.6:1)*(laser?.spread||1)*care.spread,chargeTime:base.chargeTime*care.chargeTime};
+ if(gear.length)value.gear=gear;
  if(care.stunSeconds!==undefined)value.stunSeconds=care.stunSeconds;
  if(care.launcherCooldown!==undefined)value.launcherCooldown=care.launcherCooldown;
  n.weaponCache={key,value};return value;

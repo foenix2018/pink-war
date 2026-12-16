@@ -1,5 +1,6 @@
 import {WEAPON_PARTS,weaponSupportsPart} from './weapon-attachments.js';
 import {makeWeaponAttachment} from './weapon-attachment-models.js';
+import {makeGearVisual} from './weapon-gear-models.js';
 import {reticleSegments} from './nano-reticles.js';
 import {createIEMWeapon,IEM_FRAME,IEM_HOLD} from './voltis-iem.js';
 import {createFPSMotion,reloadPose} from './fps-motion.js';
@@ -511,6 +512,27 @@ export function attachViewmodelLight(camera,{rim=0xff6fb8,key=0xfff1e6}={}){
   camera.add(keyLight,fillLight,rimLight);return camera.userData.viewmodelLight={key:keyLight,fill:fillLight,rim:rimLight};
 }
 
+// Mesure réelle d'un modèle d'arme (repère du modèle) : boîte englobante, point le plus bas, surface latérale à une hauteur donnée.
+// Les pièces issues des plans de recherche se posent là-dessus. `skip` = pièces ajoutées (viseur, chargeur nano…) à ne pas mesurer.
+function probeWeaponModel(model,skip=new Set()){
+  model.updateWorldMatrix(true,true);
+  const inv=new T.Matrix4().copy(model.matrixWorld).invert(),rel=new T.Matrix4(),v=new T.Vector3(),pts=[];
+  model.traverse(o=>{
+    if(!o.isMesh||!o.geometry?.attributes?.position)return;
+    for(let a=o;a&&a!==model;a=a.parent)if(skip.has(a)||a.userData?.gear)return;
+    rel.multiplyMatrices(inv,o.matrixWorld);const pos=o.geometry.attributes.position,step=Math.max(1,Math.floor(pos.count/6000));
+    for(let i=0;i<pos.count;i+=step){v.fromBufferAttribute(pos,i).applyMatrix4(rel);pts.push(v.x,v.y,v.z);}
+  });
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<pts.length;i+=3)for(let k=0;k<3;k++){min[k]=Math.min(min[k],pts[i+k]);max[k]=Math.max(max[k],pts[i+k]);}
+  if(!Number.isFinite(min[0]))return{min:[-.02,-.05,-.3],max:[.02,.15,.05],lowest:[0,-.05,0],sideX:()=>.02};
+  // Point le plus bas : centre (x, z) des points à moins de 6 mm du minimum en hauteur.
+  let sx=0,sz=0,n=0;for(let i=0;i<pts.length;i+=3)if(pts[i+1]<min[1]+.006){sx+=pts[i];sz+=pts[i+2];n++;}
+  const lowest=[n?sx/n:0,min[1],n?sz/n:0];
+  // Surface latérale droite : plus grand x des points de la fenêtre (z ± 5 cm, y ± 3 cm) ; à défaut, de toute la boîte.
+  const sideX=(z,y)=>{let best=-Infinity;for(let i=0;i<pts.length;i+=3)if(Math.abs(pts[i+2]-z)<.05&&Math.abs(pts[i+1]-y)<.03)best=Math.max(best,pts[i]);return Number.isFinite(best)?best:max[0]*.8;};
+  return{min,max,lowest,sideX};
+}
 export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash }) {
   mats=weaponMetals(mats);
   const g = new T.Group(), models = createWeaponModels(mats);
@@ -541,7 +563,8 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   };
   g.userData.setWeaponParts=(index,spec,force=false)=>{
     if(!spec||!models[index])return;
-    const key=['optic','magazine','laser','barrel'].map(slot=>spec[slot]||'').join(':');
+    const gearIds=Array.isArray(spec.gear)?spec.gear:[];
+    const key=['optic','magazine','laser','barrel'].map(slot=>spec[slot]||'').join(':')+(gearIds.length?'|'+gearIds.join(','):'');
     const before=installed.get(index);if(!force&&(before?.key||':::')===key)return;
     const model=models[index],optic=optics[index],existingMagazine=model.getObjectByName('Reload magazine');
     for(const node of before?.nodes||[])node.removeFromParent();
@@ -586,6 +609,13 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
       laser.position.set(muzzle[0]+Math.max(.024,r*.87),muzzle[1]-r*.45,muzzle[2]+.025);
       (index===7?dualRight:model).add(laser);nodes.push(laser);
       beam=laser.getObjectByName('Guide laser');
+    }
+    // Plans de recherche de GHJU / LYLU : pièces visibles sur l'arme (weapon-gear-models.js), posées d'après la mesure réelle du modèle monté.
+    if(gearIds.length&&!WEAPON_FRAME[index].melee){
+      for(const carrier of index===7?[dualRight,dualLeft]:[model]){
+        const ctx=probeWeaponModel(carrier===model?model:models[0],new Set(nodes));
+        for(const id of gearIds){const piece=makeGearVisual(id,ctx);if(piece){carrier.add(piece);nodes.push(piece);}}
+      }
     }
     model.userData.nanoCell=cell;
     const record={key,spec:{...spec},sight,beam,nodes,cell,model,mag:existingMagazine,bind:cell?.position.clone(),socket:existingMagazine?.getObjectByName('Nano magazine socket'),extension:barrel?.length||0};installed.set(index,record);syncCell(record);

@@ -42,3 +42,21 @@ Un plan de héros **n'a rien à installer** : il est actif d'office, dès qu'il 
 ## Tests
 
 `455-recherche-trouvailles` (10) : catalogue, canon, sauvegarde, équipement, emplacements, pose et ramassage dans `ArenaGame`, chapitres 1 à 20, planque, laboratoire. `388-nano-forge`, `449-nox-laboratoire`, `445`, `446`, `447`, `448`, `450` passent toujours.
+
+## Plans d'arme visibles sur l'arme (GHJU et LYLU)
+
+Les cinq plans d'**arme** de héros changent aussi le modèle de l'arme (`dist/weapon-gear-models.js`, branché dans `setWeaponParts` de `weapons.js` via `game.weapon.gear`, fabriqué par `nanoWeapon`). Ils se voient en main, à l'établi, au dos et dans le stand ; les accessoires (genouillères, gilet, semelles, harnais) agissent sur le corps et n'ont pas de pièce d'arme.
+
+| Plan | Héros | Pièce posée |
+|---|---|---|
+| Chargeur à gorge élargie | GHJU | Base de chargeur évasée sous le point le plus bas de l'arme, liseré rose, languette de tirage. |
+| Sangle à trois points | GHJU | Brin avant et arrière à gauche, œillets chromés, boucle de réglage rose, surpiqûre claire. |
+| Ressort de percuteur | LYLU | Bouchon de culasse à ressort apparent (cinq spires bleues), à l'arrière, côté droit. |
+| Culasse allégée | LYLU | Plaque évidée à trois fenêtres, masse mobile bleue visible derrière, côté droit. |
+| Culasse à verrou rapide | LYLU | Poignée d'armement à anneau et levier de verrouillage, repères bleus, côté droit. |
+
+Les pièces sont **posées d'après la mesure réelle du modèle monté** (`probeWeaponModel` : boîte, point le plus bas, surface latérale), pas d'après un cadre théorique : un pistolet, une carabine et un fusil à pompe n'ont pas la même carcasse. Pistolets jumeaux : une pièce par pistolet (le gauche est en miroir). Corps à corps : aucune pièce. Aucune lumière dynamique, aucune ombre ajoutée ; le liseré est rose pour GHJU, bleu pour LYLU.
+
+Visionneuse : `armes.html?weapon=3&character=ghju&gear=n04-chargeur-rapide,n12-sangle&angle=1.57&zoom=1.5` (`angle`, `elev`, `zoom` pour le point de vue). Test `tests/457-armes-plans-heros.test.mjs` (5 tests).
+
+Limites : mesuré en rendu logiciel sur le pistolet VX-9, le NEXUS V9 et la THORN seulement (images) ; les autres armes passent le test de position, pas la vérification à l'œil. Le chargeur évasé suit le point le plus bas de l'arme, pas un vrai puits de chargeur : sur les armes dont le chargeur est loin de la poignée, il se pose sous la poignée.
