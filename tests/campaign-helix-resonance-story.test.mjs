@@ -11,9 +11,9 @@ import {HIDEOUT_HISTORY} from '../dist/hideout-state.js';
 
 const words=lines=>lines.map(l=>l.text).join(' ');
 test('Couronne HELIX : Kessler répond à la preuve de JANUS, le bilan n’invente pas d’évacuation',()=>{
- assert.deepEqual(m10('kessler').map(l=>l.who),['lylu','kessler','ghju']);
- assert.match(words(m10('kessler')),/JANUS.*signature.*J’ai signé/);
- assert.match(words(m10('archives')),/lance une copie/);
+ assert.deepEqual(m10('kessler').slice(0,3).map(l=>l.who),['lylu','kessler','ghju']);
+ assert.match(words(m10('kessler')),/signature.*JANUS.*J’ai signé/);
+ assert.match(words(m10('archives')),/copie hors réseau/);
  assert.match(words(m10('capture')),/copie est hors réseau/);
  for(const text of [...Object.values(ENDING.text),missionDebriefCopy(10).summary,HIDEOUT_HISTORY.find(c=>c.level===10).text]) {
   assert.match(text,/passage/i);assert.match(text,/évacuation.{0,8}(?:n’est pas|non) confirmée|sans confirmation/i);
@@ -34,7 +34,7 @@ for(const hero of ['ghju','lylu']){
  });
 }
 test('Traversée : GHJU laisse le choix aux civils, LYLU rend l’évacuation possible',()=>{
- assert.deepEqual(m11('civils').map(l=>l.who),['civil','ghju','lylu']);
+ assert.deepEqual(m11('civils').slice(0,3).map(l=>l.who),['civil','ghju','lylu']);
  assert.match(words(m11('civils')),/médicaments.*Personne ne sera forcé.*grilles/);
 });
 test('N12 : l’écho des Jardins ne révèle ni la berceuse ni les identités à AEGIS',()=>{

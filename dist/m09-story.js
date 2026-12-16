@@ -1,5 +1,6 @@
 import {SPEAKERS} from './m04-story.js';
 import {withNoxRadio} from './nox-radio.js?v=1';
+import {withStoryDepth} from './story-depth.js?v=1';
 export const LOGS={};
 const script={
  intro:[['voss','Vous êtes tous les deux sur place, chacun de son côté du complexe. Rendez-vous à la verrière haute. Les données PINK sont dans les serres ; les relais de surveillance gardent l’accès au cœur JANUS.']],
@@ -18,4 +19,4 @@ const baseLinesFor=(id,hero='ghju')=>(script[id]||[]).map(([who,text])=>{if(['in
 export const lineSeconds=text=>Math.max(3.5,text.length/17);
 export const logFor=()=>null;
 export const ENDING={title:'Les Jardins suspendus',text:{ghju:'GHJU et LYLU se sont retrouvés. Les données PINK ont été collectées, JANUS a été interrompu et le nœud d’ORDRE isolé. Les Jardins sont libres. AEGIS ramène les deux héros à la planque.',lylu:'LYLU a rejoint GHJU dans les Jardins. Le programme JANUS est interrompu et les données PINK sont sauvegardées hors réseau. AEGIS assure leur retour à la planque.'},next:'Retour à la planque'};
-export const linesFor=withNoxRadio(9,baseLinesFor);
+export const linesFor=withNoxRadio(9,withStoryDepth(9,baseLinesFor));

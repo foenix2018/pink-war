@@ -1,5 +1,6 @@
 import {SPEAKERS as SHARED} from './m04-story.js';
 import {withNoxRadio} from './nox-radio.js?v=1';
+import {withStoryDepth} from './story-depth.js?v=1';
 const speakers={...SHARED,gaby:{name:'GAB-1',color:'#ff79b6'},cara:{name:'CAR-14',color:'#79caff'},ghju:{name:'GHJU',color:'#ff79b6'},lylu:{name:'LYLU',color:'#79caff'},voss:{name:'AEGIS · VOSS',color:'#e7f2dc'},civil:{name:'CIVIL DE VESPER',color:'#f3e0c3'}};
 export const LOGS={};
 const script={
@@ -24,4 +25,4 @@ const baseLinesFor=(id,character='ghju')=>{
 };
 export const lineSeconds=text=>Math.max(3.5,text.length/17);export const logFor=()=>null;
 export const ENDING={title:'La nuit d’ORDRE',text:{ghju:'Le refuge est évacué. GAB-1 et CAR-14 ont protégé les survivants par leur première Résonance complète. GAB-1 évoque une petite chambre. CAR-14 se souvient d’une voix chantant pour elle avant le sommeil. GHJU reconnaît la berceuse. Elle garde ce souvenir pour elle.',lylu:'AEGIS a évacué les survivants. GAB-1 évoque une petite chambre. CAR-14 se souvient d’une voix chantant pour elle avant le sommeil. LYLU entend leur échange. GHJU ne dit rien.'},next:'Retour à la planque'};
-export const linesFor=withNoxRadio(12,baseLinesFor);
+export const linesFor=withNoxRadio(12,withStoryDepth(12,baseLinesFor));
