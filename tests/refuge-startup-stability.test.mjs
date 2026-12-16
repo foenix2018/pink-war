@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {canLoadRefugeExterior,refugeRecoveryURL,refugeStartupPolicy} from '../dist/refuge-startup.js';
+import {canLoadRefugeExterior,refugeRecoveryURL,refugeStartupPolicy,beginRefugeMobileBoot} from '../dist/refuge-startup.js';
 const cam=(z,y=1.6)=>({position:{z,y}});
 test('portable refuge starts with fewer pixels, no AA and no auxiliary assets on its initial image',()=>{
  const p={phone:true,pixelRatioCap:1.15,maxPixels:3000000,antialias:true,shadows:true};
@@ -34,4 +34,28 @@ test('playing UI starts after the real first frame and context loss can stop the
  assert.match(src,/catch\(error=>\{console.error\(error\);stopRefugeRender/);
  assert.match(src,/if\(!stagedRefuge\&\&civilMode\&\&rig\)void nanoChambers.store/);
  assert.match(src,/if\(!stagedRefuge\)await ensurePlayerRig/);
+});
+
+test('iPhone first-person startup never waits for optional avatars or mission armor',()=>{
+ const s=refugeStartupPolicy({ios:true,phone:true,pixelRatioCap:2,maxPixels:2000000},{quality:'high'});
+ assert.equal(s.startInFirstPerson,true);
+ const safe=refugeStartupPolicy({ios:true,phone:true,pixelRatioCap:2,maxPixels:2000000},{quality:'high',safe:true});
+ assert.equal(safe.render.maxPixels,190000);
+ assert.ok(safe.render.maxPixels<s.render.maxPixels);
+ const src=readFileSync(new URL('../dist/planque.js',import.meta.url),'utf8');
+ assert.match(src,/if\(!compactAppleRefuge\)\{\s+progress\(.9[^]*?await loadHero\(\);\s+if\(wornAtEntry\)await equipArrivalArmor\(\)/);
+ assert.match(src,/if\(firstFrameDone\)try\{saveCurrent\(\);\}/);
+});
+
+test('interrupted mobile boot gets a single automatic fallback without touching saves',()=>{
+ const m=new Map([['progress','untouched']]);
+ const storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ assert.equal(beginRefugeMobileBoot(storage,'lylu',{now:1000}).recover,false);
+ assert.equal(beginRefugeMobileBoot(storage,'ghju',{now:1500}).recover,false);
+ assert.equal(beginRefugeMobileBoot(storage,'lylu',{now:2000}).recover,true);
+ assert.equal(beginRefugeMobileBoot(storage,'lylu',{now:2100,safe:true}).recover,false);
+ assert.equal(beginRefugeMobileBoot(storage,'lylu',{now:2200}).recover,false);
+ const late=beginRefugeMobileBoot(storage,'lylu',{now:180000});
+ assert.equal(late.recover,false);
+ late.clear();assert.equal(m.get('progress'),'untouched');
 });

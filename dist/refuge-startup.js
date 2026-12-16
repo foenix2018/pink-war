@@ -11,9 +11,9 @@ export function refugeStartupPolicy(graphics,{safe=false,quality='auto',preferCo
   compact=compactRefugeBoot(graphics,{safe}),renderProfile=hubProfile(graphics,safe?'low':quality,{preferCompatible});
  return {staged,safe,compact,previewWidth:staged?256:384,
   civilTextureEdge:compact?320:graphics.phone?512:graphics.economy?768:0,
-  startInFirstPerson:!!safe,
+  startInFirstPerson:compact,
   render:compact?{...renderProfile,preferWebGL:true,antialias:false,shadows:false,
-   pixelRatioCap:Math.min(renderProfile.pixelRatioCap,.82),maxPixels:Math.min(renderProfile.maxPixels,330000),
+   pixelRatioCap:Math.min(renderProfile.pixelRatioCap,safe?.68:.82),maxPixels:Math.min(renderProfile.maxPixels,safe?190000:330000),
    adaptive:true,frameMinimumScale:.60,preserveFrameEffects:false}:renderProfile.iosUltra&&!safe?{...renderProfile,antialias:false}:staged?{...renderProfile,antialias:false,shadows:false,
    pixelRatioCap:Math.min(graphics.pixelRatioCap,mobileBudget ? .82 : 1),maxPixels:Math.min(renderProfile.maxPixels,mobileBudget?550000:690000)}:renderProfile};
 }
@@ -23,4 +23,19 @@ export function canLoadRefugeExterior(camera,{staged=false,inspection=false,firs
 }
 export function refugeRecoveryURL(href){
  const url=new URL(href);url.searchParams.set('safe','1');url.searchParams.set('renderer','webgl');return url.href;
+}
+
+// A failed mobile startup can be followed by a WebKit process reload before
+// any JavaScript error handler runs. The flag is transient and excludes saves.
+export function beginRefugeMobileBoot(storage,hero,{safe=false,now=Date.now()}={}){
+ const key='pink-wars-refuge-current-boot:'+hero;
+ const clear=()=>{try{storage?.removeItem(key);}catch{}};
+ if(safe){clear();return {recover:false,clear};}
+ let recover=false;
+ try{
+  const prev=Number(storage?.getItem(key)||0);
+  recover=prev>0&&now>=prev&&now-prev<120000;
+  if(recover)clear();else storage?.setItem(key,String(now));
+ }catch{}
+ return {recover,clear};
 }
