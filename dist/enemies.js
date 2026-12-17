@@ -1,3 +1,4 @@
+import {createSP09} from './sp09.js';
 import {createSE04} from './se04-sentinel-v3.js';
 import {createImpactMotion} from './enemy-body-response.js';
 import {strideFrame} from './enemy-motion.js';
@@ -23,6 +24,7 @@ import {posterWear,applyPosterWear} from './poster-wear.js';
 import {HUMAN_REFERENCE,sampleHumanStep,humanIdleBob} from './enemy-human-motion.js';
 
 export const ENEMY_PROFILES=Object.freeze({
+ sp09:Object.freeze({name:'SP-09 · Spectre',silhouette:'hood, tattered cloak, pink visor and long precision rifle'}),
  spectre:Object.freeze({name:"Spectre K-9 / ombre traqueuse",silhouette:"slender graphite hunter / red visor / dorsal fins / paired retractable forearm blades"}),
  synth:Object.freeze({name:'SY-05 · Synthétique / tacticien autonome',silhouette:'humanoid / ivory shell / exposed tendons / adaptive cover'}),
  stalker:Object.freeze({name:'PO-07 · Poursuivant / châssis de sécurité',silhouette:'military graphite shell / sealed helmet / paired optics / braced field rifle'}),
@@ -268,6 +270,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
   }
 
   function create(elite=false,ranged=false,form='stalker'){
+    if(form==='sp09')return createSP09({detail,profile:ENEMY_PROFILES.sp09,fallback:()=>create(false,true,'stalker')});
     if(form==='se04')return createSE04({environment:mats.monster?.envMap,detail,fallback:()=>create(false,true,'brute')});
     if(form==='spectre')ranged=false;
     if(form==='seer')return createReco1({elite,environment:mats.monster?.envMap,chassisFinish});

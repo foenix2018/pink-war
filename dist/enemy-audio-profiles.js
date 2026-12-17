@@ -6,6 +6,7 @@ export const ENEMY_AUDIO=Object.freeze({
  se04:     profile(1.53,'heavy',.72,1.42,3000,'automatic-shot',.71,340,.25),
  synth:    profile(.97,'joint',1.03,.82,4900,'enemy-shot',1.02,810,.18),
  stalker:  profile(1.10,'joint',.88,.97,3650,'automatic-shot',1.06,580,.17),
+ sp09:     profile(1.05,'light',.93,.58,6000,'sniper-shot',.96,1250,.32),
  spectre:  profile(.89,'light',1.43,.49,7000,'sniper-shot',1.18,1690,.21),
  bulwark:  profile(1.48,'heavy',.56,1.28,1850,'shotgun-body',.60,190,.33),
  brute:    profile(1.61,'heavy',.77,1.50,2850,'shotgun-body',.82,225,.28),

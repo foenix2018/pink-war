@@ -8,7 +8,9 @@ export function fortressWaveUnit(wave,ordinal){
  const roster=wave===1?['stalker','synth','stalker','scuttler','spectre']:
   ['stalker','synth','seer','spectre','brute','probe','trooper','scuttler',
    ...(wave>=4?['listener','trooper','spectre']:['trooper']),...(wave>=7?['bulwark','brute']:[])];
- const form=roster[(ordinal+wave-1)%roster.length];
+ const slot=(ordinal+wave-1)%roster.length;
+ // Only one SP-09 per wave, in place of the second ORDRE reinforcement.
+ const form=wave>=4&&ordinal<roster.length&&slot===9?'sp09':roster[slot];
  return {form,elite:wave>=5&&form==='brute'&&ordinal%3===1};
 }
 export const createArenaTurrets=()=>ARENA_TURRETS.map(t=>({...t,defenceTurret:true,hp:TURRET_HP,maxHp:TURRET_HP,

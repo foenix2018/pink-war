@@ -5,6 +5,7 @@ const shot=(radius,length,color,light,voice)=>Object.freeze({
   trail:Object.freeze({radius,length,color,light}),voice
 });
 export const ENEMY_SIGNATURES=Object.freeze({
+  sp09:shot(.016,9,0xff167e,165,tone('triangle',2120,385,.14,.15)),
   seer:shot(.013,3.8,0xff863b,90,tone('sine',1840,840,.092,.10)),
   stalker:shot(.014,1.9,0xff5135,85,tone('triangle',1470,352,.049,.10)),
   synth:shot(.013,2.85,0xf572a8,95,tone('triangle',1980,590,.080,.12)),
@@ -28,7 +29,7 @@ const specialByKind=Object.freeze({
  rotor:'probe',scout:'rec04',support:'rec02',sentry:'turret',bastion:'bastion',rail:'listener'
 });
 export function enemySignature(form,weapon,kind){
- const key=specialByKind[kind]||(form==='se04'||form==='sentinel'
+ const key=form==='sp09'?form:specialByKind[kind]||(form==='se04'||form==='sentinel'
    ?form+':'+(weapon==='nova'?'nova':'r9'):form);
  return Object.hasOwn(ENEMY_SIGNATURES,key)?ENEMY_SIGNATURES[key]:null;
 }

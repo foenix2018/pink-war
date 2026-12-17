@@ -1,5 +1,6 @@
 // All decisions below consume observed/remembered contacts. Physics still owns
 // travel and projectiles. Timings use game time, so pausing cannot finish a strike.
+import {SP09} from './sp09-profile.js';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const arc=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export function searchContactOrder(e,{time,seen,threat,searchSeconds=10,obstacles=[],segmentBox}){
@@ -21,7 +22,7 @@ export function pendingMeleeOrder(e,time){
  return {point:{x:e.x,z:e.z},stopDistance:.1,canFire:true,state:'melee-windup',speedScale:0,yaw:e.meleeIntent.yaw};
 }
 export function updateMeleeIntent(e,{time,seen,allowed,player,blocked}){
- if(e.form==='se04'){e.meleeIntent=null;return false;}
+ if(e.form==='se04'||e.form==='sp09'){e.meleeIntent=null;return false;}
  const target={x:player.x,z:player.z},range=distance(e,target),floorGap=Math.abs((e.elevation||0)-(player.elevation||0));
  if(!seen||!allowed||(e.stunnedUntil||0)>time||floorGap>1.3){e.meleeIntent=null;return false;}
  if(!e.meleeIntent){
@@ -48,7 +49,7 @@ export function prepareHostileShot(e,{time,seen,allowed,allies=[]}){
   // Nearby firing groups alternate; no global player coordinates or global
   // attack token. A suppressed or stunned ally never reserves a firing slot.
   if(!hasLocalFireSlot(e,{time,allies})){e.attackTimer=.12;e.chargeProgress=0;return false;}
-  e.shotIntent={start:time,until:time+.16+(e.id%4)*.035};
+  e.shotIntent={start:time,until:time+(e.form==='sp09'?SP09.lock:.16+(e.id%4)*.035)};
  }
  e.chargeProgress=Math.min(1,(time-e.shotIntent.start)/(e.shotIntent.until-e.shotIntent.start));
  return time>=e.shotIntent.until;

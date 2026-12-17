@@ -71,7 +71,7 @@ let lastCanvasWidth=0,lastCanvasHeight=0,lastPixelRatio=0,renderPending=false,gr
 const tabletOrMobile=/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
 const previewRatioCap=tabletOrMobile?1.22:1.5;
 const weaponNames={'VX-9':0,'NEXUS V9':1,'ARES X9':2,'THORN':3,'NOVA':4,'ÉCLIPSE-01':5,'AURORA':5,'M–12':6,'VX-9 DUO':7,'VORTEX AR-7':8,'VOLTIS IEM':9,'SILEX–40 VESPER':10};
-const enemyForms={'SPECTRE K-9':'spectre','R-11':'bulwark','SY-05':'synth','PO-07':'stalker','BR-11':'brute','TR-15':'listener','RPT-17':'scuttler','S-19':'probe'};
+const enemyForms={'SP-09':'sp09','SPECTRE K-9':'spectre','R-11':'bulwark','SY-05':'synth','PO-07':'stalker','BR-11':'brute','TR-15':'listener','RPT-17':'scuttler','S-19':'probe'};
 const surfaceMat=color=>new T.MeshStandardMaterial({color,metalness:.52,roughness:.47});
 function clearExports(){for(const u of exportUrls)URL.revokeObjectURL(u);exportUrls=[];}
 function setStatus(message){status.textContent=message;}
@@ -134,6 +134,13 @@ async function actualObject(name){
   actor.root.removeFromParent();
   return {root:actor.root,animate:(t,dt)=>actor.update(dt,{moving:false,awareness:'patrol'}),
     source:'SE-03 · modèle Sentinel MK VIII, canons et pods de missiles',dispose:()=>actor.dispose()};
+ }
+ if(name==='SP-09'){
+  const {createSP09}=await import('./sp09.js');
+  const root=createSP09({detail:tabletOrMobile?'low':'high'});
+  if(!await root.userData.ready){root.userData.dispose();throw Error('Modèle SP-09 indisponible. Réessaie.');}
+  return {root,front:true,source:'SP-09 · Spectre • 2 m • 52 os • veille',glb:root.userData.asset,
+   animate:t=>root.userData.animate(t),dispose:root.userData.dispose};
  }
  if(Object.hasOwn(enemyForms,name)){
   const {createEnemyFactory}=await import('./enemies.js?v=3.77-briseur-v3');
@@ -257,7 +264,7 @@ function draw(now){
 function startDraw(){if(!running){running=true;renderer.frameBudget?.resetTiming();previousTime=performance.now();requestAnimationFrame(draw);}}
 window.galleryClose=()=>{item?.stopSpeaking?.();if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
 window.galleryAngle=(side='face')=>{bearing=(item?.front?Math.PI:0)+(side==='dos'?Math.PI:side==='profil'?Math.PI/2:.30);elevation=.12;zoom=item?.outfit?3.65:4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
-window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+.45;elevation=.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
+window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+(item?.name==='SP-09'?-.48:.45);elevation=.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryToggleRotation=()=>{autoRotate=!autoRotate;$('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';};
 window.galleryBuild=async(name,{keepAngle=false}={})=>{
  const previous={bearing,elevation,zoom,autoRotate};
@@ -285,7 +292,7 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
     }));
    }}
   if(keepAngle){({bearing,elevation,zoom,autoRotate}=previous);}
-  else{bearing=(entry.front?Math.PI:0)+(name==='BR-11'?.30:.45);elevation=name==='BR-11'?.10:.16;zoom=entry.outfit?3.65:4.1;if(entry.outfit)autoRotate=false;}
+  else{bearing=(entry.front?Math.PI:0)+(name==='SP-09'?-.56:name==='BR-11'?.30:.45);elevation=name==='BR-11'?.10:.16;zoom=entry.outfit?3.65:4.1;if(entry.outfit)autoRotate=false;}
   $('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';groundTick=5;
   setStatus(entry.source+' · '+count+' maillages'+(repaired?' · '+repaired+' matériaux réparés':'')+' · glisser pour tourner, pincer pour zoomer.');
   arButton.disabled=false;startDraw();
