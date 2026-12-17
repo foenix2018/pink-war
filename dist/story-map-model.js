@@ -113,6 +113,35 @@ export function defaultZone(map,{chapterState,save}={}){
  const i=map.d.findIndex(d=>dotState(map,d,{chapterState,save})==='checkpoint');
  return i<0?0:i;
 }
+// ───────── Modes de la carte : « Histoire » (la suite logique imposée) et « Rejouer un niveau » (choix libre).
+export const STORY_MODE_KEY='pink-wars-story-mode-v1';
+export const STORY_MODES=Object.freeze(['story','replay']);
+export const normalizeStoryMode=value=>value==='replay'?'replay':'story';
+export function readStoryMode(storage){try{return normalizeStoryMode(storage?.getItem(STORY_MODE_KEY));}catch{return 'story';}}
+export function writeStoryMode(storage,value){try{storage?.setItem(STORY_MODE_KEY,normalizeStoryMode(value));}catch{}}
+/** Chapitre imposé par le mode Histoire : le premier, dans l'ordre de la campagne, qui n'est pas terminé (null = histoire finie). */
+export function nextStoryChapter(progress,maps=STORY_MAPS){
+ for(const map of [...maps].sort((a,b)=>a.n-b.n))if(chapterStateOf(progress,map.n)!=='completed')return map.n;
+ return null;
+}
+/** Statut d'une carte en mode Histoire : 'story' (à jouer maintenant), 'done', 'locked', 'free' (préquel, lecture) ou 'bonus' (Brèche, hors campagne). */
+export function storyStatus(card,progress,maps=STORY_MAPS){
+ if(card.kind==='prequel')return 'free';
+ if(card.kind==='breach')return 'bonus';
+ if(card.map.n===nextStoryChapter(progress,maps))return 'story';
+ return chapterStateOf(progress,card.map.n)==='completed'?'done':'locked';
+}
+/** Carte sur laquelle le mode Histoire s'ouvre : le chapitre imposé, sinon (histoire finie) le dernier chapitre. */
+export function storyCardIndex(cards,progress,maps=STORY_MAPS){
+ const next=nextStoryChapter(progress,maps),maps_=cards.map((c,i)=>[c,i]).filter(([c])=>c.kind==='map');
+ const hit=next==null?maps_.at(-1):maps_.find(([c])=>c.map.n===next);
+ return hit?hit[1]:Math.min(1,cards.length-1);
+}
+/** Zone où le mode Histoire reprend : celle du point de contrôle, sinon la première. Retourne {zone,stage}. */
+export function storyResume(map,info){
+ const zone=defaultZone(map,info),d=map.d[zone]||map.d[0];
+ return {zone,stage:isStartable(map)&&d?d.s:0};
+}
 export const pad2=n=>String(n).padStart(2,'0');
 export function summary(card,zone){
  if(card.kind==='prequel')return `${card.title}. ${card.sub}.`;

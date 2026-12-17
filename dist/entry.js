@@ -9,7 +9,8 @@ import {chapterForMode} from './score-catalogue.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {noxRepairedInStorage} from './nox-repair.js';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
-import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1';
+import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-1';
+import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-1';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
 import {DesktopGamepadInput} from './desktop-input.js';
@@ -32,6 +33,9 @@ const launchParams=new URLSearchParams(location.search),requestedMode=launchPara
 if(requestedMode!=='noxlab'&&(refugeRange||launchParams.get('source')==='refuge-map'))character=launchParams.get('character')==='lylu'?'lylu':'ghju';
 if(['arena','training','campaign','campaign2','campaign3','campaign4','ligne9','campaign6','campaign8','campaign9','campaign10','campaign11','campaign12','campaign13','campaign14','campaign15','campaign16','campaign17','campaign18','campaign19','campaign20','foret','breach','noxlab'].includes(requestedMode))mode=requestedMode;
 if(mode==='noxlab')character='nox';
+// Mode Histoire (par défaut) : le bouton JOUER de l'accueil reprend la suite logique du scénario, pas le chapitre 1.
+function storyModeOf(hero){try{if(readStoryMode(localStorage)!=='story')return null;const src=campaignStorySource(()=>hero),next=nextStoryChapter(src.progress(),src.maps);return src.maps.find(m=>m.n===next)?.mode||null;}catch{return null;}}
+if(!requestedMode&&character!=='nox'){const story=storyModeOf(character);if(story)mode=story;}
 const profile=graphicsProfile(navigator,settings.quality);
 document.documentElement.classList.toggle('iphone-launch',profile.ios);
 function save(){try{localStorage.setItem('pink-war-character',character);localStorage.setItem('rosee-settings',JSON.stringify(settings));}catch{}}
@@ -106,6 +110,7 @@ function ensureStoryMap(){
   return storyMap||=createStoryMap(chapters,{
     ...campaignStorySource(()=>character),startMode:()=>mode,
     onBack:()=>showStory(false),onPrequel:openPrequel,
+    onMode:next=>{if(loading||character==='nox')return;if(next==='story'){const story=storyModeOf(character);if(story){mode=story;startZone=null;refresh();}}},
     onPlay:choice=>{
       if(loading)return;
       mode=choice.mode;

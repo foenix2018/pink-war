@@ -777,7 +777,7 @@ async function mountRefugeStoryMap(content){
  content.replaceChildren(root);$('panel').classList.add('refuge-mission-panel');
  try{
   const [{createStoryMap},{campaignStorySource},zone]=await(refugeStoryModules??=Promise.all([
-   import('./story-map.js?v=m03-campagne-reconstruite-1'),import('./campaign-story-source.js'),import('./story-start.js')
+   import('./story-map.js?v=m03-campagne-reconstruite-1-histoire-1'),import('./campaign-story-source.js'),import('./story-start.js')
   ]).catch(e=>{refugeStoryModules=null;throw e;}));
   if(openedStation!=='mission'||root.parentNode!==content)return;
   const source=campaignStorySource(()=>characterId);

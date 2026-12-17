@@ -1,7 +1,7 @@
 // Menu Histoire : carte aérienne tactique. Balayage gauche/droite = chapitre, haut/bas = zone.
 // Le plan de chaque chapitre est dessiné en SVG depuis les données de niveau (story-map-data.js).
 import {STORY_ACTS} from './story-map-data.js';
-import {buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary} from './story-map-model.js';
+import {buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,storyCardIndex,storyResume} from './story-map-model.js?v=histoire-1';
 
 const NS='http://www.w3.org/2000/svg';
 const STATE_LABEL={completed:'Terminé',checkpoint:'Checkpoint sauvegardé',unplayed:'Non parcouru'};
@@ -9,18 +9,26 @@ const el=(tag,attrs={},...kids)=>{const n=document.createElement(tag);for(const 
 const sv=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch{return false;}};
 const MEMORY='pink-wars-story-map-v1';
+const storage=()=>{try{return globalThis.localStorage;}catch{return null;}};
+const PLAY_LOCK={done:'CHAPITRE TERMINÉ · À REJOUER VIA « REJOUER UN NIVEAU »',bonus:'MISSION BONUS · DISPONIBLE VIA « REJOUER UN NIVEAU »'};
 
 /**
  * @param {HTMLElement} root section #story-map
- * @param {{progress:()=>object,save:(level:number)=>object|null,onPlay:(choice)=>void,onPrequel:()=>void,onBack:()=>void,startMode:()=>string}} api
+ * @param {{progress:()=>object,save:(level:number)=>object|null,onPlay:(choice)=>void,onPrequel:()=>void,onBack:()=>void,startMode:()=>string,onMode?:(mode:'story'|'replay')=>void,storage?:Storage}} api
+ * Deux modes : « Histoire » (la suite logique du scénario est imposée : un seul chapitre jouable, repris à son point de contrôle)
+ * et « Rejouer un niveau » (tous les chapitres et toutes les zones au choix).
  */
 export function createStoryMap(root,api){
  const cards=buildCards(api.maps);
+ const store=()=>api.storage||storage(),maps=()=>api.maps;
+ let storyMode=readStoryMode(store());
  let pos={card:0,zone:0},cam={s:1,tx:0,ty:0},anim=0,overview=false,project=null,dotNodes=[],worldNode=null,routeNode=null,ghost=null,rectNodes=[];
  const memory=()=>{try{return JSON.parse(localStorage.getItem(MEMORY)||'{}');}catch{return {};}};
  const remember=()=>{try{localStorage.setItem(MEMORY,JSON.stringify({key:cards[pos.card].key}));}catch{}};
 
  // ───────── Structure
+ const modes=el('div',{class:'sm-modes',role:'group','aria-label':'Mode de jeu'}),modeNote=el('p',{class:'sm-mode-note'});
+ const modeButtons=Object.fromEntries([['story','HISTOIRE'],['replay','REJOUER UN NIVEAU']].map(([k,t])=>{const b=el('button',{class:'sm-mode',type:'button','data-mode-id':k,text:t});b.addEventListener('click',()=>setMode(k));modes.append(b);return [k,b];}));
  const crumbs=el('nav',{class:'sm-crumbs','aria-label':'Actes de l’histoire'});
  const ticks=el('div',{class:'sm-ticks',role:'presentation'});
  const head=el('header',{class:'sm-head'});
@@ -43,7 +51,7 @@ export function createStoryMap(root,api){
  const tip=el('p',{class:'sm-tip',text:'Glisser ← → : chapitre · ↑ ↓ : zone · toucher le point : choisir'});
  const back=el('button',{id:'story-back',class:'sm-back',type:'button',text:'← RETOUR ACCUEIL'});
  const live=el('p',{class:'sm-live',role:'status','aria-live':'polite'});
- root.replaceChildren(crumbs,ticks,head,stage,card,legend,tip,back,live);
+ root.replaceChildren(modes,modeNote,crumbs,ticks,head,stage,card,legend,tip,back,live);
  back.addEventListener('click',()=>api.onBack());
 
  // ───────── Fil d'Ariane : préquel · actes I–V · Brèche, et une graduation de 20 chapitres
@@ -66,6 +74,11 @@ export function createStoryMap(root,api){
   const progress=api.progress?.()||{},chapterState=chapterStateOf(progress,c.map.n);
   return {chapterState,save:api.save?.(c.map.n)||null};
  }
+
+ const progressNow=()=>api.progress?.()||{};
+ const inStory=()=>storyMode==='story';
+ const statusOf=c=>inStory()?storyStatus(c,progressNow(),maps()):'free';
+ const nextChapter=()=>nextStoryChapter(progressNow(),maps());
 
  // ───────── Dessin d'un plan
  function drawMap(c,info){
@@ -169,11 +182,16 @@ export function createStoryMap(root,api){
   crumbButtons.forEach(({b,idx})=>{const cur=c.kind==='map'?cards[idx]?.kind==='map'&&cards[idx].map.a===c.map.a:idx===pos.card;b.classList.toggle('on',cur);b.toggleAttribute('aria-current',cur);});
   const progress=api.progress?.()||{};
   for(const [n,t] of tickNodes){t.dataset.chapterState=chapterStateOf(progress,n);t.classList.toggle('on',c.kind==='map'&&c.map.n===n);}
+  syncTicks();syncModes();
   if(c.kind==='map'){
    kicker.textContent=`${act.title.split(' — ')[0]} · CHAPITRE ${pad2(c.map.n)}`;title.textContent=`${pad2(c.map.n)} — ${c.map.t}`;sub.textContent=c.map.u;
    badge.textContent=STATE_LABEL[info.chapterState==='checkpoint'?'checkpoint':info.chapterState];badge.dataset.chapterState=info.chapterState;
+   const lock=statusOf(c);
+   if(lock==='story')badge.textContent=info.chapterState==='checkpoint'?'SUITE DE L’HISTOIRE · EN COURS':'SUITE DE L’HISTOIRE';
+   else if(lock==='locked')badge.textContent='VERROUILLÉ';
+   badge.dataset.story=inStory()?lock:'';
   }else{
-   kicker.textContent=c.kind==='prequel'?'AVANT LA CAMPAGNE':'HORS CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent='';delete badge.dataset.chapterState;
+   kicker.textContent=c.kind==='prequel'?'AVANT LA CAMPAGNE':'HORS CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent=inStory()&&c.kind==='breach'?'BONUS':'';delete badge.dataset.chapterState;badge.dataset.story='';
   }
   const svg=c.kind==='map'?drawMap(c,info):drawSpecial(c);
   view.replaceChildren(svg);
@@ -214,11 +232,48 @@ export function createStoryMap(root,api){
   }else{
    zIndex.textContent='ARCHIVE';zName.textContent='Le dossier de Mara Voss';zGoal.textContent='Ouvrir l’archive illustrée.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='OUVRIR LE DOSSIER';
   }
-  variant.hidden=c.kind!=='map'||c.map.n!==3||!api.onVariant;
+  variant.hidden=c.kind!=='map'||c.map.n!==3||!api.onVariant||inStory();
+  applyStoryGate(c,info);
   hud.textContent=c.kind==='map'?`${c.map.d.length} zones`:'';
   overBtn.hidden=c.kind!=='map';
   nav_state();
   live.textContent=summary(c,pos.zone);
+ }
+ // Mode Histoire : un seul chapitre est jouable (la suite logique), repris à son point de contrôle ; les autres se consultent seulement.
+ function applyStoryGate(c,info){
+  play.disabled=false;delete play.dataset.locked;card.dataset.story='';
+  if(!inStory()||c.kind==='prequel')return;
+  const lock=statusOf(c);card.dataset.story=lock;
+  if(lock==='story'){
+   const r=storyResume(c.map,info),d=c.map.d[r.zone];
+   const saved=info.chapterState==='checkpoint'||info.save;
+   play.textContent=saved?`CONTINUER L’HISTOIRE · REPRISE : ${String(d.n).toUpperCase()}`:`COMMENCER LE CHAPITRE ${pad2(c.map.n)} · ${String(c.map.d[0].n).toUpperCase()}`;
+   zNote.textContent=(saved?'Reprise au point de contrôle de ce chapitre':'Prochain chapitre de l’histoire')+' · pour choisir une autre zone : « Rejouer un niveau »';
+   return;
+  }
+  play.disabled=true;play.dataset.locked=lock;
+  const next=nextChapter();
+  play.textContent=lock==='locked'?`VERROUILLÉ · TERMINEZ D’ABORD LE CHAPITRE ${pad2(next??c.map.n)}`:PLAY_LOCK[lock];
+  zNote.textContent=lock==='locked'?'Ce chapitre se débloque quand les précédents sont terminés':lock==='done'?'Chapitre déjà terminé':'Hors de la campagne';
+ }
+ function syncTicks(){
+  const progress=progressNow(),next=nextChapter();
+  for(const [n,t] of tickNodes){t.dataset.story=inStory()?(n===next?'story':chapterStateOf(progress,n)==='completed'?'done':'locked'):'';}
+ }
+ function syncModes(){
+  for(const [k,b] of Object.entries(modeButtons)){b.setAttribute('aria-pressed',String(k===storyMode));b.classList.toggle('on',k===storyMode);}
+  root.dataset.storyMode=storyMode;
+  const next=nextChapter(),map=next==null?null:cards.find(c=>c.kind==='map'&&c.map.n===next)?.map;
+  modeNote.textContent=storyMode==='story'
+   ?(next==null?'Histoire terminée : tous les chapitres sont accomplis. Rejoue-les depuis « Rejouer un niveau ».':`Le scénario se joue dans l’ordre. Prochain chapitre : ${pad2(next)}${map?' — '+map.t:''}.`)
+   :'Rejouer un niveau : choisis librement un chapitre et sa zone de départ.';
+ }
+ function setMode(next){
+  next=normalizeStoryMode(next);if(next===storyMode)return;
+  storyMode=next;writeStoryMode(store(),storyMode);
+  if(storyMode==='story'){const i=storyCardIndex(cards,progressNow(),maps());pos={card:i,zone:zoneOf(i)};renderCard(0);}
+  else{decorate();syncTicks();syncModes();}
+  api.onMode?.(storyMode);
  }
  function nav_state(){
   const c=cards[pos.card],n=c.kind==='map'?c.map.d.length:c.kind==='breach'?c.stops.length:0;
@@ -244,8 +299,14 @@ export function createStoryMap(root,api){
  function confirm(){
   const c=cards[pos.card];
   if(c.kind==='prequel'){api.onPrequel();return;}
-  if(c.kind==='breach'){api.onPlay({mode:'breach',level:null,stage:0,zone:null,startable:false});return;}
-  const map=c.map,d=map.d[pos.zone];
+  if(c.kind==='breach'){if(inStory()){bump('locked');return;}api.onPlay({mode:'breach',level:null,stage:0,zone:null,startable:false});return;}
+  const map=c.map;
+  if(inStory()){
+   if(statusOf(c)!=='story'){bump('locked');return;}
+   const r=storyResume(map,stateInfo(c)),d=map.d[r.zone];
+   api.onPlay({mode:map.mode,level:map.n,stage:r.stage,zone:d.n,zoneIndex:r.zone,ids:map.ids||null,startable:isStartable(map),story:true});return;
+  }
+  const d=map.d[pos.zone];
   api.onPlay({mode:map.mode,level:map.n,stage:isStartable(map)?d.s:0,zone:d.n,zoneIndex:pos.zone,ids:map.ids||null,startable:isStartable(map)});
  }
  play.addEventListener('click',confirm);
@@ -275,12 +336,13 @@ export function createStoryMap(root,api){
  // ───────── API publique
  function open(){
   // Ouverture : chapitre du mode choisi dans le lobby, sinon dernier chapitre vu, sinon premier non terminé.
-  let idx=cardIndexForMode(cards,api.startMode?.());
+  storyMode=readStoryMode(store());
+  let idx=inStory()?storyCardIndex(cards,progressNow(),maps()):cardIndexForMode(cards,api.startMode?.());
   if(idx<0){const last=memory().key;idx=cardIndexForMode(cards,last);}
   if(idx<0||cards[idx].kind!=='map'){const progress=api.progress?.()||{};const first=cards.findIndex(c=>c.kind==='map'&&chapterStateOf(progress,c.map.n)!=='completed');idx=first<0?1:first;}
   pos={card:idx,zone:zoneOf(idx)};overview=false;overBtn.setAttribute('aria-pressed','false');
   renderCard(0);
  }
- function refresh(){decorate();for(const [n,t] of tickNodes)t.dataset.chapterState=chapterStateOf(api.progress?.()||{},n);}
- return {open,refresh,go,select,jump,confirm,get position(){return {...pos};},get cards(){return cards;},get camera(){return {...cam};},stage,root};
+ function refresh(){decorate();for(const [n,t] of tickNodes)t.dataset.chapterState=chapterStateOf(api.progress?.()||{},n);syncTicks();syncModes();}
+ return {open,refresh,go,select,jump,confirm,setMode,get mode(){return storyMode;},get position(){return {...pos};},get cards(){return cards;},get camera(){return {...cam};},stage,root};
 }

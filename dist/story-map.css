@@ -122,3 +122,21 @@ html[data-universe="blue"] .sm-play{background:linear-gradient(180deg,#5fd4ff3a,
 .sm-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-height:700px){.sm-stage{height:clamp(220px,38dvh,320px)}.sm-zone-hint{display:none}}
 @media(prefers-reduced-motion:reduce){.sm-view,.sm-dot-halo{animation:none!important}}
+
+/* Modes : Histoire (suite imposée) / Rejouer un niveau (choix libre) */
+.sm-modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border:1px solid #6f8bb06b;border-radius:14px;background:#0a1626d9}
+.sm-mode{min-height:40px;padding:8px 6px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--sm-dim);font:inherit;font-size:11.5px;font-weight:900;letter-spacing:.08em;cursor:pointer}
+.sm-mode.on{border-color:var(--sm-a);color:#fff;background:linear-gradient(180deg,#ff67b63d,#ff67b61a);box-shadow:0 0 12px #ff67b63d}
+html[data-universe="blue"] .sm-mode.on{background:linear-gradient(180deg,#5fd4ff3a,#5fd4ff17);box-shadow:0 0 12px #5fd4ff33}
+.sm-mode:hover{color:#fff}
+.sm-mode-note{margin:0;font-size:11.5px;line-height:1.35;color:var(--sm-dim);font-weight:700}
+.sm-badge[data-story="story"]{color:var(--sm-a)}
+.sm-badge[data-story="locked"],.sm-badge[data-story="bonus"]{color:var(--sm-todo)}
+.sm-tick[data-story="locked"]{opacity:.45}
+.sm-tick[data-story="story"]{box-shadow:0 0 0 1px var(--sm-a);border-radius:4px}
+.sm-zone[data-story="locked"],.sm-zone[data-story="bonus"]{opacity:.82}
+.sm-play:disabled,.sm-play[data-locked]{cursor:not-allowed;filter:grayscale(.85);opacity:.62;background:#0c1a2ce6;border-color:#6f8bb06b;box-shadow:none}
+.sm-play:disabled:hover{filter:grayscale(.85)}
+#story-map[data-story-mode="story"] .sm-svg.has-photo{filter:none}
+/* La carte est plus haute que l'écran : la colonne part du haut (sinon le centrage vertical coupe l'interrupteur de mode, inatteignable). */
+#lobby.story-page .intro{align-self:flex-start!important;margin-block:0 12px!important}
