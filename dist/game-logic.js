@@ -5,6 +5,7 @@ import {steerSuit6Projectile,attachSuit6Guidance} from './suit6-projectile-guida
 import {enemyDischargeKind,ENEMY_FLIGHT_SCALE} from './enemy-discharge.js';
 import {fitnessBonuses} from './hideout-fitness.js';
 import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} from './campaign-arrivals.js';
+import {openFrameObstacles} from './open-frame-shots.js';
 import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,shotContactNormal,traceShotCollider,shotIntersection,colliderBaseAt,exposedImpact,worldAxisLimits} from './world-collision.js';
 export {segmentBox};
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
@@ -297,11 +298,11 @@ export function brokenBridgeDetour(enemy,player) {
   return null;
 }
 export class ArenaGame {
-  constructor(obstacles = [], random = Math.random, traversal = null, characterId='ghju') { this.traversal=traversal;this.routes=traversal?.routes||ELEVATED_ROUTES;this.lifts=traversal?.lifts||LIFTS;this.obstacles = obstacles; this.random = random; this.navigation = new CoverNavigation(obstacles,this.traversal?.navigation); this.stairNavigation=this.routes.map(()=>new CoverNavigation(obstacles,this.traversal?.navigation)); this.fortressArena=this.constructor===ArenaGame&&obstacles.some(o=>o.kind==='fortress-wall'); this.reset(characterId); }
+  constructor(obstacles = [], random = Math.random, traversal = null, characterId='ghju') { this.traversal=traversal;this.routes=traversal?.routes||ELEVATED_ROUTES;this.lifts=traversal?.lifts||LIFTS;this.obstacles = openFrameObstacles(obstacles); this.random = random; this.navigation = new CoverNavigation(obstacles,this.traversal?.navigation); this.stairNavigation=this.routes.map(()=>new CoverNavigation(obstacles,this.traversal?.navigation)); this.fortressArena=this.constructor===ArenaGame&&obstacles.some(o=>o.kind==='fortress-wall'); this.reset(characterId); }
   replaceObstacles(obstacles) {
     // Renderer recovery / entering WebXR rebuilds the scene. Keep aiming and
     // simulation on the same moving lift and gate colliders after that switch.
-    this.obstacles=obstacles;this.updateLifts(this.time);
+    this.obstacles=obstacles=openFrameObstacles(obstacles);this.updateLifts(this.time);
     this.navigation=new CoverNavigation(obstacles,this.traversal?.navigation);this.stairNavigation=this.routes.map(()=>new CoverNavigation(obstacles,this.traversal?.navigation));
     this.searchFields=new Map();
   }
@@ -1228,8 +1229,8 @@ export class ArenaGame {
       if (this.state !== 'playing') break;
     }
     updateArenaTurrets(this);
-    const [bulletMinX,bulletMaxX]=worldAxisLimits(this.player.worldBounds,'x');
-    const [bulletMinZ,bulletMaxZ]=worldAxisLimits(this.player.worldBounds,'z');
+    const [bulletMinX,bulletMaxX]=worldAxisLimits(this.player.worldBounds,'x',0,null,ARENA_SIZE*1.5);
+    const [bulletMinZ,bulletMaxZ]=worldAxisLimits(this.player.worldBounds,'z',0,null,ARENA_SIZE*1.5);
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i], start = { x: b.x, y: b.y, z: b.z };
       if(b.suit6Guide)steerSuit6Projectile(this,b,dt);
