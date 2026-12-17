@@ -30,7 +30,7 @@ test('native hit detection for emplacements and enemy bodies releases the physic
  const {hall,network,game,walk,place}=setup();
  walk(304.5,P.z);
  hall.step(1,game,true);assert.equal(game.enemies.length,0);
- hall.step(2.5,game,true);assert.equal(game.enemies.length,2);
+ hall.step(2.5,game,true);assert.equal(game.enemies.length,3);
  assert.equal(hall.unlock(game,network.snapshot()),false);
  const fire=(x,y,z,damage=20)=>{
    game.bullets.push({id:game.nextId++,x:x-1.6,y,z,vx:295,vy:0,vz:0,damage,life:1,hostile:false,weapon:'r9'});

@@ -11,6 +11,8 @@ export function fortressWaveUnit(wave,ordinal){
  const slot=(ordinal+wave-1)%roster.length;
  // Only one SP-09 per wave, in place of the second ORDRE reinforcement.
  const form=wave>=4&&ordinal<roster.length&&slot===9?'sp09':roster[slot];
+ // SE-03 Sentinel en complément à partir de la vague 3 : elle prend la place du premier PO-07 / SY-05 de la vague.
+ if(wave>=3&&['stalker','synth'].includes(form)){let first=0;while(!['stalker','synth'].includes(roster[(first+wave-1)%roster.length]))first++;if(first===ordinal)return {form:'sentinel',elite:false};}
  return {form,elite:wave>=5&&form==='brute'&&ordinal%3===1};
 }
 export const createArenaTurrets=()=>ARENA_TURRETS.map(t=>({...t,defenceTurret:true,hp:TURRET_HP,maxHp:TURRET_HP,

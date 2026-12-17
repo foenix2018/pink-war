@@ -27,8 +27,28 @@ Demande : « Reprends sentinelle dans le jeu et fais-le à la perfection avec Bl
 - Choix d'animation : déplacement → `Move_Tracked`, tir → `Fire_Cannons` ou `Fire_Missiles` en alternance, impact → `Hit`, mort → `Shutdown`.
 - `scene.js` précharge le modèle et transmet `hitAt`. Galerie : vue de face corrigée (`front:true`), aperçu qui enchaîne les six animations.
 
+## En jeu : en complément du SE-04 (demande « Non, tu le mets en complément »)
+
+Le SE-04 « Sentinel lourd V3 » n'est ni modifié ni retiré ; une SE-03 s'ajoute à côté de lui :
+
+| Lieu | SE-04 (inchangé) | SE-03 ajoutée |
+|---|---|---|
+| Chapitre 6, coulée | (0 ; 56) | (−8 ; 60) |
+| Chapitre 7, cour 3 | (62 ; −2) | (56 ; 6) |
+| Chapitre 8 | rondes des tours | quai (36 ; 72) |
+| Chapitre 10, esplanade | (10 ; 40) | (2 ; 48) |
+| 19 bis, salle des sentinelles | `sentinelle` | `sentinelle-se03` (338,4 ; +5,4), 470 PV comme le SE-04 de la salle |
+| Arène forteresse | — | une par vague à partir de la vague 3, à la place du premier PO-07 / SY-05 |
+
+Emplacements contrôlés contre les collisions au sol de chaque niveau (rayon 1,8 m).
+
+- `enemies.js` fabrique la SE-03 pour les chapitres (`form:'sentinel'`) à partir de `createSentinel`.
+- `ligne9-mission.js` `configureUnit` : 1 200 PV, à distance, 1,5 m/s.
+- `enemy-combat.js` : zones d'impact à la taille du modèle (optique à 3,86 m, torse, bras, jambes ; **module dorsal et deux pods = points faibles ×2,8**, optique ×3, membres ×0,65), point de vue à l'optique, tirs depuis les vraies bouches des canons (2 par bras) ou les tubes des pods.
+- Avant, la Sentinelle de l'arène gardait les zones d'un robot de 2 m (tête à 1,88 m, tête ×5) : changement d'équilibre volontaire.
+
 ## Limites
 
-- **Le SE-03 n'apparaît en jeu que dans la galerie** : l'arène forteresse ne contient pas de Sentinelle (`fortressWaveUnit`), et les chapitres 6, 7, 8, 10 et 19 bis utilisent le SE-04 « Sentinel lourd V3 », modèle distinct non modifié.
 - Rendu logiciel seulement (SwiftShader) ; aucun essai iPhone, Dell, Quest ni MacBook ; cadence non mesurée.
+- Les chapitres n'ont pas été rejoués à la main : emplacements vérifiés par collisions, fabrique vérifiée dans une page de test, salle du 19 bis par simulation de tirs.
 - Test : `tests/468-se03-sentinel.test.mjs`.

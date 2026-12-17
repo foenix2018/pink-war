@@ -10,6 +10,8 @@ export function remembersCoverContact(enemy,time){
 }
 export function enemySightPoint(enemy){
  if(enemy.form==='se04'){const a=enemy.yaw||0;return {x:enemy.x-.42*Math.sin(a),y:(enemy.elevation||0)+3.83,z:enemy.z-.42*Math.cos(a)};}
+ // SE-03 : optique centrale du modèle Blender (4,40 m), légèrement en avant du casque.
+ if(enemy.form==='sentinel'){const a=enemy.yaw||0;return {x:enemy.x-.34*Math.sin(a),y:(enemy.elevation||0)+3.86,z:enemy.z-.34*Math.cos(a)};}
  const scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1),y=enemy.form==='brute'?2.52:enemy.form==='sp09'?SP09.opticY:enemy.form==='trooper'?1.58:isReco1(enemy.form)?RECO1.sensorY:enemy.form==='bulwark'?REMPART.sensorY:enemy.form==='probe'?.55:enemy.form==='scuttler'?.92:ROBOT_SENSOR_Y,z=enemy.form==='trooper'?-.08:isReco1(enemy.form)?-.11:enemy.form==='probe'?-.665:enemy.form==='scuttler'?-.673:-.156,angle=enemy.yaw||0;
  return {x:enemy.x+z*Math.sin(angle)*scale,y:(enemy.elevation||0)+(y-ROBOT_CROUCH_DROP*(enemy.coverCrouch||0))*scale,z:enemy.z+z*Math.cos(angle)*scale};
 }
@@ -35,6 +37,12 @@ export function rangedMuzzle(enemy) {
   const x=(i%2?1:-1)*(missile?1.10:1.32),y=missile?3.95:2.69,z=missile?-.25:-1.48;
   return {x:enemy.x+x*Math.cos(a)+z*Math.sin(a),y:(enemy.elevation||0)+y,z:enemy.z-x*Math.sin(a)+z*Math.cos(a)};
  }
+ if(enemy.form==='sentinel'){
+  // SE-03 : bouches des canons d'avant-bras (2 par bras) ou tubes des pods, côté alterné à chaque tir.
+  const a=enemy.yaw||0,i=enemy.sentinelShot||0,missile=!!enemy.sentinelMissile,side=i%2?1:-1;
+  const x=missile?side*1.02+((i>>1)%2?.13:-.13):side*1.42+((i>>1)%2?.14:-.14),y=missile?4.10:2.58,z=missile?-.44:-1.84;
+  return {x:enemy.x+x*Math.cos(a)+z*Math.sin(a),y:(enemy.elevation||0)+y,z:enemy.z-x*Math.sin(a)+z*Math.cos(a)};
+ }
  const crawler=enemy.form==='scuttler',scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1);
   const rifle=enemy.form==='sp09'?sp09Muzzle(enemy.aimPitch,enemy.aimYaw):enemy.form==='trooper'?{x:.18,y:1.40-.50*(enemy.coverCrouch||0),z:-.62}:isReco1(enemy.form)?reco1MuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch):enemy.form==='bulwark'?rempartMuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch,getRempartWeaponMotion(enemy)):enemy.form==='listener'?listenerToolMuzzle(enemy.aimPitch||0):carriesFieldRifle(enemy.form)?fieldRifleMuzzle(enemy.aimPitch||0):null;
   const x=rifle?.x??(crawler?0:.37),z=rifle?.z??(crawler?-.28:-.345),y=(rifle?.y??(crawler?1.04:1.69))-(enemy.form==='trooper'||isReco1(enemy.form)||enemy.form==='bulwark'?0:.52*(enemy.coverCrouch||0)),angle=enemy.yaw||0;
@@ -42,7 +50,7 @@ export function rangedMuzzle(enemy) {
     y:(enemy.elevation||0)+y*scale,z:enemy.z+(-x*Math.sin(angle)+z*Math.cos(angle))*scale};
 }
 export function enemyScale(form='stalker',elite=false){
-  if(form==='se04')return 1;
+  if(form==='se04'||form==='sentinel')return 1;
   return elite?(form==='probe'?1.13:1.3):form==='scuttler'?.98:1;
 }
 
@@ -86,6 +94,16 @@ export function robotTargetSpheres(enemy){
     ['limb',-1.20,2.65,0,.40],['limb',1.20,2.65,0,.40],
     ['limb',-.81,1.40,0,.42],['limb',.81,1.40,0,.42],
     ['limb',-.89,.39,0,.54],['limb',.89,.39,0,.54]
+  ]:enemy.form==='sentinel'?[
+    // SE-03 (modèle Blender) : optique, module dorsal et pods lance-missiles = points faibles de la planche.
+    ['head',0,3.86,-.20,.30],
+    ['weakpoint',0,3.15,.70,.36],
+    ['weakpoint',-1.02,4.08,.04,.42],['weakpoint',1.02,4.08,.04,.42],
+    ['torso',0,3.18,0,.86],['torso',0,2.45,0,.55],
+    ['limb',-1.10,3.50,0,.42],['limb',1.10,3.50,0,.42],
+    ['limb',-1.42,2.70,-.32,.42],['limb',1.42,2.70,-.32,.42],
+    ['limb',-.64,1.55,0,.40],['limb',.64,1.55,0,.40],
+    ['limb',-.64,.42,0,.55],['limb',.64,.42,0,.55]
   ]:isReco1(enemy.form)?RECO1_HIT_ZONES:enemy.form==='probe'?[
     ['head',0,.55,-.48,.18],['torso',0,.55,0,.44],
     ['limb',-.61,.49,-.42,.24],['limb',.61,.49,-.42,.24],
@@ -102,7 +120,7 @@ export function robotTargetSpheres(enemy){
   ];
   if(enemy.form==='bulwark')for(const zone of zones){if(zone[0]==='head'){zone[2]=1.738;zone[3]=-.20;zone[4]=.18;}else if(zone[0]==='limb'&&zone[2]>1){zone[1]=Math.sign(zone[1])*.64;zone[2]=1.15;zone[3]=-.18;zone[4]=.34;}}
  return zones.map(([zone,ox,oy,oz,r])=>{
-  const lowered=oy-(enemy.form==='se04'?0:enemy.coverCrouch||0)*(oy>1?.52:.16);
+  const lowered=oy-(enemy.form==='se04'||enemy.form==='sentinel'?0:enemy.coverCrouch||0)*(oy>1?.52:.16);
   return {zone,x:enemy.x+(ox*cos+oz*sin)*scale,y:height+lowered*scale,z:enemy.z+(-ox*sin+oz*cos)*scale,r:r*scale};
  });
 }

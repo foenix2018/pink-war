@@ -245,7 +245,7 @@ export const ENCOUNTERS = Object.freeze({
     patrolUnit('stalker',[[68,79],[70.5,79],[70.5,82.5],[68,82.5]],16)
   ]},
   rondesTours:{wave:4,units:[patrolUnit('se04',QUAY_WATCH[1].guard,20),patrolUnit('stalker',QUAY_WATCH[0].guard,18)]},
-  quai: { wave: 4, units: [unit('stalker', 30, 66), unit('probe', 50, 60),unit('probe', 20, 84), unit('scuttler', 46, 92)] },
+  quai: { wave: 4, units: [unit('stalker', 30, 66), unit('sentinel', 36, 72), unit('probe', 50, 60),unit('probe', 20, 84), unit('scuttler', 46, 92)] },
   ateliers: { wave: 5, units: [unit('stalker', -36, 50), unit('scuttler', -48, 30), unit('scuttler', -66, 50), unit('probe', -50, 64), unit('seer', -80, 32), unit('stalker', -20, 14), unit('bulwark', -74, 16), unit('stalker', -30, 64), unit('listener', -56, 14)] },
   ateliers2: { wave: 5, portal: { x: -84, z: 60 }, units: [unit('brute', -84, 60)] },
   noeud1: { wave: 5, portal: { x: 36, z: 20 }, units: [unit('stalker', 36, 20), unit('scuttler', 34, 24), unit('probe', 38, 16)] },

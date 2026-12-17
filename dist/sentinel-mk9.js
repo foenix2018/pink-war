@@ -201,7 +201,7 @@ for(let side of [-1,1])for(let j=0;j<3;j++)cyl(side*.56,3.14-j*.18,.612,.022,.02
   flashMat.opacity=Math.max(0,flashMat.opacity-dt*7);
   glb.mixer.update(dt);syncLinks();
  }
- function updateAny(dt,ctx={}){if(glb.ready)updateGLB(dt,ctx);else baseUpdate(dt,ctx);}
+ function updateAny(dt,ctx={}){if(ctx.dead)state.dead=true;if(glb.ready)updateGLB(dt,ctx);else baseUpdate(dt,ctx);}
  // Aperçu de la galerie : repos, déplacement, canons, missiles, choc, arrêt.
  let previewStart=null;
  function preview(t,dt=.016){

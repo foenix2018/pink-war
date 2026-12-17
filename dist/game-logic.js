@@ -601,7 +601,7 @@ export class ArenaGame {
     const angle = this.random() * Math.PI * 2;
     const available=this.activePortals.filter(p=>p.openedAt<=this.time);
     const site=available.length?available[ordinal%available.length]:this.activePortals[0]||PORTAL;
-    const front=form==='sentinel'?this.sentinelSpawn():null;
+    const front=form==='sentinel'&&!unit?this.sentinelSpawn():null;
     const x=front?front.x:site.x+Math.sin(site.yaw||0)*3.2+Math.cos(angle)*.95;
     const z=front?front.z:site.z+Math.cos(site.yaw||0)*3.2+Math.sin(angle)*.95;
     const aimHeight = form==='brute'?1.96:form==='sp09'?1.48:form==='trooper'?1.32:probe ? PROBE.aimHeight : form === 'scuttler' ? .88 : isReco1(form)?1.16:['seer','listener'].includes(form) ? 1.38 : ['brute','bulwark'].includes(form) ? 1.42 : 1.15;
@@ -618,7 +618,7 @@ export class ArenaGame {
       awareness:'patrol',lastSeenAt:-999,lastKnownX:x,lastKnownZ:z,lastKnownHeight:homeHeight,patrolAngle:angle,patrolTimer:.7+this.random()*2,alertedUntil:0 };
 
     if(form==='trooper')trooperInit(enemy,()=>this.random());
-    if(form==='sentinel'){enemy.awareness='engaged';enemy.lastSeenAt=this.time;enemy.yaw=Math.PI;}
+    if(form==='sentinel'&&!unit){enemy.awareness='engaged';enemy.lastSeenAt=this.time;enemy.yaw=Math.PI;}
     if(this.traversal?.bounds)enemy.worldBounds=this.traversal.bounds;
     if(this.traversal?.canWalk)enemy.worldCanWalk=this.traversal.canWalk;
     enemy.maxHp=enemy.hp;if(this.projectedShieldsEnabled)ensureEnemyBubble(enemy);
@@ -855,7 +855,7 @@ export class ArenaGame {
     if(electromagnetic){multiplier=1;zone='torso';}
     const armor=target.form?Math.min(.18,Math.max(0,(target.tier||1)-1)*.025):0;
     const support=source?.companion?1:(this.time<(target.companionMarkUntil||0)?1.2:1)*(this.time<(this.companionAmplifyUntil||0)?1.15:1);
-    const effective=target.form==='sentinel' ? amount*support*(zone==='head'?5:zone==='limb'?.65:1) : amount*multiplier*support*(1-armor*(zone==='head'?.35:1));
+    const effective=target.form==='sentinel' ? amount*support*(zone==='weakpoint'?2.8:zone==='head'?3:zone==='limb'?.65:1) : amount*multiplier*support*(1-armor*(zone==='head'?.35:1));
     let rotorResult=null;
     if(target.form==='probe'&&zone==='rotor'){
       const rotorIndex=probeRotorIndex(target,at);
@@ -1221,6 +1221,7 @@ export class ArenaGame {
         if(e.form==='se04'&&!(e.burstRemaining>0)){e.se04Attack=(e.se04Volleys||0)%3===2?'missile':'cannon';e.se04ShotIndex=0;}
         const weapon=e.form==='sp09'?'lance':e.form==='se04'?(e.se04Attack==='missile'?'nova':'r9'):e.form==='sentinel'?(Math.floor(this.time/4)%2?'nova':'r9'):'enemy';
         const discharge=enemyDischargeKind(e.form,weapon),speed=profile.speed*ENEMY_FLIGHT_SCALE[discharge];
+        if(e.form==='sentinel')e.sentinelMissile=weapon==='nova';
         let muzzle=rangedMuzzle(e);
         let target=predictShot(muzzle,playerHead,this.playerVelocity,speed,profile.lead);
         if(e.form==='trooper')target=trooperAim(e,muzzle,target,Math.hypot(this.playerVelocity?.x||0,this.playerVelocity?.z||0),()=>this.random());
@@ -1234,6 +1235,7 @@ export class ArenaGame {
             vy:(target.y-muzzle.y)/n*speed,vz:(target.z-muzzle.z)/n*speed,
             life:3,damage:volley.damage,hostile:true,weapon,splash:e.form==='se04'&&e.se04Attack==='missile'?1.7:e.form==='sentinel'&&Math.floor(this.time/4)%2?2.8:0});
           if(e.form==='se04')e.se04ShotIndex=(e.se04ShotIndex||0)+1;
+          if(e.form==='sentinel')e.sentinelShot=(e.sentinelShot||0)+1;
           e.burstRemaining=e.burstRemaining>0?e.burstRemaining-1:volley.count-1;
           e.attackTimer=e.burstRemaining>0?(e.form==='se04'&&e.se04Attack==='missile'?.22:volley.gap):e.form==='se04'?3.4:profile.interval;e.lastShotAt=this.time;
           if(e.form==='trooper'){const nx=trooperAfterShot(e,this.time,()=>this.random());e.burstRemaining=nx.burst;e.attackTimer=nx.wait;if(nx.reload)this.event('enemy-reload',{form:e.form,id:e.id});}e.chargeProgress=0;if(e.tactics)e.tactics.shots++;

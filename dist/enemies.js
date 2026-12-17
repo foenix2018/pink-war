@@ -1,6 +1,7 @@
 import {installBR11} from './br11.js';
 import {createSP09} from './sp09.js';
 import {createSE04} from './se04-sentinel-v3.js';
+import {createSentinel} from './sentinel-mk9.js?v=se03-blender-1';
 import {createImpactMotion} from './enemy-body-response.js';
 import {strideFrame} from './enemy-motion.js';
 import {createReco1} from './reco1.js';
@@ -272,6 +273,17 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
 
   function create(elite=false,ranged=false,form='stalker'){
     if(form==='sp09')return createSP09({detail,profile:ENEMY_PROFILES.sp09,fallback:()=>create(false,true,'stalker')});
+    if(form==='sentinel'){
+      // SE-03 · Sentinel (modèle Blender d'après la planche), en complément du SE-04 dans la campagne.
+      const host={add(){},remove(o){o.removeFromParent();}};
+      const actor=createSentinel(T,host,{environment:mats.monster?.envMap});const root=actor.root;
+      root.name='SE-03 / Sentinel';root.userData.form='sentinel';root.userData.sentinel=actor;
+      root.userData.animate=(clock,phase,moving,e={},simTime=clock)=>{const t=Number.isFinite(simTime)?simTime:clock;
+        actor.update(.016,{moving:!!moving||Math.hypot(e.vx||0,e.vz||0)>.1,awareness:e.awareness,shotAt:e.lastShotAt??-9,hitAt:e.hitAt,dead:e.hp<=0,time:t});};
+      root.userData.preview=(t)=>actor.preview(t,.016);
+      root.userData.dispose=()=>actor.dispose();
+      return root;
+    }
     if(form==='se04')return createSE04({environment:mats.monster?.envMap,detail,fallback:()=>create(false,true,'brute')});
     if(form==='spectre')ranged=false;
     if(form==='seer')return createReco1({elite,environment:mats.monster?.envMap,chassisFinish});

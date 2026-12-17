@@ -23,6 +23,7 @@ export const HALL_DEFENSES=Object.freeze([
 ].map(Object.freeze));
 export const HALL_ACTORS=Object.freeze([
  {id:'sentinelle',form:'se04',x:335.3,z:z+.94,delay:1.5,hp:470,aimHeight:3.1,radius:1.35,speed:1.05},
+ {id:'sentinelle-se03',form:'sentinel',x:338.4,z:z+5.4,delay:2.4,hp:470,aimHeight:3.0,radius:1.35,speed:1.0},
  {id:'escorte',form:'synth',x:337.8,z:z-5.06,delay:3.35,hp:118,aimHeight:1.18,radius:.73,speed:1.62},
 ]);
 const HALL_WAVE_ONSET=Math.max(...HALL_ACTORS.map(a=>a.delay));

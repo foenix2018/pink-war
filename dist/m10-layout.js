@@ -84,7 +84,7 @@ const esplanadeRound=authoredRound([[-24,43],[-20.5,43],[-20.5,47],[-24,47]],22)
 export const ESPLANADE_PATROLS=Object.freeze([{form:'seer',x:-24,z:43,patrolRoute:esplanadeRound}]);
 export const ENCOUNTERS=Object.freeze({
  access:[],
- esplanade:[{form:'stalker',x:-10,z:40},{form:'se04',x:10,z:40},{form:'probe',x:0,z:44},{form:'stalker',x:22,z:44},{form:'probe',x:28,z:41}],
+ esplanade:[{form:'stalker',x:-10,z:40},{form:'se04',x:10,z:40},{form:'sentinel',x:2,z:48},{form:'probe',x:0,z:44},{form:'stalker',x:22,z:44},{form:'probe',x:28,z:41}],
  security:[{form:'synth',x:-10,z:-6},{form:'stalker',x:4,z:-12},{form:'probe',x:14,z:-10}],
  laboratoires:[{form:'stalker',x:-20,z:-64},{form:'synth',x:-20,z:-74}],
  archives:[{form:'bulwark',x:20,z:-64},{form:'stalker',x:20,z:-74}],
