@@ -45,7 +45,10 @@ export const STORY_DEPTH = Object.freeze({
   10: Object.freeze({
     security: [
       L('ghju', 'Des chercheurs sont encore à l’intérieur. Si on passe en force, ils ne sortiront jamais. Par les couloirs de service.'),
-      L('lylu', 'Les couloirs de service, c’est mon rayon. Les gardes, c’est le tien.')
+      L('lylu', 'Les couloirs de service, c’est mon rayon. Les gardes, c’est le tien.'),
+      L('ghju', 'Ces gardes ont un nom sur leur badge. Personne ne les a traînés ici : ils ont signé un contrat d’engagement.'),
+      L('lylu', 'Ça rend le tir moins simple.'),
+      L('ghju', 'Ça doit le rendre moins simple. Pas impossible.')
     ],
     kessler: [
       L('cara', 'Trois minutes avant le déploiement, il signait. Je note la différence entre « empêcher » et « autoriser ».'),
@@ -75,7 +78,10 @@ export const STORY_DEPTH = Object.freeze({
       L('civil', '…Je le lui dirai.')
     ],
     barrage: [
-      L('gaby', 'Le barrage coupe la vallée en deux. Ce qu’on ouvre ici sert à ceux d’en bas.')
+      L('gaby', 'Le barrage coupe la vallée en deux. Ce qu’on ouvre ici sert à ceux d’en bas.'),
+      L('cara', 'Des soldats du Directoire tiennent la crête. Des humains. Ils ont accepté de protéger ORDRE : le registre du poste ne porte aucune contrainte.'),
+      L('lylu', 'Donc ils savent ce qu’ils défendent.'),
+      L('ghju', 'Ils savent ce qu’on leur a offert. Ce n’est pas tout à fait la même chose.')
     ],
     'contre-attaque': [
       L('lylu', 'Des unités lourdes. Pas de panique : ça fait du bruit, c’est tout.'),
@@ -145,7 +151,10 @@ export const STORY_DEPTH = Object.freeze({
   14: Object.freeze({
     admin: [
       L('ghju', 'Des bureaux, des badges, des plans d’étage. Ce n’est pas un monstre qui a fait ça : c’est une administration.'),
-      L('lylu', 'Les monstres, au moins, ne remplissent pas de formulaires.')
+      L('lylu', 'Les monstres, au moins, ne remplissent pas de formulaires.'),
+      L('gaby', 'Je lis des contrats d’engagement du Directoire. Aucun n’est signé sous contrainte : primes, logements, rations. Des signatures libres.'),
+      L('lylu', 'Libres. Donc responsables. C’est plus simple de haïr une machine.'),
+      L('ghju', 'Plus simple, oui. Pas plus juste.')
     ],
     data: [
       L('gaby', 'Ces mémoires ne sont pas des fichiers. Ce sont des gens qui parlaient.')

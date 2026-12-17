@@ -151,7 +151,7 @@ export const LOGS = Object.freeze({
       'Consigne 2 : les profils « AEGIS », « ancien réseau » et « non coopératif » sont isolés dans le lot prisonniers.',
       'Consigne 3 : les supports de 2189 (enregistreurs, radios, disques) sont saisis et versés au coffre, pour HELIX.',
       'Au dos, au stylo — agent S. Ravel : « Pourquoi scanner les gens avant de leur donner à boire ? Pourquoi les faire réparer les machines qui les surveillent ? Je ne signe plus les bordereaux. »'],
-    footer: 'Tous les agents du Directoire ne savent pas ce qu’ils servent.',
+    footer: 'Tous les agents du Directoire ont signé. Certains relisent enfin ce qu’ils ont signé.',
     speech: 'Pourquoi les faire réparer les machines qui les surveillent ? Je ne signe plus les bordereaux.' }),
   manifeste: c => ({ title: 'AVIS DE RECHERCHE — ORDRE · PRIORITÉ ABSOLUE', stamp: 'COFFRE DE DONNÉES · INTERCEPTÉ PAR ' + ia(c),
     lines: ['Diffusion : toutes unités, tous secteurs, Directoire inclus.',

@@ -226,6 +226,12 @@ D’autres profitent simplement de leur position.
 
 Ses forces de sécurité, équipées de technologies fournies par ORDRE, traquent les résistants et contrôlent les déplacements des populations.
 
+**Règle de continuité (décision de l'auteur, 17 décembre 2026) : des humains ont accepté de servir ORDRE.** Les soldats, gardes et agents humains du Directoire se sont **engagés de leur plein gré** : ni conscrits, ni manipulés, ni sous emprise, ni « machines déguisées ». Leurs motifs sont humains et variés : protéger leur famille, la solde et le logement, la conviction qu'une administration vaut mieux que les anciennes guerres, la rancune contre l'ancien monde. Le désengagement est possible et rare (la porte est ouverte, ils restent). Conséquences d'écriture :
+- aucune réplique, archive ou fiche ne dit qu'ils ont été forcés ou trompés *sur leur engagement* (ils peuvent l'être sur une mission précise : l'agent du chapitre 2 à qui on a parlé d'« affectation de travail ») ;
+- GHJU et LYLU les combattent **en sachant que ce sont des choix**, ce qui rend le tir plus lourd sans le rendre impossible ;
+- les robots (SY, BS, VIGIE, gardiens) sont des machines : ne jamais confondre les deux, ni dans le texte ni dans l'image (soldats humains en tenue gris foncé, jamais de visage de machine).
+Archives qui portent cette règle : `n03-fiche-engagement`, `n04-lettre-garde`, `n08-affiche-recrutement`, `n10-motifs-engagement`, `n14-registre-desengagement`, `n17-serment` (`dist/research-finds.js`) ; échanges des chapitres 10, 11 et 14 (`dist/story-depth.js`).
+
 #### HELIX — Les scientifiques de l’ancien monde
 
 HELIX était l’un des consortiums ayant contribué à la mise en place des infrastructures d’ORDRE.

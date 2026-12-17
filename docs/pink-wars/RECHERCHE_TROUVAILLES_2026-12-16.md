@@ -4,11 +4,11 @@ Demande : « Rajoute un travail de recherche dans les niveaux en quête d'élém
 
 ## Ce qui existe
 
-**48 trouvailles**, définies dans `dist/research-finds.js` :
+**54 trouvailles**, définies dans `dist/research-finds.js` :
 
 | Sorte | Nombre | Rôle |
 |---|---|---|
-| Archive | 26 | Au moins une par chapitre (1 à 20) ; deux aux chapitres 1 à 5 et 15. Les chapitres 9 à 14, qui n'avaient aucun document, en reçoivent une chacun. |
+| Archive | 32 | Au moins une par chapitre (1 à 20) ; deux aux chapitres 1 à 5 et 15. Les chapitres 9 à 14, qui n'avaient aucun document, en reçoivent une chacun. |
 | Pièce de corps | 5 | Servos de jambes, gyroscope de bassin, noyau à refroidissement passif, régulateur haute tension, antennes longue portée. |
 | Arme | 9 | NOX (4) : bras-canon VORTEX AR-7, carabine SILEX-40 VESPER, carabine THORN, bobine VOLTIS IEM. GHJU (2) : chargeur à ouverture rapide (ch. 4), sangle à trois points (ch. 12). LYLU (3) : ressort de percuteur (ch. 5), culasse allégée (ch. 8), culasse à verrou rapide (ch. 13). |
 | Accessoire | 8 | NOX (4) : ceinture de chargeurs, bandoulière, semelles à griffes, plaque dorsale. GHJU (2) : genouillères de maintenance (ch. 5), gilet d'évacuation (ch. 14). LYLU (2) : semelles de sentier (ch. 7), harnais de réparateur (ch. 16). |
@@ -60,3 +60,7 @@ Les pièces sont **posées d'après la mesure réelle du modèle monté** (`prob
 Visionneuse : `armes.html?weapon=3&character=ghju&gear=n04-chargeur-rapide,n12-sangle&angle=1.57&zoom=1.5` (`angle`, `elev`, `zoom` pour le point de vue). Test `tests/457-armes-plans-heros.test.mjs` (5 tests).
 
 Limites : mesuré en rendu logiciel sur le pistolet VX-9, le NEXUS V9 et la THORN seulement (images) ; les autres armes passent le test de position, pas la vérification à l'œil. Le chargeur évasé suit le point le plus bas de l'arme, pas un vrai puits de chargeur : sur les armes dont le chargeur est loin de la poignée, il se pose sous la poignée.
+
+## Des humains ont accepté de servir ORDRE (17 décembre 2026)
+
+Décision de l'auteur, inscrite dans la bible (`BIBLE_NARRATIVE_V2_HERITIERS_DU_SILENCE.md`, section Directoire) : les soldats, gardes et agents humains du Directoire **se sont engagés de leur plein gré** : ni conscrits, ni manipulés, ni sous emprise. Six archives la portent : fiche d'engagement (ch. 3), lettre d'un garde (ch. 4), affiche de recrutement (ch. 8), enquête sur les motifs d'engagement (ch. 10, « engagés sous contrainte : 0 % »), registre de désengagement (ch. 14, 3 départs sur 2 140 : « la porte est ouverte, ils sont restés »), serment annoté (ch. 17). Trois échanges des chapitres 10, 11 et 14 (`story-depth.js`) font dire aux héros que tirer sur eux est un acte plus lourd, pas impossible. Un seul texte contredisait la règle (« Tous les agents du Directoire ne savent pas ce qu'ils servent », chapitre 2) : il devient « ont signé. Certains relisent enfin ce qu'ils ont signé ». L'agent du chapitre 2 à qui on a parlé d'« affectation de travail » est conservé : il a été trompé sur une mission, pas sur son engagement.
