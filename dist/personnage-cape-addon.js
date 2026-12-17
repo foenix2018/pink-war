@@ -195,7 +195,7 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
       const v=j/rows,lag=Math.pow(v,1.4);
       const y=topHeight-length*v;
       const release=T.MathUtils.smoothstep(1.22-y,0,.30);
-      const width=front?(.265+.060*v):(.420+.600*Math.pow(v,1.15));
+      const width=front?(.208-.062*v):(.401+.345*Math.pow(v,1.15));
       for(let i=0;i<=columns;i++) {
         const u=i/columns,edge=2*u-1,n=(j*(columns+1)+i)*3;
         // Deux plis verticaux amples, sans vibrations rapides.

@@ -1,3 +1,4 @@
+import {fitFieldPlates} from './hero-field-plates.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {HERO_LIGHT} from './hero-lights.js';
 import {parsePWM} from './blender-models.js';
@@ -17,16 +18,13 @@ export function combatPieces(stage) {
  if (!COMBAT_STAGES.includes(stage)) return [];
  return [...BASE_PIECES, ...(stage >= 2 ? FULL_PIECES : [])].map(([part, bone]) => Object.freeze(['cs' + stage + '_' + part, bone]));
 }
-// Grain des coques : texture « plaques mécaniques striées » (tools/make_mech_plates_texture.py, demande du 10 décembre
-// 2026 : joints de panneaux, stries usinées, cannelures, ouïes, vis), projetée en mètres comme la tenue 6. Chaque tenue
-// garde sa teinte et son échelle : tenues 1 et 2 en métal (plus de blanc), titane, carbonatium noir, Bastion acier.
-const MECH = {normal: 'mech_nor.jpg', rough: 'mech_rough.jpg', map: 'mech_diff.jpg'};
+// Matériaux métriques, générés hors ligne par tools/make_field_finishes.py.
 export const COMBAT_FINISH = Object.freeze({
- 1: {...MECH, color: 0xaab0b8, metalness: .80, roughness: .62, tile: .30, normalScale: .8},
- 2: {...MECH, color: 0x8f969f, metalness: .85, roughness: .50, tile: .26, normalScale: .9},
- 3: {...MECH, color: 0x9ea3ad, metalness: .86, roughness: .50, tile: .24, normalScale: 1},
- 4: {...MECH, color: 0x2c2e35, metalness: .52, roughness: .66, tile: .22, normalScale: 1},
- 5: {...MECH, color: 0x3b3f48, metalness: .60, roughness: .68, tile: .28, normalScale: 1.1}
+ 1: {normal:'fabric_nor.jpg', color:0x9b9fac, metalness:.32, roughness:.58, tile:.30, normalScale:.14},
+ 2: {map:'field_ceramic_diff.jpg', normal:'field_ceramic_nor.jpg', color:0xdddbe1, metalness:.15, roughness:.48, tile:.23, normalScale:.62},
+ 3: {map:'field_titanium_diff.jpg', normal:'field_titanium_nor.jpg', color:0xacb0ba, metalness:.68, roughness:.39, tile:.24, normalScale:.46},
+ 4: {map:'field_twill_diff.jpg', normal:'field_twill_nor.jpg', color:0x666570, metalness:.37, roughness:.51, tile:.23, normalScale:.65},
+ 5: {map:'mech_diff.jpg', normal:'mech_nor.jpg', color:0x656c7d, metalness:.49, roughness:.48, tile:.28, normalScale:.23}
 });
 const BASE = new URL('./assets/heroes/', import.meta.url).href;
 const files = new Map(), textures = new Map();
@@ -48,7 +46,7 @@ export function combatMaterials(profile, stage) {
   co_plate: new T.MeshStandardMaterial({name: 'Tenue ' + stage + ' / coques', color: f.color, metalness: f.metalness, roughness: f.roughness}),
   co_dark: new T.MeshStandardMaterial({name: 'Tenue ' + stage + ' / panneaux noirs', color: 0x101116, metalness: .25, roughness: .7}),
   co_glow: new T.MeshBasicMaterial({name: 'Tenue ' + stage + ' / liserés', color: blue ? 0x3fa8ff : HERO_LIGHT.ghju, toneMapped: false}),
-  co_edge: new T.MeshStandardMaterial({name: 'Tenue ' + stage + ' / arêtes', color: 0x0c0e12, metalness: .6, roughness: .45})
+  co_edge: new T.MeshStandardMaterial({name: 'Tenue ' + stage + ' / arêtes', color: 0x4b515d, metalness: .48, roughness: .45})
  };
 }
 
@@ -93,6 +91,7 @@ export function attachCombatOutfits(model, profile, {load = defaultLoad, loadHer
      const bone = model.actor.bone(boneName), index = bones.indexOf(bone), g = new T.Group(); g.name = 'Tenue ' + s + ' / ' + name;
      new T.Matrix4().fromArray(data[index].inverse).decompose(g.position, g.quaternion, g.scale); bone.add(g); set.groups.push(g);
      for (const prim of pieces[k].primitives) { carbonUV(prim.geometry, f.tile || .24); set.geometries.push(prim.geometry); const mesh = new T.Mesh(prim.geometry, set.materials[prim.material] || plate); mesh.name = g.name + ' / ' + prim.material; g.add(mesh); set.triangles += prim.triangles; }
+     set.triangles+=fitFieldPlates(g,name.slice(4),s,profile,set.materials,set.geometries);
     });
     model.root.updateMatrixWorld(true);
     set.batches = batchHeroArmor(model, set.groups).batches;

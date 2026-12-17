@@ -57,7 +57,7 @@ export function dressFPSArms(T,gun,model,profile,{loadHeroTexture,load,bindAt}={
     const pieces=await Promise.all(sides.map(({side})=>fileOf(pieceName(s,side)).then(b=>parsePWM(T,b))));
     let maps={};
     if(s>=6){const [map,normalMap,roughnessMap]=await Promise.all([texture('uc_carbon_diff.jpg'),texture('uc_carbon_nor.jpg',false),texture('uc_carbon_rough.jpg',false)]);maps={map,normalMap,roughnessMap};}
-    else{const f=COMBAT_FINISH[s];const [normalMap,roughnessMap,map]=await Promise.all([texture(f.normal,false),texture(f.rough,false),texture(f.map)]);maps={normalMap,roughnessMap,map};}
+    else{const f=COMBAT_FINISH[s];const [normalMap,roughnessMap,map]=await Promise.all([texture(f.normal,false),f.rough?texture(f.rough,false):null,f.map?texture(f.map):null]);maps={normalMap,roughnessMap,map};}
     return {pieces,maps};
   });
   function start(s){
@@ -66,7 +66,7 @@ export function dressFPSArms(T,gun,model,profile,{loadHeroTexture,load,bindAt}={
     set.promise=loadStage(s).then(({pieces,maps})=>{
       if(disposed)return false;
       const plate=s>=6?set.materials.uc_carbon:set.materials.co_plate;
-      Object.assign(plate,maps);if(maps.normalMap)plate.normalScale.setScalar(s>=6?.9:(COMBAT_FINISH[s].normalScale??1));plate.needsUpdate=true;
+      Object.assign(plate,maps);if(maps.normalMap)plate.normalScale.setScalar(s>=6?.4:(COMBAT_FINISH[s].normalScale??1));plate.needsUpdate=true;
       sides.forEach(({side},k)=>{
         const inverse=new T.Matrix4().copy(charFrame[side]).invert(),radii=[];
         for(const prim of pieces[k].primitives){

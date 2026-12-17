@@ -49,7 +49,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
   let disposed = false;
   const mat = (o, Kind = T.MeshStandardMaterial) => { const m = new Kind(o); owned.push(m); return m; };
   const M = {
-    fabric: mat({ color: 0x7a7a80, roughness: .92, metalness: 0, side: T.DoubleSide, alphaTest: .5 }),
+    fabric: mat({ color: 0xc0c0cb, roughness: .92, metalness: 0, side: T.DoubleSide, alphaTest: .5 }),
     // The neck scarf (mantle.pwm): solid knitted fabric, closed 7 mm thick, no torn alpha (10 December 2026).
     scarf: mat({ color: 0x5c5d64, roughness: .95, metalness: 0 }),
     strap: mat({ color: 0x1b1c20, roughness: .86, metalness: .05 }), pouch: mat({ color: blue ? 0x22262c : 0x272128, roughness: .82, metalness: .05 }),
@@ -107,6 +107,10 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     }
   }
   function tintLights() {
+    for(const g of anchors)if(g.name==='Shadow / ceinture tactique'){
+      g.scale.x=ultimateWanted ? .94 : .80;g.scale.z=ultimateWanted?1:.93;
+      for(const o of g.children)if(o.name.endsWith(' / pouch'))o.visible=ultimateWanted;
+    }
     const c = ultimateWanted ? ultimateAccent : accent;
     for (const m of [M.glow, M.lens, ...lights]) { m.color.setHex(c); if (m.emissive) m.emissive.setHex(c); }
   }
@@ -126,7 +130,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     // Cape and tabard: same animated cloth, now torn fabric with alpha cut-outs instead of neon piping.
     for (const [cloth, map] of [[cape, cloak], [tabard, fabric]]) {
       const mesh = cloth?.anchor?.children.find(o => o.isMesh); if (!mesh) continue;
-      const m = mesh.material; m.map = map; m.bumpMap = null; m.normalMap = fabricNor; m.normalScale?.set(.6, .6); m.alphaTest = .5; m.side = T.DoubleSide; m.color?.setHex(0x7a7a80); if ('sheen' in m) m.sheen = Math.min(m.sheen ?? 0, .25); m.needsUpdate = true;
+      const m = mesh.material; m.map = map; m.bumpMap = null; m.normalMap = fabricNor; m.normalScale?.set(.6, .6); m.alphaTest = .5; m.side = T.DoubleSide; m.color?.setHex(0xc0c0cb); if ('sheen' in m) m.sheen = Math.min(m.sheen ?? 0, .25); m.needsUpdate = true;
       for (const child of mesh.children) child.visible = false; // the 3D piping of the old cape
       mesh.userData.tornFabric = true;
     }
@@ -144,7 +148,8 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     const [aoMantle, aoBelt] = await Promise.all(HERO_GEAR_FILES.map(n => texture(n + '_ao.jpg', { srgb: false, repeat: false, channel: 1, flipY: false })));
     if (disposed) return;
     place(anchor(chest, 'capuche drapée'), mantle, aoMantle);
-    place(anchor(hips, 'ceinture tactique'), belt, aoBelt);
+    const waist=anchor(hips, 'ceinture tactique');
+    place(waist,belt,aoBelt);
     tintLights();
     if (!blue) { // GHJU's figure
       const hipsGuard = await file('hips').then(b => parsePWM(T, b)), aoHips = await texture('hips_ao.jpg', { srgb: false, repeat: false, channel: 1, flipY: false });
@@ -161,7 +166,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
 }
 
 // Mount both carriers in the rig's neutral frame so their position follows the bone.
-const mountMaterial=new T.MeshStandardMaterial({color:0x252930,roughness:.72,metalness:.28});
+    const mountMaterial=new T.MeshStandardMaterial({color:0x252930,roughness:.72,metalness:.28});
 const rearSaddle=bevelBox(.15,.16,.065,.021,2);
 const holsterShell=bevelBox(.13,.13,.115,.018,2);
 export function createBackRack(T,anchor,holsters,{hero='lylu',civil=false}={}){

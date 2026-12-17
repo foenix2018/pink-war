@@ -66,7 +66,7 @@ test('GHJU: the inner skin closing her face opening is cut away by the opening b
 });
 
 for(const profile of CHARACTERS){
-  test(profile.id+' outfit 6 helmet: black translucent visor, coloured trims kept, face loaded on demand, everything restored at outfit 5',async()=>{
+  test(profile.id+' outfit 6 helmet: tinted translucent visor, coloured trims kept, face loaded on demand, everything restored at outfit 5',async()=>{
     const model=createHero(profile),id=profile.id,before=faceLoads;
     const helmet=attachHeroHelmet(model,profile,{load:helmetLoad,loadFace:faceLoad});
     assert.ok(await helmet.ready);
@@ -77,8 +77,9 @@ for(const profile of CHARACTERS){
     model.setLevel(6);helmet.sync(6);
     assert.equal(await helmet.faceReady,true);assert.equal(faceLoads,before+1);
     assert.equal(visor.transparent,true);assert.equal(visor.opacity,ULTIMATE_VISOR.opacity);assert.equal(visor.depthWrite,false);
+    if(id==='lylu')assert.equal(helmet.ponytail,null);else assert.equal(helmet.ponytail.visible,true);
     assert.ok(visor.opacity>.7&&visor.opacity<.9,'un peu transparente');
-    const c=visor.color;assert.ok(c.r+c.g+c.b<.01,'visière noire');assert.equal(visor.emissive.getHex(),0);
+    for(const c of [visor.color,visor.emissive])assert.ok(id==='lylu'?c.b>c.r:c.r>c.b,'teinte de la visière');
     if(id==='ghju'){const e=trim.emissive;assert.ok(e.r>.9&&e.g<.1,'tenue 6 : liserés roses vifs du casque conservés');}
     else assert.ok(trim.emissive.equals(glow),'liserés de couleur conservés');
     assert.equal(helmet.face.visible,true);assert.equal(helmet.face.parent.parent,helmet.anchor,'visage dans le repère du casque');
@@ -86,9 +87,10 @@ for(const profile of CHARACTERS){
     assert.equal(helmet.openedLining,id==='ghju','doublure ouverte derrière la visière de GHJU');
     model.setLevel(5);helmet.sync(5);
     assert.equal(helmet.face.visible,false);assert.equal(visor.transparent,false);assert.equal(visor.depthWrite,true);assert.ok(visor.color.equals(visorColor),'visière des tenues 4-5 rétablie');
+    assert.equal(!!helmet.ponytail?.visible,false);
     assert.equal(helmet.openedLining,false);
-    // Outfits 4-5: GHJU's trims are pale pink (hero-lights.js), LYLU's stay blue.
-    if(id==='ghju'){const e=trim.emissive;assert.ok(e.r>.6&&e.g>.2&&e.b>.3,'tenues 4-5 : liserés rose pâle');}
+    // Outfits 4-5: GHJU's trims are pink (hero-lights.js), LYLU's stay blue.
+    if(id==='ghju'){const e=trim.emissive;assert.ok(e.r>.6&&e.g<.1&&e.b>.15,'tenues 4-5 : liserés rose vif');}
     else assert.ok(trim.emissive.equals(glow),'tenues 4-5 : liserés bleus');
     model.setLevel(6);helmet.sync(6);assert.equal(faceLoads,before+1,'visage téléchargé une seule fois');
     helmet.dispose();model.dispose();

@@ -1,3 +1,4 @@
+import {fitFieldPlates} from './hero-field-plates.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {parsePWM} from './blender-models.js';
 import {batchHeroArmor} from './hero-armor-batches.js';
@@ -39,7 +40,7 @@ export function ultimateMaterials(profile){
   uc_carbon:new T.MeshStandardMaterial({name:'Ultimate Carbon / plaques',color:blue?0xc2c6ce:0xcab8c4,metalness:.55,roughness:1}),
   uc_edge:new T.MeshStandardMaterial({name:'Ultimate Carbon / arêtes',color:0x0c0e12,metalness:.62,roughness:.42}),
   uc_glow:new T.MeshBasicMaterial({name:'Ultimate Carbon / liserés',color:accent,toneMapped:false}),
-  uc_emblem:new T.MeshStandardMaterial({name:'Ultimate Carbon / insigne',color:0x9aa0a8,metalness:.25,roughness:.62}),
+  uc_emblem:new T.MeshStandardMaterial({name:'Ultimate Carbon / insigne',color:accent,emissive:accent,emissiveIntensity:.3,metalness:.25,roughness:.62}),
   uc_strap:new T.MeshStandardMaterial({name:'Ultimate Carbon / sangles',color:0x141519,metalness:.05,roughness:.9}),
   uc_pouch:new T.MeshStandardMaterial({name:'Ultimate Carbon / poches',color:blue?0x1c1e23:0x221c21,metalness:.05,roughness:.86}),
   uc_metal:new T.MeshStandardMaterial({name:'Ultimate Carbon / boucles',color:0x5b616a,metalness:.85,roughness:.34})
@@ -60,7 +61,7 @@ export function attachUltimateCarbon(model,profile,{load=defaultLoad,loadHeroTex
  let pending=null;
  const start=()=>pending??=load(loadHeroTexture).then(({pieces,maps})=>{
   if(disposed)return false;
-  Object.assign(M.uc_carbon,maps);M.uc_carbon.normalScale.set(.9,.9);M.uc_carbon.needsUpdate=true;
+  Object.assign(M.uc_carbon,maps);M.uc_carbon.normalScale.set(.4,.4);M.uc_carbon.color.setHex(0xfafaff);M.uc_carbon.metalness=.22;M.uc_carbon.emissive.setHex(0x161821);M.uc_carbon.needsUpdate=true;
   // Author in the rig's bind pose, batch, then give the animator its pose back.
   const bones=model.actor.bones,data=model.actor.data.bones,pose=bones.map(b=>({p:b.position.clone(),q:b.quaternion.clone()}));
   for(let i=0;i<bones.length;i++){bones[i].position.fromArray(data[i].p);bones[i].quaternion.fromArray(data[i].q);}
@@ -70,6 +71,7 @@ export function attachUltimateCarbon(model,profile,{load=defaultLoad,loadHeroTex
     const bone=model.actor.bone(boneName),index=bones.indexOf(bone),g=new T.Group();g.name='Ultimate Carbon / '+name;
     new T.Matrix4().fromArray(data[index].inverse).decompose(g.position,g.quaternion,g.scale);bone.add(g);groups.push(g);
     for(const prim of pieces[k].primitives){carbonUV(prim.geometry);geometries.push(prim.geometry);const mesh=new T.Mesh(prim.geometry,M[prim.material]||M.uc_carbon);mesh.name=g.name+' / '+prim.material;g.add(mesh);triangles+=prim.triangles;}
+    triangles+=fitFieldPlates(g,name.slice(3),6,profile,M,geometries);
    });
    model.root.updateMatrixWorld(true);
    const rendered=batchHeroArmor(model,groups);batches=rendered.batches;
