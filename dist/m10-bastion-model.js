@@ -1,5 +1,7 @@
+import {mountBastion} from './bastion-rx-rig.js';
+export {preloadBastion} from './bastion-rx-rig.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
-import {BASTION_RX} from './m10-bastion-rx.js?v=1';
+import {BASTION_RX} from './m10-bastion-rx.js?v=rx2';
 
 const materialColor=Object.freeze({
  carbon:0x202731,steel:0x68707a,black:0x070b11,oxide:0x654130,paint:0x8c4c35,mark:0xd9a269,
@@ -136,7 +138,7 @@ function kit(T){
  const ring=new T.RingGeometry(.9,1,48);ring.rotateX(-Math.PI/2);
  const value={built,ring};plans.set(T,value);return value;
 }
-export function createBastionModel(T){
+export function createBastionModel(T,{low=false}={}){
  const {built,ring}=kit(T),root=new T.Group(),parts={};root.name='BASTION-RX';root.userData.form='bulwark';
  for(const [name,batch] of built){
   const g=new T.Group();g.name='rx-'+name;root.add(g);parts[name]=g;
@@ -144,8 +146,9 @@ export function createBastionModel(T){
  }
  const waveMaterial=new T.MeshBasicMaterial({color:0xff873f,side:T.DoubleSide,transparent:true,opacity:.8,depthWrite:false,toneMapped:false});
  const wave=new T.Mesh(ring,waveMaterial);wave.position.y=.044;wave.visible=false;root.add(wave);
- const attach={x:-.64,y:1.75,z:-.78};parts.shield.position.set(attach.x,attach.y,attach.z);parts.hammer.position.set(1.05,1.90,.03);
- root.userData.animate=(clock,_phase,_moving,e,time=clock)=>{
+ const attach={x:-1.04,y:1.44,z:-.85};parts.shield.scale.set(.68,1.35,1);parts.shield.position.set(attach.x,attach.y,attach.z);parts.hammer.position.set(1.05,1.90,.03);
+ const drive=mountBastion(T,root,parts,waveMaterial,low);
+ function fallback(e,time){
   const rx=e?.rx;if(!rx)return;
   const drop=rx.reactorOpen ? .27 : 0;
   parts.body.position.y=parts.radiators.position.y=parts.core.position.y=parts.chestLeft.position.y=parts.chestRight.position.y=parts.arm.position.y=-drop;
@@ -163,7 +166,11 @@ export function createBastionModel(T){
   }else{
    parts.shield.visible=true;parts.shield.position.set(rx.reactorOpen?-1.64:attach.x,rx.reactorOpen?attach.y-.1:attach.y,rx.reactorOpen ? .05 : attach.z);parts.shield.rotation.z=0;
   }
-  const pulsing=rx.waveAt!==null;
+ }
+ root.userData.animate=(clock,_phase,_moving,e,time=clock)=>{
+  const rx=e?.rx;if(!rx)return;
+  if(!drive?.(e,time))fallback(e,time);
+  const pulsing=rx.waveAt!=null;
   wave.visible=pulsing;
   if(pulsing){
    const r=Math.max(.2,Math.min(BASTION_RX.waveRadius,(time-rx.waveAt)*BASTION_RX.waveSpeed));

@@ -108,8 +108,8 @@ async function actualObject(name){
    soldier,kit,dispose(){soldier.root.removeFromParent();soldier.dispose();emblem.dispose();}};
  }
  if(extraNames.has(name)){
-  const {nativeGalleryExtra}=await import('./gallery-native-models.js');
-  const entry=await nativeGalleryExtra(T,name);if(entry)return entry;
+  const {nativeGalleryExtra}=await import('./gallery-native-models.js?v=rx2');
+  const entry=await nativeGalleryExtra(T,name,{low:tabletOrMobile});if(entry)return entry;
  }
  if(name==='GAB-1'||name==='CAR-14'){
   const {createAICompanion}=await import('./ai-companions.js');
@@ -270,7 +270,7 @@ function draw(now){
 function startDraw(){if(!running){running=true;renderer.frameBudget?.resetTiming();previousTime=performance.now();requestAnimationFrame(draw);}}
 window.galleryClose=()=>{item?.stopSpeaking?.();if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
 window.galleryAngle=(side='face')=>{bearing=(item?.front?Math.PI:0)+(side==='dos'?Math.PI:side==='profil'?Math.PI/2:.30);elevation=.12;zoom=item?.outfit?3.65:4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
-window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+(item?.name==='SP-09'?-.48:.45);elevation=.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
+window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+(item?.name==='BASTION-RX'?-.5:item?.name==='SP-09'?-.48:.45);elevation=item?.name==='BASTION-RX'?-.16:.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryToggleRotation=()=>{autoRotate=!autoRotate;$('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';};
 window.galleryBuild=async(name,{keepAngle=false}={})=>{
  const previous={bearing,elevation,zoom,autoRotate};
@@ -298,7 +298,7 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
     }));
    }}
   if(keepAngle){({bearing,elevation,zoom,autoRotate}=previous);}
-  else{bearing=(entry.front?Math.PI:0)+(name==='SP-09'?-.56:name==='BR-11'?-.43:.45);elevation=name==='BR-11'?-.065:.16;zoom=entry.outfit?3.65:4.1;if(entry.outfit)autoRotate=false;}
+  else{bearing=(entry.front?Math.PI:0)+(name==='BASTION-RX'?-.5:name==='SP-09'?-.56:name==='BR-11'?-.43:.45);elevation=name==='BASTION-RX'?-.16:name==='BR-11'?-.065:.16;zoom=entry.outfit?3.65:4.1;if(entry.outfit)autoRotate=false;}
   $('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';groundTick=5;
   setStatus(entry.source+' · '+count+' maillages'+(repaired?' · '+repaired+' matériaux réparés':'')+' · glisser pour tourner, pincer pour zoomer.');
   arButton.disabled=false;startDraw();

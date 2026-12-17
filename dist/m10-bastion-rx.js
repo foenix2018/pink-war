@@ -13,7 +13,7 @@ export const BASTION_PHASE=Object.freeze({
  reactor:'Réacteur exposé · tire au centre',
  berserk:'Bouclier largué · saute par-dessus les ondes',
 });
-const SHIELD={zone:'shield',x:-.64,y:1.75,z:-.78,hx:1.08,hz:.15,height:1.74};
+const SHIELD={zone:'shield',x:-1.04,y:1.44,z:-.91,hx:.71,hz:.27,height:2.28};
 const VOLUMES=Object.freeze([
  {zone:'thorax',x:0,y:1.76,z:0,hx:.68,hz:.49,height:1.02},
  {zone:'head',x:0,y:2.84,z:-.1,r:.28},
@@ -23,8 +23,8 @@ const VOLUMES=Object.freeze([
  {zone:'shoulderR',x:.90,y:2.38,z:.03,r:.35},
  {zone:'hydraulicL',x:-.46,y:.98,z:-.13,r:.245},
  {zone:'hydraulicR',x:.46,y:.98,z:-.13,r:.245},
- {zone:'footL',x:-.43,y:.06,z:-.18,hx:.30,hz:.43,height:.39},
- {zone:'footR',x:.43,y:.06,z:-.18,hx:.30,hz:.43,height:.39},
+ {zone:'footL',x:-.69,y:.19,z:.04,hx:.34,hz:.45,height:.39},
+ {zone:'footR',x:.69,y:.19,z:-.28,hx:.34,hz:.45,height:.39},
 ]);
 const REACTOR=Object.freeze({zone:'reactor',x:0,y:1.88,z:-.59,r:.315});
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
@@ -105,8 +105,9 @@ function face(e,dx,dz,maxTurn){
  e.yaw+=clamp(diff,-maxTurn,maxTurn);
 }
 function launch(e,game,w){
- for(const [side,spread] of [[-.83,-.045],[0,0],[.83,.045]]){
-  const origin=world({x:side,y:2.29,z:-.48},e);
+ // Three of the eight shoulder ports fire per salvo.
+ for(const [side,spread] of [[.72,-.045],[.91,0],[1.30,.045]]){
+  const origin=world({x:side,y:2.85,z:-.32},e);
   if(game.blocked?.(origin,w.target))continue;
   const dx=w.target.x-origin.x,dy=w.target.y-origin.y,dz=w.target.z-origin.z;
   const n=Math.hypot(dx,dy,dz)||1, c=Math.cos(spread),s=Math.sin(spread), speed=26;

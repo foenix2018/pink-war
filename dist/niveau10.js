@@ -60,8 +60,8 @@ import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m10-layout.js?v=m10-bastion-arena1-veille-1';
 import {createM10Art} from './m10-art.js?v=pw-water-2-veille-1';
-import {createM10Mission} from './m10-mission.js?v=rondes-3-veille-1';
-import {createBastionModel} from './m10-bastion-model.js?v=1';
+import {createM10Mission} from './m10-mission.js?v=rondes-3-veille-1-rx2';
+import {createBastionModel,preloadBastion} from './m10-bastion-model.js?v=2';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m10-story.js?v=nox-radio-1-veille-1';
 import {createInvestigation} from './investigation-engine.js';
 import {ENQUETES} from './investigation-data.js';
@@ -148,6 +148,7 @@ function cue(kind){
 // ---------- Text: notices, objective, subtitles ----------
 function notice(message,seconds=3.6){$('notice').textContent=message;$('notice').style.display='block';noticeUntil=clock+seconds;}
 function showStage(index,s){
+ if(s.id==='extraction')void preloadBastion(low());
  const total=L.STAGES.length-1;
  $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.hint;
  document.body.classList.add('pw-objective-open');clearTimeout(window.__pwLigneObjective);
@@ -380,7 +381,7 @@ function updateActors(dt){
  for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);
   if(!model){
-   try{model=e.bastionRx?createBastionModel(T):enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M10 / modèle ennemi',err);}
+   try{model=e.bastionRx?createBastionModel(T,{low:low()}):enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M10 / modèle ennemi',err);}
    if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
    if(e.boss&&!e.bastionRx)model.scale.setScalar(e.n08?1.35:1.25);
    model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});enemyMeshes.set(e.id,model);scene.add(model);
