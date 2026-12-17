@@ -143,10 +143,16 @@ async function actualObject(name){
    animate:t=>root.userData.animate(t),dispose:root.userData.dispose};
  }
  if(Object.hasOwn(enemyForms,name)){
-  const {createEnemyFactory}=await import('./enemies.js?v=3.77-briseur-v3');
+  const {createEnemyFactory}=await import('./enemies.js?v=br11-v4');
   const mats=palette();
-  const form=enemyForms[name],root=createEnemyFactory(mats).create(false,true,form);
-  return {root,animate:t=>root.userData.animate?.(t,0,false,form==='probe'?{yaw:root.rotation.y,motionX:Math.sin(t*.8)*2.4,motionZ:Math.cos(t*.8)*2.2}:form==='brute'?{awareness:'engaged'}:{},t),source:form==='probe'?'S-19 / quadrirotor cyberpunk · vol stabilisé · son RLH en jeu':form==='brute'?'BR-11 · nouveau châssis hard-surface de siège · réacteur et marteau hydraulique':'Usine d’ennemis / châssis réel du jeu'};
+  const form=enemyForms[name],root=createEnemyFactory(mats,{detail:form==='brute'&&tabletOrMobile?'low':'high'}).create(false,true,form);
+  if(form==='brute'){
+   const loaded=await root.userData.ready;
+   const source=loaded?'BR-11 · Brute · siège lourd · 2,70 m · marteau hydraulique':'BR-11 · châssis de secours V3';
+   return {root,front:true,source,animate:t=>root.userData.animate(t,0,false,{},t),
+    dispose:()=>{root.removeFromParent();root.userData.disposeBR11?.();}};
+  }
+  return {root,animate:t=>root.userData.animate?.(t,0,false,form==='probe'?{yaw:root.rotation.y,motionX:Math.sin(t*.8)*2.4,motionZ:Math.cos(t*.8)*2.2}:{},t),source:form==='probe'?'S-19 / quadrirotor cyberpunk · vol stabilisé · son RLH en jeu':'Usine d’ennemis / châssis réel du jeu'};
  }
  if(Object.hasOwn(weaponNames,name)){
   const index=weaponNames[name];
@@ -292,7 +298,7 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
     }));
    }}
   if(keepAngle){({bearing,elevation,zoom,autoRotate}=previous);}
-  else{bearing=(entry.front?Math.PI:0)+(name==='SP-09'?-.56:name==='BR-11'?.30:.45);elevation=name==='BR-11'?.10:.16;zoom=entry.outfit?3.65:4.1;if(entry.outfit)autoRotate=false;}
+  else{bearing=(entry.front?Math.PI:0)+(name==='SP-09'?-.56:name==='BR-11'?-.43:.45);elevation=name==='BR-11'?-.065:.16;zoom=entry.outfit?3.65:4.1;if(entry.outfit)autoRotate=false;}
   $('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';groundTick=5;
   setStatus(entry.source+' · '+count+' maillages'+(repaired?' · '+repaired+' matériaux réparés':'')+' · glisser pour tourner, pincer pour zoomer.');
   arButton.disabled=false;startDraw();
@@ -510,19 +516,19 @@ async function renderGalleryThumbnail(name){
     headCenter.y=box.min.y+size.y*.65;
     cropHeight=Math.max(size.y*.72,.32);
    }else{
-    if(name==='BR-11')cropHeight=Math.max(size.y*.27,.30);
+    if(name==='BR-11')cropHeight=Math.max(size.y*.43,.30);
     if(name==='SE-04')cropHeight=Math.max(size.y*.88,size.x*1.05,.35);
     if(name==='SE-03')cropHeight=Math.max(size.y*.35,.35);
     // Native skeletons on BRUTE, SYNTH and RECO1/REMPART expose different head-bone names.
     // Prefer their true 3D head position to a bbox polluted by weapons or shoulders.
-    const headBone=actor.root.getObjectByName('sensor-head')
+    const headBone=actor.root.userData.bruteModel?.getObjectByName('Head')||actor.root.getObjectByName('sensor-head')
       ||actor.root.getObjectByName('mixamorigHead')
       ||actor.root.getObjectByName('Head');
     if(headBone){
      headBone.updateWorldMatrix(true,false);
      const position=headBone.getWorldPosition(new T.Vector3());
      if(position.y>box.min.y+size.y*.52&&position.y<box.max.y+size.y*.10){
-      headCenter.set(position.x,position.y,position.z);
+      headCenter.set(position.x,position.y-(name==='BR-11'?.15:0),position.z);
      }
     }
    }

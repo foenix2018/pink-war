@@ -224,7 +224,7 @@ export function traceEnemyHit(start, end, enemy) {
   let best=null;
   for(const sphere of robotTargetSpheres(enemy)) {
     const {zone,r}=sphere,hit=segmentSphere(start,end,sphere,r);
-    if(hit!==null && (best===null || hit<best.t))best={t:hit,zone,multiplier:(enemy.form==='se04'?(zone==='weakpoint'?2.8:zone==='head'?1.7:zone==='limb'?.72:1):HIT_ZONE_DAMAGE[zone])*(enemy.form==='bulwark'&&zone==='torso'?.72:1)};
+    if(hit!==null && (best===null || hit<best.t))best={t:hit,zone,multiplier:(enemy.form==='brute'?(zone==='weakpoint'?2.5:zone==='head'?1:HIT_ZONE_DAMAGE[zone]):enemy.form==='se04'?(zone==='weakpoint'?2.8:zone==='head'?1.7:zone==='limb'?.72:1):HIT_ZONE_DAMAGE[zone])*(enemy.form==='bulwark'&&zone==='torso'?.72:1)};
   }
   return best;
 }
@@ -604,7 +604,7 @@ export class ArenaGame {
     const front=form==='sentinel'?this.sentinelSpawn():null;
     const x=front?front.x:site.x+Math.sin(site.yaw||0)*3.2+Math.cos(angle)*.95;
     const z=front?front.z:site.z+Math.cos(site.yaw||0)*3.2+Math.sin(angle)*.95;
-    const aimHeight = form==='sp09'?1.48:form==='trooper'?1.32:probe ? PROBE.aimHeight : form === 'scuttler' ? .88 : isReco1(form)?1.16:['seer','listener'].includes(form) ? 1.38 : ['brute','bulwark'].includes(form) ? 1.42 : 1.15;
+    const aimHeight = form==='brute'?1.96:form==='sp09'?1.48:form==='trooper'?1.32:probe ? PROBE.aimHeight : form === 'scuttler' ? .88 : isReco1(form)?1.16:['seer','listener'].includes(form) ? 1.38 : ['brute','bulwark'].includes(form) ? 1.42 : 1.15;
     const homeHeight = this.surfaceHeight(x, z,this.time,.3);
     const enemy = { id: this.nextId++, x, z, elevation: homeHeight + (probe ? PROBE.hover : 0),grounded:!probe,verticalSpeed:0,homeHeight,
       hp: form==='sentinel'?1200:enemyDurability(this.wave,form,elite), elite, ranged:ranged||form==='synth'||form==='sentinel', form, aimHeight,

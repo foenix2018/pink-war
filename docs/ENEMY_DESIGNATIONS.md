@@ -9,7 +9,7 @@
 | Poursuivant | PO-07 | `stalker` | Jouable |
 | Spectre, unité sniper | SP-09 | `sp09` | Arène fortifiée dès la vague 4, galerie et laboratoire |
 | Rempart | R-11 | `bulwark` | Jouable |
-| Brute | BR-11 | `brute` (modèle V3) | Jouable |
+| Brute | BR-11 | `brute` (BR-11 V4, châssis de secours V3) | Jouable |
 | Traqueur | TR-15 | `listener` (ancienne étiquette E-06) | Jouable |
 | Rampant | RPT-17 | `scuttler` | Jouable |
 | Sonde | S-19 | `probe` (ancienne étiquette S-03) | Jouable |

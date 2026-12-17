@@ -20,6 +20,7 @@ import { createGlove } from './hands.js';
 import { CHARACTERS, characterForId, NOX_ENABLED, NOX_FORCED, NOX_PROFILE } from './characters.js';
 import { createNoxSoldier } from './nox-soldier.js';
 import { createSurfaceDetails } from './surfaces.js';
+import {preloadBR11} from './br11.js';
 import {preloadSP09} from './sp09.js';
 import { createEnemyFactory } from './enemies.js?v=3.77-briseur-v3';
 import {createEnemyDestructionFX} from './enemy-destruction-fx.js';
@@ -319,7 +320,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     portalSites=rangeActive?[]:campaignPortalSites(sim,{includeAuthored:true});portalTime=time;electricPortals.sync(portalSites,time,portalFrame);
   }
   const monsters=new Map(), particles=[],probeSparkAt=new Map();
-  const fallenHumans=[];let troopersWarm=false,sp09Warm=false;
+  const fallenHumans=[];let troopersWarm=false,sp09Warm=false,br11Warm=false;
   const lowEnemies=profile.phone||profile.headset||quality==='low';
   const enemyFactory=createEnemyFactory(mats,{detail:lowEnemies?'low':'high'});
   const createMonster=(elite,ranged,form,id)=>{if(form==='trooper')return createTrooperEnemy(id);if(form==='sentinel'){const sentinel=createSentinel(T,scene);const m=sentinel.root;m.userData.animate=(time,phase,healthy,e)=>{sentinel.update(.016,{moving:Math.hypot(e.vx||0,e.vz||0)>.1||e.awareness==='engaged',awareness:e.awareness,shotAt:e.lastShotAt??-9});};m.userData.sentinel=sentinel;return m;}return enemyFactory.create(elite,ranged,form);};
@@ -337,6 +338,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   function makePickup(kind){return createSupplyPickup(T,{kind,webgpu:!!renderer.backend?.isWebGPUBackend,accent:palette.rose,low:profile.phone||quality==='low'}).root;}
   function resetDynamic(){city?.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt.update(null);combatFX.reset();laserFX.reset();traversal?.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);for(const g of station.own)g.dispose();}weaponStations.clear();for(const m of monsters.values())scene.remove(m);monsters.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
   function sync(sim,time,dt){
+    if(!br11Warm&&sim.fortressArena&&sim.wave>=1){br11Warm=true;void preloadBR11(lowEnemies);}
     if(!sp09Warm&&sim.fortressArena&&sim.wave>=3){sp09Warm=true;void preloadSP09(lowEnemies);}
     if(!troopersWarm&&sim.wave>=1&&sim.ordreTroopers!==false){troopersWarm=true;preloadTroopers();}
     if(arenaRoot.visible)city?.sync?.(sim);

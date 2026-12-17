@@ -1,3 +1,4 @@
+import {installBR11} from './br11.js';
 import {createSP09} from './sp09.js';
 import {createSE04} from './se04-sentinel-v3.js';
 import {createImpactMotion} from './enemy-body-response.js';
@@ -466,6 +467,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
         settleBruteBoots(flight.grounded);riflePose?.update(joints[kit.groundGun]);
       }
     };
+    if(form==='brute'&&typeof window!=='undefined')installBR11(root,{pelvis,thorax,head,legs},detail);
     if(probe)installProbeS19V3(root,pelvis,{showOpenDucts:chassisFinish==='m12'});
     return root;
   }
