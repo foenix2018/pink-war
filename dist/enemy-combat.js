@@ -10,7 +10,7 @@ export function remembersCoverContact(enemy,time){
 }
 export function enemySightPoint(enemy){
  if(enemy.form==='se04'){const a=enemy.yaw||0;return {x:enemy.x-.42*Math.sin(a),y:(enemy.elevation||0)+3.83,z:enemy.z-.42*Math.cos(a)};}
- const scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1),y=enemy.form==='sp09'?SP09.opticY:enemy.form==='trooper'?1.58:isReco1(enemy.form)?RECO1.sensorY:enemy.form==='bulwark'?REMPART.sensorY:enemy.form==='probe'?.55:enemy.form==='scuttler'?.92:ROBOT_SENSOR_Y,z=enemy.form==='trooper'?-.08:isReco1(enemy.form)?-.11:enemy.form==='probe'?-.665:enemy.form==='scuttler'?-.673:-.156,angle=enemy.yaw||0;
+ const scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1),y=enemy.form==='brute'?2.52:enemy.form==='sp09'?SP09.opticY:enemy.form==='trooper'?1.58:isReco1(enemy.form)?RECO1.sensorY:enemy.form==='bulwark'?REMPART.sensorY:enemy.form==='probe'?.55:enemy.form==='scuttler'?.92:ROBOT_SENSOR_Y,z=enemy.form==='trooper'?-.08:isReco1(enemy.form)?-.11:enemy.form==='probe'?-.665:enemy.form==='scuttler'?-.673:-.156,angle=enemy.yaw||0;
  return {x:enemy.x+z*Math.sin(angle)*scale,y:(enemy.elevation||0)+(y-ROBOT_CROUCH_DROP*(enemy.coverCrouch||0))*scale,z:enemy.z+z*Math.cos(angle)*scale};
 }
 // Chest durability distinguishes light frames, infantry and armoured chassis.
@@ -62,7 +62,16 @@ export function aimReco1(enemy,target){
 export function robotTargetSpheres(enemy){
  const height=enemy.elevation||0,scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1);
  const yaw=enemy.yaw||0,cos=Math.cos(yaw),sin=Math.sin(yaw),crawl=enemy.form==='scuttler';
-  const zones=enemy.form==='sp09'?[
+  const zones=enemy.form==='brute'?[
+    ['weakpoint',0,1.96,-.42,.155],['head',0,2.51,-.08,.175],
+    ['torso',0,2.02,.02,.375],['torso',0,1.50,0,.32],
+    ...[-1,1].flatMap(s=>[
+      ['torso',.35*s,2.07,-.10,.305],['limb',.72*s,2.19,0,.26],
+      ['limb',.79*s,1.78,-.04,.235],['limb',.84*s,1.35,-.16,.228],
+      ['limb',.28*s,1.11,0,.237],['limb',.34*s,.74,-.08,.218],
+      ['limb',.37*s,.40,0,.20],['limb',.39*s,.155,-.12,.228]
+    ])
+  ]:enemy.form==='sp09'?[
     ['head',0,SP09.opticY,-.131,.097],['torso',0,1.81,.006,.136],
     ['torso',0,1.51,0,.255],['torso',0,1.17,0,.208],
     ['limb',-.27,1.41,-.09,.135],['limb',.27,1.41,-.09,.135],
