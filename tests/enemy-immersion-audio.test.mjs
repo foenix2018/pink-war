@@ -8,7 +8,7 @@ import {createEnemyFoley} from '../dist/enemy-foley.js';
 import {COMBAT_SAMPLES,loadCombatSamples,playEnemyEvent,stopEnemyShots,setLaserAudioEnabled} from '../dist/laser-sound.js';
 
 const eye={x:0,y:1.55,z:0};
-const formIds=['seer','sentinel','se04','synth','stalker','spectre','bulwark','brute','listener','scuttler','probe','rec04','rec02','turret','bastion','sensor'];
+const formIds=['seer','sentinel','se04','synth','stalker','sp09','spectre','bulwark','brute','listener','scuttler','probe','rec04','rec02','turret','bastion','sensor'];
 function fixture(){
  const f=audioMock();
  f.ctx.decodeAudioData=async b=>({duration:.24,id:new Uint8Array(b)[0]});

@@ -1,3 +1,4 @@
+import {SP09,sp09Muzzle} from './sp09-profile.js';
 import {RECO1,RECO1_HIT_ZONES,isReco1,reco1MuzzleLocal} from './reco1-profile.js';
 import {REMPART,rempartMuzzleLocal,getRempartWeaponMotion} from './rempart-profile.js';
 import {carriesFieldRifle,fieldRifleMuzzle,listenerToolMuzzle} from './enemy-weapon-layout.js';
@@ -9,20 +10,21 @@ export function remembersCoverContact(enemy,time){
 }
 export function enemySightPoint(enemy){
  if(enemy.form==='se04'){const a=enemy.yaw||0;return {x:enemy.x-.42*Math.sin(a),y:(enemy.elevation||0)+3.83,z:enemy.z-.42*Math.cos(a)};}
- const scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1),y=enemy.form==='trooper'?1.58:isReco1(enemy.form)?RECO1.sensorY:enemy.form==='bulwark'?REMPART.sensorY:enemy.form==='probe'?.55:enemy.form==='scuttler'?.92:ROBOT_SENSOR_Y,z=enemy.form==='trooper'?-.08:isReco1(enemy.form)?-.11:enemy.form==='probe'?-.665:enemy.form==='scuttler'?-.673:-.156,angle=enemy.yaw||0;
+ const scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1),y=enemy.form==='sp09'?SP09.opticY:enemy.form==='trooper'?1.58:isReco1(enemy.form)?RECO1.sensorY:enemy.form==='bulwark'?REMPART.sensorY:enemy.form==='probe'?.55:enemy.form==='scuttler'?.92:ROBOT_SENSOR_Y,z=enemy.form==='trooper'?-.08:isReco1(enemy.form)?-.11:enemy.form==='probe'?-.665:enemy.form==='scuttler'?-.673:-.156,angle=enemy.yaw||0;
  return {x:enemy.x+z*Math.sin(angle)*scale,y:(enemy.elevation||0)+(y-ROBOT_CROUCH_DROP*(enemy.coverCrouch||0))*scale,z:enemy.z+z*Math.cos(angle)*scale};
 }
 // Chest durability distinguishes light frames, infantry and armoured chassis.
 // Sensor/head multipliers remain in the shared hitboxes; no minimum-hit invulnerability.
-export const ROBOT_DURABILITY=Object.freeze({probe:100,scuttler:140,stalker:180,spectre:160,seer:RECO1.health,synth:250,listener:275,brute:340,bulwark:400,se04:1200,trooper:150});
+export const ROBOT_DURABILITY=Object.freeze({probe:100,scuttler:140,stalker:180,spectre:160,sp09:SP09.hp,seer:RECO1.health,synth:250,listener:275,brute:340,bulwark:400,se04:1200,trooper:150});
 export function enemyDurability(wave,form='stalker',elite=false,encounterScale=1){
  const tier=Math.max(1,Number(wave)||1),base=ROBOT_DURABILITY[form]||ROBOT_DURABILITY.stalker;
- const normalHp=form==='se04'?1200:Math.round(base*(1+(tier-1)*.055)*(elite?1.55:1));
+ const normalHp=form==='sp09'?base:form==='se04'?1200:Math.round(base*(1+(tier-1)*.055)*(elite?1.55:1));
  const hp=normalHp*encounterScale;
  // Apply the REC-01 ceiling after elite and scripted encounter bonuses.
  return isReco1(form)?Math.min(RECO1.maxHealth,hp):hp;
 }
 export function enemyVolley(wave, form='stalker') {
+  if(form==='sp09')return {count:1,gap:0,damage:32};
   if(form==='se04')return {count:4,gap:.13,damage:19+Math.floor(wave*.7)};
   return {count:wave>=8&&form==='bulwark'?3:wave>=5&&['seer','brute','listener'].includes(form)?2:1,gap:.16,
     damage:form==='probe'?10+Math.floor(wave*.65):11+Math.floor(wave*.8)};
@@ -34,7 +36,7 @@ export function rangedMuzzle(enemy) {
   return {x:enemy.x+x*Math.cos(a)+z*Math.sin(a),y:(enemy.elevation||0)+y,z:enemy.z-x*Math.sin(a)+z*Math.cos(a)};
  }
  const crawler=enemy.form==='scuttler',scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1);
-  const rifle=enemy.form==='trooper'?{x:.18,y:1.40-.50*(enemy.coverCrouch||0),z:-.62}:isReco1(enemy.form)?reco1MuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch):enemy.form==='bulwark'?rempartMuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch,getRempartWeaponMotion(enemy)):enemy.form==='listener'?listenerToolMuzzle(enemy.aimPitch||0):carriesFieldRifle(enemy.form)?fieldRifleMuzzle(enemy.aimPitch||0):null;
+  const rifle=enemy.form==='sp09'?sp09Muzzle(enemy.aimPitch,enemy.aimYaw):enemy.form==='trooper'?{x:.18,y:1.40-.50*(enemy.coverCrouch||0),z:-.62}:isReco1(enemy.form)?reco1MuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch):enemy.form==='bulwark'?rempartMuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch,getRempartWeaponMotion(enemy)):enemy.form==='listener'?listenerToolMuzzle(enemy.aimPitch||0):carriesFieldRifle(enemy.form)?fieldRifleMuzzle(enemy.aimPitch||0):null;
   const x=rifle?.x??(crawler?0:.37),z=rifle?.z??(crawler?-.28:-.345),y=(rifle?.y??(crawler?1.04:1.69))-(enemy.form==='trooper'||isReco1(enemy.form)||enemy.form==='bulwark'?0:.52*(enemy.coverCrouch||0)),angle=enemy.yaw||0;
   return {x:enemy.x+(x*Math.cos(angle)+z*Math.sin(angle))*scale,
     y:(enemy.elevation||0)+y*scale,z:enemy.z+(-x*Math.sin(angle)+z*Math.cos(angle))*scale};
@@ -46,7 +48,7 @@ export function enemyScale(form='stalker',elite=false){
 
 // Solve from the actual bore, including the receiver offset. Art and ballistics share this pose.
 export function aimReco1(enemy,target){
- if(!isReco1(enemy.form))return;
+ if(!isReco1(enemy.form)&&enemy.form!=='sp09')return;
  const c=Math.cos(enemy.yaw||0),s=Math.sin(enemy.yaw||0);
  for(let i=0;i<4;i++){
   const m=rangedMuzzle(enemy),dx=target.x-m.x,dy=target.y-m.y,dz=target.z-m.z;
@@ -60,7 +62,14 @@ export function aimReco1(enemy,target){
 export function robotTargetSpheres(enemy){
  const height=enemy.elevation||0,scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1);
  const yaw=enemy.yaw||0,cos=Math.cos(yaw),sin=Math.sin(yaw),crawl=enemy.form==='scuttler';
-  const zones=enemy.form==='se04'?[
+  const zones=enemy.form==='sp09'?[
+    ['head',0,SP09.opticY,-.131,.097],['torso',0,1.81,.006,.136],
+    ['torso',0,1.51,0,.255],['torso',0,1.17,0,.208],
+    ['limb',-.27,1.41,-.09,.135],['limb',.27,1.41,-.09,.135],
+    ['limb',-.17,.86,0,.175],['limb',.17,.86,0,.175],
+    ['limb',-.25,.57,0,.153],['limb',.25,.57,0,.153],
+    ['limb',-.29,.26,0,.17],['limb',.29,.26,0,.17]
+  ]:enemy.form==='se04'?[
     ['head',0,3.83,-.4,.20],
     ['weakpoint',0,3.15,.72,.32],
     ['weakpoint',-1.10,3.96,-.2,.43],['weakpoint',1.10,3.96,-.2,.43],

@@ -35,6 +35,7 @@ import {PROBE_ROTORS,probeRotorAt,probeRotorIndex,probeRotorMaxHp,damageProbeRot
 import { NOISE_RADIUS, SHOT_RADIUS, propagateNoise, soundWaypoint } from './hearing.js';
 import { tryJump, updateJetpack, JETPACK_RULES, SLIDE_RULES, canSlide, startSlide, endSlide, slideVelocity, tickSlideCooldown } from './locomotion.js';
 import { hostileShotProfile, predictShot } from './enemy-fire.js';
+import {SP09} from './sp09-profile.js';
 import { enemyDurability, enemyVolley, rangedMuzzle, enemyScale, enemySightPoint, remembersCoverContact, aimReco1, robotTargetSpheres } from './enemy-combat.js';
 import { sweepBlade, bladeBulletContact, reflectedVelocity } from './blade-combat.js';
 import { SHIELD_MAX, CHARGE_START, CHARGE_FUSE, CHARGE_RADIUS, soakDamage, rechargeShield, meleeStrike, updateMelee, throwCharge, grantCharges, updateCharges, forwardOf, MELEE_IMPACT_DELAY } from './armor-combat.js';
@@ -596,23 +597,23 @@ export class ArenaGame {
     // Soldats ORDRE humains : une recrue sur quatre à partir de la vague 2 (jamais pour les forces d'arène à rôle imposé).
     const trooper=!unit&&!special&&!probe&&!elite&&this.ordreTroopers!==false&&this.wave>=2&&ordinal%4===3;
     const form = unit?unit.form:trooper?'trooper':this.wave===1 && ordinal===0 ? 'sentinel' : special || (probe ? 'probe' : elite ? 'brute' : forms[(ordinal + this.wave - 1) % forms.length]);
-    const ranged = form==='trooper'?true:form==='spectre'?false:probe || ['synth','listener','bulwark'].includes(form) || (!unit&&!!special) || form==='seer' || (this.wave>=3&&ordinal%3===1) || (this.wave>=5&&form==='brute');
+    const ranged = form==='trooper'?true:form==='spectre'?false:probe || ['synth','listener','bulwark','sp09'].includes(form) || (!unit&&!!special) || form==='seer' || (this.wave>=3&&ordinal%3===1) || (this.wave>=5&&form==='brute');
     const angle = this.random() * Math.PI * 2;
     const available=this.activePortals.filter(p=>p.openedAt<=this.time);
     const site=available.length?available[ordinal%available.length]:this.activePortals[0]||PORTAL;
     const front=form==='sentinel'?this.sentinelSpawn():null;
     const x=front?front.x:site.x+Math.sin(site.yaw||0)*3.2+Math.cos(angle)*.95;
     const z=front?front.z:site.z+Math.cos(site.yaw||0)*3.2+Math.sin(angle)*.95;
-    const aimHeight = form==='trooper'?1.32:probe ? PROBE.aimHeight : form === 'scuttler' ? .88 : isReco1(form)?1.16:['seer','listener'].includes(form) ? 1.38 : ['brute','bulwark'].includes(form) ? 1.42 : 1.15;
+    const aimHeight = form==='sp09'?1.48:form==='trooper'?1.32:probe ? PROBE.aimHeight : form === 'scuttler' ? .88 : isReco1(form)?1.16:['seer','listener'].includes(form) ? 1.38 : ['brute','bulwark'].includes(form) ? 1.42 : 1.15;
     const homeHeight = this.surfaceHeight(x, z,this.time,.3);
     const enemy = { id: this.nextId++, x, z, elevation: homeHeight + (probe ? PROBE.hover : 0),grounded:!probe,verticalSpeed:0,homeHeight,
       hp: form==='sentinel'?1200:enemyDurability(this.wave,form,elite), elite, ranged:ranged||form==='synth'||form==='sentinel', form, aimHeight,
       ...(probe?{rotorHp:Array(4).fill(probeRotorMaxHp(this.wave,elite)),rotorDestroyed:[false,false,false,false]}:{}),
-      speed: form==='sentinel'?1.5:form==='trooper'?Math.min(3.1,2.2+(this.wave-1)*.05):isReco1(form)?Math.min(2.7,1.8+(this.wave-1)*.04):probe ? Math.min(5,3.6 + this.wave * .07) : Math.min(4.3,2.4+(this.wave-1)*.055)*(form==='bulwark'?.7:form==='spectre'?1.18:form==='scuttler'?1.12:1),
+      speed: form==='sp09'?1.95:form==='sentinel'?1.5:form==='trooper'?Math.min(3.1,2.2+(this.wave-1)*.05):isReco1(form)?Math.min(2.7,1.8+(this.wave-1)*.04):probe ? Math.min(5,3.6 + this.wave * .07) : Math.min(4.3,2.4+(this.wave-1)*.055)*(form==='bulwark'?.7:form==='spectre'?1.18:form==='scuttler'?1.12:1),
       tier: Math.max(1,Math.ceil(this.wave/2)),limpUntil:0,stunnedUntil:0,
       homeX:site.x,homeZ:site.z,portalId:site.id,
-      radius: form==='sentinel'?1.4:form==='trooper'?.45:isReco1(form)?.45:probe ? PROBE.radius : elite ? 1.05 : form === 'scuttler' ? .86 : form === 'brute' ? .95 : .8,
-      hitRadius: form==='sentinel'?1.65:form==='trooper'?.42:isReco1(form)?.42:probe ? .44 : form === 'scuttler' ? .91 : form === 'brute' ? 1.18 : form === 'seer' ? .94 : 1.05,
+      radius: form==='sp09'?.49:form==='sentinel'?1.4:form==='trooper'?.45:isReco1(form)?.45:probe ? PROBE.radius : elite ? 1.05 : form === 'scuttler' ? .86 : form === 'brute' ? .95 : .8,
+      hitRadius: form==='sp09'?.52:form==='sentinel'?1.65:form==='trooper'?.42:isReco1(form)?.42:probe ? .44 : form === 'scuttler' ? .91 : form === 'brute' ? 1.18 : form === 'seer' ? .94 : 1.05,
       attackTimer: .8 + this.random() * .6, phase: this.random() * Math.PI * 2,
       awareness:'patrol',lastSeenAt:-999,lastKnownX:x,lastKnownZ:z,lastKnownHeight:homeHeight,patrolAngle:angle,patrolTimer:.7+this.random()*2,alertedUntil:0 };
 
@@ -1057,7 +1058,7 @@ export class ArenaGame {
       const facing=e.yaw===undefined?(e.patrolAngle||0):e.yaw-Math.PI;
       const facingX=Math.sin(facing),facingZ=Math.cos(facing);
       const directionDot=(facingX*dx+facingZ*dz)/horizontalDistance;
-      const isVisible=unobstructed && horizontalDistance<(e.patrolRoute?.range??(e.elite?50:38))
+      const isVisible=unobstructed && horizontalDistance<(e.patrolRoute?.range??(e.form==='sp09'?SP09.range:e.elite?50:38))
         && (horizontalDistance<5 || directionDot>-.28);
       const seen=readCampaignContact(sectorDuty,dt,isVisible,horizontalDistance,e.awareness==='engaged');
       if(seen){
@@ -1199,28 +1200,31 @@ export class ArenaGame {
       else if(e.awareness!=='patrol'&&goalDistance>.15)desiredYaw=Math.atan2(dx,dz)+Math.PI;
       else if(e.awareness==='patrol')desiredYaw=(e.patrolAngle||0)+Math.PI;
       turnEnemy(e,desiredYaw,dt);
-      if(seen&&isReco1(e.form))aimReco1(e,playerHead);
+      if(seen&&(isReco1(e.form)||e.form==='sp09'))aimReco1(e,playerHead);
       if((e.stunnedUntil||0)<=this.time)e.attackTimer-=dt;
       if(!seen||e.stunnedUntil>this.time){e.burstRemaining=0;e.chargeProgress=0;e.shotIntent=null;}
       else e.chargeProgress=e.ranged&&e.attackTimer>0&&e.attackTimer<.25?1-e.attackTimer/.25:0;
       // Never attack through walls or while merely searching the last seen position.
       const attackAllowed=(!order||order.canFire)&&e.awareness==='engaged'&&(e.form!=='trooper'||trooperReady(e,this.time,seen));
+      if(e.form==='sp09'&&(!attackAllowed||Math.abs(e.facingError||0)>=.22||distance>=SP09.range)){
+        e.shotIntent=null;e.chargeProgress=0;
+      }
       const hadMeleeIntent=!!e.meleeIntent;
       const meleeHit=updateMeleeIntent(e,{time:this.time,seen,allowed:attackAllowed,player:this.player,blocked:(a,b)=>this.blocked(a,b)});
       if(!hadMeleeIntent&&e.meleeIntent)this.event('enemy-melee-windup',{...enemySightPoint(e),form:e.form,id:e.id});
       if(meleeHit){
         this.event('enemy-melee',{...enemySightPoint(e),form:e.form,id:e.id});
         this.damage(e.elite?20+this.wave:10+Math.floor(this.wave/2),e);
-      }else if(e.ranged&&Math.abs(e.facingError||0)<.22&&distance<38&&prepareHostileShot(e,{time:this.time,seen,allowed:attackAllowed,allies:this.enemies})){
+      }else if(e.ranged&&Math.abs(e.facingError||0)<.22&&distance<(e.form==='sp09'?SP09.range:38)&&prepareHostileShot(e,{time:this.time,seen,allowed:attackAllowed,allies:this.enemies})){
         const profile=hostileShotProfile(this.wave,e.form);
         const volley=enemyVolley(this.wave,e.form);
         if(e.form==='se04'&&!(e.burstRemaining>0)){e.se04Attack=(e.se04Volleys||0)%3===2?'missile':'cannon';e.se04ShotIndex=0;}
-        const weapon=e.form==='se04'?(e.se04Attack==='missile'?'nova':'r9'):e.form==='sentinel'?(Math.floor(this.time/4)%2?'nova':'r9'):'enemy';
+        const weapon=e.form==='sp09'?'lance':e.form==='se04'?(e.se04Attack==='missile'?'nova':'r9'):e.form==='sentinel'?(Math.floor(this.time/4)%2?'nova':'r9'):'enemy';
         const discharge=enemyDischargeKind(e.form,weapon),speed=profile.speed*ENEMY_FLIGHT_SCALE[discharge];
         let muzzle=rangedMuzzle(e);
         let target=predictShot(muzzle,playerHead,this.playerVelocity,speed,profile.lead);
         if(e.form==='trooper')target=trooperAim(e,muzzle,target,Math.hypot(this.playerVelocity?.x||0,this.playerVelocity?.z||0),()=>this.random());
-        if(isReco1(e.form)){aimReco1(e,target);muzzle=rangedMuzzle(e);}
+        if(isReco1(e.form)||e.form==='sp09'){aimReco1(e,target);muzzle=rangedMuzzle(e);}
         if(!this.blockedByShot(enemySightPoint(e),muzzle)&&!this.blockedByShot(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
           const n=Math.hypot(target.x-muzzle.x,target.y-muzzle.y,target.z-muzzle.z)||1;
           e.shotIntent=null;e.firedAt=this.time;
@@ -1235,7 +1239,7 @@ export class ArenaGame {
           if(e.form==='trooper'){const nx=trooperAfterShot(e,this.time,()=>this.random());e.burstRemaining=nx.burst;e.attackTimer=nx.wait;if(nx.reload)this.event('enemy-reload',{form:e.form,id:e.id});}e.chargeProgress=0;if(e.tactics)e.tactics.shots++;
           e.aimPitch=Math.atan2(target.y-muzzle.y,Math.hypot(target.x-muzzle.x,target.z-muzzle.z));
           this.event('enemy-shot',{...muzzle,form:e.form,id:e.id,weapon,bulletId,discharge});
-        }else{e.attackTimer=.3;e.burstRemaining=0;}
+        }else{e.attackTimer=.3;e.burstRemaining=0;if(e.form==='sp09')e.shotIntent=null;}
       }
       if (this.state !== 'playing') break;
     }

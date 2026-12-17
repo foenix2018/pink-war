@@ -7,7 +7,7 @@
 | Sentinel lourd V3 | SE-04 | `se04` | Nouveau châssis indépendant, missions M06, M07, M08, M10 et galerie |
 | Synthétique | SY-05 | `synth` (ancienne étiquette N-08) | Jouable |
 | Poursuivant | PO-07 | `stalker` | Jouable |
-| Spectre, unité sniper | SP-09 | Pas encore de type spécifique | Fiche de galerie uniquement, 3D désactivée |
+| Spectre, unité sniper | SP-09 | `sp09` | Arène fortifiée dès la vague 4, galerie et laboratoire |
 | Rempart | R-11 | `bulwark` | Jouable |
 | Brute | BR-11 | `brute` (modèle V3) | Jouable |
 | Traqueur | TR-15 | `listener` (ancienne étiquette E-06) | Jouable |
@@ -16,4 +16,4 @@
 
 Les noms de fonctions, d'imports, les clés de sauvegarde, les identifiants de formes et les références de version de modèles historiques (RECO1, BRUTE_V3, etc.) restent inchangés, afin de préserver les logiques de jeu, les effets et le squelette des ennemis. Les matricules ci-dessus sont leurs noms d'affichage dans la galerie, les scènes et les dialogues. Les inscriptions déjà intégrées dans les anciennes images ou illustrations ne sont pas réécrites automatiquement.
 
-Pour le Spectre SP-09 : le concept sniper est référencé mais ne devient pas un ennemi opérationnel ni un faux modèle 3D avant son intégration et ses tests.
+Le SP-09 (380 PV, visière ×2,5) est distinct du chasseur de mêlée Spectre K-9 (`spectre`). La campagne conserve ses rencontres.

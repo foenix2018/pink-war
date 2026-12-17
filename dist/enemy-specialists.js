@@ -1,5 +1,6 @@
 // PINK WARS — IA tactique V1 validée. Les décisions ne voient que le contact perçu.
 export const ENEMY_BEHAVIORS=Object.freeze(Object.fromEntries(Object.entries({
+ sp09:['SP-09','sniper à longue portée'],
  spectre:['SPECTRE K-9','chasseur de proximité'],
  sentinel:['SE-03','garde de zone'],se04:['SE-04','suppression lourde mobile'],stalker:['PO-07','chasseur et flanqueur'],scuttler:['RPT-17','harcèlement mobile'],
  seer:['REC-01','éclaireur et relais'],listener:['TR-15','pisteur acoustique'],synth:['SY-05','couvertures tactiques'],
@@ -32,6 +33,14 @@ export function specialistCombatOrder(e,ctx={}){
  if(Math.abs((e.elevation||0)-((t.y??1.25)-1.25))>1.25)return null;
  const r=dist(e,t),underFire=(e.suppressedUntil||0)>(ctx.time||0),seen=!!ctx.seen,s=side(e);
  switch(e.form){
+ case 'sp09':{
+  if(!seen)return null;
+  if(r<9){
+   const retreat=move(e,point(e,t,-3,s*1.6),ctx,'sp09-retreat',{speedScale:1.12,canFire:false});
+   if(retreat)return retreat;
+  }
+  return {point:{x:e.x,z:e.z},stopDistance:.1,speedScale:0,canFire:true,state:'sp09-aim'};
+ }
  case 'spectre':{
   if(!seen||r>28)return null;
   if(r<1.7)return {point:{x:e.x,z:e.z},stopDistance:0,canFire:true,state:'blade-strike',speedScale:0};

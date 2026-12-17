@@ -28,10 +28,10 @@ const game=(form,more,time)=>config(new ArenaGame([],()=>.5),actor(form,more),ti
 const loadedSource=path=>readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
 
 test('every existing combat chassis has a distinct presentation without adding weapons to cameras or melee-only units',()=>{
- assert.equal(Object.keys(ENEMY_SIGNATURES).length,16);
+ assert.equal(Object.keys(ENEMY_SIGNATURES).length,17);
  const profiles=Object.values(ENEMY_SIGNATURES);
- assert.equal(new Set(profiles.map(p=>[p.trail.radius,p.trail.length,p.trail.color].join())).size,16);
- assert.equal(new Set(profiles.map(p=>[p.voice.start,p.voice.end,p.voice.seconds].join())).size,16);
+ assert.equal(new Set(profiles.map(p=>[p.trail.radius,p.trail.length,p.trail.color].join())).size,17);
+ assert.equal(new Set(profiles.map(p=>[p.voice.start,p.voice.end,p.voice.seconds].join())).size,17);
  for(const form of Object.keys(ENEMY_AUDIO)){
   if(form==='spectre'){assert.ok(MELEE_VOICES.spectre);assert.equal(enemySignature(form,'enemy'),null);}
   else if(form==='sensor')assert.equal(enemySignature(form,'enemy'),null);
@@ -40,7 +40,7 @@ test('every existing combat chassis has a distinct presentation without adding w
  assert.equal(enemySignature('rec03','enemy'),null);
 });
 for(const k of [
- ['seer'],['stalker'],['synth'],['scuttler'],['listener'],['bulwark'],['brute'],
+ ['sp09',{},0,'lance'],['seer'],['stalker'],['synth'],['scuttler'],['listener'],['bulwark'],['brute'],
  ['sentinel',{},0,'r9'],['sentinel',{},4,'nova'],['se04',{},0,'r9'],['se04',{se04Volleys:2},0,'nova']
 ]){
  const [form,more,time,expectedWeapon]=k;
