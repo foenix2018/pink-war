@@ -23,7 +23,7 @@ import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {midRailParts,midFenceParts,paintChainLinkMask} from './mid-campaign-cover-shapes.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
-import * as CABLE_LAYOUT from './m06-layout.js?v=foundry-sols-v5';
+import * as CABLE_LAYOUT from './m06-layout.js?v=foundry-sols-v5-veille-1';
 import {FOUNDRY_OBJECT_EDITS,SHOP_ROLES,createFoundryRoomObjects} from './m06-room-objects.js';
 import {createLocalAtmosphere} from './local-atmosphere-fx.js';
 import {attachM06CastingLadle} from './m06-casting-ladle.js?v=122';
@@ -56,7 +56,7 @@ import {createLevelNeons} from './level-neons.js';
 // ladles, the control booth), the heavy chain (Brutes on the line, robot arms, the crane deck), the core of the N-08,
 // the loading dock. Palette: sooty brick and steel, molten orange, ORDRE red. Same building blocks as chapter 04
 // (merged geometry with world UVs, instanced pieces, pooled point lights, doors, markers, portals, shared signage).
-import { AREAS, DOORS, INTERACTIONS, OBJECTIVE_STATIONS, FLOORS, HEIGHTS, midChapterSpaces } from './m06-layout.js?v=foundry-sols-v5';
+import { AREAS, DOORS, INTERACTIONS, OBJECTIVE_STATIONS, FLOORS, HEIGHTS, midChapterSpaces } from './m06-layout.js?v=foundry-sols-v5-veille-1';
 import { createSignage } from './signage.js';
 import { M06_THRESHOLD_PLATES } from './m06-threshold-plates.js';
 import { m06RoofSpans, renderM06RoofTrim } from './m06-roof-spans.js';

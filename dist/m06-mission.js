@@ -7,7 +7,7 @@ import {assignAuthoredRound} from './authored-patrol.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {keepPressure} from './ligne9-layout.js';
-import * as L from './m06-layout.js?v=foundry-sols-v5';
+import * as L from './m06-layout.js?v=foundry-sols-v5-veille-1';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2, ADAPT_EVERY = 9, ADAPT_RADIUS = 7, ADAPTED = .3;
 const S = L.STAGE_INDEX, BREAKERS = ['disj-1', 'disj-2', 'disj-3'], noop = () => {};
@@ -15,7 +15,7 @@ const ACTIVE = Object.freeze({ ferraille: ['ferraille'], portail: ['voie', 'port
 const RESTORE = Object.freeze({ ferraille: ['ferraille'], coulee: ['coulee'], chaine: ['chaine'], pont: ['pont'], coeur: ['n08', 'escorte'] });
 
 export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
-  const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, setLine: noop, adapt: noop, ...hooks };
+  const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, setLine: noop, adapt: noop, read: noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set(), opened = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, adapt = null, nextAdapt = Infinity, reinforced = false, adaptations = 0;
   let collisions = L.buildCollisions();
@@ -109,6 +109,9 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
         if (it.log && it.id !== 'noyau') return it;
         if (api.available(it.id)) return it;
       }
+      // Zone calme : le poste de maintenance n'est pas une étape de l'histoire, il n'est jamais dans L.INTERACTIONS.
+      const v = L.VEILLE_POST;
+      if (api.available('veille') && Math.abs(p.elevation || 0) <= 1.6 && Math.hypot(p.x - v.x, p.z - (v.z + 1)) <= v.radius) return { id: 'veille', x: v.x, z: v.z, y: 0, radius: v.radius, label: v.label };
       return null;
     },
     available(key) {
@@ -121,18 +124,21 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
       if (key === 'kim') return s === 'pont' && alive('pont') <= 1;
       if (key === 'noyau') return s === 'noyau';
       if (key === 'nox') return s === 'sortie' && !done.has('nox');
+      // Poste de maintenance : calme seulement (la SY-05 et son escorte abattues), jamais pendant une tenue de position.
+      if (key === 'veille') return (s === 'noyau' || s === 'sortie') && alive('n08') === 0 && alive('escorte') === 0 && alive('renfort') === 0;
       return false;
     },
     interact() {
       if (game.state !== 'playing') return null;
       const it = api.nearInteraction(); if (!it) return null;
       if (it.log) {
-        reads.add(it.log); h.cue('read');
+        reads.add(it.log); h.cue('read'); h.read(it.log);
         if (it.id === 'noyau') { done.add('noyau'); say('noyau'); openDoor('quai'); setStage(S.sortie); }
         if (it.log === 'requisition') say('requisition');
         return it;
       }
       const key = it.id;
+      if (key === 'veille') { h.cue('console'); return it; }
       if (key === 'cle') { done.add(key); say('cle'); setStage(S.portail); h.cue('console'); h.notice('CLÉ DE CHANTIER · COMMANDE DE LA GRILLE'); }
       else if (key === 'commande') { say('portail'); startHold(key); h.notice('GRILLE · OUVERTURE FORCÉE EN COURS'); }
       else if (key === 'varenne') { done.add(key); say('varenne'); setStage(S.chaine); h.cue('stage'); game.grantCharges(1); }

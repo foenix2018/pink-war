@@ -34,6 +34,33 @@ export const ENQUETES = Object.freeze({
       'memoire-vesper': Object.freeze({ id: 'memoire-vesper', label: 'Clé mémoire « Vesper avant »', memory: 'vesper-avant',
         text: 'Une clé de stockage au ruban rose. Étiquette d’Inès : « Pour ceux qui voudront savoir comment c’était. »' })
     })
+  }),
+  'ch6-coeur': Object.freeze({
+    id: 'ch6-coeur', level: 6, title: 'POSTE DE MAINTENANCE · CŒUR DE LA FONDERIE', kicker: 'Poste de maintenance',
+    searchHint: 'Cherche dans le parc à ferraille et dans la halle de coulée : un document n’a pas encore été lu.',
+    intro: 'Le poste de maintenance de la colonne de coordination. Un technicien y a laissé une consigne pour l’armoire des pièces de rechange, pas le code.',
+    notes: Object.freeze([
+      'Armoire des pièces de rechange : quatre chiffres. Je les ai pris sur des plaques qu’on voit tous les jours, pour ne pas avoir à les écrire.',
+      'Les deux premiers : l’année de mise en service d’un quadrupède de chantier, les deux derniers chiffres, ceux de la plaque rivetée sur sa patte, au parc à ferraille. Les deux suivants : de combien on nous augmente la cadence, en pour cent, sur l’écran de la halle de coulée.',
+      'Ne cherchez pas plus loin. La fonderie lit nos terminaux, et je ne veux pas qu’elle lise ça. — Haddad'
+    ]),
+    clues: Object.freeze({
+      service: C('service', 'L’année de mise en service', 'Plaque d’un quadrupède QC-4 : mise en service 2186. Les deux derniers chiffres : 86.', ['plaque'], { value: '86' }),
+      cadence: C('cadence', 'La hausse de cadence', 'Tableau de cadence de la halle de coulée : objectif révisé de +12 %.', ['cadence'], { value: '12' }),
+      commande: C('commande', 'La commande P-0', 'Commande P-0 : 1 200 châssis, de mars à octobre 2189. Les prototypes retenus ont été éprouvés sur place.', ['bon-p0'], { value: '' }),
+      lecons: C('lecons', 'Ce que la SY-05 apprend', 'La SY-05 n’apprend pas dans le vide : chaque leçon vient d’un adversaire qu’elle a eu en face d’elle.', ['journal-n08'], { value: '' })
+    }),
+    locks: Object.freeze({
+      'armoire-nx': Object.freeze({
+        id: 'armoire-nx', label: 'ARMOIRE DES PIÈCES DE RECHANGE', digits: '8612',
+        parts: Object.freeze([{ clue: 'service', ask: 'l’année de mise en service d’un quadrupède' }, { clue: 'cadence', ask: 'la hausse de cadence' }]),
+        opens: 'cle-armoire-nx', reward: Object.freeze({ charges: 1, notice: 'ARMOIRE OUVERTE · CLÉ MÉMOIRE · UNE CHARGE' })
+      })
+    }),
+    keys: Object.freeze({
+      'cle-armoire-nx': Object.freeze({ id: 'cle-armoire-nx', label: 'Clé de l’armoire « NX »', memory: 'cible-nx1',
+        text: 'Une clé de stockage sur un cordon gris. Étiquette de Haddad : « Pour celui qu’on a jeté. Il avait un numéro, personne ne lui a demandé son nom. »' })
+    })
   })
 });
 
@@ -50,6 +77,18 @@ export const MEMORIES = Object.freeze({
       'Les néons tremblent. Le dessin tombe. La fin de l’enregistrement est vide.'
     ]),
     footer: 'Il manque la fin : quelqu’un l’a effacée avant Inès.'
+  }),
+  'cible-nx1': Object.freeze({
+    id: 'cible-nx1', title: 'LA CIBLE', stamp: 'ENREGISTREMENT D’ESSAI · HALL DE LA FONDERIE · COPIE DE HADDAD',
+    scene: 'foundry',
+    lines: Object.freeze([
+      'Un hall d’essai de la fonderie. Un châssis sans nom tient debout au milieu des cibles : on l’a numéroté NX-1.',
+      'Une unité SY-05 s’entraîne sur lui. Chaque tir, chaque esquive est enregistré. Sept ans de leçons pour elle, sept ans de coups pour lui.',
+      'Un jour, le châssis ne reste pas à sa place : il esquive. Une seconde d’initiative que personne n’avait prévue.',
+      'Rapport automatique : « unité non conforme, 61 % ». Une étiquette REBUT est rivetée sur son torse.',
+      'Une grue le soulève vers le parc à ferraille. Le plan se fige sur une diode qui clignote encore.'
+    ]),
+    footer: 'Il manque la dernière image : ce qu’il a dit en tombant.'
   })
 });
 export const enqueteFor = id => ENQUETES[id] || null;

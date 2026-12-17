@@ -2,9 +2,11 @@
 // Il s'installe dans la boîte de dialogue du journal de la page (même blocage des commandes, même fermeture) et ne
 // connaît que le moteur d'enquête (`investigation-engine.js`) : aucune scène, aucune lumière ajoutée.
 import { ENQUETES, MEMORIES } from './investigation-data.js';
+import { normalizeDesktopGamepad, desktopActionPressed } from './desktop-input.js';
 
 const STYLE_ID = 'vl-style';
 const CSS = `
+dialog.vl-open{color:#e9dfcf;background:#1a1e2a;border:1px solid #a68d81;border-radius:10px;width:min(34rem,90vw);max-height:80vh;padding:1.3rem;overflow:auto}dialog.vl-open::backdrop{background:#0009}
 .vl{--vl-accent:var(--fracture,#ef91b4);--vl-blue:#7cc6ff;display:grid;gap:.7rem;min-width:0;position:relative}
 .vl-x{position:absolute;top:-.2rem;right:-.2rem;width:40px;height:40px;margin:0;padding:0;border:1px solid #7894a45c;border-radius:50%;background:#233447cc;color:#eef1f1;font-size:1.05rem;line-height:1;cursor:pointer}
 .vl-head{display:grid;gap:.15rem}
@@ -84,15 +86,65 @@ export function drawSkyline(ctx, w, h, t, glitch = 0) {
   ctx.fillStyle = '#7cc6ff12'; for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
 }
 
+// ----- Scène du hall d'essai : une cible, des étincelles, une grue qui descend -----
+export function drawFoundry(ctx, w, h, t, glitch = 0) {
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a0706'); g.addColorStop(.65, '#1c0d07'); g.addColorStop(1, '#2b1409');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // Lueur du four, à gauche.
+  const glow = ctx.createRadialGradient(w * .06, h * .55, 4, w * .06, h * .55, w * .6); glow.addColorStop(0, '#ff7a2a66'); glow.addColorStop(1, '#ff7a2a00');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+  let seed = 31; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // Charpente et rail de la grue.
+  ctx.strokeStyle = '#3a2a22'; ctx.lineWidth = 2;
+  for (let x = 0; x <= w; x += w / 8) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w / 16, h * .12); ctx.lineTo(x + w / 8, 0); ctx.stroke(); }
+  ctx.fillStyle = '#2a1f1a'; ctx.fillRect(0, h * .12, w, 6);
+  const floor = h * .86; ctx.fillStyle = '#150b07'; ctx.fillRect(0, floor, w, h - floor);
+  ctx.fillStyle = '#ff7a2a22'; ctx.fillRect(0, floor, w, 2);
+  // Cibles d'essai : piquets à disque, de part et d'autre.
+  for (const cx of [w * .22, w * .36, w * .66, w * .8]) {
+    ctx.fillStyle = '#2d2420'; ctx.fillRect(cx - 2, floor - h * .3, 4, h * .3);
+    ctx.beginPath(); ctx.arc(cx, floor - h * .3, h * .06, 0, Math.PI * 2); ctx.fillStyle = '#3a2d27'; ctx.fill();
+    ctx.strokeStyle = '#7a4a2e'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, floor - h * .3, h * .035, 0, Math.PI * 2); ctx.stroke();
+  }
+  // NX-1, au centre : tronc, tête, bras, jambes ; une diode qui clignote.
+  const rx = w * .51, top = floor - h * .42;
+  const lift = Math.max(0, Math.min(1, (t - 14) / 7)) * h * .34;       // la grue le soulève dans la dernière scène
+  ctx.save(); ctx.translate(0, -lift);
+  ctx.fillStyle = '#4a4540'; ctx.fillRect(rx - 16, top + 34, 32, 54);                  // tronc
+  ctx.fillRect(rx - 22, top + 40, 8, 40); ctx.fillRect(rx + 14, top + 44, 8, 34);       // bras
+  ctx.fillRect(rx - 14, top + 88, 10, 38); ctx.fillRect(rx + 4, top + 88, 10, 38);      // jambes
+  ctx.fillStyle = '#5b554f'; ctx.fillRect(rx - 13, top + 8, 26, 26);                    // tête
+  ctx.fillStyle = '#e9dfcf'; ctx.fillRect(rx - 11, top + 54, 22, 9);                    // étiquette REBUT
+  ctx.fillStyle = '#a2362a'; ctx.fillRect(rx - 9, top + 57, 18, 2);
+  const on = Math.sin(t * 5) > 0; ctx.fillStyle = on ? '#ff3b30' : '#3a1210'; ctx.beginPath(); ctx.arc(rx + 6, top + 14, 3, 0, Math.PI * 2); ctx.fill();
+  // Câble et crochet de la grue.
+  ctx.strokeStyle = '#6b5a4e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx, h * .12 - lift); ctx.lineTo(rx, top - 4); ctx.stroke();
+  ctx.fillStyle = '#6b5a4e'; ctx.fillRect(rx - 7, top - 8, 14, 7);                     // crochet
+  ctx.restore();
+  // Étincelles.
+  for (let i = 0; i < 46; i++) {
+    const sx = rnd() * w, sp = .3 + rnd() * .7, ph = rnd() * 6, y = floor - ((t * sp * 28 + ph * 40) % (h * .7)), a = .25 + .6 * rnd();
+    ctx.globalAlpha = a; ctx.fillStyle = rnd() > .5 ? '#ffb347' : '#ff7a2a'; ctx.fillRect(sx + Math.sin(t + ph) * 4, y, 1.6, 1.6);
+  }
+  ctx.globalAlpha = 1;
+  if (glitch > 0) {
+    for (let i = 0; i < 6; i++) { const y = rnd() * h, bh = 4 + rnd() * 14, dx = (rnd() - .5) * 40 * glitch; ctx.drawImage(ctx.canvas, 0, y, w, bh, dx, y, w, bh); }
+    ctx.fillStyle = '#050403'; ctx.globalAlpha = Math.min(.92, glitch); ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = '#ffb34712'; for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+}
+const SCENES = { skyline: drawSkyline, foundry: drawFoundry };
+
 // ----- Écran principal -----
 // opts : { dialog, engine, enqueteId, onReward(reward), onClose() }
-export function openVeille({ dialog, engine, enqueteId = 'ch2-enclave', onReward = () => {}, onClose = () => {} }) {
+// pad : true quand la page ne transmet pas la manette à la boîte (chapitre 6) : l'écran lit alors la manette lui-même.
+export function openVeille({ dialog, engine, enqueteId = 'ch2-enclave', onReward = () => {}, onClose = () => {}, pad = false }) {
   const def = ENQUETES[enqueteId]; if (!def || !dialog) return null;
   ensureStyle();
   const lockId = Object.keys(def.locks)[0], lock = def.locks[lockId], keyDef = def.keys[lock.opens], memory = MEMORIES[keyDef?.memory];
   let tab = 'notes', typed = '', raf = 0, flash = '', stopHolo = () => {};
-  const root = el('div', 'vl'); root.setAttribute('role', 'region'); root.setAttribute('aria-label', 'Poste de veille');
-  const head = el('div', 'vl-head'); head.append(el('span', 'vl-kicker', 'Poste de veille'), el('h2', '', def.title.replace(/^POSTE DE VEILLE · /, '')));
+  const root = el('div', 'vl'); root.setAttribute('role', 'region'); root.setAttribute('aria-label', def.kicker || 'Poste de veille');
+  const head = el('div', 'vl-head'); head.append(el('span', 'vl-kicker', def.kicker || 'Poste de veille'), el('h2', '', def.title.replace(/^POSTE DE [A-ZÉ]+ · /, '')));
   const tabs = el('div', 'vl-tabs'); tabs.setAttribute('role', 'tablist');
   const panel = el('div', 'vl-panel'); panel.setAttribute('role', 'tabpanel');
   const close = el('button', 'vl-close', 'Fermer'); close.type = 'button';
@@ -124,7 +176,7 @@ export function openVeille({ dialog, engine, enqueteId = 'ch2-enclave', onReward
     const cards = el('div', 'vl-cards');
     for (const c of engine.board(enqueteId)) {
       const card = el('div', 'vl-card' + (c.found ? '' : ' vl-empty'));
-      card.append(el('strong', '', c.found ? c.label : 'Indice à trouver'), el('span', '', c.found ? c.text : 'Cherche dans le dispensaire et la radio : un document n’a pas encore été lu.'));
+      card.append(el('strong', '', c.found ? c.label : 'Indice à trouver'), el('span', '', c.found ? c.text : def.searchHint || 'Cherche dans le dispensaire et la radio : un document n’a pas encore été lu.'));
       cards.append(card);
     }
     panel.append(cards, el('p', 'vl-note', 'Le code n’est écrit nulle part : il se déduit des indices, dans l’ordre indiqué par les notes.'));
@@ -176,8 +228,8 @@ export function openVeille({ dialog, engine, enqueteId = 'ch2-enclave', onReward
     const line = el('p', 'vl-line'); line.setAttribute('aria-live', 'polite');
     const play = el('button', '', 'Projeter le souvenir'); play.type = 'button';
     box.append(canvas, line, play); panel.append(box);
-    const ctx = canvas.getContext('2d');
-    drawSkyline(ctx, canvas.width, canvas.height, 0, 0);
+    const ctx = canvas.getContext('2d'), draw = SCENES[memory.scene] || drawSkyline;
+    draw(ctx, canvas.width, canvas.height, 0, 0);
     const STEP = 4.4, reduce = reducedMotion();
     function run() {
       cancelAnimationFrame(raf); play.textContent = 'Rejouer'; const t0 = performance.now();
@@ -186,10 +238,10 @@ export function openVeille({ dialog, engine, enqueteId = 'ch2-enclave', onReward
         const last = i === memory.lines.length - 1;
         line.textContent = memory.lines[i];
         const glitch = last ? Math.min(1, within / 3) : (within < .25 ? .3 : 0);
-        drawSkyline(ctx, canvas.width, canvas.height, t, glitch);
+        draw(ctx, canvas.width, canvas.height, t, glitch);
         if (t < STEP * memory.lines.length) raf = requestAnimationFrame(frame); else { line.textContent = memory.lines.at(-1) + ' — ' + memory.footer; }
       };
-      if (reduce) { line.textContent = memory.lines.join(' ') + ' — ' + memory.footer; drawSkyline(ctx, canvas.width, canvas.height, 0, 0); return; }
+      if (reduce) { line.textContent = memory.lines.join(' ') + ' — ' + memory.footer; draw(ctx, canvas.width, canvas.height, 0, 0); return; }
       raf = requestAnimationFrame(frame);
     }
     play.onclick = run; stopHolo = () => cancelAnimationFrame(raf);
@@ -197,13 +249,47 @@ export function openVeille({ dialog, engine, enqueteId = 'ch2-enclave', onReward
 
   let keyHandler = null;
   const onKey = e => keyHandler?.(e);
+  // Manette : la croix déplace le focus vers le bouton le plus proche dans la direction voulue (le clavier à l'écran est
+  // une grille, pas une liste) ; la croix « action » de la page clique le bouton qui a le focus.
+  dialog.padNav = c => {
+    const dir = c.up ? 'up' : c.down ? 'down' : c.left ? 'left' : c.right ? 'right' : null; if (!dir) return;
+    const items = [...dialog.querySelectorAll('button:not(:disabled)')], cur = document.activeElement;
+    if (!items.includes(cur)) { items[0]?.focus(); return; }
+    const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let best = null, bd = Infinity;
+    for (const b of items) {
+      if (b === cur) continue;
+      const q = b.getBoundingClientRect(), dx = q.left + q.width / 2 - cx, dy = q.top + q.height / 2 - cy;
+      const along = dir === 'up' ? -dy : dir === 'down' ? dy : dir === 'left' ? -dx : dx;
+      const across = dir === 'up' || dir === 'down' ? Math.abs(dx) : Math.abs(dy);
+      if (along <= 4) continue;
+      const d = along + across * 2; if (d < bd) { bd = d; best = b; }
+    }
+    (best || cur).focus();
+  };
   document.addEventListener('keydown', onKey, true);
-  const finish = () => { stopHolo(); document.removeEventListener('keydown', onKey, true); dialog.removeEventListener('close', finish); dialog.classList.remove('vl-open'); onClose(); };
+  let padRaf = 0;
+  if (pad) {
+    const held = new Set();
+    const edge = (k, down) => { const fresh = down && !held.has(k); if (down) held.add(k); else held.delete(k); return fresh; };
+    const loop = () => {
+      padRaf = requestAnimationFrame(loop);
+      let raw = null; try { raw = Array.from(navigator.getGamepads?.() || []).find(g => g?.connected); } catch { /* pas de manette */ }
+      const p = normalizeDesktopGamepad(raw); if (!p) { held.clear(); return; }
+      const ax = p.axes[0] || 0, ay = p.axes[1] || 0, down = a => desktopActionPressed(p, a);
+      const c = { up: edge('u', down('up') || ay < -.6), down: edge('d', down('down') || ay > .6), left: edge('l', down('left') || ax < -.6), right: edge('r', down('right') || ax > .6) };
+      if (c.up || c.down || c.left || c.right) dialog.padNav(c);
+      if (edge('a', down('interact'))) { const f = document.activeElement; if (dialog.contains(f) && f.matches('button:not(:disabled)')) f.click(); }
+    };
+    padRaf = requestAnimationFrame(loop);
+  }
+  const finish = () => { cancelAnimationFrame(padRaf); stopHolo(); document.removeEventListener('keydown', onKey, true); dialog.removeEventListener('close', finish); delete dialog.padNav; dialog.classList.remove('vl-open'); onClose(); };
   dialog.addEventListener('close', finish);
   close.onclick = x.onclick = () => dialog.close();
 
   dialog.replaceChildren(root); dialog.classList.add('vl-open');
   go(engine.isOpen(lockId) ? 'memory' : 'notes');
   dialog.showModal();
+  tabs.querySelector('[aria-selected="true"]')?.focus?.({ preventScroll: true }); // showModal() donne le focus au premier bouton : on le remet sur l'onglet actif
   return { close: () => dialog.close(), go };
 }

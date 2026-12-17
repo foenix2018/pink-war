@@ -48,7 +48,7 @@ Le tableau de douze chapitres de la première proposition est abandonné.
 | Chapitre | Poste | Enjeu d'enquête | État |
 |---|---|---|---|
 | 2 Les profondeurs | **premier poste, tutoriel** : un terminal, une serrure à code, une projection | apprendre à allumer, lire, recouper | **construit** |
-| 6 Le cœur d'acier | station de maintenance | indices sur NOX, clé de ses premières pièces | à faire |
+| 6 Le cœur d'acier | station de maintenance | indices sur NOX, clé de ses premières pièces | **construit** |
 | 10 La couronne HELIX | laboratoire | « notre ancien laboratoire » de Kessler reste sans réponse : première hypothèse | à faire |
 | 15 Les quatre enfants | **le grand poste** : holographie des quatre enfants, mise en scène de la révélation (GHJU a deux sœurs, Gabrielle et Carla) | pivot narratif | à faire |
 | 17 Le soulèvement des hommes | poste de désengagement | les humains qui partent (**« des humains ont accepté de servir »**) | à faire |
@@ -108,10 +108,61 @@ clé, hologramme, enquête sauvegardée ; aucune erreur dans la page.
 - Rien essayé sur un iPhone, une Dell, un Quest ou un MacBook physiques.
 - **Casque (XR) : pas de clavier ni d'hologramme dans le poste** ; en immersion il affiche seulement un résumé (notes et indices) et
   demande de retirer le casque pour entrer le code.
-- **Manette** : le clavier à l'écran se manipule au toucher, à la souris et au clavier ; la navigation à la manette dans cette boîte
-  de dialogue n'est pas branchée.
+- **Manette** : branchée depuis (voir « Manette »), non essayée avec une vraie manette.
 - Le **chapitre 2** a deux pages (`niveau2.html` officielle, `niveau2bis.html` d'aperçu) : même code, même poste.
 - Les documents « dessins » et « avis » de l'ancien fichier d'extension (`m02-extension-*`) ne sont pas joués dans la vraie page ;
   seuls le registre, le carnet de cuisine et la radio donnent des indices.
 - Textes de l'enquête (chiffres 9, 19, 4, code 9194, lignes de « Vesper avant ») : fiction écrite par moi, à valider.
 - Le coût en images par seconde n'est pas mesuré.
+
+## Manette (17 décembre 2026)
+
+La fenêtre du poste se pilote à la manette, au chapitre 2 comme au chapitre 6.
+- `m02bis-gamepad.js` publie maintenant la croix directionnelle et le stick gauche (`up`, `down`, `left`, `right`, un front par appui)
+  quand un menu est ouvert ; hors menu, rien ne change.
+- `investigation-ui.js` : `dialog.padNav(controls)` déplace le focus vers le bouton **le plus proche dans la direction pressée**
+  (onglets, touches du clavier numérique, effacer, valider, ✕). Croix = déplacer, ✕ (interaction) = valider le bouton ciblé.
+  La page du chapitre 2 appelle `padNav` depuis sa propre boucle de manette ; le chapitre 6 passe `pad: true`, et la fenêtre
+  démarre alors sa propre boucle (elle s'arrête à la fermeture).
+- Vérifié avec une **manette simulée** (mapping standard) dans le vrai navigateur, au chapitre 2 : ouverture du poste, navigation,
+  saisie de trois chiffres. **Aucune vraie manette** n'a été essayée ; aucun essai sur Dell ou iPhone.
+
+## Chapitre 6 : ce qui est construit (17 décembre 2026)
+
+**Où.** `niveau6.html` / `niveau6.js`, dans le cœur de la fonderie : le **poste de maintenance** est à côté du terminal du N-08,
+en (−4 ; −62) (`VEILLE_POST` dans `m06-layout.js`, table pleine `kind: 'post'`, point d'appui à (−4 ; −60,9)). Props 3D :
+`buildMaintenancePost` de `veille-props.js` (même fabrique `makePost` que le chapitre 2 : anneau orange, aucune lumière dynamique).
+
+**Quand.** Le poste n'est pas une étape de la mission : il n'est jamais dans `INTERACTIONS` et ne fait jamais avancer le niveau.
+Il devient utilisable quand l'étape est `noyau` ou `sortie` et que la SY-05, son escorte et les renforts sont tombés
+(`available('veille')` de `m06-mission.js`) ; avant, aucune invite.
+
+**Déroulé.**
+1. Les documents du niveau livrent des indices (hook `read` → `enquete.read`) : la plaque du quadrupède (parc à ferraille, 2186 →
+   « 86 »), le tableau de cadence (halle de coulée, +12 % → « 12 »), la commande P-0 et le journal d'apprentissage de la SY-05
+   (deux indices de contexte, sans chiffre). Chaque lecture ajoute « Indice noté » en pied de page.
+2. Au poste : **Notes** (la consigne de Haddad : où chercher, jamais le résultat), **Tableau**, **Serrure** (code `8612`), **Mémoire**.
+3. L'armoire des pièces de rechange donne une **clé mémoire** (« Pour celui qu'on a jeté… ») et **une charge** (une seule fois).
+4. La clé lance l'hologramme **« La cible »** (`drawFoundry` : la fonderie, un châssis P-0 sur des piquets de tir, une diode qui
+   clignote, une étiquette REBUT, le pont roulant qui l'emporte vers la ferraille). Cinq lignes cohérentes avec `nox-story.js`
+   (cible d'essai, sept ans, « une seconde d'initiative », 61 % non conforme). Il manque la dernière image : ce qu'il a dit en tombant.
+5. En casque (XR) : résumé seulement, comme au chapitre 2.
+
+**Règles à garder.**
+- Ne pas mettre le poste dans `L.INTERACTIONS` (il ferait avancer ou bloquer l'étape) ; ne pas le rendre disponible avant `noyau`.
+- Pendant le poste, `reading === 'veille'` fige le monde ; **Échap ferme le poste** (`postDialog.close()`), les autres touches
+  (chiffres, Entrée, Espace, F) restent à la fenêtre et ne ferment rien.
+- Les chiffres du code viennent des indices : la plaque et le tableau de cadence ne doivent pas changer sans changer `8612`
+  (test `462`).
+
+**Tests.** `tests/462-poste-maintenance-ch6.test.mjs` (9 : cohérence code / indices / sources, parcours d'enquête, position et
+collisions du poste, indisponible avant le cœur et disponible après, hook `read`, câblage de la page, hologramme sur toute sa durée,
+croix directionnelle de la manette, `padNav`). Parcours **réel** dans le navigateur (rendu logiciel, GHJU, 960 × 540) :
+mission jouée jusqu'au cœur par les hooks de débogage, ouverture du poste, onglets, code faux puis bon code, hologramme.
+
+**Limites connues.**
+- Rien essayé sur un iPhone, une Dell, un Quest ou un MacBook physiques ; aucune vraie manette.
+- Mission avancée par les **hooks de débogage** (`?debug=1`), pas jouée à la main ; position du poste non regardée sous tous les angles.
+- Quatre tests du chapitre 6 échouent déjà sans mes changements (`416-m06-decor`, `m06-arrival-yard`, `m06-floor-finish`, `m06-hot-metal`).
+- Textes et chiffres (86, 12, 8612, lignes de « La cible », consigne de Haddad) : fiction écrite par moi, à valider.
+- Coût en images par seconde non mesuré.

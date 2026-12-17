@@ -46,7 +46,7 @@ import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
 import {mountMissionPause} from './mission-pause.js';
 import {missionVRRequested} from './mission-view-continuity.js';
-import {createM02bisPad} from './m02bis-gamepad.js?v=mobility-1';
+import {createM02bisPad} from './m02bis-gamepad.js?v=mobility-1-veille-1';
 import {DOCK_CONTROL} from './m02bis-dock.js?v=usages-1';
 import {showBisFinale,showBisXRFinale} from './m02bis-finale.js?v=campaign-1';
 import {M02_CAMPAIGN_KEY,M02_PREVIEW_KEY,readM02CampaignCheckpoint,validateM02CampaignSave} from './m02-campaign-checkpoint.js?v=usages-1-sas-lateral-1';
@@ -831,7 +831,9 @@ async function boot(){
   if(controls.pause){toggleM02Pause();return {...controls,fire:false,jump:false,jumpPressed:false};}
   if(controls.charge)hudAction('charge');
   if(openDialog.open){
-   if(controls.previous||controls.next){
+   // Une boîte qui sait se piloter elle-même (clavier du poste de veille) reçoit les quatre directions.
+   if(openDialog.padNav)openDialog.padNav(controls);
+   else if(controls.previous||controls.next){
     const choices=[...openDialog.querySelectorAll('button:not(:disabled),a[href]')];
     const current=choices.indexOf(document.activeElement);
     const next=current<0?(controls.previous?choices.length-1:0):(current+(controls.previous?-1:1)+choices.length)%choices.length;

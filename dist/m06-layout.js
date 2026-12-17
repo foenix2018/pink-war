@@ -184,6 +184,9 @@ export const INTERACTIONS = Object.freeze([
   it('doc-requisition', 84, -15, 'LIRE LE BON DE RÉQUISITION', { log: 'requisition', y: HEIGHTS.pont }),
   it('doc-quai', -80, -52, 'LIRE LA FEUILLE DE DÉPART', { log: 'depart' })
 ]);
+// Zone calme du chapitre 6 : le poste de maintenance, au pied de la colonne de coordination, à côté du terminal du journal.
+// Il n'existe que pour le joueur : le bureau (1,24 × 0,72 m) est une vraie collision, son accès est au sud (z + 1).
+export const VEILLE_POST = Object.freeze({ x: -4, z: -62, radius: 1.9, label: 'UTILISER LE POSTE DE MAINTENANCE', desk: Object.freeze({ hx: .64, hz: .38, height: .95 }) });
 export const SUPPLIES = Object.freeze([['heal', 14, 90], ['cell', -24, 74], ['heal', -90, 90], ['cell', -40, 40], ['heal', -20, 60], ['cell', 34, 50],
   ['heal', 90, 60], ['cell', 52, -6], ['heal', 80, -15, 6], ['heal', -50, -30], ['cell', 50, -90], ['heal', -84, -90]].map(([kind, x, z, y = 0]) => Object.freeze({ kind, x, z, y })));
 
@@ -268,4 +271,4 @@ export const DRESSING = dressingProps();
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:6,areas:AREAS,base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS.filter(i=>i.id!=='nox'),encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["ferraille","bench","TRI / CONTRÔLE MÉTALLURGIQUE"],["coulee","control","COULÉE / SÉCURITÉ"],["chaine","bench","ASSEMBLAGE / DIAGNOSTIC"],["quai","control","AEGIS / EXPÉDITION"]],reserved});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(c=>c.kind==='rail'?attachMidRailShots(6,c):c.look==='fence'?attachM06ChainLinkShots(c):c),...chapterSpaceCollisions(midChapterSpaces())];}
+export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(c=>c.kind==='rail'?attachMidRailShots(6,c):c.look==='fence'?attachM06ChainLinkShots(c):c),...chapterSpaceCollisions(midChapterSpaces()),{ kind: 'post', x: VEILLE_POST.x, z: VEILLE_POST.z, y: 0, hx: VEILLE_POST.desk.hx, hz: VEILLE_POST.desk.hz, height: VEILLE_POST.desk.height, surface: 'metal' }];}

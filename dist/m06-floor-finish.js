@@ -1,4 +1,4 @@
-import {HEIGHTS,areaAt} from './m06-layout.js?v=foundry-sols-v5';
+import {HEIGHTS,areaAt} from './m06-layout.js?v=foundry-sols-v5-veille-1';
 
 export const FLOOR_FOLEY=Object.freeze({
  voie:'tarmac',ferraille:'gravel',coulee:'concrete',cabine:'metal',chaine:'concrete',coeur:'metal',quai:'concrete'

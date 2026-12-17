@@ -61,10 +61,14 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m06-layout.js?v=foundry-sols-v5';
+import * as L from './m06-layout.js?v=foundry-sols-v5-veille-1';
 import {createM06Art} from './m06-art.js?v=crane-trolley-124';
-import {createM06Mission} from './m06-mission.js?v=device-mask-112';
+import {createM06Mission} from './m06-mission.js?v=device-mask-112-veille-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js?v=rebut-1';
+import {createInvestigation} from './investigation-engine.js';
+import {ENQUETES} from './investigation-data.js';
+import {openVeille} from './investigation-ui.js';
+import {buildMaintenancePost} from './veille-props.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -82,6 +86,12 @@ let combatEffects=null,companion=null,ambience=null,companionSkills=null,skillMe
 let meleeQueued=false,chargeQueued=false,touchSprinting=false,xr=null,fallbackGun=null,fallbackHand=null;
 let enemyDestructionFX=null;
 const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,getListener:()=>game?.player,getYaw:()=>yaw});
+// Zone calme du chapitre 6 : poste de maintenance (indices sur NOX), enquête commune aux deux héros.
+const ENQ6='ch6-coeur',LOCK6='armoire-nx';
+const enquete=createInvestigation({storage:(()=>{try{return localStorage;}catch{return null;}})()});
+let postProps=null,postDialog=null,lastClues=[];
+const clueNote=fresh=>fresh.length?['Indice noté : '+fresh.map(c=>c.label).join(' · ')+'. Il est sur le tableau du poste de maintenance.']:[];
+const postLines=()=>enquete.board(ENQ6).map(c=>(c.found?'+ ':'? ')+(c.found?c.label:'à trouver'));
 let reading=null,lamp=null,lampMode='auto',lampOn=false,cityBed=null,subtitlePlane=null;
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
@@ -164,17 +174,19 @@ function drawSubtitle(line){
 }
 
 // ---------- Documents ----------
-function openDocument(id){
+function openDocument(id,extra=[]){
  const log=logFor(id,characterId);if(!log)return;
  reading=id;heldFire=false;mouseAim=false;fireInput.reset();keys.clear();touchControls?.reset();document.exitPointerLock?.();
- if(xr?.active){xr.showJournal({stamp:log.stamp,title:log.title,lines:log.lines,footer:log.footer},()=>closeDocument());return;}
+ if(xr?.active){xr.showJournal({stamp:log.stamp,title:log.title,lines:log.lines,footer:[log.footer,...extra].join(' ')},()=>closeDocument());return;}
  $('doc-stamp').textContent=log.stamp;$('doc-title').textContent=log.title;const body=$('doc-body');body.innerHTML='';
  for(const paragraph of log.lines){const p=document.createElement('p');p.textContent=paragraph;body.append(p);}
  const foot=document.createElement('p');foot.className='foot';foot.textContent=log.footer;body.append(foot);
+ for(const line of extra){const n=document.createElement('p');n.className='foot';n.textContent=line;body.append(n);}
  $('doc').hidden=false;
 }
 function closeDocument(){
- if(!reading)return;reading=null;$('doc').hidden=true;
+ if(!reading||reading==='veille')return; // le poste de maintenance se ferme lui-même (✕, Échap)
+ reading=null;$('doc').hidden=true;
  if(!touchControls?.root&&!xr?.active&&running)canvas.requestPointerLock?.().catch?.(()=>{});
 }
 
@@ -184,6 +196,7 @@ async function createWorld(){
  art=createM06Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  await art.prepareYard();
  art.build(L.buildCollisions());
+ if(!postProps){postProps=buildMaintenancePost(T,L.VEILLE_POST);scene.add(postProps.group);}
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
@@ -202,7 +215,7 @@ function setupPlayer(){
  game.onCampaignPropImpact=()=>foundryVigie.impact(game);
  mission=createM06Mission({game,characterId,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),setCircuit:ids=>art.setCircuit(ids),adapt:spot=>art.adapt(spot),
-  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals}});
+  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,read:id=>{lastClues=enquete.read(id);}}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
  const pm={dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),
@@ -242,9 +255,23 @@ function clearVisuals(){
 function interact(){
  if(!running)return;if(reading){closeDocument();return;}
  if(!paused&&ordreHumains?.collectNearby())return;
- const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id);
+ lastClues=[];const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id);
+ if(it.id==='veille'){openPost();return;}
  // Documents, and the two proofs and the relay log, open as readable pages.
- if(it.log)openDocument(it.log);
+ if(it.log)openDocument(it.log,clueNote(lastClues));
+}
+// Poste de maintenance : la boîte du poste met le monde en pause (comme un document) et se ferme par ✕ / Échap.
+function openPost(){
+ reading='veille';heldFire=false;mouseAim=false;fireInput.reset();keys.clear();touchControls?.reset();document.exitPointerLock?.();
+ const release=()=>{if(reading==='veille'){reading=null;if(!touchControls?.root&&!xr?.active&&running)canvas.requestPointerLock?.().catch?.(()=>{});}};
+ if(xr?.active){
+  const e=ENQUETES[ENQ6];reading='veille-xr';
+  xr.showJournal({stamp:e.title,title:'Poste de maintenance',lines:[e.intro,...e.notes,...postLines()],footer:'Le clavier du poste demande l’écran à plat : retire le casque pour entrer le code.'},()=>{if(reading==='veille-xr')reading=null;});
+  return;
+ }
+ if(!postDialog){postDialog=document.createElement('dialog');postDialog.id='veille-dialog';document.body.append(postDialog);}
+ openVeille({dialog:postDialog,engine:enquete,enqueteId:ENQ6,pad:true,
+  onReward:r=>{if(game?.grantCharges&&enquete.claim(LOCK6))game.grantCharges(r.charges||1);},onClose:release});
 }
 function syncDevices(){
  const done=new Set(mission.done),reads=new Set(mission.reads);
@@ -511,6 +538,7 @@ function animation(t,frame){
   cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
+ postProps?.update(['noyau','sortie','fin'].includes(mission.stageId),clock,postLines());
  try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M06 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
@@ -609,6 +637,7 @@ quality.addEventListener('change',()=>{if(!started)return;const next=rememberMis
 window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{
  if(['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;
+ if(reading==='veille'){if(e.code==='Escape'){e.preventDefault();postDialog?.close?.();}return;} // le poste gère lui-même ses touches (chiffres, Entrée, Espace, Échap)
  if(reading&&['Escape','KeyF','Space','Enter'].includes(e.code)){e.preventDefault();closeDocument();return;}
  if(e.code==='Escape'){e.preventDefault();if(paused)unpauseMission();else pauseMission();return;}
  if(!running)return;
