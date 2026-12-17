@@ -141,11 +141,51 @@ export const ENQUETES = Object.freeze({
       'cle-guichet': Object.freeze({ id: 'cle-guichet', label: 'Clé du carnet des remises', memory: 'les-departs',
         text: 'Une clé de stockage glissée dans une pochette de plastique, avec un badge gris rendu et un mot : « Il ne voulait pas qu’on le garde. »' })
     })
+  }),
+  'ch20-veille': Object.freeze({
+    id: 'ch20-veille', level: 20, title: 'POSTE DE VEILLE · LA DERNIÈRE VEILLE', kicker: 'Poste ultime',
+    searchHint: 'Cherche dans CONVERGENCE : le journal du canal vide, la consigne du poste de séparation, l’inventaire des sauvegardes, la mesure du relais.',
+    recap: Object.freeze(['ch2-enclave', 'ch6-coeur', 'ch10-helix', 'ch15-quatre', 'ch17-guichet']),
+    intro: 'Le dernier poste, dans la salle de veille. Il n’est relié à rien : ce qu’il sait de vous, il l’a appris des postes que vous avez ouverts depuis le début. Ce qu’on n’a pas ouvert reste fermé ; personne ne le fera à votre place.',
+    notes: Object.freeze([
+      'Le coffre de la veille s’ouvre avec deux nombres, dans l’ordre : le nombre d’essais de LYLU sur le canal vide, puis le nombre de consciences que le protocole exige.',
+      'Les essais sont consignés dans le journal du canal vide. L’exigence est dans la consigne du poste de séparation. Les deux autres archives ne donnent pas de chiffre : elles disent ce que le relais isole et ce que les sauvegardes ne peuvent pas faire.',
+      'Le Tableau garde aussi la trace des cinq postes de la campagne. Un souvenir qu’on n’a pas gagné ne se rejoue pas.'
+    ]),
+    clues: Object.freeze({
+      essais: C('essais', 'Les essais de LYLU', 'Essai du canal vide : « Essai de LYLU n° 12 : même résultat. Le relais seul ne tient pas. »', ['ravine'], { value: '12' }),
+      consciences: C('consciences', 'Les consciences exigées', 'Consigne au poste de séparation : « Le protocole exige 02 consciences, enregistrées séparément. »', ['supply'], { value: '02' }),
+      sauvegardes: C('sauvegardes', 'Ce que les sauvegardes ne peuvent pas', 'Inventaire des sauvegardes : on peut exporter les images, les sons et les messages. « Une voix enregistrée ne répond pas. »', ['maintenance'], { value: '' }),
+      relais: C('relais', 'Ce que le relais isole', 'Mesure du relais de secours : les circuits d’eau et de soins restent alimentés quand le relais se détache du réseau principal.', ['ridge'], { value: '' })
+    }),
+    locks: Object.freeze({
+      'coffre-veille': Object.freeze({
+        id: 'coffre-veille', label: 'COFFRE DE LA VEILLE', digits: '1202',
+        parts: Object.freeze([{ clue: 'essais', ask: 'le nombre d’essais de LYLU' }, { clue: 'consciences', ask: 'le nombre de consciences exigées' }]),
+        opens: 'cle-veille', reward: Object.freeze({ charges: 1, notice: 'COFFRE DE LA VEILLE OUVERT · CLÉ MÉMOIRE · UNE CHARGE' })
+      })
+    }),
+    keys: Object.freeze({
+      'cle-veille': Object.freeze({ id: 'cle-veille', label: 'Clé du coffre de la veille', memory: 'la-veille',
+        text: 'Une clé de stockage en forme de petite lune, avec un carnet à quatre colonnes plié autour. Au crayon, sur la couverture : « Tour de veille. »' })
+    })
   })
 });
 
 // Souvenirs rejouables sur la table holographique : pas de dialogue radio, une courte scène lue ligne à ligne.
 export const MEMORIES = Object.freeze({
+  'la-veille': Object.freeze({
+    id: 'la-veille', title: 'LES TOURS DE VEILLE', stamp: 'SOUVENIR RECONSTITUÉ · CONVERGENCE · COFFRE DE LA VEILLE',
+    scene: 'veille',
+    lines: Object.freeze([
+      'Vesper, la chambre du fond, une veilleuse en forme de lune. Dans la famille, on se partage la nuit : chacun tient un tour de veille, pour que les autres dorment.',
+      'Ghjulia prend le premier tour, un livre contre les genoux. Lisandru prend le deuxième et démonte la veilleuse pour voir comment elle marche.',
+      'Gabrielle prend le troisième, sans bruit, et recouvre Carla qui a donné un coup de pied dans sa couverture. Carla ne s’en aperçoit pas.',
+      'Carla tient le dernier tour, celui d’avant l’aube. Elle s’endort toujours avant la fin, et personne ne le lui reproche.',
+      'Le carnet des veilles a quatre colonnes, une par enfant. La dernière case de la dernière colonne est vide, avec un seul mot au crayon : « à décider ».'
+    ]),
+    footer: 'On ne tient jamais seul la dernière veille.'
+  }),
   'les-departs': Object.freeze({
     id: 'les-departs', title: 'LE GUICHET DES DÉPARTS', stamp: 'SOUVENIR RECONSTITUÉ · CORRIDOR DE VESPER · CARNET DES REMISES',
     scene: 'guichet',

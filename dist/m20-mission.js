@@ -8,10 +8,11 @@ import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {createPrimeEncounter,PRIME_STAGE,PRIME_POSITION,PRIME_RESERVES,primeColliders} from './m20-prime-rules.js?v=m20-prime-arena-v2';
 import * as L from './m20-layout.js?v=m20-prime-arena-v2';
+import {VEILLE_POST,posteBox} from './m20-poste-ultime.js';
 const noop=()=>{};
 export function createM20Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,campaign=false,primeEnabled=false}={}){
  const zones=createZoneProgression(20,L);
- const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,resonance:noop,farewellStart:noop,quietStart:noop,primeCue:noop,...hooks};
+ const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,resonance:noop,farewellStart:noop,quietStart:noop,primeCue:noop,read:noop,...hooks};
  const done=new Set(),reads=new Set(),groups=new Map();let primeWavePhase=1,primeReady=false,primeAdmitted=false,primeOpened=false,stage=0,completed=false,hold=null,serial=20000,resonance=false,departure=null,quietIndex=0,localRelay=null;
  const key=(campaign?'pink-wars-m20-checkpoint-v1-':'pink-wars-preview-m20-checkpoint-v1-')+characterId;
  const save=()=>{try{storage?.setItem(key,JSON.stringify({version:1,stage,done:[...done],reads:[...reads],quietIndex,...(primeEnabled&&L.STAGES[stage].id===PRIME_STAGE?{prime:prime.save(),primeReady,primeAdmitted}:null)}));}catch{}};
@@ -24,7 +25,7 @@ export function createM20Mission({game,characterId='ghju',hooks={},storage=globa
  const inSilence=()=>done.has('s7-2');
  function primeGate(){return !prime||stage!==primeStageIndex?'locked':primeAdmitted&&prime?.defeated?'exit':primeAdmitted?'locked':primeReady?'entry':'locked';}
  const primeStageIndex=L.INTERACTIONS.findIndex(i=>i.id===PRIME_STAGE);
- function world(){const cols=L.buildCollisions([...done]);if(prime)cols.push(...primeArenaObstacles(primeGate()),...primeColliders());game.replaceObstacles(cols);h.setObstacles(cols);for(const g of L.GATES)h.setDoor(g.id,done.has(g.after));h.setLine(!done.has('truth'));game.nanoEmitterUnavailable=inSilence();}
+ function world(){const cols=[...L.buildCollisions([...done]),posteBox()];if(prime)cols.push(...primeArenaObstacles(primeGate()),...primeColliders());game.replaceObstacles(cols);h.setObstacles(cols);for(const g of L.GATES)h.setDoor(g.id,done.has(g.after));h.setLine(!done.has('truth'));game.nanoEmitterUnavailable=inSilence();}
  function place(p){Object.assign(game.player,{x:p.x,z:p.z,elevation:game.surfaceHeight(p.x,p.z,game.time,p.y+.3),grounded:true,verticalSpeed:0,yaw:p.yaw||0});}
  function setResonance(on){if(resonance===on)return;resonance=on;h.resonance(on);if(!on){if(game.companionWard?.resonance)game.companionWard=null;game.companionAmplifyUntil=Math.min(game.companionAmplifyUntil||0,game.time);}}
  function fresh(cp,primeState=null){game.reset(characterId);prime?.reset(primeState?.prime);primeReady=!!primeState?.ready||!!prime?.started;primeAdmitted=!!primeState?.admitted&&primeReady;primeOpened=primeAdmitted&&prime?.defeated;primeWavePhase=prime?.phase??1;game.configureWeaponAccess({mode:'campaign',level:20});game.enableArmorShield();game.enableProjectedShields();game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();hold=null;departure=null;localRelay=null;setResonance(false);h.clear();if(primeAdmitted)prime?.enter();world();place(primeAdmitted?PRIME_ENTRY:cp);for(const p of L.SUPPLIES){const y=L.createTraversal().height(p.x,p.z,0,p.y+.3);if(y>=0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}}
@@ -43,7 +44,7 @@ export function createM20Mission({game,characterId='ghju',hooks={},storage=globa
   if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.finish();}
   else setStage(stage+1);
  }
- function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(20,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false};if(it.id!=='s7-2'&&!inSilence())h.say(it.id);if(!inSilence())h.cue('hold');if(it.id==='truth'||it.id==='s7-2')setResonance(true);}else advance();}
+ function begin(it){h.read(it.id);if(L.HOLDS[it.id]){const total=stageCycleSeconds(20,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false};if(it.id!=='s7-2'&&!inSilence())h.say(it.id);if(!inSilence())h.cue('hold');if(it.id==='truth'||it.id==='s7-2')setResonance(true);}else advance();}
  const api={get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[...reads];},get opened(){return L.GATES.filter(g=>done.has(g.after)).map(g=>g.id);},get pending(){return[];},
  get inSilence(){return inSilence();},
  get farewell(){const elapsed=departure?Math.max(0,game.time-departure.time):0;return {active:!!departure,quiet:inSilence(),elapsed,phase:departure?farewellPhase(elapsed):inSilence()?'hors-ligne':null};},
@@ -67,8 +68,8 @@ export function createM20Mission({game,characterId='ghju',hooks={},storage=globa
    const relay=QUIET_RELAYS[quietIndex];
    return !localRelay&&usesStation(p,relay)?{...relay,quietRelay:true}:null;
   }
-  return L.objectiveStations().find(i=>!zones.automatic(i)&&api.available(i.id)&&usesStation(p,i))||(!hold&&!completed?L.EXPLORATION_LOGS.find(i=>{const s=L.terminalPosition(i);return !reads.has(i.log)&&Math.abs(p.elevation-L.groundSample(s.x,s.z))<1.5&&Math.hypot(p.x-s.x,p.z-s.z)<2.05;}):null)||null;},
- interact(){if(game.state!=='playing')return null;if(api.stageId!==PRIME_STAGE||!primeReady)zones.enter(game.player,stage,deploy);const it=api.nearInteraction();if(!it)return null;if(it.quietRelay){localRelay={station:it,until:game.time+it.delay};return it;}if(it.log){reads.add(it.log);save();h.notice('ARCHIVE SECONDAIRE RÉCUPÉRÉE');return it;}begin(it);return it;},
+  return L.objectiveStations().find(i=>!zones.automatic(i)&&api.available(i.id)&&usesStation(p,i))||(()=>{const v=VEILLE_POST;return !completed&&!hold&&done.has(v.after)&&!done.has(v.until)&&Math.abs(p.elevation-v.y)<1.2&&Math.hypot(p.x-v.reach.x,p.z-v.reach.z)<=v.radius&&!game.enemies.some(e=>e.hp>0&&Math.hypot(e.x-v.x,e.z-v.z)<26)?{id:'veille',kind:'veille',x:v.x,z:v.z,y:v.y,radius:v.radius,label:v.label}:null;})()||(!hold&&!completed?L.EXPLORATION_LOGS.find(i=>{const s=L.terminalPosition(i);return !reads.has(i.log)&&Math.abs(p.elevation-L.groundSample(s.x,s.z))<1.5&&Math.hypot(p.x-s.x,p.z-s.z)<2.05;}):null)||null;},
+ interact(){if(game.state!=='playing')return null;if(api.stageId!==PRIME_STAGE||!primeReady)zones.enter(game.player,stage,deploy);const it=api.nearInteraction();if(!it)return null;if(it.kind==='veille'){h.cue('console');return it;}if(it.quietRelay){localRelay={station:it,until:game.time+it.delay};return it;}if(it.log){reads.add(it.log);save();h.notice('ARCHIVE SECONDAIRE RÉCUPÉRÉE');h.read(it.log);return it;}begin(it);return it;},
  update(){if(completed||game.state!=='playing')return;
   if(departure){if(game.time-departure.time>=FAREWELL_DURATION){departure=null;advance();}return;}
   if(localRelay&&game.time>=localRelay.until){quietIndex++;localRelay=null;save();}

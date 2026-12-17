@@ -125,6 +125,24 @@ export function buildDepartPost(T, { x, y = 0, z, yaw = 0 }) {
   return { group, update: (on, t, lines) => p.update(on, t, lines) };
 }
 
+// Poste ultime (chapitre 20) : même pupitre, anneau or pâle, une veilleuse en forme de lune (émissive, sans lumière) et un carnet à quatre colonnes sur le plateau.
+export function buildFinalPost(T, { x, y = 0, z, yaw = 0 }) {
+  const group = new T.Group(); group.name = 'ZonesCalmesCh20';
+  const p = makePost(T, { title: 'POSTE DE LA DERNIÈRE VEILLE', name: 'PosteDeLaDerniereVeille', ringColor: 0xf0dca0 });
+  p.post.position.set(x, y, z); p.post.rotation.y = yaw; group.add(p.post);
+  // Veilleuse : disque clair + disque sombre décalé = un croissant, posé sur un petit socle (matériaux sans lumière).
+  const moon = new T.Group(); moon.name = 'VeilleuseLune'; moon.position.set(-0.45, 0.805, 0.18); p.post.add(moon);
+  const base = new T.Mesh(new T.CylinderGeometry(.045, .055, .02, 16), new T.MeshStandardMaterial({ color: 0x2a2430, roughness: .6 })); base.position.y = .01; moon.add(base);
+  const disc = new T.Mesh(new T.CylinderGeometry(.06, .06, .012, 24), new T.MeshBasicMaterial({ color: 0xffe2a0, toneMapped: false })); disc.rotation.x = Math.PI / 2; disc.position.set(0, .085, 0); moon.add(disc);
+  const cut = new T.Mesh(new T.CylinderGeometry(.052, .052, .014, 24), new T.MeshBasicMaterial({ color: 0x1b1724 })); cut.rotation.x = Math.PI / 2; cut.position.set(.03, .095, .002); moon.add(cut);
+  // Carnet à quatre colonnes : couverture sombre, quatre bandes (rose, bleue, rose clair, bleu clair), la dernière case laissée vide.
+  const nb = new T.Group(); nb.name = 'CarnetDesVeilles'; nb.position.set(0.40, 0.805, 0.2); nb.rotation.y = -0.25; p.post.add(nb);
+  const bx = (w, h, d, m, px, py, pz) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(px, py, pz); nb.add(b); return b; };
+  bx(.26, .014, .19, new T.MeshStandardMaterial({ color: 0x2b2a28, roughness: .7 }), 0, .007, 0); bx(.24, .008, .17, new T.MeshStandardMaterial({ color: 0xd9d2c2, roughness: .9 }), 0, .018, 0);
+  [0xff67b6, 0x5fd4ff, 0xff9ccd, 0x8fe0ff].forEach((c, i) => bx(.045, .002, .15, new T.MeshBasicMaterial({ color: c }), -.09 + i * .06, .0235, 0));
+  return { group, update: (on, t, lines) => p.update(on, t, lines) };
+}
+
 export function buildVeilleProps(T) {
   const group = new T.Group(); group.name = 'ZonesCalmesCh2';
   const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .6, metalness: .1, ...o });

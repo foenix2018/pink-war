@@ -65,8 +65,13 @@ import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m20-layout.js?v=m20-prime-arena-v2';
 import {createM20Art} from './m20-art.js?v=cretes-1';
-import {createM20Mission} from './m20-mission.js?v=rondes-4';
-import {linesFor,farewellLine,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-convergence-v2';
+import {createM20Mission} from './m20-mission.js?v=rondes-4-veille-1';
+import {linesFor,farewellLine,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-convergence-v2-veille-1';
+import {createInvestigation} from './investigation-engine.js';
+import {ENQUETES} from './investigation-data.js';
+import {openVeille} from './investigation-ui.js';
+import {buildFinalPost} from './veille-props.js';
+import {VEILLE_POST} from './m20-poste-ultime.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -85,6 +90,12 @@ let meleeQueued=false,chargeQueued=false,touchSprinting=false,xr=null,fallbackGu
 let enemyDestructionFX=null;
 const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,getListener:()=>game?.player,getYaw:()=>yaw});
 let reading=null,lamp=null,lampMode='auto',lampOn=false,cityBed=null,subtitlePlane=null;
+// Poste de la dernière veille (zone calme, après « Écouter Carla ») : enquête partagée entre GHJU et LYLU.
+const ENQ20='ch20-veille',LOCK20='coffre-veille';
+const enquete=createInvestigation({storage:(()=>{try{return localStorage;}catch{return null;}})()});
+let postProps=null,postDialog=null,lastClues=[];
+const clueNote=fresh=>fresh.length?['Indice noté : '+fresh.map(c=>c.label).join(' · ')+'. Il est sur le tableau de la dernière veille.']:[];
+const postLines=()=>enquete.board(ENQ20).map(c=>(c.found?'+ ':'? ')+(c.found?c.label:'à trouver'));
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
@@ -194,17 +205,18 @@ function drawSubtitle(line){
 }
 
 // ---------- Documents ----------
-function openDocument(id){
+function openDocument(id,extra=[]){
  const log=logFor(id,characterId);if(!log)return;
  reading=id;heldFire=false;mouseAim=false;fireInput.reset();keys.clear();touchControls?.reset();document.exitPointerLock?.();
- if(xr?.active){xr.showJournal({stamp:log.stamp,title:log.title,lines:log.lines,footer:log.footer},()=>closeDocument());return;}
+ if(xr?.active){xr.showJournal({stamp:log.stamp,title:log.title,lines:log.lines,footer:[log.footer,...extra].join(' ')},()=>closeDocument());return;}
  $('doc-stamp').textContent=log.stamp;$('doc-title').textContent=log.title;const body=$('doc-body');body.innerHTML='';
  for(const paragraph of log.lines){const p=document.createElement('p');p.textContent=paragraph;body.append(p);}
  const foot=document.createElement('p');foot.className='foot';foot.textContent=log.footer;body.append(foot);
+ for(const line of extra){const n=document.createElement('p');n.className='foot';n.textContent=line;body.append(n);}
  $('doc').hidden=false;
 }
 function closeDocument(){
- if(!reading)return;reading=null;$('doc').hidden=true;
+ if(!reading||reading==='veille')return;reading=null;$('doc').hidden=true;
  if(!touchControls?.root&&!xr?.active&&running)canvas.requestPointerLock?.().catch?.(()=>{});
 }
 
@@ -216,6 +228,7 @@ function createWorld(profile){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
  art=createM20Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone||compact,detailLOD:compact&&!inspection,spatialBudget:profile.economy&&!inspection,loadHeroTexture,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
+ if(!postProps){postProps=buildFinalPost(T,{x:VEILLE_POST.x,y:VEILLE_POST.y,z:VEILLE_POST.z,yaw:VEILLE_POST.yaw});scene.add(postProps.group);}
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
@@ -233,7 +246,7 @@ function setupPlayer(){
  primeArt=makePrimeArt(T,scene,{low:low()});
  mission=createM20Mission({game,characterId,campaign:!params.has('aerial'),primeEnabled:true,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
-  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on),farewellStart:onFarewellStart,quietStart:onQuietStart,primeCue:type=>{if(enableAudio&&!document.hidden)playPrimeCue(audioCtx,type,{player:game.player,source:PRIME_POSITION,yaw});if(type==='pulse')notice('ONDE IMMINENTE · SAUTE OU METS-TOI À COUVERT',1.9);else if(type==='charge')notice('CHARGE D’ÉNERGIE · QUITTE LA ZONE SIGNALÉE',1.9);}}});
+  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on),read:id=>{const fresh=enquete.read(id);lastClues=fresh;if(fresh.length&&!L.EXPLORATION_LOGS.some(l=>l.log===id))notice('INDICE NOTÉ · '+fresh.map(c=>c.label).join(' · '),4);},farewellStart:onFarewellStart,quietStart:onQuietStart,primeCue:type=>{if(enableAudio&&!document.hidden)playPrimeCue(audioCtx,type,{player:game.player,source:PRIME_POSITION,yaw});if(type==='pulse')notice('ONDE IMMINENTE · SAUTE OU METS-TOI À COUVERT',1.9);else if(type==='charge')notice('CHARGE D’ÉNERGIE · QUITTE LA ZONE SIGNALÉE',1.9);}}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
  const pm={dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),
@@ -277,9 +290,24 @@ function clearVisuals(){
 function interact(){
  if(!running||mission.farewell.active)return;if(reading){closeDocument();return;}
  if(!paused&&ordreHumains?.collectNearby())return;
- const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx&&!mission.inSilence&&!mission.farewell.active)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(mission.done.includes(it.id))art.markDone(it.id);
+ lastClues=[];const it=mission.interact();if(!it)return;
+ if(it.kind==='veille'){audioReady();openPost();return;}
+ audioReady();if(enableAudio&&audioCtx&&!mission.inSilence&&!mission.farewell.active)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(mission.done.includes(it.id))art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
- if(it.log)openDocument(it.log);else if(L.DEVICES.some(d=>d.id===it.id))cue('stage');
+ if(it.log)openDocument(it.log,clueNote(lastClues));else if(L.DEVICES.some(d=>d.id===it.id))cue('stage');
+}
+// Poste de la dernière veille : la boîte du poste met le monde en pause (comme un document) et se ferme par ✕ / Échap.
+function openPost(){
+ reading='veille';heldFire=false;mouseAim=false;fireInput.reset();keys.clear();touchControls?.reset();document.exitPointerLock?.();
+ const release=()=>{if(reading==='veille'){reading=null;if(!touchControls?.root&&!xr?.active&&running)canvas.requestPointerLock?.().catch?.(()=>{});}};
+ if(xr?.active){
+  const e=ENQUETES[ENQ20];reading='veille-xr';
+  xr.showJournal({stamp:e.title,title:'La dernière veille',lines:[e.intro,...e.notes,...postLines()],footer:'Le clavier du poste demande l’écran à plat : retire le casque pour entrer le code.'},()=>{if(reading==='veille-xr')reading=null;});
+  return;
+ }
+ if(!postDialog){postDialog=document.createElement('dialog');postDialog.id='veille-dialog';document.body.append(postDialog);}
+ openVeille({dialog:postDialog,engine:enquete,enqueteId:ENQ20,pad:true,
+  onReward:r=>{if(game?.grantCharges&&enquete.claim(LOCK20))game.grantCharges(r.charges||1);},onClose:release});
 }
 function syncDevices(){
  const done=new Set(mission.done),reads=new Set(mission.reads);
@@ -585,6 +613,7 @@ function animation(t,frame){
  }
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
+ postProps?.update(mission?.done?.includes(VEILLE_POST.after)&&!mission?.done?.includes(VEILLE_POST.until),clock,postLines());
  try{if(!epilogue)art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M20 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
@@ -697,6 +726,7 @@ quality.addEventListener('change',()=>{if(!started)return;const next=rememberMis
 window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{
  if(['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;
+ if(reading==='veille'){if(e.code==='Escape'){e.preventDefault();postDialog?.close?.();}return;} // le poste gère lui-même ses touches
  if(reading&&['Escape','KeyF','Space','Enter'].includes(e.code)){e.preventDefault();closeDocument();return;}
  if(e.code==='Escape'){e.preventDefault();if(epilogue){closeEpilogue();return;}if(paused)unpauseMission();else pauseMission();return;}
  if(!running)return;

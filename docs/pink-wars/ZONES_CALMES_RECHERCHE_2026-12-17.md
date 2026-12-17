@@ -52,7 +52,7 @@ Le tableau de douze chapitres de la première proposition est abandonné.
 | 10 La couronne HELIX | laboratoire | « notre ancien laboratoire » de Kessler reste sans réponse : première hypothèse | **construit** |
 | 15 Les quatre enfants | **le grand poste** : holographie des quatre enfants, placé **après** l'archive familiale (la révélation est déjà jouée par la mission) | pivot narratif | **construit** |
 | 17 Le soulèvement des hommes | poste de désengagement | les humains qui partent (**« des humains ont accepté de servir »**) | **construit** |
-| 20 La dernière veille | poste ultime | souvenir final rejouable, tableau complet | à faire |
+| 20 La dernière veille | poste ultime | souvenir final rejouable, tableau complet | **construit** |
 
 À chaque fois : **une seule intrigue** (pas de poste sans enjeu), 5 à 10 minutes, jouable à l'écran, au toucher et à la manette
 (les menus du jeu le sont déjà).
@@ -284,3 +284,42 @@ hologramme vérifié sur six instants (1, 5, 9, 13, 17 et 19,5 s) sur une page d
 - Rien essayé sur un iPhone, une Dell, un Quest ou un MacBook physiques ; aucune vraie manette ; mission avancée par les hooks de débogage, pas jouée à la main.
 - Le pupitre est visible mais sombre sur la place (éclairage de la ville) ; la pile de badges et le carton n'ont pas été distingués à l'image.
 - Textes, numéros (06, 19, 213) et lignes de l'hologramme : fiction écrite par moi, à valider. Coût en images par seconde non mesuré.
+
+## Chapitre 20 : ce qui est construit (17 décembre 2026)
+
+Dernier des six postes (2, 6, 10, 15, 17, 20). **Le poste ultime** : une salle de veille, un pupitre, un carnet à quatre colonnes et une lune en veilleuse.
+
+**Où.** Salle de veille, à l'est des deux écoutes (Gabrielle, Carla) : pupitre en (8 ; 44), face à +x, point d'appui (9,1 ; 44), rayon 1,9 m (`VEILLE_POST` dans le **nouveau module** `m20-poste-ultime.js`,
+même raison qu'aux chapitres 15 et 17). La table pleine est ajoutée par la mission (`world()`). Props : `buildFinalPost` de `veille-props.js` (anneau or pâle, une veilleuse en croissant, un carnet à quatre
+bandes rose / bleu / rose clair / bleu clair, aucune lumière dynamique).
+
+**Quand.** Jamais dans `INTERACTIONS`. Utilisable une fois l'étape `s5-2` (« Écouter Carla ») faite et **tant que la coupure du canal (`s7-2`) n'est pas faite**, mission ni en maintien ni terminée,
+sans ennemi vivant à moins de 26 m. Vérifié dans le navigateur : pas de poste avant `s5-2`, poste proposé juste après.
+
+**Déroulé.**
+1. Quatre archives secondaires déjà dans la ville (hook `read`), deux avec une ligne ajoutée : `ravine` (journal du canal vide) « Essai de LYLU n° 12 : même résultat. Le relais seul ne tient pas. » ;
+   `supply` (consigne du poste de séparation) « Le protocole exige 02 consciences, enregistrées séparément. » ; `maintenance` (inventaire des sauvegardes) et `ridge` (mesure du relais) donnent un sens, pas un chiffre.
+2. Au poste : **Notes**, **Tableau** (4 / 4 + **rappel des cinq postes précédents**, ouvert ou fermé), **Serrure** (code `1202` = 12 essais puis 02 consciences), **Mémoire**.
+3. Le coffre donne une **clé mémoire** (une clé de stockage en forme de lune, un carnet plié autour) et **une charge** (une seule fois).
+4. La clé lance l'hologramme **« Les tours de veille »** (`drawVeille` : la chambre du fond à Vesper, une fenêtre étoilée, la lune en veilleuse, quatre lits, un carnet à quatre colonnes dont les coches
+   se posent au rythme des cinq lignes ; la dernière case reste vide et clignote, « à décider »). Pied de page : « On ne tient jamais seul la dernière veille. »
+5. En casque (XR) : résumé seulement.
+
+**Tableau complet.** Nouveau champ optionnel `recap` d'une enquête (liste d'identifiants) : l'onglet Tableau ajoute « Postes ouverts : n / 5 » et une carte par poste (« Fermé : ce poste n'a pas été ouvert. » ou
+« Ouvert : clé, souvenir »). Un poste est « ouvert » quand son coffre l'a été ; **personne ne l'ouvre à la place du joueur**. Les enquêtes sans champ `kicker` (chapitre 2) s'affichent « Poste de veille ».
+
+**Règles à garder.**
+- Pas d'aveu de la parenté avant le chapitre 15 : ici elle est connue, le souvenir nomme Ghjulia, Lisandru, Gabrielle et Carla.
+- **Ne pas jouer le sacrifice de GAB-1 / CAR-14 dans le poste** : l'hologramme reste la veille de la famille, jamais la scène « La dernière conversation » de la bible.
+- Ne pas déplacer le poste hors de la salle ; `closeDocument()` ignore `reading === 'veille'`, Échap ferme le poste.
+- Les nombres viennent de `LOGS.ravine` et `LOGS.supply` : ne pas les changer sans changer `1202`.
+
+**Tests.** `tests/467-poste-ultime-ch20.test.mjs` (9). Tests des chapitres 20 (`m20-*`), des recherches, de la profondeur des dialogues, de NOX et des postes 460 / 462 / 463 / 464 / 465 / 466 relancés : tous passent,
+sauf `m15-m20-room-program` (1 échec, identique avant mes changements). Parcours **réel** dans le navigateur (rendu logiciel, GHJU, 960 × 540, hooks `?debug=1`) : 14 étapes jouées jusqu'à `s5-2`, poste absent
+avant et présent après, quatre archives lues, tableau 4 / 4 et 0 / 5 postes, code faux puis `1202` (charges 3 → 4), clé, mémoire, Échap, aucune erreur de page ; pupitre vu de près dans la salle ;
+hologramme vérifié sur six instants (2, 6, 11, 15, 19 et 23 s) sur une page de test.
+
+**Limites connues.**
+- Rien essayé sur un iPhone, une Dell, un Quest ou un MacBook physiques ; aucune vraie manette ; mission avancée par les hooks de débogage, pas jouée à la main.
+- Le pupitre est sombre dans la salle ; la veilleuse en croissant n'a pas été distinguée à l'image (petit objet) ; le rappel des cinq postes n'a été vu qu'avec 0 poste ouvert dans le navigateur (le cas « ouvert » est testé sur le moteur).
+- Textes, numéros (12, 02, 1202) et lignes de l'hologramme : fiction écrite par moi, à valider. Coût en images par seconde non mesuré.

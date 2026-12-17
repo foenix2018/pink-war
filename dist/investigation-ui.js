@@ -248,7 +248,44 @@ export function drawGuichet(ctx, w, h, t, glitch = 0) {
   if (glitch > 0) { for (let i = 0; i < 6; i++) { ctx.fillStyle = `rgba(224,201,166,${.08 * glitch})`; ctx.fillRect(0, Math.random() * h, w, 2 + Math.random() * 4); } }
 }
 
-const SCENES = { skyline: drawSkyline, foundry: drawFoundry, lab: drawLab, family: drawFamily, guichet: drawGuichet };
+// « Les tours de veille » : la chambre du fond à Vesper, une veilleuse en forme de lune, quatre lits, un carnet à quatre colonnes.
+// Les coches se posent au rythme des lignes (4,4 s) ; à t > 17,6 s la dernière case de la dernière colonne reste vide et clignote.
+export function drawVeille(ctx, w, h, t, glitch = 0) {
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b1020'); g.addColorStop(1, '#1b1724');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // Fenêtre, étoiles, lune.
+  ctx.fillStyle = '#0e1630'; ctx.fillRect(w * .06, h * .08, w * .3, h * .36); ctx.strokeStyle = '#3a3a58'; ctx.lineWidth = 3; ctx.strokeRect(w * .06, h * .08, w * .3, h * .36);
+  ctx.beginPath(); ctx.moveTo(w * .21, h * .08); ctx.lineTo(w * .21, h * .44); ctx.moveTo(w * .06, h * .26); ctx.lineTo(w * .36, h * .26); ctx.stroke();
+  let seed = 53; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 18; i++) { ctx.globalAlpha = .4 + .5 * Math.abs(Math.sin(t * .8 + i)); ctx.fillStyle = '#dfe8ff'; ctx.fillRect(w * (.07 + rnd() * .28), h * (.09 + rnd() * .34), 1.4, 1.4); }
+  ctx.globalAlpha = 1;
+  // Veilleuse en forme de lune : halo doux qui respire.
+  const lx = w * .78, ly = h * .24, halo = ctx.createRadialGradient(lx, ly, 3, lx, ly, w * .3); halo.addColorStop(0, `rgba(255,226,160,${.5 + .08 * Math.sin(t * 1.6)})`); halo.addColorStop(1, 'rgba(255,226,160,0)');
+  ctx.fillStyle = halo; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#ffe2a0'; ctx.beginPath(); ctx.arc(lx, ly, 9, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#1b1724'; ctx.beginPath(); ctx.arc(lx + 4, ly - 2, 8, 0, Math.PI * 2); ctx.fill();
+  // Quatre lits : deux grands (rose, bleu), deux petits ; la veilleuse du tour en cours éclaire le lit qui veille.
+  const beds = [[.12, 1, '#ff67b6'], [.32, 1, '#5fd4ff'], [.54, .66, '#ff9ccd'], [.70, .66, '#8fe0ff']], watch = Math.min(3, Math.floor(t / 4.4 - .5 + 1e-9));
+  beds.forEach(([fx, sc, c], i) => {
+    const bx = w * fx, by = h * .62; ctx.fillStyle = '#2c2434'; ctx.fillRect(bx - 28 * sc, by, 56 * sc, 18 * sc); ctx.fillStyle = c; ctx.globalAlpha = i === watch ? .9 : .45; ctx.fillRect(bx - 26 * sc, by - 6 * sc, 52 * sc, 10 * sc); ctx.globalAlpha = 1;
+    if (i === watch) { ctx.fillStyle = '#e1c4a8'; ctx.beginPath(); ctx.arc(bx - 14 * sc, by - 12 * sc, 6 * sc, 0, Math.PI * 2); ctx.fill(); }
+  });
+  // Carnet des veilles : quatre colonnes, trois lignes ; une coche par tour tenu.
+  const cx0 = w * .12, cy0 = h * .74, cw = w * .19, rh = h * .075;
+  ctx.fillStyle = '#d9d2c2'; ctx.fillRect(cx0 - 8, cy0 - 14, cw * 4 + 12, rh * 3 + 20);
+  ctx.fillStyle = '#2b2a28'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center';
+  ['G', 'L', 'g', 'c'].forEach((n, i) => ctx.fillText(n, cx0 + cw * (i + .5), cy0 - 4));
+  ctx.strokeStyle = '#8a8374'; ctx.lineWidth = 1; for (let i = 0; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(cx0 + cw * i, cy0); ctx.lineTo(cx0 + cw * i, cy0 + rh * 3); ctx.stroke(); }
+  for (let r = 0; r <= 3; r++) { ctx.beginPath(); ctx.moveTo(cx0, cy0 + rh * r); ctx.lineTo(cx0 + cw * 4, cy0 + rh * r); ctx.stroke(); }
+  const ticks = Math.min(11, Math.max(0, Math.floor((t - 4.4) / 1.6) + 1));
+  for (let k = 0; k < ticks; k++) { const col = k % 4, row = Math.floor(k / 4); if (col === 3 && row === 2) continue; ctx.strokeStyle = col % 2 ? '#2f5f9a' : '#a03b78'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(cx0 + cw * col + cw * .3, cy0 + rh * row + rh * .5); ctx.lineTo(cx0 + cw * col + cw * .45, cy0 + rh * row + rh * .8); ctx.lineTo(cx0 + cw * col + cw * .72, cy0 + rh * row + rh * .2); ctx.stroke(); }
+  // Dernière case de la dernière colonne : vide, « à décider », elle clignote.
+  if (t > 17.6) { const bl = .5 + .5 * Math.sin(t * 4); ctx.globalAlpha = Math.min(1, (t - 17.6) / 1.5) * (.55 + .45 * bl); ctx.strokeStyle = '#2b2a28'; ctx.lineWidth = 1.4; ctx.strokeRect(cx0 + cw * 3 + 3, cy0 + rh * 2 + 3, cw - 6, rh - 6); ctx.fillStyle = '#2b2a28'; ctx.font = '7px sans-serif'; ctx.fillText('à décider', cx0 + cw * 3.5, cy0 + rh * 2.62); ctx.globalAlpha = 1; }
+  // Poussière dans la lumière de la lune.
+  for (let i = 0; i < 22; i++) { const x = w * .5 + rnd() * w * .5, y = (rnd() * h * .6 + t * 2.2 * (.3 + rnd())) % (h * .6); ctx.globalAlpha = .12 + .25 * rnd(); ctx.fillStyle = '#fff0cc'; ctx.fillRect(x, y, 1.3, 1.3); }
+  ctx.globalAlpha = 1;
+  if (glitch > 0) { for (let i = 0; i < 6; i++) { ctx.fillStyle = `rgba(143,224,255,${.08 * glitch})`; ctx.fillRect(0, Math.random() * h, w, 2 + Math.random() * 4); } }
+}
+
+const SCENES = { skyline: drawSkyline, foundry: drawFoundry, lab: drawLab, family: drawFamily, guichet: drawGuichet, veille: drawVeille };
 
 // ----- Écran principal -----
 // opts : { dialog, engine, enqueteId, onReward(reward), onClose() }
@@ -294,7 +331,21 @@ export function openVeille({ dialog, engine, enqueteId = 'ch2-enclave', onReward
       card.append(el('strong', '', c.found ? c.label : 'Indice à trouver'), el('span', '', c.found ? c.text : def.searchHint || 'Cherche dans le dispensaire et la radio : un document n’a pas encore été lu.'));
       cards.append(card);
     }
-    panel.append(cards, el('p', 'vl-note', 'Le code n’est écrit nulle part : il se déduit des indices, dans l’ordre indiqué par les notes.'));
+    panel.append(cards);
+    // Poste ultime : rappel des postes de la campagne (ouvert = la clé a été gagnée, fermé = personne ne l'ouvrira à la place du joueur).
+    if (def.recap?.length) {
+      const solved = id => engine.progress(id).solved, n = def.recap.filter(solved).length;
+      panel.append(el('p', 'vl-count', `Postes ouverts : ${n} / ${def.recap.length}`));
+      const rc = el('div', 'vl-cards');
+      for (const id of def.recap) {
+        const r = ENQUETES[id]; if (!r) continue;
+        const ok = solved(id), key = Object.values(r.keys)[0], card = el('div', 'vl-card' + (ok ? '' : ' vl-empty'));
+        card.append(el('strong', '', `Chapitre ${r.level} · ${r.kicker || 'Poste de veille'}`), el('span', '', ok ? `Ouvert : ${key.label}. Souvenir : « ${MEMORIES[key.memory]?.title || ''} ».` : 'Fermé : ce poste n’a pas été ouvert.'));
+        rc.append(card);
+      }
+      panel.append(rc);
+    }
+    panel.append(el('p', 'vl-note', 'Le code n’est écrit nulle part : il se déduit des indices, dans l’ordre indiqué par les notes.'));
   }
   function lockPanel() {
     const open = engine.isOpen(lockId);

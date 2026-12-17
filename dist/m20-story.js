@@ -3,8 +3,8 @@ const speakers={...SHARED,kessler:{name:'ADRIAN KESSLER',color:'#c0b8a1'},ordre:
 export const LOGS={
  ridge:{"stamp": "AEGIS · CONVERGENCE", "title": "Mesure du relais de secours", "lines": ["Les circuits d’eau et de soins restent alimentés quand le relais se détache du réseau principal.", "L’isolement a été mesuré. La coupure centrale n’a pas eu lieu."], "footer": "Archive locale"},
  maintenance:{"stamp": "AEGIS · CONVERGENCE", "title": "Inventaire des sauvegardes", "lines": ["On peut exporter les images, les sons et les messages.", "Ces archives ne reproduisent pas une conscience : une voix enregistrée ne répond pas."], "footer": "Archive locale"},
- ravine:{"stamp": "AEGIS · CONVERGENCE", "title": "Essai du canal vide", "lines": ["Essai de LYLU : le relais seul ne maintient pas la séparation.", "Le protocole exige deux consciences capables de répondre aux changements du canal depuis l’intérieur."], "footer": "Archive locale"},
- supply:{"stamp": "AEGIS · CONVERGENCE", "title": "Consigne au poste de séparation", "lines": ["Enregistrer séparément les deux accords. La commande de coupure est distincte.", "Si l’une des deux consciences retire son accord, ne pas couper."], "footer": "Archive locale"},
+ ravine:{"stamp": "AEGIS · CONVERGENCE", "title": "Essai du canal vide", "lines": ["Essai de LYLU : le relais seul ne maintient pas la séparation.", "Le protocole exige deux consciences capables de répondre aux changements du canal depuis l’intérieur.", "Essai de LYLU n° 12 : même résultat. Le relais seul ne tient pas."], "footer": "Archive locale"},
+ supply:{"stamp": "AEGIS · CONVERGENCE", "title": "Consigne au poste de séparation", "lines": ["Enregistrer séparément les deux accords. La commande de coupure est distincte.", "Si l’une des deux consciences retire son accord, ne pas couper.", "Le protocole exige 02 consciences, enregistrées séparément."], "footer": "Archive locale"},
 };
 const script={
  'intro':[["voss", "Vous êtes à l’intérieur de CONVERGENCE. Depuis ici, on peut isoler les pompes et les soins avant de couper le réseau."]],
