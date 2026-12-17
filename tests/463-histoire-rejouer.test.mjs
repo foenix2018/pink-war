@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {STORY_MAPS} from '../dist/story-map-data.js';
-import {buildCards,nextStoryChapter,storyStatus,storyCardIndex,storyResume,readStoryMode,writeStoryMode,normalizeStoryMode,STORY_MODE_KEY} from '../dist/story-map-model.js';
+import {buildCards,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,readStoryMode,writeStoryMode,normalizeStoryMode,STORY_MODE_KEY} from '../dist/story-map-model.js';
 
 const read=p=>readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
 const mem=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v))};};
@@ -37,6 +37,16 @@ test('le mode Histoire reprend à la zone du point de contrôle, sinon au début
   const m5=STORY_MAPS.find(m=>m.n===5);assert.equal(storyResume(m5,{chapterState:'checkpoint',save:{stage:4}}).stage,0,'chapitres sans reprise par zone : début');
 });
 
+test('« Rejouer un niveau » ne propose que les chapitres déjà joués (terminés ou en cours)',()=>{
+  const p={...done(5),6:{state:'checkpoint',heroes:['lylu']}};
+  const by=n=>replayStatus(cards.find(c=>c.kind==='map'&&c.map.n===n),p);
+  assert.equal(by(1),'ok');assert.equal(by(5),'ok');assert.equal(by(6),'ok','un chapitre en cours se rejoue');
+  assert.equal(by(7),'unplayed');assert.equal(by(20),'unplayed');
+  assert.equal(replayStatus(cards[0],p),'ok');assert.equal(replayStatus(cards.at(-1),p),'ok','la Brèche reste libre');
+  assert.equal(cards.filter(c=>c.kind==='map'&&replayStatus(c,{})==='unplayed').length,20,'partie neuve : rien à rejouer');
+  assert.match(read('story-map.js'),/PAS ENCORE JOUÉ · COMMENCE-LE EN MODE « HISTOIRE »/);
+});
+
 test('le mode choisi est mémorisé et vaut « Histoire » par défaut',()=>{
   const s=mem();assert.equal(readStoryMode(s),'story');assert.equal(readStoryMode(null),'story');
   writeStoryMode(s,'replay');assert.equal(s.getItem(STORY_MODE_KEY),'replay');assert.equal(readStoryMode(s),'replay');
@@ -54,5 +64,5 @@ test('la carte et l’accueil sont câblés : interrupteur, verrous, reprise au 
   assert.match(css,/\.sm-modes/);assert.match(css,/\.sm-play:disabled/);
   assert.match(entry,/nextStoryChapter/);assert.match(entry,/onMode:/);
   assert.match(entry,/if\(!requestedMode&&character!=='nox'\)/,'un lien direct ?mode= n’est pas écrasé');
-  assert.match(read('planque.js'),/story-map\.js\?v=[^']*histoire-1/,'la carte de la planque a le même interrupteur');
+  assert.match(read('planque.js'),/story-map\.js\?v=[^']*histoire-2/,'la carte de la planque a le même interrupteur');
 });

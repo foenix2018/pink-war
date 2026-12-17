@@ -131,6 +131,12 @@ export function storyStatus(card,progress,maps=STORY_MAPS){
  if(card.map.n===nextStoryChapter(progress,maps))return 'story';
  return chapterStateOf(progress,card.map.n)==='completed'?'done':'locked';
 }
+/** Statut d'une carte en mode « Rejouer un niveau » : 'ok' si le chapitre a déjà été joué (terminé ou point de contrôle),
+ *  'unplayed' sinon (à débloquer par le mode Histoire). Préquel et Brèche restent libres. */
+export function replayStatus(card,progress){
+ if(card.kind!=='map')return 'ok';
+ return chapterStateOf(progress,card.map.n)==='unplayed'?'unplayed':'ok';
+}
 /** Carte sur laquelle le mode Histoire s'ouvre : le chapitre imposé, sinon (histoire finie) le dernier chapitre. */
 export function storyCardIndex(cards,progress,maps=STORY_MAPS){
  const next=nextStoryChapter(progress,maps),maps_=cards.map((c,i)=>[c,i]).filter(([c])=>c.kind==='map');

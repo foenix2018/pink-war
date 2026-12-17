@@ -20,7 +20,7 @@ import {createNoxBench} from './hideout-nox-bench.js';
 import {NOX_TABLE,NOX_STAGES,NOX_TARGET,NOX_DEPOSITS,noxStatus,installNoxTable,planNoxDeposit,applyNoxDeposit} from './nox-repair.js';
 import {createNoxTalk} from './nox-character.js?v=voix-1';
 import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-1';
-import {noxMemoryAt} from './nox-story.js?v=histoire-1';
+import {noxMemoryAt} from './nox-story.js?v=histoire-2';
 import {createResearchView} from './nox-research-panel.js?v=recherche-1';
 import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=aegis-tv-r2';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
@@ -777,7 +777,7 @@ async function mountRefugeStoryMap(content){
  content.replaceChildren(root);$('panel').classList.add('refuge-mission-panel');
  try{
   const [{createStoryMap},{campaignStorySource},zone]=await(refugeStoryModules??=Promise.all([
-   import('./story-map.js?v=m03-campagne-reconstruite-1-histoire-1'),import('./campaign-story-source.js'),import('./story-start.js')
+   import('./story-map.js?v=m03-campagne-reconstruite-1-histoire-2'),import('./campaign-story-source.js'),import('./story-start.js')
   ]).catch(e=>{refugeStoryModules=null;throw e;}));
   if(openedStation!=='mission'||root.parentNode!==content)return;
   const source=campaignStorySource(()=>characterId);

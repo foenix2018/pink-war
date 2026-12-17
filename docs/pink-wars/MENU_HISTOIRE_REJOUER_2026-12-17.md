@@ -24,12 +24,14 @@ l'interrupteur existe aux deux endroits. Le choix est mémorisé (`pink-wars-sto
   terminée… ».
 
 ## Mode « Rejouer un niveau »
-Comportement d'origine, inchangé : tous les chapitres et, pour les chapitres 9 à 20, toutes les zones de départ au choix ;
-variante « 3 bis » ; Opération Brèche.
+Limité aux chapitres **déjà joués** (terminés ou avec un point de contrôle : `replayStatus`). Un chapitre jamais commencé affiche
+« PAS ENCORE JOUÉ » et un bouton grisé « COMMENCE-LE EN MODE « HISTOIRE » » (rien ne se lance, Entrée comprise). Pour les chapitres
+rejouables : choix libre de la zone de départ (chapitres 9 à 20), variante « 3 bis », Opération Brèche et préquel restent libres.
+Partie neuve : rien à rejouer, tout passe par Histoire.
 
 ## Fichiers
 `story-map-model.js` (logique pure : `nextStoryChapter`, `storyStatus`, `storyCardIndex`, `storyResume`, lecture / écriture du mode),
-`story-map.js` (interrupteur, verrous, reprise), `story-map.css`, `entry.js` (accueil), versions de cache bumpées (`histoire-1`)
+`story-map.js` (interrupteur, verrous, reprise), `story-map.css`, `entry.js` (accueil), versions de cache bumpées (`histoire-2`)
 dans `index.html`, `planque.html`, `planque.js`, `entry.js`.
 
 Correctif de mise en page lié : la colonne de la carte est plus haute qu'un écran paysage et était centrée verticalement, ce qui
@@ -48,8 +50,7 @@ coupait le haut (l'interrupteur) sans possibilité de défiler ; en mode carte e
 ## Limites
 - Rien essayé sur un iPhone, une Dell, un Quest ou un MacBook physiques ; la carte de la **planque** partage le code mais n'a pas
   été ouverte à l'image dans ce test.
-- « Rejouer un niveau » laisse choisir **n'importe quel** chapitre, y compris non encore joué (comportement d'origine conservé) ;
-  dire si l'on veut le limiter aux chapitres déjà terminés.
+- Le bouton JOUER de l'accueil en mode « Rejouer » garde son chapitre par défaut (01) : il ne passe pas par la carte.
 - La progression des chapitres 1 à 8 vient des pastilles de la planque (chapitres « terminés ») ; les chapitres 1 à 8 n'ont pas de
   reprise par zone (ils redémarrent au début, comme avant).
 - Test `story-map` : « the generated map data is current » échoue avec ou sans ce changement (données générées en retard sur

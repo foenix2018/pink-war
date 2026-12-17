@@ -1,7 +1,7 @@
 // Menu Histoire : carte aérienne tactique. Balayage gauche/droite = chapitre, haut/bas = zone.
 // Le plan de chaque chapitre est dessiné en SVG depuis les données de niveau (story-map-data.js).
 import {STORY_ACTS} from './story-map-data.js';
-import {buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,storyCardIndex,storyResume} from './story-map-model.js?v=histoire-1';
+import {buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume} from './story-map-model.js?v=histoire-2';
 
 const NS='http://www.w3.org/2000/svg';
 const STATE_LABEL={completed:'Terminé',checkpoint:'Checkpoint sauvegardé',unplayed:'Non parcouru'};
@@ -189,7 +189,8 @@ export function createStoryMap(root,api){
    const lock=statusOf(c);
    if(lock==='story')badge.textContent=info.chapterState==='checkpoint'?'SUITE DE L’HISTOIRE · EN COURS':'SUITE DE L’HISTOIRE';
    else if(lock==='locked')badge.textContent='VERROUILLÉ';
-   badge.dataset.story=inStory()?lock:'';
+   if(!inStory()&&replayStatus(c,progressNow())==='unplayed')badge.textContent='PAS ENCORE JOUÉ';
+   badge.dataset.story=inStory()?lock:(replayStatus(c,progressNow())==='unplayed'?'locked':'');
   }else{
    kicker.textContent=c.kind==='prequel'?'AVANT LA CAMPAGNE':'HORS CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent=inStory()&&c.kind==='breach'?'BONUS':'';delete badge.dataset.chapterState;badge.dataset.story='';
   }
@@ -232,7 +233,7 @@ export function createStoryMap(root,api){
   }else{
    zIndex.textContent='ARCHIVE';zName.textContent='Le dossier de Mara Voss';zGoal.textContent='Ouvrir l’archive illustrée.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='OUVRIR LE DOSSIER';
   }
-  variant.hidden=c.kind!=='map'||c.map.n!==3||!api.onVariant||inStory();
+  variant.hidden=c.kind!=='map'||c.map.n!==3||!api.onVariant||inStory()||replayStatus(c,progressNow())==='unplayed';
   applyStoryGate(c,info);
   hud.textContent=c.kind==='map'?`${c.map.d.length} zones`:'';
   overBtn.hidden=c.kind!=='map';
@@ -242,7 +243,11 @@ export function createStoryMap(root,api){
  // Mode Histoire : un seul chapitre est jouable (la suite logique), repris à son point de contrôle ; les autres se consultent seulement.
  function applyStoryGate(c,info){
   play.disabled=false;delete play.dataset.locked;card.dataset.story='';
-  if(!inStory()||c.kind==='prequel')return;
+  if(!inStory()){
+   if(replayStatus(c,progressNow())==='unplayed'){play.disabled=true;play.dataset.locked='unplayed';card.dataset.story='unplayed';play.textContent='PAS ENCORE JOUÉ · COMMENCE-LE EN MODE « HISTOIRE »';zNote.textContent='Un chapitre se rejoue une fois commencé';}
+   return;
+  }
+  if(c.kind==='prequel')return;
   const lock=statusOf(c);card.dataset.story=lock;
   if(lock==='story'){
    const r=storyResume(c.map,info),d=c.map.d[r.zone];
@@ -266,7 +271,7 @@ export function createStoryMap(root,api){
   const next=nextChapter(),map=next==null?null:cards.find(c=>c.kind==='map'&&c.map.n===next)?.map;
   modeNote.textContent=storyMode==='story'
    ?(next==null?'Histoire terminée : tous les chapitres sont accomplis. Rejoue-les depuis « Rejouer un niveau ».':`Le scénario se joue dans l’ordre. Prochain chapitre : ${pad2(next)}${map?' — '+map.t:''}.`)
-   :'Rejouer un niveau : choisis librement un chapitre et sa zone de départ.';
+   :'Rejouer un niveau : choisis un chapitre déjà joué (terminé ou en cours) et sa zone de départ.';
  }
  function setMode(next){
   next=normalizeStoryMode(next);if(next===storyMode)return;
@@ -301,6 +306,7 @@ export function createStoryMap(root,api){
   if(c.kind==='prequel'){api.onPrequel();return;}
   if(c.kind==='breach'){if(inStory()){bump('locked');return;}api.onPlay({mode:'breach',level:null,stage:0,zone:null,startable:false});return;}
   const map=c.map;
+  if(!inStory()&&replayStatus(c,progressNow())==='unplayed'){bump('locked');return;}
   if(inStory()){
    if(statusOf(c)!=='story'){bump('locked');return;}
    const r=storyResume(map,stateInfo(c)),d=map.d[r.zone];

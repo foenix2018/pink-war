@@ -134,7 +134,7 @@ html[data-universe="blue"] .sm-mode.on{background:linear-gradient(180deg,#5fd4ff
 .sm-badge[data-story="locked"],.sm-badge[data-story="bonus"]{color:var(--sm-todo)}
 .sm-tick[data-story="locked"]{opacity:.45}
 .sm-tick[data-story="story"]{box-shadow:0 0 0 1px var(--sm-a);border-radius:4px}
-.sm-zone[data-story="locked"],.sm-zone[data-story="bonus"]{opacity:.82}
+.sm-zone[data-story="locked"],.sm-zone[data-story="bonus"],.sm-zone[data-story="unplayed"]{opacity:.82}
 .sm-play:disabled,.sm-play[data-locked]{cursor:not-allowed;filter:grayscale(.85);opacity:.62;background:#0c1a2ce6;border-color:#6f8bb06b;box-shadow:none}
 .sm-play:disabled:hover{filter:grayscale(.85)}
 #story-map[data-story-mode="story"] .sm-svg.has-photo{filter:none}
