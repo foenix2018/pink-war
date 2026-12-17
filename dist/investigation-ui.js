@@ -211,7 +211,44 @@ export function drawFamily(ctx, w, h, t, glitch = 0) {
   if (glitch > 0) { for (let i = 0; i < 6; i++) { ctx.fillStyle = `rgba(255,103,182,${.08 * glitch})`; ctx.fillRect(0, Math.random() * h, w, 2 + Math.random() * 4); } }
 }
 
-const SCENES = { skyline: drawSkyline, foundry: drawFoundry, lab: drawLab, family: drawFamily };
+// « Le guichet des départs » : une table à tréteaux au coin d'une place de Vesper à l'aube, une file de silhouettes, un tas de badges gris qui grandit.
+// Au bout de la dernière ligne (t > 17,6 s) un compteur de remises s'affiche : 213.
+export function drawGuichet(ctx, w, h, t, glitch = 0) {
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1d2230'); g.addColorStop(.55, '#6a5a58'); g.addColorStop(1, '#2a2226');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // Immeubles à contre-jour, fenêtres éteintes, quelques-unes allumées.
+  for (let i = 0; i < 9; i++) { const bx = i * w / 8.2 - 6, bh = h * (.28 + ((i * 41) % 17) / 100); ctx.fillStyle = '#141824'; ctx.fillRect(bx, h * .62 - bh, w / 8.6, bh); ctx.fillStyle = i % 3 ? '#ffcf8a33' : '#ffcf8a99'; ctx.fillRect(bx + 6, h * .62 - bh + 10, 4, 4); ctx.fillRect(bx + 18, h * .62 - bh + 26, 4, 4); }
+  // Sol de la place.
+  ctx.fillStyle = '#2d2628'; ctx.fillRect(0, h * .62, w, h * .38);
+  // Table à tréteaux et carton.
+  const tx = w * .62, ty = h * .7; ctx.fillStyle = '#4a3b33'; ctx.fillRect(tx - 54, ty, 108, 6); ctx.fillRect(tx - 48, ty + 6, 5, 26); ctx.fillRect(tx + 43, ty + 6, 5, 26);
+  ctx.fillStyle = '#d9cfba'; ctx.fillRect(tx - 30, ty - 52, 60, 26); ctx.fillStyle = '#2b2a28'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ON REND,', tx, ty - 40); ctx.fillText('ON PART.', tx, ty - 30);
+  ctx.strokeStyle = '#4a3b33'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tx - 22, ty - 26); ctx.lineTo(tx - 22, ty); ctx.moveTo(tx + 22, ty - 26); ctx.lineTo(tx + 22, ty); ctx.stroke();
+  // Lanterne : halo chaud qui respire.
+  const lx = tx + 40, ly = ty - 14, glow = ctx.createRadialGradient(lx, ly, 2, lx, ly, 60); glow.addColorStop(0, `rgba(255,200,120,${.55 + .1 * Math.sin(t * 3)})`); glow.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = glow; ctx.fillRect(lx - 60, ly - 60, 120, 120); ctx.fillStyle = '#f3c887'; ctx.fillRect(lx - 3, ly - 6, 6, 9);
+  // Le tas de badges : il grandit avec les remises (jusqu'à 18 badges), puis ne bouge plus.
+  const piled = Math.min(18, Math.floor(t * 1.1)); ctx.fillStyle = '#6f7378';
+  for (let i = 0; i < piled; i++) { ctx.fillRect(tx - 24 + (i % 6) * 6 + ((i * 7) % 3), ty - 3 - Math.floor(i / 6) * 3, 5, 3); }
+  // La file : cinq silhouettes arrivent de la gauche, chacune rend son badge puis s'assoit ou s'éloigne vers le bas de l'image.
+  const walkers = [[0, '#3a3440', 1], [3.6, '#4a3e42', 1], [7.2, '#2f3a44', .62], [8.2, '#2f3a44', .62], [10.5, '#403a30', 1]];
+  walkers.forEach(([t0, color, sc], i) => {
+    const age = t - t0; if (age < 0) return;
+    const stop = tx - 70 - i * 3, x = age < 3 ? -20 + (stop + 20) * (age / 3) : age < 5 ? stop : stop + (age - 5) * (i % 2 ? 28 : -22), base = h * .86 - (age > 5 ? (age - 5) * 3 : 0);
+    if (x < -40 || x > w + 40) return;
+    ctx.globalAlpha = age > 9 ? Math.max(.25, 1 - (age - 9) / 6) : 1;
+    ctx.fillStyle = color; ctx.fillRect(x - 7 * sc, base - 30 * sc, 14 * sc, 30 * sc); ctx.fillStyle = '#e1c4a8'; ctx.beginPath(); ctx.arc(x, base - 36 * sc, 6 * sc, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+  // Compteur final et poussière.
+  if (t > 17.6) { ctx.globalAlpha = Math.min(1, (t - 17.6) / 2); ctx.fillStyle = '#10080c'; ctx.fillRect(w * .3, h * .08, w * .4, 34); ctx.fillStyle = '#ffe2b8'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('213 REMISES', w * .5, h * .08 + 21); ctx.globalAlpha = 1; }
+  let seed = 41; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) { const x = rnd() * w, y = (rnd() * h * .8 + t * 2.5 * (.3 + rnd())) % (h * .8); ctx.globalAlpha = .12 + .25 * rnd(); ctx.fillStyle = '#ffe9c8'; ctx.fillRect(x, y, 1.3, 1.3); }
+  ctx.globalAlpha = 1;
+  if (glitch > 0) { for (let i = 0; i < 6; i++) { ctx.fillStyle = `rgba(224,201,166,${.08 * glitch})`; ctx.fillRect(0, Math.random() * h, w, 2 + Math.random() * 4); } }
+}
+
+const SCENES = { skyline: drawSkyline, foundry: drawFoundry, lab: drawLab, family: drawFamily, guichet: drawGuichet };
 
 // ----- Écran principal -----
 // opts : { dialog, engine, enqueteId, onReward(reward), onClose() }

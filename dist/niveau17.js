@@ -61,8 +61,13 @@ import * as L from './m17-layout.js?v=estrade-aegis-17-1';
 import {uprisingAt} from './m17-uprising.js';
 import {createM17Art} from './m17-art.js?v=estrade-aegis-17-1';
 import {attachM17Zones} from './m17-zones.js?v=estrade-aegis-17-1';
-import {createM17Mission} from './m17-mission.js?v=estrade-aegis-17-1';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js?v=nox-radio-1';
+import {createM17Mission} from './m17-mission.js?v=estrade-aegis-17-1-veille-1';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js?v=nox-radio-1-veille-1';
+import {createInvestigation} from './investigation-engine.js';
+import {ENQUETES} from './investigation-data.js';
+import {openVeille} from './investigation-ui.js';
+import {buildDepartPost} from './veille-props.js';
+import {VEILLE_POST} from './m17-veille.js';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -81,6 +86,12 @@ let meleeQueued=false,chargeQueued=false,touchSprinting=false,xr=null,fallbackGu
 let enemyDestructionFX=null;
 const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,getListener:()=>game?.player,getYaw:()=>yaw});
 let reading=null,lamp=null,lampMode='auto',lampOn=false,cityBed=null,subtitlePlane=null;
+// Poste de désengagement (zone calme, après l'étape « truth ») : enquête partagée entre GHJU et LYLU.
+const ENQ17='ch17-guichet',LOCK17='carnet-remises';
+const enquete=createInvestigation({storage:(()=>{try{return localStorage;}catch{return null;}})()});
+let postProps=null,postDialog=null,lastClues=[];
+const clueNote=fresh=>fresh.length?['Indice noté : '+fresh.map(c=>c.label).join(' · ')+'. Il est sur le tableau du guichet des départs.']:[];
+const postLines=()=>enquete.board(ENQ17).map(c=>(c.found?'+ ':'? ')+(c.found?c.label:'à trouver'));
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
@@ -173,17 +184,18 @@ function drawSubtitle(line){
 }
 
 // ---------- Documents ----------
-function openDocument(id){
+function openDocument(id,extra=[]){
  const log=logFor(id,characterId);if(!log)return;
  reading=id;heldFire=false;mouseAim=false;fireInput.reset();keys.clear();touchControls?.reset();document.exitPointerLock?.();
- if(xr?.active){xr.showJournal({stamp:log.stamp,title:log.title,lines:log.lines,footer:log.footer},()=>closeDocument());return;}
+ if(xr?.active){xr.showJournal({stamp:log.stamp,title:log.title,lines:log.lines,footer:[log.footer,...extra].join(' ')},()=>closeDocument());return;}
  $('doc-stamp').textContent=log.stamp;$('doc-title').textContent=log.title;const body=$('doc-body');body.innerHTML='';
  for(const paragraph of log.lines){const p=document.createElement('p');p.textContent=paragraph;body.append(p);}
  const foot=document.createElement('p');foot.className='foot';foot.textContent=log.footer;body.append(foot);
+ for(const line of extra){const n=document.createElement('p');n.className='foot';n.textContent=line;body.append(n);}
  $('doc').hidden=false;
 }
 function closeDocument(){
- if(!reading)return;reading=null;$('doc').hidden=true;
+ if(!reading||reading==='veille')return;reading=null;$('doc').hidden=true;
  if(!touchControls?.root&&!xr?.active&&running)canvas.requestPointerLock?.().catch?.(()=>{});
 }
 
@@ -192,6 +204,7 @@ function createWorld(profile){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
  art=createM17Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
+ if(!postProps){postProps=buildDepartPost(T,{x:VEILLE_POST.x,y:VEILLE_POST.y,z:VEILLE_POST.z,yaw:VEILLE_POST.yaw});scene.add(postProps.group);}
  // Décors Blender des neuf zones, chargés autour du joueur (planche « Le soulèvement des hommes »).
  zones=attachM17Zones(T,scene,{floorY:L.Y,compact:low()||(activeQuality!=='high'&&!!profile.phone),low:low(),renderer});
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
@@ -209,7 +222,7 @@ function setupPlayer(){
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:17});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM17Mission({game,characterId,campaign:!params.has('aerial'),hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
-  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on)}});
+  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on),read:id=>{const fresh=enquete.read(id);lastClues=fresh;if(fresh.length&&!L.EXPLORATION_LOGS.some(l=>l.log===id))notice('INDICE NOTÉ · '+fresh.map(c=>c.label).join(' · '),4);}}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
  const pm={dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),
@@ -249,9 +262,24 @@ function clearVisuals(){
 function interact(){
  if(!running)return;if(reading){closeDocument();return;}
  if(!paused&&ordreHumains?.collectNearby())return;
- const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(mission.done.includes(it.id))art.markDone(it.id);
+ lastClues=[];const it=mission.interact();if(!it)return;
+ if(it.kind==='veille'){audioReady();openPost();return;}
+ audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(mission.done.includes(it.id))art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
- if(it.log)openDocument(it.log);
+ if(it.log)openDocument(it.log,clueNote(lastClues));
+}
+// Guichet des départs : la boîte du poste met le monde en pause (comme un document) et se ferme par ✕ / Échap.
+function openPost(){
+ reading='veille';heldFire=false;mouseAim=false;fireInput.reset();keys.clear();touchControls?.reset();document.exitPointerLock?.();
+ const release=()=>{if(reading==='veille'){reading=null;if(!touchControls?.root&&!xr?.active&&running)canvas.requestPointerLock?.().catch?.(()=>{});}};
+ if(xr?.active){
+  const e=ENQUETES[ENQ17];reading='veille-xr';
+  xr.showJournal({stamp:e.title,title:'Guichet des départs',lines:[e.intro,...e.notes,...postLines()],footer:'Le clavier du poste demande l’écran à plat : retire le casque pour entrer le code.'},()=>{if(reading==='veille-xr')reading=null;});
+  return;
+ }
+ if(!postDialog){postDialog=document.createElement('dialog');postDialog.id='veille-dialog';document.body.append(postDialog);}
+ openVeille({dialog:postDialog,engine:enquete,enqueteId:ENQ17,pad:true,
+  onReward:r=>{if(game?.grantCharges&&enquete.claim(LOCK17))game.grantCharges(r.charges||1);},onClose:release});
 }
 function syncDevices(){
  const done=new Set(mission.done),reads=new Set(mission.reads);
@@ -513,6 +541,7 @@ function animation(t,frame){
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
  if(game?.player)zones?.update(game.player.x,game.player.z,dt,{all:params.has('aerial')});
+ postProps?.update(mission?.done?.includes('truth'),clock,postLines());
  try{art.update(clock,paused?0:dt,eye,game?.player,{stageId:mission?.stageId,hold:mission?.hold,time:game?.time});}catch(error){console.warn('M17 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
@@ -613,6 +642,7 @@ quality.addEventListener('change',()=>{if(!started)return;const next=rememberMis
 window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{
  if(['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;
+ if(reading==='veille'){if(e.code==='Escape'){e.preventDefault();postDialog?.close?.();}return;} // le poste gère lui-même ses touches (chiffres, Entrée, Espace, Échap)
  if(reading&&['Escape','KeyF','Space','Enter'].includes(e.code)){e.preventDefault();closeDocument();return;}
  if(e.code==='Escape'){e.preventDefault();if(paused)unpauseMission();else pauseMission();return;}
  if(!running)return;

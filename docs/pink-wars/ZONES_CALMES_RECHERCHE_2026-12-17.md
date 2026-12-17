@@ -51,7 +51,7 @@ Le tableau de douze chapitres de la première proposition est abandonné.
 | 6 Le cœur d'acier | station de maintenance | indices sur NOX, clé de ses premières pièces | **construit** |
 | 10 La couronne HELIX | laboratoire | « notre ancien laboratoire » de Kessler reste sans réponse : première hypothèse | **construit** |
 | 15 Les quatre enfants | **le grand poste** : holographie des quatre enfants, placé **après** l'archive familiale (la révélation est déjà jouée par la mission) | pivot narratif | **construit** |
-| 17 Le soulèvement des hommes | poste de désengagement | les humains qui partent (**« des humains ont accepté de servir »**) | à faire |
+| 17 Le soulèvement des hommes | poste de désengagement | les humains qui partent (**« des humains ont accepté de servir »**) | **construit** |
 | 20 La dernière veille | poste ultime | souvenir final rejouable, tableau complet | à faire |
 
 À chaque fois : **une seule intrigue** (pas de poste sans enjeu), 5 à 10 minutes, jouable à l'écran, au toucher et à la manette
@@ -246,3 +246,41 @@ deux archives secondaires lues, poste ouvert, tableau 3 / 3, code faux puis `030
 - Le cadre photo du poste n'a pas été distingué à l'image dans la salle (petit objet) ; le pupitre est visible.
 - Les noms Lisandru et Ghjulia viennent des étiquettes des caissons du niveau ; « Lisandru » n'est pas dit ailleurs dans la bible : à valider.
 - Textes (scellés 03 et 04, lettre de leur mère, cinq lignes de « Les quatre ») : fiction écrite par moi, à valider. Coût en images par seconde non mesuré.
+
+## Chapitre 17 : ce qui est construit (17 décembre 2026)
+
+**Idée.** Le guichet des départs applique la règle de la bible : **des humains ont accepté de servir ORDRE**, et certains choisissent de partir.
+Aucun texte ne parle de contrainte ; chaque lecture montre un choix (« Il a rendu son badge de lui-même », « J'ai signé, je veux qu'on le sache »).
+Le test `466` interdit « forcé à servir », « contraint », « enrôlés de force » dans le poste.
+
+**Où.** `niveau17.html` / `niveau17.js`, au coin de la place de l'étape `truth`, en (101 ; −16), tourné vers l'estrade (yaw 2,03),
+point d'appui à (101,99 ; −16,49) (`VEILLE_POST` dans le **nouveau module** `m17-veille.js`, même raison qu'au chapitre 15). La table pleine est
+ajoutée par la mission (`world()`). Props : `buildDepartPost` de `veille-props.js` (anneau chaud, une pile de badges gris rendus, un carton « ON REND, ON PART. »,
+aucune lumière dynamique).
+
+**Quand.** Jamais dans `INTERACTIONS`. Utilisable une fois l'étape `truth` faite, mission ni en maintien ni terminée, sans ennemi vivant à moins de 26 m.
+
+**Déroulé.**
+1. Trois archives secondaires déjà dans la ville (hook `read`) : j'ai ajouté une ligne à chacune. `ravine` (passation des services civils) : « Remise n° 06 : un technicien du poste
+   des pompes a rendu son badge de lui-même… » ; `maintenance` (registre de diffusion des Épars) : « Remise n° 19 : une garde de la porte nord, venue avec ses deux enfants… » ;
+   `ridge` (itinéraire d'évacuation) : « La route reste ouverte à qui part. Personne n'est repris. »
+2. Au poste : **Notes** (la bénévole du guichet), **Tableau** (3 / 3), **Serrure** (code `0619` = remise 06 puis remise 19), **Mémoire**.
+3. Le carnet des remises donne une **clé mémoire** (un badge gris rendu et un mot) et **une charge** (une seule fois ; la réserve de charges est plafonnée).
+4. La clé lance l'hologramme **« Le guichet des départs »** (`drawGuichet` : une table à tréteaux à l'aube, une lanterne, une file de cinq silhouettes dont deux petites, un tas de badges
+   qui grandit, puis « 213 REMISES »). Cinq lignes : le premier est un technicien des pompes, une garde arrive avec ses deux enfants, « Ils étaient quarante au matin », le carnet se ferme
+   sur 213 remises. Pied de page : « Ils avaient accepté de servir. Ils ont aussi accepté de partir. »
+5. En casque (XR) : résumé seulement.
+
+**Règles à garder.**
+- Pas de bascule vers l'idée de contrainte : ces humains **ont signé de leur plein gré** ; le poste ne juge ni ceux qui sont restés ni ceux qui partent.
+- Ne pas déplacer le poste avant l'étape `truth` ; `closeDocument()` ignore `reading === 'veille'`, Échap ferme le poste.
+- Les chiffres viennent des deux lignes de `LOGS.ravine` et `LOGS.maintenance` : ne pas les changer sans changer `0619`.
+
+**Tests.** `tests/466-poste-departs-ch17.test.mjs` (7). Tests du chapitre 17 (`442`, `m17-*`), des recherches, de la profondeur des dialogues, de NOX et des postes 460 / 464 / 465 relancés : tous passent. Parcours **réel** dans le navigateur
+(rendu logiciel, GHJU, 960 × 540, hooks `?debug=1`) : 18 étapes jouées jusqu'à `truth`, les trois archives lues, poste ouvert, tableau 3 / 3, code faux puis `0619`, Échap, aucune erreur de page ;
+hologramme vérifié sur six instants (1, 5, 9, 13, 17 et 19,5 s) sur une page de test.
+
+**Limites connues.**
+- Rien essayé sur un iPhone, une Dell, un Quest ou un MacBook physiques ; aucune vraie manette ; mission avancée par les hooks de débogage, pas jouée à la main.
+- Le pupitre est visible mais sombre sur la place (éclairage de la ville) ; la pile de badges et le carton n'ont pas été distingués à l'image.
+- Textes, numéros (06, 19, 213) et lignes de l'hologramme : fiction écrite par moi, à valider. Coût en images par seconde non mesuré.

@@ -104,6 +104,27 @@ export function buildFamilyPost(T, { x, y = 0, z, yaw = 0 }) {
   return { group, update: (on, t, lines) => p.update(on, t, lines) };
 }
 
+// Guichet des départs (chapitre 17) : même pupitre, anneau gris chaud, une pile de badges gris rendus sur le plateau et un carton accroché devant.
+export function buildDepartPost(T, { x, y = 0, z, yaw = 0 }) {
+  const group = new T.Group(); group.name = 'ZonesCalmesCh17';
+  const p = makePost(T, { title: 'GUICHET DES DÉPARTS', name: 'GuichetDesDeparts', ringColor: 0xe0c9a6 });
+  p.post.position.set(x, y, z); p.post.rotation.y = yaw; group.add(p.post);
+  // Pile de badges : petits disques gris, légèrement décalés, une lanière sombre sur le dessus.
+  const pile = new T.Group(); pile.name = 'BadgesRendus'; pile.position.set(0.40, 0.805, 0.22); p.post.add(pile);
+  const grey = new T.MeshStandardMaterial({ color: 0x6f7378, roughness: .7, metalness: .3 }), strap = new T.MeshStandardMaterial({ color: 0x1c1f24, roughness: .8 });
+  for (let i = 0; i < 9; i++) { const d = new T.Mesh(new T.CylinderGeometry(.045, .045, .006, 14), grey); d.position.set(((i * 37) % 7 - 3) * .006, .004 + i * .0065, ((i * 53) % 7 - 3) * .006); d.rotation.y = i * .7; pile.add(d); }
+  const s = new T.Mesh(new T.BoxGeometry(.012, .004, .09), strap); s.position.set(0, .075, 0); s.rotation.y = .5; pile.add(s);
+  // Carton écrit à la main, accroché au flanc du pupitre.
+  try {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#d9cfba'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#2b2a28'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center';
+    g.fillText('ON REND,', 128, 52); g.fillText('ON PART.', 128, 88);
+    const tex = new T.CanvasTexture(c); if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+    const card = new T.Mesh(new T.PlaneGeometry(.34, .17), new T.MeshBasicMaterial({ map: tex })); card.name = 'CartonOnRend'; card.position.set(0, .42, .385); p.post.add(card);
+  } catch { /* hors navigateur : pas de carton */ }
+  return { group, update: (on, t, lines) => p.update(on, t, lines) };
+}
+
 export function buildVeilleProps(T) {
   const group = new T.Group(); group.name = 'ZonesCalmesCh2';
   const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .6, metalness: .1, ...o });

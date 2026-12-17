@@ -115,11 +115,49 @@ export const ENQUETES = Object.freeze({
       'cle-famille': Object.freeze({ id: 'cle-famille', label: 'Clé du coffre de famille', memory: 'les-quatre',
         text: 'Une clé de stockage tiède, au dos d’une photo d’identité : quatre visages, deux grands, deux petits. Au crayon : « Pour plus tard, quand vous saurez. »' })
     })
+  }),
+  'ch17-guichet': Object.freeze({
+    id: 'ch17-guichet', level: 17, title: 'POSTE DE DÉSENGAGEMENT · CORRIDOR DE VESPER', kicker: 'Poste de désengagement',
+    searchHint: 'Cherche dans la ville : le registre de diffusion des Épars, la passation des services civils, l’itinéraire d’évacuation.',
+    intro: 'Le guichet des départs, au coin de la place. Une table, un carnet, un carton écrit à la main. Ceux qui ont servi ORDRE y rendent leur badge ; personne ne leur demande pourquoi ils étaient là.',
+    notes: Object.freeze([
+      'Le carnet des remises est fermé par un code à quatre chiffres : les numéros des deux premières remises, dans l’ordre. On les a notés ailleurs dans la ville, pas ici, pour que personne ne les retrouve par hasard.',
+      'La première remise est dans la passation des services civils : un technicien qui n’a pas attendu qu’on le lui demande. La seconde est dans le registre de diffusion des Épars : une garde qui a refusé qu’on raye son nom.',
+      'Personne ici n’a été obligé de servir. Ils ont signé de leur plein gré. Ce qui compte, c’est qu’ils aient aussi pu partir. — la bénévole du guichet'
+    ]),
+    clues: Object.freeze({
+      premiere: C('premiere', 'La première remise', 'Passation des services civils : « Remise n° 06 : un technicien du poste des pompes a rendu son badge de lui-même, sans qu’on le lui demande. »', ['ravine'], { value: '06' }),
+      seconde: C('seconde', 'La seconde remise', 'Registre de diffusion : « Remise n° 19 : une garde de la porte nord, venue avec ses deux enfants, a demandé qu’on ne raye pas son nom du registre. »', ['maintenance'], { value: '19' }),
+      porte: C('porte', 'La porte reste ouverte', 'Itinéraire d’évacuation : « La route reste ouverte à qui part. Personne n’est repris. » Le corridor n’est pas un piège pour ceux qui se rendent.', ['ridge'], { value: '' })
+    }),
+    locks: Object.freeze({
+      'carnet-remises': Object.freeze({
+        id: 'carnet-remises', label: 'CARNET DES REMISES', digits: '0619',
+        parts: Object.freeze([{ clue: 'premiere', ask: 'le numéro de la première remise' }, { clue: 'seconde', ask: 'le numéro de la seconde remise' }]),
+        opens: 'cle-guichet', reward: Object.freeze({ charges: 1, notice: 'CARNET OUVERT · CLÉ MÉMOIRE · UNE CHARGE' })
+      })
+    }),
+    keys: Object.freeze({
+      'cle-guichet': Object.freeze({ id: 'cle-guichet', label: 'Clé du carnet des remises', memory: 'les-departs',
+        text: 'Une clé de stockage glissée dans une pochette de plastique, avec un badge gris rendu et un mot : « Il ne voulait pas qu’on le garde. »' })
+    })
   })
 });
 
 // Souvenirs rejouables sur la table holographique : pas de dialogue radio, une courte scène lue ligne à ligne.
 export const MEMORIES = Object.freeze({
+  'les-departs': Object.freeze({
+    id: 'les-departs', title: 'LE GUICHET DES DÉPARTS', stamp: 'SOUVENIR RECONSTITUÉ · CORRIDOR DE VESPER · CARNET DES REMISES',
+    scene: 'guichet',
+    lines: Object.freeze([
+      'Vesper, le matin du soulèvement. Une table à tréteaux, une lanterne, un carnet. Au-dessus, un carton écrit à la main : « On rend, on part. Personne n’est repris. »',
+      'Le premier est un technicien des pompes. Il pose son badge gris, demande de l’eau pour ses mains et s’assoit sur le trottoir sans rien dire.',
+      'Une garde de la porte nord arrive avec ses deux enfants. Elle demande qu’on ne raye pas son nom du registre : « J’ai signé, je veux qu’on le sache. »',
+      'Ils étaient quarante au matin. À midi, le tas de badges dépasse le carnet. Personne ne leur dit qu’ils avaient tort, personne ne leur dit qu’ils avaient raison.',
+      'Le carnet se ferme sur un chiffre : 213 remises. La route reste ouverte. L’enregistrement ne dit pas combien sont restés.'
+    ]),
+    footer: 'Ils avaient accepté de servir. Ils ont aussi accepté de partir.'
+  }),
   'les-quatre': Object.freeze({
     id: 'les-quatre', title: 'LES QUATRE', stamp: 'SOUVENIR RECONSTITUÉ · CAISSONS PINK · COFFRE DE FAMILLE',
     scene: 'family',
