@@ -1,3 +1,14 @@
+// SE-03 · Sentinel : modèle Blender d'après la planche « SENTINELLE_S-03 » (tools/blender/se03_sentinel.py).
+// La géométrie procédurale MK VIII ci-dessous reste le repli (chargement en cours ou échoué).
+export const SE03_ASSET=new URL('./assets/enemies/se03-sentinel.glb',import.meta.url).href;
+export const SE03_CLIPS=Object.freeze(['Idle','Move_Tracked','Fire_Cannons','Fire_Missiles','Hit','Shutdown']);
+let se03Source=null;
+export function loadSE03(){
+ if(!se03Source)se03Source=import('./vendor/s19-gltf-loader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(SE03_ASSET)).catch(error=>{se03Source=null;throw error;});
+ return se03Source;
+}
+// Couleur de l'optique selon l'état : bleu en veille, ambre en recherche, rouge à l'attaque (planche).
+export const SE03_EYE=Object.freeze({patrol:0x2aa8ff,search:0xffb02e,engaged:0xff2448});
 // Faithful geometric port of the user-approved Sentinel MK VIII preview.
 // The preview's polygon, track, armor, hydraulic and missile details are retained.
 export function createSentinel(T,scene,options={}){
@@ -132,5 +143,75 @@ for(let side of [-1,1])for(let j=0;j<3;j++)cyl(side*.56,3.14-j*.18,.612,.022,.02
  }
  function damage(n){state.health-=Math.max(0,n);if(state.health<=0){state.dead=true;options.onDestroyed?.(root.position.clone())}return state.health}
  function dispose(){scene.remove(root);for(const m of meshes)m.geometry.dispose();for(const m of materials)m.dispose()}
- return {root,state,update,damage,dispose,muzzles,pods};
+ // ---- Modèle SE-03 (GLB) : remplace le visuel procédural dès qu'il est chargé.
+ const glb={ready:false,mixer:null,actions:{},active:'',oneShot:null,eyeMat:null,links:null,model:null,lastShot:-9,lastHit:-9,rest:null};
+ const loopClips=new Set(['Idle','Move_Tracked']);
+ function play(name,{fade=.18,once=false,restart=false}={}){
+  const a=glb.actions[name];if(!a||(glb.active===name&&!restart))return a;
+  const prev=glb.actions[glb.active];
+  a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;a.enabled=true;a.setEffectiveWeight(1);a.play();
+  if(prev&&prev!==a)prev.crossFadeTo(a,fade,false);
+  glb.active=name;return a;
+ }
+ function syncLinks(){
+  if(!glb.links)return;const {mesh,parts}=glb.links;glb.model.updateMatrixWorld(true);
+  const inv=new T.Matrix4().copy(mesh.parent.matrixWorld).invert(),m=new T.Matrix4();
+  parts.forEach((p,i)=>mesh.setMatrixAt(i,m.multiplyMatrices(inv,p.matrixWorld)));mesh.instanceMatrix.needsUpdate=true;
+ }
+ options.glb!==false&&loadSE03().then(gltf=>{
+  if(disposed)return;
+  const model=gltf.scene.clone(true);model.name='SE-03 / modèle Blender';
+  // Optique : matériau propre à chaque Sentinel (il change de couleur avec l'état).
+  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
+   if(o.material?.name==='SE03_Optique'){if(!glb.eyeMat)glb.eyeMat=o.material.clone();o.material=glb.eyeMat;}
+   if(options.environment&&o.material&&'envMap' in o.material&&o.material.name!=='SE03_Optique'){o.material=o.material.clone();o.material.envMap=options.environment;}});
+  // Les 52 patins partagent un maillage : un seul InstancedMesh, recalé à chaque image.
+  const patins=[];model.traverse(o=>{if(o.isMesh&&/^Patin_/.test(o.name))patins.push(o);});
+  if(patins.length>1){const first=patins[0],mesh=new T.InstancedMesh(first.geometry,first.material,patins.length);mesh.name='SE-03 / patins';mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
+   model.add(mesh);for(const p of patins)p.visible=false;glb.links={mesh,parts:patins};}
+  glb.model=model;glb.mixer=new T.AnimationMixer(model);
+  for(const clip of gltf.animations){glb.actions[clip.name]=glb.mixer.clipAction(clip);}
+  if(SE03_CLIPS.some(n=>!glb.actions[n]))throw Error('SE-03 : clips manquants');
+  // Points de tir rattachés aux bouches et aux tubes du modèle (ils suivent le recul et les pods).
+  const node=n=>model.getObjectByName(n);
+  ['Muzzle_L0','Muzzle_L1','Muzzle_R0','Muzzle_R1'].forEach((n,i)=>{const t=node(n);if(t&&muzzles[i]){t.add(muzzles[i]);muzzles[i].position.set(0,0,0);}});
+  ['L','R'].forEach((side,k)=>[0,1,2,3].forEach(i=>{const t=node('Tube_'+side+i),p=pods[k*4+i];if(t&&p){t.add(p);p.position.set(0,0,0);}}));
+  const eye=node('Eye');if(eye){eye.add(eyeLight);eyeLight.position.set(0,0,.06);}
+  for(const m of meshes)if(!muzzles.some(t=>t===m.parent))m.visible=false;
+  for(const g of Object.values(rig))g.visible=false;
+  visual.add(model);glb.ready=true;play('Idle',{fade:0});glb.mixer.update(0);syncLinks();
+  root.userData.se03=true;
+ }).catch(error=>{console.warn('SE-03 : modèle Blender indisponible, repli procédural',error);});
+ let disposed=false;
+ const baseUpdate=update;
+ function updateGLB(dt,ctx){
+  if(state.dead){if(glb.active!=='Shutdown')play('Shutdown',{fade:.12,once:true});glb.mixer.update(dt);syncLinks();return;}
+  dt=Math.max(0,Math.min(dt,.08));state.time+=dt;
+  const phase=ctx.awareness||'patrol',color=SE03_EYE[phase]??SE03_EYE.patrol;
+  eyeLight.color.setHex(color);if(glb.eyeMat){glb.eyeMat.emissive.setHex(color);}
+  const now=Number.isFinite(ctx.time)?ctx.time:state.time;
+  if(ctx.shotAt!==undefined&&ctx.shotAt>state.shotAt){state.shotAt=ctx.shotAt;flashMat.opacity=1;
+   // même alternance que le jeu : canons (r9) puis missiles (nova) toutes les 4 s
+   const missile=Math.floor(ctx.shotAt/4)%2===1;
+   if(now-glb.lastShot>(missile?1.6:1.05)||!glb.oneShot){glb.lastShot=now;glb.oneShot={name:missile?'Fire_Missiles':'Fire_Cannons',until:now+(missile?1.8:1.25)};
+    play(glb.oneShot.name,{fade:.08,once:true,restart:true});}}
+  if(ctx.hitAt!==undefined&&ctx.hitAt>glb.lastHit){glb.lastHit=ctx.hitAt;if(!glb.oneShot||glb.oneShot.name==='Hit'){glb.oneShot={name:'Hit',until:now+.7};play('Hit',{fade:.06,once:true,restart:true});}}
+  if(glb.oneShot&&now>=glb.oneShot.until)glb.oneShot=null;
+  if(!glb.oneShot)play(ctx.moving?'Move_Tracked':'Idle');
+  flashMat.opacity=Math.max(0,flashMat.opacity-dt*7);
+  glb.mixer.update(dt);syncLinks();
+ }
+ function updateAny(dt,ctx={}){if(glb.ready)updateGLB(dt,ctx);else baseUpdate(dt,ctx);}
+ // Aperçu de la galerie : repos, déplacement, canons, missiles, choc, arrêt.
+ let previewStart=null;
+ function preview(t,dt=.016){
+  if(!glb.ready){baseUpdate(dt,{moving:false,awareness:'patrol'});return;}
+  previewStart??=t;const p=(t-previewStart)%13;
+  const [name,phase]=p<2.5?['Idle','patrol']:p<5.5?['Move_Tracked','search']:p<7?['Fire_Cannons','engaged']:p<9?['Fire_Missiles','engaged']:p<10?['Hit','engaged']:['Shutdown','patrol'];
+  const color=SE03_EYE[phase];eyeLight.color.setHex(color);if(glb.eyeMat)glb.eyeMat.emissive.setHex(color);
+  play(name,{fade:.15,once:!loopClips.has(name)});glb.mixer.update(Math.max(0,Math.min(dt,.08)));syncLinks();
+ }
+ const baseDispose=dispose;
+ function disposeAll(){disposed=true;glb.mixer?.stopAllAction();if(glb.model)glb.mixer?.uncacheRoot(glb.model);glb.links?.mesh.dispose?.();glb.eyeMat?.dispose?.();baseDispose();}
+ return {root,state,update:updateAny,damage,dispose:disposeAll,muzzles,pods,preview,get modelReady(){return glb.ready;},get clip(){return glb.active;}};
 }

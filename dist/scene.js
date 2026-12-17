@@ -6,7 +6,7 @@ import {rendererLabel} from './renderer-policy.js';
 import {createSupplyPickup} from './power-props.js';
 import {createElectricPortal,createElectricPortalSet} from './electric-portal.js';
 import {createStairHardware} from './stair-hardware.js';
-import { createSentinel } from './sentinel-mk9.js';
+import { createSentinel, loadSE03 } from './sentinel-mk9.js?v=se03-blender-1';
 import {createTrooperEnemy,preloadTroopers} from './trooper-enemy.js';
 import {createWorldShadows,createGroundOcclusion,localShadowMapsAllowed} from './world-shadows.js';
 import * as T from './vendor/three.webgpu.min.js';
@@ -52,6 +52,7 @@ const glowTexture = () => canvasTexture(128, 128, (c, w) => {
 });
 
 export async function createScene(canvas, quality, forceWebGL = false, characterId = 'ghju', { startInRange = false } = {}) {
+  loadSE03().catch(()=>{}); // SE-03 (vague 1 de l'arène) : modèle Blender préchargé
   let character=characterForId('ghju'),themeApplied=false;
   const palette={...character.palette},themeHalos=[];
   const deviceEnvironment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,
@@ -323,7 +324,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   const fallenHumans=[];let troopersWarm=false,sp09Warm=false,br11Warm=false;
   const lowEnemies=profile.phone||profile.headset||quality==='low';
   const enemyFactory=createEnemyFactory(mats,{detail:lowEnemies?'low':'high'});
-  const createMonster=(elite,ranged,form,id)=>{if(form==='trooper')return createTrooperEnemy(id);if(form==='sentinel'){const sentinel=createSentinel(T,scene);const m=sentinel.root;m.userData.animate=(time,phase,healthy,e)=>{sentinel.update(.016,{moving:Math.hypot(e.vx||0,e.vz||0)>.1||e.awareness==='engaged',awareness:e.awareness,shotAt:e.lastShotAt??-9});};m.userData.sentinel=sentinel;return m;}return enemyFactory.create(elite,ranged,form);};
+  const createMonster=(elite,ranged,form,id)=>{if(form==='trooper')return createTrooperEnemy(id);if(form==='sentinel'){const sentinel=createSentinel(T,scene);const m=sentinel.root;m.userData.animate=(time,phase,healthy,e)=>{sentinel.update(.016,{moving:Math.hypot(e.vx||0,e.vz||0)>.1||e.awareness==='engaged',awareness:e.awareness,shotAt:e.lastShotAt??-9,hitAt:e.hitAt,time});};m.userData.sentinel=sentinel;return m;}return enemyFactory.create(elite,ranged,form);};
   // Sparks share two instanced meshes (rose and violet), whatever their number.
   const SPARKS=320,sparkPools=[mats.rose,mats.violet].map(material=>{
     const pool=new T.InstancedMesh(geometries.ico,material,SPARKS);pool.count=0;pool.frustumCulled=false;pool.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(pool);return pool;
