@@ -39,33 +39,29 @@ Récompenses : jamais du pouvoir brut. Du lore, un plan pour NOX ou pour GHJU / 
 Rien n'est obligatoire pour finir le chapitre ; une clé d'intrigue (badge d'un chapitre, code d'une porte) est
 **rattrapable** à la planque pour qu'on ne soit jamais bloqué.
 
-## Quand (cadence proposée)
+## Quand (cadence retenue : 6 postes)
 
 Pas à chaque chapitre : le rythme de la campagne est celui du combat ; une zone calme rare reste un événement.
+**Cadence validée par l'utilisateur le 17 décembre 2026 : six postes**, uniquement les temps forts de l'histoire.
+Le tableau de douze chapitres de la première proposition est abandonné.
 
-| Chapitre | Poste | Enjeu d'enquête |
-|---|---|---|
-| 2 Les profondeurs | **premier poste, tutoriel** : un terminal, un disjoncteur | apprendre allumer / lire |
-| 4 Le protocole interdit | terminal + premier code | ce que la Chute a interdit |
-| 6 Le cœur d'acier | station de maintenance | indices sur NOX, clé de ses premières pièces |
-| 8 Les ordres de JANUS | salle d'ordres | comment ORDRE donne ses ordres ; **« des humains ont accepté de servir »** (fiches d'engagement) |
-| 10 La couronne HELIX | laboratoire | « notre ancien laboratoire » de Kessler reste sans réponse : première hypothèse |
-| 12 La nuit d'ORDRE | poste de garde | motivations des engagés (famille, solde, conviction) |
-| 13 Les vies sous contrôle | salle de supervision | qui est surveillé, comment |
-| 15 Les quatre enfants | **le grand poste** : holographie des quatre enfants, mise en scène de la révélation (GHJU a deux sœurs, Gabrielle et Carla) | pivot narratif |
-| 16 Ce qui reste de nous | archive des souvenirs | ce qui est resté des sphères |
-| 17 Le soulèvement des hommes | poste de désengagement | les humains qui partent |
-| 19 Débrancher un dieu | salle des codes finale | tous les codes de la campagne servent |
-| 20 La dernière veille | poste ultime | souvenir final rejouable, tableau complet |
+| Chapitre | Poste | Enjeu d'enquête | État |
+|---|---|---|---|
+| 2 Les profondeurs | **premier poste, tutoriel** : un terminal, une serrure à code, une projection | apprendre à allumer, lire, recouper | **construit** |
+| 6 Le cœur d'acier | station de maintenance | indices sur NOX, clé de ses premières pièces | à faire |
+| 10 La couronne HELIX | laboratoire | « notre ancien laboratoire » de Kessler reste sans réponse : première hypothèse | à faire |
+| 15 Les quatre enfants | **le grand poste** : holographie des quatre enfants, mise en scène de la révélation (GHJU a deux sœurs, Gabrielle et Carla) | pivot narratif | à faire |
+| 17 Le soulèvement des hommes | poste de désengagement | les humains qui partent (**« des humains ont accepté de servir »**) | à faire |
+| 20 La dernière veille | poste ultime | souvenir final rejouable, tableau complet | à faire |
 
 À chaque fois : **une seule intrigue** (pas de poste sans enjeu), 5 à 10 minutes, jouable à l'écran, au toucher et à la manette
 (les menus du jeu le sont déjà).
 
 ## Ordre de construction suggéré
 
-1. **Moteur d'enquête** (sans décor) : sauvegarde des indices, codes, clés ; tableau d'enquête dans le journal ; test.
-2. **Un poste complet au chapitre 2** (terminal, disjoncteur, serrure à code, une projection) : valider le ressenti.
-3. **Hologramme-souvenir** réutilisable (sur la table, rejouable).
+1. ✔ **Moteur d'enquête** (sans décor) : sauvegarde des indices, codes, clés ; tableau d'enquête ; test (`460-enquete-moteur`).
+2. ✔ **Un poste complet au chapitre 2** : voir la section « Chapitre 2 : ce qui est construit » ci-dessous.
+3. ✔ **Hologramme-souvenir** réutilisable (`drawSkyline`, `MEMORIES` dans `investigation-data.js` : on ajoute une scène et ses lignes).
 4. Déploiement chapitre par chapitre, du plus court au plus lourd (15 en dernier : c'est le pivot).
 
 ## Risques et limites
@@ -73,3 +69,49 @@ Pas à chaque chapitre : le rythme de la campagne est celui du combat ; une zone
 - Le contenu narratif est une proposition ; rien n'est écrit. La parenté des sphères ne doit pas être dite avant le chapitre 15.
 - Coût : chaque poste est une pièce modélisée de plus ; budget triangles et lumières à tenir (aucune lumière dynamique ajoutée).
 - Les clés rattrapables à la planque évitent le blocage mais demandent une règle de sauvegarde claire.
+
+## Chapitre 2 : ce qui est construit (17 décembre 2026)
+
+**Où.** Page `niveau2.html` / `niveau2bis.html` (`m02bis-play.js`), dans l'enclave des Épars : le **poste de veille** est dans le
+local radio, au fond à gauche en entrant (29,7 ; 84,4) ; le **carnet de la cuisine** est sur une petite table du dispensaire
+(16,4 ; 84,6). Les deux positions sont dans `m02bis-world.js` (`VEILLE`, `CUISINE`) avec leurs tables en obstacles.
+
+**Déroulé.**
+1. Le poste est hors tension (« Examiner le poste de veille » : l'écran est noir) tant que le banc de batteries n'est pas raccordé (étape 5).
+2. Trois indices se **recoupent** en lisant : l'âge du petit (registre de soins ou dessins), le nombre de bols (carnet de la cuisine),
+   l'heure du départ du convoi (la radio). Chaque lecture ajoute « Indice noté » à la fin du texte.
+3. Au poste : onglets **Notes** (la recette d'Inès, jamais le résultat), **Tableau** (indices trouvés / à trouver), **Serrure**
+   (clavier à quatre chiffres, tactile ou clavier physique ; après deux erreurs, l'aide dit ce qu'il manque, jamais les chiffres),
+   **Mémoire** (une fois la serrure ouverte).
+4. La serrure « réserve du dispensaire » donne une **clé mémoire** et **une charge** ; la clé lance l'hologramme « Vesper avant »
+   (une ville de néons roses et bleus, des fougères sur les toits, cinq lignes, une fin effacée), rejouable à volonté.
+5. Aucune puissance brute en récompense : lore, clé, une charge. La charge est donnée à la création du premier combat si le niveau
+   n'en avait pas encore (réclamation unique, sauvegardée, `claim` / `pendingReward` du moteur).
+
+**Sauvegarde.** `pinkwar.enquete.v1` (localStorage), **commune aux deux héros** et à toutes les parties : un indice trouvé reste
+trouvé même si l'on rejoue le chapitre. Si le navigateur refuse le stockage, l'enquête vit en mémoire sans erreur.
+
+**Règles à garder.**
+- Le poste ne prend jamais l'action à la radio (`nearPoste` exclut sa zone ; les deux zones ne se chevauchent d'ailleurs plus) :
+  la transmission d'Inès fait avancer l'histoire.
+- Les tables ne barrent pas les trajets existants (test `m02bis-radio` : marche en ligne droite sur x = 32 jusqu'à la radio).
+- Matériaux seulement : aucune lumière dynamique, aucune ombre ajoutée ; aucun HTML injecté (`textContent` partout).
+- La parenté des sphères n'est pas dite ; les sphères restent GAB-1 et CAR-14.
+
+**Tests.** `tests/460-enquete-moteur.test.mjs` (7 : cohérence des données, lectures, tableau sans le code, serrure, sauvegarde,
+réclamation) et `tests/461-poste-veille-ch2.test.mjs` (6 : positions praticables, aucune étape coupée par parcours piéton,
+branchements de la page, documents lus, hologramme, pas de lumière). Parcours **réel** dans le navigateur (rendu logiciel,
+GHJU, écran 960 × 540 et iPhone 390 × 780) : registre, carnet, batterie, radio, poste, deux codes faux, aide, bon code au clavier,
+clé, hologramme, enquête sauvegardée ; aucune erreur dans la page.
+
+**Limites connues.**
+- Rien essayé sur un iPhone, une Dell, un Quest ou un MacBook physiques.
+- **Casque (XR) : pas de clavier ni d'hologramme dans le poste** ; en immersion il affiche seulement un résumé (notes et indices) et
+  demande de retirer le casque pour entrer le code.
+- **Manette** : le clavier à l'écran se manipule au toucher, à la souris et au clavier ; la navigation à la manette dans cette boîte
+  de dialogue n'est pas branchée.
+- Le **chapitre 2** a deux pages (`niveau2.html` officielle, `niveau2bis.html` d'aperçu) : même code, même poste.
+- Les documents « dessins » et « avis » de l'ancien fichier d'extension (`m02-extension-*`) ne sont pas joués dans la vraie page ;
+  seuls le registre, le carnet de cuisine et la radio donnent des indices.
+- Textes de l'enquête (chiffres 9, 19, 4, code 9194, lignes de « Vesper avant ») : fiction écrite par moi, à valider.
+- Le coût en images par seconde n'est pas mesuré.

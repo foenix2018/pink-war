@@ -7,6 +7,9 @@ export const REGISTER=Object.freeze({x:22,z:84.06,radius:1.04});
 export const BATTERY=Object.freeze({x:31,z:87.4,radius:.91});
 export const RADIO=Object.freeze({x:32,z:82.4,radius:1.04});
 export const CRANK=Object.freeze({x:4.6,z:81.6,radius:1.42});
+// Zones calmes : le carnet de la cuisine, dans le dispensaire, et le poste de veille, dans le local radio.
+export const CUISINE=Object.freeze({x:16.4,z:84.6,radius:1.2});
+export const VEILLE=Object.freeze({x:29.7,z:84.4,radius:1.35});
 const stalls=[[-26.4,82.51],[-20.1,82.51],[-13.81,82.51],[-7.3,82.51],[-25.5,95.43],[-18.9,95.43],[-12.2,95.43],[-5.3,95.43],[4.1,95.43]];
 const stock=[[-25.4,88.95],[-19.1,87.82],[-12.55,91.89],[-6.60,87.61],[2.81,89.41],[-23.19,85.04],[-15.27,94.08],[-4.37,93.59],[6.09,96.34]];
 export const MARKET_PROPS=Object.freeze([
@@ -67,7 +70,7 @@ export const STAGES=Object.freeze([
 const BEDS=[[14.46,81.79],[16.66,81.79],[18.86,81.79],[14.46,87.17],[25.80,87.20],[25.80,81.81]];
 const obstacles=[
  ...BEDS.flatMap(([x,z])=>[[x,z,.48,1.02],[x+.81,z-.75,.20,.25]]),
- [22,83.61,.82,.39], [22.26,80.41,1.20,.36], [23.73,89.47,.65,.31],
+ [22,83.61,.82,.39], [22.26,80.41,1.20,.36], [23.73,89.47,.65,.31], [16.4,84.6,.36,.22], 
  [27.64,83.16,.33,2.2],[12.41,85.04,.18,.51],
  ...[16.4,23.44,31,35.88].map(x=>[x,93.69,.34,.15])
 ];
@@ -92,7 +95,7 @@ export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,
  }
  if(z<south&&x>28){
   if(!radioGate||!inside(x,28.19+r,39.77-r)||!inside(z,80.14+r,south))return false;
-  return ![[30.23,87.42,.78,.70],[32,81.59,1.68,.67],[38.67,83.31,.61,1.78]].some(([x0,z0,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-x0)-hx),Math.max(0,Math.abs(z-z0)-hz))<r);
+  return ![[30.23,87.42,.78,.70],[32,81.59,1.68,.67],[38.67,83.31,.61,1.78],[29.7,84.4,.64,.38]].some(([x0,z0,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-x0)-hx),Math.max(0,Math.abs(z-z0)-hz))<r);
  }
  const envelope=z>north?inside(z,north,93.76-r):
      inside(x,12.16+r,27.80-r)&&inside(z,80.14+r,south);

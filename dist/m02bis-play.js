@@ -63,7 +63,11 @@ import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,renderer
 import {attachM01bisMaterials} from './m01bis-materials.js?v=chargement-n02-1';
 import {attachWestPatina} from './m01bis-west-weather.js?v=chargement-n02-1';
 import {linesFor,LOGS} from './m02-extension-story.js';
-import {START,STAGES,BATTERY,RADIO,CRANK,STREET_CLINIC,STREET_TERMINAL,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=usages-1-sas-lateral-1';
+import {START,STAGES,BATTERY,RADIO,CRANK,CUISINE,VEILLE,STREET_CLINIC,STREET_TERMINAL,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=usages-1-sas-lateral-1-veille-1';
+import {createInvestigation} from './investigation-engine.js';
+import {ENQUETES} from './investigation-data.js';
+import {openVeille} from './investigation-ui.js';
+import {buildVeilleProps} from './veille-props.js';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
@@ -148,6 +152,16 @@ window.addEventListener('pagehide',()=>{if(ready)save();});
 if(!official)$('precedent').href='./niveau1bis.html?character='+hero;
 else $('precedent').href='./index.html?character='+hero;
 const action=$('action'),dialog=$('journal');
+// Zones calmes (chapitre 2) : indices, serrure à code et clé mémoire du poste de veille, partagés entre les deux héros.
+const enquete=createInvestigation({storage}),ENQUETE_ID='ch2-enclave',LOCK_ID='reserve-ines';
+let veilleProps=null;
+const clueNote=fresh=>fresh.length?['Indice noté : '+fresh.map(c=>c.label).join(' · ')+'. Il est sur le tableau du poste de veille.']:[];
+const veilleLines=()=>enquete.board(ENQUETE_ID).map(c=>(c.found?'+ ':'? ')+(c.found?c.label:'à trouver'));
+function claimVeilleReward(){
+ const r=enquete.pendingReward(LOCK_ID);if(!r||!encounter?.game?.grantCharges)return;
+ encounter.game.grantCharges(r.charges||1);enquete.claim(LOCK_ID);
+}
+
 const text=(tag,content)=>{const a=document.createElement(tag);a.textContent=content;return a;};
 const lines=id=>linesFor(id,hero).map(l=>l.speaker.name+' : '+l.text);
 function show(title,stamp,entries){
@@ -164,6 +178,9 @@ const dockAction=()=>dockReady&&stage===19&&!encounter?.hold&&encounter?.game.en
 const dockFight=()=>dockReady&&(stage===19&&(encounter?.hold||encounter?.game.enemies.length)||stage===20)&&p.z< -82&&p.x>11.8;
 const badgeAction=()=>towerReady&&stage===16&&Math.hypot(p.x-TOWER_BADGE.x,p.z-TOWER_BADGE.z)<1.50;
 const towerAction=()=>transitReady&&stage===13&&p.y<.10&&near(p,TRANSIT_CONSOLE);
+const veilleReady=()=>!!veilleProps&&radioReady&&!combatFailed&&stage<21;
+// Le poste ne prend jamais la main sur la radio : la transmission d'Inès fait avancer l'histoire.
+const nearPoste=()=>veilleReady()&&stage>=3&&near(p,VEILLE)&&!near(p,RADIO);
 let ordreGuards=null,guardTime=0,guardToastUntil=0,guardToastElement;
 function nearbyGuardPart(){
  if(stage<15||stage>=21||combatFailed)return null;
@@ -204,19 +221,33 @@ function interact(){
  }
  if((bridgeAction()||towerAction())&&encounter?.useStreet(p)){update();return;}
  if(stage===8&&marketReady&&!encounter?.hold&&near(p,CRANK)&&encounter?.crank(p)){update();return;}
+ if(veilleReady()&&stage>=2&&near(p,CUISINE)){
+  const l=LOGS.cuisine();const noted=clueNote(enquete.read('cuisine'));
+  show(l.title,l.stamp,[...l.lines,l.footer,...noted]);update();return;
+ }
+ if(nearPoste()){
+  if(stage<5){show('Poste de veille','LOCAL RADIO · HORS TENSION',['L’écran est noir. Le poste n’a pas de courant.','Raccorde d’abord la fiche au banc de batteries, à côté.']);update();return;}
+  if(xr?.active){
+   const e=ENQUETES[ENQUETE_ID];
+   show('Poste de veille',e.title,[e.intro,...e.notes,...veilleLines(),'Le clavier du poste demande l’écran à plat : retire le casque pour entrer le code.']);update();return;
+  }
+  openVeille({dialog,engine:enquete,enqueteId:ENQUETE_ID,onReward:()=>claimVeilleReward(),onClose:()=>update()});update();return;
+ }
  if(!seenIntro){
   seenIntro=true;show('Arrivée aux Bas-Niveaux',official?'CHAPITRE 02 · LES PROFONDEURS':'CHAPITRE 02 BIS · LES PROFONDEURS',lines('intro'));save();update();return;
  }
  if(stage>=2&&canRead(p)){
   const l=LOGS['registre-soins']();
   if(stage===2){stage=3;save();}
-  show(l.title,l.stamp,[...lines('dispensaire'),...l.lines,l.footer,...lines('registre')]);update();return;
+  const noted=clueNote(enquete.read('registre-soins'));
+  show(l.title,l.stamp,[...lines('dispensaire'),...l.lines,l.footer,...lines('registre'),...noted]);update();return;
  }
  if(radioReady&&stage===4&&near(p,BATTERY)){stage=5;save();update();return;}
  if(radioReady&&stage>=5&&near(p,RADIO)){
   if(stage===5){stage=6;save();}
   const l=LOGS.radio();
-  show(l.title,l.stamp,[...lines('radio'),...l.lines,l.footer]);update();
+  const noted=clueNote(enquete.read('radio'));
+  show(l.title,l.stamp,[...lines('radio'),...l.lines,l.footer,...noted]);update();
  }
 }
 action.onclick=interact;
@@ -265,8 +296,9 @@ function update(){
  const clinic=streetReady&&stage===10&&near(p,STREET_CLINIC),terminal=streetReady&&stage===11&&patrolCleared&&near(p,STREET_TERMINAL);
  const battery=radioReady&&stage===4&&near(p,BATTERY),radio=radioReady&&stage>=5&&near(p,RADIO);
  const electronics=nearbyGuardPart();
- action.hidden=!electronics&&seenIntro&&!(stage>=2&&canRead(p))&&!battery&&!radio&&!crank&&!combatFailed&&!clinic&&!terminal&&!bridgeAction()&&!towerAction()&&!badgeAction()&&!vaultReader()&&!vaultModule()&&!dockAction();
- action.textContent=electronics?'Récupérer la pièce électronique':dockAction()?'Bloquer le convoi':vaultReader()?'Présenter le badge au lecteur':vaultModule()?'Prendre le module de décryptage':badgeAction()?'Prendre le badge du Directoire':bridgeAction()?'Consulter la passerelle':towerAction()?'Ouvrir le sas de la tour':combatFailed?'Reprendre au point de contrôle':crank?'Tourner la manivelle':clinic?'Identifier le poste de soins':terminal?'Consulter le terminal HELIX':!seenIntro?'Écouter le briefing':battery?'Raccorder les batteries':radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
+ const carnet=veilleReady()&&stage>=2&&near(p,CUISINE),poste=nearPoste();
+ action.hidden=!electronics&&seenIntro&&!carnet&&!poste&&!(stage>=2&&canRead(p))&&!battery&&!radio&&!crank&&!combatFailed&&!clinic&&!terminal&&!bridgeAction()&&!towerAction()&&!badgeAction()&&!vaultReader()&&!vaultModule()&&!dockAction();
+ action.textContent=electronics?'Récupérer la pièce électronique':seenIntro&&carnet?'Lire le carnet de la cuisine':seenIntro&&poste?(stage<5?'Examiner le poste de veille':'Utiliser le poste de veille'):dockAction()?'Bloquer le convoi':vaultReader()?'Présenter le badge au lecteur':vaultModule()?'Prendre le module de décryptage':badgeAction()?'Prendre le badge du Directoire':bridgeAction()?'Consulter la passerelle':towerAction()?'Ouvrir le sas de la tour':combatFailed?'Reprendre au point de contrôle':crank?'Tourner la manivelle':clinic?'Identifier le poste de soins':terminal?'Consulter le terminal HELIX':!seenIntro?'Écouter le briefing':battery?'Raccorder les batteries':radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
  refreshCombatHud();
 }
 function next(){
@@ -551,7 +583,9 @@ async function boot(){
    });
    if(!radioSas.length||!plug.length||!screens.length)throw Error('Éléments cinématiques radio absents');
    await prepareSurfaces(room,'radio');
-   radioTail=attachRadioPigtail(T,room);buildShell(room,'radio');scene.add(room);geometryRoots.push(room);radioReady=true;showRadioPower(stage>=5?1:0);
+   radioTail=attachRadioPigtail(T,room);buildShell(room,'radio');scene.add(room);geometryRoots.push(room);
+   veilleProps=buildVeilleProps(T);scene.add(veilleProps.group);geometryRoots.push(veilleProps.group);veilleProps.update(stage,0,veilleLines());
+   radioReady=true;showRadioPower(stage>=5?1:0);
   })().catch(error=>{
     radioFailed=true;console.error('Local radio indisponible',error);
     $('status').textContent='Local radio indisponible. Recharge la page pour réessayer.';
@@ -589,6 +623,7 @@ async function boot(){
     jetpackDuration:g.player.jetpackDuration,grappleRange:g.nanoStats?.grappleRange,grappleSpeed:g.nanoStats?.grappleSpeed,movement:g.nanoStats?.movement??1};
    save();
   }else encounter.restoreKit(checkpointKit);
+  claimVeilleReward();
  }
  function loadMarket(){
   return marketTask??=(async()=>{
@@ -923,6 +958,7 @@ async function boot(){
   if(gate<1)setGate(Math.min(1,gate+dt*.88));
   if(radioReady&&stage>=3&&radioGate<1&&Math.hypot(p.x-34,p.z-90)<3.05)setRadioGate(Math.min(1,radioGate+dt*1.35));
   if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));
+  veilleProps?.update(stage,now*.001,veilleLines());
   if(stage>=6&&marketReady&&marketGate<1&&Math.hypot(p.x-12,p.z-92)<3.05)setMarketGate(Math.min(1,marketGate+dt*1.35));
   if(stage>=14&&transitReady&&transitGate<1)setTransitGate(Math.min(1,transitGate+dt*.72));
   if(stage===14&&towerReady&&p.z<TOWER_TRIGGER)encounter?.towerStart(stage,p);
