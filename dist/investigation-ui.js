@@ -133,7 +133,40 @@ export function drawFoundry(ctx, w, h, t, glitch = 0) {
   }
   ctx.fillStyle = '#ffb34712'; for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
 }
-const SCENES = { skyline: drawSkyline, foundry: drawFoundry };
+// Souvenir du chapitre 10 « Le lot T-2 » : une paillasse, deux berceaux, deux petites sphères (rose et bleue) qui s'allument l'une après l'autre.
+export function drawLab(ctx, w, h, t, glitch = 0) {
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#060b14'); g.addColorStop(1, '#0d1b2c');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // Baie vitrée et lumière froide du plafond.
+  ctx.fillStyle = '#12263c'; ctx.fillRect(w * .08, h * .1, w * .84, h * .38);
+  ctx.strokeStyle = '#2f5b82'; ctx.lineWidth = 2; for (let x = w * .08; x <= w * .92 + 1; x += w * .84 / 6) { ctx.beginPath(); ctx.moveTo(x, h * .1); ctx.lineTo(x, h * .48); ctx.stroke(); }
+  const cold = ctx.createLinearGradient(0, 0, 0, h * .6); cold.addColorStop(0, '#8fd6ff22'); cold.addColorStop(1, '#8fd6ff00');
+  ctx.fillStyle = cold; ctx.fillRect(0, 0, w, h * .6);
+  // Paillasse.
+  const top = h * .66; ctx.fillStyle = '#1b2a3a'; ctx.fillRect(w * .12, top, w * .76, 8);
+  ctx.fillStyle = '#101a26'; ctx.fillRect(w * .14, top + 8, w * .72, h - top);
+  ctx.fillStyle = '#243649'; ctx.fillRect(w * .12, top - 2, w * .76, 2);
+  // Deux berceaux et deux sphères : la 01 (rose) s'allume à t = 1,5 s, la 14 (bleue) clignote tout de suite et trop vite.
+  const cradles = [[w * .38, '#ff67b6', '01', t > 1.5], [w * .62, '#5fd4ff', '14', true]];
+  for (const [cx, color, label, lit] of cradles) {
+    ctx.fillStyle = '#2a3b4f'; ctx.fillRect(cx - 24, top - 10, 48, 10); ctx.fillRect(cx - 4, top - 18, 8, 10);
+    const pulse = label === '14' ? (Math.sin(t * 9) > 0 ? 1 : .35) : lit ? .75 + .25 * Math.sin(t * 2) : .12;
+    ctx.globalAlpha = pulse; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(cx, top - 38, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = pulse * .25; ctx.beginPath(); ctx.arc(cx, top - 38, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = '#0a131d'; ctx.beginPath(); ctx.arc(cx - 6, top - 44, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8f1ff'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, cx, top + 26);
+  }
+  // Étiquette du lot, qui se détache quand la scène avance ; ligne « ne pas séparer » à la fin.
+  ctx.fillStyle = '#e8f1ff'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('T-2', w * .5, top + 14);
+  if (t > 12) { ctx.globalAlpha = Math.min(1, (t - 12) / 3); ctx.fillStyle = '#ffd3e4'; ctx.fillText('NE PAS SÉPARER', w * .5, top + 42); ctx.globalAlpha = 1; }
+  // Poussière en suspension.
+  let seed = 17; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 40; i++) { const x = rnd() * w, y = (rnd() * h * .7 + t * 4 * (.3 + rnd())) % (h * .7); ctx.globalAlpha = .2 + .3 * rnd(); ctx.fillStyle = '#bfe6ff'; ctx.fillRect(x, y, 1.4, 1.4); }
+  ctx.globalAlpha = 1;
+  if (glitch > 0) { for (let i = 0; i < 6; i++) { ctx.fillStyle = `rgba(95,212,255,${.08 * glitch})`; ctx.fillRect(0, Math.random() * h, w, 2 + Math.random() * 4); } }
+}
+
+const SCENES = { skyline: drawSkyline, foundry: drawFoundry, lab: drawLab };
 
 // ----- Écran principal -----
 // opts : { dialog, engine, enqueteId, onReward(reward), onClose() }

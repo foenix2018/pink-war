@@ -49,7 +49,7 @@ Le tableau de douze chapitres de la première proposition est abandonné.
 |---|---|---|---|
 | 2 Les profondeurs | **premier poste, tutoriel** : un terminal, une serrure à code, une projection | apprendre à allumer, lire, recouper | **construit** |
 | 6 Le cœur d'acier | station de maintenance | indices sur NOX, clé de ses premières pièces | **construit** |
-| 10 La couronne HELIX | laboratoire | « notre ancien laboratoire » de Kessler reste sans réponse : première hypothèse | à faire |
+| 10 La couronne HELIX | laboratoire | « notre ancien laboratoire » de Kessler reste sans réponse : première hypothèse | **construit** |
 | 15 Les quatre enfants | **le grand poste** : holographie des quatre enfants, mise en scène de la révélation (GHJU a deux sœurs, Gabrielle et Carla) | pivot narratif | à faire |
 | 17 Le soulèvement des hommes | poste de désengagement | les humains qui partent (**« des humains ont accepté de servir »**) | à faire |
 | 20 La dernière veille | poste ultime | souvenir final rejouable, tableau complet | à faire |
@@ -166,3 +166,43 @@ mission jouée jusqu'au cœur par les hooks de débogage, ouverture du poste, on
 - Quatre tests du chapitre 6 échouent déjà sans mes changements (`416-m06-decor`, `m06-arrival-yard`, `m06-floor-finish`, `m06-hot-metal`).
 - Textes et chiffres (86, 12, 8612, lignes de « La cible », consigne de Haddad) : fiction écrite par moi, à valider.
 - Coût en images par seconde non mesuré.
+
+## Chapitre 10 : ce qui est construit (17 décembre 2026)
+
+**Où.** `niveau10.html` / `niveau10.js`, dans la couronne HELIX. Le **poste de recherche** est contre le mur est du laboratoire ouest,
+en (−10,4 ; −67), à l'étage (y 12), tourné vers l'ouest (`VEILLE_POST` dans `m10-layout.js`, table pleine `kind: 'poste de recherche'`,
+point d'appui à (−11,5 ; −67)). Props 3D : `buildResearchPost` de `veille-props.js` (même fabrique `makePost`, anneau cyan, aucune lumière
+dynamique), plus un cahier de paillasse ouvert sur la paillasse ouest (−25 ; −72).
+
+**Quand.** Le poste n'est pas une étape : il n'est jamais dans `INTERACTIONS`. Il devient utilisable une fois les **laboratoires**
+faits, si aucun ennemi vivant n'est à moins de 26 m (`quiet()` dans `m10-mission.js`). Les lectures suivent la même règle.
+
+**Déroulé.**
+1. Trois lectures (`READINGS`, `LOGS` de `m10-story.js`), chacune ajoute « Indice noté » : le **cahier de paillasse** (laboratoire ouest,
+   numéro de série **01**, « le nom du destinataire est arraché »), le **journal du terminal** (même point que l'étape des laboratoires,
+   numéro de série **14**) et l'**historique de la liaison Kessler** (en (−6 ; −55), après Kessler : le site, jamais dit à voix haute).
+2. Au poste : **Notes** (la chercheuse libérée : où chercher), **Tableau** (3 / 4 indices recoupés après le cahier et le journal),
+   **Serrure** (code `0114` = 01 puis 14), **Mémoire**.
+3. Le coffre des lots donne une **clé mémoire** (« T-2 — ne pas séparer ») et **une charge** (une seule fois).
+4. La clé lance l'hologramme **« Le lot T-2 »** (`drawLab` : une paillasse, deux berceaux, une sphère rose 01 qui s'allume, une sphère
+   bleue 14 qui clignote vite, « NE PAS SÉPARER »). Cinq lignes : un laboratoire de transcendance prêté par HELIX à l'équipe VEILLE en
+   2188 (complexe médical des Tilleuls), deux sphères, « Utilisation conforme », un destinataire dont le nom est arraché.
+   **Hypothèse, pas réponse** : aucune parenté n'est dite (la révélation est au chapitre 15).
+5. En casque (XR) : résumé seulement.
+
+**Règles à garder.**
+- Pas de « Gaby », « Cara », « sœur » ni nom de famille dans ce poste (test `464`) ; les sphères restent des numéros.
+- La lecture « liaison Kessler » ne doit pas être au même point que l'étape `kessler` (un test du chapitre 10 attend `null` à distance).
+- Pendant le poste, `reading === 'veille'` fige le monde ; Échap ferme le poste.
+- Les chiffres du code viennent des indices (cahier 01, journal 14) : ne pas les changer sans changer `0114`.
+
+**Tests.** `tests/464-poste-recherche-ch10.test.mjs` (7). `391-m10-helix` repasse à 13 / 13 après le déplacement de la lecture Kessler.
+Parcours **réel** dans le navigateur (rendu logiciel, GHJU, 960 × 540, hooks `?debug=1`) : quatre étapes passées, trois lectures,
+poste ouvert, tableau 3 / 4, code faux puis `0114`, charge +1, hologramme, Échap, aucune erreur de page.
+
+**Limites connues.**
+- Rien essayé sur un iPhone, une Dell, un Quest ou un MacBook physiques ; aucune vraie manette.
+- Mission avancée par les hooks de débogage, pas jouée à la main. Le poste est visible à l'image ; le cahier de paillasse n'a pas été
+  distingué à l'image (petit objet), seulement lu par l'interaction.
+- `390-heros-blender`, `couronne-helix` et `m10-esplanade-camera` échouent déjà sans mes changements.
+- Textes, numéros (01, 14, 0114, T-2, 2188) et lignes de l'hologramme : fiction écrite par moi, à valider. Coût en images par seconde non mesuré.

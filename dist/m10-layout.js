@@ -128,4 +128,13 @@ export function guideTarget(stage,p,{bossDefeated=false}={}){
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),routes=WALKTHROUGH.flatMap((p,i,a)=>{if(!i)return [[p.x,t.height(p.x,p.z),p.z]];const q=a[i-1],n=Math.max(1,Math.ceil(Math.hypot(p.x-q.x,p.z-q.z)/1.5));return Array.from({length:n},(_,j)=>{const f=(j+1)/n,x=q.x+(p.x-q.x)*f,z=q.z+(p.z-q.z)*f;return[x,t.height(x,z),z]});});midSpacesCache=planMidChapter({chapter:10,areas:AREAS.map(p=>({...p,height:p.height??p.y??0})),base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS.map(d=>({...d,fixed:d.fixed??(d.axis==='x'?d.z:d.x),centre:d.centre??(d.axis==='x'?d.x:d.z)})),heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["laboratoires","bench","HELIX / ÉCHANTILLONS"],["archives","archive","HELIX / CONSULTATION"],["quai-aegis","control","AEGIS / EXPÉDITION"]],routes});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(c=>c.kind==='rail liaison'||c.kind==='rail AEGIS'?attachMidRailShots(10,c):c),...chapterSpaceCollisions(midChapterSpaces())];}
+// Zone calme du chapitre 10 : poste de recherche contre le mur est du laboratoire ouest (face à l'ouest, le joueur se tient au sud-ouest du bureau)
+// et trois lectures qui livrent les indices. Ce ne sont pas des étapes de la mission : jamais dans INTERACTIONS.
+export const VEILLE_POST=Object.freeze({x:-10.4,z:-67,y:12,yaw:-Math.PI/2,radius:1.9,reach:Object.freeze({x:-11.5,z:-67}),label:'UTILISER LE POSTE DE RECHERCHE',desk:Object.freeze({hx:.38,hz:.64,height:.95}),after:'laboratoires'});
+export const READINGS=Object.freeze([
+ {id:'cahier-paillasse',x:-23.2,z:-72,y:12,radius:1.7,label:'LIRE LE CAHIER DE PAILLASSE',after:'laboratoires'},
+ {id:'journal-labo',x:-20,z:-68.3,y:12,radius:2,label:'CONSULTER LE JOURNAL DU TERMINAL',after:'laboratoires'},
+ {id:'liaison-kessler',x:-6,z:-55,y:12,radius:2.2,label:'RELIRE L’HISTORIQUE DE LA LIAISON',after:'kessler'}
+].map(Object.freeze));
+const posteBox=()=>{const v=VEILLE_POST;return box('poste de recherche',v.x-v.desk.hx,v.x+v.desk.hx,v.z-v.desk.hz,v.z+v.desk.hz,v.y,v.desk.height);};
+export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(c=>c.kind==='rail liaison'||c.kind==='rail AEGIS'?attachMidRailShots(10,c):c),...chapterSpaceCollisions(midChapterSpaces()),posteBox()];}

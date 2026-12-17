@@ -71,6 +71,24 @@ export function buildMaintenancePost(T, { x, z }) {
   return { group, update: (on, t, lines) => p.update(on, t, lines) };
 }
 
+// Poste de recherche du chapitre 10 (laboratoire HELIX) : même bureau, lueur cyan, contre le mur est, plus le cahier de paillasse.
+export function buildResearchPost(T, { x, y = 0, z, yaw = 0 }, notebook = null) {
+  const group = new T.Group(); group.name = 'ZonesCalmesCh10';
+  const p = makePost(T, { title: 'POSTE DE RECHERCHE', name: 'PosteDeRecherche', ringColor: 0x5fd4ff });
+  p.post.position.set(x, y, z); p.post.rotation.y = yaw; group.add(p.post);
+  if (notebook) {
+    // Cahier ouvert sur la paillasse : deux pages, des lignes d'encre, un signet cyan qui dit « à lire ».
+    const nb = new T.Group(); nb.name = 'CahierDePaillasse'; nb.position.set(notebook.x, notebook.y, notebook.z); nb.rotation.y = notebook.yaw || 0;
+    const paper = new T.MeshStandardMaterial({ color: 0xe9e4d6, roughness: .9 }), ink = new T.MeshBasicMaterial({ color: 0x2b3a4d }), cover = new T.MeshStandardMaterial({ color: 0x2b3a4d, roughness: .7 });
+    const bx = (w, h, d, m, px, py, pz, r = 0) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(px, py, pz); b.rotation.y = r; nb.add(b); return b; };
+    bx(.44, .012, .30, cover, 0, .006, 0); bx(.20, .012, .27, paper, -.105, .018, 0, .03); bx(.20, .012, .27, paper, .105, .019, 0, -.02);
+    for (let i = 0; i < 6; i++) { bx(.15, .002, .006, ink, -.105, .0255, -.09 + i * .038, .03); bx(.15, .002, .006, ink, .105, .0265, -.09 + i * .038, -.02); }
+    bx(.03, .004, .12, new T.MeshBasicMaterial({ color: 0x5fd4ff }), .205, .026, .12);
+    group.add(nb);
+  }
+  return { group, update: (on, t, lines) => p.update(on, t, lines) };
+}
+
 export function buildVeilleProps(T) {
   const group = new T.Group(); group.name = 'ZonesCalmesCh2';
   const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .6, metalness: .1, ...o });

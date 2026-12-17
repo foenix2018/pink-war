@@ -61,11 +61,51 @@ export const ENQUETES = Object.freeze({
       'cle-armoire-nx': Object.freeze({ id: 'cle-armoire-nx', label: 'Clé de l’armoire « NX »', memory: 'cible-nx1',
         text: 'Une clé de stockage sur un cordon gris. Étiquette de Haddad : « Pour celui qu’on a jeté. Il avait un numéro, personne ne lui a demandé son nom. »' })
     })
+  }),
+  // Chapitre 10 : laboratoires HELIX. Première hypothèse sur « notre ancien laboratoire » de Kessler : jamais la parenté des sphères.
+  'ch10-helix': Object.freeze({
+    id: 'ch10-helix', level: 10, title: 'POSTE DE RECHERCHE · LABORATOIRES HELIX', kicker: 'Poste de recherche',
+    searchHint: 'Cherche dans le laboratoire : le cahier sur la paillasse, le journal du terminal, l’historique de la liaison de Kessler.',
+    intro: 'Le poste de recherche des laboratoires HELIX. La chercheuse que vous avez libérée y a laissé le mot de passe du coffre des lots, sans le chiffrer, parce qu’elle ne comptait pas revenir.',
+    notes: Object.freeze([
+      'Coffre des lots d’essai : quatre chiffres. Deux numéros de série, dans l’ordre où on les a collés sur les berceaux.',
+      'Le premier est dans mon cahier de paillasse, sur la paillasse à l’ouest, à la page du lot T-2. Le second est dans le journal du terminal du laboratoire, à la dernière ligne d’inventaire.',
+      'Kessler appelle ça « notre ancien laboratoire ». Je n’ai jamais su quel laboratoire. L’historique de sa liaison le dit peut-être. — la chercheuse'
+    ]),
+    clues: Object.freeze({
+      un: C('un', 'Le premier numéro de série', 'Cahier de paillasse, lot T-2 : deux unités sphériques de supervision. La première porte le numéro de série 01.', ['cahier-paillasse'], { value: '01' }),
+      quatorze: C('quatorze', 'Le second numéro de série', 'Journal du terminal : « T-2 / unité 14 : la plus vive des deux, à surveiller. » Numéro de série : 14.', ['journal-labo'], { value: '14' }),
+      site: C('site', 'Où le lot a été assemblé', 'Historique de la liaison : Kessler parle du complexe médical des Tilleuls, où HELIX avait un laboratoire de transcendance prêté à l’équipe VEILLE. Fermé en novembre 2189.', ['liaison-kessler'], { value: '' }),
+      destin: C('destin', 'Pour qui elles ont été faites', 'Le cahier de paillasse note une affectation : « veille de terrain ». Le nom du destinataire est arraché.', ['cahier-paillasse'], { value: '' })
+    }),
+    locks: Object.freeze({
+      'coffre-t2': Object.freeze({
+        id: 'coffre-t2', label: 'COFFRE DES LOTS D’ESSAI', digits: '0114',
+        parts: Object.freeze([{ clue: 'un', ask: 'le numéro de série de la première unité' }, { clue: 'quatorze', ask: 'le numéro de série de la seconde unité' }]),
+        opens: 'cle-t2', reward: Object.freeze({ charges: 1, notice: 'COFFRE OUVERT · CLÉ MÉMOIRE · UNE CHARGE' })
+      })
+    }),
+    keys: Object.freeze({
+      'cle-t2': Object.freeze({ id: 'cle-t2', label: 'Clé du lot T-2', memory: 'lot-t2',
+        text: 'Une clé de stockage tiède, étiquetée à la main : « T-2 — ne pas séparer ». L’écriture n’est pas celle de la chercheuse.' })
+    })
   })
 });
 
 // Souvenirs rejouables sur la table holographique : pas de dialogue radio, une courte scène lue ligne à ligne.
 export const MEMORIES = Object.freeze({
+  'lot-t2': Object.freeze({
+    id: 'lot-t2', title: 'LE LOT T-2', stamp: 'SOUVENIR RECONSTITUÉ · LABORATOIRES HELIX · ARCHIVE DE PAILLASSE',
+    scene: 'lab',
+    lines: Object.freeze([
+      'HELIX, laboratoire de transcendance, 2188. Deux berceaux sur une paillasse, deux petites sphères qui s’allument l’une après l’autre.',
+      'La première se tait. La seconde clignote tout de suite, trop vite : « T-2 / unité 14 : à surveiller ».',
+      'Un technicien colle les numéros, 01 et 14. Quelqu’un demande si on peut les séparer. « Non. Elles sont faites pour aller ensemble. »',
+      'Le lot part pour les Tilleuls, au nom de l’équipe VEILLE. La ligne d’affectation dit : « veille de terrain ».',
+      'La dernière ligne du registre est une seule phrase : « Utilisation conforme ». Le nom du destinataire est arraché.'
+    ]),
+    footer: 'Il manque pour qui elles ont été faites.'
+  }),
   'vesper-avant': Object.freeze({
     id: 'vesper-avant', title: 'VESPER AVANT', stamp: 'SOUVENIR RECONSTITUÉ · ENCLAVE DES ÉPARS · COPIE D’INÈS VARGA',
     scene: 'skyline',

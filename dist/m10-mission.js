@@ -9,8 +9,8 @@ import {BASTION_ARENA,inBastionArena} from './m10-bastion-arena.js?v=1';
 const noop=()=>{};
 export function createM10Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage}={}){
  const zones=createZoneProgression(10,L);
- const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,...hooks};
- const done=new Set(),groups=new Map();let stage=0,completed=false,hold=null,serial=10000,bastion=null,bossPhase=1,bossDefeated=false,arenaStarted=false;
+ const h={read:noop,setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,...hooks};
+ const done=new Set(),reads=new Set(),groups=new Map();let stage=0,completed=false,hold=null,serial=10000,bastion=null,bossPhase=1,bossDefeated=false,arenaStarted=false;
  const checkpoint=()=>L.STAGES[stage].id!=='extraction'?L.STAGES[stage].checkpoint:bossDefeated?BASTION_ARENA.returnPoint:arenaStarted?BASTION_ARENA.retry:L.STAGES[stage].checkpoint;
  const doorOpen=()=>done.has('confinement')&&(!arenaStarted||bossDefeated);
  const key='pink-wars-m10-checkpoint-v1-'+characterId;
@@ -55,19 +55,34 @@ export function createM10Mission({game,characterId='ghju',hooks={},storage=globa
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);if(id==='archives')h.say('capture');if(L.OPEN_FOR[id])h.cue('door');world();if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(10,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total};h.say(it.id);h.cue('hold');}else advance();}
  const api={
-  get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[];},get opened(){return [...done].flatMap(id=>L.OPEN_FOR[id]||[]);},get pending(){return[];},get n08(){return null;},get bossDefeated(){return bossDefeated;},get arenaStarted(){return arenaStarted;},get bastion(){return bastion?.hp>0?bastionStatus(bastion):null;},
+  get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[...reads];},get opened(){return [...done].flatMap(id=>L.OPEN_FOR[id]||[]);},get pending(){return[];},get n08(){return null;},get bossDefeated(){return bossDefeated;},get arenaStarted(){return arenaStarted;},get bastion(){return bastion?.hp>0?bastionStatus(bastion):null;},
   get hold(){return hold&&hold.total>0?{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:hold.total}:null;},
   groups:()=>Object.fromEntries([...groups].map(([id,units])=>[id,{deployed:units.length,alive:alive(id)}])),alive,
   start({resume=false}={}){
-   done.clear();stage=0;completed=false;bossPhase=1;bossDefeated=false;arenaStarted=false;
+   done.clear();reads.clear();stage=0;completed=false;bossPhase=1;bossDefeated=false;arenaStarted=false;
    if(resume)try{const p=JSON.parse(storage?.getItem(key)||'null');if(p?.version===1&&Number.isInteger(p.stage)&&p.stage>0&&p.stage<L.INTERACTIONS.length&&p.done?.length===p.stage&&p.done.every((id,i)=>id===L.INTERACTIONS[i].id)){stage=p.stage;for(const id of p.done)done.add(id);
     if(L.STAGES[stage].id==='extraction'){bossPhase=[1,2,3].includes(p.bossPhase)?p.bossPhase:1;bossDefeated=p.bossDefeated===true&&bossPhase===3;arenaStarted=p.arenaStarted===true||bossPhase>1;}}}catch{}
    fresh(checkpoint());setStage(stage);recap();
   },
   restoreCheckpoint(){completed=false;stage=Math.min(stage,L.INTERACTIONS.length-1);fresh(checkpoint());setStage(stage);recap();h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
   available(id){return !completed&&!hold&&(!L.ENCOUNTERS[id]?.length||zones.active()||id==='extraction'&&bossDefeated)&&id===L.STAGES[stage].id&&!(id==='extraction'&&!bossDefeated)&&!done.has(id)&&(id==='access'||id==='kessler'||alive(id)===0);},
-  nearInteraction(){const p=game.player;return L.INTERACTIONS.find(i=>!zones.automatic(i)&&api.available(i.id)&&Math.abs(p.elevation-i.y)<1.2&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius)||null;},
-  interact(){if(game.state!=='playing')return null;enter();const it=api.nearInteraction();if(!it)return null;begin(it);return it;},
+  nearInteraction(){
+   const p=game.player,step=L.INTERACTIONS.find(i=>!zones.automatic(i)&&api.available(i.id)&&Math.abs(p.elevation-i.y)<1.2&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius);
+   if(step)return step;
+   // Zone calme : lectures et poste de recherche. Jamais des étapes de la mission ; seulement une fois le laboratoire sécurisé, et sans machine hostile à moins de 26 m.
+   const quiet=q=>!completed&&!hold&&done.has(q.after)&&Math.abs(p.elevation-q.y)<1.2&&!game.enemies.some(e=>e.hp>0&&Math.hypot(e.x-q.x,e.z-q.z)<26);
+   const r=L.READINGS.find(q=>quiet(q)&&Math.hypot(p.x-q.x,p.z-q.z)<q.radius);
+   if(r)return {...r,kind:'reading',log:r.id};
+   const v=L.VEILLE_POST;
+   if(quiet(v)&&Math.hypot(p.x-v.reach.x,p.z-v.reach.z)<=v.radius)return {id:'veille',kind:'veille',x:v.x,z:v.z,y:v.y,radius:v.radius,label:v.label};
+   return null;
+  },
+  interact(){
+   if(game.state!=='playing')return null;enter();const it=api.nearInteraction();if(!it)return null;
+   if(it.kind==='reading'){reads.add(it.id);h.read(it.id);return it;}
+   if(it.kind==='veille'){h.cue('console');return it;}
+   begin(it);return it;
+  },
   update(){
    if(completed||game.state!=='playing')return;
   enter();
