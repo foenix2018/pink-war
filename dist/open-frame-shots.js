@@ -1,4 +1,7 @@
 // Garde-corps et rambardes : un cadre ouvert (poteaux + lisses), pas un mur.
+// OPT-IN : seul un collider marqué `openFrame: true` par le niveau qui le dessine ouvert est converti. Plusieurs niveaux
+// dessinent leurs rails comme des panneaux pleins (La Brèche, rails non « roof-rail » du niveau 8) : les convertir
+// rendrait traversable ce qu'on voit solide. Ne pas retirer le marquage explicite.
 // Le collider de marche reste la boîte pleine ; seul le tir et la vue passent par les vraies pièces
 // (platine, poteaux tous les 2,6 m, plinthe, lisse basse, lisse haute), les mêmes positions que
 // `railDetail` (infrastructure-detail.js) qui dessine ces rambardes. Entre deux pièces, une balle passe.
@@ -6,7 +9,7 @@
 const KINDS=new Set(['rail','garde-corps','quay-watch-hatch-rail']);
 
 export function isOpenFrameRail(o){
-  return !!o&&KINDS.has(o.kind)&&!o.shotParts&&o.ballistic!==false&&!o.noCollision&&!o.trigger
+  return !!o&&o.openFrame===true&&KINDS.has(o.kind)&&!o.shotParts&&o.ballistic!==false&&!o.noCollision&&!o.trigger
     &&o.surface==='metal'&&!o.slope&&!o.collisionYaw
     &&Number.isFinite(o.height)&&o.height>=.9&&o.height<=1.3
     &&Math.min(o.hx,o.hz)<=.3&&Math.max(o.hx,o.hz)>=.4;

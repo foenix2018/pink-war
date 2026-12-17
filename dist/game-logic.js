@@ -40,6 +40,17 @@ import { sweepBlade, bladeBulletContact, reflectedVelocity } from './blade-comba
 import { SHIELD_MAX, CHARGE_START, CHARGE_FUSE, CHARGE_RADIUS, soakDamage, rechargeShield, meleeStrike, updateMelee, throwCharge, grantCharges, updateCharges, forwardOf, MELEE_IMPACT_DELAY } from './armor-combat.js';
 // World units are metres. The playable arena is exactly 200 × 200 m.
 export const ARENA_SIZE = 200;
+
+// Un ennemi qui a vraiment vu le joueur ne lâche pas la piste tant qu'il n'est pas arrivé à l'endroit où il l'a vu : un
+// détour (cloison, couloir couvert, porte voisine) peut durer plus que sa mémoire, qui ne compte qu'à partir du dernier contact.
+export const PURSUIT_GRACE_S=24;
+export function stillClosingOnLastKnown(e,time){
+  if(e.awareness==='patrol'||e.boss||e.cerbere||e.defense||e.patrolRoute)return false;
+  if(!(e.lastSeenAt>-900)||time-e.lastSeenAt>PURSUIT_GRACE_S)return false;
+  const d=Math.hypot((e.lastKnownX??e.x)-e.x,(e.lastKnownZ??e.z)-e.z);
+  return Number.isFinite(d)&&d>2.4;
+}
+
 export const PORTAL = Object.freeze({ x: 0, z: -20 });
 // Breach sites are spread around the city. Only collision-free ones can open.
 export const PORTAL_SITES = Object.freeze([
@@ -1053,7 +1064,7 @@ export class ArenaGame {
         if(e.awareness!=='engaged')this.event('spotted',{id:e.id});
         e.awareness='engaged';e.lastSeenAt=this.time;e.lastKnownX=this.player.x;e.lastKnownZ=this.player.z;e.lastKnownHeight=this.player.elevation;e.lastKnownEyeY=this.player.elevation+(this.player.crouched?.95:1.55);
         e.alertedUntil=this.time+((!e.boss&&!e.cerbere?this.contactMemory:null)??sectorDuty?.p.memory??(e.form==='synth'?10:3.8));
-      }else if(this.time<(e.alertedUntil||0)||remembersCoverContact(e,this.time)){
+      }else if(this.time<(e.alertedUntil||0)||remembersCoverContact(e,this.time)||stillClosingOnLastKnown(e,this.time)){
         e.awareness='search';
       }else{
         e.awareness='patrol';

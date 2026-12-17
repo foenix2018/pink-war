@@ -6,7 +6,7 @@ import {segmentBox, shotIntersection} from '../dist/world-collision.js';
 
 // Un tir ne s'arrête que sur de la vraie matière : les barreaux d'une rambarde, pas le « mur » invisible
 // que dessinait sa boîte de marche. Et une balle n'est plus retirée à ±99 m dans un niveau sans bornes.
-const rail = (extra = {}) => ({kind: 'garde-corps', x: 0, z: 10, y: 0, hx: 6, hz: .1, height: 1.12, surface: 'metal', ...extra});
+const rail = (extra = {}) => ({kind: 'garde-corps', x: 0, z: 10, y: 0, hx: 6, hz: .1, height: 1.12, surface: 'metal', openFrame: true, ...extra});
 const shot = (z0, z1, y, x = .6) => [{x, y, z: z0}, {x, y, z: z1}];
 
 test('rambarde ouverte : la balle passe entre les lisses, bute sur une lisse ou un poteau', () => {
@@ -42,6 +42,12 @@ test('seules les vraies rambardes ouvertes sont touchées', () => {
   assert.equal(isOpenFrameRail(rail({shotParts: [{x: 0, z: 0, y: 0, hx: .1, hz: .1, height: 1}]})), false, 'déjà détaillée par le niveau');
   const w = {kind: 'wall', x: 0, z: 0, hx: 3, hz: .2, y: 0, height: 3, surface: 'concrete'};
   assert.equal(withOpenFrameShots(w), w);
+});
+
+test('sans marquage openFrame, un rail dessiné plein reste plein (La Brèche, niveau 8)', () => {
+  const g = new ArenaGame([rail({openFrame: undefined, kind: 'rail', hx: .06, hz: 13})], () => .5, null);
+  assert.equal(g.obstacles[0].shotParts, undefined);
+  assert.notEqual(g.blockedByShot({x: -2, y: .85, z: 13}, {x: 2, y: .85, z: 13}), false);
 });
 
 test('replaceObstacles applique la même règle', () => {
