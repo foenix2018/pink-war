@@ -17,7 +17,7 @@ import {mountFilmLook} from './film-look.js';
 const cameraFeel=createCameraFeel();let filmLook=null,filmOn=null;
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import { ArenaGame, PORTAL, MAX_LEVEL, WEAPONS, starterWeaponIndex, weaponCycleOrder, clamp, segmentSphere, segmentBox, COMBO_WINDOW, PICKUP_HEAL, comboMultiplier } from './game-logic.js';
-import { createScene } from './scene.js?v=noxlab-1';
+import { createScene } from './scene.js?v=noxlab-1-se03-1';
 import { NoxLabGame } from './nox-lab-game.js?v=noxlab-1';
 import { speakNox, stopNoxVoice } from './nox-voice.js?v=voix-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';

@@ -129,11 +129,11 @@ async function actualObject(name){
   return {root,animate:t=>root.userData.preview(t),source:'SE-04 · Sentinel lourd V3, 4,40 m, 7 animations du GLB',dispose:()=>root.userData.dispose()};
  }
  if(name==='SE-03'){
-  const {createSentinel}=await import('./sentinel-mk9.js');
+  const {createSentinel,loadSE03}=await import('./sentinel-mk9.js?v=se03-blender-1');await loadSE03().catch(()=>{});
   const actor=createSentinel(T,scene,{health:1200});
   actor.root.removeFromParent();
-  return {root:actor.root,animate:(t,dt)=>actor.update(dt,{moving:false,awareness:'patrol'}),
-    source:'SE-03 · modèle Sentinel MK VIII, canons et pods de missiles',dispose:()=>actor.dispose()};
+  return {root:actor.root,animate:(t,dt)=>actor.preview(t,dt),
+    front:true,source:'SE-03 · Sentinel, modèle Blender d’après la planche, 4,40 m, 6 animations',dispose:()=>actor.dispose()};
  }
  if(name==='SP-09'){
   const {createSP09}=await import('./sp09.js');
