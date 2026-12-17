@@ -50,7 +50,7 @@ Le tableau de douze chapitres de la première proposition est abandonné.
 | 2 Les profondeurs | **premier poste, tutoriel** : un terminal, une serrure à code, une projection | apprendre à allumer, lire, recouper | **construit** |
 | 6 Le cœur d'acier | station de maintenance | indices sur NOX, clé de ses premières pièces | **construit** |
 | 10 La couronne HELIX | laboratoire | « notre ancien laboratoire » de Kessler reste sans réponse : première hypothèse | **construit** |
-| 15 Les quatre enfants | **le grand poste** : holographie des quatre enfants, mise en scène de la révélation (GHJU a deux sœurs, Gabrielle et Carla) | pivot narratif | à faire |
+| 15 Les quatre enfants | **le grand poste** : holographie des quatre enfants, placé **après** l'archive familiale (la révélation est déjà jouée par la mission) | pivot narratif | **construit** |
 | 17 Le soulèvement des hommes | poste de désengagement | les humains qui partent (**« des humains ont accepté de servir »**) | à faire |
 | 20 La dernière veille | poste ultime | souvenir final rejouable, tableau complet | à faire |
 
@@ -206,3 +206,43 @@ poste ouvert, tableau 3 / 4, code faux puis `0114`, charge +1, hologramme, Écha
   distingué à l'image (petit objet), seulement lu par l'interaction.
 - `390-heros-blender`, `couronne-helix` et `m10-esplanade-camera` échouent déjà sans mes changements.
 - Textes, numéros (01, 14, 0114, T-2, 2188) et lignes de l'hologramme : fiction écrite par moi, à valider. Coût en images par seconde non mesuré.
+
+## Chapitre 15 : ce qui est construit (17 décembre 2026)
+
+**Choix de conception.** La mission du chapitre 15 joue déjà la révélation (étape `truth`, projection de 35 s : GAB-1 dit « Ghjulia… »).
+Le poste ne la rejoue donc pas : il vient **après** (il attend `done.has('truth')`) et sert à **relire et recouper** ce qui s'est dit, puis à
+ouvrir le souvenir « d'avant ». Avant la révélation, aucun indice ne dit « sœurs », « Gabrielle » ni « Carla » (test `465`).
+
+**Où.** `niveau15.html` / `niveau15.js`, au milieu de la salle des caissons, en (−23 ; −105), face à la console des souvenirs
+(`VEILLE_POST` dans le **nouveau module** `m15-veille.js` : `m15-layout.js` est importé sans version par une dizaine de modules, un nouveau fichier
+évite tout cache périmé). La table pleine est ajoutée par la mission (`world()`), pas par la carte statique. Props : `buildFamilyPost` de
+`veille-props.js` (même fabrique `makePost`, anneau rose pâle, aucune lumière dynamique) avec un cadre photo de quatre silhouettes posé sur le plateau.
+
+**Quand.** Jamais dans `INTERACTIONS`. Utilisable une fois la vérité lue, mission ni en maintien ni terminée, et aucun ennemi vivant à moins de 26 m.
+
+**Déroulé.**
+1. Les indices viennent de **lectures déjà dans le niveau** : les archives secondaires (`ridge`, `maintenance`, `ravine`, `supply`, hook `read`) et les
+   registres des caissons (`pod-a` à `pod-d`, hook `read` dans `begin`). J'ai ajouté une ligne à `LOGS.maintenance` (« Scellé 03 : fermé à la main… ») et une à
+   `LOGS.ravine` (« Scellé 04 : même main, même soir… »). Lire un registre de caisson affiche « INDICE NOTÉ » ; lire une archive secondaire l'ajoute en pied de page.
+2. Au poste : **Notes** (le message de leur mère), **Tableau** (3 / 3 indices), **Serrure** (code `0304` = scellé 03 puis scellé 04), **Mémoire**.
+   Les registres 03 et 04 suffisent aussi à trouver le code : l'exploration des carnets le rend certain, elle n'est pas obligatoire.
+3. Le coffre de famille donne une **clé mémoire** (une photo d'identité, quatre visages) et **une charge** (une seule fois).
+4. La clé lance l'hologramme **« Les quatre »** (`drawFamily` : une cuisine de Vesper, Ghjulia (rose) et Lisandru (bleu), Gabrielle et Carla plus petites, la
+   berceuse, l'éclair d'une photo à 13,2 s, un cadre blanc, puis « SOUVENIR VERROUILLÉ »). Cinq lignes d'avant le transfert, sans rien changer à la bible.
+5. En casque (XR) : résumé seulement.
+
+**Règles à garder.**
+- Ne pas déplacer le poste avant l'étape `truth` ; ne pas y dire quoi que ce soit que la mission n'a pas déjà dit.
+- `closeDocument()` ignore `reading === 'veille'` ; Échap ferme le poste (`postDialog.close()`).
+- Les chiffres du code viennent des deux lignes de `LOGS` et des étiquettes des registres : ne pas les changer sans changer `0304`.
+
+**Tests.** `tests/465-poste-famille-ch15.test.mjs` (7). Autres tests du chapitre 15 relancés : tous passent sauf `m15-m20-room-program` (1 échec, déjà
+présent sans mes changements). Parcours **réel** dans le navigateur (rendu logiciel, GHJU, 960 × 540, hooks `?debug=1`) : 15 étapes jouées jusqu'à la vérité,
+deux archives secondaires lues, poste ouvert, tableau 3 / 3, code faux puis `0304`, charge +1, Échap, aucune erreur de page. Hologramme vérifié image par image
+(1, 6, 10,5, 13,6, 15 et 19 s) sur une page de test.
+
+**Limites connues.**
+- Rien essayé sur un iPhone, une Dell, un Quest ou un MacBook physiques ; aucune vraie manette ; mission avancée par les hooks de débogage, pas jouée à la main.
+- Le cadre photo du poste n'a pas été distingué à l'image dans la salle (petit objet) ; le pupitre est visible.
+- Les noms Lisandru et Ghjulia viennent des étiquettes des caissons du niveau ; « Lisandru » n'est pas dit ailleurs dans la bible : à valider.
+- Textes (scellés 03 et 04, lettre de leur mère, cinq lignes de « Les quatre ») : fiction écrite par moi, à valider. Coût en images par seconde non mesuré.

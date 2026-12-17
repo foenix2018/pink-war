@@ -89,6 +89,21 @@ export function buildResearchPost(T, { x, y = 0, z, yaw = 0 }, notebook = null) 
   return { group, update: (on, t, lines) => p.update(on, t, lines) };
 }
 
+// Poste du registre familial (chapitre 15) : même pupitre, anneau rose pâle, et un cadre photo posé à côté (quatre silhouettes).
+export function buildFamilyPost(T, { x, y = 0, z, yaw = 0 }) {
+  const group = new T.Group(); group.name = 'ZonesCalmesCh15';
+  const p = makePost(T, { title: 'REGISTRE FAMILIAL', name: 'PosteDuRegistreFamilial', ringColor: 0xffa6d9 });
+  p.post.position.set(x, y, z); p.post.rotation.y = yaw; group.add(p.post);
+  // Cadre photo sur un petit support : quatre silhouettes (deux grandes, deux petites), liseré rose pâle.
+  const frame = new T.Group(); frame.name = 'CadrePhotoFamille'; frame.position.set(0.47, 0.80, 0.2); frame.rotation.y = -0.4; p.post.add(frame);
+  const wood = new T.MeshStandardMaterial({ color: 0x2a2024, roughness: .6, metalness: .2 }), glow = new T.MeshBasicMaterial({ color: 0xffa6d9, toneMapped: false }), dark = new T.MeshBasicMaterial({ color: 0x1a1218 }), tone = c => new T.MeshBasicMaterial({ color: c });
+  const bx = (w, h, d, m, px, py, pz) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(px, py, pz); frame.add(b); return b; };
+  bx(.22, .16, .012, wood, 0, .085, 0); bx(.19, .13, .004, dark, 0, .085, .008);
+  [[-.06, .13, '#ff67b6'], [-.02, .13, '#5fd4ff'], [.025, .095, '#ff9ccd'], [.065, .095, '#8fe0ff']].forEach(([fx, fh, c]) => { bx(.026, fh * .6, .003, tone(c), fx, .03 + fh * .3, .011); bx(.022, .022, .003, tone(0xe8c9ad), fx, .03 + fh * .6 + .014, .011); });
+  bx(.2, .004, .004, glow, 0, .17, .008); bx(.06, .02, .05, wood, 0, .01, -.03);
+  return { group, update: (on, t, lines) => p.update(on, t, lines) };
+}
+
 export function buildVeilleProps(T) {
   const group = new T.Group(); group.name = 'ZonesCalmesCh2';
   const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .6, metalness: .1, ...o });

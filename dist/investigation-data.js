@@ -89,11 +89,49 @@ export const ENQUETES = Object.freeze({
       'cle-t2': Object.freeze({ id: 'cle-t2', label: 'Clé du lot T-2', memory: 'lot-t2',
         text: 'Une clé de stockage tiède, étiquetée à la main : « T-2 — ne pas séparer ». L’écriture n’est pas celle de la chercheuse.' })
     })
+  }),
+  'ch15-quatre': Object.freeze({
+    id: 'ch15-quatre', level: 15, title: 'POSTE DU REGISTRE FAMILIAL · CAISSONS PINK', kicker: 'Poste de la famille',
+    searchHint: 'Cherche dans le complexe : le carnet de maintenance B2, le journal de refroidissement du ravin, et relis les registres des caissons.',
+    intro: 'Le poste du registre familial, au milieu de la salle des caissons. Il n’a pas été allumé depuis sept ans. Un message attend, laissé pour ceux qui sauraient regarder.',
+    notes: Object.freeze([
+      'Un coffre de famille, quatre chiffres. Papa et moi avons fermé deux caissons à la main, un soir où personne n’avait le droit de le faire. Les numéros sont sur les scellés.',
+      'Ils sont aussi dans les carnets des techniciens du complexe : B2 pour les caissons, le journal de refroidissement pour l’eau. Ils ont tout noté, sans comprendre. Vous direz merci à ceux qui ont gardé les carnets.',
+      'Ouvrez-le dans l’ordre des scellés. Le souvenir à l’intérieur n’est pas le dernier. C’est celui d’avant. — Maman'
+    ]),
+    clues: Object.freeze({
+      scelle3: C('scelle3', 'Le scellé 03', 'Carnet de maintenance B2 : « Scellé 03 : fermé à la main, hors procédure, le même soir que le 04. Je n’ai pas le droit de dire pour qui. » Registre scellé 03.', ['maintenance', 'pod-c'], { value: '03' }),
+      scelle4: C('scelle4', 'Le scellé 04', 'Journal de refroidissement : « Scellé 04 : même main, même soir. Les deux caissons refroidis à part, jamais en même temps que les autres. » Registre scellé 04.', ['ravine', 'pod-d'], { value: '04' }),
+      quatre: C('quatre', 'Quatre caissons, quatre registres', 'Les registres 01 et 02 sont ouverts, au nom de Lisandru et de Ghjulia. Les registres 03 et 04 sont scellés. Quatre enfants, deux grands et deux petits : le complexe les a notés dans le même ordre.', ['pod-a', 'pod-b'], { value: '' })
+    }),
+    locks: Object.freeze({
+      'coffre-famille': Object.freeze({
+        id: 'coffre-famille', label: 'COFFRE DE FAMILLE', digits: '0304',
+        parts: Object.freeze([{ clue: 'scelle3', ask: 'le numéro du premier scellé' }, { clue: 'scelle4', ask: 'le numéro du second scellé' }]),
+        opens: 'cle-famille', reward: Object.freeze({ charges: 1, notice: 'COFFRE DE FAMILLE OUVERT · CLÉ MÉMOIRE · UNE CHARGE' })
+      })
+    }),
+    keys: Object.freeze({
+      'cle-famille': Object.freeze({ id: 'cle-famille', label: 'Clé du coffre de famille', memory: 'les-quatre',
+        text: 'Une clé de stockage tiède, au dos d’une photo d’identité : quatre visages, deux grands, deux petits. Au crayon : « Pour plus tard, quand vous saurez. »' })
+    })
   })
 });
 
 // Souvenirs rejouables sur la table holographique : pas de dialogue radio, une courte scène lue ligne à ligne.
 export const MEMORIES = Object.freeze({
+  'les-quatre': Object.freeze({
+    id: 'les-quatre', title: 'LES QUATRE', stamp: 'SOUVENIR RECONSTITUÉ · CAISSONS PINK · COFFRE DE FAMILLE',
+    scene: 'family',
+    lines: Object.freeze([
+      'Vesper, une cuisine, un soir d’hiver. Ghjulia fait ses devoirs en faisant semblant de ne pas écouter. Lisandru démonte une radio sur la table.',
+      'Gabrielle, la plus calme, range ses crayons par couleur. Carla les mélange exprès, pour voir.',
+      'Leur mère chante la berceuse en lavant la vaisselle. Carla proteste qu’elle n’a pas sommeil et s’endort avant la fin du deuxième couplet.',
+      'Leur père prend la photo : quatre enfants, un seul cadre, personne ne regarde l’objectif.',
+      'La photo est datée de la semaine d’avant. L’enregistrement s’arrête là : le reste est verrouillé.'
+    ]),
+    footer: 'Elles se souviendront du reste quand elles seront prêtes.'
+  }),
   'lot-t2': Object.freeze({
     id: 'lot-t2', title: 'LE LOT T-2', stamp: 'SOUVENIR RECONSTITUÉ · LABORATOIRES HELIX · ARCHIVE DE PAILLASSE',
     scene: 'lab',

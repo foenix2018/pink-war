@@ -5,12 +5,13 @@ import {m15WorldCollisions} from './m15-environment.js?v=cretes-1';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import * as L from './m15-layout.js';
+import {VEILLE_POST,posteBox} from './m15-veille.js';
 import {createNyxEncounter,nyxGeneratorCollisions,restoreNyxCheckpoint,NYX_STAGE} from './m15-nyx.js';
 import {NYX_ENTRY,NYX_APPROACH,enteredNyxLab,pastNyxReturn,nyxLabCollision} from './m15-nyx-lab-spec.js';
 const noop=()=>{};
 export function createM15Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,campaign=false}={}){
  const zones=createZoneProgression(15,L);
- const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,resonance:noop,nyxCue:noop,...hooks};
+ const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,resonance:noop,nyxCue:noop,read:noop,...hooks};
  const done=new Set(),reads=new Set(),groups=new Map();let stage=0,completed=false,hold=null,serial=15000,resonance=false,worldKey='',nyxReady=false,nyxCleared=false;
  const key=(campaign?'pink-wars-m15-checkpoint-v1-':'pink-wars-preview-m15-checkpoint-v1-')+characterId;
  const save=()=>{try{storage?.setItem(key,JSON.stringify({version:1,stage,done:[...done],reads:[...reads],...(nyx.saved()?{nyx:nyx.saved()}:{}) ,...(nyxReady?{nyxReady:true}:{}),...(nyxCleared?{nyxCleared:true}:{})}));}catch{}};
@@ -21,7 +22,7 @@ export function createM15Mission({game,characterId='ghju',hooks={},storage=globa
   const open=done.has('gate'),geometry=String(open);
   if(force||worldKey!==geometry){
    worldKey=geometry;const cols=m15WorldCollisions({open:open?[L.ACCESS_DOOR.id]:[]});
-   cols.push(...nyxLabCollision(true),...nyxGeneratorCollisions(),sasCollider);
+   cols.push(...nyxLabCollision(true),...nyxGeneratorCollisions(),sasCollider,posteBox());
    game.replaceObstacles(cols);h.setObstacles(cols);
   }
   // Existing NPCs don't need a new path into the sealed lab. Preserve its static navigation
@@ -41,7 +42,7 @@ export function createM15Mission({game,characterId='ghju',hooks={},storage=globa
  }
  function setStage(i){stage=i;if(L.STAGES[i]?.id!==NYX_STAGE){nyxReady=nyxCleared=false;}world();const s=L.STAGES[i];syncChapterRound(15,s.id,game,groups,deploy);game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();setResonance(false);save();}
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
- function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(15,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false};h.say(it.id);h.cue('hold');if(it.id==='truth')setResonance(true);}else advance();}
+ function begin(it){h.read(it.id);if(L.HOLDS[it.id]){const total=stageCycleSeconds(15,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false};h.say(it.id);h.cue('hold');if(it.id==='truth')setResonance(true);}else advance();}
  function resumeNyx(saved,ready,cleared){
   if(!(saved||ready||cleared))return;
   hold={id:NYX_STAGE,total:0,until:game.time,reinforced:true};nyxReady=true;nyxCleared=!!cleared;
@@ -63,8 +64,8 @@ export function createM15Mission({game,characterId='ghju',hooks={},storage=globa
  },
  restoreCheckpoint(){const saved=L.STAGES[stage].id===NYX_STAGE?nyx.saved():null;const ready=nyxReady,cleared=nyxCleared;completed=false;fresh(L.STAGES[Math.min(stage,L.INTERACTIONS.length-1)].checkpoint);resumeNyx(saved,ready,cleared);setStage(Math.min(stage,L.INTERACTIONS.length-1));h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
  available(id){return !completed&&!hold&&(!L.ENCOUNTERS[id]?.length||zones.active())&&id===L.STAGES[stage].id&&!done.has(id)&&alive(id)===0;},
- nearInteraction(){const p=game.player;return nyx.near(p)||L.INTERACTIONS.find(i=>!zones.automatic(i)&&api.available(i.id)&&Math.abs(p.elevation-i.y)<1.2&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius)||(!hold&&!completed?L.EXPLORATION_LOGS.find(i=>!reads.has(i.log)&&Math.abs(p.elevation-L.groundSample(i.x,i.z))<1.5&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius):null)||null;},
- interact(){if(game.state!=='playing')return null;if(!nyxReady&&!nyx.enemy)zones.enter(game.player,stage,deploy);const it=api.nearInteraction();if(!it)return null;if(nyx.isolate(it.id))return it;if(it.log){reads.add(it.log);save();h.notice('ARCHIVE SECONDAIRE RÉCUPÉRÉE');return it;}begin(it);return it;},
+ nearInteraction(){const p=game.player;return nyx.near(p)||L.INTERACTIONS.find(i=>!zones.automatic(i)&&api.available(i.id)&&Math.abs(p.elevation-i.y)<1.2&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius)||(()=>{const v=VEILLE_POST;return !completed&&!hold&&done.has(v.after)&&Math.abs(p.elevation-v.y)<1.2&&Math.hypot(p.x-v.reach.x,p.z-v.reach.z)<=v.radius&&!game.enemies.some(e=>e.hp>0&&Math.hypot(e.x-v.x,e.z-v.z)<26)?{id:'veille',kind:'veille',x:v.x,z:v.z,y:v.y,radius:v.radius,label:v.label}:null;})()||(!hold&&!completed?L.EXPLORATION_LOGS.find(i=>!reads.has(i.log)&&Math.abs(p.elevation-L.groundSample(i.x,i.z))<1.5&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius):null)||null;},
+ interact(){if(game.state!=='playing')return null;if(!nyxReady&&!nyx.enemy)zones.enter(game.player,stage,deploy);const it=api.nearInteraction();if(!it)return null;if(it.kind==='veille'){h.cue('console');return it;}if(nyx.isolate(it.id))return it;if(it.log){reads.add(it.log);save();h.notice('ARCHIVE SECONDAIRE RÉCUPÉRÉE');h.read(it.log);return it;}begin(it);return it;},
  update(dt=0){if(completed||game.state!=='playing')return;
   if(!nyxReady&&!nyx.enemy)zones.enter(game.player,stage,deploy);
   nyx.tick(dt);

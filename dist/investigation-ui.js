@@ -166,7 +166,52 @@ export function drawLab(ctx, w, h, t, glitch = 0) {
   if (glitch > 0) { for (let i = 0; i < 6; i++) { ctx.fillStyle = `rgba(95,212,255,${.08 * glitch})`; ctx.fillRect(0, Math.random() * h, w, 2 + Math.random() * 4); } }
 }
 
-const SCENES = { skyline: drawSkyline, foundry: drawFoundry, lab: drawLab };
+// « Les quatre » : une cuisine de Vesper un soir d'hiver, quatre enfants, une photo prise sans que personne regarde l'objectif.
+// Après la photo (t > 13,2 s), l'image se fige dans un cadre et un voile ferme le reste : « verrouillé ».
+export function drawFamily(ctx, w, h, t, glitch = 0) {
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1a1018'); g.addColorStop(1, '#2a1b20');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // Fenêtre sur la ville : néons roses et bleus, quelques toits.
+  ctx.fillStyle = '#10182a'; ctx.fillRect(w * .62, h * .12, w * .3, h * .36);
+  ctx.strokeStyle = '#4a3a52'; ctx.lineWidth = 3; ctx.strokeRect(w * .62, h * .12, w * .3, h * .36);
+  ctx.beginPath(); ctx.moveTo(w * .77, h * .12); ctx.lineTo(w * .77, h * .48); ctx.moveTo(w * .62, h * .3); ctx.lineTo(w * .92, h * .3); ctx.stroke();
+  for (let i = 0; i < 7; i++) { const bx = w * (.64 + i * .038), bh = h * (.08 + ((i * 37) % 11) / 100); ctx.fillStyle = '#0b1120'; ctx.fillRect(bx, h * .48 - bh, w * .03, bh); ctx.globalAlpha = .6 + .4 * Math.sin(t * 2 + i); ctx.fillStyle = i % 2 ? '#ff67b6' : '#5fd4ff'; ctx.fillRect(bx + 2, h * .48 - bh + 3, w * .012, 2); ctx.globalAlpha = 1; }
+  // Lampe de cuisine : la lumière chaude de la pièce.
+  const warm = ctx.createRadialGradient(w * .3, h * .18, 4, w * .3, h * .3, w * .46); warm.addColorStop(0, '#ffcf9a55'); warm.addColorStop(1, '#ffcf9a00');
+  ctx.fillStyle = warm; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#e8c89a'; ctx.beginPath(); ctx.arc(w * .3, h * .14, 7, 0, Math.PI * 2); ctx.fill();
+  // Table.
+  const top = h * .66; ctx.fillStyle = '#3a2a2c'; ctx.fillRect(w * .08, top, w * .84, 7); ctx.fillStyle = '#251a1d'; ctx.fillRect(w * .1, top + 7, w * .8, h - top);
+  // Les quatre : Ghjulia (rose), Lisandru (bleu), Gabrielle et Carla, plus petites.
+  const kids = [[.26, 1, '#ff67b6', 'G'], [.40, 1, '#5fd4ff', 'L'], [.56, .62, '#ff9ccd', 'g'], [.68, .62, '#8fe0ff', 'c']];
+  kids.forEach(([fx, sc, color, id], i) => {
+    const cx = w * fx, bob = Math.sin(t * 1.3 + i * 1.7) * 1.5 * (t < 13.2 ? 1 : 0), base = top;
+    ctx.fillStyle = '#2d2230'; ctx.fillRect(cx - 14 * sc, base - 44 * sc + bob, 28 * sc, 44 * sc);
+    ctx.fillStyle = color; ctx.fillRect(cx - 15 * sc, base - 44 * sc + bob, 30 * sc, 6 * sc);
+    ctx.fillStyle = '#e8c9ad'; ctx.beginPath(); ctx.arc(cx + (i === 3 ? 1 : 0), base - 56 * sc + bob, 10 * sc, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#241a20'; ctx.beginPath(); ctx.arc(cx, base - 61 * sc + bob, 10.5 * sc, Math.PI, 0); ctx.fill();
+  });
+  // Objets sur la table : une radio ouverte (Lisandru), des crayons de couleur (Gabrielle, Carla), un bol qui fume.
+  ctx.fillStyle = '#4a4040'; ctx.fillRect(w * .36, top - 9, 22, 9); ctx.fillStyle = '#ff9a3c'; ctx.fillRect(w * .37, top - 7, 4, 4);
+  ['#ff67b6', '#5fd4ff', '#ffd36b', '#9be08a'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(w * .6 + i * 6 + (t > 4.4 ? (i % 2) * 8 : 0), top - 4, 3, 4); });
+  ctx.fillStyle = '#d8d2c8'; ctx.fillRect(w * .5, top - 10, 14, 10);
+  for (let i = 0; i < 3; i++) { ctx.globalAlpha = .25; ctx.fillStyle = '#fff'; ctx.fillRect(w * .5 + 4 + i * 3, top - 20 - ((t * 9 + i * 7) % 18), 1.5, 8); ctx.globalAlpha = 1; }
+  // La berceuse : quelques notes qui montent de la gauche, de t = 8,8 à t = 13,2.
+  if (t > 8.8 && t < 13.2) for (let i = 0; i < 4; i++) { const k = (t * .5 + i * .25) % 1; ctx.globalAlpha = Math.sin(k * Math.PI) * .7; ctx.fillStyle = '#ffd3e4'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(i % 2 ? '♩' : '♪', w * (.12 + i * .03), h * .55 - k * h * .3); ctx.globalAlpha = 1; }
+  // La photo : un éclair à t = 13,2 s, puis l'image reste dans un cadre blanc ; le voile ferme le reste.
+  if (t > 13.2) {
+    const f = Math.min(1, (t - 13.2) / .4); ctx.globalAlpha = Math.max(0, 1 - (t - 13.2) * 2.2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#f4efe6'; ctx.lineWidth = 8 * f; ctx.strokeRect(6, 6, w - 12, h - 12);
+    if (t > 17.6) { ctx.globalAlpha = Math.min(.8, (t - 17.6) / 3); ctx.fillStyle = '#10080c'; ctx.fillRect(0, h * .72, w, h * .28); ctx.globalAlpha = 1; ctx.fillStyle = '#ffd3e4'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('SOUVENIR VERROUILLÉ', w * .5, h * .9); }
+  }
+  // Poussière dans la lumière de la lampe.
+  let seed = 29; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 30; i++) { const x = rnd() * w * .6, y = (rnd() * h * .6 + t * 3 * (.3 + rnd())) % (h * .6); ctx.globalAlpha = .15 + .3 * rnd(); ctx.fillStyle = '#ffe6c4'; ctx.fillRect(x, y, 1.3, 1.3); }
+  ctx.globalAlpha = 1;
+  if (glitch > 0) { for (let i = 0; i < 6; i++) { ctx.fillStyle = `rgba(255,103,182,${.08 * glitch})`; ctx.fillRect(0, Math.random() * h, w, 2 + Math.random() * 4); } }
+}
+
+const SCENES = { skyline: drawSkyline, foundry: drawFoundry, lab: drawLab, family: drawFamily };
 
 // ----- Écran principal -----
 // opts : { dialog, engine, enqueteId, onReward(reward), onClose() }
