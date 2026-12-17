@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+import {createBastionPose} from '../dist/bastion-rx-rig.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
@@ -153,4 +155,52 @@ test('the game capsule walks into the dedicated annex, is held by the locked air
  walk(-1,260);assert.ok(g.player.x>72.1&&g.player.x<73.25);
  g.enemies.find(e=>e.bastionRx).hp=0;m.update();
  walk(-1,100);assert.ok(g.player.x<72);
+});
+
+
+for(const [suffix,limit] of [['',110000],['_Lite',60000]])test('RX'+suffix+' | embedded rig, first gallery frame and combat poses',()=>{
+ const bytes=readFileSync(new URL('../dist/assets/enemies/BASTION_RX'+suffix+'.glb',import.meta.url));
+ assert.equal(bytes.toString('ascii',0,4),'glTF');
+ assert.equal(bytes.readUInt32LE(8),bytes.length);
+ const g=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+ assert.equal(g.skins.length,1);
+ assert.equal(g.skins[0].joints.length,21);
+ assert.ok(g.images.length>=5&&g.images.every(i=>Number.isInteger(i.bufferView)));
+ const parts=g.meshes.flatMap(m=>m.primitives);
+ assert.ok(parts.length<=16);
+ assert.ok(parts.reduce((sum,p)=>sum+g.accessors[p.indices].count/3,0)<=limit);
+ const bones={};
+ for(const i of g.skins[0].joints){
+  const data=g.nodes[i],joint=bones[data.name]=new T.Bone();
+  joint.position.fromArray(data.translation);
+ }
+ const drive=createBastionPose(T,bones);
+ drive({rx:{phase:1}},0);
+ for(const joint of Object.values(bones)){
+  joint.updateMatrix();
+  assert.ok(joint.matrix.elements.every(Number.isFinite));
+ }
+ assert.ok(bones.Reactor.scale.x<.001);
+ drive({rx:{phase:2,reactorOpen:true}},1);
+ assert.equal(bones.Reactor.scale.x,1);
+ assert.ok(bones.ShutterL.position.x-bones.ShutterR.position.x>.95);
+ drive({rx:{phase:3,changedAt:1,windup:{kind:'shock',began:2,until:3}}},2.65);
+ assert.ok(bones.Shield.scale.x<.001);
+ assert.ok(bones.UpperR.rotation.x<-.8);
+});
+
+test('the volley leaves three ports on the shoulder and keeps its damage',()=>{
+ const {game:g,enemy:e}=fixture();
+ Object.assign(e,{x:84.5,z:-64,yaw:0});
+ g.blocked=()=>false;
+ Object.assign(g.player,{x:e.x,z:-71,elevation:12,grounded:true});
+ e.rx.nextAt=0;g.time=1;stepBastion(e,g,.05);
+ assert.equal(e.rx.windup.kind,'burst');
+ g.time=2.1;stepBastion(e,g,.05);
+ assert.equal(g.bullets.length,3);
+ for(const [i,b] of g.bullets.entries()){
+  assert.ok(Math.abs(b.originX-e.x-[.72,.91,1.30][i])<.001);
+  assert.ok(Math.abs(b.originY-e.elevation-2.85)<.001);
+  assert.equal(b.damage,10);
+ }
 });

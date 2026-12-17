@@ -4,7 +4,7 @@ const disposeGroup=root=>{
  for(const g of geometries)g.dispose();for(const m of materials)m.dispose();
  root.removeFromParent();
 };
-export async function nativeGalleryExtra(T,name){
+export async function nativeGalleryExtra(T,name,{low=false}={}){
  if(name==='GHJU · CIVIL'||name==='LYLU · CIVIL'){
   const {createCivilHero}=await import('./lylu-civil-hideout.js?v=canonical-lylu-1');
   const stage=new T.Group(),characterId=name.startsWith('GHJU')?'ghju':'lylu';
@@ -36,11 +36,12 @@ export async function nativeGalleryExtra(T,name){
    animate:t=>root.userData.animate(t,0,true,{cerbereMode:'idle'},t),dispose:()=>disposeGroup(root)};
  }
  if(name==='BASTION-RX'){
-  const {createBastionModel}=await import('./m10-bastion-model.js');
-  const root=createBastionModel(T),pose={rx:{phase:1,reactorOpen:false,waveAt:null,changedAt:0}};
-  // BASTION's batch geometries and materials are intentionally shared.
-  return {root,front:true,source:'BASTION-RX · châssis articulé de l’annexe HELIX',
-   animate:t=>root.userData.animate(t,0,true,pose,t),dispose:()=>{root.removeFromParent();}};
+  const {createBastionModel}=await import('./m10-bastion-model.js?v=2');
+  const root=createBastionModel(T,{low}),pose={rx:{phase:1,reactorOpen:false,waveAt:null,changedAt:0}};
+  const loaded=await root.userData.ready;
+  return {root,front:true,glb:root.userData.asset,
+   source:loaded?'BASTION-RX · unité de siège HELIX · 21 os':'BASTION-RX · châssis de secours',
+   animate:t=>root.userData.animate(t,0,true,pose,t),dispose(){root.userData.dispose();root.removeFromParent();}};
  }
  if(name==='NYX-9'){
   const {createM15NyxArt}=await import('./m15-nyx-art.js');

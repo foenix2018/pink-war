@@ -74,7 +74,7 @@ if(compareMode==='before'){document.getElementById('gallery-enhanced-style').dis
 document.querySelectorAll('.audit-compare [data-compare]').forEach(a=>{if(a.dataset.compare===compareMode)a.setAttribute('aria-current','page')});
 const entries={
 characters:[["MARA VOSS","AEGIS · RÉSISTANCE","Dirigeante régionale d’AEGIS, elle coordonne la résistance et la protection des civils à Vesper."],["GHJU","COMBATTANTE · ROSE","Personnage jouable, armure Shadow Unit et squelette animé d'origine. GAB-1 : bouclier et soin."],["LYLU","COMBATTANT · BLEU","Personnage jouable, armure Shadow Unit et squelette animé d'origine. CAR-14 : renfort offensif."],["GAB-1","IA · DÉFENSE","Sphère autonome active qui protège et soigne GHJU."],["CAR-14","IA · ATTAQUE","Sphère autonome active qui accroît les dégâts de LYLU."],["NOX-1","ROBOT · AEGIS","Robot du laboratoire, châssis noir et optique verte. Modèle 3D du jeu, sans modifier son déblocage."],["GHJU · CIVIL","PLANQUE · SANS ARMURE","La tenue de GHJU au refuge : haut clair, pantalon de détente et visage découvert."],["LYLU · CIVIL","PLANQUE · SANS ARMURE","La tenue de LYLU au refuge, présentée avec son visage et son modèle civil du jeu."]],
-boss:GALLERY_ENCOUNTERS.map(e=>[e.name,'CHAPITRE '+String(e.chapter).padStart(2,'0'),e.text]),
+boss:GALLERY_ENCOUNTERS.map(e=>[e.name,e.name==='BASTION-RX'?'CHAPITRE 02 · NIVEAU 10':'CHAPITRE '+String(e.chapter).padStart(2,'0'),e.text]),
 entities:[
 ["ORDRE","INTELLIGENCE ARTIFICIELLE","Intelligence artificielle générale chargée à l’origine d’assurer la continuité de l’humanité. Depuis la Chute, elle gouverne les villes par ses réseaux et ses machines."],
 ["JANUS","PROGRAMME HELIX","Projet industriel de HELIX destiné à relier des systèmes intelligents. Ses installations et ses systèmes de supervision apparaissent à travers Vesper."],
@@ -218,4 +218,4 @@ const query=new URLSearchParams(location.search),openTab=query.get('tab');
 show(openTab==='tenues'||Object.hasOwn(entries,openTab)?openTab:'characters');
 const requestedModel=query.get('model')?.toUpperCase(),outfit=parseGalleryOutfit(requestedModel);
 if(outfit||requestedModel&&['BR-11','SE-03','SP-09','GHJU','LYLU','GAB-1','CAR-14','NOX-1','GHJU · CIVIL','LYLU · CIVIL',...GALLERY_ENCOUNTERS.map(e=>e.name)].includes(requestedModel))openViewer(outfit?.key??requestedModel);
-</script><script type="module" src="gallery-3d.js?v=sp09-1-se03-1-br11-4"></script></body></html>
+</script><script type="module" src="gallery-3d.js?v=sp09-1-se03-1-br11-4-rx2"></script></body></html>
