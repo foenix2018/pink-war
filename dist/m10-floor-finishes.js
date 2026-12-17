@@ -1,7 +1,7 @@
 import {subtractRects} from './couronne-layout.js';
 
 export const HELIX_FLOORS=Object.freeze({
- arrivee:'asphalt',esplanade:'concrete','terrasse-est':'grip',parvis:'concrete',hall:'lobby',ancrage:'crown',
+ arrivee:'asphalt',esplanade:'esplanade-concrete','terrasse-est':'grip',parvis:'parvis-concrete',hall:'lobby',ancrage:'crown',
  laboratoires:'laboratory',archives:'archive','liaison-aegis':'bridge','quai-aegis':'deck',
 });
 const METAL=new Set(['archives','liaison-aegis','quai-aegis','bastion-annexe','bastion-passerelle','grand-escalier','rampe-est','escalier-est','montee-ouest','montee-est']);
@@ -31,8 +31,10 @@ export function stripHelixDeckTops(T,geometry,height=12){
 
 export function createHelixFloorMaterials(T,{low=false}={}){
  const definitions={
-  asphalt:['cc0','asphalt_03',0x777c8d,.84,.022,3.5],
+  asphalt:['cc0','asphalt_03',0x646e81,.92,.022,3.9],
   concrete:['cc0','concrete_floor',0xaab2bd,.89,.02,3.25],
+  'parvis-concrete':['cc0','concrete_floor',0x94adc0,.91,.025,3.8,'vesper-concrete'],
+  'esplanade-concrete':['cc0','concrete_floor',0x9caec2,.86,.021,3.25,'vesper-concrete'],
   grip:['ligne9','anti_skid_tiles',0x8e9ba8,.72,.12,2.25],
   lobby:['ligne9','worn_tile_floor',0xadb4c0,.66,.03,2.8],
   laboratory:['ligne9','long_white_tiles',0xcdd9df,.71,.015,2.2],
@@ -43,12 +45,12 @@ export function createHelixFloorMaterials(T,{low=false}={}){
  };
  const loader=new T.TextureLoader(),cache=new Map(),owned=new Set(),map=new Map(),jobs=[];
  let loaded=0,failed=0,disposed=false;
- for(const [name,[folder,file,color,roughness,metalness,tile]] of Object.entries(definitions)){
+ for(const [name,[folder,file,color,roughness,metalness,tile,diffuse]] of Object.entries(definitions)){
   const material=new T.MeshStandardMaterial({color,roughness,metalness});
   material.name='HELIX / '+name; material.userData.tile=tile;map.set(name,material);
-  const assets=[['map','diff',true],['roughnessMap','rough',false],...(!low?[['normalMap',folder==='cc0'?'normal':'nor',false]]:[])];
+  const assets=[['map','diff',true],['roughnessMap','rough',false],...((!low||name==='asphalt'||name==='concrete'||name==='esplanade-concrete'||name==='parvis-concrete'||name==='lobby')?[['normalMap',folder==='cc0'?'normal':'nor',false]]:[])];
   for(const [channel,suffix,srgb] of assets){
-   const path='./assets/'+folder+'/'+(folder==='ligne9'?'l9-':'')+file+'_'+suffix+'_512.jpg';
+   const path='./assets/'+folder+'/'+(folder==='ligne9'?'l9-':'')+(diffuse&&channel==='map'?diffuse:file)+'_'+suffix+'_512.jpg';
    if(!cache.has(path))cache.set(path,loader.loadAsync(new URL(path,import.meta.url).href).then(tex=>{
     if(disposed){tex.dispose();return null;}tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;
     tex.anisotropy=low?2:4;owned.add(tex);loaded++;return tex;

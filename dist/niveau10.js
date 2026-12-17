@@ -59,7 +59,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m10-layout.js?v=m10-bastion-arena1-veille-1';
-import {createM10Art} from './m10-art.js?v=pw-water-2-veille-1';
+import {createM10Art} from './m10-art.js?v=190-veille';
 import {createM10Mission} from './m10-mission.js?v=rondes-3-veille-1-rx2';
 import {createBastionModel,preloadBastion} from './m10-bastion-model.js?v=2';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m10-story.js?v=nox-radio-1-veille-1';

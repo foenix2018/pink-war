@@ -38,10 +38,10 @@ function tiledPlane(T, w, h, tile) {
   return g;
 }
 
-export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, camera, chapter=0, floorFinishes=null } = {}) {
+export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, camera, chapter=0, floorFinishes=null,deferStairs=null } = {}) {
   const low = quality === 'low', helixCampaign = chapter === 10, rng = seeded(9091);
   const root = new T.Group(); root.name = 'COURONNE HELIX'; scene.add(root);
-  let fpsChapter=null,fountainSurface=null;
+  let fpsChapter=null,fountainSurface=null,terraceWestLegacy=null;
   const animated = [], stats = { instances: 0, meshes: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
 
@@ -200,29 +200,40 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     for(const p of patches)finishedFloor(p.id,p.x1,p.x2,p.z1,p.z2,f.height);
     // The east terrace stands on the slab; the parvis and the anchor terrace are blocks of their own.
     const bottom = f.id === 'terrasse-est' ? 0 : -7;
-    for (const [x1, z1, x2, z2] of [[f.x1, f.z2, f.x2, f.z2], [f.x2, f.z2, f.x2, f.z1], [f.x2, f.z1, f.x1, f.z1], [f.x1, f.z1, f.x1, f.z2]]) wall(x1, z1, x2, z2, bottom, f.height, M.ceramic, 6);
+    for (const [x1,z1,x2,z2] of [[f.x1,f.z2,f.x2,f.z2],[f.x2,f.z2,f.x2,f.z1],[f.x2,f.z1,f.x1,f.z1],[f.x1,f.z1,f.x1,f.z2]]){
+      const shape=wall(x1,z1,x2,z2,bottom,f.height,M.ceramic,6);
+      if(helixCampaign&&f.id==='terrasse-est'&&x1===f.x1&&x2===f.x1){
+        terraceWestLegacy=shape;shape.name='HELIX / soutènement ouest historique';shape.userData.keepDynamic=true;
+      }
+    }
   }
   // Stairs: treads with a light nosing, landings, stepped cheek walls.
-  for (const s of STAIRS) {
+  const deferredStairs=[];
+  const legacyStairHardware=[];
+  function buildClassicStair(s,late=false) {
     const length = s.bottomZ - s.topZ, count = Math.round(length / .32), run = length / count;
     for (let i = 0; i < count; i++) {
       const z = s.bottomZ - (i + .5) * run, top = s.base + (s.height - s.base) * (i + 1) / count;
       queue(M.white, s.x, s.base, z, s.halfWidth * 2, top - s.base, run + .01);
-      if (!low || i % 2 === 0) queue(M.ice, s.x, top - .02, z + run / 2 - .03, s.halfWidth * 2 - .2, .03, .05);
+      if (!low || i % 2 === 0) queue(late?M.trim:M.ice, s.x, top - .02, z + run / 2 - .03, s.halfWidth * 2 - .2, .03, .05);
     }
-    createStairHardware(T,root,s,{low,steps:count,railInset:.13,wall:true,materials:{steel:M.metal,dark:M.dark,tread:floorFinishes?.get('stair')||M.white}});
+    legacyStairHardware.push(createStairHardware(T,root,s,{low,steps:count,railInset:.13,wall:true,materials:{steel:M.metal,dark:M.dark,tread:floorFinishes?.get('stair')||M.white}}));
     queue(M.white, s.x, s.base, s.topZ - LANDING / 2, s.halfWidth * 2, s.height - s.base, LANDING);
     if(floorFinishes)finishedFloor('stair',s.x-s.halfWidth+.025,s.x+s.halfWidth-.025,s.topZ-LANDING+.02,s.topZ-.015,s.height+.007);
     for (const side of [-1, 1]) for (let k = 0; k < SIDE_STEPS; k++) {
       const z2 = s.bottomZ - k * length / SIDE_STEPS, z1 = s.bottomZ - (k + 1) * length / SIDE_STEPS, top = stairHeight(s, z1) + 1.05;
       queue(M.white, s.x + side * (s.halfWidth + .15), 0, (z1 + z2) / 2, .3, top, z2 - z1);
-      queue(M.teal, s.x + side * (s.halfWidth + .02), top - .12, (z1 + z2) / 2, .04, .05, z2 - z1 - .1);
+      queue(late?M.trim:M.teal, s.x + side * (s.halfWidth + .02), top - .12, (z1 + z2) / 2, .04, .05, z2 - z1 - .1);
     }
+  }
+
+  for(const s of STAIRS){
+    if(helixCampaign&&deferStairs?.includes(s.id))deferredStairs.push(s);else buildClassicStair(s);
   }
 
   // ---------- Elements built from the colliders ----------
   const posts = [];
-  function dress(o) {
+  function dress(o,{deferFountain=false,solidOnly=false}={}) {
     if(o.kind==='fps-cover')return;
     if(planting&&['planter','hedge'].includes(o.kind)){planting.add(o);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, y = o.y;
@@ -273,6 +284,8 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
       case 'fountain': {
         // Form a real basin below the line of the coping; the old box hid its water.
         const rim=.25, insideW=w-rim*2,insideD=d-rim*2;
+        if(deferFountain)deferredFountains.push(o);
+        if(!deferFountain){
         queue(M.white,o.x,y,o.z,w,o.height-.23,d);
         queue(M.dark,o.x,y+o.height-.222,o.z,insideW,.018,insideD);
         for(const sign of [-1,1]){
@@ -281,6 +294,8 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
           queue(M.trim,o.x+sign*(w-rim)/2,y+o.height-.029,o.z,rim+.04,.029,d+.034);
           queue(M.trim,o.x,y+o.height-.029,o.z+sign*(d-rim)/2,insideW,.029,rim+.035);
         }
+        }
+        if(solidOnly)break;
         fountainSurface??=createNeriticSurface(T,{webgpu,low,profile:'stream',swell:.11,flow:.62,exposure:.56,
           color:0x182b39,shallowColor:0x467988,skyColor:0x9ca9bb,opacity:.93,refraction:false,
           shore:{x:o.x,z:o.z,rx:insideW*.56,rz:insideD*.56}});
@@ -309,6 +324,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     }
   }
 
+  const deferredShuttles=[],deferredFountains=[],deferredScanners=[],deferredParvis=[],deferredSupply=[];
   function buildShuttle(o) {
     const g = new T.Group(); g.position.set(o.x, 0, o.z); g.rotation.y = .12;
     const hull = new T.Mesh(new T.CapsuleGeometry(1.45, 7.2, 6, 12), M.white); hull.rotation.x = Math.PI / 2; hull.position.y = 1.75; g.add(hull);
@@ -394,8 +410,17 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     const bar = new T.Mesh(new T.BoxGeometry(s.halfWidth * 2 + .8, .12, .12), M.helix); bar.position.set(s.x, s.base + 3.25, s.bottomZ + .4); add(bar);
     field.userData.keepDynamic=bar.userData.keepDynamic=true;return { field, bar };
   });
-  let gatesOpen = false, gateFade = 1;
-  animated.push((t, dt) => { gateFade = Math.max(0, Math.min(1, gateFade + (gatesOpen ? -dt : dt) * 1.5)); for (const g of gateFields) { g.field.material.opacity = (.22 + .1 * Math.sin(t * 7)) * gateFade; g.field.visible = gateFade > .01; g.bar.visible = gateFade > .5; } });
+  let gatesOpen = false, gateFade = 1, gateWrites=0;
+  animated.push((t, dt) => {
+    if(gatesOpen&&gateFade===0)return;
+    gateFade = Math.max(0, Math.min(1, gateFade + (gatesOpen ? -dt : dt) * 1.5));
+    const opacity=(.22+.1*Math.sin(t*7))*gateFade, show=gateFade>.01,beam=gateFade>.5;
+    for(const g of gateFields){
+      if(g.field.visible!==show){g.field.visible=show;gateWrites++;}
+      if(g.bar.visible!==beam){g.bar.visible=beam;gateWrites++;}
+      if(show&&g.field.material.opacity!==opacity){g.field.material.opacity=opacity;gateWrites++;}
+    }
+  });
   // Consoles (lobby security, two phase stabilizers): screens whose colour reports their state.
   const consoles = new Map();
   for (const [id, x, z, y, text] of [['securite', 0, -29.4, HEIGHTS.parvis, 'SÉCURITÉ'], ['ancrage-ouest', -11, -45.9, HEIGHTS.ancrage, 'STAB. OUEST'], ['ancrage-est', 11, -45.9, HEIGHTS.ancrage, 'STAB. EST']]) {
@@ -525,7 +550,15 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
   // Build everything queued.
   return {
     root, M, atmosphere, ready:Promise.all([planting?.ready, atmosphere?.ready]),
-    build(collisions) { fpsChapter=createFPSChapter(T,root,{chapter:'couronne',obstacles:collisions,areas:[{id:'esplanade',label:'Esplanade HELIX',x1:-40,x2:40,z1:4,z2:60},...FLOORS.map(f=>({...f,floor:f.height,label:f.id}))],low,webgpu});for (const o of collisions) dress(o); flushPosts(); neons.meshes(); neons.build(); flushBoxes();planting?.build(); },
+    getGateWrites:()=>gateWrites,
+    addDeferredSupply(legacy){for(const o of deferredSupply.splice(0))if(typeof legacy==='function'?legacy(o):legacy)dress(o);flushBoxes();},
+    addDeferredParvis(legacy){for(const o of deferredParvis.splice(0))if(legacy(o))dress(o);flushBoxes();},
+    addDeferredStairs(eligible=()=>true){for(const s of deferredStairs.splice(0))if(eligible(s))buildClassicStair(s,true);flushBoxes();},
+    addDeferredShuttle(){for(const o of deferredShuttles.splice(0))buildShuttle(o);},
+    addDeferredScanners(){for(const o of deferredScanners.splice(0))dress(o);flushBoxes();},
+    useTerraceWestRefit(on){if(terraceWestLegacy)terraceWestLegacy.visible=!on;},
+    addDeferredFountain(){for(const o of deferredFountains.splice(0))dress(o,{solidOnly:true});flushBoxes();},
+    build(collisions,{deferShuttle=false,deferFountain=false,deferScanners=false,deferParvis=false,deferSupply=false,dressFilter=()=>true}={}) { fpsChapter=createFPSChapter(T,root,{chapter:'couronne',obstacles:collisions,areas:[{id:'esplanade',label:'Esplanade HELIX',x1:-40,x2:40,z1:4,z2:60},...FLOORS.map(f=>({...f,floor:f.height,label:f.id}))],low,webgpu});for(const o of collisions){if(deferShuttle&&o.kind==='shuttle'){deferredShuttles.push(o);continue;}if(deferScanners&&o.kind==='scanner'&&Math.abs(o.x)===3.6&&o.z===60){deferredScanners.push(o);continue;}if(deferParvis&&deferParvis(o)){deferredParvis.push(o);continue;}if(deferSupply&&deferSupply(o)){deferredSupply.push(o);continue;}if(dressFilter(o))dress(o,{deferFountain});} flushPosts(); neons.meshes(); neons.build(); flushBoxes();planting?.build(); },
     update(t, dt, cam = camera) {
       fountainSurface?.update(t);
       planting?.update(t);fpsChapter?.update(t,dt,cam?.position);
@@ -538,7 +571,7 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     setGatesOpen(open) { gatesOpen = open; },
     setConsole(id, done) { const c = consoles.get(id); if (c) {c.done=!!done;c.control.setState(c.done);} },
     setAnchorPower(value) { anchorTarget = value; },
-    dispose() { fountainSurface?.dispose();westColonnade?.dispose();crownIcon?.dispose();featureCanopy?.dispose();lobbyPlate?.userData.dispose?.(); atmosphere?.dispose(); altitude.dispose(); },
+    dispose() { for(const h of legacyStairHardware)h.dispose();fountainSurface?.dispose();westColonnade?.dispose();crownIcon?.dispose();featureCanopy?.dispose();lobbyPlate?.userData.dispose?.(); atmosphere?.dispose(); altitude.dispose(); },
     stats() { return { ...stats,skyline:altitude.stats(),foliage:planting?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, anchorPower: +anchorPower.toFixed(2), crownIcon:crownIcon?.stats(), featureCanopy:featureCanopy?.stats(),westColonnade:westColonnade?.stats(), gatesOpen }; }
   };
 }

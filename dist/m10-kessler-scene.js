@@ -114,7 +114,12 @@ export function createKesslerScene(T,root,{low=false}={}){
   const age=since===null?Infinity:t-since;
   phase=kesslerPhase(done,kind,age);
   if(displayKey!==phase.key){displayKey=phase.key;paint(phase.key);}
-  for(const [id,node] of panels){node.light.color.set(phase.lockdown?0xff653f:0xffdfb8);node.light.intensity=phase.live&&phase.set===id?(phase.lockdown?18:13):phase.lockdown?8:1;}
+  for(const [id,node] of panels){
+   const color=phase.lockdown?0xff653f:0xffdfb8;
+   const intensity=phase.live&&phase.set===id?(phase.lockdown?18:13):phase.lockdown?8:1;
+   if(node.lastColor!==color){node.light.color.set(color);node.lastColor=color;}
+   if(node.light.intensity!==intensity)node.light.intensity=intensity;
+  }
   if(!body)return;
   body.visible=phase.live;
   if(!phase.live)return;

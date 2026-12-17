@@ -1,49 +1,86 @@
+import {mountBastionCenter,BASTION_CENTER_FLOOR} from './m10-travee-annexe-v190.js?v=190';
+import {mountBastionTravee,BASTION_FIRST_FLOOR} from './m10-travee-annexe-v188.js?v=188';
+import {mountHelixNavette,stripLegacyHelixAegis} from './m10-navette-aegis-v189.js?v=189';
+import {mountHelixBastionThreshold,stripBakedBastionRail} from './m10-sas-annexe-v185.js?v=185b';
+import {mountHelixPosteQuai,isWestQuayRail} from './m10-poste-quai-v184.js?v=184';
+import {mountHelixQuai} from './m10-liaison-quai-v183.js?v=183';
+import {mountHelixSurete,isHelixSurete} from './m10-surete-v182.js?v=182';
+import {mountArchiveInterior,HELIX_ARCHIVE_INSET} from './m10-interieur-archives-v181.js?v=181';
+import {mountArchiveApproach,isHelixArchiveMarker} from './m10-approche-archives-v180.js?v=180';
+import {mountKesslerLinkRefit} from './m10-raccord-kessler-v179.js?v=179';
+import {mountHelixLabInterior,HELIX_LAB_INSET} from './m10-interieur-laboratoire-v178.js?v=178';
+import {mountHelixLabApproach,isHelixLabCrate} from './m10-approche-laboratoire-v177.js?v=177';
+import {mountHelixRisingVaults} from './m10-voutes-montantes-v176.js?v=176';
+import {attachHelixUpperAccess,HELIX_UPPER_STAIRS} from './m10-acces-couronne-v175.js?v=175';
+import {attachHelixParvis,isHelixLobbySkin,isHelixReception,isHelixParvisBarrier} from './m10-parvis-helix-v174.js?v=174';
+import {attachHelixStairRefit,HELIX_STAIR_IDS} from './m10-voles-helix-v173.js?v=173';
+import {attachEsplanadeRefit,replKiosk} from './m10-esplanade-v170.js?v=171';
+import {applyHelixDoorMotion,attachHelixEntry} from './m10-entry-refit.js?v=172';
 import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {automaticStage} from './campaign-zone-progression.js';
 import {midRailParts} from './mid-campaign-cover-shapes.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
-import {attachHelixRoomObjects} from './m10-room-objects.js';
-import {attachFountainCirculation} from './m10-fountain-circulation.js';
+import {attachHelixRoomObjects} from './m10-room-objects.js?v=181';
+import {attachFountainCirculation} from './m10-fountain-circulation.js?v=170';
 import {attachM10RoofVaults} from './m10-helix-roof-vaults.js';
 import {addM10LateralEaves} from './m10-lateral-eaves.js';
 import {addM10RoomBridgeProfiles} from './m10-room-bridge-profiles.js';
 import {createHelixLabInstrumentation} from './m10-lab-instrumentation.js';
 import {buildHelixLabPods} from './m10-crown-icon.js';
-import {createKesslerScene,stripLegacyKessler} from './m10-kessler-scene.js';
-import {buildCrownDepth} from './m10-crown-depth.js?v=horizon-annexe-1';
-import {createHelixFloorMaterials,helixCrownPatches,helixParvisPatches,helixDeckPatches,stripHelixDeckTops,stripHelixPadRings} from './m10-floor-finishes.js?v=arena1';
+import {createKesslerScene,stripLegacyKessler} from './m10-kessler-scene.js?v=179';
+import {buildCrownDepth} from './m10-crown-depth.js?v=entry166';
+import {createHelixFloorMaterials,helixCrownPatches,helixParvisPatches,helixDeckPatches,stripHelixDeckTops,stripHelixPadRings} from './m10-floor-finishes.js?v=parvis174';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createObjectiveStation} from './physical-objectives.js';
 import {createModernSwitch} from './modern-switch.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {helixFixedThresholds,helixRoomOverhead} from './m10-fixed-thresholds.js?v=arena1';
-import {createCouronneArt} from './couronne-art.js?v=pw-water-2';
+import {createCouronneArt} from './couronne-art.js?v=helix180';
 import {parsePWM} from './blender-models.js';
 import {batchStaticGeometry} from './static-geometry-batch.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {createHelixAccents} from './m10-atmosphere.js';
 import * as L from './m10-layout.js?v=m10-bastion-arena1-veille-1';
-import {buildBastionArena} from './m10-bastion-arena.js?v=1';
+import {buildBastionArena} from './m10-bastion-arena.js?v=190';
 
 // Existing HELIX courtyard + genuinely authored Blender laboratories and east deck.
 export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',onPortalClose=()=>{}}={}){
  const low=quality==='low',floors=createHelixFloorMaterials(T,{low});
- const base=createCouronneArt(T,scene,{quality,webgpu,onPortalClose,chapter:10,floorFinishes:{get:floors.get,crownPatches:f=>helixCrownPatches(f,L.ROOMS),parvisPatches:helixParvisPatches}}),root=base.root;
+ const base=createCouronneArt(T,scene,{quality,webgpu,onPortalClose,chapter:10,deferStairs:[...HELIX_STAIR_IDS,...HELIX_UPPER_STAIRS],floorFinishes:{get:floors.get,crownPatches:f=>helixCrownPatches(f,L.ROOMS),parvisPatches:helixParvisPatches}}),root=base.root;
+ const parvisRefit=attachHelixParvis(T,root,{low,env:scene.environment});
+ let completedParvis=null;
+ const risingVaults=mountHelixRisingVaults(T,root,{low,env:scene.environment});
+ const labApproach=mountHelixLabApproach(T,root,{low,env:scene.environment});
+ let labReady=false;
+ const labInterior=mountHelixLabInterior(T,root,{low,env:scene.environment});
+ const kesslerLink=mountKesslerLinkRefit(T,root,{low,env:scene.environment});
+ const archiveApproach=mountArchiveApproach(T,root,{low,env:scene.environment});
+ const archiveInterior=mountArchiveInterior(T,root,{low,env:scene.environment});
+ const surete=mountHelixSurete(T,root,{low,env:scene.environment});
+ const liaisonQuai=mountHelixQuai(T,root,{low,env:scene.environment});
+ const posteQuai=mountHelixPosteQuai(T,root,{low,env:scene.environment});
+ const sasAnnexe=mountHelixBastionThreshold(T,root,{low,env:scene.environment});
+ const navetteAegis=mountHelixNavette(T,root,{low,env:scene.environment});
+ let removedLegacyNavette=0;
+ const centerAnnexe=mountBastionCenter(T,root,{low,env:scene.environment});
+ const traveeAnnexe=mountBastionTravee(T,root,{low,env:scene.environment});
+ const upperAccess=attachHelixUpperAccess(T,root,{low,env:scene.environment});
+ const stairRefit=attachHelixStairRefit(T,root,{low,env:scene.environment});
+ const entry=attachHelixEntry(T,root,{low,env:scene.environment});let doorMotion=0;
  const fountain=attachFountainCirculation(T,root,{low});
- const arena=buildBastionArena(T,root,{low,floorMaterial:floors.get('deck')});
+ const esplanade=attachEsplanadeRefit(T,root,{low,env:scene.environment});
+ const arena=buildBastionArena(T,root,{low,floorMaterial:floors.get('deck'),deferThreshold:true,deferFirstBenches:true,deferCenterBenches:true});
  const technical=createTechnicalFloorKit(T,root,{low});
- for(const r of L.ROOMS)technical.add(r.id,r,{y:r.y+.028,approach:{axis:'x',side:1,centre:r.doorX,width:3.74}});
  const bastionDeck=L.FLOORS.find(r=>r.id==='bastion-annexe');
- if(bastionDeck)technical.add('bastion-annexe',bastionDeck,{y:bastionDeck.height+.032,details:false});
 
  const deckGeometries=[];
- let culledDeckFaces=0,removedPadFaces=0,legacyFeedFaces=0;
+ let culledDeckFaces=0,removedPadFaces=0,legacyFeedFaces=0,removedBastionRail=0;
  const kessler=createKesslerScene(T,root,{low});
  const serverLooms=attachServerCableLooms(T,root,10,L,{compact:low});
  const roomPlan=L.midChapterSpaces();
  const serviceRooms=renderMidChapter(T,root,{...roomPlan,furniture:[]},{low,materials:base.M});
- const objects=attachHelixRoomObjects(T,root,roomPlan);
+ let objects=null;
  const roofVaults=attachM10RoofVaults(T,root,L.ROOMS,{low});
  const accents=createHelixAccents(T,root,base.M,{low});
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-4,y:12,z:-49,yaw:.3}});
@@ -56,7 +93,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  const frost=new T.MeshStandardMaterial({color:0x93a9b9,metalness:.26,roughness:.49});
  const labPods=buildHelixLabPods(T,root,base.M,{low});
  const instruments=createHelixLabInstrumentation(T,root,{low});
- const crownDepth=buildCrownDepth(T,root,{low,stone:base.M.white,steel,seal,frost});
+ const crownDepth=buildCrownDepth(T,root,{low,stone:base.M.white,steel,seal,frost,entryRefit:true,glassRefit:true});
  const glow=new T.MeshBasicMaterial({color:0x80d9ef,toneMapped:false});
  function mesh(g,m,p,parent=root){const o=new T.Mesh(g,m);o.position.set(...p);parent.add(o);return o;}
  function finishDoor(parts,parent){
@@ -66,37 +103,55 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  const arrivalFrame=new T.Group();arrivalFrame.name='Sas HELIX / rail et carter de motorisation';root.add(arrivalFrame);
  arrivalFrame.userData.keepDynamic=true;
  const frameParts=new Assembly();
- function framePart(size,position,radius,material){
+ function framePart(size,position,radius,material,destination=frameParts){
   const geometry=bevelBox(...size,radius,1);
-  frameParts.add(geometry,material,matrix(position),false);
+  destination.add(geometry,material,matrix(position),false);
   geometry.dispose();
  }
  framePart([8.26,.44,.69],[0,3.96,60],.073,steel);
  framePart([6.24,.13,.31],[0,3.77,60.16],.04,seal);
  framePart([2.08,.27,.23],[0,4.04,60.365],.046,dark);
  for(const x of [-3.65,-2.45,2.45,3.65])framePart([.13,.18,.076],[x,3.98,60.348],.024,seal);
+ for(const x of [-3.44,3.44]){
+  framePart([.265,.332,.398],[x,3.723,60.227],.038,steel);
+  for(const z of [59.722,60.272]){
+   framePart([.35,.157,.075],[x,3.946,z],.018,seal);
+  }
+ }
+ for(const x of [-1.12,-.72,-.32,.08,.48,.88])framePart([.307,.028,.021],[x,4.058,60.49],.005,steel);
+ finishDoor(frameParts,arrivalFrame);
+ const scannerFallback=new T.Group();scannerFallback.name='Portiques HELIX / ancien habillage';scannerFallback.userData.keepDynamic=true;root.add(scannerFallback);
+ const scannerIndicator=new T.Group();scannerIndicator.name='Portiques HELIX / indicateurs intégrés';scannerIndicator.userData.keepDynamic=true;scannerIndicator.visible=false;root.add(scannerIndicator);
+ const fallbackScannerParts=new Assembly();
+ const readerPlate=(...args)=>framePart(...args,fallbackScannerParts);
  const accessSignal=glow.clone();
  // Faces bolted onto the existing reader pillars, outside the sliding leaves' envelope.
  for(const x of [-3.6,3.6]){
-  framePart([.61,2.52,.092],[x,1.58,60.698],.032,seal);
-  framePart([.54,.48,.116],[x,1.73,60.765],.036,dark);
-  framePart([.425,.335,.045],[x,1.76,60.84],.019,seal);
-  framePart([.314,.091,.022],[x,1.80,60.868],.013,accessSignal);
-  framePart([.275,.033,.020],[x,1.706,60.868],.008,steel);
+  readerPlate([.61,2.52,.092],[x,1.58,60.698],.032,seal);
+  readerPlate([.54,.48,.116],[x,1.73,60.765],.036,dark);
+  readerPlate([.425,.335,.045],[x,1.76,60.84],.019,seal);
+  readerPlate([.314,.091,.022],[x,1.80,60.868],.013,accessSignal);
+  readerPlate([.275,.033,.020],[x,1.706,60.868],.008,steel);
   for(const u of [-.244,.244]){
-   framePart([.074,2.32,.119],[x+u,1.60,60.741],.017,steel);
-   for(const y of [.48,2.69])framePart([.064,.082,.043],[x+u,y,60.812],.01,dark);
+   readerPlate([.074,2.32,.119],[x+u,1.60,60.741],.017,steel);
+   for(const y of [.48,2.69])readerPlate([.064,.082,.043],[x+u,y,60.812],.01,dark);
   }
-  for(let i=0;i<5;i++)framePart([.37,.030,.026],[x,.67+i*.11,60.797],.006,steel);
-  framePart([.63,.18,.148],[x,2.93,60.734],.027,steel);
+  for(let i=0;i<5;i++)readerPlate([.37,.030,.026],[x,.67+i*.11,60.797],.006,steel);
+  readerPlate([.63,.18,.148],[x,2.93,60.734],.027,steel);
  }
- finishDoor(frameParts,arrivalFrame);
+ finishDoor(fallbackScannerParts,scannerFallback);
+ for(const x of [-3.6,3.6]){
+  const g=bevelBox(.329,.036,.014,.006,1);doorGeometry.add(g);
+  mesh(g,accessSignal,[x,1.796,60.681],scannerIndicator);
+ }
  const walkway=new T.Group();walkway.name='AEGIS / éclairage et fixations des garde-corps';root.add(walkway);
  const bridgeParts=new Assembly();
- function railPart(mat,size,xyz,r=.018,yaw=0){
-  const g=bevelBox(...size,r,1);bridgeParts.add(g,mat,matrix(xyz,[0,yaw,0]),false);g.dispose();
+ function railGeom(destination,mat,size,xyz,r=.018,yaw=0){
+  const g=bevelBox(...size,r,1);destination.add(g,mat,matrix(xyz,[0,yaw,0]),false);g.dispose();
  }
- for(const o of L.buildCollisions({open:L.DOORS.map(d=>d.id)}).filter(c=>c.kind==='rail liaison'||c.kind==='rail AEGIS')){
+ const originalRail=L.buildCollisions({open:L.DOORS.map(d=>d.id)});
+ function legacyRail(o,assembly){
+  const railPart=(...args)=>railGeom(assembly,...args);
   for(const p of midRailParts(10,o))railPart(({steel,dark,seal})[p.role],[p.w,p.h,p.d],[p.x,p.y+p.h/2,p.z],.012);
   const along=o.hx>o.hz, half=along?o.hx:o.hz,yaw=along?0:Math.PI/2;
   for(let u=-half+2;u<half-.8;u+=4){
@@ -113,11 +168,12 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
    }
   }
  }
+ for(const o of originalRail.filter(c=>c.kind==='rail AEGIS'&&!isWestQuayRail(c)))legacyRail(o,bridgeParts);
  const roomBridgeProfiles=addM10RoomBridgeProfiles(T,bridgeParts,{steel,frost,dark,seal});
  const lateralEaves=addM10LateralEaves(T,bridgeParts,L.ROOMS,{steel,frost,seal});
  finishDoor(bridgeParts,walkway);
  for(const d of L.DOORS){
-  const group=new T.Group();group.name='Sas HELIX / '+d.id;group.position.set(d.x,d.y,d.z);if(d.axis==='z')group.rotation.y=-Math.PI/2;root.add(group);group.userData.keepDynamic=true;
+  const group=new T.Group();group.name='Sas HELIX / '+d.id;group.position.set(d.x,d.y,d.z-(d.id==='access'?.115:0));if(d.axis==='z')group.rotation.y=-Math.PI/2;root.add(group);group.userData.keepDynamic=true;
   const indicator=glow.clone();
   const leaves=[-1,1].map(side=>{
    const leaf=new T.Group();group.add(leaf);
@@ -128,8 +184,21 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
    }
    const plate=(size,at,radius,material)=>piece(bevelBox(...size,radius,1),material,at);
    plate([w,h,.188],[0,h/2,0],.064,dark);
-   plate([w-.25,h*.68,.065],[0,h*.542,.108],.031,seal);
-   plate([w-.36,h*.625,.042],[0,h*.557,.139],.019,frost);
+   if(d.id==='access'){
+    plate([w-.17,h*.775,.075],[0,h*.551,.115],.039,steel);
+    plate([w-.25,h*.707,.051],[0,h*.558,.158],.031,seal);
+    plate([w-.33,h*.636,.030],[0,h*.569,.183],.017,dark);
+    for(const sy of [.334,.624,.817])plate([w-.45,.097,.046],[0,h*sy,.213],.021,steel);
+    for(const x of [-(w*.5-.20),w*.5-.20]){
+     plate([.097,h*.593,.064],[x,h*.58,.213],.021,dark);
+     if(!low)for(const y of [.42,.59,.78])plate([.055,.052,.025],[x,y*h,.258],.008,steel);
+    }
+    const bolted=[-.43,0,.43];
+    for(const x of bolted)plate([.075,.061,.024],[x,2.77,.221],.013,seal);
+   }else{
+    plate([w-.25,h*.68,.065],[0,h*.542,.108],.031,seal);
+    plate([w-.36,h*.625,.042],[0,h*.557,.139],.019,frost);
+   }
    plate([w-.21,.34,.081],[0,.235,.107],.04,steel);
    plate([.185,.69,.079],[inward,h*.45,.132],.032,steel);
    for(const rise of [-.21,.21]){
@@ -140,7 +209,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
    plate([.135,.68,.069],[side*(w/2-.14),h*.75,.133],.031,dark);
    piece(new T.CylinderGeometry(.022,.022,.54,low?6:10),indicator,[side*(w/2-.14),h*.75,.175]);
    finishDoor(parts,leaf);
-   leaf.position.x=side*d.width/4;return{leaf,side};
+   leaf.position.x=side*d.width/4;leaf.updateMatrix();leaf.matrixAutoUpdate=false;return{leaf,side};
   });
   doors.set(d.id,{data:d,group,leaves,indicator,target:0,open:0});
  }
@@ -187,7 +256,47 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
  // The old baked feed is replaced by the two actual transmission receivers.
  const ready=(async()=>{
-  await Promise.all([base.ready,floors.ready]);
+  await Promise.all([base.ready,floors.ready,entry.ready,esplanade.ready,stairRefit.ready,parvisRefit.ready,upperAccess.ready,risingVaults.ready,labApproach.ready,labInterior.ready,kesslerLink.ready,archiveApproach.ready,archiveInterior.ready,surete.ready,liaisonQuai.ready,posteQuai.ready,sasAnnexe.ready,navetteAegis.ready,traveeAnnexe.ready,centerAnnexe.ready]);
+  if(disposed)return;
+  if(!centerAnnexe.replacing)arena.addLegacyCenter();
+  if(!traveeAnnexe.replacing)arena.addLegacyBenches();
+  if(bastionDeck)technical.add('bastion-annexe',bastionDeck,{y:bastionDeck.height+.032,details:false,exclusions:[...(traveeAnnexe.replacing?[BASTION_FIRST_FLOOR]:[]),...(centerAnnexe.replacing?[BASTION_CENTER_FLOOR]:[])]});
+  if(!sasAnnexe.replacing)arena.addLegacyThreshold();
+  if(!liaisonQuai.replacing){
+   const parts=new Assembly();
+   for(const o of originalRail.filter(c=>c.kind==='rail liaison'))legacyRail(o,parts);
+   finishDoor(parts,walkway);
+  }
+  if(!posteQuai.replacing){
+   const parts=new Assembly();
+   for(const o of originalRail.filter(isWestQuayRail))legacyRail(o,parts);
+   finishDoor(parts,walkway);
+  }
+  const labRoom=L.ROOMS.find(r=>r.id==='laboratoires');
+  technical.add(labRoom.id,labRoom,{y:labRoom.y+.028,approach:{axis:'x',side:1,centre:labRoom.doorX,width:3.74},
+   exclusions:labInterior.interiorReady?[HELIX_LAB_INSET]:[]});
+  const archiveRoom=L.ROOMS.find(r=>r.id==='archives');
+  technical.add(archiveRoom.id,archiveRoom,{y:archiveRoom.y+.028,approach:{axis:'x',side:1,centre:archiveRoom.doorX,width:3.74},
+   exclusions:archiveInterior.interiorReady?[HELIX_ARCHIVE_INSET]:[]});
+  objects=attachHelixRoomObjects(T,root,roomPlan,{replaceCart:labInterior.equipmentReady,replaceArchiveTransfer:archiveInterior.cassettesReady});
+  labReady=true;
+  base.addDeferredSupply(o=>isHelixSurete(o)?!surete.replacing:isHelixArchiveMarker(o)?!archiveApproach.markerReady:!labApproach.crateReady);
+  completedParvis=parvisRefit.stats();
+  base.addDeferredParvis(o=>(isHelixLobbySkin(o)||isHelixParvisBarrier(o))?!completedParvis.envelope:!completedParvis.desk);
+  base.addDeferredStairs(s=>HELIX_UPPER_STAIRS.includes(s.id)?!upperAccess.replacing:!stairRefit.replacing);
+  stairRefit.surface(floors.get('esplanade'));
+  const approach=entry.stats();
+  if(!approach.shuttle.loaded)base.addDeferredShuttle();
+  if(!approach.scanner.loaded)base.addDeferredScanners();
+  else{
+   scannerIndicator.visible=true;
+   scannerFallback.traverse(o=>{if(o.geometry&&doorGeometry.delete(o.geometry))o.geometry.dispose();});
+   scannerFallback.removeFromParent();
+  }
+  if(!esplanade.stats().bassin.loaded)base.addDeferredFountain();
+  base.useTerraceWestRefit(esplanade.stats().terrace.loaded);
+  const concrete=floors.get('concrete');
+  entry.surface(concrete);esplanade.surface(floors.get('esplanade'));
   const assetBase=new URL('./assets/m10/',import.meta.url);
   async function loadModel(path){
    const response=await fetch(new URL(path,assetBase));
@@ -196,8 +305,9 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
    let bytes;if(String.fromCharCode(...new Uint8Array(packed,0,4))==='PWM1')bytes=packed;else if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();else{const{gunzipSync}=await import('./vendor/fflate.module.js');const b=gunzipSync(new Uint8Array(packed));bytes=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}
    return parsePWM(T,bytes);
   }
-  const [main,freight,defs]=await Promise.all([loadModel('helix.pwm.gz?v=archives-blender-1'),loadModel('helix-fret.pwm.gz'),fetch(new URL('materials.json',assetBase)).then(r=>r.json())]);
-  compiled={...main,triangles:main.triangles+freight.triangles,primitives:[...main.primitives,...freight.primitives]};
+  const [main,freight,defs]=await Promise.all([loadModel('helix.pwm.gz?v=archives-blender-1'),approach.cargo.loaded?null:loadModel('helix-fret.pwm.gz'),fetch(new URL('materials.json',assetBase)).then(r=>r.json())]);
+  if(navetteAegis.replacing){removedLegacyNavette=stripLegacyHelixAegis(T,main.primitives);if(!removedLegacyNavette)navetteAegis.hide();}
+  compiled={...main,triangles:main.triangles-removedLegacyNavette+(freight?.triangles??0),primitives:[...main.primitives,...(freight?.primitives??[])]};
   const loader=new T.TextureLoader(),cache=new Map();
   const texture=(path,scale,color=false)=>{
    const key=path+'/'+scale+'/'+color;
@@ -213,7 +323,22 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   }));
   // Share the scanned steel response with the existing door hardware, not new collision volumes.
   const steelScan=materials.get('steel');if(steelScan){steel.map=steelScan.map;steel.normalMap=steelScan.normalMap;steel.roughnessMap=steelScan.roughnessMap;steel.normalScale.set(.27,.27);steel.needsUpdate=true;}
-  for(const p of compiled.primitives){if(p.material==='paving')culledDeckFaces+=stripHelixDeckTops(T,p.geometry);removedPadFaces+=stripHelixPadRings(T,p.geometry,p.material);legacyFeedFaces+=stripLegacyKessler(T,p.geometry,p.material);const o=mesh(p.geometry,materials.get(p.material),[0,0,0]);o.name='Blender HELIX / '+p.material;o.castShadow=!/glass|ice|rose|screen/.test(p.material);o.receiveShadow=true;}
+  centerAnnexe.surface(floors.get('parvis'),steelScan,floors.get('deck'));
+  traveeAnnexe.surface(floors.get('parvis'),steelScan,floors.get('deck'));
+  navetteAegis.surface(steelScan);
+  sasAnnexe.surface(floors.get('parvis'),steelScan,floors.get('bridge'));
+  posteQuai.surface(floors.get('parvis'),steelScan,floors.get('deck'));
+  liaisonQuai.surface(floors.get('parvis'),steelScan,floors.get('bridge'));
+  surete.surface(floors.get('parvis'),steelScan);
+  archiveInterior.surface(floors.get('parvis'),steelScan);
+  archiveApproach.surface(floors.get('parvis'),steelScan);
+  kesslerLink.surface(floors.get('parvis'),steelScan);
+  labInterior.surface(floors.get('parvis'),steelScan);
+  labApproach.surface(floors.get('parvis'),steelScan);
+  risingVaults.surface(steelScan);
+  upperAccess.surface(floors.get('parvis'),steelScan);
+  parvisRefit.surface(floors.get('parvis'),steelScan);
+  for(const p of compiled.primitives){if(p.material==='paving')culledDeckFaces+=stripHelixDeckTops(T,p.geometry);removedPadFaces+=stripHelixPadRings(T,p.geometry,p.material);legacyFeedFaces+=stripLegacyKessler(T,p.geometry,p.material);removedBastionRail+=stripBakedBastionRail(T,p.geometry,p.material);const o=mesh(p.geometry,materials.get(p.material),[0,0,0]);o.name='Blender HELIX / '+p.material;o.castShadow=!/glass|ice|rose|screen/.test(p.material);o.receiveShadow=true;}
   // Model the connecting surfaces without coplanar tops in the bridge/dock overlap.
   for(const f of helixDeckPatches(L.FLOORS.find(f=>f.id==='liaison-aegis'),L.FLOORS.find(f=>f.id==='quai-aegis'))){
    const material=floors.get(f.id),tile=material.userData.tile,w=f.x2-f.x1,d=f.z2-f.z1;
@@ -247,13 +372,13 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  })();
  function markDone(id,value=true){const p=markers.get(id);if(p){p.done=value;p.ring?.material.color.setHex(value?0x73e3b5:p.available?0x62dfff:0x526275);p.control?.setState(value,{available:p.available});}if(id==='security')base.setConsole('securite',value);if(id==='confinement')base.setConsole('ancrage-est',value);}
  return{root,sun,ready,partner,
-  build(collisions){base.build(collisions.filter(c=>!L.isHelixAirfreight(c)&&!c.id?.startsWith('s10-')&&!['verrière laboratoire','linteau laboratoire','paillasse','baies archives','terminal laboratoire','terminal archives','terminal confinement','terminal extraction','rail liaison','rail AEGIS','porte opaque HELIX','support Vigie HELIX','bastion-annexe','poste de recherche'].includes(c.kind)));batching=batchStaticGeometry(T,root);},
-  update(t,dt,camera,player,playback){fountain.update(t,camera?.position);arena.setNearby(player?.x||0,player?.z||0);kessler.update(t,playback?.done,playback?.speaking);base.update(t,dt,camera);accents.update(t,dt,camera?.position);for(const p of doors.values()){p.open+=(p.target-p.open)*(1-Math.exp(-dt*4));for(const l of p.leaves)l.leaf.position.x=l.side*(p.data.width/4+p.open*(p.data.width/2+.1));}partner.update(t,dt,camera);}
-  ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);if(id==='access')accessSignal.color.setHex(open?0x79d9a5:0x80d9ef);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
+  build(collisions){base.build(collisions.filter(c=>!L.isHelixAirfreight(c)&&!c.id?.startsWith('s10-')&&!['verrière laboratoire','linteau laboratoire','paillasse','baies archives','terminal laboratoire','terminal archives','terminal confinement','terminal extraction','rail liaison','rail AEGIS','porte opaque HELIX','support Vigie HELIX','bastion-annexe','poste de recherche'].includes(c.kind)),{deferShuttle:true,deferFountain:true,deferScanners:true,deferSupply:labReady?false:o=>isHelixLabCrate(o)||isHelixArchiveMarker(o)||isHelixSurete(o),deferParvis:completedParvis?false:o=>isHelixLobbySkin(o)||isHelixParvisBarrier(o)||isHelixReception(o),dressFilter:o=>!(surete.replacing&&isHelixSurete(o))&&!(archiveApproach.markerReady&&isHelixArchiveMarker(o))&&!(labApproach.crateReady&&isHelixLabCrate(o))&&!(completedParvis?.envelope&&(isHelixLobbySkin(o)||isHelixParvisBarrier(o)))&&!(completedParvis?.desk&&isHelixReception(o))&&o.kind!=='filter-wall'&&!replKiosk(o)});batching=batchStaticGeometry(T,root);},
+  update(t,dt,camera,player,playback){fountain.update(t,camera?.position);arena.setNearby(player?.x||0,player?.z||0);kessler.update(t,playback?.done,playback?.speaking);base.update(t,dt,camera);accents.update(t,dt,camera?.position);for(const p of doors.values())doorMotion+=applyHelixDoorMotion(p,dt);partner.update(t,dt,camera);}
+  ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);if(id==='bastion-airlock')sasAnnexe.setDoor(open);if(id==='access')accessSignal.color.setHex(open?0x79d9a5:0x80d9ef);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
   callKessler:(name,t)=>kessler.call(name,t),resetKessler:()=>kessler.reset(),
   markDone,setAvailable(ids){const active=new Set(ids);for(const[id,p]of markers){p.available=active.has(id);markDone(id,p.done);}},adapt(){},
   openPortal:(...args)=>base.openPortal(...args),
-  stats:()=>({technicalFloor:technical.stats(),bastionAnnex:arena.stats,serverCables:serverLooms.stats,roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},fountainCirculation:fountain.stats(),roofVaults:roofVaults.stats,lateralEaves,source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,floors:{...floors.stats(),culledDeckFaces,removedPadFaces},doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,roomBridgeProfiles,overhead,batching,legacyFeedFaces,reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),confrontation:kessler.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats(),crownDepth:crownDepth.stats(),labPods:labPods.stats(),instruments:instruments.stats()}),
-  dispose(){if(disposed)return;disposed=true;technical.dispose();arena.dispose();serverLooms.dispose();objects.dispose();fountain.dispose();roofVaults.dispose();floors.dispose();deckGeometries.forEach(g=>g.dispose());accents.dispose();labPods.dispose();instruments.dispose();crownDepth.dispose();base.dispose();for(const p of physicalDoorSigns)p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const p of markers.values())p.control?.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal,...integratedLamps])material.dispose();partner.dispose();kessler.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
+  stats:()=>({centerAnnexe:{...centerAnnexe.stats(),fallbackBenches:arena.stats.legacyCenter},traveeAnnexe:{...traveeAnnexe.stats(),fallbackBenches:arena.stats.legacyBenches},navetteAegis:{...navetteAegis.stats(),removedLegacy:removedLegacyNavette},sasAnnexe:{...sasAnnexe.stats(),removedBastionRail},posteQuai:posteQuai.stats(),liaisonQuai:liaisonQuai.stats(),surete:surete.stats(),interieurArchives:archiveInterior.stats(),approcheArchives:archiveApproach.stats(),kesslerLink:kesslerLink.stats(),interieurLabo:labInterior.stats(),approcheLabo:labApproach.stats(),voutesMontantes:risingVaults.stats(),accesCouronne:{...upperAccess.stats(),gateWrites:base.getGateWrites()},parvisRefit:parvisRefit.stats(),entry:entry.stats(),stairRefit:stairRefit.stats(),esplanade:esplanade.stats(),doorMotion,technicalFloor:technical.stats(),bastionAnnex:arena.stats,serverCables:serverLooms.stats,roomObjects:{sites:objects?.sites??[],drawCalls:objects?.drawCalls??0,triangles:objects?.triangles??0},fountainCirculation:fountain.stats(),roofVaults:roofVaults.stats,lateralEaves,source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,floors:{...floors.stats(),culledDeckFaces,removedPadFaces},doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,roomBridgeProfiles,overhead,batching,legacyFeedFaces,reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),confrontation:kessler.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats(),crownDepth:crownDepth.stats(),labPods:labPods.stats(),instruments:instruments.stats()}),
+  dispose(){if(disposed)return;disposed=true;centerAnnexe.dispose();traveeAnnexe.dispose();navetteAegis.dispose();sasAnnexe.dispose();posteQuai.dispose();liaisonQuai.dispose();surete.dispose();archiveInterior.dispose();archiveApproach.dispose();kesslerLink.dispose();labInterior.dispose();labApproach.dispose();risingVaults.dispose();upperAccess.dispose();parvisRefit.dispose();entry.dispose();stairRefit.dispose();esplanade.dispose();technical.dispose();arena.dispose();serverLooms.dispose();objects?.dispose();fountain.dispose();roofVaults.dispose();floors.dispose();deckGeometries.forEach(g=>g.dispose());accents.dispose();labPods.dispose();instruments.dispose();crownDepth.dispose();base.dispose();for(const p of physicalDoorSigns)p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const p of markers.values())p.control?.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal,...integratedLamps])material.dispose();partner.dispose();kessler.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
  };
 }

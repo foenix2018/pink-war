@@ -1,7 +1,7 @@
 import {roomCraft} from './m09-room-craft.js';
 
 const dark=0x303a49,alloy=0x8e99a7,white=0xb1b5b5,signal=0xa46889,blue=0x75b9c9,amber=0xc39c64,muted=0x5b6876;
-export function attachHelixRoomObjects(T,root,plan){
+export function attachHelixRoomObjects(T,root,plan,{replaceCart=false,replaceArchiveTransfer=false}={}){
  const kit=roomCraft(T,root,'M10 · objets des équipes HELIX',{span:28});
  function optics(p,x,y,z){
   p.shell([x,y+.037,z],[.36,.075,.29],dark);
@@ -41,7 +41,7 @@ export function attachHelixRoomObjects(T,root,plan){
    }
   }
  }
- {
+ if(!replaceCart){
   const p=kit.mk('Laboratoires · instrumentation de détail',[-25.57,13.053,-69.3],Math.PI/2);
   // A self-supported instrumentation trolley fills the bay inside the existing
   // bench footprint; the sample rail never appears suspended over the floor.
@@ -57,7 +57,7 @@ export function attachHelixRoomObjects(T,root,plan){
    p.cyl([u,.249,.06],[.053,.054,.03],signal);
   }
  }
- {
+ if(!replaceArchiveTransfer){
   const p=kit.mk('Archives · casiers de transfert',[24.81,12,-73.25],-Math.PI/2);
   p.shell([0,1.58,0],[1.09,.21,.091],dark);
   for(const u of [-.34,0,.34]){

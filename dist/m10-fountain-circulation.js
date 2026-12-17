@@ -1,7 +1,8 @@
 const SITES=Object.freeze([[-1.28,-1.28],[1.28,-1.28],[1.28,1.28],[-1.28,1.28]]);
 export function fountainDrop(site,index,count,t,reduced){
  const p=reduced ? (index+.5)/count : ((t*1.20+index/count+site*.133)%1+1)%1;
- return {toward:p*.72,rise:Math.sin(p*Math.PI)*.63,size:Math.sin(p*Math.PI)*.048+.025};
+ const rise=Math.sin(p*Math.PI)*.63;
+ return {toward:p*.72,rise,height:.815+rise-.165*p,size:Math.sin(p*Math.PI)*.048+.025};
 }
 export function attachFountainCirculation(T,root,{low}){
  const group=new T.Group();group.name='M10 / fontaine de l’esplanade · buses et circulation';root.add(group);
@@ -14,16 +15,28 @@ export function attachFountainCirculation(T,root,{low}){
  collars.computeBoundingSphere();throats.computeBoundingSphere();group.add(collars,throats);
  const N=low?8:12,g=new T.IcosahedronGeometry(1,0),m=new T.MeshBasicMaterial({color:0xb9dbeb,transparent:true,opacity:.52,depthWrite:false,toneMapped:false});
  const droplets=new T.InstancedMesh(g,m,N*SITES.length);droplets.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(droplets);
+ // The four columns are fixed to the submerged slab, under the collars.
+ const riserG=new T.CylinderGeometry(.104,.145,.186,low?8:12);
+ const risers=new T.InstancedMesh(riserG,metal,SITES.length);
+ for(const [i,[x,dz]] of SITES.entries()){p.position.set(x,.623,33+dz);p.updateMatrix();risers.setMatrixAt(i,p.matrix);}
+ risers.computeBoundingSphere();group.add(risers);
+ // Fixed conservative bounds contain every arc. Reduced motion keeps one upload.
+ droplets.boundingSphere=new T.Sphere(new T.Vector3(0,1.02,33),2.24);
+ droplets.visible=false;
+ let lastT,lastReduced=false,uploaded=false,uploads=0,poses=0;
  const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  function update(t,eye){
   droplets.visible=Boolean(eye&&Math.hypot(eye.x,eye.z-33)<38);
   if(!droplets.visible)return;
+  const reduced=!!motion?.matches;
+  if(uploaded&&lastReduced===reduced&&(reduced||lastT===t))return;
+  lastT=t;lastReduced=reduced;uploaded=true;
   for(const [site,[x,dz]] of SITES.entries())for(let i=0;i<N;i++){
-   const a=fountainDrop(site,i,N,t,!!motion?.matches);
-   p.position.set(x*(1-a.toward),.815+a.rise,33+dz*(1-a.toward));p.scale.set(a.size*.68,a.size*1.32,a.size*.68);
+   const a=fountainDrop(site,i,N,t,reduced);
+   p.position.set(x*(1-a.toward),a.height,33+dz*(1-a.toward));p.scale.set(a.size*.68,a.size*1.32,a.size*.68);
    p.updateMatrix();droplets.setMatrixAt(site*N+i,p.matrix);
   }
-  droplets.instanceMatrix.needsUpdate=true;droplets.computeBoundingSphere();
+  droplets.instanceMatrix.needsUpdate=true;uploads++;poses+=SITES.length*N;
  }
- return {update,stats:()=>({nozzles:SITES.length,drops:SITES.length*N,drawCalls:3,waterTriangles:N*SITES.length*20}),dispose(){root.remove(group);[g,collarG,throatG,metal,dark,m].forEach(o=>o.dispose());}};
+ return {update,stats:()=>({nozzles:SITES.length,drops:SITES.length*N,drawCalls:4,waterTriangles:N*SITES.length*20,boundsBuilds:1,boundsRecomputes:0,uploads,poses}),dispose(){root.remove(group);[g,collarG,throatG,riserG,metal,dark,m].forEach(o=>o.dispose());}};
 }

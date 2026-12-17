@@ -33,7 +33,7 @@ export function inBastionArena(p){
  return Math.abs(p.elevation-12)<=1.24&&p.x>=a.x1&&p.x<=a.x2&&p.z>=a.z1&&p.z<=a.z2;
 }
 
-export function buildBastionArena(T,root,{floorMaterial,low=false}={}){
+export function buildBastionArena(T,root,{floorMaterial,low=false,deferThreshold=false,deferFirstBenches=false,deferCenterBenches=false}={}){
  const group=new T.Group();group.name='HELIX / Annexe des essais de blindage';root.add(group);
  const make=(color,metalness,roughness)=>new T.MeshStandardMaterial({color,metalness,roughness});
  const skin=make(0x243442,.56,.58),frame=make(0x586673,.71,.44),dark=make(0x18202a,.55,.69);
@@ -41,8 +41,8 @@ export function buildBastionArena(T,root,{floorMaterial,low=false}={}){
  const light=new T.MeshBasicMaterial({color:0xffae5c,toneMapped:false});
  const pale=new T.MeshBasicMaterial({color:0x9be4f3,toneMapped:false});
  const owns=[skin,frame,dark,wax,trim,light,pale,...(!floorMaterial?[tile]:[])];
- const parts=new Assembly(),manual=[];
- function place(g,m,x,y,z,yaw=0){parts.add(g,m,matrix([x,y,z],[0,yaw,0]),false);g.dispose();}
+ const parts=new Assembly(),manual=[];let sink=parts;
+ function place(g,m,x,y,z,yaw=0){sink.add(g,m,matrix([x,y,z],[0,yaw,0]),false);g.dispose();}
  function plate(m,x,y,z,w,h,d,b=.045,yaw=0){place(bevelBox(w,h,d,b,1),m,x,y,z,yaw);}
  const {floor,throat}=BASTION_ARENA;
  for(const f of [floor,throat]){
@@ -87,7 +87,11 @@ export function buildBastionArena(T,root,{floorMaterial,low=false}={}){
    plate(light,x,18.58,z,1.48,.04,.32,.014);
   }
  }
- // Fixed frame and actual collision slab from the shared animated HELIX door.
+ // The commissioned replacement is visual only; old geometry is kept as a load fallback.
+ let legacyThreshold=[],legacyBuilt=false;
+ function addLegacyThreshold(useShared=false){
+ if(legacyBuilt)return;legacyBuilt=true;
+ const fallback=useShared?parts:new Assembly();sink=fallback;
  for(const z of [-67.17,-60.83]){
   plate(frame,72.05,14.25,z,1,4.55,.43,.058);
   plate(dark,71.57,14.25,z,.18,4.30,.65,.052);
@@ -98,7 +102,12 @@ export function buildBastionArena(T,root,{floorMaterial,low=false}={}){
  plate(skin,72.08,18.05,-64,.96,2.88,6.8,.08);
  plate(dark,71.66,16.69,-64,.26,.50,6.97,.049);
  plate(light,71.50,16.67,-64,.055,.12,3.54,.018);
- for(const c of cover){
+ sink=parts;if(useShared)return;legacyThreshold=fallback.build(group);
+ for(const o of legacyThreshold){o.name='HELIX / seuil BASTION hérité';o.receiveShadow=true;}
+ for(const item of fallback.items)item.geometry.dispose();
+ }
+ if(!deferThreshold)addLegacyThreshold(true);
+ function oldBench(c){
   const w=c.hx*2,d=c.hz*2;
   plate(dark,c.x,12+.44*c.height,c.z,w,c.height*.88,d,.14);
   plate(skin,c.x,12+.57*c.height,c.z,w-.16,c.height*.82,d-.17,.13);
@@ -114,6 +123,24 @@ export function buildBastionArena(T,root,{floorMaterial,low=false}={}){
    for(const dx of [-.30,.30])plate(frame,c.x+dx*w,12+c.height*.69,z,.19,.09,.045,.02);
   }
  }
+ let legacyBenches=[],legacyCenter=[],benchesBuilt=false,centerBuilt=false;
+ function addLegacyBenches(){
+  if(benchesBuilt)return;benchesBuilt=true;
+  const fallback=new Assembly();sink=fallback;
+  for(const c of cover.slice(0,2))oldBench(c);
+  sink=parts;legacyBenches=fallback.build(group);
+  for(const o of legacyBenches){o.name='HELIX / repli des bancs ouest';o.receiveShadow=true;}
+  for(const it of fallback.items)it.geometry.dispose();
+ }
+ function addLegacyCenter(){
+  if(centerBuilt)return;centerBuilt=true;
+  const fallback=new Assembly();sink=fallback;
+  for(const c of cover.slice(2))oldBench(c);
+  sink=parts;legacyCenter=fallback.build(group);
+  for(const o of legacyCenter){o.name='HELIX / repli des bancs centraux';o.receiveShadow=true;}
+  for(const it of fallback.items)it.geometry.dispose();
+ }
+ for(const [i,c] of cover.entries())if(i<2?!deferFirstBenches:!deferCenterBenches)oldBench(c);
  // Inset floor guide and light-bearing cage rails evoke a load-test workshop.
  for(const z of [-76.5,-49.5]){
   for(let x=76.8;x<94;x+=2.1)plate(wax,x,12.016,z,1.08,.016,.095,.006);
@@ -129,8 +156,9 @@ export function buildBastionArena(T,root,{floorMaterial,low=false}={}){
  const casts=low?[]:[[-72,0xffa45b],[-55,0x71cde7]].map(([z,color])=>{
   const l=new T.PointLight(color,52,21,2.1);l.position.set(85.1,17.8,z);group.add(l);return l;
  });
- return{group,setNearby(x,z){const visible=x>51&&z< -40&&z>-87;for(const light of casts)light.visible=visible;},
-  stats:{batches:built.length,obstacles:bastionArenaCollisions().length,lights:casts.length},
-  dispose(){for(const o of built)o.geometry.dispose();manual.forEach(g=>g.dispose());owns.forEach(m=>m.dispose());group.removeFromParent();}
+ let lastNearby=null,lightWrites=0;
+ return{group,addLegacyThreshold,addLegacyBenches,addLegacyCenter,setNearby(x,z){const visible=x>51&&z< -40&&z>-87;if(visible===lastNearby)return;lastNearby=visible;for(const light of casts){if(light.visible!==visible){light.visible=visible;lightWrites++;}}},
+  get stats(){return{batches:built.length+legacyThreshold.length+legacyBenches.length+legacyCenter.length,obstacles:bastionArenaCollisions().length,lights:casts.length,lightWrites,legacyThreshold:legacyThreshold.length,legacyBenches:legacyBenches.length,legacyCenter:legacyCenter.length};},
+  dispose(){for(const o of [...built,...legacyThreshold,...legacyBenches,...legacyCenter])o.geometry.dispose();manual.forEach(g=>g.dispose());owns.forEach(m=>m.dispose());group.removeFromParent();}
  };
 }

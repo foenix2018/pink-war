@@ -25,10 +25,10 @@ export function crownDrainPlan(){
  );
 }
 
-export function crownFacadePlan({low=false}={}){
+export function crownFacadePlan({low=false,entryRefit=false,glassRefit=false}={}){
  const run=[];
  for(const o of buildCollisions({open:DOORS.map(d=>d.id)})){
-  if(!['filter-wall','glass-wall','lobby-wall'].includes(o.kind))continue;
+  if(!['filter-wall','glass-wall','lobby-wall'].includes(o.kind)||(entryRefit&&o.kind==='filter-wall')||(glassRefit&&o.kind==='glass-wall'))continue;
   const along=o.hx>o.hz, length=2*(along?o.hx:o.hz),half=along?o.hz:o.hx;
   const n=Math.max(2,Math.round(length/(low?4.5:3.4))), width=length/n;
   // Respect the central opening, architecture panels only on actual supported spans.
@@ -37,7 +37,7 @@ export function crownFacadePlan({low=false}={}){
  return run;
 }
 
-export function buildCrownDepth(T,root,{low,stone,steel,seal,frost}){
+export function buildCrownDepth(T,root,{low,stone,steel,seal,frost,entryRefit=false,glassRefit=false}){
  const frame=new T.Group();frame.name='HELIX / ville moyenne, doubles peaux et sous-face du quai';
  frame.userData.keepDynamic=true;root.add(frame);
  const upper=new T.MeshStandardMaterial({color:0x93869b,roughness:.71,metalness:.27});
@@ -46,7 +46,7 @@ export function buildCrownDepth(T,root,{low,stone,steel,seal,frost}){
  const block=(m,x,y,z,w,h,d)=>add(m,new T.BoxGeometry(w,h,d).translate(x,y,z));
  const beam=(m,a,b,r1,r2=r1)=>add(m,limb(a,b,r1,r2,low?5:7));
  const section=(m,t,rings,k,angle)=>add(m,loft(rings,k).rotateY(angle).translate(t.x,0,t.z));
- const facades=crownFacadePlan({low});
+ const facades=crownFacadePlan({low,entryRefit,glassRefit});
  for(const p of facades){
   for(const s of [-1,1]){
    const face=(material,u,y,w,h,t,off=0)=>{
