@@ -24,9 +24,9 @@ export function attachShadowConcept(model, profile) {
   const steel=new T.MeshStandardMaterial({color:0x687280,roughness:.38,metalness:.74,side:T.DoubleSide});
   const black=new T.MeshStandardMaterial({color:0x080a0f,roughness:.65,metalness:.33,side:T.DoubleSide});
   const glass=new T.MeshPhysicalMaterial({
-    color:blue?0x10233c:0x35152b,metalness:.38,roughness:.095,
+    color:blue?0x084d88:0x810840,metalness:.38,roughness:.095,
     clearcoat:1,clearcoatRoughness:.045,ior:1.48,side:T.DoubleSide,
-    emissive:blue?0x051a29:0x200714,emissiveIntensity:.26
+    emissive:blue?0x006cc4:0xbd0054,emissiveIntensity:.12
   });
   glass.name='Shadow dark visor';glass.userData.studioReflection=.60;
   const light=new T.MeshBasicMaterial({color:accent,toneMapped:false,side:T.DoubleSide});

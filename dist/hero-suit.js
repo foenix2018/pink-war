@@ -9,7 +9,7 @@ import * as T from './vendor/three.webgpu.min.js';
 // the pattern is attached to the skin and follows every animation. The shared geometry and material are never edited.
 const BASE = new URL('./assets/heroes/', import.meta.url).href;
 export const SUIT_TILE = .30;
-export const MATTE_BLACK = 0x2a2b30; // multiplies the honeycomb colour map: near-black matte for outfits 1–5      // metres covered by one texture tile (10 × 17 hexagon periods → hexagons about 2 cm across)
+export const MATTE_BLACK = 0x77777b; // multiplies the honeycomb colour map: near-black matte for outfits 1–5      // metres covered by one texture tile (10 × 17 hexagon periods → hexagons about 2 cm across)
 const loader = new T.TextureLoader(), cache = new Map();
 function textureDefault(name, { srgb = true } = {}) {
   if (!cache.has(name)) cache.set(name, new Promise((resolve, reject) => loader.load(BASE + name, t => {
@@ -48,7 +48,7 @@ export function applyHexSuit(model, profile,{loadHeroTexture}={}) {
       const m = mesh.material, matte = stage <= 5;
       m.color.setHex(matte ? MATTE_BLACK : 0xffffff); m.metalness = matte ? .08 : .22; m.roughness = matte ? .86 : .62;
       if (matte) m.emissiveIntensity = 0; else if (loaded) m.emissiveIntensity = .28;
-      if (loaded) m.normalScale.set(matte ? .7 : .5, matte ? .7 : .5);
+      if (loaded) m.normalScale.set(matte ? .23 : .44, matte ? .23 : .44);
     }
   };
   for (const mesh of meshes) {

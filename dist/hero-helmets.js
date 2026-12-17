@@ -11,12 +11,12 @@ export const HELMET_STAGES=Object.freeze([4,5,6]);
 // noire translucide aux liserés rose (GHJU) ou bleu (LYLU) ; GHJU porte sa queue de cheval qui sort sous la calotte.
 export const ULTIMATE_HELMET_STAGE=6;
 export const HELMET_ACCENTS=Object.freeze({ghju:0xff2a95,lylu:0x3aa6ff});
-// GHJU's trims on outfits 4 and 5 are pale pink (hero-lights.js); outfit 6 keeps the helmet's own vivid pink.
+// GHJU's trims on outfits 4 and 5 are pink (hero-lights.js); outfit 6 keeps the helmet's own vivid pink.
 const PALE_TRIMS=Object.freeze({'Rose emissif':1,'Rose blanc':1,'Rose secondaire':.42});
-// Tenue 6 : visière noire translucide (liserés de couleur conservés), et derrière elle le vrai visage du héros, repris
+// Tenue 6 : visière teintée translucide (liserés de couleur conservés), et derrière elle le vrai visage du héros, repris
 // des modèles du jeu (tenues civiles de la planque) par tools/blender/hero_faces.py, avec un demi-masque qui couvre le
 // nez et la bouche ; seul le regard reste devinable.
-export const ULTIMATE_VISOR=Object.freeze({color:0x030405,opacity:.82,roughness:.04,metalness:.3});
+export const ULTIMATE_VISOR=Object.freeze({color:0x030405,opacity:.74,roughness:.04,metalness:.3});
 export const HERO_FACES=Object.freeze({
   ghju:Object.freeze({file:'face_ghju.pwm',maps:Object.freeze({face_skin:'face_ghju_skin.jpg',face_eyes:'face_ghju_eyes.jpg',face_brows:'face_ghju_brows.png',face_lashes:'face_ghju_lashes.png'})}),
   lylu:Object.freeze({file:'face_lylu.pwm',maps:Object.freeze({})})
@@ -160,15 +160,18 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
   // Stage 6 finish, applied to this hero's own material instances (the original values are kept for stages 4-5).
   function applyFinish(ultimate){
     if(!asset||ultimateApplied===ultimate)return;ultimateApplied=ultimate;
+    // The carbon maps may finish downloading before the helmet mesh.
+    if(ultimate&&carbon)for(const g of asset.geometries)if(!g.attributes.uv)helmetUV(g);
     for(const l of linings){for(const [name,attr] of Object.entries(l.full.attributes))if(l.open.attributes[name]!==attr)l.open.setAttribute(name,attr);l.mesh.geometry=ultimate?l.open:l.full;}
     for(const m of asset.materials){
       if(!base.has(m))base.set(m,{color:m.color.clone(),metalness:m.metalness,roughness:m.roughness,emissive:m.emissive.clone(),emissiveIntensity:m.emissiveIntensity,map:m.map,normalMap:m.normalMap,roughnessMap:m.roughnessMap,transparent:m.transparent,opacity:m.opacity,depthWrite:m.depthWrite});
       const b=base.get(m);
-      if(!ultimate){Object.assign(m,{metalness:b.metalness,roughness:b.roughness,emissiveIntensity:b.emissiveIntensity,map:b.map,normalMap:b.normalMap,roughnessMap:b.roughnessMap,transparent:b.transparent,opacity:b.opacity,depthWrite:b.depthWrite});m.color.copy(b.color);m.emissive.copy(b.emissive);if(id==='ghju'&&PALE_TRIMS[m.name]){const k=PALE_TRIMS[m.name];m.color.setHex(HERO_LIGHT.ghju).multiplyScalar(k);m.emissive.setHex(HERO_LIGHT.ghju).multiplyScalar(k*.85);}m.needsUpdate=true;continue;}
-      // Black, slightly see-through glass: the coloured trims of the helmet stay lit around it.
+      if(!ultimate){Object.assign(m,{metalness:b.metalness,roughness:b.roughness,emissiveIntensity:b.emissiveIntensity,map:b.map,normalMap:b.normalMap,roughnessMap:b.roughnessMap,transparent:b.transparent,opacity:b.opacity,depthWrite:b.depthWrite});m.color.copy(b.color);m.emissive.copy(b.emissive);if(m.name==='Visiere opaque'){m.color.setHex(id==='lylu'?0x0b3565:0x680631);m.emissive.copy(accent);m.emissiveIntensity=.14;}
+      if(id==='ghju'&&PALE_TRIMS[m.name]){const k=PALE_TRIMS[m.name];m.color.setHex(HERO_LIGHT.ghju).multiplyScalar(k);m.emissive.setHex(HERO_LIGHT.ghju).multiplyScalar(k*.85);}m.needsUpdate=true;continue;}
+      // Tinted, slightly see-through glass: the coloured trims of the helmet stay lit around it.
       if(PALE_TRIMS[m.name]){m.color.copy(b.color);m.emissive.copy(b.emissive);}
-      if(m.name==='Visiere opaque'){m.color.setHex(ULTIMATE_VISOR.color);m.emissive.setHex(0);m.emissiveIntensity=1;m.metalness=ULTIMATE_VISOR.metalness;m.roughness=ULTIMATE_VISOR.roughness;m.transparent=true;m.opacity=ULTIMATE_VISOR.opacity;m.depthWrite=false;}
-      else if(PLATE_MATERIALS.test(m.name)){m.color.copy(b.color).multiplyScalar(.8).lerp(new T.Color(0x2b2e34),.25);m.metalness=Math.min(.7,b.metalness);m.roughness=.3;if(carbon)Object.assign(m,carbon);}
+      if(m.name==='Visiere opaque'){m.color.setHex(id==='lylu'?0x082852:0x51062b);m.emissive.copy(accent);m.emissiveIntensity=.075;m.metalness=ULTIMATE_VISOR.metalness;m.roughness=ULTIMATE_VISOR.roughness;m.transparent=true;m.opacity=ULTIMATE_VISOR.opacity;m.depthWrite=false;}
+      else if(PLATE_MATERIALS.test(m.name)){m.color.copy(b.color).multiplyScalar(.8).lerp(new T.Color(0x2b2e34),.25);m.metalness=Math.min(.44,b.metalness);m.roughness=.52;m.emissive.setHex(0x13151b);if(carbon)Object.assign(m,carbon);}
       m.needsUpdate=true;
     }
   }
@@ -179,7 +182,6 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
       return new Promise((resolve,reject)=>new T.TextureLoader().load(url,t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(2);t.anisotropy=8;resolve(t);},undefined,reject));};
     carbonPending=Promise.all([load('uc_carbon_diff.jpg',true),load('uc_carbon_nor.jpg',false),load('uc_carbon_rough.jpg',false)]).then(([map,normalMap,roughnessMap])=>{
       if(disposed)return;carbon={map,normalMap,roughnessMap};
-      for(const g of asset?.geometries||[])if(!g.attributes.uv)helmetUV(g);
       if(ultimateApplied){ultimateApplied=null;applyFinish(true);}
     }).catch(()=>{});
   }
@@ -228,7 +230,7 @@ export function helmetUV(geometry,tile=.12){
 // GHJU's ponytail (key art): three twisted locks gathered by a lit hair tie, leaving the back of the helmet and
 // falling between the shoulder blades over the cloak. Helmet frame: y up from the neck ring, face +z, back -z.
 export const PONYTAIL_HAIR=0xa98352;
-export const PONYTAIL=Object.freeze({root:[0,.165,-.128],path:[[0,.165,-.128],[0,.125,-.205],[0,.01,-.238],[.012,-.14,-.228],[.02,-.29,-.2],[.028,-.38,-.178]],radius:.026});
+export const PONYTAIL=Object.freeze({root:[0,.165,-.128],path:[[0,.165,-.128],[.065,.259,-.192],[.16,.228,-.225],[.217,.124,-.232],[.25,.04,-.238],[.311,.005,-.221]],radius:.038});
 export function createPonytail(accent=new T.Color(0xff2a95)){
   const group=new T.Group();group.name='GHJU / queue de cheval';
   const pivot=new T.Group();pivot.position.fromArray(PONYTAIL.root);group.add(pivot);
