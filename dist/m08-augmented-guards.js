@@ -1,6 +1,6 @@
 import {fitGuardRangers,guardRangerMaterial} from './m08-hero-rangers.js?v=1';
 import {makeGuardWristBridge} from './m08-guard-wrists.js?v=2';
-import {makeDefender} from './campaign-defenders.js';
+import {makeDefender} from './campaign-defenders.js?v=p9-v84';
 import {janusDefensePlan,janusDefenderCanStep,findJanusShelter,guardShelterValid,guardShelterArea} from './m08-defender-posts.js';
 import {guardAwareness} from './m08-guard-awareness.js';
 import {JANUS_BACK_FALL} from './m08-guard-fall-clip.js';
@@ -602,7 +602,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   // Select only the nearby squad; other posts exist but cannot patrol or fire.
   const source=ctx.player,eye={x:source.x,y:(source.elevation||0)+1.4,z:source.z};
   const nearby=actors.filter(({p,fall,rig})=>!fall&&(actors.length<=GUARD_ACTIVE_LIMIT||rig.visible)&&
-    Math.hypot(p.x-source.x,p.z-source.z)<=19&&(!policy?.active||policy.active(p,ctx)));
+    Math.hypot(p.x-source.x,p.z-source.z)<=(policy?.pursuit?32:19)&&(!policy?.active||policy.active(p,ctx)));
   const squad=rankGuards(nearby,eye,GUARD_ACTIVE_LIMIT);
   activeIds=new Set(squad.map(a=>a.p.id));
   for(const a of actors)if(!activeIds.has(a.p.id))a.target=null;
@@ -618,7 +618,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
    const target={x:player.x,y:(player.elevation||0)+(player.crouched?1.00:1.26),z:player.z};
    a.target=seen?target:null;
    a.ai=a.defender.step(dt,{
-    active:true,visible:seen,player,controlsLocked:ctx.climbing,
+    active:true,visible:seen,player,controlsLocked:ctx.climbing,pursuit:policy?.pursuit,worldTime:t,
     walkable:(v,_from,_home,coverRoute)=>policy?.walkable?policy.walkable(plan,v,ctx,coverRoute):janusDefenderCanStep(coverRoute?guardShelterArea(plan):plan,v,towers,ctx.obstacles,player),
     takingCover:seen&&ctx.playerThreatened,
     findShelter:()=>policy?.walkable&&!p.nativeJanus?findJanusShelter(p,plan,towers,ctx,target,{walkable:v=>policy.walkable(plan,v,ctx,true),area:plan}):findJanusShelter(p,plan,towers,ctx,target),

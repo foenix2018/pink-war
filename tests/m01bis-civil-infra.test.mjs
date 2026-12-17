@@ -32,7 +32,7 @@ test('all four roofs are anchored, tall enough to pass underneath, and stay in f
   const scene=new T.Scene(),group=attachM01CivilInfra(T,scene,key,{low:true});
   assert(group.children.length<=4&&group.children.length>=3);
   assert(group.children.some(m=>m.castShadow&&m.receiveShadow));
-  assert(group.children.reduce((sum,m)=>sum+m.geometry.getAttribute('position').count/3,0)<7000);
+  assert(group.children.reduce((sum,m)=>sum+(m.geometry.index?.count??m.geometry.getAttribute('position').count)/3,0)<7000);
   const bounds=new T.Box3().setFromObject(group,true);
   assert(Math.abs(bounds.min.y-plan.y)<.045);assert(bounds.max.y>=plan.h);
   for(const [i,[u,v]] of plan.posts.entries()){

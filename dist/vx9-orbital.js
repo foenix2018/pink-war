@@ -194,11 +194,20 @@ for(const s of [-1,1]){
 // Contoured magazine heel; avoids the old flat protruding block.
 plate([[.897,-1.516],[1.307,-1.516],[1.448,-1.59],[1.406,-1.648],[.936,-1.643],[.853,-1.582]],0,.43,mat.steel,mat.dark);
 plate([[.948,-1.573],[1.39,-1.587],[1.416,-1.624],[.934,-1.616]],.23,.019,mat.black,mat.mid);
-// Barrel-side service hatch and stacked alloy overlays.
+// VX-9: beveled field-circuit covers following the original body, not the optics or grip.
 for(const s of [-1,1]){
- plate([[-.34,-.187],[.07,-.188],[.18,-.235],[.11,-.285],[-.35,-.288]],s*.231,.014,mat.black,mat.dark);
+ const z=s*.228;
+ const casing=[[-1.033,.036],[-.889,.117],[-.405,.098],[-.277,.037],[-.404,-.046],[-.931,-.061]];
+ const face=[[-.973,.038],[-.875,.079],[-.428,.067],[-.356,.034],[-.440,-.008],[-.908,-.022]];
+ plate(casing,z,.045,mat.chrome,mat.mid);
+ plate(face,z+s*.025,.026,mat.black,mat.dark);
+ for(let i=0;i<5;i++){
+  const x=-.895+i*.085;
+  plate([[x-.012,.001],[x+.043,.012],[x+.072,.043],[x+.025,.039]],z+s*.041,.010,mat.edge,mat.steel);
+ }
+ plate([[-.916,-.036],[-.477,-.019],[-.426,.008],[-.898,.004]],z+s*.045,.008,mat.light,mat.cyan,mesh('led'));
+ for(const x of [-.966,-.423])ringXY(x,.034,z+s*.046,.016,.009,mat.chrome,mesh('static'),16);
  plate([[.54,-.12],[.79,-.08],[.93,-.155],[.90,-.21],[.59,-.208]],s*.248,.015,mat.shade,mat.mid);
- // Engraved cyan coolant channels.
  plate([[-.97,-.404],[-.66,-.404],[-.623,-.374],[-.95,-.37]],s*.241,.009,mat.light,mat.cyan,mesh('led'));
  plate([[.19,-.030],[.53,-.030],[.60,.0],[.21,.009]],s*.247,.009,mat.cyan,mat.light,mesh('led'));
  plate([[.68,.43],[.85,.43],[.85,.460],[.70,.460]],s*.234,.008,mat.cyan,mat.light,mesh('led'));

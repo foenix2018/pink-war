@@ -75,7 +75,7 @@ test('both renderer initialization and resize use the same canonical profile in 
 test('retained Performance is lower than Economy on iPhone, without mapping it to low',()=>{
  const env={userAgent:'Mozilla/5.0 (iPhone)',platform:'iPhone',maxTouchPoints:5};
  const perf=graphicsProfile(env,readMissionQuality('?quality=performance')),eco=graphicsProfile(env,readMissionQuality('?quality=low'));
- assert.equal(perf.pixelRatioCap,.82);assert.equal(eco.pixelRatioCap,.90);
+ assert.equal(perf.pixelRatioCap,.76);assert.equal(eco.pixelRatioCap,.90);
  assert.ok(renderPixelRatio(perf,3,852,393)<renderPixelRatio(eco,3,852,393));
 });
 

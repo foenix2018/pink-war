@@ -1,3 +1,5 @@
+import {STATION_EXIT_X,STREET_ENEMY_MIN_X} from './m01bis-station-safety.js?v=1';
+import {DORM_COLLIDERS} from './m01bis-dorm-plan.js?v=1';
 import {M01_EDGE_COLLIDERS} from './m01bis-edge-plan.js';
 import {N1_WALL_REPAIR} from './m01bis-collision-repair.js';
 import {A3_FITOUT_FOOTPRINTS} from './m01bis-a3-fitout-plan.js';
@@ -6,16 +8,16 @@ import {WEST_CURTAIN_FOOTPRINTS} from './m01bis-perimeter-plan.js';
 import {COLLAPSE_FOOTPRINTS} from './m01bis-collapse-plan.js';
 import {SHOP_FOOTPRINTS} from './m01bis-shop-plan.js';
 import {ANNEX_CARE_FOOTPRINTS} from './m01bis-annex-care-plan.js';
-import {STATION_ROOM_COLLIDERS} from './m01bis-station-rooms-plan.js';
+import {STATION_ROOM_COLLIDERS} from './m01bis-station-rooms-plan.js?v=remise-v67';
 import {INFRA_FOOTPRINTS} from './m01bis-civil-infra-plan.js';
 import {YARD_EVAC,STREET_EVAC,HANGAR_EVAC} from './m01bis-lived-in-plan.js';
-import {CC0_VEHICLES} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
+import {CC0_VEHICLES} from './m01bis-rescue-vehicles.js?v=fptl-rlh-v66';
 // Canonical order, new coordinates. These are metre-scale gameplay footprints of the new Blender scene.
 export const START=Object.freeze({x:-2.1,z:19.1,yaw:-.06});
 export const COLLIDERS=Object.freeze([
   ...YARD_EVAC,...HANGAR_EVAC,
   ...INFRA_FOOTPRINTS.yard,...INFRA_FOOTPRINTS.hangar,
-  ...STATION_ROOM_COLLIDERS,...M01_EDGE_COLLIDERS.station,
+  ...STATION_ROOM_COLLIDERS,...DORM_COLLIDERS,...M01_EDGE_COLLIDERS.station,
   [-18.1,10.1,.19,15.25],[18.1,10.1,.19,15.25],[0,25.9,18.2,.225],
   [-10.9,2.84,9.1,.325],[10.9,2.84,9.1,.325],[-3,2.75,1.55,.43],[3,2.75,1.55,.43],
   [-14.4,-4.95,.18,8.2],[14.4,-4.95,.18,8.2],[-7.99,-13,6.52,.185],[7.99,-13,6.52,.185],
@@ -42,7 +44,7 @@ export const OPENING=[
  {id:'porte-remise',label:'Commande la porte du hangar depuis son coffret.',at:[5.49,-36.30],radius:1.17,button:'Ouvrir la porte'},
  {id:'sortie-remise',label:'Quand le rideau est levé, franchis le seuil du hangar.'},
  {id:'sortie-cour',label:'Prends le passage de service à droite pour rejoindre le quartier des secours.'},
- {id:'quartier-secours',label:'Écoute les Épars sur le poste radio sous l’arche du centre de secours.',at:[27.65,-47.98],radius:1.55,button:'Écouter le poste radio',dialogue:'quartier'},
+ {id:'portes-annexe',label:'Ouvre les portes de l’annexe sous l’arche du centre de secours.',at:[27.93,-48.52],radius:1.63,button:'Ouvrir les portes'},
  {id:'seuil-annexe',label:'Entre dans l’annexe médicale sous l’arche du centre de secours.'},
  {id:'registre-annexe',label:'Consulte le registre de garde sur le comptoir d’admission.',at:[24.85,-54.60],radius:1.04,button:'Lire le registre de garde'},
  {id:'sortie-annexe',label:'Rejoins la boutique par la sortie ouest de l’annexe.'},
@@ -213,7 +215,7 @@ function annexOccupancy(x,z,r,open,westOpen){
 // Meter-scale line-of-sight geometry for the reconstructed campaign encounters.
 // Floors/ramp visibility remain owned by the streamed sector assets.
 export const FIELD_SECTORS=Object.freeze({
- 8:{props:RESCUE_PROPS,bounds:{minX:15.10,maxX:64.52,minZ:-48.53,maxZ:-34.84},start:[17.4,-41.65],label:'Sécurise l’avenue avant d’utiliser la radio des Épars.'},
+ 8:{props:RESCUE_PROPS,bounds:{minX:STREET_ENEMY_MIN_X,maxX:64.52,minZ:-48.53,maxZ:-34.84},start:[17.4,-41.65],label:'Sécurise l’avenue avant d’ouvrir les portes de l’annexe.'},
  10:{props:ANNEX_PROPS,walls:[[22.9,-53.03,2.38,.13],[32.4,-53.03,1.92,.13]],bounds:{minX:22.10,maxX:33.92,minZ:-63.24,maxZ:-52.66},start:[28,-53.63],label:'Repousse les machines dans l’annexe avant de consulter le registre.'},
  12:{props:[...WEST_STOCK,...WEST_STREET],walls:[[22.3,-76.13,.77,.15],[32.97,-76.13,1.51,.15]],bounds:{minX:17.1,maxX:52.25,minZ:-95.83,maxZ:-66.3},start:[28.1,-67.35],label:'Sécurise la boutique et l’îlot ouest avant de poursuivre.'},
  15:{props:VIADUCT_PROPS,bounds:{minX:55.16,maxX:85.20,minZ:-97.44,maxZ:-74.76},start:[56.25,-87.5],label:'Dégage le carrefour et le passage vers le relais A3.'},
@@ -274,7 +276,7 @@ export function moveStation(p,dx,dz,doorOpen=false,rescueOpen=true,annexOpen=fal
 export function stepStation(stage,point,interact=false){
  if(stage===0&&point.z<2.10&&Math.abs(point.x)<1.50)return 1;
  if(stage===SHUTTER_STAGE&&point.z<-39.3&&point.x>-.6&&point.x<5.0)return 7;
- if(stage===7&&point.x>16.2&&point.z>-48.6&&point.z<-34.7)return 8;
+ if(stage===7&&point.x>STATION_EXIT_X&&point.z>-48.6&&point.z<-34.7)return 8;
  if(stage===ANNEX_STAGE&&point.x>25.2&&point.x<30.7&&point.z<-53.2)return 10;
  if(stage===WEST_STAGE&&point.z<-66.60&&point.x>23&&point.x<33)return 12;
  if(stage===12&&point.z<-76.65)return 13;

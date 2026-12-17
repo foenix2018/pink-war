@@ -58,7 +58,12 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
   const say = (id, { again = false } = {}) => { if (!again && said.has(id)) return; said.add(id); h.say(id); };
   const setStage = next => {
     if(next>S.courant&&groups.has('rondesGuichets')){
-      const sentries=new Set(groups.get('rondesGuichets'));game.enemies=game.enemies.filter(e=>!sentries.has(e.id));groups.delete('rondesGuichets');
+      // Preserve actual player contacts when the objective changes. Unalerted
+      // lobby sentries retire as before, and the checkpoint layout is unchanged.
+      const sentries=new Set(groups.get('rondesGuichets'));
+      game.enemies=game.enemies.filter(e=>!sentries.has(e.id)||e.awareness==='engaged'||
+        (e.awareness==='search'&&(e.alertedUntil||0)>game.time&&Math.max(e.lastSeenAt??-Infinity,e.lastHeardAt??-Infinity)>=0));
+      groups.delete('rondesGuichets');
     }
     stage = next; game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
   const roomOfPlayer = () => L.roomAt(game.player.x, game.player.z);

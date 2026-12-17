@@ -15,6 +15,9 @@ export function graphicsProfile(environment={},quality='auto',forceWebGL=false){
   const ios=/iPhone|iPad|iPod/i.test(ua)||(environment.platform==='MacIntel'&&touch>1);
   const headset=/OculusBrowser|Quest|PicoBrowser/i.test(ua);
   const phone=!headset&&(ios||/Android.*Mobile/i.test(ua));
+  const iphone=phone&&/iPhone|iPod/i.test(ua);
+  // Stay crisp at launch; only the iPhone's foreground scene adapts earlier.
+  const iphonePriority=iphone&&['auto','balanced','low','performance'].includes(quality);
   const compatible=environment.rendererHint==='webgl';
   const mac=!ios&&(/Macintosh|Mac OS X/i.test(ua)||/^Mac/i.test(environment.platform||''));
   // Un PC tactile avec souris attachée garde son interface desktop, mais pas le coût Retina.
@@ -30,15 +33,15 @@ export function graphicsProfile(environment={},quality='auto',forceWebGL=false){
   const adaptive=detailAdaptive||!headset&&['auto','balanced','low','performance'].includes(quality);
   const detailPixels=phone?720000:tablet?1120000:mac?1550000:compatible?1600000:3200000;
   const tabletPixels=({performance:450000,low:510000,auto:610000,balanced:800000})[quality]??1150000;
-  return {quality,ios,mac,phone,tablet,headset,compatible,economy,adaptive,detailAdaptive,
-    frameTargetMs:phone?24:tablet?21.5:macEconomy?25:19.5,frameRecoveryMs:phone?18.5:tablet?17.8:macEconomy?19:17.2,frameRecoveryWindows:6,
-    frameMinimumScale:detailAdaptive?(phone?.71:.70):undefined,
+  return {quality,ios,iphone,mac,phone,tablet,headset,compatible,economy,adaptive,detailAdaptive,
+    frameTargetMs:iphonePriority?20.5:phone?24:tablet?21.5:macEconomy?25:19.5,frameRecoveryMs:iphonePriority?17:phone?18.5:tablet?17.8:macEconomy?19:17.2,frameRecoveryWindows:iphonePriority?5:6,
+    frameMinimumScale:detailAdaptive?(phone?.71:.70):iphonePriority?(fast||quality==='low'?.55:.60):undefined,
     preserveFrameEffects:detailAdaptive||['auto','balanced'].includes(quality),
     gradeSceneSamples:detailAdaptive&&(ios||tablet||mac||compatible)?2:undefined,
-    pixelRatioCap:tabletEconomy?1:phone?(quality==='high'?1.15:fast?.82:mobileLow?.90:1):compatible||economy||fast?1:quality==='low'?1:quality==='balanced'?1.4:quality==='high'?2:1.8,
+    pixelRatioCap:tabletEconomy?1:phone?(quality==='high'?1.15:fast?(iphone?.76:.82):mobileLow?.90:1):compatible||economy||fast?1:quality==='low'?1:quality==='balanced'?1.4:quality==='high'?2:1.8,
     preferWebGL:forceWebGL||ios||compatible||!environment.gpu,
     antialias:!phone&&!compatible&&!economy&&!fast,shadows:!economy&&!fast&&!mobileLow,
-    maxPixels:detailAdaptive?detailPixels:phone?(fast?550000:mobileLow?650000:750000):tabletEconomy?tabletPixels:macEconomy?macPixels:fast?850000:compatible?1100000:quality==='balanced'?2000000:quality==='high'?3200000:2400000,
+    maxPixels:detailAdaptive?detailPixels:phone?(fast?(iphone?480000:550000):mobileLow?650000:750000):tabletEconomy?tabletPixels:macEconomy?macPixels:fast?850000:compatible?1100000:quality==='balanced'?2000000:quality==='high'?3200000:2400000,
     artQuality:detailAdaptive?'high':phone||compatible||economy||fast?'low':quality==='balanced'?'high':quality,skyWidth:phone||compatible||economy||fast||quality==='low'?1024:2048};
 }
 

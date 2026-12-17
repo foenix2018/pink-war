@@ -1,3 +1,4 @@
+import {Assembly} from './geo.js';
 // CHAPITRE 06 — set dressing of the foundry: the yards, the halls and the core are filled so the place feels worked in.
 // Two kinds of pieces. Props with a footprint come from DRESSING (m06-layout.js, placed once with collisions): masts,
 // barrels, crushed cars, tyres, barriers, consoles, cabinets, container stacks, and (Blender, reused from chapter 4) the
@@ -20,7 +21,7 @@ export function createFoundryContainerStack(T,o,M,low=false){
  return root;
 }
 
-export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
+export function buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap=false }) {
   let seed = 4242; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const pick = list => list[Math.floor(rnd() * list.length)];
   const cyl = new Map(); // material → [x, y, z, radius, height]
@@ -30,6 +31,11 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
 
   for (const o of DRESSING) {
     const { x, z, hx, hz, kind } = o;
+    if(skipScrap&&x<-30&&z>=30&&z<=96){
+      const draws={barrels:16,cars:3,tires:3,mast:0}[kind]||0;
+      for(let i=0;i<draws;i++)rnd();
+      continue;
+    }
     switch (kind) {
       case 'barrels': {
         const mats = [M.rust, M.yellow, M.graphite, M.aegis];
@@ -85,10 +91,12 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
   for (const x of [-59.2, 59.2]) for (const y of [4, 6.2, 8.4]) piece(y > 6 ? M.steel : M.rust, x, y, -60, .35, .35, 66);
   for (let x = -48; x <= 48; x += 16) for (let z = -86; z < -30; z += 14) { piece(M.black, x, 12.2, z, .05, 2.6, .05); piece(M.dark, x, 11.8, z, 1.6, .4, 1.6); piece(M.ledWhite, x, 11.76, z, 1.2, .05, 1.2); }
   // Perimeter fence of the scrap yard and the rail spur: posts, two wires, barbed top.
+  if(!skipScrap){
   for (let z = 34; z <= 96; z += 4) { piece(M.dark, -97.6, 0, z, .12, 3.2, .12); }
   piece(M.steel, -97.6, 1.0, 65, .03, .03, 62); piece(M.steel, -97.6, 2.0, 65, .03, .03, 62); piece(M.steel, -97.6, 3.1, 65, .03, .06, 62);
   for (let x = -94; x <= -32; x += 4) piece(M.dark, x, 0, 97.6, .12, 3.2, .12);
   piece(M.steel, -63, 1.0, 97.6, 62, .03, .03); piece(M.steel, -63, 2.0, 97.6, 62, .03, .03); piece(M.steel, -63, 3.1, 97.6, 62, .06, .03);
+  }
   // Rail spur: signal masts with their lamps, a buffer stop, a second line of sleepers.
   for (const x of [-26, 34]) { piece(M.dark, x, 0, 94, .2, 4.2, .2); piece(M.black, x, 3.6, 94, .6, 1.5, .4); piece(M.ledRed, x, 4.5, 93.78, .25, .25, .05); piece(M.ledYellow, x, 3.9, 93.78, .25, .25, .05); }
   for (let x = 20; x < 36; x += 1.2) piece(M.rust, x, 0, 94.8, .25, .06, 2.4); for (const z of [93.8, 95.2]) piece(M.steel, 28, .02, z, 16, .12, .12);
@@ -114,11 +122,16 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
 
   // ---------- The core: cables to the column, a high holographic band and wall screens ----------
   {
-    const C = { x: 0, z: -70, top: 14 }, cableMat = M.black;
+    const C = { x: 0, z: -70, top: 14 }, cableMat = M.black, overhead=new Assembly();
     for (const [ex, ey, ez] of [[-59.4, 12, -82], [-59.4, 9, -56], [59.4, 12, -84], [59.4, 9, -52], [-30, 15.7, -94], [30, 15.7, -94], [-22, 15.7, -30], [24, 15.7, -30], [0, 15.7, -95], [-45, 15.7, -70], [45, 15.7, -66]]) {
       const a = new T.Vector3(C.x + Math.sign(ex || 1) * 1.4, C.top - 1, C.z + Math.sign(ez - C.z) * 1.2), b = new T.Vector3(ex, ey, ez), mid = a.clone().lerp(b, .5); mid.y = Math.min(a.y, b.y) - 4 - Math.abs(ex) * .04;
-      const tube = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a, mid, b), low ? 14 : 28, .22 + rnd() * .16, low ? 5 : 8, false), cableMat); add(tube);
+      const tube=new T.TubeGeometry(new T.QuadraticBezierCurve3(a,mid,b),low?14:28,.22+rnd()*.16,low?5:8,false);
+      overhead.add(tube,cableMat,null,false);tube.dispose();
     }
+    const loom=new T.Group();loom.name='M06 / onze câbles suspendus de la colonne';
+    const loomBatches=overhead.build(loom).length;
+    for(const i of overhead.items)i.geometry.dispose();overhead.items.length=0;
+    add(loom);stats.coreCables={spans:11,batches:loomBatches};
     const holo = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, 1024, 128);
       g.font = 'bold 30px monospace'; g.fillStyle = 'rgba(255,80,90,.95)'; for (let i = 0; i < 4; i++) g.fillText('SY-05 · MODÈLE ' + (17 + i) + ' · ADAPTATION ' + (62 + i * 9) + ' %', 20 + i * 256 - (i ? 0 : 0), 44 + (i % 2) * 40);
       g.fillStyle = 'rgba(255,170,90,.8)'; for (let i = 0; i < 96; i++) { const h = 6 + rnd() * 34; g.fillRect(8 + i * 10.6, 124 - h, 6, h); }
@@ -129,7 +142,15 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated }) {
       for (const [col, base] of [['#ff4a52', 200], ['#ffb05a', 140], ['#7ac8ff', 90]]) { g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); let y = base; for (let x = 0; x <= 512; x += 16) { y += (rnd() - .5) * 26; g.lineTo(x, Math.max(20, Math.min(270, y))); } g.stroke(); }
       g.fillStyle = '#ff6a70'; g.font = 'bold 22px monospace'; g.fillText('ANALYSE DES COMBATS · VESPER', 16, 30); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
     const screenMat = new T.MeshBasicMaterial({ map: screenTex, toneMapped: false });
-    for (const [x, z, ry] of [[-59.55, -84, Math.PI / 2], [-59.55, -40, Math.PI / 2], [59.55, -78, -Math.PI / 2], [59.55, -36, -Math.PI / 2]]) { const sc = new T.Mesh(new T.PlaneGeometry(7, 3.9), screenMat); sc.position.set(x, 6.5, z); sc.rotation.y = ry; add(sc); piece(M.dark, x, 4.4, z, ry > 0 ? .2 : .2, 4.2, 7.4); }
+    const screens=new Assembly(),screenPlane=new T.PlaneGeometry(7,3.9);
+    for(const [x,z,ry] of [[-59.55,-84,Math.PI/2],[-59.55,-40,Math.PI/2],[59.55,-78,-Math.PI/2],[59.55,-36,-Math.PI/2]]){
+      const transform=new T.Matrix4().makeRotationY(ry).setPosition(x,6.5,z);
+      screens.add(screenPlane,screenMat,transform,false);piece(M.dark,x,4.4,z,.2,4.2,7.4);
+    }
+    const panelGroup=new T.Group();panelGroup.name='M06 / quatre écrans du cœur';
+    const panelBatches=screens.build(panelGroup).length;
+    for(const i of screens.items)i.geometry.dispose();screens.items.length=0;screenPlane.dispose();
+    add(panelGroup);stats.coreWallScreens={screens:4,batches:panelBatches};
     animated.push(t => { band.rotation.y = t * .18; holo.offset.x = (t * .03) % 1; });
   }
 

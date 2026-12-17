@@ -1,3 +1,5 @@
+import {bake,merge} from './geo.js';
+import {addAtelierPanel} from './atelier-weapon-parts.js?v=90';
 import * as T from './vendor/three.webgpu.min.js';
 import {parseKenneyGLB} from './kenney-blasters.js';
 import {equipmentSurfaces} from './equipment-surfaces.js';
@@ -10,9 +12,9 @@ function surfaces(){
  if(maps)return maps;const equipment=equipmentSurfaces();maps={...equipment};
  if(typeof document!=='undefined'){
   const loader=new T.TextureLoader();
-  for(const [key,file]of [['paint','m12-camouflage.webp'],['finish','m12-roughness.webp']]){
+  for(const [key,file]of [['finish','m12-roughness.webp']]){
    const t=loader.load(new URL('./assets/pink-war/'+file,import.meta.url).href);t.flipY=false;t.anisotropy=4;
-   if(key==='paint')t.colorSpace=T.SRGBColorSpace;maps[key]=t;
+   maps[key]=t;
   }
  }
  return maps;
@@ -23,17 +25,48 @@ export function createM12Shotgun(environment=null){
   const maps=surfaces(),materials=new Map();
   const material=name=>{
    if(materials.has(name))return materials.get(name);const kind=name?.replace('PW_M12_','');
-   const p=kind==='paint'?{color:maps.paint?0xffffff:0x36393d,map:maps.paint||null,roughnessMap:maps.finish||maps.rough,metalness:.60,roughness:.61,clearcoat:.24,clearcoatRoughness:.38}:
+   const p=kind==='paint'?{color:0x3e4c60,map:maps.metal,roughnessMap:maps.finish||maps.rough,metalness:.55,roughness:.46,clearcoat:.20,clearcoatRoughness:.36}:
     kind==='rubber'?{color:0x151719,metalness:.1,roughness:.85,map:maps.metal,roughnessMap:maps.rough}:
-    kind==='silver'?{color:0x92979c,metalness:.90,roughness:.36,map:maps.metal,roughnessMap:maps.rough}:
+    kind==='silver'?{color:0xa7bbc9,metalness:.90,roughness:.36,map:maps.metal,roughnessMap:maps.rough}:
     kind==='bead'?{color:0xb2b8bd,metalness:.4,roughness:.35}:
-    kind==='detail'?{color:0x2d3136,metalness:.66,roughness:.54,map:maps.metal,roughnessMap:maps.rough}:
+    kind==='detail'?{color:0x202c40,metalness:.66,roughness:.54,map:maps.metal,roughnessMap:maps.rough}:
     {color:0x535a61,metalness:.87,roughness:.40,map:maps.metal,roughnessMap:maps.rough};
    const m=new T.MeshPhysicalMaterial({...p,envMap:environment,envMapIntensity:.55,bumpMap:kind==='paint'?maps.finish||maps.rough:maps.rough,bumpScale:kind==='paint'?.00003:.00008});m.name=name;materials.set(name,m);return m;
   };
   const bytes=Uint8Array.from(atob(M12_GLB),c=>c.charCodeAt(0));
   const master=parseKenneyGLB(bytes.buffer,material);master.name='M-12 / LYLU reference shotgun';
-  Object.assign(master.userData,{frame:M12_FRAME,muzzle:[...M12_FRAME.muzzle],integratedEmitter:true,authored:true,designRevision:'3.53'});
+  Object.assign(master.userData,{frame:M12_FRAME,muzzle:[...M12_FRAME.muzzle],integratedEmitter:true,authored:true,designRevision:'3.90'});
+  const moving=master.getObjectByName('M12 pump');
+  // Merge each trim batch once in the appropriate rigid frame; no added
+  // draw calls and nothing attached to a simulated or animated anchor.
+  function finishCarrier(carrier, style) {
+   if(!carrier||!addAtelierPanel(master,carrier,{style}))return;
+   const panel=carrier.getObjectByName('Atelier / panneau usiné'),byKind=new Map();
+   carrier.traverse(o=>{
+    if(!o.isMesh||o.parent===panel||(carrier===master&&moving?.getObjectById(o.id)))return;
+    if(!byKind.has(o.material?.name))byKind.set(o.material?.name,o);
+   });
+   master.updateMatrixWorld(true);
+   const additions=new Map();
+   for(const o of panel.children){
+    if(!o.isMesh)continue;
+    const dark=o.material.color.getHex()===0x252f40;
+    const target=byKind.get(dark?'PW_M12_detail':'PW_M12_paint');
+    if(!target)continue;
+    const x=new T.Matrix4().copy(target.matrixWorld).invert().multiply(o.matrixWorld);
+    if(!additions.has(target))additions.set(target,[]);
+    additions.get(target).push(bake(o.geometry,x));
+   }
+   for(const [target,parts] of additions){
+    const old=target.geometry,base=bake(old);
+    target.geometry=merge([base,...parts]);
+    base.dispose();for(const p of parts)p.dispose();old.dispose();
+   }
+   for(const o of panel.children)if(o.isMesh)o.geometry.dispose();
+   panel.removeFromParent();
+  }
+  finishCarrier(moving,'pump');
+  finishCarrier(master,'receiver');
   cache.set(key,master);
  }
  const model=cache.get(key).clone(true),pump=model.getObjectByName('M12 pump'),shells=new T.Group();

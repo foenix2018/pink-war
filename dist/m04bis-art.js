@@ -3,7 +3,7 @@ import {directionToSun,mountDaylightBays,planNorthlights} from './campaign-apert
 import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
 import {buildStationFabric, suspendedSurveyDrone} from './m04-station-fabric.js?v=hangar-relais-1';
 import {Assembly,bevelBox,limb,loft,matrix} from './geo.js';
-import {AREAS,DOORS,FLOORS,OBJECTIVE_STATIONS,SEQUENCES,areaAt} from './m04bis-layout.js?v=janus-station-2';
+import {AREAS,DOORS,FLOORS,OBJECTIVE_STATIONS,SEQUENCES,areaAt,ANNULAR_HEAD} from './m04bis-layout.js?v=janus-head-v63';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {m04HangarRoofPlan,m04HangarLantern} from './m04-hangar-roof.js';
@@ -382,8 +382,8 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const X of [-.93,.93])A(M.yellow,X,.39,d*.351,.077,.016,.165);
  }
 
- function columnMachines(x,y,z,w,d,h,west=false,east=false){
-  if(!west&&!east){
+ function columnMachines(x,y,z,w,d,h,west=false,east=false,gantry=false){
+  if(!west&&!east&&!gantry){
   b(M.black,x,y+.085,z,w,.17,d);
   b(M.rust,x,y+.25,z,w*.91,.22,d*.91);
   b(M.steel,x,y+.385,z,w*.84,.074,d*.84);
@@ -398,6 +398,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   }
   if(west){westStabilizerShell(x,y,z,w,d,h);return;}
   if(east){eastStabilizerShell(x,y,z,w,d,h);return;}
+  if(gantry){gantryStabilizerShell(x,y,z,w,d,h);return;}
   for(const u of [-.43,.43])for(const v of [-.43,.43]){
    const X=x+u*w,Z=z+v*d;
    b(M.iron,X,y+h*.515,Z,.16,h*.91,.17);b(M.steel,X,y+.32,Z,.32,.115,.30);
@@ -417,6 +418,96 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   }
   for(const k of [-.37,.37])poly(M.red,[[x+k*w,y+.28,z-d*.40],[x+k*w,y+.51,z-d*.43],[x+k*w,y+1.33,z-d*.43],[x+k*w*.52,y+1.63,z-d*.32]],.069);
  }
+ // Portique high-level service deck: keep the authored 6 m traversable plane.
+ const gantryDeckSteel=crownTread.clone();gantryDeckSteel.color.setHex(0x75818c);gantryDeckSteel.roughness=.63;
+ function gantryTread(f){
+  const Y=f.height,W=f.x2-f.x1,Z=(f.z1+f.z2)*.5,D=f.z2-f.z1,X=(f.x1+f.x2)*.5;
+  // G62 01 · Separate folded steel walk plates and staggered longitudinal seams.
+  b(M.black,X,Y-.122,Z,W,.178,D);
+  for(const [j,zlo,zhi] of [[0,f.z1,-92.104],[1,-92.104,-89.147],[2,-89.147,f.z2]]){
+   for(let a=f.x1,i=0;a<f.x2-.025;i++){
+    const c=Math.min(f.x2,a+(i===0?2.45+j*.72:3.72+(i%3)*.36));
+    b(i%4===2?crownTread:gantryDeckSteel,(a+c)*.5,Y-.022,(zlo+zhi)*.5,c-a-.018,.044,zhi-zlo-.021);
+    a=c;
+   }
+  }
+  // G62 03 · Metal guards with real lower mounting feet outside the route.
+  rail(f.x1,-95,f.x2,-95,Y,1.05,M.iron);rail(f.x1,-86,f.x2,-86,Y,1.05,M.iron);
+  for(const zz of [f.z1+.09,f.z2-.09])for(let x=f.x1+.35;x<f.x2;x+=2.21){
+   b(M.rust,x,Y+.016,zz,.21,.03,.175);
+   b(M.steel,x-.067,Y+.033,zz,.042,.024,.044);
+   b(M.steel,x+.067,Y+.033,zz,.042,.024,.044);
+  }
+  // G62 04 · Folded fascia, seam plates and braced visible perimeter beam.
+  for(const zz of [f.z1+.063,f.z2-.063]){
+   for(let i=0;i<8;i++){
+    const L=W/8,x=f.x1+L*(i+.5);
+    b(M.iron,x,Y-.311,zz,L-.044,.211,.119);
+    b(M.rust,x,Y-.254,zz,L-.127,.073,.127);
+    b(thresholdSteel,x-L*.455,Y-.307,zz,.169,.181,.14);
+   }
+   for(const x of [-18,-6,6,18]){
+    b(M.rust,x,Y-.383,zz,.52,.148,.269);
+    pipe(M.steel,[x-.31,Y-.434,zz],[x,Y-.612,zz],.051);
+    pipe(M.steel,[x+.31,Y-.434,zz],[x,Y-.612,zz],.051);
+   }
+  }
+ }
+ // G62 02 · The ramp retains its exact slope and gets the same textured grey grip.
+ const gantryRampTread=crownTread.clone();
+ gantryRampTread.roughness=.60;
+ gantryRampTread.roughnessMap=catwalkFloor.roughnessMap;
+ function gantryStabilizerShell(x,y,z,w,d,h){
+  const A=(mat,X,Y,Z,W,H,D,r=0)=>b(mat,x+X,y+Y,z+Z,W,H,D,r);
+  const P=(mat,a,c,r)=>pipe(mat,[x+a[0],y+a[1],z+a[2]],[x+c[0],y+c[1],z+c[2]],r);
+  // G62 05 · Isolated steel mounting bed and low rubber anti-vibration seats.
+  A(M.iron,0,.112,-.232,w,.222,d-.464);
+  A(M.rust,0,.255,-.234,w*.906,.071,d*.75);
+  A(M.rubber,0,.323,0,1.58,.073,1.49);
+  A(thresholdSteel,0,.388,0,1.41,.066,1.40);
+  // G62 06 · Folded top ring and separately bolted access cover.
+  for(const s of [-1,1]){
+   A(M.rust,s*1.14,h-.169,0,.265,.162,2.553);
+   A(M.iron,0,h-.178,s*1.14,2.11,.153,.245);
+  }
+  A(M.iron,0,h-.109,-.542,1.475,.102,1.062);
+  A(firewallSteel,0,h-.05,-.542,1.369,.063,.982);
+  for(const X of [-.54,.54])for(const Z of [-.91,-.17])A(M.steel,X,h-.012,Z,.092,.019,.09);
+  // G62 07 · Braced corner channels with separate plates and bolted feet.
+  for(const s of [-1,1])for(const v of [-1,1]){
+   const X=s*1.14,Z=v*1.14;
+   A(M.rust,X,.154,Z,.392,.113,.356);
+   A(M.iron,X,1.89,Z,.172,3.396,.192);
+   A(M.steel,X+s*.054,1.89,Z,.055,3.385,.212);
+   for(const q of [-1,1])A(M.steel,X+s*q*.102,.222,Z-v*.081,.064,.029,.064);
+   P(M.steel,[X,2.56,Z],[s*.695,3.522,Z],.049);
+   P(M.iron,[X,.336,Z],[s*.745,.879,Z],.043);
+  }
+  // G62 08 · Narrow rear exchanger and its independently readable fins.
+  A(M.black,0,1.615,-1.093,1.82,1.85,.269);
+  for(const Y of [.688,2.535])A(M.rust,0,Y,-1.125,1.89,.145,.284);
+  for(const X of [-.896,.896])A(M.rust,X,1.61,-1.123,.130,1.76,.259);
+  for(let i=0;i<10;i++)A(i%3===0?M.steel:M.iron,0,.881+i*.169,-1.263,1.676,.073,.093);
+  // G62 09 · Paired feed and return routed to glands and restrained by clips.
+  for(const [Z,mat] of [[-.595,M.red],[-.273,M.black]]){
+   P(mat,[-1.135,.425,Z],[-1.135,2.415,Z],.055);
+   P(mat,[-1.135,2.415,Z],[-.943,2.735,Z],.055);
+   P(mat,[-.943,2.735,Z],[-.364,2.735,Z-.34],.055);
+   P(mat,[-.364,2.735,Z-.34],[-.364,2.47,-1.02],.055);
+   for(const Y of [.49,1.18,2.08])P(M.steel,[-1.135,Y,Z],[-1.135,Y+.08,Z],.087);
+   A(M.iron,-1.12,1.22,-.417,.153,.135,.658);
+  }
+  // G62 10 · Inspection face, recessed indicator and access-side working light.
+  A(M.black,-.774,1.132,1.08,.58,.86,.222);
+  A(firewallSteel,-.774,1.128,1.206,.518,.786,.083);
+  A(M.steel,-.606,1.147,1.246,.067,.211,.020);
+  A(M.black,-.788,1.429,1.246,.316,.106,.019);
+  A(M.cyan,-.789,1.431,1.261,.234,.053,.021);
+  A(M.iron,-.787,2.243,1.126,.65,.165,.29);
+  A(M.white,-.793,2.209,1.281,.453,.061,.027);
+  lights.push({x:x-.793,y:y+2.10,z:z+1.50,color:0xe5edfa,intensity:23,distance:7,accent:true});
+ }
+
  function puddle(x,z,w,d){
   if(!reserveM04WetPatch(wetPatches,x,z,w,d))return;
   const g=new T.CircleGeometry(1,17);g.rotateX(-Math.PI/2);
@@ -451,10 +542,10 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   sectionOverride=null;
   for(const f of FLOORS){
    const x=(f.x1+f.x2)/2,z=(f.z1+f.z2)/2,w=f.x2-f.x1,d=f.z2-f.z1;
-   if(!f.ramp){b(f.id==='portique'?catwalkFloor:M.rust,x,f.height-.105,z,w,.21,d);if(f.id==='portique'){rail(-20,-95,20,-95,6);rail(-20,-86,20,-86,6);}continue;}
+   if(!f.ramp){if(f.id==='portique')gantryTread(f);else b(M.rust,x,f.height-.105,z,w,.21,d);continue;}
    const l=f.ramp==='x'?w:d,dh=f.to-f.from,len=Math.hypot(l,dh),angle=Math.atan2(dh,l),y=(f.to+f.from)/2;
    const g=bevelBox(f.ramp==='x'?len:w,.19,f.ramp==='x'?d:len,.015,1),rotation=f.ramp==='x'?[0,0,angle]:[-angle,0,0];
-   at(x,z).add(g,M.rust,matrix([x,y-.10,z],rotation));g.dispose();
+   at(x,z).add(g,f.id==='rampe-portique'?gantryRampTread:M.rust,matrix([x,y-.10,z],rotation));g.dispose();
    for(const side of [-1,1]){
     const a=f.ramp==='x'?[f.x1,f.from+1,z+d*.48*side]:[x+w*.48*side,f.from+1,f.z1],c=f.ramp==='x'?[f.x2,f.to+1,z+d*.48*side]:[x+w*.48*side,f.to+1,f.z2];
     pipe(M.yellow,a,c,.052);
@@ -468,6 +559,95 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  }
  // Ring side walls: all relief is recessed into the original 0.40 m wall,
  // so the pre-existing collision still meets its deepest and tallest edges.
+ // Inner face of the maintenance firewall. Wall depth is measured from the
+ // ring-facing edge; every opaque part stays inside the authored solid.
+ const firewallConcrete=masonry.clone();firewallConcrete.color.setHex(0x9ca5ae);
+ firewallConcrete.roughness=.91;firewallConcrete.normalScale.set(.66,.66);
+ const firewallPatch=ringFloor.clone();firewallPatch.color.setHex(0xadb2b8);firewallPatch.normalScale.set(.42,.42);
+ const firewallSteel=M.rust.clone();firewallSteel.color.setHex(0x929ca6);
+ firewallSteel.roughness=.76;firewallSteel.normalScale.set(.41,.41);
+ function firewallFace(o){
+  const {x,z,y,hx,hz,height:H}=o,S=Math.sign(x),span=2*hx;
+  const X=u=>x-S*hx+S*u,F=z-hz;
+  const A=(mat,u,Y,D,W,U,T)=>b(mat,X(u),y+Y,F+D,W,U,T);
+  const P=(mat,a,c,r)=>pipe(mat,[X(a[0]),y+a[1],F+a[2]],[X(c[0]),y+c[1],F+c[2]],r);
+  // FIREWALL 01 · Cast bearing wall, with a continuous opposite face.
+  A(firewallConcrete,hx,H*.5,.294,span,H,.210);
+  // FIREWALL 02 · Stagger the real horizontal lifts and keep every shadow seam.
+  for(const [Y,U,stops] of [
+   [1.71,3.38,[0,3.2,9.4,16.9,22.9,30.2,37.3,45.1,51.7,58]],
+   [5.15,3.45,[0,5.75,12.9,20.2,27.8,34.4,41.8,48.6,54.1,58]],
+   [8.44,3.05,[0,2.7,9.6,15.8,23.1,29.3,36.1,43.9,51.6,58]]
+  ])for(let i=1;i<stops.length;i++){
+   const L=stops[i]-stops[i-1],u=(stops[i]+stops[i-1])*.5;
+   A((i+Math.floor(Y)+(S>0?1:0))%5===0?firewallPatch:firewallConcrete,u,Y,.138,L-.045,U,.135);
+  }
+  // FIREWALL 03 · Layered impact sheets, graphite backing and scrape strip.
+  for(const [u,w] of [[2.24,2.96],[6.17,3.97],[11.19,4.78],[18.44,5.05],[25.11,4.18],[31.75,5.33],[39.22,5.85],[47.17,5.51],[54.11,4.37]]){
+   A(M.black,u,.52,.064,w,.805,.11);
+   A(firewallSteel,u,.522,.031,w-.102,.681,.059);
+   A(thresholdSteel,u,.248,.019,w-.195,.077,.034);
+   for(const a of [-1,1])A(M.steel,u+a*(w*.5-.155),.732,.012,.049,.043,.023);
+  }
+  // FIREWALL 04 · Load pilasters with dark seats, sleeves and anchor tabs.
+  for(const u of [3.77,10.12,17.42,24.31,31.28,38.57,45.18,52.95,57.64]){
+   A(M.black,u,4.91,.068,.258,9.74,.130);
+   A(firewallSteel,u,4.94,.035,.149,9.56,.065);
+   for(const Y of [1.04,3.46,6.94,9.38]){
+    A(M.iron,u,Y,.025,.365,.132,.047);
+    for(const a of [-1,1])A(M.steel,u+a*.143,Y,.010,.038,.038,.016);
+   }
+  }
+  // FIREWALL 05 · Recessed extraction boxes, deep mesh and directional louvers.
+  for(const u of S>0?[6.15,20.65,33.94,49.12]:[7.93,19.92,36.14,50.77]){
+   A(M.black,u,5.44,.058,3.12,1.56,.112);
+   A(firewallSteel,u,6.207,.034,3.19,.112,.060);
+   A(firewallSteel,u,4.68,.034,3.19,.112,.060);
+   for(const v of [-1.52,1.52])A(M.iron,u+v,5.44,.024,.152,1.49,.044);
+   for(let j=0;j<7;j++)A(j%3===0?firewallSteel:M.iron,u,4.88+j*.171,.022,2.933,.079,.041);
+  }
+  // FIREWALL 06 · Separate steel raceways, split lengths and saddle brackets.
+  for(const [lo,hi,Y] of [[.85,15.76,3.67],[15.81,31.53,3.67],[31.58,57.85,3.67],[3.77,22.2,7.88],[22.24,44.86,7.88],[44.91,57.87,7.88]]){
+   const u=(lo+hi)*.5,L=hi-lo;
+   A(M.black,u,Y,.052,L,.211,.085);
+   A(firewallSteel,u,Y+.032,.025,L-.019,.095,.044);
+   for(let q=lo+.44;q<hi-.2;q+=2.05)A(M.iron,q,Y,.023,.082,.242,.043);
+  }
+  // FIREWALL 07 · Different drops on each wall lead to hinged panels.
+  for(const u of S>0?[4.64,14.95,27.2,40.31,54.76]:[3.08,13.2,28.96,41.43,55.69]){
+   A(M.black,u,2.08,.063,1.10,1.09,.106);
+   A(firewallSteel,u,2.08,.027,.938,.943,.046);
+   for(const Y of [1.77,2.38])A(M.steel,u-.471,Y,.019,.082,.090,.037);
+   A(M.steel,u+.301,2.19,.01,.063,.193,.018);
+   for(const v of [-.118,.118]){
+    P(v<0?M.red:M.black,[u+v,3.57,.052],[u+v,2.62,.052],.037);
+    A(M.steel,u+v,2.65,.052,.09,.09,.080);
+   }
+  }
+  // FIREWALL 08 · Door-side mounted services stay completely off the aperture.
+  A(M.iron,.375,2.48,.065,.745,4.79,.124);
+  A(firewallSteel,.396,2.46,.029,.617,4.62,.055);
+  for(const [Y,W] of [[.56,.613],[2.28,.615],[4.32,.529]]){
+   A(M.black,.395,Y,.015,W,.24,.028);
+   for(const a of [-1,1])A(M.steel,.395+a*.207,Y,.01,.05,.058,.017);
+  }
+  A(M.amber,.397,3.27,.010,.081,.217,.015);
+  // FIREWALL 09 · Wall washers light real objects with smaller cones near the portal.
+  for(const [u,level] of [[1.14,4.42],[6.53,4.16],[13.46,4.16],[23.58,4.16],[35.95,4.16],[47.52,4.16],[55.61,4.16]]){
+   A(M.black,u,level,.052,1.12,.24,.102);
+   A(M.steel,u,level+.039,.030,1.129,.105,.055);
+   A(u<2?M.amber:M.white,u,level-.058,.012,.882,.042,.024);
+   lights.push({x:X(u),y:y+level-.22,z:F-.44,color:u<2?0xffddaa:0xe6edf7,intensity:u<2?55:48,distance:11,accent:true});
+  }
+  // FIREWALL 10 · Shadow line at the roof connection and steel cap plates.
+  A(M.black,hx,H-.243,.096,span,.177,.167);
+  for(let i=0;i<8;i++){
+   const L=span/8,u=L*(i+.5);
+   A(firewallSteel,u,H-.097,.181,L-.054,.173,.348);
+   for(const a of [-1,1])A(M.steel,u+a*(L*.5-.153),H-.11,.016,.076,.044,.027);
+  }
+ }
+
  const ringWallConcrete=masonry.clone();ringWallConcrete.color.setHex(0x8e9ba8);
  const ringWallRepair=ringFloor.clone();ringWallRepair.color.setHex(0xa6a6a4);
  function ringSidewall(o){
@@ -552,7 +732,86 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   }
  }
 
+ // The loaded rear wall continues outside these central technical bays.
+ function porticoRearWall(o){
+  const {z,hz,height:H}=o,lo=-29,hi=32,W=hi-lo,F=z+hz;
+  const A=(mat,X,Y,D,w,h,d)=>b(mat,X,Y,F-D,w,h,d);
+  const P=(mat,a,c,r)=>pipe(mat,[a[0],a[1],F-a[2]],[c[0],c[1],F-c[2]],r);
+  // R64 01 · Continuous concrete backing with the original flanks and footprint.
+  wall({...o,kind:'wall',x:(-60+lo)*.5,hx:(lo+60)*.5});
+  wall({...o,kind:'wall',x:(hi+60)*.5,hx:(60-hi)*.5});
+  A(firewallConcrete,(lo+hi)*.5,H*.5,.34,W,H,.235);
+  // R64 02 · Offset cast panels, deep seams, and localized resurfacing.
+  for(const [Y,h,cuts] of [
+   [2.83,5.61,[-29,-22.1,-15.9,-8.5,-1.2,6.3,14.4,22.0,28.4,32]],
+   [7.54,3.72,[-29,-25,-18.45,-11.2,-4.58,2.38,11.38,17.90,25.15,32]],
+   [11.26,3.68,[-29,-20.3,-13.8,-6.7,.6,8.35,15.77,22.80,29.3,32]]
+  ])for(let i=1;i<cuts.length;i++){
+   const L=cuts[i]-cuts[i-1],X=(cuts[i]+cuts[i-1])*.5;
+   A((i+Math.floor(Y))%4===0?firewallPatch:firewallConcrete,X,Y,.178,L-.051,h,.152);
+  }
+  // R64 03 · Patinated steel kick plates at the actual deck height.
+  for(const [X,L] of [[-17.1,5.28],[-10.99,4.90],[-5.58,4.62],[.06,5.32],[6.38,5.42],[12.35,4.76],[17.71,4.10]]){
+   A(M.black,X,6.502,.092,L,.81,.106);
+   A(firewallSteel,X,6.50,.048,L-.12,.669,.081);
+   A(thresholdSteel,X,6.257,.020,L-.199,.070,.034);
+   for(const a of [-1,1])A(M.steel,X+a*(L*.5-.138),6.69,.010,.054,.057,.018);
+  }
+  // R64 04 · Structural channels, load plates and scale-visible bolt heads.
+  for(const X of [-27.42,-20.55,-13.44,-6.47,1.08,9.86,16.76,23.58,30.29]){
+   A(M.iron,X,6.63,.085,.276,13.11,.156);
+   A(firewallSteel,X,6.69,.038,.157,12.79,.070);
+   for(const Y of [.58,3.21,6.15,9.88,12.47]){
+    A(M.iron,X,Y,.034,.365,.161,.059);
+    for(const a of [-.135,.135])A(M.steel,X+a,Y,.011,.050,.044,.020);
+   }
+  }
+  // R64 05 · Separate air-return sets, each with a bolted face and recessed fins.
+  for(const [X,Y,L] of [[-23.9,8.46,2.62],[-16.1,8.52,2.95],[-9.65,8.81,2.18],[-2.65,8.35,2.55],[4.02,10.26,2.24],[13.46,8.64,2.67],[20.71,9.24,2.46],[27.83,8.21,2.38]]){
+   A(M.black,X,Y,.069,L,1.15,.117);
+   for(const t of [-1,1])A(firewallSteel,X,Y+t*.568,.046,L+.14,.108,.073);
+   for(const t of [-1,1])A(M.iron,X+t*(L*.5-.016),Y,.031,.086,1.11,.052);
+   for(let j=0;j<6;j++)A(j%3===0?firewallSteel:M.iron,X,Y-.335+j*.141,.024,L-.19,.071,.036);
+  }
+  // R64 06 · A bolted cable tray with staggered breaks and local cable drops.
+  for(const [a,b,Y] of [[-28.30,-12.01,9.42],[-11.97,7.85,9.42],[7.89,20.78,9.42],[20.83,31.25,9.42],[-18.05,-5.90,11.27],[-5.85,8.75,11.27],[8.79,18.42,11.27]]){
+   const X=(a+b)*.5,L=b-a;
+   A(M.black,X,Y,.075,L,.211,.125);
+   A(firewallSteel,X,Y+.034,.028,L-.017,.092,.049);
+   for(let q=a+.42;q<b-.17;q+=1.88)A(M.iron,q,Y,.023,.079,.226,.041);
+  }
+  // R64 07 · Mooring clips anchor the conduit to real load and switch boxes.
+  for(const [X,Y] of [[-18.2,7.554],[-11.50,7.24],[-4.67,7.51],[3.25,7.25],[11.28,7.36],[18.94,7.48],[26.73,7.13]]){
+   A(M.black,X,Y,.078,.81,.67,.126);
+   A(firewallSteel,X,Y,.034,.711,.556,.058);
+   A(M.steel,X+.205,Y,.012,.054,.173,.021);
+   for(const v of [-.092,.092]){
+    P(v<0?M.red:M.black,[X+v,9.38,.054],[X+v,Y+.31,.054],.035);
+    A(M.steel,X+v,Y+.333,.051,.089,.073,.080);
+   }
+  }
+  // R64 08 · Lower wall access panels, inset with stiffening ribs and pulls.
+  for(const [X,W] of [[-24.76,2.66],[-13.4,2.71],[-2.42,2.93],[9.61,2.76],[20.52,2.67],[27.93,2.40]]){
+   A(M.black,X,2.25,.076,W,2.64,.123);
+   for(const v of [-1,1]){
+    A(firewallSteel,X+v*W*.236,2.25,.037,W*.454,2.45,.064);
+    A(M.steel,X+v*.148,2.35,.012,.077,.212,.021);
+   }
+   for(const Y of [1.19,3.31])A(M.iron,X,Y,.016,W-.116,.077,.031);
+  }
+  // R64 09 · Neutral wall washers only cover occupied deck bays and the ramp entry.
+  for(const [X,Y] of [[-16.2,8.00],[-8.23,7.92],[-1.85,7.93],[6.72,7.75],[14.78,7.92],[21.15,7.23],[26.88,5.28],[30.4,3.10]]){
+   A(M.black,X,Y,.049,1.10,.179,.093);
+   A(M.white,X,Y-.039,.012,.89,.040,.023);
+   lights.push({x:X,y:Y-.12,z:F+.37,color:0xe9eff5,intensity:31,distance:11,accent:true});
+  }
+  // R64 10 · A discrete plaque is seated on this clean mounting bay (atlas in station fabric).
+  A(M.iron,7.3,8.38,.035,1.93,.735,.068);
+  for(const X of [6.377,8.223])for(const Y of [8.07,8.69])A(M.steel,X,Y,.013,.052,.054,.024);
+ }
+
  function wall(o){
+  if(o.look==='janus'&&o.z===-42&&Math.abs(o.x)===31&&o.hx===29){firewallFace(o);return;}
   if(o.look==='janus'&&Math.abs(o.x)===60&&o.z===-69&&o.hz===27){ringSidewall(o);return;}
   const {x,z,hx,hz,y,height:H}=o,alongX=hx>hz,span=(alongX?hx:hz)*2;
   if(z===62&&o.look==='janus')b(boardCast,x,y+H*.5,z,hx*2,H,hz*2);
@@ -633,7 +892,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  function detail(o){
   const {kind,x,z,hx,hz,height:h}=o,y=o.y||0,w=hx*2,d=hz*2;
   switch(kind){
-   case 'dalle':case 'rampe solide':case 'door':case 'versant JANUS':case 'verrière JANUS':return;
+   case 'annular-head-skin':case 'annular-head-cap':case 'dalle':case 'rampe solide':case 'door':case 'versant JANUS':case 'verrière JANUS':return;
    case 'hangar-fascia':
     sectionOverride='hangar';b(M.rust,x,y+h*.5,z,d,h,w,Math.PI/2);b(M.steel,x-w*.45,y+.085,z,.12,.17,d);sectionOverride=null;return;
    case 'drone-service-bench':
@@ -706,7 +965,8 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     b(M.yellow,x,1.51,z+d*.559,.195,.16,.022);return;
    }
    case 'toiture':if(areaAt(x,z)!=='hangar')b(M.roof,x,y+h*.5,z,w,h,d);return;
-   case 'wall':case 'rear-wall':wall(o);return;
+   case 'rear-wall':if(o.z===-95.7&&o.hx===60){sectionOverride='portique';porticoRearWall(o);sectionOverride=null;return;}wall(o);return;
+   case 'wall':wall(o);return;
    case 'train':train(o);return;
    case 'rail':if((z>28||x< -5||z<-84)&&z<-84)return;rail(x-(w>d?hx:0),z-(w>d?0:hz),x+(w>d?hx:0),z+(w>d?0:hz),y,h);return;
    case 'edge-rail':return;
@@ -933,7 +1193,8 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
     for(const k of [-.40,.40])poly(M.red,[[x+k*w,1.0,z+d*.51],[x+k*w,h*.63,z+d*.51],[x+k*w,h*.70,z+d*.39]],.11);
     light(x,5.34,z+d*.52,0xffc18c,153,23);return;
    case 'reactor':reactor(x,z,w);return;
-   case 'stabilizer':case 'gantry stabilizer':
+   case 'gantry stabilizer':columnMachines(x,y,z,w,d,h,false,false,true);return;
+   case 'stabilizer':
     if(kind==='stabilizer'&&x===30&&z===-60){columnMachines(x,y,z,w,d,h,false,true);return;}
     columnMachines(x,y,z,w,d,h,kind==='stabilizer'&&x===-30&&z===-60);return;
    case 'archive-seat':sectionOverride='archive';archiveSeat(x,z);sectionOverride=null;return;
@@ -2386,8 +2647,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    pipe(M.steel,[x,9.88,-91.03],[x,10.56,-87.61],.070);
   }
   grat(0,6.015,-87.1,39.76,.38,'x');
-  for(let x=-18;x<20;x+=2.2)b(M.black,x,6.005,-90.5,.018,.009,8.52);
-  b(M.black,0,6.005,-90.61,39.77,.009,.025);
+
   for(const x of [-13,-7,7,13]){
    line(x,-90.78,.089,6.63,M.ivory,6.016);
    // Tie-down lugs and cables are kept tight to the rails.
@@ -2579,6 +2839,65 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   light(-.7,2.47,-76.9,0xffc18c,12,6);for(const x of [-3.7,-3.45,-3.17])poly(M.red,[[x,.17,-79.2],[x,2.3,-79.2],[x,2.55,-78.92],[x,2.55,-76.8]],.044);
   sectionOverride=null;
  }
+ // Janus annular gate, above the retracted leaf. The two skins match
+ // their real collision envelopes and leave the lift pocket in between.
+ function annularGateHead(){
+  const {z,halfw,sill,cap,top,skinCentre,skinHalf,capHalf}=ANNULAR_HEAD;
+  const depth=2*skinHalf;
+  // H63 01 · The two bearing cheeks enclose the sliding-leaf pocket.
+  for(const s of [-1,1])b(firewallSteel,0,(sill+cap)*.5,z+s*skinCentre,halfw*2,cap-sill,depth);
+  // H63 02 · A bonded concrete head ties the two tall wall spans together.
+  b(firewallConcrete,0,(cap+top)*.5,z,halfw*2,top-cap,capHalf*2);
+  for(const s of [-1,1])b(firewallPatch,0,8.52,z+s*(capHalf-.015),3.94,1.98,.034);
+  for(const s of [-1,1]){
+   const F=z+s*(skinCentre+skinHalf);
+   const A=(mat,X,Y,W,H,D,r=0)=>b(mat,X,Y,F+s*.025,W,H,D,r);
+   // H63 03 · An exposed folded lower lintel sits on the existing door head.
+   A(M.iron,0,sill+.122,4.14,.239,.142);
+   A(thresholdSteel,0,sill+.232,3.98,.059,.089);
+   // H63 04 · End plates spread the load into the existing wall pilasters.
+   for(const X of [-2.021,2.021]){
+    A(M.iron,X,6.037,.294,2.84,.113);
+    A(firewallSteel,X,6.08,.177,2.70,.117);
+    for(const Y of [4.96,5.79,6.50,7.19])
+     b(M.steel,X,Y,F+s*.091,.058,.058,.023);
+   }
+   // H63 05 · Removable gear-access leaves have real hinges and handles.
+   for(const X of [-.90,.90]){
+    A(M.black,X,5.785,1.615,1.36,.097);
+    b(firewallSteel,X,5.786,F+s*.071,1.498,1.214,.041);
+    for(const Y of [5.36,6.23])b(M.steel,X-.618,Y,F+s*.089,.095,.089,.035);
+    b(M.steel,X+.504,5.762,F+s*.104,.074,.285,.054);
+   }
+   // H63 06 · Pressure equalization through recessed, visibly angled fins.
+   A(M.black,0,6.871,3.10,.571,.096);
+   for(const Y of [6.591,7.152])b(M.iron,0,Y,F+s*.068,3.11,.072,.054);
+   for(let j=0;j<4;j++)b(M.iron,0,6.694+j*.103,F+s*.066,2.982,.048,.045);
+   // H63 07 · Independent cable ends terminate at small junction boxes.
+   for(const X of [-1.76,1.76]){
+    b(M.black,X,5.211,F+s*.114,.235,.355,.091);
+    b(M.rust,X,5.197,F+s*.168,.178,.276,.028);
+    pipe(M.black,[X,5.38,F+s*.112],[X,6.63,F+s*.112],.038);
+    for(const Y of [5.49,6.54])b(M.steel,X,Y,F+s*.116,.11,.08,.102);
+   }
+   // H63 08 · Narrow warm-white fixture and a physical glare guard.
+   A(M.iron,0,4.69,1.85,.185,.179);
+   b(M.amber,0,4.663,F+s*.128,1.60,.044,.035);
+   b(M.steel,0,4.775,F+s*.132,1.78,.057,.105);
+   lights.push({x:0,y:4.54,z:F+s*.26,color:0xffe6be,intensity:25,distance:7,accent:true});
+   // H63 09 · Attachments fix the two upper face plates into the cast cap.
+   for(const X of [-1.57,-.52,.52,1.57]){
+    b(M.iron,X,7.65,z+s*(capHalf+.013),.151,.222,.082);
+    b(M.steel,X,7.67,z+s*(capHalf+.063),.053,.066,.027);
+   }
+  }
+  // H63 10 · Segmented roof flashing aligns with the neighbouring wall caps.
+  for(const X of [-1.40,0,1.40]){
+   b(M.iron,X,top-.10,z,1.383,.168,capHalf*2+.042);
+   b(firewallSteel,X,top-.043,z,1.345,.077,capHalf*2+.081);
+  }
+ }
+
  function makeDoor(d){
   const {centre:x,fixed:z,width:w,height:h}=d,a=new Assembly(),g=new T.Group();g.position.set(x,0,z);root.add(g);g.name='JANUS / vantail '+d.id;
   b(M.rust,0,h*.52,0,w,h,.25,0,a);
@@ -2630,6 +2949,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    cabinet(x,y,z,.52,1.43,.46,{paint:M.iron,button:s.id,sides:1,yaw:0});
   }
   for(const d of DOORS)makeDoor(d);
+  sectionOverride='anneau';annularGateHead();sectionOverride=null;
   for(const {a,group} of [...regions.values(),...racksByHall.values(),{a:hangarRacks,group:hangarRackGroup}]){
    pieces+=a.items.length;
    for(const mesh of a.build(group)){triangles+=((mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3);}

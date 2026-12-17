@@ -1,0 +1,5 @@
+# Niveau 1 · Accueil de l’annexe (V78)
+
+Dix retouches sur la zone du guichet : reprises en PVC gris, socle inox, bandes antichocs, raidisseurs vissés, profilés et jonction du comptoir, goulotte, passe-câble, bac à fiches, lisses de rayonnage et petites étiquettes de stock. Rien ne se substitue au registre de garde. Les meubles et la zone d’interaction restent en place, le passage central conserve son dégagement. Les ajouts n’utilisent ni nouvelle image ni lumière et se regroupent dans trois lots.
+
+Les quatre matériaux des écrans d’annexe ne reçoivent plus une affectation de luminosité à chaque image. La mise à jour est conditionnée au changement réel d’alimentation. Test sur 600 appels à état fixe : 4 affectations à l’initialisation, puis zéro, au lieu de 2 400 affectations. Le changement de mission remet à jour une seule fois les quatre écrans. Les nouvelles géométries utilisent 108 920 octets de buffers en profil Performance contre 173 712 en tableaux non indexés pour les mêmes triangles. Ce ne sont pas des mesures de FPS. Correctif local, aucun déploiement.

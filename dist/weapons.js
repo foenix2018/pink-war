@@ -9,6 +9,7 @@ import { Assembly, bevelBox, profile, turned, matrix } from './geo.js';
 import { createGlove } from './hands.js';
 import { createEnergyBlade } from './energy-blade.js';
 import { installKenneyBlasters } from './kenney-blasters.js';
+import {attachNovaAmmo} from './nova-ammo-display.js';
 import {createM12Shotgun,M12_FRAME,M12_HOLD} from './m12-shotgun.js';
 import {dualRecoilPose} from './weapon-feel.js';
 import {createAresX9} from './ares-x9.js';
@@ -146,14 +147,25 @@ export function weaponOptic(spec){
   });
   return accessoryOptics.get(key);
 }
-// NOVA's compact reflex sight, mounted on its flat receiver top (y ≈ .086 from z +.04 to -.16).
+// A compact reflex window for NOVA's authored skin. The open bezel and
+// optical axis share the stock game optic; the aperture is not painted shut.
 export function createNovaSight(mats){
-  const sight=new T.Group(),c=OPTICS.nova,box=(w,h,d,x,y,z,m)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);sight.add(mesh);return mesh;};
-  sight.name='NOVA reflex sight';
-  box(.040,.011,.074,0,.0915,c.z+.004,mats.dark);
-  for(const s of [-1,1]){box(.006,.050,.030,s*.0255,c.y,c.z,mats.steel);box(.003,.010,.030,s*.0295,.100,c.z,mats.dark);}
-  box(.057,.007,.030,0,c.y+.0285,c.z,mats.steel);
-  const led=box(.0025,.004,.016,.0287,c.y+.012,c.z,new T.MeshBasicMaterial({color:mats.rose.color,toneMapped:false}));led.name='NOVA sight status';
+  const sight=new T.Group(),c=OPTICS.nova,a=new Assembly();
+  sight.name='Stock optic';
+  const loop=(path,points)=>{points.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));path.closePath();};
+  const frame=new T.Shape(),open=new T.Path();
+  loop(frame,[[-.032,-.023],[.032,-.023],[.033,.013],[.022,.032],[-.022,.032],[-.033,.013]]);
+  loop(open,[[-.023,-.0205],[-.024,.012],[-.015,.0225],[.015,.0225],[.024,.012],[.023,-.0205]]);
+  frame.holes.push(open);
+  const bezel=new T.ExtrudeGeometry(frame,{depth:.027,bevelEnabled:true,bevelSize:.0014,bevelThickness:.0014,bevelSegments:1,curveSegments:1});
+  a.add(bezel,mats.dark,matrix([0,c.y,c.z-.0135]));
+  a.add(new T.BoxGeometry(.046,.012,.074),mats.steel,matrix([0,.0915,c.z+.004]));
+  a.add(new T.BoxGeometry(.040,.004,.046),mats.dark,matrix([0,.099,c.z+.005]));
+  for(const s of [-1,1]){
+    a.add(new T.BoxGeometry(.007,.005,.033),mats.steel,matrix([s*.029,c.y-.007,c.z]));
+    a.add(new T.BoxGeometry(.007,.005,.015),mats.dark,matrix([s*.026,.096,c.z+.028]));
+  }
+  a.build(sight);
   return sight;
 }
 const opticGlassGeometry=new T.CircleGeometry(1,32),opticDotGeometry=new T.CircleGeometry(.00075,16);
@@ -177,11 +189,12 @@ function makeNanoReticle(id){
 
 function attachOptic(model,index) {
   const source=OPTICS[WEAPON_FRAME[index].id];if(!source||source.iron)return null;const cfg={...source};
-  const glassMaterial=new T.MeshPhysicalMaterial({color:0x8ec4d5,metalness:.1,roughness:.12,transparent:true,opacity:.07,side:T.DoubleSide,depthWrite:false});
-  const glass=new T.Mesh(opticGlassGeometry,glassMaterial);glass.scale.setScalar(cfg.radius);glass.position.set(0,cfg.y,cfg.z);model.add(glass);
-  const reticle=new T.Group(),material=new T.MeshBasicMaterial({color:0xff655c,toneMapped:false,side:T.DoubleSide});
-  const dot=new T.Mesh(opticDotGeometry,material);reticle.add(dot);
-  if(index===1||index===4)reticle.add(new T.Mesh(opticRingGeometry,material));
+  const glassMaterial=new T.MeshPhysicalMaterial({color:index===4?0x77cfe7:0x8ec4d5,metalness:.1,roughness:.12,transparent:true,opacity:index===4?.17:.07,side:T.DoubleSide,depthWrite:false});
+  const glass=new T.Mesh(opticGlassGeometry,glassMaterial);glass.scale.setScalar(cfg.radius);glass.position.set(0,cfg.y,cfg.z);if(index===4)glass.name='NOVA / vitre reflex';model.add(glass);
+  const reticle=new T.Group(),material=new T.MeshBasicMaterial({color:index===4?0xff8167:0xff655c,toneMapped:false,side:T.DoubleSide});
+  if(index===4)reticle.name='NOVA / point reflex';
+  const dot=new T.Mesh(opticDotGeometry,material);if(index===4)dot.scale.setScalar(1.47);reticle.add(dot);
+  if(index===1)reticle.add(new T.Mesh(opticRingGeometry,material));
   let hairMaterial=null;
   if(index===2){const lines=[];for(const s of [-1,1]){lines.push(s*.0025,0,0,s*.016,0,0,0,s*.0025,0,0,s*.016,0);for(let j=1;j<=3;j++){const p=s*j*.004;lines.push(p,-.001,0,p,.001,0,-.001,p,0,.001,p,0);}}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(lines,3));hairMaterial=new T.LineBasicMaterial({color:0xe6b18b,toneMapped:false});reticle.add(new T.LineSegments(geo,hairMaterial));}
   reticle.visible=false;model.add(reticle);
@@ -363,6 +376,8 @@ function buildEclipse(m){
   a.box(m.dark,[.047,.182,.036],[0,-.013,0],[0,0,0],.011);
   a.box(m.armor,[.054,.064,.043],[0,.099,0],[0,0,-.07],.010);
   a.box(m.steel,[.061,.026,.049],[0,.127,0],[0,0,0],.006);
+  a.box(m.dark,[.049,.030,.041],[0,.117,0],[0,0,0],.007);
+  for(const z of [-.017,.017])a.box(m.rose,[.024,.010,.0035],[0,.126,z],[0,0,0],.001,false);
   a.box(m.steel,[.046,.026,.042],[0,-.099,0],[0,0,0],.006);
   both(s=>{
     a.box(m.armorLight,[.010,.061,.027],[s*.028,.081,0],[0,0,-s*.10],.004);
@@ -570,11 +585,11 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     for(const node of before?.nodes||[])node.removeFromParent();
     const nodes=[];
     let sight=null,cell=null,beam=null;
-    const stockOptic=model.getObjectByName('Stock optic');if(stockOptic)stockOptic.visible=!spec.optic;
+    const stockOptic=model.getObjectByName('Stock optic');if(stockOptic)stockOptic.visible=index===4?!WEAPON_PARTS.optic[spec.optic]?.magnification:!spec.optic;
     if(optic){
       Object.assign(optic.cfg,OPTICS[WEAPON_FRAME[index].id]);
       optic.glass.position.set(0,optic.cfg.y,optic.cfg.z);optic.glass.scale.setScalar(optic.cfg.radius);
-      optic.glassMaterial.opacity=.07;
+      optic.glassMaterial.opacity=index===4?.17:.07;
       for(const node of optic.reticle.children)node.visible=true;
       syncOptic(index);
       if(WEAPON_PARTS.optic[spec.optic]?.magnification){
@@ -688,7 +703,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     const optic=optics[index],stack=new T.Matrix4(),inverse=new T.Matrix4();
     source.updateWorldMatrix(true,true);inverse.copy(source.matrixWorld).invert();
     source.traverse(part=>{
-      if(!part.isMesh||part===optic?.glass||(!inspection&&part.isInstancedMesh))return;
+      if(!part.isMesh||part===optic?.glass&&index!==4||(!inspection&&part.isInstancedMesh))return;
       for(let node=part;node!==source;node=node.parent){
         if((!node.visible&&!(inspection&&node===dualLeft))||node===optic?.reticle||node.name==='Guide laser'||(!inspection&&node===dualLeft)||node===hand||node===support||node===flash||node===leftFlash)return;
       }
@@ -716,6 +731,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   }
   g.userData.createStowed=index=>copyWeaponDisplay(index);
   g.userData.createWorkshopDisplay=index=>copyWeaponDisplay(index,true);
+  let novaDisplay=null,novaAmmo=0;
   g.userData.setCombatState = ({ ammo = 0, capacity = 1, charge = 0, reloadProgress = 0, reloading = false, nanoReload=false, weaponSpec=null, time = 0,heat=0,kick=0,impulse=0,bladeHeld=false,dualState=null } = {}) => {
     g.userData.setWeaponParts(g.userData.index,weaponSpec?.id===WEAPON_FRAME[g.userData.index]?.id?weaponSpec:null);
     if(g.userData.leftArmBusy)support.visible=false;
@@ -727,6 +743,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     if(mag){mag.parent.updateWorldMatrix(true,false);g.updateWorldMatrix(true,false);const inverse=mag.parent.matrixWorld.clone().invert(),linear=new T.Matrix3().setFromMatrix4(inverse.multiply(g.matrixWorld));magDelta.set(0,action.magazineY,action.magazineZ).applyMatrix3(linear);mag.position.copy(bind.position).add(magDelta);mag.rotation.copy(bind.rotation);}
     syncCell(installed.get(g.userData.index),action.magazineY,action.magazineZ);
     if(g.userData.index===9)models[9].userData.updatePulse(Math.max(impulse,heat*.3));
+    if(g.userData.index===4){novaAmmo=ammo;novaDisplay?.setAmmo(ammo);}
     if(g.userData.index===8)updateVortexAmmo(models[8],ammo,capacity);
     if(dualState)g.userData.dualState=dualState;
     if(g.userData.index===7){
@@ -837,6 +854,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   g.userData.kenneyAssets=installKenneyBlasters(models,originalWeaponMeshes,WEAPON_FRAME,
     (index,skin)=>{
       g.userData.kenneyVersion=(g.userData.kenneyVersion||0)+1;
+      if(index===4&&skin.getObjectByName('NOVA / carénage Spectre')){novaDisplay=attachNovaAmmo(skin);novaDisplay.setAmmo(novaAmmo);}
       if(index===4&&!skin.userData.optic){skin.add(createNovaSight(mats));const {y,z,radius}=OPTICS.nova;skin.userData.optic={y,z,radius};}
       // The sight stays round on a slimmed blaster.
       const optic=optics[index],slim=models[index].scale.x;
@@ -864,7 +882,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   g.userData.disposeDynamic=()=>{
     if(disposed)return;disposed=true;
     hand.userData.dispose?.();support.userData.dispose?.();
-    models[6].userData.dispose?.();
+    models[6].userData.dispose?.();novaDisplay?.dispose();
     for(const rail of batteries)if(rail){rail.dispose();rail.userData.shell.geometry.dispose();}
     blade?.dispose();
     for(const optic of optics)if(optic){optic.glassMaterial.dispose();optic.material.dispose();optic.hairMaterial?.dispose();for(const child of optic.reticle.children)if(child.isLineSegments)child.geometry.dispose();}

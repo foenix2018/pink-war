@@ -1,0 +1,27 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as T from '../dist/vendor/three.webgpu.min.js';
+import {DORM_FRAME,DORM_BUNKS,DORM_COLLIDERS} from '../dist/m01bis-dorm-plan.js';
+import {canOccupy,moveStation} from '../dist/m01bis-world.js';
+import {makeM01Dorm} from '../dist/m01bis-dorm.js';
+const src=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
+test('the six room changes add four beds, a real room and a clear side entrance',()=>{
+ const text=src('m01bis-dorm.js');
+ assert.deepEqual([...text.matchAll(/\/\/ D65 (\d+) ·/g)].map(m=>Number(m[1])),[1,2,3,4,5,6]);
+ assert.equal(DORM_BUNKS.length*2,4);
+ assert.equal(DORM_COLLIDERS.length,9);
+ assert.ok(DORM_FRAME.doorZ2-DORM_FRAME.doorZ1>1.6);
+ assert.ok(canOccupy(DORM_FRAME.x2,-1.69,.29));
+ assert.ok(!canOccupy(DORM_FRAME.x2,-3.04,.29));
+ assert.ok(!canOccupy(-12.89,-2.97,.29));
+ const p={x:-7.42,z:-1.73};
+ for(let i=0;i<32;i++)moveStation(p,-.125,0);
+ assert.ok(p.x< -11.2&&p.x> -11.6,p.x);
+ for(const [x,z] of [[-7.42,-8.77],[10.96,-10.65],[-9.16,-18.54],[-4.54,-20.71]])assert.ok(canOccupy(x,z,.29));
+ const dorm=makeM01Dorm(T,{low:true});
+ const box=new T.Box3().setFromObject(dorm.root,true);
+ assert.ok(box.min.x>-14.27&&box.max.x<-8.35);
+ assert.ok(box.min.z>-3.90&&box.max.z<.30);
+ assert.ok(box.max.y<=3.40);
+});

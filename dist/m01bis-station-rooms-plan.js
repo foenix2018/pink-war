@@ -16,7 +16,10 @@ export const STATION_ROOM_ITEMS=Object.freeze([
  solid('maintenance','work-seat',8.55,-19.79,.66,.65),
  solid('maintenance','washdown',12.23,-33.51,2.19,1.10,-Math.PI/2),
 ]);
+// Finish fitted between the real steel uprights at z = -30 and the tool bench.
+export const BAY_SERVICES_PLACEMENT=Object.freeze({x:12.718,z:-28.05,scale:.62,footprint:Object.freeze([12.586,-28.075,.154,1.50])});
 export const STATION_ROOM_COLLIDERS=Object.freeze([
  ...STATION_ROOM_ITEMS.map(({x,z,a,w,d})=>Object.freeze([x,z,(a?d:w)*.5,(a?w:d)*.5])),
+ BAY_SERVICES_PLACEMENT.footprint,
  Object.freeze([-6.84,2.54,1.66,.25]),
 ]);

@@ -1,0 +1,5 @@
+# Pink Wars · N06 · ballast et accotements
+
+Le lit de voie reçoit un gravier concassé gris en relief : grain coloré et normales procédurales, avec de vrais éclats sur les bords et entre les traverses. Le sommet reste sous le bois et le plan de roulement est inchangé. Les épaulements irréguliers s’assombrissent progressivement en pied de pente; les touffes ont des silhouettes et nuances variables, hors du chemin des roues. Tout est intégré aux quatre lots ferroviaires statiques, sans animation ajoutée. Les portails, la forêt, la mission et la grille restent ceux du cumul précédent.
+
+Production : python tools/blender/m06_ballast_surface.py dist/assets/m06/models ; blender -b --factory-startup --threads 4 --python tools/blender/m06_horizon_rail.py -- /tmp/horizon-rail.glb ; gzip -n -9 -c /tmp/horizon-rail.glb > dist/assets/m06/models/horizon-rail.glb.gz. Pour ouvrir un projet Blender avec les textures incorporées, exécuter m06_ballast_pack_blender.py sur le projet brut en passant le dossier des textures puis le chemin de destination.

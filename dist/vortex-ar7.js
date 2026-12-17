@@ -100,6 +100,13 @@ for(const side of [-1,1]){
     panel([[x,.307],[x+.069,.307],[x+.048,.276],[x-.006,.276]],outer,.008,groove,black);
     rod([x,.315,outer+side*.007],[x+.068,.315,outer+side*.007],.0026,edge);
   }
+  // Hard-shell flanks following the receiver; replaceable ceramic caps with protected indicators.
+  for(let j=0;j<3;j++){
+   const x=-1.39+j*.30;
+   panel([[x,.186],[x+.061,.225],[x+.226,.222],[x+.267,.179],[x+.212,.101],[x+.031,.117]],side*.263,.033,titanium,olive2);
+   panel([[x+.049,.150],[x+.097,.204],[x+.193,.193],[x+.218,.161],[x+.180,.130]],side*.284,.015,groove,black);
+   ringXY(x+.072,.144,side*.298,.012,.005,trim,12);
+  }
   // Sliding action and raised screw fixings along the middle section.
   panel([[-.23,.278],[.20,.280],[.34,.216],[.21,.145],[-.16,.160]],side*.258,.019,groove,armor);
   for(const [x,y] of [[-.21,.21],[.24,.216],[-1.95,-.12],[-.70,-.165],[.76,.16]]){

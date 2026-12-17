@@ -17,7 +17,8 @@ import {createCampaignArrivalPresentation} from './campaign-arrival-presentation
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
 import {createM07RiverSound} from './m07-river-sound.js?v=1';
-import {POOL,waterY,riverInfo} from './foret.js?v=m07-sous-bois-2';
+import {m07UseIPhoneHorizon} from './m07-iphone-horizon.js?v=1';
+import {POOL,waterY,riverInfo} from './foret.js?v=m07-mill-126-iphone-127';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
@@ -60,8 +61,8 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m07-layout.js?v=m07-rondes-2';
-import {createM07Art} from './m07-art.js?v=m07-sous-bois-2';
+import * as L from './m07-layout.js?v=m07-mill-126';
+import {createM07Art} from './m07-art.js?v=mill-valve-126-iphone-127';
 import {createM07Mission} from './m07-mission.js?v=m07-sous-bois-2';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=nox-radio-1';
 
@@ -179,9 +180,9 @@ function closeDocument(){
 }
 
 // ---------- World ----------
-function createWorld(){
+function createWorld(profile){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM07Art(T,scene,{characterId,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal'});
+ art=createM07Art(T,scene,{characterId,iphone:m07UseIPhoneHorizon(profile,navigator.userAgent),webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal'});
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -543,7 +544,7 @@ async function boot(){
   bootStep='décor';status.textContent='La forêt des Sources : relief, rivière, ruines, végétation…';
   traversal=L.createTraversal();
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
-  createWorld();
+  createWorld(profile);
   await art.ready;
   if(creatorMode(params)==='control'){
    resize();

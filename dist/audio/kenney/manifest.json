@@ -64,5 +64,60 @@
     "license": "CC0-1.0",
     "author": "Kenney",
     "source": "https://kenney.nl/assets/sci-fi-sounds"
+  },
+  {
+    "weapon": "groza40",
+    "source_file": "laserLarge_001.ogg",
+    "source_sha256": "e678aca631495b7dfef4ac625f0349875ccac81a60f538d530e072241af3e4bd",
+    "file": "audio/kenney/atelier-groza40.wav",
+    "sha256": "4f177ec40c1c07592f1299db19b34865a8c0b52c38f03b778910f544dfe6add4",
+    "seconds": 0.23501133786848072,
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source": "https://kenney.nl/assets/sci-fi-sounds"
+  },
+  {
+    "weapon": "groza40-launch",
+    "source_file": "laserLarge_002.ogg",
+    "source_sha256": "e5e0b6ccc4d5720c8174a3e5b7cc6f9be3057352a89cbb2e99a00efc6fe5cc11",
+    "file": "audio/kenney/atelier-groza40-launch.wav",
+    "sha256": "e0ce6e2f425bb6686e29347e8a8e2800349ac906c171fc217948d323c598a231",
+    "seconds": 0.42,
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source": "https://kenney.nl/assets/sci-fi-sounds"
+  },
+  {
+    "weapon": "iem",
+    "source_file": "laser1.ogg",
+    "source_sha256": "57f0ca591846e341b2e89af3321959f8e820626e510b2130274c824a133a5f97",
+    "file": "audio/kenney/atelier-iem.wav",
+    "sha256": "d205feb377859a915015d3619f575e6a7e6efc58c6fbdb9767f145a92eca1669",
+    "seconds": 0.28,
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source": "https://kenney.nl/assets/digital-audio"
+  },
+  {
+    "weapon": "m12",
+    "source_file": "laserLarge_002.ogg",
+    "source_sha256": "e5e0b6ccc4d5720c8174a3e5b7cc6f9be3057352a89cbb2e99a00efc6fe5cc11",
+    "file": "audio/kenney/atelier-m12.wav",
+    "sha256": "057ba30f544802dca660fbc25f779b91cb31f3ad682943f593d2efa25e8f1799",
+    "seconds": 0.27,
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source": "https://kenney.nl/assets/sci-fi-sounds"
+  },
+  {
+    "weapon": "eclipse",
+    "source_file": "laserSmall_001.ogg",
+    "source_sha256": "ab87913aba9790a0c5fa173d086267ba521ad522fcad2252271db49988313cf5",
+    "file": "audio/kenney/atelier-eclipse.wav",
+    "sha256": "029e1491b009856ee7422b39056f61c24416c74b5341e9311be1d84175be985a",
+    "seconds": 0.12501133786848073,
+    "license": "CC0-1.0",
+    "author": "Kenney",
+    "source": "https://kenney.nl/assets/sci-fi-sounds"
   }
 ]

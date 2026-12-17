@@ -5,7 +5,7 @@ import * as T from '../dist/vendor/three.core.min.js';
 import { syncTrackedHands } from '../dist/xr-hands.js';
 import { ArenaGame, MAX_LEVEL, MAX_ACTIVE_ENEMIES, segmentBox, traceEnemyHit } from '../dist/game-logic.js';
 import { propagateNoise, soundWaypoint } from '../dist/hearing.js';
-import { LASER_SAMPLES, loadRealLaserSample, playLaserShot, disposeLaserAudio } from '../dist/laser-sound.js';
+import { LASER_SAMPLES, ATELIER_LASER_SAMPLES, loadRealLaserSample, playLaserShot, disposeLaserAudio } from '../dist/laser-sound.js';
 import { audioMock } from './audio-mock.mjs';
 
 test('grip tracking renders both hands despite missing connected events and an invisible target ray',()=>{
@@ -73,14 +73,15 @@ test('late waves introduce two chassis, cap simultaneous enemies, and allow volu
   assert.equal(traceEnemyHit({x:0,y:1.2,z:2},{x:0,y:1.2,z:-2},robot).multiplier,.72);
 });
 
-test('six distinct bundled WAV recordings decode once per context and select the proper voice',async()=>{
-  assert.equal(new Set(Object.values(LASER_SAMPLES)).size,6);
+test('ten bundled CC0 WAV recordings decode once per context and select the proper voice',async()=>{
+  const all={...LASER_SAMPLES,...ATELIER_LASER_SAMPLES};
+  assert.equal(new Set(Object.values(all)).size,10);
   const {ctx,nodes}=audioMock();let decodes=0,fetches=0;
   ctx.decodeAudioData=async bytes=>({duration:.65,tag:new Uint8Array(bytes)[0],number:++decodes});
-  const load=async url=>{fetches++;const bytes=readFileSync(new URL('../dist/'+url,import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');return {ok:true,arrayBuffer:async()=>new Uint8Array([Object.values(LASER_SAMPLES).indexOf(url)]).buffer};};
+  const load=async url=>{fetches++;const bytes=readFileSync(new URL('../dist/'+url,import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');return {ok:true,arrayBuffer:async()=>new Uint8Array([Object.values(all).indexOf(url)]).buffer};};
   await Promise.all([loadRealLaserSample(ctx,load),loadRealLaserSample(ctx,load)]);
-  assert.equal(decodes,6);assert.equal(fetches,6);
-  for(const [i,id] of Object.keys(LASER_SAMPLES).entries()){
+  assert.equal(decodes,10);assert.equal(fetches,10);
+  for(const [i,id] of Object.keys(all).entries()){
     playLaserShot(ctx,id);assert.equal(nodes.filter(n=>n.kind==='buffer'&&n.buffer?.number).at(-1).buffer.tag,i);ctx.tick(1);
   }
   disposeLaserAudio(ctx);assert.ok(nodes.every(n=>n.disconnected));

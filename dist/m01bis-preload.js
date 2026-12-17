@@ -31,9 +31,10 @@ export async function preloadM01Route(jobs,{limit=2,onProgress=()=>{}}={}){
 }
 // Only adjacent sets are submitted for drawing. Ranges end past the nearest
 // physical shell, not when the camera turns, so visible architecture stays put.
-export function m01SceneryVisibility(x,z,{ride=0}={}){
+export function m01SceneryVisibility(x,z,{ride=0,serviceOpen=false}={}){
+ const throughService=serviceOpen&&x>1.3&&x<=6&&z>-44.3&&z<-38.4;
  return {
-  street:x>6&&x<74&&z>-76&&z<-28,
+  street:throughService||(x>6&&x<74&&z>-76&&z<-28),
   annex:Math.abs(x-27.93)<22&&z>-82&&z<-36,
   west:x>13.5&&x<99&&z<-53,
   shop:x>13.5&&x<64&&z>-89&&z<-53,

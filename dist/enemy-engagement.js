@@ -2,10 +2,10 @@
 // travel and projectiles. Timings use game time, so pausing cannot finish a strike.
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const arc=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
-export function searchContactOrder(e,{time,seen,threat,obstacles=[],segmentBox}){
+export function searchContactOrder(e,{time,seen,threat,searchSeconds=10,obstacles=[],segmentBox}){
  if(seen||e.awareness!=='search'||!Number.isFinite(threat?.x)||distance(e,threat)>2.5)return null;
  const stamp=Math.max(e.lastSeenAt??-999,e.lastHeardAt??-999);
- if(time-stamp>10)return null;
+ if(time-stamp>searchSeconds)return null;
  if(!e.searchSweep||e.searchSweep.stamp!==stamp)e.searchSweep={stamp,start:time,centre:{x:threat.x,z:threat.z}};
  const s=e.searchSweep,phase=Math.floor((time-s.start)/1.6),angle=(e.id%6)*Math.PI/3+phase*2.1;
  for(const turn of [0,.7,-.7]){const a=angle+turn,p={x:s.centre.x+Math.sin(a)*2.4,z:s.centre.z+Math.cos(a)*2.4},floor=e.elevation||0,r=(e.radius||.65)+.12;

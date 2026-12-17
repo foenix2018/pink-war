@@ -1,8 +1,9 @@
+import {createM05ContactRoute,M05_CONTACT_SECONDS} from './m05-contact-route.js';
 import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js?v=1';
 import {shotIntersection} from './world-collision.js';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
-import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
+import {mountCampaignGuards} from './campaign-human-guards.js?v=7-p9-v84';
 let ordreHumains=null;
 import {applyWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {shadowsEnabled,shadowAppearance} from './shadow-options.js';
@@ -33,14 +34,14 @@ import {createHologramComms} from './hologram-comms.js';
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import {setScreenMusic,screenMusicSnapshot} from './menu-music.js';
 import {walkingSurface} from './surface-steps.js';
-import {m05GroundSurface} from './m05-floor-finish.js';
+import {m05GroundSurface} from './m05-floor-finish.js?v=p9-v89';
 // PINK WARS — « LIGNE 9 · LA LIGNE NOYÉE », campaign chapter 05 (Tome II M05, Acte II « Sous la ville »).
 // Same production simulation as the missions (ArenaGame + armour layer), weapons, gloves, Shadow Unit rig,
 // controls, HUD and WebXR as M02 and the Couronne HELIX; new world (ligne9-layout.js / ligne9-art.js), a full
 // mission flow (ligne9-mission.js) and a subtitled script with readable documents (ligne9-story.js).
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
-import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js';
+import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js?v=p9-v84';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {createWeaponFeel} from './weapon-feel.js';
 import {playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserShot,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
@@ -64,8 +65,8 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './ligne9-layout.js';
-import {createLigne9Art} from './ligne9-art.js?v=pw-water-2';
-import {createLigne9Mission,ESCAPE_SECONDS} from './ligne9-mission.js?v=rondes-1';
+import {createLigne9Art} from './ligne9-art.js?v=pw-water-2-p9-v89';
+import {createLigne9Mission,ESCAPE_SECONDS} from './ligne9-mission.js?v=p9-v84';
 import {linesFor,lineSeconds,LOGS,ENDING,SPEAKERS} from './ligne9-story.js';
 
 const $=id=>document.getElementById(id);
@@ -214,7 +215,7 @@ function enemyMaterials(){
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0x3acddd),rose:g(0xff4fa1),violet:g(0x4ba8ff),pale:g(0xc2e5eb)};
 }
 function setupPlayer(){
- game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:5});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
+ game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:5});game.campaignArrivalPolicy=true;game.contactPath=createM05ContactRoute();game.contactMemory=M05_CONTACT_SECONDS;game.enableArmorShield();game.enableProjectedShields();
  mission=createLigne9Mission({game,characterId,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},
   setDoor:(id,state)=>art.setDoor(id,state),setWater:(id,state)=>art.setWater(id,state),setPower:(zone,state)=>art.setPower(zone,state),

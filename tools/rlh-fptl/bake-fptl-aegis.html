@@ -1,0 +1,60 @@
+<!doctype html><meta charset=utf-8><title>Pink Wars – FPTL</title>
+<script type=importmap>{"imports":{"three":"../vendor/three.webgpu.min.js"}}</script>
+<script type=module>
+import * as T from 'three';
+import {GLTFExporter} from './GLTFExporter.js';
+import {buildFPT} from './factory-v649-lite.js';
+import {mergeGeometries} from '../vendor/addons/utils/BufferGeometryUtils.js';
+const {root,materials}=buildFPT(T,{lite:true,color:0x9a3e3a,isVisible:()=>false});
+const meshRoot=new T.Group();meshRoot.name='FPTL Red Line Heat · AEGIS 07';
+root.updateMatrixWorld(true);
+const paint=materials.paint;paint.color.setHex(0x9c4844);paint.roughness=.73;paint.metalness=.19;paint.vertexColors=true;paint.name='Rouge AEGIS · peinture usée';
+materials.redGloss.roughness=.54;materials.redGloss.color.setHex(0x933d36);
+materials.glass.roughness=.18;materials.glass.envMapIntensity=1.0;materials.glass.opacity=.45;
+const buckets=new Map();
+const color=new T.Color(),fade=new T.Color(0xccc6c0),dirt=new T.Color(0x787777),scrape=new T.Color(0x7d7772);
+const triM=new T.Matrix3();
+function flip(g){
+ const index=g.index;
+ if(index){for(let i=0;i<index.count;i+=3){const v=index.getX(i+1);index.setX(i+1,index.getX(i+2));index.setX(i+2,v);}}
+ else for(const attr of Object.values(g.attributes))for(let i=0;i<attr.count;i+=3)for(let k=0;k<attr.itemSize;k++){const a=(i+1)*attr.itemSize+k,b=(i+2)*attr.itemSize+k;[attr.array[a],attr.array[b]]=[attr.array[b],attr.array[a]];}
+}
+root.traverse(o=>{
+ if(!o.isMesh||Array.isArray(o.material)||!o.material||!o.geometry.attributes.position||o.type==='InstancedMesh')return;
+ // Station prop: service shutters are fixed closed. Omit only concealed contents.
+ const label=o.userData.label||'';
+ if(o.userData.zone==='pump'||(o.userData.zone==='locker'&&/^(Tuyau |Dévidoir tournant|Extincteur |Bouteille |Masque |Lance |Division|Cône |Groupe électrogène)/.test(label)))return;
+ for(let p=o;p;p=p.parent)if(!p.visible)return;
+ const mat=o.material;const g=o.geometry.clone().applyMatrix4(o.matrixWorld);
+ if(o.matrixWorld.determinant()<0)flip(g);
+ for(const name of Object.keys(g.attributes))if(!['position','normal','uv'].includes(name))g.deleteAttribute(name);
+ if(!g.attributes.normal)g.computeVertexNormals();
+ if(!g.attributes.uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
+ if(g.index){const n=g.toNonIndexed();g.dispose();group(n,mat);}else group(g,mat);
+});
+function group(g,m){
+ if(m===paint){
+  const p=g.attributes.position,arr=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   const v=Math.sin(x*11+y*31+z*2.7)*Math.sin(z*12.7+x*3.1+y*11.1);
+   const a=Math.sin(x*1.35+z*.8)*.5+.5,low=1-T.MathUtils.smoothstep(y,.63,1.48);
+   color.setRGB(1,1,1).lerp(fade,.16+.49*a).lerp(dirt,low*(.35+.19*v));
+   if(v>.78&&y<1.38)color.lerp(scrape,(v-.78)*.61);
+   arr.set([color.r,color.g,color.b],i*3);
+  }
+  g.setAttribute('color',new T.BufferAttribute(arr,3));
+ }
+ if(!buckets.has(m))buckets.set(m,[]);buckets.get(m).push(g);
+}
+let tris=0;
+for(const [m,gs] of buckets){const g=mergeGeometries(gs,false);if(!g)throw Error('Fusion');const mesh=new T.Mesh(g,m);mesh.name=m.name||'FPTL surfaces';meshRoot.add(mesh);tris+=g.attributes.position.count/3;for(const x of gs)x.dispose();}
+const sourceBounds=new T.Box3().setFromObject(root,true);
+meshRoot.rotation.y=-Math.PI*.5;meshRoot.updateMatrixWorld(true);
+const box=new T.Box3().setFromObject(meshRoot,true),c=box.getCenter(new T.Vector3());
+meshRoot.position.set(-c.x,-box.min.y,-c.z);meshRoot.updateMatrixWorld(true);
+const b=new T.Box3().setFromObject(meshRoot,true);
+const output=await new GLTFExporter().parseAsync(meshRoot,{binary:true,onlyVisible:true,maxTextureSize:256,includeCustomExtensions:false});
+window.asset=output;
+window.details={sourceBounds:[sourceBounds.min.toArray(),sourceBounds.max.toArray()],bounds:[b.min.toArray(),b.max.toArray()],meshes:meshRoot.children.length,tris};
+</script>

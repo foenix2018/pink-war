@@ -1,3 +1,14 @@
+import {finishOrmeLift} from './m05-orme-lift.js';
+import {layHydraulicCell,makeFixtureSelector} from './m05-cellule-hydraulique.js?v=87';
+import {CERBERE_ARENA} from './m05-cerbere-arena.js?v=m05-arena-2';
+import {layCerbereSas,syncFixtureColors} from './m05-cerbere-sas.js?v=86';
+import {ORME_RELAY_FIXING,finishOrmePost,finishOrmeRelay,layOrmeDeck} from './m05-orme-post.js?v=85';
+import {JANUS_ARCHIVE_FIXINGS,makeJanusCoolant,finishJanusChamber,finishJanusProof} from './m05-janus-chamber.js';
+import {finishM05LowTrack,m05SeepageOutline,M05_SEEPAGE} from './m05-low-track.js';
+import {isM05SasWinch,buildM05SasWinches,finishM05LockRoom,m05GalleryPuddleOutline} from './m05-lock-room.js?v=82';
+import {finishM05LockGallery,syncLigne9DoorPose} from './m05-lock-gallery.js?v=81';
+import {buildP9Pump,updateP9PumpDrive} from './m05-p9-pumps.js?v=80';
+import {attachM05P9Apron,makeM05PumpRotor} from './m05-p9-apron.js?v=79';
 import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
 import {m05OpenProp} from './mid-campaign-cover-shapes.js';
 import {attachRoomWorkAreas,M05_WORK_AREAS} from './m04-m05-room-work-areas.js';
@@ -13,7 +24,7 @@ import {createLigne9Depth} from './m05-flooded-depth.js';
 import {M05_DIRECTION_PLATES,M05_EXIT_PLATES} from './m05-direction-plates.js';
 import {LIGNE9_VAULTS,ligne9VaultY,buildLigne9Vault,buildLigne9PumpGalleries} from './m05-vaults.js';
 import {renderLigne9UpperSpaces} from './m05-ceiling-spaces.js';
-import {finishM05Floors,subtractM05FloorRect as subtractRect} from './m05-floor-finish.js';
+import {finishM05Floors,subtractM05FloorRect as subtractRect} from './m05-floor-finish.js?v=p9-v89';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {installWallFinish} from './architecture-finish.js';
 import { createChapterHorizon } from './chapter-horizon.js?v=massifs-campagne-1';
@@ -272,11 +283,14 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     fixture('tube', -18, 3.92, 42, { room: 'ventilation', axis: 'x', flicker: .4 });
     for (const x of [-86, -72]) for (const z of [26, 36, 46]) fixture('highbay', x, 13.2, z, { room: 'pompes', intensity: 90, range: 32, color: 0xfff0d6 });
     tubeLine('couloirEcluse', 'z', -76, 54, 62, 4, 3.33, { axis: 'z' });
-    for (const z of [67, 75]) fixture('flood', -89.6, 7.5, z, { room: 'sas', intensity: 40, range: 24, color: 0xffe6c0 });
-    for (const x of [-58, -50, -42]) fixture('cage', x, 4.8, 68.4, { room: 'voie', color: 0xffd9a0, intensity: 16, range: 13 });
+    fixture('flood', -89.6, 7.5, 67, { room: 'sas', intensity: 40, range: 24, color: 0xffe6c0 });
+    fixture('flood', -62.43, 4.65, 77.0, { room: 'sas', intensity: 44, range: 24, color: 0xffe6c0 });
+    for (const x of [-58, -50, -42]) fixture('cage', x, 3.64, 68.36, { room: 'voie', color: 0xffd9a0, intensity: 21, range: 13 });
     for (const [x, z] of [[-30, 66], [-30, 90], [10, 66], [10, 90]]) fixture('helixStrip', x, 11.6, z, { zone: 'helix', room: 'chambre', color: 0x9fefff, intensity: 70, range: 32 });
-    fixture('tube', 30, 3.52, 82, { room: 'orme', axis: 'x', flicker: .25 }); fixture('tube', 34, 3.52, 90, { room: 'orme', axis: 'x' });
-    fixture('tube', 47, 2.95, 86, { room: 'cabine', axis: 'z', color: 0xe8f2ff });
+    fixture('tube',22.26,3.43,92.9,{room:'orme',axis:'z',len:1.75,intensity:24,range:10,color:0xe9f3ff});
+    fixture('tube',32.0,3.49,84.2,{room:'orme',axis:'x',len:1.85,intensity:25,range:14,color:0xe3ecf1});
+    for(const x of [45.70,49.33])fixture('tube',x,3.58,78,{room:'cerbere-corridor',axis:'x',len:1.55,intensity:24,range:8,color:0xefefdc});
+    fixture('tube', 47, 2.95, 86, { room: 'cabine', axis: 'z', intensity: 22, color: 0xe8f2ff });
     // Battery emergency lamps (red) and live-water sparks.
     for (const [x, y, z] of [[0, 5.6, -71.6], [-15.6, 5.6, -60], [15.6, 5.6, -52], [0, 3.1, -30], [20, 3.1, -21.6], [40.4, 8, -20], [91.6, 8, -20], [84, 3.1, 4], [84, 7.4, 26.4],
       [31, 7.4, 30], [-59.6, 13, 36], [-93.6, 13, 30], [-76, 3.1, 58], [-61.6, 8.5, 66], [-41, 5.20, 72], [19.6, 10, 66], [32, 3.3, 77]])
@@ -337,27 +351,35 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const POOL = low ? 4 : 7;
   const pool = Array.from({ length: POOL }, () => { const l = new T.PointLight(0xffffff, 0, 14, 1.6); l.castShadow = false; add(l, scene); return { light: l, fixture: null, level: 0 }; });
   const tmpColor = new T.Color();
+  const selectFixtures=makeFixtureSelector(POOL),fixtureRanking={updates:0,considered:0,temporaryRecords:0};
+  const fixtureColors={updates:0,colorWrites:0,uploads:0};
+  const lightPoolWrites={updates:0,transformWrites:0,active:0};
   function updateLights(t, dt, eye) {
     for (const f of fixtures) f.level = fixtureLevel(f, t) * flickerOf(f, t);
-    for (const { mesh, list } of fixtureMeshes) {
-      list.forEach((f, i) => { const off = f.kind === 'emergency' ? .18 : .05; tmpColor.copy(f.color).multiplyScalar(Math.max(off * (f.kind === 'emergency' ? 1 : 0) + .04, f.level)); mesh.setColorAt(i, tmpColor); });
-      mesh.instanceColor.needsUpdate = true;
-    }
+    fixtureColors.updates++;
+    for (const {mesh,list} of fixtureMeshes)syncFixtureColors(mesh,list,tmpColor,fixtureColors);
     // Choose the lit fixtures nearest to the eye (behind walls count less: same room first).
     const here = roomAt(eye.x, eye.z);
-    const scored = fixtures.filter(f => f.level > .02).map(f => ({ f, d: Math.hypot(f.x - eye.x, f.y - eye.y, f.z - eye.z) * (f.room === here ? 1 : 1.8) / Math.sqrt(f.intensity / 9) }))
-      .filter(s => s.d < 40).sort((a, b) => a.d - b.d).slice(0, POOL).map(s => s.f);
-    const wanted = new Set(scored);
+    fixtureRanking.updates++;
+    const scored=selectFixtures(fixtures,eye,here,fixtureRanking);
     for (const slot of pool) {
-      if (slot.fixture && !wanted.has(slot.fixture)) slot.level = Math.max(0, slot.level - dt * 10);
+      if (slot.fixture && !scored.includes(slot.fixture)) slot.level = Math.max(0, slot.level - dt * 10);
       else if (slot.fixture) slot.level = Math.min(1, slot.level + dt * 8);
       if (slot.level <= 0) { slot.fixture = null; }
     }
     for (const f of scored) if (!pool.some(s => s.fixture === f)) { const free = pool.find(s => !s.fixture); if (free) { free.fixture = f; free.level = 0; } }
+    lightPoolWrites.updates++;
     for (const slot of pool) {
       const f = slot.fixture, l = slot.light;
       if (!f) { l.intensity = 0; continue; }
-      l.position.set(f.x, f.y - .25, f.z); l.color.copy(f.color); l.distance = f.range; l.intensity = f.intensity * f.level * slot.level;
+      lightPoolWrites.active++;
+      // Fixture geometry, chroma and range are immutable. Reapply them only
+      // when this light changes source; continue updating flicker every frame.
+      if(slot.bound!==f){
+        l.position.set(f.x, f.y - .25, f.z); l.color.copy(f.color); l.distance = f.range;
+        slot.bound=f; lightPoolWrites.transformWrites++;
+      }
+      l.intensity = f.intensity * f.level * slot.level;
     }
   }
 
@@ -406,6 +428,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const ballastMap=loader.load('./assets/cc0/gravel_embedded_concrete_diff_512.jpg');
   ballastMap.wrapS=ballastMap.wrapT=T.RepeatWrapping;ballastMap.colorSpace=T.SRGBColorSpace;
   M.floorBallast=flat(0x70665b,.99,0,{map:ballastMap,name:'ballast compact des rails'});M.floorBallast.userData.tile=2.4;
+  M.lowTrackBallast=flat(0x62686c,.94,.015,{map:ballastMap,name:"granulat gris de la voie basse"});M.lowTrackBallast.userData.tile=2.3;
   M.metroGlazing=flat(0x779a99,.14,.35,{transparent:true,opacity:.235,depthWrite:false,forceSinglePass:true});
   M.floorJoint=flat(0x283034,.96,.20);
 
@@ -419,12 +442,16 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       let parts = [{ x1: r.x1, x2: r.x2, z1: r.z1, z2: r.z2 }];
       if (r.id === 'escalier') parts = [{ x1: r.x1, x2: r.x2, z1: STAIRS[0].bottomZ, z2: r.z2 }];
       for (const w of pits) parts = parts.flatMap(p => subtractRect(p, w));
-      if(isTechnicalRoom('05',r.id))technical.add(r.id,r,{y:.009,exclusions:pits,details:true});
+      if(r.id==='cabine')stats.ormeLift=finishOrmeLift(r,M,{floorRect,ceilRect,piece},low);
+      else if(r.id===CERBERE_ARENA.room)stats.hydraulicCell=layHydraulicCell(r,M,{floorRect,piece},CERBERE_ARENA.cover,low);
+      else if(r.id==='cerbere-corridor')stats.cerbereSas=layCerbereSas(M,{floorRect,ceilRect,piece},low);
+      else if(r.id==='orme')layOrmeDeck(M,r,floorRect);
+      else if(isTechnicalRoom('05',r.id))technical.add(r.id,r,{y:.009,exclusions:pits,details:true});
       else for (const p of parts) floorRect(FLOOR[r.look] || M.concrete, p.x1, p.x2, p.z1, p.z2, 0);
       if(LIGNE9_VAULTS[r.id])stats.vaults[r.id]=buildLigne9Vault(r,{M,quad,piece,low});
       else if(M05_TECH_CHAMBERS.includes(r.id)){
         (stats.technicalChambers??={})[r.id]=renderM05TechnicalChamber(r,{M,quad});
-      }else ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
+      }else if(r.id!=='cabine')ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
       // Architectural expansion joints and suspended metal channels sit against the ceiling.
       if(!LIGNE9_VAULTS[r.id]&&!M05_TECH_CHAMBERS.includes(r.id)&&r.id!=='escalier'&&r.id!=='cabine'&&r.ceiling>=3.2){
         const w=r.x2-r.x1,d=r.z2-r.z1,y=r.ceiling-.085;
@@ -520,9 +547,10 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   }
 
   // ---------- Props from the colliders ----------
-  const fans = [], pumpRotors = [], racks = [];let p9Console=null;
+  const fans = [], pumpRotors = [], racks = [];let p9Console=null, sasDrive=null;
   function dress(o) {
-    if(o.kind==='fps-cover')return;
+    if(o.kind==='fps-cover'||isM05SasWinch(o))return;
+    if(o.kind==='desk'&&o.x===32&&o.z===84)return; // fitted Orme desk shares the original collider
     if(o.desk==='p9'){p9Console=createM05P9Console(T,root,M,{low,signTex});return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, y = o.y || 0, h = o.height, along = w >= d;
     // Functional silhouettes replace previous heavy box-based station props.
@@ -629,27 +657,21 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         break;
       }
       case 'pump': {
-        box(M.concrete, x1, x2, 0, .4, z1, z2); cylinder(M.rust, o.x, 1.7, o.z, 1.95, 2.6, { segments: 28 }); cylinder(M.rust, o.x, 3.2, o.z, 1.2, .5, { segments: 24 });
-        const motor=cylinder(M.dark,o.x,3.9,o.z,.9,1.1,{segments:low?12:24});
-        cylinder(M.steel,o.x+2,1.3,o.z,.55,1.3,{axis:'x'});
-        // Pumping housing now includes ribbed stator, visible flanges, valve
-        // bonnet and a real outlet. Rotor reference is kept for game animation.
-        for(let j=0;j<7;j++)cylinder(M.steel,o.x,3.55+j*.105,o.z,.93,.025,{segments:low?12:24});
-        for(const side of [-1,1]){
-          cylinder(M.dark,o.x+side*1.93,1.3,o.z,.66,.095,{axis:'x'});
-          cylinder(M.steel,o.x+side*1.99,1.3,o.z,.46,.16,{axis:'x'});
-          piece(M.steel,o.x+side*1.65,1.06,o.z,.13,.80,.13);
-        }
-        cylinder(M.steel,o.x,4.48,o.z,.15,.14,{segments:low?8:16});
-        cylinder(M.rust,o.x,4.57,o.z,.09,.24,{segments:low?8:16});
-        for(const side of [-1,1])piece(M.dark,o.x+side*.82,3.63,o.z,.12,.22,.16);
-        const fanCap = new T.Group(); fanCap.position.set(o.x, 4.5, o.z); for (let k = 0; k < 6; k++) { const b = new T.Mesh(new T.BoxGeometry(1.4, .04, .16), M.steel); b.rotation.y = k / 6 * Math.PI; fanCap.add(b); } add(fanCap);
+        box(M.concrete,x1,x2,0,.4,z1,z2);
+        const model=buildP9Pump(T,M,{low});
+        model.group.position.set(o.x,y,o.z);add(model.group);
+        stats.pumpFinish??={features:model.stats.features,pumps:0,staticBatches:0,previousCylinderDraws:0,triangles:0};
+        stats.pumpFinish.pumps++;
+        stats.pumpFinish.staticBatches+=model.stats.staticDraws;
+        stats.pumpFinish.previousCylinderDraws+=17;
+        stats.pumpFinish.triangles+=model.stats.triangles;
+        const fanCap=makeM05PumpRotor(T,M.steel);fanCap.position.set(o.x,4.5,o.z);add(fanCap);
         const panel=new T.Group();panel.position.set(o.x+2.04,2.14,o.z+.54);panel.rotation.y=Math.PI/2;add(panel);
         const plate=new T.Mesh(new T.BoxGeometry(.74,.37,.11),M.dark);panel.add(plate);
         const rail=new T.Mesh(new T.BoxGeometry(.54,.054,.03),M.steel);rail.position.set(0,-.045,.066);panel.add(rail);
         const indicator=new T.Mesh(new T.BoxGeometry(.21,.045,.02),new T.MeshBasicMaterial({color:0xbe7b5d,toneMapped:false}));
         indicator.position.set(-.15,-.044,.092);panel.add(indicator);
-        pumpRotors.push({cap:fanCap,motor,indicator});
+        pumpRotors.push({cap:fanCap,indicator});
         sign(signTex('P9 · GROUPE '+(pumpRotors.length),{bg:'#22312b',fg:'#e5dfb4',w:256,h:96}),o.x+2.108,2.228,o.z+.54,Math.PI/2,.61,.16);
         break;
       }
@@ -674,21 +696,26 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const anchorLight = new T.PointLight(0xff46b9, 0, 34, 1.4); anchorLight.position.set(-10, 6, 80); add(anchorLight, scene);
   function buildAnchor(o) {
     const g = new T.Group(); g.position.set(o.x, 0, o.z); root.add(g);
-    const base = new T.Mesh(new T.CylinderGeometry(o.hx * 1.25, o.hx * 1.35, .8, 8), M.dark); base.position.y = .4; g.add(base);
+    const cylinderShell=(material,y,top,bottom,h,segments=12)=>{
+      const mesh=new T.Mesh(new T.CylinderGeometry(top,bottom,h,segments),material);mesh.position.y=y;mesh.receiveShadow=true;g.add(mesh);
+    };
+    cylinderShell(M.concrete,.24,2.41,2.52,.48);
+    cylinderShell(M.steel,.55,2.40,2.43,.14);
+    cylinderShell(M.dark,.80,2.07,2.35,.38);
+    for(const [height,r] of [[1.14,2.11],[4.99,2.09],[8.49,2.09],[10.61,1.88]])cylinderShell(M.steel,height,r,r,.155);
+    for(let k=0;k<8;k++){const a=k/8*TAU;piece(M.steel,o.x+2.28*Math.cos(a),.62,o.z+2.28*Math.sin(a),.16,.11,.14,-a);}
     const seamTex = canvasTexture(T, 32, 256, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) { const gr = c.createLinearGradient(0, y, 0, y + 32); gr.addColorStop(0, 'rgba(255,70,185,0)'); gr.addColorStop(.8, 'rgba(255,110,210,1)'); gr.addColorStop(1, 'rgba(255,70,185,0)'); c.fillStyle = gr; c.fillRect(w / 2 - 3, y, 6, 32); } }, { repeat: true });
     seamTex.repeat.set(8, 3);
-    const core = new T.Mesh(new T.CylinderGeometry(o.hx * .62, o.hx * .9, o.height - .8, 8, 1, true), new T.MeshStandardMaterial({ color: 0x1b1f26, roughness: .35, metalness: .75, emissiveMap: seamTex, emissive: new T.Color(1, .28, .72), emissiveIntensity: .4, side: T.DoubleSide }));
+    const core = new T.Mesh(new T.CylinderGeometry(o.hx * .62, o.hx * .9, o.height - 1.15, 16, 1, true), new T.MeshStandardMaterial({ color: 0x1b1f26, roughness: .35, metalness: .75, emissiveMap: seamTex, emissive: new T.Color(1, .28, .72), emissiveIntensity: .4, side: T.DoubleSide }));
     core.position.y = .8 + (o.height - .8) / 2; g.add(core);
     for (let k = 0; k < 4; k++) { const fin = new T.Mesh(new T.BoxGeometry(.25, o.height - 1.6, 1.4), M.steel); const a = k / 4 * TAU + Math.PI / 4; fin.position.set(Math.cos(a) * o.hx * .95, o.height / 2 + .2, Math.sin(a) * o.hx * .95); fin.rotation.y = -a; g.add(fin); }
     const heart = new T.Mesh(new T.CapsuleGeometry(.8, 3.2, 6, 14), M.phase); heart.position.y = 6; g.add(heart);
     const halo = new T.Mesh(new T.PlaneGeometry(9, 9), additive(0xff4fbf, .4, glowDisc)); halo.position.y = 6; g.add(halo);
-    const rings = [2.2, 5.2, 8.6].map((yy, k) => { const r = new T.Mesh(new T.TorusGeometry(o.hx * 1.25, .1, 6, 40), M.phase); r.position.y = yy; r.rotation.x = Math.PI / 2; r.userData.speed = .4 + k * .3; g.add(r); return r; });
-    // Cooling pipes from the anchor to the walls: the water ORDRE kept in the line was its coolant.
-    for (const [ex, ez] of [[-40, 80], [20, 80], [-10, 96]]) {
-      const len = Math.hypot(ex - o.x, ez - o.z), pipe = new T.Mesh(new T.CylinderGeometry(.28, .28, len, 10), M.rust);
-      pipe.position.set((ex + o.x) / 2, 9.4, (ez + o.z) / 2); pipe.rotation.z = Math.PI / 2; pipe.rotation.y = -Math.atan2(ez - o.z, ex - o.x); add(pipe);
-    }
-    sign(signTex(['JANUS-9', 'HELIX · NŒUD JANUS-9 · MAINTENU'], { bg: '#e8ebee', fg: '#1a1d22', border: '#ff3a4c', w: 512, h: 160 }), o.x, 1.6, o.z + o.hz * 1.36, 0, 2.4, .75);
+    const rings = [2.2, 5.2, 8.6].map((yy, k) => { const r = new T.Mesh(new T.TorusGeometry(2.33, .045, 6, low?24:48), M.phase); r.position.y = yy; r.rotation.x = Math.PI / 2; r.userData.speed = .4 + k * .3; g.add(r); return r; });
+    const coolant=makeJanusCoolant(T,root,M,{low});
+    stats.janus={...coolant.stats,features:finishJanusChamber(M,{floorRect,piece},coolant.fixtures,{low})};
+    stats.meshes+=coolant.group.children.length;
+    sign(signTex(['JANUS-9', 'HELIX · NŒUD JANUS-9 · MAINTENU'], { bg: '#e8ebee', fg: '#1a1d22', border: '#ff3a4c', w: 512, h: 160 }), o.x, 1.6, o.z + 2.16, 0, 2.4, .75);
     g.traverse(m => { if (m.isMesh) stats.meshes++; });
     anchorParts = { core, heart, halo, rings, seamTex };
   }
@@ -705,6 +732,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
 
   // ---------- Doors ----------
   const doors = new Map();
+  const doorPose={considered:0,skipped:0,writes:0};
   const SPEED = { fire: 1.3, glass: 1.8, shutter: .45, grille: .7, lock: 1 / 45, lift: 1 };
   function buildDoors() {
     for(const d of DOORS){
@@ -721,12 +749,15 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       else if (door.state === 'auto') { const dx = d.axis === 'x' ? player.x - d.centre : player.x - d.fixed, dz = d.axis === 'x' ? player.z - d.fixed : player.z - d.centre; target = Math.hypot(dx, dz) < 4.2 ? 1 : 0; }
       const speed = door.state === 'opening' ? SPEED.lock : (SPEED[d.style] || 1) * (d.style === 'lock' ? 12 : 1);
       door.open += Math.sign(target - door.open) * Math.min(Math.abs(target - door.open), dt * speed);
-      door.model.update(door.open,door.state==='closed');
+      syncLigne9DoorPose(door,doorPose);
+      if(d.id==='ecluse'&&!reducedMotion&&sasDrive?.setProgress(door.open))stats.lockRoom.driveWrites++;
     }
   }
 
   // ---------- Water ----------
   const waters = new Map();
+  let residualTrackWater=null;
+  let waterTransformWrites=0;
   function buildWater() {
     waterNormal.repeat.set(1, 1);
     for (const w of WATER) {
@@ -735,6 +766,8 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       const geo = new T.PlaneGeometry(w.x2-w.x1,w.z2-w.z1,worldFx.native?Math.min(24,Math.ceil((w.x2-w.x1)/2)):1,worldFx.native?Math.min(24,Math.ceil((w.z2-w.z1)/2)):1), uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w.x2 - w.x1) / 6, uv.getY(i) * (w.z2 - w.z1) / 6);
       const mesh = new T.Mesh(geo, mat); mesh.rotation.x = -Math.PI / 2; mesh.position.set((w.x1 + w.x2) / 2, w.level, (w.z1 + w.z2) / 2); add(mesh);
+      // Planes are static between water-level changes; skip the local matrix compose in every render.
+      mesh.updateMatrix(); mesh.matrixAutoUpdate=false;
       waters.set(w.id, { w, mesh, level: w.level, target: w.level, hideBelow: w.drainable ? -.05 : -Infinity });
       if (!w.drainable) {
         // A pit: walls down to the bed, debris or rails on the bed.
@@ -823,8 +856,10 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     for (const v of waters.values()) {
       // Drainable bodies empty in about five seconds; the flooded tracks drop slowly while the P9 pumps run.
       const speed = v.w.drainable ? .36 : .12; v.level += Math.sign(v.target - v.level) * Math.min(Math.abs(v.target - v.level), dt * speed);
-      v.mesh.position.y = v.level; v.mesh.visible = v.level > v.hideBelow && !(flooding && v.w.id==='voie');
+      if(v.mesh.position.y!==v.level){v.mesh.position.y=v.level;v.mesh.updateMatrix();waterTransformWrites++;}
+      v.mesh.visible = v.level > v.hideBelow && !(flooding && v.w.id==='voie');
     }
+    if(residualTrackWater)residualTrackWater.visible=!flooding&&!waters.get('voie')?.mesh.visible;
   }
 
   // ---------- Escape flood: water rising over the chamber, the low track and the lock ----------
@@ -851,6 +886,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
 
   // ---------- Interaction devices and documents ----------
   const devices = new Map();
+  const indicatorStats={count:0,updates:0,colorWrites:0};
   function nearestWall(collisions, x, z) {
     let best = null;
     for (const o of collisions) {
@@ -868,7 +904,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     let seed = 1;
     for (const it of INTERACTIONS) {
       if(it.id==='pupitre-p9')continue;
-      const fixed=OBJECTIVE_STATIONS.find(s=>s.id===it.id);
+      const fixed=(it.id==='relais-orme'?ORME_RELAY_FIXING:JANUS_ARCHIVE_FIXINGS[it.id])||OBJECTIVE_STATIONS.find(s=>s.id===it.id);
       const at = fixed || nearestWall(collisions, it.x, it.z) || { x: it.x, z: it.z, yaw: 0, top: 1 }, g = new T.Group();
       if(fixed)g.name='Fixation / '+fixed.support;
       g.position.set(at.x, 0, at.z); g.rotation.y = at.yaw; root.add(g);
@@ -887,12 +923,17 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         part(M.steel, .1, .1, .3, 0, 1.25, .42); moving = wheel; lamp.position.set(.3, 1.7, .25);
         const plate = new T.Mesh(new T.PlaneGeometry(.5, .18), new T.MeshStandardMaterial({ map: signTex(it.id.replace('vanne-', 'VANNE '), { bg: '#c9a227', fg: '#16181a', w: 256, h: 96 }) })); plate.position.set(0, 2.1, .02); g.add(plate);
       } else if (it.id.startsWith('preuve')) {
-        part(M.black, .9, 1.2, .25, 0, .6, .13); const screen = new T.Mesh(new T.PlaneGeometry(.75, .45), new T.MeshBasicMaterial({ map: signTex(['HELIX · JOURNAL', it.id === 'preuve-1' ? 'NŒUD 9-B · ARCHIVES' : 'ORDRE · ORDRES DE MAINTIEN'], { bg: '#04161c', fg: '#7fe7ff', w: 512, h: 300 }), toneMapped: false }));
-        screen.position.set(0, 1.45, .26); screen.rotation.x = -.15; g.add(screen); lamp.position.set(.36, 1.15, .27);
+        finishJanusProof(M,part,low);
+        const first=it.id==='preuve-1',screen=new T.Mesh(new T.PlaneGeometry(.72,.40),new T.MeshBasicMaterial({
+          map:signTex([first?'HELIX · JOURNAL':'ORDRE · JOURNAL',first?'NŒUD 9-B · ARCHIVES':'ORDRES DE MAINTIEN'],
+            {bg:'#05171d',fg:first?'#7fe7ff':'#ffaf92',w:512,h:290}),toneMapped:false}));
+        screen.position.set(0,1.486,.438);g.add(screen);lamp.position.set(.35,1.09,.476);lamp.scale.setScalar(.60);
       } else if (it.id === 'relais-orme') {
-        if (!onTable) { at.top = 1; part(M.steel, 1, .05, .55, 0, .975, -.28); part(M.steel, .05, .95, .05, -.45, .475, -.5); part(M.steel, .05, .95, .05, .45, .475, -.5); }
-        part(M.dark, .7, .45, .4, 0, at.top + .225, -.3); part(M.amber, .3, .08, .01, -.1, at.top + .3, -.09); const ant = new T.Mesh(new T.CylinderGeometry(.01, .01, 1.2, 4), M.steel); ant.position.set(.25, at.top + 1.05, -.35); g.add(ant);
-        lamp.position.set(.25, at.top + .35, -.09);
+        finishOrmeRelay(M,part,low);
+        const display=new T.Mesh(new T.PlaneGeometry(.76,.39),new T.MeshBasicMaterial({
+          map:signTex(['POSTE ORME','RELAIS DE TRANSMISSION'],{bg:'#09242a',fg:'#a6e9e9',w:512,h:256}),toneMapped:false}));
+        display.position.set(-.017,1.442,.410);g.add(display);
+        lamp.position.set(.366,1.155,.522);lamp.scale.setScalar(.68);
       } else {
         // Wall boxes: switchboard, relays, pump A panel, lock control.
         control=createModernSwitch(T,g,{y:1.4,z:.08,scale:.82,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),low});lamp.visible=false;
@@ -907,16 +948,18 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         part(M.steel,.46,.075,.36,0,.038,0);part(M.dark,.09,1.18,.09,0,.63,-.055);
         part(M.plate,.48,.35,.075,0,1.32,-.045);
       }
+      indicatorStats.count++;
       devices.set(it.id, { it, g, lamp, moving, control, done: false, available: false, turn: 0 });
     }
   }
   function cylinderIn(g, m, x, y, z, r, h) { const c = new T.Mesh(new T.CylinderGeometry(r, r, h, 14), m); c.position.set(x, y, z); g.add(c); stats.meshes++; return c; }
   function updateDevices(t, dt) {
+    const blink=.5+.5*Math.sin(t*5);
+    indicatorStats.updates++;
     for (const v of devices.values()) {
       v.control?.setState(v.done,{available:v.available,dt});
-      const blink = .5 + .5 * Math.sin(t * 5);
-      v.lamp.material.color.set(v.done ? 0x3dff8a : v.it.log ? 0xfff2c8 : v.available ? (blink > .5 ? 0xffb35c : 0x5a3a14) : 0x2a1a10);
-      if (v.it.log && !v.done) v.lamp.material.color.set(blink > .3 ? 0xfff2c8 : 0x6a6250);
+      const color=v.done?0x3dff8a:v.it.log?(blink>.3?0xfff2c8:0x6a6250):v.available?(blink>.5?0xffb35c:0x5a3a14):0x2a1a10;
+      if(v.lamp.visible&&v.color!==color){v.lamp.material.color.set(color);v.color=color;indicatorStats.colorWrites++;}
       if (v.done && v.moving && v.turn < 1) { v.turn = Math.min(1, v.turn + dt * .8); if (v.it.id.startsWith('vanne')) v.moving.rotation.z = -v.turn * TAU * 2; else v.moving.rotation.x = -v.turn * 1.1; }
     }
   }
@@ -973,9 +1016,10 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     sign(graffitiTex('IIII IIII II · NIRA', '#e8e2d0'), 91, 1.9, 19.82, Math.PI, 2, .62, { see: true });
     // Puddles on the floors near the water.
     const puddle = new T.MeshStandardMaterial({ color: 0x0b1114, roughness: .03, metalness: .2, transparent: true, opacity: .72, depthWrite: false });
-    for (const [x, z, sx, sz] of [[0, -26, 2.6, 4], [24, -20, 5, 2.4], [54, -14, 4, 3], [80, -26, 3, 5], [84, 20, 2.4, 3.2], [60, 40, 6, 2], [-8, 36, 6, 2.6], [-66, 42, 4, 4], [-76, 60, 2.4, 3], [-50, 72, 6, 4]]) {
-      const outline=new T.Shape(),phase=(x+z)*.27;
-      for(let i=0;i<18;i++){
+    for (const [x, z, sx, sz] of [[0, -26, 2.6, 4], [24, -20, 5, 2.4], [54, -14, 4, 3], [80, -26, 3, 5], [84, 20, 2.4, 3.2], [60, 40, 6, 2], [-8, 36, 6, 2.6], [-66, 42, 4, 4], [-76, 60, 2.4, 3]]) {
+      const outline=new T.Shape(),phase=(x+z)*.27, rounded=x===-76&&z===60;
+      if(rounded)m05GalleryPuddleOutline(low).forEach(([u,v],i)=>i?outline.lineTo(u,v):outline.moveTo(u,v));
+      else for(let i=0;i<18;i++){
         const a=i/18*TAU,r=.48+.08*Math.sin(3*a+phase)+.055*Math.cos(5*a-phase);
         const u=Math.cos(a)*r*sx,v=Math.sin(a)*r*sz;
         if(i)outline.lineTo(u,v);else outline.moveTo(u,v);
@@ -983,6 +1027,18 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       outline.closePath();const pd=new T.Mesh(new T.ShapeGeometry(outline),puddle);
       pd.rotation.x=-Math.PI/2;pd.position.set(x,.023,z);add(pd);
     }
+    // One static residual-water draw for five rounded shapes, beyond the rail crossings.
+    const pos=[], idx=[];
+    M05_SEEPAGE.forEach(([x,z,sx,sz],k)=>{
+      const start=pos.length/3, ring=m05SeepageOutline(k*.79,low);
+      pos.push(x,.022,z);
+      for(const [u,v] of ring)pos.push(x+u*sx,.022,z+v*sz);
+      ring.forEach((_,i)=>idx.push(start,start+1+(i+1)%ring.length,start+1+i));
+    });
+    const wetGeo=new T.BufferGeometry();
+    wetGeo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    wetGeo.setIndex(idx);wetGeo.computeVertexNormals();wetGeo.computeBoundingSphere();
+    residualTrackWater=add(new T.Mesh(wetGeo,puddle));residualTrackWater.visible=false;
     // Cable trays and pipes along the service tunnel, cables hanging under the market vault.
     for (const z of [34.25, 37.75]) { piece(M.dark, -15, 2.5, z, 90, .08, .3); piece(M.rust, -15, 2.95, z, 90, .16, .16); }
     for (let k = 0; k < 9; k++) { const x = 44 + k * 5.5, sag = new T.Mesh(new T.TorusGeometry(3, .025, 4, 24, Math.PI), M.black); sag.position.set(x, 8.6, -22 + (k % 3 - 1) * 10); sag.rotation.set(0, Math.PI / 2, Math.PI); add(sag); }
@@ -990,7 +1046,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     for (const z of [20.3, 51.7]) piece(M.rust, -77, 9, z, 34, .5, .5);
     piece(M.yellow, -77, 12.2, 36, 34, .6, .5); piece(M.dark, -77, 12.8, 21, 34, .3, .3); piece(M.dark, -77, 12.8, 51, 34, .3, .3);
     // Low track: rails on the floor, towards the glow of the chamber.
-    for (const z of [71.2, 72.8]) piece(M.rail, -51, 0, z, 22, .12, .07); for (let x = -61.5; x < -40; x += .7) piece(M.wood, x, 0, 72, .22, .06, 2.4);
+    stats.lowTrack=finishM05LowTrack(M,{box,piece,floorRect},{low});
   }
 
   // ---------- Particles: drips, ripples, rain, splashes ----------
@@ -1078,15 +1134,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     const fanSpeed = power.tunnel === 'secours' || power.station === 'secours' ? 6 : .6;
     for (const f of fans) f.rotation.z += fanSpeed * dt;
     p9Console?.update(dt);
-    pumpsSpeed += (pumpsTarget - pumpsSpeed) * Math.min(1, dt * .25);
-    for(const p of pumpRotors){
-      if(!reducedMotion)p.cap.rotation.y+=pumpsSpeed*14*dt;
-      p.motor.position.x=p.motor.userData.x??=p.motor.position.x;
-      if(!reducedMotion)p.motor.position.x+=Math.sin(t*46)*.006*pumpsSpeed;
-      p.indicator.scale.x=.44+pumpsSpeed*1.83;
-      p.indicator.position.x=-.205+.09*pumpsSpeed;
-      p.indicator.material.color.setHex(pumpsSpeed>.56?0x7adac0:pumpsSpeed>.16?0xf9bd68:0xbe7b5d);
-    }
+    pumpsSpeed=updateP9PumpDrive(pumpRotors,pumpsSpeed,pumpsTarget,dt,reducedMotion);
     if (racks.length && Math.floor(t * 4) % 3 === 0) for (const r of racks) { r.setColorAt(Math.floor(rng() * r.count), new T.Color(rng() < .8 ? 0x7fe7ff : 0xff3a4c)); r.instanceColor.needsUpdate = true; }
   }
 
@@ -1098,6 +1146,11 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       stats.architectureFinish=installWallFinish(T,root,collisions,{low,style:'metro',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       placeFixtures(); buildRooms(); buildWalls(collisions); depthPass.build(collisions,M,box,quad,{low}); buildStairs();
       for (const o of collisions) dress(o);
+      stats.p9=attachM05P9Apron(T,root,M,{floorRect,box,piece},{low});
+      stats.lockGallery=finishM05LockGallery(M,{floorRect,piece},{low});
+      sasDrive=buildM05SasWinches(T,root,M,collisions,{low});
+      stats.lockRoom={...sasDrive.stats,features:finishM05LockRoom(M,{floorRect,piece}),driveWrites:0};
+      stats.ormePost=finishOrmePost(M,{floorRect,piece},low);
       buildFixtureMeshes(); buildDoors(); buildWater(); buildPlatformDrips(); buildFlood(); floodCuts=createFloodSetpiece(T,root,M,ROOM,{low}); buildDevices(collisions); buildSigns();
       stats.roomObjects=attachIndustrialRoomObjects(T,root,M05_ROOM_OBJECTS,M,{low}).stats;
       stats.roomWorkAreas=attachRoomWorkAreas(T,root,M05_WORK_AREAS,{low});
@@ -1131,6 +1184,6 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     // Is the place dark enough to want the head lamp?
     dark(x, z) { const r = ROOM[roomAt(x, z)]; if (!r) return true; if (r.id === 'rue' || r.id === 'chambre') return false; return (r.id === 'tunnel' ? power.tunnel : power.station) !== 'secours'; },
-    stats() { return { ...stats, depthPass:depthPass.stats(), horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, floodScene:floodCuts?.stats(), pumpsProgress:+pumpsSpeed.toFixed(2), doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
+    stats() { return { ...stats, fixtureRanking:{...fixtureRanking}, fixtureColors:{...fixtureColors}, lightPoolWrites:{...lightPoolWrites}, indicatorStats:{...indicatorStats}, waterTransformWrites,residualTrackWater:!!residualTrackWater?.visible,doorPose:{...doorPose,total:doors.size}, depthPass:depthPass.stats(), horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, floodScene:floodCuts?.stats(), pumpsProgress:+pumpsSpeed.toFixed(2), doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
   };
 }

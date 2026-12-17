@@ -1,3 +1,6 @@
+import {indexStationGeometry} from './m01bis-index-static.js';
+import {makeM01BayServices} from './m01bis-bay-services.js?v=67';
+import {makeM01Dorm,addM01ShiftDetails} from './m01bis-dorm.js?v=1';
 import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {mountStationBreathingGear,makeStationExhaust,addPvoMonitors} from './m01bis-station-equipment.js';
 import {limb,loft,ball,merge} from './geo.js';
@@ -296,14 +299,14 @@ function buildRoom(T,low,parent,def,controller){
   if(!parts.length)continue;
   const geo=merge(parts.map(({geo})=>geo)),color=new Float32Array(geo.attributes.position.count*3);
   let off=0;for(const e of parts){color.set(e.data,off);off+=e.data.length;e.geo.dispose();}
-  geo.setAttribute('color',new T.BufferAttribute(color,3));geo.computeBoundingSphere();
-  const mesh=new T.Mesh(geo,materials[i]);mesh.castShadow=i<2;mesh.receiveShadow=i<2;g.add(mesh);
+  geo.setAttribute('color',new T.BufferAttribute(color,3));const packing=indexStationGeometry(T,geo);geo.computeBoundingSphere();
+  const mesh=new T.Mesh(geo,materials[i]);mesh.userData.packing=packing;mesh.castShadow=i<2;mesh.receiveShadow=i<2;g.add(mesh);
  }
  if(lights.length)controller.push(...lights);
  return g;
 }
 
-export function attachM01StationRooms(T,parent,{low=false}={}){
+export function attachM01StationRooms(T,parent,{low=false,technicalFloor=true}={}){
  const root=new T.Group();root.name='M01 · Pièces de la caserne';
  const groups=Object.fromEntries(['hall','watch','lockers','technical','maintenance'].map(id=>{
   const g=new T.Group();g.name='Caserne / '+id;root.add(g);return [id,g];
@@ -311,19 +314,24 @@ export function attachM01StationRooms(T,parent,{low=false}={}){
  for(const [id,b] of Object.entries({
   technical:{x1:-12.85,x2:-9.40,z1:-19.54,z2:-14.33},
   maintenance:{x1:7.81,x2:12.85,z1:-25.32,z2:-18.40}
- }))createTechnicalFloorKit(T,groups[id],{low}).add(id,b,{y:.021,details:false});
+ }))if(id!=='technical'||technicalFloor)createTechnicalFloorKit(T,groups[id],{low}).add(id,b,{y:.021,details:false});
+ const dorm=makeM01Dorm(T,{low});root.add(dorm.root);
+ addM01ShiftDetails(T,{watch:groups.watch,lockers:groups.lockers,low});
  const controlled=[];
  for(const def of STATION_ROOM_ITEMS)buildRoom(T,low,groups[def.room],def,controlled);
  const exhaust=makeStationExhaust(T,{low});groups.maintenance.add(exhaust);
+ const bayServices=makeM01BayServices(T,{low});groups.maintenance.add(bayServices);
  if(typeof document!=='undefined')addPvoMonitors(T,groups.watch,{low});
  const worktop=buildRoom(T,low,groups.maintenance,{id:'worktop',x:8.39,z:-20.99,a:0},controlled);worktop.position.y=1.006;
  parent.add(root);
  return {root,update(x,z,powered){
+  dorm.update(x,z);
   groups.hall.visible=z> -6.8&&z<10;
   groups.watch.visible=x<2.1&&z<1.3&&z>-14.1;
   groups.lockers.visible=x>-2.1&&z<2.65&&z>-14.1;
   groups.technical.visible=x<6.4&&z< -11.1&&z>-28;
   groups.maintenance.visible=z< -12&&z>-42;
+  bayServices.visible=x>-12&&x<15&&z>-41&&z< -16;
   const fixture=groups.hall.getObjectByName('Caserne · reception')?.userData.taskLight;
   if(fixture)fixture.visible=groups.hall.visible&&x<-2.62&&x>-12.1;
   for(const material of controlled)material.emissiveIntensity=powered?.65:.0;

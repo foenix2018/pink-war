@@ -121,19 +121,27 @@ export function createM06Assembly(T,root,M,{low=false}={}){
  function update(t,running,cuts,reduced){
   let active=0,scanning=0;
   for(const a of armList){
-   const on=zonePower(running,cuts,a.z),p=assemblyPose(t,a.offset,on,reduced);
+   const on=zonePower(running,cuts,a.z),idle=!on||reduced;
    if(on)active++;
-   a.swivel.rotation.y=p.sweep;
-   a.elbow.rotation.x=p.bend;
-   a.wrist.position.z=1.28+p.reach*.33;a.wrist.rotation.x=-p.bend*.83;
-   a.tip.visible=p.scan>.09;a.tip.scale.setScalar(.087+p.scan*.128);
-   a.status.material=on?(a.tip.visible?lit:green):dim;
+   if(!idle||!a.poseIdle){
+    const p=assemblyPose(t,a.offset,on,reduced);
+    a.swivel.rotation.y=p.sweep;
+    a.elbow.rotation.x=p.bend;
+    a.wrist.position.z=1.28+p.reach*.33;a.wrist.rotation.x=-p.bend*.83;
+    a.tip.visible=p.scan>.09;a.tip.scale.setScalar(.087+p.scan*.128);
+   }
+   a.poseIdle=idle;
+   const material=on?(a.tip.visible?lit:green):dim;
+   if(a.status.material!==material)a.status.material=material;
    if(a.tip.visible)scanning++;
   }
   let gatesOn=0;
   for(const gate of gates){
    const on=zonePower(running,cuts,gate.z);if(on)gatesOn++;
-   for(const m of gate.lights.children)m.material=on?green:dim;
+   if(gate.powered!==on){
+    for(const m of gate.lights.children)m.material=on?green:dim;
+    gate.powered=on;
+   }
   }
   return{arms:armList.length,active,scanning,gates:gates.length,gatesOn,stopped:[...cuts].sort(),rail:!!running};
  }

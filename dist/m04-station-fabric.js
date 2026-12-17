@@ -180,7 +180,7 @@ export function buildStationFabric({T,M,masonry,pink,enamel,low,b,pipe,light,reg
  }
  plate('anneau',7,9.52,4.04,-50.59,1.16,.38);
  select('portique');
- plate('portique',8,7.3,9.85,-95.37,7.8,2.58);
+ plate('portique',8,7.3,8.38,-95.43,1.78,.59);
  for(const x of [-8.7,8.7]){
   b(M.iron,x,11.4,-91.0,.21,.23,8.70);
   for(const Z of [-93.85,-87.56])pipe(M.iron,[x,11.4,Z],[x,10.89,Z],.10);

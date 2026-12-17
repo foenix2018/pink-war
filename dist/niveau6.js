@@ -31,7 +31,7 @@ import {createHologramComms} from './hologram-comms.js';
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import {setScreenMusic,screenMusicSnapshot} from './menu-music.js';
 import {walkingSurface} from './surface-steps.js';
-import {m06GroundSurface} from './m06-floor-finish.js';
+import {m06GroundSurface} from './m06-floor-finish.js?v=120';
 // CHAPITRE 06 — « Le Cœur d’Acier » (campaign). The automated foundry of Vesper-Nord in the late afternoon: rail spur,
 // scrap yard, gate, casting hall and its control booth, heavy chain and crane deck, the core of the N-08, loading dock.
 // Same engine, HUD, XR, documents, subtitles and checkpoints as chapters 03, 04 and 05 (built from niveau4.js).
@@ -62,8 +62,8 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m06-layout.js?v=foundry-sols-v5';
-import {createM06Art} from './m06-art.js?v=cretes-1';
-import {createM06Mission} from './m06-mission.js?v=rondes-3';
+import {createM06Art} from './m06-art.js?v=crane-trolley-124';
+import {createM06Mission} from './m06-mission.js?v=device-mask-112';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js?v=rebut-1';
 
 const $=id=>document.getElementById(id);
@@ -179,9 +179,10 @@ function closeDocument(){
 }
 
 // ---------- World ----------
-function createWorld(){
+async function createWorld(){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
  art=createM06Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ await art.prepareYard();
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -464,7 +465,7 @@ function gameTick(dt){
  updateHUD();
 }
 const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
-let lastDevices='';
+let lastDevices=-1,lastDone=-1,lastRead=-1,lastStage=-1;
 const HOLD_LABEL={commande:'OUVERTURE FORCÉE DE LA GRILLE','disj-1':'COUPURE DU DISJONCTEUR NORD','disj-2':'COUPURE DU DISJONCTEUR EST','disj-3':'COUPURE DU DISJONCTEUR SUD',evac:'ÉVACUATION DES TECHNICIENS'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
@@ -480,8 +481,15 @@ function updateHUD(){
  const g=mission.n08,bar=$('van');
  bar.hidden=!g||completed();
  if(g){$('van-label').textContent=g.name+' · '+Math.ceil(100*Math.max(0,g.hp)/g.maxHp)+' %'+(g.shield<1?' · ADAPTÉE À TA POSITION · CHANGE DE PLACE':'');$('van-bar').style.width=(100*Math.max(0,g.hp)/g.maxHp).toFixed(1)+'%';bar.classList.toggle('danger',true);}
- const available=L.INTERACTIONS.filter(i=>mission.available(i.id)).map(i=>i.id),key=available.join(',')+'|'+mission.done.length+'|'+mission.reads.length+'|'+mission.stage;
- if(key!==lastDevices){lastDevices=key;art.setAvailable(available);syncDevices();}
+ let mask=0;
+ for(let i=0;i<L.INTERACTIONS.length;i++)if(mission.available(L.INTERACTIONS[i].id))mask|=1<<i;
+ const done=mission.doneCount,read=mission.readCount,stage=mission.stage;
+ if(mask!==lastDevices||done!==lastDone||read!==lastRead||stage!==lastStage){
+  lastDevices=mask;lastDone=done;lastRead=read;lastStage=stage;
+  const available=[];
+  for(let i=0;i<L.INTERACTIONS.length;i++)if(mask&(1<<i))available.push(L.INTERACTIONS[i].id);
+  art.setAvailable(available);syncDevices();
+ }
 }
 
 // ---------- Loop, pause, boot ----------
@@ -548,7 +556,7 @@ async function boot(){
   bootStep='décor';status.textContent='Construction de la station énergétique Est…';
   traversal=L.createTraversal();
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
-  createWorld();
+  await createWorld();
   await art.ready;
   if(creatorMode(params)==='control'){
    resize();
@@ -588,7 +596,7 @@ function begin(){
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();foundryVigie.reset();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();foundryVigie.reset();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices=-1;begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}

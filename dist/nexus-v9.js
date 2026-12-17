@@ -100,12 +100,16 @@ for(const side of [-1,1]){
  for(let k=0;k<7;k++)screw(-1.80+k*.20,.127,z+side*.049,.010);
  for(let k=0;k<4;k++)screw(-1.79+k*.40,-.276,z+side*.048,.012);
 }
-// Two swept ceramic facets give NEXUS a compact, unmistakable teal profile.
+// Nexus: the older flat cheek is replaced by three angled ceramic cooling cassettes.
 for(const side of [-1,1]){
- const z=side*.238-.024;
- outlinePanel(fore,'NEXUS / joues céramiques',[[-1.88,.18],[-1.83,.43],[-1.56,.60],[-1.26,.55],[-.99,.43],[-1.19,.33],[-1.48,.31],[-1.75,.15]],z,.048,mat.alloy,.013);
- outlinePanel(fore,'NEXUS / insert de champ',[[-1.81,.27],[-1.74,.44],[-1.55,.535],[-1.38,.503],[-1.20,.421],[-1.38,.384],[-1.56,.386],[-1.71,.265]],z+side*.034,.017,mat.cyanDim,.008);
- segment(fore,'NEXUS / fil luminescent',[-1.75,.355,side*.294],[-1.55,.500,side*.294],.028,.018,mat.cyan);
+ for(let i=0;i<3;i++){
+  const x=-1.85+i*.265;
+  const z=side*.239-.026;
+  outlinePanel(fore,'NEXUS / cassette céramique',[[x,.208],[x+.068,.426],[x+.213,.483-i*.026],[x+.266,.409-i*.027],[x+.196,.238]],z,.054,mat.alloy,.013);
+  outlinePanel(fore,'NEXUS / canal elliptique',[[x+.044,.242],[x+.096,.402],[x+.193,.441-i*.026],[x+.222,.406-i*.027],[x+.156,.262]],side*.275-.012,.024,mat.inset,.008);
+  segment(fore,'NEXUS / guide lumineux',[x+.078,.274,side*.292],[x+.129,.408,side*.292],.014,.011,mat.cyan);
+  screw(x+.202,.275,side*.283,.012);
+ }
 }
 // Arête avant amincie (évite l'apparence d'une boîte simple).
 outlinePanel(fore,'Capot avant renforcé',[[-1.88,.36],[-1.77,.43],[-1.76,-.26],[-1.87,-.29]],-.21,.42,mat.armor,.014);

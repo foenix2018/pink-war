@@ -41,7 +41,7 @@ export function attachM06CastingLadle(T,group,M,{low=false}={}){
   g.computeVertexNormals();g.computeBoundingSphere();const o=new T.Mesh(g,m);o.name='M06 / poche de coulée à bec';o.receiveShadow=true;group.add(o);tris+=p.length/9;
  }
  const charge=new T.CircleGeometry(.79,n).rotateX(-Math.PI/2);
- const mFill=new T.MeshStandardMaterial({color:0x9e5632,emissive:0xde4a08,emissiveIntensity:.42,roughness:.71,metalness:.1});
+ const mFill=M.hotBowl||new T.MeshStandardMaterial({color:0x9e5632,emissive:0xde4a08,emissiveIntensity:.42,roughness:.71,metalness:.1});
  const filled=new T.Mesh(charge,mFill);filled.position.y=-.585;filled.name='M06 / charge sous le bec';group.add(filled);
  const axleG=new T.CylinderGeometry(.24,.30,.41,low?10:16);
  for(const q of [-1,1]){

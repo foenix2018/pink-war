@@ -57,7 +57,18 @@ const crownSegments=Array.from({length:32},(_,i)=>{
 export const CONTAINMENT_ROOF=Object.freeze([
  [-34.5,-69,25.5,26],[34.5,-69,25.5,26],[0,-47,9,4],[0,-86,9,9]
 ].map(([x,z,hx,hz])=>prop('containment-roof',x,z,hx,hz,.34,{y:18.28})));
+// Coherent physical envelopes above the gate, not additional posts in its bay.
+export const ANNULAR_HEAD=Object.freeze({
+ z:Canon.DOORS.find(d=>d.id==='anneau').fixed, halfw:2,
+ sill:4.515, cap:7.53, top:10, skinCentre:.312, skinHalf:.105, capHalf:.232
+});
+const annularHeadColliders=()=>{
+ const H=ANNULAR_HEAD;
+ return [...[-1,1].map(s=>prop('annular-head-skin',0,H.z+s*H.skinCentre,H.halfw,H.skinHalf,H.cap-H.sill,{y:H.sill})),
+  prop('annular-head-cap',0,H.z,H.halfw,H.capHalf,H.top-H.cap,{y:H.cap,surface:'concrete'})];
+};
 const add=[
+ ...annularHeadColliders(),
  // Side equipment stays out of the apron crossing and the 4m inspection threshold.
  prop('quay-med-trolley',14.75,81.04,.55,.72,1.12),prop('quay-med-trolley',-19.85,77.21,.55,.72,1.12),
  prop('quay-breakers',21.6,75.12,.78,.36,1.90),prop('quay-breakers',-16.5,75.00,.78,.36,1.90),

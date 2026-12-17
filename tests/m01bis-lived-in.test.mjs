@@ -36,7 +36,7 @@ test('each sector has a bounded, merged geometry pass in both quality profiles',
    let calls=0,tris=0;
    layer.traverse(m=>{
     if(!m.isMesh)return;
-    const g=m.geometry;calls++;tris+=g.getAttribute('position').count/3;
+    const g=m.geometry;calls++;tris+=(g.index?.count??g.getAttribute('position').count)/3;
     assert.equal(g.getAttribute('color').count,g.getAttribute('position').count);
     assert(Number.isFinite(g.boundingSphere.radius));
     assert(m.receiveShadow);
@@ -46,7 +46,7 @@ test('each sector has a bounded, merged geometry pass in both quality profiles',
     // The yard and the interior never incur the whole installed budget:
     // each group is bounded independently for the compact renderer.
     for(const group of layer.children){
-     const n=group.children.reduce((sum,m)=>sum+m.geometry.getAttribute('position').count/3,0);
+     const n=group.children.reduce((sum,m)=>sum+(m.geometry.index?.count??m.geometry.getAttribute('position').count)/3,0);
      assert(n<10600,group.name+': '+n+' tris');
     }
    }else assert(tris<12000,kind+': '+tris+' tris');

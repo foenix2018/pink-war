@@ -1,6 +1,6 @@
 import {OPENING_SITES,LEVEL1_ENCOUNTERS} from './campaign-level1.js';
 import {ENCOUNTERS} from './m01-extension-layout.js';
-import {canOccupy,FIELD_SECTORS} from './m01bis-world.js?v=campagne-1';
+import {canOccupy,FIELD_SECTORS} from './m01bis-world.js?v=continuite-1-guide-collisions-1-fptl-v66';
 const classic=i=>LEVEL1_ENCOUNTERS[i].map(form=>({form}));
 const groups={
  8:[...ENCOUNTERS.rue.units,...OPENING_SITES], 10:classic(0),12:classic(1),15:classic(2),

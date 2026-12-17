@@ -1,4 +1,4 @@
-// Pink War AURORA. All sounds are original, procedurally generated.
+// Pink War ÉCLIPSE-01. Procedural hum with a quiet Kenney CC0 spark accent.
 // Extinction is the exact time-reversed PCM of the ignition sound.
 export function createSaberSound(ctx){
   if(!ctx)return {update(){},impact(){},ignite(){},dispose(){},get humming(){return false;}};
@@ -26,11 +26,27 @@ export function createSaberSound(ctx){
   }
   for(let i=0;i<count;i++)inverse[i]=pcm[count-1-i];
   const voltage={on:ignition,off:shutdown};
+  let spark=null,sparkPending=false;
+  function playSpark(volume){
+    if(!spark||voices.size>=16)return;
+    const source=ctx.createBufferSource(),gain=ctx.createGain();
+    source.buffer=spark;gain.gain.value=volume;
+    source.connect(gain);gain.connect(bus);
+    track(source,[source,gain]);source.start();
+  }
+  function loadSpark(){
+    if(sparkPending||!globalThis.location||!ctx.decodeAudioData)return;
+    sparkPending=true;
+    fetch(new URL('./audio/kenney/atelier-eclipse.wav',import.meta.url)).then(r=>{
+      if(!r.ok)throw Error('Éclipse audio '+r.status);return r.arrayBuffer();
+    }).then(data=>ctx.decodeAudioData(data)).then(buffer=>{spark=buffer;}).catch(()=>{});
+  }
   function power(on){
     if(!enabled||ctx.state!=='running')return;
     const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=voltage[on?'on':'off'];
     gain.gain.value=.13;src.connect(gain);gain.connect(bus);
     src.start();track(src,[src,gain]);
+    if(on){loadSpark();playSpark(.09);}
   }
   function tone(from,to,duration,volume,type='sawtooth'){
     if(ctx.state!=='running')return;
@@ -82,7 +98,7 @@ export function createSaberSound(ctx){
     if(swing||movement>1.2&&lastMovement<=1.2)swingSound(Math.max(3,movement));
     lastMovement=movement;
   }
-  function impact(){if(enabled&&ignited&&ctx.state==='running'){tone(1230,170,.14,.074,'square');tone(2520,470,.075,.025,'triangle');tone(155,68,.18,.043,'sawtooth');}}
+  function impact(){if(enabled&&ignited&&ctx.state==='running'){playSpark(.11);tone(1230,170,.14,.074,'square');tone(2520,470,.075,.025,'triangle');tone(155,68,.18,.043,'sawtooth');}}
   function dispose(){stopHum();stopVoices();bus.disconnect();}
   return {update,impact,ignite:()=>power(true),dispose,get humming(){return !!hum;},get bladeActive(){return ignited;},
     get ignitionPCM(){return pcm;},get shutdownPCM(){return inverse;}};

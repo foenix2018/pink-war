@@ -92,13 +92,25 @@ export function disposeLaserAudio(ctx){
 export const LASER_SAMPLES=Object.freeze(Object.fromEntries(
   ['r9','bloom','vortex','lance','thorn','nova'].map(id=>[id,globalThis.__PINKWAR_AUDIO_SAMPLES?.[id]||`audio/kenney/${id}.wav`])
 ));
+export const ATELIER_LASER_SAMPLES=Object.freeze({
+ iem:'audio/kenney/atelier-iem.wav',groza40:'audio/kenney/atelier-groza40.wav',
+ 'groza40-launch':'audio/kenney/atelier-groza40-launch.wav',m12:'audio/kenney/atelier-m12.wav'
+});
+const CC0_VOICES=Object.freeze({
+ duor9:{sample:'r9',rate:1.04,peak:.29,limit:.21},r9:{sample:'r9',rate:1,peak:.38,limit:.27},
+ bloom:{sample:'bloom',rate:1.12,peak:.38,limit:.12},vortex:{sample:'vortex',rate:.94,peak:.32,limit:.22},
+ lance:{sample:'lance',rate:1.15,peak:.41,limit:.62},thorn:{sample:'thorn',rate:.90,peak:.41,limit:.56},
+ nova:{sample:'nova',rate:.80,peak:.44,limit:.75},iem:{sample:'iem',rate:1,peak:.43,limit:.28},
+ groza40:{sample:'groza40',rate:1,peak:.35,limit:.235},'groza40-launch':{sample:'groza40-launch',rate:1,peak:.42,limit:.42},
+ m12:{sample:'m12',rate:1,peak:.38,limit:.27}
+});
 export const REAL_LASER_SAMPLE=LASER_SAMPLES.r9;
 export async function loadRealLaserSample(ctx,load=globalThis.fetch){
  if(!ctx||!load)return false;
  let item=liveSamples.get(ctx);
  if(item)return item.then(()=>true).catch(()=>false);
  const buffers=decodedSamples.get(ctx)||new Map();decodedSamples.set(ctx,buffers);
- item=Promise.all(Object.entries(LASER_SAMPLES).map(async([id,url])=>{
+ item=Promise.all(Object.entries({...LASER_SAMPLES,...ATELIER_LASER_SAMPLES}).map(async([id,url])=>{
    if(buffers.has(id))return true;
    const response=await load(url);if(!response.ok)throw Error('Laser sample missing: '+id);
    const buffer=await ctx.decodeAudioData(await response.arrayBuffer());buffers.set(id,buffer);return true;
@@ -170,24 +182,21 @@ export function playLaserShot(ctx,shot='r9',power=1,fallback='r9'){
   }
   const p=LASER_PROFILES[weapon]||LASER_PROFILES.r9;
   // The downloaded CC0 sample is played immediately, not deferred to a promise after the shot.
-  const real=decodedSamples.get(ctx)?.get(weapon);
-  if(real){
-    const sample=ctx.createBufferSource(),gain=ctx.createGain(),compressor=ctx.createDynamicsCompressor();
+  const voice=CC0_VOICES[weapon];
+  const real=voice&&decodedSamples.get(ctx)?.get(voice.sample);
+  if(real&&space.voices.size<96){
+    const sample=ctx.createBufferSource(),gain=ctx.createGain();
     sample.buffer=real;
-    const rates={r9:1,bloom:1.08,vortex:.94,lance:1.15,thorn:.9,nova:.8};
-    sample.playbackRate.value=(rates[weapon]||1)*(1+.015*Math.sin(ctx.currentTime*97));
-    const peak={r9:.32,bloom:.23,vortex:.32,lance:.34,thorn:.37,nova:.4}[weapon]||.3;
-    gain.gain.value=peak*(physical?(weapon==='vortex'?.85:.18):1)*Math.max(.3,Math.min(1,Number(power)||1));
-    compressor.threshold.value=-13;compressor.ratio.value=2.7;
-    sample.connect(gain);gain.connect(compressor);compressor.connect(space.master);
-    if(space.reflections)compressor.connect(space.reflections);
-    const duration=real.duration/sample.playbackRate.value;
-    const playLength=Math.min(duration,weapon==='vortex'?.22:weapon==='bloom'?.12:weapon==='r9'?.27:.8);
-    gain.gain.setValueAtTime(gain.gain.value,ctx.currentTime);
-    gain.gain.setValueAtTime(gain.gain.value,ctx.currentTime+Math.max(.005,playLength-(weapon==='bloom'?.025:.06)));
+    sample.playbackRate.value=voice.rate*(1+.015*Math.sin(ctx.currentTime*97));
+    const peak=voice.peak*(physical?(weapon==='vortex'?.85:.43):1)*Math.max(.3,Math.min(1,Number(power)||1));
+    sample.connect(gain);gain.connect(destination);
+    if(space.reflections)gain.connect(space.reflections);
+    const playLength=Math.min(real.duration/sample.playbackRate.value,voice.limit);
+    gain.gain.setValueAtTime(peak,ctx.currentTime);
+    gain.gain.setValueAtTime(peak,ctx.currentTime+Math.max(.005,playLength-.035));
     gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+playLength);
     sample.start(ctx.currentTime);sample.stop(ctx.currentTime+playLength+.005);
-    remember(space,sample,[sample,gain,compressor]);
+    remember(space,sample,[sample,gain]);
   }
   const strength=Math.max(.25,Math.min(1,Number(power)||1));
   const t=ctx.currentTime+.003;

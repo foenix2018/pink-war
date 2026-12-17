@@ -5,10 +5,10 @@ import {CampaignLevel1} from './campaign-level1.js';
 import {ArenaGame} from './game-logic.js';
 import {createEnemyFactory} from './enemies.js';
 import {ENCOUNTERS,HOLDS,HOLD_WAVES} from './m01-extension-layout.js';
-import {COLLIDERS,BIS_ARCHIVE_BALLISTICS,FIELD_SECTORS,archiveGround,canOccupy} from './m01bis-world.js?v=campagne-1';
+import {COLLIDERS,BIS_ARCHIVE_BALLISTICS,FIELD_SECTORS,archiveGround,canOccupy} from './m01bis-world.js?v=continuite-1-guide-collisions-1-fptl-v66';
 // Use the canonical rosters and enemy construction. Only sites change to fit
 // the reconstructed Caserne rather than the legacy floor plan.
-import {fieldRoster} from './m01bis-field-data.js?v=campagne-1';
+import {fieldRoster} from './m01bis-field-data.js?v=caserne-sure-v66';
 import {attachM01Cerbere,bindM01CerbereModel} from './m01bis-cerbere.js?v=feel-1';
 import {CERBERE_STAGE,CERBERE_SPAWN} from './m01bis-cerbere-config.js';
 const locations=Object.freeze({

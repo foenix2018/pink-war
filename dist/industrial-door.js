@@ -2,7 +2,7 @@ import {Assembly,bevelBox,matrix,limb} from './geo.js';
 
 // Authored door dimensions and mission locks remain authoritative. All hardware
 // follows its leaf; no collider or interaction ID is created here.
-export function createIndustrialDoor(T,parent,d,{low=false,materials={},batch=null}={}){
+export function createIndustrialDoor(T,parent,d,{low=false,materials={},batch=null,statusOffset=.27}={}){
  const root=new T.Group();root.name='Porte / '+d.id;root.userData.doorId=d.id;
  root.position.set(d.axis==='x'?d.centre:d.fixed,d.y||0,d.axis==='x'?d.fixed:d.centre);root.rotation.y=d.axis==='x'?0:Math.PI/2;parent.add(root);
  const w=d.width,h=d.height,style=d.style||'slide',rolling=['sectional','shutter','grille','gate'].includes(style),hinged=['fire','wood','vault'].includes(style);
@@ -28,8 +28,8 @@ export function createIndustrialDoor(T,parent,d,{low=false,materials={},batch=nu
  plate(fixed,w+.56,.30,.34,[0,h+.15,0]);box(fixed,[w+.30,.018,.27],[0,.009,0],steel);
  // Protected diffusers, recessed reflectors and cooling fins above both faces.
  for(const side of [-1,1]){
-  box(fixed,[Math.min(w*.6,1.5),.12,.10],[0,h+.13,side*.20],dark);
-  for(const offset of [-.25,.25])add(fixed,new T.CylinderGeometry(.035,.035,Math.min(w*.22,.50),low?6:10),status,[offset*Math.min(w,2),h+.13,side*.27],[0,0,Math.PI/2]);
+  box(fixed,[Math.min(w*.6,1.5),.12,.10],[0,h+.13,side*(statusOffset-.07)],dark);
+  for(const offset of [-.25,.25])add(fixed,new T.CylinderGeometry(.035,.035,Math.min(w*.22,.50),low?6:10),status,[offset*Math.min(w,2),h+.13,side*statusOffset],[0,0,Math.PI/2]);
   for(let i=0;i<5;i++)box(fixed,[.035,.11,.13],[(i-2)*.07,h+.32,side*.05],steel);
  }
  const motor=new T.Group();motor.name='Motorisation / poulie';motor.position.set(w/2+.18,h+.19,-.18);root.add(motor);
@@ -108,6 +108,7 @@ export function createIndustrialDoor(T,parent,d,{low=false,materials={},batch=nu
  const armPose=new T.Object3D(),up=new T.Vector3(0,1,0),armA=new T.Vector3(),armB=new T.Vector3(),elbow=new T.Vector3(),armDirection=new T.Vector3();
  if(batch){root.updateMatrix();for(const item of fixed.items){batch.add(item.geometry,item.material,root.matrix,item.shadow);item.geometry.dispose();}fixed.items.length=0;}
  else finish(fixed,root);
+ let statusHex, statusWrites=0;
  function update(value,locked=false){
   const amount=Number.isFinite(value)?Math.min(1,Math.max(0,value)):0,p=amount*amount*(3-2*amount);
   for(const leaf of leaves){
@@ -129,7 +130,8 @@ export function createIndustrialDoor(T,parent,d,{low=false,materials={},batch=nu
    for(const [i,from,to] of [[0,armA,elbow],[1,elbow,armB]]){armDirection.copy(to).sub(from);armPose.position.copy(from).add(to).multiplyScalar(.5);armPose.scale.set(1,armDirection.length(),1);armPose.quaternion.setFromUnitVectors(up,armDirection.normalize());armPose.updateMatrix();closer.setMatrixAt(i,armPose.matrix);}
    closer.instanceMatrix.needsUpdate=true;closer.computeBoundingSphere();
   }
-  motor.rotation.z=p*Math.PI*4;status.color.setHex(locked?0xff554b:amount>.001&&amount<.999?0xffbf5c:0x68ffd2);
+  motor.rotation.z=p*Math.PI*4;const nextColor=locked?0xff554b:amount>.001&&amount<.999?0xffbf5c:0x68ffd2;
+  if(nextColor!==statusHex){status.color.setHex(nextColor);statusHex=nextColor;root.userData.statusColorWrites=++statusWrites;}
   root.userData.openAmount=amount;root.userData.locked=!!locked;
  }
  update(0,!d.open);

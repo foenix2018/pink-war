@@ -44,9 +44,27 @@ export const M06_INLAYS=Object.freeze([
  R('quai','grille',-87.14,-63.66,-74.12,-73.61,.024),
  R('chaine','service',52,86.8,-17.78,-12.2,HEIGHTS.pont+.008)
 ]);
+export const SCRAP_ACCESS_SECTIONS=[
+      [[-30.01,82.04],[-46.7,82.04],[-46.7,85.94],[-30.01,85.94]],
+      [[-46.7,85.94],[-50.0,85.94],[-50.9,77.2],[-48.4,76.15],[-46.7,82.04]],
+      [[-48.4,76.15],[-50.9,77.2],[-52.6,68.6],[-50.0,68.0]]
+    ];
+
+export function scrapAccessContains(x,z){
+ for(const path of SCRAP_ACCESS_SECTIONS){
+  let inside=false;
+  for(let i=0,j=path.length-1;i<path.length;j=i++){
+   const [ax,az]=path[i],[bx,bz]=path[j];
+   if((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)inside=!inside;
+  }
+  if(inside)return true;
+ }
+ return false;
+}
 const metal=new Set(['service','grille','seam']);
 export function m06GroundSurface({x,z,elevation=0}){
  const id=areaAt(x,z),y=elevation||0;
+ if(id==='ferraille'&&Math.abs(y)<.09&&scrapAccessContains(x,z))return 'concrete';
  for(let i=M06_INLAYS.length-1;i>=0;i--){
   const f=M06_INLAYS[i];
   if(f.id===id&&Math.abs(f.y-y)<.09&&x>f.x1&&x<f.x2&&z>f.z1&&z<f.z2)
@@ -54,12 +72,19 @@ export function m06GroundSurface({x,z,elevation=0}){
  }
  return FLOOR_FOLEY[id]||'concrete';
 }
-export function finishM06Floors({M,floorRect,piece,low}){
+export function finishM06Floors({M,floorRect,piece,low,skipScrap=false,heartLane=false,heartCore=false}){
  let slots=0,joints=0;
  const mat={dalle:M.walkSlab,ballast:M.ballast,worn:M.wornFloor,safety:M.servicePaint,service:M.plate,seam:M.seal,
   grille:M.grid,refractory:M.refractoryFloor};
  for(const f of M06_INLAYS){
-  floorRect(mat[f.type],f.x1,f.x2,f.z1,f.z2,f.y);
+  if(skipScrap&&f.id==='ferraille')continue;
+  const gravel=f.id==='ferraille'&&f.type==='ballast';
+  const worn=f.id==='ferraille'&&f.type==='worn';
+  if(f.id==='coeur'&&f.type==='worn'){
+   // The two Blender stretches load independently, so either can fall back alone.
+   const lo=heartCore?-42.60:f.z1,hi=heartLane?-42.60:f.z2;
+   if(hi>lo)floorRect(mat[f.type],f.x1,f.x2,lo,hi,f.y);
+  }else floorRect((gravel?M.scrapBallast:worn?M.scrapLane:null)||mat[f.type],f.x1,f.x2,f.z1,f.z2,f.y);
   if(!['grille','service'].includes(f.type))continue;
   const alongX=f.x2-f.x1>f.z2-f.z1,step=f.type==='service'?1.31:low?.67:.43;
   const limit=alongX?f.x2-f.x1:f.z2-f.z1;

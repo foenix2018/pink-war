@@ -1,5 +1,5 @@
-import {attachJanusGuards} from './m08-augmented-guards.js?v=human-roster-6';
-import {ORDRE_PROFILES} from './campaign-defenders.js';
+import {attachJanusGuards} from './m08-augmented-guards.js?v=human-roster-6-p9-v84';
+import {ORDRE_PROFILES} from './campaign-defenders.js?v=p9-v84';
 import {janusPlayerPulse} from './m08-defender-posts.js?v=stations-1';
 import {createGuardParts} from './m08-guard-neutralization.js?v=stations-1';
 import {footprintContains,solidCollider} from './world-collision.js';
@@ -52,13 +52,16 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
  const posts=stations.map((p,i)=>normalizeGuardStation(p,level,i,game));
  if(!posts.length)return {ready:Promise.resolve(true),collectNearby:()=>false,stats:()=>({posts:[]}),threatNear:()=>false,beforeStep(){},afterStep(){},reset(){},dispose(){}};
  const eligible=(p,beat)=>guardStageReached(p,beat,order);
+ if(level===5&&game.contactPath)for(const p of posts){p.postWalkable=p.fallWalkable;p.fallBounds={x0:-96,x1:96,z0:-98,z1:98};p.fallWalkable=(x,z,r=.29)=>guardPlacementOpen(game,{x,y:p.y,z},r);}
  const parts=createGuardParts(characterId,undefined,posts.map(p=>p.id));
+ const pursuit=level===5&&typeof game.contactPath==='function'?(e,target)=>game.contactPath(game,e,target):null;
  const policy={
-  profile:level<=5?ORDRE_PROFILES.introduction:level>=15?ORDRE_PROFILES.siege:ORDRE_PROFILES.janus,
+  pursuit,
+  profile:pursuit?{...ORDRE_PROFILES.introduction,memory:game.contactMemory,speed:1.04}:level<=5?ORDRE_PROFILES.introduction:level>=15?ORDRE_PROFILES.siege:ORDRE_PROFILES.janus,
   plan:post=>({post,label:post.label,objective:post.id,kind:post.weapon==='VIGIE-8'?'impulsion':'poste',bounds:post.bounds,route:post.route,initialDelay:2.4+post.phase*.25,wait:2.1}),
   active:(p,ctx)=>eligible(p,ctx.stage)&&guardPlacementOpen(game,p),
   visible:(p,ctx)=>eligible(p,ctx?.stage)&&guardPlacementOpen(game,p),
-  walkable:(plan,v,ctx)=>plan.post.fallWalkable(v.x,v.z,.29)&&
+  walkable:(plan,v,ctx,route)=>(pursuit&&route==='pursuit'?guardPlacementOpen(game,v):(plan.post.postWalkable||plan.post.fallWalkable)(v.x,v.z,.29))&&
     (Math.abs((ctx.player.elevation||0)-v.y)>.75||Math.hypot(ctx.player.x-v.x,ctx.player.z-v.z)>.57)
  };
  const layer=attachJanusGuards(T,scene,[],{low,stations:posts,policy});

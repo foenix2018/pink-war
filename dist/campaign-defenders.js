@@ -12,10 +12,10 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 
 export function makeDefender(plan,profile=ORDRE_PROFILES.janus){
  const home={...plan.post};
- let x,z,yaw,phase,goal,clock,nextSeen,prep,nextPulse,feet,lastContact,pausedAt,seq,pulses,guarding,shelter,returnTo,searchAt,settleAt,returnEnd,route,cursor,inbound;
+ let x,z,yaw,phase,goal,clock,nextSeen,prep,nextPulse,feet,lastContact,pausedAt,seq,pulses,guarding,shelter,returnTo,searchAt,settleAt,returnEnd,route,cursor,inbound,known,worldClock;
  const reset=()=>{
   ({x,z,yaw}=home);clock=0;phase='poste';goal=0;nextSeen=0;prep=0;nextPulse=0;
-  feet=0;lastContact=-Infinity;pausedAt=plan.initialDelay??2.3;seq=0;pulses=0;guarding=true;shelter=null;returnTo=null;searchAt=0;settleAt=0;returnEnd=0;route=[];cursor=0;inbound=0;
+  feet=0;lastContact=-Infinity;pausedAt=plan.initialDelay??2.3;seq=0;pulses=0;guarding=true;shelter=null;returnTo=null;searchAt=0;settleAt=0;returnEnd=0;route=[];cursor=0;inbound=0;known=null;worldClock=null;
  };
  reset();
  function chase(anchor,dt,env,speed=profile.speed,coverRoute=false){
@@ -32,17 +32,20 @@ export function makeDefender(plan,profile=ORDRE_PROFILES.janus){
   if(player)yaw+=clamp(wrap(Math.atan2(player.x-x,player.z-z)-yaw),-dt*2,dt*2);
  }
  function step(delta,env){
-  const dt=clamp(delta,0,.12);clock+=dt;
+  const dt=clamp(delta,0,.12);
+  const external=env.pursuit&&Number.isFinite(env.worldTime)?env.worldTime:null;
+  clock+=external!==null&&worldClock!==null?Math.max(dt,external-worldClock):dt;
+  worldClock=external;
   const prevFeet=feet;
   const active=env.active!==false&&!env.immobile,locked=!!env.controlsLocked;
   const visible=!!env.visible&&!env.immobile;
   const wasGuarding=guarding;
   if(!active){
-   phase='poste';guarding=false;nextSeen=0;prep=0;lastContact=-Infinity;shelter=null;returnTo=null;
+   phase='poste';guarding=false;known=null;nextSeen=0;prep=0;lastContact=-Infinity;shelter=null;returnTo=null;
    return snapshot();
   }
   if(!wasGuarding){pausedAt=clock+.8;guarding=true;}
-  if(visible){nextSeen=Math.min(profile.notice+.2,nextSeen+dt);lastContact=clock;}
+  if(visible){nextSeen=Math.min(profile.notice+.2,nextSeen+dt);lastContact=clock;if(env.pursuit)known={x:env.player.x,z:env.player.z};}
   else nextSeen=Math.max(0,nextSeen-dt*1.6);
   const alerted=nextSeen>=profile.notice||(['alerte','veille active','repli','couvert','sortie de couvert','recherche'].includes(phase)&&clock-lastContact<=profile.memory);
   let discovery=false,pulse=false;
@@ -84,6 +87,10 @@ export function makeDefender(plan,profile=ORDRE_PROFILES.janus){
    discovery=!['alerte','veille active','repli','recherche'].includes(phase);
    if(discovery){prep=0;seq=0;}
    if(visible){
+    if(!locked&&env.pursuit&&norms({x,z},env.player)>5.5){
+     const next=env.pursuit({x,z,elevation:home.y,radius:.29},known);
+     if(next!==false)chase(next||known,dt,env,profile.speed*1.65,'pursuit');
+    }
     face(env.player,dt);
      phase=locked?'veille active':'alerte';
      // Grace during auto-climb/entry: no stored charge or first-frame shot.
@@ -91,8 +98,21 @@ export function makeDefender(plan,profile=ORDRE_PROFILES.janus){
      if(!locked&&prep>=profile.aim&&clock>=nextPulse&&env.clearToPulse===true&&env.allowPulse?.(home.id,clock)!==false){
       pulse=true;nextPulse=clock+profile.rest+(seq++%3)*.17;prep=0;pulses++;
      }
-   }else{phase='recherche';prep=0;}
+   }else{
+    phase='recherche';prep=0;
+    if(!locked&&known&&env.pursuit&&norms({x,z},known)>.75){
+     const next=env.pursuit({x,z,elevation:home.y,radius:.29},known);
+     if(next!==false)chase(next||known,dt,env,profile.speed*1.45,'pursuit');
+    }else if(known&&env.pursuit){
+     const a=clock*1.3;face({x:known.x+Math.sin(a),z:known.z+Math.cos(a)},dt);
+    }
+   }
+  }else if(env.pursuit&&known&&norms({x,z},home)>.55){
+   phase='retour au poste';prep=0;
+   const next=env.pursuit({x,z,elevation:home.y,radius:.29},home);
+   if(next!==false)chase(next||home,dt,env,profile.speed*1.32,'pursuit');
   }else if(clock>=pausedAt&&plan.route.length>1){
+   if(env.pursuit)known=null;
    phase='ronde';
    if(chase(plan.route[goal],dt,env)){
     goal=(goal+1)%plan.route.length;pausedAt=clock+(plan.wait??1.5);phase='poste';

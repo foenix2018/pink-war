@@ -1,6 +1,7 @@
+import {isM01StationSafe} from './m01bis-station-safety.js?v=1';
 import {addMissionRestartActions,navigateMissionRestart,finishMissionRestart} from './mission-restart.js?v=1';
 import {m01PauseCheckpoint,m01CheckpointFlags} from './m01bis-pause-checkpoint.js?v=1';
-import {applyExteriorMetal} from './m01bis-exterior-metal.js?v=exterieur-1';
+import {applyExteriorMetal} from './m01bis-exterior-metal.js?v=seuil-v76';
 import {createStationEscape} from './m01bis-unstuck.js?v=1';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
 import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
@@ -17,9 +18,9 @@ import {readMissionQuality} from './mission-quality.js';
 import {attachGreenhouseLiftDetails} from './m01bis-greenhouse-lift.js?v=1';
 import {attachGreenhouseEntrance} from './m01bis-greenhouse-entry.js?v=1';
 import {removeOldArchiveCanopy} from './m01bis-archives-porch.js?v=1';
-import {m01LoadDeadline,fetchM01Model,preloadM01Route,m01SceneryVisibility,IncompleteM01RouteError} from './m01bis-preload.js?v=recup-2';
-import {attachM01Edges} from './m01bis-edge.js?v=continuite-1';
-import {makeM01Guide,guidanceGoal} from './m01bis-guide.js?v=seuils-1';
+import {m01LoadDeadline,fetchM01Model,preloadM01Route,m01SceneryVisibility,IncompleteM01RouteError} from './m01bis-preload.js?v=desserte-v73';
+import {attachM01Edges} from './m01bis-edge.js?v=arche-v74';
+import {makeM01Guide,guidanceGoal} from './m01bis-guide.js?v=portes-v77';
 import {splitStationSkyline} from './m01bis-collision-repair.js';
 import {attachArchiveApproach} from './m01bis-archives-approach.js?v=porche-2';
 import {makeA3Mist,MIST_FOG} from './m01bis-a3-mist.js?v=porche-2';
@@ -29,10 +30,21 @@ import {attachWestPerimeter,attachGroundedHorizon} from './m01bis-perimeter.js?v
 import {attachWestRoad} from './m01bis-road-wear.js?v=parcours-complet-1';
 import {attachCollapsedIsland} from './m01bis-collapse.js?v=chaussee-1';
 import {attachShopFitout} from './m01bis-shop-fitout.js?v=boutique-usage-1';
-import {attachAnnexCare} from './m01bis-annex-care.js?v=annexe-soins-1';
-import {attachM01StationRooms} from './m01bis-station-rooms.js?v=caserne-operationnelle-1';
-import {attachM01CivilInfra} from './m01bis-civil-infra.js?v=galeries-1';
-import {attachM01LivedIn} from './m01bis-lived-in.js?v=evacuation-1';
+import {attachAnnexCare} from './m01bis-annex-care.js?v=accueil-v78';
+import {attachM01StationRooms} from './m01bis-station-rooms.js?v=seuil-v72';
+import {makeM01GuardServiceLink} from './m01bis-guard-service-link.js?v=69';
+import {makeM01TechnicalBayV69} from './m01bis-technical-bay-v69.js?v=70';
+import {makeM01GeneratorV70} from './m01bis-generator-v70.js?v=70';
+import {attachM01CivilInfra} from './m01bis-civil-infra.js?v=desserte-v73';
+import {attachM01LivedIn} from './m01bis-lived-in.js?v=reserve-v71';
+import {removeAnnexRadioV77,makeM01AnnexEntryV76} from './m01bis-annex-entry-v76.js?v=77';
+import {makeM01AnnexReceptionV78} from './m01bis-annex-reception-v78.js?v=78';
+import {mountAnnexPortalV75} from './m01bis-annex-portal-v75.js?v=77';
+import {makeM01RescueArchV74} from './m01bis-rescue-arch-v74.js?v=74';
+import {makeM01ServicePassageV73} from './m01bis-service-passage-v73.js?v=73';
+import {makeM01ShutterFinishV72} from './m01bis-shutter-finish-v72.js?v=72';
+import {indexStationGeometry} from './m01bis-index-static.js';
+import {makeM01StockV71} from './m01bis-stock-v71.js?v=71';
 import {createProjectedShieldFX} from './projected-shield-fx.js';
 import {createShadowControl} from './shadow-options.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
@@ -68,7 +80,7 @@ import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=sky-c
 import {makeM01Sky} from './m01bis-sky.js?v=sky-continu-1';
 import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-soins-hd-1';
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=surface-1';
-import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=tevy-patine-1';
+import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=fptl-rlh-v66';
 import {makeRescueWeather} from './m01bis-rescue-weather.js?v=pw-water-2';
 import {joinM01StationSlabs} from './m01bis-station-seams.js';
 import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=surface-1';
@@ -78,7 +90,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,recoverStationPosition,moveStation,stepStation} from './m01bis-world.js?v=continuite-1-guide-collisions-1';
+import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,recoverStationPosition,moveStation,stepStation} from './m01bis-world.js?v=continuite-1-guide-collisions-1-fptl-v66-remise-v67-portes-v77';
 import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbereBegins} from './m01bis-cerbere-config.js';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
@@ -129,13 +141,13 @@ function walkInStation(dx,dz,flags){
 }
 async function enterField(){
  const n=stage,spec=FIELD_SECTORS[n];
- if(!spec||fieldControl()||clearedFields.has(n)||fieldTask||fieldBroken||fieldBattleStage===n)return;
+ if(!spec||isM01StationSafe(player)||fieldControl()||clearedFields.has(n)||fieldTask||fieldBroken||fieldBattleStage===n)return;
  if(n===CERBERE_STAGE&&(!greenhouseReady||!cerbereBegins(player)||!getCerbereAsset))return;
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
  if(fieldBattle){clearOrdreField();fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
- fieldTask=Promise.all([import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
-  if(stage!==n||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
+ fieldTask=Promise.all([import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
+  if(stage!==n||isM01StationSafe(player)||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
   const options={T,hero,scene,official,bossAsset,feedback,onNanoDrop:missionNanoDrop,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
   fieldBattle.start();restoreKit(fieldBattle.game,carried);
@@ -206,28 +218,18 @@ let greenhouseReady=false,greenhouseFailed=false,preserveUnavailableSave=false,g
 const greenhouseLeaves=[],liftLeaves=[],liftDeck=[];
 let copyTime=ARCHIVE_COPY_DURATION,nextCopySave=0;
 let archiveDefense=null,archiveCombatTask=null,archiveLoadProblem=false,archiveComplete=false;
-let defense=null,defenseTask=null,defenseLoadProblem=false,defenseFailed=false,groupeComplete=false,startingGroupe=false,firing=false;
+let defenseFailed=false,groupeComplete=false,firing=false;
 const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3(),lockForward=new T.Vector3();
 const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
 window.addEventListener('blur',()=>suitLock.clear());
-function loadDefense(){
- return defenseTask??=import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2').then(m=>{
-  defense=m.createGeneratorDefense({T,hero,scene,official,feedback,onNanoDrop:missionNanoDrop,done(){groupeComplete=true;carried=exposedKit(defense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
-  return defense;
- }).catch(error=>{defenseTask=null;defenseLoadProblem=true;console.error('Défense du groupe indisponible',error);$('status').textContent='Défense indisponible. Recharge la page pour réessayer.';return null;});
-}
-function startGroupe(){
- if(startingGroupe||defense?.running)return false;
- startingGroupe=true;ui();void loadDefense().then(d=>{startingGroupe=false;if(stage===5&&d?.start())restoreKit(d.game,carried);ui();});return true;
-}
 function loadArchiveDefense(){
- return archiveCombatTask??=import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2').then(m=>{
+ return archiveCombatTask??=import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66').then(m=>{
   archiveDefense=m.createArchivesDefense({T,hero,scene,official,feedback,onNanoDrop:missionNanoDrop,done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return archiveDefense;
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
 }
-const fightRuntime=()=>fieldBattleStage===stage?fieldBattle:stage>=ARCHIVE_COPY_STAGE&&stage<=23?archiveDefense:defense;
-const activeFight=()=>{const battle=fightRuntime();return !defenseFailed&&!!battle&&(isOrdreField()||(battle.running||battle.game.enemies.length>0)&&((stage>=5&&stage<=6)||(stage===22||stage===23)||gateField()));};
+const fightRuntime=()=>fieldBattleStage===stage?fieldBattle:stage>=ARCHIVE_COPY_STAGE&&stage<=23?archiveDefense:null;
+const activeFight=()=>{const battle=fightRuntime();return !isM01StationSafe(player)&&!defenseFailed&&!!battle&&(isOrdreField()||(battle.running||battle.game.enemies.length>0)&&((stage===22||stage===23)||gateField()));};
 // The same engine inventory backs the HUD between fights; the 3P/VR rig is not needed to read it.
 function idleGame(){
  if(!hudIdle){hudIdle=new ArenaGame([],Math.random,null,hero);hudIdle.configureWeaponAccess({mode:'campaign',level:1});
@@ -303,7 +305,7 @@ function restore(){
       for(const field of Object.keys(FIELD_SECTORS).map(Number))if(field<stage||s.clearedFields?.includes?.(field))clearedFields.add(field);
       for(const a of [10,12,15])if(a<stage||s.armedFields?.includes?.(a))armedFields.add(a);
       carried=s.carried??null;missionNano.restore(s.nanoLoot);
-      groupeComplete=stage>=6||Boolean(s.groupeComplete);archiveComplete=stage>=24||Boolean(s.archiveComplete);copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=position.x;player.z=position.z;player.yaw=authored?.yaw??(Number.isFinite(s.yaw)?s.yaw:START.yaw);
+      groupeComplete=stage>=5||Boolean(s.groupeComplete);archiveComplete=stage>=24||Boolean(s.archiveComplete);copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=position.x;player.z=position.z;player.yaw=authored?.yaw??(Number.isFinite(s.yaw)?s.yaw:START.yaw);
       if(stage===CERBERE_STAGE&&!clearedFields.has(stage)&&!cerbereBegins(player))Object.assign(player,CERBERE_CHECKPOINT);
     }
   }catch{}
@@ -334,17 +336,9 @@ function interact(){
     archiveDefense.reset();if(carried)carried={...carried,health:100};archiveComplete=false;stage=21;copyTime=ARCHIVE_COPY_DURATION;
     Object.assign(player,{x:118.10,z:-46.8,yaw:Math.PI*.5,pitch:0});save();ui();return true;
    }
-   defense.reset();if(carried)carried={...carried,health:100};
-   if(stage===5){groupeComplete=false;Object.assign(player,{x:1.04,z:-16.5,yaw:0,pitch:0});startGroupe();}
-   else Object.assign(player,{x:1.02,z:-34.5,yaw:0,pitch:0});
-   save();ui();return true;
+   return false;
   }
   if(isOrdreField()&&ordreField.collectNearby())return true;
-  if(stage===5&&!groupeComplete){
-   const o=OPENING[5];
-   if(defense?.running||startingGroupe||Math.hypot(player.x-o.at[0],player.z-o.at[1])>=o.radius)return false;
-   return startGroupe();
-  }
   const panel=fieldControl();
   if(panel&&controlNear(panel)){
    armedFields.add(stage);save();void enterField();ui();return true;
@@ -359,7 +353,7 @@ function interact(){
   const known=task.id==='registre-annexe'?ANNEX_LOG:logFor(task.id,hero);
  const dialogLines=spoken.map(line=>line.speaker.name+' : '+line.text);
  const log=(spoken.length&&known?{...known,lines:[...known.lines,...dialogLines]}:known)||(spoken.length?{
-    title:task.dialogue==='parvis'?'ENTRÉE DES ARCHIVES':task.dialogue==='relais'?'TRANSMISSION A3':task.dialogue==='quartier'?'POSTE DES ÉPARS':'LOCAL TECHNIQUE',stamp:task.dialogue==='parvis'?'DÉVERROUILLAGE MANUEL':task.dialogue==='relais'?'RELAIS DES ARCHIVES · ÉPARS-12':task.dialogue==='quartier'?'QUARTIER DES SECOURS · TRANSMISSION':'AEGIS 07 · GROUPE ÉLECTROGÈNE',
+    title:task.dialogue==='parvis'?'ENTRÉE DES ARCHIVES':task.dialogue==='relais'?'TRANSMISSION A3':'LOCAL TECHNIQUE',stamp:task.dialogue==='parvis'?'DÉVERROUILLAGE MANUEL':task.dialogue==='relais'?'RELAIS DES ARCHIVES · ÉPARS-12':'AEGIS 07 · GROUPE ÉLECTROGÈNE',
     lines:dialogLines
   }:null);
   if(log&&xr?.active){
@@ -373,7 +367,7 @@ function interact(){
     }
     const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>dialog.close();dialog.append(close);dialog.showModal();
   }
-  stage=next;if(stage===5&&!groupeComplete)startGroupe();if(stage===ARCHIVE_COPY_STAGE){copyTime=ARCHIVE_COPY_DURATION;nextCopySave=0;void loadArchiveDefense();}if(stage===SHUTTER_STAGE)liftStarted=performance.now();save();ui();return true;
+  stage=next;if(stage===5)groupeComplete=true;if(stage===ARCHIVE_COPY_STAGE){copyTime=ARCHIVE_COPY_DURATION;nextCopySave=0;void loadArchiveDefense();}if(stage===SHUTTER_STAGE)liftStarted=performance.now();save();ui();return true;
 }
 function commitOfficialChapterOne(){
  try{
@@ -415,14 +409,14 @@ function ui(){
   const arena=stage===CERBERE_STAGE&&!clearedFields.has(CERBERE_STAGE);
   $('boss-hud').hidden=!boss||defenseFailed;
   if(boss){const hp=Math.ceil(Math.max(0,boss.hp));if($('boss-hp').value!==hp)$('boss-hp').value=hp;}
-  writeText($('objective'),defenseFailed?'Hors de combat':stage===5&&!groupeComplete?(defense?.running?'Repousse les renforts pendant la montée en charge.':'Attends la mise en charge avant de commander le hangar.'):panel?panel.hint:arena?(boss?'Neutralise Cerbère-Ω pour déverrouiller le monte-charge.':fieldBroken?'Cerbère indisponible. Recharge la page.':fieldTask?'Cerbère-Ω approche…':'Avance dans la grande serre.') :gateField()?FIELD_SECTORS[stage].label:stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label);
+  writeText($('objective'),defenseFailed?'Hors de combat':panel?panel.hint:arena?(boss?'Neutralise Cerbère-Ω pour déverrouiller le monte-charge.':fieldBroken?'Cerbère indisponible. Recharge la page.':fieldTask?'Cerbère-Ω approche…':'Avance dans la grande serre.') :gateField()?FIELD_SECTORS[stage].label:stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label);
   const fight=activeFight(),battle=fightRuntime();
   $('combat').hidden=!fight;
   writeText($('combat'),fight?`INTÉGRITÉ ${Math.ceil(battle.game.player.hp)} · ${battle.game.ammo[battle.game.weaponIndex]}`:'');
   $('fire').hidden=!!touchControls?.root||!ready||defenseFailed||stage>=28;
   const action=$('action'),near=!!o.at&&Math.hypot(o.at[0]-player.x,o.at[1]-player.z)<o.radius;
-  action.hidden=panel&&!defenseFailed?!controlNear(panel):!defenseFailed&&(!near||startingGroupe||defense?.running&&stage===5||stage===23&&!archiveComplete||gateField());
-  writeText(action,defenseFailed?'Reprendre au checkpoint':stage===5&&!groupeComplete?'Lancer la mise en charge':panel?.title||o.button||'Interagir');
+  action.hidden=panel&&!defenseFailed?!controlNear(panel):!defenseFailed&&(!near||stage===23&&!archiveComplete||gateField());
+  writeText(action,defenseFailed?'Reprendre au checkpoint':panel?.title||o.button||'Interagir');
   if(chapterHud){
    chapterHud.setContext(ready&&!action.hidden&&!defenseFailed&&!$('journal').open?action.textContent:'');
    chapterHud.setObjective({label:'MISSION 01',detail:$('objective').textContent,guided:!!routeGuidance,guidance:routeGuidance});
@@ -530,6 +524,7 @@ slatGeo.rotateY(Math.PI/2);slatGeo.rotateX(Math.PI/2);
 slatGeo.translate(-gateWidth/2,0,0);
 const gateUV=slatGeo.attributes.uv,gatePos=slatGeo.attributes.position;
 for(let i=0;i<gateUV.count;i++)gateUV.setXY(i,gatePos.getX(i)/gateWidth+.5,gatePos.getY(i)/pitch+.5);
+const shutterPacking=indexStationGeometry(T,slatGeo);
 const shutter=new T.InstancedMesh(slatGeo,steelSlat,23);
 const matrix=new T.Matrix4(), slatTint=new T.Color(), frameTint=new T.Color();
 for(let i=0;i<23;i++){
@@ -596,10 +591,10 @@ async function mountPrintedSheet(parent, file, x, y, z, width, loader) {
  sheet.position.set(x,y,z);
  parent.add(sheet);
 }
-let livedInStation,yardGallery,hangarBay,stationRooms,annexCare,stationSkyline;
+let livedInStation,yardGallery,hangarBay,stationRooms,guardLink,technical69,generator70,stock71,shutter72,service73,arch74,portal75,entry76,removedRadio77,rescueMetal76,reception78,annexCare,stationSkyline;
 function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  livedInStation?.userData.stage(z);stationSkyline?.update(x,z);
- stationRooms?.update(x,z,stage>=5);
+ stationRooms?.update(x,z,stage>=5);guardLink?.update(x,z);technical69?.update(x,z,stage>=5);generator70?.update(x,z);stock71?.update(x,z);shutter72?.update(x,z);service73?.update(x,z);arch74?.update(x,z);entry76?.update(x,z);reception78?.update(x,z);portal75?.update({x,z,stage,ready:annexReady,failed:annexFailed,door:annexDoor,blocked:stage===8&&gateField()});
  if(yardGallery)yardGallery.visible=z>-9;
  if(hangarBay)hangarBay.visible=z<-13;
  const street=x>16.2&&z<-31;
@@ -611,7 +606,7 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  const shop=west&&!bridge&&z>-76.31;
  const interior=street&&!west&&x>21.6&&x<34.4&&z<-50.68;
  const oldStreet=street&&!west;
- const visibleSet=m01SceneryVisibility(x,z,{ride});
+ const visibleSet=m01SceneryVisibility(x,z,{ride,serviceOpen:lift>=2.20});
  const bay=z<-13.2&&!street&&!west;
  scene.environmentIntensity=greenhouse?.47:archive?.29:bay?.23:interior||shop?.24:street||z>2?.55:.22;
  if(baseModel)baseModel.visible=(!street&&!west)||(x<29&&z>-54);
@@ -776,13 +771,20 @@ async function boot(){
  livedInStation=attachM01LivedIn(T,model,'station',liveOptions);
  yardGallery=attachM01CivilInfra(T,model,'yard',liveOptions);
  hangarBay=attachM01CivilInfra(T,model,'hangar',liveOptions);
- stationRooms=attachM01StationRooms(T,model,liveOptions);
+ stationRooms=attachM01StationRooms(T,model,{...liveOptions,technicalFloor:false});
+ guardLink=makeM01GuardServiceLink(T,{loader:images,low:surfaceOptions.low});model.add(guardLink.root);guardLink.update(player.x,player.z);
+ technical69=makeM01TechnicalBayV69(T,{source:guardLink,low:surfaceOptions.low});model.add(technical69.root);technical69.update(player.x,player.z,stage>=5);
+ generator70=makeM01GeneratorV70(T,{source:guardLink,low:surfaceOptions.low});model.add(generator70.root);generator70.update(player.x,player.z);
+ stock71=makeM01StockV71(T,{source:guardLink,low:surfaceOptions.low});model.add(stock71.root);stock71.update(player.x,player.z);
+ shutter72=makeM01ShutterFinishV72(T,{source:guardLink,low:surfaceOptions.low});model.add(shutter72.root);shutter72.update(player.x,player.z);
+ service73=makeM01ServicePassageV73(T,{source:guardLink,low:surfaceOptions.low});model.add(service73.root);service73.update(player.x,player.z);
  let rescueTask=null;
  function loadRescue(){
    return rescueTask??=(async()=>{
      const street=await loader.loadAsync('./assets/m01bis/quartier-secours.glb?v=annexe-facade-1');
      rescueModel=street.scene;rescueModel.name='Quartier des secours / Blender';
      rescueModel.visible=false;scene.add(rescueModel);
+     removedRadio77=removeAnnexRadioV77(T,rescueModel);
      rescueModel.traverse(o=>{if(/^Quartier04_Porte_[GD]/.test(o.name))annexLeaves.push([o,o.position.x,o.name.startsWith('Quartier04_Porte_G')?-1:1]);});
      rescueWeather=makeRescueWeather(T,scene,{low:profile.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});
      const materials=attachM01bisMaterials(T,rescueModel,surfaceOptions);
@@ -790,8 +792,13 @@ async function boot(){
      makeRescueWallWear(T,rescueModel);
      attachM01LivedIn(T,rescueModel,'street',liveOptions);
      attachM01CivilInfra(T,rescueModel,'street',liveOptions);
-     applyExteriorMetal(T,rescueModel,'street',liveOptions);
-     attachM01Edges(T,rescueModel,'street');rescueReady=true;
+     rescueMetal76=applyExteriorMetal(T,rescueModel,'street',liveOptions);
+     attachM01Edges(T,rescueModel,'street');
+     arch74=makeM01RescueArchV74(T,{source:guardLink,low:surfaceOptions.low});
+     rescueModel.add(arch74.root);arch74.update(player.x,player.z);
+     portal75=mountAnnexPortalV75(T,{source:guardLink});rescueModel.add(portal75.root);
+     portal75.update({x:player.x,z:player.z,stage,ready:annexReady,failed:annexFailed,door:annexDoor,blocked:stage===8&&gateField()});
+     await Promise.all([arch74.ready,portal75.ready]);rescueReady=true;
    })().catch(error=>{
      console.error('Quartier des secours / chargement',error);
      $('status').textContent='Rue indisponible : recharge la page pour réessayer.';
@@ -811,6 +818,9 @@ async function boot(){
      await materials.ready;
      attachM01LivedIn(T,building,'annex',liveOptions);
      annexCare=attachAnnexCare(T,building,liveOptions);
+     entry76=makeM01AnnexEntryV76(T,{source:guardLink,low:surfaceOptions.low});building.add(entry76.root);entry76.update(player.x,player.z);
+     reception78=makeM01AnnexReceptionV78(T,{source:guardLink,low:surfaceOptions.low});building.add(reception78.root);reception78.update(player.x,player.z);
+     await Promise.all([entry76.ready,reception78.ready]);
      annexModel=building;annexReady=true;
    })().catch(error=>{
      annexFailed=true;console.error('Annexe médicale / chargement',error);
@@ -959,7 +969,7 @@ async function boot(){
  loadingRoute('Finitions et véhicules',maximum,maximum);
  const decoration=['yard','apron','ambulance','wreck','viaduct'];
  // Keep decodes bounded on mobile. Failed decorative files stay omitted rather than popping in later.
- await Promise.all([dawnReady,stationFinish,stationSheet,preloadM01Route(decoration.map(key=>({
+ await Promise.all([dawnReady,stationFinish,stationSheet,guardLink.ready,technical69.ready,generator70.ready,stock71.ready,shutter72.ready,service73.ready,preloadM01Route(decoration.map(key=>({
   label:key,isReady:()=>true,load:()=>key!=='viaduct'?loadVehicle(key):mountLicensedVehicle(T,loader,VIADUCT_WRECK).then(wreck=>{
    bridgeWreck=wreck;wreck.visible=false;scene.add(wreck);
   }).catch(error=>console.warn('Épave CC0 du viaduc',error))
@@ -1054,7 +1064,7 @@ async function boot(){
  const nanoFX=createNanoForgeFX(T,{scene,camera,workshopAvailable:false,dropScale:1.15});
  const navGuide=makeM01Guide((x,z,flags)=>canOccupy(x,z,.29,...flags));
  function showGuide(now,active){
-  const stopped=stage===5&&!groupeComplete||stage===23&&!archiveComplete||gateField()&&!fieldControl();
+  const stopped=stage===23&&!archiveComplete||gateField()&&!fieldControl();
   const hint=navGuide.update(now,player,active&&!stopped?guidanceGoal(stage,fieldControl()):null,space());
   routeGuidance=hint&&!hint.search?{title:hint.label,route:(hint.near?0:hint.metres)+' m',bearing:hint.angle??0}:null;
   chapterHud?.setObjective({label:'MISSION 01',detail:$('objective').textContent,guided:!!routeGuidance,guidance:routeGuidance});
@@ -1221,9 +1231,6 @@ async function boot(){
    if(gateField())void enterField();
    if(ordreField&&!isOrdreField())clearOrdreField();
    if(fieldBattle&&stage!==fieldBattleStage&&(fieldBattle.game.enemies.length||fieldBattle.game.bullets.length))fieldBattle.reset();
-   if(stage===4&&!defenseTask&&!defenseLoadProblem)void loadDefense();
-   if(stage===5&&!groupeComplete&&!defenseFailed&&!defenseLoadProblem&&!defense?.running&&!startingGroupe)startGroupe();
-   if(stage>6&&defense&&(defense.game.enemies.length||defense.game.bullets.length))defense.reset();
    if(stage>=SHUTTER_STAGE&&lift<5.48)setLift(Math.min(5.48,Math.max(0,now-liftStarted)*.0027));
    if(stage>=ANNEX_STAGE&&annexReady&&annexDoor<1&&Math.hypot(player.x-27.93,player.z+49.89)<4.4)openAnnex(Math.min(1,annexDoor+dt*1.6));
    if(stage>=WEST_STAGE&&annexReady&&westReady&&westDoor<1&&Math.hypot(player.x-28.14,player.z+63.63)<3.22)openWest(Math.min(1,westDoor+dt*1.9));
@@ -1252,9 +1259,9 @@ async function boot(){
     if(stage===23&&!archiveComplete&&!archiveDefense.resolved)if(archiveDefense.resumeExit())restoreKit(archiveDefense.game,carried);
     if(stage===23&&!archiveComplete&&archiveDefense.resolved&&!archiveDefense.game.enemies.length){archiveComplete=true;carried=exposedKit(archiveDefense.game);save();}
    }
-   const gen=stage===5?defense?.hold:null,arc=stage===22?archiveDefense?.hold:null;
+   const arc=stage===22?archiveDefense?.hold:null;
    if(arc){copyTime=arc.remaining;if(now>nextCopySave){nextCopySave=now+3800;save();}}
-   missionCountdown(countdown,gen?{key:'groupe',title:'GROUPE ÉLECTROGÈNE',remaining:gen.remaining}:arc?{key:'veille-4',title:'RESTAURATION VEILLE-4',remaining:arc.remaining}:null,{now:now/1000,complete:k=>k==='groupe'?groupeComplete:stage>ARCHIVE_COPY_STAGE});
+   missionCountdown(countdown,arc?{key:'veille-4',title:'RESTAURATION VEILLE-4',remaining:arc.remaining}:null,{now:now/1000,complete:()=>stage>ARCHIVE_COPY_STAGE});
    rigMoving=false;
    if(!freeze&&!defenseFailed){
      if(controls?.jumpPressed)tryJump(true);
@@ -1378,13 +1385,23 @@ async function boot(){
   pacing:()=>{const v=[...frameSamples].sort((a,b)=>a-b),p=q=>v[Math.floor(q*Math.max(0,v.length-1))]??0;return {samples:v.length,medianMs:p(.5),p95Ms:p(.95),longFrames:v.filter(x=>x>50).length,triangles:renderer.info.render.triangles||0,drawCalls:renderer.info.render.calls||0};},
   inputStatus:()=>({yaw:player.yaw,pitch:player.pitch,shots:shotCount,impacts:impactCount,hits:hitCount,lastSurface,trails:feedback.stats().laser.trails,sound:gestureAudio?.state}),
   repairedSlabSeams:()=>repairedSlabSeams,
+  guardLink:()=>({...guardLink?.stats,visible:guardLink?.root.visible??false}),
+  technicalBay:()=>technical69?.stats(),
+  generatorBay:()=>generator70?.stats(),
+  stockBay:()=>stock71?.stats(),
+  rescueArch:()=>arch74?.stats(),
+  annexPortal:()=>portal75?.stats(),
+  annexReception:()=>({decor:reception78?.stats(),monitors:annexCare?.stats()}),
+  annexEntry:()=>({surface:entry76?.stats(),removedRadio:removedRadio77,metal:rescueMetal76}),
+  servicePassage:()=>({...service73?.stats(),streetVisible:rescueModel?.visible===true}),
+  shutterDetail:()=>({detail:shutter72?.stats(),shutterPacking,clear:clearShutter(),slats:shutter.count}),
   routeWarmup:()=>({...routeLoaded}),
   cargoStatus:()=>liftDetails&&({height:liftDetails.cabin.position.y,signal:liftDetails.landing.userData.signal,deck:liftDeck[0]?.[0].position.y-liftDeck[0]?.[1]}),
   combatView:()=>({visible:fps.gun.visible,index:fps.gun.userData.index,aim:fps.aimBlend,jump:player.jumpY,suit:getGame().suitStats?.level??1,rigSuit,gloveSuit:fps.suitLevel,forearms:fps.outfitArms?.snapshot(),shieldCapacity:getGame().shieldCapacity,shieldUp:getGame().player.shieldDeployed,jetpack:armorFlight.jetpackActive===true,paused:screenPaused,ammo:getGame().ammo[getGame().weaponIndex]}),
   boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},
-  snapshot:()=>({companions:companion.snapshot(),ready,backend,stage,hero,nanoLoot:missionNano.stats(),view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,defenseReady:!!defense,archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
+  snapshot:()=>({companions:companion.snapshot(),ready,backend,stage,hero,nanoLoot:missionNano.stats(),view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,stationSafe:isM01StationSafe(player),archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:model.children.length,materials:surfaced.stats()}),
   move(x,z){if(stage>=28)return [player.x,player.z];walkInStation(x,z,space());const next=gateField()?stage:stepStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
-  interact, defense:()=>fightRuntime(), ordre:()=>ordreField?.stats(), capture(eye,target,{edges=true,viewmodel=true}={}){
+  interact, stationSafety:()=>({safe:isM01StationSafe(player),active:activeFight()}), defense:()=>fightRuntime(), ordre:()=>ordreField?.stats(), capture(eye,target,{edges=true,viewmodel=true}={}){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');
    sectorLighting(eye[2],eye[0],target[2]>eye[2],target[0]<eye[0]);if(rescueWeather?.group.visible)rescueWeather.step(eye[0],eye[2],9.2);if(westWeather?.group.visible)westWeather.step(eye[0],eye[2],9.2,eye[0]>110&&eye[2]>-65.34);camera.position.set(...eye);camera.lookAt(...target);const groups=[];if(!edges)scene.traverse(o=>{if(o.name.startsWith('Limites construites /')&&o.visible){o.visible=false;groups.push(o);}});
    const gunVisible=fps.gun.visible;if(!viewmodel)fps.gun.visible=false;

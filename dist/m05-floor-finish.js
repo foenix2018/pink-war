@@ -3,7 +3,7 @@ import {HEIGHTS,ROOMS,WATER,roomAt} from './ligne9-layout.js';
 export const FLOOR_FOLEY=Object.freeze({
  rue:'tarmac',escalier:'concrete',hall:'concrete',local:'metal',couloir1:'concrete',secours:'concrete',
  couloir2:'concrete',halles:'concrete',couloirE:'concrete',abri:'wood',quai:'concrete',tunnel:'concrete',
- ventilation:'metal',pompes:'concrete',couloirEcluse:'concrete',sas:'metal',voie:'gravel',chambre:'metal',orme:'concrete',cabine:'metal'
+ ventilation:'metal',pompes:'concrete',couloirEcluse:'concrete',sas:'metal',voie:'concrete',chambre:'metal',orme:'concrete',cabine:'metal'
 });
 const R=(id,type,x1,x2,z1,z2,y=.012)=>Object.freeze({id,type,x1,x2,z1,z2,y});
 export const M05_INLAYS=Object.freeze([
@@ -42,8 +42,7 @@ export const M05_INLAYS=Object.freeze([
  R('couloirEcluse','service',-77.55,-77.18,52.6,63.5,.014),
  R('sas','service',-87.9,-63.55,66.1,76.68,.008),
  R('sas','grate',-85.45,-63.7,70.15,70.68,.016),
- R('voie','ballast',-61.63,-40.32,68.32,75.66,.008),
- R('voie','service',-61.47,-40.64,68.55,69.19,.014),
+ R('voie','ballast',-61.81,-40.17,70.59,73.41,.006),
  R('chambre','service',-37.7,18.48,62.79,68.31,.008),
  R('chambre','grate',-35.96,17.57,66.8,67.26,.014),
  R('chambre','grate',-35.96,17.57,86.56,87.02,.014),
@@ -81,10 +80,11 @@ export function finishM05Floors({M,floorRect,low}){
  const mat={concrete:M.floorConcrete,walk:M.marketFloor,business:M.walkTile,resin:M.aidFloor,service:M.plate,grate:M.grid,
   ballast:M.floorBallast,boards:M.shelterFloor,platform:M.quayFloor,safety:M.skid};
  for(const f of M05_INLAYS){
+  if(f.id==='cabine')continue; // the new cabin deck owns the visual layer; foley remains authored
   const pieces=f.id==='rue'?[f]:pits.reduce((parts,p)=>parts.flatMap(x=>subtractM05FloorRect(x,p)),[f]);
   if(pieces.length!==1||pieces[0]!==f)clipped++;
   for(const p of pieces){
-   floorRect(mat[f.type],p.x1,p.x2,p.z1,p.z2,f.y);panels++;
+   floorRect(f.id==='voie'&&f.type==='ballast'?(M.lowTrackBallast||mat[f.type]):mat[f.type],p.x1,p.x2,p.z1,p.z2,f.y);panels++;
    if(f.type!=='grate'&&f.type!=='service')continue;
    const alongX=p.x2-p.x1>p.z2-p.z1,step=f.type==='service'?1.26:low?.65:.42,length=alongX?p.x2-p.x1:p.z2-p.z1;
    for(let t=step*.5;t<length-.055;t+=step){

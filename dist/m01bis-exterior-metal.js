@@ -80,10 +80,27 @@ function maps(T,low){
  });
  cache.set(key,result);return result;
 }
+// A material split only changes triangle order. Vertex streams are read-only
+// here: share them with the original geometry instead of cloning each stream.
+export function splitExteriorMetalGeometry(T,src,inside,outside){
+ const g=new T.BufferGeometry();
+ for(const [name,attribute] of Object.entries(src.attributes))g.setAttribute(name,attribute);
+ for(const [name,targets] of Object.entries(src.morphAttributes??{}))g.morphAttributes[name]=targets;
+ g.morphTargetsRelative=src.morphTargetsRelative;
+ g.name=src.name;g.boundingBox=src.boundingBox?.clone()??null;g.boundingSphere=src.boundingSphere?.clone()??null;
+ g.userData={...src.userData};g.setDrawRange(src.drawRange.start,src.drawRange.count);
+ g.setIndex(inside.concat(outside));
+ g.addGroup(0,inside.length,0);g.addGroup(inside.length,outside.length,1);return g;
+}
+function copiedStreamBytes(src){
+ const streams=[...Object.values(src.attributes),...Object.values(src.morphAttributes??{}).flat()];
+ const arrays=new Set(streams.map(a=>a.isInterleavedBufferAttribute?a.data.array:a.array));
+ let bytes=0;for(const a of arrays)bytes+=a.byteLength;return bytes;
+}
 const attached=new WeakSet();
 export function applyExteriorMetal(T,root,zone,{low=false}={}){
  root.updateMatrixWorld(true);
- const report={meshes:0,triangles:0,split:0},cache=new Map();
+ const report={meshes:0,triangles:0,split:0,copyBytesAvoided:0},cache=new Map();
  root.traverse(o=>{
   const base=o.material,src=o.geometry;
   if(!o.isMesh||attached.has(o)||!isExteriorMetal(base)||!src?.attributes.uv)return;
@@ -110,8 +127,8 @@ export function applyExteriorMetal(T,root,zone,{low=false}={}){
   const metal=cache.get(base);attached.add(o);
   if(!inside.length)o.material=metal;
   else {
-   const g=src.clone();g.setIndex(inside.concat(outside));g.clearGroups();
-   g.addGroup(0,inside.length,0);g.addGroup(inside.length,outside.length,1);
+   const g=splitExteriorMetalGeometry(T,src,inside,outside);
+   report.copyBytesAvoided+=copiedStreamBytes(src);
    o.geometry=g;o.material=[base,metal];report.split++;
   }
   report.meshes++;report.triangles+=outside.length/3;

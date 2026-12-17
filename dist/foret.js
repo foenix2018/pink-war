@@ -1,5 +1,6 @@
 import {attachM07ForestFloor,planM07ForestFloor} from './m07-forest-floor.js?v=1';
 import {attachM07Weeds,planM07Weeds} from './m07-weeds.js?v=sous-bois-2';
+import {createM07IPhoneHorizon,m07UseIPhoneHorizon} from './m07-iphone-horizon.js?v=1';
 import {makeM07PlantViewGate} from './m07-render-cost.js?v=1';
 import {m07AmbulanceCollider,fitM07Ambulance} from './m07-evac-metric.js?v=1';
 import {mountM07CourtTriage,courtStretcherCollider,wearM07CourtWreck} from './m07-court-triage.js?v=3';
@@ -10,7 +11,7 @@ import {buildM07CentreLink,isCentreLinkPaving,centreLinkColliders} from './m07-c
 import {SERVER_BAY,serverRoomColliders,mountM07ServerRoom,isServerApron,serverRoomShade} from './m07-server-room.js?v=2';
 import {mountM07MillDrive,m07MillDriveColliders,m07MillDriveApron} from './m07-mill-drive.js?v=grain-3';
 import {m07PileFootSpec,makeM07PileFoot} from './m07-aqueduct-piles.js?v=assise-2';
-import {buildMillAqueductLink,millApproachDistance} from './m07-mill-aqueduct-link.js?v=1';
+import {buildMillAqueductLink,millApproachDistance,millValveApronClear} from './m07-mill-aqueduct-link.js?v=2';
 import {buildM07FallenPylon,m07PylonCollision,m07PylonClearance} from './m07-fallen-pylon.js?v=2';
 import {buildM07FirstWoodland,m07WoodlandLaneCore,m07DeadwoodCollisions} from './m07-first-woodland.js?v=chablis-2';
 import {buildM07AegisEntry,m07GateLaneClear} from './m07-aegis-entry.js?v=seuil-aegis-4';
@@ -1167,7 +1168,7 @@ function createN08(scene) {
 }
 
 // Beyond the playable square: low-detail 3D sapins and hêtres on the surrounding hills.
-function skirt(scene, terrain, treeGeometry, treeMaterial, quality) {
+function skirt(scene, terrain, treeGeometry, treeMaterial, quality, iphone=false) {
   const shade = new T.Color(), nearColor = new T.Color(), rangeColor = new T.Color();
   const dark = new T.Color(0x2e4424), light = new T.Color(0x4a5a34);
   const outer = (x, z) => {
@@ -1225,7 +1226,7 @@ function skirt(scene, terrain, treeGeometry, treeMaterial, quality) {
     mesh.setColorAt(k,tint.setScalar(shade));
   }
   for(const [i,t] of trees.entries()){t.name='Forêt vivante / versant / '+i;t.count=used[i];t.instanceMatrix.needsUpdate=true;t.instanceColor.needsUpdate=true;t.computeBoundingSphere();scene.add(t);}
-
+  return iphone?createM07IPhoneHorizon(T,trees):null;
 }
 
 // ---------------------------------------------------------------- Story layer --------------------------------------
@@ -1290,7 +1291,7 @@ function createStory(characterId, relay, n08 = { land: () => true, down: true })
 
 // The whole forest world (sky, light, terrain, water, ruins, medical centre, cave, remnants, vegetation, hills), shared by
 // the exploration prototype (boot below) and the combat chapter (niveau7.js). update() animates it and culls the vegetation.
-export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, shadows = false, fog = null } = {}) {
+export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, shadows = false, fog = null, iphone = false } = {}) {
   const FOG = fog ?? (quality === 'low' ? .016 : .012);
   if (!scene.fog) scene.fog = new T.FogExp2(0x8caaa4, FOG);
   const horizon = createChapterHorizon(T,scene,{chapter:7,low:quality==='low',webgpu});
@@ -1322,7 +1323,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   // Vegetation.
   const world = scatter(42), millRubble=oldMill.userData.millRubble;
   const outcrops=world.woodlandStones;
-  const remainsClear=({x,z})=>!m07MillDriveApron(x,z)&&millApproachDistance(x,z)>1.05&&m07PylonClearance(x,z,-.20)&&!m07WoodlandLaneCore(x,z)&&!m07GateLaneClear(x,z)&&!fordShorePath(x,z)&&!isCaveMouthPlant(x,z)&&!bankLaneContains(x,z,-.20)&&(Math.abs(x-MILL.x)>9||Math.abs(z-MILL.z)>8||!m07MillRubbleOccupies(millRubble,x,z))
+  const remainsClear=({x,z})=>!m07MillDriveApron(x,z)&&!millValveApronClear(x,z)&&millApproachDistance(x,z)>1.05&&m07PylonClearance(x,z,-.20)&&!m07WoodlandLaneCore(x,z)&&!m07GateLaneClear(x,z)&&!fordShorePath(x,z)&&!isCaveMouthPlant(x,z)&&!bankLaneContains(x,z,-.20)&&(Math.abs(x-MILL.x)>9||Math.abs(z-MILL.z)>8||!m07MillRubbleOccupies(millRubble,x,z))
      &&!outcrops.some(r=>woodlandRockFootprint(r,x,z));
   const Q = { low: .65, balanced: 1, high: 1.35 }[quality];
   // Same silhouette at all distances, simplified to cutout twig sprays on the outer slopes.
@@ -1384,13 +1385,14 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
     vegetation(scene, 'fougères', world.ferns.filter(p=>oldFernClear(p)&&!m07PlantOnHardscape(p.x,p.z)&&!isServerApron(p.x,p.z)&&!isCentreLinkPaving(p.x,p.z)&&!isServiceApron(p.x,p.z)&&!westCourtPaved(p.x,p.z)&&remainsClear(p)), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
     vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?1:2), forestRockSurface, world.rocks.length), instanced(rock(3, 1), forestRockSurface, world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2 })
   ];
-  skirt(scene,terrain,[sapins[2].geometry,hetres[2].geometry],treeMaterials,quality);
+  const horizonTrees=skirt(scene,terrain,[sapins[2].geometry,hetres[2].geometry],treeMaterials,quality,iphone);
   // Trunks and rocks block the player (the stepping stones of the ford stay walkable).
   const trunks = new Map();
   for (const t of [...living.map(t => ({ x: t.x, z: t.z, radius: TREE_FOOT_RADIUS * t.s + .15 })), ...world.rocks.filter(r => !r.step && r.s > .55).map(r => ({ x: r.x, z: r.z, radius: .82 * r.s * Math.max(r.sx, r.sz) }))]) { const k = `${Math.floor(t.x / 6)},${Math.floor(t.z / 6)}`; (trunks.get(k) || trunks.set(k, []).get(k)).push(t); }
 
   const cull=new T.PerspectiveCamera(100,1.6,.1,650),frustum=new T.Frustum(),pv=new T.Matrix4(),plantGate=makeM07PlantViewGate();
   function updateVegetation(camera,dt,aspect,force=false){
+    horizonTrees?.update(camera);
     if(!plantGate.shouldRefresh(camera,dt,aspect,force))return;
     if(cull.aspect!==aspect*1.25){cull.aspect=aspect*1.25;cull.updateProjectionMatrix();}
     cull.position.copy(camera.position);cull.quaternion.copy(camera.quaternion);cull.updateMatrixWorld();
@@ -1400,7 +1402,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
 
   return {
     blenderReady:Promise.all([weeds.ready,oldMill.userData.blenderReady,centre.blenderReady,grotte.blenderReady,entry.ready,millLink.ready,millDrive.ready.then(()=>{grotte.stats.millDrive=millDrive.stats();}),fallenPylon.ready.then(()=>{grotte.stats.fallenPylon=fallenPylon.stats();}),firstWoodland.ready.then(()=>{grotte.stats.firstWoodland=firstWoodland.stats();}),...treeReady]),updateVegetation,aqueductFinish:oldMill.userData.aqueductFinish,
-    skyDome, horizon, hemi, sun, terrain, river, fall, colliders,disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(), centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,weeds,floor,
+    skyDome, horizon, horizonTrees, hemi, sun, terrain, river, fall, colliders,disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(), centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,weeds,floor,
     // Per frame: water, waterfall, beacons, probes, dust, cave darkness, vegetation levels of detail.
     update({ time, dt, camera, player, aspect = 1.6 }) {
       river.fx.update(time, camera.position); skyDome.position.copy(camera.position);
@@ -1429,7 +1431,7 @@ export async function boot() {
   const shadows = quality === 'high'; renderer.shadowMap.enabled = shadows&&shadowsEnabled(); renderer.shadowMap.type = T.PCFShadowMap;
   const FOG = quality === 'low' ? .016 : .012; const scene = new T.Scene(); scene.fog = new T.FogExp2(0x8caaa4, FOG);
   const camera = new T.PerspectiveCamera(70, innerWidth / innerHeight, .1, 900);
-  const W = buildForestWorld(scene, { quality, webgpu: backend === 'WebGPU', shadows, fog: FOG });
+  const W = buildForestWorld(scene, { quality, webgpu: backend === 'WebGPU', shadows, fog: FOG, iphone:m07UseIPhoneHorizon(profile,navigator.userAgent) });
   await W.blenderReady;
   const { skyDome, horizon, hemi, sun, river, fall, colliders, centre, grotte, relics, drones, dust, world, kinds, trunks } = W;
   sun.shadow.intensity=.42;const unwatchShadows=watchShadowMode(()=>{

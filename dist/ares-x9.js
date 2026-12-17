@@ -44,9 +44,12 @@ function buildRifle(){
  // Mechanical slab plates, side ejection window
  for(let z of [-.38,.38]){
   poly(rifle,[[-3.48,2.34],[-3.23,2.67],[-2.88,2.67],[-2.8,2.44],[-3.13,2.3]],.062,z,mat.body,.01);
-  poly(rifle,[[-2.60,2.53],[-2.36,2.73],[-1.57,2.73],[-1.5,2.60],[-1.82,2.50]],.08,z,mat.dark,.018);
-  strip(rifle,-1.9,2.59,z>0?.431:-.431,.75,.074,.007,mat.black);
-  strip(rifle,-1.78,2.59,z>0?.439:-.439,.34,.022,.009,mat.titan);
+  // Removable-looking optics electronics cassette, fixed to the old receiver.
+  poly(rifle,[[-2.68,2.52],[-2.49,2.72],[-1.67,2.75],[-1.47,2.62],[-1.62,2.47],[-2.49,2.46]],.094,z,mat.titan,.022);
+  poly(rifle,[[-2.59,2.53],[-2.45,2.68],[-1.76,2.71],[-1.54,2.61],[-1.70,2.51]],.054,z>0?.435:-.435,mat.carbon,.019);
+  strip(rifle,-2.085,2.578,z>0?.466:-.466,.60,.033,.014,mat.glassrim);
+  for(let i=0;i<3;i++)strip(rifle,-2.22+i*.147,2.578,z>0?.48:-.48,.088,.015,.013,mat.amber);
+  for(const x of [-2.46,-1.69])bolt(rifle,x,2.57,z>0?.469:-.469,.024);
   poly(rifle,[[-2.72,2.23],[-1.30,2.23],[-1.10,2.34],[-1.74,2.38],[-2.54,2.34]],.04,z>0?.424:-.424,mat.body,.012);
   addScrewStrip(rifle,[-3.35,-2.73,-1.27],2.30,z>0?.44:-.44);
   for(let i=0;i<7;i++)strip(rifle,-3.02+i*.13,2.71,z>0?.48:-.48,.024,.06,.008,i%2?mat.gunmetal:mat.titan);

@@ -1,5 +1,5 @@
 import {arrowGuidance} from './objective-arrow.js';
-import {stepStation} from './m01bis-world.js?v=campagne-1';
+import {stepStation} from './m01bis-world.js?v=portes-v77';
 const target=(label,x,z,r=.68)=>Object.freeze({label,x,z,r});
 const GOALS=Object.freeze({
  0:target('Entrée de la caserne',0,1.58),
@@ -10,7 +10,7 @@ const GOALS=Object.freeze({
  5:target('Commande du rideau',5.49,-36.30,.98),
  6:target('Passer sous le rideau',2.14,-39.87,.52),
  7:target('Sortie de service à droite',17.19,-41.82,.70),
- 8:target('Radio des Épars',27.65,-47.98,1.13),
+ 8:target('Portes de l’annexe',27.93,-48.52,1.19),
  9:target('Entrée de l’annexe',28.14,-53.72,.59),
  10:target('Registre · accueil médical',24.85,-54.60,.91),
  11:target('Sortie de l’annexe',28.14,-67.35,.67),

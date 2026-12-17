@@ -1,3 +1,4 @@
+import {indexStationGeometry} from './m01bis-index-static.js';
 import {limb,merge} from './geo.js';
 import {M01_INFRA} from './m01bis-civil-infra-plan.js';
 
@@ -149,8 +150,8 @@ function kit(T,key,low){
   if(!parts.length)continue;
   const g=merge(parts.map(({g})=>g)),color=new Float32Array(g.getAttribute('position').count*3);
   let i=0;for(const p of parts){color.set(p.colors,i);i+=p.colors.length;p.g.dispose();}
-  g.setAttribute('color',new T.BufferAttribute(color,3));g.computeBoundingSphere();
-  const o=new T.Mesh(g,materials[n]);o.castShadow=n<2;o.receiveShadow=n<2;root.add(o);
+  g.setAttribute('color',new T.BufferAttribute(color,3));const packing=indexStationGeometry(T,g);g.computeBoundingSphere();
+  const o=new T.Mesh(g,materials[n]);o.userData.packing=packing;o.castShadow=n<2;o.receiveShadow=n<2;root.add(o);
  }
  return root;
 }

@@ -9,7 +9,7 @@ export const FUNCTIONAL_KINDS=Object.freeze([
  'cabinet','rack','servers','batteries','generator','transformer','ticket-machine','vending',
  'scanner','terminal','security-desk','console','kiosk','booth','pump','winch','chair','crate-stack','pipe-rack','jersey-barrier','cable-reel','industrial-press','casting-mould','security-barricade','signal-monolith','stabilizer','station-rescue-cases','greenhouse-irrigation-head'
 ]);
-export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,clearTop=false,captureShots=false,M={}}={}){
+export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false,clearTop=false,captureShots=false,railGauge=0,M={}}={}){
  if(!FUNCTIONAL_KINDS.includes(kind))return null;
  const root=new T.Group();root.name='PW / '+kind+' · géométrie fonctionnelle';
  root.userData.visualRevision=FUNCTIONAL_PROP_REV;
@@ -251,9 +251,21 @@ export function createFunctionalProp(T,kind,{w=2,d=1,h=2,low=false,compact=false
      box(glass,[W*.075,H*.21,.030],[x,H*.56,face+.040],[],.012);
      box(glass,[W*.075,H*.21,.030],[x,H*.56,-face-.04],[],.012);
    }
-   for(const x of [-W*.33,W*.33])for(const z of [-D*.45,D*.45]){
-     cyl(rubber,[x,wheelRadius,z],wheelRadius,.13,[Math.PI/2,0,0]);
+   const halfGauge=railGauge>0?railGauge/2:D*.45;
+   const tread=railGauge>0?steel:rubber;
+   for(const x of [-W*.33,W*.33])for(const z of [-halfGauge,halfGauge]){
+     cyl(tread,[x,wheelRadius,z],wheelRadius,.13,[Math.PI/2,0,0]);
      cyl(steel,[x,wheelRadius,z+Math.sign(z)*.08],wheelRadius*.55,.025,[Math.PI/2,0,0]);
+   }
+   if(railGauge>0){
+     for(const x of [-W*.33,W*.33]){
+       cyl(shadow,[x,wheelRadius,0],.062,railGauge,[Math.PI/2,0,0]);
+       for(const z of [-halfGauge,halfGauge])box(shadow,[.39,.19,.24],[x,.532,z],[],.02);
+     }
+     for(const x of [-W*.5,W*.5]){
+       box(shadow,[.14,.28,.59],[x,.58,0],[],.018);
+       box(steel,[.24,.127,.20],[x,.59,0],[],.013);
+     }
    }
    for(const z of [-D*.45,D*.45])box(steel,[W*.9,.10,.10],[0,.76,z],[],.007);
    for(const x of [-W*.39,W*.39])box(led,[.12,.10,.028],[x,H*.52,face+.052]);

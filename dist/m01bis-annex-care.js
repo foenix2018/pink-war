@@ -1,3 +1,4 @@
+import {indexStationGeometry} from './m01bis-index-static.js';
 import {limb,loft,ball,merge} from './geo.js';
 import {ANNEX_CARE_SOLIDS,ANNEX_MONITORS} from './m01bis-annex-care-plan.js';
 
@@ -160,8 +161,8 @@ function medicalKit(T,name,{x,y=.018,z,yaw=0,low=false}){
    if(!parts.length)continue;
    const g=merge(parts.map(({geo})=>geo)),data=new Float32Array(g.getAttribute('position').count*3);
    let i=0;for(const p of parts){data.set(p.data,i);i+=p.data.length;p.geo.dispose();}
-   g.setAttribute('color',new T.BufferAttribute(data,3));g.computeBoundingSphere();
-   const m=new T.Mesh(g,shaders[k]);m.castShadow=k<2;m.receiveShadow=k<2;group.add(m);
+   g.setAttribute('color',new T.BufferAttribute(data,3));const packing=indexStationGeometry(T,g);g.computeBoundingSphere();
+   const m=new T.Mesh(g,shaders[k]);m.userData.packing=packing;m.castShadow=k<2;m.receiveShadow=k<2;group.add(m);
   }
   parent.add(group);return group;
  }
@@ -181,5 +182,11 @@ export function attachAnnexCare(T,parent,{low=false}={}){
  }
  const desk=medicalKit(T,'guichet',{x:23.36,y:1.051,z:-55.50,low});desk.divider();desk.finish(root);
  const exit=medicalKit(T,'seuil technique',{x:28.14,y:.019,z:-63.44,low});exit.hatch();exit.finish(root);displays.push(exit.screen);
- return {root,update(powered){for(const m of displays)m.emissiveIntensity=powered?.70:.19;}};
+ let lastPower,displayWrites=0;
+ return {root,update(powered){
+  const on=!!powered;
+  if(on===lastPower)return;
+  lastPower=on;
+  for(const m of displays){m.emissiveIntensity=on?.70:.19;displayWrites++;}
+ },stats:()=>({displayWrites,displays:displays.length,powered:lastPower})};
 }

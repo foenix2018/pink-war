@@ -20,7 +20,7 @@ import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // (relief, plancher de la grotte, gué), les collisions (falaise, parois de la grotte, ruines, bâtiments, troncs et
 // rochers du parcours), les rencontres d'ORDRE (d'après le budget de m07-story.js), les étapes, les interactions.
 // Mètres ; yaw comme sur les autres pages three.js (0 regarde vers −z).
-import { terrainHeight, groundHeight, forestFordHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=m07-sous-bois-2';
+import { terrainHeight, groundHeight, forestFordHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=m07-mill-126';
 
 export const LEVEL_ID = 'memoires-locales';
 export const START = Object.freeze({ x: -84, z: 94, yaw: 0 });

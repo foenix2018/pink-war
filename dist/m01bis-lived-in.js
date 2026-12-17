@@ -1,5 +1,6 @@
 import {YARD_EVAC,STREET_EVAC,HANGAR_EVAC} from './m01bis-lived-in-plan.js';
 import {limb,ball,loft} from './geo.js';
+import {indexStationGeometry} from './m01bis-index-static.js';
 
 // Traces of the same evacuation, from AEGIS 07 to the service lift. Large new
 // props are limited to authored side strips. Everything else sits on existing
@@ -74,6 +75,34 @@ function atelier(T,root,yaw,x,y,z,seed,materials,low){
    caseAt(.91,.762,.10,1.21,'khaki');roll(-.69,.89,.09,.13,.86,'red');
    roll(-.06,.40,.02,.15,.68,'black');caseAt(-.93,.245,.04,1.21,'teal');
    for(let i=0;i<3;i++)bottle(.8+i*.18,.244,-.10,.063,.28+i*.025,'olive');
+  }
+ }
+ // Finishes on the original west stock rack, within its existing footprint.
+ function westRackFinish(){
+  // Slotted rails and hemmed shelf lips.
+  for(const x of [-1.352,1.352]){
+   slab('zinc',x,.715,.449,.047,1.262,.022,0,1);
+   for(let j=0;j<((low)?7:11);j++)
+    slab('black',x,.202+j*((low)?.152:.095),.462,.018,.024,.004);
+   slab('zinc',x,.035,.416,.152,.036,.145,0,1);
+   for(const a of [-.046,.046])pipe('frame',[x+a,.054,.453],[x+a,.069,.453],.014,.014,6);
+  }
+  for(const y of [.22,.73,1.29]){
+   slab('zinc',0,y,.419,2.60,.045,.045,0,1);
+   for(const x of [-.90,-.18,.56])slab('black',x,y,.446,.14,.026,.008);
+  }
+  // Existing khaki/teal cases are retained: protected corners and ties.
+  for(const [x,y,z,s] of [[-.72,.24,.05,1.55],[.68,.76,-.07,1.34]]){
+   for(const side of [-1,1]){
+    slab('black',x+side*.336*s,y+.086*s,z+.219*s,.037,.154*s,.030,0,1);
+    slab('zinc',x+side*.337*s,y+.20*s,z+.206*s,.075,.033,.063,0,1);
+   }
+  }
+  // Small brass couplings on the upper hose packs, with rubber strain reliefs.
+  for(const [x,y,z] of [[-.657,1.494,.069],[.003,1.48,-.028],[.633,1.47,.062]]){
+   pipe('frame',[x-.016,y,z],[x+.037,y,z],.055,.052,10);
+   pipe('amber',[x+.028,y,z],[x+.086,y,z],.040,.038,10);
+   pipe('zinc',[x+.078,y,z],[x+.095,y,z],.044,.044,10);
   }
  }
  function equipmentWall(){
@@ -176,12 +205,13 @@ function atelier(T,root,yaw,x,y,z,seed,materials,low){
    }
    const geom=new T.BufferGeometry();
    for(const [n,a] of [['position',pos],['normal',nor],['color',col]])geom.setAttribute(n,new T.Float32BufferAttribute(a,3));
+   const packing=indexStationGeometry(T,geom);
    geom.computeBoundingSphere();
-   const mesh=new T.Mesh(geom,materials[idx]);mesh.castShadow=idx!==2;mesh.receiveShadow=true;
+   const mesh=new T.Mesh(geom,materials[idx]);mesh.userData.packing=packing;mesh.castShadow=idx!==2;mesh.receiveShadow=true;
    root.add(mesh);
   }
  }
- return {rack,equipmentWall,foldedEvacuationSled,evacuationBed,leaves,scatter,irrigation,papers,bottle,caseAt,roll,round,slab,pipe,flush};
+ return {rack,westRackFinish,equipmentWall,foldedEvacuationSled,evacuationBed,leaves,scatter,irrigation,papers,bottle,caseAt,roll,round,slab,pipe,flush};
 }
 export function attachM01LivedIn(T,parent,sector,{low=false}={}){
  const layer=new T.Group();layer.name='M01 · Traces de l’évacuation · '+sector;
@@ -208,7 +238,7 @@ export function attachM01LivedIn(T,parent,sector,{low=false}={}){
   at(10.03,.566,-8.55,0,p=>p.caseAt(0,0,0,.54,'khaki'),rooms);
   at(7.43,.934,-21.02,0,p=>{p.caseAt(0,0,0,.73,'red');p.roll(.61,.07,-.04,.064,.30,'black');},rooms);
   at(-12.735,.015,-29.44,Math.PI/2,p=>p.equipmentWall(),rooms);
-  for(const [i,[x,z]] of HANGAR_EVAC.entries())at(x,.016,z,(i?-1:1)*Math.PI/2,p=>p.rack(1-i),rooms);
+  for(const [i,[x,z]] of HANGAR_EVAC.entries())at(x,.016,z,(i?-1:1)*Math.PI/2,p=>{p.rack(1-i);if(i===0)p.westRackFinish();},rooms);
   at(-11.53,.014,-33.5,0,p=>p.scatter(low?12:24,1.67,.55),rooms);
   layer.userData.stage=(z)=>{yard.visible=z>-.7;rooms.visible=z<3.6;};
  }else if(sector==='street'){

@@ -31,7 +31,7 @@ test('new medical props stand flush and fit their footprints; monitors stay wall
   assert(i===2 ? b.min.x<21.91 : b.max.x>34.09);
  }
  const updates=[];
- a.root.traverse(m=>{if(m.isMesh){triangles+=m.geometry.getAttribute('position').count/3;count++;if(m.material.emissive.getHex()!==0)updates.push(m.material);}});
+ a.root.traverse(m=>{if(m.isMesh){triangles+=(m.geometry.index?.count??m.geometry.getAttribute('position').count)/3;count++;if(m.material.emissive.getHex()!==0)updates.push(m.material);}});
  assert(triangles<10500&&count<=24);
  assert.equal(updates.length,4);a.update(true);assert(updates.every(m=>m.emissiveIntensity===.70));
  a.update(false);assert(updates.every(m=>m.emissiveIntensity===.19));

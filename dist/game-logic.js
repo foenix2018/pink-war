@@ -14,7 +14,7 @@ import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNano
 import {createGrappleState,toggleGrapple,releaseGrapple,updateGrapple,grappleAttached} from './grapple-logic.js';
 import {ARC,createArcState,triggerArc,cancelArc,updateArc,arcLowersRifle} from './arc-logic.js';
 import {describeEnemyImpact} from './enemy-body-response.js';
-import {searchContactOrder,pendingMeleeOrder,updateMeleeIntent,prepareHostileShot} from './enemy-engagement.js';
+import {searchContactOrder,pendingMeleeOrder,updateMeleeIntent,prepareHostileShot} from './enemy-engagement.js?v=p9-v84';
 import {turnEnemy,steerEnemyTravel} from './enemy-motion.js';
 import {inertialMove,PLAYER_SPEEDS,GAMEPAD_SPEED_MULTIPLIER,TOUCH_SPEED_MULTIPLIER} from './locomotion.js';
 import {MAX_SIMULATION_STEP,simulationSlices} from './frame-timing.js';
@@ -1051,11 +1051,12 @@ export class ArenaGame {
       if(seen){
         if(e.awareness!=='engaged')this.event('spotted',{id:e.id});
         e.awareness='engaged';e.lastSeenAt=this.time;e.lastKnownX=this.player.x;e.lastKnownZ=this.player.z;e.lastKnownHeight=this.player.elevation;e.lastKnownEyeY=this.player.elevation+(this.player.crouched?.95:1.55);
-        e.alertedUntil=this.time+(sectorDuty?.p.memory??(e.form==='synth'?10:3.8));
+        e.alertedUntil=this.time+((!e.boss&&!e.cerbere?this.contactMemory:null)??sectorDuty?.p.memory??(e.form==='synth'?10:3.8));
       }else if(this.time<(e.alertedUntil||0)||remembersCoverContact(e,this.time)){
         e.awareness='search';
       }else{
         e.awareness='patrol';
+        if(this.contactMemory)e.searchSweep=null;
       }
       let destinationX=e.lastKnownX,destinationZ=e.lastKnownZ;
       const pursuit=e.awareness==='engaged'?this.player:{x:e.lastKnownX,z:e.lastKnownZ,elevation:e.lastKnownHeight||0};
@@ -1134,12 +1135,15 @@ export class ArenaGame {
       // A slot behind a wall or a crate is no slot: that unit goes straight for the player.
       if(slot&&this.obstacles.some(b=>!b.walkableSurface&&segmentBox({x:this.player.x,y:eye.y,z:this.player.z},{x:slot.x,y:eye.y,z:slot.z},{...b,hx:b.hx+e.radius,hz:b.hz+e.radius})!==null))slot=null;
       if(slot){destinationX=slot.x;destinationZ=slot.z;}
-      const tacticContext={time:this.time,seen,threat:{x:e.lastKnownX,y:e.lastKnownEyeY??((e.lastKnownHeight||0)+1.55),floor:e.lastKnownHeight||0,z:e.lastKnownZ},obstacles:this.obstacles,allies:this.enemies,hazards:this.chargeHazards(),segmentBox};
+      const tacticContext={time:this.time,seen,searchSeconds:this.contactMemory,threat:{x:e.lastKnownX,y:e.lastKnownEyeY??((e.lastKnownHeight||0)+1.55),floor:e.lastKnownHeight||0,z:e.lastKnownZ},obstacles:this.obstacles,allies:this.enemies,hazards:this.chargeHazards(),segmentBox};
       relayVisualContact(e,tacticContext);
       specialistVisualRelay(e,tacticContext);
       // Grenade avoidance and survival retain priority over specialist tactics.
       const coverFirst=(e.suppressedUntil||0)>this.time||!!e.tactics?.cover;
-      const order=!stairRoute?(grenadeAvoidance(e,tacticContext)||individualCombatOrder(e,tacticContext)||pendingMeleeOrder(e,this.time)||searchContactOrder(e,tacticContext)||(coverFirst?(tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)):null)||specialistCombatOrder(e,tacticContext)||tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)||this.sectorOrder?.(e,tacticContext)):null;
+      const crossing=!stairRoute&&this.contactPath&&!e.boss&&!e.cerbere&&e.awareness!=='patrol'?this.contactPath(this,e,pursuit):null;
+      const crossOrder=crossing===false?{point:{x:e.x,z:e.z},stopDistance:.1,state:'search-listen',speedScale:0,canFire:seen}:
+        crossing?{point:crossing,stopDistance:.22,state:'advance',speedScale:1,canFire:seen}:null;
+      const order=!stairRoute?(grenadeAvoidance(e,tacticContext)||individualCombatOrder(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||searchContactOrder(e,tacticContext)||(coverFirst?(tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)):null)||specialistCombatOrder(e,tacticContext)||tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)||this.sectorOrder?.(e,tacticContext)):null;
       e.combatPose=order?.state||'advance';
       e.coverCrouch=((e.coverCrouch||0)+((order?.crouchAmount??Number(!!order?.crouched))-(e.coverCrouch||0))*(1-Math.exp(-dt*12)));
       if(order){destinationX=order.point.x;destinationZ=order.point.z;}
@@ -1150,7 +1154,7 @@ export class ArenaGame {
         if((e.awareness!=='patrol'||e.patrolRoute)&&!stairRoute){
           const waypoint=e.awareness==='engaged'&&!order?this.navigation.waypoint(e):this.searchWaypoint(e,{x:destinationX,z:destinationZ});
           if(waypoint){dx=waypoint.x-e.x;dz=waypoint.z-e.z;const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;}
-          else { e.patrolAngle=(e.patrolAngle||0)+.6;dx=Math.sin(e.patrolAngle);dz=Math.cos(e.patrolAngle); }
+          else if(!crossOrder) { e.patrolAngle=(e.patrolAngle||0)+.6;dx=Math.sin(e.patrolAngle);dz=Math.cos(e.patrolAngle); }
         }else{e.patrolAngle=(e.patrolAngle||0)+Math.PI*.64;e.patrolTimer=.6;}
       }
       for(const other of this.enemies){

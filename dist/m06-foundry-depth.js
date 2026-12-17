@@ -1,4 +1,6 @@
 import {m06UseEastReturn,renderM06EastReturn} from './m06-east-return.js';
+import {Assembly} from './geo.js';
+import {boxUV} from './blender-models.js';
 import {AREAS} from './m06-layout.js';
 
 // Mid-distance transport infrastructure, outside the fence and before the far chimneys.
@@ -31,7 +33,54 @@ export function m06DepthPlan(obstacles,{low=false}={}){
  return {wallBays,feeders:FOUNDRY_FEEDERS};
 }
 
+export async function fetchM06Feeders(fetchImpl=globalThis.fetch){
+ const response=await fetchImpl(new URL('./assets/m06/models/feeders.glb.gz?v=blender-100',import.meta.url),{signal:AbortSignal.timeout?.(12000)});
+ if(!response.ok||!response.body)throw Error('Sous-stations Blender : '+response.status);
+ const decoded=new Response(response.body.pipeThrough(new DecompressionStream('gzip')));
+ const [bytes,{GLTFLoader}]=await Promise.all([decoded.arrayBuffer(),import('./vendor/s19-gltf-loader.js')]);
+ const {scene}=await new GLTFLoader().parseAsync(bytes,'');
+ return scene;
+}
+export function attachM06Feeders(T,asset,root,horizon,M,{low=false}={}){
+ const nodeMap=new Map(asset.children.map(n=>[n.name.replace(/_/g,' '),n]));
+ if(!FOUNDRY_FEEDERS.every((_,i)=>nodeMap.has('Feeder '+i)))return 0;
+ const lots=[new Assembly(),new Assembly()],oldMaterials=new Set(),temp=new Set(),finishes=new Map();
+ const select=role=>{
+  const alias=low?({steel:'plate',scrapBlue:'corrugated'}[role]||role):role;
+  const src=M[alias]||M.steel;
+  if(!finishes.has(src)){
+    const m=src.clone();
+    if(m.isMeshStandardMaterial){
+     m.color.lerp(new T.Color(0x99a3ae),.24);
+     m.emissive.copy(m.color).lerp(new T.Color(0x8c9dad),.38);
+     m.emissiveIntensity=.33;
+     if(m.map)m.emissiveMap=m.map;
+    }
+    finishes.set(src,m);
+  }
+  return finishes.get(src);
+ };
+ for(const [i,p] of FOUNDRY_FEEDERS.entries()){
+   const node=nodeMap.get('Feeder '+i),y=horizon?.height(p.x,p.z)??0;
+   node.position.set(p.x,y,p.z);node.updateWorldMatrix(true,true);
+   const lot=lots[p.x<0?0:1];
+   node.traverse(o=>{
+    if(!o.isMesh)return;
+    const g=o.geometry,mat=o.material,m=select(mat.name);
+    oldMaterials.add(mat);temp.add(g);boxUV(T,g,m.userData?.tile||2);
+    lot.add(g,m,o.matrixWorld,false);
+   });
+ }
+ const count=lots.reduce((total,lot)=>{
+ const added=lot.build(root);for(const n of added)n.name='Blender / sous-stations';
+ for(const item of lot.items)item.geometry.dispose();lot.items.length=0;
+ return total+added.length;
+ },0);
+ for(const m of oldMaterials)m.dispose();for(const g of temp)g.dispose();
+ return count;
+}
 export function createM06FoundryDepth(T,scene,horizon){
+ let asset=null;
  let photoSky=false,facts={wallBays:0,feeders:0,pieces:0};
  new T.TextureLoader().load('./assets/cc0-m06-env/fonderie-industrial-sunset.webp',t=>{
   t.name='Vesper-Nord / crépuscule photographique CC0';t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;
@@ -39,7 +88,10 @@ export function createM06FoundryDepth(T,scene,horizon){
   horizon?.usePhotographicSky?.();photoSky=true;
  });
  return {
-  build(obstacles,M,box,{low=false,quad=null}={}){
+  async prepare(){
+   try{asset=await fetchM06Feeders();}catch(e){console.warn('Sous-stations de repli :',e.message);}
+  },
+  build(obstacles,M,box,{low=false,quad=null,root=scene}={}){
    const {wallBays,feeders}=m06DepthPlan(obstacles,{low});let pieces=0,eastReturns=0,eastTriangles=0;
    const B=(m,x,y,z,w,h,d)=>{box(m,x-w/2,x+w/2,y-h/2,y+h/2,z-d/2,z+d/2,{skip:[]});pieces++;};
    for(const p of wallBays){
@@ -55,7 +107,8 @@ export function createM06FoundryDepth(T,scene,horizon){
     for(let i=0;i<5;i++)R(p.mode==='shell'?M.corrugated:M.plate,p.u,p.y-.045+i*.098,p.w*.66,.043,.175);
     if(p.mode==='service')for(const s of [-1,1])R(M.oxidised,p.u+s*p.w*.32,p.y-1.42,.19,1.16,.22);
    }
-   for(const {x,z,w,d,h} of feeders){
+   const feederBatches=asset?attachM06Feeders(T,asset,root,horizon,M,{low}):0;asset=null;
+   if(!feederBatches)for(const {x,z,w,d,h} of feeders){
     const base=horizon?.height(x,z)??0;
     B(M.concrete,x,base+.55,z,w+1,5.1,d+1);
     B(M.corrugated,x,base+(h+3.1)/2,z,w,h-3.1,d);
@@ -72,7 +125,7 @@ export function createM06FoundryDepth(T,scene,horizon){
     for(let i=0;i<7;i++)B(M.plate,S+signNear*.29,base+h*.73,z+(i-3)*d*.105,.05,.53,d*.063);
     for(const k of [-1,1])B(M.oxidised,x+k*w*.31,base+h+3.9,z-d*.26,.48,7.8,.51);
    }
-   facts={wallBays:wallBays.length,feeders:feeders.length,pieces,eastReturns,eastTriangles};
+   facts={wallBays:wallBays.length,feeders:feeders.length,pieces,eastReturns,eastTriangles,feederBatches};
   },
   stats:()=>({...facts,photoSky}),
  };

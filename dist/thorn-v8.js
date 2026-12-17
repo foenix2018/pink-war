@@ -97,6 +97,13 @@ for(let sign of [-1,1]){
  }
  plate([[-2.18,.028],[-1.34,.045],[-1.34,-.012],[-2.18,-.048]],z+sign*.036,.008,mat.cyan,mat.light,mesh('led'));
  plate([[-.42,.26],[-.14,.26],[-.08,.19],[-.42,.18]],z+sign*.025,.008,mat.cyan,mat.light,mesh('led'));
+ // Paired recessed phase cells housing; batched with the existing casing.
+ plate([[-1.28,.302],[-1.09,.336],[-.84,.290],[-.79,.179],[-.92,.109],[-1.245,.164]],z+sign*.026,.05,mat.chrome,mat.mid);
+ for(let i=0;i<3;i++){
+  const x=-1.196+i*.095;
+  plate([[x,.197],[x+.040,.298],[x+.091,.286],[x+.057,.184]],z+sign*.061,.012,mat.black,mat.dark);
+  line([x+.017,.204,z+sign*.074],[x+.051,.280,z+sign*.074],.007,mat.cyan,mesh('led'));
+ }
  for(let i=0;i<5;i++){
   let x=-1.22+i*.105;
   line([x,-.26,z+sign*.025],[x+.025,-.34,z+sign*.025],.009,mat.edge);

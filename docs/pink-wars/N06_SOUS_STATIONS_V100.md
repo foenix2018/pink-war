@@ -1,0 +1,5 @@
+# Pink Wars · N06 · sous-stations derrière le parc
+
+Remplace les quatre bâtiments d’arrière-plan aux coordonnées préexistantes, sans modifier la zone jouable. Sculptés dans Blender : socles enfouis sous les points bas du terrain, pans de toiture, couvre-joints, conduites, embase des extracteurs, portes et marquises, bacs d’aération et longues galeries de maintenance à escaliers. Les surfaces ombragées reprennent un rebond de ciel discret; aucune lumière animée n’est ajoutée. Deux lots géographiques statiques, fusion par matière, deux matières mutualisées en mode bas. Le GLB compressé réutilise les textures du niveau; modèles simplifiés de repli si le chargement échoue.
+
+Génération : `blender -b --factory-startup --threads 4 --python tools/blender/m06_feeders.py -- /tmp/feeders.glb`, puis `gzip -n -9 -c /tmp/feeders.glb > dist/assets/m06/models/feeders.glb.gz`. Le projet Blender source est sauvegardé à côté du GLB. Captures WebGL et parcours de la brèche jusqu’à la clé vérifiés en local; aucune publication.

@@ -1,3 +1,4 @@
+import {loadM07FordWinch,MILL_VALVE} from './m07-ford-winch.js?v=126';
 import {syncM07Device} from './m07-render-cost.js?v=1';
 import {attachCascadeRoomObjects} from './m07-room-objects.js?v=portail-2';
 import {attachM07AqueductGallery} from './m07-aqueduct-gallery.js';
@@ -10,13 +11,13 @@ import {createModernSwitch} from './modern-switch.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
-import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, groundHeight, SUN_DIR } from './foret.js?v=m07-sous-bois-2';
+import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, groundHeight, SUN_DIR } from './foret.js?v=m07-mill-126-iphone-127';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
-import { INTERACTIONS, OBJECTIVE_STATIONS, M07_CONTROL_MACHINES, midChapterSpaces } from './m07-layout.js?v=m07-sous-bois-2';
+import { INTERACTIONS, OBJECTIVE_STATIONS, M07_CONTROL_MACHINES, midChapterSpaces } from './m07-layout.js?v=m07-mill-126';
 
-export function createM07Art(T, scene, { quality = 'normal', webgpu = false, characterId='ghju', onPortalClose = () => {} } = {}) {
+export function createM07Art(T, scene, { quality = 'normal', webgpu = false, iphone = false, characterId='ghju', onPortalClose = () => {} } = {}) {
   const low = quality === 'low', root = new T.Group(); root.name = 'M07 / forêt des Sources'; scene.add(root);
-  const world = buildForestWorld(scene, { quality: low ? 'low' : 'balanced', webgpu, shadows: false });
+  const world = buildForestWorld(scene, { quality: low ? 'low' : 'balanced', webgpu, shadows: false, iphone });
   const aqueductGallery=attachM07AqueductGallery(T,root,AQUEDUCTS[0],terrainHeight,waterAt,{low,map:world.aqueductFinish.dressed.map,normalMap:world.aqueductFinish.dressed.normalMap});
   const memory=createMedicalMemory(T,root,{floor:CENTRE.y,low,characterId});
   const forestDepth=createM07ForestDepth(T,scene,root,world,{low});
@@ -26,6 +27,7 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
 
   // ---------- Interaction markers (documents are always readable; actions light up when available) ----------
   const devices = new Map();
+  let oldWinch=null,fordWinch=null,millValve=null,winchStats={loaded:false},millValveStats={loaded:false},disposed=false;
   for (const it of INTERACTIONS) {
     if(it.physical===false)continue;
     if(it.id==='doc-dossier'){
@@ -44,12 +46,13 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
       if(it.id==='treuil'){
         const [m]=M07_CONTROL_MACHINES;
         const dy=m.y-face.y,d=m.hz*2,w=m.hx*2,z=-m.hz-.02;
-        part(steel,w,.13,d,0,dy+.065,z);
-        part(paint,w*.94,1.05,d*.94,0,dy+.62,z);
-        for(const x of [-.53,.53])part(steel,.17,1.40,d*.98,x,dy+.70,z);
+        oldWinch=new T.Group();oldWinch.name='N07 / treuil de repli';fix.add(oldWinch);
+        oldWinch.add(part(steel,w,.13,d,0,dy+.065,z));
+        oldWinch.add(part(paint,w*.94,1.05,d*.94,0,dy+.62,z));
+        for(const x of [-.53,.53])oldWinch.add(part(steel,.17,1.40,d*.98,x,dy+.70,z));
         const drum=new T.Mesh(new T.CylinderGeometry(.20,.20,.89,low?10:16),steel);
-        drum.rotation.z=Math.PI/2;drum.position.set(0,dy+1.23,z);fix.add(drum);
-        for(const x of [-.39,.39]){const cheek=new T.Mesh(new T.CylinderGeometry(.28,.28,.065,low?10:16),steel);cheek.rotation.z=Math.PI/2;cheek.position.set(x,dy+1.23,z);fix.add(cheek);}
+        drum.rotation.z=Math.PI/2;drum.position.set(0,dy+1.23,z);oldWinch.add(drum);
+        for(const x of [-.39,.39]){const cheek=new T.Mesh(new T.CylinderGeometry(.28,.28,.065,low?10:16),steel);cheek.rotation.z=Math.PI/2;cheek.position.set(x,dy+1.23,z);oldWinch.add(cheek);}
       }
       const height=it.id==='treuil'?.76:it.id==='liaison'?1.03:1.27;
       part(steel,.39,.27,.078,0,height,.009);
@@ -69,6 +72,14 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
     devices.set(it.id,{it,g,station,done:false,available:false});
   }
   for(const d of devices.values())syncM07Device(d);
+  const winchReady=loadM07FordWinch(T,root,{low}).then(v=>{
+    if(disposed){v.dispose();return;}
+    fordWinch=v;winchStats=v.stats;if(oldWinch)oldWinch.visible=false;
+  }).catch(e=>{console.warn('Treuil de repli :',e.message);});
+  const valveReady=loadM07FordWinch(T,root,{low,spec:MILL_VALVE}).then(v=>{
+    if(disposed){v.dispose();return;}
+    millValve=v;millValveStats=v.stats;
+  }).catch(e=>{console.warn('Vanne de repli :',e.message);});
   // ---------- Portals of ORDRE ----------
   const portals = [];
   function openPortal(x, y, z, { charge = 3.2, hold = 2.2 } = {}) {
@@ -78,10 +89,11 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
   // The SY-05's warning is tied to existing VEILLE indicators and the
   // mission HUD, never to a floating or painted floor ring.
   const learnt={level:0},lights=world.centre.lights.map(m=>[m,m.scale.clone()]);
+  let lastAdaptationScale=1,adaptationScaleWrites=0;
 
   const aspect = () => (globalThis.innerWidth || 16) / (globalThis.innerHeight || 9);
   return {
-    root, sun: world.sun, world, openPortal, get ready() { return Promise.all([world.blenderReady,memory.ready]); },
+    root, sun: world.sun, world, openPortal, get ready() { return Promise.all([world.blenderReady,memory.ready,winchReady,valveReady]); },
     build() {},
     update(t, dt, eye, player) {
       memory.update(t);
@@ -95,13 +107,17 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, cha
         if (closingAge !== null && closingAge >= PORTAL_CLOSE_SECONDS) { p.effect.dispose(); portals.splice(i, 1); }
       }
       learnt.level=Math.max(0,learnt.level-dt*.24);
-      for(const [m,scale] of lights)m.scale.copy(scale).multiplyScalar(1+learnt.level*(.44+.26*Math.sin(t*8)));
+      const f=1+learnt.level*(.44+.26*Math.sin(t*8));
+      if(f!==lastAdaptationScale){
+        for(const [m,scale] of lights)m.scale.copy(scale).multiplyScalar(f);
+        adaptationScaleWrites+=lights.length;lastAdaptationScale=f;
+      }
     },
-    setDoor() {}, setLine() {}, dispose(){world.disposeGeology();world.disposeWaterfall();objects.dispose();},
+    setDoor() {}, setLine() {}, dispose(){disposed=true;fordWinch?.dispose();millValve?.dispose();world.disposeGeology();world.disposeWaterfall();objects.dispose();},
     playMemory:(id,t)=>memory.play(id,t),restoreMemory:ids=>memory.restore(ids),
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if(d){d.done=isDone;syncM07Device(d);} },
     setAvailable(list) { const set = new Set(list); for(const [id,d] of devices){d.available=set.has(id);syncM07Device(d);} },
-    stats() { return {weeds:world.weeds.stats(),forestFloor:world.floor.stats(),roomObjects:{rooms:objects.rooms,input:objects.input,output:objects.output},eddies:world.fall.foam.stats(),aqueductGallery,serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD', adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
+    stats() { return {fordWinch:winchStats,millValve:millValveStats,weeds:world.weeds.stats(),forestFloor:world.floor.stats(),horizonTrees:world.horizonTrees?.stats()??null,roomObjects:{rooms:objects.rooms,input:objects.input,output:objects.output},eddies:world.fall.foam.stats(),aqueductGallery,serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD',adaptationScaleWrites, adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
   };
 }

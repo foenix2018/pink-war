@@ -1,3 +1,4 @@
+import {indexStationGeometry} from './m01bis-index-static.js';
 import {merge,bevelBox} from './geo.js';
 import {M01_EDGE_WALLS,M01_EDGE_GROUND} from './m01bis-edge-plan.js';
 const materials=new WeakMap();
@@ -58,7 +59,8 @@ export function attachM01Edges(T,root,key){
   const geometry=merge(batches[i].map(([g])=>g)),colors=new Float32Array(geometry.attributes.position.count*3);
   let offset=0;for(const [,rgb] of batches[i]){colors.set(rgb,offset);offset+=rgb.length;}
   geometry.setAttribute('color',new T.BufferAttribute(colors,3));
-  const model=new T.Mesh(geometry,mats[i]);model.name=i===2?'Assise continue':'Reprises maçonnées';
+  const packing=indexStationGeometry(T,geometry);
+  const model=new T.Mesh(geometry,mats[i]);model.userData.packing=packing;model.name=i===2?'Assise continue':'Reprises maçonnées';
   model.castShadow=i!==2;model.receiveShadow=true;group.add(model);
   for(const [g] of batches[i])g.dispose();
  }

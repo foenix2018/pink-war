@@ -1,3 +1,4 @@
+import {addNovaSpectre,setAtelierAccent} from './atelier-weapon-parts.js?v=93';
 import * as T from './vendor/three.webgpu.min.js';
 import {equipmentSurfaces} from './equipment-surfaces.js';
 import {pearlMetal,tintPearl} from './pearl-metal.js';
@@ -40,7 +41,7 @@ function paintPalette(){
   c.putImageData(image,0,0);paletteTexture.needsUpdate=true;
   sc.putImageData(surface,0,0);surfaceTexture.needsUpdate=true;
 }
-export function setKenneyAccent(hex){paletteAccent=hex;paintPalette();for(const [name,m] of detailMaterials){if(name==='PW_MK4_paint'||name==='PW_MK4_ceramic')tintPearl(m,hex,name.endsWith('ceramic'));if(name==='PW_MK4_energy'){m.color.setHex(hex);m.emissive.setHex(hex).multiplyScalar(.30);}}}
+export function setKenneyAccent(hex){paletteAccent=hex;setAtelierAccent(hex);paintPalette();for(const [name,m] of detailMaterials){if(name==='PW_MK4_paint'||name==='PW_MK4_ceramic')tintPearl(m,hex,name.endsWith('ceramic'));if(name==='PW_MK4_energy'){m.color.setHex(hex);m.emissive.setHex(hex).multiplyScalar(.30);}}}
 function getMaterial(){
   if(sharedMaterial)return sharedMaterial;
   if(typeof document!=='undefined'){
@@ -129,6 +130,8 @@ export function parseKenneyGLB(buffer,materialFactory=modelMaterial){
   const root=new T.Group();
   for(const id of json.scenes[json.scene||0].nodes)root.add(node(id));
   root.traverse(o=>{if(o.userData.pinkWarFrame)Object.assign(root.userData,o.userData);});
+  if(root.userData.pinkWarFrame&&Math.abs((root.userData.muzzle?.[2]??0)+.655)<.0001)
+    addNovaSpectre(root);
   return root;
 }
 function cached(letter){

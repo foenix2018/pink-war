@@ -16,3 +16,9 @@ Derived WAVs: mono 44100 Hz PCM 16-bit, normalized with ffmpeg loudnorm -20 LUFS
 2026-11-07 — VORTEX AR7: laserLarge_003, Kenney Sci-Fi Sounds CC0, downloaded from
 https://github.com/novincode/atomcut-library/tree/main/packs/kenney-sci-fi-sounds/audio/laser-large-003.m4a
 Original mirror M4A archived in source/. Derived WAV: 0.22 s mono 44100 Hz PCM16, 140 Hz highpass, 6.5 kHz lowpass, -19 LUFS / -3 dBTP, 60 ms fade. Layered at runtime with the existing automatic-shot CC0 transient and original synthesis.
+
+Pink Wars · Atelier V88 (16 décembre 2026)
+Five short mono PCM edits of original local Kenney CC0 takes (listed with exact hashes
+in manifest.json): VOLTIS IEM, SILEX–40 and its alternate action, M–12 and ÉCLIPSE-01.
+Filtering, tempo/trim and fades only. The existing per-weapon synthesis, gameplay
+events and physical/positional layers remain; no real-world action is modeled here.

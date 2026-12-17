@@ -1,0 +1,5 @@
+# Pink Wars · N06 · raffineries au loin
+
+Deux sites visibles depuis la voie de fret reprennent quinze modules Blender chacun : hall, atelier, cuves, colonnes, torchère et galerie de tuyaux. Chaque module a ses propres coordonnées et une emprise déclarée. Les socles suivent le terrain triangulé réel; les appuis de la galerie descendent individuellement jusqu’au sol sans murer l’espace sous les conduites. Les matériaux utilisables sont ceux du jeu. Les maillages sont fusionnés par matière et par site. Les effets de flamme et de fumée existants restent actifs. Les tours et cheminées voisines reçoivent aussi des jupes ancrées dans un seul lot de rendu.
+
+Aucun changement des collisions, de la mission ou de la version Web publiée. L’ancien décor reste disponible si l’actif ne peut pas être chargé. Export : blender -b --factory-startup --threads 4 --python tools/blender/m06_horizon_refinery.py -- /tmp/horizon-refinery.glb ; gzip -n -9 -c /tmp/horizon-refinery.glb > dist/assets/m06/models/horizon-refinery.glb.gz.

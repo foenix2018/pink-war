@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {GLTFLoader} from '../dist/vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from '../dist/vendor/addons/libs/meshopt_decoder.module.js';
-import {applyExteriorMetal,exteriorMetalFace,exteriorMetalTexel,isExteriorMetal} from '../dist/m01bis-exterior-metal.js';
+import {applyExteriorMetal,exteriorMetalFace,exteriorMetalTexel,isExteriorMetal,splitExteriorMetalGeometry} from '../dist/m01bis-exterior-metal.js';
 
 test('matière patinée et rayures raccordent, sans effet miroir',()=>{
  let max=0,roughMin=1;
@@ -38,7 +38,18 @@ test('les sept secteurs extérieurs ont une patine, sans ajout de triangles ou d
   assert.ok(s.triangles>10&&s.split<=13,JSON.stringify({kind,s}));
   assert.deepEqual(metrics(),before);
   assert.equal(applyExteriorMetal(T,scene,kind,{low:true}).triangles,0);
-  stats.push([kind,s.meshes,s.triangles,s.split]);
+  stats.push([kind,s.meshes,s.triangles,s.split,s.copyBytesAvoided]);
  }
- console.log('extérieurs [zone, maillages, triangles traités, groupes ajoutés]',stats);
+ console.log('extérieurs [zone, maillages, triangles traités, groupes ajoutés, octets non dupliqués]',stats);
+});
+
+test('les séparations de matière réutilisent les mêmes attributs sans changer leurs valeurs',()=>{
+ const orig=new T.BoxGeometry(1,1,1),ordered=Array.from(orig.index.array);
+ orig.computeBoundingBox();orig.computeBoundingSphere();
+ const next=splitExteriorMetalGeometry(T,orig,ordered.slice(0,12),ordered.slice(12));
+ assert.deepEqual(Array.from(next.index.array),ordered);
+ for(const a of Object.keys(orig.attributes))assert.strictEqual(orig.attributes[a],next.attributes[a]);
+ assert.deepEqual(next.groups,[{start:0,count:12,materialIndex:0},{start:12,count:24,materialIndex:1}]);
+ assert.deepEqual(orig.boundingBox,next.boundingBox);
+ assert.deepEqual(orig.boundingSphere,next.boundingSphere);
 });
