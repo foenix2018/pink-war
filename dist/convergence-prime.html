@@ -1,0 +1,42 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Convergence Prime · Chambre de confinement</title>
+<style>
+body{margin:0;background:#11101c;color:white;font:14px system-ui}canvas{display:block;touch-action:none}header,nav{position:fixed;left:5vw;right:5vw}header{top:4vh;pointer-events:none;letter-spacing:.18em;text-shadow:0 2px 6px black}b{display:block;font:italic 900 clamp(16px,4vw,34px) system-ui}i{color:#ff50ac}nav{bottom:4vh;display:flex;gap:6px;flex-wrap:wrap}button{font:inherit;padding:9px 13px;border:1px solid #ffffff50;background:#110d1edd;color:white;border-radius:20px}button.on{border-color:#ff66b4;background:#721447}
+</style><header>CHAPITRE 04　/　M20<b>CONVERGENCE <i>PRIME</i></b><small id="status">CHARGEMENT</small></header><nav></nav>
+<script type="module">
+import * as T from './vendor/three.webgpu.min.js';
+import {makePrimeArt} from './m20-prime-art.js';
+import {PRIME_RINGS,PRIME_FEEDS} from './m20-prime-rules.js';
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.04,70),r=new T.WebGPURenderer({antialias:true});
+document.body.appendChild(r.domElement);await r.init();
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();r.setPixelRatio(Math.min(1.6,devicePixelRatio));r.setSize(innerWidth,innerHeight)}
+onresize=resize;resize();
+scene.background=new T.Color(0x171628);scene.fog=new T.FogExp2(0x302a44,.028);
+scene.add(new T.HemisphereLight(0xffeeff,0xd3c0ed,1.55));
+for(const [x,y,z,c,p] of [[2,3,-2,0xffeeee,31],[-2,2,1,0x82ceff,43],[1,1,1,0xff1477,17]]){
+ const l=new T.PointLight(c,p*8,24);l.position.set(145+x*2.7,15.22+y*2.7,-74.8-z*2.7);scene.add(l);
+}
+const art=makePrimeArt(T,scene);
+let angle=-.31,zoom=1,mode=0;
+const canvas=r.domElement;
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))angle-=e.movementX*.01};
+const labels=['Colosse','Rayon','Onde','Leurres','Cœur','Zoom'];
+labels.forEach((v,i)=>{
+ const b=document.createElement('button');b.textContent=v;
+ b.onclick=()=>{if(i===5)zoom=zoom===1?.59:1;else mode=i;document.querySelectorAll('button').forEach((el,k)=>el.classList.toggle('on',k===mode||k===5&&zoom!==1))};
+ if(i===0)b.className='on';document.querySelector('nav').append(b);
+});
+const ok=await art.ready;
+document.querySelector('#status').textContent=ok?'GLISSER POUR TOURNER':'RÉACTEUR DE SECOURS';
+r.setAnimationLoop(ms=>{
+ const t=ms*.001,d=zoom*Math.max(11.9,11.8/camera.aspect);
+ camera.position.set(145+d*Math.sin(angle),13.91,-74.8+d*Math.cos(angle));camera.lookAt(145,zoom===1?15.3:16,-74.8);
+ const phase=[3,1,2,3,3][mode],parts={};
+ for(const p of PRIME_FEEDS)parts[p.id]=phase===1?p.hp:0;
+ for(const p of PRIME_RINGS)parts[p.id]=phase<=2?p.hp:0;
+ const kind=[null,'ray','pulse','decoy-ray','charge'][mode],start=t-t%3.8;
+ const attack=kind&&t-start<3.3?{type:kind,x:147,y:12,z:-67,start,fireAt:start+1.85}:null;
+ art.update({phase,parts,attack},t,{state:'locked'});
+ r.render(scene,camera);
+});
+</script></html>
