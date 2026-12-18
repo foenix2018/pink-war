@@ -1,6 +1,6 @@
 import {mountWorkshopEclipse,workshopEclipseOffer} from './workshop-eclipse.js';
 import {restoreHudContrast} from './hud-appearance.js';
-import {workshopBenchPoint} from './aegis-workshop-placement.js';
+import {WORKSHOP_APPROACH,workshopBenchPoint} from './aegis-workshop-placement.js';
 import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
 import {createRefugeShadowCadence,refugeCameraClearance} from './hub-performance.js?v=hub-ios-ultra-1';
 import {RESISTANCE_ROOMS,REFUGE_SUN_DIRECTION} from './aegis-resistance-layout.js';
@@ -22,12 +22,12 @@ import {createNoxTalk} from './nox-character.js?v=voix-1';
 import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-1';
 import {noxMemoryAt} from './nox-story.js?v=histoire-2';
 import {createResearchView} from './nox-research-panel.js?v=recherche-1';
-import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=aegis-tv-r2';
+import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=gab-temps-libre-v1';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
 import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js?v=hub-fluidite-1';
 import {AEGIS_MEDIA_AREA,AEGIS_ROBOT_AREA,loungeTVMenu,robotWorkshopMenu} from './hideout-immersion-controls.js';
 import {mountFractureTV} from './hideout-fracture-tv.js';
-import {createSalonStereo,salonSpeakerTarget,SALON_TRACKS} from './planque-salon-stereo.js';
+import {createSalonStereo,inSalonApartment,salonSpeakerTarget,SALON_TRACKS} from './planque-salon-stereo.js?v=appartement-v3';
 import {createAmbience} from './ambience.js';
 import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=chambres-coulissantes-v1';
 import {createRefugeReverb} from './aegis-refuge-reverb.js?v=refuge-versant-v1';
@@ -37,7 +37,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=chambres-coulissantes-v1';
+import {loadHideoutArt} from './hideout-art.js?v=gab-conversation-v2';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-versant-v1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-versant-v1';
@@ -46,6 +46,8 @@ import {nanoWorkshopVRMenu} from './nano-workshop-panel.js';
 import {mountWeaponCarousel} from './workshop-weapon-carousel.js';
 import {createWorkshopTerminal,playTerminalBeep} from './workshop-terminal-ui.js?v=terminal-weapon-carousel-2';
 import {createTerminalView} from './workshop-terminal-view.js?v=terminal-integre-1';
+import {GAB_PLAYER_SOFA,GAB_SOFA_ACCESS,isGabHabitArea} from './aegis-gab-habits.js';
+import {createGabDialogue,gabTalkTarget,queueGabMaintenance} from './aegis-gab-dialogue.js';
 import {createGameTerminalProfile,equipmentRepairOffer,repairAllEquipment} from './workshop-terminal-game.js?v=terminal-integre-1';
 import {terminalItems,isWeaponOptionPart} from './workshop-terminal-catalog.js?v=terminal-carousel-2';
 import {loadTerminalWeapons} from './workshop-terminal-models.js?v=terminal-integre-1';
@@ -60,7 +62,7 @@ import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js'
 import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
-import {createCivilHero} from './lylu-civil-hideout.js?v=civil-mocap-3';
+import {createCivilHero} from './lylu-civil-hideout.js?v=gab-canape-v2';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1';
 import {drawGymActivity} from './hideout-gym-equipment.js';
@@ -97,7 +99,7 @@ function autoRefugeRecovery(){
 }
 let refugeCivilTextureEdge=0,mobileRefuge=false,compactAppleRefuge=false,refugeMacEconomy=false,refugeMacUltra=false;
 function visibleHero(){if(rig)rig.model.root.visible=(view==='overview'||view==='third')&&!civilMode;if(civil)civil.root.visible=civilMode&&view!=='visit';}
-function setCivilMode(on){if(!on)stopTraining();civilMode=!!on;if(mobileRefuge&&!civilMode)civil?.releaseRenderResources();setRefugeSuitWorn(game,!civilMode);if(civilMode&&game?.player){game.player.crouched=false;refugeCrouch=false;}$('civil-outfit').textContent=civilMode?'Récupérer la tenue':'Reposer la tenue';$('civil-portrait').disabled=!civilMode||!civil;if(!civilMode&&view==='portrait')setView(lastPlayView);visibleHero();}
+function setCivilMode(on){if(!on){stopTraining();standFromGabSofa();}civilMode=!!on;if(mobileRefuge&&!civilMode)civil?.releaseRenderResources();setRefugeSuitWorn(game,!civilMode);if(civilMode&&game?.player){game.player.crouched=false;refugeCrouch=false;}$('civil-outfit').textContent=civilMode?'Récupérer la tenue':'Reposer la tenue';$('civil-portrait').disabled=!civilMode||!civil;if(!civilMode&&view==='portrait')setView(lastPlayView);visibleHero();}
 function setView(next){
  view=next;
  if(next==='visit'||next==='third')lastPlayView=next;
@@ -253,7 +255,7 @@ async function boot(){
   }
   overview=new T.OrthographicCamera(-15,15,15,-15,.05,230);overview.position.set(37,34,96);overview.lookAt(0,-2.4,20);visit=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);drone=new T.PerspectiveCamera(58,innerWidth/innerHeight,.05,190);frameDrone();portrait=new T.PerspectiveCamera(40,innerWidth/innerHeight,.025,180);third=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);camera=overview;
   art=await loadHideoutArt(T,{webgpu:!!renderer.backend?.isWebGPUBackend,displayOutfits:false,deferExterior:true,deferShowcase:stagedRefuge,hero:characterId,onProgress:progress,macCompact:refugeMacEconomy||refugeMacUltra,iosUltra:!!graphics.iosUltra&&!compactAppleRefuge,compactBoot:compactAppleRefuge,recoveryBoot:safeRefuge,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;
-  installNoxTable(art.layout,noxStatus(profile).found);navigation=createHideoutNavigation(art.layout);
+  installNoxTable(art.layout,noxStatus(profile).found);navigation=createHideoutNavigation(art.layout);art.setGabNavigation?.(navigation);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
   loungeMedia=createHideoutLoungeMedia(T,{low:lowImmersion});art.root.add(loungeMedia.root);
   apartmentMedia=createHideoutLoungeMedia(T,{low:lowImmersion,wall:APARTMENT_TV_WALL,variant:'apartment'});art.root.add(apartmentMedia.root);
@@ -309,6 +311,7 @@ function civilSpots(){
  const station=id=>art.layout.stations.find(s=>s.id===id)||{x:0,z:0};
  // The nearest piece to its station: the dormitory has two beds, LYLU uses the one by the rest station.
  const find=(kind,id)=>{const st=station(id);return art.layout.colliders.filter(c=>c.kind===kind).sort((a,b)=>Math.hypot(a.x-st.x,a.z-st.z)-Math.hypot(b.x-st.x,b.z-st.z))[0];},chair=find('siège d’atelier','workshop'),bed=art.layout.colliders.find(c=>c.kind==='Dortoir'&&c.hero===characterId)||find('Dortoir','rest'),spots={};
+ spots['gab-sofa']=GAB_PLAYER_SOFA;
  if(chair)spots.workshop={kind:'sit',x:chair.x,y:chair.y,z:chair.z,yaw:chair.yaw??0};
  if(bed)spots.rest={kind:'lie',x:bed.x,y:(bed.y||0)+bed.height+.11,z:bed.z+bed.hz-.22,yaw:0};
  return spots;
@@ -517,9 +520,9 @@ function noxPanelModel(){
 }
 let fractureTV=null,lastFractureScore=null;
 let salonStereo=null,salonControls=false,salonDucked=false,salonMessage='';
-function updateSalonStereo(p,yaw,room,active){
+function updateSalonStereo(p,yaw,active){
  if(!salonStereo)return;
- const audible=salonStereo.tick(p,yaw,active&&room==='salon');
+ const audible=salonStereo.tick(p,yaw,active&&inSalonApartment(p));
  if(audible!==salonDucked){
   salonDucked=audible;
   if(!paused&&!fractureTV?.active)setScreenMusic(audible?'homepods':'menu',1,undefined,{mode:'planque'});
@@ -532,7 +535,7 @@ function selectSalonTrack(index){
   salonStereo??=createSalonStereo(refugeContext,{onChange:()=>refreshImmersionPanel()});
   salonMessage='';
   if(index===null)salonStereo.playRandom();else salonStereo.select(index);
-  updateSalonStereo(game.player,cameraYaw,'salon',true);
+  updateSalonStereo(game.player,cameraYaw,true);
  }catch{salonMessage='La paire stéréo est indisponible sur ce navigateur.';refreshImmersionPanel();}
 }
 function nearbySalonSpeaker(yaw=cameraYaw){
@@ -545,7 +548,7 @@ function nearbySalonSpeaker(yaw=cameraYaw){
 }
 function toggleSalonSpeaker(){
  if(salonStereo?.snapshot().wanted){
-  salonStereo.stop();updateSalonStereo(game.player,cameraYaw,'salon',true);message('Musique du salon éteinte.');return;
+  salonStereo.stop();updateSalonStereo(game.player,cameraYaw,true);message('Musique du salon éteinte.');return;
  }
  selectSalonTrack(null);
  if(salonStereo?.snapshot().wanted)message('HomePod · '+SALON_TRACKS[salonStereo.snapshot().selected].title);
@@ -560,7 +563,7 @@ function salonMusicModel(){
    {id:'salon-shuffle',label:'Lancer la lecture aléatoire',onSelect:()=>selectSalonTrack(null)},
    {id:'tv-music-back',label:'Retour à la télé',onSelect:()=>{salonControls=false;refreshImmersionPanel();}},
    ...SALON_TRACKS.map((t,i)=>({id:'salon-track-'+i,label:t.title,active:state?.wanted&&state.selected===i,onSelect:()=>selectSalonTrack(i)})),
-   {id:'salon-music-stop',label:'Arrêter la musique',disabled:!state?.wanted,onSelect:()=>{salonStereo?.stop();updateSalonStereo(game.player,cameraYaw,'salon',true);}}
+   {id:'salon-music-stop',label:'Arrêter la musique',disabled:!state?.wanted,onSelect:()=>{salonStereo?.stop();updateSalonStereo(game.player,cameraYaw,true);}}
   ]};
 }
 
@@ -573,7 +576,101 @@ function playFracture(){
  });
  fractureTV.open();
 }
+let gabSeated=false,gabSeatBlend=0,gabSeatToken=0,gabLookAnchor=0,gabIdleAnchor=null;
+const gabDialogue=createGabDialogue({
+ request:(player,speak)=>art.gab?.request('discussion',{player:{x:player.x,z:player.z,elevation:player.elevation,yaw:cameraYaw},onStart:speak}),
+ cancel:()=>art?.gab?.cancelRequest('discussion'),
+ notify:line=>message('GAB-1 : '+line,9)
+});
+function standFromGabSofa(){gabSeated=false;gabSeatToken++;art?.gab?.reserveSofa(false);}
+function gabBySofa(){const p=game?.player;return p&&Math.abs(p.elevation||0)<.17&&
+ Math.hypot(p.x-GAB_SOFA_ACCESS.x,p.z-GAB_SOFA_ACCESS.z)<1.17;}
+function gabPlayerPlaceFree(){
+ const g=art?.gab?.stats();
+ return !g?.sitting||Math.hypot(g.x-GAB_PLAYER_SOFA.x,g.z-GAB_PLAYER_SOFA.z)>.57;
+}
+function sitByGab(){
+ if(!gabBySofa()||!gabPlayerPlaceFree()||!civilMode||!civil&&view!=='visit'||vr?.active||!game.player.grounded)return false;
+ clearMotion();gabSeated=true;art?.gab?.reserveSofa(true);cameraYaw=-Math.PI/2;cameraPitch=-.08;
+ return true;
+}
+function closeGabTalk(){if(vr?.active)closeVRMenu();else closePanel();}
+function gabApproachTarget(yaw=cameraYaw){
+ const g=art?.gab?.stats();if(!game||!g)return null;
+ return gabTalkTarget(game.player,g,yaw,(a,b)=>game.blocked(a,b));
+}
+function gabSeatTarget(yaw=cameraYaw){
+ if(gabSeated)return {id:'gab-sofa-stand',gabSeat:true,action:'Se lever'};
+ if(!gabBySofa()||!gabPlayerPlaceFree()||!civilMode||!civil&&view!=='visit'||vr?.active)return null;
+ if(Math.sin(yaw)<.29)return null;
+ return {id:'gab-sofa-sit',gabSeat:true,action:'S’asseoir sur le canapé'};
+}
+function runGabSeat(name){
+ const token=++gabSeatToken;
+ const ok=art.gab?.request(name,{onStart:()=>{
+  if(name==='ensemble'&&gabSeatToken===token&&!paused&&!opened&&!leaving)sitByGab();
+ }});
+ if(!ok){message('GAB-1 : attends un instant, le passage n’est pas libre.',5);return;}
+ closeGabTalk();message(name==='ensemble'?'GAB-1 : je me mets juste à côté.':'GAB-1 : je te laisse la place.',4);
+}
+function runGabRepair(offer){
+ const start=queueGabMaintenance({
+  offer:{...offer,read:()=>equipmentRepairOffer(game,characterId)},
+  run:opts=>art.gab?.request('réparation',{...opts,bench:WORKSHOP_APPROACH}),
+  valid:()=>ready&&!leaving&&!renderStopped,
+  pulse:()=>{art.workshop.pulse();message('GAB-1 : j’ai commencé à l’établi.',4);},
+  repair:()=>repairAllEquipment(game,characterId),
+  report:r=>{if(r.ok){art.workshop.pulse();saveCurrent();}message('GAB-1 : '+r.message,r.ok?5:7);refreshImmersionPanel();vrRefresh();}
+ });
+ if(start){closeGabTalk();message('GAB-1 : je file à l’atelier. Rien n’est débité avant la réparation.',5);}
+ else message('GAB-1 : l’établi n’est pas accessible pour le moment.',5);
+}
+function gabPanelModel(){
+ const robot=art.gab?.stats(),offer=equipmentRepairOffer(game,characterId),question=gabDialogue.question();
+ const busy=robot?.request==='réparation',salon=refugeRoom(game.player,{apartmentV3:true})==='salon';
+ const buttons=[];
+ if(salon){
+  buttons.push({id:'gab-yield',label:'Laisse-moi la place',sub:'Je libère le coussin du milieu.',disabled:busy,onSelect:()=>runGabSeat('cede')});
+  buttons.push({id:'gab-beside',label:'Assieds-toi à côté de moi',sub:'On se pose au salon.',disabled:busy,onSelect:()=>runGabSeat('ensemble')});
+ }
+ buttons.push({id:'gab-follow-side',label:'Viens près de moi',disabled:busy,onSelect:()=>{
+  const p=game.player;
+  if(art.gab?.request('accompagne',{player:{x:p.x,z:p.z,elevation:p.elevation,yaw:cameraYaw},onStart:()=>message('GAB-1 : je reste à côté de toi.',5)}))closeGabTalk();
+  else message('GAB-1 : laisse-moi un peu de place pour passer.',5);
+ }});
+ if(gabSeated)buttons.push({id:'gab-stand',label:'Se lever',onSelect:()=>{standFromGabSofa();closeGabTalk();}});
+ buttons.push(busy?{id:'gab-repair-cancel',label:'Annuler la réparation',sub:'Aucun nano dépensé si elle n’est pas terminée.',onSelect:()=>{
+  if(art.gab.cancelRequest('réparation')){closeGabTalk();message('GAB-1 : entretien annulé.',4);}
+ }}:{id:'gab-repair',label:offer.count?'Réparer l’équipement · '+offer.cost.toLocaleString('fr-FR')+' NP':'Équipement en bon état',
+  sub:offer.count?offer.count+' équipement'+(offer.count>1?'s':'')+' à remettre en état'+(offer.affordable?'':' · réserve insuffisante'):'Aucun élément usé.',
+  disabled:!offer.count||!offer.affordable,onSelect:()=>runGabRepair(offer)});
+ if(question){
+  for(const [id,label] of [['pause','Je fais une pause'],['équipement','On vérifie l’équipement']])
+   buttons.push({id:'gab-answer-'+id,label,onSelect:()=>{message('GAB-1 : '+gabDialogue.respond(id),7);refreshImmersionPanel();vrRefresh();}});
+ }
+ return {title:'GAB-1',kicker:'AEGIS · COMPAGNON DE LA PLANQUE',body:[question|| (busy?'Je m’occupe de ton équipement à l’atelier.':'Tu as besoin d’un coup de main ?')],buttons};
+}
+function openGabTalk(){
+ if(!gabApproachTarget()||!ready||paused||leaving||training)return;
+ if(vr?.active){openVRStation('gab-assistante');return;}
+ clearMotion();opened='gab';openedStation='gab-assistante';
+ $('panel-content').replaceChildren();$('panel-title').textContent='GAB-1';$('panel-return-outfit').hidden=true;
+ $('panel-kicker').textContent='LA PLANQUE · GAB-1';document.body.classList.add('panel-open');
+ if(!$('panel').open)$('panel').showModal();mountImmersionPanel('gab-assistante',$('panel-content'));
+}
+function tickGabDialogue(dt,input=false){
+ const p=game.player;
+ const eligible=ready&&!paused&&!opened&&!training&&!leaving&&!refugeMenuOpen()&&!vr?.menu?.open&&!fractureTV?.active&&
+  !document.hidden&&['visit','third'].includes(view)&&isGabHabitArea(p);
+ if(!eligible){gabIdleAnchor=null;gabDialogue.suspend();return;}
+ const old=gabIdleAnchor;
+ const active=!!(input||old&&Math.hypot(p.x-old.x,p.z-old.z)>.095||
+  Math.abs(Math.atan2(Math.sin(cameraYaw-gabLookAnchor),Math.cos(cameraYaw-gabLookAnchor)))>.11);
+ if(!old||active){gabIdleAnchor={x:p.x,z:p.z};gabLookAnchor=cameraYaw;}
+ gabDialogue.tick(dt,{eligible,active,busy:!!art.gab?.stats().request,player:p});
+}
 function roomStationModel(id){
+ if(id==='gab-assistante')return gabPanelModel();
  if(id===FORUM_WELCOME.id){
   const info=AEGIS_LIFE[refugeLifePhase(profile.completed)];
   return{title:FORUM_WELCOME.name,kicker:'AEGIS · FORUM',
@@ -645,7 +742,7 @@ function refreshImmersionPanel(){
  for(const entry of m.buttons){const b=buttons.get(entry.id);if(b&&list.lastChild!==b)list.append(b);}
 }
 function tickImmersion(dt){
- loungeMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);loungeMedia?.update(clock,game.player);apartmentMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);apartmentMedia?.update(clock,game.player);noxBench?.update(dt,clock,game.player);robotWorkshop?.update(dt,{player:game.player,wideView:view==='overview'&&!refugeMacEconomy||view==='drone'||!!vr?.active});
+ loungeMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);loungeMedia?.update(clock,game.player);apartmentMedia?.setBulletin(AEGIS_LIFE[refugeLifePhase(profile.completed)]);apartmentMedia?.setGabDemo?.(art.gabTVPlaying?.()&&!opened&&!fractureTV?.active);apartmentMedia?.update(clock,game.player);noxBench?.update(dt,clock,game.player);robotWorkshop?.update(dt,{player:game.player,wideView:view==='overview'&&!refugeMacEconomy||view==='drone'||!!vr?.active});
 }
 function refugeWeaponSelection(i){
  const chosen=game.hideoutLoadout.includes(i),available=armoryWeaponAvailable(game,i);
@@ -698,7 +795,7 @@ function mountRefugeWorkshop(content,focus){
   nanoPanel={dispose(){if(workshopTerminal?.terminal===terminal)workshopTerminal=null;terminal.dispose();view?.dispose();}};
 }
 function openStation(id){
- if(!ready||paused||leaving)return;if(training)stopTraining();
+ if(!ready||paused||leaving)return;if(gabSeated)standFromGabSofa();if(training)stopTraining();
  if(id===returnStation?.id){if(nearbyReturnStation()&&canReturnArmor()){clearMotion();void returnArmor();}return;}
  const s=art.layout.stations.find(s=>s.id===id)||fitnessStations().find(s=>s.id===id);if(!s)return;if(!navigation.inRoom(game.player,s.room)||(s.y!==undefined&&Math.hypot(game.player.x-s.x,game.player.z-s.z)>=s.radius)){navigate(s,s);return;}path=[];destination=null;
  if(id==='cour')return;
@@ -928,6 +1025,8 @@ function interactRefuge(){
  if(training)stopTraining();
  else if(near?.door)operateDoorPanel(near);
  else if(near?.salonSpeaker)toggleSalonSpeaker();
+ else if(near?.gab)openGabTalk();
+ else if(near?.gabSeat){if(gabSeated)standFromGabSofa();else if(!sitByGab())message('Le coussin est encore occupé.',4);}
  else if(near)openStation(near.id);
 }
 function refugeHudAction(kind){
@@ -981,9 +1080,9 @@ function refreshRefugeHud(){
 function updateRefugeAudio(dt,active,yaw,walking){
  const p=game.player;
  const room=refugeRoom(p,{apartmentV3:true});
- updateSalonStereo(p,yaw,room,active);
+ updateSalonStereo(p,yaw,active);
  refugeReverb?.update(room,active);
- refugeAudio?.update(dt,{active,position:p,moving:walking,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,shelter:refugeRoom(p,{apartmentV3:true})==='district-street'?.62:refugeRoom(p,{apartmentV3:true})==='cour'?.70:.97,yaw,surface:refugeSurface(p,{apartmentV3:true})});
+ refugeAudio?.update(dt,{active,position:p,moving:walking,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,shelter:room==='district-street'?.62:room==='cour'?.70:.97,yaw,surface:refugeSurface(p,{apartmentV3:true})});
  refugeAcoustics?.update(dt,{active,player:p,yaw,obstacles:game.obstacles||[...art.layout.colliders,...art.doorColliders],trace:segmentBox,doors:art.doors()});
 }
 function unlockRefugeAudio(){
@@ -1067,7 +1166,7 @@ function bindWorld(){
 const fitnessAnchor=id=>id==='dumbbells'?{...FITNESS_PROGRAMS[id].anchor,x:-8.63,z:8.18}:apartmentPoint('gym',FITNESS_PROGRAMS[id].anchor);
 function updatePlayerCamera(){
  if(view==='third'){
-  const p=training?fitnessAnchor(training.id):game.player,sy=Math.sin(cameraYaw),cy=Math.cos(cameraYaw),distance=2.55;
+  const live=game.player,p=training?fitnessAnchor(training.id):gabSeatBlend>.01?{x:live.x+(GAB_PLAYER_SOFA.x-live.x)*gabSeatBlend,z:live.z+(GAB_PLAYER_SOFA.z-live.z)*gabSeatBlend,elevation:live.elevation-.40*gabSeatBlend}:live,sy=Math.sin(cameraYaw),cy=Math.cos(cameraYaw),distance=2.55;
   const y=(p.elevation||0)-(p.crouched?.44:0),start={x:p.x,y:y+1.40,z:p.z},end={x:p.x+sy*distance+cy*.32,y:y+1.85-Math.sin(cameraPitch)*distance,z:p.z+cy*distance-sy*.32};
   const fraction=refugeCameraClearance(start,end,art.layout.colliders,art.doorColliders,training?.id==='rower'?'Gym rameur':null,segmentBox);
   third.position.set(start.x+(end.x-start.x)*fraction,start.y+(end.y-start.y)*fraction,start.z+(end.z-start.z)*fraction);
@@ -1075,7 +1174,7 @@ function updatePlayerCamera(){
   third.lookAt(p.x-sy*lead,y+(closeExercise?.95:1.40)+Math.sin(cameraPitch)*.8,p.z-cy*lead);
  }
  if(view==='visit'){
-  const p=game.player;visit.position.set(p.x,p.elevation+((civilMode?civil?.faceHeight:null)??1.65)-(p.crouched?.48:0),p.z);visit.rotation.set(cameraPitch,cameraYaw,0,'YXZ');
+  const p=game.player;visit.position.set(p.x+(GAB_PLAYER_SOFA.x-p.x)*gabSeatBlend,p.elevation+((civilMode?civil?.faceHeight:null)??1.65)-(p.crouched?.48:0)-.46*gabSeatBlend,p.z+(GAB_PLAYER_SOFA.z-p.z)*gabSeatBlend);visit.rotation.set(cameraPitch,cameraYaw,0,'YXZ');
  }
 }
 function mountGymActivity(content){
@@ -1167,11 +1266,13 @@ function update(dt){
  }
  let x=control.moveX+touch.x,z=control.moveZ+touch.z,yaw=(view==='visit'||view==='third')?cameraYaw:0;
  if(training&&Math.hypot(x,z)>.12)stopTraining();
+ if(gabSeated&&(Math.hypot(x,z)>.12||refugeJump||control.jumpPressed||refugeCrouch||!gabBySofa()))standFromGabSofa();
+ gabSeatBlend=Math.max(0,Math.min(1,gabSeatBlend+(gabSeated?dt:-dt)/.40));
  if(opened||view==='portrait'||training||leaving){x=z=0;}
  else if(Math.hypot(x,z)>.12){path=[];destination=null;}
  else if(path.length){const goal=path[0],dx=goal.x-game.player.x,dz=goal.z-game.player.z,d=Math.hypot(dx,dz);if(d<.18){path.shift();if(!path.length&&destination){const target=destination;destination=null;if(Math.hypot(game.player.x-target.x,game.player.z-target.z)<target.radius)openStation(target.id);}}else{yaw=-Math.atan2(dx,-dz);x=0;z=-Math.min(1,d/.4);}}
  art.updateDoors(dt,game.player,{moving:!opened&&Math.hypot(x,z)>.03});
- const free=!opened&&!training&&!leaving&&view!=='portrait';
+ const free=!opened&&!training&&!leaving&&!gabSeated&&view!=='portrait';
  if(free)game.step(dt,{x,z,yaw,moveYaw:yaw,sprint,jump:control.jump||touch.jump,jumpPressed:control.jumpPressed||refugeJump,crouchToggle:refugeCrouch||control.crouchToggle,gamepadMoving:control.gamepadMoving,touchMoving:!!(touch.x||touch.z)});
  refugeCrouch=false;refugeJump=false;
  moving=free&&Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.1;
@@ -1187,7 +1288,7 @@ function update(dt){
   if(free&&view!=='visit'&&view!=='portrait')m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:refugeFootGround,airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false,unarmed:true});
  }
  if(civil&&rig)civil.setStowed(rig.model.gun,game.hideoutLoadout,!training);
- if(civil&&civilMode&&view!=='visit')civil.update(clock,dt,{position:training?fitnessAnchor(training.id):p,yaw:training?fitnessAnchor(training.id).yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,ground:refugeFootGround,station:opened==='rest'&&!/^rest(?:-|$)/.test(openedStation)?null:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
+ if(civil&&civilMode&&view!=='visit')civil.update(clock,dt,{position:training?fitnessAnchor(training.id):p,yaw:training?fitnessAnchor(training.id).yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,ground:refugeFootGround,station:gabSeated?'gab-sofa':opened==='rest'&&!/^rest(?:-|$)/.test(openedStation)?null:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
  heroAudio.update(game,free&&!!refugeContext);
 
  if(training){
@@ -1205,9 +1306,9 @@ function update(dt){
   }
  }
  updatePlayerCamera();
- near=nearbyReturnStation()||focusedDoorPanel()||nearbySalonSpeaker()||[...art.layout.stations,...fitnessStations()].map(s=>({s,d:Math.hypot(game.player.x-s.x,game.player.z-s.z)})).filter(o=>o.d<o.s.radius&&navigation.inRoom(game.player,o.s.room)).sort((a,b)=>a.d-b.d)[0]?.s||null;
+ near=nearbyReturnStation()||focusedDoorPanel()||gabApproachTarget()||gabSeatTarget()||nearbySalonSpeaker()||[...art.layout.stations,...fitnessStations()].map(s=>({s,d:Math.hypot(game.player.x-s.x,game.player.z-s.z)})).filter(o=>o.d<o.s.radius&&navigation.inRoom(game.player,o.s.room)).sort((a,b)=>a.d-b.d)[0]?.s||null;
  for(const e of game.drainEvents()){nanoFx.handle(e);if(e.type==='nano-crafted')message(e.name+' · assemblage terminé');if(e.type==='nano-error')message(e.message,7);}
- nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,view==='overview'?null:game.player,profile.completed,chargingDock(),training);
+ nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,view==='overview'?null:game.player,profile.completed,chargingDock(),training);tickGabDialogue(dt,Math.hypot(x,z)>.12||!!(control.jumpPressed||control.crouchToggle));
  if(opened==='outfits')nanoUI?.refresh();
  if(performance.now()>messageUntil)$('notice').hidden=true;
 }
@@ -1322,7 +1423,7 @@ async function setupVR(graphics){
  });
  const enter=()=>{
   // La caméra de la vue « visite » doit être active avant la demande WebXR.
-  if(paused)resumeHideout();if(opened)closePanel();clearMotion();vrView=view==='visit'||lastPlayView==='visit'?'visit':'third';setView('visit');
+  if(paused)resumeHideout();if(opened)closePanel();clearMotion();vrView=view==='visit'||lastPlayView==='visit'?'visit':'third';standFromGabSofa();gabSeatBlend=0;setView('visit');
   return vr.enter().catch(error=>{setView(vrView);throw error;});
  };
  button.onclick=()=>{
@@ -1392,10 +1493,10 @@ function vrFrame(now,xrFrame){
  }
  heroAudio.update(game,free&&!!refugeContext);
  moving=Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.15;
- near=free?(nearbyReturnStation()||focusedDoorPanel(c.yaw)||nearbySalonSpeaker(c.yaw)||nearestStation(art.layout.stations,game.player,(p,room)=>navigation.inRoom(p,room))):null;
+ near=free?(nearbyReturnStation()||focusedDoorPanel(c.yaw)||gabApproachTarget(c.yaw)||nearbySalonSpeaker(c.yaw)||nearestStation(art.layout.stations,game.player,(p,room)=>navigation.inRoom(p,room))):null;
  vr.say(vrMessage&&performance.now()<vrMessage.until?vrMessage.text:free?stationHint(near):'');
  for(const e of game.drainEvents()){nanoFx.handle(e);if(e.type==='nano-crafted')message(e.name+' · assemblage terminé');if(e.type==='nano-error')message(e.message,7);}
- nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,game.player,profile.completed,chargingDock(),training);tickImmersion(dt);
+ nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,game.player,profile.completed,chargingDock(),training);tickImmersion(dt);tickGabDialogue(dt,free&&Math.hypot(sx,sz)>.12);
  $('refuge-hud').hidden=true;$('action').hidden=true;document.body.classList.add('refuge-ui-blocked');updateRefugeAudio(dt,!document.hidden,c.yaw,free&&moving);
  // Vue sur la ville par les fenêtres : rendu dans une texture, hors caméra du casque.
  vrEye.position.set(game.player.x,game.player.elevation+1.65,game.player.z);vrEye.rotation.set(0,c.yaw,0);vrEye.updateMatrixWorld(true);

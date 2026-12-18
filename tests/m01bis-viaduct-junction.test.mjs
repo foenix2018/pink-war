@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync as read} from 'node:fs';
+import * as T from '../dist/vendor/three.webgpu.min.js';
+import {GLTFLoader} from '../dist/vendor/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from '../dist/vendor/addons/libs/meshopt_decoder.module.js';
+import {attachViaductJunction,prepareViaductTrim} from '../dist/m01bis-viaduct-junction.js';
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const url=(name)=>new URL('../dist/assets/m01bis/'+name,import.meta.url);
+const model=async name=>{
+ const b=read(url(name+'.glb'));
+ return (await loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'')).scene;
+};
+const tris=o=>o.geometry?.index?.count/3||0;
+const meshBy=r=>{const out=new Map();r.traverse(o=>{if(o.isMesh)out.set(o.parent.name,o);});return out;};
+test('seuls les 18 anciens éléments du tablier et leurs 18 appuis décoratifs sont retirés',async()=>{
+ const root=await model('boutique-ouest'),meshes=meshBy(root);
+ const orig=new Map([...meshes].map(([n,o])=>[n,tris(o)]));
+ assert.equal(prepareViaductTrim(T,root,'west')?.(),1584);
+ for(const [n,o] of meshes)assert.equal(tris(o),orig.get(n)-(/^Horizon06_Silhouette_aérienne_de_Vesper_[01]$/.test(n)?792:0),n);
+});
+test('le passage, le portail A3 et ses index sont conservés ; l’ancien balisage et faisceau sont remplacés',async()=>{
+ const root=await model('carrefour-viaduc'),before=meshBy(root);
+ const gate=[...before].filter(([n])=>/^Sas08/.test(n)).map(([,o])=>[o,o.geometry.index]);
+ const road=before.get('Viaduc07_Asphalte_humide_·_carrefour'),index=road.geometry.index;
+ const fetchImpl=async()=>new Response(read(url('viaduc-raccords.glb.gz')));
+ const pavement=before.get('Viaduc07_Marquage_urbain_·_ivoire_usé');
+ assert.equal(prepareViaductTrim(T,root,'pavement')?.(),216);
+ assert.equal(tris(pavement),0,'l’ancien passage piéton n’est pas rétabli');
+ const a=await attachViaductJunction(T,root,{loader,fetchImpl});
+ assert.equal(a.removed,2016);assert.equal(a.added,1592);
+ for(const [o,index] of gate)assert.equal(o.geometry.index,index);
+ assert.equal(road.geometry.index,index);
+ const b=new T.Box3().setFromObject(a.root,true);
+ assert.ok(b.min.x>52.9&&b.max.x<72&&b.min.y>=0&&b.max.y<.05,b);
+ const candidates=a.root.children.filter(o=>o.isMesh);
+ assert.equal(candidates.length,2);
+ assert.ok(candidates.every(o=>!o.material.name.includes('Marquage')));
+ assert.ok(candidates.every(o=>o.material.vertexColors&&o.receiveShadow&&!o.castShadow));
+ const clamp=new T.Raycaster(new T.Vector3(63.33,.5,-95.31),new T.Vector3(0,-1,0));
+ assert.ok(clamp.intersectObject(a.root,true).length,'surface du couvercle vers le haut');
+});
+test('fichier optionnel absent : aucun triangle d’origine modifié',async()=>{
+ const root=await model('carrefour-viaduc'),before=meshBy(root);
+ const orig=new Map([...before].map(([n,o])=>[n,o.geometry.index]));
+ const fetchImpl=async()=>new Response('',{status:404});
+ await assert.rejects(attachViaductJunction(T,root,{loader,fetchImpl}));
+ for(const [n,o] of before)assert.equal(o.geometry.index,orig.get(n),n);
+ assert.equal(prepareViaductTrim(T,root,'west'),null);
+});

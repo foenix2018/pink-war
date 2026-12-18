@@ -1,7 +1,8 @@
 import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
-import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
+import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-1';
+import {createCampaignDamageNano} from './campaign-damage-nano.js?v=nano-v2-1';
 import {m19HudGuide} from './m19bis-hud-guide.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
@@ -52,7 +53,7 @@ import {walkingSurface} from './surface-steps.js';
 import {createMotorAudio} from './motor-sample-audio.js';
 import {createDataArchive,dataNear,dataWalkSurface,DATA_CONTROL,DATA_END} from './m19bis-data-plan.js';
 import {createFactoryEncounter,factoryNear,factoryWalk,FACTORY_CONSOLE,FACTORY_EXIT,FACTORY_GATE} from './m19bis-factory-plan.js';
-import {createApproach} from './m19bis-approach.js?v=eboulis-1';
+import {createApproach} from './m19bis-approach.js?v=eboulis-1-nano-v2';
 import {START,END,COLLISIONS,createTraversal,height,isNearEnd} from './m19bis-layout.js?v=cretes-1';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search);
 const characterId=q.get('character')==='lylu'?'lylu':'ghju',quality=readMissionQuality(q);
@@ -159,6 +160,7 @@ async function boot(){
 
  const shutdownAudio=createRobotShutdownAudio({getContext:()=>audioEnabled&&!document.hidden?audio:null,getListener:()=>game.player,getYaw:()=>yaw});
  let destruction=null;
+ const nano=createCampaignDamageNano(T,scene,{camera,low:p.phone||p.headset||p.artQuality==='low'}),nanoFront=new Map();
  const shutdown=e=>{
   destruction??=createEnemyDestructionFX(T,scene,{camera,low:p.phone||p.headset||p.artQuality==='low',onSound:shutdownAudio.play});
   destruction.burstAt(e,robotFallGround(game,e.x,e.y,e.z));
@@ -197,7 +199,7 @@ async function boot(){
   ascentDone=stage>=7;cathedralDone=stage>=8;factoryDone=stage>=9;thresholdDone=stage>=10;
   threshold.sync(thresholdDone);hallDone=stage>=11;sentinel.reset(hallDone);ordreDone=stage>=12;ordre.reset(ordreDone,hallDone);sentry.reset();factory.reset(factoryDone);cathedral.reset(cathedralDone);ascent.reset(ascentDone);tunnel.reset(tunnelDone);basin.reset(basinDone);forge.reset(forgeDone);gate.reset(railDone);doorAudio.reset();art.rail.sync(gate);art.reconSas.sync(recon);
   const [x,z]=ordreDone?[ORDRE_ROOM.checkpoint.x,ORDRE_ROOM.checkpoint.z]:hallDone?[SENTINEL_HALL.landing.x,SENTINEL_HALL.z]:thresholdDone?[THRESHOLD.landing.x,THRESHOLD.landing.z]:factoryDone?[FACTORY_EXIT.x-1.10,FACTORY_EXIT.z]:cathedralDone?[DATA_END.x-1.10,DATA_END.z]:ascentDone?[LIFT_END.x-.74,LIFT_END.z]:tunnelDone?[TUNNEL_END.x,TUNNEL_END.z+1.10]:basinDone?[BASIN_OUT.x,BASIN_OUT.z+1.25]:forgeDone?[FORGE_EXIT.x,FORGE_EXIT.z+1.32]:railDone?[RAIL_END.x,RAIL_END.z+1.35]:cleared?[FRONT_EXIT.x,FRONT_EXIT.z+1.4]:recon?FRONT_PATH[0]:[START.x,START.z];
-  combat.reset(cleared);art.actors.reset(cleared);fx.reset();destruction?.reset();shutdownAudio.stop();companion.reset();mouseFire=mouseAim=pending=touchSprint=meleeQueued=chargeQueued=false;lastShot=-99;noticeUntil=0;
+  combat.reset(cleared);art.actors.reset(cleared);fx.reset();destruction?.reset();nano.reset();nanoFront.clear();shutdownAudio.stop();companion.reset();mouseFire=mouseAim=pending=touchSprint=meleeQueued=chargeQueued=false;lastShot=-99;noticeUntil=0;
   game.player.x=x;game.player.z=z;game.player.elevation=thresholdDone?THRESHOLD.y:ascentDone?LIFT_HIGH:forgeWalkSurface(x,z)?.height??basinWalkSurface(x,z)?.height??tunnelWalk(x,z)?.height??liftDeckSurface(x,z)?.height??height(x,z);
   game.player.grounded=true;game.player.verticalSpeed=0;game.player.airJumps=0;
   game.playerVelocity.x=game.playerVelocity.z=0;game.planarVelocity.x=game.planarVelocity.z=0;
@@ -451,7 +453,7 @@ async function boot(){
      if(e.killed){shutdown({...e,form:e.form||'sentinel'});notice=e.label+' hors service.';noticeUntil=t+1.45;}
     }
    }
-   fx.update(game,dt,camera);destruction?.update(dt);
+   fx.update(game,dt,camera);destruction?.update(dt);nano.update(dt);
    companion.update(dt,{game,camera,active:true,escort:true,assistance:engaged,torchEnabled:false,tracked:xr.active,reloadGun:view==='third'?rig?.model.gun:gun,audioContext:audio,sound:audioEnabled});
    armor.update(game,dt);
    jumpPressed=crouch=false;updateCamera();
@@ -469,7 +471,16 @@ async function boot(){
     const {enemyContext,...actors}=foley;enemyFoley.update({...actors,...enemyContext});
    }else enemyFoley.mute();
   }
-  art.actors.sync(status,game.time);art.update(t,game.time);art.rail.sync(gate);art.reconSas.sync(recon);doorAudio.update(doorSpec,leaf.progress);const cycle=forge.snapshot();art.forge.update(t,cycle);const hyd=basin.snapshot();art.basin.update(t,hyd,camera.position.z<-220);doorAudio.update(basinDoor,hyd.position);const vent=tunnel.snapshot();art.tunnel.update(t,vent,{near:camera.position.z<-275,cutaway:mode==='drone'&&cutaway});doorAudio.update(tunnelDoor,vent.position);const lift=ascent.snapshot();art.ascent.update(t,lift,camera.position.z<-312);art.showSkyline(!(camera.position.x>32.6&&camera.position.z<-326.0));const archive=cathedral.snapshot();art.cathedral.update(t,archive,{near:camera.position.x>65&&camera.position.z<-320,cutaway:mode==='drone'&&cutaway});
+  art.actors.sync(status,game.time);art.update(t,game.time);
+  if(!paused&&mode==='walk'&&game.state==='playing'){
+   for(const e of game.enemies)nano.mark(e,null);
+   if(status.active)for(const u of status.units){
+    if(!u.body||u.hp<=0)continue;
+    let e=nanoFront.get(u.id);if(!e){e={form:u.type==='rec04'?'rec04':'turret'};nanoFront.set(u.id,e);}
+    Object.assign(e,{hp:u.hp,maxHp:u.max,x:u.body.x,z:u.body.z,elevation:u.body.y,yaw:u.yaw});
+    nano.mark(e,art.actors.mesh(u.id));
+   }
+  }art.rail.sync(gate);art.reconSas.sync(recon);doorAudio.update(doorSpec,leaf.progress);const cycle=forge.snapshot();art.forge.update(t,cycle);const hyd=basin.snapshot();art.basin.update(t,hyd,camera.position.z<-220);doorAudio.update(basinDoor,hyd.position);const vent=tunnel.snapshot();art.tunnel.update(t,vent,{near:camera.position.z<-275,cutaway:mode==='drone'&&cutaway});doorAudio.update(tunnelDoor,vent.position);const lift=ascent.snapshot();art.ascent.update(t,lift,camera.position.z<-312);art.showSkyline(!(camera.position.x>32.6&&camera.position.z<-326.0));const archive=cathedral.snapshot();art.cathedral.update(t,archive,{near:camera.position.x>65&&camera.position.z<-320,cutaway:mode==='drone'&&cutaway});
   ascentAudio?.update({active:!paused&&mode==='walk'&&lift.moving,listener:game.player,listenerY:game.player.elevation+1.55,yaw,lift:{x:LIFT_CAR.x,y:lift.y,z:LIFT_CAR.z,moving:lift.moving,speed:5.4}});
   ventAudio?.update(dt,{active:basinDone&&!paused&&mode==='walk'&&game.player.z<-305.75,player:game.player,yaw,obstacles:game.obstacles,trace:segmentBox});
   const assembly=factory.snapshot(game);art.factory.update(t,assembly,{near:camera.position.x>128&&camera.position.x<255&&camera.position.z<-320,cutaway:mode==='drone'&&cutaway,gameTime:game.time});doorAudio.update(factoryDoor,assembly.progress);art.threshold.update(t,threshold,camera.position.x>177&&camera.position.z<-265);doorAudio.update(thresholdDoor,threshold.progress);

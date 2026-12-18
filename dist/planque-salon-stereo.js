@@ -3,12 +3,18 @@ export const SALON_PAIR=Object.freeze([
  Object.freeze({channel:0,x:-4.295,y:1.55,z:-1.95}),
  Object.freeze({channel:1,x:4.295,y:1.55,z:-2.02})
 ]);
+// Private ground-floor apartment: includes the transverse corridors and
+// archives, but not the adjacent AEGIS wings, street or lower decks.
+export function inSalonApartment(p){
+ const y=p?.elevation??0;
+ return !!p&&y>=-.65&&y<3.40&&Math.abs(p.x)<=10.84&&p.z>=-11.45&&p.z<=11.55;
+}
 const cap=(x)=>Math.max(-1,Math.min(1,x));
 export function salonSpeakerMix(index,p,yaw){
  const q=SALON_PAIR[index],dx=q.x-p.x,dz=q.z-p.z,dy=q.y-((p.elevation||0)+1.55);
  const d=Math.hypot(dx,dy,dz),side=dx*Math.cos(yaw)-dz*Math.sin(yaw);
  const pan=cap(side/Math.max(1,d))*.92;
- return {pan,gain:Math.min(.58,.41/(.74+.042*d*d))};
+ return {pan,gain:Math.min(.49,.43/(.89+.017*d*d))};
 }
 export function salonSpeakerTarget(p,yaw=0){
  if(!p||Math.abs(p.elevation||0)>.55)return null;
@@ -34,7 +40,8 @@ export function createSalonStereo(ctx,{onChange=()=>{},makeAudio=()=>new Audio()
  const audio=makeAudio();audio.preload='none';
  const source=ctx.createMediaElementSource(audio),splitter=ctx.createChannelSplitter(2);
  source.connect(splitter);
- const master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
+ const master=ctx.createGain();master.gain.value=0;const roomFilter=ctx.createBiquadFilter();roomFilter.type='lowpass';roomFilter.Q.value=.15;
+ roomFilter.frequency.value=4000;master.connect(roomFilter);roomFilter.connect(ctx.destination);
  const voices=SALON_PAIR.map((q)=>{
   const gain=ctx.createGain(),pan=ctx.createStereoPanner();
   gain.gain.value=0;splitter.connect(gain,q.channel);gain.connect(pan);pan.connect(master);
@@ -45,7 +52,7 @@ export function createSalonStereo(ctx,{onChange=()=>{},makeAudio=()=>new Audio()
  const snapshot=()=>({selected,wanted,active,error:broken,time:audio.currentTime,playing:!audio.paused});
  const notify=()=>onChange(snapshot());
  const lastValue=new WeakMap();
- const fade=(param,value,seconds)=>{if(Math.abs((lastValue.get(param)??-10)-value)<.009)return;lastValue.set(param,value);param.setTargetAtTime(value,ctx.currentTime,seconds);};
+ const fade=(param,value,seconds,tolerance=.003)=>{if(Math.abs((lastValue.get(param)??-10)-value)<tolerance)return;lastValue.set(param,value);param.setTargetAtTime(value,ctx.currentTime,seconds);};
  async function begin(){
   if(!wanted||!active||dead)return;
   const stamp=++request;
@@ -70,6 +77,10 @@ export function createSalonStereo(ctx,{onChange=()=>{},makeAudio=()=>new Audio()
   if(next!==active){active=next;if(next){broken=false;void begin();}else{++request;audio.pause();}notify();}
   if(!next){if(master.gain.value!==0)fade(master.gain,0,.04);return false;}
   fade(master.gain,1,.055);
+  // One stereo filter for both channels; soften the upper frequencies through
+  // adjacent rooms, continuously rather than cutting off at a doorway.
+  const range=Math.hypot(p.x,p.z+1.985,(p.elevation||0));
+  fade(roomFilter.frequency,4000/(1+.012*range*range),.14,18);
   for(const [i,node] of voices.entries()){
    const {gain,pan}=salonSpeakerMix(i,p,yaw);
    fade(node.gain.gain,gain,.072);fade(node.pan.pan,pan,.072);
@@ -81,6 +92,6 @@ export function createSalonStereo(ctx,{onChange=()=>{},makeAudio=()=>new Audio()
  return {select,playRandom:()=>select(queue.next(selected)),stop,tick,snapshot,dispose(){
   dead=true;wanted=false;++request;audio.pause();audio.removeAttribute('src');audio.load();
   source.disconnect();splitter.disconnect();
-  for(const a of voices){a.gain.disconnect();a.pan.disconnect();}master.disconnect();
+  for(const a of voices){a.gain.disconnect();a.pan.disconnect();}master.disconnect();roomFilter.disconnect();
  }};
 }

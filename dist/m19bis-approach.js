@@ -22,7 +22,7 @@ import {buildRail} from './m19bis-rail-art.js?v=m19-modernisation-12';
 import {RAIL_ROUTE} from './m19bis-rail-plan.js';
 import {loadFrontMaterials,metricUvs,trenchShade} from './m19bis-front-materials.js';
 import {FRONT_PATH,segmentDistance} from './m19bis-front-plan.js';
-import {buildFront} from './m19bis-front-art.js?v=m19-modernisation-12';
+import {buildFront} from './m19bis-front-art.js?v=m19-modernisation-12-nano-v2';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {height,groundGrid,GRID,ROUTES,OUTCROPS,PIERS,START,CITADEL,CITADEL_OFFSET,END,pathGrade} from './m19bis-layout.js?v=cretes-1';
 import {loadM15Scans} from './m15-scan-materials.js';

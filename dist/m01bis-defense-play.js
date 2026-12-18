@@ -61,7 +61,7 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
  function render(dt=0){
   const ids=new Set();
   for(const e of game.enemies){
-   if(e.cerbere01){if(bossModel){ids.add(e.id);if(!marks.has(e.id)){marks.set(e.id,bossModel.root);scene.add(bossModel.root);}bossModel.update(e,dt);}continue;}
+   if(e.cerbere01){if(bossModel){ids.add(e.id);if(!marks.has(e.id)){marks.set(e.id,bossModel.root);scene.add(bossModel.root);}bossModel.update(e,dt);feedback?.mark(e,bossModel.root,dt);}continue;}
    ids.add(e.id);let mesh=marks.get(e.id);
    if(!mesh){mesh=enemies.create(e.elite,e.ranged,e.form);marks.set(e.id,mesh);scene.add(mesh);}
    mesh.position.set(e.x,e.elevation||0,e.z);mesh.rotation.y=e.yaw||0;mesh.userData.animate?.(game.time,e.phase,true,e,game.time);feedback?.mark(e,mesh,dt);

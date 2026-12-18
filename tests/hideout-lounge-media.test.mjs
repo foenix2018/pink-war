@@ -78,3 +78,18 @@ test('two visibly different cabinets, unobstructed panels and independent channe
  assert.equal(loungeTVMenu(home,{}, {apartment:true}).title,'Télévision du salon');
  home.dispose();lounge.dispose();
 });
+
+test('la partie muette de GAB-1 réutilise la dalle et rend sa chaîne à la fin',()=>{
+ const {tv,text,canvas}=setup(true,{wall:APARTMENT_TV_WALL,variant:'apartment'});
+ const player={x:0,z:-1.5,elevation:0};tv.selectChannel('archives');
+ const lcd=tv.root.getObjectByName('AEGIS TV / dalle LCD');
+ tv.setGabDemo(true);tv.update(1,player);
+ assert.ok(tv.snapshot().gabDemo);assert.ok(text.includes('FRACTURE'));
+ assert.equal(lcd.material.map.image,canvas);assert.equal(tv.snapshot().channel,'archives');
+ const count=tv.snapshot().updates;
+ tv.setGabDemo(true);tv.update(1.05,player);assert.equal(tv.snapshot().updates,count);
+ tv.setGabDemo(false);tv.update(1.10,player);assert.equal(tv.snapshot().gabDemo,false);
+ assert.equal(text.at(-2),'Archives du refuge');
+ tv.setPower(false);tv.setGabDemo(true);tv.update(2,player);assert.equal(tv.snapshot().gabDemo,false);
+ assert.equal(lcd.material.map,null);tv.dispose();
+});

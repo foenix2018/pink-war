@@ -2,7 +2,7 @@ import {attachWorkshopBench} from './aegis-workshop-placement.js';
 import {createWorkshopChair} from './aegis-workshop-chair.js';
 import {deferredRefugeShowcase} from './refuge-deferred-showcase.js';
 import {shadowOverlay} from './shadow-reach-policy.js';
-import {createGabAssistant} from './aegis-gab-routine.js';
+import {createGabAssistant} from './aegis-gab-routine.js?v=conversation-v2';
 import {APARTMENT_CEILING_ZONES,createAegisCeilingKit,retireApartmentCeiling} from './aegis-ceiling-kit.js';
 import {loadAegisCourPlanterKit} from './aegis-cour-planter-blender.js';
 import {loadAegisBriefingKit} from './aegis-briefing-blender.js';
@@ -262,7 +262,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
    original.visible=!split;for(const mesh of meshes)mesh.visible=split;
   }
  }
- const gabAssistant=createGabAssistant(T,root);
+ const gabAssistant=createGabAssistant(T,root,{layout,doorRuntime:doors});
  const apartment=root.children.filter(o=>o.name.startsWith('Blender / '));
  const upstairs=[aegis.root,showcase.root,extras?.root,domestic.root,privateRooms.root,docks.root,gymFrame,lockersFrame,workshopFrame,workshopChair.root,privateV3.root,salon?.root,district.root,street.root,floorFinishes.apartment,newShell.upper,contacts.mesh].filter(Boolean);
  // Below the landing the opaque upper slab hides the private furniture.
@@ -277,7 +277,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
   apartmentCeiling.setVisible(showApartment&&interior);
  }
  const unwatchShadows=watchShadows(on=>{contacts.mesh.visible=showApartment&&on;});
- onProgress(.89,'Préparation de la planque');return{root,layout,materials,workshop,triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',startShowcase:()=>showcase.start?.(),showcase:()=>showcase.snapshot(),updateEnhancements(t,player,complete,charging,training){
+ onProgress(.89,'Préparation de la planque');return{root,layout,materials,workshop,triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',startShowcase:()=>showcase.start?.(),setGabNavigation:gabAssistant.setNavigation,gabTVPlaying:gabAssistant.tvPlaying,gab:gabAssistant,showcase:()=>showcase.snapshot(),updateEnhancements(t,player,complete,charging,training){
   const seen=!player||player.elevation>-7.4&&player.z<35;
   const roomsVisible=!player||player.elevation>-3.1||player.z<17;
   if(seen!==showApartment||showPrivate!==roomsVisible){showApartment=seen;showPrivate=roomsVisible;syncVisibility();}

@@ -169,7 +169,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
      gait.update(step,source.locomotion,ground,position.elevation,speed);
    }else gait.reset();
    stationary.update(step,visible&&!campaignBlend&&!moving&&!preview&&spotBlend===0&&(name==='civil_idle'||name==='civil_crouchIdle'),name);
-   tablet.visible=visible&&spotBlend>.6&&lastSpot?.kind==='sit';
+   tablet.visible=visible&&spotBlend>.6&&lastSpot?.kind==='sit'&&lastSpot.tablet!==false;
    if(tablet.visible){root.updateMatrixWorld(true);const l=bones.get('Hand_L').bone.getWorldPosition(scratch).clone(),r=bones.get('Hand_R').bone.getWorldPosition(scratch);
      tablet.position.copy(l.add(r).multiplyScalar(.5));tablet.position.y+=.025;tablet.quaternion.copy(root.quaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.55));}sourcePhase=(current?.time||0)/(current?.getClip().duration||1);
    if(useCampaign){

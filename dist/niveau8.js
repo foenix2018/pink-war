@@ -50,7 +50,7 @@ import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
 import {weaponOptic,buildGun,attachViewmodelLight} from './weapons.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {createEnemyFactory} from './enemies.js';
-import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
+import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-nano.js?v=nano-v2-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,playPortalLaser} from './portal-laser-audio.js';
 import {installPinkWarsSoldier} from './level2-player.js';
@@ -66,7 +66,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m08-layout.js?v=janus-defenders-2';
-import {createM08Art} from './m08-art.js?v=janus-augmented-guards-19';
+import {createM08Art} from './m08-art-nano.js?v=janus-augmented-guards-19-nano-v2';
 import {createM08Mission} from './m08-mission.js?v=janus-guard-access-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m08-story.js?v=nox-radio-1';
 

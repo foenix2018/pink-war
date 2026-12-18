@@ -69,6 +69,35 @@ function paintBroadcast(ctx,width,height,n,time,bulletin){
  ctx.fillStyle=acc;ctx.font='700 11px '+DOTO_CANVAS;ctx.fillText('RÉSEAU INTERNE',399,h-20);
  for(let y=37;y<h-51;y+=3){ctx.fillStyle='#06102019';ctx.fillRect(0,y,w,1);}
 }
+// Silent scripted attract sequence. It shares the existing TV texture and
+// cadence, and doesn't launch another game, decoder, iframe or audio graph.
+function paintGabReplay(ctx,width,height,t){
+ ctx.setTransform(width/256,0,0,height/144,0,0);
+ const box=(x,y,w,h,fill)=>{ctx.fillStyle=fill;ctx.fillRect(x|0,y|0,w,h);};
+ box(0,0,256,144,'#19152c');box(0,69,256,55,'#252146');
+ box(163,19,21,21,'#ee796f');box(160,27,27,8,'#ee796f');
+ for(const [j,g] of ['#302d55','#3d3558','#514263'].entries()){
+  for(let i=0;i<15;i++){
+   const x=(i*22-Math.floor(t*(4+j*5)))%286-5,y=43+(i*29+j*17)%47;
+   box(x,y,12+j*4,111-y,g);
+   if(i%3===0){box(x+3,y+5,3,2,'#d58db2');box(x+3,y+12,3,2,'#ece8a3');}
+  }
+ }
+ box(0,111,256,33,'#281d3a');box(0,110,256,3,'#ec76aa');
+ for(let i=0;i<20;i++)box((i*16-Math.floor(t*28))%272,120+(i%3)*6,10,1,'#694668');
+ const cycle=t%3.8,jump=cycle>.80&&cycle<1.53?Math.sin((cycle-.8)*Math.PI/.73)*22:0;
+ const x=45+(Math.sin(t*1.6)+1)*15,y=110-20-jump;
+ box(x+3,y,10,6,'#eb497f');box(x+8,y+2,9,3,'#fbedbd');
+ box(x+3,y+6,10,8,'#e2dce5');box(x+7,y+6,7,5,'#8e51a6');
+ const f=Math.floor(t*9)%2;box(x+2+4*f,y+14,4,6,'#7bd4d2');box(x+8-3*f,y+14,4,6,'#f9a0bb');
+ box(x+12,y+7,10,3,'#9ccde2');
+ for(const k of [0,1]){const e=174+k*65-((t*22)%124);box(e,98,12,10,'#695681');box(e+2,101,7,2,'#fc5d81');box(e-3,106,18,3,'#ab679b');}
+ if(cycle<2.8)box(x+22+(cycle*132)%105,y+8,11,2,'#f9e583');
+ ctx.fillStyle='#ffb6ce';ctx.font='bold 11px monospace';ctx.fillText('FRACTURE',8,14);
+ ctx.fillStyle='#c2fbf6';ctx.font='bold 8px monospace';ctx.fillText('GAB-1 / '+String(180+Math.floor(t)*20).padStart(4,'0'),163,13);
+ ctx.fillStyle='#f8baff';ctx.fillText(cycle>3.64?'OUPS !':'EN PARTIE',185,133);
+ for(let y=19;y<143;y+=4)box(0,y,256,1,'#120b2440');
+}
 export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanvas,wall=WALL,variant='lounge'}={}){
  const home=variant==='apartment',type=home?'apartment':'lounge',design=AEGIS_TV_HARDWARE[type];
  const root=new T.Group();root.name=design.name;root.userData.tvHardware=type;
@@ -156,9 +185,9 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
  const off=new T.MeshBasicMaterial({name:'AEGIS TV / LCD éteint',color:0x101a24, toneMapped:false});
  const on=new T.MeshBasicMaterial({name:'AEGIS TV / image LCD',map:texture,color:0xffffff,toneMapped:false});
  const screen=new T.Mesh(new T.PlaneGeometry(design.width,design.width*9/16),off);screen.name='AEGIS TV / dalle LCD';screen.position.set(0,design.y,design.z);root.add(screen);
- let powered=true,index=0,updates=0,last=-Infinity,disposed=false,bulletin=null;
+ let powered=true,index=0,updates=0,last=-Infinity,disposed=false,bulletin=null,gabDemo=false,demoAt=null;
  function paint(time){
-  if(ctx){paintBroadcast(ctx,canvas.width,canvas.height,index,time,bulletin);texture.needsUpdate=true;}
+  if(ctx){if(home&&gabDemo){demoAt??=time;paintGabReplay(ctx,canvas.width,canvas.height,Math.max(0,time-demoAt));}else paintBroadcast(ctx,canvas.width,canvas.height,index,time,bulletin);texture.needsUpdate=true;}
   updates++;last=time;
  }
  function sync(){
@@ -166,7 +195,7 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
   channel.color.setHex(powered?(home?0xeba970:0x76bea1):0x293941);
   channel.emissive.setHex(powered?(home?0xc36636:0x3da684):0x000000);channel.emissiveIntensity=powered?1.57:0;
  }
- const snapshot=()=>({powered,channel:LOUNGE_TV_CHANNELS[index].id,title:LOUNGE_TV_CHANNELS[index].title,updates,bulletin:bulletin?.tag||null});
+ const snapshot=()=>({powered,channel:LOUNGE_TV_CHANNELS[index].id,title:LOUNGE_TV_CHANNELS[index].title,updates,bulletin:bulletin?.tag||null,gabDemo:powered&&gabDemo});
  function setPower(value){
   if(disposed||powered===!!value)return snapshot();
   powered=!!value;sync();if(powered)paint(Number.isFinite(last)?last:0);return snapshot();
@@ -180,10 +209,11 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
  sync();paint(0);
  return {
   root,snapshot,setPower,selectChannel,
+  setGabDemo(next){if(!home||disposed||gabDemo===!!next)return;gabDemo=!!next;demoAt=null;last=-Infinity;},
   setBulletin(value){
    if(disposed||bulletin?.tag===value?.tag)return;
    bulletin=value;
-   if(powered&&index===0)paint(Number.isFinite(last)?last:0);
+   if(powered&&index===0&&!gabDemo)paint(Number.isFinite(last)?last:0);
   },
   togglePower:()=>setPower(!powered),
   nextChannel:()=>selectChannel(index+1),

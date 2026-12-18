@@ -4,7 +4,7 @@ import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=he
 import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
-import {createM02OrdreGuards} from './m02-ordre-guards.js?v=7';
+import {createM02OrdreGuards} from './m02-ordre-guards.js?v=7-nano-v2';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
 import {readMissionQuality} from './mission-quality.js';
@@ -23,7 +23,7 @@ import {createShadowControl} from './shadow-options.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createPinkWarsTouch} from './level2-input.js?v=touch-2';
-import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback.js';
+import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback-nano.js?v=nano-v2-1';
 import {createHitFeedback} from './hit-feedback.js';
 import {seatM02TowerApproach} from './m02bis-surface-stability.js?v=parvis-v60';
 import {createStationRange} from './m01bis-range.js';

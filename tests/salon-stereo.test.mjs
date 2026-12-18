@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {SALON_TRACKS,SALON_PAIR,salonSpeakerMix,createSalonStereo} from '../dist/planque-salon-stereo.js';
+import {SALON_TRACKS,SALON_PAIR,inSalonApartment,salonSpeakerMix,createSalonStereo} from '../dist/planque-salon-stereo.js';
 test('la paire suit les deux enceintes déjà dans la scène et la caméra',()=>{
  assert.deepEqual(SALON_PAIR.map(p=>[p.channel,p.x,p.z]),[[0,-4.295,-1.95],[1,4.295,-2.02]]);
  const p={x:0,z:-1.98,elevation:0};
@@ -8,18 +8,20 @@ test('la paire suit les deux enceintes déjà dans la scène et la caméra',()=>
  assert.ok(salonSpeakerMix(0,p,Math.PI).pan>.8);assert.ok(salonSpeakerMix(1,p,Math.PI).pan<-.8);
  assert.ok(salonSpeakerMix(1,{...p,x:2},0).gain>salonSpeakerMix(0,{...p,x:2},0).gain);
 });
-test('les canaux ne sont ni combinés ni dédoublés, hors du salon le lecteur s’arrête',async()=>{
+test('les canaux ne sont ni combinés ni dédoublés, la piste continue jusqu’à la sortie de l’appartement',async()=>{
  const edges=[],parameters=()=>({value:0,setTargetAtTime(v){this.value=v;}});
- const node=(name)=>({name,connect(o,...args){edges.push([this.name,o.name,...args]);},disconnect(){},gain:parameters(),pan:parameters()});
+ const node=(name)=>({name,connect(o,...args){edges.push([this.name,o.name,...args]);},disconnect(){},gain:parameters(),pan:parameters(),Q:parameters(),frequency:parameters()});
  let id=0;
- const ctx={state:'running',currentTime:0,destination:node('out'),createMediaElementSource:()=>node('media'),createChannelSplitter:()=>node('split'),createGain:()=>node('gain'+id++),createStereoPanner:()=>node('pan'+id++)};
+ const ctx={state:'running',currentTime:0,destination:node('out'),createMediaElementSource:()=>node('media'),createChannelSplitter:()=>node('split'),createGain:()=>node('gain'+id++),createStereoPanner:()=>node('pan'+id++),createBiquadFilter:()=>node('filter')};
  const audio={paused:true,currentTime:0,play(){this.paused=false;return Promise.resolve();},pause(){this.paused=true;},removeAttribute(){},addEventListener(){},load(){}};
  const p={x:0,z:-2,elevation:0},speaker=createSalonStereo(ctx,{makeAudio:()=>audio});
  assert.deepEqual(edges.filter(e=>e[0]==='split').map(e=>e[2]),[0,1]);
  assert.ok(speaker.select(0));assert.equal(speaker.tick(p,0,true),true);
  await Promise.resolve();assert.equal(audio.paused,false);
- assert.equal(speaker.tick(p,0,false),false);assert.equal(audio.paused,true);
- assert.equal(speaker.tick(p,0,true),true);await Promise.resolve();assert.equal(audio.paused,false);
+ const room={x:-9,z:-8,elevation:0};audio.currentTime=47;
+ assert.equal(speaker.tick(room,0,inSalonApartment(room)),true);assert.equal(audio.paused,false);assert.equal(audio.currentTime,47);
+ assert.equal(speaker.tick({...room,z:15},0,inSalonApartment({...room,z:15})),false);assert.equal(audio.paused,true);
+ assert.equal(speaker.tick(p,0,true),true);await Promise.resolve();assert.equal(audio.paused,false);assert.equal(audio.currentTime,47);
  speaker.stop();assert.equal(audio.paused,true);speaker.dispose();
  assert.ok(SALON_TRACKS.length>=5);
 });
@@ -42,4 +44,20 @@ test('chaque cycle joue toutes les pistes une seule fois sans rebond',async()=>{
   }
   assert.equal(played.size,SALON_TRACKS.length);
  }
+});
+
+test('tout le plan de l’appartement est couvert ; rue, ailes et étages exclus',()=>{
+ for(const [x,z] of [[-9.5,-8.5],[-9,-1],[-9,9],[9,-8],[9,-1],[9,9],[0,-9],[0,9],[-3.45,3.8],[3.75,-.4]]){
+  assert.ok(inSalonApartment({x,z,elevation:0}),[x,z]); 
+  assert.ok(salonSpeakerMix(0,{x,z,elevation:0},0).gain>.06);
+  assert.ok(salonSpeakerMix(1,{x,z,elevation:0},0).gain>.06);
+ }
+ assert.equal(inSalonApartment({x:1,z:0,elevation:1.55}),true);
+ for(const p of [{x:0,z:0,elevation:4},{x:0,z:13,elevation:0},{x:17,z:0,elevation:0},{x:0,z:2,elevation:-4.6},{x:0,z:2,elevation:-9.2}])assert.equal(inSalonApartment(p),false);
+});
+test('le volume baisse progressivement dans les couloirs sans coupure',()=>{
+ const power=(z)=>Math.hypot(...SALON_PAIR.map((_,i)=>salonSpeakerMix(i,{x:0,z,elevation:0},0).gain));
+ const v=[-2.0,0,3,7,10].map(power);
+ assert.ok(v.every((x,i)=>i===0||x<v[i-1]));
+ assert.ok(v[4]>.13&&v[4]<v[0]*.45,v);
 });

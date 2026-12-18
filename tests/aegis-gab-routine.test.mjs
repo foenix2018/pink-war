@@ -39,3 +39,27 @@ test('optional assistant never fetches remotely at startup or when the player is
  assert.equal(n,1);await new Promise(r=>setTimeout(r,0));assert.equal(a.stats().mode,'unavailable');
  a.dispose();assert.equal(group.children.length,0);
 });
+
+test('les habitudes réutilisent les passages et emplacements du refuge',async()=>{
+ const {GAB_HABIT_ORDER,planGabHabit,gabHabitFrame,gabDoorForStep,isGabHabitArea}=await import('../dist/aegis-gab-habits.js');
+ assert.deepEqual(GAB_HABIT_ORDER,['jeu','sieste','pompes','armes','tenues','rangement']);
+ const start={x:-1.13,z:1.3,elevation:0},nav={path:(a,b)=>[b],free:()=>true,clear:()=>true};
+ const layout={fitnessEquipment:[{id:'mat',x:-8.45,z:8.16}],
+  showcase:{weapons:[{x:7.6,z:-3.1}],outfits:[{x:6.68,z:-10.21}]}};
+ for(const k of GAB_HABIT_ORDER){
+  const plan=planGabHabit(k,start,nav,layout);assert.ok(plan);
+  for(let i=1;i<plan.parts.length;i++)assert.deepEqual(plan.parts[i-1].b,plan.parts[i].a);
+  if(k!=='rangement')assert.ok(plan.parts.some(q=>q.name===k));
+  else assert.equal(plan.startChore,true);
+ }
+ const flat=planGabHabit('pompes',start,nav,layout).parts.find(seg=>seg.name==='pompes');
+ assert.equal(gabHabitFrame(flat,0).plank,1);
+ assert.ok(gabHabitFrame(flat,.825).rep>.99);assert.ok(gabHabitFrame(flat,1.65).rep<.01);
+ const suite=planGabHabit('sieste',start,nav,layout).parts.find(seg=>seg.name==='sieste');
+ assert.equal(gabHabitFrame(suite,8).rest,1);
+ assert.ok(isGabHabitArea({x:8.5,z:-8,elevation:0}));assert.equal(isGabHabitArea({x:8.5,z:-8,elevation:-4.6}),false);
+ const door={id:'gym',axis:'x',x:-4.55,z:8.14,width:1.88},from={x:-3.55,z:8.15};
+ assert.equal(gabDoorForStep(from,{x:-5.6,z:8.15},[door]),door);
+ assert.equal(gabDoorForStep(from,{x:-5.6,z:12},[door]),null);
+ assert.equal(gabDoorForStep(from,{x:-3.55,z:12},[door]),null);
+});

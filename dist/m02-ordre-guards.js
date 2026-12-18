@@ -1,4 +1,4 @@
-import {attachJanusGuards} from './m08-augmented-guards.js?v=human-roster-6';
+import {attachJanusGuards} from './m08-augmented-guards-nano.js?v=nano-v2-1';
 import {ORDRE_PROFILES} from './campaign-defenders.js';
 import {janusPlayerPulse} from './m08-defender-posts.js';
 import {createGuardParts} from './m08-guard-neutralization.js?v=viseur214';

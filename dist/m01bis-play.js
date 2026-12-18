@@ -7,7 +7,7 @@ import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=he
 import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
-import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
+import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-1';
 import {M01_ORDRE_STAGE,M01_ORDRE_STATIONS} from './m01-ordre-post.js?v=1';
 import {createHeldCross,DESKTOP_BUTTONS,normalizeDesktopGamepad,desktopActionPressed} from './desktop-input.js';
 import {routeControllerEdges} from './controller-journal.js';
@@ -26,6 +26,7 @@ import {attachArchiveApproach} from './m01bis-archives-approach.js?v=porche-2';
 import {makeA3Mist,MIST_FOG} from './m01bis-a3-mist.js?v=porche-2';
 import {attachA3Fitout} from './m01bis-a3-fitout.js?v=facade-1';
 import {attachViaductService} from './m01bis-viaduc-service.js?v=viaduc-service-1';
+import {makeVesper01District} from './m01bis-vesper-hd.js?v=quartier-1';
 import {attachWestPerimeter,attachGroundedHorizon} from './m01bis-perimeter.js?v=enceinte-1';
 import {attachWestRoad} from './m01bis-road-wear.js?v=parcours-complet-1';
 import {attachCollapsedIsland} from './m01bis-collapse.js?v=chaussee-1';
@@ -57,8 +58,10 @@ import {createFireBuffer} from './fire-input.js';
 import {createHitFeedback} from './hit-feedback.js';
 import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js?v=n1-tenue-1';
 import {createPinkWarsTouch} from './level2-input.js?v=feel-1';
-import {createStationRange} from './m01bis-range.js?v=feel-1';
-import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback.js';
+import {createStationRange} from './m01bis-relay-range.js?v=relais-impact-2';
+import {attachRelayCables,normalizeRelayCuts,RELAY_CABLES,RELAY_CABLE_TAG} from './m01bis-relay-cables.js?v=cordons-sparks-v2';
+import {attachRelayShell} from './m01bis-relay-shell.js?v=habillage-1';
+import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback-nano.js?v=nano-v2-1';
 import {createM01NanoLoot} from './m01bis-nano-loot.js?v=butin-garanti';
 import {createNanoForgeFX} from './nano-forge-fx.js?v=recherche-1';
 import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=feel-1';
@@ -76,7 +79,8 @@ import {attachGreenhouseSun,M01_MORNING_LIGHT} from './m01bis-greenhouse-sun.js?
 import {finishArchives} from './m01bis-archives-finish.js?v=surface-1';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import {attachA3Floor,attachArchiveRampFloor} from './m01bis-a3-floor.js?v=porche-2';
-import {makeViaductWear} from './m01bis-viaduct-wear.js?v=matiere-hd-3';
+import {makeViaductWear} from './m01bis-viaduct-wear.js?v=grains-viaduc-v5';
+import {attachViaductJunction,prepareViaductTrim} from './m01bis-viaduct-junction.js?v=raccords-v2';
 import {makeWestWeather,attachWestPatina} from './m01bis-west-weather.js?v=sky-continu-1';
 import {makeM01Sky} from './m01bis-sky.js?v=sky-continu-1';
 import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=annexe-soins-hd-1';
@@ -113,12 +117,26 @@ let changeScreenView=()=>{},exitingForEnding=false;
 const clearedFields=new Set(),armedFields=new Set();
 const fieldControls={
  10:{at:[33.40,-57.2],anchor:[33.93,1.35,-57.2],title:'Réarmer l’annexe',hint:'Réarme le tableau de l’annexe, sur le mur droit.'},
- 12:{at:[33.64,-70.2],anchor:[34.37,1.40,-70.2],title:'Rétablir la liaison locale',hint:'Rétablis la liaison locale de l’atelier avant de sortir.'},
- 15:{at:[70.19,-85.15],anchor:[70.91,1.38,-85.15],title:'Isoler le relais d’ORDRE',hint:'Isole la liaison d’ORDRE au coffret, côté ouest du relais.'}
+ 12:{at:[33.64,-70.2],anchor:[34.37,1.40,-70.2],title:'Rétablir la liaison locale',hint:'Rétablis la liaison locale de l’atelier avant de sortir.'}
 };
 const fieldControl=()=>fieldControls[stage]&&!armedFields.has(stage)?fieldControls[stage]:null;
 const controlNear=o=>Math.hypot(player.x-o.at[0],player.z-o.at[1])<1.38;
 const controlModels=new Map();
+const RELAY_FIELD=15;
+let relayCables=null,relayWear=null,relayCuts=[];
+const relayPending=()=>stage===RELAY_FIELD&&!armedFields.has(RELAY_FIELD)&&!clearedFields.has(RELAY_FIELD);
+const relayPowered=()=>stage<=RELAY_FIELD&&!armedFields.has(RELAY_FIELD)&&!clearedFields.has(RELAY_FIELD);
+function noteRelayHit(hit){
+ if(!relayPending()||hit?.hostile||hit?.companion||!relayCables?.sever(hit))return false;
+ const {stationChannel,x,y,z}=hit;
+ relayCuts.push({stationTag:RELAY_CABLE_TAG,stationChannel,x,y,z});
+ const complete=relayCuts.length===RELAY_CABLES.length;
+ if(complete){
+  armedFields.add(RELAY_FIELD);relayWear?.setRelayPower(false);bridgePink.visible=false;
+ }
+ save();ui();if(complete)void enterField();return true;
+}
+
 let fieldBattle=null,fieldBattleStage=null,fieldTask=null,fieldBroken=false,carried=null,ordreField=null,ordreLow=false;
 let ordreNoticeTimer=0,ordreStatusBase=null;
 function ordreFieldNotice(message,seconds=2){
@@ -142,12 +160,12 @@ function walkInStation(dx,dz,flags){
 }
 async function enterField(){
  const n=stage,spec=FIELD_SECTORS[n];
- if(!spec||isM01StationSafe(player)||fieldControl()||clearedFields.has(n)||fieldTask||fieldBroken||fieldBattleStage===n)return;
+ if(!spec||isM01StationSafe(player)||fieldControl()||relayPending()||clearedFields.has(n)||fieldTask||fieldBroken||fieldBattleStage===n)return;
  if(n===CERBERE_STAGE&&(!greenhouseReady||!cerbereBegins(player)||!getCerbereAsset))return;
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
  if(fieldBattle){clearOrdreField();fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
- fieldTask=Promise.all([import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
+ fieldTask=Promise.all([import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66-nano-v2'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
   if(stage!==n||isM01StationSafe(player)||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
   const options={T,hero,scene,official,bossAsset,feedback,onNanoDrop:missionNanoDrop,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
@@ -224,7 +242,7 @@ const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3(),lockForward=new T
 const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
 window.addEventListener('blur',()=>suitLock.clear());
 function loadArchiveDefense(){
- return archiveCombatTask??=import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66').then(m=>{
+ return archiveCombatTask??=import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66-nano-v2').then(m=>{
   archiveDefense=m.createArchivesDefense({T,hero,scene,official,feedback,onNanoDrop:missionNanoDrop,done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return archiveDefense;
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
@@ -305,13 +323,15 @@ function restore(){
       stage=authored?.stage??(s.stage===28?27:s.stage);
       for(const field of Object.keys(FIELD_SECTORS).map(Number))if(field<stage||s.clearedFields?.includes?.(field))clearedFields.add(field);
       for(const a of [10,12,15])if(a<stage||s.armedFields?.includes?.(a))armedFields.add(a);
+      relayCuts=stage>=RELAY_FIELD?normalizeRelayCuts(s.relayCuts):[];
+      if(stage===RELAY_FIELD&&relayCuts.length===RELAY_CABLES.length)armedFields.add(RELAY_FIELD);
       carried=s.carried??null;missionNano.restore(s.nanoLoot);
       groupeComplete=stage>=5||Boolean(s.groupeComplete);archiveComplete=stage>=24||Boolean(s.archiveComplete);copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=position.x;player.z=position.z;player.yaw=authored?.yaw??(Number.isFinite(s.yaw)?s.yaw:START.yaw);
       if(stage===CERBERE_STAGE&&!clearedFields.has(stage)&&!cerbereBegins(player))Object.assign(player,CERBERE_CHECKPOINT);
     }
   }catch{}
 }
-function writeCheckpoint(){if(preserveUnavailableSave||leavingForRestart)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime,groupeComplete,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],carried,nanoLoot:missionNano.save()}));}catch{}}
+function writeCheckpoint(){if(preserveUnavailableSave||leavingForRestart)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime,groupeComplete,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],carried,relayCuts,nanoLoot:missionNano.save()}));}catch{}}
 const saveQueue=createM01SaveQueue(writeCheckpoint);
 function save(){saveQueue.flush();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveQueue.flushPending();});
@@ -410,7 +430,7 @@ function ui(){
   const arena=stage===CERBERE_STAGE&&!clearedFields.has(CERBERE_STAGE);
   $('boss-hud').hidden=!boss||defenseFailed;
   if(boss){const hp=Math.ceil(Math.max(0,boss.hp));if($('boss-hp').value!==hp)$('boss-hp').value=hp;}
-  writeText($('objective'),defenseFailed?'Hors de combat':panel?panel.hint:arena?(boss?'Neutralise Cerbère-Ω pour déverrouiller le monte-charge.':fieldBroken?'Cerbère indisponible. Recharge la page.':fieldTask?'Cerbère-Ω approche…':'Avance dans la grande serre.') :gateField()?FIELD_SECTORS[stage].label:stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label);
+  writeText($('objective'),defenseFailed?'Hors de combat':panel?panel.hint:relayPending()?`Sectionne les trois cordons roses du relais d’ORDRE (${relayCuts.length}/${RELAY_CABLES.length}).`:arena?(boss?'Neutralise Cerbère-Ω pour déverrouiller le monte-charge.':fieldBroken?'Cerbère indisponible. Recharge la page.':fieldTask?'Cerbère-Ω approche…':'Avance dans la grande serre.') :gateField()?FIELD_SECTORS[stage].label:stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label);
   const fight=activeFight(),battle=fightRuntime();
   $('combat').hidden=!fight;
   writeText($('combat'),fight?`INTÉGRITÉ ${Math.ceil(battle.game.player.hp)} · ${battle.game.ammo[battle.game.weaponIndex]}`:'');
@@ -547,6 +567,7 @@ gateFoot.add(caution);scene.add(gateFoot);
 
 let lift=0,liftStarted=0;
 const workshopMeshes=[],apronDressing=[],annexLeaves=[],westLeaves=[],bridgeGate=[],a3Gate=[],archiveGate=[],archiveLeaves=[];
+let districtVesper=null;
 let hangarWear,baseModel,rescueModel,rescueWeather,annexModel,westModel,westWeather,bridgeModel,bridgeWreck,a3Model,archiveModel;
 const greenhouseWhite=new T.PointLight(0xdce9d3,124,19,2);greenhouseWhite.position.set(119.5,6.9,-34);scene.add(greenhouseWhite);
 const greenhousePink=new T.PointLight(0xda95ae,29,10,2);greenhousePink.position.set(117.6,3.0,-20.4);scene.add(greenhousePink);
@@ -609,6 +630,7 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  const oldStreet=street&&!west;
  const visibleSet=m01SceneryVisibility(x,z,{ride,serviceOpen:lift>=2.20});
  const bay=z<-13.2&&!street&&!west;
+ districtVesper?.setRoofVisibility(!bay&&!interior&&!shop);
  scene.environmentIntensity=greenhouse?.47:archive?.29:bay?.23:interior||shop?.24:street||z>2?.55:.22;
  if(baseModel)baseModel.visible=(!street&&!west)||(x<29&&z>-54);
  if(licensedProps.yard)licensedProps.yard.visible=!bay&&!street&&z>-8;
@@ -645,7 +667,7 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
  a3Pink.visible=a3Ready&&terrace&&x>103;
  a3White.visible=a3Pink.visible&&x>109;
  if(bridgeWreck)bridgeWreck.visible=bridgeReady&&x>51.4&&x<93&&z<-75.0;
- bridgePink.visible=bridgeReady&&x>53.1&&x<93&&z<-74;
+ bridgePink.visible=bridgeReady&&relayPowered()&&x>53.1&&x<93&&z<-74;
  bridgeLantern.visible=bridgeReady&&x>50.2&&x<74.3&&z<-74;
  westPink.visible=westInView&&!bridge&&z>-81.1;
  westAmber.visible=westPink.visible&&z>-78.0;
@@ -840,6 +862,7 @@ async function boot(){
      building.traverse(o=>{if(/^Sas07_/.test(o.name))bridgeGate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});
      await Promise.all([materials.ready,patina]);
+     prepareViaductTrim(T,building,'west')?.();
      attachM01LivedIn(T,building,'west',liveOptions);
      attachShopFitout(T,building,liveOptions).name='Boutique06_Usage';
      attachCollapsedIsland(T,building,liveOptions).name='Cour06_Ilot';
@@ -864,7 +887,16 @@ async function boot(){
      building.traverse(o=>{if(/^Sas08_/.test(o.name))a3Gate.push([o,o.position.y]);});building.visible=false;scene.add(building);
      const materials=attachM01bisMaterials(T,building,surfaceOptions);const patina=attachWestPatina(T,building,{loader:images});
      await Promise.all([materials.ready,patina]);
-     makeViaductWear(T,building);
+     relayWear=makeViaductWear(T,building,{powered:relayPowered()});
+     relayCables=attachRelayCables(T,building,{low:profile.artQuality==='low'});
+     for(const cut of relayCuts)relayCables.sever(cut,{spark:false});
+     relayCables.power(relayPowered());
+     prepareViaductTrim(T,building,'pavement')?.();
+     // Optional dressing: the original asphalt and props stay intact on failure.
+     void attachViaductJunction(T,building,{loader:gltf})
+      .catch(error=>console.warn('Raccords Viaduc 07 indisponibles',error))
+      .then(()=>attachRelayShell(T,building,{loader:gltf,low:profile.artQuality==='low'}))
+      .catch(error=>console.warn('Habillage du relais indisponible',error));
      attachM01LivedIn(T,building,'viaduct',liveOptions);
      attachViaductService(T,building,liveOptions);
      attachM01CivilInfra(T,building,'viaduct',liveOptions);
@@ -970,6 +1002,8 @@ async function boot(){
  loadingRoute('Finitions et véhicules',maximum,maximum);
  const decoration=['yard','apron','ambulance','wreck','viaduct'];
  // Keep decodes bounded on mobile. Failed decorative files stay omitted rather than popping in later.
+ void makeVesper01District(T,{loader:gltf,scene,low:surfaceOptions.low})
+   .then(d=>{districtVesper=d;}).catch(error=>console.warn('Vesper 01 / décor HD facultatif',error));
  await Promise.all([dawnReady,stationFinish,stationSheet,guardLink.ready,technical69.ready,generator70.ready,stock71.ready,shutter72.ready,service73.ready,preloadM01Route(decoration.map(key=>({
   label:key,isReady:()=>true,load:()=>key!=='viaduct'?loadVehicle(key):mountLicensedVehicle(T,loader,VIADUCT_WRECK).then(wreck=>{
    bridgeWreck=wreck;wreck.visible=false;scene.add(wreck);
@@ -1316,8 +1350,14 @@ async function boot(){
     if(xr?.active)return xr.aim();
     camera.updateMatrixWorld();camera.getWorldDirection(shotDirection);
     if(screenView==='third'&&rig){
-     return tpsShotRay(T,{camera,model:rig.model,hand:g.nextDualHand,obstacles:g.obstacles,enemies:g.enemies,
+     const target=relayPending()?range.sightOnTag(camera.position,shotDirection,RELAY_CABLE_TAG,relayCables?.root):null;
+     const ray=tpsShotRay(T,{camera,model:rig.model,hand:g.nextDualHand,obstacles:g.obstacles,enemies:g.enemies,
       fallback:shotOrigin.set(player.x,floorY()+player.jumpY+(player.crouched?.90:1.28),player.z),origin:shotOrigin,direction:shotDirection});
+     if(target){
+      target.sub(ray.origin);
+      if(target.dot(ray.direction)>.02)ray.direction.copy(target).normalize();
+     }
+     return ray;
     }else shotOrigin.copy(camera.position).addScaledVector(shotDirection,.045);
     return {origin:shotOrigin,direction:shotDirection};
    }
@@ -1356,6 +1396,7 @@ async function boot(){
      const events=g.drainEvents(),impacts=range.step(g,dt);
      shotFeedback([...events,...impacts],g,aiming);
      if(events.some(e=>e.type==='shot')){carried=appliedKit=exposedKit(g);saveQueue.queue();}
+     if(relayPending())for(const hit of impacts)noteRelayHit(hit);
     }
     feedback.update(g,dt);
    }else if(!freeze){feedback.resetTrails();feedback.update(null,dt);if(hudIdle?.bullets.length)range.clear(hudIdle);}
@@ -1371,6 +1412,7 @@ async function boot(){
     escort:ready&&!defenseFailed&&stage<28,tracked:!!xr?.active,followPlayer:{...nanoPlayer,yaw:player.yaw,crouched:player.crouched},
     placementClear:(x,z)=>canOccupy(x,z,.15,...clearFlags),reloadGun:screenView==='third'?rig?.model.gun:fps.gun});
    shieldFX.update(g,dt);
+   if(!freeze&&relayCables?.root.parent?.visible)relayCables.update(dt);
    if(shotCount!==shotsBefore)fireBuffer.consume();
    showGuide(now,ready&&!freeze&&!defenseFailed&&!xr?.active);
    if(!freeze){hitFeedback.update(dt);tickMissionHud(dt,shotsBefore!==shotCount);}else hitFeedback.reset();
@@ -1397,6 +1439,7 @@ async function boot(){
   servicePassage:()=>({...service73?.stats(),streetVisible:rescueModel?.visible===true}),
   shutterDetail:()=>({detail:shutter72?.stats(),shutterPacking,clear:clearShutter(),slats:shutter.count}),
   routeWarmup:()=>({...routeLoaded}),
+  districtVesper:()=>districtVesper?.stats(),
   cargoStatus:()=>liftDetails&&({height:liftDetails.cabin.position.y,signal:liftDetails.landing.userData.signal,deck:liftDeck[0]?.[0].position.y-liftDeck[0]?.[1]}),
   combatView:()=>({visible:fps.gun.visible,index:fps.gun.userData.index,aim:fps.aimBlend,jump:player.jumpY,suit:getGame().suitStats?.level??1,rigSuit,gloveSuit:fps.suitLevel,forearms:fps.outfitArms?.snapshot(),shieldCapacity:getGame().shieldCapacity,shieldUp:getGame().player.shieldDeployed,jetpack:armorFlight.jetpackActive===true,paused:screenPaused,ammo:getGame().ammo[getGame().weaponIndex]}),
   boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},

@@ -251,6 +251,7 @@ export function buildFront(T,root,M,{low=false,surfaces}={}){
  let flight=[];
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const actors={
+  mesh:id=>drones.find(d=>d.site.id===id)?.root??bastions.find(b=>b.site.id===id)?.prop.props[0].root,
   hit(id,t,dead){
    const b=bastions.find(x=>x.site.id===id);if(!b)return;
    b.prop.hit('turret',t);
