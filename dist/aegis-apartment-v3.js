@@ -13,8 +13,8 @@ export const APARTMENT_V3_ROOMS=Object.freeze([
 ]);
 const entry=(id,name,x,z,width=1.65)=>({id,name,axis:'x',x,z,width,y:0});
 export const APARTMENT_V3_DOORS=Object.freeze([
- entry('suite-ghju','Suite GHJU',-4.55,-5.27),
- entry('suite-lylu','Suite LYLU',-4.55,2.43),
+ {...entry('suite-ghju','Suite GHJU',-4.55,-5.27),bedroom:true},
+ {...entry('suite-lylu','Suite LYLU',-4.55,2.43),bedroom:true},
  entry('gym','Gym',-4.55,8.14,1.88),
  entry('atelier','Atelier nano',4.55,9.10,1.88),
  entry('armurerie','Salle d’armes',4.55,-.37),
@@ -22,8 +22,9 @@ export const APARTMENT_V3_DOORS=Object.freeze([
 ]);
 export const APARTMENT_V3_SUITE_DOORS=Object.freeze(APARTMENT_V3_ROOMS.slice(0,2).flatMap(({id,bounds})=>{
  const z=bounds[1];return [['bath','Salle de bain',3.08],['wc','Sanitaires',4.59],['dressing','Dressing',6.32]]
- // Three adjacent apertures only have narrow jambs; their panels retract into the lintel.
- .map(([key,title,dz])=>({...entry(id+'-'+key,title,-8.2,z+dz,1.40),retract:'up'}));
+ // The leaves travel horizontally out of their own aperture. Pocket jambs
+ // conceal the retracted material; never enter a neighboring opening.
+ .map(([key,title,dz])=>({...entry(id+'-'+key,title,-8.2,z+dz,1.40),retract:'pocket',bedroom:true}));
 }));
 export const ROOM_MOVES=Object.freeze({
  gym:{x:-15.3,z:1.55,sz:.87},

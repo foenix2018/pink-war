@@ -27,8 +27,9 @@ import {refugeSkyVisible} from './aegis-environment-depth.js';
 import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js?v=hub-fluidite-1';
 import {AEGIS_MEDIA_AREA,AEGIS_ROBOT_AREA,loungeTVMenu,robotWorkshopMenu} from './hideout-immersion-controls.js';
 import {mountFractureTV} from './hideout-fracture-tv.js';
+import {createSalonStereo,salonSpeakerTarget,SALON_TRACKS} from './planque-salon-stereo.js';
 import {createAmbience} from './ambience.js';
-import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=refuge-versant-v1';
+import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=chambres-coulissantes-v1';
 import {createRefugeReverb} from './aegis-refuge-reverb.js?v=refuge-versant-v1';
 import {readNanoProfile,equipNanoSuit,setRefugeSuitWorn,fitNanoModule,nanoRecipes,nanoMagazineCapacity,saveNanoProfile,rebuildEclipseAtLab} from './nano-forge.js';
 import * as T from './vendor/three.webgpu.min.js';
@@ -36,7 +37,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=ios-premiere-image-2';
+import {loadHideoutArt} from './hideout-art.js?v=chambres-coulissantes-v1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-versant-v1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-versant-v1';
@@ -515,6 +516,54 @@ function noxPanelModel(){
  return {title:'NOX-1',kicker:'AEGIS · ATELIER NANO · ÉTABLI DE NOX',body:[noxTalk.current.text,noxStatusLine(st)],buttons:[lab,past,...researchView.entryButtons(),...topics,...gifts]};
 }
 let fractureTV=null,lastFractureScore=null;
+let salonStereo=null,salonControls=false,salonDucked=false,salonMessage='';
+function updateSalonStereo(p,yaw,room,active){
+ if(!salonStereo)return;
+ const audible=salonStereo.tick(p,yaw,active&&room==='salon');
+ if(audible!==salonDucked){
+  salonDucked=audible;
+  if(!paused&&!fractureTV?.active)setScreenMusic(audible?'homepods':'menu',1,undefined,{mode:'planque'});
+ }
+}
+function selectSalonTrack(index){
+ unlockRefugeAudio();
+ if(!refugeContext){salonMessage='Active le son dans les réglages de la Planque.';refreshImmersionPanel();return;}
+ try{
+  salonStereo??=createSalonStereo(refugeContext,{onChange:()=>refreshImmersionPanel()});
+  salonMessage='';
+  if(index===null)salonStereo.playRandom();else salonStereo.select(index);
+  updateSalonStereo(game.player,cameraYaw,'salon',true);
+ }catch{salonMessage='La paire stéréo est indisponible sur ce navigateur.';refreshImmersionPanel();}
+}
+function nearbySalonSpeaker(yaw=cameraYaw){
+ const p=game?.player;
+ if(!p||refugeRoom(p,{apartmentV3:true})!=='salon')return null;
+ const q=salonSpeakerTarget(p,yaw);if(!q)return null;
+ const playing=salonStereo?.snapshot().wanted;
+ return {id:'salon-homepod-'+q.channel,salonSpeaker:true,name:'HomePod du salon',
+  x:q.x,y:0,z:q.z,room:'salon',action:playing?'Éteindre la musique':'Allumer la musique'};
+}
+function toggleSalonSpeaker(){
+ if(salonStereo?.snapshot().wanted){
+  salonStereo.stop();updateSalonStereo(game.player,cameraYaw,'salon',true);message('Musique du salon éteinte.');return;
+ }
+ selectSalonTrack(null);
+ if(salonStereo?.snapshot().wanted)message('HomePod · '+SALON_TRACKS[salonStereo.snapshot().selected].title);
+ else if(salonMessage)message(salonMessage);
+}
+function salonMusicModel(){
+ const state=salonStereo?.snapshot();
+ const title=state?.wanted?SALON_TRACKS[state.selected]?.title:null;
+ return {title:'Musique du salon',kicker:'AEGIS · HOMEPOD STÉRÉO',
+  body:[salonMessage||(state?.error?'Lecture interrompue. Réessaie en choisissant un morceau.':title?'Lecture : '+title+'.':'Choisis une piste. Les deux enceintes du salon jouent en stéréo.')],
+  buttons:[
+   {id:'salon-shuffle',label:'Lancer la lecture aléatoire',onSelect:()=>selectSalonTrack(null)},
+   {id:'tv-music-back',label:'Retour à la télé',onSelect:()=>{salonControls=false;refreshImmersionPanel();}},
+   ...SALON_TRACKS.map((t,i)=>({id:'salon-track-'+i,label:t.title,active:state?.wanted&&state.selected===i,onSelect:()=>selectSalonTrack(i)})),
+   {id:'salon-music-stop',label:'Arrêter la musique',disabled:!state?.wanted,onSelect:()=>{salonStereo?.stop();updateSalonStereo(game.player,cameraYaw,'salon',true);}}
+  ]};
+}
+
 function playFracture(){
  if(vr?.active||!['lounge-tv','apartment-tv'].includes(openedStation))return;
  fractureTV??=mountFractureTV({hero:characterId,
@@ -554,6 +603,7 @@ function roomStationModel(id){
  const soundAt=(spot,kind)=>playWorldControl(refugeContext,{...spot,id,kind},{player:game.player,yaw:cameraYaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});
  if(id==='lounge-tv'||id==='apartment-tv'){
   const apartment=id==='apartment-tv',media=apartment?apartmentMedia:loungeMedia;
+  if(apartment&&salonControls&&!inVR)return salonMusicModel();
   const spot=apartment?tvControlPoint(APARTMENT_TV_WALL,'apartment'):tvControlPoint();
   const model=loungeTVMenu(media,{
    power:change(()=>{const before=media?.snapshot().powered;const after=media?.togglePower();if(after&&before!==after.powered)soundAt(spot,'switch');}),
@@ -561,6 +611,7 @@ function roomStationModel(id){
   },{apartment});
   if(!inVR){
    model.buttons.unshift({id:'tv-fracture',label:'Jouer à Fracture',sub:'Cartouche 16 bits · Télé cathodique',onSelect:playFracture});
+   if(apartment)model.buttons.splice(1,0,{id:'tv-salon-music',label:'Musique du salon',sub:'Paire d’enceintes stéréo',onSelect:()=>{salonControls=true;refreshImmersionPanel();}});
    if(lastFractureScore!==null)model.body.push('Dernier score : '+lastFractureScore.toLocaleString('fr-FR')+' points.');
   }
   return model;
@@ -572,6 +623,7 @@ function roomStationModel(id){
  return null;
 }
 function mountImmersionPanel(id,content){
+ salonControls=false;salonMessage='';
  const note=element('p','','refuge-immersive-feedback');note.setAttribute('role','status');content.append(note);
  const list=element('div','','hub-list refuge-immersive-stations');content.append(list);
  immersionPanel={id,note,list,buttons:new Map()};refreshImmersionPanel();
@@ -875,6 +927,7 @@ function operateDoorPanel(panel,yaw=cameraYaw){
 function interactRefuge(){
  if(training)stopTraining();
  else if(near?.door)operateDoorPanel(near);
+ else if(near?.salonSpeaker)toggleSalonSpeaker();
  else if(near)openStation(near.id);
 }
 function refugeHudAction(kind){
@@ -927,7 +980,9 @@ function refreshRefugeHud(){
 }
 function updateRefugeAudio(dt,active,yaw,walking){
  const p=game.player;
- refugeReverb?.update(refugeRoom(p,{apartmentV3:true}),active);
+ const room=refugeRoom(p,{apartmentV3:true});
+ updateSalonStereo(p,yaw,room,active);
+ refugeReverb?.update(room,active);
  refugeAudio?.update(dt,{active,position:p,moving:walking,grounded:p.grounded,elevation:p.elevation,crouched:p.crouched,shelter:refugeRoom(p,{apartmentV3:true})==='district-street'?.62:refugeRoom(p,{apartmentV3:true})==='cour'?.70:.97,yaw,surface:refugeSurface(p,{apartmentV3:true})});
  refugeAcoustics?.update(dt,{active,player:p,yaw,obstacles:game.obstacles||[...art.layout.colliders,...art.doorColliders],trace:segmentBox,doors:art.doors()});
 }
@@ -946,7 +1001,7 @@ function unlockRefugeAudio(){
 }
 function bindWorld(){
  window.addEventListener('pointerdown',unlockRefugeAudio,{passive:true});window.addEventListener('keydown',unlockRefugeAudio);
- window.addEventListener('pagehide',()=>{heroAudio.stop();refugeAudio?.dispose();refugeAcoustics?.dispose();refugeReverb?.dispose();refugeAudio=null;refugeAcoustics=null;refugeReverb=null;});
+ window.addEventListener('pagehide',()=>{heroAudio.stop();salonStereo?.dispose();salonStereo=null;refugeAudio?.dispose();refugeAcoustics?.dispose();refugeReverb?.dispose();refugeAudio=null;refugeAcoustics=null;refugeReverb=null;});
  const menu=$('refuge-menu');
  $('refuge-menu-toggle').onclick=()=>setRefugeMenu(true);
  $('refuge-menu-close').onclick=()=>setRefugeMenu(false);
@@ -1150,7 +1205,7 @@ function update(dt){
   }
  }
  updatePlayerCamera();
- near=nearbyReturnStation()||focusedDoorPanel()||[...art.layout.stations,...fitnessStations()].map(s=>({s,d:Math.hypot(game.player.x-s.x,game.player.z-s.z)})).filter(o=>o.d<o.s.radius&&navigation.inRoom(game.player,o.s.room)).sort((a,b)=>a.d-b.d)[0]?.s||null;
+ near=nearbyReturnStation()||focusedDoorPanel()||nearbySalonSpeaker()||[...art.layout.stations,...fitnessStations()].map(s=>({s,d:Math.hypot(game.player.x-s.x,game.player.z-s.z)})).filter(o=>o.d<o.s.radius&&navigation.inRoom(game.player,o.s.room)).sort((a,b)=>a.d-b.d)[0]?.s||null;
  for(const e of game.drainEvents()){nanoFx.handle(e);if(e.type==='nano-crafted')message(e.name+' · assemblage terminé');if(e.type==='nano-error')message(e.message,7);}
  nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,view==='overview'?null:game.player,profile.completed,chargingDock(),training);
  if(opened==='outfits')nanoUI?.refresh();
@@ -1325,6 +1380,7 @@ function vrFrame(now,xrFrame){
  if(c.pause){if(vr.menu.open&&vrMenuId==='pause')closeVRMenu();else openVRPause();}
  else if(c.interact&&!vr.menu.open&&near&&!leaving){
   if(near.door)operateDoorPanel(near,c.yaw);
+  else if(near.salonSpeaker)toggleSalonSpeaker();
   else if(near.id===returnStation?.id)openStation(near.id);
   else openVRStation(near.id);
  }
@@ -1336,7 +1392,7 @@ function vrFrame(now,xrFrame){
  }
  heroAudio.update(game,free&&!!refugeContext);
  moving=Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.15;
- near=free?(nearbyReturnStation()||focusedDoorPanel(c.yaw)||nearestStation(art.layout.stations,game.player,(p,room)=>navigation.inRoom(p,room))):null;
+ near=free?(nearbyReturnStation()||focusedDoorPanel(c.yaw)||nearbySalonSpeaker(c.yaw)||nearestStation(art.layout.stations,game.player,(p,room)=>navigation.inRoom(p,room))):null;
  vr.say(vrMessage&&performance.now()<vrMessage.until?vrMessage.text:free?stationHint(near):'');
  for(const e of game.drainEvents()){nanoFx.handle(e);if(e.type==='nano-crafted')message(e.name+' · assemblage terminé');if(e.type==='nano-error')message(e.message,7);}
  nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,game.player,profile.completed,chargingDock(),training);tickImmersion(dt);

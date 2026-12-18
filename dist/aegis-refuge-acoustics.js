@@ -3,6 +3,7 @@ import {APARTMENT_V3_ROOMS,APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js';
 import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js?v=refuge-versant-v1';
 import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=refuge-versant-v1';
 import {createRecordedZoneAudio} from './recorded-zone-audio.js';
+import {createBedroomDoorAudio} from './aegis-bedroom-door-audio.js';
 const [upper,social,service]=REFUGE_HEIGHTS;
 // The same coordinates drive the physical ventilation units and the recorded audio.
 export const REFUGE_VENTS=Object.freeze([
@@ -89,15 +90,24 @@ export function mixRefugeActivity(p,yaw=0,{obstacles=[],trace=null,doors=[],apar
  return {...base,sources:[...base.sources,...activity]};
 }
 export function createRefugeAcoustics(ctx,{destination=ctx.destination,doors=[],apartmentV3=false}={}){
- const previous=new Map(),doorById=new Map(doors.map(d=>[d.id,d]));
+ const previous=new Map(),sounded=new Set(),doorSounds=createBedroomDoorAudio(ctx,destination),doorById=new Map(doors.map(d=>[d.id,d]));
  const audio=createRecordedZoneAudio(ctx,{destination,mix:mixRefugeActivity,sourceCount:REFUGE_VENTS.length+REFUGE_MACHINES.length+REFUGE_STREET_WIND.length+doors.length,files:{vent:'./audio/cc0-machinery/air-vent.mp3',generator:'./audio/cc0-machinery/generator.ogg',servo:'./audio/cc0-machinery/loop-servo.ogg',wind:'./audio/cc0-nature/amb_wind.ogg'}});
  function update(dt,options={}){
   const moving=[];
   for(const state of options.doors||[]){
    const d=doorById.get(state.id),old=previous.get(state.id);previous.set(state.id,state.open);
-   if(d&&old!==undefined&&Math.abs(state.open-old)>.0001)moving.push({...d,moving:true});
+   if(!d||old===undefined)continue;
+   const travel=state.open-old;
+   if(d.bedroom){
+    if(travel<-.0001||state.open<.001)sounded.delete(d.id);
+    // One audible slide per actual opening, including reversals. If a
+    // browser gesture has not unlocked audio yet, retry only while moving.
+    if(travel>.0001&&options.active&&!sounded.has(d.id)&&doorSounds.play(d,options))sounded.add(d.id);
+   }else if(Math.abs(travel)>.0001)moving.push({...d,moving:true});
   }
+  if(!options.active)doorSounds.silence();
   audio.update(dt,{...options,doors:moving,apartmentV3});
  }
- return {...audio,update};
+ return {...audio,update,stats:()=>({...audio.stats(),bedroomDoors:doorSounds.stats()}),
+  mute(){audio.mute();doorSounds.silence();},dispose(){doorSounds.dispose();audio.dispose();}};
 }

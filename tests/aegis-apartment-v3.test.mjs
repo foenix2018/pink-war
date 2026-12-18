@@ -106,14 +106,18 @@ test('each suite threshold remains clear when its neighboring doors are also ope
   }
  }
 });
-test('the six wet-room and dressing doors clear above the player without opening into a neighboring room',()=>{
+test('the six wet-room and dressing doors slide sideways without opening into a neighboring room',()=>{
  const l=layout('ghju'),state=createHideoutDoorState(l);
  for(const d of APARTMENT_V3_SUITE_DOORS)state.open(d.id);
  const dressing=APARTMENT_V3_SUITE_DOORS.at(-1),moving={x:dressing.x+.68,z:dressing.z,elevation:0};
  for(let i=0;i<10;i++)state.update(1/60,moving);
- for(const d of state.states.filter(d=>d.retract==='up'))for(const b of d.leaves){
-  assert.ok(b.y>0&&b.height>0&&b.height<2.6);
-  assert.ok(Math.abs(b.y+b.height-2.6)<1e-8,'never extends above the visible jamb');
+ const bedroomPockets=state.states.filter(d=>d.retract==='pocket');
+ assert.equal(bedroomPockets.length,6);
+ for(const d of bedroomPockets)for(const b of d.leaves){
+  assert.equal(b.y,d.y,'no motion up into the lintel');
+  assert.equal(b.height,2.6,'the visible leaf does not compress in height');
+  assert.ok(Math.abs(b.z-d.z)>d.width/4,'the leaf slides sideways');
+  assert.ok(b.hz>0&&b.hz<d.width/4,'solid footprint matches the exposed lane');
   assert.ok(Math.abs(b.z-d.z)+b.hz<=d.width/2+1e-8,'never overlaps neighbor');
  }
  for(let i=0;i<25;i++)state.update(1/60,moving);

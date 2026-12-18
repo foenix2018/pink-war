@@ -17,14 +17,21 @@ export function createHideoutDoorState(layout){
    else d.hold=Math.max(0,d.hold-dt);
    const target=d.hold>0?1:0;d.open=Math.max(0,Math.min(1,d.open+Math.sign(target-d.open)*dt*(target?2.7:1.45)));
    const ease=d.open*d.open*(3-2*d.open);
-   const rises=d.retract==='up';
-   const travel=rises?0:ease*(d.width/2+.07);
+   const rises=d.retract==='up',pocket=d.retract==='pocket',half=d.width/2;
+   const travel=rises?0:ease*(half+(pocket?0:.07));
+   // Within a pocket only the exposed portion of a leaf is solid. Fully
+   // open leaves vanish into the jamb, even against a narrow shared pier.
+   const exposed=pocket?Math.max(0,half-travel):half;
+   const centre=pocket?half-exposed/2:half/2+travel;
    for(const b of d.leaves){
-    b.x=d.x+(d.axis==='z'?b.side*(d.width/4+travel):0);
-    b.z=d.z+(d.axis==='x'?b.side*(d.width/4+travel):0);
+    b.x=d.x+(d.axis==='z'?b.side*centre:0);
+    b.z=d.z+(d.axis==='x'?b.side*centre:0);
     if(rises){
      // Only the portion still below the lintel occupies the doorway.
      b.y=d.y+2.6*ease;b.height=2.6*(1-ease);b.noCollision=b.height<.015;
+    }else if(pocket){
+     b.hx=d.axis==='x'?.07:exposed/2;b.hz=d.axis==='x'?exposed/2:.07;
+     b.noCollision=exposed<.002;
     }
    }
   }
@@ -78,6 +85,21 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
  ].map(([geometry,material])=>{const mesh=new T.InstancedMesh(geometry,material,count);mesh.frustumCulled=false;mesh.castShadow=!material.isMeshBasicMaterial;mesh.receiveShadow=true;root.add(mesh);return mesh;});
  const handleFrame=doorKit?.DoorGrip??merge([box([.10,.023,.025],[0,.098,0]),box([.10,.023,.025],[0,-.098,0]),box([.018,.17,.025],[-.041,0,0]),box([.018,.17,.025],[.041,0,0])]);
  const handles=[[handleFrame,materials.get('Métal brossé')],[doorKit?.DoorGripInlay??box([.066,.17,.012],[0,0,0]),materials.get('Cuir et joints')]].map(([g,m])=>{const mesh=new T.InstancedMesh(g,m,count*2);mesh.frustumCulled=false;root.add(mesh);return mesh;});
+ // Fix the side rails to the wall, not to the sliding leaves. These
+ // housings occupy at most 43 mm of the 110 mm shared bathroom/WC pier.
+ const pockets=state.states.filter(d=>d.retract==='pocket');
+ let pocketRails=null;
+ if(pockets.length){
+  const housing=merge(pockets.flatMap(d=>{
+   const yaw=d.axis==='x'?Math.PI/2:0,hw=d.width/2;
+   return [
+    ...[-1,1].map(side=>box([.041,2.595,.206],[side*(hw+.0215),1.2975,0])),
+    box([d.width+.084,.052,.203],[0,2.625,0]),
+    box([d.width,.012,.160],[0,.028,0])
+   ].map(g=>g.rotateY(yaw).translate(d.x,d.y,d.z));
+  }));
+  pocketRails=new T.Mesh(housing,materials.get('Métal brossé'));pocketRails.name='Rails latéraux / suites privées';pocketRails.receiveShadow=true;root.add(pocketRails);
+ }
  const transform=new T.Object3D(),frustum=new T.Frustum(),clip=new T.Matrix4(),bounds=new T.Box3();
  let previous=[];const shown=[],keys=[];
  function sync(camera=null){
@@ -98,24 +120,31 @@ export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
   }
   if(previous.length===keys.length&&keys.every((v,i)=>v===previous[i]))return;
   previous=keys.slice();
-  let i=0;
+  let i=0,handleIndex=0;
   for(let j=0;j<shown.length;j+=2){
    const d=shown[j],leaf=shown[j+1];
-   const exposed=Math.max(.0001,leaf.height/2.6);
-   transform.position.set(leaf.x,leaf.y+1.29*exposed,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(d.width/2,exposed,1);transform.updateMatrix();
+   const exposed=Math.max(.0001,leaf.height/2.6),isPocket=d.retract==='pocket';
+   const width=isPocket?2*(d.axis==='x'?leaf.hz:leaf.hx):d.width/2;
+   transform.position.set(leaf.x,leaf.y+1.29*exposed,leaf.z);transform.rotation.y=d.axis==='x'?Math.PI/2:0;transform.scale.set(width,exposed,1);transform.updateMatrix();
    for(const mesh of parts)mesh.setMatrixAt(i,transform.matrix);parts[3].setColorAt(i,tint.copy(closedTint).lerp(openTint,d.open));
-   for(const [faceIndex,face]of [-1,1].entries())for(let j=0;j<handles.length;j++){
-    const along=-leaf.side*d.width*.175,depth=face*(j===0?.060:.050);transform.position.set(leaf.x+(d.axis==='x'?depth:along),leaf.y+1.16*exposed,leaf.z+(d.axis==='x'?along:depth));
-    transform.rotation.y=(d.axis==='x'?Math.PI/2:0)+(face<0?Math.PI:0);
-    transform.scale.set(1,exposed,1);transform.updateMatrix();handles[j].setMatrixAt(i*2+faceIndex,transform.matrix);
+   // The grip travels with the leading edge and disappears behind the
+   // fixed side channel; no shrinking grip or residual floating handles.
+   const inset=d.width*.075;
+   if(!isPocket||width>inset+.055)for(const face of [-1,1]){
+    for(let j=0;j<handles.length;j++){
+     const along=-leaf.side*(isPocket?width/2-inset:d.width*.175),depth=face*(j===0?.060:.050);transform.position.set(leaf.x+(d.axis==='x'?depth:along),leaf.y+1.16*exposed,leaf.z+(d.axis==='x'?along:depth));
+     transform.rotation.y=(d.axis==='x'?Math.PI/2:0)+(face<0?Math.PI:0);
+     transform.scale.set(1,exposed,1);transform.updateMatrix();handles[j].setMatrixAt(handleIndex,transform.matrix);
+    }
+    handleIndex++;
    }
    i++;
   }
   for(const mesh of parts){mesh.count=i;mesh.instanceMatrix.needsUpdate=true;}
-  for(const mesh of handles){mesh.count=i*2;mesh.instanceMatrix.needsUpdate=true;}
+  for(const mesh of handles){mesh.count=handleIndex;mesh.instanceMatrix.needsUpdate=true;}
   if(parts[3].instanceColor)parts[3].instanceColor.needsUpdate=true;
  }
  const panelArt=createDoorPanelArt(T,state.states,{low});root.add(panelArt.root);
  sync();
- return{...state,root,panels:panelArt.snapshot,panelTarget:(p,yaw)=>doorPanelTarget(state.states,p,yaw),applyDoorCamera:low?sync:null,update(dt,player,options){state.update(dt,player,options);if(!low)sync();panelArt.update();},dispose(){root.removeFromParent();panelArt.dispose();for(const mesh of [...parts,...handles]){mesh.dispose();mesh.geometry.dispose();}pane.map.dispose();pane.dispose();lightMaterial.dispose();}};
+ return{...state,root,panels:panelArt.snapshot,panelTarget:(p,yaw)=>doorPanelTarget(state.states,p,yaw),applyDoorCamera:low?sync:null,update(dt,player,options){state.update(dt,player,options);if(!low)sync();panelArt.update();},dispose(){root.removeFromParent();panelArt.dispose();pocketRails?.geometry.dispose();for(const mesh of [...parts,...handles]){mesh.dispose();mesh.geometry.dispose();}pane.map.dispose();pane.dispose();lightMaterial.dispose();}};
 }

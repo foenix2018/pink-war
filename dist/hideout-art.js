@@ -24,7 +24,7 @@ import {loadAegisWorkshopKit} from './aegis-workshop-blender.js';
 import {fetchBlenderGym,makeBlenderGym,retireLegacyRower} from './aegis-gym-blender.js';
 import {REFUGE_WINDOW_PLATE,setupRefugeWindowMap,moveRefugeWindowMap} from './refuge-window-panorama.js';
 import {sectorizeRefugeGeometry} from './refuge-mesh-culling.js';
-import {installApartmentV3,redistributeApartmentMesh,attachRoomTransform,APARTMENT_V3_DOORS} from './aegis-apartment-v3.js?v=atelier-mur-nord-1';
+import {installApartmentV3,redistributeApartmentMesh,attachRoomTransform,APARTMENT_V3_DOORS} from './aegis-apartment-v3.js?v=chambres-coulissantes-v1';
 import {fetchBlenderSalon,makeBlenderSalon,retireLegacySalonFurniture} from './aegis-salon-blender.js';
 import {loadAegisDoorKit} from './aegis-door-blender.js';
 import {loadAegisSuiteKit} from './aegis-suite-blender.js';
@@ -197,7 +197,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  const workshopFrame=attachWorkshopBench(workshop.root);root.add(workshopFrame);
  const workshopChair=createWorkshopChair(T,{low});root.add(workshopChair.root);
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
- const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=livraison-1213'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=verger-1')]);
+ const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=livraison-1213'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=chambres-coulissantes-v1')]);
  let city=null,cityPending=null,cityFailed=false,cityDisposed=false,cityIsOverview=false,citySuspended=false,cityEpoch=0;
  const windowMap=materials.get('Panorama Vesper')?.map;
  function startExterior(){
