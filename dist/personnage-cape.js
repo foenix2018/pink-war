@@ -1,7 +1,7 @@
 import {createStudioBloom} from './studio-bloom.js';
 import {createGlove} from './hands.js';
 import {poseUnarmedForInspection} from './hero-posing.js';
-import { addCapeToOriginalSoldier } from './personnage-cape-addon.js?v=cape-flotte-1';
+import { addCapeToOriginalSoldier } from './personnage-cape-addon.js?v=cape-flotte-2';
 import { attachShadowConcept } from './personnage-shadow-concept.js?v=3.55';
 import { attachHeroGear } from './hero-gear.js';
 import * as T from './vendor/three.webgpu.min.js';

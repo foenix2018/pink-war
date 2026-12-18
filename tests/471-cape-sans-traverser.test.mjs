@@ -29,6 +29,8 @@ function bodyField(m){
  m.root.traverse(o=>{
   if(!o.isMesh||cloth.has(o)||!visibleChain(o)||o.isInstancedMesh)return;
   if(/flame|smoke|impulsion|Jetpack \/|lens|glow|liser|insigne|ClosedHelmet|Helmet|casque|visi/i.test(o.name+' '+(o.material?.name||'')))return;
+  // Jetpack plaqué sur le dos (cape-flotte-1) : la cape passe SOUS le module, cachée par lui ; seul le corps compte.
+  {let jet=false;for(let q=o;q&&q!==m.root;q=q.parent)if(/NPS-03/.test(q.name)){jet=true;break;}if(jet)return;}
   const g=o.geometry,p=g.attributes.position;if(!p)return;
   const si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
   const M=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);

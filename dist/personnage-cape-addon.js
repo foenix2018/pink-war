@@ -260,9 +260,10 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
   }
   function aboveLiveSurface(p){
     const ix=Math.round((p.x-LIVE_X0)/LIVE_STEP),iy=Math.round((p.y-LIVE_Y0)/LIVE_STEP);
-    if(ix<0||iy<0||ix>=LIVE_NX||iy>=LIVE_NY)return;
-    const d=live.wide[iy*LIVE_NX+ix];if(d===-Infinity)return;
+    if(ix<0||iy<0||ix>=LIVE_NX||iy>=LIVE_NY)return false;
+    const d=live.wide[iy*LIVE_NX+ix];if(d===-Infinity)return false;
     if(direction*p.z<d+.006)p.z=direction*(d+.006);
+    return true;
   }
   let fitted=[],fittedLegs=[],fittedArms=[];
   // The top seam is buried under the lower/front and scapular/back plates.
@@ -640,7 +641,13 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
         // La couture du haut (rangée 0) reste glissée sous les plaques : c'est l'attache.
         if(useLive&&j>0)aboveLiveSurface(point);
         if(!symmetric&&j>0)avoidArms(point,n/3,baseZ);
-        if(jetActive&&j>0)underJetpack(point);
+        if(jetActive&&j>0){
+          // Jetpack plaqué sur le dos : la cape glisse sous le module mais jamais dans les plaques. Là où la
+          // surface du corps n'est pas relevée, on ne la repousse pas vers le corps (elle reste cachée par le module).
+          const keepX=point.x,keepY=point.y,keepZ=point.z;underJetpack(point);
+          if(useLive){if(!aboveLiveSurface(point))point.set(keepX,keepY,keepZ);}
+          else if((point.z-keepZ)*direction<0)point.set(keepX,keepY,keepZ);
+        }
         lastZ[n/3]=point.z;
         point.applyMatrix4(toAnchor).toArray(positions,n);
       }

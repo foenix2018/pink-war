@@ -6,7 +6,7 @@ import {installOutfitStages} from './hero-outfit-stages.js';
 // Shared Pink War Shadow Unit skin for the playable GHJU/LYLU soldiers.
 // The base Mixamo/RLH rig, weapon hands and combat logic remain unchanged.
 import {attachShadowConcept} from './personnage-shadow-concept.js?v=3.74.0';
-import {addCapeToOriginalSoldier,measureBodyProfile} from './personnage-cape-addon.js?v=cape-flotte-1';
+import {addCapeToOriginalSoldier,measureBodyProfile} from './personnage-cape-addon.js?v=cape-flotte-2';
 import {attachHeroGear} from './hero-gear.js';
 import {shapeHeroFigure} from './hero-figure.js';
 import {applyHexSuit} from './hero-suit.js';
@@ -57,10 +57,38 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   const ensureArm=n=>{if(arm||suitStage(n)<ULTIMATE_STAGE||!model.actor?.bone)return;
     arm=attachArmModule(model,profile,{...(armModuleLoad?{load:armModuleLoad}:{}),materials:ultimate.materials});syncArm();
     Promise.all([arm.ready,outfits.ready]).then(([ok])=>{if(ok){replaceForearm();syncArm();}});};
-  const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),loadHeroTexture,onReady:()=>{outfits.refreshUltimate();syncArm();refitCloth();}});
+  const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),loadHeroTexture,onReady:()=>{outfits.refreshUltimate();syncArm();refitCloth();syncJetpackFit();}});
   outfits.setUltimateOverride(()=>ultimate.visible);
   // Tenues 1 à 5 : plaques propres à chaque tenue (Blender, d'après la planche), qui remplacent l'ancienne armure partagée.
-  const syncJetpackFit=()=>model.jetpackFX?.setBackSurface?.(combat.visible?(.128+Math.max(0,combat.stage-3)*.003):.271);
+  // Jetpack NPS-03 plaqué sur le dos RÉEL de la tenue portée (décembre 2026) : le dos est relevé en pose de liaison
+  // dans l'emprise du module (plaques, ceinture, harnais), et le coussin du jetpack s'y pose. Valeurs fixes = repli.
+  const JET_FRONT_OFFSET=.004;
+  const jetFallback=()=>combat.visible?(.128+Math.max(0,combat.stage-3)*.003):.271;
+  let jetFitKey='';
+  const jetBackDepth=()=>{
+    const jet=model.jetpackFX;if(!jet?.root||!model.actor?.bones?.length)return null;
+    const p=measureBodyProfile(model,{exclude:[cape.anchor,tabard?.anchor,jet.root]});
+    // Emprise du coussin dorsal du module (repère du personnage, pose de liaison) : centrée sur JETPACK_MOUNT.
+    const x0=-.10,x1=.10,y0=1.28,y1=1.52;
+    const values=[];
+    for(let y=y0;y<=y1;y+=p.step)for(let x=x0;x<=x1;x+=p.step){
+      const ix=Math.round((x-p.x0)/p.step),iy=Math.round((y-p.y0)/p.step);if(ix<0||iy<0||ix>=p.nx||iy>=p.ny)continue;
+      const v=p.back[iy*p.nx+ix];if(Number.isFinite(v))values.push(v);}
+    if(values.length<20)return null;values.sort((a,b)=>a-b);
+    // 85e centile du dos : le coussin repose sur les plaques ; seules les arêtes les plus saillantes entrent dans
+    // le volume du module (invisibles), au lieu de laisser un vide partout ailleurs.
+    const z=values[Math.floor(values.length*.85)];
+    // Le module dépasse de son point de montage d'environ 1,2 cm vers le dos (coussin, pattes) : on le compense.
+    const set=z+JET_FRONT_OFFSET;
+    return set>.08&&set<.4?set:null;
+  };
+  const syncJetpackFit=()=>{
+    const jet=model.jetpackFX;if(!jet?.setBackSurface)return;
+    const key=[suitStage(model.equipmentLevel),ultimate.loaded,ultimate.visible,combat.visible,combat.stage,gear.anchors.length,!!jet.root?.children.length].join(':');
+    if(key===jetFitKey)return;jetFitKey=key;
+    let z=null;try{z=jetBackDepth();}catch{}
+    jet.setBackSurface(z??jetFallback());model.jetpackFit=jet.root.userData.fit={back:z,fallback:z==null,was:jetFallback()};
+  };
   const combat=attachCombatOutfits(model,profile,{...(combatLoad?{load:combatLoad}:{}),loadHeroTexture,onReady:()=>{outfits.refreshCombat();syncJetpackFit();}});
   outfits.setCombatOverride(()=>combat.visible);
   // Tenue 6 : cape et tabard nets, découpés en lanières.
@@ -77,7 +105,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   const syncCloth=n=>{const on=suitStage(n)>=ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;if(on)refitCloth();};
   const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;const wasCombat=combat.visible;stageLevel(n);suit.setStage(suitStage(n));helmet.sync(n);ultimate.sync(n);combat.sync(n);syncJetpackFit();if(wasCombat!==combat.visible)outfits.refreshCombat();gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
   syncJetpackFit();suit.setStage(suitStage(model.equipmentLevel));gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);syncCloth(model.equipmentLevel);
-  gear.ready?.then?.(()=>{clothFitKey='';refitCloth();});
+  gear.ready?.then?.(()=>{clothFitKey='';refitCloth();jetFitKey='';syncJetpackFit();});
 
   // Drive the cape with the soldier's actual animation clock. This covers
   // 3rd-person campaign, arena, stand, outfit, lobby and AT HOME companion.
