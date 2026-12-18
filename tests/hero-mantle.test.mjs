@@ -24,7 +24,7 @@ for(const profile of CHARACTERS)for(const hz of [15,30,90])test(profile.id+' NOX
 });
 test('ceiling, props that lack a platform, authored tall walls and forbidden landing reject climb',()=>{
  for(const b of [
-   [{...crate,kind:'wall'}], [{...crate,height:1.45}], [{...crate,hx:.12}], [{...crate,mantle:false}],
+   [{...crate,kind:'wall'}], [{...crate,height:1.6}], [{...crate,hx:.12}], [{...crate,mantle:false}],
    [crate,{x:0,z:.6,y:2.08,hx:2,hz:2,height:.25,kind:'toiture',walkableSurface:true}],
  ]){const g=game(b);assert.equal(findPlayerMantle(g,g.player,0,-1),null);}
  const g=game([crate]);g.playerCeiling=(x,z,lo,hi)=>lo<2.2&&hi>2.2?2.2:Infinity;

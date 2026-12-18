@@ -7,7 +7,7 @@ import {transitSurface} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
 const RADIUS=.27;
 export const CROUCH_DROP=.55;
 export const bodyHeight=crouched=>crouched?1.24:1.80;
-export const createM02bisMobility=()=>({elevation:0,verticalSpeed:0,grounded:true,crouched:false,airJumps:0,jumpHeld:false,lastGroundedAt:-99,jetpackArmed:false,jetpackActive:false,jetpackElapsed:0,velocity:{x:0,z:0},elapsed:0,lastRunAt:-99,sliding:false,slideTime:0,slideCooldown:0,slideTravel:null,jumpImpulseX:0,jumpImpulseZ:0,jumpKind:null});
+export const createM02bisMobility=()=>({elevation:0,verticalSpeed:0,grounded:true,crouched:false,airJumps:0,jumpHeld:false,lastGroundedAt:-99,jetpackArmed:false,jetpackActive:false,jetpackElapsed:0,velocity:{x:0,z:0},elapsed:0,lastRunAt:-99,sliding:false,slideTime:0,slideCooldown:0,slideTravel:null,mantle:null,mantleBlocked:0,nextMantleCheck:0,jumpImpulseX:0,jumpImpulseZ:0,jumpKind:null});
 export function resetM02bisMobility(a){Object.assign(a,createM02bisMobility());}
 export function rehearsalSuit(query){
  const n=Number(query.get('essai-tenue'));

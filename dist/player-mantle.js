@@ -1,29 +1,36 @@
-import {solidCollider,footprintContains,colliderBaseAt,segmentBox,worldAxisLimits} from './world-collision.js';
+import {solidCollider,footprintContains,colliderBaseAt,segmentBox,worldAxisLimits,collisionNormal} from './world-collision.js';
 import {NOX_CLIMB} from './hero-climb-nox-data.js';
 
 const clamp=(v,lo=0,hi=1)=>Math.min(hi,Math.max(lo,v));
 const smooth=v=>(v=clamp(v),v*v*(3-2*v));
-const prop=/\b(?:caisses?|crates?|containers?|conteneurs?|jersey|barrier|barrière|concrete.?block|blocks?|bloc|tires?|pneus?)\b/i;
+const prop=/\b(?:caisses?|crates?|containers?|conteneurs?|jersey|barriers?|barrière|concrete.?block|blocks?|bloc|tires?|pneus?)\b/i;
 const r=.32, margin=.025, h=1.8;
 const physical=b=>solidCollider(b)&&!b.walkableSurface&&!b.slope&&!b.stairBody&&!b.liftId&&!b.liftGateId;
 const climbable=b=>physical(b)&&b.mantle!==false&&(b.mantle===true||prop.test(b.kind??''));
 
 export function mantlePoint(m,u){
- // Pull up before the hips cross the front face; settle on a real top.
- const t=smooth((u-.34)/.59), rise=smooth((u-.08)/.59), lip=smooth((u-.42)/.26)*(1-smooth((u-.81)/.19));
+ if(m.vault){
+  const t=smooth((u-.29)/.58);
+  const ascent=smooth((u-.06)/.32),landing=smooth((u-.73)/.27);
+  const high=m.crest+.095,y=u<.61?m.y+(high-m.y)*ascent:high+(m.toY-high)*landing;
+  return {x:m.x+(m.toX-m.x)*t,z:m.z+(m.toZ-m.z)*t,y};
+ }
+ const t=smooth((u-.34)/.59),rise=smooth((u-.08)/.59),lip=smooth((u-.42)/.26)*(1-smooth((u-.81)/.19));
  return{x:m.x+(m.toX-m.x)*t,z:m.z+(m.toZ-m.z)*t,y:m.y+(m.toY-m.y)*rise+.075*lip};
 }
 function clearance(game,p,m,v){
  if(p.worldCanWalk&&!p.worldCanWalk(v.x,v.z,r,{...p,elevation:v.y}))return false;
- const [minX,maxX]=worldAxisLimits(p.worldBounds,'x',r,null,Infinity),[minZ,maxZ]=worldAxisLimits(p.worldBounds,'z',r,null,Infinity);
+ const [minX,maxX]=worldAxisLimits(p.worldBounds,'x',r,null,99),[minZ,maxZ]=worldAxisLimits(p.worldBounds,'z',r,null,99);
  if(v.x<minX||v.x>maxX||v.z<minZ||v.z>maxZ)return false;
  const head=v.y+(p.bodyHeight||h);
- if(game.playerCeiling&&Number.isFinite(game.playerCeiling(v.x,v.z,v.y+.12,head+margin,r)))return false;
+ // Start above the underside of the object we're deliberately crossing. Detect
+ // every other ceiling with the same full standing headroom as an ordinary jump.
+ const scanFrom=footprintContains(m.support,v.x,v.z,r)?Math.max(v.y+.12,m.crest+.044):v.y+.12;
+ if(game.playerCeiling&&Number.isFinite(game.playerCeiling(v.x,v.z,scanFrom,head+margin,r)))return false;
  for(const b of game.obstacles){
   if(!solidCollider(b)||!footprintContains(b,v.x,v.z,r))continue;
-  const base=colliderBaseAt(b,v.x,v.z), top=base+b.height;
+  const base=colliderBaseAt(b,v.x,v.z),top=base+b.height;
   if(b===m.support){
-   // Before the feet clear the ledge, remain on its near side.
    if(v.y<top-.018&&footprintContains(b,v.x,v.z,r*.38))return false;
    continue;
   }
@@ -31,27 +38,47 @@ function clearance(game,p,m,v){
  }
  return true;
 }
-export function findPlayerMantle(game,p,dx,dz){
+export function findPlayerMantle(game,p,dx,dz,{onlyVault=false,landingClear=null,landingFloor=null,standingRadius=.55,legacy=false}={}){
  if(!p.grounded||p.crouched||p.sliding||p.jetpackActive||p.mantle||Math.hypot(dx,dz)<.1)return null;
  const n=Math.hypot(dx,dz);dx/=n;dz/=n;
- const x=p.x,y=p.elevation,z=p.z;
+ const x=p.x,y=p.elevation,z=p.z, reach=legacy?1.07:1.20;
  let nearest=null;
- // Cast against authored playable colliders, never against arbitrary art or any door/rail/wall.
- // The unexpanded ray acquires the exact face; the stand volume then fits on the object's top.
  for(const b of game.obstacles){
-  if(!climbable(b)||Math.min(b.hx,b.hz)<r+.055||footprintContains(b,x,z,-.04))continue;
+  if(!climbable(b)||footprintContains(b,x,z,-.022))continue;
   const top=colliderBaseAt(b,b.x,b.z)+b.height,dy=top-y;
-  if(dy<.49||dy>1.24)continue;
-  const at=y+dy*.70,entry=segmentBox({x,y:at,z},{x:x+dx*1.07,y:at,z:z+dz*1.07},b);
-  if(entry==null||entry<=.02||(nearest&&entry>=nearest.entry))continue;
-  const full=entry*1.07+r+.095,toX=x+dx*full,toZ=z+dz*full;
-  if(!footprintContains(b,toX,toZ,-r))continue;
-  const lip=entry*1.07+.13,centreX=x+dx*lip,centreZ=z+dz*lip;
+  if(dy<(legacy?.49:.38)||dy>(legacy?1.24:1.55)||legacy&&Math.min(b.hx,b.hz)<r+.055)continue;
+  const at=y+dy*.70,start={x,y:at,z},end={x:x+dx*reach,y:at,z:z+dz*reach};
+  let t=segmentBox(start,end,b),u=dx,v=dz;
+  if(t==null)continue;
+  const normal=collisionNormal({x:x+dx*reach*t,y:at,z:z+dz*reach*t},b);
+  // From a diagonal approach square up to the face, rather than aiming for a corner.
+  if(!legacy&&Math.abs(normal.y)<.2&&-(dx*normal.x+dz*normal.z)>.52){
+   const t2=segmentBox(start,{x:x-normal.x*reach,y:at,z:z-normal.z*reach},b);
+   if(t2!=null){u=-normal.x;v=-normal.z;t=t2;}
+  }
+  const entry=t*reach;
+  if(entry<=.022||nearest&&entry>=nearest.entry)continue;
+  const exitStart={x:x+u*entry,y:at,z:z+v*entry},far={x:x+u*(entry+1.62),y:at,z:z+v*(entry+1.62)};
+  const back=segmentBox(far,exitStart,b);
+  const depth=back==null?Infinity:(1-back)*1.62;
+  const wantsVault=!legacy&&(onlyVault||depth<.88||Math.min(b.hx,b.hz)<r+.055);
+  let toY=top,full=entry+r+.095,vault=false;
+  if(wantsVault){
+   if(dy>1.24||depth>1.28)continue;
+   full=entry+depth+standingRadius+.09;vault=true;
+   const ex=x+u*full,ez=z+v*full;
+   const k=landingFloor?landingFloor(ex,ez,y):game.groundHeight?.(ex,ez,y);
+   if(!Number.isFinite(k)||Math.abs(k-y)>.4||landingClear&&!landingClear(ex,ez,standingRadius))continue;
+   toY=k;
+  }
+  const toX=x+u*full,toZ=z+v*full;
+  if(!vault&&!footprintContains(b,toX,toZ,-r))continue;
+  const lip=entry+Math.min(.13,depth*.34),centreX=x+u*lip,centreZ=z+v*lip;
   const hands=[-1,1].map(side=>{
-   const d=side*.19,px=centreX-dz*d,pz=centreZ+dx*d;
+   const d=side*.19,px=centreX-v*d,pz=centreZ+u*d;
    return footprintContains(b,px,pz,-.035)?[px,top+.062,pz]:[centreX,top+.062,centreZ];
   });
-  const m={x,y,z,toX,toY:top,toZ,hands,yaw:Math.atan2(-dx,-dz),support:b,elapsed:0,duration:NOX_CLIMB.duration+.14,entry,progress:0};
+  const m={x,y,z,toX,toY,toZ,crest:top,hands,vault,yaw:Math.atan2(-u,-v),support:b,elapsed:0,duration:NOX_CLIMB.duration+(legacy?.14:vault?.13:.16),entry,progress:0};
   let pass=true;
   for(let i=1;i<=16;i++)if(!clearance(game,p,m,mantlePoint(m,i/16))){pass=false;break;}
   if(pass)nearest=m;
@@ -61,13 +88,17 @@ export function findPlayerMantle(game,p,dx,dz){
 export function stepPlayerMantle(game,p,dt){
  const m=p.mantle;if(!m)return false;
  const t=clamp((m.elapsed+Math.max(0,dt))/m.duration),next=mantlePoint(m,t);
- // A moving door must not enter the player during the maneuver.
  if(!game.obstacles.includes(m.support)||!clearance(game,p,m,next)){
   p.mantle=null;p.grounded=false;p.verticalSpeed=0;return true;
  }
  m.elapsed+=dt;m.progress=t;
  p.x=next.x;p.z=next.z;p.elevation=next.y;p.verticalSpeed=0;
  p.grounded=t>=1;p.jetpackActive=p.jetpackArmed=false;p.jumpImpulseX=p.jumpImpulseZ=0;
- if(p.grounded)p.mantle=null;
+ if(p.grounded){p.mantle=null;p.mantleBlocked=0;}
  return true;
+}
+
+export function wantsPlayerMantle(p,{forward=0,lateral=0,jumpEdge=false,steady=0}={}){
+ return !p.mantle&&p.grounded&&!p.crouched&&!p.sliding&&!p.arcActive&&
+   ((jumpEdge&&forward>-.1)||(forward>.29&&Math.abs(lateral)<forward*1.35&&steady>=.11));
 }

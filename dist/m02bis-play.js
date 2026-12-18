@@ -1,3 +1,4 @@
+import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-2';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {addMissionRestartActions,navigateMissionRestart,finishMissionRestart} from './mission-restart.js?v=1';
 import {m02PauseCheckpoint} from './m02bis-pause-checkpoint.js?v=1';
@@ -32,7 +33,7 @@ import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
 import {arcBusy} from './arc-logic.js';
 import {grappleAttached} from './grapple-logic.js';
 import {touchAnalogSprint} from './locomotion.js';
-import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2-sas-lateral-1-plafond-1';
+import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2-sas-lateral-1-plafond-1-vault';
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
 import {m02bisKit} from './m02bis-kit-data.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
@@ -64,7 +65,7 @@ import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,renderer
 import {attachM01bisMaterials} from './m01bis-materials.js?v=chargement-n02-1';
 import {attachWestPatina} from './m01bis-west-weather.js?v=chargement-n02-1';
 import {linesFor,LOGS} from './m02-extension-story.js';
-import {START,STAGES,BATTERY,RADIO,CRANK,CUISINE,VEILLE,STREET_CLINIC,STREET_TERMINAL,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=usages-1-sas-lateral-1-veille-1';
+import {START,STAGES,BATTERY,RADIO,CRANK,CUISINE,VEILLE,STREET_CLINIC,STREET_TERMINAL,MARKET_PROPS,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=usages-1-sas-lateral-1-veille-1-vault';
 import {createInvestigation} from './investigation-engine.js';
 import {ENQUETES} from './investigation-data.js';
 import {openVeille} from './investigation-ui.js';
@@ -1016,36 +1017,57 @@ async function boot(){
    const oldCrouched=motion.crouched,ox=p.x,oz=p.z;
    const jump=controls?.jump??(!!pad?.jump||touchJump||phone?.jump||held('KeyJ','Space'));
    const jumpEdge=controls?.jumpPressed??(!!pad?.jumpPressed||jumpPressed);
-   const tetherMoved=grappleSystem?.tick(dt,{jumpPressed:jumpEdge||jump&&!motion.jumpHeld});
-   if(!tetherMoved)updateM02bisMobility(motion,p,dt,{
+   const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+(phone?.x??stick.x)+pad.move.x);
+   const z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+(phone?.z??stick.z)+pad.move.z);
+   const a=controls?.moveYaw??p.yaw, heldEdge=jumpEdge||jump&&!motion.jumpHeld;
+   const market=stage>=7&&stage<=9&&p.z>=80.34&&p.y<.03;
+   let vaultMoved=false;
+   if(market&&(motion.mantle||wantsPlayerMantle(motion,{forward:-z,lateral:x,jumpEdge:heldEdge,steady:motion.mantleBlocked}))){
+    const vState={...motion,x:p.x,z:p.z,elevation:feet(),worldBounds:{minX:-29.77,maxX:11.63,minZ:80.34,maxZ:97.74}};
+    const vGame={obstacles:MARKET_PROPS,playerCeiling:chapterCeiling};
+    if(!vState.mantle&&(heldEdge||now>=motion.nextMantleCheck)){
+     const fx=z<-.12?x:0,fz=z<-.12?z:-1;
+     const landing=(xx,zz,r)=>canOccupy(xx,zz,gates()[0],r,...gates().slice(1));
+     vState.mantle=findPlayerMantle(vGame,vState,fx*Math.cos(a)+fz*Math.sin(a),fz*Math.cos(a)-fx*Math.sin(a),
+       {onlyVault:true,landingClear:landing,landingFloor:()=>0,standingRadius:.29});
+     motion.nextMantleCheck=now+120;
+    }
+    if(vState.mantle){
+     vaultMoved=stepPlayerMantle(vGame,vState,dt);
+     p.x=vState.x;p.z=vState.z;
+     Object.assign(motion,{mantle:vState.mantle,elevation:vState.elevation-p.y,grounded:vState.grounded,
+      verticalSpeed:0,jetpackActive:false,jetpackArmed:false,jumpHeld:jump,jumpImpulseX:0,jumpImpulseZ:0});
+    }
+   }
+   const tetherMoved=!vaultMoved&&grappleSystem?.tick(dt,{jumpPressed:heldEdge});
+   if(!vaultMoved&&!tetherMoved)updateM02bisMobility(motion,p,dt,{
     jump,jumpPressed:jumpEdge,
     crouchToggle:!!pad?.crouchToggle||crouchToggle,physicalCrouch:xr?.active?vrLow:null,sprinting:sprint,stage,suit:mobilitySuit,verified:verifiedMobility,ceilingProbe:chapterCeiling
    });
    jumpPressed=crouchToggle=false;
    if(oldCrouched!==motion.crouched)crouchBtn.setAttribute('aria-pressed',String(motion.crouched));
-   const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+(phone?.x??stick.x)+pad.move.x);
-   const z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+(phone?.z??stick.z)+pad.move.z);
    const v=motion.crouched?1.1:controls?xrTravelSpeed(2.9,4.6,controls.runBlend,controls.sprintGrip,controls.aim):pad?.sprint||touchSprint?4.6:held('ShiftLeft','ShiftRight')?4.3:2.9+(pad?.move.runBlend??0)*1.12;
    const speed=v*(verifiedMobility?.movement??1)*dt/Math.max(1,Math.hypot(x,z)),yaw=controls?.moveYaw??p.yaw;
    const slide=motion.slideTravel,impulse=tetherMoved?null:m02bisImpulse(motion,dt);
    const flags=gates(),[shutter,...doors]=flags;
    const coverMove=playerCover.step({...p,elevation:feet(),grounded:motion.grounded,sliding:motion.sliding},hudGame()?.obstacles??[],{
-    dt,x,z,yaw,allow:screenView==='third'&&!!rig&&!xr?.active&&!tetherMoved&&stage<21,jump:jump||jumpEdge,aim:fpsAim||shooting,radius:.27,
+    dt,x,z,yaw,allow:screenView==='third'&&!!rig&&!xr?.active&&!tetherMoved&&!vaultMoved&&stage<21,jump:jump||jumpEdge,aim:fpsAim||shooting,radius:.27,
     clear:p.y<=.085?(px,pz,r)=>canOccupy(px,pz,shutter,r,...doors):null});
    if(coverMove?.newYaw!=null)p.yaw=coverMove.newYaw;
    if(coverMove?.low)motion.crouched=!coverMove.stand;
    if(coverMove){
     move(p,coverMove.vx*dt,coverMove.vz*dt,...flags,(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor,chapterCeiling));
-   }else if(!tetherMoved&&(x||z||slide||impulse)){
+   }else if(!vaultMoved&&!tetherMoved&&(x||z||slide||impulse)){
     move(p,(slide?slide.x*dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed)+(impulse?.x??0),(slide?slide.z*dt:(z*Math.cos(yaw)-x*Math.sin(yaw))*speed)+(impulse?.z??0),...gates(),(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor,chapterCeiling));
    }
+   motion.mantleBlocked=market&&!vaultMoved&&motion.grounded&&z<-.29&&Math.hypot(p.x-ox,p.z-oz)<.001?(motion.mantleBlocked||0)+dt:0;
    moving=p.x!==ox||p.z!==oz;if(moving){next();initFight();initStreet();}
    recordM02bisTravel(motion,p.x-ox,p.z-oz,dt);
   }else if(blocked){
    playerCover.show(false);
    grappleSystem?.tick(dt,{paused:true});clearMobilityInput();keys.delete('Space');keys.delete('KeyJ');
    // Finish landing without accepting a buffered jump or crouch on closing the journal.
-   updateM02bisMobility(motion,p,dt,{blocked:true,stage,suit:mobilitySuit,verified:verifiedMobility,ceilingProbe:chapterCeiling});
+   if(!motion.mantle)updateM02bisMobility(motion,p,dt,{blocked:true,stage,suit:mobilitySuit,verified:verifiedMobility,ceilingProbe:chapterCeiling});
   }
   $('mobility').hidden=combatFailed||stage>=21;
   if(mobilitySuit>=3)mobilityAudio.update({player:motion},combatSound&&!document.hidden&&!dialog.open&&!combatFailed);

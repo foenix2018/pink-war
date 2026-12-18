@@ -9,7 +9,7 @@ import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} fr
 import {openFrameObstacles} from './open-frame-shots.js';
 import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,shotContactNormal,traceShotCollider,shotIntersection,colliderBaseAt,exposedImpact,worldAxisLimits} from './world-collision.js';
 export {segmentBox};
-import {findPlayerMantle,stepPlayerMantle} from './player-mantle.js?v=nox-1';
+import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-2';
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
 import {applyHideoutPreparation,readHideoutProfile,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
 import {trackMaintenanceUse} from './nano-maintenance.js';
@@ -1003,10 +1003,15 @@ export class ArenaGame {
     }
     if(p.sliding&&input.jump&&!p.jumpHeld&&SLIDE_RULES.duration-p.slideTime>=SLIDE_RULES.jumpCancelAfter)endSlide(p);
     const jumpEdge=input.jumpPressed||(jumpDown&&!p.jumpHeld);
-    if(jumpEdge&&this.mode!=='noxlab'&&this.mode!=='lab'&&iz<-.35&&Math.abs(ix)<.8&&this.grapple?.phase==='idle'&&!p.arcActive&&!coverMove){
-      const a=input.moveYaw??yaw;
-      const mantle=findPlayerMantle(this,p,Math.cos(a)*ix+Math.sin(a)*iz,-Math.sin(a)*ix+Math.cos(a)*iz);
-      if(mantle){p.mantle=mantle;this.event('mantle');}
+    const legacyMantle=this.missionLevel===13;
+    const mantleRequest=legacyMantle?jumpEdge&&iz<-.35&&Math.abs(ix)<.8&&!p.arcActive:
+      wantsPlayerMantle(p,{forward:-iz,lateral:ix,jumpEdge,steady:p.mantleBlocked});
+    if(this.mode!=='noxlab'&&this.mode!=='lab'&&this.grapple?.phase==='idle'&&!coverMove&&mantleRequest&&
+       (jumpEdge||this.time>=(p.nextMantleCheck||0))){
+      const a=input.moveYaw??yaw, fz=iz<-.12?iz:-1, fx=iz<-.12?ix:0;
+      const mantle=findPlayerMantle(this,p,Math.cos(a)*fx+Math.sin(a)*fz,-Math.sin(a)*fx+Math.cos(a)*fz,{legacy:legacyMantle});
+      p.nextMantleCheck=this.time+.12;
+      if(mantle){p.mantle=mantle;p.mantleBlocked=0;this.event('mantle',{vault:mantle.vault});}
     }
     if(jumpEdge&&!p.mantle){
       let kind=null;
@@ -1049,6 +1054,9 @@ export class ArenaGame {
       if(impulseX||impulseZ)moveInArena(p,impulseX/substeps,impulseZ/substeps,.55,this.obstacles);
       this.settle(p,dt/substeps,true);
     }
+    const requestedMove=Math.hypot(dx,dz);
+    p.mantleBlocked=p.grounded&&!climbed&&iz<-.29&&requestedMove>.0001&&
+      Math.hypot(p.x-oldX,p.z-oldZ)<requestedMove*.35?(p.mantleBlocked||0)+dt:0;
     if(impulseX||impulseZ){p.jumpImpulseX*=Math.exp(-dt*5);p.jumpImpulseZ*=Math.exp(-dt*5);}
     if(p.grounded){p.airJumps=0;p.jumpImpulseX=p.jumpImpulseZ=0;p.lastGroundedAt=this.time;p.jetpackArmed=false;p.jetpackActive=false;p.jetpackElapsed=0;}
     // Stop storing momentum into a blocked face; sliding along its other axis remains free.

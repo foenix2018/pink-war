@@ -12,10 +12,11 @@ export const CUISINE=Object.freeze({x:16.4,z:84.6,radius:1.2});
 export const VEILLE=Object.freeze({x:29.7,z:84.4,radius:1.35});
 const stalls=[[-26.4,82.51],[-20.1,82.51],[-13.81,82.51],[-7.3,82.51],[-25.5,95.43],[-18.9,95.43],[-12.2,95.43],[-5.3,95.43],[4.1,95.43]];
 const stock=[[-25.4,88.95],[-19.1,87.82],[-12.55,91.89],[-6.60,87.61],[2.81,89.41],[-23.19,85.04],[-15.27,94.08],[-4.37,93.59],[6.09,96.34]];
+export const MARKET_VAULT_STOCK=Object.freeze(stock.map(([x,z])=>Object.freeze({x,z,y:0,hx:.64,hz:.42,height:.82,mantle:true,kind:"caisse du marché"})));
 export const MARKET_PROPS=Object.freeze([
  ...M02_PURPOSE_LAYOUT.market,
  ...stalls.map(([x,z])=>({x,z,hx:1.38,hz:.66,height:1.04})),
- ...stock.map(([x,z])=>({x,z,hx:.64,hz:.42,height:.82})),
+ ...MARKET_VAULT_STOCK,
  {x:7.8,z:84.27,hx:.87,hz:.39,height:.96},{x:-27.45,z:85.45,hx:.87,hz:.39,height:.96},
  {x:4.60,z:81.29,hx:.23,hz:.23,height:1.25}
 ]);

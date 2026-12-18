@@ -1,3 +1,4 @@
+import {m17IphoneBudget} from './m17-iphone-budget.js?v=1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js?v=1';
 import {shotIntersection} from './world-collision.js';
@@ -60,8 +61,8 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m17-layout.js?v=estrade-aegis-17-1';
 import {uprisingAt} from './m17-uprising.js';
-import {createM17Art} from './m17-art.js?v=estrade-aegis-17-1';
-import {attachM17Zones} from './m17-zones.js?v=estrade-aegis-17-1';
+import {createM17Art} from './m17-art.js?v=iphone-n17-1-estrade-aegis-17-1';
+import {attachM17Zones} from './m17-zones.js?v=estrade-aegis-17-1-iphone-n17-1';
 import {createM17Mission} from './m17-mission.js?v=estrade-aegis-17-1-veille-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js?v=nox-radio-1-veille-1';
 import {createInvestigation} from './investigation-engine.js';
@@ -202,12 +203,13 @@ function closeDocument(){
 
 // ---------- World ----------
 function createWorld(profile){
+ const phoneBudget=!!profile.iphone&&!params.has('aerial')&&creatorMode(params)!=='control';
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM17Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=createM17Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:(profile.economy||phoneBudget)&&!params.has('aerial'),compactInstances:phoneBudget,loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  if(!postProps){postProps=buildDepartPost(T,{x:VEILLE_POST.x,y:VEILLE_POST.y,z:VEILLE_POST.z,yaw:VEILLE_POST.yaw});scene.add(postProps.group);}
  // Décors Blender des neuf zones, chargés autour du joueur (planche « Le soulèvement des hommes »).
- zones=attachM17Zones(T,scene,{floorY:L.Y,compact:low()||(activeQuality!=='high'&&!!profile.phone),low:low(),renderer});
+ zones=attachM17Zones(T,scene,{floorY:L.Y,compact:phoneBudget||low()||(activeQuality!=='high'&&!!profile.phone),low:low(),renderer});
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
@@ -561,7 +563,7 @@ function onRenderFailure(error){
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
  const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
- renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,width,height));renderer.setSize(width,height,false);
+ renderer.setPixelRatio(renderPixelRatio(m17IphoneBudget(profile,params.has('aerial')||creatorMode(params)==='control'),devicePixelRatio,width,height));renderer.setSize(width,height,false);
 }
 function pauseMission(){playerCover.show(false);heroAudio.stop();cityBed?.mute();
  combatHud?.reset();touchSprinting=false;
@@ -579,9 +581,13 @@ async function boot(){
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
   compactByDefault=compactMissionArt(profile,activeQuality);
-  if(profile.economy&&!params.has('aerial')&&creatorMode(params)!=='control')compactHeroTextures??=createRefugeHeroTextureLoader(T,512);
+  if((profile.economy||profile.iphone&&activeQuality!=='high')&&!params.has('aerial')&&creatorMode(params)!=='control')compactHeroTextures??=createRefugeHeroTextureLoader(T,512);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
   canvas=prepared.canvas;renderer=prepared.renderer;
+  if(profile.iphone&&renderer.frameBudget?.setLiveProfile&&!params.has('aerial')&&creatorMode(params)!=='control'){
+   const budget=renderer.frameBudget, apply=budget.setLiveProfile;
+   budget.setLiveProfile=next=>apply.call(budget,m17IphoneBudget(next));
+  }
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;

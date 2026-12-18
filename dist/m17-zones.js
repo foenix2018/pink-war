@@ -55,19 +55,31 @@ export function zoneColliders(floorY){
 }
 
 /** Masque l'ancien décor dans l'emprise des zones construites (maillages et instances). */
-export function retireLegacyInZones(T,root,keep){
+export function retireLegacyInZones(T,root,keep,{compactInstances=false}={}){
  root.updateMatrixWorld(true);
- const box=new T.Box3(),c=new T.Vector3(),m=new T.Matrix4(),zero=new T.Matrix4().makeScale(0,0,0),p=new T.Vector3();
+ const box=new T.Box3(),c=new T.Vector3(),m=new T.Matrix4(),zero=new T.Matrix4().makeScale(0,0,0),p=new T.Vector3(),color=new T.Color();
  let meshes=0,instances=0;
  (function walk(o){
   if(keep(o))return;
   if(o.isInstancedMesh){
-   let changed=false;
+   const pack=compactInstances&&!o.morphTexture;
+   let changed=false,out=0;
    for(let i=0;i<o.count;i++){
-    o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);p.setFromMatrixPosition(m);
-    if(zoneOwns(p.x,p.z)){o.setMatrixAt(i,zero);changed=true;instances++;}
+    o.getMatrixAt(i,m);p.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld);
+    if(zoneOwns(p.x,p.z)){
+     if(!pack)o.setMatrixAt(i,zero);
+     changed=true;instances++;continue;
+    }
+    if(pack&&out!==i){
+     o.setMatrixAt(out,m);
+     if(o.instanceColor){o.getColorAt(i,color);o.setColorAt(out,color);}
+    }
+    out++;
    }
-   if(changed){o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere?.();}
+   if(changed){
+    if(pack){o.count=out;if(out===0)o.visible=false;if(o.instanceColor)o.instanceColor.needsUpdate=true;}
+    o.instanceMatrix.needsUpdate=true;if(o.count>0)o.computeBoundingSphere?.();
+   }
   }else if(o.isMesh){
    box.setFromObject(o);box.getCenter(c);
    if(box.max.x-box.min.x<120&&box.max.z-box.min.z<120&&zoneOwns(c.x,c.z)){o.visible=false;meshes++;}
