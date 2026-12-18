@@ -35,3 +35,15 @@ Le module est **additif** : aucune règle de page n'est supprimée (les règles 
 - Une barre d'outils **de Safari lui-même** (touche près du bord bas en paysage) n'est pas une bande du jeu et ne peut pas être supprimée par la page : **« Partager » → « Sur l'écran d'accueil »** ouvre le jeu sans cette barre.
 - Pages de visionneuse (galerie, ennemis, armes, tenues, personnage…) non modifiées : leur canvas n'est pas plein écran.
 - Le test `404` (grenade, premier sous-test) échouait déjà avant ce travail.
+
+## Suite : la bande était encore là (capture iPhone 14 Pro, portrait)
+
+Sur la capture, la bande sombre mesure 177 px sur 2 556 (écran 3x), soit **59 pt : exactement la zone de sécurité du haut** (Dynamic Island). Sa couleur (`#0a0e17`) est celle du fond de la page. Le jeu se dessine sous la barre d'état, mais la hauteur annoncée par WebKit est celle de l'écran **moins** cette zone : `100dvh` et `innerHeight` sont donc tous deux trop courts. La première version du module ne corrigeait que le cas d'un `innerHeight` périmé, pas celui-ci.
+
+`mobile-fit.js` (version `mobile-fit-3`) : la **taille de l'écran** sert de plancher (largeur identique à 2 px, au plus 120 px de plus que la mesure) dans deux cas seulement :
+- application ajoutée à l'écran d'accueil (`navigator.standalone` ou `display-mode: standalone`) ;
+- ou écart écran moins fenêtre égal à la zone de sécurité du haut (±3 px), mesurée par un élément `env(safe-area-inset-top)`. Une barre d'outils de Safari donne un autre écart et n'est pas touchée.
+
+Vérifié en émulation (fenêtre 393 x 793 sur un écran 393 x 852, zone de sécurité de 59 pt simulée) : le canvas passe à 852 px dans les deux cas. Une barre de Safari simulée (742 px) et une fenêtre normale restent inchangées.
+
+**Relevé sur l'appareil :** ouvrir une page avec `?fitdebug=1` (par exemple `index.html?fitdebug=1`) affiche en bas à gauche `standalone`, `inset`, `inner`, `screen`, `fit` et la hauteur de la page. Utile si une bande subsiste. Une application ajoutée à l'écran d'accueil garde l'ancienne version en cache : la fermer complètement (balayage) puis la rouvrir.

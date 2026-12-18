@@ -51,10 +51,42 @@
  // 3. Mesure de la surface visible, remise à jour à chaque changement (Safari annonce parfois
  //    l'ancienne hauteur juste après une rotation : on remesure plusieurs fois).
  var last='';
+ // Application ajoutée à l'écran d'accueil : la page occupe TOUT l'écran. WebKit y annonce parfois une hauteur
+ // réduite de la zone de sécurité du haut (59 px sur iPhone 14 Pro) alors que le contenu se dessine sous la barre
+ // d'état : bande sombre de 59 px en bas. Dans ce mode seulement, la taille de l'écran sert de plancher.
+ function standalone(){
+  try{if(win.navigator&&win.navigator.standalone===true)return true;}catch(e){}
+  try{return !!(win.matchMedia&&(win.matchMedia('(display-mode: standalone)').matches||win.matchMedia('(display-mode: fullscreen)').matches));}catch(e){return false;}
+ }
+ function screenFloor(){
+  var s=win.screen;if(!s)return null;
+  var a=Math.round(s.width||0),b=Math.round(s.height||0);if(!a||!b)return null;
+  var landscape=false;
+  try{landscape=win.matchMedia('(orientation: landscape)').matches;}catch(e){landscape=(win.innerWidth||0)>(win.innerHeight||0);}
+  var lo=Math.min(a,b),hi=Math.max(a,b);
+  return landscape?{w:hi,h:lo}:{w:lo,h:hi};
+ }
+ var probe=null,probeAt=0;
+ function topInset(){
+  // zone de sécurité du haut (encoche / Dynamic Island), mesurée avec un élément invisible.
+  try{
+   if(!probe){probe=doc.createElement('div');probe.setAttribute('aria-hidden','true');
+    probe.style.cssText='position:fixed;left:0;top:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';}
+   if(!probe.parentNode){var host=doc.body||root;host.appendChild(probe);}
+   return Math.round(probe.getBoundingClientRect().height)||0;
+  }catch(e){return 0;}
+ }
  function measure(){
   var vv=win.visualViewport,h=Math.round(win.innerHeight||0),w=Math.round(win.innerWidth||0);
   // pincer pour zoomer réduit visualViewport : on ne s'en sert que pour agrandir, jamais pour rétrécir.
   if(vv&&vv.scale<=1.01){h=Math.max(h,Math.round(vv.height||0));w=Math.max(w,Math.round(vv.width||0));}
+  var f=screenFloor();
+  // plancher plausible seulement : même largeur (à 2 px), hauteur d'au plus 120 px de plus que la mesure.
+  if(f&&Math.abs(f.w-w)<=2&&f.h>h&&f.h-h<=120){
+   // Application à l'écran d'accueil, OU écart égal à la zone de sécurité du haut (±3 px) : seul ce défaut
+   // précis rétrécit la fenêtre de cette valeur (une barre d'outils de Safari donne un autre écart).
+   if(standalone()||Math.abs((f.h-h)-topInset())<=3)h=f.h;
+  }
   if(!h||!w)return;
   var key=w+'x'+h;if(key===last)return;last=key;
   root.style.setProperty('--pw-vw',w+'px');root.style.setProperty('--pw-vh',h+'px');
@@ -76,6 +108,17 @@
 
  win.PW_FIT=Object.freeze({
   refresh:function(){last='';measure();},
-  state:function(){return {vw:root.style.getPropertyValue('--pw-vw'),vh:root.style.getPropertyValue('--pw-vh')};}
+  state:function(){return {vw:root.style.getPropertyValue('--pw-vw'),vh:root.style.getPropertyValue('--pw-vh'),standalone:standalone(),
+   inner:[win.innerWidth,win.innerHeight],inset:topInset(),screen:win.screen?[win.screen.width,win.screen.height]:null};}
  });
+ // ?fitdebug=1 : petit relevé à l'écran (pour comprendre une bande restante sur un appareil réel).
+ try{
+  if(/[?&]fitdebug=1/.test(win.location.search)){
+   var box=doc.createElement('pre');
+   box.style.cssText='position:fixed;left:6px;bottom:max(6px,env(safe-area-inset-bottom));z-index:2147483647;margin:0;padding:6px 8px;font:11px/1.35 monospace;color:#9ff;background:rgba(0,0,0,.72);border-radius:6px;pointer-events:none;white-space:pre';
+   var tick=function(){var st=win.PW_FIT.state();box.textContent='standalone '+st.standalone+'\ninset '+st.inset+'\ninner '+st.inner.join('x')+'\nscreen '+(st.screen||[]).join('x')+'\nfit '+st.vw+' x '+st.vh+'\ndvh '+Math.round(root.getBoundingClientRect().height);};
+   doc.addEventListener('DOMContentLoaded',function(){doc.body.appendChild(box);tick();setInterval(tick,700);},{once:true});
+   if(doc.readyState!=='loading'){doc.body.appendChild(box);tick();setInterval(tick,700);}
+  }
+ }catch(e){}
 })();
