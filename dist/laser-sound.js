@@ -27,6 +27,38 @@ export const COMBAT_SAMPLES=Object.freeze(Object.fromEntries(
   ['metal-light','metal-medium','metal-heavy','rifle-mechanism','shotgun-body','pistol-shot','automatic-shot','sniper-shot','enemy-shot'].map(id=>[id,`audio/combat/${id}.wav${id==='shotgun-body'?'?v=3.63.12':''}`])
 ));
 const combatLoads=new WeakMap(),combatBuffers=new WeakMap();
+// Third-party recordings (licences and sources: audio/cc0-guns, audio/cc0-impacts manifest.json). They load after
+// the core set and only with the default fetch; a missing file keeps the previous synthesized sound.
+const GUN_TAKES=Object.freeze({cz52:3,mosin:3,sks:3,shotgun:1,p22:3,m22:3});
+export const REAL_GUN_SAMPLES=Object.freeze(Object.fromEntries(Object.entries(GUN_TAKES).flatMap(([gun,n])=>
+  Array.from({length:n},(_,i)=>[`gun-${gun}-${i}`,`audio/cc0-guns/${gun}-${i}.wav`]))));
+const takes=(name,n=3)=>Array.from({length:n},(_,i)=>`${name}-${i}`);
+export const IMPACT_GROUPS=Object.freeze({
+  wood:{light:takes('wood-light'),medium:[...takes('wood-medium'),...takes('plank-medium')],heavy:takes('wood-heavy')},
+  glass:{light:takes('glass-light'),medium:takes('glass-medium'),heavy:takes('glass-heavy')},
+  stone:{light:takes('stone-mining'),medium:takes('stone-mining'),heavy:takes('stone-mining')},
+  plaster:{light:takes('plaster-light'),medium:takes('plaster-light'),heavy:takes('plaster-light')},
+  soft:{light:takes('soft-medium'),medium:takes('soft-medium'),heavy:takes('soft-heavy')},
+  water:{light:takes('water',2),medium:takes('water',2),heavy:takes('water',2)}
+});
+// Level data names more materials than there are recordings; each material plays its closest real impact.
+export const IMPACT_SURFACE_GROUP=Object.freeze({wood:'wood',plank:'wood',glass:'glass',concrete:'stone',tarmac:'stone',stone:'stone',rock:'stone',tile:'stone',gravel:'stone',plaster:'plaster',plant:'soft',fabric:'soft',water:'water'});
+const impactLoads=new WeakMap();
+function loadRealGroup(ctx,key,entries){
+  let loads=impactLoads.get(ctx);if(!loads){loads=new Map();impactLoads.set(ctx,loads);}
+  if(loads.has(key))return loads.get(key);
+  const load=globalThis.fetch;if(!load||!ctx.decodeAudioData)return null;
+  let buffers=combatBuffers.get(ctx);if(!buffers){buffers=new Map();combatBuffers.set(ctx,buffers);}
+  const pending=Promise.allSettled(entries.map(async([id,url])=>{
+    if(buffers.has(id))return;
+    const response=await load(url);if(!response.ok)throw Error('Real sample missing: '+id);
+    buffers.set(id,await ctx.decodeAudioData(await response.arrayBuffer()));
+  }));
+  loads.set(key,pending);return pending;
+}
+const impactIds=group=>[...new Set(Object.values(IMPACT_GROUPS[group]).flat())];
+const loadImpactGroup=(ctx,group)=>loadRealGroup(ctx,'impact:'+group,impactIds(group).map(id=>[id,`audio/cc0-impacts/${id}.wav`]));
+const loadGunBank=ctx=>loadRealGroup(ctx,'guns',Object.entries(REAL_GUN_SAMPLES));
 export async function loadCombatSamples(ctx,load=globalThis.fetch){
   if(!ctx||!load)return false;
   if(combatLoads.has(ctx))return combatLoads.get(ctx);
@@ -35,7 +67,9 @@ export async function loadCombatSamples(ctx,load=globalThis.fetch){
     if(buffers.has(id))return;
     const response=await load(url);if(!response.ok)throw Error('Combat sample missing: '+id);
     buffers.set(id,await ctx.decodeAudioData(await response.arrayBuffer()));
-  })).then(results=>{const ok=results.every(r=>r.status==='fulfilled');if(!ok)combatLoads.delete(ctx);return ok;});
+  })).then(results=>{const ok=results.every(r=>r.status==='fulfilled');if(!ok)combatLoads.delete(ctx);
+    if(ok&&load===globalThis.fetch){loadGunBank(ctx);for(const group of Object.keys(IMPACT_GROUPS))loadImpactGroup(ctx,group);}
+    return ok;});
   combatLoads.set(ctx,pending);return pending;
 }
 // Short recorded transients, bounded and released through the shared effects bus.
@@ -47,6 +81,36 @@ function recorded(ctx,space,id,output,volume,{at=ctx.currentTime,rate=1,limit=.7
   gain.gain.setValueAtTime(volume,at);gain.gain.setValueAtTime(volume,at+Math.max(.001,duration-.035));
   gain.gain.linearRampToValueAtTime(0,at+duration);
   source.connect(gain);gain.connect(output);remember(space,source,[source,gain]).enemy=enemy;source.start(at);source.stop(at+duration+.005);return true;
+}
+// One real take per call, in turn, so rapid fire never repeats the same recording twice in a row.
+function realGun(ctx,space,gun,output,volume,options){
+  const count=GUN_TAKES[gun];if(!count)return false;
+  space.takes??=new Map();
+  const take=((space.takes.get(gun)??-1)+1)%count;space.takes.set(gun,take);
+  const id=`gun-${gun}-${take}`;
+  return combatBuffers.get(ctx)?.has(id)?recorded(ctx,space,id,output,volume,options):false;
+}
+// Each campaign voice has its own real firearm under the shared energy-weapon sound.
+const HERO_GUN=Object.freeze({ghju:{gun:'cz52',volume:.19,limit:.2},lylu:{gun:'sks',volume:.19,limit:.24}});
+export function playHeroSignature(ctx,event,hero){
+  const voice=HERO_GUN[hero];if(!voice||!ctx||ctx.state!=='running')return false;
+  const weapon=playerShotSoundId(event);if(['aurora','arc','eclipse'].includes(weapon))return false;
+  const space=spaceFor(ctx);if(!space.enabled)return false;
+  const p=LASER_PROFILES[weapon]||LASER_PROFILES.r9,power=Math.max(.3,Math.min(1,Number(event.power)||1));
+  return realGun(ctx,space,voice.gun,space.master,voice.volume*Math.min(1.25,.75+p.weight*.25)*power,
+    {rate:1+.025*Math.sin(ctx.currentTime*91),limit:voice.limit*(p.weight>1.3?1.5:1)});
+}
+// Companion spheres fire small-calibre pops, one recording set each; they used to be silent in the campaign.
+const COMPANION_GUN=Object.freeze({Gaby:{gun:'p22',volume:.6},Cara:{gun:'m22',volume:.66}});
+export function playCompanionShot(ctx,event,{game,yaw=0,head}={}){
+  const voice=COMPANION_GUN[event?.name];if(!voice||!ctx||ctx.state!=='running'||!game?.player)return false;
+  const space=spaceFor(ctx);if(!space.enabled||space.voices.size>=80)return false;
+  const mix=enemySpatialMix(event.origin||{},enemyListener(game.player,head),yaw,70,false);if(!mix)return false;
+  const now=ctx.currentTime,gain=ctx.createGain(),pan=ctx.createStereoPanner?.();
+  gain.gain.value=voice.volume*mix.gain;gain.connect(pan||space.master);if(pan){pan.pan.value=mix.pan;pan.connect(space.master);}
+  if(!realGun(ctx,space,voice.gun,gain,1,{rate:1+.03*Math.sin(now*57),limit:.42})){gain.disconnect();pan?.disconnect();return false;}
+  const end=ctx.createOscillator(),silent=ctx.createGain();silent.gain.value=0;end.connect(silent);silent.connect(gain);end.start(now+.5);end.stop(now+.51);
+  remember(space,end,[end,silent,gain,...(pan?[pan]:[])]);return true;
 }
 // A shared, quiet pair of early reflections suggests the surrounding ruined city.
 // No feedback loop: rapid fire cannot accumulate into an increasingly loud reverb tail.
@@ -258,6 +322,8 @@ function playPunch(ctx,space,output,key,gain,t,enemy=false){
 }
 
 // A source-bound, low-cost stereo projection with height, distance and cover.
+// Chassis that fire a real weapon type get a recorded layer of it: rifles, a bolt rifle for the long guns, a shotgun for the heavy ones.
+const ENEMY_GUN_LAYER=Object.freeze({sp09:'mosin',spectre:'mosin',listener:'mosin',sentinel:'shotgun',bulwark:'shotgun',brute:'shotgun',bastion:'shotgun',se04:'sks',stalker:'sks',turret:'sks'});
 export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,occluded=false,cue='shot',weapon,discharge=enemyDischargeKind(form,weapon)}={}){
  if(!ctx||ctx.state!=='running')return false;
  const space=spaceFor(ctx);if(!space.enabled||space.voices.size>=80||(space.enemyLive??0)>=9)return false;
@@ -287,6 +353,8 @@ export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,oc
  }
  const sample=rail?'sniper-shot':pulse?profile.sample:melee?(profile.step==='heavy'?'metal-heavy':profile.step==='light'?'metal-light':'metal-medium'):'rifle-mechanism';
  const real=recorded(ctx,space,sample,output,pulse?(rail?.51:burst?.67:.73):windup?.31:.44,{rate,limit:length+(burst?.014:.07),enemy:true});
+ const gunLayer=pulse&&ENEMY_GUN_LAYER[form];
+ if(gunLayer)realGun(ctx,space,gunLayer,output,gunLayer==='shotgun'?.2:.24,{rate:Math.max(.72,Math.min(1.2,profile.rate*.95)),limit:length+.06,enemy:true});
  if(!windup)oscillator(ctx,output,now,pulse?'triangle':'sine',pitch,pulse?pitch*.27:pitch*.66,length,real?(pulse?.065:.12):.20,space,true);
  if(pulse&&heavy)oscillator(ctx,output,now,'sine',profile.pitch*.60,49,length*.9,.09,space,true);
  // Secondary tones identify the chassis. They travel through the same walls
@@ -309,6 +377,8 @@ export function stopEnemyShots(ctx){
  if(state)for(const e of [...state.voices])if(e.enemy){try{e.source.stop();}catch{}e.cleanup();}
 }
 export function playEnemyEvent(ctx,event,{game,yaw=0,head}={}){
+ if(event?.type==='shot'&&!event.hostile&&game?.characterId)try{playHeroSignature(ctx,event,game.characterId);}catch{}
+ if(event?.type==='companion-shot')try{return playCompanionShot(ctx,event,{game,yaw,head});}catch{return false;}
  const cue= event.type==='enemy-shot'||event.type==='turret-shot'?'shot':
   event.type==='enemy-melee'?'melee':event.type==='enemy-melee-windup'?'windup':
   ['probe-charge','turret-lock','sensor-alert'].includes(event.type)?'alert':null;
@@ -335,6 +405,15 @@ export function playLaserImpact(ctx,{surface='concrete',distance=0,power=1,pan=0
   const panner=ctx.createStereoPanner?.();
   if(panner){panner.pan.value=Math.max(-.8,Math.min(.8,Number(pan)||0));panner.connect(bus);}
   const output=panner||bus,noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  const group=metal?null:IMPACT_SURFACE_GROUP[surface];
+  let realImpact=false;
+  if(group){
+    loadImpactGroup(ctx,group);
+    const weight=strength>.7?'heavy':strength>.4?'medium':'light',list=IMPACT_GROUPS[group][weight];
+    space.impactTakes??=new Map();const turn=(space.impactTakes.get(group+weight)??-1)+1;space.impactTakes.set(group+weight,turn);
+    const id=list[turn%list.length];
+    realImpact=combatBuffers.get(ctx)?.has(id)?recorded(ctx,space,id,output,.62*Math.max(.35,strength),{at:t,rate:.97+.06*Math.sin(now*43),limit:group==='water'?.5:.4}):false;
+  }
   let realMetal=false;
   if(metal){
     space.metalIndex=((space.metalIndex??-1)+1)%3;
@@ -344,10 +423,10 @@ export function playLaserImpact(ctx,{surface='concrete',distance=0,power=1,pan=0
   noise.buffer=noiseBuffer(ctx);filter.type=metal?'bandpass':'lowpass';filter.Q.value=metal?1.3:.65;
   filter.frequency.setValueAtTime(metal?3100:1700,t);
   filter.frequency.exponentialRampToValueAtTime(metal?800:320,t+duration);
-  env(gain,t,(metal?(realMetal?.025:.12):.09)*strength,Math.min(.17,duration));
+  env(gain,t,(metal?(realMetal?.025:.12):(realImpact?.025:.09))*strength,Math.min(.17,duration));
   noise.connect(filter);filter.connect(gain);gain.connect(output);noise.start(t);noise.stop(t+.18);
   remember(space,noise,[noise,filter,gain]);
-  oscillator(ctx,output,t,'sine',metal?520:145,metal?210:65,duration,(realMetal?.018:.075)*strength,space);
+  oscillator(ctx,output,t,'sine',metal?520:145,metal?210:65,duration,(realMetal||realImpact?.018:.075)*strength,space);
   if(metal&&!realMetal)oscillator(ctx,output,t+.006,'triangle',1900,720,.105,.017*strength,space);
   const cleanup=ctx.createOscillator(),silent=ctx.createGain();silent.gain.value=0;cleanup.connect(silent);silent.connect(bus);
   cleanup.start(t+duration+.03);cleanup.stop(t+duration+.04);
