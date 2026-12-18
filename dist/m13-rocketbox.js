@@ -5,7 +5,7 @@ export const ROCKETBOX_URL=new URL('./assets/m13/rocketbox-cast.glb.gz',import.m
 export const ROCKETBOX_NAMES=Object.freeze(['Rocketbox-A','Rocketbox-B','Rocketbox-C']);
 
 export function attachM13Rocketbox(T,subjects,{fetchImpl=globalThis.fetch}={}){
- let disposed=false,mode='loading',triangles=0,bytes=0,fallback=null;
+ let disposed=false,mode='loading',triangles=0,bytes=0,fallback=null,atlases=[];
  const geometries=new Set(),mats=new Set(),textures=new Set();
  const cleanup=()=>{
   for(const g of geometries)g.dispose();for(const m of mats)m.dispose();
@@ -25,10 +25,10 @@ export function attachM13Rocketbox(T,subjects,{fetchImpl=globalThis.fetch}={}){
    const models=ROCKETBOX_NAMES.map(n=>gltf.scene.getObjectByName(n));
    if(geometries.size!==3||textures.size!==3||gltf.animations.length||
     models.some(o=>!o?.geometry?.index||!o.material.map||o.geometry.index.count/3>5200))throw Error('Avatars Rocketbox incompatibles');
-   models.forEach(o=>{o.geometry.computeBoundingSphere();o.material.alphaTest=.36;o.material.transparent=false;o.material.depthWrite=true;});
+   atlases=models.map(o=>o.material.map);models.forEach(o=>{o.geometry.computeBoundingSphere();o.material.alphaTest=.36;o.material.transparent=false;o.material.depthWrite=true;});
    const cast=[0,1,2,1,2,0,1,2,0],angles=[-.08,.09,.16,-.05,-.10,.09,.14,-.12,.06];
    for(const [i,p] of subjects.entries()){
-    const n=cast[i%cast.length],o=models[n];p.o.geometry=o.geometry;p.o.material=o.material;p.o.rotation.y=angles[i%angles.length];
+    const slot=p.castIndex??i,n=cast[slot%cast.length],o=models[n];p.o.geometry=o.geometry;p.o.material=o.material;p.o.rotation.y=angles[slot%angles.length];
     p.o.position.y-=p.id.startsWith('bio-')?.117:.264;p.o.scale.setScalar(1);
     triangles+=o.geometry.index.count/3;
    }
@@ -38,5 +38,5 @@ export function attachM13Rocketbox(T,subjects,{fetchImpl=globalThis.fetch}={}){
    fallback=attachM13HumanCast(T,subjects,{fetchImpl});await fallback.ready;return false;
   }
  })();
- return {ready,stats:()=>fallback?.stats()??{mode,triangles,bytes},dispose(){disposed=true;fallback?.dispose();cleanup();}};
+ return {ready,atlases:()=>atlases,stats:()=>fallback?.stats()??{mode,triangles,bytes},dispose(){disposed=true;fallback?.dispose();cleanup();}};
 }

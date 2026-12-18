@@ -30,6 +30,7 @@ export function createM13BioEquipment(T,parent,mats,fixtures,{fetchImpl=globalTh
    for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+.855)/.73,1-(p.getZ(i)+.2464)/.2128);
   }
   const sites=fixtures.filter(s=>BIO_EQUIPMENT_IDS[kind].includes(s.id));
+  if(!sites.length){geometry.dispose();return;} // Une sous-sélection ne doit jamais allouer de tampon GPU vide.
   const o=new T.InstancedMesh(geometry,palette[mat],sites.length);
   o.name=kind+' / '+mat;
   const transform=new T.Matrix4();

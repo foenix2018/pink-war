@@ -60,8 +60,9 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m13-layout.js';
-import {createM13Art} from './m13-art.js?v=cretes-1';
+import * as L from './m13-layout.js?v=279';
+import {createM13Art} from './m13-art.js?v=284';
+import {createStaseCageState280} from './m13-stase-grilles-v280.js?v=283';
 import {createM13Mission} from './m13-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js?v=nox-radio-1';
 
@@ -87,7 +88,10 @@ let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-sett
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
 const keys=new Set(),enemyMeshes=new Map(),shotMeshes=new Map(),pickupMeshes=new Map();
 let rec03=null;
-const m13Doors=createM13DoorController(L.ROOMS,L.Y);
+const m13Doors=createM13DoorController(L.ROOMS,L.Y),staseCages=createStaseCageState280();
+const m13Obstacles=base=>[...base,...m13Doors.colliders,...staseCages.colliders()];
+const syncStaseObstacles=()=>{collisions=m13Obstacles(L.buildCollisions());game.replaceObstacles(collisions);};
+const staseDirection=new T.Vector3();let staseTouch=null;
 let traversal=null,collisions=[],mission=null,missionTime=0,shotsFired=0,hits=0;
 const completed=()=>!!mission?.completed;
 const heroName=characterId==='lylu'?'LYLU':'GHJU';
@@ -182,7 +186,7 @@ function closeDocument(){
 // ---------- World ----------
 function createWorld(profile){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM13Art(T,scene,{doors:m13Doors,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=createM13Art(T,scene,{doors:m13Doors,staseCages,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -195,10 +199,10 @@ function enemyMaterials(){
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0xff3a4c),rose:g(0xff4fa1),violet:g(0xff6a3d),pale:g(0xffc2c8)};
 }
 function setupPlayer(){
- collisions=[...L.buildCollisions(),...m13Doors.colliders];
+ collisions=m13Obstacles(L.buildCollisions());
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:13});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM13Mission({game,characterId,campaign:!params.has('aerial'),hooks:{
-  extendObstacles:list=>[...list,...m13Doors.colliders],setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
+  extendObstacles:m13Obstacles,setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on)}});
  game.campaignPropTarget=(start,end,max,b)=>!b.hostile&&!b.partner&&!b.companion?rec03?.hitbox(start,end,max):null;
  game.onCampaignPropImpact=target=>{if(target.id==='rec03')rec03?.impact(game);};
@@ -227,7 +231,7 @@ function setupPlayer(){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m13-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission(){playerCover.show(false);staseCages.reset();
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
  mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
 }
@@ -270,7 +274,7 @@ function missionLost(){playerCover.show(false);
 // ---------- Camera, weapon and rig ----------
 function snapCamera(){
  if(view!=='third'||xr?.active)playerCover.show(false);
- if(params.has('aerial')&&!xr?.active){camera.fov=57;camera.position.set(35,170,220);camera.lookAt(12,2,-3);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);if(weapon)weapon.visible=false;return;}
+ if(params.has('aerial')&&!xr?.active){camera.near=1;camera.fov=Math.max(39,2*Math.atan(.525/camera.aspect)*180/Math.PI);camera.position.set(-8,254,332);camera.lookAt(-8,3,-6);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);if(weapon)weapon.visible=false;return;}
  if(xr?.active){xr.syncPose();return;}
  const p=game.player,eye=characterId==='lylu'?1.71:1.61,optic=weaponOptic(game.weapon),normal=view==='fps'?72:64;
  camera.fov=normal+(optic?(magnifiedFov(normal,optic.magnification)-normal)*aimBlend:0);
@@ -416,7 +420,12 @@ function gameTick(dt){
  art.partner?.step?.(game,mission.stage,dt,subtitle?.who);
  heroAudio.update(game,enableAudio);
  missionTime+=dt;weaponFeel.update(dt);snapCamera();
- if(meleeQueued||controls.melee){const view=new T.Vector3();camera.getWorldDirection(view);game.melee({x:view.x,z:view.z});}
+ if(meleeQueued||controls.melee){
+  const eye=xr?.active?renderer.xr.getCamera():camera;eye.getWorldDirection(staseDirection);
+  const dir={x:staseDirection.x,z:staseDirection.z};
+  if(game.melee(dir))staseCages.queue(dir);
+ }
+ staseCages.update(game.time,syncStaseObstacles);
  if(chargeQueued||controls.charge){const eye=xr?.active?renderer.xr.getCamera():camera,from=new T.Vector3(),dir=new T.Vector3();eye.getWorldPosition(from);eye.getWorldDirection(dir);
   if(view!=='fps'&&!xr?.active)from.set(game.player.x,game.player.elevation+1.5,game.player.z);
   game.throwCharge({x:from.x+dir.x*.45,y:from.y-.18,z:from.z+dir.z*.45},dir);}
@@ -437,6 +446,10 @@ function gameTick(dt){
  if(game.ammo[game.weaponIndex]<ammoBefore)fireInput.consume();
  updateActors(dt);
  for(const e of game.drainEvents()){
+  if(e.type==='melee'){
+   const hit=staseCages.resolve(game,e,syncStaseObstacles);
+   if(hit){e.hit=true;combatEffects?.event({type:'impact',x:hit.x,y:hit.y,z:hit.z,normal:{x:0,y:0,z:1},surface:'metal',power:1});notice(hit.s.label+' · VERROU BRISÉ',2.8);}
+  }
   if(enableAudio&&audioCtx&&!document.hidden)playEnemyEvent(audioCtx,e,{game,yaw,head:xr?.active?renderer.xr.getCamera(camera).position:null});
   combatEffects?.event(e);armorFx.handle(e);
   if(e.type==='shot'){shotsFired++;xr?.haptic('shot',e.weapon,e.hand);weaponFeel.fire(e.weapon||game.weapon.id,e.power||1,aimBlend>.5);if(enableAudio&&audioCtx)try{playLaserShot(audioCtx,e,e.power||1,game.weapon.id);}catch{}}
@@ -477,10 +490,23 @@ let lastDevices='';
 const HOLD_LABEL={'gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉNÉRATEUR C',breche:'DÉFENSE DE LA BRÈCHE',noyau:'NOYAU DE CONTRÔLE',resonance:'RÉSONANCE',assaut:'ASSAUT ORDRE',relais:'NEUTRALISATION DU RELAIS',extraction:'EMBARQUEMENT DES CIVILS',evacuation:'ÉVACUATION FINALE'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
- const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
+ const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];
+ const canUseCrosse=running&&!paused&&!reading;
+ const gateHint=canUseCrosse&&!it?staseCages.target(game.player,camera.getWorldDirection(staseDirection)):null;
+ if(gateHint&&matchMedia('(pointer:coarse)').matches&&!xr?.active&&!staseTouch){
+  staseTouch=document.createElement('button');staseTouch.type='button';staseTouch.className='pw-stase-crosse';staseTouch.textContent='Forcer à la crosse';
+  staseTouch.style.cssText='position:fixed;left:50%;top:63%;transform:translateX(-50%);z-index:25;border:1px solid #d5edf477;border-radius:20px;background:#1a2934c9;color:#edfaff;font:600 14px system-ui;padding:9px 16px;min-height:44px;backdrop-filter:blur(8px);touch-action:manipulation;';
+  staseTouch.addEventListener('pointerdown',e=>e.stopPropagation());
+  staseTouch.addEventListener('click',e=>{e.stopPropagation();if(running&&!paused&&!reading){audioReady();meleeQueued=true;}});document.body.append(staseTouch);
+ }
+ if(staseTouch){staseTouch.hidden=!gateHint||!!xr?.active||!!game.weapon?.melee;} 
+ combatHud.setContext(it?.label);
+ 
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 13 · '+(area?.label||'Complexe ORDRE'),detail:stageInfo?.label||''});
- $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
+ $('prompt').style.display=it||(gateHint&&(!staseTouch||!!game.weapon?.melee))?'block':'none';
+ if(it)$('prompt').textContent='F / R3 · '+it.label;
+ else if(gateHint)$('prompt').textContent=game.weapon?.melee?'Équipe une arme pour forcer le verrou':'X / R1 · Forcer à la crosse';
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
@@ -512,7 +538,7 @@ function animation(t,frame){
   cityBed?.update(dt,{active:running&&enableAudio&&!paused,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.update(clock,dt,eye,game?.player,{done:mission?.done,hold:mission?.hold,stageId:mission?.stageId});}catch(error){console.warn('M13 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.update(clock,dt,eye,game?.player,{done:mission?.done,hold:mission?.hold,stageId:mission?.stageId,gameTime:game?.time});}catch(error){console.warn('M13 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
@@ -598,7 +624,7 @@ function begin(){
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);staseCages.reset();shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}

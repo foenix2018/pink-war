@@ -198,8 +198,8 @@ export function m13FurnitureShotCollisions(plan,dress,colliders){
  });
 }
 
-export function attachM13EverydayObjects(T,root,plan,dress,{compact=false}={}){
- const sites=planM13EverydayObjects(plan,dress),kit=roomCraft(T,root,'M13 · mobilier des vies contrôlées',{span:21});
+export function attachM13EverydayObjects(T,root,plan,dress,{compact=false,exclude=[]}={}){
+ const sites=planM13EverydayObjects(plan,dress).filter(s=>!exclude.includes(s.fixture)),kit=roomCraft(T,root,'M13 · mobilier des vies contrôlées',{span:21});
  for(const s of sites)drawM13Fixture(kit.mk(s.id,[s.x,s.y,s.z],s.yaw),s);
 
  const packed=kit.finish();

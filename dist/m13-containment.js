@@ -1,4 +1,5 @@
-import {attachM13Rocketbox} from './m13-rocketbox.js';
+import {isBioPatient,mountMedicalPatients262} from './m13-medical-v262.js?v=264';
+import {attachM13Rocketbox} from './m13-rocketbox.js?v=262';
 // Display-only machinery for the fictional PINK facility. Metres match the layout.
 export const CONTAINMENT_ROWS=Object.freeze([
  {id:'bio',x:40,z:25,width:29.0,base:8,feed:6.62,top:4.8,tint:0x9bd5ed,accent:'blue',label:'ANALYSE NEURALE',sub:'04 CUVE(S) / RÉSEAU ACTIF'},
@@ -7,22 +8,22 @@ export const CONTAINMENT_ROWS=Object.freeze([
 export const containmentColliders=rows=>rows.map(r=>({
  id:r.id+'-collecteur',kind:'collecteur suspendu',x:r.x,z:r.z-.28,y:r.base+r.feed-.24,hx:r.width*.5,hz:.50,height:.54,navPad:0,
 }));
-export function renderContainment(T,{tanks,compact,root,geo,mats,box,cyl,inst,beam,sign,light}){
+export function renderContainment(T,{tanks,compact,root,geo,mats,box,cyl,inst,beam,sign,light,bioSteel,medical262=false}){
  const radial=compact?12:20,lathe=(profile,segments=radial,start=0,len=Math.PI*2)=>new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),segments,start,len);
  geo.containmentBase=lathe([[0,0],[.74,0],[.96,.07],[.97,.24],[.89,.38],[.82,.57],[.75,.65],[0,.65]]);
  geo.containmentHead=lathe([[0,0],[.76,0],[.93,.17],[.96,.40],[.89,.62],[.69,.75],[.40,.89],[.28,.97],[0,.97]]);
- geo.bioTankBase=lathe([[0,0],[.82,0],[.94,.075],[.94,.18],[.88,.23],[.88,.47],[.81,.59],[.79,.65],[0,.65]]);
- geo.bioTankHead=lathe([[0,0],[.77,0],[.85,.052],[.85,.17],[.91,.23],[.91,.48],[.85,.55],[.65,.60],[.52,.68],[.52,.84],[.40,.91],[.27,.97],[0,.97]]);
+ geo.bioTankBase=lathe([[0,0],[.81,0],[.95,.069],[.96,.14],[.91,.197],[.89,.25],[.86,.34],[.86,.39],[.81,.48],[.79,.65],[0,.65]]);
+ geo.bioTankHead=lathe([[0,0],[.76,0],[.85,.06],[.85,.12],[.90,.20],[.91,.24],[.91,.33],[.87,.49],[.77,.57],[.65,.615],[.53,.65],[.53,.82],[.39,.89],[.27,.97],[0,.97]]);
  geo.containmentBrace=lathe([[.77,.08],[.92,.16],[.98,.24],[.94,.39],[.82,.50],[.76,.58]],radial,-.2,Math.PI*1.35);
  geo.containmentRib=new T.TorusGeometry(.78,.042,6,radial);
  geo.containmentJack=new T.CylinderGeometry(.63,1,1,8);
- mats.bioTankEnamel=new T.MeshStandardMaterial({color:0xbfc6bf,metalness:.14,roughness:.58});
+ mats.bioTankEnamel=new T.MeshStandardMaterial({color:0x9caab3,metalness:.34,roughness:.68,map:bioSteel||null,emissive:0x414f5c,emissiveMap:bioSteel||null,emissiveIntensity:.19});
  mats.containmentIvory=new T.MeshStandardMaterial({color:0xb6c1cb,metalness:.37,roughness:.43});
  mats.containmentGraphite=new T.MeshStandardMaterial({color:0x344953,metalness:.58,roughness:.48});
  mats.containmentSeal=new T.MeshStandardMaterial({color:0x26373e,metalness:.04,roughness:.78});
  const visorGeo=new T.CylinderGeometry(.745,.797,1,radial,1,true,Math.PI*.50,Math.PI*1.92);
  const heads=new T.SphereGeometry(1,compact?10:14,8),suit=new T.CapsuleGeometry(.29,.64,4,compact?8:12),limbs=new T.CapsuleGeometry(.106,.56,3,8);
- const visorMats=[0x6799a1,0x966f58].map((color,i)=>new T.MeshStandardMaterial({color,transparent:true,opacity:.27,roughness:i?.23:.16,metalness:i?.20:.15,depthWrite:false,side:T.DoubleSide}));
+ const visorMats=[0x6799a1,0x966f58].map((color,i)=>new T.MeshStandardMaterial({color,transparent:true,opacity:i?.27:.22,roughness:i?.23:.16,metalness:i?.20:.15,depthWrite:false,side:T.DoubleSide}));
  const source=[heads,suit,limbs].map(g=>g.toNonIndexed());
  heads.dispose();suit.dispose();limbs.dispose();
  const subjectMat=new T.MeshStandardMaterial({vertexColors:true,metalness:.08,roughness:.76});
@@ -31,7 +32,7 @@ export function renderContainment(T,{tanks,compact,root,geo,mats,box,cyl,inst,be
  const liveStatus=mats.containmentLive=new T.MeshStandardMaterial({color:0xcd8a51,emissive:0xffa45b,emissiveIntensity:1.04,roughness:.36});
  const pods=[], subjects=new Map();let index=0,staseReleased=false;
  function person(x,y,z,ward){
-  const variation=index%3, key=ward+'-'+variation,cloth=clothColors[variation];
+  const variation=index%3, key=ward+'-'+variation,cloth=medical262&&!ward?0x9fb8c0:clothColors[variation];
   if(!subjects.has(key)){
    const points=[],normals=[],colors=[];
    const transform=new T.Object3D(),normalMatrix=new T.Matrix3(),v=new T.Vector3(),n=new T.Vector3();
@@ -47,11 +48,12 @@ export function renderContainment(T,{tanks,compact,root,geo,mats,box,cyl,inst,be
    piece(0,skin,-.02,1.82,.01,.141,.184,.146,.11+variation*.08);
    piece(0,sock,-.02,1.94,-.035,.13,.076,.114);
    piece(0,skin,-.01,1.81,.145,.045,.054,.04);
+   if(medical262&&!ward){for(const s of [-1,1])piece(0,0x765d51,s*.049,1.84,.154,.027,.005,.006,s*.08);piece(0,0x68828e,0,1.31,.220,.008,.19,.012);}
    for(const s of [-1,1]){
     piece(2,cloth,s*.32,1.18,.032,.79,.88,.80,s*.26);
     piece(0,skin,s*.39,.88,.056,.073,.12,.073);
     piece(2,cloth,s*.13,.60,-.04,.98,1.12,1,s*.06);
-    piece(0,sock,s*.16,.18,.066,.102,.069,.175);
+    piece(0,medical262&&!ward?skin:sock,s*.16,.18,.066,medical262&&!ward?.081:.102,.063,.151);
    }
    if(!ward)piece(0,sock,0,1.22,.195,.16,.022,.028);
    const assembled=new T.BufferGeometry();
@@ -122,14 +124,15 @@ export function renderContainment(T,{tanks,compact,root,geo,mats,box,cyl,inst,be
     for(const q of [-1,1])box(x+q*.067,y+.315,z+r*.95,.034,.043,.018,q>0?'containmentIce':'steel');
    }
    const occupant=person(x,y+.85+Math.max(0,h-4.8)*.21,z-.12,stase);
-   pods.push({id:s.id,o:occupant,visor});index++;
+   pods.push({id:s.id,o:occupant,visor,castIndex:index});index++;
   }
  }
  source.forEach(g=>g.dispose());
- const occupantsModel=attachM13Rocketbox(T,pods);
+ const occupantsModel=attachM13Rocketbox(T,medical262?pods.filter(p=>!isBioPatient(p)):pods);
+ const patients=medical262?mountMedicalPatients262(T,pods,occupantsModel):null;
  return {
-  ready:occupantsModel.ready,dispose(){occupantsModel.dispose();for(const g of subjects.values())g.dispose();subjectMat.dispose();},
-  stats:()=>({model:occupantsModel.stats(),pods:pods.length,rows:CONTAINMENT_ROWS.length,staseReleased,occupants:pods.filter(p=>p.o.visible).length}),
+  ready:Promise.all([occupantsModel.ready,patients?.ready]),dispose(){patients?.dispose();occupantsModel.dispose();for(const g of subjects.values())g.dispose();subjectMat.dispose();},
+  stats:()=>({model:{...occupantsModel.stats(),...patients?.stats()},pods:pods.length,rows:CONTAINMENT_ROWS.length,staseReleased,occupants:pods.filter(p=>(p.visual??p.o).visible).length}),
   liberate(val){if(staseReleased===val)return;staseReleased=val;for(const p of pods.filter(p=>p.id.startsWith('stase')))p.o.visible=!val;liveStatus.emissive.setHex(val?0x5ae7bc:0xffa45b);liveStatus.color.setHex(val?0x4ab097:0xcd8a51);}
  };
 }
