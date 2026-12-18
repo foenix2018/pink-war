@@ -1,0 +1,38 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NYX-9 · Laboratoire de rémanence</title>
+<style>
+body{margin:0;background:#11101c;color:white;font:14px system-ui}canvas{display:block;touch-action:none}header,nav{position:fixed;left:5vw;right:5vw}header{top:4vh;pointer-events:none;letter-spacing:.18em;text-shadow:0 2px 6px black}b{display:block;font:italic 900 34px system-ui}i{color:#ff50ac}nav{bottom:4vh;display:flex;gap:6px;flex-wrap:wrap}button{font:inherit;padding:9px 13px;border:1px solid #ffffff50;background:#110d1edd;color:white;border-radius:20px}button.on{border-color:#ff66b4;background:#721447}
+</style><header>CHAPITRE 03　/　M15<b>NYX<i>-9</i></b><small id="status">CHARGEMENT</small></header><nav></nav>
+<script type="module">
+import * as T from './vendor/three.webgpu.min.js';
+import {createM15NyxArt} from './m15-nyx-art.js';
+import {createNyxLabArt} from './m15-nyx-lab-art.js';
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.04,70),r=new T.WebGPURenderer({antialias:true});
+document.body.appendChild(r.domElement);await r.init();
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();r.setPixelRatio(Math.min(1.6,devicePixelRatio));r.setSize(innerWidth,innerHeight)}
+onresize=resize;resize();
+scene.background=new T.Color(0x171628);scene.fog=new T.FogExp2(0x302a44,.053);
+scene.add(new T.HemisphereLight(0xffeeff,0xd3c0ed,1.55));
+for(const [x,y,z,c,p] of [[2,3,-2,0xffeeee,31],[-2,2,1,0x82ceff,43],[1,1,1,0xff1477,17]]){
+ const l=new T.PointLight(c,p,8);l.position.set(73+x,14+y,-15+z);scene.add(l);
+}
+createNyxLabArt(T,scene).update({open:true},1);
+const art=createM15NyxArt(T,scene);
+let angle=.48,zoom=1,mode=0;
+const canvas=r.domElement;
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))angle-=e.movementX*.01};
+const labels=['Veille','Leurres','Charge','Assaut','Cœur ouvert','Zoom'];
+labels.forEach((v,i)=>{
+ const b=document.createElement('button');b.textContent=v;
+ b.onclick=()=>{if(i===5)zoom=zoom===1?.59:1;else mode=i;document.querySelectorAll('button').forEach((el,k)=>el.classList.toggle('on',k===mode||k===5&&zoom!==1))};
+ if(i===0)b.className='on';document.querySelector('nav').append(b);
+});
+const ok=await art.ready;
+document.querySelector('#status').textContent=ok?'GLISSER POUR TOURNER':'CHÂSSIS DE SECOURS';
+r.setAnimationLoop(ms=>{
+ const t=ms*.001,d=zoom*Math.max(4.44,2.85/camera.aspect);
+ camera.position.set(73+d*Math.sin(angle),15.24,-15-d*Math.cos(angle));camera.lookAt(73,zoom===1?15.25:15.72,-15);
+ art.update({x:73,y:14,z:-15,yaw:0,phase:mode===1?2:3,isolated:[],coreOpen:mode===4,action:['track','track','charge','lunge','exposed'][mode],warn:.8,aim:{x0:73,z0:-15,x:73,z:-22},clones:mode===1?[-1,0,1].map((k,index)=>({index,x:73+k*1.6,z:-13.5+Math.abs(k),elevation:14,yaw:0})):[]},t);
+ r.render(scene,camera);
+});
+</script></html>

@@ -394,6 +394,8 @@
       "chapter": 15,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "tests/m15-nyx-rig.test.mjs",
+        "dist/nyx-9.html",
         "tests/m15-glacier-observatory.test.mjs",
         "tests/m15-entry-portals.test.mjs",
         "tests/m15-service-facades.test.mjs",
