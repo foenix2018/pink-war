@@ -407,24 +407,84 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
   // (le tissu se décolle des cuisses), vers le corps AVANT les jambes (jamais à travers elles).
   const swing=new Float64Array(rows+1),swingVelocity=new Float64Array(rows+1);
   const anchorWorld=new T.Vector3(),anchorPrevious=new T.Vector3(),anchorVelocity=new T.Vector3();
-  const anchorAccel=new T.Vector3(),rootQuaternion=new T.Quaternion(),rootScale=new T.Vector3(),scratch=new T.Vector3();
+  const anchorAccel=new T.Vector3(),rootQuaternion=new T.Quaternion(),rootScale=new T.Vector3(),scratch=new T.Vector3(),scratchQ=new T.Quaternion();
   let hasAnchorHistory=false,velocityPrimed=false;
   let velocitySmooth=0,lateralSmooth=0,turnSmooth=0,accelForward=0,accelLateral=0,accelVertical=0;
   let previousTime=null, activitySmooth=.12;
   const fabricWind={};
+  // Cape qui flotte (décembre 2026) : la partie libre du tissu (sous la charnière y = 0,95 m, ceinture : la taille suit le bassin) est une corde de
+  // ROPE_N nœuds simulée dans le repère du personnage (x latéral, y vertical, o = vers l'extérieur du tissu) :
+  // gravité, traînée de l'air relatif (course, pas de côté, chute), force d'inertie (démarrage, freinage, virage)
+  // et longueur conservée. En course l'ourlet se soulève et part loin derrière ; au repos il retombe le long du corps.
+  const ROPE_N=24,hingeV=T.MathUtils.clamp((topHeight-.95)/length,0,.6),ropeLen=length*(1-hingeV),ropeSeg=ropeLen/(ROPE_N-1);
+  const rope={x:new Float64Array(ROPE_N),y:new Float64Array(ROPE_N),o:new Float64Array(ROPE_N),px:new Float64Array(ROPE_N),py:new Float64Array(ROPE_N),po:new Float64Array(ROPE_N)};
+  for(let i=0;i<ROPE_N;i++){rope.y[i]=rope.py[i]=-i*ropeSeg;}
+  const anchorVelLocal=new T.Vector3();let airForward=0,airLateral=0,airVertical=0,flutter=0;
+  function stepRope(dt,givenForward,givenLateral,givenVertical){
+    // Vent relatif : vitesse mesurée de l'attache (le héros se déplace vraiment) ou, si la racine est fixe
+    // (aperçus, tenues), la vitesse de locomotion annoncée.
+    const mf=-anchorVelLocal.z,ml=anchorVelLocal.x,mv=anchorVelLocal.y;
+    const f=Math.abs(mf)>=Math.abs(givenForward)*.5?mf:givenForward,l=Math.abs(ml)>=Math.abs(givenLateral)*.5?ml:givenLateral;
+    const v=Math.abs(mv)>Math.abs(givenVertical)*.5?mv:givenVertical;
+    const kIn=1-Math.exp(-dt*7);
+    airForward+=(f-airForward)*kIn;airLateral+=(l-airLateral)*kIn;airVertical+=(v-airVertical)*kIn;
+    flutter+=(Math.min(1,Math.hypot(airForward,airLateral,airVertical*.6)/5.5)-flutter)*(1-Math.exp(-dt*3));
+    const drag=1.7,g=9.81,settle=4.2; // settle : frottement interne du tissu (amortit les oscillations, ne change pas l'angle)
+    const windX=-airLateral,windY=-airVertical,windO=airForward*direction+.22;
+    const pseudoX=-accelLateral+turnSmooth*airForward*.9,pseudoY=-accelVertical,pseudoO=accelForward*direction;
+    const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps;
+    for(let step=0;step<steps;step++){
+      for(let i=1;i<ROPE_N;i++){
+        // Le bas, plus libre, prend plus le vent (surface plus large, moins tenu).
+        const free=.75+.45*i/(ROPE_N-1);
+        const vx=(rope.x[i]-rope.px[i])/h,vy=(rope.y[i]-rope.py[i])/h,vo=(rope.o[i]-rope.po[i])/h;
+        const ax=drag*free*(windX-vx)-settle*vx+pseudoX,ay=-g+drag*free*(windY-vy)-settle*vy+pseudoY,ao=drag*free*(windO-vo)-settle*vo+pseudoO;
+        rope.px[i]=rope.x[i];rope.py[i]=rope.y[i];rope.po[i]=rope.o[i];
+        rope.x[i]+=vx*h+ax*h*h;rope.y[i]+=vy*h+ay*h*h;rope.o[i]+=vo*h+ao*h*h;
+      }
+      // Longueurs conservées par projection symétrique (stable ; la projection « en chaîne » faisait battre l'ourlet).
+      for(let it=0;it<10;it++){
+        rope.x[0]=rope.y[0]=rope.o[0]=0;
+        for(let i=1;i<ROPE_N;i++){
+          const dx=rope.x[i]-rope.x[i-1],dy=rope.y[i]-rope.y[i-1],dz=rope.o[i]-rope.o[i-1],len=Math.hypot(dx,dy,dz)||1e-6,d=(len-ropeSeg)/len;
+          const wa=i===1?0:.5,wb=i===1?1:.5;
+          rope.x[i-1]+=dx*d*wa;rope.y[i-1]+=dy*d*wa;rope.o[i-1]+=dz*d*wa;
+          rope.x[i]-=dx*d*wb;rope.y[i]-=dy*d*wb;rope.o[i]-=dz*d*wb;
+        }
+        // Jamais vers l'intérieur du corps ; l'ourlet ne remonte pas au-dessus de ≈ 75° de la verticale.
+        for(let i=1;i<ROPE_N;i++){
+          if(rope.o[i]<0){rope.o[i]=0;if(rope.po[i]<0)rope.po[i]=0;}
+          if(rope.y[i]>-.012*i)rope.y[i]=-.012*i;
+        }
+      }
+      // Le tissu ne s'allonge pas sous son propre poids : aucun nœud plus bas que sa position de repos.
+      for(let i=1;i<ROPE_N;i++)if(rope.y[i]<-i*ropeSeg){rope.y[i]=-i*ropeSeg;if(rope.py[i]<rope.y[i])rope.py[i]=rope.y[i];}
+    }
+  }
+  function resetRope(){for(let i=0;i<ROPE_N;i++){rope.x[i]=rope.px[i]=0;rope.o[i]=rope.po[i]=0;rope.y[i]=rope.py[i]=-i*ropeSeg;}airForward=airLateral=airVertical=flutter=0;}
+  const ropeOut={x:0,y:0,o:0};
+  function ropeOffset(v){
+    const sNorm=(v-hingeV)/(1-hingeV);if(sNorm<=0){ropeOut.x=ropeOut.y=ropeOut.o=0;return ropeOut;}
+    const f=Math.min(ROPE_N-1-1e-6,sNorm*(ROPE_N-1)),i=Math.floor(f),w=f-i;
+    ropeOut.x=rope.x[i]+(rope.x[i+1]-rope.x[i])*w;
+    ropeOut.y=rope.y[i]+(rope.y[i+1]-rope.y[i])*w+sNorm*ropeLen;
+    ropeOut.o=rope.o[i]+(rope.o[i+1]-rope.o[i])*w;
+    return ropeOut;
+  }
   function trackInertia(dt){
     anchor.getWorldPosition(anchorWorld);
     model.root.matrixWorld.decompose(scratch,rootQuaternion,rootScale);
     const scale=Math.max(1e-4,rootScale.y);
     if(!hasAnchorHistory||dt<=1e-5||anchorWorld.distanceTo(anchorPrevious)>2.5*scale){
       // Premier rendu ou téléportation (réapparition, changement de scène) : aucune secousse.
-      anchorPrevious.copy(anchorWorld);anchorVelocity.set(0,0,0);hasAnchorHistory=true;velocityPrimed=false;return;
+      anchorPrevious.copy(anchorWorld);anchorVelocity.set(0,0,0);anchorVelLocal.set(0,0,0);hasAnchorHistory=true;velocityPrimed=false;return;
     }
     scratch.subVectors(anchorWorld,anchorPrevious).divideScalar(dt*scale);
     anchorPrevious.copy(anchorWorld);
     if(!velocityPrimed){anchorVelocity.copy(scratch);velocityPrimed=true;return;}
     anchorAccel.subVectors(scratch,anchorVelocity).divideScalar(dt);
     anchorVelocity.copy(scratch);
+    anchorVelLocal.copy(scratch).applyQuaternion(scratchQ.copy(rootQuaternion).invert());
     // Accélération dans le repère du personnage (avant = −z local), bornée et lissée.
     anchorAccel.applyQuaternion(rootQuaternion.invert()).clampLength(0,30);
     const k=1-Math.exp(-dt*9);
@@ -432,7 +492,7 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
     accelLateral+=(anchorAccel.x-accelLateral)*k;
     accelVertical+=(anchorAccel.y-accelVertical)*k;
   }
-  function update(time,motion='idle',wind=.6,{symmetric=false,velocity=0,lateral=0,turn=0}={}) {
+  function update(time,motion='idle',wind=.6,{symmetric=false,velocity=0,lateral=0,turn=0,vertical=0}={}) {
     const dt=previousTime==null?.016:Math.max(0,Math.min(.06,time-previousTime));
     previousTime=time;
     const targetActivity=
@@ -446,11 +506,11 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
     lateralSmooth+=(lateral-lateralSmooth)*inputBlend;
     turnSmooth+=(turn-turnSmooth)*inputBlend;
     model.root.updateMatrixWorld(true);
-    if(!symmetric)trackInertia(dt);
+    if(!symmetric){trackInertia(dt);if(dt>1e-6)stepRope(dt,velocity,lateral,vertical);}
     const strength=Math.max(0,Math.min(1,wind))*(.32+.68*activitySmooth);
     // Inertie : démarrer pousse l'ourlet vers l'arrière, freiner le projette vers l'avant (dans le sens de
     // `direction`, positif = vers l'extérieur du tissu). Chute : le tissu flotte un peu plus loin du corps.
-    const inertiaDepth=symmetric?0:T.MathUtils.clamp(accelForward*.0055*direction+Math.max(0,-accelVertical-2)*.0016,-.05,.16);
+    const inertiaDepth=symmetric?0:T.MathUtils.clamp(accelForward*.0018*direction+Math.max(0,-accelVertical-2)*.0006,-.02,.05);
     const inertiaSide=symmetric?0:T.MathUtils.clamp(-accelLateral*.0045,-.10,.10);
     const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps;
     for(let step=0;step<steps;step++){
@@ -462,7 +522,7 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
           (.011+.072*strength)*Math.sin(t*(1.0+activitySmooth)-v*3.0) +
           .010*Math.sin(t*.52-v*1.4)-Math.max(-.08,Math.min(.08,lateralSmooth*.012+turnSmooth*.035))+inertiaSide);
         const targetBillow=lag*(
-          .012+.065*strength+Math.max(-.008,Math.min(.09,velocitySmooth*.012)) +
+          .012+.045*strength +
           (.008+.045*strength)*Math.sin(t*(1.22+activitySmooth*.65)-v*3.6));
         // Ressort amorti avec transmission vers les rangées inférieures (bas plus souple, plus lent).
         const spring=17-6*v, damping=6.4-2.2*v, transfer=10;
@@ -557,6 +617,14 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
           point.y+=(.008*lag*Math.sin(time*1.05-v*2.9+edge*1.1)*(strength+.10)+fabricWind.y*.18)*release;
         }
         point.z+=direction*(billow[j]+Math.min(0,swing[j])+fold*.45+pleat+(symmetric?0:fabricWind.z*.24))*release;
+        if(!symmetric&&v>hingeV){
+          const r=ropeOffset(v),sNorm=(v-hingeV)/(1-hingeV);
+          // Claquement du tissu au vent de la course : ondes qui descendent vers l'ourlet, bords plus vifs.
+          const snap=flutter*sNorm*sNorm*(.05*Math.sin(time*8.4-v*11+u*2.6)+.022*Math.sin(time*13.1+u*9-v*5));
+          point.x+=r.x+flutter*sNorm*sNorm*.03*edge*Math.sin(time*9.3+v*7.5);
+          point.y+=r.y;
+          point.z+=direction*(r.o+Math.max(-r.o,snap));
+        }
         // Plis et vent ne creusent jamais le tissu sous la surface relevée du corps.
         if((point.z-baseZ)*direction<-.006)point.z=baseZ-direction*.006;
         // Sol d'abord : relever l'ourlet après les collisions le ferait rentrer dans un pied posé.
@@ -610,6 +678,7 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
   return {
     anchor,update,setBodyProfile,
     inertia(){return {forward:accelForward,lateral:accelLateral,vertical:accelVertical};},
+    flow(){const n=ROPE_N-1;return {x:rope.x[n],y:rope.y[n],o:rope.o[n],air:airForward,flutter};},
     dispose(){
       for(const strip of [leftEdge,rightEdge,lowerEdge])strip.geometry.dispose();
       for(const {g} of ribbons)g.dispose();ribbonMaterial.dispose();

@@ -6,11 +6,11 @@ import {installOutfitStages} from './hero-outfit-stages.js';
 // Shared Pink War Shadow Unit skin for the playable GHJU/LYLU soldiers.
 // The base Mixamo/RLH rig, weapon hands and combat logic remain unchanged.
 import {attachShadowConcept} from './personnage-shadow-concept.js?v=3.74.0';
-import {addCapeToOriginalSoldier,measureBodyProfile} from './personnage-cape-addon.js?v=cape-corps-1';
+import {addCapeToOriginalSoldier,measureBodyProfile} from './personnage-cape-addon.js?v=cape-flotte-1';
 import {attachHeroGear} from './hero-gear.js';
 import {shapeHeroFigure} from './hero-figure.js';
 import {applyHexSuit} from './hero-suit.js';
-import {attachHeroHelmet} from './hero-helmets.js';
+import {attachHeroHelmet} from './hero-helmets.js?v=queue-souple-1';
 import {attachUltimateCarbon,ULTIMATE_STAGE} from './hero-ultimate-carbon.js';
 import {attachCombatOutfits} from './hero-combat-outfits.js';
 import {suitStage} from './armor-progression.js';
@@ -93,8 +93,8 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
     const travelling=(locomotion.speed||0)>.1;
     const movement=flight.airborne?'jump':flight.crouched&&travelling?'crouchWalk':
       model.nativeMotion==='run'?'run':travelling?'walk':'idle';
-    cape.update(time,movement,.63,{velocity:locomotion.forward||0,lateral:locomotion.lateral||0,turn:locomotion.turn||0});
-    tabard.update(time,movement,.63,{velocity:locomotion.forward||0,lateral:locomotion.lateral||0,turn:locomotion.turn||0});
+    cape.update(time,movement,.63,{velocity:locomotion.forward||0,lateral:locomotion.lateral||0,turn:locomotion.turn||0,vertical:locomotion.verticalSpeed||0});
+    tabard.update(time,movement,.63,{velocity:locomotion.forward||0,lateral:locomotion.lateral||0,turn:locomotion.turn||0,vertical:locomotion.verticalSpeed||0});
   };
   const dispose=model.dispose.bind(model);
   model.dispose=()=>{

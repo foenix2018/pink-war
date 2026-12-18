@@ -199,7 +199,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
     },
     visor(open){if(!actions.Visiere_Ouverture)return false;const a=open?actions.Visiere_Ouverture:actions.Visiere_Fermeture,b=open?actions.Visiere_Fermeture:actions.Visiere_Ouverture;b.stop();a.reset().play();return true;},
     get ponytail(){return ponytail;},get ultimate(){return ultimateApplied===true;},get face(){return face;},get faceReady(){return facePending||Promise.resolve(false);},get carbonReady(){return carbonPending||Promise.resolve(false);},
-    update(dt){const step=Math.max(0,Math.min(.1,dt||0));mixer?.update(step);clock+=step;if(ponytail?.visible)ponytail.userData.sway(clock);},
+    update(dt){const step=Math.max(0,Math.min(.1,dt||0));mixer?.update(step);clock+=step;if(ponytail?.visible)ponytail.userData.settle(step);},
     // Showcases without an animation clock (outfit page, nano chambers): put LYLU's visor in its worn, closed pose.
     settle(){mixer?.update(5);},
     get openedLining(){return linings.length>0&&linings.every(l=>l.mesh.geometry===l.open);},
@@ -260,8 +260,93 @@ export function createPonytail(accent=new T.Color(0xff2a95)){
   for(const [r,tube,mat] of [[PONYTAIL.radius*.92,.0075,tieMetal],[PONYTAIL.radius*.98,.0026,tieGlow]]){
     const g=new T.TorusGeometry(r,tube,8,24);geoms.push(g);const ring=new T.Mesh(g,mat);ring.position.copy(t0);ring.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),tangent);pivot.add(ring);
   }
-  // Idle sway: a slow pendulum, damped toward the tip by the pivot at the tie.
-  group.userData.sway=time=>{pivot.rotation.x=.05*Math.sin(time*1.7);pivot.rotation.z=.04*Math.sin(time*1.15+.8);};
+  // Queue de cheval souple (décembre 2026) : chaîne de 8 nœuds simulée dans le monde (Verlet en sous-pas).
+  // Chaque nœud est rappelé vers sa forme de repos (forte près de l'attache, faible au bout) et freiné par l'air :
+  // la queue traîne derrière quand GHJU court, fouette dans les virages, rebondit aux sauts et aux arrêts.
+  // Elle ne rentre ni dans le casque (sphère) ni dans le haut du dos (plan entre les omoplates).
+  pivot.updateMatrix();
+  const K=8,restNodes=[],restDirs=[],restLen=[];
+  for(let i=0;i<K;i++)restNodes.push(curve.getPointAt(i/(K-1)));
+  for(let i=0;i<K-1;i++){restLen.push(restNodes[i+1].distanceTo(restNodes[i]));restDirs.push(restNodes[i+1].clone().sub(restNodes[i]).normalize());}
+  const totalLen=restLen.reduce((a,b)=>a+b,0);
+  const locks=pivot.children.filter(o=>o.isMesh&&o.geometry.attributes.position&&o.geometry!==undefined&&/mèche/.test(o.name));
+  const restPos=locks.map(m=>Float32Array.from(m.geometry.attributes.position.array));
+  // Paramètre le long de la queue pour chaque sommet : anneau i/N (les sommets sont écrits anneau par anneau).
+  const vertT=new Float32Array((N+1)*R);for(let i=0;i<=N;i++)for(let j=0;j<R;j++)vertT[i*R+j]=i/N;
+  for(const m of locks){m.frustumCulled=false;m.geometry.attributes.position.setUsage(T.DynamicDrawUsage);}
+  const rings=pivot.children.filter(o=>o.isMesh&&!locks.includes(o));
+  const ringRest=rings.map(r=>({p:r.position.clone(),q:r.quaternion.clone()}));
+  const world=Array.from({length:K},()=>new T.Vector3()),prev=Array.from({length:K},()=>new T.Vector3());
+  const targets=Array.from({length:K},()=>new T.Vector3()),targetPrev=Array.from({length:K},()=>new T.Vector3());
+  const local=Array.from({length:K},()=>new T.Vector3()),segQ=Array.from({length:K-1},()=>new T.Quaternion());
+  const M=new T.Matrix4(),Minv=new T.Matrix4(),fitM=new T.Matrix4(),fitInv=new T.Matrix4(),scl=new T.Vector3(),tmp=new T.Vector3(),tmp2=new T.Vector3(),dq=new T.Quaternion(),vq=new T.Quaternion();
+  const head={c:new T.Vector3(0,.13,0),r:.125},back={z:-.15,yTop:.06},crown=.27;
+  let primed=false,clockAcc=0;
+  const stiff=i=>{const t=i/(K-1);return 95*(1-t)**2+16;};
+  function settle(dt){
+    if(!group.parent)return;
+    group.parent.updateWorldMatrix(true,false);group.updateMatrixWorld(true);
+    M.copy(pivot.matrixWorld);Minv.copy(M).invert();fitM.copy(group.parent.matrixWorld);fitInv.copy(fitM).invert();
+    M.decompose(tmp,dq,scl);const s=Math.max(1e-4,(scl.x+scl.y+scl.z)/3);
+    for(let i=0;i<K;i++){targetPrev[i].copy(targets[i]);targets[i].copy(restNodes[i]).applyMatrix4(M);}
+    const jump=primed&&targets[0].distanceTo(targetPrev[0])>1.5;
+    if(!primed||jump||!(dt>0)){for(let i=0;i<K;i++){world[i].copy(targets[i]);prev[i].copy(targets[i]);targetPrev[i].copy(targets[i]);}primed=true;if(!(dt>0))return;}
+    const steps=Math.max(1,Math.ceil(Math.min(.1,dt)*120)),h=Math.min(.1,dt)/steps;
+    // Air : freine la vitesse absolue (traîne proportionnelle à la vitesse, ramenée à la taille de la queue).
+    const air=1.4*(.33/Math.max(.05,totalLen)),internal=3.2,g=.5*s;
+    for(let step=0;step<steps;step++){
+      const a=(step+1)/steps;
+      for(let i=1;i<K;i++){
+        const tgt=tmp.copy(targetPrev[i]).lerp(targets[i],a);
+        const tv=tmp2.copy(targets[i]).sub(targetPrev[i]).divideScalar(Math.min(.1,dt));
+        const vx=(world[i].x-prev[i].x)/h,vy=(world[i].y-prev[i].y)/h,vz=(world[i].z-prev[i].z)/h,k=stiff(i);
+        const ax=k*(tgt.x-world[i].x)-air*vx-internal*(vx-tv.x);
+        const ay=k*(tgt.y-world[i].y)-air*vy-internal*(vy-tv.y)-g*(i/(K-1));
+        const az=k*(tgt.z-world[i].z)-air*vz-internal*(vz-tv.z);
+        prev[i].copy(world[i]);world[i].x+=vx*h+ax*h*h;world[i].y+=vy*h+ay*h*h;world[i].z+=vz*h+az*h*h;
+      }
+      world[0].copy(targetPrev[0]).lerp(targets[0],a);prev[0].copy(world[0]);
+      for(let it=0;it<3;it++){
+        for(let i=1;i<K;i++){
+          const d=tmp.copy(world[i]).sub(world[i-1]),len=d.length()||1e-6,want=restLen[i-1]*s;
+          world[i].copy(world[i-1]).addScaledVector(d,want/len);
+        }
+        for(let i=1;i<K;i++){
+          // Casque et haut du dos, dans le repère du casque.
+          const q=tmp.copy(world[i]).applyMatrix4(fitInv),d=tmp2.copy(q).sub(head.c),len=d.length();
+          let moved=false;
+          if(len<head.r){q.copy(head.c).addScaledVector(d,head.r/Math.max(1e-6,len));moved=true;}
+          if(q.y<back.yTop&&q.z>back.z){q.z=back.z;moved=true;}
+          // Jamais au-dessus de la calotte : la queue fouette, elle ne passe pas par-dessus le casque.
+          if(i>1&&q.y>crown){q.y=crown;moved=true;}
+          if(moved)world[i].copy(q.applyMatrix4(fitM));
+        }
+      }
+    }
+    // Déformation : chaque sommet suit le segment de chaîne qui le porte (position + rotation, interpolées).
+    for(let i=0;i<K;i++)local[i].copy(world[i]).applyMatrix4(Minv);
+    for(let i=0;i<K-1;i++){tmp.copy(local[i+1]).sub(local[i]).normalize();segQ[i].setFromUnitVectors(restDirs[i],tmp);}
+    const place=(tParam,src,out,qOut)=>{
+      const f=Math.min(K-1-1e-6,Math.max(0,tParam*(K-1))),seg=Math.floor(f),w=f-seg;
+      vq.copy(segQ[seg]).slerp(segQ[Math.min(K-2,seg+1)],w);if(qOut)qOut.copy(vq);
+      tmp.copy(restNodes[seg]).lerp(restNodes[seg+1],w);
+      out.copy(src).sub(tmp).applyQuaternion(vq);
+      tmp.copy(local[seg]).lerp(local[seg+1],w);return out.add(tmp);
+    };
+    for(let m=0;m<locks.length;m++){
+      const attr=locks[m].geometry.attributes.position,arr=attr.array,rest=restPos[m];
+      for(let v=0;v<vertT.length;v++){
+        tmp2.set(rest[v*3],rest[v*3+1],rest[v*3+2]);place(vertT[v],tmp2,scl);
+        arr[v*3]=scl.x;arr[v*3+1]=scl.y;arr[v*3+2]=scl.z;
+      }
+      attr.needsUpdate=true;locks[m].geometry.computeVertexNormals();
+    }
+    for(let r=0;r<rings.length;r++){place(.05,ringRest[r].p,rings[r].position,dq);rings[r].quaternion.copy(dq).multiply(ringRest[r].q);}
+  }
+  group.userData.settle=settle;
+  group.userData.nodes=()=>world.map(v=>v.clone());
+  // Compatibilité : l'ancien balancement d'attente appelait sway(horloge) ; il fait avancer la simulation.
+  group.userData.sway=time=>{const dt=Math.max(0,Math.min(.1,time-clockAcc));clockAcc=time;settle(dt||1/60);};
   group.userData.dispose=()=>{for(const g of geoms)g.dispose();for(const m of owned)m.dispose();};
   group.userData.triangles=geoms.reduce((n,g)=>n+(g.index?g.index.count/3:0),0);
   return group;

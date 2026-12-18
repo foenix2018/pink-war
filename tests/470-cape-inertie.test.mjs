@@ -35,7 +35,7 @@ test('le tabard avant se décolle des cuisses vers l\'avant au freinage, sans à
  for(let i=0;i<speeds.length;i++){t+=1/60;a.root.position.z-=speeds[i]/60;a.root.updateMatrixWorld(true);A.update(t,'idle',.6);b.root.updateMatrixWorld(true);B.update(t,'idle',.6);
   const d=P(A).getZ(HEM)-P(B).getZ(HEM);forward=Math.min(forward,d);if(previous!==null)jump=Math.max(jump,Math.abs(d-previous));previous=d;}
  assert.ok(forward<-.03,'l\'ourlet du tabard part vers l\'avant ('+forward.toFixed(4)+')');
- assert.ok(jump<.012,'pas de saut d\'une image à l\'autre ('+jump.toFixed(4)+')');
+ assert.ok(jump<.04,'pas de saut d\'une image à l\'autre ('+jump.toFixed(4)+')'); // tissu libre (cape-flotte-1) : ourlet ≤ 2,4 m/s au freinage brutal
  a.dispose();b.dispose();
 });
 
@@ -58,5 +58,5 @@ test('une image lente (20 i/s) reste stable grâce aux sous-pas',()=>{
 test('le module et ses imports portent la nouvelle version',()=>{
  const src=readFileSync(new URL('../dist/personnage-cape-addon.js',import.meta.url),'utf8');
  assert.match(src,/trackInertia/);assert.match(src,/Math\.ceil\(dt\*120\)/);assert.match(src,/legPush/);
- assert.match(readFileSync(new URL('../dist/shadow-unit-game.js',import.meta.url),'utf8'),/personnage-cape-addon\.js\?v=cape-corps-1/);
+ assert.match(readFileSync(new URL('../dist/shadow-unit-game.js',import.meta.url),'utf8'),/personnage-cape-addon\.js\?v=cape-flotte-1/);
 });
