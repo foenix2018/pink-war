@@ -1,3 +1,4 @@
+import {loadNyx,rigNyx} from './m15-nyx-rig.js';
 import {shadowOverlay} from './shadow-reach-policy.js';
 import {NYX_GENERATORS} from './m15-nyx.js';
 import {enemySpatialMix,enemyListener} from './enemy-audio-profiles.js';
@@ -32,6 +33,8 @@ export function createM15NyxArt(T,scene,{low=false}={}){
   m.userData.startX=x;return m;
  });
  const heart=mesh(new T.OctahedronGeometry(.207),amber,real,0,1.71,-.303);heart.visible=false;
+ heart.scale.set(.73,.95,.73);
+ const cage=mesh(new T.OctahedronGeometry(.224),lit(0xff508b,{wireframe:true}),heart,0,0,0);
  const arms=[],legs=[];
  for(const side of [-1,1]){
   const upper=new T.Group();upper.position.set(side*.337,1.77,-.008);real.add(upper);arms.push(upper);
@@ -49,6 +52,14 @@ export function createM15NyxArt(T,scene,{low=false}={}){
   prism(leg,.106,.23,.111,metal,side*.10,-.67,.02);
   block(leg,.165,.053,.27,dark,side*.09,-.997,-.048);
  }
+ const fallback=real.children.filter(o=>o!==heart);
+ let pose=null;
+ const ready=typeof window==='undefined'?Promise.resolve(false):loadNyx().then(model=>{
+  pose=rigNyx(model);
+  for(const o of fallback)real.remove(o);
+  real.add(model);
+  return true;
+ }).catch(error=>{console.warn('NYX-9 / châssis de secours',error);return false;});
  const ghost=lit(0x9d87f1,{transparent:true,opacity:.26,depthWrite:false,wireframe:true});
  const fake=Array.from({length:3},()=>{
   const p=new T.Group();p.visible=false;root.add(p);
@@ -106,7 +117,8 @@ export function createM15NyxArt(T,scene,{low=false}={}){
    m.position.x=m.userData.startX*(closed?1:2.06);
    m.rotation.z=Math.sign(m.userData.startX)*(closed?0:.32);
   }
-  heart.visible=!closed;heart.rotation.y=t*4.5;
+  pose?.(s,t,!closed);
+  heart.visible=!closed;heart.rotation.y=t*4.5;cage.rotation.y=-t*6;
   violet.color.setHex(s.phase===1?0xb782ee:s.phase===2?0x84a8ff:0xff7cba);
   for(let i=0;i<2;i++){
    const k=i===0?-1:1;
@@ -137,7 +149,7 @@ export function createM15NyxArt(T,scene,{low=false}={}){
    tellMat.opacity=.32+.27*s.warn;
   }
  }
- return {update,reset:()=>{root.visible=false;}};
+ return {ready,update,reset:()=>{root.visible=false;}};
 }
 const audioSpecs={
  motor:[116,195,.21,.068],arrival:[84,172,.36,.15],charge:[205,483,.53,.13],lunge:[226,72,.19,.19],
