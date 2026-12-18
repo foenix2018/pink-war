@@ -6,7 +6,7 @@ import {installOutfitStages} from './hero-outfit-stages.js';
 // Shared Pink War Shadow Unit skin for the playable GHJU/LYLU soldiers.
 // The base Mixamo/RLH rig, weapon hands and combat logic remain unchanged.
 import {attachShadowConcept} from './personnage-shadow-concept.js?v=3.74.0';
-import {addCapeToOriginalSoldier} from './personnage-cape-addon.js?v=cape-inertie-1';
+import {addCapeToOriginalSoldier,measureBodyProfile} from './personnage-cape-addon.js?v=cape-corps-1';
 import {attachHeroGear} from './hero-gear.js';
 import {shapeHeroFigure} from './hero-figure.js';
 import {applyHexSuit} from './hero-suit.js';
@@ -57,7 +57,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   const ensureArm=n=>{if(arm||suitStage(n)<ULTIMATE_STAGE||!model.actor?.bone)return;
     arm=attachArmModule(model,profile,{...(armModuleLoad?{load:armModuleLoad}:{}),materials:ultimate.materials});syncArm();
     Promise.all([arm.ready,outfits.ready]).then(([ok])=>{if(ok){replaceForearm();syncArm();}});};
-  const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),loadHeroTexture,onReady:()=>{outfits.refreshUltimate();syncArm();}});
+  const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),loadHeroTexture,onReady:()=>{outfits.refreshUltimate();syncArm();refitCloth();}});
   outfits.setUltimateOverride(()=>ultimate.visible);
   // Tenues 1 à 5 : plaques propres à chaque tenue (Blender, d'après la planche), qui remplacent l'ancienne armure partagée.
   const syncJetpackFit=()=>model.jetpackFX?.setBackSurface?.(combat.visible?(.128+Math.max(0,combat.stage-3)*.003):.271);
@@ -65,9 +65,19 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   outfits.setCombatOverride(()=>combat.visible);
   // Tenue 6 : cape et tabard nets, découpés en lanières.
   // Planche des tenues (décembre 2026) : cape et tabard réservés à la tenue 6 ; les tenues 1 à 5 n'en ont pas.
-  const syncCloth=n=>{const on=suitStage(n)>=ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;};
+  // Le tissu suit la surface RÉELLE de la tenue 6 (plaques Ultimate, ceinture, écharpe, hanches), relevée en pose de
+  // liaison dès que ces pièces sont chargées : il ne passe jamais à l'intérieur du corps (décembre 2026).
+  let clothFitKey='';
+  const refitCloth=()=>{
+    if(!cape.anchor.visible)return;
+    const key=[ultimate.loaded,combat.visible,gear.anchors.length].join(':');if(key===clothFitKey)return;clothFitKey=key;
+    const exclude=[cape.anchor,tabard?.anchor,model.jetpackFX?.root,...gear.anchors.filter(g=>/harnais|étuis|module nano/.test(g.name))];
+    const profile=measureBodyProfile(model,{exclude});cape.setBodyProfile(profile);tabard?.setBodyProfile?.(profile);
+  };
+  const syncCloth=n=>{const on=suitStage(n)>=ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;if(on)refitCloth();};
   const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;const wasCombat=combat.visible;stageLevel(n);suit.setStage(suitStage(n));helmet.sync(n);ultimate.sync(n);combat.sync(n);syncJetpackFit();if(wasCombat!==combat.visible)outfits.refreshCombat();gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
   syncJetpackFit();suit.setStage(suitStage(model.equipmentLevel));gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);syncCloth(model.equipmentLevel);
+  gear.ready?.then?.(()=>{clothFitKey='';refitCloth();});
 
   // Drive the cape with the soldier's actual animation clock. This covers
   // 3rd-person campaign, arena, stand, outfit, lobby and AT HOME companion.

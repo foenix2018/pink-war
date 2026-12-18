@@ -58,5 +58,5 @@ test('une image lente (20 i/s) reste stable grâce aux sous-pas',()=>{
 test('le module et ses imports portent la nouvelle version',()=>{
  const src=readFileSync(new URL('../dist/personnage-cape-addon.js',import.meta.url),'utf8');
  assert.match(src,/trackInertia/);assert.match(src,/Math\.ceil\(dt\*120\)/);assert.match(src,/legPush/);
- assert.match(readFileSync(new URL('../dist/shadow-unit-game.js',import.meta.url),'utf8'),/personnage-cape-addon\.js\?v=cape-inertie-1/);
+ assert.match(readFileSync(new URL('../dist/shadow-unit-game.js',import.meta.url),'utf8'),/personnage-cape-addon\.js\?v=cape-corps-1/);
 });

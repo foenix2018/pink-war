@@ -2,6 +2,101 @@ import * as T from './vendor/three.webgpu.min.js';
 import {sampleFabricWind} from './fabric-motion.js';
 import {createFabricFinish} from './fabric-surface.js';
 
+// Relevé de la surface réelle du corps (tenue portée), en pose de liaison et dans le repère du gréement.
+// Grille de 1 cm : pour chaque case (x, y), z le plus en arrière (dos) et le plus en avant (face).
+// Seuls le buste, le bassin, les jambes et l'équipement fixé dessus comptent : les bras, la tête, le jetpack, le
+// harnais d'armes et les étuis sont traités à part (ils bougent ou passent par-dessus le tissu).
+const PROFILE_BONES=/^(Hips|Spine|Spine1|Spine2|Neck|LeftShoulder|RightShoulder|LeftUpLeg|RightUpLeg|LeftLeg|RightLeg)$/;
+// Membres : capsule ajustée sur les vraies pièces (plaques décentrées par rapport à l'os comprises).
+const LIMBS=Object.freeze({
+  LeftUpLeg:['LeftLeg','leg'],RightUpLeg:['RightLeg','leg'],LeftLeg:['LeftFoot','leg'],RightLeg:['RightFoot','leg'],
+  LeftFoot:['LeftToeBase','leg'],RightFoot:['RightToeBase','leg'],
+  LeftArm:['LeftForeArm','arm'],RightArm:['RightForeArm','arm'],LeftForeArm:['LeftHand','arm'],RightForeArm:['RightHand','arm'],
+  Head:['HeadTop_End','head']
+});
+function fitCapsule(points){
+  // Axe passant par les centres des deux moitiés, rayons (99,5e centile + 4 mm) côté départ / côté arrivée.
+  if(points.length<24)return null;
+  const head=points.head,tail=points.tail,axis=new T.Vector3().subVectors(tail,head),len2=Math.max(1e-6,axis.lengthSq());
+  const c0=new T.Vector3(),c1=new T.Vector3();let n0=0,n1=0;
+  for(const p of points){const t=new T.Vector3().subVectors(p,head).dot(axis)/len2;if(t<.5){c0.add(p);n0++;}else{c1.add(p);n1++;}}
+  if(!n0||!n1)return null;c0.divideScalar(n0);c1.divideScalar(n1);
+  const dir=new T.Vector3().subVectors(c1,c0);if(dir.lengthSq()<1e-8)dir.copy(axis);dir.normalize();
+  let lo=Infinity,hi=-Infinity;const proj=points.map(p=>{const t=new T.Vector3().subVectors(p,c0).dot(dir);lo=Math.min(lo,t);hi=Math.max(hi,t);return t;});
+  const A=c0.clone().addScaledVector(dir,lo),B=c0.clone().addScaledVector(dir,hi),span=Math.max(1e-4,hi-lo);
+  const d0=[],d1=[],q=new T.Vector3();
+  points.forEach((p,i)=>{const t=(proj[i]-lo)/span;q.copy(A).addScaledVector(dir,t*span);(t<.5?d0:d1).push(p.distanceTo(q));});
+  const pct=a=>{a.sort((x,y)=>x-y);return a.length?a[Math.min(a.length-1,Math.floor(a.length*.995))]:0;};
+  const r0=pct(d0)+.004,r1=pct(d1)+.004,shrink=Math.min(r0,r1)*.5;
+  // L'axe est raccourci d'un demi-rayon à chaque bout : les calottes sphériques couvrent les extrémités.
+  A.addScaledVector(dir,Math.min(shrink,span*.25));B.addScaledVector(dir,-Math.min(shrink,span*.25));
+  return {A:A.toArray(),B:B.toArray(),r0,r1};
+}
+export function measureBodyProfile(model,{exclude=[]}={}){
+  const step=.01,x0=-.55,y0=0,nx=111,ny=175;
+  const back=new Float32Array(nx*ny).fill(-Infinity),front=new Float32Array(nx*ny).fill(Infinity),capsules=[];
+  const bones=model.actor.bones,data=model.actor.data.bones;
+  const pose=bones.map(b=>[b.position.clone(),b.quaternion.clone()]);
+  const skip=new Set();for(const o of exclude)o?.traverse?.(c=>skip.add(c));
+  const v=new T.Vector3(),inverse=new T.Matrix4(),local=new T.Matrix4();
+  const shown=o=>{for(let q=o;q&&q!==model.root;q=q.parent)if(!q.visible)return false;return true;};
+  const boneName=b=>(b?.name||'').replace(/^mixamorig:?/,'');
+  const rigidBone=o=>{for(let q=o.parent;q;q=q.parent)if(q.isBone)return boneName(q);return '';};
+  let samples=0;const limbPoints=new Map();
+  // Points extrêmes de la surface (case de 2 cm), avec l'os qui les porte : reprojetés à chaque image.
+  const SURFACE_BONES=/^(Hips|Spine|Spine1|Spine2|Neck|LeftShoulder|RightShoulder|LeftUpLeg|RightUpLeg|LeftLeg|RightLeg|LeftFoot|RightFoot|LeftToeBase|RightToeBase)$/;
+  const extremes={back:new Map(),front:new Map()};
+  try{
+    for(let i=0;i<bones.length;i++){bones[i].position.fromArray(data[i].p);bones[i].quaternion.fromArray(data[i].q);}
+    model.root.updateMatrixWorld(true);inverse.copy(model.root.matrixWorld).invert();
+    model.root.traverse(o=>{
+      if(!o.isMesh||o.isInstancedMesh||skip.has(o)||!shown(o))return;
+      const g=o.geometry,position=g?.attributes.position;if(!position)return;
+      const skinned=o.isSkinnedMesh&&g.attributes.skinIndex,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
+      const rigid=skinned?'':rigidBone(o);
+      if(!skinned&&!PROFILE_BONES.test(rigid)&&!LIMBS[rigid]&&!/^(LeftFoot|RightFoot|LeftToeBase|RightToeBase)$/.test(rigid))return;
+      local.multiplyMatrices(inverse,o.matrixWorld);
+      for(let i=0;i<position.count;i++){
+        let owner=rigid;
+        if(skinned){
+          let best=-1,bone=0;for(let k=0;k<4;k++){const w=sw.getComponent(i,k);if(w>best){best=w;bone=si.getComponent(i,k);}}
+          owner=boneName(o.skeleton.bones[bone]);
+          if(!PROFILE_BONES.test(owner)&&!LIMBS[owner]&&!/^(LeftToeBase|RightToeBase)$/.test(owner))continue;
+          o.getVertexPosition(i,v);
+        }else v.fromBufferAttribute(position,i);
+        v.applyMatrix4(local);
+        if(LIMBS[owner]){let list=limbPoints.get(owner);if(!list)limbPoints.set(owner,list=[]);if(list.length<60000)list.push(v.clone());}
+        if(SURFACE_BONES.test(owner)){
+          const key=Math.round(v.x/.02)*1000+Math.round(v.y/.02),b=extremes.back.get(key),f=extremes.front.get(key);
+          if(!b||v.z>b[2])extremes.back.set(key,[v.x,v.y,v.z,owner]);
+          if(!f||v.z<f[2])extremes.front.set(key,[v.x,v.y,v.z,owner]);
+        }
+        if(!PROFILE_BONES.test(owner))continue;
+        const ix=Math.round((v.x-x0)/step),iy=Math.round((v.y-y0)/step);
+        if(ix<0||iy<0||ix>=nx||iy>=ny)continue;
+        const n=iy*nx+ix;if(v.z>back[n])back[n]=v.z;if(v.z<front[n])front[n]=v.z;samples++;
+      }
+    });
+    // Capsules des membres, dans le repère de liaison (le jeu les reporte ensuite sur l'os animé).
+    for(const [name,points] of limbPoints){
+      const bone=bones.find(b=>boneName(b)===name),child=bones.find(b=>boneName(b)===LIMBS[name][0]);if(!bone)continue;
+      points.head=new T.Vector3().setFromMatrixPosition(bone.matrixWorld).applyMatrix4(inverse);
+      points.tail=child?new T.Vector3().setFromMatrixPosition(child.matrixWorld).applyMatrix4(inverse):points.head.clone().add(new T.Vector3(0,.2,0));
+      const fit=fitCapsule(points);if(fit)capsules.push({bone:name,kind:LIMBS[name][1],...fit});
+    }
+  }finally{
+    for(let i=0;i<bones.length;i++){bones[i].position.copy(pose[i][0]);bones[i].quaternion.copy(pose[i][1]);}
+    model.root.updateMatrixWorld(true);
+  }
+  // Jambes et pieds pivotent (talon levé, semelle retournée) : leurs deux faces servent aux deux tissus.
+  const LIMB_SURFACE=/UpLeg|Leg|Foot|ToeBase/;
+  for(const [from,to] of [[extremes.front,extremes.back],[extremes.back,extremes.front]])
+    for(const [key,e] of from)if(LIMB_SURFACE.test(e[3]))to.set('x'+key,e);
+  const pack=map=>{const list=[...map.values()],points=new Float32Array(list.length*3),owners=list.map(e=>e[3]);
+    list.forEach((e,i)=>{points[i*3]=e[0];points[i*3+1]=e[1];points[i*3+2]=e[2];});return {points,owners};};
+  return {x0,y0,step,nx,ny,back,front,samples,capsules,surface:{back:pack(extremes.back),front:pack(extremes.front)}};
+}
+
 /**
  * Cape et tabard tissés, attachés au squelette natif de Pink War.
  * Coordonnées exprimées dans le repère d'origine du soldat (~2 m avant échelle).
@@ -96,8 +191,80 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
     }
     const t=a===b?0:T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1);
     const width=T.MathUtils.lerp(a[1],b[1],t),depth=T.MathUtils.lerp(a[2],b[2],t);
-    return direction*(depth*Math.sqrt(Math.max(.12,1-(x/width)**2))+.004);
+    let d=depth*Math.sqrt(Math.max(.12,1-(x/width)**2))+.004;
+    if(curtain){
+      // Tenue réelle : le tissu tombe en rideau depuis le point le plus saillant situé au-dessus (omoplates,
+      // plaques, ceinture, fessiers), à 8 mm de la surface ; il ne revient jamais à l'intérieur du corps.
+      const ix=Math.round((x-curtain.x0)/curtain.step),iy=Math.round((Math.min(y,topHeight)-curtain.y0)/curtain.step);
+      if(ix>=0&&ix<curtain.nx&&iy>=0&&iy<curtain.ny){const c=curtain.depth[iy*curtain.nx+ix];if(c>-1)d=Math.max(d,c+.008);}
+    }
+    return direction*d;
   }
+  let curtain=null;
+  function setBodyProfile(profile){
+    if(!profile){curtain=null;return;}
+    const {nx,ny,x0,y0,step}=profile,source=direction>0?profile.back:profile.front;
+    const raw=new Float32Array(nx*ny).fill(-Infinity),depth=new Float32Array(nx*ny).fill(-Infinity);
+    const top=Math.min(ny-1,Math.round((topHeight-y0)/step));
+    for(let ix=0;ix<nx;ix++){
+      // Profondeur extérieure (vers le dehors du tissu), cumulée du haut du tissu vers le bas.
+      let run=-Infinity;
+      for(let iy=top;iy>=0;iy--){const n=iy*nx+ix,z=source[n];if(Number.isFinite(z))run=Math.max(run,direction*z);raw[n]=run;}
+    }
+    // Élargi de 3 cm de chaque côté : une plaque voisine ne passe pas entre deux colonnes du tissu.
+    for(let iy=0;iy<ny;iy++)for(let ix=0;ix<nx;ix++){let m=-Infinity;for(let k=-3;k<=3;k++){const j=ix+k;if(j>=0&&j<nx)m=Math.max(m,raw[iy*nx+j]);}depth[iy*nx+ix]=m;}
+    curtain={nx,ny,x0,y0,step,depth};
+    // Capsules ajustées sur les pièces réelles de la tenue, portées par leur os.
+    fitted=[];
+    for(const c of profile.capsules||[]){
+      const bone=model.actor.bones.find(b=>b.name.replace(/^mixamorig:?/,'')===c.bone),index=model.actor.bones.indexOf(bone);if(index<0)continue;
+      fitted.push({...c,boneObject:bone,inverse:new T.Matrix4().fromArray(model.actor.data.bones[index].inverse),
+        A:new T.Vector3().fromArray(c.A),B:new T.Vector3().fromArray(c.B),skin:new T.Matrix4(),start:new T.Vector3(),end:new T.Vector3()});
+    }
+    fittedLegs=fitted.filter(c=>c.kind==='leg');fittedArms=fitted.filter(c=>c.kind!=='leg');
+    // Surface vivante : points extrêmes du côté du tissu, regroupés par os.
+    const side=profile.surface?.[direction>0?'back':'front'];live=null;
+    if(side?.points?.length){
+      const byBone=new Map();
+      side.owners.forEach((name,i)=>{let g=byBone.get(name);if(!g)byBone.set(name,g=[]);g.push(i);});
+      const groups=[];
+      for(const [name,idx] of byBone){
+        const bone=model.actor.bones.find(b=>b.name.replace(/^mixamorig:?/,'')===name),index=model.actor.bones.indexOf(bone);if(index<0)continue;
+        const pts=new Float32Array(idx.length*3);idx.forEach((k,j)=>pts.set(side.points.subarray(k*3,k*3+3),j*3));
+        groups.push({bone,inverse:new T.Matrix4().fromArray(model.actor.data.bones[index].inverse),pts,skin:new T.Matrix4()});
+      }
+      live={groups,grid:new Float32Array(LIVE_NX*LIVE_NY),wide:new Float32Array(LIVE_NX*LIVE_NY)};
+    }
+  }
+  // Grille de la surface vivante (repère du personnage) : 2 cm, x de −0,6 à 0,6 m, y de −0,2 à 1,9 m.
+  const LIVE_STEP=.02,LIVE_X0=-.6,LIVE_Y0=-.2,LIVE_NX=61,LIVE_NY=106;
+  let live=null;const liveVector=new T.Vector3();
+  function rebuildLiveSurface(){
+    const {grid,wide,groups}=live;grid.fill(-Infinity);
+    for(const g of groups){
+      g.skin.multiplyMatrices(inverseRoot,g.bone.matrixWorld).multiply(g.inverse);const e=g.skin.elements,p=g.pts;
+      for(let i=0;i<p.length;i+=3){
+        const x=p[i],y=p[i+1],z=p[i+2];
+        const wx=e[0]*x+e[4]*y+e[8]*z+e[12],wy=e[1]*x+e[5]*y+e[9]*z+e[13],wz=e[2]*x+e[6]*y+e[10]*z+e[14];
+        const ix=Math.round((wx-LIVE_X0)/LIVE_STEP),iy=Math.round((wy-LIVE_Y0)/LIVE_STEP);
+        if(ix<0||iy<0||ix>=LIVE_NX||iy>=LIVE_NY)continue;
+        const n=iy*LIVE_NX+ix,d=direction*wz;if(d>grid[n])grid[n]=d;
+      }
+    }
+    // Élargie d'une case : aucun trou entre deux points relevés.
+    for(let iy=0;iy<LIVE_NY;iy++)for(let ix=0;ix<LIVE_NX;ix++){
+      let m=-Infinity;
+      for(let dy=-1;dy<=1;dy++){const y=iy+dy;if(y<0||y>=LIVE_NY)continue;for(let dx=-1;dx<=1;dx++){const x=ix+dx;if(x<0||x>=LIVE_NX)continue;const v=grid[y*LIVE_NX+x];if(v>m)m=v;}}
+      wide[iy*LIVE_NX+ix]=m;
+    }
+  }
+  function aboveLiveSurface(p){
+    const ix=Math.round((p.x-LIVE_X0)/LIVE_STEP),iy=Math.round((p.y-LIVE_Y0)/LIVE_STEP);
+    if(ix<0||iy<0||ix>=LIVE_NX||iy>=LIVE_NY)return;
+    const d=live.wide[iy*LIVE_NX+ix];if(d===-Infinity)return;
+    if(direction*p.z<d+.006)p.z=direction*(d+.006);
+  }
+  let fitted=[],fittedLegs=[],fittedArms=[];
   // The top seam is buried under the lower/front and scapular/back plates.
   const anchor=new T.Group();
   anchor.name=front?'Tabard / fixation sous le sternum':'Cape / fixation sous les plaques dorsales';
@@ -113,27 +280,115 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
   const hip=model.actor.bone('Hips'),hipIndex=model.actor.bones.indexOf(hip);
   const hipBindInverse=new T.Matrix4().fromArray(model.actor.data.bones[hipIndex].inverse);
   const inverseRoot=new T.Matrix4(),bodySkin=new T.Matrix4(),hipSkin=new T.Matrix4(),toAnchor=new T.Matrix4();
+  // Le buste plie sur quatre os (bassin, bas, milieu et haut du dos) : le tissu les suit comme la peau du corps,
+  // interpolé entre les hauteurs de liaison de ces os, au lieu d'un seul mélange poitrine / bassin.
+  const torso=['Hips','Spine','Spine1','Spine2'].map(name=>{
+    const bone=name==='Spine2'?model.body:model.actor.bone(name),index=model.actor.bones.indexOf(bone);
+    if(!bone||index<0)return null;
+    const inverse=new T.Matrix4().fromArray(model.actor.data.bones[index].inverse);
+    const height=new T.Vector3().applyMatrix4(inverse.clone().invert()).y;
+    return {bone,inverse,height,skin:new T.Matrix4()};
+  });
+  const spineChain=torso.every(Boolean)&&torso.every((t,i)=>i===0||t.height>torso[i-1].height)?torso:null;
+  const torsoPoint=new T.Vector3();
+  function skinTorso(p,y){
+    const c=spineChain;
+    if(y<=c[0].height){p.applyMatrix4(c[0].skin);return;}
+    for(let i=1;i<c.length;i++){
+      if(y<=c[i].height||i===c.length-1){
+        const w=T.MathUtils.clamp((y-c[i-1].height)/(c[i].height-c[i-1].height),0,1);
+        torsoPoint.copy(p).applyMatrix4(c[i-1].skin);p.applyMatrix4(c[i].skin).lerp(torsoPoint,1-w);return;
+      }
+    }
+  }
   const point=new T.Vector3(),upperPoint=new T.Vector3(),lowerPoint=new T.Vector3();
   // Four inexpensive capsules keep the free fabric outside the moving legs.
   // No raycasts, triangle traversal or per-vertex allocations in the XR loop.
+  // Rayons relevés sur la tenue 6 (plaques comprises, 99e centile autour de l'os), du haut vers le bas du segment.
   const capsules=[];
-  for(const side of ['Left','Right'])for(const [a,b,r] of [
-    ['UpLeg','Leg',front?.172:.132],['Leg','Foot',front?.133:.096]
+  for(const side of ['Left','Right'])for(const [a,b,r0,r1] of [
+    ['UpLeg','Leg',.172,.152],['Leg','Foot',.145,.126],['Foot','ToeBase',.128,.11]
   ]){
-    capsules.push({a:model.actor.bone(side+a),b:model.actor.bone(side+b),r,
-      start:new T.Vector3(),end:new T.Vector3()});
+    const A=model.actor.bone(side+a),B=model.actor.bone(side+b);if(!A||!B)continue;
+    capsules.push({a:A,b:B,r0,r1,start:new T.Vector3(),end:new T.Vector3()});
   }
-  function avoidLegs(p){
-    for(const {start:a,end:b,r} of capsules){
+  // Marge (positive = à l'intérieur) du point (x, y, z) dans la capsule effilée c.
+  function capsuleDepth(c,x,y,z,tMin=0){
+    const sx=c.end.x-c.start.x,sy=c.end.y-c.start.y,sz=c.end.z-c.start.z,den=sx*sx+sy*sy+sz*sz;
+    const t=den<1e-10?0:Math.min(1,Math.max(tMin,((x-c.start.x)*sx+(y-c.start.y)*sy+(z-c.start.z)*sz)/den));
+    const dx=x-(c.start.x+sx*t),dy=y-(c.start.y+sy*t),dz=z-(c.start.z+sz*t);
+    return c.r0+(c.r1-c.r0)*t-Math.sqrt(dx*dx+dy*dy+dz*dz);
+  }
+  // Sortie de la capsule le long de la ligne de poussée (axe z), dans le sens donné : vrai point de sortie même
+  // quand le membre est presque parallèle à la poussée (avant-bras tendu, genou levé).
+  function exitAlongZ(c,x,y,z,sign,tMin=0){
+    let inside=z,outside=z,step=.01;
+    for(let k=0;k<80;k++){outside+=sign*step;if(capsuleDepth(c,x,y,outside,tMin)<=0)break;inside=outside;step=Math.min(.03,step*1.25);}
+    for(let k=0;k<6;k++){const mid=(inside+outside)*.5;if(capsuleDepth(c,x,y,mid,tMin)>0)inside=mid;else outside=mid;}
+    return outside+sign*.005;
+  }
+  function pushOut(p,c,tMin){
+    if(capsuleDepth(c,p.x,p.y,p.z,tMin)<=0)return;
+    p.z=exitAlongZ(c,p.x,p.y,p.z,direction,tMin);
+  }
+  function avoidLegs(p,tMin=0){
+    if(fittedLegs.length){for(const c of fittedLegs)pushOut(p,c,c.bone.endsWith('UpLeg')?tMin:0);return;}
+    for(const {start:a,end:b,r0,r1} of capsules){
       const dx=b.x-a.x,dy=b.y-a.y,den=dx*dx+dy*dy;
-      const t=den<1e-10?0:T.MathUtils.clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/den,0,1);
-      const x=a.x+dx*t,y=a.y+dy*t,z=T.MathUtils.lerp(a.z,b.z,t);
+      const t=den<1e-10?0:T.MathUtils.clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/den,tMin,1);
+      const x=a.x+dx*t,y=a.y+dy*t,z=T.MathUtils.lerp(a.z,b.z,t),r=r0+(r1-r0)*t;
       const d2=(p.x-x)**2+(p.y-y)**2;
       if(d2<r*r){
         const boundary=z+direction*(Math.sqrt(r*r-d2)+.005);
         p.z=direction>0?Math.max(p.z,boundary):Math.min(p.z,boundary);
       }
     }
+  }
+
+  // Bras (plaques Ultimate comprises) : capsules 3D. Le tissu reste du côté où il se trouvait à l'image
+  // précédente (dans le dos d'un bras qui recule, derrière un avant-bras qui vise), sans jamais traverser le corps.
+  const arms=[];
+  for(const side of ['Left','Right']){
+    const arm=model.actor.bone(side+'Arm'),fore=model.actor.bone(side+'ForeArm'),hand=model.actor.bone(side+'Hand');
+    if(!arm||!fore||!hand)continue;
+    arms.push({a:arm,b:fore,r0:.172,r1:.118,start:new T.Vector3(),end:new T.Vector3()});
+    arms.push({a:fore,b:hand,r0:side==='Left'?.148:.126,r1:side==='Left'?.13:.112,start:new T.Vector3(),end:new T.Vector3()});
+    arms.push({a:hand,b:hand,hand:fore,r0:.085,r1:.075,start:new T.Vector3(),end:new T.Vector3()});
+  }
+  // Casque : sphère autour de la tête (le haut du tissu ne passe pas dans le casque quand la tête bascule).
+  const headBone=model.actor.bone('Head');
+  if(headBone)arms.push({a:headBone,b:headBone,head:true,r0:.15,r1:.15,start:new T.Vector3(),end:new T.Vector3()});
+  const lastZ=new Float64Array(vertices);let hasLast=false;
+  const closest=new T.Vector3(),segment=new T.Vector3();
+  function avoidArms(p,k,baseZ){
+    for(const c of fittedArms.length?[...fittedArms,...arms.filter(a=>a.hand)]:arms){
+      if(capsuleDepth(c,p.x,p.y,p.z)<=0)continue;
+      // Côté du membre où se trouvait le tissu à l'image précédente (centre de la capsule à cette hauteur).
+      segment.subVectors(c.end,c.start);const den=segment.lengthSq();
+      const t=den<1e-10?0:T.MathUtils.clamp(((p.x-c.start.x)*segment.x+(p.y-c.start.y)*segment.y+(p.z-c.start.z)*segment.z)/den,0,1);
+      closest.copy(c.start).addScaledVector(segment,t);
+      const side=(hasLast?lastZ[k]:p.z)-closest.z;
+      const inner=c.kind!=='head'&&!c.head&&side*direction<0?exitAlongZ(c,p.x,p.y,p.z,-direction):null;
+      p.z=inner!==null&&(inner-baseZ)*direction>=-.006?inner:exitAlongZ(c,p.x,p.y,p.z,direction);
+    }
+  }
+  // Jetpack NPS-03 : le tissu passe dessous, jamais à travers (boîte du module, repère de sa fixation).
+  const jetLocal=new T.Matrix4(),jetInverse=new T.Matrix4(),jetPoint=new T.Vector3();let jetActive=false,jetBox=null,jetSource=null;
+  // Boîte réelle du module (toutes ses pièces visibles, hors flammes et fumée), dans le repère de sa fixation.
+  function measureJetpack(mount){
+    const box=new T.Box3(),local=new T.Matrix4(),inverse=new T.Matrix4().copy(mount.matrixWorld).invert(),b=new T.Box3();
+    mount.traverse(o=>{
+      if(!o.isMesh||o.isInstancedMesh||/flame|impulsion|smoke|Jetpack \//i.test(o.name))return;
+      let shown=true;for(let q=o;q&&q!==mount;q=q.parent)if(!q.visible){shown=false;break;}if(!shown)return;
+      o.geometry.computeBoundingBox?.();if(!o.geometry.boundingBox)return;
+      b.copy(o.geometry.boundingBox).applyMatrix4(local.multiplyMatrices(inverse,o.matrixWorld));box.union(b);
+    });
+    return box.isEmpty()?null:box.expandByScalar(.012);
+  }
+  function underJetpack(p){
+    jetPoint.copy(p).applyMatrix4(jetInverse);const b=jetBox;
+    if(jetPoint.x<b.min.x||jetPoint.x>b.max.x||jetPoint.y<b.min.y||jetPoint.y>b.max.y||jetPoint.z<b.min.z||jetPoint.z>b.max.z)return;
+    jetPoint.z=b.min.z;p.copy(jetPoint.applyMatrix4(jetLocal));
   }
 
   // Animations continues amorties (mouvement d'ensemble + vague se propageant
@@ -232,11 +487,32 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
     inverseRoot.copy(model.root.matrixWorld).invert();
     bodySkin.multiplyMatrices(inverseRoot,model.body.matrixWorld).multiply(bindInverse);
     hipSkin.multiplyMatrices(inverseRoot,hip.matrixWorld).multiply(hipBindInverse);
+    if(spineChain)for(const t of spineChain)t.skin.multiplyMatrices(inverseRoot,t.bone.matrixWorld).multiply(t.inverse);
     toAnchor.copy(anchor.matrixWorld).invert().multiply(model.root.matrixWorld);
     for(const c of capsules){
       c.start.setFromMatrixPosition(c.a.matrixWorld).applyMatrix4(inverseRoot);
       c.end.setFromMatrixPosition(c.b.matrixWorld).applyMatrix4(inverseRoot);
     }
+    for(const c of fitted){
+      c.skin.multiplyMatrices(inverseRoot,c.boneObject.matrixWorld).multiply(c.inverse);
+      c.start.copy(c.A).applyMatrix4(c.skin);c.end.copy(c.B).applyMatrix4(c.skin);
+    }
+    const useLive=live&&!symmetric&&anchor.visible;
+    if(useLive)rebuildLiveSurface();
+    for(const c of arms){
+      c.start.setFromMatrixPosition(c.a.matrixWorld).applyMatrix4(inverseRoot);
+      if(c.head){c.start.y+=.06;c.end.copy(c.start);}
+      else if(c.hand){c.end.setFromMatrixPosition(c.hand.matrixWorld).applyMatrix4(inverseRoot);c.end.sub(c.start).multiplyScalar(-.45).add(c.start);}
+      else c.end.setFromMatrixPosition(c.b.matrixWorld).applyMatrix4(inverseRoot);
+    }
+    const jet=!front&&!symmetric?model.jetpackFX?.root:null;
+    jetActive=false;
+    if(jet){let shown=true;for(let q=jet;q&&q!==model.root;q=q.parent)if(!q.visible){shown=false;break;}
+      if(shown){
+        const signature=jet.children.length+':'+(jet.children[0]?.children.length||0);
+        if(!jetBox||jetSource!==signature){jetBox=measureJetpack(jet);jetSource=signature;}
+        if(jetBox){jetLocal.multiplyMatrices(inverseRoot,jet.matrixWorld);jetInverse.copy(jetLocal).invert();jetActive=true;}
+      }}
     if(symmetric)for(let i=0;i<2;i++)for(const end of ['start','end']){
       const a=capsules[i][end],b=capsules[i+2][end];
       const x=(Math.abs(a.x)+Math.abs(b.x))*.5,y=(a.y+b.y)*.5,z=(a.z+b.z)*.5;
@@ -258,36 +534,50 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
         const pleat=Math.cos(u*Math.PI*8)*(.008+.008*v)*lag;
         sampleFabricWind(u,v,time,strength,fabricWind);
         const x=edge*width*.5;
-        const z=surface(Math.max(.95,y),x);
+        const z=surface(curtain?y:Math.max(.95,y),x);
         point.set(x,y,z);
         if(y>=1.06){
           // Share the bend between chest and pelvis. A crouch must not make
           // the whole metre of cape rotate as a rigid extension of the chest.
-          const chestWeight=T.MathUtils.smoothstep(y,1.06,front?1.32:1.39);
-          upperPoint.copy(point).applyMatrix4(bodySkin);
-          lowerPoint.copy(point).applyMatrix4(hipSkin);
-          point.copy(lowerPoint).lerp(upperPoint,chestWeight);
+          if(spineChain&&curtain)skinTorso(point,y);
+          else{
+            const chestWeight=T.MathUtils.smoothstep(y,1.06,front?1.32:1.39);
+            upperPoint.copy(point).applyMatrix4(bodySkin);
+            lowerPoint.copy(point).applyMatrix4(hipSkin);
+            point.copy(lowerPoint).lerp(upperPoint,chestWeight);
+          }
         }else{
           point.set(x,1.06,surface(1.06,x)).applyMatrix4(hipSkin);
           point.y+=y-1.06;
           point.z+=z-surface(1.06,x);
         }
+        const baseZ=point.z;
         if(!symmetric){
           point.x+=(sway[j]+fold+fabricWind.x*.18)*release;
           point.y+=(.008*lag*Math.sin(time*1.05-v*2.9+edge*1.1)*(strength+.10)+fabricWind.y*.18)*release;
         }
         point.z+=direction*(billow[j]+Math.min(0,swing[j])+fold*.45+pleat+(symmetric?0:fabricWind.z*.24))*release;
-        if(y<1.06){
+        // Plis et vent ne creusent jamais le tissu sous la surface relevée du corps.
+        if((point.z-baseZ)*direction<-.006)point.z=baseZ-direction*.006;
+        // Sol d'abord : relever l'ourlet après les collisions le ferait rentrer dans un pied posé.
+        point.y=Math.max(.055,point.y);
+        if(j>0){
           // Jambe : poussée immédiate (pas de pénétration), relâchement amorti (pas de claquement).
-          const before=point.z;avoidLegs(point);
+          // Au-dessus du bassin, seule la moitié basse de la cuisse compte (genou levé, saut).
+          const before=point.z;avoidLegs(point,y<1.06?0:.45);
           const needed=Math.max(0,(point.z-before)*direction),pushed=Math.max(needed,legPush[n/3]*pushRelease);
           legPush[n/3]=pushed;point.z=before+direction*pushed;
-        }else legPush[n/3]=0;
+        }
         if(swing[j]>0)point.z+=direction*swing[j]*release;
-        point.y=Math.max(.055,point.y);
+        // La couture du haut (rangée 0) reste glissée sous les plaques : c'est l'attache.
+        if(useLive&&j>0)aboveLiveSurface(point);
+        if(!symmetric&&j>0)avoidArms(point,n/3,baseZ);
+        if(jetActive&&j>0)underJetpack(point);
+        lastZ[n/3]=point.z;
         point.applyMatrix4(toAnchor).toArray(positions,n);
       }
     }
+    hasLast=!symmetric;
     geometry.attributes.position.needsUpdate=true;
     geometry.computeVertexNormals();
     // Les liserés 3D suivent précisément la géométrie déformée.
@@ -318,7 +608,7 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
   update(0,'idle',.60);
 
   return {
-    anchor,update,
+    anchor,update,setBodyProfile,
     inertia(){return {forward:accelForward,lateral:accelLateral,vertical:accelVertical};},
     dispose(){
       for(const strip of [leftEdge,rightEdge,lowerEdge])strip.geometry.dispose();
