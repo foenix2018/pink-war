@@ -1,4 +1,4 @@
-import {createHumanActor, loadHumanBody, loadHumanClips} from './human-actor.js';
+import {createHumanActor, loadHumanBody, loadHumanClips} from './human-actor.js?v=lite-1';
 
 // Vesper : passants réalistes (corps Rocketbox, marche Mixamo) à la place des anciens mannequins articulés par sinusoïdes.
 // Les trajets, les vitesses et les mises en scène restent ceux du prologue ; seule l'enveloppe change : chaque passant est un

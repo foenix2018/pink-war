@@ -36,9 +36,20 @@ const loadGLB = url => (loaderPromise ||= import('./vendor/s19-gltf-loader.js').
 const bodyCache = new Map(), fitted = new Map();
 let clipsPromise = null;
 export const humanAssetUrl = name => new URL('./assets/humans/' + name, import.meta.url).href;
+// Téléphones et tablettes : textures de corps réduites de moitié (tools/lite-humans.py). Une douzaine de corps
+// pleine définition = ≈ 230 Mo de textures GPU, de quoi faire planter Safari iPhone au chapitre 13.
+// ?humanlite=1 force la version légère, ?humanlite=0 la version complète.
+export function humanLite(env = globalThis) {
+ const q = (() => { try { return new URLSearchParams(env.location?.search || '').get('humanlite'); } catch { return null; } })();
+ if (q === '1') return true;
+ if (q === '0') return false;
+ const nav = env.navigator || {}, ua = nav.userAgent || '';
+ return /iPhone|iPad|iPod|Android/i.test(ua) || (nav.platform === 'MacIntel' && (nav.maxTouchPoints || 0) > 1);
+}
+export const humanBodyUrl = (id, lite = humanLite()) => humanAssetUrl((lite ? 'lite/' : '') + id + '.glb');
 export function loadHumanBody(id) {
  if (!HUMAN_BODIES[id]) throw new Error('Corps inconnu : ' + id);
- if (!bodyCache.has(id)) bodyCache.set(id, loadGLB(humanAssetUrl(id + '.glb')));
+ if (!bodyCache.has(id)) bodyCache.set(id, loadGLB(humanBodyUrl(id)));
  return bodyCache.get(id);
 }
 export function loadHumanClips() {

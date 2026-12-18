@@ -1,5 +1,5 @@
 import {createM13CivicStreet} from './m13-civic-street.js';
-import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js';
+import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js?v=lite-1';
 import {m13WalkwayCanopies,attachM13WalkwayCanopy} from './m13-walkway-canopies.js';
 import {buildCivicShop} from './m13-civic-shops.js';
 import {RESIDENCES,buildResidentialDistrict} from './m13-residential-profiles.js';

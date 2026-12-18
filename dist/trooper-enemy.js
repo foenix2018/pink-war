@@ -1,5 +1,5 @@
 import * as T from './vendor/three.webgpu.min.js';
-import {createHumanActor, loadHumanBody, loadHumanClips, HUMAN_ORDRE} from './human-actor.js';
+import {createHumanActor, loadHumanBody, loadHumanClips, HUMAN_ORDRE} from './human-actor.js?v=lite-1';
 import {makeJanusEquipment} from './m08-guard-equipment.js';
 
 // Soldat ORDRE humain de l'arène : corps Rocketbox gris foncé, mouvements Mixamo, fusil ajusté aux mains.

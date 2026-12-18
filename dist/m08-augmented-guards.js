@@ -11,7 +11,7 @@ import {makeJanusEquipment} from './m08-guard-equipment.js?v=5';
 import {createGlove,GRIP} from './hands.js';
 import {solveChain} from './hero-posing.js';
 import {gunzipSync} from './vendor/fflate.module.js';
-import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_ORDRE} from './human-actor.js';
+import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_ORDRE} from './human-actor.js?v=lite-1';
 
 export const GUARD_RIG_URL=new URL('./assets/m08/models/janus_augmented_guards.glb.gz?v=boots-9',import.meta.url);
 export function janusGuardPosts(towers){

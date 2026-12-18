@@ -61,7 +61,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m13-layout.js';
-import {createM13Art} from './m13-art.js?v=cretes-1';
+import {createM13Art} from './m13-art.js?v=cretes-1-mobile-1';
 import {createM13Mission} from './m13-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js?v=nox-radio-1';
 

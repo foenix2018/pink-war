@@ -1,4 +1,4 @@
-import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js';
+import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js?v=lite-1';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {RALLY_RELAY,CIVIC_RELAY,ASSEMBLY,CIVIC_ASSEMBLY,assemblyPose,civicPose,uprisingAt} from './m17-uprising.js';
 

@@ -49,7 +49,7 @@ import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m13-layout.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,spatialBudget=false,loadHeroTexture,doors=null}={}){
- const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M13 — ORDRE BIO-LAB';scene.add(root);
+ const low=quality==='low',compact=low||mobile,root=new T.Group();root.name='M13 — ORDRE BIO-LAB';scene.add(root);
  const civic=createCivicBlock(T,root,{low:compact});
  scene.background=new T.Color(0x151c33);scene.fog=new T.FogExp2(0x202940,.0042);applyExteriorAtmosphere(T,scene,13);
  let photoSky=false, skyMap=null, skyDome=null, disposed=false;
