@@ -43,11 +43,11 @@ export function createCivicBlock(T,parent,{low=false}={}){
  const create=(c,r=.68,m=.2)=>{const a=new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});mats.add(a);return a;};
  const emissive=c=>{const a=new T.MeshBasicMaterial({color:c,toneMapped:false});mats.add(a);return a;};
  const M={
-  cement:create(0x687074,.88,.13),cream:create(0xa6a198,.86,.07),slate:create(0x46525b,.78,.28),
-  dark:create(0x262d34,.70,.40),silk:create(0x647a81,.47,.35),walk:create(0x6e6c63,.89,.06),
+  cement:create(0x414b59,.88,.13),cream:create(0x646e7d,.86,.07),slate:create(0x46525b,.78,.28),
+  dark:create(0x262d34,.70,.40),silk:create(0x647a81,.47,.35),walk:create(0x444c57,.89,.06),
   rail:create(0x636c6e,.43,.66),ochre:create(0x7d6248,.64,.32),verde:create(0x45685d,.61,.29),
   strip:emissive(0xd0a47c),soft:emissive(0x91acaf),red:emissive(0xff7967),gut:create(0x4c514d,.82,.22),
-  warmWin:emissive(0xb08a62),dimWin:emissive(0x465657),white:create(0xbeb9a3,.87,.09),leaf:create(0x516451,.93,.01),
+  warmWin:emissive(0xb08a62),dimWin:emissive(0x465657),white:create(0x838991,.87,.09),leaf:create(0x516451,.93,.01),
   redCloth:create(0x835650,.93,0),greenCloth:create(0x57776d,.93,0),
   shopGlass:create(0x87a5a9,.33,.13),
  };
@@ -88,7 +88,7 @@ export function createCivicBlock(T,parent,{low=false}={}){
   t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(w/2.95,d/2.95);t.magFilter=T.LinearFilter;
   t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=low?2:4;t.needsUpdate=true;assets.add(t);return t;
  }
- M.walk.color.setHex(0x92969a);M.walk.map=pavingMap(base,true);M.walk.roughnessMap=pavingMap(wet,false);M.walk.roughness=1;
+ M.walk.color.setHex(0x596573);M.walk.map=pavingMap(base,true);M.walk.roughnessMap=pavingMap(wet,false);M.walk.roughness=1;
  const topwalk=new T.PlaneGeometry(1,1);topwalk.rotateX(-Math.PI/2);
  p(M.walk,midX,y+.006,midZ,w-.16,1,d-.18,topwalk);topwalk.dispose();
  for(let i=0;i<5;i++){

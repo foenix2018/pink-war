@@ -1,3 +1,5 @@
+import {staseBayBodies279} from './m13-stase-impostes-v279.js';
+import {STASE_TRANSOM_277} from './m13-stase-portail-v277.js';
 import {truthShelterCollisions} from './m13-truth-shelter.js';
 import {mergeCampaignSquads} from './campaign-wave-rhythm.js';
 import {automaticStage} from './campaign-zone-progression.js';
@@ -100,7 +102,8 @@ function m13RailCollisions(){
  return [...flat,...height,...slopes];
 }
 const railBodies=m13RailCollisions();
-const baseBuildCollisions=()=>[...deckAndRoofCollisions,...SOLIDS.map(s=>({kind:s.id,x:s.x,z:s.z,y:s.y,hx:s.w/2,hz:s.d/2,height:s.h,navPad:.35})),...railBodies];
+const staseBays279=staseBayBodies279(ROOMS.find(r=>r.id==='stase'),Y);
+const baseBuildCollisions=()=>[...deckAndRoofCollisions,...staseBays279,{...STASE_TRANSOM_277,y:Y+STASE_TRANSOM_277.base},...SOLIDS.map(s=>({kind:s.id,x:s.x,z:s.z,y:s.y,hx:s.w/2,hz:s.d/2,height:s.h,navPad:.35})),...railBodies];
 export function walkSurfaces(x,z){const k=baseM13Material(FLOORS,BRIDGES,x,z),out=k?[{id:areaAt(x,z),height:Y,surface:M13_FLOOR_MATERIALS[k].sound}]:[];for(const f of ANNEXES)if(inRect(f,x,z))out.push({id:f.id,height:f.height,surface:M13_FLOOR_MATERIALS[LAB_FLOOR_BY_AREA[f.id]].sound});for(const r of RAMPS)if(inRect(r,x,z))out.push({id:r.id,height:rampHeight(r,x,z),surface:'metal'});return out;}
 export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>walkSurfaces(x,z).reduce((a,f)=>f.height<=max+.011?Math.max(a,f.height):a,-65);return{routes:[],lifts:[],bounds:{min:-175,max:175},surfaces:walkSurfaces,height,routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-174,size:175,surface:height}};}
 const defs=[

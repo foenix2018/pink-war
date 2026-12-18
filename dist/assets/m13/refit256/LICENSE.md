@@ -1,0 +1,1 @@
+acier-gris.jpg : adaptation en gris du fichier Ligne 9 `l9-metal_plate_diff_512.jpg`, lui-même dérivé de [Metal Plate, Poly Haven](https://polyhaven.com/a/metal_plate), CC0 1.0. Aucun nouveau téléchargement extérieur.

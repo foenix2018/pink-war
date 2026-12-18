@@ -164,6 +164,11 @@ export function buildResidentialDistrict(T,world,M,p,q,base,{low=false}={}){
  for(const [k,pos] of positions){
   const m=M[k].clone();m.vertexColors=true;m.side=T.DoubleSide;
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  if(m.map||m.roughnessMap){
+   const uv=[];
+   for(let i=0;i<pos.length;i+=3)uv.push(pos[i]/81,-pos[i+2]/47);
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  }
   g.setAttribute('color',new T.Float32BufferAttribute(tint.get(k),3));g.computeVertexNormals();g.computeBoundingSphere();
   const mesh=new T.Mesh(g,m);mesh.name='N13 / façades creusées / '+k;world.add(mesh);drawn.push(mesh);
   stats.batches++;stats.triangles+=pos.length/9;

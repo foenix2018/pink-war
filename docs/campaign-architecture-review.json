@@ -364,6 +364,8 @@
       "chapter": 13,
       "state": "structure-updated-visual-review-pending",
       "evidence": [
+        "docs/pink-wars/n13-archipel/README.md",
+        "tests/m13-archipel.test.mjs",
         "tests/m13-archive-vault-arch.test.mjs",
         "tests/m13-walkway-canopies.test.mjs",
         "tests/m13-annex-plinths.test.mjs",

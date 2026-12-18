@@ -42,7 +42,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m13-layout.js';
-import {createM13Art} from './m13-art.js?v=cretes-1';
+import {createM13Art} from './m13-art.js?v=284';
 import {createM13Mission} from './m13-mission.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js';
 
