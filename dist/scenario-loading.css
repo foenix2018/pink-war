@@ -75,6 +75,21 @@
 #loading-screen[data-mode]>img{width:100%;height:100%;object-fit:cover!important;object-position:center!important}
 @media(orientation:portrait){#loading-screen[data-mode]>img{object-position:var(--pwb-portrait-focus,40%) center!important}}
 
+/* L'image de chargement vit dans un <picture> (portrait dédié) : les règles « #loading-screen>img »
+   ne la touchent plus et elle s'affichait à sa taille naturelle, coupée en haut à gauche
+   (stand de tir, arène, chapitres). Règles communes à tous les modes. */
+#loading-screen>picture{position:absolute;inset:0;display:block;margin:0}
+#loading-screen>picture>img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:72% center;filter:none}
+#loading-screen[data-mode="training"]>picture>img,#loading-screen[data-mode="arena"]>picture>img{object-position:center;image-rendering:auto}
+@media(max-width:900px){#loading-screen>picture>img{object-position:80% center}}
+@media(orientation:portrait){
+ #loading-screen[data-mode]>picture>img{object-position:var(--pwb-portrait-focus,40%) center}
+ #loading-screen[data-mode="training"]>picture>img,#loading-screen[data-mode="arena"]>picture>img{object-position:center}
+}
+@media(max-width:900px) and (orientation:landscape){#loading-screen[data-mode]>picture>img{object-position:center}}
+/* Paysage plus large que 16:9 (iPhone couché) : on rogne le bas, jamais le logo incrusté en haut à droite. */
+@media(orientation:landscape){#loading-screen[data-mode="training"]>picture>img,#loading-screen[data-mode="arena"]>picture>img{object-position:center top}}
+
 /* NOX loading uses the actual <picture> element, including its phone crop. */
 #loading-screen[data-mode="noxlab"]{background:#0a1417}
 #loading-screen[data-mode="noxlab"]>picture{position:absolute;inset:0;display:block}
