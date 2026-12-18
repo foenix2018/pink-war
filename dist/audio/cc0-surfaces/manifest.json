@@ -7,10 +7,10 @@
   "source": "https://kenney.nl/assets/impact-sounds",
   "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-grass-000.m4a",
   "source_sha256": "9b7a40792a6c7d1902d3197db6010bcdc53dbdaa87fbf2703c83afe44665cfea",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "f44a4e40b4b7cf7768d338c9e63ddd902282e06f255ff65f4dc61b62f84cfe1f",
-  "bytes": 26924,
-  "seconds": 0.42
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "ddcc8c5a37d38cd0cee8e57d994827672a37d9a1bc560c873c0786ee0ecd06b6",
+  "bytes": 14156,
+  "seconds": 0.32
  },
  {
   "id": "grass-1",
@@ -20,10 +20,10 @@
   "source": "https://kenney.nl/assets/impact-sounds",
   "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-grass-001.m4a",
   "source_sha256": "0bc537d0ee834213cf1545d8b39154f08da36da996ec02bf5c45ed2f0df771a0",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "de5acbcfb34b88915c8eacd7ebe81c5e22a304d79f0ee6ce22056074af8e132d",
-  "bytes": 26924,
-  "seconds": 0.42
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "2550da500bc5d284663266ee34c135db55777478ba7a0d0c75662c6b63a1e0c5",
+  "bytes": 14156,
+  "seconds": 0.32
  },
  {
   "id": "grass-2",
@@ -33,10 +33,10 @@
   "source": "https://kenney.nl/assets/impact-sounds",
   "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-grass-002.m4a",
   "source_sha256": "978dbdf728c2b76866c5d3ebe2434d3fe5d9a096da93ed786953f74ab9a4de32",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "dfd04e9521983f14e5826d2413998a58b7a3b050d52680e0e10f82b78592252e",
-  "bytes": 26924,
-  "seconds": 0.42
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "2e20bf501317602e300d1613bf1d584d00de67ef478b2ef321ec91d0762c1665",
+  "bytes": 14156,
+  "seconds": 0.32
  },
  {
   "id": "grass-3",
@@ -46,23 +46,10 @@
   "source": "https://kenney.nl/assets/impact-sounds",
   "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-grass-003.m4a",
   "source_sha256": "d270fc7ccb0aa22185e3cc5478726abbc48cb42ef719b8425da1f8290ee36520",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "dc02aa8019c1718f522b0e5edf5dd9ef12926c35a2d120c5deee5507cc8165ab",
-  "bytes": 26924,
-  "seconds": 0.42
- },
- {
-  "id": "grass-4",
-  "file": "audio/cc0-surfaces/grass-4.wav",
-  "author": "Kenney",
-  "license": "CC0-1.0",
-  "source": "https://kenney.nl/assets/impact-sounds",
-  "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-grass-004.m4a",
-  "source_sha256": "c65b667edf20f0744fb6235bca1baf60fc467870a4e039e821283c3517ff8712",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "acccb406d5074860d0b7e5c8581c050b73a38215898f69a21e50692a4f86b84f",
-  "bytes": 26924,
-  "seconds": 0.42
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "31e5b422501bdc91c6bb00475d4544974ca7647c4eef955e3ac91c7fb0bed41f",
+  "bytes": 14156,
+  "seconds": 0.32
  },
  {
   "id": "wood-k0",
@@ -72,9 +59,9 @@
   "source": "https://kenney.nl/assets/impact-sounds",
   "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-wood-000.m4a",
   "source_sha256": "c6a855327a8cef1d6a702391a2eb185bb07493223616240e9fd399f275d35ee8",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "49a539ee6e047c7c0809637f5b6d89db656e090494b76aa76a4340898b1b6f79",
-  "bytes": 17980,
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "d0a2d8ebf896cab77ad1d8e1c9d0a354259c8467c7c58920f5fcabd375ce3581",
+  "bytes": 12402,
   "seconds": 0.28
  },
  {
@@ -85,9 +72,9 @@
   "source": "https://kenney.nl/assets/impact-sounds",
   "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-wood-001.m4a",
   "source_sha256": "461ee2b447f7f14c8b668d7598f82d9f8ad72226ede895d3e987291769aa0f7e",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "14c19e1259b85810fbfb360794732737abae543029df5429aec902902c7399d9",
-  "bytes": 16614,
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "343854621f56a0b82c7c321eabc072e37a907627ef95991189dd5b39b85cd32d",
+  "bytes": 11462,
   "seconds": 0.259
  },
  {
@@ -98,35 +85,9 @@
   "source": "https://kenney.nl/assets/impact-sounds",
   "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-wood-002.m4a",
   "source_sha256": "f91a1410a4d9f405644e760fc79818102dfc1f5c67df9f3e5cda718f6cdbc979",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "b3df8aafd0b5a6919b0c41fade54a7a51f2aaeed88ee60d3af550f00b15969ce",
-  "bytes": 16614,
-  "seconds": 0.259
- },
- {
-  "id": "wood-k3",
-  "file": "audio/cc0-surfaces/wood-k3.wav",
-  "author": "Kenney",
-  "license": "CC0-1.0",
-  "source": "https://kenney.nl/assets/impact-sounds",
-  "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-wood-003.m4a",
-  "source_sha256": "4977ae69385086782c4d86e91d48c191d8a357f36ecd4d4d03f07f27879f82d5",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "54add8dc91b8d1a17e124a0460fdd3a905ec53b324b82b2757dd383d9e3da310",
-  "bytes": 16614,
-  "seconds": 0.259
- },
- {
-  "id": "wood-k4",
-  "file": "audio/cc0-surfaces/wood-k4.wav",
-  "author": "Kenney",
-  "license": "CC0-1.0",
-  "source": "https://kenney.nl/assets/impact-sounds",
-  "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-wood-004.m4a",
-  "source_sha256": "b6c8d712ca102e20c4c7822ebd45c6705f8d65e6a84fecb7a8036eb5adda6e92",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "474e2257500790f594129eb02f7ac6432ad12b0d176aac939d33a7a2898d79ef",
-  "bytes": 16614,
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "14c137fc917dec1e2db96b12efa41b8426a8a8f0af4f00d3dbfe302f0cf00443",
+  "bytes": 11462,
   "seconds": 0.259
  },
  {
@@ -137,9 +98,9 @@
   "source": "https://kenney.nl/assets/impact-sounds",
   "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-carpet-000.m4a",
   "source_sha256": "d4be60df28e244273069572b4b3dae98e26a9ba8767e8eda1a1cfd35afa104c5",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "f7aa798c6e39e020088bdf7346919ccd32820a246f7ff80553bfe3f0dea78d1c",
-  "bytes": 11152,
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "f6519a38372dc228704ccd88f4aa91ff3b096b6810eaf0b7603fc680640294ed",
+  "bytes": 7698,
   "seconds": 0.174
  },
  {
@@ -150,22 +111,9 @@
   "source": "https://kenney.nl/assets/impact-sounds",
   "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-carpet-001.m4a",
   "source_sha256": "d95ee83e9a58ababfa7a28d2d102d732119034f70223101c3666f415cb321adc",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "fa3e7207db53a6be3d4a164fe515f5a36858d6e4268eec5d43075140c70b2392",
-  "bytes": 9788,
-  "seconds": 0.152
- },
- {
-  "id": "carpet-k3",
-  "file": "audio/cc0-surfaces/carpet-k3.wav",
-  "author": "Kenney",
-  "license": "CC0-1.0",
-  "source": "https://kenney.nl/assets/impact-sounds",
-  "download": "https://raw.githubusercontent.com/novincode/atomcut-library/main/packs/kenney-impact-sounds/audio/footstep-carpet-003.m4a",
-  "source_sha256": "f858a1380637f6c30d11e6fd3838c6221192fb3abe66fa1a601b8d37dc5e8d9f",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "0075ef1c677095d8e0ebe7528789f6596a7cb4ef1fb43dff10d422059e30e412",
-  "bytes": 9788,
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "d9f13a35e889ac7a43383f0570e3faf1890aa47483f74040116b210816054b7a",
+  "bytes": 6758,
   "seconds": 0.152
  },
  {
@@ -176,36 +124,10 @@
   "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
   "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
   "source_sha256": "7cfa4a2f500ae2bd19a961022296611d837c34ca2e556fe68deb692388f49971",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "bc0583bbbd841dd5784809d52e71f5e66eec06785978485440a7ed6896eab375",
-  "bytes": 23910,
-  "seconds": 0.373
- },
- {
-  "id": "stone-l2",
-  "file": "audio/cc0-surfaces/stone-l2.wav",
-  "author": "Fantozzi (submitted by qubodup)",
-  "license": "CC0-1.0",
-  "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
-  "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
-  "source_sha256": "dcbd6be44af4b3206daa36c5398035ca527bb057c51ce00482b9ca6356be2468",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "33e5fc308ddddc8cb5c64eb31a998e010f0864fa3c32024925fcf3a3b3938871",
-  "bytes": 21270,
-  "seconds": 0.332
- },
- {
-  "id": "stone-l3",
-  "file": "audio/cc0-surfaces/stone-l3.wav",
-  "author": "Fantozzi (submitted by qubodup)",
-  "license": "CC0-1.0",
-  "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
-  "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
-  "source_sha256": "37a25f4254cf8f2e56d271912b0569f3bb15c57bf3fde9de492466eb23853b0d",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "cda31dd6dd2d4c245c416daff81040289ed9fa93768fd29c8aa7ad05fb3c9c4f",
-  "bytes": 21224,
-  "seconds": 0.331
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "632b43673676ddc38aba2b575ba87d54ccbcba3f291ca9ab945f8a03287c2329",
+  "bytes": 14156,
+  "seconds": 0.32
  },
  {
   "id": "stone-r1",
@@ -215,10 +137,23 @@
   "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
   "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
   "source_sha256": "7073bddd2e3ba432e15a83844180c0ebc52835c2c6bab0fa902ee5952499c729",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "1e054e09e03ef0a89ba399b1767c746e5ef90f11503972e085b783885f2f9593",
-  "bytes": 22872,
-  "seconds": 0.357
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "c66f6136effb336e0520b7aa07df32ab677a7d76a81fc052a7528b0daaa56e7c",
+  "bytes": 14156,
+  "seconds": 0.32
+ },
+ {
+  "id": "stone-l2",
+  "file": "audio/cc0-surfaces/stone-l2.wav",
+  "author": "Fantozzi (submitted by qubodup)",
+  "license": "CC0-1.0",
+  "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+  "source_sha256": "dcbd6be44af4b3206daa36c5398035ca527bb057c51ce00482b9ca6356be2468",
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "81873ee580c371f3ae2e95c3ab8fe099f20f38159acae7436521704f172405ef",
+  "bytes": 14156,
+  "seconds": 0.32
  },
  {
   "id": "stone-r2",
@@ -228,23 +163,10 @@
   "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
   "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
   "source_sha256": "d66330b4a32e93b0dfdcb8c53667654de8702a0fa48b2d06c48d94dc66b3e1cc",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "c974c85cafe24277b3fb1e7ec048506376115605465f6a6cfa2e6229a4e7356b",
-  "bytes": 20692,
-  "seconds": 0.323
- },
- {
-  "id": "stone-r3",
-  "file": "audio/cc0-surfaces/stone-r3.wav",
-  "author": "Fantozzi (submitted by qubodup)",
-  "license": "CC0-1.0",
-  "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
-  "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
-  "source_sha256": "b98f2c4b932242739ce8687206f7eb3313ce30afd4af7b7e148507c5cbd26787",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "9cef650d7dc166051095640209f76b769e3c58e99379035dceb9a032919816bc",
-  "bytes": 21938,
-  "seconds": 0.342
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "1927010be81e7881c88ba6fbc83901af6202f80d63aaeae0549e8df01dac63b9",
+  "bytes": 14156,
+  "seconds": 0.32
  },
  {
   "id": "sand-l1",
@@ -254,36 +176,10 @@
   "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
   "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
   "source_sha256": "93a2630579a82507e3c6ceab9b012f71a50cf8922f4beadb14057dcc0636b099",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "3c9132a1b7f249d3f46f42ad23e9ba96ebedf910aef10e76ed7ee0c35de32f2d",
-  "bytes": 25644,
-  "seconds": 0.4
- },
- {
-  "id": "sand-l2",
-  "file": "audio/cc0-surfaces/sand-l2.wav",
-  "author": "Fantozzi (submitted by qubodup)",
-  "license": "CC0-1.0",
-  "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
-  "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
-  "source_sha256": "9bb57478cc96e1410cae27d926aa8d77d5f2d368d9776822f63cf0b37c6d2faf",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "9ae2fb5e901fb3dec6f7877b8606b65e17e6482f22a5f1a1cf4f278671881a9c",
-  "bytes": 20498,
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "0f8a033184dea9935223f998e02e80a4c61ec0eed759846ea30da6744d4da968",
+  "bytes": 14156,
   "seconds": 0.32
- },
- {
-  "id": "sand-l3",
-  "file": "audio/cc0-surfaces/sand-l3.wav",
-  "author": "Fantozzi (submitted by qubodup)",
-  "license": "CC0-1.0",
-  "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
-  "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
-  "source_sha256": "042820e65cc947d8bb8adf18524ffff7cdf5fc310f9412cbf8bdf7a139984c21",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "d9d650c561e6437893d9f4e5ed317d79758df64b99dd5cfa2527a8c7d0db8c9d",
-  "bytes": 19214,
-  "seconds": 0.3
  },
  {
   "id": "sand-r1",
@@ -293,10 +189,23 @@
   "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
   "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
   "source_sha256": "3514d12f3369297233e915814364ed02902003d4103b010371c2ac15c2aa48fe",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "11b2f4783ecc72156e66a50979f3a77723eb43b8126388ef4089898a5609d333",
-  "bytes": 25646,
-  "seconds": 0.4
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "5d213f69e54aee833d778649aed3c8cdf006f1faf60e045394925785a594daa1",
+  "bytes": 14156,
+  "seconds": 0.32
+ },
+ {
+  "id": "sand-l2",
+  "file": "audio/cc0-surfaces/sand-l2.wav",
+  "author": "Fantozzi (submitted by qubodup)",
+  "license": "CC0-1.0",
+  "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+  "source_sha256": "9bb57478cc96e1410cae27d926aa8d77d5f2d368d9776822f63cf0b37c6d2faf",
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "84dbedde73b2452e5971780d17aa48f7d77b26a327f73f4bb4e31b358dc7f911",
+  "bytes": 14138,
+  "seconds": 0.32
  },
  {
   "id": "sand-r2",
@@ -306,23 +215,10 @@
   "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
   "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
   "source_sha256": "0356f659313887f01a9f21fd5bedf57a77073d0d74d57b5621279ee453a80f3c",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "fadda5721f97cb5df0266737a6ba8c40c9e970a274243d7cd8f7f25b7e94db65",
-  "bytes": 21816,
-  "seconds": 0.34
- },
- {
-  "id": "sand-r3",
-  "file": "audio/cc0-surfaces/sand-r3.wav",
-  "author": "Fantozzi (submitted by qubodup)",
-  "license": "CC0-1.0",
-  "source": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
-  "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
-  "source_sha256": "7535306b6ff3b9e071256f12789eb53fb90769a913ff7e00b271298727e0f521",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "91f084798d86e833345e286411fe3cc1bd00df240548699f2897addb3add79aa",
-  "bytes": 21130,
-  "seconds": 0.329
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.32 s (the longest part the game ever plays); 30 ms fade; peak normalised to -4 dBFS",
+  "sha256": "7f991c7f562288b469233953bc0ce555449b6b52b9586fb1b97980a920bd97b8",
+  "bytes": 14156,
+  "seconds": 0.32
  },
  {
   "id": "water-0",
@@ -332,10 +228,10 @@
   "source": "https://opengameart.org/content/water-splash-and-sand-footsteps",
   "download": "https://opengameart.org/sites/default/files/splash1_0.wav",
   "source_sha256": "e45d466f7e63e5d566f8a822a7a1a3f7d5131319d17ca0436dcc615b251e9277",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "9e543a376d7ee476628db57c1aacc94f8fb4d688ec87cfe8f052e4fd996c07a0",
-  "bytes": 32044,
-  "seconds": 0.5
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.40 s (the longest part the game ever plays); 120 ms fade; peak normalised to -9 dBFS",
+  "sha256": "4da29b56c6c4ebf5bd71dd7a1cd066083d3e707f49a38904007e6269dbc0a89f",
+  "bytes": 17684,
+  "seconds": 0.4
  },
  {
   "id": "water-1",
@@ -345,9 +241,9 @@
   "source": "https://opengameart.org/content/water-splash-and-sand-footsteps",
   "download": "https://opengameart.org/sites/default/files/splash2_0.wav",
   "source_sha256": "ad9472b711666de2d43c3b102d155a5d1118b1fcd0ecd29cb63177256ab63f31",
-  "conversion": "Mono PCM 16-bit 32 kHz; high-pass 70 Hz; leading silence removed; peak normalised to -4 dBFS; max length and 40 ms fade",
-  "sha256": "fc5c39946cc46a3e918fd51d7343ec90ddda45b027b4906165934faf90a6d93b",
-  "bytes": 32044,
-  "seconds": 0.5
+  "conversion": "Mono PCM 16-bit 22050 Hz; high-pass 70 Hz; leading silence removed; cut to 0.40 s (the longest part the game ever plays); 120 ms fade; peak normalised to -9 dBFS",
+  "sha256": "391d6cbcf6bf41a253fab722cf3d046ba65b33f8179c2173a4aa11c32ff09b50",
+  "bytes": 17684,
+  "seconds": 0.4
  }
 ]

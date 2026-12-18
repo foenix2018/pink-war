@@ -90,5 +90,5 @@ test('The core combat sample list is unchanged and the extra banks only load wit
   assert.equal(Object.keys(COMBAT_SAMPLES).length,9);
   const f=audioMock();let requests=0;f.ctx.decodeAudioData=async()=>({duration:.2});
   await loadCombatSamples(f.ctx,async()=>{requests++;return {ok:true,arrayBuffer:async()=>new ArrayBuffer(4)};});
-  assert.equal(requests,9);assert.ok(Object.keys(REAL_GUN_SAMPLES).length>=14);assert.ok(Object.keys(IMPACT_GROUPS).length>=6);
+  assert.equal(requests,9);assert.ok(Object.keys(REAL_GUN_SAMPLES).length>=11);assert.ok(Object.keys(IMPACT_GROUPS).length>=6);
 });

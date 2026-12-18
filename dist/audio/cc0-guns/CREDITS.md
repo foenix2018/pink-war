@@ -1,6 +1,6 @@
 # Enregistrements de tirs (GHJU, LYLU, Gaby, Cara, ennemis)
 
-Aucun de ces sons n'a été créé pour le jeu : ce sont des enregistrements tiers, un tir par fichier,
+Aucun de ces sons n'a été créé pour le jeu : ce sont des enregistrements tiers, un tir par fichier (11 fichiers, ≈ 200 Ko, WAV mono 24 kHz coupés à 0,36–0,42 s, la durée jouée par le jeu),
 découpé à son attaque (voir `manifest.json` : source, téléchargement, SHA-256 de l'original et du fichier livré).
 
 | Fichiers | Arme enregistrée | Auteur | Licence | Source |
@@ -18,5 +18,5 @@ Les enregistrements LarkPay contiennent plusieurs tirs avec de l'écho dans la s
 - GHJU : couche CZ-52 sous le tir de l'arme ; LYLU : couche SKS (`HERO_GUN` dans `laser-sound.js`).
 - Gaby : .22 pistolet ; Cara : .22 Magnum (jusqu'ici leurs tirs étaient muets en campagne).
 - Ennemis : SKS (`se04`, `stalker`, `turret`), Mosin (`sp09`, `spectre`, `listener`), fusil à pompe (`sentinel`, `bulwark`, `brute`, `bastion`), en plus des enregistrements de combat existants.
-- Prises prises à tour de rôle : jamais deux fois la même d'affilée.
+- Deux prises par arme (une pour le fusil à pompe), prises à tour de rôle : jamais deux fois la même d'affilée.
 - Les sons n'ont **pas été écoutés** par l'auteur de la modification : leur attribution (qui tire avec quoi) est un choix de conception, pas une mesure.

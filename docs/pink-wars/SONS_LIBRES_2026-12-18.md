@@ -12,13 +12,24 @@ marches (différentes selon le type de sol), bruit des impacts (différents selo
   (le pas retombait sur le sol du dessous).
 - **Impacts** : seuls le métal et les robots avaient de vrais échantillons ; toutes les autres matières étaient un bruit filtré synthétisé.
 
+## Allègement (même jour, 2ᵉ passage)
+
+Première livraison : 78 fichiers, ≈ 2,0 Mo. Ensuite : **54 fichiers, ≈ 0,77 Mo (−62 %)** sans retirer de matière ni de sol :
+
+- coupés à la durée réellement jouée par le code (pas 0,32 s ; impacts 0,36 s, eau 0,45 s ; tirs 0,36–0,42 s : `limit` de `recorded`) ;
+- pas et impacts en 22,05 kHz (les pas passent de toute façon par un filtre passe-bas à 2,7–4,6 kHz), tirs en 24 kHz ;
+- deux prises par enregistrement au lieu de trois à cinq (jamais deux fois la même d'affilée), 4 pas par sol (2 pour la moquette).
+
+Pics contrôlés entre −12 et −1 dBFS sur les 54 fichiers. Pas de MP3 / AAC / OGG : le WAV garde l'attaque exacte des tirs et se décode partout (l'AAC ajoute un silence d'amorçage de ≈ 20 ms qui décale les transitoires).
+Le dossier `audio/` pèse maintenant ≈ 4,6 Mo au total (5,9 Mo après la première livraison, ≈ 3,9 Mo avant mon ajout) ; les sons existants n'ont pas été touchés.
+
 ## Ce qui a été ajouté (aucun son créé par moi)
 
 | Dossier | Contenu | Provenance |
 |---|---|---|
-| `dist/audio/cc0-guns/` (16 tirs) | CZ-52, Mosin-Nagant, SKS, fusil à pompe ; .22 pistolet et .22 Magnum | Vincent Sevedge (CC BY 3.0) ; LarkPay (CC0) |
-| `dist/audio/cc0-surfaces/` (27 pas) | herbe, pierre, sable, eau ; prises de bois et de moquette en plus | Kenney, Fantozzi, Peludo (CC0) |
-| `dist/audio/cc0-impacts/` (35 impacts) | bois, planche, verre, pierre, plâtre, plantes / tissu, eau | Kenney, Peludo (CC0) |
+| `dist/audio/cc0-guns/` (11 tirs, ≈ 200 Ko) | CZ-52, Mosin-Nagant, SKS, fusil à pompe ; .22 pistolet et .22 Magnum | Vincent Sevedge (CC BY 3.0) ; LarkPay (CC0) |
+| `dist/audio/cc0-surfaces/` (19 pas, ≈ 250 Ko) | herbe, pierre, sable, eau ; prises de bois et de moquette en plus | Kenney, Fantozzi, Peludo (CC0) |
+| `dist/audio/cc0-impacts/` (24 impacts, ≈ 320 Ko) | bois, planche, verre, pierre, plâtre, plantes / tissu, eau | Kenney, Peludo (CC0) |
 
 Chaque dossier a un `manifest.json` (auteur, licence, page source, lien de téléchargement, SHA-256 de l'original et du fichier livré,
 conversion) et un `CREDITS.md`. Le test `474-sons-libres` vérifie que chaque fichier existe, que son hash correspond, que la licence
@@ -48,7 +59,7 @@ en AAC par le miroir puis reconvertis par moi en WAV : légère perte, à rempla
 ## Vérifié
 
 - `474-sons-libres` (6) ; `cc0-foley`, `352-assist-steps`, `3637-combat-audio`, `enemy-weapon-sound`, `410`, `nature-audio`, `companion-cue-audio`, `audio-scene-audit`, `339-impact-all-modes` passent.
-- Navigateur (Chromium, vrai `AudioContext`) : les 78 fichiers neufs se téléchargent sans erreur et se décodent (31 s de son au total) ;
+- Navigateur (Chromium, vrai `AudioContext`) : les 54 fichiers neufs se téléchargent sans erreur et se décodent (17 s de son au total) ;
   10 sols et 7 matières d'impact jouent sans exception.
 - Échecs déjà présents avant mes changements (identiques sans eux) : `36310-roofs-audio` (2), `enemy-immersion-audio` (1), `player-weapon-signatures` (1), `36312-combat-footsteps` (2), `all-enemy-signatures` (1), `413-level-sounds` (1), `m05-floor-finish` (2), `362-interface` (2).
 
@@ -59,7 +70,7 @@ en AAC par le miroir puis reconvertis par moi en WAV : légère perte, à rempla
 - Le sol de la forêt (chapitre 7) reste « gravier » (test `nature-audio`) ; aucun niveau n'a été reparamétré pour déclarer de l'herbe ou du sable :
   les nouveaux pas se jouent là où le niveau déclare déjà ces matières (plantes, roche, carrelage, eau…). À faire niveau par niveau si tu veux de l'herbe ou du sable dehors.
 - Pas de pas sur le verre ni sur les robots (non mappés) ; pas d'impact « chair ».
-- Surcoût de chargement : ≈ 2,2 Mo de WAV et 51 requêtes de plus au premier niveau joué, 27 pas en plus à l'ouverture ; aucune cadence mesurée.
+- Surcoût de chargement : ≈ 0,77 Mo de WAV (35 requêtes pour les tirs et impacts, 19 pour les pas) ; aucune cadence mesurée.
 - Aucun essai sur iPhone, Dell, Quest, MacBook ni avec une vraie manette.
 - Non retenus : la bibliothèque de 194 Mo « Free Firearm Sound Library » (téléchargement trop lent, ≈ 70 Mo reçus puis abandonné), les tirs « Black Powder » et « Unkown » de LarkPay,
   les pas sur neige de Kenney (aucun sol neigeux dans le jeu).

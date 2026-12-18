@@ -29,10 +29,10 @@ export const COMBAT_SAMPLES=Object.freeze(Object.fromEntries(
 const combatLoads=new WeakMap(),combatBuffers=new WeakMap();
 // Third-party recordings (licences and sources: audio/cc0-guns, audio/cc0-impacts manifest.json). They load after
 // the core set and only with the default fetch; a missing file keeps the previous synthesized sound.
-const GUN_TAKES=Object.freeze({cz52:3,mosin:3,sks:3,shotgun:1,p22:3,m22:3});
+const GUN_TAKES=Object.freeze({cz52:2,mosin:2,sks:2,shotgun:1,p22:2,m22:2});
 export const REAL_GUN_SAMPLES=Object.freeze(Object.fromEntries(Object.entries(GUN_TAKES).flatMap(([gun,n])=>
   Array.from({length:n},(_,i)=>[`gun-${gun}-${i}`,`audio/cc0-guns/${gun}-${i}.wav`]))));
-const takes=(name,n=3)=>Array.from({length:n},(_,i)=>`${name}-${i}`);
+const takes=(name,n=2)=>Array.from({length:n},(_,i)=>`${name}-${i}`);
 export const IMPACT_GROUPS=Object.freeze({
   wood:{light:takes('wood-light'),medium:[...takes('wood-medium'),...takes('plank-medium')],heavy:takes('wood-heavy')},
   glass:{light:takes('glass-light'),medium:takes('glass-medium'),heavy:takes('glass-heavy')},

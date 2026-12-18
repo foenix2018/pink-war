@@ -14,5 +14,5 @@ Aucun de ces sons n'a été créé pour le jeu (voir `manifest.json` : source, t
 
 Source des fichiers Kenney : https://kenney.nl/assets/impact-sounds (CC0). Le téléchargement direct de kenney.nl est refusé depuis
 l'environnement de travail : les fichiers viennent du miroir public `novincode/atomcut-library` (paquet `kenney-impact-sounds`,
-licence CC0-1.0 déclarée), qui les fournit ré-encodés en AAC ; ils ont été reconvertis en WAV mono 32 kHz.
+licence CC0-1.0 déclarée), qui les fournit ré-encodés en AAC ; ils ont été reconvertis en WAV mono 22,05 kHz, coupés à 0,36 s (0,45 s pour l'eau), deux prises par enregistrement (24 fichiers, ≈ 320 Ko).
 Les sons n'ont **pas été écoutés** par l'auteur de la modification : le choix « quelle matière joue quel enregistrement » repose sur les noms du paquet.
