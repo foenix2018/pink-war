@@ -49,3 +49,8 @@ que `human_roster.py`, bassin laissé en place, 80 Ko) :
 
 Pas de pack payant (UAL2) ni de fichier Mixamo. `HUMAN_STRIKES` (`human-actor.js`) donne l'instant d'extension maximale de chaque coup
 (0,23 / 0,30 / 0,47 / 0,53 s), mesuré sur les clips : `actor.strike(kind, windup)` règle la vitesse pour que le coup porte à la fin de l'armement.
+
+### Réemploi pour les héros GHJU et LYLU (`hero-melee-motion-data.js`)
+
+Les mêmes trois mouvements (`Punch_Cross`, `Melee_Unarmed_Attack_Punch_A`, `Melee_Unarmed_Attack_Kick`) sont aussi retargetés par
+`tools/build-hero-melee-motion.mjs` sur le squelette Mixamo du héros : 17 Ko de rotations monde, 30 images par seconde. Même licence (CC0), mêmes crédits.

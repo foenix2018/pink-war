@@ -3,7 +3,7 @@ import { Assembly, matrix, profile, loft, armorPanel } from './geo.js';
 import { addClosedHelmet } from './helmet.js';
 import { createGlove, GRIP, syncGloveMaterials } from './hands.js';
 import { WEAPON_FRAME } from './weapons.js';
-import { createRLHSoldier, syncRLHFirefighterMaterials } from './rlh-firefighter.js';
+import { createRLHSoldier, syncRLHFirefighterMaterials } from './rlh-firefighter.js?v=melee-hero-1';
 import { equipmentSurfaces } from './equipment-surfaces.js';
 import {pearlMetal,tintPearl} from './pearl-metal.js';
 import {armorSurfaceAtlas} from './armor-surface.js';

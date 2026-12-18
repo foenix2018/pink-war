@@ -10,6 +10,8 @@ import {createGlove,GRIP} from './hands.js';
 import {WEAPON_FRAME} from './weapons.js';
 import {createAegisArmor} from './aegis-v3.js';
 import {heroGaitReference} from './hero-locomotion.js';
+import {heroMeleeSample} from './hero-melee-pose.js';
+import {HERO_MELEE_MOTION} from './hero-melee-motion-data.js';
 import {createHeroBodyMotion} from './hero-body-motion.js';
 import {createJetpackFX} from './jetpack-fx.js?v=ajustement-229';
 
@@ -142,7 +144,9 @@ export function createRLHSoldier(kit,createGun,profile){
   let level=1,weapon=0,anchor=new T.Vector3(),carry=0,previewCarry=false,tpsWeight=0;
   // Canon à énergie du bras gauche (arc-logic.js) : la main gauche quitte l'arme, le fusil s'abaisse dans la main droite.
   let arcArm=false;
-  const supported=()=>!arcArm&&(!!WEAPON_FRAME[weapon].dual||!!WEAPON_FRAME[weapon].support&&!previewCarry);
+  // Coup de poing de la main libre : l'arme reste dans la main droite, le bras gauche quitte son appui et suit le mouvement libre (hero-melee-motion-data.js).
+  let punching=false;
+  const supported=()=>!arcArm&&!punching&&(!!WEAPON_FRAME[weapon].dual||!!WEAPON_FRAME[weapon].support&&!previewCarry);
   const soleSamples=[];
   for(const mesh of actor.parts){if(mesh.name!=='RLH rubber')continue;const p=mesh.geometry.attributes.position;
     for(const sign of [-1,1]){const candidates=[];for(let i=0;i<p.count;i++)if(p.getY(i)<.07&&p.getX(i)*sign>.05)candidates.push(i);
@@ -206,6 +210,24 @@ export function createRLHSoldier(kit,createGun,profile){
   function solveArms(){fitMount();const targets=wristTargets();for(let i=0;i<2;i++){const arm=arms[i];
     if(i!==0||supported()){const pole=root.localToWorld(new T.Vector3(i===0?-.55:.55,1.05,.15));solveChain(arm.upper,arm.fore,arm.hand,targets[i],pole);const glove=i===0?gun.userData.support:gun.userData.hand;arm.hand.quaternion.copy(arm.hand.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(glove.getWorldQuaternion(new T.Quaternion())).multiply(glove.userData.rlh.quaternion));arm.hand.updateWorldMatrix(false,true);}
     arm.elbow.copy(arm.shoulder.worldToLocal(arm.fore.getWorldPosition(new T.Vector3())));arm.wrist.copy(arm.shoulder.worldToLocal(arm.hand.getWorldPosition(new T.Vector3())));arm.upper.userData.length=arm.fore.position.length();arm.fore.userData.length=arm.hand.position.length();}}
+  // Coups au corps à corps (crosse, pied, poing libre) : les os utiles prennent la pose du mouvement libre, par-dessus la locomotion ;
+  // le poing libre quitte l'arme, le pied de frappe se lève (le pied d'appui reste posé), la crosse n'emprunte que la torsion du buste.
+  const bq0=new T.Quaternion(),bq1=new T.Quaternion(),bRoot=new T.Quaternion(),bParent=new T.Quaternion();
+  function applyBlow(blow){
+    if(!blow||blow.w<.001)return;
+    const clip=HERO_MELEE_MOTION.clips[blow.kind==='kick'?'kick':blow.clip];if(!clip)return;
+    const f=Math.min(blow.frame,clip.frames-1),i=Math.floor(f),j=Math.min(clip.frames-1,i+1),k=f-i,butt=blow.kind==='butt';
+    root.updateMatrixWorld(true);root.getWorldQuaternion(bRoot);
+    for(const [name,track] of Object.entries(clip.bones)){
+      const spineBone=name.startsWith('Spine');if(butt&&!spineBone)continue;if(blow.kind==='punch'&&!spineBone&&!punching)continue;
+      const b=bone(name);if(!b)continue;
+      // Le mouvement donne la rotation MONDE de l'os ; le parent a déjà bougé (locomotion, visée) : on en déduit la rotation locale.
+      bq0.fromArray(track,i*4);bq1.fromArray(track,j*4);bq0.slerp(bq1,k).premultiply(bRoot);
+      b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(bParent);
+      bq0.premultiply(bParent.invert());
+      b.quaternion.slerp(bq0,blow.w*(butt?.35:1));b.updateMatrixWorld(true);
+    }
+  }
   const api={root,hips,spine,body,rig:root,head,hair:new T.Group(),legs,knees,feet,gun,freeHand:rest,arms,pennants:[],actor,armor,jetpackFX,nativeSkeleton:actor.skeleton,targetHeight,heightScale:targetHeight/2,measuredUnscaledHeight:2,weapon:0,
     setFootSoles(points){motionDriver.setSoles(points);},
     jointPositions(){root.updateWorldMatrix(true,true);const at=o=>o.getWorldPosition(new T.Vector3()),out={pelvis:at(hips),chest:at(body),head:at(head)};for(let i=0;i<2;i++){const side=i===0?'left':'right',prefix=i===0?'Left':'Right';out[side+'Hip']=at(legs[i]);out[side+'Knee']=at(knees[i]);out[side+'Ankle']=at(feet[i]);out[side+'Toe']=at(bone(prefix+'ToeBase'));out[side+'Shoulder']=at(arms[i].upper);out[side+'Elbow']=at(arms[i].fore);out[side+'Wrist']=at(arms[i].hand);}return out;},
@@ -235,6 +257,8 @@ export function createRLHSoldier(kit,createGun,profile){
       arcArm=!!flight.arcArm&&!flight.unarmed&&!WEAPON_FRAME[weapon].melee;
       const aiming=trigger>.1||!!flight?.firing||!!flight?.aim;
       previewCarry=!!flight?.preview&&!moving&&!aiming&&!reload&&!WEAPON_FRAME[weapon].melee;
+      const blow=flight.melee&&!flight.airborne&&!flight.unarmed?heroMeleeSample(flight.melee.kind,flight.melee.t,flight.melee.variant):null;
+      punching=!!blow&&blow.kind==='punch'&&blow.w>.25;
       rest.visible=!supported();gun.userData.support.visible=supported()&&gun.userData.showSupport;
       const motionState=motionDriver.update.call(this,time,moving,recoil,dt,flight,
         {aiming,beforeJump:flight.unarmed?null:cycle=>poseFreeArm(dt,cycle,flight),freeLeft:!supported()});
@@ -243,6 +267,7 @@ export function createRLHSoldier(kit,createGun,profile){
       // towards the rifle. The hidden source rig is only a pose provider.
       if(flight.unarmed){actor.skeleton.update();updateThrusters(dt,flight,motionState,this.equipmentLevel);return;}
       flight.upperBodyPose?.(actor);
+      applyBlow(blow);
       root.updateMatrixWorld(true);
       const chest=root.worldToLocal(body.getWorldPosition(new T.Vector3())),delta=chest.clone().sub(chestRest);
       mount.position.copy(anchor).add(delta);mount.position.y-=low*.06;mount.position.z+=recoil*.08;

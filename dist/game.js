@@ -554,13 +554,18 @@ function updateWeaponVisuals(dt, firing, moving) {
       velocity:game.playerVelocity,
       ground:(x,z,y)=>game.footGroundHeight(x,z,y),
       crouched: game.player.crouched, airJumps: game.player.airJumps||0, firing: trigger>0,
-      sprint: currentSprinting, aim: !!(aiming||firing||game.charge>0),...tpsAimFrame(world.T,{camera:world.camera,enabled:view==='third'&&vr?.mode==='off',aiming:aiming||firing||game.charge>0,game}),saberSwing:game.weapon.melee?bladeSwingPose(game.bladePhase,game.bladeSlashSide):null
+      sprint: currentSprinting, aim: !!(aiming||firing||game.charge>0),...tpsAimFrame(world.T,{camera:world.camera,enabled:view==='third'&&vr?.mode==='off',aiming:aiming||firing||game.charge>0,game}),saberSwing:game.weapon.melee?bladeSwingPose(game.bladePhase,game.bladeSlashSide):null,melee:meleeBlowFlight(game)
     });
     if (view === 'fps') world.fpsGun.userData.animateHands?.(trigger, trigger ? .34 : .18, reloadLift, dt);
   }
 }
 // Converge the muzzle on the surface actually under the reticle. A silhouette outside that eye ray never
 // attracts a shot.
+// Coup au corps à corps en cours (crosse, pied, poing libre) pour le héros vu de l'extérieur : secondes depuis le début du coup.
+function meleeBlowFlight(g){
+  const t=g.time-(g.meleeAt??-99);
+  return g.meleeKind&&t>0&&t<.65&&!g.weapon?.melee?{kind:g.meleeKind,t,variant:g.meleeCount||0}:null;
+}
 function sightTarget(eye,forward){
   return sightPoint(world.T,eye,forward,{obstacles:world.obstacles,enemies:activeCampaignEnemies(game),turrets:game.turrets,plates:game.mode==='training'?game.targets:[],tracePlate:traceTrainingTarget,time:game.time});
 }

@@ -79,7 +79,7 @@ export function meleeInContact(game, forward = forwardOf(game.player.yaw)) {
 }
 function beginBlow(game, kind, forward) {
   const spec = comboSpec(kind);
-  game.meleeAt = game.time; game.meleeKind = spec.kind;
+  game.meleeAt = game.time; game.meleeKind = spec.kind; game.meleeCount = (game.meleeCount || 0) + 1;
   game.cooldown = Math.max(game.cooldown, .35);
   game.event('melee-start', { kind: spec.kind });
   const delay = game.meleeDelay || 0;
