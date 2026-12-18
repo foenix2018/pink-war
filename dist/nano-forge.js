@@ -457,7 +457,8 @@ export function applySuitLoadout(game){
  // Tenue 6 : canon à énergie du bras gauche (moteur arc-logic.js).
  game.arcEnabled=stage>=6&&!game.inHideout;
  if(!game.arcEnabled&&game.arc?.phase==='charge')game.cancelArc?.('suit');
- if(!game.grappleEnabled&&game.grapple?.phase!=='idle'){game.releaseGrapple?.();game.grapple.phase='idle';}
+ // Les jeux factices (exploration du chapitre 7, transferts de profil) n'ont pas de grappin : rien à relâcher.
+ if(!game.grappleEnabled&&game.grapple&&game.grapple.phase!=='idle'){game.releaseGrapple?.();game.grapple.phase='idle';}
  game.baseShieldCapacity=spec.shield;applyNanoStats(game);
  if(stage<2)game.player.shieldDeployed=false;
 }

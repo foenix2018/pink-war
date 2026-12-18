@@ -1487,7 +1487,7 @@ export async function boot() {
   let last = performance.now(), forceVegetation = true, fpsAcc = 0, fpsN = 0, fps = 0, time = 0;
   const hud = $('hud'), zone = $('zone');
   const stats = () => ({ backend, quality, fps: Math.round(fps), calls: renderer.info.render.drawCalls ?? renderer.info.render.calls, triangles: renderer.info.render.triangles,
-    fpsUpgrade:{inertia:true,water:river.fx.stats(),microSurfaces:true},instances: Object.fromEntries(kinds.map(k => [k.kind, k.visible])), total: Object.fromEntries(kinds.map(k => [k.kind, k.count])), zone: zoneAt(player.x, player.z), player: { ...player } });
+    fpsUpgrade:{inertia:true,water:river.fx.stats?.()??null,microSurfaces:true},instances: Object.fromEntries(kinds.map(k => [k.kind, k.visible])), total: Object.fromEntries(kinds.map(k => [k.kind, k.count])), zone: zoneAt(player.x, player.z), player: { ...player } });
   function frame(now) {
     const raw = now - last, dt = frameDelta(raw / 1000); last = now;
     if(gameplayHud.paused){if(audio){audio.river.mute();audio.gain.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);audio.leafGain.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);}requestAnimationFrame(frame);return;}
