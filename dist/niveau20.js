@@ -7,7 +7,7 @@ let ordreHumains=null;
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {playPrimeCue} from './m20-prime-audio.js?v=m20-prime-arena-v2';
 import {PRIME_POSITION} from './m20-prime-rules.js?v=m20-prime-arena-v2';
-import {makePrimeArt} from './m20-prime-art.js?v=m20-prime-arena-v2';
+import {makePrimeArt} from './m20-prime-art.js?v=prime-colosse-1';
 import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
@@ -432,7 +432,7 @@ function aimRay(){
 const fallbackEnemyMaterial=new T.MeshBasicMaterial({color:0xff4659,toneMapped:false});
 
 function updateActors(dt){
- primeArt?.update(mission.prime,game.time,mission.primeArena);
+ primeArt?.update(mission.prime,game.time,mission.primeArena,game.player);
  const live=new Set();
  for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);

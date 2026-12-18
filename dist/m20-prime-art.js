@@ -1,3 +1,4 @@
+import {loadPrime,rigPrime} from './m20-prime-rig.js';
 import {PRIME_GATE,PRIME_BULKHEADS,PRIME_COVERS} from './m20-prime-arena.js?v=m20-prime-arena-v2';
 import {PRIME_POSITION as C,PRIME_FEEDS,PRIME_RINGS,PRIME_GANTRIES,primePartPhase} from './m20-prime-rules.js?v=m20-prime-arena-v2';
 
@@ -205,7 +206,24 @@ export function makePrimeArt(T,scene,{low=false}={}){
   ray.position.copy(a.lerp(b,.5));ray.scale.y=d.length();ray.quaternion.setFromUnitVectors(up,d.normalize());
  }
  let doorHeight=0,last=null;
- function update(s,t,arena){
+ let pose=null;
+ const ready=typeof window==='undefined'?Promise.resolve(false):loadPrime().then(attach).catch(error=>{
+  console.warn('Convergence Prime / réacteur de secours',error);return false;
+ });
+ function attach(actor){
+  if(pose)return false;
+  pose=rigPrime(actor);
+  model.remove(core,...shells);
+  // Tilt each band around its shootable coupler. Do not shift the target.
+  rings.forEach((g,i)=>{
+   const node=PRIME_RINGS[i],pivot=p(node.x-C.x,node.y-C.y,node.z-C.z);
+   g.rotation.set(i===2?.21:0,0,i===0?-.2:i===1?-.22:0);
+   g.position.copy(pivot).sub(pivot.clone().applyQuaternion(g.quaternion));
+  });
+  model.add(actor);
+  return true;
+ }
+ function update(s,t,arena,target){
   chamber.visible=!!arena;
   const open=arena?.state==='entry'||arena?.state==='exit';
   const diff=last===null?0:Math.min(.1,Math.max(0,t-last));last=t;
@@ -214,6 +232,7 @@ export function makePrimeArt(T,scene,{low=false}={}){
   door.position.y=12+doorHeight*4.82;gateLamp.material=open?cyan:red;
   root.visible=!!s&&s.phase!==4;if(!root.visible)return;
   // The actual shot contacts remain fixed. Only the broken/inert outer parts move.
+  pose?.(s,t,target,C);
   model.rotation.y=0;screen.visible=s.phase<3;screen.rotation.y=t*.19;
   core.rotation.y=t*.55;core.scale.setScalar(1+.045*Math.sin(t*7));
   for(let i=0;i<shells.length;i++){
@@ -242,5 +261,5 @@ export function makePrimeArt(T,scene,{low=false}={}){
    }
   }
  }
- return {root,chamber,door,model,update};
+ return {root,chamber,door,model,update,ready,attach};
 }
