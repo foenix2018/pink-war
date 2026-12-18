@@ -142,10 +142,43 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
   const swayVelocity=new Float32Array(rows+1);
   const billow=new Float32Array(rows+1);
   const billowVelocity=new Float32Array(rows+1);
+  // Tenue 6 (décembre 2026) : mouvement avant / arrière fluide. Le tissu reçoit l'inertie réelle du porteur
+  // (accélération de l'attache, exprimée dans le repère du personnage) : il traîne quand le héros démarre,
+  // bascule vers l'avant quand il freine, s'écarte dans les virages. Les entrées de locomotion sont lissées,
+  // l'intégration est faite en sous-pas (≤ 1/120 s) pour rester douce à 20–30 images/s, et le tissu repoussé
+  // par une jambe se relâche progressivement au lieu de claquer.
+  const legPush=new Float64Array(vertices);
+  // Part « inertie » de l'écartement, simulée à part : vers l'extérieur elle s'applique APRÈS les jambes
+  // (le tissu se décolle des cuisses), vers le corps AVANT les jambes (jamais à travers elles).
+  const swing=new Float64Array(rows+1),swingVelocity=new Float64Array(rows+1);
+  const anchorWorld=new T.Vector3(),anchorPrevious=new T.Vector3(),anchorVelocity=new T.Vector3();
+  const anchorAccel=new T.Vector3(),rootQuaternion=new T.Quaternion(),rootScale=new T.Vector3(),scratch=new T.Vector3();
+  let hasAnchorHistory=false,velocityPrimed=false;
+  let velocitySmooth=0,lateralSmooth=0,turnSmooth=0,accelForward=0,accelLateral=0,accelVertical=0;
   let previousTime=null, activitySmooth=.12;
   const fabricWind={};
+  function trackInertia(dt){
+    anchor.getWorldPosition(anchorWorld);
+    model.root.matrixWorld.decompose(scratch,rootQuaternion,rootScale);
+    const scale=Math.max(1e-4,rootScale.y);
+    if(!hasAnchorHistory||dt<=1e-5||anchorWorld.distanceTo(anchorPrevious)>2.5*scale){
+      // Premier rendu ou téléportation (réapparition, changement de scène) : aucune secousse.
+      anchorPrevious.copy(anchorWorld);anchorVelocity.set(0,0,0);hasAnchorHistory=true;velocityPrimed=false;return;
+    }
+    scratch.subVectors(anchorWorld,anchorPrevious).divideScalar(dt*scale);
+    anchorPrevious.copy(anchorWorld);
+    if(!velocityPrimed){anchorVelocity.copy(scratch);velocityPrimed=true;return;}
+    anchorAccel.subVectors(scratch,anchorVelocity).divideScalar(dt);
+    anchorVelocity.copy(scratch);
+    // Accélération dans le repère du personnage (avant = −z local), bornée et lissée.
+    anchorAccel.applyQuaternion(rootQuaternion.invert()).clampLength(0,30);
+    const k=1-Math.exp(-dt*9);
+    accelForward+=(-anchorAccel.z-accelForward)*k;
+    accelLateral+=(anchorAccel.x-accelLateral)*k;
+    accelVertical+=(anchorAccel.y-accelVertical)*k;
+  }
   function update(time,motion='idle',wind=.6,{symmetric=false,velocity=0,lateral=0,turn=0}={}) {
-    const dt=previousTime==null?.016:Math.max(0,Math.min(.04,time-previousTime));
+    const dt=previousTime==null?.016:Math.max(0,Math.min(.06,time-previousTime));
     previousTime=time;
     const targetActivity=
       motion==='run'||motion==='runFire'?1:
@@ -153,30 +186,49 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
       motion==='jump'?.76:.12;
     // Pas de rupture de vitesse lors des changements marche/course/repos.
     activitySmooth+=(targetActivity-activitySmooth)*(1-Math.exp(-dt*3.1));
-    const strength=Math.max(0,Math.min(1,wind))*(.32+.68*activitySmooth);
-    for(let j=1;j<=rows;j++) {
-      const v=j/rows,lag=Math.pow(v,1.50);
-      // Ondulation retardée depuis l'attache : l'ourlet garde son inertie.
-      const targetSway=lag*(
-        (.011+.072*strength)*Math.sin(time*(1.0+activitySmooth)-v*3.0) +
-        .010*Math.sin(time*.52-v*1.4)-Math.max(-.08,Math.min(.08,lateral*.012+turn*.035)));
-      const targetBillow=lag*(
-        .012+.065*strength+Math.max(-.008,Math.min(.09,velocity*.012)) +
-        (.008+.045*strength)*Math.sin(time*(1.22+activitySmooth*.65)-v*3.6));
-      // Ressort amorti avec transmission vers les rangées inférieures.
-      const spring=19-5*v, damping=7.6-2.7*v, transfer=9;
-      const lateralForce=(targetSway-sway[j])*spring-swayVelocity[j]*damping+
-        (sway[j-1]-sway[j])*transfer;
-      const depth=(targetBillow-billow[j])*spring-billowVelocity[j]*damping+
-        (billow[j-1]-billow[j])*transfer;
-      swayVelocity[j]+=lateralForce*dt;
-      billowVelocity[j]+=depth*dt;
-      sway[j]+=swayVelocity[j]*dt;
-      billow[j]+=billowVelocity[j]*dt;
-    }
-    sway[0]=0;billow[0]=0;swayVelocity[0]=0;billowVelocity[0]=0;
-
+    const inputBlend=1-Math.exp(-dt*5.5);
+    velocitySmooth+=(velocity-velocitySmooth)*inputBlend;
+    lateralSmooth+=(lateral-lateralSmooth)*inputBlend;
+    turnSmooth+=(turn-turnSmooth)*inputBlend;
     model.root.updateMatrixWorld(true);
+    if(!symmetric)trackInertia(dt);
+    const strength=Math.max(0,Math.min(1,wind))*(.32+.68*activitySmooth);
+    // Inertie : démarrer pousse l'ourlet vers l'arrière, freiner le projette vers l'avant (dans le sens de
+    // `direction`, positif = vers l'extérieur du tissu). Chute : le tissu flotte un peu plus loin du corps.
+    const inertiaDepth=symmetric?0:T.MathUtils.clamp(accelForward*.0055*direction+Math.max(0,-accelVertical-2)*.0016,-.05,.16);
+    const inertiaSide=symmetric?0:T.MathUtils.clamp(-accelLateral*.0045,-.10,.10);
+    const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps;
+    for(let step=0;step<steps;step++){
+      const t=time-dt+h*(step+1);
+      for(let j=1;j<=rows;j++) {
+        const v=j/rows,lag=Math.pow(v,1.50);
+        // Ondulation retardée depuis l'attache : l'ourlet garde son inertie.
+        const targetSway=lag*(
+          (.011+.072*strength)*Math.sin(t*(1.0+activitySmooth)-v*3.0) +
+          .010*Math.sin(t*.52-v*1.4)-Math.max(-.08,Math.min(.08,lateralSmooth*.012+turnSmooth*.035))+inertiaSide);
+        const targetBillow=lag*(
+          .012+.065*strength+Math.max(-.008,Math.min(.09,velocitySmooth*.012)) +
+          (.008+.045*strength)*Math.sin(t*(1.22+activitySmooth*.65)-v*3.6));
+        // Ressort amorti avec transmission vers les rangées inférieures (bas plus souple, plus lent).
+        const spring=17-6*v, damping=6.4-2.2*v, transfer=10;
+        const lateralForce=(targetSway-sway[j])*spring-swayVelocity[j]*damping+
+          (sway[j-1]-sway[j])*transfer;
+        const depth=(targetBillow-billow[j])*spring-billowVelocity[j]*damping+
+          (billow[j-1]-billow[j])*transfer;
+        swayVelocity[j]+=lateralForce*h;
+        billowVelocity[j]+=depth*h;
+        sway[j]+=swayVelocity[j]*h;
+        billow[j]+=billowVelocity[j]*h;
+        // Jamais plaqué à travers l'armure : légère pression contre le corps tolérée seulement.
+        if(billow[j]<-.012){billow[j]=-.012;if(billowVelocity[j]<0)billowVelocity[j]*=.3;}
+        // Balancier d'inertie : pendule amorti (≈ 0,5 Hz pour l'ourlet), transmis de rangée en rangée.
+        const swingForce=(lag*inertiaDepth-swing[j])*(15-5*v)-swingVelocity[j]*(4.6-1.4*v)+(swing[j-1]-swing[j])*10;
+        swingVelocity[j]+=swingForce*h;swing[j]+=swingVelocity[j]*h;
+      }
+    }
+    sway[0]=0;billow[0]=0;swayVelocity[0]=0;billowVelocity[0]=0;swing[0]=0;swingVelocity[0]=0;
+    const pushRelease=Math.exp(-dt*7);
+
     inverseRoot.copy(model.root.matrixWorld).invert();
     bodySkin.multiplyMatrices(inverseRoot,model.body.matrixWorld).multiply(bindInverse);
     hipSkin.multiplyMatrices(inverseRoot,hip.matrixWorld).multiply(hipBindInverse);
@@ -224,8 +276,14 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
           point.x+=(sway[j]+fold+fabricWind.x*.18)*release;
           point.y+=(.008*lag*Math.sin(time*1.05-v*2.9+edge*1.1)*(strength+.10)+fabricWind.y*.18)*release;
         }
-        point.z+=direction*(billow[j]+fold*.45+pleat+(symmetric?0:fabricWind.z*.24))*release;
-        if(y<1.06)avoidLegs(point);
+        point.z+=direction*(billow[j]+Math.min(0,swing[j])+fold*.45+pleat+(symmetric?0:fabricWind.z*.24))*release;
+        if(y<1.06){
+          // Jambe : poussée immédiate (pas de pénétration), relâchement amorti (pas de claquement).
+          const before=point.z;avoidLegs(point);
+          const needed=Math.max(0,(point.z-before)*direction),pushed=Math.max(needed,legPush[n/3]*pushRelease);
+          legPush[n/3]=pushed;point.z=before+direction*pushed;
+        }else legPush[n/3]=0;
+        if(swing[j]>0)point.z+=direction*swing[j]*release;
         point.y=Math.max(.055,point.y);
         point.applyMatrix4(toAnchor).toArray(positions,n);
       }
@@ -261,6 +319,7 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
 
   return {
     anchor,update,
+    inertia(){return {forward:accelForward,lateral:accelLateral,vertical:accelVertical};},
     dispose(){
       for(const strip of [leftEdge,rightEdge,lowerEdge])strip.geometry.dispose();
       for(const {g} of ribbons)g.dispose();ribbonMaterial.dispose();
