@@ -17,8 +17,8 @@ import {DesktopGamepadInput} from './desktop-input.js';
 import {createGamepadAid,gamepadsNow} from './ios-gamepad.js';
 import {graphicsProfile} from './renderer-policy.js';
 import {GAME_VERSION,showLaunchError,compatibleLaunchURL} from './launch-ui.js';
-import {syncMenuArtwork} from './menu-art.js?v=noxlab-wallpaper-1';
-import {beginScenarioLoading,setLoadingProgress} from './scenario-loading.js?v=noxlab-wallpaper-1';
+import {syncMenuArtwork} from './menu-art.js?v=stand-portrait-1';
+import {beginScenarioLoading,setLoadingProgress} from './scenario-loading.js?v=stand-portrait-1';
 import {createMissionLoading} from './mission-loading.js';
 import {mountViewControl,readPreferredView,savePreferredView} from './view-options.js?v=3.74.0';
 
@@ -198,7 +198,7 @@ async function begin(intent='play'){
   if(settings.sound||settings.music!==false)try{const Audio=window.AudioContext||window.webkitAudioContext;
     window.__PINKWAR_BOOT_AUDIO ||=new Audio();window.__PINKWAR_BOOT_AUDIO.resume().catch(()=>{});}catch{}
   try{
-    modulePromise ||=import('./game.js?v=se03-1-noxlab-wallpaper-voix-1-couvert-3p2-hero-escort-1-couvert-3p3-accroupi-fixe-1-viseur214');await modulePromise;
+    modulePromise ||=import('./game.js?v=se03-1-stand-portrait-1-noxlab-wallpaper-voix-1-couvert-3p2-hero-escort-1-couvert-3p3-accroupi-fixe-1-viseur214');await modulePromise;
     for(const d of document.querySelectorAll('dialog'))d.removeEventListener('cancel',earlyCancel);
     if(!window.__PINKWAR||window.__PINKWAR.snapshot().phase==='error')throw new Error('Initialisation interrompue.');
     loading=false;

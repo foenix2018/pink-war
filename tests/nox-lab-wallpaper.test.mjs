@@ -32,6 +32,8 @@ test('NOX artwork covers the first frame, restores the old source and does not a
   assert.equal(f.nodes['loading-status'].textContent,'Ouverture');
   beginScenarioLoading('arena','ghju');
   assert.equal(f.img.src,SCENARIO_LOADING_ART.arena.src);
+  assert.equal(f.portrait.getAttribute('srcset'),SCENARIO_LOADING_ART.arena.portrait);
+  beginScenarioLoading('campaign','ghju');
   assert.equal(f.portrait.getAttribute('srcset'),'art/chapters/chapter-01-portrait.webp');
   assert.notEqual(SCENARIO_LOADING_ART.training.src,SCENARIO_LOADING_ART.noxlab.src);
  }finally{globalThis.document=old;}

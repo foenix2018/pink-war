@@ -1,4 +1,4 @@
-import {SCENARIO_LOADING_ART,syncNoxLabPortrait} from './scenario-loading.js?v=noxlab-wallpaper-1';
+import {SCENARIO_LOADING_ART,syncLoadingPortrait} from './scenario-loading.js?v=stand-portrait-1';
 import {portraitFocusFor} from './mission-briefing.js';
 // Menu illustration selected by mission and existing playable character.
 // The original level-1 GHJU / LYLU art is never overwritten.
@@ -13,7 +13,7 @@ export function syncMenuArtwork(characterId,mode='campaign',root=document){
     // Only replace the chapter-specific loading artwork.
     const isWelcome=Boolean(image.closest('#welcome-art'));
     const scenario=SCENARIO_LOADING_ART[mode];
-    if(!isWelcome)syncNoxLabPortrait(image,mode==='noxlab');
+    if(!isWelcome)syncLoadingPortrait(image,mode);
     const source=isWelcome?image.dataset[hero+'Src']:scenario?scenario.src:mission?coverFor(mission):image.dataset[hero+'Src'];
     if(source&&image.getAttribute('src')!==source)image.setAttribute('src',source);
     image.dataset.hero=hero;
