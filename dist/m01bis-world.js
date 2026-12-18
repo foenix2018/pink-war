@@ -150,6 +150,12 @@ export const BIS_ARCHIVE_BALLISTICS=Object.freeze([
  ...ARCHIVE_PROPS
 ]);
 export const GREENHOUSE_STAGE=24, GREENHOUSE_END=29;
+// La serre est praticable quand sa porte est ouverte ou pendant le combat contre le boss (la porte se referme alors derrière
+// le joueur) ; une fois le boss vaincu elle l'est toujours : sans cela le joueur, resté dans l'arène porte fermée, se trouvait
+// sur un terrain non praticable et ne pouvait plus avancer jusqu'au monte-charge.
+export const greenhouseWalkable=({ready,gate,locked,cleared})=>!!ready&&(gate>=.97||!!locked||!!cleared);
+// La porte de la serre se rouvre d'elle-même quand le boss est vaincu, sinon en s'en approchant à 3,1 m.
+export const greenhouseGateShouldOpen=({ready,locked,stage,gate,cleared,nearGate})=>!!ready&&!locked&&stage>=GREENHOUSE_STAGE&&gate<1&&(!!cleared||!!nearGate);
 export const LIFT_X=116.48, LIFT_DOOR_Z=-18.25, LIFT_DEPTH=5.8;
 export function greenhouseLiftY(progress){const q=Math.max(0,Math.min(1,progress));return -LIFT_DEPTH*q*q*(3-2*q);}
 const GREENHOUSE_PROPS=Object.freeze([

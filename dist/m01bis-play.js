@@ -98,7 +98,7 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,recoverStationPosition,moveStation,stepStation} from './m01bis-world.js?v=continuite-1-guide-collisions-1-fptl-v66-remise-v67-portes-v77';
+import {greenhouseWalkable,greenhouseGateShouldOpen,START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,recoverStationPosition,moveStation,stepStation} from './m01bis-world.js?v=continuite-1-guide-collisions-1-fptl-v66-remise-v67-portes-v77-boss-1';
 import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbereBegins} from './m01bis-cerbere-config.js';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
 
@@ -1099,7 +1099,7 @@ async function boot(){
   const fixed=!clear(player.x,player.z,.29)?recoverStationPosition(player.x,player.z,...flags):null;
   return relocateStation(old||(fixed&&clear(fixed.x,fixed.z,.29)?fixed:null));
  };
- const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseReady&&(greenhouseGate>=.97||bossLocked()),greenhouseReady&&liftGate>=.97];
+ const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseWalkable({ready:greenhouseReady,gate:greenhouseGate,locked:bossLocked(),cleared:clearedFields.has(CERBERE_STAGE)}),greenhouseReady&&liftGate>=.97];
  const placementOpen=(x,z,flags)=>canOccupy(x,z,.12,...flags)&&!(bossLocked()&&z<CERBERE_GATE_FACE);
  let nanoRunRecorded=false;
  missionNanoDrop=(game,enemy)=>{
@@ -1293,7 +1293,7 @@ async function boot(){
    if(stage>=20&&archiveReady&&archiveDoor<1)openArchiveDoor(Math.min(1,archiveDoor+dt*1.75));
    if(!cerberePreload&&greenhouseReady&&stage===GREENHOUSE_STAGE&&!clearedFields.has(CERBERE_STAGE)){cerberePreload=true;void getCerbereAsset().catch(()=>{});}
    if(greenhouseReady&&bossLocked()&&greenhouseGate>0)setGreenhouseGate(Math.max(0,greenhouseGate-dt*1.85));
-   else if(greenhouseReady&&!bossLocked()&&stage>=GREENHOUSE_STAGE&&greenhouseGate<1&&Math.hypot(player.x-119.15,player.z+41.51)<3.1)
+   else if(greenhouseGateShouldOpen({ready:greenhouseReady,locked:bossLocked(),stage,gate:greenhouseGate,cleared:clearedFields.has(CERBERE_STAGE),nearGate:Math.hypot(player.x-119.15,player.z+41.51)<3.1}))
      setGreenhouseGate(Math.min(1,greenhouseGate+dt*1.50));
    if(greenhouseReady&&stage>=26&&stage<28&&liftGate<1)setLiftGate(Math.min(1,liftGate+dt*1.24));
    if(greenhouseReady&&stage===28){
