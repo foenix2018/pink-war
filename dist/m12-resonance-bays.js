@@ -1,3 +1,4 @@
+import {opticalBayColliders238} from './m12-optique-plan-v238.js?v=238';
 // Both bay entrances face the resonator.
 export const RESONANCE_BAYS=Object.freeze([
  {id:'triage',name:'TRIAGE',sub:'AEGIS · POSTE DE SOINS',x:-4.8,z:-46.8,facing:1,tint:0xffbc82},
@@ -5,7 +6,7 @@ export const RESONANCE_BAYS=Object.freeze([
 ].map(Object.freeze));
 export const RESONANCE_DECK=16;
 export function bayPoint(b,u,y,v){return [b.x+b.facing*v,RESONANCE_DECK+y,b.z-b.facing*u];}
-export const bayCollisionSpec=b=>[
+export const bayCollisionSpec=(b,{optique238=false}={})=>optique238&&b.id==='optique'?opticalBayColliders238():[
  ...[-1,1].flatMap(a=>[-1,1].map(s=>({id:'ancrage',u:a*2.15,v:s*2.02,bottom:0,w:.54,d:.54,h:2.47}))),
  {id:'paroi arrière',u:0,v:-2.09,bottom:0,w:4.15,d:.22,h:2.5},
  {id:'enseigne',u:0,v:2.28,bottom:2.32,w:2.76,d:.16,h:.50},
@@ -15,7 +16,7 @@ export const bayCollisionSpec=b=>[
  // Solid canopy clearance even at its lowest point, independent of decorative ribs.
  {id:'auvent',u:0,v:0,bottom:2.71,w:4.8,d:4.90,h:.12},
 ];
-export function renderResonanceBays(T,{mats,geo,inst,cyl,beam,box,sign,light}){
+export function renderResonanceBays(T,{mats,geo,inst,cyl,beam,box,sign,light,onlyTriage=false}){
  const shell=new T.Shape();
  // Folded cross-section: each edge touches the next supporting fold.
  shell.moveTo(-2.40,2.77);shell.lineTo(-1.36,3.39);shell.lineTo(1.36,3.39);shell.lineTo(2.40,2.77);
@@ -24,9 +25,10 @@ export function renderResonanceBays(T,{mats,geo,inst,cyl,beam,box,sign,light}){
  geo.bayFold=folded;
  mats.bayEnamel=new T.MeshStandardMaterial({color:0xafb5be,metalness:.43,roughness:.43});
  mats.bayCopper=new T.MeshStandardMaterial({color:0x91644a,metalness:.48,roughness:.54});
- mats.bayGlass=new T.MeshStandardMaterial({color:0x5c8899,metalness:.28,roughness:.29});
+ mats.bayGlass=new T.MeshStandardMaterial({color:0x86a5ad,metalness:.10,roughness:.31,transparent:true,opacity:.38,depthWrite:false,forceSinglePass:true});
  const activeLights=[];
- for(const b of RESONANCE_BAYS){
+ const selected=onlyTriage?RESONANCE_BAYS.filter(b=>b.id==='triage'):RESONANCE_BAYS;
+ for(const b of selected){
   const triage=b.id==='triage',rot=b.facing*Math.PI/2,accent=triage?'warm':'blue',structure=triage?'bayCopper':'steel';
   const at=(u,y,v)=>bayPoint(b,u,y,v);
   const localBox=(u,y,v,w,h,d,m)=>box(...at(u,y,v),w,h,d,m,rot);
@@ -58,5 +60,5 @@ export function renderResonanceBays(T,{mats,geo,inst,cyl,beam,box,sign,light}){
   activeLights.push(light(...at(0,2.55,.65),b.tint,triage?40:32,7));
 
  }
- return {count:RESONANCE_BAYS.length,setActive(active){activeLights[1].intensity=active?48:32;}};
+ return {count:selected.length,setActive(active){if(activeLights[1])activeLights[1].intensity=active?48:32;}};
 }

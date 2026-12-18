@@ -28,8 +28,8 @@ export function refugeFacilityCrownPlan(){
 
 // A small set of indexed meshes sharing the existing PBR materials, with
 // metric UVs. No primitive boxes, new lights or additional texture downloads.
-export function renderRefugeFacilityCrowns(T,root,mats){
- const plans=refugeFacilityCrownPlan(),buffers=new Map();
+export function renderRefugeFacilityCrowns(T,root,mats,{include=()=>true}={}){
+ const plans=refugeFacilityCrownPlan().filter(include),buffers=new Map();
  function quad(material,p,uv){
   if(!buffers.has(material))buffers.set(material,{p:[],uv:[],i:[]});
   const b=buffers.get(material),v=b.p.length/3;

@@ -1,3 +1,4 @@
+import {keepWestWingGeometry} from './m12-optique-plan-v238.js?v=238';
 import {parsePWM} from './blender-models.js';
 import {gunzipSync} from './vendor/fflate.module.js';
 import {roomCraft} from './m09-room-craft.js';
@@ -5,7 +6,7 @@ import {RESONANCE_BAYS,bayPoint} from './m12-resonance-bays.js';
 
 export const RESONANCE_EQUIPMENT_MODEL=new URL('./assets/m12/resonance-equipment.pwm.gz',import.meta.url);
 
-export function createResonanceEquipment(T,parent,mats,{fetchImpl=fetch}={}){
+export function createResonanceEquipment(T,parent,mats,{fetchImpl=fetch,onlyTriage=false}={}){
  const group=new T.Group();group.name='AEGIS / équipement de Résonance';parent.add(group);
  const make=(color,roughness,metalness,texture,emissive,emissiveIntensity=.20)=>new T.MeshStandardMaterial({
   color,roughness,metalness,map:texture?.map??null,emissive,emissiveIntensity});
@@ -21,6 +22,7 @@ export function createResonanceEquipment(T,parent,mats,{fetchImpl=fetch}={}){
  function fallback(){
   const p=roomCraft(T,group,'Équipement de secours',{span:40});
   for(const bay of RESONANCE_BAYS){
+   if(onlyTriage&&bay.id!=='triage')continue;
    const write=(name,u,h,v)=>p.mk(name,bayPoint(bay,u,h,v),bay.facing*Math.PI/2);
    if(bay.id==='triage'){
     for(const u of [-1.03,1.03]){
@@ -63,10 +65,14 @@ export function createResonanceEquipment(T,parent,mats,{fetchImpl=fetch}={}){
     throw Error('Équipement de Résonance invalide');
    }
    for(const p of model.primitives){
-    const o=new T.Mesh(p.geometry,kit[p.material]);o.name=group.name+' / '+p.material;
+    let g=p.geometry;
+    if(onlyTriage){const retained=keepWestWingGeometry(T,g);g.dispose();g=retained;}
+    if(!g)continue;
+    triangles+=(g.index?.count??g.attributes.position.count)/3;
+    const o=new T.Mesh(g,kit[p.material]);o.name=group.name+' / '+p.material;
     o.userData.noWorldShadow=true;o.receiveShadow=true;group.add(o);
    }
-   mode='blender';triangles=model.triangles;bytes=packed.byteLength;
+   mode='blender';bytes=packed.byteLength;
   }catch{if(!closed)fallback();}
  })();
  return{group,ready,setActive(value){active=!!value;kit.cyan.emissiveIntensity=active?.92:.48;},

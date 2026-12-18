@@ -55,13 +55,13 @@ test('M12 is walkable from refuge to evacuation with the same ArenaGame movement
 test('resonance wings have accessible doors, real furniture collision and an intact central approach',()=>{
  assert.deepEqual(RESONANCE_BAYS.map(b=>b.id),['triage','optique']);
  for(const bay of RESONANCE_BAYS){
-  for(const body of bayCollisionSpec(bay)){
+  for(const body of bayCollisionSpec(bay,{optique238:true})){
    const [x,y,z]=bayPoint(bay,body.u,body.bottom,body.v);
    assert.equal(t.height(x,z,0,16.2),16,body.id+' supported');
    if(body.bottom===0)assert.ok(blocked(x,y,z),body.id+' solid');
    else assert.equal(blocked(x,16,z),false,body.id+' leaves standing clearance');
   }
-  for(const v of [3.3,2.4,1.8,1.2,.7]){
+  for(const v of [3.3,2.4,1.8,1.2,bay.id==='optique'?.87:.7]){
    const [x,y,z]=bayPoint(bay,0,0,v);
    assert.equal(blocked(x,y,z),false,bay.id+' front door');
   }

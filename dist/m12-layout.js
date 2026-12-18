@@ -10,7 +10,7 @@ import {m12AnnexTableCollisions} from './m12-annex-tables.js';
 import {m12OpenRailCollision} from './m12-open-rails.js';
 import {m12Rec02Base} from './m12-rec02-site.js';
 import {refugeShellColliders} from './m12-refuge-shell-plan.js';
-import {RESONANCE_BAYS,bayPoint,bayCollisionSpec} from './m12-resonance-bays.js';
+import {RESONANCE_BAYS,bayPoint,bayCollisionSpec} from './m12-resonance-bays.js?v=238';
 import {M12_FLOOR_BY_AREA,M12_FLOOR_METRIC} from './m12-floor-spec.js';
 import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 import {rampCollision,slabCollision} from './world-collision.js';
@@ -102,7 +102,7 @@ export const ROAD_RAILS=ROUTE.slice(1).flatMap((b,i)=>{
 export const CORE_WALLS=[-45.5,-26.5].map(z=>box('paroi du noyau',-40,z,0,30,.25,4.8));
 export const CORE_ROOF=slabCollision(-40,-36,5.10,13.5,9,.50);
 export const CORE_RACKS=Array.from({length:8},(_,i)=>box('baie du noyau',-50+i*3,-42.8,0,1.7,.9,2.4));
-export const RESONANCE_BAY_COLLIDERS=RESONANCE_BAYS.flatMap(b=>bayCollisionSpec(b).map(c=>{
+export const RESONANCE_BAY_COLLIDERS=RESONANCE_BAYS.flatMap(b=>bayCollisionSpec(b,{optique238:true}).map(c=>{
  const [x,y,z]=bayPoint(b,c.u,c.bottom,c.v);
  return box(b.id+' · '+c.id,x,z,y,c.d,c.w,c.h);
 }));

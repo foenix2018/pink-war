@@ -23,7 +23,7 @@ function membrane(T,steps=36,rows=12){
    const u=i/steps,a=u*tau,r=Math.sin(b);
    xyz.push(Math.cos(a)*r,Math.cos(b)*.81,Math.sin(a)*r);
    // Muted apex; bright tension zone around shoulder-height only.
-   const band=brightness*(.73+.27*Math.sin(a*5+b*7)**2)*smooth(.03,.20,v);
+   const band=brightness*(.73+.27*Math.sin(a*5+b*7)**2)*smooth(.03,.20,v)*(1-.91*smooth(.84,1,v));
    rgb.push(.94*band,.37*band,.59*band);
    uv.push(u,v);
    if(i&&j){const q=j*(steps+1)+i,k=q-steps-1;idx.push(q,k,q-1,k,k-1,q-1);}
@@ -37,7 +37,7 @@ function seamRibbon(T,low=false){
   for(let j=0;j<=rows;j++){
    const q=j/rows,b=.20+q*1.35;
    for(const side of [-1,1]){
-    const a=lane*tau/lanes+.25*Math.sin(q*2.7)+side*.012*Math.sin(pi*q);
+    const a=lane*tau/lanes+.25*Math.sin(q*2.7)+side*.008*Math.sin(pi*q);
     xyz.push(Math.sin(b)*Math.cos(a),.812*Math.cos(b),Math.sin(b)*Math.sin(a));
    }
    if(j){const k=(lane*(rows+1)+j)*2;idx.push(k-2,k-1,k,k-1,k+1,k);}
@@ -67,7 +67,7 @@ export function createResonanceVisual(T,parent,{low=false}={}){
   const s=resonanceVisualState(description);last=s;root.visible=s.visible;if(!s.visible)return;
   root.position.set(center.x,center.y,center.z);
   source.visible=s.rose>.002;source.scale.setScalar(s.domeRadius);ribs.rotation.y=s.turn*.14;
-  mat.opacity=.13*s.rose;seamMat.opacity=(.28+s.pulse*.21)*s.rose;
+  mat.opacity=.092*s.rose;seamMat.opacity=(.20+s.pulse*.15)*s.rose;
   for(const [i,o] of models.entries()){
    const k=i===0?-1:1;
    o.g.position.set(k*s.spread,s.height+Math.sin(s.turn*2+k)*.10,(i===0?-.44:.43)+Math.sin(s.turn+k)*.20);

@@ -1,5 +1,5 @@
 export const RESONANCE_HEADER=Object.freeze({
- x:5,y:21.96,z:-31.6,w:2.24,h:.31,backW:2.36,backH:.39,backDepth:.16,hangers:[-.88,.88],
+ x:5,y:21.90,z:-31.6,w:3.88,h:.63,backW:4.02,backH:.74,backDepth:.16,hangers:[-1.14,1.14],
 });
 export const REFUGE_GATE_PLATES=Object.freeze([
  {id:'acces',title:'REFUGE AEGIS',sub:'ACCÈS D’URGENCE',x:-103,y:12.28,z:73.207,yaw:0,w:2.70,h:.43},
