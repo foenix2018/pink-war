@@ -20,8 +20,9 @@ test('the twelve hero and suit combinations use the campaign values and stable m
  for(const invalid of ['GHJU:TENUE:0','NOX:TENUE:6','LYLU:TENUE:7','LYLU:TENUE:06'])assert.equal(parseGalleryOutfit(invalid),null);
 });
 test('new dossiers show real encounter geometry stripped of the room and retain chapter attribution',async()=>{
- assert.deepEqual(GALLERY_ENCOUNTERS.map(d=>d.chapter),[5,10,15,20]);
- for(const dossier of GALLERY_ENCOUNTERS){
+ const native=GALLERY_ENCOUNTERS.filter(d=>!d.form);
+ assert.deepEqual(native.map(d=>d.chapter),[5,10,15,20]);
+ for(const dossier of native){
   const entry=await nativeGalleryExtra(T,dossier.name);
   let count=0;entry.root.traverse(o=>{if(o.isMesh)count++;});
   assert.ok(count>14,dossier.name);
@@ -30,6 +31,23 @@ test('new dossiers show real encounter geometry stripped of the room and retain 
   entry.animate?.(.21,.016);
   entry.dispose();
  }
+});
+test('chaque boss nommé de la campagne a sa fiche dans l’onglet Adversaires majeurs',()=>{
+ const gallery=new Map(GALLERY_ENCOUNTERS.map(d=>[d.name,d]));
+ const found=[];
+ for(const f of ['m04','m06','m07','m08','ligne9','m17','m18','m19','m20']){
+  const code=readFileSync(new URL('../dist/'+f+'-layout.js',import.meta.url),'utf8');
+  for(const m of code.matchAll(/boss\s*:\s*[\d.]+\s*,\s*name\s*:\s*'([^']+)'/g))found.push([f,m[1]]);
+  for(const m of code.matchAll(/"boss":[\d.]+,"name":"([^"]+)"/g))found.push([f,m[1]]);
+ }
+ const names=[...new Set(found.map(([,n])=>n.toUpperCase()))];
+ assert.ok(names.length>=9,'boss relevés dans les niveaux : '+names.join(' | '));
+ for(const n of names)assert.ok(gallery.has(n),'absent de la galerie : '+n);
+ for(const d of GALLERY_ENCOUNTERS){
+  assert.equal(d.name,d.name.toUpperCase(),d.name);assert.ok(d.text.length>30,d.name);assert.ok(Number.isInteger(d.chapter),d.name);
+  if(d.form)assert.ok(['bulwark','listener','synth','brute'].includes(d.form),d.name);
+ }
+ const order=GALLERY_ENCOUNTERS.map(d=>d.chapter);assert.deepEqual(order,[...order].sort((x,y)=>x-y),'ordre par chapitre');
 });
 test('the NOX dossier uses the exact lab GLB and not a substitute portrait',()=>{
  const code=readFileSync(new URL('../dist/gallery-native-models.js',import.meta.url),'utf8');

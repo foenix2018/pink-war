@@ -142,6 +142,18 @@ async function actualObject(name){
   return {root,front:true,source:'SP-09 · Spectre • 2 m • 52 os • veille',glb:root.userData.asset,
    animate:t=>root.userData.animate(t),dispose:root.userData.dispose};
  }
+ const eliteBoss=GALLERY_ENCOUNTERS.find(e=>e.name===name&&e.form);
+ if(eliteBoss){
+  // Boss de campagne à châssis de série : même fabrique et même gabarit d'élite que dans les chapitres.
+  const {createEnemyFactory}=await import('./enemies.js?v=br11-v4');
+  const root=createEnemyFactory(palette(),{detail:eliteBoss.form==='brute'&&tabletOrMobile?'low':'high'}).create(true,true,eliteBoss.form);
+  const source=name+' · '+eliteBoss.model+' · châssis réel du jeu';
+  if(eliteBoss.form==='brute'){
+   await root.userData.ready;
+   return {root,front:true,source,animate:t=>root.userData.animate(t,0,false,{},t),dispose:()=>{root.removeFromParent();root.userData.disposeBR11?.();}};
+  }
+  return {root,source,animate:t=>root.userData.animate?.(t,0,false,{},t)};
+ }
  if(Object.hasOwn(enemyForms,name)){
   const {createEnemyFactory}=await import('./enemies.js?v=br11-v4');
   const mats=palette();
