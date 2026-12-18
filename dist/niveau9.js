@@ -55,7 +55,7 @@ import {createCompanionMenu} from './companion-menu.js';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
-import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
+import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m09-layout.js?v=m09-botanique-v1';
 import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1';
@@ -524,7 +524,7 @@ const armorTouch=(kind,value)=>{if(inReunion())return;if(kind==='sprint'){touchS
 let lastDevices='';
 const HOLD_LABEL={control:'ATTAQUE DE DONNÉES',extraction:'LIAISON AEGIS'};
 function updateHUD(){
- (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
+ (combatHud ||= mountCombatHud({aimView:()=>({camera,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,{done:mission.done,available:id=>id===mission.stageId},game.player,yaw),label:'CHAPITRE 09 · '+(area?.label||'Les Jardins suspendus'),detail:stageInfo?.label||''});

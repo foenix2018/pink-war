@@ -60,13 +60,14 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),loadHeroTexture,onReady:()=>{outfits.refreshUltimate();syncArm();}});
   outfits.setUltimateOverride(()=>ultimate.visible);
   // Tenues 1 à 5 : plaques propres à chaque tenue (Blender, d'après la planche), qui remplacent l'ancienne armure partagée.
-  const combat=attachCombatOutfits(model,profile,{...(combatLoad?{load:combatLoad}:{}),loadHeroTexture,onReady:()=>outfits.refreshCombat()});
+  const syncJetpackFit=()=>model.jetpackFX?.setBackSurface?.(combat.visible?(.128+Math.max(0,combat.stage-3)*.003):.271);
+  const combat=attachCombatOutfits(model,profile,{...(combatLoad?{load:combatLoad}:{}),loadHeroTexture,onReady:()=>{outfits.refreshCombat();syncJetpackFit();}});
   outfits.setCombatOverride(()=>combat.visible);
   // Tenue 6 : cape et tabard nets, découpés en lanières.
   // Planche des tenues (décembre 2026) : cape et tabard réservés à la tenue 6 ; les tenues 1 à 5 n'en ont pas.
   const syncCloth=n=>{const on=suitStage(n)>=ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;};
-  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;const wasCombat=combat.visible;stageLevel(n);suit.setStage(suitStage(n));helmet.sync(n);ultimate.sync(n);combat.sync(n);if(wasCombat!==combat.visible)outfits.refreshCombat();gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
-  suit.setStage(suitStage(model.equipmentLevel));gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);syncCloth(model.equipmentLevel);
+  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;const wasCombat=combat.visible;stageLevel(n);suit.setStage(suitStage(n));helmet.sync(n);ultimate.sync(n);combat.sync(n);syncJetpackFit();if(wasCombat!==combat.visible)outfits.refreshCombat();gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
+  syncJetpackFit();suit.setStage(suitStage(model.equipmentLevel));gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);syncCloth(model.equipmentLevel);
 
   // Drive the cape with the soldier's actual animation clock. This covers
   // 3rd-person campaign, arena, stand, outfit, lobby and AT HOME companion.

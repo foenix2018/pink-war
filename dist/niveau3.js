@@ -66,7 +66,7 @@ import {createCompanionMenu} from './companion-menu.js';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
-import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
+import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {readM03ReconstructionSave,writeM03ReconstructionSave,m03RestartIsAuthorized,completeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
 import {reconstructionTarget} from './m03-reconstruction-layout.js?v=rondes-2';
@@ -523,7 +523,7 @@ const HOLD_LABEL={balise:'BROUILLAGE DE LA BALISE D’ORDRE',barriere:'LEVÉE DE
 const VAN_WAIT={passage:'dégage le passage',escorte:'attend son escorte',machines:'machines devant',stop:'à l’arrêt',stage:'à l’arrêt'};
 let debugCam=null,endCine=null,webgpuFinish=null,m03Guide=null,m03GuideAt=0,m03Waypoint=null;
 function updateHUD(){
- (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
+ (combatHud ||= mountCombatHud({aimView:()=>({camera,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  // Path-following arrow (doors, stairway, around containers), refreshed five times a second; bearing follows the view.

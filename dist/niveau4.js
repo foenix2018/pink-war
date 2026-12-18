@@ -67,7 +67,7 @@ import {createCompanionMenu} from './companion-menu.js';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
-import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
+import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m04bis-layout.js?v=janus-head-v63';
 import {createM04BisArt} from './m04bis-art.js?v=pw-water-2-atelier-hangar-1-relais-ouest-hd-1-entree-serveur-hd-1-premieres-baies-hd-1-liaison-est-hd-1-maintenance-nord-hd-1-anneau-entree-hd-1-socle-couronne-hd-1-quai-hd-1-sas-hd-2-parvis-hd-2-ouest-hd-1-stabilisateur-ouest-v58-stabilisateur-est-v59-parois-anneau-v60-parement-sas-v61-portique-v62-tete-sas-v63-fond-portique-v64';
@@ -521,7 +521,7 @@ const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;retur
 let lastDevices='';
 const HOLD_LABEL={'relais-ouest':'RÉACTIVATION DU RELAIS OUEST','relais-est':'RÉACTIVATION DU RELAIS EST','stab-1':'NEUTRALISATION DU STABILISATEUR 1','stab-2':'NEUTRALISATION DU STABILISATEUR 2','stab-3':'NEUTRALISATION DU STABILISATEUR 3'};
 function updateHUD(){
- (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
+ (combatHud ||= mountCombatHud({aimView:()=>({camera,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'MISSION 04 · '+(area?.label||'Le Protocole Interdit'),detail:stageInfo?.label||''});

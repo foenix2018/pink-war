@@ -56,12 +56,12 @@ import {createCompanionMenu} from './companion-menu.js';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
-import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
+import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m11-layout.js?v=quai-evacuation-1';
-import {createM11Art} from './m11-art.js?v=pierre-strates-1';
-import {createM11Mission} from './m11-mission.js?v=quai-evacuation-1';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m11-story.js?v=nox-radio-1';
+import * as L from './m11-layout.js?v=209';
+import {createM11Art} from './m11-art.js?v=215';
+import {createM11Mission} from './m11-mission.js?v=209';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m11-story.js?v=200';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -471,7 +471,7 @@ const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;retur
 let lastDevices='';
 const HOLD_LABEL={archives:'COPIE DES ARCHIVES',confinement:'DÉSACTIVATION DU CONFINEMENT',extraction:'LIAISON AEGIS'};
 function updateHUD(){
- (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
+ (combatHud ||= mountCombatHud({aimView:()=>({camera,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 10 · '+(area?.label||'Vesper — La Traversée'),detail:stageInfo?.label||''});

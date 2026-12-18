@@ -44,7 +44,11 @@ export function createM11Materials(T,scene,{low=false}={}){
  solid('coldglass',0x36515c,.26,.025,{emissive:0x3f6576,emissiveIntensity:.14});
  // The civil glazing is a separate pane. A dark inner reveal or a warm
  // inhabited bay behind it gives true depth without pretending to be a room.
- solid('civicglass',0x919999,.34,.025,{transparent:true,opacity:.48,depthWrite:false,envMapIntensity:.30});
+ solid('civicglass',0xb7d2de,.15,.10,{transparent:true,opacity:.165,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,envMap:scene.environment,envMapIntensity:.95});
+ scanned('civicPlaster',0x8e9296,.94,.01,scan('concrete_wall_006'),2.55);
+ materials.civicPlaster.emissive.setHex(0x656571);materials.civicPlaster.emissiveIntensity=.08;
+ solid('civicLamp',0xd1c1a7,.48,.02,{emissive:0xf2dbae,emissiveIntensity:.42});
+ solid('civicMonitor',0x64828d,.42,.12,{emissive:0x739daf,emissiveIntensity:.30});
  solid('civicReveal',0x28272a,.82,.015);
  solid('woodShutter',0x5b483c,.91,.02);
  solid('civicWarm',0x9d8162,.75,.03,{emissive:0xe9a565,emissiveIntensity:.44});
@@ -83,7 +87,7 @@ export function createM11Materials(T,scene,{low=false}={}){
   });
  }
  const light=createWorldRadiance(T,{cool:0x9ca4d2,warm:0xf4a1ba,low});
- scene.environment=light;scene.environmentIntensity=.64;
- return {materials,ready:Promise.all([photo.ready,...floorTasks]),stats:()=>({...photo.stats(),floorTextures:floorLoaded,floorTextureFailures:floorFailed}),dispose(){floorMaterialsDisposed=true;for(const promise of floorCache.values())void promise.then(tex=>tex?.dispose());photo.dispose();finish.dispose();geology.dispose();for(const map of maps.values())map.dispose();
+ scene.environment=light;scene.environmentIntensity=.64;materials.civicglass.envMap=light;
+ return {materials,bindRock:geology.bind,ready:Promise.all([photo.ready,...floorTasks]),stats:()=>({...photo.stats(),floorTextures:floorLoaded,floorTextureFailures:floorFailed}),dispose(){floorMaterialsDisposed=true;for(const promise of floorCache.values())void promise.then(tex=>tex?.dispose());photo.dispose();finish.dispose();geology.dispose();for(const map of maps.values())map.dispose();
   if(scene.environment===light)scene.environment=null;light.dispose();for(const m of Object.values(materials))m.dispose();}};
 }

@@ -50,6 +50,7 @@ import {createShadowControl} from './shadow-options.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {tryJump as armorJump,updateJetpack} from './locomotion.js';
+import {heroFlightFlags} from './hero-capabilities.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {createM01SaveQueue} from './m01bis-save.js?v=revision-1';
 import {createFireBuffer} from './fire-input.js';
@@ -61,7 +62,7 @@ import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback.js';
 import {createM01NanoLoot} from './m01bis-nano-loot.js?v=butin-garanti';
 import {createNanoForgeFX} from './nano-forge-fx.js?v=recherche-1';
 import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=feel-1';
-import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
+import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {ArenaGame,starterWeaponIndex,traceEnemyHit} from './game-logic.js';
 import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
@@ -1037,7 +1038,7 @@ async function boot(){
  function relocateStation(point){
   if(!point)return false;
   Object.assign(player,point,{jumpY:0});rising=0;armorFlight.verticalSpeed=0;
-  armorFlight.jetpackActive=false;armorFlight.grounded=true;playerCover.show(false);
+  armorFlight.jetpackActive=false;armorFlight.jetpackArmed=false;armorFlight.nps03Pulse=0;armorFlight.grounded=true;playerCover.show(false);
   return true;
  }
  requestStationEscape=()=>{
@@ -1112,7 +1113,7 @@ async function boot(){
    const m=rig.model;
    m.root.visible=pose.showHero;m.root.position.set(player.x,floorY()+player.jumpY,player.z);playerCover.place(m.root);m.root.rotation.y=playerCover.yaw(player.yaw);
    if(g&&m.weapon!==g.weaponIndex)m.setWeapon(g.weaponIndex);
-   if(pose.showHero&&dt)m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt,{sprint:rigSprint,aim:aimIntent,...tpsAimFrame(T,{camera,enabled:true,aiming:aimIntent||padAim||rigFiring||keys.has('ControlLeft')||keys.has('ControlRight'),game:g}),airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
+   if(pose.showHero&&dt)m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt,{sprint:rigSprint,aim:aimIntent,...tpsAimFrame(T,{camera,enabled:true,aiming:aimIntent||padAim||rigFiring||keys.has('ControlLeft')||keys.has('ControlRight'),game:g}),...heroFlightFlags(armorFlight),airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
   }else{camera.position.set(player.x,eye(),player.z);if(rig)rig.model.root.visible=false;}
   fps.update(g,{dt,aim:aimIntent||keys.has('ControlLeft')||keys.has('ControlRight')||padAim,moving:rigMoving,firing:rigFiring,visible:screenView==='fps'&&stage<28&&!defenseFailed});
  }
@@ -1189,7 +1190,7 @@ async function boot(){
    onInteract:interact,onReload:()=>hudCommand('reload'),onNext:()=>hudCommand('next'),onCrouch:()=>hudCommand('crouch'),
    onView:()=>changeScreenView(screenView==='fps'?'third':'fps'),onPause:togglePause});
  if(touchControls.root){document.body.classList.add('pw-m01-standard-touch');$('fire').hidden=true;}
- chapterHud=mountCombatHud({characterId:hero,onAction:hudCommand});
+ chapterHud=mountCombatHud({aimView:()=>({camera,active:activeFight()&&!xr?.active}),characterId:hero,onAction:hudCommand});
  chapterHud.root.classList.add('pw-m01-hud');chapterHud.root.querySelector('.pw-hud-context kbd').textContent='E';tickMissionHud(0);ui();$('status').textContent=greenhouseFailed?'Grande serre indisponible : recharge la page pour réessayer.':`${hero.toUpperCase()} · ${backend==='webgl'?'WebGL':'WebGPU'} · ${navigator.maxTouchPoints>0?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir'}`;
  if(stage===GREENHOUSE_END)showEnding();else resumeScreenView();
  const held=(...codes)=>Number(codes.some(c=>keys.has(c)));
@@ -1271,7 +1272,7 @@ async function boot(){
       const hovering=updateJetpack(armorFlight,dt,jumpHeld);
       player.jumpY=Math.max(0,player.jumpY+armorFlight.verticalSpeed*dt);
       rising=armorFlight.verticalSpeed-(hovering?0:9.81*dt);
-      if(!player.jumpY&&rising<0){rising=0;armorFlight.grounded=true;armorFlight.jetpackActive=false;}
+      if(!player.jumpY&&rising<0){rising=0;armorFlight.grounded=true;armorFlight.jetpackActive=false;armorFlight.jetpackArmed=false;armorFlight.nps03Pulse=0;}
      }
      const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+(mobile?.x||joystick.x)+padMoving.x),z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+(mobile?.z||joystick.z)+padMoving.z);
      rigSprint=!player.crouched&&!controls?.aim&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=player.crouched?1.65:controls?xrTravelSpeed(2.9,4.6,controls.runBlend,controls.sprintGrip,controls.aim):rigSprint?4.6:2.9+padMoving.runBlend*1.12,n=Math.max(1,Math.hypot(x,z));

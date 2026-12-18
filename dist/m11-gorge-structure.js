@@ -88,7 +88,7 @@ export function m11BearingDeck(route,index,x,z){
 export function buildM11BridgePiers(k,{low=false,route}={}) {
  const {rod,box,quad,sector}=k;
  const piers=[[-87,1.05,36,1],[-76,5.25,37,1],[-68,7.05,29,2],[-57,11.0,1.5,5],[-45,11.17,-14,6],
-  [-38,15.2,-22,7],[-37,22.0,-29,8],[109,25.9,-46,16],[108,29.3,-52,17]];
+  [-38,15.2,-22,7],[-37,22.0,-29,8]];
  for(const [i,[ox,oldTop,oz,index]] of piers.entries()){
   sector('Passerelles / pile en éventail '+i);
   const deck=route?m11BearingDeck(route,index,ox,oz):null;
@@ -147,25 +147,26 @@ export function createM11SpillMist(T,root,axes,{low=false}={}){
   ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
  }
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
- const plumes=[];
- for(const [i,x] of axes.entries()){
-  const count=low?3:5;
-  for(let j=0;j<count;j++){
-   const material=new T.SpriteMaterial({map,opacity:.46,transparent:true,depthWrite:false,toneMapped:false,color:j%2?0xb7d2de:0xd9e6ef});
-   const sprite=new T.Sprite(material);
-   sprite.name='Brouillard de retombée / déversoir '+(i+1);
-   sprite.userData.noWorldShadow=true;root.add(sprite);
-   plumes.push({sprite,material,x,j,phase:i*2.14+j*1.34,width:[18,28,21,29,25][j]});
-  }
- }
- function update(t){
-  for(const {sprite,material,x,j,phase,width} of plumes){
+ const plumes=axes.flatMap((x,i)=>Array.from({length:low?3:5},(_,j)=>({x,j,phase:i*2.14+j*1.34,width:[18,28,21,29,25][j]})));
+ const g=new T.PlaneGeometry(1,1);
+ const material=new T.MeshBasicMaterial({map,opacity:low?.55:.52,transparent:true,depthWrite:false,toneMapped:false,
+  fog:true,side:T.DoubleSide,forceSinglePass:true});
+ const mesh=new T.InstancedMesh(g,material,plumes.length),pose=new T.Object3D();
+ mesh.name='Brouillard de retombée · nappes regroupées';
+ mesh.userData.noWorldShadow=true;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(mesh);
+ const tint=new T.Color();
+ plumes.forEach(({j},i)=>mesh.setColorAt(i,tint.setHex(j%2?0xb7d2de:0xd9e6ef)));
+ function update(t,camera){
+  plumes.forEach(({x,j,phase,width},i)=>{
    const f=t*.18+phase;
-   sprite.position.set(x+(j-1)*3.9+Math.sin(f)*2.15,-15.4+j*3.1+Math.sin(f*.76)*.85,-31.6+j*2.65);
-   sprite.scale.set(width+Math.sin(f)*1.8,5.9+j*1.5,1);
-   material.opacity=.62-j*.048+Math.sin(f*.9)*.055;
-  }
+   pose.position.set(x+(j-1)*3.9+Math.sin(f)*2.15,-15.4+j*3.1+Math.sin(f*.76)*.85,-31.6+j*2.65);
+   if(camera)pose.quaternion.copy(camera.quaternion);
+   pose.scale.set(width+Math.sin(f)*1.8,5.9+j*1.5,1);
+   pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate=true;
  }
- update(0);
- return {update,count:plumes.length,dispose(){for(const {sprite,material} of plumes){sprite.removeFromParent();material.dispose();}map.dispose();}};
+ update(0,null);
+ return {update,count:plumes.length,batches:1,dispose(){mesh.removeFromParent();mesh.dispose();g.dispose();material.dispose();map.dispose();}};
+
 }

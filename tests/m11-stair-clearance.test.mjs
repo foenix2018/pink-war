@@ -48,7 +48,7 @@ test('a standard player can ascend beside the wall without clipping it',()=>{
 
 test('the bearing beam is parallel to each flight and nowhere breaks through its surface',()=>{
  const supports=[[-87,36,1],[-76,37,1],[-68,29,2],[-57,1.5,5],[-45,-14,6],
-  [-38,-22,7],[-37,-29,8],[109,-46,16],[108,-52,17]];
+  [-38,-22,7],[-37,-29,8]];
  for(const [x,z,i] of supports){
   const [a,b,c]=m11BearingDeck(ROUTE,i,x,z).corners;
   assert.ok((b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])>0);

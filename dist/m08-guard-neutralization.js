@@ -43,7 +43,7 @@ export function guardShot(p,start,end,nearest=1.01){
  let hit=null;
  for(const [zone,x,y,z,hx,hz,height] of pieces){
   const t=segmentBox(a,b,{x,y,z,hx,hz,height});
-  if(t!==null&&t<nearest){nearest=t;hit={id:'human-janus:'+p.id,guardId:p.id,zone,t};}
+  if(t!==null&&t<nearest){nearest=t;hit={id:'human-janus:'+p.id,guardId:p.id,targetName:p.callsign??p.displayName??p.name??null,zone,t};}
  }
  return hit;
 }

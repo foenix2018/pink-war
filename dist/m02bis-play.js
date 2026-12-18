@@ -39,7 +39,7 @@ import {ArenaGame,traceEnemyHit,segmentBox} from './game-logic.js';
 import {updateNanoForge} from './nano-forge.js';
 import {createNanoForgeFX} from './nano-forge-fx.js?v=recherche-1';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
-import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
+import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
 import {mountMarketWheel,marketWheelAngle} from './m02bis-market-detail.js';
 import {bindViewButton} from './view-options.js';
@@ -1112,7 +1112,7 @@ async function boot(){
     onJump:()=>{jumpPressed=true;},onInteract:interact,onReload:()=>hudAction('reload'),onNext:()=>hudAction('next'),onCrouch:()=>hudAction('crouch'),
     onView:()=>changeView(screenView==='fps'?'third':'fps')});
   if(touchControls.root){document.body.classList.add('pw-m02-standard-touch');fireBtn.removeAttribute('data-m02');}
-  combatHud=mountCombatHud({characterId:hero,onAction:hudAction,onWeaponChange:save});
+  combatHud=mountCombatHud({aimView:()=>({camera,active:!xr?.active}),characterId:hero,onAction:hudAction,onWeaponChange:save});
   combatHud.root.querySelector('.pw-hud-context kbd').textContent='E';
  }
  showRouteGuide(performance.now());save();update();

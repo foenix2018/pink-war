@@ -1,9 +1,10 @@
+import {isReplacedTriage217} from './m12-parvis-v217.js?v=217';
 export {sculptRefugeSpur as refugeSpur} from './m12-refuge-geology.js?v=1';
 import {replacedRefugeFurnishing} from './m12-room-objects.js';
 import {attachM12Reception} from './m12-refuge-accueil.js?v=1';
 import {Assembly} from './geo.js';
 import {drawCivilBuilding} from './rigid-civil-buildings.js';
-import {SOUTH_PORTAL,REFUGE_GALLERY,REFUGE_CAMP,ENTRY_CONTROL_ROOM,ENTRY_CONTROL_SUPERSTRUCTURE,m12ShellPoint} from './m12-refuge-shell-plan.js';
+import {SOUTH_PORTAL,REFUGE_GALLERY,REFUGE_CAMP,ENTRY_CONTROL_ROOM,m12ShellPoint} from './m12-refuge-shell-plan.js';
 
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 function sheet(T,vertices,reverse=false){
@@ -17,7 +18,7 @@ export function southRefugeGuide(){
  const p=SOUTH_PORTAL;
  return [-1,1].flatMap(side=>[.42,1.52,2.62,3.72].map(v=>m12ShellPoint(p,side*2.37,.016,v)));
 }
-export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compact=false}={}){
+export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compact=false,triageParvis=false}={}){
  const group=new T.Group();group.name='AEGIS / Portail, galerie et locaux civils';root.add(group);
  const batches=new Assembly();
  const owned=[],geometries=[];
@@ -109,18 +110,11 @@ export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compac
   roof:'steel',glass:mats.m12RoomGlass?'m12RoomGlass':'glass',dark:'dark',linen:'white',edge:'gold',lamp:'warm'};
  for(const p of [ENTRY_CONTROL_ROOM,...REFUGE_CAMP]){
   drawCivilBuilding(p,{
-   box:(b,m,id)=>{if(p===ENTRY_CONTROL_ROOM||!replacedRefugeFurnishing(id)&&!(p.id==='m12-triage'&&retiredTriageProps.has(id)))box(b.x,b.y,b.z,b.w,b.h,b.d,material[m]);},
+   box:(b,m,id)=>{if(triageParvis&&isReplacedTriage217(p,id))return;if(p===ENTRY_CONTROL_ROOM||!replacedRefugeFurnishing(id)&&!(p.id==='m12-triage'&&retiredTriageProps.has(id)))box(b.x,b.y,b.z,b.w,b.h,b.d,material[m]);},
    sign:(title,sub,[x,y,z],yaw)=>fixed({title,sub,x,y,z,yaw,w:1.24,h:.22,faction:'medical'}),
   });
   light(p.x,p.y+2.55,p.z,0xffd5a5,p.profile==='medical'?58:45,8.5);
   if(p===ENTRY_CONTROL_ROOM){
-   const b=ENTRY_CONTROL_SUPERSTRUCTURE,S=b.z+b.d/2;
-   box(b.x,b.y+b.h/2,b.z,b.w,b.h,b.d,'concrete');
-   box(b.x,b.y+b.h-.13,b.z,b.w+.14,.26,b.d+.16,'steel');
-   for(const side of [-1,1])box(b.x+side*(b.w/2-.16),b.y+b.h/2,S+.058,.13,b.h-.29,.096,'steel');
-   box(b.x,b.y+1.41,S+.059,2.38,.88,.12,'dark');
-   for(let j=0;j<5;j++)box(b.x,b.y+1.12+j*.145,S+.125,2.17,.036,.042,'steel');
-
    for(const z of [p.z-4.9,p.z+4.9]){box(p.x,p.y+3.09,z,.78,.083,.32,'steel');box(p.x,p.y+3.033,z,.62,.027,.22,'warm');}
    for(const side of [-1,1])box(p.x+side*1.12,p.y+.020,p.z,.08,.008,12.95,'gold');
   }

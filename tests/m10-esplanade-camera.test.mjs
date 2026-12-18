@@ -10,7 +10,8 @@ test('HELIX Vigie is grounded and collidable, clear of the route, console and ex
  const t=createTraversal(),boxes=buildCollisions(),console=INTERACTIONS.find(i=>i.id==='esplanade');
  assert.equal(t.height(S.x,S.z),0);assert.ok(boxes.includes(POST));
  assert.ok(Math.hypot(console.x-S.x,console.z-S.z)>3.5);
- assert.equal(ENCOUNTERS.esplanade.length,3);
+ assert.deepEqual(ENCOUNTERS.esplanade.map(({form})=>form),['stalker','se04','sentinel','probe','stalker','probe']);
+ assert.ok(ENCOUNTERS.esplanade.every(({x,z})=>Math.hypot(x-S.x,z-S.z)>3.5));
  assert.ok(WALKTHROUGH.every(p=>Math.hypot(p.x-S.x,p.z-S.z)>1));
  assert.equal(boxes.filter(b=>b!==POST&&b.y<2.6&&b.y+b.height>.01&&Math.abs(b.x-S.x)<b.hx+.35&&Math.abs(b.z-S.z)<b.hz+.35).length,0);
  assert.ok(segmentBox({x:29,y:.6,z:52},{x:31,y:.6,z:52},POST)!==null);

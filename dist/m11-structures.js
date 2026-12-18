@@ -1,18 +1,21 @@
+import {isM11ExtractionSpan,isM11ExtractionRail,isM11ExtractionCap} from './m11-extraction-v208-spec.js?v=208';
+import {isM11DamStair,isM11DamStairRail} from './m11-dam-stair-spec.js?v=201';
 import {drawM11OpenRail} from './m11-open-rails.js';
 import {m11TreadLane} from './m11-walkway-seams.js?v=climb-1';
 import {bevelBox,loft} from './geo.js';
 import {FLOOR_BY_AREA,FLOOR_SURFACES,metricRampUV,rampSurface,URBAN_STREETS,urbanFloorPanels} from './m11-floor-spec.js';
-import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE,WALKWAY_CAPS,m11FlightTreads} from './m11-layout.js?v=vesper-sols-gris-v1';
+import {FLOORS,ROAD_SPANS,BRIDGE_RAILS,ROUTE,WALKWAY_CAPS,m11FlightTreads} from './m11-layout.js?v=209';
 
-export function buildM11Roads(k){
+export function buildM11Roads(k,{helixTop=null,civicTop=null,stairs='all',extraction='all'}={}){
  const {box,rod,quad,sector}=k;
- for(const f of FLOORS){
+ if(stairs!=='only'&&extraction!=='only')for(const f of FLOORS){
   const pieces=f.id==='barrage'?4:1;
   for(let i=0;i<pieces;i++){
    const w=f.w/pieces,x=f.x1+w*(i+.5),y=f.height,z=f.z;
    sector(f.id+' / dalle '+i);
    const road=URBAN_STREETS[f.id];
    if(road){
+    const top=(f.id==='helix'?helixTop:f.id==='civils'?civicTop:null)??k;
     const deckBottom=y-1.38;
     box([x,(deckBottom+y-.024)/2,z],[w,1.356,f.d],'yardConcrete');
     const lip=(a,b)=>quad([a[0],y-.026,a[1]],[b[0],y-.026,b[1]],[b[0],y,b[1]],[a[0],y,a[1]],'concrete');
@@ -20,13 +23,13 @@ export function buildM11Roads(k){
     lip([f.x2,f.z1],[f.x1,f.z1]);lip([f.x1,f.z1],[f.x1,f.z2]);
     for(const panel of urbanFloorPanels(f)){
      const {x1,x2,material}=panel;
-     quad([x1,y,f.z2],[x2,y,f.z2],[x2,y,f.z1],[x1,y,f.z1],material);
+     top.quad([x1,y,f.z2],[x2,y,f.z2],[x2,y,f.z1],[x1,y,f.z1],material);
      // Restrained transverse contraction joints keep the paved strips legible.
      if(material==='sidewalk')for(let zz=f.z1+2.6;zz<f.z2-.4;zz+=2.6)
-      box([(x1+x2)/2,y+.002,zz],[x2-x1-.012,.004,.013],'curbJoint');
+      top.box([(x1+x2)/2,y+.002,zz],[x2-x1-.012,.004,.013],'curbJoint');
     }
     const cx=(road[0]+road[1])/2;
-    for(let zz=f.z1+2.3;zz<f.z2-.6;zz+=4.5)box([cx,y+.006,zz],[.11,.006,1.54],'line');
+    for(let zz=f.z1+2.3;zz<f.z2-.6;zz+=4.5)top.box([cx,y+.006,zz],[.11,.006,1.54],'line');
    }else box([x,y-.69,z],[w,1.38,f.d],FLOOR_BY_AREA[f.id]);
    // Expansion strips under the pavement edge, where the slab bears on the piers.
    for(const side of [-1,1])box([x,y-.43,z+side*f.d*.5],[w-.055,.24,.09],'concrete');
@@ -47,6 +50,8 @@ export function buildM11Roads(k){
  const raise=p=>[p[0],p[1]+.008,p[2]],traveled=[0];
  for(let i=1;i<ROUTE.length;i++)traveled[i]=traveled[i-1]+Math.hypot(...ROUTE[i].map((v,j)=>v-ROUTE[i-1][j]));
  for(const {index,lanes,steps} of ROAD_SPANS){
+  if(stairs!=='all'&&isM11DamStair(index)!==(stairs==='only'))continue;
+  if(extraction!=='all'&&isM11ExtractionSpan(index)!==(extraction==='only'))continue;
   if(index!==lastIndex){sector(index<4?'Passerelle civile':index<11?'Montée au barrage':'Rampe AEGIS');lastIndex=index;}
   const surface=rampSurface(index);
   const [ra,rb]=ROUTE.slice(index-1,index+1);
@@ -92,7 +97,8 @@ export function buildM11Roads(k){
   }
  }
  const caps=WALKWAY_CAPS;
- for(const {index,faces} of caps){
+ if(stairs!=='only')for(const {index,faces} of caps){
+  if(extraction!=='all'&&isM11ExtractionCap(index)!==(extraction==='only'))continue;
   sector('Passerelles / raccord de palier '+index);
   for(const [j,[p,l,r]] of faces.entries()){
    const a=raise(p),b=raise(l),c=raise(r);
@@ -106,7 +112,7 @@ export function buildM11Roads(k){
   }
  }
  sector('Garde-corps des rampes');
- for(const [f,t] of BRIDGE_RAILS)drawM11OpenRail(k,f,t,'bridge');
+ for(const [f,t] of BRIDGE_RAILS)if((stairs==='all'||isM11DamStairRail(f,t)===(stairs==='only'))&&(extraction==='all'||isM11ExtractionRail(f,t)===(extraction==='only')))drawM11OpenRail(k,f,t,'bridge');
  return ROAD_SPANS.length;
 }
 export function buildM11Aircraft(T,k,low){

@@ -56,7 +56,7 @@ import {createCompanionSkillFX} from './companion-skill-fx.js';
 import {playFieldCue} from './m01-field-audio.js';
 import {rangeHoldOffset} from './range-handling.js';
 import {createRangeArmoryMenu} from './range-armory-menu.js';
-import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
+import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {desktopZoomHeld,grenadeShortcut} from './desktop-modifier-controls.js';
 import {createHudContrastControl} from './hud-appearance.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
@@ -713,7 +713,7 @@ function updateHud() {
   const equipment=equipmentForCharacter(game.equipment.level,character.id);
   $('gear-label').textContent=`TENUE ${String(equipment.level).padStart(2,'0')} · ${equipment.name.toUpperCase()}`;
   // Shared combat HUD (same panels as M01 and M02); the legacy readouts below stay for their own logic.
-  (combatHud ||= mountCombatHud({characterId:character.id,lobbyPage:true,onAction:armorTouch})).update(game);
+  (combatHud ||= mountCombatHud({aimView:()=>({camera:world?.camera,active:phase==='playing'&&vr?.mode!=='xr'}),characterId:character.id,lobbyPage:true,onAction:armorTouch})).update(game);
   $('health-label').textContent = Math.ceil(game.player.hp); $('health-bar').style.width = `${game.player.hp}%`;
   $('health-status').textContent = game.regenerating?'RÉGÉNÉRATION':'SANTÉ';
   document.querySelector('.vitals').classList.toggle('regenerating', game.regenerating);

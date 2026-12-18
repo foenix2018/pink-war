@@ -1,5 +1,5 @@
 import {drawM11OpenRail} from './m11-open-rails.js';
-import {districtFacadeShell} from './m11-facades.js?v=plaque-20261204';
+import {districtFacadeShell} from './m11-facades.js?v=198';
 import {VESPER_TRIAGE_PLATE} from './m11-wayfinding.js?v=plaque-20261204';
 import {paintPhysicalSign} from './world-info-panel.js';
 import {Assembly,limb,matrix} from './geo.js';

@@ -131,7 +131,7 @@ export function m11DownstreamRibbons(axes,{low=false}={}){
    drift:sign*(1.9+(i%4)*.85),phase};
  }));
 }
-export function attachM11Tailrace(T,root,axes,{low=false}={}){
+export function attachM11Tailrace(T,root,axes,{low=false,rockWakes=[]}={}){
  const width=64,h=128,data=new Uint8Array(width*h*4);
  for(let y=0;y<h;y++)for(let x=0;x<width;x++){
   const u=x/(width-1),v=y/(h-1),i=(y*width+x)*4;
@@ -154,6 +154,19 @@ export function attachM11Tailrace(T,root,axes,{low=false}={}){
    if(i){const a=base+(i-1)*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
   }
  }
+ // The rock faces split the downstream current into two fading wakes.
+ // Use the existing foam draw call and atlas. Start outside of the mesh body.
+ for(const [j,[cx,cz,rx,len]] of rockWakes.entries())for(const side of [-1,1]){
+  const n=low?8:13,base=pos.length/3,phase=j*1.438+side*.41;
+  for(let i=0;i<=n;i++){
+   const t=i/n;const x=cx+side*rx*(1.025-.51*t)+Math.sin(t*7+phase)*t*.38;
+   const z=cz-.58+len*t,y=M11_DAM_BOTTOM+.072,w=.245*(.32+.67*Math.sin(t*Math.PI));
+   const a=.27+.43*Math.sin(t*Math.PI)**.78;
+   pos.push(x-w,y,z,x+w,y,z);uv.push(0,t*1.27+phase,1,t*1.27+phase);
+   color.push(.86*a,a,a,.86*a,a,a);
+   if(i){const v=base+(i-1)*2;indices.push(v,v+2,v+1,v+1,v+2,v+3);}
+  }
+ }
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
@@ -161,7 +174,7 @@ export function attachM11Tailrace(T,root,axes,{low=false}={}){
  geo.setIndex(indices);geo.computeVertexNormals();
  const mat=new T.MeshBasicMaterial({map:tex,vertexColors:true,transparent:true,opacity:.78,side:T.DoubleSide,depthWrite:false,toneMapped:false});
  const mesh=new T.Mesh(geo,mat);mesh.name='N11 · filaments du rejet';mesh.renderOrder=2;mesh.userData.noWorldShadow=true;root.add(mesh);
- return {ribbons:plan.length,update(t){tex.offset.y=(-t*.148)%1;},dispose(){mesh.removeFromParent();geo.dispose();mat.dispose();tex.dispose();}};
+ return {ribbons:plan.length,wakes:rockWakes.length*2,update(t){tex.offset.y=(-t*.148)%1;},dispose(){mesh.removeFromParent();geo.dispose();mat.dispose();tex.dispose();}};
 }
 
 // Pull the lowest cloud layer towards the gorge without stretching the ground

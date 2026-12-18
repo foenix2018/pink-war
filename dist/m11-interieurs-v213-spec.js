@@ -1,0 +1,1 @@
+export const isM11RescueInteriorPart213=id=>/^(finish-floor$|task-light|cot-|equipment-rail|medical-oxygen$|valve-cap$|monitor-|counter(?:$|-)|cabinet-|intake-|supply-counter-|rescue-pack$|pack-fastener$)/.test(id);

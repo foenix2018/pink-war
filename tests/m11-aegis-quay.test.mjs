@@ -5,19 +5,20 @@ import {AEGIS_RAIL_GAP,AEGIS_RAILS,FLOORS,ROUTE,INTERACTIONS,buildCollisions,cre
 import {m11OpenRailCollision} from '../dist/m11-open-rails.js';
 import {buildM11Roads} from '../dist/m11-structures.js';
 import {linesFor} from '../dist/m11-story.js';
+import {AEGIS_EAST} from '../dist/m11-extraction-v208-spec.js';
 
 test('AEGIS deck edges are protected, and the actual player reaches extraction through the open ramp junction',()=>{
  const f=FLOORS.find(f=>f.id==='aegis'),rails=AEGIS_RAILS.map(([a,b])=>m11OpenRailCollision(a,b,'crest'));
  assert.equal(rails.length,5);
  assert.ok(AEGIS_RAILS.every(span=>span.every(([x,y,z])=>x>f.x1&&x<f.x2&&z>f.z1&&z<f.z2&&y===f.height)));
- const dock=AEGIS_RAILS[0][0][2],junction=104+(dock+55)/-8*5;
- assert.ok(junction-AEGIS_RAIL_GAP[0]>4&&AEGIS_RAIL_GAP[1]-junction>4);
+ const {stair}=AEGIS_EAST;
+ assert.deepEqual(AEGIS_RAIL_GAP,[stair.left,stair.right]);assert.ok(AEGIS_RAIL_GAP[1]-AEGIS_RAIL_GAP[0]>5.7);
  const player={x:f.x2-1.6,z:f.z,y:f.height,elevation:f.height};
  moveInArena(player,3.8,0,.55,rails);assert.ok(player.x<f.x2-.5);
  const g=new ArenaGame(buildCollisions(),()=>.5,createTraversal());
  const [x,y,z]=ROUTE[18];Object.assign(g.player,{x,z,elevation:y,grounded:true,verticalSpeed:0});
  g.nextWave=Infinity;g.invulnerable=1e6;
- for(const [tx,ty,tz] of [...ROUTE.slice(19,21),[109,32,-64]]){
+ for(const [tx,ty,tz] of [...ROUTE.slice(19,22),[109,32,-64]]){
   let frames=0;
   while(Math.hypot(tx-g.player.x,tz-g.player.z)>.19&&frames++<1300){
    const dx=tx-g.player.x,dz=tz-g.player.z,yaw=Math.atan2(-dx,-dz);

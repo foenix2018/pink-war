@@ -18,11 +18,12 @@ function relayLamp(T, root, material, x, y, z, low) {
   return lamp;
 }
 
-export function buildRelayHardware(T, root, kit, x, index, { low = false } = {}) {
+export function buildRelayHardware(T, root, kit, x, index, { low = false, shell = true, live = true } = {}) {
   const z = -51, y = 25;
   const { box, rod, ring, cylinder, trimSign } = kit;
   const at = (dx, dy, dz) => [x + dx, y + dy, z + dz];
 
+  if(shell){
   // A bolted octagonal bed, with its upper equipment within the existing relay envelope.
   kit.add(new T.CylinderGeometry(2.70, 2.91, .46, 8).rotateY(Math.PI / 8), 'concrete', at(0, .23, 0));
   rounded(kit, [4.28, .22, 3.51], at(0, .55, 0), .10, 'edge');
@@ -63,8 +64,7 @@ export function buildRelayHardware(T, root, kit, x, index, { low = false } = {})
   }
   for (const dx of [-.57, -.17, .17, .57]) rod(at(dx, 2.92, 1.62), at(dx, 4.21, 1.62), .024);
   for (const dy of [2.96, 4.18]) box(at(0, dy, 1.53), [1.18, .102, .12], 'white');
-  const lit = new T.MeshBasicMaterial({ color: PINK, toneMapped: false });
-  const lamp = relayLamp(T, root, lit, x, y + 3.57, z + 1.52, low);
+
 
   // Control box with hinges, cable glands and an engraved identification plate.
   rounded(kit, [1.28, 1.11, .34], at(0, 1.70, 1.51), .064, 'steel');
@@ -74,11 +74,15 @@ export function buildRelayHardware(T, root, kit, x, index, { low = false } = {})
   box(at(.33, 1.80, 1.741), [.30, .060, .031], 'gold');
   cylinder(at(-.33, 1.79, 1.759), .096, .061, 'rubber', [Math.PI / 2, 0, 0]);
   cylinder(at(-.33, 1.79, 1.800), .065, .031, 'paintRed', [Math.PI / 2, 0, 0]);
-  const letter = 'ABC'[index];
-  trimSign('RELAIS ' + letter, 'HAUTE TENSION · ORDRE', at(0, 2.17, 1.741), 0, .93, .23, 'ordre');
   rod(at(.35, 1.17, 1.49), at(.35, .73, 1.71), .055, 'rubber');
   rod(at(.35, .73, 1.71), at(1.38, .68, 1.71), .052, 'rubber');
   ring(at(1.38, .70, 1.71), .077, .018, 'edge');
+  }
+  if(!live)return null;
+  const letter = 'ABC'[index];
+  trimSign('RELAIS ' + letter, 'HAUTE TENSION · ORDRE', at(0, 2.175, 1.741), 0, .93, .23, 'ordre');
+  const lit = new T.MeshBasicMaterial({ color: PINK, toneMapped: false });
+  const lamp = relayLamp(T, root, lit, x, y + 3.57, z + 1.52, low);
 
   const record = {
     position: at(0, 3.42, 2.40), colour: PINK, intensity: 38, range: 10.5,

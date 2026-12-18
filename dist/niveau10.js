@@ -56,11 +56,11 @@ import {createCompanionMenu} from './companion-menu.js';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
-import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
+import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m10-layout.js?v=m10-bastion-arena1-veille-1';
-import {createM10Art} from './m10-art.js?v=190-veille';
-import {createM10Mission} from './m10-mission.js?v=rondes-3-veille-1-rx2';
+import * as L from './m10-layout.js?v=195-veille';
+import {createM10Art} from './m10-art.js?v=195-veille';
+import {createM10Mission} from './m10-mission.js?v=rondes-3-veille-1-rx2-192';
 import {createBastionModel,preloadBastion} from './m10-bastion-model.js?v=2';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m10-story.js?v=nox-radio-1-veille-1';
 import {createInvestigation} from './investigation-engine.js';
@@ -503,7 +503,7 @@ const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;retur
 let lastDevices='';
 const HOLD_LABEL={archives:'COPIE DES ARCHIVES',confinement:'DÉSACTIVATION DU CONFINEMENT',extraction:'LIAISON AEGIS'};
 function updateHUD(){
- (combatHud ||= mountCombatHud({characterId,onAction:armorTouch})).update(game);
+ (combatHud ||= mountCombatHud({aimView:()=>({camera,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z)),activeBastion=mission.bastion;
  combatHud.setObjective({guided:!activeBastion,guidance:activeBastion?null:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player,{bossDefeated:mission.bossDefeated})}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 10 · '+(area?.label||'Les Couronne HELIX'),detail:stageInfo?.label||''});

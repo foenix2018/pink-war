@@ -1,9 +1,9 @@
 import {assignAuthoredRound} from './authored-patrol.js';
 import {syncChapterRound} from './campaign-local-patrols.js';
-import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progression.js';
+import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progression.js?v=zone-anchor200';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m11-layout.js?v=quai-evacuation-1';
+import * as L from './m11-layout.js?v=209';
 const noop=()=>{};
 export function createM11Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage}={}){
  const zones=createZoneProgression(11,L);
@@ -29,7 +29,7 @@ export function createM11Mission({game,characterId='ghju',hooks={},storage=globa
   game.toSpawn=0;groups.set(id,ids);
  }
  function setStage(i){stage=i;const s=L.STAGES[i];syncChapterRound(11,s.id,game,groups,deploy);game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();save();}
- function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);if(L.OPEN_FOR[id])h.cue('door');world();if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
+ function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);if(id==='surveillance')h.notice('SURVEILLANCE COUPÉE · BALISE DU BARRAGE AU VERT');if(L.OPEN_FOR[id])h.cue('door');world();if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(11,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total};h.say(it.id);h.cue('hold');}else advance();}
  const api={
   get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[];},get opened(){return [...done].flatMap(id=>L.OPEN_FOR[id]||[]);},get pending(){return[];},get n08(){return null;},

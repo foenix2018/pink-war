@@ -1,0 +1,12 @@
+/* Fictional target identification is an overlay, not a change to the ray, camera or controls. */
+.pw-target-identity{--id-color:#ff5969;position:fixed;top:50%;left:50%;width:26px;height:26px;transform:translate(-50%,-50%);z-index:24;pointer-events:none;color:var(--id-color)}
+.pw-target-identity[hidden],.pw-target-caption b[hidden]{display:none!important}
+.pw-target-identity[data-kind=human]{--id-color:#72ffae}
+.pw-target-square{position:absolute;inset:0;border:1px solid currentColor;border-radius:1px;box-shadow:0 0 2px #13141b,0 0 5px color-mix(in srgb,currentColor 36%,transparent)}
+.pw-target-caption{display:flex;align-items:center;gap:.32rem;position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);max-width:min(220px,70vw);padding:.18rem .36rem;border-radius:.28rem;background:rgba(15,20,29,.84);color:#f4f6fa;font:600 clamp(.59rem,1.3vw,.74rem)/1.13 system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 1px #0f141d}
+.pw-target-caption b{color:var(--id-color);font-size:.77em;letter-spacing:.025em}
+.pw-target-caption em{font-style:normal;text-overflow:ellipsis;overflow:hidden}
+body:has(dialog[open]) .pw-target-identity{display:none!important}
+body.pw-shaded .pw-target-identity,
+body.pw-m01-input-locked .pw-target-identity,
+body:has(.mission-pause[open]) .pw-target-identity{display:none!important}

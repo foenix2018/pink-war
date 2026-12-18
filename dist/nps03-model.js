@@ -1,7 +1,7 @@
 // NPS-03 V6, adapted from the supplied model in its closed configuration.
 // Coordinates here follow the illustration, then scale to the hero rig once.
-export const NPS03_SCALE=.118;
-export const NPS03_OFFSET_Z=.09;
+export const NPS03_SCALE=.118*.8;
+export const NPS03_OFFSET_Z=.09*.8;
 export const NPS03_PIVOT=Object.freeze({x:1.02,y:-1.01,z:0});
 export const NPS03_EXIT_Y=-.51;
 // Métal brossé et arêtes acier (plus de blanc, demande du 10 décembre 2026).

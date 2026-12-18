@@ -6,7 +6,7 @@ import {guardAwareness} from './m08-guard-awareness.js';
 import {JANUS_BACK_FALL} from './m08-guard-fall-clip.js';
 import {fallMotion,settlingContacts,hitCaptureWeight} from './m08-guard-fall-motion.js?v=3';
 import {PAIN_BACK} from './m08-guard-hit-clip.js';
-import {GUARD_PARTS_LABEL,guardShot,guardFall} from './m08-guard-neutralization.js?v=3';
+import {GUARD_PARTS_LABEL,guardShot,guardFall} from './m08-guard-neutralization.js?v=viseur214';
 import {makeJanusEquipment} from './m08-guard-equipment.js?v=5';
 import {createGlove,GRIP} from './hands.js';
 import {solveChain} from './hero-posing.js';

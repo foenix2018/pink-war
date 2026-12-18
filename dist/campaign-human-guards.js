@@ -1,7 +1,7 @@
 import {attachJanusGuards} from './m08-augmented-guards.js?v=human-roster-6-p9-v84';
 import {ORDRE_PROFILES} from './campaign-defenders.js?v=p9-v84';
 import {janusPlayerPulse} from './m08-defender-posts.js?v=stations-1';
-import {createGuardParts} from './m08-guard-neutralization.js?v=stations-1';
+import {createGuardParts} from './m08-guard-neutralization.js?v=viseur214';
 import {footprintContains,solidCollider} from './world-collision.js';
 import {CAMPAIGN_ORDRE_STATIONS} from './campaign-human-stations.js?v=renforts-1';
 

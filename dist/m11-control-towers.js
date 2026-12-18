@@ -3,15 +3,16 @@
 const ring=[[-1,-.52],[-.62,-1],[.55,-1],[1,-.51],[1,.47],[.57,1],[-.59,1],[-1,.46]];
 const TOWERS=[
  {id:'répartiteur ouest',x:-22.0,z:-30.9,skin:'concrete',profile:[
-  [6.8,2.4,2.3,.19,-3.66],[15.4,2.7,2.6,.02,-2.36],[22.8,2.22,2.8,-.52,-.65],
-  [28.8,1.85,2.25,-.92,.17],[35.3,1.75,2.18,-1.23,.25],
-  [36.0,2.94,2.40,-1.01,.31],[38.78,2.66,2.23,-1.07,.31],
-  [39.34,2.92,2.38,-1.07,.31],[40.72,2.15,1.76,-1.31,.27]]},
+  [6.8,2.7,5.78,.58,.42],[15.4,2.4,3.8,.58,.42],[22.8,2.12,3.4,.58,.42],
+  [28.8,1.85,2.1,.58,.42],[35.3,1.85,2.1,.58,.42],
+  [36.0,2.65,2.56,.58,.42],[38.78,2.65,2.56,.58,.42],
+  [39.34,2.82,2.63,.58,.42],[40.72,2.32,2.11,.58,.42]]},
  {id:'commande des vannes est',x:94,z:-29.62,skin:'yardConcrete',profile:[
-  [8.4,2.57,2.28,-.05,-4.32],[15.2,2.88,2.55,-.15,-3.64],[22.8,2.62,3.04,.23,-1.50],
-  [31.3,2.48,2.63,.18,-.34],[35.4,2.88,2.81,.20,-.26],
-  [36.18,4.14,3.00,.66,-.13],[39.22,3.94,2.94,.76,-.04],
-  [39.82,4.20,3.01,.67,-.11],[40.63,3.28,2.51,.03,.18]]}
+  // The spare tower shell joins the dam at its rear toe, without moving the visible shaft.
+  [8.4,2.90,6.62,0,0],[15.2,2.73,5.30,0,0],[22.8,2.38,4.28,0,0],
+  [31.3,2.12,3.04,0,0],[35.4,2.12,3.04,0,0],
+  [36.18,3.40,3.18,0,0],[39.22,3.40,3.18,0,0],
+  [39.82,3.61,3.39,0,0],[40.63,2.78,2.56,0,0]]}
 ];
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const shift=(a,x,y,z)=>[a[0]+x,a[1]+y,a[2]+z];
@@ -21,8 +22,8 @@ export function planM11ControlTowers(){
   return {...p,sections};
  });
 }
-export function attachM11ControlTowers(k,{low=false}={}){
- const plans=planM11ControlTowers(),counts={towers:plans.length,glazedBays:0,braces:0};
+export function attachM11ControlTowers(k,{low=false,only=null}={}){
+ const plans=planM11ControlTowers().filter((p,i)=>only===null||i===only),counts={towers:plans.length,glazedBays:0,braces:0};
  for(const p of plans){
   k.sector('Crête / '+p.id);
   const stack=p.sections;
@@ -57,12 +58,12 @@ export function attachM11ControlTowers(k,{low=false}={}){
   for(let i=0;i<ring.length;i++)k.quad([cx,y,cz],crown[(i+1)%8],mix(crown[i],crown[(i+1)%8],.5),crown[i],'steel');
   const end=p.x<0?3.5:5.7;
   k.cylinder([cx,y+.19,cz],.67,.38,'edge');
-  k.rod([cx,y+.41,cz],[cx+.32,y+end,cz-.13],.12,'edge');
+  k.rod([cx,y+.41,cz],[cx,y+end,cz],.12,'edge');
   for(const s of [-1,1]){
    k.rod([cx+s*.76,y+.10,cz+.44],[cx+.19,y+1.65,cz-.08],.052,'steel');
    k.rod([cx+s*.56,y+end-1.10,cz-.13],[cx+s*.83,y+end-.92,cz-.27],.037,'edge');
   }
-  k.cylinder([cx+.32,y+end,cz-.13],.11,.26,'pink');
+  k.cylinder([cx,y+end,cz],.11,.26,'pink');
   if(p.x>0){
    // Compact open radar basket instead of a flat plate: back, lip, feed and mount.
    const center=[cx+1.08,y+.99,cz+.45], rim=[];

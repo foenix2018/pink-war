@@ -33,7 +33,7 @@ export function inBastionArena(p){
  return Math.abs(p.elevation-12)<=1.24&&p.x>=a.x1&&p.x<=a.x2&&p.z>=a.z1&&p.z<=a.z2;
 }
 
-export function buildBastionArena(T,root,{floorMaterial,low=false,deferThreshold=false,deferFirstBenches=false,deferCenterBenches=false}={}){
+export function buildBastionArena(T,root,{floorMaterial,low=false,deferThreshold=false,deferFirstBenches=false,deferCenterBenches=false,deferShell=false}={}){
  const group=new T.Group();group.name='HELIX / Annexe des essais de blindage';root.add(group);
  const make=(color,metalness,roughness)=>new T.MeshStandardMaterial({color,metalness,roughness});
  const skin=make(0x243442,.56,.58),frame=make(0x586673,.71,.44),dark=make(0x18202a,.55,.69);
@@ -42,6 +42,7 @@ export function buildBastionArena(T,root,{floorMaterial,low=false,deferThreshold
  const pale=new T.MeshBasicMaterial({color:0x9be4f3,toneMapped:false});
  const owns=[skin,frame,dark,wax,trim,light,pale,...(!floorMaterial?[tile]:[])];
  const parts=new Assembly(),manual=[];let sink=parts;
+ const walls=bastionArenaCollisions().filter(c=>c.height>5);let legacyShell=[];
  function place(g,m,x,y,z,yaw=0){sink.add(g,m,matrix([x,y,z],[0,yaw,0]),false);g.dispose();}
  function plate(m,x,y,z,w,h,d,b=.045,yaw=0){place(bevelBox(w,h,d,b,1),m,x,y,z,yaw);}
  const {floor,throat}=BASTION_ARENA;
@@ -54,11 +55,24 @@ export function buildBastionArena(T,root,{floorMaterial,low=false,deferThreshold
   surface.rotation.x=-Math.PI*.5;surface.position.set(x,12.004,z);surface.receiveShadow=true;
   group.add(surface);manual.push(surface.geometry);
  }
- for(const c of bastionArenaCollisions().filter(c=>c.height>5)){
-  const w=c.hx*2,d=c.hz*2,longX=w>d;
+ function plainWall(c){const w=c.hx*2,d=c.hz*2;
   plate(skin,c.x,15.3,c.z,w*.995,6.6,d*.985);
   plate(frame,c.x,18.75,c.z,w+.03,.34,d+.12);
   plate(dark,c.x,12.34,c.z,w+.04,.68,d+.09);
+ }
+ for(const c of walls.filter(w=>w.x===73))plainWall(c);
+ let shellBuilt=false;
+ function addLegacyShell(useShared=false){
+  if(shellBuilt)return;shellBuilt=true;
+  const fallback=useShared?parts:new Assembly();sink=fallback;
+  for(const c of walls.filter(w=>w.x!==73))plainWall(c);
+  sink=parts;if(useShared)return;legacyShell=fallback.build(group);
+  for(const o of legacyShell){o.name='HELIX / repli des parois BASTION';o.receiveShadow=true;}
+  for(const it of fallback.items)it.geometry.dispose();
+ }
+ if(!deferShell)addLegacyShell(true);
+ for(const c of walls){
+  const w=c.hx*2,d=c.hz*2,longX=w>d;
   const len=longX?w:d, sides=Math.max(1,Math.floor(len/2.5));
   const inward=longX?(c.z<-64?1:-1):(c.x<85?1:-1);
   for(let n=0;n<sides;n++){
@@ -157,8 +171,8 @@ export function buildBastionArena(T,root,{floorMaterial,low=false,deferThreshold
   const l=new T.PointLight(color,52,21,2.1);l.position.set(85.1,17.8,z);group.add(l);return l;
  });
  let lastNearby=null,lightWrites=0;
- return{group,addLegacyThreshold,addLegacyBenches,addLegacyCenter,setNearby(x,z){const visible=x>51&&z< -40&&z>-87;if(visible===lastNearby)return;lastNearby=visible;for(const light of casts){if(light.visible!==visible){light.visible=visible;lightWrites++;}}},
-  get stats(){return{batches:built.length+legacyThreshold.length+legacyBenches.length+legacyCenter.length,obstacles:bastionArenaCollisions().length,lights:casts.length,lightWrites,legacyThreshold:legacyThreshold.length,legacyBenches:legacyBenches.length,legacyCenter:legacyCenter.length};},
-  dispose(){for(const o of [...built,...legacyThreshold,...legacyBenches,...legacyCenter])o.geometry.dispose();manual.forEach(g=>g.dispose());owns.forEach(m=>m.dispose());group.removeFromParent();}
+ return{group,addLegacyShell,addLegacyThreshold,addLegacyBenches,addLegacyCenter,setNearby(x,z){const visible=x>51&&z< -40&&z>-87;if(visible===lastNearby)return;lastNearby=visible;for(const light of casts){if(light.visible!==visible){light.visible=visible;lightWrites++;}}},
+  get stats(){return{batches:built.length+legacyShell.length+legacyThreshold.length+legacyBenches.length+legacyCenter.length,obstacles:bastionArenaCollisions().length,lights:casts.length,lightWrites,legacyShell:legacyShell.length,legacyThreshold:legacyThreshold.length,legacyBenches:legacyBenches.length,legacyCenter:legacyCenter.length};},
+  dispose(){for(const o of [...built,...legacyShell,...legacyThreshold,...legacyBenches,...legacyCenter])o.geometry.dispose();manual.forEach(g=>g.dispose());owns.forEach(m=>m.dispose());group.removeFromParent();}
  };
 }

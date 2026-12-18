@@ -1,9 +1,10 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {suitCapabilities} from './armor-progression.js';
-import {createNPS03Model,NPS03_EXIT_Y,NPS03_OFFSET_Z,NPS03_SCALE} from './nps03-model.js';
+import {createNPS03Model,NPS03_EXIT_Y,NPS03_OFFSET_Z,NPS03_SCALE} from './nps03-model.js?v=ajustement-229';
 
 // Rig bind frame in metres. The attachment follows the upper back of the equipped armor.
-export const JETPACK_MOUNT=Object.freeze({x:0,y:1.43,z:.235});
+export const JETPACK_MOUNT=Object.freeze({x:0,y:1.43,z:.205});
+const BACK_CONTACT=.188,PAD_CLEARANCE=.017;
 const SMOKE=56,LOW_FUEL=.2;
 const clamp=T.MathUtils.clamp;
 
@@ -21,7 +22,12 @@ function flameGeometry(radius,length,hot,cool,segments=12){
 export function createJetpackFX(root,anchor,{masculine=false}={}){
  root.updateMatrixWorld(true);
  const mount=new T.Group();mount.name='AÉGIS · NPS-03';mount.visible=false;
- mount.position.copy(anchor.worldToLocal(root.localToWorld(new T.Vector3(JETPACK_MOUNT.x,JETPACK_MOUNT.y,JETPACK_MOUNT.z))));
+ const bindOrigin=anchor.worldToLocal(root.localToWorld(new T.Vector3(JETPACK_MOUNT.x,JETPACK_MOUNT.y,0)));
+ const bindDepth=anchor.worldToLocal(root.localToWorld(new T.Vector3(JETPACK_MOUNT.x,JETPACK_MOUNT.y,1))).sub(bindOrigin);
+ function setBackSurface(z=BACK_CONTACT){
+  mount.position.copy(bindOrigin).addScaledVector(bindDepth,z+PAD_CLEARANCE);
+ }
+ setBackSurface();
  // The spine's bind axes differ from the root's axes.
  mount.quaternion.copy(anchor.getWorldQuaternion(new T.Quaternion()).invert().multiply(root.getWorldQuaternion(new T.Quaternion())));
  anchor.add(mount);
@@ -103,14 +109,14 @@ export function createJetpackFX(root,anchor,{masculine=false}={}){
   for(let i=0;i<SMOKE;i++){
    const nozzle=flames[i%2].nozzle,seed=Math.floor(i/2),t=(age*.9+seed/(SMOKE/2))%1;
    const spread=.012+t*.08,swell=(.012+.055*Math.sqrt(t))*(1-.6*t*t)*output;
-   particle.set(Math.sin(seed*7.3+age*4)*spread,NPS03_EXIT_Y*NPS03_SCALE-.10-t*.58,Math.cos(seed*3.9+age*3)*spread);
+   particle.set(Math.sin(seed*7.3+age*4)*spread,NPS03_EXIT_Y*NPS03_SCALE-.028-t*.58,Math.cos(seed*3.9+age*3)*spread);
    particle.applyEuler(nozzle.rotation).addScaledVector(nozzle.position,NPS03_SCALE);particle.z+=NPS03_OFFSET_Z;
    scale.set(swell*1.15,swell*1.55,swell*1.15);matrix.compose(particle,quaternion,scale);smoke.setMatrixAt(i,matrix);
    color.copy(hot).lerp(base,Math.min(1,t*3.2)).lerp(grey,t);smoke.setColorAt(i,color);
   }
   smoke.instanceMatrix.needsUpdate=true;smoke.instanceColor.needsUpdate=true;
  }
- return {root:mount,setStage,update,dispose(){
+ return {root:mount,setStage,setBackSurface,update,dispose(){
   mount.removeFromParent();model?.dispose();smoke?.dispose();readout?.dispose();
   for(const g of geometries)g.dispose();for(const m of materials)m.dispose();
  }};

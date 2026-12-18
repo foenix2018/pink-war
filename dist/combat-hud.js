@@ -1,3 +1,4 @@
+import {mountPinkWarsIdentification} from './target-identification-v214.js?v=214';
 import {ECLIPSE_SLOT} from './eclipse-knife.js';
 import {attachControllerJournal} from './controller-journal.js';
 import {mountTouchSkills} from './combat-touch-skills.js?v=eclipse-tools-1';
@@ -79,9 +80,10 @@ function ensureStylesheet(doc) {
   doc.head.append(link);
   const glass=doc.createElement('link');glass.rel='stylesheet';glass.href=new URL('./combat-liquid-glass.css?v=verre-clair-1',import.meta.url).href;glass.dataset.pwHudGlass='';
   doc.head.append(glass);
+  const idStyle=doc.createElement('link');idStyle.rel='stylesheet';idStyle.href=new URL('./target-identification-v214.css?v=214',import.meta.url).href;idStyle.dataset.pwTargetIdentity='';doc.head.append(idStyle);
 }
 
-export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage = false, onAction = null, onWeaponChange = null } = {}) {
+export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage = false, aimView = null, onAction = null, onWeaponChange = null } = {}) {
   const doc=document;ensureStylesheet(doc);restoreHudContrast(doc);skinCombatControls(doc);
   const root=doc.createElement('section');root.className='pw-hud';root.dataset.layout='immersion';root.setAttribute('aria-label','État de combat');
   root.innerHTML=`<button type="button" class="pw-hud-mission pw-glass" aria-expanded="false" aria-label="Afficher l’objectif">${hudIcon('objective')}<span></span></button>
@@ -94,7 +96,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     <div class="pw-hud-touch"><button type="button" class="pw-hud-more" aria-label="Actions secondaires" aria-expanded="false">${hudIcon('more')}</button><div class="pw-hud-palette pw-glass" hidden role="group" aria-label="Actions secondaires"><button type="button" data-armor="charge" aria-label="Lancer une charge à impulsion">${hudIcon('charge')}<span>Charge <b class="pw-hud-charges">2</b></span></button><button type="button" data-hud-action="sprint" aria-pressed="false">${hudIcon('sprint')}<span>Course</span></button></div></div>
     <button type="button" class="pw-hud-crouch-direct pw-glass" data-hud-action="crouch" aria-label="S’accroupir ou se relever" aria-pressed="false" hidden>${hudIcon('crouch')}</button>
     <button type="button" class="pw-hud-context pw-glass" data-hud-action="interact" hidden>${hudIcon('interact')}<span></span><kbd>F</kbd></button>`;
-  (parent||doc.body).append(root);doc.body.classList.add('pw-unified-hud','pw-immersion-hud');if(lobbyPage)doc.body.classList.add('pw-hud-lobby-page');
+  (parent||doc.body).append(root);const targetIdentity=aimView?mountPinkWarsIdentification(doc,root):null;doc.body.classList.add('pw-unified-hud','pw-immersion-hud');if(lobbyPage)doc.body.classList.add('pw-hud-lobby-page');
   const $=s=>root.querySelector(s),vitals=$('.pw-hud-vitals'),arms=$('.pw-hud-arms'),palette=$('.pw-hud-palette'),more=$('.pw-hud-more'),mission=$('.pw-hud-mission'),objective=$('.pw-hud-objective'),context=$('.pw-hud-context');
   const guide=$('.pw-hud-guide');let guideSignature='';
   // The guide is only a small arrow and a distance. The wording of the objective stays in the aria-label.
@@ -209,7 +211,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const flag=(element,name,on)=>{if(element.classList.contains(name)!==on)element.classList.toggle(name,on);};
   function setOpen(value){open=!!value&&!root.hidden&&active;palette.hidden=!open;more.setAttribute('aria-expanded',String(open));root.classList.toggle('pw-actions-open',open);if(open){objective.hidden=true;mission.setAttribute('aria-expanded','false');}}
   const journal=attachControllerJournal(root,()=>({active:active&&!root.hidden&&!gearOpen&&currentGame?.state==='playing'&&!doc.querySelector('dialog[open]'),combat:actionCombat,game:currentGame,equipment:equipmentState(),objective:[objective.querySelector('small').textContent,objective.querySelector('p').textContent]}),kind=>command(kind));
-  function reset(){journal.close();touchSkills.setOpen(false);setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');if(sprinting){sprinting=false;onAction?.('sprint',false);}sprintButton.setAttribute('aria-pressed','false');root.classList.remove('pw-sprinting');}
+  function reset(){targetIdentity?.clear();journal.close();touchSkills.setOpen(false);setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');if(sprinting){sprinting=false;onAction?.('sprint',false);}sprintButton.setAttribute('aria-pressed','false');root.classList.remove('pw-sprinting');}
   function command(kind){if(!active||root.hidden||disposed)return;setOpen(false);if(kind==='sprint'){sprinting=!sprinting;sprintButton.setAttribute('aria-pressed',String(sprinting));root.classList.toggle('pw-sprinting',sprinting);onAction?.(kind,sprinting);}else if(kind==='grenade'){if(canLaunch())onAction?.('charge');}else onAction?.(kind);}
   // Native click provides one command per tap and keyboard/screen-reader activation.
   // Held fire/aim keep their original captured pointer handlers in each engine.
@@ -291,6 +293,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       }
 
       dockEngineFire();const s=combatHudState(game);active=game.state!=='paused'&&game.state!=='lost'&&game.state!=='won'&&s.hp>0;if(!active)reset();
+      if(targetIdentity){if(active&&combatActions&&!api.isOpen)targetIdentity.update(game,aimView(),portraitHero,companionAvailable);else targetIdentity.clear();}
       const hpLabel=String(Math.ceil(s.hp)),shieldLabel=String(Math.ceil(s.shield));
       text('hp',hpLabel);text('shield',shieldLabel);
       const digitFit=hpLabel.length+(s.shieldCapacity>0?shieldLabel.length:0)>6?'wide':'normal';
@@ -319,6 +322,6 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       return s;
     },
     setVisible(visible){if(!visible)reset();root.hidden=!visible;},
-    dispose(){if(disposed)return;reset();disposed=true;clearPresses();doc.removeEventListener('pointerdown',pressStart,true);doc.removeEventListener('pointerdown',noticeTouch,true);touchDevices?.removeEventListener?.('change',refreshTouchCrouch);for(const event of ['pointerup','pointercancel','lostpointercapture'])doc.removeEventListener(event,pressEnd,true);doc.defaultView.removeEventListener('blur',clearPresses);doc.removeEventListener('visibilitychange',clearPresses);doc.removeEventListener('pointerdown',outside,true);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pw-hud-overlay',blur);doc.defaultView.removeEventListener('blur',blur);doc.removeEventListener('visibilitychange',visibility);if(engineFire&&engineFireHome?.isConnected){engineFire.classList.remove('pw-hud-engine-fire');engineFireHome.insertBefore(engineFire,engineFireNext?.parentNode===engineFireHome?engineFireNext:null);}doc.removeEventListener('pw-open-nanoforge',openNano);nanoPanel.dispose();touchSkills.dispose();journal.dispose();root.remove();if(activeCombatHud===api)activeCombatHud=null;doc.body.classList.remove('pw-unified-hud','pw-immersion-hud','pw-hud-lobby-page');}
+    dispose(){if(disposed)return;reset();targetIdentity?.dispose();disposed=true;clearPresses();doc.removeEventListener('pointerdown',pressStart,true);doc.removeEventListener('pointerdown',noticeTouch,true);touchDevices?.removeEventListener?.('change',refreshTouchCrouch);for(const event of ['pointerup','pointercancel','lostpointercapture'])doc.removeEventListener(event,pressEnd,true);doc.defaultView.removeEventListener('blur',clearPresses);doc.removeEventListener('visibilitychange',clearPresses);doc.removeEventListener('pointerdown',outside,true);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pw-hud-overlay',blur);doc.defaultView.removeEventListener('blur',blur);doc.removeEventListener('visibilitychange',visibility);if(engineFire&&engineFireHome?.isConnected){engineFire.classList.remove('pw-hud-engine-fire');engineFireHome.insertBefore(engineFire,engineFireNext?.parentNode===engineFireHome?engineFireNext:null);}doc.removeEventListener('pw-open-nanoforge',openNano);nanoPanel.dispose();touchSkills.dispose();journal.dispose();root.remove();if(activeCombatHud===api)activeCombatHud=null;doc.body.classList.remove('pw-unified-hud','pw-immersion-hud','pw-hud-lobby-page');}
   };api.setCharacter(characterId);activeCombatHud=api;return api;
 }

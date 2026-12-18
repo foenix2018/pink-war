@@ -18,7 +18,7 @@ function profile(T,w,h,d,c){
  const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();
  return new T.ExtrudeGeometry(s,{steps:1,depth:d,bevelEnabled:false}).translate(0,0,-d/2);
 }
-export function attachM11RoomFitouts(T,k,plan,{low=false}={}){
+export function attachM11RoomFitouts(T,k,plan,{low=false,wetDetails=true}={}){
  const completed=[];
  for(const p of plan.furniture){
   if(!Object.hasOwn(M11_ROOM_FITOUTS,p.room))continue;
@@ -174,7 +174,7 @@ export function attachM11RoomFitouts(T,k,plan,{low=false}={}){
  }
  // Flush with the deck, on the maintenance flank rather than in the route.
  // The service doors expose real flange fastenings and sit on an inset gasket.
- for(const p of WET_STATIONS){
+ for(const p of wetDetails?WET_STATIONS:[]){
   const {x,y,z,id}=p,at=(u,b,n)=>[x+u,y+b,z+n];
   const B=(u,b,n,w,h,d,m)=>k.box(at(u,b,n),[w,h,d],m);
   k.sector('Détails au sol / '+id);

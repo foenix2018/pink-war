@@ -14,7 +14,15 @@ export function districtFacadeShell(k,[x,z,y,w,d,h],variant,low){
  const {box,rod,quad}=k;
  const surface=variant==='helix'?'concrete':variant==='civic'?'brick':'paint';
  const coreDepth=.72;
- box([x,y+h/2,z],[w-coreDepth*2,h,d-coreDepth*2],surface);
+ const revealed=variant==='civic'||variant==='helix';
+ if(!revealed)box([x,y+h/2,z],[w-coreDepth*2,h,d-coreDepth*2],surface);
+ else for(let row=0;row<facadeRows(h);row++){
+  const floor=.30+row*3.12,ceil=row===facadeRows(h)-1?h:floor+3.12;
+  box([x,y+floor-.091,z],[w-.27,.18,d-.27],'yardConcrete');
+  if(row===facadeRows(h)-1)box([x,y+ceil-.20,z],[w-.27,.14,d-.27],'civicPlaster');
+  box([x,y+(floor+ceil)/2,z],[.16,ceil-floor-.13,d-.40],'civicPlaster');
+  box([x,y+(floor+ceil)/2,z],[w-.40,ceil-floor-.13,.16],'civicPlaster');
+ }
  box([x,y+.16,z],[w,.32,d],'wetRock');
  box([x,y+h+.09,z],[w+.20,.23,d+.20],'concrete');
  let windows=0;
@@ -37,21 +45,18 @@ export function districtFacadeShell(k,[x,z,y,w,d,h],variant,low){
     const cave=variant==='civic';
     const active=cave?(i+row*3+Math.abs(Math.round(x))+(axis==='x'?3:1)+(n<0?2:0))%5===0
      :(i+row*5+Math.round(x))%6===0;
-    const col=cave?'civicglass':active?'warmglass':variant==='ordre'?'coldglass':'glass';
+    const col=revealed?'civicglass':active?'warmglass':'coldglass';
     const m=cave?'concrete':'edge';
     for(let j=1;j<pts.length;j++){
      const [a,ha]=pts[j-1],[b,hb]=pts[j];
      quad(at(a,ha),at(b,hb),at(b,hi),at(a,hi),surface);                         // wall above the opening
      quad(at(a,sill,inset),at(b,sill,inset),at(b,hb,inset),at(a,ha,inset),col);
-     if(cave){
-      const lining=-.615;
-      quad(at(a,sill,lining),at(b,sill,lining),at(b,hb,lining),at(a,ha,lining),active?'civicWarm':'civicReveal');
-      quad(at(a,ha,lining),at(b,hb,lining),at(b,hb,inset),at(a,ha,inset),'civicReveal');
-      rod(at(a,ha-.023,inset+.018),at(b,hb-.023,inset+.018),.027,'edge');
-     }
      quad(at(a,ha,inset),at(b,hb,inset),at(b,hb),at(a,ha),m);
-     const f=variant==='civic'?.059:.041;
-     rod(at(a,ha,-.03),at(b,hb,-.03),f,m);
+     if(revealed){
+      const f=cave?.047:.033;
+      quad(at(a,ha-f,-.046),at(b,hb-f,-.046),at(b,hb+f,-.046),at(a,ha+f,-.046),m);
+      quad(at(a,ha-f,-.095),at(b,hb-f,-.095),at(b,hb-f,-.046),at(a,ha-f,-.046),'edge');
+     }else rod(at(a,ha,-.03),at(b,hb,-.03),.041,m);
     }
     const l=pts[0],r=pts.at(-1);
     quad(at(L,sill),at(L,sill,inset),at(L,l[1],inset),at(L,l[1]),m);
@@ -71,22 +76,46 @@ export function districtFacadeShell(k,[x,z,y,w,d,h],variant,low){
      for(const u of [L+.065,R-.065]){
       rod(at(u,sill+.05,-.288),at(u,sill+.70,-.288),.026,'edge');
      }
-     // The glazing sits in front of partially recessed blinds. The jamb
-     // extension covers the narrow return all the way to the back of the bay.
-     for(const u of [L+.005,R-.005]){
-      quad(at(u,sill,-.615),at(u,sill,inset),at(u,sill+.76,inset),at(u,sill+.76,-.615),'civicReveal');
-     }
-     const fraction=((i+row+axis.length)%3===0)?.70:.48;
-     const P=L+.084,Q=L+aperture*fraction;
-     if(!active||i%2===0)for(let ribbon=0;ribbon<(low?3:5);ribbon++){
-      const lo=sill+.075+ribbon*.126,up=lo+.092;
-      quad(at(P,lo,-.459),at(Q,lo,-.459),at(Q,up,-.487),at(P,up,-.487),active?'woodShutter':'paint');
-     }
      if(i%3===0||active){
       rod(at(L+.065,sill+.41,-.282),at(R-.065,sill+.41,-.282),.026,'edge');
       if(!low)for(const u of [L+.097,R-.097]){
        rod(at(u,sill+.41,-.296),at(u,sill+.41,-.247),.021,'dark');
       }
+     }
+    }
+    if(revealed){
+     // Furnish the space, not the plane of the window. No emissive backing plate.
+     const along=axis==='x';
+     const item=(du,yy,depth,ww,hh,dd,mat)=>box(at(mid+du,lo+yy,-depth),along?[dd,hh,ww]:[ww,hh,dd],mat);
+     const cell=(i+row*2+(axis==='z'?1:0)+(n>0?1:0)+Math.abs(Math.round(z)))%4;
+     if(cell===0||cell===2){
+      item(0,.78,1.30,aperture*.75,.083,.50,cave?'woodShutter':'steel');
+      for(const side of [-1,1])item(side*aperture*.30,.37,1.30,.060,.73,.43,'edge');
+      item(-.21,.854,1.42,.24,.055,.17,'steel');
+      item(-.21,.96,1.435,.053,.17,.045,'edge');
+      item(-.21,1.104,1.42,.41,.275,.065,'dark');
+      if(!low||active)item(-.21,1.104,1.381,.364,.229,.012,active?'civicMonitor':'coldglass');
+      item(.35,.91,1.42,.21,.17,.22,'woodShutter');
+      item(.27,.46,1.95,.40,.077,.39,'paint');
+      item(.27,.708,2.117,.385,.43,.075,'paint');
+      for(const side of [-1,1])item(.27+side*.147,.226,1.95,.041,.43,.33,'edge');
+     }else if(cell===1){
+      item(.28,.92,1.67,.66,1.84,.37,cave?'woodShutter':'paint');
+      item(.28,1.05,1.471,.012,1.54,.013,'edge');
+      item(.08,1.11,1.459,.034,.15,.035,'steel');
+      item(-.39,.38,1.24,.41,.76,.35,'civicPlaster');
+     }else{
+      item(0,1.03,1.38,aperture*.76,.072,.36,'steel');
+      item(0,1.46,1.38,aperture*.76,.072,.36,'steel');
+      for(const side of [-1,1]){
+       item(side*aperture*.35,.87,1.37,.047,1.73,.32,'edge');
+       item(side*aperture*.20,1.21,1.35,.27,.25,.23,side>0?'woodShutter':'paint');
+      }
+     }
+     if(active||cell===0){
+      const yy=Math.min(2.63,hi-lo-.22);
+      item(0,yy,1.32,Math.min(aperture*.85,1.45),.09,.24,'dark');
+      item(0,yy-.053,1.32,Math.min(aperture*.79,1.25),.018,.16,'civicLamp');
      }
     }
     windows++;

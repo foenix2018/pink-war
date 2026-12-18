@@ -45,6 +45,7 @@ function aperture({u,w,lo,hi,cut}){
  const a=u-w/2,b=u+w/2;
  return [[a,lo],[a,hi-cut],[a+cut,hi],[b-cut,hi],[b,hi-cut],[b,lo]];
 }
+export function m12OpeningDepth(p,o){return o.kind!=='door'?.28:p.side===0&&p.x===-35&&p.z===-44?.20:.42;}
 export function drawM12Buildings(T,root,plans,mats,{compact=false}={}){
  const batches=new Map(),normal=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3(),A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3();
  let triangles=0;
@@ -82,7 +83,7 @@ export function drawM12Buildings(T,root,plans,mats,{compact=false}={}){
   }),out);
   fill.dispose();
   for(const o of openings){
-   const poly=aperture(o),depth=o.kind==='door'?.42:.28;
+   const poly=aperture(o),depth=m12OpeningDepth(p,o);
    for(let i=0;i<poly.length;i++){
     const a=poly[i],b=poly[(i+1)%poly.length],u=b[0]-a[0],v=b[1]-a[1],n=[p.nz*v,-u,-p.nx*v];
     quad(i===poly.length-1?'m12Trim':'m12Plinth',[at(a),at(b),at(b,depth),at(a,depth)],n);

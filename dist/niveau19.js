@@ -8,7 +8,7 @@ import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.j
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {showMissionFailure} from './mission-failure.js';
-import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1';
+import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
 import {readM19Checkpoint,saveM19Checkpoint} from './m19-checkpoint-index.js';
 import {addHideoutDebrief,clearHideoutDebrief} from './hideout-links.js';
@@ -272,7 +272,7 @@ async function boot(){
  function togglePause(){pause.isOpen?pause.hide():pause.show();}
  const touch=createPinkWarsTouch(canvas,{onFire:value=>{if(value){sound();pending=true;}},onReload:()=>{if(canFight())game.reload();},
   onNext:()=>{if(canFight())game.cycleWeapon();},onJump:()=>jumpPressed=true,onInteract:interact,onCrouch:()=>crouch=true,onView:cameraMode,onPause:togglePause});
- const hud=mountCombatHud({characterId,onAction:(kind,value)=>{
+ const hud=mountCombatHud({aimView:()=>({camera,active:ready&&!paused&&!cutaway&&!xr?.active}),characterId,onAction:(kind,value)=>{
   if(kind==='sprint'){touchSprint=!!value;return;}
   if(paused||finished||game.state!=='playing')return;
   if(kind==='interact')interact();

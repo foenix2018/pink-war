@@ -10,7 +10,7 @@ import {WEAPON_FRAME} from './weapons.js';
 import {createAegisArmor} from './aegis-v3.js';
 import {heroGaitReference} from './hero-locomotion.js';
 import {createHeroBodyMotion} from './hero-body-motion.js';
-import {createJetpackFX} from './jetpack-fx.js';
+import {createJetpackFX} from './jetpack-fx.js?v=ajustement-229';
 
 let cached,binaryRig=null,legacyGzip=null;
 const binaryRigURL=new URL('./assets/heroes/rlh-firefighter-rig.pwgz',import.meta.url);
@@ -114,6 +114,15 @@ export function createRLHSoldier(kit,createGun,profile){
     prepareGround(){for(const mesh of soleMeshes)mesh.bindMatrixInverse.copy(root.matrixWorld).invert();}
   });
   const jetpackFX=createJetpackFX(root,body,{masculine:!!profile?.masculine});
+  function updateThrusters(dt,flight,motion,equippedStage){
+    // Permission and actual equipped stage are separate: stage >=4 keeps the
+    // same reactor while its dorsal fit follows the equipped mesh.
+    const cap=flight.jetpackStage;
+    jetpackFX.setStage(cap==null?equippedStage:Math.min(equippedStage,cap>=3?equippedStage:cap));
+    jetpackFX.update(dt,!!flight.jetpack,flight.jetpackFuel??1,{
+      pulse:flight.pneumaticPulse,lateral:motion.lateral,forward:motion.forward
+    });
+  }
   // A one-handed weapon must not leave the free hand holding an invisible
   // rifle. Its counter-swing comes from the existing idle/walk/run takes.
   const freeArmNames=['LeftShoulder','LeftArm','LeftForeArm','LeftHand'],freeArmPose=new Map(freeArmNames.map(n=>[n,bone(n)?.quaternion.clone()])),freeArmTracks={};
@@ -176,7 +185,7 @@ export function createRLHSoldier(kit,createGun,profile){
       const {low,recoilBody}=motionDriver;
       // Civilian LYLU uses the motion before the weapon pulls both hands
       // towards the rifle. The hidden source rig is only a pose provider.
-      if(flight.unarmed){actor.skeleton.update();return;}
+      if(flight.unarmed){actor.skeleton.update();updateThrusters(dt,flight,motionState,this.equipmentLevel);return;}
       flight.upperBodyPose?.(actor);
       root.updateMatrixWorld(true);
       const chest=root.worldToLocal(body.getWorldPosition(new T.Vector3())),delta=chest.clone().sub(chestRest);
@@ -198,10 +207,7 @@ export function createRLHSoldier(kit,createGun,profile){
       if(worldAim)alignWorldWeapon(flight.aimTarget,flight.aimHand,trigger>.1?.95:tpsWeight*.9);
       gun.userData.animateHands(trigger,.18+recoilBody*.3,reload,dt);rest.userData.animate({relax:.65},dt);attachFreeHand();
       solveArms();actor.skeleton.update();
-      jetpackFX.setStage(flight.jetpackStage??level);
-      jetpackFX.update(dt,!!flight.jetpack,flight.jetpackFuel??1,{
-        pulse:flight.pneumaticPulse,lateral:motionState.lateral,forward:motionState.forward
-      });
+      updateThrusters(dt,flight,motionState,this.equipmentLevel);
     },
     dispose(){jetpackFX.dispose();armor.dispose();actor.dispose();rest.userData.dispose();gun.userData.disposeDynamic?.();}
   };

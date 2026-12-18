@@ -3,7 +3,7 @@ import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progressi
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {discoverNanoBlueprint} from './nano-forge.js';
-import * as L from './m10-layout.js?v=rondes-3';
+import * as L from './m10-layout.js?v=195-veille';
 import {bastionStatus,configureBastionRx} from './m10-bastion-rx.js?v=rx2';
 import {BASTION_ARENA,inBastionArena} from './m10-bastion-arena.js?v=1';
 const noop=()=>{};

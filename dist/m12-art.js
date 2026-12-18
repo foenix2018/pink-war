@@ -1,3 +1,16 @@
+import {mountM12Palier228} from './m12-palier-v228.js?v=228';
+import {mountM12Montee227} from './m12-montee-v227.js?v=227';
+import {mountM12Annexe226} from './m12-annexe-v226.js?v=226';
+import {mountM12Baies225} from "./m12-baies-v225.js?v=225";
+import {mountM12Toiture224} from "./m12-toiture-v224.js?v=224";
+import {mountM12Descente223} from "./m12-descente-v223.js?v=223";
+import {mountM12Facade222} from "./m12-facade-v222.js?v=222";
+import {mountM12Palier221} from "./m12-palier-v221.js?v=221";
+import {mountM12Rampe220} from "./m12-rampe-v220.js?v=220";
+import {mountM12Gen219} from "./m12-gen-v219.js?v=219";
+import {mountM12Camp218} from "./m12-camp-v218.js?v=218";
+import {mountM12Triage217} from './m12-parvis-v217.js?v=217';
+import {mountM12AccessPost216} from './m12-poste-v216.js?v=216';
 import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
 import {northDistrictRock,paintNorthDistrict,createNorthProfiles} from './m12-north-district.js?v=quartier-2';
 import {pavementTint,pavementGrain} from './aegis-pavement.js?v=vent-1';
@@ -7,7 +20,7 @@ import {createM12ExteriorModules} from './m12-outpost-foundations.js?v=refuge-st
 import {createM12BridgeStructure} from './m12-bridge-structure.js';
 import {BRIDGE_RUNS} from './m12-bridge-structure-plan.js';
 import {createM12PerimeterMist,M12_RESERVOIR_HEIGHT} from './m12-perimeter-mist.js';
-import {drawM12Buildings,planM12Buildings} from './m12-refuge-buildings.js';
+import {drawM12Buildings,planM12Buildings} from './m12-refuge-buildings.js?v=annexe226';
 import {createM12CivilVans} from './m12-civil-vans.js';
 import {createM12BreachWrecks} from './m12-breach-wrecks.js';
 import {createM12Infirmary} from './m12-infirmary.js';
@@ -35,7 +48,7 @@ import {FRAME_GRID} from './m12-dome-frame-plan.js';
 import {createDomeFrame} from './m12-dome-frame.js';
 import {createRefugeGeneratorArt,REFUGE_GENERATOR_SITES} from './m12-generator-art.js?v=retour-1';
 import {applyExteriorAtmosphere,gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
-import {buildRefugeShell,refugeSpur,createRefugeMoon} from './m12-refuge-shell.js?v=accueil-aegis-1';
+import {buildRefugeShell,refugeSpur,createRefugeMoon} from './m12-refuge-shell.js?v=parvis-217';
 import {sculptRefugeFoundation} from './m12-refuge-geology.js?v=1';
 import {aegisPlateFace} from './aegis-wayfinding.js?v=1';
 import {REFUGE_SPURS} from './m12-refuge-shell-plan.js';
@@ -351,10 +364,23 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  const facilityCrowns=renderRefugeFacilityCrowns(T,root,crownMats);
  for(const [i,[x,z,y]] of L.COVER.entries()){if(yardCover(x,z))continue;const hostile=x>75&&z<0;box(x,y+.10,z,2.4,.20,.65,'dark');box(x,y+.35,z,2.36,.35,.60,'concrete');box(x,y+.72,z,2.23,.40,.43,'concrete');box(x,y+1.01,z,2.3,.18,.46,'steel');for(const side of [-1,1]){box(x+side*1.02,y+.57,z,.16,.76,.54,'steel');box(x+side*.95,y+.86,z+side*.24,.10,.11,.04,hostile?'pink':'gold');}for(let k=0;k<5;k++)box(x-.84+k*.42,y+.36,z+.308,.16,.12,.025,k%2?'dark':'gold');box(x,y+.74,z+.223,1.32,.16,.02,hostile?'pink':'paint');}
  // Fortress formed around the original open route and the civilian camp.
- const shell=buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compact});
+ const shell=buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compact,triageParvis:true});
+ const triage217=mountM12Triage217(T,root,mats,{compact});
+ const camp218=mountM12Camp218(T,root,mats,{compact});
+ const gen219=mountM12Gen219(T,root,mats,{compact});
+ const rampe220=mountM12Rampe220(T,root,mats,{compact});
+ const palier228=mountM12Palier228(T,root,mats,{compact});
+ const montee227=mountM12Montee227(T,root,mats,{compact});
+ const annexe226=mountM12Annexe226(T,root,mats,{compact});
+ const baies225=mountM12Baies225(T,root,mats,{compact});
+ const toiture224=mountM12Toiture224(T,root,mats,{compact});
+ const descente223=mountM12Descente223(T,root,mats,{compact});
+ const facade222=mountM12Facade222(T,root,mats,{compact});
+ const palier221=mountM12Palier221(T,root,mats,{compact});
  for(const p of REFUGE_GATE_PLATES)fixed({...p,faction:'aegis'});
  for(const l of INFIRMARY.lights)light(INFIRMARY.x+l.u,INFIRMARY.y+l.h-.23,INFIRMARY.z+l.v,0xd1e9e3,38,5.1);
  light(-103,9,69,0xff719f,31,11);
+ const accessPost216=mountM12AccessPost216(T,root,mats,{compact,reflection:skyTask.then(()=>skyMap)});
  const civilVans=createM12CivilVans(T,root,{compact});
  lamp(-96,44,4,true);lamp(-66,37,4,true);lamp(-58,23,4,true);
  // Three generators, conduits, control displays and defensive gun silhouettes.
@@ -401,10 +427,6 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
   x:header.x,y:header.y,z:header.z+s*.126,yaw:s===1?0:Math.PI,w:header.w,h:header.h,faction:'aegis'});
  // A flush rectangular maintenance aisle with steel side seams, not a
  // painted activation ring. The deck's metric material remains continuous.
- for(const x of [3.15,6.85])for(const z of [-49.9,-46.1,-42.3]){
-  box(x,16.009,z,.038,.018,3.55,'steel');
-  for(const d of [-1.77,1.77])cyl(x,16.021,z+d,.028,.026,'dark');
- }
  // Four short, anchored optical heads replace the luminous floor rings.
  const domeLensMat=new T.MeshBasicMaterial({color:0x416579,toneMapped:false});
  const domeLenses=new T.InstancedMesh(new T.CylinderGeometry(.119,.119,.052,compact?8:12),domeLensMat,L.DOME_EMITTERS.length);
@@ -463,7 +485,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Rain uses one instanced batch, can be omitted on low quality.
  let rain=null;if(!low){const count=compact?180:360,geom=new T.BoxGeometry(.013, .48,.013),mat=new T.MeshBasicMaterial({color:0xb0cfff,transparent:true,opacity:.20,depthWrite:false});rain=new T.InstancedMesh(geom,mat,count);rain.frustumCulled=false;root.add(rain);}
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-100,y:4,z:75}});
- const ready=Promise.all([partner.ready,civilians.ready,triageCots.ready,infirmary.ready,domeFrame.ready,shuttle.ready,relay.ready,yard.ready,breachWrecks.ready,civilVans.ready,bridgeStructure.ready,exteriorModules.ready,resonanceEquipment.ready,skyTask,...scanReadiness]).then(()=>({batchCount,total}));
+ const ready=Promise.all([palier228.ready,montee227.ready,annexe226.ready,baies225.ready,toiture224.ready,descente223.ready,facade222.ready,palier221.ready,rampe220.ready,gen219.ready,camp218.ready,triage217.ready,accessPost216.ready,partner.ready,civilians.ready,triageCots.ready,infirmary.ready,domeFrame.ready,shuttle.ready,relay.ready,yard.ready,breachWrecks.ready,civilVans.ready,bridgeStructure.ready,exteriorModules.ready,resonanceEquipment.ready,skyTask,...scanReadiness]).then(()=>({batchCount,total}));
  let resonance=false,visualMode='off',visualStart=0,lastCenter=RESONANCE_HOME;function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.station.setState(val,p.active);}generators.setPowered(id,val);if(REFUGE_GENERATOR_SITES.some(a=>a.id===id))genExhaust.setPowered(id,val);if(id==='relais'){relay.setPowered(!val);relayGlow.intensity=val?0:14;}}
  function setResonance(active){resonance=!!active;resonanceBays.setActive(resonance);resonanceEquipment.setActive(resonance);
   domeLensMat.color.setHex(resonance?0x9bdcff:0x416579);projectionLight.intensity=resonance?32:0;
@@ -480,5 +502,5 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
 
  if(rain&&player){const roofs=[...L.M12_RAIN_ROOFS,M12_RECEPTION_RAIN_ROOF].filter(r=>Math.abs(player.x-r.x)<16+r.hx&&Math.abs(player.z-r.z)<16+r.hz);for(let i=0;i<rain.count;i++){const x=player.x+((i*7.919)%30)-15,z=player.z+((i*4.311)%30)-15,y=player.elevation+((i*1.137-t*13)%16+16)%16;tmp.position.set(x,y,z);tmp.rotation.set(.18,0,-.12);const sheltered=rainCoverHeight(x,z,player.elevation+.2,roofs);tmp.scale.setScalar(Number.isFinite(sheltered)&&y<sheltered+.2?0:1);tmp.updateMatrix();rain.setMatrixAt(i,tmp.matrix);}rain.instanceMatrix.needsUpdate=true;}
  neritic.update(t);routeFilms.update(t);partner.update(t,dt,camera,{pulse:resonance?1:0});
- },stats:()=>({technicalFloor:technical.stats(),routeBeacons:routeBeacons.length,evacRailLights:evacRailLights.length,triageCots:triageCots.stats(),infirmary:infirmary.stats(),domeFrame:domeFrame.stats(),shuttle:shuttle.stats(),relay:relay.stats(),yard:yard.stats(),breachWrecks:breachWrecks.stats(),civilVans:civilVans.stats(),bridgeStructure:bridgeStructure.stats(),exteriorModules:exteriorModules.stats(),coreEquipment:{sites:coreEquipment.sites.length,triangles:coreEquipment.triangles},roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},genExhaust:genExhaust.stats(),portalGuardrooms,rebuiltFacades,perimeterMist,revision:'m12-art-v6',photoSky,facilityCrowns,shell:{arches:shell.arches,bays:shell.bays,panels:shell.panels,abris:shell.abris,entryRoom:shell.entryRoom,batches:shell.batches,reception:shell.reception,spurs:REFUGE_SPURS.length},skyRenderer:skyDome?'dome':photoSky?'equirectangular':'colour',refugeDepth,northDistrict,resonanceBays:resonanceBays.count,resonanceEquipment:resonanceEquipment.stats(),fixedPlaques:fixedPanels.length,coreCeiling:coreCeiling.length,batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:REFUGE_GENERATOR_SITES.length,generatorArt:generators.stats(),waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance,resonanceVisual:resonanceModel.stats(),civilians:civilians.stats()}),dispose(){shell.dispose();moon.dispose();if(disposed)return;disposed=true;neritic.dispose();routeFilms.dispose();if(scene.background===skyMap)scene.background=null;if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}skyMap?.dispose();triageCots.dispose();infirmary.dispose();domeFrame.dispose();shuttle.dispose();relay.dispose();yard.dispose();breachWrecks.dispose();civilVans.dispose();bridgeStructure.dispose();exteriorModules.dispose();resonanceEquipment.dispose();coreEquipment.dispose();objects.dispose();resonanceModel.dispose();genExhaust.dispose();generators.dispose();civilians.dispose();partner.dispose();for(const p of fixedPanels){p.geometry.dispose();p.material.dispose();p.removeFromParent();}root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
+ },stats:()=>({palier228:palier228.stats(),montee227:montee227.stats(),annexe226:annexe226.stats(),baies225:baies225.stats(),toiture224:toiture224.stats(),descente223:descente223.stats(),facade222:facade222.stats(),palier221:palier221.stats(),rampe220:rampe220.stats(),gen219:gen219.stats(),camp218:camp218.stats(),triage217:triage217.stats(),accessPost216:accessPost216.stats(),technicalFloor:technical.stats(),routeBeacons:routeBeacons.length,evacRailLights:evacRailLights.length,triageCots:triageCots.stats(),infirmary:infirmary.stats(),domeFrame:domeFrame.stats(),shuttle:shuttle.stats(),relay:relay.stats(),yard:yard.stats(),breachWrecks:breachWrecks.stats(),civilVans:civilVans.stats(),bridgeStructure:bridgeStructure.stats(),exteriorModules:exteriorModules.stats(),coreEquipment:{sites:coreEquipment.sites.length,triangles:coreEquipment.triangles},roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},genExhaust:genExhaust.stats(),portalGuardrooms,rebuiltFacades,perimeterMist,revision:'m12-art-v6',photoSky,facilityCrowns,shell:{arches:shell.arches,bays:shell.bays,panels:shell.panels,abris:shell.abris,entryRoom:shell.entryRoom,batches:shell.batches,reception:shell.reception,spurs:REFUGE_SPURS.length},skyRenderer:skyDome?'dome':photoSky?'equirectangular':'colour',refugeDepth,northDistrict,resonanceBays:resonanceBays.count,resonanceEquipment:resonanceEquipment.stats(),fixedPlaques:fixedPanels.length,coreCeiling:coreCeiling.length,batchCount,instances:total,deckCells:cells.length,objectiveStations:markers.size,floorMaterials:deckBatches.size,scanLoaded,scanFailed,localLights:lightPool.length,generators:REFUGE_GENERATOR_SITES.length,generatorArt:generators.stats(),waterfalls:falls.length,secondHero:partner.hero,partner:partner.stats(),resonance,resonanceVisual:resonanceModel.stats(),civilians:civilians.stats()}),dispose(){palier228.dispose();montee227.dispose();annexe226.dispose();baies225.dispose();toiture224.dispose();descente223.dispose();facade222.dispose();palier221.dispose();rampe220.dispose();gen219.dispose();camp218.dispose();triage217.dispose();accessPost216.dispose();shell.dispose();moon.dispose();if(disposed)return;disposed=true;neritic.dispose();routeFilms.dispose();if(scene.background===skyMap)scene.background=null;if(skyDome){skyDome.removeFromParent();skyDome.geometry.dispose();skyDome.material.dispose();}skyMap?.dispose();triageCots.dispose();infirmary.dispose();domeFrame.dispose();shuttle.dispose();relay.dispose();yard.dispose();breachWrecks.dispose();civilVans.dispose();bridgeStructure.dispose();exteriorModules.dispose();resonanceEquipment.dispose();coreEquipment.dispose();objects.dispose();resonanceModel.dispose();genExhaust.dispose();generators.dispose();civilians.dispose();partner.dispose();for(const p of fixedPanels){p.geometry.dispose();p.material.dispose();p.removeFromParent();}root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose();}});textures.forEach(t=>t.dispose());root.removeFromParent();sun.removeFromParent();}};
 }

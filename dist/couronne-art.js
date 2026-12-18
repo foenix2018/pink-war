@@ -38,10 +38,10 @@ function tiledPlane(T, w, h, tile) {
   return g;
 }
 
-export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, camera, chapter=0, floorFinishes=null,deferStairs=null } = {}) {
+export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, camera, chapter=0, floorFinishes=null,deferStairs=null,deferArcadeLights=false } = {}) {
   const low = quality === 'low', helixCampaign = chapter === 10, rng = seeded(9091);
   const root = new T.Group(); root.name = 'COURONNE HELIX'; scene.add(root);
-  let fpsChapter=null,fountainSurface=null,terraceWestLegacy=null;
+  let fpsChapter=null,fountainSurface=null,terraceWestLegacy=null,hallLegacy=null,apronLegacy=null;
   const animated = [], stats = { instances: 0, meshes: 0 };
   const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
 
@@ -182,8 +182,11 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
   // ---------- The Crown: slab, podiums, stairs ----------
   // Ground slab (plaza + heliport) and its thick edge seen from the terraces.
   function finishedFloor(id,x1,x2,z1,z2,y){
-    const material=floorFinishes?.get(id)||M.floor;
-    return floorPlane(x1,x2,z1,z2,y,material,material.userData.tile||8);
+    const material=floorFinishes?.get(id==='ancrage-v193-legacy'?'ancrage':id)||M.floor;
+    const floor=floorPlane(x1,x2,z1,z2,y,material,material.userData.tile||8);
+    if(helixCampaign&&id==='ancrage-v193-legacy'){apronLegacy=floor;floor.name='HELIX / repli terrasse supérieure';floor.userData.keepDynamic=true;}
+    if(helixCampaign&&id==='hall'){hallLegacy=floor;hallLegacy.name='HELIX / repli du dallage du hall';hallLegacy.userData.keepDynamic=true;}
+    return floor;
   }
   finishedFloor('esplanade',-40,40,4,60,0);finishedFloor('arrivee',-16,16,60,84,0);
   for (const [x1, z1, x2, z2] of [[-40, 4, -40, 60], [40, 60, 40, 4], [40, 4, 36, 4], [-36, 4, -40, 4], [-40, 60, -16, 60], [16, 60, 40, 60], [-16, 60, -16, 84], [16, 84, 16, 60], [-16, 84, 16, 84]])
@@ -241,6 +244,17 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     if(surface[o.kind]){
       const model=createFunctionalProp(T,surface[o.kind],{w,d,h:o.height,low,M});
       model.position.set(o.x,y,o.z);add(model);return;
+    }
+    if(o.kind.startsWith('helix-annexe195-')||o.kind.startsWith('helix-quai194-')||o.kind.startsWith('helix-edge-')||o.kind.startsWith('helix-hall-')){
+      queue(M.dark,o.x,y+.01,o.z,w*.92,o.height,d*.88);
+      queue(M.trim,o.x,y+.12,o.z,w*.96,.14,d*.92);
+      return;
+    }
+    if(o.kind==='helix-service-gallery'){
+      queue(M.dark,o.x,y,o.z,w*.83,o.height,d*.90);
+      queue(M.trim,o.x,y+.12,o.z,w*.92,.17,d*.95);
+      queue(M.ice,o.x+(o.x<0?1:-1)*.39,y+o.height-.26,o.z,.034,.065,.37);
+      return;
     }
     switch (o.kind) {
       case 'screen': case 'rail': {
@@ -376,7 +390,13 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
     }else for(let i=0;i<16;i++){const a=i/16*TAU;queue(M.ice,2+Math.cos(a)*8.6,0,72+Math.sin(a)*8.6,.25,.06,.25);}
   }
   // West colonnade roof with downlights.
-  queue(M.white, -35.5, 5.6, 34, 9.4, .45, 40); for (const z of [16, 22, 28, 34, 40, 46, 52]) queue(M.ice, -35.5, 5.55, z, 1.4, .05, 1.4);
+  queue(M.white, -35.5, 5.6, 34, 9.4, .45, 40);
+  let arcadeLightsBuilt=false;
+  function recoverArcadeLights(){
+    if(arcadeLightsBuilt)return;arcadeLightsBuilt=true;
+    for(const z of [16,22,28,34,40,46,52])queue(M.ice,-35.5,5.55,z,1.4,.05,1.4);
+  }
+  if(!deferArcadeLights)recoverArcadeLights();
   const westColonnade=chapter===10&&floorFinishes?addM10ColonnadeProfile(T,root,M):null;
   // HELIX lobby: roof, canopy, warm interior, its sign.
   queue(M.white, 0, 15, -25, 40.4, .6, 18.4);
@@ -551,11 +571,19 @@ export function createCouronneArt(T, scene, { quality = 'normal', webgpu=false, 
   return {
     root, M, atmosphere, ready:Promise.all([planting?.ready, atmosphere?.ready]),
     getGateWrites:()=>gateWrites,
+    addLegacyArcadeLights(){recoverArcadeLights();flushBoxes();},
+    refreshPlanting(){
+      if(!planting)return;
+      for(const o of [...root.children])if(o.name==='HELIX / feuillage découpé'||o.name==='HELIX / rebords roulés'){o.geometry.dispose();o.removeFromParent();}
+      planting.build();
+    },
     addDeferredSupply(legacy){for(const o of deferredSupply.splice(0))if(typeof legacy==='function'?legacy(o):legacy)dress(o);flushBoxes();},
     addDeferredParvis(legacy){for(const o of deferredParvis.splice(0))if(legacy(o))dress(o);flushBoxes();},
     addDeferredStairs(eligible=()=>true){for(const s of deferredStairs.splice(0))if(eligible(s))buildClassicStair(s,true);flushBoxes();},
     addDeferredShuttle(){for(const o of deferredShuttles.splice(0))buildShuttle(o);},
     addDeferredScanners(){for(const o of deferredScanners.splice(0))dress(o);flushBoxes();},
+    useUpperApronRefit(on){if(apronLegacy)apronLegacy.visible=!on;},
+    useHallRefit(on){if(hallLegacy)hallLegacy.visible=!on;},
     useTerraceWestRefit(on){if(terraceWestLegacy)terraceWestLegacy.visible=!on;},
     addDeferredFountain(){for(const o of deferredFountains.splice(0))dress(o,{solidOnly:true});flushBoxes();},
     build(collisions,{deferShuttle=false,deferFountain=false,deferScanners=false,deferParvis=false,deferSupply=false,dressFilter=()=>true}={}) { fpsChapter=createFPSChapter(T,root,{chapter:'couronne',obstacles:collisions,areas:[{id:'esplanade',label:'Esplanade HELIX',x1:-40,x2:40,z1:4,z2:60},...FLOORS.map(f=>({...f,floor:f.height,label:f.id}))],low,webgpu});for(const o of collisions){if(deferShuttle&&o.kind==='shuttle'){deferredShuttles.push(o);continue;}if(deferScanners&&o.kind==='scanner'&&Math.abs(o.x)===3.6&&o.z===60){deferredScanners.push(o);continue;}if(deferParvis&&deferParvis(o)){deferredParvis.push(o);continue;}if(deferSupply&&deferSupply(o)){deferredSupply.push(o);continue;}if(dressFilter(o))dress(o,{deferFountain});} flushPosts(); neons.meshes(); neons.build(); flushBoxes();planting?.build(); },
