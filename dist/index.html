@@ -140,7 +140,7 @@ Versions OpenSpades adaptées en MP3 mono, avec réglage de gain, vitesse, filtr
   // The explicit laboratory launch at the workbench should not detour
   // through the title cinematic before showing the requested wallpaper.
   if(!(arrival.get('mode')==='noxlab'&&arrival.get('source')==='refuge-nox'))try {
-    const {showTitleSplash}=await import('./title-splash.js?v=archive-aegis');
+    const {showTitleSplash}=await import('./title-splash.js?v=plein-ecran-1');
     await showTitleSplash();
   } catch(error) { console.warn('Pink Wars: écran de présentation indisponible',error); }
   await import('./entry.js?v=se03-1-noxlab-wallpaper-graphismes-1-couvert-3p3-hero-escort-1-accroupi-fixe-1-viseur214');

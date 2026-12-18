@@ -134,3 +134,12 @@
   background-position:center!important;
  }
 }
+
+/* 18 déc. 2026 : affiches de chapitre en plein écran dans les deux orientations (plus de bandes ni de fond vide).
+   Recadrage par le bas en priorité : le logo et le titre sont en haut des illustrations. */
+.pw-briefing.pw-briefing:not(.ended):not(.lost),.pw-briefing.pw-briefing.pwb-cover-only,
+.pw-briefing.pw-briefing[data-pw-responsive-cover="true"].pwb-loading:not(.ended):not(.lost),
+.pw-briefing.pw-briefing[data-pw-responsive-cover="true"].pwb-wallpaper:not(.ended):not(.lost):not(.pwb-error){background-size:cover!important;background-position:center top!important}
+@media (orientation:portrait){
+ .pw-briefing.pw-briefing:not([data-pw-responsive-cover="true"]):not(.ended):not(.lost){background-position:var(--pwb-portrait-focus,50%) top!important}
+}
