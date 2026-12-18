@@ -5,7 +5,8 @@ import {CampaignLevel1} from './campaign-level1.js';
 import {ArenaGame} from './game-logic.js';
 import {createEnemyFactory} from './enemies.js';
 import {ENCOUNTERS,HOLDS,HOLD_WAVES} from './m01-extension-layout.js';
-import {COLLIDERS,BIS_ARCHIVE_BALLISTICS,FIELD_SECTORS,archiveGround,canOccupy} from './m01bis-world.js?v=continuite-1-guide-collisions-1-fptl-v66';
+import {COLLIDERS,BIS_ARCHIVE_BALLISTICS,FIELD_SECTORS,archiveGround,terraceHeight,canOccupy} from './m01bis-world.js?v=continuite-1-guide-collisions-1-fptl-v66';
+import {isM01StationSafe} from './m01bis-station-safety.js?v=1';
 // Use the canonical rosters and enemy construction. Only sites change to fit
 // the reconstructed Caserne rather than the legacy floor plan.
 import {fieldRoster} from './m01bis-field-data.js?v=caserne-sure-v66';
@@ -32,6 +33,26 @@ const cover=COLLIDERS.map(([x,z,hx,hz],i)=>({x,z,hx,hz,y:0,height:i<17||hz>3.9?3
 const archiveBounds={minX:111.08,maxX:127.30,minZ:-65.36,maxZ:-41.88};
 const archiveCover=BIS_ARCHIVE_BALLISTICS.map(([x,z,hx,hz],i)=>({x,z,hx,hz,y:0,height:i<6||hz>4?3.5:Math.min(1.82,.81+Math.max(hx,hz)*.19),kind:i<6?'wall':'cover'}));
 const CHARGE=3.2;
+// Les limites d'un secteur servaient à la fois de clôture pour les ennemis et de plafond pour les
+// balles : un ennemi n'osait pas suivre le joueur hors de son bâtiment et un tir s'arrêtait net au
+// bord de la zone suivante. Désormais seule l'enceinte de la caserne borne le combat ; les ennemis
+// marchent où le joueur peut marcher (mêmes portes, mêmes seuils) et les balles ne sont arrêtées que
+// par de vrais obstacles : murs et accessoires de tous les secteurs.
+export const STATION_HULL=Object.freeze({minX:-18.6,maxX:129.5,minZ:-99.5,maxZ:26.5});
+const stationGround=(x,z)=>x>106.2&&z>-86.22?archiveGround(z):x>85.08&&z<-75?terraceHeight(x):0;
+const insideArea=(a,x,z,r)=>x>a.minX+r&&x<a.maxX-r&&z>a.minZ+r&&z<a.maxZ-r;
+const sectorWalls=(stage,field)=>[...(field.walls||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:3.5,kind:'wall'})),
+ ...(field.props||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:Math.min(1.75,.78+Math.max(hx,hz)*.16),kind:'cover'}))]
+ .map(o=>m01bisShotCollider(stage===18?{...o,y:0,height:8}:o,stage));
+const wallKey=o=>[o.x,o.z,o.hx,o.hz].map(v=>Math.round(v*100)).join(',');
+// Obstacles des autres secteurs et de la caserne, sans doublon avec ceux du secteur courant.
+export function neighbourObstacles(own,exceptStage){
+ const seen=new Set(own.map(wallKey)),out=[];
+ const take=list=>{for(const o of list){const k=wallKey(o);if(seen.has(k))continue;seen.add(k);out.push({...o});}};
+ for(const [id,field] of Object.entries(FIELD_SECTORS))if(Number(id)!==exceptStage)take(sectorWalls(Number(id),field));
+ take(cover);take(archiveCover);
+ return out;
+}
 export const AVENUE_ROUND=Object.freeze({
  range:12,points:Object.freeze([[48,-45],[50.5,-45],[50.5,-42.5],[48,-42.5]].map(Object.freeze))
 });
@@ -39,16 +60,21 @@ export function createGeneratorDefense(options){return makeDefense('groupe',opti
 export function createArchivesDefense(options){return makeDefense('copie',options);}
 export function createFieldEncounter(stage,options){return makeDefense('field',{...options,fieldStage:stage});}
 export function createCerbereEncounter(options){return makeDefense('field',{...options,fieldStage:CERBERE_STAGE,boss:true});}
-function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,bossAsset=null,feedback=null,onNanoDrop=null,done=()=>{},failed=()=>{}}){
+function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,bossAsset=null,feedback=null,onNanoDrop=null,stationFlags=null,done=()=>{},failed=()=>{}}){
  const field=key==='field'?FIELD_SECTORS[fieldStage]:null;
  const area=field?.bounds??(key==='groupe'?bounds:archiveBounds);
- const fieldWalls=field?[...(field.walls||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:3.5,kind:'wall'})),
- ...(field.props||[]).map(([x,z,hx,hz])=>({x,z,hx,hz,y:0,height:Math.min(1.75,.78+Math.max(hx,hz)*.16),kind:'cover'}))].map(o=>m01bisShotCollider(fieldStage===18?{...o,y:0,height:8}:o,fieldStage)):null;
- const game=new CampaignLevel1(fieldWalls??(key==='groupe'?[...cover,doorway]:archiveCover),Math.random,hero);
+ const fieldWalls=field?sectorWalls(fieldStage,field):null;
+ const ownWalls=fieldWalls??(key==='groupe'?[...cover,doorway]:archiveCover);
+ const open=!boss;
+ // Le boss garde sa salle ; tous les autres combats couvrent la caserne entière.
+ const limits=open?STATION_HULL:area;
+ const game=new CampaignLevel1(open?[...ownWalls,...neighbourObstacles(ownWalls,fieldStage)]:ownWalls,Math.random,hero);
  // Keep the legacy chapter's mission state machine out of this alternate route.
- const height=(x,z)=>fieldStage===18||boss?archiveGround(z):0;
- game.traversal={height,surfaces:()=>[],routeForSurface:()=>null,bounds:area,routes:[],lifts:[]};
- game.player.worldBounds=boss?{...area,min:Math.min(area.minX,area.minZ)-3,max:Math.max(area.maxX,area.maxZ)+3}:area;game.replaceObstacles(game.obstacles);game.stage=key==='groupe'?'x-groupe':'x-copie';game.hideoutPreparationChecked=true;
+ const height=open?stationGround:(x,z)=>fieldStage===18||boss?archiveGround(z):0;
+ const flags=typeof stationFlags==='function'?stationFlags:null;
+ const stationWalk=(x,z,r=.3)=>!isM01StationSafe({x,z})&&(insideArea(area,x,z,0)||canOccupy(x,z,Math.min(Math.max(r,.12),.7),...flags()));
+ game.traversal={height,surfaces:()=>[],routeForSurface:()=>null,bounds:limits,routes:[],lifts:[],...(open&&flags?{canWalk:stationWalk}:{})};
+ game.player.worldBounds=boss?{...area,min:Math.min(area.minX,area.minZ)-3,max:Math.max(area.maxX,area.maxZ)+3}:limits;game.replaceObstacles(game.obstacles);game.stage=key==='groupe'?'x-groupe':'x-copie';game.hideoutPreparationChecked=true;
  if(onNanoDrop)game.missionNanoDrop=enemy=>onNanoDrop(game,enemy);
  if(official)game.configureWeaponAccess({mode:'campaign',level:1});
  game.enableArmorShield();game.enableProjectedShields();
@@ -89,7 +115,7 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
    const e=game.makeEnemy(site.form,{...site,id:0,yaw:0});
    const ordinal=lootOrdinals.get(id)||0;lootOrdinals.set(id,ordinal+1);
    e.m01NanoKey=id+':'+ordinal;
-   e.extension=id;e.worldBounds=area;
+   e.extension=id;e.worldBounds=limits;if(open&&flags)e.worldCanWalk=stationWalk;
    if(site.elite){e.elite=true;e.hp*=1.8;e.maxHp=e.hp;e.radius=Math.max(e.radius,1.05);}
    if(site.role){e.defense={x:site.x,z:site.z,role:site.role,facing:site.facing||0};e.awareness='patrol';}
    game.enemies.push(e);return e;

@@ -176,9 +176,9 @@ async function enterField(){
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
  if(fieldBattle){clearOrdreField();fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
- fieldTask=Promise.all([import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66-nano-v2'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
+ fieldTask=Promise.all([import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66-nano-v2-zones-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
   if(stage!==n||isM01StationSafe(player)||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
-  const options={T,hero,scene,official,bossAsset,feedback,onNanoDrop:missionNanoDrop,done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
+  const options={T,hero,scene,official,bossAsset,feedback,onNanoDrop:missionNanoDrop,stationFlags:()=>space(),done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
   fieldBattle.start();restoreKit(fieldBattle.game,carried);
   if(official&&n===M01_ORDRE_STAGE){
@@ -253,8 +253,8 @@ const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3(),lockForward=new T
 const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
 window.addEventListener('blur',()=>suitLock.clear());
 function loadArchiveDefense(){
- return archiveCombatTask??=import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66-nano-v2').then(m=>{
-  archiveDefense=m.createArchivesDefense({T,hero,scene,official,feedback,onNanoDrop:missionNanoDrop,done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
+ return archiveCombatTask??=import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66-nano-v2-zones-1').then(m=>{
+  archiveDefense=m.createArchivesDefense({T,hero,scene,official,feedback,onNanoDrop:missionNanoDrop,stationFlags:()=>space(),done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return archiveDefense;
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
 }
