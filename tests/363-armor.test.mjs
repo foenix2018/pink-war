@@ -148,7 +148,7 @@ test('the butt-stroke is drawn back, driven across the screen into contact, then
 });
 test('the swing is heard in order: gear shifts, air is cut, then the stock lands at contact',()=>{
   const fb=read('armor-feedback.js');
-  assert.match(fb,/case 'melee-start': play\('melee-start'\)/);assert.match(fb,/kind === 'melee-start'/);assert.match(fb,/kind === 'melee-hit'/);
+  assert.match(fb,/case 'melee-start': play\(event.kind === 'kick' \? 'melee-kick' : event.kind === 'punch' \? 'melee-punch' : 'melee-start'\)/);assert.match(fb,/kind === 'melee-start'/);assert.match(fb,/kind === 'melee-hit'/);
   const g=game();g.enemies=[unit(1,0,-1.6)];g.melee(forwardOf(0));
   assert.deepEqual(g.drainEvents().map(e=>e.type).filter(t=>t.startsWith('melee')),['melee-start']);
   land(g);assert.deepEqual(g.drainEvents().map(e=>e.type).filter(t=>t.startsWith('melee')),['melee'],'the impact event (and its sound) comes at contact');

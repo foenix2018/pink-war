@@ -24,11 +24,35 @@ const KEYS = [
   { t: .40, x: -.04, y: .02,  z: -.07, pitch: -.04, yaw: .15,  roll: .09 },
   { t: STRIKE_TIME, x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 }
 ];
+// Kick (« coup de pied »): the weapon sinks and tilts away as the leg comes up, then the body drives through.
+export const KICK_TIME = .5;
+const KICK_KEYS = [
+  { t: 0,   x: 0,    y: 0,    z: 0,    pitch: 0,    yaw: 0,   roll: 0 },
+  { t: .08, x: .03,  y: -.08, z: .07,  pitch: -.16, yaw: .06, roll: .05 },
+  { t: .17, x: -.03, y: -.17, z: -.07, pitch: -.42, yaw: .12, roll: .09, drive: true },   // contact
+  { t: .26, x: -.02, y: -.12, z: -.03, pitch: -.30, yaw: .08, roll: .06 },
+  { t: .38, x: 0,    y: -.04, z: 0,    pitch: -.10, yaw: .02, roll: .02 },
+  { t: KICK_TIME, x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 }
+];
+// Free-hand punch (« coup de poing »): the weapon hand holds the rifle in against the body while the shoulder turns
+// through the jab; a short, sharp counter-motion.
+export const PUNCH_TIME = .4;
+const PUNCH_KEYS = [
+  { t: 0,   x: 0,    y: 0,    z: 0,    pitch: 0,    yaw: 0,    roll: 0 },
+  { t: .06, x: .06,  y: -.01, z: .09,  pitch: .08,  yaw: -.12, roll: -.06 },
+  { t: .13, x: -.05, y: .01,  z: -.08, pitch: -.05, yaw: .22,  roll: .12, drive: true },   // contact
+  { t: .21, x: -.03, y: 0,    z: -.04, pitch: -.03, yaw: .12,  roll: .07 },
+  { t: .30, x: -.01, y: 0,    z: -.01, pitch: 0,    yaw: .04,  roll: .02 },
+  { t: PUNCH_TIME, x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0 }
+];
 const smooth = u => u * u * (3 - 2 * u);
-export function meleePoseAt(t) {
-  if (t <= 0 || t >= STRIKE_TIME) return null;
-  let i = 0; while (i < KEYS.length - 2 && t > KEYS[i + 1].t) i++;
-  const a = KEYS[i], b = KEYS[i + 1], u = (t - a.t) / (b.t - a.t);
+const BLOWS = { butt: [KEYS, STRIKE_TIME], kick: [KICK_KEYS, KICK_TIME], punch: [PUNCH_KEYS, PUNCH_TIME] };
+export const blowTime = kind => (BLOWS[kind] || BLOWS.butt)[1];
+export function meleePoseAt(t, kind = 'butt') {
+  const [keys, total] = BLOWS[kind] || BLOWS.butt;
+  if (t <= 0 || t >= total) return null;
+  let i = 0; while (i < keys.length - 2 && t > keys[i + 1].t) i++;
+  const a = keys[i], b = keys[i + 1], u = (t - a.t) / (b.t - a.t);
   // The drive into contact accelerates (ease-in); everything else eases in and out.
   const k = b.drive ? u * u * (3 - 2 * u) * .35 + u * u * u * .65 : smooth(u), out = {};
   for (const key of ['x', 'y', 'z', 'pitch', 'yaw', 'roll']) out[key] = a[key] + (b[key] - a[key]) * k;
@@ -54,7 +78,7 @@ export function throwPoseAt(t) {
 // Envelope for engines that only need "is a gesture under way, and how strongly" (0 → 1 → 0).
 export function meleeKick(game) {
   const now = game?.time ?? 0, t = now - (game?.meleeAt ?? -99), u = now - (game?.chargeAt ?? -99);
-  const strike = t >= 0 && t <= STRIKE_TIME ? Math.sin(Math.PI * t / STRIKE_TIME) : 0;
+  const total = blowTime(game?.meleeKind), strike = t >= 0 && t <= total ? Math.sin(Math.PI * t / total) : 0;
   const lob = u >= 0 && u <= THROW_TIME ? Math.sin(Math.PI * u / THROW_TIME) : 0;
   return Math.max(strike, lob);
 }
@@ -62,7 +86,7 @@ export function meleeKick(game) {
 export const MELEE_POSE = Object.freeze({ x: -.07, y: .03, z: -.2, pitch: -.45,
   apply(weapon, game) {
     const now = game?.time ?? 0;
-    const pose = meleePoseAt(now - (game?.meleeAt ?? -99)) || throwPoseAt(now - (game?.chargeAt ?? -99)); if (!pose) return false;
+    const pose = meleePoseAt(now - (game?.meleeAt ?? -99), game?.meleeKind) || throwPoseAt(now - (game?.chargeAt ?? -99)); if (!pose) return false;
     weapon.position.x += pose.x; weapon.position.y += pose.y; weapon.position.z += pose.z;
     weapon.rotation.x += pose.pitch; weapon.rotation.y += pose.yaw; weapon.rotation.z += pose.roll; return true;
   } });
@@ -162,6 +186,9 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         noise(.15, 1100, .42, 'bandpass', 0, 2100); tone('square', 2300, 1500, .018, .12, .02); tone('triangle', 190, 120, .1, .22, .03);
         noise(.2, 500, .8, 'bandpass', .09, 2800); tone('sine', 150, 82, .16, .30, .1);
       }
+      else if (kind === 'melee-kick') { noise(.2, 420, .5, 'bandpass', 0, 1500); tone('triangle', 150, 70, .16, .26, .05); noise(.12, 260, .5, 'lowpass', .1, 120); }
+      else if (kind === 'melee-punch') { noise(.1, 1500, .38, 'bandpass', 0, 3000); tone('sine', 190, 110, .1, .22, .04); }
+      else if (kind === 'melee-thud') { tone('sine', 98, 34, .24, 1); noise(.1, 800, .7, 'lowpass'); noise(.05, 2400, .35, 'bandpass'); tone('triangle', 70, 40, .22, .4, .01); }
       else if (kind === 'melee') { noise(.18, 700, .35, 'bandpass', 0, 260); tone('triangle', 120, 70, .14, .22); noise(.3, 1900, .12, 'bandpass', .08, 700); }
       else if (kind === 'melee-hit') {
         tone('sine', 118, 36, .26, 1); noise(.12, 1500, .9); noise(.05, 3600, .55, 'highpass');
@@ -195,8 +222,8 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         case 'shield-break': play('shield-break'); haptic('damage'); break;
         case 'shield-recharge': play('shield-recharge'); break;
         case 'shield-full': play('shield-full'); break;
-        case 'melee-start': play('melee-start'); haptic('weapon'); break;
-        case 'melee': play(event.hit ? 'melee-hit' : 'melee'); haptic(event.hit ? 'parry' : 'weapon'); break;
+        case 'melee-start': play(event.kind === 'kick' ? 'melee-kick' : event.kind === 'punch' ? 'melee-punch' : 'melee-start'); haptic('weapon'); break;
+        case 'melee': play(event.hit ? (event.kind === 'kick' || event.kind === 'punch' ? 'melee-thud' : 'melee-hit') : 'melee'); haptic(event.hit ? 'parry' : 'weapon'); break;
         case 'charge-throw': play('charge-throw'); haptic('reload'); break;
         case 'charge-bounce': play('charge-bounce', Math.min(1, event.speed / 7) * distanceGain(event)); break;
         case 'charge-blast': haptic('damage'); break;

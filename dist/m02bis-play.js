@@ -41,7 +41,7 @@ import {ArenaGame,traceEnemyHit,segmentBox} from './game-logic.js';
 import {updateNanoForge} from './nano-forge.js';
 import {createNanoForgeFX} from './nano-forge-fx.js?v=recherche-1';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
-import {mountCombatHud} from './combat-hud.js?v=viseur214';
+import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-1';
 import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
 import {mountMarketWheel,marketWheelAngle} from './m02bis-market-detail.js';
 import {bindViewButton} from './view-options.js';

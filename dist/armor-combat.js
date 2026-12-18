@@ -49,43 +49,105 @@ export function rechargeShield(game, dt) {
   if (p.shield >= capacity) { game.shieldCharging = false; game.event('shield-full'); }
 }
 
-// Start a butt-stroke. The blow lands (and its sound, knock-back and damage happen) when the swing makes contact.
-export function meleeStrike(game, forward = forwardOf(game.player.yaw)) {
-  if (game.state !== 'playing' || game.weapon?.melee || game.time < (game.meleeReadyAt || 0)) return false;
-  game.meleeReadyAt = game.time + MELEE_COOLDOWN; game.meleeAt = game.time;
-  game.cooldown = Math.max(game.cooldown, .35);
-  game.event('melee-start', {});
-  const delay = game.meleeDelay || 0;
-  if (delay > 0) { game.meleePending = { at: game.time + delay, forward: { x: forward.x, z: forward.z } }; return true; }
-  return resolveMelee(game, forward);
-}
-export function updateMelee(game) {
-  const m = game.meleePending; if (!m || game.time < m.at) return;
-  game.meleePending = null; if (game.state === 'playing') resolveMelee(game, m.forward);
-}
-function resolveMelee(game, forward) {
+// Close-quarters chain of the « Charge » button: stock, kick, free-hand punch. Each blow lands when its swing makes
+// contact; the next one follows only if the previous one connected. `damage` scales MELEE_DAMAGE, `push` the knock-back,
+// `chain` the knock-back inside the chain (small until the finisher, so the target stays in reach), `back` the multiplier on an unaware target seen from behind, `next` the time from the start of a blow to the start
+// of the following one.
+export const MELEE_COMBO = Object.freeze([
+  Object.freeze({ kind: 'butt',  delay: MELEE_IMPACT_DELAY, damage: 1,   push: 1,   chain: .3, stun: .6,  back: MELEE_BACK_MULTIPLIER, range: MELEE_RANGE,      next: .56 }),
+  Object.freeze({ kind: 'kick',  delay: .17,                damage: .75, push: 1.6, chain: .3, stun: .9,  back: 2,                     range: MELEE_RANGE + .35, next: .52 }),
+  Object.freeze({ kind: 'punch', delay: .13,                damage: .6,  push: 1.1, chain: 1.4, stun: 1.2, back: 1.5,                  range: MELEE_RANGE + .15, next: 0 })
+]);
+const comboSpec = kind => MELEE_COMBO.find(c => c.kind === kind) || MELEE_COMBO[0];
+// The target a blow thrown now would reach: nearest enemy (or defence turret) in the cone, in range and in plain sight.
+function meleeTarget(game, forward, range = MELEE_RANGE) {
   const p = game.player, n = Math.hypot(forward.x, forward.z) || 1, fx = forward.x / n, fz = forward.z / n;
   const eye = { x: p.x, y: p.elevation + (p.crouched ? .9 : 1.35), z: p.z };
   let best = null, bestDistance = Infinity;
-  for (const e of [...game.enemies,...(game.turrets||[]).filter(t=>t.hp>0)]) {
+  for (const e of [...game.enemies, ...(game.turrets || []).filter(t => t.hp > 0)]) {
     const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
-    if (d > MELEE_RANGE + (e.radius || .5) || Math.abs((e.elevation || 0) - p.elevation) > 1.6) continue;
+    if (d > range + (e.radius || .5) || Math.abs((e.elevation || 0) - p.elevation) > 1.6) continue;
     if (d > .2 && (dx * fx + dz * fz) / d < MELEE_CONE) continue;
     if (game.blocked(eye, { x: e.x, y: (e.elevation || 0) + (e.aimHeight || 1.15) * .8, z: e.z })) continue;
     if (d < bestDistance) { best = e; bestDistance = d; }
   }
-  if (!best) { game.event('melee', { hit: false }); return true; }
+  return best ? { target: best, distance: bestDistance, fx, fz, eye } : null;
+}
+// True when an enemy is close enough for the « Charge » button to chain blows instead of throwing the grenade.
+export function meleeInContact(game, forward = forwardOf(game.player.yaw)) {
+  return game.state === 'playing' && !game.weapon?.melee && !!meleeTarget(game, forward, MELEE_COMBO[1].range);
+}
+function beginBlow(game, kind, forward) {
+  const spec = comboSpec(kind);
+  game.meleeAt = game.time; game.meleeKind = spec.kind;
+  game.cooldown = Math.max(game.cooldown, .35);
+  game.event('melee-start', { kind: spec.kind });
+  const delay = game.meleeDelay || 0;
+  if (delay > 0) { game.meleePending = { at: game.time + spec.delay * (delay / MELEE_IMPACT_DELAY), forward: { x: forward.x, z: forward.z }, kind: spec.kind }; return true; }
+  return resolveMelee(game, forward, spec.kind);
+}
+// Start a butt-stroke. The blow lands (and its sound, knock-back and damage happen) when the swing makes contact.
+export function meleeStrike(game, forward = forwardOf(game.player.yaw)) {
+  if (game.state !== 'playing' || game.weapon?.melee || game.time < (game.meleeReadyAt || 0) || game.meleeChain) return false;
+  game.meleeReadyAt = game.time + MELEE_COOLDOWN;
+  return beginBlow(game, 'butt', forward);
+}
+// Stock, kick and free-hand punch in one chain. Returns false when nothing is within reach (the caller then throws or swings).
+export function meleeCombo(game, forward = forwardOf(game.player.yaw)) {
+  if (game.state !== 'playing' || game.weapon?.melee || game.time < (game.meleeReadyAt || 0) || game.meleeChain) return false;
+  if (!meleeTarget(game, forward, MELEE_COMBO[0].range)) return false;
+  game.meleeChain = { step: 0, startedAt: game.time, nextAt: 0 };
+  game.meleeReadyAt = game.time + MELEE_COOLDOWN * 3;
+  game.cooldown = Math.max(game.cooldown, MELEE_COMBO[0].next + MELEE_COMBO[1].next);
+  const started = beginBlow(game, 'butt', forward);
+  if (!game.meleePending) settleChain(game);
+  return started;
+}
+const endChain = (game, complete) => {
+  game.meleeChain = null;
+  game.meleeReadyAt = Math.max(game.time + MELEE_COOLDOWN * (complete ? .55 : .4), 0);
+};
+// A blow has landed (or missed): plan the next one if it connected, else close the chain.
+function settleChain(game) {
+  const chain = game.meleeChain; if (!chain) return;
+  const spec = MELEE_COMBO[chain.step], last = chain.step >= MELEE_COMBO.length - 1;
+  if (game.meleeHit && !last && spec.next > 0) chain.nextAt = chain.startedAt + spec.next;
+  else endChain(game, last && game.meleeHit);
+}
+export function updateMelee(game) {
+  const m = game.meleePending;
+  if (m && game.time >= m.at) {
+    game.meleePending = null;
+    if (game.state === 'playing') resolveMelee(game, m.forward, m.kind);
+    settleChain(game);
+  }
+  const chain = game.meleeChain;
+  if (!chain || game.meleePending) return;
+  if (game.state !== 'playing') { endChain(game, false); return; }
+  if (!chain.nextAt) { endChain(game, false); return; }   // nothing scheduled: never leave the chain dangling
+  if (game.time >= chain.nextAt) {
+    chain.step++; chain.startedAt = game.time; chain.nextAt = 0;
+    beginBlow(game, MELEE_COMBO[chain.step].kind, forwardOf(game.player.yaw));
+    if (!game.meleePending) settleChain(game);   // engines without a swing delay resolve at once
+  }
+}
+function resolveMelee(game, forward, kind = 'butt') {
+  const spec = comboSpec(kind), p = game.player;
+  const reach = meleeTarget(game, forward, spec.range);
+  game.meleeHit = !!reach;
+  if (!reach) { game.event('melee', { hit: false, kind: spec.kind }); return true; }
+  const { target: best, distance: bestDistance, fx, fz } = reach;
   // From behind: the unit faces away from the player (yaw - PI is its facing, as in the perception code).
   const facing = (best.yaw ?? 0) - Math.PI, toPlayerX = p.x - best.x, toPlayerZ = p.z - best.z, m = Math.hypot(toPlayerX, toPlayerZ) || 1;
   const back = (Math.sin(facing) * toPlayerX + Math.cos(facing) * toPlayerZ) / m < -.35;
   const at = { x: best.x, y: (best.elevation || 0) + (best.aimHeight || 1.15), z: best.z };
-  best.stunnedUntil = Math.max(best.stunnedUntil || 0, game.time + .6);
-  const push = Math.min(.8, Math.max(0, MELEE_RANGE + .6 - bestDistance));
+  best.stunnedUntil = Math.max(best.stunnedUntil || 0, game.time + spec.stun);
+  const push = Math.min(.8, Math.max(0, spec.range + .6 - bestDistance)) * (game.meleeChain ? spec.chain : spec.push);
   if (!best.defenceTurret && push > 0 && game.knockback) game.knockback(best, fx * push, fz * push);
-  game.event('melee', { hit: true, back, id: best.id, ...at });
-  const damage=MELEE_DAMAGE*(game.fitnessStats?.melee??1)*(game.nanoStats?.melee??1);
-  if(best.defenceTurret)game.damageDefenseTurret(best,damage,{weapon:'melee',at});
-  else game.damageEnemy(best, damage * (back ? MELEE_BACK_MULTIPLIER : 1), at, 'torso', 1, p);
+  game.event('melee', { hit: true, back, kind: spec.kind, id: best.id, ...at });
+  const damage = MELEE_DAMAGE * spec.damage * (game.fitnessStats?.melee ?? 1) * (game.nanoStats?.melee ?? 1);
+  if (best.defenceTurret) game.damageDefenseTurret(best, damage, { weapon: 'melee', at });
+  else game.damageEnemy(best, damage * (back ? spec.back : 1), at, 'torso', 1, p);
   return true;
 }
 

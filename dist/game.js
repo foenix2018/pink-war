@@ -56,7 +56,7 @@ import {createCompanionSkillFX} from './companion-skill-fx.js';
 import {playFieldCue} from './m01-field-audio.js';
 import {rangeHoldOffset} from './range-handling.js';
 import {createRangeArmoryMenu} from './range-armory-menu.js';
-import {mountCombatHud} from './combat-hud.js?v=viseur214';
+import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-1';
 import {desktopZoomHeld,grenadeShortcut} from './desktop-modifier-controls.js';
 import {createHudContrastControl} from './hud-appearance.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';

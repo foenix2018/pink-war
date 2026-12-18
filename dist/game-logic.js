@@ -40,7 +40,7 @@ import { hostileShotProfile, predictShot } from './enemy-fire.js';
 import {SP09} from './sp09-profile.js';
 import { enemyDurability, enemyVolley, rangedMuzzle, enemyScale, enemySightPoint, remembersCoverContact, aimReco1, robotTargetSpheres } from './enemy-combat.js';
 import { sweepBlade, bladeBulletContact, reflectedVelocity } from './blade-combat.js';
-import { SHIELD_MAX, CHARGE_START, CHARGE_FUSE, CHARGE_RADIUS, soakDamage, rechargeShield, meleeStrike, updateMelee, throwCharge, grantCharges, updateCharges, forwardOf, MELEE_IMPACT_DELAY } from './armor-combat.js';
+import { SHIELD_MAX, CHARGE_START, CHARGE_FUSE, CHARGE_RADIUS, soakDamage, rechargeShield, meleeStrike, meleeCombo, meleeInContact, updateMelee, throwCharge, grantCharges, updateCharges, forwardOf, MELEE_IMPACT_DELAY } from './armor-combat.js';
 // World units are metres. The playable arena is exactly 200 × 200 m.
 export const ARENA_SIZE = 200;
 
@@ -356,7 +356,7 @@ export class ArenaGame {
     this.lastDamage = 0; this.regenerating = false;
     // Armour layer (armor-combat.js): shield on when an engine enables it, two impulse charges to start.
     this.player.shield = this.shieldCapacity || 0; this.player.shieldDeployed=false;this.player.shieldHitAt=-100;this.player.shieldBreakAt=-100;this.shieldGeneration=(this.shieldGeneration||0)+1; this.shieldCharging = false; this.lastHit = null;
-    this.grenade40ReadyAt=0;this.charges = CHARGE_START; this.thrownCharges = []; this.chargeReadyAt = 0; this.meleeReadyAt = 0; this.meleeAt = -99; this.meleePending = null; this.meleeDelay = 0; this.chargeAt = -99;
+    this.grenade40ReadyAt=0;this.charges = CHARGE_START; this.thrownCharges = []; this.chargeReadyAt = 0; this.meleeReadyAt = 0; this.meleeAt = -99; this.meleePending = null; this.meleeChain = null; this.meleeKind = 'butt'; this.meleeHit = false; this.meleeDelay = 0; this.chargeAt = -99;
     for(const nav of this.stairNavigation){nav.refreshAt=-1;nav.goal=-1;}
     if(this.mode)this.configureWeaponAccess();
     this.updateLifts(0);
@@ -825,6 +825,8 @@ export class ArenaGame {
     this.player.shieldDeployed=!this.player.shieldDeployed;this.event('projected-shield-toggle',{active:this.player.shieldDeployed});return true;
   }
   melee(forward = forwardOf(this.player.yaw)) { return withActiveCampaignEnemies(this,()=>meleeStrike(this,forward)); }
+  meleeCombo(forward = forwardOf(this.player.yaw)) { return withActiveCampaignEnemies(this,()=>meleeCombo(this,forward)); }
+  meleeInContact(forward = forwardOf(this.player.yaw)) { return withActiveCampaignEnemies(this,()=>meleeInContact(this,forward)); }
   // SILEX 40 mm uses the grenade control; armour charges keep their own pool.
   throwCharge(origin,direction){
     if(this.weapon?.id!=='groza40')return throwCharge(this,origin,direction);
