@@ -74,3 +74,25 @@ en AAC par le miroir puis reconvertis par moi en WAV : légère perte, à rempla
 - Aucun essai sur iPhone, Dell, Quest, MacBook ni avec une vraie manette.
 - Non retenus : la bibliothèque de 194 Mo « Free Firearm Sound Library » (téléchargement trop lent, ≈ 70 Mo reçus puis abandonné), les tirs « Black Powder » et « Unkown » de LarkPay,
   les pas sur neige de Kenney (aucun sol neigeux dans le jeu).
+
+## Sols des niveaux (suite : « applique pour tout le jeu »)
+
+Relevé des tables de sol des 20 chapitres, de la planque et du stand : **seuls le chapitre 7 (forêt) et quelques revêtements en carreaux
+avaient un sol qui ne correspondait pas à l'enregistrement joué** ; les autres chapitres sont des sols durs (béton, bitume, métal, ballast / gravier,
+planches au chapitre 5) dont les enregistrements d'origine collent déjà à la matière affichée, et je ne les ai pas touchés.
+
+| Chapitre | Avant | Maintenant |
+|---|---|---|
+| 7 — forêt des Sources | pas selon la seule zone : « gravier » partout hors Centre, cour et grotte | `m07-foot-kind.js` relit le **terrain dessiné** sous les bottes (mêmes entrées que `terrainMesh`) : feuilles et humus → **herbe**, sentiers → gravier, falaise → **pierre**, Centre / cour / grotte → béton, **eau** quand le lit du fleuve est sous la surface (gué), béton sur la maçonnerie en hauteur |
+| 9 — jardins | terrasses en pierre usée jouées « béton » | `terraceStone` (réunion, libération) → **pierre** ; pavés, serres, pont, plot inchangés (béton, métal, bitume) |
+| 17 — civils | carrelage de la zone 3 joué « béton » | `civilTiles` → **pierre** |
+
+Sur la carte du chapitre 7 (grille de 2,5 m) : ≈ 69 % herbe, 12 % béton, 7 % eau, 5 % gravier, 5 % pierre. Les feuilles et l'humus sont joués avec
+l'enregistrement d'herbe (le plus proche disponible, pas un sol de forêt enregistré).
+
+Vérifié dans le vrai jeu (chapitre 7, Chromium) en téléportant le joueur : lisière → gravier, sous-bois → herbe, gué → eau, sentier → gravier,
+Centre et cour → béton, sans erreur dans la page. Test `475-pas-sols-niveaux` (carte entière, 5 sols présents, tables de sol de tous les chapitres jouables).
+
+**Non changé volontairement** : le carrelage de labo du chapitre 13 (`labTile`) reste « béton », un test existant (`m13-layout`) l'exige ;
+le gravier de la montagne (chapitres 14, 18–20) ; aucun niveau n'a de sable (le sable n'est joué que si un niveau le déclare).
+Chapitre 7 : `foret.js` n'est pas modifié (module d'aide séparé), seuls `niveau7.js` et l'adresse de `foret.html` changent.

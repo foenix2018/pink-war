@@ -19,6 +19,7 @@ let arrivalPresentation=null;
 import {createM07RiverSound} from './m07-river-sound.js?v=1';
 import {m07UseIPhoneHorizon} from './m07-iphone-horizon.js?v=1';
 import {POOL,waterY,riverInfo} from './foret.js?v=m07-mill-126-iphone-127';
+import {m07FootKind} from './m07-foot-kind.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
@@ -31,7 +32,7 @@ import {createSupplyPickup} from './power-props.js';
 import {createHologramComms} from './hologram-comms.js';
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import {setScreenMusic,screenMusicSnapshot} from './menu-music.js';
-import {forestFootSurface} from './forest-foot-surface.js';
+import {forestGroundSurface} from './forest-foot-surface.js?v=pas-sol-1';
 // CHAPITRE 07 — « Mémoires locales » (campagne). La forêt des Sources au coucher du soleil, jouée avec le moteur, le HUD,
 // les commandes et les capacités communes (glissade, mini-jetpack, grappin, tir + visée, armes, compagnon, XR) :
 // lisière et portail d’AEGIS, sous-bois, gué, moulin et aqueduc, cascade, grotte et relais, Centre de la Cascade,
@@ -62,6 +63,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m07-layout.js?v=m07-mill-126';
+const forestStep=p=>{const k=m07FootKind(p.x,p.z,p.elevation||0);return forestGroundSurface(L.areaAt(p.x,p.z),k.kind,k);};
 import {createM07Art} from './m07-art.js?v=mill-valve-126-iphone-127';
 import {createM07Mission} from './m07-mission.js?v=m07-sous-bois-2';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=nox-radio-1';
@@ -444,7 +446,7 @@ function gameTick(dt){
  if(running)mission.update(dt);
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false,escort:running,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});companionSkills?.flushEffects(armorFx);skillMenu?.refresh();
- ambience?.update(dt,{active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>forestFootSurface(L.areaAt(actor.x,actor.z)),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:forestFootSurface(L.areaAt(game.player.x,game.player.z)),shelter:L.areaAt(game.player.x,game.player.z)==='grotte'?.85:0});
+ ambience?.update(dt,{active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>forestStep(actor),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:forestStep(game.player),shelter:L.areaAt(game.player.x,game.player.z)==='grotte'?.85:0});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
  weapon.position.set(ads.x+held.yaw*.15,ads.y-held.kick*.18,ads.z+held.kick);
@@ -652,7 +654,7 @@ window.__PINK_M07=Object.freeze({
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
   interact:()=>{interact();return reading;},close:()=>closeDocument(),skip:seconds=>{game.time+=seconds;mission.update(1/60);},god:()=>{game.invulnerable=1e9;},
   use:id=>{const it=L.INTERACTIONS.find(i=>i.id===id);Object.assign(game.player,{x:it.x,z:it.z,elevation:it.y||0,grounded:true,verticalSpeed:0});interact();return {reading,stage:mission.stageId};},
-  weapon:i=>{game.ownedWeapons?.add(i);game.selectWeapon(i);return game.weaponIndex;},aimRay:()=>{const r=aimRay(),f=new T.Vector3();camera.getWorldDirection(f);return {origin:r.origin.toArray(),direction:r.direction.toArray(),eye:camera.position.toArray(),forward:f.toArray()};},game:()=>game,aim:()=>({yaw,pitch}),surface:()=>forestFootSurface(L.areaAt(game.player.x,game.player.z)),portal:(x,z)=>art.openPortal(x,0,z,{charge:30}),view:()=>changeView(),lamp:()=>toggleLamp(),vr:()=>xr.enter()}:null
+  weapon:i=>{game.ownedWeapons?.add(i);game.selectWeapon(i);return game.weaponIndex;},aimRay:()=>{const r=aimRay(),f=new T.Vector3();camera.getWorldDirection(f);return {origin:r.origin.toArray(),direction:r.direction.toArray(),eye:camera.position.toArray(),forward:f.toArray()};},game:()=>game,aim:()=>({yaw,pitch}),surface:()=>forestStep(game.player),portal:(x,z)=>art.openPortal(x,0,z,{charge:30}),view:()=>changeView(),lamp:()=>toggleLamp(),vr:()=>xr.enter()}:null
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 

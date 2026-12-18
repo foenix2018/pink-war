@@ -4,8 +4,8 @@ import {DATA} from './m09-data.js';
 // are retagged without altering the primitive positions or index winding.
 export const GARDEN_FLOORS=Object.freeze(Object.fromEntries([
  ['access','pavers','concrete'],['research','serre','concrete'],['landing','pavers','concrete'],
- ['pavilion','serre','concrete'],['bridge','walkSteel','metal'],['meeting','terraceStone','concrete'],
- ['core','wetDeck','concrete'],['control','walkSteel','metal'],['liberation','terraceStone','concrete'],
+ ['pavilion','serre','concrete'],['bridge','walkSteel','metal'],['meeting','terraceStone','stone'],
+ ['core','wetDeck','concrete'],['control','walkSteel','metal'],['liberation','terraceStone','stone'],
  ['extraction','pad','tarmac']
 ].map(([id,material,surface])=>[id,Object.freeze({material,surface})])));
 export const GARDEN_FLOOR_REPORT=Object.freeze(DATA.platforms.map(({id})=>Object.freeze([id,GARDEN_FLOORS[id].material])));

@@ -11,7 +11,7 @@ export const PROFILE=Object.freeze({
  'sector-8':{material:'shelterApron',tile:2.55,sound:'concrete'},
 });
 export const INTERIOR=Object.freeze({
- 'sector-3':{material:'civilTiles',tile:1.55,sound:'concrete'},
+ 'sector-3':{material:'civilTiles',tile:1.55,sound:'stone'},
  'sector-4':{material:'relayGrating',tile:1.75,sound:'metal'},
  'sector-5':{material:'freightApron',tile:2.55,sound:'concrete'},
 });
