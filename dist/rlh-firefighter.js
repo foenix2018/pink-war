@@ -1,3 +1,4 @@
+import {createHeroMantlePose} from './hero-mantle-pose.js?v=nox-1';
 import {createHeroMotionActor} from './hero-motion-actor.js';
 import {naturalHeroClips} from './hero-motion.js';
 import * as T from './vendor/three.webgpu.min.js';
@@ -97,6 +98,47 @@ export function createRLHSoldier(kit,createGun,profile){
   const arms=['Left','Right'].map(side=>({side,shoulder:bone(side+'Arm'),upper:bone(side+'Arm'),fore:bone(side+'ForeArm'),hand:bone(side+'Hand'),elbow:new T.Vector3(),wrist:new T.Vector3()}));
   const armor=createAegisArmor(actor,kit,profile);
   const chestRest=body.getWorldPosition(new T.Vector3());
+  const climbPose=createHeroMantlePose(actor);
+  let rightClimb=null;
+  const climbPalmAxis=new T.Vector3(0,1,0),openGloveQ=new T.Quaternion(),rootQ=new T.Quaternion(),axisQ=new T.Quaternion();
+  const climbSmooth=k=>{k=clamp(k);return k*k*(3-2*k);};
+  function solveClimbHands(climb){
+    const t=climb.progress;
+    const contacts=climb.hands?.map(v=>new T.Vector3().fromArray(v));
+    if(!contacts?.every(v=>v.toArray().every(Number.isFinite)))return [0,0];
+    const weights=[climbSmooth((t-.1)/.15)*(1-climbSmooth((t-.64)/.2)),climbSmooth((t-.16)/.14)*(1-climbSmooth((t-.60)/.2))];
+    root.updateMatrixWorld(true);
+    // Fold the pelvis just enough that the shoulders can physically reach the lip.
+    // NOX's original torso and leg articulation still supplies the silhouette.
+    let drop=0;
+    for(let i=0;i<2;i++){
+      const a=arms[i],s=a.upper.getWorldPosition(new T.Vector3()),d=contacts[i].clone().sub(s);
+      const reach=(a.fore.position.length()+a.hand.position.length())*root.getWorldScale(new T.Vector3()).y-.035;
+      if(d.y<0)drop=Math.max(drop,(-d.y-Math.sqrt(Math.max(.02,reach*reach-d.x*d.x-d.z*d.z)))*weights[i]);
+    }
+    if(drop>.003){
+      const hip=hips.getWorldPosition(new T.Vector3());hip.y-=Math.min(.31,drop);
+      hips.position.copy(hips.parent.worldToLocal(hip));root.updateMatrixWorld(true);
+    }
+    for(let i=0;i<2;i++){
+      if(weights[i]<.001)continue;
+      const a=arms[i],goal=a.hand.getWorldPosition(new T.Vector3()).lerp(contacts[i],weights[i]);
+      const pole=root.localToWorld(new T.Vector3(i===0?-.63:.63,.86,.06));
+      solveChain(a.upper,a.fore,a.hand,goal,pole);
+    }
+    return weights;
+  }
+  function fitClimbGlove(g,hand,plant){
+    root.updateMatrixWorld(true);root.getWorldQuaternion(rootQ);
+    openGloveQ.copy(rootQ).invert().multiply(hand.getWorldQuaternion(new T.Quaternion())).multiply(g.userData.rlh.quaternion.clone().invert());
+    // Turn the full open palm toward the platform, not the pose's raw wrist roll.
+    const tip=climbPalmAxis.clone().applyQuaternion(g.userData.rlh.quaternion);
+    axisQ.setFromUnitVectors(tip,new T.Vector3(0,0,-1));
+    openGloveQ.slerp(axisQ,plant);
+    g.userData.setBaseQuaternion(openGloveQ);
+    const q=root.worldToLocal(hand.getWorldPosition(new T.Vector3())).sub(g.userData.rlh.position.clone().multiply(g.scale).applyQuaternion(openGloveQ));
+    g.userData.setBasePosition(q.toArray());
+  }
   let level=1,weapon=0,anchor=new T.Vector3(),carry=0,previewCarry=false,tpsWeight=0;
   // Canon à énergie du bras gauche (arc-logic.js) : la main gauche quitte l'arme, le fusil s'abaisse dans la main droite.
   let arcArm=false;
@@ -176,6 +218,20 @@ export function createRLHSoldier(kit,createGun,profile){
     get equipmentLevel(){return level;},get visibleParts(){return armor.count;},get batchCount(){return armor.parts.length;},
     animate(time,moving,recoil=0,reload=0,trigger=0,dt=.016,flight={}){
       dt=clamp(dt,0,.08);if(dt===0){actor.skeleton.update();return;}
+      mount.visible=!flight.mantle;
+      if(rightClimb)rightClimb.visible=false;
+      if(flight.mantle){
+        root.rotation.y=flight.mantle.yaw;
+        actor.animateNative(time,dt,'idle',1);
+        climbPose(flight.mantle.progress);
+        const plant=solveClimbHands(flight.mantle);
+        if(!rightClimb){rightClimb=createGlove(kit.gloves,{sleeve:false});rightClimb.name='Main droite en appui';root.add(rightClimb);}
+        rest.visible=rightClimb.visible=true;
+        rest.userData.animate({relax:.92},dt);rightClimb.userData.animate({relax:.92},dt);
+        fitClimbGlove(rest,arms[0].hand,plant[0]);fitClimbGlove(rightClimb,arms[1].hand,plant[1]);
+        actor.skeleton.update();updateThrusters(dt,flight,{speed:0},this.equipmentLevel);return;
+      }
+      rest.userData.setBaseQuaternion(null);
       arcArm=!!flight.arcArm&&!flight.unarmed&&!WEAPON_FRAME[weapon].melee;
       const aiming=trigger>.1||!!flight?.firing||!!flight?.aim;
       previewCarry=!!flight?.preview&&!moving&&!aiming&&!reload&&!WEAPON_FRAME[weapon].melee;
@@ -209,7 +265,7 @@ export function createRLHSoldier(kit,createGun,profile){
       solveArms();actor.skeleton.update();
       updateThrusters(dt,flight,motionState,this.equipmentLevel);
     },
-    dispose(){jetpackFX.dispose();armor.dispose();actor.dispose();rest.userData.dispose();gun.userData.disposeDynamic?.();}
+    dispose(){jetpackFX.dispose();armor.dispose();actor.dispose();rest.userData.dispose();rightClimb?.userData.dispose();gun.userData.disposeDynamic?.();}
   };
   api.setWeapon(0);api.setLevel(1);api.animate(0,false);
   root.updateMatrixWorld(true);const standingBounds=new T.Box3().setFromObject(root,true);api.measuredUnscaledHeight=standingBounds.max.y-standingBounds.min.y;api.heightScale=targetHeight/api.measuredUnscaledHeight;return api;

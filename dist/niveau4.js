@@ -1,3 +1,4 @@
+import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js?v=1';
 import {shotIntersection} from './world-collision.js';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
@@ -223,7 +224,7 @@ function syncDoorCollisions(force=false){
 }
 function setupPlayer(){
  collisions=plannedCollisions=L.buildCollisions();
- game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);
+ game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);
  if(rehearsal){
   const configure=game.configureWeaponAccess.bind(game);
   game.configureWeaponAccess=options=>{const out=configure(options);if(game.nano)game.nano.storage=sessionOnly;game.hideoutPreparationChecked=true;return out;};

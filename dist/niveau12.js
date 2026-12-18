@@ -1,3 +1,4 @@
+import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {createTrooperEnemy} from './m12-trooper-v237.js?v=renforts237';
 import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js?v=1';
 import {shotIntersection} from './world-collision.js';
@@ -201,7 +202,7 @@ function enemyMaterials(){
 function setupPlayer(){
  const civilVans=art.civilVans.isLoaded();
  collisions=L.buildCollisions({civilVans});
- game=new ArenaGame(collisions,Math.random,traversal,characterId);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:12});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
+ game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:12});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM12Mission({game,characterId,civilVans,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),transport:()=>notice('TRANSPORT ORDRE EN APPROCHE',3.3),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on)}});

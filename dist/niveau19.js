@@ -1,3 +1,4 @@
+import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
@@ -104,7 +105,7 @@ async function boot(){
   },onError:fail});
   $('load').hidden=true;await loading.finish();return;
  }
- const game=new ArenaGame([...COLLISIONS.map(b=>({...b})),...gate.leaves,basin.barrier,tunnel.leaf,...ascent.parts,threshold.panel,sentinel.door,ordre.gate],Math.random,createTraversal(),characterId);
+ const game=new ArenaGame([...COLLISIONS.map(b=>({...b})),...gate.leaves,basin.barrier,tunnel.leaf,...ascent.parts,threshold.panel,sentinel.door,ordre.gate],Math.random,createTraversal(),characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);
  const suitLock=createSuit6TargetLock(T,{traceEnemyHit}),suitLockRay=new T.Vector3();
  const basinDoor={id:'basin-19bis',style:'gate',axis:'x',centre:BASIN_GATE.x,fixed:BASIN_GATE.z};
  const tunnelDoor={id:'tunnel-19bis',style:'sectional',axis:'x',centre:TUNNEL_GATE.x,fixed:TUNNEL_GATE.z};

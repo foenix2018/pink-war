@@ -1,3 +1,4 @@
+import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {mountWorkshopEclipse,workshopEclipseOffer} from './workshop-eclipse.js';
 import {restoreHudContrast} from './hud-appearance.js';
 import {WORKSHOP_APPROACH,workshopBenchPoint} from './aegis-workshop-placement.js';
@@ -273,7 +274,7 @@ async function boot(){
    nanoChambers=createHideoutNanoChambers(T,{scene,locations:art.layout.showcase.outfits,singleRig:stagedRefuge,loadHeroTexture,low:graphics.phone||graphics.economy,onStatus:()=>{nanoUI?.refresh();vrRefresh();}});
   returnStation=outfitReturnStation(art.layout,characterId);
   const traversal=createRefugeTraversal(),level=nextHideoutChapter(profile)||profile.lastChapter;
-  game=new ArenaGame([...art.layout.colliders,...art.doorColliders],Math.random,traversal,characterId);game.configureWeaponAccess({mode:'campaign',level});game.inHideout=true;refugeShadowCoverage=createSoftShadowCoverage(T,scene,{compact:stagedRefuge||graphics.economy});game.grappleEnabled=false;game.enableArmorShield();game.nextWave=Infinity;game.toSpawn=0;game.invulnerable=Infinity;game.nano.placed=true;game.nano.plans=[];game.wave=1;
+  game=new ArenaGame([...art.layout.colliders,...art.doorColliders],Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.configureWeaponAccess({mode:'campaign',level});game.inHideout=true;refugeShadowCoverage=createSoftShadowCoverage(T,scene,{compact:stagedRefuge||graphics.economy});game.grappleEnabled=false;game.enableArmorShield();game.nextWave=Infinity;game.toSpawn=0;game.invulnerable=Infinity;game.nano.placed=true;game.nano.plans=[];game.wave=1;
   for(const i of profile.owned)if(game.isWeaponAvailable(i)&&game.nanoWeaponAllowed(i))game.ownedWeapons.add(i);
   if(profile.selectedWeapon!==null&&game.ownedWeapons.has(profile.selectedWeapon)&&game.isWeaponAvailable(profile.selectedWeapon)&&game.nanoWeaponAllowed(profile.selectedWeapon))game.weaponIndex=profile.selectedWeapon;
   // Nothing on the back by default: a long gun is packed only when the player takes one at the armory.

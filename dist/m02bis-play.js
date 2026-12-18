@@ -1,3 +1,4 @@
+import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {addMissionRestartActions,navigateMissionRestart,finishMissionRestart} from './mission-restart.js?v=1';
 import {m02PauseCheckpoint} from './m02bis-pause-checkpoint.js?v=1';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
@@ -26,12 +27,12 @@ import {createPinkWarsTouch} from './level2-input.js?v=touch-2';
 import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback-nano.js?v=nano-v2-1';
 import {createHitFeedback} from './hit-feedback.js';
 import {seatM02TowerApproach} from './m02bis-surface-stability.js?v=parvis-v60';
-import {createStationRange} from './m01bis-range.js';
+import {createStationRange} from './m01bis-range.js?v=recup-eclipse-1';
 import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
 import {arcBusy} from './arc-logic.js';
 import {grappleAttached} from './grapple-logic.js';
 import {touchAnalogSprint} from './locomotion.js';
-import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2-sas-lateral-1';
+import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2-sas-lateral-1-plafond-1';
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
 import {m02bisKit} from './m02bis-kit-data.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
@@ -367,7 +368,7 @@ function touch(e){
 $('stick').onpointerdown=e=>{$('stick').setPointerCapture(e.pointerId);touch(e);};
 $('stick').onpointermove=e=>{if($('stick').hasPointerCapture(e.pointerId))touch(e);};
 $('stick').onlostpointercapture=()=>{stick.x=stick.z=0;$('stick').firstElementChild.style.transform='';};
-const scene=new T.Scene();
+const scene=new T.Scene(),chapterCeiling=createSceneCeilingProbe(T,scene);
 const companion=createCampaignPlayerCompanion(T,scene,hero);scene.background=new T.Color(0x171a20);scene.fog=new T.FogExp2(0x171a20,.019);
 scene.add(new T.HemisphereLight(0xe4f0e9,0x535947,1.19));
 const fill=new T.DirectionalLight(0xfaf2d8,1.30);fill.position.set(-5,12,8);scene.add(fill);
@@ -536,7 +537,19 @@ async function boot(){
  const feedback=official?createRebuiltCombatFeedback(T,scene,camera,hero,{low:profile.artQuality==='low',getContext:()=>combatSound&&!document.hidden?audioContext:null,getListener:()=>hudGame()?.player,getYaw:()=>-p.yaw}):null;
  const nanoFX=createNanoForgeFX(T,{scene,camera,workshopAvailable:false,getWeapon:()=>fpsView?.gun});
  const hitFeedback=official?createHitFeedback(T,camera,{shieldCue:true}):null;
- const range=official?createStationRange(T,()=>geometryRoots):null;
+ const range=official?createStationRange(T,()=>geometryRoots,{
+   ground:(x,z,y)=>knifeDeck(x,z,y)??0,
+   walkable:(x,z,y)=>{
+    if(knifeDeck(x,z,y)!==null)return true;
+    const [shutter,...doors]=gates();
+    return canOccupy(x,z,shutter,.12,...doors);
+   }
+ }):null;
+ function knifeDeck(x,z,y){
+  if(stage<12||!transitReady)return null;
+  const h=transitSurface(x,z,.10);
+  return h!==null&&h>.085&&h<=y+.10?h:null;
+ }
  let openRangeGame=null,shots=0,impacts=0;
  const kinematic=[],radioSas=[],plug=[],screens=[],frequency=[],benchLight=[],chargeLights=[],marketEntry=[],marketExitMesh=[];
  model.traverse(o=>{if(o.name.startsWith('MarketEntry_'))marketEntry.push([o,o.position.y]);if(o.name.startsWith('LiftLeaf_'))kinematic.push([o,o.position.y]);if(o.name.startsWith('RadioSas_'))radioSas.push([o,o.position.y]);});
@@ -1006,7 +1019,7 @@ async function boot(){
    const tetherMoved=grappleSystem?.tick(dt,{jumpPressed:jumpEdge||jump&&!motion.jumpHeld});
    if(!tetherMoved)updateM02bisMobility(motion,p,dt,{
     jump,jumpPressed:jumpEdge,
-    crouchToggle:!!pad?.crouchToggle||crouchToggle,physicalCrouch:xr?.active?vrLow:null,sprinting:sprint,stage,suit:mobilitySuit,verified:verifiedMobility
+    crouchToggle:!!pad?.crouchToggle||crouchToggle,physicalCrouch:xr?.active?vrLow:null,sprinting:sprint,stage,suit:mobilitySuit,verified:verifiedMobility,ceilingProbe:chapterCeiling
    });
    jumpPressed=crouchToggle=false;
    if(oldCrouched!==motion.crouched)crouchBtn.setAttribute('aria-pressed',String(motion.crouched));
@@ -1022,9 +1035,9 @@ async function boot(){
    if(coverMove?.newYaw!=null)p.yaw=coverMove.newYaw;
    if(coverMove?.low)motion.crouched=!coverMove.stand;
    if(coverMove){
-    move(p,coverMove.vx*dt,coverMove.vz*dt,...flags,(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor));
+    move(p,coverMove.vx*dt,coverMove.vz*dt,...flags,(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor,chapterCeiling));
    }else if(!tetherMoved&&(x||z||slide||impulse)){
-    move(p,(slide?slide.x*dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed)+(impulse?.x??0),(slide?slide.z*dt:(z*Math.cos(yaw)-x*Math.sin(yaw))*speed)+(impulse?.z??0),...gates(),(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor));
+    move(p,(slide?slide.x*dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed)+(impulse?.x??0),(slide?slide.z*dt:(z*Math.cos(yaw)-x*Math.sin(yaw))*speed)+(impulse?.z??0),...gates(),(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor,chapterCeiling));
    }
    moving=p.x!==ox||p.z!==oz;if(moving){next();initFight();initStreet();}
    recordM02bisTravel(motion,p.x-ox,p.z-oz,dt);
@@ -1032,7 +1045,7 @@ async function boot(){
    playerCover.show(false);
    grappleSystem?.tick(dt,{paused:true});clearMobilityInput();keys.delete('Space');keys.delete('KeyJ');
    // Finish landing without accepting a buffered jump or crouch on closing the journal.
-   updateM02bisMobility(motion,p,dt,{blocked:true,stage,suit:mobilitySuit,verified:verifiedMobility});
+   updateM02bisMobility(motion,p,dt,{blocked:true,stage,suit:mobilitySuit,verified:verifiedMobility,ceilingProbe:chapterCeiling});
   }
   $('mobility').hidden=combatFailed||stage>=21;
   if(mobilitySuit>=3)mobilityAudio.update({player:motion},combatSound&&!document.hidden&&!dialog.open&&!combatFailed);

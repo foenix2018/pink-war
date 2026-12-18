@@ -19,3 +19,12 @@ export function eclipseImpact(game,target,zone,at){
  target.motionX=target.motionZ=0;target.shotIntent=null;target.lockedTarget=null;target.burstRemaining=target.chargeProgress=0;
  game.event('iem-stun',{id:target.id,until:target.iemUntil,weapon:'eclipse',...at});return true;
 }
+
+// Exploration adapters run their own projectile clock without ArenaGame.step.
+export function recoverStationEclipse(game,occluded){
+ const d=game.eclipseDrop,p=game.player;
+ if(!d||!p||game.time<d.placedAt+.22||Math.hypot(p.x-d.x,p.z-d.z)>ECLIPSE_PICKUP_RADIUS||
+    Math.abs((p.elevation||0)-d.y)>.75)return false;
+ const a={x:p.x,y:(p.elevation||0)+.56,z:p.z},b={x:d.x,y:d.y+.14,z:d.z};
+ return !occluded(a,b)&&game.recoverEclipse(p);
+}

@@ -1,6 +1,7 @@
+import {recoverStationEclipse} from './eclipse-knife.js?v=range-recovery-1';
 // Shots between encounters hit visible station geometry without advancing a second AI simulation.
 // Trace each pellet once at launch, then move it at the same speed as the encounter projectile.
-export function createStationRange(T, targets) {
+export function createStationRange(T, targets, knifePlacement=null) {
  const ray=new T.Raycaster(),direction=new T.Vector3(),normalMatrix=new T.Matrix3(),normal=new T.Vector3();
  const hits=[],pending=new Map();
  function trace(object){
@@ -26,6 +27,7 @@ export function createStationRange(T, targets) {
     for(const root of roots)trace(root);
     let hit=null;for(const h of hits)if(!hit||h.distance<hit.distance)hit=h;
     path={left:(hit?.distance??ray.far)/speed,impact:null};
+    if(b.phaseKnife)path.knifePoint=hit?.point.clone()??new T.Vector3(b.x,b.y,b.z).addScaledVector(ray.ray.direction,ray.far);
     if(hit){
      normal.copy(hit.normal||hit.face?.normal||T.Object3D.DEFAULT_UP).applyNormalMatrix(normalMatrix.getNormalMatrix(hit.object.matrixWorld));
      if(normal.dot(ray.ray.direction)>0)normal.negate();
@@ -40,9 +42,19 @@ export function createStationRange(T, targets) {
    path.left-=dt;
    if(path.left<=0){
     if(path.impact)events.push(path.impact);
+    if(path.knifePoint)game.settleEclipse?.(path.knifePoint,b,knifePlacement);
     pending.delete(b.id);game.bullets.splice(i,1);
    }else{b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;}
   }
+  recoverStationEclipse(game,(a,b)=>{
+   const distance=direction.set(b.x-a.x,b.y-a.y,b.z-a.z).length();
+   if(distance<=.06)return false;
+   ray.ray.origin.set(a.x,a.y,a.z);ray.ray.direction.copy(direction).divideScalar(distance);
+   ray.near=.015;ray.far=distance-.035;hits.length=0;
+   roots??=targets().filter(root=>root?.visible);
+   for(const root of roots){root.updateWorldMatrix(true,true);trace(root);}
+   return hits.length>0;
+  });
   return events;
  }
  return {step,clear(game){pending.clear();if(game)game.bullets.length=0;}};

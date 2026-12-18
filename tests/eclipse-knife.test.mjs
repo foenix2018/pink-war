@@ -23,7 +23,8 @@ test('the issue knife is permanent, preserving its original equipment slot',()=>
  g.time+=ECLIPSE.recharge;
  assert.equal(g.throwEclipse(),false);
  for(let i=0;i<60;i++)g.step(1/60);
- assert.ok(g.eclipseDrop);assert.equal(g.weapon.phaseCore,false);
+ assert.ok(g.eclipseDrop);assert.equal(g.hasEclipseCore(),false);
+ assert.notEqual(g.weaponIndex,5);assert.equal(g.selectWeapon(5),true);assert.equal(g.weapon.phaseCore,false);
  Object.assign(g.player,{x:g.eclipseDrop.x,z:g.eclipseDrop.z,elevation:g.eclipseDrop.y-.09});
  g.time+=.23;assert.equal(g.recoverEclipse(),true);
  assert.equal(g.eclipseDrop,null);assert.equal(g.throwEclipse(),true);
@@ -98,4 +99,57 @@ test('deployed arcs refresh the same reusable geometry and retract when the blad
  assert.ok(a.root.visible);assert.notDeepEqual(position.array,original);
  assert.equal(position,a.root.children.find(o=>o.isLineSegments).geometry.attributes.position);
  a.update(.28,0);assert.equal(a.root.visible,false);a.dispose();
+});
+
+test('successful ÉCLIPSE fire restores the used rifle and uses the ordinary equip event',()=>{
+ for(const character of ['ghju','lylu']){
+  const g=fresh();g.reset(character);g.setCarriedWeapons([8]);assert.equal(g.selectWeapon(8),true);
+  assert.equal(g.selectWeapon(5),true);g.cooldown=0;g.drainEvents();
+  const rifleAmmo=g.ammo[8];
+  // FPS and the TPS muzzle adapters each feed the same canonical shoot call.
+  const muzzle=character==='ghju'?origin:{x:.16,y:1.41,z:.23};
+  assert.equal(g.shoot(muzzle,direction),true);
+  assert.equal(g.weaponIndex,8);assert.equal(g.ammo[8],rifleAmmo);assert.equal(g.bullets.length,1);
+  assert.ok(g.bullets[0].phaseKnife);assert.equal(g.ownedWeapons.has(5),true);
+  assert.deepEqual(g.drainEvents().filter(e=>e.type==='shot'||e.type==='weapon').map(e=>[e.type,e.weapon??e.index]),[['shot','eclipse'],['weapon',8]]);
+ }
+});
+test('a replaced or missing rifle falls back to the carried sidearm',()=>{
+ const g=fresh();g.setCarriedWeapons([8]);assert.equal(g.selectWeapon(8),true);
+ assert.equal(g.selectWeapon(5),true);g.setCarriedWeapons([]);g.cooldown=0;
+ assert.equal(g.shoot(origin,direction),true);assert.equal(g.weaponIndex,7);
+ const restored=fresh();restored.setCarriedWeapons([8]);restored.weaponIndex=5;
+ assert.equal(restored.shoot(origin,direction),true);assert.equal(restored.weaponIndex,7);
+});
+test('rejected attempts and close blade swings do not switch weapons',()=>{
+ const g=fresh();assert.equal(g.selectWeapon(5),true);g.drainEvents();
+ assert.equal(g.shoot(origin,direction),false);assert.equal(g.weaponIndex,5);
+ g.cooldown=0;assert.equal(g.throwEclipse(origin,{x:0,y:0,z:0}),false);assert.equal(g.weaponIndex,5);
+ g.enemies=[target(-.65)];assert.equal(g.shoot(origin,direction),true);assert.equal(g.weaponIndex,5);
+ assert.equal(g.bullets.length,0);assert.ok(g.hasEclipseCore());
+ assert.deepEqual(g.drainEvents().filter(e=>e.type==='blade-swing'||e.type==='weapon').map(e=>e.type),['blade-swing']);
+ const unavailable=fresh();unavailable.selectWeapon(5);unavailable.cooldown=0;unavailable.eclipseSessionCore=false;
+ assert.equal(unavailable.shoot(origin,direction),false);assert.equal(unavailable.weaponIndex,5);
+});
+test('continuing to hold the throwing trigger cannot discharge the replacement gun',()=>{
+ const g=fresh();g.selectWeapon(8);g.selectWeapon(5);g.cooldown=0;g.drainEvents();
+ g.trigger(true,1/60,origin,direction);assert.equal(g.weaponIndex,8);g.cooldown=0;
+ const remaining=g.ammo[8];for(let i=0;i<30;i++)g.trigger(true,1/60,origin,direction);
+ assert.equal(g.ammo[8],remaining);assert.equal(g.events.filter(e=>e.type==='shot').length,1);
+ g.triggerHeld=false; // Desktop and some mission wrappers do not call trigger(false).
+ g.trigger(true,1/60,origin,direction);assert.equal(g.ammo[8],remaining-1);
+});
+test('switching back to the dual pistols in XR also waits for the throwing trigger release',()=>{
+ const g=fresh();g.selectWeapon(5);g.cooldown=0;
+ g.trigger(true,1/60,origin,direction);assert.equal(g.weaponIndex,7);g.cooldown=0;
+ assert.equal(g.triggerHand('right',true,1/60,origin,direction),false);
+ assert.equal(g.triggerHand('left',false,1/60,origin,direction),false);
+ assert.equal(g.triggerHand('right',true,1/60,origin,direction),false);
+ assert.equal(g.triggerHand('right',false,1/60,origin,direction),false);
+ assert.equal(g.triggerHand('right',true,1/60,origin,direction),true);
+});
+test('a quick-use throw made while a firearm is held leaves it equipped',()=>{
+ const g=fresh();g.selectWeapon(8);g.drainEvents();
+ assert.equal(g.throwEclipse(origin,direction),true);assert.equal(g.weaponIndex,8);
+ assert.equal(g.events.filter(e=>e.type==='weapon').length,0);
 });

@@ -5,13 +5,14 @@ import {createJetpackAudio} from './jetpack-audio.js';
 // layer, so a new ability is added here and in the engine, never level by level.
 export const HERO_CAPABILITIES=Object.freeze({
   jump:'saut (sol, mur)', doubleJump:'tenue 2 : seconde impulsion aérienne', jetpack:'tenue 3 : maintien du second saut, 2 s de carburant',
-  slide:'glissade pieds en avant (accroupi en courant)', crouch:'accroupi', sprint:'sprint', fireAim:'tir + visée du pouce dans le cercle du bouton tir',
+  mantle:'avancer et sauter devant une caisse ou un obstacle bas pour se hisser', slide:'glissade pieds en avant (accroupi en courant)', crouch:'accroupi', sprint:'sprint', fireAim:'tir + visée du pouce dans le cercle du bouton tir',
   grapple:'tenue 4 : grappin du bras gauche (T, clic droit, bouton) : moteur partagé, hors chapitre 1 (contrôleur propre)',
   arc:'tenue 6 : boule d’énergie électrique du bras gauche (Y, clic molette, bouton ; casque : bouton ARC du poignet puis gâchette gauche), fusil baissé pendant le geste'
 });
 // Flags every model.animate() call must carry (the body pose, the pack flames and its fuel gauge read them).
 export const heroFlightFlags=player=>({
   airborne:player.grounded===false||!!player.jetpackActive,verticalSpeed:player.verticalSpeed??0,
+  ...(player.mantle?{mantle:{progress:player.mantle.progress,yaw:player.mantle.yaw,hands:player.mantle.hands}}:{}),
   slide:!!player.sliding,jetpack:!!player.jetpackActive,jetpackFuel:player.grounded?1:jetpackFuel(player),
   ...(typeof player.doubleJumpEnabled==='boolean'?{jetpackStage:player.jetpackEnabled?3:player.doubleJumpEnabled?2:1}:{}),
   ...(player.nps03Pulse>0&&!player.grounded?{pneumaticPulse:player.nps03Pulse/NPS03_PULSE_DURATION}:{}),

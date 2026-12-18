@@ -1,3 +1,4 @@
+import {clipAscent,createSceneCeilingProbe,stopAtCeiling} from './player-ceiling.js?v=1';
 import {isM01StationSafe} from './m01bis-station-safety.js?v=1';
 import {addMissionRestartActions,navigateMissionRestart,finishMissionRestart} from './mission-restart.js?v=1';
 import {m01PauseCheckpoint,m01CheckpointFlags} from './m01bis-pause-checkpoint.js?v=1';
@@ -58,7 +59,7 @@ import {createFireBuffer} from './fire-input.js';
 import {createHitFeedback} from './hit-feedback.js';
 import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js?v=n1-tenue-1';
 import {createPinkWarsTouch} from './level2-input.js?v=feel-1';
-import {createStationRange} from './m01bis-relay-range.js?v=relais-impact-2';
+import {createStationRange} from './m01bis-relay-range.js?v=relais-impact-2-recup-1';
 import {attachRelayCables,normalizeRelayCuts,RELAY_CABLES,RELAY_CABLE_TAG} from './m01bis-relay-cables.js?v=cordons-sparks-v2';
 import {attachRelayShell} from './m01bis-relay-shell.js?v=habillage-1';
 import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback-nano.js?v=nano-v2-1';
@@ -154,8 +155,18 @@ let padMoving={x:0,z:0,runBlend:0},padFiring=false,padBoost=false,padAim=false;
 let getCerbereAsset=null;
 const bossLocked=()=>stage===CERBERE_STAGE&&!clearedFields.has(CERBERE_STAGE)&&fieldBattleStage===CERBERE_STAGE&&!!fieldBattle;
 const bossEnemy=()=>stage===CERBERE_STAGE&&fieldBattleStage===CERBERE_STAGE?fieldBattle?.game.enemies.find(e=>e.cerbere01):null;
+function groundAt(x,z){
+ return x>106.2&&z>-86.22?archiveGround(z)+(stage>=28&&greenhouseReady?greenhouseLiftY(ride):0):x>85.08&&z<-75?terraceHeight(x):0;
+}
 function walkInStation(dx,dz,flags){
+ const x=player.x,z=player.z;
  moveStation(player,dx,dz,...flags);
+ if(player.jumpY>.04&&(x!==player.x||z!==player.z)){
+  const feet=groundAt(player.x,player.z)+player.jumpY,top=feet+(player.crouched?1.24:1.8)-.024;
+  if(Number.isFinite(stationCeiling(player.x,player.z,feet+.07,top,.26))){
+   player.x=x;player.z=z;
+  }
+ }
  if(bossLocked()&&player.z<CERBERE_GATE_FACE)player.z=CERBERE_GATE_FACE;
 }
 async function enterField(){
@@ -507,7 +518,7 @@ function touchStick(e){
 $('stick').onpointerdown=e=>{joystick.pointer=e.pointerId;$('stick').setPointerCapture(e.pointerId);touchStick(e);};
 $('stick').onpointermove=e=>{if(joystick.pointer===e.pointerId)touchStick(e);};
 $('stick').onlostpointercapture=()=>{joystick.pointer=null;joystick.x=joystick.z=0;$('stick').firstElementChild.style.transform='';};
-const scene=new T.Scene();
+const scene=new T.Scene(),stationCeiling=createSceneCeilingProbe(T,scene);
 const companion=createCampaignPlayerCompanion(T,scene,hero);scene.background=new T.Color(0x505568);scene.fog=new T.FogExp2(0x464d60,.018);
 const a3MistColor=new T.Color(MIST_FOG.color);let a3Mist;
 const camera=new T.PerspectiveCamera(64,1,.065,130);
@@ -1065,7 +1076,6 @@ async function boot(){
  window.addEventListener('blur',()=>{aimIntent=false;});
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
- const groundAt=(x,z)=>x>106.2&&z>-86.22?archiveGround(z)+(stage>=28&&greenhouseReady?greenhouseLiftY(ride):0):x>85.08&&z<-75?terraceHeight(x):0;
  const floorY=()=>groundAt(player.x,player.z);
  const escape=createStationEscape();
  const escapeClear=(flags)=>(x,z,r)=>canOccupy(x,z,r,...flags)&&!(bossLocked()&&z<CERBERE_GATE_FACE+r);
@@ -1108,7 +1118,8 @@ async function boot(){
  const fps=mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates:true});
  feedback=createRebuiltCombatFeedback(T,scene,camera,hero,{low:profile.artQuality==='low',getContext:()=>gameSound&&!document.hidden?gestureAudio:null,getListener:()=>liveHudGame()?.player,getYaw:()=>-player.yaw});
  const hitFeedback=createHitFeedback(T,camera,{shieldCue:true});
- const range=createStationRange(T,()=>[baseModel,shutter,gateFoot,rescueModel,annexModel,westModel,bridgeModel,a3Model,archiveModel,greenhouseModel,bridgeWreck,...Object.values(licensedProps)]);
+ const range=createStationRange(T,()=>[baseModel,shutter,gateFoot,rescueModel,annexModel,westModel,bridgeModel,a3Model,archiveModel,greenhouseModel,bridgeWreck,...Object.values(licensedProps)],
+  {ground:groundAt,walkable:(x,z)=>canOccupy(x,z,.12,...space())});
  let shotCount=0,impactCount=0,hitCount=0,lastSurface=null;
  function shotFeedback(events,g,aiming){
   for(const e of events){
@@ -1304,8 +1315,11 @@ async function boot(){
       armorFlight.verticalSpeed=rising;
       const jumpHeld=controls?.jump??(keys.has('Space')||keys.has('KeyJ')||padButtons.has(M01_GAMEPAD.jump)||mobile?.jump===true);
       const hovering=updateJetpack(armorFlight,dt,jumpHeld);
-      player.jumpY=Math.max(0,player.jumpY+armorFlight.verticalSpeed*dt);
-      rising=armorFlight.verticalSpeed-(hovering?0:9.81*dt);
+      const ground=floorY(), before=ground+player.jumpY, requested=before+armorFlight.verticalSpeed*dt;
+      const next=clipAscent(before,requested,{x:player.x,z:player.z,bodyHeight:player.crouched?1.24:1.8,radius:.26,probe:stationCeiling});
+      if(next<requested)stopAtCeiling(armorFlight);
+      player.jumpY=Math.max(0,next-ground);
+      rising=armorFlight.verticalSpeed-(hovering&&armorFlight.jetpackActive?0:9.81*dt);
       if(!player.jumpY&&rising<0){rising=0;armorFlight.grounded=true;armorFlight.jetpackActive=false;armorFlight.jetpackArmed=false;armorFlight.nps03Pulse=0;}
      }
      const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+(mobile?.x||joystick.x)+padMoving.x),z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+(mobile?.z||joystick.z)+padMoving.z);
@@ -1389,7 +1403,7 @@ async function boot(){
      shotFeedback(g.drainEvents(),g,aiming);
     }else{
      g.player.elevation=floorY()+player.jumpY;
-     g.cooldown=Math.max(0,g.cooldown-dt);
+     g.cooldown=Math.max(0,g.cooldown-dt);g.time+=dt;
      if(rigFiring||g.triggerHeld){
       const ray=aim();g.trigger(rigFiring,dt,ray.origin,ray.direction);
      }

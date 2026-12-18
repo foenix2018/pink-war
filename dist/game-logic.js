@@ -1,3 +1,4 @@
+import {clipAscent,stopAtCeiling} from './player-ceiling.js?v=1';
 import {initializeCampaignContact,readCampaignContact,campaignHomeOrder} from './campaign-enemy-context.js';
 import {ECLIPSE,ECLIPSE_SLOT,ECLIPSE_PICKUP_RADIUS,eclipseProjectile,eclipseImpact} from './eclipse-knife.js';
 import {xrTravelSpeed} from './xr-stick-motion.js';
@@ -8,6 +9,7 @@ import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} fr
 import {openFrameObstacles} from './open-frame-shots.js';
 import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,shotContactNormal,traceShotCollider,shotIntersection,colliderBaseAt,exposedImpact,worldAxisLimits} from './world-collision.js';
 export {segmentBox};
+import {findPlayerMantle,stepPlayerMantle} from './player-mantle.js?v=nox-1';
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
 import {applyHideoutPreparation,readHideoutProfile,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
 import {trackMaintenanceUse} from './nano-maintenance.js';
@@ -345,7 +347,7 @@ export class ArenaGame {
     this.nextWave = .75; this.spawnTimer = 0; this.toSpawn = 0; this.nextId = 1;
     this.activePortals=[];
     this.characterId=characterId==='lylu'?'lylu':'ghju';
-    this.weaponIndex = starterWeaponIndex(this.characterId); this.ammo = WEAPONS.map(w => w.capacity);
+    this.weaponIndex = starterWeaponIndex(this.characterId); this.eclipseReturnWeapon=null;this.ammo = WEAPONS.map(w => w.capacity);
     this.dual={ammo:{left:12,right:12},readyAt:{left:0,right:0},shotAt:{left:-Infinity,right:-Infinity},held:{left:false,right:false},next:'right',flatAt:0};
     this.carriedWeapons=null;
     this.ownedWeapons = new Set([...starterWeaponOrder(this.characterId),ECLIPSE_SLOT]); this.weaponOffers = []; // Primary + VORTEX AR-7 as second weapon; preserve the VX-9.
@@ -400,17 +402,14 @@ export class ArenaGame {
       entity.elevation=previous+entity.verticalSpeed*dt;
       const bodyHeight=entity.crouched?.95:entity.bodyHeight||1.8;
       const rising=entity.verticalSpeed>0;
-      for(const b of this.obstacles){
+      if(rising){
+        const next=clipAscent(previous,entity.elevation,{x:entity.x,z:entity.z,bodyHeight,
+          radius:(isPlayer?.55:entity.radius||.45)*.85,obstacles:this.obstacles,probe:isPlayer?this.playerCeiling:null});
+        if(next<entity.elevation){entity.elevation=next;stopAtCeiling(entity);}
+      }else for(const b of this.obstacles){
         if(!solidCollider(b))continue;
-        const underside=colliderBaseAt(b,entity.x,entity.z),top=underside+b.height;
-        if(rising){
-          if(previous+bodyHeight>underside+.002||entity.elevation+bodyHeight<=underside)continue;
-          if(footprintContains(b,entity.x,entity.z,(isPlayer?.55:entity.radius||.45)*.85)){
-            entity.elevation=underside-bodyHeight;entity.verticalSpeed=0;
-          }
-        }else if(previous>=top-.002&&entity.elevation<=top&&top>floor&&footprintContains(b,entity.x,entity.z)){
-          floor=top;
-        }
+        const top=colliderBaseAt(b,entity.x,entity.z)+b.height;
+        if(previous>=top-.002&&entity.elevation<=top&&top>floor&&footprintContains(b,entity.x,entity.z))floor=top;
       }
       if(!rising&&entity.elevation<=floor){entity.elevation=floor;entity.verticalSpeed=0;entity.grounded=true;if(isPlayer){entity.jetpackArmed=false;entity.jetpackActive=false;this.event('land');}}
     }
@@ -507,8 +506,16 @@ export class ArenaGame {
   blockedByShot(start,end) {
     return this.obstacles.some(b=>shotIntersection(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
   }
+  get triggerHeld(){return this._triggerHeld;}
+  set triggerHeld(held){
+    this._triggerHeld=!!held;
+    // The adapters already report release by resetting triggerHeld (some call
+    // trigger(false), others set it directly). Either is a new firing gesture.
+    if(!held)this.eclipseFireRelease=false;
+  }
   selectWeapon(index) {
     if (this.state !== 'playing' || !this.canEquipWeapon(index) || index === this.weaponIndex) return false;
+    if(index===ECLIPSE_SLOT&&!WEAPONS[this.weaponIndex]?.melee)this.eclipseReturnWeapon=this.weaponIndex;
     this.weaponIndex = index; this.reloadRemaining = 0; this.charge = 0; this.triggerHeld = false; this.semiPending=false;
     this.dual.held={left:false,right:false};
     this.bladePrevious=null;this.bladeHitTimes.clear();this.bladeSlashAt=-99;this.bladeSpeed=0;this.bladeGuard=false;
@@ -663,14 +670,23 @@ export class ArenaGame {
     this.cooldown=Math.max(this.cooldown,this.weapon.melee?this.weapon.interval:0);
     this.emitNoise('eclipse',6,from);
     this.event('shot',{weapon:'eclipse',power:1,bulletId:b.id,origin:{...from},direction:{...direction},color:b.color,eclipse:true});
+    // Never disturb a gun if the blade was thrown via a quick-use call. When
+    // the blade itself was selected, dispatch the ordinary weapon change so
+    // the viewmodel, third-person rig, VR hands, HUD and save stay in sync.
+    if(this.weaponIndex===idx){
+      const equipped=this.carriedWeapons??weaponCycleOrder(this.ownedWeapons,this.characterId);
+      const usable=index=>Number.isInteger(index)&&!WEAPONS[index]?.melee&&this.canEquipWeapon(index);
+      const next=usable(this.eclipseReturnWeapon)?this.eclipseReturnWeapon:equipped.find(usable);
+      if(next!==undefined)this.selectWeapon(next);
+    }
     return true;
   }
-  settleEclipse(point,bullet){
+  settleEclipse(point,bullet,placement=null){
     if(this.hasEclipseCore()||!bullet?.phaseKnife||this.eclipseDrop||![point?.x,point?.y,point?.z].every(Number.isFinite))return;
     const h=Math.hypot(bullet.vx,bullet.vz)||1;
     const x=point.x-.18*bullet.vx/h,z=point.z-.18*bullet.vz/h;
-    if(this.player.worldCanWalk?.(x,z)===false)return;
-    const floor=this.groundHeight(x,z,point.y-.13);
+    if(placement?.walkable?placement.walkable(x,z,point.y)===false:this.player.worldCanWalk?.(x,z)===false)return;
+    const floor=placement?.ground?placement.ground(x,z,point.y):this.groundHeight(x,z,point.y-.13);
     if(!Number.isFinite(floor)||floor>point.y+.19)return;
     this.eclipseDrop={x,y:floor+.09,z,yaw:Math.atan2(bullet.vx,-bullet.vz),placedAt:this.time};
     this.event('eclipse-drop',this.eclipseDrop);
@@ -683,6 +699,7 @@ export class ArenaGame {
     this.eclipseDrop=null;this.eclipseSessionCore=true;this.eclipseReadyAt=0;this.event('eclipse-recovered',d);return true;
   }
   shoot(origin, direction, charge = 1, hand = null) {
+    if(this.player.mantle)return false;
     if(!this.isWeaponAvailable(this.weaponIndex))return false;
     // The rifle (or blade) is lowered while the left arm charges and fires the energy ball.
     if(arcLowersRifle(this.arc))return false;
@@ -736,18 +753,33 @@ export class ArenaGame {
   }
   triggerHand(hand,held,dt,origin,direction){
     if(!this.weapon.dual||!['left','right'].includes(hand))return false;
+    if(this.eclipseFireRelease){
+      if(hand==='right'&&!held)this.triggerHeld=false;
+      return false;
+    }
     this.dual.held[hand]=!!held;this.triggerHeld=this.dual.held.left||this.dual.held.right;
     const fired=held?this.shoot(origin,direction,1,hand):false;
     if(held&&this.ammo[this.weaponIndex]===0)this.reload();return fired;
   }
   trigger(held, dt, origin, direction) {
+    if(this.eclipseFireRelease){
+      if(!held)this.triggerHeld=false;
+      return;
+    }
     const w = this.weapon;
     if(arcLowersRifle(this.arc)){this.charge=0;this.triggerHeld=held;return;}
     if(w.dual){
       if(held&&this.time>=this.dual.flatAt&&this.shoot(origin,direction,1,this.nextDualHand))this.dual.flatAt=this.time+w.interval/2;
       this.triggerHeld=!!held;if(held&&this.ammo[this.weaponIndex]===0)this.reload();return;
     }
-    if(w.melee){if(held&&!this.triggerHeld)this.semiPending=true;if(!held)this.semiPending=false;if(held&&this.semiPending&&this.shoot(origin,direction))this.semiPending=false;this.triggerHeld=held;return;}
+    if(w.melee){
+      if(held&&!this.triggerHeld)this.semiPending=true;if(!held)this.semiPending=false;
+      if(held&&this.semiPending&&this.shoot(origin,direction)){
+        this.semiPending=false;
+        if(!this.weapon.melee)this.eclipseFireRelease=true;
+      }
+      this.triggerHeld=held;return;
+    }
     if (!w.chargeTime) {
       if(w.semiAuto){
         if(held&&!this.triggerHeld)this.semiPending=true;
@@ -970,7 +1002,13 @@ export class ArenaGame {
       else { p.crouched=!p.crouched;this.event('crouch',{active:p.crouched}); }
     }
     if(p.sliding&&input.jump&&!p.jumpHeld&&SLIDE_RULES.duration-p.slideTime>=SLIDE_RULES.jumpCancelAfter)endSlide(p);
-    if (input.jumpPressed || (jumpDown && !p.jumpHeld)) {
+    const jumpEdge=input.jumpPressed||(jumpDown&&!p.jumpHeld);
+    if(jumpEdge&&this.mode!=='noxlab'&&this.mode!=='lab'&&iz<-.35&&Math.abs(ix)<.8&&this.grapple?.phase==='idle'&&!p.arcActive&&!coverMove){
+      const a=input.moveYaw??yaw;
+      const mantle=findPlayerMantle(this,p,Math.cos(a)*ix+Math.sin(a)*iz,-Math.sin(a)*ix+Math.cos(a)*iz);
+      if(mantle){p.mantle=mantle;this.event('mantle');}
+    }
+    if(jumpEdge&&!p.mantle){
       let kind=null;
       if(this.grapple.phase==='flying'){releaseGrapple(this);kind=tryJump(p,this.obstacles,this.time);}
       else if(grappleAttached(this.grapple))kind=releaseGrapple(this,{jump:true})?'grapple':null;
@@ -1005,7 +1043,7 @@ export class ArenaGame {
     const substeps=Math.max(1,Math.ceil((Math.hypot(dx,dz)+Math.hypot(impulseX,impulseZ))/(this.traversal?.maxMoveStep||Infinity)));
     const grappleMoved=updateGrapple(this,dt);
     const climbing=this.traversal?.climb;
-    const climbed=!grappleMoved&&climbing?.(p,{dt,dx:(Math.cos(moveYaw)*lateralSpeed+Math.sin(moveYaw)*iz*speed)*moveScale*dt,dz:(-Math.sin(moveYaw)*lateralSpeed+Math.cos(moveYaw)*iz*speed)*moveScale*dt});
+    const climbed=!grappleMoved&&(stepPlayerMantle(this,p,dt)||climbing?.(p,{dt,dx:(Math.cos(moveYaw)*lateralSpeed+Math.sin(moveYaw)*iz*speed)*moveScale*dt,dz:(-Math.sin(moveYaw)*lateralSpeed+Math.cos(moveYaw)*iz*speed)*moveScale*dt}));
     if(!grappleMoved&&!climbed)for(let step=0;step<substeps;step++){
       moveInArena(p,dx/substeps,dz/substeps,.55,this.obstacles);
       if(impulseX||impulseZ)moveInArena(p,impulseX/substeps,impulseZ/substeps,.55,this.obstacles);

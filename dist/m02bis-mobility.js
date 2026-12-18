@@ -1,3 +1,4 @@
+import {clipAscent,stopAtCeiling} from './player-ceiling.js?v=1';
 import {m02bisReboundWalls} from './m02bis-structure.js';
 import {ARMOR_STAGES,suitCapabilities} from './armor-progression.js';
 import {JETPACK_RULES,SLIDE_RULES,tryJump,updateJetpack,canSlide,startSlide,endSlide,slideVelocity,tickSlideCooldown} from './locomotion.js';
@@ -35,7 +36,7 @@ export function mobilityCeiling(x,z,floor,stage){
  }
  return Infinity;
 }
-export function updateM02bisMobility(a,p,dt,{jump=false,jumpPressed=false,crouchToggle=false,physicalCrouch=null,blocked=false,sprinting=false,stage=0,suit=1,verified=null}={}){
+export function updateM02bisMobility(a,p,dt,{jump=false,jumpPressed=false,crouchToggle=false,physicalCrouch=null,blocked=false,sprinting=false,stage=0,suit=1,verified=null,ceilingProbe=null}={}){
  const down=!blocked&&(jump||jumpPressed),edge=!blocked&&(jumpPressed||down&&!a.jumpHeld);
  a.jumpHeld=down;
  const cap=suitCapabilities(suit);
@@ -75,8 +76,10 @@ export function updateM02bisMobility(a,p,dt,{jump=false,jumpPressed=false,crouch
   if(a.grounded)continue;
   const gravity=a.jetpackActive&&a.jetpackElapsed>JETPACK_RULES.boostWindow?0:18;
   a.verticalSpeed=Math.max(-18,a.verticalSpeed-gravity*step);
-  a.elevation+=a.verticalSpeed*step;
-  if(a.elevation>ceiling){a.elevation=ceiling;a.verticalSpeed=Math.min(0,a.verticalSpeed);}
+  const before=p.y+a.elevation,requested=before+a.verticalSpeed*step;
+  const next=clipAscent(before,requested,{x:p.x,z:p.z,bodyHeight:bodyHeight(a.crouched),radius:RADIUS,probe:ceilingProbe});
+  a.elevation=next-p.y;
+  if(next<requested||a.elevation>ceiling){a.elevation=Math.min(ceiling,a.elevation);stopAtCeiling(a);}
   if(a.elevation<=0&&a.verticalSpeed<=0){
    a.elevation=a.verticalSpeed=a.airJumps=a.jetpackElapsed=a.jumpImpulseX=a.jumpImpulseZ=0;
    a.grounded=true;a.jetpackArmed=a.jetpackActive=false;
@@ -95,8 +98,11 @@ export function recordM02bisTravel(a,dx,dz,dt){
  a.velocity.x=dt>0?dx/dt:0;a.velocity.z=dt>0?dz/dt:0;
  if(a.sliding&&Math.hypot(a.velocity.x,a.velocity.z)<.12){endSlide(a);a.slideTravel=null;}
 }
-export function m02bisMoveClear(a,stage,x,z,floor){
- return a.elevation<=Math.max(0,mobilityCeiling(x,z,floor,stage)-floor-bodyHeight(a.crouched))+.00001;
+export function m02bisMoveClear(a,stage,x,z,floor,ceilingProbe){
+ if(a.elevation>Math.max(0,mobilityCeiling(x,z,floor,stage)-floor-bodyHeight(a.crouched))+.00001)return false;
+ if(!ceilingProbe||a.elevation<=.04)return true;
+ const feet=floor+a.elevation;
+ return !Number.isFinite(ceilingProbe(x,z,feet+.07,feet+bodyHeight(a.crouched)-.024,RADIUS));
 }
 export function xrCrouch(previous,height){
  return Number.isFinite(height)&&height>.35?(previous?height<1.38:height<1.12):previous;
