@@ -1,4 +1,4 @@
-import {createHumanActor,loadHumanBody,loadHumanClips} from './human-actor.js?v=lite-1';
+import {createHumanActor,loadHumanBody,loadHumanClips} from './human-actor.js?v=melee-1';
 const height=16;
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>{t=clamp(t);return t*t*(3-2*t);};

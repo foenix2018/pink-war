@@ -27,7 +27,11 @@ const STRIDE = Object.freeze({walk: 1.35, run: 3.3, sprint: 4.2, rifle_walk: 1.3
  rifle_strafe_r: 1.1, rifle_run: 3.2, rifle_run_l: 2.8, rifle_run_r: 2.8, crouch_walk: 1.0});
 const WALK_SPEED = 1.35, RUN_SPEED = 3.9;
 const LOOPING = ['idle', 'rifle_idle', 'rifle_aim', 'crouch_idle', 'pistol_aim', ...Object.keys(STRIDE)];
-const ONCE = ['hit', 'knockback', 'reload', 'roll', 'punch', 'jump', 'crouch_down', 'crouch_up', 'death_a', 'death_b', 'death_c'];
+// Coups au corps à corps (human-melee.glb : Quaternius UAL et KayKit, CC0). `impact` = instant, en secondes de clip, où le poing
+// ou le pied est le plus loin du bassin (mesuré sur les clips retargetés) ; sert à caler le coup sur la fin de l'armement.
+export const HUMAN_STRIKES = Object.freeze({punch_jab: {impact: 0.23}, punch_cross: {impact: 0.30}, kick: {impact: 0.47}, punch_a: {impact: 0.53}});
+const STRIKE_NAMES = Object.keys(HUMAN_STRIKES);
+const ONCE = ['hit', 'knockback', 'reload', 'roll', 'punch', ...STRIKE_NAMES, 'jump', 'crouch_down', 'crouch_up', 'death_a', 'death_b', 'death_c'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (cur, target, dt, rate) => cur + (target - cur) * (1 - Math.exp(-dt * rate));
 
@@ -53,7 +57,9 @@ export function loadHumanBody(id) {
  return bodyCache.get(id);
 }
 export function loadHumanClips() {
- clipsPromise ||= loadGLB(humanAssetUrl('human-clips.glb')).then(g => new Map(g.animations.map(a => [a.name, a])));
+ // Les coups sont un second fichier : s'il manque, les 26 mouvements d'origine restent utilisables (strike() renvoie alors false).
+ clipsPromise ||= Promise.all([loadGLB(humanAssetUrl('human-clips.glb')), loadGLB(humanAssetUrl('human-melee.glb')).catch(() => null)])
+  .then(([g, m]) => new Map([...g.animations, ...(m ? m.animations : [])].map(a => [a.name, a])));
  return clipsPromise;
 }
 export function preloadHumans(ids, {fetchImpl} = {}) { return Promise.all([loadHumanClips(), ...ids.map(loadHumanBody)]); }
@@ -293,6 +299,12 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
   hit(heavy = false) { if (st.dead) return; st.flinch = 1; if (heavy) playOnce(Math.random() < 0.5 ? 'hit' : 'knockback', {rate: 1.2}); else if (!st.once && !st.crouch) playOnce('hit', {rate: 1.35}); },
   fire() { st.kick = 1; events.fire?.(); },
   reload() { if (!st.dead && !st.once) playOnce('reload', {rate: 1.15}); },
+  // Coup au corps à corps : `kind` ∈ HUMAN_STRIKES ; `windup` (s) = délai avant que le coup doit porter, le clip est accéléré ou ralenti
+  // (0,8 à 1,8 ×) pour que son extension maximale tombe à cet instant. Renvoie false si le mouvement est absent ou si l'acteur est occupé.
+  strike(kind = 'punch_jab', windup = 0) {
+   const info = HUMAN_STRIKES[kind]; if (!info || st.dead || st.once || !actions[kind]) return false;
+   return playOnce(kind, {rate: windup > 0 ? clamp(info.impact / windup, 0.8, 1.8) : 1, fade: 0.06});
+  },
   die(variant = 0) { if (st.dead) return; st.dead = true; st.deadVariant = variant; st.once = null; const a = actions['death_' + 'abc'[variant % 3]]; if (a) { a.reset(); a.paused = false; a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.play(); } },
   // Relève un acteur tombé (remise à zéro d'un poste) : coupe la chute et rend la main au mouvement normal.
   revive() { if (!st.dead) return; st.dead = false; st.once = null; for (const n of ['death_a', 'death_b', 'death_c']) { const a = actions[n]; if (a) { a.stop(); a.enabled = true; a.setEffectiveWeight(0); a.play(); a.paused = true; a.time = 0; } } },

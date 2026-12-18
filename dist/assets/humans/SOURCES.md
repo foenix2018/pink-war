@@ -34,3 +34,18 @@ déjà utilisés par le jeu (`assets/nox/nox-1.glb`, `m08-guard-fall-clip.js`), 
 
 **À vérifier avant toute vente ou publication sur l'App Store** : conditions d'usage des mouvements Mixamo (FAQ Adobe Mixamo) et
 reprise des mentions Rocketbox dans l'écran Crédits.
+
+## Coups au corps à corps (`human-melee.glb`)
+
+Quatre mouvements libres de droits, retargetés sur le même squelette `Bip01` par `tools/blender/human_melee_clips.py` (même algorithme
+que `human_roster.py`, bassin laissé en place, 80 Ko) :
+
+| Clip | Source | Auteur | Licence |
+|---|---|---|---|
+| `punch_jab` (`Punch_Jab`) | Universal Animation Library [Standard] | Quaternius | CC0 |
+| `punch_cross` (`Punch_Cross`) | Universal Animation Library [Standard] | Quaternius | CC0 |
+| `kick` (`Melee_Unarmed_Attack_Kick`) | Character Animations 1.1 (Rig_Medium) | Kay Lousberg (KayKit) | CC0 |
+| `punch_a` (`Melee_Unarmed_Attack_Punch_A`) | Character Animations 1.1 (Rig_Medium) | Kay Lousberg (KayKit) | CC0 |
+
+Pas de pack payant (UAL2) ni de fichier Mixamo. `HUMAN_STRIKES` (`human-actor.js`) donne l'instant d'extension maximale de chaque coup
+(0,23 / 0,30 / 0,47 / 0,53 s), mesuré sur les clips : `actor.strike(kind, windup)` règle la vitesse pour que le coup porte à la fin de l'armement.

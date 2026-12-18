@@ -7,7 +7,7 @@ import {createSupplyPickup} from './power-props.js';
 import {createElectricPortal,createElectricPortalSet} from './electric-portal.js';
 import {createStairHardware} from './stair-hardware.js';
 import { createSentinel, loadSE03 } from './sentinel-mk9.js?v=se03-blender-1';
-import {createTrooperEnemy,preloadTroopers} from './trooper-enemy.js';
+import {createTrooperEnemy,preloadTroopers} from './trooper-enemy.js?v=melee-1';
 import {createWorldShadows,createGroundOcclusion,localShadowMapsAllowed} from './world-shadows.js';
 import * as T from './vendor/three.webgpu.min.js';
 import { WebGLRenderer } from './vendor/three.module.min.js';

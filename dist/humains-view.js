@@ -1,6 +1,6 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
-import {HUMAN_BODIES, HUMAN_ORDRE, HUMAN_CIVIL, loadHumanBody, loadHumanClips, createHumanActor} from './human-actor.js?v=lite-1';
+import {HUMAN_BODIES, HUMAN_ORDRE, HUMAN_CIVIL, loadHumanBody, loadHumanClips, createHumanActor} from './human-actor.js?v=melee-1';
 import {makeJanusEquipment} from './m08-guard-equipment.js';
 
 // Aperçu de développement des humains réalistes : galerie, mouvement isolé, escarmouche ORDRE, place civile.
