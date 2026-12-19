@@ -68,7 +68,7 @@ import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback-nano.js?v=n
 import {createM01NanoLoot} from './m01bis-nano-loot.js?v=butin-garanti';
 import {createNanoForgeFX} from './nano-forge-fx.js?v=recherche-1';
 import {wakeChapterAudio,consumeChapterAudio} from './m01bis-combat-audio.js?v=feel-1';
-import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-2';
+import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {ArenaGame,starterWeaponIndex,traceEnemyHit} from './game-logic.js';
 import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';

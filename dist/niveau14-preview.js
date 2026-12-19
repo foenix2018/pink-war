@@ -39,7 +39,7 @@ import {createCompanionMenu} from './companion-menu.js';
 import {createPauseMenu} from './fracture-menu.js';
 import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
-import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1-charge-2';
+import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m14-layout.js';
 import {createM14Art} from './m14-art.js?v=cretes-1';

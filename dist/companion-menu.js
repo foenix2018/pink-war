@@ -2,7 +2,7 @@ import {DOTO_CANVAS} from './doto-canvas.js';
 // Shared left-side skill drawer. The shortcut stays out of the combat HUD before M07;
 // unlocking is owned by the simulation, never a DOM button or URL parameter.
 import {companionPictogram,paintCompanionPictogram} from './companion-pictograms.js';
-import {getActiveCombatHud} from './combat-hud.js?v=accroupi-fixe-1-charge-2';
+import {getActiveCombatHud} from './combat-hud.js?v=accroupi-fixe-1-charge-3';
 import {paintCompanionPortrait} from './companion-portrait.js';
 // Names shown to the player (canon « Les Héritiers du Silence »); the code keeps its internal keys.
 const LABEL={Gaby:'GAB-1',Cara:'CAR-14'};

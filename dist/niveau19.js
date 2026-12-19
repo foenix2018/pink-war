@@ -10,7 +10,7 @@ import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.j
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {showMissionFailure} from './mission-failure.js';
-import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-2';
+import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
 import {readM19Checkpoint,saveM19Checkpoint} from './m19-checkpoint-index.js';
 import {addHideoutDebrief,clearHideoutDebrief} from './hideout-links.js';

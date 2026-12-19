@@ -213,10 +213,10 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const journal=attachControllerJournal(root,()=>({active:active&&!root.hidden&&!gearOpen&&currentGame?.state==='playing'&&!doc.querySelector('dialog[open]'),combat:actionCombat,game:currentGame,equipment:equipmentState(),objective:[objective.querySelector('small').textContent,objective.querySelector('p').textContent]}),kind=>command(kind));
   function reset(){targetIdentity?.clear();journal.close();touchSkills.setOpen(false);setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');if(sprinting){sprinting=false;onAction?.('sprint',false);}sprintButton.setAttribute('aria-pressed','false');root.classList.remove('pw-sprinting');}
   function command(kind){if(!active||root.hidden||disposed)return;setOpen(false);if(kind==='sprint'){sprinting=!sprinting;sprintButton.setAttribute('aria-pressed',String(sprinting));root.classList.toggle('pw-sprinting',sprinting);onAction?.(kind,sprinting);}else if(kind==='grenade'){if(canLaunch())onAction?.('charge');}else if(kind==='charge')chargeAction();else onAction?.(kind);}
-  // Bouton « Charge » (poing) : strictement corps à corps. Au contact il enchaîne coup de crosse, coup de pied et coup de poing de la main
-  // libre ; sans ennemi à portée il donne un simple coup de crosse. Il ne lance JAMAIS de grenade ni de charge à impulsion : le lancer
+  // Bouton « Charge » (poing) : strictement corps à corps. Au contact, UN coup par appui : crosse, puis (si on rappuie à temps) pied, puis poing de la main
+  // libre ; rien ne s'enchaîne tout seul. Sans ennemi à portée : un simple coup de crosse. Il ne lance JAMAIS de grenade ni de charge à impulsion : le lancer
   // est sur le bouton Grenade (et sur la touche / la gâchette dédiées).
-  const meleeReady=()=>{const g=currentGame;return !!g&&actionCombat&&g.state==='playing'&&!g.weapon?.melee&&(Number(g.time)||0)>=(Number(g.meleeReadyAt)||0)&&!g.meleeChain;};
+  const meleeReady=()=>{const g=currentGame;return !!g&&actionCombat&&g.state==='playing'&&!g.weapon?.melee&&(Number(g.time)||0)>=(Number(g.meleeReadyAt)||0)&&!g.meleePending;};
   function chargeAction(){
     const g=currentGame;if(!g||g.state!=='playing'||doc.querySelector('dialog[open]'))return;
     if(!meleeReady())return;
@@ -316,7 +316,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       text('vitalNote',s.critical?'CRITIQUE':broken?'BOUCLIER ROMPU':'');text('charges',String(s.charges));
       const ready=!s.launcher40||s.launcherRemaining===0,can=canLaunch();
       touchSkills.update(active&&combatActions,{eclipseAvailable:!eclipseButton.hidden,eclipseEquipped:game.weaponIndex===ECLIPSE_SLOT});chargeButton.hidden=!active||!combatActions;grenadeButton.hidden=!combatActions;
-      chargeButton.disabled=!active||!(meleeReady()||!!game.meleeChain);chargeButton.setAttribute('aria-label','Charge : coup de crosse, de pied et de poing au contact');
+      chargeButton.disabled=!active||!!game.weapon?.melee;chargeButton.setAttribute('aria-label','Charge : un coup par appui — crosse, puis pied, puis poing de la main libre en appuyant à nouveau');
       grenadeButton.disabled=!active||!can;
       grenadeButton.querySelector('.pw-hud-grenade-count').textContent=s.launcher40?(ready?'40':String(s.launcherRemaining)):String(s.charges);
       grenadeButton.setAttribute('aria-label',s.launcher40?'Lance-grenades 40 mm · '+(ready?'PRÊT':'Recharge dans '+s.launcherRemaining+' secondes'):'Lancer une grenade à impulsion · '+s.charges+' disponibles');

@@ -46,7 +46,14 @@ test('le stand : le sac est un mannequin de mêlée, le combo le frappe, le sac 
   Object.assign(g.player, {x: RANGE_BAG.x, z: RANGE_BAG.z + 1.6, yaw: 0, elevation: 0});
   assert.equal(g.meleeInContact({x: 0, z: -1}), true, 'sac à portée, malgré son propre collider');
   assert.ok(g.meleeCombo({x: 0, z: -1}));
-  for (let i = 0; i < 80; i++) { g.step(.05, {}); art.update(g); }
+  for (let i = 0; i < 25; i++) { g.step(.02, {}); art.update(g); }
+  assert.equal(dummy.hits, 1, 'un appui = un coup : rien ne s\'enchaîne tout seul');
+  for (const kind of ['kick', 'punch']) {
+    // on rappuie une fois le coup précédent récupéré, dans la fenêtre du combo
+    while (!g.meleeCombo({x: 0, z: -1})) { g.step(.02, {}); art.update(g); }
+    for (let i = 0; i < 20; i++) { g.step(.02, {}); art.update(g); }
+    assert.equal(dummy.lastKind, kind);
+  }
   assert.equal(dummy.hits, 3, 'crosse, pied, poing');
   assert.equal(dummy.combo, 3);
   assert.equal(g.enemies.length, 0, 'aucun ennemi n\'est créé');

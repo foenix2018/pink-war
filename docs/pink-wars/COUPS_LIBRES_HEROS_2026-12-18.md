@@ -30,3 +30,14 @@ retargete les os (`hero-melee-motion-data.js`). `hero-melee-pose.js` (module pur
 - Rendu logiciel seulement ; rien d'essayé sur iPhone, Dell, Quest, MacBook ni avec une vraie manette.
 - Les matières de la page d'essai étaient les matières de repli (pas la teinte réelle du gant) ; la botte est une forme lissée, pas un modèle Blender.
 - NOX (squelette à lui) n'a pas de coup libre ; l'arène avec `?renderer=webgl` sous SwiftShader ne s'initialise pas, donc pas de vérification de bout en bout dans un niveau.
+
+## Un coup par appui (19 décembre 2026)
+Retour : « Je veux pas un enchaînement automatique. Les coups s'enchaînent si j'appuie plusieurs fois. »
+- `meleeCombo` (`armor-combat.js`) ne lance plus la chaîne crosse → pied → poing d'un seul appui : **un appui = un coup**.
+- Le 1er appui donne la crosse. Un nouvel appui, une fois le coup récupéré (`next` : 0,56 s après la crosse, 0,52 s après le pied)
+  et dans `MELEE_COMBO_WINDOW` (0,65 s), donne le coup suivant : pied, puis poing de la main libre. Le poing ferme le combo
+  (reprise `MELEE_FINISH_RECOVERY`, 0,7 s). Appui trop tôt : ignoré. Appui trop tard : on repart de la crosse.
+- Il faut une cible à portée à chaque appui (sinon un simple coup de crosse, comme avant). `game.meleeStage` porte l'étape du combo ;
+  `game.meleeChain` n'existe plus. Le bouton Charge n'est plus grisé entre deux coups.
+- La touche clavier X (coup de crosse seul) est inchangée.
+- Tests : `482` (9), `486` (6), `484`, `485`, `481` passent ; `363-armor` (3) et `feedback` (1) échouaient déjà.
