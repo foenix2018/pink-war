@@ -188,3 +188,56 @@ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw
   font-size:clamp(19px,4.7vw,28px)!important;
  }
 }
+
+/* The iOS home-screen app lies behind the system status bar. Keep the whole
+   portrait composition in a safe frame, then extend its sky and ground to the edges. */
+@media (orientation:portrait) and (max-width:600px){
+ body.pw-front-screen{
+  --pw-portrait-top:max(31px,env(safe-area-inset-top,0px));
+  --pw-portrait-height:min(calc(100vw * 16 / 9),calc(100dvh - var(--pw-portrait-top)));
+  --pw-portrait-bottom:max(0px,calc(100dvh - var(--pw-portrait-height) - var(--pw-portrait-top)));
+ }
+ #welcome-art.pw-home-backdrop,#pw-title-splash .pw-home-backdrop{
+  background:#272431!important;
+ }
+ #welcome-art.pw-home-backdrop picture,#pw-title-splash .pw-home-backdrop picture{
+  inset:var(--pw-portrait-top) 0 auto;
+  width:100%;height:var(--pw-portrait-height);aspect-ratio:auto;transform:none;
+  -webkit-mask-image:none;mask-image:none;
+ }
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #welcome-art.pw-home-backdrop picture img,
+ #pw-title-splash .pw-home-backdrop picture img{
+  object-fit:fill!important;object-position:center top!important;
+ }
+ #welcome-art.pw-home-backdrop::before,#pw-title-splash .pw-home-backdrop::before{
+  inset:0 0 auto;height:calc(var(--pw-portrait-top) + 1px);
+  /* A soft tint hides upper-edge lettering while retaining the sky boundary. */
+  background:linear-gradient(180deg,transparent 0%,#302c3a 59%),var(--pw-home-edge-image,none) center top / 100% var(--pw-portrait-height) no-repeat;
+  transform:scaleY(-1);
+ }
+ .pw-front-screen #welcome-art.pw-home-backdrop::after,#pw-title-splash .pw-home-backdrop::after{
+  content:""!important;position:absolute;inset:auto 0 0;z-index:-1;
+  height:calc(var(--pw-portrait-bottom) + 1px);
+  background:linear-gradient(0deg,#18141e51,transparent 58%),var(--pw-home-edge-image,none) center bottom / 100% var(--pw-portrait-height) no-repeat;
+  transform:scaleY(-1);
+ }
+ /* Real dimensions rather than aspect-ratio inference for Safari grid items. */
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro>.mode-choice{
+  --pw-tile-gap:6px;
+  --pw-tile-side:clamp(44px,calc((100vw - 39px) / 3),138px);
+  display:grid!important;
+  grid-template-columns:repeat(3,var(--pw-tile-side))!important;
+  grid-auto-rows:var(--pw-tile-side)!important;
+  justify-content:center!important;justify-items:stretch!important;
+  width:100%!important;max-width:none!important;
+  gap:var(--pw-tile-gap)!important;
+ }
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro>.mode-choice>:is(button,a){
+  width:var(--pw-tile-side)!important;min-width:var(--pw-tile-side)!important;max-width:var(--pw-tile-side)!important;
+  height:var(--pw-tile-side)!important;min-height:var(--pw-tile-side)!important;max-height:var(--pw-tile-side)!important;
+  padding:0!important;margin:0!important;justify-self:stretch!important;
+ }
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro>.mode-choice .pw-mode-art{
+  inset:0!important;width:100%!important;height:100%!important;transform:none!important;
+ }
+}

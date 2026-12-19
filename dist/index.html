@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="scenario-loading.css?v=picture-fill-1-noxlab-wallpaper-graphismes-1"><link rel="stylesheet" href="noxlab-entry.css?v=3"><link rel="stylesheet" href="liquid-glass.css?v=8-pw-mode-icons"><link rel="stylesheet" href="mode-icons-fullbleed.css?v=3-aegis-hideout"><link rel="stylesheet" href="character-emblems.css?v=20261212-nox-2">
-<style id="story-navigation-style">#lobby.story-page .intro > :not(#story-map){display:none!important}#lobby.story-page #story-map{display:flex!important}#lobby.story-page .intro{min-height:360px}</style><script defer src="./pw-identity.js?v=2"></script><link rel="stylesheet" href="./home-poster.css?v=5"></head>
+<style id="story-navigation-style">#lobby.story-page .intro > :not(#story-map){display:none!important}#lobby.story-page #story-map{display:flex!important}#lobby.story-page .intro{min-height:360px}</style><script defer src="./pw-identity.js?v=2"></script><link rel="stylesheet" href="./home-poster.css?v=6-ios-safe"></head>
 <body class="pw-front-screen">
   <canvas id="world" aria-label="Arène 3D de Pink war"></canvas>
   <div id="welcome-art" class="pw-home-backdrop" aria-hidden="true"><template><picture>
@@ -29,7 +29,11 @@
   <script>
     /* Mount after the viewport meta is applied: speculative loading otherwise fetches
        the unused portrait picture on phones first opened in landscape. */
-    {const art=document.getElementById('welcome-art');art.replaceChildren(art.firstElementChild.content.cloneNode(true));}
+    {const art=document.getElementById('welcome-art');art.replaceChildren(art.firstElementChild.content.cloneNode(true));
+     const poster=art.querySelector('img');
+     const syncEdge=()=>{if(poster.currentSrc)document.body.style.setProperty('--pw-home-edge-image','url('+JSON.stringify(poster.currentSrc)+')');};
+     poster.addEventListener('load',syncEdge);if(poster.complete)syncEdge();
+    }
   </script>
   <div id="loading-screen" hidden role="status" aria-live="polite"><picture><source media="(orientation: portrait)" srcset="art/chapters/chapter-01-portrait.webp?v=20261129-wallpapers20"><img data-character-art data-ghju-src="art/chapters/chapter-01.webp?v=20261129-wallpapers20" data-lylu-src="art/chapters/chapter-01.webp?v=20261129-wallpapers20" src="art/chapters/chapter-01.webp?v=20261129-wallpapers20" alt="" decoding="async"></picture><div class="loading-copy"><span class="eyebrow">PRÉPARATION DU SECTEUR</span><h2 id="loading-title">Le dernier signal</h2><p id="loading-description">Un terminal hors réseau conserve peut-être la trace de votre frère.</p><div id="loading-progress-track" class="loading-track" role="progressbar" aria-label="Chargement du jeu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="loading-progress"></i></div><div class="pw-load-state-row"><small id="loading-status">Chargement des équipements et du secteur…</small><output id="loading-value" for="loading-progress-track">0 %</output></div></div><span class="art-credit">ILLUSTRATION D’AMBIANCE · V.3.48</span></div>
   <div class="scene-shade" aria-hidden="true"></div>
