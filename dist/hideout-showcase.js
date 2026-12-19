@@ -98,7 +98,7 @@ export async function createHideoutShowcase({layout,levels={ghju:1,lylu:1},onPro
  }
  for(const slot of layout.showcase.outfits){
   onProgress('Tenue originale de '+slot.hero.toUpperCase());
-  const rig=await installPinkWarsSoldier(T,new T.Scene(),slot.hero,mats);sources.push(rig);
+  const rig=await installPinkWarsSoldier(T,new T.Scene(),slot.hero,mats);sources.push(rig);rig.model.shadowUnit?.helmet?.setPonytail?.(false);// planque : pas de queue de cheval sur la tenue 6
   if(!await rig.model.shadowUnit.gear.ready)throw Error('Équipement original indisponible pour '+slot.hero);
   await rig.model.shadowUnit.suit.ready;await productionReady(rig.model.gun.userData.kenneyAssets);
   rig.model.root.visible=true;

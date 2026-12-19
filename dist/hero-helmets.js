@@ -149,7 +149,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
   let asset=null,mixer=null,actions={},disposed=false,stage=0,ultimateApplied=null,clock=0;
   const accent=new T.Color(HELMET_ACCENTS[id]);
   const ponytail=id==='ghju'?createPonytail(accent):null;if(ponytail){ponytail.visible=false;fit.add(ponytail);}
-  const base=new Map(),linings=[];let carbon=null,carbonPending=null,face=null,facePending=null,faceAllowed=true;
+  const base=new Map(),linings=[];let carbon=null,carbonPending=null,face=null,facePending=null,faceAllowed=true,ponytailAllowed=true;
   // The face is downloaded with the stage 6 finish only, then shown while the outfit 6 helmet is worn.
   function wantFace(){
     if(!faceAllowed)return facePending;
@@ -194,7 +194,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
       const next=suitStage(level),was=stage,replaced=api.replacesShadowHelmet;stage=next;
       anchor.visible=!!asset&&helmetForStage(next);
       applyFinish(next>=ULTIMATE_HELMET_STAGE);if(next>=ULTIMATE_HELMET_STAGE)wantCarbon();
-      if(ponytail)ponytail.visible=anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
+      if(ponytail)ponytail.visible=ponytailAllowed&&anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
       if(next>=ULTIMATE_HELMET_STAGE&&anchor.visible)wantFace();if(face)face.visible=faceAllowed&&anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
       // Mise en place du casque : la visière de LYLU se referme quand la tenue est revêtue.
       if(anchor.visible&&actions.Visiere_Fermeture&&!helmetForStage(was)){actions.Visiere_Ouverture?.stop();actions.Visiere_Fermeture.reset().play();}
@@ -206,6 +206,9 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
       if(face)face.visible=faceAllowed&&anchor.visible&&stage>=ULTIMATE_HELMET_STAGE;
       if(faceAllowed&&anchor.visible&&stage>=ULTIMATE_HELMET_STAGE)wantFace();return faceAllowed;},
     get faceAllowed(){return faceAllowed;},
+    // Queue de cheval de GHJU (tenue 6) : active par défaut, retirée dans la planque (demande du 19 décembre 2026).
+    setPonytail(on){ponytailAllowed=!!on;if(ponytail)ponytail.visible=ponytailAllowed&&anchor.visible&&stage>=ULTIMATE_HELMET_STAGE;return ponytailAllowed;},
+    get ponytailAllowed(){return ponytailAllowed;},
     get ponytail(){return ponytail;},get ultimate(){return ultimateApplied===true;},get face(){return face;},get faceReady(){return facePending||Promise.resolve(false);},get carbonReady(){return carbonPending||Promise.resolve(false);},
     update(dt){const step=Math.max(0,Math.min(.1,dt||0));mixer?.update(step);clock+=step;if(ponytail?.visible)ponytail.userData.settle(step);},
     // Showcases without an animation clock (outfit page, nano chambers): put LYLU's visor in its worn, closed pose.

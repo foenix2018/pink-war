@@ -365,7 +365,8 @@ function ensurePlayerRig(){
   try{
    const next=await installPinkWarsSoldier(T,scene,characterId,{monster:mat(0x394653),monsterFace:mat(0x09121d),cyan:glow(0x6dcfff),rose:glow(0xff639f),violet:glow(0x9d72ff),pale:glow(0xd8efff)});
    if(renderStopped||leaving){next.dispose();return false;}
-   rig=next;rig.model.setWeapon(game.weaponIndex);rig.model.setLevel(armorLevel);
+   rig=next;rig.model.shadowUnit?.helmet?.setPonytail?.(false);// planque : pas de queue de cheval sur la tenue 6
+   rig.model.setWeapon(game.weaponIndex);rig.model.setLevel(armorLevel);
    civil?.setMotionSource(rig.model);visibleHero();return true;
   }catch(error){console.warn('Armure indisponible pour '+characterId,error);return false;}
   finally{playerRigPending=null;nanoUI?.refresh();vrRefresh();}

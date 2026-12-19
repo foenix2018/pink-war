@@ -113,6 +113,16 @@ for(const profile of CHARACTERS){
   });
 }
 
+test('GHJU outfit 6 : la queue de cheval reste par défaut et setPonytail(false) la retire (planque)',async()=>{
+  const profile=CHARACTERS.find(c=>c.id==='ghju'),model=createHero(profile),helmet=attachHeroHelmet(model,profile,{load:helmetLoad,loadFace:null});
+  assert.ok(await helmet.ready);assert.equal(helmet.ponytailAllowed,true);
+  model.setLevel(6);helmet.sync(6);assert.equal(helmet.ponytail.visible,true,'jeu : queue de cheval présente');
+  helmet.setPonytail(false);assert.equal(helmet.ponytail.visible,false,'planque : retirée');
+  helmet.sync(5);helmet.sync(6);assert.equal(helmet.ponytail.visible,false,'reste retirée après une nouvelle synchro');
+  helmet.setPonytail(true);assert.equal(helmet.ponytail.visible,true);
+  helmet.dispose();model.dispose();
+});
+
 test('LYLU: the articulated visor can be settled closed where no animation clock runs (outfit page, nano chambers)',async()=>{
   const profile=CHARACTERS.find(c=>c.id==='lylu'),model=createHero(profile),helmet=attachHeroHelmet(model,profile,{load:helmetLoad,loadFace:null});
   assert.ok(await helmet.ready);model.setLevel(6);helmet.sync(6);helmet.update(.01);

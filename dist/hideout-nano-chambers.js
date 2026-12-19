@@ -239,7 +239,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
       monster:tint(0x394653),monsterFace:tint(0x09121d),cyan:light(0x6dcfff),
       rose:light(0xff639f),violet:light(0x9d72ff),pale:light(0xd8efff)
     },{loadHeroTexture});
-    c.rig=rig;rig.model.shadowUnit?.helmet?.setFace?.(false);// atelier de fabrication : pas de visage sous la visière (il reste en jeu)
+    c.rig=rig;rig.model.shadowUnit?.helmet?.setFace?.(false);rig.model.shadowUnit?.helmet?.setPonytail?.(false);// atelier de fabrication : pas de visage sous la visière (il reste en jeu)
     rig.model.root.position.set(c.base.position.x,0,c.base.position.z);
     rig.model.root.rotation.y=Math.PI;
     // Absolute guarantee: no mannequin silhouette can appear while the
