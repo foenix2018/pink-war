@@ -4,7 +4,7 @@
 export async function loadTerminalHero(T,scene,hero){
  const [{installPinkWarsSoldier},{poseUnarmedForInspection},{createGlove},{attachArmModule}]=await Promise.all([
   import('./level2-player.js'),import('./hero-posing.js'),import('./hands.js'),import('./hero-arm-module.js')]);
- const r=await installPinkWarsSoldier(T,scene,hero),su=r.model.shadowUnit,model=r.model;model.root.visible=true;
+ const r=await installPinkWarsSoldier(T,scene,hero),su=r.model.shadowUnit,model=r.model;su.helmet?.setFace?.(false);model.root.visible=true;
  const gloves=[createGlove(r.kit.gloves,{mirror:true,sleeve:false,arm:false}),createGlove(r.kit.gloves,{sleeve:false,arm:false})];model.root.add(...gloves);
  model.setLevel(6);const arm=attachArmModule(model,hero==='lylu'?{id:'lylu',masculine:true}:{id:'ghju'});
  await Promise.all([su.gear.ready,su.suit.ready,su.outfits.ready,su.ultimate.ready,su.helmet.faceReady,arm.ready].map(p=>Promise.resolve(p).catch(()=>null)));su.helmet.settle?.();

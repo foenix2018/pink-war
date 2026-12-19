@@ -50,7 +50,13 @@ for(const profile of CHARACTERS){
       model.setLevel(6);assert.equal(await ultimate.ready,true);assert.equal(loads,before+1);
       const blue=profile.id==='lylu';
       // Few draw calls: one skinned batch per shared material, bound to the hero's own skeleton.
-      assert.ok(ultimate.batches.length>=5&&ultimate.batches.length<=7,'lots : '+ultimate.batches.length);
+      assert.ok(ultimate.batches.length>=5&&ultimate.batches.length<=8,'lots : '+ultimate.batches.length);
+      // LED : les liserés sont des rangées de cellules (paires / impaires, deux matières jumelles), pas des rubans pleins.
+      assert.ok(ultimate.ledCells>40,'cellules LED : '+ultimate.ledCells);
+      const ledBatches=ultimate.batches.filter(b=>b.material===ultimate.materials.uc_glow||b.material===ultimate.materials.uc_glow2);
+      assert.equal(ledBatches.length,2,'deux lots LED (cellules paires et impaires)');
+      for(const b of ledBatches){assert.equal(b.castShadow,false);assert.equal(typeof b.onBeforeRender,'function');b.onBeforeRender();}
+      const c1=ultimate.materials.uc_glow.color,c2=ultimate.materials.uc_glow2.color;assert.ok(blue?c1.b>c1.r&&c2.b>c2.r:c1.r>c1.b&&c2.r>c2.b,'la teinte reste celle du héros pendant le clignotement');
       for(const b of ultimate.batches){assert.ok(b.isSkinnedMesh);assert.equal(b.skeleton,model.nativeSkeleton);assert.equal(b.userData.ultimateCarbon,true);}
       const glow=ultimate.materials.uc_glow.color;assert.ok(blue?glow.b>glow.r:glow.r>glow.b,'liserés '+(blue?'bleus':'roses'));
       assert.ok(ultimate.materials.uc_carbon.normalMap,'carbone texturé');

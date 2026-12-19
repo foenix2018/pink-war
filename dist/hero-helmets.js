@@ -13,10 +13,11 @@ export const ULTIMATE_HELMET_STAGE=6;
 export const HELMET_ACCENTS=Object.freeze({ghju:0xff2a95,lylu:0x3aa6ff});
 // GHJU's trims on outfits 4 and 5 are pink (hero-lights.js); outfit 6 keeps the helmet's own vivid pink.
 const PALE_TRIMS=Object.freeze({'Rose emissif':1,'Rose blanc':1,'Rose secondaire':.42});
-// Tenue 6 : visière teintée translucide (liserés de couleur conservés). Demande du 19 décembre 2026 : AUCUN visage à
-// l'intérieur du casque. Le visage du héros (tools/blender/hero_faces.py) reste préparé mais désactivé par ULTIMATE_FACE :
-// le casque n'en charge ni n'en affiche, et la doublure fermée derrière la visière reste en place (intérieur sombre).
-export const ULTIMATE_FACE=false;
+// Tenue 6 : visière teintée translucide (liserés de couleur conservés), et derrière elle le vrai visage du héros, repris
+// des modèles du jeu (tenues civiles de la planque) par tools/blender/hero_faces.py, avec un demi-masque qui couvre le
+// nez et la bouche ; seul le regard reste devinable. Demande du 19 décembre 2026 : ce visage reste visible quand on JOUE
+// (jeu, planque) mais n'apparaît pas dans l'atelier de fabrication : `helmet.setFace(false)` (hideout-nano-chambers.js,
+// workshop-terminal-hero-live.js) ne le charge ni ne l'affiche et garde la doublure fermée derrière la visière.
 export const ULTIMATE_VISOR=Object.freeze({color:0x030405,opacity:.74,roughness:.04,metalness:.3});
 export const HERO_FACES=Object.freeze({
   ghju:Object.freeze({file:'face_ghju.pwm',maps:Object.freeze({face_skin:'face_ghju_skin.jpg',face_eyes:'face_ghju_eyes.jpg',face_brows:'face_ghju_brows.png',face_lashes:'face_ghju_lashes.png'})}),
@@ -148,10 +149,10 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
   let asset=null,mixer=null,actions={},disposed=false,stage=0,ultimateApplied=null,clock=0;
   const accent=new T.Color(HELMET_ACCENTS[id]);
   const ponytail=id==='ghju'?createPonytail(accent):null;if(ponytail){ponytail.visible=false;fit.add(ponytail);}
-  const base=new Map(),linings=[];let carbon=null,carbonPending=null,face=null,facePending=null;
+  const base=new Map(),linings=[];let carbon=null,carbonPending=null,face=null,facePending=null,faceAllowed=true;
   // The face is downloaded with the stage 6 finish only, then shown while the outfit 6 helmet is worn.
   function wantFace(){
-    if(!ULTIMATE_FACE)return facePending;
+    if(!faceAllowed)return facePending;
     if(facePending||!loadFace)return facePending;
     facePending=loadFace(id,{loadHeroTexture}).then(data=>{
       if(disposed){for(const p of data.pwm.primitives)p.geometry.dispose();return false;}
@@ -164,7 +165,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
     if(!asset||ultimateApplied===ultimate)return;ultimateApplied=ultimate;
     // The carbon maps may finish downloading before the helmet mesh.
     if(ultimate&&carbon)for(const g of asset.geometries)if(!g.attributes.uv)helmetUV(g);
-    for(const l of linings){for(const [name,attr] of Object.entries(l.full.attributes))if(l.open.attributes[name]!==attr)l.open.setAttribute(name,attr);l.mesh.geometry=ultimate&&ULTIMATE_FACE?l.open:l.full;}
+    for(const l of linings){for(const [name,attr] of Object.entries(l.full.attributes))if(l.open.attributes[name]!==attr)l.open.setAttribute(name,attr);l.mesh.geometry=ultimate&&faceAllowed?l.open:l.full;}
     for(const m of asset.materials){
       if(!base.has(m))base.set(m,{color:m.color.clone(),metalness:m.metalness,roughness:m.roughness,emissive:m.emissive.clone(),emissiveIntensity:m.emissiveIntensity,map:m.map,normalMap:m.normalMap,roughnessMap:m.roughnessMap,transparent:m.transparent,opacity:m.opacity,depthWrite:m.depthWrite});
       const b=base.get(m);
@@ -194,12 +195,17 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
       anchor.visible=!!asset&&helmetForStage(next);
       applyFinish(next>=ULTIMATE_HELMET_STAGE);if(next>=ULTIMATE_HELMET_STAGE)wantCarbon();
       if(ponytail)ponytail.visible=anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
-      if(next>=ULTIMATE_HELMET_STAGE&&anchor.visible)wantFace();if(face)face.visible=anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
+      if(next>=ULTIMATE_HELMET_STAGE&&anchor.visible)wantFace();if(face)face.visible=faceAllowed&&anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
       // Mise en place du casque : la visière de LYLU se referme quand la tenue est revêtue.
       if(anchor.visible&&actions.Visiere_Fermeture&&!helmetForStage(was)){actions.Visiere_Ouverture?.stop();actions.Visiere_Fermeture.reset().play();}
       if(replaced!==api.replacesShadowHelmet)outfits?.refreshHelmet?.();
     },
     visor(open){if(!actions.Visiere_Ouverture)return false;const a=open?actions.Visiere_Ouverture:actions.Visiere_Fermeture,b=open?actions.Visiere_Fermeture:actions.Visiere_Ouverture;b.stop();a.reset().play();return true;},
+    // Visage sous la visière : actif par défaut (jeu, planque), coupé dans l'atelier de fabrication.
+    setFace(on){faceAllowed=!!on;for(const l of linings)l.mesh.geometry=ultimateApplied===true&&faceAllowed?l.open:l.full;
+      if(face)face.visible=faceAllowed&&anchor.visible&&stage>=ULTIMATE_HELMET_STAGE;
+      if(faceAllowed&&anchor.visible&&stage>=ULTIMATE_HELMET_STAGE)wantFace();return faceAllowed;},
+    get faceAllowed(){return faceAllowed;},
     get ponytail(){return ponytail;},get ultimate(){return ultimateApplied===true;},get face(){return face;},get faceReady(){return facePending||Promise.resolve(false);},get carbonReady(){return carbonPending||Promise.resolve(false);},
     update(dt){const step=Math.max(0,Math.min(.1,dt||0));mixer?.update(step);clock+=step;if(ponytail?.visible)ponytail.userData.settle(step);},
     // Showcases without an animation clock (outfit page, nano chambers): put LYLU's visor in its worn, closed pose.
