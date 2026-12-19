@@ -5,7 +5,7 @@ import {M02_CAMPAIGN_KEY,M02_CHOICE,M02_PREVIEW_KEY,readM02CampaignCheckpoint,re
 import {M02_CHECKPOINT_KEY} from '../dist/m02-checkpoint-index.js';
 import {chapterURL,HIDEOUT_KEY,freshHideoutProfile,LOADOUT_REVISION} from '../dist/hideout-state.js';
 import {readCampaignCheckpoint} from '../dist/campaign-progress.js';
-import {chapterOneNext} from '../dist/m01bis-integration.js';
+import {creusetNextURL} from '../dist/m01-creuset-route.js';
 import {finishM02Campaign,prepareM02CampaignCombat,writeM02Changes} from '../dist/m02-campaign-state.js';
 import {createMarketEncounter} from '../dist/m02bis-market-play.js';
 import * as T from '../dist/vendor/three.webgpu.min.js';
@@ -20,7 +20,7 @@ const atDock=hero=>({version:1,hero,x:40,z:-88.8,y:0,yaw:0,stage:21,seenIntro:tr
 
 test('one campaign destination with query-preserving legacy redirects and no old renderer',()=>{
  assert.match(chapterURL(2,{characterId:'lylu',resume:true,renderer:'webgl',quality:'low'}),/^\.\/niveau2\.html\?character=lylu.*resume=1.*renderer=webgl/);
- assert.match(chapterOneNext({hero:'ghju',search:new URLSearchParams('renderer=webgl'),official:true}),/niveau2\.html/);
+ assert.match(creusetNextURL('ghju','renderer=webgl'),/niveau2\.html/);
  assert.ok(existsSync('dist/niveau2.html'));
  assert.equal(existsSync('dist/level2-test.js'),false);
  const {redirects}=JSON.parse(readFileSync('vercel.json'));

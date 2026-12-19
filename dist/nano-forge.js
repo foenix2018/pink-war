@@ -8,6 +8,7 @@ import {WEAPON_PARTS,SUIT_MODULES,weaponSupportsPart,normalizeWeaponParts} from 
 import {normaliseMaintenance,weaponMaintenance,isNeutralWeaponMaintenance,suitMaintenance,freshMaintenanceUse,applyMissionWear} from './nano-maintenance.js';
 import {GRAPPLE} from './grapple-logic.js';
 import {JETPACK_RULES} from './locomotion.js';
+import {bossNanoForEnemy,bossNanoReward,normalizeBossNanoReceipts} from './boss-nano-rewards.js';
 
 export const NANO_STORAGE_PREFIX='pink-wars-nanoforge-v1-';
 const SALVAGE_RECEIPTS_LIMIT=1024;
@@ -60,6 +61,7 @@ export function normaliseNanoProfile(value){
  if(value.eclipseCore===false)p.eclipseCore=false;
  p.balance=integer(value.balance);p.totalCollected=integer(value.totalCollected);p.revision=integer(value.revision);
  if(value.salvageReceipts)p.salvageReceipts=salvageReceipts(value.salvageReceipts);
+ if(value.bossNanoReceipts)p.bossNanoReceipts=normalizeBossNanoReceipts(value.bossNanoReceipts);
  p.discovered=NANO_BLUEPRINTS.filter(b=>value.discovered?.includes(b.id)).map(b=>b.id);
  p.crafted=NANO_BLUEPRINTS.filter(b=>Number.isInteger(b.weapon)&&value.crafted?.includes(b.weapon)&&p.discovered.includes(b.id)).map(b=>b.weapon);
  for(const r of NANO_RECIPES)for(const index of r.weapon?Array.from({length:11},(_,i)=>i):[null]){const key=upgradeKey(r,index),rank=integer(value.upgrades?.[key],r.max);if(rank&&p.discovered.includes(r.blueprint))p.upgrades[key]=rank;}
@@ -108,6 +110,7 @@ export function configureNanoForge(game,{storage=browserStorage(),allowCreator=t
  if(!campaign){profile.balance=1500;profile.discovered=NANO_BLUEPRINTS.map(b=>b.id);profile.suitStage=5;profile.equippedSuit=5;}
  const level=game.missionLevel||1;
  game.nano={hero,campaign,level,profile,creator:!!creatorStage,creatorStage,salvageStorage:creatorStage?storage:null,pendingSalvage:0,storage:campaign&&!creatorStage?storage:null,drops:[],plans:[],placed:false,saveOK:true,serial:0,revisionApplied:-1,weaponCache:null};
+ game.nano.lastSavedEconomy={balance:profile.balance,totalCollected:profile.totalCollected};
  // Mission wear applies to the actual equipment, outside Creator test runs.
  game.maintenanceUse=campaign&&!game.inHideout&&!creatorStage?freshMaintenanceUse():null;
  applyNanoLoadout(game);return game.nano;
@@ -133,7 +136,28 @@ function persist(game){
  const n=game.nano;if(!n)return false;n.profile.revision++;
  if(!n.campaign||n.creator)return true;
  if(!n.storage){n.saveOK=false;return false;}
- try{n.storage.setItem(NANO_STORAGE_PREFIX+n.hero,JSON.stringify(n.profile));n.saveOK=true;return true;}catch{n.saveOK=false;return false;}
+ try{
+  const key=NANO_STORAGE_PREFIX+n.hero;
+  const prior=n.profile.bossNanoReceipts??[];
+  // A second chapter or tab may have awarded a boss since this game loaded.
+  // Never roll back durable receipts on its next ordinary loot/crafting save.
+  const stored=n.storage.getItem(key);
+  if(stored?.includes('"bossNanoReceipts"')){
+   let remote=null;try{remote=JSON.parse(stored);}catch{}
+   const remoteBosses=remote?.version===1?normalizeBossNanoReceipts(remote.bossNanoReceipts):[];
+   if(remoteBosses.some(id=>!prior.includes(id))){
+    const baseline=n.lastSavedEconomy??{balance:0,totalCollected:0};
+    const balance=integer(remote.balance),totalCollected=integer(remote.totalCollected);
+    n.profile.balance=integer(balance+(n.profile.balance-baseline.balance));
+    n.profile.totalCollected=integer(totalCollected+(n.profile.totalCollected-baseline.totalCollected));
+    n.profile.bossNanoReceipts=[...new Set([...remoteBosses,...prior])];
+    n.lastSavedEconomy={balance,totalCollected};
+   }
+  }
+  n.storage.setItem(key,JSON.stringify(n.profile));
+  n.lastSavedEconomy={balance:n.profile.balance,totalCollected:n.profile.totalCollected};
+  n.saveOK=true;return true;
+ }catch{n.saveOK=false;return false;}
 }
 // Combat never spends nanites; the only paid action is a confirmed rebuild at NOX’s bench.
 export function setEclipseNanoCore(game,ready){
@@ -330,6 +354,12 @@ function settleNanoSalvage(game,drop,dt){
 }
 export function dropNanoSalvage(game,enemy){
  if(game.mode==='training')return;
+ const boss=game.nano?.campaign?bossNanoForEnemy(game.nano.level,enemy):null;
+ if(boss){
+  // The boss payout replaces ordinary salvage, so a replay cannot farm it
+  // through either the common pickup or N1's independent ground-loot adapter.
+  return awardBossNano(game,boss.id,{x:enemy.x,y:enemy.elevation??0,z:enemy.z});
+ }
  if(game.missionNanoDrop)return game.missionNanoDrop(enemy);
  const n=game.nano;if(!n)return;
  const value=nanoYield(enemy,{wave:game.wave,bonus:game.nanoStats?.salvage});
@@ -411,7 +441,17 @@ export function retryNanoSalvageSave(game){
  if(n.creator)persistCreatorSalvage(n);else persist(game);
  n.salvageDirty=!n.saveOK;
 }
-export function secureNanoSalvage(game,value,drop,receipt){
+export function awardBossNano(game,id,drop){
+ const n=game?.nano,boss=bossNanoReward(id);
+ if(!boss||!n?.campaign||n.creator||game.mode!=='campaign'||n.level!==boss.level)return null;
+ const claimed=n.profile.bossNanoReceipts??[];
+ if(claimed.includes(id)||readNanoProfile(n.hero,n.storage).bossNanoReceipts?.includes(id))return null;
+ n.profile.bossNanoReceipts=[...claimed,id];
+ // The boss receipt and balance are persisted together in the native forge.
+ // Separate from the bounded per-run salvage list: combat cannot evict this receipt.
+ return secureNanoSalvage(game,boss.value,drop,undefined,boss);
+}
+export function secureNanoSalvage(game,value,drop,receipt,bossReward){
  const n=game.nano;if(!n||!Number.isSafeInteger(value)||value<=0)return null;
  if(validSalvageReceipt(receipt)){
   const prior=n.profile.salvageReceipts??[];
@@ -423,7 +463,7 @@ export function secureNanoSalvage(game,value,drop,receipt){
  persist(game);
  if(n.creator){n.pendingSalvage+=value;persistCreatorSalvage(n);}
  n.salvageDirty=!n.saveOK;
- const event={type:'nano-secured',value,balance:n.profile.balance,saved:n.saveOK,x:drop.x,y:drop.y+.5,z:drop.z};
+ const event={type:'nano-secured',value,balance:n.profile.balance,saved:n.saveOK,x:drop.x,y:drop.y+.5,z:drop.z,...(bossReward?{bossReward}:null)};
  game.event(event.type,event);
  return event;
 }

@@ -42,7 +42,7 @@ test('migration copies only the most recent matching hero and keeps protected sp
  assert.equal(migrateM01ToRebuilt(newer,old,'lylu'),null);
  const converted=migrateM01ToRebuilt(null,old,'ghju');
  assert.equal(converted.carried.health,69);assert.notEqual(converted.carried.owned,old.owned);
- assert.equal(chapterOneNext({hero:'lylu',official:true,search:new URLSearchParams('quality=high&renderer=webgl')}),'./niveau2.html?character=lylu&source=campaign&autostart=1&renderer=webgl&quality=high');
+ assert.equal(chapterOneNext({hero:'lylu',official:true,search:new URLSearchParams('quality=high&renderer=webgl')}),'./creuset-des-cendres.html?character=lylu&source=campaign&autostart=1&renderer=webgl&quality=high');
  const config=JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url)));
  const rules=config.redirects.filter(x=>x.source==='/vesper-level1-v7.html');
  assert.deepEqual(rules.map(r=>r.destination),['/niveau3.html','/niveau2.html','/niveau1bis.html?official=1']);

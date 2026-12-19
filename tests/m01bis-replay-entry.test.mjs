@@ -29,6 +29,6 @@ for(const hero of ['ghju','lylu']){
   assert.equal(planM01Entry({rebuilt:end}).completedRun,true);
   assert.ok(readHideoutProfile(hero,storage).completed.includes(1));
   assert.equal(nextHideoutChapter(readHideoutProfile(hero,storage)),2);
-  assert.match(chapterOneNext({official:true,hero,search:new URLSearchParams('quality=low')}),new RegExp('niveau2.html\\?character='+hero));
+  assert.match(chapterOneNext({official:true,hero,search:new URLSearchParams('quality=low')}),new RegExp('creuset-des-cendres.html\\?character='+hero));
  });
 }

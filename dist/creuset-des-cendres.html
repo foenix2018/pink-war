@@ -1,0 +1,32 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pink Wars · Le Creuset des Cendres</title><link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="mobile-fit.js?v=mobile-fit-3"></script><script defer src="./pw-identity.js?v=3.92.0"></script>
+<link rel="stylesheet" href="hud.css?v=3.47"><link rel="stylesheet" href="fracture.css?v=3.76.0">
+<link rel="stylesheet" href="mobile-controls-v7.css?v=3.76.0"><link rel="stylesheet" href="m21-play-controls.css?v=1">
+<link rel="stylesheet" href="doto.css?v=notes-20261205"><link rel="stylesheet" href="m01-creuset.css?v=2">
+</head><body class="pw-shaded">
+<canvas id="game"></canvas>
+<div id="creuset-meta" hidden aria-live="polite">
+ <b id="sector"></b><span id="objective"></span><progress id="cycle" max="1" value="0" aria-label="Cycle de la machine"></progress>
+</div>
+<div id="creuset-boss" hidden><b id="creuset-boss-name">CERBÈRE-Ω</b><progress id="creuset-boss-hp" max="2000" value="2000" aria-label="Intégrité de Cerbère-Ω"></progress></div>
+<p id="comms" hidden role="status"></p><span id="creuset-crosshair" hidden aria-hidden="true">+</span>
+<section id="shade" class="creuset-overlay" aria-label="Introduction au Creuset"><div class="creuset-panel">
+ <p class="creuset-kicker">PINK WARS · NIVEAU 01 / SUITE</p><h1>Le Creuset<br>des Cendres</h1>
+ <p>Sous le niveau 1, les lignes d’assemblage d’ORDRE sont encore sous tension. Rallie le palier de descente avant de pénétrer dans le Creuset.</p>
+ <p id="status" role="status">Préparation du secteur…</p>
+ <button type="button" class="creuset-button" id="start" disabled>Descendre dans le Creuset</button>
+ <a href="./index.html" class="creuset-button subtle">Accueil</a>
+</div></section>
+<dialog id="failure" aria-labelledby="failure-title" class="creuset-panel">
+ <p class="creuset-kicker">CREUSET DES CENDRES</p><h2 id="failure-title">Liaison perdue</h2>
+ <button type="button" class="creuset-button" id="retry">Reprendre au dernier point de contrôle</button>
+</dialog>
+<dialog id="finish" aria-labelledby="finish-title" class="creuset-panel">
+ <p class="creuset-kicker">NIVEAU 01 · TERMINÉ</p><h2 id="finish-title">Le Creuset est derrière nous</h2>
+ <p>Le monte-charge dessert les Archives. Le dispensaire des Épars est plus loin dans le couloir.</p>
+ <a class="creuset-button" id="next" href="./niveau2.html">Continuer vers le niveau 2</a>
+</dialog>
+<script type="module">import('./m01-creuset-play.js?v=cuves-fonderie-1').catch(e=>{document.getElementById('status').textContent='Le secteur n’a pas pu être préparé. Réessaie en mode compatible.';console.error(e)})</script>
+</body></html>

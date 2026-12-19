@@ -22,8 +22,8 @@ export const HALL_DEFENSES=Object.freeze([
  {id:'camera',name:'VIGIE-12',x:323.4,y,z:z+2.67,yaw:-Math.PI/2,halfX:.45,halfZ:.48,height:1.46},
 ].map(Object.freeze));
 export const HALL_ACTORS=Object.freeze([
- {id:'sentinelle',form:'se04',x:335.3,z:z+.94,delay:1.5,hp:470,aimHeight:3.1,radius:1.35,speed:1.05},
- {id:'sentinelle-se03',form:'sentinel',x:338.4,z:z+5.4,delay:2.4,hp:470,aimHeight:3.0,radius:1.35,speed:1.0},
+ {id:'sentinelle',bossRewardId:'sentinelle-se04-n19',form:'se04',x:335.3,z:z+.94,delay:1.5,hp:470,aimHeight:3.1,radius:1.35,speed:1.05},
+ {id:'sentinelle-se03',bossRewardId:'sentinelle-se03-n19',form:'sentinel',x:338.4,z:z+5.4,delay:2.4,hp:470,aimHeight:3.0,radius:1.35,speed:1.0},
  {id:'escorte',form:'synth',x:337.8,z:z-5.06,delay:3.35,hp:118,aimHeight:1.18,radius:.73,speed:1.62},
 ]);
 const HALL_WAVE_ONSET=Math.max(...HALL_ACTORS.map(a=>a.delay));
@@ -64,7 +64,7 @@ export function createSentinelHall(){
    clock+=dt;
    for(const a of HALL_ACTORS)if(clock>=HALL_WAVE_ONSET&&!actors.has(a.id)){
     const id=game.nextId++;
-    const e={id,x:a.x,z:a.z,form:a.form,hp:a.hp,maxHp:a.hp,elevation:y,homeHeight:y,homeX:a.x,homeZ:a.z,
+    const e={id,x:a.x,z:a.z,form:a.form,bossRewardId:a.bossRewardId,hp:a.hp,maxHp:a.hp,elevation:y,homeHeight:y,homeX:a.x,homeZ:a.z,
      grounded:true,verticalSpeed:0,elite:a.form==='se04',ranged:true,aimHeight:a.aimHeight,radius:a.radius,
      hitRadius:a.radius+.18,speed:a.speed,phase:a.delay,tier:3,limpUntil:0,stunnedUntil:0,
      awareness:'engaged',attackTimer:2.1,alertedUntil:game.time+6,lastSeenAt:game.time,lastKnownX:game.player.x,

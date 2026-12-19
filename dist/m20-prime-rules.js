@@ -1,3 +1,4 @@
+import {awardBossNano} from './nano-forge.js';
 import {primeInside,PRIME_BOUNDS} from './m20-prime-arena.js?v=m20-prime-arena-v2';
 import {rampCollision,slabCollision,railCollision} from './world-collision.js';
 // Final chapter only. The physical avatar is distinct from the fixed narrative core.
@@ -108,8 +109,9 @@ export function createPrimeEncounter({game,onCheckpoint=()=>{},onNotice=()=>{},o
   game.event?.('hit',{id,zone:'weakpoint',damage,playerSource:true});
   if(hp[id]===0){
    game.event?.('charge-blast',{...at,radius:id==='prime-core'?2.7:1.0,kind:'prime'});
-   onCheckpoint();
    const now=phase();
+   if(now===4&&previous===3)awardBossNano(game,'convergence-prime',PRIME_CORE);
+   onCheckpoint();
    if(now!==previous){
     attack=null;nextAttack=game.time+3;
     onNotice(PRIME_PHASE_LABELS[now]);onCue(now===4?'defeated':'phase');

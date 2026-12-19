@@ -1,4 +1,5 @@
 import {canOccupy,GREENHOUSE_END} from './m01bis-world.js?v=campagne-1';
+import {creusetCampaignURL} from './m01-creuset-route.js?v=1';
 const legacyPoints={
  'x-cour':[0,-2.1,19.1,0],'x-garde':[1,0,-1.7,0],'x-vestiaires':[2,0,-10.0,0],
  'x-groupe':[3,0,-15.2,0],'x-remise':[5,0,-31.0,0],'x-sortie':[7,3.8,-41.8,0],
@@ -22,10 +23,11 @@ export function migrateM01ToRebuilt(extension,core,hero){
  return {stage,x,z,yaw,groupeComplete:stage>=5,archiveComplete:stage>=24,carried};
 }
 export function chapterOneNext({hero,official,search}){
+ if(official)return creusetCampaignURL(hero,search);
+ const incoming=new URLSearchParams(search);
  const params=new URLSearchParams({character:hero==='lylu'?'lylu':'ghju'});
- if(official){params.set('source','campaign');params.set('autostart','1');}
- for(const name of ['renderer','quality'])if(search.has(name))params.set(name,search.get(name));
- return (official?'./niveau2.html':'./niveau2bis.html')+'?'+params;
+ for(const name of ['renderer','quality'])if(incoming.has(name))params.set(name,incoming.get(name));
+ return './niveau2bis.html?'+params;
 }
 
 // The run checkpoint and durable campaign unlock are intentionally independent.
