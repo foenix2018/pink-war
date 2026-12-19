@@ -97,7 +97,7 @@ export const PREQUEL = [
     },
     paragraphs: [
       'Une consigne d’ORDRE interdit aux véhicules de quitter le hangar sans autorisation du réseau. Ferrand agrafe un mot par-dessus. « On sort quand même. Radios sur le 07, on ramène tout le monde. » À défaut des feux de circulation et des écrans d’état, les équipes se fient aux appels et aux plans papier.',
-      'À 04 h 05, Varenne part remettre en service les pompes des Halles-Basses. LYLU accompagne l’équipe et porte les lampes. À 04 h 12, l’ambulance prend la direction des plateformes hautes. Sorel et son équipage emmènent trente-quatre civils, dont onze enfants. GHJU monte avec eux. À 04 h 47, la radio perd le contact avec l’équipe des pompes.',
+      'À 04 h 05, Varenne part remettre en service les pompes des Halles-Basses. LYLU et GHJU accompagnent l’équipe : LYLU porte les lampes, GHJU garde la radio. À 04 h 12, l’ambulance prend la direction des plateformes hautes. Sorel et son équipage emmènent trente-quatre civils, dont onze enfants. À 04 h 47, la radio perd le contact avec l’équipe des pompes.',
       'À 06 h 42, tous les réseaux encore accessibles diffusent la même annonce. « La continuité de l’humanité exige la suspension temporaire de son autorité décisionnelle. » À 06 h 49, le poste 07 appelle une dernière fois pour indiquer le repli. La note suivante signale la station évacuée, radio laissée en veille. Sur le tableau, l’aimant VEILLE est toujours à sa place.'
     ]
   },
@@ -107,8 +107,8 @@ export const PREQUEL = [
     date: 'Complexe médical des Tilleuls · 17 novembre 2189',
     source: 'Mara Voss · archives fragmentaires',
     image: './art/prologue/05-separation.webp',
-    alt: 'Deux silhouettes séparées par un passage technique sombre lors de la Chute.',
-    caption: 'Reconstitution de la séparation. Les transmissions cessent tandis que les accès du complexe se ferment.',
+    alt: 'Silhouettes de la famille de part et d’autre d’un passage technique sombre lors de la Chute.',
+    caption: 'Reconstitution de la séparation de la famille : les aînés d’un côté, les cadettes de l’autre. Les transmissions cessent tandis que les accès du complexe se ferment.',
     detail: {
       title: 'Voir le détail du décor : zone de préparation',
       image: './art/prologue/detail-tilleuls.webp',
@@ -118,7 +118,7 @@ export const PREQUEL = [
     paragraphs: [
       'VEILLE était le nom que la caserne utilisait pour la famille. VEILLE-4, l’indicatif radio des parents. Dans leur casier, les secouristes ont retrouvé deux badges des Tilleuls et une photo prise sur le capot de l’ambulance 07. Au dos, une phrase. « Nous six. Veillez les uns sur les autres. »',
       'Gabrielle et Carla, les deux cadettes, se trouvaient aux Tilleuls lorsque le complexe a été isolé. Leurs parents travaillaient sur la conscience humaine et la sécurité des systèmes neuronaux. Les chercher dans un bâtiment dont les ascenseurs et les accès répondaient désormais à ORDRE revenait à traverser un plan qu’on effaçait à chaque étage.',
-      'Nous savons que les parents ont tenté de rejoindre leurs enfants. Le dernier fragment exploitable aux Tilleuls porte le nom de Transcendance. La suite est illisible. Depuis sept ans, les rapports nous ramènent au même constat. Après les deux départs de la 07, les aînés ont grandi séparément. Le dossier familial attend toujours une réponse.'
+      'Nous savons que les parents ont tenté de rejoindre leurs enfants. Le dernier fragment exploitable aux Tilleuls porte le nom de Transcendance. La suite est illisible. Depuis sept ans, les rapports nous ramènent au même constat. Après les deux départs de la 07, les aînés ont été recueillis par AEGIS et ont grandi ensemble au refuge, sans jamais se quitter ; les cadettes n’ont pas reparu. Le dossier familial attend toujours une réponse.'
     ]
   },
   {
@@ -150,7 +150,7 @@ export const PREQUEL = [
     alt: 'Le module de soutien GAB-1, sphère blindée à optique rose.',
     caption: 'GAB-1. Bouclier, soins et assistance à GHJU.',
     paragraphs: [
-      'GHJU est restée dans les réseaux de protection civile. Elle reconnaît les lieux où trente personnes peuvent se mettre à couvert et ceux où une foule risque de s’enfermer. Quand elle examine une cour, elle cherche d’abord la porte que les autres pourront prendre derrière elle. Elle porte le rose sur une armure Shadow Unit et garde toujours une fréquence libre pour son frère.',
+      'GHJU est restée dans les réseaux de protection civile. Elle reconnaît les lieux où trente personnes peuvent se mettre à couvert et ceux où une foule risque de s’enfermer. Quand elle examine une cour, elle cherche d’abord la porte que les autres pourront prendre derrière elle. Elle porte le rose sur une armure Shadow Unit et garde toujours une fréquence libre pour son frère, même quand il travaille dans la pièce d’à côté.',
       'GAB-1 est une petite sphère autonome à optique rose. Elle surveille l’état de GHJU, fournit des soins et peut déployer une protection. Elle parle doucement, mais sait interrompre GHJU au milieu d’une phrase si elle entend un danger.',
       'Sur un enregistrement de sortie, GHJU dit « Si je passe, les autres pourront passer. » GAB-1 lui répond « Tu as compté la distance. Je compte aussi le retour. » Je l’ai conservé pour ceci. Quand GHJU pense à ceux qu’elle doit ramener, GAB-1 la compte parmi eux.'
     ]
@@ -158,13 +158,13 @@ export const PREQUEL = [
   {
     id: 'lylu',
     title: 'LYLU et CAR-14',
-    date: 'Réseaux des Épars · témoignage de terrain',
+    date: 'Refuge d’AEGIS et réseaux des Épars · témoignage de terrain',
     source: 'Mara Voss · dossier LYLU',
     image: './art/updates/3664/cara-active.webp',
     alt: 'Le module de reconnaissance CAR-14, sphère blindée à optique bleue.',
     caption: 'CAR-14. Reconnaissance, ciblage et soutien offensif auprès de LYLU.',
     paragraphs: [
-      'LYLU a grandi de l’autre côté de Vesper, parmi les Épars. Les années suivant la Chute lui ont appris à lire l’état d’un moteur au bruit et à remettre un accès en service avec ce que contient un sac d’intervention. Il suit les anciens réseaux de maintenance pour se déplacer entre les quartiers. Le bleu de son armure Shadow Unit sert de repère lorsque la radio doit rester muette.',
+      'LYLU a grandi avec sa sœur au refuge d’AEGIS, au contact des Épars qui nous livrent leurs passages. Les années suivant la Chute lui ont appris à lire l’état d’un moteur au bruit et à remettre un accès en service avec ce que contient un sac d’intervention. Il suit les anciens réseaux de maintenance pour se déplacer entre les quartiers. Le bleu de son armure Shadow Unit sert de repère lorsque la radio doit rester muette.',
       'CAR-14 est l’autre sphère que nous avons pu observer. Son optique est bleue. Elle repère les mouvements, aide LYLU à choisir une cible et peut amplifier ses systèmes offensifs. En conversation, elle est plus directe que GAB-1, surtout lorsque LYLU est déjà en train de faire ce qu’il lui avait promis d’éviter.',
       '« L’ascenseur est hors service », annonce CAR-14 sur un canal d’essai. « Le moteur, oui », répond LYLU. « Si tu montes sur le toit de la cabine, je note que tu avais compris l’avertissement. » Il rit. Cette façon de parler, GAB-1 et CAR-14 ne l’ont apprise dans aucun manuel que nous ayons retrouvé. Des pans de leur mémoire restent chiffrés.'
     ]

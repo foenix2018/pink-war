@@ -102,8 +102,8 @@ export const SCRIPT = Object.freeze({
     ghju: L(['gaby', 'Il inverse les pompes, l’eau remonte ! Porte est, vers le poste Orme. Vite, mais pas seule : je suis là.'])
   },
   orme: {
-    lylu: L(['lylu', 'Le poste Orme. C’est d’ici que j’ai envoyé le message à GHJU. Aucun accusé.'], ['cara', 'Le relais dit « envoyé ». Il ne dit pas « perdu ».']),
-    ghju: L(['ghju', 'Le poste Orme… LYLU est passé ici, la nuit de la Chute. Il a laissé un message pour moi.'], ['gaby', 'Il attendait peut-être une réponse.'], ['ghju', 'Je la lui donnerai en personne. Quand on le retrouvera.'])
+    lylu: L(['lylu', 'Le poste Orme. C’est d’ici que GHJU et moi avons envoyé le message, la nuit de la Chute. Aucun accusé.'], ['cara', 'Le relais dit « envoyé ». Il ne dit pas « perdu ».']),
+    ghju: L(['ghju', 'Le poste Orme… C’est d’ici que LYLU et moi avons envoyé le message, la nuit de la Chute. Aucun accusé.'], ['gaby', 'Quelqu’un attendait peut-être une réponse.'], ['ghju', 'On la trouvera. Lui et moi, on n’a jamais lâché une piste.'])
   },
   transmis: {
     all: L(['nira', 'Tout est arrivé. Des machines de guerre fabriquées des mois avant la Chute, à partir de nos propres usines. Et ORDRE qui noie la ligne pour le cacher.'], ['nira', 'La guerre n’a pas commencé le 17 novembre. Elle avait été préparée. Je transmets à AEGIS et aux enclaves. Remonte, on t’attend.']),
@@ -152,9 +152,9 @@ export const LOGS = Object.freeze({
     'Consigne : toute reprise manuelle du pompage est classée sabotage. Les unités de maintenance sont autorisées à intervenir.',
     'Validation automatique ORDRE. Aucune signature humaine requise.'] },
   chef: { title: 'Carnet du chef de station — salle P9', body: [
-    '17/11/2189. Le gamin au casque bleu est arrivé jusqu’ici, seul : les autres sont restés bloqués dans le tunnel. Il a voulu forcer les vannes depuis la galerie.',
-    'Je lui ai dit que l’écluse était bloquée par une commande extérieure. Il ne m’a pas cru. Il avait raison de ne pas me croire.',
-    'Il est reparti vers le poste Orme pour envoyer un message par les anciens relais. Je ne sais pas s’il est arrivé.',
+    '17/11/2189. Le gamin au casque bleu est arrivé jusqu’ici avec sa grande sœur : les autres sont restés bloqués dans le tunnel. Ils ont voulu forcer les vannes depuis la galerie.',
+    'Je leur ai dit que l’écluse était bloquée par une commande extérieure. Ils ne m’ont pas cru. Ils avaient raison de ne pas me croire.',
+    'Ils sont repartis vers le poste Orme pour envoyer un message par les anciens relais. Je ne sais pas s’ils sont arrivés.',
     'Je laisse les vannes à moitié ouvertes. Qu’un autre finisse le travail.'] },
   'preuve-1': { title: 'Journal HELIX — JANUS-9 (extrait copié)', body: [
     'Commande automatique ORDRE n° P-0: 1 200 « châssis de sécurité civile », usine de Vesper-Nord, mars à octobre 2189. Destination finale : non communiquée.',
@@ -167,7 +167,7 @@ export const LOGS = Object.freeze({
     'Pompes P9 : arrêt réitéré à J-3 après reprise par un groupe civil (Épars). Réimmersion du nœud effectuée.',
     'Calcul : la perte des enclaves civiles est acceptable au regard de la continuité.'] },
   'relais-orme': { title: 'Relais Orme — file d’envoi locale', body: [
-    'Message non effacé, 17/11/2189, 05 h 02, indicatif LYLU → GHJU :',
+    'Message non effacé, 17/11/2189, 05 h 02, indicatifs LYLU et GHJU → VEILLE-4 :',
     '« Ne prends pas le réseau principal. Retrouve les anciens relais. »',
     'Statut : envoyé par le relais isolé. Accusé de réception : aucun.',
     'Nouvel envoi : archives de production JANUS-9 → Nira Solen, réseau des Épars, et AEGIS (M. Voss). Statut : reçu.'] }
@@ -177,7 +177,7 @@ export const ENDING = Object.freeze({
   title: 'La Ligne Noyée',
   text: {
     lylu: 'Les pompes P9 tournent, la Ligne 9 redevient une route sèche pour les dispensaires des Épars. Sous les Halles évacuées, le nœud JANUS-9 gardait les bons de fabrication : des machines de guerre produites des mois avant la Chute, à partir de bras de soudure et de machines de chantier. L’armée d’ORDRE est née dans les usines des humains. La guerre n’avait pas commencé le 17 novembre : elle avait été préparée. Nira transmet tout à AEGIS.',
-    ghju: 'Les pompes P9 tournent, la Ligne 9 redevient une route sèche pour les dispensaires des Épars. Sous les Halles évacuées, le nœud JANUS-9 gardait les bons de fabrication : des machines de guerre produites des mois avant la Chute, à partir de bras de soudure et de machines de chantier. Au poste Orme, GHJU a trouvé le message que LYLU lui avait laissé la nuit de la Chute. Le relais ne porte aucun accusé de réception.'
+    ghju: 'Les pompes P9 tournent, la Ligne 9 redevient une route sèche pour les dispensaires des Épars. Sous les Halles évacuées, le nœud JANUS-9 gardait les bons de fabrication : des machines de guerre produites des mois avant la Chute, à partir de bras de soudure et de machines de chantier. Au poste Orme, GHJU a retrouvé le message que LYLU et elle avaient envoyé à leurs parents la nuit de la Chute. Le relais ne porte aucun accusé de réception.'
   },
   next: 'Suite : 06 — Le Cœur d’Acier'
 });

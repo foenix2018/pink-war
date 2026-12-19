@@ -51,7 +51,7 @@ function refresh(){
   syncMenuArtwork(character,mode);
   $('character-choice-status').textContent=character==='nox'?'NOX-1 · ARÈNE, STAND DE TIR ET LABORATOIRE':character==='lylu'?'LYLU · UNIVERS BLEU':'GHJU · UNIVERS ROSE';
   $('lobby-character-name').textContent=character==='nox'?'NOX-1':character==='lylu'?'LYLU':'GHJU';
-  $('character-description').textContent=character==='nox'?'NOX-1, remonté pièce par pièce à la planque, ne joue pour l’instant que l’arène et le stand de tir.':character==='lylu'?'LYLU cherche sa sœur GHJU dans les ruines de Vesper.':'GHJU cherche son frère LYLU dans les ruines de Vesper.';
+  $('character-description').textContent=character==='nox'?'NOX-1, remonté pièce par pièce à la planque, ne joue pour l’instant que l’arène et le stand de tir.':character==='lylu'?'LYLU et sa sœur GHJU, inséparables, traversent les ruines de Vesper.':'GHJU et son frère LYLU, inséparables, traversent les ruines de Vesper.';
   for(const b of document.querySelectorAll('[data-character]')){if(b.dataset.character==='nox')b.hidden=!noxOffered;document.querySelector('.character-cards')?.classList.toggle('has-nox',noxOffered);const yes=b.dataset.character===character;b.classList.toggle('selected',yes);b.setAttribute('aria-pressed',String(yes));}
   for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   {const lab=$('noxlab-open');if(lab)lab.hidden=!(noxOffered||mode==='noxlab');}

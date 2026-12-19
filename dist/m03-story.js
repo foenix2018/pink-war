@@ -2,8 +2,9 @@
 // Canon: BIBLE « Les Héritiers du Silence », Acte I, chapitre 3. AEGIS (Mara Voss) prepares the evacuation of the
 // Directoire's prisoners; the hero escorts Inès's ambulance through the night sector 03 to the freight station of
 // the Anneau logistique, after a prisoner who knows about HELIX (Dr Aurel Hadi). A machine attack brings down the
-// interchange; from afar the hero sees a Shadow Unit armour with the other colour (pink or blue) — for the first
-// time in seven years, a reason to hope the sibling is alive. Continuity:
+// interchange; the hero sees the partner's Shadow Unit armour (the other colour, pink or blue) holding the opposite
+// ramp. GHJU and LYLU live together at the AEGIS refuge and have never been separated: the bridge only cuts the
+// radio link between the two ramps until the freight station. Continuity:
 //  - chapter 2 « Les Profondeurs »: the decryption module, ORDRE's wanted notice for GAB-1 and CAR-14, convoy 02
 //    gone to the Anneau logistique with prisoners; convoy 03 stopped at the dock; agent S. Ravel of the Directoire
 //    stopped signing the loading slips. The player freed the prisoners (escort) or took HELIX's archives (proof).
@@ -114,8 +115,8 @@ export const SCRIPT = Object.freeze({
   },
   treuilOk: {
     all: L(['ines', 'Passage dégagé ! Attention, la bretelle nord s’effondre !']),
-    lylu: L(['cara', 'Là-bas, de l’autre côté de l’échangeur. Une armure Shadow Unit. Des marques roses.'], ['lylu', 'GHJU…'], ['cara', 'Le convoi se sépare. Le pont vient de tomber. Si c’est GHJU, on ne peut pas la rejoindre par ici.']),
-    ghju: L(['gaby', 'GHJU. Sur l’autre bretelle, parmi les combattants… une signature bleue. Shadow Unit.'], ['ghju', 'LYLU ?'], ['gaby', 'Le pont vient de tomber. Je n’ai pas pu l’identifier, mais cette armure bougeait. Garde ça.'])
+    lylu: L(['cara', 'Là-bas, de l’autre côté de l’échangeur. L’armure aux marques roses : GHJU tient la bretelle sud, comme prévu.'], ['lylu', 'Elle est en position. Et le pont ?'], ['cara', 'Le pont vient de tomber. Liaison coupée avec elle, mais son signal est stable. Rendez-vous à la gare.']),
+    ghju: L(['gaby', 'GHJU. Sur l’autre bretelle, parmi les combattants : la signature bleue. LYLU tient sa position.'], ['ghju', 'Il est en place. Et le pont ?'], ['gaby', 'Le pont vient de tomber. Liaison coupée avec lui, mais sa signature bouge normalement. On le retrouve à la gare.'])
   },
   gare: {
     all: L(['gare', 'TRAIN SANITAIRE 7 · DÉPART PROGRAMMÉ · DESTINATION : ANNEAU LOGISTIQUE, CENTRE DE STABILISATION'], ['ines', 'Centre de stabilisation… C’est ça, leur « abri ».'])
@@ -172,19 +173,15 @@ export const SCRIPT = Object.freeze({
   // End-of-chapter cinematic (end-cinematic.js): on the quay, the hero and her sphere watch the train leave.
   fin: {
     ghju: L(['gaby', 'Le train sanitaire s’en va. Inès a ses kits, AEGIS a sa route. Tu as fait ce qu’il fallait.'],
-      ['ghju', 'Sur l’échangeur… la signature bleue. Tu es sûre de ce que tu as vu ?'],
-      ['gaby', 'Une Shadow Unit, à quatre cents mètres. Je n’ai rien pu verrouiller, mais je garde l’image.'],
-      ['ghju', 'Sept ans, GAB. Aux Bas-Niveaux, ce n’était qu’un signal. Cette fois, quelqu’un portait l’armure.'],
-      ['gaby', 'Alors ne la lâche pas. On ira la comparer aux relevés de la station Est.'],
-      ['ghju', 'Tu crois que c’est lui ?'],
-      ['gaby', 'Je crois que tu as le droit d’espérer. Et j’aimerais tellement que tu aies raison.']),
+      ['ghju', 'Et LYLU ? Il tenait la bretelle bleue quand le pont a lâché.'],
+      ['gaby', 'Sa signature a repris à la gare. Il te rejoint sur le quai, sans une égratignure d’après CAR-14.'],
+      ['ghju', 'On rentre ensemble, alors. On n’a jamais fait autrement.'],
+      ['gaby', 'Je le sais. Station Est d’abord, avec Mara : c’est là que Hadi a été envoyé. Et cette nuit, tu dors.']),
     lylu: L(['cara', 'Train parti. Quarante personnes respirent grâce à toi. Pas mal, pour un imprudent.'],
-      ['lylu', 'Sur l’échangeur. L’armure aux marques roses. Tu l’as enregistrée ?'],
-      ['cara', 'Vue, mesurée, enregistrée. Une Shadow Unit, rose. Je n’ai pas pu la suivre.'],
-      ['lylu', 'Sept ans, CARA. Je la croyais sous les décombres du complexe.'],
-      ['cara', 'Moi, je ne crois rien : je calcule. Et le calcul dit qu’elle bouge exactement comme toi.'],
-      ['lylu', 'Station Est, alors.'],
-      ['cara', 'Station Est. Et cette fois, tu me laisses passer devant.'])
+      ['lylu', 'GHJU tenait l’autre bretelle quand le pont est tombé. Elle va bien ?'],
+      ['cara', 'Sa signature rose a repris à la gare. Elle te rejoint sur le quai. Elle râle déjà qu’on ait perdu la liaison.'],
+      ['lylu', 'C’est bon signe. On rentre ensemble.'],
+      ['cara', 'Station Est d’abord, avec Mara. Et cette fois, tu me laisses passer devant.'])
   },
   regulation: {
     lylu: L(['lylu', 'Hadi n’est pas resté à l’Anneau. Il est parti vers la station énergétique Est, avec les techniciens.'], ['voss', 'La station Est. Mon équipe y descend. Il y a là-bas une archive des anciens systèmes de secours que je cherche depuis des années.']),
@@ -223,8 +220,8 @@ export const LOGS = Object.freeze({
   balise: () => ({ title: 'LIAISON ORDRE INTERROMPUE', stamp: 'BALISE DE POURSUITE · LIAISON DU BARRAGE',
     lines: ['Les données du convoi sont sauvegardées hors réseau. Une piste mène désormais vers l’Anneau logistique.',
       'Journal de la balise : 63 véhicules suivis en sept jours. 61 classés « transfert du Directoire autorisé ». 2 classés « non autorisé » : l’ambulance d’Inès, et une équipe AEGIS il y a deux jours.',
-      'Note de la balise : « Équipe AEGIS — deux signatures Shadow Unit relevées dans le secteur cette semaine. Couleurs : rose, bleue. »'],
-    footer: 'Deux armures Shadow Unit dans le même secteur. La balise ne sait pas qu’elles se cherchent.', speech: 'Deux signatures Shadow Unit relevées dans le secteur. Couleurs : rose, bleue.' }),
+      'Note de la balise : « Équipe AEGIS — deux signatures Shadow Unit relevées dans le secteur cette nuit, postées sur deux bretelles. Couleurs : rose, bleue. »'],
+    footer: 'Deux armures Shadow Unit dans le même secteur. La balise ne sait pas qu’elles dorment sous le même toit.', speech: 'Deux signatures Shadow Unit relevées dans le secteur. Couleurs : rose, bleue.' }),
   regulation: () => ({ title: 'REGISTRE DE RÉGULATION — GARE DE FRET 03', stamp: 'CABINE DE RÉGULATION · LIGNE DE L’ANNEAU LOGISTIQUE',
     lines: ['Convoi 02 : arrivé à l’Anneau logistique, quai B. Prisonniers : 34, remis au centre de stabilisation du Directoire.',
       'Lot technique : 7 personnes, dont A. Hadi. Réacheminés le jour même vers la station énergétique Est (programme JANUS), « maintenance de la colonne ».',
@@ -257,7 +254,7 @@ export const logFor = (id, characterId = 'ghju') => LOGS[id]?.(characterId === '
 
 export const ENDING = Object.freeze({
   title: 'Le Convoi des Oubliés',
-  text: { lylu: 'Le train sanitaire roule vers l’Anneau logistique avec l’ambulance d’Inès. Le docteur Hadi a été envoyé à la station énergétique Est. Et sur l’échangeur effondré, il y avait une armure Shadow Unit aux marques roses. Cette fois, tu as vu quelqu’un, pas seulement une trace. L’identité de la personne n’est pas confirmée.',
-    ghju: 'Le train sanitaire roule vers l’Anneau logistique avec l’ambulance d’Inès. Les techniciens du convoi 02 ont été envoyés à la station énergétique Est, où Mara Voss t’attend. Et sur l’échangeur effondré, il y avait une signature bleue. Cette fois, tu as vu quelqu’un, pas seulement une trace. L’identité de la personne n’est pas confirmée.' },
+  text: { lylu: 'Le train sanitaire roule vers l’Anneau logistique avec l’ambulance d’Inès. Le docteur Hadi a été envoyé à la station énergétique Est. Sur l’autre bretelle, GHJU tenait sa position : la liaison coupée par la chute du pont est revenue à la gare, vous repartez ensemble.',
+    ghju: 'Le train sanitaire roule vers l’Anneau logistique avec l’ambulance d’Inès. Les techniciens du convoi 02 ont été envoyés à la station énergétique Est, où Mara Voss t’attend. Sur l’autre bretelle, LYLU tenait sa position : la liaison coupée par la chute du pont est revenue à la gare, vous repartez ensemble.' },
   next: 'Suite : 04 — Le Protocole Interdit'
 });

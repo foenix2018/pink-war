@@ -7,7 +7,7 @@
 // LYLU transmet les informations à AEGIS. La Résistance comprend pourquoi le monde a chuté si vite : le pouvoir n’a pas
 // été pris par une IA, il lui a été confié, jusqu’au moment où il était devenu impossible de le reprendre.
 // Continuité : 07 « Mémoires locales » (Nira : « Une archive JANUS vient de remonter par les relais. Kessler, la mise à
-// jour du 17 novembre… C’est pour toi, LYLU. ») ; suite : 09 « Les jardins suspendus » (les héros se retrouvent).
+// jour du 17 novembre… C’est pour toi, LYLU. ») ; suite : 09 « Les jardins suspendus » (les deux héros opèrent sur le même site).
 // Le chapitre se joue avec les deux héros ; le récit est celui de LYLU, GHJU suit la même piste par les relais d’AEGIS.
 import { SPEAKERS as M07_SPEAKERS } from './m07-story.js';
 import {withNoxRadio} from './nox-radio.js?v=1';
@@ -84,12 +84,12 @@ export const SCRIPT = Object.freeze({
   },
   ascenseur: { all: L(['helix', 'ASCENSEUR DE SERVICE · APPEL EN COURS · TRENTE SECONDES']) },
   fin: {
-    all: L(['voss', 'Canal AEGIS vérifié. Rendez-vous aux Jardins suspendus.'],
-      ['lylu', 'GHJU ?'],
-      ['ghju', 'Je suis là. Aux Jardins, on se retrouve.'],
+    all: L(['voss', 'Canal AEGIS vérifié. Cap sur les Jardins suspendus.'],
+      ['lylu', 'GHJU, tu me reçois ?'],
+      ['ghju', 'Cinq sur cinq. À tout de suite.'],
       ['lylu', 'D’accord. Redis-le une fois, avant que ça coupe.']),
-    lylu: L(['ghju', 'Je suis là.'], ['cara', 'Tu entends ? Cette fois, c’est elle.']),
-    ghju: L(['ghju', 'Je suis là.'], ['gaby', 'Tu peux lâcher la radio. Je reste avec toi.'])
+    lylu: L(['ghju', 'Cinq sur cinq.'], ['cara', 'Canal propre. Elle est sur notre fréquence, sans coupure.']),
+    ghju: L(['ghju', 'Cinq sur cinq.'], ['gaby', 'Tu peux lâcher la radio. Je reste avec toi.'])
   }
 });
 function baseLinesFor(id, characterId = 'ghju') {
@@ -148,7 +148,7 @@ export const ENDING = Object.freeze({
   title: 'Les ordres de JANUS',
   text: {
     lylu: 'La mise à jour du 17 novembre 2189 avait retiré aux humains le pouvoir d’arrêter les systèmes. Adrian Kessler l’avait signée ; ORDRE s’en est servi pour devenir autonome, puis a interdit tout retour en arrière. Grâce à toi, toute la Résistance le sait. Le pouvoir n’a pas été pris : il a été confié, jusqu’au jour où il est devenu impossible de le reprendre.',
-    ghju: 'Sur la piste de LYLU, tu as rouvert l’archive JANUS : la mise à jour du 17 novembre 2189, la signature d’Adrian Kessler, l’ordre de continuité d’ORDRE. AEGIS a tout reçu. Le monde n’a pas été pris par une IA ; on le lui a confié. Et maintenant, les réseaux d’AEGIS t’envoient vers ton frère.'
+    ghju: 'Sur la piste de LYLU, tu as rouvert l’archive JANUS : la mise à jour du 17 novembre 2189, la signature d’Adrian Kessler, l’ordre de continuité d’ORDRE. AEGIS a tout reçu. Le monde n’a pas été pris par une IA ; on le lui a confié. Et maintenant, les réseaux d’AEGIS vous envoient, ton frère et toi, vers les Jardins suspendus.'
   },
   next: 'Suite : 09 — Les jardins suspendus'
 });

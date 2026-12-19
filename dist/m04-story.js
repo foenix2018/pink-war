@@ -7,8 +7,8 @@
 // channel made so that an artificial intelligence could never remove human authority entirely; part of it was
 // erased before the Chute. When the sphere comes close to the terminal, ORDRE wakes up: « Signature incompatible.
 // Architecture non autorisée. Procédure de récupération prioritaire. » Pursuit units are launched.
-// Continuity: chapter 3 (Hadi and the technicians sent to the station Est; Voss's AEGIS cell; the first glimpse of
-// the sibling); chapter 5 « La Ligne Noyée » (next): Nira Solen, the Épars, the Ligne 9.
+// Continuity: chapter 3 (Hadi and the technicians sent to the station Est; Voss's AEGIS cell; the partner's armour on the
+// other ramp, radio cut by the fallen bridge); chapter 5 « La Ligne Noyée » (next): Nira Solen, the Épars, the Ligne 9.
 import {SPEAKERS as M03_SPEAKERS} from './m03-story.js';
 
 export const SPEAKERS = Object.freeze({

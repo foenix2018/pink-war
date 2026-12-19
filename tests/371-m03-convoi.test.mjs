@@ -130,7 +130,7 @@ test('the story: both heroes, Inès and Ravel from chapter 02, Mara Voss and AEG
   assert.match(logFor('relais').lines.join(' '),/Ravel/);assert.match(logFor('dossier','ghju').lines.join(' '),/stabilisation/);
   // The first version's texts are kept.
   for(const [i,id] of ['dossier','manifeste','relais'].entries())assert.ok(logFor(id,'ghju').lines[0].includes(M03_STEPS[i].message.split(' — ')[1].slice(0,40)),id);
-  assert.match(ENDING.next,/Protocole Interdit/);assert.match(ENDING.text.ghju,/signature bleue/);assert.match(ENDING.text.ghju,/L’identité de la personne n’est pas confirmée/);
+  assert.match(ENDING.next,/Protocole Interdit/);assert.match(ENDING.text.ghju,/LYLU tenait sa position/);assert.match(ENDING.text.ghju,/vous repartez ensemble/);
   const all=JSON.stringify(SCRIPT)+JSON.stringify(Object.keys(LOGS).flatMap(k=>[logFor(k,'ghju'),logFor(k,'lylu')]));assert.doesNotMatch(all,/est mort|est morte/);
 });
 

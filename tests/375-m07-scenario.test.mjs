@@ -41,7 +41,7 @@ test('the heroes stay apart (they meet in chapter 9), GHJU arrives first, each h
     assert.ok(!g.some(x=>['lylu','cara'].includes(x.who)),`${id} GHJU`);assert.ok(!l.some(x=>['ghju','gaby'].includes(x.who)),`${id} LYLU`);
     assert.ok([...g,...l].every(x=>x.speaker?.name),`${id} speakers`);
   }
-  assert.match(M07.linesFor('lisiere','lylu').map(l=>l.text).join(' '),/hier\. Des marques roses/,'LYLU arrives one day after GHJU');
+  assert.match(M07.linesFor('lisiere','lylu').map(l=>l.text).join(' '),/tout à l’heure\. Des marques roses/,'GHJU took the cascade path just ahead of LYLU');
   assert.match(bible,/GHJU s’y rend la première/);
 });
 

@@ -46,7 +46,7 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
  function fight(){
   breached=true;scene={phase:'combat',elapsed:0};world();place(REUNION_RETURN);
   deploy('meeting',[{form:'brute',x:GARDEN_REUNION.impact.x,z:GARDEN_REUNION.impact.z}],true);
-  game.checkpointPosition={...REUNION_RETURN,id:'meeting',label:'Verrière · les retrouvailles'};
+  game.checkpointPosition={...REUNION_RETURN,id:'meeting',label:'Verrière · la jonction'};
   h.reunion('combat');save();
  }
  function tickReunion(dt){

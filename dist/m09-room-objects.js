@@ -29,7 +29,7 @@ export function attachGardenRoomObjects(T,root,plan,solids){
   core.box([u,1.05,.03],[.19,.038,.049],teal);
  }
  core.box([0,.66,.173],[.71,.095,.026],yellow);
- for(const s of solids.filter(o=>o.kind==='bac intérieur'||o.kind==='bac de culture'))if(s.x<0)irrigation('Verrière des retrouvailles',s);
+ for(const s of solids.filter(o=>o.kind==='bac intérieur'||o.kind==='bac de culture'))if(s.x<0)irrigation('Verrière de la jonction',s);
  for(const [name,x,y,z,yaw] of [['Sas · boîtier de service',-109.12,10,115.9,Math.PI/2],['Palier suspendu · regard',-113.8,18,8.35,0],['Pont central · regard',-10.6,26,24.5,0]]){
   const p=kit.mk(name,[x,y,z],yaw);
   if(name.startsWith('Sas')){

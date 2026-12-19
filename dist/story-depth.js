@@ -1,4 +1,4 @@
-// Du fond pour les chapitres 9 à 16 : après les retrouvailles, les deux héros ne se parlaient presque plus (relevé de l'audit narratif :
+// Du fond pour les chapitres 9 à 16 : une fois la jonction faite, les deux héros ne se parlaient presque plus (relevé de l'audit narratif :
 // « une fois les deux héros réunis, ajouter aussi les échanges entre eux, pas seulement avec leur sphère »). Ces répliques s'ajoutent
 // APRÈS celles d'origine d'un même événement (jamais avant : des tests lisent la première) et avant les répliques de NOX à la radio.
 //

@@ -13,7 +13,7 @@
 //  - 07 « Mémoires locales » (suite) : la même soirée, au coucher du soleil, le camion d’AEGIS dépose l’héroïne à la
 //    lisière de la forêt des Sources ; « depuis la fonderie, les SY-05 apprennent » ; le dossier des Tilleuls (le bon
 //    de réquisition trouvé ici) parle d’une antenne de terrain dans la forêt.
-// Rien ne relie les sphères aux sœurs (chapitre 15). Les héros restent séparés (chapitre 09).
+// Rien ne relie les sphères aux sœurs (chapitre 15). Les deux héros vivent ensemble au refuge d’AEGIS : ils n’ont jamais été séparés (au chapitre 09 ils opèrent sur le même site).
 import {SPEAKERS as M04_SPEAKERS} from './m04-story.js';
 
 export const SPEAKERS = Object.freeze({
@@ -51,10 +51,10 @@ export const SCRIPT = Object.freeze({
   },
   couleeOk: { all: L(['varenne', 'Ici Varenne ! Dans la cabine, au-dessus de la coulée. Kim est restée bloquée sur le pont roulant de la chaîne.']) },
   varenne: {
-    ghju: L(['varenne', 'Tu es la grande sœur de LYLU. La nuit de la Chute, je l’ai vu repartir vers Orme. Après ça, je ne l’ai plus revu.'],
-      ['ghju', 'J’ai trouvé son message à Orme. Merci de me dire où tu l’as vu. À nous de sortir Kim.'], ['varenne', 'La chaîne lourde, à l’est. Trois disjoncteurs. Coupe-les, sinon elle sort une BR-11 toutes les quatre minutes.']),
-    lylu: L(['varenne', 'LYLU ? Le gamin qui portait les lampes… Tu as grandi. Tu m’as manqué, gamin.'],
-      ['lylu', 'Tu m’as appris à ne laisser personne au fond. Où est Kim ?'], ['varenne', 'Sur le pont roulant, à la chaîne lourde. Coupe d’abord les trois disjoncteurs, ou tu auras une BR-11 de plus toutes les quatre minutes.'])
+    ghju: L(['varenne', 'Tu es la grande sœur de LYLU. La nuit de la Chute, je vous ai vus repartir tous les deux vers Orme. Après ça, plus de nouvelles : je ne savais pas que vous aviez fini chez AEGIS.'],
+      ['ghju', 'Il est en position à l’autre bout de la fonderie. Merci pour ce soir-là. À nous de sortir Kim.'], ['varenne', 'La chaîne lourde, à l’est. Trois disjoncteurs. Coupe-les, sinon elle sort une BR-11 toutes les quatre minutes.']),
+    lylu: L(['varenne', 'LYLU ? Le gamin qui portait les lampes… Tu as grandi. Et ta sœur, elle est avec toi ?'],
+      ['lylu', 'Elle couvre l’autre côté de la fonderie. Tu m’as appris à ne laisser personne au fond. Où est Kim ?'], ['varenne', 'Sur le pont roulant, à la chaîne lourde. Coupe d’abord les trois disjoncteurs, ou tu auras une BR-11 de plus toutes les quatre minutes.'])
   },
   chaine: {
     ghju: L(['gaby', 'Regarde la chaîne. Des BR-11, une derrière l’autre. Certaines ont déjà les yeux allumés.']),

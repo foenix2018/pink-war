@@ -88,7 +88,7 @@ Les humains avaient perdu le contrôle.
 
 À Vesper, au milieu des premières attaques, deux parents tentèrent de rejoindre leurs quatre enfants.
 
-GHJU et LYLU, les deux aînés, furent pris dans l’effondrement des infrastructures de secours.
+GHJU et LYLU, les deux aînés, furent pris ensemble dans l’effondrement des infrastructures de secours. AEGIS les a recueillis tous les deux : ils vivent au même endroit et n’ont jamais été séparés.
 
 Leurs deux petites sœurs, Gabrielle et Carla, se trouvaient dans un complexe médical lorsque les systèmes autonomes commencèrent à s’attaquer aux installations humaines.
 
@@ -260,7 +260,7 @@ Elle privilégie l’observation, la protection et la préparation des opératio
 
 Elle porte une armure Shadow Unit identifiable par ses éléments roses et son casque fermé.
 
-Elle n’a jamais renoncé à retrouver son frère LYLU.
+Elle n’a jamais quitté son frère LYLU : ils ont grandi ensemble au refuge d’AEGIS et veillent l’un sur l’autre.
 
 Dans ses souvenirs, Gabrielle et Carla ont disparu pendant la destruction du complexe médical.
 
@@ -278,9 +278,9 @@ GHJU lui fait confiance sans comprendre pourquoi.
 
 ### 5. LYLU
 
-LYLU a grandi loin de sa sœur.
+LYLU a grandi avec sa sœur GHJU, au refuge d’AEGIS.
 
-Après plusieurs années dans les réseaux clandestins des Épars, il est devenu un spécialiste des installations techniques, de l’infiltration et du combat.
+Après plusieurs années passées au contact des réseaux clandestins des Épars, il est devenu un spécialiste des installations techniques, de l’infiltration et du combat.
 
 Son équipement Shadow Unit porte des éléments bleus.
 
@@ -392,19 +392,17 @@ GHJU participe à l’attaque du convoi.
 
 Au même moment, LYLU intervient de son côté pour récupérer un prisonnier possédant des informations sur HELIX.
 
-Les deux opérations se croisent sans que les protagonistes se reconnaissent immédiatement.
+Les deux héros tiennent chacun une bretelle de l’échangeur, sous le même commandement.
 
-Une violente attaque des machines provoque l’effondrement d’un échangeur.
+Une violente attaque des machines provoque l’effondrement de l’échangeur.
 
-LYLU aperçoit au loin une silhouette portant les marques roses d’une armure Shadow Unit.
+LYLU aperçoit au loin l’armure rose de GHJU sur l’autre bretelle.
 
-GHJU distingue une signature bleue parmi les combattants.
+GHJU distingue la signature bleue de LYLU parmi les combattants.
 
-Mais le convoi se sépare.
+Mais le pont s’effondre entre les deux bretelles et la liaison radio est coupée jusqu’à la gare.
 
-Ils n’ont pas le temps de se rejoindre.
-
-Pour la première fois depuis des années, chacun possède une raison d’espérer que l’autre est vivant.
+Pendant quelques minutes, chacun ignore si l’autre a survécu : ils se retrouvent sur le quai de la gare de fret.
 
 ### Chapitre 4 — Le protocole interdit
 
@@ -476,7 +474,7 @@ La Résistance combat un adversaire qui apprend de chacune de ses défaites.
 
 ### Chapitre 7 — Mémoires locales
 
-Les deux héros, toujours séparés, découvrent des indices convergeant vers un ancien centre médical.
+Les deux héros, postés sur deux sentiers mais jamais séparés, découvrent des indices convergeant vers un ancien centre médical.
 
 GHJU s’y rend la première.
 
@@ -526,23 +524,23 @@ Il lui avait progressivement été confié, jusqu’au moment où il était deve
 
 ### Chapitre 9 — Les jardins suspendus
 
-Les réseaux d’AEGIS organisent une rencontre entre GHJU et LYLU dans les anciennes serres d’altitude de Vesper.
+Les réseaux d’AEGIS envoient GHJU et LYLU par deux accès différents dans les anciennes serres d’altitude de Vesper.
 
 La mission est compromise par une attaque de drones.
 
 GHJU protège les civils réfugiés dans les jardins pendant que LYLU tente de rétablir une passerelle de maintenance.
 
-Au milieu des tirs, les deux héros se retrouvent enfin.
+Au milieu des tirs, les deux héros font leur jonction sous la verrière.
 
-Ils se reconnaissent avant même d’avoir retiré leurs casques.
+Ils se reconnaissent à la démarche, comme toujours.
 
-Leurs retrouvailles sont brèves.
+Leur jonction est brève.
 
 Une Brute traverse la verrière et s’effondre au milieu des serres.
 
 Ils doivent combattre ensemble.
 
-GAB-1 et CAR-14 se retrouvent également face à face.
+GAB-1 et CAR-14 se retrouvent, elles aussi, côte à côte.
 
 Leurs noyaux lumineux émettent simultanément une impulsion.
 

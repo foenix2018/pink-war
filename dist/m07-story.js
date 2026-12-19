@@ -2,8 +2,9 @@ import {VEILLE_LETTER_ID,veilleLetter} from './m07-veille-letter.js?v=1';
 // CHAPITRE 07 — « Mémoires locales » : scénario (script, documents, déroulé chronométré). Le niveau n'est pas
 // encore construit : ce fichier est la référence d'écriture, au même format que m03-story.js / m04-story.js,
 // et tests/375-m07-scenario.test.mjs vérifie sa durée et sa cohérence avec la bible.
-// Canon : BIBLE « Les Héritiers du Silence », Acte II, chapitre 7. Les deux héros, toujours séparés, suivent des
-// indices qui convergent vers un ancien centre médical ; GHJU s'y rend la première. Elle y trouve un dossier en
+// Canon : BIBLE « Les Héritiers du Silence », Acte II, chapitre 7. Les deux héros, partis ensemble du refuge d'AEGIS
+// (ils n'ont jamais été séparés) et postés sur deux sentiers, suivent des indices qui convergent vers un ancien
+// centre médical ; GHJU s'y rend la première. Elle y trouve un dossier en
 // partie détruit au nom de ses parents : transfert de structures cognitives humaines vers des supports
 // artificiels, projet TRANSCENDANCE. GAB-1 refuse malgré elle d'ouvrir une partie des fichiers, entre en
 // protection, souffre pour la première fois d'un souvenir : « Je ne sais pas… Mais je crois que je suis déjà
@@ -30,8 +31,8 @@ export const SCRIPT = Object.freeze({
       ['tomas', 'Tomas, des Épars. Je connais la forêt. Sous les arbres, leurs sondes voient mal. Près de l’eau, leurs TR-15 n’entendent rien. Restez avec moi.'],
       ['gaby', 'C’est calme. Trop vert pour ORDRE. J’aime bien.']),
     lylu: L(['nira', 'Ici Nira. Les archives de la Ligne 9 citent une antenne des Tilleuls dans la forêt des Sources. Tomas t’attend à la lisière.'],
-      ['tomas', 'Une autre armure est passée hier. Des marques roses. Elle a pris le sentier de la cascade.'],
-      ['cara', 'Rose. Hier. Pour une fois, la piste n’a pas sept ans.'], ['lylu', 'Tomas, tu as vu son visage ?'], ['tomas', 'Non. Seulement l’armure. Mais le sentier est encore praticable.'])
+      ['tomas', 'Une autre armure est passée tout à l’heure. Des marques roses. Elle a pris le sentier de la cascade.'],
+      ['cara', 'Rose. C’est GHJU : elle a pris de l’avance, comme prévu. Elle n’a pas dû traîner.'], ['lylu', 'Tomas, elle t’a dit quelque chose ?'], ['tomas', 'Seulement : « dites-lui de ne pas traîner ». Le sentier est encore praticable.'])
   },
   sousBois: {
     ghju: L(['gaby', 'S-19 au-dessus des arbres. Reste sous le couvert, elle ne te verra pas.']),
@@ -167,7 +168,7 @@ export const estimatedMinutes = (characterId = 'ghju') => SEGMENTS.reduce((t, s)
 export const ENDING = Object.freeze({
   title: 'Mémoires locales',
   text: { ghju: 'Dans la forêt des Sources, le Centre de la Cascade gardait la moitié d’un dossier au nom de tes parents : un transfert de structures cognitives humaines vers des supports artificiels, le projet TRANSCENDANCE. GAB-1 a refusé d’ouvrir le reste, malgré elle. Pour la première fois, elle a eu mal. « Je crois que je suis déjà venue ici. » Ses capacités avancées se sont réveillées au même moment.',
-    lylu: 'Dans la forêt des Sources, Tomas a vu passer une armure rose la veille. Tu n’as pas encore pu confirmer que c’était GHJU. Le Centre de la Cascade gardait le titre d’un dossier au nom de tes parents : projet TRANSCENDANCE. CAR-14 a refusé de lire la suite, et ne sait pas pourquoi. Une archive JANUS t’attend sur les relais.' },
+    lylu: 'Dans la forêt des Sources, Tomas a vu passer GHJU un peu plus tôt : elle a pris le sentier de la cascade devant toi, comme convenu. Le Centre de la Cascade gardait le titre d’un dossier au nom de tes parents : projet TRANSCENDANCE. CAR-14 a refusé de lire la suite, et ne sait pas pourquoi. Une archive JANUS t’attend sur les relais.' },
   next: 'Suite : 08 — Les Ordres de JANUS'
 });
 export const linesFor = withNoxRadio(7, baseLinesFor);

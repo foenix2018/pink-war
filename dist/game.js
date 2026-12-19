@@ -222,7 +222,7 @@ function selectCharacter(id,save=true){
   $('character-choice-status').textContent=`${character.name} · ${character.universeName}`;
   $('lobby-character-name').textContent=$('hud-character-name').textContent=character.name;
   $('character-ready').textContent=character.masculine?'PRÊT AU COMBAT':'PRÊTE AU COMBAT';
-  $('character-description').innerHTML=character.robot?'NOX-1. Robot de combat remonté pièce par pièce à l’atelier de la planque.<br class="desktop-break">Le plus mobile du groupe, et le plus grossier.':character.masculine?'LYLU. Séparé de sa sœur GHJU pendant la chute.<br class="desktop-break">Dans les ruines, les machines veillent encore.':'GHJU. Séparée de son frère LYLU pendant la chute.<br class="desktop-break">Dans les ruines, les machines veillent encore.';
+  $('character-description').innerHTML=character.robot?'NOX-1. Robot de combat remonté pièce par pièce à l’atelier de la planque.<br class="desktop-break">Le plus mobile du groupe, et le plus grossier.':character.masculine?'LYLU. Avec sa sœur GHJU depuis la chute.<br class="desktop-break">Dans les ruines, les machines veillent encore.':'GHJU. Avec son frère LYLU depuis la chute.<br class="desktop-break">Dans les ruines, les machines veillent encore.';
   $('help-character').textContent=`BRIEFING / ${character.name}`;$('help-color').textContent=`Du ${character.colorWord}.`;
   $('pause-character').textContent=`${character.name} / EN ATTENTE`;
   $('pause-title').textContent='En pause.';

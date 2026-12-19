@@ -4,7 +4,7 @@ import {withStoryDepth} from './story-depth.js?v=1';
 export const LOGS={};
 const script={
  intro:[['voss','Vous êtes tous les deux sur place, chacun de son côté du complexe. Rendez-vous à la verrière haute. Les données PINK sont dans les serres ; les relais de surveillance gardent l’accès au cœur JANUS.']],
- 'reunion-resume':[['voss','Vous êtes réunis. Restez ensemble et reprenez le dernier objectif avant l’extraction.']],
+ 'reunion-resume':[['voss','Jonction faite. Restez ensemble et reprenez le dernier objectif avant l’extraction.']],
  access:[['gaby','Le sas accepte notre empreinte. Les Jardins sont encore alimentés.']],
  research:[['cara','Les données PINK sont copiées. Le pavillon de culture contrôle les capteurs des passerelles.']],
  pavilion:[['voss','Surveillance désactivée. Rejoignez la zone haute par la passerelle centrale.']],
@@ -18,5 +18,5 @@ const script={
 const baseLinesFor=(id,hero='ghju')=>(script[id]||[]).map(([who,text])=>{if(['intro','access','research','pavilion','bridge'].includes(id)){if(who==='gaby'&&hero==='lylu')who='cara';else if(who==='cara'&&hero==='ghju')who='gaby';}return{who,text,speaker:SPEAKERS[who]||{name:who.toUpperCase(),color:who==='lylu'?'#80caff':'#ff84bb'}};});
 export const lineSeconds=text=>Math.max(3.5,text.length/17);
 export const logFor=()=>null;
-export const ENDING={title:'Les Jardins suspendus',text:{ghju:'GHJU et LYLU se sont retrouvés. Les données PINK ont été collectées, JANUS a été interrompu et le nœud d’ORDRE isolé. Les Jardins sont libres. AEGIS ramène les deux héros à la planque.',lylu:'LYLU a rejoint GHJU dans les Jardins. Le programme JANUS est interrompu et les données PINK sont sauvegardées hors réseau. AEGIS assure leur retour à la planque.'},next:'Retour à la planque'};
+export const ENDING={title:'Les Jardins suspendus',text:{ghju:'GHJU et LYLU ont fait leur jonction sous la verrière. Les données PINK ont été collectées, JANUS a été interrompu et le nœud d’ORDRE isolé. Les Jardins sont libres. AEGIS ramène les deux héros à la planque.',lylu:'LYLU a fait sa jonction avec GHJU dans les Jardins. Le programme JANUS est interrompu et les données PINK sont sauvegardées hors réseau. AEGIS assure leur retour à la planque.'},next:'Retour à la planque'};
 export const linesFor=withNoxRadio(9,withStoryDepth(9,baseLinesFor));

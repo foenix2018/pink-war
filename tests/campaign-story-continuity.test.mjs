@@ -14,17 +14,17 @@ import {missionDebriefCopy} from '../dist/mission-debrief-copy.js';
 
 const dialogue=(lines)=>lines.map(x=>x.text).join(' ');
 for(const [hero,other] of [['ghju','LYLU'],['lylu','GHJU']]){
- test(`Les traces ne deviennent pas un contact confirmé avant JANUS (${hero})`,()=>{
-  assert.match(dialogue(m02('fin',hero)),new RegExp(`Ça pourrait être ${other}`));
+ test(`Les deux héros restent en liaison : l’autre tient un autre poste, jamais perdu (${hero})`,()=>{
+  assert.match(dialogue(m02('fin',hero)),/tient l’autre quai|tient le quai du haut/);
   assert.doesNotMatch(dialogue(m03('treuilOk',hero)),/il est vivant|elle est vivante/i);
-  assert.match(missionDebriefCopy(3,{characterId:hero}).learned,new RegExp(`pourrait être ${other}.*pas confirmée`));
+  assert.match(missionDebriefCopy(3,{characterId:hero}).learned,new RegExp(`liaison avec ${other}`));
   assert.match(dialogue(m04('stab2',hero)),/Varenne/);
   assert.match(dialogue(m08('fin',hero)),/Canal AEGIS vérifié/);
   assert.ok(m08('fin',hero).some(line=>line.who===other.toLowerCase()),'the authenticated sibling speaks directly');
-  assert.match(missionDebriefCopy(8,{characterId:hero}).next,new RegExp(`confirmé le contact avec ${other}`));
+  assert.match(missionDebriefCopy(8,{characterId:hero}).next,new RegExp(`confirmé la liaison avec ${other}`));
  });
 
- test(`N09 reprend avec le bon briefing de part et d’autre des retrouvailles (${hero})`,()=>{
+ test(`N09 reprend avec le bon briefing de part et d’autre de la jonction (${hero})`,()=>{
   const game=new ArenaGame(L.buildCollisions(),()=>.5,L.createTraversal());
   const callouts=[];
   const storage=new Map();
@@ -38,8 +38,8 @@ for(const [hero,other] of [['ghju','LYLU'],['lylu','GHJU']]){
   mission.start({resume:true});
   assert.equal(mission.stage,stage);
   assert.equal(callouts.at(-1),'reunion-resume');
-  assert.match(dialogue(m09(callouts.at(-1),hero)),/Vous êtes réunis/);
-  assert.match(missionDebriefCopy(9,{characterId:hero}).summary,/se sont retrouvés/);
+  assert.match(dialogue(m09(callouts.at(-1),hero)),/Jonction faite/);
+  assert.match(missionDebriefCopy(9,{characterId:hero}).summary,/ont fait leur jonction/);
  });
 }
 
@@ -56,9 +56,9 @@ test('Le livre du refuge et la feuille de mission préservent la révélation du
 test('N05 distingue le marquage, le message daté et le contact actuel',()=>{
  assert.match(dialogue(m05('courant','ghju')),/peut dater de la Chute/);
  assert.match(dialogue(m05('courant','lylu')),/Le trait bleu, c’est moi/);
- assert.match(ligne9['relais-orme'].body[0],/17\/11\/2189.*LYLU → GHJU/);
+ assert.match(ligne9['relais-orme'].body[0],/17\/11\/2189.*LYLU et GHJU → VEILLE-4/);
  assert.match(dialogue(m05('orme','lylu')),/Aucun accusé/);
- assert.match(dialogue(m05('orme','ghju')),/Quand on le retrouvera/);
+ assert.match(dialogue(m05('orme','ghju')),/n’a jamais lâché une piste/);
  assert.match(ligne9Ending.text.ghju,/aucun accusé de réception/);
 });
 
