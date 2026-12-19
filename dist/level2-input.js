@@ -1,4 +1,5 @@
 import {createTouchOrbit} from './touch-orbit.js';
+import {savePreferredView} from './view-options.js';
 import {touchAnalogSprint} from './locomotion.js';
 export {touchAnalogSprint} from './locomotion.js';
 // M02 official Pink Wars controls adapter.
@@ -49,7 +50,11 @@ export function createPinkWarsInput(){
 }
 // Shared Pink Wars / RLH mobile input: left movement stick, right half swipe-camera.
 // Keep gamepad/keyboard mappings from DesktopGamepadInput unchanged.
-export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onReload,onCrouch,onView,onPause,onAim,swipeLook=false}={}){
+// Appui LONG sur VISER en troisième personne (`onAimView('enter')`) = vue FPS visée ; un nouvel appui (`onAimView('exit')`) = retour à
+// la posture normale en 3e personne, visée coupée. Un appui bref garde son rôle (activer / couper la visée). La préférence de vue
+// enregistrée reste « 3e personne » : cette bascule est temporaire.
+export const AIM_HOLD_MS=420;
+export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onReload,onCrouch,onView,onPause,onAim,onAimView,swipeLook=false}={}){
  const touch=(window.matchMedia?.('(pointer:coarse)')?.matches??(navigator.maxTouchPoints>0));
  if(!touch)return {state:{x:0,z:0,lookX:0,lookY:0,lookDX:0,lookDY:0,fire:false,aim:false,sprint:false,jump:false},step(){return 0;},reset(){}};
  const root=document.createElement('div');root.id='m02-touch-controls';
@@ -58,9 +63,9 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
    '<div class="m02-actions"><button data-m02="aim">VISER</button><button data-m02="fire">TIR</button><button data-m02="jump" aria-label="Sauter">SAUT</button><button data-m02="interact">F · ACTION</button><button data-m02="next">ARME</button><button data-m02="reload">↻</button><button data-m02="crouch">ACCROUPI</button><button data-m02="pause">Ⅱ</button></div>';
  document.body.append(root);
  const state={x:0,z:0,lookX:0,lookY:0,lookDX:0,lookDY:0,fire:false,aim:false,sprint:false,jump:false};
- const aimButton=root.querySelector('[data-m02="aim"]');let aimLatched=false;
+ const aimButton=root.querySelector('[data-m02="aim"]');let aimLatched=false,aimFps=false,aimHold=0;
  const setAim=value=>{state.aim=!!value;aimButton.setAttribute('aria-pressed',String(state.aim));onAim?.(state.aim);};
- const resetAim=()=>{aimLatched=false;setAim(false);};
+ const resetAim=()=>{clearTimeout(aimHold);aimHold=0;aimFps=false;aimLatched=false;setAim(false);};
  aimButton.setAttribute('aria-pressed','false');aimButton.setAttribute('aria-label','Activer ou désactiver la visée');
  // iOS Safari can lose a pointerup / pointercancel (system gesture, notification, a second finger, the page losing
  // focus). Held controls register a forced release; latched touch aim persists until the next tap or a lifecycle reset.
@@ -125,7 +130,15 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
    if(name==='fire'&&firePointer!==null&&firePointer!==e.pointerId)return;
    try{b.setPointerCapture(e.pointerId);}catch{}
    if(name==='fire'){firePointer=e.pointerId;state.fire=true;onFire?.(true);}
-   else if(name==='aim'){if(e.pointerType==='touch'){aimLatched=!aimLatched;setAim(aimLatched);}else{aimLatched=false;setAim(true);}}
+   else if(name==='aim'){
+    if(e.pointerType==='touch'){
+     // Déjà en vue FPS d'un appui long : cet appui ramène à la posture normale (3e personne), visée coupée.
+     if(aimFps){aimFps=false;if(onAimView?.('exit')){savePreferredView('third');aimLatched=false;setAim(false);return;}}
+     aimLatched=!aimLatched;setAim(aimLatched);
+     clearTimeout(aimHold);
+     aimHold=setTimeout(()=>{aimHold=0;if(onAimView?.('enter')){savePreferredView('third');aimFps=true;aimLatched=true;setAim(true);try{navigator.vibrate?.(18);}catch{}}},AIM_HOLD_MS);
+    }else{aimLatched=false;setAim(true);}
+   }
    else {if(name==='jump')state.jump=true;actions[name]?.();}
   });
   if(name==='jump')for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>{state.jump=false;});
@@ -142,7 +155,7 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
   }
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,e=>{
    if(name==='fire'&&e.pointerId===firePointer){firePointer=null;state.fire=false;onFire?.(false);}
-   else if(name==='aim'&&!aimLatched)setAim(false);
+   else if(name==='aim'){clearTimeout(aimHold);aimHold=0;if(!aimLatched)setAim(false);}
   });
  }
  // Watchdog: a control still marked held while no finger has touched the screen for a moment is a stale one.

@@ -24,7 +24,7 @@ import {attachM02ArrivalFitout} from './m02bis-arrival-fitout.js?v=quai-1-sas-hd
 import {createShadowControl} from './shadow-options.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
-import {createPinkWarsTouch} from './level2-input.js?v=touch-2';
+import {createPinkWarsTouch} from './level2-input.js?v=touch-2-visee-1';
 import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback-nano.js?v=nano-v2-1';
 import {createHitFeedback} from './hit-feedback.js';
 import {seatM02TowerApproach} from './m02bis-surface-stability.js?v=parvis-v60';
@@ -1143,7 +1143,7 @@ async function boot(){
  $('m02-route-loading').hidden=true;
  if(['level','checkpoint'].includes(pauseRestart)){save();finishMissionRestart();}
  if(official){
-  touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onAim:v=>{fpsAim=v;},onFire:v=>{firing=v;if(v){fireEdge=true;unlockCombatAudio();}},
+  touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onAimView:a=>a==='enter'?screenView==='third'&&!viewBusy&&!xr?.active&&(changeView('fps'),true):screenView==='fps'&&!viewBusy&&!xr?.active&&(changeView('third'),true),onAim:v=>{fpsAim=v;},onFire:v=>{firing=v;if(v){fireEdge=true;unlockCombatAudio();}},
     onJump:()=>{jumpPressed=true;},onInteract:interact,onReload:()=>hudAction('reload'),onNext:()=>hudAction('next'),onCrouch:()=>hudAction('crouch'),
     onView:()=>changeView(screenView==='fps'?'third':'fps')});
   if(touchControls.root){document.body.classList.add('pw-m02-standard-touch');fireBtn.removeAttribute('data-m02');}

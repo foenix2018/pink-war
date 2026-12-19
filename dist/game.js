@@ -292,8 +292,18 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) $('fire
 $('crouch-button').addEventListener('pointerdown',()=>{if(phase==='playing'){window.__pwCrouchPressAt=performance.now();crouchQueued=true;}});
 $('crouch-button').addEventListener('click',()=>{if(phase==='playing'&&performance.now()-(window.__pwCrouchPressAt||-1e4)>=900)crouchQueued=true;});
 $('pickup-button').addEventListener('click', () => { if(phase === 'playing')pickupQueued = true; });
-$('aim-button').addEventListener('pointerdown',e=>{if(phase!=='playing')return;e.preventDefault();if(e.pointerType==='touch'&&!game.weapon.melee)touchAimLatched=!touchAimLatched;else aimPointers.add(e.pointerId);try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}});
-for(const type of ['pointerup','pointercancel','lostpointercapture'])$('aim-button').addEventListener(type,e=>aimPointers.delete(e.pointerId));
+// Appui LONG sur le viseur en 3e personne = vue FPS visée ; un nouvel appui = retour à la posture normale (3e personne). Appui bref : inchangé.
+// La préférence de vue enregistrée n'est pas touchée (bascule temporaire).
+let aimHoldTimer=0,aimFpsMode=false;
+$('aim-button').addEventListener('pointerdown',e=>{if(phase!=='playing')return;e.preventDefault();
+  if(e.pointerType==='touch'&&!game.weapon.melee){
+    if(aimFpsMode){aimFpsMode=false;if(view==='fps'&&!vr?.active){selectView('third',false);touchAimLatched=false;return;}}
+    touchAimLatched=!touchAimLatched;
+    clearTimeout(aimHoldTimer);
+    aimHoldTimer=setTimeout(()=>{aimHoldTimer=0;if(phase==='playing'&&view==='third'&&!vr?.active&&!game.weapon.melee){selectView('fps',false);aimFpsMode=true;touchAimLatched=true;try{navigator.vibrate?.(18);}catch{}}},420);
+  }else aimPointers.add(e.pointerId);
+  try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])$('aim-button').addEventListener(type,e=>{clearTimeout(aimHoldTimer);aimHoldTimer=0;aimPointers.delete(e.pointerId);});
 $('jump-button').addEventListener('pointerdown', e => { if (phase !== 'playing') return; e.preventDefault(); audioReady(); jumpQueued=true;touchJumpPointers.add(e.pointerId);try{e.currentTarget.setPointerCapture(e.pointerId);}catch{} });
 for(const type of ['pointerup','pointercancel','lostpointercapture'])$('jump-button').addEventListener(type,e=>touchJumpPointers.delete(e.pointerId));
 $('jump-button').addEventListener('click', e => { if (e.detail === 0 && phase === 'playing') jumpQueued = true; });
