@@ -1,7 +1,7 @@
 // Menu Histoire : carte aérienne tactique. Balayage gauche/droite = chapitre, haut/bas = zone.
 // Le plan de chaque chapitre est dessiné en SVG depuis les données de niveau (story-map-data.js).
 import {STORY_ACTS} from './story-map-data.js';
-import {buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=histoire-2-interlude-1';
+import {SABLES_CARD,buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=histoire-acte-2-losange-1';
 
 const NS='http://www.w3.org/2000/svg';
 const STATE_LABEL={completed:'Terminé',checkpoint:'Checkpoint sauvegardé',unplayed:'Non parcouru'};
@@ -52,16 +52,7 @@ export function createStoryMap(root,api){
  const tip=el('p',{class:'sm-tip',text:'Glisser ← → : chapitre · ↑ ↓ : zone · toucher le point : choisir'});
  const back=el('button',{id:'story-back',class:'sm-back',type:'button',text:'← RETOUR ACCUEIL'});
  const live=el('p',{class:'sm-live',role:'status','aria-live':'polite'});
- const route=el('nav',{class:'sm-interlude-route','aria-label':'Chapitres 2, interlude et chapitre 3'}),routeButtons=[];
- if(interludeIndex>=0){
-  for(const [key,text,label] of [['campaign2','02','Chapitre 02 — Les Profondeurs'],['sables-muets','Les Sables muets','Interlude — Les Sables muets'],['campaign3','03','Chapitre 03 — Le Convoi des oubliés']]){
-   const b=el('button',{class:'sm-route-stop'+(key==='sables-muets'?' sm-route-interlude':''),type:'button','aria-label':label,'data-target':key});
-   if(key==='sables-muets')b.append(el('small',{text:'INTERLUDE'}),el('strong',{text}));
-   else b.textContent=text;
-   b.addEventListener('click',()=>jump(cardIndexForMode(cards,key),null));route.append(b);routeButtons.push([key,b]);
-  }
- }
- root.replaceChildren(modes,modeNote,crumbs,ticks,...(routeButtons.length?[route]:[]),head,stage,card,legend,tip,back,live);
+ root.replaceChildren(modes,modeNote,crumbs,ticks,head,stage,card,legend,tip,back,live);
  back.addEventListener('click',()=>api.onBack());
 
  // ───────── Fil d'Ariane : préquel · actes I–V · Brèche, et une graduation de 20 chapitres
@@ -75,7 +66,7 @@ export function createStoryMap(root,api){
  for(const act of STORY_ACTS){
   const g=el('div',{class:'sm-tick-group'});
   for(const n of act.chapters){const t=el('button',{class:'sm-tick',type:'button','aria-label':'Chapitre '+pad2(n),'data-n':String(n)});t.addEventListener('click',()=>jump(cards.findIndex(c=>c.kind==='map'&&c.map.n===n),null));g.append(t);tickNodes.set(n,t);
-   if(n===2&&interludeIndex>=0){interludeTick=el('button',{class:'sm-tick sm-tick-interlude',type:'button','aria-label':'Sélectionner l’interlude Les Sables muets',title:'Les Sables muets'});interludeTick.onclick=()=>jump(interludeIndex,0);g.append(interludeTick);}
+   if(n===SABLES_CARD.after&&interludeIndex>=0){interludeTick=el('button',{class:'sm-tick sm-tick-interlude',type:'button','aria-label':'Sélectionner l’interlude Les Sables muets',title:'Les Sables muets','data-n':'interlude'});interludeTick.onclick=()=>jump(interludeIndex,0);g.append(interludeTick);}
   }
   ticks.append(g);
  }
@@ -194,12 +185,10 @@ export function createStoryMap(root,api){
  function renderCard(direction=0){
   const c=cards[pos.card],info=stateInfo(c);
   root.dataset.card=c.key;root.dataset.kind=c.kind;
-  if(c.kind==='interlude'){if(card.previousElementSibling!==head)stage.before(card);}
-  else if(card.previousElementSibling!==stage)stage.after(card);
+  if(card.previousElementSibling!==stage)stage.after(card);
   const act=actOf(c);
   crumbButtons.forEach(({b,idx})=>{const cur=act?actOf(cards[idx])?.n===act.n:idx===pos.card;b.classList.toggle('on',cur);b.toggleAttribute('aria-current',cur);});
-  for(const [key,b] of routeButtons){const selected=c.key===key;b.classList.toggle('on',selected);if(selected)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');}
-  interludeTick?.classList.toggle('on',c.kind==='interlude');
+  if(interludeTick){interludeTick.classList.toggle('on',c.kind==='interlude');if(c.kind==='interlude')interludeTick.setAttribute('aria-current','step');else interludeTick.removeAttribute('aria-current');}
   const progress=api.progress?.()||{};
   for(const [n,t] of tickNodes){t.dataset.chapterState=chapterStateOf(progress,n);t.classList.toggle('on',c.kind==='map'&&c.map.n===n);}
   syncTicks();syncModes();
@@ -212,7 +201,7 @@ export function createStoryMap(root,api){
    if(!inStory()&&replayStatus(c,progressNow())==='unplayed')badge.textContent='PAS ENCORE JOUÉ';
    badge.dataset.story=inStory()?lock:(replayStatus(c,progressNow())==='unplayed'?'locked':'');
   }else{
-   kicker.textContent=c.kind==='interlude'?'ACTE I · INTERLUDE 02 → 03':c.kind==='prequel'?'AVANT LA CAMPAGNE':'HORS CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent=inStory()&&c.kind==='breach'?'BONUS':'';delete badge.dataset.chapterState;badge.dataset.story='';
+   kicker.textContent=c.kind==='interlude'?'INTERLUDE · ACTE II → III':c.kind==='prequel'?'AVANT LA CAMPAGNE':'HORS CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent=inStory()&&c.kind==='breach'?'BONUS':'';delete badge.dataset.chapterState;badge.dataset.story='';
   }
   const svg=c.kind==='map'?drawMap(c,info):drawSpecial(c);
   view.replaceChildren(svg);

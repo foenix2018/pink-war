@@ -1,4 +1,5 @@
 {
+  "interludeEvidence": [{ "zone": "Les Sables muets / Archives", "state": "zone-verified-webgl-pending-device", "evidence": ["docs/pink-wars/M21_ARCHIVES_RELECTURE.md", "tests/m21-archive-decor.test.mjs", "docs/pink-wars/M21_ASCENSION_RELECTURE.md", "tests/m21-ascent.test.mjs"] }],
   "prologueEvidence": ["docs/aaa/AAA_PHASE_01_PROLOGUE.md", "tests/m00-vesper-landmarks.test.mjs"],
   "combatEffectsEvidence": ["docs/explosions-adaptatives.md", "tests/activity-explosions.test.mjs", "tests/adaptive-explosion.test.mjs"],
   "rangeEvidence": ["tests/range-vault-structure.test.mjs"],

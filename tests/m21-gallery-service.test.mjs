@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {M21_SERVICE_DECK as d,m21HubFloor,m21HubRoof,upperServiceDetected,serviceAmbushCanWalk,M21_HUB_DOORS} from '../dist/m21-hub.js';
-import {createSablesPatrols} from '../dist/m21-patrols.js';
+import {createSablesPatrols,onSablesServiceApproach} from '../dist/m21-patrols.js';
 
 test('continuous slope from the floor into the higher overlook',()=>{
  const x=(d.x1+d.x2)*.5;
@@ -77,7 +77,7 @@ test('three survivors wait; two survivors call one random reserve wave; relay cu
   update(0,0);q.alarm(.3);
   for(let i=0;i<20;i++)update(1+i,5);
   assert.equal(q.stats().alarmSpawned,9);assert.equal(q.stats().alarmPending,0);
-  assert.deepEqual(new Set(crews.map(g=>g.form)),new Set(['probe','synth','spectre','stalker']));
+  assert.deepEqual(new Set(crews.map(g=>g.form)),new Set(['probe','synth','spectre','stalker','trooper']));
   update(30,3);assert.equal(arrivals.length,0);
   update(31,2,0,10);update(31.1,2,0,10);
   assert.equal(arrivals.length,1);assert.equal(arrivals[0].left,2);
@@ -101,4 +101,32 @@ test('light profile holds a queued drone when one is already flying but sends th
  assert.equal(crews.length,6);assert.ok(crews.every(g=>g.form!=='probe'));
  assert.equal(q.stats().alarmPending,1);
  tick(15,0);assert.equal(crews.at(-1).form,'probe');
+});
+
+test('whole lookout and spiral admit contact; ground and a closed service door do not',()=>{
+ const p={x:-8,z:53.67,elevation:3.65};
+ assert.equal(onSablesServiceApproach(p,{doorOpen:true}),true);
+ assert.equal(onSablesServiceApproach({...p,elevation:0},{doorOpen:true}),false);
+ assert.equal(onSablesServiceApproach(p,{doorOpen:false}),false);
+ assert.equal(onSablesServiceApproach({x:-11,z:48.9,elevation:3.14},{doorOpen:true}),true);
+ assert.equal(onSablesServiceApproach({x:12,z:54,elevation:6},{spiral:true}),true);
+});
+test('post-cut lookout releases one local floor detachment and no radio waves',()=>{
+ const q=createSablesPatrols(false,7,()=>.5),spawns=[],announcements=[];
+ const tick=t=>q.update({step:7,inside:true,time:t,enemies:0,alarmAlive:0,airborne:0,spawn:g=>spawns.push(g),onWave:id=>announcements.push(id)});
+ tick(0);assert.equal(q.service(1),'local');assert.equal(q.service(1.02),null);
+ for(let i=0;i<20;i++)tick(1.3+i);
+ const local=spawns.filter(e=>e.ambush);
+ assert.deepEqual(local.map(e=>e.form),['spectre','probe','trooper']);
+ assert.ok(local.every(e=>e.source==='local'&&e.wave===0));
+ assert.equal(q.stats().alarmSpawned,0);assert.equal(q.stats().localSpawned,3);
+ assert.deepEqual(announcements,[]);assert.equal(q.alarm(300),false);
+});
+test('radio shutdown cancels queued traffic but cannot duplicate a detachment already spawned',()=>{
+ const q=createSablesPatrols(true,4,()=>.5);
+ const tick=(t,step)=>q.update({step,inside:true,time:t,enemies:0,alarmAlive:0,spawn:()=>true});
+ tick(0,4);assert.equal(q.service(1),'radio');tick(2,4);
+ assert.equal(q.stats().alarmSpawned,1);
+ q.closeRelay();assert.equal(q.service(2.1),null);
+ tick(4,7);assert.equal(q.stats().alarmPending,0);assert.equal(q.stats().localPending,0);
 });

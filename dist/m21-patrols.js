@@ -1,4 +1,4 @@
-/** Les Sables muets: authored robot encounters and bounded reinforcement queues. */
+/** Les Sables muets: authored encounters and bounded reinforcement queues. */
 const guard=(form,...path)=>({form,path});
 const entry=[
  guard('stalker',[9,38],[10.8,41.2],[11,47]),
@@ -32,8 +32,8 @@ const alarmWave=[
 ];
 // Air units enter above the unobstructed perimeter aisles, not inside the core or balcony supports.
 const airRoutes=[
+ guard('probe',[-8.75,46.6],[-8.57,42.4],[-8.42,49.0]),
  guard('probe',[9.7,51.8],[10.8,43.6],[7.8,55.8]),
- guard('probe',[-8.75,44.22],[-8.57,39.1],[-8.42,49.0]),
  guard('probe',[-8.1,59.15],[-11.3,58.4],[-8.8,56.2]),
  guard('probe',[1.45,58.4],[2.5,55.7],[-2.15,56.3]),
 ];
@@ -41,10 +41,26 @@ const withRole=(route,form)=>({...route,form});
 const asAlert=(route,wave)=>({...route,ambush:true,wave});
 const draw=(pool,rng)=>pool.splice(Math.min(pool.length-1,Math.floor(rng()*pool.length)),1)[0];
 function firstWave(low){
- const first=[alarmWave[0],airRoutes[0],withRole(alarmWave[1],'spectre'),alarmWave[2],
+ const first=[withRole(alarmWave[0],'spectre'),airRoutes[0],withRole(alarmWave[1],'trooper'),alarmWave[2],
   alarmWave[3],withRole(alarmWave[4],'spectre'),alarmWave[5],airRoutes[2],alarmWave[7]];
  return first.slice(0,low?7:9).map(g=>asAlert(g,1));
 }
+// This floor detachment is already stationed in the facility; it doesn't need a radio call.
+const localDetail=()=>[withRole(alarmWave[0],'spectre'),airRoutes[0],withRole(alarmWave[1],'trooper')]
+ .map(g=>({...asAlert(g,0),source:'local'}));
+
+export function onSablesServiceApproach(p,{doorOpen=false,spiral=false}={}){
+ const y=p?.elevation??0;
+ if(y<3.12)return false;
+ if(spiral)return true;
+ if(!p||!doorOpen)return false;
+ // Meet the upper end of the ramp a little before the lookout: enemies arrive
+ // below it while the player is still walking, not after a narrow tile is crossed.
+ const onRamp=p.x>=-12.25&&p.x<=-9.75&&p.z>=48.85&&p.z<=51.1;
+ const onLookout=p.x>=-12.25&&p.x<=-6.95&&p.z>=51.1&&p.z<=55.8;
+ return onRamp||onLookout;
+}
+
 function followUp(low,rng,previous,id){
  const count=(low?4:5)+Math.min(3,Math.floor(rng()*4));
  const ground=alarmWave.slice(), air=airRoutes.slice(), roster=[];
@@ -63,19 +79,25 @@ function followUp(low,rng,previous,id){
 }
 
 export function createSablesPatrols(low=false,startStep=1,random=Math.random){
- const entered=[false,startStep>=4,startStep>=5], pending=[], reinforcements=[];
+ const entered=[false,startStep>=4,startStep>=5], pending=[], reinforcements=[], detail=[];
  const limit=low?5:8, alarmLimit=limit+2, aerialLimit=low?1:2;
  let due=0, alarmDue=0, spawned=0, alarmSpawned=0, alarmTriggered=false, alarmWaveId=0,
-  radioClosed=startStep>=7, previousAir=airRoutes[0].path;
- return {
-  alarm(time){
+  radioClosed=startStep>=7, previousAir=airRoutes[0].path, localTriggered=false, localSpawned=0;
+ function alarm(time){
    if(alarmTriggered||radioClosed)return false;
    alarmTriggered=true;alarmWaveId=1;alarmDue=time+.35;
    reinforcements.push(...firstWave(low));
    return true;
-  },
-  closeRelay(){
-   radioClosed=true;pending.length=0;reinforcements.length=0;
+ }
+ function closeRelay(){radioClosed=true;pending.length=0;reinforcements.length=0;}
+ return {
+  alarm, closeRelay,
+  service(time){
+   if(!radioClosed)return alarm(time)?'radio':null;
+   if(localTriggered||alarmSpawned>0)return null;
+   localTriggered=true;alarmDue=time+.25;
+   detail.push(...localDetail());
+   return 'local';
   },
   isAlarmTriggered:()=>alarmTriggered,
   isStopped:()=>radioClosed,
@@ -86,8 +108,13 @@ export function createSablesPatrols(low=false,startStep=1,random=Math.random){
     due=time+1.6;
    }
    if(!entered[0])return;
-   if(step>=7){radioClosed=true;pending.length=0;reinforcements.length=0;}
-   if(radioClosed)return;
+   if(step>=7&&!radioClosed)closeRelay();
+   if(radioClosed){
+    if(!detail.length||enemies>=alarmLimit||time<alarmDue)return;
+    const i=detail.findIndex(g=>(g.form!=='probe'||airborne<aerialLimit)&&spawn(g));
+    if(i>=0){detail.splice(i,1);localSpawned++;spawned++;alarmDue=time+(low?.56:.41);}
+    return;
+   }
    if(step>=4&&!entered[1]){entered[1]=true;pending.push(...react);}
    if(step>=5&&!entered[2]){entered[2]=true;pending.push(...(low?intercepted.slice(0,2):intercepted));}
    if(alarmTriggered&&!reinforcements.length&&alarmAlive<=2){
@@ -111,6 +138,6 @@ export function createSablesPatrols(low=false,startStep=1,random=Math.random){
    if(spawn(pending[0])){pending.shift();spawned++;due=time+1.1;}
   },
   stats:()=>({spawned,pending:pending.length,limit,alarmTriggered,alarmSpawned,
-   alarmPending:reinforcements.length,alarmLimit,alarmWaveId,aerialLimit,radioClosed}),
+   alarmPending:reinforcements.length,alarmLimit,alarmWaveId,aerialLimit,radioClosed,localTriggered,localSpawned,localPending:detail.length}),
  };
 }

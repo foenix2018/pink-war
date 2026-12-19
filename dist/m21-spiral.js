@@ -32,22 +32,52 @@ function along(s,offset=0){
  const p=parts.find(k=>s<=k.b.s+1e-8)??parts.at(-1),u=Math.max(0,Math.min(1,(s-p.a.s)/p.len));
  // Only miter the precise corner; interior sections stay a constant distance from the wall.
  const n=u<1e-6?p.a:u>1-1e-6?p.b:{mx:-p.dz,mz:p.dx};
- return {x:p.a.x+(p.b.x-p.a.x)*u+n.mx*offset,y:yAt(3*s/total),z:p.a.z+(p.b.z-p.a.z)*u};
+ return {x:p.a.x+(p.b.x-p.a.x)*u+n.mx*offset,y:yAt(3*s/total),z:p.a.z+(p.b.z-p.a.z)*u+n.mz*offset};
 }
 export function m21SpiralPoint(turn,offset=0){return along(total*turn/SPIRAL.turns,offset);}
 export const M21_SPIRAL_START=Object.freeze(m21SpiralPoint(0));
 export const M21_SPIRAL_LANDINGS=Object.freeze(Array.from({length:4},(_,i)=>Object.freeze(m21SpiralPoint(i))));
 export const M21_SPIRAL_WAYPOINTS=Object.freeze(nodes.map(({x,z,s})=>Object.freeze({x,z,y:yAt(3*s/total),u:3*s/total})));
 export const M21_SPIRAL_EXIT_PATH=Object.freeze([[0,59.23],[0,60.12],[0,61.18]].map(Object.freeze));
-function visit(x,z,receive){
- // Skip the central volume and the ordinary ground paths immediately.
- if(x>-10.91&&x<10.91&&z>35.14&&z<57.77)return;
- for(const p of parts){
-  if(x<p.x1||x>p.x2||z<p.z1||z>p.z2)continue;
-  const dx=x-p.a.x,dz=z-p.a.z,h=dx*p.dx+dz*p.dz,rad=-dx*p.dz+dz*p.dx;
-  if(Math.abs(rad)>1.21||h<-.17||h>p.len+.17)continue;
-  receive(yAt(3*(p.a.s+Math.max(0,Math.min(p.len,h)))/total));
+// The collision support comes from the same deck triangles displayed in both
+// quality profiles. A rectangular approximation overhung several mitered gaps.
+const railBreaks=[0,2.52,total-1.54,total];
+function deckCuts(turn){
+ const a=turn*total/3,b=(turn+1)*total/3;
+ const samples=[a,b,...nodes.map(n=>n.s),...railBreaks,a+(b-a)*.055,b-(b-a)*.055];
+ const count=Math.ceil((b-a)/1.30);
+ for(let i=1;i<count;i++)samples.push(a+(b-a)*i/count);
+ return [...new Set(samples.filter(x=>x>=a&&x<=b).map(x=>Math.round(x*1e7)/1e7))].sort((a,b)=>a-b);
+}
+const decks=Array.from({length:3},(_,turn)=>{
+ const c=deckCuts(turn),strips=[];
+ for(let i=0;i<c.length-1;i++){
+  const a=c[i],b=c[i+1];if(b-a<1e-8)continue;
+  const half=SPIRAL.half;
+  strips.push({a,b,A:along(a,half),B:along(a,-half),C:along(b,-half),D:along(b,half)});
  }
+ return strips;
+});
+const grid=new Map(),cell=2.5;
+const id=(x,z)=>Math.floor(x/cell)+':'+Math.floor(z/cell);
+for(const {A,B,C,D} of decks.flat())for(const [a,b,c] of [[A,B,C],[A,C,D]]){
+ const xmin=Math.min(a.x,b.x,c.x),xmax=Math.max(a.x,b.x,c.x),zmin=Math.min(a.z,b.z,c.z),zmax=Math.max(a.z,b.z,c.z);
+ const ux=b.x-a.x,uz=b.z-a.z,vx=c.x-a.x,vz=c.z-a.z,det=ux*vz-uz*vx;
+ if(Math.abs(det)<1e-10)continue;
+ const tri={a,ux,uz,vx,vz,dy:b.y-a.y,ey:c.y-a.y,inv:1/det};
+ for(let i=Math.floor(xmin/cell);i<=Math.floor(xmax/cell);i++)for(let j=Math.floor(zmin/cell);j<=Math.floor(zmax/cell);j++){
+  const k=i+':'+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(tri);
+ }
+}
+function visit(x,z,receive){
+ const hits=grid.get(id(x,z));if(!hits)return;
+ for(const {a,ux,uz,vx,vz,dy,ey,inv} of hits){
+  const px=x-a.x,pz=z-a.z,u=(px*vz-pz*vx)*inv,v=(ux*pz-uz*px)*inv;
+  if(u>=-1e-7&&v>=-1e-7&&u+v<=1.0000001)receive(a.y+u*dy+v*ey);
+ }
+}
+export function m21SpiralFootprint(){
+ return decks.flat().map(({A,B,C,D})=>[A,B,C,D].map(({x,y,z})=>({x,y,z})));
 }
 export function m21SpiralHeights(x,z){
  const h=plates.filter(a=>contained(a,x,z)).map(a=>a.y);visit(x,z,y=>h.push(y));
@@ -76,6 +106,11 @@ export function m21SpiralRoof(x,z,feet,otherwise=Infinity){
  */
 export function renderM21Spiral(T,group,{dark,frame,grate,steel,glow,pushLight,solid,box,tube,sign,low=false}){
  const half=SPIRAL.half;
+ // Preserve the tread texture but keep the underside-readable steel distinct
+ // from the black walls in the large hall. No extra light sources or textures.
+ const tread=grate.clone();
+ tread.name='Acier strié de la passerelle';
+ tread.color.setHex(0x747474);tread.emissive.setHex(0x191919);tread.emissiveIntensity=.58;
  let triangles=0,railCount=0,renderBatches=0;
  const vec=p=>[p.x,p.y,p.z],raised=(p,h)=>({...p,y:p.y+h});
  function batch(parent){
@@ -118,23 +153,24 @@ export function renderM21Spiral(T,group,{dark,frame,grate,steel,glow,pushLight,s
    surface:'metal',walkableSurface:true,traversalFloor:true,shotParts:[mid(.49,.054),mid(1.016,.063)],shotBounds:{x,z,y,hx:.072,hz:l*.5+.042,height:1.14+Math.abs(a.y-b.y),collisionYaw:yaw}});
   railCount++;
  }
- const thresholds=[0,2.52,total-1.54,total];
+ const thresholds=railBreaks;
  for(let turn=0;turn<3;turn++){
   const g=new T.Group();g.name='Colimaçon mural — montée '+(turn+2);group.add(g);
   const {quad,finish}=batch(g),a0=turn*total/3,b0=(turn+1)*total/3;
-  const samples=[a0,b0,...nodes.map(n=>n.s),...thresholds,a0+(b0-a0)*.055,b0-(b0-a0)*.055];
-  const n=Math.ceil((b0-a0)/(low?1.52:1.19));
-  for(let i=1;i<n;i++)samples.push(a0+(b0-a0)*i/n);
-  const cuts=[...new Set(samples.filter(x=>x>=a0&&x<=b0).map(x=>Math.round(x*1e7)/1e7))].sort((a,b)=>a-b);
-  for(let i=0;i<cuts.length-1;i++){
-   const a=cuts[i],b=cuts[i+1];if(b-a<.014)continue;
-   const A=along(a,half),B=along(a,-half),C=along(b,-half),D=along(b,half);
-   quad(dark,A,B,C,D,true);quad(dark,raised(A,-.17),raised(D,-.17),raised(C,-.17),raised(B,-.17),true);
+  for(const [i,{a,b,A,B,C,D}] of decks[turn].entries()){
+   quad(tread,A,B,C,D,true);quad(dark,raised(A,-.17),raised(D,-.17),raised(C,-.17),raised(B,-.17),true);
    quad(frame,raised(A,-.18),A,D,raised(D,-.18),true);
    quad(frame,raised(B,-.18),raised(C,-.18),C,B,true);
    for(const [lo,hi] of [[-half+.043,-.014],[.014,half-.043]]){
     const u=a+.009,v=b-.009;if(v<=u)continue;
-    quad(grate,raised(along(u,hi),.014),raised(along(u,lo),.014),raised(along(v,lo),.014),raised(along(v,hi),.014),true);
+    quad(tread,raised(along(u,hi),.014),raised(along(u,lo),.014),raised(along(v,lo),.014),raised(along(v,hi),.014),true);
+   }
+   // Two subtle inset guides reveal the walkable slab without lighting the void.
+   if(i%2===0&&b-a>.26)for(const edge of [-1,1]){
+    const f=edge*(half-.24),g=edge*(half-.198),l=Math.min(f,g),h=Math.max(f,g);
+    const u=a+.10,v=b-.10;
+    quad(glow,raised(along(u,h),.024),raised(along(u,l),.024),
+      raised(along(v,l),.024),raised(along(v,h),.024),true);
    }
    for(const k of [-1,1]){
     if((k===-1&&b<=2.52002)||(k===1&&a>=total-1.54002))continue;
@@ -164,7 +200,7 @@ export function renderM21Spiral(T,group,{dark,frame,grate,steel,glow,pushLight,s
   const collisionCuts=[a0,b0,...nodes.map(n=>n.s),...thresholds,a0+(b0-a0)*.055,b0-(b0-a0)*.055]
    .filter(x=>x>=a0&&x<=b0).sort((a,b)=>a-b);
   for(let i=1;i<collisionCuts.length;i++){
-   const a=collisionCuts[i-1],b=collisionCuts[i];if(b-a<.014)continue;
+   const a=collisionCuts[i-1],b=collisionCuts[i];if(b-a<1e-8)continue;
    const n=Math.ceil((b-a)/2.34);
    for(let j=0;j<n;j++)for(const k of [-1,1]){
     const u=a+(b-a)*j/n,v=a+(b-a)*(j+1)/n;

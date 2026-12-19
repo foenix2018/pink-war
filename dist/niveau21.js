@@ -21,7 +21,7 @@ import {createGlove} from './hands.js';
 import {buildGun,attachViewmodelLight,weaponOptic} from './weapons.js';
 import {flatSightPose,magnifiedFov} from './optics.js';
 import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js';
-import {shotIntersection,segmentBox} from './world-collision.js';
+import {shotIntersection,segmentBox,solidCollider,bodyOverlapsHeight,footprintContains} from './world-collision.js';
 import {PROBE,updateProbe} from './aerial-probes.js?v=infiltration-1';
 import {probeRotorMaxHp} from './probe-damage.js';
 import {createPlayerCover} from './player-cover.js';
@@ -36,7 +36,12 @@ import {createMissionXR} from './mission-xr.js';
 import {showMissionFailure} from './mission-failure.js';
 import {mountNoxConsole} from './m21-nox-console.js?v=1';
 import {readNoxPlan,lineForCompanion} from './m21-nox-read.js?v=1';
-import {createSablesPatrols} from './m21-patrols.js?v=3';
+import {createSablesPatrols,onSablesServiceApproach} from './m21-patrols.js?v=service-contact-4';
+import {createSablesAscent,sablesAscentBand,chooseSablesAscentSite} from './m21-ascent.js?v=1';
+import {trooperInit} from './human-combat-ai.js';
+import {guardFall} from './m08-guard-neutralization.js?v=viseur214';
+import {createTrooperEnemy,TROOPER_BODIES} from './m12-trooper-v237.js?v=renforts237';
+import {loadHumanBody,loadHumanClips} from './human-actor.js';
 import {createFieldRadio} from './m21-radio.js?v=1';
 import {buildMine,MINE_CARD,MINE_GATE} from './m21-mine.js?v=chrome-2';
 import {createTracks} from './m21-sand-steps.js';
@@ -90,11 +95,7 @@ const traversal={
  routeForSurface:()=>null,
  canWalk(x,z,radius,p){
   if(phase==='surface')return shaftDist(x,z)>2.43;
-  if(phase!=='gallery'||!p?.grounded||p.elevation<3.25||!gallery?.onSpiral(p.x,p.z,p.elevation))return true;
-  if(gallery.onSpiral(x,z,p.elevation))return true;
-  if(gallery.heights(x,z).some(y=>Math.abs(y-p.elevation)<.39))return true;
-  const cave=upperCaveKit?.m21UpperCaveFloor(x,z);
-  return cave!=null&&Math.abs(cave-p.elevation)<.39;
+  return phase!=='gallery'||(gallery?.canWalk(x,z,p,upperCaveKit?.m21UpperCaveFloor)??true);
  },maxMoveStep:.32
 };
 let armor=null,enemyDestructionFX=null;
@@ -104,8 +105,16 @@ let phase='surface',step=0,card=false,bulkhead=false,running=false,paused=false,
  yaw=-Math.atan2(SABLES_SHAFT.x-SABLES_START.x,-(SABLES_SHAFT.z-SABLES_START.z))+.29,pitch=0,lookAim=0,
  last=0,held=false,fireEdge=false,aimHeld=false,crouch=false,touchSprint=false,queuedJump=false,
  melee=false,charge=false,lampOn=false,beamAt=-10,signalReference=250,noticeUntil=0,descentAge=0,descentStart=null,journal=null,
- game,fieldRadio=createFieldRadio(),hack=null,radioLine=null,radioPulseAt=0,rig=null,weapon,companion,fx,xr,touch,gallery=null,loadingGallery=null,upperCave=null,upperCaveKit=null,egressOpened=false,exitReached=false,patrols=null,robotFactory=null,colliders=[],doorCount=-1,alarmCleared=false,serviceDoorVoice=null,serviceDoorSample=null,audio,foley,wind,windFilter;
+ game,fieldRadio=createFieldRadio(),hack=null,radioLine=null,radioPulseAt=0,rig=null,weapon,companion,fx,xr,touch,gallery=null,loadingGallery=null,upperCave=null,upperCaveKit=null,egressOpened=false,exitReached=false,patrols=null,ascent=null,robotFactory=null,colliders=[],doorCount=-1,alarmCleared=false,serviceDoorVoice=null,serviceDoorSample=null,audio,foley,wind,windFilter;
 const skills=createCompanionSkills({characterId:hero,mission:2,mode:'campaign'});
+const sablesBodies=new Map();
+let sablesGuardReady=null;
+function warmSablesGuards(){
+ sablesGuardReady??={state:'loading'};
+ const t=sablesGuardReady;
+ if(!t.promise)t.promise=Promise.all([loadHumanClips(),loadHumanBody(TROOPER_BODIES[0]),loadHumanBody(TROOPER_BODIES[1])])
+  .then(()=>{t.state='ready';},()=>{t.state='unavailable';});
+}
 const enemyMeshes=new Map(),keys=new Set(),pad=createPinkWarsInput(),fire=createFireBuffer(),cover=createPlayerCover();
 const accent=blue?0x65b9ff:0xff7bab;
 const metal=(color,roughness=.54,metalness=.6)=>new T.MeshStandardMaterial({color,roughness,metalness}),glow=color=>new T.MeshBasicMaterial({color,toneMapped:false});
@@ -174,7 +183,11 @@ function syncSolids(){
  const list=phase==='gallery'?[...mine.solids,...gallery.solids,...(upperCave?.solids??[]),...leaves,...(mine.clear?[]:[mine.gateCollider])]:phase==='surface'?desert.solids:[];
  game.replaceObstacles(list.map(normalizeSolid));colliders=game.obstacles;
 }
-function resetBodies(){for(const o of enemyMeshes.values())o.removeFromParent();enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();heroAudio.stop();}
+function resetBodies(){
+ for(const o of enemyMeshes.values())if(o.userData.human)o.userData.dispose?.();else o.removeFromParent();
+ for(const b of sablesBodies.values())b.model.userData.dispose?.();
+ sablesBodies.clear();enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();heroAudio.stop();
+}
 function pose(x,z,a,y){yaw=a;pitch=0;const p=game.player;Object.assign(p,{x,z,elevation:y??traversal.height(x,z,0,.3),yaw:a,grounded:true,verticalSpeed:0,crouched:false});Object.assign(game.planarVelocity,{x:0,z:0});}
 function stateWrite(){save(saveKey,JSON.stringify({phase:phase==='gallery'?'gallery':'surface',step,card,bulkhead,noxPlan,egressOpened,exitReached,completed:exitReached}));}
 function status(){const labels=['Suivre le signal de '+speaker+' au chaud-froid.','Explorer les galeries de la mine.','Ouvrir le sas d’ORDRE au bout de la galerie ouest.','Rétablir l’alimentation locale.','Pirater le signal avec '+speaker+' dans la salle Radio.','Copier les ordres dans les archives. Chercher les dossiers d’unités.','Revenir à la console radio : faire couper l’émission à '+speaker+'.',exitReached?'Sortie atteinte. Rejoindre Inès au chapitre 03.':'Signal coupé. Monter par la passerelle le long des murs et suivre la grotte jusqu’à la sortie.'];hud.setObjective({label:'LES SABLES MUETS',detail:labels[step]});}
@@ -204,13 +217,13 @@ function updateBroadcast(){
 }
 function stableReset(){held=fireEdge=aimHeld=crouch=queuedJump=false;fire.reset();keys.clear();pad.reset();touch?.reset();tracks.reset();}
 function newGame(){
- skills.reset();fieldRadio=createFieldRadio();patrols=null;alarmCleared=false;serviceDoorVoice?.stop();serviceDoorVoice=null;game=new ArenaGame([],Math.random,traversal,hero);game.configureWeaponAccess({mode:'campaign',level:2});game.enableArmorShield();game.enableProjectedShields();
+ skills.reset();fieldRadio=createFieldRadio();patrols=null;ascent=null;alarmCleared=false;serviceDoorVoice?.stop();serviceDoorVoice=null;game=new ArenaGame([],Math.random,traversal,hero);game.configureWeaponAccess({mode:'campaign',level:2});game.enableArmorShield();game.enableProjectedShields();
  game.toSpawn=0;game.spawned=0;game.nextWave=Infinity;game.ordreTroopers=false;
  weapon.userData.setVariant(game.weaponIndex);
 }
 function getGallery(){
  if(!loadingGallery)loadingGallery=Promise.all([
-  import('./m21-hub.js?v=perimetre-1'),import('./m21-blueprints.js?v=archive-3'),
+  import('./m21-hub.js?v=archives-2'),import('./m21-blueprints.js?v=archive-3'),
   import('./m21-archive-terminal.js?v=1'),import('./m21-upper-cave.js?v=sortie-1'),
  ]).then(([m,b,terminal,cave])=>{
   if(!mine)mine=buildMine(T,under,{low});
@@ -223,21 +236,77 @@ function getGallery(){
  return loadingGallery;
 }
 function spawnPatrols(){
+ warmSablesGuards();
  game.enemies=[];game.wave=3;game.spawned=0;
  robotFactory??=createEnemyFactory(mats,{detail:low?'low':'high'});
- patrols=createSablesPatrols(low,step);
+ patrols=createSablesPatrols(low,step);ascent=createSablesAscent(low);ascentBandCurrent=0;nextAscentRecovery=0;
 }
+let ascentBandCurrent=0,nextAscentRecovery=0;
 const sablesFlightBounds=Object.freeze({minX:-13.55,maxX:13.55,minZ:33.1,maxZ:60.35});
+function sablesGroundRoom(x,z){return gallery.ambushCanWalk(x,z)&&gallery.roofAt(x,z,0)>=2.08;}
+function openSablesSpawn(x,z,elevation,flying){
+ if(!flying&&!sablesGroundRoom(x,z))return false;
+ const candidate={x,z,elevation,bodyHeight:flying?PROBE.height:1.8},padding=flying?PROBE.radius:.52;
+ return !colliders.some(b=>solidCollider(b)&&footprintContains(b,x,z,padding)&&bodyOverlapsHeight(candidate,b));
+}
+function sablesArrival(path,flying,p){
+ const y=flying?PROBE.hover:0;
+ const from={x:p.x,y:p.elevation+1.55,z:p.z};
+ const outerSight={x:-9.10,y:5.20,z:53.15};
+ const aims=[from,outerSight], aimHeight=flying?PROBE.aimHeight:1.3;
+ let best=null,high=-Infinity;
+ for(let i=0;i<path.length;i++){
+  const [x,z]=path[i];
+  if(Math.abs(p.elevation-y)<1.9&&Math.hypot(p.x-x,p.z-z)<2.1)continue;
+  if(!openSablesSpawn(x,z,y,flying)||game.enemies.some(e=>Math.hypot(e.x-x,e.z-z)<1.72&&(e.form==='probe')===flying))continue;
+  const to={x,y:y+aimHeight,z};
+  const score=(!game.blockedByShot(aims[0],to)?8:0)+(!game.blockedByShot(aims[1],to)?3:0)-i*.2;
+  if(score>high){high=score;best=[...path.slice(i),...path.slice(0,i)];}
+ }
+ return best;
+}
 function tickPatrols(){
  if(!patrols||!mine.clear)return;
  const p=game.player;
- if(step>=3&&gallery.serviceDetected(p)&&patrols.alarm(game.time)){
-  gallery.setAlarm(true);ping(true);
-  say('Détecteur ! Des robots arrivent en contrebas. Surveille aussi les airs.',5);
+ if(step>=3&&!exitReached&&onSablesServiceApproach(p,{doorOpen:gallery.isDoorOpen('service'),spiral:gallery.onSpiral(p.x,p.z,p.elevation)})){
+  const source=patrols.service(game.time);
+  if(source==='radio'){
+   gallery.setAlarm(true);ping(true);
+   say('Détecteur ! Des unités d’ORDRE arrivent en contrebas. Surveille aussi les airs.',5);
+  }else if(source==='local'){
+   ping(true);say('Le relais est coupé, mais il reste une garnison dans la galerie. Regarde en contrebas.',5);
+  }
  }
- let alarmAlive=0,airborne=0;
- if(patrols.isAlarmTriggered())for(const e of game.enemies)if(e.isServiceAmbush){
-  alarmAlive++;if(e.form==='probe')airborne++;
+ let alarmAlive=0,airborne=0,upperAlive=0;
+ for(const e of game.enemies){
+  if(e.sablesUpper){if(e.hp>0)upperAlive++;continue;}
+  if(e.isServiceAmbush){if(!e.sablesNeutralized&&e.hp>0)alarmAlive++;if(e.form==='probe'&&e.hp>0)airborne++;}
+ }
+ const band=ascentBandCurrent=step>=3&&!exitReached&&!egressOpened&&p.z<60.6?sablesAscentBand(p):0;
+ if(band){
+  // If an older drone is still in a lower bay and has been out of combat
+  // for several seconds, let it cycle out behind structure. Never retire
+  // a drone the player can see or that is still firing.
+  if(upperAlive>=(low?2:3)&&game.time>=nextAscentRecovery){
+   nextAscentRecovery=game.time+2.7;
+   const eye={x:p.x,y:p.elevation+1.25,z:p.z};
+   const stale=game.enemies.findIndex(e=>e.sablesUpper&&e.serviceWave<band&&
+    e.elevation<p.elevation-2.9&&game.time-Math.max(e.lastSeenAt??-Infinity,e.lastShotAt??-Infinity)>6.0&&
+    game.blocked(eye,{x:e.x,y:e.elevation+.55,z:e.z}));
+   if(stale>=0){game.enemies.splice(stale,1);upperAlive--;}
+  }
+  ascent?.tick({band,time:game.time,active:upperAlive,total:game.enemies.length,limit:low?9:13,
+   spawn:(floor,serial)=>{
+    const site=chooseSablesAscentSite({p,serial,
+     canOccupy:(x,y,z)=>openSablesSpawn(x,z,y,true)&&!game.enemies.some(e=>Math.abs(e.elevation-y)<1.9&&Math.hypot(e.x-x,e.z-z)<2.05),
+     isClear:(a,b)=>!game.blocked(a,b)&&!game.blocked(b,a)});
+    if(!site)return false;
+    const result=spawnSablesEnemy({form:'probe',path:[[site.x,site.z]],ambush:true,wave:floor,source:'palier',site},p);
+    if(result&&ascent.stats().perBand[floor]===0){
+     ping(true);say(floor===1?'Drone de garde, dans le vide au-dessus de toi. Repère les abris le long de la passerelle.':'Palier '+(floor+1)+' : un autre drone de garde. Baisse-toi quand il charge.',3.1);
+    }
+    return result;
+   }});
  }
  patrols.update({step,inside:p.z>=31.5,time:game.time,enemies:game.enemies.length,alarmAlive,airborne,
   onWave:id=>{
@@ -245,44 +314,68 @@ function tickPatrols(){
    const lines=['Équipe, répondez. Signal perdu. Envoyez une nouvelle vague.','Plus de réponse au sol. Déployez les renforts, surveillance aérienne incluse.','Intrusion confirmée. Unités suivantes, prenez le relais.'];
    say(lines[(id-2)%lines.length],3.7,'ORDRE · RADIO INTERCEPTÉE');
   },
-  spawn:({form,path,ambush=false,wave=0})=>{
-  const [x,z]=path[0],flying=form==='probe';
-  if(game.enemies.some(e=>Math.hypot(e.x-x,e.z-z)<1.9&&(e.form==='probe')===flying))return false;
+  spawn:spec=>spawnSablesEnemy(spec,p),
+ });
+ if(patrols.isAlarmTriggered()&&patrols.isStopped()&&!alarmCleared&&!band&&alarmAlive===0&&!patrols.stats().localPending){
+  alarmCleared=true;gallery.setAlarm(false);say('Plus de renforts. Le relais d’ORDRE est coupé.',3);
+ }
+}
+function spawnSablesEnemy({form,path,ambush=false,wave=0,source='radio',site:upper},p){
+  if(form==='trooper'){
+   if(sablesGuardReady?.state==='loading')return false;
+   if(sablesGuardReady?.state!=='ready')form='synth';
+  }
+  const flying=form==='probe',human=form==='trooper';
+  if(ambush&&!upper){path=sablesArrival(path,flying,p);if(!path)return false;}
+  const [x,z]=path[0];
+  if(game.enemies.some(e=>Math.hypot(e.x-x,e.z-z)<1.7&&(e.form==='probe')===flying&&(!upper||Math.abs(e.elevation-upper.y)<1.9)))return false;
   const site={id:900+game.spawned,x,z,openedAt:game.time};
   // Reuse campaign damage, movement and events with these exact authored positions.
   game.activePortals=[site];game.toSpawn=1;
   try{
    const i=game.events.length;
    game.spawnEnemy();
-   const e=game.enemies.at(-1),ranged=form==='synth'||flying,
-    hp=flying?122:form==='synth'?145:form==='spectre'?131:116;
-   Object.assign(e,{x,z,elevation:flying?PROBE.hover:0,homeHeight:0,grounded:!flying,verticalSpeed:0,form,ranged,elite:false,
-    hp,maxHp:hp,radius:flying?PROBE.radius:.52,hitRadius:flying?.44:.60,aimHeight:flying?PROBE.aimHeight:1.3,
+   const altitude=upper?.y??(flying?PROBE.hover:0);
+   const e=game.enemies.at(-1),ranged=form==='synth'||flying||human,
+    hp=flying?122:form==='synth'?145:form==='spectre'?131:human?104:116;
+   Object.assign(e,{x,z,elevation:altitude,homeHeight:upper?Math.max(0,altitude-PROBE.hover):0,grounded:!flying,verticalSpeed:0,form,ranged,elite:false,
+    hp,maxHp:hp,radius:flying?PROBE.radius:human?.45:.52,hitRadius:(flying||human)?.44:.60,aimHeight:flying?PROBE.aimHeight:human?1.32:1.3,
     speed:flying?3.58:form==='synth'?2.45:form==='spectre'?3.16:2.72,
-    lastKnownX:x,lastKnownZ:z,lastKnownHeight:0,worldBounds:flying?sablesFlightBounds:p.worldBounds,arrivalPending:false,radioLinked:true});
-   assignAuthoredRound(e,authoredRound(path,ambush?19:9));
+    homeX:x,homeZ:z,lastKnownX:x,lastKnownZ:z,lastKnownHeight:0,worldBounds:flying?sablesFlightBounds:p.worldBounds,arrivalPending:false,radioLinked:true});
+   if(!upper)assignAuthoredRound(e,authoredRound(path,ambush?19:9));
    if(ambush){
-    Object.assign(e,{isServiceAmbush:true,serviceWave:wave,
+    Object.assign(e,{isServiceAmbush:true,serviceWave:wave,serviceSource:source,
       lastKnownX:p.x,lastKnownZ:p.z,lastKnownHeight:p.elevation,lastSeenAt:game.time,awareness:'search',alertedUntil:game.time+5,
       yaw:Math.atan2(p.x-x,p.z-z)+P});
-    if(!flying)e.worldCanWalk=(x,z)=>gallery.ambushCanWalk(x,z)&&gallery.floorAt(x,z,0,Infinity)<.075;
+    if(!flying)e.worldCanWalk=sablesGroundRoom;
    }
+   if(upper)Object.assign(e,{sablesUpper:true,radioLinked:false,attackTimer:.43+(wave%2)*.24});
    if(flying){
     e.rotorHp=Array(4).fill(probeRotorMaxHp(game.wave,false));e.rotorDestroyed=[false,false,false,false];
     e.stepCustom=(g,dt)=>{
+     // Local drones can regroup upward without a new radio call. They still
+     // need actual line of sight to charge or fire in the main probe AI.
+     if(e.sablesUpper&&ascentBandCurrent>0&&e.awareness==='patrol')
+      e.homeHeight=Math.max(e.homeHeight,Math.min(14.55,(ascentBandCurrent-1)*3.65+2.6));
      updateProbe(g,e,dt,segmentBox,g.localDarknessActive());
-     if(e.elevation>7.38){e.elevation=7.38;e.verticalSpeed=Math.min(0,e.verticalSpeed);}
+     const ceiling=e.sablesUpper?17.55:7.38;
+     if(e.elevation>ceiling){e.elevation=ceiling;e.verticalSpeed=Math.min(0,e.verticalSpeed);}
     };
    }else{delete e.rotorHp;delete e.rotorDestroyed;}
+   if(human){
+    trooperInit(e,()=>game.random());e.shield=0;
+    e.resolveBossDamage=({target,amount,at,source,zone})=>{
+     if(target.sablesNeutralized)return 0;
+     if(amount<target.hp)return amount;
+     target.sablesNeutralized={at,source,zone};target.stunnedUntil=Infinity;target.shotIntent=null;
+     return Math.max(0,target.hp-.001);
+    };
+   }
    const announced=game.events.find((event,n)=>n>=i&&event.type==='spawn'&&event.id===e.id);
    if(announced)Object.assign(announced,{x,y:e.elevation+e.aimHeight,z});
    return true;
   }finally{game.activePortals=[];game.toSpawn=0;game.nextWave=Infinity;}
- }});
- if(patrols.isAlarmTriggered()&&patrols.isStopped()&&!alarmCleared&&alarmAlive===0){
-  alarmCleared=true;gallery.setAlarm(false);say('Plus de renforts. Le relais d’ORDRE est coupé.',3);
  }
-}
 async function checkpoint(wanted=null){
  if(switching)return;switching=true;
  try{
@@ -503,15 +596,36 @@ function snapActors(dt,moving,sprint,firing){
   if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,...heroFlightFlags(p),aim:lookAim>.2,...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:game.enemies})});
  }
  const found=new Set();
+ for(let i=game.enemies.length-1;i>=0;i--){
+  const e=game.enemies[i],hit=e.sablesNeutralized;
+  if(!hit)continue;
+  const o=enemyMeshes.get(e.id),source=hit.source??p;
+  if(o){
+   const f=guardFall({id:'sables-'+e.id,x:e.x,z:e.z,yaw:e.yaw||0,fallBounds:{x0:e.x-2.4,x1:e.x+2.4,z0:e.z-2.4,z1:e.z+2.4},
+    fallWalkable:(x,z)=>openSablesSpawn(x,z,e.elevation,false)},
+    {zone:hit.zone==='limb'?'jambes':hit.zone==='head'?'haut':'torse'},
+    {vx:e.x-source.x,vz:e.z-source.z,power:.68},()=>game.random());
+   o.position.set(f.x,e.elevation,f.z);o.rotation.y=Math.atan2(-f.dx,-f.dz);o.userData.neutralize({mode:f.kind,variant:f.kind==='genoux'?2:f.kind==='flanc'?1:0});
+   sablesBodies.set(e.id,{model:o,at:game.time});enemyMeshes.delete(e.id);
+   if(sablesBodies.size>(low?5:9)){const id=sablesBodies.keys().next().value;sablesBodies.get(id).model.userData.dispose();sablesBodies.delete(id);}
+  }
+  game.enemies.splice(i,1);
+ }
+ for(const body of sablesBodies.values()){
+  const o=body.model;const distance=Math.hypot(o.position.x-p.x,o.position.z-p.z);
+  o.visible=distance<34;
+  if(o.visible&&(game.time-body.at<3||o.userData.state?.loading))o.userData.update(dt);
+ }
  for(const e of game.enemies){
   found.add(e.id);let o=enemyMeshes.get(e.id);
-  if(!o){o=robotFactory.create(e.elite,e.ranged,e.form);o.userData.form=e.form;scene.add(o);enemyMeshes.set(e.id,o);}
+  if(!o){o=e.form==='trooper'?createTrooperEnemy(e.id%2):robotFactory.create(e.elite,e.ranged,e.form);o.userData.form=e.form;scene.add(o);enemyMeshes.set(e.id,o);}
   o.position.set(e.x,e.elevation,e.z);o.rotation.y=e.yaw||0;o.visible=gallery.read().power||lampOn||e.isServiceAmbush||Math.hypot(e.x-p.x,e.z-p.z)<2.6;o.userData.animate?.(game.time,e.phase,true,e,game.time);
-  if(o.visible)enemyDestructionFX?.mark(e,o,dt);
+  if(o.visible&&!o.userData.human)enemyDestructionFX?.mark(e,o,dt);
  }
  for(const [id,o] of enemyMeshes)if(!found.has(id)){
   const event=game.events?.find(e=>e.type==='kill'&&e.id===id);
-  if(event&&enemyDestructionFX){
+  if(o.userData.human)o.userData.dispose?.();
+  else if(event&&enemyDestructionFX){
    o.visible=true;
    enemyDestructionFX.kill(o,{id,form:event.form||o.userData.form,x:o.position.x,z:o.position.z,groundY:robotFallGround(game,o.position.x,o.position.y,o.position.z)});
   }else o.removeFromParent();
@@ -633,7 +747,7 @@ $('start').disabled=false;$('status').textContent=rendererLabel(renderer)+' · '
 $('start').onclick=async()=>{audioReady();$('start').disabled=true;try{await checkpoint(params.get('fresh')==='1'?{phase:'surface'}:null);}catch(e){$('status').textContent='Réessaie le chargement du secteur.';$('start').disabled=false;console.error(e);}};
 void installPinkWarsSoldier(T,desert.scene,hero,mats).then(r=>{rig=r;scene.add(r.model.root);r.model.root.visible=false;}).catch(e=>console.warn('Sables / modèle 3P',e));
 if(qa)window.__PINK_M21={
- state:()=>({damageFX:enemyDestructionFX?.stats(),suit:game?.hideoutArmorLevel,jetpack:game?.player.jetpackActive,boundary:perimeter.stats(),dust:dust.stats(),surface:desert.sandStats,obstacles:colliders.length,hero,phase,step,card,bulkhead,egressOpened,exitReached,noxPlan,noxDecoded,hack:hack?.mode??null,radio:fieldRadio.read(),gateClear:mine?.clear,tracks:tracks.count,game:!!game,running,pose:game&&{x:game.player.x,z:game.player.z,y:game.player.elevation},lampOn,signal:game&&signal(shaftDist(game.player.x,game.player.z)),archive:journal,models:!!rig,enemies:game?.enemies.map(e=>({id:e.id,form:e.form,x:e.x,z:e.z,y:e.elevation,ambush:!!e.isServiceAmbush,wave:e.serviceWave??0,grounded:e.grounded,rotors:e.rotorHp})),power:gallery?.read(),stats:gallery?.stats,patrols:patrols?.stats(),upperCave:upperCave?.stats,mineStats:mine?.stats,audio:foley?.stats(),draws:renderer.info.render.calls}),
+ state:()=>({damageFX:enemyDestructionFX?.stats(),suit:game?.hideoutArmorLevel,jetpack:game?.player.jetpackActive,boundary:perimeter.stats(),dust:dust.stats(),surface:desert.sandStats,obstacles:colliders.length,hero,phase,step,card,bulkhead,egressOpened,exitReached,noxPlan,noxDecoded,hack:hack?.mode??null,radio:fieldRadio.read(),gateClear:mine?.clear,tracks:tracks.count,game:!!game,running,pose:game&&{x:game.player.x,z:game.player.z,y:game.player.elevation},lampOn,signal:game&&signal(shaftDist(game.player.x,game.player.z)),archive:journal,models:!!rig,enemies:game?.enemies.map(e=>({id:e.id,form:e.form,x:e.x,z:e.z,y:e.elevation,ambush:!!e.isServiceAmbush,wave:e.serviceWave??0,source:e.serviceSource,visible:enemyMeshes.get(e.id)?.visible,modelLoaded:e.form!=='trooper'||!!enemyMeshes.get(e.id)?.userData.state?.actor,grounded:e.grounded,rotors:e.rotorHp})),power:gallery?.read(),stats:gallery?.stats,patrols:patrols?.stats(),ascent:ascent?.stats(),upperCave:upperCave?.stats,mineStats:mine?.stats,audio:foley?.stats(),draws:renderer.info.render.calls}),
  walk:(x,z,count=1)=>{yaw=Math.atan2(game.player.x-x,game.player.z-z);for(let i=0;i<count;i++){keys.add('KeyW');update(1/60);}keys.delete('KeyW');},
  locate:(x,z,a)=>{pose(x,z,a??yaw);perimeter.update(game.player,phase==='surface');camera();},
  seek:(i)=>{if(phase!=='descent')throw Error('not descending');for(let k=0;k<i;k++)descent(.08);},
@@ -644,11 +758,11 @@ if(qa)window.__PINK_M21={
   alarmCleared,
   relayOnline:fieldRadio.read().online,
   lines:game.enemies.filter(e=>e.isServiceAmbush).map(e=>{
-   const from={x:game.player.x,y:game.player.elevation+1.55,z:game.player.z},to={x:e.x,y:e.elevation+1.3,z:e.z};
+   const from={x:game.player.x,y:game.player.elevation+1.55,z:game.player.z},to={x:e.x,y:e.elevation+e.aimHeight,z:e.z};
    return {id:e.id,clear:!game.blockedByShot(from,to),reverseClear:!game.blockedByShot(to,from),shotAt:e.lastShotAt??null};
   })
  }),
  viewMode:mode=>{view=mode;camera();},
  keys:(key,pressed,frames)=>{if(pressed)keys.add(key);else keys.delete(key);for(let i=0;i<frames;i++)update(1/60);},
  jetVisual:()=>{let flame=0,smoke=0;rig?.model.root.traverseVisible(o=>{if(o.name==='Jetpack / flame')flame++;if(o.name==='Jetpack / smoke particles')smoke=o.count;});return {flame,smoke};},
- damageFirst:(ratio=1)=>{const a=game.enemies[0];if(!a)return null;game.damageEnemy(a,(a.shield||0)+a.hp*ratio,{x:a.x,y:a.elevation+a.aimHeight,z:a.z},'torso',1);return {x:a.x,y:a.elevation,z:a.z};},near,interact,checkpoint,idle:n=>{for(let i=0;i<n;i++)update(1/60)},god:()=>{game.invulnerable=1e6},stop:()=>renderer.setAnimationLoop(null),trackCount:()=>tracks.count,doors:()=>gallery?.doors,nox:()=>blueprints?.noxStation};
+ damageFirst:(ratio=1,id)=>{const a=id==null?game.enemies[0]:game.enemies.find(e=>e.id===id);if(!a)return null;game.damageEnemy(a,(a.shield||0)+a.hp*ratio,{x:a.x,y:a.elevation+a.aimHeight,z:a.z},'torso',1);return {x:a.x,y:a.elevation,z:a.z};},near,interact,checkpoint,idle:n=>{for(let i=0;i<n;i++)update(1/60)},god:()=>{game.invulnerable=1e6},stop:()=>renderer.setAnimationLoop(null),trackCount:()=>tracks.count,doors:()=>gallery?.doors,nox:()=>blueprints?.noxStation};
