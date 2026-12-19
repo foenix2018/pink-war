@@ -1,0 +1,18 @@
+/* Reuse the canonical pause dialog and keep only the lamp styling local. */
+.fracture-pause{max-width:calc(100vw - 24px);max-height:calc(100dvh - 26px);overflow:auto}
+@media (pointer:coarse){
+ .pw-mobile-skills-grid[data-m21-equipment]{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .pw-mobile-combat[data-eclipse=true] .pw-mobile-skills-grid[data-m21-equipment]{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .pw-mobile-skills-grid .m21-lamp-toggle{color:#f4ede3;display:grid;place-content:center;justify-items:center;gap:0;touch-action:manipulation;min-width:44px;min-height:44px;border:1px solid #e8f4ff9a;border-radius:50%;background:#16263b}
+ .m21-lamp-toggle span{font:650 8px/1.1 system-ui}
+ .m21-lamp-toggle[aria-pressed=true]{color:#fff3bf;border-color:#ffe097;background:#4b412e}
+}
+@media (pointer:coarse) and (max-width:390px){
+ .pw-mobile-combat[data-eclipse=true] .pw-mobile-skills-grid[data-m21-equipment]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (pointer:coarse) and (max-width:320px){
+ .pw-mobile-skills-grid[data-m21-equipment]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Only mission-specific radio text is layered over the shared combat HUD. */
+#comms{width:min(560px,calc(100vw - 28px));bottom:max(116px,calc(env(safe-area-inset-bottom) + 108px));border-color:#f1f6ff2b;background:#05090fcc}
+@media (pointer:coarse){#comms{bottom:40vh;font-size:13px}}

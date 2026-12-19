@@ -60,7 +60,7 @@ export function buildM07MillSeuil(T,scene,ground,ready,{low=false}={}){
   const o=new T.Mesh(g,material);o.name=name;o.receiveShadow=true;scene.add(o);return o;
  }
  const mineral=new T.MeshStandardMaterial({roughness:.94,vertexColors:true}),soil=new T.MeshStandardMaterial({roughness:.96,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
- const meshes=[add(soil,soft,'Moulin · accès en terre tassée'),add(solid,mineral,'Moulin · seuil, petit caniveau, fragments de schiste')];
+ const meshes=[add(soft,soil,'Moulin · accès en terre tassée'),add(solid,mineral,'Moulin · seuil, petit caniveau, fragments de schiste')];
  Promise.resolve(ready).then(map=>{if(map)for(const m of [mineral,soil]){m.map=map;m.needsUpdate=true;}});
  return {meshes,stats:{triangles:(solid.i.length+soft.i.length)/3,batches:2}};
 }

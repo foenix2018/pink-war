@@ -1,3 +1,4 @@
+import {SPIRAL,M21_TOP_DOOR,m21SpiralHeights,m21SpiralFloor,m21SpiralRoof,nearSpiralDeck,renderM21Spiral} from './m21-spiral.js?v=perimetre-1';
 /** M21 Secteur Zéro V2: industrial core, walkable iron ring, side rooms. +Z progression. */
 export const M21_HUB_STATIONS=Object.freeze({
  power:Object.freeze({x:-20.15,z:43}), relay:Object.freeze({x:20.15,z:49}), archive:Object.freeze({x:0,z:68})
@@ -5,35 +6,50 @@ export const M21_HUB_STATIONS=Object.freeze({
 export const M21_HUB_DOORS=Object.freeze({
  energy:Object.freeze({x:-14,z:43,side:'x',width:3.72,height:3.32}),
  sync:Object.freeze({x:14,z:49,side:'x',width:3.72,height:3.32}),
- archive:Object.freeze({x:0,z:61,side:'z',width:4.04,height:3.50})
+ archive:Object.freeze({x:0,z:61,side:'z',width:4.04,height:3.50}),
+ service:Object.freeze({x:-11,z:35.42,side:'z',width:2.16,height:2.31,style:'gate'}),
+ egress:M21_TOP_DOOR
 });
 export const M21_HUB_BOUNDS=Object.freeze({minX:-23,maxX:23,minZ:32,maxZ:72});
 const DY=2.05, ZA=41, ZB=51.15, L=4.25;
+export const M21_SERVICE_DECK=Object.freeze({
+ x1:-12.25,x2:-9.75,z1:35.3,z2:51.1,level:3.65,viewX:-6.95,viewZ:55.8,
+});
 export const M21_HUB_PLATFORMS=Object.freeze([
  {x1:-6.55,x2:-3.35,z1:ZA,z2:ZB}, {x1:3.35,x2:6.55,z1:ZA,z2:ZB},
  {x1:-3.35,x2:3.35,z1:ZA,z2:42.85}, {x1:-3.35,x2:3.35,z1:49.30,z2:ZB},
  ...[-1,1].flatMap(s=>[
   {x1:s*4.95-1.22,x2:s*4.95+1.22,z1:ZA-L,z2:ZA,ramp:'south'},
-  {x1:s*4.95-1.22,x2:s*4.95+1.22,z1:ZB,z2:ZB+L,ramp:'north'}])
+  {x1:s*4.95-1.22,x2:s*4.95+1.22,z1:ZB,z2:ZB+L,ramp:'north'}]),
+ {x1:M21_SERVICE_DECK.x1,x2:M21_SERVICE_DECK.x2,z1:M21_SERVICE_DECK.z1,z2:M21_SERVICE_DECK.z2,ramp:'service',level:M21_SERVICE_DECK.level},
+ {x1:M21_SERVICE_DECK.x1,x2:M21_SERVICE_DECK.viewX,z1:M21_SERVICE_DECK.z2,z2:M21_SERVICE_DECK.viewZ,level:M21_SERVICE_DECK.level},
 ].map(Object.freeze));
 const inside=(d,x,z)=>x>=d.x1&&x<=d.x2&&z>=d.z1&&z<=d.z2;
-const plane=(d,z)=>d.ramp==='south'?DY*(z-d.z1)/L:d.ramp==='north'?DY*(d.z2-z)/L:DY;
+const plane=(d,z)=>d.ramp==='service'?d.level*(z-d.z1)/(d.z2-d.z1):d.ramp==='south'?DY*(z-d.z1)/L:d.ramp==='north'?DY*(d.z2-z)/L:d.level??DY;
 export function m21HubFloor(x,z,ground=0,elevation=0){
  let y=ground;
  for(const d of M21_HUB_PLATFORMS)if(inside(d,x,z)){
   const top=plane(d,z);if(elevation>=top-.53)y=Math.max(y,top);
  }
- return y;
+ return Math.max(y,m21SpiralFloor(x,z,elevation));
 }
-export function m21HubRoof(x,z,elevation=0,otherwise=7.65){
+export function m21HubHeights(x,z){
+ return [...new Set([...M21_HUB_PLATFORMS.filter(d=>inside(d,x,z)).map(d=>plane(d,z)),...m21SpiralHeights(x,z)])].sort((a,b)=>a-b);
+}
+export function m21HubRoof(x,z,elevation=0,otherwise=SPIRAL.roof){
  let ceiling=otherwise;
  for(const d of M21_HUB_PLATFORMS)if(inside(d,x,z)){
   const underside=plane(d,z)-.23;
   // Absolute height of slab underside; ignore if the current feet are on it.
   if(underside>=elevation+.70)ceiling=Math.min(ceiling,underside);
  }
- return ceiling;
+ return m21SpiralRoof(x,z,elevation,ceiling);
 }
+export const M21_SERVICE_SENSOR=Object.freeze({
+ x1:-12.25,x2:-9.75,z1:51.16,z2:53.4,y:3.65,
+});
+export const upperServiceDetected=(p,open)=>Boolean(open&&p&&(p.elevation??0)>=M21_SERVICE_SENSOR.y-.18&&(p.elevation??0)<=M21_SERVICE_SENSOR.y+1.1&&inside(M21_SERVICE_SENSOR,p.x,p.z));
+export const serviceAmbushCanWalk=(x,z)=>!(z>=34.98&&z<=51.15&&x>=-12.5&&x<=-9.49);
 const P=Math.PI;
 function prng(i){let x=(i|0)^0x4abce124;x=Math.imul(x^(x>>>16),73244475);return ((x^(x>>>13))>>>0)/4294967296;}
 function noiseMap(T,kind){
@@ -95,13 +111,14 @@ export function buildSablesHub(T,scene,{low=false}={}){
  const copper=std('Tubes chrome gris brossé',0x919191,.48,.67),steelDark=std('Acier gris de cuve',0x595959,.58,.55);
  const black=std('Baffles et conduits',0x212121,.8,.24),meshScreen=std('Verre fumé de cuve',0x353535,.39,.45);
  const makeGlow=(name,color)=>new T.MeshBasicMaterial({name,color});
- const ember=makeGlow('Repère LED blanc feutré',0xa6a6a6),cold=makeGlow('Témoin LED blanc',0xd1d1d1),pink=makeGlow('Anneau néon blanc',0xeeeeee),plasma=makeGlow('Arc blanc feutré',0xb6b6b6);
+ const ember=makeGlow('Repère LED blanc feutré',0xa6a6a6),cold=makeGlow('Témoin LED blanc',0xd1d1d1),pink=makeGlow('Anneau néon blanc',0xeeeeee),plasma=makeGlow('Arc blanc feutré',0xb6b6b6), alarmLED=makeGlow('Alarme de palier',0xff503e);
  const Q=new T.BoxGeometry(1,1,1),Cy=new T.CylinderGeometry(1,1,1,low?10:17),
        Ring=new T.TorusGeometry(1,.048,low?5:7,low?24:42);
- const gtypes=[Q,Cy,Ring], mt=[steel,frame,dark,joint,grate,floor,base,bulk,tan,copper,steelDark,black,meshScreen,ember,cold,pink,rusty,plasma];
- const batches=new Map(),switched={power:[],relay:[],archive:[],broadcast:[]},solids=[],labels=[[],[],[],[]],doorState={};
+ const gtypes=[Q,Cy,Ring], mt=[steel,frame,dark,joint,grate,floor,base,bulk,tan,copper,steelDark,black,meshScreen,ember,cold,pink,rusty,plasma,alarmLED];
+ const batches=new Map(),switched={power:[],relay:[],archive:[],broadcast:[],alarm:[]},solids=[],labels=[[],[],[],[]],doorState={};
  const temp=new T.Object3D(),yn=new T.Vector3(0,1,0),shift=new T.Vector3(),a0=new T.Vector3(),b0=new T.Vector3(), color=new T.Color();
- function zone(x,z){return x<-13?'02 / Énergie':x>13?'03 / Radio':z>61?'04 / Archives':'01 / Salle du cœur';}
+ let serviceBatch=false;
+ function zone(x,z){if(serviceBatch)return '05 / Galerie technique haute';return x<-13?'02 / Énergie':x>13?'03 / Radio':z>61?'04 / Archives':'01 / Salle du cœur';}
  function push(m,g,x,y,z,w,h,d,rx=0,ry=0,rz=0,tone=0,gate=''){
   const where=zone(x,z),key=[where,mt.indexOf(m),gtypes.indexOf(g),gate].join(':');
   if(!batches.has(key))batches.set(key,{m,g,gate,where,entries:[]});
@@ -153,12 +170,12 @@ export function buildSablesHub(T,scene,{low=false}={}){
    if(i%2===0)box(frame,x,H*.48,z,.23,H*.94,.62);
   }
  }
- const H=8.65;
+ const H=SPIRAL.roof;
  paved(-14,14,32,61,H);paved(-23,-14,38,48,5.25);
  paved(14,23,44,54,5.25);paved(-9,9,61,72,5.25);
  // Z32 has the entry opening, aligned with the door of the preceding mine gallery.
  zWall(32,-14,-2.36,H);zWall(32,2.36,14,H);
- box(base,0,6.45,32,4.76,4.39,.45);
+ box(base,0,(H+4.25)/2,32,4.76,H-4.25,.45,{wall:true});
  function wallAtDoor(id,from,to,H){
   const {x,z,side,width,height}=M21_HUB_DOORS[id],c=side==='x'?z:x,half=width*.5;
   if(side==='x'){
@@ -169,7 +186,24 @@ export function buildSablesHub(T,scene,{low=false}={}){
    box(base,x,(H+height)*.5,z,width+.06,H-height,.46);
   }
  }
- wallAtDoor('energy',32,61,H);wallAtDoor('sync',32,61,H);wallAtDoor('archive',-14,14,H);
+ wallAtDoor('energy',32,61,H);wallAtDoor('sync',32,61,H);
+ // One façade, two real openings, separated in height.
+ const exit=M21_HUB_DOORS.egress,archiveDoor=M21_HUB_DOORS.archive;
+ const sideA=archiveDoor.width/2,sideB=exit.width/2;
+ zWall(61,-14,-sideA,H);zWall(61,sideA,14,H);
+ box(base,0,(archiveDoor.height+exit.baseY)/2,61,archiveDoor.width,exit.baseY-archiveDoor.height,.45,{wall:true});
+ box(base,0,(exit.baseY+exit.height+H)/2,61,archiveDoor.width,H-exit.baseY-exit.height,.45,{wall:true});
+ for(const s of [-1,1])box(base,s*(sideA+sideB)/2,exit.baseY+exit.height/2,61,sideA-sideB,exit.height,.45,{wall:true});
+ for(const s of [-1,1])for(const y of [5.65,9.30,12.95,16.60]){
+  const slots=[35.6,41.0,46.6,52.1,57.7];
+  for(let i=0;i<slots.length;i++){
+   const z=slots[i];
+   box(i%2?bulk:steelDark,s*13.76,y+.91,z,.084,2.68,5.23,{tone:(i%4-1.5)*.11});
+   box(frame,s*13.64,y-.37,z,.13,.115,5.20);
+   box(joint,s*13.66,y+.90,z-2.56,.082,2.55,.085);
+   if(y>7)box(cold,s*13.56,y-.28,z,.055,.092,2.23,{gate:'power'});
+  }
+ }
  xWall(-23,38,48,5.25);zWall(38,-23,-14,5.25);zWall(48,-23,-14,5.25);
  xWall(23,44,54,5.25);zWall(44,14,23,5.25);zWall(54,14,23,5.25);
  xWall(-9,61,72,5.25);xWall(9,61,72,5.25);zWall(72,-9,9,5.25);
@@ -177,21 +211,22 @@ export function buildSablesHub(T,scene,{low=false}={}){
  for(const s of [-1,1]){
   const branch=s===-1?43:49;
   for(let j=0;j<5;j++){
-   const x=s*(12.43-j*.22),y=5.52+(j%2)*.19,mat=j===1||j===3?copper:j===4?steelDark:black;
-   tube(mat,[s*1.72,6.42+(j%2)*.19,32.20],[x,y,34.60+j*.14],.065+j*.012);
+   const x=s*(13.54-j*.14),y=17.33+(j%2)*.19,mat=j===1||j===3?copper:j===4?steelDark:black;
+   tube(mat,[s*1.72,17.60+(j%2)*.19,32.20],[x,y,34.60+j*.14],.065+j*.012);
    tube(mat,[x,y,34.6+j*.14],[x,y,59.15-j*.14],.065+j*.012);
-   tube(mat,[x,y,59.15-j*.14],[s*(7.75+j*.13),4.90+j*.08,61.78],.065+j*.012);
-   tube(mat,[x,y,branch-.50+j*.23],[s*14.15,4.82+j*.11,branch-.39+j*.23],.065+j*.012);
-   tube(mat,[s*14.15,4.82+j*.11,branch-.39+j*.23],[s*20.55,4.22+j*.11,branch-.39+j*.23],.064+j*.012);
+   tube(mat,[x,y,59.15-j*.14],[s*(7.75+j*.13),17.59+j*.075,61.14],.065+j*.012);
+   tube(mat,[x,y,branch-.50+j*.23],[s*13.72,y,branch-.44+j*.23],.065+j*.012);
+   tube(mat,[s*13.72,y,branch-.44+j*.23],[s*13.72,4.82+j*.11,branch-.44+j*.23],.065+j*.012);
+   tube(mat,[s*13.72,4.82+j*.11,branch-.44+j*.23],[s*20.55,4.22+j*.11,branch-.39+j*.23],.064+j*.012);
   }
   for(let z=35.1;z<60;z+=2.76){
-   box(frame,s*12.01,5.29,z,1.58,.114,.21);
-   box(frame,s*12.78,5.73,z,.12,.87,.17);
-   tube(steel,[s*12.78,5.72,z],[s*12.78,8.52,z],.05);
+   box(frame,s*13.17,17.13,z,1.24,.114,.21);
+   box(frame,s*13.71,17.57,z,.12,.87,.17);
+   tube(steel,[s*13.71,17.52,z],[s*13.71,18.99,z],.05);
    box(bulk,s*13.39,3.85,z,.65,.42,.55);
   }
   for(let z=35.85;z<=59;z+=5.82){
-   box(dark,0,8.17,z,27.50,.43,.38);
+   box(dark,s*11.83,18.21,z,3.83,.43,.38);
    box(frame,s*13.4,6.48,z,.41,3.35,.49);
    tube(frame,[s*12.65,7.94,z],[s*13.51,6.35,z],.097);
    box(dark,s*9.68,7.74,z,2.43,.30,.43);
@@ -207,6 +242,7 @@ export function buildSablesHub(T,scene,{low=false}={}){
  }
  // Four access ramps feed a continuous usable iron catwalk; clear opening at each ramp.
  for(const d of M21_HUB_PLATFORMS){
+  if(d.level)continue;
   const w=d.x2-d.x1,D=d.z2-d.z1,cx=(d.x1+d.x2)*.5,cz=(d.z1+d.z2)*.5;
   const rx=d.ramp==='south'?-Math.atan2(DY,L):d.ramp==='north'?Math.atan2(DY,L):0;
   const span=d.ramp?Math.hypot(DY,L):D;
@@ -257,6 +293,100 @@ export function buildSablesHub(T,scene,{low=false}={}){
   }
  }
  for(const z of [42.85,49.30])flatRail(-3.35,z,3.35,z);
+ // Separate maintenance gallery: framed lower opening, enclosed incline and upper overlook.
+ serviceBatch=true;
+ {
+  const {x1,x2,z1,z2,level,viewX,viewZ}=M21_SERVICE_DECK,cx=(x1+x2)/2,W=x2-x1;
+  const span=z2-z1, yAt=z=>level*(z-z1)/span, angle=-Math.atan2(level,span);
+  const mid=(z1+z2)/2, slope=Math.hypot(level,span), n=low?10:15;
+  box(dark,cx,level/2-.155,mid,W+.12,.23,slope,{rx:angle});
+  box(dark,(x1+viewX)/2,level-.143,(z2+viewZ)/2,viewX-x1,.235,viewZ-z2);
+  for(let i=0;i<n;i++){
+   const h=slope/n, z=z1+(i+.5)*span/n,y=yAt(z);
+   box(grate,cx,y-.022,z,W-.036,.056,h-.026,{rx:angle,tone:(prng(i*1629)-.5)*.24});
+   box(frame,cx,y+.016,z,W-.17,.032,.066,{rx:angle});
+  }
+  for(let i=0;i<5;i++)for(let j=0;j<4;j++){
+   const w=(viewX-x1)/4,d=(viewZ-z2)/5;
+   box(grate,x1+(j+.5)*w,level-.028,z2+(i+.5)*d,w-.022,.061,d-.024,{tone:(prng(i*915+j*799)-.5)*.22});
+  }
+  for(const x of [x1,x2]){
+   box(dark,x,1.25,z1+.12,.25,2.50,.34,{wall:true});
+   const A=z1+.24,B=z2-.18,D=B-A,M=(A+B)*.5;
+   box(bulk,x,yAt(M)+1.16,M,.16,2.28,Math.hypot(D,yAt(B)-yAt(A)),{rx:angle});
+   for(let i=0;i<10;i++){
+    const z=A+(i+.5)*D/10,y=yAt(z);
+    solid(x,z,.16,D/10+.018,2.35,Math.max(0,y-.12));
+    if(i%2===0)box(frame,x,y+1.16,z,.255,2.35,.155);
+   }
+   for(let i=0;i<3;i++){
+    const a=z1+.4,b=z2-.2;
+    tube(i===1?steel:dark,[x+(x===x1?.19:-.19),yAt(a)+1.70+i*.16,a],[x+(x===x1?.19:-.19),yAt(b)+1.70+i*.16,b],.043+i*.009);
+   }
+  }
+  box(frame,cx,2.48,z1+.12,W+.28,.24,.34,{wall:true});
+  // Two real pockets for the side-sliding panels, outside the usable opening.
+  const gate=M21_HUB_DOORS.service;
+  for(const s of [-1,1]){
+   const x=cx+s*(gate.width*.5+.56);
+   box(dark,x,1.15,gate.z+.235,1.13,2.30,.46,{wall:true});
+   box(frame,x,1.24,gate.z-.235,1.13,2.48,.21,{wall:true});
+   box(bulk,x,1.32,gate.z-.357,.98,1.83,.071);
+   box(tan,x,2.13,gate.z-.405,.91,.098,.033);
+   box(frame,x,.17,gate.z-.392,.99,.14,.054);
+   const inner=cx+s*(W*.5-.088);
+   box(dark,inner,level+1.08,z2+.27,.16,2.16,.19);
+   box(frame,inner,level+1.47,z2+.18,.245,.37,.17);
+   box(alarmLED,inner,level+1.51,z2+.087,.136,.096,.018,{gate:'alarm'});
+  }
+  box(dark,cx,level-.012,z2+.27,W-.19,.041,.33);
+  for(let i=0;i<8;i++)box(frame,cx+(i-3.5)*.24,level+.012,z2+.27,.143,.014,.225);
+  box(frame,cx,level+2.17,z2+.27,W-.145,.14,.19);
+  box(joint,cx,level+2.26,z2+.137,1.58,.26,.073);
+  sign(9,cx,level+2.26,z2+.091,1.48,.228,P);
+  const a=z1+.30,b=z2-.11;
+  box(bulk,cx,yAt((a+b)/2)+2.58,(a+b)/2,W+.14,.20,Math.hypot(b-a,yAt(b)-yAt(a)),{rx:angle});
+  for(let i=0;i<5;i++){
+   const z=z1+.70+i*3.06,y=yAt(z);
+   box(dark,cx,y+2.42,z,W-.12,.15,.25,{rx:angle});
+   box(cold,cx,y+2.33,z,.91,.028,.095,{rx:angle,gate:'power'});
+  }
+  function guard(xa,za,xb,zb){
+   const d=Math.hypot(xb-xa,zb-za),nx=Math.ceil(d/1.35);
+   for(const h of [.46,1.05])tube(rusty,[xa,level+h,za],[xb,level+h,zb],h>.9?.041:.029);
+   for(let i=0;i<=nx;i++){
+    const t=i/nx,x=xa+(xb-xa)*t,z=za+(zb-za)*t;
+    box(frame,x,level+.54,z,.087,1.08,.087);box(dark,x,level+.032,z,.18,.061,.18);
+   }
+   const alongX=Math.abs(xb-xa)>Math.abs(zb-za),x=(xa+xb)/2,z=(za+zb)/2;
+   const parts=[];
+   for(const [h,r] of [[.46,.029],[1.05,.041]])parts.push({x,z,y:level+h-r,hx:Math.abs(xb-xa)/2+(alongX?0:r),hz:Math.abs(zb-za)/2+(alongX?r:0),height:2*r,surface:'metal'});
+   for(let i=0;i<=nx;i++){
+    const t=i/nx,px=xa+(xb-xa)*t,pz=za+(zb-za)*t;
+    parts.push({x:px,z:pz,y:level,hx:.0435,hz:.0435,height:1.08,surface:'metal'});
+   }
+   const hx=(Math.abs(xb-xa)+.095)/2,hz=(Math.abs(zb-za)+.095)/2;
+   solids.push({kind:'m21-balcony-rail',x,z,hx,hz,baseY:level,height:1.09,surface:'metal',shotParts:parts,shotBounds:{x,z,y:level,hx,hz,height:1.10}});
+  }
+  guard(x1,z2,x1,52.07);guard(viewX,z2,viewX,viewZ);
+  guard(-10.82,viewZ,viewX,viewZ);guard(x2,z2,viewX,z2);
+  for(const x of [x1+.31,viewX-.27])for(const z of [z2+.5,viewZ-.48]){
+   box(dark,x,level/2,z,.24,level,.24,{wall:true});
+   box(frame,x,.085,z,.45,.17,.48);
+  }
+  const rackX=x1+1.15,rackZ=viewZ-.68;
+  box(dark,rackX,level+.50,rackZ,.74,1.0,1.04,{wall:true});
+  for(let i=0;i<5;i++){
+   box(steel,rackX+.39,level+.17+i*.15,rackZ,.064,.110,.89);
+   box(cold,rackX+.434,level+.17+i*.15,rackZ+.27,.018,.036,.13,{gate:'power'});
+  }
+  for(const z of [z2+.35,viewZ-.28]){
+   box(black,viewX-.27,level+.08,z,.40,.16,.29);
+   box(cold,viewX-.27,level+.169,z,.27,.026,.092,{gate:'power'});
+  }
+  tube(copper,[x1+.34,level+.039,z2+.25],[x1+.34,level+.039,rackZ],.040);
+ }
+ serviceBatch=false;
  // Main central machine: stacked cast-iron flange bodies, restrained inspection-ring lights.
  const cz=46.02;
  box(dark,0,.24,cz,5.87,.48,5.83);
@@ -282,6 +412,17 @@ export function buildSablesHub(T,scene,{low=false}={}){
    prior=p;
   }
  }
+ // Armored service bays tied to the lower core flanges; status strips only light when powered.
+ for(const side of [-1,1])for(const x of [-1.76,1.76]){
+  const z=cz+side*2.88;
+  box(steelDark,x,.82,z,.63,.54,.11);
+  box(dark,x,.85,z+side*.067,.53,.42,.09);
+  for(let i=0;i<4;i++)box(joint,x,.738+i*.060,z+side*.121,.408,.023,.022,{tone:(i-1.5)*.045});
+  box(steel,x,1.095,z+side*.052,.70,.077,.15);
+  box(cold,x,1.013,z+side*.117,.27,.030,.023,{gate:'power'});
+  for(const off of [-.244,.244])box(tan,x+off,1.017,z+side*.123,.045,.045,.029);
+  tube(copper,[x,.61,z+side*.054],[x,.32,z+side*.123],.047);
+ }
  // The rounded suspended collar catches inspection light; overhead circular cable rail.
  tube(dark,[0,7.97,cz],[0,8.48,cz],4.03);
  tube(steelDark,[0,7.88,cz],[0,8.00,cz],3.89);
@@ -293,7 +434,7 @@ export function buildSablesHub(T,scene,{low=false}={}){
  }
  // An upper faceted ring reads circular independently of the rectangular access aisles.
  for(let i=0;i<14;i++){
-   const R=11.94,a=i/14*2*P,b=(i+1)/14*2*P;
+   const R=10.14,a=i/14*2*P,b=(i+1)/14*2*P;
    const A=[Math.sin(a)*R,6.12,46.6+Math.cos(a)*R],B=[Math.sin(b)*R,6.12,46.6+Math.cos(b)*R];
    tube(dark,A,B,.19);tube(frame,[A[0],6.35,A[2]],[B[0],6.35,B[2]],.075);
    tube(copper,[A[0],5.91,A[2]],[B[0],5.91,B[2]],.062);
@@ -317,6 +458,38 @@ export function buildSablesHub(T,scene,{low=false}={}){
  }
  box(dark,0,8.29,cz,9.12,.46,3.45);box(frame,0,8.49,cz,11.50,.24,3.62);
  for(let i=0;i<13;i++)box(joint,(i-6)*.82,8.05,cz,.49,.032,2.21);
+ // The upper core is an actual continuation of the lower machine, anchored to the raised roof.
+ tube(dark,[0,8.45,cz],[0,H-.23,cz],1.47);
+ for(const [i,y] of [9.18,12.58,15.92,18.42].entries()){
+  tube(steelDark,[0,y-.31,cz],[0,y+.34,cz],2.20-i*.07);
+  torus(frame,0,y+.35,cz,2.24-i*.07);
+  torus(pink,0,y+.40,cz,2.15-i*.07,'power');
+  for(let q=0;q<8;q++){
+   const a=q*P*.25,x=Math.sin(a),z=Math.cos(a);
+   box(frame,x*1.67,y+1.02,cz+z*1.67,.17,1.52,.23,{ry:a});
+   if(i<3)tube(q%2?steel:dark,[x*1.64,y+.44,cz+z*1.64],[x*1.58,y+2.86,cz+z*1.58],.065);
+  }
+ }
+ for(const s of [-1,1]){
+  box(frame,0,H-.28,cz+s*3.48,10.72,.41,.38);
+  tube(frame,[s*1.6,16.9,cz],[s*4.68,H-.34,cz+s*1.14],.133);
+ }
+ // Powered white wayfinding, mounted to the north enclosure at each occupied elevation.
+ for(let i=0;i<5;i++){
+  const y=i*SPIRAL.step+1.93;
+  const x=-9.65,z=60.66;
+  box(dark,x,y,z,1.96,.57,.17);
+  box(frame,x,y+.29,z,2.01,.058,.23);
+  box(cold,x,y-.31,z-.024,1.56,.038,.06,{gate:'power'});
+  sign(11+i,x,y,z-.095,1.79,.47,P,'power');
+ }
+ box(dark,0,M21_TOP_DOOR.baseY+3.33,59.15,2.56,.15,.43);
+ box(cold,0,M21_TOP_DOOR.baseY+3.245,59.15,2.18,.024,.25,{gate:'power'});
+ let spiral;
+ serviceBatch=true;
+ spiral=renderM21Spiral(T,group,{dark,frame,grate,steel,glow:cold,pushLight:o=>switched.power.push(o),
+  solid:o=>solids.push(o),box,tube,sign,low});
+ serviceBatch=false;
  // Functional powered side doors with leaves separate from static collider list.
  function leafMesh(parent,g,m,x,y,z,w,h,d){
   if(!parent.userData.panels)parent.userData.panels=new Map();
@@ -333,9 +506,10 @@ export function buildSablesHub(T,scene,{low=false}={}){
   delete parent.userData.panels;
  }
  for(const [id,d] of Object.entries(M21_HUB_DOORS)){
-  const {x,z,side,width,height}=d,normal=side==='x'?(x<0?1:-1):-1;
+  const {x,z,side,width,height}=d,baseY=d.baseY??0,normal=side==='x'?(x<0?1:-1):-1;
   const X=(n,t=0)=>side==='x'?x+n:x+t,Z=(n,t=0)=>side==='x'?z+t:z+n;
-  const along=(m,n,y,t,w,h,depth,args={})=>box(m,X(n,t),y,Z(n,t),side==='x'?depth:w,h,side==='x'?w:depth,args);
+  const along=(m,n,y,t,w,h,depth,args={})=>box(m,X(n,t),baseY+y,Z(n,t),side==='x'?depth:w,h,side==='x'?w:depth,args);
+  if(id==='service'||id==='egress')serviceBatch=true;
   for(const s of [-1,1]){
    along(frame,0,height*.55,s*(width*.5+.072),.28,height*1.10,.81);
    along(joint,normal*.427,height*.53,s*(width*.5+.073),.143,height*.94,.055);
@@ -348,11 +522,11 @@ export function buildSablesHub(T,scene,{low=false}={}){
   along(grate,normal*.09,.011,0,width,.030,.62);
   const angle=side==='z'?P:normal>0?P*.5:-P*.5;
   along(joint,normal*.444,height+.52,0,width*.83,.42,.058);
-  sign(id==='energy'?1:id==='sync'?2:3,X(normal*.48),height+.52,Z(normal*.48),width*.77,.37,angle);
+  sign(id==='energy'?1:id==='sync'?2:id==='service'?8:id==='egress'?10:3,X(normal*.48),baseY+height+.52,Z(normal*.48),width*.77,.37,angle);
   const leaves=[];
   for(const s of [-1,1]){
    const n=.035*normal,t=s*width*.25;
-   const a=new T.Group();a.position.set(X(n,t),0,Z(n,t));a.rotation.y=angle;group.add(a);
+   const a=new T.Group();a.position.set(X(n,t),baseY,Z(n,t));a.rotation.y=angle;group.add(a);
    leafMesh(a,Q,steelDark,0,height*.485,0,width*.496,height*.967,.237);
    leafMesh(a,Q,bulk,0,height*.49,.133,width*.455,height*.79,.058);
    leafMesh(a,Q,tan,s*.18,height*.71,.173,width*.381,.109,.024);
@@ -361,6 +535,7 @@ export function buildSablesHub(T,scene,{low=false}={}){
    finishLeaf(a);a.name='Vantail '+id+' / '+(s<0?'A':'B');leaves.push({s,node:a,t});
   }
   doorState[id]={d,leaves,p:0,target:0,cx:x,cz:z,X,Z};
+  serviceBatch=false;
  }
  // Service offices and stations. Every console is anchored clear of its gameplay touch point.
  function consoleAt(x,z,angle,index,gate){
@@ -382,7 +557,33 @@ export function buildSablesHub(T,scene,{low=false}={}){
  }
  consoleAt(-21.29,43,P*.5,4,'power');
  consoleAt(21.28,49,-P*.5,5,'relay');
- consoleAt(0,69.255,P,6,'archive');
+ // The archive uses a real workstation, separate from the NOX display by the east door.
+ // Clear approach from the passage; monitors and keyboard stay within the desk collider.
+ box(dark,0,.09,69.34,2.50,.17,1.30);
+ solid(0,69.34,2.50,1.30,1.20);
+ for(const side of [-1,1]){
+  const x=side*.97;
+  box(steelDark,x,.53,69.34,.40,.91,.94);
+  box(frame,x,.37,68.85,.45,.60,.080);
+  box(tan,x,.58,68.799,.22,.038,.033);
+ }
+ box(bulk,0,1.041,69.34,2.51,.155,1.31);
+ box(steel,0,1.105,68.703,2.54,.056,.046);
+ box(black,0,1.146,68.933,.81,.062,.27);
+ for(let i=0;i<11;i++)for(let row=0;row<3;row++)
+  box(i===10&&row===2?tan:dark,(i-5)*.064,1.185,68.86+row*.052,.049,.016,.041);
+ box(black,.73,1.156,68.941,.16,.070,.19);
+ box(frame,0,1.45,69.063,.31,.52,.33);
+ box(bulk,0,1.777,68.959,1.66,.895,.307);
+ box(tan,0,1.305,68.805,1.66,.056,.080);
+ box(ember,.64,1.315,68.76,.037,.026,.014,{gate:'relay'});
+ tube(copper,[-.14,1.57,69.14],[-.31,1.09,69.57],.039);
+ tube(copper,[-.31,1.09,69.57],[-.88,1.083,69.82],.039);
+ // Recessed aisle markers/numbered banks; these lie below the usable floor.
+ for(const x of [-4.18,4.18])for(const z of [62.95,64.64,66.45,68.12]){
+  box(joint,x,.011,z,.64,.024,.094);box(ember,x,.027,z,.43,.013,.043,{gate:'relay'});
+ }
+
  // Distinct energy switchgear and transformer cooling (amber only).
  for(const sz of [-1,1]){
   const z=43+sz*3.1;
@@ -442,7 +643,7 @@ export function buildSablesHub(T,scene,{low=false}={}){
    box(dark,sx*7.72,1.25,z-.30,1.50,.048,.43);
   }
  }
- box(joint,0,3.99,71.56,8.84,.71,.26);sign(7,0,3.99,71.404,8.31,.61,P,'archive');
+ box(joint,0,4.39,71.56,8.84,.53,.26);sign(7,0,4.39,71.404,8.31,.44,P,'relay');
  // Sober rotating archive sphere, glowing only after successful companion pairing.
  const holo=new T.Group();holo.name='Archive · réseau de secteur';holo.position.set(0,2.98,70.91);group.add(holo);switched.archive.push(holo);
  const hologlobe=new T.Mesh(new T.IcosahedronGeometry(.66,low?1:2),new T.MeshBasicMaterial({color:0xc0c0c0,wireframe:true,transparent:true,opacity:.76}));
@@ -463,6 +664,14 @@ export function buildSablesHub(T,scene,{low=false}={}){
   {title:'TRAFFIC UNITÉS',caption:'COUPLAGE RADIO // ÉCOUTE',hot:1},
   {title:'ARCHIVE ZÉRO',caption:'FICHES DE CHÂSSIS // LECTURE LOCALE',hot:1},
   {title:'REGISTRE ORDRE',caption:'ROUTAGE DU TRAFIC // ANNEAU LOGISTIQUE',hot:1},
+  {title:'02  |  GALERIE TECHNIQUE',caption:'ACCÈS AU BELVÉDÈRE DU NOYAU'},
+  {title:'DÉTECTION DE PALIER',caption:'SECTEUR SOUS SURVEILLANCE'},
+  {title:'05  |  SORTIE HAUTE',caption:'GALERIE NATURELLE // ACCÈS SURFACE'},
+  {title:'01  |  NOYAU',caption:'REZ-DE-CHAUSSÉE',hot:1},
+  {title:'02  |  GALERIE',caption:'ACCÈS TECHNIQUE',hot:1},
+  {title:'03  |  ANNEAU',caption:'DISTRIBUTION AUXILIAIRE',hot:1},
+  {title:'04  |  ANNEAU',caption:'MAINTENANCE HAUTE',hot:1},
+  {title:'05  |  SORTIE',caption:'PORTE VERS LA SURFACE',hot:1},
  ]);
  if(panels)for(let k=0;k<labels.length;k++){
   const g=panels.geo(labels[k]);if(!g)continue;
@@ -479,7 +688,11 @@ export function buildSablesHub(T,scene,{low=false}={}){
  lamp(0,6.58,46.20,0xd5d5d5,48,20,'power');
  lamp(-18.75,3.76,43,0xefefef,35,10.5,'power');
  lamp(18.9,3.72,49,0xd9d9d9,28,10.0,'relay');
- lamp(0,3.72,68.3,0xdfdfdf,37,11.3,'archive');
+ lamp(0,3.72,68.3,0xdfdfdf,37,11.3,'relay');
+ lamp(-4.81,12.75,50.4,0xe3e8ec,31,10,'power');
+ lamp(.42,17.60,58.74,0xeaedf2,26,8.6,'power');
+ if(!low)lamp(6.08,16.8,46.8,0xe3e8ec,42,11,'power');
+ if(!low)lamp(-10.95,4.35,44.5,0xeaeaea,11.5,7.7,'power');
  if(!low)lamp(5.25,4.58,53.42,0xe0e0e0,19,10.0,'relay');
  for(const [x,z,c,key] of [[0,37.44,ember,'power'],[-18.6,43,ember,'power'],[18.4,49,cold,'relay'],[0,66.1,cold,'archive']]){
   const y=Math.abs(x)>14||z>61?4.59:7.09;
@@ -498,9 +711,9 @@ export function buildSablesHub(T,scene,{low=false}={}){
   groups[where].add(mesh);if(gate)switched[gate].push(mesh);instances+=entries.length;
   triangles+=entries.length*(g.index?.count??g.attributes.position.count)/3;batchesN++;
  }
- let enabled=false,relay=false,archive=false,transmitter=true,lastTime;
+ let enabled=false,relay=false,archive=false,transmitter=true,alarm=false,lastTime;
  function apply(){
-  const flags={power:enabled,relay:enabled&&relay,archive:enabled&&relay&&archive,broadcast:enabled&&transmitter};
+  const flags={power:enabled,relay:enabled&&relay,archive:enabled&&relay&&archive,broadcast:enabled&&transmitter,alarm};
   for(const [k,list] of Object.entries(switched))for(const o of list)o.visible=flags[k];
   hemi.intensity=flags.power?.34:.0;
   for(const k of lights)k.light.intensity=flags[k.mode]?k.p:0;
@@ -521,7 +734,7 @@ export function buildSablesHub(T,scene,{low=false}={}){
   for(const [id,q] of Object.entries(doorState)){
    if(q.p>=.985)continue;
    const {x,z,width,height,side}=q.d;
-   result.push({doorID:id,x,z,height:height*.97,baseY:0,
+   result.push({doorID:id,x,z,height:height*.97,baseY:q.d.baseY??0,
     hx:side==='x'?.15:width*.50,hz:side==='x'?width*.50:.15});
   }
   return result;
@@ -539,7 +752,8 @@ export function buildSablesHub(T,scene,{low=false}={}){
  positionDoors();apply();
  return {group,solids,solid:solids,blocks:solids,platforms:M21_HUB_PLATFORMS,doors:M21_HUB_DOORS,
   stations:M21_HUB_STATIONS,bounds:M21_HUB_BOUNDS,setPower(on){enabled=Boolean(on);apply();},setRelay(on){relay=Boolean(on);apply();},
-  setArchive(on){archive=Boolean(on);apply();},setBroadcast(on){transmitter=Boolean(on);apply();},setDoor,isDoorOpen:id=>doorState[id]?.target===1,doorColliders,animate,floorAt:m21HubFloor,roofAt:m21HubRoof,
+  setArchive(on){archive=Boolean(on);apply();},setBroadcast(on){transmitter=Boolean(on);apply();},setAlarm(on){alarm=Boolean(on);apply();},setDoor,isDoorOpen:id=>doorState[id]?.target===1,doorColliders,animate,floorAt:m21HubFloor,heights:m21HubHeights,roofAt:m21HubRoof,onSpiral:nearSpiralDeck,
   read:()=>({power:enabled,relay:enabled&&relay,archive:enabled&&relay&&archive,broadcast:transmitter,doors:Object.fromEntries(Object.entries(doorState).map(([k,q])=>[k,q.p]))}),
-  stats:{batches:batchesN,instances,triangles,textures:panels?4:3,lights:lights.length}};
+  serviceDetected:p=>upperServiceDetected(p,doorState.service.p>=.985),
+  stats:{batches:batchesN,instances,triangles,spiral,textures:panels?4:3,lights:lights.length}};
 }

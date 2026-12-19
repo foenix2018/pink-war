@@ -1,0 +1,21 @@
+#archive.archive-register .panel{width:min(100%,760px);max-width:760px;padding:clamp(12px,3vw,26px);background:#101b22;border-color:#789698b3;box-shadow:0 12px 55px #000b}
+#archive.archive-register .kicker{color:#f3c497;letter-spacing:.15em}
+#archive.archive-register h1{font-size:clamp(24px,5vw,39px);line-height:1.04;margin:7px 0 14px}
+.archive-terminal{color:#e2eef0;background:#0b141a;border:1px solid #526c70;border-radius:12px;padding:clamp(9px,2.4vw,16px)}
+.archive-terminal-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font-size:14px}
+.archive-terminal-top select{width:100%;min-height:44px;background:#1a2934;color:#eff8f9;border:1px solid #719296;border-radius:7px;padding:4px 8px;font:inherit}
+.archive-terminal output{font:700 12px ui-monospace,monospace;color:#e8c298;white-space:nowrap}
+.archive-terminal-page{margin:10px 0;background:#122229;border:1px solid #567778;border-radius:9px;padding:clamp(9px,2vw,14px)}
+.archive-terminal-page header{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.archive-terminal-page header span{font:700 11px ui-monospace,monospace;color:#ffd2a9;letter-spacing:.06em}
+.archive-terminal-page h2{margin:0;color:#e8f4f4;font-size:clamp(17px,3.8vw,23px)}
+.archive-terminal-page p{margin:4px 0 0;font-size:clamp(12px,2.8vw,15px)}
+.archive-terminal-page .archive-terminal-summary{font-weight:750}
+.archive-terminal-diagram{margin:8px auto;width:min(100%,635px);border:1px solid #537276;border-radius:6px;overflow:hidden}
+.archive-terminal-diagram canvas{display:block;width:100%;height:auto;max-height:37dvh;object-fit:contain;background:#111f26}
+.archive-terminal-nav{display:flex;flex-wrap:wrap;gap:7px}
+.archive-terminal-nav .button{min-height:44px;padding:7px 11px;font-size:clamp(12px,3vw,15px);border-color:#78969b}
+.archive-terminal-nav .primary{margin-inline-start:auto}
+.archive-terminal-nav :focus-visible,.archive-terminal-top :focus-visible{outline:2px solid #fcd2a8;outline-offset:2px}
+.archive-terminal-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-height:545px){#archive.archive-register h1{font-size:22px;margin:3px 0 6px}#archive.archive-register .panel{padding:10px}.archive-terminal-page{margin:7px 0}.archive-terminal-diagram{margin:5px auto}.archive-terminal-diagram canvas{max-height:32dvh}}

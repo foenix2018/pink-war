@@ -5,7 +5,7 @@ import {createM07TurbinePush} from './m07-turbine-push.js?v=noir-3';
 import {loadM07FordWinch,MILL_VALVE} from './m07-ford-winch.js?v=126';
 import {syncM07Device} from './m07-render-cost.js?v=1';
 import {attachCascadeRoomObjects} from './m07-room-objects.js?v=portail-2';
-import {attachM07AqueductGallery} from './m07-aqueduct-gallery.js';
+import {attachM07AqueductGallery} from './m07-aqueduct-gallery.js?v=indices-1';
 import {createM07CentreJournal} from './m07-centre-journal.js';
 import {createMedicalMemory} from './m07-medical-memory-art.js?v=veille-machines-1';
 import {createM07ForestDepth} from './m07-forest-depth.js?v=m07-sous-bois-2';
@@ -15,7 +15,7 @@ import {createModernSwitch} from './modern-switch.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
-import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, groundHeight, SUN_DIR } from './foret.js?v=m07-seuil-aval';
+import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, groundHeight, SUN_DIR } from './foret.js?v=m07-nord-breche-1-arcades-est-1';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
 import { INTERACTIONS, OBJECTIVE_STATIONS, M07_CONTROL_MACHINES, midChapterSpaces } from './m07-layout.js?v=m07-seuil-aval';
 

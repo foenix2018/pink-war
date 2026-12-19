@@ -22,7 +22,7 @@ import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.
 let arrivalPresentation=null;
 import {createM07RiverSound} from './m07-river-sound.js?v=1';
 import {m07UseIPhoneHorizon} from './m07-iphone-horizon.js?v=1';
-import {POOL,waterY,riverInfo} from './foret.js?v=m07-seuil-aval';
+import {POOL,waterY,riverInfo} from './foret.js?v=m07-nord-breche-1-arcades-est-1';
 import {m07FootKind} from './m07-foot-kind.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
@@ -66,9 +66,9 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m07-layout.js?v=m07-seuil-aval';
+import * as L from './m07-layout.js?v=m07-nord-breche-1-arcades-est-1';
 const forestStep=p=>{const k=m07FootKind(p.x,p.z,p.elevation||0);return forestGroundSurface(L.areaAt(p.x,p.z),k.kind,k);};
-import {createM07Art} from './m07-art.js?v=seuil-aval';
+import {createM07Art} from './m07-art.js?v=seuil-aval-nord-breche-1-arcades-est-1';
 import {createM07Mission} from './m07-mission.js?v=veille-ferme-rive-est-capteurs-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=veille-lettre-1';
 

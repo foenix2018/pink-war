@@ -9,7 +9,8 @@ import {chapterForMode} from './score-catalogue.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {noxRepairedInStorage} from './nox-repair.js';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
-import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2';
+import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-interlude-1';
+import {sablesCampaignURL} from './m21-campaign-route.js?v=1';
 import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-2';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
@@ -110,6 +111,13 @@ function ensureStoryMap(){
   return storyMap||=createStoryMap(chapters,{
     ...campaignStorySource(()=>character),startMode:()=>mode,
     onBack:()=>showStory(false),onPrequel:openPrequel,
+    onInterlude(){
+      if(loading)return;
+      const prefs=new URLSearchParams(launchParams);
+      prefs.set('quality',settings.quality);
+      const url=sablesCampaignURL(character,prefs);
+      save();location.assign(url);
+    },
     onMode:next=>{if(loading||character==='nox')return;if(next==='story'){const story=storyModeOf(character);if(story){mode=story;startZone=null;refresh();}}},
     onPlay:choice=>{
       if(loading)return;

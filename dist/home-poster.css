@@ -1,0 +1,190 @@
+/* Only the title and welcome screens: chapter art, the AR mode and gameplay are untouched. */
+.pw-front-screen{
+ --poster-width:min(100vw,calc(100vh * 16 / 9));
+ --poster-width:min(100vw,calc(100dvh * 16 / 9));
+ --poster-height:calc(var(--poster-width) * 9 / 16);
+ --poster-top:calc((100dvh - var(--poster-height)) / 2);
+ --home-safe-left:max(15px,calc(env(safe-area-inset-left,0px) + 10px));
+ --home-safe-bottom:max(11px,calc(env(safe-area-inset-bottom,0px) + 7px));
+}
+.pw-home-backdrop{
+ position:absolute;inset:0;overflow:hidden;isolation:isolate;
+ background:#161823!important;pointer-events:none;
+}
+.pw-home-backdrop::before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(180deg,#13121d18,#15141f25 55%,#0d0e18a8),url('art/accueil-2026-large-halo.webp') center/cover no-repeat;
+}
+/* Blend only the artwork's peripheral 1–1.5%, far outside protected text and silhouettes. */
+.pw-home-backdrop picture{
+ position:absolute;left:50%;top:50%;width:var(--poster-width);aspect-ratio:16/9;
+ display:block;transform:translate(-50%,-50%);
+ -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 1.4%,#000 98.6%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 1%,#000 99%,transparent 100%);
+ -webkit-mask-composite:source-in;
+ mask-image:linear-gradient(90deg,transparent 0%,#000 1.4%,#000 98.6%,transparent 100%),linear-gradient(180deg,transparent 0%,#000 1%,#000 99%,transparent 100%);
+ mask-composite:intersect;
+}
+.pw-home-backdrop picture img,body.pw-front-screen:not(.playing):not(.outfit-mode) #welcome-art.pw-home-backdrop picture img{
+ display:block;width:100%;height:100%;object-fit:contain!important;object-position:center!important;filter:none!important;
+}
+.pw-front-screen #welcome-art.pw-home-backdrop::after{content:none!important}
+.pw-front-screen:not(.playing):not(.outfit-mode) .scene-shade{visibility:hidden}
+.pw-front-screen:not(.playing):not(.outfit-mode) .grain{visibility:hidden}
+#pw-title-splash{
+ position:fixed!important;inset:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+ background:#161823!important;box-shadow:none!important;overflow:hidden!important;z-index:2147483647!important;
+}
+#pw-title-splash::backdrop{background:#161823!important;backdrop-filter:none!important}
+#pw-title-splash #pw-title-start{
+ position:absolute;left:max(var(--home-safe-left),calc((100vw - var(--poster-width)) / 2 + var(--poster-width) * .041));
+ bottom:max(10vh,var(--home-safe-bottom));width:min(280px,31vw);min-height:44px;
+ padding:9px 16px!important;border:1px solid #ffc8e6!important;border-radius:16px!important;
+ background:linear-gradient(105deg,#682c58e8,#3c203fe8)!important;color:#fff4fb!important;
+ font:750 clamp(14px,2vw,20px)/1.2 var(--pw-ui-font,system-ui)!important;
+ letter-spacing:.12em;text-transform:uppercase;box-shadow:inset 0 1px #fff7,0 6px 23px #09060fbb!important;
+}
+#pw-title-splash #pw-title-start:focus-visible{outline:2px solid #fff;outline-offset:3px}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page){
+ justify-content:flex-start!important;align-items:flex-start!important;
+ padding: max(25dvh,calc(var(--poster-top) + var(--poster-height) * .227),calc(env(safe-area-inset-top,0px) + 35px)) 0 var(--home-safe-bottom)
+ max(var(--home-safe-left),calc((100vw - var(--poster-width)) / 2 + var(--poster-width) * .035))!important;
+}
+/* Preserve a named, semantic heading without covering the supplied logo and subtitle. */
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro>h1{
+ position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%);overflow:hidden!important;
+ margin:-1px!important;padding:0!important;white-space:nowrap!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro>.eyebrow{display:none!important}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro{
+ width:min(480px,calc(var(--poster-width) * .355))!important;max-width:none!important;
+ margin:0!important;padding:0!important;align-self:start!important;display:block!important;isolation:isolate!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro>.mode-choice{
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:none!important;gap:clamp(5px,.75vw,10px)!important;
+ /* Six square shortcuts, independent of the width of the launch cards. */
+ --mode-side:clamp(44px,22dvh,198px);
+ /* The shortcuts can be wider than launch controls, but never reach the figures. */
+ width:min(calc(var(--poster-width) * .366),calc(var(--mode-side) * 3 + clamp(5px,.75vw,10px) * 2))!important;
+ margin:0 0 8px!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro>.mode-choice>*{
+ grid-column:auto!important;grid-row:auto!important;aspect-ratio:1!important;height:auto!important;min-height:44px!important;
+ border-radius:clamp(9px,1vw,17px)!important;padding:4px!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row{
+ display:grid!important;grid-template-columns:1fr!important;gap:7px!important;margin:0!important;width:100%!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row .character-choice{grid-column:1!important;grid-row:1!important;margin:0!important;padding:0!important}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row .character-cards{gap:7px!important}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row .character-card{
+ height:clamp(44px,7.3dvh,74px)!important;min-height:44px!important;padding:0 4px 0 0!important;gap:1px!important;border-radius:12px!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row .pw-helmet{width:clamp(25px,4.0vw,63px)!important}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row .character-switch-label{
+ font-size:clamp(10px,1.3vw,17px)!important;letter-spacing:.07em!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row>#play-button{
+ grid-column:1!important;grid-row:2!important;height:clamp(44px,7.9dvh,78px)!important;min-height:44px!important;margin:0!important;padding:4px 10px!important;
+ border-radius:13px!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row>#play-button #play-label{
+ font-size:clamp(10px,1.35vw,19px)!important;letter-spacing:.09em!important;line-height:1.04!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row>#play-button .play-arrow{
+ font-size:clamp(21px,3vw,39px)!important;flex-basis:24px!important;width:24px!important;height:auto!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-glass-footer{margin:7px 0 0!important;gap:5px!important}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-glass-footer :is(#pw-glass-settings,#launch-status){
+ font-size:clamp(8px,1.1vw,11px)!important;letter-spacing:.015em!important;min-height:44px!important;
+ padding:4px 9px!important;border-radius:12px!important;
+}
+.pw-front-screen #lobby .character-card[hidden]{display:none!important}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row>#resume-mission:not([hidden]){
+ grid-column:1!important;grid-row:auto!important;
+}
+@media (orientation:portrait){
+ .pw-front-screen{
+  --poster-width:min(100vw,calc((100vh - 100px) * 9 / 16));
+  --poster-width:min(100vw,calc((100dvh - clamp(305px,38dvh,365px)) * 9 / 16));
+ }
+ .pw-home-backdrop::before{
+  background:linear-gradient(180deg,#15141e24,#15141f20 55%,#0d0c1695),url('art/accueil-2026-portrait-halo.webp') center/cover no-repeat;
+ }
+ .pw-home-backdrop picture{top:0;aspect-ratio:9/16;transform:translateX(-50%)}
+ #pw-title-splash .pw-home-backdrop picture{--poster-width:min(100vw,calc((100dvh - clamp(70px,13dvh,155px)) * 9 / 16))}
+ #pw-title-splash #pw-title-start{left:50%;bottom:max(19px,var(--home-safe-bottom));transform:translateX(-50%);width:min(315px,73vw)}
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page){justify-content:center!important;align-items:flex-end!important;padding:5px max(12px,env(safe-area-inset-right,0px)) var(--home-safe-bottom) max(12px,env(safe-area-inset-left,0px))!important}
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro{width:min(560px,100%)!important;align-self:end!important}
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro>.mode-choice{
+  --mode-side:clamp(44px,30vw,155px);
+  width:min(100%,calc(var(--mode-side) * 3 + clamp(5px,.75vw,10px) * 2))!important;margin-inline:auto!important;
+ }
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important}
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row>#play-button{grid-column:2!important;grid-row:1!important;height:clamp(44px,6.6dvh,74px)!important}
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row .pw-helmet{width:clamp(23px,7vw,53px)!important}
+}
+@media (orientation:portrait) and (max-height:700px){
+ .pw-front-screen{--poster-width:min(100vw,calc((100dvh - 305px) * 9 / 16))}
+ #pw-title-splash .pw-home-backdrop picture{--poster-width:min(100vw,calc((100dvh - 145px) * 9 / 16))}
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro>.mode-choice{margin-bottom:5px!important}
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-glass-footer{margin-top:5px!important}
+}
+@media (orientation:landscape) and (max-height:460px){
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page){padding-top:max(22.5dvh,calc(env(safe-area-inset-top,0px) + 12px))!important}
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page)>.intro>.mode-choice{--mode-side:clamp(44px,17.4dvh,73px)}
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-glass-footer :is(#pw-glass-settings,#launch-status){
+  min-height:44px!important;
+ }
+}
+/* The lobby wallpaper spans the screen behind all shortcuts.  Keep the original
+   contained-size variables above as layout anchors, not as visual bounds. */
+#welcome-art.pw-home-backdrop picture{
+ inset:0;transform:none;width:100%;height:100%;aspect-ratio:auto;
+ -webkit-mask-image:none;mask-image:none;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #welcome-art.pw-home-backdrop picture img{
+ object-fit:cover!important;object-position:9% 24%!important;
+}
+@media (orientation:portrait){
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #welcome-art.pw-home-backdrop picture img{object-position:55% top!important}
+}
+
+/* Lobby controls: center the helmet window, not the lettering baked into the emblems. */
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row .character-card:is([data-character=lylu],[data-character=ghju])::after,
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row .character-card:is([data-character=lylu],[data-character=ghju])::before{
+ content:none!important;display:none!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row .character-card:is([data-character=lylu],[data-character=ghju]) .pw-helmet{
+ --face-height:clamp(39px,6.65dvh,66px);
+ inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;
+ width:min(100%,calc(var(--face-height) * 1.42))!important;height:var(--face-height)!important;
+ border-radius:0!important;
+ mask-image:radial-gradient(ellipse at 50% 46%,#000 44%,#000c 65%,transparent 86%),
+   linear-gradient(#000 73%,#000 82%,transparent);
+ mask-composite:intersect;
+ -webkit-mask-composite:source-in;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row .character-card:is([data-character=lylu],[data-character=ghju]) .pw-helmet img{
+ inset:auto!important;
+ left:50%!important;top:calc(var(--face-height) * -.36)!important;
+ transform:translateX(-50%)!important;
+ width:calc(var(--face-height) * 2.14)!important;height:auto!important;max-width:none!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row>#play-button #play-label{
+ font-size:clamp(17px,2.1vw,28px)!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-glass-footer #pw-glass-settings{
+ display:grid!important;place-items:center!important;width:44px!important;height:44px!important;padding:0!important;
+}
+body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-glass-footer #pw-glass-settings svg{
+ display:block!important;width:23px!important;height:23px!important;
+}
+@media (orientation:portrait){
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.42fr)!important;
+ }
+ body.pw-front-screen:not(.playing):not(.outfit-mode) #lobby:not(.story-page) .pw-desktop-launch-row>#play-button #play-label{
+  font-size:clamp(19px,4.7vw,28px)!important;
+ }
+}

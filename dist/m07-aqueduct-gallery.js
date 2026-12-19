@@ -1,3 +1,4 @@
+import {indexGalleryFaces} from './m07-index-gallery.js';
 // The abandoned upper water gallery follows the old wall and keeps
 // the two missing spans around the fallen pier entirely open.
 const runs=[{from:0,to:4,arches:[1,2],heights:[.52,1.08,1.24,.91,1.15,.84,1.24,.94,.46]},
@@ -61,13 +62,14 @@ export function attachM07AqueductGallery(T,root,a,terrain,water,{low=false,map=n
    arches++;
   }
  }
- let triangles=0;
+ let triangles=0,bytesBefore=0,bytesAfter=0;
  for(const [k,a] of layers){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(a.flatMap((v,i)=>i%3===0?[(a[i]+a[i+2]*.38)*.43,a[i+1]*.52]:[]),2));
   g.computeVertexNormals();g.computeBoundingSphere();
-  const o=new T.Mesh(g,materials[k]);o.name='N07 / ancienne galerie haute / '+k;o.receiveShadow=true;o.userData.noWorldShadow=true;root.add(o);
+  const packed=indexGalleryFaces(T,g);bytesBefore+=packed.before;bytesAfter+=packed.after;
+  const o=new T.Mesh(packed.geometry,materials[k]);o.name='N07 / ancienne galerie haute / '+k;o.receiveShadow=true;o.userData.noWorldShadow=true;root.add(o);
   triangles+=a.length/9;
  }
- return {arches,triangles,batches:layers.size,base:p.top};
+ return {arches,triangles,batches:layers.size,base:p.top,bytesBefore,bytesAfter};
 }

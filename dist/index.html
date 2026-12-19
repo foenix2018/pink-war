@@ -19,10 +19,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="scenario-loading.css?v=picture-fill-1-noxlab-wallpaper-graphismes-1"><link rel="stylesheet" href="noxlab-entry.css?v=3"><link rel="stylesheet" href="liquid-glass.css?v=8-pw-mode-icons"><link rel="stylesheet" href="mode-icons-fullbleed.css?v=3-aegis-hideout"><link rel="stylesheet" href="character-emblems.css?v=20261212-nox-2">
-<style id="story-navigation-style">#lobby.story-page .intro > :not(#story-map){display:none!important}#lobby.story-page #story-map{display:flex!important}#lobby.story-page .intro{min-height:360px}</style><script defer src="./pw-identity.js?v=2"></script><style>#sables-chapter{display:none!important}#lobby.story-page .intro>#sables-chapter{position:relative;display:grid!important;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px 15px;margin-top:8px;border:1px solid #dcb89e66;border-radius:12px;color:#ffefeb;background:#241e28;white-space:normal;text-decoration:none}.story-page #sables-chapter:hover{border-color:#f6cbad}#sables-chapter small{font-weight:800;color:#e3b9ab;letter-spacing:.13em}#sables-chapter span{font-size:.77rem;opacity:.8}@media(max-width:620px){#lobby.story-page .intro>#sables-chapter{gap:7px;padding:9px 10px}#sables-chapter span{display:none}}</style></head>
-<body>
+<style id="story-navigation-style">#lobby.story-page .intro > :not(#story-map){display:none!important}#lobby.story-page #story-map{display:flex!important}#lobby.story-page .intro{min-height:360px}</style><script defer src="./pw-identity.js?v=2"></script><link rel="stylesheet" href="./home-poster.css?v=5"></head>
+<body class="pw-front-screen">
   <canvas id="world" aria-label="Arène 3D de Pink war"></canvas>
-  <div id="welcome-art" aria-hidden="true"><img data-character-art data-ghju-src="art/accueil.webp?v=3.47" data-lylu-src="art/accueil-lylu.webp?v=3.47" src="art/accueil.webp?v=3.47" alt="" fetchpriority="high" decoding="async"></div>
+  <div id="welcome-art" class="pw-home-backdrop" aria-hidden="true"><template><picture>
+    <source media="(orientation: portrait)" srcset="art/accueil-2026-portrait-compact.webp 666w, art/accueil-2026-portrait-full.webp 864w" sizes="(max-width: 520px) 100vw, 58vw">
+    <img src="art/accueil-2026-large-full.webp" srcset="art/accueil-2026-large-compact.webp 1104w, art/accueil-2026-large-full.webp 1536w" sizes="(min-aspect-ratio: 16/9) 178vh, 100vw" width="1536" height="864" alt="" fetchpriority="high" decoding="async">
+  </picture></template></div>
+  <script>
+    /* Mount after the viewport meta is applied: speculative loading otherwise fetches
+       the unused portrait picture on phones first opened in landscape. */
+    {const art=document.getElementById('welcome-art');art.replaceChildren(art.firstElementChild.content.cloneNode(true));}
+  </script>
   <div id="loading-screen" hidden role="status" aria-live="polite"><picture><source media="(orientation: portrait)" srcset="art/chapters/chapter-01-portrait.webp?v=20261129-wallpapers20"><img data-character-art data-ghju-src="art/chapters/chapter-01.webp?v=20261129-wallpapers20" data-lylu-src="art/chapters/chapter-01.webp?v=20261129-wallpapers20" src="art/chapters/chapter-01.webp?v=20261129-wallpapers20" alt="" decoding="async"></picture><div class="loading-copy"><span class="eyebrow">PRÉPARATION DU SECTEUR</span><h2 id="loading-title">Le dernier signal</h2><p id="loading-description">Un terminal hors réseau conserve peut-être la trace de votre frère.</p><div id="loading-progress-track" class="loading-track" role="progressbar" aria-label="Chargement du jeu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="loading-progress"></i></div><div class="pw-load-state-row"><small id="loading-status">Chargement des équipements et du secteur…</small><output id="loading-value" for="loading-progress-track">0 %</output></div></div><span class="art-credit">ILLUSTRATION D’AMBIANCE · V.3.48</span></div>
   <div class="scene-shade" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
@@ -32,7 +40,7 @@
   </header>
   <main id="lobby" class="lobby">
     <div class="intro">
-      <h1>PINK<br><span>WARS<span class="title-dot">.</span></span></h1>
+      <h1 aria-label="Pink Wars — Les Héritiers du Silence">PINK<br><span>WARS<span class="title-dot">.</span></span></h1>
       <div class="eyebrow"><span class="live-dot"></span> VESPER / APRÈS LA CHUTE </div>
       <p class="tagline">Retrouver l’autre. Traverser les ruines.</p>
       <p class="description" id="character-description">GHJU cherche son frère LYLU dans les ruines de Vesper.</p>
@@ -47,26 +55,26 @@
       </div>
       <button id="noxlab-open" class="noxlab-entry" data-mode="noxlab" type="button" aria-pressed="false" hidden><b>NOX-1</b><span>LABORATOIRE · ÉPREUVES MOTRICES</span></button>
       <section id="story-map" hidden aria-label="Carte aérienne de l’histoire · Les héritiers du silence"><p class="sm-loading">Chargement de la carte…</p></section>
-      <a id="sables-chapter" href="./niveau21.html" aria-label="Jouer à Les Sables muets"><small>INTERLUDE · ENTRE LES CHAPITRES 02 ET 03</small><strong>Les Sables muets</strong><span>Désert · Secteur Zéro · Accès direct</span></a>
+
 
       <div class="pw-desktop-launch-row" role="group" aria-label="Sélection du personnage et lancement">
       <div class="character-choice" role="group" aria-label="Choisir votre personnage">
         <div class="character-choice-heading"><span class="field-label">VOTRE PERSONNAGE</span><span id="character-choice-status" role="status">GHJU · UNIVERS ROSE</span></div>
         <div class="character-cards">
           <button class="character-card" data-character="lylu" aria-pressed="false" aria-label="Choisir LYLU, soldat dans l’univers bleu">
-            <span class="pw-helmet"><img src="icons/pw-character-lylu-icon.webp?v=20261107" alt="" loading="eager" decoding="async"></span><span class="character-switch-label">LYLU</span><span class="character-check" aria-hidden="true"></span>
+            <span class="pw-helmet"><img src="icons/pw-character-lylu-icon.webp?v=20261107" alt="" loading="eager" decoding="async"></span><span class="character-check" aria-hidden="true"></span>
           </button>
           <button class="character-card" data-character="nox" hidden aria-pressed="false" aria-label="Choisir NOX-1, robot de combat réparé à la planque">
             <span class="pw-helmet"><img src="icons/pw-character-nox-icon.webp?v=20261212" alt="" loading="eager" decoding="async"></span><span class="character-switch-label">NOX-1</span><span class="character-check" aria-hidden="true"></span>
           </button>
           <button class="character-card selected" data-character="ghju" aria-pressed="true" aria-label="Choisir GHJU, soldate dans l’univers rose">
-            <span class="pw-helmet"><img src="icons/pw-character-ghju-icon.webp?v=20261107" alt="" loading="eager" decoding="async"></span><span class="character-switch-label">GHJU</span><span class="character-check" aria-hidden="true"></span>
+            <span class="pw-helmet"><img src="icons/pw-character-ghju-icon.webp?v=20261107" alt="" loading="eager" decoding="async"></span><span class="character-check" aria-hidden="true"></span>
           </button>
         </div>
       </div>
       <button id="play-button" class="play-button"><span class="play-icon"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></span><span id="play-label">JOUER LE NIVEAU 1</span><span class="play-arrow">→</span></button>
       </div>
-      <div class="pw-glass-footer"><button id="pw-glass-settings" type="button" aria-label="Ouvrir les paramètres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 2 3-.4.8 3 2.5 1.7-1.3 2.9 1.3 2.9-2.5 1.7-.8 3-3-.4-2.2 2-2.2-2-3 .4-.8-3-2.5-1.7 1.3-2.9-1.3-2.9 2.5-1.7.8-3 3 .4z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="11.2" r="3.1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>PARAMÈTRES</span></button><span id="launch-status" class="launch-status" role="status">V. 3.96.0 · prêt à lancer</span></div><a id="online-launch" class="online-launch" href="https://pink-war.vercel.app/?v=3.96.0" hidden>JOUER EN LIGNE →</a>
+      <div class="pw-glass-footer"><button id="pw-glass-settings" type="button" aria-label="Ouvrir les paramètres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 2 3-.4.8 3 2.5 1.7-1.3 2.9 1.3 2.9-2.5 1.7-.8 3-3-.4-2.2 2-2.2-2-3 .4-.8-3-2.5-1.7 1.3-2.9-1.3-2.9 2.5-1.7.8-3 3 .4z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="11.2" r="3.1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><span id="launch-status" class="launch-status" role="status">V. 3.96.0 · prêt à lancer</span></div><a id="online-launch" class="online-launch" href="https://pink-war.vercel.app/?v=3.96.0" hidden>JOUER EN LIGNE →</a>
       <noscript><p>Ouvrez Pink War en ligne dans Safari : <a href="https://pink-war.vercel.app/?v=3.96.0">Jouer à Pink War</a>.</p></noscript>
       <button id="lore-button" class="text-button lore-link">APRÈS LA CHUTE · L’HISTOIRE ↗</button><p class="play-note"><span class="small-cross">+</span> GRATUIT · SANS INSTALLATION · TACTILE & CLAVIER</p>
     </div>
@@ -151,25 +159,15 @@ Retargetés sur les corps Rocketbox (Microsoft, MIT) avec Blender pour les solda
   // The explicit laboratory launch at the workbench should not detour
   // through the title cinematic before showing the requested wallpaper.
   if(!(arrival.get('mode')==='noxlab'&&arrival.get('source')==='refuge-nox'))try {
-    const {showTitleSplash}=await import('./title-splash.js?v=plein-ecran-1');
+    const {showTitleSplash}=await import('./title-splash.js?v=accueil-2026-1');
     await showTitleSplash();
   } catch(error) { console.warn('Pink Wars: écran de présentation indisponible',error); }
-  await import('./entry.js?v=se03-1-stand-portrait-1-noxlab-wallpaper-graphismes-1-couvert-3p3-hero-escort-1-accroupi-fixe-1-viseur214');
+  await import('./entry.js?v=se03-1-stand-portrait-1-noxlab-wallpaper-graphismes-1-couvert-3p3-hero-escort-1-accroupi-fixe-1-viseur214-interlude-menu-1');
 </script>
 <link rel="stylesheet" href="./chapter-cover-gallery.css?v=doto-chapters">
-<link rel="stylesheet" href="./story-map.css?v=carte-20261206-histoire-2">
+<link rel="stylesheet" href="./story-map.css?v=carte-20261206-histoire-2-interlude-1">
 <script type="module" src="./chapter-cover-gallery.js?v=archive-aegis"></script>
-<script type="module">
-const sablesLink=document.getElementById('sables-chapter');
-sablesLink.addEventListener('click',()=>{
-  try{
-    const p=new URLSearchParams(),from=new URLSearchParams(location.search),hero=localStorage.getItem('pink-war-character'),quality=JSON.parse(localStorage.getItem('rosee-settings')||'{}').quality;
-    p.set('character',hero==='lylu'?'lylu':'ghju');if(quality)p.set('quality',quality);
-    for(const key of ['renderer','vr'])if(from.get(key))p.set(key,from.get(key));
-    sablesLink.href='./niveau21.html?'+p;
-  }catch{}
-});
-</script>
+
 </body>
 </html>
 

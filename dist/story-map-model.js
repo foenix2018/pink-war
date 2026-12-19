@@ -3,18 +3,22 @@
 import {STORY_ACTS,STORY_MAPS,STORY_START_CHAPTERS} from './story-map-data.js';
 
 export const PREQUEL_CARD=Object.freeze({kind:'prequel',key:'prequel',title:'PRÉQUEL — LE JOUR DE LA CHUTE',sub:'Le dossier de Mara Voss · archive illustrée'});
+export const SABLES_CARD=Object.freeze({kind:'interlude',key:'sables-muets',title:'LES SABLES MUETS',sub:'Désert · ancienne mine · Secteur Zéro',after:2,before:3});
 export const BREACH_CARD=Object.freeze({kind:'breach',key:'breach',mode:'breach',title:'OPÉRATION BRÈCHE',sub:'Mission bonus · complexe industriel, relais et extraction',
  // Les trois lieux nommés par le descriptif de la mission : aucun plan n'existe pour ce mode.
  stops:Object.freeze(['Complexe industriel','Relais','Extraction'])});
 
 /** Ordre du balayage gauche/droite : préquel, chapitres 01 à 20, opération Brèche. */
-export function buildCards(maps=STORY_MAPS){
- return [PREQUEL_CARD,...maps.map(map=>({kind:'map',key:map.mode,map})),BREACH_CARD];
+export function buildCards(maps=STORY_MAPS,{interlude=false}={}){
+ const insert=interlude&&maps.some(m=>m.n===SABLES_CARD.after)&&maps.some(m=>m.n===SABLES_CARD.before);
+ return [PREQUEL_CARD,...maps.flatMap(map=>[{kind:'map',key:map.mode,map},...(insert&&map.n===SABLES_CARD.after?[SABLES_CARD]:[])]),BREACH_CARD];
 }
 export const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 export function actOf(card){
+ if(!card)return null;
  if(card.kind==='prequel')return null;
  if(card.kind==='breach')return null;
+ if(card.kind==='interlude')return STORY_ACTS.find(a=>a.chapters.includes(card.after))||null;
  return STORY_ACTS.find(a=>a.n===card.map.a)||null;
 }
 export function cardIndexForMode(cards,mode){
@@ -128,6 +132,7 @@ export function nextStoryChapter(progress,maps=STORY_MAPS){
 export function storyStatus(card,progress,maps=STORY_MAPS){
  if(card.kind==='prequel')return 'free';
  if(card.kind==='breach')return 'bonus';
+ if(card.kind==='interlude')return 'free';
  if(card.map.n===nextStoryChapter(progress,maps))return 'story';
  return chapterStateOf(progress,card.map.n)==='completed'?'done':'locked';
 }
@@ -151,7 +156,7 @@ export function storyResume(map,info){
 export const pad2=n=>String(n).padStart(2,'0');
 export function summary(card,zone){
  if(card.kind==='prequel')return `${card.title}. ${card.sub}.`;
- if(card.kind==='breach')return `${card.title}. ${card.sub}.`;
+ if(card.kind==='breach'||card.kind==='interlude')return `${card.title}. ${card.sub}.`;
  const d=card.map.d[zone];
  return `Chapitre ${pad2(card.map.n)} — ${card.map.t}. Zone ${zone+1} sur ${card.map.d.length} : ${d?.n||''}.`;
 }

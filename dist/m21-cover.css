@@ -1,0 +1,52 @@
+@import url('./pink-type.css?v=1');
+#shade.sables-cover{
+ --cover-accent:#f083bc;
+ --cover-sky:#111322;
+ --cover-art:image-set(url('./art/chapters/interlude-sables-l.webp') 1x,url('./art/chapters/interlude-sables-xl.webp') 2x);
+ --cover-title:'Pink Display',Bahnschrift,'DIN Alternate',system-ui,sans-serif;
+ display:grid;place-items:stretch;overflow:auto;isolation:isolate;
+ padding:0;background:#101726;
+}
+html[data-universe="blue"] #shade.sables-cover{--cover-accent:#99d9ff}
+.sables-cover::before,.sables-cover::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1}
+.sables-cover::before{
+ background:var(--cover-sky) url('./art/chapters/interlude-sables-l.webp') 50% 46%/cover no-repeat;
+ background-image:var(--cover-art);background-position:50% 46%;background-size:cover;
+}
+.sables-cover::after{
+ background:linear-gradient(180deg,#071019a0,transparent 45%,transparent 54%,#05070bdc 100%);
+}
+.sables-cover .sables-cover-panel{
+ width:100%;max-width:none;min-height:100%;padding:max(15px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+ display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;gap:clamp(85px,21vh,224px);
+ border:0;border-radius:0;box-shadow:none;background:none;
+}
+.sables-cover-title{text-shadow:0 2px 6px #000c,0 6px 24px #020510;margin-top:clamp(0px,3vh,28px)}
+.sables-cover-logo{display:block;width:min(65vw,300px);height:auto;margin:0 auto 10px;filter:drop-shadow(0 4px 15px #0009)}
+.sables-cover .sables-cover-kicker{display:flex;align-items:center;justify-content:center;gap:12px;font:700 clamp(10px,2.4vw,16px)/1.3 var(--cover-title);letter-spacing:.24em;color:#e8e9f1}
+.sables-cover-kicker::before,.sables-cover-kicker::after{content:'';width:clamp(16px,5.5vw,97px);height:1px;background:var(--cover-accent);box-shadow:0 0 7px var(--cover-accent)}
+.sables-cover h1{font:800 clamp(27px,6.6vw,63px)/1.07 var(--cover-title);letter-spacing:.10em;text-transform:uppercase;margin:8px 0 0;color:#f5f2fa}
+.sables-cover-info{
+ width:min(590px,100%);border:1px solid #b1b8cf52;border-radius:14px;padding:12px clamp(14px,2.8vw,22px);background:#101622e8;box-shadow:0 9px 28px #0007
+}
+.sables-cover-info p{margin:0 0 9px;font-size:clamp(12.5px,1.3vw,15px);line-height:1.45}
+.sables-cover-info #hero-select{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 8px}
+.sables-cover-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+.sables-cover .button{min-height:42px}
+.sables-cover .primary{background:#211426;border-color:var(--cover-accent);color:#fff}
+.sables-cover .button:focus-visible{outline:2px solid var(--cover-accent);outline-offset:3px}
+.sables-cover #status{min-height:14px;margin:8px 0 0;color:#c5ccdc;font-size:11.5px}
+.sables-cover-track{display:none;position:relative;margin:8px 0 0;height:3px;background:#d1d8f52e;overflow:hidden;border-radius:8px}
+.sables-cover:has(#start:disabled):not(.sables-cover-error) .sables-cover-track{display:block}
+.sables-cover-track::after{content:'';display:block;width:32%;height:100%;background:var(--cover-accent);box-shadow:0 0 9px var(--cover-accent);animation:sables-load 1.65s ease-in-out infinite alternate}
+@keyframes sables-load{from{transform:translateX(-22%)}to{transform:translateX(236%)}}
+@media (prefers-reduced-motion:reduce){.sables-cover-track::after{animation:none}}
+@media (max-aspect-ratio:4/5){
+ #shade.sables-cover{--cover-art:url('./art/chapters/interlude-sables-portrait.webp')}
+ .sables-cover::before{background-position:center 44%}
+}
+@media (max-height:520px) and (orientation:landscape){
+ .sables-cover .sables-cover-panel{gap:20px;padding-top:max(8px,env(safe-area-inset-top))}
+ .sables-cover-title{margin:0}.sables-cover-logo{width:min(31vw,210px);margin-bottom:3px}
+ .sables-cover h1{font-size:clamp(24px,4.9vw,42px);margin-top:5px}
+}

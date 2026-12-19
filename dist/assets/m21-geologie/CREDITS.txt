@@ -1,0 +1,10 @@
+Pink Wars · Géologie des Sables muets
+
+Poly Haven — Rock Face (Greg Zaal, photographies ; Dario Barresi, traitement).
+https://polyhaven.com/a/rock_face
+Poly Haven — Cliff Side, matériaux fournis sous CC0.
+https://polyhaven.com/a/cliff_side
+
+Textures Diffuse, Normal GL, AO. Dérivés WebP HD 512 px et profil léger 288 px,
+relief et faible occlusion précalculés depuis les cartes d’origine.
+License: CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/

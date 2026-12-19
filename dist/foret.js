@@ -1,3 +1,4 @@
+import {EAST_FROM,buildEastPier,detailEastWedge,eastCoping} from './m07-east-arcades.js?v=1';
 import {profileLowerBank,trimDryShore,localBankWidth} from './m07-water-bank-profile.js?v=1';
 import {entrySignFrame,keepEntrySignFace,offsetEntrySign} from './m07-entry-sign.js?v=1';
 import {tuneExitTrees,exitUnderwood,buildExitRootFlare} from './m07-exit-woodland.js?v=1';
@@ -11,6 +12,7 @@ import {m07CavePerimeter,makeM07CavePropsPassive} from './m07-cave-perimeter.js?
 import {buildM07BankMast} from './m07-bank-mast.js?v=1';
 import {vaultRockProfile,vaultTint} from './m07-vault-bedding.js?v=1';
 import {buildM07CaveRack} from './m07-cave-rack.js?v=1';
+import {NORTH_FALL_CORE,northFallPlan,darkenNorthFallFoot,addNorthFallSkirt} from './m07-north-fall.js?v=1';
 import {m07Fracture} from './m07-aqueduct-fractures.js?v=1';
 import {attachM07BarrelDepot} from './m07-barrel-depot.js?v=1';
 import {mergeIndexedM07} from './m07-indexed-static.js?v=1';
@@ -36,7 +38,7 @@ import {attachM07WinchApron,m07WinchApronClear} from './m07-winch-apron.js?v=2';
 import {buildM07Ford,createM07FordFinish,fordShorePath,fordStoneAt} from './m07-ford.js?v=raccords-4';
 import {sampleCascadeImpact} from './m07-impact-water.js?v=1';
 import {attachCascadeEddies} from './m07-cascade-eddies.js?v=impact-4';
-import {buildM07MillSeuil} from './m07-mill-seuil.js?v=1';
+import {buildM07MillSeuil} from './m07-mill-seuil.js?v=2';
 import {buildMillBankTrail,millBankTrailClear} from './m07-mill-bank-trail.js?v=1';
 import {bankSurfaceSampler,bankLaneContains,buildCascadeBank} from './m07-cascade-bank.js?v=humus-3';
 import {M07_MOUTH,clipCaveMouthTerrain,isCaveMouthPlant,buildM07CaveMouth} from './m07-cave-mouth.js?v=1';
@@ -634,7 +636,8 @@ function ruins(scene, colliders,quality) {
   group.userData.millDrive=millDrive;
   colliders.push(...m07MillDriveColliders(MILL,terrainHeight).map(o=>({...o,ry:0})));
 
-  const wetPiers=[];
+  const wetPiers=[],eastPieces=[];
+  const addEast=m=>{eastPieces.push(m);return m;};
   const south=AQUEDUCTS[1];
   // The aqueducts: one across the upper river near the waterfall (a span has fallen), one along the exfiltration route.
   for (const a of AQUEDUCTS) {
@@ -643,7 +646,13 @@ function ruins(scene, colliders,quality) {
     for (let i = 0; i <= a.piers; i++) {
       const x = a.x0 + ux * span * i, z = a.z0 + uz * span * i; if (i === a.gap) continue;
       const g=terrainHeight(x,z),foot=a===AQUEDUCTS[0]?m07PileFootSpec(x,z,g,waterAt(x,z),riverInfo(x,z)):null;
-      if(foot){
+      const east=a===AQUEDUCTS[0]&&i>=EAST_FROM,profile=east?m07ArchProfile(span,top):null;
+      const gy=g-.6;
+      if(east&&!foot){
+        const h=top-g+1,shaft=new T.Mesh(buildEastPier(T,h,profile.base-gy,7.23+i*3.1),aqFinish.ashlar);
+        shaft.position.set(x,gy,z);shaft.rotation.y=ry;shaft.castShadow=true;addEast(shaft);
+        colliders.push({x,z,hx:1.6/2+.35,hz:2.2/2+.35,ry,top:gy+h});
+      }else if(foot){
         // A continuous shaft preserves the stone courses through the water
         // line while replacing the flat prism only at the two affected piers.
         const end=g-.6+(top-g+1),y=foot.base+foot.lift;
@@ -662,19 +671,32 @@ function ruins(scene, colliders,quality) {
         const cx = x + ux * span / 2, cz = z + uz * span / 2;
         // The keys abut the underside of the deck; extrados never rises above its crown.
         const p=m07ArchProfile(span,top),n=11;
-        function seat(points,depth,seed,mortar=false){
+        function seat(points,depth,seed,mortar=false,k=0){
           const shape=new T.Shape();
           points.forEach(([x,y],j)=>{if(j)shape.lineTo(x,y);else shape.moveTo(x,y);});shape.closePath();
           const g=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:2});g.translate(0,0,-depth/2);
           finishM07StoneGeometry(T,g,{seed,mortar});
-          const m=new T.Mesh(g,aqFinish.dressed);m.position.set(cx,p.base,cz);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;group.add(m);
+          if(east)detailEastWedge(g,k,n,mortar,seed);
+          const m=new T.Mesh(g,aqFinish.dressed);m.position.set(cx,p.base,cz);m.rotation.y=ry;m.castShadow=m.receiveShadow=true;
+          if(east)addEast(m);else group.add(m);
         }
-        for(let k=0;k<n;k++)seat(m07ArchWedge(p,k,n),p.depth,cx*.627+cz+k*1.19);
+        for(let k=0;k<n;k++)seat(m07ArchWedge(p,k,n),p.depth,cx*.627+cz+k*1.19,false,k);
         for(let k=1;k<n;k++){
-          const joint=m07MortarKey(p,k,n);seat(joint.points,joint.depth,cx*.627+k,true);
+          const joint=m07MortarKey(p,k,n);seat(joint.points,joint.depth,cx*.627+k,true,k);
         }
         const broken=a.gap>0?(i===a.gap-2?1:i===a.gap+1?-1:0):0;
-        if(!broken)block(span,1.3,2.4,cx,cz,top,ry,aqFinish.ashlar);
+        if(!broken){
+          if(east){
+            const core=new T.Mesh(new T.BoxGeometry(span,1.10,2.4,1,3,1),aqFinish.ashlar);
+            finishM07StoneGeometry(T,core.geometry,{ashlar:true,seed:cx*1.73+cz,base:.65});
+            core.position.set(cx,top+.55,cz);core.rotation.y=ry;core.castShadow=true;addEast(core);
+            for(const q of eastCoping(T,span,37+i*1.9)){
+              const stone=new T.Mesh(q.g,aqFinish.ashlar);stone.position.set(cx+ux*q.u,top+1.052,cz+uz*q.u);
+              stone.rotation.y=ry;stone.castShadow=true;addEast(stone);
+            }
+            colliders.push({x:cx,z:cz,hx:span/2+.35,hz:2.4/2+.35,ry,top:top+1.3});
+          }else block(span,1.3,2.4,cx,cz,top,ry,aqFinish.ashlar);
+        }
         else {
           const bite=.64, shift=broken*(span-bite)*.5;
           const part=(g,x,z,yaw,seed)=>{
@@ -693,7 +715,18 @@ function ruins(scene, colliders,quality) {
         }
       }
     }
-    if (a.gap > 0) { const fx = a.x0 + ux * span * a.gap, fz = a.z0 + uz * span * a.gap; for (const [j,[ox, oz, s]] of [[-2, 1.5, 1.4], [1.5, -1.2, 1.1], [3, 2.4, .9]].entries()) { const b = block(2 * s, 1.2 * s, 1.5 * s, fx + ox, fz + oz, null, ox,aqFinish.dressed,'fall'+j); b.rotation.z = .4; } }
+    if (a.gap > 0) {
+      const fx=a.x0+ux*span*a.gap,fz=a.z0+uz*span*a.gap;
+      for(const [j,[ox,oz,s,pitch,roll,yaw]] of NORTH_FALL_CORE.entries()){
+        const h=1.2*s,b=block(2*s,h,1.5*s,fx+ox,fz+oz,null,ox,aqFinish.dressed,'fall'+j);
+        // Keep the original colliders. Seat the visually uneven blocks independently.
+        b.rotation.set(pitch,ox+yaw,roll);
+        b.position.y-=.07+j*.018;
+        darkenNorthFallFoot(b.geometry,{h,seed:j*1.36});
+      }
+      group.userData.northFallSkirt=addNorthFallSkirt(T,group,aqFinish.dressed,
+        northFallPlan(fx,fz,{heightAt:terrainHeight,waterAt,pathAt:pathDistance}));
+    }
   }
   // Weathered fallen limestone skirts the approach; leave intact routes and
   // preserve stone tint from the bridge rather than adding painted indicators.
@@ -713,6 +746,13 @@ function ruins(scene, colliders,quality) {
   // One draw call per material instead of one per stone.
   const merged = mergeIndexedM07(T,[...group.children]); group.clear();
   for (const m of merged) {delete m.userData.m07CentreStatic;m.userData.m07RuinsStatic=true;group.add(m);}
+  // Keep the entire old structure merged while isolating the east end in
+  // two material batches with tight bounds for camera/frustum culling.
+  const east=mergeIndexedM07(T,eastPieces);
+  for(const m of east){delete m.userData.m07CentreStatic;m.name='Aqueduc · arcades est';m.userData.m07RuinsStatic=true;group.add(m);}
+  for(const m of eastPieces)m.geometry.dispose();
+  group.userData.eastEnd=east.map(m=>({triangles:(m.geometry.index?.count??m.geometry.attributes.position.count)/3,
+     center:m.geometry.boundingSphere.center.toArray(),radius:m.geometry.boundingSphere.radius}));
   group.userData.blenderReady=Promise.all([wheel.ready,millDrive.ready,aqFinish.ready,millFinish.ready]);group.userData.aqueductFinish=aqFinish;group.userData.wetPiers=wetPiers;
   return group;
 }
@@ -1371,6 +1411,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const millLink=buildMillAqueductLink(T,scene,terrain,{water:waterAt,low:quality==='low'});
   grotte.stats.millLink=millLink.stats;
   grotte.stats.wetPiers=oldMill.userData.wetPiers;
+  grotte.stats.eastArcades=oldMill.userData.eastEnd;
   const millDrive=oldMill.userData.millDrive;
   const firstWoodland=buildM07FirstWoodland(T,scene,terrain,{low:quality==='low'});
   colliders.push(...m07DeadwoodCollisions(terrainHeight).map(o=>({...o,ry:-o.yaw})));

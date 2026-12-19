@@ -12,6 +12,11 @@ export const M21_ENEMY_BLUEPRINTS=Object.freeze([
  ['SP-09','SPECTRE','VEILLE À DISTANCE','CAPTEURS DE CRÊTE','cloak'],
  ['S-19','SONDE','LEVÉ ET OBSERVATION','CHÂSSIS 4 ROTORS','probe'],
  ['K-9','SPECTRE K-9','INTERCEPTION MOBILE','DOSSIER BRIDE SCELLÉ','blade'],
+ ['N-08','CHÂSSIS EXPÉRIMENTAL','LIGNÉE SY-05','PROTOCOLE DE COORDINATION','prototype'],
+ ['CERBÈRE-Ω','CELLULE LIGNE 9','QUADRUPÈDE HYDRAULIQUE','ESSAIS SOUS CONFINEMENT','quadruped'],
+ ['BASTION-RX','CHÂSSIS DE TRANSIT','BOUCLIER ET MARTEAU','INSTALLATION HELIX','siege'],
+ ['NYX-9','CHÂSSIS LABORATOIRE','FAMILLE SPECTRE','MASQUAGE OPTIQUE','nyx'],
+ ['CONVERGENCE','PROJET PRIME','ENVELOPPE DU NOYAU','ANNEAUX DE COUPLAGE','core'],
 ].map(Object.freeze));
 const X=512,Y=256;
 function mark(c,p,i,w=1){
@@ -27,6 +32,18 @@ function character(c,kind,x,y,scale,fg,shade,alt=false){
  const P=a=>polygon(c,a.map(([x,y])=>[x*mid,y]),fg,shade);
  const M=(a,p=fg,w=.75)=>mark(c,p,a.map(([x,y])=>[x*mid,y]),w);
  const C=(x,y,r,p=fg,b=shade)=>circ(c,x*mid,y,r,p,b);
+ if(kind==='core'){
+  for(const [a,b] of [[48,20],[39,31],[30,42]]){c.beginPath();c.ellipse(0,0,a*mid,b,0,0,Math.PI*2);c.strokeStyle=fg;c.lineWidth=1.1;c.stroke();}
+  P([[-9,-23],[9,-23],[20,-8],[20,10],[7,26],[-7,26],[-20,10],[-20,-8]]);C(0,0,9);C(0,0,4);
+  M([[-31,-29],[-14,-13],[-5,0],[14,13],[31,29]]);c.restore();return;
+ }
+ if(kind==='quadruped'){
+  P([[-27,-26],[-9,-36],[13,-36],[29,-24],[23,18],[6,33],[-10,33],[-25,17]]);
+  for(const a of [-1,1])for(const b of [-1,1]){
+   P([[a*20,b*21],[a*43,b*34],[a*55,b*21],[a*52,b*12],[a*38,b*13],[a*18,b*5]]);C(a*40,b*24,5);
+  }
+  C(0,-12,9);M([[-16,9],[0,20],[16,9]]);c.restore();return;
+ }
  if(kind==='probe'){
   P([[-28,-11],[-12,-21],[13,-21],[29,-10],[24,12],[0,20],[-24,12]]);
   for(const s of [-1,1])for(const n of [-1,1]){
@@ -45,11 +62,11 @@ function character(c,kind,x,y,scale,fg,shade,alt=false){
   }
   C(0,2,6);M([[-10,-13],[10,-13]]);c.restore();return;
  }
- const heavy=kind==='heavy'||kind==='brute'||kind==='shield';
- const slim=kind==='synth'||kind==='blade'||kind==='listener';
+ const heavy=['heavy','brute','shield','siege'].includes(kind);
+ const slim=['synth','blade','listener','nyx','prototype'].includes(kind);
  const sw=heavy?23:slim?14:19,shock=kind==='brute'?5:0;
  if(kind==='cloak')P([[-8,-37],[-20,-15],[-23,13],[-27,37],[-15,45],[-7,39],[0,48],[10,37],[17,44],[23,31],[17,-15],[8,-36]]);
- if(kind==='blade'){
+ if(kind==='blade'||kind==='nyx'){
   P([[-10,-20],[-21,-42],[-14,-8]]);P([[10,-20],[21,-42],[14,-8]]);
  }
  if(kind==='listener'){
@@ -74,47 +91,65 @@ function character(c,kind,x,y,scale,fg,shade,alt=false){
   P([[X(step-1),26],[X(step+4),26],[X(step+7),32],[X(step+7),42],[X(step+1),44],[X(step-2),37]]);
   P([[X(step-1),41],[X(step+6),42],[X(step+9),46],[X(step+13),47],[X(step+13),51],[X(step-2),51]]);
   M([[X(step+3),29],[X(step+3),39]]);
-  if(kind==='shield')P([[X(sw-1),-13],[X(sw+15),-11],[X(sw+19),12],[X(sw+15),27],[X(sw+1),23],[X(sw-3),4]]);
+  if(kind==='shield'||(kind==='siege'&&s===-1))P([[X(sw-1),-13],[X(sw+15),-11],[X(sw+19),12],[X(sw+15),27],[X(sw+1),23],[X(sw-3),4]]);
  }
  if(kind==='guard')M([[10,-36],[18,-43],[18,-50]],fg,1.3);
- if(kind==='brute'){P([[31,9],[41,9],[41,21],[31,21]]);P([[38,18],[42,18],[42,50],[38,50]]);}
+ if(kind==='brute'||kind==='siege'){P([[31,9],[41,9],[41,21],[31,21]]);P([[38,18],[42,18],[42,50],[38,50]]);}
  if(kind==='synth')for(let k=0;k<4;k++)M([[-3,-7+k*4],[3,-7+k*4]],fg,.55);
+ if(kind==='prototype'){C(0,-7,11);C(0,-7,5);M([[-19,-26],[-8,-19],[0,-7],[8,-19],[19,-26]]);}
+ if(kind==='nyx'){M([[-15,-47],[-22,-32],[-22,16],[-16,35]]);M([[15,-47],[22,-32],[22,16],[16,35]]);}
  if(kind==='hunter')M([[-15,-21],[0,-26],[17,-21]]);
  if(kind==='armored')M([[-10,1],[0,4],[10,1]],fg,1.2);
  c.restore();
 }
-function matrixAtlas(document){
- const cv=document.createElement('canvas');cv.width=cv.height=1024;
- const c=cv.getContext('2d');const ink='#98a6a2';
- c.textBaseline='top';
- for(let i=0;i<8;i++){
-  const ox=(i%2)*X,oy=(i>>1)*Y, paper=i>=6,tile=paper?i-5:i;
-  const fg=paper?'#5d4336':'#81aead',dim=paper?'#8f7357':'#447a75',accent=paper?'#8b3229':'#d18a60',shade=paper?'#b49a7b':'#163b38';
-  if(i===7){c.save();c.translate(ox,oy);noxAtlasTile(c);c.restore();continue;}
-  c.save();c.translate(ox,oy);c.fillStyle=paper?'#d1b892':'#101b1d';c.fillRect(0,0,X,Y);
-  if(paper){for(let j=0;j<258;j++){c.fillStyle=j%3?'#ac8c6230':'#efe6cb4a';const px=(j*337)%512,py=(j*143)%256;c.fillRect(px,py,1+j%7,1+j%3);}}
-  const edge=paper?'#80654a':'#496159';
-  c.strokeStyle=edge;c.lineWidth=1.7;c.strokeRect(7,7,498,241);c.strokeStyle=dim;c.lineWidth=.5;c.strokeRect(12,12,488,232);
-  for(let k=27;k<=494;k+=15)mark(c,paper?'#78563423':'#5d9c9830',[[k,53],[k,220]],.5);
-  for(let k=58;k<=218;k+=13)mark(c,paper?'#78563423':'#5d9c9830',[[15,k],[495,k]],.5);
-  c.fillStyle=accent;c.font='bold 16px monospace';c.fillText(paper?'ORDRE // TIRAGE INTERNE':'ORDRE // REGISTRE D’ORIGINE',19,17);
-  c.fillStyle=fg;c.font='12px monospace';c.fillText('FICHE 0'+(tile+1)+' / 06',388,21);
-  mark(c,edge,[[17,42],[494,42]],1.3);mark(c,edge,[[257,48],[257,216]],1.0);
-  for(let j=0;j<2;j++){
-   const q=M21_ENEMY_BLUEPRINTS[tile*2+j], delta=253*j;
-   c.fillStyle=fg;c.font='bold 25px monospace';c.fillText(q[0],21+delta,49);
-   c.font='11px monospace';c.fillText(q[1],22+delta,79,210);
-   character(c,q[4],89+delta,142,.80,fg,shade);
-   character(c,q[4],190+delta,142,.69,dim,shade,true);
-   const cx=89+delta;
-   for(const [h,y] of [[35,107],[41,173]]){
-    mark(c,dim,[[cx-h,y],[cx-h,190],[cx+h,190],[cx+h,175]],.5);
-   }
-   c.fillStyle=accent;c.font='10px monospace';c.fillText('FACE / AXE',25+delta,191);
-   c.fillStyle=fg;c.fillText('PROFIL',166+delta,191);
-   c.font='bold 12px monospace';c.fillText(q[2],21+delta,211,228);
-   c.font='10px monospace';c.fillText(q[3],21+delta,230,220);
-  }
+const COLS=4,ROWS=5,TERMINAL_TILE=17,NOX_TILE=18;
+const tone={fg:'#e2eff0',dim:'#6e9a9d',accent:'#fdc499',shade:'#17363c'};
+function blueprintTile(c,record,index){
+ const [id,title,sub,detail,kind]=record,{fg,dim,accent,shade}=tone;
+ c.save();c.textBaseline='top';
+ c.fillStyle='#111f26';c.fillRect(0,0,X,Y);
+ c.strokeStyle=dim;c.lineWidth=1.4;c.strokeRect(8,8,496,240);
+ for(let x=14;x<500;x+=16)mark(c,'#567f793d',[[x,65],[x,208]],.6);
+ for(let y=67;y<=208;y+=14)mark(c,'#567f793d',[[14,y],[501,y]],.6);
+ c.fillStyle=accent;c.font='bold 11px monospace';c.fillText('ORDRE  /  DOSSIER UNITÉ',18,15);
+ c.textAlign='right';c.fillText(String(index+1).padStart(2,'0')+' / '+M21_ENEMY_BLUEPRINTS.length,493,15);c.textAlign='left';
+ c.font='bold 27px monospace';c.fillStyle=fg;c.fillText(id,18,33,276);
+ c.font='bold 13px monospace';c.fillText(title,235,42,257);
+ mark(c,dim,[[18,62],[494,62]],1.25);
+ const aerial=kind==='probe'||kind==='crawler'||kind==='quadruped';
+ character(c,kind,154,134,aerial?1.31:1.04,fg,shade);
+ mark(c,dim,[[270,76],[270,192]],1);
+ c.fillStyle=accent;c.font='bold 12px monospace';c.fillText('A  ·  SILHOUETTE',21,187);
+ c.fillText('B  ·  DÉTAIL DE CHÂSSIS',291,187);
+ c.save();c.beginPath();c.rect(296,76,191,102);c.clip();character(c,kind,392,aerial?130:182,aerial?1.03:1.79,dim,shade,true);c.restore();
+ mark(c,dim,[[20,206],[493,206]],1.25);
+ c.fillStyle=fg;c.font='bold 13px monospace';c.fillText(sub,20,215,470);
+ c.fillStyle=accent;c.font='11px monospace';c.fillText(detail,20,232,470);c.restore();
+}
+export function createEnemyPlanCanvas(index,contextDocument=globalThis.document){
+ const record=M21_ENEMY_BLUEPRINTS[index];
+ if(!record||!contextDocument)return null;
+ const cv=contextDocument.createElement('canvas');cv.width=1024;cv.height=512;
+ const c=cv.getContext('2d');c.scale(2,2);blueprintTile(c,record,index);return cv;
+}
+function terminalTile(c){
+ c.fillStyle='#101d22';c.fillRect(0,0,X,Y);
+ c.strokeStyle='#4d7074';c.lineWidth=3;c.strokeRect(8,8,496,240);
+ c.textBaseline='top';c.fillStyle='#f8c298';c.font='bold 16px monospace';c.fillText('ORDRE // REGISTRE HORS RÉSEAU',30,28);
+ c.fillStyle='#f2f7f7';c.font='bold 26px monospace';c.fillText('TERMINAL DES ARCHIVES',30,63);
+ mark(c,'#6f9da0',[[30,106],[480,106]],2);
+ c.fillStyle='#a7c7c9';c.font='bold 17px monospace';c.fillText('00  ORDRES DU CONVOI 02',31,126);
+ c.fillText('01—17  DOSSIERS TECHNIQUES',31,155);
+ c.fillStyle='#f8c298';c.font='bold 15px monospace';c.fillText('LECTURE LOCALE  /  PRÊT',31,205);
+}
+function matrixAtlas(document,low){
+ const cv=document.createElement('canvas'),scale=low?.625:1;cv.width=COLS*X*scale;cv.height=ROWS*Y*scale;
+ const c=cv.getContext('2d');c.scale(scale,scale);
+ for(let i=0;i<ROWS*COLS;i++){
+  c.save();c.translate((i%COLS)*X,Math.floor(i/COLS)*Y);
+  if(i===NOX_TILE)noxAtlasTile(c);
+  else if(i===TERMINAL_TILE)terminalTile(c);
+  else if(M21_ENEMY_BLUEPRINTS[i])blueprintTile(c,M21_ENEMY_BLUEPRINTS[i],i);
   c.restore();
  }
  return cv;
@@ -165,19 +200,20 @@ function noxAtlasTile(c){
  c.fillStyle='#a0a5ab';c.font='bold 9px monospace';c.fillText('FICHE D’ATELIER  •  EXEMPLAIRE UNIQUE',236,227);
 }
 export const M21_NOX_PLAN_POS=Object.freeze({x:7.02,z:63.15});
-const SCREENS=Object.freeze([-1,1].flatMap((side,bank)=>[65.30,67.84,70.35].map((z,i)=>
- ({tile:bank*3+i,x:side*8.637,y:2.86,z,w:2.25,h:1.13,angle:-side*Math.PI/2}))));
-const PAPERS=Object.freeze([-6.54,-3.83,3.83,6.54].map((x,i)=>
- ({tile:6,x,y:3.26-(i%2)*.12,z:71.67,w:2.01,h:1.02,angle:Math.PI})));
-const NOX=Object.freeze({tile:7,x:8.635,y:2.12,z:63.15,w:2.54,h:1.27,angle:-Math.PI/2});
+const SCREENS=Object.freeze([-1,1].flatMap((side,bank)=>[65.76,68.14,70.52].flatMap((z,i)=>
+ [3.65,2.18].map((y,row)=>({tile:bank*6+row*3+i,x:side*8.637,y,z,w:2.16,h:1.075,angle:-side*Math.PI/2})))));
+const PROTOTYPES=Object.freeze([-6.6,-4.26,-1.92,1.92,4.26].map((x,i)=>
+ ({tile:12+i,x,y:3.37,z:71.67,w:2.16,h:1.075,angle:Math.PI})));
+const TERMINAL=Object.freeze({tile:TERMINAL_TILE,x:0,y:1.78,z:68.765,w:1.53,h:.77,angle:Math.PI});
+const NOX=Object.freeze({tile:NOX_TILE,x:8.635,y:2.12,z:63.15,w:2.54,h:1.27,angle:-Math.PI/2});
 export function createNoxPlanCanvas(contextDocument=globalThis.document){
  if(!contextDocument)return null;
  const cv=contextDocument.createElement('canvas');cv.width=1024;cv.height=512;
  const c=cv.getContext('2d');c.scale(2,2);noxAtlasTile(c);return cv;
 }
-export function buildEnemyBlueprints(T,scene){
+export function buildEnemyBlueprints(T,scene,{low=false}={}){
  const group=new T.Group();group.name='M21 · Archives techniques ORDRE';scene.add(group);
- const frames=[...SCREENS,...PAPERS,NOX];
+ const frames=[...SCREENS,...PROTOTYPES,TERMINAL,NOX];
  const geo=new T.BoxGeometry(1,1,1);
  const rims=new T.InstancedMesh(geo,new T.MeshStandardMaterial({color:0x303a38,roughness:.80,metalness:.40}),frames.length);
  const temp=new T.Object3D();
@@ -189,22 +225,22 @@ export function buildEnemyBlueprints(T,scene){
  rims.instanceMatrix.needsUpdate=true;rims.computeBoundingSphere();group.add(rims);
  let screen=null,matte=null,texture=null,screenGeo=null,printGeo=null,powered=false;
  if(typeof document!=='undefined'){
-  texture=new T.CanvasTexture(matrixAtlas(document));texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+  texture=new T.CanvasTexture(matrixAtlas(document,low));texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
   function geometry(panels){
    const ps=[],uv=[],indices=[];
    for(const {tile,x,y,z,w,h,angle} of panels){
     const base=ps.length/3,co=Math.cos(angle),si=Math.sin(angle);
     for(const [a,b] of [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])ps.push(x+a*w*co,y+b*h,z-a*w*si);
-    const l=(tile%2)*.5+.002,r=l+.496,t=1-(tile>>1)*.25-.002,b=t-.246;
+    const l=(tile%COLS)/COLS+.002,r=l+1/COLS-.004,t=1-Math.floor(tile/COLS)/ROWS-.002,b=t-1/ROWS+.004;
     uv.push(l,b,r,b,r,t,l,t);indices.push(base,base+1,base+2,base,base+2,base+3);
    }
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(ps,3));
    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
   }
-  screenGeo=geometry(SCREENS);printGeo=geometry([...PAPERS,NOX]);
+  screenGeo=geometry([...SCREENS,...PROTOTYPES,TERMINAL]);printGeo=geometry([NOX]);
   screen=new T.Mesh(screenGeo,new T.MeshBasicMaterial({map:texture,color:0xbbc5c4,toneMapped:true}));
   matte=new T.Mesh(printGeo,new T.MeshStandardMaterial({map:texture,color:0xf2eee7,roughness:.94,metalness:0}));
-  screen.name='Écrans · 12 dossiers';matte.name='Plans analogiques · NOX-1 UNIQUE';
+  screen.name='Archives · 17 fiches et terminal';matte.name='Plan analogique · NOX-1 UNIQUE';
   screen.visible=false;group.add(screen,matte);
  }
  function setPowered(on){powered=Boolean(on);if(screen)screen.visible=powered;}
@@ -213,5 +249,5 @@ export function buildEnemyBlueprints(T,scene){
   screen?.material.dispose();matte?.material.dispose();texture?.dispose();
  }
  return {group,noxStation:M21_NOX_PLAN_POS,setPowered,dispose,read:()=>({powered}),
-  stats:{screens:SCREENS.length,prints:PAPERS.length+1,units:M21_ENEMY_BLUEPRINTS.length,atlas:texture?1:0,calls:screen?3:1}};
+  stats:{screens:SCREENS.length+PROTOTYPES.length,terminal:1,prints:1,units:M21_ENEMY_BLUEPRINTS.length,atlas:texture?1:0,calls:screen?3:1}};
 }
