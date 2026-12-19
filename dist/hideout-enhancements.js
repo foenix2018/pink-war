@@ -1,6 +1,7 @@
 import {workshopBenchPoint,WORKSHOP_BENCH} from './aegis-workshop-placement.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {apartmentPoint} from './aegis-apartment-v3.js';
+import {SALON_PAIR} from './planque-salon-stereo.js?v=homepod-direct-1';
 // WebGPU-compatible, shared geometry and instancing; no per-frame geometry creation.
 export function diversifyHideoutScreens(T,geometry,material){
  const uv=geometry.attributes.uv,index=geometry.index;if(!uv||!index)return null;
@@ -57,8 +58,8 @@ export function createHideoutEnhancements(T,layout,materials,{low=false}={}){
  const speakers=[[-2.73,1.34,.25,pink],[2.73,1.34,.25,blue],[10.42,1.78,6.05,pink],[10.42,1.78,9.45,blue]];
  for(const [x,y,z,color] of speakers){
   const g=new T.Group();const loungeMount=layout.apartmentV3&&Math.abs(x)<4;
-  const p=loungeMount?{x:Math.sign(x)*4.295,z:x<0?-1.95:-2.02}:layout.apartmentV3?apartmentPoint('gym',{x,z}):{x,z};
-  g.position.set(p.x,y,p.z);if(loungeMount)g.rotation.y=Math.sign(x)*Math.PI/2;g.name='Enceinte connectée';root.add(g);
+  const p=loungeMount?SALON_PAIR[x<0?0:1]:layout.apartmentV3?apartmentPoint('gym',{x,z}):{x,z};
+  g.position.set(p.x,y,p.z);if(loungeMount){g.rotation.y=Math.sign(x)*Math.PI/2;g.userData.salonSpeakerChannel=p.channel;}g.name=loungeMount?'HomePod du salon':'Enceinte connectée';root.add(g);
   const m=new T.Mesh(body,fabricMat);g.add(m);const c=new T.Mesh(cap,black);c.position.y=.302;g.add(c);
   const ring=new T.Mesh(led,color);ring.rotation.x=-Math.PI/2;ring.position.y=.313;g.add(ring);
   mesh(new T.BoxGeometry(.29,.045,.30),steel,g,0,-.026,0);

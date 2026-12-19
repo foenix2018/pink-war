@@ -74,6 +74,8 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
   <div id="crosshair"></div><div id="prompt"></div><div id="notice"></div><div id="subtitle" aria-live="polite"></div><span id="renderer"></span>
 </div>
 <div id="doc" hidden><article><small id="doc-stamp"></small><h2 id="doc-title"></h2><div id="doc-body"></div><button id="doc-close" type="button">REPOSER LE DOCUMENT (F)</button></article></div>
+<button type="button" id="cave-lamp" aria-label="Lampe frontale" aria-pressed="false" hidden>Lampe</button>
+<style>#cave-lamp{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(5.3rem,calc(env(safe-area-inset-top) + 4.7rem));z-index:15;min-width:55px;min-height:44px;background:#131a22;color:white;border:1px solid #6d8496;border-radius:8px;touch-action:manipulation}#cave-lamp[aria-pressed="true"]{background:#304657}#cave-lamp[hidden]{display:none}</style>
 <button id="pwMission" class="pw-minimal-action" aria-label="Afficher l’objectif" title="Objectif" onclick="document.body.classList.toggle('pw-objective-open');document.body.classList.remove('pw-graphics-open')">◎</button><button id="pwSettings" class="pw-minimal-action" aria-label="Afficher les réglages" title="Réglages" onclick="document.body.classList.toggle('pw-graphics-open');document.body.classList.remove('pw-objective-open')">⚙</button><select id="quality" aria-label="Qualité graphique"><option value="normal">QUALITÉ NORMALE</option><option value="low">PERFORMANCE</option></select>
 <div id="shade"><div class="panel">
   <div class="kicker">PINK WARS / ACTE II · LES ORIGINES DU SOULÈVEMENT · CHAPITRE 07</div>
@@ -92,7 +94,7 @@ decorateShade(document.getElementById('shade'),{mission:7,characterId:new URLSea
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./foret.html?character=lylu&renderer=webgl';
-import('./niveau7.js?v=m07-fluidite-1-ordre-1-jambes-1-equipement-5-renforts-sous-bois-2-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-mill-valve-126-iphone-127-viseur214-pas-sol-1-nano-v2-plafond-1-visee-1').catch(error=>{
+import('./niveau7.js?v=m07-fluidite-1-ordre-1-jambes-1-equipement-5-renforts-sous-bois-2-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-mill-valve-126-iphone-127-viseur214-pas-sol-1-nano-v2-plafond-1-visee-1-veille-2-capteurs-1-raccords-4-seuil-aval').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

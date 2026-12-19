@@ -3,6 +3,7 @@ import {configureNanoForge} from './nano-forge.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {rehearseM02bisExtraction,m02bisShadowStorage} from './m02bis-handoff.js';
 import {M02_CAMPAIGN_KEY,M02_CHOICE,validateM02CampaignSave} from './m02-campaign-checkpoint.js';
+import {sablesCampaignURL} from './m21-campaign-route.js?v=1';
 import {captureM02bisKit,restoreM02bisKit} from './m02bis-kit.js';
 
 export function writeM02Changes(storage,entries){
@@ -46,5 +47,5 @@ export function finishM02Campaign({hero,choice,snapshot,storage,search}){
  // Replaying the chapter must never send a player's active campaign back to 02.
  if(previous.lastChapter>2)Object.assign(profile,{lastChapter:previous.lastChapter,health:previous.health,shield:previous.shield,charges:previous.charges,selectedWeapon:previous.selectedWeapon,rested:previous.rested,recharged:previous.recharged,servicedSuit:previous.servicedSuit});
  const writes={[M02_CAMPAIGN_KEY+hero]:JSON.stringify(save),[M02_CHOICE+'-'+hero]:choice,...result.writes,[result.profileKey]:JSON.stringify(profile)};
- return writeM02Changes(storage,writes)?{next:result.next}:null;
+ return writeM02Changes(storage,writes)?{next:sablesCampaignURL(hero,search)}:null;
 }

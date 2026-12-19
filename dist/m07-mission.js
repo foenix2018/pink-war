@@ -1,3 +1,6 @@
+import {entrySensorAt,M07_SENSOR_DELAY,M07_SENSOR_DONE} from './m07-entry-sensor-plan.js?v=1';
+import {VEILLE_PANEL_ID,veilleCanBreak} from './m07-veille-barrier-plan.js?v=1';
+import {VEILLE_LETTER_ID} from './m07-veille-letter.js?v=1';
 import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 import {assignAuthoredRound} from './authored-patrol.js';
 // CHAPITRE 07 — déroulé de la mission, indépendant du rendu (même schéma que m06-mission.js, joué de bout en bout
@@ -8,19 +11,21 @@ import {assignAuthoredRound} from './authored-patrol.js';
 import { WEAPONS, weaponAllowedForCharacter } from './game-logic.js';
 import { configureUnit } from './ligne9-mission.js';
 import { keepPressure } from './ligne9-layout.js';
-import * as L from './m07-layout.js?v=m07-rondes-2';
+import * as L from './m07-layout.js?v=m07-seuil-aval';
 import {m07DossierReachable} from './m07-medical-bay-spec.js?v=lecteur-1';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2, ADAPT_EVERY = 9, ADAPT_RADIUS = 7, ADAPTED = .3;
 const S = L.STAGE_INDEX, noop = () => {};
 const ACTIVE = Object.freeze({ sousbois: ['sousbois'], gue: ['gue', 'gue1', 'gue2'], ruines: ['ruines', 'ruines2'], cascade: ['cascade'], grotte: ['grotte', 'rampants1', 'rampants2'], centre: ['centre'], cour: ['cour1', 'cour2', 'cour3', 'cour4', 'n08'], sortie: ['sortie', 'sortie2'] });
-const RESTORE = Object.freeze({ sousbois: ['sousbois'], gue: ['gue'], ruines: ['ruines'], cascade: ['cascade'], grotte: ['grotte'], centre: ['centre'], sortie: ['sortie'] });
+const RESTORE = Object.freeze({ gue: ['gue'], ruines: ['ruines'], cascade: ['cascade'], grotte: ['grotte'], centre: ['centre'], sortie: ['sortie'] });
 
 export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extraObstacles = [] }) {
-  const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, adapt: noop, n08: noop, ...hooks };
+  const h = { entrySensor:noop, setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, adapt: noop, n08: noop, veillePowered:()=>false,veilleDoorState:noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, adapt = null, nextAdapt = Infinity, adaptations = 0, n08Deployed = false;
   const collisions = [...L.buildCollisions(),...extraObstacles];
+  const activeCollisions=()=>done.has(VEILLE_PANEL_ID)?collisions.filter(b=>b.id!==VEILLE_PANEL_ID):collisions;
+  function syncVeilleDoor(animate=false){const list=activeCollisions();game.replaceObstacles(list);h.setObstacles(list);h.veilleDoorState(done.has(VEILLE_PANEL_ID),animate);}
 
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
@@ -33,6 +38,7 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
     } game.checkpointPosition = { ...L.STAGES[stage].checkpoint, id: L.STAGES[stage].id, label: L.STAGES[stage].label }; h.stage(stage, L.STAGES[stage]); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   const n08 = () => game.enemies.find(e => e.n08);
+  const entryAlert=()=>[...done].find(key=>key.startsWith(M07_SENSOR_DONE))?.slice(M07_SENSOR_DONE.length)??null;
 
   function deploy(name, { alert = false } = {}) {
     const enc = L.ENCOUNTERS[name], ids = []; game.wave = enc.wave;
@@ -64,7 +70,7 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
   }
   function place(cp) { Object.assign(game.player, { x: cp.x, z: cp.z, elevation: game.surfaceHeight(cp.x, cp.z), grounded: true, verticalSpeed: 0, yaw: cp.yaw || 0 }); }
   function freshGame(cp) {
-    game.reset(characterId); armWeapons(); game.replaceObstacles(collisions); h.setObstacles(collisions); place(cp);
+    game.reset(characterId); armWeapons(); syncVeilleDoor(); place(cp);
     game.nextWave = Infinity; game.toSpawn = 0; game.spawnTimer = Infinity; game.spawned = 0;
     pending.length = 0; groups.clear(); hold = null; pressureAt = 0; adapt = null; nextAdapt = Infinity; n08Deployed = false; h.clear(); supplies();
   }
@@ -81,26 +87,30 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
   function deployN08() { n08Deployed = true; deploy('n08', { alert: true }); nextAdapt = game.time + ADAPT_EVERY; h.n08('land'); h.cue('alarm'); }
 
   const api = {
-    get stage() { return stage; }, get stageId() { return id(); }, get collisions() { return collisions; }, get completed() { return completed; },
-    get opened() { return []; }, get done() { return [...done]; }, get reads() { return [...reads]; }, get pending() { return pending.map(p => p.name); },
+    get stage() { return stage; }, get stageId() { return id(); }, get collisions() { return activeCollisions(); }, get completed() { return completed; },
+    get opened() { return done.has(VEILLE_PANEL_ID)?[VEILLE_PANEL_ID]:[]; },
+    breachVeille(kind){if(!veilleCanBreak(kind)||game.state!=='playing'||done.has(VEILLE_PANEL_ID))return false; done.add(VEILLE_PANEL_ID);syncVeilleDoor(true);h.notice('POSTE VEILLE · PASSAGE DÉGAGÉ');return true;}, get done() { return [...done]; }, get reads() { return [...reads]; }, get pending() { return pending.map(p => p.name); },get entrySensor(){return entryAlert();},
     get hold() { return hold && { name: hold.name, remaining: Math.max(0, hold.until - game.time), total: L.HOLDS[hold.name] }; },
     get n08() { const n = n08(); return n ? { hp: n.hp, maxHp: n.maxHp || n.hp, shield: n.damageScale ?? 1, name: n.boss, learnt: adapt && { ...adapt }, adaptations } : null; },
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },
     alive,
     start() {
       done.clear(); said.clear(); reads.clear(); completed = false; adaptations = 0;
-      freshGame(L.START); setStage(S.lisiere); say('lisiere');
+      freshGame(L.START); h.entrySensor(null);setStage(S.lisiere); say('lisiere');
     },
     restoreCheckpoint() {
       const at = Math.min(stage, S.sortie), sid = L.STAGES[at].id;
       if (sid === 'cour') done.delete('liaison');
-      freshGame(L.STAGES[at].checkpoint); setStage(at);
+      freshGame(L.STAGES[at].checkpoint);setStage(at);
+      h.entrySensor(entryAlert());
+      if(sid==='sousbois'&&entryAlert())deploy('sousbois',{alert:true});
       for (const name of RESTORE[sid] || []) deploy(name);
       game.state = 'playing'; h.notice('POINT DE CONTRÔLE · ' + L.STAGES[at].label);
     },
     nearInteraction() {
       const p = game.player;
       for (const it of L.INTERACTIONS) {
+        if(it.log===VEILLE_LETTER_ID&&!h.veillePowered())continue;
         if(it.id==='doc-dossier'&&!m07DossierReachable(p.x,p.z))continue;
         if (Math.abs((p.elevation || 0) - (it.y || 0)) > 1.6 || Math.hypot(p.x - it.x, p.z - it.z) > it.radius) continue;
         if (it.log) return it;
@@ -138,7 +148,7 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
     update(dt = 1 / 60) {
       if (completed || game.state !== 'playing') return;
       const room = areaOfPlayer(), s = id(), p = game.player;
-      for (let i = pending.length - 1; i >= 0; i--) if (game.time >= pending[i].at) { const { name } = pending.splice(i, 1)[0]; deploy(name, { alert: true }); }
+      for (let i = pending.length - 1; i >= 0; i--) if (game.time >= pending[i].at) { const { name } = pending.splice(i, 1)[0]; if(name!=='sousbois'||stage===S.sousbois)deploy(name, { alert: true }); }
       if (game.time >= pressureAt) { pressureAt = game.time + PRESSURE_EVERY; const ids = (ACTIVE[s] || []).flatMap(name => groups.get(name) || []); if (ids.length) keepPressure(game, ids); }
       if (hold) {
         while (hold.waves.length && game.time >= hold.start + hold.waves[0][0]) release(hold.waves.shift()[1]);
@@ -150,7 +160,15 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
         }
       }
       // Places and events.
-      if (s === 'lisiere' && (room === 'sousbois' || p.z < 78)) { setStage(S.sousbois); deploy('sousbois'); say('sousBois'); }
+      if (s === 'lisiere' && (room === 'sousbois' || p.z < 78)) { setStage(S.sousbois);say('sousBois'); }
+      if(stage===S.sousbois&&!entryAlert()){
+        const sensor=entrySensorAt(p,L.walkHeight);
+        if(sensor){
+          done.add(M07_SENSOR_DONE+sensor.id);h.entrySensor(sensor.id);h.cue('alarm');
+          h.notice('DÉTECTEUR ORDRE · RENFORTS EN APPROCHE');
+          pending.push({name:'sousbois',at:game.time+M07_SENSOR_DELAY});
+        }
+      }
       if (s === 'sousbois') { if (p.x > -58 && p.z < 46 && !said.has('traqueur')) say('traqueur'); if (room === 'gue' || p.x > -40) { setStage(S.gue); deploy('gue', { alert: true }); say('gue'); } }
       if (s === 'ruines' && !groups.has('ruines') && (room === 'ruines' || p.z < -8)) { deploy('ruines', { alert: true }); say('ruines'); }
       if (s === 'ruines' && groups.has('ruines') && !done.has('ruines-wave') && alive('ruines') <= 3) { done.add('ruines-wave'); release('ruines2'); say('vanne'); }

@@ -16,13 +16,24 @@ export function salonSpeakerMix(index,p,yaw){
  const pan=cap(side/Math.max(1,d))*.92;
  return {pan,gain:Math.min(.49,.43/(.89+.017*d*d))};
 }
-export function salonSpeakerTarget(p,yaw=0){
- if(!p||Math.abs(p.elevation||0)>.55)return null;
+export function salonSpeakerTarget(p,yaw=0,channel=null,blocked=()=>false){
+ if(!inSalonApartment(p)||Math.abs(p.elevation??0)>.55)return null;
  const direction={x:-Math.sin(yaw),z:-Math.cos(yaw)};
  return SALON_PAIR.map((q)=>{
   const dx=q.x-p.x,dz=q.z-p.z,dist=Math.hypot(dx,dz);
   return {...q,dist,dot:dist<.001?1:(dx*direction.x+dz*direction.z)/dist};
- }).filter(q=>q.dist<=2.65&&q.dot>=.46).sort((a,b)=>a.dist-b.dist)[0]??null;
+ }).filter(q=>Math.abs(p.x)<Math.abs(q.x)+.05&&q.dist<=2.28&&(channel===null?q.dot>=.44:q.channel===channel)&&!blocked(q)).sort((a,b)=>a.dist-b.dist)[0]??null;
+}
+// The player may stand in the strip between a sofa and a wall: that strip
+// is outside the "salon" floor finish, but on the correct side of the mount.
+export function salonSpeakerLineBlocked(p,q,obstacles,trace){
+ const y=Math.max(1.34,Math.min(1.62,(p.elevation??0)+1.55));
+ return obstacles.some(o=>{
+  const base=o.y??0;
+  if((o.height??3)<=1.25||base>Math.max(q.y,y)||base+(o.height??3)<Math.min(q.y,y))return false;
+  const hit=trace({x:p.x,y,z:p.z},{x:q.x,y:q.y,z:q.z},o);
+  return hit!==null&&hit!==undefined&&hit<.98;
+ });
 }
 export function createShuffleBag(size,random=Math.random){
  let pending=[];

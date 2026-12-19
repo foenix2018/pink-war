@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createVeilleSequence,veilleRoomContains,veilleName,VEILLE_DOCK} from '../dist/m07-control-power.js';
+import {m07ControlRoomProps,CONTROL_MAP_TABLE} from '../dist/m07-control-room-plan.js';
+test('VEILLE starts dark; a single docking powers it only after contact',()=>{
+ const s=createVeilleSequence();
+ assert.equal(s.state().power,0); assert(s.start()); assert(!s.start());
+ s.advance(1.09,true); assert.equal(s.state().power,0);
+ s.advance(.31,true); assert(s.state().docked); assert(s.state().power>0&&s.state().power<1);
+ s.advance(1.2,true); assert.equal(s.state().phase,'on');
+ assert.equal(s.state().power,1); assert(!s.start());
+});
+test('Leaving before docking aborts, after docking preserves current; restart resets',()=>{
+ const s=createVeilleSequence();
+ s.start();s.advance(.7,false);assert.equal(s.state().phase,'off');
+ s.start();s.advance(1.16,true);s.advance(.02,false);assert.equal(s.state().phase,'on');
+ s.reset();assert.equal(s.state().power,0);
+});
+test('Only the control room is eligible; dock clear of tabletop and perimeter',()=>{
+ const ch={x:55.9},z=-88.92;
+ assert(!veilleRoomContains(ch,z,{x:ch.x+24.4,z}));
+ assert(!veilleRoomContains(ch,z,{x:ch.x+29,z:z+4.4}));
+ const [table,dock]=m07ControlRoomProps(ch,z,3.04);
+ assert(veilleRoomContains(ch,z,dock));
+ assert.equal(dock.shape,'disc');
+ assert(Math.hypot(dock.x-table.x,dock.z-table.z)>CONTROL_MAP_TABLE.radius+VEILLE_DOCK.radius+1);
+ assert.equal(veilleName('lylu'),'Cara');assert.equal(veilleName('ghju'),'Gaby');
+});
+test('the real dock uses the existing companion and lights only the occupied room',async()=>{
+ const T=await import('../dist/vendor/three.module.min.js');
+ const {buildM07ControlDock}=await import('../dist/m07-control-dock.js');
+ const ch={x:55.9},z=-88.92,floor=2.858;
+ const screens={userData:{setPower(on,c){this.active=on;this.tint=c;}}},map={group:{visible:true}};
+ const parent=new T.Group(),actor={root:new T.Group(),preview(){}};
+ const p={x:ch.x+VEILLE_DOCK.dx-.64,z:z+VEILLE_DOCK.dz+.96,elevation:floor};
+ actor.root.position.set(p.x,floor+1.79,p.z);
+ const dock=buildM07ControlDock(T,parent,ch,floor,z,screens,map);
+ let follow=0; const escort=()=>follow++;
+ assert.equal(dock.begin({x:ch.x+20,z},actor,'ghju'),false);
+ assert.equal(map.group.visible,false);
+ assert.equal(dock.begin(p,actor,'ghju'),'Gaby');
+ for(let i=0;i<100;i++)dock.frame(1/60,p,actor,escort);
+ assert.equal(dock.snapshot().power,1);
+ assert.equal(dock.snapshot().docked,true);
+ assert.equal(actor.root.position.distanceTo(new T.Vector3(...dock.snapshot().dock)),0);
+ assert.equal(follow,0);
+ assert(screens.userData.active&&map.group.visible);
+ assert.equal(screens.userData.tint,0xff9acb);
+ dock.frame(.016,{...p,x:ch.x+24},actor,escort);
+ assert.equal(dock.snapshot().ceilingLight,0);
+ assert.equal(dock.snapshot().phase,'on');
+ dock.reset();assert.equal(map.group.visible,false);
+ assert.equal(dock.begin(p,actor,'lylu'),'Cara');
+ for(let i=0;i<170;i++)dock.frame(1/60,p,actor,escort);
+ assert.equal(dock.snapshot().phase,'on');
+ assert.equal(screens.userData.tint,0x71bbff);
+ assert(follow>0);
+});

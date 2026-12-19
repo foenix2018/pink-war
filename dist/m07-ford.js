@@ -1,3 +1,4 @@
+import {fordShoulderProfiles,fordTreadProfiles} from './m07-ford-shoulder-meshes.js?v=1';
 // The two banks, staggered slate treads, and low washed gravel around them.
 // The plateau of each tread is shared with the movement-height callback.
 const raw=[
@@ -8,6 +9,13 @@ const raw=[
  [-16.95,7.00,.76,.62,.34,.111],[-15.46,7.37,.80,.69,-.23,.109],
 ];
 export const N07_FORD_TREADS=Object.freeze(raw.map(([x,z,a,b,yaw,lift],i)=>Object.freeze({x,z,a,b,yaw,lift,seed:3197+i*127})));
+// Broad-phase by metre along the ford. An ellipse is contained inside its
+// largest radius, including when rotated; keep authoring order at boundaries.
+const fordBins=Array.from({length:16},(_,i)=>{
+ const from=i-30,to=from+1;
+ return N07_FORD_TREADS.filter(p=>p.x+Math.max(p.a,p.b)>=from&&p.x-Math.max(p.a,p.b)<=to)
+  .map(p=>({p,c:Math.cos(p.yaw),s:Math.sin(p.yaw)}));
+});
 const coarse=[
  [-29.36,3.54,.48,.36,.19],[-28.50,3.18,.34,.29,.12],[-28.29,5.39,.51,.39,.25],
  [-27.25,5.65,.53,.45,.16],[-26.95,3.86,.47,.29,.21],[-26.36,5.68,.37,.30,.15],
@@ -22,9 +30,10 @@ function topOf(p,bed,water){return Math.max(bed(p.x,p.z)+.058,water(p.x,p.z)+p.l
 export function fordStoneAt(x,z,base,ground,water){
  if(x<-29.6||x>-14.45||z<3.65||z>8.38)return base;
  let y=base;
- for(const p of N07_FORD_TREADS){
-  const c=Math.cos(p.yaw),s=Math.sin(p.yaw),dx=x-p.x,dz=z-p.z;
+ for(const {p,c,s} of fordBins[Math.floor(x)+30]){
+  const dx=x-p.x,dz=z-p.z;
   const u=(dx*c+dz*s)/p.a,v=(-dx*s+dz*c)/p.b;
+  if(u*u+v*v>.78)continue;
   const d=Math.hypot(u,v);
   if(d>.88)continue;
   const top=topOf(p,ground,water);
@@ -43,52 +52,64 @@ export function fordShorePath(x,z){
 export function buildM07Ford(T,scene,{terrain,water,material,low=false}){
  const p=[],col=[],uv=[],index=[],tops=[];
  const gray=new T.Color(0xc0c6c7),tan=new T.Color(0xc6beb0),damp=new T.Color(0x737e79),c=new T.Color();
- function slab(q,top,isFooting){
+ function slab(q,top,isFooting,variant,finish=null){
   const {x,z,a,b,yaw,seed}=q,first=p.length/3,cos=Math.cos(yaw),sin=Math.sin(yaw);
-  const corners=isFooting?6:8+(seed%3);
   const bottom=Math.min(terrain(x,z),terrain(x-a*.62,z),terrain(x+a*.62,z),terrain(x,z-b*.64),terrain(x,z+b*.64))-.094;
-  const stone=gray.clone().lerp(tan,(isFooting?.48:.12)+rnd(seed,4)*.41);
+  const stone=finish??gray.clone().lerp(tan,(isFooting?.48:.12)+rnd(seed,4)*.41);
   const tile=isFooting?(1+seed%3):seed%4,offsetX=(tile%2)*.5,offsetY=(tile>>1)*.5;
   const twist=(rnd(seed,83)-.5)*1.30,ct=Math.cos(twist),st=Math.sin(twist);
-  const put=(sx,y,sz,l,h)=>{
-   const wx=x+sx*cos-sz*sin,wz=z+sx*sin+sz*cos;
+  const [verts,faces]=(isFooting?fordShoulderProfiles:fordTreadProfiles)[variant%5];
+  const level=water(x,z);
+  for(const [j,[u,t,v]] of verts.entries()){
+   const sx=u*a,sz=v*b,y=lerp(bottom,top,t),wx=x+sx*cos-sz*sin,wz=z+sx*sin+sz*cos;
    p.push(wx,y,wz);
-   const u=sx/a,v=sz/b,lift=(y-top)*.34;
+   const lift=(y-top)*.98;
    uv.push(offsetX+.25+(u*ct-v*st)*.142,offsetY+.25+(u*st+v*ct+lift)*.142);
-   const soaked=1-smooth(water(x,z)-.07,water(x,z)+.065,y);
-   c.copy(stone).lerp(damp,Math.max(h*.58,soaked*.56)).multiplyScalar(l);
+   const soaked=1-smooth(level-.11,level+.066,y);
+   c.copy(stone).lerp(damp,Math.max((1-t)*.33,soaked*.56)).multiplyScalar(.89+.14*rnd(seed,j+7));
    col.push(c.r,c.g,c.b);
-  };
-  for(let row=0;row<3;row++){
-   for(let j=0;j<corners;j++){
-    const t=(j+(rnd(seed,j+16)-.5)*.23)*2*Math.PI/corners;
-    const r=[.91,1,.76][row]*(.88+.20*rnd(seed,j+28)),u=Math.cos(t)*a*r,v=Math.sin(t)*b*r;
-    const y=[bottom,top-.090-rnd(seed,j+57)*.068,top-rnd(seed,j+57)*.026][row];
-    put(u,y,v,.84+.20*rnd(seed,j+7),[.47,.35,.07][row]);
-   }
   }
-  put(a*.14,top,b*.11,1,.035);
-  const center=first+3*corners,ring=first+2*corners;
-  for(let j=0;j<corners;j++){
-   const k=(j+1)%corners;
-   for(let row=0;row<2;row++){
-    const A=first+row*corners+j,B=first+row*corners+k,C=A+corners,D=B+corners;
-    index.push(A,C,B,B,C,D);
-   }
-   index.push(center,ring+k,ring+j);
-  }
-  // Bank footings are partly buried gravel mounds, not new obstacles.
+  for(const f of faces)for(const j of f)index.push(first+j);
   if(!isFooting)tops.push({x,z,top,bottom});
  }
- for(const q of N07_FORD_TREADS)slab(q,topOf(q,terrain,water),false);
+ for(const [i,q] of N07_FORD_TREADS.entries())slab(q,topOf(q,terrain,water),false,i);
  coarse.forEach(([x,z,a,b,h],i)=>{
-  slab({x,z,a,b,yaw:(rnd(i+933,6)-.5)*1.76,seed:i*51+4704},terrain(x,z)+h,true);
+  slab({x,z,a,b,yaw:(rnd(i+933,6)-.5)*1.76,seed:i*51+4704},terrain(x,z)+h,true,i);
+ });
+ // Continue the slate along each bank, aligned with the water rather than
+ // framing the approach symmetrically. Keep all ornaments off the tread line.
+ const toes=[
+  [-28.61,3.54,.41,.29,.082],[-28.39,3.07,.62,.20,.112],[-27.90,2.77,.71,.24,.13],
+  [-27.83,6.34,.66,.28,.117],[-27.29,6.77,.47,.23,.093],
+  [-16.95,6.02,.37,.22,.077],[-16.29,5.63,.65,.29,.107],[-15.72,5.27,.53,.25,.082],
+  [-16.84,8.48,.46,.24,.080],[-16.05,8.72,.53,.29,.107],[-15.43,8.95,.49,.21,.113],
+ ];
+ const shoreColor=new T.Color(0x9ca49a);
+ toes.forEach(([x,z,a,b,h],i)=>slab({x,z,a,b,yaw:.33+(rnd(i+72,2)-.5)*.8,seed:2714+i*43},terrain(x,z)+h,true,i,shoreColor));
+ // Three fans of worn gravel: mixed sizes, clustered rather than scattered
+ // across the navigable stones. Bottom rims disappear into the alluvial bed.
+ const fans=[[-30.07,5.43,.81,.39],[-28.58,2.53,.85,.58],[-15.0,8.85,.89,.49]];
+ const talus=new T.Color(0xa6a49a);
+ fans.forEach(([ox,oz,w,h],j)=>{
+  for(let i=0;i<(low?14:22);i++){
+   const k=503+j*79+i*19,a=rnd(k,2)*Math.PI*2,r=Math.sqrt(rnd(k,3));
+   const x=ox+Math.cos(a)*r*w,z=oz+Math.sin(a)*r*h,s=.052+rnd(k,1)*.126,level=terrain(x,z);
+   const from=p.length/3, sides=5;
+   for(let layer=0;layer<2;layer++)for(let v=0;v<sides;v++){
+    const th=v*Math.PI*2/sides+a,rr=s*(.76+.35*rnd(k,v+5))*(layer?.59:1);
+    p.push(x+Math.cos(th)*rr,level+(layer?s*(.36+.19*rnd(k,v+9)):-.022),z+Math.sin(th)*rr*.68);
+    c.copy(talus).lerp(damp,layer?.12:.35).multiplyScalar(.78+.36*rnd(k,v));col.push(c.r,c.g,c.b);
+    uv.push(.25+Math.cos(th)*rr*.9,.25+Math.sin(th)*rr*.9);
+   }
+   for(let v=0;v<sides;v++){const a=from+v,b=from+(v+1)%sides;index.push(a,a+sides,b,b,a+sides,b+sides);}
+   for(let v=1;v<sides-1;v++)index.push(from+sides,from+sides+v+1,from+sides+v);
+  }
  });
  const g=new T.BufferGeometry();
  for(const [name,data,size] of [['position',p,3],['color',col,3],['uv',uv,2]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
  g.setIndex(index);g.computeVertexNormals();
  const mesh=new T.Mesh(g,material);mesh.name='Gué · dalles de schiste et éboulis des deux rives';mesh.receiveShadow=true;scene.add(mesh);
- return {mesh,tops,stats:{stones:tops.length,shoulders:coarse.length,batches:1,triangles:index.length/3}};
+ return {mesh,tops,stats:{stones:tops.length,shoulders:coarse.length,batches:1,trimStones:toes.length,gravel:fans.length*(low?14:22),triangles:index.length/3}};
 }
 
 // Atlas variants authored for polished river stone only; this deliberately

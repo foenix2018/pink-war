@@ -1,3 +1,4 @@
+import {m07RoadFinish,m07RoadWearMask} from './m07-lisiere-asphalt.js?v=2';
 import {RLH_RUNWAY_ALBEDO,applyRunwaySurface,configureRunwayTexture} from './m01-rlh-runway.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {bankSurfaceSampler} from './m07-cascade-bank.js';
@@ -62,20 +63,26 @@ export function m07EntryStrips(T,road,surface,{low=false}={}){
   for(let i=0;i<rows;i++){
    const t=i/(rows-1),[cx,cz,half,dx,dz]=rowFn(t);
    for(let j=0;j<cols;j++){
-    const u=j/(cols-1),k=2*u-1,side=Math.abs(k),bias=.20*Math.sin(i*.47+side*7.7)+.09*Math.sin(i*.87+k*1.3);
+    const u=j/(cols-1),k=2*u-1,side=Math.abs(k),row=projectedUV?t*((low?118:160)-1):i;
+    const mask=projectedUV?m07RoadWearMask(cx):0;
+    const bias=.20*Math.sin(row*.47+side*7.7)+.09*Math.sin(row*.87+k*1.3)+mask*(.17+.12*Math.sin(cx*.69+1.6*k));
+
     const x=cx+dx*k*(half+bias*side**2),z=cz+dz*k*(half+bias*side**2);
     const recess=projectedUV?0:gateApronMask(x,z)*.037;
     const y=surface(x,z)+(projectedUV?.018:.034)-.044*side**6-recess;
     pos.push(x,y,z);
-    if(projectedUV)uv.push(x*.984+z*.178,z*.984-x*.178);else uv.push(u,t);
+    if(projectedUV){
+     // Use the original albedo; move continuous UVs gradually through the 30 m repair.
+     uv.push(x*.984+z*.178+mask*.55*Math.sin(x*.50),z*.984-x*.178+mask*.43*Math.cos(x*.44));
+    }else uv.push(u,t);
     const grain=.86+.19*Math.sin(x*.78+z*.79)**2+.08*Math.sin(z*1.28-x*.52)**2;
     const rut=Math.exp(-((side-.42)**2)*44)*.14;const tone=grain-rut-side*.11;
-    col.push(tone*.90,tone*.94,tone*.93);
-    if(!projectedUV)col.push(1-gateApronMask(x,z));
+    if(projectedUV)col.push(...m07RoadFinish(x,z,k,tone));
+    else col.push(tone*.90,tone*.94,tone*.93,1-gateApronMask(x,z));
     if(i&&j){const q=i*cols+j;indices.push(q-cols-1,q-1,q-cols,q-cols,q-1,q);}
    }
   }
-  return uvBuffer(T,pos,col,uv,indices,projectedUV?3:4);
+  return uvBuffer(T,pos,col,uv,indices,4);
  }
  const route=(t)=>{
   const n=road.length-1,seg=Math.min(n-1,Math.floor(t*n)),f=t*n-seg,a=road[seg],b=road[seg+1];
@@ -87,11 +94,11 @@ export function m07EntryStrips(T,road,surface,{low=false}={}){
   const z=mix(points[0][0],points.at(-1)[0],t),p=m07GateLane(z);
   return [p.x,z,p.half,1,0];
  };
- return {road:make(low?118:160,low?7:9,route,true),path:make(low?80:108,9,path,false)};
+ return {road:make(low?103:143,low?7:9,route,true),path:make(low?80:108,9,path,false)};
 }
-export function buildM07AegisEntry(T,scene,road,terrain,{low=false,loader=new T.TextureLoader()}={}){
+export function buildM07AegisEntry(T,scene,road,terrain,{low=false,loader=new T.TextureLoader(),micro=null}={}){
  const surface=bankSurfaceSampler(terrain),strips=m07EntryStrips(T,road,surface,{low});
- const asphalt=new T.MeshStandardMaterial({name:'AEGIS · route bitumée grise et usée',color:0x9ca49f,roughness:.93,vertexColors:true,side:T.DoubleSide});
+ const asphalt=new T.MeshStandardMaterial({name:'AEGIS · route bitumée grise et usée',color:0x9ca49f,roughness:.93,vertexColors:true,side:T.DoubleSide,transparent:true,alphaTest:.02});
  const trail=new T.MeshStandardMaterial({name:'AEGIS · piste terre et granulats',color:0x9a8f7e,vertexColors:true,transparent:true,opacity:.91,alphaTest:.03,depthWrite:false,roughness:1});
  const concrete=new T.MeshStandardMaterial({name:'AEGIS · pieds de poteaux',color:0x737d80,roughness:.93});
  const apron=new T.MeshStandardMaterial({name:'AEGIS · seuil affleurant en béton patiné',color:0xcbcfd2,vertexColors:true,roughness:.95,envMapIntensity:.12});
@@ -133,7 +140,7 @@ export function buildM07AegisEntry(T,scene,road,terrain,{low=false,loader=new T.
   },undefined,()=>resolve(false)));
  }
  const ready=Promise.all([
-  new Promise(resolve=>loader.load('./assets/'+RLH_RUNWAY_ALBEDO,t=>{configureRunwayTexture(T,t,1,{low});applyRunwaySurface(asphalt,t);resolve(true);},undefined,()=>resolve(false))),
+  new Promise(resolve=>loader.load('./assets/'+RLH_RUNWAY_ALBEDO,t=>{configureRunwayTexture(T,t,1,{low});applyRunwaySurface(asphalt,t);if(micro){asphalt.normalMap=micro;asphalt.normalScale.set(.21,.21);}resolve(true);},undefined,()=>resolve(false))),
   load(trail,'map','./assets/m07-cascade-trail/schiste-humus.webp',true),
   load(apron,'map','./assets/m07-aegis-threshold/beton-gris-patine.webp',true,1.001)
  ]);

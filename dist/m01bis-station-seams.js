@@ -32,3 +32,24 @@ export function joinM01StationSlabs(T,root){
  }
  return Number(join(tile,'max',yard,'min'))+Number(join(concrete,'max',tile,'min'))+Number(join(apron,'max',concrete,'min'));
 }
+
+// The low station facade stops at 3.54 m; the adjoining hangar roof starts
+// at 7.38 m. Close only the upper plane and preserve the original doorway.
+export const M01_HANGAR_TRANSOM=Object.freeze({
+ minX:-12.94,maxX:12.94,bottom:3.52,top:7.405,front:-13.184,back:-12.845
+});
+export function closeM01HangarTransom(T,root){
+ const previous=root.getObjectByName('Caserne · fermeture haute entre hall et remise');if(previous)return previous;
+ const q=M01_HANGAR_TRANSOM;
+ let masonry;
+ root.getObjectByName('Station_Brique_sombre')?.traverse(o=>{if(!masonry&&o.isMesh)masonry=Array.isArray(o.material)?o.material[0]:o.material;});
+ const material=masonry||new T.MeshStandardMaterial({color:0x554d49,roughness:.92,metalness:0});
+ const g=new T.BoxGeometry(q.maxX-q.minX,q.top-q.bottom,q.back-q.front);
+ const points=g.getAttribute('position'),uv=g.getAttribute('uv');
+ for(let i=0;i<points.count;i++){
+  const vertical=Math.abs(g.attributes.normal.getY(i))<.5;
+  uv.setXY(i,points.getX(i)*.47+points.getZ(i)*.47,vertical?points.getY(i)*.47:points.getZ(i)*.47);
+ }
+ const mesh=new T.Mesh(g,material);mesh.name='Caserne · fermeture haute entre hall et remise';
+ mesh.position.set(0,(q.bottom+q.top)/2,(q.front+q.back)/2);mesh.receiveShadow=true;root.add(mesh);return mesh;
+}

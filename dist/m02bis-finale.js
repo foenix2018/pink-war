@@ -1,3 +1,4 @@
+import {SABLES_N02_LEAD,sablesCampaignURL} from './m21-campaign-route.js?v=1';
 import {m02bisNextChapter} from './m02bis-journey.js';
 import {showHideoutDebriefChoice,addHideoutDebrief} from './hideout-links.js';
 import {linesFor} from './m02-extension-story.js';
@@ -11,13 +12,14 @@ export function showBisFinale(dialog,{hero,choice,onChoice,official=false}){
  function recap(key){
   dialog.replaceChildren();dialog.setAttribute('aria-label','Compte rendu du chapitre 02');
   addHideoutDebrief(dialog,{level:2,characterId:hero,choice:key,record:false});
-  const next=document.createElement('a');next.className='bis-next';next.textContent='Ouvrir le chapitre 3';next.href=m02bisNextChapter(hero,location.search);
+  const next=document.createElement('a');next.className='bis-next';next.textContent=official?'Interlude · Les Sables muets':'Ouvrir le chapitre 3';next.href=official?sablesCampaignURL(hero,location.search):m02bisNextChapter(hero,location.search);
   const actions=dialog.querySelector('.pw-debrief-actions');
   if(official){
+   const lead=dialog.querySelector('.pw-debrief-sheet section:last-of-type p');if(lead)lead.textContent=SABLES_N02_LEAD;
    const replay=document.createElement('a'),url=new URL(location.href);
    url.searchParams.set('resume','0');
    replay.textContent='Rejouer le chapitre 2';replay.href=url.href;
-   actions?.prepend(next);actions?.append(replay);next.focus();
+   actions?.prepend(next);actions?.append(replay);requestAnimationFrame(()=>{if(dialog.open&&next.isConnected)next.focus({preventScroll:true});});
   }else{
    const helper=document.createElement('p');helper.style.fontSize='.75rem';helper.textContent='Aperçu : ce choix reste dans la sauvegarde du 2 bis. La campagne et son choix restent inchangés.';
    dialog.querySelector('.pw-debrief-sheet')?.append(next,helper);
@@ -53,8 +55,8 @@ export function showBisXRFinale(xr,{hero,choice,onChoice,search=location.search,
  let current;
  function recap(key){
   const copy=missionDebriefCopy(2,{characterId:hero,choice:key}),params=new URLSearchParams(search);
-  current={title:copy.title,stamp:'COMPTE RENDU · MISSION 02',lines:[copy.summary,copy.learned,copy.next],dismissible:false,choices:[
-   {label:'OUVRIR LE CHAPITRE 3',action:()=>void travel(m02bisNextChapter(hero,search))},
+  current={title:copy.title,stamp:'COMPTE RENDU · MISSION 02',lines:[copy.summary,copy.learned,SABLES_N02_LEAD],dismissible:false,choices:[
+   {label:'INTERLUDE · LES SABLES MUETS',action:()=>{const p=new URLSearchParams(search);p.set('vr','1');void travel(sablesCampaignURL(hero,p));}},
    {label:'RETOUR AU REFUGE',action:()=>void travel(hideoutURL({characterId:hero,level:2,entrance:'mission',renderer:params.get('renderer'),quality:params.get('quality')}))}
   ]};
   xr.showJournal(current);

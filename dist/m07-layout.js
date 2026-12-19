@@ -1,3 +1,8 @@
+import {offsetEntrySign} from './m07-entry-sign.js?v=1';
+import {M07_LISIERE} from './m07-route-plates.js';
+import {VEILLE_LETTER_ID,VEILLE_TABLET} from './m07-veille-letter.js?v=sol-1';
+import {m07GalleryKeepsCaveWall,m07GalleryCollisions,GALLERY_LIMITS} from './m07-lateral-gallery-plan.js?v=breach-1';
+import {m07CavePerimeter} from './m07-cave-perimeter.js?v=1';
 import {southGatewayBodies} from './m07-extraction-gateway.js?v=appuis-2';
 import {m07AmbulanceCollider} from './m07-evac-metric.js?v=1';
 import {courtStretcherCollider} from './m07-court-triage.js?v=3';
@@ -20,7 +25,7 @@ import {planMidChapter,chapterSpaceCollisions} from './mid-chapter-spaces.js';
 // (relief, plancher de la grotte, gué), les collisions (falaise, parois de la grotte, ruines, bâtiments, troncs et
 // rochers du parcours), les rencontres d'ORDRE (d'après le budget de m07-story.js), les étapes, les interactions.
 // Mètres ; yaw comme sur les autres pages three.js (0 regarde vers −z).
-import { terrainHeight, groundHeight, forestFordHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=m07-mill-126';
+import { terrainHeight, groundHeight, forestFordHeight, riverInfo, waterY, zoneAt, scatter, PATH, PATH_EAST, CAVE, CHAMBER, POOL, MILL, CENTRE, COURT, AQUEDUCTS, CLIFF_Z } from './foret.js?v=m07-seuil-aval';
 
 export const LEVEL_ID = 'memoires-locales';
 export const START = Object.freeze({ x: -84, z: 94, yaw: 0 });
@@ -65,8 +70,8 @@ function caveWalls() {
     for (let k = 0; k <= L; k += 1.6) { const x = ax + (bx - ax) * k / L, z = az + (bz - az) * k / L;
       for (const s of [-1, 1]) { const wx = x + nx * 3.1 * s, wz = z + nz * 3.1 * s; if (Math.hypot(wx - CHAMBER.x, wz - CHAMBER.z) < CHAMBER.r + .5) continue; out.push(box('cave-wall', wx, wz, .7, .7, 6, { surface: 'rock' })); } }
   }
-  for (let a = 0; a < 28; a++) { const t = a / 28 * Math.PI * 2, x = CHAMBER.x + Math.cos(t) * (CHAMBER.r + .9), z = CHAMBER.z + Math.sin(t) * (CHAMBER.r + .9); if (Math.hypot(x - CAVE[5][0], z - CAVE[5][1]) < 3.2) continue; out.push(box('cave-wall', x, z, .7, .7, 6, { surface: 'rock' })); }
-  return out;
+  for (let a = 0; a < 28; a++) { const t = a / 28 * Math.PI * 2, x = CHAMBER.x + Math.cos(t) * (CHAMBER.r + .9), z = CHAMBER.z + Math.sin(t) * (CHAMBER.r + .9); if (Math.hypot(x - CAVE[5][0], z - CAVE[5][1]) < 3.2 || !m07GalleryKeepsCaveWall(CHAMBER,x,z)) continue; out.push(box('cave-wall', x, z, .7, .7, 6, { surface: 'rock' })); }
+  return [...out,...m07GalleryCollisions(CHAMBER,groundHeight(CHAMBER.x,CHAMBER.z))];
 }
 // Ruins, aqueduct piers, the medical centre and its court, the remnants: the colliders foret.js builds with the world.
 // They are recomputed here from the same constants so the simulation never needs the renderer.
@@ -116,26 +121,29 @@ export function freeSpot(x, z, m = 1) {
 
 // ---------- Interactions, supplies ----------
 const it = (id, x, z, label, extra = {}) => Object.freeze({ id, x, z, y: 0, radius: 2.6, label, ...extra });
-const relay = { x: CHAMBER.x + 2.4, z: CHAMBER.z - 1.9 };
+const caveRoom=m07CavePerimeter(CHAMBER);
+const trailSign=offsetEntrySign(M07_LISIERE);
 const winch={x:-14,z:7.45,hx:.64,hz:.43,height:1.55};
-const relayDevice={x:CHAMBER.x+2.4,z:CHAMBER.z-1.9,hx:.45,hz:.25,height:1.6};
+const techCase=({x,z,yaw,hx,hz,height})=>({x,z,yaw,collisionYaw:yaw,hx,hz,height});
+const relayDevice=techCase(caveRoom.turbine);
 export const M07_CONTROL_MACHINES=Object.freeze([winch,relayDevice].map(m=>Object.freeze({...m,y:walkHeight(m.x,m.z)})));
 export const OBJECTIVE_STATIONS=Object.freeze([
  ['treuil',winch.x,winch.z+winch.hz+.02,0,'treuil de la rive'],
  ['vanne',8.55,MILL.z+4.58,Math.PI,'mur du moulin'],
- ['turbine',relayDevice.x,relayDevice.z+relayDevice.hz+.02,0,'terminal de la turbine'],
+ ['turbine',relayDevice.x+caveRoom.turbine.fx*(relayDevice.hz+.02),relayDevice.z+caveRoom.turbine.fz*(relayDevice.hz+.02),relayDevice.yaw,'terminal de la turbine'],
  ['liaison',58,31.63,Math.PI,'parapet de la cour']
 ].map(([id,x,z,yaw,support])=>Object.freeze({id,x,z,y:walkHeight(x,z),yaw,support,kind:id==='turbine'?'breaker':id==='liaison'?'radio':'valve'})));
 export const INTERACTIONS = Object.freeze([
   it('treuil', -14, 9, 'ACTIONNER LE TREUIL DE LA PASSERELLE'),
   it('vanne', 8.55, MILL.z + 3.2, 'OUVRIR LA VANNE DU MOULIN'),
-  it('turbine', relayDevice.x, relayDevice.z + 1.48, 'RELANCER LA TURBINE DU RELAIS'),
+  it('turbine',caveRoom.turbine.approachX,caveRoom.turbine.approachZ,'RELANCER LA TURBINE DU RELAIS',{radius:1.62}),
   it('liaison', 58, 30.15, 'OUVRIR LA LIAISON AVEC AEGIS'),
-  it('doc-sentier', -80, 70, 'LIRE LE PANNEAU DE L’ANTENNE', { log: 'sentier' }),
+  it('doc-sentier',trailSign.x,trailSign.z,'LIRE LE PANNEAU DE L’ANTENNE',{log:'sentier',physical:false,radius:2.55}),
   it('doc-epars', -62, 16, 'LIRE LES NOTES D’ÉPARS', { log: 'epars' }),
   it('doc-moulin', MILL.x + 1, MILL.z + 2, 'LIRE LE REGISTRE DU MOULIN', { log: 'moulin' }),
   it('doc-toise', M07_MOUTH.docX, M07_MOUTH.docZ, 'LIRE LES MARQUES DANS LA ROCHE', { log: 'toise', physical:false, radius:1.55 }),
-  it('doc-relais', relay.x, relay.z + 1.2, 'LIRE LE JOURNAL DU RELAIS', { log: 'relais-grotte' }),
+  it('doc-relais',caveRoom.journal.x,caveRoom.journal.z,'LIRE LE JOURNAL DU RELAIS',{log:'relais-grotte',radius:1.64,yaw:caveRoom.journal.yaw}),
+  it('doc-lettre-veille',CHAMBER.x+VEILLE_TABLET.approach,CHAMBER.z+GALLERY_LIMITS.z+VEILLE_TABLET.approachZ,'LIRE LA LETTRE SUR LA TABLETTE',{log:VEILLE_LETTER_ID,physical:false,radius:VEILLE_TABLET.reach}),
   it('doc-journal', 50, -18.5, 'LIRE LE JOURNAL DU CENTRE', { log: 'journal' }),
   it('doc-dossier', M07_DOSSIER_READER.approachX, M07_DOSSIER_READER.z, M07_DOSSIER_READER.label, { log:'dossier', radius:M07_DOSSIER_READER.radius })
 ].map(i => Object.freeze({ ...i, y: walkHeight(i.x, i.z) })));
@@ -150,7 +158,7 @@ export const ENCOUNTERS = Object.freeze({
     patrolUnit('stalker',[[-75.61,62.43],[-72.91,62.43],[-72.91,65.53],[-75.61,65.53]],15),
     patrolUnit('scuttler',[[-53,59],[-50.3,59],[-50.3,62.1],[-53,62.1]],12)
   ]},
-  sousbois: { wave: 3, units: [unit('probe', -72, 40), unit('stalker', -60, 30), unit('scuttler', -66, 20), unit('probe', -50, 10), unit('stalker', -76, 26), unit('scuttler', -56, 22)] },
+  sousbois: { wave: 3, units: [unit('probe', -77, 58), unit('stalker', -70, 56), unit('scuttler', -66, 20), unit('probe', -50, 10), unit('stalker', -76, 26), unit('scuttler', -56, 22)] },
   gue: { wave: 4, units: [unit('stalker', -6, 14), unit('bulwark', -4, 2), unit('probe', -10, -4)] },
   gue1: { wave: 4, portal: { x: 2, z: 20 }, units: [unit('stalker', 2, 20), unit('scuttler', 0, 18), unit('scuttler', 4, 22)] },
   gue2: { wave: 4, portal: { x: -40, z: -4 }, units: [unit('seer', -40, -4), unit('stalker', -38, -2)] },
@@ -192,4 +200,4 @@ export { POOL, CENTRE, COURT };
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache)midSpacesCache=planMidChapter({chapter:7,areas:[{id:'cour',x1:COURT.x1,x2:COURT.x2,z1:COURT.z1,z2:COURT.z2,height:COURT.y}],base:baseBuildCollisions(),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,heightAt:walkHeight,specs:[["cour","medical","AEGIS / TRIAGE ET SECOURS"]]});return midSpacesCache;}
 const pylonCover=m07PylonCollision(terrainHeight);
-export function buildCollisions(){return [...m07PerimeterShots(baseBuildCollisions(),terrainHeight),...chapterSpaceCollisions(midChapterSpaces()),...m07DeadwoodCollisions(terrainHeight),...pylonCover.bodies,...m07MillDriveColliders(MILL,terrainHeight),...M07_CONTROL_MACHINES.map(m=>({...m,kind:'carter technique',surface:'metal',navPad:.16}))];}
+export function buildCollisions(){return [...m07PerimeterShots(baseBuildCollisions(),terrainHeight),...chapterSpaceCollisions(midChapterSpaces()),...m07DeadwoodCollisions(terrainHeight),...pylonCover.bodies,...m07MillDriveColliders(MILL,terrainHeight),...[...M07_CONTROL_MACHINES,...[caveRoom.rack,caveRoom.journal].map(c=>({...techCase(c),y:walkHeight(c.x,c.z)}))].map(m=>({...m,kind:'carter technique',surface:'metal',navPad:.16}))];}

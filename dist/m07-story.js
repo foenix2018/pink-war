@@ -1,3 +1,4 @@
+import {VEILLE_LETTER_ID,veilleLetter} from './m07-veille-letter.js?v=1';
 // CHAPITRE 07 — « Mémoires locales » : scénario (script, documents, déroulé chronométré). Le niveau n'est pas
 // encore construit : ce fichier est la référence d'écriture, au même format que m03-story.js / m04-story.js,
 // et tests/375-m07-scenario.test.mjs vérifie sa durée et sa cohérence avec la bible.
@@ -109,6 +110,7 @@ function baseLinesFor(id, characterId = 'ghju') {
 export const lineSeconds = text => Math.max(3.2, Math.min(9, text.length / 15));
 
 export const LOGS = Object.freeze({
+  [VEILLE_LETTER_ID]:veilleLetter,
   sentier: () => ({ title: 'SENTIER DES SOURCES — PANNEAU D’ACCUEIL, 2188', stamp: 'LISIÈRE · BOIS GRAVÉ',
     lines: ['Boucle de la cascade : 6 km. Moulin de 1904. Aqueduc restauré au XXIIe siècle. Baignade interdite au bassin.', 'Antenne de recherche des Tilleuls : accès réservé au personnel.'],
     footer: 'Quelqu’un a gravé au couteau, sous le panneau : « ORDRE ne voit pas sous les feuilles. »', speech: 'Antenne de recherche des Tilleuls : accès réservé au personnel.' }),

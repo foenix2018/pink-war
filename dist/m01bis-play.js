@@ -1,3 +1,4 @@
+import {fitM01HangarSteel} from './m01bis-caserne-poutres.js?v=1';
 import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-3-escalade-1';
 import {STATION_ROOM_ITEMS} from './m01bis-station-rooms-plan.js?v=remise-v67';
 import {clipAscent,createSceneCeilingProbe,stopAtCeiling} from './player-ceiling.js?v=1';
@@ -90,7 +91,7 @@ import {makeAnnexFloorWear,finishAnnexMaterials} from './m01bis-annex-wear.js?v=
 import {makeRescueWallWear} from './m01bis-rescue-walls.js?v=surface-1';
 import {CC0_VEHICLES,mountLicensedVehicle} from './m01bis-rescue-vehicles.js?v=fptl-rlh-v66';
 import {makeRescueWeather} from './m01bis-rescue-weather.js?v=pw-water-2';
-import {joinM01StationSlabs} from './m01bis-station-seams.js';
+import {joinM01StationSlabs,closeM01HangarTransom} from './m01bis-station-seams.js?v=cloison-haute-1';
 import {makeM01HangarWear} from './m01bis-hangar-wear.js?v=surface-1';
 import {attachM01bisMaterials} from './m01bis-materials.js?v=facades-1';
 import * as T from './vendor/three.webgpu.min.js';
@@ -807,7 +808,7 @@ async function boot(){
    if(isApron(o)){apronDressing.push(o);o.visible=false;return;}
    if(o.isMesh&&bounds.setFromObject(o).max.z<-12.80)workshopMeshes.push(o);
  });
- const repairedSlabSeams=joinM01StationSlabs(T,model);stationSkyline=splitStationSkyline(T,model);attachM01Edges(T,model,'station');baseModel=model;scene.add(model);
+ const repairedSlabSeams=joinM01StationSlabs(T,model);closeM01HangarTransom(T,model);fitM01HangarSteel(T,model);stationSkyline=splitStationSkyline(T,model);attachM01Edges(T,model,'station');baseModel=model;scene.add(model);
  const liveOptions={low:surfaceOptions.low};
  livedInStation=attachM01LivedIn(T,model,'station',liveOptions);
  yardGallery=attachM01CivilInfra(T,model,'yard',liveOptions);

@@ -1,3 +1,19 @@
+import {profileLowerBank,trimDryShore,localBankWidth} from './m07-water-bank-profile.js?v=1';
+import {entrySignFrame,keepEntrySignFace,offsetEntrySign} from './m07-entry-sign.js?v=1';
+import {tuneExitTrees,exitUnderwood,buildExitRootFlare} from './m07-exit-woodland.js?v=1';
+import {easternReach,easternBanks} from './m07-eastern-reach.js?v=1';
+import {buildM07CourtWreck,compactM07Vestiges,M07_WRECK_POSE} from './m07-court-wreck.js?v=1';
+import {FREIGHT_GROUPS,attachM07CourtFreight} from './m07-court-freight.js?v=1';
+import {westBankTone,attachWestBankSente} from './m07-west-bank-approach.js?v=1';
+import {m07GalleryAt,m07GalleryVaultCut} from './m07-lateral-gallery-plan.js?v=breach-1';
+import {buildM07LateralGallery} from './m07-lateral-gallery.js?v=breach-1';
+import {m07CavePerimeter,makeM07CavePropsPassive} from './m07-cave-perimeter.js?v=1';
+import {buildM07BankMast} from './m07-bank-mast.js?v=1';
+import {vaultRockProfile,vaultTint} from './m07-vault-bedding.js?v=1';
+import {buildM07CaveRack} from './m07-cave-rack.js?v=1';
+import {m07Fracture} from './m07-aqueduct-fractures.js?v=1';
+import {attachM07BarrelDepot} from './m07-barrel-depot.js?v=1';
+import {mergeIndexedM07} from './m07-indexed-static.js?v=1';
 import {attachM07ForestFloor,planM07ForestFloor} from './m07-forest-floor.js?v=1';
 import {attachM07Weeds,planM07Weeds} from './m07-weeds.js?v=sous-bois-2';
 import {createM07IPhoneHorizon,m07UseIPhoneHorizon} from './m07-iphone-horizon.js?v=1';
@@ -14,11 +30,15 @@ import {m07PileFootSpec,makeM07PileFoot} from './m07-aqueduct-piles.js?v=assise-
 import {buildMillAqueductLink,millApproachDistance,millValveApronClear} from './m07-mill-aqueduct-link.js?v=2';
 import {buildM07FallenPylon,m07PylonCollision,m07PylonClearance} from './m07-fallen-pylon.js?v=2';
 import {buildM07FirstWoodland,m07WoodlandLaneCore,m07DeadwoodCollisions} from './m07-first-woodland.js?v=chablis-2';
-import {buildM07AegisEntry,m07GateLaneClear} from './m07-aegis-entry.js?v=seuil-aegis-4';
-import {buildM07Ford,createM07FordFinish,fordShorePath,fordStoneAt} from './m07-ford.js?v=schiste-2';
+import {m07LisiereRoadClear} from './m07-lisiere-asphalt.js?v=2';
+import {buildM07AegisEntry,m07GateLaneClear} from './m07-aegis-entry.js?v=lisiere-road-8';
+import {attachM07WinchApron,m07WinchApronClear} from './m07-winch-apron.js?v=2';
+import {buildM07Ford,createM07FordFinish,fordShorePath,fordStoneAt} from './m07-ford.js?v=raccords-4';
 import {sampleCascadeImpact} from './m07-impact-water.js?v=1';
 import {attachCascadeEddies} from './m07-cascade-eddies.js?v=impact-4';
-import {bankLaneContains,buildCascadeBank} from './m07-cascade-bank.js?v=humus-3';
+import {buildM07MillSeuil} from './m07-mill-seuil.js?v=1';
+import {buildMillBankTrail,millBankTrailClear} from './m07-mill-bank-trail.js?v=1';
+import {bankSurfaceSampler,bankLaneContains,buildCascadeBank} from './m07-cascade-bank.js?v=humus-3';
 import {M07_MOUTH,clipCaveMouthTerrain,isCaveMouthPlant,buildM07CaveMouth} from './m07-cave-mouth.js?v=1';
 import {M07_MODELS,m07ModelAnchors,replaceM07Model} from './m07-blender-models.js';
 import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
@@ -30,7 +50,7 @@ import {buildM07ExtractionGateway,southGatewayBodies} from './m07-extraction-gat
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 import {gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
-import {buildCentreShell} from './m07-centre-shell.js?v=service-2';
+import {buildCentreShell} from './m07-centre-shell.js?v=service-2-veille-2';
 import {MEDICAL_BAY,MEDICAL_ARCHIVE,MEDICAL_CASES,M07_DOSSIER_READER,m07DossierReachable,archiveSolids} from './m07-medical-bay-spec.js?v=lecteur-1';
 import {M07_TERRAIN_KINDS,m07TerrainKind,divideTerrainIndices,installM07TerrainScans} from './m07-ground-palette.js?v=pierre-strates-1';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
@@ -39,12 +59,12 @@ import {createMapInfoPanel} from './world-info-panel.js';
 import {M07_CENTRE_PLATES,M07_LISIERE,M07_AEGIS_PLATES} from './m07-route-plates.js';
 import {caveRockBand,caveRoofRelief} from './m07-cave-finish.js?v=suinte-1';
 import {buildM07FallenStone,m07MillRubbleOccupies,planM07MillRubble} from './m07-mill-rubble.js';
-import {buildM07MillWall,createM07MillFinish,finishM07MillStone} from './m07-mill-finish.js';
+import {buildM07MillWall,createM07MillFinish,finishM07MillStone} from './m07-mill-finish.js?v=couronnement-1';
 import {createM07AqueductFinish,finishM07StoneGeometry,m07MortarKey} from './m07-aqueduct-finish.js';
 import {m07ArchProfile,m07ArchWedge,M07_WALK_FINISH,M07_CENTRE_THRESHOLD,m07PlantOnHardscape} from './m07-masonry.js';
 import {createFunctionalProp} from './functional-props.js';
 import {createCivilCar} from './civil-vehicle-detail.js';
-import {createFreightTruck} from './freight-truck-detail.js';
+import {createLisiereTruck,lisiereTruckPose} from './m07-lisiere-truck.js?v=1';
 import { createCascadeWater,rippleNormalMap } from './water-detail.js';
 import { sourceCliffRelief,shapeSourceStone,sourceWaterRibbon } from './m07-source-terrain.js';
 import { createChapterHorizon } from './chapter-horizon.js?v=massifs-campagne-1';
@@ -82,11 +102,11 @@ import {buildM07ClinicCanopy,buildM07ClinicDoor,buildM07ClinicFloor,m07ClinicGra
 import {createM07RiverSound} from './m07-river-sound.js?v=1';
 import {createObjectiveStation} from './physical-objectives.js';
 import {buildM07LandingApron} from './m07-landing-apron.js?v=1';
-import {buildM07ExitConnection,m07ExitLane} from './m07-exit-connection.js?v=2';
+import {buildM07ExitConnection,m07ExitLane} from './m07-exit-connection.js?v=4';
 import {southPierGeometry,southCourseParts,southCopingGeometry,southMoellon} from './m07-south-masonry.js?v=1';
 import {trackBankShape,protectTrackBank} from './m07-track-verge.js?v=1';
-import {buildM07CaveService,buildM07RelayRun} from './m07-cave-service.js?v=1';
-import {buildM07CaveRockwork} from './m07-cave-rocks.js?v=1';
+import {buildM07CaveService,buildM07RelayRun} from './m07-cave-service.js?v=extinction-1';
+import {buildM07CaveRockwork} from './m07-cave-rocks.js?v=galerie-placee-2';
 const params = new URLSearchParams(globalThis.location?.search ?? '');
 if(params.has('debug'))document.body.classList.add('m07-debug');
 const $ = id => document.getElementById(id);
@@ -119,12 +139,14 @@ export const RIVER = (() => {
 const riverGrid = new Map(), RG = 12;
 for (let i = 0; i < RIVER.length - 1; i++) { const a = RIVER[i], b = RIVER[i + 1]; for (const p of [a, b]) for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) { const k = `${Math.floor(p.x / RG) + gx},${Math.floor(p.z / RG) + gz}`; if (!riverGrid.has(k)) riverGrid.set(k, new Set()); riverGrid.get(k).add(i); } }
 export function riverInfo(x, z) {
-  const cell = riverGrid.get(`${Math.floor(x / RG)},${Math.floor(z / RG)}`), list = cell ? [...cell] : null;
-  let best = 1e9, bz = 0, bx = 0;
-  const test = i => { const a = RIVER[i], b = RIVER[i + 1], dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1), px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(x - px, z - pz); if (d < best) { best = d; bz = pz; bx = px; } };
-  if (list && list.length) for (const i of list) test(i); else for (let i = 0; i < RIVER.length - 1; i++) test(i);
-  if (best > RG) for (let i = 0; i < RIVER.length - 1; i++) test(i);
-  return { d: best, x: bx, z: bz };
+  const cell = riverGrid.get(`${Math.floor(x / RG)},${Math.floor(z / RG)}`);
+  let best = Infinity, bz = 0, bx = 0;
+  // Rank projected segments on squared distances, preserving the original grid,
+  // visit order and full-scan threshold. The only hypot is for the winning point.
+  const test = i => { const a = RIVER[i], b = RIVER[i + 1], dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1), px = a.x + dx * t, pz = a.z + dz * t, ex=x-px,ez=z-pz,d=ex*ex+ez*ez; if (d < best) { best = d; bz = pz; bx = px; } };
+  if (cell?.size) for (const i of cell) test(i); else for (let i = 0; i < RIVER.length - 1; i++) test(i);
+  if (best > RG * RG) for (let i = 0; i < RIVER.length - 1; i++) test(i);
+  return { d: Math.hypot(x-bx,z-bz), x: bx, z: bz };
 }
 // x of the river at a given z on its northern, north-south stretch (waterfall, plateau).
 export function riverX(z) { for (let i = 0; i < RIVER.length - 1; i++) { const a = RIVER[i], b = RIVER[i + 1]; if (z >= a.z && z <= b.z) return lerp(a.x, b.x, (z - a.z) / (b.z - a.z || 1)); } return RIVER[RIVER.length - 1].x; }
@@ -205,7 +227,7 @@ export function m07TrailContourDelta(x,z){
 }
 export function terrainHeight(x,z){return serviceApronGrade(x,z,m07ClinicGrade(x,z,originalTerrainHeight(x,z)+m07WoodlandDelta(x,z)+m07TrailContourDelta(x,z)));}
 // Walking height: the cave floor wins inside the tunnel footprint and the relay chamber.
-export function groundHeight(x, z) { return z < CLIFF_Z && caveDistance(x, z) < 2 ? CAVE_FLOOR : terrainHeight(x, z); }
+export function groundHeight(x, z) { return z < CLIFF_Z && (caveDistance(x,z)<2 || m07GalleryAt(CHAMBER,x,z,.23)) ? CAVE_FLOOR : terrainHeight(x, z); }
 // Shared route elevation, retaining wading between the stones.
 export function forestFordHeight(x,z,base=groundHeight(x,z)){
  if(x<-31||x>-12||z<3||z>9.5)return base;
@@ -214,7 +236,7 @@ export function forestFordHeight(x,z,base=groundHeight(x,z)){
 }
 const inRect = (r, x, z, m = 0) => x > r.x1 - m && x < r.x2 + m && z > r.z1 - m && z < r.z2 + m;
 export function zoneAt(x, z) {
-  if (z < CLIFF_Z && caveDistance(x, z) < 2.6) return 'La grotte';
+  if (z < CLIFF_Z && (caveDistance(x,z)<2.6 || m07GalleryAt(CHAMBER,x,z,.27))) return 'La grotte';
   if (Math.hypot(x - POOL.x, z - POOL.z) < 20) return 'Derrière la cascade';
   if (inRect(CENTRE, x, z, 2)) return 'Le Centre de la Cascade';
   if (inRect(COURT, x, z, 2)) return 'La récupération';
@@ -305,7 +327,7 @@ const rock=(seed,detail=2)=>shapeSourceStone(T,weld(new T.IcosahedronGeometry(1,
 // Each kind keeps its instances (position, rotation, scale, tint) and three meshes (near, mid, far). update() files
 // every visible instance into one of them; invisible ones are skipped entirely.
 function vegetation(scene, kind, instances, meshes, { near, mid, far, radius = 4, fade = false, stableTrees = false }) {
-  const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), col = new T.Color(), sphere = new T.Sphere();
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), tilt=new T.Euler(),localTilt=new T.Quaternion(), up = new T.Vector3(0, 1, 0), col = new T.Color(), sphere = new T.Sphere();
   const grid=createM07PlantGrid(instances,far>60?17:9),counts=new Uint32Array(meshes.length);
   const levels=stableTrees?new Int8Array(instances.length).fill(-1):null;
   let nearD,midD,near2,mid2,currentFrustum;
@@ -314,16 +336,17 @@ function vegetation(scene, kind, instances, meshes, { near, mid, far, radius = 4
     if (!currentFrustum.intersectsSphere(sphere)) return;
     let level=d2<near2?0:d2<mid2?1:2;
     if(levels){
-      const spread=.94+(.12*(it.r/TAU));
+      const spread=(.94+.12*(it.r/TAU))*(it.detailScale||1);
       level=selectM07TreeLOD(d2,nearD,midD,levels[index],spread);levels[index]=level;
     }
     const mesh=meshes[level];if(!mesh)return;
     const i=counts[level];if(i>=mesh.instanceMatrix.count)return;counts[level]++;
     q.setFromAxisAngle(up,it.r);
+    if(it.tiltX||it.tiltZ)q.multiply(localTilt.setFromEuler(tilt.set(it.tiltX||0,0,it.tiltZ||0)));
     // Trees disappear only in far fog. Shrinking high foliage near the camera would be visible.
     const grow=fade?clamp((far-Math.sqrt(d2))/(far*.25),0,1):1,sc=it.s*grow;
-    m4.compose(p.set(it.x,it.y,it.z),q,s.set(sc*(it.sx||1),sc,sc*(it.sz||1)));mesh.setMatrixAt(i,m4);
-    if(mesh.instanceColor)mesh.setColorAt(i,col.setScalar(it.tint));
+    m4.compose(p.set(it.x,it.y,it.z),q,s.set(sc*(it.sx||1),sc*(it.sy||1),sc*(it.sz||1)));mesh.setMatrixAt(i,m4);
+    if(mesh.instanceColor)mesh.setColorAt(i,it.tone?col.setRGB(...it.tone).multiplyScalar(it.tint):col.setScalar(it.tint));
   }
   for(const m of meshes)if(m){m.frustumCulled=false;m.count=0;scene.add(m);}
   return {
@@ -411,13 +434,19 @@ export function scatter(seed = 42, {fullCanopy = false} = {}) {
 function terrainMesh(quality,micro,geology) {
   const seg = quality === 'low' ? 140 : 220, g = new T.PlaneGeometry(HALF * 2, HALF * 2, seg, seg).rotateX(-Math.PI / 2), p = g.attributes.position;
   const c = new Float32Array(p.count * 3), ledge=new T.Color(0x9a9280), moss = new T.Color(0x4f6340), humus = new T.Color(0x565044), duff = new T.Color(0x716352), mud = new T.Color(0x5b4a35), stone = new T.Color(0x77736a), dirt = new T.Color(0x806a4b), k = new T.Color();
-  const kind=new Uint8Array(p.count);
+  const kind=new Uint8Array(p.count), channelMud=new T.Color(0x454947),channelGrass=new T.Color(0x616d4d),lowerSilt=new T.Color(0x5c5140),lowerGravel=new T.Color(0x84775f);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), h = terrainHeight(x, z); p.setY(i, h);
     const slope = Math.min(1, (Math.abs(terrainHeight(x + 1, z) - h) + Math.abs(terrainHeight(x, z + 1) - h)) * .55);
     const cover=woodlandCover(x,z);
     k.copy(humus).lerp(duff,fbm(x*.17+3,z*.12)*.75).lerp(moss,smooth(.32,.68,cover)*.91);
-    const rd = riverInfo(x, z).d; if (rd < 6.5) k.lerp(mud, 1 - smooth(3.5, 6.5, rd));
+    const r = riverInfo(x,z), rd = r.d; if (rd < 6.5) k.lerp(mud, 1 - smooth(3.5, 6.5, rd));
+    if(x>55&&z>54.3&&rd<10.9){
+      const lane=m07ExitLane(z);
+      const q=profileLowerBank({x,z,river:r,ground:h,water:waterY(r.z),clearance:lane?Math.abs(x-lane.x)-lane.half:20});
+      if(q.y!==h)p.setY(i,q.y);
+      k.lerp(lowerSilt,.83*q.wet).lerp(lowerGravel,.59*q.gravel);
+    }
     const built=inRect(CENTRE,x,z,1)||inRect(COURT,x,z,1),road=segDistance(ROAD,x,z)<4;
     if(built||road)k.lerp(stone,.55);
     k.lerp(stone, smooth(.35, .8, slope));
@@ -426,6 +455,8 @@ function terrainMesh(quality,micro,geology) {
       const rock=sourceCliffRelief({x,z,y:h,cliff:CLIFF_Z,slope,river:rd,path:pd,cave:caveDistance(x,z),built:built||road,grain:fbm(x*.71,z*.34)});
       p.setY(i,h+rock.dy);k.lerp(ledge,rock.mix*.71);
     }
+    const bank=westBankTone(x,z);
+    if(bank.reach&&rd>7){k.lerp(channelMud,.66*bank.moisture).lerp(channelGrass,.53*bank.sedge);}
     kind[i]=m07TerrainKind({slope,river:rd,path:road?0:pd,built,cliff:z<CLIFF_Z&&slope>.29});
     c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b;
   }
@@ -443,11 +474,18 @@ function riverHalfWidth(z,width=11){
   const distance=Math.abs(z-POOL.z),bowl=Math.max(0,1-(distance/(POOL.r+1.3))**2)**.67*(POOL.r+1.25);
   return z<CLIFF_Z?width*.35:Math.max(width*.5,bowl);
 }
-function riverMesh({webgpu=false,low=false}={}) {
+function riverMesh({webgpu=false,low=false,terrain}={}) {
+  const reach=easternReach(RIVER),banks=terrain&&easternBanks(T,terrain,reach,waterY,terrainHeight,terrain.material[0],low);
+  const shore=terrain&&bankSurfaceSampler(terrain);
+  const renderedBed=(x,z)=>{
+    if(x>100&&banks)return banks.ground(x,z);
+    const w=smooth(52,68,x)*smooth(53,56.4,z);
+    const y=terrainHeight(x,z);return w&&shore?lerp(y,shore(x,z),w):y;
+  };
   // The flow follows the real banks and has a measurable depth at each cross-section.
   const impact={x:(riverX(CLIFF_Z-6)+POOL.x)*.5,z:CLIFF_Z+.60};
   const make=(from,to,width,pooled=false)=>{
-   const points=RIVER.filter(p=>p.z>=from&&p.z<=to);
+   const points=(pooled?reach:RIVER).filter(p=>p.z>=from&&p.z<=to);
    const detail=[];
    for(let i=0;i<points.length;i++){
     const a=points[i],b=points[i+1];detail.push(a);
@@ -455,14 +493,17 @@ function riverMesh({webgpu=false,low=false}={}) {
     const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.31);
     for(let j=1;j<n;j++)detail.push({x:lerp(a.x,b.x,j/n),z:lerp(a.z,b.z,j/n),s:lerp(a.s,b.s,j/n)});
    }
-   return sourceWaterRibbon(T,detail,{lanes:pooled?(low?25:33):(low?9:13),heightAt:waterY,groundAt:terrainHeight,halfWidth:z=>riverHalfWidth(z,width)});
+   const ribbon=sourceWaterRibbon(T,detail,{lanes:pooled?(low?25:33):(low?9:13),heightAt:waterY,groundAt:renderedBed,
+     halfWidth:z=>riverHalfWidth(z,width)+(pooled?3.05*smooth(54.8,58.4,z):0)});
+   return pooled&&!webgpu?trimDryShore(T,ribbon):ribbon;
   };
   const direction=SUN_DIR.toArray();
   const fx=createNeriticSurface(T,{webgpu,low,profile:'woodland',color:0x254341,shallowColor:0x5b7462,
     skyColor:0x788987,light:direction,lightColor:0xe6e1d3,exposure:.48,
     opacity:.82,flow:.97,swell:.11,refraction:false,impact});
   const group=new T.Group();group.name='Rivière · fond et berges des Sources';
-  group.add(new T.Mesh(make(CLIFF_Z-.08,200,11,true),fx.material),new T.Mesh(make(-200,CLIFF_Z-4,7),fx.material));
+  const lower=new T.Mesh(make(CLIFF_Z-.08,200,11,true),fx.material); lower.name="Rivière · surface aval";
+  group.add(lower,new T.Mesh(make(-200,CLIFF_Z-4,7),fx.material)); if(banks)group.add(banks.mesh);
   return {group,fx};
 }
 
@@ -552,7 +593,7 @@ function ruins(scene, colliders,quality) {
   const block = (w, h, d, x, z, y = null, ry = 0, mat = stone, fractured=false) => {
     const aqueduct=mat===aqFinish.ashlar||mat===aqFinish.dressed;
     const seed=x*1.17+z*.51;
-    const geo=fractured?fragment(w,h,d,x,z):aqueduct?new T.BoxGeometry(w,h,d,1,4,1):buildM07MillWall(T,w,h,d,seed);
+    const geo=typeof fractured==='string'?m07Fracture(T,fractured,w,h,d):fractured?fragment(w,h,d,x,z):aqueduct?new T.BoxGeometry(w,h,d,1,4,1):buildM07MillWall(T,w,h,d,seed);
     if(!aqueduct)finishM07MillStone(T,geo,{height:h,seed});
     const m = new T.Mesh(geo, mat); const gy = y ?? terrainHeight(x, z) - .3;
     if(aqueduct){finishM07StoneGeometry(T,geo,{ashlar:mat===aqFinish.ashlar,seed:x*1.73+z,base:mat===aqFinish.ashlar?h*.5:null});}
@@ -632,7 +673,19 @@ function ruins(scene, colliders,quality) {
         for(let k=1;k<n;k++){
           const joint=m07MortarKey(p,k,n);seat(joint.points,joint.depth,cx*.627+k,true);
         }
-        block(span,1.3,2.4,cx,cz,top,ry,aqFinish.ashlar);
+        const broken=a.gap>0?(i===a.gap-2?1:i===a.gap+1?-1:0):0;
+        if(!broken)block(span,1.3,2.4,cx,cz,top,ry,aqFinish.ashlar);
+        else {
+          const bite=.64, shift=broken*(span-bite)*.5;
+          const part=(g,x,z,yaw,seed)=>{
+            finishM07StoneGeometry(T,g,{ashlar:true,base:.65,seed});
+            const m=new T.Mesh(g,aqFinish.ashlar);m.position.set(x,top+.65,z);m.rotation.y=yaw;
+            m.castShadow=m.receiveShadow=true;group.add(m);
+          };
+          part(new T.BoxGeometry(span-bite,1.3,2.4,1,4,1),cx-broken*ux*bite*.5,cz-broken*uz*bite*.5,ry,cx*1.73+cz);
+          part(m07Fracture(T,broken>0?'end0':'end1',bite+.015,1.3,2.4),cx+ux*shift,cz+uz*shift,ry+(broken<0?Math.PI:0),cx*1.73+cz);
+          colliders.push({x:cx,z:cz,hx:span/2+.35,hz:2.4/2+.35,ry,top:top+1.3});
+        }
         if(a===south)for(const [k,q] of southCourseParts(span,i+7).entries()){
           const cope=new T.Mesh(southCopingGeometry(T,q,i*31+k),aqFinish.dressed);
           cope.position.set(cx+ux*q.u-uz*q.z,top+1.287+q.h/2,cz+uz*q.u+ux*q.z);
@@ -640,7 +693,7 @@ function ruins(scene, colliders,quality) {
         }
       }
     }
-    if (a.gap > 0) { const fx = a.x0 + ux * span * a.gap, fz = a.z0 + uz * span * a.gap; for (const [ox, oz, s] of [[-2, 1.5, 1.4], [1.5, -1.2, 1.1], [3, 2.4, .9]]) { const b = block(2 * s, 1.2 * s, 1.5 * s, fx + ox, fz + oz, null, ox,aqFinish.dressed,true); b.rotation.z = .4; } }
+    if (a.gap > 0) { const fx = a.x0 + ux * span * a.gap, fz = a.z0 + uz * span * a.gap; for (const [j,[ox, oz, s]] of [[-2, 1.5, 1.4], [1.5, -1.2, 1.1], [3, 2.4, .9]].entries()) { const b = block(2 * s, 1.2 * s, 1.5 * s, fx + ox, fz + oz, null, ox,aqFinish.dressed,'fall'+j); b.rotation.z = .4; } }
   }
   // Weathered fallen limestone skirts the approach; leave intact routes and
   // preserve stone tint from the bridge rather than adding painted indicators.
@@ -658,7 +711,8 @@ function ruins(scene, colliders,quality) {
     stone.position.set(x,y+.045,z);stone.rotation.y=i*1.42;stone.castShadow=stone.receiveShadow=true;group.add(stone);
   }
   // One draw call per material instead of one per stone.
-  const merged = mergeStatic([...group.children]); group.clear(); for (const m of merged) group.add(m);
+  const merged = mergeIndexedM07(T,[...group.children]); group.clear();
+  for (const m of merged) {delete m.userData.m07CentreStatic;m.userData.m07RuinsStatic=true;group.add(m);}
   group.userData.blenderReady=Promise.all([wheel.ready,millDrive.ready,aqFinish.ready,millFinish.ready]);group.userData.aqueductFinish=aqFinish;group.userData.wetPiers=wetPiers;
   return group;
 }
@@ -676,6 +730,7 @@ function medicalCentre(scene, colliders, quality='balanced',terrainMesh) {
   scan(concrete,'./assets/ligne9/l9-concrete_wall_006_diff_512.jpg');
   scan(metal,'./assets/ligne9/l9-metal_plate_diff_512.jpg');
   scan(rust,'./assets/cc0/rusty_painted_metal_diff_512.jpg');
+  const patina=concrete.clone();patina.name='VEILLE · patine minérale';patina.vertexColors=true;photo.bind(patina,'./assets/ligne9/l9-concrete_wall_006_diff_512.jpg');
   const brokenGlass=new T.MeshStandardMaterial({color:0x56666c,roughness:.48,metalness:.20,side:T.DoubleSide});
   const parts = [], glows = [];
   const slab = (w, h, d, x, z, y, mat = concrete, ry = 0, solid = true) => {
@@ -716,7 +771,7 @@ function medicalCentre(scene, colliders, quality='balanced',terrainMesh) {
 
   // Real wall openings and an overgrown, board-formed canopy. Collisions remain on the authored footprint.
   const shell=(kind,x1,x2,z1,z2,h,entryX)=>buildCentreShell(T,{
-    parts,materials:{concrete,metal,dark,pink,moss,rust,brokenGlass},slab,colliders,ground:Y,low:quality==='low',
+    parts,materials:{concrete,patina,metal,dark,pink,moss,rust,brokenGlass},slab,colliders,ground:Y,low:quality==='low',
     kind,x1,x2,z1,z2,h,entryX,solids:kind==='archive'?archiveSolids():null
   });
   shell('main',34,66,-42,-20,8.2,50);
@@ -834,20 +889,10 @@ function medicalCentre(scene, colliders, quality='balanced',terrainMesh) {
   const courtMicro=microSurfaceMaps(T).normal;
   const landing=buildM07LandingApron(T,scene,terrainHeight,{low:quality==='low',micro:courtMicro});
   const exitConnection=buildM07ExitConnection(T,scene,terrainHeight,{low:quality==='low',micro:courtMicro,terrain:terrainMesh});
-  // VEILLE evacuation freight: reinforced cases with separate corner posts, rails,
-  // panel ribs, handles and skids. Keep every authored footprint and cover height.
-  const crateTemplates=[metal,rust].map(body=>{
-    const model=createFunctionalProp(T,'crate-stack',{w:1.4,d:1.4,h:1.05,low:quality==='low',compact:quality==='low',M:{steel:metal,paintedMetal:body,wood:body,dark}});
-    const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
-    const fitted=new T.Group();model.scale.set(1.4/size.x,1.1/size.y,1.4/size.z);
-    model.position.set(-center.x*model.scale.x,-bounds.min.y*model.scale.y,-center.z*model.scale.z);fitted.add(model);
-    return fitted;
-  });
-  for (const [x,z,n] of [[38,22,3],[70,4,2],[44,28,2],[74,18,3],[36,0,2]]) for(let k=0;k<n;k++){
-    const px=x+(k%2)*1.5,pz=z+(k>1?1.5:0),model=crateTemplates[k%2].clone(true);
-    model.position.set(px,YC-.1,pz);model.updateMatrixWorld(true);
-    model.traverse(m=>{if(m.isMesh)parts.push(m);});
-    colliders.push({x:px,z:pz,hx:1.05,hz:1.05,ry:0,top:YC+1});
+  // The original footprints and cover geometry remain authoritative.
+  const freight=attachM07CourtFreight(T,scene,terrainHeight,{low:quality==='low'});
+  for(const [x,z,n] of FREIGHT_GROUPS)for(let k=0;k<n;k++){
+    colliders.push({x:x+(k%2)*1.5,z:z+(k>1?1.5:0),hx:1.05,hz:1.05,ry:0,top:YC+1});
   }
   // A VEILLE ambulance, burnt out, nose against the wall.
   const wreck=createRescueVehicle(T,{kind:'vsav',length:5,width:2.4,low:true,burnt:true});
@@ -878,14 +923,14 @@ function medicalCentre(scene, colliders, quality='balanced',terrainMesh) {
   const anchors=m07ModelAnchors(MILL,CENTRE,COURT,terrainHeight);
   const tank=replaceM07Model(T,scene,oldTanks,M07_MODELS.tank,anchors.tank);
   const floodlight=replaceM07Model(T,scene,oldFloodlights,M07_MODELS.floodlight,anchors.floodlight);
-  for (const m of mergeStatic(parts)) scene.add(m);
+  for (const m of mergeIndexedM07(T,parts)) scene.add(m);
   const lights = glows.map(([x, y, z, c]) => { const m = new T.Mesh(new T.SphereGeometry(.12, 6, 4), new T.MeshBasicMaterial({ color: c, fog: false })); m.position.set(x, y, z); scene.add(m); return m; });
-  return { lights, pink, cyan, clinicDoor, dossierReader, landing, exitConnection, serverRoom, centreLink, parvis, serviceAnnex, westGate, evac, southGate, blenderReady:Promise.all([tank.ready,floodlight.ready,landing.ready,courtReady,exitConnection.ready,serverRoom.ready,serviceAnnex.ready,evac.ready]) };
+  return { freight, lights, pink, cyan, clinicDoor, dossierReader, landing, exitConnection, rustMap:rust.map, serverRoom, centreLink, parvis, serviceAnnex, westGate, evac, southGate, blenderReady:Promise.all([tank.ready,floodlight.ready,landing.ready,courtReady,exitConnection.ready,serverRoom.ready,serviceAnnex.ready,evac.ready,freight.ready]) };
 }
 function cave(scene,quality='balanced',geology) {
   const low=quality==='low',stats={profile:0,grains:0,cableSupports:0,loaded:0,failed:0};
   const source='./assets/cc0-m13/rocky_terrain_', loader=new T.TextureLoader(), seepageNormal=rippleNormalMap(T,64);
-  let rockwork,mouth;
+  let rockwork,mouth,lateral;const room=m07CavePerimeter(CHAMBER);
   const rock=new T.MeshStandardMaterial({name:'roche stratifiée du relais',vertexColors:true,side:T.BackSide,roughness:.88});gradeExteriorRock(T,7,rock);geology?.bind(rock,{wet:true});
   function scan(channel,assign,srgb=false){
     loader.load(source+channel+'_512.jpg',tex=>{
@@ -893,13 +938,14 @@ function cave(scene,quality='balanced',geology) {
       assign(tex);stats.loaded++;rock.needsUpdate=true;
     },undefined,()=>stats.failed++);
   }
-  scan('diff',tex=>{rock.map=tex;if(rockwork){rockwork.mesh.material.map=tex;rockwork.mesh.material.needsUpdate=true;}if(mouth){mouth.threshold.material.map=tex;mouth.threshold.material.needsUpdate=true;}},true);
-  if(!low)scan('nor',tex=>{rock.normalMap=tex;rock.normalScale.set(.56,.56);if(mouth){mouth.threshold.material.normalMap=tex;mouth.threshold.material.normalScale.set(.38,.38);mouth.threshold.material.needsUpdate=true;}});
-  const mapRock=(g,scaleU,scaleV,relative)=>{
+  scan('diff',tex=>{rock.map=tex;if(lateral){lateral.rock.material.map=tex;lateral.rock.material.needsUpdate=true;}if(rockwork){rockwork.mesh.material.map=tex;rockwork.mesh.material.needsUpdate=true;}if(mouth){mouth.threshold.material.map=tex;mouth.threshold.material.needsUpdate=true;}},true);
+  if(!low)scan('nor',tex=>{rock.normalMap=tex;rock.normalScale.set(.56,.56);if(lateral){lateral.rock.material.normalMap=tex;lateral.rock.material.normalScale.set(.45,.45);lateral.rock.material.needsUpdate=true;}if(mouth){mouth.threshold.material.normalMap=tex;mouth.threshold.material.normalScale.set(.38,.38);mouth.threshold.material.needsUpdate=true;}});
+  const mapRock=(g,scaleU,scaleV,relative,trait)=>{
     const p=g.attributes.position,uv=g.attributes.uv,c=new Float32Array(p.count*3);
     for(let i=0;i<p.count;i++){
       const [x,y,z]=relative(p.getX(i),p.getY(i),p.getZ(i)),f=fbm(x*.66,z*.54+y*.44);
-      const {r,g,b}=caveRockBand(x,y,z,f);
+      const band=caveRockBand(x,y,z,f);
+      const {r,g,b}=trait?trait(band,x,y,z,f):band;
       c[3*i]=r;c[3*i+1]=g;c[3*i+2]=b;uv.setXY(i,uv.getX(i)*scaleU,uv.getY(i)*scaleV);
     }
     g.setAttribute('color',new T.BufferAttribute(c,3));g.computeVertexNormals();stats.grains+=p.count;
@@ -940,12 +986,23 @@ function cave(scene,quality='balanced',geology) {
       const upper=clamp((y+1.2-2.30)*.76,0,1);
       const rib=Math.pow(.5+.5*Math.sin(w.x*.94+w.z*.69+y*.74+1.42*n),2.8);
       const shape=1+(n-.5)*.23-upper*(.033+.103*rib);
-      q.setXYZ(i,w.x*shape,y+relief-upper*(.16+.69*rib),w.z*shape);
+      const profile=vaultRockProfile(w.x,y+1.2,w.z,n);
+      const radial=Math.hypot(w.x,w.z);
+      const stretch=shape-(radial>0?profile.wall/radial:0);
+      q.setXYZ(i,w.x*stretch,y+relief-upper*(.16+.69*rib)-profile.down,w.z*stretch);
     }
-    mapRock(g,13,6,(x,y,z)=>[x+CHAMBER.x,y+1.2,z+CHAMBER.z]);
+    mapRock(g,13,6,(x,y,z)=>[x+CHAMBER.x,y+1.2,z+CHAMBER.z],
+      (base,x,y,z,grain)=>vaultTint(base,vaultRockProfile(x-CHAMBER.x,y,z-CHAMBER.z,grain)));
+    const opening=[];
+    for(let i=0;i<g.index.count;i+=3){
+      const ids=[g.index.getX(i),g.index.getX(i+1),g.index.getX(i+2)];
+      const mean=(get)=>ids.reduce((sum,id)=>sum+get.call(q,id),0)/3;
+      if(!m07GalleryVaultCut(CHAMBER,CHAMBER.x+mean(q.getX),1.2+mean(q.getY),CHAMBER.z+mean(q.getZ)))opening.push(...ids);
+    }
+    g.setIndex(opening);g.computeVertexNormals();
     const vault=new T.Mesh(g,rock);vault.name='grotte · voûte humide';vault.position.set(CHAMBER.x,CAVE_FLOOR+1.2,CHAMBER.z);scene.add(vault);
-    rockwork=buildM07CaveRockwork(T,scene,tube,curve,vault,CHAMBER,CAVE_FLOOR,{low,geology});
-    stats.rockwork=rockwork.stats;
+    rockwork=buildM07CaveRockwork(T,scene,tube,curve,CAVE_FLOOR,{low,geology});
+    stats.rockwork={...rockwork.stats,vaultProfile:true};
     const poolEdge=new T.Shape();
     for(let i=0;i<18;i++){
       const a=i*TAU/18,r=1.44+.21*Math.sin(3*a+.6)+.13*Math.cos(5*a-.37);
@@ -953,11 +1010,15 @@ function cave(scene,quality='balanced',geology) {
     }
     poolEdge.closePath();
     const pool=new T.Mesh(new T.ShapeGeometry(poolEdge).rotateX(-Math.PI/2),new T.MeshStandardMaterial({
-      name:'eau de suintement, éclairée par le relais',color:0x1d3439,emissive:0x10333b,emissiveIntensity:.08,roughness:.19,metalness:.12,normalMap:seepageNormal,normalScale:new T.Vector2(.21,.21)
+      name:'eau de suintement',color:0x1d3439,roughness:.19,metalness:.12,normalMap:seepageNormal,normalScale:new T.Vector2(.21,.21)
     }));
     pool.position.set(CHAMBER.x-2.2,CAVE_FLOOR+.028,CHAMBER.z+2);scene.add(pool);
-    const rack=createFunctionalProp(T,'servers',{w:1.8,d:.8,h:2.4,low:true,M:{steel:new T.MeshStandardMaterial({color:0x69787f,metalness:.7,roughness:.6}),paintedMetal:new T.MeshStandardMaterial({color:0x283238,metalness:.45,roughness:.75}),dark:new T.MeshStandardMaterial({color:0x11191d}),cyan:new T.MeshBasicMaterial({color:0x3fd0ff})}});rack.position.set(CHAMBER.x+2.4,CAVE_FLOOR,CHAMBER.z-2.6);scene.add(rack);
-    relayRun=buildM07RelayRun(T,scene,vault,CHAMBER,CAVE_FLOOR,{low});
+    const rack=buildM07CaveRack(T,scene,CHAMBER,CAVE_FLOOR);rack.position.set(room.rack.x,CAVE_FLOOR,room.rack.z);rack.rotation.y=room.rack.yaw;makeM07CavePropsPassive(T,rack);
+    lateral=buildM07LateralGallery(T,scene,CHAMBER,CAVE_FLOOR,rock,rack,{low,
+      survey:{height:terrainHeight,riverDistance:(x,z)=>riverInfo(x,z).d,river:RIVER.map(v=>[v.x,v.z]),
+        route:[...PATH,...PATH_EAST],cave:CAVE,landmarks:[[MILL.x,MILL.z],[POOL.x,POOL.z],[CHAMBER.x,CHAMBER.z],[-14,9],[50,-18.5],[58,30.15]]}});
+    stats.lateralGallery={racks:lateral.racks.length,batches:lateral.root.children.length,controlTriangles:lateral.control.triangles,mapTriangles:lateral.control.map.meshTriangles,mapSamples:lateral.control.map.samples};
+    relayRun=buildM07RelayRun(T,scene,vault,CHAMBER,CAVE_FLOOR,{low,rack:room.rack});
     stats.cableSupports=3;stats.relayRun={triangles:relayRun.triangles,mounted:relayRun.mounted};
     // Hide the old shell lip, which otherwise clips through the new portal.
     // Keep the remaining tunnel and the service mounts in their original positions.
@@ -966,12 +1027,16 @@ function cave(scene,quality='balanced',geology) {
 
   }
   const relay=new T.Group(),relayModel=createFunctionalProp(T,'terminal',{w:.9,d:.5,h:1.6,low:true,M:{steel:new T.MeshStandardMaterial({color:0x75828b,roughness:.55,metalness:.65}),dark:new T.MeshStandardMaterial({color:0x223038}),cyan:new T.MeshBasicMaterial({color:0x3fd0ff})}});relayModel.position.y=-.8;const fallback=new T.Group();fallback.add(relayModel);
-  const end = { x: CHAMBER.x + 2.4, z: CHAMBER.z - 1.9 }; relay.position.set(end.x, CAVE_FLOOR + .8, end.z); scene.add(relay);
+  const end=room.turbine;relay.position.set(end.x,CAVE_FLOOR+.8,end.z);relay.rotation.y=end.yaw;scene.add(relay);
   const relayBlender=replaceM07Model(T,relay,fallback,M07_MODELS.relay,[[0,-.8,0,0]]);
- createTechnicalFloorKit(T,scene,{low:true}).add('relay',{x1:CHAMBER.x+.2,x2:CHAMBER.x+4.0,z1:CHAMBER.z-3.1,z2:CHAMBER.z+.72},{y:CAVE_FLOOR+.014,details:false});
-  const glow = new T.PointLight(0x9ccfce,22,9.5,1.58);glow.position.copy(relayRun.glowAt);scene.add(glow);
-  const fill = new T.PointLight(0xffcf9a,11,7.5,1.8);fill.position.copy(relayRun.fillAt);scene.add(fill);
-  return { relay,glow,service,stats,blenderReady:relayBlender.ready,updateWater(t){seepageNormal.offset.set((t*.014)%1,(t*.009)%1);} };
+  makeM07CavePropsPassive(T,relay);
+  const passiveReady=relayBlender.ready.then(loaded=>{if(loaded)makeM07CavePropsPassive(T,relayBlender.root.getObjectByName('Blender'));return loaded;});
+  const kit=createTechnicalFloorKit(T,scene,{low:true});
+  for(const [id,p] of Object.entries(room)){
+    const hx=(id==='turbine'?p.hz:p.hx)+.18,hz=(id==='turbine'?p.hx:p.hz)+.18;
+    kit.add('relay',{x1:p.x-hx,x2:p.x+hx,z1:p.z-hz,z2:p.z+hz},{y:CAVE_FLOOR+.012,details:false});
+  }
+  return {relay,service,stats,controlDock:lateral?.control.dock,controlBarrier:lateral?.barrier,blenderReady:passiveReady,room,updateWater(t){seepageNormal.offset.set((t*.014)%1,(t*.009)%1);} };
 }
 // Sunset: the sun sits low in the west-north-west, behind the cliff; the light is long, orange and warm.
 export const SUN_DIR = new T.Vector3(-.78, .16, -.6).normalize();
@@ -985,13 +1050,15 @@ function sky(scene) {
 }
 function sunbeams(scene) {
   // Low, slanted light shafts through the canopy: additive tapered quads, very cheap.
+  const beams=new T.Group();scene.add(beams);
   const tex = canvasTexture(32, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,170,90,0)'); gr.addColorStop(.3, 'rgba(255,170,90,.3)'); gr.addColorStop(.7, 'rgba(255,170,90,.12)'); gr.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { alpha: true });
   const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false, opacity: .38 });
   const tilt = Math.atan2(Math.hypot(SUN_DIR.x, SUN_DIR.z), SUN_DIR.y), heading = Math.atan2(SUN_DIR.x, SUN_DIR.z);
   for (const [x, z] of [[-70, 60], [-60, 20], [-30, 0], [8, -20], [20, -48], [40, -24], [-40, 40]]) {
     const geo = new T.PlaneGeometry(3, 34).translate(0, 17, 0).rotateX(tilt * .8);
-    const m = new T.Mesh(geo, mat); m.position.set(x, terrainHeight(x, z) + 3.5, z); m.rotation.y = heading; scene.add(m);
+    const m = new T.Mesh(geo, mat); m.position.set(x, terrainHeight(x, z) + 3.5, z); m.rotation.y = heading; beams.add(m);
   }
+  return beams;
 }
 // Merge static meshes that share a material into one draw call each.
 function mergeStatic(meshes) {
@@ -1011,7 +1078,7 @@ function mergeStatic(meshes) {
 // The world of 2189, abandoned for seven years: the old forest road, a rusted car, the AEGIS truck back from the
 // foundry (chapter 06), a fallen power pylon, the sign of the Tilleuls research antenna, ORDRE's dead surveillance
 // mast, and an ORDRE machine shot down in the ruins. Everything is merged into a handful of draw calls.
-function remnants(scene, colliders) {
+function remnants(scene, colliders, surface) {
   const parts = [], glow = [];
   const rust = new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: .35 });
   const add = (geo, color, x, y, z, ry = 0, rz = 0, rx = 0, jitter = .25, seed = 1) => { const m = new T.Mesh(paint(geo, color, jitter, seed), rust); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parts.push(m); return m; };
@@ -1019,52 +1086,35 @@ function remnants(scene, colliders) {
   const shape = (w, h, d) => softEnough(w, h, d) ? softCube(T).clone().scale(w, h, d) : new T.BoxGeometry(w, h, d);
   const box = (w, h, d, color, x, y, z, ry = 0, rz = 0, rx = 0) => add(shape(w, h, d), color, x, y, z, ry, rz, rx);
   const ground = (x, z) => terrainHeight(x, z);
-  // The AEGIS truck (back from the foundry): cab, box body, wheels, a pink and blue stripe faded by the sun.
-  { const x = -72, z = 90.5, y = ground(x, z), ry = Math.PI / 2 - .2;
-    const coat=new T.MeshStandardMaterial({color:0x68747b,roughness:.86,metalness:.25}),trim=new T.MeshStandardMaterial({color:0x8a3d6a,roughness:.8,metalness:.3});const truck=createFreightTruck(T,{length:7.6,width:2.6,low:true,M:{paint:coat,red:trim}});truck.position.set(x,y,z);truck.rotation.y=ry+Math.PI/2;scene.add(truck);
-    colliders.push({ x, z: z - .9, hx: 1.6, hz: 4.1, ry }); }
+  // Keep the original collision volume; only the roadside display truck changes.
+  { const {x,z}=lisiereTruckPose,ry=Math.PI/2-.2;colliders.push({ x, z: z-.9, hx:1.6, hz:4.1, ry }); }
   // A rusted car swallowed by ferns, doors missing.
   { const x = -24, z = 56, y = ground(x, z); const material=(color,roughness=.85,metalness=.3)=>new T.MeshStandardMaterial({color,roughness,metalness});const car=createCivilCar(T,{length:4.2,width:1.9,low:true,M:{red:material(0x7a4a2e),glass:material(0x303b39,.35,.15),dark:material(0x292927),steel:material(0x6c655b),black:material(0x181817),white:material(0x8b8b74),redGlow:material(0x60362e),yellow:material(0x806635)}});car.position.set(x,y,z);car.rotation.set(0,Math.PI/2-.5,.06);scene.add(car); colliders.push({ x, z, hx: 1.2, hz: 2.3, ry: -.5 }); }
-  // The board and its two posts share the same rotated support plane.
+  // The salvaged sign keeps its original face beside the unchanged terminal.
   {
-    const p=M07_LISIERE,rx=Math.cos(p.yaw),rz=-Math.sin(p.yaw),nx=Math.sin(p.yaw),nz=Math.cos(p.yaw);
-    const y=ground(p.x,p.z)+p.panelY;
-    for(const t of [-p.postHalf,p.postHalf]){
-      const x=p.x+rx*t,z=p.z+rz*t,bottom=ground(x,z)-.06,top=y+p.height*.48;
-      box(.125,top-bottom,.135,0x53544a,x,(top+bottom)/2,z,p.yaw);
-    }
-    for(const dy of [-.22,.22])box(1.40,.065,.09,0x656960,p.x+nx*.036,y+dy,p.z+nz*.036,p.yaw);
-    const plate=createMapInfoPanel(T,{title:'ANTENNE DES TILLEULS',subtitle:'ÉQUIPE VEILLE · 2,4 KM',
-      arrow:'↑',sector:'FORÊT DES SOURCES',width:p.width,height:p.height,accent:'#72babb',style:'physical',wear:.74,low:params.get('quality')==='low'});
+    const p=offsetEntrySign(M07_LISIERE),nx=Math.sin(p.yaw),nz=Math.cos(p.yaw);
+    const y=surface(p.x,p.z)+p.panelY;
+    parts.push(entrySignFrame(T,p,surface,rust));
+    const plate=keepEntrySignFace(createMapInfoPanel(T,{title:'ANTENNE DES TILLEULS',subtitle:'ÉQUIPE VEILLE · 2,4 KM',
+      arrow:'↑',sector:'FORÊT DES SOURCES',width:p.width,height:p.height,accent:'#72babb',style:'physical',wear:.74,low:params.get('quality')==='low'}));
     plate.position.set(p.x+nx*p.front,y,p.z+nz*p.front);plate.rotation.y=p.yaw;scene.add(plate);
   }
-  // ORDRE's surveillance mast, dead, leaning over the river; its red eye still blinks.
-  { const x = -34, z = -14, y = ground(x, z); box(.5, 14, .5, 0x3a3d42, x, y + 7, z, 0, -.18); box(1.6, .9, 1.6, 0x24272c, x + 1.3, y + 13.6, z, 0, -.18);
-    glow.push([x + 1.3 + .9, y + 13.6, z, 0xff2a2a]); }
-  // The ORDRE machine shot down in the mill court: legs folded, chassis cracked, sensor still red.
-  { const x=40,z=24,y=ground(x,z);
-    const shell= new T.SphereGeometry(1,14,9);shell.scale(1.30,.53,.88);add(shell,0x2c2f35,x,y+.67,z,.7,.3,0,.12,37);
-    const head=new T.SphereGeometry(.5,12,8);head.scale(1,.72,.95);add(head,0x1f2227,x+1.25,y+.93,z+.9,.7,.5,0,.09,38);
-    for(const [a,l] of [[.2,2.2],[1.4,2],[2.6,2.3],[4,1.9]]){
-      const px=x+Math.cos(a)*.8,pz=z+Math.sin(a)*.8;
-      add(new T.SphereGeometry(.21,9,7),0x68676a,px,y+.48,pz,0,0,0,.08,39);
-      add(new T.CylinderGeometry(.11,.17,l*.55,8).rotateX(Math.PI/2),0x3a3d43,x+Math.cos(a)*1.1,y+.35,z+Math.sin(a)*1.1,Math.PI/2-a,0,.26,.09,40);
-      add(new T.CylinderGeometry(.07,.12,l*.38,8).rotateX(Math.PI/2),0x77726a,x+Math.cos(a)*1.55,y+.20,z+Math.sin(a)*1.55,Math.PI/2-a,0,-.22,.09,41);
-    }
-    glow.push([x+1.9,y+1.1,z+1.3,0xff3b4e]);colliders.push({x,z,hx:1.6,hz:1.3,ry:.7}); }
-  // Rusted barrels by the old river trail.
-  for (let k = 0; k < 6; k++) { const x = -38 - (k % 3) * 1.1, z = 12 + Math.floor(k / 3) * 1.2; add(new T.CylinderGeometry(.35, .35, .9, 10), k % 2 ? 0x6e4a2c : 0x4b5a3a, x, ground(x, z) + .3, z, k, k % 3 ? 1.4 : 0, 0, .3, 9 + k); }
+  // Static worn signal marker; the locator light and gameplay stay unchanged.
+  { const mast=buildM07BankMast(T,ground,rust);parts.push(mast.mesh);glow.push(mast.signal); }
+  // Static wreck, inside the original recovery-court collider.
+  { const wreck=buildM07CourtWreck(T,ground,rust);parts.push(wreck.mesh);glow.push(wreck.signal);colliders.push({...M07_WRECK_POSE}); }
   // The AEGIS perimeter at the edge of the forest: posts, mesh panels, the gate left open, painted AEGIS panels.
   for(const p of m07PerimeterParts(ground))box(p.w,p.h,p.d,p.role,p.x,p.y+p.h/2,p.z);
   for(const x of [-88,-80.5])glow.push([x,ground(x,82)+3.5,82.2,0xff4fa3]);
-  for (const m of mergeStatic(parts)) { m.castShadow = true; scene.add(m); }
+  // The rust material uses only vertex colours; there is no UV consumer in this batch.
+  for (const m of mergeIndexedM07(T,parts)) { m.name='Forêt · vestiges statiques'; compactM07Vestiges(T,m.geometry); m.castShadow=true;m.receiveShadow=true;scene.add(m); }
   for(const p of M07_AEGIS_PLATES){
     const plate=createMapInfoPanel(T,{title:'AEGIS',subtitle:p.id==='ouest'?'ZONE DE TRANSIT':'ACCÈS RÉSERVÉ',
       sector:'FORÊT DES SOURCES',width:p.w,height:p.h,accent:'#ff83b7',style:'physical',wear:.62,low:params.get('quality')==='low'});
     plate.position.set(p.x,ground(p.yX,p.yZ)+p.offsetY,p.z);scene.add(plate);
   }
   // Emissive dots (one small mesh each) and a blink driven from the frame loop.
-  const lights = glow.map(([x, y, z, c]) => { const m = new T.Mesh(new T.SphereGeometry(.16, 8, 6), new T.MeshBasicMaterial({ color: c, fog: false })); m.position.set(x, y, z); scene.add(m); return m; });
+  const lights = glow.map(([x, y, z, c, r=.16]) => { const m = new T.Mesh(new T.SphereGeometry(r, 8, 6), new T.MeshBasicMaterial({ color: c, fog: false })); m.position.set(x, y, z); scene.add(m); return m; });
   return { lights };
 }
 // ORDRE's probes patrolling above the canopy: a body, a red eye, slow loops. They cannot see under the trees.
@@ -1262,7 +1312,7 @@ function createStory(characterId, relay, n08 = { land: () => true, down: true })
   ];
   const DOCS = [
     { id: 'sentier', x: -80, z: 70 }, { id: 'epars', x: -62, z: 16 }, { id: 'moulin', x: MILL.x - 3, z: MILL.z + 4.6 },
-    { id: 'toise', x: M07_MOUTH.docX, z: M07_MOUTH.docZ }, { id: 'relais-grotte', x: relay.position.x, z: relay.position.z + 1.2 },
+    { id: 'toise', x: M07_MOUTH.docX, z: M07_MOUTH.docZ }, { id: 'relais-grotte', x: m07CavePerimeter(CHAMBER).journal.x, z: m07CavePerimeter(CHAMBER).journal.z },
     { id: 'journal', x: 50, z: -18.5 }, { id: 'dossier', x: M07_DOSSIER_READER.approachX, z: M07_DOSSIER_READER.z }
   ];
   const open = id => {
@@ -1294,6 +1344,7 @@ function createStory(characterId, relay, n08 = { land: () => true, down: true })
 export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, shadows = false, fog = null, iphone = false } = {}) {
   const FOG = fog ?? (quality === 'low' ? .016 : .012);
   if (!scene.fog) scene.fog = new T.FogExp2(0x8caaa4, FOG);
+  const exteriorFog=scene.fog.color.clone();
   const horizon = createChapterHorizon(T,scene,{chapter:7,low:quality==='low',webgpu});
   const skyDome = sky(scene);
   const hemi = new T.HemisphereLight(0xc3e0de, 0x525949, 2.0); scene.add(hemi);
@@ -1302,14 +1353,20 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const geology=createGeologicalSurface(T,7,{compact:quality==='low'});
   const micro=microSurfaceMaps(T),terrain=terrainMesh(quality,micro.normal,geology);scene.add(terrain);
   const radiance=new Uint8Array(64*32*4);for(let y=0;y<32;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,k=y/31;radiance.set([Math.round(70+60*k),Math.round(91+9*k),Math.round(113-37*k),255],i);}const env=new T.DataTexture(radiance,64,32);env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;scene.environment=env;scene.environmentIntensity=.4;
-  const river = riverMesh({webgpu,low:quality==='low'}); scene.add(river.group);
+  const river = riverMesh({webgpu,low:quality==='low',terrain}); scene.add(river.group);
   const fall = waterfall(scene, quality, webgpu), colliders = [];
   const cascadeBank=buildCascadeBank(T,scene,terrain,{water:waterAt,low:quality==='low',geology});
-  const oldMill=ruins(scene, colliders,quality); const centre = medicalCentre(scene, colliders,quality,terrain); const grotte = cave(scene,quality,geology);grotte.stats.cascadeBank=cascadeBank.stats; sunbeams(scene);
-  const relics = remnants(scene, colliders);
+  const oldMill=ruins(scene, colliders,quality); const centre = medicalCentre(scene, colliders,quality,terrain); const grotte = cave(scene,quality,geology);grotte.stats.cascadeBank=cascadeBank.stats; const beams=sunbeams(scene);
+  const relics = remnants(scene, colliders,bankSurfaceSampler(terrain));
+  const aegisTruck=createLisiereTruck(T,{ground:terrainHeight,mapReady:centre.exitConnection.gravelMap});
+  scene.add(aegisTruck.root);grotte.stats.aegisTruck=aegisTruck.stats;
+  const barrelDepot=attachM07BarrelDepot(T,scene,bankSurfaceSampler(terrain),{map:centre.rustMap,footingMap:centre.exitConnection.gravelMap});
+  grotte.stats.barrelDepot=barrelDepot.stats;
+  const westApproach=attachWestBankSente(T,scene,bankSurfaceSampler(terrain),waterAt,terrain.material[1],{low:quality==='low'});
+  grotte.stats.westBankSente=westApproach.stats;
   const fallenPylon=buildM07FallenPylon(T,scene,terrainHeight);
   colliders.push(...m07PylonCollision(terrainHeight).bodies.map(o=>({...o,ry:-o.yaw})));
-  const entry=buildM07AegisEntry(T,scene,ROAD.map(([x,z],i)=>i===0?[-100,z+.7]:[x,z]),terrain,{low:quality==='low'});
+  const entry=buildM07AegisEntry(T,scene,ROAD.map(([x,z],i)=>i===0?[-100,z+.7]:[x,z]),terrain,{low:quality==='low',micro:micro.normal});
   grotte.stats.entry=entry.stats;
   const millLink=buildMillAqueductLink(T,scene,terrain,{water:waterAt,low:quality==='low'});
   grotte.stats.millLink=millLink.stats;
@@ -1323,13 +1380,15 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   // Vegetation.
   const world = scatter(42), millRubble=oldMill.userData.millRubble;
   const outcrops=world.woodlandStones;
-  const remainsClear=({x,z})=>!m07MillDriveApron(x,z)&&!millValveApronClear(x,z)&&millApproachDistance(x,z)>1.05&&m07PylonClearance(x,z,-.20)&&!m07WoodlandLaneCore(x,z)&&!m07GateLaneClear(x,z)&&!fordShorePath(x,z)&&!isCaveMouthPlant(x,z)&&!bankLaneContains(x,z,-.20)&&(Math.abs(x-MILL.x)>9||Math.abs(z-MILL.z)>8||!m07MillRubbleOccupies(millRubble,x,z))
+  const remainsClear=({x,z})=>!m07MillDriveApron(x,z)&&!millValveApronClear(x,z)&&millApproachDistance(x,z)>1.05&&m07PylonClearance(x,z,-.20)&&!m07WoodlandLaneCore(x,z)&&!m07GateLaneClear(x,z)&&!fordShorePath(x,z)&&!m07WinchApronClear(x,z)&&!millBankTrailClear(x,z)&&!isCaveMouthPlant(x,z)&&!bankLaneContains(x,z,-.20)&&(Math.abs(x-MILL.x)>9||Math.abs(z-MILL.z)>8||!m07MillRubbleOccupies(millRubble,x,z))
      &&!outcrops.some(r=>woodlandRockFootprint(r,x,z));
   const Q = { low: .65, balanced: 1, high: 1.35 }[quality];
   // Same silhouette at all distances, simplified to cutout twig sprays on the outer slopes.
   const treeMaterials=[];
   const plant=kind=>new T.MeshStandardMaterial({map:plantTexture(kind),alphaTest:.45,roughness:1});
-  const living=world.trees.filter(t=>m07PylonClearance(t.x,t.z,1.52));
+  const livingTrunks=world.trees.filter(t=>m07PylonClearance(t.x,t.z,1.52));
+  const renderedGround=bankSurfaceSampler(terrain);
+  const living=tuneExitTrees(livingTrunks,renderedGround);
   const con=living.filter(t=>t.conifer),brd=living.filter(t=>!t.conifer);
   const treeReady=[];
   const treeArea=(species,points)=>{
@@ -1341,6 +1400,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
     });
   };
   const sapins=treeArea('sapin',con),hetres=treeArea('hetre',brd);
+  const roots=buildExitRootFlare(T,living,renderedGround,treeMaterials[1][0]);if(roots)scene.add(roots);
   const treeNear=quality==='low'?0:21,treeMid=quality==='low'?36:49;
   const forestRockSurface=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,normalMap:micro.normal,normalScale:new T.Vector2(.2,.2)});gradeExteriorRock(T,7,forestRockSurface);geology.bind(forestRockSurface);
   const bed=planForestRiverbed(world,colliders,{low:quality==='low'});
@@ -1348,6 +1408,13 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const fordFinish=createM07FordFinish(T,{low:quality==='low'});treeReady.push(fordFinish.ready);
   const ford=buildM07Ford(T,scene,{terrain:terrainHeight,water:waterAt,material:fordFinish.material,low:quality==='low'});
   grotte.stats.ford=ford.stats;
+  const sharedGravel=centre.exitConnection.gravelMap;
+  const winchApron=attachM07WinchApron(T,scene,terrainHeight,{low:quality==='low',mapReady:sharedGravel});
+  const millBankTrail=buildMillBankTrail(T,scene,bankSurfaceSampler(terrain),{low:quality==='low',mapReady:sharedGravel});
+  treeReady.push(winchApron.ready,millBankTrail.ready);
+  grotte.stats.millBankTrail=millBankTrail.stats;
+  grotte.stats.millSeuil=buildM07MillSeuil(T,scene,bankSurfaceSampler(terrain),sharedGravel,{low:quality==='low'}).stats;
+  grotte.stats.winchApron=winchApron.stats;
   treeReady.push(outcropSurface.ready);
   if(bed.stones.length){
     const material=new T.MeshStandardMaterial({name:'Pierre roulée humide',vertexColors:true,roughness:.78,envMapIntensity:.35,normalMap:micro.normal,normalScale:new T.Vector2(.35,.35)});
@@ -1368,27 +1435,28 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
 
   const disallowBase=(x,z)=>m07PlantOnHardscape(x,z)||isServerApron(x,z)||isCentreLinkPaving(x,z)||isServiceApron(x,z)||westCourtPaved(x,z)||
     (x>MEDICAL_BAY.x1-.27&&x<MEDICAL_BAY.x2+.27&&z>MEDICAL_BAY.z1-.32&&z<MEDICAL_BAY.z2+.48)||!remainsClear({x,z});
-  const safePlants=(x,z,r)=>!disallowBase(x,z)&&colliders.every(o=>{
+  const safePlants=(x,z,r)=>!m07LisiereRoadClear(x,z,ROAD,r)&&!disallowBase(x,z)&&colliders.every(o=>{
     if(!Number.isFinite(o.hx)||!Number.isFinite(o.hz))return true;
     const dx=x-o.x,dz=z-o.z,co=Math.cos(o.ry||0),si=Math.sin(o.ry||0),m=r*.55+.08;
     return Math.abs(dx*co-dz*si)>o.hx+m||Math.abs(dx*si+dz*co)>o.hz+m;
   });
-  const plantsContext={terrain:terrainHeight,path:pathDistance,river:riverInfo,water:waterAt,low:quality==='low',trees:living,allowed:safePlants};
+  const plantsContext={terrain:terrainHeight,path:pathDistance,river:riverInfo,water:waterAt,low:quality==='low',trees:livingTrunks,allowed:safePlants};
   const weedsPlan=planM07Weeds(plantsContext);
   const weeds=attachM07Weeds(T,scene,weedsPlan,{low:quality==='low'});
   const weedsCrowns=weedsPlan.flatMap(g=>g.plants);
   const floor=attachM07ForestFloor(T,scene,planM07ForestFloor({...plantsContext,cover:woodlandCover,crowns:weedsCrowns}),{low:quality==='low'});
+  const shoreFerns=exitUnderwood(renderedGround,(x,z,r)=>safePlants(x,z,r)&&riverInfo(x,z).d>7.23&&!livingTrunks.some(t=>Math.hypot(t.x-x,t.z-z)<.44),quality==='low');
   const oldFernClear=p=>woodlandCover(p.x,p.z)>.51&&hash(p.x*3,p.z*3)<.38&&!weedsCrowns.some(v=>Math.hypot(p.x-v.x,p.z-v.z)<.55+v.footprint);
   const kinds = [
     vegetation(scene, 'conifères', con, sapins, { near: treeNear, mid: treeMid, far: 260, radius: 5.2, fade:true, stableTrees:true }),
     vegetation(scene, 'feuillus', brd, hetres, { near: treeNear, mid: treeMid, far: 260, radius: 5.0, fade:true, stableTrees:true }),
-    vegetation(scene, 'fougères', world.ferns.filter(p=>oldFernClear(p)&&!m07PlantOnHardscape(p.x,p.z)&&!isServerApron(p.x,p.z)&&!isCentreLinkPaving(p.x,p.z)&&!isServiceApron(p.x,p.z)&&!westCourtPaved(p.x,p.z)&&remainsClear(p)), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
+    vegetation(scene, 'fougères', shoreFerns.concat(world.ferns.filter(p=>oldFernClear(p)&&!m07PlantOnHardscape(p.x,p.z)&&!isServerApron(p.x,p.z)&&!isCentreLinkPaving(p.x,p.z)&&!isServiceApron(p.x,p.z)&&!westCourtPaved(p.x,p.z)&&remainsClear(p))), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
     vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?1:2), forestRockSurface, world.rocks.length), instanced(rock(3, 1), forestRockSurface, world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2 })
   ];
   const horizonTrees=skirt(scene,terrain,[sapins[2].geometry,hetres[2].geometry],treeMaterials,quality,iphone);
   // Trunks and rocks block the player (the stepping stones of the ford stay walkable).
   const trunks = new Map();
-  for (const t of [...living.map(t => ({ x: t.x, z: t.z, radius: TREE_FOOT_RADIUS * t.s + .15 })), ...world.rocks.filter(r => !r.step && r.s > .55).map(r => ({ x: r.x, z: r.z, radius: .82 * r.s * Math.max(r.sx, r.sz) }))]) { const k = `${Math.floor(t.x / 6)},${Math.floor(t.z / 6)}`; (trunks.get(k) || trunks.set(k, []).get(k)).push(t); }
+  for (const t of [...livingTrunks.map(t => ({ x: t.x, z: t.z, radius: TREE_FOOT_RADIUS * t.s + .15 })), ...world.rocks.filter(r => !r.step && r.s > .55).map(r => ({ x: r.x, z: r.z, radius: .82 * r.s * Math.max(r.sx, r.sz) }))]) { const k = `${Math.floor(t.x / 6)},${Math.floor(t.z / 6)}`; (trunks.get(k) || trunks.set(k, []).get(k)).push(t); }
 
   const cull=new T.PerspectiveCamera(100,1.6,.1,650),frustum=new T.Frustum(),pv=new T.Matrix4(),plantGate=makeM07PlantViewGate();
   function updateVegetation(camera,dt,aspect,force=false){
@@ -1401,19 +1469,20 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   }
 
   return {
-    blenderReady:Promise.all([weeds.ready,oldMill.userData.blenderReady,centre.blenderReady,grotte.blenderReady,entry.ready,millLink.ready,millDrive.ready.then(()=>{grotte.stats.millDrive=millDrive.stats();}),fallenPylon.ready.then(()=>{grotte.stats.fallenPylon=fallenPylon.stats();}),firstWoodland.ready.then(()=>{grotte.stats.firstWoodland=firstWoodland.stats();}),...treeReady]),updateVegetation,aqueductFinish:oldMill.userData.aqueductFinish,
-    skyDome, horizon, horizonTrees, hemi, sun, terrain, river, fall, colliders,disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(), centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,weeds,floor,
+    blenderReady:Promise.all([weeds.ready,oldMill.userData.blenderReady,centre.blenderReady,grotte.blenderReady,entry.ready,millLink.ready,aegisTruck.ready,barrelDepot.ready,millDrive.ready.then(()=>{grotte.stats.millDrive=millDrive.stats();}),fallenPylon.ready.then(()=>{grotte.stats.fallenPylon=fallenPylon.stats();}),firstWoodland.ready.then(()=>{grotte.stats.firstWoodland=firstWoodland.stats();}),...treeReady]),updateVegetation,aqueductFinish:oldMill.userData.aqueductFinish,
+    skyDome, horizon, horizonTrees, hemi, sun, terrain, river, fall, colliders,exitWoodland:{visual:living.filter(t=>t.tone),hidden:livingTrunks.length-living.length,ferns:shoreFerns.length,roots:roots?.geometry.attributes.position.count/3||0},disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(), centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,weeds,floor,
     // Per frame: water, waterfall, beacons, probes, dust, cave darkness, vegetation levels of detail.
     update({ time, dt, camera, player, aspect = 1.6 }) {
       river.fx.update(time, camera.position); skyDome.position.copy(camera.position);
       updateVegetation(camera,dt,aspect);weeds.update(time,camera);floor.update(camera);
       fall.update(time,camera.position);
-      grotte.glow.intensity = 22 + Math.sin(time * 3) * 3.5; drones.update(time); dust.update(time, camera.position);
+      drones.update(time); dust.update(time, camera.position);
       for (const [k, l] of [...relics.lights, ...centre.lights].entries()) l.visible = Math.sin(time * (2 + k) + k) > -.2;
-      const inCave = zoneAt(player.x, player.z) === 'La grotte'; if(inCave)grotte.updateWater(time); grotte.service.update(time,player,inCave); scene.fog.density = inCave ? .06 : FOG; horizon.setOutside(!inCave); skyDome.visible=!inCave;
-      const shade = inCave ? clamp((CAVE[0][1] - player.z) / 6, 0, 1) : 0; const indoors=serverRoomShade(camera.position.x,camera.position.z);
-      hemi.intensity=lerp(lerp(2.0,.1,shade),.95,indoors);
-      sun.intensity=lerp(lerp(2.85,0,shade),.12,indoors);
+      const inCave = zoneAt(player.x, player.z) === 'La grotte'; if(inCave)grotte.updateWater(time); grotte.service.update(time,player,inCave); scene.fog.density = inCave ? .06 : FOG; horizon.setOutside(!inCave); skyDome.visible=!inCave;beams.visible=!inCave;dust.visible=!inCave;
+      scene.environmentIntensity=inCave?0:.4;scene.fog.color.copy(exteriorFog);if(inCave)scene.fog.color.setHex(0x000000);
+      const indoors=serverRoomShade(camera.position.x,camera.position.z);
+      hemi.intensity=inCave?0:lerp(2.0,.95,indoors);
+      sun.intensity=inCave?0:lerp(2.85,.12,indoors);
       if (shadows) { sun.position.set(player.x + SUN_DIR.x * 120, SUN_DIR.y * 120, player.z + SUN_DIR.z * 120); sun.target.position.set(player.x, 0, player.z); }
       return inCave;
     }
@@ -1537,18 +1606,19 @@ export async function boot() {
     camera.updateMatrixWorld();
     const t0 = performance.now(); W.updateVegetation(camera,dt,camera.aspect,forceVegetation);forceVegetation=false;const t1=performance.now();
     fall.update(time,camera.position);
-    grotte.glow.intensity = 22 + Math.sin(time * 3) * 3.5; drones.update(time); dust.update(time, camera.position);
+    drones.update(time); dust.update(time, camera.position);
     for (const [k, l] of [...relics.lights, ...centre.lights].entries()) l.visible = Math.sin(time * (2 + k) + k) > -.2;
     n08.update(time, dt);
     story.update(player, dt);
     gameplayHud.update({zone:zoneAt(player.x,player.z),canInteract:!$('prompt').hidden&&!$('doc').hidden,finished:!$('fin').hidden});
     shadowGame.time=now*.001;Object.assign(shadowGame.player,{x:player.x,z:player.z,elevation:player.y});shadowCoverage.update(shadowGame);
     if (shadows) { sun.position.set(player.x + SUN_DIR.x * 120, SUN_DIR.y * 120, player.z + SUN_DIR.z * 120); sun.target.position.set(player.x, 0, player.z); }
-    const inCave = zoneAt(player.x, player.z) === 'La grotte'; if(inCave)grotte.updateWater(time); grotte.service.update(time,player,inCave); scene.fog.density = debugView ? .0025 : inCave ? .06 : FOG; horizon.setOutside(!inCave || debugView);
+    const inCave = zoneAt(player.x, player.z) === 'La grotte'; if(inCave)grotte.updateWater(time); grotte.service.update(time,player,inCave); scene.fog.density = debugView ? .0025 : inCave ? .06 : FOG; horizon.setOutside(!inCave || debugView);skyDome.visible=!inCave;dust.visible=!inCave;
+    scene.environmentIntensity=inCave?0:.4;scene.fog.color.setHex(inCave?0:0x8caaa4);
     // Inside the cave the sky no longer lights the rock: only the relay does.
-    const shade = inCave ? clamp((CAVE[0][1] - player.z) / 6, 0, 1) : 0; const indoors=serverRoomShade(camera.position.x,camera.position.z);
-    hemi.intensity=lerp(lerp(2.0,.1,shade),.95,indoors);
-    sun.intensity=lerp(lerp(2.85,0,shade),.12,indoors);
+    const indoors=serverRoomShade(camera.position.x,camera.position.z);
+    hemi.intensity=inCave?0:lerp(2.0,.95,indoors);
+    sun.intensity=inCave?0:lerp(2.85,.12,indoors);
     if(audio){
       const waterfall=clamp(1-Math.hypot(player.x-fall.x,player.z-fall.z)/70,0,1),cave=zoneAt(player.x,player.z)==='La grotte',t=audio.ctx.currentTime;
       const enabled=!document.hidden;audio.river.update(dt,player,ctl.look.yaw,{active:enabled,sheltered:cave});audio.gain.gain.setTargetAtTime(enabled?(.035+.17*waterfall)*(cave?.52:1):0,t,.28);

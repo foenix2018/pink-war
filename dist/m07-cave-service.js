@@ -54,7 +54,7 @@ export function buildM07CaveService(T,scene,tube,curve,floor,{low=false,geology}
  const steel=make('Inox patiné de galerie',0x667376,.63,.66),base=make('Ancrages galvanisés',0x3f4a48,.85,.58),
   rubber=make('Gaine étanche',0x263336,.85,.20),
   bed=new T.MeshStandardMaterial({name:'Lit rocheux de la galerie',side:T.DoubleSide,roughness:.89,vertexColors:true}),
-  lens=new T.MeshBasicMaterial({name:'Diffuseur ambré de galerie',color:0xcfa371});
+  lens=make('Diffuseur éteint de galerie',0x594a3e,.82,.08);
  geology?.bind(bed,{wet:true});
  const bins=new Map(),add=(m,g)=>{if(!bins.has(m))bins.set(m,[]);bins.get(m).push(g);};
  add(bed,caveWalkDeck(T,tube,curve,floor,{low}));
@@ -99,42 +99,25 @@ export function buildM07CaveService(T,scene,tube,curve,floor,{low=false,geology}
   const mesh=new T.Mesh(geometry,m);mesh.name='Service VEILLE / '+m.name;mesh.receiveShadow=true;group.add(mesh);
   triangles+=geometry.index.count/3;
  }
- // One short-range spotlight per scene follows a real nearby fixture. No extra shadow map.
- const wash=new T.SpotLight(0xffc28a,0,6.8,.72,.68,1.55);
- wash.name='Lueur ambrée des appliques';group.add(wash,wash.target);
- let hot=null;
- function update(t,player,inCave){
-  if(!inCave||!player){wash.intensity=0;hot=null;return;}
-  let best=null,dd=Infinity;
-  for(const a of plan.lamps){
-   const d=(player.x-a.contact.x)**2+(player.z-a.contact.z)**2;
-   if(d<dd){best=a;dd=d;}
-  }
-  if(hot&&best!==hot&&dd+1.05>(player.x-hot.contact.x)**2+(player.z-hot.contact.z)**2)best=hot;
-  if(!best||dd>31){wash.intensity=0;return;}
-  if(best!==hot){hot=best;wash.position.copy(best.lamp);wash.target.position.copy(best.center).addScaledVector(best.forward,.22);wash.target.position.y=floor+.17;}
-  wash.intensity=31*(1-.67*Math.min(1,dd/32))*(.986+.014*Math.sin(t*.83+best.t*17));
- }
- return {root:group,plan,update,spot:wash,stats:{fittings:plan.lamps.length,conduitSupports:plan.runners.length,gratings:plan.gratings.length,triangles,batches:group.children.filter(o=>o.isMesh).length}};
+ return {root:group,plan,update(){},stats:{fittings:plan.lamps.length,conduitSupports:plan.runners.length,gratings:plan.gratings.length,triangles,batches:group.children.filter(o=>o.isMesh).length}};
 }
 
 // Short armored run behind the relay. Sample the back of the real vault, so
 // the last gland penetrates rock and doesn't terminate in free air.
-export function buildM07RelayRun(T,scene,vault,chamber,floor,{low=false}={}){
- const group=new T.Group();group.name='Relais · desserte au sol et applique';scene.add(group);
+export function buildM07RelayRun(T,scene,vault,chamber,floor,{low=false,rack}={}){
+ const group=new T.Group();group.name='Relais · desserte en pied de paroi';scene.add(group);
  const make=(name,color,roughness,metalness)=>new T.MeshStandardMaterial({name,color,roughness,metalness});
- const metal=make('Conduit blindé',0x667779,.55,.69),dark=make('Joint de presse-étoupe',0x242e2d,.81,.12),
-  lens=new T.MeshBasicMaterial({name:'Diffuseur du relais',color:0xb3c6b8});
+ const metal=make('Conduit blindé',0x667779,.55,.69),dark=make('Joint de presse-étoupe',0x242e2d,.81,.12);
  const stack=new Map(),add=(m,g)=>{if(!stack.has(m))stack.set(m,[]);stack.get(m).push(g);};
  const V=(x,y,z)=>new T.Vector3(chamber.x+x,floor+y,chamber.z+z);
  const bar=(m,a,b,r)=>{const d=b.clone().sub(a);const g=new T.CylinderGeometry(r,r,d.length(),low?6:9);
   g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())).translate(...a.clone().add(b).multiplyScalar(.5).toArray());add(m,g);};
  const box=(m,p,w,h,d)=>add(m,new T.BoxGeometry(w,h,d).translate(p.x,p.y,p.z));
  vault.updateMatrixWorld(true);
- const outward=new T.Vector3(.655,0,-.755).normalize(),from=V(0,.27,0);
+ const outward=new T.Vector3(.115,0,-1).normalize(),from=V(0,.27,0);
  const hit=new T.Raycaster(from,outward,.8,8).intersectObject(vault,false)[0];
  const wall=hit?.point||V(4.0,.27,-4.55),gland=wall.clone().addScaledVector(outward,-.073),
-  a=V(2.42,.235,-2.962),b=V(2.68,.087,-3.35),d=gland.clone().addScaledVector(outward,-.40);
+  a=new T.Vector3(rack.x+.02,floor+.235,rack.z-.362),b=new T.Vector3(rack.x+.18,floor+.087,rack.z-.63),d=gland.clone().addScaledVector(outward,-.40);
  d.y=floor+.086;
  for(const x of [-.076,.076]){
   const pts=[a,b,d,gland].map(q=>q.clone().add(new T.Vector3(x,0,x*.78)));
@@ -147,15 +130,10 @@ export function buildM07RelayRun(T,scene,vault,chamber,floor,{low=false}={}){
  }
  bar(metal,gland.clone().addScaledVector(outward,-.16),gland.clone().addScaledVector(outward,.085),.132);
  bar(dark,gland.clone().addScaledVector(outward,-.197),gland.clone().addScaledVector(outward,-.133),.099);
- const lightA=V(2.41,2.38,-2.14),lightB=V(2.86,2.10,-2.13);
- box(metal,lightA,.39,.148,.144);box(dark,lightA.clone().add(new T.Vector3(0,0,.066)),.315,.096,.043);
- box(lens,lightA.clone().add(new T.Vector3(0,0,.091)),.278,.068,.015);
- box(metal,lightB,.169,.102,.136);box(lens,lightB.clone().add(new T.Vector3(0,0,.074)),.118,.062,.025);
  let n=0;
  for(const [m,g] of stack){
   const merged=mergeGeometries(g);for(const q of g)q.dispose();
   if(merged){const o=new T.Mesh(merged,m);o.receiveShadow=true;group.add(o);n+=merged.index.count/3;}
  }
- return {group,glowAt:lightA.clone().add(new T.Vector3(0,-.060,.147)),fillAt:lightB.clone().add(new T.Vector3(0,-.052,.103)),triangles:n,
-  mounted:!!hit};
+ return {group,triangles:n,mounted:!!hit};
 }

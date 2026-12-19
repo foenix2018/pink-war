@@ -1,0 +1,479 @@
+import * as T from './vendor/three.webgpu.min.js';
+import {WebGLRenderer} from './vendor/three.module.min.js';
+import {ArenaGame,traceEnemyHit} from './game-logic.js';
+import {createCompatibleRenderer,graphicsProfile,rendererLabel,renderPixelRatio} from './renderer-policy.js';
+import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
+import {mountCombatHud} from './combat-hud.js';
+import {createPauseMenu} from './fracture-menu.js';
+import {readPreferredView,savePreferredView} from './view-options.js';
+import {createCampaignPlayerCompanion} from './campaign-player-companion.js';
+import {createCampaignCombatEffects} from './campaign-combat-effects.js';
+import {installPinkWarsSoldier} from './level2-player.js';
+import {authoredRound,assignAuthoredRound} from './authored-patrol.js';
+import {createEnemyFactory} from './enemies.js';
+import {createGlove} from './hands.js';
+import {buildGun,attachViewmodelLight,weaponOptic} from './weapons.js';
+import {flatSightPose,magnifiedFov} from './optics.js';
+import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js';
+import {shotIntersection} from './world-collision.js';
+import {createPlayerCover} from './player-cover.js';
+import {createSceneCeilingProbe} from './player-ceiling.js';
+import {createFireBuffer} from './fire-input.js';
+import {createSurfaceSteps} from './surface-steps.js';
+import {playEnemyEvent,playLaserShot,loadCombatSamples,loadRealLaserSample} from './laser-sound.js';
+import {createCompanionSkills} from './companion-skills.js';
+import {createCompanionMenu} from './companion-menu.js';
+import {createArmorFeedback} from './armor-feedback.js';
+import {createMissionXR} from './mission-xr.js';
+import {showMissionFailure} from './mission-failure.js';
+import {mountNoxConsole} from './m21-nox-console.js?v=1';
+import {readNoxPlan,lineForCompanion} from './m21-nox-read.js?v=1';
+import {createFieldRadio} from './m21-radio.js?v=1';
+import {buildMine,MINE_CARD,MINE_GATE} from './m21-mine.js?v=chrome-2';
+import {createTracks} from './m21-sand-steps.js';
+import {sablesChapter3URL,SABLES_NEXT,SABLES_SUCCESS} from './m21-campaign-route.js?v=1';
+import {buildSablesDesert,SABLES_START,SABLES_SHAFT} from './m21-desert.js';
+const $=id=>document.getElementById(id),P=Math.PI, clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const params=new URLSearchParams(location.search);
+const read=(k,fallback)=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const hero=(params.get('character')||read('pink-war-character','ghju'))==='lylu'?'lylu':'ghju',blue=hero==='lylu',speaker=blue?'Carla':'Gaby';
+const saveKey='pink-war-sables-radio-'+hero, noxKey='pink-war-sables-nox-plan', decodeKey='pink-war-sables-nox-guide-r07';
+const settings=(()=>{try{return JSON.parse(read('rosee-settings','{}'))||{}}catch{return {}}})();
+const qa=params.get('debug')==='1',fromCampaign=params.get('route')==='campaign';
+const finishPanel=$('interlude-debrief'),nextChapter=$('interlude-continue');
+$('hero-select').hidden=fromCampaign;
+$('interlude-summary').textContent=SABLES_SUCCESS;$('interlude-next').textContent=SABLES_NEXT;
+nextChapter.href=sablesChapter3URL(hero,params);
+document.documentElement.dataset.universe=blue?'blue':'pink';
+for(const e of document.querySelectorAll('[data-hero]')){
+ e.classList.toggle('chosen',e.dataset.hero===hero);const q=new URLSearchParams(params);q.set('character',e.dataset.hero);e.href='?'+q;
+}
+const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints},params.get('quality')||settings.quality||'auto',true);
+const low=['low','performance'].includes(profile.artQuality)||profile.phone||profile.headset;
+const {renderer,canvas}=await createCompatibleRenderer({canvas:$('game'),WebGL:WebGLRenderer,WebGPU:T.WebGPURenderer,profile});
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.outputColorSpace=T.SRGBColorSpace;
+const desert=buildSablesDesert(T,renderer),under=new T.Scene();under.background=new T.Color(0x020407);under.fog=new T.FogExp2(0x0a1015,.012);
+const cam=new T.PerspectiveCamera(67,1,.065,890);cam.rotation.order='YXZ';
+const lamp=new T.SpotLight(0xffefd7,0,29,.46,.54,1.35);lamp.position.set(.13,-.085,.06);lamp.target.position.set(.01,-.16,-5);cam.add(lamp,lamp.target);desert.scene.add(cam);
+const {terrain,meshHeight}=desert;
+let mine=null,blueprints=null,printNox=null,noxPlan=read(noxKey,'0')==='1',noxDecoded=read(decodeKey,'0')==='1',openFile=null,noxConsole=null;
+const tracks=createTracks(T,desert.scene,meshHeight);
+const shaftDist=(x,z)=>Math.hypot(x-SABLES_SHAFT.x,z-SABLES_SHAFT.z);
+const traversal={
+ bounds:{minX:-248,maxX:248,minZ:-248,maxZ:248},routes:[],lifts:[],
+ height:(x,z,time=0,max=Infinity)=>phase==='surface'||phase==='descent'?terrain(x,z):gallery?.floorAt?.(x,z,0,Number.isFinite(max)?max-.30:3)??0,
+ surfaces(x,z){
+  if(phase==='surface'||phase==='descent')return [{id:'sables',height:terrain(x,z),surface:'sand'}];
+  const y=gallery?.floorAt?.(x,z,0,3)||0;
+  return [{id:'sables-floor',height:0,surface:z<31?'stone':'metal'},...(y>.014?[{id:'sables-deck',height:y,surface:'metal'}]:[])];
+ },
+ routeForSurface:()=>null,
+ canWalk(x,z){if(phase==='surface')return shaftDist(x,z)>2.43;return true;},maxMoveStep:.32
+};
+let armor=null;
+let phase='surface',step=0,card=false,bulkhead=false,running=false,paused=false,reading=false,switching=false,scene=desert.scene,view=readPreferredView(),
+ yaw=-Math.atan2(SABLES_SHAFT.x-SABLES_START.x,-(SABLES_SHAFT.z-SABLES_START.z))+.29,pitch=0,lookAim=0,
+ last=0,held=false,fireEdge=false,aimHeld=false,crouch=false,touchSprint=false,queuedJump=false,
+ melee=false,charge=false,lampOn=false,beamAt=-10,signalReference=250,noticeUntil=0,descentAge=0,descentStart=null,journal=null,
+ game,fieldRadio=createFieldRadio(),hack=null,radioLine=null,radioPulseAt=0,rig=null,weapon,companion,fx,xr,touch,gallery=null,loadingGallery=null,robotFactory=null,colliders=[],doorCount=-1,audio,foley,wind,windFilter;
+const skills=createCompanionSkills({characterId:hero,mission:2,mode:'campaign'});
+const enemyMeshes=new Map(),keys=new Set(),pad=createPinkWarsInput(),fire=createFireBuffer(),cover=createPlayerCover();
+const accent=blue?0x65b9ff:0xff7bab;
+const metal=(color,roughness=.54,metalness=.6)=>new T.MeshStandardMaterial({color,roughness,metalness}),glow=color=>new T.MeshBasicMaterial({color,toneMapped:false});
+const mats={dark:metal(0x17202b),iron:metal(0x45535d),black:metal(0x101a22),cyan:glow(0x58dde5),white:glow(0xcdedef),
+ armor:metal(blue?0x356fa6:0xb64472),armorLight:metal(blue?0xb6d9e8:0xdec3cf),steel:metal(0x39464d),rose:glow(accent),pale:glow(0xe4f0ff),violet:glow(0x7d89ef),monster:metal(0x41494f),monsterFace:metal(0x12161a)};
+const gloves={fabric:metal(0x222736,.86,.05),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
+const createGun=()=>buildGun({mats,gloves,sleeve:false,makeFlash:()=>{const f=new T.Mesh(new T.SphereGeometry(.062,8,6),mats.rose);f.visible=false;return f;}});
+weapon=createGun();cam.add(weapon);attachViewmodelLight(cam,{rim:accent});
+function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,w,h));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+function audioReady(){
+ if(settings.sound===false)return;if(audio){void audio.resume().catch(()=>{});return;}
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+ try{
+  audio=new C();foley=createSurfaceSteps(audio,{fetchFile:(u,init)=>/\/(sand-|metal-|stone-)/.test(u.pathname)?fetch(u,init):Promise.reject()});void foley.load();
+  let buf=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),d=buf.getChannelData(0),v=0;for(let i=0;i<d.length;i++){v=(v+Math.random()*.032-.016)*.984;d[i]=v*2;}
+  const noise=audio.createBufferSource();noise.buffer=buf;noise.loop=true;wind=audio.createGain();wind.gain.value=.18;windFilter=audio.createBiquadFilter();windFilter.type='lowpass';windFilter.frequency.value=850;noise.connect(windFilter);windFilter.connect(wind);wind.connect(audio.destination);noise.start();
+  void loadRealLaserSample(audio);void loadCombatSamples(audio);void audio.resume().catch(()=>{});
+ }catch(e){console.warn('Sables / audio',e);}
+}
+function say(text,forTime=4,who=speaker){$('comms').hidden=false;$('comms').querySelector('b').textContent=who;$('comms').querySelector('span').textContent=text;noticeUntil=(game?.time||0)+forTime}
+function ping(high=false){
+ if(audio?.state!=='running')return;
+ const n=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(high?980:610,n);osc.frequency.exponentialRampToValueAtTime(high?1340:700,n+.09);
+ gain.gain.setValueAtTime(.0001,n);gain.gain.exponentialRampToValueAtTime(.041,n+.012);gain.gain.exponentialRampToValueAtTime(.0001,n+.12);osc.connect(gain);gain.connect(audio.destination);osc.start(n);osc.stop(n+.125);osc.onended=()=>{osc.disconnect();gain.disconnect();};
+}
+function signal(d){return d<=8?'Brûlant':d<34?'Très chaud':d<82?'Chaud':d<148?'Tiède':d<211?'Froid':'Très froid';}
+function initScene(s,next){
+ phase=next;scene=s;s.add(cam);
+ if(!rig){/* Model is loaded in the background. */}else s.add(rig.model.root);
+ const p=game.player;companion?.root.removeFromParent();companion=createCampaignPlayerCompanion(T,s,hero);
+ fx=createCampaignCombatEffects(T,s,hero,{low});
+ armor?.dispose?.();armor=createArmorFeedback({T,scene:s,camera:cam,renderer,getGame:()=>game,getModel:()=>rig?.model,getWeapon:()=>weapon,canControl:()=>running&&!reading&&!paused&&phase!=='descent',low,accent,audio:()=>audio?.state==='running'?audio:null,listener:()=>game.player,haptic:kind=>xr?.active&&xr.haptic(kind)});
+ game.playerCeiling=next==='gallery'?createSceneCeilingProbe(T,s):()=>null;
+ p.worldBounds=next==='gallery'?{minX:-24,maxX:24,minZ:-3,maxZ:72.4}:traversal.bounds;
+ syncSolids();
+ game.campaignVisualCover=(p)=>phase==='gallery'&&(p.z<32||!gallery.read().power)&&!lampOn&&p.crouched;
+}
+function normalizeSolid(b){return b.baseY===undefined?b:{...b,y:b.baseY};}
+function syncSolids(){
+ const leaves=phase==='gallery'?gallery.doorColliders():[];
+ doorCount=leaves.length;
+ const list=phase==='gallery'?[...mine.solids,...gallery.solids,...leaves,...(mine.clear?[]:[mine.gateCollider])]:[];
+ game.replaceObstacles(list.map(normalizeSolid));colliders=game.obstacles;
+}
+function resetBodies(){for(const o of enemyMeshes.values())o.removeFromParent();enemyMeshes.clear();}
+function pose(x,z,a,y){yaw=a;pitch=0;const p=game.player;Object.assign(p,{x,z,elevation:y??traversal.height(x,z,0,.3),yaw:a,grounded:true,verticalSpeed:0,crouched:false});Object.assign(game.planarVelocity,{x:0,z:0});}
+function stateWrite(){save(saveKey,JSON.stringify({phase:phase==='gallery'?'gallery':'surface',step,card,bulkhead,noxPlan,completed:step===7}));}
+function status(){const labels=['Suivre le signal de '+speaker+' au chaud-froid.','Explorer les galeries de la mine.','Ouvrir le sas d’ORDRE au bout de la galerie ouest.','Rétablir l’alimentation locale.','Pirater le signal avec '+speaker+' dans la salle Radio.','Copier les ordres dans les archives. Chercher les dossiers d’unités.','Revenir à la console radio : faire couper l’émission à '+speaker+'.','Signal coupé. Ouvrir le bilan à la console radio pour rejoindre Inès au chapitre 03.'];hud.setObjective({label:'LES SABLES MUETS',detail:labels[step]});}
+function closeInterlude(){reading=false;if(finishPanel.open)finishPanel.close();stableReset();last=0;}
+async function advanceInterlude(vr=false){
+ if(step!==7)return;
+ const incoming=new URLSearchParams(location.search);if(vr)incoming.set('vr','1');
+ if(vr)try{await xr.exit();}catch{return;}
+ location.assign(sablesChapter3URL(hero,incoming));
+}
+function showInterludeEnd(){
+ if(step!==7||reading)return;
+ reading=true;stableReset();document.exitPointerLock?.();
+ if(xr?.active){xr.showJournal({stamp:'INTERLUDE TERMINÉ',title:'Signal coupé',lines:[SABLES_SUCCESS,SABLES_NEXT],choices:[
+  {label:'CHAPITRE 03',action:()=>void advanceInterlude(true)},
+  {label:'RESTER DANS LA GALERIE',action:()=>xr.closeJournal()}]},closeInterlude);
+ }else{finishPanel.showModal();nextChapter.focus();}
+}
+nextChapter.addEventListener('click',()=>{nextChapter.href=sablesChapter3URL(hero,location.search);});
+$('interlude-stay').onclick=closeInterlude;
+finishPanel.addEventListener('cancel',e=>{e.preventDefault();closeInterlude();});
+function updateBroadcast(){
+ const enabled=step<7;
+ fieldRadio.setOnline(enabled,game?.enemies,game?.time);
+ gallery?.setBroadcast(enabled);
+}
+function stableReset(){held=fireEdge=aimHeld=crouch=queuedJump=false;fire.reset();keys.clear();pad.reset();touch?.reset();tracks.reset();}
+function newGame(){
+ skills.reset();fieldRadio=createFieldRadio();game=new ArenaGame([],Math.random,traversal,hero);game.configureWeaponAccess({mode:'campaign',level:2});game.enableArmorShield();game.enableProjectedShields();
+ game.toSpawn=0;game.spawned=0;game.nextWave=Infinity;game.ordreTroopers=false;
+ weapon.userData.setVariant(game.weaponIndex);
+}
+function getGallery(){
+ if(!loadingGallery)loadingGallery=Promise.all([import('./m21-hub.js?v=chrome-3'),import('./m21-blueprints.js?v=chrome-2')]).then(([m,b])=>{
+  if(!mine)mine=buildMine(T,under,{low});
+  gallery=m.buildSablesHub(T,under,{low});blueprints=b.buildEnemyBlueprints(T,under);printNox=b.createNoxPlanCanvas;return gallery;
+ }).catch(e=>{loadingGallery=null;throw e;});
+ return loadingGallery;
+}
+function spawnPatrols(){
+ game.enemies=[];game.wave=3;game.spawned=0;
+ robotFactory??=createEnemyFactory(mats,{detail:low?'low':'high'});
+ for(const [form,points] of [
+  ['stalker',[[9,38],[10.8,41.2],[11,47],[10.3,46]]],
+  ['synth',[[-9.5,53],[-10.6,55.8],[-12.0,54],[-11,50.4]]],
+ ]){
+  const [x,z]=points[0];game.activePortals=[{id:900+game.spawned,x,z,openedAt:game.time}];game.toSpawn=1;game.spawnEnemy();
+  const e=game.enemies.at(-1);e.form=form;e.ranged=form==='synth';e.radius=.52;e.hitRadius=.60;e.aimHeight=1.3;e.worldBounds=game.player.worldBounds;e.arrivalPending=false;e.radioLinked=true;assignAuthoredRound(e,authoredRound(points,9));
+ }
+ game.activePortals=[];game.toSpawn=0;game.nextWave=Infinity;game.drainEvents();
+}
+async function checkpoint(wanted=null){
+ if(switching)return;switching=true;
+ try{
+  const prev=wanted??(()=>{try{return JSON.parse(read(saveKey,'null'))}catch{return null}})();
+  step=0;card=false;bulkhead=false;journal=null;openFile=null;reading=false;hack=null;radioLine?.removeFromParent();$('radio-progress').hidden=true;lampOn=false;descentAge=0;resetBodies();stableReset();newGame();$('archive').hidden=true;$('fade').style.opacity=0;
+  if(finishPanel.open)finishPanel.close();
+  if(prev?.phase==='gallery'){
+   await getGallery();step=clamp(Number(prev.step)||1,1,7);card=step>=2;bulkhead=step>=3;
+   mine.takeBadge(card);mine.setGate(bulkhead,true);
+   for(const id of ['energy','sync','archive'])gallery.setDoor(id,false,true);
+   gallery.setPower(step>=4);gallery.setRelay(step>=5);gallery.setArchive(step>=6);blueprints.setPowered(step>=5);
+   initScene(under,'gallery');spawnPatrols();updateBroadcast();
+   if(step>=3)pose(0,34,P);else if(step===2)pose(9.42,9.52,-P/2);else pose(0,0,P);
+   say(step>=3?'Secteur Zéro. '+(step===7?'Émission coupée.':'Je reconnais les appels des patrouilles.'):'Une ancienne mine. Les galeries de gauche et de droite partent des rails.');
+  }else{
+   initScene(desert.scene,'surface');pose(SABLES_START.x,SABLES_START.z,-Math.atan2(SABLES_SHAFT.x-SABLES_START.x,-(SABLES_SHAFT.z-SABLES_START.z))+.29);
+   tracks.reset(true);beamAt=-10;signalReference=250;$('comms').querySelector('span').dataset.tag='';say('Les logs du module de décryptage du Directoire pointent vers une balise lointaine. Je te guide au chaud-froid.',7);
+  }
+  $('sables-lamp').hidden=phase!=='gallery';$('sables-lamp').setAttribute('aria-pressed','false');
+  if(wind)wind.gain.setTargetAtTime(phase==='surface'?.18:.016,audio.currentTime,.25);
+  running=true;paused=false;skillMenu.setVisible(true);document.body.classList.remove('pw-shaded');$('shade').hidden=true;status();camera();snapActors(0,false,false,false);if(!xr?.active)renderer.render(scene,cam);
+ }finally{switching=false;}
+}
+function near(){
+ if(!running||paused||reading||hack)return null;const p=game.player;
+ if(phase==='surface')return shaftDist(p.x,p.z)<4.35?['descend','Descendre dans la mine']:null;
+ if(phase!=='gallery')return null;
+ const close=(x,z,r=1.77)=>Math.hypot(p.x-x,p.z-z)<r&&p.elevation<.68;
+ if(!card&&close(MINE_CARD.x,MINE_CARD.z))return ['badge','Consulter le registre et prendre le badge'];
+ if(!bulkhead&&close(MINE_GATE.x,MINE_GATE.z))return ['bulkhead','Déverrouiller le sas d’ORDRE'];
+ if(!mine.clear)return null;
+ for(const [id,d] of Object.entries(gallery.doors)){
+  if(!close(d.x,d.z,1.90))continue;
+  if(gallery.isDoorOpen(id))continue;
+  return ['door:'+id,({energy:'Ouvrir la salle Énergie',sync:'Ouvrir la salle Radio',archive:'Ouvrir les Archives'})[id]];
+ }
+ const use=(key)=>{const a=gallery.stations[key];return close(a.x,a.z,1.95);};
+ if(use('power'))return ['power',gallery.read().power?'Consulter l’alimentation':'Rétablir l’alimentation'];
+ if(use('relay'))return ['relay',step<5?'Pirater le signal avec '+speaker:step===6?'Faire couper l’émission par '+speaker:step>=7?'Consulter le bilan de l’interlude':'Vérifier l’interception'];
+ const nox=blueprints?.noxStation;
+ if(step>=5&&nox&&close(nox.x,nox.z,1.56))return ['nox',noxPlan?'Relire le plan de NOX-1':'Récupérer le plan de NOX-1'];
+ if(use('archive'))return ['archive','Lire les ordres interceptés'];
+ return null;
+}
+function toggleLamp(){if(phase!=='gallery'||reading)return false;lampOn=!lampOn;$('sables-lamp').setAttribute('aria-pressed',String(lampOn));return lampOn;}
+function interact(){
+ audioReady();if(hack)return;const id=near()?.[0];
+ if(!id){if(phase==='gallery')toggleLamp();return;}
+ if(id==='descend'){
+  if(phase!=='surface')return;phase='descent';descentAge=0;descentStart=cam.position.clone();stableReset();
+  void getGallery().catch(()=>{});say('Une échelle. Je passe devant pour sonder la galerie.',4);
+ }else if(id==='badge'){
+  card=true;mine.takeBadge(true);step=Math.max(step,2);stateWrite();status();ping(true);
+  say('Le registre indique un transfert des puits à une société écran du Directoire. Un ancien badge ouvre le sas ouest.',7);
+ }else if(id==='bulkhead'){
+  if(!card){say('Lecteur hors réseau. Cherche le badge dans la galerie de droite.');return;}
+  mine.setGate(true);bulkhead=true;step=Math.max(step,3);stateWrite();status();
+  say('ORDRE a caché son relais au fond de la mine. J’entends les accusés de réception des patrouilles.',6);
+ }else if(id.startsWith('door:')){
+  const key=id.split(':')[1];
+  if(key==='sync'&&!gallery.read().power){say('La console radio est hors tension. L’alimentation se trouve dans la salle Énergie, à l’ouest.');return;}
+  if(key==='archive'&&!gallery.read().relay){say('Les archives sont verrouillées. Laisse-moi pirater le relais dans la salle Radio.');return;}
+  gallery.setDoor(key,true);syncSolids();ping(true);
+ }else if(id==='power'){
+  gallery.setPower(true);
+  if(step<4){step=4;stateWrite();status();}ping(true);
+  say('La console répond. L’émetteur a sa propre alimentation : couper les lampes ne suffit pas.',6);
+ }else if(id==='relay'){
+  if(!gallery.read().power){say('La console ne répond pas. Rétablis l’alimentation.');return;}
+  if(step>=7){showInterludeEnd();return;}
+  if(step===5){say('J’ai ouvert les archives. Copie les ordres avant qu’on coupe l’émission.');return;}
+  startHack(step===6?'cut':'listen');
+ }else if(id==='archive'||id==='nox'){
+  if(step<5){say('Il faut d’abord accéder au signal dans la salle Radio.');return;}
+  if(id==='archive'){gallery.setArchive(true);journal='ORDRE_TRAFFIC';}
+  openFile=id;reading=true;stableReset();document.exitPointerLock?.();
+  const nox=id==='nox', stamp=nox?'DOSSIER CHÂSSIS · RÉVISION 0':'ORDRE · TRAFIC INTERCEPTÉ';
+  const title=nox?'NOX-1 : plan d’assemblage':'Ordres de terrain';
+  const lines=nox?['Fichier source d’assemblage. Il est séparé des fiches des unités d’ORDRE.','La console ne démarre pas le châssis : elle interprète ses pièces et les contrôles requis.']:
+   ['« Convoi 02 : transfert prioritaire. Destination : Anneau logistique, gare de fret. »','Le registre confirme le transfert vers l’Anneau. Les noms des prisonniers restent scellés.'];
+  $('archive-stamp').textContent=stamp;$('archive-title').textContent=title;
+  $('archive-line').textContent=lines[0];$('archive-detail').textContent=lines[1];$('archive-close').textContent=nox?'Garder le plan':'Copier les ordres';
+  const picture=$('archive-picture');picture.hidden=!nox;picture.replaceChildren();
+  if(nox&&!xr?.active&&printNox){const diagram=printNox();diagram.setAttribute('role','img');diagram.setAttribute('aria-label','Plan d’assemblage original de NOX-1');picture.append(diagram);}
+  $('nox-console-slot').hidden=!nox;$('archive').classList.toggle('archive-nox',nox);
+  if(nox&&!xr?.active){
+   noxConsole??=mountNoxConsole($('nox-console-slot'),{hero,onDecoded(){noxDecoded=true;save(decodeKey,'1');}});
+   noxConsole.open({decoded:noxDecoded});
+  }
+  if(xr?.active){
+   const data=nox?readNoxPlan():null;
+   const displayed=data?[...lines,...data.steps.map((st,i)=>(i+1)+' · '+st.title+' : '+lineForCompanion(st,hero))]:lines;
+   xr.showJournal({stamp,title,lines:displayed,footer:nox?'Garder le plan':'Copier les ordres'},()=>{
+    if(data){noxDecoded=true;save(decodeKey,'1');}
+    closeArchive();
+   });
+  }else $('archive').hidden=false;
+ }
+}
+function startHack(mode){
+ hack={mode,left:3.2};$('radio-progress').hidden=false;$('radio-progress').value=0;
+ say(mode==='cut'?'Je neutralise l’émetteur. Reste à portée.':'Je me branche. Il me faut quelques secondes pour isoler le canal.',4.5);
+ ping(true);radioPulseAt=0;
+ if(!radioLine){
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));
+  radioLine=new T.Line(g,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.65,toneMapped:false}));radioLine.frustumCulled=false;
+ }
+ scene.add(radioLine);
+}
+function tickHack(dt){
+ if(!hack)return;const q=gallery.stations.relay,p=game.player;
+ if(Math.hypot(p.x-q.x,p.z-q.z)>4.1){hack=null;radioLine?.removeFromParent();$('radio-progress').hidden=true;say('Liaison interrompue. Reviens près de la console.');return;}
+ const rr=companion?.root;
+ if(rr){rr.position.lerp(new T.Vector3(q.x+.34,1.32,q.z-.38),Math.min(1,dt*6.5));
+  const attr=radioLine.geometry.attributes.position;attr.setXYZ(0,rr.position.x,rr.position.y,rr.position.z);attr.setXYZ(1,q.x+.93,1.19,q.z);attr.needsUpdate=true;
+ }
+ hack.left-=dt;$('radio-progress').value=1-Math.max(0,hack.left)/3.2;
+ if(game.time>radioPulseAt){ping(hack.left<1);radioPulseAt=game.time+.40;}
+ if(hack.left>0)return;
+ const mode=hack.mode;hack=null;radioLine?.removeFromParent();$('radio-progress').hidden=true;ping(true);
+ if(mode==='listen'){
+  step=5;gallery.setRelay(true);blueprints.setPowered(true);
+  say('Unités de terrain, confirmez convoi zéro-deux. Priorité au fret vers l’Anneau logistique.',6,'ORDRE · RADIO INTERCEPTÉE');
+ }else{
+  step=7;updateBroadcast();say('Émission coupée. Les unités gardent leur vision et leur ouïe, mais ce poste ne leur transmet plus d’alertes.',7);
+ }
+ stateWrite();status();
+ if(mode==='cut')showInterludeEnd();
+}
+function closeArchive(){
+ if(!reading)return;reading=false;noxConsole?.close();$('archive').hidden=true;
+ if(openFile==='nox'){noxPlan=true;save(noxKey,'1');say('Dossier NOX-1 copié à part. Tu peux toujours revenir à cette console pour relire l’assemblage.',6);}
+ else{step=Math.max(step,6);say(step===7?'Ordres interceptés conservés.':'Destination du convoi copiée. Reviens à la console : on coupe la liaison d’ORDRE.',7);}
+ openFile=null;stateWrite();status();
+}
+$('archive-close').onclick=closeArchive;
+function descent(dt){
+ descentAge+=dt;const v=Math.min(1,descentAge/4.7);$('fade').style.opacity=clamp((v-.67)*4,0,1);
+ cam.rotation.set(-.37,yaw,0,'YXZ');cam.position.lerpVectors(descentStart,new T.Vector3(SABLES_SHAFT.x,desert.pitY-12.5,SABLES_SHAFT.z),v);weapon.visible=false;
+ if(wind)wind.gain.setTargetAtTime(.18*(1-v)+.016,audio.currentTime,.21);
+ if(v!==1||switching)return;
+ switching=true;getGallery().then(()=>{
+  card=bulkhead=false;step=1;mine.takeBadge(false);mine.setGate(false,true);
+  for(const id of ['energy','sync','archive'])gallery.setDoor(id,false,true);
+  gallery.setPower(false);gallery.setRelay(false);gallery.setArchive(false);blueprints.setPowered(false);
+  initScene(under,'gallery');pose(0,0,P);spawnPatrols();updateBroadcast();stateWrite();status();tracks.reset();
+  $('sables-lamp').hidden=false;$('fade').animate([{opacity:1},{opacity:0}],{duration:480});$('fade').style.opacity=0;
+  say('De vieux rails. Les mineurs ont laissé leur matériel. La lampe est manuelle.',6);camera();
+ }).catch(e=>{console.warn(e);phase='surface';$('fade').style.opacity=0;say('La galerie ne répond pas. Tu peux réessayer depuis le bord du puits.');}).finally(()=>{switching=false;});
+}
+function camera(){
+ lamp.intensity=phase==='gallery'&&lampOn?41:0;
+ if(xr?.active){xr.syncPose();const eye=renderer.xr.getCamera();if(lamp.parent!==scene){scene.add(lamp);scene.add(lamp.target);}
+  eye.getWorldPosition(lamp.position);const f=new T.Vector3();eye.getWorldDirection(f);lamp.target.position.copy(lamp.position).addScaledVector(f,6);return;}
+ if(lamp.parent!==cam){cam.add(lamp,lamp.target);lamp.position.set(.13,-.085,.06);lamp.target.position.set(.01,-.16,-5);}
+ const p=game.player,h=blue?1.71:1.61,eye=p.elevation+h-(p.crouched?.53:0);
+ const third=view==='third'&&rig,normal=third?65:67,optic=weaponOptic(game.weapon);
+ cam.fov=optic?normal+(magnifiedFov(normal,optic.magnification)-normal)*lookAim:normal;
+ cam.rotation.set(pitch,yaw,0,'YXZ');cam.position.set(p.x,eye,p.z);
+ if(third){
+  const a={x:p.x,y:eye-.12,z:p.z},b={x:p.x+Math.sin(yaw)*3.2+Math.cos(yaw)*.54,y:eye-Math.sin(pitch)*3.2,z:p.z+Math.cos(yaw)*3.2-Math.sin(yaw)*.54};cover.cameraEnd(b);
+  let t=1;for(const o of colliders){const hit=shotIntersection(a,b,{...o,hx:o.hx+.18,hz:o.hz+.18});if(hit!==null)t=Math.min(t,Math.max(.05,hit-.05));}
+  cam.position.set(a.x+(b.x-a.x)*t,Math.max(p.elevation+.45,a.y+(b.y-a.y)*t),a.z+(b.z-a.z)*t);
+ }
+ cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+ lamp.intensity=phase==='gallery'&&lampOn?41:0;
+ const ads=flatSightPose(optic,lookAim);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);
+ weapon.visible=!third;cover.show(!!third);
+}
+function aimRay(){
+ if(xr?.active)return xr.aim();const f=new T.Vector3();cam.getWorldDirection(f);
+ const from=cam.position.clone(),to=from.clone().addScaledVector(f,170);let t=1;
+ for(const o of colliders){const h=shotIntersection(from,to,o);if(h!==null)t=Math.min(t,h);}
+ for(const e of game.enemies){const h=traceEnemyHit(from,to,e);if(h)t=Math.min(t,h.t);}
+ const origin=new T.Vector3();if(!(view==='third'&&readTpsMuzzle(T,rig?.model,game.nextDualHand,origin))){
+  const muzzle=weapon.userData.flashFor?.(game.nextDualHand)||weapon.userData.flash;
+  if(muzzle)muzzle.getWorldPosition(origin);else origin.copy(from).addScaledVector(f,.23);
+ }
+ const direction=from.lerp(to,t).sub(origin);return {origin,direction:direction.dot(f)>.025?direction.normalize():f};
+}
+function snapActors(dt,moving,sprint,firing){
+ const p=game.player,model=rig?.model;if(model){
+  model.root.visible=view==='third'&&!xr?.active;model.root.position.set(p.x,p.elevation,p.z);cover.place(model.root);model.root.rotation.y=cover.yaw(yaw);
+  if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
+  if(model.equipmentLevel!==(game.hideoutArmorLevel||2))model.setLevel(game.hideoutArmorLevel||2);
+  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,airborne:!p.grounded,verticalSpeed:p.verticalSpeed,aim:lookAim>.2,...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:game.enemies})});
+ }
+ const found=new Set();
+ for(const e of game.enemies){
+  found.add(e.id);let o=enemyMeshes.get(e.id);
+  if(!o){o=robotFactory.create(e.elite,e.ranged,e.form);scene.add(o);enemyMeshes.set(e.id,o);}
+  o.position.set(e.x,e.elevation,e.z);o.rotation.y=e.yaw||0;o.visible=gallery.read().power||lampOn||Math.hypot(e.x-p.x,e.z-p.z)<2.6;o.userData.animate?.(game.time,e.phase,true,e,game.time);
+ }
+ for(const [id,o] of enemyMeshes)if(!found.has(id)){o.removeFromParent();enemyMeshes.delete(id);}
+ companion?.update(dt,{game,camera:cam,escort:true,reloadGun:view==='third'?model?.gun:weapon});
+}
+const skillMenu=createCompanionMenu({getStatus:()=>skills.snapshot(game),onUse:id=>skills.use(id,{game,...aimRay()}),onChange(open){stableReset();if(open)document.exitPointerLock?.();}});
+const hud=mountCombatHud({characterId:hero,aimView:()=>({camera:cam,active:running&&!reading&&!paused&&!xr?.active}),onAction:action});
+function action(kind,value){
+ if(kind==='sprint'){touchSprint=!!value;return;}if(!running||paused||phase==='descent'||reading)return;
+ if(kind==='interact')interact();else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();
+ else if(kind==='crouch')crouch=true;else if(kind==='melee')melee=true;else if(kind==='charge')charge=true;
+}
+function pause(){if(!running||reading||phase==='descent')return;paused=true;stableReset();document.exitPointerLock?.();pauseUI.show();}
+const pauseUI=createPauseMenu({title:'LES SABLES MUETS',canOpen:()=>running&&!reading&&phase!=='descent',
+ onPause(){paused=true;stableReset();},onResume(){paused=false;last=0;},onRestart(){pauseUI.hide(false);return restart();},onCheckpoint(){return checkpoint();},onVR(){return xr?.enter();},
+ onHome:async()=>{await xr?.exit();location.assign('./index.html?screen=chapters');},view:{getView:()=>view,onSelect:v=>{view=v;savePreferredView(v);},canChange:v=>!xr?.active&&(v==='fps'||!!rig)}});
+pauseUI.setVisible(true);
+$('sables-pause').onclick=pause;$('sables-lamp').onclick=toggleLamp;
+async function restart(){stateWrite();save(saveKey,'{}');await checkpoint({phase:'surface'});}
+function update(dt){
+ if(phase==='descent'){descent(dt);return;}
+ const xc=xr?.active?xr.controls:null,c=xc?{moveX:xc.x,moveZ:xc.z,jump:xc.jump,jumpPressed:xc.jumpPressed,interact:xc.interact,aim:xc.aim,fire:xc.fire,sprint:xc.sprint,melee:xc.melee,charge:xc.charge}:pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden}),t=touch.state;
+ if(c.companion)skillMenu.setOpen(!skillMenu.isOpen);
+ if(finishPanel.open){if(c.pause)closeInterlude();else if(c.interact)void advanceInterlude();return;}
+ if(paused||reading||hud.isOpen||skillMenu.isOpen)return;
+ if(c.pause){pause();return;}if(c.interact)interact();if(phase==='descent'||reading)return;
+ if(c.next)game.cycleWeapon();if(c.reload)game.reload();
+ const sens=Number(settings.sensitivity)||1;
+ yaw-=((c.lookX||0)*1.8*dt+(t.lookDX||0)*.004+touch.step(dt)*.65)*sens;
+ pitch=clamp(pitch-((c.lookY||0)*1.35*dt+(t.lookDY||0)*.004)*sens,-1.30,1.25);
+ t.lookDX=t.lookDY=0;const x=(c.moveX||0)+t.x,z=(c.moveZ||0)+t.z;
+ const aiming=!!(aimHeld||c.aim||t.aim),sprint=!aiming&&!!(c.sprint||t.sprint||touchSprint);
+ lookAim+=(Number(aiming)-lookAim)*(1-Math.exp(-dt*14));
+ const jump=queuedJump||c.jump||t.jump,coverMove=cover.step(game.player,colliders,{dt,x,z,yaw,allow:view==='third'&&!!rig&&!xr?.active,jump,aim:aiming||held||c.fire||t.fire});
+ if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
+ game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,coverMove,sprint:!coverMove&&sprint,jump,jumpPressed:queuedJump||c.jumpPressed,crouchToggle:crouch||c.crouchToggle,
+  gamepadMoving:c.gamepadMoving,touchMoving:t.x!==0||t.z!==0,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim});
+ queuedJump=crouch=false;camera();
+ if(melee||c.melee){const {direction}=aimRay();game.melee(direction);}if(charge||c.charge){const {origin,direction}=aimRay();game.throwCharge(origin,direction);}melee=charge=false;
+ if(fireEdge)fire.press(game.time);
+ const firing=fire.requested(held||t.fire||c.fire,game.weapon,game.time);if(fireEdge&&game.weapon.semiAuto)game.triggerHeld=false;fireEdge=false;
+ snapActors(dt,Math.hypot(x,z)>.1,sprint,firing);
+ const ammo=game.ammo[game.weaponIndex];
+ if(firing||game.charge){const {origin,direction}=aimRay();game.trigger(firing,dt,origin,direction);}else{game.triggerHeld=false;game.semiPending=false;}
+ if(game.ammo[game.weaponIndex]<ammo)fire.consume();
+ skills.update(dt,{game});skills.flushEffects(armor);skillMenu.refresh();
+ const p=game.player,foot=tracks.step(p,yaw,sprint,phase==='surface'&&shaftDist(p.x,p.z)>5.9);
+ if(foot&&audio)foley.play(phase==='surface'?'sand':p.z<31?'stone':'metal',{destination:audio.destination,crouched:p.crouched,speed:Math.hypot(game.planarVelocity.x,game.planarVelocity.z),foot});
+ for(const e of game.drainEvents()){
+  if(e.type==='spotted'&&phase==='gallery'){const sender=game.enemies.find(a=>a.id===e.id);fieldRadio.report(sender,game.enemies,game.time);}
+  fx?.event(e);armor?.handle(e);if(audio?.state==='running'){if(e.type==='shot'){playLaserShot(audio,e,e.power||1,game.weapon.id);xr?.haptic('shot',game.weapon.id,e.hand);}else playEnemyEvent(audio,e,{game,yaw});}
+  if(e.type==='over'){running=false;document.exitPointerLock?.();showMissionFailure({onResume:()=>checkpoint()});}
+ }
+ fx?.update(game,dt,cam);armor?.update(game,dt);
+ if(weapon.userData.index!==game.weaponIndex)weapon.userData.setVariant(game.weaponIndex);
+ weapon.userData.setCombatState?.({weaponSpec:game.weapon,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0,reloadProgress:game.weapon.reload?1-game.reloadRemaining/game.weapon.reload:0});
+ weapon.userData.setFlash?.(running,game.time);weapon.userData.animateHands?.(Number(firing),firing?.34:.18,game.reloadRemaining>0?.8:0,dt);
+ if(phase==='surface'){
+  const d=shaftDist(p.x,p.z);desert.shaftMesh.visible=d<68;desert.skybox.position.set(p.x,0,p.z);
+  if(game.time>=beamAt){ping(d<34);const tag=signal(d);const span=$('comms').querySelector('span');
+   if(game.time>noticeUntil||span.dataset.tag!==tag&&game.time>3.5){
+    const shift=d-signalReference;say(tag+' · '+(shift<-2?'Tu te rapproches.':shift>2?'Tu t’éloignes.':'Écoute les bips.'),4);span.dataset.tag=tag;signalReference=d;
+   }
+   beamAt=game.time+clamp(.24+d/72,.24,3.8);}
+  if(d<48&&!loadingGallery)void getGallery().catch(()=>{});
+ }else{tickHack(dt);const clear=mine.clear;mine.animate(dt);gallery.animate(game.time,dt);if(clear!==mine.clear||gallery.doorColliders().length!==doorCount)syncSolids();if(game.time>noticeUntil)$('comms').hidden=true;}
+ hud.setContext(near()?.[1]);hud.update(game,{journalPosition:{x:p.x,z:p.z}});
+}
+function render(t,frame){
+ if(!last)last=t;const dt=Math.min(.06,(t-last)/1000);last=t;
+ if(document.hidden)return;
+ if(running&&!switching){if(xr?.active&&frame)xr.input(frame,dt);update(dt);if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}if(xr?.active||(!paused&&!reading))renderer.render(scene,cam);}
+}
+renderer.setAnimationLoop(render);
+xr=createMissionXR({getWorld:()=>({T,scene,camera:cam,renderer,game,weapon,soldier:rig?.model.root,obstacles:colliders,accent:blue?'#80baff':'#ef91b4',createGun,createHand:()=>createGlove(gloves,{sleeve:false})}),
+ getYaw:()=>yaw,setYaw:v=>{yaw=v},onFrame:render,isPaused:()=>paused||!running,onPause:pause,onResume:()=>{paused=false;pauseUI.hide(false);},onHome:()=>location.assign('./index.html?screen=chapters'),skillsInput:args=>skillMenu.xrInput(args),onExit:()=>{resize();last=0;renderer.setAnimationLoop(render);}});
+touch=createPinkWarsTouch(canvas,{onFire(v){audioReady();held=v;if(v)fireEdge=true;},onJump(){queuedJump=true},onInteract:interact,onReload:()=>action('reload'),onNext:()=>action('next'),onCrouch:()=>action('crouch'),onPause:pause,swipeLook:true});
+canvas.addEventListener('pointerdown',e=>{audioReady();if(!running||paused||reading||phase==='descent'||e.pointerType!=='mouse')return;
+ if(e.button===2){aimHeld=true;return;}if(e.button!==0)return;
+ if(document.pointerLockElement!==canvas){try{canvas.requestPointerLock()?.catch?.(()=>{});}catch{}return;}
+ held=fireEdge=true;
+});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('pointerup',e=>{if(e.button===2)aimHeld=false;else if(e.button===0)held=false;});
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==canvas){held=aimHeld=false;keys.clear();}});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!paused&&!reading&&phase!=='descent'){
+ yaw-=e.movementX*.00235*(settings.sensitivity||1);pitch=clamp(pitch-e.movementY*.00235*(settings.sensitivity||1),-1.30,1.25);
+ }});
+document.addEventListener('keydown',e=>{
+ if(!running||paused||finishPanel.open)return;
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+ if(reading&&['KeyF','Escape'].includes(e.code)){closeArchive();return;}
+ if(!e.repeat){
+  if(e.code==='Escape')pause();else if(e.code==='KeyF')interact();else if(e.code==='KeyL')toggleLamp();
+  else if(e.code==='KeyC')action('crouch');else if(e.code==='KeyE')action('next');else if(e.code==='KeyR')action('reload');
+  else if(e.code==='KeyX')action('melee');else if(e.code==='KeyB')action('charge');
+ }
+ keys.add(e.code);
+});
+document.addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',stableReset);
+try{if(params.get('fresh')!=='1'&&JSON.parse(read(saveKey,'null'))?.phase==='gallery')$('start').textContent='Reprendre l’interlude';}catch{}
+$('start').disabled=false;$('status').textContent=rendererLabel(renderer)+' · '+(low?'profil léger':'prêt à jouer');
+$('start').onclick=async()=>{audioReady();$('start').disabled=true;try{await checkpoint(params.get('fresh')==='1'?{phase:'surface'}:null);}catch(e){$('status').textContent='Réessaie le chargement du secteur.';$('start').disabled=false;console.error(e);}};
+void installPinkWarsSoldier(T,desert.scene,hero,mats).then(r=>{rig=r;scene.add(r.model.root);r.model.root.visible=false;}).catch(e=>console.warn('Sables / modèle 3P',e));
+if(qa)window.__PINK_M21={
+ state:()=>({hero,phase,step,card,bulkhead,noxPlan,noxDecoded,hack:hack?.mode??null,radio:fieldRadio.read(),gateClear:mine?.clear,tracks:tracks.count,game:!!game,running,pose:game&&{x:game.player.x,z:game.player.z,y:game.player.elevation},lampOn,signal:game&&signal(shaftDist(game.player.x,game.player.z)),archive:journal,models:!!rig,enemies:game?.enemies.map(e=>({form:e.form,x:e.x,z:e.z})),power:gallery?.read(),stats:gallery?.stats,mineStats:mine?.stats,audio:foley?.stats(),draws:renderer.info.render.calls}),
+ walk:(x,z,count=1)=>{yaw=Math.atan2(game.player.x-x,game.player.z-z);for(let i=0;i<count;i++){keys.add('KeyW');update(1/60);}keys.delete('KeyW');},
+ locate:(x,z,a)=>{pose(x,z,a??yaw);camera();},
+ seek:(i)=>{if(phase!=='descent')throw Error('not descending');for(let k=0;k<i;k++)descent(.08);},
+ view:(x,y,z,tx,ty,tz)=>{weapon.visible=false;cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);cam.updateMatrixWorld(true);renderer.render(scene,cam);},
+ near,interact,checkpoint,idle:n=>{for(let i=0;i<n;i++)update(1/60)},god:()=>{game.invulnerable=1e6},stop:()=>renderer.setAnimationLoop(null),trackCount:()=>tracks.count,doors:()=>gallery?.doors,nox:()=>blueprints?.noxStation};

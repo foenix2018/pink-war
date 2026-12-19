@@ -45,7 +45,7 @@ import {createVie,loadAegisVie} from './aegis-vie.js';
 import {makeRefugeFloors} from './aegis-refuge-floors.js?v=vie-3';
 import {finishMaterial,loadAegisFinishMaps} from './aegis-material-finishes.js';
 import {parsePWM} from './blender-models.js';
-import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=atelier-mur-nord-1';
+import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=homepod-direct-1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=ceiling-2';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=archives-v1';
 import {createRefugeArt} from './aegis-refuge-art.js?v=vie-2';

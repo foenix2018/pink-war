@@ -1,3 +1,4 @@
+import {m03ReadAsset,m03Wait} from './m03-startup-limits.js?v=1';
 import {finishM03NorthPortal,portalSideProps} from './m03-north-portal.js?v=2';
 import {applyM03AuditSurfaces,auditSurfaceFiles} from './m03-audit-surfaces.js?v=1';
 import {applyM03FreightSurfaces,freightSurfaceFiles} from './m03-freight-surfaces.js?v=1';
@@ -64,7 +65,7 @@ const modelFiles=[
 
 // Two network slots, exactly one glTF decode at a time. Include the last
 // decoration in the initial scene so even a checkpoint or drone view has it.
-export async function loadSectorModels(loader,fetchFile=globalThis.fetch,{warn=console.warn}={}){
+export async function loadSectorModels(loader,fetchFile=globalThis.fetch,{warn=console.warn,onProgress=()=>{}}={}){
   const roots={},pending=new Map(),controller=new AbortController();
   const prefetch=i=>{
     if(i>=modelFiles.length)return;
@@ -72,9 +73,7 @@ export async function loadSectorModels(loader,fetchFile=globalThis.fetch,{warn=c
     // Record rejection immediately; a fast error must not escape while parsing a previous file.
     pending.set(i,(async()=>{
       try{
-        const res=await fetchFile(address,{signal:controller.signal});
-        if(!res.ok)throw Error('Modèle '+file+' introuvable ('+res.status+')');
-        return {buffer:await res.arrayBuffer()};
+        return {buffer:await m03ReadAsset(address,r=>r.arrayBuffer(),{fetchFile,signal:controller.signal})};
       }catch(error){return {error};}
     })());
   };
@@ -85,11 +84,12 @@ export async function loadSectorModels(loader,fetchFile=globalThis.fetch,{warn=c
       prefetch(i+2);
       try{
         if('error' in data)throw data.error;
-        roots[name]=(await loader.parseAsync(data.buffer,url.href)).scene;
+        roots[name]=(await m03Wait(loader.parseAsync(data.buffer,url.href),22000,'Décodage trop long : '+name)).scene;
       }catch(error){
         if(!optional)throw error;
         warn('Périmètre de Vesper momentanément indisponible',error);
       }
+      onProgress(i+1,modelFiles.length);
     }
     return roots;
   }catch(error){controller.abort();throw error;}
@@ -111,13 +111,13 @@ export function seatM03SurfaceLayers({avenue,echangeur,gare}){
   return seated;
 }
 
-export async function fetchSector(){
-  const json=async name=>{const req=await fetch(new URL(name,url));if(!req.ok)throw Error('Manifeste '+name+' introuvable ('+req.status+')');return req.json();};
+export async function fetchSector({onProgress}={}){
+  const json=name=>m03ReadAsset(new URL(name,url),r=>r.json(),{ms:12000});
   const [opening,logistics,middle,last]=await Promise.all(['ouverture.json','logistique.json?v=atelier-2','relais.json?v=modules-1-guerite-1-paliers-1-acier-1-poste-2-power-2-usine-1','terminus.json?v=echangeur-1-gare-1-abords-1'].map(json));
   const meta={...opening,bundles:{...opening.bundles,...logistics.bundles,...middle.bundles,...last.bundles},
     lights:[...opening.lights,...logistics.lights,...middle.lights,...last.lights],landmarks:{...opening.landmarks,...logistics.landmarks,...middle.landmarks,...last.landmarks}};
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const {avenue,annexe,ambulance,atelier,depot,...mid}=await loadSectorModels(loader);
+  const {avenue,annexe,ambulance,atelier,depot,...mid}=await loadSectorModels(loader,globalThis.fetch,{onProgress});
   seatM03SurfaceLayers({avenue,echangeur:mid.echangeur,gare:mid.gare});
   // One small reflection probe for exposed A3 steel only; no dynamic capture.
   const a3Steel=/^A3 \/ (acier strié microbillé|relief acier poli|tube galvanisé brossé|acier plié du barrage)/;
@@ -157,8 +157,10 @@ export async function fetchSector(){
     });
   }
   for(const root of [avenue,annexe,atelier,depot,...Object.values(mid)])addRelief(root);
+  let pendingFinish;
+  const finish=()=>pendingFinish??=(async()=>{
   const textures=Object.fromEntries(await Promise.all(Object.entries({...courtSurfaceFiles,a3Road:a3RoadFile,powerFloor:powerSurfaceFile,factoryFloor:factorySurfaceFile,interFloor:interSurfaceFile,westPad:westPadFile,...freightSurfaceFiles,...auditSurfaceFiles,roadGround:'../'+RLH_RUNWAY_ALBEDO}).map(async ([surface,file])=>{
-    try{return [surface,await surfaces.loadAsync(new URL(file,url).href)];}
+    try{return [surface,await m03Wait(surfaces.loadAsync(new URL(file,url).href),9000,'Texture différée',{onLate:t=>t.dispose()})];}
     catch{return [surface,null];}
   })));
   applyM03CourtSurfaces(mid.cour,textures);
@@ -171,6 +173,8 @@ export async function fetchSector(){
   applyM03FreightSurfaces(mid.gare,textures,a3Radiance);
   const audit=applyM03AuditSurfaces({avenue,annexe,atelier,depot},textures);
   finishM03NorthPortal(mid.perimetre,{wall:textures.wall,metal:textures.metal,pad:textures.westPad},a3Radiance);
+    return {audit,workshopAuditZinc:textures['audit-atelier-zinc']};
+  })().catch(error=>{console.warn('Finitions M03 conservées au rendu de base',error);return null;});
   meta.northPortal=Boolean(mid.perimetre);
-  return {meta,avenue,annexe,atelier,depot,ambulance,mid,audit,workshopAuditZinc:textures['audit-atelier-zinc']};
+  return {meta,avenue,annexe,atelier,depot,ambulance,mid,finish};
 }

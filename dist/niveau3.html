@@ -64,10 +64,14 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
 <link rel="stylesheet" href="mobile-controls-v7.css?v=3.76.0"><link rel="stylesheet" href="fracture.css?v=3.76.0">
 <script defer src="./pw-identity.js?v=3.92.0"></script>
 <link rel="stylesheet" href="./doto.css?v=notes-20261205">
-</head>
+<style>
+#shade.pwb-wallpaper:not(.ended):not(.lost) #status{display:block!important;visibility:visible!important;position:fixed;left:50%;bottom:max(28px,calc(env(safe-area-inset-bottom) + 18px));transform:translateX(-50%);z-index:6;max-width:90vw;width:max-content;padding:9px 14px;border:1px solid #87a7be69;border-radius:12px;background:#0c1327e8;color:#edf4ff;font-size:13px;font-weight:650;text-align:center;pointer-events:none}
+</style></head>
 <body>
 <canvas id="game"></canvas>
 <div id="damage"></div>
+<button type="button" id="blackout-lamp" aria-label="Lampe frontale" aria-pressed="false" hidden>Lampe</button>
+<style>#blackout-lamp{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(6.4rem,calc(env(safe-area-inset-top) + 5.7rem));z-index:80;min-width:55px;min-height:44px;background:#131a22;color:white;border:1px solid #6d8496;border-radius:8px;touch-action:manipulation}#blackout-lamp[aria-pressed="true"]{background:#304657}#blackout-lamp[hidden]{display:none}</style>
 <div id="hud" hidden>
   <div id="top"><div id="objective">Le Convoi des Oubliés</div><div id="hint"></div></div>
   <div id="van" hidden><div id="van-label"></div><div id="van-track"><div id="van-bar"></div></div></div>
@@ -86,7 +90,7 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
   <button id="home" class="primary" hidden onclick="location.assign('./index.html?mode=campaign4')" style="margin-top:0;background:#1c2733;color:#e8eef2">CHAPITRE 04 →</button>
   <a href="./niveau3.html?renderer=webgl" id="compat" style="display:inline-block;color:#ffc890;font-size:13px;margin-bottom:12px">Mode compatibilité WebGL (si écran noir)</a>
   <a href="./niveau3.html?drone=1" id="inspect-three" style="display:inline-block;color:#8fa3b3;font-size:12px;margin:0 0 12px 14px">Visiter au drone</a>
-  <div id="status" class="small">Clavier / souris, manette, tactile ou casque WebXR · rendu WebGPU avec repli WebGL</div>
+  <div id="status" class="small" role="status">Préparation du chapitre 03…</div>
 </div></div>
 <script type="module">
 import {decorateShade} from './mission-briefing.js?v=3.76.0';
@@ -99,7 +103,7 @@ for(const key of ['character','renderer','quality'])if(query.has(key))inspection
 document.getElementById('inspect-three').href=inspection.href;
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu){document.getElementById('panel-text').textContent='Vesper, 2196. Le convoi 02 du Directoire emmène ses prisonniers vers l’Anneau logistique, dont le docteur Hadi, un ancien chercheur de HELIX. Inès Varga a récupéré une ambulance : il faut la conduire de nuit à travers le secteur 03, sous le couvre-feu, jusqu’à la gare de fret.';document.getElementById('compat').href='./niveau3.html?character=lylu&renderer=webgl';}
-import('./niveau3.js?v=fluidite-n3-lune-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-arrivee-hd-2-sas-1-soins-1-etablis-2-levage-1-seuil-1-expeditions-1-cour-1-modules-1-guerite-1-paliers-1-matieres-2-acier-1-goudron-1-poste-2-power-2-usine-1-echangeur-2-gare-1-audit-1-abords-1-nord-4-hero-escort-1-suite-directe-4-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1').catch(error=>{
+import('./niveau3.js?v=fluidite-n3-lune-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-arrivee-hd-2-sas-1-soins-1-etablis-2-levage-1-seuil-1-expeditions-1-cour-1-modules-1-guerite-1-paliers-1-matieres-2-acier-1-goudron-1-poste-2-power-2-usine-1-echangeur-2-gare-1-audit-1-abords-1-nord-4-hero-escort-1-suite-directe-4-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-detecteurs-1-coupure-2-infiltration-1-demarrage-1').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER →';button.addEventListener('click',()=>location.reload());}

@@ -61,3 +61,15 @@ test('le volume baisse progressivement dans les couloirs sans coupure',()=>{
  assert.ok(v.every((x,i)=>i===0||x<v[i-1]));
  assert.ok(v[4]>.13&&v[4]<v[0]*.45,v);
 });
+test('la bande de circulation le long des canapés donne accès aux deux HomePod',async()=>{
+ const {salonSpeakerTarget,salonSpeakerLineBlocked}=await import('../dist/planque-salon-stereo.js');
+ const {segmentBox}=await import('../dist/world-collision.js');
+ for(const q of SALON_PAIR){
+  const pos={x:q.x*.77,z:q.z,elevation:0},yaw=-Math.sign(q.x)*Math.PI/2;
+  assert.equal(salonSpeakerTarget(pos,yaw)?.channel,q.channel);
+  assert.equal(salonSpeakerTarget(pos,0,q.channel)?.channel,q.channel);
+  assert.equal(salonSpeakerTarget({...pos,x:q.x*1.17},yaw,q.channel),null);
+  const wall={x:(pos.x+q.x)/2,z:q.z,hx:.12,hz:.55,y:0,height:2.4};
+  assert.equal(salonSpeakerTarget(pos,yaw,null,q=>salonSpeakerLineBlocked(pos,q,[wall],segmentBox)),null);
+ }
+});

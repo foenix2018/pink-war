@@ -1,3 +1,4 @@
+import {FLOOR_ALERTS,createFloorAlert} from './campaign-floor-alert.js?v=infiltration-1';
 import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 import {assignAuthoredRound} from './authored-patrol.js';
 // MISSION 03 — mission flow, independent from rendering so that the whole mission runs in tests (same scheme as the
@@ -22,7 +23,10 @@ const DRIVING = new Set(['escorte', 'escorte2', 'gare']);
 
 export function createM03Mission({ game, characterId = 'ghju', choice = null, base = [], hooks = {}, layout: L = DEFAULT_LAYOUT }) {
   const S=L.STAGE_INDEX;
-  const h = { setObstacles: noop, setMovable: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, lost: noop, clear: noop, setPower: noop, ...hooks };
+  const h = { setObstacles: noop, setMovable: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, lost: noop, clear: noop, setPower: noop, floorSensor:noop, ...hooks };
+  const depotAlert=L.ESCORT_TRIGGERS?createFloorAlert(FLOOR_ALERTS[3],signal=>{
+    h.floorSensor(signal);if(signal){h.cue('alarm');h.notice('DÉTECTEUR DU QUAI · RENFORTS EN APPROCHE');}
+  }):null;
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set(), opened = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, waitNotice = 0, sabotageSaid = 0;
   const van = { x: L.VAN_PATH[0].x, z: L.VAN_PATH[0].z, yaw: 0, index: 0, hp: L.VAN.hp, moving: false, waiting: null, obstacle: { kind: 'van', x: 0, z: 0, hx: 1.15, hz: 2.9, y: 0, height: L.VAN.height, surface: 'metal', van: true, navPad: .9 } };
@@ -43,7 +47,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
   function placeVan(index) { const p = L.VAN_PATH[index], q = L.VAN_PATH[Math.min(index + 1, L.VAN_PATH.length - 1)]; Object.assign(van, { x: p.x, z: p.z, index, hp: L.VAN.hp, moving: false, waiting: null, yaw: Math.atan2(-(q.x - p.x), -(q.z - p.z)) || van.yaw }); syncVanObstacle(); }
 
   // ---------- Encounters ----------
-  function deploy(name, { alert = false } = {}) {
+  function deploy(name, { alert = false, origin = null } = {}) {
     const enc = L.ENCOUNTERS[name], ids = []; game.wave = enc.wave;
     if (!Number.isFinite(game.spawned)) game.spawned = 0;
     for (const u of enc.units) {
@@ -51,7 +55,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
       game.spawnEnemy(); const e = game.enemies.at(-1); if (!e) continue;
       configureUnit(e, u, enc.wave); e.mission = name; ids.push(e.id);
       if(u.patrolRoute)assignAuthoredRound(e,u.patrolRoute);
-      else if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
+      else if (alert&&(origin||!game.localDarknessActive?.())) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: origin?.x??game.player.x, lastKnownZ: origin?.z??game.player.z, lastKnownHeight: origin?.y??game.player.elevation });
     }
     game.activePortals = []; game.toSpawn = 0; game.spawnTimer = Infinity; game.nextWave = Infinity;
     groups.set(name, ids); return ids;
@@ -72,7 +76,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
   function freshGame(cp) {
     game.reset(characterId); armWeapons(); place(cp);
     game.nextWave = Infinity; game.toSpawn = 0; game.spawnTimer = Infinity; game.spawned = 0;
-    pending.length = 0; groups.clear(); hold = null; pressureAt = 0; h.clear(); rebuild(); supplies();
+    pending.length = 0; groups.clear(); depotAlert?.reset();hold = null; pressureAt = 0; h.clear(); rebuild(); supplies();
   }
 
   const reachesVan=e=>Math.abs(e.elevation||0)<2&&!collisions.some(o=>o!==van.obstacle&&segmentBox({x:e.x,y:(e.elevation||0)+1,z:e.z},{x:van.x,y:1,z:van.z},o)!==null);
@@ -115,7 +119,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
 
   const api = {
     get stage() { return stage; }, get stageId() { return id(); }, get collisions() { return collisions; }, get completed() { return completed; },
-    get opened() { return [...opened]; }, get done() { return [...done]; }, get reads() { return [...reads]; }, get pending() { return pending.map(p => p.name); },
+    get opened() { return [...opened]; }, get done() { return [...done]; }, get reads() { return [...reads]; }, get pending() { return [...pending.map(p => p.name),...(depotAlert?.pending?['depot']:[])]; },get floorSensor(){return depotAlert?.id??null;},
     get hold() { return hold && { name: hold.name, remaining: Math.max(0, hold.until - game.time), total: L.HOLDS[hold.name] }; },
     get van() { return { x: van.x, z: van.z, yaw: van.yaw, index: van.index, hp: van.hp, moving: van.moving, waiting: van.waiting }; },
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },
@@ -179,7 +183,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
       if (key === 'kit') return s === 'kit' && !done.has('kit');
       if (key === 'manifeste') return S[s] >= S.atelier;
       if (key === 'verin') return s === 'verin' && alive('atelier') === 0;
-      if (key === 'cellules') return s === 'depot' && alive('depot') === 0;
+      if (key === 'cellules') return s === 'depot' && (!depotAlert||groups.has('depot')) && alive('depot') === 0;
       if (key === 'transfo') return s === 'transfo' && alive('transfo') <= 1;
       if (key === 'chaine') return s === 'usine' && alive('usine') === 0;
       if (key === 'cellule') return s === 'detenus' && alive('detention') === 0;
@@ -257,7 +261,8 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
       deployDepotRounds();
       if (s === 'atelier' && room === 'atelier' && !groups.has('atelier')) { deploy('atelier', { alert: true }); say('atelier'); }
       if (s === 'verin' && !groups.has('atelier')) deploy('atelier', { alert: true });
-      if (s === 'depot' && room === 'depot' && !groups.has('depot')) { deploy('depot', { alert: true }); say('depot'); }
+      if(depotAlert)depotAlert.update(s,game.player,game.time,origin=>{if(!groups.has('depot')){deploy('depot',{alert:true,origin});say('depot');}});
+      else if(s==='depot'&&room==='depot'&&!groups.has('depot')){deploy('depot',{alert:true});say('depot');}
       if (s === 'transfo' && room === 'viaduc-ouest' && !groups.has('transfo')) { deploy('transfo', { alert: true }); say('viaduc'); }
       if (s === 'usine' && room === 'usine' && !groups.has('usine')) { deploy('usine', { alert: true }); say('usine'); }
       if (s === 'assaut' && groups.has('assaut') && alive('assaut') === 0 && !pending.some(p => p.name === 'assaut')) { say('assautOk'); setStage(S.regulation); h.notice('ASSAUT REPOUSSÉ · LE TRAIN PEUT PARTIR'); game.grantCharges(1); }

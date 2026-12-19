@@ -9,14 +9,14 @@ export function createNanoReloadBeam(T,scene,color){
  const particles=new T.Points(geometry,new T.PointsMaterial({color,size:.019,transparent:true,opacity:.91,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
  particles.frustumCulled=false;root.add(halo,core,impact,particles);
  const axis=new T.Vector3(),up=new T.Vector3(0,1,0),side=new T.Vector3(),normal=new T.Vector3(),mid=new T.Vector3();
- function update(source,target,time,progress){
+ function update(source,target,time,progress,gain=1){
   root.visible=true;
   const length=axis.subVectors(target,source).length();
   if(length<.015){root.visible=false;return;}
   axis.divideScalar(length);side.crossVectors(axis,up);
   if(side.lengthSq()<.001)side.set(1,0,0);else side.normalize();
   normal.crossVectors(axis,side);mid.copy(source).lerp(target,.5);
-  const energy=Math.min(1,Math.min(progress,1-progress)*14+.15),flicker=.9+.1*Math.sin(time*91);
+  const energy=Math.min(1,Math.min(progress,1-progress)*14+.15)*gain,flicker=.9+.1*Math.sin(time*91);
   for(const [mesh,width,opacity] of [[halo,.019,.24],[core,.004,.86]]){
    mesh.position.copy(mid);mesh.quaternion.setFromUnitVectors(up,axis);mesh.scale.set(width*flicker,length,width*flicker);mesh.material.opacity=opacity*energy;
   }

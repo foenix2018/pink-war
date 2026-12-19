@@ -39,7 +39,7 @@ export function moveProbe(game, enemy, dx, dy, dz, segmentBox) {
   }
 }
 
-export function updateProbe(game, e, dt, segmentBox) {
+export function updateProbe(game, e, dt, segmentBox, inDarkness=false) {
   if(!(dt>0))return;
   e.grounded = false; e.onLift = null; e.elevation ??= PROBE.hover;
   const damage=probeFlightState(e);
@@ -61,7 +61,7 @@ export function updateProbe(game, e, dt, segmentBox) {
   const eye = {x: e.x, y: e.elevation + PROBE.aimHeight, z: e.z};
   const target = {x: game.player.x, y: game.player.elevation + (game.player.crouched ? .83 : 1.25), z: game.player.z};
   const dx = target.x - eye.x, dz = target.z - eye.z, range = Math.hypot(dx, dz) || .001;
-  const seen = range < 43 && !game.blocked(eye, target);
+  const seen = range < 43 && (!inDarkness || Math.hypot(range,target.y-eye.y)<1.35) && !game.blocked(eye, target);
   const stunned = (e.stunnedUntil || 0) > game.time;
   if (seen) {
     if (e.awareness !== 'engaged') game.event('spotted', {id: e.id});

@@ -1,3 +1,7 @@
+import {m03Wait} from './m03-startup-limits.js?v=1';
+import {createLocalBlackout,wantsLocalLamp,blackoutConceals} from './campaign-local-blackout.js?v=infiltration-1';
+import {FLOOR_ALERTS} from './campaign-floor-alert.js?v=1';
+import {buildCampaignFloorSensors} from './campaign-floor-sensors.js?v=1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js?v=1';
 import {shotIntersection} from './world-collision.js';
@@ -45,7 +49,7 @@ import {m03GroundSurface} from './m03-floor-finish.js';
 // freight station of the Anneau logistique line. Built on the Ligne 9 page (same controls, XR, documents, checkpoints).
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
-import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js';
+import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js?v=infiltration-1';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js?v=touch-2-visee-1';
 import {createWeaponFeel} from './weapon-feel.js';
 import {playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserShot,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
@@ -73,7 +77,7 @@ import {readM03ReconstructionSave,writeM03ReconstructionSave,m03RestartIsAuthori
 import {reconstructionTarget} from './m03-reconstruction-layout.js?v=rondes-2';
 import {m03NextChapterURL} from './m03-reconstruction-campaign.js?v=ordre-1';
 import {createInterchangeAudio} from './m03-interchange-audio.js';
-import {createM03Mission} from './m03-mission.js?v=rondes-2';
+import {createM03Mission} from './m03-mission.js?v=rondes-2-detecteurs-1-infiltration-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m03-story.js';
 
 const $=id=>document.getElementById(id);
@@ -81,8 +85,8 @@ const params=new URLSearchParams(location.search);
 const reconstruction=true;
 const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=await Promise.all([
  import('./m03-reconstruction-layout.js?v=rondes-2').then(m=>m.reconstructionOpening),
- import('./m03-reconstruction-art.js?v=fluidite-n3-lune-1-arrivee-hd-2-sas-1-soins-1-etablis-2-levage-1-seuil-1-expeditions-1-cour-1-modules-1-guerite-1-paliers-1-matieres-2-poste-2-power-2-usine-1-echangeur-2-gare-1-audit-1-abords-1-nord-4'),
- import('./m03-reconstruction-sector.js?v=surface-1-atelier-2-modules-1-guerite-1-paliers-1-matieres-2-acier-1-goudron-1-poste-2-power-2-usine-1-echangeur-2-gare-1-audit-1-abords-1-nord-4')
+ import('./m03-reconstruction-art.js?v=fluidite-n3-lune-1-arrivee-hd-2-sas-1-soins-1-etablis-2-levage-1-seuil-1-expeditions-1-cour-1-modules-1-guerite-1-paliers-1-matieres-2-poste-2-power-2-usine-1-echangeur-2-gare-1-audit-1-abords-1-nord-4-demarrage-1'),
+ import('./m03-reconstruction-sector.js?v=surface-1-atelier-2-modules-1-guerite-1-paliers-1-matieres-2-acier-1-goudron-1-poste-2-power-2-usine-1-echangeur-2-gare-1-audit-1-abords-1-nord-4-demarrage-1')
 ]);
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
 let inspection=null, loadingCheckpoint=false;
@@ -217,12 +221,15 @@ function enemyMaterials(){
  const m=(c,r=.6,me=.4)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:me}),g=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0xff3a4c),rose:g(0xff4fa1),violet:g(0xff6a3d),pale:g(0xffc2c8)};
 }
+let floorSensors;
 function setupPlayer(){
+ floorSensors?.dispose();floorSensors=buildCampaignFloorSensors(T,scene,FLOOR_ALERTS[3].points);
  const base=sectorObstacles(sector.meta);collisions=base;
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:3});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM03Mission({game,characterId,choice,base,layout:L,hooks:{
-  setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setMovable:(id,open)=>art.setMovable(id,open),setPower:(zone,state)=>art.setPower(zone,state),
+  floorSensor:id=>floorSensors?.set(id),setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setMovable:(id,open)=>art.setMovable(id,open),setPower:(zone,state)=>art.setPower(zone,state),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,lost:missionLost,clear:clearVisuals,read:id=>{art.markDone('balise');openDocument(id);}}});
+ game.campaignVisualCover=player=>blackoutConceals(3,player,false,blackout.zone,lampMode);
  game.campaignPropTarget=(start,end,max,b)=>!b.hostile&&!b.partner&&!b.companion?rec04?.hitbox(start,end,max):null;
  game.onCampaignPropImpact=target=>{if(target.id==='rec04')rec04?.impact(game);};
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -346,9 +353,18 @@ function changeView(next=view==='fps'?'third':'fps'){
  if(!playerRig&&selected==='third'){notice('PERSONNAGE SHADOW UNIT EN COURS DE CHARGEMENT');return false;}
  view=selected;savePreferredView(view);snapCamera();return true;
 }
+const blackout=createLocalBlackout(T);
+const blackoutSwitch=$('blackout-lamp');
+blackoutSwitch?.addEventListener('click',()=>toggleLamp());
 function toggleLamp(){lampMode=lampMode==='auto'?(lampOn?'off':'on'):lampMode==='on'?'off':'on';notice(lampMode==='on'?'LAMPE FRONTALE ALLUMÉE':'LAMPE FRONTALE ÉTEINTE',1.6);}
 function updateLamp(dt){
- const want=lampMode==='on'||(lampMode==='auto'&&!!L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z))?.roof);
+ const changed=blackout.update(3,game.player,false);
+ if(changed&&blackout.zone&&running&&!paused)notice('COURANT COUPÉ · LAMPE ÉTEINTE POUR RESTER CACHÉ',2.8);
+ const want=wantsLocalLamp(lampMode,!!L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z))?.roof,!!blackout.zone);
+ if(blackoutSwitch){
+  blackoutSwitch.hidden=!blackout.zone||!running||paused||!!reading||!touchControls?.root;
+  blackoutSwitch.setAttribute('aria-pressed',String(want));
+ }
  if(want!==lampOn&&lampMode==='auto'&&want)notice('LAMPE FRONTALE · L POUR L’ÉTEINDRE',2.2);
  lampOn=want;lamp.intensity+=((lampOn?55:0)-lamp.intensity)*Math.min(1,dt*8);
  // In the headset, the lamp follows the head.
@@ -448,7 +464,7 @@ function gameTick(dt){
  if(controls.pause){pauseMission();return;}
  if(controls.next)game.cycleWeapon();
  if(controls.reload)game.reload();
- if(controls.interact)interact();
+ if(controls.interact){if(blackout.zone&&!mission?.nearInteraction?.())toggleLamp();else interact();}
  if(reading)return;
  const crouchToggle=controls.crouchToggle||crouchQueued;crouchQueued=false;
  const jumpPressed=jumpQueued||controls.jumpPressed;
@@ -565,12 +581,13 @@ function animation(t,frame){
   cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:mission?.done||[],reconstruction,obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
+ floorSensors?.update(clock);
  try{art.update(clock,dt,eye,inspectMission?null:game?.player,{van:mission?.van,beaconOff:!!mission?.done.includes('balise'),crank:mission?.hold?.name==='treuil',hold:mission?.hold,missionId:mission?.stageId,attached:mission?.done.includes('arrimage'),departure:completed()&&!reading,collapseTime:game.time,collapseBroken:mission?.done.includes('treuil'),collapsePaused:paused||!!reading});}catch(error){console.warn('M03 / décor animé désactivé',error);art.update=()=>{};}
- if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
+ if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);if(!blackout.zone)xr.renderScope();}
  if(filmLook){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;filmLook.setEnabled(!filmXr);}filmLook.update(dt,{health:(game?.player.hp??100)/100});}
  if(endCine)try{endCine.update(dt);}catch(error){console.warn('M03 end cinematic frame:',error);endCine.skip();}
  if(!framePending&&!recovering){
-  try{sunShadows?.update(clock,game?.player,{maps:true});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{if(!blackout.zone)sunShadows?.update(clock,game?.player,{maps:true});const result=blackout.render(renderer,scene,camera,lamp,lampOn);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;inspection?.afterRender();}).catch(err=>{framePending=false;onRenderFailure(err);});}
    else inspection?.afterRender();}
   catch(err){onRenderFailure(err);}
@@ -610,7 +627,7 @@ async function boot(){
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='Chargement du secteur 03 de Vesper…';
-  sector=await fetchSector();traversal=sectorTraversal(sector.meta);
+  sector=await fetchSector({onProgress:(ready,total)=>{status.textContent='Décors · '+ready+' / '+total;}});traversal=sectorTraversal(sector.meta);
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,820);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld();
   mapsAllowed=!profile.phone&&!profile.headset&&profile.shadows&&!low();
@@ -618,13 +635,14 @@ async function boot(){
   if(creatorMode(params)==='control'){
    resize();
    const {startCreatorInspection}=await import('./creator-inspection.js');
+   void sector.finish?.().then(art.applyDeferredSurfaces);
    startCreatorInspection({T,scene,camera,renderer,chapter:3,characterId,layout:L,art:{update(t,dt,cam,point,state){art.update(t,dt,cam,point,state);sunShadows.update(t,point,{maps:true});}},onError:onRenderFailure});
    return;
   }
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
   setupPlayer();
   ordreHumains=mountCampaignGuards(T,scene,game,{level:3,characterId,stage:()=>mission?.stageId??L.STAGES[mission?.stage]?.id,stages:L.STAGES,low:low(),notice,canAct:()=>running&&!paused&&!reading&&!skillMenu?.isOpen});
-  await ordreHumains?.ready;
+  if(ordreHumains?.ready)await m03Wait(ordreHumains.ready,4800,'Modèles de garde différés').catch(error=>console.warn('M03 · gardes',error));
  resize();
   xr=createMissionXR({getWorld:()=>({T,scene,camera,renderer,game,weapon,soldier:playerRig?.model.root,obstacles:collisions,accent:characterId==='lylu'?'#80baff':'#ef91b4',
    createGun:()=>playerRig?.createGun({sleeve:false})||fallbackGun(),createHand:()=>playerRig?createGlove(playerRig.kit.gloves,{sleeve:false}):fallbackHand()}),
@@ -654,6 +672,7 @@ async function boot(){
     {x:0.36,y:3.54,z:-168.23,yaw:0,label:'Train sanitaire et arrimage'},
     {x:5.70,y:2.82,z:-190.2,yaw:-Math.PI/2,label:'Cabine du registre'}
    ].map(({label,x,y,z,yaw})=>[label,[x,y,z],[x-8*Math.sin(yaw),y,z-8*Math.cos(yaw)]]);
+   void sector.finish?.().then(art.applyDeferredSurfaces);
    inspection=mountM02Inspection({view:camera,renderer,chapter:3,waypoints:layoutWaypoints});
    weapon.visible=false;hud.hidden=true;shade.style.display='none';document.body.classList.remove('pw-shaded');
    started=true;requestAnimationFrame(animation);
@@ -662,7 +681,7 @@ async function boot(){
   const token=reconstruction?params.get('restart'):null;
   const restart=m03RestartIsAuthorized(characterId,token)||params.get('pause-restart')==='level';
   startMission({restart});snapCamera();art.update(0,0,camera,game.player,{van:mission.van});
-  if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
+  updateLamp(1);await blackout.render(renderer,scene,camera,lamp,lampOn);
   if(params.get('pause-restart')==='level')writeM03ReconstructionSave(characterId,null);
   if(token){
    if(restart)completeM03Restart(characterId,token);
@@ -674,6 +693,7 @@ async function boot(){
   touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onAimView:a=>a==='enter'?view==='third'&&!!changeView('fps'):view==='fps'&&!!changeView('third'),onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
    onNext:()=>game.cycleWeapon(),onReload:()=>game.reload(),onCrouch:()=>{crouchQueued=true;},onView:()=>changeView(),onPause:()=>pauseMission(),onAim:down=>{if(down)audioReady();mouseAim=down;}});
   begin();pauseMenu.setVisible(true);void loadAuthenticSoldier();
+  void sector.finish?.().then(art.applyDeferredSurfaces);
  }catch(error){
   console.error('[M03] démarrage impossible ('+bootStep+')',error);
   status.textContent='Impossible de lancer ('+bootStep+') : '+(error?.message||error);startButton.textContent='RÉESSAYER →';startButton.disabled=false;
@@ -747,7 +767,7 @@ window.__PINK_M03=Object.freeze({
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   grapple:game?.grapple&&{...game.grapple},weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
-  hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),van:mission?.van,reading,vr:!!xr?.active,subtitlePlane:!!subtitlePlane?.visible,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
+  hold:mission?.hold,floorSensor:mission?.floorSensor,pending:mission?.pending,groups:mission?.groups(),van:mission?.van,reading,vr:!!xr?.active,subtitlePlane:!!subtitlePlane?.visible,lamp:lampOn,blackout:blackout.zone,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,renderBudget:renderer?.frameBudget?.stats(),quality:quality.value,rig:!!playerRig,webgpuFinish,art:art?.stats(),rec04:rec04?.snapshot(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction, move the van.
  debug:params.has('debug')?{cover:()=>playerCover.snapshot(),fpsWeaponVisible:()=>!!weapon?.visible,game:()=>game,audio:()=>ambience?.stats.enemyAudio,weather:()=>ambience?.stats.weather,get scene(){return scene;},aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m03GroundSurface}),cam:(x,y,z,lx,ly,lz,fov=60,top=false)=>{debugCam=x===null?null:{x,y,z,lx,ly,lz,fov,top};if(scene.fog)scene.fog.density=debugCam?.top?0:.0095;snapCamera();},teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},

@@ -32,7 +32,7 @@ import {specialistCombatOrder,specialistVisualRelay} from './enemy-specialists.j
 import { equipmentForLevel } from './equipment.js';
 import { waveSuitStage } from './armor-progression.js';
 import { PLATFORMS, STAIRS, LIFTS, BRIDGES, BRIDGE_APPROACHES, insideSurface, traversalSurfaces, liftHeightAt } from './world-layout.js';
-import { PROBE, updateProbe } from './aerial-probes.js';
+import { PROBE, updateProbe } from './aerial-probes.js?v=infiltration-1';
 import {PROBE_ROTORS,probeRotorAt,probeRotorIndex,probeRotorMaxHp,damageProbeRotor} from './probe-damage.js';
 import { NOISE_RADIUS, SHOT_RADIUS, propagateNoise, soundWaypoint } from './hearing.js';
 import { tryJump, updateJetpack, JETPACK_RULES, SLIDE_RULES, canSlide, startSlide, endSlide, slideVelocity, tickSlideCooldown } from './locomotion.js';
@@ -340,7 +340,7 @@ export class ArenaGame {
     this.enemies = []; this.bullets = []; this.events = [];
     this.suit6Guide=null;this.suit6CentralRay=false;
     this.turrets=this.fortressArena?createArenaTurrets():[];
-    this.wave = 0; this.score = 0; this.kills = 0; this.time = 0; this.eclipseReadyAt=0;this.eclipseSessionCore=true;this.eclipseDrop=null;this.medkitReserve=0;
+    this.wave = 0; this.score = 0; this.kills = 0; this.time = 0;this.nanoWeaponSwap=null;this.nanoSwapSerial=0; this.eclipseReadyAt=0;this.eclipseSessionCore=true;this.eclipseDrop=null;this.medkitReserve=0;
     this.combo = 0; this.comboUntil = -1; this.bestCombo = 0; this.pickups = [];
     this.endless=false;this.footstepDistance=0;
     this.state = 'playing'; this.cooldown = 0; this.invulnerable = 0;
@@ -480,6 +480,8 @@ export class ArenaGame {
     this.player.weaponParts=this.nano?.profile.weaponParts;
   }
   get unlockedWeapons() { return WEAPONS.filter((_,i)=>this.canEquipWeapon(i)); }
+  // Optional local campaign effect. With no hook, awareness is unchanged.
+  localDarknessActive(){return this.campaignVisualCover?.(this.player)===true;}
   event(type, data = {}) { this.events.push({ type, ...data }); if(this.maintenanceUse)trackMaintenanceUse(this.maintenanceUse,type,data,WEAPONS[this.weaponIndex]?.id); }
   emitNoise(kind,radius,position={x:this.player.x,y:this.player.elevation+1,z:this.player.z}) {
     const heard=propagateNoise(this.enemies,{...position,elevation:this.player.elevation,kind,radius},this.obstacles,segmentBox,this.time);
@@ -515,6 +517,7 @@ export class ArenaGame {
   }
   selectWeapon(index) {
     if (this.state !== 'playing' || !this.canEquipWeapon(index) || index === this.weaponIndex) return false;
+    if(!this.inHideout&&!this.nanoEmitterUnavailable&&this.missionLevel!==13&&this.player.hp>0)this.nanoWeaponSwap={from:this.weaponIndex,to:index,at:this.time,id:++this.nanoSwapSerial};
     if(index===ECLIPSE_SLOT&&!WEAPONS[this.weaponIndex]?.melee)this.eclipseReturnWeapon=this.weaponIndex;
     this.weaponIndex = index; this.reloadRemaining = 0; this.charge = 0; this.triggerHeld = false; this.semiPending=false;
     this.dual.held={left:false,right:false};
@@ -1084,11 +1087,12 @@ export class ArenaGame {
     } }
     this.navigation.update(this.player, this.time);
     const pack=meleePack(this.enemies,this.player);
+    const inDarkness=this.localDarknessActive();
     for (const e of this.enemies) {
       if(e.iemUntil>this.time){e.motionX=e.motionZ=0;e.shotIntent=null;e.burstRemaining=0;e.chargeProgress=0;continue;}
       if(typeof e.stepCustom==='function'){e.stepCustom(this,dt);continue;}
       const sectorDuty=initializeCampaignContact(this,e);
-      if(e.form==='probe'){updateProbe(this,e,dt,segmentBox);continue;}
+      if(e.form==='probe'){updateProbe(this,e,dt,segmentBox,inDarkness);continue;}
       e.maxHp ??= e.hp;
       e.aimHeight ??= e.elite ? 1.35 : 1.15;
       e.hitRadius ??= e.elite ? 1.3 : 1.05;
@@ -1098,7 +1102,8 @@ export class ArenaGame {
       const eye=enemySightPoint(e),motionOrigin={x:e.x,y:(e.elevation||0)+.4*enemyScale(e.form,e.elite),z:e.z};
       const playerHead={x:this.player.x,y:this.player.elevation+(this.player.crouched?.83:1.25),z:this.player.z};
       const verticalDistance=playerHead.y-eye.y,distance=Math.hypot(horizontalDistance,verticalDistance);
-      const unobstructed=!this.blockedByShot(eye,playerHead);
+      // At arm’s length only, contact remains possible in the dark.
+      const unobstructed=(!inDarkness||distance<1.35)&&!this.blockedByShot(eye,playerHead);
       // Patrol until visual contact. Buildings fully conceal the player;
       // approaching from behind a patrol has a narrower detection window.
       const facing=e.yaw===undefined?(e.patrolAngle||0):e.yaw-Math.PI;

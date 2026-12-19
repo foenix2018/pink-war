@@ -1,3 +1,5 @@
+import {dressVeilleFacade,paintVeilleFacade} from './m07-veille-patina.js?v=1';
+import {buildVeilleWindow,veilleWindowMaterials} from './m07-veille-window.js?v=1';
 import {buildM07MainPortal} from './m07-centre-parvis.js?v=1';
 import {m07ServiceStorePlan,buildM07ServiceStore} from './m07-service-store-front.js?v=2';
 import {addCentreRoof} from './m07-centre-roof.js';
@@ -22,7 +24,9 @@ export function centreOpenings({width,height,kind,isFront,doorOffset=0}){
 export function buildCentreShell(T,{parts,materials,slab,colliders,ground,low,x1,x2,z1,z2,h,kind,solids,entryX}){
  const {concrete,metal,dark,pink,moss,rust,brokenGlass}=materials;
  const glass=new T.MeshStandardMaterial({name:'verre vert fumé du Centre',color:0x455b52,roughness:.43,metalness:.18});
- const wet=new T.MeshStandardMaterial({name:'ruissellement minéral',color:0x455041,roughness:.92});
+ const clearGlass=kind==='main'?veilleWindowMaterials(T):null;
+ const patina=kind==='main'?(materials.patina??concrete.clone()):null;
+ if(patina)patina.vertexColors=true;
  const ivy=new T.MeshStandardMaterial({name:'feuilles du lierre',color:0x617941,roughness:.93,vertexColors:true,side:T.DoubleSide});
  const y=ground, w=x2-x1,d=z2-z1,x=(x1+x2)/2,z=(z1+z2)/2,depth=.46,H=h-.4,collisionTop=y-.4+h;
  const add=(g,m)=>{const a=new T.Mesh(g,m);a.castShadow=a.receiveShadow=true;parts.push(a);return a;};
@@ -55,7 +59,10 @@ export function buildCentreShell(T,{parts,materials,slab,colliders,ground,low,x1
    const tr=(g)=>g.rotateY(angle).translate(fx,y,fz);
    const facade=new T.ShapeGeometry(wall);const uv=facade.attributes.uv;
    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3.2,uv.getY(i)/2.8);
-   add(tr(facade),concrete);
+   if(kind==='main'){
+     add(tr(paintVeilleFacade(T,facade,{width,top:H,seed:angle*2.11})),patina);
+     facade.dispose();
+   }else add(tr(facade),concrete);
    const box=(u,v,n,sx,sy,sz,m)=>add(tr(new T.BoxGeometry(sx,sy,sz).translate(u,v,n)),m);
    function surround(q){
       box(q.x-q.w*.5-.045,q.y+q.h*.5,-depth*.5,.09,q.h+.12,depth,concrete);
@@ -64,6 +71,10 @@ export function buildCentreShell(T,{parts,materials,slab,colliders,ground,low,x1
       if(q.y>0)box(q.x,q.y-.055,-depth*.36,q.w,.11,depth*.72+.035,concrete);
    }
    for(const [i,q] of holes.entries()){
+      if(kind==='main'){
+        buildVeilleWindow(T,{q,transform:tr,materials,glass:clearGlass,add,box,upper:q.y>3,side:Math.round(angle/Math.PI*2),i});
+        continue;
+      }
       surround(q);
       box(q.x,q.y+q.h*.5,-depth-.035,q.w+.015,q.h+.018,.065,dark);
       if(q.variant==='vent'){
@@ -90,6 +101,7 @@ export function buildCentreShell(T,{parts,materials,slab,colliders,ground,low,x1
       buildM07MainPortal(T,{opening:entry,box,add,tr,materials});
    }
    if(kind==='main'){
+     dressVeilleFacade(T,{width,top:H,isFront,angle,entry,holes,add,box,tr,material:patina,metal,dark,low});
      // Tapered board-formed canopy, cut from one continuous shell rather than beams on the path.
      if(isFront){
        const g=new T.BufferGeometry(),p=[],uv=[],N=low?20:36;
@@ -104,7 +116,6 @@ export function buildCentreShell(T,{parts,materials,slab,colliders,ground,low,x1
      const p=[],col=[];
      for(let k=0;k<(isFront?7:4);k++){
        const u=(k+.5)/(isFront?7:4)*width-L, top=H-.12, limit=Math.max(.31, Math.min(...holes.filter(q=>Math.abs(u-q.x)<q.w*.5+.27).map(q=>top-q.y-q.h-.06),3.1)), len=Math.min(limit,.66+1.62*(.5+.5*Math.sin(k*7.54+fx)));
-       const g=new T.PlaneGeometry(.12+.18*(k%3),len).translate(u,top-len*.5,.012);add(tr(g),wet);
        if(k%2===0&&isFront) for(let j=0;j<(low?12:20);j++){
          const t=j/20,xx=u+Math.sin(j*.68+k)*.15,yy=top-len*t-.04,dx=.11+.06*Math.sin(j*3),s=j%2===0?1:-1;
          p.push(xx,yy,.032,xx+dx*s,yy-.033,.092,xx+dx*.33*s,yy-.136,.047);

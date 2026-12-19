@@ -1,3 +1,4 @@
+import {createNanoWeaponCloud,nanoSwapStage} from './nano-weapon-swap.js';
 import {WEAPON_PARTS,weaponSupportsPart} from './weapon-attachments.js';
 import {makeWeaponAttachment} from './weapon-attachment-models.js';
 import {makeGearVisual} from './weapon-gear-models.js';
@@ -689,6 +690,34 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   const magazines=models.map(model=>model.getObjectByName('Reload magazine'));
   const magazineBind=magazines.map(o=>o?{position:o.position.clone(),rotation:o.rotation.clone()}:null);
   const magDelta=new T.Vector3();
+  let nanoSwitch=null,nanoCloud=null;
+  const concealed=new Map(),nanoExcluded=new Set([hand,support,flash,leftFlash,...optics.map(o=>o?.reticle).filter(Boolean)]);
+  const setNanoHidden=(node)=>{
+    if(!node||concealed.has(node))return;
+    concealed.set(node,node.visible);node.visible=false;
+  };
+  const revealNanoBody=()=>{for(const [node,wasVisible] of concealed)node.visible=wasVisible;concealed.clear();};
+  function showNanoBody(){
+    revealNanoBody();
+    if(!nanoSwitch||nanoSwapStage(nanoSwitch.age).visible)return;
+    const i=g.userData.index;
+    if(i===7){
+      for(const carrier of [dualRight,dualLeft])for(const mesh of carrier.children)if(!nanoExcluded.has(mesh))setNanoHidden(mesh);
+    }else setNanoHidden(models[i]);
+    if(i===5)setNanoHidden(blade?.root);
+    setNanoHidden(collar);setNanoHidden(heatRing);
+  }
+  g.userData.drawNanoSwitch=(state,tint)=>{
+    nanoSwitch=state;
+    if(state){nanoCloud??=createNanoWeaponCloud(T,actionRoot);nanoCloud.update(state,models,nanoExcluded,tint,g.userData.kenneyVersion??0);}
+    else nanoCloud?.update(null,models,nanoExcluded,tint,0);
+    showNanoBody();
+  };
+  g.userData.nanoSwitchPalm=(point,progress)=>{
+    if(!nanoSwitch)return false;
+    const left=nanoSwitch.to===7&&g.userData.index===7&&progress>.57&&support.visible;
+    (left?support:hand).getWorldPosition(point);return true;
+  };
   g.userData.reloadPort=point=>{
     const i=g.userData.index,model=models[i],mag=magazines[i];
     if(!model||i===5)return false;
@@ -808,6 +837,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   }
   g.userData.setVariant = index => {
     if(!WEAPON_FRAME[index])return;
+    revealNanoBody();
     movement.reset();actionRoot.position.set(0,0,0);actionRoot.rotation.set(0,0,0);
     for(let i=0;i<magazines.length;i++)if(magazines[i]){magazines[i].position.copy(magazineBind[i].position);magazines[i].rotation.copy(magazineBind[i].rotation);}
     if(g.userData.index===6&&index!==6)models[6].userData.resetAnimation();
@@ -850,6 +880,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
       support.userData.setForearm?.([-d.x,d.y,d.z]);
     }
     g.userData.index = index;
+    showNanoBody();
   };
   g.userData.kenneyAssets=installKenneyBlasters(models,originalWeaponMeshes,WEAPON_FRAME,
     (index,skin)=>{
@@ -881,6 +912,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   let disposed=false;
   g.userData.disposeDynamic=()=>{
     if(disposed)return;disposed=true;
+    nanoCloud?.dispose();nanoCloud=null;nanoSwitch=null;revealNanoBody();
     hand.userData.dispose?.();support.userData.dispose?.();
     models[6].userData.dispose?.();novaDisplay?.dispose();
     for(const rail of batteries)if(rail){rail.dispose();rail.userData.shell.geometry.dispose();}

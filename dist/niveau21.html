@@ -1,0 +1,68 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Pink Wars · Les Sables muets, interlude entre les chapitres 02 et 03.">
+<title>Pink Wars · Les Sables muets</title><link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="mobile-fit.js?v=mobile-fit-3"></script><link rel="stylesheet" href="hud.css?v=3.47">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070a;color:#ecf0f3;font-family:Inter,system-ui,sans-serif}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+[hidden]{display:none!important}.panel{padding:clamp(20px,4vw,36px);max-width:560px;border:1px solid #8797aa66;border-radius:20px;background:#0c1622ee;box-shadow:0 12px 55px #000b;}
+#shade,#archive{position:fixed;inset:0;display:grid;place-items:center;z-index:82;background:#050a16c7;padding:15px;overflow:auto}
+h1{font-size:clamp(33px,7vw,68px);line-height:.96;letter-spacing:-.05em;margin:12px 0 18px}
+p{line-height:1.55}.kicker{color:#e9bf9f;font-size:12px;font-weight:800;letter-spacing:.23em}.button{display:inline-block;font:inherit;font-weight:750;color:#ecf0f3;background:#233245;border:1px solid #8797aa66;border-radius:9px;padding:10px 15px;text-decoration:none;cursor:pointer}
+.button[disabled]{opacity:.64}.button.chosen{border-color:#f6cbad}.primary{background:#e8c1a8;color:#15202e}
+#hud{position:fixed;inset:0;z-index:2;pointer-events:none}
+#crosshair{width:6px;height:6px;border:1px solid #fffb;border-radius:50%;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#comms{position:absolute;left:50%;transform:translateX(-50%);bottom:clamp(118px,24vh,240px);width:min(440px,76vw);text-align:center;text-shadow:0 2px 6px #000;background:#07101bd9;border:1px solid #9faab755;border-radius:9px;padding:8px 13px;font-size:14px}
+#comms b{color:#f3b4cf;margin-right:8px}html[data-universe=blue] #comms b{color:#a8cefb}
+#sables-pause,#sables-lamp{position:fixed;z-index:55;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));min-width:42px}
+body.pw-immersion-hud .pw-hud .pw-hud-mission:not([hidden]){display:flex!important;position:absolute;left:50%;top:max(57px,calc(env(safe-area-inset-top) + 52px));transform:translateX(-50%);pointer-events:auto}
+body.pw-immersion-hud .pw-hud .pw-hud-objective:not([hidden]){display:block!important;left:50%;top:max(97px,calc(env(safe-area-inset-top) + 92px));transform:translateX(-50%);pointer-events:auto;z-index:8}
+#sables-pause{right:auto;left:50%;transform:translateX(-50%)}
+#sables-lamp{right:auto;left:max(12px,env(safe-area-inset-left));top:90px}
+#archive-picture{margin:8px 0 15px}
+#archive.archive-nox .panel{max-width:980px;width:100%;border-color:#b6b9bd80;background:#0f1115;box-shadow:0 12px 55px #000b}
+#archive.archive-nox .kicker{color:#e8e8e8}
+#archive.archive-nox h1{font-size:clamp(28px,6vw,48px)}
+#archive.archive-nox #archive-picture{max-width:430px}
+.nox-console{background:#090b0d;color:#e5e9ec;border:1px solid #777c83;border-radius:10px;margin-bottom:14px;padding:13px;font:13px ui-monospace,SFMono-Regular,Consolas,monospace}
+.nox-console header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.nox-console header strong{color:#fff;font-size:13px;letter-spacing:.13em}
+.nox-console header small{color:#bdc1c6}
+.nox-console .button{border-color:#646a72;background:#171b20;color:#edeff2;padding:8px 11px;font-size:12px}
+.nox-console .button.primary{background:#e8eaec;color:#121416;font-weight:800}
+.nox-console .button[aria-pressed=true]{border-color:#eee;box-shadow:0 0 4px #fff5}
+.nox-console-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.nox-console-columns{display:grid;grid-template-columns:1fr;gap:9px}
+.nox-console.nox-split .nox-console-columns{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.nox-console pre,.nox-console ol{margin:0;max-height:250px;overflow:auto;background:#111419;border:1px solid #424750;border-radius:6px;scrollbar-color:#858b91 #101114}
+.nox-console pre{position:relative;padding:6px 0;font:11px/1.58 ui-monospace,SFMono-Regular,Consolas,monospace}
+.nox-console ol{padding:6px 12px;list-style:none}.nox-console li{margin:8px 0 13px}.nox-console li>code{display:block;color:#aab1b9;font-size:10px}
+.nox-console li>p{margin:4px 0;font-size:12px}.nox-companion{color:#fff}.nox-code-line{display:block;padding:1px 5px 1px 0;white-space:pre}
+.nox-code-line small{display:inline-block;width:29px;text-align:right;padding-right:6px;color:#8f959a}.nox-active-line{background:#dce1e8;color:#101116}
+@media(max-width:670px){.nox-console.nox-split .nox-console-columns{grid-template-columns:1fr}.nox-console pre,.nox-console ol{max-height:170px}}
+#archive-picture canvas{display:block;width:100%;height:auto;border-radius:6px;border:1px solid #8797aa66}
+#radio-progress{display:block;width:100%;margin-top:5px;height:7px;accent-color:#c980bd}
+#fade{position:fixed;inset:0;pointer-events:none;background:black;opacity:0;z-index:72}
+body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded #m02-touch-controls,body.pw-shaded #sables-pause,body.pw-shaded #sables-lamp{visibility:hidden!important}
+#m02-touch-controls{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
+#m02-touch-controls .m02-stick{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:max(22px,env(safe-area-inset-left));pointer-events:auto;touch-action:none;text-align:center;color:#e1e9f4ab}
+#m02-touch-controls .m02-stick-ring{position:relative;width:102px;height:102px;border:1px solid #bfccd46c;border-radius:50%;background:#1723376b}
+#m02-touch-controls .m02-stick-knob{position:absolute;left:calc(50% - 18px);top:calc(50% - 18px);width:36px;height:36px;border-radius:50%;background:#e8f6ff99;border:1px solid #fff}
+#m02-touch-controls .m02-actions{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right));width:132px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#m02-touch-controls button{pointer-events:auto;touch-action:none;padding:7px;min-height:42px;border-radius:14px;border:1px solid #becce877;background:#1a2a3ac9;color:#fff;font:700 11px system-ui}
+#m02-touch-controls [data-m02=pause],#m02-touch-controls [data-m02=crouch],#m02-touch-controls [data-m02=interact]{display:none}
+@media(pointer:coarse){#m02-touch-controls{display:block}#comms{bottom:42vh}}
+#interlude-debrief{width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);color:inherit}
+#interlude-debrief::backdrop{background:#050a16c7}
+#interlude-debrief nav{display:flex;flex-wrap:wrap;gap:8px}
+#interlude-debrief .primary{background:#e8e9eb;color:#171a1f}
+</style></head>
+<body class="pw-shaded"><canvas id="game"></canvas><div id="hud"><i id="crosshair"></i><div id="comms" hidden role="status" aria-live="polite"><b></b><span></span><progress id="radio-progress" max="1" hidden></progress></div></div>
+<button class="button" id="sables-pause" aria-label="Mettre en pause">Ⅱ</button><button class="button" id="sables-lamp" hidden aria-pressed="false">Lampe</button><div id="fade"></div>
+<section id="shade"><div class="panel"><div class="kicker">PINK WARS · INTERLUDE 02 → 03</div><h1>Les Sables muets</h1><p>Le module récupéré au poste du Directoire pointe vers une balise enfouie. Avant que le convoi 02 disparaisse, suis le signal jusque dans l’ancienne mine.</p>
+<p id="hero-select"><a class="button" data-hero="ghju" href="?character=ghju">GHJU · Gaby</a> <a class="button" data-hero="lylu" href="?character=lylu">LYLU · Carla</a></p>
+<button type="button" class="button primary" id="start" disabled>Entrer dans le désert</button> <a class="button" href="./index.html">Accueil</a><p id="status" aria-live="polite">Préparation du secteur…</p></div></section>
+<section id="archive" hidden><div class="panel"><div class="kicker" id="archive-stamp">ORDRE · TRAFIC INTERCEPTÉ</div><h1 id="archive-title">Ordres de terrain</h1><p id="archive-line"></p><p id="archive-detail"></p><figure id="archive-picture" hidden></figure><div id="nox-console-slot" hidden></div><button class="button primary" id="archive-close">Copier</button></div></section>
+<dialog class="panel" id="interlude-debrief" aria-labelledby="interlude-end-title"><div class="kicker">LES SABLES MUETS · INTERLUDE TERMINÉ</div><h1 id="interlude-end-title">Signal coupé</h1><p id="interlude-summary"></p><p id="interlude-next"></p><nav aria-label="Suite de la campagne"><a class="button primary" id="interlude-continue" href="./niveau3.html">Continuer vers le chapitre 03</a><button type="button" class="button" id="interlude-stay">Rester dans la galerie</button></nav></dialog>
+<script type="module">import('./niveau21.js?v=nox-r07-campaign-1').catch(e=>{document.getElementById('status').textContent='Le secteur ne peut pas se charger. Réessaie depuis l’accueil.';console.error(e);});</script></body></html>

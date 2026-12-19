@@ -1,6 +1,8 @@
+import {millCrownMeshes} from './m07-mill-crown-meshes.js?v=1';
 const fract=x=>x-Math.floor(x);
 const clamp=x=>Math.min(1,Math.max(0,x));
-const rows=[0,.17,.48,.76,1];
+const sectionRows=[0,.23,1];
+const seeded=(n,seed)=>fract(Math.sin(n*17.896+seed*3.085)*42723.205);
 
 export function m07MillWallProfile(length,height,seed=0){
  const n=Math.max(4,Math.min(25,Math.ceil(length/.49)));
@@ -16,33 +18,64 @@ export function m07MillWallProfile(length,height,seed=0){
 
 export function buildM07MillWall(T,w,h,d,seed){
  const alongZ=d>w,length=Math.max(w,d),depth=Math.min(w,d);
- const profiles=m07MillWallProfile(length,h,seed),position=[];
+ const profiles=m07MillWallProfile(length,h,seed),position=[],indices=[];
+ const relief=Math.min(.35,h*.108);
  const point=(p,t,side,i)=>{
   const bite=t===1?(Math.sin(i*3.17+seed)*.5+.5)*.043:0;
-  const y=-h*.5+t*(p.y+h*.5),z=side*(depth*.5-bite);
+  const y=-h*.5+t*(p.y-relief+h*.5),z=side*(depth*.5-bite);
   return [p.x,y,z];
  };
- const face=(a,b,c,e)=>position.push(...a,...b,...c,...a,...c,...e);
+ const face=(...vertices)=>{
+  const first=position.length/3;
+  for(const v of vertices)position.push(...v);
+  for(let i=1;i<vertices.length-1;i++)indices.push(first,first+i,first+i+1);
+ };
  for(let i=1;i<profiles.length;i++){
   const a=profiles[i-1],b=profiles[i];
-  for(let j=1;j<rows.length;j++){
-   const l=rows[j-1],r=rows[j];
+  for(let j=1;j<sectionRows.length;j++){
+   const l=sectionRows[j-1],r=sectionRows[j];
    face(point(a,l,1,i-1),point(b,l,1,i),point(b,r,1,i),point(a,r,1,i-1));
    face(point(b,l,-1,i),point(a,l,-1,i-1),point(a,r,-1,i-1),point(b,r,-1,i));
   }
   face(point(a,1,1,i-1),point(b,1,1,i),point(b,1,-1,i),point(a,1,-1,i-1));
-  face(point(a,0,-1,i-1),point(b,0,-1,i),point(b,0,1,i),point(a,0,1,i-1));
+  // Visible height is unchanged at ground level; one continuous hidden foundation face below.
  }
+ face(point(profiles[0],0,-1,0),point(profiles.at(-1),0,-1,profiles.length-1),
+  point(profiles.at(-1),0,1,profiles.length-1),point(profiles[0],0,1,0));
  for(const i of [0,profiles.length-1]){
   const p=profiles[i],side=i===0?-1:1;
-  for(let j=1;j<rows.length;j++){
-   const l=rows[j-1],r=rows[j];face(point(p,l,side,i),point(p,l,-side,i),point(p,r,-side,i),point(p,r,side,i));
+  for(let j=1;j<sectionRows.length;j++){
+   const l=sectionRows[j-1],r=sectionRows[j];
+   face(point(p,l,side,i),point(p,l,-side,i),point(p,r,-side,i),point(p,r,side,i));
   }
  }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));
+ const profileAt=x=>{
+  const k=clamp(x/length+.5)*(profiles.length-1),i=Math.min(profiles.length-2,Math.floor(k)),t=k-i;
+  return profiles[i].y*(1-t)+profiles[i+1].y*t;
+ };
+ // Inset mortar between individually eroded crown blocks. Stones stay within the old collider.
+ const count=Math.max(2,Math.round(length/.99));
+ const summit=profiles.reduce((a,b)=>a.y>b.y?a:b);
+ let left=-length*.5;
+ for(let i=0;i<count;i++){
+  const next=i===count-1?length*.5:-length*.5+(i+1+(seeded(i,seed)-.5)*.38)*length/count;
+  const seam=.022+.036*seeded(i+18,seed),span=next-left-seam;
+  const center=(left+next)*.5,depthScale=depth*(.87+.13*seeded(i+77,seed));
+  const stone=millCrownMeshes[Math.floor(seeded(i+4,seed)*millCrownMeshes.length)];
+  const points=stone.points.map(([u,v,f])=>{
+   const x=center+u*span, y=profileAt(x)-relief+f*relief;
+   return [x,y,v*depthScale];
+  });
+  if(summit.x>=left&&summit.x<(i===count-1?next+1e-6:next)){
+   const ridge=points.slice(points.length/2).reduce((a,b)=>Math.abs(a[0]-summit.x)<Math.abs(b[0]-summit.x)?a:b);
+   ridge[1]=summit.y;
+  }
+  for(const corners of stone.faces)face(...[...corners].reverse().map(k=>points[k]));
+  left=next;
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));g.setIndex(indices);
  if(alongZ)g.rotateY(Math.PI*.5);
- g.computeVertexNormals();
- return g;
+ g.computeVertexNormals();return g;
 }
 
 export function finishM07MillStone(T,g,{height,seed=0}){
@@ -56,7 +89,7 @@ export function finishM07MillStone(T,g,{height,seed=0}){
   uv[2*i+1]=(horizontal?z:y+height*.5)/2.8+vShift;
   const fromGround=y+height*.5,stain=clamp(1-fromGround/1.26),band=.66+.25*Math.sin((x+z)*1.7+seed*.17);
   c.copy(hue).lerp(wet,stain*band*.84);
-  const top=clamp(ny),growth=clamp(.24+.27*Math.sin(x*1.26+z*.87+seed));
+  const top=clamp(ny),growth=clamp(.29+.29*Math.sin(x*1.26+z*.87+seed)+.12*Math.sin(x*3.19-z*2.6));
   c.lerp(lichen,top*growth);color.set([c.r,c.g,c.b],3*i);
  }
  g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('color',new T.BufferAttribute(color,3));return g;
