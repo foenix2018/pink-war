@@ -1,3 +1,4 @@
+import {setGuideRouter} from './objective-arrow.js';
 import {clipAscent,stopAtCeiling} from './player-ceiling.js?v=1';
 import {initializeCampaignContact,readCampaignContact,campaignHomeOrder} from './campaign-enemy-context.js';
 import {ECLIPSE,ECLIPSE_SLOT,ECLIPSE_PICKUP_RADIUS,eclipseProjectile,eclipseImpact} from './eclipse-knife.js';
@@ -271,6 +272,36 @@ class CoverNavigation {
     let read=0,write=1;this.queue[0]=goal;this.distance[goal]=0;
     while(read<write){const index=this.queue[read++];for(const next of this.neighbours(index))if(!this.solid[next]&&this.distance[next]<0){this.distance[next]=this.distance[index]+1;this.queue[write++]=next;}}
   }
+  // Route d'un objectif de mission : la flèche doit suivre le chemin réel (portes, couloirs) et non la ligne droite
+  // à travers un mur. Champ de distance depuis le but (recalculé seulement quand la case du but change) ; on renvoie
+  // le point le plus lointain visible sans obstacle, ou null quand la ligne droite est libre (flèche inchangée).
+  guide(from, goal) {
+    if(!from||!goal||![from.x,from.z,goal.x,goal.z].every(Number.isFinite))return null;
+    this.guideBlockers||=this.obstacles.filter(b=>solidCollider(b)&&!b.passageDoor&&!b.walkableSurface);
+    const clear=(a,b)=>!this.guideBlockers.some(o=>segmentBox({x:a.x,y:1,z:a.z},{x:b.x,y:1,z:b.z},{...o,hx:o.hx+.32,hz:o.hz+.32})!==null);
+    if(clear(from,goal))return null;
+    const goalCell=this.nearestOpen(goal.x,goal.z),startCell=this.nearestOpen(from.x,from.z);
+    if(goalCell<0||startCell<0)return null;
+    if(goalCell!==this.guideGoal||!this.guideDistance){
+      this.guideDistance||=new Int16Array(this.solid.length);this.guideDistance.fill(-1);this.guideGoal=goalCell;
+      let read=0,write=1;this.queue[0]=goalCell;this.guideDistance[goalCell]=0;
+      while(read<write){const i=this.queue[read++];for(const n of this.neighbours(i))if(!this.solid[n]&&this.guideDistance[n]<0){this.guideDistance[n]=this.guideDistance[i]+1;this.queue[write++]=n;}}
+    }
+    const d=this.guideDistance;if(d[startCell]<0)return null;
+    // Détour absurde (sols définis hors des colliders, zone fermée…) : on garde la ligne droite plutôt qu'un faux tour.
+    if(d[startCell]*2>Math.hypot(goal.x-from.x,goal.z-from.z)*2.5+30)return null;
+    let index=startCell,target=this.point(index);
+    for(let n=0;n<40&&d[index]>0;n++){
+      const options=this.neighbours(index).filter(i=>d[i]>=0&&d[i]<d[index]);
+      if(!options.length)break;
+      options.sort((a,b)=>d[a]-d[b]);
+      const next=options[0],p=this.point(next);
+      if(!clear(from,p))break;
+      target=p;index=next;
+    }
+    if(clear(from,goal))return null;
+    return {x:target.x,z:target.z,length:d[startCell]*2};
+  }
   waypoint(enemy) {
     let index=this.nearestOpen(enemy.x,enemy.z);if(index<0||this.distance[index]<0)return null;
     let target=this.point(index);
@@ -312,7 +343,7 @@ export function brokenBridgeDetour(enemy,player) {
   return null;
 }
 export class ArenaGame {
-  constructor(obstacles = [], random = Math.random, traversal = null, characterId='ghju') { this.traversal=traversal;this.routes=traversal?.routes||ELEVATED_ROUTES;this.lifts=traversal?.lifts||LIFTS;this.obstacles = openFrameObstacles(obstacles); this.random = random; this.navigation = new CoverNavigation(obstacles,this.traversal?.navigation); this.stairNavigation=this.routes.map(()=>new CoverNavigation(obstacles,this.traversal?.navigation)); this.fortressArena=this.constructor===ArenaGame&&obstacles.some(o=>o.kind==='fortress-wall'); this.reset(characterId); }
+  constructor(obstacles = [], random = Math.random, traversal = null, characterId='ghju') { this.traversal=traversal;this.routes=traversal?.routes||ELEVATED_ROUTES;this.lifts=traversal?.lifts||LIFTS;this.obstacles = openFrameObstacles(obstacles); this.random = random; this.navigation = new CoverNavigation(obstacles,this.traversal?.navigation); setGuideRouter((from,goal)=>this.navigation.guide(from,goal)); this.stairNavigation=this.routes.map(()=>new CoverNavigation(obstacles,this.traversal?.navigation)); this.fortressArena=this.constructor===ArenaGame&&obstacles.some(o=>o.kind==='fortress-wall'); this.reset(characterId); }
   replaceObstacles(obstacles) {
     // Renderer recovery / entering WebXR rebuilds the scene. Keep aiming and
     // simulation on the same moving lift and gate colliders after that switch.

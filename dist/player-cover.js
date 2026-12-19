@@ -102,8 +102,9 @@ export function createPlayerCover(doc=globalThis.document){
    if(grab&&found){
     f=found;actorYaw??=yaw;
     const q=dot(-Math.sin(yaw),-Math.cos(yaw),f.tx,f.tz),dir=q<0?-1:1;
-    // Keep an oblique shoulder view on entry instead of pushing the camera into the wall.
-    newYaw=Math.atan2(-(f.tx*dir*.92+f.nx*.38),-(f.tz*dir*.92+f.nz*.38));
+    // Le héros tourne le dos au mur : la caméra se place DEVANT lui, côté dégagé, et regarde vers le mur (légèrement
+    // de biais, du côté où il regardait) pour voir ce qui arrive de l'autre côté de l'abri. Plus de vue de dos le long du mur.
+    newYaw=Math.atan2(-(-f.nx*.9+f.tx*dir*.44),-(-f.nz*.9+f.tz*dir*.44));
    }
   }
   if(!f){actorYaw=null;show(true);return null;}
@@ -140,7 +141,8 @@ export function createPlayerCover(doc=globalThis.document){
   visual=approach(visual,Math.max(0,f.gap-.28)*clamp(1-Math.abs(f.gap-normal)*2.8,0,1),1-Math.exp(-dt*15));
   const normalSpeed=clamp((f.gap-normal)*13,-3.3,1.3);
   const openSide=Math.abs(projected)<.28?steer:Math.sign(projected);
-  const away=Math.atan2(-f.nx,-f.nz),limit=1.38+lean*.89,turn=clamp(wrap(yawNow-away),-limit,limit);
+  // Caméra de face (regard vers le mur) : à la visée, le corps se tourne entièrement vers la direction de tir.
+  const away=Math.atan2(-f.nx,-f.nz),limit=normalView<-.25?Math.PI:1.38+lean*.89,turn=clamp(wrap(yawNow-away),-limit,limit);
   actorYaw=(actorYaw??yawNow)+wrap(away+turn*peek-(actorYaw??yawNow))*(1-Math.exp(-dt*16));
   show(true);
   return {vx:f.tx*alongSpeed+f.nx*normalSpeed,vz:f.tz*alongSpeed+f.nz*normalSpeed,
@@ -155,7 +157,8 @@ export function createPlayerCover(doc=globalThis.document){
    root.position.z-=f.nz*visual*(1-.38*peek);
   },
   pose(){return f?{x:-f.nx*visual*(1-.38*peek),z:-f.nz*visual*(1-.38*peek)}:null;},
-  cameraEnd(end){if(f){const inset=.81+peek*.18;end.x+=f.nx*inset;end.z+=f.nz*inset;}},
+  // Caméra devant le héros (côté dégagé) : rien à ajouter ; sinon, jamais à moins de 0,8 m de la face de l'abri.
+  cameraEnd(end){if(f){const need=.81+peek*.18,off=dot(end.x-f.px,end.z-f.pz,f.nx,f.nz);if(off<need){end.x+=f.nx*(need-off);end.z+=f.nz*(need-off);}}},
   snapshot(){return f?{active:true,peek,normal:[f.nx,f.nz],low:f.low,lean,bodyYaw:actorYaw}: {active:false};},
   dispose(){doc?.removeEventListener('keydown',desktop);button?.remove();exit();}
  };

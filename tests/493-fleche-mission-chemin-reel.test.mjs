@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ArenaGame} from '../dist/game-logic.js';
+import {levelArrow,arrowGuidance} from '../dist/objective-arrow.js';
+
+// Un mur plein entre le joueur et l'objectif, avec une porte (trouée) à l'est : la flèche doit viser la trouée.
+const wall=(x,z,hx,hz)=>({x,z,hx,hz,y:0,height:3,kind:'wall'});
+const WALLS=[wall(-20,-8,18,.5),wall(30,-8,28,.5)];            // trouée entre x = -2 et x = 2
+const interactions=[{id:'terminal',x:0,z:-20,label:'Terminal'}];
+const mission={done:[],available:()=>true};
+const bearingOf=(player,heading,router)=>levelArrow(interactions,mission,player,heading);
+
+test('sans mur : la flèche vise directement l\u2019objectif',()=>{
+  new ArenaGame([],()=>.5);
+  const g=levelArrow(interactions,mission,{x:0,z:0,elevation:0},0);
+  assert.ok(Math.abs(g.bearing)<1e-6);assert.equal(g.route,'20 m');
+});
+
+test('un mur coupe la ligne droite : la flèche contourne par le passage',()=>{
+  const game=new ArenaGame(WALLS,()=>.5);
+  const player={x:-12,z:0,elevation:0};
+  const straight=arrowGuidance(player,{x:0,z:-20},0);
+  const guided=levelArrow(interactions,mission,player,0);
+  assert.ok(game.navigation.guide(player,{x:0,z:-20}),'un routeur existe');
+  // la ligne droite vise plein mur ; la flèche guidée doit pointer plus à droite (vers la trouée à x ≈ 0)
+  assert.ok(guided.bearing>straight.bearing+5,'la flèche s\u2019écarte du mur : '+straight.bearing.toFixed(1)+' -> '+guided.bearing.toFixed(1));
+  assert.ok(parseInt(guided.route)>=22,'la distance annoncée suit le chemin réel : '+guided.route);
+});
+
+test('de l\u2019autre côté du mur, après la trouée : retour à la ligne droite',()=>{
+  new ArenaGame(WALLS,()=>.5);
+  const g=levelArrow(interactions,mission,{x:0,z:-12,elevation:0},0);
+  assert.ok(Math.abs(g.bearing)<1e-6);
+});
+
+test('suivre la flèche mène réellement à l\u2019objectif',()=>{
+  new ArenaGame(WALLS,()=>.5);
+  const p={x:-12,z:0,elevation:0};let heading=0;
+  for(let i=0;i<400;i++){
+    const g=levelArrow(interactions,mission,p,0);
+    const a=-g.bearing*Math.PI/180;                              // cap monde = 0 - (-angle) : direction (-sin a, -cos a)
+    p.x+=-Math.sin(a)*.25;p.z+=-Math.cos(a)*.25;
+    if(Math.hypot(p.x,p.z+20)<1.2)return;
+  }
+  assert.fail('objectif non atteint, joueur en '+p.x.toFixed(1)+','+p.z.toFixed(1));
+});
+
+test('objectif à une autre altitude : la flèche reste celle d\u2019origine (escaliers et ascenseurs ont leurs guides)',()=>{
+  new ArenaGame(WALLS,()=>.5);
+  const up=[{id:'u',x:0,z:-20,y:6,label:'Pont'}];
+  const g=levelArrow(up,mission,{x:-12,z:0,elevation:0},0);
+  assert.equal(g.bearing,arrowGuidance({x:-12,z:0},{x:0,z:-20},0).bearing);
+});
+
+// ---- Caméra à couvert : devant le héros, regard vers l'abri --------------------------------------------------
+import {createPlayerCover} from '../dist/player-cover.js';
+const crate={x:0,z:0,hx:2,hz:.5,y:0,height:1.1,kind:'crate',solid:true};
+function enterCover(){
+  const cover=createPlayerCover(null);
+  const p={x:0,z:1.2,elevation:0,grounded:true};           // héros côté +z de la caisse, dos au mur
+  cover.show(true);cover.press();
+  const out=cover.step(p,[crate],{dt:.016,x:0,z:0,yaw:0,allow:true});
+  return {cover,out,p};
+}
+test('à couvert la caméra passe devant le héros et regarde vers l\u2019abri',()=>{
+  const {cover,out}=enterCover();
+  assert.ok(cover.active,'le héros est à couvert');
+  assert.ok(out&&out.newYaw!=null,'un nouveau cap de caméra est imposé à l\u2019entrée');
+  const look={x:-Math.sin(out.newYaw),z:-Math.cos(out.newYaw)};     // direction du regard de la caméra
+  assert.ok(look.z<-.8,'la caméra regarde vers la caisse (z décroissant) : '+look.z.toFixed(2));
+  // caméra placée derrière son regard : elle est du côté dégagé, face au héros
+  const camera={x:0-look.x*4.2,z:1.2-look.z*4.2};
+  assert.ok(camera.z>3,'la caméra est devant le héros, côté dégagé : z='+camera.z.toFixed(2));
+});
+
+test('à couvert la caméra n\u2019est jamais ramenée dans l\u2019abri et le héros reste dos au mur',()=>{
+  const {cover,out,p}=enterCover();
+  const end={x:p.x+Math.sin(out.newYaw)*4.2,z:p.z+Math.cos(out.newYaw)*4.2};
+  const before={...end};cover.cameraEnd(end);
+  assert.deepEqual(end,before,'rien à ajouter quand la caméra est déjà du côté dégagé');
+  const back={x:0,z:1.2};cover.cameraEnd(back);assert.ok(back.z>=1.2,'une caméra trop proche de la face est repoussée vers l\u2019extérieur');
+  for(let i=0;i<60;i++)cover.step(p,[crate],{dt:.016,x:0,z:0,yaw:out.newYaw,allow:true});   // le corps pivote en douceur
+  const facing=cover.yaw(0);                                       // cap π = regard vers +z (côté dégagé)
+  assert.ok(Math.abs(Math.atan2(Math.sin(facing-Math.PI),Math.cos(facing-Math.PI)))<.35,'le corps fait face au côté dégagé : '+facing.toFixed(2));
+});
+
+test('détour absurde (passage à 90 m) : on garde la ligne droite plutôt qu\u2019un faux tour',()=>{
+  const game=new ArenaGame([wall(-5,-8,85,.5)],()=>.5);     // mur de x = -90 à 80, ouverture seulement au-delà
+  assert.equal(game.navigation.guide({x:-12,z:0},{x:0,z:-20}),null);
+  const g=levelArrow(interactions,mission,{x:-12,z:0,elevation:0},0);
+  assert.equal(g.bearing,arrowGuidance({x:-12,z:0},{x:0,z:-20},0).bearing);
+});
