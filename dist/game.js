@@ -377,6 +377,13 @@ async function home() {
   if(isRefugeRange(params)&&selectedMode==='training'){
     location.replace(hideoutURL({characterId:character.id,renderer:params.get('renderer'),entrance:'range',quality:settings.quality}));return;
   }
+  // Stand, arène, laboratoire et brèche : on revient à l'accueil d'origine (entry.js), qui connaît tous les chapitres
+  // et le mode Histoire. Garder ce lobby-ci laissait JOUER relancer le stand (mode resté « training ») et
+  // ramenait tout chapitre choisi au chapitre 1.
+  try{const back=new URL('./index.html',location.href);back.searchParams.set('character',character.id);
+    if(params.get('renderer')==='webgl')back.searchParams.set('renderer','webgl');
+    appendMissionQuality(back.searchParams,settings.quality);
+    localStorage.setItem('pink-war-character',character.id);location.replace(back.href);return;}catch{}
   document.exitPointerLock?.();for (const d of document.querySelectorAll('dialog[open]')) d.close(); phase = 'lobby'; resetInput();
   document.body.classList.remove('playing'); $('game-hud').hidden = true; setScreenMusic('paused');ambience?.pause();world.resetDynamic();armorFx?.resetExplosions();
   saberAudio?.update({active:false,equipped:false});
