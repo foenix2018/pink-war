@@ -4,6 +4,7 @@ import {missionDebriefCopy} from './mission-debrief-copy.js';
 import {readStoryMode} from './story-map-model.js';
 import {mountMissionSms} from './mission-sms.js';
 import {nextChapterOf} from './mission-sms-script.js';
+import {sablesCampaignURL} from './m21-campaign-route.js?v=1';
 
 const STYLE_ID='pink-wars-mission-debrief-style';
 const selector='.pw-debrief-sheet';
@@ -69,7 +70,8 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  // Mode Histoire : le compte rendu est un échange de messages avec Mara Voss (mission-sms.js) ; « Rejouer un niveau » garde la fiche écrite.
  const smsMode=new URLSearchParams(location.search).get('sms');
  if(smsMode!=='0'&&readStoryMode(safeStorage())==='story'){
-  const nextLevel=nextChapterOf(level),nextURL=nextLevel&&chapterURL(nextLevel,{characterId,renderer,quality});
+  // Après le chapitre 2 vient l'interlude « Les Sables muets » (m21), puis le chapitre 3.
+  const nextLevel=nextChapterOf(level),nextURL=level===2?sablesCampaignURL(characterId,location.search):nextLevel&&chapterURL(nextLevel,{characterId,renderer,quality});
   let next=null;if(nextURL){next=node(doc,'a','Mission suivante');next.href=nextURL;}
   const sms=mountMissionSms(doc,parent,{level,characterId,choice,noxFound:noxFound&&level===6,links:{home,next,hideout:link},instant:smsMode==='instant'});
   if(sms){

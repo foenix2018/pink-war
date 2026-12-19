@@ -43,6 +43,12 @@ test('chapitre 6 : NOX retrouvé ajoute deux messages ; sinon rien',()=>{
   assert.equal(smsThread(5,{characterId:'ghju',noxFound:true}).length,smsThread(5,{characterId:'ghju'}).length);
 });
 
+test('chapitre 2 : la conversation mène à l\'interlude des Sables muets, et le bouton aussi',()=>{
+  const t=smsThread(2,{characterId:'ghju',choice:'escort'}).map(m=>m.text).join(' ');
+  assert.match(t,/Sables muets/);assert.match(t,/balise/);
+  assert.match(src('hideout-links.js'),/level===2\?sablesCampaignURL\(characterId,location\.search\)/);
+});
+
 test('chapitre sans conversation : null ; chapitre suivant : jusqu\'au 20 exclu',()=>{
   assert.equal(smsThread(0,{}),null);assert.equal(smsThread(21,{}),null);
   assert.equal(nextChapterOf(1),2);assert.equal(nextChapterOf(19),20);assert.equal(nextChapterOf(20),null);assert.equal(nextChapterOf(null),null);

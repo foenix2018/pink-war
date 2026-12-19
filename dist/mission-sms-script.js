@@ -29,7 +29,9 @@ const T={
   ['m','{choiceNext}'],
   ['m','ORDRE cherche {unit} et {unitO}. C’est écrit sur chaque manifeste que je lis. Ils ne s’arrêteront pas.'],
   ['p','Où part le convoi 02 ?'],
-  ['m','Vers l’Anneau logistique. C’est là qu’on le retrouve. Prépare-toi.'],
+  ['m','Vers l’Anneau logistique, à Vesper. Mais le module du Directoire indique aussi une balise sous le désert.'],
+  ['p','Une balise ?'],
+  ['m','Elle relaie les ordres du convoi. Avant de le rejoindre, il faut les intercepter : c’est l’interlude des Sables muets. Prépare-toi.'],
  ],
  3:[
   ['m','Le train sanitaire est parti avec l’ambulance d’Inès. Elle est vivante, elle est soignée. Merci.'],
