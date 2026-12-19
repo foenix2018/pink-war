@@ -38,7 +38,7 @@ function clearance(game,p,m,v){
  }
  return true;
 }
-export function findPlayerMantle(game,p,dx,dz,{onlyVault=false,landingClear=null,landingFloor=null,standingRadius=.55,legacy=false}={}){
+function findMantleAlong(game,p,dx,dz,{onlyVault=false,landingClear=null,landingFloor=null,standingRadius=.55,legacy=false}={}){
  if(!p.grounded||p.crouched||p.sliding||p.jetpackActive||p.mantle||Math.hypot(dx,dz)<.1)return null;
  const n=Math.hypot(dx,dz);dx/=n;dz/=n;
  const x=p.x,y=p.elevation,z=p.z, reach=legacy?1.07:1.20;
@@ -52,7 +52,7 @@ export function findPlayerMantle(game,p,dx,dz,{onlyVault=false,landingClear=null
   if(t==null)continue;
   const normal=collisionNormal({x:x+dx*reach*t,y:at,z:z+dz*reach*t},b);
   // From a diagonal approach square up to the face, rather than aiming for a corner.
-  if(!legacy&&Math.abs(normal.y)<.2&&-(dx*normal.x+dz*normal.z)>.52){
+  if(!legacy&&Math.abs(normal.y)<.2&&-(dx*normal.x+dz*normal.z)>SQUARE_UP){
    const t2=segmentBox(start,{x:x-normal.x*reach,y:at,z:z-normal.z*reach},b);
    if(t2!=null){u=-normal.x;v=-normal.z;t=t2;}
   }
@@ -71,8 +71,17 @@ export function findPlayerMantle(game,p,dx,dz,{onlyVault=false,landingClear=null
    if(!Number.isFinite(k)||Math.abs(k-y)>.4||landingClear&&!landingClear(ex,ez,standingRadius))continue;
    toY=k;
   }
-  const toX=x+u*full,toZ=z+v*full;
-  if(!vault&&!footprintContains(b,toX,toZ,-r))continue;
+  let toX=x+u*full,toZ=z+v*full;
+  if(!vault&&!footprintContains(b,toX,toZ,-r)){
+   // Pas pile dans l'axe : on ne refuse plus, on se pose au plus près du centre du dessus (le joueur monte « de biais »).
+   if(legacy)continue;
+   let placed=false;
+   for(const k of [.34,.67,1]){
+    const nx=toX+(b.x-toX)*k,nz=toZ+(b.z-toZ)*k;
+    if(footprintContains(b,nx,nz,-r)){toX=nx;toZ=nz;placed=true;break;}
+   }
+   if(!placed)continue;
+  }
   const lip=entry+Math.min(.13,depth*.34),centreX=x+u*lip,centreZ=z+v*lip;
   const hands=[-1,1].map(side=>{
    const d=side*.19,px=centreX-v*d,pz=centreZ+u*d;
@@ -84,6 +93,21 @@ export function findPlayerMantle(game,p,dx,dz,{onlyVault=false,landingClear=null
   if(pass)nearest=m;
  }
  return nearest;
+}
+// Aide à l'alignement : si le rayon droit devant ne touche rien, on essaie un éventail de rayons de part et d'autre
+// (±10°, ±20°, ±32°, ±45°, ±60°), du plus proche de la direction voulue au plus écarté, et la première prise valide gagne.
+// L'approche est ensuite redressée face à l'obstacle (cf. SQUARE_UP). Les niveaux « legacy » (chapitre 13) gardent le rayon unique.
+const FAN=[0,.17,-.17,.35,-.35,.56,-.56,.79,-.79,1.05,-1.05];
+const SQUARE_UP=.34;
+export function findPlayerMantle(game,p,dx,dz,opts={}){
+ if(opts.legacy)return findMantleAlong(game,p,dx,dz,opts);
+ const n=Math.hypot(dx,dz);if(n<.1)return null;
+ for(const a of FAN){
+  const c=Math.cos(a),s=Math.sin(a);
+  const m=findMantleAlong(game,p,dx*c-dz*s,dx*s+dz*c,opts);
+  if(m)return m;
+ }
+ return null;
 }
 export function stepPlayerMantle(game,p,dt){
  const m=p.mantle;if(!m)return false;

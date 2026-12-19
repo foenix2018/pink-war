@@ -32,7 +32,7 @@ import {createStationRange} from './m01bis-range.js?v=recup-eclipse-1';
 import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
 import {arcBusy} from './arc-logic.js';
 import {grappleAttached} from './grapple-logic.js';
-import {touchAnalogSprint} from './locomotion.js';
+import {touchAnalogSprint,playerTravelSpeed,travelScale,autoCoverCrouch} from './locomotion.js';
 import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2-sas-lateral-1-plafond-1-vault';
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
 import {m02bisKit} from './m02bis-kit-data.js';
@@ -1046,7 +1046,7 @@ async function boot(){
    });
    jumpPressed=crouchToggle=false;
    if(oldCrouched!==motion.crouched)crouchBtn.setAttribute('aria-pressed',String(motion.crouched));
-   const v=motion.crouched?1.1:controls?xrTravelSpeed(2.9,4.6,controls.runBlend,controls.sprintGrip,controls.aim):pad?.sprint||touchSprint?4.6:held('ShiftLeft','ShiftRight')?4.3:2.9+(pad?.move.runBlend??0)*1.12;
+   const v=playerTravelSpeed({crouched:motion.crouched,sprint:!!(pad?.sprint||touchSprint||held('ShiftLeft','ShiftRight')),runBlend:pad?.move.runBlend??0,xr:controls?{runBlend:controls.runBlend,sprintGrip:controls.sprintGrip,aim:controls.aim}:null})*(controls?1:travelScale({touch:!!((phone?.x??stick.x)||(phone?.z??stick.z)),gamepad:!!(pad?.move.x||pad?.move.z)}));
    const speed=v*(verifiedMobility?.movement??1)*dt/Math.max(1,Math.hypot(x,z)),yaw=controls?.moveYaw??p.yaw;
    const slide=motion.slideTravel,impulse=tetherMoved?null:m02bisImpulse(motion,dt);
    const flags=gates(),[shutter,...doors]=flags;
@@ -1054,7 +1054,7 @@ async function boot(){
     dt,x,z,yaw,allow:screenView==='third'&&!!rig&&!xr?.active&&!tetherMoved&&!vaultMoved&&stage<21,jump:jump||jumpEdge,aim:fpsAim||shooting,radius:.27,
     clear:p.y<=.085?(px,pz,r)=>canOccupy(px,pz,shutter,r,...doors):null});
    if(coverMove?.newYaw!=null)p.yaw=coverMove.newYaw;
-   if(coverMove?.low)motion.crouched=!coverMove.stand;
+   motion.crouched=autoCoverCrouch(motion,coverMove,{crouched:motion.crouched});
    if(coverMove){
     move(p,coverMove.vx*dt,coverMove.vz*dt,...flags,(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor,chapterCeiling));
    }else if(!vaultMoved&&!tetherMoved&&(x||z||slide||impulse)){

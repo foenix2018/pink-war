@@ -53,7 +53,7 @@ import {createProjectedShieldFX} from './projected-shield-fx.js';
 import {createShadowControl} from './shadow-options.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
-import {tryJump as armorJump,updateJetpack} from './locomotion.js';
+import {tryJump as armorJump,updateJetpack,playerTravelSpeed,travelScale,autoCoverCrouch} from './locomotion.js';
 import {heroFlightFlags} from './hero-capabilities.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {createM01SaveQueue} from './m01bis-save.js?v=revision-1';
@@ -1330,7 +1330,7 @@ async function boot(){
       if(!player.jumpY&&rising<0){rising=0;armorFlight.grounded=true;armorFlight.jetpackActive=false;armorFlight.jetpackArmed=false;armorFlight.nps03Pulse=0;}
      }
      const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+(mobile?.x||joystick.x)+padMoving.x),z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+(mobile?.z||joystick.z)+padMoving.z);
-     rigSprint=!player.crouched&&!controls?.aim&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=player.crouched?1.65:controls?xrTravelSpeed(2.9,4.6,controls.runBlend,controls.sprintGrip,controls.aim):rigSprint?4.6:2.9+padMoving.runBlend*1.12,n=Math.max(1,Math.hypot(x,z));
+     rigSprint=!player.crouched&&!controls?.aim&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=playerTravelSpeed({crouched:player.crouched,sprint:rigSprint,runBlend:padMoving.runBlend,xr:controls?{runBlend:controls.runBlend,sprintGrip:controls.sprintGrip,aim:controls.aim}:null})*(controls?1:travelScale({touch:!!(mobile?.x||mobile?.z||joystick.x||joystick.z),gamepad:!!(padMoving.x||padMoving.z)})),n=Math.max(1,Math.hypot(x,z));
      const yaw=controls?.moveYaw??player.yaw;
      const flags=space();
      let vaultMoved=false;
@@ -1355,7 +1355,7 @@ async function boot(){
       dt,x,z,yaw,allow:screenView==='third'&&!!rig&&!xr?.active&&stage<28&&!vaultMoved,jump:player.jumpY>.01,aim:aimIntent||padAim||firing||padFiring||keys.has('ControlLeft')||keys.has('ControlRight'),radius:.29,
       clear:(px,pz,r)=>canOccupy(px,pz,r,...flags)});
      if(coverMove?.newYaw!=null)player.yaw=coverMove.newYaw;
-     if(coverMove){rigSprint=false;if(coverMove.low)player.crouched=!coverMove.stand;}
+     if(coverMove)rigSprint=false;player.crouched=autoCoverCrouch(player,coverMove,{crouched:player.crouched});
      if(!vaultMoved&&stage<28&&(x||z||coverMove)){
       const oldX=player.x,oldZ=player.z;
       walkInStation(coverMove?coverMove.vx*dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed*dt/n,

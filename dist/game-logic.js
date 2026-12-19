@@ -19,7 +19,7 @@ import {ARC,createArcState,triggerArc,cancelArc,updateArc,arcLowersRifle} from '
 import {describeEnemyImpact} from './enemy-body-response.js';
 import {searchContactOrder,pendingMeleeOrder,updateMeleeIntent,prepareHostileShot} from './enemy-engagement.js?v=p9-v84';
 import {turnEnemy,steerEnemyTravel} from './enemy-motion.js';
-import {inertialMove,PLAYER_SPEEDS,GAMEPAD_SPEED_MULTIPLIER,TOUCH_SPEED_MULTIPLIER} from './locomotion.js';
+import {inertialMove,PLAYER_SPEEDS,GAMEPAD_SPEED_MULTIPLIER,TOUCH_SPEED_MULTIPLIER,playerTravelSpeed,autoCoverCrouch} from './locomotion.js';
 import {MAX_SIMULATION_STEP,simulationSlices} from './frame-timing.js';
 import {ensureEnemyBubble,shieldFacesSource,tracePlayerShield,traceEnemyShield,playerShieldFrame,enemyShieldFrame} from './projected-shield-logic.js';
 import {createArenaTurrets,fortressWaveUnit,turretHitbox,damageDefenseTurret,updateArenaTurrets} from './arena-defense.js';
@@ -993,7 +993,7 @@ export class ArenaGame {
       const base=colliderBaseAt(b,p.x,p.z);
       return solidCollider(b)&&base>=p.elevation+.94&&base<p.elevation+1.8&&footprintContains(b,p.x,p.z,.46);
     });
-    if(coverMove?.low)p.crouched=!coverMove.stand||lowCeiling();
+    p.crouched=autoCoverCrouch(p,coverMove,{crouched:p.crouched,lowCeiling:lowCeiling(),toggled:!!input.crouchToggle});
     if(input.crouchToggle&&!coverMove) {
       if(p.crouched&&lowCeiling()){
         if(p.sliding)endSlide(p);
@@ -1027,11 +1027,9 @@ export class ArenaGame {
     // Analog run is deliberately separate from sprint (which changes the
     // animation, slide and noise rules). Existing inputs omit this field.
     const runBlend=input.gamepadMoving&&!input.touchMoving&&Number.isFinite(input.gamepadRunBlend)?clamp(input.gamepadRunBlend,0,1):0;
-    const walkingSpeed=PLAYER_SPEEDS.walk+(3.5-PLAYER_SPEEDS.walk)*runBlend;
-    const chosenSpeed=Number.isFinite(input.xrRunBlend)
-      ?xrTravelSpeed(PLAYER_SPEEDS.walk,PLAYER_SPEEDS.sprint,input.xrRunBlend,input.xrSprintGrip,input.xrAim||this.precisionAiming)
-      :(input.sprint?PLAYER_SPEEDS.sprint:walkingSpeed);
-    const speed = (p.crouched ? PLAYER_SPEEDS.crouch : chosenSpeed)*(this.nanoStats?.movement||1)*(this.fitnessStats?.movement??1)*(p.speedMul||1), moveYaw = input.moveYaw ?? yaw;
+    const chosenSpeed=playerTravelSpeed({crouched:p.crouched,sprint:!!input.sprint,runBlend,
+      xr:Number.isFinite(input.xrRunBlend)?{runBlend:input.xrRunBlend,sprintGrip:input.xrSprintGrip,aim:input.xrAim||this.precisionAiming}:null});
+    const speed = chosenSpeed*(this.nanoStats?.movement||1)*(this.fitnessStats?.movement??1)*(p.speedMul||1), moveYaw = input.moveYaw ?? yaw;
     ix*=PLAYER_SPEEDS.side;if(iz>0)iz*=PLAYER_SPEEDS.back;
     // A sprint boosts forward travel. A full-speed sideways run cannot retain
     // a forward-facing, non-crossing combat stance.

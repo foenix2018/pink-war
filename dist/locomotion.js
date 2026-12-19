@@ -1,6 +1,19 @@
 export const PLAYER_SPEEDS=Object.freeze({walk:2.2,sprint:4.8,crouch:1.1,side:.75,strafeMax:2.2,back:.75});
 export const GAMEPAD_SPEED_MULTIPLIER=1.25;
 export const TOUCH_SPEED_MULTIPLIER=1.25;
+// UNE seule règle de vitesse de déplacement pour tous les niveaux (arène, chapitres 1 à 20, forêt, ligne 9, hélice…) :
+// `playerTravelSpeed` donne la vitesse de base (marche, course, accroupi, stick analogique, VR) et `travelScale` le facteur
+// tactile / manette. Les moteurs qui calculent leur propre déplacement (M01 bis, M02 bis) l'appellent au lieu d'avoir leurs constantes.
+export const ANALOG_RUN_SPEED=3.5;
+import {xrTravelSpeed} from './xr-stick-motion.js';
+export function playerTravelSpeed({crouched=false,sprint=false,runBlend=0,xr=null}={}){
+  if(crouched)return PLAYER_SPEEDS.crouch;
+  if(xr)return xrTravelSpeed(PLAYER_SPEEDS.walk,PLAYER_SPEEDS.sprint,xr.runBlend,xr.sprintGrip,xr.aim);
+  if(sprint)return PLAYER_SPEEDS.sprint;
+  const blend=Math.max(0,Math.min(1,Number(runBlend)||0));
+  return PLAYER_SPEEDS.walk+(ANALOG_RUN_SPEED-PLAYER_SPEEDS.walk)*blend;
+}
+export const travelScale=({touch=false,gamepad=false}={})=>touch?TOUCH_SPEED_MULTIPLIER:gamepad?GAMEPAD_SPEED_MULTIPLIER:1;
 export const touchAnalogSprint=(x,z)=>Math.hypot(Number(x)||0,Number(z)||0)>=.88;
 export const JUMP_RULES=Object.freeze({ground:7.25,air:6.65,wall:7.0,wallPush:6.2,wallReach:.82,coyote:.10});
 // The second airborne press arms the compact thrusters for a short, finite hold.
@@ -95,3 +108,15 @@ export function slideVelocity(player,dt){
   return{x:player.slideDirX*speed,z:player.slideDirZ*speed};
 }
 export function tickSlideCooldown(player,dt){if((player.slideCooldown||0)>0)player.slideCooldown=Math.max(0,player.slideCooldown-dt);}
+// Accroupissement AUTOMATIQUE à couvert derrière un objet bas, et relevé automatique en le quittant (un accroupi demandé à la main
+// n'est jamais relevé). `holder` retient l'état (`coverCrouch`), `crouched` est l'état actuel ; retourne le nouvel état accroupi.
+export function autoCoverCrouch(holder,coverMove,{crouched=false,lowCeiling=false,toggled=false}={}){
+ if(toggled)holder.coverCrouch=false;
+ if(coverMove?.low){
+  const want=!coverMove.stand||lowCeiling;
+  if(want&&!crouched)holder.coverCrouch=true;
+  return want;
+ }
+ if(holder.coverCrouch){holder.coverCrouch=false;return !!lowCeiling;}
+ return crouched;
+}

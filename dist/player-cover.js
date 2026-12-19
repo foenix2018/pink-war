@@ -4,8 +4,10 @@ const dot=(x,z,a,b)=>x*a+z*b;
 const approach=(a,b,k)=>a+(b-a)*k;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const STOP=.13, GRAB=1.65;
+// Un objet bas (caisse, muret, jersey : dès 0,78 m) abrite un joueur ACCROUPI ; au-dessus de 1,53 m il abrite debout (cf. `low`).
+export const COVER_MIN_HEIGHT=.78;
 const usable=b=>solidCollider(b)&&!b.walkableSurface&&!b.stairBody&&!b.slope
- &&b.shape!=='disc'&&!b.noPlayerCover&&Number.isFinite(b.hx)&&Number.isFinite(b.hz)&&b.height>=1.02;
+ &&b.shape!=='disc'&&!b.noPlayerCover&&Number.isFinite(b.hx)&&Number.isFinite(b.hz)&&b.height>=COVER_MIN_HEIGHT;
 function faceClear(p,f,boxes,radius){
  const x=f.px+f.nx*f.gap,z=f.pz+f.nz*f.gap,y=(p.elevation||0)+.65;
  const a={x:p.x,y,z:p.z},b={x,y,z};
@@ -17,7 +19,7 @@ export function findPlayerCover(p,boxes,looking,radius=.55){
  for(const b of boxes){
   if(!usable(b)||Math.abs(b.x-p.x)>b.hx+b.hz+GRAB||Math.abs(b.z-p.z)>b.hx+b.hz+GRAB)continue;
   const y=p.elevation||0,base=colliderBaseAt(b,p.x,p.z),top=base+b.height;
-  if(base>y+.42||top<y+1.02)continue;
+  if(base>y+.42||top<y+COVER_MIN_HEIGHT)continue;
   const rot=colliderYaw(b),c=Math.cos(rot),s=Math.sin(rot);
   for(const [nx,nz,size,half] of [[c,-s,b.hx,b.hz],[-c,s,b.hx,b.hz],[s,c,b.hz,b.hx],[-s,-c,b.hz,b.hx]]){
    if(half<.39)continue;
