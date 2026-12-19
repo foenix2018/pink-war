@@ -1,5 +1,5 @@
 // Original civil animations, fitted to the seated or moving civilian rig. No third-party motion files.
-export const FITNESS_CLIPS=Object.freeze({squat:'fitnessSquat',dumbbells:'fitnessCurl',rower:'fitnessRow',treadmill:'civil_run',mat:'fitnessMat'});
+export const FITNESS_CLIPS=Object.freeze({squat:'fitnessSquat',dumbbells:'fitnessCurl',rower:'fitnessRow',treadmill:'civil_run',mat:'fitnessMat',bag:'fitnessBag'});
 // Seated work: pelvis joint height above the floor for the workshop chair (seat ≈ 0,48 m).
 export const SIT=Object.freeze({pelvis:.57});
 export function buildCivilMotion(T,visual,bones,original,{fitDimensions=false,locomotion=true}={}){
@@ -29,6 +29,12 @@ export function buildCivilMotion(T,visual,bones,original,{fitDimensions=false,lo
  else if(mode==='fitnessSquat'){target=sh.clone().add(V(side*.16,-.015,-.105));pole=sh.clone().add(V(side*.36,-.22,-.18));}
  else if(mode==='fitnessMat'){target=sh.clone().add(V(-side*.045,-.18+.09*u,.41+.04*u).multiplyScalar(armScale));pole=sh.clone().add(V(side*.12,-.25,.04));}
  else if(mode==='fitnessRow'){target=V(side*.18,.67+.09*u,.58-.41*u);pole=sh.clone().add(V(side*.22,-.22,-.12));}
+ else if(mode==='fitnessBag'){
+  // `u` est ici la phase du cycle (0 → 1) : direct du bras gauche vers 0,22, croisé du bras droit vers 0,62 ; entre les deux, les poings reviennent à la garde.
+  const pulse=c=>{const x=(((u-c+.5)%1)+1)%1-.5;return Math.exp(-(x*x)/(2*.055*.055));},e=side>0?pulse(.22):pulse(.62);
+  const guard=sh.clone().add(V(side*.075,-.13,.21).multiplyScalar(armScale)),strike=sh.clone().add(V(side*.015,-.015,.52).multiplyScalar(armScale));
+  target=guard.lerp(strike,e);pole=sh.clone().add(V(side*.26,-.28,-.06));
+ }
  else if(mode==='civilSit'){const tap=.008*Math.sin(u*Math.PI*4+(side>0?0:Math.PI));target=sh.clone().add(V(-side*.105,-.30+tap,.27));pole=sh.clone().add(V(side*.26,-.30,-.05));}
  else {
   // Arms hang from the shoulder (reach .52 m): hand beside the thigh, elbow slightly bent and pointing back.
@@ -98,13 +104,19 @@ export function buildCivilMotion(T,visual,bones,original,{fitDimensions=false,lo
   });
  }
  // Looping original fitness poses; the feet are solved against fixed anchors.
- for(const [name,duration] of [['fitnessCurl',3.0],['fitnessSquat',3.6],['fitnessMat',3.6],['fitnessRow',2.8],['civilSit',4.0]]){
+ for(const [name,duration] of [['fitnessCurl',3.0],['fitnessSquat',3.6],['fitnessMat',3.6],['fitnessRow',2.8],['fitnessBag',1.4],['civilSit',4.0]]){
   const n=Math.ceil(duration*30)+1,times=Array.from({length:n},(_,i)=>i*duration/(n-1)),values=Object.fromEntries(names.map(n=>[n,[]])),hip=[];
   for(let i=0;i<n;i++){reset();const t=i/(n-1),u=.5-.5*Math.cos(t*2*Math.PI);
    if(name==='fitnessSquat'||name==='fitnessMat'){setPelvis(0,-.34*u,-.12*u);direction('Spine','Chest',V(0,1,.32*u));feet(footRest);}
    if(name==='civilSit'){const seat=SIT.pelvis-pelvisRest.y;setPelvis(0,seat,-.06);direction('Spine','Chest',V(0,1,.16+.015*u));direction('Neck','Head',V(0,1,.42));feet({L:footRest.L.clone().add(V(.02,0,.36)),R:footRest.R.clone().add(V(-.02,0,.36))});}
+   if(name==='fitnessBag'){
+    // Garde de boxe : pieds décalés, buste penché vers le sac, léger rebond, rotation du buste dans chaque coup.
+    const hitL=Math.exp(-(((((t-.22+.5)%1)+1)%1-.5)**2)/(2*.055*.055)),hitR=Math.exp(-(((((t-.62+.5)%1)+1)%1-.5)**2)/(2*.055*.055));
+    setPelvis(0,-.07-.025*Math.cos(t*4*Math.PI),.02*(hitL+hitR));direction('Spine','Chest',V((hitR-hitL)*.10,1,.16+.07*(hitL+hitR)));
+    feet({L:footRest.L.clone().add(V(0,0,.19)),R:footRest.R.clone().add(V(0,0,-.15))});
+   }
    if(name==='fitnessRow'){setPelvis(0,-.49,-.18-.34*u);direction('Spine','Chest',V(0,1,.35-.62*u));feet({L:footRest.L.clone().add(V(0,.12,.51)),R:footRest.R.clone().add(V(0,.12,.51))});}
-   arms(name,u);for(const k of names){const q=bone(k).quaternion,a=values[k];if(a.length&&q.dot(new T.Quaternion().fromArray(a,a.length-4))<0)q.set(-q.x,-q.y,-q.z,-q.w);a.push(...q.toArray());}hip.push(...bone('Pelvis').position.toArray());
+   arms(name,name==='fitnessBag'?t:u);for(const k of names){const q=bone(k).quaternion,a=values[k];if(a.length&&q.dot(new T.Quaternion().fromArray(a,a.length-4))<0)q.set(-q.x,-q.y,-q.z,-q.w);a.push(...q.toArray());}hip.push(...bone('Pelvis').position.toArray());
   }
   const tracks=names.map(k=>new T.QuaternionKeyframeTrack(k+'.quaternion',times,values[k]));tracks.push(new T.VectorKeyframeTrack('Pelvis.position',times,hip));clips.push(new T.AnimationClip(name,duration,tracks));
  }

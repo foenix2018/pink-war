@@ -9,7 +9,8 @@ import {createNeonFixtures} from './neon-fixtures.js';
 import {createCombatSurfaceTextures,metricSurfaceUV} from './combat-surface-textures.js';
 // Self-contained covered range for desktop, mobile and WebXR.
 // Existing local CC0 photo sets stream only when this scene is selected.
-import { targetPosition,TRAINING_BARRIER,RANGE_CONTROLS,TARGET_OUTLINE,RANGE_ARMORY,RANGE_WEAPON_SLOTS,RANGE_ARMORY_SLOTS } from './shooting-range.js';
+import { targetPosition,TRAINING_BARRIER,RANGE_CONTROLS,TARGET_OUTLINE,RANGE_ARMORY,RANGE_WEAPON_SLOTS,RANGE_ARMORY_SLOTS,RANGE_BAG } from './shooting-range.js';
+import {createHeavyBag,createBagSwing} from './heavy-bag.js';
 import {bevelBox} from './geo.js';
 import {createRangeMaterials} from './shooting-range-materials.js';
 import {createRangeSiegeArt} from './range-siege-art.js';
@@ -479,9 +480,20 @@ export function createShootingRangeArt(T,scene,options={}){
     const item={carrier,target,pole,foot,hinge,marked:false,track:null};
     targetGroups.set(id,item);return item;
   }
+  // Sac de frappe lourd (portique libre) : il balance quand le moteur lui signale un coup (`sim.meleeDummies`), collisions des montants et du sac.
+  const bag=createHeavyBag(T,{mount:'gantry',width:RANGE_BAG.width,pivotY:RANGE_BAG.pivotY}),bagSwing=createBagSwing();
+  bag.root.position.set(RANGE_BAG.x,0,RANGE_BAG.z);root.add(bag.root);
+  for(const o of bag.obstacles)obstacles.push({...o,x:o.x+RANGE_BAG.x,z:o.z+RANGE_BAG.z,surface:'metal',id:'range-heavy-bag'});
+  const bagRing=new T.Mesh(new T.RingGeometry(1.62,1.68,48),mats.warning);bagRing.name='Zone de frappe du sac';bagRing.rotation.x=-Math.PI/2;bagRing.position.set(RANGE_BAG.x,.014,RANGE_BAG.z);bagRing.receiveShadow=true;root.add(bagRing);
+  let bagSeen=-99,bagTime=0;
   const fpsChapter=createFPSChapter(T,root,{chapter:'range',obstacles,areas:[{id:'armurerie',label:'ARMURERIE / CONFIGURATION',x1:-16,x2:16,z1:24,z2:40},{id:'pas-de-tir',label:'STAND / LIGNES DE TIR',x1:-16,x2:16,z1:-48,z2:24}],low:!!options.low,details:false});
   function update(sim){
     ventilation.update(sim?.time||0);
+    const dummy=sim?.meleeDummies?.[0];
+    if(dummy){
+      if(dummy.swing&&dummy.lastHitAt!==bagSeen){bagSeen=dummy.lastHitAt;bagSwing.hit(dummy.swing.x,dummy.swing.z,dummy.swing.power);}
+      const now=sim.time||0;bagSwing.step(Math.min(.1,Math.max(0,now-bagTime)));bagTime=now;bag.setSwing(bagSwing.state);
+    }
     debrief.update(sim);
     fpsChapter.update(sim?.time||0,1/60,{x:sim?.player?.x||0,y:1.65,z:sim?.player?.z||0});
     siege.update(sim?.time||0,sim);
@@ -522,6 +534,7 @@ export function createShootingRangeArt(T,scene,options={}){
     for(const [id,item] of targetGroups)if(!existing.has(id)){releaseTarget(item);targetGroups.delete(id);}
   }
   function dispose(){
+    bag.dispose();bagRing.geometry.dispose();
     ventilation.dispose();debrief.dispose();fpsChapter.dispose();
     rackFixture?.dispose();controlGroups.forEach(control=>control.dispose());neons.dispose();surfaces.dispose();siege.dispose();outlineMat.dispose();hoverGeometry.dispose();armoryHover.material.dispose();
     clearArmoryModels();displayModels.removeFromParent();shadows.dispose();pbr.dispose();for(const item of targetGroups.values())releaseTarget(item);

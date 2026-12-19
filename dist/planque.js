@@ -65,7 +65,7 @@ import {setScreenMusic,setMusicEnabled} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
 import {createCivilHero} from './lylu-civil-hideout.js?v=gab-canape-v2';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
-import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1';
+import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1-bag-1';
 import {drawGymActivity} from './hideout-gym-equipment.js';
 import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} from './view-options.js';
 import {createGlove} from './hands.js';
@@ -1171,7 +1171,7 @@ function updatePlayerCamera(){
   const y=(p.elevation||0)-(p.crouched?.44:0),start={x:p.x,y:y+1.40,z:p.z},end={x:p.x+sy*distance+cy*.32,y:y+1.85-Math.sin(cameraPitch)*distance,z:p.z+cy*distance-sy*.32};
   const fraction=refugeCameraClearance(start,end,art.layout.colliders,art.doorColliders,training?.id==='rower'?'Gym rameur':null,segmentBox);
   third.position.set(start.x+(end.x-start.x)*fraction,start.y+(end.y-start.y)*fraction,start.z+(end.z-start.z)*fraction);
-  const closeExercise=training&&['rower','mat','treadmill'].includes(training.id),lead=closeExercise?.12:.75;
+  const closeExercise=training&&['rower','mat','treadmill','bag'].includes(training.id),lead=closeExercise?.12:.75;
   third.lookAt(p.x-sy*lead,y+(closeExercise?.95:1.40)+Math.sin(cameraPitch)*.8,p.z-cy*lead);
  }
  if(view==='visit'){
@@ -1208,7 +1208,7 @@ function startTraining(id){
   void loadHero({soft:true}).then(ok=>{if(ok&&!leaving&&!renderStopped&&!training)startTraining(id);else if(!ok&&!leaving)message('Entraînement indisponible. Réessaie.',5);});return false;}
  clearMotion();
  Object.assign(game.player,{x:s.x,z:s.z,yaw:p.anchor.yaw});
- cameraYaw=p.anchor.yaw+({squat:Math.PI-.6,treadmill:-1.07,mat:-.75}[id]??-.65);
+ cameraYaw=p.anchor.yaw+({squat:Math.PI-.6,treadmill:-1.07,mat:-.75,bag:-1.15}[id]??-.65);
  cameraPitch=-.12;setView('third');
  training=createFitnessSession(id);fitnessHUDStamp='';
  civil.playFitness(id);$('fitness-hud').hidden=false;refreshTrainingHUD();
@@ -1294,10 +1294,11 @@ function update(dt){
 
  if(training){
   advanceFitness(training,dt);
-  fitnessProps?.update(training.id,training.id==='treadmill'||training.id==='mat'?null:civil.fitnessPose());
+  fitnessProps?.update(training.id,['treadmill','mat','bag'].includes(training.id)?null:civil.fitnessPose());
   fitnessProps?.updateActivity(characterId,profile.fitness,training,dt);
   refreshTrainingHUD();if(training.complete)stopTraining(true);
  }else fitnessProps?.update(null,null);
+ fitnessProps?.updateBag?.(training,dt);
  if(view==='portrait'){
   const p=game.player,eye=civil.portraitHeight(),sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
   portrait.position.set(p.x-sin*.83,eye-.01,p.z-cos*.83);portrait.lookAt(p.x,eye,p.z);

@@ -7,7 +7,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {createCivilRetarget} from './lylu-civil-retarget.js';
 import {createCivilGait} from './lylu-civil-gait.js';
 import {createStationaryFootLock} from './hero-locomotion.js';
-import {buildCivilMotion,FITNESS_CLIPS} from './lylu-civil-motion.js?v=civil-mocap-1';
+import {buildCivilMotion,FITNESS_CLIPS} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 // Civil clothes use the same poses and movement controller for both heroes in the refuge.
 export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v7.glb',import.meta.url).href;
 export const GHJU_CIVIL_ASSET=new URL('./assets/heroes/ghju-civil-v4.glb',import.meta.url).href;

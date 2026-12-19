@@ -64,11 +64,14 @@ function meleeTarget(game, forward, range = MELEE_RANGE) {
   const p = game.player, n = Math.hypot(forward.x, forward.z) || 1, fx = forward.x / n, fz = forward.z / n;
   const eye = { x: p.x, y: p.elevation + (p.crouched ? .9 : 1.35), z: p.z };
   let best = null, bestDistance = Infinity;
-  for (const e of [...game.enemies, ...(game.turrets || []).filter(t => t.hp > 0)]) {
+  // `meleeDummies` : cibles d'entraînement au corps à corps (sac de frappe du stand) ; elles ne ripostent pas et ne subissent aucun dégât.
+  for (const e of [...game.enemies, ...(game.turrets || []).filter(t => t.hp > 0), ...(game.meleeDummies || [])]) {
     const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
     if (d > range + (e.radius || .5) || Math.abs((e.elevation || 0) - p.elevation) > 1.6) continue;
     if (d > .2 && (dx * fx + dz * fz) / d < MELEE_CONE) continue;
-    if (game.blocked(eye, { x: e.x, y: (e.elevation || 0) + (e.aimHeight || 1.15) * .8, z: e.z })) continue;
+    // Le sac de frappe porte son propre volume de collision : la ligne de mire vise sa surface, pas son axe.
+    const pull = e.dummy && d > .01 ? (e.radius || .3) / d : 0;
+    if (game.blocked(eye, { x: e.x - dx * pull, y: (e.elevation || 0) + (e.aimHeight || 1.15) * .8, z: e.z - dz * pull })) continue;
     if (d < bestDistance) { best = e; bestDistance = d; }
   }
   return best ? { target: best, distance: bestDistance, fx, fz, eye } : null;
@@ -141,6 +144,14 @@ function resolveMelee(game, forward, kind = 'butt') {
   const facing = (best.yaw ?? 0) - Math.PI, toPlayerX = p.x - best.x, toPlayerZ = p.z - best.z, m = Math.hypot(toPlayerX, toPlayerZ) || 1;
   const back = (Math.sin(facing) * toPlayerX + Math.cos(facing) * toPlayerZ) / m < -.35;
   const at = { x: best.x, y: (best.elevation || 0) + (best.aimHeight || 1.15), z: best.z };
+  if (best.dummy) {
+    // Sac de frappe : il encaisse le coup (balancement, compteur, enchaînement) sans stun, sans recul ni dégâts.
+    best.hits = (best.hits || 0) + 1; best.lastHitAt = game.time; best.lastKind = spec.kind;
+    best.combo = game.meleeChain ? (best.combo || 0) + 1 : 1;
+    best.swing = { x: fx, z: fz, power: spec.damage * (.6 + spec.push * .4), kind: spec.kind, at: game.time };
+    game.event('melee', { hit: true, back: false, kind: spec.kind, id: best.id, dummy: true, ...at });
+    return true;
+  }
   best.stunnedUntil = Math.max(best.stunnedUntil || 0, game.time + spec.stun);
   const push = Math.min(.8, Math.max(0, spec.range + .6 - bestDistance)) * (game.meleeChain ? spec.chain : spec.push);
   if (!best.defenceTurret && push > 0 && game.knockback) game.knockback(best, fx * push, fz * push);

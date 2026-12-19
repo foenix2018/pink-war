@@ -11,6 +11,9 @@ export const RANGE_CONTROLS=Object.freeze([-2,-1,0,1,2].map(lane=>Object.freeze(
 // Rack 3.86: 9 full-size, independently selectable bays. The physical supports,
  // WebXR rays and hand-reach targets all consume these same coordinates.
 export const RANGE_ARMORY=Object.freeze({x:0,y:1.50,z:34.9,frontZ:34.48,width:11.95,height:2.95,depth:.7,slotPitch:1.12,slotWidth:1.00});
+// Sac de frappe du stand (entraînement au corps à corps : bouton Charge, crosse, pied, poing). Portique libre derrière la ligne de tir,
+// côté ouest, hors de la travée de l'armurerie ; le moteur le traite comme une cible de mêlée qui ne subit aucun dégât.
+export const RANGE_BAG=Object.freeze({x:-12.6,z:30,width:2.1,radius:.19,pivotY:2.55});
 export const RANGE_WEAPON_SLOTS=Object.freeze([0,1,2,3,4,6,7,8,9,10]);
 export const RANGE_ARMORY_SLOTS=Object.freeze(RANGE_WEAPON_SLOTS.map((index,i)=>Object.freeze({
   index,x:RANGE_ARMORY.x+(i-(RANGE_WEAPON_SLOTS.length-1)/2)*RANGE_ARMORY.slotPitch,
@@ -84,6 +87,7 @@ export class ShootingRangeGame extends ArenaGame {
     this.targetTransition=.46;
     this.pendingHits=[];
     this.trainingActive=false;this.trainingElapsed=0;
+    this.meleeDummies=[{id:'sac-de-frappe',dummy:true,name:'Sac de frappe',x:RANGE_BAG.x,z:RANGE_BAG.z,elevation:0,radius:.3,aimHeight:1.3,yaw:0,hp:1,hits:0,combo:0,lastHitAt:-99,swing:null}];
     this.rangeArmoryOpen=false;this.rangeTerminalId=null;
     this.armoryEquippedIndex=null;this.armoryEquippedUntil=0;
     this.wave=0;this.nextWave=-1;this.toSpawn=0;

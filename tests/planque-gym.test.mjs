@@ -36,7 +36,8 @@ test('the running deck and exercise mat fit the playable gym without closing its
  assert.ok(!nav.free(x,z));
  const mat=FITNESS_PROGRAMS.mat.anchor;
  assert.ok(nav.free(mat.x,mat.z));
- assert.equal(world.fitnessEquipment.length,5);
+ assert.equal(world.fitnessEquipment.length,6);
+ assert.ok(world.fitnessEquipment.some(s=>s.id==="bag"),"le sac de frappe est un poste de la salle");
 });
 
 test('activity monitor is bolted to a solid gym partition away from both passages',async()=>{

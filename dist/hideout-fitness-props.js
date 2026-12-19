@@ -1,5 +1,7 @@
 import {createGymEquipment} from './hideout-gym-equipment.js';
 import {bevelBox,merge} from './geo.js';
+import {createHeavyBag,createBagSwing} from './heavy-bag.js';
+import {BAG_SITE,FITNESS_PROGRAMS} from './hideout-fitness.js';
 // Physical training props in the same scene as the animated LYLU rig.
 export function createFitnessProps(T,scene,materials){
  const root=new T.Group();root.name='Gym / appareils interactifs';scene.add(root);
@@ -22,5 +24,18 @@ export function createFitnessProps(T,scene,materials){
   if(id&&pose){const {left,right,pelvis}=pose;if(id==='squat')span(bar,left,right);if(id==='dumbbells'){for(const [i,p] of [left,right].entries()){dumbbells[i].position.copy(p);dumbbells[i].position.y-=.025;dumbbells[i].rotation.set(0,Math.PI/2,0);}}if(id==='rower'){span(handle,left,right);seat.position.x=Math.max(6.22,Math.min(7.65,pelvis.x));}}
   const a=handle.position,b=fixed,d=b.clone().sub(a);cable.position.copy(a).add(b).multiplyScalar(.5);cable.scale.y=Math.max(.001,d.length());cable.quaternion.setFromUnitVectors(up,d.normalize());
  }
- update(null,null);return{update,updateActivity:gym.update,snapshot:()=>({gym:gym.snapshot(),bar:bar.position.toArray(),seat:seat.position.toArray(),handle:handle.position.toArray(),dumbbells:dumbbells.filter(d=>d.visible).length})};
+ // Sac de frappe à la potence du mur nord. Le décor de la salle est écrasé en z (×0,87) : le sac est recalibré pour rester rond.
+ const bag=createHeavyBag(T,{mount:'wall',reach:BAG_SITE.reach,pivotY:BAG_SITE.pivotY}),swing=createBagSwing();
+ bag.root.name='Gym / sac de frappe';bag.root.position.set(BAG_SITE.x,0,BAG_SITE.z);bag.root.scale.z=1/.87;root.add(bag.root);
+ let beatPhase=0,beatSession=null;
+ // Chaque coup du cycle (gauche à 0,22 ; droite à 0,62) fait partir le sac vers l'avant (−x : le pratiquant fait face à l'ouest).
+ function updateBag(session,dt){
+  if(session?.id==='bag'){
+   const {duration}=FITNESS_PROGRAMS.bag,phase=(session.elapsed%duration)/duration;
+   if(beatSession===session){for(const [at,power] of [[.22,.9],[.62,1.15]])if(beatPhase<at&&phase>=at||(phase<beatPhase&&(at>beatPhase||at<=phase)))swing.hit(-1,0,power);}
+   beatSession=session;beatPhase=phase;
+  }else{beatSession=null;beatPhase=0;}
+  swing.step(dt);bag.setSwing(swing.state);
+ }
+ update(null,null);return{update,updateBag,updateActivity:gym.update,bagSwing:swing,snapshot:()=>({bag:bag.snapshot(),gym:gym.snapshot(),bar:bar.position.toArray(),seat:seat.position.toArray(),handle:handle.position.toArray(),dumbbells:dumbbells.filter(d=>d.visible).length})};
 }
