@@ -13,9 +13,10 @@ export const ULTIMATE_HELMET_STAGE=6;
 export const HELMET_ACCENTS=Object.freeze({ghju:0xff2a95,lylu:0x3aa6ff});
 // GHJU's trims on outfits 4 and 5 are pink (hero-lights.js); outfit 6 keeps the helmet's own vivid pink.
 const PALE_TRIMS=Object.freeze({'Rose emissif':1,'Rose blanc':1,'Rose secondaire':.42});
-// Tenue 6 : visière teintée translucide (liserés de couleur conservés), et derrière elle le vrai visage du héros, repris
-// des modèles du jeu (tenues civiles de la planque) par tools/blender/hero_faces.py, avec un demi-masque qui couvre le
-// nez et la bouche ; seul le regard reste devinable.
+// Tenue 6 : visière teintée translucide (liserés de couleur conservés). Demande du 19 décembre 2026 : AUCUN visage à
+// l'intérieur du casque. Le visage du héros (tools/blender/hero_faces.py) reste préparé mais désactivé par ULTIMATE_FACE :
+// le casque n'en charge ni n'en affiche, et la doublure fermée derrière la visière reste en place (intérieur sombre).
+export const ULTIMATE_FACE=false;
 export const ULTIMATE_VISOR=Object.freeze({color:0x030405,opacity:.74,roughness:.04,metalness:.3});
 export const HERO_FACES=Object.freeze({
   ghju:Object.freeze({file:'face_ghju.pwm',maps:Object.freeze({face_skin:'face_ghju_skin.jpg',face_eyes:'face_ghju_eyes.jpg',face_brows:'face_ghju_brows.png',face_lashes:'face_ghju_lashes.png'})}),
@@ -150,6 +151,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
   const base=new Map(),linings=[];let carbon=null,carbonPending=null,face=null,facePending=null;
   // The face is downloaded with the stage 6 finish only, then shown while the outfit 6 helmet is worn.
   function wantFace(){
+    if(!ULTIMATE_FACE)return facePending;
     if(facePending||!loadFace)return facePending;
     facePending=loadFace(id,{loadHeroTexture}).then(data=>{
       if(disposed){for(const p of data.pwm.primitives)p.geometry.dispose();return false;}
@@ -162,7 +164,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
     if(!asset||ultimateApplied===ultimate)return;ultimateApplied=ultimate;
     // The carbon maps may finish downloading before the helmet mesh.
     if(ultimate&&carbon)for(const g of asset.geometries)if(!g.attributes.uv)helmetUV(g);
-    for(const l of linings){for(const [name,attr] of Object.entries(l.full.attributes))if(l.open.attributes[name]!==attr)l.open.setAttribute(name,attr);l.mesh.geometry=ultimate?l.open:l.full;}
+    for(const l of linings){for(const [name,attr] of Object.entries(l.full.attributes))if(l.open.attributes[name]!==attr)l.open.setAttribute(name,attr);l.mesh.geometry=ultimate&&ULTIMATE_FACE?l.open:l.full;}
     for(const m of asset.materials){
       if(!base.has(m))base.set(m,{color:m.color.clone(),metalness:m.metalness,roughness:m.roughness,emissive:m.emissive.clone(),emissiveIntensity:m.emissiveIntensity,map:m.map,normalMap:m.normalMap,roughnessMap:m.roughnessMap,transparent:m.transparent,opacity:m.opacity,depthWrite:m.depthWrite});
       const b=base.get(m);
