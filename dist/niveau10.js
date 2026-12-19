@@ -57,7 +57,7 @@ import {createCompanionMenu} from './companion-menu.js';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
-import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-1';
+import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-2';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m10-layout.js?v=195-veille';
 import {createM10Art} from './m10-art.js?v=195-veille';

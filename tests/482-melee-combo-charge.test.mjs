@@ -39,7 +39,7 @@ test('la chaîne s\'arrête si un coup ne touche pas, et un second appui reste b
   assert.equal(g.meleeChain,null);
 });
 
-test('hors de portée : pas de chaîne, et le bouton retombe sur la charge à impulsion',()=>{
+test('hors de portée : pas de chaîne (le bouton Charge donne alors un simple coup de crosse, jamais une grenade)',()=>{
   const g=game();g.enemies=[unit(1,0,-8)];
   assert.equal(meleeInContact(g),false);assert.equal(g.meleeCombo(forwardOf(0)),false);
   assert.equal(g.charges>0,true);
@@ -57,10 +57,15 @@ test('après la chaîne le délai de reprise est respecté',()=>{
 });
 
 import {readFileSync} from 'node:fs';
-test('le bouton Charge du HUD reste actif sans charge en stock et enchaîne les coups au contact',()=>{
+test('le bouton Charge du HUD est strictement corps à corps : chaîne au contact, crosse sinon, jamais de grenade',()=>{
   const h=readFileSync(new URL('../dist/combat-hud.js',import.meta.url),'utf8');
-  assert.match(h,/chargeButton\.disabled=!active\|\|!\(can\|\|meleeReady\(\)\|\|!!game\.meleeChain\)/);
+  assert.match(h,/chargeButton\.disabled=!active\|\|!\(meleeReady\(\)\|\|!!game\.meleeChain\)/);
   assert.match(h,/kind==='charge'\)chargeAction\(\)/);
   assert.match(h,/g\.meleeInContact\?\.\(\)&&g\.meleeCombo\?\.\(\)/);
-  assert.match(h,/if\(canLaunch\(\)\)\{onAction\?\.\('charge'\);return;\}\s*if\(meleeReady\(\)\)onAction\?\.\('melee'\)/);
+  const fn=h.slice(h.indexOf('function chargeAction()'),h.indexOf('// Native click provides'));
+  assert.match(fn,/onAction\?\.\('melee'\)/);
+  assert.doesNotMatch(fn,/onAction\?\.\('charge'\)/,'le bouton Charge ne lance plus de charge à impulsion');
+  assert.doesNotMatch(fn,/canLaunch/);
+  // le lancer reste sur le bouton Grenade
+  assert.match(h,/kind==='grenade'\)\{if\(canLaunch\(\)\)onAction\?\.\('charge'\);\}/);
 });
