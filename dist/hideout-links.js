@@ -1,6 +1,9 @@
 import {appendMissionQuality,readMissionQuality} from './mission-quality.js';
-import {recordHideoutArrival,hideoutURL} from './hideout-state.js';
+import {recordHideoutArrival,hideoutURL,chapterURL} from './hideout-state.js';
 import {missionDebriefCopy} from './mission-debrief-copy.js';
+import {readStoryMode} from './story-map-model.js';
+import {mountMissionSms} from './mission-sms.js';
+import {nextChapterOf} from './mission-sms-script.js';
 
 const STYLE_ID='pink-wars-mission-debrief-style';
 const selector='.pw-debrief-sheet';
@@ -35,6 +38,7 @@ dialog.pw-debrief-host::backdrop,#pink-story-final.pw-debrief-overlay::backdrop{
 `;
  doc.head.appendChild(style);
 }
+const safeStorage=()=>{try{return localStorage;}catch{return null;}};
 function node(doc,tag,txt,className){
  const el=doc.createElement(tag);if(txt)el.textContent=txt;if(className)el.className=className;return el;
 }
@@ -55,12 +59,6 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
   const best=Number(localStorage.getItem('pink-wars-last-cleared'))||0;
   if(level>best)localStorage.setItem('pink-wars-last-cleared',String(level));
  }catch{}
- const article=node(doc,'article',null,'pw-debrief-sheet');article.dataset.level=String(level);article.dataset.hero=characterId;
- const title=node(doc,'h2',copy.title);title.id='pw-debrief-title';article.setAttribute('aria-labelledby',title.id);
- article.append(node(doc,'span','Compte rendu · Mission '+String(level).padStart(2,'0'),'pw-debrief-stamp'),title);
- for(const [label,text] of [['Bilan',copy.summary],['Ce qu’on a appris',copy.learned],['Suite à donner',copy.next]]){
-  const section=node(doc,'section');section.append(node(doc,'h3',label),node(doc,'p',text));article.append(section);
- }
  const renderer=new URLSearchParams(location.search).get('renderer'),quality=readMissionQuality(location.search);
  const link=node(doc,'a','Retour au refuge');link.dataset.hideoutReturn='';
  link.href=hideoutURL({characterId,level,entrance:level<20?'mission':null,renderer,quality});
@@ -68,6 +66,25 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  const homeParams=new URLSearchParams({character:characterId==='lylu'?'lylu':'ghju'});
  if(renderer==='webgl')homeParams.set('renderer','webgl');
  home.href='./index.html?'+appendMissionQuality(homeParams,quality);
+ // Mode Histoire : le compte rendu est un échange de messages avec Mara Voss (mission-sms.js) ; « Rejouer un niveau » garde la fiche écrite.
+ const smsMode=new URLSearchParams(location.search).get('sms');
+ if(smsMode!=='0'&&readStoryMode(safeStorage())==='story'){
+  const nextLevel=nextChapterOf(level),nextURL=nextLevel&&chapterURL(nextLevel,{characterId,renderer,quality});
+  let next=null;if(nextURL){next=node(doc,'a','Mission suivante');next.href=nextURL;}
+  const sms=mountMissionSms(doc,parent,{level,characterId,choice,noxFound:noxFound&&level===6,links:{home,next,hideout:link},instant:smsMode==='instant'});
+  if(sms){
+   parent.classList.add('pw-debrief-host');
+   doc.dispatchEvent(new Event('pink-wars-mission-debrief'));
+   const shade=parent.closest('#shade');if(shade){shade.setAttribute('role','region');shade.setAttribute('aria-label','Compte rendu de la mission');}
+   return link;
+  }
+ }
+ const article=node(doc,'article',null,'pw-debrief-sheet');article.dataset.level=String(level);article.dataset.hero=characterId;
+ const title=node(doc,'h2',copy.title);title.id='pw-debrief-title';article.setAttribute('aria-labelledby',title.id);
+ article.append(node(doc,'span','Compte rendu · Mission '+String(level).padStart(2,'0'),'pw-debrief-stamp'),title);
+ for(const [label,text] of [['Bilan',copy.summary],['Ce qu’on a appris',copy.learned],['Suite à donner',copy.next]]){
+  const section=node(doc,'section');section.append(node(doc,'h3',label),node(doc,'p',text));article.append(section);
+ }
  const actions=node(doc,'nav',null,'pw-debrief-actions');actions.setAttribute('aria-label','Quitter le compte rendu');
  actions.append(link,home);
  article.append(node(doc,'p','Mara Voss · AEGIS','pw-debrief-signature'),actions);
