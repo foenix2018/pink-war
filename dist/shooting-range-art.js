@@ -9,7 +9,7 @@ import {createNeonFixtures} from './neon-fixtures.js';
 import {createCombatSurfaceTextures,metricSurfaceUV} from './combat-surface-textures.js';
 // Self-contained covered range for desktop, mobile and WebXR.
 // Existing local CC0 photo sets stream only when this scene is selected.
-import { targetPosition,TRAINING_BARRIER,RANGE_CONTROLS,TARGET_OUTLINE,RANGE_ARMORY,RANGE_WEAPON_SLOTS,RANGE_ARMORY_SLOTS,RANGE_BAG } from './shooting-range.js';
+import { targetPosition,TRAINING_BARRIER,RANGE_CONTROLS,TARGET_OUTLINE,RANGE_ARMORY,RANGE_WEAPON_SLOTS,RANGE_ARMORY_SLOTS,RANGE_BAG } from './shooting-range.js?v=hub-fluidite-1-bag-2';
 import {createHeavyBag,createBagSwing} from './heavy-bag.js';
 import {bevelBox} from './geo.js';
 import {createRangeMaterials} from './shooting-range-materials.js';

@@ -10,12 +10,12 @@ Le stand n'a aucun ennemi : le bouton Charge (coup de crosse, de pied, de poing)
 - `createBagSwing()` : pendule amorti (pas de 1/120 s), angle borné à 0,62 rad, donc le sac ne fait jamais le tour de la barre.
 
 ## Stand de tir
-- `RANGE_BAG` (x −12,6 ; z 30) : à l'ouest de l'armurerie, sous le portique. Anneau jaune au sol.
+- `RANGE_BAG` (x 8,4 ; z 30) : côté est, à 4 m du mur latéral (le stand fait 25,5 m de large), hors de la travée de l'armurerie (x ±6). Anneau jaune au sol. Première version à x −12,6 : collée au mur, on ne pouvait pas tourner autour ; déplacée de l'autre côté sur demande.
 - `ShootingRangeGame.meleeDummies` : le sac est un mannequin de mêlée (aucun ennemi créé).
   `armor-combat.js` (`meleeTarget`, `resolveMelee`) : le combo crosse → pied → poing l'atteint, compte les coups,
   déclenche l'événement `melee` (sons, retours) avec `dummy:true` ; pas d'étourdissement, pas de dégâts.
 - La ligne de visée cible la surface du sac, et non son centre, pour ne pas être arrêtée par son propre collider.
-- S'approcher **par l'avant (côté z)** : les poteaux du portique bloquent les côtés.
+- S'approcher **par l'avant ou l'arrière (axe z)** : les poteaux du portique bloquent les côtés. Les versions de cache de `shooting-range.js`, de son décor, de `scene.js`, de `game.js` et de `entry.js` ont été montées (`bag-2`) pour que l'ancien emplacement ne reste pas en cache.
 
 ## Salle de sport (planque)
 - Poste « Sac de frappe » (`FITNESS_PROGRAMS.bag`, force : 15 répétitions d'un enchaînement gauche-droite),

@@ -29,7 +29,7 @@ import { createFortifiedArena, paintFortressSky } from './arena-fortress.js?v=pw
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';
-import { createShootingRangeArt } from './shooting-range-art.js?v=hub-ios-ultra-1';
+import { createShootingRangeArt } from './shooting-range-art.js?v=hub-ios-ultra-1-bag-2';
 import { createMoon } from './moon.js';
 import { createNoxLabArt } from './nox-lab-art.js?v=noxlab-1';
 import {createCampaignArt as createBreachArt} from './breach-art.js';
