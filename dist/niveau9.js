@@ -632,7 +632,7 @@ async function boot(){
   startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
   bootStep='prêt';hud.hidden=false;started=true;requestAnimationFrame(animation);
-  touchControls=createPinkWarsTouch(canvas,{onFire:down=>{if(inReunion())return;if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{if(!inReunion())jumpQueued=true;},onInteract:()=>interact(),
+  touchControls=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!changeView('fps'):view==='fps'&&!!changeView('third'),onFire:down=>{if(inReunion())return;if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{if(!inReunion())jumpQueued=true;},onInteract:()=>interact(),
    onNext:()=>{if(!inReunion())game.cycleWeapon();},onReload:()=>{if(!inReunion())game.reload();},onCrouch:()=>{if(!inReunion())crouchQueued=true;},onView:()=>changeView(),onPause:()=>pauseMission(),onAim:down=>{if(inReunion())return;if(down)audioReady();mouseAim=down;}});
   begin();pauseMenu.setVisible(true);void loadAuthenticSoldier();
  }catch(error){

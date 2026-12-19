@@ -273,7 +273,7 @@ async function boot(){
  function canFight(){return (recon&&!cleared)||(cathedralDone&&!factoryDone&&game.player.x>136)||(thresholdDone&&!hallDone&&game.player.x>=SENTINEL_HALL.start);}
  function cameraMode(){if(!rig){arm();void loadRig().then(()=>{if(rig)chooseView(view==='fps'?'third':'fps');});return;}chooseView(view==='fps'?'third':'fps');}
  function togglePause(){pause.isOpen?pause.hide():pause.show();}
- const touch=createPinkWarsTouch(canvas,{onFire:value=>{if(value){sound();pending=true;}},onReload:()=>{if(canFight())game.reload();},
+ const touch=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),onFire:value=>{if(value){sound();pending=true;}},onReload:()=>{if(canFight())game.reload();},
   onNext:()=>{if(canFight())game.cycleWeapon();},onJump:()=>jumpPressed=true,onInteract:interact,onCrouch:()=>crouch=true,onView:cameraMode,onPause:togglePause});
  const hud=mountCombatHud({aimView:()=>({camera,active:ready&&!paused&&!cutaway&&!xr?.active}),characterId,onAction:(kind,value)=>{
   if(kind==='sprint'){touchSprint=!!value;return;}

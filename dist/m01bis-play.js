@@ -60,7 +60,7 @@ import {createM01SaveQueue} from './m01bis-save.js?v=revision-1';
 import {createFireBuffer} from './fire-input.js';
 import {createHitFeedback} from './hit-feedback.js';
 import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js?v=n1-tenue-1';
-import {createPinkWarsTouch} from './level2-input.js?v=feel-1';
+import {createPinkWarsTouch} from './level2-input.js?v=feel-1-visee-1';
 import {createStationRange} from './m01bis-relay-range.js?v=relais-impact-2-recup-1';
 import {attachRelayCables,normalizeRelayCuts,RELAY_CABLES,RELAY_CABLE_TAG} from './m01bis-relay-cables.js?v=cordons-sparks-v2';
 import {attachRelayShell} from './m01bis-relay-shell.js?v=habillage-1';
@@ -1238,7 +1238,7 @@ async function boot(){
  if(restartingCompletedRun||['level','checkpoint'].includes(pauseRestart))save();
  finishMissionRestart();
  $('m01-route-loading').hidden=true;
- touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onAim:value=>{aimIntent=value;},onFire:value=>{firing=value;if(value)fireEdge=true;},onJump:tryJump,
+ touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onAimView:a=>a==='enter'?screenView==='third'&&!viewBusy&&!xr?.active&&(changeScreenView('fps'),true):screenView==='fps'&&!viewBusy&&!xr?.active&&(changeScreenView('third'),true),onAim:value=>{aimIntent=value;},onFire:value=>{firing=value;if(value)fireEdge=true;},onJump:tryJump,
    onInteract:interact,onReload:()=>hudCommand('reload'),onNext:()=>hudCommand('next'),onCrouch:()=>hudCommand('crouch'),
    onView:()=>changeScreenView(screenView==='fps'?'third':'fps'),onPause:togglePause});
  if(touchControls.root){document.body.classList.add('pw-m01-standard-touch');$('fire').hidden=true;}
