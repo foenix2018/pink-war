@@ -50,9 +50,9 @@ test('escalade : une caisse étroite se grimpe sans être « parfaitement align�
     assert.ok(Math.abs(m.toX)<=.5&&Math.abs(m.toZ)<=.5,'on se pose sur le dessus de la caisse');
   }
 });
-test('escalade : rien ne change pour ce qu\'on ne peut pas grimper (mur haut, caisse trop loin, mantle:false, niveau 13)',()=>{
+test('escalade : rien ne change pour ce qu\'on ne peut pas grimper (objet trop haut, caisse trop loin, mantle:false, niveau 13)',()=>{
   const crate={x:0,z:0,y:0,hx:.5,hz:.5,height:.9,kind:'crate'};
-  for(const [b,x,z] of [[{...crate,height:1.9},0,1.2],[{...crate,mantle:false},0,1.2],[crate,2.2,.2],[{...crate,kind:'wall'},0,1.2]]){
+  for(const [b,x,z] of [[{...crate,height:2.6},0,1.2],[{...crate,mantle:false},0,1.2],[crate,2.2,.2],[{...crate,kind:'wall'},0,1.2]]){
     const g=mantleGame([b],x,z);assert.equal(findPlayerMantle(g,g.player,0,-1),null);
   }
   const g=mantleGame([{x:0,z:0,y:0,hx:.5,hz:.5,height:.9,kind:'crate'}],.95,1.2);

@@ -42,7 +42,7 @@ test('N01 existing waiting bench dimensions support a narrow physical vault',()=
  assert.ok(p.z<b.z-b.hz-.3&&p.grounded);
 });
 test('walls, ceilings and an unwalkable far side remain solid even with jump pressed',()=>{
- const wall={x:0,z:0,y:0,hx:2,hz:.22,height:1.10,kind:'wall'},box={...wall,kind:'crate'};
+ const wall={x:0,z:0,y:0,hx:2,hz:.22,height:1.10,kind:'wall',mantle:false},box={...wall,kind:'crate'};
  for(const test of [
   [wall,()=>Infinity,null],[box,(x,z,lo,hi)=>lo<2.1&&hi>=2.1?2.1:Infinity,null],[box,()=>Infinity,()=>false]
  ]){

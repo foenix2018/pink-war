@@ -6,7 +6,13 @@ const smooth=v=>(v=clamp(v),v*v*(3-2*v));
 const prop=/\b(?:caisses?|crates?|containers?|conteneurs?|jersey|barriers?|barrière|concrete.?block|blocks?|bloc|tires?|pneus?)\b/i;
 const r=.32, margin=.025, h=1.8;
 const physical=b=>solidCollider(b)&&!b.walkableSurface&&!b.slope&&!b.stairBody&&!b.liftId&&!b.liftGateId;
-const climbable=b=>physical(b)&&b.mantle!==false&&(b.mantle===true||prop.test(b.kind??''));
+// Tout élément solide d'au moins 1 m se grimpe (plus seulement les caisses et barrières), sauf ce qui ferme un passage :
+// portes, sas, portails, grilles, ascenseurs et tout obstacle marqué `mantle:false`, `gate`, `door` ou `locked`.
+// Les chapitres « legacy » (13) gardent la liste d'origine.
+export const GENERIC_CLIMB_MIN=1.0,GENERIC_CLIMB_MAX_RISE=2.25;
+const passage=/(?:^|[^a-zà-ÿ])sas(?:$|[^a-zà-ÿ])|porte|portail|gate|door|lock|verrou|grille|rideau|shutter|barrage|vanne|[ée]cluse|ascenseur|\blift|elevator|trappe|hatch/i;
+export const isGenericClimbable=b=>physical(b)&&b.mantle!==false&&!b.gate&&!b.door&&!b.locked&&!passage.test(b.kind??'')&&(b.height??0)>=GENERIC_CLIMB_MIN;
+const climbable=(b,legacy=false)=>physical(b)&&b.mantle!==false&&(b.mantle===true||prop.test(b.kind??'')||(!legacy&&isGenericClimbable(b)));
 
 export function mantlePoint(m,u){
  if(m.vault){
@@ -44,9 +50,9 @@ function findMantleAlong(game,p,dx,dz,{onlyVault=false,landingClear=null,landing
  const x=p.x,y=p.elevation,z=p.z, reach=legacy?1.07:1.20;
  let nearest=null;
  for(const b of game.obstacles){
-  if(!climbable(b)||footprintContains(b,x,z,-.022))continue;
+  if(!climbable(b,legacy)||footprintContains(b,x,z,-.022))continue;
   const top=colliderBaseAt(b,b.x,b.z)+b.height,dy=top-y;
-  if(dy<(legacy?.49:.38)||dy>(legacy?1.24:1.55)||legacy&&Math.min(b.hx,b.hz)<r+.055)continue;
+  if(dy<(legacy?.49:.38)||dy>(legacy?1.24:GENERIC_CLIMB_MAX_RISE)||legacy&&Math.min(b.hx,b.hz)<r+.055)continue;
   const at=y+dy*.70,start={x,y:at,z},end={x:x+dx*reach,y:at,z:z+dz*reach};
   let t=segmentBox(start,end,b),u=dx,v=dz;
   if(t==null)continue;
@@ -87,7 +93,7 @@ function findMantleAlong(game,p,dx,dz,{onlyVault=false,landingClear=null,landing
    const d=side*.19,px=centreX-v*d,pz=centreZ+u*d;
    return footprintContains(b,px,pz,-.035)?[px,top+.062,pz]:[centreX,top+.062,centreZ];
   });
-  const m={x,y,z,toX,toY,toZ,crest:top,hands,vault,yaw:Math.atan2(-u,-v),support:b,elapsed:0,duration:NOX_CLIMB.duration+(legacy?.14:vault?.13:.16),entry,progress:0};
+  const m={x,y,z,toX,toY,toZ,crest:top,hands,vault,yaw:Math.atan2(-u,-v),support:b,elapsed:0,duration:NOX_CLIMB.duration+(legacy?.14:vault?.13:.16)+(legacy?0:Math.max(0,dy-1.3)*.3),entry,progress:0};
   let pass=true;
   for(let i=1;i<=16;i++)if(!clearance(game,p,m,mantlePoint(m,i/16))){pass=false;break;}
   if(pass)nearest=m;

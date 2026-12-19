@@ -1,4 +1,4 @@
-import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-2';
+import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-3-escalade-1';
 import {STATION_ROOM_ITEMS} from './m01bis-station-rooms-plan.js?v=remise-v67';
 import {clipAscent,createSceneCeilingProbe,stopAtCeiling} from './player-ceiling.js?v=1';
 import {isM01StationSafe} from './m01bis-station-safety.js?v=1';

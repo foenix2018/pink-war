@@ -9,7 +9,7 @@ import {queueCampaignArrival,resetCampaignArrivals,withActiveCampaignEnemies} fr
 import {openFrameObstacles} from './open-frame-shots.js';
 import {segmentBox,footprintContains,solidCollider,bodyOverlapsHeight,clipWalkAxis,shotContactNormal,traceShotCollider,shotIntersection,colliderBaseAt,exposedImpact,worldAxisLimits} from './world-collision.js';
 export {segmentBox};
-import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-2';
+import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-3-escalade-1';
 import {IEM_INDEX,IEM_RULES,iemAvailable} from './voltis-iem.js';
 import {applyHideoutPreparation,readHideoutProfile,missionWeaponSlots,isDorsalWeapon,persistMissionWeapons} from './hideout-state.js';
 import {trackMaintenanceUse} from './nano-maintenance.js';
