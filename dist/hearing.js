@@ -29,6 +29,7 @@ export function propagateNoise(enemies,noise,obstacles,segmentBox,time) {
       if(reach<distance)break;
     }
     if(distance>reach)continue;
+    if(e.form==='listener'){e.lastHeardX=noise.x;e.lastHeardZ=noise.z;}
     e.lastHeardAt=time;e.heardKind=noise.kind;e.lastKnownX=noise.x;e.lastKnownZ=noise.z;
     e.lastKnownHeight=noise.elevation??Math.max(0,noise.y-1);
     e.alertedUntil=Math.max(e.alertedUntil||0,time+(e.form==='listener'?9:6));

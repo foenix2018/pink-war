@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TR-15 • Pink Wars</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fbf6f7;background:#111014 radial-gradient(ellipse at 48% 46%,#51424b 0,#241c23 49%,#100e10 80%);font:15px system-ui;height:100dvh;overflow:hidden}
+main{position:absolute;inset:0;touch-action:none;cursor:grab}canvas{display:block}
+header,footer{position:absolute;left:5vw;right:5vw;pointer-events:none}
+header{top:max(5vh,env(safe-area-inset-top));display:flex;justify-content:space-between}
+footer{bottom:max(4vh,env(safe-area-inset-bottom));display:flex;align-items:end;justify-content:space-between;gap:12px}
+h1{font:bold clamp(44px,7vw,100px)/1 Arial;letter-spacing:-.08em;margin:8px 0}
+small,aside{font:600 11px/1.6 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em;color:#ffa4bb}
+aside{text-align:right}b{color:white}p{margin:6px 0;color:#d4ced7}
+nav{display:flex;gap:4px;padding:5px;border:1px solid #fff3;border-radius:26px;background:#141017dd;pointer-events:auto}
+button{color:white;border:0;background:none;font:bold 13px system-ui;border-radius:21px;padding:11px 16px;cursor:pointer}
+button[aria-pressed=true]{color:#210811;background:#ffa1bf}
+#loading{position:absolute;top:50%;width:100%;text-align:center;pointer-events:none}
+@media(max-width:700px){header{top:max(18px,env(safe-area-inset-top))}footer{align-items:center;flex-direction:column;bottom:max(16px,env(safe-area-inset-bottom))}small,aside{font-size:10px}p{font-size:12px}nav{width:100%;justify-content:space-between}button{padding:10px 6px;font-size:12px}}
+@media(max-height:500px){footer{flex-direction:row}footer p,header p{display:none}nav{width:auto;margin-left:auto}button{padding:7px 10px}}
+@media(max-width:430px){footer>p{font-size:11px}aside{font-size:9px;letter-spacing:.04em}header p{font-size:11px}nav button{font-size:11px}}
+@media(max-width:870px){footer{flex-direction:column;align-items:center}nav{width:min(97%,570px);justify-content:space-between}button{padding:10px 5px}}
+@media(max-width:410px){nav{width:100%;gap:0}nav button{font-size:10px;padding:10px 4px}aside{font-size:8px}header h1{font-size:38px}}
+@media(max-height:500px){footer{bottom:2vh;gap:0}nav{margin:auto}footer p{display:block;font-size:11px}}
+#phase{font:600 clamp(11px,1.3vw,15px)/1.4 system-ui;text-shadow:0 1px 3px #000}
+@media(min-width:871px){#phase{max-width:35vw}}
+@media(max-width:540px){nav button{font-size:clamp(10px,2.85vw,13px)}aside{letter-spacing:.04em;max-width:44vw}#phase{text-align:center}}
+</style>
+<main aria-label="Traqueur en 3D"></main>
+<header><div><small>Pink Wars　/　Ordre</small><h1>TR-15</h1><p>Traqueur</p></div><aside>Unité acoustique<br><b>275 PV DE BASE　/　ÉCOUTE × 1,65</b><br><span id="api"></span></aside></header>
+<div id="loading" role="status">Préparation du châssis…</div>
+<footer><p id="phase" aria-live="polite">Glisse pour tourner le modèle.</p><nav aria-label="Présentation"><button aria-pressed="true">Démo</button><button>Accroupi</button><button>Pas</button><button>Sprint</button><button>Capteurs</button><button>Dos</button></nav></footer>
+<script type="module">
+const status=document.getElementById('loading');
+try{
+ const T=await import('./vendor/three.webgpu.min.js');
+ const {createEnemyFactory}=await import('./enemies.js?v=tr15-1');
+ const {NOISE_RADIUS}=await import('./hearing.js');
+ const {ArenaGame}=await import('./game-logic.js?v=tr15-1');
+ const main=document.querySelector('main'),phaseLabel=document.getElementById('phase');
+
+ // A fixed-step wave-six encounter. The player's noise goes through the real
+ // hearing, line of sight and fire logic. No microphone or external sound.
+ let game,enemy,step,accumulator,heard,kind;
+ function restart(){
+  game=new ArenaGame([],()=>.5);game.beginWave();game.wave=6;game.spawned=4;game.spawnEnemy();
+  game.toSpawn=0;game.nextWave=Infinity;enemy=game.enemies[0];
+  Object.assign(enemy,{x:0,z:0,elevation:0,yaw:0,patrolAngle:Math.PI,patrolTimer:30,homeX:0,homeZ:0,attackTimer:0});
+  Object.assign(game.player,{x:14,z:11,elevation:0});
+  step=0;accumulator=0;heard=false;kind='';
+ }
+ function noise(id){
+  kind=id;heard=game.emitNoise(id,NOISE_RADIUS[id]).includes(enemy.id);
+ }
+ restart();
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.05,30);
+ const actor=createEnemyFactory({monster:{envMap:null}}).create(false,true,'listener');
+ let renderer;
+ try{
+  renderer=new T.WebGPURenderer({alpha:true,antialias:true,forceWebGL:location.search.includes('webgl')});
+  await renderer.init();
+  document.getElementById('api').textContent=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2';
+ }catch{
+  const {canvasPreview}=await import('./p07-canvas.js');
+  renderer=canvasPreview(actor,{intensity:0});
+  document.getElementById('api').textContent='3D · mode compatible';
+ }
+ main.appendChild(renderer.domElement);
+ const stand=new T.Group();scene.add(stand);stand.add(actor);
+ const key=(x,y,z,c,i)=>{const a=new T.DirectionalLight(c,i);a.position.set(x,y,z);scene.add(a)};
+ scene.add(new T.HemisphereLight(0xfffaff,0x928498,2.4));
+ key(4,6,-5,0xffeee6,3.8);key(-4,3,-2,0xbbd8ff,2.2);key(-2,3,3,0xff448e,6);key(2,2,2,0xffb7bf,5);
+ const shadow=new T.Mesh(new T.CircleGeometry(.65,48),new T.MeshBasicMaterial({color:0x100b16,transparent:true,opacity:.38}));
+ shadow.rotation.x=-Math.PI/2;shadow.position.y=-.008;scene.add(shadow);
+ let angle=-.46,drag=null,mode=0,clock=0,previous=0;
+ const buttons=[...document.querySelectorAll('button')];
+ buttons.forEach((b,i)=>b.onclick=()=>{mode=i;restart();angle=i===5?2.59:i===4?-.24:-.46;buttons.forEach((v,k)=>v.setAttribute('aria-pressed',String(i===k)))});
+ main.onpointerdown=e=>{main.setPointerCapture(e.pointerId);drag=e.clientX};
+ main.onpointermove=e=>{if(drag!==null){angle+=(e.clientX-drag)*.011;drag=e.clientX}};
+ main.onlostpointercapture=()=>drag=null;
+ function resize(){
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(1.75,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);
+ }
+ addEventListener('resize',resize);resize();
+ const frame=ms=>{
+  const dt=Math.max(0,Math.min(.066,(ms-previous)*.001));previous=ms;clock+=dt;
+
+  let caption,flight;
+  if(mode<4){
+   if(step>=405)restart();
+   accumulator+=dt;
+   while(accumulator>=1/60){
+    if(mode===0&&step===18)noise('crouch');
+    if(mode===0&&step===90)noise('step');
+    if(mode>0&&step===18)noise(['','crouch','step','sprint'][mode]);
+    game.step(1/60);step++;accumulator-=1/60;
+   }
+   flight=enemy;
+   const source=({crouch:'Accroupi',step:'Pas',sprint:'Sprint'})[kind]||'Patrouille';
+   const firing=game.time-(enemy.lastShotAt??-99)<.36;
+   const state=!kind?'Joueur dans le dos':!heard?'Non détecté':firing?'Tir en rafale':
+    enemy.awareness==='engaged'?'Contact visuel':'Bruit localisé';
+   caption=source+' · '+state+'  /  '+game.player.hp+' PV';
+  }else{
+   flight={ranged:true,awareness:'patrol',x:0,z:0,yaw:0};
+   caption=mode===4?'Paraboles orientables et viseur optique':'Fais glisser pour tourner le modèle';
+  }
+  if(phaseLabel.textContent!==caption)phaseLabel.textContent=caption;
+  actor.position.set(flight.x,0,flight.z);actor.rotation.y=flight.yaw||0;
+  stand.rotation.y=-actor.rotation.y;
+  stand.position.copy(actor.position).applyQuaternion(stand.quaternion).negate();
+  actor.userData.animate(clock,0,Math.hypot(flight.motionX||0,flight.motionZ||0)>.01,flight,mode<4?game.time:clock);
+  const close=mode===4,aiming=flight.awareness==='engaged';
+  const r=(close?1.64:5.25)*Math.max(1,(close?1.62:.69)/camera.aspect,innerWidth<700?1.3:1),y=close?1.742:1.04;
+  camera.position.set(Math.sin(-angle)*r,y+.12,-Math.cos(angle)*r);camera.lookAt(0,y,aiming?-.08:0);
+  renderer.render(scene,camera);status.hidden=true;requestAnimationFrame(frame);
+ };
+ requestAnimationFrame(frame);
+}catch(error){status.textContent='Impossible de préparer la vue 3D. '+error.message}
+</script>
+</html>

@@ -1,4 +1,4 @@
-import {FIELD_RIFLE} from './enemy-weapon-layout.js';
+import {FIELD_RIFLE,LISTENER_TOOL} from './enemy-weapon-layout.js';
 
 // Two-link arm IK in the thorax frame. Targets belong to the weapon bone, so
 // fingers remain on the grips when the robot aims, crouches or absorbs recoil.
@@ -17,7 +17,9 @@ export function createRifleArmPose(T,arms,layout=FIELD_RIFLE){
    }
    axis.copy(target).sub(c.upper.position);const distance=T.MathUtils.clamp(axis.length(),Math.abs(c.upperLength-c.lowerLength)+.0001,c.upperLength+c.lowerLength-.0001);axis.normalize();
    const along=(c.upperLength*c.upperLength-c.lowerLength*c.lowerLength+distance*distance)/(2*distance),height=Math.sqrt(Math.max(0,c.upperLength*c.upperLength-along*along));
-   bend.set(c.side,-.85,.12).addScaledVector(axis,-axis.dot(bend)).normalize();elbow.copy(c.upper.position).addScaledVector(axis,along).addScaledVector(bend,height);
+   if(layout===LISTENER_TOOL)bend.set(c.side*.38,-.54,1);
+   else bend.set(c.side,-.85,.12);
+   bend.addScaledVector(axis,-axis.dot(bend)).normalize();elbow.copy(c.upper.position).addScaledVector(axis,along).addScaledVector(bend,height);
    lowerDirection.copy(elbow).sub(c.upper.position).normalize();c.upper.quaternion.setFromUnitVectors(c.upperBind,lowerDirection);
    inverse.copy(c.upper.quaternion).invert();lowerDirection.copy(target).sub(elbow).normalize().applyQuaternion(inverse);c.lower.quaternion.setFromUnitVectors(c.lowerBind,lowerDirection);
    combined.copy(c.upper.quaternion).multiply(c.lower.quaternion);c.wrist.quaternion.copy(combined).invert().multiply(gun.quaternion);

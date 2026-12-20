@@ -1,4 +1,4 @@
-// Local, shared surface maps for the E-06. No remote assets or per-frame work.
+// Local, shared surface maps for the TR-15. No remote assets or per-frame work.
 let cached;
 export function listenerSurfaces(T){
  if(cached)return cached;
@@ -39,24 +39,17 @@ export function listenerSurfaces(T){
    else if(d<6){paint.set([164,163,158,255],i);relief.set([157,157,157,255],i);if(Math.abs(y-cy)<1.5){paint.set([64,64,62,255],i);relief.set([100,100,100,255],i);}}
   }
  }
- const atlas=(source,kind)=>{
-  const pixels=new Uint8Array(n*n*8);pixels.set(source);
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-   const i=((y+n)*n+x)*4,grid=x%22<2||y%22<2,grain=hash(x,y);
-   const v=kind==='paint'?(grid?91:170+grain*13):kind==='rough'?(grid?196:146+grain*20):(grid?90:128);
-   pixels.set([v,v,Math.max(0,v-(kind==='paint'?3:0)),255],i);
-  }
-  return pixels;
- };
  const texture=(data,w,h,srgb)=>{const t=new T.DataTexture(data,w,h);t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;};
- const iris=new Uint8Array(256*128*4);
+ // One small atlas for the waveform, key lights and amber rail segments.
+ const signal=new Uint8Array(256*128*4);
  for(let y=0;y<128;y++)for(let x=0;x<256;x++){
-  const i=(y*256+x)*4;let v=255;
-  if(x>=128){const u=(x-192)/63,w=(y-64)/63,r=Math.hypot(u,w),angle=Math.atan2(w,u);v=r<.25?12:r>.94?46:r>.70?250:85+Math.cos(angle*32)*22+Math.sin(r*120)*16;if(Math.hypot(u+.23,w-.27)<.10)v=255;}
-  iris.set([v,v,v,255],i);
+  const z=x-64,peak=64+Math.sin(z*.39)*5+Math.cos(z*.75)*4+Math.exp(-(z*z)/260)*Math.sin(z*.64)*41;
+  const trace=Math.abs(y-peak),grid=x%13===0||y%16===0;
+  const mark=y<11&&x%8<4||y>115&&x%23<10;
+  const rgb=x>=192?[255,101,47]:x>=128?[255,61,195]:
+   trace<2?[255,203,243]:trace<5?[242,54,170]:mark?[221,95,170]:grid?[109,27,84]:[43,9,38];
+  signal.set([...rgb,255],(y*256+x)*4);
  }
- const maps={optics:texture(iris,256,128,true),paint:texture(atlas(paint,'paint'),n,n*2,true),rough:texture(atlas(rough,'rough'),n,n*2,false),relief:texture(atlas(relief,'relief'),n,n*2,false),label:texture(label,128,128,true)};
- maps.optics.repeat.set(.5,1);
- for(const key of ['paint','rough','relief'])maps[key].repeat.set(1,.5);
+ const maps={signal:texture(signal,256,128,true),paint:texture(paint,n,n,true),rough:texture(rough,n,n,false),relief:texture(relief,n,n,false),label:texture(label,128,128,true)};
  return cached=maps;
 }

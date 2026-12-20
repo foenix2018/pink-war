@@ -15,11 +15,11 @@ export const P07_RIFLE=Object.freeze({
  leftGrip:Object.freeze({x:.128,y:1.363,z:-.392})
 });
 export const LISTENER_TOOL=Object.freeze({
- minPitch:-.55,maxPitch:.4,patrolPitch:-.9,
- pivot:Object.freeze({x:.32,y:1.16,z:-.02}),
- muzzle:Object.freeze({x:.32,y:1.16,z:-.42}),
- rightGrip:Object.freeze({x:.356,y:1.132,z:0}),
- leftGrip:Object.freeze({x:0,y:0,z:0})
+ minPitch:-.55,maxPitch:.4,patrolPitch:-1.30,
+ pivot:Object.freeze({x:-.32,y:1.31,z:-.32}),
+ muzzle:Object.freeze({x:-.32,y:1.31,z:-.72}),
+ rightGrip:Object.freeze({x:0,y:0,z:0}),
+ leftGrip:Object.freeze({x:-.356,y:1.282,z:-.30})
 });
 export const carriesFieldRifle=form=>FIELD_RIFLE.forms.includes(form);
 export function fieldRifleMuzzle(pitch=0,form){

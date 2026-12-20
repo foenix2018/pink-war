@@ -16,14 +16,14 @@ import {equipmentSurfaces} from './equipment-surfaces.js';
 import { enemyScale } from './enemy-combat.js';
 import {enemyAlertState,ENEMY_OPTICS} from './enemy-alert.js';
 import {enemySurfaces} from './enemy-surfaces.js';
-import {listenerSurfaces} from './listener-surfaces.js';
+import {listenerSurfaces} from './listener-surfaces.js?v=tr15-1';
 import {bruteSurfaces} from './brute-surfaces.js';
 import {BRUTE_V3} from './enemy-brute-v3.js';
 import {FIELD_RIFLE,P07_RIFLE,LISTENER_TOOL,carriesFieldRifle} from './enemy-weapon-layout.js';
 import {createRifleArmPose} from './enemy-rifle-pose.js';
-import {buildHumanoidRobot} from './enemy-humanoid.js?v=ot01-4';
+import {buildHumanoidRobot} from './enemy-humanoid.js?v=tr15-1';
 import {POSTER_CHASSIS_REVISION} from './enemy-poster-chassis.js';
-import {createMocapDriver,MOCAP_REVISION} from './enemy-mocap.js?v=ot01-4';
+import {createMocapDriver,MOCAP_REVISION} from './enemy-mocap.js?v=tr15-1';
 import {posterWear,applyPosterWear} from './poster-wear.js';
 import {HUMAN_REFERENCE,sampleHumanStep,humanIdleBob} from './enemy-human-motion.js';
 
@@ -111,7 +111,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
 
   const listenerMaps=listenerSurfaces(T),listenerFrame=frame.clone();
   listenerFrame.name='TR-15 / worn titanium enamel';listenerFrame.color.setHex(0x8b8983);listenerFrame.map=listenerMaps.paint;listenerFrame.roughnessMap=listenerMaps.rough;listenerFrame.bumpMap=listenerMaps.relief;listenerFrame.bumpScale=.0014;listenerFrame.roughness=.72;
-  const listenerSignal=new T.MeshBasicMaterial({color:0xd56cac,toneMapped:false});
+  const listenerSignal=new T.MeshBasicMaterial({color:0xffffff,map:listenerMaps.signal,toneMapped:false});
   const spectreSignal=new T.MeshBasicMaterial({color:0xff1838,toneMapped:false});
   const spectreFrame=frame.clone();spectreFrame.color.setHex(0x4e535b);spectreFrame.name=OT01_CODE+' / worn graphite plates';
   // Poster finish for PO-07 and SY-05: worn riveted graphite, scarlet seams (the eyes keep the idle/alert colours).
@@ -120,14 +120,14 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
   const listenerStencil=new T.MeshStandardMaterial({map:listenerMaps.label,roughness:.84,metalness:.28});
   // Poster finish on every armour plate: riveted seams, chipped edges, scratches and grime (poster-wear.js).
   const wornPlates=posterWear(T);
-  for(const [m,color] of [[posterFrame,0x6e737b],[posterHeavy,0x585c63],[spectreFrame,0x666c75],[bruteFrame,0x7e848c],[listenerFrame,0xaaa69e]]){applyPosterWear(m,wornPlates,{color});m.clearcoat=.04;}
+  for(const [m,color] of [[posterFrame,0x6e737b],[posterHeavy,0x585c63],[spectreFrame,0x666c75],[bruteFrame,0x7e848c],[listenerFrame,0x79767c]]){applyPosterWear(m,wornPlates,{color});m.clearcoat=.04;}
   listenerFrame.metalness=.55;
 
   function template(elite,ranged,form){
     const key=`${form}:${elite?1:0}:${ranged?1:0}`;if(cache.has(key))return cache.get(key);
     const armor=form==='spectre'?spectreFrame:form==='brute'?bruteFrame:form==='listener'?listenerFrame:(form==='stalker'||form==='synth')?(elite?posterHeavy:posterFrame):elite?heavyFrame:frame,dark=mechanism;
     const glow=(form==='spectre'||form==='stalker'||form==='synth')?spectreSignal:form==='listener'?listenerSignal:ranged?mats.cyan:form==='scuttler'?mats.rose:form==='seer'?(mats.pale||mats.cyan):mats.violet;
-    const optics=new T.MeshBasicMaterial({color:ENEMY_OPTICS.idle,toneMapped:false});if(form==='listener')optics.map=listenerMaps.optics;optics.name=form==='brute'?'BRUTE / scarlet thoracic reactor':'ORDRE independent optics';
+    const optics=new T.MeshBasicMaterial({color:ENEMY_OPTICS.idle,toneMapped:false});if(form==='listener')optics.color.setHex(0xff302a);optics.name=form==='brute'?'BRUTE / scarlet thoracic reactor':'ORDRE independent optics';
     const bones=[],assemblies=[],legRig=[],armRig=[],rotors=[];let probeHead=null,probeSignal=null,groundGun=null,gunSignal=null,humanoid=null;
     function bone(name,position,parent=-1){bones.push({name,position,parent});return bones.length-1;}
     function assembly(index){const a=new EnemyAssembly();assemblies.push({assembly:a,bone:index});return a;}
@@ -299,6 +299,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
     if(form==='brute'){root.userData.bruteRevision=BRUTE_V3.revision;if(chassisFinish==='m12')root.userData.chassisFinish='AEGIS / emboîtements du Briseur';}
     if(form==='stalker'||form==='synth')root.userData.posterRevision=POSTER_CHASSIS_REVISION;if(chassisFinish==='m12'&&['stalker','synth'].includes(form))root.userData.chassisFinish='AEGIS / axes et blindage articulés';
     if(form==='stalker'){root.userData.designRevision='p07-infantry-1';root.userData.posterRevision='p07-infantry-1';}
+    if(form==='listener')root.userData.designRevision=kit.humanoid.revision;
     if(form==='spectre'){root.userData.designRevision=kit.humanoid.revision;root.userData.surfaceStyle='graphite mantles / V fins / articulated hocks / retractable blades';}
     const joints=kit.bones.map(spec=>{const b=new T.Bone();b.name=spec.name;b.position.set(...spec.position);return b;});
     kit.bones.forEach((spec,i)=>(spec.parent<0?root:joints[spec.parent]).add(joints[i]));root.updateMatrixWorld(true);
@@ -314,9 +315,9 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
     root.scale.setScalar(enemyScale(form,elite));
     const legs=kit.legRig.map(spec=>({...spec,fold:spec.fold&&{thigh:joints[spec.fold.thigh],shin:joints[spec.fold.shin]},upper:joints[spec.upper],lower:joints[spec.lower],foot:joints[spec.foot]}));
     const arms=kit.armRig.map(spec=>({...spec,upper:joints[spec.upper],lower:joints[spec.lower],wrist:joints[spec.wrist]}));
-    const riflePose=ranged?(form==='listener'?createRifleArmPose(T,arms.filter(a=>a.side===1),LISTENER_TOOL):carriesFieldRifle(form)?createRifleArmPose(T,arms,form==='stalker'?P07_RIFLE:FIELD_RIFLE):null):null;
+    const riflePose=ranged?(form==='listener'?createRifleArmPose(T,arms.filter(a=>a.side===-1),LISTENER_TOOL):carriesFieldRifle(form)?createRifleArmPose(T,arms,form==='stalker'?P07_RIFLE:FIELD_RIFLE):null):null;
     if(riflePose&&form!=='listener')root.userData.fieldRifle={bone:joints[kit.groundGun],arms,targets:()=>riflePose.targets(joints[kit.groundGun])};
-    if(riflePose&&form==='listener')root.userData.armTool={bone:joints[kit.groundGun],arms:arms.filter(a=>a.side===1),targets:()=>riflePose.targets(joints[kit.groundGun])};
+    if(riflePose&&form==='listener')root.userData.armTool={bone:joints[kit.groundGun],arms:arms.filter(a=>a.side===-1),targets:()=>riflePose.targets(joints[kit.groundGun])};
     root.userData.skeleton=skeleton;root.userData.legs=legs;root.userData.sensorAnchor=kit.humanoid?.sensorAnchor;
     if(kit.humanoid)root.userData.humanoidReference={source:HUMAN_REFERENCE.source,sourceBoneCount:HUMAN_REFERENCE.sourceBoneCount,sourceSha256:HUMAN_REFERENCE.sourceSha256};
     if(kit.humanoid)root.userData.supportHeight=Math.min(...kit.humanoid.legRig.map(l=>l.ankle[1]));
@@ -388,7 +389,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
           blade.position.x=kit.bones[i].position[0]-Math.sign(kit.bones[i].position[0])*.042*(1-extension);
         }
       }
-      if(root.userData.alertState!==alert){eyeMaterial.color.setHex(form==='stalker'?(alert==='engaged'?0xffd0c8:alert==='alert'?0xff7777:0xff4555):ENEMY_OPTICS[alert]);root.userData.alertState=alert;}
+      if(root.userData.alertState!==alert){eyeMaterial.color.setHex(form==='stalker'?(alert==='engaged'?0xffd0c8:alert==='alert'?0xff7777:0xff4555):form==='listener'?(alert==='alert'?0xff8a38:0xff302a):ENEMY_OPTICS[alert]);root.userData.alertState=alert;}
       if(kit.groundGun!==null){
         const pulse=simulationTime-(flight.lastShotAt??-99)<.12?1:0;
         const lowered=form==='listener'&&alert!=='engaged';
@@ -469,7 +470,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
           const lowered=form==='listener'&&alert!=='engaged'?LISTENER_TOOL.patrolPitch:riflePose&&alert==='idle'?-.30:undefined;
           const stride=strideFrame(flight.motionX||0,flight.motionZ||0,flight.yaw||0);
           const r=mocap.update(dt,time,{frame:{x:root.position.x,z:root.position.z,yaw:root.rotation.y,scale:root.scale.x},grounded:flight.grounded!==false,impact:flight.hitImpulse?reaction:null,strideAngle:stride.angle,turnRate:flight.turnRate||0,speed:motionSpeed,alert,aiming,brace,recoil,hit,hitSide:(flight.hitSide||(Math.floor((flight.hitAt||0)*10)%2?1:-1)),covered,guard:guard||windup,grip,punchSide:flight.punchSide??1,meleeWindup:pose==='melee-windup'?flight.chargeProgress||0:0,meleeStrike:Math.max(0,1-(simulationTime-(flight.lastMeleeAt??-99))/(form==='spectre'?OT01.followThrough:.24)),
-            pitch:T.MathUtils.clamp(flight.aimPitch||0,FIELD_RIFLE.minPitch,FIELD_RIFLE.maxPitch),lowered,pulse,phase:cycle,cover:flight.coverCrouch||0});
+            pitch:T.MathUtils.clamp(flight.aimPitch||0,FIELD_RIFLE.minPitch,FIELD_RIFLE.maxPitch),lowered,pulse,phase:cycle,listener:form==='listener'?flight:null,simulationTime,cover:flight.coverCrouch||0});
           root.userData.nativeMotion=r.clip;root.userData.footContacts=r.plantedFeet;settleBruteBoots(flight.grounded);if(pose!=='melee-windup'&&simulationTime-(flight.lastMeleeAt??-99)>.24)riflePose?.update(joints[kit.groundGun],r.carry);return;
         }
         const gait=Math.sin(cycle)*amount;sampleHumanStep(cycle,runBlend,motionSample);

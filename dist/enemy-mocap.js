@@ -13,7 +13,7 @@ export const MOCAP_REVISION='reco1-native-retarget-v1';
 export const MOCAP_TRAITS=Object.freeze({
  stalker:Object.freeze({cadence:1.12,hunch:.16,drop:.045,sway:1,arms:1,scan:'hunter',engagedDrop:.06,label:'chasseur voûté, pas rapides, tête qui balaie'}),
  synth:Object.freeze({cadence:.96,hunch:.03,drop:0,sway:.8,arms:1,scan:'sweep',engagedDrop:.045,label:'tacticien droit, épaules carrées, s’abaisse pour tirer'}),
- listener:Object.freeze({cadence:.88,hunch:.07,drop:.02,sway:.9,arms:1,scan:'listen',engagedDrop:.03,label:'écoute : tête inclinée, paraboles qui pivotent'}),
+ listener:Object.freeze({cadence:.88,hunch:.15,drop:.02,sway:.9,arms:1,scan:'listen',engagedDrop:.03,label:'écoute : tête inclinée, paraboles qui pivotent'}),
  brute:Object.freeze({cadence:.72,hunch:.10,drop:.03,sway:2.1,arms:1.35,scan:'heavy',engagedDrop:.05,label:'colosse lent, roulis lourd, bras qui battent'}),
  spectre:Object.freeze({cadence:1.18,hunch:.22,drop:.07,sway:1.1,arms:.8,scan:'hunter',engagedDrop:.11,label:'marche calme, poursuite à vue, garde et directs alternés'})
 });
@@ -22,7 +22,7 @@ const FLIP=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI),FLI
 const flipQ=(q,out)=>out.copy(FLIP).multiply(q).multiply(FLIP_INV);
 const flipV=v=>v.set(-v.x,v.y,-v.z);
 
-// Only OT-01 has a second joint between its hip and the reverse hock.
+// OT-01 and TR-15 have a second joint between its hip and the reverse hock.
 // Solve it in the local sagittal plane, keeping both steel links rigid.
 function hockSolver(leg){
  const {thigh,shin}=leg.fold,rest=leg.upperLength;
@@ -52,14 +52,14 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
  const pelvisBind=pelvis.position.clone(),thoraxBind=bindWorld(thorax);
  const armData=arms.map(a=>{const s=bindWorld(a.upper),e=bindWorld(a.lower),w=bindWorld(a.wrist);return {...a,dirU:e.clone().sub(s).normalize(),dirL:w.clone().sub(e).normalize(),native:a.side===-1?'Left':'Right'};});
  const legData=legs.map(l=>({...l,foldLeg:l.fold?hockSolver(l):null,plant:createFootPlant(),native:l.side===-1?'Left':'Right',ratio:(l.upperLength+l.lowerLength)/nativeLeg}));
- const reverse=form==='stalker'||form==='spectre';
+ const reverse=form==='stalker'||form==='spectre'||form==='listener';
  const q=new T.Quaternion(),q2=new T.Quaternion(),pq=new T.Quaternion(),tq=new T.Quaternion(),uq=new T.Quaternion(),nativePelvis=new T.Quaternion(),e=new T.Euler();
  const a=new T.Vector3(),b=new T.Vector3(),hip=new T.Vector3(),target=new T.Vector3(),dir=new T.Vector3(),bend=new T.Vector3(),knee=new T.Vector3();
  const desired=new T.Matrix4(),rel=new T.Matrix4(),m=new T.Matrix4(),gunQ=new T.Quaternion(),one=new T.Vector3(1,1,1),gp=new T.Vector3();
  const nativeDir=(from,to,out)=>flipV(out.copy(P(nb(to))).sub(P(nb(from)))).normalize();
 
  const meleeTarget=new T.Vector3();
- let strideYaw=0,carry,stance=1,hunt=0;
+ let strideYaw=0,carry,toolRest,stance=1,hunt=0;
  function update(dt,time,c){
   // c: {speed, alert, aiming, brace, recoil, hit, crouch, covered, pitch, lowered, pulse, phase}
   states.motion=c.speed>2.9?'run':c.speed>.06?'walk':'idle';states.aim=!!ranged&&c.alert!=='idle';
@@ -67,7 +67,7 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
   pose.setPose({speed:c.speed*traits.cadence,coverCrouch:0,aimPitch:0,aimYaw:0,hitPulse:0});
   pose.update(dt,time,0);
   const moving=states.motion!=='idle',run=states.motion==='run',engaged=c.alert==='engaged';
-  if(form==='spectre'){
+  if(form==='spectre'||form==='listener'){
    const mix=1-Math.exp(-dt*15);
    stance+=((moving?0:1)-stance)*mix;
    hunt+=((engaged?1:0)-hunt)*mix;
@@ -102,6 +102,7 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
    e.setFromQuaternion(q.copy(tq).invert().multiply(q2),'YXZ');
    e.x=e.x*.6+traits.hunch*.8-c.recoil*.04+(engaged?THREE_CLAMP(c.pitch,-.25,.25)*.5:0);
    const search=c.alert==='alert';
+   if(form==='listener')e.x-=engaged?.06:.21;
    if(traits.scan==='hunter')e.y+=search?Math.sin(time*2.3)*.42:Math.sin(time*.8)*.12*(engaged?0:1);
    else if(traits.scan==='listen'){e.z+=(search?.22:.08)*Math.sin(time*.9);e.y+=search?Math.sin(time*.55)*.3:0;}
    else if(traits.scan==='sweep')e.y+=search?Math.sin(time*.7)*.35:0;
@@ -109,7 +110,18 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
    if(form==='spectre')e.x-=.10*stance;
    head.quaternion.setFromEuler(e);
   }
-  for(const r of receivers){r.bone.rotation.y=r.side*(c.alert==='idle'?Math.sin(time*.5)*.12:Math.sin(time*1.4+r.side)*.3);}
+  if(receivers.length){
+   const l=c.listener,now=c.simulationTime;
+   const listening=c.alert==='alert'&&l?.lastHeardAt>=0&&l.lastHeardAt<=now&&now-l.lastHeardAt<9;
+   const dx=(l?.lastHeardX??l?.lastKnownX)-l?.x,dz=(l?.lastHeardZ??l?.lastKnownZ)-l?.z;
+   const bearing=listening&&Number.isFinite(dx+dz)&&(dx||dz)?Math.atan2(-dx,-dz)-(l.yaw||0):0;
+   const turn=THREE_CLAMP(Math.atan2(Math.sin(bearing),Math.cos(bearing)),-.5,.5);
+   for(const r of receivers){
+    const target=listening?turn+r.side*.13:engaged?r.side*.24:Math.sin(time*.85+r.side)*.15;
+    r.bone.rotation.y+=(target-r.bone.rotation.y)*(1-Math.exp(-dt*9));
+    r.bone.rotation.x=.06*Math.sin(time*(listening?3:1.1)+r.side);
+   }
+  }
   // Arms: segment directions of the native arms (the rifle IK takes over for the hands that hold a weapon).
   thorax.updateMatrixWorld(true);
   const thoraxRootQ=q.copy(pq).multiply(thorax.quaternion);
@@ -119,6 +131,11 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
    if(form==='spectre'){
     a.lerp(meleeTarget.set(arm.side*.40,-1,.10).normalize(),.86*stance).normalize();
     b.lerp(meleeTarget.set(arm.side*.26,-1,-.15).normalize(),.9*stance).normalize();
+   }
+   if(form==='listener'&&arm.side===1){
+    const swing=(1-stance)*Math.sin(c.phase)*.38;
+    a.lerp(meleeTarget.set(.42,-1,.1+swing).normalize(),.85).normalize();
+    b.lerp(meleeTarget.set(.14,-1,-.28+swing).normalize(),.89).normalize();
    }
    if(!boxing&&c.guard){a.set(arm.side*.35,-.45,-.82).normalize();b.set(-arm.side*.25,.55,-.8).normalize();} // guard / wind-up: fists raised
    if(boxing){
@@ -152,9 +169,9 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
    leg.lift-=support;if(!moving&&leg.lift<.03)leg.lift=0;
    leg.foldLeg?.(leg);
    leg.dx=leg.ankle[0]-leg.hip[0]+(leg.dx-(leg.ankle[0]-leg.hip[0]))*(moving?1:.5);
-   if(leg.fold)leg.dx+=(leg.side*.276-leg.dx*.8)*stance;
+   if(leg.fold)leg.dx+=(leg.side*(form==='listener'?.204:.276)-leg.dx*.8)*stance;
    if(!moving)leg.dz=leg.ankle[2]-leg.hip[2]+(leg.dz-(leg.ankle[2]-leg.hip[2]))*.5;
-   if(leg.fold)leg.dz-=leg.side*.107*stance;
+   if(leg.fold)leg.dz-=leg.side*(form==='listener'?.13:.107)*stance;
   }
   // Orient the native step along real travel: side steps and backing away no
   // longer play a forward walk while the body slides sideways.
@@ -188,6 +205,13 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
   if(gun){
    pelvis.updateMatrix();thorax.updateMatrix();
    gunQ.setFromEuler(e.set(c.lowered??c.pitch,0,0));gp.set(gunBind.x,gunBind.y-c.brace,gunBind.z+c.pulse*.05);
+   if(form==='listener'){
+    const rest=c.alert==='engaged'?0:1;
+    toolRest=toolRest===undefined?rest:THREE_CLAMP(toolRest+Math.sign(rest-toolRest)*dt*6,0,1);
+    if(c.pulse)toolRest=0;
+    gunQ.setFromEuler(e.set(c.pitch*(1-toolRest)+(c.lowered??-1.30)*toolRest,0,0));
+    gp.set(gunBind.x-.159*toolRest,gunBind.y-.52*c.cover-.360*toolRest,gunBind.z+.160*toolRest);
+   }
    if(form==='stalker'){
     // Rest the carbine beside the thigh. Bring it to bear before the first shot.
     const rest=c.alert==='idle'?1:0;
