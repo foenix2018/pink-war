@@ -307,3 +307,12 @@ Autour des cuves, les blocs décoratifs deviennent vingt-trois bacs bas, ouverts
 
 ### Chambres de magma en basalte noir
 Deux parois latérales sculptées depuis les tracés de la Fonderie et une voûte raccordée à la roche au-dessus du creuset donnent de la profondeur à la chambre de coulée. Les reliefs sont issus de maillages Blender compacts ou détaillés. Le basalte a sa propre patine, séparée des surfaces de métal ou de béton. Les volumes se développent en hauteur, sans déplacer le basculeur, les chenaux, le sas, les couverts ni le trajet au sol ; les volumes de collision et les lumières sont conservés.
+
+### Sas entre Fonderie et Contrôle
+L’huisserie en acier noir est indépendante du vantail : guides à flancs pliés, linteau, deux retours qui rejoignent les parois, traverses de seuil affleurantes. L’ancien encadrement simple est retiré. Le vantail mobile, les fins de course, les panneaux de statut, le sol et les collisions gardent leurs positions. La mise hors tension n’ouvre pas un passage fictif : depuis Contrôle, revenir par le même sas, repasser par la Fonderie refroidie puis franchir la porte des Passerelles.
+
+### Pupitre de coupure du Contrôle
+Le pupitre actif garde son emplacement et le même volume physique. Son embase effilée en acier noir et sa console inclinée tournent l’afficheur vers l’arrivée. L’écran est encastré et partage le signal déjà en service avec les consoles du fond : le passage à « Fonderie isolée » n’est pas une texture indépendante. Géométrie Blender regroupée dans les deux lots existants, sans nouveau bouton, éclairage ou effet permanent. Les parcours GHJU et LYLU confirment l’ouverture, la vraie coupure et l’accès aux Passerelles après le retour par le même sas.
+
+### Neuf écrans du fond du Contrôle
+Les baies hautes ont chacune un support plaqué sur l’armoire, une coque inclinée en acier noir, une lèvre biseautée et une dalle en retrait qui ne se fait plus couper par l’avant de l’armoire. Toutes les surfaces d’affichage restent dans un lot unique et ont le même état que le pupitre de coupure ; pas de nouveau déclencheur ni de lumière. L’atlas GPU existant est conservé, mais les deux états prédessinés sont réutilisés sans copie de pixels au basculement, soit un tampon CPU de 64 Kio supprimé.

@@ -1,3 +1,4 @@
+import {fitControlThreshold} from './m01-creuset-control-threshold.js?v=1';
 import {fitMagmaChambers} from './m01-creuset-magma-chambers.js?v=2';
 import {fitFoundryStocks} from './m01-creuset-foundry-stocks.js?v=1';
 import {fitFoundryCovers,FOUNDRY_COVER_SITES} from './m01-creuset-foundry-covers.js?v=1';
@@ -19,7 +20,7 @@ import {fitWorkshopPipeRack} from './m01-creuset-workshop-rack.js?v=1';
 import {fitWorkshopPipe} from './m01-creuset-workshop-pipe.js?v=traversees-1';
 import {fitAuxBays} from './m01-creuset-security-aux.js?v=1';
 import {fitAssemblyCell} from './m01-creuset-assembly-cell.js?v=maintenance-1';
-import {fitFactoryCompletion} from './m01-creuset-completion-factory.js?v=rigole-1';
+import {fitFactoryCompletion} from './m01-creuset-completion-factory.js?v=controle-baies-1-rigole-1';
 import {fitArenaCompletion} from './m01-creuset-completion-arena.js?v=remontee-1';
 import {fitExitTread} from './m01-creuset-exit-tread.js?v=1';
 import {fitArenaVestibule} from './m01-creuset-arena-vestibule.js?v=4';
@@ -299,7 +300,7 @@ export function buildCreusetWorld(T,scene,opt={}){
  }
  function consoleAt(i,p){
   const x=p.x+(p.x>0?.30:p.x<0?-.30:0),z=p.z+.78,y=creusetHeight(x,z);
-  if(i===0||i===1||i===2||i===5||i===7){
+  if(i===0||i===1||i===2||i===4||i===5||i===7){
    // The sculpted housing replaces the proxy visually, not its authored footprint.
    solids.push({x,y:(y+.51)-1.02*.5,z,hx:.72*.5,hz:.58*.5,height:1.02});return;
   }
@@ -497,7 +498,10 @@ export function buildCreusetWorld(T,scene,opt={}){
    transferGates[i]=leaf;triangles+=leaf.triangles;drawBatches+=leaf.draw;
   }
   // The first and arena gates have their own fitted Blender surrounds.
-  if(i!==5&&i!==0&&i!==1&&i!==2){
+  if(i===3){
+   const frame=fitControlThreshold(T,rooms[i],{x,y,z,material:roomMat(i,'steel')});
+   triangles+=frame.triangles;drawBatches+=frame.draw;
+  }else if(i!==5&&i!==0&&i!==1&&i!==2){
   for(const s of [-1,1])box(i,'steel',x+(dx?s*width*.5:0),y+2.65,z+(dx?0:s*width*.5),dx?.30:.76,5.3,dx?.76:.30);
   box(i,'frame',x,y+5.20,z,dx?width+.70:.78,.40,dx?.78:width+.70);
   }

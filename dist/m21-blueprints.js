@@ -1,3 +1,4 @@
+import {OT01_CODE,OT01_TITLE} from './ot01-identity.js';
 /** Dossiers industriels fictifs d'ORDRE. Aucun système fonctionnel, illustrations diégétiques. */
 export const M21_ENEMY_BLUEPRINTS=Object.freeze([
  ['REC-01','RECONNAISSANCE','INSPECTION MOBILE','RELÈVE DES BALISES','armored'],
@@ -11,7 +12,7 @@ export const M21_ENEMY_BLUEPRINTS=Object.freeze([
  ['BR-11','BRUTE','MANUTENTION LOURDE','OUTIL DE DÉMOLITION','brute'],
  ['SP-09','SPECTRE','VEILLE À DISTANCE','CAPTEURS DE CRÊTE','cloak'],
  ['S-19','SONDE','LEVÉ ET OBSERVATION','CHÂSSIS 4 ROTORS','probe'],
- ['K-9','SPECTRE K-9','INTERCEPTION MOBILE','DOSSIER BRIDE SCELLÉ','blade'],
+ [OT01_CODE,OT01_TITLE.toUpperCase(),'INTERCEPTION MOBILE','DOSSIER BRIDE SCELLÉ','blade'],
  ['N-08','CHÂSSIS EXPÉRIMENTAL','LIGNÉE SY-05','PROTOCOLE DE COORDINATION','prototype'],
  ['CERBÈRE-Ω','CELLULE LIGNE 9','QUADRUPÈDE HYDRAULIQUE','ESSAIS SOUS CONFINEMENT','quadruped'],
  ['BASTION-RX','CHÂSSIS DE TRANSIT','BOUCLIER ET MARTEAU','INSTALLATION HELIX','siege'],

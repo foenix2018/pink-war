@@ -1,3 +1,4 @@
+import {OT01_CODE,OT01_DISPLAY} from './ot01-identity.js';
 import {installBR11} from './br11.js';
 import {createSP09} from './sp09.js';
 import {createSE04} from './se04-sentinel-v3.js';
@@ -27,7 +28,7 @@ import {HUMAN_REFERENCE,sampleHumanStep,humanIdleBob} from './enemy-human-motion
 
 export const ENEMY_PROFILES=Object.freeze({
  sp09:Object.freeze({name:'SP-09 · Spectre',silhouette:'hood, tattered cloak, pink visor and long precision rifle'}),
- spectre:Object.freeze({name:"Spectre K-9 / ombre traqueuse",silhouette:"slender graphite hunter / red visor / dorsal fins / paired retractable forearm blades"}),
+ spectre:Object.freeze({name:OT01_DISPLAY,silhouette:"slender graphite hunter / red visor / dorsal fins / paired retractable forearm blades"}),
  synth:Object.freeze({name:'SY-05 · Synthétique / tacticien autonome',silhouette:'humanoid / ivory shell / exposed tendons / adaptive cover'}),
  stalker:Object.freeze({name:'P-07 · Poursuivant / infanterie légère',silhouette:'swept helmet / scarlet visor / exposed actuators / three claws / burst carbine'}),
  seer:Object.freeze({name:'REC-01 · Reconnaissance blindée',silhouette:'approved V10 / gunmetal segmented armour / 41-bone RLH motion / aimed carbine'}),
@@ -111,7 +112,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
   listenerFrame.name='TR-15 / worn titanium enamel';listenerFrame.color.setHex(0x8b8983);listenerFrame.map=listenerMaps.paint;listenerFrame.roughnessMap=listenerMaps.rough;listenerFrame.bumpMap=listenerMaps.relief;listenerFrame.bumpScale=.0014;listenerFrame.roughness=.72;
   const listenerSignal=new T.MeshBasicMaterial({color:0xd56cac,toneMapped:false});
   const spectreSignal=new T.MeshBasicMaterial({color:0xff1838,toneMapped:false});
-  const spectreFrame=frame.clone();spectreFrame.color.setHex(0x4e535b);spectreFrame.name='K-9 / worn graphite plates';
+  const spectreFrame=frame.clone();spectreFrame.color.setHex(0x4e535b);spectreFrame.name=OT01_CODE+' / worn graphite plates';
   // Poster finish for PO-07 and SY-05: worn riveted graphite, scarlet seams (the eyes keep the idle/alert colours).
   const posterFrame=frame.clone();posterFrame.color.setHex(0x5a5e64);posterFrame.roughness=.6;posterFrame.metalness=.72;posterFrame.name='PO-07 / SY-05 worn graphite plates';
   const posterHeavy=posterFrame.clone();posterHeavy.color.setHex(0x44474d);posterHeavy.name='PO-07 / SY-05 elite dark graphite';
@@ -292,7 +293,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
     if(form==='stalker')ranged=true;
     const kit=template(elite,ranged,form),root=new T.Group(),crawler=form==='scuttler',probe=form==='probe';
     root.name=({synth:'SY-05 / Synthétique',stalker:'P-07 / Poursuivant',scuttler:'RPT-17 / Rampant',brute:'BR-11 / Brute',seer:'REC-01 / Reconnaissance',probe:'S-19 / Sonde',listener:'TR-15 / Traqueur',bulwark:'R-11 / Rempart'})[form];
-    if(form==='spectre')root.name='SPECTRE K-9 / ombre traqueuse';
+    if(form==='spectre')root.name=OT01_DISPLAY;
     root.userData.form=form;root.userData.designRevision='3.63.2';if(probe)root.userData.probeRevision='S-19 / original rig + Blender V3 visual';root.userData.profile=ENEMY_PROFILES[form];root.userData.surfaceStyle=form==='listener'?'worn titanium / open thoracic cage / directional acoustic reflectors / hydraulic limbs':form==='brute'?'worn graphite / large sharply bevelled siege plates / segmented piston mechanics / recessed scarlet reactor': 'weathered alloy / faceted humanoid armour / RLH joint proportions / articulated rifle stance';
     if(form==='brute'){root.userData.bruteRevision=BRUTE_V3.revision;if(chassisFinish==='m12')root.userData.chassisFinish='AEGIS / emboîtements du Briseur';}
     if(form==='stalker'||form==='synth')root.userData.posterRevision=POSTER_CHASSIS_REVISION;if(chassisFinish==='m12'&&['stalker','synth'].includes(form))root.userData.chassisFinish='AEGIS / axes et blindage articulés';

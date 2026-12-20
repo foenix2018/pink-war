@@ -1,3 +1,4 @@
+import {OT01_CODE,canonicalOT01Name} from './ot01-identity.js';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
 import {parseGalleryOutfit,GALLERY_ENCOUNTERS} from './gallery-collection.js';
@@ -69,12 +70,13 @@ let lastCanvasWidth=0,lastCanvasHeight=0,lastPixelRatio=0,renderPending=false,gr
 const tabletOrMobile=/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
 const previewRatioCap=tabletOrMobile?1.22:1.5;
 const weaponNames={'VX-9':0,'NEXUS V9':1,'ARES X9':2,'THORN':3,'NOVA':4,'ÉCLIPSE-01':5,'AURORA':5,'M–12':6,'VX-9 DUO':7,'VORTEX AR-7':8,'VOLTIS IEM':9,'SILEX–40 VESPER':10};
-const enemyForms={'SP-09':'sp09','SPECTRE K-9':'spectre','R-11':'bulwark','SY-05':'synth','P-07':'stalker','PO-07':'stalker','BR-11':'brute','TR-15':'listener','RPT-17':'scuttler','S-19':'probe'};
+const enemyForms={'SP-09':'sp09',[OT01_CODE]:'spectre','R-11':'bulwark','SY-05':'synth','P-07':'stalker','PO-07':'stalker','BR-11':'brute','TR-15':'listener','RPT-17':'scuttler','S-19':'probe'};
 const surfaceMat=color=>new T.MeshStandardMaterial({color,metalness:.52,roughness:.47});
 function clearExports(){for(const u of exportUrls)URL.revokeObjectURL(u);exportUrls=[];}
 function setStatus(message){status.textContent=message;}
 const extraNames=new Set(['NOX-1','GHJU · CIVIL','LYLU · CIVIL',...GALLERY_ENCOUNTERS.map(e=>e.name)]);
 async function actualObject(name){
+ name=canonicalOT01Name(name);
  const outfit=parseGalleryOutfit(name);
  if(outfit||name==='GHJU'||name==='LYLU'){
   const hero=outfit?.hero??name;
@@ -284,6 +286,7 @@ window.galleryAngle=(side='face')=>{bearing=(item?.front?Math.PI:0)+(side==='dos
 window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+(item?.name==='BASTION-RX'?-.5:item?.name==='SP-09'?-.48:.45);elevation=item?.name==='BASTION-RX'?-.16:.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryToggleRotation=()=>{autoRotate=!autoRotate;$('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';};
 window.galleryBuild=async(name,{keepAngle=false}={})=>{
+ name=canonicalOT01Name(name);
  const previous={bearing,elevation,zoom,autoRotate};
  window.galleryClose();const token=++requestId;
  setStatus('Chargement du modèle actif · '+galleryBuildVersion+'…');
@@ -623,6 +626,7 @@ async function processGalleryThumbnails(){
  }
 }
 window.galleryRequestThumbnail=(name,img)=>{
+ name=canonicalOT01Name(name);
  if(!name||!img)return;
  if(galleryThumbCache.has(name)){applyGalleryThumbnail(img,galleryThumbCache.get(name));return;}
  let waiters=galleryThumbWaiters.get(name);

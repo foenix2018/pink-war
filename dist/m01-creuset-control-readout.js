@@ -46,14 +46,14 @@ export function createControlReadout(T){
   return bytes;
  }
  const frames=[atlas(false),atlas(true)];
- const pixels=new Uint8Array(frames[1]);
- const texture=new T.DataTexture(pixels,WIDTH*2,HEIGHT);
+ // Reuse the two immutable states instead of copying a third 64 KiB buffer.
+ const texture=new T.DataTexture(frames[1],WIDTH*2,HEIGHT);
  texture.colorSpace=T.SRGBColorSpace;texture.magFilter=T.LinearFilter;
  texture.minFilter=T.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;
  let active=true;
  function setActive(value){
   value=Boolean(value);if(value===active)return false;
-  active=value;pixels.set(frames[Number(value)]);texture.needsUpdate=true;
+  active=value;texture.image.data=frames[Number(value)];texture.needsUpdate=true;
   return true;
  }
  return {texture,setActive};

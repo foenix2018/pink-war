@@ -1,7 +1,8 @@
+import {OT01_CODE} from './ot01-identity.js';
 // PINK WARS — IA tactique V1 validée. Les décisions ne voient que le contact perçu.
 export const ENEMY_BEHAVIORS=Object.freeze(Object.fromEntries(Object.entries({
  sp09:['SP-09','sniper à longue portée'],
- spectre:['SPECTRE K-9','chasseur de proximité'],
+ spectre:[OT01_CODE,'chasseur de proximité'],
  sentinel:['SE-03','garde de zone'],se04:['SE-04','suppression lourde mobile'],stalker:['P-07','infanterie légère · tir en mouvement'],scuttler:['RPT-17','harcèlement mobile'],
  seer:['REC-01','éclaireur et relais'],listener:['TR-15','pisteur acoustique'],synth:['SY-05','couvertures tactiques'],
  brute:['BR-11','briseur de siège'],bulwark:['R-11','bouclier des alliés'],probe:['S-19','drone orbital']

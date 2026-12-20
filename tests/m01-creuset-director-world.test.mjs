@@ -167,7 +167,7 @@ test('the control displays follow shutdown exactly once and use a shared texture
  const w=buildCreusetWorld(T,new T.Scene(),{low:true});
  const screen=w.rooms[4].children.find(o=>o.name==='Contrôle · consoles / affichage');
  const tex=screen.material.map,expectActive=tex.image.data.slice(),n=tex.version;
- assert.equal(screen.geometry.index.count,78);
+ assert.equal(screen.geometry.index.count,84); // thirteen wall displays and one shutdown desk
  w.update(1,4,{foundryActive:true});assert.equal(tex.version,n);
  w.update(2,4,{foundryActive:false});assert.equal(tex.version,n+1);
  assert.notDeepEqual(tex.image.data,expectActive);
@@ -683,7 +683,7 @@ test('control racks are static and anchored, with distinct status and flow views
  const info=status.material.map.image;
  assert.equal(info.width,256);assert.equal(info.height,64);
  const uv=status.geometry.attributes.uv;
- assert.ok(uv.getX(0)<.5&&uv.getX(36)>.5);
+ assert.ok(uv.getX(0)<.5&&uv.getX(36)>.5&&uv.getX(52)<.5);
  const i=128*4,j=i*2*34;
  assert.notDeepEqual(info.data.slice(j,j+i),info.data.slice(j+i,j+2*i));
  assert.equal(w.stations[4].nodes.length,3);
@@ -2020,5 +2020,32 @@ test('les exports des caissons et des guides gardent la patine neutre en coin de
    const c=colors.slice(i,i+3);
    assert.ok(c.every(n=>n>=.3&&n<1.17)&&Math.max(...c)-Math.min(...c)<.05,[j,i,c]);
   }
+ }
+});
+
+test('all nine high control displays clear their rack, and the atlas reuses each power-state buffer',()=>{
+ for(const low of [true,false]){
+  const w=buildCreusetWorld(T,new T.Scene(),{low});w.setGates(4);w.root.updateMatrixWorld(true);
+  const room=w.rooms[4],mesh=room.getObjectByName('Contrôle · consoles / affichage');
+  const g=mesh.geometry,positions=g.attributes.position;
+  assert.equal(g.hasAttribute('color'),false);assert.equal(mesh.material.vertexColors,false);
+  const point=i=>new T.Vector3().fromBufferAttribute(positions,i),ray=new T.Raycaster();
+  for(let i=0;i<9;i++){
+   const [a,b,c,d]=[0,1,2,3].map(j=>point(i*4+j));
+   const eye=a.clone().add(b).add(c).add(d).multiplyScalar(.25);
+   eye.x-=20*scale;eye.y=1.8;
+   for(let j=1;j<10;j++)for(let k=1;k<6;k++){
+    const t=j/10,target=a.clone().lerp(b,t).lerp(d.clone().lerp(c,t),k/6);
+    ray.set(eye,target.clone().sub(eye).normalize());ray.far=target.distanceTo(eye)-.025;
+    const hit=ray.intersectObjects(room.children,true).find(h=>h.object!==mesh);
+    assert.equal(hit?.object.name,undefined,`display ${i} / ${j} / ${k}`);
+   }
+  }
+  const tex=mesh.material.map,on=tex.image.data;
+  w.update(1,4,{foundryActive:false});const off=tex.image.data;
+  assert.notEqual(on,off);assert.equal(on.byteLength,65536);
+  w.update(2,4,{foundryActive:true});assert.equal(tex.image.data,on);
+  w.update(3,4,{foundryActive:false});assert.equal(tex.image.data,off);
+  assert.equal(mesh.material.map,tex);
  }
 });

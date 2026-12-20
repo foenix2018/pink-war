@@ -3,7 +3,7 @@ import {creusetOrderedStation} from './m01-creuset-station-readouts.js?v=6';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,traceEnemyHit} from './game-logic.js';
-import {buildCreusetWorld} from './m01-creuset-director-world.js?v=cendres-chambres-magma-1';
+import {buildCreusetWorld} from './m01-creuset-director-world.js?v=cendres-baies-controle-1';
 import {creusetNextURL} from './m01-creuset-route.js?v=1';
 import {CREUSET_STAGES,readCreusetSave,writeCreusetSave,createCreusetSequence,creusetHandoffPrompt} from './m01-creuset-state.js?v=reacteur-2';
 import {createCompatibleRenderer,graphicsProfile,rendererLabel,renderPixelRatio} from './renderer-policy.js';

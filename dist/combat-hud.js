@@ -1,4 +1,4 @@
-import {mountPinkWarsIdentification} from './target-identification-v214.js?v=214';
+import {mountPinkWarsIdentification} from './target-identification-v214.js?v=214-ot01';
 import {ECLIPSE_SLOT} from './eclipse-knife.js';
 import {attachControllerJournal} from './controller-journal.js';
 import {mountTouchSkills} from './combat-touch-skills.js?v=eclipse-tools-1';

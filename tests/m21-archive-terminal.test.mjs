@@ -7,7 +7,7 @@ test('archives catalogue: all highlighted active chassis and distinct prototype 
  const ids=M21_ENEMY_BLUEPRINTS.map(p=>p[0]);
  assert.equal(new Set(ids).size,ids.length);
  assert.equal(ids.length,17);
- for(const id of ['S-19','SY-05','K-9','PO-07','SP-09','CERBÈRE-Ω','N-08','BASTION-RX','NYX-9','CONVERGENCE'])assert.ok(ids.includes(id),id);
+ for(const id of ['S-19','SY-05','OT-01','PO-07','SP-09','CERBÈRE-Ω','N-08','BASTION-RX','NYX-9','CONVERGENCE'])assert.ok(ids.includes(id),id);
  assert.equal(ids.includes('NOX-1'),false);
  assert.equal(M21_ARCHIVE_FILES.length,18);
  assert.ok(M21_ARCHIVE_FILES.every(p=>p.lines.every(Boolean)));

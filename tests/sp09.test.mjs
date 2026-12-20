@@ -7,11 +7,11 @@ import {FORTRESS_WALLS} from '../dist/arena-fortress.js';
 import {rangedMuzzle,aimReco1} from '../dist/enemy-combat.js';
 import {SP09} from '../dist/sp09-profile.js';
 
-test('SP-09 appears once from wave four and preserves the K-9',()=>{
+test('SP-09 appears once from wave four; OT-01 remains in the roster from wave two',()=>{
  for(let wave=1;wave<=20;wave++){
   const roster=Array.from({length:levelCount(wave)},(_,i)=>fortressWaveUnit(wave,i).form);
   assert.equal(roster.filter(f=>f==='sp09').length,wave<4?0:1);
-  assert.ok(roster.includes('spectre'));
+  assert.equal(roster.includes('spectre'),wave>=2); // First wave uses only the first five slots of the P-07 opening roster.
  }
  const game=new ArenaGame([...FORTRESS_WALLS],()=>.5);
  game.wave=4;game.spawned=6;game.toSpawn=1;game.spawnEnemy();

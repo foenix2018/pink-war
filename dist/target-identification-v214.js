@@ -1,10 +1,11 @@
+import {OT01_DISPLAY,isOT01Designation} from './ot01-identity.js';
 import {traceEnemyHit} from './game-logic.js';
 import {shotIntersection,segmentBox} from './world-collision.js';
 import {turretHitbox} from './arena-defense.js';
 
 const ROBOTS=Object.freeze({
  probe:'S-19 · Sonde',scuttler:'RPT-17 · Rampant',stalker:'PO-07 · Poursuivant',
- spectre:'Spectre K-9',sp09:'SP-09 · Spectre',seer:'REC-01 · Reconnaissance',
+ spectre:OT01_DISPLAY,sp09:'SP-09 · Spectre',seer:'REC-01 · Reconnaissance',
  synth:'SY-05 · Synthétique',listener:'TR-15 · Traqueur',brute:'BR-11 · Brute',
  bulwark:'R-11 · Rempart',se04:'SE-04',se03:'SE-03',sentinel:'Sentinelle ORDRE',
  rec02:'REC-02',rec03:'REC-03',rec04:'REC-04',rec05:'REC-05',bastion:'BASTION-RX',
@@ -16,14 +17,15 @@ const isHuman=e=>e.human===true||e.kind==='human'||e.form==='trooper';
 export function identifyPinkWarsActor(e){
  if(!e||!(e.hp>0)||e.arrivalPending||e.civilian||e.friendly||e.neutralized)return null;
  const human=isHuman(e),override=e.n08?ROBOTS.n08:e.cerbere01?ROBOTS.cerbere01:'';
- return {kind:human?'human':'robot',name:label(e.displayName||e.callsign||e.name)||
+ const named=label(e.displayName||e.callsign||e.name||(e.form==='spectre'?e.boss:''));
+ return {kind:human?'human':'robot',name:(!human&&e.form==='spectre'&&isOT01Designation(named)?OT01_DISPLAY:named)||
   (human?'Soldat de l’Ordre':override||ROBOTS[e.form]||(e.defenceTurret?'Tourelle ORDRE':'Robot de l’Ordre'))};
 }
 function identifyProp(hit){
  if(!hit)return null;
  if(hit.guardId||typeof hit.id==='string'&&hit.id.startsWith('human-janus:'))
   return {kind:'human',name:label(hit.targetName)||'Garde de l’Ordre'};
- const entry=hit.entry?.spec,name=label(hit.targetName||entry?.name);
+ const entry=hit.entry?.spec,raw=label(hit.targetName||entry?.name),name=isOT01Designation(raw)?OT01_DISPLAY:raw;
  const id=typeof hit.id==='string'?hit.id.toLowerCase():'';
  const series=id.match(/^rec-?0([2-5])(?:\b|[-_])/);
  const known=series?'REC-0'+series[1]:ROBOTS[id]||(id.includes('vigie')?'Vigie robotique':id.startsWith('turret')?'Tourelle ORDRE':null);

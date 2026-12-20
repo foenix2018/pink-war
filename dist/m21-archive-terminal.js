@@ -1,4 +1,4 @@
-import {M21_ENEMY_BLUEPRINTS,createEnemyPlanCanvas} from './m21-blueprints.js?v=archive-3';
+import {M21_ENEMY_BLUEPRINTS,createEnemyPlanCanvas} from './m21-blueprints.js?v=archive-ot01-1';
 
 const MANIFEST=Object.freeze({
  id:'00',kind:'dispatch',title:'Ordres de terrain',

@@ -1,5 +1,5 @@
 import {createFootPlant} from './enemy-body-response.js';
-// Motion-capture layer for the factory humanoids (PO-07, SY-05, TR-15, BR-11, K-9).
+// Motion-capture layer for the factory humanoids (PO-07, SY-05, TR-15, BR-11, OT-01).
 // REC-01's native 41-bone RLH skeleton plays its real clips (idle, walk, walkRifle, rifle, run); every robot bone then
 // follows its native counterpart: pelvis, chest and head by rotation, arms by segment direction, legs by foot targets
 // solved with each chassis' own knee (forward or reverse). Character traits and shooter reactions are layered on top.

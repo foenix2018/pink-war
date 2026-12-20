@@ -1,6 +1,7 @@
-// SPECTRE K-9 — independent light hunter chassis. Front -Z, units in metres.
+// OT-01 — independent light hunter chassis. Front -Z, units in metres.
 // All rigid plates are baked into shared skinned batches by the enemy factory.
 import * as T from './vendor/three.webgpu.min.js';
+import {OT01_CODE} from './ot01-identity.js';
 import {matrix,loft} from './geo.js';
 import {profiledPanel} from './armor-profiles.js';
 import {HUMAN_REFERENCE} from './enemy-humanoid-data.js';
@@ -24,7 +25,7 @@ export function buildSpectre({armor,dark,servo,glow,boneAt,assembly,thorax,pelvi
  let stencil=null;
  if(typeof document!=='undefined'){
   const c=document.createElement('canvas');c.width=256;c.height=128;const ctx=c.getContext('2d');
-  ctx.clearRect(0,0,256,128);ctx.fillStyle='#bcb2ae';ctx.font='bold 66px monospace';ctx.fillText('K-9',14,66);
+  ctx.clearRect(0,0,256,128);ctx.fillStyle='#bcb2ae';ctx.font='bold 64px monospace';ctx.fillText(OT01_CODE,14,66,224);
   ctx.font='14px monospace';ctx.fillText('ORDRE / RECON',16,94);ctx.fillRect(16,106,160,3);
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
   stencil=new T.MeshStandardMaterial({map,transparent:true,alphaTest:.1,roughness:.88,polygonOffset:true,polygonOffsetFactor:-1});

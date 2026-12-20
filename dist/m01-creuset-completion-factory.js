@@ -1,4 +1,5 @@
-import {createControlReadout} from './m01-creuset-control-readout.js?v=3';
+import {controlDesk} from './m01-creuset-control-desk-data.js?v=1';
+import {createControlReadout} from './m01-creuset-control-readout.js?v=4';
 // Fixed equipment traced from the 1536px master. All coordinates remain in that
 // drawing's u,v space. Nothing in this layer is a trigger, route or collider.
 export function fitFactoryCompletion(T,{low,rooms,m,wx,wz,wh,BUV,bar}){
@@ -10,7 +11,7 @@ export function fitFactoryCompletion(T,{low,rooms,m,wx,wz,wh,BUV,bar}){
     const id=i+'-'+layer,b=layers.get(id)||{i,layer,p:[],c:[],t:[],ix:[]};layers.set(id,b);
     let col=pal.get(color);if(!col){col=new T.Color(color);pal.set(color,col);}
     const off=b.p.length/3, a=pts[0], e=pts[1], f=pts.at(-1), A=new T.Vector3((e[0]-a[0])*S,e[2]-a[2],(e[1]-a[1])*S),B=new T.Vector3((f[0]-a[0])*S,f[2]-a[2],(f[1]-a[1])*S),norm=A.cross(B);
-    pts.forEach(([u,v,y],k)=>{b.p.push(wx(v),y,wz(u));b.c.push(col.r,col.g,col.b);
+    pts.forEach(([u,v,y],k)=>{b.p.push(wx(v),y,wz(u));if(layer!=='screen')b.c.push(col.r,col.g,col.b);
       if(tex)b.t.push(...tex[k]);else if(Math.abs(norm.y)>Math.max(Math.abs(norm.x),Math.abs(norm.z)))b.t.push(u*.095,v*.095);else b.t.push((Math.abs(norm.x)>Math.abs(norm.z)?v:u)*.095,y*.40);
     });for(let j=1;j<pts.length-1;j++)b.ix.push(off,off+j,off+j+1);
   }
@@ -98,11 +99,39 @@ export function fitFactoryCompletion(T,{low,rooms,m,wx,wz,wh,BUV,bar}){
   const readout=createControlReadout(T);
   materials.screen=new T.MeshBasicMaterial({map:readout.texture,side:T.DoubleSide,toneMapped:false});
   const screen=(p,detail=false)=>{const a=detail?.502:.002,b=detail?.998:.498;face(4,p,0xffffff,'screen',[[a,1],[b,1],[b,0],[a,0]]);};
+  // The actual shutdown desk is one welded skin and a recessed meter.
+  // Bake both in the existing Control draws, not as a second screen or trigger.
+  let deskDisplay;
+  {
+    const [p,t,c,idx,display]=controlDesk,u=708,v=162,base=wh(u,v);
+    const plan=(x,y,z)=>[u+(.78-x)/S,v-(.30+z)/S,base+y];
+    const id='4-cast',batch=layers.get(id)||{i:4,layer:'cast',p:[],c:[],t:[],ix:[]};
+    layers.set(id,batch);
+    const offset=batch.p.length/3;
+    for(let n=0;n<p.length;n+=3){
+      const [U,V,Y]=plan(p[n],p[n+1],p[n+2]);batch.p.push(wx(V),Y,wz(U));
+      batch.c.push(c[n]*.083,c[n+1]*.083,c[n+2]*.084);
+    }
+    batch.t.push(...t);batch.ix.push(...idx.map(i=>i+offset));
+    deskDisplay=[2,3,0,1].map(n=>{const [x,y,z]=display[n];return plan(x,y,z-.004);});
+  }
   for(const [u,v,angle] of [[647,134,-.78],[658,124,-.43],[674,118,-.20],[690,115,0],[708,115,0],[726,115,0],[743,119,.20],[758,124,.41],[774,135,.67]]){
     const ct=Math.cos(angle),st=Math.sin(angle),p=(x,z,h)=>[u+ct*x-st*z,v+st*x+ct*z,h];
-    // Face inclined toward the operator, with uninterrupted metal bezel.
-    face(4,[p(-7.3,-1.7,4.65),p(7.3,-1.7,4.65),p(7.3,4.22,3.20),p(-7.3,4.22,3.20)],graphite);
-    screen([p(-6.48,-1.27,4.60),p(6.48,-1.27,4.60),p(6.48,3.8,3.36),p(-6.48,3.8,3.36)]);
+    // Black stepped steel shroud, seated against the cabinet. The display is
+    // inset, but its entire active area clears the original cabinet front.
+    const corners=(w,top,bottom,zTop,zBottom)=>[
+      p(-w,zTop,top),p(w,zTop,top),p(w,zBottom,bottom),p(-w,zBottom,bottom)];
+    const socket=corners(7.02,4.52,3.21,-.85,2.4);
+    const shell=corners(7.24,4.67,3.17,.64,4.51);
+    const lip=corners(6.70,4.61,3.24,1.04,4.5);
+    const inset=corners(6.47,4.57,3.30,.98,4.26);
+    for(let k=0;k<4;k++){
+      const n=(k+1)%4;
+      face(4,[socket[k],socket[n],shell[n],shell[k]],k===0?iron:joint);
+      face(4,[shell[k],shell[n],lip[n],lip[k]],k===0?chrome:iron);
+      face(4,[lip[k],lip[n],inset[n],inset[k]],graphite);
+    }
+    screen(inset);
   }
   // The secondary displays are flush with the rack doors. They show flow,
   // not extra buttons or interactions.
@@ -111,6 +140,7 @@ export function fitFactoryCompletion(T,{low,rooms,m,wx,wz,wh,BUV,bar}){
     face(4,[p(-4.3,2.77,2.76),p(4.3,2.77,2.76),p(4.3,2.77,1.89),p(-4.3,2.77,1.89)],iron);
     screen([p(-3.88,2.83,2.68),p(3.88,2.83,2.68),p(3.88,2.83,1.97),p(-3.88,2.83,1.97)],true);
   }
-  for(const {i,layer,p,c,t,ix} of layers.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('uv',new T.Float32BufferAttribute(t,2));g.setIndex(ix);g.computeVertexNormals();g.computeBoundingSphere();const ob=new T.Mesh(g,materials[layer]);ob.name=['Descente · ancrages','Sécurité · contrôle','Assemblage · bâti et charge','Fonderie · alimentation','Contrôle · consoles'][i]+(layer==='screen'?' / affichage':'');rooms[i].add(ob);triangles+=ix.length/3;draw++;}
+  screen(deskDisplay);
+  for(const {i,layer,p,c,t,ix} of layers.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));if(c.length)g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('uv',new T.Float32BufferAttribute(t,2));g.setIndex(ix);g.computeVertexNormals();g.computeBoundingSphere();const ob=new T.Mesh(g,materials[layer]);ob.name=['Descente · ancrages','Sécurité · contrôle','Assemblage · bâti et charge','Fonderie · alimentation','Contrôle · consoles'][i]+(layer==='screen'?' / affichage':'');rooms[i].add(ob);triangles+=ix.length/3;draw++;}
   return {draw,triangles,setFoundryReadout:readout.setActive};
 }

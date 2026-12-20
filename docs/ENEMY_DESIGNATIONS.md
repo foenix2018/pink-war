@@ -16,4 +16,4 @@
 
 Les noms de fonctions, d'imports, les clés de sauvegarde, les identifiants de formes et les références de version de modèles historiques (RECO1, BRUTE_V3, etc.) restent inchangés, afin de préserver les logiques de jeu, les effets et le squelette des ennemis. Les matricules ci-dessus sont leurs noms d'affichage dans la galerie, les scènes et les dialogues. Les inscriptions déjà intégrées dans les anciennes images ou illustrations ne sont pas réécrites automatiquement.
 
-Le SP-09 (380 PV, visière ×2,5) est distinct du chasseur de mêlée Spectre K-9 (`spectre`). La campagne conserve ses rencontres.
+Le SP-09 (380 PV, visière ×2,5) est distinct du chasseur de mêlée OT-01 (Ombre traqueuse 01, identifiant moteur `spectre`). La campagne conserve ses rencontres.
