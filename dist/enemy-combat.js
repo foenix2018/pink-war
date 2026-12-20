@@ -17,15 +17,16 @@ export function enemySightPoint(enemy){
 }
 // Chest durability distinguishes light frames, infantry and armoured chassis.
 // Sensor/head multipliers remain in the shared hitboxes; no minimum-hit invulnerability.
-export const ROBOT_DURABILITY=Object.freeze({probe:100,scuttler:140,stalker:180,spectre:160,sp09:SP09.hp,seer:RECO1.health,synth:250,listener:275,brute:340,bulwark:400,se04:1200,trooper:150});
+export const ROBOT_DURABILITY=Object.freeze({probe:100,scuttler:140,stalker:60,spectre:160,sp09:SP09.hp,seer:RECO1.health,synth:250,listener:275,brute:340,bulwark:400,se04:1200,trooper:150});
 export function enemyDurability(wave,form='stalker',elite=false,encounterScale=1){
- const tier=Math.max(1,Number(wave)||1),base=ROBOT_DURABILITY[form]||ROBOT_DURABILITY.stalker;
- const normalHp=form==='sp09'?base:form==='se04'?1200:Math.round(base*(1+(tier-1)*.055)*(elite?1.55:1));
+ const tier=Math.max(1,Number(wave)||1),base=ROBOT_DURABILITY[form]??180;
+ const normalHp=form==='sp09'||form==='stalker'?base:form==='se04'?1200:Math.round(base*(1+(tier-1)*.055)*(elite?1.55:1));
  const hp=normalHp*encounterScale;
  // Apply the REC-01 ceiling after elite and scripted encounter bonuses.
  return isReco1(form)?Math.min(RECO1.maxHealth,hp):hp;
 }
 export function enemyVolley(wave, form='stalker') {
+  if(form==='stalker')return {count:2,gap:.14,damage:3};
   if(form==='sp09')return {count:1,gap:0,damage:32};
   if(form==='se04')return {count:4,gap:.13,damage:19+Math.floor(wave*.7)};
   return {count:wave>=8&&form==='bulwark'?3:wave>=5&&['seer','brute','listener'].includes(form)?2:1,gap:.16,
@@ -44,7 +45,7 @@ export function rangedMuzzle(enemy) {
   return {x:enemy.x+x*Math.cos(a)+z*Math.sin(a),y:(enemy.elevation||0)+y,z:enemy.z-x*Math.sin(a)+z*Math.cos(a)};
  }
  const crawler=enemy.form==='scuttler',scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1);
-  const rifle=enemy.form==='sp09'?sp09Muzzle(enemy.aimPitch,enemy.aimYaw):enemy.form==='trooper'?{x:.18,y:1.40-.50*(enemy.coverCrouch||0),z:-.62}:isReco1(enemy.form)?reco1MuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch):enemy.form==='bulwark'?rempartMuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch,getRempartWeaponMotion(enemy)):enemy.form==='listener'?listenerToolMuzzle(enemy.aimPitch||0):carriesFieldRifle(enemy.form)?fieldRifleMuzzle(enemy.aimPitch||0):null;
+  const rifle=enemy.form==='sp09'?sp09Muzzle(enemy.aimPitch,enemy.aimYaw):enemy.form==='trooper'?{x:.18,y:1.40-.50*(enemy.coverCrouch||0),z:-.62}:isReco1(enemy.form)?reco1MuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch):enemy.form==='bulwark'?rempartMuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch,getRempartWeaponMotion(enemy)):enemy.form==='listener'?listenerToolMuzzle(enemy.aimPitch||0):carriesFieldRifle(enemy.form)?fieldRifleMuzzle(enemy.aimPitch||0,enemy.form):null;
   const x=rifle?.x??(crawler?0:.37),z=rifle?.z??(crawler?-.28:-.345),y=(rifle?.y??(crawler?1.04:1.69))-(enemy.form==='trooper'||isReco1(enemy.form)||enemy.form==='bulwark'?0:.52*(enemy.coverCrouch||0)),angle=enemy.yaw||0;
   return {x:enemy.x+(x*Math.cos(angle)+z*Math.sin(angle))*scale,
     y:(enemy.elevation||0)+y*scale,z:enemy.z+(-x*Math.sin(angle)+z*Math.cos(angle))*scale};
@@ -70,7 +71,15 @@ export function aimReco1(enemy,target){
 export function robotTargetSpheres(enemy){
  const height=enemy.elevation||0,scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1);
  const yaw=enemy.yaw||0,cos=Math.cos(yaw),sin=Math.sin(yaw),crawl=enemy.form==='scuttler';
-  const zones=enemy.form==='brute'?[
+  const zones=enemy.form==='stalker'?[
+    ['head',0,1.825,-.146,.162],['torso',0,1.451,-.028,.24],
+    ['torso',0,1.204,0,.159],['torso',0,1.012,0,.187],
+    ...[-1,1].flatMap(s=>[
+      ['limb',s*.282,1.523,0,.129],['limb',s*.348,1.298,-.084,.123],
+      ['limb',s*.175,.84,.095,.15],['limb',s*.207,.592,.19,.139],
+      ['limb',s*.244,.359,.147,.119],['limb',s*.285,.129,s*.064-.018,.12]
+    ])
+  ]:enemy.form==='brute'?[
     ['weakpoint',0,1.96,-.42,.155],['head',0,2.51,-.08,.175],
     ['torso',0,2.02,.02,.375],['torso',0,1.50,0,.32],
     ...[-1,1].flatMap(s=>[

@@ -44,7 +44,7 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
  const nativeDir=(from,to,out)=>flipV(out.copy(P(nb(to))).sub(P(nb(from)))).normalize();
 
  const meleeTarget=new T.Vector3();
- let strideYaw=0;
+ let strideYaw=0,carry;
  function update(dt,time,c){
   // c: {speed, alert, aiming, brace, recoil, hit, crouch, covered, pitch, lowered, pulse, phase}
   states.motion=c.speed>2.9?'run':c.speed>.06?'walk':'idle';states.aim=!!ranged&&c.alert!=='idle';
@@ -137,10 +137,18 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
   if(gun){
    pelvis.updateMatrix();thorax.updateMatrix();
    gunQ.setFromEuler(e.set(c.lowered??c.pitch,0,0));gp.set(gunBind.x,gunBind.y-c.brace,gunBind.z+c.pulse*.05);
+   if(form==='stalker'){
+    // Rest the carbine beside the thigh. Bring it to bear before the first shot.
+    const rest=c.alert==='idle'?1:0;
+    carry=carry===undefined?rest:THREE_CLAMP(carry+Math.sign(rest-carry)*dt*6,0,1);
+    if(c.pulse||c.alert==='engaged'&&c.recoil>0)carry=0;
+    gunQ.setFromEuler(e.set(c.pitch*(1-carry)-1.27*carry,0,0));
+    gp.set(gunBind.x+.284*carry,gunBind.y-.52*c.cover-.332*carry,gunBind.z-.065*carry);
+   }
    desired.compose(gp,gunQ,one);rel.multiplyMatrices(pelvis.matrix,thorax.matrix).invert();m.multiplyMatrices(rel,desired);
    m.decompose(gun.position,gun.quaternion,a);
   }
-  return {clip:run?'run':moving?(ranged?'walkRifle':'walk'):(ranged?'rifle':'idle'),plantedFeet:legData.filter(leg=>leg.planted).length};
+  return {carry,clip:run?'run':moving?(ranged?'walkRifle':'walk'):(ranged?'rifle':'idle'),plantedFeet:legData.filter(leg=>leg.planted).length};
  }
  return {update,traits,pose,dispose(){pose.dispose();}};
 }

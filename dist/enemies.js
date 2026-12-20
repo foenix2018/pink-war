@@ -17,7 +17,7 @@ import {enemySurfaces} from './enemy-surfaces.js';
 import {listenerSurfaces} from './listener-surfaces.js';
 import {bruteSurfaces} from './brute-surfaces.js';
 import {BRUTE_V3} from './enemy-brute-v3.js';
-import {FIELD_RIFLE,LISTENER_TOOL,carriesFieldRifle} from './enemy-weapon-layout.js';
+import {FIELD_RIFLE,P07_RIFLE,LISTENER_TOOL,carriesFieldRifle} from './enemy-weapon-layout.js';
 import {createRifleArmPose} from './enemy-rifle-pose.js';
 import {buildHumanoidRobot} from './enemy-humanoid.js';
 import {POSTER_CHASSIS_REVISION} from './enemy-poster-chassis.js';
@@ -29,7 +29,7 @@ export const ENEMY_PROFILES=Object.freeze({
  sp09:Object.freeze({name:'SP-09 · Spectre',silhouette:'hood, tattered cloak, pink visor and long precision rifle'}),
  spectre:Object.freeze({name:"Spectre K-9 / ombre traqueuse",silhouette:"slender graphite hunter / red visor / dorsal fins / paired retractable forearm blades"}),
  synth:Object.freeze({name:'SY-05 · Synthétique / tacticien autonome',silhouette:'humanoid / ivory shell / exposed tendons / adaptive cover'}),
- stalker:Object.freeze({name:'PO-07 · Poursuivant / châssis de sécurité',silhouette:'military graphite shell / sealed helmet / paired optics / braced field rifle'}),
+ stalker:Object.freeze({name:'P-07 · Poursuivant / infanterie légère',silhouette:'swept helmet / scarlet visor / exposed actuators / three claws / burst carbine'}),
  seer:Object.freeze({name:'REC-01 · Reconnaissance blindée',silhouette:'approved V10 / gunmetal segmented armour / 41-bone RLH motion / aimed carbine'}),
  brute:Object.freeze({name:'BR-11 · BRUTE / LE BRISEUR',silhouette:'enormous angular siege mech / recessed red slit visor / exposed hydraulic pistons / asymmetric demolition hammer / long segmented legs'}),
  bulwark:Object.freeze({name:'R-11 · Rempart / unité de suppression',silhouette:'humanoid heavy chassis / faceted arm shields / integrated helmet'}),
@@ -289,17 +289,19 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
     if(form==='seer')return createReco1({elite,environment:mats.monster?.envMap,chassisFinish});
     if(form==='bulwark')return createRempart({elite,environment:mats.monster?.envMap,detail,chassisFinish});
     if(!['stalker','scuttler','brute','seer','probe','listener','bulwark','synth','spectre'].includes(form))form='stalker';
+    if(form==='stalker')ranged=true;
     const kit=template(elite,ranged,form),root=new T.Group(),crawler=form==='scuttler',probe=form==='probe';
-    root.name=({synth:'SY-05 / Synthétique',stalker:'PO-07 / Poursuivant',scuttler:'RPT-17 / Rampant',brute:'BR-11 / Brute',seer:'REC-01 / Reconnaissance',probe:'S-19 / Sonde',listener:'TR-15 / Traqueur',bulwark:'R-11 / Rempart'})[form];
+    root.name=({synth:'SY-05 / Synthétique',stalker:'P-07 / Poursuivant',scuttler:'RPT-17 / Rampant',brute:'BR-11 / Brute',seer:'REC-01 / Reconnaissance',probe:'S-19 / Sonde',listener:'TR-15 / Traqueur',bulwark:'R-11 / Rempart'})[form];
     if(form==='spectre')root.name='SPECTRE K-9 / ombre traqueuse';
     root.userData.form=form;root.userData.designRevision='3.63.2';if(probe)root.userData.probeRevision='S-19 / original rig + Blender V3 visual';root.userData.profile=ENEMY_PROFILES[form];root.userData.surfaceStyle=form==='listener'?'worn titanium / open thoracic cage / directional acoustic reflectors / hydraulic limbs':form==='brute'?'worn graphite / large sharply bevelled siege plates / segmented piston mechanics / recessed scarlet reactor': 'weathered alloy / faceted humanoid armour / RLH joint proportions / articulated rifle stance';
     if(form==='brute'){root.userData.bruteRevision=BRUTE_V3.revision;if(chassisFinish==='m12')root.userData.chassisFinish='AEGIS / emboîtements du Briseur';}
     if(form==='stalker'||form==='synth')root.userData.posterRevision=POSTER_CHASSIS_REVISION;if(chassisFinish==='m12'&&['stalker','synth'].includes(form))root.userData.chassisFinish='AEGIS / axes et blindage articulés';
+    if(form==='stalker'){root.userData.designRevision='p07-infantry-1';root.userData.posterRevision='p07-infantry-1';}
     if(form==='spectre'){root.userData.designRevision='K9-independent-hunter-v2';root.userData.surfaceStyle='graphite separated plates / exposed tendons / reverse knees / retractable blades';}
     const joints=kit.bones.map(spec=>{const b=new T.Bone();b.name=spec.name;b.position.set(...spec.position);return b;});
     kit.bones.forEach((spec,i)=>(spec.parent<0?root:joints[spec.parent]).add(joints[i]));root.updateMatrixWorld(true);
     const skeleton=new T.Skeleton(joints);
-    const eyeMaterial=kit.optics.clone();root.userData.optics=eyeMaterial;root.userData.alertState='idle';
+    const eyeMaterial=kit.optics.clone();if(form==='stalker')eyeMaterial.color.setHex(0xff4555);root.userData.optics=eyeMaterial;root.userData.alertState='idle';
     root.addEventListener('removed',()=>{skeleton.dispose();eyeMaterial.dispose();});
     for(const part of kit.parts){
       const mesh=new T.SkinnedMesh(part.geometry,part.material===kit.optics?eyeMaterial:part.material);root.add(mesh);mesh.bind(skeleton,new T.Matrix4());
@@ -310,7 +312,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
     root.scale.setScalar(enemyScale(form,elite));
     const legs=kit.legRig.map(spec=>({...spec,upper:joints[spec.upper],lower:joints[spec.lower],foot:joints[spec.foot]}));
     const arms=kit.armRig.map(spec=>({...spec,upper:joints[spec.upper],lower:joints[spec.lower],wrist:joints[spec.wrist]}));
-    const riflePose=ranged?(form==='listener'?createRifleArmPose(T,arms.filter(a=>a.side===1),LISTENER_TOOL):carriesFieldRifle(form)?createRifleArmPose(T,arms):null):null;
+    const riflePose=ranged?(form==='listener'?createRifleArmPose(T,arms.filter(a=>a.side===1),LISTENER_TOOL):carriesFieldRifle(form)?createRifleArmPose(T,arms,form==='stalker'?P07_RIFLE:FIELD_RIFLE):null):null;
     if(riflePose&&form!=='listener')root.userData.fieldRifle={bone:joints[kit.groundGun],arms,targets:()=>riflePose.targets(joints[kit.groundGun])};
     if(riflePose&&form==='listener')root.userData.armTool={bone:joints[kit.groundGun],arms:arms.filter(a=>a.side===1),targets:()=>riflePose.targets(joints[kit.groundGun])};
     root.userData.skeleton=skeleton;root.userData.legs=legs;root.userData.sensorAnchor=kit.humanoid?.sensorAnchor;
@@ -368,7 +370,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
       const alert=enemyAlertState(flight,simulationTime);
       const reaction=impactMotion.update(impactTime===null?0:Math.max(0,simulationTime-impactTime),simulationTime,flight.hitImpulse);impactTime=simulationTime;
       if(form==='spectre')for(const index of kit.humanoid.bladeRig)joints[index].scale.y=alert==='engaged'?1:.22;
-      if(root.userData.alertState!==alert){eyeMaterial.color.setHex(ENEMY_OPTICS[alert]);root.userData.alertState=alert;}
+      if(root.userData.alertState!==alert){eyeMaterial.color.setHex(form==='stalker'?(alert==='engaged'?0xffd0c8:alert==='alert'?0xff7777:0xff4555):ENEMY_OPTICS[alert]);root.userData.alertState=alert;}
       if(kit.groundGun!==null){
         const pulse=simulationTime-(flight.lastShotAt??-99)<.12?1:0;
         const lowered=form==='listener'&&alert!=='engaged';
@@ -450,7 +452,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
           const stride=strideFrame(flight.motionX||0,flight.motionZ||0,flight.yaw||0);
           const r=mocap.update(dt,time,{frame:{x:root.position.x,z:root.position.z,yaw:root.rotation.y,scale:root.scale.x},grounded:flight.grounded!==false,impact:flight.hitImpulse?reaction:null,strideAngle:stride.angle,turnRate:flight.turnRate||0,speed:motionSpeed,alert,aiming,brace,recoil,hit,hitSide:(flight.hitSide||(Math.floor((flight.hitAt||0)*10)%2?1:-1)),covered,guard:guard||windup,meleeWindup:pose==='melee-windup'?flight.chargeProgress||0:0,meleeStrike:Math.max(0,1-(simulationTime-(flight.lastMeleeAt??-99))/.24),
             pitch:T.MathUtils.clamp(flight.aimPitch||0,FIELD_RIFLE.minPitch,FIELD_RIFLE.maxPitch),lowered,pulse,phase:cycle,cover:flight.coverCrouch||0});
-          root.userData.nativeMotion=r.clip;root.userData.footContacts=r.plantedFeet;settleBruteBoots(flight.grounded);if(pose!=='melee-windup'&&simulationTime-(flight.lastMeleeAt??-99)>.24)riflePose?.update(joints[kit.groundGun]);return;
+          root.userData.nativeMotion=r.clip;root.userData.footContacts=r.plantedFeet;settleBruteBoots(flight.grounded);if(pose!=='melee-windup'&&simulationTime-(flight.lastMeleeAt??-99)>.24)riflePose?.update(joints[kit.groundGun],r.carry);return;
         }
         const gait=Math.sin(cycle)*amount;sampleHumanStep(cycle,runBlend,motionSample);
         pelvis.position.y=kit.humanoid.hipHeight-brace+motionSample[4]*amount+humanIdleBob(time)*.12*(1-amount);

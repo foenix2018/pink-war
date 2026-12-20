@@ -5,9 +5,9 @@ export const ARENA_TURRETS=Object.freeze([
 ].map(([x,z],i)=>Object.freeze({id:`sentry-${i+1}`,x,z,yaw:Math.atan2(-x,-z)})));
 
 export function fortressWaveUnit(wave,ordinal){
- const roster=wave===1?['stalker','synth','stalker','scuttler','spectre']:
+ const roster=wave===1?['stalker','synth','stalker','scuttler','stalker','spectre']:
   ['stalker','synth','seer','spectre','brute','probe','trooper','scuttler',
-   ...(wave>=4?['listener','trooper','spectre']:['trooper']),...(wave>=7?['bulwark','brute']:[])];
+   ...(wave>=4?['listener','trooper','spectre']:['trooper']),...(wave>=7?['bulwark','brute']:[]),'stalker','stalker','stalker'];
  const slot=(ordinal+wave-1)%roster.length;
  // Only one SP-09 per wave, in place of the second ORDRE reinforcement.
  const form=wave>=4&&ordinal<roster.length&&slot===9?'sp09':roster[slot];
