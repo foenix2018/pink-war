@@ -1,10 +1,11 @@
-import {creusetOrderedStation} from './m01-creuset-station-readouts.js?v=5';
+import {createCreusetWavePads} from './m01-creuset-wave-pads.js?v=1';
+import {creusetOrderedStation} from './m01-creuset-station-readouts.js?v=6';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,traceEnemyHit} from './game-logic.js';
-import {buildCreusetWorld} from './m01-creuset-director-world.js?v=cuves-fonderie-1';
+import {buildCreusetWorld} from './m01-creuset-director-world.js?v=cendres-chambres-magma-1';
 import {creusetNextURL} from './m01-creuset-route.js?v=1';
-import {CREUSET_STAGES,readCreusetSave,writeCreusetSave,createCreusetSequence} from './m01-creuset-state.js?v=director-1';
+import {CREUSET_STAGES,readCreusetSave,writeCreusetSave,createCreusetSequence,creusetHandoffPrompt} from './m01-creuset-state.js?v=reacteur-2';
 import {createCompatibleRenderer,graphicsProfile,rendererLabel,renderPixelRatio} from './renderer-policy.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1-charge-3';
@@ -42,6 +43,7 @@ const {renderer,canvas}=await createCompatibleRenderer({canvas:$('game'),WebGL:W
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.00;renderer.outputColorSpace=T.SRGBColorSpace;
 const scene=new T.Scene();scene.background=new T.Color(0x040505);scene.fog=new T.FogExp2(0x07080a,.016);
 const world=buildCreusetWorld(T,scene,{low});
+const selectWavePads=createCreusetWavePads(world);
 const cam=new T.PerspectiveCamera(67,1,.065,370);cam.rotation.order='YXZ';scene.add(cam);
 const accent=blue?0x65b9ff:0xff7bab;
 const metal=(color,roughness=.54,metalness=.6)=>new T.MeshStandardMaterial({color,roughness,metalness}),glow=color=>new T.MeshBasicMaterial({color,toneMapped:false});
@@ -224,13 +226,7 @@ function wave(stage,round,route){
   radio.launch('cerbere',game.time);
   return true;
  }
- const p=game.player,slots=world.stations[stage]?.spawns??[];
- const tier=stage===5?[-6,0,5.2][Math.min(2,Math.floor(round/2))]:null;
- const onTier=a=>tier===null||Math.abs((a.y??0)-tier)<1.5;
- const valid=a=>world.canWalk(a.x,a.z,.48,{elevation:a.y??0})&&game.enemies.every(e=>Math.abs(e.elevation-(a.y??0))>1.8||Math.hypot(e.x-a.x,e.z-a.z)>1.65);
- let choices=slots.filter(a=>onTier(a)&&valid(a));
- if(!choices.length&&tier!==null)choices=slots.filter(valid);
- const available=choices.filter(a=>Math.hypot(p.x-a.x,p.z-a.z)>3.4||Math.abs(p.elevation-(a.y??0))>2);
+ const p=game.player,available=selectWavePads(stage,round,p,game.enemies);
  const cap=low?5:7;if(game.enemies.length>=cap||!available.length)return false;
  const quantity=Math.min(cap-game.enemies.length,Math.max(1,(stage===2?3:2)+(round%2&&!low?1:0)-(route==='stealth'?1:0)),available.length);
  game.wave=stage<2?2:stage===2?4:5;
@@ -310,10 +306,12 @@ function ui(){
    hud.setObjective({label,detail:line+' pour rejoindre le niveau 2.'});lastSign=sign;}
   hud.setContext(approach(state)?.[1]);hud.update(game);return;}
  if(!stage)return;
- const msg=bossHp?'Vise l’optique de Cerbère-Ω et écarte-toi quand il prend son élan':
+ const transition=(state.stage===4||state.stage===5&&state.commands===0)
+  ?creusetHandoffPrompt(state,{inControl:currentSector(4,game.player),inFoundry:currentSector(3,game.player),bridgeOpen:world.gatePassable(4)}):null;
+ const msg=transition??(bossHp?'Vise l’optique de Cerbère-Ω et écarte-toi quand il prend son élan':
   state.readyCommand?(state.stage===1&&state.commands===0?'Choisis CENTRAL ou DÉRIV. pour ouvrir le sas':state.nextCommand):
   state.stage===CREUSET_CERBERE_STAGE?'Le gardien s’éveille':
-  state.active>0?'Neutralise les unités restantes':state.nextCommand?'Avance vers le prochain poste':'Sécurise le passage';
+  state.active>0?'Neutralise les unités restantes':state.nextCommand?'Avance vers le prochain poste':'Sécurise le passage');
  const key=stage.title+'|'+msg;
  if(key!==lastSign){$('sector').textContent=stage.title;$('objective').textContent=msg;hud.setObjective({label:stage.title,detail:msg+' · '+stage.hint});lastSign=key;}
  const cycle=$('cycle');if(cycle.value!==state.progress)cycle.value=state.progress;

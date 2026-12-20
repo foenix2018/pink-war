@@ -3,15 +3,25 @@ export function fitLavaPit(T,{low,rooms,m}){
  const w=192,h=256,atlas=new Uint8Array(w*h*4),TAU=Math.PI*2;
  const smooth=(x)=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
  const fract=x=>x-Math.floor(x), hash=(x,y,n)=>fract(Math.sin(x*147.32+y*312.83+n*213.77)*43758.5453);
+ // The same jitter is sampled by adjacent texels and across repeated
+ // rows. Cache the original hash inputs up front; the atlas stays identical.
+ const lattice=new Map();
+ for(const period of [4,7,16]){
+  const values=new Float64Array(23*period*3);
+  for(let x=-3;x<=19;x++)for(let y=0;y<period;y++)for(let n=1;n<=3;n++)
+   values[((x+3)*period+y)*3+n-1]=hash(x,y,n);
+  lattice.set(period,values);
+ }
  // Cellular thermal crust: swollen irregular plates, narrow hot fractures and broad local melt pockets.
  // The lattice wraps exactly in the flow direction, while the bank fades independently.
  function cell(u,v,nx,ny){
   const px=u*nx,py=v*ny,i=Math.floor(px),j=Math.floor(py);
-  let d1=9,d2=9,key=0;
+  let d1=9,d2=9,key=0;const values=lattice.get(ny);
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
     const a=i+dx,b=j+dy,k=(b%ny+ny)%ny;
-    const d=(a+.20+.60*hash(a,k,1)-px)**2+(b+.18+.64*hash(a,k,2)-py)**2;
-    if(d<d1){d2=d1;d1=d;key=hash(a,k,3);}else if(d<d2)d2=d;
+    const at=((a+3)*ny+k)*3;
+    const d=(a+.20+.60*values[at]-px)**2+(b+.18+.64*values[at+1]-py)**2;
+    if(d<d1){d2=d1;d1=d;key=values[at+2];}else if(d<d2)d2=d;
   }
   return [Math.sqrt(d2)-Math.sqrt(d1),Math.sqrt(d1),key];
  }

@@ -85,7 +85,12 @@ export function applySatinSteel(rooms,kit){
   if(!/fer noir|tôle noire/.test(n)&&!SPECIAL.test(o.name)&&!SPECIAL.test(o.parent?.name??''))return;
   if(m.emissive?.getHex()&&m.emissiveIntensity>0&&!SPECIAL.test(o.name))return;
   seen.add(m);
-  if(/\/ (floor|walk|underseam)$/.test(n)){
+  if(n.endsWith('tôle noire du plafond')&&m.map?.name==='Creuset · cassettes noires à plis et joints'){
+   // Broad roofing sheets are satin, not a metre-scale mirror of machining pits.
+   // Their structural seams live in the colour pattern; no extra map fetches here.
+   m.roughness=.74;m.metalness=.53;m.envMap=kit.env;m.envMapIntensity=.49;
+   satin++;
+  }else if(/\/ (floor|walk|underseam)$/.test(n)){
    // Leave the coarse tread and seams intact underfoot. This is a soft satin
    // fill, dimmer than on the iron grating, never a polished mirror.
    m.envMap=kit.env;m.envMapIntensity=.23;

@@ -1,6 +1,16 @@
 /** Route timings are a playtest target, not a series of forced waits.
  * Commands and defeated waves unlock progression; short wave spacing lets
  * reinforcements actually enter before a console becomes available. */
+// This wing is a return branch: after the shut-off, leave it by the same
+// door, cross the cooled Fonderie, then enter the lowest bridge first.
+export function creusetHandoffPrompt(state,{inControl=false,inFoundry=false,bridgeOpen=false}={}){
+ if(state.stage===4&&state.commands>0)return 'Alimentation coupée · ouverture du sas des passerelles';
+ if(state.stage!==5||state.commands!==0)return null;
+ if(inControl)return 'Reviens par la Fonderie';
+ if(!bridgeOpen)return 'Attends l’ouverture du sas des passerelles';
+ if(inFoundry)return 'Franchis le sas des passerelles';
+ return null;
+}
 export const CREUSET_SAVE_PREFIX='pink-wars-creuset-cendres-director-v2-';
 export const CREUSET_CHECKPOINT_STAGE=0;
 export const CREUSET_FOUNDRY_CONTROL_STAGE=4;
@@ -14,7 +24,7 @@ export const CREUSET_STAGES=Object.freeze([
  sector('04 · FONDERIE',240,'La coulée et les évents sont actifs. Contourne les chenaux sur les passerelles isolées.',[[0,'Ouvrir le volet thermique'],[3,'Déverrouiller le sas de contrôle']],[1,1,1,2]),
  sector('05 · CONTRÔLE',120,'Le poste de supervision commande l’arrivée de métal de la fonderie.',[[0,'Couper l’alimentation de la fonderie']]),
  sector('06 · PASSERELLES',240,'Remonte par les escaliers en fer. Chaque hauteur a son propre poste et sa propre défense.',[[0,'Rétablir la rampe basse'],[2,'Réarmer le palier médian'],[4,'Ouvrir le passage haut']],[1,1,2,2,3,3]),
- sector('07 · ARÈNE CERBÈRE',360,'Une fois le réacteur activé, affronte Cerbère-Ω. Les parois masquent tes mouvements ; vise l’optique.',[[0,'Mettre le réacteur sous tension']],[0]),
+ sector('07 · ARÈNE CERBÈRE',360,'Une fois le réacteur activé, affronte Cerbère-Ω. Les parois masquent tes mouvements ; vise l’optique.',[[0,'Mettre le réacteur sous tension']],[1]),
  sector('08 · REMONTÉE',60,'Le monte-charge de service rejoint directement les Archives du niveau 2.',[[0,'Appeler le monte-charge des Archives']])
 ]);
 export const CREUSET_ACTIVE_SECONDS=CREUSET_STAGES.reduce((a,s)=>a+s.seconds,0);

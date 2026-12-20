@@ -1,9 +1,12 @@
+import {emitCreusetCanopy} from './m01-creuset-canopies.js?v=fonderie-cadre-1';
+import {makeCeilingSkin} from './m01-creuset-roof-skin.js?v=1';
 // A technical cutaway hides the roof, it does not mean the factory is open to the sky.
 // The eight shell contours and camera cutaway stay authoritative. All positions, ribs
 // and retaining walls are merged by sector, with no change to walking surfaces or gates.
-export function fitCreusetEnclosure(T,{rooms,roofShots,m,SHELL,wx,wz,wh,low}){
+export function fitCreusetEnclosure(T,{rooms,roofShots,m,SHELL,physicalGates,wx,wz,wh,low}){
  const tau=2*Math.PI, S=350/1505, colors=new Map(),empty=()=>({p:[],uv:[],c:[],idx:[]});
- const mat=new T.MeshStandardMaterial({color:0xffffff,map:m.roof.map,roughness:.89,metalness:.18,vertexColors:true,side:T.DoubleSide});
+ const skin=makeCeilingSkin(T,low);
+ const mat=new T.MeshStandardMaterial({color:0xffffff,map:skin,roughness:.89,metalness:.18,vertexColors:true,side:T.DoubleSide});
  let triangles=0,draw=0;
  SHELL.forEach((poly,i)=>{
   const g=empty(),umin=Math.min(...poly.map(p=>p[0])),umax=Math.max(...poly.map(p=>p[0])),vmin=Math.min(...poly.map(p=>p[1])),vmax=Math.max(...poly.map(p=>p[1]));
@@ -19,7 +22,7 @@ export function fitCreusetEnclosure(T,{rooms,roofShots,m,SHELL,wx,wz,wh,low}){
    const nx=Math.abs(ay*bz-az*by),ny=Math.abs(az*bx-ax*bz),nz=Math.abs(ax*by-ay*bx);
    if(nx+ny+nz<.0000001)return;
    if(!colors.has(col))colors.set(col,new T.Color(col));const C=colors.get(col);
-   for(const [u,v,h] of pts){const x=wx(v),z=wz(u);g.p.push(x,h,z);g.c.push(C.r,C.g,C.b);g.uv.push((ny>=nx&&ny>=nz?x:nx>=nz?z:x)*.26,(ny>=nx&&ny>=nz?z:h)*.26);}
+   for(const [u,v,h] of pts){const x=wx(v),z=wz(u);g.p.push(x,h,z);g.c.push(C.r,C.g,C.b);const roof=ny>=nx&&ny>=nz;g.uv.push((roof?x:nx>=nz?z:x)*.20+i*.137,(roof?z:h)*.22+i*.071);}
    for(let j=1;j<pts.length-1;j++)g.idx.push(base,base+j,base+j+1);
   };
   // Return all disjoint interior strips on a true contour; no enclosing rectangle
@@ -51,6 +54,8 @@ export function fitCreusetEnclosure(T,{rooms,roofShots,m,SHELL,wx,wz,wh,low}){
    for(let s=lo+step*.67;s<hi-3;s+=step){const row=sections(s,axis);
     for(let j=0;j+1<row.length;j+=2){const p=as3(s,row[j].v+.7,axis),q=as3(s,row[j+1].v-.7,axis);
      beam(p,q,pt=>height(...pt)-.03,1.18,.41,0x514b50,0x8b817b);
+     // Lower flanges widen the existing joist without extending its depth.
+     beam(p,q,pt=>height(...pt)-.368,1.68,.062,0x6a6770,0x827b80);
     }
    }
   }else{
@@ -70,7 +75,12 @@ export function fitCreusetEnclosure(T,{rooms,roofShots,m,SHELL,wx,wz,wh,low}){
    }
    // Track a few ceiling ribs over the open bowl; do not span the shaft opening.
    for(const s of [1093,1152,1211,1371,1420]){const row=sections(s);
-    for(let j=0;j+1<row.length;j+=2)beam([s,row[j].v+1],[s,row[j+1].v-1],()=>45.99,1.7,.76,0x4f4a51,0x746e70);}
+    for(let j=0;j+1<row.length;j+=2){
+     const a=[s,row[j].v+1],b=[s,row[j+1].v-1];
+     // Leave the full chimney socket and the original bottom elevation untouched.
+     beam(a,b,()=>45.99,1.7,.76,0x4f4a51,0x746e70);
+     beam(a,b,()=>45.30,2.4,.067,0x67636c,0x7e7880);
+    }}
   }
   // Existing lower walls/door jambs remain, including the moving gate apertures.
   // Above the gate lintel the plane belongs to the old wall centreline, recessed
@@ -86,10 +96,12 @@ export function fitCreusetEnclosure(T,{rooms,roofShots,m,SHELL,wx,wz,wh,low}){
     }
    }
   }
+  const canopyStart=g.idx.length;
+  const canopy=physicalGates[i]?emitCreusetCanopy(physicalGates[i],i,wh,emit,low):null;
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(g.p,3));geo.setAttribute('color',new T.Float32BufferAttribute(g.c,3));geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2));geo.setIndex(g.idx);geo.computeVertexNormals();geo.computeBoundingSphere();
   const tone=mat.clone();
   tone.color.setHex(0x5d6570);tone.name=(i===0?"Descente":"Creuset")+" · tôle noire du plafond";tone.metalness=.57;
-  const mesh=new T.Mesh(geo,tone);mesh.name='Fermeture de la coupe technique / '+(i+1);rooms[i].add(mesh);roofShots.push(mesh);triangles+=g.idx.length/3;draw++;
+  const mesh=new T.Mesh(geo,tone);mesh.name='Fermeture de la coupe technique / '+(i+1);rooms[i].add(mesh);roofShots.push(mesh);mesh.userData.roofFinish={texels:skin.image.width*skin.image.height,shared:true};if(canopy)mesh.userData.canopy={start:canopyStart,...canopy};triangles+=g.idx.length/3;draw++;
  });
  return {draw,triangles};
 }

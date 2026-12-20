@@ -1,33 +1,51 @@
+import {fitMagmaChambers} from './m01-creuset-magma-chambers.js?v=2';
+import {fitFoundryStocks} from './m01-creuset-foundry-stocks.js?v=1';
+import {fitFoundryCovers,FOUNDRY_COVER_SITES} from './m01-creuset-foundry-covers.js?v=1';
+import {fitFoundryShields,FOUNDRY_SHIELD_SITES} from './m01-creuset-foundry-shields.js?v=uv-2';
+import {fitFoundryJunction} from './m01-creuset-foundry-junction.js?v=uv-2';
+import {ASSEMBLY_ARMS,ASSEMBLY_DECKS,fitAssemblyPlinths} from './m01-creuset-assembly-plinths.js?v=uv-2';
+import {CREUSET_ASSEMBLY_CASES,fitAssemblyCases} from './m01-creuset-assembly-cases.js?v=uv-2';
 import {finishCreusetKits} from './m01-creuset-fer-noir.js?v=2';
-import {makeSatinSteel,applySatinSteel} from './m01-creuset-fer-satine.js?v=5';
+import {makeSatinSteel,applySatinSteel} from './m01-creuset-fer-satine.js?v=6';
 import {fitBlackGrate} from './m01-creuset-black-grate.js?v=2';
 import {descentLamps,fitDescentLamps} from './m01-creuset-descent-lamps.js?v=1';
-import {materialLibrary,surveyDeck,fitSurfacePass,registerPillar} from './m01-creuset-patina.js?v=atelier-1';
+import {materialLibrary,surveyDeck,fitSurfacePass,registerPillar} from './m01-creuset-patina.js?v=cloison-est-1';
 import {mountCreusetMachine} from './m01-creuset-art.js?v=1';
 import {mountReactor} from './m01-creuset-reacteur.js';
-import {fitSecurityBooths,CREUSET_BOOTHS} from './m01-creuset-security-booth.js?v=1';
+import {fitSecurityBooths,CREUSET_BOOTHS} from './m01-creuset-security-booth.js?v=facades-1';
 import {fitSecurityEntry} from './m01-creuset-security-entry.js?v=2';
-import {fitWorkshopEntry} from './m01-creuset-workshop-entry.js?v=1';
+import {fitWorkshopEntry} from './m01-creuset-workshop-entry.js?v=liaison-1';
 import {fitWorkshopPipeRack} from './m01-creuset-workshop-rack.js?v=1';
-import {fitWorkshopPipe} from './m01-creuset-workshop-pipe.js?v=1';
+import {fitWorkshopPipe} from './m01-creuset-workshop-pipe.js?v=traversees-1';
 import {fitAuxBays} from './m01-creuset-security-aux.js?v=1';
-import {fitAssemblyCell} from './m01-creuset-assembly-cell.js?v=1';
+import {fitAssemblyCell} from './m01-creuset-assembly-cell.js?v=maintenance-1';
 import {fitFactoryCompletion} from './m01-creuset-completion-factory.js?v=rigole-1';
-import {fitArenaCompletion} from './m01-creuset-completion-arena.js?v=fer-creuset-1';
+import {fitArenaCompletion} from './m01-creuset-completion-arena.js?v=remontee-1';
+import {fitExitTread} from './m01-creuset-exit-tread.js?v=1';
 import {fitArenaVestibule} from './m01-creuset-arena-vestibule.js?v=4';
-import {fitCreusetEnclosure} from './m01-creuset-completion-enclosure.js?v=fer-creuset-1';
+import {fitCreusetEnclosure} from './m01-creuset-completion-enclosure.js?v=fonderie-cadre-1';
 import {attachBridgePower} from './m01-creuset-bridge-power.js?v=1';
 import {fitThermalVent} from './m01-creuset-thermal-vent.js?v=1';
 import {fitIndustrialProps} from './m01-creuset-props-industrial.js?v=fer-creuset-1';
 import {fitTerminalProps} from './m01-creuset-props-terminal.js?v=caisses-3';
-import {fitLavaPit} from './m01-creuset-lava-pit.js?v=2';
+import {fitLavaPit} from './m01-creuset-lava-pit.js?v=3';
+import {fitBridgeAtmosphere} from './m01-creuset-bridge-atmosphere.js?v=1';
+import {bridgeGrating} from './m01-creuset-bridge-grating.js?v=1';
+import {fitDescentRock} from './m01-creuset-descent-rock.js?v=1';
+import {fitRavineRock} from './m01-creuset-ravine-rock.js?v=1';
+import {fitDescentGate} from './m01-creuset-descent-gate.js?v=1';
+import {fitTransferGate} from './m01-creuset-transfer-gates.js?v=3';
 import {fitFoundryPour} from './m01-creuset-foundry-pour.js?v=rigole-1';
-import {fitFoundryConduits} from './m01-creuset-foundry-conduits.js?v=2';
+import {fitFoundryConduits} from './m01-creuset-foundry-conduits.js?v=raccords-1';
 import {fitFoundryVessels} from './m01-creuset-foundry-vessels.js?v=1';
+import {fitFoundryPivots} from './m01-creuset-foundry-pivots.js?v=1';
+import {fitArenaConduits} from './m01-creuset-arena-conduits.js?v=1';
 import {FOUNDRY_CHANNELS,FOUNDRY_CUTS,foundryFooting} from './m01-creuset-foundry-trench.js?v=1';
-import {fitControlCabinets} from './m01-creuset-control-cabinets.js?v=2';
-import {fitBridgeJoints} from './m01-creuset-bridge-joints.js?v=2';
-import {bindCreusetStationReadouts} from './m01-creuset-station-readouts.js?v=5';
+import {addFoundryEdging} from './m01-creuset-foundry-edging.js?v=1';
+import {planWallDetails,fitCreusetWallDetails} from './m01-creuset-wall-details.js?v=fonderie-uv-2';
+import {fitControlCabinets} from './m01-creuset-control-cabinets.js?v=raccords-1';
+import {fitBridgeJoints} from './m01-creuset-bridge-joints.js?v=3';
+import {bindCreusetStationReadouts} from './m01-creuset-station-readouts.js?v=6';
 import {fitAssemblyConsoles} from './m01-creuset-console-assembly.js?v=1';
 import {fitBridgeConsoles} from './m01-creuset-console-bridges.js?v=1';
 import {fitPortiqueService} from './m01-creuset-portique-service.js?v=1';
@@ -54,6 +72,7 @@ const bands=[[0,28],[28,53],[53,117],[117,186],[137,186],[186,239],[239,333],[33
 export const CREUSET_BOUNDS=Object.freeze({minX:wx(701),maxX:wx(55),minZ:0,maxZ:350});
 export const CREUSET_SEGMENTS=Object.freeze(bands.map(([a,b],i)=>({name:CREUSET_ZONE_NAMES[i],a,b})));
 const inside=(p,u,v)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>v)!==(d>v)&&u<(c-a)*(v-b)/(d-b)+a)r=!r}return r};
+export const CREUSET_WALL_PLANS=planWallDetails(SHELL,inside,gatesUV);
 const D2=(u,v,a,b,c,d)=>{const dx=c-a,dy=d-b,t=clamp(((u-a)*dx+(v-b)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(u-(a+dx*t),v-(b+dy*t))};
 const cross=[
  [[811,246],[830,246],[855,280],[968,280],[985,296],[1044,296]],
@@ -61,16 +80,39 @@ const cross=[
  [[811,507],[847,507],[876,530],[976,530],[998,507],[1044,507]]
 ],levels=[6,0,-6];
 const bridgeDeckHeight=(lane,u)=>levels[lane]*clamp(Math.min((u-813)/38,(1041-u)/38),0,1);
-const pathDist=(p,u,v)=>Math.min(...p.slice(1).map(([c,d],j)=>D2(u,v,...p[j],c,d)));
-const bridgeAt=(u,v)=>cross.findIndex(p=>pathDist(p,u,v)<8);
+// Hot path shared by movement, floor height, and thermal triggers. Keep
+// the same projection, radius and first-track tie break, without creating
+// a slice and a temporary array on every step.
+function pathDist(p,u,v){
+ let best=Infinity;
+ for(let j=1;j<p.length;j++){
+  const a=p[j-1],b=p[j],d=D2(u,v,a[0],a[1],b[0],b[1]);
+  if(d<best)best=d;
+ }
+ return best;
+}
+const bridgeBounds=cross.map(p=>p.reduce(([a,b,c,d],[x,z])=>[Math.min(a,x),Math.min(b,z),Math.max(c,x),Math.max(d,z)],[Infinity,Infinity,-Infinity,-Infinity]));
+function bridgeAt(u,v){
+ for(let j=0;j<cross.length;j++){
+  const b=bridgeBounds[j];
+  if(u>b[0]-8&&u<b[2]+8&&v>b[1]-8&&v<b[3]+8&&pathDist(cross[j],u,v)<8)return j;
+ }
+ return -1;
+}
 const onSpan=(u,v)=>u<835||u>1021||bridgeAt(u,v)!==-1;
+// Whole sectors whose bounds exclude the point cannot contain it.
+const shellBounds=SHELL.map(p=>p.reduce(([a,b,c,d],[x,z])=>[Math.min(a,x),Math.min(b,z),Math.max(c,x),Math.max(d,z)],[Infinity,Infinity,-Infinity,-Infinity]));
+const shellContains=(i,u,v)=>{
+ const b=shellBounds[i];
+ return u>=b[0]&&u<=b[2]&&v>=b[1]&&v<=b[3]&&inside(SHELL[i],u,v);
+};
 const stageOf=(u,v)=>{
- for(const [i,p] of SHELL.entries())if(inside(p,u,v))return i;
+ for(let i=0;i<SHELL.length;i++)if(shellContains(i,u,v))return i;
  // exact openings only: those pads close tiny drafting seams at transitions.
  for(const [i,[a,b,w,ax]] of gatesUV.entries())if(Math.abs(u-a)<(ax==='u'?w/2:5)&&Math.abs(v-b)<(ax==='v'?w/2:6))return i;
  return -1
 };
-export const creusetStageContains=(i,x,z)=>{const [u,v]=pixel(x,z);return inside(SHELL[i],u,v)||stageOf(u,v)===i};
+export const creusetStageContains=(i,x,z)=>{const [u,v]=pixel(x,z);return shellContains(i,u,v)||stageOf(u,v)===i};
 export const creusetZoneAt=(z,x=0)=>stageOf(...pixel(x,z));
 // Spatial lookup for the collision thickness of each visible shell wall. Rounded avatar
 // clearance follows the same polygons as the art, including the shared wall of the return bay.
@@ -83,7 +125,18 @@ for(const poly of SHELL)for(let k=0;k<poly.length;k++){
   }
 }
 const openCut=(u,v)=>gatesUV.some(([a,b,w,ax],i)=>Math.abs(u-a)<(ax==='u'?w/2:(i===6?11:i===2?9:7))&&Math.abs(v-b)<(ax==='v'?w/2:(i===3?19:8)));
-const nearShell=(u,v,r)=>!openCut(u,v)&&(edgeCells.get(Math.floor(u/cell)*100+Math.floor(v/cell))||[]).some(e=>D2(u,v,...e)<(0.52+Math.min(1.05,Math.max(0,r)))/S);
+function nearShell(u,v,r){
+ const edges=edgeCells.get(Math.floor(u/cell)*100+Math.floor(v/cell));
+ if(!edges)return false;
+ const clearance=(.52+Math.min(1.05,Math.max(0,r)))/S,limit=clearance*clearance;
+ for(let j=0;j<edges.length;j++){
+  const e=edges[j],du=e[2]-e[0],dv=e[3]-e[1];
+  const t=clamp(((u-e[0])*du+(v-e[1])*dv)/(du*du+dv*dv||1),0,1);
+  const x=u-(e[0]+du*t),z=v-(e[1]+dv*t);
+  if(x*x+z*z<limit)return !openCut(u,v);
+ }
+ return false;
+}
 export function creusetCanWalk(x,z,r=.25){if(!Number.isFinite(x+z))return false;const [u,v]=pixel(x,z),i=stageOf(u,v);return i>=0&&!nearShell(u,v,r)&&(i!==5||onSpan(u,v))}
 export function creusetHeight(x,z){
  const [u,v]=pixel(x,z);
@@ -91,9 +144,18 @@ export function creusetHeight(x,z){
  if(u>=565&&u<=650&&v>=290&&v<=620)return foundryFooting(u,v);
  if(u>1465)return 4*clamp((u-1465)/40,0,1);
  if(u>=812&&u<=1041){
+ // The side landings feather from the nearest ramp. Determine both
+ // the first matching bridge and the nearest edge in a single scan.
+ if(u<835||u>1021){
+  let nearest=Infinity,lane=0;
+  for(let j=0;j<cross.length;j++){
+   const d=pathDist(cross[j],u,v);
+   if(d<8)return bridgeDeckHeight(j,u);
+   if(d<nearest){nearest=d;lane=j;}
+  }
+  return bridgeDeckHeight(lane,u)*clamp((42-nearest)/30,0,1);
+ }
  const j=bridgeAt(u,v);if(j>=0)return bridgeDeckHeight(j,u);
- // the two side landings are flat before any of the three ramps begin.
- if(u<835||u>1021){const ds=cross.map(p=>pathDist(p,u,v)),j=ds.indexOf(Math.min(...ds));return levels[j]*clamp(Math.min((u-813)/38,(1041-u)/38),0,1)*clamp((42-ds[j])/30,0,1)}
  }
  return 0
 }
@@ -107,7 +169,10 @@ export const CREUSET_STATIONS=[
  station([[375,284],[326,396],[426,502]],[[278,396],[320,448],[415,417],[438,460],[348,523],[383,371]]),
  station([[665,366],[704,444],[583,506]],[[555,353],[651,424],[668,490],[747,405],[746,503]]),
  station([[708,162],[656,154],[770,148]],[[646,121],[663,143],[742,157],[765,127]]),
- station([[962,421],[905,530],[913,280]],[[863,421],[934,421],[926,280],[965,530],[1014,421]]),
+ // Each height needs multiple legal arrival points. With only one on the
+ // lower and upper spans, both scripted waves collapsed to a single unit.
+ station([[962,421],[905,530],[913,280]],[[863,421],[934,421],[933,280],[965,530],[1014,421],
+  [875,529],[986,520],[870,280],[975,287]]),
  station([[1284,462],[1161,390],[1346,394]],[[1197,368],[1156,439],[1303,437],[1267,309],[1205,481],[1364,394]]),
  station([[1474,396],[1485,379],[1497,401]],[[1475,316],[1486,339],[1504,414],[1478,442]])
 ];
@@ -118,16 +183,6 @@ function worn(T,kind){
  for(let y=0;y<n;y++) for(let x=0;x<n;x++){
   r=(Math.imul(1664525,r)+1013904223)|0;
   let v=160+(r>>>26)-31+Math.sin(x*.17+Math.sin(y*.16)*3)*16+Math.cos(y*.28-x*.13)*8;
-  if(kind==='grates'){
-   const gx=x%32,gy=y%32;v=154+(v-155)*.39+(gx<16?4:-3)+(gy<16?2:0);
-   if(gx===0||gy===0)v-=66;else if(gx===1||gy===1)v+=23;
-   if(((gx===3||gx===29)&&(gy===3||gy===29)))v-=50;
-   if(gy>8&&gy<22&&gx>=22&&gx<=26&&(gy%3===0))v-=19;
-
-
-
-
-  }
   if(kind==='rock')v+=23*Math.cos(.18*x)*Math.sin(.21*y+x*.13)-((x-y*2)%17===0?32:0);
   if(kind==='molten')v=40+Math.floor(183*(.51+.27*Math.sin(y*.52+Math.sin(x*.27)*2)+.18*Math.cos(y*.22+x*.4)));
   v=clamp(v,0,255);const k=(y*n+x)*4;
@@ -142,7 +197,7 @@ export function buildCreusetWorld(T,scene,opt={}){
  const low=!!opt.low,root=new T.Group();root.name='Le Creuset des Cendres · Plan directeur';scene.add(root);
  const rooms=CREUSET_ZONE_NAMES.map((n,i)=>{const a=new T.Group();a.name=String(i+1).padStart(2,'0')+' '+n;root.add(a);return a});
  const batches=new Map(),solids=[],gateBoxes=[],gates=[],lights=[],arms=[],roofShots=[];
- const grain=worn(T,'metal'),deck=worn(T,'grates'),rock=worn(T,'rock'),melt=worn(T,'molten');
+ const grain=worn(T,'metal'),rock=worn(T,'rock'),melt=worn(T,'molten');
  grain.name='Creuset · grain de préparation';
  const foundryGlow=[];
  const m={},mat=(color,roughness=.76,metalness=.1,map=grain)=>new T.MeshStandardMaterial({color,roughness,metalness,map});
@@ -150,7 +205,7 @@ export function buildCreusetWorld(T,scene,opt={}){
  Object.assign(m,{
   roof:mat(0x22242b,.96,.08), rock:mat(0x282425,.98,.01,rock), dark:mat(0x181b1f,.88,.15), coal:mat(0x30333b,.91,.17),
   steel:mat(0x64676e,.64,.47), trim:mat(0x90714c,.74,.33), frame:mat(0x626064,.74,.34),
-  roseMetal:mat(0xbb426d,.49,.35), floor:mat(0x45454a,.85,.13,deck), walk:mat(0x656166,.81,.21,deck),
+  roseMetal:mat(0xbb426d,.49,.35), floor:mat(0x45454a,.85,.13), walk:mat(0x656166,.81,.21),
   glass:new T.MeshStandardMaterial({color:0x9caab5,transparent:true,opacity:.16,roughness:.20,metalness:.18,depthWrite:false,side:T.DoubleSide}),
   lowwhite:glow(0xa6a7a5), white:glow(0xf3e7d4), rose:glow(0xeb2475), hot:glow(0xff9644), signal:glow(0xe4a054), lava:new T.MeshBasicMaterial({map:melt,color:0xffb255,toneMapped:false}),
  });
@@ -161,7 +216,7 @@ export function buildCreusetWorld(T,scene,opt={}){
  assign(m.rock,maps.rock,1.12);m.rock.color.setHex(0x686059);
  m.cutrock=m.rock.clone();m.cutrock.vertexColors=true;m.cutrock.flatShading=true;m.cutrock.side=T.DoubleSide;m.cutrock.color.setHex(0x696460);
  m.ochre=mat(0xb68b49,.86,.27);m.underseam=mat(0x28272b,.98,.17);
- m.foundryLava=m.lava.clone();m.foundryLava.map=melt.clone();m.foundryLava.map.needsUpdate=true;
+ m.foundryLava=m.lava.clone();
  m.foundryHot=m.hot.clone();
  // Blackened structural metal in all eight sectors; leave light, paint, stone and glass intact.
  const metalFinish={frame:[0x25282c,.74],trim:[0x1d2127,.81],steel:[0x292d32,.58],
@@ -181,6 +236,13 @@ export function buildCreusetWorld(T,scene,opt={}){
   }
   return blackened.get(slot);
  }
+ const grateMap=bridgeGrating(T,low);
+ // Flat landing pads keep their authored surface. The dedicated cutout
+ // material applies only to the three spans, never other rooms.
+ m.bridgegrate=new T.MeshStandardMaterial({name:'Passerelles · caillebotis',color:0x50545b,map:grateMap,
+   roughness:.63,metalness:.71,alphaTest:.33,side:T.DoubleSide});
+ m.bridgegrate.forceSinglePass=true;
+ const bridgeGrate={spans:0,bolts:0,railSections:0,oldRailSections:0,atlasBytes:grateMap.image.data.byteLength};
  const cube=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(1,1,1,low?10:16),plate=new T.CylinderGeometry(1,1,1,low?30:48),beam=new T.Object3D();
  const A=new T.Vector3(),B=new T.Vector3(),Y=new T.Vector3(0,1,0);
  let triangles=0,drawBatches=0,instances=0;
@@ -272,17 +334,69 @@ export function buildCreusetWorld(T,scene,opt={}){
   const x=wx(a[1]),X=wx(b[1]),z=wz(a[0]),Z=wz(b[0]);
   box(i,key,(x+X)*.5,y,(z+Z)*.5,thick,h,Math.hypot(X-x,Z-z)+.06,false,Math.atan2(X-x,Z-z))
  };
- function railing(i,p,base=0){
+ // The ravine rails are tangent to the deck, not a row of short tubes.
+ // Retain every support, but cut the tubes only at changes of grade.
+ const descentGuard={before:0,after:0,feet:0};
+ function railing(i,p,base=0,gradeBreaks){
+  const descent=i===0&&!!gradeBreaks,bridge=i===5&&!!gradeBreaks;
   for(let j=1;j<p.length;j++){
    const [u,v]=p[j-1],[U,V]=p[j],d=Math.hypot(U-u,V-v),n=Math.ceil(d/19);
    const get=(t)=>{const a=u+(U-u)*t,b=v+(V-v)*t;return [a,b,(typeof base==='function'?base(a,b):base)]};
-   for(let j=0;j<n;j++){const [a,b,y]=get(j/n),[A,B,Y]=get((j+1)/n);
+   const rail=(t,q)=>{const [a,b,y]=get(t),[A,B,Y]=get(q);
     line(i,'trim',a,b,A,B,y+1.04,Y+1.04,.057);line(i,'steel',a,b,A,B,y+.47,Y+.47,.036);
-    BUV(i,'frame',a,b,y+.50,.63,1.05,.63)
+   };
+   if(gradeBreaks){
+    const c=descent?v:u,C=descent?V:U;
+    const cuts=[0,...(Math.abs(C-c)>.001?gradeBreaks.map(b=>(b-c)/(C-c)).filter(t=>t>0&&t<1):[]),1].sort((a,b)=>a-b);
+    for(let k=1;k<cuts.length;k++)rail(cuts[k-1],cuts[k]);
+    if(bridge){
+     bridgeGrate.guardSegments=(bridgeGrate.guardSegments??0)+cuts.length-1;
+     bridgeGrate.oldGuardSegments=(bridgeGrate.oldGuardSegments??0)+n;
+    }else if(descent){descentGuard.before+=n;descentGuard.after+=cuts.length-1;}
+   }
+   for(let k=0;k<n;k++){const [a,b,y]=get(k/n);
+    if(!gradeBreaks)rail(k/n,(k+1)/n);
+    const onBank=bridge&&(a<835||a>1021);
+    const footing=gradeBreaks?(onBank?Math.min(y,wh(a,b)):y)-.065:y-.025;
+    BUV(i,'frame',a,b,(footing+y+1.025)*.5,.63,y+1.025-footing,.63);
+    if(descent){
+     const floor=wh(a,b);
+     // Keep each shoe seated; the bearing height follows even the steep side.
+     BUV(i,'frame',a,b,floor-.031,.97,.111,.93);
+     descentGuard.feet++;
+    }
+    if(onBank){
+     const floor=wh(a,b);
+     BUV(i,'frame',a,b,floor-.077,.96,.17,1.02);
+     bridgeGrate.guardShoes=(bridgeGrate.guardShoes??0)+1;
+    }
+   }
+   if(gradeBreaks&&j===p.length-1){
+    const [a,b,y]=get(1),floor=Math.min(y,wh(a,b))-.065;
+    BUV(i,'frame',a,b,(floor+y+1.065)*.5,.63,y+1.065-floor,.63);
+    BUV(i,'frame',a,b,floor+.015,.99,.16,1.08);
+    if(bridge)bridgeGrate.guardShoes=(bridgeGrate.guardShoes??0)+1;else if(descent)descentGuard.feet++;
    }
   }
  }
  const polyLine=(i,k,p,y,r)=>p.slice(1).forEach(([u,v],j)=>line(i,k,...p[j],u,v,y,y,r));
+ // Step a continuous service run over a gate approach instead of leaving a
+ // visually solid tube across its walking corridor. Other segments stay put.
+ function raisedServiceRun(i,key,points,y,r,center,top){
+  const level=v=>y+(top-y)*clamp((24-Math.abs(v-center))/9,0,1);
+  for(let j=1;j<points.length;j++){
+   const [u,v]=points[j-1],[U,V]=points[j],breaks=[0,1];
+   if(Math.abs(V-v)>.001)for(const d of [-24,-15,15,24]){
+    const t=(center+d-v)/(V-v);if(t>0&&t<1)breaks.push(t);
+   }
+   breaks.sort((a,b)=>a-b);
+   for(let q=1;q<breaks.length;q++){
+    const a=breaks[q-1],b=breaks[q],v1=v+(V-v)*a,v2=v+(V-v)*b;
+    line(i,key,u+(U-u)*a,v1,u+(U-u)*b,v2,level(v1),level(v2),r);
+   }
+  }
+ }
+
  function walkway(i,p,w,hgt,guard=true,deckType='walk'){
   // Connected mitered deck strips; the same centerline determines walkability over the void.
   let L=[],R=[];
@@ -301,14 +415,16 @@ export function buildCreusetWorld(T,scene,opt={}){
     if(deckType==='walk')meshDeck(i,[l,L1,R1,r],(x,z)=>val(...pixel(x,z))+.028,'walk')
    }
   }
-  if(guard){railing(i,L,val);railing(i,R,val)}
+  if(guard){const breaks=deckType==='rails-only'?[813,851,1003,1041]:i===0&&deckType==='grate'?[141,311]:undefined;railing(i,L,val,breaks);railing(i,R,val,breaks)}
   return [L,R]
  }
- m.panel=mat(0x838182,.78,.34,deck);assign(m.panel,maps.deck,.33);
+ m.panel=mat(0x838182,.78,.34);assign(m.panel,maps.deck,.33);
  // Cut openings into real walls instead of drawing a door on top of a solid facade.
  const physicalGates=gatesUV.map(([u,v,w,axis])=>({u,v,w,axis}));
  const notch=openCut;
- const overhead=[];
+ const overhead=[],descentSections=[],descentSeats=[],securityBulkhead=[];
+ const thresholdInspection={foundryServicePiecesRemoved:0,bridgeWallFaces:0,raisedBanks:0,approachCabinetsRemoved:0};
+ const finishInspection={arenaWallFaces:0,arenaRingSectionsCut:0,exitWallFaces:0,bridgeEdgeHardware:0,crownLights:0,exitEdgeHardware:0};
  function wall(i,outline){
   const n=outline.length;for(let j=0;j<n;j++){
    const [baseU,v]=outline[j],[endU,V]=outline[(j+1)%n];
@@ -316,39 +432,85 @@ export function buildCreusetWorld(T,scene,opt={}){
    // Set only the retaining wall's visual face behind it; leave SHELL intact.
    const relief=i===7&&baseU===1520&&endU===1520?1.67:0;
    const u=baseU+relief,U=endU+relief,len=Math.hypot(U-u,V-v),N=Math.ceil(len/6);
-   // Coalesce wall spans either side of each opening.
-   let start=-1;
-   for(let k=0;k<=N;k++){const t=(k+.5)/N,A=u+(U-u)*t,B=v+(V-v)*t,draw=k<N&&!notch(A,B);
-    if(draw&&start<0)start=k;
-    if(!draw&&start>=0){const t0=start/N,t1=k/N,from=[u+(U-u)*t0,v+(V-v)*t0],to=[u+(U-u)*t1,v+(V-v)*t1];
-     const h=[5.7,7.3,9.0,9.3,6.6,14,9.5,8][i],base=i===5?-14:Math.min(wh(...from),wh(...to))-.47;
-     const top=i===5?4.7:Math.max(wh(...from),wh(...to))+h;
-     bar(i,i===0?'rock':'dark',from,to,(top+base)/2,top-base,1.22);
-     bar(i,i===0?'rock':'steel',from,to,top+.02,.25,1.46);
-     if(i!==0){bar(i,'frame',from,to,top-.58,.19,1.40);bar(i,'frame',from,to,Math.min(top-1.6,base+2.2),.23,1.4)}
-     start=-1
+   const point=t=>[u+(U-u)*t,v+(V-v)*t];
+   const fittedSecurityFace=i===1&&u===242&&U===242;
+   const fittedFoundryFace=(i===2&&u===518&&U===518||i===3&&u===517&&U===517);
+   function span(from,to){
+    const h=[5.7,7.3,9.0,9.3,6.6,14,9.5,8][i],base=i===5?-14:Math.min(wh(...from),wh(...to))-.47;
+    const top=i===5?4.7:Math.max(wh(...from),wh(...to))+h;
+    if(i===0){descentSections.push({a:from,b:to,base,top});return;}
+    if(fittedSecurityFace){securityBulkhead.push({u:from[0],v:from[1],V:to[1],base,top});return;}
+    bar(i,'dark',from,to,(top+base)/2,top-base,1.22);
+    bar(i,'steel',from,to,top+.02,.25,1.46);
+    if(i!==0){bar(i,'frame',from,to,top-.58,.19,1.40);bar(i,'frame',from,to,Math.min(top-1.6,base+2.2),.23,1.4)}
+   }
+   // Both faces share the same exact surveyed throat. A midpoint mask used to
+   // leave different overhanging jamb bands on the two overlapping shells.
+   const bridgeMouth=(i===3||i===5)&&Math.abs(u-813)<=3&&Math.abs(U-813)<=3&&Math.min(v,V)<407&&Math.max(v,V)>437;
+   const arenaMouth=(i===5&&Math.abs(u-1040)<=2&&Math.abs(U-1040)<=2||
+    i===6&&Math.min(u,U)<1043&&Math.max(u,U)<1071)&&Math.min(v,V)<438&&Math.max(v,V)>406;
+   if(fittedFoundryFace){
+    // Both shell faces meet the same fixed jamb, rather than landing at
+    // different points sampled along each shell's 6-pixel wall segments.
+    const {v:C,w}=physicalGates[2], L=C-w*.5-.19/S,R=C+w*.5+.19/S;
+    const min=Math.min(v,V),max=Math.max(v,V);
+    if(L>min)span([u,min],[u,Math.min(L,max)]);
+    if(R<max)span([u,Math.max(R,min)],[u,max]);
+   }else if(fittedSecurityFace){
+    // Use this leaf's real jambs, not a cut decided by the nearest
+    // six-pixel edge sample. The sill and collider are unchanged.
+    const {v:C,w}=physicalGates[1],L=C-w*.5-.24,R=C+w*.5+.24;
+    const min=Math.min(v,V),max=Math.max(v,V);
+    if(L>min)span([u,min],[u,Math.min(L,max)]);
+    if(R<max)span([u,Math.max(R,min)],[u,max]);
+   }else if(bridgeMouth||arenaMouth){
+    const t0=((bridgeMouth?407:406)-v)/(V-v),t1=((bridgeMouth?437:438)-v)/(V-v);
+    const first=clamp(Math.min(t0,t1),0,1),last=clamp(Math.max(t0,t1),0,1);
+    if(first>.001)span(point(0),point(first));if(last<.999)span(point(last),point(1));
+    if(bridgeMouth)thresholdInspection.bridgeWallFaces++;else finishInspection.arenaWallFaces++;
+   }else{
+    let start=-1;
+    for(let k=0;k<=N;k++){const [A,B]=point((k+.5)/N),draw=k<N&&!notch(A,B);
+     if(draw&&start<0)start=k;
+     if(!draw&&start>=0){span(point(start/N),point(k/N));start=-1}
     }
    }
-   for(let k=0;k<len;k+=19){const t=(k+4)/len;if(t>=1)break;const a=u+(U-u)*t,b=v+(V-v)*t;if(notch(a,b))continue;
+   for(let k=0;k<len;k+=19){const t=(k+4)/len;if(t>=1)break;const [a,b]=point(t);
+    if(notch(a,b)||(fittedFoundryFace&&Math.abs(b-397)<15.8)||((bridgeMouth||arenaMouth)&&Math.abs(b-422)<17.2))continue;
     const g=wh(a,b),ht=i===5?6.6:i===0?5.3:6.95;
-    BUV(i,'frame',a,b,g+ht*.5,2.1,ht,2.4);
+    if(i===0)descentSeats.push({u:a,v:b});
+    if(!fittedSecurityFace)BUV(i,'frame',a,b,g+ht*.5,2.1,ht,2.4);
     if((j+Math.floor(k))%3===0)BUV(i,i===4||i===6?'rose':'lowwhite',a,b,g+ht*.67,2.3,.12,2.5);
    }
   }
  }
+ let descentGate;const transferGates={},handoffPlates=[];
  function gateway(i){
   const {u,v,w,axis}=physicalGates[i],x=wx(v),z=wz(u),y=wh(u,v),dx=axis==='v',width=w*S;
   const g=new T.Group();g.position.set(x,y,z);rooms[i].add(g);
   if(!dx)g.rotation.y=P/2;
-  for(const [key,xx,yy,zz,ww,hh,dd] of [['coal',0,2.35,0,width,4.7,.45],['frame',0,2.4,-.23,.09,4.58,.08],['trim',0,.52,-.23,width*.92,.17,.08],['rose',0,3.8,-.25,width*.23,.073,.06]]){
-   const part=new T.Mesh(cube,roomMat(i,key));part.position.set(xx,yy,zz);part.scale.set(ww,hh,dd);g.add(parkStatic(part));drawBatches++;triangles+=12;
+  if(i===0){
+   descentGate=fitDescentGate(T,{group:g,width,metal:roomMat(i,'steel'),low});
+   triangles+=descentGate.triangles;drawBatches+=descentGate.draw;
+  }else{
+   const leaf=fitTransferGate(T,{group:g,width,low,hot:i===2,style:[null,'duct','foundry','maintenance','bridge','arena','exit'][i],steel:roomMat(i,'steel'),dark:roomMat(i,'coal')});
+   transferGates[i]=leaf;triangles+=leaf.triangles;drawBatches+=leaf.draw;
   }
   // The first and arena gates have their own fitted Blender surrounds.
-  if(i!==5&&i!==0&&i!==1){
+  if(i!==5&&i!==0&&i!==1&&i!==2){
   for(const s of [-1,1])box(i,'steel',x+(dx?s*width*.5:0),y+2.65,z+(dx?0:s*width*.5),dx?.30:.76,5.3,dx?.76:.30);
   box(i,'frame',x,y+5.20,z,dx?width+.70:.78,.40,dx?.78:width+.70);
   }
-  gates.push(g);gateBoxes.push({x,y,z,hx:dx?width*.5:.34,hz:dx?.34:width*.5,height:4.7})
+  const gate={x,y,z,hx:dx?width*.5:.34,hz:dx?.34:width*.5,height:4.7};
+  if(i===3||i===4){
+   // Cantilevered from the stationary jamb, not the top of the sliding leaf.
+   const plate=i===3?{room:4,x:x+.55,y:y+2.86,z:z+width*.5-.53,width:1.55,turn:P/2}:
+     {room:3,x:x-width*.5+.65,y:y+2.86,z:z-.55,width:2.55,turn:P};
+   box(plate.room,'steel',plate.x,plate.y,plate.z,dx?plate.width+.13:.32,.52,dx?.32:plate.width+.13);
+   if(dx)plate.z-=.164;else plate.x+=.164;
+   handoffPlates[i]=plate;
+  }
+  gates.push(g);gateBoxes.push(gate)
  }
  scene.background=new T.Color(0x0b0c10);scene.fog=new T.FogExp2(0x0f1117,.0048);
  root.add(new T.HemisphereLight(0xc9d1df,0x59535a,1.10));
@@ -368,26 +530,32 @@ export function buildCreusetWorld(T,scene,opt={}){
     for(let j=1;j<cuts.length;j++){let a=cuts[j-1],b=cuts[j],l=sides(a+.001),r=sides(b-.001);if(l.length>=2&&r.length>=2)meshDeck(7,[[a,l[0]],[b,r[0]],[b,r.at(-1)],[a,l.at(-1)]])}
    }else if(i===3){
     meshDeck(i,SHELL[i],()=>0,'floor',FOUNDRY_CUTS.map(g=>g.top));
-    const pos=[],uv=[],ix=[];
+    const pos=[],uv=[],col=[],ix=[];
     for(const cut of FOUNDRY_CUTS)for(const tri of cut.tris){
      const n=pos.length/3,[[a,b],[c,d],[e,f]]=tri;
-     for(const [u,v,y] of tri){pos.push(wx(v),y,wz(u));uv.push(u*.13,v*.13);}
+     for(const [u,v,y] of tri){pos.push(wx(v),y,wz(u));uv.push(u*.13,v*.13);const depth=.83+y*.22;col.push(depth,depth*.988,depth*.967);}
      if((c-a)*(f-b)-(d-b)*(e-a)<0)ix.push(n,n+1,n+2);else ix.push(n,n+2,n+1);
     }
+    const start=ix.length,trim=addFoundryEdging(FOUNDRY_CUTS,wx,wz,{pos,uv,col,ix},low);
     const cut=new T.BufferGeometry();cut.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    cut.setAttribute('uv',new T.Float32BufferAttribute(uv,2));cut.setIndex(ix);cut.computeVertexNormals();
+    cut.setAttribute('uv',new T.Float32BufferAttribute(uv,2));cut.setAttribute('color',new T.Float32BufferAttribute(col,3));cut.setIndex(ix);cut.computeVertexNormals();
     cut.computeBoundingSphere();
-    const trench=new T.Mesh(cut,roomMat(3,'coal'));trench.name='Fonderie · rigoles creusées';
+    const lining=roomMat(3,'coal').clone();lining.vertexColors=true;lining.side=T.DoubleSide;
+    lining.color.setHex(0x33373f);lining.metalness=.035;lining.roughness=.92;
+    const trench=new T.Mesh(cut,lining);trench.name='Fonderie · rigoles creusées';trench.userData.edging={start,...trim};
     rooms[3].add(parkStatic(trench));triangles+=ix.length/3;drawBatches++;
    }else meshDeck(i,SHELL[i]);
   }
   wall(i,SHELL[i]);addLight(i,...lum[i]);if(i<7)gateway(i);
   for(const g of consoleStations[i].nodes)consoleAt(i,g);
  }
+ const descentRock=fitDescentRock(T,{low,room:rooms[0],material:m.rock,wx,wz,wh,inside,outline:SHELL[0],sections:descentSections,anchors:[...CREUSET_WALL_PLANS[0].anchors,...descentSeats]});
+ triangles+=descentRock.triangles;drawBatches+=descentRock.draw;
  // Access and hazard lights integrated into surrounding structures. No guide or arrows on the floor.
  const ramp=[[35,135],[55,172],[78,215],[95,251],[105,287],[108,311]];
  const [rampLeft,rampRight]=walkway(0,ramp,7.5,wh,true,'grate');
  const grille={low,room:rooms[0],center:ramp,left:rampLeft,right:rampRight,wx,wz,height:wh};
+ rooms[0].userData.descentGuard=descentGuard;
  const lampLayout=descentLamps(grille);
  const blackGrate=fitBlackGrate(T,{...grille,lampLayout});
  const lowLights=fitDescentLamps(T,{room:rooms[0],layout:lampLayout,metal:roomMat(0,'steel')});
@@ -405,25 +573,35 @@ export function buildCreusetWorld(T,scene,opt={}){
  walkway(2,ring,6.6,4.4);
  // The section rising above the gate is a continuous Blender extrusion, fitted below.
  const pipe=[[253,197],[292,195],[314,140],[452,140],[482,167],[489,552],[458,561],[423,620],[318,620],[297,600],[257,595]];
- polyLine(2,'roseMetal',pipe,1.9,.54);
+ polyLine(2,'roseMetal',pipe.slice(0,5),1.9,.54);
+ raisedServiceRun(2,'roseMetal',pipe.slice(4,6),1.9,.54,397,6.80);
+ polyLine(2,'roseMetal',pipe.slice(5),1.9,.54);
 
- for(const [u,v,yaw,scale] of [[270,341,-1.28,3.25],[463,277,.855,3.85],[465,528,1.35,3.20]]){
-  const x=wx(v),z=wz(u);BUV(2,'coal',u,v,.40,13,.8,13,true);BUV(2,'frame',u,v,.87,13.4,.15,13.4);
+ for(const [u,v,yaw,scale] of ASSEMBLY_ARMS){
+  const x=wx(v),z=wz(u);
+  solids.push({x,y:0,z,hx:13*S*.5,hz:13*S*.5,height:.8});
   const a=mountCreusetMachine(T,rooms[2],Object.fromEntries(Object.keys(m).map(key=>[key,roomMat(2,key)])),{x,y:.98,z,yaw,scale});arms.push(a);triangles+=a.triangles;drawBatches+=a.batches
  }
- const decks=[[343,268,395,370],[306,385,344,394],[290,457,336,466],[382,390,428,400],[378,487,408,497],[419,369,439,384],[303,514,337,524]];
- for(const [u,v,U,V] of decks){BUV(2,'frame',(u+U)/2,(v+V)/2,.12,U-u,.24,V-v);for(let t=u+3;t<U;t+=7)BUV(2,'trim',t,(v+V)/2,.25,1.25,.04,V-v-.9)}
+ for(const [u,v,U,V] of ASSEMBLY_DECKS)BUV(2,'frame',(u+U)/2,(v+V)/2,.12,U-u,.24,V-v);
+ const assemblyPlinths=fitAssemblyPlinths(T,rooms[2],{wx,wz,scale:S,material:roomMat(2,'steel')});
+ triangles+=assemblyPlinths.triangles;drawBatches+=assemblyPlinths.batches;
  // The static assembly cell is fitted as one Blender mesh below.
- for(const [u,v] of [[296,364],[418,338],[450,306],[406,393],[364,422],[316,479],[402,528],[329,514],[290,435],[275,479],[430,529]])container(2,wx(v),wz(u),1.25);
+ for(const [u,v] of CREUSET_ASSEMBLY_CASES)container(2,wx(v),wz(u),1.25,false);
+ const assemblyCases=fitAssemblyCases(T,rooms[2],{wx,wz,height:creusetHeight,material:roomMat(2,'steel')});
+ triangles+=assemblyCases.triangles;drawBatches+=assemblyCases.batches;instances+=assemblyCases.mesh.count;
+ const magmaChambers=fitMagmaChambers(T,{low,room:rooms[3],stone:m.rock});
+ triangles+=magmaChambers.triangles;drawBatches+=magmaChambers.draw;
  // Foundry: tilted crucible, falling sheet of metal and two bright connected gutters in black masonry.
  const furnace=new T.Group();furnace.name="Fonderie · bascule et creuset";furnace.position.set(wx(279),5.12,wz(576));furnace.rotation.z=.51;rooms[3].add(furnace);
  function pot(top,base,h,y,k){const g=new T.CylinderGeometry(top,base,h,low?20:36,1,true),obj=new T.Mesh(g,m[k]);obj.position.y=y;furnace.add(obj);triangles+=g.index.count/3;drawBatches++}
  pot(4.4,3.54,8.0,0,'coal');pot(4.51,4.49,.62,3.86,'frame');pot(3.83,3.43,2.14,2.78,'foundryLava');pot(3.84,3.80,.42,3.78,'foundryHot');
  const cap=new T.Mesh(new T.CylinderGeometry(3.81,3.51,.64,low?20:36),m.foundryLava);cap.position.y=3.12;furnace.add(cap);drawBatches++;
- for(const [u,v] of [[558,260],[595,261]]){BUV(3,'frame',u,v,3.1,4,6.2,9);line(3,'steel',u,v,575,278,5.27,5.27,.64)}
+ // The two aligned bearings and their offset feet are fitted with the rest of the scenery.
  CUV(3,'foundryLava',601,589,-.51,7.3,.09);
  // The two buffer vessels share a Blender instance; installed below with their link.
- for(const [u,v,s] of [[550,382,1.0],[578,379,1.44],[565,449,1.3],[581,466,1.5],[649,405,1.5],[679,327,1.6],[706,323,1.4],[708,361,1.2],[663,511,1.3],[671,546,1.5],[688,574,1.3],[573,549,1.4],[557,534,1.4],[720,450,1.35],[719,473,1.3],[610,447,1.3]])container(3,wx(v),wz(u),s,u!==679||v!==327);
+ for(const [u,v,s] of FOUNDRY_COVER_SITES)container(3,wx(v),wz(u),s,false);
+ const foundryCovers=fitFoundryCovers(T,rooms[3],{wx,wz,height:creusetHeight,material:roomMat(3,'steel')});
+ triangles+=foundryCovers.triangles;drawBatches+=foundryCovers.drawBatches;instances+=foundryCovers.mesh.count;
  // Single open shaft. Three east/west footbridges, the outer two with the elbows on the reference.
  // Only the two landings and those three surfaces have collision; no invisible fourth crossing.
  const mouths=cross.map(lane=>[835,1021].map((u,side)=>{
@@ -434,26 +612,187 @@ export function buildCreusetWorld(T,scene,opt={}){
  // drawing two different slabs through each other on the sloping approaches.
  let landingVertices=0;
  const westSeam=835,eastSeam=1021;
- const bridgeRails=[];
+ const bridgeRails=[],bridgeUtility=[],bridgeFoundations=[];
+ // Continuous open tubes: no buried end caps and no duplicated rings at turns.
+ const utilityMesh={i:5,key:'frame',p:[],t:[],idx:[]};
+ const bridgeUtilityEnds=[];
+ const sides=low?8:12;
+ function sweepUtility(points,r){
+  const first=utilityMesh.p.length/3,dirs=points.slice(1).map((p,i)=>p.clone().sub(points[i]).normalize());
+  let s=0;
+  for(const [i,p] of points.entries()){
+   if(i)s+=p.distanceTo(points[i-1]);
+   const prev=dirs[Math.max(0,i-1)],next=dirs[Math.min(i,dirs.length-1)];
+   const d=prev.clone().add(next).normalize();
+   const a=d.clone().cross(Y).normalize(), b=d.clone().cross(a).normalize();
+   const scale=1/Math.max(.82,d.dot(next));
+   for(let j=0;j<=sides;j++){
+    const t=j%(sides)*Math.PI*2/sides,c=p.clone().addScaledVector(a,r*Math.cos(t)*scale).addScaledVector(b,r*Math.sin(t)*scale);
+    utilityMesh.p.push(c.x,c.y,c.z);utilityMesh.t.push(j/sides,s*.43);
+    if(i&&j){
+     const n=first+i*(sides+1)+j,old=n-sides-1;
+     utilityMesh.idx.push(old-1,old,n-1,old,n,n-1);
+    }
+   }
+  }
+ }
+ const railingCuts=[813,835,851,1003,1021,1041];
  for(const [laneIndex,lane] of cross.entries()){
   // The railing and outer deck edge of the deck need the lane elevation, not
   // a generic height lookup outside the walkable band.
   const level=u=>bridgeDeckHeight(laneIndex,u);
   const rails=walkway(5,lane,8.48,level,true,'rails-only');
   bridgeRails.push(rails);
+  // Follow the same real grade breaks and the same offsets as the console tees.
+  const breaks=[835,851,1003,1021,...lane.map(([u])=>u).filter(u=>u>835&&u<1021)];
+  const serviceU=[...new Set(breaks)].sort((a,b)=>a-b);
+  const serviceAt=u=>{
+   const n=lane.findIndex(([U])=>U>=u),[a,b]=lane[n-1],[c,d]=lane[n];
+   return b+(d-b)*(u-a)/(c-a);
+  };
+  const lines=[[-2.55,.128,.53],[2.65,.084,.44]];
+  const hanger=(u,v,y,du,h,dv)=>{
+   const grade=(level(u+du*.5)-level(u-du*.5))/(S*du),tilt=-Math.atan(grade);
+   inst(5,'frame',cube,wx(v),y,wz(u),dv*S,h,du*S/Math.cos(tilt),tilt);
+  };
+  const ends=[{u:825,side:-1,seam:835},{u:1031,side:1,seam:1021}];
+  for(const [offset,r,drop] of lines){
+   const point=u=>new T.Vector3(wx(serviceAt(u)+offset),level(u)-drop,wz(u));
+   const run=[...new Set([825,1031,...serviceU,...lane.map(([u])=>u).filter(u=>u>825&&u<1031)])].sort((a,b)=>a-b);
+   sweepUtility(run.map(point),r);
+   for(let j=1;j<serviceU.length;j++){
+    const a=serviceU[j-1],b=serviceU[j];
+    bridgeUtility.push({lane:laneIndex,u:[a,b],offset,r,bottom:[level(a)-drop,level(b)-drop]});
+   }
+   for(const u of [840,890,960,1015]){
+    // One retaining sleeve without hidden discs; the saddle extends to the deck.
+    sweepUtility([point(u-.32),point(u+.32)],r+.035);
+    hanger(u,serviceAt(u)+offset,level(u)-drop*.55-.009,.39,drop*1.10,1.30);
+   }
+   for(const {u,side,seam} of ends){
+    const mouth=u-side*.86,join=u-side*2.35,v=serviceAt(u)+offset,y=level(u)-drop;
+    sweepUtility([point(mouth-side*.33),point(mouth+side*.31)],r+.049);
+    // Each line enters a flush gland on the bank, and is secured before it turns.
+    const ey=level(join)-drop;
+    BUV(5,'steel',join,serviceAt(join)+offset,ey+.11,.57,.23,1.43);
+    BUV(5,'frame',u,v,y,.99,r*2+.16,1.70);
+    bridgeUtilityEnds.push({lane:laneIndex,side,offset,seam,u,v,y,mouth,join,drop,r});
+   }
+  }
+  for(const {u,side} of ends){
+   const v=serviceAt(u),y=level(u);
+   // One black-steel termination pan per bearing. The suspension rib is
+   // integral to the backplate; the access lid faces the ravine technician.
+   BUV(5,'frame',u+side*.67,v,y-.425,1.44,.47,7.36);
+   BUV(5,'steel',u+side*1.45,v,y-.39,.22,.59,7.70);
+   BUV(5,'steel',u+side*1.14,v,y-.68,.54,.092,7.36);
+   for(const edge of [-3.35,3.35]){
+    const boltU=u+side*1.11;
+    hanger(boltU,v+edge,level(boltU)-.213,1.29,.40,.48);
+    BUV(5,'steel',u+side*1.57,v+edge,y-.395,.24,.14,.30);
+   }
+  }
   for(const rail of rails)for(let k=1;k<rail.length;k++){
    const [u,v]=rail[k-1],[U,V]=rail[k],n=Math.ceil(Math.hypot(U-u,V-v)/10);
-   for(let j=0;j<n;j++){
-    const a=u+(U-u)*j/n,b=v+(V-v)*j/n,A=u+(U-u)*(j+1)/n,B=v+(V-v)*(j+1)/n;
+   bridgeGrate.oldRailSections+=n;
+   if(Math.abs(U-u)<1e-6){line(5,'frame',u,v,U,V,level(u)-.11,level(U)-.11,.102);bridgeGrate.railSections++;continue;}
+   // One rail extrusion per straight run. Split only where its slope
+   // changes, using the start/end points and the actual deck heights.
+   const breaks=[u,...railingCuts.filter(x=>x>Math.min(u,U)&&x<Math.max(u,U)),U].sort((a,b)=>(a-b)*Math.sign(U-u));
+   for(let j=1;j<breaks.length;j++){
+    const a=breaks[j-1],A=breaks[j],b=v+(V-v)*(a-u)/(U-u),B=v+(V-v)*(A-u)/(U-u);
+    const bank=(a+A)*.5<westSeam||(a+A)*.5>eastSeam;
+    if(bank)continue; // The solid landing already covers the lower flange.
     line(5,'frame',a,b,A,B,level(a)-.11,level(A)-.11,.102);
+    bridgeGrate.railSections++;
    }
   }
   for(let n=1;n<lane.length;n++){const [a,b]=lane[n-1],[c,d]=lane[n],len=Math.hypot(c-a,d-b),nrm=[-(d-b)/len,(c-a)/len];for(let q=3;q<len;q+=12){
    const u=a+(c-a)*q/len,v=b+(d-b)*q/len,y=level(u);
-   bar(5,'frame',[u+nrm[0]*9,v+nrm[1]*9],[u-nrm[0]*9,v-nrm[1]*9],y-.27,.49,.42);
-   if(q<5||q>len-11){for(const s of [-1,1])line(5,'frame',u+nrm[0]*7*s,v+nrm[1]*7*s,u+nrm[0]*4*s,v+nrm[1]*4*s,y-.38,-16.2,.19)}
+   // Under-deck cross-members stop at the two banks. A horizontal flange
+   // across a ramp needs the LOWEST deck height across its whole footprint.
+   if(u<westSeam||u>eastSeam){bridgeGrate.hiddenJoists=(bridgeGrate.hiddenJoists??0)+1;continue;}
+   const width=8.15,half=width*Math.abs(nrm[0])+.24/S;
+   const soffit=Math.min(level(u-half),y,level(u+half));
+   bar(5,'frame',[u+nrm[0]*width,v+nrm[1]*width],[u-nrm[0]*width,v-nrm[1]*width],soffit-.283,.49,.42);
+   bridgeGrate.seatedJoists=(bridgeGrate.seatedJoists??0)+1;
+   // End struts on the continuous bridge frame; the long stubs used to
+   // stop in empty air. Short knees keep intermediate frame bays legible.
+   if((q<5||q>len-11)&&u>846&&u<1010){
+    for(const s of [-1,1])line(5,'frame',u+nrm[0]*7*s,v+nrm[1]*7*s,u+nrm[0]*3*s,v+nrm[1]*3*s,y-.35,y-1.42,.15);
+    line(5,'frame',u-nrm[0]*3,v-nrm[1]*3,u+nrm[0]*3,v+nrm[1]*3,y-1.42,y-1.42,.12);
+   }
   }}
+  // Two real bearing lines per span, seated on the existing cold pit floor.
+  // Both lie outside the molten river's 895–970 survey envelope.
+  for(const [side,u] of [[-1,838],[1,1018]]){
+   const v=serviceAt(u),y=level(u),base=-20.4,neck=base+.60;
+   const seats=[];
+   for(const sign of [-1,1]){
+    const capV=v+sign*7.2,footU=u+side*2.7,footV=v+sign*8.15;
+    BUV(5,'dark',footU,footV,base+.145,4.0,.29,5.1);
+    BUV(5,'steel',footU,footV,base+.340,3.54,.12,4.65);
+    BUV(5,'frame',footU,footV,base+.510,1.9,.25,2.1);
+    BUV(5,'steel',u,capV,y-.33,2.86,.24,2.20);
+    line(5,'frame',u,capV,footU,footV,y-.39,neck,.234);
+    for(const dv of [-1.57,1.57]){
+     BUV(5,'steel',footU-1.08,footV+dv,base+.426,.36,.15,.41);
+     BUV(5,'steel',footU+1.08,footV+dv,base+.426,.36,.15,.41);
+    }
+    seats.push({footU,footV,capV,base,neck});
+   }
+   line(5,'frame',u,seats[0].capV,u,seats[1].capV,y-.54,y-.54,.152);
+   line(5,'trim',u,v-6.3,seats[1].footU,v+6.6,y-.58,neck+.49,.122);
+   line(5,'trim',u,v+6.3,seats[0].footU,v-6.6,y-.58,neck+.49,.122);
+   bridgeFoundations.push({lane:laneIndex,u,v,deck:y,base,seats});
+  }
  }
+ // The cutaway shows lit end bearings and paired hanging markers.
+ // Both are below deck or outside the surveyed walkways, never across them.
+ for(const [u,v,y] of [[843,306,4.0],[1012,304,4.0],[845,481,-7.2],[1011,554,-7.1]]){
+  BUV(5,'steel',u,v,y,3.8,.26,1.3);
+  BUV(5,'signal',u,v,y-.147,2.85,.052,.57);
+ }
+ for(const [v,y] of [[303,4.7],[451,-1.45]]){
+  line(5,'frame',997,v,997,v+10,y,y,.08);
+  for(const [shift,width] of [[0,3.45],[4.9,3.45]]){
+   const b=v+shift;
+   // Narrow worn rose panels, not another light source or a floor arrow.
+   BUV(5,'roseMetal',997,b+width*.5,y-1.42,.09,2.72,width);
+   BUV(5,'rose',996.76,b+width*.5,y-1.83,.07,.07,width*.68);
+  }
+ }
+ const bridgeAtmosphere=fitBridgeAtmosphere(T,{room:rooms[5],wx,wz,low});
+ triangles+=bridgeAtmosphere.triangles;drawBatches+=bridgeAtmosphere.draw;
+ // Three real take-offs from the existing service lines. The crossovers
+ // run beneath the grating; both feedthroughs rise inside each console plinth.
+ const bridgeServiceLinks=[];
+ for(const station of consoleStations[5].nodes){
+  const x=station.x+Math.sign(station.x)*.30,z=station.z+.78,y=creusetHeight(x,z);
+  const [u,v]=pixel(x,z),lane=bridgeAt(u,v);
+  for(const [offset,along,drop,diameter] of [[-2.55,-.12,.53,.105],[2.65,.12,.44,.078]]){
+   const U=u+along/S;
+   const source=bridgeUtility.find(a=>a.lane===lane&&a.offset===offset&&a.u[0]<=U&&U<=a.u[1]);
+   if(!source)continue;
+   const path=cross[lane],end=path.findIndex(([a])=>a>=U);
+   const [u0,v0]=path[end-1],[u1,v1]=path[end];
+   const trunk=v0+(v1-v0)*(U-u0)/(u1-u0)+offset;
+   const port=v+Math.sign(trunk-v)*.14/S,depth=bridgeDeckHeight(lane,U)-drop;
+   // Forged tee, two-piece protected crossover, collar and flush retaining plate.
+   line(5,'steel',U-.45,trunk,U+.45,trunk,depth,depth,source.r+.06);
+   line(5,'frame',U,trunk,U,port,depth,depth,diameter);
+   CUV(5,'frame',U,port,depth,.36,.15,false);
+   line(5,'frame',U,port,U,port,depth,y+.042,diameter);
+   CUV(5,'steel',U,port,y-.095,.32,.13,false);
+   BUV(5,'steel',U,port,y-.023,.45,.046,.68);
+   bridgeServiceLinks.push({lane,offset,u:U,trunk,port,deck:y,depth,top:y+.042});
+  }
+ }
+ rooms[5].userData.bridgeServiceLinks=bridgeServiceLinks;
+ rooms[5].userData.bridgeUtility=bridgeUtility;
+ rooms[5].userData.bridgeUtilityEnds=bridgeUtilityEnds;
+ surfaceBatches.set('5:bridge-utility',utilityMesh);
+ rooms[5].userData.bridgeFoundations=bridgeFoundations;
  const edgeAt=(rail,u)=>{
   for(let n=1;n<rail.length;n++){
    const [a,b]=rail[n-1],[c,d]=rail[n];
@@ -464,7 +803,7 @@ export function buildCreusetWorld(T,scene,opt={}){
  const laneWidths=(pair,u)=>pair.map(r=>edgeAt(r,u)).sort((a,b)=>a-b);
  function appendSection(data,vlist,u,vheight){
   const k=data.p.length/3,z=wz(u);
-  for(const v of vlist){const x=wx(v);data.p.push(x,vheight(v),z);data.t.push(x*.21,z*.21);}
+  for(const v of vlist){const x=wx(v);data.p.push(x,vheight(v),z);data.t.push(x*(data.key==='bridgegrate'?3: .21),z*(data.key==='bridgegrate'?2.4:.21));}
   return k;
  }
  function joinSections(data,a,b,n){
@@ -472,61 +811,139 @@ export function buildCreusetWorld(T,scene,opt={}){
    const f=a+j,g=b+j;data.idx.push(f,f+1,g+1,f,g+1,g);
   }
  }
- const samples=[6,4,10,4,10,4,6];
+ // Cut the landing strips along the same profile changes as creusetHeight:
+ // full lane grade to d=12, feather to a flat bank at d=42. The previous
+ // uniform x-subdivisions triangulated across these corners and lifted the
+ // visible floor as much as 45 cm above its physical height.
  const data={i:5,key:'walk',p:[],t:[],idx:[]};
  surfaceBatches.set('5:walk',data);
+ const shoreOutline=SHELL[5];
+ const bankExtent=u=>{
+  const vs=[];
+  shoreOutline.forEach(([a,b],j)=>{const [c,d]=shoreOutline[(j+1)%shoreOutline.length];
+   if((a<=u&&c>u)||(c<=u&&a>u))vs.push(b+(d-b)*(u-a)/(c-a));
+  });return vs.sort((a,b)=>a-b);
+ };
+ function profileEdge(lane,u,center,dir,radius){
+  // The paths are ordered and their bank caps cannot overlap at d=42.
+  // Solve the intersection of this bank row with the true path envelope.
+  let lo=0,hi=radius+33;
+  for(let n=0;n<16;n++){
+   const x=(lo+hi)*.5;
+   if(pathDist(cross[lane],u,center+x*dir)>radius)hi=x;
+   else lo=x;
+  }
+  return center+dir*(lo+hi)*.5;
+ }
  for(const [U,V] of [[813,westSeam],[eastSeam,1041]]){
-  const outline=SHELL[5],range=u=>{
-   const vs=[];
-   outline.forEach(([a,b],j)=>{const [c,d]=outline[(j+1)%outline.length];
-    if((a<=u&&c>u)||(c<=u&&a>u))vs.push(b+(d-b)*(u-a)/(c-a));
-   });return vs.sort((a,b)=>a-b);
-  };
   const features=[...bridgeRails.flat(1).flatMap(rail=>rail.map(([u])=>u)),
-     ...outline.map(([u])=>u)].filter(u=>u>U+.001&&u<V-.001);
-  const rows=[...new Set([U,V,...features,...Array.from({length:Math.floor((V-U)/2)},(_,i)=>U+2*(i+1))])].sort((a,b)=>a-b);
+     ...shoreOutline.map(([u])=>u),...cross.flatMap(path=>path.map(([u])=>u))]
+     .filter(u=>u>U+.001&&u<V-.001);
+  // Only the curved west approach needs tight rows. The far bank is
+  // straight, so coarser rows still reproduce its ruled triangles.
+  const west=U===813,step=west?1.35:4;
+  const rows=[...new Set([U,V,...features,...Array.from({length:Math.floor((V-U)/step)},(_,i)=>U+step*(i+1))])]
+    .filter(u=>u>=U&&u<=V).sort((a,b)=>a-b);
   let prev=null;
   for(const u of rows){
-   const inner=u===U?u+1e-5:u===V?u-1e-5:u,side=range(inner);
+   const inner=u===U?u+1e-5:u===V?u-1e-5:u,side=bankExtent(inner);
    if(side.length<2){prev=null;continue;}
-   const bounds=[side[0],...bridgeRails.flatMap(pair=>laneWidths(pair,u)),side.at(-1)],vs=[bounds[0]];
-   for(let j=0;j<samples.length;j++)for(let n=1;n<=samples[j];n++)vs.push(bounds[j]+(bounds[j+1]-bounds[j])*n/samples[j]);
+   const vs=[side[0]];
+   for(const [lane,pair] of bridgeRails.entries()){
+    const [l,r]=laneWidths(pair,u),center=(l+r)*.5;
+    // Include both actual grating edges so the bank and span share an
+    // identical seam vertex height even when the upper bank turns.
+    for(const d of [42,32,22,12])vs.push(profileEdge(lane,inner,center,-1,d));
+    vs.push(l,r);
+    for(const d of [12,22,32,42])vs.push(profileEdge(lane,inner,center,1,d));
+   }
+   vs.push(side.at(-1));
+   // Clamp (only if an outer profile meets a solid rock edge). Sorted
+   // homologous rows keep legitimate winding and do not cross each other.
+   for(let j=1;j<vs.length;j++)vs[j]=Math.max(vs[j-1],Math.min(side.at(-1),vs[j]));
    const off=appendSection(data,vs,u,v=>creusetHeight(wx(v),wz(inner)));
    if(prev!==null)joinSections(data,prev,off,vs.length);
    prev=off;landingVertices+=vs.length;
   }
  }
+ bridgeGrate.bankTriangles=data.idx.length/3;
+ const lattice={i:5,key:'bridgegrate',p:[],t:[],idx:[]};
+ surfaceBatches.set('5:bridgegrate',lattice);
  for(const [lane,pair] of bridgeRails.entries()){
   const breaks=[westSeam,eastSeam,851,1003,...pair.flatMap(r=>r.map(([u])=>u))].filter(u=>u>=westSeam&&u<=eastSeam);
   const rows=[...new Set(breaks)].sort((a,b)=>a-b);
-  let prev=null;
+  let prev=null,priorU=null;
   for(const u of rows){
    const [l,r]=laneWidths(pair,u);
-   const off=appendSection(data,[l,r],u,()=>bridgeDeckHeight(lane,u));
-   if(prev!==null)joinSections(data,prev,off,2);
-   prev=off;
+   const off=appendSection(lattice,[l,r],u,()=>bridgeDeckHeight(lane,u));
+   if(prev!==null){
+    joinSections(lattice,prev,off,2);
+    // Flat flange on the exposed steel edge, with the same segmented slope.
+    const [pl,pr]=laneWidths(pair,priorU);
+    for(const [a,b] of [[pl+.31,l+.31],[pr-.31,r-.31]])
+     line(5,'frame',priorU,a,u,b,bridgeDeckHeight(lane,priorU)+.010,bridgeDeckHeight(lane,u)+.010,.061);
+   }
+   prev=off;priorU=u;
   }
-  // Slim flush expansion covers; no new collision or floor guides.
+  bridgeGrate.spans++;
+  // Recessed anchor heads at the ends, outside the foot lane.
+  for(const u of [westSeam+2.7,eastSeam-2.7]){
+   const [l,r]=laneWidths(pair,u),y=bridgeDeckHeight(lane,u);
+   for(const v of [l+.85,r-.85]){BUV(5,'steel',u,v,y+.018,.46,.033,.42);bridgeGrate.bolts++}
+  }
+  // Six expansion joints: thicker end plates, a recessed centre joint,
+  // broad tread strips and short side returns that seat into the stringers.
+  // All surfaces sit within 3 cm of the deck; never add a collision lip.
   for(const u of [westSeam,eastSeam]){
    const [l,r]=laneWidths(pair,u);
-   const a=u-.44,b=u+.44,fn=(x,z)=>bridgeDeckHeight(lane,pixel(x,z)[0])+.013;
-   meshDeck(5,[[a,l+.62],[b,l+.62],[b,r-.62],[a,r-.62]],fn,'walk');
+   const fn=(x,z)=>bridgeDeckHeight(lane,pixel(x,z)[0])+.013;
+   meshDeck(5,[[u-.44,l+.62],[u+.44,l+.62],[u+.44,r-.62],[u-.44,r-.62]],fn,'walk');
+   const grade=(bridgeDeckHeight(lane,u+.88)-bridgeDeckHeight(lane,u-.88))/(S*1.76);
+   const tilt=-Math.atan(grade);
+   // Wear strips are fittings on the existing cover, not an overlapping floor batch.
+   for(const d of [-1,1]){
+    const a=u+d*.25;
+    inst(5,'steel',cube,wx((l+r)*.5),bridgeDeckHeight(lane,a)+.021,wz(a),(r-l-2.10)*S,.011,.25*S/Math.cos(tilt),tilt);
+   }
+   for(const v of [l+.72,r-.72]){
+    line(5,'frame',u-.87,v,u+.87,v,bridgeDeckHeight(lane,u-.87)-.091,bridgeDeckHeight(lane,u+.87)-.091,.083);
+    BUV(5,'steel',u-.49,v,bridgeDeckHeight(lane,u-.49)+.012,.29,.034,.22);
+    BUV(5,'steel',u+.49,v,bridgeDeckHeight(lane,u+.49)+.012,.29,.034,.22);
+   }
+   bridgeGrate.joints=(bridgeGrate.joints??0)+1;
   }
  }
  meshDeck(5,SHELL[5],()=>-20.4,'dark');
- for(const [u,v] of [[846,184],[990,207],[838,335],[1018,345],[855,584],[1017,575]])BUV(5,'rock',u,v,-8.4,13,17,29);
+ const ravineRock=fitRavineRock(T,{low,room:rooms[5],material:m.cutrock,wx,wz});
+ triangles+=ravineRock.triangles;drawBatches+=ravineRock.draw;
  // Arena: the circular rail delineates the depression. The visibly higher annulus carries conduits.
  const arenaUV=[1236,378],ellipse=(a,ru,rv)=>[arenaUV[0]+ru*Math.cos(a),arenaUV[1]+rv*Math.sin(a)];
  for(let k=0;k<76;k++){
   const a=2*P*k/76,b=2*P*(k+1)/76,p=ellipse(a,186,202),q=ellipse(b,186,202);
+  const near=(p[0]+q[0])*.5,lo=Math.min(p[1],q[1]),hi=Math.max(p[1],q[1]);
+  // The gates are outside the ring; projecting only the door notch onto the
+  // ring left its curb across the approach instead of breaking at the plan gaps.
+  if((near<1092&&lo<439&&hi>405)||(near>1397&&lo<419&&hi>385)){
+   finishInspection.arenaRingSectionsCut++;continue;
+  }
   if(notch(...p)||notch(...q))continue;
   const pp=ellipse(a,175,190),qq=ellipse(b,175,190);
   meshDeck(6,[p,q,qq,pp],()=>.24,'walk');bar(6,'frame',p,q,.29,.58,.77);
   if(k%2===0)bar(6,'roseMetal',p,q,.86,.14,.31);
   if(k%4===0&&!notch(...pp)){const inner=ellipse(a,164,177);BUV(6,'frame',pp[0],pp[1],1.22,2.35,2.43,2.35);line(6,'steel',...pp,...inner,2.4,.14,.118)}
  }
- const conduits=[[[1094,162],[1094,82],[1109,63],[1170,63],[1185,53],[1187,34]],[[1358,46],[1360,59],[1375,66],[1401,66],[1419,82],[1424,183],[1413,211],[1397,230]],[[1116,573],[1139,595],[1153,610],[1198,611]],[[1327,613],[1345,609],[1352,585],[1369,577],[1394,575],[1408,564]]];
- for(const p of conduits){polyLine(6,'roseMetal',p,2.16,.71);for(let j=1;j<p.length;j++){const [a,b]=p[j-1],[c,d]=p[j];for(let k=0;k<1;k+=.37){let u=a+(c-a)*k,v=b+(d-b)*k;BUV(6,'frame',u,v,2.1,4.6,1.75,4.6)}}}
+ // The plan shows small framed lamps at the heights, not a painted line on
+ // the walking surface. Bind the lights to the existing culade material batch.
+ for(const [lane,u,v,h] of [[0,963,279,6],[1,958,422,0],[2,959,530,-6]]){
+  for(const s of [-1,1]){
+   const V=v+s*5.15,deck=h;
+   BUV(5,'frame',u,V,deck+.11,3.2,.26,1.38);
+   BUV(5,'steel',u-.22,V,deck+.232,2.4,.064,1.12);
+   BUV(5,'lowwhite',u-.40,V,deck+.282,1.39,.031,.43);
+   finishInspection.bridgeEdgeHardware++;
+  }
+ }
+ // The four outer feeds are fused into one continuous static mesh below.
  // Peer-built Blender column, on the back arc of the arena, never the boss actor itself.
  const reactor=mountReactor(T,rooms[6],{x:wx(175),y:0,z:wz(1289),scale:1,yaw:-P/2});
  triangles+=registerPillar(T,reactor,grain);drawBatches++;
@@ -536,8 +953,18 @@ export function buildCreusetWorld(T,scene,opt={}){
  // Guard the lateral edges, not the path into the cabin: a 4.65 m
  // passage is clear on both landings at the same authored exit center.
  for(const u of [1472,1504]){
-  for(const [a,b] of [[372,395],[415,440]])railing(7,[[u,a],[u,b]],wh);
+  if(u===1504)for(const [a,b] of [[372,388.1],[416.1,440]])railing(7,[[u,a],[u,b]],wh);
   for(const v of [309,354,450])BUV(7,'frame',u,v,wh(u,v)+3.6,3.45,7.2,3.45);
+ }
+ // Welded lift returns with hooded warm-white lamps at both jambs,
+ // outside the old width (not an extra door or activation point).
+ for(const [s,v] of [[-1,385.0],[1,419.0]]){
+  const u=1469.15,h=wh(u,v);
+  BUV(7,'frame',u,v,h+1.57,2.55,3.25,2.2);
+  BUV(7,'steel',u-.51,v,h+2.10,1.61,1.76,1.65);
+  BUV(7,'dark',u-1.42,v,h+2.53,.39,.69,1.70);
+  BUV(7,'white',u-1.64,v,h+2.53,.083,.50,1.09);
+  finishInspection.exitEdgeHardware++;
  }
  BUV(7,'frame',1510,405,8.42,2.1,.42,36);BUV(7,'white',1509,405,8.53,.61,.13,18);
  // The exposed cutaway contains a coarse dark-rock envelope around a separate cast retaining wall.
@@ -571,7 +998,12 @@ export function buildCreusetWorld(T,scene,opt={}){
        boothBase=[[1470,285],[1508,285],[1515,301],[1515,454],[1468,454]];
  for(const p of [backUpper,backRight,backSouth,boothBase]){
   meshDeck(6,p,()=>-.18,'panel');for(let j=0;j<p.length;j++){
-   const a=p[j],b=p[(j+1)%p.length];bar(6,'coal',a,b,1.14,3.8,1.51);bar(6,'frame',a,b,3.03,.22,1.61);
+   const a=p[j],b=p[(j+1)%p.length];
+   const band=(A,B)=>{bar(6,'coal',A,B,1.14,3.8,1.51);bar(6,'frame',A,B,3.03,.22,1.61);};
+   if(p===boothBase&&j===p.length-1){
+    const edge=v=>[a[0]+(b[0]-a[0])*(v-a[1])/(b[1]-a[1]),v];
+    band(a,edge(418));band(edge(386),b);finishInspection.exitWallFaces++;
+   }else band(a,b);
   }
  }
  const serviceRows=[
@@ -586,15 +1018,41 @@ export function buildCreusetWorld(T,scene,opt={}){
  [5,[[826,652],[848,673],[993,671],[1020,647],[1034,570]]]
  ];
  for(const [i,p] of serviceRows){
+  // The workshop service trunk passes directly behind the gate. Rise over its
+  // clear opening and omit the old decorative support in the doorway.
+  const gateRun=i===2&&p[0][0]===246;
+  const raised=i===2&&p[0][0]===499?[397,6.98]:i===3&&p[0][0]===530?[397,5.87]:i===3&&p[0][0]===793?[422,5.95]:null;
+  if(raised)thresholdInspection.raisedBanks++;
+  const section=[[246.84,410],[246.91,418],[247.02,447],[247.16,455]];
   const y=i===3?1.77:i===2?3.24:i===5?1.4:1.04;
   for(const [off,k,r] of [[0,'frame',.56],[2.5,'steel',.28],[-2.2,i===2||i===4?'roseMetal':'trim',.24]]){
-   const q=p.map(([u,v])=>[u+off,v+off*.15]);polyLine(i,k,q,y,r)
+   if(!gateRun){
+    const q=p.map(([u,v])=>[u+off,v+off*.15]);
+    if(raised)raisedServiceRun(i,k,q,y,r,raised[0],raised[1]);else polyLine(i,k,q,y,r);
+   }else{
+    const knots=[p[0],...section,...p.slice(2)],H=[y,y,5.79,5.79,y,...p.slice(2).map(()=>y)];
+    for(let n=1;n<knots.length;n++){
+     const [a,b]=knots[n-1],[u,v]=knots[n];
+     line(i,k,a+off,b+off*.15,u+off,v+off*.15,H[n-1],H[n],r);
+    }
+   }
   }
   for(let j=1;j<p.length;j++){
    const [a,b]=p[j-1],[c,d]=p[j],L=Math.hypot(c-a,d-b);for(let n=4;n<L;n+=10){
-    const u=a+(c-a)*n/L,v=b+(d-b)*n/L;const dx=-(d-b)/L,dy=(c-a)/L;
+    const u=a+(c-a)*n/L,v=b+(d-b)*n/L;
+    if(gateRun&&v>412&&v<453)continue;
+    if(raised&&Math.abs(v-raised[0])<21){
+     if(i===3&&n%4===0)thresholdInspection.foundryServicePiecesRemoved++;
+     continue;
+    }
+    const dx=-(d-b)/L,dy=(c-a)/L;
     bar(i,'steel',[u-3.3*dx,v-3.3*dy],[u+3.3*dx,v+3.3*dy],y+.11,.36,.33);
-    if(n%4===0)BUV(i,'coal',u+dx*2.7,v+dy*2.7,y*.5,3.3,y,3.3);
+    if(n%4===0){
+     const su=u+dx*2.7,sv=v+dy*2.7;
+     // This non-colliding leg overlapped the diagonal approach after the
+     // Assembly doorway. The overhead strap stays on its supported run.
+     BUV(i,'coal',su,sv,y*.5,3.3,y,3.3);
+    }
    }
   }
  }
@@ -604,6 +1062,10 @@ export function buildCreusetWorld(T,scene,opt={}){
    const [a,b]=p[j-1],[c,d]=p[j],L=Math.hypot(c-a,d-b),ax=(c-a)/L,ay=(d-b)/L,nx=-ay,ny=ax;
    for(let n=3;n<L-3;n+=10.4){
     const u=a+n*ax,v=b+n*ay,pt=(t,s)=>[u+ax*t+nx*s,v+ay*t+ny*s];
+    if(i===3&&p[0][0]===537&&Math.abs(u-517)<24&&Math.abs(v-397)<13.4){thresholdInspection.approachCabinetsRemoved++;continue;}
+    // Replace six of the visual slots on either side, leaving the gate's clearance
+    // filter, surrounding appliances and authored cover volumes unchanged.
+    if(i===3&&p[0][0]===537&&j===1&&FOUNDRY_SHIELD_SITES.includes(Math.round((n-3)/10.4)))continue;
     bar(i,'dark',pt(-4,-.3),pt(4,-.3),1.03,2.1,1.19);bar(i,'panel',pt(-3.6,.25),pt(3.6,.25),1.85,.51,1.23);
     for(const z of [-2.7,-1.7,-.7,.3,1.3,2.3])bar(i,'steel',pt(z,-2.36),pt(z,1.56),2.13,.08,.08);
     if((n|0)%3===0)bar(i,'signal',pt(-2,-2.42),pt(-.5,-2.42),1.17,.085,.12)
@@ -612,26 +1074,43 @@ export function buildCreusetWorld(T,scene,opt={}){
  }
  // Arena ring built as successive concrete/metal ribs, trapezoidal rising wall panels and magenta light bays.
  const pp=(a,ru,rv)=>[1236+ru*Math.cos(a),378+rv*Math.sin(a)];
+ const arenaServiceSites=[];
  for(let k=0;k<88;k++){
   const a=2*P*k/88,b=2*P*(k+1)/88,p=pp(a,181,203),q=pp(b,181,203),mid=pp((a+b)/2,181,203);
   if((mid[0]<1082&&Math.abs(mid[1]-422)<20)||(mid[0]>1380&&Math.abs(mid[1]-402)<21))continue;
   const f=pp(a,188,211),g=pp(b,188,211),c=pp(a,165,179),d=pp(b,165,179);
   meshDeck(6,[p,q,g,f],()=>4.21,'panel');bar(6,'coal',f,g,2.1,4.2,1.1);bar(6,'frame',p,q,2.02,4.05,.60);
   bar(6,k%4===0?'rose':'roseMetal',p,q,3.42,k%4===0?.34:.24,.92);
-  bar(6,'trim',c,d,.095,.13,.11);
+  // Floor access panels are part of the continuous fitted rim, not stray strips.
+  if(k%5===0){
+   const heading=(a+b)*.5,[u,v]=pp(heading,152,163);
+   if(!notch(u,v))arenaServiceSites.push({u,v,a:heading,y:wh(u,v),variant:k%10===0?'Distribution':'Jonction'});
+  }
   if(k%2===0){bar(6,'steel',p,f,4.35,.27,.68);bar(6,'frame',c,p,.17,.22,.46)}
-  if(k%5===0){const s=pp((a+b)/2,152,163);
-   if(!notch(...s)){BUV(6,'frame',s[0],s[1],.68,6.6,1.36,5.1);BUV(6,'panel',s[0],s[1],1.41,6.82,.12,5.12);}}
+
+ }
+ // Recessed segmented magenta strips on the outer crown, like the
+ // original cutaway. Black steel remains the structural material.
+ for(const k of [3,11,19,30,40,52,61,73,81]){
+  const a=2*P*k/88,b=2*P*(k+.67)/88,p=pp(a,181.6,203.6),q=pp(b,181.6,203.6);
+  bar(6,'frame',p,q,3.84,.185,.60);
+  const c=pp(a+.004,180.7,202.7),d=pp(b-.004,180.7,202.7);
+  bar(6,'rose',c,d,3.85,.045,.36);
+  finishInspection.crownLights++;
  }
  // Dense modular maintenance equipment surrounding (not substituting for) the three robot arms and the hot gutters.
- for(const [i,rows] of [[2,[[307,452,4],[365,476,2],[383,491,3],[421,390,2],[409,561,4],[306,521,2],[442,344,3],[363,260,3],[291,434,2]]],
- [3,[[572,383,4],[573,438,3],[647,326,3],[678,349,3],[682,389,3],[710,414,2],[651,504,3],[666,553,4],[556,546,3],[707,483,2]]]]){
+ for(const [i,rows] of [[2,[[307,452,4],[365,476,2],[383,491,3],[421,390,2],[306,521,2],[442,344,3],[363,260,3],[291,434,2]]]]){
   for(const [u,v,count] of rows)for(let k=0;k<count;k++){
+   // The first east-stack proxy overlapped the real cover at u=290, v=435.
+   if(i===2&&u===291&&v===434&&k===0)continue;
    const U=u+k*8.15,h=.82+.17*((k+v)%4);BUV(i,'coal',U,v,h/2,7.2,h,7.6);BUV(i,'panel',U,v,h+.04,7.28,.15,7.64);
    for(const a of [-2.65,2.65])BUV(i,'frame',U+a,v,h*.54,.76,h,7.82);
    BUV(i,'trim',U,v-3.89,h*.61,3.1,.19,.38);BUV(i,'signal',U+2.6,v-3.95,h*.8,.50,.10,.39);
   }
  }
+
+ const stocks=fitFoundryStocks(T,rooms[3],{wx,wz,height:creusetHeight,material:roomMat(3,'steel')});
+ triangles+=stocks.triangles;drawBatches+=stocks.drawBatches;instances+=stocks.mesh.count;
 
  // Batches have an immutable local transform. Freeze it once, while letting
  // Three keep calculating world transforms under the room hierarchy. Moving
@@ -659,7 +1138,8 @@ export function buildCreusetWorld(T,scene,opt={}){
   box(0,'coal',x,y-.058,z,.96,.37,.54,false,heading);
   box(0,'steel',x,y+.160,z,1.18,.19,.64,false,heading);
  };
- const artContext={winchFoot,bridgeDeckHeight,bridgeMouths:mouths,low,root,rooms,roofShots,solids,m,roomMat,SHELL,inside,wx,wz,wh,BUV,CUV,bar,line,meshDeck,fittedBooths:true,stations:consoleStations,height:creusetHeight};
+ rooms[6].userData.arenaServiceSites=arenaServiceSites;
+ const artContext={securityBulkhead,arenaServiceSites,winchFoot,bridgeDeckHeight,bridgeMouths:mouths,low,root,rooms,roofShots,solids,m,roomMat,wallPlans:CREUSET_WALL_PLANS,SHELL,physicalGates,inside,wx,wz,wh,BUV,CUV,bar,line,meshDeck,fittedBooths:true,stations:consoleStations,height:creusetHeight};
  const archiveLift=fitArchiveLift(T,artContext);
  const cabinRoot=archiveLift.leaves[0].parent;
  parkStatic(cabinRoot);
@@ -669,14 +1149,14 @@ export function buildCreusetWorld(T,scene,opt={}){
  triangles+=boothSet.triangles;drawBatches+=boothSet.draw;
  const assemblyCell=fitAssemblyCell(T,artContext);
  triangles+=assemblyCell.triangles;drawBatches+=assemblyCell.draw;
- const stationReadouts=bindCreusetStationReadouts(T,rooms,consoleStations,creusetHeight);
+ const stationReadouts=bindCreusetStationReadouts(T,rooms,consoleStations,creusetHeight,handoffPlates);
  triangles+=stationReadouts.triangles;drawBatches+=stationReadouts.draw;
  const bridgePower=attachBridgePower(T,{...artContext,bridgeRails,bridgeDeckHeight});
  triangles+=bridgePower.triangles;drawBatches+=bridgePower.draw;
  const thermalVent=fitThermalVent(T,artContext);
  triangles+=thermalVent.triangles;drawBatches+=thermalVent.draw;
  let setFoundryReadout,updateLavaPit,foundryPour,conveyor;
- for(const fit of [fitSurfacePass,fitFactoryCompletion,fitAuxBays,fitWorkshopEntry,fitWorkshopPipeRack,fitWorkshopPipe,fitSecurityEntry,fitArenaCompletion,fitArenaVestibule,fitCreusetEnclosure,fitIndustrialProps,fitTerminalProps,fitLavaPit,fitFoundryPour,fitFoundryConduits,fitFoundryVessels,fitControlCabinets,fitBridgeJoints,fitAssemblyConsoles,fitBridgeConsoles,fitPortiqueService,fitCheckpointModel]){
+ for(const fit of [fitCreusetWallDetails,fitSurfacePass,fitFactoryCompletion,fitAuxBays,fitWorkshopEntry,fitWorkshopPipeRack,fitWorkshopPipe,fitSecurityEntry,fitArenaCompletion,fitExitTread,fitArenaVestibule,fitArenaConduits,fitCreusetEnclosure,fitIndustrialProps,fitTerminalProps,fitLavaPit,fitFoundryPour,fitFoundryConduits,fitFoundryVessels,fitFoundryPivots,fitControlCabinets,fitBridgeJoints,fitAssemblyConsoles,fitBridgeConsoles,fitPortiqueService,fitCheckpointModel]){
   const prior=rooms.map(room=>room.children.length);
   const detail=fit(T,artContext);triangles+=detail.triangles;drawBatches+=detail.draw;
   if(detail.setFoundryReadout)setFoundryReadout=detail.setFoundryReadout;
@@ -684,11 +1164,10 @@ export function buildCreusetWorld(T,scene,opt={}){
   if(fit===fitLavaPit)updateLavaPit=detail.tick;
   if(fit===fitFoundryPour){
    foundryPour=detail;
-   m.foundryLava.map.dispose();
    m.foundryLava.map=detail.flowMap;m.foundryLava.color.setHex(0xffffff);
    m.foundryLava.needsUpdate=true;
   }
-  if(fit===fitFoundryVessels||fit===fitWorkshopPipe||fit===fitWorkshopPipeRack||fit===fitWorkshopEntry||fit===fitAuxBays||fit===fitSecurityEntry||fit===fitArenaVestibule||fit===fitIndustrialProps||fit===fitTerminalProps||fit===fitLavaPit||fit===fitFoundryPour||fit===fitFoundryConduits||fit===fitControlCabinets||fit===fitBridgeJoints||fit===fitAssemblyConsoles||fit===fitBridgeConsoles||fit===fitPortiqueService||fit===fitCheckpointModel)
+  if(fit===fitArenaConduits||fit===fitCreusetEnclosure||fit===fitCreusetWallDetails||fit===fitFoundryPivots||fit===fitFoundryVessels||fit===fitWorkshopPipe||fit===fitWorkshopPipeRack||fit===fitWorkshopEntry||fit===fitAuxBays||fit===fitSecurityEntry||fit===fitExitTread||fit===fitArenaVestibule||fit===fitIndustrialProps||fit===fitTerminalProps||fit===fitLavaPit||fit===fitFoundryPour||fit===fitFoundryConduits||fit===fitControlCabinets||fit===fitBridgeJoints||fit===fitAssemblyConsoles||fit===fitBridgeConsoles||fit===fitPortiqueService||fit===fitCheckpointModel)
    rooms.forEach((room,i)=>room.children.slice(prior[i]).forEach(o=>{
     if(fit===fitAssemblyConsoles||fit===fitBridgeConsoles||fit===fitPortiqueService||fit===fitCheckpointModel)indexDetail(o);
     parkStatic(o);
@@ -712,16 +1191,35 @@ export function buildCreusetWorld(T,scene,opt={}){
   first.dispose();second.dispose();bridgeJoints.material.dispose();drawBatches--;
  }
  for(const {i,key,p,t,idx} of surfaceBatches.values()){
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(t,2));if(key==='floor'){const grid=[];for(let n=0;n<p.length;n+=3){const [u,v]=pixel(p[n],p[n+2]);grid.push(u/1536,v/768)}g.setAttribute('uv1',new T.Float32BufferAttribute(grid,2));}g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();rooms[i].add(parkStatic(new T.Mesh(g,roomMat(i,key))));triangles+=idx.length/3;drawBatches++
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(t,2));if(key==='floor'){const grid=[];for(let n=0;n<p.length;n+=3){const [u,v]=pixel(p[n],p[n+2]);grid.push(u/1536,v/768)}g.setAttribute('uv1',new T.Float32BufferAttribute(grid,2));}g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();const o=new T.Mesh(g,roomMat(i,key,key==='frame'&&i===5));if(p===utilityMesh.p)o.name='Passerelles · deux conduites par travée';rooms[i].add(parkStatic(o));triangles+=idx.length/3;drawBatches++
  }
  for(const {i,key,g,items} of batches.values()){
   const a=new T.InstancedMesh(g,roomMat(i,key,g===cyl&&key!=='floor'&&key!=='walk'),items.length);a.name='Creuset / '+key;
   items.forEach((v,j)=>a.setMatrixAt(j,v));a.instanceMatrix.needsUpdate=true;a.computeBoundingSphere();rooms[i].add(parkStatic(a));if(key==='roof')roofShots.push(a);
   instances+=items.length;drawBatches++;triangles+=(g.index?.count??g.attributes.position.count)/3*items.length;
  }
+ const foundryJunction=fitFoundryJunction(T,rooms[2],roomMat(2,'steel'));
+ triangles+=foundryJunction.triangles;drawBatches+=foundryJunction.drawBatches;
+ const foundryShields=fitFoundryShields(T,rooms[3],roomMat(3,'steel'));
+ triangles+=foundryShields.triangles;drawBatches+=foundryShields.drawBatches;
  const metalKits=finishCreusetKits(T,rooms);
  const satinKit=makeSatinSteel(T,low);
  const satin=applySatinSteel(rooms,satinKit);
+ foundryCovers.mesh.material.envMapIntensity=.50;
+ foundryShields.mesh.material.envMapIntensity=.49;
+ foundryJunction.mesh.material.envMapIntensity=.52;
+ const plinthSteel=assemblyPlinths.mesh.material;
+ plinthSteel.map=satinKit.finishes[0];plinthSteel.color.setHex(0x292d32);plinthSteel.envMapIntensity=.56;
+ assemblyCases.mesh.material.envMap=satinKit.env;assemblyCases.mesh.material.envMapIntensity=.60;
+ // Night shift rails in the Descent read as blackened tube rather than
+ // polished chrome. Only its already local materials change.
+ for(const key of ['trim','steel']){
+  const tubeFinish=roomMat(0,key,true);
+  tubeFinish.roughness=.72;tubeFinish.metalness=.73;tubeFinish.envMapIntensity=.71;
+ }
+ m.bridgegrate.envMap=satinKit.env;m.bridgegrate.envMapIntensity=.36;
+ if(descentGate){descentGate.mesh.material.envMap=satinKit.env;descentGate.mesh.material.envMapIntensity=.52;}
+ for(const leaf of Object.values(transferGates)){leaf.mesh.material.envMap=satinKit.env;leaf.mesh.material.envMapIntensity=.47;}
  m.glass.envMap=satinKit.env;m.glass.envMapIntensity=.32;
  const allGates=(1<<gates.length)-1;
  let done=-1,last=0,over=false,foundryActive=true,desiredOpen=0,moving=0,openMask=0;
@@ -777,8 +1275,8 @@ export function buildCreusetWorld(T,scene,opt={}){
   lights[1].intensity=triActive?168:111;
  }
  setGates(0);
- return {root,rooms,bounds:CREUSET_BOUNDS,start:CREUSET_START,checkpoint:CREUSET_CHECKPOINT,exit:CREUSET_EXIT,stations:CREUSET_STATIONS,stageContains:creusetStageContains,bossSpawn:point(1231,321),bridgeTracks:[sUV(927,530),sUV(927,422),sUV(927,280)],hazardSample:sUV(631,395),solids,gateBoxes,setGates,setOverview,overview:setOverview,
- gatePassable:i=>Boolean(gates[i]&&(openMask&(1<<i))),gateOpenMask:()=>openMask,motion,setStationState:stationReadouts.update,
+ return {root,rooms,thresholdInspection,finishInspection,bridgeAtmosphere,bridgeGrate,descentRock,descentGate,transferGates,ravineRock,bounds:CREUSET_BOUNDS,start:CREUSET_START,checkpoint:CREUSET_CHECKPOINT,exit:CREUSET_EXIT,stations:CREUSET_STATIONS,stageContains:creusetStageContains,bossSpawn:point(1231,321),bridgeTracks:[sUV(927,530),sUV(927,422),sUV(927,280)],hazardSample:sUV(631,395),solids,gateBoxes,setGates,setOverview,overview:setOverview,
+ gatePassable:i=>Boolean(gates[i]&&(openMask&(1<<i))),gateOpenMask:()=>openMask,motion,setStationState:state=>stationReadouts.update(state,openMask),
  conveyorAngle:conveyor.conveyorAngle,conveyorUploadVersion:conveyor.conveyorUploadVersion,
  bridgePowerMask:bridgePower.mask,bridgePowerUploads:bridgePower.uploads,bridgePowerLamps:bridgePower.lamps,
  thermalVentOpenness:thermalVent.openness,

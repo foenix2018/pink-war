@@ -177,3 +177,133 @@ La conduite au-dessus du sas est une extrusion continue à quatre coudes arrondi
 
 ### Cuves tampons de la Fonderie
 Les deux cylindres génériques sont remplacés par des cuves en fer noir à fond bombé, pieds de fixation, brides, trappes de visite et un raccord commun au-dessus des passages. Les cuves répètent la même pièce optimisée. Des volumes étroits épousent leurs coques circulaires pour qu'on ne passe plus au travers, sans fermer l'espace entre elles ni déplacer les objectifs, la coulée ou ses contrôles.
+
+### Bascule de la grande cuve
+Les deux anciens supports génériques sont remplacés par des paliers coaxiaux en fer noir. Les axes étagés rejoignent la cuve sur sa ligne de rotation ; les flasques, renforts triangulés et semelles d’ancrage reprennent le porte-à-faux. Les deux appuis partagent un seul maillage Blender statique. La cuve, la coulée, les rigoles, la circulation et la commande de la Fonderie ne changent pas.
+
+### Bords des trois rigoles
+Des lèvres biseautées en fer noir, des joints et de petites fixations suivent exactement les coupes du plancher. La face exposée à la coulée est plus sombre. Le revêtement partage le lot d’affichage de la rigole : pas de nouvel éclairage, de collision ou de changement de profondeur ou d’activité thermique.
+
+### Passe des parois de la Descente aux Archives
+Chaque secteur reçoit des pièces adaptées à sa fonction : évacuations de la Descente, protections du sas, dérivations d’Assemblage, plaques thermiques de Fonderie, raccords du Contrôle, attaches de culée, renforts de couronne et guides du monte-charge. Elles suivent les murs existants et restent en dehors des portes et de la bande de déplacement. Pas de nouveau bouton, indicateur interactif ou éclairage. Les 16 ensembles sont répartis en huit maillages fixes, avec un seul matériau partagé et moins de pièces fines pour mobile.
+
+### Faux plafonds des sept passages
+Les transitions reçoivent deux joues de plafond de part et d’autre du vantail, avec des cassettes séparées, longerons latéraux, chemins de câbles et trappe d’entretien. Leur profondeur et finition épousent la fonction du sas ; le départ de la Descente suit la pente. Leur fente centrale libère toute la course du portail. Les pièces réutilisent les maillages des plafonds existants : aucun lot de rendu, éclairage, obstacle ou changement de scénario ajouté.
+
+### Cassettes des grands plafonds
+Les grands plafonds des huit salles réutilisent une carte de tôle noire : joints décalés, plis emboutis et points de fixation sont lisibles dans les reflets. Les semelles des traverses existantes sont élargies, sans descendre plus bas que leurs âmes. La grande cheminée de l’arène garde son ouverture et son profil. Pas de nouvelle source lumineuse ni de lot d’affichage ; une seule carte couleur partagée de 16 Kio en qualité basse, sans les deux prélèvements de rugosité et de métal du matériau général.
+
+### Conduites de ceinture de l’arène
+Les quatre arrivées techniques restent distinctes. Les cylindres disjoints et leurs supports carrés sont remplacés par des conduites continues, des coudes arrondis, des colliers et des consoles ancrées à la couronne. L'extension visible s'arrête côté maintenance, au-dessus des trajectoires ordinaires, sans modifier la cuvette de combat ni le Cerbère.
+
+### Câbles et gaines dans les huit secteurs
+Les seize équipements des parois sont reliés à des coffrets scellés par des câbles moulés, leurs manchons et des chemins de câbles fixés au mur. La Descente suit la pente, les gaines près de la coulée restent en hauteur, et la couronne de l’arène garde la circulation au centre libre. Chaque chemin est arrêté avant un portail ou un angle et partage le maillage mural de sa salle. Aucun bouton, source lumineuse ou volume de collision supplémentaire.
+
+### Détail du secteur 06 — chaleur et brume
+Les neuf voiles sont regroupés en un matériau transparent et une géométrie indexée. Le dégradé chaud épouse la coulée existante en profondeur ; les nappes grises restent sous les voies. Les quatre balises de rive et les deux paires de fanions sous les travées sont purement visuelles. Aucun nouveau point lumineux, aucune collision et aucun changement de tracé. La texture de la coulée réutilise le résultat de la même fonction de bruit pour les nœuds de la grille : le contenu de l’atlas est identique octet pour octet.
+
+### Les tabliers des passerelles
+Les trois travées et leurs raccords conservent leurs hauteurs et collisions. Les travées ont un caillebotis d’acier noir ajouré, avec reflets sur les bords, rails continus en rive, douze têtes de fixation et couvre-joints pleins. Les paliers restent opaques. L’atlas de découpe ne demande ni tri de transparence ni géométrie par barre. Les rails sous les travées sont désormais d’un seul tenant entre les changements de direction et de pente : les segments colinéaires ont été supprimés sans modifier leur tracé.
+
+### Vérification du parcours et coût des contacts
+La projection des points sur les lignes des passerelles et des canaux s'exécute sans tableaux temporaires. Sur les paliers, une seule recherche retrouve la voie proche et calcule le même raccord à la pente. La vérification compare les hauteurs, zones marchables et dangers à la version précédente, y compris les pentes et les bandes voisines des coulées. Aucun changement de géométrie, de sauvegarde ou de combats dans cette passe.
+
+### Parois de la Descente
+Le volume rocheux rectiligne est remplacé par une coupe de schiste en bancs inégaux : ressauts, fissures mates, poussière au pied, crête ébréchée et appuis près des fixations existantes. La roche garde un seul lot de rendu et reprend les cartes existantes. Le gabarit reste dans l’enveloppe intérieure des anciennes parois, sans nouvelles collisions ni éclairages ; le portail du sas reste libre. Le calcul du dégagement latéral ne recalcule plus la largeur de sécurité pour chaque arête candidate.
+
+### Battant du sas de la Descente
+Le battant rigide a deux peaux d’acier noir embouties, quatre traverses, des patins latéraux et un regard d’entretien non interactif. Les deux faces sont regroupées dans une seule géométrie indexée au lieu des quatre objets de la version précédente. La hauteur de levée, le déclenchement et le volume de collision sont inchangés. Aucun éclairage dynamique ni action supplémentaire.
+
+### Sas de transfert des ateliers
+La porte de l’Assemblage reçoit deux grilles de ventilation par face, chacune devant un fond fermé. L’écran de la Fonderie a trois rangées de plaques thermiques et deux nervures verticales par face. Traverses, vis et marquages passifs sont solidaires du battant dans les deux cas. Chaque vantail remplace ses quatre anciens objets par un lot indexé. Poteaux, trajectoires, seuils et commandes ne changent pas.
+
+### Sas de la Fonderie côté Contrôle et Passerelles
+Le battant de maintenance comporte une colonne de capots et des panneaux d’inspection. Le sas des passerelles reçoit cinq déflecteurs horizontaux à joints et deux renforts verticaux par face. Toute la quincaillerie est solidaire de son battant en acier noir. Les géométries décoratives restent dans les volumes d’origine et chaque battant est rendu d’un seul tenant, sans nouveau point lumineux ni modification de l’ouverture.
+
+### Fin du Creuset : battants de l’Arène et de la Remontée
+L’Arène reprend l’acier noir embouti de la couronne avec deux incrustations roses sur chaque face du battant. La Remontée distingue sa porte de transfert du monte-charge par des panneaux protégés et des repères ambrés. Les deux portes sont des géométries indexées solidaires de leur groupe mobile. Le scellement de l’Arène et la commande du monte-charge restent indépendants, comme sur le parcours d’origine.
+
+### Contreforts du ravin
+Les six masses cubiques ont laissé place à des contreforts de basalte enracinés au niveau du fond du ravin, avec silhouettes fracturées, cinq bancs et reflets très discrets vers la coulée. Leur géométrie est groupée : le nombre de lots ne change pas. Les berges, le chenal, la brume et les trois travées restent indépendants. Une carte de grille inutilisée au chargement et une copie de texture aussitôt remplacée ont aussi été retirées ; les cartes des autres objets restent identiques.
+
+### Murs de soutènement du ravin
+Les quatre écrans longitudinaux ont désormais des panneaux pliés, des joints verticaux, des lisses interrompues aux raccords et des renforts qui descendent vers la roche sur le côté extérieur. Les panneaux font partie du lot existant des attaches de culée. Aucun ajout de plateforme ni de collision, aucune modification du chenal ou des traverses. Le repérage de secteur rejette d’abord les polygones dont le rectangle ne contient pas le point, avec les mêmes résultats aux frontières et aux seuils.
+
+### Appuis porteurs des travées
+Les extrémités des trois travées prennent appui sur douze pieds fixés aux deux rives froides du fond. Les anciens tirants sans about sous les travées sont remplacés par des jambes de force et des contreventements qui rejoignent les socles. Plaques, semelles et têtes d’ancrage réutilisent les lots et matériaux existants. La lave, les hauteurs marchables et les garde-corps restent inchangés. Le test de proximité des travées écarte désormais les points hors de leur rectangle de recherche avant de calculer les projections détaillées.
+
+### Raccordement des consoles des passerelles
+
+Les deux lignes sous chaque travée ont maintenant une dérivation vers le pied du
+pupitre correspondant. Les tés et colliers réutilisent les lots de métal noir
+existants. La traversée reste sous le caillebotis et ressort uniquement dans le
+socle, sans collision ni source lumineuse ajoutée. L'ordre des commandes (basse,
+médiane, haute) et l'allumage des balises ne changent pas.
+
+### Retour du Contrôle vers les Passerelles
+
+Après avoir coupé l'alimentation, le joueur ressort par la même porte, repasse
+par la Fonderie et entre par le sas des Passerelles. Le HUD précise l'étape selon
+la zone où se trouve le joueur, puis rend la main au premier poste du palier bas.
+Les deux plaques sur les montants sont fixes : ambre tant que le battant
+bloque le passage, vert lorsque la collision s'en retire. Elles partagent
+l'atlas des consoles et n'ajoutent aucune lumière ou flèche au sol.
+
+### Arrivées sur les trois hauteurs
+
+Le bas et le haut n'avaient qu'un point d'arrivée chacun ; la progression
+ramenait donc leurs premières vagues à un seul robot. Chaque hauteur dispose
+maintenant de trois points distincts, éloignés de son pupitre et au contact du
+caillebotis. Les conditions de départ et les plafonds de robots actifs ne
+changent pas.
+
+### Passerelles : raccords et renforts sur les trois hauteurs
+
+Les six jonctions rive–tablier reçoivent des couvre-joints en fer noir,
+des bandes d’appui en relief, des retours latéraux et leurs boulons. La
+surface reste presque affleurante ; les collisions, les lampes et le
+tracé ne changent pas. Les renforts restent sur le palier du poste actif :
+si les emplacements de ce palier sont occupés, le jeu réessaie sans faire
+apparaître de renforts sur une autre hauteur. La géométrie des points
+d’arrivée ne se vérifie qu’une fois par palier ; leur occupation reste
+évaluée à chaque tentative.
+
+Le réacteur de l’arène doit être mis sous tension avant l’arrivée de
+Cerbère. L’activation est accessible dès l’entrée et la traversée vers
+le monte-charge reste verrouillée tant que le gardien est actif.
+
+### Raccords sous les trois passerelles
+
+- Les anciens profils transversaux de traction sont retirés : ils dépassaient du caillebotis et du platelage incliné. Les six couvre-joints affleurants restent en place.
+- Les 52 traverses visibles travaillent sous le platelage au point le plus bas de leur emprise ; 13 traverses masquées côté rive ne sont plus dessinées. Sabots de rive ajoutés et appuis bas du kit Blender descendus de 5 cm, sans changer l’empreinte au sol.
+- Les garde-corps en acier noir gardent les poteaux et suivent les ruptures de pente : 88 → 46 tronçons, chacun avec deux tubes ; 26 sabots. Le longeron de pied visible ne double plus le bord des dalles pleines.
+- Chromium WebGL, profil léger, mêmes cadrages : 4 064 triangles soumis en moins sur chacune des trois vues. Les 260 lots du monde, les 8 lumières et les 68 volumes de collision sont inchangés. Aucun FPS n’a été mesuré sur appareil physique.
+- Les six vagues sont toujours déclenchées aux trois hauteurs. Test de circulation dans le moteur avec les éliminations simulées, de la rive basse à l’entrée de l’Arène.
+
+### Dalles de rive des passerelles
+
+Les deux dalles pleines suivent maintenant les épaulements évalués par la hauteur jouable. À l’ouest, le raccord épouse la courbe de la voie haute et la descente de la voie basse. À l’est, la pente rejoint le plat au lieu de créer une bosse triangulaire. Les six lèvres d’union avec le caillebotis conservent leurs positions, tout comme les surfaces de déplacement et les collisions.
+
+44 479 sondages sur le maillage : 6 525 écarts supérieurs à 11 cm avant, aucun après. Écart maximal ouest 34,3 → 5,8 cm, est 44,6 → 5,3 cm. Aucun trou détecté dans le périmètre sondé. La dalle et les couvre-joints passent de 2 212 à 1 686 triangles (−526). Six vagues et accès à l’Arène vérifiés dans le moteur, avec éliminations simulées ; pas de mesures sur appareil physique.
+
+## Caisses de transfert de l’Assemblage
+Les onze grands couverts gardent leur place et leur collision. Une coque Blender à coins rabattus, une lèvre de fermeture et un pied replié remplacent les anciens blocs. Les poignées et estampilles sont gravées dans une texture commune d’acier noir brossé et ne coûtent pas de polygones. Le petit bloc qui doublait la caisse du sas est supprimé. Les onze caisses partagent un groupe instancié : −138 triangles sur la salle et un appel de rendu supplémentaire, sans nouvelle lumière. Les autres volumes, les appareils et les interactions sont conservés.
+
+## Socles des trois manipulateurs
+Les trois emplacements et toutes les animations sont conservés. Une embase noire à plis et fixations et un fût porteur relient désormais le sol au véritable dessous du palier rotatif. Les fûts sont ajustés séparément à la hauteur des trois modèles et restent à l’intérieur de l’emprise du socle existant. Ce lot ne change pas les volumes de collision ni leur hauteur. Les nervures très fines des sept platelages voisins sont désormais des bandes de surface dans le même lot de rendu, sans modifier la hauteur du plancher. Le matériau existant d’acier noir brossé et sa texture de rugosité sont partagés ; aucun éclairage n’est ajouté.
+
+## Commande d’accès à la Fonderie
+Au dernier pupitre d’Assemblage, une goulotte fermée descend dans le plancher et remonte par deux colliers d’entrée sous les coffrets de dérivation. Les quatre coffrets prennent la place de blocs décoratifs, avec plaques de service, évents et attaches différenciés. Le caniveau et ses deux trappes restent au niveau de la circulation : aucune flèche ni lumière n’est ajoutée. Ni le point du pupitre, ni la commande du sas, ni les obstacles ne sont déplacés.
+
+Les deux murs du sas de Fonderie sont maintenant découpés à la même largeur. Les guides pliés, le linteau en deux joues et les deux bandes de seuil font partie des parois d’Assemblage. Le métal noir est texturé et les fixations restent sur la partie immobile. Le profil redessiné laisse le vantail libre lorsqu’il remonte ; l’ordre d’ouverture, la lumière et les collisions ne bougent pas. Les attaches cachées de l’auvent sont simplifiées sans masquer leurs faces visibles.
+
+Les six blocs de service les plus proches du seuil de la Fonderie sont remplacés par deux bancs d’écrans ventilés en acier noir. Les capots inclinés et leurs lèvres sont géométriques, les grilles, étiquettes et fixations partagent une texture. Chaque banc garde sa gaine basse de retour, séparée de l’autre par l’allée du sas. Aucun nouvel obstacle, branchement actif ou changement du réseau thermique de mission.
+
+Les quinze caissons de manutention qui font office de couverts en Fonderie adoptent une coque pliée, un couvercle à inserts isolants et des lèvres de prise. Leur acier noir, leurs fermetures et leurs marquages passifs partagent un lot instancié. Les emprises, hauteurs de collision et chenaux restent identiques. Le carter spécifique dans le fond de la Fonderie garde son modèle.
+Les exports des guides, socles et coffrets précédents ont aussi été refaits pour garder les coordonnées de texture et la patine distinctes après le passage Blender. Les modèles et leur disposition ne changent pas ; les dominantes vertes et violettes parasites ne font pas partie du matériau.
+
+### Stocks de pièces réfractaires
+Autour des cuves, les blocs décoratifs deviennent vingt-trois bacs bas, ouverts, avec un fond réfractaire et un rebord en acier noir. Les sept anciens blocs qui chevauchaient quatre vrais couverts sont retirés. Les bacs sont regroupés dans un lot instancié, sans nouvelle collision, interaction ni lumière. Les couverts, les chenaux et l'ouverture du sas gardent leur fonctionnement. Dans le moteur, le trajet depuis le checkpoint traverse les trois commandes de l’Assemblage et le sas, puis longe le stock jusqu’au-delà de la rive ; aucun dégât sur le trajet testé (ennemis neutralisés par le script de test).
+
+### Chambres de magma en basalte noir
+Deux parois latérales sculptées depuis les tracés de la Fonderie et une voûte raccordée à la roche au-dessus du creuset donnent de la profondeur à la chambre de coulée. Les reliefs sont issus de maillages Blender compacts ou détaillés. Le basalte a sa propre patine, séparée des surfaces de métal ou de béton. Les volumes se développent en hauteur, sans déplacer le basculeur, les chenaux, le sas, les couverts ni le trajet au sol ; les volumes de collision et les lumières sont conservés.

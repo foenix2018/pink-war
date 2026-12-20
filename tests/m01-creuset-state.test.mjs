@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CREUSET_STAGES,CREUSET_ACTIVE_SECONDS,creusetSaveKey,createCreusetSequence,readCreusetSave,writeCreusetSave,canResumeCreusetFromStory} from '../dist/m01-creuset-state.js';
+import {CREUSET_STAGES,CREUSET_ACTIVE_SECONDS,creusetSaveKey,createCreusetSequence,creusetHandoffPrompt,readCreusetSave,writeCreusetSave,canResumeCreusetFromStory} from '../dist/m01-creuset-state.js';
 const memory=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};};
 function run(s,route='bridge'){
  let changes=[],waves=[],before=[];
@@ -67,4 +67,44 @@ test('story home resumes the Creuset without intercepting explicit replays or es
  const pending={save:{checkpoint:true,completed:false},mode:'campaign2',storyMode:'story',nextMode:'campaign2'};
  assert.equal(canResumeCreusetFromStory(pending),true);
  for(const change of [{requestedMode:'campaign2'},{storyMode:'replay'},{nextMode:'campaign3'},{hasLevel2Save:true},{startZone:{level:2}},{save:{checkpoint:true,completed:true}}])assert.equal(canResumeCreusetFromStory({...pending,...change}),false);
+});
+
+test('le poste coupe la coulée et le retour reste explicite avant le premier palier',()=>{
+ const s=createCreusetSequence();let guard=0;
+ while(s.snapshot().stage<4&&guard++<100){
+  if(s.snapshot().readyCommand)assert.ok(s.command());
+  s.tick(4,{active:0,onWave:()=>true});
+ }
+ assert.equal(s.snapshot().stage,4);
+ assert.equal(s.snapshot().foundryActive,true);
+ assert.equal(creusetHandoffPrompt(s.snapshot(),{inControl:true}),null);
+ assert.ok(s.command());
+ assert.equal(s.snapshot().foundryActive,false);
+ assert.match(creusetHandoffPrompt(s.snapshot()),/Alimentation coupée/);
+ assert.equal(s.tick(.016,{inside:true}).stage,5);
+ assert.equal(creusetHandoffPrompt(s.snapshot(),{inControl:true,inFoundry:true,bridgeOpen:true}),'Reviens par la Fonderie');
+ assert.match(creusetHandoffPrompt(s.snapshot(),{inFoundry:true}),/Attends/);
+ assert.match(creusetHandoffPrompt(s.snapshot(),{inFoundry:true,bridgeOpen:true}),/Franchis/);
+ assert.equal(creusetHandoffPrompt(s.snapshot(),{bridgeOpen:true}),null);
+ assert.ok(s.command());
+ assert.equal(creusetHandoffPrompt(s.snapshot(),{inFoundry:true,bridgeOpen:true}),null);
+});
+
+test('Cerbère waits for the reactor, and the lift stays locked until the fight ends',()=>{
+ const s=createCreusetSequence();
+ for(let i=0;s.snapshot().stage<6&&i<80;i++){
+  if(s.snapshot().readyCommand)s.command();
+  s.tick(5,{active:0,onWave:()=>true});
+ }
+ assert.equal(s.snapshot().stage,6);
+ assert.equal(s.snapshot().readyCommand,true);
+ s.tick(5,{active:0,onWave:()=>{throw Error('Cerbère woke before the reactor')}});
+ assert.equal(s.snapshot().wave,0);
+ assert.equal(s.command(),true);
+ const waves=[];
+ s.tick(.02,{active:0,onWave:(stage,wave)=>waves.push([stage,wave])});
+ assert.deepEqual(waves,[[6,0]]);
+ assert.equal(s.tick(9,{active:1}),null);
+ assert.equal(s.snapshot().stage,6);
+ assert.deepEqual(s.tick(.02,{active:0}),{previous:6,stage:7,saved:false,completed:false});
 });

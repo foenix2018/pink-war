@@ -27,7 +27,7 @@ export function fitBridgeJoints(T,{low,rooms,m,wx,wz,wh,bridgeDeckHeight,bridgeM
    const spanHeight=bridgeDeckHeight(2-id,u1),grade=(bridgeDeckHeight(2-id,u1+.12)-bridgeDeckHeight(2-id,u1-.12))/(.24*K);
    // Continue the deck grade under the joint. The generic terrain fallback
    // just beyond a bridge edge was lifting lower brackets through the floor.
-   const Y=Math.min(spanHeight,wh(u1,v1))+h-.055;
+   const Y=Math.min(spanHeight,wh(u1,v1))+h-(id===0?.105:.055);
    const nx=st*na/scaleAcross+ct*nb,nz=ct*na/scaleAcross-st*nb-grade*nh,len=Math.hypot(nx,nh,nz)||1;
    k.p.push(X,Y,Z);k.n.push(nx/len,nh/len,nz/len);const col=pal[j];k.c.push(col.r,col.g,col.b);
    if(Math.abs(nh)>.65)k.uv.push(X*.78,Z*.78);else if(Math.abs(nb)>.65)k.uv.push(a*.78,h*.78);else k.uv.push(b*.78,h*.78);

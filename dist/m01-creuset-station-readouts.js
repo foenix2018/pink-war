@@ -5,6 +5,8 @@ const AREAS={
  5:{labels:['MEDIAN','BAS','HAUT'],order:[1,0,2]},
  7:{labels:['ARCHIVES','SERVICE','ACCES'],order:[0]},
 };
+const ROWS=6;
+const HANDOFF_LABELS=['RETOUR','PASSERELLES',''];
 const FONT={
  A:[2,5,7,5,5],B:[6,5,6,5,6],C:[7,4,4,4,7],D:[6,5,5,5,6],E:[7,4,6,4,7],
  H:[5,5,7,5,5],I:[7,2,2,2,7],L:[4,4,4,4,7],M:[5,7,7,5,5],N:[5,7,7,7,5],O:[7,5,5,5,7],
@@ -26,8 +28,8 @@ export function creusetStationTone(stage,index,{stage:current,commands=0,readyCo
  return position<commands?2:position===commands&&readyCommand?1:0;
 }
 function makeAtlas(T){
- const cell=64,wide=cell*3,high=100,texels=new Uint8Array(wide*high*4);
- const labels=Object.values(AREAS).flatMap(a=>a.labels);
+ const cell=64,wide=cell*3,high=20*ROWS,texels=new Uint8Array(wide*high*4);
+ const labels=Object.values(AREAS).flatMap(a=>a.labels).concat(HANDOFF_LABELS);
  function pixel(col,row,v){
   if(col<0||col>=wide||row<0||row>=high)return;
   const a=((high-row-1)*wide+col)*4;texels[a]=texels[a+1]=texels[a+2]=v;texels[a+3]=255;
@@ -39,21 +41,21 @@ function makeAtlas(T){
   for(let j=0;j<value.length;j++){
     const rows=FONT[value[j]]??[];
     rows.forEach((bits,y)=>{for(let x=0;x<3;x++)if(bits&(4>>x))for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++)
-     pixel(left+4+j*7+x*2+dx,top+5+y*2+dy,255)});
+     pixel(left+4+j*(value.length>8?5:7)+x*(value.length>8?1:2)+(value.length>8?0:dx),top+5+y*2+dy,255)});
   }
  });
  const tex=new T.DataTexture(texels,wide,high);tex.colorSpace=T.SRGBColorSpace;
  tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.needsUpdate=true;
  return tex;
 }
-export function bindCreusetStationReadouts(T,rooms,stations,height){
+export function bindCreusetStationReadouts(T,rooms,stations,height,handoffPlates=[]){
  const mat=new T.MeshBasicMaterial({map:makeAtlas(T),vertexColors:true,toneMapped:false});
  const colors=[0x8c919d,0xffd77e,0x68d8c6].map(c=>new T.Color(c)),screens=[];
  for(const [stage,k] of [[0,0],[1,3],[2,6],[5,9],[7,12]]){
   const pos=[],uv=[],idx=[],tints=[];
   for(const [n,p] of stations[stage].nodes.entries()){
    const x=p.x+(p.x>0?.30:p.x<0?-.30:0),z=p.z+.78,y=height(x,z)+1.43;
-   const cell=n+k,a=cell%3/3,b=(cell%3+1)/3,d=1-Math.floor(cell/3)/5,c=d-1/5,i=pos.length/3;
+   const cell=n+k,a=cell%3/3,b=(cell%3+1)/3,d=1-Math.floor(cell/3)/ROWS,c=d-1/ROWS,i=pos.length/3;
    // Same face, bounds, and depth test as the original luminous casing.
    pos.push(x-.355,y-.145,z+.073,x+.355,y-.145,z+.073,x+.355,y+.145,z+.073,x-.355,y+.145,z+.073);
    uv.push(b,c,a,c,a,d,b,d);idx.push(i,i+2,i+1,i,i+3,i+2);
@@ -66,9 +68,22 @@ export function bindCreusetStationReadouts(T,rooms,stations,height){
   const o=new T.Mesh(geo,mat);o.name='Creuset · afficheurs de poste '+stage;o.updateMatrix();o.matrixAutoUpdate=false;rooms[stage].add(o);
   screens.push({stage,attr:geo.attributes.color});
  }
+ // The same atlas serves the two plates bolted to the stationary jambs.
+ const signs=[];
+ for(const slot of [3,4]){
+  const plate=handoffPlates[slot];if(!plate)continue;
+  const cell=slot+12,g=new T.PlaneGeometry(plate.width,.43);
+  const a=cell%3/3,b=(cell%3+1)/3,d=1-Math.floor(cell/3)/ROWS,c=d-1/ROWS;
+  g.attributes.uv.array.set([a,d,b,d,a,c,b,c]);
+  g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(12),3));
+  const mesh=new T.Mesh(g,mat);mesh.name='Creuset · '+HANDOFF_LABELS[cell-15];
+  mesh.rotation.y=plate.turn;mesh.position.set(plate.x,plate.y,plate.z);
+  mesh.updateMatrix();mesh.matrixAutoUpdate=false;rooms[plate.room].add(mesh);
+  signs.push({slot,attr:g.attributes.color});
+ }
  let stateKey=-1;
- function update(state){
-  const key=64*state.stage+8*(state.commands??0)+2*(state.route==='stealth'?2:state.route==='bridge'?1:0)+Number(Boolean(state.readyCommand));
+ function update(state,gateMask=0){
+  const key=256*state.stage+32*(state.commands??0)+8*(state.route==='stealth'?2:state.route==='bridge'?1:0)+4*Number(Boolean(state.readyCommand))+((gateMask>>3)&3);
   if(key===stateKey)return false;
   stateKey=key;
   for(const {stage,attr} of screens){
@@ -81,7 +96,13 @@ export function bindCreusetStationReadouts(T,rooms,stations,height){
    }
    if(changed)attr.needsUpdate=true;
   }
+  for(const {slot,attr} of signs){
+   const c=colors[gateMask&(1<<slot)?2:1];
+   if(Math.abs(attr.getX(0)-c.r)<1e-6&&Math.abs(attr.getY(0)-c.g)<1e-6)continue;
+   for(let i=0;i<4;i++)attr.setXYZ(i,c.r,c.g,c.b);
+   attr.needsUpdate=true;
+  }
   return true;
  }
- return {update,draw:screens.length,triangles:screens.reduce((n,s)=>n+s.attr.count/2,0)};
+ return {update,draw:screens.length+signs.length,triangles:screens.reduce((n,s)=>n+s.attr.count/2,signs.length*2)};
 }
