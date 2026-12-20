@@ -14,3 +14,16 @@ test('water has fixed mobile budget and stops rendering at distance',()=>{
  fx.update(4,{x:800,z:800});assert.equal(root.children[0].children[2].visible,false);
  fx.dispose();assert.equal(root.children.length,0);
 });
+
+test('reused fountain pose is exactly the original for both particle densities and motion modes',()=>{
+ const scratch={};
+ for(const n of [8,12])for(const reduced of [false,true])for(const t of [0,.17,3.8,100.45]){
+  for(let site=0;site<4;site++)for(let i=0;i<n;i++){
+   const p=reduced?(i+.5)/n:((t*1.20+i/n+site*.133)%1+1)%1;
+   const rise=Math.sin(p*Math.PI)*.63;
+   const result=fountainDrop(site,i,n,t,reduced,scratch);
+   assert.equal(result,scratch);
+   assert.deepEqual(result,{toward:p*.72,rise,height:.815+rise-.165*p,size:Math.sin(p*Math.PI)*.048+.025});
+  }
+ }
+});

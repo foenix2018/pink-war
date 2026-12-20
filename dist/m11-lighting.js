@@ -38,6 +38,8 @@ export function createM11Neon(T, root, materials, { low = false } = {}) {
   root.add(point);
   let source = null;
   let nextCheck = 0;
+  let appliedColour=null;
+  const propertyWrites={activeFrames:0,colour:0,range:0};
 
   function update(time, dt, eye) {
     if (!eye) return;
@@ -59,8 +61,9 @@ export function createM11Neon(T, root, materials, { low = false } = {}) {
     }
     const brightness = source?.intensity || 0;
     if (source) {
-      point.color.setHex(source.colour);
-      point.distance = source.range;
+      propertyWrites.activeFrames++;
+      if(appliedColour!==source.colour){point.color.setHex(source.colour);appliedColour=source.colour;propertyWrites.colour++;}
+      if(point.distance!==source.range){point.distance=source.range;propertyWrites.range++;}
     }
     point.intensity += (brightness - point.intensity) * (1 - Math.exp(-dt * 9));
   }
@@ -68,7 +71,7 @@ export function createM11Neon(T, root, materials, { low = false } = {}) {
   return {
     addSource(source) { sources.push(source); },
     update,
-    stats() { return { ...fixtures.stats(), lights: 1, sources:sources.length }; },
+    stats() { return { ...fixtures.stats(), lights: 1, sources:sources.length,propertyWrites:{...propertyWrites} }; },
     dispose() { fixtures.dispose(); point.removeFromParent(); },
   };
 }

@@ -1,12 +1,19 @@
-import {createLanterns} from './aegis-lanterns.js';
+import {dressArchiveApproach} from './aegis-archive-approach.js';
+import {avoidResidentThreshold} from './aegis-lylu-dorm-layout.js?v=1';
+import {furnishLyluDorm} from './aegis-lylu-dorm-art.js?v=5';
+import {makeBriefingFeed,createBriefingBlackSteel} from './aegis-briefing-feed.js?v=1';
+import {makeRefugeBriefingDisplay} from './aegis-refuge-briefing-map.js?v=1';
+import {UPPER_WORK_LIGHTS} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1';
+import {makeUpperGallery} from './aegis-upper-gallery-art.js?v=terrasse-ralliement-1';
+import {createLanterns} from './aegis-lanterns.js?v=seuil-dortoir-2';
 import {createAegisReferenceLighting} from './aegis-reference-lighting.js?v=cerisier-1';
-import {createAegisCeilingKit} from './aegis-ceiling-kit.js';
+import {createAegisCeilingKit} from './aegis-ceiling-kit.js?v=nuits-1';
 import {mountAegisCourPlanter} from './aegis-cour-planter-blender.js';
-import {mountAegisBriefing,BRIEFING_PROPS} from './aegis-briefing-blender.js';
+import {mountAegisBriefing,BRIEFING_PROPS} from './aegis-briefing-blender.js?v=table-noire-1';
 import {mountAegisSas,SAS_DOOR_IDS} from './aegis-service-sas-blender.js';
 import {mountAegisVestiaire,VESTIAIRE_POSES} from './aegis-service-vestiaire-blender.js';
 import {mountAegisLogistics,LOGISTICS_RACKS} from './aegis-logistics-blender.js';
-import {mountAegisLandings} from './aegis-landing-blender.js';
+import {mountAegisLandings} from './aegis-landing-blender.js?v=forum-bridge-2';
 import {mountAegisStairs} from './aegis-stair-blender.js';
 import {mountAegisArchive} from './aegis-archive-blender.js';
 import {mountAegisLounge} from './aegis-lounge-blender.js';
@@ -14,9 +21,9 @@ import {finishMaterial} from './aegis-material-finishes.js';
 import {COURTYARD_SHAFT} from './aegis-resistance-layout.js';
 import {createRefugeCavern} from './aegis-refuge-cavern.js?v=vie-2';
 import {furnishResistanceBank} from './aegis-resistance-art.js';
-import {isLegacyApartmentWall} from './aegis-apartment-v3.js';
+import {isLegacyApartmentWall} from './aegis-apartment-v3.js?v=carrelage-1';
 import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js';
-import {createForumWelcome} from './aegis-forum-welcome.js?v=blender-1';
+import {createForumWelcome} from './aegis-forum-welcome.js?v=accueil-2';
 import {createCanteenArt} from './aegis-canteen-art.js?v=blender-1';
 import {createCourTree} from './aegis-cour-tree.js?v=vie-2';
 import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=forum-v1';
@@ -24,7 +31,7 @@ import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {aegisPlateFace,compactAegisPlateSize} from './aegis-wayfinding.js?v=1';
-import {AEGIS_FREIGHT_BAY,ARCHIVE_INDEX,ARCHIVE_CHAIRS,lowBedRockCenterY,REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js?v=refuge-versant-v1';
+import {AEGIS_FREIGHT_BAY,LOUNGE_SERVICE,LOUNGE_ENTRY_CONSOLE,ARCHIVE_INDEX,ARCHIVE_CHAIRS,lowBedRockCenterY,REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js?v=refuge-salle-repos-1';
 import {createVX9Orbital} from './vx9-orbital.js';
 import {createNexusV9} from './nexus-v9.js';
 import {createVortexAR7} from './vortex-ar7.js';
@@ -33,7 +40,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 // share geometry/material by level and sector, including the compact profile.
 export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryBlender=false,briefingKit,planterKit}={}){
  const root=new T.Group(),ceilings=new T.Group();
- root.name='Refuge AEGIS / trois niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
+ root.name='Refuge AEGIS / niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
  const own=[],textures=[],geometries=[],groups=new Map(),instanceMeshes=[],signs=[],lamps=[];
  const steel=materials.get('Acier patiné'),dark=materials.get('Cadres anthracite'),metal=materials.get('Métal brossé');
@@ -43,6 +50,20 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  const mat=(color,roughness=.83,metalness=0,more={})=>{
   const m=new T.MeshStandardMaterial({color,roughness,metalness,...more});own.push(m);return m;
  };
+ const briefingBlack=createBriefingBlackSteel(metal);own.push(briefingBlack);
+ const residentWall=mat(0x9ca9a2,.88,.015);
+ // Fine aggregate stays visible even in the recovery profile; the same
+ // coated plaster texture is reused on every wall of the new lower wing.
+ const texel=new Uint8Array(64*64*4);
+ for(let j=0;j<64;j++)for(let i=0;i<64;i++){
+  const g=173+((((i*121)^(j*229)^Math.imul(i*j,113))&31)-15)*1.13+Math.sin(j*.31+i*.127)*4;
+  texel.set([g,g+2,g+1,255],(j*64+i)*4);
+ }
+ const residentGrain=new T.DataTexture(texel,64,64);residentGrain.colorSpace=T.SRGBColorSpace;
+ residentGrain.wrapS=residentGrain.wrapT=T.RepeatWrapping;residentGrain.repeat.set(3.2,2);
+ residentGrain.magFilter=T.LinearFilter;residentGrain.minFilter=T.LinearMipmapLinearFilter;residentGrain.generateMipmaps=true;
+ residentGrain.needsUpdate=true;textures.push(residentGrain);residentWall.map=residentGrain;
+ const upperGallery=makeUpperGallery(T,materials,{low});root.add(upperGallery.root);
  const fossil=mat(0x867169,.96,.04,{map:concrete.map,normalMap:concrete.normalMap}),shale=mat(0x514753,.96,.04,{map:concrete.map});
  const bark=mat(0x73432a,.88,.04,{map:concrete.map,normalMap:concrete.normalMap}),barkLight=mat(0x62402e,.93),wood=mat(0x664332,.72,.035,{map:floor.map});
  const linen=mat(0x8c766a,.97,.014),piping=mat(0x493c34,.86),throwCloth=mat(0x794858,.96),coat=mat(0x314251,.84,.11);
@@ -96,7 +117,8 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  for(const deck of REFUGE_DECKS.slice(1)){
   const {x1,x2,z1,z2,y}=deck,w=x2-x1,d=z2-z1,x=(x1+x2)/2,z=(z1+z2)/2;
   slab(concrete,x,y-.25,z,w,.45,d);
-  box(metal,x,y-.30,z2,w,.13,.20);
+  box(steel,x,y-.30,z2,w,.17,.22);
+  box(metal,x,y-.362,z2+.12,w,.036,.056);
   for(let t=x1+1;t<x2-.45;t+=2.8)box(dark,t,y-.27,z2+.13,.34,.41,.42);
  }
  const landingBlender=landingKit&&mountAegisLandings(T,root,landingKit,{Steel:metal,Graphite:dark,Zinc:steel},low);
@@ -140,6 +162,10 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
     box(steel,x+side*view*.5,cy,z,.13,1.73,d+.05);
     box(dark,x,cy+side*.82,z,view,.082,d+.08);
    }
+   for(const direction of [-1,1]){
+    box(steel,x,y+.89,z+direction*(d*.5+.022),w,.16,.044);
+    box(metal,x,y+.824,z+direction*(d*.5+.050),w,.028,.026);
+   }
    slab(glazing,x,cy,z,view-.02,1.58,.060);
    box(metal,x,cy,z,.067,1.61,d+.009);
    return;
@@ -156,10 +182,15 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
     box(metal,u,y+h-.35,z,pitch-.075,.074,d+.065);
    }
    box(steel,x+w/2-.053,cy+.14,z,.106,h-.86,d+.042);
+   for(const direction of [-1,1]){
+    box(steel,x,y+.50,z+direction*(d*.5+.025),w,.15,.051);
+    box(metal,x,y+.438,z+direction*(d*.5+.062),w,.026,.031);
+   }
    fixture(x,y+h-.35,z+.23,Math.min(w*.8,3.8),0xffcf9a,warm,true);
    return;
   }
-  slab(concrete,x,y+h/2,z,w,h,d);
+  const residential=id.startsWith('resident-');
+  slab(residential?residentWall:concrete,x,y+h/2,z,w,h,d);
   const plated=(m,u,v,side,ww,hh,depth,offset=0)=>{
    const n=side*(Math.min(w,d)*.5+depth*.5+offset);
    box(m,x+(along?u:n),y+v,z+(along?n:u),along?ww:depth,hh,along?depth:ww);
@@ -168,6 +199,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   for(const direction of [-1,1]){
    plated(dark,0,.24,direction,span-.04,.38,.045,.009);
    plated(steel,0,h-.19,direction,span-.04,.23,.076,.010);
+   if(residential)plated(metal,0,1.04,direction,span-.12,.045,.047,.006);
    const n=Math.max(1,Math.ceil(span/4.2)),step=span/n;
    for(let i=0;i<n;i++){
     const u=-span/2+step*(i+.5);
@@ -306,15 +338,15 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  const sasBlender=sasKit&&mountAegisSas(T,root,sasKit,{Steel:metal,Graphite:dark,SlateEnamel:rangeEnamel,Rubber:rubber,Copper:rangeCopper,Walnut:wood},low);
  if(sasBlender)geometries.push(...sasBlender.geometries);
  function table(a){
-  const {x,y,z,w,d,h,kind}=a,industrial=['counter','armory','tactics','console'].includes(kind),m=industrial?metal:wood;
+  const {x,y,z,w,d,h,kind}=a,industrial=['counter','armory','tactics','console'].includes(kind),m=kind==='tactics'?briefingBlack:industrial?metal:wood;
   if(!(sasBlender&&a.id==='sortie-pupitre')&&(kind!=='dining'||!diningBlender)&&(a.id!=='salon-table'||!loungeBlender)&&(!archiveBlender||!['archives-lecture','archives-index'].includes(a.id))){
   for(const i of [-1,1])for(const j of [-1,1]){
    const xx=x+i*w*.41,zz=z+j*d*.38;
-   box(dark,xx,y+(h-.10)/2,zz,industrial?.12:.07,h-.10,.095);
-   box(steel,xx,y+.027,zz,.17,.052,.15);
+   box(kind==='tactics'?briefingBlack:dark,xx,y+(h-.10)/2,zz,industrial?.12:.07,h-.10,.095);
+   box(kind==='tactics'?briefingBlack:steel,xx,y+.027,zz,.17,.052,.15);
   }
   box(m,x,y+h-.052,z,w,.105,d);
-  for(const j of [-1,1])box(metal,x,y+h-.10,z+j*d*.487,w-.04,.075,.035);
+  for(const j of [-1,1])box(kind==='tactics'?briefingBlack:metal,x,y+h-.10,z+j*d*.487,w-.04,.075,.035);
   }
   if(kind==='dining'){
    for(const i of [-1,1])for(const j of [-1,1]){
@@ -334,12 +366,8 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
    box(paper,x-w*.04,y0+.047,z+d*.16,.255,.014,.196,-.09);
    beam(wine,[x+.07,y0+.056,z+.106],[x+.164,y0+.056,z+.112],.007);
   }else if(kind==='tactics'){
-   box(dark,x,y+.48,z,w*.74,.70,d*.60);
-   box(cyan,x,y+h+.014,z,w*.65,.025,d*.45);
-   for(let i=0;i<5;i++){
-    const xx=x+(i-2)*.45;box(steel,xx,y+h+.036,z,.38,.016,d*.35);
-    for(let j=0;j<4;j++)box(j%3===0?pink:cyan,xx,y+h+.049,z+(j-1.5)*.11,.22,.006,.019);
-   }
+   box(briefingBlack,x,y+.48,z,w*.74,.70,d*.60);
+
   }else if(kind==='armory'){
    // The worktop has three rubber-lined inspection bays with a common service duct.
    box(dark,x,y+.18,z,w*.91,.22,d*.88);
@@ -429,20 +457,32 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  }
  const briefingBlender=briefingKit&&mountAegisBriefing(T,root,briefingKit,{
   Steel:metal,Graphite:dark,SlateEnamel:panel,EdgeTrim:steel,Walnut:wood,Felt:piping,
-  MapGround:mat(0x224550,.65,.16),MapWater:mat(0x438895,.55,.14),MapStreets:mat(0x8a9e97,.68,0),MapMarkers:hazard
- },low);
+  MapGround:dark,MapWater:dark,MapStreets:dark,MapMarkers:dark
+ },low,{tableMaterials:{Steel:briefingBlack,Graphite:briefingBlack,SlateEnamel:briefingBlack,EdgeTrim:briefingBlack}});
  if(briefingBlender)geometries.push(...briefingBlender.geometries);
  for(const a of REFUGE_STRUCTURE){
   if(briefingBlender&&BRIEFING_PROPS.some(p=>p.id===a.id))continue;
   if(apartmentV3&&isLegacyApartmentWall(a.id))continue;
   if(a.kind==='wall')wall(a);else if(a.kind==='rail'){if(!landingBlender)railing(a);}
-  else if(a.kind==='canteen-counter'||a.kind==='forum-welcome'||(vestiaireBlender&&VESTIAIRE_POSES.some(p=>p.id===a.id)))continue;
+  else if(a.kind==='canteen-counter'||a.kind==='forum-welcome'||a.kind==='briefing-service'||a.kind==='lounge-entry-console'||(vestiaireBlender&&VESTIAIRE_POSES.some(p=>p.id===a.id)))continue;
   else if(['bookcase','locker','tools','locker-side'].includes(a.kind))shelf(a);
   else if(['bench','sofa'].includes(a.kind))seat(a);
   else if(['armory-backboard','freight-tug','freight-charger'].includes(a.kind))continue;
   else if(a.kind==='pallet'){for(let i=0;i<5;i++)box(wood,a.x,a.y+.055,a.z+(i-2)*.25,a.w,.11,.21);crate(a.x,a.y+.13,a.z,a.w*.92,.57,a.d*.81);crate(a.x-.22,a.y+.70,a.z+.19,a.w*.46,.46,.66);}
   else if(a.kind!=='planter'&&a.id!=='range-checkin')table(a);
  }
+ // The display floats a few millimetres above the real assembly, in a
+ // slim brushed bezel. Its anchor and the briefing interaction remain fixed.
+ const briefingSpec=BRIEFING_PROPS.find(p=>p.id==='briefing-table');
+ const briefingX=briefingSpec.x-.14,briefingZ=briefingSpec.z;
+ const briefingY=briefingSpec.y+briefingSpec.h;
+ box(dark,briefingX,briefingY+.045,briefingZ,3.35,.052,1.82);
+ for(const side of [-1,1]){
+  box(briefingBlack,briefingX,briefingY+.071,briefingZ+side*.875,3.33,.038,.045);
+  box(briefingBlack,briefingX+side*1.638,briefingY+.071,briefingZ,.046,.039,1.75);
+ }
+ const briefingDisplay=makeRefugeBriefingDisplay(T,root,{x:briefingX,y:briefingY+.073,z:briefingZ});
+ const briefingFeed=makeBriefingFeed(T,{black:briefingBlack,steel,rubber,glow:neutralWork,paper,low});root.add(briefingFeed.root);
  // The lower landing used to lead into an unlabelled blank wall. Park a
  // low electric logistics tug against the existing service-room wall, outside the return aisle.
  // Narrow, flush parking edge paint and a wheel stop under the parked load.
@@ -643,27 +683,57 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   }
  }
  for(const [text,sub,x,z,y,w] of [
-  ['BIBLIOTHÈQUE','DOCUMENTATION',18.5,16.79,upper,3.8],['FORUM','BRIEFING / CARTOGRAPHIE',-18.2,15.46,social,3.7],
+  ['FORUM','BRIEFING / CARTOGRAPHIE',-18.2,15.46,social,3.7],
   ['RÉFECTOIRE','CUISINE COLLECTIVE',18.4,28.49,social,3.8],['SALLE DE REPOS','ESPACE COMMUN',-18.5,28.28,social,3.6],
   ['ARMURERIE','PRÉPARER LES ARMES',-7.45,33.01,service,3.3],
   ['ÉQUIPEMENT','VESTIAIRE AEGIS',4.15,33.01,service,3.3],['LOGISTIQUE','RÉSERVES / SECOURS',14.85,33.01,service,3.0],
   ['DÉPART MISSION','SAS VERS LA SURFACE',23.55,33.01,service,3.3]
  ])sign(text,sub,x,y+3.09,z,{w,yaw:z===16.79||z===28.28?Math.PI:0});
+ dressArchiveApproach({T,door:REFUGE_DOORS.find(d=>d.id==='aegis-library'),
+  stairs:REFUGE_STAIRS.find(s=>s.id==='escalier-cour'),box,beam,slab,sign,put,geometries,metal,steel,dark,signal:neutralWork});
  sign('SORTIE AEGIS','MISSION / SURFACE',23.55,service+3.06,21.03,{w:3.58});
  if(!courEntryBlender)sign('APPARTEMENT','GHJU & LYLU',0,3.11,12.11,{w:3.9});
+ sign('ÉTAGE APPARTEMENT','GHJU & LYLU',8.55,3.06,12.18,{w:2.02,h:.42});
+ sign('ARCHIVES · ÉTAGES','COURSIVES TECHNIQUES',24.64,2.77,16.79,{w:2.35,h:.42,yaw:Math.PI});
+ sign('SALLE DE REPOS','PAR LE PALIER OUEST',-21.92,.86,27.76,{w:1.55,h:.30,yaw:Math.PI/2});
  sign('COUR CENTRALE','FORUM · RÉFECTOIRE',0,social+.29,32.055,{w:1.55,h:.29});
  // Reinforced steel uprights and ceiling luminaires between the three floors.
  // The old free-standing column row crossed four service doorway openings
  // and had no matching physical colliders. Integrate the load into existing
  // solid wall sections instead; overhead fixtures remain clear of the doors.
  for(let x=-24;x<26;x+=6){
-  box(steel,x,social+1.94,13.015,.19,3.87,.25);
+  box(steel,avoidResidentThreshold(x),social+1.94,13.015,.19,3.87,.25);
   fixture(x,social+3.54,13.27,2.4,0xffd5a5,warm,true);
  }
  for(const d of REFUGE_DOORS.filter(d=>d.y===service&&d.z===32.8&&d.id!=='aegis-range')){
   fixture(d.x,service+3.44,33.08,Math.min(2.4,d.width-.25),0xffd5a5,warm,true);
  }
- const roofedRooms=new Set(['bibliotheque','briefing','lounge','canteen','stand-access','arsenal','equipement','logistique','depart']);
+ // Forum canopy: the load path is visible under the deck. Shallow paired
+ // ribs and folded knees are bolted to the slab above, not dropped into the
+ // main circulation. The existing ceiling and task lighting remain intact.
+ for(const z of [18.2,22.25,25.9]){
+  const y=social+3.46;
+  box(dark,-17.91,y,z,17.42,.19,.28);
+  box(metal,-17.91,y-.11,z,17.10,.058,.32);
+  for(const [x,side] of [[-25.89,1],[-9.86,-1]]){
+   const u=x+side*.77;
+   box(steel,x,y+.225,z,.43,.28,.42);
+   beam(steel,[x,y+.24,z],[u,y-.185,z],.085);
+   beam(dark,[u,y-.185,z],[u+side*.62,y-.087,z],.062);
+   box(metal,u+side*.24,y-.156,z,.39,.09,.19);
+  }
+  for(const x of [-21.26,-14.53]){
+   box(dark,x,y+.18,z,.16,.29,.21);
+   box(metal,x,y+.315,z,.31,.062,.36);
+  }
+ }
+ // The short bridge has two chamfered supports exposed in the gap.
+ for(const x of [-21.78,-16.22]){
+  beam(steel,[x,-.56,27.07],[x,-1.03,27.75],.096);
+  beam(steel,[x,-1.03,27.75],[x,-.56,28.42],.096);
+  box(metal,x,-.965,27.75,.20,.14,.29);
+ }
+ const roofedRooms=new Set(['resident-hall','resident-sanitary','resident-dorm','resident-lockers','bibliotheque','briefing','lounge','canteen','stand-access','arsenal','equipement','logistique','depart']);
  const publicCeilings=createAegisCeilingKit(T,materials,REFUGE_ROOMS.filter(r=>roofedRooms.has(r.id))
   .map(r=>({...r,top:r.y+3.83,style:['bibliotheque','briefing','lounge'].includes(r.id)?'domestic':'service'})),{low});
  ceilings.add(publicCeilings.root);
@@ -754,8 +824,54 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  }
  // Salle de repos: reclaimed timber and acoustic felt on curved frames.
  // The television and its controls stay on their original mounting and axis.
- const loungeFelt=mat(0x514539,.88,0,{emissive:0x49352c,emissiveIntensity:.19});
+ const loungeFelt=mat(0x514539,.88,0,{map:cloth.map,emissive:0x49352c,emissiveIntensity:.19});
  const loungeCopper=mat(0x9c6f4a,.56,.27,{emissive:0x634831,emissiveIntensity:.18});
+ // Arrival from the west descent: threshold, trimmed jambs and service
+ // furnishing stay on their actual supports, never in the door's sweep.
+ {
+  const d=REFUGE_DOORS.find(d=>d.id==='aegis-rest');
+  for(const s of [-1,1]){
+   const x=d.x+s*(d.width*.5+.191),z=d.z;
+   box(dark,x,social+1.285,z+.122,.185,2.50,.085);
+   box(metal,x,social+1.33,z+.177,.078,2.36,.041);
+   box(loungeCopper,x,social+1.35,z+.203,.019,2.02,.019);
+   const cx=x+s*.41;
+   box(dark,cx,social+1.96,z+.184,.249,.460,.077);
+   box(steel,cx,social+2.142,z+.236,.261,.081,.099);
+   box(warm,cx,social+1.971,z+.240,.097,.192,.032);
+   beam(metal,[cx,social+2.19,z+.195],[cx,social+2.69,z+.157],.018);
+   for(const h of [2.26,2.51])box(steel,cx,social+h,z+.169,.078,.034,.046);
+  }
+  box(dark,d.x,social+.012,d.z+.116,d.width-.13,.022,.281);
+  for(const z of [28.54,28.59,28.64,28.69])
+   box(loungeCopper,d.x,social+.027,z,d.width-.245,.008,.019);
+  // A low pile runner held below the doorway height, with no direction marks.
+  put(seatG,loungeFelt,d.x,social+.012,29.52,2.21,.021,1.44);
+  for(const side of [-1,1]){
+   slab(loungeCopper,d.x+side*.979,social+.026,29.52,.021,.005,1.30);
+   slab(loungeCopper,d.x,social+.026,29.52+side*.630,1.98,.005,.021);
+  }
+  // Existing surface furniture has a full footprint; nothing is attached
+  // to the glass leaves. Planted feet and inset shelf read from the doorway.
+  const a=LOUNGE_ENTRY_CONSOLE;
+  const {x,z,y,w}=a;
+  box(wood,x,y+.873,z,w,.099,.441);
+  box(metal,x,y+.824,z,w-.027,.039,.423);
+  for(const side of [-1,1])box(steel,x+side*.925,y+.433,z,.048,.826,.403);
+  for(const hh of [.271,.560])box(wood,x,y+hh,z,w-.105,.048,.394);
+  box(dark,x,y+.462,z-.187,w-.086,.715,.034);
+  for(const dx of [-.632,0,.632])box(metal,x+dx,y+.414,z,.040,.29,.386);
+  for(const zOff of [-.135,.121])for(const s of [-1,1])box(dark,x+s*.923,y+.029,z+zOff,.093,.052,.095);
+  for(const [j,m] of [linen,olive,throwCloth,wood,wine].entries())
+   box(m,x-.74+j*.104,y+.655,z+.008,.089,.129+(j%3)*.023,.222);
+  for(const [j,m] of [paper,linen,olive].entries())
+   box(m,x+.638,y+.300+j*.027,z+.020,.268,.024,.195);
+  box(metal,x+.44,y+.935,z,.522,.024,.321);
+  for(const zOff of [-.079,.070]){
+   disc(olive,x+.495,y+.986,z+zOff,.063,.071);
+   disc(dark,x+.495,y+1.025,z+zOff,.045,.009);
+  }
+ }
  const mediaX=-22.85,mediaZ=28.74;
  box(dark,mediaX,social+1.69,mediaZ-.130,4.35,2.88,.113);
  for(const side of [-1,1]){
@@ -807,6 +923,55 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
    box(loungeCopper,cx,social+.021,34.02+side*1.18,3.92,.006,.026);
   }
  }
+ // Salle de repos: the compact service cart is against the west return,
+ // away from the original approach to both the couch and the television.
+ {
+  const {x,z,y,w,d}=LOUNGE_SERVICE;
+  box(wood,x,y+.96,z,w,.081,d);
+  box(metal,x,y+.904,z,w-.027,.032,d-.012);
+  for(const yy of [.27,.58])box(dark,x,y+yy,z,w-.104,.048,d-.16);
+  for(const dx of [-.235,.235])for(const dz of [-.68,.68]){
+   box(steel,x+dx,y+.516,z+dz,.052,.87,.051);
+   disc(dark,x+dx,y+.042,z+dz,.079,.077);
+  }
+  for(const zz of [z-.634,z+.634])beam(loungeCopper,[x-.18,y+.903,zz],[x+.26,y+.903,zz],.018);
+  // Ceramic cups, filtered water jug and a catch tray all sit on the cart.
+  box(metal,x,y+1.013,z-.347,.44,.024,.48);
+  for(const [dx,dz] of [[-.105,-.43],[.075,-.29],[.102,-.50]]){
+   disc(olive,x+dx,y+1.054,z+dz,.056,.091);
+   disc(dark,x+dx,y+1.101,z+dz,.045,.009);
+   const cx=x+dx,cz=z+dz;
+   beam(metal,[cx+.047,y+1.078,cz],[cx+.086,y+1.067,cz],.012);
+   beam(metal,[cx+.086,y+1.067,cz],[cx+.057,y+1.037,cz],.012);
+  }
+  put(coneG,metal,x,y+1.155,z+.36,.129,.277,.129);
+  disc(dark,x,y+1.303,z+.36,.078,.024);
+  beam(loungeCopper,[x+.07,y+1.260,z+.36],[x+.19,y+1.200,z+.36],.021);
+  beam(loungeCopper,[x+.19,y+1.200,z+.36],[x+.11,y+1.12,z+.36],.021);
+  for(let j=0;j<3;j++)put(seatG,linen,x,y+.32+j*.041,z+.31,.38,.041,.65,[0,j*.025,0]);
+  // Upholstered bolsters sit on the surviving detailed sofa models.
+  for(const cx of [-23,-15]){
+   for(const [i,t] of [-1.46,1.43].entries())
+    put(seatG,i?linen:throwCloth,cx+t,social+.737,34.97,.329,.393,.376,[.31,i?-.19:.23,i?.11:-.14]);
+   put(seatG,throwCloth,cx+1.18,social+.505,34.70,.397,.053,.54,[0,-.153,0]);
+   put(seatG,linen,cx+1.16,social+.529,34.61,.393,.017,.336,[0,-.153,0]);
+  }
+ }
+ // Forum briefing: shelves and documents belong to the existing briefing
+ // table; no new station, arrow, sign or floor obstruction.
+ {
+  const x=-18.0,y=social,z=22.40;
+  put(seatG,olive,x+1.76,y+1.054,z-.61,.43,.032,.42);
+  for(const [i,rx,rz] of [[0,1.77,-.73],[1,1.72,-.53],[2,1.86,-.51]]){
+   box(piping,x+rx,y+1.08+i*.010,z+rz,.19,.014,.137,i*.11);
+   box(paper,x+rx,y+1.09+i*.010,z+rz,.156,.006,.117,i*.11);
+  }
+  for(const [u,v] of [[-1.42,.51],[1.55,.53]]){
+   box(metal,x+u,y+.052,z+v,.182,.093,.173);
+   box(steel,x+u,y+.435,z+v,.102,.727,.092);
+   beam(steel,[x+u,y+.27,z+v],[x+u*.58,y+.89,z+v],.038);
+  }
+ }
  // Cable trays are anchored to the rear structural wall above head height.
  for(const deck of [social,service]){
   beam(steel,[-25.5,deck+3.55,13.25],[25.5,deck+3.55,13.25],.065);
@@ -815,6 +980,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  }
  furnishResistanceBank({y:social,box,slab,beam,disc,fixture,sign,mat,
   materials:{steel,dark,metal,concrete,wood,paper,rubber,warm,neutralWork}});
+ furnishLyluDorm(T,{low,put,box,beam,disc,fixture,sign,mat,geometries,seatG,materials:{steel,dark,metal,wood,cloth,warm,neutralWork}});
  const cavern=createRefugeCavern(T,{low,referenceLight:true});root.add(cavern.root);
  // Porous rock shoulders continue around the visible cutaway. They sit outside
  // the playable outline and keep the refuge buried rather than floating.
@@ -887,6 +1053,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  root.add(lanterns.root);
  const lights=Array.from({length:low?3:5},()=>{const l=new T.PointLight(0xffcea5,0,15,2);root.add(l);return l;});
  const cutawayLights=[{x:-7,y:social+2.9,z:45,color:0xffd0af,intensity:80},{x:0,y:social+3,z:32.3,color:0xf7a4ae,intensity:21},{x:19,y:social+2.6,z:24,color:0xffd0a0,intensity:68},{x:-18,y:social+3,z:22,color:0xffb98a,intensity:70},{x:-9,y:service+3.1,z:31,color:0xffd0ac,intensity:65}];
+ lamps.push(...UPPER_WORK_LIGHTS);
  const ranked=lamps.map(info=>({info,range:0}));let nextLights=-Infinity,cutaway=false;
  function update(t,player,complete){
   lanterns.update(t,player);
@@ -906,7 +1073,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
 
  }
  update(0);
- return{root,update,updateDaylight:referenceLighting.updateDaylight,updateCeilings:publicCeilings.applyPlayer,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);lanterns.setCutaway(cutaway);referenceLighting.setCutaway(cutaway);},snapshot:()=>({revision:9,referenceLighting:referenceLighting.stats(),ceilings:publicCeilings.stats(),shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches,planterBlender:!!planterBlender},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,sasBlender:!!sasBlender,briefingBlender:!!briefingBlender,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,landingBlender:landingBlender?{rails:landingBlender.rails,posts:landingBlender.posts,batches:landingBlender.batches,triangles:landingBlender.triangles}:null,stairBlender:stairBlender?{flights:stairBlender.flights,batches:stairBlender.batches,triangles:stairBlender.triangles}:null,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){publicCeilings.dispose();
+ return{root,update,briefingDisplay,updateDaylight:referenceLighting.updateDaylight,updateCeilings:publicCeilings.applyPlayer,ready:cavern.ready,setInterior(value,cutaway){ceilings.visible=!!value;cavern.setCutaway(cutaway);lanterns.setCutaway(cutaway);referenceLighting.setCutaway(cutaway);},snapshot:()=>({briefingFeed:briefingFeed.stats(),briefingMap:briefingDisplay?.snapshot(),upperGallery:upperGallery.stats(),revision:9,referenceLighting:referenceLighting.stats(),ceilings:publicCeilings.stats(),shaft:cavern.snapshot(),galleyExhaust:galleyExhaust.snapshot(),courtyardTree:{triangles:cour.triangles,batches:cour.batches,planterBlender:!!planterBlender},life:life.stats(),canteen:{...canteen.snapshot(),diningBlender:diningBlender?{assemblies:diningBlender.assemblies,batches:diningBlender.batches,triangles:diningBlender.triangles}:null},forum:forum.snapshot(),library:{stacks:libraryStacks,front:ARCHIVE_INDEX.front,index:true,taskFixtures:3,seats:ARCHIVE_CHAIRS.length},freightBays:1,sasBlender:!!sasBlender,briefingBlender:!!briefingBlender,vents:REFUGE_VENTS.length,levels:3,stairs:REFUGE_STAIRS.length,landingBlender:landingBlender?{rails:landingBlender.rails,posts:landingBlender.posts,batches:landingBlender.batches,triangles:landingBlender.triangles}:null,stairBlender:stairBlender?{flights:stairBlender.flights,batches:stairBlender.batches,triangles:stairBlender.triangles}:null,people:REFUGE_STAFF.length,instances,triangles,batches:instanceMeshes.length,rooms:REFUGE_ROOMS.length,lights:lights.length}),dispose(){briefingFeed.dispose();briefingDisplay?.dispose();upperGallery.dispose();publicCeilings.dispose();
   galleyExhaust.dispose();life.dispose();canteen.dispose();forum.dispose();cour.dispose();cavern.dispose();lanterns.dispose();referenceLighting.dispose();root.removeFromParent();for(const mesh of instanceMeshes)mesh.dispose();
   for(const g of geometries)g.dispose();for(const m of own)m.dispose();for(const t of textures)t.dispose();
   const disposables=new Set();for(const s of signs)s.traverse(o=>{if(o.geometry)disposables.add(o.geometry);if(o.material){disposables.add(o.material);if(o.material.map)disposables.add(o.material.map);}});for(const d of disposables)d.dispose();

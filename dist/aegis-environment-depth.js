@@ -16,6 +16,17 @@ function dresser(T,{name,materials,low}){
  let pieces=0;
  const box=(m,x,y,z,w,h,d,rot)=>{a.add(unit,m,matrix([x,y,z],rot,[w,h,d]),false);pieces++;};
  const rod=(m,a0,b,r)=>{a.limb(m,a0,b,r,r,false);pieces++;};
+ // A closed sheet-metal section, swept across the bay. One flat-shaded
+ // profile replaces a stack of intersecting blocks and cylindrical struts.
+ const fold=(m,x,z,width,profile)=>{
+  const shape=new T.Shape();
+  for(let i=0;i<profile.length;i++){
+   const [y,d]=profile[i];shape[i?'lineTo':'moveTo'](-d,y);
+  }
+  shape.closePath();
+  const g=new T.ExtrudeGeometry(shape,{depth:width,bevelEnabled:false,steps:1});
+  a.add(g,m,matrix([x-width*.5,0,z],[0,Math.PI*.5,0]),false);g.dispose();pieces++;
+ };
  function finish(){
   a.build(root);
   for(const g of new Set(a.items.map(i=>i.geometry)))g.dispose();
@@ -27,7 +38,7 @@ function dresser(T,{name,materials,low}){
    for(const m of materials)m.dispose();
   }};
  }
- return {box,rod,finish};
+ return {box,rod,fold,finish};
 }
 const positions=[
  [-36,-57,8.2,9.8,27,0],[-23,-74,8.0,8.1,29,1],[29,-62,9.2,8.7,30,1],
@@ -80,15 +91,23 @@ export async function createAegisShell(T,materials,{low=false}={}){
    t.colorSpace=space;t.anisotropy=low?2:4;textures.push(t);cladding[slot]=t;cladding.needsUpdate=true;
   }catch{}
  }));
- let annexBays=0,roofReturns=0,ceilingBays=0,courtyardDrains=0,ducts=0;
+ let annexBays=0,roofReturns=0,ceilingBays=0,courtyardDrains=0,ducts=0,haunches=0;
  const upper=dresser(T,{name:'AEGIS / façades du quartier et balcons techniques',materials:[casing,mortar,rib,clay,cladding,...glow],low});
  // The apartment is still exactly one private centre frontage; the wings are
  // public. All new architecture along the street is above head clearance.
  for(const [x,z,w,style] of [[-23.4,11.67,4.7,0],[-17.85,11.56,5.1,1],[-12.32,11.57,5,0],[-6.71,11.92,4.3,2],[6.71,11.92,4.3,2],[12.32,11.57,5,0],[17.85,11.56,5.1,1],[23.4,11.67,4.7,0]]){
-  const {box,rod}=upper;
-  box(cladding,x,3.98,z,w,1.66,.25);
-  box(casing,x,4.81,z+.07,w+.22,.15,.46);
+  const {box,fold}=upper;
+  // Inner skin, clipped upper shoulder and short rain lip silhouette. The
+  // roofline keeps its original footprint and the three types read differently.
+  fold(cladding,x,z,w,[[3.15,-.125],[4.67,-.125],[4.80,-.065],
+   [4.78,.082],[4.58,.125],[3.29,.125]]);
+  fold(casing,x,z,w+.22,[[4.68,-.144],[4.87,-.135],[4.88,.113],[4.80,.278],
+   [4.72,.295],[4.74,.117],[4.68,.095]]);
   box(rib,x,3.17,z+.16,w+.135,.14,.42);
+  // Narrow brushed drip edge on every bay, matching the upper housing,
+  // Archives and forum fascia without flattening the different bay depths.
+  fold(rib,x,z,w+.14,[[3.257,.346],[3.255,.382],[3.209,.382],[3.209,.357],[3.227,.351]]);
+
   for(let j=-1;j<=1;j++){
    const xx=x+j*w*.286;
    if(style!==2){
@@ -104,13 +123,19 @@ export async function createAegisShell(T,materials,{low=false}={}){
    }
    annexBays++;
   }
+  const reach=[.72,.59,.46][style];
+  // Continuous return slopes away from the façade, finishing in its own
+  // drip fold. Deep webs extend back into the backing skin.
+  fold(clay,x,z,w*.94,[[3.60,.097],[3.59,.23],[3.49,reach-.075],
+   [3.47,reach],[3.387,reach],[3.40,reach-.07],[3.46,.20],[3.50,.097]]);
   for(const side of [-1,1]){
-   const xx=x+side*w*.402;
-   rod(rib,[xx,3.25,z+.30],[xx,3.45,z+.68],.036);
-   rod(casing,[xx,3.43,z+.69],[xx,4.5,z+.198],.034);
+   const xx=x+side*w*.398;
+   fold(rib,xx,z,.145,[[3.24,.104],[3.49,.104],[3.49,reach-.055],
+    [3.42,reach-.055],[3.35,.27]]);
+   haunches++;
   }
-  box(clay,x,3.53,z+.45,w*.88,.11,.44,[.13,0,0]);
-  box(rib,x,3.47,z+.694,w*.90,.077,.113);
+  fold(rib,x,z,w*.945,[[3.49,reach-.040],[3.49,reach+.019],[3.408,reach+.019],
+   [3.395,reach-.013],[3.432,reach-.04]]);
   roofReturns++;
  }
  const lower=dresser(T,{name:'AEGIS / habillage des paliers techniques',materials:[],low});
@@ -149,6 +174,6 @@ export async function createAegisShell(T,materials,{low=false}={}){
  }
  const shell=upper.finish(),service=lower.finish();
  await ready;
- const stats=()=>({annexBays,roofReturns,ceilingBays,courtyardDrains,ducts,pieces:shell.stats().pieces+service.stats().pieces,batches:shell.stats().batches+service.stats().batches,scanMaps:textures.length});
+ const stats=()=>({annexBays,roofReturns,haunches,upperTriangles:shell.root.children.reduce((sum,o)=>sum+(o.geometry.index?.count??o.geometry.attributes.position.count)/3,0),ceilingBays,courtyardDrains,ducts,pieces:shell.stats().pieces+service.stats().pieces,batches:shell.stats().batches+service.stats().batches,scanMaps:textures.length});
  return{upper:shell.root,lower:service.root,stats,dispose(){shell.dispose();service.dispose();for(const t of textures)t.dispose();}};
 }

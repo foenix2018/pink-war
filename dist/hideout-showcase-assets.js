@@ -1,5 +1,5 @@
 import {workshopBenchPoint} from './aegis-workshop-placement.js';
-import {apartmentPoint,attachRoomTransform} from './aegis-apartment-v3.js';
+import {apartmentPoint,attachRoomTransform} from './aegis-apartment-v3.js?v=carrelage-1';
 import {liftableCompanionMeshes} from './aegis-dock-display.js';
 import {parsePWM} from './blender-models.js';
 import {readNanoProfile} from './nano-forge.js';

@@ -1,3 +1,4 @@
+import {makeM04LightSelector} from './m04-light-pool.js';
 import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
 import {directionToSun,mountDaylightBays,planNorthlights} from './campaign-aperture-daylight.js';
 import {createNeriticSurface} from './neritic-surface.js?v=pw-water-2';
@@ -133,6 +134,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  let lastRegion=null,lightTick=-1;
  const viewDirection=new T.Vector3();
  const pools=Array.from({length:low?3:5},()=>{const l=new T.PointLight(0xffc19b,0,13,1.78);scene.add(l);return l;});
+ const selectLights=makeM04LightSelector(pools.length);
  const region=id=>{if(!regions.has(id)){const a=new Assembly(),group=new T.Group();group.name='JANUS / '+id;root.add(group);regions.set(id,{a,group});}return regions.get(id);};
  const racksByHall=new Map();
  function rackBatch(z){
@@ -2989,8 +2991,8 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   for(const d of doors.values()){d.open+=Math.sign(d.target-d.open)*Math.min(Math.abs(d.target-d.open),Math.max(0,dt)*1.7);d.g.position.y=d.open*(d.h+.36);d.g.visible=d.open<.97;}
   power+=(targetPower-power)*(1-Math.exp(-dt*2.7));
   for(const {beam,opacity} of reactorFX){beam.visible=power>.015;if(beam.material.transparent)beam.material.opacity=opacity*power*(.90+.10*Math.sin(t*5+opacity));}
-  if(t>lightTick){lightTick=t+.12;const nearest=lights.map(o=>[o,(p.x-o.x)**2+(p.y-o.y)**2+(p.z-o.z)**2]).filter(([o,d])=>d<o.distance**2*1.45).sort(([a,da],[b,db])=>(['quai','sas','cour','hangar','atelier','relais-est','maintenance','anneau','portique'].includes(zone))?(b.intensity*(b.accent?1.30:1)/(db+5))-(a.intensity*(a.accent?1.30:1)/(da+5)):da-db);
-  pools.forEach((lamp,i)=>{const a=nearest[i]?.[0];if(!a){lamp.intensity=0;return;}
+  if(t>lightTick){lightTick=t+.12;const nearest=selectLights(lights,p,zone);
+  pools.forEach((lamp,i)=>{const a=nearest[i];if(!a){lamp.intensity=0;return;}
    lamp.position.set(a.x,a.y,a.z);lamp.color.setHex(a.color);lamp.distance=a.distance;lamp.intensity=a.intensity*(a.reactor?power:1);
   });}
   for(let i=portals.length-1;i>=0;i--){const o=portals[i];o.t+=dt;const end=o.charge+o.hold,closingAge=o.t>=end?o.t-end:null;

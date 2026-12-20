@@ -44,7 +44,7 @@ export const APARTMENT_V3_FLOORS=Object.freeze(APARTMENT_V3_ROOMS.flatMap(r=>{
  const [x,z,u,v]=r.bounds;
  if(r.id.startsWith('suite-'))return [
   {id:r.id,finish:'oak',x1:-8.2,z1:z,x2:u,z2:v,y:.022},
-  {id:r.id+'-bain',finish:'tile',x1:x,z1:z+1.05,x2:-8.2,z2:z+5.33,y:.022},
+  {id:r.id+'-bain',finish:'bathTile',x1:x,z1:z+1.05,x2:-8.2,z2:z+5.33,y:.022},
   {id:r.id+'-dressing',finish:'oak',x1:x,z1:z+5.33,x2:-8.2,z2:v,y:.022}
  ];
  return [{id:r.id,finish:r.id==='gym'?'rubber':r.id==='salon'?'oak':'steel',x1:x,z1:z,x2:u,z2:v,y:.022}];

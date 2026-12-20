@@ -24,6 +24,8 @@ export const LASER_TRAILS=Object.freeze({
 });
 const launcherTrail={radius:.012,length:.7,light:80,color:0xffb16d};
 const TRACE_LIFE=.092, BASTION_BEAM_LIFE=.115, CAPACITY=96;
+const eyeTravelProfile={...ENEMY_SIGNATURES.scuttler.trail,color:0xff3859};
+const eyeFlashProfile={...eyeTravelProfile,length:Infinity};
 const bastionBeamProfile={...ENEMY_SIGNATURES.bastion.trail,length:Infinity};
 const machineTrails=Object.freeze({
   rotor:LASER_TRAILS.probe,scout:LASER_TRAILS['rec04-ion'],support:LASER_TRAILS['rec02-support'],
@@ -34,6 +36,7 @@ function profileFor(weapon,hostile,launcher,discharge,form){
   const kind=discharge??enemyDischargeKind(form,weapon);
   if(launcher)return launcherTrail;
   if(kind==='support')return ENEMY_SIGNATURES.rec02.trail;
+  if(hostile&&form==='scuttler')return eyeTravelProfile;
   if(hostile)return enemySignature(form,weapon,kind)?.trail??machineTrails[kind]??LASER_TRAILS.enemy;
   return LASER_TRAILS[weapon]||LASER_TRAILS.r9;
 }
@@ -142,7 +145,7 @@ export function createLaserFX(T,scene,palette={}) {
     const origin=event.origin||(machineShot||hostile?event:null);
     if(disposed||!isPoint(origin))return;
     const profile=profileFor(event.weapon,hostile,event.launcher,event.discharge,event.form);
-    if(event.bulletId!=null)history.set(event.bulletId,{origin:{x:origin.x,y:origin.y,z:origin.z},visualOrigin:isPoint(event.visualOrigin)?event.visualOrigin:null,at:clock,reflected:false});
+    if(event.bulletId!=null)history.set(event.bulletId,{origin:{x:origin.x,y:origin.y,z:origin.z},visualOrigin:isPoint(event.visualOrigin)?event.visualOrigin:null,at:clock,eyeUntil:hostile&&event.form==='scuttler'?clock+.115:0,reflected:false});
     if(hostile&&event.discharge==='bastion'&&isPoint(event.beamTo)){
       queueResidual(origin,event.beamTo,bastionBeamProfile,{...event,hostile},BASTION_BEAM_LIFE);
     }
@@ -159,7 +162,7 @@ export function createLaserFX(T,scene,palette={}) {
     const from=event.reflected?event.trailStart:ahead?muzzle:start;
     if(from&&event.type!=='blade-parry'){
       const to={x:event.x,y:event.y,z:event.z};
-      queueResidual(from,to,profile,event);
+      queueResidual(from,to,event.hostile&&event.form==='scuttler'&&!event.reflected?eyeFlashProfile:profile,event);
     }
     history.delete(event.bulletId);
     const normal=event.normal||{x:0,y:1,z:0};
@@ -226,10 +229,12 @@ export function createLaserFX(T,scene,palette={}) {
         :previous?.reflected===!!bullet.reflected&&previous?.origin?previous.origin:{x:bullet.x,y:bullet.y,z:bullet.z};
       const muzzle=bullet.reflected?null:previous?.visualOrigin;
       const ahead=muzzle&&(bullet.x-muzzle.x)*(muzzle.x-origin.x)+(bullet.y-muzzle.y)*(muzzle.y-origin.y)+(bullet.z-muzzle.z)*(muzzle.z-origin.z)>=0;
-      const next=renderTrail(ahead?muzzle:origin,bullet,profileFor(bullet.weapon,bullet.hostile,bullet.grenade,bullet.discharge,bullet.form),count,1,bullet.color);
+      const eyeLinked=bullet.hostile&&bullet.form==='scuttler'&&!bullet.reflected&&clock<(previous?.eyeUntil??0);
+      const profile=eyeLinked?eyeFlashProfile:profileFor(bullet.weapon,bullet.hostile,bullet.grenade,bullet.discharge,bullet.form);
+      const next=renderTrail(eyeLinked?(muzzle??origin):ahead?muzzle:origin,bullet,profile,count,1,bullet.color);
       if(bullet.hostile)enemyTrails+=next-count;
       count=next;
-      history.set(bullet.id,{origin,visualOrigin:muzzle,at:clock,reflected:!!bullet.reflected});
+      history.set(bullet.id,{origin,visualOrigin:muzzle,at:clock,eyeUntil:previous?.eyeUntil??0,reflected:!!bullet.reflected});
     }
     for(let i=residuals.length-1;i>=0;i--){
       const p=residuals[i];p.life-=dt;if(p.life<=0){residuals.splice(i,1);continue;}

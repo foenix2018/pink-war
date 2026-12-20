@@ -1,3 +1,4 @@
+import {REFUGE_BRIEFING_MAPS} from './aegis-refuge-briefing-map.js?v=1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {mountWorkshopEclipse,workshopEclipseOffer} from './workshop-eclipse.js';
 import {restoreHudContrast} from './hud-appearance.js';
@@ -6,7 +7,7 @@ import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
 import {createRefugeShadowCadence,refugeCameraClearance} from './hub-performance.js?v=hub-ios-ultra-1';
 import {RESISTANCE_ROOMS,REFUGE_SUN_DIRECTION} from './aegis-resistance-layout.js';
 import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
-import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
+import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js?v=carrelage-1';
 import {playWorldControl} from './world-controls-audio.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js?v=compact-1';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
@@ -30,7 +31,7 @@ import {AEGIS_MEDIA_AREA,AEGIS_ROBOT_AREA,loungeTVMenu,robotWorkshopMenu} from '
 import {mountFractureTV} from './hideout-fracture-tv.js?v=cartouche-v2';
 import {createSalonStereo,inSalonApartment,salonSpeakerTarget,salonSpeakerLineBlocked,SALON_TRACKS} from './planque-salon-stereo.js?v=homepod-direct-1';
 import {createAmbience} from './ambience.js';
-import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=chambres-coulissantes-v1';
+import {createRefugeAcoustics,refugeRoom,refugeSurface} from './aegis-refuge-acoustics.js?v=refuge-dortoir-lylu-1';
 import {createRefugeReverb} from './aegis-refuge-reverb.js?v=refuge-versant-v1';
 import {readNanoProfile,equipNanoSuit,setRefugeSuitWorn,fitNanoModule,nanoRecipes,nanoMagazineCapacity,saveNanoProfile,rebuildEclipseAtLab} from './nano-forge.js';
 import * as T from './vendor/three.webgpu.min.js';
@@ -38,10 +39,10 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=homepod-direct-2';
-import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-versant-v1';
+import {loadHideoutArt} from './hideout-art.js?v=refuge-salle-repos-1';
+import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-dortoir-lylu-1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
-import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-versant-v1';
+import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-salle-repos-1';
 import {createNanoForgePanel} from './nano-forge-ui.js';
 import {nanoWorkshopVRMenu} from './nano-workshop-panel.js';
 import {mountWeaponCarousel} from './workshop-weapon-carousel.js';
@@ -256,6 +257,9 @@ async function boot(){
   }
   overview=new T.OrthographicCamera(-15,15,15,-15,.05,230);overview.position.set(37,34,96);overview.lookAt(0,-2.4,20);visit=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);drone=new T.PerspectiveCamera(58,innerWidth/innerHeight,.05,190);frameDrone();portrait=new T.PerspectiveCamera(40,innerWidth/innerHeight,.025,180);third=new T.PerspectiveCamera(64,innerWidth/innerHeight,.05,180);camera=overview;
   art=await loadHideoutArt(T,{webgpu:!!renderer.backend?.isWebGPUBackend,displayOutfits:false,deferExterior:true,deferShowcase:stagedRefuge,hero:characterId,onProgress:progress,macCompact:refugeMacEconomy||refugeMacUltra,iosUltra:!!graphics.iosUltra&&!compactAppleRefuge,compactBoot:compactAppleRefuge,recoveryBoot:safeRefuge,low:stagedRefuge||graphics.economy||graphics.artQuality==='low'});scene.add(art.root);if(art.exteriorSky)scene.backgroundRotation.y=.61;
+  // Non-blocking: the active map loads separately from refuge startup.
+  const defaultMap=nextHideoutChapter(profile)||profile.lastChapter||1;
+  void art.briefingDisplay?.select(defaultMap);
   installNoxTable(art.layout,noxStatus(profile).found);navigation=createHideoutNavigation(art.layout);art.setGabNavigation?.(navigation);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
   loungeMedia=createHideoutLoungeMedia(T,{low:lowImmersion});art.root.add(loungeMedia.root);
@@ -926,7 +930,22 @@ function openStation(id){
  }else if(id==='briefing'){
   const next=HIDEOUT_HISTORY.find(c=>c.level===nextHideoutChapter(profile));
   content.append(element('p',next?'Prochaine opération · '+next.title:'Les opérations de campagne sont consignées à la bibliothèque.'));
-  content.append(element('p','Préparation au niveau des services, puis départ depuis le sas de surface.'));
+  const picker=element('select');picker.id='briefing-map-level';picker.setAttribute('aria-label','Niveau affiché sur la table');
+  const label=element('label','Plan affiché sur la table');label.htmlFor=picker.id;
+  const control=element('div','','briefing-map-controls');control.append(label,picker);
+  const preview=element('canvas','','briefing-map-preview');preview.setAttribute('role','img');
+  const list=element('ol','','briefing-map-zones');list.setAttribute('aria-label','Zones du niveau');
+  for(const entry of REFUGE_BRIEFING_MAPS){const option=element('option',entry.label);option.value=entry.id;picker.append(option);}
+  function choose(){
+   const selected=REFUGE_BRIEFING_MAPS.find(m=>m.id===Number(picker.value));if(!selected)return;
+   preview.setAttribute('aria-label','Carte du niveau · '+selected.t);
+   list.replaceChildren(...selected.d.map(d=>element('li',d.n)));
+   void art.briefingDisplay?.select(selected.id);
+  }
+  const current=art.briefingDisplay?.snapshot().id??next?.level??1;
+  picker.value=String(REFUGE_BRIEFING_MAPS.some(m=>m.id===current)?current:1);
+  picker.onchange=choose;content.append(control,preview,list);art.briefingDisplay?.attachPreview(preview);choose();
+  content.append(element('p','Consulter le plan ne lance pas la mission.'));
  }else{
   const rest=action==='rest'||action==='bath',meal=id===CANTEEN_SERVICE_ID;
   if(meal){const menu=canteenMenu(refugeLifePhase(profile.completed));content.append(element('strong',menu.dish+' · '+menu.drink),element('p',menu.note));}

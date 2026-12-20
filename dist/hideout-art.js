@@ -1,9 +1,10 @@
+import {finishRefugeMetal} from './aegis-refuge-metal.js?v=1';
 import {attachWorkshopBench} from './aegis-workshop-placement.js';
 import {createWorkshopChair} from './aegis-workshop-chair.js';
 import {deferredRefugeShowcase} from './refuge-deferred-showcase.js';
 import {shadowOverlay} from './shadow-reach-policy.js';
 import {createGabAssistant} from './aegis-gab-routine.js?v=conversation-v2';
-import {APARTMENT_CEILING_ZONES,createAegisCeilingKit,retireApartmentCeiling} from './aegis-ceiling-kit.js';
+import {APARTMENT_CEILING_ZONES,createAegisCeilingKit,retireApartmentCeiling} from './aegis-ceiling-kit.js?v=nuits-1';
 import {loadAegisCourPlanterKit} from './aegis-cour-planter-blender.js';
 import {loadAegisBriefingKit} from './aegis-briefing-blender.js';
 import {loadAegisCourSidesKit} from './aegis-cour-sides-blender.js';
@@ -11,24 +12,24 @@ import {loadAegisCourEntryKit} from './aegis-cour-entry-blender.js';
 import {loadAegisSasKit} from './aegis-service-sas-blender.js';
 import {loadAegisVestiaireKit} from './aegis-service-vestiaire-blender.js';
 import {loadAegisLogisticsKit} from './aegis-logistics-blender.js';
-import {loadAegisLandingKit} from './aegis-landing-blender.js';
+import {loadAegisLandingKit} from './aegis-landing-blender.js?v=forum-bridge-2';
 import {loadAegisStairKit} from './aegis-stair-blender.js';
 import {loadOptionalAegisDecor} from './aegis-optional-decor.js';
 import {loadAegisArchiveKit} from './aegis-archive-blender.js';
 import {loadAegisLoungeKit} from './aegis-lounge-blender.js';
-import {loadAegisForumKit} from './aegis-forum-welcome.js?v=blender-1';
+import {loadAegisForumKit} from './aegis-forum-welcome.js?v=accueil-2';
 import {loadAegisCanteenKit} from './aegis-canteen-art.js?v=blender-1';
 import {loadAegisCommandKit} from './aegis-operations-art.js?v=clinic-command-v1';
-import {loadAegisClinicKit} from './aegis-clinic-blender.js';
+import {loadAegisClinicKit} from './aegis-clinic-blender.js?v=formes-clinique-2';
 import {loadAegisWorkshopKit} from './aegis-workshop-blender.js';
 import {fetchBlenderGym,makeBlenderGym,retireLegacyRower} from './aegis-gym-blender.js';
 import {REFUGE_WINDOW_PLATE,setupRefugeWindowMap,moveRefugeWindowMap} from './refuge-window-panorama.js';
 import {sectorizeRefugeGeometry} from './refuge-mesh-culling.js';
-import {installApartmentV3,redistributeApartmentMesh,attachRoomTransform,APARTMENT_V3_DOORS} from './aegis-apartment-v3.js?v=chambres-coulissantes-v1';
+import {installApartmentV3,redistributeApartmentMesh,attachRoomTransform,APARTMENT_V3_DOORS} from './aegis-apartment-v3.js?v=carrelage-1';
 import {fetchBlenderSalon,makeBlenderSalon,retireLegacySalonFurniture} from './aegis-salon-blender.js';
 import {loadAegisDoorKit} from './aegis-door-blender.js';
 import {loadAegisSuiteKit} from './aegis-suite-blender.js';
-import {createApartmentV3Art} from './aegis-apartment-v3-art.js?v=pw-water-2';
+import {createApartmentV3Art} from './aegis-apartment-v3-art.js?v=ceramique-2';
 import {shadowsEnabled,watchShadows} from './shadow-options.js';
 import {extendFitnessLayout} from './hideout-fitness.js';
 import {createOutfitLockerArt,installOutfitLockers,replaceLooseOutfitCrates,loadAegisLockerKit} from './aegis-outfit-lockers.js?v=blender-1';
@@ -36,20 +37,20 @@ import {createGymFinish,installGymFurniture} from './aegis-gym-art.js';
 import {createCompanionDockArt,replaceDockFoyer,loadAegisDockKit} from './aegis-companion-docks.js?v=blender-v1';
 import {removeOldDoorControls} from './aegis-door-controls.js?v=nano-docks-v1';
 import {createPrivateRoomArt,removeObsoletePrivateDetails} from './aegis-private-rooms.js?v=coherence-v1';
-import {createAegisShell} from './aegis-environment-depth.js';
+import {createAegisShell} from './aegis-environment-depth.js?v=refuge-dortoir-lylu-1';
 import {createStreetDressing} from './hideout-district-dressing.js?v=access-v2';
 import {removeObsoleteDistrictFaces,normalizeDistrictPlan} from './hideout-district-layout.js?v=access-v3';
 import {createHideoutDistrictArt} from './hideout-district-art.js?v=plaques-1';
 import {replaceHideoutBathroom} from './hideout-bathroom-renovation.js?v=private-audit-v1';
 import {createVie,loadAegisVie} from './aegis-vie.js';
-import {makeRefugeFloors} from './aegis-refuge-floors.js?v=vie-3';
+import {makeRefugeFloors} from './aegis-refuge-floors.js?v=refuge-dortoir-lylu-5';
 import {finishMaterial,loadAegisFinishMaps} from './aegis-material-finishes.js';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=homepod-direct-1';
-import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=ceiling-2';
-import {extendRefugeLayout} from './aegis-refuge-layout.js?v=archives-v1';
-import {createRefugeArt} from './aegis-refuge-art.js?v=vie-2';
-import {createApartmentDetail} from './aegis-apartment-detail.js?v=salon-net-1';
+import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=formes-clinique-2';
+import {extendRefugeLayout} from './aegis-refuge-layout.js?v=refuge-salle-repos-1';
+import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-dortoir-lylu-5';
+import {createApartmentDetail} from './aegis-apartment-detail.js?v=chambres-eteintes-2';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=atelier-mur-nord-2';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
 export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false,displayOutfits=true,deferExterior=false,deferShowcase=false,hero='ghju',macCompact=false,iosUltra=false,compactBoot=false,recoveryBoot=false}={}){
@@ -160,6 +161,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  const brushed=materials.get('Métal brossé');
  if(finishes.get('brushed')){brushed.roughnessMap=null;brushed.normalMap=null;brushed.bumpMap=null;}
  finishMaterial(brushed,finishes,'brushed');
+ const polished=finishRefugeMetal(T,materials,{low});
  const [salon,gymBlender]=await Promise.all([
   makeBlenderSalon(T,materials,{low,finishes,bytesTask:salonBytes}).catch(()=>null),
   makeBlenderGym(T,materials,{low,finishes,bytesTask:gymBytes}).catch(()=>null)
@@ -277,7 +279,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
   apartmentCeiling.setVisible(showApartment&&interior);
  }
  const unwatchShadows=watchShadows(on=>{contacts.mesh.visible=showApartment&&on;});
- onProgress(.89,'Préparation de la planque');return{root,layout,materials,workshop,triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',startShowcase:()=>showcase.start?.(),setGabNavigation:gabAssistant.setNavigation,gabTVPlaying:gabAssistant.tvPlaying,gab:gabAssistant,showcase:()=>showcase.snapshot(),updateEnhancements(t,player,complete,charging,training){
+ onProgress(.89,'Préparation de la planque');return{root,layout,materials,briefingDisplay:refuge.briefingDisplay,workshop,triangles:parsed.triangles-oldPlan.removed,batches:parsed.primitives.length,downloadBytes:compressed.byteLength,source:'assets/hideout/PinkWars_Planque.blend',startShowcase:()=>showcase.start?.(),setGabNavigation:gabAssistant.setNavigation,gabTVPlaying:gabAssistant.tvPlaying,gab:gabAssistant,showcase:()=>showcase.snapshot(),updateEnhancements(t,player,complete,charging,training){
   const seen=!player||player.elevation>-7.4&&player.z<35;
   const roomsVisible=!player||player.elevation>-3.1||player.z<17;
   if(seen!==showApartment||showPrivate!==roomsVisible){showApartment=seen;showPrivate=roomsVisible;syncVisibility();}
@@ -287,7 +289,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  },enhancements:()=>({life:life?.stats(),gabAssistant:gabAssistant.stats(),ceilings:{...apartmentCeiling.stats(),retiredRoof},...extras?.snapshot(),screenCount:screens?.count||0,roomProps:{...roomProps.snapshot(),retired:retiredRoomProps},apartment:{...domestic.snapshot(),roomAudit:privateRooms.snapshot(),salonBlender:salon?{...salon.stats(),retired:salonRetired}:null,retired:privateRemovals,docks:{...docks.snapshot(),retired:dockRemovals}},aegis:{...aegis.snapshot(),removedSideFaces},gymFinish:{...gymFinish.snapshot(),blender:gymBlender?{...gymBlender.stats(),retiredRower}:null},nanoWorkbenchBlender:workshop.blender,outfitLockers:{...lockers.snapshot(),retiredOutfitCrates},doorControls:{...doors.panels(),blender:doors.root.userData.blender,retiredDoorControls},refuge:refuge.snapshot(),floorFinishes:floorFinishes.stats(),environmentDepth:newShell.stats(),bathroom:{revision:3,suites:2,replacement:bathroomReplacement},apartmentV3:{...privateV3.stats(),base:oldPlan},district:{...district.snapshot(),...street.snapshot(),retiredFacades}}),setArmorLevel:showcase.setArmorLevel,setBenchWeaponVisible:showcase.setBenchWeaponVisible,doorColliders:doors.colliders,updateDoors:doors.update,applyRefugeCamera(camera,{compactDisplayRange=0}={}){refuge.updateDaylight(camera);moveRefugeWindowMap(windowMap,camera);applySectorCamera(camera);doors.applyDoorCamera?.(camera);showcase.applyDisplayDistance(compactDisplayRange>0?camera:null,compactDisplayRange);},doorPanelTarget:doors.panelTarget,doors:doors.snapshot,openDoor:doors.open,city:()=>city?.snapshot()??{real3D:false,frames:0,deferred:deferExterior,loading:!!cityPending,failed:cityFailed},windowView:()=>({mode:'panorama',offscreenPasses:0,texture:windowMap?.image?.width||0}),get exteriorSky(){return city?.exteriorSky??null;},suspendExterior,renderExterior(renderer,camera,t,{load=false}={}){
   // Outside / aerial only. The apartment glass never samples this scene.
   if(load&&!city&&!citySuspended)void startExterior();
- },get windowTarget(){return city?.target??null;},surfaces:{iosUltra,finishes:finishes.stats(),normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value,{cutaway=!value}={}){interior=!!value;aegis.setInterior(value);refuge.setInterior(value,cutaway);syncVisibility();},dispose(){unwatchShadows();gabAssistant.dispose();life?.dispose();root.removeFromParent();cityDisposed=true;city?.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();roomProps.dispose();privateRooms.dispose();docks.dispose();gymBlender?.dispose();gymFinish.dispose();lockers.dispose();workshop.dispose();workshopChair.dispose();privateV3.dispose();salon?.dispose();district.dispose();street.dispose();newShell.dispose();apartmentCeiling.dispose();floorFinishes.dispose();refuge.dispose();aegis.dispose();contacts.dispose();for(const g of sectors)g.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
+ },get windowTarget(){return city?.target??null;},surfaces:{iosUltra,finishes:finishes.stats(),normalMapped:[...materials.values()].filter(m=>m.normalMap).length,roughnessMapped:[...materials.values()].filter(m=>m.roughnessMap).length,contactDraws:1},setInterior(value,{cutaway=!value}={}){interior=!!value;aegis.setInterior(value);refuge.setInterior(value,cutaway);syncVisibility();},dispose(){unwatchShadows();gabAssistant.dispose();life?.dispose();root.removeFromParent();cityDisposed=true;city?.dispose();doors.dispose();showcase.dispose();extras?.dispose();domestic.dispose();roomProps.dispose();privateRooms.dispose();docks.dispose();gymBlender?.dispose();gymFinish.dispose();lockers.dispose();workshop.dispose();workshopChair.dispose();privateV3.dispose();salon?.dispose();district.dispose();street.dispose();newShell.dispose();apartmentCeiling.dispose();floorFinishes.dispose();refuge.dispose();polished.dispose();aegis.dispose();contacts.dispose();for(const g of sectors)g.dispose();for(const p of parsed.primitives)p.geometry.dispose();for(const m of materials.values())m.dispose();for(const t of textures)t.dispose();}};
 }
 
 // Static furniture grounding is one instanced draw, also visible on phones where

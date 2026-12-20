@@ -679,7 +679,14 @@ test('control racks are static and anchored, with distinct status and flow views
  const status=w.rooms[4].getObjectByName('Contrôle · consoles / affichage');
  assert.ok(rack?.isMesh&&rack.material.map&&rack.material.vertexColors);
  assert.equal(rack.matrixAutoUpdate,false);
- assert.equal(rack.geometry.boundingSphere.center.y<2.8,true);
+ // The overhead reinforcement raises the full bounding sphere. Measure
+ // just the original cabinet shell when checking its contact with the floor.
+ const g=rack.geometry, lower=new T.Box3(),sample=new T.Vector3();
+ for(let j=0;j<rack.userData.machineLinks[0].start;j++){
+  sample.fromBufferAttribute(g.attributes.position,g.index.getX(j));lower.expandByPoint(sample);
+ }
+ assert.ok(lower.min.y<.03&&lower.getCenter(sample).y<2.8);
+ assert.ok(g.boundingSphere.center.y>lower.getCenter(sample).y);
  const info=status.material.map.image;
  assert.equal(info.width,256);assert.equal(info.height,64);
  const uv=status.geometry.attributes.uv;

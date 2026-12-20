@@ -59,7 +59,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m09-layout.js?v=m09-botanique-v1';
-import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1';
+import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1';
 import {createReunionFilm} from './m09-reunion-film.js';
 import {createM09Mission} from './m09-mission.js?v=rondes-3';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m09-story.js?v=nox-radio-1';
@@ -384,9 +384,10 @@ function updateSoldier(dt,moving,sprint,firing,aiming3P=false){
 function aimRay(){
  if(xr?.active)return xr.aim();
  const forward=new T.Vector3();camera.getWorldDirection(forward);
- const far=camera.position.clone().addScaledVector(forward,220);let near=1,target=far;
- for(const box of collisions){const hit=shotIntersection(camera.position,far,box);if(hit!==null&&hit<near){near=hit;target=camera.position.clone().lerp(far,hit);}}
- for(const e of activeCampaignEnemies(game)){const hit=traceEnemyHit(camera.position,far,e);if(hit&&hit.t<near){near=hit.t;target=camera.position.clone().lerp(far,hit.t);}}
+ const far=camera.position.clone().addScaledVector(forward,220);let near=1;
+ for(const box of collisions){const hit=shotIntersection(camera.position,far,box);if(hit!==null&&hit<near)near=hit;}
+ for(const e of activeCampaignEnemies(game)){const hit=traceEnemyHit(camera.position,far,e);if(hit&&hit.t<near)near=hit.t;}
+ const target=near===1?far:camera.position.clone().lerp(far,near);
  const gun=view==='third'?playerRig?.model?.gun:weapon,muzzle=gun?.userData?.flashFor?.(game.nextDualHand)||gun?.userData?.flash,origin=new T.Vector3();
  if(view==='third'&&readTpsMuzzle(T,playerRig?.model,game.nextDualHand,origin)){}
  else if(muzzle){try{muzzle.updateWorldMatrix(true,false);muzzle.getWorldPosition(origin);}catch{origin.copy(camera.position).addScaledVector(forward,.23);}}
@@ -480,14 +481,16 @@ function gameTick(dt){
  const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
  updateSoldier(dt,coverMove?coverMove.moving:(Math.hypot(x,z)>.1),!coverMove&&(sprint),firing,!!(mouseAim||touch.aim||controls.aim));
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
+ let lockAim=null;
  if((mouseAim||touch.aim||controls.aim)&&!xr?.active&&game.suitStats?.level===6&&game.reloadRemaining<=0){
-  const lockAim=view==='third'?aimRay():null;
+  // The target lock reads the ray without changing the camera or current muzzle.
+  lockAim=view==='third'?aimRay():null;
   if(!lockAim)camera.getWorldDirection(suitLockRay);
   suitLock.update({game,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??suitLockRay,viewport:canvas,enemies:activeCampaignEnemies(game)});
  }else suitLock.clear();
  const ammoBefore=game.ammo[game.weaponIndex];
  if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
- else if(firing||game.charge>0){const aim=aimRay();suitLock.fire(game,firing,dt,aim.origin,aim.direction);}
+ else if(firing||game.charge>0){const aim=lockAim??aimRay();suitLock.fire(game,firing,dt,aim.origin,aim.direction);}
  else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammoBefore)fireInput.consume();
  updateActors(dt);

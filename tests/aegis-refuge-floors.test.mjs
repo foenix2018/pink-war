@@ -16,7 +16,8 @@ test('new finish cells exactly cover each existing traversable deck without over
   }
  }
  assert.ok(cells.length<200);
- assert.equal(new Set(cells.map(c=>c.y+'/'+c.finish)).size,13);
+ assert.equal(new Set(cells.map(c=>c.y+'/'+c.finish)).size,14);
+ assert.ok(cells.some(c=>c.id==='resident-refuge'&&c.finish==='bathTile'));
 });
 test('the metric UV origin and the actual recorded footstep families follow the finish',()=>{
  assert.deepEqual(floorMetricUV(5,3,2,1.5),[2.5,-2]);

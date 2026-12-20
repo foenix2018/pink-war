@@ -7,9 +7,18 @@ const finishes=['Steel','Graphite','SlateEnamel','EdgeTrim','Walnut','Felt','Map
 export function loadAegisBriefingKit(read){
  return loadAegisAssemblyKit({url:new URL('./assets/aegis-blender/briefing.glb.gz',import.meta.url),size:BRIEFING_BYTES,names,finishes},read);
 }
-export function mountAegisBriefing(T,root,kit,materials,low){
+export function mountAegisBriefing(T,root,kit,materials,low,{tableMaterials=null}={}){
  if(!kit)return null;
- const anchors=BRIEFING_PROPS.map(a=>{const n=new T.Group();n.position.set(a.x,a.y,a.z);root.add(n);return [a.kind==='bench'?names[0]:names[1],n];});
- try{return kit.mount(T,root,anchors,materials,{low});}catch{return null;}
+ const target=tableMaterials?new T.Group():root;
+ const anchors=BRIEFING_PROPS.map(a=>{const n=new T.Group();n.position.set(a.x,a.y,a.z);target.add(n);return [a.kind==='bench'?names[0]:names[1],n];});
+ let bench=null;
+ try{
+  if(!tableMaterials)return kit.mount(T,target,anchors,materials,{low});
+  bench=kit.mount(T,target,anchors.filter(a=>a[0]===names[0]),materials,{low});
+  const table=kit.mount(T,target,anchors.filter(a=>a[0]===names[1]),{...materials,...tableMaterials},{low});
+  target.name='Briefing · table noire et bancs';root.add(target);
+  return {assemblies:bench.assemblies+table.assemblies,batches:bench.batches+table.batches,
+   triangles:bench.triangles+table.triangles,geometries:[...bench.geometries,...table.geometries]};
+ }catch{bench?.geometries.forEach(g=>g.dispose());return null;}
  finally{for(const [,node] of anchors)node.removeFromParent();}
 }

@@ -1047,12 +1047,14 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         buildJanusServiceLeaf(M,part,w,h,sign);
         stats.localGlazing.serviceLeaves++;
       }
-      serviceDoors.set(d.id,{d,leaves,progress:0,opened:false});
+      serviceDoors.set(d.id,{d,leaves,progress:0,opened:false,appliedProgress:null});
     }
   }
   function updateServiceDoors(dt){
     for(const e of serviceDoors.values()){
       e.progress=e.opened?Math.min(1,e.progress+dt/JANUS_DOOR_TRAVEL):0;
+      if(e.progress===e.appliedProgress)continue;
+      e.appliedProgress=e.progress;
       const t=e.progress*e.progress*(3-2*e.progress);
       for(const {leaf,sign} of e.leaves){
        leaf.position.x=sign*(e.d.gap*.25+t*(e.d.gap*.5+.03));

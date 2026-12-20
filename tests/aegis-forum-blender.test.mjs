@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from '../dist/vendor/three.webgpu.min.js';
-import {FORUM_WELCOME,FORUM_BYTES,loadAegisForumKit,createForumWelcome} from '../dist/aegis-forum-welcome.js';
+import {FORUM_WELCOME,FORUM_BYTES,loadAegisForumKit,createForumWelcome,mergeForumStatic} from '../dist/aegis-forum-welcome.js';
 import {AEGIS_LIFE} from '../dist/aegis-refuge-life.js';
 
 test('Blender counter and stores fit the two original furniture anchors',async()=>{
@@ -37,4 +37,15 @@ test('both forum layouts retain the live bulletin and four destinations',async()
    art.dispose();
   }
  }finally{if(prior===undefined)delete globalThis.document;else globalThis.document=prior;kit.dispose();}
+});
+
+test('indexed forum geometry preserves each drawn corner and uses fewer bytes',()=>{
+ const source=[new T.BoxGeometry(1,2,3).translate(-1,2,3),new T.CylinderGeometry(.3,.4,.7,9),new T.PlaneGeometry(2,1).toNonIndexed()];
+ const geometry=mergeForumStatic(T,source);
+ const old=source.map(p=>p.index?p.toNonIndexed():p);
+ const now=geometry.toNonIndexed();
+ for(const attribute of ['position','normal','uv'])
+  assert.deepEqual(Array.from(now.attributes[attribute].array),old.flatMap(g=>Array.from(g.attributes[attribute].array)));
+ assert.ok(geometry.index.array.byteLength+geometry.attributes.position.count*32<now.attributes.position.count*32);
+ for(const g of new Set([...old,...source,geometry,now]))g.dispose();
 });

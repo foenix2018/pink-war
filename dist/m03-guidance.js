@@ -66,17 +66,37 @@ export function createM03Guidance({ traversal = null, grid = DEFAULT_GRID } = {}
     return [gx, gz];
   }
   // Distance field (8-neighbour, no corner cutting) from a goal cell; cached per goal.
+  // Store index and distance in reusable arrays instead of allocating a tuple
+  // on every insertion and temporary arrays on each swap.
+  const heapIds = [], heapCosts = [];
   function field(goal) {
     const key = goal[0] + ',' + goal[1] + (van ? '|' + Math.round(van.x) + ',' + Math.round(van.z) + ',' + (van.hx > van.hz ? 1 : 0) : ''); if (fields.has(key)) return fields.get(key);
-    const d = new Float64Array(GRID.w * GRID.h).fill(Infinity), heap = [[0, goal[0], goal[1]]]; d[idx(goal[0], goal[1])] = 0;
-    const push = n => { heap.push(n); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
-    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
-    while (heap.length) {
-      const [c, gx, gz] = pop(); if (c > d[idx(gx, gz)]) continue;
+    const d = new Float64Array(GRID.w * GRID.h).fill(Infinity), first = idx(goal[0], goal[1]);
+    heapIds.length = heapCosts.length = 1; heapIds[0] = first; heapCosts[0] = 0; d[first] = 0;
+    const push = (id, cost) => {
+      let i = heapIds.length;
+      while(i>0){const parent=(i-1)>>1;if(heapCosts[parent]<=cost)break;
+        heapIds[i]=heapIds[parent];heapCosts[i]=heapCosts[parent];i=parent;}
+      heapIds[i]=id;heapCosts[i]=cost;
+    };
+    while (heapIds.length) {
+      const current = heapIds[0], c = heapCosts[0], last = heapIds.pop(), lastCost = heapCosts.pop();
+      if(heapIds.length){
+        let i=0;
+        for(;;){const left=2*i+1,right=left+1;
+          let best=left<heapIds.length&&heapCosts[left]<lastCost?left:i;
+          if(right<heapIds.length&&heapCosts[right]<(best===i?lastCost:heapCosts[best]))best=right;
+          if(best===i)break;
+          heapIds[i]=heapIds[best];heapCosts[i]=heapCosts[best];i=best;
+        }
+        heapIds[i]=last;heapCosts[i]=lastCost;
+      }
+      if (c > d[current]) continue;
+      const gx = current % GRID.w, gz = (current - gx) / GRID.w;
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dz) continue; const nx = gx + dx, nz = gz + dz; if (!open(nx, nz)) continue;
         if (dx && dz && (!open(gx + dx, gz) || !open(gx, gz + dz))) continue;
-        const nc = c + (dx && dz ? 1.4142 : 1); if (nc < d[idx(nx, nz)]) { d[idx(nx, nz)] = nc; push([nc, nx, nz]); }
+        const id=idx(nx,nz), nc = c + (dx && dz ? 1.4142 : 1); if (nc < d[id]) { d[id] = nc; push(id,nc); }
       }
     }
     if (fields.size > 24) fields.delete(fields.keys().next().value); fields.set(key, d); return d;

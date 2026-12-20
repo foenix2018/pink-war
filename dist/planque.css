@@ -202,3 +202,10 @@ body.refuge-menu-open #drone-controls:not([hidden]),body.refuge-ui-blocked #dron
 }
 #panel.refuge-mission-panel #story-map {padding-bottom:4px;}
 #panel.refuge-mission-panel .refuge-story-error {color:#ffd2dd;}
+
+.briefing-map-controls{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin:.35rem 0 .65rem}
+.briefing-map-controls select{max-inline-size:100%;min-block-size:2.55rem;background:#172933;color:#e3f2f1;border:1px solid #5b7a82;border-radius:.45rem;padding:.45rem;font:inherit}
+#panel .briefing-map-preview{display:block;width:100%;height:auto;max-height:42vh;object-fit:contain;background:#071821;border:1px solid #3c6068;border-radius:.45rem}
+.briefing-map-zones{columns:2;column-gap:1.55rem;padding-inline-start:1.4rem;margin:.7rem 0}
+.briefing-map-zones li{break-inside:avoid}
+@media (max-width:480px){.briefing-map-zones{columns:1}}

@@ -1,3 +1,4 @@
+import {nextM01Transition} from './m01-transition-work.js';
 import {stepM01Trigger} from './m01-frame-work.js';
 import {fitM01HangarSteel} from './m01bis-caserne-poutres.js?v=1';
 import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-3-escalade-1';
@@ -189,7 +190,7 @@ async function enterField(){
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
  if(fieldBattle){clearOrdreField();fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
- fieldTask=Promise.all([import('./m01bis-defense-play.js?v=renforts-fluides-1-calcul-visee-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
+ fieldTask=Promise.all([import('./m01bis-defense-play.js?v=renforts-fluides-1-calcul-visee-1-seuils-prepares-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
   if(stage!==n||isM01StationSafe(player)||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
   const options={T,hero,scene,official,bossAsset,prewarm:!query.has('debug')||query.get('prewarm')!=='0',feedback,onNanoDrop:missionNanoDrop,stationFlags:()=>space(),done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
@@ -266,7 +267,7 @@ const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3(),lockForward=new T
 const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
 window.addEventListener('blur',()=>suitLock.clear());
 function loadArchiveDefense(){
- return archiveCombatTask??=import('./m01bis-defense-play.js?v=renforts-fluides-1-calcul-visee-1').then(m=>{
+ return archiveCombatTask??=import('./m01bis-defense-play.js?v=renforts-fluides-1-calcul-visee-1-seuils-prepares-1').then(m=>{
   archiveDefense=m.createArchivesDefense({T,hero,scene,official,prewarm:!query.has('debug')||query.get('prewarm')!=='0',feedback,onNanoDrop:missionNanoDrop,stationFlags:()=>space(),done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return archiveDefense;
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
@@ -1039,9 +1040,24 @@ async function boot(){
  })),{limit})]);
  const routeLoaded={warmed:routeState.ready+1,total:routeJobs.length+1};
  loadingRoute('Préparation de la première image',maximum,maximum);
+ let transitionCombat=null, approachAt=0, approachStage=null, approachReady=false;
+ const approachWork={attempts:0,prepared:0};
  if(!query.has('debug')||query.get('prewarm')!=='0'){
-  try{const combat=await import('./m01bis-defense-play.js?v=renforts-fluides-1-calcul-visee-1');combat.primeM01OpeningVisuals({T,scene,stage});}
-  catch(error){console.warn('N1 / préparation des renforts ignorée',error);}
+  try{
+   transitionCombat=await import('./m01bis-defense-play.js?v=renforts-fluides-1-calcul-visee-1-seuils-prepares-1');
+   transitionCombat.primeM01OpeningVisuals({T,scene,stage});
+  }catch(error){transitionCombat=null;console.warn('N1 / préparation des renforts ignorée',error);}
+ }
+ function prepareApproachingFight(now){
+  if(!transitionCombat||now<approachAt)return;
+  const upcoming=nextM01Transition(stage,clearedFields);
+  if(upcoming!==approachStage){approachStage=upcoming;approachReady=false;}
+  if(upcoming===null||approachReady)return;
+  approachAt=now+120;
+  try{
+   const built=transitionCombat.prepareM01Transition({T,scene,stage:upcoming});
+   approachWork.attempts++;approachWork.prepared+=built;approachReady=!built;
+  }catch(error){approachReady=true;console.warn('N1 / préparation du passage ignorée',error);}
  }
  function setGreenhouseGate(t){
   greenhouseGate=t;
@@ -1294,6 +1310,7 @@ async function boot(){
    if(chapterHud)chapterHud.root.hidden=!!(xr?.active||$('journal').open||screenPaused);
    for(const [n,p] of controlModels)if(n!==stage)p.g.visible=false;
    showFieldPanel(stage);
+   if(!freeze&&!xr?.active&&!defenseFailed&&!pending&&!activeFight()&&(!gateField()||!!fieldControl())&&!fieldTask&&!firing&&!padFiring)prepareApproachingFight(now);
    if(gateField())void enterField();
    if(ordreField&&!isOrdreField())clearOrdreField();
    if(fieldBattle&&stage!==fieldBattleStage&&(fieldBattle.game.enemies.length||fieldBattle.game.bullets.length))fieldBattle.reset();
@@ -1494,6 +1511,7 @@ async function boot(){
   servicePassage:()=>({...service73?.stats(),streetVisible:rescueModel?.visible===true}),
   shutterDetail:()=>({detail:shutter72?.stats(),shutterPacking,clear:clearShutter(),slats:shutter.count}),
   routeWarmup:()=>({...routeLoaded}),
+  approachWarmup:()=>({stage:approachStage,...approachWork,blueprints:transitionCombat?.m01BattleBlueprintStats()}),
   districtVesper:()=>districtVesper?.stats(),
   cargoStatus:()=>liftDetails&&({height:liftDetails.cabin.position.y,signal:liftDetails.landing.userData.signal,deck:liftDeck[0]?.[0].position.y-liftDeck[0]?.[1]}),
   combatView:()=>({visible:fps.gun.visible,index:fps.gun.userData.index,aim:fps.aimBlend,jump:player.jumpY,suit:getGame().suitStats?.level??1,rigSuit,gloveSuit:fps.suitLevel,forearms:fps.outfitArms?.snapshot(),shieldCapacity:getGame().shieldCapacity,shieldUp:getGame().player.shieldDeployed,jetpack:armorFlight.jetpackActive===true,paused:screenPaused,ammo:getGame().ammo[getGame().weaponIndex]}),

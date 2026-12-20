@@ -26,7 +26,7 @@ import {automaticStage} from './campaign-zone-progression.js';
 import {midRailParts} from './mid-campaign-cover-shapes.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
 import {attachHelixRoomObjects} from './m10-room-objects.js?v=181';
-import {attachFountainCirculation} from './m10-fountain-circulation.js?v=170';
+import {attachFountainCirculation} from './m10-fountain-circulation.js?v=170-fluide-1';
 import {attachM10RoofVaults} from './m10-helix-roof-vaults.js';
 import {addM10LateralEaves} from './m10-lateral-eaves.js';
 import {addM10RoomBridgeProfiles} from './m10-room-bridge-profiles.js';

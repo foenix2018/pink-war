@@ -1,3 +1,4 @@
+import {clinicDrapery,compactClinicFootboard} from './aegis-clinic-blender.js?v=formes-clinique-2';
 import {loadAegisAssemblyKit} from './aegis-workshop-blender.js?v=assembly-1';
 import {finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,limb,merge} from './geo.js';
@@ -150,6 +151,7 @@ export function createOperationsArt(T,materials,{low=false,finishes,clinicBlende
  }
  // Clinical curtains are backed by colliders using the same dimensions.
  room='clinique';
+ fabric.side=T.DoubleSide;
  if(!clinicBlender)for(const p of CLINIC_PARTITIONS.slice(0,2)){
   const {x,z,d}=p;
   for(const s of [-1,1]){
@@ -161,10 +163,11 @@ export function createOperationsArt(T,materials,{low=false,finishes,clinicBlende
   rod(steel,[x,1.745,z-d/2+.033],[x,1.745,z+d/2-.033],.027);
   for(let i=0;i<(low?9:13);i++){
    const n=low?9:13,zz=z+((i+.5)/n-.5)*(d-.097);
-   box(fabric,x+(i%2?.014:-.014),.939,zz,.033,1.49,(d-.097)/n+.007);
    rod(hygiene,[x-.009,1.669,zz],[x-.009,1.734,zz],.013);
   }
+  put(fabric,clinicDrapery(T,p,low));
  }
+ if(!clinicBlender)for(const x of [14.2,18.5,22.8])put(dark,compactClinicFootboard(T),x,0,-7.69);
  for(const [i,x] of [14.2,18.5,22.8].entries()){
   // Bed fixtures are mounted above the head with visible connectors.
   box(dark,x,1.55,-10.39,1.11,.30,.15);

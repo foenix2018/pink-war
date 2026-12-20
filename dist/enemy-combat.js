@@ -1,3 +1,4 @@
+import {RPT17_DEPTH_SCALE,RPT17_EMITTER} from './rpt17-motion.js';
 import {SP09,sp09Muzzle} from './sp09-profile.js';
 import {RECO1,RECO1_HIT_ZONES,isReco1,reco1MuzzleLocal} from './reco1-profile.js';
 import {REMPART,rempartMuzzleLocal,getRempartWeaponMotion} from './rempart-profile.js';
@@ -45,6 +46,10 @@ export function rangedMuzzle(enemy) {
   return {x:enemy.x+x*Math.cos(a)+z*Math.sin(a),y:(enemy.elevation||0)+y,z:enemy.z-x*Math.sin(a)+z*Math.cos(a)};
  }
  const crawler=enemy.form==='scuttler',scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1);
+  if(crawler){
+    const a=enemy.yaw||0,z=RPT17_EMITTER.z*RPT17_DEPTH_SCALE*scale;
+    return {x:enemy.x+z*Math.sin(a),y:(enemy.elevation||0)+RPT17_EMITTER.y*scale,z:enemy.z+z*Math.cos(a)};
+  }
   const rifle=enemy.form==='sp09'?sp09Muzzle(enemy.aimPitch,enemy.aimYaw):enemy.form==='trooper'?{x:.18,y:1.40-.50*(enemy.coverCrouch||0),z:-.62}:isReco1(enemy.form)?reco1MuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch):enemy.form==='bulwark'?rempartMuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch,getRempartWeaponMotion(enemy)):enemy.form==='listener'?listenerToolMuzzle(enemy.aimPitch||0):carriesFieldRifle(enemy.form)?fieldRifleMuzzle(enemy.aimPitch||0,enemy.form):null;
   const x=rifle?.x??(crawler?0:.37),z=rifle?.z??(crawler?-.28:-.345),y=(rifle?.y??(crawler?1.04:1.69))-(enemy.form==='trooper'||isReco1(enemy.form)||enemy.form==='bulwark'?0:.52*(enemy.coverCrouch||0)),angle=enemy.yaw||0;
   return {x:enemy.x+(x*Math.cos(angle)+z*Math.sin(angle))*scale,
@@ -52,7 +57,8 @@ export function rangedMuzzle(enemy) {
 }
 export function enemyScale(form='stalker',elite=false){
   if(form==='se04'||form==='sentinel')return 1;
-  return elite?(form==='probe'?1.13:1.3):form==='scuttler'?.98:1;
+  if(form==='scuttler')return elite?.84:.70;
+  return elite?(form==='probe'?1.13:1.3):1;
 }
 
 // Solve from the actual bore, including the receiver offset. Art and ballistics share this pose.
@@ -118,9 +124,9 @@ export function robotTargetSpheres(enemy){
     ['limb',-.61,.49,-.42,.24],['limb',.61,.49,-.42,.24],
     ['limb',-.61,.49,.42,.24],['limb',.61,.49,.42,.24]
   ]:crawl?[
-    ['head',0,.85,-.44,.28],
+    ['head',0,RPT17_EMITTER.y,RPT17_EMITTER.z,.23],
     ['torso',0,.79,.07,.51],
-    ['limb',-.61,.43,.14,.28],['limb',.61,.43,.14,.28]
+    ...[-1,1].flatMap(side=>[-.39,0,.39].map(z=>['limb',side*.62,.34,z,.26]))
   ]:[
     ['head',0,1.88,-.05,.28],
     ['torso',0,1.27,0,.54],
@@ -129,6 +135,7 @@ export function robotTargetSpheres(enemy){
   ];
   if(enemy.form==='bulwark')for(const zone of zones){if(zone[0]==='head'){zone[2]=1.738;zone[3]=-.20;zone[4]=.18;}else if(zone[0]==='limb'&&zone[2]>1){zone[1]=Math.sign(zone[1])*.64;zone[2]=1.15;zone[3]=-.18;zone[4]=.34;}}
  return zones.map(([zone,ox,oy,oz,r])=>{
+  if(crawl)oz*=RPT17_DEPTH_SCALE;
   const lowered=oy-(enemy.form==='se04'||enemy.form==='sentinel'?0:enemy.coverCrouch||0)*(oy>1?.52:.16);
   return {zone,x:enemy.x+(ox*cos+oz*sin)*scale,y:height+lowered*scale,z:enemy.z+(-ox*sin+oz*cos)*scale,r:r*scale};
  });

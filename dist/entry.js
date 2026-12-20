@@ -12,7 +12,7 @@ import {playLabel} from './menu-play-label.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {noxRepairedInStorage} from './nox-repair.js';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
-import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-interlude-acte-2-losange-1';
+import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-reserve-1';
 import {sablesCampaignURL} from './m21-campaign-route.js?v=1';
 import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-2';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';

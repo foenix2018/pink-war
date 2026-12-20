@@ -67,6 +67,13 @@ export function createStoryMap(root,api){
   const g=el('div',{class:'sm-tick-group'});
   for(const n of act.chapters){const t=el('button',{class:'sm-tick',type:'button','aria-label':'Chapitre '+pad2(n),'data-n':String(n)});t.addEventListener('click',()=>jump(cards.findIndex(c=>c.kind==='map'&&c.map.n===n),null));g.append(t);tickNodes.set(n,t);
    if(n===SABLES_CARD.after&&interludeIndex>=0){interludeTick=el('button',{class:'sm-tick sm-tick-interlude',type:'button','aria-label':'Sélectionner l’interlude Les Sables muets',title:'Les Sables muets','data-n':'interlude'});interludeTick.onclick=()=>jump(interludeIndex,0);g.append(interludeTick);}
+   // Menu reservation only. I2 is not a map card, a mode, or a campaign
+   // progression step. It has no click handler and cannot launch anything.
+   if(n===15&&act.chapters.includes(16)&&cards.some(c=>c.kind==='map'&&c.map.n===15)&&cards.some(c=>c.kind==='map'&&c.map.n===16)){
+    const reserved=el('button',{class:'sm-tick sm-tick-i2',type:'button',disabled:'','data-n':'i2',
+     'aria-label':'Interlude 2, indisponible',title:'Interlude 2 · non disponible',text:'I2'});
+    g.append(reserved);
+   }
   }
   ticks.append(g);
  }

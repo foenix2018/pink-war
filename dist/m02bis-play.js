@@ -608,13 +608,13 @@ async function boot(){
 
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
- let marketTask=null,encounterFactory=null;
+ let marketTask=null,encounterFactory=null,marketVisuals=null,marketWarmAt=0,marketWarmed=false;
  function setMarketGate(n){marketGate=n;for(const [o,y] of marketEntry)o.position.y=y+2.86*n;marketJunction.setGate(n,marketReady);}
  function setMarketExit(n){marketExit=n;for(const [o,y] of marketExitMesh)o.position.y=y+3.16*n;}
  let dropBadge=()=>{};
  function initFight(){
   if(encounter||stage<7||!encounterFactory)return;
-  encounter=encounterFactory({T,hero,scene,renderLegacyBolts:!official,feedback,stage:()=>stage,hooks:{
+  encounter=encounterFactory({T,hero,scene,visuals:marketVisuals,renderLegacyBolts:!official,feedback,stage:()=>stage,hooks:{
     cleared(){if(stage===7){stage=8;save();update();}},
     opened(){if(stage===8){stage=9;save();update();}},
     failed(){combatFailed=true;firing=false;update();
@@ -641,7 +641,7 @@ async function boot(){
  }
  function loadMarket(){
   return marketTask??=(async()=>{
-   const [glb,script]=await Promise.all([m02Scene(loader,'market'),import('./m02bis-market-play.js?v=usages-1-sas-lateral-1-patrouille-fluide-1')]);
+   const [glb,script]=await Promise.all([m02Scene(loader,'market'),import('./m02bis-market-play.js?v=usages-1-sas-lateral-1-patrouille-fluide-1-eclaireurs-prepares-1')]);
    const room=glb.scene;
    room.traverse(o=>{if(o.name.startsWith('MarketExit_'))marketExitMesh.push([o,o.position.y]);});
    if(!marketEntry.length||!marketExitMesh.length)throw Error('Éléments cinématiques du marché absents');
@@ -650,7 +650,7 @@ async function boot(){
    const marketSlab=new Set();
    room.traverse(o=>{if(o.isMesh&&o.material?.name==='Patine du béton fracassé · dalle de service')marketSlab.add(o.material);});
    for(const material of marketSlab){material.color.setHex(0x6a7580);material.roughness=.91;material.metalness=0;material.needsUpdate=true;}
-   marketWheel=mountMarketWheel(T,room);fitout(room,'market');scene.add(room);geometryRoots.push(room);encounterFactory=script.createMarketEncounter;marketReady=true;
+   marketWheel=mountMarketWheel(T,room);fitout(room,'market');scene.add(room);geometryRoots.push(room);encounterFactory=script.createMarketEncounter;marketVisuals=script.makeM02MarketVisuals(T);marketReady=true;
   })().catch(error=>{
    marketFailed=true;console.error('Marché couvert indisponible',error);
    $('status').textContent='Marché indisponible. Recharge la page pour réessayer.';
@@ -783,6 +783,7 @@ async function boot(){
  if(stage>=15)setTowerGate(1);
  if(stage>=18)setVaultGate(1);
  if(stage>=21)setConvoyGate(1);
+ if(stage===7)while(marketVisuals?.warmOne()){}
  // Ready scenes and match state are different: no enemy or checkpoint mutates
  // merely because its geometry finished preparing in the background.
  initFight();initStreet();
@@ -969,6 +970,9 @@ async function boot(){
    controls=xr.input(xrFrame,dt);
    if(controls?.interact&&!pausedXR&&!xr.reading&&!action.hidden)interact();
    if(pausedXR||xr.reading){syncArc();arcFX?.update(encounter?.game,dt);grappleSystem?.tick(dt,{paused:true});grappleFX?.update(grappleSystem.game,dt);mobilityAudio.stop();if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));lighting(p.x,p.z);draw();return;}
+  }
+  if(stage<7&&!pending&&!xr?.active&&!dialog.open&&!pauseDialog?.open&&!marketWarmed&&marketVisuals&&now>=marketWarmAt){
+   marketWarmAt=now+120;marketWarmed=!marketVisuals.warmOne();
   }
   syncRouteEdges();activateDock();
   if(gate<1)setGate(Math.min(1,gate+dt*.88));
@@ -1159,7 +1163,7 @@ async function boot(){
   shadows:()=>({grounding:grounding.stats(),projected:shadowCoverage.stats(),maps:shadowWorld.stats()}),
   guards:()=>ordreGuards?.stats(),
   targets:()=>hudGame()?.enemies.map(e=>({id:e.id,x:e.x,z:e.z,y:e.elevation,hp:e.hp}))||[],
-  snapshot:()=>({ready,stage,hero,routeWarmup:{...routeWarmup,textureFallback:[...routeWarmup.textureFallback]},logicalEdges:m02RouteEdges(stage),guidance:routeHintStage===stage?routeHint:null,view:screenView,rig:!!rig,purposePass:{...purposePass},buildingPass:{...buildingPass},sectorPhases:Object.fromEntries(Object.entries(sectorFitout).map(([id,f])=>[id,f.phase])),crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,radioCharge:chargeLights.some(([m])=>m.emissiveIntensity>.5),marketJunction:marketJunction.phase,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
+  snapshot:()=>({ready,stage,hero,marketVisuals:marketVisuals?.stats(),routeWarmup:{...routeWarmup,textureFallback:[...routeWarmup.textureFallback]},logicalEdges:m02RouteEdges(stage),guidance:routeHintStage===stage?routeHint:null,view:screenView,rig:!!rig,purposePass:{...purposePass},buildingPass:{...buildingPass},sectorPhases:Object.fromEntries(Object.entries(sectorFitout).map(([id,f])=>[id,f.phase])),crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,radioCharge:chargeLights.some(([m])=>m.emissiveIntensity>.5),marketJunction:marketJunction.phase,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
    arcPhase:encounter?.game.arc.phase??'idle',arcShots:encounter?.game.arc.shots??0,arcVisual:arcFX?.stats().shots??0,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   ...(!official?{move(x,z){move(p,x-p.x,z-p.z,...gates());next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,

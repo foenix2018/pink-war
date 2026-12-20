@@ -1,5 +1,5 @@
 import {workshopBenchPoint,attachWorkshopBench} from './aegis-workshop-placement.js';
-import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js';
+import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js?v=carrelage-1';
 import {compactFixedVertices} from './fixed-vertex-packing.js';
 import {limb, loft, merge} from './geo.js';
 

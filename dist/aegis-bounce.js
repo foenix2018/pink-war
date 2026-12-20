@@ -1,7 +1,7 @@
 // Three independent 32/64 m decks on one UV channel. Indirect irradiance
 // and occlusion are baked once at load time, including on shadowless phones.
 import {REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_DOORS} from './aegis-refuge-layout.js?v=refuge-versant-v1';
-import {APARTMENT_V3_FIXTURES} from './aegis-apartment-v3.js';
+import {APARTMENT_V3_FIXTURES} from './aegis-apartment-v3.js?v=carrelage-1';
 
 export function deckUV(x,y,z){
  return [(x+32)/64,(z+12+64*Math.round(-y/4.6))/192];

@@ -44,6 +44,7 @@ import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
 import {weaponOptic,buildGun,attachViewmodelLight} from './weapons.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {createEnemyFactory} from './enemies.js';
+import {createArrivalModelBudget} from './m17-arrival-model-budget.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-nano.js?v=nano-v2-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,playPortalLaser} from './portal-laser-audio.js';
@@ -256,7 +257,7 @@ function startMission(){playerCover.show(false);
  mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
- arrivalPresentation?.reset();
+ arrivalPresentation?.reset();arrivalModels.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
@@ -381,16 +382,43 @@ function aimRay(){
 const projectileCore=new T.SphereGeometry(.07,6,4);
 const shotMaterial={hostile:new T.MeshBasicMaterial({color:0xff4659,toneMapped:false}),friendly:new T.MeshBasicMaterial({color:characterId==='lylu'?0x8fd0ff:0xff8ac4,toneMapped:false})};
 
+// Keep the capsule fallback shared; even a broken asset shouldn't generate a
+// new geometry for every arriving unit.
+const m17FallbackBody=new T.CapsuleGeometry(.39,1.05,5,8);
+function makeM17EnemyModel(e){
+ let model;
+ try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M17 / modèle ennemi',err);}
+ if(!model){model=new T.Group();const body=new T.Mesh(m17FallbackBody,shotMaterial.hostile);body.position.y=1.04;model.userData.form=e.form;model.add(body);}
+ if(e.boss)model.scale.setScalar(e.n08?1.35:1.25);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ return model;
+}
+function discardM17DetachedModel(model){
+ if(model.userData.dispose){model.userData.dispose();return;}
+ // Standard rigs release unique skeleton/optics through their removal
+ // handler. Do not dispose shared geometry or chassis materials here.
+ model.dispatchEvent({type:'removed'});
+}
+const arrivalModels=createArrivalModelBudget(makeM17EnemyModel,discardM17DetachedModel);
+const prebuildM17=!params.has('debug')||params.get('prewarm')!=='0';
+let m17LoadPrepareMs=0;
+function primeM17Rigs(){
+ if(!prebuildM17||!enemyFactory)return;
+ const t=performance.now();
+ // Prime only the shared baked templates used by the authored encounters.
+ // Do this behind the existing loading screen, not during the first firefight.
+ for(const [form,elite] of [['stalker',false],['probe',false],['brute',false],['synth',false],['brute',true]]){
+  const model=makeM17EnemyModel({form,elite,ranged:true});
+  discardM17DetachedModel(model);
+ }
+ m17LoadPrepareMs=performance.now()-t;
+}
 function updateActors(dt){
+ arrivalModels.begin();
  const live=new Set();
  for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);
-  if(!model){
-   try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M17 / modèle ennemi',err);}
-   if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
-   if(e.boss)model.scale.setScalar(e.n08?1.35:1.25);
-   model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});enemyMeshes.set(e.id,model);scene.add(model);
-  }
+  if(!model){model=arrivalModels.take(e);enemyMeshes.set(e.id,model);scene.add(model);}
   model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw||0;model.userData.animate?.(clock,e.phase,true,e,game.time);enemyDestructionFX?.mark(e,model,dt);
  }
  for(const [id,o] of enemyMeshes)if(!live.has(id)){
@@ -399,7 +427,9 @@ function updateActors(dt){
     else scene.remove(o);
     enemyMeshes.delete(id);
   }
-  enemyDestructionFX?.update(dt);
+  if(prebuildM17)arrivalModels.prepare(game.enemies);
+ arrivalModels.end();
+ enemyDestructionFX?.update(dt);
  const active=new Set();
  for(const b of game.bullets){
   active.add(b.id);let mesh=shotMeshes.get(b.id);
@@ -618,7 +648,8 @@ async function boot(){
   $('renderer').textContent=rendererLabel(renderer);
   bootStep='premier rendu';status.textContent='Premier rendu…';
   await arrivalPresentation.prepare(renderer,camera);
-  startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
+  primeM17Rigs();
+  startMission();snapCamera();updateActors(0);art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
   zones?.renderReflections(camera,1);if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
   bootStep='prêt';hud.hidden=false;started=true;requestAnimationFrame(animation);
   touchControls=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!changeView('fps'):view==='fps'&&!!changeView('third'),onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
@@ -700,7 +731,7 @@ window.__PINK_M17=Object.freeze({
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),zones:zones?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
- debug:params.has('debug')?{cover:()=>playerCover.snapshot(),architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
+ debug:params.has('debug')?{arrivalPerf:()=>({...arrivalModels.stats(),loadPrepareMs:m17LoadPrepareMs}),resetArrivalPerf:()=>arrivalModels.resetStats(),cover:()=>playerCover.snapshot(),architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
   interact:()=>{interact();return reading;},close:()=>closeDocument(),skip:seconds=>{game.time+=seconds;mission.update(1/60);},god:()=>{game.invulnerable=1e9;},
   use:id=>{const it=L.objectiveStations().find(i=>i.id===id);Object.assign(game.player,{x:it.face.x,z:it.face.z,elevation:it.y||0,grounded:true,verticalSpeed:0});interact();return {reading,stage:mission.stageId};},
@@ -708,4 +739,4 @@ window.__PINK_M17=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalModels.reset();arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});

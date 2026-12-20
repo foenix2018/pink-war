@@ -1,3 +1,4 @@
+import {rasterizeM03Solid} from './m03-navigation-solid.js';
 import {m03ReadAsset,m03Wait} from './m03-startup-limits.js?v=1';
 import {finishM03NorthPortal,portalSideProps} from './m03-north-portal.js?v=2';
 import {applyM03AuditSurfaces,auditSurfaceFiles} from './m03-audit-surfaces.js?v=1';
@@ -35,7 +36,7 @@ const floors=[
 const floorAt=(f,x,z)=>x>=f.x1&&x<=f.x2&&z>=f.z1&&z<=f.z2;
 export function sectorTraversal(){
   return {
-    bounds:{min:-240,max:84},navigation:{edge:-240,size:161},routes:[{id:'escalier-A3',x:9.76,halfWidth:.89,bottomZ:-73.88,topZ:-79.31,height:3.402,base:.134}], lifts:[], maxMoveStep:.12,
+    bounds:{min:-240,max:84},navigation:{edge:-240,size:161,rasterizeSolid:rasterizeM03Solid},routes:[{id:'escalier-A3',x:9.76,halfWidth:.89,bottomZ:-73.88,topZ:-79.31,height:3.402,base:.134}], lifts:[], maxMoveStep:.12,
     surfaces(x,z){
       const on=floors.filter(f=>floorAt(f,x,z));
       if(x>=8.87&&x<=10.65&&z<=-73.88&&z>=-79.43)on.push({id:'escalier-A3',height:.134+3.268*Math.min(1,(-z-73.88)/5.415)});

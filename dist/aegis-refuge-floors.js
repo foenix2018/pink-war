@@ -1,22 +1,24 @@
+import {bathTileAtlas,BATH_TILE_METRES} from './aegis-bath-tile.js';
 import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {bakeDecks,deckUV} from './aegis-bounce.js?v=vie-3';
-import {APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js';
-import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=refuge-versant-v1';
+import {APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js?v=carrelage-1';
+import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=refuge-salle-repos-1';
 
 // Physical floor finish and the recorded footstep family are defined together.
 const finishes=Object.freeze({
- operations:'concrete',clinical:'concrete',catwalk:'metal',pavers:'concrete',concrete:'concrete',tile:'concrete',oak:'wood',rubber:'carpet',steel:'metal'
+ operations:'concrete',clinical:'concrete',catwalk:'metal',pavers:'concrete',concrete:'concrete',tile:'concrete',bathTile:'concrete',oak:'wood',rubber:'carpet',steel:'metal'
 });
 const roomFinish=Object.freeze({
+ 'resident-dorm':'rubber','resident-sanitary':'bathTile','resident-hall':'concrete','resident-lockers':'steel',
  'resistance-school':'oak','resistance-office':'operations','resistance-archives':'rubber','resistance-maintenance':'steel',
  bibliotheque:'oak',briefing:'concrete',cour:'pavers',lounge:'oak',canteen:'tile',
  'stand-access':'rubber',arsenal:'steel',equipement:'steel',logistique:'steel',depart:'steel'
 });
-const deckFinish=Object.freeze({'passerelle-haute':'catwalk',bibliotheque:'catwalk',forum:'concrete','versant-resistance':'catwalk',services:'steel','palier-bas':'catwalk'});
+const deckFinish=Object.freeze({'passerelle-haute':'catwalk',bibliotheque:'catwalk',forum:'concrete','resident-refuge':'concrete','versant-resistance':'catwalk',services:'steel','palier-bas':'catwalk'});
 const apartmentFinishes=[
  ['dortoir','oak',-10.74,-11.34,-4.55,-5.02],['salon','oak',-2.94,-4.98,2.94,3.18],
  ['aegis-command','operations',-26.83,-11.38,-11.08,-2.36],['aegis-medical','clinical',11.08,-11.38,26.83,-2.36],
- ['bain','tile',4.55,-11.34,10.74,-5.02],['gym','rubber',4.56,3.23,10.74,11.36],
+ ['bain','bathTile',4.55,-11.34,10.74,-5.02],['gym','rubber',4.56,3.23,10.74,11.36],
 ].map(([id,finish,x1,z1,x2,z2])=>({id,finish,x1,z1,x2,z2,y:.022}));
 export function apartmentFloorType(room){return finishes[(APARTMENT_V3_FLOORS.find(r=>r.id===room)??apartmentFinishes.find(r=>r.id===room))?.finish];}
 export function refugeFloorType(room){return finishes[roomFinish[room]];}
@@ -111,6 +113,7 @@ export async function makeRefugeFloors(T,materials,{low=false,finishes,apartment
   clinical:mk('sol clinique antidérapant',0x91a6a2,.80,0,tile,1.8,1.8),
   operations:mk('béton de commandement',0x9ca5a8,.88,.015,operations,2.1,2.1),
   concrete:mk('chape de circulation',0xb7afb0,.78,.045,operations,3.5,3.5),
+  bathTile:mk('grès cérame sanitaire jointé',0xd1d7da,.67,0,bathTileAtlas(T,low),BATH_TILE_METRES,BATH_TILE_METRES),
   tile:mk('carrelage sanitaire antidérapant',0xb7b5af,.82,0,tile,1.8,1.8),
   oak:mk('parquet chêne huilé',0xffe8da,.77,0,{map:oak},2.52,1.68),
   rubber:mk('dalles caoutchouc',0xaab0b9,.98,0,{map:rubber},.6,.6),

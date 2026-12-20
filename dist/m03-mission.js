@@ -50,10 +50,10 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
   function deploy(name, { alert = false, origin = null } = {}) {
     const enc = L.ENCOUNTERS[name], ids = []; game.wave = enc.wave;
     if (!Number.isFinite(game.spawned)) game.spawned = 0;
-    for (const u of enc.units) {
+    for (const [index, u] of enc.units.entries()) {
       game.toSpawn = 1; game.activePortals = [{ id: 900 + (serial++), x: u.x, z: u.z, yaw: 0, openedAt: game.time }];
       game.spawnEnemy(); const e = game.enemies.at(-1); if (!e) continue;
-      configureUnit(e, u, enc.wave); e.mission = name; ids.push(e.id);
+      configureUnit(e, u, enc.wave); e.mission = name; e.m03ArrivalModelKey = name + '/' + index; ids.push(e.id);
       if(u.patrolRoute)assignAuthoredRound(e,u.patrolRoute);
       else if (alert&&(origin||!game.localDarknessActive?.())) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: origin?.x??game.player.x, lastKnownZ: origin?.z??game.player.z, lastKnownHeight: origin?.y??game.player.elevation });
     }
@@ -124,6 +124,18 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
     get van() { return { x: van.x, z: van.z, yaw: van.yaw, index: van.index, hp: van.hp, moving: van.moving, waiting: van.waiting }; },
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },
     alive,
+    upcomingArrivalModels() {
+      const keys = new Set();
+      const add = name => L.ENCOUNTERS[name].units.forEach((_, i) => keys.add(name + '/' + i));
+      for (const {name} of pending) add(name);
+      for (const e of game.enemies) if (e.arrivalPending && e.m03ArrivalModelKey) keys.add(e.m03ArrivalModelKey);
+      if (stage>=S.alimentation && stage<=S.kit && !groups.has('annexe')) add('annexe');
+      return keys;
+    },
+    describeArrivalModel(key) {
+      const [name, index] = key.split('/'), enc=L.ENCOUNTERS[name], unit=enc?.units[index];
+      return unit ? configureUnit({}, unit, enc.wave) : null;
+    },
     // QA and tests: put the van at a waypoint of its route.
     placeVan(index) { placeVan(Math.max(0, Math.min(L.VAN_PATH.length - 1, index))); },
     start() {

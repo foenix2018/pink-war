@@ -1,7 +1,9 @@
+import {FORUM_BRIDGE_DECKS,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
+import {UPPER_GALLERY_ROOMS,UPPER_GALLERY_FLIGHTS,upperStairContains,upperStairHeight} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1';
 import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
-import {APARTMENT_V3_ROOMS,APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js';
+import {APARTMENT_V3_ROOMS,APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js?v=carrelage-1';
 import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js?v=refuge-versant-v1';
-import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=refuge-versant-v1';
+import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=refuge-salle-repos-1';
 import {createRecordedZoneAudio} from './recorded-zone-audio.js';
 import {createBedroomDoorAudio} from './aegis-bedroom-door-audio.js';
 const [upper,social,service]=REFUGE_HEIGHTS;
@@ -46,16 +48,21 @@ const wings=[
 export function refugeRoom(p,{apartmentV3=false}={}){
  if(!p)return 'circulation';
  const y=p.elevation??0;
+ if(UPPER_GALLERY_FLIGHTS.some(s=>upperStairContains(s,p.x,p.z)&&Math.abs(y-upperStairHeight(s,p.x))<.35))return 'stairs';
+ if(forumStairAt(p.x,p.z)&&Math.abs(y-forumStairHeight(p.z))<.35)return 'stairs';
+ const insideBar=UPPER_GALLERY_ROOMS.find(q=>q.id==='forum-bar');
+ if(Math.abs(y-insideBar.y)<.45&&p.x>=insideBar.bounds[0]&&p.x<=insideBar.bounds[2]&&p.z>=insideBar.bounds[1]&&p.z<=insideBar.bounds[3])return insideBar.id;
+ if(Math.abs(y)<.35&&FORUM_BRIDGE_DECKS.some(d=>p.x>=d.x1&&p.x<=d.x2&&p.z>=d.z1&&p.z<=d.z2))return 'forum-bridge';
  const flight=stairAt(p.x,p.z);if(flight&&Math.abs(y-(flight.high+(flight.low-flight.high)*(p.z-flight.z0)/(flight.z1-flight.z0)))<.35)return 'stairs';
  if(Math.abs(y)<.45&&p.z>=12.12&&p.z<=16.75&&Math.abs(p.x)<26.75)return 'district-street';
- const room=[...REFUGE_ROOMS,...wings,...(apartmentV3?domesticV3:domestic)].find(q=>Math.abs(q.y-y)<.65&&p.x>=q.bounds[0]&&p.x<=q.bounds[2]&&p.z>=q.bounds[1]&&p.z<=q.bounds[3]);
+ const room=[...UPPER_GALLERY_ROOMS,...REFUGE_ROOMS,...wings,...(apartmentV3?domesticV3:domestic)].find(q=>Math.abs(q.y-y)<.65&&p.x>=q.bounds[0]&&p.x<=q.bounds[2]&&p.z>=q.bounds[1]&&p.z<=q.bounds[3]);
  return room?.id||(Math.abs(y)<.65&&p.z<11.4?'apartment':'circulation');
 }
 export function refugeSurface(p,{apartmentV3=false}={}){
  const room=refugeRoom(p,{apartmentV3}),z=p.z+(apartmentV3?2.5:0);
  if(room==='salon'&&Math.abs(p.x)<2.7&&z>=-.95&&z<=2.95)return 'carpet';
  const floor=apartmentFloorType(room)??refugeFloorType(room);if(floor)return floor;
- return room==='stairs'||room==='circulation'||room==='district-street'||['arsenal','equipement','logistique','depart','stand-access','aegis-intel','aegis-engineering'].includes(room)?'metal':'concrete';
+ return UPPER_GALLERY_ROOMS.some(r=>r.id===room)||room==='forum-bridge'||room==='stairs'||room==='circulation'||room==='district-street'||['arsenal','equipement','logistique','depart','stand-access','aegis-intel','aegis-engineering'].includes(room)?'metal':'concrete';
 }
 export function mixRefuge(p,yaw=0,{obstacles=[],trace=null,apartmentV3=false}={}){
  if(!p)return {shelter:1,sources:[]};

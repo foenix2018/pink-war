@@ -40,3 +40,19 @@ test('failed briefing art leaves the original layout available',()=>{
  assert.equal(mountAegisBriefing(T,root,null,{},true),null);
  assert.deepEqual(root.children,[sentinel]);
 });
+test('the authored table can use black metal without repainting the public benches',async()=>{
+ const packed=readFileSync(new URL('../dist/assets/aegis-blender/briefing.glb.gz',import.meta.url));
+ const kit=await loadAegisBriefingKit(async()=>new Uint8Array(gunzipSync(packed)));
+ const mats=Object.fromEntries(['Steel','Graphite','SlateEnamel','EdgeTrim','Walnut','Felt','MapGround','MapWater','MapStreets','MapMarkers'].map(k=>[k,new T.MeshStandardMaterial()]));
+ const root=new T.Group(),black=mats.Steel.clone();black.color.setHex(0x23282d);
+ const actual=mountAegisBriefing(T,root,kit,mats,true,{tableMaterials:{Steel:black,Graphite:black,SlateEnamel:black,EdgeTrim:black}});
+ assert.ok(actual&&actual.assemblies===4);
+ let blackTable=0,originalSteel=0;root.updateMatrixWorld(true);
+ root.traverse(m=>{
+  if(!m.isMesh)return;
+  if(m.material===black){blackTable++;assert.ok(new T.Box3().setFromObject(m).max.x>-20.10);}
+  if(m.material===mats.Steel)originalSteel++;
+ });
+ assert.ok(blackTable>0&&originalSteel>0);
+ kit.dispose();actual.geometries.forEach(g=>g.dispose());Object.values(mats).forEach(m=>m.dispose());black.dispose();
+});

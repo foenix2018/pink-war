@@ -35,7 +35,15 @@ function firstFieldBurst(stage,roster){
 export function primeM01OpeningVisuals({T,scene,stage}){
  const at=stage===22||stage===23?stage:Object.keys(FIELD_SECTORS).map(Number).find(n=>n>=stage)??8;
  const roster=at>=22&&(stage===22||stage===23)?generatorSites(stage===22?'copie1':'sortie'):firstFieldBurst(at,fieldRoster(at));
+ if(at===22||at===23)battleBlueprint('copie');
+ else if(at!==CERBERE_STAGE)battleBlueprint('field',at);
  return m01VisualBank(T,scene).prime(roster);
+}
+export function prepareM01Transition({T,scene,stage}){
+ const archives=stage===22;
+ battleBlueprint(archives?'copie':'field',archives?undefined:stage);
+ const roster=archives?generatorSites('copie1'):firstFieldBurst(stage,fieldRoster(stage));
+ return m01VisualBank(T,scene).prime(roster,1);
 }
 const doorway={x:2.15,z:-37.15,hx:2.86,hz:.23,y:0,height:5.48,kind:'door'};
 const bounds={minX:-17.9,maxX:17.9,minZ:-45.1,maxZ:25.65};
@@ -63,6 +71,18 @@ export function neighbourObstacles(own,exceptStage){
  take(cover);take(archiveCover);
  return out;
 }
+const blueprints=new Map();
+const blueprintWork={built:0,reused:0};
+function battleBlueprint(kind,fieldStage,boss=false){
+ const key=kind+':'+(fieldStage??'')+':'+Number(boss);
+ let blueprint=blueprints.get(key);
+ if(blueprint){blueprintWork.reused++;return blueprint;}
+ const field=kind==='field'?FIELD_SECTORS[fieldStage]:null;
+ const own=field?sectorWalls(fieldStage,field):kind==='groupe'?[...cover,doorway]:archiveCover;
+ blueprint=boss?own:[...own,...neighbourObstacles(own,fieldStage)];
+ blueprints.set(key,blueprint);blueprintWork.built++;return blueprint;
+}
+export function m01BattleBlueprintStats(){return {...blueprintWork};}
 export const AVENUE_ROUND=Object.freeze({
  range:12,points:Object.freeze([[48,-45],[50.5,-45],[50.5,-42.5],[48,-42.5]].map(Object.freeze))
 });
@@ -73,12 +93,10 @@ export function createCerbereEncounter(options){return makeDefense('field',{...o
 function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,bossAsset=null,prewarm=true,feedback=null,onNanoDrop=null,stationFlags=null,done=()=>{},failed=()=>{}}){
  const field=key==='field'?FIELD_SECTORS[fieldStage]:null;
  const area=field?.bounds??(key==='groupe'?bounds:archiveBounds);
- const fieldWalls=field?sectorWalls(fieldStage,field):null;
- const ownWalls=fieldWalls??(key==='groupe'?[...cover,doorway]:archiveCover);
  const open=!boss;
  // Le boss garde sa salle ; tous les autres combats couvrent la caserne entière.
  const limits=open?STATION_HULL:area;
- const game=new CampaignLevel1(open?[...ownWalls,...neighbourObstacles(ownWalls,fieldStage)]:ownWalls,Math.random,hero);
+ const game=new CampaignLevel1(battleBlueprint(key,fieldStage,boss).map(o=>({...o})),Math.random,hero);
  // Keep the legacy chapter's mission state machine out of this alternate route.
  const height=open?stationGround:(x,z)=>fieldStage===18||boss?archiveGround(z):0;
  const flags=typeof stationFlags==='function'?stationFlags:null;

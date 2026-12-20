@@ -53,3 +53,23 @@ test('actual Market encounter shows the same five robot rigs after the gate, inc
  assert.deepEqual(direct.roster.map(e=>e.form),forms);
  assert.deepEqual(patrolAtGate(5),direct);
 });
+
+test('three authored market scouts use prepared models with the same positions and HELIX palette',async()=>{
+ const T=await import('../dist/vendor/three.webgpu.min.js');
+ const {createMarketEncounter,makeM02MarketVisuals}=await import('../dist/m02bis-market-play.js');
+ const all=warm=>{
+  const scene=new T.Scene(),visuals=makeM02MarketVisuals(T);
+  if(warm){for(let i=0;i<3;i++){assert(visuals.warmOne());assert.equal(scene.children.length,0);}assert(!visuals.warmOne());}
+  const e=createMarketEncounter({T,hero:'ghju',scene,stage:()=>7,renderLegacyBolts:false,visuals});
+  e.update({x:-6,z:86,y:0,yaw:0},0,false,()=>assert.fail('idle aim must not run'));
+  const specs=scene.children.map(root=>{
+   const material=[];root.traverse(m=>{if(m.isMesh&&m.material?.color)material.push(m.material.color.getHex());});
+   return [root.name,root.position.toArray(),material];
+  });
+  assert.equal(visuals.stats().reused,warm?3:0);
+  assert.equal(specs.length,3);
+  assert.deepEqual(e.game.enemies.map(x=>[x.form,x.helix]),[['synth',true],['synth',true],['probe',false]]);
+  return specs;
+ };
+ assert.deepEqual(all(true),all(false));
+});

@@ -1,5 +1,5 @@
 import {Assembly,matrix} from './geo.js';
-import {APARTMENT_V3_ROOMS} from './aegis-apartment-v3.js';
+import {APARTMENT_V3_ROOMS} from './aegis-apartment-v3.js?v=carrelage-1';
 
 // Roof and lighting stay visual only. Existing walls, doors and ceiling
 // clearance colliders are still authoritative.
@@ -52,6 +52,7 @@ export function createAegisCeilingKit(T,materials,zones,{name='AEGIS / plafonds 
   const cx=(x0+x1)/2,cz=(z0+z1)/2,n=Math.max(2,Math.ceil(d/3.25)),bay=d/n;
   const group=new T.Group();group.name='Plafond / '+zone.id;root.add(group);sectors.push({group,x0,z0,x1,z1,floor:zone.y??0});
   const a=new Assembly(),domestic=zone.style==='domestic';
+  const bedroom=zone.id.startsWith('suite-')||zone.id==='resident-dorm';
   const put=(g,m,x,y,z,sx,sy,sz,yaw=0)=>a.add(g,m,matrix([x,y,z],[0,yaw,0],[sx,sy,sz]),false);
   const box=(...args)=>put(cube,...args);
   for(let i=0;i<n;i++){
@@ -65,7 +66,7 @@ export function createAegisCeilingKit(T,materials,zones,{name='AEGIS / plafonds 
     const x=cx+w*u,length=Math.min(domestic?1.52:2.5,w*.57,bay-.36),depth=domestic?.38:.31;
     box(frame,x,top-.103,z,length+.16,.078,depth+.13);
     put(fold,zinc,x,top-.154,z,depth+.025,.081,length+.08,Math.PI/2);
-    box(domestic?amber:ice,x,top-.201,z,length,.021,depth*.73);
+    box(bedroom?frame:domestic?amber:ice,x,top-.201,z,length,.021,depth*.73);
     for(const side of [-1,1]){
      box(frame,x+side*(length/2-.022),top-.21,z,.052,.018,depth+.016);
      if(!low)put(screw,zinc,x+side*(length/2+.035),top-.199,z,1,1,1);

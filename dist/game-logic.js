@@ -1,4 +1,5 @@
 import {OT01,calmOT01} from './ot01-behavior.js';
+import {createCombatObstacleIndex} from './combat-obstacle-index.js';
 import {setGuideRouter} from './objective-arrow.js';
 import {clipAscent,stopAtCeiling} from './player-ceiling.js?v=1';
 import {initializeCampaignContact,readCampaignContact,campaignHomeOrder} from './campaign-enemy-context.js';
@@ -236,15 +237,23 @@ export function traceEnemyHit(start, end, enemy) {
 // A shared navigation field lets a crowd actually go around cover. Rebuilding it
 // twice per second costs far less than finding a separate path for each monster.
 class CoverNavigation {
-  constructor(obstacles, terrain=null) {
+  constructor(obstacles, terrain=null, index=null, sameTickSolid=null) {
     this.size = terrain?.size || 99; this.cell = 2; this.edge = terrain?.edge ?? -98; this.obstacles = obstacles;
-    this.solid = new Uint8Array(this.size * this.size); this.distance = new Int16Array(this.solid.length);
+    const raster = sameTickSolid ?? terrain?.rasterizeSolid?.(obstacles,terrain);
+    this.solid = raster??new Uint8Array(this.size * this.size); this.distance = new Int16Array(this.solid.length);
     this.queue = new Int32Array(this.solid.length); this.refreshAt = -1; this.goal = -1;
-    const groundSolids=obstacles.filter(b=>solidCollider(b)&&!b.passageDoor&&!b.walkableSurface&&(terrain?.surface||b.slope||(b.y||0)<2));
+    if(raster)return;
+    const ground=b=>solidCollider(b)&&!b.passageDoor&&!b.walkableSurface&&(terrain?.surface||b.slope||(b.y||0)<2);
+    const groundSolids=obstacles.filter(ground);
+    const maxPad=index?groundSolids.reduce((n,b)=>Math.max(n,b.navPad??1.3),0):0;
+    const pt=index?{x:0,z:0}:null;
     for (let z = 0; z < this.size; z++) for (let x = 0; x < this.size; x++) {
       const wx = this.edge + x * 2, wz = this.edge + z * 2;
       const floor=terrain?.surface?terrain.surface(wx,wz):0;
-      this.solid[z * this.size + x] = (terrain?.surface&&floor< -40)||groundSolids.some(b => footprintContains(b,wx,wz,b.navPad??1.3)&&(!terrain?.surface||bodyOverlapsHeight({x:wx,z:wz,elevation:floor+.3,bodyHeight:1.7},b))) ? 1 : 0;
+      if(terrain?.surface&&floor< -40){this.solid[z*this.size+x]=1;continue;}
+      let local=groundSolids;
+      if(index){pt.x=wx;pt.z=wz;local=index.forSegment(obstacles,pt,pt,maxPad);}
+      this.solid[z * this.size + x] = local.some(b=>(!index||ground(b))&&footprintContains(b,wx,wz,b.navPad??1.3)&&(!terrain?.surface||bodyOverlapsHeight({x:wx,z:wz,elevation:floor+.3,bodyHeight:1.7},b))) ? 1 : 0;
     }
   }
   point(index) { return { x: this.edge + index % this.size * 2, z: this.edge + Math.floor(index / this.size) * 2 }; }
@@ -303,7 +312,7 @@ class CoverNavigation {
     if(clear(from,goal))return null;
     return {x:target.x,z:target.z,length:d[startCell]*2};
   }
-  waypoint(enemy) {
+  waypoint(enemy,indexCache=null) {
     let index=this.nearestOpen(enemy.x,enemy.z);if(index<0||this.distance[index]<0)return null;
     let target=this.point(index);
     // Look ahead only along segments that clear the monster's entire body.
@@ -312,7 +321,9 @@ class CoverNavigation {
       if(!options.length)break;
       options.sort((a,b)=>this.distance[a]-this.distance[b] || Math.hypot(this.point(a).x-enemy.x,this.point(a).z-enemy.z)-Math.hypot(this.point(b).x-enemy.x,this.point(b).z-enemy.z));
       const next=options[0],p=this.point(next),start={x:enemy.x,y:1,z:enemy.z},end={...p,y:1};
-      if(this.obstacles.some(b=>!b.walkableSurface&&segmentBox(start,end,{...b,hx:b.hx+enemy.radius+.08,hz:b.hz+enemy.radius+.08})!==null))break;
+      const pad=enemy.radius+.08;
+      const candidates=indexCache?indexCache.forSegment(this.obstacles,start,end,pad):this.obstacles;
+      if(candidates.some(b=>!b.walkableSurface&&segmentBox(start,end,{...b,hx:b.hx+pad,hz:b.hz+pad})!==null))break;
       target=p;index=next;
     }
     return target;
@@ -534,11 +545,14 @@ export class ArenaGame {
     this.event('survival');return true;
   }
   drainEvents() { const e = this.events; this.events = []; return e; }
+  combatObstacleCandidates(start,end,padding=0){
+    return this._combatIndexActive?this._combatIndex.forSegment(this.obstacles,start,end,padding):this.obstacles;
+  }
   blocked(start,end) {
-    return this.obstacles.some(b=>segmentBox(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
+    return this.combatObstacleCandidates(start,end).some(b=>segmentBox(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
   }
   blockedByShot(start,end) {
-    return this.obstacles.some(b=>shotIntersection(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
+    return this.combatObstacleCandidates(start,end).some(b=>shotIntersection(start,end,b)!==null)||(this.traversal?.traceGround?.(start,end)??null)!==null;
   }
   get triggerHeld(){return this._triggerHeld;}
   set triggerHeld(held){
@@ -686,10 +700,14 @@ export class ArenaGame {
     let field=this.searchFields.get(key);
     if(!field){
       if(this.searchFields.size>=6)this.searchFields.delete(this.searchFields.keys().next().value);
-      field=new CoverNavigation(this.obstacles,this.traversal?.navigation);this.searchFields.set(key,field);
+      const active=this._combatIndexActive;
+      field=new CoverNavigation(this.obstacles,this.traversal?.navigation,active?this._combatIndex:null,
+        active&&this._combatSearchSolid?.obstacles===this.obstacles?this._combatSearchSolid.solid:null);
+      if(active)this._combatSearchSolid={obstacles:this.obstacles,solid:field.solid};
+      this.searchFields.set(key,field);
     }
     field.update(target,this.time);
-    return field.waypoint(enemy)||soundWaypoint(enemy,target,this.obstacles,segmentBox);
+    return field.waypoint(enemy,this._combatIndexActive?this._combatIndex:null)||soundWaypoint(enemy,target,this.obstacles,segmentBox);
   }
   throwEclipse(origin=null,direction=null){
     const idx=ECLIPSE_SLOT;
@@ -991,7 +1009,18 @@ export class ArenaGame {
       this.event('pickup', { kind: pickup.kind, x: pickup.x, y: pickup.y + .6, z: pickup.z });
     }
   }
-  step(dt,input={}) {return withActiveCampaignEnemies(this,()=>this.stepActive(dt,input),{advance:true});}
+  step(dt,input={}) {
+    // The user's existing chapter 13 remains explicitly on its original path.
+    if(this.mode!=='campaign'||this.missionLevel===13||this.obstacles.length<24||this.combatIndexDisabled)
+      return withActiveCampaignEnemies(this,()=>this.stepActive(dt,input),{advance:true});
+    this._combatIndex||=createCombatObstacleIndex({profile:this.combatIndexProfile===true});
+    return withActiveCampaignEnemies(this,()=>{
+      this._combatIndex.sync(this.obstacles);
+      this._combatIndexActive=true;
+      this._combatSearchSolid=null;
+      try{return this.stepActive(dt,input);}finally{this._combatIndexActive=false;this._combatSearchSolid=null;}
+    },{advance:true});
+  }
   stepActive(dt, input = {}) {
     if (this.state !== 'playing') return;
     applyHideoutPreparation(this);
@@ -1238,7 +1267,10 @@ export class ArenaGame {
       // Engaged melee units close in on their own slot round the player instead of queuing behind each other.
       let slot=!stairRoute&&e.awareness==='engaged'?pack.get(e):null;
       // A slot behind a wall or a crate is no slot: that unit goes straight for the player.
-      if(slot&&this.obstacles.some(b=>!b.walkableSurface&&segmentBox({x:this.player.x,y:eye.y,z:this.player.z},{x:slot.x,y:eye.y,z:slot.z},{...b,hx:b.hx+e.radius,hz:b.hz+e.radius})!==null))slot=null;
+      if(slot){
+        const a={x:this.player.x,y:eye.y,z:this.player.z},b={x:slot.x,y:eye.y,z:slot.z};
+        if(this.combatObstacleCandidates(a,b,e.radius).some(o=>!o.walkableSurface&&segmentBox(a,b,{...o,hx:o.hx+e.radius,hz:o.hz+e.radius})!==null))slot=null;
+      }
       if(slot){destinationX=slot.x;destinationZ=slot.z;}
       const tacticContext={time:this.time,seen,searchSeconds:this.contactMemory,threat:{x:e.lastKnownX,y:e.lastKnownEyeY??((e.lastKnownHeight||0)+1.55),floor:e.lastKnownHeight||0,z:e.lastKnownZ},obstacles:this.obstacles,allies:this.enemies,hazards:this.chargeHazards(),segmentBox};
       relayVisualContact(e,tacticContext);
@@ -1257,9 +1289,10 @@ export class ArenaGame {
       dx=destinationX-e.x;dz=destinationZ-e.z;
       const goalDistance=Math.hypot(dx,dz)||1;
       dx/=goalDistance;dz/=goalDistance;
-      if(this.obstacles.some(b=>!b.walkableSurface&&segmentBox(motionOrigin,{x:destinationX,y:motionOrigin.y,z:destinationZ},{...b,hx:b.hx+e.radius+.08,hz:b.hz+e.radius+.08})!==null)){
+      const motionEnd={x:destinationX,y:motionOrigin.y,z:destinationZ},motionPad=e.radius+.08;
+      if(this.combatObstacleCandidates(motionOrigin,motionEnd,motionPad).some(b=>!b.walkableSurface&&segmentBox(motionOrigin,motionEnd,{...b,hx:b.hx+motionPad,hz:b.hz+motionPad})!==null)){
         if((e.awareness!=='patrol'||e.patrolRoute)&&!stairRoute){
-          const waypoint=e.awareness==='engaged'&&!order?this.navigation.waypoint(e):this.searchWaypoint(e,{x:destinationX,z:destinationZ});
+          const waypoint=e.awareness==='engaged'&&!order?this.navigation.waypoint(e,this._combatIndexActive?this._combatIndex:null):this.searchWaypoint(e,{x:destinationX,z:destinationZ});
           if(waypoint){dx=waypoint.x-e.x;dz=waypoint.z-e.z;const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;}
           else if(!crossOrder) { e.patrolAngle=(e.patrolAngle||0)+.6;dx=Math.sin(e.patrolAngle);dz=Math.cos(e.patrolAngle); }
         }else{e.patrolAngle=(e.patrolAngle||0)+Math.PI*.64;e.patrolTimer=.6;}
@@ -1379,7 +1412,7 @@ export class ArenaGame {
         missionProp=this.campaignPropTarget(start,end,nearest,b);
         if(missionProp){nearest=missionProp.t;target=null;shieldContact=false;hitBox=null;surface='metal';}
       }
-      for (const obstacle of this.obstacles) { const hit=traceShotCollider(start,end,obstacle); if (hit && hit.t <= nearest) { nearest = hit.t; target = null;missionProp=null;shieldContact=false;hitBox=hit.part;surface=hit.part.surface||obstacle.surface||'concrete'; } }
+      for (const obstacle of this.combatObstacleCandidates(start,end)) { const hit=traceShotCollider(start,end,obstacle); if (hit && hit.t <= nearest) { nearest = hit.t; target = null;missionProp=null;shieldContact=false;hitBox=hit.part;surface=hit.part.surface||obstacle.surface||'concrete'; } }
       const terrain=this.traversal?.traceGround;
       const soil=terrain?terrain(start,end):end.y<.06&&start.y>=.06?(start.y-.06)/(start.y-end.y):null;
       if(soil!==null&&soil<=nearest){nearest=soil;target=null;missionProp=null;shieldContact=false;hitBox=null;surface=terrain?'rock':'ground';}

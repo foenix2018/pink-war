@@ -35,7 +35,7 @@ import {rendererBackend,rendererLabel} from './renderer-policy.js';
 import {createSupplyPickup} from './power-props.js';
 import {createHologramComms} from './hologram-comms.js';
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
-import {createM03Guidance,m03Target} from './m03-guidance.js';
+import {createM03Guidance,m03Target} from './m03-guidance.js?v=grille-fluide-1';
 import {playEndCinematic} from './end-cinematic.js';
 import {upgradeForWebGPU} from './webgpu-upgrade.js';
 import {createCameraFeel} from './camera-feel.js';
@@ -49,13 +49,14 @@ import {m03GroundSurface} from './m03-floor-finish.js';
 // freight station of the Anneau logistique line. Built on the Ligne 9 page (same controls, XR, documents, checkpoints).
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
-import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js?v=infiltration-1';
+import {ArenaGame,clamp,segmentBox,traceEnemyHit} from './game-logic.js?v=infiltration-1-n3-grid-1';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js?v=touch-2-visee-1';
 import {createWeaponFeel} from './weapon-feel.js';
 import {playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserShot,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
 import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
 import {weaponOptic,buildGun,attachViewmodelLight} from './weapons.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
+import {createM03ArrivalModels} from './m03-arrival-models.js';
 import {createEnemyFactory} from './enemies.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-nano.js?v=nano-v2-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
@@ -77,7 +78,7 @@ import {readM03ReconstructionSave,writeM03ReconstructionSave,m03RestartIsAuthori
 import {reconstructionTarget} from './m03-reconstruction-layout.js?v=rondes-2';
 import {m03NextChapterURL} from './m03-reconstruction-campaign.js?v=ordre-1';
 import {createInterchangeAudio} from './m03-interchange-audio.js';
-import {createM03Mission} from './m03-mission.js?v=rondes-2-detecteurs-1-infiltration-1';
+import {createM03Mission} from './m03-mission.js?v=arrival-work-1-rondes-2-detecteurs-1-infiltration-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m03-story.js';
 
 const $=id=>document.getElementById(id);
@@ -86,7 +87,7 @@ const reconstruction=true;
 const [L,{createM03Art},{fetchSector,sectorObstacles,sectorTraversal}]=await Promise.all([
  import('./m03-reconstruction-layout.js?v=rondes-2').then(m=>m.reconstructionOpening),
  import('./m03-reconstruction-art.js?v=fluidite-n3-lune-1-arrivee-hd-2-sas-1-soins-1-etablis-2-levage-1-seuil-1-expeditions-1-cour-1-modules-1-guerite-1-paliers-1-matieres-2-poste-2-power-2-usine-1-echangeur-2-gare-1-audit-1-abords-1-nord-4-demarrage-1'),
- import('./m03-reconstruction-sector.js?v=surface-1-atelier-2-modules-1-guerite-1-paliers-1-matieres-2-acier-1-goudron-1-poste-2-power-2-usine-1-echangeur-2-gare-1-audit-1-abords-1-nord-4-demarrage-1')
+ import('./m03-reconstruction-sector.js?v=grid-1-surface-1-atelier-2-modules-1-guerite-1-paliers-1-matieres-2-acier-1-goudron-1-poste-2-power-2-usine-1-echangeur-2-gare-1-audit-1-abords-1-nord-4-demarrage-1')
 ]);
 const inspectMission=params.get('drone')==='1'&&params.get('manual')!=='1';
 let inspection=null, loadingCheckpoint=false;
@@ -264,6 +265,7 @@ function startMission({restart=false}={}){playerCover.show(false);
  art.collapse.restore(mission.done.includes('treuil'),game.time);lookFrom(resumed?L.STAGES[mission.stage].checkpoint:L.START);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
+ arrivalModels.clear();
  collapseAudio.stop();
  arrivalPresentation?.reset();rec04?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
@@ -396,10 +398,12 @@ function updateSoldier(dt,moving,sprint,firing,aiming3P=false){
 function aimRay(){
  if(xr?.active)return xr.aim();
  const forward=new T.Vector3();camera.getWorldDirection(forward);
- const far=camera.position.clone().addScaledVector(forward,220);let near=1,target=far;
- for(const box of collisions){const hit=shotIntersection(camera.position,far,box);if(hit!==null&&hit<near){near=hit;target=camera.position.clone().lerp(far,hit);}}
- for(const e of activeCampaignEnemies(game)){const hit=traceEnemyHit(camera.position,far,e);if(hit&&hit.t<near){near=hit.t;target=camera.position.clone().lerp(far,hit.t);}}
- const sensorHit=rec04?.hitbox(camera.position,far,near);if(sensorHit)target=camera.position.clone().lerp(far,sensorHit.t);
+ const far=camera.position.clone().addScaledVector(forward,220);let near=1;
+ for(const box of collisions){const hit=shotIntersection(camera.position,far,box);if(hit!==null&&hit<near)near=hit;}
+ for(const e of activeCampaignEnemies(game)){const hit=traceEnemyHit(camera.position,far,e);if(hit&&hit.t<near)near=hit.t;}
+ const sensorHit=rec04?.hitbox(camera.position,far,near);
+ const depth=sensorHit?sensorHit.t:near;
+ const target=!sensorHit&&depth===1?far:camera.position.clone().lerp(far,depth);
  const gun=view==='third'?playerRig?.model?.gun:weapon,muzzle=gun?.userData?.flashFor?.(game.nextDualHand)||gun?.userData?.flash,origin=new T.Vector3();
  if(view==='third'&&readTpsMuzzle(T,playerRig?.model,game.nextDualHand,origin)){}
  else if(muzzle){try{muzzle.updateWorldMatrix(true,false);muzzle.getWorldPosition(origin);}catch{origin.copy(camera.position).addScaledVector(forward,.23);}}
@@ -410,16 +414,24 @@ function aimRay(){
 // ---------- Rendering of the simulation ----------
 const fallbackEnemyMaterial=new T.MeshBasicMaterial({color:0xff4659,toneMapped:false});
 
+function makeEnemyVisual(e, fallback) {
+ let model;
+ try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M03 / modèle ennemi',err);}
+ if(!model && !fallback)return null;
+ if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),fallbackEnemyMaterial);body.position.y=1.04;model.add(body);}
+ if(e.boss)model.scale.setScalar(1.25);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ return model;
+}
+const arrivalModels=createM03ArrivalModels({
+ create:makeEnemyVisual,
+ dispose:model=>{if(model.userData.dispose)model.userData.dispose();else model.dispatchEvent({type:'removed'});}
+});
 function updateActors(dt){
  const live=new Set();
  for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);
-  if(!model){
-   try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M03 / modèle ennemi',err);}
-   if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),fallbackEnemyMaterial);body.position.y=1.04;model.add(body);}
-   if(e.boss)model.scale.setScalar(1.25);
-   model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});enemyMeshes.set(e.id,model);scene.add(model);
-  }
+  if(!model){model=arrivalModels.take(e);enemyMeshes.set(e.id,model);scene.add(model);}
   model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw||0;model.userData.animate?.(clock,e.phase,true,e,game.time);enemyDestructionFX?.mark(e,model,dt);
  }
  for(const [id,o] of enemyMeshes)if(!live.has(id)){
@@ -484,14 +496,17 @@ function gameTick(dt){
  const firing=fireInput.requested(heldFire||touch.fire||controls.fire,game.weapon,game.time);
  updateSoldier(dt,coverMove?coverMove.moving:(Math.hypot(x,z)>.1),!coverMove&&(sprint),firing,!!(mouseAim||touch.aim||controls.aim));
  if(game.weapon.semiAuto&&firePressQueued)game.triggerHeld=false;firePressQueued=false;
+ let lockAim=null;
  if((mouseAim||touch.aim||controls.aim)&&!xr?.active&&game.suitStats?.level===6&&game.reloadRemaining<=0){
-  const lockAim=view==='third'?aimRay():null;
+  // The target lock reads but does not mutate the origin/direction.
+  // Pose, camera and the active muzzle are unchanged until the shot below.
+  lockAim=view==='third'?aimRay():null;
   if(!lockAim)camera.getWorldDirection(suitLockRay);
   suitLock.update({game,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??suitLockRay,viewport:canvas,enemies:activeCampaignEnemies(game)});
  }else suitLock.clear();
  const ammoBefore=game.ammo[game.weaponIndex];
  if(xr?.active&&game.weapon.dual){for(const hand of ['right','left']){const a=xr.aim(hand);game.triggerHand(hand,hand==='right'?xc.fire:xc.leftFire,dt,a.origin,a.direction);}}
- else if(firing||game.charge>0){const aim=aimRay();suitLock.fire(game,firing,dt,aim.origin,aim.direction);}
+ else if(firing||game.charge>0){const aim=lockAim??aimRay();suitLock.fire(game,firing,dt,aim.origin,aim.direction);}
  else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammoBefore)fireInput.consume();
  updateActors(dt);
@@ -579,6 +594,10 @@ function animation(t,frame){
  if(started){updateSubtitles(running||endCine?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
   cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:mission?.done||[],reconstruction,obstacles:collisions,trace:segmentBox});}
+ if(reconstruction&&running&&!paused&&!reading&&!framePending&&!recovering&&game.state==='playing'){
+  const keys=mission.upcomingArrivalModels();
+  arrivalModels.prepare(clock,keys,mission.describeArrivalModel);
+ }
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
  floorSensors?.update(clock);
@@ -768,7 +787,7 @@ window.__PINK_M03=Object.freeze({
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   grapple:game?.grapple&&{...game.grapple},weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,floorSensor:mission?.floorSensor,pending:mission?.pending,groups:mission?.groups(),van:mission?.van,reading,vr:!!xr?.active,subtitlePlane:!!subtitlePlane?.visible,lamp:lampOn,blackout:blackout.zone,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,renderBudget:renderer?.frameBudget?.stats(),quality:quality.value,rig:!!playerRig,webgpuFinish,art:art?.stats(),rec04:rec04?.snapshot(),render:renderer?.info?.render}),
+  arrivalVisualWork:params.has('debug')?arrivalModels.stats():undefined,backend:renderer?rendererBackend(renderer):null,renderBudget:renderer?.frameBudget?.stats(),quality:quality.value,rig:!!playerRig,webgpuFinish,art:art?.stats(),rec04:rec04?.snapshot(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction, move the van.
  debug:params.has('debug')?{cover:()=>playerCover.snapshot(),fpsWeaponVisible:()=>!!weapon?.visible,game:()=>game,audio:()=>ambience?.stats.enemyAudio,weather:()=>ambience?.stats.weather,get scene(){return scene;},aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m03GroundSurface}),cam:(x,y,z,lx,ly,lz,fov=60,top=false)=>{debugCam=x===null?null:{x,y,z,lx,ly,lz,fov,top};if(scene.fog)scene.fog.density=debugCam?.top?0:.0095;snapCamera();},teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:()=>{game.enemies.length=0;mission.update(1/60);},
@@ -779,5 +798,5 @@ window.__PINK_M03=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){collapseAudio.stop();art?.collapse.dispose();arrivalPresentation?.dispose();rec04?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalModels.clear();collapseAudio.stop();art?.collapse.dispose();arrivalPresentation?.dispose();rec04?.dispose();cityBed?.dispose();ambience?.dispose();}});
 

@@ -147,3 +147,14 @@ html[data-universe="blue"] .sm-mode.on{background:linear-gradient(180deg,#5fd4ff
 .sm-interlude-scene img{display:block;width:100%;height:100%;object-fit:cover}
 .sm-interlude-place{position:absolute;bottom:12px;left:12px;border-radius:6px;padding:5px 8px;background:#100c0eea;font:bold .66rem system-ui;letter-spacing:.13em;color:#fff4df}
 #story-map[data-kind="interlude"] .sm-up,#story-map[data-kind="interlude"] .sm-down{display:none}
+
+/* I2 is a reserved chapter tick, not an available mission. The label must
+   remain readable inside the same compact five-tick Act IV group. */
+.sm-tick-i2:disabled{
+ display:grid;place-items:center;min-width:12px;
+ color:#f5d6a5;background:#402f32;
+ border:1px solid #8a6855;border-radius:4px;
+ font:900 8px/1 system-ui,sans-serif;letter-spacing:0;cursor:default;
+ opacity:1;
+}
+.sm-tick-i2::after{content:none}

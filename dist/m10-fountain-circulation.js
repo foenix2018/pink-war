@@ -1,8 +1,9 @@
 const SITES=Object.freeze([[-1.28,-1.28],[1.28,-1.28],[1.28,1.28],[-1.28,1.28]]);
-export function fountainDrop(site,index,count,t,reduced){
+export function fountainDrop(site,index,count,t,reduced,out={}){
  const p=reduced ? (index+.5)/count : ((t*1.20+index/count+site*.133)%1+1)%1;
- const rise=Math.sin(p*Math.PI)*.63;
- return {toward:p*.72,rise,height:.815+rise-.165*p,size:Math.sin(p*Math.PI)*.048+.025};
+ const arc=Math.sin(p*Math.PI),rise=arc*.63;
+ out.toward=p*.72;out.rise=rise;out.height=.815+rise-.165*p;out.size=arc*.048+.025;
+ return out;
 }
 export function attachFountainCirculation(T,root,{low}){
  const group=new T.Group();group.name='M10 / fontaine de l’esplanade · buses et circulation';root.add(group);
@@ -24,6 +25,7 @@ export function attachFountainCirculation(T,root,{low}){
  droplets.boundingSphere=new T.Sphere(new T.Vector3(0,1.02,33),2.24);
  droplets.visible=false;
  let lastT,lastReduced=false,uploaded=false,uploads=0,poses=0;
+ const a={toward:0,rise:0,height:0,size:0};
  const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  function update(t,eye){
   droplets.visible=Boolean(eye&&Math.hypot(eye.x,eye.z-33)<38);
@@ -31,10 +33,13 @@ export function attachFountainCirculation(T,root,{low}){
   const reduced=!!motion?.matches;
   if(uploaded&&lastReduced===reduced&&(reduced||lastT===t))return;
   lastT=t;lastReduced=reduced;uploaded=true;
-  for(const [site,[x,dz]] of SITES.entries())for(let i=0;i<N;i++){
-   const a=fountainDrop(site,i,N,t,reduced);
-   p.position.set(x*(1-a.toward),a.height,33+dz*(1-a.toward));p.scale.set(a.size*.68,a.size*1.32,a.size*.68);
-   p.updateMatrix();droplets.setMatrixAt(site*N+i,p.matrix);
+  for(let site=0;site<SITES.length;site++){
+   const [x,dz]=SITES[site];
+   for(let i=0;i<N;i++){
+    fountainDrop(site,i,N,t,reduced,a);
+    p.position.set(x*(1-a.toward),a.height,33+dz*(1-a.toward));p.scale.set(a.size*.68,a.size*1.32,a.size*.68);
+    p.updateMatrix();droplets.setMatrixAt(site*N+i,p.matrix);
+   }
   }
   droplets.instanceMatrix.needsUpdate=true;uploads++;poses+=SITES.length*N;
  }

@@ -95,10 +95,10 @@ export function attachM07Weeds(T,root,plan,{low=false}={}){
    if(!camera?.position||time-last<(low?.19:.115))return;
    last=time;
    for(const b of batches){
-    const c=b.mesh.boundingSphere.center,near=Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<(low?10:17);
+    const c=b.mesh.boundingSphere.center,d=Math.hypot(c.x-camera.position.x,c.z-camera.position.z);
+    const near=d<(low?10:17);
     // Frustum culling alone does not reject batches far down the same path.
     // Use hysteresis, beyond the range where individual fronds are salient.
-    const d=Math.hypot(c.x-camera.position.x,c.z-camera.position.z);
     const cutoff=(low?39:62)+b.mesh.boundingSphere.radius;
     b.mesh.visible=d<cutoff+(b.mesh.visible?5:0);
     if(!near&&!b.moving)continue;

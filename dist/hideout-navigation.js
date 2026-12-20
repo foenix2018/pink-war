@@ -1,9 +1,11 @@
+import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,FORUM_BRIDGE_ROUTE,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
+import {UPPER_GALLERY_HEIGHTS,UPPER_GALLERY_DECKS,UPPER_GALLERY_FLIGHTS,UPPER_GALLERY_CONNECTIONS,upperStairContains,upperStairHeight} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1';
 import {footprintContains} from './world-collision.js';
-import {REFUGE_DECKS,REFUGE_HEIGHTS,REFUGE_STAIRS,insideRefugeRect,stairAt,stairY} from './aegis-refuge-layout.js?v=refuge-versant-v1';
+import {REFUGE_DECKS,REFUGE_HEIGHTS,REFUGE_STAIRS,insideRefugeRect,stairAt,stairY} from './aegis-refuge-layout.js?v=refuge-salle-repos-1';
 
 // A compact, precomputed navigation grid for the furnished refuge. World units = metres.
 export function createHideoutNavigation(layout,options={}){
- if(layout.refugeRevision)return createRefugeNavigation(layout,options);
+ if(layout.refugeRevision)return connectUpperGallery(createRefugeNavigation(layout,options),layout,options);
  return createFloorNavigation(layout,options);
 }
 function createFloorNavigation(layout,{radius=.55,step=.25}={}){
@@ -42,11 +44,12 @@ function createRefugeNavigation(layout,options){
  const elevation=p=>p.elevation??p.y??0;
  const level=p=>REFUGE_HEIGHTS.reduce((a,y,i)=>Math.abs(y-elevation(p))<Math.abs(REFUGE_HEIGHTS[a]-elevation(p))?i:a,0);
  const floorGrids=REFUGE_HEIGHTS.map(y=>{
-  const surfaces=REFUGE_DECKS.filter(d=>d.y===y);
+  const surfaces=[...REFUGE_DECKS,...FORUM_BRIDGE_DECKS].filter(d=>d.y===y);
   const overheadFlight=REFUGE_STAIRS.find(s=>s.low===y);
   const underFlight=(x,z)=>overheadFlight&&Math.abs(x-overheadFlight.x)<overheadFlight.width/2+.63&&z>=overheadFlight.z0-.48&&z<=overheadFlight.z1+.50;
-  return createFloorNavigation({bounds:layout.bounds,walkable:(x,z)=>!underFlight(x,z)&&surfaces.some(s=>insideRefugeRect({x,z},s)),
-   colliders:layout.colliders.filter(b=>!b.walkableSurface&&b.kind!=='stair-rail').map(b=>({...b,y:(b.y||0)-y}))},options);
+  const underUpper=(x,z)=>y===0&&UPPER_GALLERY_FLIGHTS.some(s=>s.low===0&&upperStairContains({...s,width:s.width+1.23},x,z)&&upperStairHeight(s,x)<2.06);
+  return createFloorNavigation({bounds:layout.bounds,walkable:(x,z)=>!underFlight(x,z)&&!underUpper(x,z)&&!(y===-4.6&&forumStairAt(x,Math.max(z,FORUM_BRIDGE_STAIR.zBottom),.63)&&z>=FORUM_BRIDGE_STAIR.zBottom-.64&&forumStairHeight(z)<-2.43)&&surfaces.some(s=>insideRefugeRect({x,z},s)),
+   colliders:layout.colliders.filter(b=>!b.walkableSurface&&b.kind!=='stair-rail'&&b.kind!=='upper-gallery-stair-rail'&&b.kind!=='forum-bridge-stair-rail').map(b=>({...b,y:(b.y||0)-y}))},options);
  });
  const landing=(s,upper)=>({x:s.x,z:upper?s.z0-.82:s.z1+.78,elevation:upper?s.high:s.low});
  function path(from,to){
@@ -57,10 +60,25 @@ function createRefugeNavigation(layout,options){
    points.push({x:stair.x,z:from.z,elevation:elevation(from)});
    at=landing(stair,upper);deck=upper?index:index+1;points.push(at);
   }
+  if(forumStairAt(from.x,from.z)&&Math.abs(forumStairHeight(from.z)-elevation(from))<.32){
+   const upper=goal===0;
+   at=FORUM_BRIDGE_ROUTE[upper?0:1];deck=upper?0:1;
+   points.push({x:FORUM_BRIDGE_STAIR.x,z:from.z,elevation:elevation(from)},at);
+  }
   while(deck!==goal){
    const down=deck<goal,s=REFUGE_STAIRS[down?deck:deck-1];
-   const first=landing(s,down),last=landing(s,!down),walk=floorGrids[deck].path(at,first);
-   if(!walk?.length||!floorGrids[deck].free(first.x,first.z))return null;
+   // Prefer the new passage for trips from the western roof to the lounge,
+   // keeping the courtyard stairs for routes whose start and destination are elsewhere.
+   const [roof,ground]=FORUM_BRIDGE_ROUTE;
+   const westRoute=deck<=1&&goal<=1&&((deck===0?at.z>17.02&&at.x<-7:to.z>17.02&&to.x<-7));
+   const candidates=[[landing(s,down),landing(s,!down)]];
+   if(westRoute)candidates.unshift(down?[roof,ground]:[ground,roof]);
+   let walk,first,last;
+   for(const pair of candidates){
+    [first,last]=pair;walk=floorGrids[deck].path(at,first);
+    if(walk?.length&&floorGrids[deck].free(first.x,first.z))break;walk=null;
+   }
+   if(!walk?.length)return null;
    points.push(...walk.map(p=>({...p,elevation:REFUGE_HEIGHTS[deck]})),last);
    at=last;deck+=down?1:-1;
   }
@@ -73,4 +91,44 @@ function createRefugeNavigation(layout,options){
   const [x1,z1,x2,z2]=room.bounds;return insideRefugeRect(point,{x1,z1,x2,z2});
  }
  return{path,inRoom,level,free:(x,z,y=0)=>floorGrids[level({y})].free(x,z),clear:(a,b)=>level(a)===level(b)&&floorGrids[level(a)].clear(a,b)};
+}
+
+function connectUpperGallery(base,layout,options){
+ const elevation=p=>p.elevation??p.y??0;
+ const levels=[...REFUGE_HEIGHTS,...UPPER_GALLERY_HEIGHTS];
+ const level=p=>levels.reduce((a,y)=>Math.abs(y-elevation(p))<Math.abs(a-elevation(p))?y:a,0);
+ const routeCache=new Map();
+ function grid(y){
+  if(routeCache.has(y))return routeCache.get(y);
+  const surfaces=UPPER_GALLERY_DECKS.filter(d=>d.y===y);
+  const g=createFloorNavigation({bounds:layout.bounds,walkable:(x,z)=>surfaces.some(s=>insideRefugeRect({x,z},s)),
+   colliders:layout.colliders.filter(b=>!b.walkableSurface&&b.kind!=='upper-gallery-stair-rail'&&b.kind!=='forum-bridge-stair-rail').map(b=>({...b,y:(b.y||0)-y}))},options);
+  routeCache.set(y,g);return g;
+ }
+ const hi=y=>y>0;
+ function floorPath(a,b,y){return hi(y)?grid(y).path(a,b)?.map(p=>({...p,elevation:y})):base.path(a,b);}
+ const atStair=p=>UPPER_GALLERY_FLIGHTS.findIndex(s=>upperStairContains(s,p.x,p.z)&&Math.abs(upperStairHeight(s,p.x)-elevation(p))<.32);
+ const flatPath=(a,b)=>{const y=level(a),z=level(b);return (!hi(y)&&!hi(z)||y===z)?floorPath(a,b,y):null;};
+ function path(from,to){
+  const on=atStair(from);
+  if(!hi(level(from))&&!hi(level(to))&&on<0)return base.path(from,to);
+  const goals=UPPER_GALLERY_CONNECTIONS.flat(),start=goals.length,finish=start+1,nodes=[...goals,from,to];
+  const queue=[[start,[]]],reached=new Set([start]);
+  while(queue.length){
+   const [id,walk]=queue.shift(),p=nodes[id];
+   if(id===finish)return walk;
+   for(let j=0;j<nodes.length;j++){
+    if(reached.has(j))continue;const q=nodes[j];
+    let path;
+    if(id===start&&on>=0&&Math.floor(j/2)===on&&j<start){
+     path=[{x:p.x,z:UPPER_GALLERY_FLIGHTS[on].z,elevation:elevation(p)},q];
+    }else if(id<start&&j<start&&Math.floor(j/2)===Math.floor(id/2)) path=[q];
+    else path=flatPath(p,q);
+    if(!path?.length)continue;reached.add(j);queue.push([j,walk.concat(path)]);
+   }
+  }
+  return null;
+ }
+ return {...base,path,free:(x,z,y=0)=>hi(level({y}))?grid(level({y})).free(x,z):base.free(x,z,y),
+  clear:(a,b)=>hi(level(a))?level(a)===level(b)&&grid(level(a)).clear(a,b):!hi(level(b))&&base.clear(a,b)};
 }

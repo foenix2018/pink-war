@@ -1,8 +1,13 @@
+import {avoidResidentThreshold} from './aegis-lylu-dorm-layout.js?v=1';
 // Fabrication en mètres. Mobilier suspendu, parements et plantations suivent
 // les murs porteurs et le bac existant, sans ajouter de volumes navigables.
 import {Assembly,limb,matrix,bevelBox} from './geo.js';
 import {REFUGE_STRUCTURE,REFUGE_DOORS} from './aegis-refuge-layout.js?v=refuge-versant-v1';
 import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
+
+export function rearForumPosts(){
+ return Array.from({length:8},(_,i)=>avoidResidentThreshold(-9.2+i*2.52));
+}
 
 export function createLanterns(T,{low,wood,dark,metal,cloth,lamps}){
  const root=new T.Group(),zones=[],owned=[],textures=[];
@@ -99,14 +104,14 @@ export function createLanterns(T,{low,wood,dark,metal,cloth,lamps}){
   box(copper,x+s*.032,y,z+c*.032,w+.047,h+.047,.02,turn);
   plane(m,x+s*.044,y,z+c*.044,w,h,turn);
  }
- function pendant(x,y,z,top,r){
+ function pendant(x,y,z,top,r,lit=true){
   pipe(trim,[x,top,z],[x,y+.19,z],.014);
   pipe(copper,[x,y+.22,z],[x,y+.13,z],r*.35,r*.45);
   pipe(trim,[x,y+.14,z],[x,y+.03,z],r*.32,r);
   pipe(copper,[x,y+.03,z],[x,y+.012,z],r,r);
-  pipe(amber,[x,y+.011,z],[x,y-.012,z],r*.9);
-  batch.add(bulb,amber,matrix([x,y,z],[0,0,0],[r*.5,r*.41,r*.5]),false);
-  plane(glow,x,y-.03,z,r*5,r*4);
+  pipe(lit?amber:trim,[x,y+.011,z],[x,y-.012,z],r*.9);
+  batch.add(bulb,lit?amber:trim,matrix([x,y,z],[0,0,0],[r*.5,r*.41,r*.5]),false);
+  if(lit)plane(glow,x,y-.03,z,r*5,r*4);
  }
  function vine(x,y,z,len){
   const count=low?5:9;
@@ -180,8 +185,7 @@ export function createLanterns(T,{low,wood,dark,metal,cloth,lamps}){
    for(const s of [-.83,.83])pipe(copper,[x+s,-.61,42.84],[x+s,-.61,42.48],.04);
   }
   // Tie the overhanging steel lintels into the rear wall, under the stair deck.
-  for(let i=0;i<8;i++){
-   const x=-9.2+i*2.52;
+  for(const x of rearForumPosts()){
    box(trim,x,-2.47,13.21,.29,4.14,.16);
    pipe(copper,[x,-4.5,13.36],[x,-.44,13.36],.053);
    pipe(trim,[x,-1.82,13.36],[x,-.42,16.76],.089);
@@ -197,31 +201,28 @@ export function createLanterns(T,{low,wood,dark,metal,cloth,lamps}){
   for(const x of [-6,0,6])lamp(x,-1.53,15.7,0xffb05e,37);
   for(const x of [-3.6,3.6])lamp(x,-2.42,30,0xff7299,17);
  });
- for(const [name,z,cool] of [['GHJU',-11.19,false],['LYLU',-3.34,true]]){
+ for(const [name,z] of [['GHJU',-11.19],['LYLU',-3.34]]){
   zone('Alcôve de '+name,-6.38,1,z+3,14,()=>{
-   const trimLight=cool?ice:rose;
    for(const side of [-1,1]){
     const x=-6.38+side*1.25;
     for(let i=-4;i<=4;i++)box(wood,x+i*.114,1.77,z+.05,.089,3.54,.085);
     box(copper,x-side*.55,1.81,z+.083,.04,3.42,.054);
-    box(trimLight,x-side*.52,1.88,z+.096,.019,2.52,.025);
-    pendant(x,1.89,z+.44,3.64,.204);
+    box(trim,x-side*.52,1.88,z+.096,.019,2.52,.025);
+    pendant(x,1.89,z+.44,3.64,.204,false);
     for(let i=0;i<8;i++){
      const a=i*tau/8;
      pipe(copper,[x+Math.sin(a)*.202,1.91,z+.44+Math.cos(a)*.202],[x+Math.sin(a)*.138,1.66,z+.44+Math.cos(a)*.138],.008);
     }
-    lamp(x,1.56,z+.64,cool?0xffcf9a:0xffae63,6);
    }
    box(trim,-6.38,3.29,z+.14,3.47,.22,.29);
-   box(amber,-6.38,3.176,z+.205,3.32,.022,.097);
-   screen(cool?dawn:dusk,-4.712,1.75,z+2.94,2.5,1.25,-Math.PI/2);
+   box(trim,-6.38,3.176,z+.205,3.32,.022,.097);
+   screen(trim,-4.712,1.75,z+2.94,2.5,1.25,-Math.PI/2);
    for(const sign of [-1,1]){
     const x=-6.38+sign*1.69;
     box(wood,x,3.25,z+3.82,.094,.36,7.36);
-    box(amber,x-sign*.05,3.17,z+3.81,.024,.021,7.24);
+    box(trim,x-sign*.05,3.17,z+3.81,.024,.021,7.24);
    }
    for(let j=0;j<4;j++)vine(-7.87+j*.14,3.21,z+.31,.33+rand()*.65);
-   lamp(-6.34,2.75,z+3.1,cool?0x87c9ff:0xffbe94,12);
   });
  }
  // Individual elevation lines follow a single continuous ridge profile.

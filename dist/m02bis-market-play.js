@@ -6,6 +6,7 @@ import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis
 import {towerBlocks} from './m02bis-tower.js?v=usages-1';
 import {ArenaGame} from './game-logic.js';
 import {createM02Extension} from './m02-extension.js?v=fronts-1';
+import {ENCOUNTERS} from './m02-extension-layout.js';
 import {createEnemyFactory} from './enemies.js';
 import {MARKET_PROPS,STREET_PROPS,STREET_PATROL} from './m02bis-world.js?v=usages-1';
 import {createM02Street} from './m02-street.js?v=sas-lateral-1';
@@ -25,7 +26,27 @@ const block=(door)=>[
  ...(door?[]:[wall(0,80,3.04,.24)]),
  ...MARKET_PROPS.map(o=>({...o,kind:'cover'}))
 ];
-export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true,feedback=null,hooks={}}){
+const glow=(T,color)=>new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.3,roughness:.6});
+export function makeM02MarketVisuals(T){
+ const factory=createEnemyFactory({monster:new T.MeshStandardMaterial({color:0x333943,roughness:.65,metalness:.5}),monsterFace:new T.MeshStandardMaterial({color:0x222334}),cyan:glow(T,0x54d4fd),rose:glow(T,0xd94967),violet:glow(T,0xb362ee),pale:glow(T,0xe4eeed)},{detail:'low'});
+ const securityFactory=createEnemyFactory({monster:new T.MeshStandardMaterial({color:0xe9ecee,roughness:.48,metalness:.45}),monsterFace:new T.MeshStandardMaterial({color:0x0b0d10}),cyan:glow(T,0xff2f45),rose:glow(T,0xff2f45),violet:glow(T,0x671425),pale:glow(T,0xc1121f)},{detail:'low'});
+ const enc=ENCOUNTERS.eclaireurs;
+ const pending=enc.units.map(u=>({...configureUnit({},u,enc.wave),helix:!!u.helix}));
+ const reserve=new Map(),stats={prepared:0,reused:0};
+ const key=e=>[e.form,!!e.elite,!!e.ranged,!!e.helix].join(':');
+ const create=e=>(e.helix?securityFactory:factory).create(e.elite,e.ranged,e.form);
+ return {factory,securityFactory,
+  warmOne(){
+   if(!pending.length)return false;
+   const e=pending.shift(),id=key(e);
+   try{const model=create(e),models=reserve.get(id)||[];models.push(model);reserve.set(id,models);stats.prepared++;return true;}
+   catch(error){pending.length=0;console.warn('N2 / éclaireurs non préparés',error);return false;}
+  },
+  take(e){const model=reserve.get(key(e))?.pop();if(model){stats.reused++;return model;}return create(e);},
+  stats:()=>({...stats})
+ };
+}
+export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true,feedback=null,hooks={},visuals=null}){
  const bounds={minX:-30,maxX:12,minZ:79,maxZ:98};
  const streetBounds={minX:-13.4,maxX:13.4,minZ:-42.3,maxZ:79.35};
  const game=new ArenaGame(block(false),Math.random,{height:()=>0,surfaces:()=>[],routeForSurface:()=>null,bounds,routes:[],lifts:[]},hero);
@@ -102,17 +123,15 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
   game.pickups=[];game.nextWave=Infinity;game.spawnTimer=Infinity;
   initialized=true;
  }
- const glow=color=>new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.3,roughness:.6});
- const factory=createEnemyFactory({monster:new T.MeshStandardMaterial({color:0x333943,roughness:.65,metalness:.5}),monsterFace:new T.MeshStandardMaterial({color:0x222334}),cyan:glow(0x54d4fd),rose:glow(0xd94967),violet:glow(0xb362ee),pale:glow(0xe4eeed)},{detail:'low'});
- const securityFactory=createEnemyFactory({monster:new T.MeshStandardMaterial({color:0xe9ecee,roughness:.48,metalness:.45}),monsterFace:new T.MeshStandardMaterial({color:0x0b0d10}),cyan:glow(0xff2f45),rose:glow(0xff2f45),violet:glow(0x671425),pale:glow(0xc1121f)},{detail:'low'});
+ const visualKit=visuals??makeM02MarketVisuals(T),{factory,securityFactory}=visualKit;
  const streetPatrolVisuals=makeStreetPatrolVisuals(M02_STREET_FORMS,factory.create);
  const enemies=new Map(),bullets=[];
- const orb=new T.SphereGeometry(.062,6,5),friendly=glow(0x89eaff),hostile=glow(0xf8517e);
+ const orb=new T.SphereGeometry(.062,6,5),friendly=glow(T,0x89eaff),hostile=glow(T,0xf8517e);
  function mirror(dt){
   const live=new Set();
   for(const e of game.enemies){
    live.add(e.id);let o=enemies.get(e.id);
-   if(!o){o=streetInUse&&!e.helix?streetPatrolVisuals.take(e):(e.helix?securityFactory:factory).create(e.elite,e.ranged,e.form);enemies.set(e.id,o);scene.add(o);}
+   if(!o){o=streetInUse&&!e.helix?streetPatrolVisuals.take(e):e.extension==='eclaireurs'?visualKit.take(e):(e.helix?securityFactory:factory).create(e.elite,e.ranged,e.form);enemies.set(e.id,o);scene.add(o);}
    o.position.set(e.x,e.elevation||0,e.z);o.rotation.y=e.yaw||0;
    o.userData.animate?.(game.time,e.phase,true,e,game.time);feedback?.mark(e,o,dt);
   }

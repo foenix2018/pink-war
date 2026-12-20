@@ -1,3 +1,4 @@
+import {RESIDENT_ROOMS,RESIDENT_BUNKS,RESIDENT_FIXTURES} from '../dist/aegis-lylu-dorm-layout.js';
 import {gunzipSync} from 'node:zlib';
 import {parsePWM} from '../dist/blender-models.js';
 import {test} from 'node:test';
@@ -14,7 +15,8 @@ test('original, extension and resistance rooms all have authored furnishings',()
  const ids=AEGIS_ROOM_FIXTURES.map(d=>d.id);
  assert.equal(ids.length,26);assert.equal(new Set(ids).size,26);
  const physical=[...layout.rooms.map(r=>r.id),...AEGIS_WINGS.map(r=>'aegis-'+r.id),...REFUGE_ROOMS.map(r=>r.id),DISTRICT_PLACES[0].room,'fret','palier'];
- const furnished=[...ids,...RESISTANCE_ROOMS.filter(r=>r.props.length>0).map(r=>r.id)];
+ const furnished=[...ids,...RESISTANCE_ROOMS.filter(r=>r.props.length>0).map(r=>r.id),...RESIDENT_ROOMS.map(r=>r.id)];
+ assert.ok(RESIDENT_BUNKS.length>0&&RESIDENT_FIXTURES.length>0);
  assert.deepEqual([...physical].sort(),furnished.sort());
  const reboot=readFileSync(new URL('../dist/hideout-art.js',import.meta.url),'utf8');
  assert.match(reboot,/createAegisRoomFixtures\(T,\{low,apartmentV3:true,clinicBlender:[^}]*\}\)/);

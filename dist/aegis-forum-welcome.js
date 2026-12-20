@@ -1,7 +1,7 @@
 import {loadAegisAssemblyKit} from './aegis-workshop-blender.js?v=assembly-1';
 import {finishMaterial} from './aegis-material-finishes.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
-import {merge,limb,loft,ball,bevelBox} from './geo.js';
+import {limb,loft,ball,bevelBox} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 
 export const FORUM_WELCOME=Object.freeze({
@@ -26,6 +26,29 @@ export function loadAegisForumKit(read){
   size:FORUM_BYTES,names:['forum-desk','forum-storage'],
   finishes:['Graphite','Steel','Blanket','Linen','Walnut','DarkWalnut']
  },read);
+}
+// Keep each source's original vertex/UV split. One indexed buffer per
+// material preserves authored normals while avoiding duplicated corners.
+export function mergeForumStatic(T,parts){
+ const vertexCount=parts.reduce((n,g)=>n+g.attributes.position.count,0);
+ const indexCount=parts.reduce((n,g)=>n+(g.index?.count??g.attributes.position.count),0);
+ const pos=new Float32Array(vertexCount*3),nor=new Float32Array(vertexCount*3),uv=new Float32Array(vertexCount*2);
+ const indices=new (vertexCount<=65536?Uint16Array:Uint32Array)(indexCount);
+ let offset=0,i=0;
+ for(const g of parts){
+  const n=g.attributes.position.count;
+  pos.set(g.attributes.position.array,offset*3);nor.set(g.attributes.normal.array,offset*3);
+  if(g.attributes.uv)uv.set(g.attributes.uv.array,offset*2);
+  if(g.index){for(let j=0;j<g.index.count;j++)indices[i++]=offset+g.index.array[j];}
+  else for(let j=0;j<n;j++)indices[i++]=offset+j;
+  offset+=n;
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.BufferAttribute(pos,3));
+ g.setAttribute('normal',new T.BufferAttribute(nor,3));
+ g.setAttribute('uv',new T.BufferAttribute(uv,2));
+ g.setIndex(new T.BufferAttribute(indices,1));g.computeBoundingSphere();
+ return g;
 }
 export function createForumWelcome(T,materials,floor,{low=false,finishes,forumKit}={}){
  const root=new T.Group();root.name='AEGIS / accueil des habitants';root.position.y=floor;
@@ -60,7 +83,7 @@ export function createForumWelcome(T,materials,floor,{low=false,finishes,forumKi
  }
  const local=(x,z)=>[x+desk.x,z+desk.z];
  function add(m,g,x=0,y=0,z=0){
-  if(g.index){const h=g.toNonIndexed();g.dispose();g=h;}g.translate(x,y,z);
+  g.translate(x,y,z);
   if(!pool.has(m))pool.set(m,[]);pool.get(m).push(g);
  }
  const box=(m,x,y,z,w,h,d)=>add(m,new T.BoxGeometry(w,h,d),x,y,z);
@@ -100,6 +123,24 @@ export function createForumWelcome(T,materials,floor,{low=false,finishes,forumKi
  workBox(paper,-.73,.901,-.14,.135,.009,.202);
  workBox(steel,1.24,1.149,.204,.31,.043,.168);
  for(let i=0;i<5;i++)workBox(enamel,1.24-.104+i*.052,1.177,.204,.038,.023,.102);
+ // A sloped form tray and material samples are part of the staffed desk.
+ // Its front remains under the approach face, rather than adding furniture
+ // to the existing circulation lane.
+ for(const [u,h,dz] of [[-.48,.861,.197],[-.44,.886,.13]]){
+  const [x,z]=local(u,dz);
+  add(enamel,bevelBox(.245,.035,.16,.012,1),x,h,z);
+  for(let i=0;i<3;i++)box(i===2?copper:paper,x+(i-1)*.056,h+.025,z,.041,.012,.097);
+ }
+ const [tx,tz]=local(1.40,-.11);
+ cyl(steel,tx,1.155,tz,.077,.045);
+ beam(steel,[tx,1.167,tz],[tx+.013,1.452,tz-.043],.022);
+ beam(dark,[tx+.013,1.452,tz-.043],[tx-.119,1.424,tz+.013],.023);
+ add(paper,bevelBox(.257,.064,.117,.022,1),tx-.12,1.408,tz+.016);
+ // The feed to the welcome board terminates in an exposed, screwed trunk.
+ const wx=sign.x+2.52,wz=sign.z+.02;
+ for(const h of [2.28,2.52,2.77])box(steel,wx,h,wz,.073,.042,.083);
+ pipe(rubber,[[wx,2.28,wz],[wx,1.88,wz],[wx+.106,1.73,wz],[wx+.272,1.73,wz]],.019);
+ box(dark,wx+.31,1.733,wz+.018,.136,.127,.067);
  // Wall-backed household stores, with a frame heavy enough to carry the
  // bins and folded blankets; three depth bands read from the approach.
  if(!authored){
@@ -153,11 +194,12 @@ export function createForumWelcome(T,materials,floor,{low=false,finishes,forumKi
   ctx.fillText('CLINIQUE / ARCHIVES · NIVEAU HAUT',34,272);
   texture.needsUpdate=true;
  }
- let triangles=0;
+ let triangles=0,geometryBytes=0,unindexedBytes=0;
  for(const [m,pieces] of pool){
-  const g=merge(pieces);pieces.forEach(g=>g.dispose());geo.push(g);triangles+=g.attributes.position.count/3;
-  const mesh=new T.Mesh(g,m);mesh.receiveShadow=!low;root.add(mesh);
+  const g=mergeForumStatic(T,pieces);pieces.forEach(g=>g.dispose());geo.push(g);triangles+=g.index.count/3;
+  geometryBytes+=g.index.array.byteLength+g.attributes.position.count*32;unindexedBytes+=g.index.count*32;
+  const mesh=new T.Mesh(g,m);mesh.receiveShadow=!low;mesh.matrixAutoUpdate=false;root.add(mesh);
  }
- return{root,update,snapshot:()=>({revision:1,headline,desk:true,receptionStock:true,blender:authored?{assemblies:authored.assemblies,batches:authored.batches,triangles:authored.triangles}:null,guideLinks:FORUM_DESTINATIONS.length,triangles,draws:root.children.length}),
+ return{root,update,snapshot:()=>({revision:1,headline,desk:true,receptionStock:true,blender:authored?{assemblies:authored.assemblies,batches:authored.batches,triangles:authored.triangles}:null,guideLinks:FORUM_DESTINATIONS.length,triangles,geometryBytes,unindexedBytes,draws:root.children.length}),
   dispose(){root.removeFromParent();geo.forEach(g=>g.dispose());materialsOwned.forEach(m=>m.dispose());texture.dispose();}};
 }

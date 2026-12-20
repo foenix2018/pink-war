@@ -1,8 +1,9 @@
+import {bathTileAtlas} from './aegis-bath-tile.js';
 import {attachWaterFilms} from './water-films.js?v=pw-water-2';
 import {finishBoxUV,finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,limb,merge} from './geo.js';
 import {compactFixedVertices} from './fixed-vertex-packing.js';
-import {APARTMENT_V3_WALLS,APARTMENT_V3_FIXTURES} from './aegis-apartment-v3.js';
+import {APARTMENT_V3_WALLS,APARTMENT_V3_FIXTURES,APARTMENT_V3_ROOMS,APARTMENT_V3_SUITE_DOORS} from './aegis-apartment-v3.js?v=carrelage-1';
 
 export function createApartmentV3Art(T,materials,{low=false,webgpu=false,finishes,suiteKit}={}){
  const root=new T.Group();root.name='AEGIS / appartement V3 · suites et cloisons';
@@ -30,6 +31,8 @@ export function createApartmentV3Art(T,materials,{low=false,webgpu=false,finishe
    if(!low)material.normalMap=cloth?.normalMap??null;
   }
  }
+ const wallTile=color(0xd0d8dd,.53,.025),blackout=color(0x51555a,.47,.03);
+ Object.assign(wallTile,bathTileAtlas(T,low));wallTile.name='grès cérame mural et joints';
  const glass=new T.MeshStandardMaterial({color:0x84b0b4,opacity:.38,transparent:true,roughness:.27,metalness:.18,depthWrite:false,side:T.DoubleSide});
  own.push(glass);
  let fixture=null,blenderFixtures=0;
@@ -44,6 +47,7 @@ export function createApartmentV3Art(T,materials,{low=false,webgpu=false,finishe
  function slab(m,x,y,z,w,h,d,r=.023){
   if(w<=0||h<=0||d<=0)return;
   const g=Math.min(w,h,d)<.052?new T.BoxGeometry(w,h,d):bevelBox(w,h,d,Math.min(r,Math.min(w,h,d)*.24),1);
+  if(m===wallTile)finishBoxUV(g,1.02,1.02);
   if(finishes){
    if(m===plaster)finishBoxUV(g,1.22);
    else if(m===wood||m===darkWood)finishBoxUV(g,1.35,.76);
@@ -72,9 +76,35 @@ export function createApartmentV3Art(T,materials,{low=false,webgpu=false,finishe
    slab(ink,x+ox,.117,z+oz,along?span-.02:.025,.102,along?.025:span-.02,0);
   }
  }
+ // The tiled layers sit only on solid wet-area walls, clear of sliding pockets.
+ for(const room of APARTMENT_V3_ROOMS.slice(0,2)){
+  const z=room.bounds[1];
+  for(const [x,zz,w,d] of [[-9.60,z+1.158,2.184,.019],[-9.60,z+3.681,2.184,.019],[-9.60,z+3.918,2.184,.019],[-9.60,z+5.222,2.184,.019]])
+   slab(wallTile,x,1.174,zz,w,2.283,d,0);
+  // Wet-side return and ceramic cap. Behind the glass and clear of the doorway.
+  slab(wallTile,-10.725,1.174,z+2.420,.018,2.283,2.53,0);
+  slab(ink,-10.704,2.328,z+2.420,.036,.027,2.53,0);
+  // A removable clean-out grille sits flush with the tiled floor.
+  const drainZ=z+2.765;
+  slab(ink,-10.09,.025,drainZ,.56,.008,.088,0);
+  for(let i=0;i<6;i++){
+   const slat=new T.PlaneGeometry(.064,.071);slat.rotateX(-Math.PI/2);
+   put(metal,slat,-10.09+(i-2.5)*.084,.030,drainZ);
+  }
+  // Towel bar screws into the solid west return. The folded textile is
+  // within the existing wall-side fittings, not across the approach.
+  const railZ=z+3.015;
+  for(const zOff of [-.24,.24])slab(metal,-10.666,1.264,railZ+zOff,.094,.035,.042,0);
+  rod(metal,[-10.619,1.264,railZ-.248],[-10.619,1.264,railZ+.248],.017);
+  slab(salt,-10.588,1.112,railZ,.041,.32,.294,.009);
+  slab(pad,-10.595,1.092,railZ+.047,.028,.38,.158,.008);
+  for(const door of APARTMENT_V3_SUITE_DOORS.filter(d=>d.id===room.id+'-bath'||d.id===room.id+'-wc')){
+   slab(metal,door.x,.0265,door.z,.203,.009,door.width-.026,.003);
+  }
+ }
  for(const f of APARTMENT_V3_FIXTURES){
   fixture=f;
-  const {hero,kind,w,d}=f,x=0,z=0,skin=hero==='ghju'?pink:blue,light=hero==='ghju'?rose:cyan;
+  const {hero,kind,w,d}=f,x=0,z=0,skin=hero==='ghju'?pink:blue,light=['bed','night'].includes(kind)?blackout:hero==='ghju'?rose:cyan;
   const palette={Walnut:wood,DarkWalnut:darkWood,Mattress:pad,Linen:salt,Blanket:skin,Binding:silk,
    Steel:metal,Graphite:ink,Enamel:porcelain,Tile:tile,BathGlass:glass,Mirror:mirror,Accent:light,Soap:silk};
   if(suiteKit?.append(f,key=>palette[key],put)){blenderFixtures++;continue;}

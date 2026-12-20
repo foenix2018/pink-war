@@ -17,7 +17,7 @@ import {m07Fracture} from './m07-aqueduct-fractures.js?v=1';
 import {attachM07BarrelDepot} from './m07-barrel-depot.js?v=1';
 import {mergeIndexedM07} from './m07-indexed-static.js?v=1';
 import {attachM07ForestFloor,planM07ForestFloor} from './m07-forest-floor.js?v=1';
-import {attachM07Weeds,planM07Weeds} from './m07-weeds.js?v=sous-bois-2';
+import {attachM07Weeds,planM07Weeds} from './m07-weeds.js?v=sous-bois-2-animation-fluide-1';
 import {createM07IPhoneHorizon,m07UseIPhoneHorizon} from './m07-iphone-horizon.js?v=1';
 import {makeM07PlantViewGate} from './m07-render-cost.js?v=1';
 import {m07AmbulanceCollider,fitM07Ambulance} from './m07-evac-metric.js?v=1';
@@ -1162,16 +1162,28 @@ function probes(scene) {
   const list = [], body = new T.MeshStandardMaterial({ color: 0x2a2d33, metalness: .6, roughness: .4 }), eye = new T.MeshBasicMaterial({ color: 0xff3045, fog: false });
   for (const [cx, cz, r, h, sp] of [[0, 20, 38, 24, .11], [-30, -30, 26, 28, -.14], [35, -40, 20, 30, .17]]) {
     const g = new T.Group(); g.add(new T.Mesh(new T.CylinderGeometry(.8, .5, .5, 10), body)); const e = new T.Mesh(new T.SphereGeometry(.22, 8, 6), eye); e.position.set(0, -.2, .75); g.add(e);
-    const ring = new T.Mesh(new T.TorusGeometry(1.15, .08, 6, 20), body); ring.rotation.x = Math.PI / 2; g.add(ring); scene.add(g); list.push({ g, cx, cz, r, h, sp, a: cx });
+    const ring = new T.Mesh(new T.TorusGeometry(1.15, .08, 6, 20), body); ring.rotation.x = Math.PI / 2; g.add(ring); scene.add(g); list.push({ g, cx, cz, r, baseY: terrainHeight(cx, cz) + h, sp, a: cx });
   }
-  return { update(t) { for (const p of list) { const a = p.a + t * p.sp; p.g.position.set(p.cx + Math.cos(a) * p.r, terrainHeight(p.cx, p.cz) + p.h + Math.sin(t * 1.3 + p.a) * .6, p.cz + Math.sin(a) * p.r); p.g.rotation.y = -a + (p.sp > 0 ? 0 : Math.PI); } } };
+  return { update(t) { for (const p of list) { const a = p.a + t * p.sp; p.g.position.set(p.cx + Math.cos(a) * p.r, p.baseY + Math.sin(t * 1.3 + p.a) * .6, p.cz + Math.sin(a) * p.r); p.g.rotation.y = -a + (p.sp > 0 ? 0 : Math.PI); } } };
 }
 // Dust and ash in the low light, around the player only.
 function motes(scene, count) {
-  const pos = new Float32Array(count * 3), seed = new Float32Array(count), r = rng(31); for (let i = 0; i < count; i++) seed[i] = r();
+  const pos = new Float32Array(count * 3), seed = new Float32Array(count), r = rng(31);
+  const xPhase=new Float64Array(count),yPhase=new Float64Array(count),zPhase=new Float64Array(count),rise=new Float64Array(count);
+  for (let i=0;i<count;i++){
+    seed[i]=r();const s=seed[i],a=s*977;
+    xPhase[i]=a*13.1;yPhase[i]=s*7;zPhase[i]=a*7.7;rise[i]=s+.3;
+  }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
   const pts = new T.Points(g, new T.PointsMaterial({ color: 0xffd2a0, size: .04, transparent: true, opacity: .45, depthWrite: false })); pts.frustumCulled = false; scene.add(pts);
-  return { update(t, p) { for (let i = 0; i < count; i++) { const s = seed[i], a = s * 977; pos[i * 3] = p.x + ((a * 13.1 + t * .3) % 24) - 12; pos[i * 3 + 1] = p.y + ((s * 7 + t * .08 * (s + .3)) % 6); pos[i * 3 + 2] = p.z + ((a * 7.7 + t * .2) % 24) - 12; } g.attributes.position.needsUpdate = true; } };
+  return { update(t, p) {
+    const tx=t*.3,ty=t*.08,tz=t*.2;
+    for(let i=0;i<count;i++){
+      pos[i*3]=p.x+((xPhase[i]+tx)%24)-12;pos[i*3+1]=p.y+((yPhase[i]+ty*rise[i])%6);
+      pos[i*3+2]=p.z+((zPhase[i]+tz)%24)-12;
+    }
+    g.attributes.position.needsUpdate=true;
+  } };
 }
 
 // ---------------------------------------------------------------- Player and controls ----------------------------
@@ -1517,9 +1529,12 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
       river.fx.update(time, camera.position); skyDome.position.copy(camera.position);
       updateVegetation(camera,dt,aspect);weeds.update(time,camera);floor.update(camera);
       fall.update(time,camera.position);
+      const inCave = zoneAt(player.x, player.z) === 'La grotte';
       drones.update(time); dust.update(time, camera.position);
-      for (const [k, l] of [...relics.lights, ...centre.lights].entries()) l.visible = Math.sin(time * (2 + k) + k) > -.2;
-      const inCave = zoneAt(player.x, player.z) === 'La grotte'; if(inCave)grotte.updateWater(time); grotte.service.update(time,player,inCave); scene.fog.density = inCave ? .06 : FOG; horizon.setOutside(!inCave); skyDome.visible=!inCave;beams.visible=!inCave;dust.visible=!inCave;
+      let k=0;
+      for(const l of relics.lights){l.visible=Math.sin(time*(2+k)+k)>-.2;k++;}
+      for(const l of centre.lights){l.visible=Math.sin(time*(2+k)+k)>-.2;k++;}
+      if(inCave)grotte.updateWater(time); grotte.service.update(time,player,inCave); scene.fog.density = inCave ? .06 : FOG; horizon.setOutside(!inCave); skyDome.visible=!inCave;beams.visible=!inCave;dust.visible=!inCave;
       scene.environmentIntensity=inCave?0:.4;scene.fog.color.copy(exteriorFog);if(inCave)scene.fog.color.setHex(0x000000);
       const indoors=serverRoomShade(camera.position.x,camera.position.z);
       hemi.intensity=inCave?0:lerp(2.0,.95,indoors);

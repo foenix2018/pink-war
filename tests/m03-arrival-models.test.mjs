@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createM03ArrivalModels} from '../dist/m03-arrival-models.js';
+import {createM03Mission} from '../dist/m03-mission.js';
+import {reconstructionOpening as L} from '../dist/m03-reconstruction-layout.js';
+import {ArenaGame} from '../dist/game-logic.js';
+const setup=()=>{
+  const freed=[], calls=[];
+  const bank=createM03ArrivalModels({create:(e,fallback)=>{const model={form:e.form, fallback};calls.push(model);return model;},dispose:m=>freed.push(m)});
+  return {bank,calls,freed};
+};
+test('limits work to one model per slice and preserves factory arguments',()=>{
+ const {bank,calls}=setup(),spec={form:'stalker',elite:true,ranged:true}, keys=new Set(['annexe/0','annexe/1']);
+ bank.prepare(0,keys,()=>spec);bank.prepare(.02,keys,()=>spec);assert.equal(calls.length,1);
+ bank.prepare(.12,keys,()=>spec);assert.equal(calls.length,2);
+ assert.equal(bank.take({...spec,m03ArrivalModelKey:'annexe/1'}),calls[1]);assert.equal(bank.take({...spec,m03ArrivalModelKey:'annexe/0'}),calls[0]);
+ assert.deepEqual(bank.stats(),{built:2,reused:2,live:0,ready:0});
+});
+test('falls back immediately when no slot or a variant changed',()=>{
+ const {bank,freed}=setup(),key='annexe/0';
+ bank.prepare(0,new Set([key]),()=>({form:'stalker',elite:false}));
+ assert.deepEqual(bank.take({m03ArrivalModelKey:key,form:'stalker',elite:true}),{form:'stalker',fallback:true});
+ assert.equal(freed.length,1);
+ assert.equal(bank.take({form:'seer'}).fallback,true);
+});
+test('checkpoint resets and cancelled groups dispose unpublished models only once',()=>{
+ const {bank,freed,calls}=setup(),key='annexe/0',keys=new Set([key]);
+ bank.prepare(0,keys,()=>({form:'stalker'}));bank.prepare(.3,new Set(),()=>({}));
+ bank.prepare(.4,keys,()=>({form:'stalker'}));bank.clear();bank.clear();
+ assert.equal(freed.length,2);assert.equal(new Set(freed).size,2);assert.equal(calls.length,2);
+});
+test('actual checkpoint and kit interaction stage all four authored variants',()=>{
+ const {bank}=setup(),game=new ArenaGame([],()=>.314);
+ const mission=createM03Mission({game,layout:L,hooks:{clear:()=>bank.clear()}});
+ mission.start();
+ const save={stage:L.STAGE_INDEX.kit,stageId:'kit',opened:[],done:['alimentation'],reads:['dossier'],said:[]};
+ assert.equal(mission.loadCheckpoint(save),true);
+ assert.equal(game.enemies.length,0);
+ const keys=mission.upcomingArrivalModels();
+ assert.equal(keys.size,4);
+ for(let i=0;i<4;i++)bank.prepare(i*.2, keys, mission.describeArrivalModel);
+ const kit=L.INTERACTIONS.find(e=>e.id==='kit');
+ Object.assign(game.player,kit,{elevation:kit.y||0});
+ assert.equal(mission.interact()?.id,'kit');
+ assert.equal(game.enemies.length,4);
+ for(const e of game.enemies)assert.equal(bank.take(e).fallback,false);
+ assert.equal(bank.stats().reused,4);
+});
+test('a prison door opens at once; its queued wave uses exact planned types at the usual time',()=>{
+ const {bank}=setup(),game=new ArenaGame([],()=>.314);
+ const doors=[],portals=[];
+ const mission=createM03Mission({game,layout:L,hooks:{clear:()=>bank.clear(),setMovable:(key,open)=>doors.push([key,open]),openPortal:(...args)=>portals.push(args)}});
+ mission.start();
+ const save={stage:L.STAGE_INDEX.detenus,stageId:'detenus',opened:[],done:['alimentation','kit','verin','cellules'],reads:['dossier'],said:[]};
+ assert.equal(mission.loadCheckpoint(save),true);
+ assert.equal(doors.filter(e=>e[0]==='cellule').at(-1)?.[1],false);
+ const cell=L.INTERACTIONS.find(e=>e.id==='cellule');
+ assert.ok(game.obstacles.some(o=>o.kind==='retention-door')||!mission.opened.includes('cellule'));
+ Object.assign(game.player,cell,{elevation:cell.y||0});
+ assert.equal(mission.interact()?.id,'cellule');
+ assert.equal(doors.at(-1)?.[1],true); assert.deepEqual(mission.pending,['detention2']);assert.equal(mission.stageId,'escorte');
+ const charge=portals.at(-1)[3].charge;
+ const keys=mission.upcomingArrivalModels();
+ for(let i=0;i<3;i++)bank.prepare(i*.2, keys, mission.describeArrivalModel);
+ game.time=charge-.01;mission.update();
+ assert.equal(mission.groups().detention2.deployed,0);
+ game.time=charge;mission.update();
+ assert.equal(mission.groups().detention2.deployed,3);
+ for(const e of game.enemies.filter(e=>e.mission==='detention2'))assert.equal(bank.take(e).fallback,false);
+ assert.equal(bank.stats().reused,3);
+});

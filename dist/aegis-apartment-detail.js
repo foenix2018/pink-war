@@ -1,6 +1,7 @@
+import {bathSleepZone} from './aegis-bath-tile.js';
 import {finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,merge} from './geo.js';
-import {GHJU_HEAD_WALL_FACE} from './aegis-apartment-v3.js';
+import {GHJU_HEAD_WALL_FACE} from './aegis-apartment-v3.js?v=carrelage-1';
 import {domesticLine} from './aegis-domestic-lines.js';
 // Existing apartment retained. Details are mounted above the physical wall
 // colliders and on the safe sides of their surfaces, not in the walking aisle.
@@ -18,7 +19,8 @@ export const APARTMENT_FIXTURES=Object.freeze([
  {id:'bath-utility',room:'bain',x:4.66,y:2.28,z:-9.20,yaw:Math.PI/2,accent:'Néon blanc'}
 ]);
 export function createApartmentDetail(T,materials,{low=false,finishes,apartmentV3=false}={}){
- const fixtures=apartmentV3?APARTMENT_FIXTURES.map((f,i)=>i===0?{...f,x:GHJU_BEDROOM_MOUNTS.center,y:GHJU_BEDROOM_MOUNTS.lightY,z:GHJU_BEDROOM_MOUNTS.face,yaw:0}:i===1?{...f,x:-5.86,z:-3.32,yaw:0}:i===4?{...f,x:-10.64,z:-9.51}:i===2?{...f,x:-4.44,z:-1.55}:{...f,x:4.44,z:-1.95}):APARTMENT_FIXTURES;
+ const fixtures=apartmentV3?APARTMENT_FIXTURES.map((f,i)=>i===0?{...f,x:GHJU_BEDROOM_MOUNTS.center,y:GHJU_BEDROOM_MOUNTS.lightY,z:GHJU_BEDROOM_MOUNTS.face,yaw:0}:i===1?{...f,x:-5.86,z:-3.32,yaw:0}:i===4?{...f,x:-9.16,y:2.08,z:-10.187,yaw:0}:i===2?{...f,x:-4.44,z:-1.55}:{...f,x:4.44,z:-1.95}):APARTMENT_FIXTURES;
+ if(apartmentV3)fixtures.push({...fixtures[4],id:'bath-utility-lylu',z:-2.287});
  const root=new T.Group();root.name='AEGIS / appartement · éclairage, textile et installations domestiques';
  const steel=materials.get('Métal brossé'),body=materials.get('Acier patiné'),dark=materials.get('Cadres anthracite'),rubber=materials.get('Cuir et joints');
  const pink=materials.get('Tissu rose'),blue=materials.get('Tissu bleu'),neutral=materials.get('Tissu neutre'),paper=materials.get('Papier ivoire');
@@ -28,7 +30,8 @@ export function createApartmentDetail(T,materials,{low=false,finishes,apartmentV
  const enamel=new T.MeshStandardMaterial({name:'AEGIS domestique / émail usé',color:0xb9a98c,roughness:.78,metalness:.18});
  const walnut=new T.MeshStandardMaterial({name:'AEGIS domestique / noyer huilé',color:0x5e3d30,roughness:.86,metalness:.045});
  if(finishes){walnut.color.setHex(0xb99c83);finishMaterial(walnut,finishes,'walnut');finishMaterial(enamel,finishes,'enamel');}
- const materialsOwned=[warmSignal,panelBlue,enamel,walnut];
+ const inactive=new T.MeshStandardMaterial({name:'AEGIS domestique / diffuseur éteint',color:0x606468,roughness:.48});
+ const materialsOwned=[warmSignal,panelBlue,enamel,walnut,inactive];
  const devices=new T.Group();devices.name='AEGIS / machines domestiques montées';root.add(devices);
  let leadCount=0;
  const box=bevelBox(1,1,1,.045,1),cylinder=new T.CylinderGeometry(1,1,1,low?8:12),torus=new T.TorusGeometry(1,.14,low?4:6,low?12:20);
@@ -61,7 +64,7 @@ export function createApartmentDetail(T,materials,{low=false,finishes,apartmentV
   }
  }
  for(const f of fixtures){
-  const light=materials.get(f.accent);
+  const light=f.id.endsWith('-reading')?inactive:materials.get(f.accent);
   B(dark,f,0,0,.033,.78,.26,.066);
   B(steel,f,0,.04,.075,.72,.15,.058);
   B(body,f,0,.095,.135,.78,.055,.18);
@@ -171,18 +174,23 @@ export function createApartmentDetail(T,materials,{low=false,finishes,apartmentV
   matrices.forEach((v,i)=>mesh.setMatrixAt(i,v));mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=!low;root.add(mesh);count+=matrices.length;
  }
  // One movable light budget rather than five simultaneous lights on mobile.
- const local=new T.PointLight(0xffccad,0,5.2,2);root.add(local);
+ const local=new T.PointLight(0xffccad,0,5.2,2);local.name='AEGIS / éclairage domestique actif';root.add(local);
+ const activeFixtures=fixtures.filter(f=>!f.id.endsWith('-reading'));
  let last=null;
  function update(player){
   const p=player?.elevation??-99;
-  if(Math.abs(p)>.65){local.intensity=0;last=null;return;}
-  const nearest=fixtures.map(f=>({f,d:Math.hypot(f.x-player.x,f.z-player.z)})).sort((a,b)=>a.d-b.d)[0];
-  if(!nearest||nearest.d>4.5){local.intensity=0;last=null;return;}
-  const f=nearest.f;if(last!==f.id){
+  if(Math.abs(p)>.65||bathSleepZone(player)){local.intensity=0;last=null;return;}
+  let f=null,nearest=4.5*4.5;
+  for(const candidate of activeFixtures){
+   const dx=candidate.x-player.x,dz=candidate.z-player.z,d2=dx*dx+dz*dz;
+   if(d2<nearest){f=candidate;nearest=d2;}
+  }
+  if(!f){local.intensity=0;last=null;return;}
+  if(last!==f.id){
    last=f.id;local.position.set(f.x+Math.sin(f.yaw)*.28,f.y-.12,f.z+Math.cos(f.yaw)*.28);
    local.color.setHex(f.accent==='Néon rose'?0xffa6bd:f.accent==='Néon bleu'?0xa9d9ff:0xffe6cc);
   }
-  local.intensity=(low?8:14)*Math.max(0,1-nearest.d/5);
+  local.intensity=(low?8:14)*Math.max(0,1-Math.sqrt(nearest)/5);
  }
- return {root,update,snapshot:()=>({revision:APARTMENT_DETAIL_REV,fixtures:APARTMENT_FIXTURES.length,instances:count,batches:groups.size+runs.size,domesticMachines:2,leadCount,cableTriangles}),dispose(){root.removeFromParent();for(const mesh of root.children)if(mesh.isInstancedMesh)mesh.dispose();for(const g of geometries)g.dispose();for(const m of materialsOwned)m.dispose();}};
+ return {root,update,snapshot:()=>({revision:APARTMENT_DETAIL_REV,fixtures:fixtures.length,instances:count,batches:groups.size+runs.size,domesticMachines:2,leadCount,cableTriangles}),dispose(){root.removeFromParent();for(const mesh of root.children)if(mesh.isInstancedMesh)mesh.dispose();for(const g of geometries)g.dispose();for(const m of materialsOwned)m.dispose();}};
 }

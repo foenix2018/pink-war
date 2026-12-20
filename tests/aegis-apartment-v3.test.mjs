@@ -111,7 +111,7 @@ test('the six wet-room and dressing doors slide sideways without opening into a 
  for(const d of APARTMENT_V3_SUITE_DOORS)state.open(d.id);
  const dressing=APARTMENT_V3_SUITE_DOORS.at(-1),moving={x:dressing.x+.68,z:dressing.z,elevation:0};
  for(let i=0;i<10;i++)state.update(1/60,moving);
- const bedroomPockets=state.states.filter(d=>d.retract==='pocket');
+ const bedroomPockets=state.states.filter(d=>APARTMENT_V3_SUITE_DOORS.some(q=>q.id===d.id));
  assert.equal(bedroomPockets.length,6);
  for(const d of bedroomPockets)for(const b of d.leaves){
   assert.equal(b.y,d.y,'no motion up into the lintel');

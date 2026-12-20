@@ -1,3 +1,5 @@
+import {addRPT17RefBody,addRPT17RefLeg,addRPT17RefTools,RPT17_REF_TOOL_PIVOTS,RPT17_REF_REVISION} from './rpt17-reference.js';
+import {RPT17_DEPTH_SCALE,RPT17_STANCE,RPT17_EYE,RPT17_REST_BOB,rpt17FootStep} from './rpt17-motion.js';
 import {OT01} from './ot01-behavior.js';
 import {OT01_CODE,OT01_DISPLAY} from './ot01-identity.js';
 import {installBR11} from './br11.js';
@@ -86,13 +88,26 @@ function bakeRig(assemblies){
     for(const item of items)for(let i=0;i<item.geometry.attributes.position.count;i++){
       indices[offset*4]=item.bone;weights[offset*4]=1;offset++;
     }
+    const paint=items[0].material.vertexColors;
+    if(paint){
+     const rgb=new Float32Array(count*3),fallback=items[0].material.userData.vertexFallback||[.25,.25,.25];let dest=0;
+     for(const it of items){
+      const src=it.geometry.attributes.color,n=it.geometry.attributes.position.count;
+      if(src)for(let i=0;i<n;i++){rgb[dest++]=src.getX(i);rgb[dest++]=src.getY(i);rgb[dest++]=src.getZ(i);}
+      else for(let i=0;i<n;i++){rgb[dest++]=fallback[0];rgb[dest++]=fallback[1];rgb[dest++]=fallback[2];}
+     }
+     geometry.setAttribute('color',new T.BufferAttribute(rgb,3));
+    }
     geometry.setAttribute('skinIndex',new T.Float32BufferAttribute(indices,4));
     geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));geometry.computeBoundingSphere();
     return {geometry,material:items[0].material,shadow:items[0].shadow};
   });
 }
 
-export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
+function smallEnemyProfile(n=globalThis.navigator){
+ return /iPhone|iPad|Android|Quest/i.test(n?.userAgent||'')||((n?.maxTouchPoints||0)>1&&/Mac/i.test(n?.platform||''));
+}
+export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawlerCompact=detail!=='high'||smallEnemyProfile()}={}){
   const cache=new Map(),surface=equipmentSurfaces(),wear=enemySurfaces(T);
   const frame=new T.MeshPhysicalMaterial({color:0x626a70,map:wear.metal,roughnessMap:wear.rough,bumpMap:wear.rough,bumpScale:.0007,roughness:.64,metalness:.64,clearcoat:.14,clearcoatRoughness:.52,envMap:mats.monster.envMap,envMapIntensity:.65});frame.name='ORDRE / worn graphite armour';
   const heavyFrame=frame.clone();heavyFrame.color.setHex(0x414b52);heavyFrame.roughness=.69;
@@ -123,12 +138,20 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
   for(const [m,color] of [[posterFrame,0x6e737b],[posterHeavy,0x585c63],[spectreFrame,0x666c75],[bruteFrame,0x7e848c],[listenerFrame,0x79767c]]){applyPosterWear(m,wornPlates,{color});m.clearcoat=.04;}
   listenerFrame.metalness=.55;
 
+  const paint=(material,rough,metal,fallback)=>{
+   const m=material.clone();m.vertexColors=true;m.color.setHex(0xffffff);m.map=null;
+   m.roughness=rough;m.metalness=metal;m.userData.vertexFallback=fallback;return m;
+  };
+  const crawlerFrame=paint(applyPosterWear(frame.clone(),wornPlates,{bump:.0024}),.53,.76,[.19,.18,.20]);
+  const crawlerHeavy=paint(applyPosterWear(heavyFrame.clone(),wornPlates,{bump:.0027}),.60,.69,[.17,.165,.19]);
+  const referenceDark=paint(mechanism,.75,.49,[.028,.024,.031]),referenceServo=paint(servo,.49,.79,[.38,.35,.37]);
+
   function template(elite,ranged,form){
     const key=`${form}:${elite?1:0}:${ranged?1:0}`;if(cache.has(key))return cache.get(key);
-    const armor=form==='spectre'?spectreFrame:form==='brute'?bruteFrame:form==='listener'?listenerFrame:(form==='stalker'||form==='synth')?(elite?posterHeavy:posterFrame):elite?heavyFrame:frame,dark=mechanism;
-    const glow=(form==='spectre'||form==='stalker'||form==='synth')?spectreSignal:form==='listener'?listenerSignal:ranged?mats.cyan:form==='scuttler'?mats.rose:form==='seer'?(mats.pale||mats.cyan):mats.violet;
+    const armor=form==='scuttler'?crawlerFrame:form==='spectre'?spectreFrame:form==='brute'?bruteFrame:form==='listener'?listenerFrame:(form==='stalker'||form==='synth')?(elite?posterHeavy:posterFrame):elite?heavyFrame:frame,dark=mechanism;
+    const glow=(form==='scuttler'||form==='spectre'||form==='stalker'||form==='synth')?spectreSignal:form==='listener'?listenerSignal:ranged?mats.cyan:form==='scuttler'?mats.rose:form==='seer'?(mats.pale||mats.cyan):mats.violet;
     const optics=new T.MeshBasicMaterial({color:ENEMY_OPTICS.idle,toneMapped:false});if(form==='listener')optics.color.setHex(0xff302a);optics.name=form==='brute'?'BRUTE / scarlet thoracic reactor':'ORDRE independent optics';
-    const bones=[],assemblies=[],legRig=[],armRig=[],rotors=[];let probeHead=null,probeSignal=null,groundGun=null,gunSignal=null,humanoid=null;
+    const bones=[],assemblies=[],legRig=[],armRig=[],rotors=[],crawlerTools=[];let probeHead=null,probeSignal=null,groundGun=null,gunSignal=null,humanoid=null;
     function bone(name,position,parent=-1){bones.push({name,position,parent});return bones.length-1;}
     function assembly(index){const a=new EnemyAssembly();assemblies.push({assembly:a,bone:index});return a;}
     const probe=form==='probe',crawler=form==='scuttler',pelvis=bone('pelvis',[0,probe?.55:crawler?.73:HUMAN_REFERENCE.joints.LeftUpLeg[1],0]);
@@ -194,82 +217,30 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
       s.add(sensor,optics,matrix([0,.55,-.665],[0,0,0],[.071,.071,.017]),false);
       s.add(ring,optics,matrix([0,.55,-.66],[0,0,0],[.79,.79,.79]),false);
     }else if(crawler){
-      a.add(crawlerShell,dark);
-      // Exposed service chassis beneath the protective shell.
-      for(const side of [-1,1]){
-        a.limb(servo,[side*.30,.69,-.43],[side*.30,.69,.39],.026);
-        a.limb(dark,[side*.34,.63,-.40],[side*.34,.63,.36],.032);
-        for(const z of (chassisFinish==='m12'?[.28,-.02,-.32]:[-.30,-.05,.20])){
-          if(chassisFinish==='m12'){
-            // Bolt the joint housing to the chassis on the actual hip axis.
-            a.limb(dark,[side*.215,.69,z],[side*.345,.69,z],.086,.072);
-            a.limb(servo,[side*.32,.69,z],[side*.405,.69,z],.061,.050);
-          }else a.ellipsoid(servo,[side*.38,.72,z],[.055,.055,.055]);
-          a.add(ring,dark,matrix([side*.405,chassisFinish==='m12'?.69:.72,z],[0,Math.PI/2,0],[.43,.43,.43]));
-        }
-      }
-      // Overlapping beetle-like plates surround a former municipal maintenance
-      // chassis: cables, sockets and optical tools show its industrial origin.
-      for(let i=0;i<4;i++){
-        const z=.34-i*.21,scale=1-i*.035;
-        a.add(crawlerSegment,armor,matrix([0,.98,z],[.04,0,0],[1.32*scale,1.25,1]));
-        a.add(new T.BoxGeometry(.40*scale,.075,.18),armor,matrix([0,1.14,z],[.035,0,0]));
-        for(const side of [-1,1])a.add(new T.BoxGeometry(.34*scale,.075,.18),armor,matrix([side*.32*scale,1.075,z],[.035,0,side*.38]));
-        a.box(dark,[.045,.025,.12],[0,1.09-i*.014,z+.045],[.13,0,0],.006);
-        for(const side of [-1,1]){
-          a.box(heavyFrame,[.17*scale,.035,.15],[side*.24*scale,1.035-i*.012,z],[.10,0,side*.19],.012);
-          a.add(bolt,servo,matrix([side*.27*scale,1.06-i*.012,z-.045],[0,0,0],[.012,.009,.012]));
-        }
-      }
-      a.box(armor,[.59,.10,.21],[0,1.02,-.53],[.20,0,0],.025);
-      a.dome(heavyFrame,[0,.89,-.48],[.26,.13,.20],[.13,0,0]);
-      a.ellipsoid(dark,[0,.81,-.64],[.16,.10,.062]);
-      for(const s of [-1,0,1])a.add(sensor,optics,matrix([s*.089,.92,-.673],[0,0,0],[s===0?.036:.026,.028,.017]),false);
-      for(const s of [-1,1]){
-        a.limb(dark,[s*.15,.76,-.56],[s*.22,.65,-.68],.026,.018);
-        a.limb(dark,[s*.28,.73,.21],[s*.30,.74,-.40],.021);
-      }
+      const rigMaterials={armor,heavyFrame:crawlerHeavy,dark:referenceDark,servo:referenceServo,accent:glow,optics};
+      addRPT17RefBody(T,a,rigMaterials,crawlerCompact,false);
+      for(const [i,p] of RPT17_REF_TOOL_PIVOTS.entries())crawlerTools.push(boneAt('rpt17-manipulator-'+i,p,pelvis));
+      addRPT17RefTools(T,assembly(crawlerTools[0]),assembly(crawlerTools[1]),rigMaterials,crawlerCompact);
       for(const side of [-1,1])for(const [row,z] of [.28,-.02,-.32].entries()){
         const hip=[side*.27,.69,z],knee=[side*(row===1?.53:.59),.43,z+(row-1)*.17],ankle=[side*.73,.075,z+(row-1)*.31];
         const upper=bone(`leg-${side}-${row}-hip`,[hip[0],hip[1]-.73,hip[2]],pelvis);
         const lower=bone(`leg-${side}-${row}-knee`,knee.map((v,i)=>v-hip[i]),upper);
         const toe=bone(`leg-${side}-${row}-foot`,ankle.map((v,i)=>v-knee[i]),lower);
-        const u=assembly(upper),l=assembly(lower),f=assembly(toe);
-        u.ellipsoid(dark,hip,[.085,.082,.09]);u.limb(armor,hip,knee,.12,.085);
-        u.limb(heavyFrame,[hip[0],hip[1]+.045,hip[2]-.025],[knee[0],knee[1]+.04,knee[2]-.025],.055,.038);
-        u.limb(servo,[hip[0],hip[1]-.04,hip[2]-.07],[knee[0],knee[1]+.03,knee[2]-.07],.019,.014);
-        u.add(ring,servo,matrix(hip,[0,Math.PI/2,0],[.50,.50,.50]));
-        l.limb(servo,[knee[0],knee[1],knee[2]+.065],[ankle[0],ankle[1]+.15,ankle[2]+.065],.012,.009);
-        u.limb(dark,[hip[0],hip[1]+.025,hip[2]+.075],[knee[0],knee[1]+.025,knee[2]+.075],.016,.013);
-        l.ellipsoid(dark,knee,[.088,.085,.09]);l.add(ring,servo,matrix(knee,[0,Math.PI/2,0],[.58,.58,.58]));l.limb(armor,knee,ankle,.10,.05);
-        l.limb(heavyFrame,[knee[0],knee[1]-.025,knee[2]-.025],[ankle[0],ankle[1]+.12,ankle[2]-.025],.047,.025);
-        l.limb(dark,[knee[0],knee[1]-.025,knee[2]+.041],[ankle[0],ankle[1]+.12,ankle[2]+.041],.018,.012);
-        if(chassisFinish==='m12'){
-          const [x,,pz]=ankle;
-          l.ellipsoid(dark,ankle,[.068,.064,.076]);
-          f.limb(servo,[x-side*.067,.070,pz],[x+side*.067,.070,pz],.031,.031);
-          f.box(heavyFrame,[.18,.068,.25],[x,.048,pz-.024],[0,0,0],.021);
-          for(const d of [-1,1]){
-            f.box(dark,[.070,.029,.215],[x+d*.048,.015,pz-.025],[0,0,0],.008);
-            f.box(armor,[.067,.040,.082],[x+d*.048,.037,pz-.139],[.18,0,0],.013);
-          }
-        }else{
-          f.ellipsoid(dark,ankle,[.105,.045,.14]);
-          f.box(heavyFrame,[.18,.055,.22],[ankle[0],.045,ankle[2]-.025],[0,0,0],.015);
-          f.limb(armor,ankle,[side*.82,.045,ankle[2]-.11],.045,.012);
-        }
+        addRPT17RefLeg(T,assembly(upper),assembly(lower),assembly(toe),rigMaterials,{side,hip,knee,ankle},crawlerCompact,{m12:chassisFinish==='m12'});
         legRig.push({upper,lower,foot:toe,side,row,hip,knee,ankle});
       }
       if(ranged){
-        a.ellipsoid(armor,[0,.98,.28],[.19,.16,.30],[.17,0,0]);
-        a.limb(dark,[0,1.04,.19],[0,1.04,-.25],.079,.053);
-        a.add(sensor,glow,matrix([0,1.04,-.28],[0,0,0],[.05,.05,.021]),false);
+        // The lens is already part of the shell. Only a tiny in-lens flash
+        // is skinned to this same thorax joint; no separate weapon mesh.
+        const {x,y,z}=RPT17_EYE;
+        gunSignal=groundGun=boneAt('rpt17-central-eye',[x,y,z],pelvis);
+        assembly(gunSignal).add(sensor,glow,matrix([x,y,z],[0,0,0],[.016,.016,.002]),false);
       }
     }else{
       humanoid=buildHumanoidRobot({form,elite,ranged,detail,armor,dark,servo,hazard:form==='listener'?listenerStencil:form==='brute'?bruteEnergy:hazard,optics,glow,reactor:form==='brute'?bruteEnergy:optics,boneAt,assembly,thorax,pelvis,chassisFinish});
       legRig.push(...humanoid.legRig);armRig.push(...humanoid.armRig);groundGun=humanoid.groundGun;gunSignal=humanoid.gunSignal;
     }
-    const result={parts:bakeRig(assemblies),bones,legRig,armRig,pelvis,thorax,rotors,probeHead,probeSignal,groundGun,gunSignal,optics,humanoid};
+    const result={parts:bakeRig(assemblies),bones,legRig,armRig,pelvis,thorax,rotors,probeHead,probeSignal,groundGun,gunSignal,optics,humanoid,crawlerTools};
     cache.set(key,result);return result;
   }
 
@@ -296,6 +267,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
     root.name=({synth:'SY-05 / Synthétique',stalker:'P-07 / Poursuivant',scuttler:'RPT-17 / Rampant',brute:'BR-11 / Brute',seer:'REC-01 / Reconnaissance',probe:'S-19 / Sonde',listener:'TR-15 / Traqueur',bulwark:'R-11 / Rempart'})[form];
     if(form==='spectre')root.name=OT01_DISPLAY;
     root.userData.form=form;root.userData.designRevision='3.63.2';if(probe)root.userData.probeRevision='S-19 / original rig + Blender V3 visual';root.userData.profile=ENEMY_PROFILES[form];root.userData.surfaceStyle=form==='listener'?'worn titanium / open thoracic cage / directional acoustic reflectors / hydraulic limbs':form==='brute'?'worn graphite / large sharply bevelled siege plates / segmented piston mechanics / recessed scarlet reactor': 'weathered alloy / faceted humanoid armour / RLH joint proportions / articulated rifle stance';
+    if(crawler){root.userData.carapaceRevision=RPT17_REF_REVISION;root.userData.dorsalRevision=RPT17_REF_REVISION;root.userData.legsRevision=RPT17_REF_REVISION;root.userData.surfaceStyle='industrial maintenance alloy / laminated beetle shell / six independent hydraulic limbs';}
     if(form==='brute'){root.userData.bruteRevision=BRUTE_V3.revision;if(chassisFinish==='m12')root.userData.chassisFinish='AEGIS / emboîtements du Briseur';}
     if(form==='stalker'||form==='synth')root.userData.posterRevision=POSTER_CHASSIS_REVISION;if(chassisFinish==='m12'&&['stalker','synth'].includes(form))root.userData.chassisFinish='AEGIS / axes et blindage articulés';
     if(form==='stalker'){root.userData.designRevision='p07-infantry-1';root.userData.posterRevision='p07-infantry-1';}
@@ -304,7 +276,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
     const joints=kit.bones.map(spec=>{const b=new T.Bone();b.name=spec.name;b.position.set(...spec.position);return b;});
     kit.bones.forEach((spec,i)=>(spec.parent<0?root:joints[spec.parent]).add(joints[i]));root.updateMatrixWorld(true);
     const skeleton=new T.Skeleton(joints);
-    const eyeMaterial=kit.optics.clone();if(form==='stalker')eyeMaterial.color.setHex(0xff4555);root.userData.optics=eyeMaterial;root.userData.alertState='idle';
+    const eyeMaterial=kit.optics.clone();if(form==='stalker')eyeMaterial.color.setHex(0xff4555);else if(crawler)eyeMaterial.color.setHex(0xad2646);root.userData.optics=eyeMaterial;root.userData.alertState='idle';
     root.addEventListener('removed',()=>{skeleton.dispose();eyeMaterial.dispose();});
     for(const part of kit.parts){
       const mesh=new T.SkinnedMesh(part.geometry,part.material===kit.optics?eyeMaterial:part.material);root.add(mesh);mesh.bind(skeleton,new T.Matrix4());
@@ -312,7 +284,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
       // Gait stays inside a small, fixed culling margin; no CPU vertex bounds work per frame.
       mesh.boundingSphere=part.geometry.boundingSphere.clone();mesh.boundingSphere.radius+=.22;
     }
-    root.scale.setScalar(enemyScale(form,elite));
+    const metric=enemyScale(form,elite);root.scale.set(metric,metric,metric*(crawler?RPT17_DEPTH_SCALE:1));
     const legs=kit.legRig.map(spec=>({...spec,fold:spec.fold&&{thigh:joints[spec.fold.thigh],shin:joints[spec.fold.shin]},upper:joints[spec.upper],lower:joints[spec.lower],foot:joints[spec.foot]}));
     const arms=kit.armRig.map(spec=>({...spec,upper:joints[spec.upper],lower:joints[spec.lower],wrist:joints[spec.wrist]}));
     const riflePose=ranged?(form==='listener'?createRifleArmPose(T,arms.filter(a=>a.side===-1),LISTENER_TOOL):carriesFieldRifle(form)?createRifleArmPose(T,arms,form==='stalker'?P07_RIFLE:FIELD_RIFLE):null):null;
@@ -366,7 +338,11 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
       root.addEventListener('removed',()=>mocap.dispose());
     }
     const impactMotion=createImpactMotion();let impactTime=null;
-    const motionSample=new Float64Array(5);
+    const motionSample=new Float64Array(5),crawlerStep=new Float64Array(4);
+    const crawlerTilt=new T.Quaternion(),crawlerState=crawler?(root.userData.rpt17={contacts:6,mode:'idle'}):null;
+    let crawlerX=0,crawlerZ=-1,crawlerPitch=0,crawlerRoll=0;
+    if(crawler&&kit.groundGun!==null){root.userData.rpt17Emitter=joints[kit.gunSignal];root.userData.rpt17Emitter.scale.setScalar(.001);}
+
     let grip=0,previousTime=null,previousX=0,previousZ=0,motionSpeed=0,cycle=0;
     let previousProbeTime=null,dronePitch=0,droneRoll=0;
     root.userData.animate=(time,phase=0,moving=true,flight={},simulationTime=time)=>{
@@ -389,8 +365,11 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
           blade.position.x=kit.bones[i].position[0]-Math.sign(kit.bones[i].position[0])*.042*(1-extension);
         }
       }
-      if(root.userData.alertState!==alert){eyeMaterial.color.setHex(form==='stalker'?(alert==='engaged'?0xffd0c8:alert==='alert'?0xff7777:0xff4555):form==='listener'?(alert==='alert'?0xff8a38:0xff302a):ENEMY_OPTICS[alert]);root.userData.alertState=alert;}
-      if(kit.groundGun!==null){
+      if(root.userData.alertState!==alert){eyeMaterial.color.setHex(form==='stalker'?(alert==='engaged'?0xffd0c8:alert==='alert'?0xff7777:0xff4555):form==='listener'?(alert==='alert'?0xff8a38:0xff302a):crawler?(alert==='engaged'?0xff596e:alert==='alert'?0xf93852:0xad2646):ENEMY_OPTICS[alert]);root.userData.alertState=alert;}
+      if(crawler&&kit.groundGun!==null){
+        const recently=simulationTime-(flight.lastShotAt??-99),pulse=recently>=0&&recently<.12?1:0;
+        joints[kit.gunSignal].scale.setScalar(.001+(flight.chargeProgress||0)*1.20+pulse*1.35);
+      }else if(kit.groundGun!==null){
         const pulse=simulationTime-(flight.lastShotAt??-99)<.12?1:0;
         const lowered=form==='listener'&&alert!=='engaged';
         joints[kit.groundGun].rotation.x=lowered?LISTENER_TOOL.patrolPitch:T.MathUtils.clamp(riflePose&&alert==='idle'?-.30:flight.aimPitch||0,FIELD_RIFLE.minPitch,FIELD_RIFLE.maxPitch);
@@ -442,25 +421,55 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
       }
       previousTime=time;previousX=root.position.x;previousZ=root.position.z;
       const amount=Math.min(1,motionSpeed/.4),pace=Math.min(1,motionSpeed/2.7);
-      const stride=crawler?.17:form==='brute'?.14+pace*.12:.14+pace*.16;
+      const stride=crawler?.155+pace*.080:form==='brute'?.14+pace*.12:.14+pace*.16;
       const runBlend=Math.max(0,Math.min(1,(motionSpeed-2.7)/1.4));
       const humanCycle=HUMAN_REFERENCE.walkRifle.cycle*(1-runBlend)+HUMAN_REFERENCE.run.cycle*runBlend;
-      cycle+=kit.humanoid?motionSpeed*dt*Math.PI*2/humanCycle:motionSpeed*dt*Math.PI/(2*stride);
+      cycle+=kit.humanoid?motionSpeed*dt*Math.PI*2/humanCycle:motionSpeed*dt*Math.PI*(crawler?RPT17_STANCE:.50)/stride;
       root.userData.motionSpeed=motionSpeed;root.userData.gaitPhase=cycle;
       if(crawler){
-        const bob=-amount*.04+Math.sin(cycle*2)*.006*amount;pelvis.position.y=.73+bob;
+        const mode=flight.combatPose??'idle',charge=mode==='melee-windup'||mode==='rpt17-charge'?Math.min(1,flight.chargeProgress||0):0;
+        const strike=Math.max(0,1-(simulationTime-(flight.lastMeleeAt??-99))/.22);
+        const speedX=flight.motionX||0,speedZ=flight.motionZ||0,y=root.rotation.y,c=Math.cos(y),sn=Math.sin(y);
+        const vx=c*speedX-sn*speedZ,vz=sn*speedX+c*speedZ,length=Math.hypot(vx,vz);
+        const mix=1-Math.exp(-dt*13);
+        if(length>.06){crawlerX+=(vx/length-crawlerX)*mix;crawlerZ+=(vz/length-crawlerZ)*mix;}
+        const heading=Math.max(.001,Math.hypot(crawlerX,crawlerZ));
+        const firing=ranged&&simulationTime-(flight.lastShotAt??-99)>=0&&simulationTime-(flight.lastShotAt??-99)<.12;
+        const steady=ranged?Math.max(firing?1:0,(flight.chargeProgress||0)*.80):0;
+        const bob=-RPT17_REST_BOB+(1-steady)*(-amount*.027+Math.sin(cycle*2)*.012*amount-charge*.035+strike*.016);
+        crawlerPitch+=(T.MathUtils.clamp(vz*.043,-.092,.092)+charge*.105-strike*.102+reaction.pitch*.45-crawlerPitch)*mix;
+        crawlerRoll+=(T.MathUtils.clamp(-vx*.044,-.086,.086)+reaction.roll*.52+Math.sin(cycle)*.017*amount-crawlerRoll)*mix;
+        pelvis.position.y=.73+bob;pelvis.rotation.set(crawlerPitch*(1-steady),0,crawlerRoll*(1-steady));
+        crawlerTilt.copy(pelvis.quaternion).invert();
+        let support=0;
         for(const leg of legs){
-          const gait=cycle+((leg.row+(leg.side===1?1:0))%2)*Math.PI,step=Math.cos(gait)*amount,lift=Math.max(0,Math.sin(gait))*.12*amount;
-          hip.set(leg.hip[0],leg.hip[1]+bob,leg.hip[2]);target.set(leg.side*.66,leg.ankle[1]+lift,leg.ankle[2]+step*stride);
-          direction.copy(target).sub(hip);const distance=Math.min(direction.length(),leg.upperLength+leg.lowerLength-.0001);direction.normalize();
+          rpt17FootStep(cycle,amount,leg.side,leg.row,crawlerStep);support+=crawlerStep[2];
+          const footStroke=crawlerStep[0]*stride*amount,footLift=crawlerStep[1],outward=crawlerStep[3]*(leg.row===1?.039:.066);
+          hip.set(leg.hip[0],leg.hip[1]-.73,leg.hip[2]);
+          // The old pose stacked the three feet at one Z on each side.
+          // Fan all six targets while preserving the original pivot chain and floors.
+          const spread=(1-leg.row)*(.535-.150*amount);
+          target.set(leg.side*(.684+charge*.014+outward)+crawlerX/heading*footStroke,
+            leg.ankle[1]-(chassisFinish==='m12'?.0005:.0175)+footLift-pelvis.position.y,leg.ankle[2]+spread+crawlerZ/heading*footStroke).applyQuaternion(crawlerTilt);
+          direction.copy(target).sub(hip);
+          const distance=Math.max(Math.abs(leg.upperLength-leg.lowerLength)+.001,Math.min(direction.length(),leg.upperLength+leg.lowerLength-.0001));
+          direction.normalize();target.copy(hip).addScaledVector(direction,distance);
           const along=(leg.upperLength**2-leg.lowerLength**2+distance**2)/(2*distance),height=Math.sqrt(Math.max(0,leg.upperLength**2-along**2));
-          bend.set(leg.side,.2,0).addScaledVector(direction,-direction.dot(bend)).normalize();
+          bend.set(leg.side,.29,.27*(1-leg.row)).addScaledVector(direction,-direction.dot(bend)).normalize();
           knee.copy(hip).addScaledVector(direction,along).addScaledVector(bend,height);
           direction.copy(knee).sub(hip).normalize();leg.upper.quaternion.setFromUnitVectors(leg.upperBind,direction);
           inverse.copy(leg.upper.quaternion).invert();direction.copy(target).sub(knee).normalize().applyQuaternion(inverse);
           leg.lower.quaternion.setFromUnitVectors(leg.lowerBind,direction);
-          q.copy(leg.upper.quaternion).multiply(leg.lower.quaternion);leg.foot.quaternion.copy(q).invert();
+          q.copy(pelvis.quaternion).multiply(leg.upper.quaternion).multiply(leg.lower.quaternion);
+          leg.foot.quaternion.copy(q).invert();
         }
+        for(const [i,id] of kit.crawlerTools.entries()){
+         const tool=joints[id],a=Math.sin(cycle*.5+i*1.6)*amount;
+         tool.rotation.x=.021*a-charge*.042+strike*.066;
+         tool.rotation.y=(i===0?-1:1)*(.012*a+.034*strike);
+        }
+        crawlerState.contacts=flight.grounded===false?0:support;
+        crawlerState.mode=mode;crawlerState.pitch=crawlerPitch*(1-steady);crawlerState.roll=crawlerRoll*(1-steady);
       }else{
         const pose=flight.combatPose||flight.tactics?.state,covered=['cover','return','relocate'].includes(pose),guard=pose==='guard',windup=pose==='windup'||pose==='melee-windup';
         const brace=(form==='listener'?.035:0)+(covered?.085:windup?.06:guard?.035:0)+.52*(flight.coverCrouch||0),aiming=alert==='engaged'&&!!flight.ranged;

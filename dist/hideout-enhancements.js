@@ -1,6 +1,6 @@
 import {workshopBenchPoint,WORKSHOP_BENCH} from './aegis-workshop-placement.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
-import {apartmentPoint} from './aegis-apartment-v3.js';
+import {apartmentPoint} from './aegis-apartment-v3.js?v=carrelage-1';
 import {SALON_PAIR} from './planque-salon-stereo.js?v=homepod-direct-1';
 // WebGPU-compatible, shared geometry and instancing; no per-frame geometry creation.
 export function diversifyHideoutScreens(T,geometry,material){
