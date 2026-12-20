@@ -32,7 +32,7 @@ export function createJetpackFX(root,anchor,{masculine=false}={}){
  mount.quaternion.copy(anchor.getWorldQuaternion(new T.Quaternion()).invert().multiply(root.getWorldQuaternion(new T.Quaternion())));
  anchor.add(mount);
  const accent=masculine?0x79b9ed:0xf27ab8,lightColor=masculine?0x8acbff:0xf9b7db;
- let model=null,shownStage=1,advanced=false,age=0,output=0,gauge=1;
+ let model=null,shownStage=1,advanced=false,age=0,output=0,gauge=1,readLit=-1,readTone=-1;
  let flames=[],burst,readout;
  const materials=[],geometries=[];
  const base=new T.Color(lightColor),amber=new T.Color(0xffb347),red=new T.Color(0xff3b30);
@@ -74,7 +74,7 @@ export function createJetpackFX(root,anchor,{masculine=false}={}){
   if(!model)return;
   model.setMode(jetpack);readout.visible=jetpack;
   if(advanced!==jetpack||!doubleJump){
-   output=0;smoke.count=0;burst.visible=false;
+   readLit=readTone=-1;output=0;smoke.count=0;burst.visible=false;
    for(const f of flames){f.exit.visible=false;f.nozzle.rotation.set(0,0,0);}
   }
   advanced=jetpack;
@@ -100,10 +100,14 @@ export function createJetpackFX(root,anchor,{masculine=false}={}){
    const length=output*flicker*sputter;
    plume.scale.set(.8+.24*output,length,.8+.24*output);core.scale.set(.90,length*.90,.90);
   }
-  color.copy(gauge>.45?base:gauge>.20?amber:red);
-  if(low&&Math.sin(age*38)<-.25)color.multiplyScalar(.45);
-  for(let i=0;i<10;i++)readout.setColorAt(i,i%5<Math.ceil(gauge*5)?color:dim);
-  readout.instanceColor.needsUpdate=true;
+  // Les dix voyants ne sont réécrits (et renvoyés au GPU) que lorsque leur état visible change.
+  const lit=Math.ceil(gauge*5),tone=low&&Math.sin(age*38)<-.25?3:gauge>.45?0:gauge>.20?1:2;
+  if(lit!==readLit||tone!==readTone){
+   readLit=lit;readTone=tone;
+   color.copy(tone===1?amber:tone===2?red:base);if(tone===3)color.copy(gauge>.45?base:gauge>.20?amber:red).multiplyScalar(.45);
+   for(let i=0;i<10;i++)readout.setColorAt(i,i%5<lit?color:dim);
+   readout.instanceColor.needsUpdate=true;
+  }
   if(output<.015){smoke.count=0;return;}
   smoke.count=SMOKE;smoke.material.opacity=.13*output;
   for(let i=0;i<SMOKE;i++){

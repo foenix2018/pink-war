@@ -4,6 +4,11 @@ export const CEILING_SKIN=.018;
 const headContacts=[[0,0],[1,0],[-1,0],[0,1],[0,-1]];
 const excluded=/(?:sky|skydome|skyline|nuage|cloud|horizon|fog|brume|weather|rain|pluie|smoke|fumée|halo|bloom|glow|lens.?flare|light.?beam|sun.?ray|éclairage|shadow|ombre|muzzle|projectile|water|rivière|cascade|foliage|feuillage|vegetation|végétation|particle|particule|billboard|overlay|^hud|^fps|^viewmodel)/i;
 const cell=8;
+// Gros maillages (plus de 1 500 triangles) : un rayon vertical ne peut toucher que les triangles dont la projection au sol
+// contient le point. Grille de 2 m construite une fois par maillage (refaite si sa matrice change) ; sans elle, chaque
+// pas de vol testait tous les triangles du maillage (≈ 9 ms par appel sur la ligne 9 : le jetpack faisait ramer le jeu).
+const TRI_MIN=1500,TRI_CELL=2,TRI_WIDE=48;
+const triKey=(x,z)=>x*65536+z;
 function eligible(o){
  if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.geometry?.attributes.position)return false;
  const mats=Array.isArray(o.material)?o.material:[o.material];
@@ -28,6 +33,50 @@ export function createSceneCeilingProbe(T,scene){
  mesh.matrixAutoUpdate=false;
  const ray=new T.Raycaster(),normal=new T.Vector3(),normalMatrix=new T.Matrix3(),hits=[];
  const key=(x,z)=>x+':'+z;
+ const triIndexes=new WeakMap(),va=new T.Vector3(),vb=new T.Vector3(),vc=new T.Vector3();
+ const sameMatrix=(a,b)=>{for(let i=0;i<16;i++)if(a[i]!==b[i])return false;return true;};
+ function triangleIndex(o){
+  const g=o.geometry,pos=g.attributes.position,count=g.index?g.index.count:pos.count;
+  if(count<TRI_MIN*3||g.drawRange.start!==0||g.drawRange.count<count)return null;
+  let e=triIndexes.get(o);
+  if(e&&e.geometry===g&&e.count===count&&sameMatrix(e.matrix,o.matrixWorld.elements))return e;
+  const cells=new Map(),wide=[],m=o.matrixWorld,index=g.index;
+  const read=(i,v)=>v.fromBufferAttribute(pos,index?index.getX(i):i).applyMatrix4(m);
+  for(let t=0;t<count;t+=3){
+   read(t,va);read(t+1,vb);read(t+2,vc);
+   const x0=Math.floor(Math.min(va.x,vb.x,vc.x)/TRI_CELL),x1=Math.floor(Math.max(va.x,vb.x,vc.x)/TRI_CELL);
+   const z0=Math.floor(Math.min(va.z,vb.z,vc.z)/TRI_CELL),z1=Math.floor(Math.max(va.z,vb.z,vc.z)/TRI_CELL);
+   if((x1-x0+1)*(z1-z0+1)>TRI_WIDE){wide.push(t);continue;}
+   for(let ix=x0;ix<=x1;ix++)for(let iz=z0;iz<=z1;iz++){const k=triKey(ix,iz),a=cells.get(k);if(a)a.push(t);else cells.set(k,[t]);}
+  }
+  e={geometry:g,count,matrix:Array.from(m.elements),cells,wide};triIndexes.set(o,e);return e;
+ }
+ // Même résultat que Mesh.raycast en double face pour un rayon vertical montant (plafond le plus bas au-dessus de lo).
+ function ceilingOf(o,index,x,z,lo,limit){
+  let best=Infinity;
+  const g=o.geometry,pos=g.attributes.position,idx=g.index,m=o.matrixWorld;
+  const read=(i,v)=>v.fromBufferAttribute(pos,idx?idx.getX(i):i).applyMatrix4(m);
+  const list=index.cells.get(triKey(Math.floor(x/TRI_CELL),Math.floor(z/TRI_CELL)));
+  for(const source of [list,index.wide]){
+   if(!source)continue;
+   for(const t of source){
+    read(t,va);read(t+1,vb);read(t+2,vc);
+    // Point dans le triangle projeté sur le sol (coordonnées barycentriques en x, z).
+    const d=(vb.z-vc.z)*(va.x-vc.x)+(vc.x-vb.x)*(va.z-vc.z);
+    if(Math.abs(d)<1e-12)continue;
+    const l1=((vb.z-vc.z)*(x-vc.x)+(vc.x-vb.x)*(z-vc.z))/d,l2=((vc.z-va.z)*(x-vc.x)+(va.x-vc.x)*(z-vc.z))/d,l3=1-l1-l2;
+    if(l1<-1e-9||l2<-1e-9||l3<-1e-9)continue;
+    const y=l1*va.y+l2*vb.y+l3*vc.y;
+    if(y<lo||y>limit||y>=best)continue;
+    // Murs et nervures presque verticaux ignorés ; pentes et verre restent des plafonds.
+    const ex=vb.x-va.x,ey=vb.y-va.y,ez=vb.z-va.z,fx=vc.x-va.x,fy=vc.y-va.y,fz=vc.z-va.z;
+    const nx=ey*fz-ez*fy,ny=ez*fx-ex*fz,nz=ex*fy-ey*fx,len=Math.hypot(nx,ny,nz);
+    if(!len||Math.abs(ny/len)<.28)continue;
+    best=y;
+   }
+  }
+  return best;
+ }
  function refresh(){
   grid=new Map();big=[];indexedAt=now();
   scene.updateMatrixWorld(true);
@@ -49,6 +98,8 @@ export function createSceneCeilingProbe(T,scene){
   ray.ray.origin.set(x,lo,z);ray.ray.direction.set(0,1,0);ray.near=0;
   for(const {o,b} of list){
    if(b.max.y<lo||b.min.y>nearest||x<b.min.x||x>b.max.x||z<b.min.z||z>b.max.z||!active(o,scene))continue;
+   const index=triangleIndex(o);
+   if(index){const y=ceilingOf(o,index,x,z,lo,nearest);if(y<=nearest){nearest=y;found=true;}continue;}
    mesh.geometry=o.geometry;mesh.matrixWorld.copy(o.matrixWorld);
    normalMatrix.getNormalMatrix(o.matrixWorld);
    ray.far=nearest-lo+1e-6;hits.length=0;mesh.raycast(ray,hits);
