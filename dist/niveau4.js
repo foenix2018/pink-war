@@ -72,7 +72,9 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m04bis-layout.js?v=janus-head-v63';
 import {createM04BisArt} from './m04bis-art.js?v=pw-water-2-atelier-hangar-1-relais-ouest-hd-1-entree-serveur-hd-1-premieres-baies-hd-1-liaison-est-hd-1-maintenance-nord-hd-1-anneau-entree-hd-1-socle-couronne-hd-1-quai-hd-1-sas-hd-2-parvis-hd-2-ouest-hd-1-stabilisateur-ouest-v58-stabilisateur-est-v59-parois-anneau-v60-parement-sas-v61-portique-v62-tete-sas-v63-fond-portique-v64-lumieres-fluides-1';
-import {createM04Mission} from './m04bis-mission.js?v=janus-station-2';
+import {createM04Mission} from './m04bis-mission.js?v=janus-fluidite-1';
+import {createJanusDoorSync} from './m04bis-performance.js';
+import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m04-story.js';
 
 const $=id=>document.getElementById(id);
@@ -105,7 +107,7 @@ const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
 const keys=new Set(),enemyMeshes=new Map(),pickupMeshes=new Map();
-let plannedCollisions=[],doorCollisionToken='';
+let plannedCollisions=[],syncPhysicalDoors=null,arrivalWarmup=null;
 let traversal=null,collisions=[],mission=null,missionTime=0,shotsFired=0,hits=0;
 const completed=()=>!!mission?.completed;
 const heroName=characterId==='lylu'?'LYLU':'GHJU';
@@ -212,18 +214,18 @@ function enemyMaterials(){
  const m=(c,r=.6,me=.4)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:me}),g=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0xff3a4c),rose:g(0xff4fa1),violet:g(0xff6a3d),pale:g(0xffc2c8)};
 }
-function syncDoorCollisions(force=false){
- if(!art||!game)return;
- const blocks=art.blockingDoors();
- const token=blocks.join('|');
- if(!force&&token===doorCollisionToken)return;
- doorCollisionToken=token;
- const extra=blocks.filter(id=>!plannedCollisions.some(o=>o.door===id)).map(id=>L.doorCollider(L.DOORS.find(d=>d.id===id)));
- collisions=[...plannedCollisions,...extra];
+function syncDoorCollisions(){
+ if(!art||!game||!syncPhysicalDoors)return;
+ const next=syncPhysicalDoors(plannedCollisions,art.blockingDoors());
+ if(!next)return;
+ collisions=next;
  game.replaceObstacles(collisions);
 }
 function setupPlayer(){
  collisions=plannedCollisions=L.buildCollisions();
+ syncPhysicalDoors=createJanusDoorSync(collisions,id=>{
+  const door=L.DOORS.find(d=>d.id===id);return door?L.doorCollider(door):null;
+ });
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);
  if(rehearsal){
   const configure=game.configureWeaponAccess.bind(game);
@@ -236,7 +238,7 @@ function setupPlayer(){
  game.campaignPropTarget=(a,b,t,shot)=>!shot.hostile&&!shot.partner&&!shot.companion?janusSecurity.hitbox(a,b,t):null;
  game.onCampaignPropImpact=target=>janusSecurity.impact(target,game);
  mission=createM04Mission({game,characterId,hooks:{
-  setObstacles:list=>{plannedCollisions=list;syncDoorCollisions(true);},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};art.openPortal(x,y,z,o);},setDoor:(id,open)=>art.setDoor(id,open),setPower:(id,on)=>art.setPower(id,on),breach:v=>{breachLevel=v;art.breach(v);},
+  applyObstacles:list=>{plannedCollisions=list;syncDoorCollisions();},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};art.openPortal(x,y,z,o);},setDoor:(id,open)=>art.setDoor(id,open),setPower:(id,on)=>art.setPower(id,on),breach:v=>{breachLevel=v;art.breach(v);},
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
@@ -257,6 +259,9 @@ function setupPlayer(){
  armorFx=createArmorFeedback({T,scene,camera,renderer,getGame:()=>game,getModel:()=>playerRig?.model,getWeapon:()=>weapon,getLeftController:()=>xr?.entries.find(e=>e.source?.handedness==='left'&&e.tracked)?.mount,canControl:()=>running&&!paused&&!reading&&!skillMenu?.isOpen,low:low(),accent:lylu?0x80baff:0xef91b4,listener:()=>game.player,
   audio:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,haptic:kind=>xr?.active&&xr.haptic(kind)});
  try{enemyFactory=createEnemyFactory(enemyMaterials());}catch(error){console.warn('M04 / ennemis simplifiés',error);}
+ arrivalWarmup=createArrivalModelWarmup(buildEnemyActor,o=>{
+  if(o.userData.dispose)o.userData.dispose();else o.dispatchEvent({type:'removed'});
+ });
 }
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
@@ -269,7 +274,7 @@ function startMission({resume=true}={}){playerCover.show(false);
  checkpointChanged();missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
- arrivalPresentation?.reset();janusSecurity?.reset();
+ arrivalPresentation?.reset();arrivalWarmup?.reset();janusSecurity?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
  combatEffects?.reset();companion?.reset?.();
@@ -400,16 +405,19 @@ function aimRay(){
 // ---------- Rendering of the simulation ----------
 const fallbackEnemyMaterial=new T.MeshBasicMaterial({color:0xff4659,toneMapped:false});
 
+function buildEnemyActor(e){
+ let model;
+ try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M04 / modèle ennemi',err);}
+ if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),fallbackEnemyMaterial);body.position.y=1.04;model.add(body);}
+ if(e.boss)model.scale.setScalar(e.guardian?1.7:1.25);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ return model;
+}
 function updateActors(dt){
  const live=new Set();
  for(const e of visibleCampaignEnemies(game)){
-  live.add(e.id);let model=enemyMeshes.get(e.id);
-  if(!model){
-   try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M04 / modèle ennemi',err);}
-   if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),fallbackEnemyMaterial);body.position.y=1.04;model.add(body);}
-   if(e.boss)model.scale.setScalar(e.guardian?1.7:1.25);
-   model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});enemyMeshes.set(e.id,model);scene.add(model);
-  }
+   live.add(e.id);let model=enemyMeshes.get(e.id);
+   if(!model){model=arrivalWarmup.take(e);enemyMeshes.set(e.id,model);scene.add(model);}
   model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw||0;model.userData.animate?.(clock,e.phase,true,e,game.time);enemyDestructionFX?.mark(e,model,dt);
  }
  for(const [id,o] of enemyMeshes)if(!live.has(id)){
@@ -419,6 +427,8 @@ function updateActors(dt){
     enemyMeshes.delete(id);
   }
   enemyDestructionFX?.update(dt);
+ // A portal / access route already gives us frames before the model is visible.
+ arrivalWarmup.tick(game.enemies);
 
  const items=new Set();
  for(const p of game.pickups){
@@ -609,6 +619,7 @@ async function boot(){
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='Construction de la station énergétique Est…';
   traversal=L.createTraversal();
+   traversal.navigation={rasterizeSolid:rasterizeCampaignGround};
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,820);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld();
   await art.ready;
@@ -718,7 +729,7 @@ const janusRuntime=Object.freeze({
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),guardian:mission?.guardian,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,webgpuFinish,art:art?.stats(),janusSecurity:janusSecurity?.snapshot(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
- debug:params.has('debug')?{cover:()=>playerCover.snapshot(),fpsWeaponVisible:()=>!!weapon?.visible,views:L.SEQUENCES,focus(id){const v=L.SEQUENCES.find(x=>x.id===id);if(!v)return false;const [x,y,z]=v.eye,[lx,ly,lz]=v.target;debugCam={x,y,z,lx,ly,lz,fov:66,top:false};snapCamera();return true;},game:()=>game,get scene(){return scene;},aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m04GroundSurface}),cam:(x,y,z,lx,ly,lz,fov=60,top=false)=>{debugCam=x===null?null:{x,y,z,lx,ly,lz,fov,top};snapCamera();},endScene:()=>finishMission(),cine:()=>endCine,teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
+ debug:params.has('debug')?{arrivalWarmup:()=>arrivalWarmup?.stats(),cover:()=>playerCover.snapshot(),fpsWeaponVisible:()=>!!weapon?.visible,views:L.SEQUENCES,focus(id){const v=L.SEQUENCES.find(x=>x.id===id);if(!v)return false;const [x,y,z]=v.eye,[lx,ly,lz]=v.target;debugCam={x,y,z,lx,ly,lz,fov:66,top:false};snapCamera();return true;},game:()=>game,get scene(){return scene;},aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m04GroundSurface}),cam:(x,y,z,lx,ly,lz,fov=60,top=false)=>{debugCam=x===null?null:{x,y,z,lx,ly,lz,fov,top};snapCamera();},endScene:()=>finishMission(),cine:()=>endCine,teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepGuardian=false)=>{game.enemies=game.enemies.filter(e=>keepGuardian&&e.guardian);mission.update(1/60);},
   interact:()=>{interact();return reading;},close:()=>closeDocument(),skip:seconds=>{game.time+=seconds;mission.update(1/60);},god:()=>{game.invulnerable=1e9;},
   use:id=>{const it=L.INTERACTIONS.find(i=>i.id===id);Object.assign(game.player,{x:it.x,z:it.z,elevation:it.y||0,grounded:true,verticalSpeed:0});interact();return {reading,stage:mission.stageId};},

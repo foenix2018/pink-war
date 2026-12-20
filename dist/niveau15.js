@@ -61,7 +61,10 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m15-layout.js';
 import {VEILLE_POST} from './m15-veille.js';
 import {createM15Art} from './m15-art.js?v=eboulis-1';
-import {createM15Mission} from './m15-mission.js?v=rondes-4-veille-1';
+import {createM15Mission} from './m15-mission.js?v=rondes-4-veille-1-fluidite-1';
+import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
+import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
+let arrivalWarmup=null;
 import {createNyxLabArt} from './m15-nyx-lab-art.js';
 import {NYX_ENTRY,NYX_APPROACH} from './m15-nyx-lab-spec.js';
 import {createM15NyxArt,playNyxCue} from './m15-nyx-art.js';
@@ -241,7 +244,7 @@ function startMission(){playerCover.show(false);
  mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(game.player);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
- arrivalPresentation?.reset();nyxArt?.reset();
+ arrivalPresentation?.reset();arrivalWarmup?.reset();nyxArt?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
@@ -367,7 +370,16 @@ function aimRay(){
 const projectileCore=new T.SphereGeometry(.07,6,4);
 const shotMaterial={hostile:new T.MeshBasicMaterial({color:0xff4659,toneMapped:false}),friendly:new T.MeshBasicMaterial({color:characterId==='lylu'?0x8fd0ff:0xff8ac4,toneMapped:false})};
 
+function buildEnemyActor(e){
+ let model;
+ try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M15 / modèle ennemi',err);}
+ if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
+ if(e.boss)model.scale.setScalar(e.n08?1.35:1.25);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ return model;
+}
 function updateActors(dt){
+ arrivalWarmup?.tick(game.enemies);
  const live=new Set();
  if(!nyxLabArt)nyxLabArt=createNyxLabArt(T,scene);nyxLabArt.update(mission.nyxGate,dt);
  const nyxStage=mission.stageId==='wave-b';if(nyxStage&&!nyxArt)nyxArt=createM15NyxArt(T,scene,{low:nyxLow});
@@ -375,12 +387,7 @@ function updateActors(dt){
  for(const e of visibleCampaignEnemies(game)){
   if(e.m15Nyx)continue;
   live.add(e.id);let model=enemyMeshes.get(e.id);
-  if(!model){
-   try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M15 / modèle ennemi',err);}
-   if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
-   if(e.boss)model.scale.setScalar(e.n08?1.35:1.25);
-   model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});enemyMeshes.set(e.id,model);scene.add(model);
-  }
+  if(!model){model=arrivalWarmup?.take(e)??buildEnemyActor(e);enemyMeshes.set(e.id,model);scene.add(model);}
   model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw||0;model.userData.animate?.(clock,e.phase,true,e,game.time);enemyDestructionFX?.mark(e,model,dt);
  }
  for(const [id,o] of enemyMeshes)if(!live.has(id)){
@@ -581,6 +588,7 @@ async function boot(){
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='Chargement du complexe BIO-LAB…';
   traversal=L.createTraversal();
+  traversal.navigation.rasterizeSolid=makeHeightfieldNavigationRaster(traversal.navigation.surface);
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(profile);
   await art.ready;
@@ -594,6 +602,7 @@ async function boot(){
   sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,localOnly:!nativeMaps,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low',mapsAllowed:()=>nativeMaps||localShadowMapsAllowed(profile,activeQuality)},direction:art.sun.position.clone()});
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
   setupPlayer(profile);
+  arrivalWarmup=createArrivalModelWarmup(e=>e.m15Nyx?null:buildEnemyActor(e),o=>{if(o.userData.dispose)o.userData.dispose();else o.dispatchEvent({type:'removed'});});
   ordreHumains=mountCampaignGuards(T,scene,game,{level:15,characterId,stage:()=>mission?.stageId??L.STAGES[mission?.stage]?.id,stages:L.STAGES,low:low(),notice,canAct:()=>running&&!paused&&!reading&&!skillMenu?.isOpen});
   await ordreHumains?.ready;
  resize();
@@ -695,4 +704,4 @@ window.__PINK_M15=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted)arrivalPresentation?.dispose();});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalWarmup?.reset();arrivalPresentation?.dispose();}});

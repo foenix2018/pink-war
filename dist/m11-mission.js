@@ -18,13 +18,24 @@ export function createM11Mission({game,characterId='ghju',hooks={},storage=globa
  const done=new Set(),groups=new Map();let stage=0,completed=false,hold=null,serial=10000;
  const key='pink-wars-m11-checkpoint-v1-'+characterId;
  function save(){try{storage?.setItem(key,JSON.stringify({version:1,stage,done:[...done]}));}catch{}}
- function world(){const opened=[...done].flatMap(id=>L.OPEN_FOR[id]||[]),cols=L.buildCollisions({open:opened});game.replaceObstacles(cols);h.setObstacles(cols);for(const id of ['security',...L.DOORS.map(d=>d.id)])h.setDoor(id,opened.includes(id));h.setLine(!done.has('vannes'));}
+ let collisionState=null;
+ function world(force=false){
+  const opened=new Set([...done].flatMap(id=>L.OPEN_FOR[id]||[]));
+  const state=[...opened].sort().join('|');
+  if(force||collisionState!==state){
+   const cols=L.buildCollisions({open:[...opened]});
+   game.replaceObstacles(cols);h.setObstacles(cols);collisionState=state;
+  }
+  for(const id of ['security',...L.DOORS.map(d=>d.id)])h.setDoor(id,opened.has(id));
+  h.setLine(!done.has('vannes'));
+ }
  function place(p){Object.assign(game.player,{x:p.x,z:p.z,elevation:game.surfaceHeight(p.x,p.z),grounded:true,verticalSpeed:0,yaw:p.yaw||0});}
  function fresh(cp){
   game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:11});game.enableArmorShield();game.enableProjectedShields();
   game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);
-  game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();consoleAlert.reset();hold=null;h.clear();world();place(cp);
-  for(const p of L.SUPPLIES){const y=L.createTraversal().height(p.x,p.z);if(y>=0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}
+  game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();consoleAlert.reset();hold=null;h.clear();world(true);place(cp);
+  const height=game.traversal?.height??L.createTraversal().height;
+  for(const p of L.SUPPLIES){const y=height(p.x,p.z);if(y>=0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}
  }
  const alive=id=>(groups.get(id)||[]).filter(id=>game.enemies.some(e=>e.id===id&&e.hp>0)).length;
  function deploy(id,units=L.ENCOUNTERS[id]||[]){

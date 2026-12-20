@@ -65,7 +65,8 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m06-layout.js?v=foundry-sols-v5-veille-1';
 import {createM06Art} from './m06-art.js?v=crane-trolley-124';
-import {createM06Mission} from './m06-mission.js?v=device-mask-112-veille-1';
+import {createM06Mission} from './m06-mission.js?v=device-mask-112-veille-1-fluidite-1';
+import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js?v=rebut-1';
 import {createInvestigation} from './investigation-engine.js';
 import {ENQUETES} from './investigation-data.js';
@@ -99,6 +100,7 @@ const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
 const keys=new Set(),enemyMeshes=new Map(),pickupMeshes=new Map();
+let arrivalWarmup=null;
 let projectileMeshes=null;
 let traversal=null,collisions=[],mission=null,missionTime=0,shotsFired=0,hits=0;
 const completed=()=>!!mission?.completed;
@@ -194,11 +196,11 @@ function closeDocument(){
 }
 
 // ---------- World ----------
-async function createWorld(){
+async function createWorld(baseCollisions){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
  art=createM06Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  await art.prepareYard();
- art.build(L.buildCollisions());
+ art.build(baseCollisions);
  if(!postProps){postProps=buildMaintenancePost(T,L.VEILLE_POST);scene.add(postProps.group);}
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -210,13 +212,13 @@ function enemyMaterials(){
  const m=(c,r=.6,me=.4)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:me}),g=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0xff3a4c),rose:g(0xff4fa1),violet:g(0xff6a3d),pale:g(0xffc2c8)};
 }
-function setupPlayer(){
- collisions=L.buildCollisions();
+function setupPlayer(baseCollisions){
+ collisions=baseCollisions;
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:6});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  foundryVigie=createFoundryVigie(T,scene,{notice});
  game.campaignPropTarget=(a,b,t,shot)=>!shot.hostile&&!shot.partner&&!shot.companion?foundryVigie.hitbox(a,b,t):null;
  game.onCampaignPropImpact=()=>foundryVigie.impact(game);
- mission=createM06Mission({game,characterId,hooks:{
+ mission=createM06Mission({game,characterId,baseCollisions,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),setCircuit:ids=>art.setCircuit(ids),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,read:id=>{lastClues=enquete.read(id);}}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -238,6 +240,9 @@ function setupPlayer(){
  armorFx=createArmorFeedback({T,scene,camera,renderer,getGame:()=>game,getModel:()=>playerRig?.model,getWeapon:()=>weapon,getLeftController:()=>xr?.entries.find(e=>e.source?.handedness==='left'&&e.tracked)?.mount,canControl:()=>running&&!paused&&!reading&&!skillMenu?.isOpen,low:low(),accent:lylu?0x80baff:0xef91b4,listener:()=>game.player,
   audio:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,haptic:kind=>xr?.active&&xr.haptic(kind)});
  try{enemyFactory=createEnemyFactory(enemyMaterials());}catch(error){console.warn('M06 / ennemis simplifiés',error);}
+ arrivalWarmup=createArrivalModelWarmup(buildEnemyActor,o=>{
+  if(o.userData.dispose)o.userData.dispose();else o.dispatchEvent({type:'removed'});
+ });
  // The Brutes being assembled on the heavy chain are the real Brute model, inert.
  try{art.dressLine?.(enemyFactory,{count:low()?3:7});}catch(error){console.warn('M06 / chaîne simplifiée',error);}
 }
@@ -249,7 +254,7 @@ function startMission(){playerCover.show(false);
  foundryVigie.reset();mission.start();lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
- arrivalPresentation?.reset();
+ arrivalPresentation?.reset();arrivalWarmup?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  projectileMeshes?.clear();
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
@@ -374,16 +379,19 @@ function aimRay(){
 const projectileCore=new T.SphereGeometry(.07,6,4);
 const shotMaterial={hostile:new T.MeshBasicMaterial({color:0xff4659,toneMapped:false}),friendly:new T.MeshBasicMaterial({color:characterId==='lylu'?0x8fd0ff:0xff8ac4,toneMapped:false})};
 
+function buildEnemyActor(e){
+ let model;
+ try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M06 / modèle ennemi',err);}
+ if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
+ if(e.boss)model.scale.setScalar(e.n08?1.35:1.25);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ return model;
+}
 function updateActors(dt){
  const live=new Set();
  for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);
-  if(!model){
-   try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M06 / modèle ennemi',err);}
-   if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
-   if(e.boss)model.scale.setScalar(e.n08?1.35:1.25);
-   model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});enemyMeshes.set(e.id,model);scene.add(model);
-  }
+  if(!model){model=arrivalWarmup.take(e);enemyMeshes.set(e.id,model);scene.add(model);}
   model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw||0;model.userData.animate?.(clock,e.phase,true,e,game.time);enemyDestructionFX?.mark(e,model,dt);
  }
  for(const [id,o] of enemyMeshes)if(!live.has(id)){
@@ -392,7 +400,7 @@ function updateActors(dt){
     else scene.remove(o);
     enemyMeshes.delete(id);
   }
-  enemyDestructionFX?.update(dt);
+  enemyDestructionFX?.update(dt);arrivalWarmup.tick(game.enemies);
  (projectileMeshes??=makeM06ProjectileMeshes({T,scene,geometry:projectileCore,materials:shotMaterial})).sync(game.bullets);
  const items=new Set();
  for(const p of game.pickups){
@@ -582,9 +590,10 @@ async function boot(){
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='Construction de la station énergétique Est…';
-  traversal=L.createTraversal();
+  traversal=L.createTraversal();traversal.navigation={rasterizeSolid:rasterizeCampaignGround};
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
-  await createWorld();
+  const baseCollisions=L.buildCollisions();
+  await createWorld(baseCollisions);
   await art.ready;
   if(creatorMode(params)==='control'){
    resize();
@@ -595,7 +604,7 @@ async function boot(){
   const nativeMaps=!profile.phone&&!profile.headset&&!low();
   sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,localOnly:!nativeMaps,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low',mapsAllowed:()=>nativeMaps||localShadowMapsAllowed(profile,activeQuality)},direction:art.sun.position.clone()});
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
-  setupPlayer();
+  setupPlayer(baseCollisions);
   ordreHumains=mountCampaignGuards(T,scene,game,{level:6,characterId,stage:()=>mission?.stageId??L.STAGES[mission?.stage]?.id,stages:L.STAGES,low:low(),notice,canAct:()=>running&&!paused&&!reading&&!skillMenu?.isOpen});
   await ordreHumains?.ready;
  resize();
@@ -689,7 +698,7 @@ window.__PINK_M06=Object.freeze({
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
- debug:params.has('debug')?{projectileMeshes:()=>projectileMeshes?.stats(),cover:()=>playerCover.snapshot(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
+ debug:params.has('debug')?{arrivalWarmup:()=>arrivalWarmup?.stats(),projectileMeshes:()=>projectileMeshes?.stats(),cover:()=>playerCover.snapshot(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
   interact:()=>{interact();return reading;},close:()=>closeDocument(),skip:seconds=>{game.time+=seconds;mission.update(1/60);},god:()=>{game.invulnerable=1e9;},
   use:id=>{const it=L.INTERACTIONS.find(i=>i.id===id);Object.assign(game.player,{x:it.x,z:it.z,elevation:it.y||0,grounded:true,verticalSpeed:0});interact();return {reading,stage:mission.stageId};},
@@ -697,4 +706,4 @@ window.__PINK_M06=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();foundryVigie?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalWarmup?.reset();arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();foundryVigie?.dispose();}});

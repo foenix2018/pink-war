@@ -1,5 +1,5 @@
 import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,forumBridgeRails,forumStairHeight} from './aegis-forum-bridge.js';
-import {UPPER_GALLERY_DECKS,UPPER_GALLERY_FLIGHTS,UPPER_GALLERY_ROOMSHELL,UPPER_GALLERY_POSTS,UPPER_HOUSING_DOORS,UPPER_BAR,BAR_OFFSET,UPPER_ROOFS,UPPER_WORKSHOP_SEATS,upperGalleryRails,upperStairHeight} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1';
+import {UPPER_GALLERY_DECKS,UPPER_GALLERY_FLIGHTS,UPPER_GALLERY_ROOMSHELL,UPPER_GALLERY_POSTS,UPPER_HOUSING_DOORS,UPPER_BAR,BAR_OFFSET,UPPER_ROOFS,UPPER_WORKSHOP_SEATS,upperGalleryRails,upperStairHeight} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';
 
 // Pack the smaller, metric sign faces into one sheet. Each crop uses its
 // own physical aspect rather than stretching one 4:1 canvas to all plaques.
@@ -125,6 +125,23 @@ export function makeUpperGallery(T,materials,{low=false}={}){
   rod(wing,'rail',steel,p(0,.63),p(1,.63),.022,box);
   rod(wing,'rail',steel,p(0,.28),p(1,.28),.018,box);
  }
+ // Plates bridge the visible joints between touching catwalk decks. The
+ // established walking surface stays level on each side of the junction.
+ function seamPlates(decks,wingOf){
+  for(let i=0;i<decks.length;i++)for(let j=i+1;j<decks.length;j++){
+   const a=decks[i],b=decks[j];
+   if(a.y!==b.y)continue;
+   const overlapX=[Math.max(a.x1,b.x1),Math.min(a.x2,b.x2)],overlapZ=[Math.max(a.z1,b.z1),Math.min(a.z2,b.z2)];
+   const across=(Math.abs(a.z2-b.z1)<.001?a.z2:Math.abs(b.z2-a.z1)<.001?b.z2:null);
+   const along=(Math.abs(a.x2-b.x1)<.001?a.x2:Math.abs(b.x2-a.x1)<.001?b.x2:null);
+   const w=wingOf(a.y),y=a.y;
+   if(across!==null&&overlapX[1]-overlapX[0]>.2)
+    block(w,'nose',aluminum,(overlapX[0]+overlapX[1])/2,y-.006,across,overlapX[1]-overlapX[0]-.10,.012,.097);
+   if(along!==null&&overlapZ[1]-overlapZ[0]>.2)
+    block(w,'nose',aluminum,along,y-.006,(overlapZ[0]+overlapZ[1])/2,.097,.012,overlapZ[1]-overlapZ[0]-.10);
+  }
+ }
+ seamPlates(UPPER_GALLERY_DECKS,wings);
  // rail and beam use the same cube; handrail alone uses the shared tube.
  for(const r of upperGalleryRails())railing(wings(r.y),[r.a[0],r.y,r.a[1]],[r.b[0],r.y,r.b[1]]);
  for(const f of UPPER_GALLERY_FLIGHTS){
@@ -138,9 +155,13 @@ export function makeUpperGallery(T,materials,{low=false}={}){
     block(f.wing,'lamp',glow,x-run*.483,y-.055,f.z+w*.35,.011,.033,.24);
    }
   }
+  // The head of the final riser is seated on the landing beam. Keep the
+  // anchoring rail on both sides and leave the middle entirely open.
+  block(f.wing,'beam',steel,f.x1,f.high-.192,f.z,.22,.21,w);
+  block(f.wing,'nose',aluminum,f.x1,f.high-.006,f.z,.12,.012,w-.105);
   for(const z of [f.z-w/2,f.z+w/2]){
    rod(f.wing,'beam',steel,[f.x0,f.low-.16+rise*.2,z],[f.x1,f.high-.168,z],.086,box);
-   railing(f.wing,[f.x0,f.low+rise*.56,z],[f.x1,f.high,z]);
+   railing(f.wing,[f.x0,f.low,z],[f.x1,f.high,z]);
   }
  }
  // The same fabricator also makes the walkable top of the forum, its short
@@ -155,6 +176,12 @@ export function makeUpperGallery(T,materials,{low=false}={}){
   // under the lamps. The joint retains its own pair of shorter girder rims.
   for(const z of [d.z1+.09,d.z2-.09])block(forum,'nose',aluminum,cx,-.253,z,w,.16,.13);
  }
+ seamPlates(FORUM_BRIDGE_DECKS,()=>forum);
+ // Bridge the 25 mm visual difference from the legacy boulevard to the
+ // zero-height roof. A tapered strip covers the entire exposed joint.
+ const roof=FORUM_BRIDGE_DECKS[0],x=(roof.x1+roof.x2)/2,w=roof.x2-roof.x1;
+ const thresholdLength=.44,thresholdRise=.025,thresholdAngle=-Math.atan2(thresholdRise,thresholdLength);
+ piece(forum,'nose',box,aluminum,x,-.021,roof.z1,w,.017,Math.hypot(thresholdLength,thresholdRise),new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),thresholdAngle));
  for(const r of forumBridgeRails())railing(forum,[r.a[0],0,r.a[1]],[r.b[0],0,r.b[1]]);
  const s=FORUM_BRIDGE_STAIR,run=(s.zTop-s.zBottom)/s.steps,rise=(s.high-s.low)/s.steps;
  for(let i=0;i<s.steps;i++){
@@ -162,9 +189,11 @@ export function makeUpperGallery(T,materials,{low=false}={}){
   block(forum,'deck',deck,s.x,y-.052,z,s.width,.104,run+.006);
   block(forum,'nose',aluminum,s.x,y-.026,z-run*.485,s.width-.10,.051,.041);
  }
+ block(forum,'beam',steel,s.x,s.high-.192,s.zTop,s.width,.21,.23);
+ block(forum,'nose',aluminum,s.x,s.high-.006,s.zTop,s.width-.105,.012,.12);
  for(const x of [s.x-s.width/2,s.x+s.width/2]){
   rod(forum,'beam',steel,[x,s.low-.15,s.zBottom],[x,s.high-.17,s.zTop],.087,box);
-  railing(forum,[x,s.low+rise*.55,s.zBottom],[x,s.high,s.zTop]);
+  railing(forum,[x,s.low,s.zBottom],[x,s.high,s.zTop]);
  }
  // The new joint is exposed: cap each fixing and carry the handrails across it.
  for(const x of [-21.82,-16.18])for(const z of [27.13,28.36])block(forum,'beam',steel,x,-.36,z,.25,.23,.27);
@@ -556,6 +585,8 @@ export function makeUpperGallery(T,materials,{low=false}={}){
   block(wing,'beam',steel,x,(base+top)/2-.09,z,.14,top-base-.18,.14);
   for(const y of [base+.04,top-.24])block(wing,'beam',steel,x,y,z,.22,.077,.22);
  }
+ // Two perimeter girders connect the new stanchions to the transverse ribs.
+ for(const z of [2.72,8.28])block('home','beam',steel,.195,4.615,z,17.33,.16,.17);
  // Alias all tubes of the same material into one bin per wing. Distinct
  // feature names are retained on groups but do not cause duplicate draws.
  const group={home:new T.Group(),archives:new T.Group(),forum:new T.Group()};

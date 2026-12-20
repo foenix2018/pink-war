@@ -15,3 +15,13 @@ body:is(.in-xr,.xr-mode) :is(#creuset-meta,#creuset-crosshair,#comms){display:no
 #creuset-boss{z-index:4;position:fixed;left:50%;top:max(74px,calc(env(safe-area-inset-top) + 60px));width:min(380px,55vw);transform:translateX(-50%);pointer-events:none;display:grid;gap:3px;text-align:center;padding:5px 9px;background:#100b0aed;border:1px solid #6f4840;border-radius:4px;color:#ffe0cc;letter-spacing:.13em;font-size:12px}
 #creuset-boss progress{width:100%;height:7px;accent-color:#f47a42}
 body:is(.in-xr,.xr-mode) #creuset-boss{display:none}
+/* The shared mission arrow and the sector counter must not cover one another. */
+body.creuset-guided .pw-hud .pw-hud-guide{top:calc(var(--pw-top) + 77px)!important}
+@media (max-height:430px) and (orientation:landscape){
+ body.creuset-guided #creuset-meta{width:min(270px,49vw);font-size:11px}
+ body.creuset-guided .pw-hud .pw-hud-guide{top:calc(var(--pw-top) + 59px)!important}
+}
+@media (max-width:680px) and (orientation:portrait){
+ #creuset-meta{top:calc(max(9px,env(safe-area-inset-top)) + 114px);width:min(310px,72vw);font-size:12px}
+ #creuset-boss{top:calc(max(9px,env(safe-area-inset-top)) + 180px)}
+}

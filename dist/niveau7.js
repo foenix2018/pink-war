@@ -69,7 +69,8 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m07-layout.js?v=m07-nord-breche-1-arcades-est-1';
 const forestStep=p=>{const k=m07FootKind(p.x,p.z,p.elevation||0);return forestGroundSurface(L.areaAt(p.x,p.z),k.kind,k);};
 import {createM07Art} from './m07-art.js?v=seuil-aval-nord-breche-1-arcades-est-1-animation-fluide-1';
-import {createM07Mission} from './m07-mission.js?v=veille-ferme-rive-est-capteurs-1';
+import {createM07Mission} from './m07-mission.js?v=veille-ferme-rive-est-capteurs-1-fluidite-1';
+import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=veille-lettre-1';
 
 const $=id=>document.getElementById(id);
@@ -93,6 +94,7 @@ const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
 const keys=new Set(),enemyMeshes=new Map(),shotMeshes=new Map(),pickupMeshes=new Map();
+let arrivalWarmup=null;
 let traversal=null,collisions=[],mission=null,missionTime=0,shotsFired=0,hits=0;
 const completed=()=>!!mission?.completed;
 const heroName=characterId==='lylu'?'LYLU':'GHJU';
@@ -186,10 +188,10 @@ function closeDocument(){
 }
 
 // ---------- World ----------
-function createWorld(profile){
+function createWorld(profile,baseCollisions){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
  art=createM07Art(T,scene,{characterId,iphone:m07UseIPhoneHorizon(profile,navigator.userAgent),webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal'});
- art.build(L.buildCollisions());
+ art.build(baseCollisions);
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
@@ -200,10 +202,10 @@ function enemyMaterials(){
  const m=(c,r=.6,me=.4)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:me}),g=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0xff3a4c),rose:g(0xff4fa1),violet:g(0xff6a3d),pale:g(0xffc2c8)};
 }
-function setupPlayer(){
- collisions=L.buildCollisions();
+function setupPlayer(baseCollisions){
+ collisions=baseCollisions;
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:7});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
- mission=createM07Mission({game,characterId,extraObstacles:art.world.centre.clinicDoor.boxes,hooks:{
+ mission=createM07Mission({game,characterId,baseCollisions,extraObstacles:art.world.centre.clinicDoor.boxes,hooks:{
   entrySensor:id=>art.setEntrySensor(id),
   veillePowered:()=>veilleDock()?.letterReady()===true,
   veilleDoorState:(open,animate)=>art.world.grotte?.controlBarrier?.set(open,animate),
@@ -228,6 +230,9 @@ function setupPlayer(){
  armorFx=createArmorFeedback({T,scene,camera,renderer,getGame:()=>game,getModel:()=>playerRig?.model,getWeapon:()=>weapon,getLeftController:()=>xr?.entries.find(e=>e.source?.handedness==='left'&&e.tracked)?.mount,canControl:()=>running&&!paused&&!reading&&!skillMenu?.isOpen,low:low(),accent:lylu?0x80baff:0xef91b4,listener:()=>game.player,
   audio:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,haptic:kind=>xr?.active&&xr.haptic(kind)});
  try{enemyFactory=createEnemyFactory(enemyMaterials());}catch(error){console.warn('M07 / ennemis simplifiés',error);}
+ arrivalWarmup=createArrivalModelWarmup(buildEnemyActor,o=>{
+  if(o.userData.dispose)o.userData.dispose();else o.dispatchEvent({type:'removed'});
+ });
 }
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
@@ -239,7 +244,7 @@ function startMission(){playerCover.show(false);veilleDock()?.reset();
 }
 function clearVisuals(){
  veilleStrike=null;
- arrivalPresentation?.reset();
+ arrivalPresentation?.reset();arrivalWarmup?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
@@ -392,16 +397,19 @@ function aimRay(){
 const projectileCore=new T.SphereGeometry(.07,6,4);
 const shotMaterial={hostile:new T.MeshBasicMaterial({color:0xff4659,toneMapped:false}),friendly:new T.MeshBasicMaterial({color:characterId==='lylu'?0x8fd0ff:0xff8ac4,toneMapped:false})};
 
+function buildEnemyActor(e){
+ let model;
+ try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M07 / modèle ennemi',err);}
+ if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
+ if(e.boss)model.scale.setScalar(e.n08?1.35:1.25);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ return model;
+}
 function updateActors(dt){
  const live=new Set();
  for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);
-  if(!model){
-   try{model=enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M07 / modèle ennemi',err);}
-   if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
-   if(e.boss)model.scale.setScalar(e.n08?1.35:1.25);
-   model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});enemyMeshes.set(e.id,model);scene.add(model);
-  }
+  if(!model){model=arrivalWarmup.take(e);enemyMeshes.set(e.id,model);scene.add(model);}
   model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw||0;model.userData.animate?.(clock,e.phase,true,e,game.time);enemyDestructionFX?.mark(e,model,dt);
  }
  for(const [id,o] of enemyMeshes)if(!live.has(id)){
@@ -410,7 +418,7 @@ function updateActors(dt){
     else scene.remove(o);
     enemyMeshes.delete(id);
   }
-  enemyDestructionFX?.update(dt);
+  enemyDestructionFX?.update(dt);arrivalWarmup.tick(game.enemies);
  const active=new Set();
  for(const b of game.bullets){
   active.add(b.id);let mesh=shotMeshes.get(b.id);
@@ -607,9 +615,10 @@ async function boot(){
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='La forêt des Sources : relief, rivière, ruines, végétation…';
-  traversal=L.createTraversal();
+  traversal=L.createTraversal();traversal.navigation={rasterizeSolid:rasterizeCampaignGround};
+  const baseCollisions=L.buildCollisions();
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
-  createWorld(profile);
+  createWorld(profile,baseCollisions);
   await art.ready;
   if(creatorMode(params)==='control'){
    resize();
@@ -620,7 +629,7 @@ async function boot(){
   const nativeMaps=!profile.phone&&!profile.headset&&!low();
   sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,localOnly:!nativeMaps,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low',mapsAllowed:()=>nativeMaps||localShadowMapsAllowed(profile,activeQuality)},direction:art.sun.position.clone()});
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
-  setupPlayer();
+  setupPlayer(baseCollisions);
   ordreHumains=mountCampaignGuards(T,scene,game,{level:7,characterId,stage:()=>mission?.stageId??L.STAGES[mission?.stage]?.id,stages:L.STAGES,low:low(),notice,canAct:()=>running&&!paused&&!reading&&!skillMenu?.isOpen});
   await ordreHumains?.ready;
  resize();
@@ -721,4 +730,4 @@ window.__PINK_M07=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();cityBed?.dispose();riverBedAudio?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalWarmup?.reset();arrivalPresentation?.dispose();cityBed?.dispose();riverBedAudio?.dispose();ambience?.dispose();}});

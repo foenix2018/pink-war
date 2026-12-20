@@ -2,6 +2,7 @@ import {attachApertureDaylight} from './aperture-daylight.js';
 import {projectedPane} from './campaign-aperture-daylight.js';
 import {COURTYARD_SHAFT as SHAFT,REFUGE_SUN_DIRECTION} from './aegis-resistance-layout.js';
 import {pavementTone,pavementGrain} from './aegis-pavement.js?v=vent-1';
+import {trimHomeStairCanopy} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';
 
 const cap=x=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const f=cap((x-a)/(b-a));return f*f*(3-2*f);};
@@ -76,20 +77,24 @@ export function createAegisReferenceLighting(T,root,{low=false,steel,metal,dark,
  }
  // A clear canopy covers the service-side lane, leaving the railing and
  // the view into the atrium open. Tie beams attach to the facade, not the air.
- for(const [x,w] of [[-22.18,7.91],[-14.13,7.78],[-6.02,7.95],[2.11,7.85],[10.18,7.82],[18.19,7.89],[24.19,3.64]]){
+ const bays=[[-22.18,7.91],[-14.13,7.78],[-6.02,7.95],[2.11,7.85],[10.18,7.82],[18.19,7.89],[24.19,3.64]];
+ for(const [x,w] of bays.flatMap(([x,w])=>trimHomeStairCanopy(x,w))){
   box(dark,x,3.83,13.39,w,.198,3.76);
   box(metal,x,3.71,15.15,w-.08,.264,.22);
   box(steel,x,3.495,15.113,w-.09,.07,.075);
   for(const a of [-1,1]){
-   const j=x+a*(w*.46);
+   // Seat each edge stiffener wholly inside the surviving bay.
+   const j=x+a*Math.max(0,w*.5-.135);
    box(dark,j,3.62,13.36,.229,.305,3.80);
    beam(steel,[j,3.66,11.59],[j,3.19,11.59],.076);
    box(metal,j,3.21,11.58,.27,.42,.18);
   }
-  fixture(x,3.557,13.46,w>5?1.88:1.21,0xffe3c1,warm,false);
-  box(dark,x,3.744,12.09,w-.26,.097,.17);
+  if(w>1.8){
+   fixture(x,3.557,13.46,w>5?1.88:1.21,0xffe3c1,warm,false);
+   lamps.push({x,y:3.41,z:13.46,color:0xffdbb0,intensity:53});
+  }
+  if(w>.55)box(dark,x,3.744,12.09,w-.26,.097,.17);
   box(pink,x,3.658,12.09,Math.min(w*.33,2.41),.036,.075);
-  lamps.push({x,y:3.41,z:13.46,color:0xffdbb0,intensity:53});
  }
  for(const x of [-23.6,-16,-8.2,-.35,8.6,16.7,24.1]){
   box(dark,x,.014,16.64,2.74,.022,.089);

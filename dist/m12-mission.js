@@ -15,10 +15,14 @@ export function createM12Mission({game,characterId='ghju',hooks={},storage=globa
  const renforts=createM12Reinforcements(game,{onLaunch:h.transport,onDeliver:e=>neutralization.arm(e)});
  const key='pink-wars-m12-checkpoint-v1-'+characterId;
  const save=()=>{try{storage?.setItem(key,JSON.stringify({version:1,stage,done:[...done]}));}catch{}};
- function world(){const cols=L.buildCollisions({civilVans});game.replaceObstacles(cols);h.setObstacles(cols);h.setLine(!done.has('gen-c'));}
+ function world(resetGeometry=false){
+  // The civilian-van collider choice belongs to the session, not the objective.
+  if(resetGeometry){const cols=L.buildCollisions({civilVans});game.replaceObstacles(cols);h.setObstacles(cols);}
+  h.setLine(!done.has('gen-c'));
+ }
  function place(p){Object.assign(game.player,{x:p.x,z:p.z,elevation:game.surfaceHeight(p.x,p.z,game.time,p.y+.3),grounded:true,verticalSpeed:0,yaw:p.yaw||0});}
  function setResonance(on){if(resonance===on)return;resonance=on;h.resonance(on);if(!on){if(game.companionWard?.resonance)game.companionWard=null;game.companionAmplifyUntil=Math.min(game.companionAmplifyUntil||0,game.time);}}
- function fresh(cp){game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:12});game.enableArmorShield();game.enableProjectedShields();game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();hold=null;renforts.reset();neutralization.reset();setResonance(false);h.clear();world();place(cp);for(const p of L.SUPPLIES){const y=L.createTraversal().height(p.x,p.z,0,p.y+.3);if(y>=0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}}
+ function fresh(cp){game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:12});game.enableArmorShield();game.enableProjectedShields();game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();hold=null;renforts.reset();neutralization.reset();setResonance(false);h.clear();world(true);place(cp);const height=game.traversal?.height??L.createTraversal().height;for(const p of L.SUPPLIES){const y=height(p.x,p.z,0,p.y+.3);if(y>=0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}}
  const alive=id=>(groups.get(id)||[]).filter(i=>game.enemies.some(e=>e.id===i&&e.hp>0)).length;
  function deploy(id,units=L.ENCOUNTERS[id]||[],extra=false){if(groups.has(id)&&!extra)return;const ids=extra?[...(groups.get(id)||[])]:[];game.wave=12;if(!Number.isFinite(game.spawned))game.spawned=0;
   for(const u of units){game.toSpawn=1;game.activePortals=[{id:serial++,x:u.x,z:u.z,yaw:0,openedAt:game.time}];const old=game.enemies.length;game.spawnEnemy();const e=game.enemies.at(-1);if(!e||game.enemies.length===old)continue;configureUnit(e,u,12);const floor=game.surfaceHeight(u.x,u.z);e.x=u.x;e.z=u.z;e.elevation=floor+(u.form==='probe'?3.2:0);e.homeHeight=floor;e.lastKnownHeight=game.player.elevation;e.awareness='search';e.alertedUntil=game.time+10;e.m12Group=id;if(u.patrolRoute){assignAuthoredRound(e,u.patrolRoute);e.lastKnownHeight=floor;}ids.push(e.id);}

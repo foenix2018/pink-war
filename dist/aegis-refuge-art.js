@@ -3,10 +3,10 @@ import {avoidResidentThreshold} from './aegis-lylu-dorm-layout.js?v=1';
 import {furnishLyluDorm} from './aegis-lylu-dorm-art.js?v=5';
 import {makeBriefingFeed,createBriefingBlackSteel} from './aegis-briefing-feed.js?v=1';
 import {makeRefugeBriefingDisplay} from './aegis-refuge-briefing-map.js?v=1';
-import {UPPER_WORK_LIGHTS} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1';
-import {makeUpperGallery} from './aegis-upper-gallery-art.js?v=terrasse-ralliement-1';
+import {UPPER_WORK_LIGHTS} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';
+import {makeUpperGallery} from './aegis-upper-gallery-art.js?v=terrasse-ralliement-1-raccords-3';
 import {createLanterns} from './aegis-lanterns.js?v=seuil-dortoir-2';
-import {createAegisReferenceLighting} from './aegis-reference-lighting.js?v=cerisier-1';
+import {createAegisReferenceLighting} from './aegis-reference-lighting.js?v=cerisier-1-raccords-3';
 import {createAegisCeilingKit} from './aegis-ceiling-kit.js?v=nuits-1';
 import {mountAegisCourPlanter} from './aegis-cour-planter-blender.js';
 import {mountAegisBriefing,BRIEFING_PROPS} from './aegis-briefing-blender.js?v=table-noire-1';
@@ -31,7 +31,7 @@ import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {aegisPlateFace,compactAegisPlateSize} from './aegis-wayfinding.js?v=1';
-import {AEGIS_FREIGHT_BAY,LOUNGE_SERVICE,LOUNGE_ENTRY_CONSOLE,ARCHIVE_INDEX,ARCHIVE_CHAIRS,lowBedRockCenterY,REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js?v=refuge-salle-repos-1';
+import {AEGIS_FREIGHT_BAY,LOUNGE_SERVICE,LOUNGE_ENTRY_CONSOLE,ARCHIVE_INDEX,ARCHIVE_CHAIRS,lowBedRockCenterY,REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3';
 import {createVX9Orbital} from './vx9-orbital.js';
 import {createNexusV9} from './nexus-v9.js';
 import {createVortexAR7} from './vortex-ar7.js';
@@ -743,7 +743,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   const cool=y===service;
   for(const u of [-1,1])lamps.push({x:x+w*.24*u,y:y+3.38,z,color:cool?0xc0e4ff:0xffd0a6,intensity:39});
  }
- for(const x of [-23,-14,-5,4,13,22]){
+ for(const x of [-23,-14,-5,4,15.92,22]){
   fixture(x,3.04,13.4,2.1,0xffd6a0,warm,true);
   fixture(x,service+3.49,39.7,2.7,0xa9d9ff,neutralWork,true);
  }

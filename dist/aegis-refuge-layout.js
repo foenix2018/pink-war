@@ -1,6 +1,6 @@
 import {RESIDENT_DECK,RESIDENT_ROOMS,RESIDENT_DOORS,RESIDENT_BUNKS,RESIDENT_FIXTURES,RESIDENT_REST} from './aegis-lylu-dorm-layout.js?v=3';
-import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_OPENING,FORUM_BRIDGE_STAIR,addForumBridgeColliders,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
-import {addUpperGalleryLayout,upperGallerySurfaces} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1';
+import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,addForumBridgeColliders,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
+import {addUpperGalleryLayout,upperGallerySurfaces} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';
 import {COURTYARD_SHAFT,RESISTANCE_BANK,RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
 import {FORUM_WELCOME} from './aegis-forum-welcome.js?v=accueil-2';
 import {CANTEEN_COUNTER,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
@@ -143,7 +143,9 @@ wallX('versant-couloir-ouest',social,left,court,front);
 wallX('versant-maintenance-est',social,right,front,back);
 function rail(id,y,x1,z1,x2,z2){part(id,(x1+x2)/2,(z1+z2)/2,y,Math.abs(x2-x1)||.12,Math.abs(z2-z1)||.12,1.14,'rail');}
 for(const [id,y,z,x1,x2] of [
- ['upper-left-west',upper,17,-26.85,FORUM_BRIDGE_OPENING[0]],['upper-left-east',upper,17,FORUM_BRIDGE_OPENING[1],4.675],['upper-mid',upper,17,8.325,10.5],
+ // The forum roof is now a contiguous level. A railing may only begin
+ // where that roof stops, not across its pedestrian connection.
+ ['upper-left-east',upper,17,FORUM_BRIDGE_DECKS[0].x2,4.675],['upper-mid',upper,17,8.325,10.5],
 ['court-right',social,37,23.525,26.85],
  ['service-left',service,41.5,-26.85,19.875],['service-front',service,50.7,19.875,26.85],
 ])rail(id,y,x1,z,x2,z);

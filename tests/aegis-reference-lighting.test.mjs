@@ -33,3 +33,15 @@ test('la collerette laisse libre le rayon du puits et le faisceau se cache en vu
   lit.dispose();assert.equal(root.children.length,0);m.dispose();
  }
 });
+test('the decorative canopy and its fixtures never cross the upper apartment stair opening',async()=>{
+ const {HOME_STAIR_CLEARANCE:c}=await import('../dist/aegis-upper-gallery-layout.js');
+ for(const low of [false,true]){
+  const root=new T.Group(),m=new T.MeshStandardMaterial(),lamps=[],solid=[];
+  const lit=createAegisReferenceLighting(T,root,{low,steel:m,metal:m,dark:m,pink:m,warm:m,neutralWork:m,
+   box:(_,x,y,z,w,h,d)=>solid.push({x,y,z,w,h,d}),
+   beam:()=>{},fixture:(x,y,z,w)=>solid.push({x,y,z,w:w+.20,h:.17,d:.22}),lamps});
+  for(const s of solid.filter(s=>s.z+s.d/2>12.55&&s.z-s.d/2<14.45&&s.y>2.475&&s.y<5))
+   assert.ok(s.x+s.w/2<=c.x1+.001||s.x-s.w/2>=c.x2-.001,JSON.stringify(s));
+  lit.dispose();m.dispose();
+ }
+});

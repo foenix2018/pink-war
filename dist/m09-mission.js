@@ -5,19 +5,32 @@ import {configureUnit} from './ligne9-mission.js';
 import * as L from './m09-layout.js?v=rondes-3';
 import {GARDEN_REUNION,REUNION_IMPACT,REUNION_DURATION,REUNION_RETURN,SPHERE_EXCHANGE_DURATION} from './m09-reunion-rules.js';
 const noop=()=>{};
-export function createM09Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage}={}){
+export function createM09Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,baseCollisions=L.buildCollisions()}={}){
  const zones=createZoneProgression(9,L);
  const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,reunion:noop,canReunite:()=>true,...hooks};
  const done=new Set(),groups=new Map();let stage=0,completed=false,hold=null,serial=8000,scene=null,breached=false;
  const key='pink-wars-m09-checkpoint-v1-'+characterId;
  function save(){try{storage?.setItem(key,JSON.stringify({version:1,stage,done:[...done],breached}));}catch{}}
- function world(){const cols=L.buildCollisions({open:done.has('access')?['access']:[],reunionBroken:breached});game.replaceObstacles(cols);h.setObstacles(cols);h.setDoor('access',done.has('access'));h.setLine(!done.has('core'));}
+ const topology=new Map([[0,baseCollisions]]);
+ let appliedTopology=-1;
+ function world(){
+  const gate=done.has('access'),mask=Number(gate)+2*Number(breached);
+  if(mask!==appliedTopology){
+   if(!topology.has(mask))topology.set(mask,L.buildCollisions({open:gate?['access']:[],reunionBroken:breached}));
+   const cols=topology.get(mask);
+   game.replaceObstacles(cols);h.setObstacles(cols);appliedTopology=mask;
+  }
+  // These visual states still follow every objective, including ordinary
+  // advances that do not alter any geometry.
+  h.setDoor('access',gate);h.setLine(!done.has('core'));
+ }
  function place(p){Object.assign(game.player,{x:p.x,z:p.z,elevation:game.surfaceHeight(p.x,p.z),grounded:true,verticalSpeed:0,yaw:p.yaw||0});}
  function fresh(cp){
   game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:9});game.enableArmorShield();game.enableProjectedShields();
   game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);
-  game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();hold=null;h.clear();world();place(cp);
-  for(const p of L.SUPPLIES){const y=L.createTraversal().height(p.x,p.z);if(y>0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}
+  game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();hold=null;h.clear();appliedTopology=-1;world();place(cp);
+  const height=game.traversal?.height??L.createTraversal().height;
+  for(const p of L.SUPPLIES){const y=height(p.x,p.z);if(y>0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}
  }
  const alive=id=>(groups.get(id)||[]).filter(id=>game.enemies.some(e=>e.id===id&&e.hp>0)).length;
  function deploy(id,units=L.ENCOUNTERS[id]||[],physicalEntry=false){

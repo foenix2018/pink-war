@@ -36,7 +36,7 @@ test('S-19 Blender production GLB is local, animated and draw-call constrained',
 
 test('S-19 original flight code still drives new visual and retains safe fallback',()=>{
  const source=readFileSync(new URL('../dist/enemies.js',import.meta.url),'utf8');
- assert(source.includes('installProbeS19V3(root,pelvis)'));
+ assert.match(source,/installProbeS19V3\(root,pelvis(?:,|\))/);
  assert(source.includes('root.userData.s19V3?.animate(time,flight,simulationTime)'));
  assert(source.includes('probeFlightState(flight)'));
  assert(source.includes('flight.rotorDestroyed'));

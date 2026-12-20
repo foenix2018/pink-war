@@ -1,9 +1,11 @@
+import {createCreusetGuide,creusetGuideGoal} from './m01-creuset-guidance.js';
+import {dressRebuiltFPSArms} from './fps-outfit-arms.js';
 import {createCreusetWavePads} from './m01-creuset-wave-pads.js?v=1';
 import {creusetOrderedStation} from './m01-creuset-station-readouts.js?v=6';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,traceEnemyHit} from './game-logic.js';
-import {buildCreusetWorld} from './m01-creuset-director-world.js?v=cendres-attaches-1';
+import {buildCreusetWorld} from './m01-creuset-director-world.js?v=continuite-1';
 import {creusetNextURL} from './m01-creuset-route.js?v=1';
 import {CREUSET_STAGES,readCreusetSave,writeCreusetSave,createCreusetSequence,creusetHandoffPrompt} from './m01-creuset-state.js?v=reacteur-2';
 import {createCompatibleRenderer,graphicsProfile,rendererLabel,renderPixelRatio} from './renderer-policy.js';
@@ -14,6 +16,7 @@ import {createCampaignPlayerCompanion} from './campaign-player-companion.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {createEnemyFactory} from './enemies.js';
 import {createGlove} from './hands.js';
+import {characterForId} from './characters.js';
 import {buildGun,attachViewmodelLight,weaponOptic} from './weapons.js';
 import {flatSightPose,magnifiedFov} from './optics.js';
 import {installPinkWarsSoldier} from './level2-player.js';
@@ -43,15 +46,15 @@ const {renderer,canvas}=await createCompatibleRenderer({canvas:$('game'),WebGL:W
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.00;renderer.outputColorSpace=T.SRGBColorSpace;
 const scene=new T.Scene();scene.background=new T.Color(0x040505);scene.fog=new T.FogExp2(0x07080a,.016);
 const world=buildCreusetWorld(T,scene,{low});
-const selectWavePads=createCreusetWavePads(world);
+const selectWavePads=createCreusetWavePads(world),guide=createCreusetGuide(world);
 const cam=new T.PerspectiveCamera(67,1,.065,370);cam.rotation.order='YXZ';scene.add(cam);
 const accent=blue?0x65b9ff:0xff7bab;
 const metal=(color,roughness=.54,metalness=.6)=>new T.MeshStandardMaterial({color,roughness,metalness}),glow=color=>new T.MeshBasicMaterial({color,toneMapped:false});
 const mats={dark:metal(0x17202b),iron:metal(0x45535d),black:metal(0x101a22),cyan:glow(0x58dde5),white:glow(0xcdedef),
  armor:metal(blue?0x356fa6:0xb64472),armorLight:metal(blue?0xb6d9e8:0xdec3cf),steel:metal(0x39464d),rose:glow(accent),pale:glow(0xe4f0ff),violet:glow(0x7d89ef),monster:metal(0x41494f),monsterFace:metal(0x12161a)};
 const gloves={fabric:metal(0x222736,.86,.05),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
-const createGun=()=>buildGun({mats,gloves,sleeve:false,makeFlash:()=>{const f=new T.Mesh(new T.SphereGeometry(.062,8,6),mats.rose);f.visible=false;return f;}});
-const weapon=createGun();cam.add(weapon);attachViewmodelLight(cam,{rim:accent});
+const createGun=()=>buildGun({mats,gloves,sleeve:true,makeFlash:()=>{const f=new T.Mesh(new T.SphereGeometry(.062,8,6),mats.rose);f.visible=false;return f;}});
+const weapon=createGun(),outfitArms=dressRebuiltFPSArms(T,weapon,characterForId(hero));cam.add(weapon);attachViewmodelLight(cam,{rim:accent});
 const lamp=new T.SpotLight(0xffefd7,0,26,.54,.60,1.35);lamp.position.set(.13,-.07,.08);lamp.target.position.set(.02,-.16,-5);cam.add(lamp,lamp.target);
 const companion=createCampaignPlayerCompanion(T,scene,hero),fx=createCampaignCombatEffects(T,scene,hero,{low});
 const pad=createPinkWarsInput(),fire=createFireBuffer(),cover=createPlayerCover(),factory=createEnemyFactory(mats,{detail:low?'low':'high'}),keys=new Set();
@@ -71,9 +74,9 @@ const traversal={bounds:world.bounds,routes:world.routes??[],lifts:world.lifts??
  height:(x,z,_time,maxY)=>world.height(x,z,maxY),
  surfaces:(x,z)=>world.surfaces?.(x,z)??[{id:'creuset-deck',height:world.height(x,z),surface:'metal'}],
  routeForSurface:(id)=>world.routeForSurface?.(id)??null,canWalk:(x,z,r,p)=>world.canWalk(x,z,r,p),maxMoveStep:.32};
-let game,seq,xr,touch,rig,view=['fps','third'].includes(params.get('view'))?params.get('view'):readPreferredView(),running=false,paused=false,yaw=0,pitch=0,last=0,
+let game,seq,xr,touch,rig,visualSuit=0,view=['fps','third'].includes(params.get('view'))?params.get('view'):readPreferredView(),running=false,paused=false,yaw=0,pitch=0,last=0,
  held=false,aimHeld=false,jumpEdge=false,crouch=false,melee=false,charge=false,touchSprint=false,lookAim=0,
- colliders=[],gateSignature=-1,gateDone=0,lampOn=false,noticeEnd=0,lastSign='';
+ colliders=[],cameraColliders=[],gateSignature=-1,gateDone=0,lampOn=false,noticeEnd=0,lastSign='';
 const queries=params.has('debug');
 const settingsView={getView:()=>view,onSelect:v=>{view=v;savePreferredView(v);},canChange:v=>!xr?.active&&(v==='fps'||!!rig)};
 const showRadio=(who,msg,seconds)=>{$('comms').textContent=who+' : '+msg;$('comms').hidden=false;noticeEnd=(game?.time||0)+seconds;};
@@ -98,8 +101,8 @@ function syncGateCollision(force=false){
  if(!force&&mask===gateSignature)return;
  gateSignature=mask;
  const blocked=boxes.filter((_,i)=>(mask&(1<<i))!==0);
- colliders=[...world.solids,...blocked].map(o=>({...o,y:o.y??o.baseY??0}));
- game.replaceObstacles(colliders);colliders=game.obstacles;
+ colliders=[...world.collisionSolids,...blocked].map(o=>({...o,y:o.y??o.baseY??0}));
+ game.replaceObstacles(colliders);colliders=game.obstacles;cameraColliders=colliders.map(b=>({...b,hx:b.hx+.14,hz:b.hz+.14}));guide.setCollision(colliders,mask);
 }
 function completeGate(count){
  gateDone=count;world.setGates(count,bossGate);syncGateCollision(true);
@@ -121,13 +124,13 @@ function reset(mode='saved'){
  Object.assign(game.player,{x:p.x,z:p.z,elevation:p.y,grounded:true,verticalSpeed:0,worldBounds:world.bounds});
  yaw=p.yaw??Math.PI;pitch=0;lampOn=false;lookAim=0;noticeEnd=0;lastSign='';last=0;exitReady=false;nextHeat=0;
  completeGate(seq.snapshot().stage);pausesafe();cover.reset?.();
- weapon.userData.setVariant(game.weaponIndex);
+ weapon.userData.setVariant(game.weaponIndex);syncSuit();outfitArms?.fit();
  for(const id of ['shade','comms'])$(id).hidden=true;
  for(const id of ['failure','finish'])if($(id).open)$(id).close();
  $('creuset-meta').hidden=false;$('creuset-crosshair').hidden=false;
  running=true;paused=false;document.body.classList.remove('pw-shaded');
  hud.setVisible(true);hud.setCompanionAvailable(true);pause.setVisible(true);
- radio.reset();companion.stopSpeaking();radio.launch('descente',game.time);
+ radio.reset();companion.stopSpeaking();radio.launch('descente',game.time);ui();
 }
 function isNear(a,p,dist=2.3){return a&&Math.abs((a.y??p.elevation)-p.elevation)<1.35&&Math.hypot(p.x-a.x,p.z-a.z)<(a.radius??dist);}
 function objectivePoint(snap){
@@ -194,7 +197,7 @@ function setCamera(dt,aiming){
  const optic=weaponOptic(game.weapon),fov=third?65:67;cam.fov=optic&&!third?fov+(magnifiedFov(fov,optic.magnification)-fov)*lookAim:fov;
  if(third){
   const a={x:p.x,y:eye-.11,z:p.z},b={x:p.x+Math.sin(yaw)*3.1+Math.cos(yaw)*.50,y:eye-Math.sin(pitch)*3.1,z:p.z+Math.cos(yaw)*3.1-Math.sin(yaw)*.50};cover.cameraEnd(b);
-  let u=1;for(const bx of colliders){const t=shotIntersection(a,b,{...bx,hx:bx.hx+.14,hz:bx.hz+.14});if(t!==null)u=Math.min(u,Math.max(.05,t-.05));}
+  let u=1;for(const bx of cameraColliders){const t=shotIntersection(a,b,bx);if(t!==null)u=Math.min(u,Math.max(.05,t-.05));}
   cam.position.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);
  }
  lamp.intensity=lampOn?37:0;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
@@ -250,7 +253,16 @@ function wave(stage,round,route){
  if(round%3===0)textNotice(stage===1?'Patrouille de sécurité en approche.':stage===2?'Les châssis sortent de la ligne.':'Des unités prennent ce palier.',2.7);
  return true;
 }
+function syncSuit(){
+ const level=game?.suitStats?.level??1;
+ if(level===visualSuit)return;
+ visualSuit=level;
+ rig?.model.setLevel(level);
+ weapon.userData.setLevel?.(level);
+ outfitArms?.setStage(level);
+}
 function syncActors(dt,moving,sprint,firing){
+ syncSuit();
  const p=game.player,model=rig?.model;
  if(model){
   model.root.visible=view==='third'&&!xr?.active;
@@ -293,6 +305,10 @@ function completeMission(){
 function ui(){
  const state=seq.snapshot(),stage=CREUSET_STAGES[state.stage];
  world.setStationState(state);
+ const goal=creusetGuideGoal(world,state,game.player,objectivePoint(state),{exitReady});
+ const guidance=xr?.active?null:guide.update(game.time,game.player,goal,yaw);
+ document.body.classList.toggle('creuset-guided',!!guidance);
+ const setObjective=(label,detail)=>hud.setObjective({label,detail,guided:!!guidance,guidance});
  const bossHp=Math.max(0,Math.ceil(bossActor?.hp||0)),bossHud=$('creuset-boss');
  if(bossHud.hidden!==!bossHp)bossHud.hidden=!bossHp;
  if(bossHp){
@@ -303,7 +319,8 @@ function ui(){
  }
  if(exitReady){const line=world.archiveLiftOpenness()>=.82?'Prendre le monte-charge des Archives':'Ouverture du monte-charge',label='SORTIE · ARCHIVES',sign=label+'|'+line;
   if(lastSign!==sign){$('objective').textContent=line;$('sector').textContent=label;$('cycle').value=1;
-   hud.setObjective({label,detail:line+' pour rejoindre le niveau 2.'});lastSign=sign;}
+   lastSign=sign;}
+   setObjective(label,line+' pour rejoindre le niveau 2.');
   hud.setContext(approach(state)?.[1]);hud.update(game);return;}
  if(!stage)return;
  const transition=(state.stage===4||state.stage===5&&state.commands===0)
@@ -313,7 +330,8 @@ function ui(){
   state.stage===CREUSET_CERBERE_STAGE?'Le gardien s’éveille':
   state.active>0?'Neutralise les unités restantes':state.nextCommand?'Avance vers le prochain poste':'Sécurise le passage');
  const key=stage.title+'|'+msg;
- if(key!==lastSign){$('sector').textContent=stage.title;$('objective').textContent=msg;hud.setObjective({label:stage.title,detail:msg+' · '+stage.hint});lastSign=key;}
+ if(key!==lastSign){$('sector').textContent=stage.title;$('objective').textContent=msg;lastSign=key;}
+ setObjective(stage.title,msg+' · '+stage.hint);
  const cycle=$('cycle');if(cycle.value!==state.progress)cycle.value=state.progress;
  if(game.time>noticeEnd&&!$('comms').hidden)$('comms').hidden=true;
  hud.setContext(approach(state)?.[1]);hud.update(game,{journalPosition:{x:game.player.x,z:game.player.z}});
@@ -359,7 +377,7 @@ function tick(dt,frame){
  if(seq.snapshot().stage===CREUSET_CERBERE_STAGE-1&&!bossModel)loadBoss();
  finishStep(seq.tick(dt,{inside:currentSector(seq.snapshot().stage,game.player),active:game.enemies.length,onWave:wave}));
  if(!running)return;
- if(weapon.userData.index!==game.weaponIndex)weapon.userData.setVariant(game.weaponIndex);
+ if(weapon.userData.index!==game.weaponIndex){weapon.userData.setVariant(game.weaponIndex);outfitArms?.fit();}
  weapon.userData.setCombatState?.({weaponSpec:game.weapon,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0});
  weapon.userData.setFlash?.(running,game.time);weapon.userData.animateHands?.(Number(firing),firing?.34:.18,game.reloadRemaining>0?.8:0,dt);
  if(seq.snapshot().stage===7&&game.player.z>331&&game.time>noticeEnd)radio.launch('sortie',game.time);
@@ -410,9 +428,9 @@ $('status').textContent=rendererLabel(renderer)+' · '+(low?'profil léger':'pr�
 $('start').onclick=()=>{audioReady();reset(prior.completed?'fresh':'saved');};
 $('retry').onclick=()=>reset();
 if(params.get('autostart')==='1'&&!prior.completed)reset();
-void installPinkWarsSoldier(T,scene,hero,mats).then(value=>{rig=value;rig.model.root.visible=false;}).catch(()=>{view='fps';});
+void installPinkWarsSoldier(T,scene,hero,mats).then(value=>{rig=value;rig.model.root.visible=false;visualSuit=0;syncSuit();}).catch(()=>{view='fps';});
 if(queries)window.__PINK_CREUSET={
- status:()=>({running,phase:seq?.snapshot(),position:game?.player,obstacles:colliders.length,backend:rendererLabel(renderer),world:world.stats,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls}),
+ status:()=>({running,phase:seq?.snapshot(),position:game?.player,obstacles:colliders.length,suit:game?.suitStats?.level,rigSuit:rig?.model.equipmentLevel,armsSuit:outfitArms?.stage,armsPieces:outfitArms?.snapshot().pieces,guidance:hud.root.querySelector('.pw-hud-guide')?.getAttribute('aria-label'),backend:rendererLabel(renderer),world:world.stats,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls}),
  station:i=>world.stations[i],
  snapshot:()=>seq?.snapshot(),
  sample(camera){if(!game)reset();weapon.visible=false;cam.position.set(...camera[0]);cam.lookAt(...camera[1]);cam.updateMatrixWorld(true);updateWorld(game.time+1);renderer.render(scene,cam);

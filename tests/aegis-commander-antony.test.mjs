@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import * as T from '../dist/vendor/three.module.min.js';
+import {GLTFLoader} from '../dist/vendor/s19-gltf-loader.js';
+import {ANTONY_COMMAND,createCommanderAntony} from '../dist/aegis-commander-antony.js';
+import {OFFICE_DESKS} from '../dist/aegis-operations-art.js';
+import {extendAegisLayout} from '../dist/hideout-aegis.js';
+import {DISTRICT_PLACES,normalizeDistrictPlan} from '../dist/hideout-district-layout.js';
+
+test('le poste Antony s’appuie sur le véritable bureau, sa chaise et le point d’interaction du commandement',()=>{
+ const layout=JSON.parse(readFileSync(new URL('../dist/assets/hideout/layout.json',import.meta.url)));
+ extendAegisLayout(layout);normalizeDistrictPlan(layout);
+ const d=OFFICE_DESKS[ANTONY_COMMAND.deskIndex];
+ const station=layout.stations.find(s=>s.id==='quarter-command');
+ assert.equal(station.action,'Parler à Antony');
+ assert.equal(DISTRICT_PLACES.find(s=>s.id==='quarter-command').room,'aegis-command');
+ assert.ok(layout.colliders.some(o=>o.kind==='AEGIS / chaise de bureau'&&o.x===d.x&&o.z===d.seatZ));
+ assert.ok(!layout.colliders.some(o=>o.y<1.4&&o.y+o.height>.4&&Math.abs(o.x-station.x)<o.hx+.28&&Math.abs(o.z-station.z)<o.hz+.28));
+});
+
+test('la V13 conserve le squelette, 8 morphs, 39 mouvements et revient exactement en position assise',async()=>{
+ const data=gunzipSync(readFileSync(new URL('../dist/assets/hideout/Antony_V13_Commandement.glb.gz',import.meta.url)));
+ globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:256,height:256,close(){}});
+ const model=await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
+ let textured=false;model.scene.traverse(o=>{if(o.isSkinnedMesh&&o.material.normalMap&&o.material.roughnessMap&&o.material.map)textured=true;});assert.ok(textured);
+ let skin;model.scene.traverse(o=>{if(!skin&&o.isSkinnedMesh)skin=o;});
+ assert.equal(skin.skeleton.bones.length,22);assert.equal(skin.morphTargetInfluences.length,8);
+ let reads=0;
+ const host=new T.Group(),desk=OFFICE_DESKS[ANTONY_COMMAND.deskIndex],actor=createCommanderAntony(T,{desk,host,readGltf:async()=>{reads++;return model;}});
+ actor.update({x:0,z:13,elevation:0},1);
+ assert.equal(reads,0);
+ const approach={...ANTONY_COMMAND.approach,elevation:0};
+ actor.update(approach,1.04);assert.equal(await actor.load(),true);assert.equal(reads,1);
+ const info=actor.snapshot();
+ assert.equal(info.mode,'assise');assert.equal(info.motions.length,39);
+ assert.equal(info.motions.filter(n=>n.startsWith('LYLU_')).length,14);
+ assert.equal(info.motions.filter(n=>n.startsWith('NOX_')).length,25);
+ const hip=()=>actor.root.getObjectByName('Hips').getWorldPosition(new T.Vector3());
+ const wrist=()=>actor.root.getObjectByName('LeftHand').getWorldPosition(new T.Vector3());
+ assert.ok(hip().distanceTo(new T.Vector3(desk.x,ANTONY_COMMAND.hipsY,desk.seatZ))<1e-6);
+ assert.ok(wrist().y>.78&&wrist().y<.85);assert.ok(wrist().z<desk.z+desk.d*.5);
+ assert.equal(actor.playMovement('NOX_Jump'),true);actor.update(approach,1.16);
+ assert.notEqual(hip().y,ANTONY_COMMAND.hipsY);
+ assert.equal(actor.playMovement('LYLU_walk'),true);actor.update(approach,1.22);
+ actor.sit();assert.equal(actor.snapshot().mode,'assise');
+ assert.ok(hip().distanceTo(new T.Vector3(desk.x,ANTONY_COMMAND.hipsY,desk.seatZ))<1e-6);
+ actor.update({x:40,z:18,elevation:0},2);assert.equal(actor.root.visible,false);
+ actor.dispose();assert.equal(host.children.length,0);
+});

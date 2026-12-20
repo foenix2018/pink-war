@@ -1,5 +1,5 @@
 import {loadAegisAssemblyKit} from './aegis-workshop-blender.js?v=assembly-1';
-import {REFUGE_STRUCTURE} from './aegis-refuge-layout.js?v=etages-refuge-forum-2';
+import {REFUGE_STRUCTURE} from './aegis-refuge-layout.js?v=etages-refuge-forum-2-raccords-3';
 const post='landing-post',span='landing-span';
 const finishes=['Steel','Graphite','Zinc'];
 export const LANDING_BYTES=39988;

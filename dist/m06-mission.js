@@ -14,11 +14,11 @@ const S = L.STAGE_INDEX, BREAKERS = ['disj-1', 'disj-2', 'disj-3'], noop = () =>
 const ACTIVE = Object.freeze({ ferraille: ['ferraille'], portail: ['voie', 'portail1', 'portail2'], coulee: ['coulee'], chaine: ['chaine', 'ligne1', 'ligne2', 'ligne3'], pont: ['pont'], coeur: ['escorte', 'renfort'], sortie: ['sortie1', 'sortie2'] });
 const RESTORE = Object.freeze({ ferraille: ['ferraille'], coulee: ['coulee'], chaine: ['chaine'], pont: ['pont'], coeur: ['n08', 'escorte'] });
 
-export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
+export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseCollisions = L.buildCollisions() }) {
   const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, setLine: noop, adapt: noop, read: noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set(), opened = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, adapt = null, nextAdapt = Infinity, reinforced = false, adaptations = 0;
-  let collisions = L.buildCollisions();
+  let collisions=baseCollisions;
 
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
@@ -30,7 +30,10 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {} }) {
       const ids=new Set(groups.get('rondesAssemblage'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesAssemblage');
     } game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
-  function rebuild() { collisions = L.buildCollisions({ open: [...opened] }); game.replaceObstacles(collisions); h.setObstacles(collisions); }
+  function rebuild(){
+    collisions=opened.size?baseCollisions.filter(b=>!b.door||!opened.has(b.door)):baseCollisions;
+    game.replaceObstacles(collisions);h.setObstacles(collisions);
+  }
   function openDoor(name) { if (opened.has(name)) return; opened.add(name); rebuild(); h.setDoor(name, true); h.cue('door'); }
   const breakersDone = () => BREAKERS.filter(b => done.has(b)).length;
   const n08 = () => game.enemies.find(e => e.n08);

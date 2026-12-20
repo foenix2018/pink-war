@@ -4,6 +4,7 @@ import {finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,limb,merge} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 import {createMapInfoPanel} from './world-info-panel.js';
+import {ANTONY_COMMAND,createCommanderAntony} from './aegis-commander-antony.js?v=V13-1';
 
 export const COMMAND_BYTES=130720;
 export function loadAegisCommandKit(read){
@@ -15,7 +16,7 @@ export function loadAegisCommandKit(read){
 }
 export const PLAN_TABLE=Object.freeze({x:-19,z:-7.5,w:3.85,d:1.75,h:.91});
 export const OFFICE_DESKS=Object.freeze([
- ...[-24.5,-21.7,-18.9,-16.1,-13.3].map(x=>({x,z:-10.55,w:1.62,d:.72,seatZ:-9.75})),
+ ...[-24.5,-21.7,-18.9,-16.1,-13.3].map((x,i)=>({x,z:-10.55,w:1.62,d:.72,seatZ:i===ANTONY_COMMAND.deskIndex?-9.92:-9.75})),
  ...[-20.62,-19,-17.38].map(x=>({x,z:8.48,w:1.43,d:.73,seatZ:9.26}))
 ].map(Object.freeze));
 export const CLINIC_PARTITIONS=Object.freeze([
@@ -26,6 +27,8 @@ export const CLINIC_PARTITIONS=Object.freeze([
 
 export function createOperationsArt(T,materials,{low=false,finishes,clinicBlender=false,commandKit}={}){
  const root=new T.Group();root.name='AEGIS / commandement et clinique';
+ const commandDesk=OFFICE_DESKS[ANTONY_COMMAND.deskIndex];
+ const antony=createCommanderAntony(T,{desk:commandDesk,host:root});
  const byRoom=new Map(),parts=[],owned=[],panels=[];
  const standard=(color,roughness=.69,metalness=.1,emissive=0)=>{
   const m=new T.MeshStandardMaterial({color,roughness,metalness,emissive,emissiveIntensity:emissive?.52:0});owned.push(m);return m;
@@ -220,6 +223,7 @@ export function createOperationsArt(T,materials,{low=false,finishes,clinicBlende
  // One light budget shared by the two upper-deck rooms.
  const taskLight=new T.PointLight(0xffdfb8,0,7,2);taskLight.visible=false;root.add(taskLight);
  function update(player){
+  antony.update(player);
   const valid=player&&Math.abs(player.elevation??99)<.6&&player.z< -2.35&&player.z> -11.4;
   const command=valid&&player.x<-11.15&&player.x>-26.8,clinic=valid&&player.x>11.15&&player.x<26.8;
   taskLight.visible=!!(command||clinic);
@@ -228,6 +232,6 @@ export function createOperationsArt(T,materials,{low=false,finishes,clinicBlende
    taskLight.color.setHex(command?0xffd5aa:0xd9f4e8);taskLight.intensity=command?17:24;
   }
  }
- return{root,update,snapshot:()=>({batches,triangles,clinicalStations:3,privacyScreens:2,handwash:1,commandRelief:true,officeDesks:OFFICE_DESKS.length,commandBlender:commandBlender?{assemblies:commandBlender.assemblies,batches:commandBlender.batches,triangles:commandBlender.triangles}:null}),
- dispose(){root.removeFromParent();for(const panel of panels)panel.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});parts.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
+ return{root,update,antony,snapshot:()=>({batches,triangles,antony:antony.snapshot(),clinicalStations:3,privacyScreens:2,handwash:1,commandRelief:true,officeDesks:OFFICE_DESKS.length,commandBlender:commandBlender?{assemblies:commandBlender.assemblies,batches:commandBlender.batches,triangles:commandBlender.triangles}:null}),
+ dispose(){antony.dispose();root.removeFromParent();for(const panel of panels)panel.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});parts.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());}};
 }

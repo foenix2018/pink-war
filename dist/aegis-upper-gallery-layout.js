@@ -9,6 +9,18 @@ export const UPPER_GALLERY_FLIGHTS=Object.freeze([
  flight('archives-volée-basse','archives',25.18,18.54,16.06,0,4.15,25,1.68),
  flight('archives-volée-haute','archives',18.40,24.52,18.86,4.15,6.95,17)
 ]);
+// The decorative boulevard canopy sits below the upper apartment flight.
+ // Its opening follows both treads, with room for their guards and fastening.
+const homeFlights=UPPER_GALLERY_FLIGHTS.filter(f=>f.wing==='home');
+export const HOME_STAIR_CLEARANCE=Object.freeze({
+ x1:Math.min(...homeFlights.flatMap(f=>[f.x0,f.x1]))-.32,
+ x2:Math.max(...homeFlights.flatMap(f=>[f.x0,f.x1]))+.32
+});
+export function trimHomeStairCanopy(x,w){
+ const lo=x-w/2,hi=x+w/2,{x1,x2}=HOME_STAIR_CLEARANCE;
+ return [[lo,Math.min(hi,x1)],[Math.max(lo,x2),hi]]
+  .filter(([a,b])=>b-a>.21).map(([a,b])=>[(a+b)/2,b-a]);
+}
 export const UPPER_GALLERY_DECKS=Object.freeze([
  rect('appartement-demi-palier',2.475,14.18,12.57,16.15,16.70),
  rect('appartement-seuil-haut',4.95,5.85,10.36,8.23,14.43),
@@ -91,6 +103,10 @@ export const UPPER_WORK_LIGHTS=Object.freeze([
 ].map(Object.freeze));
 export const UPPER_GALLERY_POSTS=Object.freeze([
  ['home',15.94,13.03,0,2.475],['home',15.94,16.17,0,2.475],
+ // The belvedere loads into the original apartment roof at 3.73 m.
+ // Short steel stanchions stay entirely above the rooms and circulation.
+ ['home',-8.47,2.72,3.73,4.95],['home',-8.47,8.28,3.73,4.95],
+ ['home',8.86,2.72,3.73,4.95],['home',8.86,8.28,3.73,4.95],
  ['archives',16.56,15.10,0,4.15],['archives',18.27,15.10,0,4.15],
  ['archives',25.75,20.55,4.15,6.95],['archives',18.65,24.49,4.15,6.95]
 ]);

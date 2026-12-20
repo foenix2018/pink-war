@@ -10,10 +10,11 @@ test('Blender rails preserve original end anchors, landing approach and guard he
  const raw=gunzipSync(packed);assert.equal(raw.length,LANDING_BYTES);assert.ok(packed.length<10_000);
  const kit=await loadAegisLandingKit(async()=>new Uint8Array(raw));assert.equal(kit.stats().models,2);
  const mats=Object.fromEntries(['Steel','Graphite','Zinc'].map(k=>[k,new T.MeshStandardMaterial()]));
- assert.equal(AEGIS_RAILS.length,10);
+ assert.equal(AEGIS_RAILS.length,9);
  const cut=AEGIS_RAILS.filter(r=>r.id?.startsWith('upper-left-'));
- assert.equal(cut.length,2);
- assert.equal(cut[1].x-cut[1].w/2-(cut[0].x+cut[0].w/2),6);
+ assert.equal(cut.length,1,'no extra railing between the forum roof and boulevard');
+ assert.equal(cut[0].x-cut[0].w/2,-9);
+ assert.equal(cut[0].z,17);
  let posts=0;
  for(const a of AEGIS_RAILS){
   const root=new T.Group(),alongX=a.w>=a.d,axis=alongX?'x':'z',other=alongX?'z':'x',half=Math.max(a.w,a.d)/2,poses=landingRailPoses(a);
@@ -29,7 +30,7 @@ test('Blender rails preserve original end anchors, landing approach and guard he
   for(const g of m.geometries)g.dispose();
  }
  const root=new T.Group(),out=mountAegisLandings(T,root,kit,mats,true);
- assert.equal(out.rails,10);assert.equal(out.posts,posts);assert.equal(out.batches,9);
+ assert.equal(out.rails,AEGIS_RAILS.length);assert.equal(out.posts,posts);assert.equal(out.batches,9);
  assert.ok(out.triangles<22_000,String(out.triangles));kit.dispose();
  for(const g of out.geometries)g.dispose();for(const m of Object.values(mats))m.dispose();
 });

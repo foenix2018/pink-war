@@ -21,7 +21,8 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
   const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, read: noop, breach: noop, setPower: noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set(), opened = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, shieldNoticeAt = 0;
-  let collisions = L.buildCollisions();
+  const baseCollisions=L.buildCollisions();
+  let collisions=baseCollisions;
 
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
@@ -32,7 +33,12 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
       const ids=new Set(groups.get('rondesCour'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesCour');
     } game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
-  function rebuild() { collisions = L.buildCollisions({ open: [...opened] }); game.replaceObstacles(collisions); h.setObstacles(collisions); }
+  function rebuild() {
+    collisions=opened.size?baseCollisions.filter(b=>!b.door||!opened.has(b.door)):baseCollisions;
+    if(h.applyObstacles)h.applyObstacles(collisions);
+    else game.replaceObstacles(collisions);
+    h.setObstacles(collisions);
+  }
   function openDoor(name) { if (opened.has(name)) return; opened.add(name); rebuild(); h.setDoor(name, true); h.cue('door'); }
   const stabsDone = () => STABS.filter(s => done.has(s)).length;
   const guardian = () => game.enemies.find(e => e.guardian);

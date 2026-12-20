@@ -1,3 +1,4 @@
+import {QUAY_WATCH_ACCESS} from './m08-quay-enclosure.js?v=4';
 import {planPhysicalArrival,preferCampaignPatrol} from './campaign-physical-arrivals.js';
 import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 import {assignAuthoredRound} from './authored-patrol.js';
@@ -17,12 +18,19 @@ const RESTORE = Object.freeze({ quai: ['quai'], ateliers: ['ateliers'], securite
 // Doors open at each stage, so a checkpoint restore keeps the way already opened.
 const OPEN_AT = Object.freeze({ ateliers: ['portique'], centre: ['portique', 'sas'], securite: ['portique', 'sas', 'securite'], archives: ['portique', 'sas', 'securite', 'archives'], supervision: ['portique', 'sas', 'securite', 'archives', 'galerie'], antenne: ['portique', 'sas', 'securite', 'archives', 'galerie', 'toit'], ascenseur: ['portique', 'sas', 'securite', 'archives', 'galerie', 'toit'] });
 
-export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
+const watchDoorIds=new Set(QUAY_WATCH_ACCESS.map(a=>a.door.id));
+// The watch tower leaves are moved in place by watchControls. Snapshot only
+// those mutable boxes; do not let their moving coordinates dirty the base.
+export function janusCollisionSnapshot(base,opened=new Set(),serviceOpen=new Set()){
+ return base.filter(b=>!b.door||!opened.has(b.door)&&!serviceOpen.has(b.door))
+  .map(b=>watchDoorIds.has(b.id)?{...b}:b);
+}
+export function createM08Mission({ game, characterId = 'ghju', hooks = {}, baseCollisions = L.buildCollisions() }) {
   const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, adapt: noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set(), opened = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, adapt = null, nextAdapt = Infinity, adaptations = 0, liftOpen = false;
   const serviceOpen=new Set(), serviceOpening=new Map();
-  let collisions = L.buildCollisions();
+  let collisions=janusCollisionSnapshot(baseCollisions);
 
   const id = () => L.STAGES[stage].id;
   const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
@@ -37,7 +45,7 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {} }) {
     } game.checkpointPosition = { ...L.STAGES[stage].checkpoint, id: L.STAGES[stage].id, label: L.STAGES[stage].label }; h.stage(stage, L.STAGES[stage]); };
   const areaOfPlayer = () => L.areaAt(game.player.x, game.player.z);
   const boss = () => game.enemies.find(e => e.n08);
-  function rebuild() { collisions = L.buildCollisions({ open: [...opened],serviceOpen }); game.replaceObstacles(collisions); h.setObstacles(collisions); }
+  function rebuild() { collisions=janusCollisionSnapshot(baseCollisions,opened,serviceOpen); game.replaceObstacles(collisions); h.setObstacles(collisions); }
   function openDoor(name) { if (opened.has(name)) return; opened.add(name); rebuild(); h.setDoor(name, true); h.cue('door'); }
 
   function deploy(name, { alert = false, patrol = false, ingress = null } = {}) {

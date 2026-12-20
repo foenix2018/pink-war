@@ -1,7 +1,7 @@
 import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,FORUM_BRIDGE_ROUTE,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
-import {UPPER_GALLERY_HEIGHTS,UPPER_GALLERY_DECKS,UPPER_GALLERY_FLIGHTS,UPPER_GALLERY_CONNECTIONS,upperStairContains,upperStairHeight} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1';
+import {UPPER_GALLERY_HEIGHTS,UPPER_GALLERY_DECKS,UPPER_GALLERY_FLIGHTS,UPPER_GALLERY_CONNECTIONS,upperGallerySurfaces,upperStairContains,upperStairHeight} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';
 import {footprintContains} from './world-collision.js';
-import {REFUGE_DECKS,REFUGE_HEIGHTS,REFUGE_STAIRS,insideRefugeRect,stairAt,stairY} from './aegis-refuge-layout.js?v=refuge-salle-repos-1';
+import {REFUGE_DECKS,REFUGE_HEIGHTS,REFUGE_STAIRS,insideRefugeRect,stairAt,stairY} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3';
 
 // A compact, precomputed navigation grid for the furnished refuge. World units = metres.
 export function createHideoutNavigation(layout,options={}){
@@ -109,7 +109,7 @@ function connectUpperGallery(base,layout,options){
  function floorPath(a,b,y){return hi(y)?grid(y).path(a,b)?.map(p=>({...p,elevation:y})):base.path(a,b);}
  const atStair=p=>UPPER_GALLERY_FLIGHTS.findIndex(s=>upperStairContains(s,p.x,p.z)&&Math.abs(upperStairHeight(s,p.x)-elevation(p))<.32);
  const flatPath=(a,b)=>{const y=level(a),z=level(b);return (!hi(y)&&!hi(z)||y===z)?floorPath(a,b,y):null;};
- function path(from,to){
+ function routeToFloor(from,to){
   const on=atStair(from);
   if(!hi(level(from))&&!hi(level(to))&&on<0)return base.path(from,to);
   const goals=UPPER_GALLERY_CONNECTIONS.flat(),start=goals.length,finish=start+1,nodes=[...goals,from,to];
@@ -129,6 +129,47 @@ function connectUpperGallery(base,layout,options){
   }
   return null;
  }
- return {...base,path,free:(x,z,y=0)=>hi(level({y}))?grid(level({y})).free(x,z):base.free(x,z,y),
+ // Taps may target a tread between floors. Do not send that position to
+ // the nearest floor grid: it can route to a slab above or below the stair.
+ function stairTarget(p){
+  const upper=atStair(p);
+  if(upper>=0){
+   const f=UPPER_GALLERY_FLIGHTS[upper];
+   return {id:f.id, point:{x:p.x,z:f.z,elevation:upperStairHeight(f,p.x)},ends:UPPER_GALLERY_CONNECTIONS[upper]};
+  }
+  if(forumStairAt(p.x,p.z)&&Math.abs(forumStairHeight(p.z)-elevation(p))<.32)
+   return {id:FORUM_BRIDGE_STAIR.id,point:{x:FORUM_BRIDGE_STAIR.x,z:p.z,elevation:forumStairHeight(p.z)},ends:FORUM_BRIDGE_ROUTE};
+  const f=stairAt(p.x,p.z);
+  if(f&&Math.abs(stairY(f,p.z)-elevation(p))<.32)
+   return {id:f.id,point:{x:f.x,z:p.z,elevation:stairY(f,p.z)},ends:[
+    {x:f.x,z:f.z0-.82,elevation:f.high},{x:f.x,z:f.z1+.78,elevation:f.low}]};
+  return null;
+ }
+ function walkPoint(p){
+  if(![p?.x,p?.z,p?.y??p?.elevation].every(Number.isFinite))return null;
+  const x=p.x,z=p.z,y=p.y??p.elevation;
+  const heights=upperGallerySurfaces(x,z).map(s=>s.height);
+  for(const d of [...REFUGE_DECKS,...FORUM_BRIDGE_DECKS])if(insideRefugeRect(p,d))heights.push(d.y);
+  if(forumStairAt(x,z))heights.push(forumStairHeight(z));
+  const f=stairAt(x,z);
+  if(f)heights.push(stairY(f,z));
+  const hit=heights.filter(h=>Math.abs(h-y)<=.115).sort((a,b)=>Math.abs(a-y)-Math.abs(b-y))[0];
+  return hit===undefined?null:{x,z,elevation:hit};
+ }
+ function path(from,to){
+  const target=stairTarget(to);
+  if(!target)return routeToFloor(from,to);
+  const start=stairTarget(from);
+  if(start?.id===target.id)return [start.point,target.point];
+  // Try the closest end in height first; the other end is a fallback if
+  // furniture or a closed private opening blocks the level connection.
+  for(const end of [...target.ends].sort((a,b)=>Math.abs(a.elevation-elevation(from))-Math.abs(b.elevation-elevation(from)))){
+   const route=routeToFloor(from,end);
+   const last=route?.at(-1);
+   if(last&&Math.hypot(last.x-end.x,last.z-end.z)<.27)return route.concat(target.point);
+  }
+  return null;
+ }
+ return {...base,path,walkPoint,free:(x,z,y=0)=>hi(level({y}))?grid(level({y})).free(x,z):base.free(x,z,y),
   clear:(a,b)=>hi(level(a))?level(a)===level(b)&&grid(level(a)).clear(a,b):!hi(level(b))&&base.clear(a,b)};
 }

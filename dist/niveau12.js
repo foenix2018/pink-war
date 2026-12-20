@@ -67,7 +67,10 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m12-layout.js?v=centrale238';
 import {createResonanceMemoryAudio} from './m12-resonance-audio.js';
 import {createM12Art} from './m12-art.js?v=quai-matieres-250-vigie251-technique252-eclairage-fluide-1';
-import {createM12Mission} from './m12-mission.js?v=centrale238';
+import {createM12Mission} from './m12-mission.js?v=centrale238-fluidite-1';
+import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
+import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
+let arrivalWarmup=null;
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m12-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
@@ -241,7 +244,7 @@ const neutralizedAirModels=new Map();
 function clearVisuals(){
  for(const a of neutralizedAirModels.values())a.model.userData.dispose?.();neutralizedAirModels.clear();
  resonanceMemoryAudio.stop();
- arrivalPresentation?.reset();rec02?.reset();
+ arrivalPresentation?.reset();arrivalWarmup?.reset();rec02?.reset();
  for(const o of enemyMeshes.values()){if(o.userData.human)o.userData.dispose?.();scene.remove(o);}enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
@@ -356,15 +359,21 @@ function aimRay(){
 const projectileCore=new T.SphereGeometry(.07,6,4);
 const shotMaterial={hostile:new T.MeshBasicMaterial({color:0xff4659,toneMapped:false}),friendly:new T.MeshBasicMaterial({color:characterId==='lylu'?0x8fd0ff:0xff8ac4,toneMapped:false})};
 
+function buildEnemyActor(e){
+ let model;
+ try{model=e.m12Airborne?createTrooperEnemy(e.id):enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M12 / modèle ennemi',err);}
+ if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
+ if(e.boss)model.scale.setScalar(e.n08?1.35:1.25);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
+ return model;
+}
 function updateActors(dt){
+ arrivalWarmup?.tick(game.enemies);
  const live=new Set();
  for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);
   if(!model){
-   try{model=e.m12Airborne?createTrooperEnemy(e.id):enemyFactory?.create(e.elite,e.ranged,e.form);}catch(err){console.warn('M12 / modèle ennemi',err);}
-   if(!model){model=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.39,1.05,5,8),shotMaterial.hostile);body.position.y=1.04;model.add(body);}
-   if(e.boss)model.scale.setScalar(e.n08?1.35:1.25);
-   model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});enemyMeshes.set(e.id,model);scene.add(model);
+   model=arrivalWarmup?.take(e)??buildEnemyActor(e);enemyMeshes.set(e.id,model);scene.add(model);
   }
   model.position.set(e.x,e.elevation,e.z);model.rotation.y=e.yaw||0;model.userData.animate?.(clock,e.phase,true,e,game.time);enemyDestructionFX?.mark(e,model,dt);
  }
@@ -580,6 +589,7 @@ async function boot(){
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='Chargement du barrage de Vesper…';
   traversal=L.createTraversal();
+  traversal.navigation.rasterizeSolid=makeHeightfieldNavigationRaster(traversal.navigation.surface);
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,surfaceAt:(x,z,y)=>m12EnemyLanding(game,x,z,y),onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(profile);
   await art.ready;
@@ -593,6 +603,7 @@ async function boot(){
   sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,localOnly:!nativeMaps,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low',mapsAllowed:()=>nativeMaps||localShadowMapsAllowed(profile,activeQuality)},direction:art.sun.position.clone()});
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
   setupPlayer();
+  arrivalWarmup=createArrivalModelWarmup(buildEnemyActor,o=>{if(o.userData.dispose)o.userData.dispose();else o.dispatchEvent({type:'removed'});});
   ordreHumains=mountCampaignGuards(T,scene,game,{level:12,characterId,stage:()=>mission?.stageId??L.STAGES[mission?.stage]?.id,stages:L.STAGES,low:low(),notice,canAct:()=>running&&!paused&&!reading&&!skillMenu?.isOpen});
   await ordreHumains?.ready;
  resize();
@@ -692,4 +703,4 @@ window.__PINK_M12=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){resonanceMemoryAudio.stop();arrivalPresentation?.dispose();rec02?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalWarmup?.reset();resonanceMemoryAudio.stop();arrivalPresentation?.dispose();rec02?.dispose();cityBed?.dispose();ambience?.dispose();}});

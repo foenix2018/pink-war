@@ -167,7 +167,15 @@ async function actualObject(name){
   if(form==='spectre')return {root,front:true,source:OT01_CODE+' · Ombre traqueuse · chasseur de proximité',animate:t=>root.userData.animate(t,0,false,{},t)};
   if(form==='listener')return {root,front:true,source:'TR-15 · Traqueur · unité acoustique',animate:t=>root.userData.animate(t,0,false,{ranged:true},t)};
   if(form==='stalker')return {root,front:true,source:'P-07 · Poursuivant · infanterie légère d’ORDRE',animate:t=>root.userData.animate(t,0,false,{},t)};
-  return {root,animate:t=>root.userData.animate?.(t,0,false,form==='probe'?{yaw:root.rotation.y,motionX:Math.sin(t*.8)*2.4,motionZ:Math.cos(t*.8)*2.2}:{},t),source:form==='probe'?'S-19 / quadrirotor cyberpunk · vol stabilisé · son RLH en jeu':'Usine d’ennemis / châssis réel du jeu'};
+  if(form==='probe'){
+   // The game mounts the Blender shell asynchronously. A thumbnail must not
+   // cache the temporary native rig or size its camera against that old shape.
+   const loaded=await root.userData.s19V3?.ready===true;
+   return {root,front:true,probeReady:loaded,
+    source:loaded?'S‑19 · modèle Blender V3 du jeu · vol stabilisé':'S‑19 · modèle de secours (V3 indisponible)',
+    animate:t=>root.userData.animate?.(t,0,false,{yaw:root.rotation.y,motionX:Math.sin(t*.8)*2.4,motionZ:Math.cos(t*.8)*2.2},t)};
+  }
+  return {root,animate:t=>root.userData.animate?.(t,0,false,{},t),source:'Usine d’ennemis / châssis réel du jeu'};
  }
  if(Object.hasOwn(weaponNames,name)){
   const index=weaponNames[name];
@@ -498,6 +506,7 @@ async function renderGalleryThumbnail(name){
  let actor=null;
  try{
   actor=await actualObject(name);
+  if(name==='S-19'&&!actor.probeReady)throw Error('S-19 Blender V3 indisponible');
   stage.thumbRenderer.setSize(actor.outfit?384:224,actor.outfit?384:224,false);
   repairMissingMaterials(actor.root);
   actor.animate?.(0.12,.016);
@@ -512,7 +521,7 @@ async function renderGalleryThumbnail(name){
   centered.add(actor.root);
   stage.thumbPivot.add(centered);
   let selectedCamera=stage.thumbCamera;
-  if(isPortrait){
+  if(isPortrait&&name!=='S-19'){
    // A REAL three-quarter frontal headshot, not a stretched/zoomed CSS bitmap:
    // keep the actual native head meshes, and crop using camera framing.
    let headCenter=new T.Vector3(center.x,box.min.y+size.y*.84,center.z);
@@ -525,9 +534,6 @@ async function renderGalleryThumbnail(name){
      headCenter=helmetBox.getCenter(new T.Vector3());
      cropHeight=Math.max(helmetSize.y*1.53,helmetSize.x*1.28,.20);
     }
-   }else if(name==='S-19'){
-    headCenter.y=box.min.y+size.y*.54;
-    cropHeight=Math.max(size.y*.67,.32);
    }else if(name==='RPT-17'){
     headCenter.y=box.min.y+size.y*.65;
     cropHeight=Math.max(size.y*.72,.32);
@@ -571,12 +577,13 @@ async function renderGalleryThumbnail(name){
    cam.position.set(distance*.21,distance*.06,-distance);cam.lookAt(0,0,0);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
    selectedCamera=cam;
   }else{
-   // Weapons and companion spheres retain the full-object shot.
+   // Weapons, companion spheres and the S-19 retain the full-object shot.
    const scale=2.1/Math.max(size.x,size.y,size.z,.02);
    centered.position.set(-center.x,-center.y,-center.z);
    stage.thumbPivot.scale.setScalar(scale);
    stage.thumbPivot.rotation.y=actor.front?Math.PI:(name==='GAB-1'||name==='CAR-14'?.35:.10);
-   stage.thumbCamera.position.set(1.22,.50,3.45);
+   if(name==='S-19')stage.thumbCamera.position.set(1.18,1.62,2.78);
+   else stage.thumbCamera.position.set(1.22,.50,3.45);
    stage.thumbCamera.lookAt(0,0,0);
   }
   await stage.thumbRenderer.renderAsync(stage.thumbScene,selectedCamera);

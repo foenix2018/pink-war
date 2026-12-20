@@ -19,12 +19,13 @@ const S = L.STAGE_INDEX, noop = () => {};
 const ACTIVE = Object.freeze({ sousbois: ['sousbois'], gue: ['gue', 'gue1', 'gue2'], ruines: ['ruines', 'ruines2'], cascade: ['cascade'], grotte: ['grotte', 'rampants1', 'rampants2'], centre: ['centre'], cour: ['cour1', 'cour2', 'cour3', 'cour4', 'n08'], sortie: ['sortie', 'sortie2'] });
 const RESTORE = Object.freeze({ gue: ['gue'], ruines: ['ruines'], cascade: ['cascade'], grotte: ['grotte'], centre: ['centre'], sortie: ['sortie'] });
 
-export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extraObstacles = [] }) {
+export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extraObstacles = [], baseCollisions = L.buildCollisions() }) {
   const h = { entrySensor:noop, setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, adapt: noop, n08: noop, veillePowered:()=>false,veilleDoorState:noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, adapt = null, nextAdapt = Infinity, adaptations = 0, n08Deployed = false;
-  const collisions = [...L.buildCollisions(),...extraObstacles];
-  const activeCollisions=()=>done.has(VEILLE_PANEL_ID)?collisions.filter(b=>b.id!==VEILLE_PANEL_ID):collisions;
+  const collisions = [...baseCollisions,...extraObstacles];
+  const withoutVeille=collisions.filter(b=>b.id!==VEILLE_PANEL_ID);
+  const activeCollisions=()=>done.has(VEILLE_PANEL_ID)?withoutVeille:collisions;
   function syncVeilleDoor(animate=false){const list=activeCollisions();game.replaceObstacles(list);h.setObstacles(list);h.veilleDoorState(done.has(VEILLE_PANEL_ID),animate);}
 
   const id = () => L.STAGES[stage].id;

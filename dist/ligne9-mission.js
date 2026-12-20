@@ -54,7 +54,8 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set();
   const opened = new Set(), drained = new Set();
   let stage = 0, hold = null, escapeUntil = null, pressureAt = 0, completed = false, serial = 0, reinforced = false;
-  let collisions = L.buildCollisions();
+  const baseCollisions=L.buildCollisions(),drainable=new Set(L.WATER.filter(w=>w.drainable).map(w=>w.id));
+  let collisions=baseCollisions;
   let cerbere=null,cerberePhase=1,cerbereDrones=[],cerbereCleared=false,cerbereStarted=false;
 
   const alive = name => (groups.get(name) || []).filter(id => game.enemies.some(e => e.id === id)).length;
@@ -70,7 +71,17 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
     }
     stage = next; game.checkpointPosition={...L.STAGES[stage].checkpoint,id:L.STAGES[stage].id,label:L.STAGES[stage].label}; h.stage(stage, L.STAGES[stage]); };
   const roomOfPlayer = () => L.roomAt(game.player.x, game.player.z);
-  function rebuild() { collisions = L.buildCollisions({ open: [...opened], drained: [...drained] }); game.replaceObstacles(collisions); h.setObstacles(collisions); }
+  function rebuild(){
+    collisions=baseCollisions.filter(b=>!(b.door&&opened.has(b.door))&&!(b.water&&drainable.has(b.water)&&drained.has(b.water)));
+    game.replaceObstacles(collisions);h.setObstacles(collisions);
+  }
+  function finishSluice(){
+    const opens=!opened.has('ecluse'),drains=!drained.has('voie');
+    if(!opens&&!drains)return;
+    opened.add('ecluse');drained.add('voie');rebuild();
+    if(opens){h.setDoor('ecluse',true);h.cue('door');}
+    if(drains)h.setWater('voie','drained');
+  }
   function openDoor(id) { if (opened.has(id)) return; opened.add(id); rebuild(); h.setDoor(id, true); h.cue('door'); }
   function drain(id) { if (drained.has(id)) return; drained.add(id); rebuild(); h.setWater(id, 'drained'); }
   function armWeapons() {
@@ -171,7 +182,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
     start() {
       cerbere=null;cerberePhase=1;cerbereDrones=[];cerbereCleared=false;cerbereStarted=false;
       opened.clear(); drained.clear(); done.clear(); said.clear(); reads.clear(); completed = false; reinforced = false; escapeUntil = null;
-      collisions = L.buildCollisions(); freshGame(L.START); supplies();
+      collisions=baseCollisions;freshGame(L.START);h.setObstacles(collisions);supplies();
       setStage(S.descente); deploy('rondesGuichets'); setWorld(); say('intro');
     },
     restoreCheckpoint() {
@@ -264,7 +275,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
           const name = hold.name; hold = null; done.add(name); h.cue('stage');
           if (name === 'pompeA') { drain('tunnel'); say('vidange'); setStage(S.tunnel); deploy('tunnel'); h.notice('TUNNEL TECHNIQUE VIDANGÉ'); }
           if (name === 'pompes') { openDoor('galerie'); h.setWater('voies', 'low'); say('pompesOk'); setStage(S.ecluse); game.grantCharges(1); h.notice('POMPES P9 EN SERVICE · GALERIE DE L’ÉCLUSE OUVERTE'); }
-          if (name === 'ecluse') { openDoor('ecluse'); drain('voie'); h.reveal(true); say('revelation'); setStage(S.voie); h.notice('ÉCLUSE OUVERTE · LA VOIE BASSE SE VIDE'); }
+          if (name === 'ecluse') { finishSluice(); h.reveal(true); say('revelation'); setStage(S.voie); h.notice('ÉCLUSE OUVERTE · LA VOIE BASSE SE VIDE'); }
         }
       }
       // Places and events.
