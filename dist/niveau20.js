@@ -330,7 +330,7 @@ async function openEpilogue(){
  $('m20-film').hidden=false;
  audioReady();setScreenMusic('paused',20);ambience?.pause?.();cityBed?.mute();comms.clear();
  try{
-  const {createM20Film}=await import('./m20-film-controller.js');
+  const {createM20Film}=await import('./m20-film-controller.js?v=vesper-ordre-1');
   if(token!==filmToken)return;
   film=createM20Film(T,{compact:low()||navigator.maxTouchPoints>1,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
    gear:{ghju:readNanoProfile('ghju').equippedSuit,lylu:readNanoProfile('lylu').equippedSuit},

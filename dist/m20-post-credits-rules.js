@@ -1,5 +1,6 @@
 const clap=[2.6,4.05];
 export const PIXELS_DURATION=55.8;
+export const PIXELS_HAND_CUT=53.85;
 export const POST_CREDIT_CUES=Object.freeze([{t:clap[0],name:'contact',pan:-.18},{t:clap[1],name:'contact',pan:.22},{t:7.8,name:'motor',pan:-.32},{t:36.4,name:'door',pan:.38},{t:45.8,name:'trace',pan:.25}]);
 const clamp=t=>Math.max(0,Math.min(1,t));
 export function ease(a,b,t){const p=clamp((t-a)/(b-a));return p*p*(3-2*p);}
@@ -13,7 +14,7 @@ export function pixelsAt(time){
  ]:[];
  const black=scene==='terminal'?Math.max(1-ease(4.15,6.6,t),ease(34.15,34.8,t)):scene==='corridor'?1-ease(34.85,35.9,t):scene==='end'?1:0;
  const line=ease(46,55.55,t)*.80; // The face is still below the last illuminated slice at the hard cut.
- return {t,scene,crt,dots,black,line,linelight:t>45.8&&t<55.8,door:ease(36.3,39.25,t),secondary:t>52.9&&t<55.8,fan:t>=7.8&&t<33.8,bootLamp:t>5.85&&t<33.8,ended:t>=PIXELS_DURATION};
+ return {t,scene,crt,dots,black,line,hand:t>=PIXELS_HAND_CUT&&t<PIXELS_DURATION,linelight:t>45.8&&t<55.8,door:ease(36.3,39.25,t),secondary:t>52.9&&t<55.8,fan:t>=7.8&&t<33.8,bootLamp:t>5.85&&t<33.8,ended:t>=PIXELS_DURATION};
 }
 const cuts=[
  {t:4.15,eye:[2.15,1.63,3.55],look:[0,1.30,0],fov:51},
