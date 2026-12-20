@@ -90,3 +90,39 @@ test('détour absurde (passage à 90 m) : on garde la ligne droite plutôt qu\u2
   const g=levelArrow(interactions,mission,{x:-12,z:0,elevation:0},0);
   assert.equal(g.bearing,arrowGuidance({x:-12,z:0},{x:0,z:-20},0).bearing);
 });
+
+// ---- Couvert automatique : collé de face à un abri ---------------------------------------------------------
+function pushInto({yaw=0,z=-1,x=0,seconds=1,moving=false}={}){
+  const cover=createPlayerCover(null),p={x:0,z:1.2,elevation:0,grounded:true};
+  cover.show(true);
+  let t=0;
+  for(let i=0;i<Math.round(seconds*60);i++){
+    if(moving)p.z-=.04;                                              // il avance encore : pas collé
+    cover.step(p,[crate],{dt:1/60,x,z,yaw,allow:true});t+=1/60;
+    if(cover.active)return {cover,at:t};
+  }
+  return {cover,at:null};
+}
+test('collé de face à l\u2019abri, le couvert s\u2019enclenche seul après un court instant',()=>{
+  const {cover,at}=pushInto();
+  assert.ok(cover.active,'couvert automatique');
+  assert.ok(at>.3&&at<.75,'après environ 0,35 s de poussée : '+at?.toFixed(2));
+});
+test('pas de couvert automatique : de dos, de biais, sans pousser, ou en marche',()=>{
+  assert.ok(!pushInto({yaw:Math.PI}).cover.active,'dos à l\u2019abri');
+  assert.ok(!pushInto({yaw:1.1}).cover.active,'de biais');
+  assert.ok(!pushInto({z:0}).cover.active,'sans pousser');
+  assert.ok(!pushInto({z:.8}).cover.active,'en reculant');
+  assert.ok(!pushInto({moving:true}).cover.active,'encore en train d\u2019avancer (pas collé)');
+  assert.ok(!pushInto({seconds:.2}).cover.active,'trop court');
+});
+
+test('un abri bas (0,9 m) garde le héros à couvert au lieu de le faire quitter aussitôt',()=>{
+  const low={...crate,height:.9},cover=createPlayerCover(null),p={x:0,z:1.2,elevation:0,grounded:true};
+  cover.show(true);cover.press();
+  for(let i=0;i<30;i++)cover.step(p,[low],{dt:1/60,x:0,z:0,yaw:0,allow:true});
+  assert.ok(cover.active,'toujours à couvert derrière 0,9 m');
+  const climbed={...p,elevation:.8};                                 // monté sur l\u2019abri : on le quitte
+  cover.step(climbed,[low],{dt:1/60,x:0,z:0,yaw:0,allow:true});
+  assert.ok(!cover.active,'il quitte l\u2019abri une fois monté dessus');
+});

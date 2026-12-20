@@ -3,7 +3,9 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const dot=(x,z,a,b)=>x*a+z*b;
 const approach=(a,b,k)=>a+(b-a)*k;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const STOP=.13, GRAB=1.65;
+const STOP=.13, GRAB=1.65, PUSH_TIME=.35;
+// Collé de face à un abri (poussée vers l'avant, immobile contre lui) pendant PUSH_TIME : le couvert s'enclenche tout seul.
+// L'escalade (saut, ou poussée franche sur un obstacle de 1 m et plus) passe avant : elle part dès 0,11 s et fait quitter le sol.
 // Un objet bas (caisse, muret, jersey : dès 0,78 m) abrite un joueur ACCROUPI ; au-dessus de 1,53 m il abrite debout (cf. `low`).
 export const COVER_MIN_HEIGHT=.78;
 const usable=b=>solidCollider(b)&&!b.walkableSurface&&!b.stairBody&&!b.slope
@@ -69,7 +71,7 @@ function makeButton(onPress,doc=globalThis.document){
  doc.body.append(b);return b;
 }
 export function createPlayerCover(doc=globalThis.document){
- let f=null,wanted=false,actorYaw=null,enabled=false,backTime=0,last=null,near=false,check=0,peek=0,steer=0,visual=0,lean=0;
+ let f=null,wanted=false,actorYaw=null,enabled=false,backTime=0,last=null,near=false,check=0,peek=0,steer=0,visual=0,lean=0,face=null,push=0,seen=null;
  const button=makeButton(()=>{if(enabled&&(near||f))wanted=true;},doc);
  const press=()=>{if(enabled)wanted=true;};
  const desktop=e=>{if(e.code!=='KeyG'||e.repeat||!enabled||e.target?.closest?.('input,textarea,select,dialog[open],[contenteditable]'))return;
@@ -94,11 +96,16 @@ export function createPlayerCover(doc=globalThis.document){
   const pick=()=>findPlayerCover(p,boxes,yaw,radius)??(clear?findFootprintCover(p,clear,yaw,radius):null);
   if(!allow){show(false);return null;}
   enabled=true;check-=dt;
+  // Collé de face : poussée vers l'avant, face de l'abri en vue, quasi immobile.
+  const slow=seen&&dt>0?Math.hypot(p.x-seen.x,p.z-seen.z)/dt<.4:false;seen={x:p.x,z:p.z};
+  if(!f&&face&&near&&z<-.35&&Math.abs(x)<.7&&slow&&!jump&&p.grounded!==false&&!p.sliding&&!p.jetpackActive&&p.hp!==0&&
+     dot(-Math.sin(yaw),-Math.cos(yaw),face.nx,face.nz)<-.72)push+=dt;else push=0;
+  if(push>=PUSH_TIME){wanted=true;push=0;}
   const grab=wanted;wanted=false;let newYaw=null;
   if(f&&grab){exit();show(true);return null;}
   if(jump||p.grounded===false||p.sliding||p.jetpackActive||p.hp===0){exit();near=false;show(true);return null;}
   if(!f&&(grab||check<=0)){
-   const found=pick();near=!!found;check=.16;
+   const found=pick();near=!!found;face=found;check=.16;
    if(grab&&found){
     f=found;actorYaw??=yaw;
     const q=dot(-Math.sin(yaw),-Math.cos(yaw),f.tx,f.tz),dir=q<0?-1:1;
@@ -111,7 +118,7 @@ export function createPlayerCover(doc=globalThis.document){
   if(f.box&&(!boxes.includes(f.box)||!usable(f.box))||last&&Math.hypot(p.x-last.x,p.z-last.z)>1.45){exit();show(true);return null;}
   const dx=p.x-f.px,dz=p.z-f.pz,normal=dot(dx,dz,f.nx,f.nz),along=dot(dx,dz,f.tx,f.tz);
   if(normal<radius*.58||normal>GRAB+.16||Math.abs(along)>f.span+(f.box?.height>0?.78:.29)||
-    f.box&&((p.elevation||0)<colliderBaseAt(f.box,p.x,p.z)-.47||(p.elevation||0)>colliderBaseAt(f.box,p.x,p.z)+f.box.height-1.0)){
+    f.box&&((p.elevation||0)<colliderBaseAt(f.box,p.x,p.z)-.47||(p.elevation||0)>colliderBaseAt(f.box,p.x,p.z)+(f.box.height>1.0?f.box.height-1.0:f.box.height*.5))){   // monté dessus : on quitte l'abri (un abri bas de 0,78 à 1 m ne fait plus quitter d'office)
    exit();show(true);return null;
   }
   if(f.probe&&clear&&clear(f.px+f.tx*along-f.nx*f.probe.depth,f.pz+f.tz*along-f.nz*f.probe.depth,.015)){exit();show(true);return null;}
