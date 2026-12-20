@@ -20,9 +20,9 @@ import {bruteSurfaces} from './brute-surfaces.js';
 import {BRUTE_V3} from './enemy-brute-v3.js';
 import {FIELD_RIFLE,P07_RIFLE,LISTENER_TOOL,carriesFieldRifle} from './enemy-weapon-layout.js';
 import {createRifleArmPose} from './enemy-rifle-pose.js';
-import {buildHumanoidRobot} from './enemy-humanoid.js';
+import {buildHumanoidRobot} from './enemy-humanoid.js?v=ot01-3';
 import {POSTER_CHASSIS_REVISION} from './enemy-poster-chassis.js';
-import {createMocapDriver,MOCAP_REVISION} from './enemy-mocap.js';
+import {createMocapDriver,MOCAP_REVISION} from './enemy-mocap.js?v=ot01-3';
 import {posterWear,applyPosterWear} from './poster-wear.js';
 import {HUMAN_REFERENCE,sampleHumanStep,humanIdleBob} from './enemy-human-motion.js';
 
@@ -298,7 +298,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
     if(form==='brute'){root.userData.bruteRevision=BRUTE_V3.revision;if(chassisFinish==='m12')root.userData.chassisFinish='AEGIS / emboîtements du Briseur';}
     if(form==='stalker'||form==='synth')root.userData.posterRevision=POSTER_CHASSIS_REVISION;if(chassisFinish==='m12'&&['stalker','synth'].includes(form))root.userData.chassisFinish='AEGIS / axes et blindage articulés';
     if(form==='stalker'){root.userData.designRevision='p07-infantry-1';root.userData.posterRevision='p07-infantry-1';}
-    if(form==='spectre'){root.userData.designRevision='K9-independent-hunter-v2';root.userData.surfaceStyle='graphite separated plates / exposed tendons / reverse knees / retractable blades';}
+    if(form==='spectre'){root.userData.designRevision=kit.humanoid.revision;root.userData.surfaceStyle='graphite mantles / V fins / articulated hocks / retractable blades';}
     const joints=kit.bones.map(spec=>{const b=new T.Bone();b.name=spec.name;b.position.set(...spec.position);return b;});
     kit.bones.forEach((spec,i)=>(spec.parent<0?root:joints[spec.parent]).add(joints[i]));root.updateMatrixWorld(true);
     const skeleton=new T.Skeleton(joints);
@@ -311,7 +311,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
       mesh.boundingSphere=part.geometry.boundingSphere.clone();mesh.boundingSphere.radius+=.22;
     }
     root.scale.setScalar(enemyScale(form,elite));
-    const legs=kit.legRig.map(spec=>({...spec,upper:joints[spec.upper],lower:joints[spec.lower],foot:joints[spec.foot]}));
+    const legs=kit.legRig.map(spec=>({...spec,fold:spec.fold&&{thigh:joints[spec.fold.thigh],shin:joints[spec.fold.shin]},upper:joints[spec.upper],lower:joints[spec.lower],foot:joints[spec.foot]}));
     const arms=kit.armRig.map(spec=>({...spec,upper:joints[spec.upper],lower:joints[spec.lower],wrist:joints[spec.wrist]}));
     const riflePose=ranged?(form==='listener'?createRifleArmPose(T,arms.filter(a=>a.side===1),LISTENER_TOOL):carriesFieldRifle(form)?createRifleArmPose(T,arms,form==='stalker'?P07_RIFLE:FIELD_RIFLE):null):null;
     if(riflePose&&form!=='listener')root.userData.fieldRifle={bone:joints[kit.groundGun],arms,targets:()=>riflePose.targets(joints[kit.groundGun])};
@@ -370,7 +370,14 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
     root.userData.animate=(time,phase=0,moving=true,flight={},simulationTime=time)=>{
       const alert=enemyAlertState(flight,simulationTime);
       const reaction=impactMotion.update(impactTime===null?0:Math.max(0,simulationTime-impactTime),simulationTime,flight.hitImpulse);impactTime=simulationTime;
-      if(form==='spectre')for(const index of kit.humanoid.bladeRig)joints[index].scale.y=alert==='engaged'?1:.22;
+      if(form==='spectre'){
+        const deploy=alert==='engaged'?1:.012,step=previousTime===null?1:Math.max(0,time-previousTime)*7;
+        for(const i of kit.humanoid.bladeRig){
+          const blade=joints[i],extension=blade.scale.y+T.MathUtils.clamp(deploy-blade.scale.y,-step,step);
+          blade.scale.setScalar(extension);
+          blade.position.x=kit.bones[i].position[0]-Math.sign(kit.bones[i].position[0])*.042*(1-extension);
+        }
+      }
       if(root.userData.alertState!==alert){eyeMaterial.color.setHex(form==='stalker'?(alert==='engaged'?0xffd0c8:alert==='alert'?0xff7777:0xff4555):ENEMY_OPTICS[alert]);root.userData.alertState=alert;}
       if(kit.groundGun!==null){
         const pulse=simulationTime-(flight.lastShotAt??-99)<.12?1:0;
