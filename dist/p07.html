@@ -31,12 +31,21 @@ try{
  const {enemyVolley}=await import('./enemy-combat.js');
  const {hostileShotProfile}=await import('./enemy-fire.js');
  const main=document.querySelector('main');
- const renderer=new T.WebGPURenderer({alpha:true,antialias:true,forceWebGL:location.search.includes('webgl')});
- await renderer.init();
- document.getElementById('api').textContent=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2';
- main.appendChild(renderer.domElement);
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.05,30);
  const actor=createEnemyFactory({monster:{envMap:null}}).create(false,true,'stalker');
+ const flash=new T.PointLight(0xff153d,0,1.2);
+ actor.getObjectByName('weapon-ready-emitter').add(flash);
+ let renderer;
+ try{
+  renderer=new T.WebGPURenderer({alpha:true,antialias:true,forceWebGL:location.search.includes('webgl')});
+  await renderer.init();
+  document.getElementById('api').textContent=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2';
+ }catch{
+  const {canvasPreview}=await import('./p07-canvas.js');
+  renderer=canvasPreview(actor,flash);
+  document.getElementById('api').textContent='3D · mode compatible';
+ }
+ main.appendChild(renderer.domElement);
  const stand=new T.Group();scene.add(stand);stand.add(actor);
  const key=(x,y,z,c,i)=>{const a=new T.DirectionalLight(c,i);a.position.set(x,y,z);scene.add(a)};
  scene.add(new T.HemisphereLight(0xfffaff,0x928498,2.4));
@@ -55,8 +64,6 @@ try{
  }
  addEventListener('resize',resize);resize();
  const volley=enemyVolley(1,'stalker'),cycle=volley.gap+hostileShotProfile(1,'stalker').interval+.2;
- const flash=new T.PointLight(0xff153d,0,1.2);
- actor.getObjectByName('weapon-ready-emitter').add(flash);
  const frame=ms=>{
   const dt=Math.max(0,Math.min(.066,(ms-previous)*.001));previous=ms;clock+=dt;
   const running=mode===1,shooting=mode===2,close=mode===3;
