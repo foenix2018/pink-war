@@ -69,7 +69,7 @@ let lastCanvasWidth=0,lastCanvasHeight=0,lastPixelRatio=0,renderPending=false,gr
 const tabletOrMobile=/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
 const previewRatioCap=tabletOrMobile?1.22:1.5;
 const weaponNames={'VX-9':0,'NEXUS V9':1,'ARES X9':2,'THORN':3,'NOVA':4,'ÉCLIPSE-01':5,'AURORA':5,'M–12':6,'VX-9 DUO':7,'VORTEX AR-7':8,'VOLTIS IEM':9,'SILEX–40 VESPER':10};
-const enemyForms={'SP-09':'sp09','SPECTRE K-9':'spectre','R-11':'bulwark','SY-05':'synth','PO-07':'stalker','BR-11':'brute','TR-15':'listener','RPT-17':'scuttler','S-19':'probe'};
+const enemyForms={'SP-09':'sp09','SPECTRE K-9':'spectre','R-11':'bulwark','SY-05':'synth','P-07':'stalker','PO-07':'stalker','BR-11':'brute','TR-15':'listener','RPT-17':'scuttler','S-19':'probe'};
 const surfaceMat=color=>new T.MeshStandardMaterial({color,metalness:.52,roughness:.47});
 function clearExports(){for(const u of exportUrls)URL.revokeObjectURL(u);exportUrls=[];}
 function setStatus(message){status.textContent=message;}
@@ -143,7 +143,7 @@ async function actualObject(name){
  const eliteBoss=GALLERY_ENCOUNTERS.find(e=>e.name===name&&e.form);
  if(eliteBoss){
   // Boss de campagne à châssis de série : même fabrique et même gabarit d'élite que dans les chapitres.
-  const {createEnemyFactory}=await import('./enemies.js?v=br11-v4');
+  const {createEnemyFactory}=await import('./enemies.js?v=p07-1');
   const root=createEnemyFactory(palette(),{detail:eliteBoss.form==='brute'&&tabletOrMobile?'low':'high'}).create(true,true,eliteBoss.form);
   const source=name+' · '+eliteBoss.model+' · châssis réel du jeu';
   if(eliteBoss.form==='brute'){
@@ -153,7 +153,7 @@ async function actualObject(name){
   return {root,source,animate:t=>root.userData.animate?.(t,0,false,{},t)};
  }
  if(Object.hasOwn(enemyForms,name)){
-  const {createEnemyFactory}=await import('./enemies.js?v=br11-v4');
+  const {createEnemyFactory}=await import('./enemies.js?v=p07-1');
   const mats=palette();
   const form=enemyForms[name],root=createEnemyFactory(mats,{detail:form==='brute'&&tabletOrMobile?'low':'high'}).create(false,true,form);
   if(form==='brute'){
@@ -162,6 +162,7 @@ async function actualObject(name){
    return {root,front:true,source,animate:t=>root.userData.animate(t,0,false,{},t),
     dispose:()=>{root.removeFromParent();root.userData.disposeBR11?.();}};
   }
+  if(form==='stalker')return {root,front:true,source:'P-07 · Poursuivant · infanterie légère d’ORDRE',animate:t=>root.userData.animate(t,0,false,{},t)};
   return {root,animate:t=>root.userData.animate?.(t,0,false,form==='probe'?{yaw:root.rotation.y,motionX:Math.sin(t*.8)*2.4,motionZ:Math.cos(t*.8)*2.2}:{},t),source:form==='probe'?'S-19 / quadrirotor cyberpunk · vol stabilisé · son RLH en jeu':'Usine d’ennemis / châssis réel du jeu'};
  }
  if(Object.hasOwn(weaponNames,name)){

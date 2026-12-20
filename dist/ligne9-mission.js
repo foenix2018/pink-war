@@ -32,7 +32,7 @@ const noop = () => {};
 export function configureUnit(e, u, wave) {
   const form = u.form, elite = !!u.elite, probe = form === 'probe';
   Object.assign(e, { x: u.x, z: u.z, form, elite,
-    ranged: probe || ['seer', 'synth', 'listener', 'bulwark','se04','sentinel'].includes(form) || (form === 'brute' && wave >= 5),
+    ranged: probe || ['stalker','seer', 'synth', 'listener', 'bulwark','se04','sentinel'].includes(form) || (form === 'brute' && wave >= 5),
     aimHeight: form==='se04'?3.15:form==='sentinel'?3.0:probe ? PROBE.aimHeight : form === 'scuttler' ? .88 : ['seer', 'listener'].includes(form) ? 1.38 : ['brute', 'bulwark'].includes(form) ? 1.42 : 1.15,
     radius: form==='se04'?1.65:form==='sentinel'?1.4:probe ? PROBE.radius : elite ? 1.05 : form === 'scuttler' ? .86 : form === 'brute' ? .95 : .8,
     hitRadius: form==='se04'||form==='sentinel'?1.65:probe ? .44 : form === 'scuttler' ? .91 : form === 'brute' ? 1.18 : form === 'seer' ? .94 : 1.05,
@@ -43,6 +43,7 @@ export function configureUnit(e, u, wave) {
   if(form==='se04'){e.elite=false;e.coverCrouch=0;e.hp=1200;e.se04ShotIndex=0;e.se04Attack='cannon';}
   // SE-03 Sentinel (modèle Blender) : en complément du SE-04, même blindage, tir alterné canons / missiles.
   if(form==='sentinel'){e.elite=false;e.coverCrouch=0;e.hp=1200;}
+  if(form==='stalker'&&!e.boss){e.attackTimer=.4;e.aimHeight=1.38;}
   e.maxHp=e.hp;
   return e;
 }

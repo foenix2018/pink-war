@@ -6,7 +6,8 @@ import {HUMAN_REFERENCE} from './enemy-humanoid-data.js';
 import {FIELD_RIFLE,carriesFieldRifle} from './enemy-weapon-layout.js';
 import {buildBruteV3} from './enemy-brute-v3.js';
 import {buildSpectre} from './enemy-spectre.js';
-import {buildPursuer,buildSynthetic} from './enemy-poster-chassis.js';
+import {buildP07} from './p07-chassis.js';
+import {buildSynthetic} from './enemy-poster-chassis.js';
 
 // A new hard-surface body over the approved hero's anatomical reference.
 // Planar plates and tapered chamfers replace inflated limbs and round shoulders.
@@ -31,8 +32,9 @@ const reference=HUMAN_REFERENCE.joints;
 export function buildHumanoidRobot({form,elite,ranged,detail,armor,dark,servo,hazard,optics,glow,reactor,boneAt,assembly,thorax,pelvis,chassisFinish=null}){
  if(form==='spectre')return buildSpectre({armor,dark,servo,glow,boneAt,assembly,thorax,pelvis});
  if(form==='listener')return buildListener({form,elite,ranged,detail,armor,dark,servo,hazard,optics,glow,boneAt,assembly,thorax,pelvis});
- if(form==='stalker'||form==='synth'){
-  const r=(form==='stalker'?buildPursuer:buildSynthetic)({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis,chassisFinish});
+ if(form==='stalker')return buildP07({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis,detail});
+ if(form==='synth'){
+  const r=buildSynthetic({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis,chassisFinish});
   if(ranged)Object.assign(r,mountRangedWeapon({form,armor,dark,servo,glow,boneAt,assembly,thorax,a:assembly(thorax),poster:true}));
   return r;
  }

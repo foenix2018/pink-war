@@ -1,7 +1,7 @@
 import {finishM12PatrolFrame,finishM12PatrolLimb} from './m12-chassis-finish.js';
-// PO-07 « Poursuivant » and SY-05 « Synthétique » — chassis redrawn from the Pink Wars enemy posters (4 Nov 2026):
+// SY-05 « Synthétique » — chassis redrawn from the Pink Wars enemy posters (4 Nov 2026):
 // worn graphite riveted plates, exposed black mechanics, scarlet light seams, stencilled designations.
-// The game names stay PO-07 and SY-05. Front is −Z, units are metres. Every rigid piece is baked by the enemy factory
+// Front is −Z, units are metres. Every rigid piece is baked by the enemy factory
 // into shared skinned batches; nothing is allocated per frame.
 import * as T from './vendor/three.webgpu.min.js';
 import {matrix,loft} from './geo.js';
@@ -12,16 +12,6 @@ export const POSTER_CHASSIS_REVISION='poster-graphite-v1';
 const plate=(points,depth=.03)=>profiledPanel(points,{depth,bulge:.008,round:.022,detail:3});
 const cylinder=new T.CylinderGeometry(1,1,1,12),sphere=new T.SphereGeometry(1,8,5);
 const reference=HUMAN_REFERENCE.joints;
-
-// Shared pieces.
-const chestPO=plate([[-.12,.15],[.09,.19],[.15,.08],[.11,-.08],[.02,-.20],[-.10,-.10],[-.15,.03]],.05);
-const pauldronPO=plate([[-.16,-.06],[.08,-.15],[.20,-.03],[.17,.12],[-.02,.19],[-.19,.09]],.06);
-const thighPO=plate([[-.085,.20],[.075,.21],[.11,.05],[.06,-.22],[-.06,-.20],[-.12,.02]],.04);
-const shinPO=plate([[-.055,.23],[.075,.24],[.07,-.20],[.005,-.28],[-.07,-.17]],.032);
-const forearmPO=plate([[-.055,.14],[.055,.19],[.085,.04],[.045,-.17],[-.045,-.15],[-.075,.03]],.04);
-// Long swept-back hunter skull: lofted upright, then laid backwards and raised towards the rear.
-const skullPO=loft([[0,.035,.03],[.05,.085,.068],[.15,.108,.085],[.27,.092,.074],[.37,.058,.048],[.43,.018,.018]],10).toNonIndexed();
-skullPO.rotateX(Math.PI/2-.28);skullPO.translate(0,1.865,-.165);skullPO.computeVertexNormals();
 
 const chestSY=plate([[-.15,.17],[.11,.20],[.17,.10],[.16,-.10],[.06,-.17],[-.10,-.15],[-.17,-.02]],.06);
 const pauldronSY=plate([[-.15,-.10],[.12,-.13],[.20,.0],[.18,.15],[.02,.20],[-.17,.12],[-.20,.0]],.07);
@@ -51,82 +41,6 @@ function kit({armor,dark,servo,glow}){
  return {panel,motor,cable,bolt,seam};
 }
 const tilt=(from,to)=>Math.atan2(to[0]-from[0],from[1]-to[1]);
-
-// PO-07: gaunt security hunter, narrow waist, long swept skull, reverse knees, red seams and coiled hoses.
-export function buildPursuer({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis,chassisFinish=null}){
- const body=assembly(thorax),hips=assembly(pelvis),armRig=[],legRig=[];
- const {panel,motor,cable,bolt,seam}=kit({armor,dark,servo,glow}),label=stencil('PO-07','ORDRE / SÉCURITÉ');
- body.limb(dark,[0,1.05,.04],[0,1.63,.04],.065,.10);
- for(let k=0;k<4;k++)body.box(dark,[.13+k*.03,.034,.10],[0,1.15+k*.062,-.035],[.12,0,0],.01);
- body.box(armor,[.16,.12,.07],[0,1.585,-.10],[.2,0,0],.012);
- for(const side of [-1,1]){
-  panel(body,chestPO,[side*.115,1.465,-.135],[.08,side*-.16,side*-.12]);
-  seam(body,[.012,.09,.01],[side*.07,1.43,-.19],[.08,0,side*-.12]);
-  for(const yy of [1.40,1.55])bolt(body,side*.17,yy,-.17);
-  for(let k=0;k<3;k++)body.limb(servo,[side*.035,1.20+k*.06,-.065],[side*.14,1.24+k*.06,-.02],.011,.008);
-  // Coiled red hoses from the collar to the waist.
-  cable(body,[[side*.05,1.64,-.05],[side*.13,1.52,-.17],[side*.10,1.33,-.13],[side*.04,1.15,-.07]],.009,glow);
-  cable(body,[[side*.08,1.63,.02],[side*.18,1.45,.05],[side*.12,1.20,.10]],.015);
-  panel(body,pauldronPO,[side*.255,1.60,-.005],[.16,side*-.32,side*-.42]);
-  panel(body,pauldronPO,[side*.275,1.555,.06],[.0,side*1.0,side*-.3],[.7,.75,1]);
-  if(label&&side===-1)panel(body,new T.PlaneGeometry(.13,.065),[side*.262,1.625,-.065],[.16,side*-.32,side*-.42],[1,1,1],label);
-  for(const yy of [1.56,1.67])bolt(body,side*.29,yy,-.08);
-  body.box(armor,[.085,.30,.08],[side*.085,1.42,.15],[.08,0,0],.012);
-  seam(body,[.01,.18,.01],[side*.085,1.42,.193],[.08,0,0]);
- }
- // Rear antenna rod with a red tip, as on the poster.
- body.limb(dark,[-.10,1.50,.16],[-.17,2.17,.27],.015,.008);body.add(sphere,glow,matrix([-.17,2.18,.27],[0,0,0],[.012,.012,.012]),false);
- hips.box(dark,[.23,.12,.17],[0,1.065,0],[0,0,0],.016);
- hips.box(armor,[.12,.13,.05],[0,1.02,-.10],[.1,0,0],.012);
- for(const side of [-1,1]){hips.box(armor,[.09,.16,.11],[side*.15,1.06,-.04],[.1,0,side*-.2],.016);seam(hips,[.008,.09,.008],[side*.17,1.06,-.10],[.1,0,side*-.2]);}
- // Head.
- const neck=boneAt('sensor-head',[0,1.70,.02],thorax),head=assembly(neck);
- if(chassisFinish==='m12')finishM12PatrolFrame({body,hips,head,armor,dark,servo,synth:false});
- body.limb(servo,[0,1.60,.04],[0,1.78,-.02],.032,.026);head.limb(dark,[0,1.74,0],[0,1.84,-.04],.03,.03);
- head.add(skullPO,armor);
- head.box(dark,[.17,.05,.05],[0,1.862,-.125],[.1,0,0],.008);
- head.box(optics,[.15,.016,.012],[0,1.872,-.152],[.1,0,0],.002,false);
- head.add(sphere,optics,matrix([.055,1.93,-.08],[0,0,0],[.014,.014,.014]),false);
- head.box(armor,[.026,.045,.30],[0,1.965,.09],[-.27,0,0],.008);
- for(const side of [-1,1]){
-  head.limb(dark,[side*.05,1.84,-.10],[side*.032,1.77,-.125],.015,.009);
-  head.box(armor,[.03,.07,.16],[side*.09,1.89,.0],[-.25,side*.12,0],.008);
-  cable(head,[[side*.07,1.84,.04],[side*.10,1.76,.07],[side*.06,1.66,.06]],.008,glow);
- }
- for(const side of [-1,1]){
-  // Arms keep the reference reach so the field-rifle IK grips stay valid.
-  const s=[side*.20,1.492,.015],e=[side*.30,1.258,.043],w=[side*.36,1.005,-.03];
-  const upper=boneAt(`arm-${side}-shoulder`,s,thorax),lower=boneAt(`arm-${side}-elbow`,e,upper),wrist=boneAt(`arm-${side}-wrist`,w,lower);
-  const u=assembly(upper),l=assembly(lower),f=assembly(wrist);
-  motor(u,s,.05,.06);u.limb(dark,s,e,.036,.03);u.limb(armor,[s[0]+side*.01,s[1]-.06,s[2]-.01],[e[0],e[1]+.05,e[2]-.01],.05,.036);
-  u.limb(servo,[s[0]+side*.03,s[1]-.05,s[2]+.04],[e[0]+side*.03,e[1]+.04,e[2]+.04],.01,.008);
-  motor(l,e,.045,.06);l.limb(dark,e,w,.032,.026);
-  const mid=[(e[0]+w[0])/2,(e[1]+w[1])/2,(e[2]+w[2])/2],a=side*tilt([Math.abs(e[0]),e[1]],[Math.abs(w[0]),w[1]]);
-  panel(l,forearmPO,[mid[0]+side*.012,mid[1],mid[2]-.03],[0,side*-.12,a],[.75,.8,1]);
-  seam(l,[.01,.15,.01],[mid[0]+side*.014,mid[1],mid[2]-.062],[0,0,a]);
-  for(const yy of [-.06,.06])bolt(l,mid[0]+side*.03,mid[1]+yy,mid[2]-.06);
-  cable(l,[[e[0]+side*.03,e[1],e[2]+.04],[mid[0]+side*.05,mid[1],mid[2]+.03],[w[0]+side*.02,w[1]+.03,w[2]+.03]],.008,glow);
-  f.box(dark,[.07,.09,.045],[w[0],w[1]-.05,w[2]],[0,0,0],.009);
-  for(let k=0;k<4;k++){const x=w[0]+(k-1.5)*.019;f.limb(servo,[x,w[1]-.075,w[2]],[x,w[1]-.15,w[2]-.03],.007,.005);f.limb(dark,[x,w[1]-.15,w[2]-.03],[x,w[1]-.185,w[2]-.075],.005,.0015);}
-  f.limb(servo,[w[0]-side*.04,w[1]-.03,w[2]],[w[0]-side*.065,w[1]-.10,w[2]-.05],.008,.004);
-  armRig.push({upper,lower,wrist,side});
-  // Reverse-jointed legs: rear knee, long shin, forward toe claws and a heel spur.
-  const hip=[side*.12,1.08,.02],knee=[side*.17,.67,.20],ankle=[side*.19,.14,-.02];
-  const upperLeg=boneAt(`leg-${side}-hip`,hip,pelvis),lowerLeg=boneAt(`leg-${side}-knee`,knee,upperLeg),foot=boneAt(`leg-${side}-ankle`,ankle,lowerLeg);
-  const v=assembly(upperLeg),c=assembly(lowerLeg),b=assembly(foot);
-  motor(v,hip,.06);v.limb(dark,hip,knee,.048,.04);panel(v,thighPO,[side*.155,.90,-.01],[.22,side*-.12,side*-.07],[1.05,1.05,1.2]);panel(v,thighPO,[side*.19,.93,.05],[.1,side*1.2,side*-.07],[.7,.8,1]);
-  seam(v,[.009,.16,.009],[side*.17,.91,-.06],[.22,0,0]);
-  motor(c,knee,.06);c.limb(dark,knee,ankle,.033,.024);
-  c.limb(servo,[side*.21,.64,.17],[side*.23,.19,-.015],.016,.009);c.limb(armor,[side*.15,.61,.14],[side*.16,.21,-.03],.027,.019);
-  panel(c,shinPO,[side*.17,.43,.02],[.30,0,0],[.85,.95,1.1]);seam(c,[.009,.17,.01],[side*.19,.46,-.04],[.30,0,0]);
-  motor(b,ankle,.034);
-  for(const toe of [-1,0,1])b.limb(armor,[ankle[0]+toe*.022,.085,-.035],[ankle[0]+toe*.06,.025,-.20+Math.abs(toe)*.03],.022,.005);
-  b.limb(dark,[ankle[0],.09,.015],[ankle[0],.03,.11],.026,.012);
-  if(chassisFinish==='m12')finishM12PatrolLimb({arm:u,forearm:l,hand:f,calf:c,foot:b,shoulderAt:s,elbow:e,wrist:w,ankle,knee,side,armor,dark,servo,synth:false});
-  legRig.push({upper:upperLeg,lower:lowerLeg,foot,side,hip,knee,ankle});
- }
- return {legRig,armRig,bladeRig:[],groundGun:null,gunSignal:null,sensorAnchor:[0,1.872],hipHeight:reference.LeftUpLeg[1]};
-}
 
 // SY-05: armoured tactical android — broad layered plates, belt and pouches, ear-cup helmet with antennas,
 // red triangle emblems and lit seams, heavy boots. Upright knees (human gait).

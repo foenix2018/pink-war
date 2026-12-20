@@ -2,7 +2,7 @@
 export const ENEMY_BEHAVIORS=Object.freeze(Object.fromEntries(Object.entries({
  sp09:['SP-09','sniper à longue portée'],
  spectre:['SPECTRE K-9','chasseur de proximité'],
- sentinel:['SE-03','garde de zone'],se04:['SE-04','suppression lourde mobile'],stalker:['PO-07','chasseur et flanqueur'],scuttler:['RPT-17','harcèlement mobile'],
+ sentinel:['SE-03','garde de zone'],se04:['SE-04','suppression lourde mobile'],stalker:['P-07','infanterie légère · tir en mouvement'],scuttler:['RPT-17','harcèlement mobile'],
  seer:['REC-01','éclaireur et relais'],listener:['TR-15','pisteur acoustique'],synth:['SY-05','couvertures tactiques'],
  brute:['BR-11','briseur de siège'],bulwark:['R-11','bouclier des alliés'],probe:['S-19','drone orbital']
 }).map(([k,[label,role]])=>[k,Object.freeze({label,role})])));
@@ -67,8 +67,8 @@ export function specialistCombatOrder(e,ctx={}){
  case 'stalker':{
   if(underFire&&seen&&r<8)return cache(e,ctx,()=>move(e,point(e,t,-2.3,s*2.2),ctx,'break-contact',{speedScale:1.22}),1.5);
   if(e.ranged&&underFire)return null;
-  if(!seen||r<=5||r>27)return null;
-  return cache(e,ctx,()=>move(e,point(e,t,clamp(r*.36,3.3,7.5),s*clamp(r*.33,3.3,6)),ctx,'flank',{speedScale:1.2}),1.15);
+  if(!seen||r<=5||r>35)return null;
+  return cache(e,ctx,()=>move(e,point(e,t,clamp(r*.42,2.2,8),s*clamp(r*.30,2,5)),ctx,'flank',{speedScale:1.22}),.9);
  }
  case 'scuttler':{
   if(r>22||!seen)return null;
