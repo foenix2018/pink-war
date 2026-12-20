@@ -67,7 +67,7 @@ export function relayVisualContact(e,{time,seen,threat,allies,obstacles,segmentB
  if(!seen||!['synth','listener'].includes(e.form)||time<(e.visualRelayAt||0))return;
  e.visualRelayAt=time+3.5;
  for(const ally of allies){
-  if(ally===e||ally.awareness==='engaged'||distance(e,ally)>18||Math.abs((e.elevation||0)-(ally.elevation||0))>1)continue;
+  if(ally===e||ally.form==='spectre'||ally.awareness==='engaged'||distance(e,ally)>18||Math.abs((e.elevation||0)-(ally.elevation||0))>1)continue;
   if(obstacles.some(b=>segmentBox(eye(e),eye(ally),b)!==null))continue;
   ally.lastKnownX=threat.x;ally.lastKnownZ=threat.z;ally.lastKnownHeight=threat.floor??threat.y-1.25;
   ally.awareness='search';ally.lastHeardAt=time;ally.alertedUntil=Math.max(ally.alertedUntil||0,time+4);

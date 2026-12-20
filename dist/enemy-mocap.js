@@ -15,7 +15,7 @@ export const MOCAP_TRAITS=Object.freeze({
  synth:Object.freeze({cadence:.96,hunch:.03,drop:0,sway:.8,arms:1,scan:'sweep',engagedDrop:.045,label:'tacticien droit, épaules carrées, s’abaisse pour tirer'}),
  listener:Object.freeze({cadence:.88,hunch:.07,drop:.02,sway:.9,arms:1,scan:'listen',engagedDrop:.03,label:'écoute : tête inclinée, paraboles qui pivotent'}),
  brute:Object.freeze({cadence:.72,hunch:.10,drop:.03,sway:2.1,arms:1.35,scan:'heavy',engagedDrop:.05,label:'colosse lent, roulis lourd, bras qui battent'}),
- spectre:Object.freeze({cadence:1.18,hunch:.22,drop:.07,sway:1.1,arms:.8,scan:'hunter',engagedDrop:.11,label:'traqueur bas, lames en avant à l’assaut'})
+ spectre:Object.freeze({cadence:1.18,hunch:.22,drop:.07,sway:1.1,arms:.8,scan:'hunter',engagedDrop:.11,label:'marche calme, poursuite à vue, garde et directs alternés'})
 });
 
 const FLIP=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI),FLIP_INV=FLIP.clone().invert();
@@ -72,6 +72,11 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
    stance+=((moving?0:1)-stance)*mix;
    hunt+=((engaged?1:0)-hunt)*mix;
   }
+  // Coil, extend just before impact, then return to guard without snapping.
+  const boxing=form==='spectre',wind=boxing?c.meleeWindup||0:0;
+  const smooth=x=>x*x*(3-2*x);
+  const strike=boxing?(wind>0?smooth(THREE_CLAMP((wind-.62)/.38,0,1)):smooth(c.meleeStrike||0)):0;
+  const coil=boxing?smooth(Math.min(wind/.62,1))*(1-strike):0;
   // Pelvis: native bob and sway, plus the chassis' own drop and the combat brace.
   const bob=(P(nb('Hips')).y-rest.hipsY)*k;
   const drop=traits.drop*(moving?1:.4)+(engaged?traits.engagedDrop:0)+(form==='brute'?Math.min(c.brace-.52*(c.cover||0),.16)+.52*(c.cover||0):c.brace); // the Brute braces, but follows its hit zone down behind cover
@@ -86,6 +91,9 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
   e.x=e.x*.5-traits.hunch*(moving?1:.6)-(run?.06:0)-(c.covered?.10:0)+c.recoil*.07+(c.impact?.pitch??c.hit*.12);
   e.x=THREE_CLAMP(pelvisPitch+e.x,-.40,.22)-pelvisPitch; // a robot leans into the run, it never folds flat
   e.y=e.y*traits.sway+(c.impact?.yaw??c.hit*.16*(c.hitSide||1));e.z=e.z*traits.sway+(c.impact?.roll||0)-THREE_CLAMP((c.turnRate||0)*.008,-.065,.065);
+  if(boxing){
+   e.y+=c.punchSide*(strike*.42-coil*.27);e.x-=strike*.10;
+  }
   thorax.quaternion.setFromEuler(e);
   pelvis.updateMatrix();thorax.updateMatrix();
   // Head: native look, counter the hunch to keep the sensors on target, then the chassis' scanning style.
@@ -112,13 +120,24 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
     a.lerp(meleeTarget.set(arm.side*.40,-1,.10).normalize(),.86*stance).normalize();
     b.lerp(meleeTarget.set(arm.side*.26,-1,-.15).normalize(),.9*stance).normalize();
    }
-   if(c.guard){a.set(arm.side*.35,-.45,-.82).normalize();b.set(-arm.side*.25,.55,-.8).normalize();} // guard / wind-up: fists raised
-   if(form==='spectre'){
-    a.lerp(meleeTarget.set(arm.side*.40,-.86,-.38).normalize(),hunt).normalize();
-    b.lerp(meleeTarget.set(arm.side*.10,-.46,-1).normalize(),hunt).normalize();
-   } // blades forward
-   if(c.meleeWindup>0){const w=Math.min(1,c.meleeWindup);a.lerp(meleeTarget.set(arm.side*.38,.2,.48).normalize(),w).normalize();b.lerp(meleeTarget.set(arm.side*.15,.7,-.3).normalize(),w).normalize();}
-   if(c.meleeStrike>0&&arm.side>0){a.lerp(meleeTarget.set(.12,-.15,-1).normalize(),c.meleeStrike).normalize();b.lerp(meleeTarget.set(0,0,-1),c.meleeStrike).normalize();}
+   if(!boxing&&c.guard){a.set(arm.side*.35,-.45,-.82).normalize();b.set(-arm.side*.25,.55,-.8).normalize();} // guard / wind-up: fists raised
+   if(boxing){
+    const s=arm.side;
+    // Keep the native running swing. Bring the other hand up to protect the visor.
+    const chase=hunt*(moving?.24:.87);
+    a.lerp(meleeTarget.set(s*.36,-.86,-.38).normalize(),chase).normalize();
+    b.lerp(meleeTarget.set(s*.10,-.46,-1).normalize(),chase).normalize();
+    a.lerp(meleeTarget.set(s*.22,-.92,-.42).normalize(),c.grip).normalize();
+    b.lerp(meleeTarget.set(-s*.36,.68,-.82).normalize(),c.grip).normalize();
+    if(s===c.punchSide){
+     a.lerp(meleeTarget.set(s*.58,-.54,.55).normalize(),coil).normalize();
+     b.lerp(meleeTarget.set(-s*.23,.18,-1).normalize(),coil).normalize();
+     a.lerp(meleeTarget.set(-s*.33,-.18,-1).normalize(),strike).normalize();
+     b.lerp(meleeTarget.set(-s*.20,-.08,-1).normalize(),strike).normalize();
+    }
+   }
+   if(!boxing&&c.meleeWindup>0){const w=Math.min(1,c.meleeWindup);a.lerp(meleeTarget.set(arm.side*.38,.2,.48).normalize(),w).normalize();b.lerp(meleeTarget.set(arm.side*.15,.7,-.3).normalize(),w).normalize();}
+   if(!boxing&&c.meleeStrike>0&&arm.side>0){a.lerp(meleeTarget.set(.12,-.15,-1).normalize(),c.meleeStrike).normalize();b.lerp(meleeTarget.set(0,0,-1),c.meleeStrike).normalize();}
    uq.setFromUnitVectors(arm.dirU,a);arm.upper.quaternion.copy(q2.copy(thoraxRootQ).invert().multiply(uq));
    tq.setFromUnitVectors(arm.dirL,b);arm.lower.quaternion.copy(q2.copy(uq).invert().multiply(tq));arm.wrist.quaternion.identity();
   }

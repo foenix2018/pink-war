@@ -5,7 +5,7 @@ import {profiledPanel} from './armor-profiles.js';
 import {HUMAN_REFERENCE} from './enemy-humanoid-data.js';
 import {FIELD_RIFLE,carriesFieldRifle} from './enemy-weapon-layout.js';
 import {buildBruteV3} from './enemy-brute-v3.js';
-import {buildSpectre} from './enemy-spectre.js?v=ot01-3';
+import {buildSpectre} from './enemy-spectre.js?v=ot01-4';
 import {buildP07} from './p07-chassis.js';
 import {buildSynthetic} from './enemy-poster-chassis.js';
 

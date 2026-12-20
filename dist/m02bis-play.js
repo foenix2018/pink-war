@@ -641,7 +641,7 @@ async function boot(){
  }
  function loadMarket(){
   return marketTask??=(async()=>{
-   const [glb,script]=await Promise.all([m02Scene(loader,'market'),import('./m02bis-market-play.js?v=usages-1-sas-lateral-1')]);
+   const [glb,script]=await Promise.all([m02Scene(loader,'market'),import('./m02bis-market-play.js?v=usages-1-sas-lateral-1-patrouille-fluide-1')]);
    const room=glb.scene;
    room.traverse(o=>{if(o.name.startsWith('MarketExit_'))marketExitMesh.push([o,o.position.y]);});
    if(!marketEntry.length||!marketExitMesh.length)throw Error('Éléments cinématiques du marché absents');

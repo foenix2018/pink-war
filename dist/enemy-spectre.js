@@ -35,7 +35,7 @@ function hull(rings,axis){
 }
 
 export function buildSpectre({armor,dark,servo,glow,boneAt,assembly,thorax,pelvis,detail}){
- const fine=detail!=='low',body=assembly(thorax),hips=assembly(pelvis),armRig=[],legRig=[],bladeRig=[];
+ const fine=detail!=='low',body=assembly(thorax),hips=assembly(pelvis),armRig=[],legRig=[],bladeRig=[],grips=[];
  const pivot=(name,p,base)=>boneAt(name,metres(p),base);
  const head=assembly(pivot('sensor-head',[0,1780,-31],thorax));
  const ink=new T.MeshStandardMaterial({color:0xe2d6c3,metalness:.18,roughness:.72});
@@ -185,15 +185,22 @@ export function buildSpectre({armor,dark,servo,glow,boneAt,assembly,thorax,pelvi
   S(hand,[[751,532,-21,34,47],[795,528,-20,42,44],[854,517,-18,31,31],[880,514,-17,23,24]],dark);
   R(hand,servo,[533,878,3],[547,788,14],13,15);
   P(hand,[[548,863,2],[564,812,24],[573,748,18],[563,748,-61],[542,823,-54]],side,22);
+  // Three linked finger hinges on each hand, plus the opposing thumb.
+  const knuckles=pivot('ot01-knuckles-'+s,X(537,748,-22),wrist);
+  const mid=pivot('ot01-middle-'+s,X(538,689,-22),knuckles);
+  const tipJoint=pivot('ot01-tips-'+s,X(514,640,-22),mid);
+  const pinky=pivot('ot01-thumb-'+s,X(514,830,-37),wrist);
+  const f1=assembly(knuckles),f2=assembly(mid),f3=assembly(tipJoint),thumb=assembly(pinky);
+  grips.push({side:s,knuckles,mid,tipJoint,thumb:pinky});
   for(const k of [-1,0,1]){
    const y=748+Math.abs(k)*11,z=-22+k*36;
    const a=[537,y,z],b=[538,y-59,z+k*9],c=[514,y-108,z+k*15],tip=[465,y-141,z-13+k*18];
-   R(hand,dark,a,b,15,12);R(hand,steel,b,c,12,10);R(hand,dark,c,tip,11,1);
-   if(fine){axle(hand,X(...a),s,14,13);axle(hand,X(...b),s,11,10);}
+   R(f1,dark,a,b,15,12);R(f2,steel,b,c,12,10);R(f3,dark,c,tip,11,1);
+   if(fine){axle(hand,X(...a),s,14,13);axle(f1,X(...b),s,11,10);}
   }
-  R(hand,steel,[514,830,-37],[458,794,-67],21,15);
-  R(hand,dark,[458,794,-67],[434,739,-68],15,11);
-  R(hand,steel,[434,739,-68],[438,691,-59],11,1);
+  R(thumb,steel,[514,830,-37],[458,794,-67],21,15);
+  R(thumb,dark,[458,794,-67],[434,739,-68],15,11);
+  R(thumb,steel,[434,739,-68],[438,691,-59],11,1);
   // A virtual hip-to-hock link keeps the engine's foot plant. The physical
   // femur and tibia fold inside that link, independently of the metatarsus.
   const hip=X(153,1100,14),knee=X(153,748,-132),hock=X(153,552,144),ankle=X(273,175,12);
@@ -246,5 +253,5 @@ export function buildSpectre({armor,dark,servo,glow,boneAt,assembly,thorax,pelvi
   R(b,dark,[275,135,31],[271,28,120],24,17);
   S(b,[[1,270,135,21,35],[35,270,113,24,22],[54,271,97,17,17]]);
  }
- return {legRig,armRig,bladeRig,groundGun:null,gunSignal:null,sensorAnchor:[0,1.88],hipHeight:HUMAN_REFERENCE.joints.LeftUpLeg[1],revision:SPECTRE_REVISION};
+ return {legRig,armRig,bladeRig,grips,groundGun:null,gunSignal:null,sensorAnchor:[0,1.88],hipHeight:HUMAN_REFERENCE.joints.LeftUpLeg[1],revision:SPECTRE_REVISION};
 }

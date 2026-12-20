@@ -1,3 +1,4 @@
+import {OT01} from './ot01-behavior.js';
 import {OT01_CODE,OT01_DISPLAY} from './ot01-identity.js';
 import {installBR11} from './br11.js';
 import {createSP09} from './sp09.js';
@@ -20,9 +21,9 @@ import {bruteSurfaces} from './brute-surfaces.js';
 import {BRUTE_V3} from './enemy-brute-v3.js';
 import {FIELD_RIFLE,P07_RIFLE,LISTENER_TOOL,carriesFieldRifle} from './enemy-weapon-layout.js';
 import {createRifleArmPose} from './enemy-rifle-pose.js';
-import {buildHumanoidRobot} from './enemy-humanoid.js?v=ot01-3';
+import {buildHumanoidRobot} from './enemy-humanoid.js?v=ot01-4';
 import {POSTER_CHASSIS_REVISION} from './enemy-poster-chassis.js';
-import {createMocapDriver,MOCAP_REVISION} from './enemy-mocap.js?v=ot01-3';
+import {createMocapDriver,MOCAP_REVISION} from './enemy-mocap.js?v=ot01-4';
 import {posterWear,applyPosterWear} from './poster-wear.js';
 import {HUMAN_REFERENCE,sampleHumanStep,humanIdleBob} from './enemy-human-motion.js';
 
@@ -365,13 +366,22 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
     }
     const impactMotion=createImpactMotion();let impactTime=null;
     const motionSample=new Float64Array(5);
-    let previousTime=null,previousX=0,previousZ=0,motionSpeed=0,cycle=0;
+    let grip=0,previousTime=null,previousX=0,previousZ=0,motionSpeed=0,cycle=0;
     let previousProbeTime=null,dronePitch=0,droneRoll=0;
     root.userData.animate=(time,phase=0,moving=true,flight={},simulationTime=time)=>{
       const alert=enemyAlertState(flight,simulationTime);
       const reaction=impactMotion.update(impactTime===null?0:Math.max(0,simulationTime-impactTime),simulationTime,flight.hitImpulse);impactTime=simulationTime;
       if(form==='spectre'){
-        const deploy=alert==='engaged'?1:.012,step=previousTime===null?1:Math.max(0,time-previousTime)*7;
+        const guarding=alert==='engaged'&&(flight.otGuard||flight.combatPose==='melee-windup'||simulationTime-(flight.lastMeleeAt??-99)<OT01.followThrough);
+        const deploy=alert==='engaged'&&!guarding?1:.012,step=previousTime===null?1:Math.max(0,time-previousTime)*9;
+        grip+=T.MathUtils.clamp(Number(guarding)-grip,-step,step);
+        for(const g of kit.humanoid.grips){
+          joints[g.knuckles].rotation.z=-g.side*grip*1.26;
+          joints[g.mid].rotation.z=-g.side*grip*.91;
+          joints[g.tipJoint].rotation.z=-g.side*grip*.53;
+          joints[g.thumb].rotation.z=g.side*grip*.72;
+          joints[g.thumb].rotation.x=grip*.3;
+        }
         for(const i of kit.humanoid.bladeRig){
           const blade=joints[i],extension=blade.scale.y+T.MathUtils.clamp(deploy-blade.scale.y,-step,step);
           blade.scale.setScalar(extension);
@@ -458,7 +468,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null}={}){
           const hit=Math.max(0,1-(simulationTime-(flight.hitAt??-99))/.25),pulse=simulationTime-(flight.lastShotAt??-99)<.12?1:0;
           const lowered=form==='listener'&&alert!=='engaged'?LISTENER_TOOL.patrolPitch:riflePose&&alert==='idle'?-.30:undefined;
           const stride=strideFrame(flight.motionX||0,flight.motionZ||0,flight.yaw||0);
-          const r=mocap.update(dt,time,{frame:{x:root.position.x,z:root.position.z,yaw:root.rotation.y,scale:root.scale.x},grounded:flight.grounded!==false,impact:flight.hitImpulse?reaction:null,strideAngle:stride.angle,turnRate:flight.turnRate||0,speed:motionSpeed,alert,aiming,brace,recoil,hit,hitSide:(flight.hitSide||(Math.floor((flight.hitAt||0)*10)%2?1:-1)),covered,guard:guard||windup,meleeWindup:pose==='melee-windup'?flight.chargeProgress||0:0,meleeStrike:Math.max(0,1-(simulationTime-(flight.lastMeleeAt??-99))/.24),
+          const r=mocap.update(dt,time,{frame:{x:root.position.x,z:root.position.z,yaw:root.rotation.y,scale:root.scale.x},grounded:flight.grounded!==false,impact:flight.hitImpulse?reaction:null,strideAngle:stride.angle,turnRate:flight.turnRate||0,speed:motionSpeed,alert,aiming,brace,recoil,hit,hitSide:(flight.hitSide||(Math.floor((flight.hitAt||0)*10)%2?1:-1)),covered,guard:guard||windup,grip,punchSide:flight.punchSide??1,meleeWindup:pose==='melee-windup'?flight.chargeProgress||0:0,meleeStrike:Math.max(0,1-(simulationTime-(flight.lastMeleeAt??-99))/(form==='spectre'?OT01.followThrough:.24)),
             pitch:T.MathUtils.clamp(flight.aimPitch||0,FIELD_RIFLE.minPitch,FIELD_RIFLE.maxPitch),lowered,pulse,phase:cycle,cover:flight.coverCrouch||0});
           root.userData.nativeMotion=r.clip;root.userData.footContacts=r.plantedFeet;settleBruteBoots(flight.grounded);if(pose!=='melee-windup'&&simulationTime-(flight.lastMeleeAt??-99)>.24)riflePose?.update(joints[kit.groundGun],r.carry);return;
         }

@@ -20,6 +20,7 @@ export function soundWaypoint(enemy,target,obstacles,segmentBox) {
 export function propagateNoise(enemies,noise,obstacles,segmentBox,time) {
   const heard=[];
   for(const e of enemies){
+    if(e.form==='spectre')continue;
     const eye={x:e.x,y:(e.elevation||0)+(e.aimHeight||1.15),z:e.z};
     const distance=Math.hypot(eye.x-noise.x,eye.y-noise.y,eye.z-noise.z);
     let reach=noise.radius*(e.form==='listener'?1.65:e.form==='probe'?1.2:1);

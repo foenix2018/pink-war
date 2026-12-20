@@ -15,7 +15,7 @@ test('OT-01 keeps legacy saves, scaling and melee orders distinct from SP-09',()
  const e={id:1,x:0,z:0,form:'spectre',awareness:'engaged'};
  const order=z=>specialistCombatOrder(e,{time:3,seen:true,threat:{x:0,z}});
  assert.equal(order(12).state,'spectre-stalk');
- assert.equal(order(1.3).state,'blade-strike');
+ assert.equal(order(1.1).state,'punch-guard');
 });
 const pos=b=>b.getWorldPosition(new Vector3());
 for(const detail of ['low','high']){

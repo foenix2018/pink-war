@@ -145,7 +145,7 @@ async function actualObject(name){
  const eliteBoss=GALLERY_ENCOUNTERS.find(e=>e.name===name&&e.form);
  if(eliteBoss){
   // Boss de campagne à châssis de série : même fabrique et même gabarit d'élite que dans les chapitres.
-  const {createEnemyFactory}=await import('./enemies.js?v=ot01-3');
+  const {createEnemyFactory}=await import('./enemies.js?v=ot01-4');
   const root=createEnemyFactory(palette(),{detail:eliteBoss.form==='brute'&&tabletOrMobile?'low':'high'}).create(true,true,eliteBoss.form);
   const source=name+' · '+eliteBoss.model+' · châssis réel du jeu';
   if(eliteBoss.form==='brute'){
@@ -155,7 +155,7 @@ async function actualObject(name){
   return {root,source,animate:t=>root.userData.animate?.(t,0,false,{},t)};
  }
  if(Object.hasOwn(enemyForms,name)){
-  const {createEnemyFactory}=await import('./enemies.js?v=ot01-3');
+  const {createEnemyFactory}=await import('./enemies.js?v=ot01-4');
   const mats=palette();
   const form=enemyForms[name],root=createEnemyFactory(mats,{detail:(form==='brute'||form==='spectre')&&tabletOrMobile?'low':'high'}).create(false,true,form);
   if(form==='brute'){

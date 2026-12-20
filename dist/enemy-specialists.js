@@ -1,3 +1,4 @@
+import {ot01Order} from './ot01-behavior.js';
 import {OT01_CODE} from './ot01-identity.js';
 // PINK WARS — IA tactique V1 validée. Les décisions ne voient que le contact perçu.
 export const ENEMY_BEHAVIORS=Object.freeze(Object.fromEntries(Object.entries({
@@ -43,9 +44,7 @@ export function specialistCombatOrder(e,ctx={}){
   return {point:{x:e.x,z:e.z},stopDistance:.1,speedScale:0,canFire:true,state:'sp09-aim'};
  }
  case 'spectre':{
-  if(!seen||r>28)return null;
-  if(r<1.7)return {point:{x:e.x,z:e.z},stopDistance:0,canFire:true,state:'blade-strike',speedScale:0};
-  return cache(e,ctx,()=>move(e,point(e,t,clamp(r-1.4,1,7),s*(r>5?2.2:.35)),ctx,'spectre-stalk',{speedScale:1.2,stopDistance:.25}),.65);
+  return seen?ot01Order(e,t):null;
  }
  case 'se04':{
   if(!seen)return null;
@@ -116,7 +115,7 @@ export function specialistCombatOrder(e,ctx={}){
 export function specialistVisualRelay(e,{time=0,seen=false,threat,allies=[],obstacles=[],segmentBox}={}){
  if(e.form!=='seer'||!seen||!finite(threat)||time<(e.specialistRelayAt||0))return 0;
  e.specialistRelayAt=time+5.4;let n=0;
- for(const a of allies){if(a===e||a.hp<=0||a.awareness==='engaged'||dist(e,a)>23||Math.abs((a.elevation||0)-(e.elevation||0))>1.2)continue;
+ for(const a of allies){if(a===e||a.form==='spectre'||a.hp<=0||a.awareness==='engaged'||dist(e,a)>23||Math.abs((a.elevation||0)-(e.elevation||0))>1.2)continue;
   if(segmentBox&&obstacles.some(b=>!b.walkableSurface&&segmentBox(eye(e),eye(a),b)!==null))continue;
   a.lastKnownX=threat.x;a.lastKnownZ=threat.z;a.lastKnownHeight=(threat.y??1.25)-1.25;
   a.lastHeardAt=time;a.awareness='search';a.alertedUntil=Math.max(a.alertedUntil||0,time+5);n++;

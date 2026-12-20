@@ -31,7 +31,7 @@ function radio(e,{allies=[],threat,time,seen}){
  e.nextRadioAt=time+18;e.radioCallPending=true;
  for(const a of allies){
   if(a===e||a.hp<=0||distance(a,e)>16||Math.abs((a.elevation||0)-(e.elevation||0))>1.1)continue;
-  if(a.awareness==='engaged')continue;
+  if(a.form==='spectre'||a.awareness==='engaged')continue;
   a.awareness='search';a.lastKnownX=threat.x;a.lastKnownZ=threat.z;
   a.lastKnownHeight=threat.floor??threat.y-1.25;a.lastHeardAt=time;
   a.alertedUntil=Math.max(a.alertedUntil||0,time+6);
