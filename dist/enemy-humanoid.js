@@ -1,4 +1,4 @@
-import {buildListener} from './enemy-listener.js';
+import {buildListener} from './enemy-listener.js?v=tr15-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {loft,bevelBox,matrix} from './geo.js';
 import {profiledPanel} from './armor-profiles.js';

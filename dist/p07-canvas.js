@@ -45,12 +45,15 @@ export function canvasPreview(actor,flash){
      const idx=y*w+x,z=(1-u-v)*a+u*b+v*c;
      if(z<=zBuffer[idx])continue;
      zBuffer[idx]=z;
-     let value=1;
+     let value=1,green=1,indigo=1;
      if(tex?.data){
       const ti=j*2,U=t[ti]*(1-u-v)+t[ti+2]*u+t[ti+4]*v,V=t[ti+1]*(1-u-v)+t[ti+3]*u+t[ti+5]*v;
-      value=.16+.96*tex.data[4*(Math.floor((V-Math.floor(V))*tex.height)*tex.width+Math.floor((U-Math.floor(U))*tex.width))]/255;
+      const source=4*(Math.floor((V-Math.floor(V))*tex.height)*tex.width+Math.floor((U-Math.floor(U))*tex.width));
+      value=.16+.96*tex.data[source]/255;
+      green=lit?tex.data[source+1]/255:value;
+      indigo=lit?tex.data[source+2]/255:value;
      }
-     const i=idx*4;pixels[i]=r*value;pixels[i+1]=g*value;pixels[i+2]=blue*value;pixels[i+3]=255;
+     const i=idx*4;pixels[i]=r*value;pixels[i+1]=g*green;pixels[i+2]=blue*indigo;pixels[i+3]=255;
     }
    }
   }

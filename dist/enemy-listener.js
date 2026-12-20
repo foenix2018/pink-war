@@ -1,318 +1,336 @@
+// TR-15 · Traqueur. Rigid mechanical subassemblies in mm, facing -Z.
 import * as T from './vendor/three.webgpu.min.js';
-import {matrix,loft,profile,limb} from './geo.js';
-import {profiledPanel} from './armor-profiles.js';
-import {HUMAN_REFERENCE} from './enemy-humanoid-data.js';
 import {LISTENER_TOOL} from './enemy-weapon-layout.js';
+import {limb} from './geo.js';
+const metres=p=>p.map(x=>x*.001),vec=p=>new T.Vector3(...p);
+const F=[0,0,-1],B=[0,0,1],Y=[0,1,0];
 
-// E-06 is an exposed acoustic machine, not an infantry helmet with accessories.
-// All coordinates are metres in the shared humanoid bind frame (-Z forward).
-// Each assembly is rigidly skinned by the factory and merged by material.
-const axle=new T.CylinderGeometry(1,1,1,12,1,true).rotateZ(Math.PI/2);
-const jointCollar=new T.TorusGeometry(1,.12,3,12).rotateY(Math.PI/2);
-const ring=new T.TorusGeometry(1,.12,4,16);
-const lens=new T.SphereGeometry(1,10,5);
-const screw=new T.CylinderGeometry(1,1,1,6).rotateX(Math.PI/2);
-const box=new T.BoxGeometry(1,1,1);
-// Closed, chamfered machine casings. Each cross-section has a broad face,
-// real side walls and a rear face; the ends taper around mechanical sockets.
-function casing(rows){
- const p=[],uv=[],idx=[];
- rows.forEach(([y,x,z,offset=0],r)=>{
-  const b=Math.min(x,z)*.30,outline=[[-x+b,-z],[x-b,-z],[x,-z+b],[x,z-b],[x-b,z],[-x+b,z],[-x,z-b],[-x,-z+b]];
-  for(let k=0;k<8;k++){p.push(outline[k][0],y,outline[k][1]+offset);uv.push(k/8,r/(rows.length-1));if(r){const a=(r-1)*8+k,b=(r-1)*8+(k+1)%8,c=r*8+k,d=r*8+(k+1)%8;idx.push(a,c,b,b,c,d);}}
- });
- for(const [r,reverse] of [[0,false],[rows.length-1,true]]){const center=p.length/3;p.push(0,rows[r][0],rows[r][3]||0);uv.push(.5,.5);for(let k=0;k<8;k++){const a=r*8+k,b=r*8+(k+1)%8;idx.push(center,reverse?b:a,reverse?a:b);}}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
-}
-const chest=casing([[-.19,.035,.040],[-.12,.075,.075,-.012],[.105,.175,.12],[.15,.15,.10],[.18,.09,.06,.02]]);
-const shoulder=casing([[-.065,.055,.065],[-.04,.095,.115],[.045,.095,.115],[.075,.06,.07]]).rotateZ(Math.PI/2);
-const thigh=casing([[-.17,.028,.037],[-.135,.052,.072],[.115,.070,.080],[.175,.038,.040]]);
-const shin=casing([[-.18,.023,.032],[-.14,.032,.049],[.115,.050,.065],[.17,.028,.035]]);
-const forearm=casing([[-.13,.025,.033],[-.10,.043,.059],[.105,.046,.068],[.14,.025,.035]]);
-const jointCap=new T.CylinderGeometry(.79,1,1,12).rotateZ(Math.PI/2);
-const toeShell=profile([[-.048,.005],[-.045,.027],[.012,.034],[.035,.014],[.035,.005]],.034,0);
-const headRoof=profile([[-.205,-.025],[-.18,.027],[-.065,.075],[.10,.04],[.115,-.025]],.235,.003);
-const headCheek=profile([[-.17,.01],[-.15,-.075],[-.035,-.10],[.075,-.04],[.07,.035]],.025,.002);
-// Extruded profiles use world-unit UVs; keep their paint in the body atlas tile.
-for(const g of [headRoof,headCheek,toeShell]){
- const uv=g.attributes.uv;let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
- for(let i=0;i<uv.count;i++){minX=Math.min(minX,uv.getX(i));maxX=Math.max(maxX,uv.getX(i));minY=Math.min(minY,uv.getY(i));maxY=Math.max(maxY,uv.getY(i));}
- for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)-minX)/Math.max(.001,maxX-minX),(uv.getY(i)-minY)/Math.max(.001,maxY-minY));
-}
-const opticalDisk=new T.CircleGeometry(1,24).rotateY(Math.PI);
-for(let i=0;i<opticalDisk.attributes.uv.count;i++)opticalDisk.attributes.uv.setX(i,opticalDisk.attributes.uv.getX(i)+1);
-
-function reflector(){
- const p=[],uv=[],idx=[],steps=20,rings=4;
- // Closed shallow paraboloid. The opening points forward (-Z).
- for(const back of [false,true])for(let j=0;j<=rings;j++){
-  const r=.245*j/rings,z=.046-.105*(r/.245)**2+(back?.009:0);
-  for(let k=0;k<=steps;k++){
-   const angle=k/steps*Math.PI*2;p.push(Math.cos(angle)*r,Math.sin(angle)*r,z);uv.push(.5+Math.cos(angle)*r*1.9,1.5+Math.sin(angle)*r*1.9);
-   if(j&&k<steps){const b=(back?(rings+1)*(steps+1):0)+j*(steps+1)+k,a=b-steps-1;if(back)idx.push(a,a+1,b,a+1,b+1,b);else idx.push(a,b,a+1,a+1,b,b+1);}
+// Sweep closed contours. Separate normals on folds, continuous UVs over each face.
+function hull(rings,axis){
+ const n=rings[0].length,positions=[],uv=[],out=vec(axis).normalize();
+ const centre=r=>r.reduce((v,p)=>v.add(p),new T.Vector3()).divideScalar(n);
+ const start=centre(rings[0]),end=centre(rings.at(-1)),normal=new T.Vector3();
+ for(let i=0;i<n;i++)normal.add(rings[0][i].clone().sub(start).cross(rings[0][(i+1)%n].clone().sub(start)));
+ if(normal.dot(out)<0)for(const r of rings)r.reverse();
+ function tri(a,b,c,ta,tb,tc){
+  for(const p of [a,b,c])positions.push(p.x*.001,p.y*.001,p.z*.001);
+  uv.push(...ta,...tb,...tc);
+ }
+ const polar=i=>[.5+.49*Math.cos(i*2*Math.PI/n),.5+.49*Math.sin(i*2*Math.PI/n)];
+ for(let i=0;i<n;i++){
+  const j=(i+1)%n,l=rings.at(-1);
+  tri(start,rings[0][j],rings[0][i],[.5,.5],polar(j),polar(i));
+  tri(end,l[i],l[j],[.5,.5],polar(i),polar(j));
+  for(let k=1;k<rings.length;k++){
+   const a=rings[k-1],b=rings[k],u=i/n,v=(i+1)/n,t=(k-1)/(rings.length-1),s=k/(rings.length-1);
+   tri(a[i],a[j],b[j],[u,t],[v,t],[v,s]);tri(a[i],b[j],b[i],[u,t],[v,s],[u,s]);
   }
  }
- const outer=rings*(steps+1),other=(rings+1)*(steps+1)+outer;
- for(let k=0;k<steps;k++)idx.push(outer+k,outer+k+1,other+k,other+k,outer+k+1,other+k+1);
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;
 }
-const dish=reflector();
-const rim=new T.TorusGeometry(.245,.006,4,24);
-// Poster detail: a lit arc along the outer half of each reflector rim.
-const rimArc=new T.TorusGeometry(.252,.0045,3,18,Math.PI*.85).rotateZ(-Math.PI*.35);
-const innerRim=new T.TorusGeometry(.17,.003,3,20);
-const smallRim=new T.TorusGeometry(.085,.003,3,16);
 
-export function buildListener({armor,dark,servo,hazard,optics,glow,boneAt,assembly,thorax,pelvis,ranged,detail='high'}){
- const detailed=detail!=='low',ref=HUMAN_REFERENCE.joints,a=assembly(thorax),hips=assembly(pelvis),legRig=[],armRig=[];
- const addBox=(to,mat,size,at,rot=[0,0,0])=>to.add(box,mat,matrix(at,rot,size),mat!==glow&&mat!==optics);
- const strut=(to,mat,from,end,r1,r2=r1,shadow=true)=>to.add(limb(from,end,r1,r2,Math.max(r1,r2)<.02?5:8),mat,null,shadow);
- const bolt=(to,at,r=.004)=>to.add(screw,servo,matrix(at,[0,0,0],[r,.004,r]));
- const motor=(to,at,r=.05,width=.065)=>{
-  if(r>.05)to.add(jointCollar,dark,matrix([at[0]+Math.sign(at[0]||1)*(width*.5+.010),at[1],at[2]],[0,0,0],[r*.82,r*.82,r*.82]));
-  to.add(axle,dark,matrix(at,[0,0,0],[width,r,r]));
-  for(const side of [-1,1])to.add(jointCap,servo,matrix([at[0]+side*(width*.5+.003),at[1],at[2]],[0,side===1?0:Math.PI,0],[.012,r*.82,r*.82]));
-  if(detailed){
-   const side=Math.sign(at[0])||1,x=at[0]+side*(width*.5+.015);
-   to.add(ring,servo,matrix([x,at[1],at[2]],[0,Math.PI/2,0],[r*.62,r*.62,r*.62]));
-   to.add(axle,dark,matrix([x+side*.003,at[1],at[2]],[0,0,0],[.007,r*.29,r*.29]));
-   if(r>.045)for(let k=0;k<6;k++){
-    const t=k*Math.PI/3;
-    to.add(jointCap,dark,matrix([x,at[1]+Math.cos(t)*r*.62,at[2]+Math.sin(t)*r*.62],[0,0,0],[.004,.0035,.0035]));
+
+export function buildListener({armor:steel,dark,servo,glow,optics,hazard,boneAt,assembly,thorax,pelvis,ranged,detail}){
+ const fine=detail!=='low',body=assembly(thorax),hips=assembly(pelvis),armRig=[],legRig=[];
+ const pivot=(name,p,base)=>boneAt(name,metres(p),base);
+ const head=assembly(pivot('sensor-head',[0,1800,-52],thorax));
+ const rod=(a,m,p,q,r,t=r)=>a.add(limb(metres(p),metres(q),r*.001,t*.001,r>30?(fine?12:7):r>10?(fine?7:5):(fine?5:4)),m,null,m!==glow&&m!==optics);
+ const cable=(a,points,r,m=dark)=>{
+  const path=new T.CatmullRomCurve3(points.map(p=>vec(metres(p))));
+  a.add(new T.TubeGeometry(path,fine?10:4,r*.001,fine?5:3,false),m);
+ };
+ // Each row describes y, centre X/Z, the two radii and the width of the corner cuts.
+ function shell(a,rows,m=steel){
+  const rings=rows.map(([y,x,z,w,d,c=.61])=>[[-c,-1],[c,-1],[1,-c],[1,c],[c,1],[-c,1],[-1,c],[-1,-c]].map(([u,v])=>vec([x+u*w,y,z+v*d])));
+  a.add(hull(rings,Y),m);
+ }
+ function plate(a,points,axis=F,depth=21,m=steel,lip=3){
+  const rim=points.map(vec),n=vec(axis).normalize(),centre=rim.reduce((t,v)=>t.add(v),new T.Vector3()).divideScalar(rim.length);
+  const base=rim.map(p=>p.clone().addScaledVector(n,-depth));
+  const top=rim.map(p=>p.clone().lerp(centre,.065).addScaledVector(n,lip));
+  a.add(hull([base,rim,top],axis),m,null,m!==glow&&m!==optics);
+ }
+ function axle(a,[x,y,z],s,r,w){
+  const D=(f,t,k,m)=>rod(a,m,[x+s*f,y,z],[x+s*t,y,z],r*k);
+  D(-w,w,1,dark);D(w,w+4,.85,servo);D(w+4,w+8,.73,dark);
+  if(fine){D(w+8,w+11,.49,steel);D(w+11,w+13,.23,dark);}
+ }
+ // Hot rim strips and scope readout share one emissive atlas.
+ function signal(a,g,band){
+  const u=g.attributes.uv;
+  for(let i=0;i<u.count;i++)u.setXY(i,band===0?.025+.45*u.getX(i):band===1?.64:.88,band===0?.04+.92*u.getY(i):.5);
+  a.add(g,glow,null,false);
+ }
+ const light=(a,p,q,r,band=1)=>signal(a,limb(metres(p),metres(q),r*.001,r*.001,5),band);
+ function screen(a,p,w,h,yaw,mat=glow){
+  const g=new T.PlaneGeometry(w/1000,h/1000).rotateY(Math.PI+yaw).translate(...metres(p));
+  if(mat===glow)signal(a,g,0);else a.add(g,mat);
+ }
+ const pin=(a,x,y,z,r=4)=>{if(fine)rod(a,dark,[x,y,z+6],[x,y,z-4],r)};
+ // Narrow chest keel, split cooling ducts and back harness.
+ rod(hips,dark,[-142,1045,11],[142,1045,11],71);
+ shell(hips,[[941,0,-12,32,49],[1048,0,0,101,81],[1126,0,8,83,56]],dark);
+ plate(hips,[[-47,1080,-96],[44,1080,-96],[30,990,-96],[0,950,-68],[-32,990,-96]],F,28);
+ rod(body,dark,[0,1003,23],[0,1520,20],46,76);
+ shell(body,[[1214,0,0,51,43],[1382,0,-12,125,94],[1522,0,0,173,116],[1618,0,9,121,86]],dark);
+ shell(body,[[1036,0,-31,30,39],[1092,0,-40,48,36],[1215,0,-37,32,48],[1404,0,-30,94,83]]);
+ shell(body,[[1264,0,88,45,34],[1518,0,122,87,64],[1661,0,109,66,50]]);
+ for(let i=0;i<5;i++)rod(body,dark,[-48,1420+i*36,184],[48,1420+i*36,184],9);
+ rod(body,dark,[0,1576,21],[0,1860,-82],60,40);
+ for(let i=0;i<6;i++)rod(body,servo,[0,1638+i*26,-i*10-6],[0,1646+i*26,-i*10-9],48);
+ plate(body,[[-82,1585,-115],[-27,1568,-137],[0,1580,-143],[27,1568,-137],[82,1585,-115],[61,1474,-199],[-61,1474,-199]],[0,.5,-1],35);
+ plate(body,[[-28,1540,-171],[28,1540,-171],[0,1490,-200]],[0,.47,-1],5,dark,1);
+ rod(body,optics,[0,1522,-187],[0,1524,-195],6);
+ // Offset optical bores, visor slit and layered wedge above the cable loom.
+ shell(head,[[1740,0,-129,44,55],[1828,0,-111,89,112],[1900,0,-84,109,133],[1960,0,-57,76,71]],dark);
+ shell(head,[[1886,0,-94,106,144],[1908,0,-87,114,152],[1967,0,-45,72,86],[1973,0,-43,60,54]]);
+ plate(head,[[-42,1974,-90],[42,1974,-90],[72,1910,-236],[-72,1910,-236]],[0,1,-.38],9);
+ plate(head,[[-31,1850,-230],[31,1850,-230],[21,1740,-189],[-17,1740,-189]],F,29);
+ rod(head,optics,[-55,1872,-226],[55,1872,-226],4);
+ for(const s of [-1,1]){
+  const X=(x,y,z)=>[x*s,y,z],side=[s,0,0],slant=[s,0,-1];
+  const P=(a,points,normal=F,thickness=18,mat=steel)=>plate(a,points.map(p=>X(...p)),normal,thickness,mat);
+  const R=(a,m,p,q,r,t)=>rod(a,m,X(...p),X(...q),r,t);
+  const C=(a,p,r,m)=>cable(a,p.map(t=>X(...t)),r,m);
+  const bolt=(a,x,y,z,r)=>pin(a,x*s,y,z,r);
+  P(head,[[96,1918,-142],[117,1909,52],[97,1864,79],[106,1836,-78]],side,22);
+  P(head,[[58,1836,-210],[101,1846,-136],[94,1830,5],[68,1790,-104],[41,1749,-183]],slant,15);
+  R(head,dark,[88,1868,-140],[110,1868,-172],37);
+  R(head,servo,[106,1868,-164],[116,1868,-186],30);
+  R(head,dark,[116,1868,-186],[120,1868,-193],24);
+  R(head,optics,[120,1868,-193],[124,1868,-200],18,14);
+  if(fine){
+   for(let j=0;j<3;j++)R(head,servo,[107,1882,-127+j*44],[119,1882,-127+j*44],5);
+   R(head,dark,[55,1960,-90],[68,1913,-220],2);
+  }
+  R(head,servo,[85,1890,23],[99,2040,65],5,3);
+  light(head,X(114,1859,-98),X(115,1863,-38),3);
+  for(let i=0;i<(fine?6:3);i++){
+   const k=i*14;
+   C(head,[[43+k,1582,29+k],[91+k*.72,1686,86+k*.8],[93+k*.57,1824,56+k*.9],[61+k*.4,1885,8]],i%2?7:10,i===2?servo:dark);
+  }
+  if(fine){
+   for(let j=0;j<3;j++){
+    const x=58+j*14;
+    C(head,[[x+22,1585,-49+j*27],[x,1679,-66+j*25],[x+10,1767,-41+j*21],[x-8,1818,-105+j*18]],7,j===1?servo:dark);
    }
   }
- };
- const hose=(to,points,r=.007,mat=dark)=>{
-  const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
-  to.add(new T.TubeGeometry(curve,detailed?14:7,r,detailed?6:4,false),mat);
- };
- const plate=(to,geometry,at,rot=[0,0,0],scale=[1,1,1])=>to.add(geometry,armor,matrix(at,rot,scale));
- const seam=(to,from,end)=>{
-  const v=new T.Vector3(...end).sub(new T.Vector3(...from));
-  const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize());
-  to.add(box,dark,new T.Matrix4().compose(new T.Vector3(...from).add(new T.Vector3(...end)).multiplyScalar(.5),q,new T.Vector3(.002,v.length(),.003)));
- };
- const point=(name,side)=>[...ref[(side===-1?'Left':'Right')+name]];
- const between=(from,to,t)=>from.map((v,i)=>v+(to[i]-v)*t);
-
- // Open thoracic cage with a narrow hydraulic waist and suspended chest plates.
- strut(a,dark,[0,1.04,.035],[0,1.61,.045],.047,.054);
- strut(a,servo,[0,1.08,-.015],[0,1.37,-.03],.020,.026);
- plate(a,chest,[0,1.435,-.025],[.11,0,0],[.85,.9,1]);
- for(const side of [-1,1]){
-  strut(a,dark,[side*.065,1.12,.015],[side*.18,1.52,.055],.027,.035);
-  strut(a,servo,[side*.065,1.15,.00],[side*.15,1.39,.0],.012,.012);
-  strut(a,dark,[0,1.54,.04],[side*.20,1.50,.04],.045,.055);
-
-  plate(a,shoulder,[side*.19,1.55,.032],[.06,side*.08,-side*.13],[1,1,1]);
-  for(const p of [[side*.105,1.51,-.114],[side*.17,1.43,-.126],[side*.105,1.28,-.111]])bolt(a,p);
-  const chestFrame=matrix([side*.06,1.435,-.025],[.11,0,0]);
-  const cp=p=>new T.Vector3(...p).applyMatrix4(chestFrame).toArray();
-  seam(a,cp([-.04,.10,-.126]),cp([.04,.10,-.126]));
-  seam(a,cp([.04,.10,-.126]),cp([.075,.015,-.125]));
-  seam(a,cp([-.06,-.035,-.125]),cp([-.04,-.12,-.096]));
-  for(const p of [[-.04,.10,-.132],[.065,.025,-.143],[-.03,-.10,-.117]])bolt(a,cp(p),.003);
-  hose(a,[[side*.14,1.60,-.035],[side*.23,1.51,-.09],[side*.20,1.31,-.08],[side*.075,1.19,.04]],.011);
-  hose(a,[[side*.07,1.62,.11],[side*.15,1.50,.19],[side*.17,1.30,.13],[side*.05,1.14,.06]],.005,servo);
-  addBox(a,dark,[.065,.12,.075],[side*.145,1.345,.04],[.10,side*.10,0]);
-  for(let k=0;k<3;k++){
-   strut(a,servo,[side*(.13+k*.017),1.31,.005],[side*(.13+k*.017),1.405,.005],.006);
-  }
-  if(detailed){
-   for(let k=0;k<2;k++)hose(a,[[side*(.13-k*.018),1.60,-.01],[side*(.235-k*.018),1.49,-.105-k*.01],[side*(.205-k*.015),1.30,-.08],[side*.065,1.19,.025]],.006-k*.001,k?servo:dark);
-   // Clavicle brackets, hose sockets and flank ribs sit off the main shield.
-   for(let k=0;k<3;k++){
-    addBox(a,armor,[.040,.027,.075],[side*(.12+k*.025),1.53-k*.035,.07],[.1,side*.3,side*.2]);
-    addBox(a,dark,[.031,.009,.07],[side*(.12+k*.025),1.535-k*.035,.07],[.1,side*.3,side*.2]);
+  C(head,[[52,1594,-90],[83,1682,-127],[51,1810,-111]],9);
+  // Clavicles and overlapping shoulder drums, with the original 03 marking.
+  axle(body,X(218,1591,12),s,122,79);
+  R(body,dark,[84,1581,11],[318,1592,21],73);
+  for(let i=0;i<3;i++)R(body,servo,[133+64*i,1590,12],[142+64*i,1590,12],120);
+  shell(body,[[1492,s*221,16,42,90],[1514,s*221,16,61,122],[1639,s*221,16,64,126],[1700,s*221,16,55,91],[1721,s*221,16,42,47]]);
+  if(s===1)screen(body,X(222,1580,-112),99,75,0,hazard);
+  for(const x of [174,266])for(const y of [1535,1628])bolt(body,x,y,-112,5);
+  P(body,[[43,1590,-116],[137,1650,-78],[170,1575,-101],[158,1415,-103],[111,1357,-121],[68,1466,-190]],slant,33);
+  P(body,[[71,1453,-164],[136,1423,-126],[96,1320,-93],[50,1336,-125]],slant,17,dark);
+  R(body,servo,[130,1613,-101],[70,1481,-189],6);
+  R(body,dark,[54,1468,-179],[20,1327,-126],26,21);
+  for(let k=0;k<5;k++)R(body,servo,[51-k*7,1450-k*24,-176+k*9],[48-k*7,1441-k*24,-173+k*9],25-k);
+  R(body,dark,[55,1094,0],[114,1382,-12],19,29);
+  R(body,servo,[39,1104,-59],[87,1353,-78],10,15);
+  C(body,[[157,1582,87],[206,1350,90],[145,1266,32],[85,1310,-92]],12);
+  C(body,[[104,1537,114],[173,1310,128],[76,1224,23],[64,1090,19]],10);
+  C(hips,[[54,1120,60],[179,1127,95],[218,973,79],[167,924,24]],9);
+  P(hips,[[23,1051,-96],[41,1112,-73],[128,1158,-23],[172,1107,29],[95,1090,-39]],slant,28);
+  // Rotating acoustic receivers. Offset reinforced outer segment, black mesh,
+  // radial pickups, copper guide rails and a swivel anchored on the scapula.
+  const base=X(427,1846,178),d=assembly(pivot('receiver-'+s,base,thorax));
+  R(body,dark,[225,1579,96],[427,1846,178],37,26);
+  R(body,servo,[232,1581,156],[414,1831,221],14,11);
+  C(body,[[81,1482,141],[257,1486,204],[371,1654,235],[426,1844,196]],11);
+  axle(body,X(337,1715,170),s,40,44);
+  const local=(u,v,z)=>vec([s*u,v,z]).applyEuler(new T.Euler(.12,-s*.34,-s*.25)).add(vec(base)).toArray();
+  const depth=r=>39-89*(r/210)**2;
+  const point=(r,t,dz=0)=>local(r*Math.cos(t),r*Math.sin(t),depth(r)+dz);
+  const arc=(r,from,to,offset,width,band)=>{
+   const curve=new T.CatmullRomCurve3(Array.from({length:17},(_,i)=>vec(metres(point(r,from+(to-from)*i/16,offset)))));
+   const geo=new T.TubeGeometry(curve,Math.ceil((fine?40:24)*(to-from)/(2*Math.PI)),width*.001,4,false);
+   if(band)signal(d,geo,band);else d.add(geo,servo);
+  };
+  const n=fine?40:20,zones=fine?6:4,pi=Math.PI;
+  const panel=(m,outer)=>{
+   const pos=[],uv=[],seg=outer?n/2:n;
+   const push=(r,t,h)=>{
+    pos.push(...metres(point(r,t,h)));
+    uv.push(.5+.47*r/210*Math.cos(t),.5+.47*r/210*Math.sin(t));
+   };
+   for(let j=0;j<seg;j++){
+    const t=j*2*pi/n-(outer?pi/2:0),t2=t+2*pi/n;
+    for(let i=0;i<zones;i++){
+     const a=210*i/zones,b=210*(i+1)/zones;
+     const a0=[a,t],b0=[b,t],a1=[a,t2],b1=[b,t2];
+     function tri(u,v,w,h,sign){for(const pair of s===sign?[u,v,w]:[u,w,v])push(...pair,h);}
+     const h=outer?-9:0;
+     tri(a0,b1,b0,h,1);if(i)tri(a0,a1,b1,h,1);
+     if(!outer){tri(a0,b0,b1,8,1);if(i)tri(a0,b1,a1,8,1);}
+    }
    }
-   for(const y of [1.36,1.46,1.56]){
-    addBox(a,servo,[.025,.014,.020],[side*.17,y,.105]);
-    bolt(a,[side*.17,y,.09],.003);
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();d.add(g,m);
+  };
+  panel(dark,false);panel(steel,true);arc(210,0,2*pi,1,6);
+  for(let k=1;k<=(fine?6:2);k++)arc(210*k/(fine?7:3),pi/2,1.5*pi,-3,1.1);
+  // Fine wire spokes only appear in the near model.
+  for(let i=0;i<=(fine?19:3);i++){
+   const t=pi*(.5+i/(fine?19:3));
+   for(let j=0;j<3;j++)rod(d,servo,point(j*70,t,-4),point((j+1)*70,t,-4),1.2);
+  }
+  for(const k of [-1,1]){
+   const A=t=>local(0,k*t,depth(t)-16);
+   for(let j=0;j<4;j++){
+    const p=A(50*j),q=A(50*(j+1));rod(d,dark,p,q,10);
+    light(d,local(-8,k*50*j,depth(50*j)-23),local(-8,k*50*(j+1),depth(50*(j+1))-23),3.7,2);
+   }
+   rod(d,steel,A(170),A(210),13);rod(d,servo,A(153),A(160),12);
+   rod(d,dark,local(0,0,-38),point(210,pi+k*.38,-3),4);
+   if(fine)rod(d,servo,local(0,0,-42),point(210,pi+k*.38,-11),2);
+   rod(d,servo,point(204,pi+k*.38,-4),point(204,pi+k*.38,-16),9);
+   if(fine)for(let i=0;i<4;i++){
+    const t=k*(.17+.33*i);
+    rod(d,dark,point(182,t,-10),point(182,t,-16),4);
    }
   }
-  addBox(a,dark,[.062,.09,.045],[side*.12,1.31,-.11],[.12,side*.12,0]);
-  for(let i=0;i<3;i++)addBox(a,servo,[.048,.008,.006],[side*.12,1.285+i*.025,-.136]);
-
- }
- // Shoulder stencil, using the shared decal material.
- a.add(new T.PlaneGeometry(.065,.045).rotateY(Math.PI),hazard,matrix([-.205,1.57,-.097],[.12,.0,.13]));
- // Floating pelvis plates keep the waist free of the old horizontal blocks.
- hips.add(loft([[.885,.075,.06],[.94,.15,.10],[1.005,.13,.085],[1.04,.065,.055]],10),dark);
- for(const side of [-1,1]){
-  motor(hips,[side*.11,.96,0],.068,.075);
-  plate(hips,thigh,[side*.14,.955,-.075],[.08,-side*.23,side*.25],[.85,.45,1]);
-  hose(hips,[[side*.13,1.04,.07],[side*.20,1.00,.11],[side*.17,.87,.04]],.008);
- }
-
- // Small wedge-shaped optical head; no human jaw, helmet or paired eyes.
- const head=boneAt('sensor-head',ref.Head,thorax),h=assembly(head);
- for(const side of [-1,1]){
-  strut(h,dark,[side*.045,1.57,.04],[side*.055,1.82,.035],.014,.018);
-  strut(h,servo,[side*.035,1.60,-.015],[side*.045,1.81,-.015],.007);
-  hose(h,[[side*.07,1.62,.065],[side*.10,1.71,.095],[side*.055,1.82,.07]],.007);
- }
- strut(h,dark,[0,1.59,.035],[0,1.80,.025],.034,.028);
- for(const side of [-1,1]){
-  hose(h,[[side*.08,1.60,.075],[side*.13,1.72,.10],[side*.08,1.85,.08]],.009);
-  hose(h,[[side*.075,1.59,.10],[side*.10,1.76,.14],[side*.055,1.88,.09]],.014);
-  hose(h,[[side*.04,1.62,-.015],[side*.075,1.73,.015],[side*.05,1.82,.005]],.009);
-  for(let i=0;i<3;i++)addBox(h,servo,[.035,.005,.006],[side*.102,1.845+i*.016,-.146],[0,side*.12,0]);
- }
- h.add(loft([[1.79,.045,.055],[1.82,.075,.09],[1.89,.095,.11,-.012],[1.95,.075,.085]],12),dark);
- plate(h,headRoof,[0,1.935,-.015]);
- for(const side of [-1,1]){
-  plate(h,headCheek,[side*.098,1.87,0],[0,-side*.13,0]);
-  bolt(h,[side*.112,1.911,-.138],.005);
-  addBox(h,servo,[.032,.008,.01],[side*.082,1.918,-.177],[0,0,side*.08]);
-  if(detailed){
-   for(let k=0;k<3;k++)addBox(h,dark,[.010,.018,.012],[side*(.055+k*.016),1.944,-.11],[.10,0,0]);
-   h.add(ring,dark,matrix([side*.102,1.872,-.01],[0,Math.PI/2,0],[.025,.025,.025]));
+  rod(d,dark,local(0,0,88),local(0,0,36),39,50);
+  rod(d,servo,local(0,0,44),local(0,0,-38),18,10);
+  rod(d,dark,local(0,0,-33),local(0,0,-58),19,15);
+  rod(d,optics,local(0,0,-59),local(0,0,-64),7);
+  arc(207,pi*.76,pi*.88,-6,2.4,2);
+  // Three links per leg. Two rigid segments fold on a virtual hip-to-hock link.
+  const hip=X(131,1017,12),knee=X(131,654,-131),hock=X(131,485,84),ankle=X(226,129,15);
+  const link=pivot('tr15-link-'+s,hip,pelvis),thigh=pivot('leg-'+s+'-hip',hip,link),shin=pivot('leg-'+s+'-knee',knee,thigh);
+  const lowerLeg=pivot('tr15-hock-'+s,hock,link),foot=pivot('leg-'+s+'-ankle',ankle,lowerLeg);
+  const v=assembly(thigh),c=assembly(shin),h=assembly(lowerLeg),b=assembly(foot);
+  legRig.push({upper:link,lower:lowerLeg,foot,side:s,hip:metres(hip),knee:metres(hock),ankle:metres(ankle),fold:{thigh,shin}});
+  axle(v,hip,s,82,63);rod(v,dark,hip,knee,74,40);
+  shell(v,[[687,131*s,-125,42,50],[776,131*s,-97,63,79],[931,131*s,-32,74,94],[990,131*s,4,50,73]]);
+  P(v,[[209,967,-53],[207,915,33],[199,758,-42],[176,698,-131],[186,809,-168],[200,934,-115]],side,18);
+  P(v,[[78,924,-114],[125,996,-72],[178,930,-114],[179,828,-166],[132,748,-193],[85,774,-167]],F,28);
+  R(v,dark,[205,903,16],[186,673,-92],14);R(v,servo,[187,776,-52],[181,667,-109],10);
+  C(v,[[189,957,42],[190,866,82],[143,747,-14],[154,678,-120]],9);
+  for(const y of [783,909])bolt(v,137,y,-183+(y-783)*.42,5);
+  if(fine){
+   R(v,dark,[184,907,-99],[183,704,-142],12);
+   R(v,servo,[191,858,-119],[196,706,-142],8);
+   R(v,dark,[93,895,-134],[110,778,-180],3);
+   R(v,servo,[189,983,35],[201,888,12],11);
+   C(v,[[176,992,51],[223,931,87],[229,834,27],[194,774,-42]],6);
   }
- }
- h.add(ring,servo,matrix([0,1.88,-.175],[0,0,0],[.037,.037,.037]));
- h.add(lens,dark,matrix([0,1.88,-.181],[0,0,0],[.032,.032,.014]));
- h.add(opticalDisk,optics,matrix([0,1.88,-.209],[0,0,0],[.024,.024,.024]),false);
- strut(h,dark,[.065,1.95,.04],[.082,2.075,.08],.006,.003);
-
- // The two reflectors sit on the shoulders and tilt out from the head,
- // rather than standing vertically above it like circular ears.
- for(const side of [-1,1]){
-  const pivot=boneAt(`receiver-${side}`,[side*.34,1.91,.145],thorax),d=assembly(pivot);
-  const at=[side*.34,1.91,.145],rot=[-.10,side*.37,-side*.21],frame=matrix(at,rot,[1,1.1,1]);
-  const p=v=>new T.Vector3(...v).applyMatrix4(frame).toArray();
-  strut(a,dark,[side*.17,1.52,.12],[side*.34,1.85,.17],.029,.023);
-  strut(a,servo,[side*.14,1.56,.19],[side*.32,1.88,.20],.010);
-  motor(d,at,.055,.08);
-  d.add(lens,dark,matrix([at[0],at[1],at[2]+.06],rot,[.05,.05,.025]));
-  d.add(dish,armor,frame);d.add(rim,servo,frame);if(detailed)d.add(rimArc,glow,matrix(at,rot,[side,1.1,1]),false);d.add(innerRim,dark,frame);d.add(smallRim,dark,frame);
-  for(let k=0;k<8;k++){
-   const angle=k/8*Math.PI*2,co=Math.cos(angle),si=Math.sin(angle);
-   strut(d,dark,p([co*.05,si*.05,.035]),p([co*.235,si*.235,-.056]),.0035);
-   bolt(d,p([co*.228,si*.228,-.06]),.004);
+  axle(c,knee,s,51,54);rod(c,dark,knee,hock,50,39);
+  R(c,servo,[167,622,-110],[167,507,57],16,10);
+  P(c,[[185,619,-98],[182,620,-47],[181,515,96],[177,486,51],[176,523,-31]],side,24);
+  P(c,[[81,609,-133],[167,609,-133],[171,551,-72],[164,492,11],[98,482,20],[89,532,-54]],F,31);
+  axle(h,hock,s,50,46);rod(h,dark,hock,ankle,44,25);
+  R(h,servo,[179,472,89],[251,138,33],11,8);
+  R(h,dark,[185,423,75],[215,292,55],15);
+  R(h,servo,[117,482,109],[201,132,51],12);
+  P(h,[[84,477,32],[130,524,27],[180,464,24],[204,352,-7],[183,275,-7],[123,325,6]],F,27);
+  P(h,[[138,322,6],[203,367,0],[214,298,-4],[244,154,-19],[189,172,-20]],F,25);
+  P(h,[[181,439,120],[190,411,41],[203,279,22],[235,190,57],[217,308,90]],side,19);
+  C(h,[[125,482,127],[151,402,147],[184,236,96],[232,136,35]],7);
+  if(fine){
+   R(h,dark,[180,455,71],[245,181,13],11);
+   R(h,servo,[215,332,42],[248,163,13],7);
+   C(h,[[166,471,92],[195,387,118],[221,253,84],[230,157,49]],7);
   }
-  strut(d,servo,p([0,0,.045]),p([0,0,-.07]),.009);
-  d.add(lens,dark,matrix(p([0,0,-.075]),rot,[.022,.022,.012]));
-  // Two short signal bars and fine cable conduits inside each dish.
-  for(const y of [-.14,.14]){
-   const start=p([.07,y,-.033]),end=p([.07,y+Math.sign(y)*.054,-.056]);
-   strut(d,optics,start,end,.0025,.0025,false);
+  axle(b,ankle,s,38,38);
+  R(b,dark,[226,137,15],[226,48,-15],30,41);
+  P(b,[[197,131,-18],[251,131,-18],[269,56,-61],[183,56,-61]],F,24);
+  for(const k of [-1,0,1]){
+   const x=226+k*58,z=-196+Math.abs(k)*38;
+   R(b,dark,[226+k*17,54,-7],[x,50,z+54],26,20);
+   R(b,servo,[x,50,z+54],[x+19*k,12,z],18,11);
+   P(b,[[x-23,54,z+58],[x+23,54,z+58],[x+k*17+15,2,z],[x+k*17-15,2,z]],[0,.7,-1],12);
+   axle(b,X(x,45,z+49),s,16,15);
   }
-  hose(a,[[side*.11,1.59,.18],[side*.20,1.75,.24],[side*.30,1.88,.20]],.008);
- }
- addBox(a,dark,[.12,.24,.09],[0,1.45,.16]);
- for(let i=0;i<5;i++)addBox(a,servo,[.10,.006,.01],[0,1.37+i*.034,.211]);
-
- for(const side of [-1,1]){
-  const s=point('Arm',side),e=point('ForeArm',side),w=point('Hand',side);
-  const upper=boneAt(`arm-${side}-shoulder`,s,thorax),lower=boneAt(`arm-${side}-elbow`,e,upper),wrist=boneAt(`arm-${side}-wrist`,w,lower);
+  R(b,dark,[226,73,14],[226,14,104],20,13);
+  // On the front view the spectrum terminal is on the left of the picture.
+  const sh=X(305,1573,13),el=X(409,1293,11),wr=X(467,974,-49);
+  const upper=pivot('arm-'+s+'-shoulder',sh,thorax),lower=pivot('arm-'+s+'-elbow',el,upper),wrist=pivot('arm-'+s+'-wrist',wr,lower);
+  armRig.push({upper,lower,wrist,side:s});
   const u=assembly(upper),l=assembly(lower),f=assembly(wrist);
-  motor(u,s,.056,.075);motor(l,e,.048,.07);motor(f,w,.034,.052);
-  strut(u,dark,s,e,.025,.022);
-  strut(u,servo,[s[0]+side*.028,s[1]-.035,s[2]-.03],[e[0]+side*.02,e[1]+.03,e[2]-.03],.009);
-  plate(u,forearm,between(s,e,.52),[0,0,-side*.28],[.82,.74,1]);
-  hose(u,[[s[0]-side*.02,s[1]-.025,s[2]+.04],[e[0]-side*.06,e[1]+.12,e[2]+.07],[e[0],e[1]+.015,e[2]+.035]],.006);
-  strut(l,dark,e,w,.026,.021);
-  plate(l,forearm,between(e,w,.48),[0,0,-side*.11],[1,1,1]);
-  if(detailed){
-   const fm=between(e,w,.48);
-   addBox(l,armor,[.030,.13,.035],[fm[0]+side*.045,fm[1],fm[2]],[0,0,-side*.09]);
-   for(let i=0;i<3;i++)addBox(l,dark,[.013,.005,.030],[fm[0]+side*.062,fm[1]-.04+i*.035,fm[2]],[0,0,-side*.09]);
-   for(const y of [-.075,.075])bolt(l,[fm[0],fm[1]+y,fm[2]-.072],.0035);
-  }
-  strut(l,servo,[e[0]+side*.025,e[1]-.025,e[2]+.035],[w[0]+side*.025,w[1]+.045,w[2]+.035],.009);
-  // Wrist computer and long tool housing match the asymmetric reference.
-  const mid=between(e,w,.57);
-  addBox(l,dark,[.067,.13,.035],[mid[0]+side*.026,mid[1],mid[2]-.042],[0,0,-side*.08]);
-  if(side===-1){
-   addBox(l,servo,[.064,.062,.007],[mid[0]-.02,mid[1]+.025,mid[2]-.065]);
-   addBox(l,dark,[.05,.048,.008],[mid[0]-.02,mid[1]+.025,mid[2]-.070]);
-   for(let k=0;k<5;k++)addBox(l,glow,[.004,.012+k%3*.006,.003],[mid[0]-.037+k*.009,mid[1]+.025,mid[2]-.076]);
-  }else{
-   addBox(l,armor,[.035,.23,.035],[mid[0]+.026,mid[1]-.025,mid[2]-.067],[0,0,-.08]);
-   addBox(l,optics,[.004,.10,.005],[mid[0]+.026,mid[1],mid[2]-.088]);
-   addBox(l,glow,[.004,.16,.004],[mid[0]+.046,mid[1]-.03,mid[2]-.08],[0,0,-.08]);
-  }
-  const handFrame=new T.Matrix4().makeTranslation(...w)
-   .multiply(new T.Matrix4().makeRotationY(side*Math.PI/2))
-   .multiply(new T.Matrix4().makeTranslation(-w[0],-w[1],-w[2]));
-  if(ranged&&side===1){
-   // The wrist cuff and palm face into the handle. Finger rows run down
-   // the grip, with phalanges wrapping across its front and the thumb above.
-   for(const item of f.items)item.geometry.applyMatrix4(handFrame);
-   addBox(f,dark,[.034,.063,.052],[w[0],w[1]-.035,w[2]+.002]);
-   for(let finger=0;finger<3;finger++){
-    const y=w[1]-.025-finger*.020;
-    strut(f,servo,[w[0]-.007,y,w[2]-.012],[w[0]-.018,y,w[2]-.031],.006,.0055);
-    strut(f,dark,[w[0]-.018,y,w[2]-.031],[w[0]-.042,y,w[2]-.033],.0055,.0045);
-    strut(f,servo,[w[0]-.042,y,w[2]-.033],[w[0]-.055,y,w[2]-.012],.0045,.003);
+  axle(u,sh,s,66,43);rod(u,dark,sh,el,45,33);
+  shell(u,[[1313,s*404,9,29,30],[1393,s*374,9,52,54],[1506,s*332,9,56,65],[1545,s*324,12,39,50]]);
+  P(u,[[365,1567,-42],[407,1516,-21],[442,1382,-41],[398,1413,-56],[365,1500,-54]],slant,18);
+  R(u,servo,[365,1517,47],[437,1296,35],13,8);
+  C(u,[[287,1574,68],[300,1476,99],[375,1366,59],[389,1292,29]],10);
+  axle(l,el,s,45,52);rod(l,dark,el,wr,42,26);
+  shell(l,[[1012,s*461,-41,32,41],[1102,s*448,-28,54,67],[1242,s*421,1,69,67],[1267,s*414,8,50,45]]);
+  R(l,servo,[394,1230,55],[444,1010,-8],10);
+  P(l,[[386,1230,-62],[467,1250,-77],[482,1144,-92],[492,1020,-93],[426,1005,-81],[398,1143,-86]],F,28);
+  if(s===1){
+   shell(l,[[1040,458,-92,42,27],[1194,458,-84,88,44],[1270,458,-68,74,45]],dark);
+   P(l,[[370,1268,-121],[517,1268,-121],[532,1237,-121],[511,1058,-121],[491,1031,-121],[403,1031,-121],[373,1106,-121]],F,27);
+   for(const [x,y,w,h] of [[450,1203,119,82],[451,1100,63,78]]){
+    P(l,[[x-w/2-9,y+h/2+8,-135],[x+w/2+9,y+h/2+8,-135],[x+w/2+9,y-h/2-8,-135],[x-w/2-9,y-h/2-8,-135]],F,15,dark);
    }
-   strut(f,servo,[w[0]-.002,w[1]-.008,w[2]+.015],[w[0]-.025,w[1]+.004,w[2]-.008],.007,.0055);
-   strut(f,dark,[w[0]-.025,w[1]+.004,w[2]-.008],[w[0]-.047,w[1]-.012,w[2]-.035],.0055,.004);
-  }else{
-   // Neutral hanging hands: palms medial, thumbs forward. Mirror the thumb
-   // before rotating each hand a quarter turn around its own wrist.
-   addBox(f,dark,[.055,.06,.035],[w[0],w[1]-.025,w[2]-.008]);
-   for(let finger=0;finger<3;finger++){
-    const x=w[0]+(finger-1)*.019;
-    strut(f,servo,[x,w[1]-.055,w[2]-.015],[x,w[1]-.10,w[2]-.033],.006,.005);
-    strut(f,dark,[x,w[1]-.10,w[2]-.033],[x,w[1]-.11,w[2]-.062],.005,.003);
+   screen(l,[450,1203,-140],112,78,0);
+   for(let j=0;j<4;j++)for(let k=0;k<3;k++){
+    const x=427+k*17,y=1128-j*17;
+    light(l,[x,y,-141],[x+10,y,-141],3,j===3?2:1);
    }
-   strut(f,servo,[w[0]+side*.034,w[1]-.02,w[2]-.005],[w[0]+side*.045,w[1]-.065,w[2]-.042],.007,.004);
-   for(const item of f.items)item.geometry.applyMatrix4(handFrame);
+   for(let j=0;j<3;j++){
+    const x=415+j*32;
+    R(l,dark,[x,1254,-82],[x,1300,-76],11,8);
+    R(l,servo,[x,1290,-76],[x-11,1484-j*48,-57],5,3);
+   }
+   light(l,[520,1206,-91],[512,1110,-95],5);
+   axle(l,X(508,1202,-36),1,28,29);
+   for(const x of [386,515])bolt(l,x,1250,-125);
+  }else{
+   P(l,[[478,1268,50],[492,1232,-24],[512,1049,-62],[483,1031,15]],side,22);
+   R(l,dark,[448,1217,-95],[468,1052,-110],10);
+   R(l,optics,[448,1215,-106],[468,1066,-120],4);
   }
-  armRig.push({upper,lower,wrist,side});
-
-  const hip=point('UpLeg',side),knee=point('Leg',side),ankle=point('Foot',side);
-  const up=boneAt(`leg-${side}-hip`,hip,pelvis),lo=boneAt(`leg-${side}-knee`,knee,up),foot=boneAt(`leg-${side}-ankle`,ankle,lo);
-  const v=assembly(up),c=assembly(lo),b=assembly(foot);
-  motor(v,hip,.064,.072);motor(c,knee,.055,.078);motor(b,ankle,.038,.056);
-  strut(v,dark,hip,knee,.035,.025);
-  plate(v,thigh,between(hip,knee,.47),[.04,-side*.17,side*.075]);
-  const tm=between(hip,knee,.47);
-  for(let i=0;i<3;i++)addBox(v,dark,[.040,.005,.006],[tm[0],tm[1]+.07-i*.014,tm[2]-.048]);
-  if(detailed){
-   for(const y of [-.10,.10])bolt(v,[tm[0],tm[1]+y,tm[2]-.084],.004);
-   addBox(v,armor,[.03,.17,.045],[tm[0]+side*.064,tm[1]-.015,tm[2]+.025],[0,0,side*.05]);
-   for(let i=0;i<3;i++)addBox(v,servo,[.008,.006,.035],[tm[0]+side*.081,tm[1]+.04-i*.035,tm[2]+.025]);
+  axle(f,wr,s,30,28);
+  // Claws curl around the stock in the weapon's moving grip frame.
+  const holding=ranged&&s===-1;
+  const W=(x,y,z)=>[wr[0]+x,wr[1]+y,wr[2]+z];
+  if(holding){
+   rod(f,dark,W(0,-29,-6),W(5,-69,-42),20);
+   for(let k=-1;k<=1;k++){
+    const x=k*15+6;
+    rod(f,servo,W(x,-67,-41),W(x,-84,-87),7,6);
+    rod(f,dark,W(x,-84,-87),W(x,-65,-118),6,4);
+    rod(f,servo,W(x,-65,-118),W(x,-42,-131),5,1);
+   }
   }
-  strut(v,servo,[hip[0]+side*.042,hip[1]-.06,hip[2]+.025],[knee[0]+side*.04,knee[1]+.06,knee[2]+.025],.012,.010);
-  hose(v,[[hip[0]-side*.03,hip[1]-.015,hip[2]+.06],[knee[0]-side*.045,knee[1]+.20,knee[2]+.07],[knee[0],knee[1]+.02,knee[2]+.035]],.007);
-  strut(c,dark,knee,ankle,.025,.018);
-  plate(c,shin,between(knee,ankle,.50),[.03,-side*.12,side*.035],[.86,1,1]);
-  strut(c,dark,[knee[0]+side*.038,knee[1]-.035,knee[2]+.03],[ankle[0]+side*.03,ankle[1]+.12,ankle[2]+.03],.018,.014);
-  strut(c,servo,[knee[0]+side*.038,knee[1]-.15,knee[2]+.03],[ankle[0]+side*.03,ankle[1]+.025,ankle[2]+.03],.008);
-  hose(c,[[knee[0]-side*.03,knee[1]-.015,knee[2]+.03],[ankle[0]-side*.04,ankle[1]+.20,ankle[2]+.06],[ankle[0],ankle[1]+.015,ankle[2]+.02]],.006);
-  // Splayed mechanical toes instead of humanoid boots, planted at y=0.
-  strut(b,dark,ankle,[ankle[0],.052,ankle[2]-.035],.031,.027);
-  for(const toe of [-1,0,1]){
-   const x=ankle[0]+toe*.048,z=ankle[2]-.14+Math.abs(toe)*.035;
-   strut(b,dark,[ankle[0]+toe*.018,.07,ankle[2]-.02],[x,.025,z],.019,.012);
-   plate(b,toeShell,[x,0,z-.012],[0,toe*.12,0]);
+  rod(f,dark,wr,W(0,-62,0),27,37);
+  plate(f,[W(28,-21,-22),W(28,-65,-41),W(28,-71,34),W(28,-21,23)],side,19);
+  if(!holding)for(let k=-1;k<=1;k++){
+   const chain=[[0,-65,k*24],[4,-119,k*28],[-12,-163,k*28-3],[-42,-188+Math.abs(k)*14,k*29-12]];
+   for(let j=0;j<3;j++)rod(f,j===1?dark:servo,W(...chain[j]),W(...chain[j+1]),10-j*2,j===2?1:8);
   }
-  strut(b,servo,[ankle[0],.07,ankle[2]+.01],[ankle[0],.022,ankle[2]+.07],.014,.009);
-  legRig.push({upper:up,lower:lo,foot,side,hip,knee,ankle});
+  rod(f,servo,W(0,-22,14),W(-s*51,-35,26),11,9);
+  rod(f,dark,W(-s*51,-35,26),W(-s*56,-75,4),9,3);
  }
-
  let groundGun=null,gunSignal=null;
  if(ranged){
-  // One-handed acoustic tool: a long forearm housing rather than an infantry
-  // rifle across the chest. The right-hand IK and ballistics share this frame.
   const p=LISTENER_TOOL.pivot,m=LISTENER_TOOL.muzzle;
-  groundGun=boneAt('aimed-acoustic-tool',[p.x,p.y,p.z],thorax);const g=assembly(groundGun);
-  addBox(g,dark,[.055,.065,.30],[p.x,p.y-.01,-.14]);
-  plate(g,forearm,[p.x,p.y+.02,-.16],[Math.PI/2,0,0],[.65,1,.45]);
-  addBox(g,dark,[.038,.12,.035],[p.x,p.y-.075,.0],[-.08,0,0]);
-  addBox(g,armor,[.065,.065,.045],[p.x,p.y-.005,-.31]);
-  addBox(g,optics,[.006,.005,.14],[p.x-.019,p.y+.052,-.18]);
-  if(detailed)for(let k=0;k<5;k++){
-   addBox(g,servo,[.006,.018,.015],[p.x+.035,p.y+.015,-.07-k*.041]);
-   bolt(g,[p.x+.035,p.y+.015,-.075-k*.041],.0025);
+  groundGun=boneAt('aimed-acoustic-tool',[p.x,p.y,p.z],thorax);
+  const g=assembly(groundGun);
+  rod(g,dark,[-320,1154,2],[-320,1023,9],20,15);
+  rod(g,dark,[-320,1160,84],[-320,1160,-412],34,17);
+  for(const s of [-1,1]){
+   const x=-320+s*34,side=[s,0,0];
+   plate(g,[[x,1194,85],[x,1210,31],[x,1200,-214],[x,1178,-318],[x,1141,-269],[x,1116,-72],[x,1131,48]],side,22);
+   plate(g,[[x,1186,-215],[x,1182,-381],[x,1156,-404],[x,1144,-369],[x,1124,-218]],side,19);
+   rod(g,dark,[x+s*3,1165,17],[x+s*3,1165,-222],9);
+   rod(g,optics,[x+s*11,1165,-32],[x+s*11,1165,-199],4);
+   if(fine)for(let k=0;k<5;k++)rod(g,dark,[x,1146,-53-28*k],[x+s*8,1146,-53-28*k],4);
   }
-  strut(g,servo,[p.x,p.y,-.25],[m.x,m.y,m.z+.025],.009,.008);
-  strut(g,dark,[p.x,p.y,-.28],[m.x,m.y,m.z+.01],.019,.014);
-  g.add(ring,servo,matrix([m.x,m.y,m.z+.005],[0,0,0],[.02,.02,.02]));
+  // The barrel guard carries on along the outer face of the forearm.
+  rod(g,dark,[-320,1160,67],[-320,1160,186],29,23);
+  rod(g,servo,[-320,1160,118],[-320,1160,133],30);
+  rod(g,servo,[-320,1160,-366],[-320,1160,-412],22,19);
+  rod(g,dark,[-320,1160,-412],[-320,1160,-419],17);
+  // Register the bilateral shroud against the current gameplay pivot.
+  for(const item of g.items)item.geometry.translate(p.x+.32,p.y-1.16,p.z+.02);
   gunSignal=boneAt('weapon-ready-emitter',[m.x,m.y,m.z],groundGun);
-  assembly(gunSignal).add(lens,glow,matrix([m.x,m.y,m.z],[0,0,0],[.011,.011,.005]),false);
+  rod(assembly(gunSignal),optics,[m.x*1000,m.y*1000,m.z*1000+4],[m.x*1000,m.y*1000,m.z*1000-1],11);
  }
- return {legRig,armRig,groundGun,gunSignal,sensorAnchor:[0,1.88],hipHeight:ref.LeftUpLeg[1]};
+ return {legRig,armRig,groundGun,gunSignal,sensorAnchor:[0,1.88],hipHeight:1.017,revision:'TR15-paraboles-v1'};
 }
