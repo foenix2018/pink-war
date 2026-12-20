@@ -3,7 +3,7 @@ import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
 import {parseGalleryOutfit,GALLERY_ENCOUNTERS} from './gallery-collection.js';
 import {shadowOverlay} from './shadow-reach-policy.js';
 import {installShadowReach} from './shadow-reach.js';
-import {createShadowControl,watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
+import {watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 import {applyWorldShadows} from './world-shadows.js';
 // Galerie Pink Wars — aperçu NATIF des objets du moteur, sans proxy ni modèle factice.
 // La prévisualisation ne dépend pas des CDN d'export glTF/AR.
@@ -36,8 +36,6 @@ const baseRim=new T.Mesh(new T.TorusGeometry(.807,.009,7,48),new T.MeshBasicMate
 baseRim.rotation.x=-Math.PI/2;baseRim.position.y=-1.083;scene.add(baseRim);
 const contactShadow=new T.Mesh(new T.CircleGeometry(.68,32),new T.MeshBasicMaterial({color:0x020710,opacity:.42,transparent:true,depthWrite:false}));
 contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=-1.084;shadowOverlay(contactShadow.material);scene.add(contactShadow);
-document.querySelector('header')?.append(createShadowControl());
-$('viewer-title')?.after(createShadowControl());
 rendererReady.then(()=>{
  renderer.shadowMap.type=T.PCFShadowMap;
  key.shadow.mapSize.set(512,512);key.shadow.camera.near=.2;key.shadow.camera.far=14;

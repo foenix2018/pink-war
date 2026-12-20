@@ -67,3 +67,36 @@ export function createOutfitCollection({open,refresh,armoredHero='GHJU'}={}){
  }
  paint();return root;
 }
+
+export function createEnemyDossier({name,type,description,group,hp,weakpoint,open}){
+ const card=node('article','','card enemy-dossier');
+ card.dataset.group=group;
+ const head=node('div','','enemy-dossier-head');
+ head.append(node('h2',name),node('span',type,'enemy-dossier-kind'));
+ const pair=node('div','','enemy-dossier-pair');
+ const specs=node('section','','enemy-square enemy-specs');
+ specs.setAttribute('aria-label','Caractéristiques de '+name);
+ specs.tabIndex=0;
+ specs.append(node('h3','Caractéristiques'));
+ if(hp!==undefined||weakpoint!==undefined){
+  const stats=node('dl','','enemy-dossier-stats');
+  for(const [label,value] of [['PV de base',hp??'À vérifier'],['Point faible',weakpoint??'Non documenté']]){
+   const field=node('div');
+   field.append(node('dt',label+' : '),node('dd',String(value)));
+   stats.append(field);
+  }
+  specs.append(stats);
+ }
+ specs.append(node('p',description,'enemy-dossier-description'));
+
+ const photo=button('',()=>open(name));
+ photo.className='enemy-square enemy-photo-launch';
+ photo.setAttribute('aria-label','Examiner '+name+' en 3D');
+ const frame=node('span','','gallery-thumb enemy-dossier-portrait');
+ frame.dataset.state='loading';
+ const img=node('img','','gallery-thumb-image');img.alt='';img.decoding='async';img.dataset.model=name;
+ const fallback=node('span','Aperçu 3D','gallery-thumb-fallback');
+ frame.append(fallback,img);photo.append(frame,node('span','Examiner en 3D ↗','enemy-dossier-action'));
+ pair.append(specs,photo);
+ card.append(head,pair);return card;
+}

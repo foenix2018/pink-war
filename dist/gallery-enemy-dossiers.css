@@ -1,0 +1,115 @@
+/* Archives tactiques : chaque dossier réunit ses données et sa photo sans recadrage circulaire. */
+header > .gallery-home-link {
+ display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:0 14px;
+ border:1px solid #ca91b58c;border-radius:12px;background:#37213a9e;
+ color:#f9cde8;font-size:13px;font-weight:780;letter-spacing:.015em;
+}
+.gallery-home-link:hover {border-color:#f6b6d9;background:#502b4c}
+.gallery-home-link:focus-visible {outline:2px solid #ff9acf;outline-offset:3px}
+body:is([data-gallery-tab=enemies],[data-gallery-tab=boss]) header {
+ padding-block:14px 16px;
+}
+body:is([data-gallery-tab=enemies],[data-gallery-tab=boss]) header h1 {
+ margin-block:12px 4px;
+}
+body:is([data-gallery-tab=enemies],[data-gallery-tab=boss]) main {
+ padding-block-start:13px;
+}
+body:is([data-gallery-tab=enemies],[data-gallery-tab=boss]) #tabs {
+ margin-block-end:11px;
+}
+body:is([data-gallery-tab=enemies],[data-gallery-tab=boss]) #notice {
+ margin-block-end:10px;padding-block:6px;line-height:1.35;
+}
+body:is([data-gallery-tab=enemies],[data-gallery-tab=boss]) .collection-tools {
+ gap:8px;margin-block-end:10px;
+}
+body:is([data-gallery-tab=enemies],[data-gallery-tab=boss]) .collection-tools input {
+ font-size:16px;min-width:100px;
+}
+body:is([data-gallery-tab=enemies],[data-gallery-tab=boss]) #content {
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,324px),1fr));gap:10px;
+}
+#content .enemy-dossier {
+ display:block;min-width:0;min-height:0!important;padding:10px;border-radius:18px!important;
+ background:linear-gradient(142deg,#17263b,#101a29 75%)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ box-shadow:inset 0 1px #fff2,0 6px 15px #0004!important;
+}
+.enemy-dossier-head {
+ display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;
+ column-gap:9px;row-gap:2px;margin:0 1px 9px;
+}
+#content .enemy-dossier h2 {
+ color:#f8f6ff;font-size:clamp(24px,4.1vw,31px);font-weight:860;line-height:1.05;
+ letter-spacing:-.025em;margin:0;overflow-wrap:anywhere;
+}
+.enemy-dossier-kind {
+ font:720 10px/1.35 ui-monospace,SFMono-Regular,monospace;
+ color:#9fe8f6;letter-spacing:.055em;
+}
+.enemy-dossier-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.enemy-square {
+ position:relative;display:block;box-sizing:border-box;min-width:0;min-height:0;
+ width:100%;aspect-ratio:1/1;border:1px solid #728da6a0;border-radius:12px;
+}
+.enemy-specs {
+ background:#0b1524;padding:clamp(7px,2.4vw,12px);overflow:auto;
+ scrollbar-width:thin;scrollbar-color:#6484a6 transparent;
+}
+.enemy-specs:focus-visible {outline:2px solid #ff9acf;outline-offset:-3px}
+.enemy-specs h3 {
+ margin:0 0 5px;color:#e3effd;font-size:12px;font-weight:760;line-height:1.2;
+}
+.enemy-dossier-stats {
+ display:grid;gap:3px;margin:0 0 5px;color:#d4deed;font-size:clamp(11px,3vw,13px);
+ line-height:1.25;overflow-wrap:anywhere;
+}
+.enemy-dossier-stats dt,.enemy-dossier-stats dd {margin:0;display:inline}
+.enemy-dossier-stats dt {color:#b9daef;font-weight:700}
+#content .enemy-dossier .enemy-dossier-description {
+ font-size:clamp(11px,3vw,13px);line-height:1.27;margin:0;color:#cbdbec;
+}
+#content .enemy-dossier .enemy-photo-launch {
+ overflow:hidden;isolation:isolate;padding:0;min-height:0;
+ background:radial-gradient(ellipse at 42% 33%,#354965,#0b1424 80%);
+}
+.enemy-dossier-portrait {
+ position:absolute;inset:0;display:grid;place-items:center;
+}
+.enemy-dossier-portrait .gallery-thumb-image {
+ display:block;width:100%;height:100%;object-fit:contain;opacity:0;
+}
+.enemy-dossier-portrait[data-state=ready] .gallery-thumb-image {opacity:1}
+.enemy-dossier-portrait[data-state=ready] .gallery-thumb-fallback {display:none}
+.enemy-dossier-portrait[data-state=unavailable] .gallery-thumb-fallback {font-size:0}
+.enemy-dossier-portrait[data-state=unavailable] .gallery-thumb-fallback::after {
+ content:"Aperçu indisponible";font-size:10px;letter-spacing:0;
+}
+.enemy-dossier-action {
+ position:absolute;inset:auto 0 0;display:grid;place-items:center;min-height:32px;
+ padding:5px 3px;color:#fff;background:linear-gradient(transparent,#070f1bef 54%);
+ font-size:10px;line-height:1.2;text-shadow:0 1px 3px #000;
+}
+.enemy-photo-launch:is(:hover,:focus-visible) .enemy-dossier-action {
+ color:#ffd2eb;background:linear-gradient(transparent,#3b1a38f5 54%);
+}
+@media(min-width:651px){
+ #content .enemy-dossier {padding:12px}
+ .enemy-dossier-pair {gap:10px}
+}
+@media(max-width:365px){
+ #content .enemy-dossier {padding:8px}
+ .enemy-dossier-head {margin-block-end:6px}
+ .enemy-dossier-pair {gap:6px}
+ body:is([data-gallery-tab=enemies],[data-gallery-tab=boss]) main {padding-inline:10px}
+}
+.gallery-heading {
+ display:flex;align-items:center;gap:.22em;flex-wrap:nowrap;
+}
+.gallery-heading .pw-brand-type {flex:none}
+.gallery-heading-suffix {white-space:nowrap;line-height:1}
+@media(max-width:650px){
+ header .gallery-heading {font-size:clamp(20px,6.45vw,32px)}
+ header .gallery-heading .pw-inline-wordmark {max-width:none;width:auto;height:1.02em}
+}
