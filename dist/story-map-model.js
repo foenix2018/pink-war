@@ -2,7 +2,7 @@
 // Aucun accès au DOM : testable sous Node (tests/story-map.test.mjs).
 import {STORY_ACTS,STORY_MAPS,STORY_START_CHAPTERS} from './story-map-data.js';
 
-export const PREQUEL_CARD=Object.freeze({kind:'prequel',key:'prequel',title:'PRÉQUEL — LE JOUR DE LA CHUTE',sub:'Le dossier de Mara Voss · archive illustrée'});
+export const PREQUEL_CARD=Object.freeze({kind:'prequel',key:'prequel',title:'PRÉQUEL — LE JOUR DE LA CHUTE',sub:'Cinématique · 1 min 28'});
 const ACT_II_END=STORY_ACTS.find(a=>a.n===2).chapters.at(-1),ACT_III_START=STORY_ACTS.find(a=>a.n===3).chapters[0];
 export const SABLES_CARD=Object.freeze({kind:'interlude',key:'sables-muets',title:'LES SABLES MUETS',sub:'Désert · ancienne mine · Secteur Zéro',after:ACT_II_END,before:ACT_III_START});
 export const BREACH_CARD=Object.freeze({kind:'breach',key:'breach',mode:'breach',title:'OPÉRATION BRÈCHE',sub:'Mission bonus · complexe industriel, relais et extraction',

@@ -1,7 +1,7 @@
 // Menu Histoire : carte aérienne tactique. Balayage gauche/droite = chapitre, haut/bas = zone.
 // Le plan de chaque chapitre est dessiné en SVG depuis les données de niveau (story-map-data.js).
 import {STORY_ACTS} from './story-map-data.js';
-import {SABLES_CARD,buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=histoire-acte-2-losange-1';
+import {SABLES_CARD,buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=histoire-acte-2-losange-1-chute88';
 
 const NS='http://www.w3.org/2000/svg';
 const STATE_LABEL={completed:'Terminé',checkpoint:'Checkpoint sauvegardé',unplayed:'Non parcouru'};
@@ -151,9 +151,7 @@ export function createStoryMap(root,api){
    return el('div',{class:'sm-interlude-scene'},el('img',{src:'./art/story-map/interlude-sables.webp',alt:'Le désert des Sables muets, aperçu du jeu'}),el('span',{class:'sm-interlude-place',text:'DÉSERT · SECTEUR ZÉRO'}));
   }
   if(c.kind==='prequel'){
-   // Dossier : une chemise, un tampon et trois pièces ; archive illustrée, pas un plan de terrain.
-   svg.append(sv('rect',{x:140,y:70,width:320,height:230,rx:12,class:'sm-rect sm-a'}),sv('path',{d:'M140 108 L228 108 L246 86 L460 86',class:'sm-trail',fill:'none'}));
-   for(let i=0;i<4;i++)svg.append(sv('rect',{x:176,y:140+i*34,width:i===0?190:250-i*18,height:10,rx:5,class:'sm-rect sm-r'}));
+   svg.append(sv('rect',{x:112,y:68,width:376,height:226,rx:14,class:'sm-rect sm-a'}),sv('path',{d:'M274 124 L364 181 L274 238 Z',fill:'currentColor'}));
    const stamp=sv('text',{x:300,y:350,'text-anchor':'middle',class:'sm-special-title'});stamp.textContent='LE JOUR DE LA CHUTE';svg.append(stamp);
   }else{
    svg.append(sv('rect',{x:70,y:110,width:150,height:170,rx:8,class:'sm-rect sm-a'}),sv('rect',{x:400,y:70,width:70,height:110,rx:8,class:'sm-rect sm-r'}),sv('rect',{x:470,y:260,width:90,height:70,rx:8,class:'sm-rect sm-f'}));
@@ -255,7 +253,7 @@ export function createStoryMap(root,api){
    const name=c.stops[pos.zone];dotNodes.forEach((n,i)=>{n.dataset.state='unplayed';n.classList.toggle('on',i===pos.zone);});
    zIndex.textContent=`LIEU ${pos.zone+1}/${c.stops.length}`;zName.textContent=name;zGoal.textContent='Mission bonus, sans plan détaillé.';zHint.textContent='';zNote.textContent='Départ au début de la mission';card.dataset.state='unplayed';play.textContent='JOUER L’OPÉRATION BRÈCHE';
   }else{
-   zIndex.textContent='ARCHIVE';zName.textContent='Le dossier de Mara Voss';zGoal.textContent='Ouvrir l’archive illustrée.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='OUVRIR LE DOSSIER';
+   zIndex.textContent='CINÉMATIQUE';zName.textContent='Le jour de la Chute';zGoal.textContent='Vesper, 2189. Le dernier message d’ORDRE.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='VOIR LE PRÉQUEL';
   }
   variant.hidden=c.kind!=='map'||c.map.n!==3||!api.onVariant||inStory()||replayStatus(c,progressNow())==='unplayed';
   applyStoryGate(c,info);

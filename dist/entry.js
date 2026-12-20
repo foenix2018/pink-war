@@ -12,9 +12,9 @@ import {playLabel} from './menu-play-label.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {noxRepairedInStorage} from './nox-repair.js';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
-import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-reserve-1';
+import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-reserve-1-chute88';
 import {sablesCampaignURL} from './m21-campaign-route.js?v=1';
-import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-2';
+import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-2-chute88';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
 import {DesktopGamepadInput} from './desktop-input.js';
@@ -246,7 +246,7 @@ async function begin(intent='play'){
 }
 $('play-button').onclick=()=>begin('play');$('vr-button').onclick=()=>begin('vr');
 $('outfit-button').disabled=false;$('outfit-button').onclick=()=>begin('outfit');
-const replay=document.createElement('button');replay.type='button';replay.textContent='LIRE LE PRÉQUEL';replay.id='replay-prologue';
+const replay=document.createElement('button');replay.type='button';replay.textContent='VOIR LE PRÉQUEL';replay.id='replay-prologue';
 replay.onclick=openPrequel;
 $('lore-dialog').append(replay);
 $('loading-screen').hidden=true;
@@ -300,4 +300,3 @@ function pollLobbyController(){
 requestAnimationFrame(pollLobbyController);
 
 window.__PINKWAR_ENTRY=Object.freeze({version:GAME_VERSION,snapshot:()=>({character,mode,view,loading,ios:profile.ios,music:screenMusicSnapshot()})});
-
