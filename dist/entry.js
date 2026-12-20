@@ -12,7 +12,7 @@ import {playLabel} from './menu-play-label.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {noxRepairedInStorage} from './nox-repair.js';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
-import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-reserve-1-chute88';
+import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88';
 import {sablesCampaignURL} from './m21-campaign-route.js?v=1';
 import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-2-chute88';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';
@@ -135,6 +135,11 @@ function ensureStoryMap(){
   return storyMap||=createStoryMap(chapters,{
     ...campaignStorySource(()=>character),startMode:()=>mode,
     onBack:()=>showStory(false),onPrequel:openPrequel,
+    onSignature(){
+      if(loading)return;
+      save();
+      location.assign('./interlude2.html?'+new URLSearchParams({character,quality:settings.quality,source:'campaign'}));
+    },
     onInterlude(){
       if(loading)return;
       const prefs=new URLSearchParams(launchParams);

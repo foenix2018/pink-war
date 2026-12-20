@@ -239,7 +239,8 @@ function setupPlayer(profile){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m15-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission(){
+ if($('pw-i2'))$('pw-i2').hidden=true;playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,false);
  mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(game.player);missionTime=0;shotsFired=0;hits=0;
 }
@@ -285,6 +286,13 @@ function finishMission(){playerCover.show(false);
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Données transmises · Archives secondaires ${docs}/4 · ${ENDING.next}`;
  startButton.textContent='REJOUER LE NIVEAU 15 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
+ if(!$('pw-i2')){
+  const link=document.createElement('button');link.id='pw-i2';link.className='primary';
+  link.textContent='INTERLUDE II · LA SIGNATURE →';
+  link.onclick=()=>location.assign('./interlude2.html?'+new URLSearchParams({character:characterId,source:'n15',quality:params.get('quality')||'auto'}));
+  $('home').before(link);
+ }
+ $('pw-i2').hidden=false;
  $('home').hidden=false;const debrief=addHideoutDebrief($('panel-text').parentElement,{level:15,characterId,game});$('home').onclick=()=>location.assign(debrief.href);
 }
 function missionLost(){playerCover.show(false);

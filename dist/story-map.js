@@ -20,6 +20,9 @@ const PLAY_LOCK={done:'CHAPITRE TERMINÉ · À REJOUER VIA « REJOUER UN NIVEAU 
  */
 export function createStoryMap(root,api){
  const cards=buildCards(api.maps,{interlude:typeof api.onInterlude==='function'});
+ const i2=api.onSignature&&cards.some(c=>c.map?.n===16)?cards.findIndex(c=>c.map?.n===15)+1:0;
+ if(i2)cards.splice(i2,0,{kind:'interlude',key:'signature',after:15,before:16,title:'LA SIGNATURE',sub:'Vesper · Centre de tri · Infiltration'});
+ let signatureTick;
  const interludeIndex=cardIndexForMode(cards,'sables-muets');
  const store=()=>api.storage||storage(),maps=()=>api.maps;
  let storyMode=readStoryMode(store());
@@ -67,12 +70,11 @@ export function createStoryMap(root,api){
   const g=el('div',{class:'sm-tick-group'});
   for(const n of act.chapters){const t=el('button',{class:'sm-tick',type:'button','aria-label':'Chapitre '+pad2(n),'data-n':String(n)});t.addEventListener('click',()=>jump(cards.findIndex(c=>c.kind==='map'&&c.map.n===n),null));g.append(t);tickNodes.set(n,t);
    if(n===SABLES_CARD.after&&interludeIndex>=0){interludeTick=el('button',{class:'sm-tick sm-tick-interlude',type:'button','aria-label':'Sélectionner l’interlude Les Sables muets',title:'Les Sables muets','data-n':'interlude'});interludeTick.onclick=()=>jump(interludeIndex,0);g.append(interludeTick);}
-   // Menu reservation only. I2 is not a map card, a mode, or a campaign
-   // progression step. It has no click handler and cannot launch anything.
-   if(n===15&&act.chapters.includes(16)&&cards.some(c=>c.kind==='map'&&c.map.n===15)&&cards.some(c=>c.kind==='map'&&c.map.n===16)){
-    const reserved=el('button',{class:'sm-tick sm-tick-i2',type:'button',disabled:'','data-n':'i2',
-     'aria-label':'Interlude 2, indisponible',title:'Interlude 2 · non disponible',text:'I2'});
-    g.append(reserved);
+   if(n===15&&i2){
+    signatureTick=el('button',{class:'sm-tick sm-tick-i2',type:'button','data-n':'i2',
+     'aria-label':'Interlude 2 · La signature',title:'La signature',text:'I2'});
+    signatureTick.onclick=()=>jump(i2,0);
+    g.append(signatureTick);
    }
   }
   ticks.append(g);
@@ -147,6 +149,7 @@ export function createStoryMap(root,api){
   project=null;dotNodes=[];worldNode=null;ghost=null;
   const svg=sv('svg',{class:'sm-svg sm-special',viewBox:'0 0 600 400',preserveAspectRatio:'xMidYMid meet',role:'img','aria-label':c.title});
   const g=sv('g',{class:'sm-grid'});for(let i=0;i<=600;i+=30)g.append(sv('line',{x1:i,y1:0,x2:i,y2:400}));for(let j=0;j<=400;j+=30)g.append(sv('line',{x1:0,y1:j,x2:600,y2:j}));svg.append(g);
+  if(c.key==='signature')return el('div',{class:'sm-interlude-scene sm-signature'},el('span',{class:'sm-interlude-place',text:'VESPER · TRI POSTAL'}));
   if(c.kind==='interlude'){
    return el('div',{class:'sm-interlude-scene'},el('img',{src:'./art/story-map/interlude-sables.webp',alt:'Le désert des Sables muets, aperçu du jeu'}),el('span',{class:'sm-interlude-place',text:'DÉSERT · SECTEUR ZÉRO'}));
   }
@@ -193,7 +196,8 @@ export function createStoryMap(root,api){
   if(card.previousElementSibling!==stage)stage.after(card);
   const act=actOf(c);
   crumbButtons.forEach(({b,idx})=>{const cur=act?actOf(cards[idx])?.n===act.n:idx===pos.card;b.classList.toggle('on',cur);b.toggleAttribute('aria-current',cur);});
-  if(interludeTick){interludeTick.classList.toggle('on',c.kind==='interlude');if(c.kind==='interlude')interludeTick.setAttribute('aria-current','step');else interludeTick.removeAttribute('aria-current');}
+  if(signatureTick){signatureTick.classList.toggle('on',c.key==='signature');signatureTick.toggleAttribute('aria-current',c.key==='signature');}
+  if(interludeTick){interludeTick.classList.toggle('on',c.key==='sables-muets');if(c.key==='sables-muets')interludeTick.setAttribute('aria-current','step');else interludeTick.removeAttribute('aria-current');}
   const progress=api.progress?.()||{};
   for(const [n,t] of tickNodes){t.dataset.chapterState=chapterStateOf(progress,n);t.classList.toggle('on',c.kind==='map'&&c.map.n===n);}
   syncTicks();syncModes();
@@ -206,7 +210,7 @@ export function createStoryMap(root,api){
    if(!inStory()&&replayStatus(c,progressNow())==='unplayed')badge.textContent='PAS ENCORE JOUÉ';
    badge.dataset.story=inStory()?lock:(replayStatus(c,progressNow())==='unplayed'?'locked':'');
   }else{
-   kicker.textContent=c.kind==='interlude'?'INTERLUDE · ACTE II → III':c.kind==='prequel'?'AVANT LA CAMPAGNE':'HORS CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent=inStory()&&c.kind==='breach'?'BONUS':'';delete badge.dataset.chapterState;badge.dataset.story='';
+   kicker.textContent=c.key==='signature'?'INTERLUDE II · ACTE IV':c.kind==='interlude'?'INTERLUDE · ACTE II → III':c.kind==='prequel'?'AVANT LA CAMPAGNE':'HORS CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent=inStory()&&c.kind==='breach'?'BONUS':'';delete badge.dataset.chapterState;badge.dataset.story='';
   }
   const svg=c.kind==='map'?drawMap(c,info):drawSpecial(c);
   view.replaceChildren(svg);
@@ -241,6 +245,15 @@ export function createStoryMap(root,api){
      zNote.textContent+=' · ce chapitre démarre à son début (pas de reprise par zone)';
     }
    }
+  }else if(c.key==='signature'){
+   let save;
+   try{save=JSON.parse(store()?.getItem('pw-signature-1-'+(hero()==='lylu'?'lylu':'ghju')));}catch{}
+   zIndex.textContent='INTERLUDE II';zName.textContent='Centre de tri';
+   zGoal.textContent='Infiltre le centre et interroge la signataire des transferts.';
+   zHint.textContent='Chapitres 15 → 16 · Environ 20 min';
+   zNote.textContent=save?.done?'Interlude terminé':save?'Sauvegarde disponible':'Alerte sonore et visuelle · Sans tir';
+   card.dataset.state=save?.done?'completed':save?'checkpoint':'unplayed';
+   play.textContent=(save?.done?'REJOUER':save?'REPRENDRE':'JOUER')+' LA SIGNATURE';
   }else if(c.kind==='interlude'){
    const saved=interludeSaved();
    zIndex.textContent='INTERLUDE';zName.textContent='Secteur Zéro';
@@ -330,6 +343,7 @@ export function createStoryMap(root,api){
  function confirm(){
   const c=cards[pos.card];
   if(c.kind==='prequel'){api.onPrequel();return;}
+  if(c.key==='signature'){api.onSignature();return;}
   if(c.kind==='interlude'){api.onInterlude?.();return;}
   if(c.kind==='breach'){if(inStory()){bump('locked');return;}api.onPlay({mode:'breach',level:null,stage:0,zone:null,startable:false});return;}
   const map=c.map;
@@ -371,6 +385,7 @@ export function createStoryMap(root,api){
   // Ouverture : chapitre du mode choisi dans le lobby, sinon dernier chapitre vu, sinon premier non terminé.
   storyMode=readStoryMode(store());
   let idx=inStory()?storyCardIndex(cards,progressNow(),maps()):cardIndexForMode(cards,api.startMode?.());
+  if(i2&&new URLSearchParams(location.search).get('interlude')==='2')idx=i2;
   if(idx<0){const last=memory().key;idx=cardIndexForMode(cards,last);}
   if(idx<0||!['map','interlude'].includes(cards[idx].kind)){const progress=api.progress?.()||{};const first=cards.findIndex(c=>c.kind==='map'&&chapterStateOf(progress,c.map.n)!=='completed');idx=first<0?1:first;}
   pos={card:idx,zone:zoneOf(idx)};overview=false;overBtn.setAttribute('aria-pressed','false');
