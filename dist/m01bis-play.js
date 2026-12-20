@@ -1,3 +1,4 @@
+import {stepM01Trigger} from './m01-frame-work.js';
 import {fitM01HangarSteel} from './m01bis-caserne-poutres.js?v=1';
 import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-3-escalade-1';
 import {STATION_ROOM_ITEMS} from './m01bis-station-rooms-plan.js?v=remise-v67';
@@ -188,9 +189,9 @@ async function enterField(){
  if(n===18&&(player.x<117.55||player.z< -85.65))return;
  if(fieldBattle){clearOrdreField();fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
- fieldTask=Promise.all([import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66-nano-v2-zones-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
+ fieldTask=Promise.all([import('./m01bis-defense-play.js?v=renforts-fluides-1-calcul-visee-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
   if(stage!==n||isM01StationSafe(player)||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
-  const options={T,hero,scene,official,bossAsset,feedback,onNanoDrop:missionNanoDrop,stationFlags:()=>space(),done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
+  const options={T,hero,scene,official,bossAsset,prewarm:!query.has('debug')||query.get('prewarm')!=='0',feedback,onNanoDrop:missionNanoDrop,stationFlags:()=>space(),done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
   fieldBattle.start();restoreKit(fieldBattle.game,carried);
   if(official&&n===M01_ORDRE_STAGE){
@@ -265,8 +266,8 @@ const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3(),lockForward=new T
 const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
 window.addEventListener('blur',()=>suitLock.clear());
 function loadArchiveDefense(){
- return archiveCombatTask??=import('./m01bis-defense-play.js?v=butin-n1-1-balistique-2-caserne-sure-v66-nano-v2-zones-1').then(m=>{
-  archiveDefense=m.createArchivesDefense({T,hero,scene,official,feedback,onNanoDrop:missionNanoDrop,stationFlags:()=>space(),done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
+ return archiveCombatTask??=import('./m01bis-defense-play.js?v=renforts-fluides-1-calcul-visee-1').then(m=>{
+  archiveDefense=m.createArchivesDefense({T,hero,scene,official,prewarm:!query.has('debug')||query.get('prewarm')!=='0',feedback,onNanoDrop:missionNanoDrop,stationFlags:()=>space(),done(){copyTime=0;stage=23;carried=exposedKit(archiveDefense.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}});
   return archiveDefense;
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
 }
@@ -732,6 +733,7 @@ function sectorLighting(z,x,lookingBack=false,lookingWest=false){
 }
 function setLift(amount){lift=amount;shutter.position.y=lift;gateFoot.position.y=lift;shutter.count=Math.min(23,Math.max(0,Math.floor((maxLift-lift)/pitch)));}
 const clearShutter=()=>lift>=2.20;
+const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseWalkable({ready:greenhouseReady,gate:greenhouseGate,locked:bossLocked(),cleared:clearedFields.has(CERBERE_STAGE)}),greenhouseReady&&liftGate>=.97];
 function showFieldPanel(stage){
  const info=fieldControls[stage];if(!info)return;
  let model=controlModels.get(stage);
@@ -1037,6 +1039,10 @@ async function boot(){
  })),{limit})]);
  const routeLoaded={warmed:routeState.ready+1,total:routeJobs.length+1};
  loadingRoute('Préparation de la première image',maximum,maximum);
+ if(!query.has('debug')||query.get('prewarm')!=='0'){
+  try{const combat=await import('./m01bis-defense-play.js?v=renforts-fluides-1-calcul-visee-1');combat.primeM01OpeningVisuals({T,scene,stage});}
+  catch(error){console.warn('N1 / préparation des renforts ignorée',error);}
+ }
  function setGreenhouseGate(t){
   greenhouseGate=t;
   for(const [o,x,d] of greenhouseLeaves)o.position.x=x+d*1.88*t;
@@ -1107,7 +1113,6 @@ async function boot(){
   const fixed=!clear(player.x,player.z,.29)?recoverStationPosition(player.x,player.z,...flags):null;
   return relocateStation(old||(fixed&&clear(fixed.x,fixed.z,.29)?fixed:null));
  };
- const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseWalkable({ready:greenhouseReady,gate:greenhouseGate,locked:bossLocked(),cleared:clearedFields.has(CERBERE_STAGE)}),greenhouseReady&&liftGate>=.97];
  const placementOpen=(x,z,flags)=>canOccupy(x,z,.12,...flags)&&!(bossLocked()&&z<CERBERE_GATE_FACE);
  let nanoRunRecorded=false;
  missionNanoDrop=(game,enemy)=>{
@@ -1429,7 +1434,7 @@ async function boot(){
        // The optional guard does not set the field's completion condition.
        // Sustain projectiles and interaction while the player stays in this
        // sector, without restarting its authored robot wave.
-       const ray=targetedAim();g.trigger(rigFiring,dt,ray.origin,ray.direction);
+       stepM01Trigger(g,rigFiring,dt,targetedAim);
        ArenaGame.prototype.step.call(g,dt,{yaw:player.yaw});
        if(g.state==='over'){defenseFailed=true;firing=false;ui();}
        else if(rigFiring||g.player.hp!==carried?.health){carried=exposedKit(g);saveQueue.queue();}

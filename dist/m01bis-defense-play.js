@@ -1,9 +1,10 @@
+import {stepM01Trigger} from './m01-frame-work.js';
 import {m01bisShotCollider} from './m01bis-ballistics.js?v=1';
 import {fieldAttackSize} from './campaign-wave-rhythm.js';
 import {removeRebuiltRobot} from './rebuilt-combat-feedback.js';
 import {CampaignLevel1} from './campaign-level1.js';
 import {ArenaGame} from './game-logic.js';
-import {createEnemyFactory} from './enemies.js';
+import {m01VisualBank} from './m01bis-defense-visual-bank.js';
 import {ENCOUNTERS,HOLDS,HOLD_WAVES} from './m01-extension-layout.js';
 import {COLLIDERS,BIS_ARCHIVE_BALLISTICS,FIELD_SECTORS,archiveGround,terraceHeight,canOccupy} from './m01bis-world.js?v=continuite-1-guide-collisions-1-fptl-v66';
 import {isM01StationSafe} from './m01bis-station-safety.js?v=1';
@@ -27,6 +28,15 @@ for(const [id,spots] of Object.entries(locations)){
  mappedSites.set(id,spots.map(([x,z],i)=>({...roster[i],x,z})));
 }
 export const generatorSites=id=>mappedSites.get(id)??[];
+function firstFieldBurst(stage,roster){
+ const sites=roster.slice(0,fieldAttackSize(roster.length));
+ return stage===8?[{form:'stalker'},...sites]:sites;
+}
+export function primeM01OpeningVisuals({T,scene,stage}){
+ const at=stage===22||stage===23?stage:Object.keys(FIELD_SECTORS).map(Number).find(n=>n>=stage)??8;
+ const roster=at>=22&&(stage===22||stage===23)?generatorSites(stage===22?'copie1':'sortie'):firstFieldBurst(at,fieldRoster(at));
+ return m01VisualBank(T,scene).prime(roster);
+}
 const doorway={x:2.15,z:-37.15,hx:2.86,hz:.23,y:0,height:5.48,kind:'door'};
 const bounds={minX:-17.9,maxX:17.9,minZ:-45.1,maxZ:25.65};
 const cover=COLLIDERS.map(([x,z,hx,hz],i)=>({x,z,hx,hz,y:0,height:i<17||hz>3.9?3.5:Math.min(1.7,.77+Math.max(hx,hz)*.12),kind:i<17?'wall':'cover'})).map(b=>m01bisShotCollider(b));
@@ -60,7 +70,7 @@ export function createGeneratorDefense(options){return makeDefense('groupe',opti
 export function createArchivesDefense(options){return makeDefense('copie',options);}
 export function createFieldEncounter(stage,options){return makeDefense('field',{...options,fieldStage:stage});}
 export function createCerbereEncounter(options){return makeDefense('field',{...options,fieldStage:CERBERE_STAGE,boss:true});}
-function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,bossAsset=null,feedback=null,onNanoDrop=null,stationFlags=null,done=()=>{},failed=()=>{}}){
+function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,bossAsset=null,prewarm=true,feedback=null,onNanoDrop=null,stationFlags=null,done=()=>{},failed=()=>{}}){
  const field=key==='field'?FIELD_SECTORS[fieldStage]:null;
  const area=field?.bounds??(key==='groupe'?bounds:archiveBounds);
  const fieldWalls=field?sectorWalls(fieldStage,field):null;
@@ -80,20 +90,19 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
  game.enableArmorShield();game.enableProjectedShields();
  const bossModel=boss&&bossAsset?bindM01CerbereModel(T,bossAsset):null;
  let running=false,resolved=false,planned=[],end=0,over=false,pending=[],queue=[],refill=0;
- const flare=(c)=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.55,roughness:.65});
- const shared=new T.MeshStandardMaterial({color:0x374150,metalness:.45,roughness:.63});
- const enemies=createEnemyFactory({monster:shared,monsterFace:new T.MeshStandardMaterial({color:0x161b23}),cyan:flare(0x82eaf6),rose:flare(0xeb416f),violet:flare(0x905ae1),pale:flare(0xe3e9ee)},{detail:'low'});
+ const visual=m01VisualBank(T,scene);
  const marks=new Map(),lootOrdinals=new Map();
  function render(dt=0){
+  visual.begin();
   const ids=new Set();
   for(const e of game.enemies){
    if(e.cerbere01){if(bossModel){ids.add(e.id);if(!marks.has(e.id)){marks.set(e.id,bossModel.root);scene.add(bossModel.root);}bossModel.update(e,dt);feedback?.mark(e,bossModel.root,dt);}continue;}
    ids.add(e.id);let mesh=marks.get(e.id);
-   if(!mesh){mesh=enemies.create(e.elite,e.ranged,e.form);marks.set(e.id,mesh);scene.add(mesh);}
+   if(!mesh){mesh=visual.take(e);marks.set(e.id,mesh);scene.add(mesh);}
    mesh.position.set(e.x,e.elevation||0,e.z);mesh.rotation.y=e.yaw||0;mesh.userData.animate?.(game.time,e.phase,true,e,game.time);feedback?.mark(e,mesh,dt);
   }
   for(const [id,m] of marks)if(!ids.has(id)){removeRebuiltRobot(scene,m,game,id,feedback,m===bossModel?.root?'cerbere':null);marks.delete(id);}
-
+  return visual.end();
  }
  function start(){
   if(running||resolved)return false;
@@ -131,7 +140,7 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
   if(over||!running&&!game.enemies.length)return;
   Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:height(p.x,p.z)+(p.jumpY||0),verticalSpeed:0,grounded:!(p.jumpY>0),crouched:!!p.crouched});
   if(clockDt>dt)game.time+=clockDt-dt;
-  const facing=aim();game.trigger(pressed,dt,facing.origin,facing.direction);
+  stepM01Trigger(game,pressed,dt,aim);
   ArenaGame.prototype.step.call(game,dt,{yaw:p.yaw});
   const required=field?game.enemies.reduce((n,e)=>n+Number(!e.optionalRound),0):0;
   if(field&&queue.length){
@@ -152,11 +161,17 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
   while(pending[0]?.at<=game.time){deploy(pending.shift().id);if(!pending.length)game.activePortals=[];}
   if(game.state==='over'){over=true;failed();}
   else if(running&&(field?!queue.length&&!game.enemies.some(e=>!e.optionalRound):game.time>=end)){if(field)game.enemies=game.enemies.filter(e=>!e.optionalRound);running=false;resolved=true;if(key==='copie'){deploy('sortie');game.grantCharges(1);}done();}
-  render(dt);
+  const liveBuilds=render(dt);
+  // Fill the next authored wave while the current one is already visible,
+  // or while its portal charges. Leave the wave clock and roster untouched.
+  if(prewarm&&!liveBuilds&&running&&!boss){
+   const next=field?queue.slice(0,fieldAttackSize(queue.length)):generatorSites(pending[0]?.id??planned[0]?.key);
+   if(next.length)visual.prime(next,1);
+  }
  }
  function resumeExit(){
   if(key!=='copie'||running||resolved)return false;
   resolved=true;game.state='playing';game.player.hp=100;game.invulnerable=0;game.toSpawn=0;game.nextWave=Infinity;game.spawnTimer=Infinity;deploy('sortie');return true;
  }
- return {game,start,reset,update,resumeExit,get running(){return running;},get resolved(){return resolved;},get hold(){return running&&!field?{remaining:Math.max(0,end-game.time),total:HOLDS[key]}:null;}};
+ return {game,start,reset,update,resumeExit,visualStats:()=>visual.stats(),get running(){return running;},get resolved(){return resolved;},get hold(){return running&&!field?{remaining:Math.max(0,end-game.time),total:HOLDS[key]}:null;}};
 }

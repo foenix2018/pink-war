@@ -25,3 +25,27 @@ test('only light Mac modes cap Vesper pixels; nearby details remain visible at e
  assert.ok(m01DetailInRange({x:4,y:19,z:9},5,8,30));
  assert.equal(m01DetailInRange({x:-89,z:32},6,-70,55),false);
 });
+
+test('N1 combat lazy aiming preserves real trigger state and emitted shots for every weapon',async()=>{
+ const {ArenaGame,WEAPONS}=await import('../dist/game-logic.js');
+ const origin={x:0,y:1.75,z:0},direction={x:0,y:0,z:-1},dt=.02;
+ const input=[...Array(20).fill(false),...Array(22).fill(true),...Array(50).fill(false),
+  ...Array(65).fill(true),...Array(15).fill(false),true,false];
+ for(const [index,weapon] of WEAPONS.entries()){
+  function run(lazy){
+   const g=new ArenaGame([],()=>.5);g.weaponIndex=index;let rays=0;
+   const ray=()=>{rays++;return {origin,direction};};
+   const states=input.map(held=>{
+    if(lazy)stepM01Trigger(g,held,dt,ray);
+    else {const v=ray();g.trigger(held,dt,v.origin,v.direction);}
+    // Advance the same weapon clocks with no enemy / collision simulation.
+    g.time+=dt;g.cooldown=Math.max(0,g.cooldown-dt);g.reloadRemaining=Math.max(0,g.reloadRemaining-dt);
+    return {ammo:[...g.ammo],charge:g.charge,triggerHeld:g.triggerHeld,semiPending:g.semiPending,events:g.drainEvents()};
+   });
+   return {states,rays};
+  }
+  const baseline=run(false),optimized=run(true);
+  assert.deepEqual(optimized.states,baseline.states,weapon.id);
+  assert.ok(optimized.rays<baseline.rays,weapon.id);
+ }
+});
