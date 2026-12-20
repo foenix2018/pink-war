@@ -5,7 +5,7 @@ import {profiledPanel} from './armor-profiles.js';
 import {HUMAN_REFERENCE} from './enemy-humanoid-data.js';
 import {FIELD_RIFLE,carriesFieldRifle} from './enemy-weapon-layout.js';
 import {buildBruteV3} from './enemy-brute-v3.js';
-import {buildSpectre} from './enemy-spectre.js';
+import {buildSpectre} from './enemy-spectre.js?v=ot01-4';
 import {buildP07} from './p07-chassis.js';
 import {buildSynthetic} from './enemy-poster-chassis.js';
 
@@ -30,7 +30,7 @@ const receiver=bevelBox(.13,.13,.40,.012,1),sole=bevelBox(.153,.024,.30,.006,1);
 const tmp=new T.Vector3(),direction=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3();
 const reference=HUMAN_REFERENCE.joints;
 export function buildHumanoidRobot({form,elite,ranged,detail,armor,dark,servo,hazard,optics,glow,reactor,boneAt,assembly,thorax,pelvis,chassisFinish=null}){
- if(form==='spectre')return buildSpectre({armor,dark,servo,glow,boneAt,assembly,thorax,pelvis});
+ if(form==='spectre')return buildSpectre({armor,dark,servo,glow,boneAt,assembly,thorax,pelvis,detail});
  if(form==='listener')return buildListener({form,elite,ranged,detail,armor,dark,servo,hazard,optics,glow,boneAt,assembly,thorax,pelvis});
  if(form==='stalker')return buildP07({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis,detail});
  if(form==='synth'){

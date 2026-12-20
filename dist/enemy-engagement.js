@@ -1,3 +1,4 @@
+import {updateOT01Punch} from './ot01-behavior.js';
 // All decisions below consume observed/remembered contacts. Physics still owns
 // travel and projectiles. Timings use game time, so pausing cannot finish a strike.
 import {SP09} from './sp09-profile.js';
@@ -22,12 +23,13 @@ export function pendingMeleeOrder(e,time){
  return {point:{x:e.x,z:e.z},stopDistance:.1,canFire:true,state:'melee-windup',speedScale:0,yaw:e.meleeIntent.yaw};
 }
 export function updateMeleeIntent(e,{time,seen,allowed,player,blocked}){
+ if(e.form==='spectre')return updateOT01Punch(e,{time,seen,allowed,player,blocked});
  if(e.form==='stalker'||e.form==='se04'||e.form==='sp09'){e.meleeIntent=null;return false;}
  const target={x:player.x,z:player.z},range=distance(e,target),floorGap=Math.abs((e.elevation||0)-(player.elevation||0));
  if(!seen||!allowed||(e.stunnedUntil||0)>time||floorGap>1.3){e.meleeIntent=null;return false;}
  if(!e.meleeIntent){
   if(range>=2||e.attackTimer>0||Math.abs(e.facingError||0)>.55)return false;
-  const duration=e.form==='brute'||e.form==='bulwark'?.58:e.form==='spectre'?.24:.36;
+  const duration=e.form==='brute'||e.form==='bulwark'?.58:.36;
   e.meleeIntent={start:time,until:time+duration,yaw:e.yaw||0};e.combatPose='melee-windup';e.chargeProgress=0;return false;
  }
  const intent=e.meleeIntent;e.combatPose='melee-windup';e.chargeProgress=Math.min(1,(time-intent.start)/(intent.until-intent.start));

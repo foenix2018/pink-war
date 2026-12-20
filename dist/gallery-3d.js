@@ -145,7 +145,7 @@ async function actualObject(name){
  const eliteBoss=GALLERY_ENCOUNTERS.find(e=>e.name===name&&e.form);
  if(eliteBoss){
   // Boss de campagne à châssis de série : même fabrique et même gabarit d'élite que dans les chapitres.
-  const {createEnemyFactory}=await import('./enemies.js?v=p07-1');
+  const {createEnemyFactory}=await import('./enemies.js?v=ot01-4');
   const root=createEnemyFactory(palette(),{detail:eliteBoss.form==='brute'&&tabletOrMobile?'low':'high'}).create(true,true,eliteBoss.form);
   const source=name+' · '+eliteBoss.model+' · châssis réel du jeu';
   if(eliteBoss.form==='brute'){
@@ -155,15 +155,16 @@ async function actualObject(name){
   return {root,source,animate:t=>root.userData.animate?.(t,0,false,{},t)};
  }
  if(Object.hasOwn(enemyForms,name)){
-  const {createEnemyFactory}=await import('./enemies.js?v=p07-1');
+  const {createEnemyFactory}=await import('./enemies.js?v=ot01-4');
   const mats=palette();
-  const form=enemyForms[name],root=createEnemyFactory(mats,{detail:form==='brute'&&tabletOrMobile?'low':'high'}).create(false,true,form);
+  const form=enemyForms[name],root=createEnemyFactory(mats,{detail:(form==='brute'||form==='spectre')&&tabletOrMobile?'low':'high'}).create(false,true,form);
   if(form==='brute'){
    const loaded=await root.userData.ready;
    const source=loaded?'BR-11 · Brute · siège lourd · 2,70 m · marteau hydraulique':'BR-11 · châssis de secours V3';
    return {root,front:true,source,animate:t=>root.userData.animate(t,0,false,{},t),
     dispose:()=>{root.removeFromParent();root.userData.disposeBR11?.();}};
   }
+  if(form==='spectre')return {root,front:true,source:OT01_CODE+' · Ombre traqueuse · chasseur de proximité',animate:t=>root.userData.animate(t,0,false,{},t)};
   if(form==='stalker')return {root,front:true,source:'P-07 · Poursuivant · infanterie légère d’ORDRE',animate:t=>root.userData.animate(t,0,false,{},t)};
   return {root,animate:t=>root.userData.animate?.(t,0,false,form==='probe'?{yaw:root.rotation.y,motionX:Math.sin(t*.8)*2.4,motionZ:Math.cos(t*.8)*2.2}:{},t),source:form==='probe'?'S-19 / quadrirotor cyberpunk · vol stabilisé · son RLH en jeu':'Usine d’ennemis / châssis réel du jeu'};
  }

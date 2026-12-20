@@ -104,7 +104,7 @@ export function physicalIngressHint(game,e){
 export function maintainKnownCampaignContact(game,ids,range){
  const present=new Set(ids);let count=0;
  for(const e of game.enemies){
-  if(!present.has(e.id)||e.patrolRoute||e.arrivalPending||e.awareness==='engaged'||delta(e,game.player)>range)continue;
+  if(e.form==='spectre'||!present.has(e.id)||e.patrolRoute||e.arrivalPending||e.awareness==='engaged'||delta(e,game.player)>range)continue;
   const known=Math.max(e.lastSeenAt??-Infinity,e.lastHeardAt??-Infinity);
   if(known<game.time-5.5||known>game.time||![e.lastKnownX,e.lastKnownZ].every(Number.isFinite))continue;
   e.awareness='search';e.alertedUntil=Math.max(e.alertedUntil||0,known+5.5);count++;

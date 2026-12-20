@@ -1,3 +1,4 @@
+import {OT01,calmOT01} from './ot01-behavior.js';
 import {setGuideRouter} from './objective-arrow.js';
 import {clipAscent,stopAtCeiling} from './player-ceiling.js?v=1';
 import {initializeCampaignContact,readCampaignContact,campaignHomeOrder} from './campaign-enemy-context.js';
@@ -18,7 +19,7 @@ import {configureNanoForge,applyNanoLoadout,applySuitLoadout,nanoWeapon,dropNano
 import {createGrappleState,toggleGrapple,releaseGrapple,updateGrapple,grappleAttached} from './grapple-logic.js';
 import {ARC,createArcState,triggerArc,cancelArc,updateArc,arcLowersRifle} from './arc-logic.js';
 import {describeEnemyImpact} from './enemy-body-response.js';
-import {searchContactOrder,pendingMeleeOrder,updateMeleeIntent,prepareHostileShot} from './enemy-engagement.js?v=p9-v84';
+import {searchContactOrder,pendingMeleeOrder,updateMeleeIntent,prepareHostileShot} from './enemy-engagement.js?v=ot01-4';
 import {turnEnemy,steerEnemyTravel} from './enemy-motion.js';
 import {inertialMove,PLAYER_SPEEDS,GAMEPAD_SPEED_MULTIPLIER,TOUCH_SPEED_MULTIPLIER,playerTravelSpeed,autoCoverCrouch} from './locomotion.js';
 import {MAX_SIMULATION_STEP,simulationSlices} from './frame-timing.js';
@@ -518,7 +519,7 @@ export class ArenaGame {
     const heard=propagateNoise(this.enemies,{...position,elevation:this.player.elevation,kind,radius},this.obstacles,segmentBox,this.time);
     for(const listener of this.enemies)if(listener.form==='listener'&&heard.includes(listener.id)&&this.time>=(listener.relayAt||0)){
       listener.relayAt=this.time+4;listener.listenerPulseUntil=this.time+.6;
-      for(const ally of this.enemies)if(ally.id!==listener.id&&ally.awareness!=='engaged'&&Math.hypot(ally.x-listener.x,ally.z-listener.z)<18){
+      for(const ally of this.enemies)if(ally.id!==listener.id&&ally.form!=='spectre'&&ally.awareness!=='engaged'&&Math.hypot(ally.x-listener.x,ally.z-listener.z)<18){
         ally.awareness='search';ally.lastKnownX=position.x;ally.lastKnownZ=position.z;
         ally.lastKnownHeight=this.player.elevation;ally.alertedUntil=Math.max(ally.alertedUntil||0,this.time+4);
       }
@@ -940,8 +941,10 @@ export class ArenaGame {
     // Energy ball of the left arm: the same electric paralysis as the IEM, shorter (1.6 s on contact, 0.9 s around it).
     if(arcBall&&scaled>0&&target.hp>0){const until=this.time+(source.stun??ARC.stun);target.iemAt=this.time;target.iemUntil=Math.max(target.iemUntil||0,until);target.stunnedUntil=Math.max(target.stunnedUntil||0,target.iemUntil);target.motionX=target.motionZ=0;target.shotIntent=null;target.burstRemaining=0;target.chargeProgress=0;this.event('iem-stun',{id:target.id,until:target.iemUntil,weapon:'arc',...at});}
     if(electromagnetic&&scaled>0&&target.hp>0){target.iemAt=this.time;target.iemUntil=Math.max(target.iemUntil||0,this.time+(source.stunSeconds??IEM_RULES.stunSeconds));target.stunnedUntil=Math.max(target.stunnedUntil||0,target.iemUntil);target.motionX=target.motionZ=0;target.shotIntent=null;target.burstRemaining=0;target.chargeProgress=0;this.event('iem-stun',{id:target.id,until:target.iemUntil,...at});}
-    target.lastKnownX=source.x;target.lastKnownZ=source.z;target.lastKnownHeight=source.elevation??this.player.elevation;
-    target.alertedUntil=this.time+5;target.awareness='search';target.lastSeenAt=this.time;
+    if(target.form!=='spectre'){
+      target.lastKnownX=source.x;target.lastKnownZ=source.z;target.lastKnownHeight=source.elevation??this.player.elevation;
+      target.alertedUntil=this.time+5;target.awareness='search';target.lastSeenAt=this.time;
+    }
     if(zone==='rotor'&&rotorResult?.destroyed)target.limpUntil=Math.max(target.limpUntil||0,this.time+1);
     if(zone==='limb')target.limpUntil=Math.max(target.limpUntil||0,this.time+2);
     if(zone==='head')target.stunnedUntil=Math.max(target.stunnedUntil||0,this.time+.32);
@@ -1122,7 +1125,9 @@ export class ArenaGame {
     const pack=meleePack(this.enemies,this.player);
     const inDarkness=this.localDarknessActive();
     for (const e of this.enemies) {
-      if(e.iemUntil>this.time){e.motionX=e.motionZ=0;e.shotIntent=null;e.burstRemaining=0;e.chargeProgress=0;continue;}
+      const hunter=e.form==='spectre';
+      if(hunter)e.ranged=false;
+      if(e.iemUntil>this.time){if(hunter)calmOT01(e);e.motionX=e.motionZ=0;e.shotIntent=null;e.burstRemaining=0;e.chargeProgress=0;continue;}
       if(typeof e.stepCustom==='function'){e.stepCustom(this,dt);continue;}
       const sectorDuty=initializeCampaignContact(this,e);
       if(e.form==='probe'){updateProbe(this,e,dt,segmentBox,inDarkness);continue;}
@@ -1143,12 +1148,15 @@ export class ArenaGame {
       const facingX=Math.sin(facing),facingZ=Math.cos(facing);
       const directionDot=(facingX*dx+facingZ*dz)/horizontalDistance;
       const isVisible=unobstructed && horizontalDistance<(e.patrolRoute?.range??(e.form==='sp09'?SP09.range:e.elite?50:38))
-        && (horizontalDistance<5 || directionDot>-.28);
+        && (hunter?directionDot>=OT01.cosHalfView:(horizontalDistance<5 || directionDot>-.28));
       const seen=readCampaignContact(sectorDuty,dt,isVisible,horizontalDistance,e.awareness==='engaged');
+      if(hunter)e.otGuard=seen&&horizontalDistance<=OT01.guard;
       if(seen){
         if(e.awareness!=='engaged')this.event('spotted',{id:e.id});
         e.awareness='engaged';e.lastSeenAt=this.time;e.lastKnownX=this.player.x;e.lastKnownZ=this.player.z;e.lastKnownHeight=this.player.elevation;e.lastKnownEyeY=this.player.elevation+(this.player.crouched?.95:1.55);
         e.alertedUntil=this.time+((!e.boss&&!e.cerbere?this.contactMemory:null)??sectorDuty?.p.memory??(e.form==='synth'?10:3.8));
+      }else if(hunter){
+        calmOT01(e);
       }else if(this.time<(e.alertedUntil||0)||remembersCoverContact(e,this.time)||stillClosingOnLastKnown(e,this.time)){
         e.awareness='search';
       }else{
@@ -1240,8 +1248,10 @@ export class ArenaGame {
       const crossing=!stairRoute&&this.contactPath&&!e.boss&&!e.cerbere&&e.awareness!=='patrol'?this.contactPath(this,e,pursuit):null;
       const crossOrder=crossing===false?{point:{x:e.x,z:e.z},stopDistance:.1,state:'search-listen',speedScale:0,canFire:seen}:
         crossing?{point:crossing,stopDistance:.22,state:'advance',speedScale:1,canFire:seen}:null;
-      const order=!stairRoute?(grenadeAvoidance(e,tacticContext)||individualCombatOrder(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||searchContactOrder(e,tacticContext)||(coverFirst?(tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)):null)||specialistCombatOrder(e,tacticContext)||tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)||this.sectorOrder?.(e,tacticContext)):null;
-      e.combatPose=order?.state||'advance';
+      const order=stairRoute?null:hunter?
+        (seen?(grenadeAvoidance(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||specialistCombatOrder(e,tacticContext)):null):
+        (grenadeAvoidance(e,tacticContext)||individualCombatOrder(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||searchContactOrder(e,tacticContext)||(coverFirst?(tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)):null)||specialistCombatOrder(e,tacticContext)||tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)||this.sectorOrder?.(e,tacticContext));
+      e.combatPose=order?.state||(hunter&&!seen?'patrol':'advance');
       e.coverCrouch=((e.coverCrouch||0)+((order?.crouchAmount??Number(!!order?.crouched))-(e.coverCrouch||0))*(1-Math.exp(-dt*12)));
       if(order){destinationX=order.point.x;destinationZ=order.point.z;}
       dx=destinationX-e.x;dz=destinationZ-e.z;
@@ -1272,7 +1282,8 @@ export class ArenaGame {
       const stopDistance=order?order.stopDistance:stairRoute?.15:slot?.3:e.awareness==='engaged' ? (e.ranged?14:1.45) : e.awareness==='search'?1.8:.7;
       const walking=(goalDistance>stopDistance||retreat)&&(e.stunnedUntil||0)<=this.time&&(order?.speedScale??1)>0;
       const injury=(e.limpUntil>this.time?.62:1)*(order?.speedScale??1),searchSpeed=retreat?.8:e.awareness==='engaged'?1:e.awareness==='search'?.75:.48;
-      const travel=steerEnemyTravel(e,walking?dx/norm*e.speed*injury*searchSpeed:0,walking?dz/norm*e.speed*injury*searchSpeed:0,dt,{stop:!walking});
+      const travelSpeed=(hunter?(seen?OT01.run:OT01.walk):e.speed*searchSpeed)*injury;
+      const travel=steerEnemyTravel(e,walking?dx/norm*travelSpeed:0,walking?dz/norm*travelSpeed:0,dt,{stop:!walking});
       moveInArena(e,travel.x,travel.z,e.radius,this.obstacles);
       if(Math.abs(e.x-motionOrigin.x)<Math.abs(travel.x)*.35)e.travelVelocity.x=0;
       if(Math.abs(e.z-motionOrigin.z)<Math.abs(travel.z)*.35)e.travelVelocity.z=0;
