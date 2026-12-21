@@ -1,21 +1,61 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="mobile-fit.js?v=mobile-fit-3"></script>
 <title>Pink Wars · Interlude II — La signature</title>
-<link rel="stylesheet" href="signature.css">
-</head><body>
-<canvas id="scene"></canvas>
-<main id="hud" hidden>
-<header><small id="zone"></small><b id="task"></b><div id="bar"><i></i></div><span id="status"></span></header>
-<button id="pause" aria-label="Pause">Ⅱ</button>
-<canvas id="radar" width="300" height="300"></canvas>
-<div id="cross">+</div><div id="msg" role="status"></div>
-<div id="pad"><i></i></div>
-<nav><button id="sneak">C · Furtif</button><button id="bait">F · Leurre</button><button id="act">E · Agir</button></nav>
-</main>
-<section id="overlay"><article><div id="art"></div><div id="body">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./mobile-controls-v7.css?v=3.76.0">
+<link rel="stylesheet" href="./fracture.css?v=3.76.0">
+<link rel="stylesheet" href="./doto.css?v=notes-20261205">
+<script defer src="./pw-identity.js?v=3.92.0"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#202733;color:#eaf1fa;font:14px/1.35 system-ui}#world{display:block;width:100vw;height:100dvh;touch-action:none}header{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));pointer-events:none;padding:9px 13px;border-left:2px solid #ee70bc;background:#101823c7}header span{color:#f18dc6;font:700 11px system-ui;letter-spacing:.13em}header b{display:block;font-size:15px}#state{position:fixed;left:50%;bottom:max(15px,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;max-width:65vw;padding:8px 12px;border-radius:6px;background:#0e1929d6;pointer-events:none}#panel{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:6px;}button{font:inherit;color:#f5eef7;background:#141e2bd9;border:1px solid #7d89a0;border-radius:7px;padding:8px 10px;touch-action:manipulation}button:active{border-color:#ff92d2}#use{position:fixed;bottom:max(58px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}#load{position:fixed;inset:0;display:grid;place-items:center;background:#121b28;text-align:center;padding:24px;z-index:20}#load[hidden],#use[hidden]{display:none}body.clean header,body.clean #state,body.clean #panel,body.clean #use,body.clean #m02-touch-controls{display:none!important} #m02-touch-controls .m02-stick-ring{position:relative}#m02-touch-controls .m02-stick-knob{position:absolute;left:calc(50% - 17px);top:calc(50% - 17px);width:34px;height:34px;border-radius:50%;background:#dfedf999;border:1px solid #fff}.m02-actions button[hidden]{display:none!important}
+#combat-hud{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(65px,calc(env(safe-area-inset-top) + 60px));display:flex;gap:12px;padding:8px 11px;background:#111b28dd;border-left:2px solid #e651a4;font-weight:650;pointer-events:none}
+#combat-hud[hidden],#reticle[hidden],body.clean #combat-hud,body.clean #reticle{display:none!important}#reticle{position:fixed;left:50%;top:50%;width:7px;height:7px;border-radius:50%;border:1px solid #ebedfc;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 2px #19151c}#reticle.hit{width:12px;height:12px;border-color:#ff5299;border-width:2px}
+@media (pointer:coarse){#combat-hud{font-size:11px}}
+#state,#combat-hud{font-family:var(--pw-digital-font,system-ui)}
+#panel{top:max(60px,calc(env(safe-area-inset-top) + 52px))}
+body.pw-unified-hud #use,#restart[hidden],#pause-shield[hidden],#result[hidden],#m02-touch-controls [data-m02=pause]{display:none}
+#result{color:#f5eef7;background:#111b2a;border:1px solid #988c9c;border-radius:12px;width:min(450px,calc(100% - 32px));padding:24px}
+#result::backdrop{background:#070b12a6}
+#result a{color:#f5eef7;display:block;margin:10px 0}
+#result h1{margin-top:0;font-size:1.55rem}
+#result button{margin-top:8px}
+body.pw-creator-inspecting>header,.pw-creator-inspecting #state,.pw-creator-inspecting #panel{display:none}
+@media (pointer:coarse){#state{bottom:max(15px,env(safe-area-inset-bottom));max-width:min(53vw,420px);font-size:11px}#use{bottom:max(85px,calc(env(safe-area-inset-bottom) + 75px));max-width:48vw;font-size:12px}}
+
+body>header{display:none!important}
+/* Interlude II : seuls le radar, la jauge de détection, le leurre et les fenêtres de dialogue lui sont propres. */
+#i2-gauge{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:min(300px,52vw);padding:6px 10px;background:rgba(9,14,22,.82);border:1px solid #e8eef24d;border-radius:8px;z-index:6;pointer-events:none;text-align:center;font-size:11px;font-weight:900;letter-spacing:.12em;color:#cfe8ff}
+#i2-gauge i{display:block;height:4px;margin-top:5px;background:#ffffff1f;border-radius:3px;overflow:hidden}#i2-gauge i b{display:block;height:100%;width:0;background:#ff6262}
+#i2-radar,#i2-bait{--i2r:clamp(96px,13vw,128px)}
+#i2-radar{position:fixed;right:max(13px,env(safe-area-inset-right));top:max(140px,calc(env(safe-area-inset-top) + 130px));width:var(--i2r);aspect-ratio:1;background:#06111cc9;border:1px solid #a6d7ef44;border-radius:12px;z-index:6;pointer-events:none}
+#i2-bait{position:fixed;right:calc(max(13px,env(safe-area-inset-right)) + var(--i2r) + 8px);top:max(140px,calc(env(safe-area-inset-top) + 130px));z-index:6;padding:8px 12px;border:1px solid #e8eef24d;border-radius:10px;background:rgba(9,14,22,.86);color:#eaf1fa;font:900 12px system-ui;letter-spacing:.08em}
+#i2-bait:disabled{opacity:.55}
+@media(max-width:520px){#i2-gauge{top:max(84px,calc(env(safe-area-inset-top) + 76px));width:min(210px,52vw)}}
+#i2-msg{position:fixed;left:50%;top:62%;transform:translate(-50%,-50%);z-index:6;padding:8px 16px;background:rgba(9,14,22,.86);border-radius:8px;max-width:min(560px,84vw);text-align:center;font-weight:800;pointer-events:none}#i2-msg:empty{display:none}
+#overlay{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:12px;background:#051017cf;overflow:auto;touch-action:pan-y}#overlay[hidden]{display:none}
+#overlay article{width:min(1060px,100%);display:grid;grid-template-columns:52% 48%;border-radius:20px;overflow:hidden;background:linear-gradient(140deg,#172e37,#0a1119);border:1px solid #61778370;box-shadow:0 36px 80px #0009}
+#overlay #art{background:url(i2.webp) 0 0/300% 300%;aspect-ratio:16/9;width:100%;align-self:center}
+#overlay #body{padding:clamp(16px,3vw,34px);max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+#overlay small{font-size:11px;letter-spacing:2px;color:#ffcf91;font-weight:750}#overlay h1{font:500 clamp(26px,3.8vw,48px)/1.07 Georgia,serif;margin:12px 0}
+#overlay p{white-space:pre-line;color:#d4e2eb;margin:12px 0 20px;font-size:clamp(14px,1.44vw,18px)}
+#overlay #choices{display:grid;gap:7px}#overlay button{font:600 14px/1.3 system-ui;border:1px solid #abd7e440;padding:12px 16px;background:#10222ce6;color:inherit;border-radius:12px;text-align:left;min-height:44px;cursor:pointer}
+#overlay #choices button:first-child{background:#ffcf91;border-color:transparent;color:#211912}
+#overlay button:hover,#overlay button:focus-visible{border-color:#83ebdd;filter:brightness(1.13)}
+#overlay a{display:inline-block;color:#abc6cf;margin-top:16px;font-weight:450}
+@media(max-width:680px) and (orientation:portrait){#overlay article{display:block}#overlay #body{max-height:58dvh}#overlay #art{max-height:31dvh}}
+@media(max-height:500px){#overlay #body{padding:14px}#overlay #choices button{padding:9px;font-size:13px}}
+</style></head><body>
+<canvas id="world"></canvas><header><span>PINK WARS / INTERLUDE II</span><b id="zone-title">I2 · La signature</b></header>
+<div id="panel"><button type="button" id="restart" hidden>Reprendre</button><button type="button" id="pause-shield" hidden aria-pressed="false">Bouclier</button></div>
+<output id="state"></output><button type="button" id="use" hidden>F · Agir</button>
+<div id="combat-hud" hidden><span id="remaining"></span></div><i id="reticle" hidden aria-hidden="true"></i>
+<div id="i2-gauge" hidden><span id="i2-status">DISCRET</span><i><b id="i2-bar"></b></i></div>
+<canvas id="i2-radar" width="300" height="300" hidden></canvas><button type="button" id="i2-bait" hidden>F · Leurre</button><div id="i2-msg" role="status"></div>
+<section id="overlay" hidden><article><div id="art"></div><div id="body">
 <small id="tag">PINK WARS　 /　 INTERLUDE II</small><h1 id="title">La signature</h1>
 <p id="copy">Connexion au centre de tri…</p><div id="choices"></div>
 <a id="back" href="index.html?screen=chapters&amp;interlude=2">Carte Histoire</a>
 </div></article></section>
-<script type="module" src="signature.js"></script>
-</body></html>
+<dialog id="result" aria-label="Compte rendu de la mission"></dialog>
+<div id="load">Chargement du centre de tri…</div>
+<script type="module" src="./i2-play.js?v=i2-moteur-1"></script></body></html>

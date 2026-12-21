@@ -1,12 +1,33 @@
+// INTERLUDE II — La signature, sur le moteur commun (héros GHJU / LYLU réel, caméra FPS / 3P, HUD et pause communs).
+// La logique d'infiltration, les dialogues et les dossiers viennent de signature-story.js ; le monde de i2-world.js.
 import {zones,topics,evidence} from './signature-story.js';
-import {createView} from './signature-world.js';
+import {createWorld} from './i2-world.js';
+import * as T from './vendor/three.webgpu.min.js';
+import {WebGLRenderer} from './vendor/three.module.min.js';
+import {ArenaGame,clamp,segmentBox} from './game-logic.js';
+import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
+import {installPinkWarsSoldier} from './level2-player.js';
+import {createPlayerCover} from './player-cover.js?v=aim-3';
+import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
+import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
+import {readPreferredView,savePreferredView} from './view-options.js';
+import {tpsAimFrame} from './third-person-aim.js?v=1';
+import {heroFlightFlags} from './hero-capabilities.js';
+import {arrowGuidance} from './objective-arrow.js';
+import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
+
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 const hero=params.get('character')==='lylu'?'lylu':'ghju',ally=hero==='lylu'?'CAR-14':'GAB-1',key='pw-signature-1-'+hero;
 const fresh=()=>({zone:0,step:0,proof:[],questions:[],tone:[],attitude:'',down:[],off:false,alerts:0,time:0,done:false,silent:0});
 let s=fresh(),has=false,stored=true;
 try{const old=JSON.parse(localStorage.getItem(key));if(old&&zones[old.zone]&&Array.isArray(old.questions)){s={...s,...old};has=true}}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s));has=true}catch{stored=false}}
-let view,p,grid,drones,items,clock=0,trainZ=100,playing=false,alertness=0,until=0,cool=0,keys=new Set(),sticks=[0,0],drag=null,thumb=null,audio,wind,last=0;
+let grid,drones,items,clock=0,trainZ=100,playing=false,paused=false,alertness=0,until=0,cool=0,audio,wind,lastTime=0;
+let game,world,rig=null,viewReady=null,view=readPreferredView(),yaw=0,pitch=.04,jumpPressed=false,crouch=false,touchSprint=false,thumb=null,renderer,camera,hud,touch,pause,companion,playerCover;
+const keys=new Set(),scene=new T.Scene();
+// Position du héros dans le repère historique du niveau (cap inversé) : le reste de la logique d'infiltration n'a pas changé.
+const p=new Proxy({},{get:(_,k)=>k==='low'?!!game.player.crouched:k==='height'?game.player.elevation+1.6:k==='yaw'?-yaw:game.player[k]});
+
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),ang=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const home='./index.html?screen=chapters&interlude=2';
@@ -23,9 +44,11 @@ function audioOn(){
  }
  audio.resume().catch(()=>{});
 }
-function clear(){keys.clear();sticks=[0,0];thumb=drag=null;$('pad').firstChild.style.transform=''}
+function clear(){keys.clear();touch?.reset();touchSprint=false;thumb=null}
+function setHud(on){hud?.setVisible(on);pause?.setVisible(on);for(const id of ['i2-gauge','i2-radar','i2-bait'])$(id).hidden=!on}
+
 function modal(pic,tag,title,body,options){
- playing=false;clear();document.exitPointerLock?.();$('hud').hidden=true;$('overlay').hidden=false;
+ playing=false;clear();document.exitPointerLock?.();setHud(false);$('overlay').hidden=false;
  $('art').style.backgroundPosition=(pic%3*50)+'% '+(Math.floor(pic/3)*50)+'%';
  $('title').textContent=title;$('tag').textContent=tag;$('copy').textContent=body;
  $('choices').replaceChildren();$('back').href=home;
@@ -38,30 +61,35 @@ function start(){
  if(s.done)buttons.unshift(['Voir le bilan',end]);
  modal(0,'PINK WARS　 /　 I2　 ·　 '+hero.toUpperCase(),'La signature','Après les quatre caissons du laboratoire, une question demeure. Qui a autorisé les transferts ? Infiltre le tri postal de Vesper sans donner l’alerte.\n\nEnviron 20 min · Casque conseillé',buttons)
 }
+const guide='ZQSD ou le joystick pour te déplacer, souris ou glisser pour regarder. F : agir. C : te baisser. G : leurre de '+ally+'. Échap : pause.\n\nRadar · Or = objectif, blanc = preuve, turquoise = lumière, rouge = patrouille. Dans l’ombre, immobile et accroupi, tu es presque invisible.';
 function resume(){
- $('overlay').hidden=true;$('hud').hidden=false;clear();playing=true;last=performance.now();audio?.resume().catch(()=>{});view.draw(p,clock,s.off,drones,items,ray,trainZ);
+ $('overlay').hidden=true;clear();playing=true;paused=false;setHud(true);lastTime=0;audio?.resume().catch(()=>{});
 }
-function pause(){
- if(!playing)return;save();audio?.suspend();
- modal(zones[s.zone][1],'PAUSE · '+(stored?'PROGRESSION ENREGISTRÉE':'MÉMOIRE TEMPORAIRE'),zones[s.zone][0],guide, [['Continuer',resume],['Retour au début du secteur',()=>{s.position=null;load()}]])
-}
-const guide='ZQSD / WASD ou joystick gauche. Glisse sur la vue pour regarder, ou utilise les flèches. E pour agir, C pour te baisser, F pour attirer les drones devant toi. Échap pour la pause.\n\nRadar · Or = objectif, blanc = preuve, turquoise = lumière. Touche le radar pour revoir les commandes.';
+function togglePause(){if(!playing)return;if(pause.isOpen)pause.hide();else pause.show()}
+
 function tile(x,z){return grid[Math.round(z/3)]?.[Math.round(x/3)]||'#'}
 function obstruct(x,z){return tile(x,z)==='#'||(s.zone===0&&Math.abs(x-21)<1.33&&z>trainZ-2.55&&z<trainZ+12.95)}
 function ray(d,a,max){
  const x=Math.sin(a),z=Math.cos(a);
  for(let l=.18;l<max;l+=.18)if(obstruct(d.x+l*x,d.z+l*z))return l;return max;
 }
-function free(x,z){
- for(let dx of [-.32,.32])for(let dz of [-.32,.32])if(obstruct(x+dx,z+dz)||(!p.low&&tile(x+dx,z+dz)==='T'))return false;
- return !items.some(o=>!o.used&&Math.hypot(x-o.x,z-o.z)<.84);
-}
-function load(){
- if(!view){try{view=createView($('scene'),params.get('quality'))}catch(err){console.error(err);modal(0,'RENDU 3D','WebGL 2 indisponible','Active l’accélération graphique dans le navigateur.',[['Réessayer',()=>location.reload()]]);return}}
- const [name,pic,brief,rows]=zones[s.zone];grid=rows;items=[];drones=[];clock=0;until=0;cool=0;alertness=0;trainZ=68;
+function buildObstacles(){
+ const list=[],h=s.zone===2?3.1:3.6;
  grid.forEach((row,j)=>[...row].forEach((k,i)=>{
   const x=i*3,z=j*3;
-  if(k==='S')p={x,z,height:1.55,yaw:0,pitch:0,low:false};
+  if(k==='#')list.push({x,z,y:0,hx:1.5,hz:1.5,height:h,kind:'mur',surface:'concrete'});
+  else if(k==='T')list.push({x,z,y:1.12,hx:1.5,hz:1.5,height:h-1.12,kind:'tapis',surface:'metal'});
+  else if('ABXPL'.includes(k))list.push({x,z,y:0,hx:.42,hz:.38,height:1.04,kind:'pupitre',surface:'metal'});
+ }));
+ return list;
+}
+
+function load(){
+ const [name,pic,brief,rows]=zones[s.zone];grid=rows;items=[];drones=[];clock=0;until=0;cool=0;alertness=0;trainZ=68;
+ let start={x:3,z:3};
+ grid.forEach((row,j)=>[...row].forEach((k,i)=>{
+  const x=i*3,z=j*3;
+  if(k==='S')start={x,z};
   if('ABXPL'.includes(k))items.push({x,z,k,used:k==='P'?s.proof.includes(s.zone):k==='L'?s.off:'ABX'.indexOf(k)<s.step});
   if(k==='D'){
    let axis=s.zone===0?'z':'x',lo=axis==='x'?x:z,hi=lo;
@@ -70,15 +98,20 @@ function load(){
    drones.push({x,z,axis,lo,hi,angle:0,down:s.down.includes(drones.length),lure:0})
   }
  }));
- if(s.position){const old=p;p={...p,...s.position};if(!free(p.x,p.z))p=old}
- view.build(grid,s.zone,drones,items);$('zone').textContent='I2　/　0'+(s.zone+1)+'　 '+name.toUpperCase();
+ game.replaceObstacles(buildObstacles());
+ const q=s.position&&!obstruct(s.position.x,s.position.z)?s.position:start,pl=game.player;
+ Object.assign(pl,{x:q.x,z:q.z,elevation:0,verticalSpeed:0,grounded:true,crouched:false});
+ game.planarVelocity.x=game.planarVelocity.z=0;game.playerVelocity.x=game.playerVelocity.z=0;
+ yaw=0;pitch=.04;
+ world.build(grid,s.zone,drones,items);$('zone-title').textContent='I2　/　0'+(s.zone+1)+'　 '+name.toUpperCase();
  if(s.inTalk){talk();return}
  save();
  modal(pic,'SECTEUR 0'+(s.zone+1)+'　 /　 05',name,brief+(s.zone===0?'\n\n'+guide:''),[['Continuer',resume]]);
 }
-function checkpoint(){s.position={...p};save()}
+function checkpoint(){s.position={x:game.player.x,z:game.player.z};save()}
+
 function next(){s.zone++;s.step=0;s.position=null;s.off=false;s.down=[];s.inTalk=false;save();load()}
-function tell(text,seconds=3){$('msg').textContent=text;until=clock+seconds}
+function tell(text,seconds=3){$('i2-msg').textContent=text;until=clock+seconds}
 function caught(){
  sound(94,.8,.14,'sawtooth');s.alerts++;save();
  modal(2,'ALERTE · '+s.alerts,'Signal intercepté','Les optiques ont confirmé ta position. Les caisses coupent la ligne de vue. Reste accroupi derrière un obstacle ou utilise le leurre de '+ally+'.',[['Dernier point de contrôle',load],['Entrée du secteur',()=>{s.position=null;load()}]])
@@ -115,11 +148,7 @@ function decide(){
  ...(s.questions.includes(4)&&s.questions.includes(5)?[['Joindre les preuves et demander une audience',()=>leave('Les familles reçoivent les deux pièces. Tony convoquera Mara comme témoin.')]]:[])])
 }
 function leave(result){s.outcome=result;next()}
-function sneak(){
- if(!playing)return;
- if(p.low&&[-.32,.32].some(x=>[-.32,.32].some(z=>tile(p.x+x,p.z+z)==='T')))return tell('Reste baissé sous le tapis');
- p.low=!p.low;
-}
+function sneak(){if(playing&&!paused)crouch=true}
 function lure(){
  if(!playing||clock<cool)return;
  const a=Math.PI-p.yaw,D=ray(p,a,9)-.3,x=p.x+Math.sin(a)*D,z=p.z+Math.cos(a)*D;
@@ -170,7 +199,7 @@ function interact(){
  choices.splice(1+s.zone%2,0,...choices.splice(0,1));
  modal(s.zone===3?4:zones[s.zone][1],'CONTRÔLE LOCAL',zones[s.zone][4][1],['Quel quai portait le bordereau ?','Sélectionne le circuit inverse des départs.','Quelle trappe mène au registre ?','Le paraphe porte les initiales M. V.'][s.zone],choices)
 }
-const ctx=$('radar').getContext('2d');
+const ctx=$('i2-radar').getContext('2d');
 function radar(){
  const r=ctx;r.clearRect(0,0,300,300);r.save();r.translate(10,10+(15-grid.length)*10);
  const spot=(o,color,radius)=>{r.fillStyle=color;r.beginPath();r.arc(o.x*20/3,o.z*20/3,radius,0,7);r.fill()};
@@ -186,21 +215,15 @@ function radar(){
  r.translate(p.x*20/3,p.z*20/3);r.rotate(p.yaw);r.fillStyle=hero==='lylu'?'#6acbff':'#ff8bce';r.strokeStyle='#fff';r.lineWidth=2;
  r.beginPath();r.moveTo(0,-12);r.lineTo(7,7);r.lineTo(0,4);r.lineTo(-7,7);r.closePath();r.fill();r.stroke();r.restore()
 }
-let steps=0;
-function update(dt){
+
+// Détection, patrouilles, train et jauge : la logique d'infiltration d'origine, sur la position du héros du moteur commun.
+function stealth(dt){
  clock+=dt;s.time+=dt;
  trainZ=s.zone===0?48-(clock*4.5)%76:100;
  if(s.zone===0&&Math.abs(p.x-21)<1.62&&p.z>=trainZ-2.85&&p.z<=trainZ+13.25){
   s.alerts++;save();modal(1,'QUAI POSTAL','Voie occupée','Attends le passage de la dernière voiture avant de traverser.',[['Reprendre',load]]);return
  }
- const k=key=>Number(keys.has(key));p.yaw+=(k('ArrowRight')-k('ArrowLeft'))*2.18*dt;
- const side=sticks[0]+k('KeyD')-k('KeyA'),forward=-sticks[1]+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown');
- const len=Math.hypot(side,forward),speed=(p.low?1.32:2.7)*dt/Math.max(1,len),cos=Math.cos(p.yaw),sin=Math.sin(p.yaw);
- const x=p.x+(cos*side+sin*forward)*speed,z=p.z+(sin*side-cos*forward)*speed;
- if(free(x,p.z))p.x=x;if(free(p.x,z))p.z=z;
- steps+=dt*Math.min(1,len)*(p.low?6:11);
- if(steps>Math.PI){steps-=Math.PI;sound(91,.12,p.low?.018:.065,'triangle')}
- p.height+=((p.low?.88:1.6)+.026*Math.sin(steps*2)-p.height)*Math.min(1,dt*11);
+ const len=Math.hypot(game.planarVelocity.x,game.planarVelocity.z)>.5?1:0;
  let threat=0;
  drones.forEach((d,i)=>{
   if(d.down)return;
@@ -221,38 +244,122 @@ function update(dt){
  const old=alertness;alertness=Math.min(1,Math.max(0,alertness+dt*(threat||-.45)));
  if(old<.2&&alertness>=.2)sound(750,.14);
  if(alertness>=1){caught();return}
- if(clock>until)$('msg').textContent='';
- $('task').textContent=zones[s.zone][4][s.step];$('bar').firstChild.style.width=alertness*100+'%';
- $('status').textContent=(threat?'DÉTECTION':p.low?'FURTIF':'DISCRET')+'　·　'+s.proof.length+'/2 preuves'+(s.off?'　·　Noir':'');
- $('bait').textContent=clock<cool?Math.ceil(cool-clock)+' s':'F · Leurre';
- $('sneak').textContent=p.low?'C · Debout':'C · Furtif';
- const n=nearby();$('act').classList.toggle('ready',!!n);$('act').textContent=n?'E · '+({L:'Couper',P:'Lire',X:'Sas',A:'Activer',B:'Activer'}[n.k]||'Veille'):'E · Agir';
- radar();view.draw(p,clock,s.off,drones,items,ray,trainZ)
+ if(clock>until)$('i2-msg').textContent='';
+ $('i2-bar').style.width=alertness*100+'%';
+ $('i2-status').textContent=(threat?'DÉTECTION':p.low?'FURTIF':'DISCRET')+'　·　'+s.proof.length+'/2 preuves'+(s.off?'　·　Noir':'');
+ $('i2-bait').textContent=clock<cool?Math.ceil(cool-clock)+' s':'G · Leurre';$('i2-bait').disabled=clock<cool;
+ const n=nearby(),goal=items.find(i=>!i.used&&i.k==='ABX'[s.step]);
+ const label=n?({L:'Couper',P:'Lire',X:'Sas',A:'Activer',B:'Activer'}[n.k]||'Mettre en veille'):'';
+ hud.setContext(label);
+ hud.update(game,{combatActions:false});
+ hud.setObjective({label:'INTERLUDE II · '+$('zone-title').textContent,detail:zones[s.zone][4][s.step],guided:!!goal,guidance:goal?arrowGuidance(game.player,{x:goal.x,z:goal.z,label:zones[s.zone][4][s.step]},yaw):null});
+ radar();world.draw(p,clock,s.off,drones,items,ray,trainZ)
 }
-function frame(now){if(playing)update(Math.max(0,Math.min(.08,(now-last)/1000)));last=now;requestAnimationFrame(frame)}
-$('pause').onclick=$('radar').onclick=pause;$('act').onclick=interact;$('bait').onclick=lure;$('sneak').onclick=sneak;
-addEventListener('keydown',e=>{
- if(!playing||e.repeat)return;keys.add(e.code);
- const fn={KeyC:sneak,KeyF:lure,KeyE:interact,Escape:pause,KeyP:pause}[e.code];if(fn){e.preventDefault();fn()}
-});
-addEventListener('keyup',e=>keys.delete(e.code));
-function turn(dx,dy){p.yaw+=dx*.005;p.pitch=Math.max(-1.12,Math.min(.94,p.pitch-dy*.004))}
-$('scene').onpointerdown=e=>{
- if(!playing)return;
- $('scene').setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};
- if(e.pointerType==='mouse')$('scene').requestPointerLock?.()?.catch?.(()=>{})
-};
-$('scene').onpointermove=e=>{
- if(!playing||document.pointerLockElement||drag?.id!==e.pointerId)return;
- turn(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY
-};
-document.addEventListener('mousemove',e=>{if(playing&&document.pointerLockElement)turn(e.movementX,e.movementY)});
-const pad=$('pad');
-function joy(e){
- if(e.pointerId!==thumb)return;const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,D=Math.max(32,Math.hypot(x,y));
- sticks=[x/D,y/D];pad.firstChild.style.transform='translate('+x*32/D+'px,'+y*32/D+'px)'
+
+
+const mats=(()=>{
+ const mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
+ const lylu=hero==='lylu',rose=glow(lylu?0x4da8ff:0xff4fa1);
+ return {dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),
+  armor:mat(lylu?0x356fa6:0xb64472),armorLight:mat(lylu?0xb6d9e8:0xdec3cf),steel:mat(0x3b4752,.45,.76),rose,pale:glow(0xc2e5eb),violet:glow(0x4ba8ff)};
+})();
+function loadRig(){
+ return viewReady??=installPinkWarsSoldier(T,scene,hero,mats).then(value=>{rig=value;rig.model.root.visible=view==='third'}).catch(error=>{viewReady=null;console.warn('I2 / héros',error)});
 }
-pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);thumb=e.pointerId;joy(e)};pad.onpointermove=joy;
-for(const name of ['pointerup','pointercancel','lostpointercapture'])addEventListener(name,e=>{if(e.pointerId===thumb){thumb=null;sticks=[0,0];pad.firstChild.style.transform=''}if(e.pointerId===drag?.id)drag=null});
-addEventListener('blur',()=>{clear();pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();audio?.suspend()}});
-start();requestAnimationFrame(frame);
+function chooseView(next){view=next;savePreferredView(view);if(next==='third')void loadRig();updateCamera();return true}
+function updateCamera(){
+ const pp=game.player,y=pp.elevation+(pp.crouched?.98:1.67);
+ camera.position.set(pp.x,y,pp.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+ const model=rig?.model;if(model)model.root.visible=view==='third';
+ if(view==='third'&&model){
+  const start={x:pp.x,y,z:pp.z},distance=3.2;
+  const end={x:pp.x+Math.sin(yaw)*distance*Math.cos(pitch)+Math.cos(yaw)*.5,y:y-Math.sin(pitch)*distance+.25,z:pp.z+Math.cos(yaw)*distance*Math.cos(pitch)-Math.sin(yaw)*.5};
+  playerCover.cameraEnd(end);
+  let limit=1;
+  for(const box of game.obstacles){if(box.noCollision)continue;const hit=segmentBox(start,end,box);if(hit!==null)limit=Math.min(limit,Math.max(.03,hit-.045))}
+  camera.position.set(start.x,start.y,start.z).lerp(new T.Vector3(end.x,end.y,end.z),limit);
+ }
+ camera.updateMatrixWorld(true);
+}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2100000/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false)}
+async function boot(){
+ renderer=new WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'});
+ renderer.outputColorSpace=T.SRGBColorSpace;
+ camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.05,140);scene.add(camera);
+ addEventListener('resize',resize);resize();
+ world=createWorld(T,scene);
+ playerCover=createPlayerCover();
+ game=new ArenaGame([],Math.random,{routes:[],lifts:[],bounds:{min:-6,max:50},height:()=>0,
+  surfaces:(x,z)=>x>=-6&&x<=50&&z>=-6&&z<=50?[{id:'i2-sol',height:0,surface:'metal'}]:[],traceGround:()=>null,routeForSurface:()=>null,navigation:{min:-6,max:50}},hero);
+ game.mode='campaign';game.reset(hero);game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
+ companion=createCampaignPlayerCompanion(T,scene,hero);
+ const pad=createPinkWarsInput();
+ touch=createPinkWarsTouch($('world'),{onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),
+  onFire:()=>{},onNext:()=>{},onReload:()=>{},onJump:()=>jumpPressed=true,onInteract:()=>interact(),onCrouch:()=>crouch=true,
+  onView:()=>chooseView(view==='fps'?'third':'fps'),onPause:togglePause});
+ hud=mountCombatHud({aimView:()=>({camera,active:false}),characterId:hero,onAction:(kind,value)=>{
+  if(kind==='sprint'){touchSprint=!!value;return}
+  if(!playing||paused)return;
+  if(kind==='interact')interact();if(kind==='crouch')crouch=true;
+ }});
+ hud.setVisible(false);
+ pause=createPauseMenu({title:'Interlude II — La signature',canOpen:()=>playing,
+  view:{getView:()=>view,onSelect:chooseView,canChange:next=>next==='fps'||!!rig},
+  onPause:()=>{paused=true;save();clear();audio?.suspend()},onResume:()=>{paused=false;lastTime=0;audio?.resume().catch(()=>{})},
+  onCheckpoint:()=>{paused=false;s.position=null;load()},onHome:()=>location.assign(home),onVR:()=>{throw Error('Le casque n’est pas pris en charge dans cet interlude.')}});
+ pause.setVisible(false);
+ addEventListener('keydown',e=>{
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&playing)e.preventDefault();
+  keys.add(e.code);if(e.repeat)return;
+  if(!playing||paused)return;
+  if(e.code==='KeyF')interact();if(e.code==='KeyC')crouch=true;if(e.code==='KeyG')lure();
+  if(e.code==='Space'||e.code==='KeyJ')jumpPressed=true;
+ });
+ addEventListener('keyup',e=>keys.delete(e.code));
+ addEventListener('blur',()=>{clear();if(playing&&!paused)pause.show()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();if(playing&&!paused)pause.show();audio?.suspend()}});
+ const canvas=$('world');
+ canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!playing||paused)return;thumb=e.pointerId;canvas.setPointerCapture?.(thumb)});
+ canvas.addEventListener('pointermove',e=>{if(thumb!==e.pointerId||!playing||paused)return;yaw-=e.movementX*.003;pitch=clamp(pitch-e.movementY*.003,-1.34,1.34)});
+ for(const key of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(key,()=>{thumb=null});
+ canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ $('i2-bait').onclick=lure;$('i2-radar').onclick=togglePause;
+ const hide=Array.from(touch.root?.querySelectorAll('[data-m02]')||[]).filter(n=>['aim','fire','next','reload'].includes(n.dataset.m02));
+ if(view==='third')void loadRig();else setTimeout(()=>void loadRig(),600);
+ function tick(now){
+  requestAnimationFrame(tick);
+  try{
+   const dt=Math.min(.045,Math.max(.001,(now-(lastTime||now-16))/1000));lastTime=now;
+   const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
+   if(c.pause)togglePause();
+   for(const b of hide)b.hidden=true;
+   if(playing&&!paused){
+    const st=touch.state,orbit=touch.step(dt),player=game.player,mx=clamp(c.moveX+st.x,-1,1),mz=clamp(c.moveZ+st.z,-1,1);
+    yaw-=c.lookX*dt+st.lookDX*.0034+orbit*dt;pitch=clamp(pitch-c.lookY*dt-st.lookDY*.0032,-1.34,1.34);st.lookDX=st.lookDY=0;
+    const coverMove=playerCover.step(player,game.obstacles,{dt,x:mx,z:mz,yaw,allow:view==='third'&&!!rig,jump:c.jump||st.jump||jumpPressed,aim:false});
+    if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
+    game.step(dt,{coverMove,x:mx,z:mz,yaw,moveYaw:c.moveYaw??yaw,sprint:!coverMove&&(c.sprint||st.sprint||touchSprint),jump:c.jump||st.jump||jumpPressed,
+     jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle});
+    updateCamera();
+    const model=rig?.model;
+    if(model&&view==='third'){
+     model.root.position.set(player.x,player.elevation,player.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(yaw);
+     if(model.equipmentLevel!==game.suitStage)model.setLevel(game.suitStage||1);
+     model.animate(game.time,Math.hypot(game.planarVelocity.x,game.planarVelocity.z)>.1,0,0,0,dt,
+      {airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!coverMove&&(c.sprint||st.sprint),aim:false,...tpsAimFrame(T,{camera,enabled:true,aiming:false,game})});
+    }else playerCover.show(false);
+    stealth(dt);if(c.interact)interact();
+    companion.update(dt,{game,camera,active:true,escort:true,assistance:false,torchEnabled:false,tracked:false,audioContext:audio,sound:true});
+    jumpPressed=crouch=false;
+   }
+   if(!playing){const pp=game.player;if(rig?.model)rig.model.root.visible=false;updateCamera()}
+   renderer.render(scene,camera);
+   if(!ready){ready=true;$('load').hidden=true}
+  }catch(error){console.error(error)}
+ }
+ let ready=false;
+ window.__I2=Object.freeze({snapshot:()=>({zone:s.zone,step:s.step,playing,paused,alertness,view,rig:!!rig,x:game.player.x,z:game.player.z,crouched:game.player.crouched,drones:drones.length,items:items.length,done:s.done}),
+  debug:{items:()=>items.map(i=>({k:i.k,x:i.x,z:i.z,used:!!i.used})),drones:()=>drones.map(d=>({x:d.x,z:d.z,down:!!d.down})),look(y,pt=0){yaw=y;pitch=pt},goto(zone){s.zone=zone;s.step=0;s.position=null;load();resume()},resume,tp(x,z){Object.assign(game.player,{x,z})},view:v=>chooseView(v),interact,lure,get game(){return game}}});
+ start();requestAnimationFrame(tick);
+}
+boot().catch(error=>{console.error(error);document.getElementById('load').textContent='Le moteur de l’interlude n’a pas pu démarrer : '+error.message});

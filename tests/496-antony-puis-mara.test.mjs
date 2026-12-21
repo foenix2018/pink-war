@@ -83,7 +83,7 @@ test('planque : l\'officier du forum (Mara) n\'apparaît qu\'après son arrivée
 });
 
 test('interlude II : Mara rejoint AEGIS (issue, bilan et dialogue final)',()=>{
-  const s=src('signature.js'),st=src('signature-story.js');
+  const s=src('i2-play.js'),st=src('signature-story.js');
   assert.match(s,/Mara quitte son poste avec son registre et rejoint AEGIS/);assert.match(s,/À partir du chapitre 16, c’est elle qui tient les échanges/);
   assert.match(st,/j’arrive au refuge ensuite, avec mon registre/);
   assert.match(s,/Tony convoquera Mara comme témoin/);

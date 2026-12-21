@@ -1,14 +1,5 @@
-import * as T from './vendor/three.core.min.js';
-import {WebGLRenderer} from './vendor/three.module.min.js';
-export function createView(canvas,quality){
- const renderer=new WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
- const camera=new T.PerspectiveCamera(73,1,.045,126);
- function resize(){
-  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='low'?1:1.55,Math.sqrt(1900000/(innerWidth*innerHeight))));
-  renderer.setSize(innerWidth,innerHeight,false);
- }
- resize();addEventListener('resize',resize);
+// Monde de l'Interlude II posé dans la scène du moteur commun (le rendu, la caméra et le héros viennent de i2-play.js).
+export function createWorld(T,host,onBuild){
  const cube=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,16),ball=new T.SphereGeometry(1,16,10);
  const materials=new Map(),pal=['#5f777d','#b04922','#27373e','#817769','#34343a','#24333d'];
  function paint(index){
@@ -24,7 +15,7 @@ export function createView(canvas,quality){
   const m=new T.MeshPhongMaterial({map:tex,shininess:16,specular:0x26373e});materials.set(index,m);return m
  }
  function mat(color){if(typeof color!=='string')return paint(color);if(!materials.has(color))materials.set(color,new T.MeshBasicMaterial({color}));return materials.get(color)}
- let scene,staticParts,bulbs,train,dust,labels,objects,lights,beacon;
+ let scene,group,hemi,sun,staticParts,bulbs,train,dust,labels,objects,lights,beacon;
  const amber='#ffc577',blue='#6cf9ff',red='#ff384f';
  function part(parent,g,m,x,y,z,w,h,d){
   const o=new T.Mesh(g,mat(m));o.position.set(x,y,z);o.scale.set(w,h,d);
@@ -39,11 +30,12 @@ export function createView(canvas,quality){
   const o=new T.Sprite(new T.SpriteMaterial({map:tex}));o.scale.set(size,size/5,1);o.position.set(x,y,z);scene.add(o);labels.push(o);return o
  }
  function build(grid,sector,drones,items){
-  if(scene){for(const o of labels){o.material.map.dispose();o.material.dispose()}scene.traverse(o=>{if(o.isInstancedMesh)o.dispose()});dust.geometry.dispose();dust.material.dispose();for(const d of objects){d.cone.geometry.dispose();d.cone.material.dispose()}}
-  scene=new T.Scene();scene.background=new T.Color(sector===0?0x344c61:0x11232a);scene.fog=new T.FogExp2(scene.background,sector===0?.033:.046);
-  scene.add(new T.HemisphereLight(0xc3ebff,0x829bad,1.22));
-  const key=new T.DirectionalLight(0xffdfad,1.67);key.position.set(-5,12,4);scene.add(key);
-  staticParts=new Map();bulbs=[];objects=[];labels=[];train=null;lights=[];
+  if(group){for(const o of labels){o.material.map.dispose();o.material.dispose()}group.traverse(o=>{if(o.isInstancedMesh)o.dispose()});dust.geometry.dispose();dust.material.dispose();for(const d of objects){d.cone.geometry.dispose();d.cone.material.dispose()}host.remove(group)}
+  group=new T.Group();group.name='i2-world';host.add(group);scene=group;
+  host.background=new T.Color(sector===0?0x344c61:0x11232a);host.fog=new T.FogExp2(host.background,sector===0?.033:.046);
+  hemi=new T.HemisphereLight(0xc3ebff,0x829bad,1.22);group.add(hemi);
+  sun=new T.DirectionalLight(0xffdfad,1.67);sun.position.set(-5,12,4);group.add(sun);
+ staticParts=new Map();bulbs=[];objects=[];labels=[];train=null;lights=[];
   const h=sector===2?3.7:8;
   const halls=['QUAI   07','TRI   02','MOTEURS','ARCHIVES','SORTIE'];
   label(halls[sector],21,sector===2?2.54:4.7,1.56,amber,6);
@@ -117,14 +109,14 @@ export function createView(canvas,quality){
   for(let i=0;i<1650;i++){const x=Math.random()*45,y=Math.random()*10,z=Math.random()*45;arr.push(x,y,z,x+.018,y+(sector?.018:.33),z)}
   geo.setAttribute('position',new T.Float32BufferAttribute(arr,3));
   dust=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xb8e6ff,transparent:true,opacity:sector?.34:.53}));scene.add(dust);
+  onBuild?.(group);
  }
  function draw(p,t,off,drones,items,ray,trainZ){
-  camera.position.set(p.x,p.height,p.z);camera.rotation.set(p.pitch,-p.yaw,0,'YXZ');
   if(train)train.position.set(21,0,trainZ);
   dust.position.y=train?-(t*7%3):.45*Math.sin(t*.4);
   bulbs.sort((a,b)=>Math.hypot(a[0]-p.x,a[2]-p.z)-Math.hypot(b[0]-p.x,b[2]-p.z));
   lights.forEach((l,i)=>{const a=bulbs[i];l.visible=!!a&&!off;if(a){l.position.set(a[0],a[1],a[2]);l.color.setHex(a[3])}});
-  scene.children[0].intensity=off?.39:1.22;scene.children[1].intensity=off?.55:1.67;
+  hemi.intensity=off?.39:1.22;sun.intensity=off?.55:1.67;
   beacon.position.set(p.x,p.height+.45,p.z);beacon.intensity=off?3:9;
   for(const item of items){
    item.o.visible=item.mark.visible=!item.used;
@@ -141,7 +133,6 @@ export function createView(canvas,quality){
     a.setXYZ(j*3+1+n,d.x+Math.sin(angle)*D,.08,d.z+Math.cos(angle)*D)
    }}a.needsUpdate=true
   }
-  renderer.render(scene,camera)
  }
- return {build,draw}
+ return {build,draw,get group(){return group}}
 }
