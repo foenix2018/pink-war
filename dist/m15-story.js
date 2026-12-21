@@ -1,7 +1,7 @@
 import {SPEAKERS as SHARED} from './m04-story.js';
 import {withNoxRadio} from './nox-radio.js?v=1';
 import {withStoryDepth} from './story-depth.js?v=1';
-const speakers={...SHARED,mere:{name:'MAMAN · ARCHIVE',color:'#f1cfbb'},pere:{name:'PAPA · ARCHIVE',color:'#c7d7e5'},gaby:{name:'GAB-1',color:'#ff79b6'},cara:{name:'CAR-14',color:'#79caff'},ghju:{name:'GHJU',color:'#ff79b6'},lylu:{name:'LYLU',color:'#79caff'},voss:{name:'AEGIS · ANTONY',color:'#e7f2dc'}};
+const speakers={...SHARED,mere:{name:'MAMAN · ARCHIVE',color:'#f1cfbb'},pere:{name:'PAPA · ARCHIVE',color:'#c7d7e5'},gaby:{name:'GAB-1',color:'#ff79b6'},cara:{name:'CAR-14',color:'#79caff'},ghju:{name:'GHJU',color:'#ff79b6'},lylu:{name:'LYLU',color:'#79caff'},voss:{name:'AEGIS · TONY',color:'#e7f2dc'}};
 export const LOGS={
  ridge:{stamp:'PINK / MAINTENANCE 01',title:'Le poste oublié',lines:['Les accès de montagne sont restés en service après la fermeture officielle. Les anciens postes communiquaient par un réseau indépendant.','La piste latérale permet de contourner les contrôles du sas.'],footer:'Archive locale · Projet PINK'},
  maintenance:{stamp:'B2 / JOURNAL TECHNIQUE',title:'Maintenance des caissons',lines:['Les quatre identifiants étaient conservés séparément du réseau principal. Les techniciens de B2 ont maintenu l’alimentation des registres.','La galerie de service relie la recherche aux archives.','Scellé 03 : fermé à la main, hors procédure, le même soir que le 04. Je n’ai pas le droit de dire pour qui.'],footer:'Archive locale · Projet PINK'},

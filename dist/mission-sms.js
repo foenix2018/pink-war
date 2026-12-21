@@ -1,4 +1,4 @@
-// Conversation de fin de mission façon messagerie : le commandement d'AEGIS à gauche (Antony jusqu'au chapitre 15,
+// Conversation de fin de mission façon messagerie : le commandement d'AEGIS à gauche (Tony jusqu'au chapitre 15,
 // Mara Voss ensuite, voir story-contacts.js), le joueur à droite.
 // Se monte dans le même conteneur que le compte rendu écrit (hideout-links.js) et réutilise ses boutons.
 import {smsThread,smsClock,smsDelay} from './mission-sms-script.js';
@@ -6,7 +6,7 @@ import {contactForLevel} from './story-contacts.js';
 
 const STYLE_ID='pink-wars-mission-sms-style';
 const AVATARS={mara:'./art/sms/mara.webp',antony:'./art/sms/antony.webp',ghju:'./art/sms/ghju.webp',lylu:'./art/sms/lylu.webp'};
-const NAMES={mara:'Mara Voss',antony:'Antony',ghju:'GHJU',lylu:'LYLU'};
+const NAMES={mara:'Mara Voss',antony:'Tony',ghju:'GHJU',lylu:'LYLU'};
 
 function styles(doc){
  if(doc.getElementById(STYLE_ID))return;

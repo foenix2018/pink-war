@@ -68,7 +68,7 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  const homeParams=new URLSearchParams({character:characterId==='lylu'?'lylu':'ghju'});
  if(renderer==='webgl')homeParams.set('renderer','webgl');
  home.href='./index.html?'+appendMissionQuality(homeParams,quality);
- // Mode Histoire : le compte rendu est un échange de messages avec Antony (chapitres 1 à 15) puis Mara Voss (mission-sms.js) ; « Rejouer un niveau » garde la fiche écrite.
+ // Mode Histoire : le compte rendu est un échange de messages avec Tony (chapitres 1 à 15) puis Mara Voss (mission-sms.js) ; « Rejouer un niveau » garde la fiche écrite.
  const smsMode=new URLSearchParams(location.search).get('sms');
  if(smsMode!=='0'&&readStoryMode(safeStorage())==='story'){
   // Après le chapitre 2 vient l'interlude « Les Sables muets » (m21), puis le chapitre 3.

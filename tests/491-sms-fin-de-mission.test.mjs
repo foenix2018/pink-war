@@ -7,7 +7,7 @@ import {contactForLevel} from '../dist/story-contacts.js';
 const src=n=>fs.readFileSync(new URL('../dist/'+n,import.meta.url),'utf8');
 const HEROES=['ghju','lylu'];
 
-test('les 20 chapitres ont une conversation, qui commence par Antony (1–15) ou Mara (16–20) sans jeton oublié',()=>{
+test('les 20 chapitres ont une conversation, qui commence par Tony (1–15) ou Mara (16–20) sans jeton oublié',()=>{
   for(const hero of HEROES)for(let level=1;level<=SMS_LAST_LEVEL;level++){
     const t=smsThread(level,{characterId:hero,choice:'escort'});
     assert.ok(t&&t.length>=5&&t.length<=12,'chapitre '+level+' : '+t?.length);
@@ -80,7 +80,7 @@ test('trois boutons : Accueil, Mission suivante, Retour planque ; les liens des 
   assert.match(s,/a\[data-debrief-next\],a\[data-m04-next\],a\.bis-next/);
 });
 
-test('icônes : l\'interlocuteur (Antony ou Mara) à gauche, le joueur (GHJU ou LYLU) à droite ; images présentes',()=>{
+test('icônes : l\'interlocuteur (Tony ou Mara) à gauche, le joueur (GHJU ou LYLU) à droite ; images présentes',()=>{
   const s=src('mission-sms.js');
   assert.match(s,/if\(npc\)r\.append\(a,node\);else r\.append\(node,a\)/);
   for(const f of ['mara','antony','ghju','lylu'])assert.ok(fs.statSync(new URL('../dist/art/sms/'+f+'.webp',import.meta.url)).size>2000,f);

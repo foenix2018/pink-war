@@ -9,12 +9,12 @@ import {OFFICE_DESKS} from '../dist/aegis-operations-art.js';
 import {extendAegisLayout} from '../dist/hideout-aegis.js';
 import {DISTRICT_PLACES,normalizeDistrictPlan} from '../dist/hideout-district-layout.js';
 
-test('le poste Antony s’appuie sur le véritable bureau, sa chaise et le point d’interaction du commandement',()=>{
+test('le poste Tony s’appuie sur le véritable bureau, sa chaise et le point d’interaction du commandement',()=>{
  const layout=JSON.parse(readFileSync(new URL('../dist/assets/hideout/layout.json',import.meta.url)));
  extendAegisLayout(layout);normalizeDistrictPlan(layout);
  const d=OFFICE_DESKS[ANTONY_COMMAND.deskIndex];
  const station=layout.stations.find(s=>s.id==='quarter-command');
- assert.equal(station.action,'Parler à Antony');
+ assert.equal(station.action,'Parler à Tony');
  assert.equal(DISTRICT_PLACES.find(s=>s.id==='quarter-command').room,'aegis-command');
  assert.ok(layout.colliders.some(o=>o.kind==='AEGIS / chaise de bureau'&&o.x===d.x&&o.z===d.seatZ));
  assert.ok(!layout.colliders.some(o=>o.y<1.4&&o.y+o.height>.4&&Math.abs(o.x-station.x)<o.hx+.28&&Math.abs(o.z-station.z)<o.hz+.28));

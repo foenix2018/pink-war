@@ -11,7 +11,7 @@ import {VEILLE_LETTER_ID,veilleLetter} from './m07-veille-letter.js?v=1';
 // venue ici. » Ce lieu n'est PAS le complexe médical du chapitre 15 (effacé de toutes les cartes, retrouvé au
 // chapitre 14) : c'est le Centre de la Cascade, l'antenne de terrain de l'équipe de recherche des Tilleuls (VEILLE).
 // Continuité : 01 (VEILLE-4, les Tilleuls, la photo « nous six »), 04 (ORDRE a reconnu la sphère : procédure de
-// récupération), 05 (Tomas, Nira Solen, les archives de production transmises à Antony), 06 (la fonderie, SY-05
+// récupération), 05 (Tomas, Nira Solen, les archives de production transmises à Tony), 06 (la fonderie, SY-05
 // qui apprend). Suite : 08 « Les ordres de JANUS » (LYLU). Les compétences avancées des sphères s'ouvrent ici
 // (« compétences avancées à la mission 7 » dans companion-menu.js). Aucun lien sphères ↔ sœurs n'est dit.
 import {SPEAKERS as M04_SPEAKERS} from './m04-story.js';
@@ -27,7 +27,7 @@ const ia = c => c === 'lylu' ? 'CAR-14' : 'GAB-1';
 
 export const SCRIPT = Object.freeze({
   lisiere: {
-    ghju: L(['voss', 'Ici Antony. Depuis la fonderie, les SY-05 apprennent de chacun de nos combats. Et depuis la station Est, ORDRE cherche GAB-1. Le dossier des Tilleuls parle d’une antenne de terrain dans la forêt des Sources.'],
+    ghju: L(['voss', 'Ici Tony. Depuis la fonderie, les SY-05 apprennent de chacun de nos combats. Et depuis la station Est, ORDRE cherche GAB-1. Le dossier des Tilleuls parle d’une antenne de terrain dans la forêt des Sources.'],
       ['tomas', 'Tomas, des Épars. Je connais la forêt. Sous les arbres, leurs sondes voient mal. Près de l’eau, leurs TR-15 n’entendent rien. Restez avec moi.'],
       ['gaby', 'C’est calme. Trop vert pour ORDRE. J’aime bien.']),
     lylu: L(['nira', 'Ici Nira. Les archives de la Ligne 9 citent une antenne des Tilleuls dans la forêt des Sources. Tomas t’attend à la lisière.'],

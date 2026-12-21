@@ -5,7 +5,7 @@
 // disponible dès qu'il est retrouvé). Texte écrit à la main, à la première personne, dans le ton de NOX (voir nox-character.js :
 // familier, grossier, jamais haineux ni sexuel). Les faits restent compatibles avec la bible narrative : ORDRE existait avant la
 // Chute (commande automatique P-0, mars à octobre 2189), la Chute a eu lieu le 17 novembre 2189 à 03 h 17, N-08 apprend de
-// chaque combat, la fonderie de Vesper-Nord a un parc à ferraille, le commandement d'AEGIS est tenu par Antony.
+// chaque combat, la fonderie de Vesper-Nord a un parc à ferraille, le commandement d'AEGIS est tenu par Tony.
 export const NOX_MEMORY_COUNT = 13;
 
 // {sphere} = la petite sphère qui accompagne le héros (GAB-1 pour GHJU, CAR-14 pour LYLU : leurs numéros, jamais leurs surnoms avant la révélation) ; {hero} = le héros joué.

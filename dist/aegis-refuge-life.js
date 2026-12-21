@@ -50,7 +50,7 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
  let phase='quotidien',disposed=false,loaded=false,count=0;
  const assets=new Set(),mats=new Set(),rigs=[];
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
- // Avant l'interlude II (chapitres 1 à 15), l'officier du forum n'est pas Mara Voss : Antony prépare les briefings à son poste de commandement.
+ // Avant l'interlude II (chapitres 1 à 15), l'officier du forum n'est pas Mara Voss : Tony prépare les briefings à son poste de commandement.
  // Le poste reste libre, sans figurant de remplacement, tant que Mara n'a pas rejoint AEGIS (voir story-contacts.js).
  const featured=createAegisFeaturedCast(T,model,{staff:maraHere?REFUGE_STAFF:REFUGE_STAFF.filter(p=>p.id!=='briefing-officer'),low,reduced,load:loadFeatured});
  const keys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];

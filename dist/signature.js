@@ -87,7 +87,7 @@ function end(){
  let ok=false;try{ok=Number(localStorage.getItem('pink-wars-last-cleared'))>=15}catch{}
  const actions=[['Retour à la carte',()=>location.assign(home)],['Rejouer',()=>{s=fresh();load()}]];
  if(ok)actions.unshift(['Chapitre 16 · Ce qui reste de nous',()=>location.assign('./niveau16.html?'+new URLSearchParams({source:'campaign',character:hero,quality:params.get('quality')||'auto',autostart:'1'}))]);
- modal(8,'INTERLUDE II　 /　 TERMINÉ','La voie des facteurs',s.outcome+'\n\nÀ la relève, Mara quitte son poste avec son registre et rejoint AEGIS : Antony lui ouvre un canal. À partir du chapitre 16, c’est elle qui tient les échanges de fin de mission.\n\n'+Math.floor(s.time/60)+' min · '+s.alerts+' alerte(s) · '+s.proof.length+'/2 dossiers · '+(s.silent||0)+' neutralisation(s) silencieuse(s).',actions)
+ modal(8,'INTERLUDE II　 /　 TERMINÉ','La voie des facteurs',s.outcome+'\n\nÀ la relève, Mara quitte son poste avec son registre et rejoint AEGIS : Tony lui ouvre un canal. À partir du chapitre 16, c’est elle qui tient les échanges de fin de mission.\n\n'+Math.floor(s.time/60)+' min · '+s.alerts+' alerte(s) · '+s.proof.length+'/2 dossiers · '+(s.silent||0)+' neutralisation(s) silencieuse(s).',actions)
 }
 function talk(){
  if(!s.attitude){
@@ -110,9 +110,9 @@ function ask(i,j=0){
 function decide(){
  const firm=s.tone.reduce((a,b)=>a+b,0)>5;
  modal(8,'LA CLÉ　 /　 DÉCISION','« Vous avez ma signature. »',(firm?'MARA — Votre enregistreur a tout ce qu’il lui faut.':'MARA — Merci de m’avoir laissé parler.')+' La consigne contient les adresses. Prévenez les familles. Après, faites ce que vous voudrez de mon nom.',[
- ['Transmettre le registre complet à AEGIS',()=>leave('AEGIS conserve les signatures. Mara devra répondre de ses décisions, devant Antony.')],
+ ['Transmettre le registre complet à AEGIS',()=>leave('AEGIS conserve les signatures. Mara devra répondre de ses décisions, devant Tony.')],
  ['Protéger les sources du dépôt',()=>leave('Les adresses sont transmises sans les noms du personnel. Le réseau de Mara reste actif, protégé par AEGIS.')],
- ...(s.questions.includes(4)&&s.questions.includes(5)?[['Joindre les preuves et demander une audience',()=>leave('Les familles reçoivent les deux pièces. Antony convoquera Mara comme témoin.')]]:[])])
+ ...(s.questions.includes(4)&&s.questions.includes(5)?[['Joindre les preuves et demander une audience',()=>leave('Les familles reçoivent les deux pièces. Tony convoquera Mara comme témoin.')]]:[])])
 }
 function leave(result){s.outcome=result;next()}
 function sneak(){

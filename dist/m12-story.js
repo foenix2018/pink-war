@@ -1,7 +1,7 @@
 import {SPEAKERS as SHARED} from './m04-story.js';
 import {withNoxRadio} from './nox-radio.js?v=1';
 import {withStoryDepth} from './story-depth.js?v=1';
-const speakers={...SHARED,gaby:{name:'GAB-1',color:'#ff79b6'},cara:{name:'CAR-14',color:'#79caff'},ghju:{name:'GHJU',color:'#ff79b6'},lylu:{name:'LYLU',color:'#79caff'},voss:{name:'AEGIS · ANTONY',color:'#e7f2dc'},civil:{name:'CIVIL DE VESPER',color:'#f3e0c3'}};
+const speakers={...SHARED,gaby:{name:'GAB-1',color:'#ff79b6'},cara:{name:'CAR-14',color:'#79caff'},ghju:{name:'GHJU',color:'#ff79b6'},lylu:{name:'LYLU',color:'#79caff'},voss:{name:'AEGIS · TONY',color:'#e7f2dc'},civil:{name:'CIVIL DE VESPER',color:'#f3e0c3'}};
 export const LOGS={};
 const script={
  intro:[['voss','Le corridor du barrage nous a fait gagner du temps. Ici, ORDRE a coupé les sorties du refuge. Rejoignez l’infirmerie.']],

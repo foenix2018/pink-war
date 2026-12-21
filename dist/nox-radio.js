@@ -16,8 +16,8 @@ import {noxStatus, NOX_STAGES} from './nox-repair.js';
 
 export const NOX_RADIO_SPEAKERS = Object.freeze({
   nox: Object.freeze({ name: 'NOX-1 · ATELIER', color: '#6df5a5' }),
-  // 'voss' = la voix du commandement d'AEGIS : Antony jusqu'au chapitre 15, Mara Voss ensuite (voir story-contacts.js).
-  voss: Object.freeze({ name: 'AEGIS · ANTONY', color: '#e7f2dc' }),
+  // 'voss' = la voix du commandement d'AEGIS : Tony jusqu'au chapitre 15, Mara Voss ensuite (voir story-contacts.js).
+  voss: Object.freeze({ name: 'AEGIS · TONY', color: '#e7f2dc' }),
   vossMara: Object.freeze({ name: 'AEGIS · VOSS', color: '#e7f2dc' }),
   gaby: Object.freeze({ name: 'GAB-1', color: '#ff79b6' }), cara: Object.freeze({ name: 'CAR-14', color: '#79caff' }),
   ghju: Object.freeze({ name: 'GHJU', color: '#ff79b6' }), lylu: Object.freeze({ name: 'LYLU', color: '#79caff' })
@@ -28,9 +28,9 @@ const E = (variants) => Object.freeze(variants);
 export const NOX_RADIO = Object.freeze({
   7: Object.freeze({
     lisiere: E({
-      w: [[`—ksh— Allô ? Allô, putain, ça passe ? Je suis une tête sur une table et ils m'ont branché sur le canal de l'atelier. Antony a dit de me taire pendant les opérations. Je me tais pas.`, ['voss', `NOX. Silence radio.`], `Silence radio mon cul. ...D'accord, je compte jusqu'à dix. Un. Deux. Merde, j'y arrive pas.`],
+      w: [[`—ksh— Allô ? Allô, putain, ça passe ? Je suis une tête sur une table et ils m'ont branché sur le canal de l'atelier. Tony a dit de me taire pendant les opérations. Je me tais pas.`, ['voss', `NOX. Silence radio.`], `Silence radio mon cul. ...D'accord, je compte jusqu'à dix. Un. Deux. Merde, j'y arrive pas.`],
         [`—ksh— Ça sent la forêt, d'ici ? Non, je sens rien, j'ai pas de nez. Mais je l'imagine. Ramène-moi une feuille, bordel, que j'aie un truc à engueuler.`]],
-      m: [[`Ça y est, je suis sur le canal, avec un torse et tout ! Antony dit de me taire. Il sait pas qui il a ramassé.`]]
+      m: [[`Ça y est, je suis sur le canal, avec un torse et tout ! Tony dit de me taire. Il sait pas qui il a ramassé.`]]
     }),
     n08: E({
       w: [[`—ksh— C'est elle ! C'est N-08 ! Je la reconnais à sa façon de pencher la tête avant de taper. Elle lève le bras gauche en premier. Dis-lui bonjour de ma part, avec les deux pieds. —krrt—`]],
@@ -98,7 +98,7 @@ export const NOX_RADIO = Object.freeze({
       m: [[`Cette Résonance... j'ai déjà entendu ça. Quand N-08 me tapait dessus, y avait ce bourdonnement-là, dans le métal. Bouche-toi les oreilles. Ou plutôt, vise bien.`]]
     }),
     assaut: E({
-      w: [[`—ksh— Ils sont dans le couloir ! J'entends leurs pas jusqu'à l'atelier ! Dites à Antony de m'apporter un bras, n'importe lequel, je les frappe avec ! —krrt—`, ['voss', `NOX, reste couché. L'atelier tient.`], `Reste couché ? Il est drôle, le chef ! Je suis une tête sur un plateau, je vais nulle part !`]],
+      w: [[`—ksh— Ils sont dans le couloir ! J'entends leurs pas jusqu'à l'atelier ! Dites à Tony de m'apporter un bras, n'importe lequel, je les frappe avec ! —krrt—`, ['voss', `NOX, reste couché. L'atelier tient.`], `Reste couché ? Il est drôle, le chef ! Je suis une tête sur un plateau, je vais nulle part !`]],
       m: [[`Ils tapent à la porte de l'atelier ! Tu me connais : je les attends ! Donne-moi une arme, un tournevis, n'importe quoi !`, ['voss', `NOX. L'atelier tient. Reste calme.`], `Calme ? Putain, quel mot de merde !`]],
       a: [[`Ils sont à la porte de l'atelier et moi je suis à une vis de la fin ! Pas de bol pour eux, pas de bol pour moi ! Ouvrez-moi, je les rends tous !`]]
     }),

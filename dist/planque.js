@@ -79,7 +79,7 @@ import {stationMenu,archiveEntryMenu,pauseMenu,stationHint,nearestStation,faceYa
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 let savedHero='ghju';try{savedHero=localStorage.getItem('pink-war-character')||'ghju';}catch{}
-// Poste de commandement : Antony prépare les briefings jusqu'au chapitre 15 ; Mara Voss les reprend au forum quand elle a rejoint AEGIS.
+// Poste de commandement : Tony prépare les briefings jusqu'au chapitre 15 ; Mara Voss les reprend au forum quand elle a rejoint AEGIS.
 function commandPlaceModel(place){
  const mara=maraArrivedInBrowser(characterId),next=nextHideoutChapter(profile),b=next?BRIEFINGS[next]:null;
  if(mara)return {title:place.name,kicker:'AEGIS · QUARTIER',body:[place.copy,MARA.name+' tient désormais les briefings au forum. Je garde le commandement et les rapports des équipes.'],buttons:[]};

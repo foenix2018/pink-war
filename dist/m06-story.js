@@ -7,7 +7,7 @@
 // la Résistance combat un adversaire qui apprend de chacune de ses défaites.
 // Continuité :
 //  - 05 « La Ligne Noyée » : le nœud JANUS-9 gardait la commande automatique P-0 (« usine de Vesper-Nord »), les
-//    prototypes tirés de machines civiles ; Nira Solen a transmis ces archives à AEGIS (Antony).
+//    prototypes tirés de machines civiles ; Nira Solen a transmis ces archives à AEGIS (Tony).
 //  - 04 « Le Protocole Interdit » : Varenne et Kim étaient parmi les techniciens forcés de la station Est ; ORDRE
 //    a reconnu la sphère et cherche GAB-1 (procédure de récupération).
 //  - 07 « Mémoires locales » (suite) : la même soirée, au coucher du soleil, le camion d’AEGIS dépose l’héroïne à la
@@ -26,9 +26,9 @@ const ia = c => c === 'lylu' ? 'CAR-14' : 'GAB-1';
 
 export const SCRIPT = Object.freeze({
   intro: {
-    ghju: L(['voss', 'Ici Antony. Les bons P-0 que Nira a sortis de la Ligne 9 mènent ici : la fonderie de Vesper-Nord. Varenne et Kim sont entrés avant toi, avec deux autres techniciens. Plus de nouvelles depuis une heure.'],
+    ghju: L(['voss', 'Ici Tony. Les bons P-0 que Nira a sortis de la Ligne 9 mènent ici : la fonderie de Vesper-Nord. Varenne et Kim sont entrés avant toi, avec deux autres techniciens. Plus de nouvelles depuis une heure.'],
       ['gaby', 'Des sondes sur les rails. Et cette chaleur… La fonderie tourne encore. Pour qui ?'], ['ghju', 'Pour ORDRE. On les sort de là.']),
-    lylu: L(['voss', 'Ici Antony. Tes archives de la Ligne 9 ont parlé, LYLU : la commande P-0 sort de la fonderie de Vesper-Nord. Varenne, Kim et deux techniciens y sont entrés il y a une heure. Silence radio depuis.'],
+    lylu: L(['voss', 'Ici Tony. Tes archives de la Ligne 9 ont parlé, LYLU : la commande P-0 sort de la fonderie de Vesper-Nord. Varenne, Kim et deux techniciens y sont entrés il y a une heure. Silence radio depuis.'],
       ['lylu', 'Varenne… Celui qui m’a emmené dans la Ligne 9, la nuit de la Chute.'], ['cara', 'Alors on va lui rendre la politesse. Discrètement, pour une fois.'])
   },
   ferraille: {

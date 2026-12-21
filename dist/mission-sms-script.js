@@ -1,4 +1,4 @@
-// Échanges de fin de mission entre le commandement d'AEGIS et le joueur, façon messagerie : Antony jusqu'au chapitre 15,
+// Échanges de fin de mission entre le commandement d'AEGIS et le joueur, façon messagerie : Tony jusqu'au chapitre 15,
 // Mara Voss à partir du chapitre 16 (elle est découverte à l'interlude II, voir story-contacts.js).
 // Dans les listes ci-dessous, 'm' = l'interlocuteur du chapitre, 'p' = le joueur.
 // Données et logique pures (aucun accès au DOM) : testables sous Node.
@@ -14,7 +14,7 @@ export const nextChapterOf=level=>Number.isInteger(level)&&level>=1&&level<SMS_L
 
 const T={
  1:[
-  ['m','Antony, commandement AEGIS. Ta transmission vient d’arriver : les Archives végétales sont de nouveau sous tension. C’est bien toi ?'],
+  ['m','Tony, commandement AEGIS. Ta transmission vient d’arriver : les Archives végétales sont de nouveau sous tension. C’est bien toi ?'],
   ['p','Oui. Courant rétabli, et un signal est ressorti des serveurs : VEILLE-4.'],
   ['m','VEILLE-4… ce nom ne devrait plus exister. Qu’est-ce qu’il disait ?'],
   ['p','Un message de mes parents. Ils demandent de suivre les relais indépendants et de protéger les deux unités. {unit} est avec moi.'],
@@ -162,7 +162,7 @@ const T={
   ['m','Quelqu’un qui sait où elles ont été envoyées, et ce qu’elle a fait. Entre au centre de tri sans te faire voir. Je veux qu’elle parle, pas qu’elle meure.'],
  ],
  16:[
-  ['m','Vous êtes sortis par la voie de service : j’ai vu vos deux signaux quitter le réseau. Ici Mara Voss. Antony m’a donné ce canal, et je n’ai pas le droit de vous demander de me faire confiance.'],
+  ['m','Vous êtes sortis par la voie de service : j’ai vu vos deux signaux quitter le réseau. Ici Mara Voss. Tony m’a donné ce canal, et je n’ai pas le droit de vous demander de me faire confiance.'],
   ['p','La consigne s’est ouverte. Les adresses sont parties vers les familles.'],
   ['m','C’est le minimum que je devais. Et les deux sphères ? Elles m’ont reconnue, au dépôt : je veux savoir comment elles tiennent.'],
   ['p','Gabrielle et Carla ont choisi comment on les appelle désormais.'],
@@ -170,7 +170,7 @@ const T={
   ['p','Gabrielle. Carla. Elles ne renoncent à rien de ce qu’elles sont devenues.'],
   ['m','Je les avais sur un formulaire, sous deux numéros. Je les nommerai comme elles le demandent, dans toutes mes archives. Qui d’autre est vivant à Vesper ?'],
   ['p','Beaucoup. Mais ils attendent quelqu’un pour les rassembler.'],
-  ['m','Alors c’est ta prochaine mission : rassembler la résistance de Vesper. Antony ouvre les canaux ; moi, je connais les adresses.'],
+  ['m','Alors c’est ta prochaine mission : rassembler la résistance de Vesper. Tony ouvre les canaux ; moi, je connais les adresses.'],
  ],
  17:[
   ['m','Les forces d’AEGIS et les résistants de Vesper ont fait la jonction. La voie vers HELIX est ouverte.'],

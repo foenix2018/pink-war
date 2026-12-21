@@ -10,7 +10,7 @@
 const S = Object.freeze({
   ghju: Object.freeze({ name: 'GHJU', color: '#ff79b6' }), lylu: Object.freeze({ name: 'LYLU', color: '#79caff' }),
   gaby: Object.freeze({ name: 'GAB-1', color: '#ff79b6' }), cara: Object.freeze({ name: 'CAR-14', color: '#79caff' }),
-  voss: Object.freeze({ name: 'AEGIS · ANTONY', color: '#e7f2dc' }), civil: Object.freeze({ name: 'CIVIL DE VESPER', color: '#f3e0c3' })
+  voss: Object.freeze({ name: 'AEGIS · TONY', color: '#e7f2dc' }), civil: Object.freeze({ name: 'CIVIL DE VESPER', color: '#f3e0c3' })
 });
 const L = (who, text) => Object.freeze([who, text]);
 

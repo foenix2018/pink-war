@@ -40,8 +40,8 @@ export const GYM_ACTIVITY_WALL=Object.freeze({
 export const DISTRICT_PLACES=Object.freeze([
  {id:'quarter-street',name:'Rue des Passerelles',action:'Lire le plan de la rue',x:0,z:15.10,y:0,elevation:0,room:'district-street',radius:1.55,
   copy:'Côté ouest : transmissions et commandement. Côté est : ingénierie et clinique. Le sas central mène à l’appartement ; armurerie, tenues, atelier et gym se rejoignent depuis l’intérieur.'},
- {id:'quarter-command',name:'Antony · Commandement',action:'Parler à Antony',...ANTONY_COMMAND.approach,y:0,elevation:0,room:'aegis-command',radius:1.65,
-  copy:'Antony, chef du commandement AEGIS. Les équipes me transmettent leurs rapports ici. Tu peux consulter les cartes au forum avant de repartir.'},
+ {id:'quarter-command',name:'Tony · Commandement',action:'Parler à Tony',...ANTONY_COMMAND.approach,y:0,elevation:0,room:'aegis-command',radius:1.65,
+  copy:'Tony, chef du commandement AEGIS. Les équipes me transmettent leurs rapports ici. Tu peux consulter les cartes au forum avant de repartir.'},
  {id:'gym-access',name:'Gym des Passerelles',action:'Consulter l’activité du gym',...GYM_ACTIVITY_WALL.approach,y:0,elevation:0,room:'gym',radius:1.55,
   copy:'Suivi des séances de GHJU et LYLU dans le gym AEGIS.'},
  {id:'quarter-clinic',name:'Clinique AEGIS',action:'Lire le panneau de la clinique',x:18.5,z:-4.9,y:0,elevation:0,room:'aegis-medical',radius:1.6,

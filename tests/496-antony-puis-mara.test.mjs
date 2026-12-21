@@ -10,14 +10,14 @@ import * as M04 from '../dist/m04-story.js';
 const src=n=>fs.readFileSync(new URL('../dist/'+n,import.meta.url),'utf8');
 const mem=table=>key=>Object.hasOwn(table,key)?table[key]:null;
 
-test('Antony tient le commandement du chapitre 1 au 15, Mara Voss du chapitre 16 au 20',()=>{
+test('Tony tient le commandement du chapitre 1 au 15, Mara Voss du chapitre 16 au 20',()=>{
   assert.equal(MARA_FIRST_LEVEL,16);
   for(let n=1;n<=15;n++)assert.equal(contactForLevel(n),ANTONY,'chapitre '+n);
   for(let n=16;n<=20;n++)assert.equal(contactForLevel(n),MARA,'chapitre '+n);
-  assert.equal(ANTONY.signature,'Antony · AEGIS');assert.equal(MARA.signature,'Mara Voss · AEGIS');
+  assert.equal(ANTONY.signature,'Tony · AEGIS');assert.equal(MARA.signature,'Mara Voss · AEGIS');
 });
 
-test('messages de fin de mission : jamais « Mara » avant le chapitre 16, jamais Antony en inconnu au chapitre 1',()=>{
+test('messages de fin de mission : jamais « Mara » avant le chapitre 16, jamais Tony en inconnu au chapitre 1',()=>{
   for(const hero of ['ghju','lylu'])for(let level=1;level<=SMS_LAST_LEVEL;level++){
     const t=smsThread(level,{characterId:hero,choice:'escort',noxFound:true});
     const npc=t.filter(m=>m.from!=='player');
@@ -25,14 +25,14 @@ test('messages de fin de mission : jamais « Mara » avant le chapitre 16, jamai
     for(const m of npc)assert.equal(m.from,contactForLevel(level).id,'chapitre '+level);
     if(level<=15)assert.doesNotMatch(t.map(m=>m.text).join(' '),/Mara/,'Mara trop tôt au chapitre '+level);
   }
-  assert.match(smsThread(1,{characterId:'ghju'})[0].text,/Antony, commandement AEGIS/,'Antony se présente au premier message');
+  assert.match(smsThread(1,{characterId:'ghju'})[0].text,/Tony, commandement AEGIS/,'Tony se présente au premier message');
 });
 
-test('chapitre 15 : Antony annonce la signature « M. Voss » et envoie vers le centre de tri ; chapitre 16 : Mara se présente',()=>{
+test('chapitre 15 : Tony annonce la signature « M. Voss » et envoie vers le centre de tri ; chapitre 16 : Mara se présente',()=>{
   const t15=smsThread(15,{characterId:'ghju'}).map(m=>m.text).join(' ');
   assert.match(t15,/centre de tri postal/);assert.match(t15,/M\. Voss, transferts civils/);
   const t16=smsThread(16,{characterId:'lylu'});
-  assert.match(t16[0].text,/Ici Mara Voss/);assert.match(t16[0].text,/Antony m’a donné ce canal/);
+  assert.match(t16[0].text,/Ici Mara Voss/);assert.match(t16[0].text,/Tony m’a donné ce canal/);
   assert.match(t16.map(m=>m.text).join(' '),/J’ai servi, moi aussi|sous deux numéros/);
   assert.match(smsThread(17,{characterId:'ghju'}).map(m=>m.text).join(' '),/J’ai servi, moi aussi/,'elle assume avoir servi ORDRE');
 });
@@ -50,29 +50,29 @@ test('Mara arrive quand l\'interlude II a une issue enregistrée, ou qu\'un chap
   assert.equal(briefingHost('ghju',mem({'pw-signature-1-ghju':JSON.stringify({outcome:'x'})})),MARA);
 });
 
-test('briefing d\'Antony : titre + texte du chapitre, ou rien en attente',()=>{
+test('briefing d\'Tony : titre + texte du chapitre, ou rien en attente',()=>{
   assert.match(antonyBriefingLine('Le Cœur d’Acier','Éteins la chaîne.'),/^Prochaine opération : Le Cœur d’Acier\. Éteins la chaîne\.$/);
   assert.match(antonyBriefingLine(null),/Plus d’opération en attente/);
 });
 
-test('radio en mission : AEGIS · ANTONY jusqu\'au chapitre 15, AEGIS · VOSS ensuite',()=>{
-  assert.equal(M03.SPEAKERS.voss.name,'ANTONY · AEGIS');assert.equal(M04.SPEAKERS.voss.name,'ANTONY · AEGIS');
-  for(const n of [12,13,14,15])assert.match(src('m'+n+'-story.js'),/voss:\{name:'AEGIS · ANTONY'/,'chapitre '+n);
+test('radio en mission : AEGIS · TONY jusqu\'au chapitre 15, AEGIS · VOSS ensuite',()=>{
+  assert.equal(M03.SPEAKERS.voss.name,'TONY · AEGIS');assert.equal(M04.SPEAKERS.voss.name,'TONY · AEGIS');
+  for(const n of [12,13,14,15])assert.match(src('m'+n+'-story.js'),/voss:\{name:'AEGIS · TONY'/,'chapitre '+n);
   assert.match(src('m16-story.js'),/voss:\{name:'AEGIS · VOSS'/);
   for(const n of [17,18,19,20])assert.match(src('m'+n+'-story.js'),/const speakers=\{\.\.\.SHARED,voss:\{name:'AEGIS · VOSS'/,'chapitre '+n);
-  assert.equal(NOX_RADIO_SPEAKERS.voss.name,'AEGIS · ANTONY');assert.equal(NOX_RADIO_SPEAKERS.vossMara.name,'AEGIS · VOSS');
+  assert.equal(NOX_RADIO_SPEAKERS.voss.name,'AEGIS · TONY');assert.equal(NOX_RADIO_SPEAKERS.vossMara.name,'AEGIS · VOSS');
   assert.match(src('nox-radio.js'),/who === 'voss' && chapter >= 16 \? 'vossMara' : who/);
-  assert.doesNotMatch(src('nox-radio.js'),/Voss a dit|Voss dit de me taire|Dites à Voss/,'NOX parle d\'Antony avant l\'interlude');
+  assert.doesNotMatch(src('nox-radio.js'),/Voss a dit|Voss dit de me taire|Dites à Voss/,'NOX parle d\'Tony avant l\'interlude');
 });
 
 test('aucun texte de chapitre 1 à 15 ne place Mara Voss à la tête d\'AEGIS',()=>{
   for(const f of ['m03-story.js','m04-story.js','m06-story.js','m07-story.js','mission-briefing.js','nox-story.js','niveau3.html','niveau4.html','ligne9-story.js','entry.js']){
     assert.doesNotMatch(src(f),/Mara Voss|M\. Voss|Ici Voss/,f);
   }
-  assert.match(src('niveau3.html'),/Antony et AEGIS/);assert.match(src('niveau4.html'),/cellule AEGIS d’Antony/);
+  assert.match(src('niveau3.html'),/Tony et AEGIS/);assert.match(src('niveau4.html'),/cellule AEGIS de Tony/);
 });
 
-test('planque : l\'officier du forum (Mara) n\'apparaît qu\'après son arrivée ; Antony donne le briefing à son poste',()=>{
+test('planque : l\'officier du forum (Mara) n\'apparaît qu\'après son arrivée ; Tony donne le briefing à son poste',()=>{
   const life=src('aegis-refuge-life.js'),art=src('hideout-art.js'),refuge=src('aegis-refuge-art.js'),planque=src('planque.js');
   assert.match(life,/maraHere=true/);assert.match(life,/staff:maraHere\?REFUGE_STAFF:REFUGE_STAFF\.filter\(p=>p\.id!=='briefing-officer'\)/);
   assert.match(refuge,/maraHere=true\}=\{\}\)/);assert.match(refuge,/createRefugeLife\(T,root,\{low,maraHere\}\)/);
@@ -86,12 +86,12 @@ test('interlude II : Mara rejoint AEGIS (issue, bilan et dialogue final)',()=>{
   const s=src('signature.js'),st=src('signature-story.js');
   assert.match(s,/Mara quitte son poste avec son registre et rejoint AEGIS/);assert.match(s,/À partir du chapitre 16, c’est elle qui tient les échanges/);
   assert.match(st,/j’arrive au refuge ensuite, avec mon registre/);
-  assert.match(s,/Antony convoquera Mara comme témoin/);
+  assert.match(s,/Tony convoquera Mara comme témoin/);
 });
 
-test('galerie : Mara = ancienne d\'ORDRE passée à AEGIS ; Antony a son dossier ; plus de « séparation de GHJU et LYLU »',()=>{
+test('galerie : Mara = ancienne d\'ORDRE passée à AEGIS ; Tony a son dossier ; plus de « séparation de GHJU et LYLU »',()=>{
   const g=src('galerie.html');
-  assert.match(g,/ANCIENNE D’ORDRE/);assert.match(g,/'ANTONY','AEGIS · COMMANDEMENT'/);assert.match(g,/function antonyCard\(\)/);assert.ok(fs.statSync(new URL('../dist/art/antony.webp',import.meta.url)).size>5000);
+  assert.match(g,/ANCIENNE D’ORDRE/);assert.match(g,/'TONY','AEGIS · COMMANDEMENT'/);assert.match(g,/function antonyCard\(\)/);assert.ok(fs.statSync(new URL('../dist/art/antony.webp',import.meta.url)).size>5000);
   assert.doesNotMatch(g,/séparation de GHJU et LYLU/);assert.doesNotMatch(g,/Dirigeante régionale d’AEGIS/);
   assert.ok(fs.statSync(new URL('../dist/art/sms/antony.webp',import.meta.url)).size>1000);
 });

@@ -35,7 +35,7 @@ test('the Chute is the update of 17 November 2189 at 03 h 17 and the message of 
 
 test('ORDRE is the artificial intelligence; the Directoire is its human police; AEGIS, the Épars and HELIX keep their places',()=>{
   assert.equal(M02.SPEAKERS.helix.name,'DIRECTOIRE · DIFFUSION');assert.equal(M02.SPEAKERS.agent.name,'AGENT DU DIRECTOIRE');
-  assert.equal(M03.SPEAKERS.voss.name,'ANTONY · AEGIS');assert.match(M05.SPEAKERS.nira.name,/NIRA SOLEN · ÉPARS/);
+  assert.equal(M03.SPEAKERS.voss.name,'TONY · AEGIS');assert.match(M05.SPEAKERS.nira.name,/NIRA SOLEN · ÉPARS/);
   assert.match(M02.logFor('kessler').title,/HELIX — A\. KESSLER/);
   assert.doesNotMatch(dump(M02)+dump(M03),/HELIX Security|HELIX SECURITY/);
 });

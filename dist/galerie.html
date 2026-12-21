@@ -133,7 +133,7 @@ function maraCard(){
   'En 2196, sept ans après la Chute, Mara Voss tient un poste vitré au centre de tri postal de Vesper. Responsable des transferts civils pour le Directoire d’ORDRE, elle décide quelles familles montent dans quel convoi. Elle a accepté ce travail : un conducteur de tram lui a apporté des piles, du lait et un serment, et elle a signé.',
   'La première semaine sans courant, elle a dû choisir quel étage de l’hôpital alimenter : elle a choisi celui de son fils. Elle a signé le transfert de Gabrielle et de Carla, rayé « lots séparés » et inscrit une seule destination pour les deux enfants. Elle écrit sur du papier la date, le nom et ce qu’elle a fait, parce que le réseau, lui, corrige ses archives.',
   'GHJU et LYLU la découvrent à l’interlude II, entre les chapitres 15 et 16. Elle ne se présente pas comme une victime. Elle copie le registre, ouvre la consigne qui contient les adresses des familles et prévient celles qui peuvent encore l’être. Sa cabine disparaît ensuite du réseau d’ORDRE.',
-  'Elle rejoint AEGIS et reprend les échanges de fin de mission à partir du chapitre 16, après Antony, le chef du commandement, qui les assurait jusque-là. Elle connaît les adresses, les registres et ceux qui ont signé : des humains qui ont accepté de servir ORDRE.',
+  'Elle rejoint AEGIS et reprend les échanges de fin de mission à partir du chapitre 16, après Tony, le chef du commandement, qui les assurait jusque-là. Elle connaît les adresses, les registres et ceux qui ont signé : des humains qui ont accepté de servir ORDRE.',
   'Mara parle peu, avec précision, et ne cherche pas à être pardonnée. Elle veut que le registre porte, un jour, les bons noms.'
  ];
  details.append(summary);for(const line of paragraphs){const p=document.createElement('p');p.textContent=line;details.append(p)}
@@ -142,21 +142,21 @@ function maraCard(){
   artwork:portrait,extras:[details],subheading:'Profil'});
 }
 function antonyCard(){
- const portrait=document.createElement('img');portrait.className='mara-portrait';portrait.src='./art/antony.webp';portrait.alt='Portrait d’Antony, chef du commandement d’AEGIS';portrait.loading='lazy';portrait.width=960;portrait.height=1199;
+ const portrait=document.createElement('img');portrait.className='mara-portrait';portrait.src='./art/antony.webp';portrait.alt='Portrait de Tony, chef du commandement d’AEGIS';portrait.loading='lazy';portrait.width=960;portrait.height=1199;
  const details=document.createElement('details');details.className='mara-biography';
  const summary=document.createElement('summary');summary.textContent='LIRE SA BIOGRAPHIE';
  const paragraphs=[
-  'Antony tient le commandement d’AEGIS à la planque. Les équipes lui transmettent leurs rapports ; il prépare les briefings, pose le plan de chaque opération sur la table du forum et écrit au joueur à la fin de chaque mission.',
+  'Tony tient le commandement d’AEGIS à la planque. Les équipes lui transmettent leurs rapports ; il prépare les briefings, pose le plan de chaque opération sur la table du forum et écrit au joueur à la fin de chaque mission.',
   'Du chapitre 1 au chapitre 15, c’est lui qui répond au signal de GHJU et de LYLU, qui place une équipe à la station énergétique Est et qui annonce, après la Phase Enfants, la signature d’un certain « M. Voss » sous les noms de Gabrielle et de Carla.',
-  'Il parle court, sans emphase, et garde ses doutes pour lui. À partir du chapitre 16, Mara Voss reprend les échanges ; Antony conserve le commandement.'
+  'Il parle court, sans emphase, et garde ses doutes pour lui. À partir du chapitre 16, Mara Voss reprend les échanges ; Tony conserve le commandement.'
  ];
  details.append(summary);for(const line of paragraphs){const p=document.createElement('p');p.textContent=line;details.append(p)}
- return createGalleryDossier({name:'ANTONY',type:'AEGIS · COMMANDEMENT',group:'characters',
+ return createGalleryDossier({name:'TONY',type:'AEGIS · COMMANDEMENT',group:'characters',
   description:'Chef du commandement d’AEGIS. Il prépare les briefings à la planque et écrit à la fin de chaque mission, du chapitre 1 au chapitre 15. Mara Voss reprend les échanges au chapitre 16.',
   artwork:portrait,extras:[details],subheading:'Profil'});
 }
 const dossiers=[
- ['ANTONY','AEGIS · COMMANDEMENT','Chef du commandement d’AEGIS. Il prépare les briefings à la planque et écrit à la fin de chaque mission, du chapitre 1 au chapitre 15. Mara Voss reprend les échanges au chapitre 16.',null],
+ ['TONY','AEGIS · COMMANDEMENT','Chef du commandement d’AEGIS. Il prépare les briefings à la planque et écrit à la fin de chaque mission, du chapitre 1 au chapitre 15. Mara Voss reprend les échanges au chapitre 16.',null],
  ['NIRA SOLEN','ÉPARS','Représentante des Épars à Vesper. Elle coordonne le ravitaillement, les refuges et les évacuations, et guide les héros dans la Ligne 9.',0],
  ['ADRIAN KESSLER','HELIX','Ancien dirigeant de HELIX. Ses archives et son rôle dans les anciens réseaux sont essentiels pour comprendre la Chute.',1],
  ['INÈS','SOINS · ÉPARS','Soignante du dispensaire des Bas-Niveaux. Elle conduit une ambulance lors de l’opération du convoi.',2],
@@ -230,7 +230,7 @@ function show(tab){
   hp:tab==='enemies'?(enemyHp[name]??'À vérifier'):undefined,
   weakpoint:tab==='enemies'?(enemyWeakpoints[name]??'Non documenté'):undefined,open:openViewer});
  if(name==='MARA VOSS')return maraCard();
- if(name==='ANTONY')return antonyCard();
+ if(name==='TONY')return antonyCard();
  const dossier=dossiers.find(item=>item[0]===name);
  if(dossier)return archiveCard(name,type,desc,dossier[3]);
  if(tab==='entities')return archiveCard(name,type,desc,null,tab);
