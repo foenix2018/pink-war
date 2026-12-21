@@ -10,7 +10,7 @@ import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from '
 import {preloadCompanionCues} from './companion-cue-audio.js';
 import {hideoutURL,isRefugeRange} from './hideout-state.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
-import {createTouchOrbit} from './touch-orbit.js';
+import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {frameDelta} from './frame-timing.js';
 import {createCameraFeel} from './camera-feel.js';
 import {mountFilmLook} from './film-look.js';
@@ -142,7 +142,7 @@ try{character=characterForId(localStorage.getItem('pink-war-character'));}catch{
 if(boot?.characterId)character=characterForId(boot.characterId);if(NOX_FORCED)character=characterForId('nox');
 let clock = 0, lastTime = 0, hudTimer = 0, flashTimer = 0, recoil = 0, reloadLift = 0, announcementUntil = 0, damageUntil = 0, pickupNotice = null;
 let outfitReturn = 'lobby', previewLevel = 1, equipmentUntil = 0;
-const touchOrbit=createTouchOrbit();
+const touchOrbit=createTouchOrbit({swipe:true});
 let canvasPointer = null, lastDrag = null, audioContext = window.__PINKWAR_BOOT_AUDIO||null, ambience = null;
 const jetpackAudio=createJetpackAudio(()=>settings.sound?audioContext:null);
 const robotShutdownAudio=createRobotShutdownAudio({
@@ -268,6 +268,7 @@ attachJoystick('move-stick', move); attachJoystick('look-stick', look);
 function freeTouchControls(){
   for (const s of [move, look]) { s.x = 0; s.y = 0; s.id = null; }
   for (const id of ['move-stick', 'look-stick']) { const knob = $(id)?.querySelector('.joystick-knob'); if (knob) knob.style.transform = ''; }
+  if(touchOrbit.active){touchOrbit.reset();canvasPointer=null;lastDrag=null;}
   firingPointers.clear(); aimPointers.clear();touchJumpPointers.clear(); $('fire-button')?.classList.remove('firing');
 }
 for (const type of ['touchend', 'touchcancel']) document.addEventListener(type, e => { if (e.touches.length === 0) freeTouchControls(); }, { passive: true, capture: true });
@@ -898,15 +899,30 @@ function bindCanvas() {
   if (canvas.dataset.controlsBound) return;
   canvas.dataset.controlsBound = 'true';
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
-  // Consume a real screen touch before mouse fire, pointer lock or touch-look.
-  canvas.addEventListener('pointerdown',e=>{
-    if(phase!=='playing'||game?.mode!=='training'||vr.mode==='xr'||rangeArmoryMenu?.isOpen||e.button>0)return;
+  // The range terminal takes a tap, not a camera gesture that starts on its screen.
+  const rangeReady=()=>phase==='playing'&&game?.mode==='training'&&vr.mode!=='xr'&&!rangeArmoryMenu?.isOpen;
+  const openRangeAt=e=>{
     const rect=canvas.getBoundingClientRect(),locked=document.pointerLockElement===canvas;
     const pointer=new world.T.Vector2(locked?0:(e.clientX-rect.left)/rect.width*2-1,locked?0:1-(e.clientY-rect.top)/rect.height*2);
     const ray=new world.T.Raycaster();world.camera.updateMatrixWorld();ray.setFromCamera(pointer,world.camera);
     const hit=game.terminalTarget(ray.ray.origin,ray.ray.direction);
     if(hit&&game.openRangeTerminal(hit.terminal.id)){e.preventDefault();e.stopImmediatePropagation();syncRangeArmory();}
+  };
+  let rangeTap=null;
+  canvas.addEventListener('pointerdown',e=>{
+    if(!rangeReady()||e.button>0)return;
+    if(e.pointerType==='mouse')openRangeAt(e);
+    else if(!rangeTap)rangeTap={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,moved:false};
   },{capture:true});
+  canvas.addEventListener('pointermove',e=>{
+    if(rangeTap?.id===e.pointerId&&Math.hypot(e.clientX-rangeTap.x,e.clientY-rangeTap.y)>8)rangeTap.moved=true;
+  },{capture:true});
+  canvas.addEventListener('pointerup',e=>{
+    if(rangeTap?.id!==e.pointerId)return;
+    const tap=rangeTap;rangeTap=null;
+    if(rangeReady()&&!tap.moved&&e.timeStamp-tap.time<320&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=8)openRangeAt(e);
+  },{capture:true});
+  for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(rangeTap?.id===e.pointerId)rangeTap=null;});
   canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0&&phase==='playing'){firingPointers.add(e.pointerId);firePressQueued=true;audioReady();if(vr.mode==='off'&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.().catch(()=>{});}});
   canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===1&&phase==='playing'){e.preventDefault();meleeQueued=true;}});
   canvas.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();});
@@ -914,7 +930,7 @@ function bindCanvas() {
     if((e.pointerType==='mouse'&&e.button!==0)||phase!=='playing'||canvasPointer!==null||
        (e.pointerType!=='mouse'&&e.clientX<window.innerWidth*.5))return;
     e.preventDefault();canvasPointer=e.pointerId;lastDrag={x:e.clientX,y:e.clientY};
-    if(e.pointerType!=='mouse')touchOrbit.start(e.pointerId,e.clientX,e.clientY);
+    if(e.pointerType!=='mouse')touchOrbit.start(e.pointerId,e.clientX,e.clientY,innerWidth);
     try{canvas.setPointerCapture(e.pointerId);}catch{}
    });
   canvas.addEventListener('pointermove',e=>{
@@ -922,8 +938,8 @@ function bindCanvas() {
     const fine=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
     if(touchOrbit.active){
      const m=touchOrbit.move(e.pointerId,e.clientX,e.clientY);
-     yaw-=m.fineX*.004*settings.sensitivity*fine;
-     pitch=clamp(pitch-m.deltaY*.004*settings.sensitivity*fine,-.85,.7);
+     yaw-=m.fineX*TOUCH_LOOK_YAW*settings.sensitivity*fine;
+     pitch=clamp(pitch-m.deltaY*TOUCH_LOOK_PITCH*settings.sensitivity*fine,-.85,.7);
     }else{
      yaw-=(e.clientX-lastDrag.x)*.004*settings.sensitivity*fine;
      pitch=clamp(pitch-(e.clientY-lastDrag.y)*.004*settings.sensitivity*fine,-.85,.7);
@@ -958,12 +974,13 @@ function stepFrame(timestamp, xrFrame) {
   world.animatePortal(clock);
   if (phase === 'lobby') world.lobby(clock,Math.max(1,game.wave));
   if (phase === 'outfit') world.outfit(clock,previewLevel,Number($('outfit-rotation').value)*Math.PI/180);
+  if(touchOrbit.active&&(phase!=='playing'||skillMenu?.isOpen||rangeArmoryMenu?.isOpen||combatHud?.isOpen)){touchOrbit.reset();canvasPointer=null;lastDrag=null;}
   if(phase==='playing'&&combatHud?.isOpen){keys.clear();firingPointers.clear();firePressQueued=false;touchJumpPointers.clear();jumpQueued=false;}
   if (phase === 'playing' && !recovering && !skillMenu?.isOpen && !rangeArmoryMenu?.isOpen && !combatHud?.isOpen) {
     const sensitivity = settings.sensitivity*(vr.mode==='xr'?1:aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend));
     yaw -= (look.x * 1.8 + vrInput.turn * 1.6) * sensitivity * dt;
     yaw -= vrInput.snap;
-    if(vr.mode!=='xr')yaw-=touchOrbit.step(dt)*sensitivity;
+    if(vr.mode!=='xr')yaw-=touchOrbit.step(dt)*TOUCH_LOOK_HOLD*sensitivity;
     pitch = clamp(pitch + (-look.y * 1.35 - vrInput.tilt * 1.35) * sensitivity * dt, -.85, .7);
     yaw %= Math.PI * 2;
     const x = move.x + vrInput.x + ((keys.has('KeyD')||keys.has('ArrowRight')) ? 1 : 0) - ((keys.has('KeyA') || keys.has('KeyQ') || keys.has('ArrowLeft')) ? 1 : 0);

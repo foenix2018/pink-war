@@ -1,3 +1,4 @@
+import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-nano.js?v=nano-v2-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
@@ -657,8 +658,8 @@ function update(dt){
  if(c.pause){pause();return;}if(c.interact)interact();if(phase==='descent'||reading)return;
  if(c.next)game.cycleWeapon();if(c.reload)game.reload();
  const sens=Number(settings.sensitivity)||1;
- yaw-=((c.lookX||0)*1.8*dt+(t.lookDX||0)*.004+touch.step(dt)*.65)*sens;
- pitch=clamp(pitch-((c.lookY||0)*1.35*dt+(t.lookDY||0)*.004)*sens,-1.30,1.25);
+ yaw-=((c.lookX||0)*1.8*dt+(t.lookDX||0)*TOUCH_LOOK_YAW+touch.step(dt)*TOUCH_LOOK_HOLD)*sens;
+ pitch=clamp(pitch-((c.lookY||0)*1.35*dt+(t.lookDY||0)*TOUCH_LOOK_PITCH)*sens,-1.30,1.25);
  t.lookDX=t.lookDY=0;const x=(c.moveX||0)+t.x,z=(c.moveZ||0)+t.z;
  const aiming=!!(aimHeld||c.aim||t.aim),sprint=!aiming&&!!(c.sprint||t.sprint||touchSprint);
  lookAim+=(Number(aiming)-lookAim)*(1-Math.exp(-dt*14));

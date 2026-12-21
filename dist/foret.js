@@ -1,3 +1,4 @@
+import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {EAST_FROM,buildEastPier,detailEastWedge,eastCoping} from './m07-east-arcades.js?v=1';
 import {profileLowerBank,trimDryShore,localBankWidth} from './m07-water-bank-profile.js?v=1';
 import {entrySignFrame,keepEntrySignFace,offsetEntrySign} from './m07-entry-sign.js?v=1';
@@ -1189,6 +1190,7 @@ function motes(scene, count) {
 // ---------------------------------------------------------------- Player and controls ----------------------------
 function controls(canvas) {
   const keys = new Set(), look = { yaw: 0, pitch: 0 }, move = { x: 0, z: 0 }, touch = new Map(), virtual = { x: 0, z: 0, run: false };let jumpPressed=false;
+  const orbit=createTouchOrbit({swipe:true});
   addEventListener('keydown',e=>{
     if(['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName))return;
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
@@ -1196,24 +1198,32 @@ function controls(canvas) {
     if(e.code==='Space'&&!e.repeat)jumpPressed=true;
    });
    addEventListener('keyup',e=>keys.delete(e.code));
-   addEventListener('blur',()=>{keys.clear();jumpPressed=false;});
+   const clear=()=>{keys.clear();jumpPressed=false;touch.clear();orbit.reset();move.x=move.z=0;};
+   for(const event of ['blur','pagehide','orientationchange'])addEventListener(event,clear);
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
+   for(const event of ['touchend','touchcancel'])document.addEventListener(event,e=>{if(e.touches?.length===0){orbit.reset();touch.clear();move.x=move.z=0;}},{passive:true,capture:true});
    canvas.addEventListener('contextmenu',e=>e.preventDefault());
    canvas.addEventListener('pointerdown',e=>{
     if(e.pointerType==='mouse'&&e.button===2){e.preventDefault();jumpPressed=true;canvas.requestPointerLock?.().catch?.(()=>{});}
    });
   canvas.addEventListener('click', () => { if (!matchMedia('(pointer:coarse)').matches) canvas.requestPointerLock?.(); });
   addEventListener('mousemove', e => { if (document.pointerLockElement !== canvas) return; look.yaw -= e.movementX * .0023; look.pitch = clamp(look.pitch - e.movementY * .0023, -1.3, 1.3); });
-  canvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; touch.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, left: e.clientX < innerWidth / 2 }); });
+  canvas.addEventListener('pointerdown', e => {
+    if(e.pointerType==='mouse')return;
+    const left=e.clientX<innerWidth*.5;
+    if(!left&&!orbit.start(e.pointerId,e.clientX,e.clientY,innerWidth))return;
+    touch.set(e.pointerId,{sx:e.clientX,sy:e.clientY,left});
+    try{canvas.setPointerCapture(e.pointerId)}catch{}
+  });
   canvas.addEventListener('pointermove', e => {
     const t = touch.get(e.pointerId); if (!t) return;
     if (t.left) { move.x = clamp((e.clientX - t.sx) / 60, -1, 1); move.z = clamp((e.clientY - t.sy) / 60, -1, 1); }
-    else { look.yaw -= (e.clientX - t.x) * .005; look.pitch = clamp(look.pitch - (e.clientY - t.y) * .005, -1.3, 1.3); }
-    t.x = e.clientX; t.y = e.clientY;
+    else {const d=orbit.move(e.pointerId,e.clientX,e.clientY);look.yaw-=d.fineX*TOUCH_LOOK_YAW;look.pitch=clamp(look.pitch-d.deltaY*TOUCH_LOOK_PITCH,-1.3,1.3);}
   });
-  const end = e => { const t = touch.get(e.pointerId); if (t?.left) move.x = move.z = 0; touch.delete(e.pointerId); };
-  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+  const end = e => { const t = touch.get(e.pointerId); if (t?.left) move.x = move.z = 0; orbit.end(e.pointerId);touch.delete(e.pointerId); };
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,end);
   return {
-    look,
+    look,resetLook:()=>orbit.reset(),stepLook:dt=>{look.yaw-=orbit.step(dt)*TOUCH_LOOK_HOLD;},
     consumeJump(){const jump=jumpPressed;jumpPressed=false;return jump;},
     setVirtualMove(x,z){virtual.x=clamp(x,-1,1);virtual.z=clamp(z,-1,1);},
     setVirtualRun(value){virtual.run=!!value;},
@@ -1615,13 +1625,14 @@ export async function boot() {
     fpsUpgrade:{inertia:true,water:river.fx.stats?.()??null,microSurfaces:true},instances: Object.fromEntries(kinds.map(k => [k.kind, k.visible])), total: Object.fromEntries(kinds.map(k => [k.kind, k.count])), zone: zoneAt(player.x, player.z), player: { ...player } });
   function frame(now) {
     const raw = now - last, dt = frameDelta(raw / 1000); last = now;
-    if(gameplayHud.paused){if(audio){audio.river.mute();audio.gain.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);audio.leafGain.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);}requestAnimationFrame(frame);return;}
+    if(gameplayHud.paused){ctl.resetLook();if(audio){audio.river.mute();audio.gain.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);audio.leafGain.gain.setTargetAtTime(0,audio.ctx.currentTime,.1);}requestAnimationFrame(frame);return;}
     time += dt;
     if (bench && !bench.done) {
       bench.t += dt; const u = clamp(bench.t / bench.duration, 0, 1), p = route.getPointAt(u), q = route.getPointAt(Math.min(1, u + .01));
       player.x = p.x; player.z = p.z; ctl.look.yaw = Math.atan2(-(q.x - p.x), -(q.z - p.z)); ctl.look.pitch = -.05; if (bench.t > .5) bench.frames.push(raw);
       if (u >= 1) { bench.done = true; const f = [...bench.frames].sort((a, b) => a - b); bench.result = { frames: f.length, avgMs: f.reduce((a, b) => a + b, 0) / f.length, p95Ms: f[Math.floor(f.length * .95)], ...stats(), calls: bench.maxCalls, triangles: bench.maxTris, avgTriangles: Math.round(bench.sumTris / bench.n), updateMs: bench.cpuUpdate / bench.n, renderMs: bench.cpuRender / bench.n }; }
     } else {
+      ctl.stepLook(dt);
       const inp = ctl.input(), sp = (inp.run ? PLAYER_SPEEDS.sprint : PLAYER_SPEEDS.walk) * (riverInfo(player.x, player.z).d < 4 && player.z > CLIFF_Z ? .55 : 1);
       const sideSpeed=inp.x*Math.min(sp*PLAYER_SPEEDS.side,PLAYER_SPEEDS.strafeMax),forwardSpeed=inp.z*sp*(inp.z>0?PLAYER_SPEEDS.back:1);
       const sin = Math.sin(ctl.look.yaw), cos = Math.cos(ctl.look.yaw),previous={x:player.x,z:player.z},travel=inertialMove(planarVelocity,(sideSpeed*cos+forwardSpeed*sin)*(inp.touchMoving?TOUCH_SPEED_MULTIPLIER:1),(-sideSpeed*sin+forwardSpeed*cos)*(inp.touchMoving?TOUCH_SPEED_MULTIPLIER:1),dt,{grounded:jumpOffset<=.015}),dx=travel.x,dz=travel.z;

@@ -1,3 +1,4 @@
+import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-3-escalade-1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {addMissionRestartActions,navigateMissionRestart,finishMissionRestart} from './mission-restart.js?v=1';
@@ -1005,8 +1006,8 @@ async function boot(){
   if(phone){
    if(!dialog.open&&!pauseDialog?.open&&!combatFailed&&!combatHud?.isOpen&&!xr?.active&&stage<21){
     const gain=fpsAim?.60:1;
-    p.yaw-=(phone.lookDX*.003+orbit*.65)*gain;
-    p.pitch=T.MathUtils.clamp(p.pitch-phone.lookDY*.0027*gain,-1.30,1.30);
+    p.yaw-=(phone.lookDX*TOUCH_LOOK_YAW+orbit*TOUCH_LOOK_HOLD)*gain;
+    p.pitch=T.MathUtils.clamp(p.pitch-phone.lookDY*TOUCH_LOOK_PITCH*gain,-1.30,1.30);
    }
    phone.lookDX=phone.lookDY=0;
   }

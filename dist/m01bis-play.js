@@ -1,3 +1,4 @@
+import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {nextM01Transition} from './m01-transition-work.js';
 import {stepM01Trigger} from './m01-frame-work.js';
 import {fitM01HangarSteel} from './m01bis-caserne-poutres.js?v=1';
@@ -1301,8 +1302,8 @@ async function boot(){
    if(mobile){
     if(!freeze&&!xr?.active&&!defenseFailed&&stage<28){
      const gain=aimIntent?.60:1;
-     player.yaw-=(mobile.lookDX*.003+orbit*.65)*gain;
-     player.pitch=T.MathUtils.clamp(player.pitch-mobile.lookDY*.0027*gain,-1.35,1.35);
+     player.yaw-=(mobile.lookDX*TOUCH_LOOK_YAW+orbit*TOUCH_LOOK_HOLD)*gain;
+     player.pitch=T.MathUtils.clamp(player.pitch-mobile.lookDY*TOUCH_LOOK_PITCH*gain,-1.35,1.35);
     }
     mobile.lookDX=mobile.lookDY=0;
    }

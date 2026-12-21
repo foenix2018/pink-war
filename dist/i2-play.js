@@ -1,3 +1,4 @@
+import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 // INTERLUDE II — La signature, sur le moteur commun (héros GHJU / LYLU réel, caméra FPS / 3P, HUD et pause communs).
 // La logique d'infiltration, les dialogues et les dossiers viennent de signature-story.js ; le monde de i2-world.js.
 import {zones,topics,evidence} from './signature-story.js';
@@ -24,7 +25,7 @@ let s=fresh(),has=false,stored=true;
 try{const old=JSON.parse(localStorage.getItem(key));if(old&&zones[old.zone]&&Array.isArray(old.questions)){s={...s,...old};has=true}}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s));has=true}catch{stored=false}}
 let grid,drones,items,clock=0,trainZ=100,playing=false,paused=false,alertness=0,until=0,cool=0,audio,wind,lastTime=0;
-let game,world,rig=null,viewReady=null,view=readPreferredView(),yaw=0,pitch=.04,jumpPressed=false,crouch=false,touchSprint=false,thumb=null,renderer,camera,hud,touch,pause,companion,playerCover;
+let game,world,rig=null,viewReady=null,view=readPreferredView(),yaw=0,pitch=.04,jumpPressed=false,crouch=false,touchSprint=false,mouseDrag=null,renderer,camera,hud,touch,pause,companion,playerCover;
 const keys=new Set(),scene=new T.Scene();
 // Position du héros dans le repère historique du niveau (cap inversé) : le reste de la logique d'infiltration n'a pas changé.
 const p=new Proxy({},{get:(_,k)=>k==='low'?!!game.player.crouched:k==='height'?game.player.elevation+1.6:k==='yaw'?-yaw:game.player[k]});
@@ -45,11 +46,19 @@ function audioOn(){
  }
  audio.resume().catch(()=>{});
 }
-function clear(){keys.clear();touch?.reset();touchSprint=false;thumb=null}
+function clearMouseLook(){
+ const drag=mouseDrag;mouseDrag=null;
+ const canvas=$('world');
+ if(drag&&canvas.hasPointerCapture?.(drag.id))canvas.releasePointerCapture(drag.id);
+ if(document.pointerLockElement===canvas)document.exitPointerLock?.();
+}
+function clear(){keys.clear();touch?.reset();touchSprint=false;clearMouseLook()}
+function canLook(){return playing&&!paused&&!hud?.isOpen&&!document.hidden}
+function rotateLook(dx,dy){yaw-=dx;pitch=clamp(pitch-dy,-1.30,1.30)}
 function setHud(on){hud?.setVisible(on);pause?.setVisible(on);for(const id of ['i2-gauge','i2-radar','i2-bait'])$(id).hidden=!on}
 
 function modal(pic,tag,title,body,options){
- playing=false;clear();document.exitPointerLock?.();setHud(false);$('overlay').hidden=false;
+ playing=false;clear();setHud(false);$('overlay').hidden=false;
  $('art').style.backgroundPosition=(pic%3*50)+'% '+(Math.floor(pic/3)*50)+'%';
  $('title').textContent=title;$('tag').textContent=tag;$('copy').textContent=body;
  $('choices').replaceChildren();$('back').href=home;
@@ -62,7 +71,7 @@ function start(){
  if(s.done)buttons.unshift(['Voir le bilan',end]);
  modal(0,'PINK WARS　 /　 I2　 ·　 '+hero.toUpperCase(),'La signature','Après les quatre caissons du laboratoire, une question demeure. Qui a autorisé les transferts ? Infiltre le tri postal de Vesper sans donner l’alerte.\n\nEnviron 20 min · Casque conseillé',buttons)
 }
-const guide='ZQSD ou le joystick pour te déplacer, souris ou glisser pour regarder. F : agir. C : te baisser. G : leurre de '+ally+'. Échap : pause.\n\nRadar · Or = objectif, blanc = preuve, turquoise = lumière, rouge = patrouille. Dans l’ombre, immobile et accroupi, tu es presque invisible.';
+const guide='ZQSD ou le joystick pour te déplacer, Clique dans le jeu puis bouge la souris, ou glisse à droite de l’écran pour regarder. F : agir. C : te baisser. G : leurre de '+ally+'. Échap : pause.\n\nRadar · Or = objectif, blanc = preuve, turquoise = lumière, rouge = patrouille. Dans l’ombre, immobile et accroupi, tu es presque invisible.';
 function resume(){
  $('overlay').hidden=true;clear();playing=true;paused=false;setHud(true);lastTime=0;audio?.resume().catch(()=>{});
 }
@@ -305,7 +314,7 @@ async function boot(){
  game.mode='campaign';game.reset(hero);game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
  companion=createCampaignPlayerCompanion(T,scene,hero);
  const pad=createPinkWarsInput();
- touch=createPinkWarsTouch($('world'),{onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),
+ touch=createPinkWarsTouch($('world'),{swipeLook:true,onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),
   onFire:()=>{},onNext:()=>{},onReload:()=>{},onJump:()=>jumpPressed=true,onInteract:()=>interact(),onCrouch:()=>crouch=true,
   onView:()=>chooseView(view==='fps'?'third':'fps'),onPause:togglePause});
  hud=mountCombatHud({aimView:()=>({camera,active:false}),characterId:hero,onAction:(kind,value)=>{
@@ -330,9 +339,30 @@ async function boot(){
  addEventListener('blur',()=>{clear();if(playing&&!paused)pause.show()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();if(playing&&!paused)pause.show();audio?.suspend()}});
  const canvas=$('world');
- canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||!playing||paused)return;thumb=e.pointerId;canvas.setPointerCapture?.(thumb)});
- canvas.addEventListener('pointermove',e=>{if(thumb!==e.pointerId||!playing||paused)return;yaw-=e.movementX*.003;pitch=clamp(pitch-e.movementY*.003,-1.34,1.34)});
- for(const key of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(key,()=>{thumb=null});
+ canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse'||e.button!==0||!canLook()||document.pointerLockElement===canvas)return;
+  mouseDrag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  try{canvas.setPointerCapture?.(e.pointerId)}catch{}
+  // Free mouse look matches the campaign; drag remains available when the browser denies pointer lock.
+  try{void canvas.requestPointerLock?.()?.catch?.(()=>{})}catch{}
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(mouseDrag?.id!==e.pointerId||!canLook()||document.pointerLockElement===canvas)return;
+  rotateLook((e.clientX-mouseDrag.x)*.003,(e.clientY-mouseDrag.y)*.0027);
+  mouseDrag.x=e.clientX;mouseDrag.y=e.clientY;
+ });
+ for(const key of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(key,e=>{
+  if(mouseDrag?.id===e.pointerId)mouseDrag=null;
+ });
+ document.addEventListener('mousemove',e=>{
+  if(document.pointerLockElement===canvas&&canLook())rotateLook(e.movementX*.003,e.movementY*.0027);
+ });
+ document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement!==canvas)return;
+  if(!canLook()){clearMouseLook();return}
+  const drag=mouseDrag;mouseDrag=null;
+  if(drag&&canvas.hasPointerCapture?.(drag.id))canvas.releasePointerCapture(drag.id);
+ });
  canvas.addEventListener('contextmenu',e=>e.preventDefault());
  $('i2-bait').onclick=lure;$('i2-radar').onclick=togglePause;
  const hide=Array.from(touch.root?.querySelectorAll('[data-m02]')||[]).filter(n=>['aim','fire','next','reload'].includes(n.dataset.m02));
@@ -346,7 +376,9 @@ async function boot(){
    for(const b of hide)b.hidden=true;
    if(playing&&!paused){
     const st=touch.state,orbit=touch.step(dt),player=game.player,mx=clamp(c.moveX+st.x,-1,1),mz=clamp(c.moveZ+st.z,-1,1);
-    yaw-=c.lookX*dt+st.lookDX*.0034+orbit*dt;pitch=clamp(pitch-c.lookY*dt-st.lookDY*.0032,-1.34,1.34);st.lookDX=st.lookDY=0;
+    if(canLook())rotateLook(c.lookX*dt+st.lookDX*TOUCH_LOOK_YAW+orbit*TOUCH_LOOK_HOLD,c.lookY*dt+st.lookDY*TOUCH_LOOK_PITCH);
+    else {touch.releaseLook();if(mouseDrag||document.pointerLockElement===canvas)clearMouseLook();}
+    st.lookDX=st.lookDY=0;
     const coverMove=playerCover.step(player,game.obstacles,{dt,x:mx,z:mz,yaw,allow:view==='third'&&!!rig,jump:c.jump||st.jump||jumpPressed,aim:false});
     if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
     game.step(dt,{coverMove,x:mx,z:mz,yaw,moveYaw:c.moveYaw??yaw,sprint:!coverMove&&(c.sprint||st.sprint||touchSprint),jump:c.jump||st.jump||jumpPressed,
@@ -369,7 +401,7 @@ async function boot(){
   }catch(error){console.error(error)}
  }
  let ready=false;
- window.__I2=Object.freeze({snapshot:()=>({zone:s.zone,step:s.step,playing,paused,alertness,view,rig:!!rig,x:game.player.x,z:game.player.z,crouched:game.player.crouched,drones:drones.length,items:items.length,done:s.done}),
+ window.__I2=Object.freeze({snapshot:()=>({zone:s.zone,step:s.step,playing,paused,alertness,view,yaw,pitch,rig:!!rig,x:game.player.x,z:game.player.z,crouched:game.player.crouched,drones:drones.length,items:items.length,done:s.done}),
   debug:{items:()=>items.map(i=>({k:i.k,x:i.x,z:i.z,used:!!i.used})),drones:()=>drones.map(d=>({x:d.x,z:d.z,down:!!d.down})),look(y,pt=0){yaw=y;pitch=pt},goto(zone){s.zone=zone;s.step=0;s.position=null;load();resume()},resume,tp(x,z){Object.assign(game.player,{x,z})},view:v=>chooseView(v),interact,lure,get game(){return game}}});
  start();requestAnimationFrame(tick);
 }

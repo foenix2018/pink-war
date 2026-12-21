@@ -1,3 +1,4 @@
+import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {rendererBackend,rendererLabel} from './renderer-policy.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
@@ -50,9 +51,12 @@ function reset(){
  camera.position.set(0,1.65,9);camera.rotation.set(pitch,0,0,'YXZ');
 }
 function resize(){if(!renderer)return;renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+const labLook=createTouchOrbit({swipe:true});
 function tick(t){
  requestAnimationFrame(tick);const dt=Math.max(0,Math.min(.04,(t-last)/1000||.016));last=t;
+ if(menu.isOpen)labLook.reset();
  if(!menu.isOpen){
+  yaw-=labLook.step(dt)*TOUCH_LOOK_HOLD;
   game.step(dt,{x:Number(keys.has('KeyD'))-Number(keys.has('KeyA')||keys.has('KeyQ')),z:Number(keys.has('KeyS'))-Number(keys.has('KeyW')||keys.has('KeyZ')),yaw});
   camera.position.set(game.player.x,game.player.elevation+1.65,game.player.z);camera.rotation.set(pitch,yaw,0,'YXZ');
   skills.update(dt,{game});orb.update(dt,{game,camera,active:true,assistance:false});
@@ -90,10 +94,14 @@ async function boot(){
  $('hero').value=params.get('character')==='lylu'?'lylu':'ghju';$('hero').onchange=reset;$('reset').onclick=reset;
  reset();resize();window.addEventListener('resize',resize);
  document.addEventListener('keydown',e=>{if(e.target.closest?.('select,input'))return;audioReady();keys.add(e.code);});document.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
- let pointer=null,lx=0,ly=0;
- canvas.addEventListener('pointerdown',e=>{audioReady();if(menu.isOpen)return;canvas.focus({preventScroll:true});pointer=e.pointerId;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
- canvas.addEventListener('pointermove',e=>{if(pointer!==e.pointerId||menu.isOpen)return;yaw-=(e.clientX-lx)*.004;pitch=Math.max(-1.3,Math.min(1.3,pitch-(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY;});
- for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,()=>pointer=null);
+ let pointer=null,lx=0,ly=0,touchPointer=false;
+ canvas.addEventListener('pointerdown',e=>{audioReady();if(menu.isOpen||pointer!==null||(e.pointerType!=='mouse'&&e.clientX<innerWidth*.5))return;canvas.focus({preventScroll:true});pointer=e.pointerId;lx=e.clientX;ly=e.clientY;touchPointer=e.pointerType!=='mouse';if(touchPointer)labLook.start(pointer,lx,ly,innerWidth);canvas.setPointerCapture(pointer);});
+ canvas.addEventListener('pointermove',e=>{if(pointer!==e.pointerId||menu.isOpen)return;const d=touchPointer?labLook.move(pointer,e.clientX,e.clientY):null;yaw-=d?d.fineX*TOUCH_LOOK_YAW:(e.clientX-lx)*.004;pitch=Math.max(-1.3,Math.min(1.3,pitch-(d?d.deltaY*TOUCH_LOOK_PITCH:(e.clientY-ly)*.004)));lx=e.clientX;ly=e.clientY;});
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(e.pointerId===pointer){labLook.end(pointer);pointer=null;}});
+ const clearLook=()=>{labLook.reset();pointer=null;};
+ for(const event of ['blur','pagehide','orientationchange'])window.addEventListener(event,clearLook);
+ for(const event of ['touchend','touchcancel'])document.addEventListener(event,e=>{if(touchPointer&&e.touches?.length===0)clearLook();},{passive:true,capture:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearLook();});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)quietEnemies();});
  window.addEventListener('pagehide',e=>{quietEnemies();if(!e.persisted)enemyFoley?.dispose();});
  status.hidden=true;requestAnimationFrame(tick);

@@ -1,3 +1,4 @@
+import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
 import {installShadowReach} from './shadow-reach.js';
@@ -11,7 +12,8 @@ const q=new URLSearchParams(location.search),compact=q.get('quality')==='compact
 const profile={...graphicsProfile(navigator,compact?'performance':'high'),preserveFrameEffects:true};
 const canvas=$('world'),scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.065,124);
 const inputs=new Set(),eye=new T.Vector3(),look=new T.Vector3(),euler=new T.Euler(0,0,0,'YXZ');
-let rotor=null,moving=false,high=false,renderer;
+const orbit=createTouchOrbit({swipe:true});
+let rotor=null,touchRotor=false,high=false,renderer;
 try{
  if(q.get('renderer')==='webgpu'){
   renderer=new T.WebGPURenderer({canvas,antialias:profile.antialias});await renderer.init();
@@ -42,11 +44,21 @@ try{
  document.body.classList.toggle('clean',q.has('clean'));
  window.addEventListener('keydown',e=>{inputs.add(e.code);if(e.code==='KeyH'&&!e.repeat)document.body.classList.toggle('clean');if(e.code==='Escape')inputs.clear();});
  window.addEventListener('keyup',e=>inputs.delete(e.code));window.addEventListener('blur',()=>inputs.clear());
- canvas.addEventListener('pointerdown',e=>{rotor=e.pointerId;canvas.setPointerCapture(rotor);moving=true;});
- canvas.addEventListener('pointermove',e=>{if(!moving||e.pointerId!==rotor)return;
-  euler.y-=e.movementX*.006;euler.x=Math.max(-1.38,Math.min(1.38,euler.x-e.movementY*.006));camera.quaternion.setFromEuler(euler);
+ canvas.addEventListener('pointerdown',e=>{
+  if(rotor!==null||(e.pointerType!=='mouse'&&e.clientX<innerWidth*.5))return;
+  rotor=e.pointerId;touchRotor=e.pointerType!=='mouse';
+  if(touchRotor)orbit.start(rotor,e.clientX,e.clientY,innerWidth);
+  canvas.setPointerCapture(rotor);
  });
- for(const s of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(s,e=>{if(e.pointerId===rotor){rotor=null;moving=false;}});
+ canvas.addEventListener('pointermove',e=>{if(e.pointerId!==rotor)return;
+  const d=touchRotor?orbit.move(rotor,e.clientX,e.clientY):null;
+  euler.y-=d?d.fineX*TOUCH_LOOK_YAW:e.movementX*.006;euler.x=Math.max(-1.38,Math.min(1.38,euler.x-(d?d.deltaY*TOUCH_LOOK_PITCH:e.movementY*.006)));camera.quaternion.setFromEuler(euler);
+ });
+ for(const s of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(s,e=>{if(e.pointerId===rotor){orbit.end(rotor);rotor=null;}});
+ const clearLook=()=>{orbit.reset();rotor=null;};
+ for(const event of ['blur','pagehide','orientationchange'])window.addEventListener(event,clearLook);
+ for(const event of ['touchend','touchcancel'])document.addEventListener(event,e=>{if(touchRotor&&e.touches?.length===0)clearLook();},{passive:true,capture:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearLook();});
  for(const b of document.querySelectorAll('[data-key]')){
   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);inputs.add(b.dataset.key);};
   for(const s of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(s,()=>inputs.delete(b.dataset.key));
@@ -54,6 +66,8 @@ try{
  let time=performance.now();
  function frame(t){
   const dt=Math.min(.05,(t-time)/1000);time=t;
+  const turn=orbit.step(dt)*TOUCH_LOOK_HOLD;
+  if(turn){euler.y-=turn;camera.quaternion.setFromEuler(euler);}
   const x=+(['KeyD','ArrowRight'].some(k=>inputs.has(k)))-+(['KeyA','KeyQ','ArrowLeft'].some(k=>inputs.has(k)));
   const z=+(['KeyW','KeyZ','ArrowUp'].some(k=>inputs.has(k)))-+(['KeyS','ArrowDown'].some(k=>inputs.has(k)));
   if((x||z)&&!high){

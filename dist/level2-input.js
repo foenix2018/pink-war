@@ -1,4 +1,4 @@
-import {createTouchOrbit} from './touch-orbit.js';
+import {createTouchOrbit} from './touch-orbit.js?v=rotation-continue-1';
 import {savePreferredView} from './view-options.js';
 import {touchAnalogSprint} from './locomotion.js';
 export {touchAnalogSprint} from './locomotion.js';
@@ -56,7 +56,7 @@ export function createPinkWarsInput(){
 export const AIM_HOLD_MS=420;
 export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onReload,onCrouch,onView,onPause,onAim,onAimView,swipeLook=false}={}){
  const touch=(window.matchMedia?.('(pointer:coarse)')?.matches??(navigator.maxTouchPoints>0));
- if(!touch)return {state:{x:0,z:0,lookX:0,lookY:0,lookDX:0,lookDY:0,fire:false,aim:false,sprint:false,jump:false},step(){return 0;},reset(){}};
+ if(!touch)return {state:{x:0,z:0,lookX:0,lookY:0,lookDX:0,lookDY:0,fire:false,aim:false,sprint:false,jump:false},step(){return 0;},releaseLook(){},reset(){}};
  const root=document.createElement('div');root.id='m02-touch-controls';
  root.innerHTML='<div class="m02-stick" id="m02-move" aria-label="Déplacement"><div class="m02-stick-ring"><span class="m02-stick-knob"></span></div><small>SE DÉPLACER</small></div>'+
    
@@ -78,8 +78,9 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
  document.addEventListener('touchstart',e=>{sawTouch=true;fingers=e.touches.length;},{passive:true,capture:true});
  document.addEventListener('touchend',countFingers,{passive:true,capture:true});
  document.addEventListener('touchcancel',countFingers,{passive:true,capture:true});
- for(const name of ['blur','pagehide','orientationchange'])window.addEventListener(name,()=>{resetAim();releaseAll();});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){resetAim();releaseAll();}});
+ const suspend=()=>{resetAim();releaseAll();state.lookDX=state.lookDY=0;};
+ for(const name of ['blur','pagehide','orientationchange'])window.addEventListener(name,suspend);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
  const bindStick=(id,ax,az)=>{
   const element=root.querySelector(id),ring=element.querySelector('.m02-stick-ring'),knob=element.querySelector('.m02-stick-knob');
   let pointer=null;
@@ -101,19 +102,21 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
  };
  bindStick('#m02-move','x','z');
  // A free swipe on the right half looks around; it never fires.
- const orbit=createTouchOrbit();let lookPointer=null,lastLookX=0;
- const forceEndLook=()=>{if(lookPointer!==null){orbit.end(lookPointer);try{host.releasePointerCapture(lookPointer);}catch{}lookPointer=null;}};releasers.add(forceEndLook);
+ const orbit=createTouchOrbit({swipe:true});let lookPointer=null;
+ const forceEndLook=()=>{if(lookPointer!==null){
+  const id=lookPointer;lookPointer=null;orbit.end(id);
+  try{host.releasePointerCapture(id);}catch{}
+ }};
+ releasers.add(forceEndLook);
  host.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='mouse'||e.clientX<innerWidth*.5)return;
-  if(lookPointer!==null)forceEndLook();
-  lookPointer=e.pointerId;lastLookX=e.clientX;orbit.start(e.pointerId,e.clientX,e.clientY);
+  if(e.pointerType==='mouse'||e.clientX<innerWidth*.5||lookPointer!==null)return;
+  lookPointer=e.pointerId;orbit.start(e.pointerId,e.clientX,e.clientY,innerWidth);
   try{host.setPointerCapture(e.pointerId)}catch{}
  });
  host.addEventListener('pointermove',e=>{
   if(e.pointerId!==lookPointer)return;
   const delta=orbit.move(e.pointerId,e.clientX,e.clientY);
-  state.lookDX+=swipeLook?Math.max(-120,Math.min(120,e.clientX-lastLookX))*1.5:delta.fineX;
-  lastLookX=e.clientX;
+  state.lookDX+=delta.fineX;
   state.lookDY+=delta.deltaY;
   // The orbit continues independently of pointermove until the finger is recentered.
  });
@@ -159,8 +162,8 @@ export function createPinkWarsTouch(host,{onFire,onJump,onInteract,onNext,onRelo
   });
  }
  // Watchdog: a control still marked held while no finger has touched the screen for a moment is a stale one.
- return {state,root,releaseAim:resetAim,step(dt){
+ return {state,root,releaseAim:resetAim,releaseLook(){forceEndLook();state.lookDX=state.lookDY=0;},step(dt){
   const held=state.x||state.z||state.fire||state.jump||(state.aim&&!aimLatched)||lookPointer!==null;
   if(held&&sawTouch&&fingers===0){idleFor+=dt||0;if(idleFor>.25){releaseAll();idleFor=0;}}else idleFor=0;
-  return orbit.step(dt);},reset(){state.x=state.z=state.lookX=state.lookY=state.lookDX=state.lookDY=0;state.fire=state.sprint=state.jump=false;firePointer=null;orbit.reset();lookPointer=null;onFire?.(false);resetAim();}};
+  return orbit.step(dt);},reset(){const wasFiring=state.fire;releaseAll();if(!wasFiring)onFire?.(false);state.x=state.z=state.lookX=state.lookY=state.lookDX=state.lookDY=0;state.fire=state.sprint=state.jump=false;resetAim();}};
 }
