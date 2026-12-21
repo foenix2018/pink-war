@@ -19,8 +19,6 @@ import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=he
 import {i2OpticState,I2_OPTIC} from './i2-optic-feedback.js';
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
-// The depot has its own touch gain; mouse and controller inputs keep their original response.
-const I2_TOUCH_YAW_GAIN=1.65,I2_TOUCH_HOLD_GAIN=1.48;
 const hero=params.get('character')==='lylu'?'lylu':'ghju',ally=hero==='lylu'?'CAR-14':'GAB-1',key='pw-signature-1-'+hero;
 const fresh=()=>({zone:0,step:0,proof:[],questions:[],tone:[],attitude:'',down:[],off:false,alerts:0,time:0,done:false,silent:0});
 let s=fresh(),has=false,stored=true;
@@ -374,13 +372,15 @@ async function boot(){
  function tick(now){
   requestAnimationFrame(tick);
   try{
-   const dt=Math.min(.045,Math.max(.001,(now-(lastTime||now-16))/1000));lastTime=now;
+   const elapsed=(now-(lastTime||now-16))/1000;lastTime=now;
+   const dt=Math.min(.045,Math.max(.001,elapsed));
+   const touchDt=Math.min(.066,Math.max(0,elapsed)); // Same touch clock as the official second level.
    const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
    if(c.pause)togglePause();
    for(const b of hide)b.hidden=true;
    if(playing&&!paused){
-    const st=touch.state,orbit=touch.step(dt),player=game.player,mx=clamp(c.moveX+st.x,-1,1),mz=clamp(c.moveZ+st.z,-1,1);
-    if(canLook())rotateLook(c.lookX*dt+st.lookDX*TOUCH_LOOK_YAW*I2_TOUCH_YAW_GAIN+orbit*TOUCH_LOOK_HOLD*I2_TOUCH_HOLD_GAIN,c.lookY*dt+st.lookDY*TOUCH_LOOK_PITCH);
+    const st=touch.state,orbit=touch.step(touchDt),player=game.player,mx=clamp(c.moveX+st.x,-1,1),mz=clamp(c.moveZ+st.z,-1,1);
+    if(canLook())rotateLook(c.lookX*dt+(st.lookDX*TOUCH_LOOK_YAW+orbit*TOUCH_LOOK_HOLD),c.lookY*dt+st.lookDY*TOUCH_LOOK_PITCH);
     else {touch.releaseLook();if(mouseDrag||document.pointerLockElement===canvas)clearMouseLook();}
     st.lookDX=st.lookDY=0;
     const coverMove=playerCover.step(player,game.obstacles,{dt,x:mx,z:mz,yaw,allow:view==='third'&&!!rig,jump:c.jump||st.jump||jumpPressed,aim:false});

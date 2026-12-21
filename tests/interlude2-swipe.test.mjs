@@ -39,14 +39,15 @@ test('buttons, left thumb, paused game and mouse are not captured; cancellation 
 test('the public Interlude entry selects the document capture and excludes UI buttons',async()=>{
  const html=await readFile(new URL('../dist/interlude2.html',import.meta.url),'utf8');
  const js=await readFile(new URL('../dist/i2-play.js',import.meta.url),'utf8');
- assert.match(html,/i2-play\.js\?v=i2-right-5/);
+ assert.match(html,/i2-play\.js\?v=i2-right-6/);
  assert.match(html,/body\.i2-look-active\{touch-action:none/);
  assert.match(js,/lookSurface:document/);
  assert.match(js,/e\.target\?\.closest\?\.\('button,/);
 });
-test('the depot increases mobile glide and hold separately from the mouse and controller',async()=>{
+test('horizontal swipe and held look use the official level 2 gain and touch clock',async()=>{
  const js=await readFile(new URL('../dist/i2-play.js',import.meta.url),'utf8');
- assert.match(js,/I2_TOUCH_YAW_GAIN=1\.65,I2_TOUCH_HOLD_GAIN=1\.48/);
- assert.match(js,/c\.lookX\*dt\+st\.lookDX\*TOUCH_LOOK_YAW\*I2_TOUCH_YAW_GAIN\+orbit\*TOUCH_LOOK_HOLD\*I2_TOUCH_HOLD_GAIN/);
+ assert.match(js,/touchDt=Math\.min\(\.066,Math\.max\(0,elapsed\)\)/);
+ assert.match(js,/orbit=touch\.step\(touchDt\)/);
+ assert.match(js,/c\.lookX\*dt\+\(st\.lookDX\*TOUCH_LOOK_YAW\+orbit\*TOUCH_LOOK_HOLD\)/);
  assert.match(js,/c\.lookY\*dt\+st\.lookDY\*TOUCH_LOOK_PITCH\)/);
 });
