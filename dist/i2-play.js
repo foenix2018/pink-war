@@ -1,7 +1,7 @@
 // INTERLUDE II — La signature, sur le moteur commun (héros GHJU / LYLU réel, caméra FPS / 3P, HUD et pause communs).
 // La logique d'infiltration, les dialogues et les dossiers viennent de signature-story.js ; le monde de i2-world.js.
 import {zones,topics,evidence} from './signature-story.js';
-import {createWorld} from './i2-world.js';
+import {createWorld} from './i2-world.js?v=i2-postal-final-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,clamp,segmentBox} from './game-logic.js';
@@ -15,6 +15,7 @@ import {tpsAimFrame} from './third-person-aim.js?v=1';
 import {heroFlightFlags} from './hero-capabilities.js';
 import {arrowGuidance} from './objective-arrow.js';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
+import {i2OpticState,I2_OPTIC} from './i2-optic-feedback.js';
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 const hero=params.get('character')==='lylu'?'lylu':'ghju',ally=hero==='lylu'?'CAR-14':'GAB-1',key='pw-signature-1-'+hero;
@@ -106,7 +107,7 @@ function load(){
  world.build(grid,s.zone,drones,items);$('zone-title').textContent='I2　/　0'+(s.zone+1)+'　 '+name.toUpperCase();
  if(s.inTalk){talk();return}
  save();
- modal(pic,'SECTEUR 0'+(s.zone+1)+'　 /　 05',name,brief+(s.zone===0?'\n\n'+guide:''),[['Continuer',resume]]);
+ modal(pic,'SECTEUR 0'+(s.zone+1)+'　 /　 05',name,brief+(s.zone===0?'\n\n'+guide.replace('turquoise = lumière, rouge = patrouille.','bleu clair = interrupteur. Sondes : ambre = patrouille, contour turquoise = leurre, rouge = repérage.'):''),[['Continuer',resume]]);
 }
 function checkpoint(){s.position={x:game.player.x,z:game.player.z};save()}
 
@@ -208,8 +209,12 @@ function radar(){
  if(s.zone===0){r.fillStyle='#bf522a';r.fillRect(131,trainZ*20/3-17,18,104)}
  for(const d of drones)if(!d.down){
   r.beginPath();r.moveTo(d.x*20/3,d.z*20/3);
-  for(let n=-10;n<=10;n++){const a=d.angle+n*.052,D=ray(d,a,s.off?5:10);r.lineTo((d.x+Math.sin(a)*D)*20/3,(d.z+Math.cos(a)*D)*20/3)}
-  r.fillStyle='#ff434c66';r.fill();spot(d,'#ff6165',5)
+  for(let i=0;i<(d.scanFootprint?.length??0);i+=2)r.lineTo(d.scanFootprint[i]*20/3,d.scanFootprint[i+1]*20/3)
+  const mode=i2OpticState(d,clock);r.closePath();r.fillStyle=mode.radar;r.fill();
+  if(mode!==I2_OPTIC.patrol){
+   r.strokeStyle=mode.body;r.lineWidth=mode===I2_OPTIC.alert?2.45:1.55;r.setLineDash(mode.dash);r.stroke();r.setLineDash([]);
+  }
+  spot(d,mode.body,5)
  }
  for(const i of items)if(!i.used)spot(i,i.k==='ABX'[s.step]?'#ffbf57':i.k==='L'?'#60ffff':i.k==='P'?'white':'#708995',i.k==='ABX'[s.step]?8:5);
  r.translate(p.x*20/3,p.z*20/3);r.rotate(p.yaw);r.fillStyle=hero==='lylu'?'#6acbff':'#ff8bce';r.strokeStyle='#fff';r.lineWidth=2;
@@ -226,6 +231,7 @@ function stealth(dt){
  const len=Math.hypot(game.planarVelocity.x,game.planarVelocity.z)>.5?1:0;
  let threat=0;
  drones.forEach((d,i)=>{
+  d.opticCue=null;
   if(d.down)return;
   const attracted=d.target&&d.lure>clock;
   if(!attracted){
@@ -237,23 +243,28 @@ function stealth(dt){
   d.angle+=wrap(a-d.angle)*Math.min(1,dt*6);
   const D=dist(d,p),bearing=ang(d,p);
   if(D>10||ray(d,bearing,D)<D)return;
-  if(D<(s.off?5:10)&&Math.abs(wrap(d.angle-bearing))<.52&&!(p.low&&tile(p.x,p.z)==='T'))threat=Math.max(threat,p.low?.42:.81);
-  if(!attracted&&len>.15&&!p.low&&D<4.2&&!(s.zone===0&&trainZ<40&&trainZ>-11))threat=Math.max(threat,.46);
-  if(D<1.04)threat=1.6
+  if(D<(s.off?5:10)&&Math.abs(wrap(d.angle-bearing))<.52&&!(p.low&&tile(p.x,p.z)==='T')){
+   threat=Math.max(threat,p.low?.42:.81);d.opticCue='sight';
+  }
+  if(!attracted&&len>.15&&!p.low&&D<4.2&&!(s.zone===0&&trainZ<40&&trainZ>-11)){
+   threat=Math.max(threat,.46);d.opticCue??='sound';
+  }
+  if(D<1.04){threat=1.6;d.opticCue='sight';}
  });
  const old=alertness;alertness=Math.min(1,Math.max(0,alertness+dt*(threat||-.45)));
  if(old<.2&&alertness>=.2)sound(750,.14);
  if(alertness>=1){caught();return}
  if(clock>until)$('i2-msg').textContent='';
  $('i2-bar').style.width=alertness*100+'%';
- $('i2-status').textContent=(threat?'DÉTECTION':p.low?'FURTIF':'DISCRET')+'　·　'+s.proof.length+'/2 preuves'+(s.off?'　·　Noir':'');
+ const state=threat?(drones.some(d=>d.opticCue==='sight')?'DÉTECTION':'BRUIT REPÉRÉ'):drones.some(d=>i2OpticState(d,clock)===I2_OPTIC.lure)?'SONDE LEURRÉE':p.low?'FURTIF':'DISCRET';
+ $('i2-status').textContent=state+'　·　'+s.proof.length+'/2 preuves'+(s.off?'　·　Noir':'');
  $('i2-bait').textContent=clock<cool?Math.ceil(cool-clock)+' s':'G · Leurre';$('i2-bait').disabled=clock<cool;
  const n=nearby(),goal=items.find(i=>!i.used&&i.k==='ABX'[s.step]);
  const label=n?({L:'Couper',P:'Lire',X:'Sas',A:'Activer',B:'Activer'}[n.k]||'Mettre en veille'):'';
  hud.setContext(label);
  hud.update(game,{combatActions:false});
  hud.setObjective({label:'INTERLUDE II · '+$('zone-title').textContent,detail:zones[s.zone][4][s.step],guided:!!goal,guidance:goal?arrowGuidance(game.player,{x:goal.x,z:goal.z,label:zones[s.zone][4][s.step]},yaw):null});
- radar();world.draw(p,clock,s.off,drones,items,ray,trainZ)
+ world.draw(p,clock,s.off,drones,items,ray,trainZ);radar()
 }
 
 
