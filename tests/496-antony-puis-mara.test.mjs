@@ -91,7 +91,7 @@ test('interlude II : Mara rejoint AEGIS (issue, bilan et dialogue final)',()=>{
 
 test('galerie : Mara = ancienne d\'ORDRE passée à AEGIS ; Antony a son dossier ; plus de « séparation de GHJU et LYLU »',()=>{
   const g=src('galerie.html');
-  assert.match(g,/ANCIENNE D’ORDRE/);assert.match(g,/'ANTONY','AEGIS · COMMANDEMENT'/);
+  assert.match(g,/ANCIENNE D’ORDRE/);assert.match(g,/'ANTONY','AEGIS · COMMANDEMENT'/);assert.match(g,/function antonyCard\(\)/);assert.ok(fs.statSync(new URL('../dist/art/antony.webp',import.meta.url)).size>5000);
   assert.doesNotMatch(g,/séparation de GHJU et LYLU/);assert.doesNotMatch(g,/Dirigeante régionale d’AEGIS/);
   assert.ok(fs.statSync(new URL('../dist/art/sms/antony.webp',import.meta.url)).size>1000);
 });

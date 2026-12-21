@@ -141,6 +141,20 @@ function maraCard(){
   description:'Ancienne responsable des transferts civils d’ORDRE, découverte à l’interlude II. Elle rejoint AEGIS et tient ses registres à partir du chapitre 16.',
   artwork:portrait,extras:[details],subheading:'Profil'});
 }
+function antonyCard(){
+ const portrait=document.createElement('img');portrait.className='mara-portrait';portrait.src='./art/antony.webp';portrait.alt='Portrait d’Antony, chef du commandement d’AEGIS';portrait.loading='lazy';portrait.width=960;portrait.height=1199;
+ const details=document.createElement('details');details.className='mara-biography';
+ const summary=document.createElement('summary');summary.textContent='LIRE SA BIOGRAPHIE';
+ const paragraphs=[
+  'Antony tient le commandement d’AEGIS à la planque. Les équipes lui transmettent leurs rapports ; il prépare les briefings, pose le plan de chaque opération sur la table du forum et écrit au joueur à la fin de chaque mission.',
+  'Du chapitre 1 au chapitre 15, c’est lui qui répond au signal de GHJU et de LYLU, qui place une équipe à la station énergétique Est et qui annonce, après la Phase Enfants, la signature d’un certain « M. Voss » sous les noms de Gabrielle et de Carla.',
+  'Il parle court, sans emphase, et garde ses doutes pour lui. À partir du chapitre 16, Mara Voss reprend les échanges ; Antony conserve le commandement.'
+ ];
+ details.append(summary);for(const line of paragraphs){const p=document.createElement('p');p.textContent=line;details.append(p)}
+ return createGalleryDossier({name:'ANTONY',type:'AEGIS · COMMANDEMENT',group:'characters',
+  description:'Chef du commandement d’AEGIS. Il prépare les briefings à la planque et écrit à la fin de chaque mission, du chapitre 1 au chapitre 15. Mara Voss reprend les échanges au chapitre 16.',
+  artwork:portrait,extras:[details],subheading:'Profil'});
+}
 const dossiers=[
  ['ANTONY','AEGIS · COMMANDEMENT','Chef du commandement d’AEGIS. Il prépare les briefings à la planque et écrit à la fin de chaque mission, du chapitre 1 au chapitre 15. Mara Voss reprend les échanges au chapitre 16.',null],
  ['NIRA SOLEN','ÉPARS','Représentante des Épars à Vesper. Elle coordonne le ravitaillement, les refuges et les évacuations, et guide les héros dans la Ligne 9.',0],
@@ -216,6 +230,7 @@ function show(tab){
   hp:tab==='enemies'?(enemyHp[name]??'À vérifier'):undefined,
   weakpoint:tab==='enemies'?(enemyWeakpoints[name]??'Non documenté'):undefined,open:openViewer});
  if(name==='MARA VOSS')return maraCard();
+ if(name==='ANTONY')return antonyCard();
  const dossier=dossiers.find(item=>item[0]===name);
  if(dossier)return archiveCard(name,type,desc,dossier[3]);
  if(tab==='entities')return archiveCard(name,type,desc,null,tab);
