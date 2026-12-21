@@ -6,7 +6,7 @@ import {createWorld} from './i2-world.js?v=i2-postal-final-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,clamp,segmentBox} from './game-logic.js';
-import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
+import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js?v=i2-right-3';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
@@ -55,7 +55,7 @@ function clearMouseLook(){
 function clear(){keys.clear();touch?.reset();touchSprint=false;clearMouseLook()}
 function canLook(){return playing&&!paused&&!hud?.isOpen&&!document.hidden}
 function rotateLook(dx,dy){yaw-=dx;pitch=clamp(pitch-dy,-1.30,1.30)}
-function setHud(on){hud?.setVisible(on);pause?.setVisible(on);for(const id of ['i2-gauge','i2-radar','i2-bait'])$(id).hidden=!on}
+function setHud(on){document.body.classList.toggle('i2-look-active',on);hud?.setVisible(on);pause?.setVisible(on);for(const id of ['i2-gauge','i2-radar','i2-bait'])$(id).hidden=!on}
 
 function modal(pic,tag,title,body,options){
  playing=false;clear();setHud(false);$('overlay').hidden=false;
@@ -314,7 +314,9 @@ async function boot(){
  game.mode='campaign';game.reset(hero);game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
  companion=createCampaignPlayerCompanion(T,scene,hero);
  const pad=createPinkWarsInput();
- touch=createPinkWarsTouch($('world'),{swipeLook:true,onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),
+ touch=createPinkWarsTouch($('world'),{swipeLook:true,lookSurface:document,
+  canStartLook:e=>canLook()&&!e.target?.closest?.('button,a,input,select,textarea,[role="button"],#m02-move,#overlay,#result'),
+  onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),
   onFire:()=>{},onNext:()=>{},onReload:()=>{},onJump:()=>jumpPressed=true,onInteract:()=>interact(),onCrouch:()=>crouch=true,
   onView:()=>chooseView(view==='fps'?'third':'fps'),onPause:togglePause});
  hud=mountCombatHud({aimView:()=>({camera,active:false}),characterId:hero,onAction:(kind,value)=>{
@@ -325,7 +327,7 @@ async function boot(){
  hud.setVisible(false);
  pause=createPauseMenu({title:'Interlude II — La signature',canOpen:()=>playing,
   view:{getView:()=>view,onSelect:chooseView,canChange:next=>next==='fps'||!!rig},
-  onPause:()=>{paused=true;save();clear();audio?.suspend()},onResume:()=>{paused=false;lastTime=0;audio?.resume().catch(()=>{})},
+  onPause:()=>{paused=true;document.body.classList.remove('i2-look-active');save();clear();audio?.suspend()},onResume:()=>{paused=false;document.body.classList.add('i2-look-active');lastTime=0;audio?.resume().catch(()=>{})},
   onCheckpoint:()=>{paused=false;s.position=null;load()},onHome:()=>location.assign(home),onVR:()=>{throw Error('Le casque n’est pas pris en charge dans cet interlude.')}});
  pause.setVisible(false);
  addEventListener('keydown',e=>{
