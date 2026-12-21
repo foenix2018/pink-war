@@ -9,12 +9,12 @@ import {nanoRecipes,nanoSnapshot,nanoMagazineCapacity} from './nano-forge.js';
 // The legacy readouts of each engine stay in the page, hidden by `body.pw-unified-hud`, so their logic is untouched.
 import {hudIcon,restoreHudContrast,skinCombatControls} from './hud-appearance.js';
 import {WEAPONS,weaponCycleOrder} from './game-logic.js';
-import {paintCompanionPortrait} from './companion-portrait.js';
+import {paintCompanionPortrait} from './companion-portrait.js?v=phase-shell-v2-face-1';
 import {mountCombatVitals} from './combat-vitals-disc.js?v=anneaux-verre-3';
 import {mountAmmoDisc} from './combat-ammo-disc.js?v=munitions-pointilles-2';
 let activeCombatHud = null;
 export const getActiveCombatHud = () => activeCombatHud;
-const STYLESHEET = 'combat-hud.css?v=accroupi-fixe-1';
+const STYLESHEET = 'combat-hud.css?v=portrait-carre-1';
 const HEROES = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
 export const HUD_SEGMENTS = 10;
 
@@ -92,7 +92,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     <section class="pw-hud-guide pw-glass" hidden aria-label="Guidage de mission"><div class="pw-guide-heading"><small></small><span class="pw-guide-route"><i aria-hidden="true">↑</i><b></b></span></div><p class="pw-guide-title"></p><p class="pw-guide-instruction"></p><progress max="1" hidden aria-label="Avancement de la manœuvre"></progress></section><section class="pw-hud-objective pw-glass" hidden aria-label="Objectif actuel"><small></small><p></p></section>
     <div class="pw-hud-vitals pw-glass pw-vitals-disc" role="status" aria-label="Santé et bouclier"><span class="pw-hud-tag" hidden></span><button type="button" class="pw-hud-suit pw-glass" hidden aria-label="Voir la tenue"></button><span class="pw-hud-note"></span></div>
     <div class="pw-hud-arms pw-glass pw-ammo-disc"><button type="button" class="pw-hud-reload" data-hud-action="reload" aria-label="Recharger l’arme"></button></div>
-    <button type="button" class="pw-hud-companion pw-glass" aria-label="Équipement GAB-1" aria-expanded="false" aria-controls="pw-tactical-gear"><canvas width="128" height="128" aria-hidden="true"></canvas><span class="pw-hud-companion-name">GAB-1</span><span class="pw-hud-companion-chevron">›</span></button>
+    <button type="button" class="pw-hud-companion pw-glass" aria-label="Équipement GAB-1" aria-expanded="false" aria-controls="pw-tactical-gear"><canvas width="128" height="128" aria-hidden="true"></canvas><span class="pw-hud-companion-name" hidden aria-hidden="true">SAC</span><span class="pw-hud-companion-chevron">›</span></button>
     <section class="pw-hud-gear pw-glass" id="pw-tactical-gear" role="dialog" aria-label="Équipement tactique" hidden><header><strong>ARMES</strong><button type="button" class="pw-hud-gear-close" aria-label="Fermer l'équipement">×</button></header><p class="pw-hud-gear-np" role="status">NP cumulés <b>0</b></p><div class="pw-hud-gear-pane" data-gear-pane="armes"><small class="pw-hud-gear-hint">Sélectionner une arme débloquée</small><div class="pw-hud-weapon-list" role="group" aria-label="Armes disponibles"></div></div></section>
     <div class="pw-hud-hit" aria-hidden="true"><i></i></div>
     <div class="pw-hud-touch"><button type="button" class="pw-hud-more" aria-label="Actions secondaires" aria-expanded="false">${hudIcon('more')}</button><div class="pw-hud-palette pw-glass" hidden role="group" aria-label="Actions secondaires"><button type="button" data-armor="charge" aria-label="Lancer une charge à impulsion">${hudIcon('charge')}<span>Charge <b class="pw-hud-charges">2</b></span></button><button type="button" data-hud-action="sprint" aria-pressed="false">${hudIcon('sprint')}<span>Course</span></button></div></div>
@@ -271,15 +271,15 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const api={root,setOpen,setGearOpen,reset,equipmentState,chooseWeapon,hasNanoForge(){return !!currentGame?.nano;},nanoState(){return currentGame?.nano?{...nanoSnapshot(currentGame),weapon:currentGame.weapon.name,weaponIndex:currentGame.weaponIndex,recipes:nanoRecipes(currentGame)}:null;},fabricateNano(id){return currentGame?.fabricateNano(id)||false;},setNanoConfiguration(mode){return currentGame?.setNanoConfiguration(mode)||false;},throwGrenade(){if(canLaunch()&&active){command('charge');return true;}return false;},get isOpen(){return open||gearOpen||journal.open;},
     setCharacter(id){const hero=id==='lylu'?'lylu':'ghju';root.dataset.hero=hero;doc.body.dataset.pwHero=hero;text('tag',HEROES[hero]);
       if(portraitHero!==hero){portraitHero=hero;paintCompanionPortrait(portrait.querySelector('canvas').getContext('2d'),hero,128);
-        const label=hero==='lylu'?'CAR-14':'GAB-1';$('.pw-hud-companion-name').textContent=label;portrait.setAttribute('aria-label','Ouvrir les armes et grenades de '+label);gearSignature='';}
+        const label=hero==='lylu'?'CAR-14':'GAB-1';portrait.setAttribute('aria-label',companionAvailable?'Ouvrir les armes et grenades de '+label:'Ouvrir l’équipement');gearSignature='';}
     },
     setCompanionAvailable(available){
       available=!!available;if(available===companionAvailable)return;
       companionAvailable=available;gearSignature='';
-      const canvas=portrait.querySelector('canvas'),name=$('.pw-hud-companion-name');
-      canvas.style.display=available?'':'none';
-      name.textContent=available?(portraitHero==='lylu'?'CAR-14':'GAB-1'):'SAC';
-      portrait.setAttribute('aria-label',available?'Ouvrir les armes et grenades de '+name.textContent:'Ouvrir l’équipement');
+      const canvas=portrait.querySelector('canvas'),pack=$('.pw-hud-companion-name');
+      canvas.hidden=!available;
+      pack.hidden=available;
+      portrait.setAttribute('aria-label',available?'Ouvrir les armes et grenades de '+(portraitHero==='lylu'?'CAR-14':'GAB-1'):'Ouvrir l’équipement');
       portrait.dataset.companionAbsent=String(!available);
       refreshEquipment();
     },
