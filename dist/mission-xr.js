@@ -1,3 +1,4 @@
+import {ammoDiscFromGame,createAmmoDiscPainter} from './combat-ammo-disc.js?v=munitions-pointilles-2';
 import {createXRStickMotion} from './xr-stick-motion.js';
 import {bindXRFrameBudget} from './xr-frame-budget.js?v=cadence-1';
 import {missionVRRequested,rememberMissionVR,mountMissionVRContinuation} from './mission-view-continuity.js';
@@ -40,7 +41,7 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
     // Tenue 6 : le bouton ARC arme la gâchette gauche sur le canon à énergie du bras gauche (boule tirée là où pointe la main).
     arcButton=createXRShieldButton(T,scene,{kind:'arc',getGame:()=>getWorld().game,onToggle:()=>{const g=getWorld().game;g.arcArmedXR=!g.arcArmedXR;return true;},haptic:()=>api.haptic('weapon')});
     menu=createXRPauseMenu(T,scene,{accent:w.accent,onResume:()=>{blocked=true;onResume();},onHome:()=>void api.home(),onExit:()=>void api.leaveVR(),onShield:w.game.projectedShieldsEnabled?()=>{if(w.game.player.shield<=0)return;blocked=true;onResume();w.game.toggleProjectedShield?.();}:null,shieldLabel:()=>w.game.player.shield<=0?'BOUCLIER EN RECHARGE':w.game.player.shieldDeployed?'REPLIER LE BOUCLIER':'ACTIVER LE BOUCLIER'});
-    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=112;const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const plane=new T.Mesh(new T.PlaneGeometry(.42,.091875),new T.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));plane.position.set(0,-.27,-1.05);plane.renderOrder=100;plane.frustumCulled=false;camera.add(plane);hud={canvas,texture,plane,key:''};
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=112;const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const plane=new T.Mesh(new T.PlaneGeometry(.42,.091875),new T.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));plane.position.set(0,-.27,-1.05);plane.renderOrder=100;plane.frustumCulled=false;camera.add(plane);hud={canvas,texture,plane,key:'',paintAmmo:createAmmoDiscPainter()};
     opened.addEventListener('end',finish,{once:true});opened.addEventListener('visibilitychange',()=>{if(opened.visibilityState!=='visible'){blocked=true;onPause();}});
     document.body.classList.add('xr-mode');await renderer.xr.setSession(opened);renderer.setAnimationLoop(bindXRFrameBudget(renderer,opened,onFrame,{active:()=>!isPaused()&&!reading}));stickMotion.reset();rememberMissionVR(true);continuation?.hide();blocked=true;previous.clear();onResume();api.syncPose();
    }catch(error){if(opened)await opened.end().catch(()=>{});if(session)finish();throw error;}finally{busy=false;}
@@ -123,9 +124,18 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
     gun.userData.hand?.userData.animate?.({grip:.96,trigger,reload:0},dt,hand==='left'?-1:1);e.bare.userData.animate?.({grip,trigger,reload:0},dt,hand==='left'?-1:1);gun.userData.setFlash?.(!isPaused()&&flash>0,g.time);gun.userData.setSight?.(!!controls?.aim&&!g.reloadRemaining,eyeCamera()||w.camera);
    }
    if(hud){
-    const objective=w.objective?.()||'',key=[Math.ceil(g.player.hp),g.ammo[g.weaponIndex],g.weapon.melee,objective].join('|');
-    hud.plane.visible=!isPaused();if(hud.key!==key){hud.key=key;const c=hud.canvas.getContext('2d');c.clearRect(0,0,512,112);c.fillStyle='#101c29e8';c.beginPath();c.roundRect(0,0,512,112,22);c.fill();c.fillStyle='#becbd4';c.font='16px '+DOTO_CANVAS;c.fillText('SANTÉ',22,28);c.fillText('MUNITIONS',280,28);c.fillStyle='white';c.font='bold 45px '+DOTO_CANVAS;c.fillText(String(Math.ceil(g.player.hp)),22,objective?72:83);c.fillText(g.weapon.melee?'∞':String(g.ammo[g.weaponIndex]),280,objective?72:83);
-    if(objective){c.font='500 17px system-ui';c.fillText(objective,22,97,468);}hud.texture.needsUpdate=true;}
+    const objective=w.objective?.()||'',ammo=ammoDiscFromGame(g);
+    const key=[Math.ceil(g.player.hp),ammo.count,ammo.slots,ammo.melee,ammo.operation,objective].join('|');
+    hud.plane.visible=!isPaused();
+    if(hud.key!==key){
+      hud.key=key;const c=hud.canvas.getContext('2d');c.clearRect(0,0,512,112);
+      c.fillStyle='#101c29e8';c.beginPath();c.roundRect(0,0,248,112,18);c.fill();
+      c.fillStyle='#becbd4';c.font='16px '+DOTO_CANVAS;c.fillText('SANTÉ',22,28);
+      c.fillStyle='white';c.font='bold 45px '+DOTO_CANVAS;c.fillText(String(Math.ceil(g.player.hp)),22,objective?72:83);
+      hud.paintAmmo(c,340,0,92,ammo,w.character?.accent||'#f58cbb');
+      if(objective){c.font='500 17px system-ui';c.fillText(objective,22,97,468);}
+      hud.texture.needsUpdate=true;
+    }
    }
   },
   renderScope(){const w=getWorld(),gun=api.gun();if(controls?.aim&&!isPaused()&&gun?.userData.optics?.[w.game.weaponIndex]){scope ||=createMagnifiedSight(256);scope.render({renderer:w.renderer,scene:w.scene,gun,eyeCamera:eyeCamera()||w.camera,active:true,hide:[rig,hud?.plane,menu?.mesh]});}else scope?.release();},

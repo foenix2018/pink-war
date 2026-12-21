@@ -10,6 +10,8 @@ import {nanoRecipes,nanoSnapshot,nanoMagazineCapacity} from './nano-forge.js';
 import {hudIcon,restoreHudContrast,skinCombatControls} from './hud-appearance.js';
 import {WEAPONS,weaponCycleOrder} from './game-logic.js';
 import {paintCompanionPortrait} from './companion-portrait.js';
+import {mountCombatVitals} from './combat-vitals-disc.js?v=anneaux-verre-3';
+import {mountAmmoDisc} from './combat-ammo-disc.js?v=munitions-pointilles-2';
 let activeCombatHud = null;
 export const getActiveCombatHud = () => activeCombatHud;
 const STYLESHEET = 'combat-hud.css?v=accroupi-fixe-1';
@@ -29,7 +31,7 @@ const GLYPH_OF=Object.freeze({r9:'pistol',duor9:'dual',bloom:'rifle',vortex:'rif
 export function weaponGlyph(index){
   const id=WEAPONS[index]?.id;return `<svg class="pw-hud-glyph" viewBox="0 0 48 16" aria-hidden="true"><path d="${GLYPHS[GLYPH_OF[id]]||GLYPHS.rifle}"/></svg>`;
 }
-const BULLET='<svg class="pw-hud-bullet" viewBox="0 0 8 20" aria-hidden="true"><path d="M2 7c0-4 2-6 2-6s2 2 2 6v10H2zM1.5 18h5v2h-5z"/></svg>';
+
 
 export function combatEquipmentState(game,hero='ghju'){
  const owned=game?.ownedWeapons instanceof Set?game.ownedWeapons:new Set();
@@ -78,7 +80,7 @@ function ensureStylesheet(doc) {
   if (doc.querySelector('link[data-pw-hud]')) return;
   const link = doc.createElement('link'); link.rel = 'stylesheet'; link.href = new URL(STYLESHEET, import.meta.url).href; link.dataset.pwHud = '';
   doc.head.append(link);
-  const glass=doc.createElement('link');glass.rel='stylesheet';glass.href=new URL('./combat-liquid-glass.css?v=verre-clair-1',import.meta.url).href;glass.dataset.pwHudGlass='';
+  const glass=doc.createElement('link');glass.rel='stylesheet';glass.href=new URL('./combat-liquid-glass.css?v=anneaux-munitions-1',import.meta.url).href;glass.dataset.pwHudGlass='';
   doc.head.append(glass);
   const idStyle=doc.createElement('link');idStyle.rel='stylesheet';idStyle.href=new URL('./target-identification-v214.css?v=214',import.meta.url).href;idStyle.dataset.pwTargetIdentity='';doc.head.append(idStyle);
 }
@@ -88,8 +90,8 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const root=doc.createElement('section');root.className='pw-hud';root.dataset.layout='immersion';root.setAttribute('aria-label','État de combat');
   root.innerHTML=`<button type="button" class="pw-hud-mission pw-glass" aria-expanded="false" aria-label="Afficher l’objectif">${hudIcon('objective')}<span></span></button>
     <section class="pw-hud-guide pw-glass" hidden aria-label="Guidage de mission"><div class="pw-guide-heading"><small></small><span class="pw-guide-route"><i aria-hidden="true">↑</i><b></b></span></div><p class="pw-guide-title"></p><p class="pw-guide-instruction"></p><progress max="1" hidden aria-label="Avancement de la manœuvre"></progress></section><section class="pw-hud-objective pw-glass" hidden aria-label="Objectif actuel"><small></small><p></p></section>
-    <div class="pw-hud-vitals pw-glass" role="status" aria-label="Santé et bouclier"><span class="pw-hud-tag" hidden></span><button type="button" class="pw-hud-suit pw-glass" hidden aria-label="Voir la tenue"></button><div class="pw-hud-numbers"><span class="pw-shield-number">${hudIcon('shield')}<b class="pw-hud-shield-value">60</b></span><span>${hudIcon('health')}<b class="pw-hud-value">100</b></span></div><div class="pw-hud-shield" hidden><i></i></div><div class="pw-hud-bar"><i></i></div><span class="pw-hud-note"></span></div>
-    <div class="pw-hud-arms pw-glass"><button type="button" class="pw-hud-reload" data-hud-action="reload" aria-label="Recharger l’arme"><span class="pw-hud-weapon-glyph"></span><span class="pw-hud-weapon"></span><span class="pw-hud-ammo-row"><b class="pw-hud-ammo">0</b><small class="pw-hud-capacity"></small>${BULLET}</span><span class="pw-hud-weapon-mode"></span><span class="pw-hud-reload-track"><i></i></span></button><button type="button" class="pw-hud-swap" data-hud-action="next" aria-label="Arme suivante">${hudIcon('swap')}</button><span class="pw-hud-note" role="status"></span></div>
+    <div class="pw-hud-vitals pw-glass pw-vitals-disc" role="status" aria-label="Santé et bouclier"><span class="pw-hud-tag" hidden></span><button type="button" class="pw-hud-suit pw-glass" hidden aria-label="Voir la tenue"></button><span class="pw-hud-note"></span></div>
+    <div class="pw-hud-arms pw-glass pw-ammo-disc"><button type="button" class="pw-hud-reload" data-hud-action="reload" aria-label="Recharger l’arme"></button></div>
     <button type="button" class="pw-hud-companion pw-glass" aria-label="Équipement GAB-1" aria-expanded="false" aria-controls="pw-tactical-gear"><canvas width="128" height="128" aria-hidden="true"></canvas><span class="pw-hud-companion-name">GAB-1</span><span class="pw-hud-companion-chevron">›</span></button>
     <section class="pw-hud-gear pw-glass" id="pw-tactical-gear" role="dialog" aria-label="Équipement tactique" hidden><header><strong>ARMES</strong><button type="button" class="pw-hud-gear-close" aria-label="Fermer l'équipement">×</button></header><p class="pw-hud-gear-np" role="status">NP cumulés <b>0</b></p><div class="pw-hud-gear-pane" data-gear-pane="armes"><small class="pw-hud-gear-hint">Sélectionner une arme débloquée</small><div class="pw-hud-weapon-list" role="group" aria-label="Armes disponibles"></div></div></section>
     <div class="pw-hud-hit" aria-hidden="true"><i></i></div>
@@ -98,6 +100,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     <button type="button" class="pw-hud-context pw-glass" data-hud-action="interact" hidden>${hudIcon('interact')}<span></span><kbd>F</kbd></button>`;
   (parent||doc.body).append(root);const targetIdentity=aimView?mountPinkWarsIdentification(doc,root):null;doc.body.classList.add('pw-unified-hud','pw-immersion-hud');if(lobbyPage)doc.body.classList.add('pw-hud-lobby-page');
   const $=s=>root.querySelector(s),vitals=$('.pw-hud-vitals'),arms=$('.pw-hud-arms'),palette=$('.pw-hud-palette'),more=$('.pw-hud-more'),mission=$('.pw-hud-mission'),objective=$('.pw-hud-objective'),context=$('.pw-hud-context');
+  const vitalsDisc=mountCombatVitals(vitals),reloadButton=$('.pw-hud-reload'),ammoDisc=mountAmmoDisc(reloadButton);
   const guide=$('.pw-hud-guide');let guideSignature='';
   // The guide is only a small arrow and a distance. The wording of the objective stays in the aria-label.
   function setGuidance(info){
@@ -109,8 +112,8 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     const arrow=guide.querySelector('.pw-guide-route i');arrow.hidden=false;arrow.style.transform='rotate('+(info.bearing||0)+'deg)';
     guide.setAttribute('aria-label','Objectif : '+(info.title||info.label||'')+(distance?' · '+distance[1]:'')+' · flèche à '+Math.round(info.bearing||0)+' degrés');
   }
-  const nodes={tag:$('.pw-hud-tag'),hp:$('.pw-hud-value'),shield:$('.pw-hud-shield-value'),vitalNote:$('.pw-hud-vitals .pw-hud-note'),weapon:$('.pw-hud-weapon'),ammo:$('.pw-hud-ammo'),capacity:$('.pw-hud-capacity'),armsNote:$('.pw-hud-arms .pw-hud-note'),charges:$('.pw-hud-charges')};
-  const shieldBar=$('.pw-hud-shield'),shieldNumber=$('.pw-shield-number'),hitRing=$('.pw-hud-hit'),chargeButton=$('[data-armor=charge]'),crouchButton=$('[data-hud-action=crouch]'),sprintButton=$('[data-hud-action=sprint]');
+  const nodes={tag:$('.pw-hud-tag'),vitalNote:$('.pw-hud-vitals .pw-hud-note'),charges:$('.pw-hud-charges')};
+  const hitRing=$('.pw-hud-hit'),chargeButton=$('[data-armor=charge]'),crouchButton=$('[data-hud-action=crouch]'),sprintButton=$('[data-hud-action=sprint]');
   // The right-side charge is the single direct action above fire.
   const touchActionLayer=$('.pw-hud-touch');
   // Grenade uses the actual impulse-charge stock. No duplicate game inventory.
@@ -304,14 +307,9 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
 
       dockEngineFire();const s=combatHudState(game);active=game.state!=='paused'&&game.state!=='lost'&&game.state!=='won'&&s.hp>0;if(!active)reset();
       if(targetIdentity){if(active&&combatActions&&!api.isOpen)targetIdentity.update(game,aimView(),portraitHero,companionAvailable);else targetIdentity.clear();}
-      const hpLabel=String(Math.ceil(s.hp)),shieldLabel=String(Math.ceil(s.shield));
-      text('hp',hpLabel);text('shield',shieldLabel);
-      const digitFit=hpLabel.length+(s.shieldCapacity>0?shieldLabel.length:0)>6?'wide':'normal';
-      if(last.get('digits')!==digitFit){last.set('digits',digitFit);$('.pw-hud-numbers').dataset.digits=digitFit;}
-      prop(vitals,'--fill',(s.hp/100).toFixed(3));
+      vitalsDisc.update(s);
       flag(vitals,'critical',s.critical);flag(vitals,'regenerating',s.regenerating);
-      const shielded=s.shieldCapacity>0,broken=shielded&&s.shield<=0;shieldBar.hidden=shieldNumber.hidden=!shielded;
-      if(shielded)prop(shieldBar,'--fill',(s.shield/s.shieldCapacity).toFixed(3));
+      const broken=s.shieldCapacity>0&&s.shield<=0;
       flag(vitals,'shield-broken',broken);flag(vitals,'shield-charging',s.shieldCharging);
       text('vitalNote',s.critical?'CRITIQUE':broken?'BOUCLIER ROMPU':'');text('charges',String(s.charges));
       const ready=!s.launcher40||s.launcherRemaining===0,can=canLaunch();
@@ -323,12 +321,13 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       crouchButton.setAttribute('aria-pressed',String(!!game.player?.crouched));
       const arc=s.hit?(s.hit.angle*180/Math.PI).toFixed(0)+'|'+s.hit.strength.toFixed(2):'';
       if(last.get('arc')!==arc){last.set('arc',arc);hitRing.style.opacity=s.hit?s.hit.strength.toFixed(2):'0';if(s.hit)hitRing.style.setProperty('--angle',(s.hit.angle*180/Math.PI).toFixed(1)+'deg');}
-      if(last.get('glyph')!==game.weaponIndex){last.set('glyph',game.weaponIndex);$('.pw-hud-weapon-glyph').innerHTML=s.melee&&!WEAPONS[game.weaponIndex]?'':weaponGlyph(game.weaponIndex);}text('weapon',s.weapon.toUpperCase());text('ammo',s.melee?(game.hasEclipseCore?.()===false?(game.eclipseDrop?'AU SOL':game.bullets?.some(b=>b.phaseKnife)?'EN VOL':'À RECRÉER'):'LAME'):String(s.ammo));text('capacity',s.melee?'':'/ '+s.capacity);
-      const modeLabel=s.mode.label;if(last.get('mode')!==modeLabel){last.set('mode',modeLabel);$('.pw-hud-weapon-mode').textContent=modeLabel;arms.title=modeLabel;}
-      arms.dataset.weaponMode=s.mode.kind;
-      prop(arms,'--fill',(s.reloading?s.reloadProgress:s.mode.chargeRatio>0?s.mode.chargeRatio:s.melee?1:s.capacity?s.ammo/s.capacity:0).toFixed(3));
+      const meleeLabel=s.melee?(game.hasEclipseCore?.()===false?(game.eclipseDrop?'Lame au sol':game.bullets?.some(b=>b.phaseKnife)?'Lame en vol':'Lame à recréer'):'Lame prête'):'';
+      ammoDisc.update(s,{meleeLabel,modeLabel:s.mode.label});
+      if(arms.dataset.weaponMode!==s.mode.kind)arms.dataset.weaponMode=s.mode.kind;
       flag(arms,'reloading',s.reloading);flag(arms,'empty',s.empty);flag(arms,'low',!s.melee&&!s.reloading&&s.capacity>0&&s.ammo>0&&s.ammo<=s.capacity*.25);
-      text('armsNote',s.reloading?'RECHARGE':s.empty?'VIDE':'');$('.pw-hud-reload').disabled=s.melee||s.reloading;refreshEquipment();
+      flag(arms,'blade-away',s.melee&&meleeLabel!=='Lame prête');
+      if(reloadButton.disabled!==(s.melee||s.reloading))reloadButton.disabled=s.melee||s.reloading;
+      refreshEquipment();
       return s;
     },
     setVisible(visible){if(!visible)reset();root.hidden=!visible;},

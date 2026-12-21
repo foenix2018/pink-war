@@ -1,3 +1,4 @@
+import {ammoDiscFromGame,createAmmoDiscPainter} from './combat-ammo-disc.js?v=munitions-pointilles-2';
 import {createXRStickMotion} from './xr-stick-motion.js';
 import {createXRFrameBudget} from './xr-frame-budget.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
@@ -157,7 +158,7 @@ export class VRController {
     const material = new T.MeshBasicMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
     const plane = new T.Mesh(new T.PlaneGeometry(.42, .091875), material);
     plane.position.set(0, -.27, -1.05); plane.renderOrder = 100; plane.frustumCulled = false; camera.add(plane);
-    this.hud = { canvas, texture, plane }; this.hudTime = 0;
+    this.hud = { canvas, texture, plane, paintAmmo:createAmmoDiscPainter() }; this.hudTime = 0;
     const portalCanvas=document.createElement('canvas');portalCanvas.width=512;portalCanvas.height=32;
     const portalTexture=new T.CanvasTexture(portalCanvas);portalTexture.colorSpace=T.SRGBColorSpace;
     const portalPlane=new T.Mesh(new T.PlaneGeometry(.50,.03125),new T.MeshBasicMaterial({map:portalTexture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
@@ -728,17 +729,16 @@ export class VRController {
     this.hudTime -= dt;
     if (this.hud && this.hudTime <= 0) {
       this.hudTime = .12; const { canvas, texture } = this.hud, c = canvas.getContext('2d');
-      const hp = clamp(game.player.hp, 0, 100), ammo = game.ammo[game.weaponIndex];
+      const hp = clamp(game.player.hp, 0, 100);
       const accent = this.hooks.world().character?.accent || '#ff9ac3';
       c.clearRect(0, 0, canvas.width, canvas.height);
       c.fillStyle = 'rgba(14,22,33,.82)';
-      for(const x of [0,264]){c.beginPath();c.roundRect(x,0,248,112,10);c.fill();c.strokeStyle='rgba(220,232,249,.18)';c.lineWidth=1;c.stroke();}
+      c.beginPath();c.roundRect(0,0,248,112,10);c.fill();c.strokeStyle='rgba(220,232,249,.18)';c.lineWidth=1;c.stroke();
       c.textAlign = 'left'; c.fillStyle = '#bdcadd'; c.font = '600 16px '+DOTO_CANVAS;
-      c.fillText('SANTÉ', 20, 28); c.fillText(game.weapon.melee?'ÉNERGIE':'BALLES', 284, 28);
+      c.fillText('SANTÉ', 20, 28);
       c.font = 'bold 46px '+DOTO_CANVAS; c.fillStyle = hp <= 25 ? '#ff6b8a' : '#f4f7fc';
       c.fillText(String(Math.ceil(hp)), 20, 80);
-      c.fillStyle = ammo === 0 && !game.weapon.melee ? '#ff6b8a' : '#f4f7fc'; c.fillText(game.weapon.melee?'∞':String(ammo), 284, 80);
-      if(!game.weapon.melee){c.fillStyle='#9cabc1';c.font='20px '+DOTO_CANVAS;c.fillText('/ '+game.weapon.capacity,370,80);}
+      this.hud.paintAmmo(c,340,2,96,ammoDiscFromGame(game),accent);
       c.fillStyle = '#334256'; c.fillRect(20, 94, 208, 4);
       c.fillStyle = hp <= 25 ? '#ff6b8a' : game.regenerating ? '#a8e2db' : accent; c.fillRect(20, 94, hp / 100 * 208, 4);
       if(game.mode==='training'){

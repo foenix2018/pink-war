@@ -255,3 +255,49 @@ body.pw-immersion-hud.pw-hud-opaque .pw-hud .pw-hud-engine-fire{--pw-glass-specu
 @media(prefers-reduced-transparency:reduce){
  body.pw-immersion-hud .pw-hud .pw-hud-engine-fire{--pw-glass-specular:none}
 }
+
+/* Health replaces only the former vitals card. The existing per-profile
+   height (57/60/96 px) remains its size reference; width follows 1:1. */
+body.pw-immersion-hud .pw-hud .pw-hud-vitals.pw-vitals-disc{
+  box-sizing:border-box;width:auto;aspect-ratio:1/1;padding:0;
+  border:0!important;border-radius:50%;background:none!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:none;
+}
+body.pw-immersion-hud .pw-hud .pw-hud-vitals.pw-vitals-disc::before{content:none}
+body.pw-immersion-hud .pw-hud .pw-vitals-disc-graphic{
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+  fill:none;stroke:none;pointer-events:none;
+}
+body.pw-immersion-hud .pw-hud .pw-vitals-disc .pw-hud-note{
+  inset:calc(100% + 3px) auto auto 50%;max-width:none;transform:translateX(-50%);
+  overflow:visible;text-overflow:clip;line-height:1;text-align:center
+}
+.pw-vitals-disc.critical .pw-vitals-digits{fill:#ff98b7}
+.pw-vitals-disc.shield-broken [data-vitals-shield-ring]>path:first-child{stroke:#49364e}
+.pw-vitals-disc.shield-charging .pw-vitals-shield-progress{animation:pw-hud-regen 1s ease-in-out infinite}
+body.pw-immersion-hud.pw-hud-opaque .pw-vitals-disc .pw-vitals-lens{fill:#131e30}
+@media (prefers-reduced-transparency:reduce){
+  .pw-vitals-disc .pw-vitals-lens{fill:#131e30}
+}
+
+/* Compact magazine readout. Retain the native reload button and its controls. */
+body.pw-immersion-hud .pw-hud .pw-hud-arms.pw-ammo-disc{
+  box-sizing:border-box;width:auto;aspect-ratio:1/1;padding:0;
+  border:0!important;border-radius:50%;background:none!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+body.pw-immersion-hud .pw-hud .pw-hud-arms.pw-ammo-disc::before{content:none}
+body.pw-immersion-hud .pw-hud .pw-hud-arms.pw-ammo-disc .pw-hud-reload{
+  position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;
+  padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--pw-accent);
+}
+body.pw-immersion-hud .pw-hud .pw-ammo-disc-graphic{
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+  fill:none;stroke:none;pointer-events:none;
+}
+.pw-ammo-disc.empty .pw-ammo-digits{fill:#ff98ad}
+.pw-ammo-disc.empty .pw-ammo-cartridge,.pw-ammo-disc.blade-away .pw-ammo-blade{opacity:.52}
+body.pw-immersion-hud.pw-hud-opaque .pw-ammo-disc .pw-ammo-lens{fill:#131e30}
+@media (prefers-reduced-transparency:reduce){
+  .pw-ammo-disc .pw-ammo-lens{fill:#131e30}
+}
