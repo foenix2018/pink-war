@@ -82,6 +82,7 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
 #m20-film[hidden],#m20-film [hidden]{display:none!important}
 #m20-film [data-fade]{position:absolute;inset:0;background:#000;opacity:1}
 #m20-film [data-caption]{position:absolute;bottom:max(6vh,env(safe-area-inset-bottom));left:10%;width:80%;text-align:center;white-space:pre-line;text-shadow:0 2px 6px #000;background:rgba(6,9,15,.70);padding:.55em .75em;font-size:clamp(14px,2.1vw,22px);border-radius:.5em}
+#m20-film [data-caption].is-dialogue{box-sizing:border-box;left:8%;width:84%;bottom:max(2.4vh,calc(env(safe-area-inset-bottom) + 4px));font-size:clamp(13px,1.85vw,21px);padding:.43em .65em;text-wrap:pretty}
 #m20-film [data-title],#m20-film [data-loading]{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center}
 #m20-film [data-title] strong{display:block;letter-spacing:.16em;font-size:clamp(25px,7vw,72px);color:#eab4cd}
 #m20-film [data-title] small,#m20-film [data-loading]{font-size:clamp(11px,1.65vw,18px);letter-spacing:.22em;color:#d4ced7}
@@ -106,7 +107,7 @@ decorateShade(document.getElementById('shade'),{mission:20,characterId:new URLSe
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./niveau20.html?character=lylu&renderer=webgl';
-import('./niveau20.js?v=veille-1-cretes-1-replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-vesper-ordre-1').catch(error=>{
+import('./niveau20.js?v=veille-1-cretes-1-replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-vesper-ordre-dialogue-1').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

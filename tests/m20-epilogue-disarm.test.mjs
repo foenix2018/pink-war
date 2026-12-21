@@ -18,7 +18,7 @@ test('each hero releases, lands, reaches the helmet, lifts it and sets it on the
   assert.equal(disarmAt(FIRST_HELMET_GROUND_INSERT,i).grounded,true);
  }
  assert.equal(morningAt(5.9).dialogue,null);
- assert.equal(morningAt(7.35).dialogue?.who,'LYLU');
+ assert.equal(morningAt(8).dialogue?.who,'LYLU');
  assert.equal(morningAt(MORNING_DURATION).credit,true);
  assert.equal(morningAt(MORNING_CREDITS_END).done,true);
 });
@@ -48,7 +48,7 @@ test('both releases happen while walking and the hard cut follows the impacts',(
 test('editing order holds both impacts, the helmet lift, city insert and final blackout',async()=>{
  const order=['boots','weapon-insert','helmet-grip','helmet-lift','helmet-floor','dialogue','ghju-profile','city-aerial','rear-tracking'];
  assert.deepEqual(ROOF_STORYBOARD.map((p)=>p[1]),order);
- assert.deepEqual([1.2,3.04,4.2,5.1,6.42,12,19,25,37].map(morningShotAt),order);
+ assert.deepEqual([1.2,3.04,4.2,5.1,6.42,12,22,30,40].map(morningShotAt),order);
  const {pixelsAt}=await import('../dist/m20-post-credits-rules.js');
  assert.equal(pixelsAt(53.84).hand,false);
  assert.equal(pixelsAt(54.35).hand,true);
@@ -95,8 +95,8 @@ test('GHJU profile fits a head-and-shoulders insert before the one aerial view',
   assert.ok(new Vector3(-.49,1.66,-1.7).project(c).length()<1.1);
   assert.ok(c.position.x>.62);
  }
- assert.equal(morningAt(19).dialogue?.who,'GHJU');
- assert.equal(morningShotAt(23),'city-aerial');
+ assert.equal(morningAt(22).dialogue?.who,'GHJU');
+ assert.equal(morningShotAt(28),'city-aerial');
 });
 test('final shot keeps both heads from behind instead of flying past',()=>{
  for(const a of [16/9,4/3,9/16]){
@@ -107,7 +107,7 @@ test('final shot keeps both heads from behind instead of flying past',()=>{
   }
   assert.deepEqual(walkthroughCamera(37,a,true),walkthroughCamera(44,a,true));
  }
- assert.equal(WALKTHROUGH_START,30.55);
+ assert.equal(WALKTHROUGH_START,35.05);
 });
 test('the approach and helmet removal are separately stretched, with the original choreography intact',()=>{
  const turn=1.61+ROOF_WALK_EXTENSION;
@@ -128,4 +128,14 @@ test('the approach and helmet removal are separately stretched, with the origina
 test('both helmets lift together briefly, before either hand starts lowering the shell',()=>{
  const both=[disarmAt(5.08,0),disarmAt(5.08,1)];
  assert.ok(both.every(x=>x.off&&x.reach===1&&x.lift>.65&&x.releaseHelmet===0));
+});
+test('The actors listen in silence between lines, and the signal never stacks over dialogue',()=>{
+ for(const a of [1,2,3,5]){
+  const before=MORNING_LINES[a-1],after=MORNING_LINES[a];
+  assert.ok(after.at-before.to>=1.5);
+  const mid=(after.at+before.to)/2,state=morningAt(mid);
+  assert.equal(state.dialogue,null);
+  for(const id of ['ghju','lylu'])assert.equal(epilogueSpeech(mid,state.dialogue,id).jawOpen,0);
+ }
+ for(const l of MORNING_LINES)assert.equal(morningAt(l.at).signal,false);
 });

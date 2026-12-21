@@ -1,4 +1,4 @@
-import {createFirstMorning,morningStoryTime} from './m20-first-morning.js?v=boards-1-pas-casques-1-vesper1-sans-tours-ombres-apres-ordre';
+import {createFirstMorning,morningStoryTime,DIALOGUE_EXTENSION} from './m20-first-morning.js?v=boards-1-pas-casques-1-vesper1-sans-tours-ombres-apres-ordre-dialogue-1';
 import {createDoors095,DOORS} from './m20-doors-095.js?v=boards-1';
 import {createPostCredits} from './m20-post-credits.js?v=boards-1';
 const samples={doors:'assets/sfx/pw-doors-095-blackout.mp3',wind:'audio/cc0-nature/amb_wind.ogg',step:'audio/cc0-nature/step_gravel_1.ogg',step2:'audio/cc0-nature/step_gravel_2.ogg'};
@@ -52,8 +52,9 @@ export function createM20Film(T,{compact=false,reduced=false,gear={},getContext=
    time+=dt;const story=morningStoryTime(time);while(morningCue<morningCues.length&&morningCues[morningCue].at<=story)audio.play(morningCues[morningCue++]);
    const s=morning.tick(dt,camera);black=s.black;endCard=s.title;
    if(s.signal){text='GAB-1 · SIGNAL ABSENT\nCAR-14 · SIGNAL ABSENT';}
-   if(s.dialogue){text=(text?text+'\n\n':'')+s.dialogue.who+' : '+s.dialogue.text;}
-   music=story>=40.6&&story<49.2;view=morning.scene;
+   if(s.dialogue){text=s.dialogue.who+' : '+s.dialogue.text;}
+   caption.classList.toggle('is-dialogue',!!s.dialogue);
+   music=story>=41.30+DIALOGUE_EXTENSION&&story<49.2+DIALOGUE_EXTENSION;view=morning.scene;
    if(s.done){pixels.play();time=0;mode='pixels';black=1;endCard=false;text='';music=false;}
   }else if(mode==='pixels'){
    const before=time;time+=dt;const s=pixels.tick(dt,camera);view=pixels.scene;black=s.black;ended=s.ended;

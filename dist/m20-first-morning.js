@@ -9,7 +9,8 @@ import {makeDisarm,disarmAt,disarmWalk,DISARM_CUT} from './m20-disarm.js?v=pas-c
 import {ease} from './m20-post-credits-rules.js';
 import {DAWN_PHOTO} from './m20-dawn-cradle.js';
 import {installPinkWarsSoldier} from './level2-player.js';
-export const MORNING_DURATION=45.4;
+export const DIALOGUE_EXTENSION=4.5;
+export const MORNING_DURATION=45.4+DIALOGUE_EXTENSION;
 export const ROOF_WALK_EXTENSION=1.25;
 export const HELMET_REMOVAL_EXTENSION=2.50;
 export const ROOF_TOTAL_EXTENSION=ROOF_WALK_EXTENSION+HELMET_REMOVAL_EXTENSION;
@@ -31,22 +32,22 @@ export function morningStoryTime(real){
  return begin+(x<=D*.5?edge:span-edge);
 }
 const morningStoryRate=t=>(morningStoryTime(t+.0001)-morningStoryTime(Math.max(0,t-.0001)))/(t<.0001?t+.0001:.0002);
-export const MORNING_CREDITS_END=54.8;
+export const MORNING_CREDITS_END=54.8+DIALOGUE_EXTENSION;
 export const MORNING_LINES=Object.freeze([
- {at:7.18,to:9.55,who:'LYLU',text:'Tu crois qu’elles ont eu peur ?'},
- {at:10.45,to:12.4,who:'GHJU',text:'Oui.'},
- {at:13.05,to:16.5,who:'LYLU',text:'Alors pourquoi elles l’ont fait ?'},
- {at:17.1,to:22.45,who:'GHJU',text:'Parce qu’elles nous aimaient davantage qu’elles n’avaient peur.'},
- {at:30.55,to:35.5,who:'LYLU',text:'J’aurais juste voulu leur dire merci une dernière fois.'},
- {at:36.55,to:40.6,who:'GHJU',text:'Peut-être qu’elles nous ont entendus.'}
+ {at:7.62,to:10.72,who:'LYLU',text:'Tu crois qu’elles ont eu peur ?'},
+ {at:12.26,to:13.20,who:'GHJU',text:'Oui.'},
+ {at:14.94,to:18.62,who:'LYLU',text:'Alors pourquoi elles l’ont fait ?'},
+ {at:20.36,to:26.3,who:'GHJU',text:'Parce qu’elles nous aimaient davantage qu’elles n’avaient peur.'},
+ {at:31.05+DIALOGUE_EXTENSION,to:36.0+DIALOGUE_EXTENSION,who:'LYLU',text:'J’aurais juste voulu leur dire merci une dernière fois.'},
+ {at:37.70+DIALOGUE_EXTENSION,to:41.30+DIALOGUE_EXTENSION,who:'GHJU',text:'Peut-être qu’elles nous ont entendus.'}
 ]);
 export const WEAPON_INSERT_START=2.91;
 export const HELMET_LIFT_INSERT=4.625;
 export const FIRST_HELMET_GROUND_INSERT=6.375;
 export const DIALOGUE_START=7.02;
-export const GHJU_PROFILE_INSERT=17.1;
-export const CITY_AERIAL_START=22.5;
-export const WALKTHROUGH_START=30.55;
+export const GHJU_PROFILE_INSERT=20.12;
+export const CITY_AERIAL_START=22.5+DIALOGUE_EXTENSION;
+export const WALKTHROUGH_START=30.55+DIALOGUE_EXTENSION;
 export const STATIC_POSE_AT=7.02;
 export const ROOF_STORYBOARD=Object.freeze([
  [0,'boots'],[WEAPON_INSERT_START,'weapon-insert'],[DISARM_CUT,'helmet-grip'],
@@ -60,26 +61,26 @@ export function dialogueFacing(){return 0;}
 export function dialogueCamera(_t,aspect){
  const fit=Math.max(1,1.24/(aspect||1.77));
  return {eye:[.15+2.29*fit,1.79,-1.69-1.50*fit],
-  target:[.10,1.633,-1.68],fov:aspect>1.55?12.5:13.6};
+  target:[.10,1.508,-1.68],fov:aspect>1.55?12.5:14.0};
 }
 
 export function walkthroughCamera(t,aspect,reduced=false){
  // The ninth board stays a rear view. Move gently towards the gap, never
  // through it: faces stay out of view and both shoulders remain in frame.
- const fit=Math.max(1,1.21/(aspect||1.77)),p=reduced?0:ease(WALKTHROUGH_START,42.4,t);
+ const fit=Math.max(1,1.21/(aspect||1.77)),p=reduced?0:ease(WALKTHROUGH_START,42.4+DIALOGUE_EXTENSION,t);
  return {eye:[-.075+.155*p,1.55+.05*p,.88+(fit-1)*1.87-.34*p],
   target:[.07,1.14,-8],fov:35+5*(fit-1)};
 }
 export function ghjuProfileCamera(t,aspect,reduced=false,focus=[-.49,1.64,-1.73]){
  const fit=Math.max(1,1.21/(aspect||1.77)),p=reduced?0:ease(GHJU_PROFILE_INSERT,CITY_AERIAL_START,t);
  return {eye:[focus[0]+1.53*fit-.12*p,focus[1]+.030,focus[2]-.51*fit],
-  target:[focus[0]-.022,focus[1]+.005,focus[2]-.035],fov:15.5+3*(fit-1)};
+  target:[focus[0]-.022,focus[1]-.116,focus[2]-.035],fov:15.5+3*(fit-1)};
 }
 
 export function morningAt(t){
- const city=t<MORNING_DURATION,credit=t>=MORNING_DURATION,up=ease(37.8,MORNING_DURATION,t);
- return {city,credit,signal:city&&t>3.9&&t<12,dialogue:MORNING_LINES.find(l=>t>=l.at&&t<l.to)||null,
-  black:Math.max(1-ease(.44,1.65,t),ease(42.4,MORNING_DURATION,t)),title:credit&&t>=46.3&&t<53.8,done:t>=MORNING_CREDITS_END,
+ const city=t<MORNING_DURATION,credit=t>=MORNING_DURATION,up=ease(37.8+DIALOGUE_EXTENSION,MORNING_DURATION,t);
+ return {city,credit,signal:city&&t>3.9&&t<7.02,dialogue:MORNING_LINES.find(l=>t>=l.at&&t<l.to)||null,
+  black:Math.max(1-ease(.44,1.65,t),ease(42.4+DIALOGUE_EXTENSION,MORNING_DURATION,t)),title:credit&&t>=46.3+DIALOGUE_EXTENSION&&t<53.8+DIALOGUE_EXTENSION,done:t>=MORNING_CREDITS_END,
   retract:up};
 }
 export function createFirstMorning(T,{compact=false,reduced=false,gear={},cue=()=>{},onDispose=()=>{}}={}){
@@ -114,29 +115,6 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},cue=()
  // Cool bounce gives armour and faces separation without flattening the sun-lit city.
  const bounce=new T.PointLight(0xb7caf0,3.55,9,2);bounce.position.set(1.40,2.48,-.41);out.add(bounce);
  const frontBounce=new T.DirectionalLight(0xe9bfd8,.39);frontBounce.position.set(2,1.1,-.38);scene.add(frontBounce);
- // Wide angled sun shafts cross the space between the two actors, not their faces.
- const sunCanvas=document.createElement('canvas');sunCanvas.width=64;sunCanvas.height=128;
- const sunCtx=sunCanvas.getContext('2d'),sunData=sunCtx.createImageData(64,128);
- for(let y=0;y<128;y++)for(let x=0;x<64;x++){
-  const u=x/63,v=y/127,i=(y*64+x)*4;
-  sunData.data[i]=sunData.data[i+1]=sunData.data[i+2]=255;
-  sunData.data[i+3]=Math.round(255*Math.pow(Math.sin(Math.PI*u),2.6)*Math.sin(Math.PI*v)*(.64+.36*v));
- }
- sunCtx.putImageData(sunData,0,0);
- const sunTex=new T.CanvasTexture(sunCanvas);tex.push(sunTex);
- const sunRayMat=basic(0xffbf79,{map:sunTex,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});
- const sunRays=new T.Group();scene.add(sunRays);
- function ray(top,bottom,r0,r1,angle){
-  const c=Math.cos(angle),s=Math.sin(angle),[x,y,z]=top,[xx,yy,zz]=bottom;
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute([x-r0*c,y,z-r0*s,x+r0*c,y,z+r0*s,xx+r1*c,yy,zz+r1*s,xx-r1*c,yy,zz-r1*s],3));
-  g.setAttribute('uv',new T.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));g.setIndex([0,1,2,0,2,3]);geo.push(g);
-  const m=new T.Mesh(g,sunRayMat);m.renderOrder=10;sunRays.add(m);
- }
- for(const th of [0,.9]){
-  ray([-3.0,3.55,-6.8],[1.60,.08,1.31],.13,.46,th);
-  ray([-2.77,3.71,-7.0],[1.90,.12,1.18],.075,.23,th);
- }
  const sunGlow=document.createElement('canvas');sunGlow.width=sunGlow.height=128;
  const sg=sunGlow.getContext('2d'),sgg=sg.createRadialGradient(64,64,0,64,64,64);
  sgg.addColorStop(0,'#ffffe8');sgg.addColorStop(.075,'#fffac9');sgg.addColorStop(.12,'#ffc980a0');sgg.addColorStop(.33,'#f3a25234');sgg.addColorStop(1,'#ffb25900');
@@ -194,9 +172,6 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},cue=()
   realTime=Math.min(MORNING_CREDITS_END+ROOF_TOTAL_EXTENSION,realTime+Math.max(0,dt||0));
   t=Math.min(MORNING_CREDITS_END,morningStoryTime(realTime));st=morningAt(t);
   if(t<1.65)st.black=1-ease(.44,1.65,realTime); // Keep the fade independent of the slower feet.
-  const walkRays=.18*ease(.32,1.3,t)*(1-ease(2.98,3.38,t));
-  const finalRays=.36*ease(36.57,38.52,t)*(1-ease(40.85,43.6,t));
-  sunRayMat.opacity=walkRays+finalRays;sunRays.visible=sunRayMat.opacity>0;
   const shot=morningShotAt(t);
   cityMesh.update(t,st.city);
   dawn.visible=st.city&&shot!=='ghju-profile';
@@ -248,7 +223,7 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},cue=()
     if(i===0&&shot==='rear-tracking'&&players[1]&&actions[0]){
      players[1].model.root.position.x=.405;
      const shoulder=players[1].model.actor.bone('LeftArm').getWorldPosition(new T.Vector3()).add(new T.Vector3(-.017,.027,.037));
-     const contact=ease(35.62,36.73,t);if(contact>0){actions[0].touchShoulder(shoulder,contact);m.actor.skeleton.update();}
+     const contact=ease(35.62+DIALOGUE_EXTENSION,36.73+DIALOGUE_EXTENSION,t);if(contact>0){actions[0].touchShoulder(shoulder,contact);m.actor.skeleton.update();}
     }
     continue;
    }
@@ -299,7 +274,7 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},cue=()
   }
   return st;
  }
- return {scene,ready:Promise.all([actors,photoReady,childReady]),tick,stats:()=>({time:realTime,storyTime:t,sunRays:sunRayMat.opacity,actors:players.filter(Boolean).length,faces:actions.filter(a=>a.hasFace).length,poseLocked:poseLocked.filter(Boolean).length,helmetsGrounded:actions.map(a=>a.helmetGrounded),helmetContact:actions.map(a=>a.helmetContact),shot:morningShotAt(t),walk:players.map((_,i)=>disarmWalk(t,i)),disarm:gesture,photo,traffic:vehicles.length,children:children.length,roofTiles:roof.tiles,roofTriangles:roof.triangles,roofFixtures,detailedFacades:cityMesh.stats.buildings,facadePanes:cityMesh.stats.panes,cityModel:cityMesh.stats,roofShadows:roofShadow.stats(),city:st.city,credits:st.credit,done:st.done}),dispose(){
+ return {scene,ready:Promise.all([actors,photoReady,childReady]),tick,stats:()=>({time:realTime,storyTime:t,actors:players.filter(Boolean).length,faces:actions.filter(a=>a.hasFace).length,poseLocked:poseLocked.filter(Boolean).length,helmetsGrounded:actions.map(a=>a.helmetGrounded),helmetContact:actions.map(a=>a.helmetContact),shot:morningShotAt(t),walk:players.map((_,i)=>disarmWalk(t,i)),disarm:gesture,photo,traffic:vehicles.length,children:children.length,roofTiles:roof.tiles,roofTriangles:roof.triangles,roofFixtures,detailedFacades:cityMesh.stats.buildings,facadePanes:cityMesh.stats.panes,cityModel:cityMesh.stats,roofShadows:roofShadow.stats(),city:st.city,credits:st.credit,done:st.done}),dispose(){
   disposed=true;roofShadow.dispose();cityMesh.dispose();roof.dispose();releaseChildren();actions.forEach(a=>a.dispose());players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
  }};
 }
