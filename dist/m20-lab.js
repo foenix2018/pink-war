@@ -1,3 +1,5 @@
+import {loadLabCore} from './m20-lab-core.js?v=blender-coeur-1';
+import {loadDawnPortalFrame,DAWN_FLANKS_URL} from './m20-dawn-portal-frame.js?v=blender-aube-jambages-1';
 // M20 — La dernière veille : le complexe CONVERGENCE, rendu du grand laboratoire.
 // Halle fermée de 356 × 250 m (portiques chanfreinés en treillis, verrières, plafonniers), murs en panneaux
 // de béton préfabriqués, fosse technique de 40 m sous les plateaux avec les façades éclairées des niveaux
@@ -104,7 +106,7 @@ function labTextures(T,compact){
  return {wall,facade,deck,pit,roof,mix};
 }
 
-export function attachM20Lab(T,{root,L,mats,compact=false,plan=planM20Lab(L)}){
+export function attachM20Lab(T,{root,L,mats,compact=false,plan=planM20Lab(L),loadCoreAsset}){
  seed=2027;
  const group=new T.Group();group.name='M20 / complexe CONVERGENCE';root.add(group);
  const owned=[],geos=[],textures=[];
@@ -163,7 +165,8 @@ export function attachM20Lab(T,{root,L,mats,compact=false,plan=planM20Lab(L)}){
  geos.push(...Object.values(G));
  const bag=new Map(),tmp=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3();
  const region=x=>LAB_REGIONS.findIndex(v=>x<v)<0?LAB_REGIONS.length:LAB_REGIONS.findIndex(v=>x<v);
- function keep(g,m){const k=g+'|'+m+'|'+region(tmp.position.x);if(!bag.has(k))bag.set(k,[]);tmp.updateMatrix();bag.get(k).push(tmp.matrix.clone());}
+ let stockPortal=false,stockFlanks=false,stockCore=false;
+ function keep(g,m){const k=g+'|'+m+'|'+region(tmp.position.x)+(stockPortal?'|stockPortal':stockFlanks?'|stockFlanks':stockCore?'|stockCore':'');if(!bag.has(k))bag.set(k,[]);tmp.updateMatrix();bag.get(k).push(tmp.matrix.clone());}
  const I=(g,m,x,y,z,sx,sy,sz,ry=0,rx=0,rz=0)=>{tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(sx,sy,sz);keep(g,m);};
  const B=(x,y,z,w,h,d,m,ry=0)=>I('box',m,x,y,z,w,h,d,ry);
  function R(a,b,w,m,g='box',d=w){dir.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const len=dir.length();if(len<1e-3)return;
@@ -337,13 +340,14 @@ export function attachM20Lab(T,{root,L,mats,compact=false,plan=planM20Lab(L)}){
  {
   const zi=z0,cx=(P.x0+P.x1)/2,half=(P.x1-P.x0)/2;
   const frame=[[-half,12],[-half,P.top-4],[-half+4,P.top],[half-4,P.top],[half,P.top-4],[half,12]];
-  for(let i=1;i<frame.length;i++){const a=frame[i-1],b=frame[i];R([cx+a[0],a[1],zi+.6],[cx+b[0],b[1],zi+.6],1.2,'steelDark','box',1.4);
+  for(let i=1;i<frame.length;i++){const a=frame[i-1],b=frame[i];stockPortal=true;
+   try{R([cx+a[0],a[1],zi+.6],[cx+b[0],b[1],zi+.6],1.2,'steelDark','box',1.4);}finally{stockPortal=false;}
    R([cx+a[0]*.97,a[1]+(i===1||i===5?0:-.5),zi+1.32],[cx+b[0]*.97,b[1]+(i===1||i===5?0:-.5),zi+1.32],.16,'edgePink');}
-  for(const s of [-1,1]){B(cx+s*(half+2.2),12+(P.top-12)/2,zi-.9,4.4,P.top-12,1.1,'shell');B(cx+s*(half+.25),12+(P.top-12)/2,zi-.2,.3,P.top-12,.3,'warm');}
+  for(const s of [-1,1]){stockFlanks=true;try{B(cx+s*(half+2.2),12+(P.top-12)/2,zi-.9,4.4,P.top-12,1.1,'shell');}finally{stockFlanks=false;}B(cx+s*(half+.25),12+(P.top-12)/2,zi-.2,.3,P.top-12,.3,'warm');}
   B(cx,P.top+1.4,zi+.1,P.x1-P.x0+6,1.6,.6,'steelDark');
  }
  // ---------- 7. Cœur de CONVERGENCE : de la fosse au plafond ----------
- const C=plan.core,ringMats=['flowPink','flowBlue'];
+ stockCore=true;const C=plan.core,ringMats=['flowPink','flowBlue'];
  I('drum','concrete',C.x,pit+1.5,C.z,C.plinth,3,C.plinth);
  I('drum','shell',C.x,(pit+3+ceiling)/2,C.z,C.r,ceiling-pit-3,C.r);
  const fins=compact?16:24;
@@ -359,7 +363,7 @@ export function attachM20Lab(T,{root,L,mats,compact=false,plan=planM20Lab(L)}){
  // chemins de câbles rayonnant vers les portiques voisins
  for(const zz of [C.z-30,C.z+30])R([C.x,ceiling-1,C.z],[C.x,ceiling-1.2,zz],.5,'steelDark','box',1.2);
  // ---------- 8. Colonnes de calcul : cuves empilées, réseaux neuronaux, coiffes et faisceaux ----------
- const module=6.2;
+ stockCore=false;const module=6.2;
  for(const col of plan.columns){
   stats.columns++;
   const neural=col.tone==='blue'?'neuralBlue':'neuralPink',r=col.r;
@@ -404,29 +408,35 @@ export function attachM20Lab(T,{root,L,mats,compact=false,plan=planM20Lab(L)}){
   const o=new T.Mesh(g,MAT(key));o.name='M20 / laboratoire / '+key;o.receiveShadow=true;o.castShadow=false;o.userData.noWorldShadow=true;
   o.matrixAutoUpdate=false;o.updateMatrix();group.add(o);parts.push(o);
  }
- let instances=0;
+ let instances=0;const portalFallback=[],flanksFallback=[],coreFallback=[];
  // Les petits lots ne sont pas découpés par zone : un seul appel de dessin chacun.
  const totals=new Map();for(const [key,list] of bag){const k=key.split('|').slice(0,2).join('|');totals.set(k,(totals.get(k)||0)+list.length);}
- for(const key of [...bag.keys()]){const k=key.split('|').slice(0,2).join('|');if(totals.get(k)<700&&!key.endsWith('|all')){const all=k+'|all';if(!bag.has(all))bag.set(all,[]);bag.get(all).push(...bag.get(key));bag.delete(key);}}
+ for(const key of [...bag.keys()]){const k=key.split('|').slice(0,2).join('|');if(totals.get(k)<700&&!key.endsWith('|all')&&!key.endsWith('|stockPortal')&&!key.endsWith('|stockFlanks')&&!key.endsWith('|stockCore')){const all=k+'|all';if(!bag.has(all))bag.set(all,[]);bag.get(all).push(...bag.get(key));bag.delete(key);}}
  for(const [key,list] of bag){
   const [g,m]=key.split('|'),o=new T.InstancedMesh(G[g],MAT(m),list.length);
   list.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();
   o.name='M20 / laboratoire / '+key;o.castShadow=false;o.receiveShadow=true;o.userData.noWorldShadow=true;
   if(m==='glass'||m==='liquid')o.renderOrder=2;
-  o.matrixAutoUpdate=false;o.updateMatrix();group.add(o);parts.push(o);instances+=list.length;
+  o.matrixAutoUpdate=false;o.updateMatrix();group.add(o);parts.push(o);if(key.endsWith('|stockPortal'))portalFallback.push(o);if(key.endsWith('|stockFlanks'))flanksFallback.push(o);if(key.endsWith('|stockCore'))coreFallback.push(o);instances+=list.length;
  }
  const triangles=parts.reduce((s,o)=>{const g=o.geometry,t=(g.index?g.index.count:g.attributes.position.count)/3;return s+t*(o.isInstancedMesh?o.count:1);},0);
+ const portalFrame=loadDawnPortalFrame(group,[(P.x0+P.x1)/2,12,z0],portalFallback);
+ const coreKit=loadLabCore(group,C,coreFallback,{pink:M.flowPink,blue:M.flowBlue},loadCoreAsset);
+ Object.defineProperty(stats,'blenderCore',{enumerable:true,get:coreKit.loaded});
+ const portalFlanks=loadDawnPortalFrame(group,[(P.x0+P.x1)/2,12,z0],flanksFallback,undefined,{url:DAWN_FLANKS_URL,name:'jambages du portail de l’Aube'});
+ Object.defineProperty(stats,'blenderFlanks',{enumerable:true,get:portalFlanks.loaded});
+ Object.defineProperty(stats,'blenderPortal',{enumerable:true,get:portalFrame.loaded});
  Object.assign(stats,{instances,drawCalls:parts.length,lots:bag.size,merged:buckets.size,triangles:Math.round(triangles)});
  let quiet=false;
- return {plan,stats,group,
+ return {plan,stats,group,coreReady:coreKit.ready,
   update(t){
    const k=quiet?.12:1;
    M.flowPink.emissiveIntensity=k*(1.1+.7*Math.max(0,Math.sin(t*1.7)));
    M.flowBlue.emissiveIntensity=k*(1.0+.6*Math.max(0,Math.sin(t*1.7+2.1)));
-   M.neuralPink.emissiveIntensity=k*(1.5+.5*Math.sin(t*.9));M.neuralBlue.emissiveIntensity=k*(1.4+.45*Math.sin(t*.9+1.3));
+   M.neuralPink.emissiveIntensity=k*(1.5+.5*Math.sin(t*.9));M.neuralBlue.emissiveIntensity=k*(1.4+.45*Math.sin(t*.9+1.3));coreKit.sync();
   },
   // Quand le canal se ferme, le calcul de CONVERGENCE s'éteint : seuls les plafonniers restent.
-  setQuiet(q){quiet=!!q;if(quiet){for(const m of [M.flowPink,M.flowBlue,M.neuralPink,M.neuralBlue])m.emissiveIntensity*=.12;M.liquid.emissiveIntensity=.08;}else M.liquid.emissiveIntensity=.45;},
-  dispose(){for(const o of parts)o.removeFromParent();group.removeFromParent();for(const g of geos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}
+  setQuiet(q){quiet=!!q;if(quiet){for(const m of [M.flowPink,M.flowBlue,M.neuralPink,M.neuralBlue])m.emissiveIntensity*=.12;M.liquid.emissiveIntensity=.08;}else M.liquid.emissiveIntensity=.45;coreKit.sync();},
+  dispose(){coreKit.dispose();portalFrame.dispose();portalFlanks.dispose();for(const o of parts)o.removeFromParent();group.removeFromParent();for(const g of geos)g.dispose();for(const m of owned)m.dispose();for(const t of textures)t.dispose();}
  };
 }

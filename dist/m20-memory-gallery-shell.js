@@ -1,3 +1,5 @@
+import {mountMemoryGalleryGlazing} from './m20-memory-gallery-glazing.js?v=memoires-vitrages-1';
+import {loadMemoryGallery} from './m20-memory-gallery-blender.js?v=blender-memoires-galerie-1';
 // Covered connector after the PINK chamber. The beams are overhead, feet
 // outside the existing playable slab. Narrative rooms and stage logic stay put.
 export function planM20MemoryGallery(bridges){
@@ -8,7 +10,7 @@ export function planM20MemoryGallery(bridges){
  const inside=[[-half-.13,-.91],[-half-.13,3.20],[-half+.46,3.87],[-half+1.70,4.54],[-half+2.77,4.75],[half-2.77,4.75],[half-1.70,4.54],[half-.46,3.87],[half+.13,3.20],[half+.13,-.91]];
  return {link,half,y,stations,outline,inside};
 }
-export function attachM20MemoryGallery(T,root,bridges,mats){
+export function attachM20MemoryGallery(T,root,bridges,mats,{loader,supports,posts}={}){
  const p=planM20MemoryGallery(bridges);
  if(!p)return {stats:{portals:0,triangles:0},dispose(){}};
  const buckets=new Map(),parts=[],owned=[];
@@ -51,5 +53,8 @@ export function attachM20MemoryGallery(T,root,bridges,mats){
   g.computeVertexNormals();g.computeBoundingSphere();const o=new T.Mesh(g,M[key]);
   o.name='M20 / galerie des mémoires / '+key;o.userData.noWorldShadow=true;o.receiveShadow=true;root.add(o);parts.push(o);
  }
- return {stats:{portals:p.stations.length,triangles:[...buckets.values()].reduce((s,a)=>s+a.length/9,0),batches:parts.length},dispose(){for(const o of parts){o.removeFromParent();o.geometry.dispose();}for(const m of owned)m.dispose();}};
+ const glazing=mountMemoryGalleryGlazing(T,root,p.link);
+ const kit=loadMemoryGallery(root,p,parts,loader,supports,posts);
+ const stats={portals:p.stations.length,triangles:[...buckets.values()].reduce((s,a)=>s+a.length/9,0),batches:parts.length,panes:glazing.count,get blender(){return !!kit?.loaded();}};
+ return {stats,ready:kit?.ready,dispose(){kit?.dispose();glazing.dispose();for(const o of parts){o.removeFromParent();o.geometry.dispose();}for(const m of owned)m.dispose();}};
 }

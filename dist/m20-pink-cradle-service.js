@@ -5,7 +5,7 @@ export function pinkCradleServicePlan(props,roof){
   ...p,tint:i?'bluePanel':'pinkPanel',cap:p.y+p.h-.028,underside:roof.height+roof.h+.018,
  }));
 }
-export function renderPinkCradleService(props,roof,{box,beam}){
+export function renderPinkCradleService(props,roof,{box,beam,serviceBox=box,serviceBeam=beam}){
  for(const p of pinkCradleServicePlan(props,roof)){
   const {x,y,z,tint,cap,underside}=p;
   box(x,cap+.095,z,1.89,.18,.76,'ivory');
@@ -17,9 +17,9 @@ export function renderPinkCradleService(props,roof,{box,beam}){
    box(u,cap+.21,z,.26,.12,.27,'dark');
    for(const q of [-1,1]){
     const n=z+q*.15;
-    beam([u,cap+.237,n],[u,underside-.256,n],.082,q===s?'cable':'steel','cyl');
+    serviceBeam([u,cap+.237,n],[u,underside-.256,n],.082,q===s?'cable':'steel','cyl');
    }
-   for(const h of [cap+.64,underside-.57])box(u,h,z,.24,.12,.44,'ivory');
+   for(const h of [cap+.64,underside-.57])serviceBox(u,h,z,.24,.12,.44,'ivory');
    box(u,cap+.32,z-.222,.15,.052,.024,tint==='pinkPanel'?'pink':'blue');
    box(x+s*.82,y+.038,z,1.39,.045,2.15,'bluePanel');
   }

@@ -1,6 +1,6 @@
 import {planM20MemoryGallery} from './m20-memory-gallery-shell.js';
 
-export function renderM20MemoryGalleryFinish(bridges,rooms,{box,beam,light}){
+export function renderM20MemoryGalleryFinish(bridges,rooms,{box,beam,light,fixtureBox=box}){
  const p=planM20MemoryGallery(bridges),r=rooms.find(s=>s.id==='sector-4');
  if(!p||!r)return;
  const {y,half,link,stations}=p,z=link.z;
@@ -11,8 +11,8 @@ export function renderM20MemoryGalleryFinish(bridges,rooms,{box,beam,light}){
    const a=stations[i-1],b=stations[i],w=b-a-.56,x=(a+b)/2;
    box(x,y+4.31,n,w,.081,.21,'steel');
    box(x,y+4.248,n,w-.12,.040,.137,'dark');
-   box(x,y+4.177,n,1.96,.082,.240,'ivory');
-   box(x,y+4.127,n,1.78,.019,.170,'blue');
+   fixtureBox(x,y+4.177,n,1.96,.082,.240,'ivory');
+   fixtureBox(x,y+4.127,n,1.78,.019,.170,'blue');
    for(const u of [a+.55,b-.55])box(u,y+4.649,n,.063,.632,.16,'steel');
    if(i%2!==0)light(x,y+3.99,n,0xc0e4ff,13,9.0);
   }

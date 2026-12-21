@@ -9,33 +9,34 @@ export function planRelayServices(room,story){
   tram:[machine.x-2.67,machine.x+2.67],
  };
 }
-export function renderRelayServices(room,story,{box,beam,light}){
+export function renderRelayServices(room,story,{box,beam,light,craneBox=box,craneBeam=beam}){
  const p=planRelayServices(room,story);
  if(!p)return {plates:0,lifters:0,parts:0};
  const {machine:m,deck,roof,axisZ,plateWidth,platePitch,plateDepth,serviceX,tram:[left,right]}=p;
  let parts=0;
  const B=(...a)=>{box(...a);parts++;};
- const M=(...a)=>{beam(...a);parts++;};
+ const CB=(...a)=>{craneBox(...a);parts++;};
+ const CM=(...a)=>{craneBeam(...a);parts++;};
  const mantle=roof-1.11;
  // Three supports span between actual roof and bolted load rail.
- B((left+right)*.5,mantle,axisZ,right-left,.25,.115,'steel');
- for(const dy of [-.149,.149])B((left+right)*.5,mantle+dy,axisZ,right-left,.061,.46,'dark');
+ CB((left+right)*.5,mantle,axisZ,right-left,.25,.115,'steel');
+ for(const dy of [-.149,.149])CB((left+right)*.5,mantle+dy,axisZ,right-left,.061,.46,'dark');
  for(const x of [left+.34,m.x+.19,right-.34]){
-  B(x,roof-.034,axisZ,.66,.077,.79,'steel');
-  for(const z of [axisZ-.24,axisZ+.24])M([x,mantle+.138,z],[x,roof-.06,z],.081,'steel','cyl');
-  B(x,mantle+.196,axisZ,.32,.107,.63,'steel');
+  CB(x,roof-.034,axisZ,.66,.077,.79,'steel');
+  for(const z of [axisZ-.24,axisZ+.24])CM([x,mantle+.138,z],[x,roof-.06,z],.081,'steel','cyl');
+  CB(x,mantle+.196,axisZ,.32,.107,.63,'steel');
  }
  // The parked carriage has no hook or swinging load in the game's route.
  const tx=m.x+.81;
  for(const z of [axisZ-.191,axisZ+.191]){
-  B(tx,mantle-.16,z,.63,.307,.13,'dark');
+  CB(tx,mantle-.16,z,.63,.307,.13,'dark');
   for(const x of [tx-.211,tx+.211]){
-   M([x,mantle-.06,z-.077],[x,mantle-.06,z+.077],.187,'steel','cyl');
+   CM([x,mantle-.06,z-.077],[x,mantle-.06,z+.077],.187,'steel','cyl');
   }
  }
- B(tx,mantle-.346,axisZ,.54,.129,.45,'bluePanel');
- B(tx,mantle-.426,axisZ,.33,.068,.28,'dark');
- B(tx+.333,mantle-.278,axisZ,.109,.115,.174,'yellowPaint');
+ CB(tx,mantle-.346,axisZ,.54,.129,.45,'bluePanel');
+ CB(tx,mantle-.426,axisZ,.33,.068,.28,'dark');
+ CB(tx+.333,mantle-.278,axisZ,.109,.115,.174,'yellowPaint');
  // Five access lids along the shallow cable trench next to the original plinth.
  for(let i=0;i<5;i++){
   const z=axisZ-1.12+i*platePitch;

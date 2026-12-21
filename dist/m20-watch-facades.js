@@ -1,4 +1,6 @@
-const finishes={bunker:0x5c6366,aegis:0x7d8d91,steel:0x8e9ba8,dark:0x474f60,bluePanel:0x5d7390};
+import {loadStoneFootings} from './m20-stone-footings.js?v=blender-soubassements-1';
+import {loadM20FacadeSkins} from './m20-facades-blender.js?v=blender-facades-droites-1';
+const finishes={bunker:0x44494e,aegis:0x535b60,steel:0x666d74,dark:0x383c44,bluePanel:0x4b5560};
 const themes={
  '1':{normal:[0,1],panels:[[0,.012],[.07,.33],[.25,.60],[.52,.62],[.80,.42],[1,.012]],coats:['bunker','aegis','steel'],name:'galerie de séparation'},
  '2':{normal:[-1,0],panels:[[0,.012],[.12,.42],[.25,.67],[.52,.28],[.82,.15],[1,.012]],coats:['dark','steel','bluePanel'],name:'relais de secours'},
@@ -15,13 +17,13 @@ export function planM20WatchFacades(walls,rooms){
   });
  });
 }
-export function attachM20WatchFacades(T,root,walls,rooms,mats){
+export function attachM20WatchFacades(T,root,walls,rooms,mats,loader=null){
  const plans=planM20WatchFacades(walls,rooms),batches=new Map(),parts=[],owned=[],outerSide=new Map();
  function quad(key,a,b,c,d){if(!batches.has(key))batches.set(key,[]);batches.get(key).push(...a,...b,...c,...a,...c,...d);}
  for(const p of plans){
   outerSide.set(p.w.id,p.normal[0]||p.normal[1]);
   const rows=[[.25,.03],[1.91,.042],[2.95,.28],[3.77,.76],[4.57,1],[5.95,.69],[6.68,.01]];
-  const pt=([u,v],[y,scale])=>p.at(.018+u*.964,y,.146+v*scale);
+  const pt=([u],[y])=>p.at(.018+u*.964,y,.235);
   for(let i=1;i<p.panels.length;i++)for(let j=1;j<rows.length;j++){
    const a=p.panels[i-1],b=p.panels[i],c=rows[j-1],d=rows[j];
    quad(p.coats[j===2||j===5?2:j<=2?0:1],pt(a,c),pt(b,c),pt(b,d),pt(a,d));
@@ -34,5 +36,7 @@ export function attachM20WatchFacades(T,root,walls,rooms,mats){
   owned.push(m);const o=new T.Mesh(g,m);
   o.name='M20 / parements de l’approche et de la veille';o.receiveShadow=true;o.userData.noWorldShadow=true;root.add(o);parts.push(o);
  }
- return {outerSide,stats:{walls:plans.length,triangles:[...batches.values()].reduce((s,p)=>s+p.length/9,0),batches:parts.length},dispose(){for(const o of parts){o.removeFromParent();o.geometry.dispose();}for(const m of owned)m.dispose();}};
+ const kit=loader?loadM20FacadeSkins(T,root,plans,parts,loader):null;
+ const footings=loader?loadStoneFootings(T,root,plans,loader):null;
+ return {ready:Promise.all([kit?.ready,footings?.ready]),footings:()=>footings?.count()??0,loaded:()=>!!kit?.loaded(),outerSide,stats:{walls:plans.length,triangles:[...batches.values()].reduce((s,p)=>s+p.length/9,0),batches:parts.length},dispose(){kit?.dispose();footings?.dispose();for(const o of parts){o.removeFromParent();o.geometry.dispose();}for(const m of owned)m.dispose();}};
 }

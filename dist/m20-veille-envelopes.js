@@ -1,3 +1,4 @@
+import {loadWatchRoofSkins} from './m20-watch-roof-skins.js?v=blender-enveloppes-1';
 import {Assembly} from './geo.js';
 export function lastWatchRoof(r){
  const id=Number(r.id.split('-')[1]),base=r.height+r.h+.496;
@@ -10,7 +11,7 @@ export function lastWatchRoof(r){
  if(!forms[id])return null;
  return {id,base,z1:r.z-r.d*.445,z2:r.z+r.d*.445,points:forms[id].map(([u,Y])=>[r.x+u*r.w,base+Y])};
 }
-export function attachLastWatchRoofs(T,root,rooms,mats,{compact=false}={}){
+export function attachLastWatchRoofs(T,root,rooms,mats,{compact=false,loader=null}={}){
  const group=new T.Group();group.name='M20 / architecture de la Dernière Veille';root.add(group);
  const model=new Assembly();const parts=new Map(),plain=new T.BoxGeometry(1,1,1);
  function patch(m,Q){
@@ -47,6 +48,7 @@ export function attachLastWatchRoofs(T,root,rooms,mats,{compact=false}={}){
   model.add(g,mats[m],undefined,false);g.dispose();
  }
  model.build(group,{name:group.name});for(const item of model.items)item.geometry.dispose();model.items.length=0;
- return {stats:{sectors,batches:group.children.length},
-  dispose(){for(const m of group.children)m.geometry.dispose();group.removeFromParent();}};
+ const kit=loader?loadWatchRoofSkins(root,group,loader):null;
+ return {ready:kit?.ready,loaded:()=>!!kit?.loaded(),stats:{sectors,batches:group.children.length},
+  dispose(){kit?.dispose();for(const m of group.children)m.geometry.dispose();group.removeFromParent();}};
 }

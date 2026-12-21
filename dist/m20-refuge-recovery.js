@@ -39,7 +39,7 @@ export function attachRefugeRecovery(T,root,floor,{box,mesh,geo,mats,steelSurfac
   return {dispose(){for(const o of parts)o.removeFromParent();}};
  };
  const catalog=Object.fromEntries(units.map(p=>[p.id,{
-  asset:new URL('./assets/m20/refuge-'+p.model+'.pwm.gz',import.meta.url),yaw:0,
+  asset:new URL(p.model==='lit-camp'?'./assets/m20/refuge-lit-camp-blender.pwm.gz':'./assets/m20/refuge-'+p.model+'.pwm.gz',import.meta.url),yaw:0,
  }]));
  return attachArchiveReading(T,root,units,fallback,{catalog,steelSurface,fetchTimeout:12000});
 }

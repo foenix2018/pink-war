@@ -1,3 +1,6 @@
+import {loadDawnCanopy} from './m20-dawn-canopy.js?v=blender-aube-auvent-1';
+import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
+import {loadDawnRamps} from './m20-aube-rampes.js?v=blender-aube-1';
 // M20: original sculpted folded steel; only existing structural footprints at walking height.
 export function separationProfile(r,u,depth=0){
  const crown=(4.65+.35*Math.cos(depth*Math.PI))*(1-u*u);
@@ -23,11 +26,11 @@ export function buildSeparationStructure(T,root,L,mats,{compact=true,light}={}){
    quad(k,offset(at(u,a),y),offset(at(v,a),y),offset(at(v,b),y),offset(at(u,b),y),rev);
   }
  }
- function lid(at,n,a,b,roof,lining){
+ function lid(at,n,a,b,roof,lining,outerKey='steel'){
   strip(roof,at,n,-1,1,a,b,.22,a<b);strip(lining,at,n,-1,1,a,b,0,a>b);
   for(const u of [-1,1]){
    const p=at(u,a),q=at(u,b);
-   quad('steel',p,q,offset(q,.22),offset(p,.22),u===-1?(a<b):(a>b));
+   quad(outerKey,p,q,offset(q,.22),offset(p,.22),u===-1?(a<b):(a>b));
   }
  }
  const shell=(u,d)=>separationProfile(room,u,d),n=compact?16:24;
@@ -76,10 +79,10 @@ export function buildSeparationStructure(T,root,L,mats,{compact=true,light}={}){
  }
  // Outgoing canopy: same posts and clear span, taper/bank toward the first uncovered view of dawn.
  const route=[-74.2,-76,-85,-94,-103,-106.5],canopy=(u,z)=>linkProfile(link,L.EGRESS_CANOPY_HALF_SPAN,u,z);
- for(let i=1;i<route.length;i++)lid(canopy,compact?10:16,route[i-1],route[i],i%2?'dark':'steel','ceramic');
+ for(let i=1;i<route.length;i++)lid(canopy,compact?10:16,route[i-1],route[i],'dawnCap_'+(i%2?'dark':'steel'),'ceramic','dawnCap_steel');
  for(const z of route.slice(1,-1)){
   strip('steel',canopy,compact?10:16,-1,1,z+.32,z-.32,-.22,true);
-  for(const [u,v] of [[-.79,-.23],[.23,.79]])strip('egressAmber',canopy,6,u,v,z+.18,z+.08,-.234,true);
+  for(const [u,v] of [[-.79,-.23],[.23,.79]])strip('egressAmberRibs',canopy,6,u,v,z+.18,z+.08,-.234,true);
   for(const u of [-1,1]){
    const p=canopy(u,z+.48),q=canopy(u,z-.48),base=[p[0],link.height+5.2,z];
    quad('dark',[p[0]-.37,base[1],z+.36],[p[0]+.37,base[1],z+.36],[p[0]+.52,p[1],p[2]],[p[0]-.52,p[1],p[2]]);
@@ -95,7 +98,7 @@ export function buildSeparationStructure(T,root,L,mats,{compact=true,light}={}){
  const lining=new Map(),parts=[];
  let triangles=0;
  for(const [k,q] of batches){
-  let m=k==='separationInk'?ink:k==='egressAmber'?amber:mats[k];
+  let m=k==='separationInk'?ink:(k==='egressAmber'||k==='egressAmberRibs')?amber:mats[k.replace(/^dawnCap_/,'')];
   if(!lining.has(k)){
    m=m.clone();m.side=T.DoubleSide;
    // Ambient legibility inside the deep roof, using the existing scan maps.
@@ -110,8 +113,12 @@ export function buildSeparationStructure(T,root,L,mats,{compact=true,light}={}){
  }
  ink.dispose();amber.dispose();
  const inkSurface=lining.get('separationInk');
- return {ribs:depths.length-2,canopySupports:route.length-2,batches:batches.size,triangles,quiet:null,
-  dispose(){for(const mesh of parts){mesh.geometry.dispose();mesh.removeFromParent();}for(const m of lining.values())m.dispose();},
+ const aube=loadDawnRamps(root,link,parts.find(o=>o.name.endsWith('/ egressAmberRibs')),new GLTFLoader());
+ const canopySkins=loadDawnCanopy(root,link,parts.filter(o=>o.name.includes('/ dawnCap_')),new GLTFLoader());
+ // Keep the existing pooled-light budget: accents are registered only if the models loaded.
+ if(light)aube.ready.then(ok=>{if(ok&&aube.loaded())for(const z of [-85,-103])light(link.x,link.height+4.85,z,0xffbd76,16,12);});
+ return {ribs:depths.length-2,canopySupports:route.length-2,batches:batches.size,triangles,quiet:null,aube,canopySkins,
+  dispose(){aube.dispose();canopySkins.dispose();for(const mesh of parts){mesh.geometry.dispose();mesh.removeFromParent();}for(const m of lining.values())m.dispose();},
   update(quiet){if(this.quiet===quiet)return;this.quiet=quiet;for(const lamp of washes)lamp.intensity=quiet?8:45;inkSurface.emissiveIntensity=quiet?.055:.75;inkSurface.color.setHex(quiet?0x604e55:0xc986a3);}
  };
 }

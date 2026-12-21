@@ -1,3 +1,4 @@
+import {loadDawnPlanting} from './m20-dawn-planting.js?v=blender-aube-plantes-1';
 import {attachArchiveReading} from './m15-archive-reading.js';
 
 const sites=[
@@ -22,7 +23,7 @@ export function planDawnPause(floor){
 export function dawnPauseCollisions(floor){
  return planDawnPause(floor).flatMap(s=>s.models.map(p=>({id:p.id,kind:'dawn-terrace-furniture',x:p.x,y:p.y,z:p.z,hx:p.w/2,hz:p.d/2,height:p.h,navPad:.08})));
 }
-export function attachDawnPause(T,root,floor,{box,mesh,geo,mats,steelSurface}){
+export function attachDawnPause(T,root,floor,{box,mesh,geo,mats,steelSurface,plantLoader}){
  const places=planDawnPause(floor),units=places.flatMap(p=>p.models);
  const matsOwn=[],green=[],straw=[];
  const tri=(bucket,p,yaw,u,y,n,h,slant,turn)=>{
@@ -54,7 +55,7 @@ export function attachDawnPause(T,root,floor,{box,mesh,geo,mats,steelSurface}){
   matsOwn.push(mat);
   const o=mesh(g,mat,0,0,0);o.receiveShadow=true;o.userData.noWorldShadow=true;cover.push(o);
  }
- const catalog=Object.fromEntries(units.map(p=>[p.id,{asset:new URL('./assets/m20/aube-'+p.name+'.pwm.gz',import.meta.url),yaw:p.yaw}]));
+ const catalog=Object.fromEntries(units.map(p=>[p.id,{asset:new URL('./assets/m20/aube-'+p.name+'-terrasse.pwm.gz',import.meta.url),yaw:p.yaw}]));
  const fallback=([p])=>{
   const out=[],B=(u,v,n,w,h,d,m)=>{
    const [x,z]=rotate(p.yaw,u,n),o=mesh(geo.box,mats[m],p.x+x,p.y+v,p.z+z);
@@ -70,7 +71,9 @@ export function attachDawnPause(T,root,floor,{box,mesh,geo,mats,steelSurface}){
   return {dispose(){for(const o of out)o.removeFromParent();}};
  };
  const furniture=attachArchiveReading(T,root,units,fallback,{catalog,steelSurface,fetchTimeout:12000});
- return {ready:furniture.ready,stats:furniture.stats,dispose(){
+ const planting=plantLoader?loadDawnPlanting(T,root,units.filter(p=>p.name==='bac'),cover,plantLoader):null;
+ return {ready:Promise.all([furniture.ready,planting?.ready]),stats:()=>({...furniture.stats(),blenderPlanting:planting?.count()??0}),dispose(){
+  planting?.dispose();
   furniture.dispose();for(const o of cover){o.geometry.dispose();o.removeFromParent();}
   for(const mat of matsOwn)mat.dispose();
  }};

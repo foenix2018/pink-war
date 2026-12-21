@@ -1,3 +1,4 @@
+import {loadM20Condenser} from './m20-condensateur.js?v=blender-1';
 // M20 — La dernière veille : équipements en hauteur du complexe CONVERGENCE.
 // Les salles sont des modules de laboratoire posés dans la grande halle (m20-lab.js). Leurs toitures portent
 // des équipements techniques réels, reliés à la charpente : gaines d'extraction des sorbonnes, groupe froid,
@@ -60,8 +61,8 @@ export function planM20Skyline(rooms,floors=[]){
 // portée, pour que les toitures n'ajoutent qu'une cinquantaine d'appels de dessin.
 export const SKYLINE_REGIONS=[-100,60];
 export function attachM20Skyline(T,{root,rooms,floors,mats,geo,compact=false}){
- const plan=planM20Skyline(rooms,floors),disposables=[],quietOnly=[],bag=new Map(),tmp=new T.Object3D(),axis=new T.Vector3(0,1,0),dir=new T.Vector3();let instances=0;
- const keep=(g,m,x)=>{const key=g+'|'+m+'|'+(x<SKYLINE_REGIONS[0]?0:x<SKYLINE_REGIONS[1]?1:2);tmp.updateMatrix();if(!bag.has(key))bag.set(key,[]);bag.get(key).push(tmp.matrix.clone());instances++;};
+ const plan=planM20Skyline(rooms,floors),disposables=[],quietOnly=[],bag=new Map(),tmp=new T.Object3D(),axis=new T.Vector3(0,1,0),dir=new T.Vector3();let instances=0,condenserStock=false;
+ const keep=(g,m,x)=>{const key=g+'|'+m+'|'+(x<SKYLINE_REGIONS[0]?0:x<SKYLINE_REGIONS[1]?1:2)+(condenserStock?'|condenser-stock':'');tmp.updateMatrix();if(!bag.has(key))bag.set(key,[]);bag.get(key).push(tmp.matrix.clone());instances++;};
  const I=(g,m,x,y,z,w,h,d,rx=0,ry=0,rz=0)=>{tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);keep(g,m,x);};
  const B=(x,y,z,w,h,d,m='steel',ry=0)=>I('box',m,x,y,z,w,h,d,0,ry,0),R=(x,y,z,w,h,d,m)=>I('chamfer',m,x,y,z,w,h,d);
  const C=(x,y0,y1,z,r,m,g='cyl')=>I(g,m,x,(y0+y1)/2,z,r,y1-y0,r);
@@ -279,13 +280,27 @@ export function attachM20Skyline(T,{root,rooms,floors,mats,geo,compact=false}){
   }
  }
 
+ // The original condenser is level, but the outer roof skin here is pitched.
+ // Anchor the existing bearing rails down to the actual roof profile, not to an arbitrary plate.
+ function groundCondenser(o,room){
+  if(!room)return;
+  for(const u of [-4.24,-1.47,1.47,4.24])for(const v of [-1.52,1.52]){
+   const x=o.x+u,z=o.z+v,y=roofHeightAt(room,x),top=o.y+.14,gap=top-y;
+   B(x,y+.028,z,.34,.075,.36,'dark');
+   if(gap<.15)continue;
+   B(x,(top+y)/2,z,.17,gap,.18,'steel');
+   B(x,top-.036,z,.31,.073,.27,'dark');
+   if(gap>.6){const side=Math.sign(v);M([x,y+.10,z],[x,top-.09,z-side*.54],.109,'steel');}
+  }
+ }
+ let condenserAnchor=null;
  for(const p of plan.roofs){
   canopy(p.canopy,p.accent,p.skin);
   for(const t of p.turrets)turret(t,p.accent,p.skin);
   for(const o of p.items){
    if(o.type==='exhaust')exhaust(o,p.accent,p.skin);
    else if(o.type==='vent')vent(o);
-   else if(o.type==='chiller')chiller(o,p.accent,p.skin);
+   else if(o.type==='chiller'){condenserAnchor=o;condenserStock=true;try{chiller(o,p.accent,p.skin);}finally{condenserStock=false;}groundCondenser(o,rooms.find(r=>r.id===p.room));}
    else if(o.type==='plant')plant(o.x,o.y,o.z,o.w,o.d,o.h,p.accent,p.skin);
    else if(o.type==='riser')riser(o,p.accent);
    else if(o.type==='conduit')conduit(o,p.accent);
@@ -298,19 +313,20 @@ export function attachM20Skyline(T,{root,rooms,floors,mats,geo,compact=false}){
  for(const t of plan.towers)tower(t);
  // Les petits lots ne sont pas découpés par zone : un seul appel de dessin chacun.
  const totals=new Map();for(const [key,list] of bag){const k=key.split('|').slice(0,2).join('|');totals.set(k,(totals.get(k)||0)+list.length);}
- for(const key of [...bag.keys()]){const k=key.split('|').slice(0,2).join('|');if(totals.get(k)<160&&!key.endsWith('|all')){const all=k+'|all';if(!bag.has(all))bag.set(all,[]);bag.get(all).push(...bag.get(key));bag.delete(key);}}
- const lots=[];
+ for(const key of [...bag.keys()]){const k=key.split('|').slice(0,2).join('|');if(totals.get(k)<160&&!key.endsWith('|all')&&!key.endsWith('|condenser-stock')){const all=k+'|all';if(!bag.has(all))bag.set(all,[]);bag.get(all).push(...bag.get(key));bag.delete(key);}}
+ const lots=[],chillerFallback=[];
  for(const [key,list] of bag){
   const [g,m]=key.split('|'),o=new T.InstancedMesh(geo[g],mats[m],list.length);
   list.forEach((mx,i)=>o.setMatrixAt(i,mx));o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;
   o.receiveShadow=true;o.castShadow=false;o.name='M20 / silhouettes / '+key;
   if(m==='tankGlass'||m==='tankLiquid')o.renderOrder=2;
-  root.add(o);lots.push(o);
+  root.add(o);lots.push(o);if(key.endsWith('|condenser-stock'))chillerFallback.push(o);
  }
+ const condenser=condenserAnchor?loadM20Condenser(root,condenserAnchor,chillerFallback):null;
  let quiet=false;
  return {
-  plan,
-  stats:{roofs:plan.roofs.length,items:plan.roofs.reduce((n,p)=>n+p.items.length,0),turrets:plan.roofs.reduce((n,p)=>n+p.turrets.length,0),towers:plan.towers.length,
+  plan,ready:condenser?.ready??Promise.resolve(false),
+  stats:{get condenserLoaded(){return !!condenser?.loaded();},roofs:plan.roofs.length,items:plan.roofs.reduce((n,p)=>n+p.items.length,0),turrets:plan.roofs.reduce((n,p)=>n+p.turrets.length,0),towers:plan.towers.length,
    ceilingLinks:plan.roofs.reduce((n,p)=>n+p.items.filter(o=>o.ceiling).length,0),instances,lots:lots.length,
    drawCalls:lots.length+root.children.filter(c=>c.name==='M20 / ligne de séparation').reduce((n,g)=>n+g.children.length,0)},
   update(t){
@@ -318,6 +334,6 @@ export function attachM20Skyline(T,{root,rooms,floors,mats,geo,compact=false}){
    mats.tankLiquid.emissiveIntensity=quiet?.06:.42+.16*Math.sin(t*1.1);
   },
   setQuiet(q){quiet=!!q;for(const g of quietOnly)g.visible=!q;},
-  dispose(){for(const o of lots){o.removeFromParent();o.dispose();}for(const o of root.children.filter(c=>c.name==='M20 / ligne de séparation'))o.removeFromParent();for(const d of disposables)d.dispose();delete mats.tankGlass;delete mats.tankLiquid;}
+  dispose(){condenser?.dispose();for(const o of lots){o.removeFromParent();o.dispose();}for(const o of root.children.filter(c=>c.name==='M20 / ligne de séparation'))o.removeFromParent();for(const d of disposables)d.dispose();delete mats.tankGlass;delete mats.tankLiquid;}
  };
 }
