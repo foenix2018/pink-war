@@ -8,8 +8,12 @@ import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-1';
 let ordreHumains=null;
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {playPrimeCue} from './m20-prime-audio.js?v=m20-prime-arena-v2';
-import {PRIME_POSITION} from './m20-prime-rules.js?v=m20-prime-arena-v2';
-import {makePrimeArt} from './m20-prime-art.js?v=prime-colosse-1';
+import {PRIME_POSITION} from './m20-prime-rules.js?v=prime-souterrain-1';
+import {createPrimeLift,wrapPrimeTraversal} from './m20-underground.mjs?v=1';
+import {makePrimeLiftArt} from './m20-prime-lift-art.mjs?v=1';
+import {loadPrimeVault,mountPrimeAccess} from './m20-underground-art.mjs?v=1';
+import {takeValleyArrival} from './n20-vallee-route.mjs?v=2';
+import {makePrimeArt} from './m20-prime-art.js?v=prime-souterrain-1';
 import {missionCountdown} from './mission-countdown.js';
 import {compactMissionArt} from './mission-quality.js';
 import {showMissionFailure} from './mission-failure.js';
@@ -67,7 +71,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m20-layout.js?v=memoires-vitrages-1';
 import {createM20Art} from './m20-art.js?v=cretes-1-blender-sas-aube-sep-veille-ligne-refuge-galerie-relais-rose-memoires-aube2-camp-enveloppes-relief-condensateur-facades-droites-ouest-soubassements-accotements-portail-jambages-auvent-terrasse-convergence-galerie-memoires-vitrages-relais-interieur-separation-interieur-pink-interieur-veille-interieur-1';
-import {createM20Mission} from './m20-mission.js?v=rondes-4-veille-1';
+import {createM20Mission} from './m20-mission.js?v=prime-souterrain-1';
 import {linesFor,farewellLine,lineSeconds,logFor,LOGS,ENDING} from './m20-story.js?v=m20-convergence-v2-veille-1';
 import {createInvestigation} from './investigation-engine.js';
 import {ENQUETES} from './investigation-data.js';
@@ -241,12 +245,15 @@ function enemyMaterials(){
  const m=(c,r=.6,me=.4)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:me}),g=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0xff3a4c),rose:g(0xff4fa1),violet:g(0xff6a3d),pale:g(0xffc2c8)};
 }
-let primeArt=null;
+let primeArt=null,primeLift=null,primeLiftArt=null;
 function setupPlayer(){
  collisions=L.buildCollisions();
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:20});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  primeArt=makePrimeArt(T,scene,{low:low()});
- mission=createM20Mission({game,characterId,campaign:!params.has('aerial'),primeEnabled:true,hooks:{
+ mountPrimeAccess(T,scene);
+ primeLiftArt=makePrimeLiftArt(T,scene,{}, {loadModel:()=>loadPrimeVault(new GLTFLoader(),'lift')});
+ void loadPrimeVault(new GLTFLoader(),'vault').then(v=>{v.position.set(145,-19,-74);primeArt.mountVault(v);}).catch(e=>console.warn('Voûte Blender indisponible',e));
+ mission=createM20Mission({game,characterId,campaign:!params.has('aerial'),primeEnabled:true,primeLift,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on),read:id=>{const fresh=enquete.read(id);lastClues=fresh;if(fresh.length&&!L.EXPLORATION_LOGS.some(l=>l.log===id))notice('INDICE NOTÉ · '+fresh.map(c=>c.label).join(' · '),4);},farewellStart:onFarewellStart,quietStart:onQuietStart,primeCue:type=>{if(enableAudio&&!document.hidden)playPrimeCue(audioCtx,type,{player:game.player,source:PRIME_POSITION,yaw});if(type==='pulse')notice('ONDE IMMINENTE · SAUTE OU METS-TOI À COUVERT',1.9);else if(type==='charge')notice('CHARGE D’ÉNERGIE · QUITTE LA ZONE SIGNALÉE',1.9);}}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -281,7 +288,8 @@ function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 // ---------- Mission presentation (rules in m20-mission.js) ----------
 function startMission(){playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,false);
- mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
+ mission.start({resume:params.get('resume')!=='0'});
+ const arrival=takeValleyArrival(characterId);if(arrival&&mission.stage===0){const x=-140,z=140.8;Object.assign(game.player,{x,z,elevation:traversal.height(x,z,game.time,12.3),hp:arrival.hp,shield:Math.min(game.shieldCapacity,arrival.shield),grounded:true,verticalSpeed:0});}art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();
@@ -293,7 +301,7 @@ function interact(){
  if(!running||mission.farewell.active)return;if(reading){closeDocument();return;}
  if(!paused&&ordreHumains?.collectNearby())return;
  lastClues=[];const it=mission.interact();if(!it)return;
- if(it.kind==='veille'){audioReady();openPost();return;}
+ if(it.kind==='prime-lift'){audioReady();return;}if(it.kind==='veille'){audioReady();openPost();return;}
  audioReady();if(enableAudio&&audioCtx&&!mission.inSilence&&!mission.farewell.active)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(mission.done.includes(it.id))art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log)openDocument(it.log,clueNote(lastClues));else if(L.DEVICES.some(d=>d.id===it.id))cue('stage');
@@ -434,7 +442,7 @@ function aimRay(){
 const fallbackEnemyMaterial=new T.MeshBasicMaterial({color:0xff4659,toneMapped:false});
 
 function updateActors(dt){
- primeArt?.update(mission.prime,game.time,mission.primeArena,game.player);
+ primeArt?.update(mission.prime,game.time,mission.primeArena,game.player);primeLiftArt?.sync(primeLift.visualState());
  const live=new Set();
  for(const e of visibleCampaignEnemies(game)){
   live.add(e.id);let model=enemyMeshes.get(e.id);
@@ -500,9 +508,10 @@ function gameTick(dt){
  const jumpPressed=jumpQueued||controls.jumpPressed;
  const jump=controls.jump||touch.jump||jumpQueued;jumpQueued=false;
  game.nextWave=Infinity;game.toSpawn=0;
- const coverMove=playerCover.step(game.player,game.obstacles,{dt,x,z,yaw,allow:view==='third'&&!!playerRig&&!xr?.active&&game.grapple?.phase==='idle',jump,aim:mouseAim||touch.aim||controls.aim||heldFire||touch.fire||controls.fire});
+ const riding=mission.updatePrimeLift(dt);if(riding&&game.grapple&&game.grapple.phase!=='idle')game.grapple.phase='idle';
+ const coverMove=playerCover.step(game.player,game.obstacles,{dt,x,z,yaw,allow:!riding&&view==='third'&&!!playerRig&&!xr?.active&&game.grapple?.phase==='idle',jump,aim:mouseAim||touch.aim||controls.aim||heldFire||touch.fire||controls.fire});
  if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
- game.step(dt,{coverMove,x,z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!coverMove&&sprint,jump,jumpPressed,crouchToggle});
+ game.step(dt,{coverMove,x:riding?0:x,z:riding?0:z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!coverMove&&sprint,jump:!riding&&jump,jumpPressed:!riding&&jumpPressed,crouchToggle});
  art.partner?.step(game,mission.stage,dt,subtitle?.who);
  heroAudio.update(game,enableAudio);
  missionTime+=dt;weaponFeel.update(dt);snapCamera();
@@ -670,7 +679,8 @@ async function boot(){
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='Chargement du complexe BIO-LAB…';
-  traversal=L.createTraversal();
+  primeLift=createPrimeLift({changed:()=>mission?.refreshPrimeLift()});
+  traversal=wrapPrimeTraversal(L.createTraversal(),primeLift);
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(profile);
   await art.ready;

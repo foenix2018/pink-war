@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {createPrimeLift,wrapPrimeTraversal,primeLiftObstacles,LOWER,UPPER,SHAFT} from '../dist/m20-underground.mjs';
+import {approachURL,refugeURL,saveValleyArrival,takeValleyArrival} from '../dist/n20-vallee-route.mjs';
+let changes=0;const lift=createPrimeLift({changed:()=>changes++});
+const base={surfaces:()=>[{height:12,id:'old'}],traceGround:()=>0};
+const tr=wrapPrimeTraversal(base,lift);
+const p={x:145,z:-51,elevation:UPPER,grounded:true,verticalSpeed:0};
+assert.equal(lift.request(p),false);assert.equal(primeLiftObstacles(lift).filter(b=>b.id.endsWith('-gate')).length,2);
+lift.setAccess(true,false);assert.equal(lift.upperPass,true);
+assert.equal(lift.request({...p,z:-43}),false);
+assert.match(lift.interaction(p),/Descendre/);
+assert.equal(lift.request(p),true);assert.equal(lift.upperPass,false);assert.equal(lift.lowerPass,false);
+let last=p.elevation;
+while(lift.moving){
+ lift.tick(.05,p);assert.ok(p.elevation<=last+1e-6);last=p.elevation;
+ assert.equal(tr.height(p.x,p.z,0,p.elevation+.3),p.elevation);
+}
+assert.equal(p.elevation,LOWER);assert.equal(lift.lowerPass,true);
+assert.equal(lift.request(p),false);assert.equal(lift.interaction(p),'');
+assert.equal(tr.height(145,-55.14,0,LOWER+.3),LOWER);
+assert.equal(tr.height(145,-60.4,0,LOWER+.3),LOWER);
+assert.equal(tr.height(145,-60.4,0,UPPER+.3),UPPER);
+assert.equal(tr.traceGround({x:145,y:LOWER+1.5,z:-60},{x:146,y:LOWER+1.5,z:-65}),null);
+assert.equal(tr.traceGround({x:145,y:LOWER+1,z:-61},{x:145,y:LOWER-1,z:-61}),.5);
+lift.setAccess(true,true);assert.match(lift.interaction(p),/Remonter/);assert.equal(lift.request(p),true);
+assert.equal(lift.lowerPass,false);assert.equal(lift.returned,false);
+for(let i=0;i<230&&lift.moving;i++)lift.tick(.05,p);
+assert.equal(p.elevation,UPPER);assert.equal(lift.returned,true);assert.equal(lift.upperPass,true);assert.equal(changes,4);
+const storage=new Map();storage.setItem=storage.set;storage.getItem=storage.get;storage.removeItem=storage.delete;
+const u='https://pink-war.vercel.app/niveau20.html?character=lylu&renderer=webgl&resume=0';
+assert.equal(refugeURL(approachURL(u)),u+'&entree=interieur');assert.equal(approachURL(refugeURL(approachURL(u))),null);
+saveValleyArrival('lylu',{hp:82,shield:13},storage);assert.deepEqual(takeValleyArrival('lylu',storage),{hp:82,shield:13});
+assert.equal(takeValleyArrival('lylu',storage),null);
+console.log('Entrée et passage du HUD, vraie descente 31 m, deux seuils, aucune remontée avant victoire, trajet remontée confirmé.');

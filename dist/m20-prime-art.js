@@ -1,10 +1,10 @@
 import {loadPrime,rigPrime} from './m20-prime-rig.js';
-import {PRIME_GATE,PRIME_BULKHEADS,PRIME_COVERS} from './m20-prime-arena.js?v=m20-prime-arena-v2';
-import {PRIME_POSITION as C,PRIME_FEEDS,PRIME_RINGS,PRIME_GANTRIES,primePartPhase} from './m20-prime-rules.js?v=m20-prime-arena-v2';
+import {PRIME_GATE,PRIME_BULKHEADS,PRIME_COVERS,PRIME_SHIFT} from './m20-prime-arena.js?v=prime-souterrain-1';
+import {PRIME_POSITION as C,PRIME_FEEDS,PRIME_RINGS,PRIME_GANTRIES,primePartPhase} from './m20-prime-rules.js?v=prime-souterrain-1';
 
 export function makePrimeArt(T,scene,{low=false}={}){
  const root=new T.Group();root.name='CONVERGENCE PRIME / enveloppe physique';root.visible=false;scene.add(root);
- const chamber=new T.Group();chamber.name='CONVERGENCE / chambre de confinement';scene.add(chamber);
+ const chamber=new T.Group();chamber.name='CONVERGENCE / chambre de confinement';scene.add(chamber);const shell=new T.Group();chamber.add(shell);
  const plate=new T.MeshStandardMaterial({color:0x9caab5,roughness:.43,metalness:.65});
  const ceramic=new T.MeshStandardMaterial({color:0xc2c5bd,roughness:.67,metalness:.26});
  const dark=new T.MeshStandardMaterial({color:0x202530,roughness:.71,metalness:.51});
@@ -49,12 +49,14 @@ export function makePrimeArt(T,scene,{low=false}={}){
  const violet=new T.MeshBasicMaterial({color:0x6a69e8,toneMapped:false});
  const glass=new T.MeshStandardMaterial({color:0x1d2541,roughness:.25,metalness:.59});
  const B=(w,h,d,x,y,z,m=dark)=>add(new T.BoxGeometry(w,h,d),m,x,y,z);
+ const baseY=12+PRIME_SHIFT;
  for(const W of PRIME_BULKHEADS)B(W.w,W.h,W.d,W.x,W.y+W.h/2,W.z,insulation);
- B(36,.53,36,145,26.26,-74,dark);
+ B(36,.53,36,145,26.26+PRIME_SHIFT,-74,dark);
  for(let i=0;i<6;i++)for(let j=0;j<6;j++){
   const x=130+i*6,z=-89+j*6;
-  B(5.96,.14,5.96,x,11.936,z,(i+j)%3===0?dark:floor);
+  B(5.96,.14,5.96,x,11.936+PRIME_SHIFT,z,(i+j)%3===0?dark:floor);
  }
+ flush(shell);
  for(const x of [128.1,161.9]){
   for(const z of [-88,-81,-74,-67,-60]){
    pipe([x,12,z],[x,23,z],.20,rail);
@@ -82,6 +84,7 @@ export function makePrimeArt(T,scene,{low=false}={}){
   B(.22,.065,8,x+sign*.10,12.018,-52.7,hazard);
  }
  B(6.7,.74,1.08,145,17.05,-55.95,rail);
+ const graft=new T.Group();graft.position.y=PRIME_SHIFT;shell.add(graft);flush(graft);
  // Cover is fabricated as low battery banks with metal side plates, connectors and protection brackets.
  for(const c of PRIME_COVERS){
   B(c.w,c.h-.20,c.d-.13,c.x,c.y+(c.h-.20)/2,c.z,rail);
@@ -89,18 +92,18 @@ export function makePrimeArt(T,scene,{low=false}={}){
   for(const d of [-1,1]){
    B(c.w*.85,.083,.05,c.x,c.y+c.h-.43,c.z+d*.48,hazard);
    for(let j=0;j<4;j++)B(.10,.71,.12,c.x-.71+j*.46,c.y+.69,c.z+d*.48,dark);
-   for(const a of [-1,1])pipe([c.x+a*.88,12,c.z+d*.43],[c.x+a*.88,13.52,c.z+d*.43],.069,plate,6);
+   for(const a of [-1,1])pipe([c.x+a*.88,baseY,c.z+d*.43],[c.x+a*.88,13.52+PRIME_SHIFT,c.z+d*.43],.069,plate,6);
   }
  }
  flush(chamber);
- const door=new T.Group();door.position.set(PRIME_GATE.x,12,PRIME_GATE.z);chamber.add(door);
+ const door=new T.Group();door.position.set(PRIME_GATE.x,baseY,PRIME_GATE.z);chamber.add(door);
  B(PRIME_GATE.w,PRIME_GATE.h,.52,0,PRIME_GATE.h/2,0,rail);
  for(const sign of [-1,1]){
   for(let n=0;n<4;n++)B(2.46,.16,.09,sign*1.41,.63+n*1.11,sign*.285,plate);
   B(.10,3.61,.062,sign*.18,2.37,sign*.303,hazard);
  }
  flush(door);
- const gateLamp=new T.Mesh(new T.BoxGeometry(.83,.16,.16),red);gateLamp.position.set(145,16.90,-55.36);chamber.add(gateLamp);
+ const gateLamp=new T.Mesh(new T.BoxGeometry(.83,.16,.16),red);gateLamp.position.set(145,16.90+PRIME_SHIFT,-55.36);chamber.add(gateLamp);
  const core=new T.Group();model.add(core);
  add(new T.IcosahedronGeometry(.66,2),red);
  add(new T.IcosahedronGeometry(.96,1),dark);
@@ -181,7 +184,7 @@ export function makePrimeArt(T,scene,{low=false}={}){
    pipe([X,b[1],end],[X,b[1]+.90,end],.037,dark);
    for(const q of [.37,.76]){
     const y=a[1]+(b[1]-a[1])*q,z=a[2]+(b[2]-a[2])*q;
-    add(new T.BoxGeometry(.14,y-12,.15),dark,x+s*.84,12+(y-12)/2,z);
+    add(new T.BoxGeometry(.14,y-baseY,.15),dark,x+s*.84,baseY+(y-baseY)/2,z);
    }
   }
   for(let j=1;j<11;j++){
@@ -229,7 +232,7 @@ export function makePrimeArt(T,scene,{low=false}={}){
   const diff=last===null?0:Math.min(.1,Math.max(0,t-last));last=t;
   doorHeight+=((open?1:0)-doorHeight)*(1-Math.exp(-diff*9));
   // Once open, the physical obstruction is disabled; the retracting visual follows immediately.
-  door.position.y=12+doorHeight*4.82;gateLamp.material=open?cyan:red;
+  door.position.y=baseY+doorHeight*4.82;gateLamp.material=open?cyan:red;
   root.visible=!!s&&s.phase!==4;if(!root.visible)return;
   // The actual shot contacts remain fixed. Only the broken/inert outer parts move.
   pose?.(s,t,target,C);
@@ -252,7 +255,7 @@ export function makePrimeArt(T,scene,{low=false}={}){
    const fire=t>=a.fireAt,dt=a.fireAt-a.start,q=Math.max(0,Math.min(1,(t-a.start)/dt));
    if(a.type==='pulse'){
     const r=fire?Math.min(14.5,(t-a.fireAt)*8.5):1.6+q*.5;
-    pulse.visible=true;pulse.position.set(C.x,12.075,C.z);pulse.scale.setScalar(Math.max(.03,r));
+    pulse.visible=true;pulse.position.set(C.x,12.075+PRIME_SHIFT,C.z);pulse.scale.setScalar(Math.max(.03,r));
     fx[0].opacity=fire?.68:.27+.22*Math.sin(q*15)**2;
    }else{
     warning.visible=true;warning.position.set(a.x,a.y+.077,a.z);warning.scale.setScalar(a.type==='charge'?1.9:1.45);
@@ -261,5 +264,5 @@ export function makePrimeArt(T,scene,{low=false}={}){
    }
   }
  }
- return {root,chamber,door,model,update,ready,attach};
+ return {root,chamber,door,model,update,ready,attach,mountVault(vault){shell.visible=false;chamber.add(vault);}};
 }

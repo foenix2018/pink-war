@@ -102,7 +102,7 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
 </div></div>
 <script type="module">
 
-import {approachURL} from './n20-vallee-route.mjs?v=1';
+import {approachURL} from './n20-vallee-route.mjs?v=2';
 import {decorateShade} from './mission-briefing.js?v=m20-convergence-v2';
 decorateShade(document.getElementById('shade'),{mission:20,characterId:new URLSearchParams(location.search).get('character')==='lylu'?'lylu':'ghju'});
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
@@ -115,7 +115,7 @@ for(const id of ['pick-ghju','pick-lylu','compat']){
 }
 const approach=approachURL(location.href);
 if(approach)location.replace(approach);
-else import('./niveau20.js?v=veille-1-cretes-1-replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-vesper-ordre-dialogue-1-blender-sas-aube-sep-veille-ligne-refuge-galerie-relais-rose-memoires-aube2-camp-enveloppes-relief-condensateur-facades-droites-ouest-soubassements-accotements-portail-jambages-auvent-terrasse-convergence-galerie-memoires-vitrages-relais-interieur-separation-interieur-pink-interieur-veille-interieur-1').catch(error=>{
+else import('./niveau20.js?v=veille-1-cretes-1-replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-vesper-ordre-dialogue-1-blender-sas-aube-sep-veille-ligne-refuge-galerie-relais-rose-memoires-aube2-camp-enveloppes-relief-condensateur-facades-droites-ouest-soubassements-accotements-portail-jambages-auvent-terrasse-convergence-galerie-memoires-vitrages-relais-interieur-separation-interieur-pink-interieur-veille-interieur-1-prime-souterrain-1').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

@@ -4,12 +4,15 @@ import {enter,step} from './trajet.mjs';
 import {mountValleyScan} from './visual-scan.mjs';
 import {createRun,resetRun,tickRun} from './survie.mjs';
 import {loadDecor} from './decor.mjs?v=1';
-import {refugeURL} from '../n20-vallee-route.mjs?v=1';
+import {refugeURL,saveValleyArrival} from '../n20-vallee-route.mjs?v=2';
+import {installValleyBuilding} from './facade.mjs?v=1';
 import {attachValleyHud} from './hud.mjs?v=1';
 import {createPinkWarsTouch} from '../level2-input.js';
 import {TOUCH_LOOK_YAW,TOUCH_LOOK_PITCH,TOUCH_LOOK_HOLD} from '../touch-orbit.js?v=rotation-continue-1';
 const $=s=>document.querySelector(s),canvas=$('#jeu'),status=$('#status'),danger=$('#danger');
-const openRefuge=()=>location.replace(refugeURL(location.href));
+let finishedTrip=null;
+const selectedHero=new URLSearchParams(location.search).get('character')==='lylu'?'lylu':'ghju';
+const openRefuge=()=>{if(finishedTrip)saveValleyArrival(selectedHero,finishedTrip);location.replace(refugeURL(location.href));};
 $('#continue').onclick=openRefuge;
 let active={},request=false,yaw=0,pitch=.065,drag=null;
 const mapped={shift:'sprint',z:'up',w:'up',arrowup:'up',s:'down',arrowdown:'down',q:'left',a:'left',arrowleft:'left',d:'right',arrowright:'right'};
@@ -24,7 +27,7 @@ canvas.onpointerup=canvas.onpointercancel=()=>drag=null;
 let touch,hud;
 try{
  touch=createPinkWarsTouch(canvas,{canStartLook:()=>!hud?.isOpen&&$('#finish').hidden});
- hud=attachValleyHud({characterId:new URLSearchParams(location.search).get('character')==='lylu'?'lylu':'ghju',onUse:()=>{request=true;}});
+ hud=attachValleyHud({characterId:selectedHero,onUse:()=>{request=true;}});
  hud.prompt('CHAPITRE 20 · Vallée nocturne','Rejoindre l’échelle de service');
  const R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
  R.setPixelRatio(Math.min(1.5,devicePixelRatio));R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.30;
@@ -35,6 +38,7 @@ try{
  const lamp=new T.PointLight(0xff9f64,245,21,2.0);lamp.position.set(-140,14.4,147.2);S.add(lamp);
  const [cfg,gl]=await Promise.all([fetch('./parcours.json').then(r=>{if(!r.ok)throw Error('données du parcours manquantes');return r.json()}),loadDecor(new GLTFLoader())]);
  S.add(gl.scene);const scan=mountValleyScan(S,gl.scene,cfg);
+ void installValleyBuilding(S,gl.scene,new GLTFLoader(),[0,1].map(i=>new URL('./decor/facade-'+i+'.bin',import.meta.url))).catch(e=>console.warn('Façade complète indisponible',e));
  let time=0;
  const floor=new T.Mesh(new T.BoxGeometry(6.36,.5,9),new T.MeshStandardMaterial({color:0x394554,roughness:.72}));
  floor.position.set(-140,11.741,139.15);S.add(floor);
@@ -48,7 +52,7 @@ try{
  const shotGeo=new T.CylinderGeometry(.065,.14,1,7,1,true),shotCore=new T.MeshBasicMaterial({color:0xff6ba5,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}),up=new T.Vector3(0,1,0),tip=new T.Vector3(),vec=new T.Vector3();
  for(let i=0;i<8;i++){const m=new T.Mesh(shotGeo,shotCore);m.visible=false;S.add(m);shots.push(m);}
  let p=enter(cfg),last=performance.now(),w=0,h=0,noteUntil=0,final='';
- function restart(fresh){active={};request=false;yaw=0;pitch=.065;final='';noteUntil=0;touch.reset();hud.reset();
+ function restart(fresh){active={};request=false;yaw=0;pitch=.065;final='';finishedTrip=null;noteUntil=0;touch.reset();hud.reset();
    p=resetRun(run,cfg,time,ground,fresh);for(const u of scan.units)Object.assign(u,{charge:0,lockAt:null,contact:false,rayAt:time});$('#finish').hidden=true;}
  $('#restart').onclick=()=>restart(false);$('#reset').onclick=()=>restart(true);
  const aim=new T.Vector3();
@@ -80,7 +84,7 @@ try{
     m.position.copy(tip).addScaledVector(vec,-.92);m.scale.y=1.84;m.quaternion.setFromUnitVectors(up,vec);
   }
   if(run.phase!==final){
-    final=run.phase;
+    final=run.phase;if(final==='arrived')finishedTrip={hp:run.hp,shield:run.shield};
     if(final!=='playing'){
       $('#finish').hidden=false;$('#end-title').textContent=final==='down'?'Approche échouée':'Dernier refuge atteint';
       $('#end-copy').textContent=final==='down'&&run.checkpoint?'Reprise au virage de la vallée.':final==='down'?'Reprise à l’entrée de la vallée.':'Tu es entré dans le bâtiment.';
