@@ -44,13 +44,15 @@ export function refugeBodyCue(role,index,t,reduced=false,near=false){
 export const REFUGE_BACKUP_CAST=Object.freeze({
  'briefing-officer':'H_FORUM','logistics-operator':'H_REPARATION'
 });
-export function createRefugeLife(T,root,{low=false,loadCrowd=loadCrowdPack,loadFeatured,loadHumans=async ids=>({clips:await loadHumanClips(),bodies:await Promise.all(ids.map(loadHumanBody))})}={}){
+export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadCrowdPack,loadFeatured,loadHumans=async ids=>({clips:await loadHumanClips(),bodies:await Promise.all(ids.map(loadHumanBody))})}={}){
  const group=new T.Group();group.name='AEGIS / habitants et bulletin du refuge';root.add(group);
  const model=new T.Group();model.name='AEGIS / personnages du refuge';group.add(model);
  let phase='quotidien',disposed=false,loaded=false,count=0;
  const assets=new Set(),mats=new Set(),rigs=[];
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
- const featured=createAegisFeaturedCast(T,model,{staff:REFUGE_STAFF,low,reduced,load:loadFeatured});
+ // Avant l'interlude II (chapitres 1 à 15), l'officier du forum n'est pas Mara Voss : Antony prépare les briefings à son poste de commandement.
+ // Le poste reste libre, sans figurant de remplacement, tant que Mara n'a pas rejoint AEGIS (voir story-contacts.js).
+ const featured=createAegisFeaturedCast(T,model,{staff:maraHere?REFUGE_STAFF:REFUGE_STAFF.filter(p=>p.id!=='briefing-officer'),low,reduced,load:loadFeatured});
  const keys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
  const mk=(c,r=.68,m=.35)=>{const a=new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});mats.add(a);return a;};
  const brass=mk(0x91806b,.54,.50),dark=mk(0x28313a,.62,.49),ivory=mk(0xc9c0a3,.87,.025),bottle=mk(0x637b71,.78,.08),paper=mk(0xa6a692,.89,.02);

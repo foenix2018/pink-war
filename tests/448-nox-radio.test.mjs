@@ -43,7 +43,7 @@ test('dialogue à plusieurs : Voss, la sphère du héros, puis NOX', () => {
   const st = noxStatus(prof(upTo(12), 2300));
   const l = noxRadioLines({ chapter: 12, id: 'assaut', hero: 'lylu', status: st, rng: first });
   assert.deepEqual(l.map(x => x.who), ['nox', 'voss', 'nox']);
-  assert.equal(l[1].speaker.name, 'AEGIS · VOSS'); assert.equal(l[0].speaker.name, 'NOX-1 · ATELIER');
+  assert.equal(l[1].speaker.name, 'AEGIS · ANTONY'); assert.equal(l[0].speaker.name, 'NOX-1 · ATELIER'); // chapitre 12 : Antony ; Mara Voss à partir du 16
   assert.ok(NOX_RADIO_SPEAKERS.cara && NOX_RADIO_SPEAKERS.gaby);
 });
 test('plusieurs prises : le tirage varie à chaque lancement', () => {

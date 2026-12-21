@@ -1,10 +1,12 @@
-// Conversation de fin de mission façon messagerie : Mara Voss à gauche, le joueur à droite.
+// Conversation de fin de mission façon messagerie : le commandement d'AEGIS à gauche (Antony jusqu'au chapitre 15,
+// Mara Voss ensuite, voir story-contacts.js), le joueur à droite.
 // Se monte dans le même conteneur que le compte rendu écrit (hideout-links.js) et réutilise ses boutons.
 import {smsThread,smsClock,smsDelay} from './mission-sms-script.js';
+import {contactForLevel} from './story-contacts.js';
 
 const STYLE_ID='pink-wars-mission-sms-style';
-const AVATARS={mara:'./art/sms/mara.webp',ghju:'./art/sms/ghju.webp',lylu:'./art/sms/lylu.webp'};
-const NAMES={mara:'Mara Voss',ghju:'GHJU',lylu:'LYLU'};
+const AVATARS={mara:'./art/sms/mara.webp',antony:'./art/sms/antony.webp',ghju:'./art/sms/ghju.webp',lylu:'./art/sms/lylu.webp'};
+const NAMES={mara:'Mara Voss',antony:'Antony',ghju:'GHJU',lylu:'LYLU'};
 
 function styles(doc){
  if(doc.getElementById(STYLE_ID))return;
@@ -16,6 +18,7 @@ function styles(doc){
 .pw-sms[data-hero="lylu"]{--sms-me:#173d5c;--sms-me-edge:#6cc8ff}
 .pw-sms-head{display:flex;align-items:center;gap:11px;padding:9px 12px;background:var(--sms-bar);border-bottom:1px solid #0d1a21;flex:0 0 auto}
 .pw-sms-head img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #ffd36b}
+.pw-sms[data-contact="antony"] .pw-sms-head img{border-color:#6fd0c8}
 .pw-sms-who{flex:1;min-width:0}
 .pw-sms-who b{display:block;font:700 1rem/1.2 system-ui,sans-serif;color:var(--sms-text)}
 .pw-sms-who span{display:block;font:400 .78rem/1.2 system-ui,sans-serif;color:var(--sms-dim)}
@@ -24,11 +27,11 @@ function styles(doc){
 .pw-sms-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 10px 8px;display:flex;flex-direction:column;gap:7px;background:radial-gradient(120% 70% at 50% 0,#12212a 0,var(--sms-bg) 70%);scroll-behavior:smooth}
 .pw-sms-stamp{align-self:center;background:#182229;color:var(--sms-dim);border-radius:8px;padding:.22rem .7rem;font:600 .72rem system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
 .pw-sms-row{display:flex;align-items:flex-end;gap:7px;max-width:100%;animation:pw-sms-in .22s ease-out both}
-.pw-sms-row.mara{justify-content:flex-start}.pw-sms-row.player{justify-content:flex-end}
+.pw-sms-row.npc{justify-content:flex-start}.pw-sms-row.player{justify-content:flex-end}
 .pw-sms-row img{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:1.5px solid #3a4b55}
 .pw-sms-row.player img{border-color:var(--sms-me-edge)}
 .pw-sms-bubble{position:relative;max-width:min(76%,22rem);padding:.45rem .65rem .28rem;border-radius:12px;box-shadow:0 1px .5px rgba(0,0,0,.35);word-break:break-word}
-.pw-sms-row.mara .pw-sms-bubble{background:var(--sms-in);border-bottom-left-radius:3px}
+.pw-sms-row.npc .pw-sms-bubble{background:var(--sms-in);border-bottom-left-radius:3px}
 .pw-sms-row.player .pw-sms-bubble{background:var(--sms-me);border-bottom-right-radius:3px;border:1px solid color-mix(in srgb,var(--sms-me-edge) 38%,transparent)}
 .pw-sms-bubble p{margin:0;color:var(--sms-text);font:400 .95rem/1.35 system-ui,sans-serif;max-width:none;letter-spacing:normal;text-align:left}
 .pw-sms-time{display:block;text-align:right;margin-top:.12rem;color:var(--sms-dim);font:400 .66rem/1.2 system-ui,sans-serif}
@@ -68,13 +71,13 @@ export function mountMissionSms(doc,parent,{level,characterId='ghju',choice=null
  const thread=smsThread(level,{characterId,choice,noxFound});
  if(!thread)return null;
  styles(doc);
- const hero=characterId==='lylu'?'lylu':'ghju';
- const article=el(doc,'article','pw-debrief-sheet pw-sms');article.dataset.level=String(level);article.dataset.hero=hero;article.dataset.sms='';
+ const hero=characterId==='lylu'?'lylu':'ghju',contact=contactForLevel(level);
+ const article=el(doc,'article','pw-debrief-sheet pw-sms');article.dataset.level=String(level);article.dataset.hero=hero;article.dataset.contact=contact.id;article.dataset.sms='';
  const head=el(doc,'header','pw-sms-head'),who=el(doc,'div','pw-sms-who'),status=el(doc,'span',null,'en ligne');
- const title=el(doc,'b',null,'Mara Voss · AEGIS');title.id='pw-debrief-title';who.append(title,status);
+ const title=el(doc,'b',null,contact.signature);title.id='pw-debrief-title';who.append(title,status);
  const skip=el(doc,'button',null,'Passer ›');skip.type='button';skip.setAttribute('aria-label','Afficher toute la conversation');
- head.append(img(doc,'mara'),who,skip);
- const body=el(doc,'div','pw-sms-body');body.setAttribute('role','log');body.setAttribute('aria-live','polite');body.setAttribute('aria-label','Conversation avec Mara Voss');
+ head.append(img(doc,contact.id),who,skip);
+ const body=el(doc,'div','pw-sms-body');body.setAttribute('role','log');body.setAttribute('aria-live','polite');body.setAttribute('aria-label','Conversation avec '+contact.name);
  body.append(el(doc,'div','pw-sms-stamp','Mission '+String(level).padStart(2,'0')+' · compte rendu'));
  const foot=el(doc,'footer','pw-sms-foot'),hint=el(doc,'p','pw-sms-hint','Touche l’écran pour accélérer'),nav=el(doc,'nav','pw-debrief-actions pw-sms-actions');
  nav.setAttribute('aria-label','Quitter le compte rendu');nav.hidden=true;
@@ -101,8 +104,8 @@ export function mountMissionSms(doc,parent,{level,characterId='ghju',choice=null
   const t=setTimeout(done,ms);function done(){clearTimeout(t);state.wake=null;resolve();}state.wake=done;
  });
  const toBottom=()=>{body.scrollTop=body.scrollHeight;};
- const row=(side,node)=>{const r=el(doc,'div','pw-sms-row '+side);const a=img(doc,side==='mara'?'mara':hero);a.alt=NAMES[side==='mara'?'mara':hero];
-  if(side==='mara')r.append(a,node);else r.append(node,a);return r;};
+ const row=(side,node)=>{const npc=side!=='player',r=el(doc,'div','pw-sms-row '+(npc?'npc ':'')+side);const who=npc?contact.id:hero;const a=img(doc,who);a.alt=NAMES[who];
+  if(npc)r.append(a,node);else r.append(node,a);return r;};
  const bubble=(text,time)=>{const b=el(doc,'div','pw-sms-bubble');b.append(el(doc,'p',null,text),el(doc,'span','pw-sms-time',time));return b;};
  const typing=side=>{const t=el(doc,'div','pw-sms-bubble');t.append(el(doc,'i'),el(doc,'i'),el(doc,'i'));const r=row(side,t);r.classList.add('pw-sms-typing');return r;};
 
@@ -119,7 +122,7 @@ export function mountMissionSms(doc,parent,{level,characterId='ghju',choice=null
    const m=thread[i],side=m.from;
    let t=null;
    if(!state.all){
-    if(side==='mara')status.textContent='écrit…';
+    if(side!=='player')status.textContent='écrit…';
     t=typing(side);body.append(t);toBottom();
     await wait(smsDelay(m,i));
     t.remove();status.textContent='en ligne';

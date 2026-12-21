@@ -62,7 +62,7 @@ export const BRIEFINGS = Object.freeze({
     objectives: [['medic', 'Fouiller l’annexe médicale', 'Rallumer le courant et prendre les kits.'], ['doc', 'Récupérer le manifeste du convoi', 'Dans l’atelier de maintenance.'],
       ['up', 'Rejoindre les archives A3', 'Accéder au niveau supérieur.'], ['target', 'Couper la balise d’ORDRE', 'Depuis la borne du barrage, puis escorter l’ambulance jusqu’à la gare.']] },
   4: { title: 'Le Protocole Interdit', zone: 'Vesper // Station énergétique Est · JANUS', image: () => null,
-    text: () => 'Avec la cellule AEGIS de Mara Voss, entre dans la station énergétique Est. Au-dessus du réacteur, une colonne violette : ORDRE y synchronise ses systèmes. Sous le portique dort une archive des anciens systèmes de secours.',
+    text: () => 'Avec la cellule AEGIS d’Antony, entre dans la station énergétique Est. Au-dessus du réacteur, une colonne violette : ORDRE y synchronise ses systèmes. Sous le portique dort une archive des anciens systèmes de secours.',
     objectives: [['door', 'Passer le sas d’inspection', 'Le badge du garde, puis la cour du réacteur.'], ['bolt', 'Réactiver les deux relais', 'Hangar de drones à l’ouest, atelier serveur à l’est.'],
       ['target', 'Neutraliser les trois stabilisateurs', 'Autour de la colonne, le dernier sur le portique.'], ['lock', 'Abattre le gardien de portique', 'Son blindage cède avec chaque stabilisateur.']] },
   8: { title: 'Les Ordres de JANUS', zone: 'Vesper // Complexe industriel JANUS / HELIX', image: () => null,

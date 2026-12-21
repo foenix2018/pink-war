@@ -1,5 +1,5 @@
 // MISSION 04 — « Le Protocole Interdit »: script and documents.
-// Canon: BIBLE « Les Héritiers du Silence », Acte I, chapitre 4. The hero joins an AEGIS cell led by Mara Voss at
+// Canon: BIBLE « Les Héritiers du Silence », Acte I, chapitre 4. The hero joins an AEGIS cell led by Antony (AEGIS command) at
 // the energy station Est (JANUS, an old HELIX programme for interconnecting intelligent systems). A violet column of
 // computation rises over the reactor: ORDRE synchronises its distributed systems there, kept stable by three
 // stabilisers and a gantry guardian (BS01), maintained by technicians the Directoire forced to work (convoy 02).
@@ -7,7 +7,7 @@
 // channel made so that an artificial intelligence could never remove human authority entirely; part of it was
 // erased before the Chute. When the sphere comes close to the terminal, ORDRE wakes up: « Signature incompatible.
 // Architecture non autorisée. Procédure de récupération prioritaire. » Pursuit units are launched.
-// Continuity: chapter 3 (Hadi and the technicians sent to the station Est; Voss's AEGIS cell; the partner's armour on the
+// Continuity: chapter 3 (Hadi and the technicians sent to the station Est; Antony's AEGIS cell; the partner's armour on the
 // other ramp, radio cut by the fallen bridge); chapter 5 « La Ligne Noyée » (next): Nira Solen, the Épars, the Ligne 9.
 import {SPEAKERS as M03_SPEAKERS} from './m03-story.js';
 
@@ -21,9 +21,9 @@ const ia = c => c === 'lylu' ? 'CAR-14' : 'GAB-1';
 
 export const SCRIPT = Object.freeze({
   intro: {
-    lylu: L(['voss', 'Ici Voss. Mon équipe tient le quai. La station Est alimente un tiers de Vesper… et autre chose. Regarde au-dessus du réacteur.'],
+    lylu: L(['voss', 'Ici Antony. Mon équipe tient le quai. La station Est alimente un tiers de Vesper… et autre chose. Regarde au-dessus du réacteur.'],
       ['cara', 'Une colonne violette. Ce n’est pas un réacteur, ça : c’est du calcul. ORDRE fait passer quelque chose d’énorme par ici.'], ['lylu', 'Hadi est là-dedans. On entre.']),
-    ghju: L(['voss', 'Ici Mara Voss. Bienvenue dans la cellule, GHJU. La station Est alimente un tiers de Vesper… et autre chose. Regarde au-dessus du réacteur.'],
+    ghju: L(['voss', 'Ici Antony. Bienvenue dans la cellule, GHJU. La station Est alimente un tiers de Vesper… et autre chose. Regarde au-dessus du réacteur.'],
       ['gaby', 'Cette colonne violette… c’est ORDRE. Des milliers de calculs à la seconde. Je l’entends presque.'], ['ghju', 'Alors on va voir ce qu’elle cache.'])
   },
   badge: {
@@ -99,7 +99,7 @@ export const SCRIPT = Object.freeze({
       ['ordre', 'SIGNATURE INCOMPATIBLE · ARCHITECTURE NON AUTORISÉE · PROCÉDURE DE RÉCUPÉRATION PRIORITAIRE'],
       ['voss', 'ORDRE vient d’identifier GAB-1 comme une menace. Unités de poursuite lancées. On décroche, GHJU. Nira Solen nous attend sous la Ligne 9.'])
   },
-  // End scene in the engine, under the gantry, while Voss's team prepares the way out.
+  // End scene in the engine, under the gantry, while Antony's team prepares the way out.
   fin: {
     ghju: L(['gaby', 'Pardon. Je me suis approchée trop près du terminal. ORDRE connaissait mon nom. Maintenant, il sait où me chercher.'],
       ['ghju', 'Tu n’as rien à te faire pardonner. Tu as lu ce que personne n’avait lu depuis la Chute.'],

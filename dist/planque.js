@@ -18,6 +18,8 @@ import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js';
 import {canteenMenu,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
 import {refugeLifePhase,AEGIS_LIFE} from './aegis-refuge-life.js';
 import {DISTRICT_PLACES} from './hideout-district-layout.js';
+import {BRIEFINGS} from './mission-briefing.js';
+import {ANTONY,MARA,maraArrivedInBrowser,antonyBriefingLine} from './story-contacts.js';
 import {createNoxBench} from './hideout-nox-bench.js';
 import {NOX_TABLE,NOX_STAGES,NOX_TARGET,NOX_DEPOSITS,noxStatus,installNoxTable,planNoxDeposit,applyNoxDeposit} from './nox-repair.js';
 import {createNoxTalk} from './nox-character.js?v=voix-1';
@@ -39,7 +41,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=refuge-salle-repos-1-raccords-3';
+import {loadHideoutArt} from './hideout-art.js?v=refuge-salle-repos-1-raccords-3-antony-1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-raccords-1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3';
@@ -77,6 +79,13 @@ import {stationMenu,archiveEntryMenu,pauseMenu,stationHint,nearestStation,faceYa
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 let savedHero='ghju';try{savedHero=localStorage.getItem('pink-war-character')||'ghju';}catch{}
+// Poste de commandement : Antony prépare les briefings jusqu'au chapitre 15 ; Mara Voss les reprend au forum quand elle a rejoint AEGIS.
+function commandPlaceModel(place){
+ const mara=maraArrivedInBrowser(characterId),next=nextHideoutChapter(profile),b=next?BRIEFINGS[next]:null;
+ if(mara)return {title:place.name,kicker:'AEGIS · QUARTIER',body:[place.copy,MARA.name+' tient désormais les briefings au forum. Je garde le commandement et les rapports des équipes.'],buttons:[]};
+ let text='';try{text=b?.text?.(characterId)||'';}catch{}
+ return {title:place.name,kicker:ANTONY.signature.toUpperCase(),body:[antonyBriefingLine(b?.title,text),'Le plan de l’opération est sur la table du forum. Consulte-le avant de repartir : consulter le plan ne lance pas la mission.'],buttons:[]};
+}
 const characterId=(params.get('character')||savedHero)==='lylu'?'lylu':'ghju',lylu=characterId==='lylu';
 try{localStorage.setItem('pink-war-character',characterId);}catch{}
 document.body.classList.add('hideout-page');restoreHudContrast(document);document.documentElement.style.setProperty('--accent',lylu?'#65bfff':'#ff6cae');$('refuge-hero-name').textContent=characterId.toUpperCase();
@@ -694,6 +703,7 @@ function roomStationModel(id){
  if(room)return {title:room.name,kicker:'AEGIS · VERSANT DE LA RÉSISTANCE',body:[room.copy],buttons:[]};
  if(id===NOX_TABLE.station.id)return noxPanelModel();
  const place=DISTRICT_PLACES.find(p=>p.id===id);
+ if(place&&place.id==='quarter-command')return commandPlaceModel(place);
  if(place)return {title:place.name,kicker:'AEGIS · QUARTIER',body:[place.copy],buttons:[]};
  const inVR=!!vr?.active;
  const watch=spot=>{
@@ -929,6 +939,7 @@ function openStation(id){
   void mountRefugeStoryMap(content);
  }else if(id==='briefing'){
   const next=HIDEOUT_HISTORY.find(c=>c.level===nextHideoutChapter(profile));
+  content.append(element('p',(maraArrivedInBrowser(characterId)?MARA.name:ANTONY.name)+' a préparé le plan de l’opération sur la table.'));
   content.append(element('p',next?'Prochaine opération · '+next.title:'Les opérations de campagne sont consignées à la bibliothèque.'));
   const picker=element('select');picker.id='briefing-map-level';picker.setAttribute('aria-label','Niveau affiché sur la table');
   const label=element('label','Plan affiché sur la table');label.htmlFor=picker.id;

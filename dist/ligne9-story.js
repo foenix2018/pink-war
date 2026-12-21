@@ -170,7 +170,7 @@ export const LOGS = Object.freeze({
     'Message non effacé, 17/11/2189, 05 h 02, indicatifs LYLU et GHJU → VEILLE-4 :',
     '« Ne prends pas le réseau principal. Retrouve les anciens relais. »',
     'Statut : envoyé par le relais isolé. Accusé de réception : aucun.',
-    'Nouvel envoi : archives de production JANUS-9 → Nira Solen, réseau des Épars, et AEGIS (M. Voss). Statut : reçu.'] }
+    'Nouvel envoi : archives de production JANUS-9 → Nira Solen, réseau des Épars, et AEGIS (Antony). Statut : reçu.'] }
 });
 
 export const ENDING = Object.freeze({

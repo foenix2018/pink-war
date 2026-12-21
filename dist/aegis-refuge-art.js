@@ -26,7 +26,7 @@ import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js'
 import {createForumWelcome} from './aegis-forum-welcome.js?v=accueil-2';
 import {createCanteenArt} from './aegis-canteen-art.js?v=blender-1';
 import {createCourTree} from './aegis-cour-tree.js?v=vie-2';
-import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=forum-v1';
+import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=forum-v1-antony-1';
 import {bevelBox} from './geo.js';
 import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -38,7 +38,7 @@ import {createVortexAR7} from './vortex-ar7.js';
 
 // Modelled in the same Three.js scene as the Blender apartment. Static pieces
 // share geometry/material by level and sector, including the compact profile.
-export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryBlender=false,briefingKit,planterKit}={}){
+export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=false,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryBlender=false,briefingKit,planterKit,maraHere=true}={}){
  const root=new T.Group(),ceilings=new T.Group();
  root.name='Refuge AEGIS / niveaux taillés dans la roche';ceilings.name='AEGIS / plafonds de service';root.add(ceilings);
  const [upper,social,service]=REFUGE_HEIGHTS;
@@ -1028,7 +1028,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   beam(steel,[x-.79,y+.95,z],[x+.79,y+.95,z],.038);box(metal,x,y+.96,z-.125,1.67,.17,.21);
   const flag=new T.Mesh(bannerG,bannerMat);flag.position.set(x,y,z+.03);root.add(flag);flags.push(flag);
  }
- const life=createRefugeLife(T,root,{low});
+ const life=createRefugeLife(T,root,{low,maraHere});
  const canteen=createCanteenArt(T,materials,social,{low,finishes,canteenKit}),forum=createForumWelcome(T,materials,social,{low,finishes,forumKit});root.add(canteen.root,forum.root);
  for(const {x,z} of REFUGE_PLANTERS){
   put(coneG,trim,x,social+.25,z,.34,.49,.34);disc(bark,x,social+.48,z,.24,.025);

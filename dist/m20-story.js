@@ -1,5 +1,5 @@
 import {SPEAKERS as SHARED} from './m04-story.js';
-const speakers={...SHARED,kessler:{name:'ADRIAN KESSLER',color:'#c0b8a1'},ordre:{name:'ORDRE',color:'#ff474d'},gaby:{name:'GAB-1',color:'#ff79b6'},cara:{name:'CAR-14',color:'#79caff'},ghju:{name:'GHJU',color:'#ff79b6'},lylu:{name:'LYLU',color:'#79caff'},voss:{name:'AEGIS · VOSS',color:'#e7f2dc'}};
+const speakers={...SHARED,voss:{name:'AEGIS · VOSS',color:'#e7f2dc'},kessler:{name:'ADRIAN KESSLER',color:'#c0b8a1'},ordre:{name:'ORDRE',color:'#ff474d'},gaby:{name:'GAB-1',color:'#ff79b6'},cara:{name:'CAR-14',color:'#79caff'},ghju:{name:'GHJU',color:'#ff79b6'},lylu:{name:'LYLU',color:'#79caff'},voss:{name:'AEGIS · VOSS',color:'#e7f2dc'}};
 export const LOGS={
  ridge:{"stamp": "AEGIS · CONVERGENCE", "title": "Mesure du relais de secours", "lines": ["Les circuits d’eau et de soins restent alimentés quand le relais se détache du réseau principal.", "L’isolement a été mesuré. La coupure centrale n’a pas eu lieu."], "footer": "Archive locale"},
  maintenance:{"stamp": "AEGIS · CONVERGENCE", "title": "Inventaire des sauvegardes", "lines": ["On peut exporter les images, les sons et les messages.", "Ces archives ne reproduisent pas une conscience : une voix enregistrée ne répond pas."], "footer": "Archive locale"},

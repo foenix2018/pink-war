@@ -1,4 +1,5 @@
 import {finishRefugeMetal} from './aegis-refuge-metal.js?v=1';
+import {maraArrivedInBrowser} from './story-contacts.js';
 import {attachWorkshopBench} from './aegis-workshop-placement.js';
 import {createWorkshopChair} from './aegis-workshop-chair.js';
 import {deferredRefugeShowcase} from './refuge-deferred-showcase.js';
@@ -49,7 +50,7 @@ import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=homepod-direct-1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=formes-clinique-2';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3';
-import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-dortoir-lylu-5-raccords-3';
+import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-dortoir-lylu-5-raccords-3-antony-1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=chambres-eteintes-2';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=atelier-mur-nord-2';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
@@ -175,7 +176,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  const removedSideFaces=removeOriginalSideWalls(T,parsed.primitives);extendAegisLayout(layout);const [clinicKit,commandKit]=await Promise.all([clinicTask,commandTask]),aegis=createAegisExpansion(T,layout,materials,{low,finishes,apartmentDoors:APARTMENT_V3_DOORS,clinicKit,commandKit});clinicKit?.dispose();commandKit?.dispose();root.add(aegis.root);
  extendRefugeLayout(layout);normalizeDistrictPlan(layout);installGymFurniture(layout);installOutfitLockers(layout);extendFitnessLayout(layout);installApartmentV3(layout,{hero});const privateV3=createApartmentV3Art(T,materials,{low,webgpu,finishes,suiteKit});suiteKit?.dispose();root.add(privateV3.root);const [canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryKit,courSidesKit,briefingKit,planterKit]=await Promise.all([canteenTask,forumTask,loungeTask,archiveTask,stairTask,landingTask,logisticsTask,vestiaireTask,sasTask,courEntryTask,courSidesTask,briefingTask,planterTask]);
  const district=createHideoutDistrictArt(T,{low,facadeZ:11.9,courEntryKit,courSidesKit});courEntryKit?.dispose();courSidesKit?.dispose();
- const refuge=createRefugeArt(T,materials,{low,finishes,apartmentV3:true,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryBlender:district.snapshot().courEntryBlender,briefingKit,planterKit});briefingKit?.dispose();planterKit?.dispose();canteenKit?.dispose();forumKit?.dispose();loungeKit?.dispose();archiveKit?.dispose();stairKit?.dispose();landingKit?.dispose();logisticsKit?.dispose();vestiaireKit?.dispose();sasKit?.dispose();root.add(refuge.root);
+ const refuge=createRefugeArt(T,materials,{low,finishes,apartmentV3:true,canteenKit,forumKit,loungeKit,archiveKit,stairKit,landingKit,logisticsKit,vestiaireKit,sasKit,courEntryBlender:district.snapshot().courEntryBlender,briefingKit,planterKit,maraHere:maraArrivedInBrowser(hero)});briefingKit?.dispose();planterKit?.dispose();canteenKit?.dispose();forumKit?.dispose();loungeKit?.dispose();archiveKit?.dispose();stairKit?.dispose();landingKit?.dispose();logisticsKit?.dispose();vestiaireKit?.dispose();sasKit?.dispose();root.add(refuge.root);
  const life=createVie(T,layout,await lifeTask,low);if(life)root.add(life.root);
  const [floorFinishes,newShell]=await Promise.all([makeRefugeFloors(T,materials,{low,finishes,apartmentV3:true,objects:life?.objects}),createAegisShell(T,materials,{low}),refuge.ready]);root.add(floorFinishes.root,floorFinishes.apartment,newShell.upper,newShell.lower);
  const screenArt=layout.enhancementRevision&&parsed.primitives.find(p=>p.material==='Écran sombre');const screens=screenArt?diversifyHideoutScreens(T,screenArt.geometry,materials.get('Écran sombre')):null;if(screens)textures.push(screens.map);

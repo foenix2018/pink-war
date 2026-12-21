@@ -196,7 +196,7 @@ Elle possède encore des armes, des blindés, des moyens médicaux et quelques i
 
 Mais ses membres sont dispersés et ses ressources s’épuisent.
 
-Sa dirigeante régionale, Mara Voss, considère que la victoire ne viendra pas d’un affrontement frontal.
+Son chef du commandement, Antony, considère que la victoire ne viendra pas d’un affrontement frontal. (Mara Voss n’apparaît qu’à l’interlude II : voir « Antony puis Mara » plus bas.)
 
 Elle veut comprendre les faiblesses structurelles d’ORDRE.
 
@@ -406,7 +406,7 @@ Pendant quelques minutes, chacun ignore si l’autre a survécu : ils se retrouv
 
 ### Chapitre 4 — Le protocole interdit
 
-GHJU rejoint une cellule AEGIS commandée par Mara Voss.
+GHJU rejoint une cellule AEGIS placée sous le commandement d’Antony.
 
 Les informations recueillies révèlent l’existence d’un protocole ancien, désigné PINK dans les archives des systèmes de secours.
 
@@ -1432,3 +1432,11 @@ Une histoire de machines qui ont voulu sauver l’humanité en lui prenant sa li
 Cette version constitue la nouvelle référence narrative proposée, sans modifier pour le moment le code ou les niveaux du jeu.
 
 Le point essentiel est que les deux révélations restent séparées : le joueur découvre d’abord que ses compagnons sont ses sœurs, puis les voit se sacrifier. Ce n’est qu’après le générique qu’il aperçoit les deux pixels et le début de la reconstruction, sans savoir ce qui va réellement naître.
+
+
+## Antony puis Mara Voss (retouche du 21 décembre 2026)
+
+- **Chapitres 1 à 15 : Antony**, chef du commandement d'AEGIS, prépare les briefings à la planque, parle à la radio de mission (cellule de la station Est comprise) et écrit les messages de fin de mission.
+- **Interlude II « La signature »** (entre les chapitres 15 et 16) : GHJU et LYLU découvrent **Mara Voss**, responsable des transferts civils du Directoire d'ORDRE au centre de tri postal de Vesper. Elle a accepté de servir ORDRE (c'est la règle : des humains ont accepté), elle a signé le transfert de Gabrielle et de Carla et rayé « lots séparés ». Elle copie le registre, ouvre la consigne aux adresses des familles, quitte son poste à la relève et rejoint AEGIS.
+- **Chapitres 16 à 20 : Mara Voss** reprend les briefings (au forum de la planque) et les messages de fin de mission. Elle ne cherche pas à être pardonnée ; elle tient des registres, et veut qu'ils portent un jour les bons noms.
+- GHJU et LYLU vivent ensemble et n'ont jamais été séparés (voir la règle correspondante du document de cohérence).

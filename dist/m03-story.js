@@ -1,5 +1,5 @@
 // MISSION 03 — « Le Convoi des Oubliés »: script and documents.
-// Canon: BIBLE « Les Héritiers du Silence », Acte I, chapitre 3. AEGIS (Mara Voss) prepares the evacuation of the
+// Canon: BIBLE « Les Héritiers du Silence », Acte I, chapitre 3. AEGIS (command: Antony) prepares the evacuation of the
 // Directoire's prisoners; the hero escorts Inès's ambulance through the night sector 03 to the freight station of
 // the Anneau logistique, after a prisoner who knows about HELIX (Dr Aurel Hadi). A machine attack brings down the
 // interchange; the hero sees the partner's Shadow Unit armour (the other colour, pink or blue) holding the opposite
@@ -15,18 +15,18 @@ import {SPEAKERS as M01_SPEAKERS} from './m01-extension-story.js';
 export const SPEAKERS = Object.freeze({
   ...M01_SPEAKERS,
   ines: { name: 'INÈS · AMBULANCE', color: '#9fe3c8' }, ravel: { name: 'S. RAVEL · CANAL CHIFFRÉ', color: '#f2f2f2' },
-  gare: { name: 'RÉGULATION · GARE DE FRET', color: '#ffc890' }, voss: { name: 'MARA VOSS · AEGIS', color: '#ffd36b' }
+  gare: { name: 'RÉGULATION · GARE DE FRET', color: '#ffc890' }, voss: { name: 'ANTONY · AEGIS', color: '#ffd36b' }
 });
 const L = (...lines) => lines;
 
 export const SCRIPT = Object.freeze({
   intro: {
     lylu: L(['cara', 'Secteur 03. Couvre-feu, rues vides, et ces néons qui clignotent pour personne.'],
-      ['voss', 'Ici Mara Voss, AEGIS. Le convoi 02 du Directoire emmène ses prisonniers vers l’Anneau logistique. On les sort de là cette nuit.'],
+      ['voss', 'Ici Antony, commandement AEGIS. Le convoi 02 du Directoire emmène ses prisonniers vers l’Anneau logistique. On les sort de là cette nuit.'],
       ['ines', 'Ici Inès. L’ambulance est devant l’annexe médicale. Il nous faut la gare de fret de l’Anneau.'],
       ['lylu', 'Il y a un prisonnier qui connaît HELIX, le docteur Hadi. Je le veux vivant.']),
     ghju: L(['gaby', 'Secteur 03. Couvre-feu, rues vides, néons allumés pour personne. Je n’aime pas ça.'],
-      ['voss', 'Ici Mara Voss, AEGIS. Le convoi 02 du Directoire emmène ses prisonniers vers l’Anneau logistique. On les sort de là cette nuit.'],
+      ['voss', 'Ici Antony, commandement AEGIS. Le convoi 02 du Directoire emmène ses prisonniers vers l’Anneau logistique. On les sort de là cette nuit.'],
       ['ines', 'Ici Inès. L’ambulance est garée devant l’annexe médicale. Il faut rejoindre la gare de fret de l’Anneau.'],
       ['ghju', 'Alors on escorte l’ambulance. Personne ne reste derrière.'])
   },
@@ -176,12 +176,12 @@ export const SCRIPT = Object.freeze({
       ['ghju', 'Et LYLU ? Il tenait la bretelle bleue quand le pont a lâché.'],
       ['gaby', 'Sa signature a repris à la gare. Il te rejoint sur le quai, sans une égratignure d’après CAR-14.'],
       ['ghju', 'On rentre ensemble, alors. On n’a jamais fait autrement.'],
-      ['gaby', 'Je le sais. Station Est d’abord, avec Mara : c’est là que Hadi a été envoyé. Et cette nuit, tu dors.']),
+      ['gaby', 'Je le sais. Station Est d’abord, avec Antony : c’est là que Hadi a été envoyé. Et cette nuit, tu dors.']),
     lylu: L(['cara', 'Train parti. Quarante personnes respirent grâce à toi. Pas mal, pour un imprudent.'],
       ['lylu', 'GHJU tenait l’autre bretelle quand le pont est tombé. Elle va bien ?'],
       ['cara', 'Sa signature rose a repris à la gare. Elle te rejoint sur le quai. Elle râle déjà qu’on ait perdu la liaison.'],
       ['lylu', 'C’est bon signe. On rentre ensemble.'],
-      ['cara', 'Station Est d’abord, avec Mara. Et cette fois, tu me laisses passer devant.'])
+      ['cara', 'Station Est d’abord, avec Antony. Et cette fois, tu me laisses passer devant.'])
   },
   regulation: {
     lylu: L(['lylu', 'Hadi n’est pas resté à l’Anneau. Il est parti vers la station énergétique Est, avec les techniciens.'], ['voss', 'La station Est. Mon équipe y descend. Il y a là-bas une archive des anciens systèmes de secours que je cherche depuis des années.']),
@@ -255,6 +255,6 @@ export const logFor = (id, characterId = 'ghju') => LOGS[id]?.(characterId === '
 export const ENDING = Object.freeze({
   title: 'Le Convoi des Oubliés',
   text: { lylu: 'Le train sanitaire roule vers l’Anneau logistique avec l’ambulance d’Inès. Le docteur Hadi a été envoyé à la station énergétique Est. Sur l’autre bretelle, GHJU tenait sa position : la liaison coupée par la chute du pont est revenue à la gare, vous repartez ensemble.',
-    ghju: 'Le train sanitaire roule vers l’Anneau logistique avec l’ambulance d’Inès. Les techniciens du convoi 02 ont été envoyés à la station énergétique Est, où Mara Voss t’attend. Sur l’autre bretelle, LYLU tenait sa position : la liaison coupée par la chute du pont est revenue à la gare, vous repartez ensemble.' },
+    ghju: 'Le train sanitaire roule vers l’Anneau logistique avec l’ambulance d’Inès. Les techniciens du convoi 02 ont été envoyés à la station énergétique Est, où l’équipe d’Antony t’attend. Sur l’autre bretelle, LYLU tenait sa position : la liaison coupée par la chute du pont est revenue à la gare, vous repartez ensemble.' },
   next: 'Suite : 04 — Le Protocole Interdit'
 });

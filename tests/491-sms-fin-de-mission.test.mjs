@@ -2,15 +2,16 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {smsThread,nextChapterOf,smsClock,smsDelay,SMS_LAST_LEVEL} from '../dist/mission-sms-script.js';
+import {contactForLevel} from '../dist/story-contacts.js';
 
 const src=n=>fs.readFileSync(new URL('../dist/'+n,import.meta.url),'utf8');
 const HEROES=['ghju','lylu'];
 
-test('les 20 chapitres ont une conversation, qui commence et finit par Mara ou le joueur sans jeton oublié',()=>{
+test('les 20 chapitres ont une conversation, qui commence par Antony (1–15) ou Mara (16–20) sans jeton oublié',()=>{
   for(const hero of HEROES)for(let level=1;level<=SMS_LAST_LEVEL;level++){
     const t=smsThread(level,{characterId:hero,choice:'escort'});
     assert.ok(t&&t.length>=5&&t.length<=12,'chapitre '+level+' : '+t?.length);
-    assert.equal(t[0].from,'mara','Mara ouvre l\'échange (chapitre '+level+')');
+    assert.equal(t[0].from,contactForLevel(level).id,'l\'interlocuteur du chapitre ouvre l\'échange (chapitre '+level+')');
     assert.ok(t.some(m=>m.from==='player'),'le joueur répond au chapitre '+level);
     for(const m of t){assert.ok(m.text.trim().length>=1);assert.doesNotMatch(m.text,/[{}]/,'jeton non remplacé : '+m.text);}
   }
@@ -57,7 +58,7 @@ test('chapitre sans conversation : null ; chapitre suivant : jusqu\'au 20 exclu'
 test('heures et délais : format HH:MM croissant, délais bornés',()=>{
   let last=-1;
   for(let i=0;i<12;i++){const c=smsClock(i,3);assert.match(c,/^\d\d:\d\d$/);const [h,m]=c.split(':').map(Number);assert.ok(h*60+m>last);last=h*60+m;}
-  for(const m of [{from:'mara',text:'ok'},{from:'mara',text:'x'.repeat(400)},{from:'player',text:'x'.repeat(400)}]){
+  for(const m of [{from:'antony',text:'ok'},{from:'mara',text:'x'.repeat(400)},{from:'player',text:'x'.repeat(400)}]){
     const d=smsDelay(m,1);assert.ok(d>=500&&d<=2700,String(d));
   }
 });
@@ -79,8 +80,8 @@ test('trois boutons : Accueil, Mission suivante, Retour planque ; les liens des 
   assert.match(s,/a\[data-debrief-next\],a\[data-m04-next\],a\.bis-next/);
 });
 
-test('icônes : Mara à gauche, le joueur (GHJU ou LYLU) à droite ; images présentes',()=>{
+test('icônes : l\'interlocuteur (Antony ou Mara) à gauche, le joueur (GHJU ou LYLU) à droite ; images présentes',()=>{
   const s=src('mission-sms.js');
-  assert.match(s,/if\(side==='mara'\)r\.append\(a,node\);else r\.append\(node,a\)/);
-  for(const f of ['mara','ghju','lylu'])assert.ok(fs.statSync(new URL('../dist/art/sms/'+f+'.webp',import.meta.url)).size>2000,f);
+  assert.match(s,/if\(npc\)r\.append\(a,node\);else r\.append\(node,a\)/);
+  for(const f of ['mara','antony','ghju','lylu'])assert.ok(fs.statSync(new URL('../dist/art/sms/'+f+'.webp',import.meta.url)).size>2000,f);
 });

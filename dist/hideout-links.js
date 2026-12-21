@@ -4,6 +4,7 @@ import {missionDebriefCopy} from './mission-debrief-copy.js';
 import {readStoryMode} from './story-map-model.js';
 import {mountMissionSms} from './mission-sms.js';
 import {nextChapterOf} from './mission-sms-script.js';
+import {contactForLevel} from './story-contacts.js';
 import {sablesCampaignURL} from './m21-campaign-route.js?v=1';
 
 const STYLE_ID='pink-wars-mission-debrief-style';
@@ -67,7 +68,7 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  const homeParams=new URLSearchParams({character:characterId==='lylu'?'lylu':'ghju'});
  if(renderer==='webgl')homeParams.set('renderer','webgl');
  home.href='./index.html?'+appendMissionQuality(homeParams,quality);
- // Mode Histoire : le compte rendu est un échange de messages avec Mara Voss (mission-sms.js) ; « Rejouer un niveau » garde la fiche écrite.
+ // Mode Histoire : le compte rendu est un échange de messages avec Antony (chapitres 1 à 15) puis Mara Voss (mission-sms.js) ; « Rejouer un niveau » garde la fiche écrite.
  const smsMode=new URLSearchParams(location.search).get('sms');
  if(smsMode!=='0'&&readStoryMode(safeStorage())==='story'){
   // Après le chapitre 2 vient l'interlude « Les Sables muets » (m21), puis le chapitre 3.
@@ -89,7 +90,7 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  }
  const actions=node(doc,'nav',null,'pw-debrief-actions');actions.setAttribute('aria-label','Quitter le compte rendu');
  actions.append(link,home);
- article.append(node(doc,'p','Mara Voss · AEGIS','pw-debrief-signature'),actions);
+ article.append(node(doc,'p',contactForLevel(level).signature,'pw-debrief-signature'),actions);
  parent.classList.add('pw-debrief-host');parent.append(article);
  doc.dispatchEvent(new Event('pink-wars-mission-debrief'));
  const shade=parent.closest('#shade');if(shade){shade.setAttribute('role','region');shade.setAttribute('aria-label','Compte rendu de la mission');}

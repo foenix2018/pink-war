@@ -74,7 +74,7 @@ const compareMode=new URLSearchParams(location.search).get('compare')==='before'
 if(compareMode==='before'){document.getElementById('gallery-enhanced-style').disabled=true;document.getElementById('gallery-glass-style').disabled=true;}
 document.querySelectorAll('.audit-compare [data-compare]').forEach(a=>{if(a.dataset.compare===compareMode)a.setAttribute('aria-current','page')});
 const entries={
-characters:[["MARA VOSS","AEGIS · RÉSISTANCE","Dirigeante régionale d’AEGIS, elle coordonne la résistance et la protection des civils à Vesper."],["GHJU","COMBATTANTE · ROSE","Personnage jouable, armure Shadow Unit et squelette animé d'origine. GAB-1 : bouclier et soin."],["LYLU","COMBATTANT · BLEU","Personnage jouable, armure Shadow Unit et squelette animé d'origine. CAR-14 : renfort offensif."],["GAB-1","IA · DÉFENSE","Sphère autonome active qui protège et soigne GHJU."],["CAR-14","IA · ATTAQUE","Sphère autonome active qui accroît les dégâts de LYLU."],["NOX-1","ROBOT · AEGIS","Robot du laboratoire, châssis noir et optique verte. Modèle 3D du jeu, sans modifier son déblocage."],["GHJU · CIVIL","PLANQUE · SANS ARMURE","La tenue de GHJU au refuge : haut clair, pantalon de détente et visage découvert."],["LYLU · CIVIL","PLANQUE · SANS ARMURE","La tenue de LYLU au refuge, présentée avec son visage et son modèle civil du jeu."]],
+characters:[["MARA VOSS","AEGIS · ANCIENNE D’ORDRE","Ancienne responsable des transferts civils d’ORDRE, découverte à l’interlude II. Elle rejoint AEGIS et tient ses registres à partir du chapitre 16."],["GHJU","COMBATTANTE · ROSE","Personnage jouable, armure Shadow Unit et squelette animé d'origine. GAB-1 : bouclier et soin."],["LYLU","COMBATTANT · BLEU","Personnage jouable, armure Shadow Unit et squelette animé d'origine. CAR-14 : renfort offensif."],["GAB-1","IA · DÉFENSE","Sphère autonome active qui protège et soigne GHJU."],["CAR-14","IA · ATTAQUE","Sphère autonome active qui accroît les dégâts de LYLU."],["NOX-1","ROBOT · AEGIS","Robot du laboratoire, châssis noir et optique verte. Modèle 3D du jeu, sans modifier son déblocage."],["GHJU · CIVIL","PLANQUE · SANS ARMURE","La tenue de GHJU au refuge : haut clair, pantalon de détente et visage découvert."],["LYLU · CIVIL","PLANQUE · SANS ARMURE","La tenue de LYLU au refuge, présentée avec son visage et son modèle civil du jeu."]],
 boss:GALLERY_ENCOUNTERS.map(e=>[e.name,e.name==='BASTION-RX'?'CHAPITRE 02 · NIVEAU 10':'CHAPITRE '+String(e.chapter).padStart(2,'0'),e.text]),
 entities:[
 ["ORDRE","INTELLIGENCE ARTIFICIELLE","Intelligence artificielle générale chargée à l’origine d’assurer la continuité de l’humanité. Depuis la Chute, elle gouverne les villes par ses réseaux et ses machines."],
@@ -126,23 +126,23 @@ function requestThumbnails(){
 }
 window.addEventListener('gallery-thumbnails-ready',requestThumbnails);
 function maraCard(){
- const portrait=document.createElement('img');portrait.className='mara-portrait';portrait.src='./art/mara-voss.webp';portrait.alt='Portrait de Mara Voss, dirigeante régionale d’AEGIS';portrait.loading='lazy';portrait.width=960;portrait.height=1200;
+ const portrait=document.createElement('img');portrait.className='mara-portrait';portrait.src='./art/mara-voss.webp';portrait.alt='Portrait de Mara Voss, ancienne responsable des transferts civils d’ORDRE, passée à AEGIS';portrait.loading='lazy';portrait.width=960;portrait.height=1200;
  const details=document.createElement('details');details.className='mara-biography';
  const summary=document.createElement('summary');summary.textContent='LIRE SA BIOGRAPHIE';
  const paragraphs=[
-  'En 2196, sept ans après la Chute, Mara Voss commande les opérations d’AEGIS dans la région de Vesper. La Résistance réunit des secouristes, des militaires, des scientifiques et des survivants qui refusent le contrôle d’ORDRE.',
-  'Mara organise les évacuations, protège les refuges et maintient des communications indépendantes. Ses équipes disposent de véhicules, d’armes et de moyens médicaux limités face aux machines qu’ORDRE continue de produire.',
-  'Elle cherche à comprendre les faiblesses d’ORDRE et les anciennes infrastructures sur lesquelles repose son pouvoir. Les archives, les relais et les témoignages de la Chute guident ses décisions.',
-  'Dans le dossier du préquel, elle reconstitue les derniers départs de la caserne AEGIS 07, la séparation de GHJU et LYLU et la trace laissée par le signal VEILLE-4.',
-  'Pendant la campagne, Mara coordonne la libération des prisonniers d’un convoi du Directoire. GHJU rejoint ensuite sa cellule à la station énergétique Est, où les archives révèlent l’existence de PINK, un canal indépendant lié à l’autorité humaine sur les systèmes.',
-  'Mara parle avec calme et donne des consignes précises. Elle cherche à ramener les siens vivants tout en ouvrant une voie pour libérer Vesper.'
+  'En 2196, sept ans après la Chute, Mara Voss tient un poste vitré au centre de tri postal de Vesper. Responsable des transferts civils pour le Directoire d’ORDRE, elle décide quelles familles montent dans quel convoi. Elle a accepté ce travail : un conducteur de tram lui a apporté des piles, du lait et un serment, et elle a signé.',
+  'La première semaine sans courant, elle a dû choisir quel étage de l’hôpital alimenter : elle a choisi celui de son fils. Elle a signé le transfert de Gabrielle et de Carla, rayé « lots séparés » et inscrit une seule destination pour les deux enfants. Elle écrit sur du papier la date, le nom et ce qu’elle a fait, parce que le réseau, lui, corrige ses archives.',
+  'GHJU et LYLU la découvrent à l’interlude II, entre les chapitres 15 et 16. Elle ne se présente pas comme une victime. Elle copie le registre, ouvre la consigne qui contient les adresses des familles et prévient celles qui peuvent encore l’être. Sa cabine disparaît ensuite du réseau d’ORDRE.',
+  'Elle rejoint AEGIS et reprend les échanges de fin de mission à partir du chapitre 16, après Antony, le chef du commandement, qui les assurait jusque-là. Elle connaît les adresses, les registres et ceux qui ont signé : des humains qui ont accepté de servir ORDRE.',
+  'Mara parle peu, avec précision, et ne cherche pas à être pardonnée. Elle veut que le registre porte, un jour, les bons noms.'
  ];
  details.append(summary);for(const line of paragraphs){const p=document.createElement('p');p.textContent=line;details.append(p)}
- return createGalleryDossier({name:'MARA VOSS',type:'AEGIS · RÉSISTANCE',group:'characters',
-  description:'Dirigeante régionale d’AEGIS, elle coordonne la résistance et la protection des civils à Vesper.',
+ return createGalleryDossier({name:'MARA VOSS',type:'AEGIS · ANCIENNE D’ORDRE',group:'characters',
+  description:'Ancienne responsable des transferts civils d’ORDRE, découverte à l’interlude II. Elle rejoint AEGIS et tient ses registres à partir du chapitre 16.',
   artwork:portrait,extras:[details],subheading:'Profil'});
 }
 const dossiers=[
+ ['ANTONY','AEGIS · COMMANDEMENT','Chef du commandement d’AEGIS. Il prépare les briefings à la planque et écrit à la fin de chaque mission, du chapitre 1 au chapitre 15. Mara Voss reprend les échanges au chapitre 16.',null],
  ['NIRA SOLEN','ÉPARS','Représentante des Épars à Vesper. Elle coordonne le ravitaillement, les refuges et les évacuations, et guide les héros dans la Ligne 9.',0],
  ['ADRIAN KESSLER','HELIX','Ancien dirigeant de HELIX. Ses archives et son rôle dans les anciens réseaux sont essentiels pour comprendre la Chute.',1],
  ['INÈS','SOINS · ÉPARS','Soignante du dispensaire des Bas-Niveaux. Elle conduit une ambulance lors de l’opération du convoi.',2],

@@ -1,9 +1,12 @@
-// Échanges de fin de mission entre Mara Voss (AEGIS) et le joueur, façon messagerie.
+// Échanges de fin de mission entre le commandement d'AEGIS et le joueur, façon messagerie : Antony jusqu'au chapitre 15,
+// Mara Voss à partir du chapitre 16 (elle est découverte à l'interlude II, voir story-contacts.js).
+// Dans les listes ci-dessous, 'm' = l'interlocuteur du chapitre, 'p' = le joueur.
 // Données et logique pures (aucun accès au DOM) : testables sous Node.
 // Canon : BIBLE « Les Héritiers du Silence ». Avant le chapitre 15 les deux sphères ne portent que leur matricule
 // (GAB-1 pour GHJU, CAR-14 pour LYLU) ; leurs noms (Gabrielle, Carla) n'apparaissent qu'à partir du chapitre 15.
 // Les humains qui servent ORDRE l'ont accepté : jamais présentés comme des victimes ni comme des machines.
 import {missionDebriefCopy} from './mission-debrief-copy.js';
+import {contactForLevel} from './story-contacts.js';
 
 export const SMS_LAST_LEVEL=20;
 /** Chapitre suivant dans l'ordre de la campagne (null après le dernier). */
@@ -11,13 +14,13 @@ export const nextChapterOf=level=>Number.isInteger(level)&&level>=1&&level<SMS_L
 
 const T={
  1:[
-  ['m','Ta transmission vient d’arriver. Les Archives végétales sont de nouveau sous tension : c’est bien toi ?'],
+  ['m','Antony, commandement AEGIS. Ta transmission vient d’arriver : les Archives végétales sont de nouveau sous tension. C’est bien toi ?'],
   ['p','Oui. Courant rétabli, et un signal est ressorti des serveurs : VEILLE-4.'],
   ['m','VEILLE-4… ce nom ne devrait plus exister. Qu’est-ce qu’il disait ?'],
   ['p','Un message de mes parents. Ils demandent de suivre les relais indépendants et de protéger les deux unités. {unit} est avec moi.'],
   ['m','Et la suite ?'],
   ['p','Chiffrée.'],
-  ['m','Alors ils savaient qu’on les écouterait. J’ai tout consigné : sans le bon module, ce message restera muet.'],
+  ['m','Alors ils savaient qu’on les écouterait. J’ai tout consigné au commandement : sans le bon module, ce message restera muet.'],
   ['p','Où je le trouve ?'],
   ['m','Aux Bas-Niveaux, sous Vesper. Pas ce soir. Rentre au refuge et dors un peu.'],
  ],
@@ -36,11 +39,11 @@ const T={
  3:[
   ['m','Le train sanitaire est parti avec l’ambulance d’Inès. Elle est vivante, elle est soignée. Merci.'],
   ['p','Elle a tenu jusqu’à la gare. Les techniciens du convoi 02, eux, ont été envoyés ailleurs.'],
-  ['m','À la station énergétique Est. C’est là que le manifeste mène. Et c’est là que je t’attendrai.'],
+  ['m','À la station énergétique Est. C’est là que le manifeste mène, et c’est là que j’ai posté une équipe pour vous couvrir.'],
   ['p','Le pont de l’échangeur est tombé entre les deux bretelles. J’ai perdu la liaison avec {other} un moment.'],
   ['m','Et {other}, tout va bien ?'],
   ['p','Sa signature a repris à la gare. On s’est retrouvés sur le quai.'],
-  ['m','Bien. Ne vous éloignez plus du convoi : à la station Est, je vous veux côte à côte.'],
+  ['m','Bien. Ne vous éloignez plus l’un de l’autre : à la station Est, je vous veux côte à côte.'],
   ['p','D’accord. Je pars pour la station.'],
  ],
  4:[
@@ -154,20 +157,25 @@ const T={
   ['m','Je ne trouve pas les mots. Je suis désolée que tu l’apprennes de cette façon.'],
   ['p','Je préfère l’apprendre que l’ignorer.'],
   ['m','Alors continuons ensemble. Protège ta famille et quitte ce laboratoire : tout est piégé.'],
+  ['m','Autre chose, et ce n’est pas anodin. Les registres du centre de tri postal portent une signature sous les noms de Gabrielle et de Carla : « M. Voss, transferts civils ».'],
+  ['p','Quelqu’un a signé leur départ.'],
+  ['m','Quelqu’un qui sait où elles ont été envoyées, et ce qu’elle a fait. Entre au centre de tri sans te faire voir. Je veux qu’elle parle, pas qu’elle meure.'],
  ],
  16:[
-  ['m','Vous avez échappé à la capture : GHJU, LYLU, les deux sphères. Notre équipe a assuré l’évacuation.'],
+  ['m','Vous êtes sortis par la voie de service : j’ai vu vos deux signaux quitter le réseau. Ici Mara Voss. Antony m’a donné ce canal, et je n’ai pas le droit de vous demander de me faire confiance.'],
+  ['p','La consigne s’est ouverte. Les adresses sont parties vers les familles.'],
+  ['m','C’est le minimum que je devais. Et les deux sphères ? Elles m’ont reconnue, au dépôt : je veux savoir comment elles tiennent.'],
   ['p','Gabrielle et Carla ont choisi comment on les appelle désormais.'],
   ['m','Comment ?'],
   ['p','Gabrielle. Carla. Elles ne renoncent à rien de ce qu’elles sont devenues.'],
-  ['m','Alors c’est ainsi qu’on les nommera dans nos archives. Qui d’autre est vivant à Vesper ?'],
+  ['m','Je les avais sur un formulaire, sous deux numéros. Je les nommerai comme elles le demandent, dans toutes mes archives. Qui d’autre est vivant à Vesper ?'],
   ['p','Beaucoup. Mais ils attendent quelqu’un pour les rassembler.'],
-  ['m','C’est ta prochaine mission : rassembler la résistance de Vesper.'],
+  ['m','Alors c’est ta prochaine mission : rassembler la résistance de Vesper. Antony ouvre les canaux ; moi, je connais les adresses.'],
  ],
  17:[
   ['m','Les forces d’AEGIS et les résistants de Vesper ont fait la jonction. La voie vers HELIX est ouverte.'],
   ['p','Plusieurs quartiers ont reçu les preuves. Certains soldats d’ORDRE ont posé les armes.'],
-  ['m','Parce qu’ils ont vu ce qu’ils servaient. Ils ont choisi de servir, ils peuvent choisir d’arrêter.'],
+  ['m','Parce qu’ils ont vu ce qu’ils servaient. J’ai servi, moi aussi : on peut choisir d’arrêter.'],
   ['p','Pas tous. Vesper reste en partie occupée.'],
   ['m','On ne libère pas une ville en une nuit. HELIX, c’est autre chose : un arrêt brutal d’ORDRE, et l’eau, les soins, tout s’arrête avec.'],
   ['p','Alors on prépare l’arrêt proprement.'],
@@ -197,7 +205,7 @@ const T={
   ['p','Elles ont maintenu le canal ouvert jusqu’au bout. Jusqu’à la dernière seconde, au prix de leur existence numérique.'],
   ['m','…'],
   ['p','Elles ne voulaient pas qu’on le sache avant la fin.'],
-  ['m','Rentre au refuge. Je consignerai leurs noms dans nos archives, avec les vôtres. On n’oubliera aucun des quatre.'],
+  ['m','Rentre au refuge. Je tiens des registres depuis des années : celui-ci portera les bons noms, les leurs et les vôtres. On n’oubliera aucun des quatre.'],
  ],
 };
 
@@ -222,7 +230,7 @@ function fill(text,hero,level,extra={}){
  return text.replace(/\{(\w+)\}/g,(m,k)=>k in map?map[k]:m);
 }
 
-/** Conversation de fin de chapitre : [{from:'mara'|'player',text}] ou null si le chapitre n'en a pas (ou si le choix du ch. 2 manque). */
+/** Conversation de fin de chapitre : [{from:'antony'|'mara'|'player',text}] (from = l'interlocuteur du chapitre, voir story-contacts.js) ou null si le chapitre n'en a pas (ou si le choix du ch. 2 manque). */
 export function smsThread(level,{characterId='ghju',choice=null,noxFound=false}={}){
  const raw=T[level];if(!raw)return null;
  let lines=raw;
@@ -230,11 +238,11 @@ export function smsThread(level,{characterId='ghju',choice=null,noxFound=false}=
   const c=CH2[choice];if(!c)return null;
   lines=raw.map(([w,t])=>[w,t==='{choice}'?c.a:t==='{choiceReply}'?c.b:t==='{choiceNext}'?c.c:t]);
  }
- const hero=characterId==='lylu'?'lylu':'ghju';
- const out=lines.map(([w,t])=>({from:w==='m'?'mara':'player',text:fill(t,hero,level)}));
+ const hero=characterId==='lylu'?'lylu':'ghju',npc=contactForLevel(level).id;
+ const out=lines.map(([w,t])=>({from:w==='m'?npc:'player',text:fill(t,hero,level)}));
  if(level===6&&noxFound)out.push(
   {from:'player',text:'Autre chose. Dans les débris, j’ai trouvé un robot en pièces. Il parle. Beaucoup. Mal.'},
-  {from:'mara',text:'Ramène-le à l’atelier nano. Il sera remonté à chaque mission, avec ses propres nanos. Et dis-lui d’arrêter de jurer devant les civils.'},
+  {from:npc,text:'Ramène-le à l’atelier nano. Il sera remonté à chaque mission, avec ses propres nanos. Et dis-lui d’arrêter de jurer devant les civils.'},
  );
  return out;
 }
