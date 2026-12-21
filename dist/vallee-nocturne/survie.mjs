@@ -30,7 +30,7 @@ export function tickRun(run,units,p,time,dt,blocked){
   g.marked=null;g.ready=time+2.7;
   if(blocked(from,to))continue;
   const dir=subtract(to,from),d=norm(dir)||1;
-  run.bolts.push({at:from,vel:{x:dir.x*48/d,y:dir.y*48/d,z:dir.z*48/d},life:1.55});
+  run.bolts.push({at:from,from,vel:{x:dir.x*48/d,y:dir.y*48/d,z:dir.z*48/d},life:1.55});
   run.events.push({kind:'shot',id:u.id,from,to});
  }
  for(let i=run.bolts.length-1;i>=0;i--){const b=run.bolts[i],next=at(b.at,b.vel,dt);
@@ -38,7 +38,7 @@ export function tickRun(run,units,p,time,dt,blocked){
   if(b.life<=0||blocked(b.at,next)){run.bolts.splice(i,1);continue;}
   if(p.state==='walk'&&time>=run.safeUntil&&touches(b.at,next,target)){
    const soak=Math.min(run.shield,SHOT_DAMAGE);run.shield-=soak;run.hp=Math.max(0,run.hp-(SHOT_DAMAGE-soak));run.lastHit=time;
-   run.events.push({kind:'hit',x:b.at.x,y:b.at.y,z:b.at.z});run.bolts.splice(i,1);continue;
+   run.events.push({kind:'hit',x:b.from.x,y:b.from.y,z:b.from.z});run.bolts.splice(i,1);continue;
   }
   b.at=next;
  }

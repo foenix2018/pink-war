@@ -1,0 +1,17 @@
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#070b13;color:#eef6ff;font:15px system-ui}
+#jeu{display:block;width:100%;height:100%;touch-action:none}
+[hidden]{display:none!important}
+#valley-status{pointer-events:none;position:fixed;z-index:6;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 68px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);text-align:center;text-shadow:0 2px 6px #000}
+#valley-status:empty{display:none}
+#valley-status b{display:block;color:#ffafc5;letter-spacing:.07em;font-size:12px}
+#valley-status small{display:block;color:#eff4ff;font-size:11px}
+#valley-status :empty{display:none}
+#finish{position:fixed;z-index:90;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;min-width:245px;max-width:calc(100% - 30px);padding:22px;border:1px solid #627491;border-radius:14px;background:#0e1424ef}
+#finish h2{margin:0 0 10px}#finish p{margin:0 0 14px}
+#finish button{font:inherit;color:#fff;background:#212d47df;border:1px solid #627491;border-radius:9px;min-height:44px;padding:8px;touch-action:manipulation}
+.pw-hud[data-valley=true] .pw-hud-arms,.pw-hud[data-valley=true] .pw-hud-crouch-direct{display:none!important}
+body #m02-touch-controls .m02-actions{display:none!important}
+#m02-touch-controls .m02-stick-ring{position:relative}
+#m02-touch-controls .m02-stick-knob{position:absolute}
+@media (max-height:450px){#valley-status{top:calc(max(10px,env(safe-area-inset-top)) + 56px)}}
