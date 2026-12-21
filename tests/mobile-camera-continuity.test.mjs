@@ -44,5 +44,5 @@ test('all twenty campaign routes, both interludes, Creuset and the special playa
  }
  assert.match(src('game.js'),/arena.*training/);
  assert.match(src('planque.js'),/refugeLook\.step\(dt\)/);
- assert.match(src('interlude2.html'),/i2-play\.js\?v=i2-right-4/);
+ assert.match(src('interlude2.html'),/i2-play\.js\?v=i2-right-5/);
 });
