@@ -20,8 +20,8 @@ test('le poste Tony s’appuie sur le véritable bureau, sa chaise et le point d
  assert.ok(!layout.colliders.some(o=>o.y<1.4&&o.y+o.height>.4&&Math.abs(o.x-station.x)<o.hx+.28&&Math.abs(o.z-station.z)<o.hz+.28));
 });
 
-test('la V13 conserve le squelette, 8 morphs, 39 mouvements et revient exactement en position assise',async()=>{
- const data=gunzipSync(readFileSync(new URL('../dist/assets/hideout/Antony_V13_Commandement.glb.gz',import.meta.url)));
+test('la V15 conserve le squelette, 8 morphs, 39 mouvements et revient exactement en position assise',async()=>{
+ const data=gunzipSync(readFileSync(new URL('../dist/assets/hideout/Antony_V15_Commandement.glb.gz',import.meta.url)));
  globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:256,height:256,close(){}});
  const model=await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
  let textured=false;model.scene.traverse(o=>{if(o.isSkinnedMesh&&o.material.normalMap&&o.material.roughnessMap&&o.material.map)textured=true;});assert.ok(textured);

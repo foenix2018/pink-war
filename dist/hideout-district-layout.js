@@ -1,4 +1,4 @@
-import {ANTONY_COMMAND} from './aegis-commander-antony.js?v=V13-1';
+import {ANTONY_COMMAND} from './aegis-commander-antony.js?v=V15-1';
 // North is negative Z. The bridge/street is outside the private residence.
 export const DISTRICT_ENTRIES=Object.freeze({
  home:{x:0,z:11.9,width:3.3},

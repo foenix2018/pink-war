@@ -4,7 +4,7 @@ import {attachApartmentPortals} from './aegis-apartment-portals.js';
 import {DISTRICT_ENTRIES,wallAroundOpenings} from './hideout-district-layout.js?v=access-v3';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {createFunctionalProp} from './functional-props.js';
-import {createOperationsArt,CLINIC_PARTITIONS,OFFICE_DESKS,PLAN_TABLE} from './aegis-operations-art.js?v=formes-clinique-2-antony-v13-1';
+import {createOperationsArt,CLINIC_PARTITIONS,OFFICE_DESKS,PLAN_TABLE} from './aegis-operations-art.js?v=formes-clinique-2-antony-v15-1';
 // AEGIS extension: the original Blender apartment and its stations are retained.
 export const AEGIS_WINGS = [
  {id:'command',name:'Commandement AEGIS',side:-1,bounds:[-26.8,-11.35,-11.15,-2.25],entry:{x:-19,z:-3.5}},

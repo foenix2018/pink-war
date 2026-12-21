@@ -4,7 +4,7 @@ import {finishMaterial} from './aegis-material-finishes.js';
 import {bevelBox,limb,merge} from './geo.js';
 import {domesticLine} from './aegis-domestic-lines.js';
 import {createMapInfoPanel} from './world-info-panel.js';
-import {ANTONY_COMMAND,createCommanderAntony} from './aegis-commander-antony.js?v=V13-1';
+import {ANTONY_COMMAND,createCommanderAntony} from './aegis-commander-antony.js?v=V15-1';
 
 export const COMMAND_BYTES=130720;
 export function loadAegisCommandKit(read){

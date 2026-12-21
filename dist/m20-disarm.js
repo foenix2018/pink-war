@@ -47,10 +47,10 @@ export async function makeDisarm(T,scene,hero,index){
  await modern.ready;
  modern.setPonytail(false);
  const faceUrl=new URL('./assets/m20-epilogue/'+id+'-epilogue-speech.glb.gz',import.meta.url);
- const headAsset=Promise.all([import('./vendor/s19-gltf-loader.js?v=20261124b'),fetchPinkBinary(faceUrl,{
+ const fallback=()=>Promise.all([import('./vendor/s19-gltf-loader.js?v=20261124b'),fetchPinkBinary(faceUrl,{
   expectedBytes:id==='lylu'?1922300:2250932,valid:data=>data[0]===103&&data[1]===108&&data[2]===84&&data[3]===70
  })]).then(([{GLTFLoader},data])=>new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),new URL('./',faceUrl).href)).then(g=>g.scene).catch(()=>null);
- const bare=await headAsset;
+ const bare=id==='ghju'?await import('./ghju-portrait.js').then(m=>m.portrait(T)).catch(fallback):await fallback();
  const attached=new T.Group(),faceMorphs=[];
  if(bare){
   const inv=new T.Matrix4().fromArray(m.actor.data.bones[m.actor.bones.indexOf(head)].inverse);

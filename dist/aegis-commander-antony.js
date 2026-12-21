@@ -9,7 +9,7 @@ const required=['Hips','Spine','Spine1','Spine2','Neck','Head',
  'LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand',
  'LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','RightUpLeg','RightLeg','RightFoot','RightToeBase'];
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
-const source=new URL('./assets/hideout/Antony_V13_Commandement.glb.gz',import.meta.url);
+const source=new URL('./assets/hideout/Antony_V15_Commandement.glb.gz',import.meta.url);
 
 export function createCommanderAntony(T,{desk,host,fetcher=globalThis.fetch,readGltf}={}){
  const root=new T.Group();
@@ -76,7 +76,7 @@ export function createCommanderAntony(T,{desk,host,fetcher=globalThis.fetch,read
     if(readGltf)model=await readGltf();
     else{
      const [response,{GLTFLoader}]=await Promise.all([fetcher(source),import('./vendor/s19-gltf-loader.js')]);
-     if(!response.ok)throw Error('Tony V12 '+response.status);
+     if(!response.ok)throw Error('Tony V15 '+response.status);
      let bytes=new Uint8Array(await response.arrayBuffer());
      if(bytes[0]===31&&bytes[1]===139)bytes=gunzipSync(bytes);
      model=await new GLTFLoader().parseAsync(bytes.buffer,'');
@@ -85,7 +85,7 @@ export function createCommanderAntony(T,{desk,host,fetcher=globalThis.fetch,read
     if(required.some(n=>!byName[n])||model.animations.length!==39)throw Error('Rig Tony incomplet');
     if(disposed){free(model.scene);return false;}
     bones=byName;rest=Object.values(bones).map(b=>[b,b.position.clone(),b.quaternion.clone(),b.scale.clone()]);
-    avatar=model.scene;avatar.name='Tony / portrait V13';
+    avatar=model.scene;avatar.name='Tony / portrait V15';
     avatar.traverse(o=>{if(o.isMesh){
      o.castShadow=false; o.receiveShadow=false;
      // Original rig bounds describe the upright character, not the seated pose.

@@ -40,6 +40,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  }
  const root=new T.Group();root.name=hero+' / tenue civile';root.visible=false;
  const visual=gltf.scene;root.add(visual);visual.updateMatrixWorld(true);
+ if(ghju)try{await (await import('./ghju-portrait.js')).fitCivilPortrait(T,visual)}catch(e){console.warn('GHJU / visage civil de secours',e)}
  const bones=new Map(),morphs=[],soles=[[],[]];let draws=0,triangles=0;
  const shoes=ghju?['Shoe outsole','Shoes','Boot shafts']:['Sneaker outsole'];
  visual.traverse(o=>{
