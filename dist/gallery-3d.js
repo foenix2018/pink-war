@@ -6,6 +6,7 @@ import {shadowOverlay} from './shadow-reach-policy.js';
 import {installShadowReach} from './shadow-reach.js';
 import {watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 import {applyWorldShadows} from './world-shadows.js';
+import {galleryARMode,createGalleryQuestAR} from './gallery-quest-ar.js';
 // Galerie Pink Wars — aperçu NATIF des objets du moteur, sans proxy ni modèle factice.
 // La prévisualisation ne dépend pas des CDN d'export glTF/AR.
 import * as T from './vendor/three.webgpu.min.js';
@@ -74,6 +75,26 @@ const enemyForms={'SP-09':'sp09',[OT01_CODE]:'spectre','R-11':'bulwark','SY-05':
 const surfaceMat=color=>new T.MeshStandardMaterial({color,metalness:.52,roughness:.47});
 function clearExports(){for(const u of exportUrls)URL.revokeObjectURL(u);exportUrls=[];}
 function setStatus(message){status.textContent=message;}
+let arMode=galleryARMode(navigator,false),questAR=null,arCheckPending=false;
+if(arMode!=='quick-look'&&navigator.xr?.isSessionSupported){
+ arCheckPending=true;
+ Promise.resolve().then(()=>navigator.xr.isSessionSupported('immersive-ar')).then(async supported=>{
+  if(!supported)return;
+  const {WebGLRenderer}=await import('./vendor/three.module.min.js');
+  questAR=createGalleryQuestAR(T,WebGLRenderer,{
+   status:setStatus,
+   onEnd:()=>{if(item&&!viewer.hidden){arButton.disabled=false;setStatus(questAR.instructions);startDraw();}}
+  });
+  arMode='webxr';
+ }).catch(()=>{}).finally(()=>{
+  arCheckPending=false;
+  if(item&&!viewer.hidden){
+   if(arMode==='webxr'){arButton.textContent='AR · PLACER DANS MA PIÈCE';arButton.disabled=false;}
+   else if(arMode==='quest-unavailable')setStatus('Réalité mixte indisponible : ouvre le jeu dans Meta Quest Browser et vérifie que le passthrough est activé.');
+  }
+ });
+}
+
 const extraNames=new Set(['NOX-1','GHJU · CIVIL','LYLU · CIVIL',...GALLERY_ENCOUNTERS.map(e=>e.name)]);
 async function actualObject(name){
  name=canonicalOT01Name(name);
@@ -240,7 +261,7 @@ function fitObject(root){
  return meshes;
 }
 function draw(now){
- if(viewer.hidden||!item){running=false;return;}
+ if(viewer.hidden||!item||questAR?.active){running=false;return;}
  const dt=Math.min(.05,(now-previousTime)/1000||.016);
  previousTime=now;
  const rect=canvas.getBoundingClientRect();
@@ -291,7 +312,7 @@ function draw(now){
  requestAnimationFrame(draw);
 }
 function startDraw(){if(!running){running=true;renderer.frameBudget?.resetTiming();previousTime=performance.now();requestAnimationFrame(draw);}}
-window.galleryClose=()=>{item?.stopSpeaking?.();if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
+window.galleryClose=()=>{questAR?.end();item?.stopSpeaking?.();if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
 window.galleryAngle=(side='face')=>{bearing=(item?.front?Math.PI:0)+(side==='dos'?Math.PI:side==='profil'?Math.PI/2:.30);elevation=.12;zoom=item?.outfit?3.65:4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+(item?.name==='BASTION-RX'?-.5:item?.name==='SP-09'?-.48:.45);elevation=item?.name==='BASTION-RX'?-.16:.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryToggleRotation=()=>{autoRotate=!autoRotate;$('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';};
@@ -325,6 +346,7 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
   else{bearing=(entry.front?Math.PI:0)+(name==='BASTION-RX'?-.5:name==='SP-09'?-.56:name==='BR-11'?-.43:.45);elevation=name==='BASTION-RX'?-.16:name==='BR-11'?-.065:.16;zoom=entry.outfit?3.65:4.1;if(entry.outfit)autoRotate=false;}
   $('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';groundTick=5;
   setStatus(entry.source+' · '+count+' maillages'+(repaired?' · '+repaired+' matériaux réparés':'')+' · glisser pour tourner, pincer pour zoomer.');
+  if(arMode==='webxr')arButton.textContent='AR · PLACER DANS MA PIÈCE';
   arButton.disabled=false;startDraw();
  }catch(e){if(token!==requestId)return;setStatus('Échec '+galleryBuildVersion+' · '+name+' : '+(e.message||e)+' · '+String(e.stack||'').slice(0,520));arButton.disabled=true;console.error('Galerie Pink Wars',name,e);}
 };
@@ -344,8 +366,25 @@ $('companion-speak')?.addEventListener('click',()=>{
 window.galleryAR=async()=>{
  if(!item)return;
  const active=item;
+ if(arCheckPending){
+  setStatus('Détection de la réalité mixte… réessaie dans un instant.');return;
+ }
+ if(arMode==='webxr'){
+  if(questAR.active)return;
+  arButton.disabled=true;
+  setStatus(questAR.instructions);
+  try{
+   await questAR.start(navigator.xr,{root:active.root,bounds:visibleBounds,front:active.front,soldier:!!active.soldier,name:active.name});
+  }catch(e){
+   if(item===active){arButton.disabled=false;setStatus('Réalité mixte : '+(e.message||e)+'. Vérifie les autorisations du casque, puis réessaie.');}
+  }
+  return;
+ }
+ if(arMode==='quest-unavailable'){
+  setStatus('Réalité mixte indisponible : ouvre le jeu dans Meta Quest Browser et vérifie que le passthrough est activé.');return;
+ }
  if(arReady){
-  if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){
+  if(arMode==='quick-look'){
    const url=modelViewer.getAttribute('ios-src');
    if(!url){setStatus('AR iOS : fichier USDZ absent.');return;}
    const a=document.createElement('a');a.href=url;a.rel='ar';
@@ -363,7 +402,7 @@ window.galleryAR=async()=>{
  setStatus('Conversion du modèle '+active.name+' pour la réalité augmentée…');
  try{
   await Promise.race([customElements.whenDefined('model-viewer'),new Promise((_,reject)=>setTimeout(()=>reject(Error('Module AR non chargé')),10000))]);
-  const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isIOS=arMode==='quick-look';
   if(isIOS){
    const {USDZExporter}=await import('https://esm.sh/three@0.170.0/examples/jsm/exporters/USDZExporter.js');
    const exportRoot=new T.Group();

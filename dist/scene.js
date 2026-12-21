@@ -51,7 +51,7 @@ const glowTexture = () => canvasTexture(128, 128, (c, w) => {
   c.fillStyle = g; c.fillRect(0, 0, w, w);
 });
 
-export async function createScene(canvas, quality, forceWebGL = false, characterId = 'ghju', { startInRange = false } = {}) {
+export async function createScene(canvas, quality, forceWebGL = false, characterId = 'ghju', { startInRange = false, fastArena = false } = {}) {
   loadSE03().catch(()=>{}); // SE-03 (vague 1 de l'arène) : modèle Blender préchargé
   let character=characterForId('ghju'),themeApplied=false;
   const palette={...character.palette},themeHalos=[];
@@ -131,9 +131,9 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     const batches = new Map();
     const batch = (mat, pos, scale, rot = 0) => { if (!batches.has(mat)) batches.set(mat, []); batches.get(mat).push({ pos, scale, rot }); };
     const beforeArena=new Set(scene.children);
-    city = createFortifiedArena(T,scene,arenaObstacles,COVER_WALLS,{quality:profile.artQuality,environment:surfaces.environment,webgpu:!!renderer.backend?.isWebGPUBackend});
+    city = createFortifiedArena(T,scene,arenaObstacles,COVER_WALLS,{quality:profile.artQuality,environment:surfaces.environment,webgpu:!!renderer.backend?.isWebGPUBackend,immersiveEconomy:fastArena});
     const cityMats = city.materials;
-    traversal = createTraversalArt(scene, arenaObstacles, cityMats, {low:profile.artQuality==='low'});
+    traversal = createTraversalArt(scene, arenaObstacles, cityMats, {low:fastArena||profile.artQuality==='low'});
     for(const child of [...scene.children])if(!beforeArena.has(child))arenaRoot.add(child);
     // A traversable service bridge: stepped approaches, a level deck, and guarded sides.
     const bridgeX = CATWALK.x, bridgeWidth = 5.8, stairCount = 12;
@@ -177,7 +177,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
       instance.castShadow = !mat.isMeshBasicMaterial; instance.receiveShadow = !mat.isMeshBasicMaterial; instance.computeBoundingSphere(); arenaRoot.add(instance);
     }
 
-    arenaOcclusion=createGroundOcclusion(T,arenaRoot,arenaObstacles,{compact:profile.artQuality==='low'});
+    arenaOcclusion=createGroundOcclusion(T,arenaRoot,arenaObstacles,{compact:fastArena||profile.artQuality==='low'});
     city.setAccent(palette.rose);
   }
 
@@ -212,8 +212,9 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     if(!profile.robot)installShadowUnit(model,profile);
     model.root.visible=false;scene.add(model.root);return model;
   };
-  const soldiers=Object.fromEntries([...CHARACTERS,...(NOX_FORCED||characterId==='nox'&&NOX_ENABLED?[NOX_PROFILE]:[])].map(profile=>[profile.id,makeSoldier(profile)]));
-  const startId=NOX_FORCED||characterId==='nox'&&NOX_ENABLED?'nox':'ghju';
+  const startId=NOX_FORCED||characterId==='nox'&&NOX_ENABLED?'nox':fastArena?characterForId(characterId).id:'ghju';
+  const profiles=fastArena?[characterForId(startId)]:[...CHARACTERS,...(NOX_FORCED||characterId==='nox'&&NOX_ENABLED?[NOX_PROFILE]:[])];
+  const soldiers=Object.fromEntries(profiles.map(profile=>[profile.id,makeSoldier(profile)]));
   soldiers[startId].root.visible=true;
   let soldier=soldiers[startId];
   if(NOX_FORCED)Object.defineProperty(window,'__NOX_DEBUG',{configurable:true,get:()=>({soldier,soldiers,camera,scene,renderer})});
@@ -337,7 +338,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   // Survival pickups: a rose medical cross or an energy cell, turning above a ground ring.
   const pickupMeshes=new Map();
   function makePickup(kind){return createSupplyPickup(T,{kind,webgpu:!!renderer.backend?.isWebGPUBackend,accent:palette.rose,low:profile.phone||quality==='low'}).root;}
-  function resetDynamic(){city?.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt.update(null);combatFX.reset();laserFX.reset();traversal?.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);for(const g of station.own)g.dispose();}weaponStations.clear();for(const m of monsters.values())scene.remove(m);monsters.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
+  function resetDynamic(){city?.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt?.update(null);combatFX.reset();laserFX.reset();traversal?.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);for(const g of station.own)g.dispose();}weaponStations.clear();for(const m of monsters.values())scene.remove(m);monsters.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
   function sync(sim,time,dt){
     if(!br11Warm&&sim.fortressArena&&sim.wave>=1){br11Warm=true;void preloadBR11(lowEnemies);}
     if(!sp09Warm&&sim.fortressArena&&sim.wave>=3){sp09Warm=true;void preloadSP09(lowEnemies);}
@@ -422,7 +423,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
       canvas.removeEventListener('webglcontextlost',contextLost);renderer.setAnimationLoop(null);enemyFailureFX.dispose();worldShadows.dispose();arenaOcclusion?.dispose();
       renderer.dispose();renderer.forceContextLoss?.();
       // Fresh resources avoid reusing texture state from a destroyed GPU device.
-      const next = await createScene(nextCanvas, nextQuality, true,character.id,{startInRange:rangeActive});
+      const next = await createScene(nextCanvas, nextQuality, true,character.id,{startInRange:rangeActive,fastArena});
       next.setCampaignActive(campaignActive,'breach');
       next.setRangeActive(rangeActive);if(labActive)next.setLabActive(true);
       next.camera.position.copy(camera.position); next.camera.rotation.copy(camera.rotation); next.camera.fov = camera.fov; next.camera.updateProjectionMatrix();
@@ -434,8 +435,14 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     try { return await recovery; } finally { recovery = null; }
   }
   let campaignArt=emptyCampaignArt,breachArt=null,breachActive=false;
-  const rangeArt=createShootingRangeArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset,ultraMac:!!profile.hubUltra,iosUltra:!!profile.iosUltra});
-  const rangeObstacles=[...rangeArt.obstacles];
+  let rangeArt=null;
+  const rangeObstacles=[];
+  function ensureRange(){
+    if(rangeArt)return;
+    rangeArt=createShootingRangeArt(T,scene,{low:profile.artQuality==='low'||profile.phone||profile.headset,ultraMac:!!profile.hubUltra,iosUltra:!!profile.iosUltra});
+    rangeObstacles.push(...rangeArt.obstacles);
+  }
+  if(!fastArena||startInRange)ensureRange();
   let campaignActive=false,rangeActive=false,labActive=false,labArt=null;
   resize();
   function styleBreach(){scene.fog.color.setHex(0x171329);sky.material.map=skyTexture;sky.material.needsUpdate=true;renderer.toneMappingExposure=1.05;hemisphere.intensity=.95;sun.intensity=1.8;rim.intensity=.48;hemisphere.color.setHex(0x9eafff);sun.color.setHex(0x9ebaff);portal.visible=false;dust.visible=false;}
@@ -464,12 +471,16 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   }
   function setRangeActive(enabled){
     const wasActive=rangeActive;rangeActive=!!enabled;
+    if(rangeActive)ensureRange();
     for(const light of [hemisphere,sun,rim])light.visible=!rangeActive;
     if(wasActive!==rangeActive)resize();
     if(rangeActive)worldShadows.update(0,{x:0,z:0},{enabled:false,maps:false,manageRenderer:false});
     if(wasActive&&!rangeActive)rangeArt.update(null);
-    rangeArt.root.visible=rangeActive&&!labActive;if(labArt)labArt.root.visible=rangeActive&&labActive;
-    rangeArt.shadows.setActive(rangeActive&&!labActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality),dirtyOnly:activeProfile.hubUltra});
+    if(rangeArt){
+      rangeArt.root.visible=rangeActive&&!labActive;
+      rangeArt.shadows.setActive(rangeActive&&!labActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality),dirtyOnly:activeProfile.hubUltra});
+    }
+    if(labArt)labArt.root.visible=rangeActive&&labActive;
     sun.castShadow=!rangeActive&&shadowsEnabled()&&activeProfile.shadows;
     if(!rangeActive)renderer.shadowMap.enabled=shadowsEnabled()&&activeProfile.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
     // The original portal and its particles are NOT children of arenaRoot.
@@ -498,7 +509,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     arenaRoot.visible=true;
     obstacles.push(...arenaObstacles);
   }
-  return {T,scene,camera,moon,beginDeath,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},rangeArt,setRangeActive,setLabActive,get labActive(){return labActive;},get labArt(){return labArt;},setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
+  return {T,scene,camera,moon,beginDeath,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},get rangeArt(){return rangeArt;},setRangeActive,setLabActive,get labActive(){return labActive;},get labArt(){return labArt;},setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
     holsterGun,setPlayerVisible,
     get lost(){return lost;},get backend(){return rendererLabel(renderer);},render:()=>{if(!lost){camera.updateWorldMatrix(true,false);moon.update(camera);lightBlade();renderer.render(scene,camera);}}};
 }

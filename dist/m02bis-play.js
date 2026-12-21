@@ -936,7 +936,7 @@ async function boot(){
   xrButton.onclick=()=>{if(rig){void xr.enter().catch(error=>{$('status').textContent=error.message;});return;}
    xrButton.disabled=true;void loadRig().then(()=>{$('status').textContent='Casque prêt : appuie à nouveau sur VR.';})
    .catch(()=>{$('status').textContent='Équipement VR indisponible. Réessaie.';}).finally(()=>{xrButton.disabled=false;});};
-  if(missionVRRequested())void loadRig().catch(()=>{});
+  if(missionVRRequested()||xrModule.questControllerPromptPreferred())void loadRig().catch(()=>{});
  }
  function currentGame(){
   const game=encounter?.game??standby;

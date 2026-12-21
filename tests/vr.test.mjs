@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.core.min.js';
 import { ArenaGame } from '../dist/game-logic.js';
+import { ECLIPSE_SLOT } from '../dist/eclipse-knife.js';
 import { VRController, traceVRAim, VR_DEFAULTS, sanitizeVRSettings, questControls, buttonNames, hapticPlan, pickFrameRate, perfStep } from '../dist/vr.js';
 
+const identityPose={transform:{matrix:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}};
 const buttons = () => Array.from({length:6},()=>({pressed:false,value:0}));
 function setup(game = { charge:0, triggerHeld:false, reload:()=>true, cycleWeapon:()=>true }, settings = VR_DEFAULTS) {
   const left = { handedness:'left', targetRaySpace:{hand:'left'}, gamepad:{axes:[0,0,0,0],buttons:buttons()} };
@@ -11,7 +13,7 @@ function setup(game = { charge:0, triggerHeld:false, reload:()=>true, cycleWeapo
   let phase = 'playing', exits = 0;
   const state = Object.assign(Object.create(VRController.prototype), {
     mode:'xr',settings,session:{inputSources:[right,left],visibilityState:'visible'},previous:new Map(),controllers:[],snapArmed:true,triggerBlocked:false,
-    hooks:{game:()=>game,phase:()=>phase,togglePause:()=>{phase=phase==='playing'?'paused':'playing';},pause:()=>{if(phase==='playing')phase='paused';},begin:()=>{phase='playing';},world:()=>({renderer:{xr:{getReferenceSpace:()=>({})}}})},
+    hooks:{game:()=>game,phase:()=>phase,togglePause:()=>{phase=phase==='playing'?'paused':'playing';},pause:()=>{if(phase==='playing')phase='paused';},begin:()=>{phase='playing';},world:()=>({renderer:{xr:{getReferenceSpace:()=>({}),getFrame:()=>({getPose:()=>identityPose})}}})},
     exit:async()=>{exits++;},fail:()=>{}
   });
   return {state,left,right,game,phase:()=>phase,setPhase:v=>{phase=v;},exits:()=>exits};
@@ -107,14 +109,24 @@ test('X pauses and resumes without a held trigger firing',()=>{
  down(left,4);assert.equal(state.input().fire,false);assert.equal(phase(),'playing');
  down(right,0,false);state.input();down(right,0);assert.equal(state.input().fire,true);
 });
-test('loss of the right pose or a blurred session cancels a heavy charge and pauses safely',()=>{
-  const {state,right,game,phase,setPhase}=setup();game.charge=.6;game.triggerHeld=true;down(right,0);
-  const frame={getPose:space=>space.hand==='right'?null:{}};
-  assert.equal(state.input(frame).fire,false);assert.equal(phase(),'paused');assert.equal(game.charge,0);assert.equal(state.trackingLost,true);
+test('right occlusion cancels a charge without suspending locomotion; a blurred session pauses',()=>{
+  const {state,left,right,game,phase,setPhase}=setup();state.input();game.charge=.6;game.triggerHeld=true;down(right,0);left.gamepad.axes[3]=-1;
+  const frame={getPose:space=>space.hand==='right'?null:identityPose};
+  const result=state.input(frame);assert.equal(result.fire,false);assert.equal(result.z,-1);assert.equal(phase(),'playing');assert.equal(game.charge,0);assert.equal(state.trackingLost,true);
   setPhase('playing');state.session.visibilityState='visible-blurred';game.charge=.4;
   assert.equal(state.input({getPose:()=>({})}).fire,false);assert.equal(game.charge,0);assert.equal(phase(),'paused');
   state.session.visibilityState='visible';setPhase('playing');assert.equal(state.input().fire,false);
   down(right,0,false);state.input();down(right,0);assert.equal(state.input().fire,true);
+});
+
+test('Quest arena ignores a held X through the system menu until a fresh press',()=>{
+ const {state,left,right,phase}=setup();state.input();
+ down(left,4);down(right,0);state.session.visibilityState='visible-blurred';
+ // Quest can remove the input sources while its system UI owns focus.
+ state.session.inputSources=[];state.input();
+ state.session.inputSources=[right,left];state.session.visibilityState='visible';assert.equal(state.input().fire,false);assert.equal(phase(),'paused');
+ down(left,4,false);state.input();down(left,4);assert.equal(state.input().fire,false);assert.equal(phase(),'playing');
+ down(right,0,false);state.input();down(right,0);assert.equal(state.input().fire,true);
 });
 
 test('charged weapon uses the right trigger hold and releases a partial shot, then recharges with B',()=>{
@@ -131,11 +143,11 @@ test('charged weapon uses the right trigger hold and releases a partial shot, th
 });
 
 test('Y cycles unlocked weapons, A jumps without changing weapon batteries',()=>{
-  const game=new ArenaGame();game.selectWeapon(0);game.ownedWeapons.delete(7);game.wave=5;game.nextWave=-1;game.ammo[0]=7;game.ammo[1]=18;game.ammo[2]=4;game.ownedWeapons.add(1);game.ownedWeapons.add(2);
+  const game=new ArenaGame();game.selectWeapon(0);game.ownedWeapons=new Set([0,1,2,ECLIPSE_SLOT]);game.wave=5;game.nextWave=-1;game.ammo[0]=7;game.ammo[1]=18;game.ammo[2]=4;game.ownedWeapons.add(1);game.ownedWeapons.add(2);
   const {state,left,right}=setup(game);
   down(right,4);assert.equal(state.input().jump,true);assert.equal(game.weaponIndex,0);
   down(right,4,false);state.input();
-  for(let i=0;i<3;i++){down(left,5);state.input();assert.equal(game.weaponIndex,[1,2,8][i]);down(left,5,false);state.input();}
+  for(let i=0;i<3;i++){down(left,5);state.input();assert.equal(game.weaponIndex,[1,2,ECLIPSE_SLOT][i]);down(left,5,false);state.input();}
   assert.deepEqual(game.ammo.slice(0,3),[7,18,4]);assert.equal(game.selectWeapon(4),false);
 });
 test('VR aiming transforms the controller through the rig and uses the actual muzzle',()=>{
@@ -187,7 +199,7 @@ test('left middle-finger GRIP aims independently of right index fire; left trigg
  down(right,0);input=state.input();assert.equal(input.aim,true);assert.equal(input.fire,true);
  down(right,5);input=state.input();assert.equal(input.fire,false);assert.equal(reloads,1);assert.equal(game.charge,0);
  down(right,5,false);down(right,0,false);state.input();down(right,0);assert.equal(state.input().fire,true);
- const lost={getPose:space=>space.hand==='left'?null:{}};
+ const lost={getPose:space=>space.hand==='left'?null:identityPose};
  assert.equal(state.input(lost).aim,false,'an untracked left aiming hand cannot aim');
  setPhase('paused');input=state.input();assert.equal(input.aim,false);assert.equal(input.fire,false);assert.equal(phase(),'paused');
  setPhase('over');assert.equal(state.input().aim,false);
@@ -257,7 +269,7 @@ test('settings are validated and fall back to the defaults',()=>{
 test('Quest tutorial spells out right index firing, left middle-finger aiming, right-grip sprint and A/B/Y/X mapping',()=>{
   for(const hand of ['right','left']){
     const controls=Object.fromEntries(questControls(hand)),main=hand==='left'?'gauche':'droite',free=hand==='left'?'droite':'gauche';
-    assert.equal(controls[`Gâchette INDEX ${main}`],'Tirer · AURORA : maintenir pour déployer la lame');
+    assert.equal(controls[`Gâchette INDEX ${main}`],'Tirer · ÉCLIPSE-01 : lancer à distance, frapper de près');
     assert.equal(controls[`Gâchette MAJEUR ${main}`],'Courir (maintenir) · prise de tir conservée');
     assert.match(controls[`Gâchette MAJEUR ${free}`],/^Épauler \/ viser : amène la lunette devant l’œil/);
     assert.match(controls[`Gâchette INDEX ${free}`],/charge à impulsion/);
@@ -318,11 +330,16 @@ test('the muzzle and physical shot direction both follow tracked recoil of the p
   gun.rotation.x=.16;aim=state.aim();assert.ok(aim.direction.distanceTo(new T.Vector3(0,Math.sin(.16),-Math.cos(.16)))<1e-8,'the ballistic ray follows the visible barrel during tracked recoil');
 });
 test('the VR portal strip and health display release all resources on headset exit',()=>{
-  const original=globalThis.document;globalThis.document={createElement:()=>({width:0,height:0})};
+  const original=globalThis.document,originalPath=globalThis.Path2D;
+  globalThis.document={createElement:()=>({width:0,height:0})};
+  globalThis.Path2D??=class Path2D{};
   try{
     const camera=new T.PerspectiveCamera(),state=Object.assign(Object.create(VRController.prototype),{hooks:{world:()=>({T,camera})}});
     state.makeHUD();assert.equal(camera.children.length,3);assert.ok(state.hud.portal);
-    let disposed=0;for(const item of [state.hud,state.hud.portal])for(const resource of [item.plane.geometry,item.plane.material,item.texture])resource.addEventListener('dispose',()=>disposed++);
-    state.removeHUD();assert.equal(camera.children.length,0);assert.equal(disposed,6);assert.equal(state.hud,null);assert.doesNotThrow(()=>state.removeHUD());
-  }finally{globalThis.document=original;}
+    let disposed=0;const resources=new Set();
+    for(const item of [state.hud,state.hud.portal])for(const resource of [item.plane.geometry,item.plane.material,item.texture])resources.add(resource);
+    state.hud.objective.group.traverse(o=>{if(o.isMesh){resources.add(o.geometry);resources.add(o.material);}});
+    for(const resource of resources)resource.addEventListener('dispose',()=>disposed++);
+    state.removeHUD();assert.equal(camera.children.length,0);assert.equal(disposed,11);assert.equal(state.hud,null);assert.doesNotThrow(()=>state.removeHUD());
+  }finally{globalThis.document=original;if(originalPath)globalThis.Path2D=originalPath;else delete globalThis.Path2D;}
 });

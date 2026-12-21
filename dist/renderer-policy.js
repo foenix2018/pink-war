@@ -1,5 +1,6 @@
 import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
 import {registerPauseGraphics} from './pause-graphics.js?v=1';
+import {isMetaQuest,rememberQuestQuality} from './quest-render-budget.js';
 // The wrapper's class is not its backend: WebGPURenderer can fall back to WebGL2.
 export function rendererBackend(renderer){
  if(!renderer)return 'unavailable';
@@ -13,7 +14,8 @@ export function rendererLabel(renderer){const backend=rendererBackend(renderer);
 export function graphicsProfile(environment={},quality='auto',forceWebGL=false){
   const ua=environment.userAgent||'',touch=environment.maxTouchPoints||0;
   const ios=/iPhone|iPad|iPod/i.test(ua)||(environment.platform==='MacIntel'&&touch>1);
-  const headset=/OculusBrowser|Quest|PicoBrowser/i.test(ua);
+  const quest=isMetaQuest(environment),headset=quest||/OculusBrowser|Quest|PicoBrowser/i.test(ua);
+  const questEconomy=quest&&quality!=='high';
   const phone=!headset&&(ios||/Android.*Mobile/i.test(ua));
   const iphone=phone&&/iPhone|iPod/i.test(ua);
   // Stay crisp at launch; only the iPhone's foreground scene adapts earlier.
@@ -33,16 +35,16 @@ export function graphicsProfile(environment={},quality='auto',forceWebGL=false){
   const adaptive=detailAdaptive||!headset&&['auto','balanced','low','performance'].includes(quality);
   const detailPixels=phone?720000:tablet?1120000:mac?1550000:compatible?1600000:3200000;
   const tabletPixels=({performance:450000,low:510000,auto:610000,balanced:800000})[quality]??1150000;
-  return {quality,ios,iphone,mac,phone,tablet,headset,compatible,economy,adaptive,detailAdaptive,
+  return {quality,ios,iphone,mac,phone,tablet,headset,quest,compatible,economy,adaptive,detailAdaptive,
     frameTargetMs:iphonePriority?20.5:phone?24:tablet?21.5:macEconomy?25:19.5,frameRecoveryMs:iphonePriority?17:phone?18.5:tablet?17.8:macEconomy?19:17.2,frameRecoveryWindows:iphonePriority?5:6,
     frameMinimumScale:detailAdaptive?(phone?.71:.70):iphonePriority?(fast||quality==='low'?.55:.60):undefined,
     preserveFrameEffects:detailAdaptive||['auto','balanced'].includes(quality),
     gradeSceneSamples:detailAdaptive&&(ios||tablet||mac||compatible)?2:undefined,
-    pixelRatioCap:tabletEconomy?1:phone?(quality==='high'?1.15:fast?(iphone?.76:.82):mobileLow?.90:1):compatible||economy||fast?1:quality==='low'?1:quality==='balanced'?1.4:quality==='high'?2:1.8,
-    preferWebGL:forceWebGL||ios||compatible||!environment.gpu,
-    antialias:!phone&&!compatible&&!economy&&!fast,shadows:!economy&&!fast&&!mobileLow,
-    maxPixels:detailAdaptive?detailPixels:phone?(fast?(iphone?480000:550000):mobileLow?650000:750000):tabletEconomy?tabletPixels:macEconomy?macPixels:fast?850000:compatible?1100000:quality==='balanced'?2000000:quality==='high'?3200000:2400000,
-    artQuality:detailAdaptive?'high':phone||compatible||economy||fast?'low':quality==='balanced'?'high':quality,skyWidth:phone||compatible||economy||fast||quality==='low'?1024:2048};
+    pixelRatioCap:questEconomy?1:tabletEconomy?1:phone?(quality==='high'?1.15:fast?(iphone?.76:.82):mobileLow?.90:1):compatible||economy||fast?1:quality==='low'?1:quality==='balanced'?1.4:quality==='high'?2:1.8,
+    preferWebGL:forceWebGL||quest||ios||compatible||!environment.gpu,
+    antialias:!questEconomy&&!phone&&!compatible&&!economy&&!fast,shadows:!questEconomy&&!economy&&!fast&&!mobileLow,
+    maxPixels:questEconomy?1050000:detailAdaptive?detailPixels:phone?(fast?(iphone?480000:550000):mobileLow?650000:750000):tabletEconomy?tabletPixels:macEconomy?macPixels:fast?850000:compatible?1100000:quality==='balanced'?2000000:quality==='high'?3200000:2400000,
+    artQuality:detailAdaptive?'high':phone||compatible||economy||fast?'low':quality==='balanced'?'high':quality,skyWidth:questEconomy||phone||compatible||economy||fast||quality==='low'?1024:2048};
 }
 
 // Vesper's dense Blender scene favors the same mature backend as iPhone
@@ -68,7 +70,7 @@ function deadline(promise,milliseconds,label){
 
 export async function createCompatibleRenderer({canvas,WebGPU,WebGL,profile,timeout=6000}){
   let renderer,initialFailure=null,retired=false;
-  const present=async r=>{const {installShadowReach}=await import('./shadow-reach.js');installShadowReach(r);if((r.backend?.isWebGPUBackend||r.isWebGLRenderer)&&!profile.phone&&!profile.headset&&!profile.compatible&&!['low','performance'].includes(profile.artQuality)&&r.domElement?.ownerDocument){const {installFPSGrade}=await import('./fps-grade.js?v=hub-ultra-1');installFPSGrade(r,profile);}const budget=installRenderBudget(r,profile);
+  const present=async r=>{if(profile.quest)rememberQuestQuality(r,profile.quality);const {installShadowReach}=await import('./shadow-reach.js');installShadowReach(r);if((r.backend?.isWebGPUBackend||r.isWebGLRenderer)&&!profile.phone&&!profile.headset&&!profile.compatible&&!['low','performance'].includes(profile.artQuality)&&r.domElement?.ownerDocument){const {installFPSGrade}=await import('./fps-grade.js?v=hub-ultra-1');installFPSGrade(r,profile);}const budget=installRenderBudget(r,profile);
    if(budget?.setLiveProfile&&!profile.headset){
     const env=r.domElement?.ownerDocument?.defaultView?.navigator;
     const compatible=rendererBackend(r)==='webgl'&&profile.compatible;

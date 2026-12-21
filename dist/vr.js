@@ -1,6 +1,7 @@
 import {ammoDiscFromGame,createAmmoDiscPainter} from './combat-ammo-disc.js?v=munitions-pointilles-2';
 import {createXRStickMotion} from './xr-stick-motion.js';
 import {createXRFrameBudget} from './xr-frame-budget.js';
+import {configureQuestXR} from './quest-render-budget.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {createXRShieldButton} from './xr-shield-button.js';
 import { clamp, segmentBox, segmentSphere, traceEnemyHit } from './game-logic.js';
@@ -8,7 +9,7 @@ import { portalIndicators } from './portal-indicator.js';
 import { createObjectiveGuide, objectiveIndicator } from './objective-guidance.js';
 import {routeControllerEdges} from './controller-journal.js';
 import { DesktopGamepadInput, desktopAxis, DESKTOP_BUTTONS, createHeldCross, desktopActionPressed } from './desktop-input.js';
-import { syncTrackedHands } from './xr-hands.js';
+import { cancelXRFire,syncTrackedHands,xrControllerSources,xrControllerPose,xrInputsVisible,xrPad } from './xr-hands.js';
 import { WEAPON_FRAME, weaponOptic } from './weapons.js';
 import { eyeAlignedSight, trackedBarrelRay } from './sight-line.js';
 import { createMagnifiedSight } from './magnified-sight.js';
@@ -230,8 +231,7 @@ export class VRController {
     gun.userData.setCombatState?.({ ammo, capacity, charge, reloadProgress, reloading,weaponSpec:game.weapon,nanoReload:game.nanoReloading,time: game.time,dualState,heat:feel?.heat||0,kick:feel?.kick||0,impulse:feel?.impulse||0,bladeHeld:!!game.weapon.melee&&!!game.triggerHeld });
   }
   cancelTrigger() {
-    const game = this.hooks.game(); game.charge = 0; game.triggerHeld = false;game.semiPending=false; this.triggerBlocked = true;
-    if(game.dual)game.dual.held={left:false,right:false};
+    cancelXRFire(this.hooks.game());this.triggerBlocked=true;
   }
   startReloadGesture() { if (this.mode === 'xr') this.reloadGesture = .82; }
   // Show the pistol in the shooting hand and a bare gauntlet in the other one.
@@ -295,17 +295,17 @@ export class VRController {
       await this.hooks.webGL();
       const world = this.hooks.world(), { T, scene, camera, renderer } = world;
       this.session = session; this.mode = 'xr'; this.rig = new T.Group(); scene.add(this.rig); this.rig.add(camera);
-      this.previous.clear(); (this.xrStick ||= createXRStickMotion()).reset(); this.snapArmed = true; this.precision = false; this.trackingLost = false;
+      this.previous.clear(); this.xrFocusNeutral=new Set(); (this.xrStick ||= createXRStickMotion()).reset(); this.snapArmed = true; this.precision = false; this.trackingLost = false;
       this.lastMoveYaw = null; this.cancelTrigger();
       camera.clearViewOffset();
       camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); world.weapon.visible = false; world.soldier.root.visible = false;
       renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor');
-      renderer.xr.setFramebufferScaleFactor?.(.9); renderer.xr.setFoveation?.(.5);
+      const xrBudget=configureQuestXR(renderer,navigator,{scale:.9,foveation:.5,quality:this.hooks.quality?.()});
       // Shadows are refreshed every other frame in the headset; the sun is fixed, so it is barely visible.
       renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; this.shadowTick = 0;
       session.updateRenderState({ depthNear: .08, depthFar: 650 });
       const rates = Array.from(session.supportedFrameRates || []), rate = pickFrameRate(rates);
-      this.perf = { rates, rate: rate || session.frameRate || 72, foveation: .5, governor:createXRFrameBudget({initial:.5}), clock:0, frames: 0, total: 0, warmup: 3 };
+      this.perf = { rates, rate: rate || session.frameRate || 72, foveation:xrBudget.foveation, governor:createXRFrameBudget({initial:xrBudget.foveation}), clock:0, frames: 0, total: 0, warmup: 3 };
       if (rate) this.setFrameRate(rate);
       this.controllers = [0, 1].map(index => {
         const ray = renderer.xr.getController(index); this.rig.add(ray);
@@ -331,7 +331,7 @@ export class VRController {
         // Models held a few centimetres from the eyes gain nothing from the sun's shadow pass.
         mount.traverse(object => { if (object.isMesh) object.castShadow = false; });
         const connected = e => { ray.userData.source = e.data; this.applyRoles(); this.triggerBlocked = true; };
-        const disconnected = () => { const wasMain = ray.userData.source?.handedness === settingsOf(this).hand; ray.userData.source = null; this.applyRoles(); if (wasMain) { this.cancelTrigger(); this.hooks.pause(); } };
+        const disconnected = () => { const wasMain = ray.userData.source?.handedness === settingsOf(this).hand; ray.userData.source = null; this.applyRoles(); if(wasMain)this.cancelTrigger(); };
         ray.addEventListener('connected', connected); ray.addEventListener('disconnected', disconnected);
         return { ray, anchor, mount, gun, bare, jumpPanel,source:null, level: 0, connected, disconnected };
       });
@@ -339,7 +339,7 @@ export class VRController {
       this.hooks.begin(); this.makeHUD(); this.removeSight(); this.makePauseBoard();document.body.classList.add('xr-mode');
       this.positionRig();
       session.addEventListener('end', () => this.finishXR(), { once: true });
-      session.addEventListener('visibilitychange', () => { if (session.visibilityState !== 'visible') { this.cancelTrigger(); this.hooks.pause(); } });
+      session.addEventListener('visibilitychange', () => { if (this.session===session&&!xrInputsVisible(session)) { this.xrFocusNeutral=new Set(['left','right']);this.xrStick?.reset();this.cancelTrigger();this.hooks.pause(); } });
       await renderer.xr.setSession(session);
     } catch (error) {
       if (session) await session.end().catch(() => {});
@@ -431,7 +431,7 @@ export class VRController {
   }
   input(frame) {
     if(this.mode==='xr')frame ||= this.hooks.world().renderer.xr.getFrame?.();
-    if (this.mode === 'xr' && frame && this.controllers?.length) {
+    if (this.mode === 'xr' && this.controllers?.length) {
       syncTrackedHands(this.controllers,this.session,frame,this.hooks.world().renderer.xr.getReferenceSpace());
       this.applyRoles();
     }
@@ -441,39 +441,49 @@ export class VRController {
     const xr = this.mode === 'xr', cfg = settingsOf(this), mainHand = cfg.hand, sideHand = otherHand(mainHand);
     const focused=typeof document==='undefined'||(!document.hidden&&(!document.hasFocus||document.hasFocus()));
     const desktop = xr ? null : (this.desktopGamepads ||= new DesktopGamepadInput()).select(navigator.getGamepads?.() || [],{focused});
-    let skillsConsumed=!!this.hooks.rangeArmoryInput?.({controller:this,desktop,xr});
-    skillsConsumed ||= xr&&!!this.hooks.skillsInput?.(this);
+    const wristReady=!xr||xrInputsVisible(this.session)&&!this.xrFocusNeutral?.has('right');
+    let skillsConsumed=wristReady&&!!this.hooks.rangeArmoryInput?.({controller:this,desktop,xr});
+    skillsConsumed ||= xr&&wristReady&&!!this.hooks.skillsInput?.(this);
     if(xr){
       const world=this.hooks.world(),game=this.hooks.game(),left=controllerOf(this,'left'),right=controllerOf(this,'right');
       if(typeof document!=='undefined'&&game?.projectedShieldsEnabled&&!this.shieldButton)this.shieldButton=createXRShieldButton(world.T,world.scene,{getGame:()=>this.hooks.game(),haptic:()=>this.haptic('weapon')});
-      const shieldConsumed=this.shieldButton?.update({active:this.hooks.phase()==='playing'&&!skillsConsumed&&!!left?.tracked&&!!right?.tracked&&(!this.session?.visibilityState||this.session.visibilityState==='visible'),left:left?.anchor,ray:right?.ray,camera:world.camera,trigger:pressed(padOf(this,'right')?.buttons?.[0])});
+      const shieldConsumed=this.shieldButton?.update({active:wristReady&&this.hooks.phase()==='playing'&&!skillsConsumed&&!!left?.tracked&&!!right?.tracked&&(!this.session?.visibilityState||this.session.visibilityState==='visible'),left:left?.anchor,ray:right?.ray,camera:world.camera,trigger:wristReady&&pressed(padOf(this,'right')?.buttons?.[0])});
       if(typeof document!=='undefined'&&game?.grappleEnabled&&!this.grappleButton)this.grappleButton=createXRShieldButton(world.T,world.scene,{kind:'grapple',getGame:()=>this.hooks.game(),onToggle:()=>this.hooks.game().toggleGrapple(),haptic:()=>this.haptic('weapon')});
-      const grappleConsumed=this.grappleButton?.update({active:this.hooks.phase()==='playing'&&!skillsConsumed&&!shieldConsumed&&!!left?.tracked&&!!right?.tracked&&(!this.session?.visibilityState||this.session.visibilityState==='visible'),left:left?.anchor,ray:right?.ray,camera:world.camera,trigger:pressed(padOf(this,'right')?.buttons?.[0])});
+      const grappleConsumed=this.grappleButton?.update({active:wristReady&&this.hooks.phase()==='playing'&&!skillsConsumed&&!shieldConsumed&&!!left?.tracked&&!!right?.tracked&&(!this.session?.visibilityState||this.session.visibilityState==='visible'),left:left?.anchor,ray:right?.ray,camera:world.camera,trigger:wristReady&&pressed(padOf(this,'right')?.buttons?.[0])});
       // Tenue 6 : le bouton ARC du poignet arme la gâchette gauche sur le canon à énergie du bras gauche.
       if(typeof document!=='undefined'&&game?.arcEnabled&&!this.arcButton)this.arcButton=createXRShieldButton(world.T,world.scene,{kind:'arc',getGame:()=>this.hooks.game(),onToggle:()=>{const g=this.hooks.game();g.arcArmedXR=!g.arcArmedXR;return true;},haptic:()=>this.haptic('weapon')});
-      const arcConsumed=this.arcButton?.update({active:this.hooks.phase()==='playing'&&!skillsConsumed&&!shieldConsumed&&!grappleConsumed&&!!left?.tracked&&!!right?.tracked&&(!this.session?.visibilityState||this.session.visibilityState==='visible'),left:left?.anchor,ray:right?.ray,camera:world.camera,trigger:pressed(padOf(this,'right')?.buttons?.[0])});
+      const arcConsumed=this.arcButton?.update({active:wristReady&&this.hooks.phase()==='playing'&&!skillsConsumed&&!shieldConsumed&&!grappleConsumed&&!!left?.tracked&&!!right?.tracked&&(!this.session?.visibilityState||this.session.visibilityState==='visible'),left:left?.anchor,ray:right?.ray,camera:world.camera,trigger:wristReady&&pressed(padOf(this,'right')?.buttons?.[0])});
       if(game&&!game.arcEnabled)game.arcArmedXR=false;
       skillsConsumed ||= !!arcConsumed;
       skillsConsumed ||= !!grappleConsumed;
       skillsConsumed ||= !!shieldConsumed;
     }
     if (!xr && this.desktopPadKey !== this.desktopGamepads.activeKey) { this.previous.clear(); this.desktopPadKey = this.desktopGamepads.activeKey; }
-    const sources = xr ? [...(this.session?.inputSources || [])] : desktop ? [{ gamepad: desktop, handedness: 'both' }] : [];
+    const sources = xr ? xrControllerSources(this.session?.inputSources) : desktop ? [{ gamepad: desktop, handedness: 'both' }] : [];
     const phase = this.hooks.phase?.() || 'playing', actions = new Set();
-    const visible = !xr || !this.session?.visibilityState || this.session.visibilityState === 'visible';
+    const visible = !xr || xrInputsVisible(this.session);
+    if(xr&&!visible){this.xrFocusNeutral=new Set(['left','right']);this.xrStick?.reset();}
+    const focusNeutral=this.xrFocusNeutral;
+    const rightUIReady=visible&&!focusNeutral?.has('right');
     this.handPose = { mainTrigger: 0, sideTrigger: 0, mainGrip: 0, sideGrip: 0 };
     let rawFire = false, mainTracked = !xr;
     const activeHands = new Set(sources.map(source => source.handedness));
     for (const key of this.previous.keys()) if (!activeHands.has(key.split(':')[0])) this.previous.delete(key);
     for (const source of sources) {
-      const pad = source.gamepad; if (!pad) continue;
+      const pad = xrPad(source); if (!pad) continue;
+      const focusReady=!xr||visible&&!focusNeutral?.has(source.handedness);
+      if(xr&&visible&&!focusReady&&[0,3,4,5].every(i=>!pressed(pad.buttons?.[i])))focusNeutral?.delete(source.handedness);
       const axes = pad.axes || [], main = !xr || source.handedness === mainHand, side = !xr || source.handedness === sideHand;
-      const tracked = visible && (!xr || !frame || !!frame.getPose(source.targetRaySpace, this.hooks.world().renderer.xr.getReferenceSpace()));
+      const entry=xr?this.controllers.find(c=>c.source===source):null;
+      const tracked=visible&&(!xr||(entry?entry.tracked:(()=>{
+        const {grip,ray}=xrControllerPose(source,frame,this.hooks.world().renderer.xr.getReferenceSpace());
+        return (grip||ray)?.transform?.matrix?.length===16;
+      })()));
       if(xr&&['left','right'].includes(source.handedness)){rawHands[source.handedness]=pressed(pad.buttons[0]);trackedHands[source.handedness]=tracked;}
       const stick = xr && axes.length >= 4 ? 2 : 0;
       const axis = xr ? deadzone : desktopAxis;
       if(side&&xr){
-        const motion=(this.xrStick ||= createXRStickMotion()).read(axes,{tracked:tracked&&phase==='playing'&&!skillsConsumed});
+        const motion=(this.xrStick ||= createXRStickMotion()).read(axes,{tracked:focusReady&&phase==='playing'&&!skillsConsumed});
         result.x=motion.x;result.z=motion.z;result.runBlend=motion.runBlend;result.sprint ||= motion.sprint;
       }else if(side&&tracked){
         result.x+=axis(axes[stick]);result.z+=axis(axes[stick+1]);
@@ -488,7 +498,7 @@ export class VRController {
         if(xr){result.sprintGrip=tracked&&squeezed(pad.buttons[1]);result.sprint ||= result.sprintGrip;}
         if (xr) {
           const turn = axes[stick] || 0;
-          if (tracked) result.turn += deadzone(turn); // continuous angular velocity, never snap-turns
+          if (focusReady) result.turn += deadzone(turn); // continuous angular velocity, never snap-turns
         } else { result.turn += axis(axes[2]); result.tilt += axis(axes[3]); }
       }
       if (xr && side) {
@@ -497,8 +507,8 @@ export class VRController {
         // Left middle-finger grip shoulders the optic; right grip is sprint.
         result.aim ||= tracked && pressed(pad.buttons[1]);
       }
-      const edge = (key, index, action = key) => { const id = `${source.handedness}:${key}`, down = !xr&&key==='journal'?desktopActionPressed(pad,'journal'):pressed(pad.buttons[index]); if (down && !this.previous.get(id) && tracked) actions.add(action); this.previous.set(id, down); };
-      if(xr&&source.handedness==='right'){result.jumpHeld ||= tracked&&pressed(pad.buttons[4]);edge('jump',4);edge('reload',5);}
+      const edge = (key, index, action = key) => { const id = `${source.handedness}:${key}`, down = !xr&&key==='journal'?desktopActionPressed(pad,'journal'):pressed(pad.buttons[index]); if (down && !this.previous.get(id) && (xr?focusReady:tracked)) actions.add(action); this.previous.set(id, down); };
+      if(xr&&source.handedness==='right'){result.jumpHeld ||= focusReady&&pressed(pad.buttons[4]);edge('jump',4);edge('reload',5);}
       if(xr&&source.handedness==='left'){edge('pause',4);edge('next',5);}
       if(!xr&&main){result.jumpHeld ||= tracked&&pressed(pad.buttons[DESKTOP_BUTTONS.jump]);edge('reload',DESKTOP_BUTTONS.reload);edge('next',DESKTOP_BUTTONS.next);}
       // Armour layer: bumpers on a gamepad; in the headset the main stick click strikes and the free index
@@ -522,12 +532,9 @@ export class VRController {
       this.lastDesktopCrossFrame=now;
       if((this.heldDesktopCross ||= createHeldCross())(result.jumpHeld&&phase==='playing',dt))actions.add('jump');
     }
-    // Sample tracking loss before the pause panel consumes the frame. Otherwise
-    // resuming with X could treat the next frame as a *new* loss and repause.
-    const lostTrackingNow=xr&&!mainTracked&&!this.trackingLost;
     this.trackingLost=xr&&!mainTracked;
     const primary=controllerOf(this,'right');
-    const pauseConsumed=xr&&this.fracturePause?.update({active:phase==='paused',camera:this.hooks.world().camera,ray:primary?.tracked?primary.ray:null,trigger:mainTracked&&pressed(padOf(this,'right')?.buttons?.[0])});
+    const pauseConsumed=xr&&this.fracturePause?.update({active:phase==='paused',camera:this.hooks.world().camera,ray:primary?.tracked?primary.ray:null,trigger:rightUIReady&&!!primary?.tracked&&pressed(padOf(this,'right')?.buttons?.[0])});
     if(pauseConsumed){this.cancelTrigger();if(actions.has('pause')&&this.hooks.phase()===phase)this.hooks.togglePause();return {...result,x:0,z:0,turn:0,tilt:0,fire:false,fireHands:{left:false,right:false},jump:false,jumpHeld:false,pickup:false,crouchToggle:false};}
     if (actions.has('pause')) { this.hooks.togglePause(); if (xr) this.cancelTrigger(); }
     else if(actions.has('companion'))this.hooks.toggleSkills?.();
@@ -539,17 +546,17 @@ export class VRController {
       if (actions.has('next')) { if (game.cycleWeapon(1) && xr) this.cancelTrigger(); }
       else if (actions.has('reload')) { if (game.reload() && xr) this.cancelTrigger(); }
     }
-    if(xr&&(!visible||!mainTracked)){
+    if(xr&&(!visible||!mainTracked||focusNeutral?.has(mainHand)||dual&&(!trackedHands[sideHand]||focusNeutral?.has(sideHand)))){
       // Controller occlusion cancels shooting but never toggles back to pause
       // after the player explicitly pressed X to resume.
       this.cancelTrigger();
-      if(!visible||lostTrackingNow&&phase==='playing')this.hooks.pause?.();
+      if(!visible)this.hooks.pause?.();
     }
     const playing = (this.hooks.phase?.() || phase) === 'playing';
-    if(xr&&(!playing||skillsConsumed||!visible||!trackedHands[sideHand])){this.xrStick?.reset();result.runBlend=0;result.sprintGrip=false;}
+    if(xr&&(!playing||skillsConsumed||!visible||!sources.some(s=>s.handedness===sideHand&&xrPad(s)))){this.xrStick?.reset();result.runBlend=0;result.sprintGrip=false;}
     if(skillsConsumed){this.cancelTrigger();this.precision=this.aiming=false;return { ...result,x:0,z:0,turn:0,tilt:0,snap:0,fire:false,fireHands:{left:false,right:false},sprint:false,precision:false,aim:false,jump:false,jumpHeld:false,pickup:false,crouchToggle:false };}
     if (!playing) { result.x = result.z = result.turn = result.tilt = result.snap = 0; result.sprint = result.precision = result.aim = false; result.jump = false;result.jumpHeld=false;result.pickup = false; if (xr) this.cancelTrigger(); }
-    if((!xr||mainTracked)&&(dual&&xr?!rawHands.left&&!rawHands.right:!rawFire))this.triggerBlocked=false;
+    if((!xr||mainTracked&&!focusNeutral?.has(mainHand)&&(!dual||trackedHands[sideHand]&&!focusNeutral?.has(sideHand)))&&(dual&&xr?!rawHands.left&&!rawHands.right:!rawFire))this.triggerBlocked=false;
     result.gamepadMoving=playing&&!xr&&!!(result.x||result.z);
     result.jump = playing && actions.has('jump');result.pickup = playing && actions.has('pickup');result.crouchToggle=playing && actions.has('crouch');
     result.melee = playing && actions.has('melee'); result.charge = playing && actions.has('charge');

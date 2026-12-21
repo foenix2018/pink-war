@@ -4,7 +4,8 @@ import {bindXRFrameBudget} from './xr-frame-budget.js?v=cadence-1';
 import {missionVRRequested,rememberMissionVR,mountMissionVRContinuation} from './mission-view-continuity.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {createXRShieldButton} from './xr-shield-button.js';
-import {syncTrackedHands} from './xr-hands.js';
+import {syncTrackedHands,xrInputsVisible,xrPad,cancelXRFire} from './xr-hands.js';
+import {configureQuestXR} from './quest-render-budget.js';
 import {shotIntersection} from './world-collision.js';
 import {createXRPauseMenu,createXRJournal} from './xr-pause-menu.js';
 import {createMagnifiedSight} from './magnified-sight.js';
@@ -16,10 +17,25 @@ import {sightPoint,eyeAlignedSight,trackedBarrelRay} from './sight-line.js';
 export async function immersiveRendererPreferred(){
  let timer;try{return !!(globalThis.isSecureContext&&navigator.xr&&await Promise.race([navigator.xr.isSessionSupported('immersive-vr'),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),1500);})]));}catch{return false;}finally{clearTimeout(timer);}
 }
+export function questControllerPromptPreferred(navigatorLike=globalThis.navigator,search=globalThis.location?.search){
+ return /OculusBrowser|\bQuest\b/i.test(navigatorLike?.userAgent||'')&&new URLSearchParams(search).get('vr')!=='0';
+}
 // Screen missions keep their actual world, simulation, inventory and progress in XR.
 export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit=()=>{},isPaused=()=>false,getYaw=()=>0,setYaw=()=>{},skillsInput=()=>false,canEnter=()=>true}){
  let session=null,rig=null,busy=false,blocked=true,previous=new Map(),entries=[],menu=null,scope=null,yaw=0,controls=null,hud=null,reading=null,closeReading=null,readingDismissible=true,opticalEye=null,shieldButton=null,grappleButton=null,arcButton=null,continuation=null,chapterEnded=false;
  const stickMotion=createXRStickMotion();
+ const needNeutral=new Set();
+ const neutral=(hand,pad)=>{
+  if(!needNeutral.has(hand))return true;
+  if(pad&&[0,3,4,5].every(i=>!down(pad.buttons?.[i]))){needNeutral.delete(hand);return true;}
+  return false;
+ };
+ function inhibitFire(game=getWorld()?.game){
+  blocked=true;cancelXRFire(game);
+ }
+ function loseFocus(){
+  needNeutral.add('left');needNeutral.add('right');stickMotion.reset();inhibitFire();
+ }
  const down=b=>!!b?.pressed||(b?.value||0)>.15,adsScratch={},sightScratch={},aimScratch={};
  // The right eye looks through the optic of the right-hand weapon (XR eye cameras carry world matrices only).
  const eyeCamera=()=>{const w=getWorld(),source=session&&w.renderer.xr.getCamera(w.camera).cameras?.[1];if(!source)return null;const eye=opticalEye ||=new w.T.PerspectiveCamera();eye.matrixAutoUpdate=false;eye.matrix.copy(source.matrixWorld);eye.matrixWorld.copy(source.matrixWorld);eye.matrixWorldInverse.copy(source.matrixWorld).invert();eye.projectionMatrix.copy(source.projectionMatrix);eye.projectionMatrixInverse.copy(source.projectionMatrixInverse);return eye;};
@@ -34,7 +50,7 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
    // requestSession is invoked synchronously inside the user's click.
    const pending=navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['bounded-floor']});busy=true;
    let opened;try{
-    opened=await pending;session=opened;const {T,scene,camera,renderer}=w;yaw=getYaw();rig=new T.Group();scene.add(rig);rig.add(camera);camera.clearViewOffset();camera.position.set(0,0,0);camera.rotation.set(0,0,0);renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setFramebufferScaleFactor?.(.9);renderer.xr.setFoveation?.(.55);
+    opened=await pending;session=opened;const {T,scene,camera,renderer}=w;yaw=getYaw();rig=new T.Group();scene.add(rig);rig.add(camera);camera.clearViewOffset();camera.position.set(0,0,0);camera.rotation.set(0,0,0);renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');const xrBudget=configureQuestXR(renderer,navigator,{scale:.9,foveation:.55});
     entries=[0,1].map(index=>{const ray=renderer.xr.getController(index),anchor=new T.Group(),mount=new T.Group();anchor.matrixAutoUpdate=false;anchor.visible=false;rig.add(ray,anchor);anchor.add(mount);mount.position.set(0,-.012,.018);const gun=w.createGun(),bare=w.createHand();gun.userData.recoilTracked=true;gun.userData.showSupport=false;if(gun.userData.support)gun.userData.support.visible=false;mount.add(gun,bare);return{ray,anchor,mount,gun,bare,source:null,tracked:false};});
     shieldButton=createXRShieldButton(T,scene,{getGame:()=>getWorld().game,haptic:()=>api.haptic('weapon')});
     grappleButton=createXRShieldButton(T,scene,{kind:'grapple',getGame:()=>getWorld().game,onToggle:()=>getWorld().game.toggleGrapple(),haptic:()=>api.haptic('weapon')});
@@ -42,44 +58,49 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
     arcButton=createXRShieldButton(T,scene,{kind:'arc',getGame:()=>getWorld().game,onToggle:()=>{const g=getWorld().game;g.arcArmedXR=!g.arcArmedXR;return true;},haptic:()=>api.haptic('weapon')});
     menu=createXRPauseMenu(T,scene,{accent:w.accent,onResume:()=>{blocked=true;onResume();},onHome:()=>void api.home(),onExit:()=>void api.leaveVR(),onShield:w.game.projectedShieldsEnabled?()=>{if(w.game.player.shield<=0)return;blocked=true;onResume();w.game.toggleProjectedShield?.();}:null,shieldLabel:()=>w.game.player.shield<=0?'BOUCLIER EN RECHARGE':w.game.player.shieldDeployed?'REPLIER LE BOUCLIER':'ACTIVER LE BOUCLIER'});
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=112;const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const plane=new T.Mesh(new T.PlaneGeometry(.42,.091875),new T.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));plane.position.set(0,-.27,-1.05);plane.renderOrder=100;plane.frustumCulled=false;camera.add(plane);hud={canvas,texture,plane,key:'',paintAmmo:createAmmoDiscPainter()};
-    opened.addEventListener('end',finish,{once:true});opened.addEventListener('visibilitychange',()=>{if(opened.visibilityState!=='visible'){blocked=true;onPause();}});
-    document.body.classList.add('xr-mode');await renderer.xr.setSession(opened);renderer.setAnimationLoop(bindXRFrameBudget(renderer,opened,onFrame,{active:()=>!isPaused()&&!reading}));stickMotion.reset();rememberMissionVR(true);continuation?.hide();blocked=true;previous.clear();onResume();api.syncPose();
+    opened.addEventListener('end',()=>{if(session===opened)finish();},{once:true});opened.addEventListener('visibilitychange',()=>{if(session===opened&&!xrInputsVisible(opened)){loseFocus();onPause();}});
+    document.body.classList.add('xr-mode');await renderer.xr.setSession(opened);if(session!==opened)return;renderer.setAnimationLoop(bindXRFrameBudget(renderer,opened,onFrame,{initial:xrBudget.foveation,active:()=>!isPaused()&&!reading}));stickMotion.reset();rememberMissionVR(true);continuation?.hide();blocked=true;previous.clear();if(xrInputsVisible(opened))onResume();else {loseFocus();onPause();}api.syncPose();
    }catch(error){if(opened)await opened.end().catch(()=>{});if(session)finish();throw error;}finally{busy=false;}
   },
   syncPose(){if(!session)return;const w=getWorld(),p=w.game.player;rig.position.set(p.x,(w.playerElevation?.()??p.elevation)||0,p.z);rig.rotation.y=yaw;rig.updateMatrixWorld(true);w.renderer.xr.updateCamera(w.camera);if(w.weapon)w.weapon.visible=false;if(w.soldier)w.soldier.visible=false;},
   input(frame,dt){
-   const w=getWorld(),T=w.T;syncTrackedHands(entries,session,frame,w.renderer.xr.getReferenceSpace());api.syncPose();
-   const left=entries.find(e=>e.source?.handedness==='left'),right=entries.find(e=>e.source?.handedness==='right');const lp=left?.source?.gamepad,rp=right?.source?.gamepad;
+   const w=getWorld(),T=w.T;frame??=w.renderer.xr.getFrame?.();
+   syncTrackedHands(entries,session,frame,w.renderer.xr.getReferenceSpace());api.syncPose();
+   const left=entries.find(e=>e.source?.handedness==='left'),right=entries.find(e=>e.source?.handedness==='right');
+   const visible=xrInputsVisible(session);
+   if(!visible){loseFocus();if(!isPaused())onPause();}
+   const lp=visible?xrPad(left?.source):null,rp=visible?xrPad(right?.source):null;
+   const la=visible&&neutral('left',lp),ra=visible&&neutral('right',rp);
+   const button=(pad,allowed,i)=>allowed&&down(pad?.buttons?.[i]);
    const edge=(name,value)=>{const hit=value&&!previous.get(name);previous.set(name,value);return hit;};
-   const pause=edge('pause',!!left?.tracked&&down(lp?.buttons[4]));if(pause){blocked=true;if(reading){if(readingDismissible)api.closeJournal();}else if(!session.visibilityState||session.visibilityState==='visible'){isPaused()?onResume():onPause();}}
-   const trigger=down(rp?.buttons[0]),leftTrigger=down(lp?.buttons[0]);
-   if(!trigger&&!leftTrigger&&right?.tracked)blocked=false;
+   const pause=edge('pause',button(lp,la,4));if(pause){inhibitFire(w.game);if(reading){if(readingDismissible)api.closeJournal();}else if(!session.visibilityState||session.visibilityState==='visible'){isPaused()?onResume():onPause();}}
+   const trigger=button(rp,ra,0),leftTrigger=button(lp,la,0);
+   if(ra&&rp&&!trigger&&(!w.game.weapon?.dual||la&&!leftTrigger)&&right?.tracked)blocked=false;
    // A lost right-hand tracking sample blocks firing, but must not
    // re-pause the mission after an explicit X-button resume.
-   if(!right?.tracked)blocked=true;
-   if(session.visibilityState&&session.visibilityState!=='visible'){
-     blocked=true;if(!isPaused())onPause();
-   }
-   const reload=edge('reload',down(rp?.buttons[5])),next=edge('next',down(lp?.buttons[5])),jump=edge('jump',down(rp?.buttons[4])),interact=edge('interact',down(lp?.buttons[3]));
+   if(!ra||!rp||!right?.tracked||w.game.weapon?.dual&&(!la||!lp||!left?.tracked))inhibitFire(w.game);
+   const reload=edge('reload',button(rp,ra,5)),next=edge('next',button(lp,la,5)),jump=edge('jump',button(rp,ra,4)),interact=edge('interact',button(lp,la,3));
    // Armour layer: right stick click strikes; the left index trigger throws a charge unless it fires the second pistol.
    const arcArmed=!!(w.game.arcArmedXR&&w.game.arcEnabled),arcShot=edge('arc',arcArmed&&leftTrigger);if(!w.game.arcEnabled)w.game.arcArmedXR=false;
-   const melee=edge('melee',down(rp?.buttons[3])),charge=edge('charge',leftTrigger&&!w.game.weapon?.dual&&!arcArmed);
-   if(reading){stickMotion.reset();shieldButton?.update({trigger});grappleButton?.update({trigger});arcButton?.update({trigger});menu.update({active:false});reading.update(w.camera,right?.ray,trigger);blocked=true;return controls={x:0,z:0,fire:false,leftFire:false,jump:false,aim:false,sprint:false};}
+   const melee=edge('melee',button(rp,ra,3)),charge=edge('charge',leftTrigger&&!w.game.weapon?.dual&&!arcArmed);
+   if(reading){stickMotion.reset();shieldButton?.update({trigger});grappleButton?.update({trigger});arcButton?.update({trigger});menu.update({active:false});reading.update(w.camera,right?.tracked?right.ray:null,!!right?.tracked&&trigger);inhibitFire(w.game);return controls={x:0,z:0,fire:false,leftFire:false,jump:false,aim:false,sprint:false};}
    const consumed=menu.update({active:isPaused(),camera:w.camera,ray:right?.tracked?right.ray:null,trigger:right?.tracked?trigger:false});
-   if(consumed){stickMotion.reset();shieldButton?.update({trigger});grappleButton?.update({trigger});arcButton?.update({trigger});blocked=true;controls={x:0,z:0,fire:false,leftFire:false,jump:false,aim:false,sprint:false};return controls;}
+   if(consumed){stickMotion.reset();shieldButton?.update({trigger});grappleButton?.update({trigger});arcButton?.update({trigger});inhibitFire(w.game);controls={x:0,z:0,fire:false,leftFire:false,jump:false,aim:false,sprint:false};return controls;}
    const skillsConsumed=!isPaused()&&skillsInput({T,scene:w.scene,camera:w.camera,left:left?.anchor,right:right?.ray,trigger:trigger&&!blocked,enabled:!!right?.tracked});
    const shieldConsumed=shieldButton?.update({active:!isPaused()&&!skillsConsumed&&!!left?.tracked&&!!right?.tracked,left:left?.anchor,ray:right?.ray,camera:w.camera,trigger});
    const grappleConsumed=grappleButton?.update({active:!isPaused()&&!skillsConsumed&&!shieldConsumed&&!!left?.tracked&&!!right?.tracked,left:left?.anchor,ray:right?.ray,camera:w.camera,trigger});
    const arcConsumed=arcButton?.update({active:!isPaused()&&!skillsConsumed&&!shieldConsumed&&!grappleConsumed&&!!left?.tracked&&!!right?.tracked,left:left?.anchor,ray:right?.ray,camera:w.camera,trigger});
-   if(consumed||skillsConsumed||shieldConsumed||grappleConsumed||arcConsumed){stickMotion.reset();blocked=true;controls={x:0,z:0,fire:false,leftFire:false,jump:false,aim:false,sprint:false};return controls;}
-   if(isPaused()||session.visibilityState&&session.visibilityState!=='visible'){stickMotion.reset();blocked=true;return controls={x:0,z:0,fire:false,leftFire:false,jump:false,aim:false,sprint:false};}
+   if(consumed||skillsConsumed||shieldConsumed||grappleConsumed||arcConsumed){stickMotion.reset();inhibitFire(w.game);controls={x:0,z:0,fire:false,leftFire:false,jump:false,aim:false,sprint:false};return controls;}
+   if(isPaused()||session.visibilityState&&session.visibilityState!=='visible'){stickMotion.reset();inhibitFire(w.game);return controls={x:0,z:0,fire:false,leftFire:false,jump:false,aim:false,sprint:false};}
    if(reload){w.game.reload();blocked=true;}if(next){w.game.cycleWeapon();blocked=true;}
    // Armed cannon: the left trigger fires the energy ball from the tracked left hand (aim written by arc-fx.js).
    if(arcShot&&left?.tracked)w.game.triggerArc(w.game.arcAim);
-   const axis=v=>Math.abs(v||0)>.16?v:0;yaw-=axis(rp?.axes?.[2]||0)*1.8*dt;setYaw(yaw);api.syncPose();
+   const axes=ra?rp?.axes:null,turn=axes?.[axes.length>=4?2:0]||0;
+   yaw-=(Math.abs(turn)>.16?turn:0)*1.8*dt;setYaw(yaw);api.syncPose();
    const forward=new T.Vector3();w.camera.getWorldDirection(forward);const moveYaw=Math.atan2(-forward.x,-forward.z);
-   const motion=stickMotion.read(lp?.axes,{tracked:!!left?.tracked,grip:!!right?.tracked&&down(rp?.buttons[1])});
-   return controls={...motion,moveYaw,yaw,jump:down(rp?.buttons[4]),jumpPressed:jump,interact,fire:trigger&&!blocked,leftFire:leftTrigger&&!blocked&&!arcArmed,melee,charge:charge&&!blocked,aim:down(lp?.buttons[1])};
+   // Thumbsticks and face buttons remain usable during a brief pose dropout; a shot still needs a tracked muzzle.
+   const motion=stickMotion.read(lp?.axes,{tracked:!!lp&&la,grip:down(rp?.buttons?.[1])});
+   return controls={...motion,moveYaw,yaw,jump:button(rp,ra,4),jumpPressed:jump,interact,fire:trigger&&!blocked,leftFire:!!left?.tracked&&leftTrigger&&!blocked&&!arcArmed,melee,charge:charge&&!blocked,aim:down(lp?.buttons[1])};
   },
   aim(hand='right'){
    const w=getWorld(),T=w.T,e=entries.find(e=>e.source?.handedness===hand),source=e?.ray||w.camera;
@@ -144,16 +165,17 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
   async leaveVR(){rememberMissionVR(false,{clearURL:true});continuation?.hide();await api.exit();},
   async home(){await api.exit();onHome();}
  };
- function finish(){if(!session)return;const w=getWorld();session=null;w.renderer.setAnimationLoop(null);w.scene.add(w.camera);reading?.dispose();reading=null;menu?.dispose();menu=null;shieldButton?.dispose();shieldButton=null;grappleButton?.dispose();grappleButton=null;arcButton?.dispose();arcButton=null;scope?.dispose();scope=null;if(hud){hud.plane.removeFromParent();hud.plane.geometry.dispose();hud.plane.material.dispose();hud.texture.dispose();hud=null;}
+ function finish(){if(!session)return;const w=getWorld();inhibitFire(w.game);needNeutral.clear();controls=null;session=null;w.renderer.setAnimationLoop(null);w.scene.add(w.camera);reading?.dispose();reading=null;menu?.dispose();menu=null;shieldButton?.dispose();shieldButton=null;grappleButton?.dispose();grappleButton=null;arcButton?.dispose();arcButton=null;scope?.dispose();scope=null;if(hud){hud.plane.removeFromParent();hud.plane.geometry.dispose();hud.plane.material.dispose();hud.texture.dispose();hud=null;}
   for(const e of entries){e.gun.userData.disposeDynamic?.();e.bare.userData.dispose?.();e.ray.removeFromParent();}entries=[];rig?.removeFromParent();rig=null;w.renderer.xr.enabled=false;document.body.classList.remove('xr-mode');setYaw(yaw);onPause();onExit();
  }
   if(typeof document!=='undefined'){
   document.addEventListener?.('pink-wars-mission-debrief',()=>{chapterEnded=true;continuation?.hide();void api.exit().catch(()=>{});});
-  if(missionVRRequested()&&navigator.xr){
+  const wantsVR=missionVRRequested();
+  if((wantsVR||questControllerPromptPreferred())&&navigator.xr){
    void immersiveRendererPreferred().then(supported=>{
     if(!supported||chapterEnded||session)return;
     const enter=()=>{const w=getWorld();if(w?.renderer&&!w.renderer.isWebGLRenderer){const url=new URL(location.href);url.searchParams.set('renderer','webgl');url.searchParams.set('vr','1');location.replace(url);return;}return api.enter();};
-    continuation=mountMissionVRContinuation({enter});continuation.show();
+    continuation=mountMissionVRContinuation({enter,initial:!wantsVR});continuation.show();
    });
   }
  }
