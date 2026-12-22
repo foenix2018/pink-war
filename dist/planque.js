@@ -71,7 +71,7 @@ import {createCivilHero} from './lylu-civil-hideout.js?v=gab-canape-v2';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1-bag-1';
 import {drawGymActivity} from './hideout-gym-equipment.js';
-import {createHelmetVisor,createHelmetSounds} from './helmet-visor.js?v=casque-3';
+import {createHelmetVisor,createHelmetSounds} from './helmet-visor.js?v=casque-4';
 import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} from './view-options.js';
 import {mountPauseView,mountPausePad} from './pause-view.js?v=1';
 import {createGlove} from './hands.js';
@@ -114,7 +114,7 @@ function autoRefugeRecovery(){
 let refugeCivilTextureEdge=0,mobileRefuge=false,compactAppleRefuge=false,refugeMacEconomy=false,refugeMacUltra=false;
 function visibleHero(){if(rig)rig.model.root.visible=(view==='overview'||view==='third')&&!civilMode;if(civil)civil.root.visible=civilMode&&view!=='visit';}
 function setCivilMode(on){if(!on){stopTraining();standFromGabSofa();}civilMode=!!on;if(mobileRefuge&&!civilMode)civil?.releaseRenderResources();setRefugeSuitWorn(game,!civilMode);if(civilMode&&game?.player){game.player.crouched=false;refugeCrouch=false;}$('civil-outfit').textContent=civilMode?'Récupérer la tenue':'Reposer la tenue';$('civil-portrait').disabled=!civilMode||!civil;if(!civilMode&&view==='portrait')setView(lastPlayView);visibleHero();}
-// Casque vu de l'intérieur : en FPS, tenue portée. En 3P le personnage garde son casque (la tête nue des tenues n'existe pas encore).
+// Casque vu de l'intérieur : en FPS, tenue portée. En 3P le personnage montre sa tête nue (hero-bare-head.js).
 // L'enfilage est rejoué quand une tenue vient d'être prise ; il attend que le panneau de la capsule soit fermé.
 let helmetVisor=null,helmetSounds=null,helmetEntrance=false;
 function syncHelmet({animate=false}={}){
@@ -128,8 +128,9 @@ function syncHelmet({animate=false}={}){
  if(inside&&refugeAudio)void helmetSounds.preload();
  helmetVisor.setLevel(armorLevel);
  helmetVisor.setShown(inside,{animate});
- helmetVisor.exert(.016,{running:moving&&Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>5,quiet:!inside||paused||!!opened||document.hidden});
- helmetVisor.setAvailable(inside&&!paused&&!opened&&!training&&!refugeMenuOpen()&&!armorTransferBusy());
+ const present=inside||!civilMode&&!!rig&&view==='third'&&!vr?.active&&!leaving;
+ helmetVisor.exert(.016,{running:moving&&Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>5,quiet:!present||paused||!!opened||document.hidden});
+ helmetVisor.setAvailable(present&&!paused&&!opened&&!training&&!refugeMenuOpen()&&!armorTransferBusy());
 }
 function setView(next){
  if(view!==next)refugeLook.reset();

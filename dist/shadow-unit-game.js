@@ -10,7 +10,8 @@ import {addCapeToOriginalSoldier,measureBodyProfile} from './personnage-cape-add
 import {attachHeroGear} from './hero-gear.js';
 import {shapeHeroFigure} from './hero-figure.js';
 import {applyHexSuit} from './hero-suit.js';
-import {attachHeroHelmet} from './hero-helmets.js?v=queue-souple-1';
+import {attachHeroHelmet} from './hero-helmets.js?v=tete-nue-1';
+import {attachBareHead} from './hero-bare-head.js';
 import {attachUltimateCarbon,ULTIMATE_STAGE} from './hero-ultimate-carbon.js';
 import {attachCombatOutfits} from './hero-combat-outfits.js';
 import {suitStage} from './armor-progression.js';
@@ -47,6 +48,8 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   const outfits=installOutfitStages(model,profile,{armour,gear});
   // Tenues 4 et 5 : casques fournis (GHJU rose, LYLU bleu à visière animée).
   const helmet=attachHeroHelmet(model,profile,{armour,outfits,loadHeroTexture});
+  // Tête nue : seulement quand le joueur a retiré son casque (flight.bareHead, écrit par le bouton du casque).
+  const bareHead=attachBareHead(model,helmet.id,{helmet});
   // Tenue 6 : plaques Ultimate Carbon (Blender), visibles seulement quand elles sont chargées et la tenue portée.
   // Tenue 6 : module d'avant-bras gauche (canon à énergie + grappin, hero-arm-module.js), chargé à la première mise de la
   // tenue et visible avec elle. Il remplace sur cet avant-bras le projecteur (tenue 2) et le lanceur (tenue 4).
@@ -115,7 +118,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
     armour.restoreAttachments();
     gear.setStowed(flight.carriedWeapons,model.weapon,flight.unarmed,flight.weaponParts);
     gear.setSuitModule(flight.suitModule);
-    helmet.update(dt);
+    helmet.update(dt);bareHead.set(flight.bareHead);bareHead.update(dt);
     animate(time,moving,recoil,reload,trigger,dt,flight);
     const locomotion=model.locomotion||{};
     const travelling=(locomotion.speed||0)>.1;
@@ -126,10 +129,10 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   };
   const dispose=model.dispose.bind(model);
   model.dispose=()=>{
-    arm?.dispose();combat.dispose();ultimate.dispose();helmet.dispose();outfits.dispose();armour.dispose();
+    arm?.dispose();combat.dispose();ultimate.dispose();helmet.dispose();bareHead.dispose();outfits.dispose();armour.dispose();
     cape.dispose();tabard.dispose();gear.dispose();athletic.dispose();suit.dispose();figure?.dispose();
     dispose();
   };
-  model.shadowUnit={outfits,helmet,ultimate,combat,armour,cape,tabard,gear,figure,suit,athletic,profile:profile.id,get arm(){return arm;}};
+  model.shadowUnit={outfits,helmet,bareHead,ultimate,combat,armour,cape,tabard,gear,figure,suit,athletic,profile:profile.id,get arm(){return arm;}};
   return model.shadowUnit;
 }

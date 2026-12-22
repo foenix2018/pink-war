@@ -1,3 +1,4 @@
+import {setHelmetRemoved} from './helmet-state.js';
 // Casque vu de l'intérieur (vue à la première personne) : mettre, porter, retirer.
 // Uniquement visuel et sonore : aucune règle de jeu ici, ni points de vie, ni bouclier, ni information cachée au joueur.
 // La surcouche ne contient que des dégradés déplacés par `transform` / `opacity` : ni flou d'arrière-plan plein écran, ni passe de rendu 3D.
@@ -44,7 +45,7 @@ export function stepVisorDrift(state,dt,yaw,pitch){
 
 function stylesheet(doc){
   if(doc.querySelector('link[data-pw-visor]'))return;
-  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./helmet-visor.css?v=casque-3',import.meta.url).href;link.dataset.pwVisor='';doc.head.append(link);
+  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./helmet-visor.css?v=casque-4',import.meta.url).href;link.dataset.pwVisor='';doc.head.append(link);
 }
 
 // Sons : enregistrements CC0 (audio/cc0-helmet, cc0-mechanical, cc0-machinery : voir leurs manifestes). Silencieux si le son est coupé.
@@ -61,6 +62,8 @@ const SOUNDS=Object.freeze({
   unlock:[{file:'latchB',gain:.7,rate:.66,at:0,low:2200},{file:'open',gain:.6,rate:1,at:.05}],
   lift:[{file:'servo',gain:.24,rate:.95,at:0}],
 });
+// Respiration tant que le casque est porté : basse au repos, un peu plus présente et rapide après une course ou grièvement blessé.
+export const BREATH=Object.freeze({calm:.05,first:.08,effort:.085,hurt:.1,outside:.5});
 export function createHelmetSounds({context=()=>null,destination=()=>null,fetchFile=globalThis.fetch}={}){
   const buffers=new Map();let loading=null,bed=null,breath=null;
   function preload(){
@@ -84,9 +87,10 @@ export function createHelmetSounds({context=()=>null,destination=()=>null,fetchF
   return {
     preload,
     play(kind){if(!ready())return false;for(const s of SOUNDS[kind]||[])voice(s.file,s);return true;},
-    // Une ou deux respirations, entendues de l'intérieur. Jamais deux à la fois.
-    breathe(gain=.13){
-      if(breath||!ready())return false;const v=voice('breath',{gain});if(!v)return false;
+    // Deux respirations entendues de l'intérieur, jamais deux enregistrements à la fois : rappelée sans cesse, elle ne s'arrête plus.
+    breathe(gain=BREATH.calm,rate=1){
+      if(breath||!ready())return false;const v=voice('breath',{gain:.0001,rate});if(!v)return false;
+      fade(v,gain,.3);
       breath=v;const end=v.src.onended;v.src.onended=()=>{end();if(breath===v)breath=null;};return true;
     },
     // Ventilation du casque, très basse : c'est son absence qu'on remarque en le retirant.
@@ -102,7 +106,9 @@ const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5C4 8 7.4
 export function createHelmetVisor({doc=document,hero='ghju',sounds=null,onChange=null,storage=storageOrNull()}={}){
   stylesheet(doc);const win=doc.defaultView;
   const root=doc.createElement('div');root.className='pw-visor';root.dataset.hero=heroOf(hero);root.dataset.state='off';root.dataset.style='shadow';root.hidden=true;root.setAttribute('aria-hidden','true');
-  root.innerHTML='<div class="pw-visor-shell"><i class="pw-visor-depth"></i>'+shellArt('land')+'</div><i class="pw-visor-fog"></i><div class="pw-visor-sheen"><i class="l"></i><i class="r"></i></div><div class="pw-visor-impact"><i class="l"></i><i class="r"></i><i class="t"></i><i class="b"></i></div><div class="pw-visor-lid"><i class="pw-visor-pane"></i><i class="pw-visor-chin"></i></div><i class="pw-visor-sweep"></i>';
+  // De la vitre vers les yeux : la visière qui descend, la ligne d'allumage et les reflets passent DERRIÈRE le bord du casque.
+  root.innerHTML='<div class="pw-visor-lid"><i class="pw-visor-pane"></i></div><i class="pw-visor-sweep"></i><i class="pw-visor-concave"></i><i class="pw-visor-fog"></i><div class="pw-visor-sheen"><i class="l"></i><i class="r"></i></div>'+
+    '<div class="pw-visor-shell"><i class="pw-visor-depth"></i>'+shellArt('land')+'</div><div class="pw-visor-impact"><i class="l"></i><i class="r"></i><i class="t"></i><i class="b"></i></div>';
   const button=doc.createElement('button');button.type='button';button.id='pw-helmet-toggle';button.className='pw-helmet-toggle';button.dataset.hero=heroOf(hero);button.hidden=true;button.innerHTML=ICON+'<kbd aria-hidden="true">N</kbd>';
   doc.body.append(root,button);
   const sheen=root.querySelector('.pw-visor-sheen'),shell=root.querySelector('.pw-visor-shell'),edges=[...root.querySelectorAll('.pw-visor-impact i')];
@@ -118,7 +124,7 @@ export function createHelmetVisor({doc=document,hero='ghju',sounds=null,onChange
   function recentre(){Object.assign(drift,{x:0,y:0,glow:0,yaw:null,pitch:null});paint();}
   // Buée au bas de la vitre, au rythme des premières respirations.
   let strain=0,silent=false;
-  function fog(){sounds?.breathe?.(.15);if(still())return;root.classList.remove('pw-visor-breath');void root.offsetWidth;root.classList.add('pw-visor-breath');}
+  function fog(){sounds?.breathe?.(BREATH.first);if(still())return;root.classList.remove('pw-visor-breath');void root.offsetWidth;root.classList.add('pw-visor-breath');}
   function ambience(){sounds?.air?.(shown&&worn&&!busy&&!silent);}
   function cancel(){run++;for(const t of timers)win.clearTimeout(t);timers.clear();}
   async function lower(){
@@ -141,8 +147,10 @@ export function createHelmetVisor({doc=document,hero='ghju',sounds=null,onChange
   }
   function setWorn(value){
     value=!!value;if(disposed||busy||value===worn)return false;
-    worn=value;saveHelmetWorn(hero,worn,storage);label();onChange?.(worn);
-    if(shown)void(worn?lower():raise());else settle();
+    worn=value;setHelmetRemoved(!worn);saveHelmetWorn(hero,worn,storage);label();onChange?.(worn);warm();
+    if(shown)void(worn?lower():raise());
+    // Vue extérieure : pas de visière à l'écran, seulement le bruit du verrou ou de la décompression.
+    else{sounds?.play(worn?'lock':'unlock');settle();}
     return true;
   }
   // `shown` : une tenue est portée et la vue est à la première personne. `animate` rejoue l'enfilage (tenue prise ou rendue).
@@ -170,23 +178,28 @@ export function createHelmetVisor({doc=document,hero='ghju',sounds=null,onChange
     const sides=[-Math.sin(a),Math.sin(a),Math.cos(a),-Math.cos(a)];
     edges.forEach((el,i)=>{el.style.opacity=(s*clamp(sides[i],0,1)).toFixed(2);});
   }
-  // Effort : après une course soutenue, ou grièvement blessé, on s'entend respirer. `quiet` coupe tout (pause, menu, page cachée).
+  // Respiration continue, rappelée à chaque image ; en vue extérieure elle est deux fois plus basse et sans ventilation.
+  // `quiet` coupe tout (pause, menu, page cachée).
   function exert(dt,{running=false,hurt=false,quiet=false}={}){
     if(quiet!==silent){silent=quiet;ambience();}
-    if(disposed||silent||!shown||!worn||busy)return;
-    sounds?.air?.(true);strain=clamp(strain+dt*(running?1:-.6),0,8);
-    if((hurt||strain>3.2)&&sounds?.breathe?.(hurt?.13:.1)){strain=0;if(!still()){root.classList.remove('pw-visor-breath');void root.offsetWidth;root.classList.add('pw-visor-breath');}}
+    if(disposed||silent||!worn||busy)return;
+    if(shown)sounds?.air?.(true);
+    strain=clamp(strain+dt*(running?1:-.5),0,6);const effort=strain>3;
+    const started=sounds?.breathe?.((hurt?BREATH.hurt:effort?BREATH.effort:BREATH.calm)*(shown?1:BREATH.outside),hurt?1.12:effort?1.25:1);
+    // La buée ne revient qu'à l'effort : au repos la vitre reste claire.
+    if(started&&shown&&(hurt||effort)&&!still()){root.classList.remove('pw-visor-breath');void root.offsetWidth;root.classList.add('pw-visor-breath');}
   }
   let available=false;
   button.addEventListener('pointerdown',e=>e.stopPropagation());
   button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(available)setWorn(!worn);if(e.detail)button.blur();});
-  label();
+  const warm=()=>{if(!worn&&typeof window!=='undefined')void import('./hero-bare-head.js').then(m=>m.warmBareHead(heroOf(hero))).catch(()=>{});};
+  label();setHelmetRemoved(!worn);warm();
   return {
     root,button,setShown,setWorn,update,impact,exert,toggle:()=>available&&setWorn(!worn),
     // Le bouton n'apparaît que dans les moments prévus par la page (planque, passages calmes) ; la touche N suit la même règle.
     setAvailable(value){available=!!value;if(button.hidden===available)button.hidden=!available;},
     setLevel(level){const s=visorStyle(level);if(root.dataset.style!==s)root.dataset.style=s;},
     get worn(){return worn;},get busy(){return busy;},get shown(){return shown;},get available(){return available;},
-    dispose(){if(disposed)return;disposed=true;cancel();sounds?.air?.(false);hud(null);recentre();root.remove();button.remove();}
+    dispose(){if(disposed)return;disposed=true;cancel();setHelmetRemoved(false);sounds?.air?.(false);hud(null);recentre();root.remove();button.remove();}
   };
 }

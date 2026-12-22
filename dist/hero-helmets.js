@@ -149,14 +149,14 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
   let asset=null,mixer=null,actions={},disposed=false,stage=0,ultimateApplied=null,clock=0;
   const accent=new T.Color(HELMET_ACCENTS[id]);
   const ponytail=id==='ghju'?createPonytail(accent):null;if(ponytail){ponytail.visible=false;fit.add(ponytail);}
-  const base=new Map(),linings=[];let carbon=null,carbonPending=null,face=null,facePending=null,faceAllowed=true,ponytailAllowed=true;
+  const base=new Map(),linings=[];let carbon=null,carbonPending=null,face=null,facePending=null,faceAllowed=true,ponytailAllowed=true,removed=false;
   // The face is downloaded with the stage 6 finish only, then shown while the outfit 6 helmet is worn.
   function wantFace(){
     if(!faceAllowed)return facePending;
     if(facePending||!loadFace)return facePending;
     facePending=loadFace(id,{loadHeroTexture}).then(data=>{
       if(disposed){for(const p of data.pwm.primitives)p.geometry.dispose();return false;}
-      face=buildHeroFace(id,data,accent);face.traverse(o=>{o.layers.mask|=anchor.layers.mask;});fit.add(face);face.visible=anchor.visible&&stage>=ULTIMATE_HELMET_STAGE;return true;
+      face=buildHeroFace(id,data,accent);face.traverse(o=>{o.layers.mask|=anchor.layers.mask;});fit.add(face);face.visible=faceAllowed&&anchor.visible&&stage>=ULTIMATE_HELMET_STAGE;return true;
     }).catch(error=>{if(typeof window!=='undefined')console.warn('Visage sous visière non chargé',error);return false;});
     return facePending;
   }
@@ -192,7 +192,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
     get replacesShadowHelmet(){return !!asset&&helmetForStage(stage);},
     sync(level=model.equipmentLevel){
       const next=suitStage(level),was=stage,replaced=api.replacesShadowHelmet;stage=next;
-      anchor.visible=!!asset&&helmetForStage(next);
+      anchor.visible=!removed&&!!asset&&helmetForStage(next);
       applyFinish(next>=ULTIMATE_HELMET_STAGE);if(next>=ULTIMATE_HELMET_STAGE)wantCarbon();
       if(ponytail)ponytail.visible=ponytailAllowed&&anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
       if(next>=ULTIMATE_HELMET_STAGE&&anchor.visible)wantFace();if(face)face.visible=faceAllowed&&anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
@@ -201,6 +201,8 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
       if(replaced!==api.replacesShadowHelmet)outfits?.refreshHelmet?.();
     },
     visor(open){if(!actions.Visiere_Ouverture)return false;const a=open?actions.Visiere_Ouverture:actions.Visiere_Fermeture,b=open?actions.Visiere_Fermeture:actions.Visiere_Ouverture;b.stop();a.reset().play();return true;},
+    // Casque retiré par le joueur (hero-bare-head.js) : ni casque fourni, ni coque Shadow, ni queue de cheval du casque.
+    setRemoved(on){if(removed===!!on)return;removed=!!on;api.sync();outfits?.refreshHelmet?.();},get removed(){return removed;},
     // Visage sous la visière : actif par défaut (jeu, planque), coupé dans l'atelier de fabrication.
     setFace(on){faceAllowed=!!on;for(const l of linings)l.mesh.geometry=ultimateApplied===true&&faceAllowed?l.open:l.full;
       if(face)face.visible=faceAllowed&&anchor.visible&&stage>=ULTIMATE_HELMET_STAGE;
@@ -216,7 +218,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
     get openedLining(){return linings.length>0&&linings.every(l=>l.mesh.geometry===l.open);},
     dispose(){disposed=true;mixer?.stopAllAction();anchor.removeFromParent();ponytail?.userData.dispose();face?.userData.dispose();for(const l of linings){l.mesh.geometry=l.full;l.open.dispose();}if(asset){for(const g of asset.geometries)g.dispose();for(const m of asset.materials)m.dispose();}}
   };
-  outfits?.setHelmetOverride?.(()=>api.replacesShadowHelmet);
+  outfits?.setHelmetOverride?.(()=>removed||api.replacesShadowHelmet);
   api.ready=load(id).then(a=>{
     if(disposed){for(const g of a.geometries)g.dispose();for(const m of a.materials)m.dispose();return false;}
     asset=a;fit.add(a.scene);a.scene.traverse(o=>{o.layers.mask|=anchor.layers.mask;});

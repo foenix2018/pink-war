@@ -39,10 +39,11 @@ test('the overlay never takes a touch, never blurs the screen, and sits under th
   assert.doesNotMatch(css,/backdrop-filter/);assert.match(css,/prefers-reduced-motion/);assert.match(css,/orientation:portrait/);
   assert.match(css,/\.pw-helmet-toggle\{[^}]*safe-area-inset-left[^}]*safe-area-inset-bottom/);
 });
-test('the refuge shows the button only in first person with an outfit on, outside menus',()=>{
+test('the refuge shows the visor in first person and the button in both views, outfit on, outside menus',()=>{
   const js=read('planque.js');
   assert.match(js,/const inside=!civilMode&&!!rig&&view==='visit'&&!vr\?\.active&&!leaving/);
-  assert.match(js,/setAvailable\(inside&&!paused&&!opened&&!training&&!refugeMenuOpen\(\)&&!armorTransferBusy\(\)\)/);
+  assert.match(js,/const present=inside\|\|!civilMode&&!!rig&&view==='third'&&!vr\?\.active&&!leaving;/);
+  assert.match(js,/setAvailable\(present&&!paused&&!opened&&!training&&!refugeMenuOpen\(\)&&!armorTransferBusy\(\)\)/);
   assert.match(js,/if\(control\.charge\)helmetVisor\?\.toggle\(\)/);assert.match(js,/KeyN'&&!e\.repeat\)\{helmetVisor\?\.toggle\(\)/);
   assert.match(read('planque.html'),/id="vitals"[^>]*data-pw-visor-hud/);
 });
@@ -72,4 +73,11 @@ test('every playable page tells the common HUD which view is shown, and the key 
   for(const f of pages)assert.match(read(f),/aimView:\(\)=>\(\{camera(:[^,]+)?,view/,f);
   const users=fs.readdirSync(dir).filter(f=>f.endsWith('.js')&&!/preview|drone/.test(f)&&/['"]KeyN['"]/.test(read(f)));
   assert.deepEqual(users.sort(),['helmet-hud.js','planque.js']);
+});
+
+test('the pink visor, its light line and the reflections stay behind the helmet rim; the breath never stops',()=>{
+  const js=read('helmet-visor.js'),css=read('helmet-visor.css'),order=['pw-visor-lid','pw-visor-sweep','pw-visor-concave','pw-visor-sheen','class="pw-visor-shell"'].map(k=>js.indexOf(k,js.indexOf('root.innerHTML')));
+  assert.ok(order.every((n,i)=>n>0&&(!i||n>order[i-1])),'du verre vers le bord');
+  assert.doesNotMatch(css,/pw-visor-chin/);assert.match(css,/\.pw-visor-concave\{/);
+  assert.match(js,/BREATH=Object\.freeze\(\{calm:\.05,/);assert.match(js,/BREATH\.calm\)\*\(shown\?1:BREATH\.outside\)/);
 });

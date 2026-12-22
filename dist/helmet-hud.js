@@ -1,6 +1,6 @@
 // Le casque dans les niveaux, l'arène et le stand : même visière et même bouton que dans la planque, branchés une seule fois sur le HUD commun.
 // La visière suit la vue FPS ; le bouton n'existe que dans les moments calmes (aucun ennemi qui menace, aucun coup récent).
-import {createHelmetVisor,createHelmetSounds} from './helmet-visor.js?v=casque-3';
+import {createHelmetVisor,createHelmetSounds} from './helmet-visor.js?v=casque-4';
 export const CALM=Object.freeze({hit:6,near:14,threat:45,settle:2.5});
 const alive=e=>e&&!e.arrivalPending&&!(Number(e.hp)<=0)&&e.state!=='dead';
 // Lecture pure de l'état du jeu : aucun effet sur les ennemis ni sur les règles.
@@ -58,16 +58,17 @@ export function mountHudHelmet({root,hero='ghju',getGame,getView,getHit=()=>null
     if(disposed)return;frame=win.requestAnimationFrame(tick);
     const real=Math.min(1,Math.max(0,(now-last)/1000)),dt=Math.min(.05,real);last=now;
     const game=getGame(),v=getView?.()||null,view=v?.view;
-    const inside=!!game&&view==='fps'&&!root.hidden&&game.player?.hp>0;
+    // Le bouton sert aussi en 3P : le personnage y apparaît tête nue. La visière, elle, n'existe qu'en FPS.
+    const present=!!game&&!root.hidden&&game.player?.hp>0&&(view==='fps'||view==='third'),inside=present&&view==='fps';
     visor.setLevel(game?.suitStats?.level||1);
     // Début de niveau en vue FPS : le personnage enfile son casque.
     visor.setShown(inside,{animate:inside&&!entered});entered||=inside;
-    scan-=real;if(scan<=0){scan=.2;quiet=inside&&calmMoment(game);covered=quiet&&buttonCovered();}
+    scan-=real;if(scan<=0){scan=.2;quiet=present&&calmMoment(game);covered=quiet&&buttonCovered();}
     // Il faut quelques secondes de calme pour que le bouton apparaisse ; il disparaît dès qu'une menace revient.
     calm=quiet?calm+real:0;
-    visor.setAvailable(inside&&calm>=CALM.settle&&(v.live??v.active)!==false&&!covered&&!overlayOpen()&&!doc.querySelector('dialog[open]'));
+    visor.setAvailable(present&&calm>=CALM.settle&&(v.live??v.active)!==false&&!covered&&!overlayOpen()&&!doc.querySelector('dialog[open]'));
     const v3=game?.playerVelocity,speed=Math.hypot(v3?.x||0,v3?.z||0);
-    visor.exert(real,{running:speed>5,hurt:game?.player?.hp<30,quiet:!inside||game.state!=='playing'||v.live===false||doc.hidden||!!doc.querySelector('dialog[open]')});
+    visor.exert(real,{running:speed>5,hurt:game?.player?.hp<30,quiet:!present||game.state!=='playing'||v.live===false||doc.hidden||!!doc.querySelector('dialog[open]')});
     if(!inside)return;
     const h=cameraHeading(v.camera);if(h)visor.update(dt,h.yaw,h.pitch);
     visor.impact(getHit());

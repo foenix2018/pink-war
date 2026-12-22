@@ -52,3 +52,15 @@ n'écrase pas la forme de la visière, laisse celle du paysage, juste coupée su
   NOX inchangés. Tests : `499-helmet-visor`, `500-pause-vue-arsenal`.
 
 Vérifié dans Chromium en rendu logiciel. Aucun essai sur iPhone ni manette réels ; sons non écoutés.
+
+## Tête nue en 3P, vitre derrière le bord, respiration continue
+
+- **Tête nue** : casque retiré, le personnage joué montre sa vraie tête en vue extérieure, tenues 1 à 6. `helmet-state.js` (une valeur par page) →
+  `heroFlightFlags().bareHead` → `hero-bare-head.js`. Mêmes têtes que l'épilogue du chapitre 20 ; GHJU = son visage civil. Les autres personnages
+  (galerie, atelier, partenaire) gardent leur casque. Le casque ne disparaît qu'une fois la tête chargée. Tenue 6 : tête relevée (`COLLAR_LIFT`), sinon
+  le col coupe le menton. Le bouton du casque sert aussi en 3P, aux mêmes moments.
+- **Ordre des calques** (« la visière rose doit descendre derrière le bord ») : la coque se pose, puis vitre teintée, ligne d'allumage et reflets
+  passent **derrière** elle. La mentonnière qui défilait devant les yeux est supprimée : ne pas la remettre.
+- **Verre concave** : bas de vitre et ligne d'allumage courbes, bords assombris, deux reflets en arc. Dessin seulement, l'image du jeu n'est pas déformée.
+- **Respiration** : continue tant que le casque est porté (`BREATH` : .05 au repos, .085 après une course, .1 blessé, moitié en 3P) ; coupée en pause.
+  La buée ne revient qu'à l'effort.

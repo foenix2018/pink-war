@@ -51,34 +51,39 @@
 .pw-visor-impact .t{top:0;background:linear-gradient(180deg,var(--hit),var(--fade) 38%,transparent)}
 .pw-visor-impact .b{bottom:0;background:linear-gradient(0deg,var(--hit),var(--fade) 38%,transparent)}
 
-/* Le casque lui-même pendant l'enfilage : la mentonnière passe devant les yeux, puis la vitre arrive et se verrouille. */
-.pw-visor-lid{inset:0 0 auto;height:150%;transform:translate3d(0,-101%,0);visibility:hidden;will-change:transform}
-@media(orientation:portrait){.pw-visor-lid{left:50%;right:auto;width:216vh;margin-left:-108vh}}
-.pw-visor-pane{left:0;right:0;top:0;height:82%;background:
-  radial-gradient(ellipse 82% 78% at 50% 43%,rgba(9,12,17,.34) 56%,rgba(9,12,17,.6) 80%,var(--shell) 100%)}
-.pw-visor-chin{left:-4%;right:-4%;top:67.5%;bottom:0;border-radius:0 0 50% 50%/0 0 34% 34%;
-  /* Le haut est le bas de l'ouverture : une courbe, soulignée par le joint de couleur. */
-  --cut:ellipse 62% 44% at 50% 0;overflow:hidden;box-shadow:0 14px 26px rgba(0,0,0,.45);
-  background:radial-gradient(var(--cut),transparent 97%,color-mix(in srgb,var(--visor-accent) 55%,transparent) 98%,transparent 100%),
-    linear-gradient(180deg,#07080a 0,var(--shell-deep) 30%,var(--shell) 62%,#33363c 82%,var(--shell) 92%,var(--shell-deep) 100%);
-  -webkit-mask:radial-gradient(var(--cut),transparent 97%,#000 98%);mask:radial-gradient(var(--cut),transparent 97%,#000 98%)}
-.pw-visor-sweep{left:0;right:0;top:0;height:22vh;opacity:0;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--visor-accent) 16%,transparent) 86%,color-mix(in srgb,var(--visor-accent) 62%,transparent) 97%,transparent)}
+/* Verre concave : il s'assombrit vers les bords et deux fins reflets en arc suivent sa courbure. Aucune déformation de l'image. */
+.pw-visor-concave{inset:0;background:
+  radial-gradient(ellipse 47% 132% at 50% 50%,transparent 95%,rgba(255,255,255,.13) 97.4%,color-mix(in srgb,var(--visor-accent) 16%,transparent) 98.4%,transparent 100%),
+  radial-gradient(ellipse 92% 60% at 50% 70%,transparent 96.6%,rgba(255,255,255,.12) 98.4%,transparent 100%),
+  radial-gradient(ellipse 66% 74% at 50% 48%,transparent 58%,color-mix(in srgb,var(--visor-accent) 7%,transparent) 80%,rgba(5,7,12,.36) 100%)}
+@media(orientation:portrait){.pw-visor-concave{left:50%;right:auto;width:216vh;margin-left:-108vh}}
 
-.pw-visor:is([data-state=lowering],[data-state=raising]) .pw-visor-shell{opacity:0}
-.pw-visor[data-state=lowering] .pw-visor-lid{visibility:visible;animation:pw-visor-lower .68s cubic-bezier(.45,.05,.3,1) both}
+/* Enfilage : la coque se pose sur le visage, puis la vitre teintée descend derrière son bord et se verrouille. */
+.pw-visor-lid{inset:0 0 auto;height:126%;transform:translate3d(0,-101%,0);visibility:hidden;will-change:transform}
+@media(orientation:portrait){.pw-visor-lid,.pw-visor-sweep{left:50%!important;right:auto!important;width:216vh;margin-left:-108vh}}
+/* Le bas de la vitre est courbe, souligné par sa tranche éclairée. */
+.pw-visor-pane{inset:0;border-radius:0 0 50% 50%/0 0 20% 20%;border-bottom:3px solid color-mix(in srgb,var(--visor-accent) 78%,#fff);
+  background:radial-gradient(ellipse 60% 62% at 50% 46%,color-mix(in srgb,var(--visor-accent) 15%,transparent),color-mix(in srgb,var(--visor-accent) 26%,rgba(9,12,17,.34)) 100%),
+    linear-gradient(180deg,rgba(9,12,17,.42),rgba(9,12,17,.24) 84%,color-mix(in srgb,var(--visor-accent) 34%,transparent) 100%);
+  box-shadow:0 5px 18px color-mix(in srgb,var(--visor-accent) 45%,transparent)}
+.pw-visor-sweep{left:0;right:0;top:0;height:30vh;opacity:0;
+  background:radial-gradient(ellipse 74% 100% at 50% 0,transparent 62%,color-mix(in srgb,var(--visor-accent) 16%,transparent) 88%,color-mix(in srgb,var(--visor-accent) 60%,transparent) 97.5%,transparent 100%)}
+
+.pw-visor[data-state=lowering] .pw-visor-shell{animation:pw-visor-snap .24s cubic-bezier(.2,.8,.3,1) both}
+.pw-visor[data-state=lowering] .pw-visor-lid{visibility:visible;animation:pw-visor-lower .5s cubic-bezier(.45,.05,.3,1) .18s both}
+.pw-visor:is([data-state=lowering],[data-state=raising]) .pw-visor-concave{opacity:0}
 .pw-visor[data-state=locked] .pw-visor-lid{visibility:visible;transform:none;animation:pw-visor-jolt .16s ease-out}
-/* La coque se plaque contre le visage au moment du verrouillage. */
-.pw-visor[data-state=locked] .pw-visor-shell{animation:pw-visor-snap .2s cubic-bezier(.2,.8,.3,1) both}
-.pw-visor[data-state=unlocked] .pw-visor-shell{animation:pw-visor-snap .18s ease-in reverse both}
+.pw-visor[data-state=locked] .pw-visor-shell{animation:pw-visor-jolt .16s ease-out}
 .pw-visor[data-state=boot] .pw-visor-lid{visibility:visible;transform:none;animation:pw-visor-clear .56s ease-out both}
 .pw-visor[data-state=boot] .pw-visor-sweep{animation:pw-visor-sweep .5s ease-in both}
 .pw-visor[data-state=unlocked] .pw-visor-lid{visibility:visible;transform:none;animation:pw-visor-clear .18s linear reverse both}
-.pw-visor[data-state=raising] .pw-visor-lid{visibility:visible;animation:pw-visor-lower .56s cubic-bezier(.6,0,.6,1) reverse both}
+.pw-visor[data-state=raising] .pw-visor-lid{visibility:visible;animation:pw-visor-lower .4s cubic-bezier(.6,0,.6,1) reverse both}
+.pw-visor[data-state=raising] .pw-visor-shell{animation:pw-visor-snap .2s ease-in .36s reverse both}
 @keyframes pw-visor-lower{from{transform:translate3d(0,-101%,0)}to{transform:none}}
 @keyframes pw-visor-snap{from{transform:scale(1.16);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
 @keyframes pw-visor-jolt{0%{transform:translate3d(0,5px,0)}55%{transform:translate3d(0,-2px,0)}to{transform:none}}
 @keyframes pw-visor-clear{from{opacity:1}to{opacity:0}}
-@keyframes pw-visor-sweep{0%{opacity:0;transform:translate3d(0,-22vh,0)}15%{opacity:1}80%{opacity:.8}to{opacity:0;transform:translate3d(0,100vh,0)}}
+@keyframes pw-visor-sweep{0%{opacity:0;transform:translate3d(0,-30vh,0)}15%{opacity:1}80%{opacity:.8}to{opacity:0;transform:translate3d(0,100vh,0)}}
 
 /* HUD : éteint pendant que le casque passe, puis il s'allume comme un écran. Les commandes tactiles ne bougent jamais. */
 .pw-visor-hud-off [data-pw-visor-hud]{opacity:0!important}
