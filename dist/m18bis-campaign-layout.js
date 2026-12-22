@@ -188,6 +188,7 @@ export function createTraversal(){
  return {routes:[],lifts:[],bounds:{min:-233,max:28},maxMoveStep:.12,setCoreOpen(open){coreOpen=!!open;},
   height,surfaces:(x,z)=>height(x,z)>-60?[{id:'m18bis-floor',height:height(x,z),surface:['puits','ancrages'].includes(areaAt(x,z))?'metal':'concrete'}]:[],
   routeForSurface:()=>null,traceGround,navigation:{edge:-225,size:127,surface:height},
-  canWalk:(x,z,r,e)=>body(x,z,Math.min(r,.67),coreOpen)&&Math.abs(groundSample(x,z)-groundSample(e.x,e.z))<=.27,
+  // Sans marcheur (choix d'un point d'arrivée), seule la place au sol compte.
+  canWalk:(x,z,r=.3,e=null)=>body(x,z,Math.min(r,.67),coreOpen)&&(!e||Math.abs(groundSample(x,z)-groundSample(e.x,e.z))<=.27),
  };
 }
