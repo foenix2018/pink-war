@@ -10,3 +10,9 @@
 6. `pack.sh` : `lylu-civil-v8.glb` (animations recopiées de la V7) et `lylu-epilogue-speech-v2.glb.gz` (tête nue en 3P et épilogue).
 
 Teinte de peau : variable `T` de `paint.py` (hâle méditerranéen, choix du créateur). Couleur des cheveux : `strands.py`.
+
+## Corps (V9)
+
+7. `s4.py` écrit `parts.blend` (pièces séparées). `anatomie.py` décrit le corps musclé, muscle par muscle, en champ de distance sur le squelette ; `essai.py c.png c` et `essai.py t.png t` en donnent un aperçu et les mesures.
+8. `corps9.py` → `parts9.blend` : t-shirt neuf coupé sur ce corps (col côtelé, ourlets, plis), cou et trapèzes, bras, pantalon ajusté ; poids des os repris puis lissés.
+9. `pack9.sh` : assemblage, sommets partagés, animations de la V7 → `dist/assets/heroes/lylu-civil-v9.glb`.

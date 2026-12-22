@@ -38,14 +38,14 @@ function loadLylu(){
  return {root,bones,position:()=>root.children[0].geometry.attributes.position,materials,joint};
 }
 const group=(lylu,...names)=>[...new Set(names.flatMap(n=>[...lylu.materials.get(n)]))];
-// Torso outline of the tee, sleeves excluded by their upper-arm skin weights.
+// Torso outline of the tee below the armpit; the flanks follow the arm a little, the sleeves mostly.
 function torso(lylu,y0,y1){
  const p=lylu.position(),{skinIndex,skinWeight}=lylu.root.children[0].geometry.attributes,tee=group(lylu,'Oversized tee');
  const arms=new Set(['UpperArm_L','UpperArm_R'].map(n=>lylu.bones.findIndex(b=>b.name===n)));let a=0,f=-1,b=1;
  for(const i of tee){
   const y=p.getY(i);if(y<y0||y>y1)continue;
   let arm=0;for(let k=0;k<4;k++)if(arms.has(skinIndex.getComponent(i,k)))arm+=skinWeight.getComponent(i,k);
-  if(arm>.1)continue;a=Math.max(a,Math.abs(p.getX(i)));f=Math.max(f,p.getZ(i));b=Math.min(b,p.getZ(i));
+  if(arm>.5||Math.abs(p.getX(i))>.215)continue;a=Math.max(a,Math.abs(p.getX(i)));f=Math.max(f,p.getZ(i));b=Math.min(b,p.getZ(i));
  }
  return {a,f,b};
 }
@@ -60,31 +60,39 @@ function radius(lylu,material,from,to,t0,t1){
 }
 const snapshot=(lylu,...names)=>{const p=lylu.position();return group(lylu,...names).map(i=>[p.getX(i),p.getY(i),p.getZ(i)]);};
 
-test('LYLU civil : le t-shirt et les manches sont recoupés sur une silhouette masculine proportionnée',()=>{
+test('LYLU civil : la carrure modélisée dans Blender a des proportions d’homme athlétique',()=>{
  const lylu=loadLylu();
  assert.ok(hasLyluCivilGarments(lylu.root));
- const before={chest:torso(lylu,1.26,1.34),waist:torso(lylu,1.06,1.12),sleeve:radius(lylu,'Oversized tee','UpperArm_L','ForeArm_L',.3,.6)};
- assert.ok(before.chest.a>.205&&before.waist.a>.205,'le modèle livré est un tube droit de 42 cm');
  const shape=createLyluCivilShape(T,lylu.root);shape.set(0);
  assert.ok(shape.fitted&&shape.snapshot().vertices>3000);
- const chest=torso(lylu,1.26,1.34),waist=torso(lylu,1.06,1.12),sleeve=radius(lylu,'Oversized tee','UpperArm_L','ForeArm_L',.3,.6);
- assert.ok(chest.a>.18&&chest.a<.205,'poitrine 36–41 cm (gabarit musclé) : '+chest.a);
+ assert.equal(lylu.position().usage,T.StaticDrawUsage,'au repos, le modèle Blender est affiché tel quel');
+ const chest=torso(lylu,1.22,1.29),waist=torso(lylu,1.06,1.12),sleeve=radius(lylu,'Oversized tee','UpperArm_L','ForeArm_L',.3,.6);
+ assert.ok(chest.a>.168&&chest.a<.205,'poitrine 34–41 cm sans les bras : '+chest.a);
  assert.ok(waist.a<chest.a-.012,'taille plus étroite que la poitrine');
- assert.ok(chest.f-chest.b>.24&&chest.f-chest.b<.30,'profondeur de poitrine 24–30 cm : '+(chest.f-chest.b));
- assert.ok(sleeve>.06&&sleeve<.078,'manche ajustée au bras : '+sleeve+' (avant '+before.sleeve+')');
+ assert.ok(chest.f-chest.b>.235&&chest.f-chest.b<.30,'profondeur de poitrine 24–30 cm : '+(chest.f-chest.b));
+ assert.ok(sleeve>.06&&sleeve<.092,'manche ajustée au bras : '+sleeve);
  const forearm=radius(lylu,'Skin','ForeArm_L','Hand_L',.15,.45);
  assert.ok(forearm>.04,'avant-bras ≥ 25 cm de tour');
+ // Épaules, trapèzes et poitrine, relevés sur le tissu.
+ const p=lylu.position(),tee=group(lylu,'Oversized tee','Tee rib'),top=(x0,x1)=>Math.max(...tee.filter(i=>Math.abs(p.getX(i))>x0&&Math.abs(p.getX(i))<x1).map(i=>p.getY(i)));
+ const deltoid=radius(lylu,'Oversized tee','UpperArm_L','ForeArm_L',0,.25);
+ assert.ok(lylu.joint('UpperArm_L').x+deltoid>.245,'épaules ≥ 49 cm deltoïdes compris');
+ assert.ok(top(.09,.12)-top(.17,.19)>.02,'trapèzes : la ligne descend du cou vers l’épaule');
+ // Pectoraux plats : le profil avant ne creuse pas sous la poitrine (pas de seins).
+ const front=y=>Math.max(...tee.filter(i=>Math.abs(p.getY(i)-y)<.012&&Math.abs(p.getX(i))<.12).map(i=>p.getZ(i)));
+ assert.ok(front(1.36)-front(1.24)<.022,'poitrine en avant du haut du ventre : '+(front(1.36)-front(1.24)));
+ assert.ok(Math.abs(front(1.12)-front(1.24))<.022,'ventre plat');
 });
 
 test('LYLU civil : la prise de muscle épaissit épaules, poitrine, bras, cou et jambes sans gonfler la taille',()=>{
  const lylu=loadLylu(),shape=createLyluCivilShape(T,lylu.root);
- const measure=()=>({chest:torso(lylu,1.26,1.34),waist:torso(lylu,1.06,1.12),sleeve:radius(lylu,'Oversized tee','UpperArm_L','ForeArm_L',0,.6),
+ const measure=()=>({chest:torso(lylu,1.22,1.29),waist:torso(lylu,1.06,1.12),sleeve:radius(lylu,'Oversized tee','UpperArm_L','ForeArm_L',0,.6),
   forearm:radius(lylu,'Skin','ForeArm_L','Hand_L',.15,.45),thigh:radius(lylu,'Cargo joggers','Thigh_L','Shin_L',.2,.45),calf:radius(lylu,'Cargo joggers','Shin_L','Foot_L',.1,.35)});
  shape.set(0);const lean=measure();shape.set(1);const fit=measure();
- assert.ok(fit.chest.a-lean.chest.a>.008,'dorsaux et pectoraux élargissent le buste');
- assert.ok(fit.chest.f-lean.chest.f>.005,'les pectoraux avancent');
+ assert.ok(fit.chest.a-lean.chest.a>.004,'dorsaux et pectoraux élargissent le buste');
+ assert.ok(fit.chest.f-lean.chest.f>.002,'les pectoraux avancent');
  assert.ok(fit.waist.a-lean.waist.a<.008,'la taille reste fine');
- assert.ok(fit.sleeve-lean.sleeve>.005&&fit.sleeve<.086,'deltoïdes et bras, sans manche ballon');
+ assert.ok(fit.sleeve-lean.sleeve>.005&&fit.sleeve<.099,'deltoïdes et bras, sans manche ballon');
  assert.ok(fit.forearm/lean.forearm>1.05,'avant-bras');
  assert.ok(fit.thigh/lean.thigh>1.02&&fit.calf>lean.calf,'cuisses et mollets');
  assert.ok(fit.chest.a<.215,'pas de buste gonflé');

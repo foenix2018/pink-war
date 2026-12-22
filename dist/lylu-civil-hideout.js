@@ -1,7 +1,7 @@
 import {capRefugeGltfImages} from './refuge-civil-textures.js';
 import {TREADMILL_SPEED} from './hideout-fitness.js';
 import {createAthleticShape} from './hero-athletic-shape.js?v=makehuman-reference';
-import {createLyluCivilShape,hasLyluCivilGarments} from './lylu-civil-fit.js?v=muscle-1';
+import {createLyluCivilShape,hasLyluCivilGarments} from './lylu-civil-fit.js?v=corps-9';
 import {createCivilPosture,postureWeight} from './lylu-civil-posture.js?v=1';
 import {createBackRack} from './hero-gear.js';
 import * as T from './vendor/three.webgpu.min.js';
@@ -10,7 +10,7 @@ import {createCivilGait} from './lylu-civil-gait.js';
 import {createStationaryFootLock} from './hero-locomotion.js';
 import {buildCivilMotion,FITNESS_CLIPS} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 // Civil clothes use the same poses and movement controller for both heroes in the refuge.
-export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v8.glb',import.meta.url).href;
+export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v9.glb',import.meta.url).href;
 export const GHJU_CIVIL_ASSET=new URL('./assets/heroes/ghju-civil-v4.glb',import.meta.url).href;
 export const LYLU_EXPRESSIONS=Object.freeze(['Blink','Smile','Focus','Surprise']);
 const CIVIL_JOINTS={
@@ -72,7 +72,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  const required=['Pelvis','Spine','Chest','Neck','Head',...['L','R'].flatMap(s=>['UpperArm','ForeArm','Hand','Thigh','Shin','Foot'].map(n=>n+'_'+s))];
  if(required.some(n=>!bones.has(n))||soles.some(sole=>sole.length===0)||LYLU_EXPRESSIONS.some(n=>!morphs.some(m=>m.channels.some(([key])=>key===n))))throw new Error(hero+' : squelette civil, semelles ou expressions incomplets');
  // Blender exports front +Z; the Pink Wars hero faces -Z. Keep world gameplay root separate.
- // LYLU's MakeHuman clothes are refitted to an athletic silhouette before training volumes.
+ // LYLU : carrure et vêtements modélisés dans Blender ; seuls les volumes d'entraînement s'ajoutent ici.
  let shape=!ghju&&hasLyluCivilGarments(visual)?createLyluCivilShape(T,visual):null;
  if(!shape?.fitted)shape=createAthleticShape(T,visual,{hero:characterId});
  shape.set(0);
