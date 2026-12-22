@@ -35,7 +35,12 @@ export function applyQuickControllerEdges(state,edges,selected,invoke){
 }
 const names=['Carte','Objectifs','Conversations','Inventaire','Équipement'];
 let activeJournal;
+// Le carrousel d'armes du HUD (ouvert par le bouton du compagnon) prend la main sur la manette tant qu'il est ouvert, et s'ouvre au
+// bouton « arme suivante » : il consomme alors la commande, le déplacement et le tir sont suspendus le temps du choix.
+let weaponMenuRoute=null;
+export function setWeaponMenuRoute(fn){weaponMenuRoute=typeof fn==='function'?fn:null;}
 export function routeControllerEdges(edges){
+ if(weaponMenuRoute?.(edges))return true;
  return activeJournal?.control(edges)??false;
 }
 export function attachControllerJournal(root, read, invoke){

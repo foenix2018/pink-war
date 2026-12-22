@@ -1,0 +1,123 @@
+/* Carrousel d'armes — Liquid Glass.
+   Matière : verre clair et épais (flou fort + saturation + reflet interne), liseré spéculaire en haut et à gauche, ombre douce portée,
+   teinte d'accent du héros (rose pâle GHJU, bleu LYLU) seulement sur la carte choisie. Pas d'image de fond : le monde passe à travers.
+   Quatre petits éléments en verre (deux flèches, trois cartes, la capsule NP) : le flou ne coûte que sur ces surfaces. */
+.pw-hud .pw-hud-gear.pw-hud-gear,
+body.pw-immersion-hud .pw-hud .pw-hud-gear.pw-hud-gear{
+  --wc-accent:var(--pw-accent,#ef91b4);
+  --wc-ink:#fff;
+  --wc-glass:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.09) 62%,rgba(255,255,255,.13));
+  --wc-glass-active:linear-gradient(180deg,color-mix(in srgb,var(--wc-accent) 52%,rgba(255,255,255,.34)),color-mix(in srgb,var(--wc-accent) 26%,rgba(255,255,255,.08)) 70%,color-mix(in srgb,var(--wc-accent) 34%,rgba(255,255,255,.1)));
+  --wc-lip:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.2),inset 1.5px 0 1px rgba(255,255,255,.28),inset -1px 0 1px rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.2);
+  --wc-drop:0 14px 30px rgba(3,8,22,.34),0 3px 8px rgba(3,8,22,.22);
+  --wc-filter:blur(26px) saturate(190%) brightness(1.1);
+  width:min(268px,calc(100vw - 110px));max-height:none;overflow:visible;padding:0;
+  background:none!important;border:0!important;box-shadow:none!important;border-radius:0;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  display:flex;flex-direction:column;gap:10px;
+}
+.pw-hud[data-hero=lylu] .pw-hud-gear.pw-hud-gear{--wc-accent:#80baff}
+
+/* En-tête : le mot ARMES en petites capitales translucides, une croix ronde en verre. */
+.pw-hud .pw-hud-gear.pw-hud-gear>header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:0 2px 0 6px;
+  /* Plusieurs niveaux déclarent un `header{position:fixed}` global pour leur titre : ici l'en-tête reste dans le menu. */
+  position:static;inset:auto;border:0;background:none;pointer-events:auto}
+/* Rien d'autre que les armes et les flèches : ni titre, ni croix (le bouton du compagnon, Échap ou ○ referment). */
+.pw-hud .pw-hud-gear.pw-hud-gear>header{display:none!important}
+/* Le liseré spéculaire du panneau (combat-liquid-glass.css) n'a plus de panneau à cercler : chaque carte porte le sien. */
+body.pw-immersion-hud .pw-hud .pw-hud-gear.pw-hud-gear::before{content:none!important;display:none!important}
+.pw-hud .pw-hud-gear.pw-hud-gear>header strong{font-size:11px;font-weight:600;line-height:1;letter-spacing:.22em;color:rgba(255,255,255,.88);text-shadow:0 1px 3px rgba(3,8,22,.65)}
+.pw-hud .pw-hud-gear.pw-hud-gear .pw-hud-gear-close{
+  width:32px;height:32px;min-width:32px;padding:0;border:0!important;border-radius:50%;color:#fff;font-size:20px;line-height:1;
+  background:var(--wc-glass)!important;box-shadow:var(--wc-lip),0 4px 12px rgba(3,8,22,.3)!important;
+  backdrop-filter:var(--wc-filter);-webkit-backdrop-filter:var(--wc-filter);
+}
+
+/* Capsule des NP cumulés. */
+.pw-hud .pw-hud-gear.pw-hud-gear>.pw-hud-gear-np{
+  align-self:center;order:3;margin:0;padding:0;border:0!important;border-radius:0;gap:8px;
+  font-size:10.5px;font-weight:600;line-height:1;letter-spacing:.08em;color:rgba(255,255,255,.9);text-shadow:0 1px 2px rgba(3,8,22,.9),0 0 8px rgba(3,8,22,.6);
+  background:none!important;box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.pw-hud .pw-hud-gear.pw-hud-gear>.pw-hud-gear-np b{font-size:13px;font-variant-numeric:tabular-nums;color:#fff}
+
+/* Le carrousel : flèche, trois cartes, flèche. */
+.pw-wc{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
+.pw-wc[data-count="0"]{display:none}
+.pw-wc-stage{display:flex;flex-direction:column;gap:8px;touch-action:none}
+.pw-wc-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.pw-wc-arrow{
+  align-self:center;width:44px;height:26px;padding:0;border:0;border-radius:999px;color:rgba(255,255,255,.9);display:grid;place-items:center;
+  font:500 20px/1 -apple-system,system-ui,sans-serif;
+  background:var(--wc-glass);box-shadow:var(--wc-lip),0 5px 12px rgba(3,8,22,.26);
+  backdrop-filter:var(--wc-filter);-webkit-backdrop-filter:var(--wc-filter);
+  transition:transform .16s cubic-bezier(.2,.8,.2,1),opacity .16s;
+}
+.pw-wc-arrow span{display:block;transform:translateY(-1px)}
+.pw-wc-arrow:active{transform:scale(.92)}
+.pw-wc-arrow:disabled{opacity:.35;pointer-events:none}
+
+.pw-wc-card{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:8px;width:100%;height:46px;margin:0;padding:0 12px 0 8px;
+  border:0;border-radius:20px;text-align:left;color:var(--wc-ink);
+  background:var(--wc-glass);box-shadow:var(--wc-lip),var(--wc-drop);
+  backdrop-filter:var(--wc-filter);-webkit-backdrop-filter:var(--wc-filter);
+  opacity:.7;transform:scale(.86);transform-origin:50% 50%;
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s,background .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+/* Reflet spéculaire : une lueur courbe qui part du coin haut-gauche, comme sur le verre des interfaces Apple. */
+.pw-wc-card::before{
+  content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 90% at 6% -18%,rgba(255,255,255,.5),rgba(255,255,255,.12) 38%,transparent 62%),
+             linear-gradient(115deg,transparent 54%,rgba(255,255,255,.1) 72%,transparent 88%);
+}
+.pw-wc-card[data-role=active]{
+  height:74px;border-radius:26px;opacity:1;transform:scale(1);
+  background:var(--wc-glass-active);
+  box-shadow:var(--wc-lip),inset 0 0 0 1.5px color-mix(in srgb,var(--wc-accent) 60%,rgba(255,255,255,.4)),0 0 26px color-mix(in srgb,var(--wc-accent) 42%,transparent),var(--wc-drop);
+}
+.pw-wc-card:focus-visible{outline:2px solid rgba(255,255,255,.95);outline-offset:2px}
+.pw-wc-card[hidden]{display:none}
+.pw-wc-art{display:grid;place-items:center;height:100%;min-width:0}
+.pw-wc-art img{display:block;width:100%;max-height:30px;object-fit:contain;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 4px 6px rgba(3,8,22,.5))}
+.pw-wc-card[data-role=active] .pw-wc-art img{max-height:54px;filter:drop-shadow(0 5px 8px rgba(3,8,22,.55)) drop-shadow(0 0 10px color-mix(in srgb,var(--wc-accent) 40%,transparent))}
+.pw-wc-art.pw-wc-art-duo{position:relative}
+.pw-wc-art.pw-wc-art-duo img{position:absolute;width:78%;left:0;top:50%;transform:translateY(-78%)}
+.pw-wc-art.pw-wc-art-duo img+img{left:auto;right:0;transform:translateY(-22%) scaleX(1)}
+.pw-wc-art svg{width:72px;height:24px;fill:rgba(255,255,255,.92);color:#fff;filter:drop-shadow(0 3px 5px rgba(3,8,22,.5))}
+.pw-wc-text{display:grid;gap:3px;min-width:0}
+.pw-wc-text strong{font-size:12px;font-weight:700;line-height:1.1;letter-spacing:.01em;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px rgba(3,8,22,.85),0 0 8px rgba(3,8,22,.55)}
+.pw-wc-text small{font-size:10.5px;font-weight:600;line-height:1;letter-spacing:.04em;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(3,8,22,.85),0 0 6px rgba(3,8,22,.5)}
+.pw-wc-card[data-role=active] .pw-wc-text strong{font-size:15px}
+
+@keyframes pw-wc-up{from{transform:translateY(16px) scale(.94);opacity:.5}to{transform:none;opacity:1}}
+@keyframes pw-wc-down{from{transform:translateY(-16px) scale(.94);opacity:.5}to{transform:none;opacity:1}}
+.pw-wc-card.pw-wc-step-up{animation:pw-wc-up .17s ease-out}
+.pw-wc-card.pw-wc-step-down{animation:pw-wc-down .17s ease-out}
+
+/* Petits écrans en paysage : cartes plus basses pour que le tout tienne sans défiler. */
+@media(orientation:landscape) and (max-height:540px){
+  .pw-hud .pw-hud-gear.pw-hud-gear{gap:6px;width:min(250px,calc(100vw - 102px))}
+  .pw-wc{gap:3px}.pw-wc-stage{gap:5px}
+  .pw-wc-arrow{height:22px;width:38px}
+  .pw-wc-card{height:36px;grid-template-columns:78px minmax(0,1fr);border-radius:16px}
+  .pw-wc-card[data-role=active]{height:58px;border-radius:20px}
+  .pw-wc-art img{max-height:24px}.pw-wc-card[data-role=active] .pw-wc-art img{max-height:42px}
+  .pw-wc-text strong{font-size:11px}.pw-wc-card[data-role=active] .pw-wc-text strong{font-size:13px}
+}
+@media(max-height:380px){
+  .pw-wc-card{height:32px}.pw-wc-card[data-role=active]{height:48px}.pw-wc-arrow{height:20px}
+}
+
+/* Accessibilité : sans transparence ou sans flou, le verre devient un aplat sombre lisible. */
+@media(prefers-reduced-transparency:reduce){
+  .pw-hud .pw-hud-gear.pw-hud-gear,body.pw-immersion-hud .pw-hud .pw-hud-gear.pw-hud-gear{--wc-glass:linear-gradient(180deg,#3a4a63,#222f45);--wc-glass-active:linear-gradient(180deg,color-mix(in srgb,var(--wc-accent) 55%,#3a4a63),color-mix(in srgb,var(--wc-accent) 30%,#222f45));--wc-filter:none}
+}
+@media(prefers-reduced-motion:reduce){.pw-wc-card,.pw-wc-arrow{transition:none}.pw-wc-card.pw-wc-step-up,.pw-wc-card.pw-wc-step-down{animation:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .pw-hud .pw-hud-gear.pw-hud-gear,body.pw-immersion-hud .pw-hud .pw-hud-gear.pw-hud-gear{--wc-glass:linear-gradient(180deg,rgba(60,78,106,.82),rgba(30,42,64,.84));--wc-glass-active:linear-gradient(180deg,color-mix(in srgb,var(--wc-accent) 50%,rgba(60,78,106,.9)),color-mix(in srgb,var(--wc-accent) 28%,rgba(30,42,64,.9)))}
+}
