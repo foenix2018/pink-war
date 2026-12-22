@@ -49,6 +49,7 @@ import {syncMenuArtwork} from './menu-art.js?v=stand-portrait-1';
 import {beginScenarioLoading,setLoadingProgress,endScenarioLoading} from './scenario-loading.js?v=stand-portrait-1';
 import {createAICompanion} from './ai-companions.js?v=hero-escort-1';
 import {bindViewButton,mountViewControl,readPreferredView,savePreferredView,normalizeView} from './view-options.js?v=3.74.0';
+import {mountPauseView,mountPausePad} from './pause-view.js?v=1';
 import {companionAvailable} from './companion-escort.js';
 import {createCompanionSkills} from './companion-skills.js';
 import {createCompanionMenu} from './companion-menu.js';
@@ -320,6 +321,7 @@ function selectView(next,remember=true) {
 }
 for (const button of document.querySelectorAll('[data-view]')) button.onclick = () => selectView(button.dataset.view);
 selectView(view); $('view-button').onclick = () => selectView(view === 'fps' ? 'third' : 'fps');
+pauseViewControl=mountPauseView($('resume-button'),{getView:()=>view,onSelect:selectView,canChange:()=>!vr?.active,resume});mountPausePad($('pause-dialog'),{resume});
 optionsViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,onSelect:selectView,canChange:()=>!vr?.active});
 
 
@@ -736,7 +738,7 @@ function updateHud() {
   const equipment=equipmentForCharacter(game.equipment.level,character.id);
   $('gear-label').textContent=`TENUE ${String(equipment.level).padStart(2,'0')} · ${equipment.name.toUpperCase()}`;
   // Shared combat HUD (same panels as M01 and M02); the legacy readouts below stay for their own logic.
-  (combatHud ||= mountCombatHud({aimView:()=>({camera:world?.camera,active:phase==='playing'&&vr?.mode!=='xr'}),characterId:character.id,lobbyPage:true,onAction:armorTouch})).update(game);
+  (combatHud ||= mountCombatHud({aimView:()=>({camera:world?.camera,view,active:phase==='playing'&&vr?.mode!=='xr'}),characterId:character.id,lobbyPage:true,onAction:armorTouch})).update(game);
   $('health-label').textContent = Math.ceil(game.player.hp); $('health-bar').style.width = `${game.player.hp}%`;
   $('health-status').textContent = game.regenerating?'RÉGÉNÉRATION':'SANTÉ';
   document.querySelector('.vitals').classList.toggle('regenerating', game.regenerating);

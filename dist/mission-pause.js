@@ -1,8 +1,9 @@
 // Pause des niveaux 1 et 2 : même structure que la pause partagée (fracture-menu.js).
-// Reprendre · Réglages · Passer en VR (si le casque est disponible) · Retour à l'accueil.
-// La vue FPS/3P, les graphismes et les ombres vivent dans Réglages ; rien d'autre dans la liste principale.
+// Reprendre · Vue FPS/3P · Réglages · Passer en VR (si le casque est disponible) · Retour à l'accueil.
+// La vue se change dès l'ouverture (Triangle à la manette) et la partie reprend ; graphismes et ombres vivent dans Réglages.
+import {mountPausePad} from './pause-view.js?v=1';
 const LINK='./pause-uniform.css?v=1';
-export function mountMissionPause(dialog,{resumeId,vrId='mission-vr'}={}){
+export function mountMissionPause(dialog,{resumeId,vrId='mission-vr',padNavigation=true}={}){
  if(!dialog||dialog.dataset.missionPause)return null;dialog.dataset.missionPause='1';dialog.classList.add('mission-pause');
  if(!document.getElementById('mission-pause-css')){const link=document.createElement('link');link.id='mission-pause-css';link.rel='stylesheet';link.href=new URL(LINK,import.meta.url).href;document.head.append(link);}
  const title=dialog.querySelector('h2');if(title)title.textContent='En pause.';
@@ -15,7 +16,10 @@ export function mountMissionPause(dialog,{resumeId,vrId='mission-vr'}={}){
  const settingsButton=document.createElement('button');settingsButton.type='button';settingsButton.textContent='Réglages';if(resume)resume.innerHTML='Reprendre <span>→</span>';if(home)home.textContent='Retour à l’accueil';
  const vrButton=document.createElement('button');vrButton.type='button';vrButton.textContent='Passer en VR';vrButton.hidden=true;
  const back=document.createElement('button');back.type='button';back.textContent='Retour à la pause';
- main.append(resume,settingsButton,vrButton,home);if(view)settings.append(view);settings.append(back);dialog.append(main,settings);
+ main.append(resume,...(view?[view]:[]),settingsButton,vrButton,home);
+ if(view)view.addEventListener('click',()=>setTimeout(()=>{if(dialog.open)resume?.click();},0));
+ mountPausePad(dialog,{view:()=>view,resume:()=>resume?.click(),navigate:padNavigation});
+ settings.append(back);dialog.append(main,settings);
  const show=value=>{settings.hidden=!value;main.hidden=!!value;};
  settingsButton.onclick=()=>show(true);back.onclick=()=>show(false);
  const header=document.getElementById(vrId);

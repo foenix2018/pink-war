@@ -538,7 +538,7 @@ const armorTouch=(kind,value)=>{if(inReunion())return;if(kind==='sprint'){touchS
 let lastDevices='';
 const HOLD_LABEL={control:'ATTAQUE DE DONNÉES',extraction:'LIAISON AEGIS'};
 function updateHUD(){
- (combatHud ||= mountCombatHud({aimView:()=>({camera,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
+ (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,{done:mission.done,available:id=>id===mission.stageId},game.player,yaw),label:'CHAPITRE 09 · '+(area?.label||'Les Jardins suspendus'),detail:stageInfo?.label||''});

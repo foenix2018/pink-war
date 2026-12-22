@@ -3,7 +3,7 @@
 // La surcouche ne contient que des dégradés déplacés par `transform` / `opacity` : ni flou d'arrière-plan plein écran, ni passe de rendu 3D.
 // Elle se place SOUS le HUD et ne reçoit jamais le toucher.
 export const HELMET_KEY='pink-wars-helmet-v1-';
-export const HELMET_TIMING=Object.freeze({lower:620,lights:140,boot:560,unlock:130,raise:520});
+export const HELMET_TIMING=Object.freeze({lower:680,lights:420,boot:620,unlock:180,raise:560});
 const heroOf=id=>id==='lylu'?'lylu':'ghju';
 const storageOrNull=()=>{try{return globalThis.localStorage??null;}catch{return null;}};
 // Casque porté par défaut : c'est ainsi que les six tenues sont montrées depuis toujours.
@@ -11,6 +11,19 @@ export function helmetWorn(hero,storage=storageOrNull()){try{return storage?.get
 export function saveHelmetWorn(hero,worn,storage=storageOrNull()){try{storage?.setItem(HELMET_KEY+heroOf(hero),worn?'1':'0');return !!storage;}catch{return false;}}
 // Tenues 1 à 3 : casque Shadow fermé, rebords mats plus présents. Tenues 4 à 6 : verre plus fin à liseré coloré.
 export const visorStyle=level=>Number(level)>=4?'glass':'shadow';
+
+// Ouverture de la visière dans un repère 100 × 100 étiré à l'écran en paysage (en portrait : même forme, côtés coupés) : arcade en haut, joues dans les angles du bas, mentonnière au centre.
+const OPENING=Object.freeze({
+  land:'M2.6 42C2.6 17 8 5.4 27 3.6C38 2.6 44 5.6 50 5.6C56 5.6 62 2.6 73 3.6C92 5.4 97.4 17 97.4 42C97.4 60 96 69 91.5 80C88 89 80 95.4 67 96.8C59 97.6 55 94.6 50 94.6C45 94.6 41 97.6 33 96.8C20 95.4 12 89 8.5 80C4 69 2.6 60 2.6 42Z',
+});
+const SEAMS=Object.freeze({
+  land:'M0 0L10 13M100 0L90 13M0 63L4 61M100 63L96 61M14 100L16.5 91M86 100L83.5 91M39 0L41 4.4M61 0L59 4.4',
+});
+const shellArt=k=>'<svg class="pw-visor-art '+k+'" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>'+
+  '<linearGradient id="pw-visor-fill-'+k+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34373d"/><stop offset=".08" stop-color="#1d1f23"/><stop offset=".55" stop-color="#17181c"/><stop offset=".9" stop-color="#24262b"/><stop offset="1" stop-color="#0f1013"/></linearGradient></defs>'+
+  '<path fill="url(#pw-visor-fill-'+k+')" fill-rule="evenodd" d="M-5-5H105V105H-5Z'+OPENING[k]+'"/>'+
+  '<path class="seam dark" d="'+SEAMS[k]+'"/><path class="seam light" d="'+SEAMS[k]+'"/>'+
+  '<path class="lip" d="'+OPENING[k]+'"/><path class="foam" d="'+OPENING[k]+'"/><path class="led" d="'+OPENING[k]+'"/></svg>';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -31,35 +44,57 @@ export function stepVisorDrift(state,dt,yaw,pitch){
 
 function stylesheet(doc){
   if(doc.querySelector('link[data-pw-visor]'))return;
-  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./helmet-visor.css?v=casque-1',import.meta.url).href;link.dataset.pwVisor='';doc.head.append(link);
+  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./helmet-visor.css?v=casque-3',import.meta.url).href;link.dataset.pwVisor='';doc.head.append(link);
 }
 
-// Sons : enregistrements CC0 déjà livrés avec le jeu (audio/cc0-mechanical/manifest.json). Silencieux si le son est coupé.
+// Sons : enregistrements CC0 (audio/cc0-helmet, cc0-mechanical, cc0-machinery : voir leurs manifestes). Silencieux si le son est coupé.
+const MECH='./audio/cc0-mechanical/',HELMET='./audio/cc0-helmet/';
+const FILES=Object.freeze({
+  servo:MECH+'servo-coupure.wav',latchA:MECH+'contact-ferme-a.wav',latchB:MECH+'contact-ferme-b.wav',click:MECH+'contact-fin.wav',
+  seal:HELMET+'joint-air.mp3',open:HELMET+'ouverture-air.mp3',breath:HELMET+'respiration.mp3',vent:'./audio/cc0-machinery/air-vent.mp3',
+});
+// Mettre : la coque glisse, deux verrous claquent grave, le joint se met en pression, l'afficheur s'allume, puis on s'entend respirer.
 const SOUNDS=Object.freeze({
-  glide:[{file:'servo-coupure',gain:.075,rate:1.25,at:0}],
-  lock:[{file:'contact-ferme-a',gain:.3,rate:.92,at:0},{file:'contact-fin',gain:.2,rate:1.1,at:.075}],
-  unlock:[{file:'contact-ferme-b',gain:.26,rate:1.08,at:0}],
+  glide:[{file:'servo',gain:.3,rate:.82,at:0},{file:'latchB',gain:.22,rate:.5,at:.04}],
+  lock:[{file:'latchA',gain:.85,rate:.5,at:0,low:1500},{file:'latchB',gain:.7,rate:.62,at:.11,low:1900},{file:'seal',gain:.75,rate:.88,at:.15}],
+  boot:[{file:'click',gain:.2,rate:1.35,at:.05},{file:'click',gain:.16,rate:1.6,at:.2}],
+  unlock:[{file:'latchB',gain:.7,rate:.66,at:0,low:2200},{file:'open',gain:.6,rate:1,at:.05}],
+  lift:[{file:'servo',gain:.24,rate:.95,at:0}],
 });
 export function createHelmetSounds({context=()=>null,destination=()=>null,fetchFile=globalThis.fetch}={}){
-  const buffers=new Map();let loading=null;
+  const buffers=new Map();let loading=null,bed=null,breath=null;
   function preload(){
     const ctx=context();if(!ctx||!fetchFile)return null;
-    return loading??=Promise.allSettled(['servo-coupure','contact-ferme-a','contact-ferme-b','contact-fin'].map(async name=>{
-      const r=await fetchFile(new URL('./audio/cc0-mechanical/'+name+'.wav',import.meta.url));
+    return loading??=Promise.allSettled(Object.entries(FILES).map(async([name,url])=>{
+      const r=await fetchFile(new URL(url,import.meta.url));
       if(r.ok)buffers.set(name,await ctx.decodeAudioData(await r.arrayBuffer()));
     }));
   }
-  function play(kind){
-    const ctx=context();if(!ctx||ctx.state!=='running')return false;
-    if(!buffers.size){void preload();return false;}
-    for(const s of SOUNDS[kind]||[]){
-      const buffer=buffers.get(s.file);if(!buffer)continue;
-      const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=buffer;src.playbackRate.value=s.rate;g.gain.value=s.gain;
-      src.connect(g);g.connect(destination()||ctx.destination);src.onended=()=>{src.disconnect();g.disconnect();};src.start(ctx.currentTime+s.at);
-    }
-    return true;
+  function voice(file,{gain=1,rate=1,at=0,low=0,loop=null}={}){
+    const ctx=context(),buffer=buffers.get(file);if(!ctx||!buffer)return null;
+    const src=ctx.createBufferSource(),g=ctx.createGain(),chain=[src];src.buffer=buffer;src.playbackRate.value=rate;g.gain.value=gain;
+    if(low){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=low;chain.push(f);}
+    chain.push(g);chain.forEach((n,i)=>n.connect(chain[i+1]||destination()||ctx.destination));
+    if(loop){src.loop=true;src.loopStart=loop[0];src.loopEnd=loop[1];}
+    src.onended=()=>chain.forEach(n=>n.disconnect());src.start(ctx.currentTime+at,loop?loop[0]:0);
+    return {src,g,ctx};
   }
-  return {preload,play};
+  const fade=(v,to,s)=>{if(!v)return;const t=v.ctx.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.linearRampToValueAtTime(to,t+s);};
+  const ready=()=>{const ctx=context();if(!ctx||ctx.state!=='running')return false;if(!buffers.size){void preload();return false;}return true;};
+  return {
+    preload,
+    play(kind){if(!ready())return false;for(const s of SOUNDS[kind]||[])voice(s.file,s);return true;},
+    // Une ou deux respirations, entendues de l'intérieur. Jamais deux à la fois.
+    breathe(gain=.13){
+      if(breath||!ready())return false;const v=voice('breath',{gain});if(!v)return false;
+      breath=v;const end=v.src.onended;v.src.onended=()=>{end();if(breath===v)breath=null;};return true;
+    },
+    // Ventilation du casque, très basse : c'est son absence qu'on remarque en le retirant.
+    air(on){
+      if(on&&!bed&&ready()){bed=voice('vent',{gain:.0001,rate:.8,low:620,loop:[.25,9.25]});fade(bed,.05,.8);}
+      else if(!on){for(const v of [bed,breath])if(v){fade(v,0,.18);v.src.stop(v.ctx.currentTime+.2);}bed=breath=null;}
+    }
+  };
 }
 
 const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5C4 8 7.4 4 12 4s8 4 8 9.5V17l-3.2 3H7.2L4 17z"/><path class="pw-helmet-glass" d="M6.4 11.2h11.2l-.7 4.1-2.6 1.5H9.7l-2.6-1.5z"/></svg>';
@@ -67,20 +102,24 @@ const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5C4 8 7.4
 export function createHelmetVisor({doc=document,hero='ghju',sounds=null,onChange=null,storage=storageOrNull()}={}){
   stylesheet(doc);const win=doc.defaultView;
   const root=doc.createElement('div');root.className='pw-visor';root.dataset.hero=heroOf(hero);root.dataset.state='off';root.dataset.style='shadow';root.hidden=true;root.setAttribute('aria-hidden','true');
-  root.innerHTML='<div class="pw-visor-shell"><i class="pw-visor-corner l"></i><i class="pw-visor-corner r"></i></div><div class="pw-visor-sheen"><i class="l"></i><i class="r"></i></div><div class="pw-visor-lid"><i class="pw-visor-pane"></i><i class="pw-visor-chin"></i></div><i class="pw-visor-sweep"></i>';
-  const button=doc.createElement('button');button.type='button';button.id='pw-helmet-toggle';button.className='pw-helmet-toggle';button.dataset.hero=heroOf(hero);button.hidden=true;button.innerHTML=ICON+'<kbd aria-hidden="true">H</kbd>';
+  root.innerHTML='<div class="pw-visor-shell"><i class="pw-visor-depth"></i>'+shellArt('land')+'</div><i class="pw-visor-fog"></i><div class="pw-visor-sheen"><i class="l"></i><i class="r"></i></div><div class="pw-visor-impact"><i class="l"></i><i class="r"></i><i class="t"></i><i class="b"></i></div><div class="pw-visor-lid"><i class="pw-visor-pane"></i><i class="pw-visor-chin"></i></div><i class="pw-visor-sweep"></i>';
+  const button=doc.createElement('button');button.type='button';button.id='pw-helmet-toggle';button.className='pw-helmet-toggle';button.dataset.hero=heroOf(hero);button.hidden=true;button.innerHTML=ICON+'<kbd aria-hidden="true">N</kbd>';
   doc.body.append(root,button);
-  const sheen=root.querySelector('.pw-visor-sheen'),shell=root.querySelector('.pw-visor-shell');
+  const sheen=root.querySelector('.pw-visor-sheen'),shell=root.querySelector('.pw-visor-shell'),edges=[...root.querySelectorAll('.pw-visor-impact i')];
   let worn=helmetWorn(hero,storage),shown=false,busy=false,run=0,disposed=false;const timers=new Set(),drift={x:0,y:0,glow:0,yaw:null,pitch:null},last={};
   const still=()=>!!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const wait=ms=>new Promise(done=>{const t=win.setTimeout(()=>{timers.delete(t);done();},ms);timers.add(t);});
   const hud=name=>{for(const c of ['off','boot'])doc.body.classList.toggle('pw-visor-hud-'+c,c===name);};
   function label(){
     const text=worn?'Retirer le casque':'Mettre le casque';
-    button.setAttribute('aria-label',text);button.title=text+' (H)';button.setAttribute('aria-pressed',String(worn));
+    button.setAttribute('aria-label',text);button.title=text+' (N)';button.setAttribute('aria-pressed',String(worn));
   }
-  function settle(){hud(null);root.dataset.state=worn?'on':'off';root.hidden=!shown||!worn;busy=false;button.disabled=false;if(root.hidden)recentre();}
+  function settle(){hud(null);root.dataset.state=worn?'on':'off';root.hidden=!shown||!worn;busy=false;button.disabled=false;if(root.hidden){recentre();root.classList.remove('pw-visor-breath');}ambience();}
   function recentre(){Object.assign(drift,{x:0,y:0,glow:0,yaw:null,pitch:null});paint();}
+  // Buée au bas de la vitre, au rythme des premières respirations.
+  let strain=0,silent=false;
+  function fog(){sounds?.breathe?.(.15);if(still())return;root.classList.remove('pw-visor-breath');void root.offsetWidth;root.classList.add('pw-visor-breath');}
+  function ambience(){sounds?.air?.(shown&&worn&&!busy&&!silent);}
   function cancel(){run++;for(const t of timers)win.clearTimeout(t);timers.clear();}
   async function lower(){
     const id=++run,T=HELMET_TIMING;busy=true;button.disabled=true;root.hidden=false;
@@ -89,15 +128,15 @@ export function createHelmetVisor({doc=document,hero='ghju',sounds=null,onChange
     await wait(T.lower);if(id!==run)return;
     root.dataset.state='locked';sounds?.play('lock');
     await wait(T.lights);if(id!==run)return;
-    root.dataset.state='boot';hud('boot');
+    root.dataset.state='boot';hud('boot');sounds?.play('boot');fog();
     await wait(T.boot);if(id===run)settle();
   }
   async function raise(){
     const id=++run,T=HELMET_TIMING;busy=true;button.disabled=true;root.hidden=false;
     if(still()){sounds?.play('unlock');await wait(160);if(id===run)settle();return;}
-    root.dataset.state='unlocked';hud('off');sounds?.play('unlock');
+    root.dataset.state='unlocked';hud('off');sounds?.air?.(false);sounds?.play('unlock');
     await wait(T.unlock);if(id!==run)return;
-    root.dataset.state='raising';sounds?.play('glide');
+    root.dataset.state='raising';sounds?.play('lift');
     await wait(T.raise);if(id===run)settle();
   }
   function setWorn(value){
@@ -121,19 +160,33 @@ export function createHelmetVisor({doc=document,hero='ghju',sounds=null,onChange
       shell.style.transform=zero?'':'translate3d('+(-drift.x*.4).toFixed(1)+'px,'+(-drift.y*.4).toFixed(1)+'px,0)';
       sheen.style.transform=zero?'':'translate3d('+(drift.x*7).toFixed(1)+'px,'+(drift.y*3).toFixed(1)+'px,0)';
     }
-    if(last.g!==g){last.g=g;sheen.style.opacity=g;}
+    if(last.g!==g){last.g=g;sheen.style.opacity=(.16+.84*drift.glow).toFixed(2);}
   }
   function update(dt,yaw,pitch){if(root.hidden||disposed)return;stepVisorDrift(drift,dt,yaw,pitch);if(still())drift.x=drift.y=0;paint();}
+  // Coup reçu : une lueur sur le bord de la visière, du côté d'où il vient. 0 = devant (haut de l'écran), PI/2 = droite.
+  function impact(hit){
+    const s=!root.hidden&&hit?clamp(Number(hit.strength)||0,0,1):0,a=s?hit.angle:0;
+    const key=s?a.toFixed(1)+s.toFixed(1):'';if(last.hit===key)return;last.hit=key;
+    const sides=[-Math.sin(a),Math.sin(a),Math.cos(a),-Math.cos(a)];
+    edges.forEach((el,i)=>{el.style.opacity=(s*clamp(sides[i],0,1)).toFixed(2);});
+  }
+  // Effort : après une course soutenue, ou grièvement blessé, on s'entend respirer. `quiet` coupe tout (pause, menu, page cachée).
+  function exert(dt,{running=false,hurt=false,quiet=false}={}){
+    if(quiet!==silent){silent=quiet;ambience();}
+    if(disposed||silent||!shown||!worn||busy)return;
+    sounds?.air?.(true);strain=clamp(strain+dt*(running?1:-.6),0,8);
+    if((hurt||strain>3.2)&&sounds?.breathe?.(hurt?.13:.1)){strain=0;if(!still()){root.classList.remove('pw-visor-breath');void root.offsetWidth;root.classList.add('pw-visor-breath');}}
+  }
   let available=false;
   button.addEventListener('pointerdown',e=>e.stopPropagation());
   button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(available)setWorn(!worn);if(e.detail)button.blur();});
   label();
   return {
-    root,button,setShown,setWorn,update,toggle:()=>available&&setWorn(!worn),
-    // Le bouton n'apparaît que dans les moments prévus par la page (planque, passages calmes) ; la touche H suit la même règle.
+    root,button,setShown,setWorn,update,impact,exert,toggle:()=>available&&setWorn(!worn),
+    // Le bouton n'apparaît que dans les moments prévus par la page (planque, passages calmes) ; la touche N suit la même règle.
     setAvailable(value){available=!!value;if(button.hidden===available)button.hidden=!available;},
     setLevel(level){const s=visorStyle(level);if(root.dataset.style!==s)root.dataset.style=s;},
     get worn(){return worn;},get busy(){return busy;},get shown(){return shown;},get available(){return available;},
-    dispose(){if(disposed)return;disposed=true;cancel();hud(null);recentre();root.remove();button.remove();}
+    dispose(){if(disposed)return;disposed=true;cancel();sounds?.air?.(false);hud(null);recentre();root.remove();button.remove();}
   };
 }

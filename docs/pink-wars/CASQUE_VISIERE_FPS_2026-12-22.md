@@ -31,3 +31,24 @@
 ## Vérifications
 `tests/499-helmet-visor.test.mjs` ; Chromium en rendu logiciel, 844×390, 390×844 et 1280×720, tenues 2, 5 et 6, manette simulée.
 Aucun essai sur iPhone, Dell, MacBook, casque VR ou vraie manette ; sons non écoutés.
+
+## Suite : niveaux, coque complète, sons, pause et arsenal
+
+Retours : « que dans la planque », « pas assez casque enfilé », « un petit bruit de verrouillage », « bouton 3P / FPS dès OPTIONS », puis « en portrait
+n'écrase pas la forme de la visière, laisse celle du paysage, juste coupée sur les côtés ».
+
+- **Partout** : `helmet-hud.js` est monté par le HUD commun (`combat-hud.js`) ; chaque niveau donne sa vue par `aimView().view`. Le personnage enfile
+  son casque à la première image en FPS du niveau. NOX n'a pas de casque.
+- **Bouton Mettre / Retirer** au-dessus du joystick : planque et moments calmes seulement (`calmMoment` : aucun coup reçu depuis 6 s, aucun ennemi à moins
+  de 14 m ni en alerte à moins de 45 m), caché sous le panneau radio. Touche **N** (H est le bouclier projeté). L1 à la planque uniquement (charge ailleurs).
+- **Coque** : un seul tracé SVG (`OPENING.land`), étiré à l'écran en paysage. **En portrait la visière garde cette forme large (216 % de la hauteur) :
+  centrée, côtés hors écran. Ne pas refaire de tracé portrait ni l'étirer.** Elle reste visible en visée. Buée aux premières respirations.
+- **Sons** (`audio/cc0-helmet/`, CC0, Joseph Sardin, BigSoundBank : air-s0138 et man-breathing-s2195) : moteur, double verrou grave, mise en pression,
+  allumage, respiration, ventilation basse tant que le casque est porté, décompression au retrait.
+- **Pause** : `pause-view.js` place « FPS / 3P » juste sous Reprendre ; le choix reprend la partie. Manette : OPTIONS puis Triangle.
+- **Compteur de balles** : le toucher recharge dès l'appui (iOS ne livre pas toujours le clic d'un second doigt, joystick tenu).
+- **Tenues 5 et 6** : `ArenaGame.fullArsenal` / `equippableSlots()` ouvrent toutes les armes du personnage dans l'inventaire du HUD et « arme suivante ».
+  Les armes non encore introduites par la campagne restent absentes ; `ownedWeapons` et l'emport de l'armurerie ne sont pas modifiés. Arène, planque et
+  NOX inchangés. Tests : `499-helmet-visor`, `500-pause-vue-arsenal`.
+
+Vérifié dans Chromium en rendu logiciel. Aucun essai sur iPhone ni manette réels ; sons non écoutés.

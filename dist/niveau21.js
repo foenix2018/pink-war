@@ -636,7 +636,7 @@ function snapActors(dt,moving,sprint,firing){
  companion?.update(dt,{game,camera:cam,escort:true,reloadGun:view==='third'?model?.gun:weapon});
 }
 const skillMenu=createCompanionMenu({getStatus:()=>skills.snapshot(game),onUse:id=>skills.use(id,{game,...aimRay()}),onChange(open){stableReset();if(open)document.exitPointerLock?.();}});
-const hud=mountCombatHud({characterId:hero,aimView:()=>({camera:cam,active:running&&!reading&&!paused&&!xr?.active}),onAction:action});
+const hud=mountCombatHud({characterId:hero,aimView:()=>({camera:cam,view,active:running&&!reading&&!paused&&!xr?.active}),onAction:action});
 const lampAction=addDesertLampAction(hud.root,toggleLamp);hud.setVisible(false);
 function action(kind,value){
  if(kind==='sprint'){touchSprint=!!value;return;}if(!running||paused||phase==='descent'||reading)return;

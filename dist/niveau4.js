@@ -533,7 +533,7 @@ const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;retur
 let lastDevices='';
 const HOLD_LABEL={'relais-ouest':'RÉACTIVATION DU RELAIS OUEST','relais-est':'RÉACTIVATION DU RELAIS EST','stab-1':'NEUTRALISATION DU STABILISATEUR 1','stab-2':'NEUTRALISATION DU STABILISATEUR 2','stab-3':'NEUTRALISATION DU STABILISATEUR 3'};
 function updateHUD(){
- (combatHud ||= mountCombatHud({aimView:()=>({camera,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
+ (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'MISSION 04 · '+(area?.label||'Le Protocole Interdit'),detail:stageInfo?.label||''});

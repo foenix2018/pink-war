@@ -1,0 +1,32 @@
+[
+  {
+    "file": "joint-air.mp3",
+    "author": "Joseph Sardin",
+    "license": "CC0 (public domain)",
+    "source": "https://bigsoundbank.com/air-s0138.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/0138.mp3",
+    "original_sha256": "7bdcef268662abbd927953d61df0bcce32ad1c9ddda92eeaa24f13007a570d3e",
+    "sha256": "0fa2739481e41447f1f59da10181a65e446278d99a30879121bc18d5e2fe9801",
+    "transform": "0.06–1.21 s, mono 32 kHz, 140–6200 Hz, fades, limiter."
+  },
+  {
+    "file": "ouverture-air.mp3",
+    "author": "Joseph Sardin",
+    "license": "CC0 (public domain)",
+    "source": "https://bigsoundbank.com/air-s0138.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/0138.mp3",
+    "original_sha256": "7bdcef268662abbd927953d61df0bcce32ad1c9ddda92eeaa24f13007a570d3e",
+    "sha256": "f7c782282b18b1335fc01583d11fb7a0eb1f6db16ee80fc1cacba1adf01d7176",
+    "transform": "2.20–2.80 s, mono 32 kHz, 140–7000 Hz, fades, limiter."
+  },
+  {
+    "file": "respiration.mp3",
+    "author": "Joseph Sardin",
+    "license": "CC0 (public domain)",
+    "source": "https://bigsoundbank.com/man-breathing-s2195.html",
+    "download": "https://bigsoundbank.com/UPLOAD/mp3/2195.mp3",
+    "original_sha256": "d392b7f14cae364f7307ae816c31acc451afd83a22eeea6988bfeaf059b5ea92",
+    "sha256": "5df1a6c00822b05039ce5672b04ab7684598dff5a8bdc117122d78f944bdd9df",
+    "transform": "3.60–11.30 s (two breaths), mono 24 kHz, 170–2300 Hz, +5 dB at 620 Hz (helmet), fades, limiter."
+  }
+]

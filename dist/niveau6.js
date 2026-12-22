@@ -504,7 +504,7 @@ const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;retur
 let lastDevices=-1,lastDone=-1,lastRead=-1,lastStage=-1;
 const HOLD_LABEL={commande:'OUVERTURE FORCÉE DE LA GRILLE','disj-1':'COUPURE DU DISJONCTEUR NORD','disj-2':'COUPURE DU DISJONCTEUR EST','disj-3':'COUPURE DU DISJONCTEUR SUD',evac:'ÉVACUATION DES TECHNICIENS'};
 function updateHUD(){
- (combatHud ||= mountCombatHud({aimView:()=>({camera,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
+ (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'CHAPITRE 06 · '+(area?.label||'Le Cœur d’Acier'),detail:stageInfo?.label||''});

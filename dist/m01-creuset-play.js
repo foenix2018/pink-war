@@ -184,7 +184,7 @@ function action(kind,v){
  else if(kind==='crouch')crouch=true;else if(kind==='melee')melee=true;else if(kind==='charge')charge=true;
  else if(kind==='lamp')lampOn=!lampOn;
 }
-const hud=mountCombatHud({characterId:hero,aimView:()=>({camera:cam,active:running&&!paused&&!xr?.active}),onAction:action});
+const hud=mountCombatHud({characterId:hero,aimView:()=>({camera:cam,view,active:running&&!paused&&!xr?.active}),onAction:action});
 const pause=createPauseMenu({title:'LE CREUSET DES CENDRES',canOpen:()=>running,
  onPause(){paused=true;pausesafe();},onResume(){paused=false;last=0;},onRestart(){pause.hide(false);reset('fresh');},onCheckpoint(){reset();},
  onVR(){return xr?.enter();},onHome:async()=>{await xr?.exit();location.assign('./index.html');},view:settingsView});

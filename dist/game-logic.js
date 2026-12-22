@@ -119,6 +119,8 @@ export const WEAPONS = Object.freeze([
   Object.freeze({id:'iem',name:IEM_RULES.name,label:'Fusil à impulsion électromagnétique · immobilisation 3 s',level:10,damage:8,capacity:6,interval:1.3,reload:2.4,speed:160,pellets:1,spread:0,semiAuto:true,chargeTime:0,splash:0,stunSeconds:3}),
   Object.freeze({id:'groza40',name:'SILEX–40 VESPER',label:'Bullpup 7,62 mm · lance-grenades 40 mm / 30 s',level:3,damage:26,capacity:30,interval:.12,reload:1.95,speed:180,pellets:1,spread:.011,chargeTime:0,splash:0})
 ]);
+// Tenues 5 et 6 : l'inventaire du HUD propose toutes les armes du personnage, sans passer par l'armurerie.
+export const FULL_ARSENAL_STAGE=5;
 export const starterWeaponIndex=characterId=>characterId==='lylu'?6:7;
 export const VORTEX_SECONDARY_INDEX=8;
 // Character-specific main weapon remains first. VORTEX is the second quick-switch
@@ -510,8 +512,16 @@ export class ArenaGame {
     const valid=['left','right'].every(hand=>Number.isInteger(saved?.[hand])&&saved[hand]>=0&&saved[hand]<=12)&&saved.left+saved.right===total;
     this.dual.ammo=valid?{...saved}:{left:Math.floor(total/2),right:Math.ceil(total/2)};
   }
+  // L'arène garde ses armes gagnées au fil des vagues, la planque son armurerie, NOX son propre équipement. `ownedWeapons` n'est
+  // jamais modifié : revenir à la tenue 4 rend l'emport choisi à l'armurerie.
+  get fullArsenal(){return !this.inHideout&&this.mode!=='arena'&&(this.characterId==='ghju'||this.characterId==='lylu')&&(this.suitStage||this.hideoutArmorLevel||0)>=FULL_ARSENAL_STAGE;}
+  equippableSlots(){
+    if(!this.fullArsenal)return this.carriedWeapons||weaponCycleOrder(this.ownedWeapons,this.characterId).filter(i=>this.isWeaponAvailable(i));
+    return weaponCycleOrder(new Set(WEAPONS.keys()),this.characterId).filter(i=>this.isWeaponAvailable(i));
+  }
   canEquipWeapon(index){
     if(index===ECLIPSE_SLOT)return true;
+    if(this.fullArsenal)return weaponAllowedForCharacter(index,this.characterId)&&this.isWeaponAvailable(index);
     return this.ownedWeapons.has(index)&&weaponAllowedForCharacter(index,this.characterId)
       &&this.isWeaponAvailable(index)&&(!this.carriedWeapons||this.carriedWeapons.includes(index));
   }
@@ -573,7 +583,7 @@ export class ArenaGame {
   }
   cycleWeapon(direction = 1) {
     this.ownedWeapons.add(ECLIPSE_SLOT);
-    const slots=this.carriedWeapons||weaponCycleOrder(this.ownedWeapons,this.characterId).filter(i=>this.isWeaponAvailable(i));
+    const slots=this.equippableSlots();
     if(slots.length<2)return false;
     const at=slots.indexOf(this.weaponIndex),offset=direction<0?-1:1;
     return this.selectWeapon(slots[(Math.max(0,at)+offset+slots.length)%slots.length]);
@@ -727,7 +737,7 @@ export class ArenaGame {
     // the blade itself was selected, dispatch the ordinary weapon change so
     // the viewmodel, third-person rig, VR hands, HUD and save stay in sync.
     if(this.weaponIndex===idx){
-      const equipped=this.carriedWeapons??weaponCycleOrder(this.ownedWeapons,this.characterId);
+      const equipped=this.carriedWeapons??this.equippableSlots();
       const usable=index=>Number.isInteger(index)&&!WEAPONS[index]?.melee&&this.canEquipWeapon(index);
       const next=usable(this.eclipseReturnWeapon)?this.eclipseReturnWeapon:equipped.find(usable);
       if(next!==undefined)this.selectWeapon(next);

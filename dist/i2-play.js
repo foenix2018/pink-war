@@ -319,7 +319,7 @@ async function boot(){
   onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),
   onFire:()=>{},onNext:()=>{},onReload:()=>{},onJump:()=>jumpPressed=true,onInteract:()=>interact(),onCrouch:()=>crouch=true,
   onView:()=>chooseView(view==='fps'?'third':'fps'),onPause:togglePause});
- hud=mountCombatHud({aimView:()=>({camera,active:false}),characterId:hero,onAction:(kind,value)=>{
+ hud=mountCombatHud({aimView:()=>({camera,view,live:playing&&!paused&&alertness<=0,active:false}),characterId:hero,onAction:(kind,value)=>{
   if(kind==='sprint'){touchSprint=!!value;return}
   if(!playing||paused)return;
   if(kind==='interact')interact();if(kind==='crouch')crouch=true;

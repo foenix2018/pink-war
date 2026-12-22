@@ -531,7 +531,7 @@ function updateMissionEscort(dt){
  const dock=veilleDock();if(dock)dock.frame(dt,game.player,companion,follow);else follow();
 }
 function updateHUD(){
- (combatHud ||= mountCombatHud({aimView:()=>({camera,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
+ (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];const dock=veilleDock();
  const action=!reading&&dock?.near(game.player,companion)?'CONNECTER '+companion.name.toUpperCase()+' AU SOCLE':it?.label;
  combatHud.setContext(action||(veilleTouchStrike()?(game.player.crouched?'COUP DE POING':'COUP DE PIED'):undefined));

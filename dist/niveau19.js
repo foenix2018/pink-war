@@ -276,7 +276,7 @@ async function boot(){
  function togglePause(){pause.isOpen?pause.hide():pause.show();}
  const touch=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),onFire:value=>{if(value){sound();pending=true;}},onReload:()=>{if(canFight())game.reload();},
   onNext:()=>{if(canFight())game.cycleWeapon();},onJump:()=>jumpPressed=true,onInteract:interact,onCrouch:()=>crouch=true,onView:cameraMode,onPause:togglePause});
- const hud=mountCombatHud({aimView:()=>({camera,active:ready&&!paused&&!cutaway&&!xr?.active}),characterId,onAction:(kind,value)=>{
+ const hud=mountCombatHud({aimView:()=>({camera,view,active:ready&&!paused&&!cutaway&&!xr?.active}),characterId,onAction:(kind,value)=>{
   if(kind==='sprint'){touchSprint=!!value;return;}
   if(paused||finished||game.state!=='playing')return;
   if(kind==='interact')interact();

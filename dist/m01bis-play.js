@@ -1272,7 +1272,7 @@ async function boot(){
    onInteract:interact,onReload:()=>hudCommand('reload'),onNext:()=>hudCommand('next'),onCrouch:()=>hudCommand('crouch'),
    onView:()=>changeScreenView(screenView==='fps'?'third':'fps'),onPause:togglePause});
  if(touchControls.root){document.body.classList.add('pw-m01-standard-touch');$('fire').hidden=true;}
- chapterHud=mountCombatHud({aimView:()=>({camera,active:activeFight()&&!xr?.active}),characterId:hero,onAction:hudCommand});
+ chapterHud=mountCombatHud({aimView:()=>({camera,view:screenView,live:ready&&!screenPaused&&!xr?.active&&!$('journal').open,active:activeFight()&&!xr?.active}),characterId:hero,onAction:hudCommand});
  chapterHud.root.classList.add('pw-m01-hud');chapterHud.root.querySelector('.pw-hud-context kbd').textContent='E';tickMissionHud(0);ui();$('status').textContent=greenhouseFailed?'Grande serre indisponible : recharge la page pour réessayer.':`${hero.toUpperCase()} · ${backend==='webgl'?'WebGL':'WebGPU'} · ${navigator.maxTouchPoints>0?'Joystick et regard tactile':'ZQSD / WASD · E pour interagir'}`;
  if(stage===GREENHOUSE_END)showEnding();else resumeScreenView();
  const held=(...codes)=>Number(codes.some(c=>keys.has(c)));

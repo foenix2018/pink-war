@@ -71,8 +71,9 @@ import {createCivilHero} from './lylu-civil-hideout.js?v=gab-canape-v2';
 import {FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1-bag-1';
 import {drawGymActivity} from './hideout-gym-equipment.js';
-import {createHelmetVisor,createHelmetSounds} from './helmet-visor.js?v=casque-1';
+import {createHelmetVisor,createHelmetSounds} from './helmet-visor.js?v=casque-3';
 import {bindViewButton,mountViewControl,savePreferredView,readPreferredView} from './view-options.js';
+import {mountPauseView,mountPausePad} from './pause-view.js?v=1';
 import {createGlove} from './hands.js';
 import {immersiveRendererPreferred} from './mission-xr.js';
 import {createHideoutVR,headsetAvailable} from './planque-vr.js';
@@ -127,6 +128,7 @@ function syncHelmet({animate=false}={}){
  if(inside&&refugeAudio)void helmetSounds.preload();
  helmetVisor.setLevel(armorLevel);
  helmetVisor.setShown(inside,{animate});
+ helmetVisor.exert(.016,{running:moving&&Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>5,quiet:!inside||paused||!!opened||document.hidden});
  helmetVisor.setAvailable(inside&&!paused&&!opened&&!training&&!refugeMenuOpen()&&!armorTransferBusy());
 }
 function setView(next){
@@ -1181,6 +1183,7 @@ function bindWorld(){
  const softShadowControl=createShadowControl();$('hideout-view-setting').after(softShadowControl);
  const viewOptions={getView:()=>lastPlayView==='visit'?'fps':'third',onSelect:selectPlayView};
  optionsViewControl=mountViewControl($('hideout-view-setting'),viewOptions);
+ pauseViewControl=mountPauseView($('resume-button'),{...viewOptions,resume:resumeHideout});mountPausePad($('pause-dialog'),{resume:resumeHideout});
  let settings={};try{settings=JSON.parse(localStorage.getItem('rosee-settings')||'{}');}catch{}
  $('hideout-music').checked=settings.music!==false;$('hideout-music').onchange=()=>{settings.music=$('hideout-music').checked;try{localStorage.setItem('rosee-settings',JSON.stringify(settings));}catch{}setMusicEnabled(settings.music);};
  mountCreatorSetting($('hideout-settings'));
@@ -1224,7 +1227,7 @@ function bindWorld(){
   },0);
  },{passive:true,capture:true});
  canvas.addEventListener('wheel',e=>{if(opened||paused)return;if(view==='drone'){e.preventDefault();droneSpeed=clamp(droneSpeed*Math.exp(-e.deltaY*.002),2,30);$('drone-speed').value=String(droneSpeed);return;}if(view==='overview'){e.preventDefault();overview.zoom=clamp(overview.zoom*Math.exp(-e.deltaY*.001),.7,2.5);overview.updateProjectionMatrix();}},{passive:false});
- window.addEventListener('keydown',e=>{if(fractureTV?.active||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;if(e.code==='Escape'){if(e.defaultPrevented)return;e.preventDefault();if(refugeMenuOpen())setRefugeMenu(false);else if(view==='drone'){clearMotion();setView('overview');}else if(opened)closePanel();else if(paused)resumeHideout();else pauseHideout();return;}if(opened||paused||refugeMenuOpen())return;if(e.code==='KeyV'&&!e.repeat){selectPlayView(lastPlayView==='visit'?'third':'fps');return;}if(e.code==='KeyH'&&!e.repeat){helmetVisor?.toggle();return;}if(['Space','KeyJ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat&&view!=='drone'){if(e.code==='Space'||e.code==='KeyJ')refugeJump=true;if(e.code==='KeyC')refugeCrouch=true;}if(e.code==='KeyF'&&!e.repeat&&view!=='drone'){interactRefuge();}});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearMotion);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion();});
+ window.addEventListener('keydown',e=>{if(fractureTV?.active||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;if(e.code==='Escape'){if(e.defaultPrevented)return;e.preventDefault();if(refugeMenuOpen())setRefugeMenu(false);else if(view==='drone'){clearMotion();setView('overview');}else if(opened)closePanel();else if(paused)resumeHideout();else pauseHideout();return;}if(opened||paused||refugeMenuOpen())return;if(e.code==='KeyV'&&!e.repeat){selectPlayView(lastPlayView==='visit'?'third':'fps');return;}if(e.code==='KeyN'&&!e.repeat){helmetVisor?.toggle();return;}if(['Space','KeyJ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys.add(e.code);if(!e.repeat&&view!=='drone'){if(e.code==='Space'||e.code==='KeyJ')refugeJump=true;if(e.code==='KeyC')refugeCrouch=true;}if(e.code==='KeyF'&&!e.repeat&&view!=='drone'){interactRefuge();}});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearMotion);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMotion();});
  const stick=$('stick'),knob=stick.querySelector('i');let stickPointer=null;
  const steer=e=>{const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dz=e.clientY-r.top-r.height/2,max=r.width*.34,n=Math.max(1,Math.hypot(dx,dz)/max);touch.x=dx/(n*max);touch.z=dz/(n*max);knob.style.transform='translate('+touch.x*max+'px,'+touch.z*max+'px)';};
  stick.onpointerdown=e=>{if(opened||paused||refugeMenuOpen())return;stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);steer(e);};stick.onpointermove=e=>{if(!paused&&!opened&&!refugeMenuOpen()&&e.pointerId===stickPointer)steer(e);};for(const name of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(name,e=>{if(e.pointerId===stickPointer){stickPointer=null;touch.x=touch.z=0;knob.style.transform='';}});

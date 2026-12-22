@@ -334,7 +334,7 @@ function toggleM02Pause(){
 }
 $('m02-pause')?.addEventListener('click',toggleM02Pause);
 $('m02-resume')?.addEventListener('click',toggleM02Pause);
-const missionPause=mountMissionPause(pauseDialog,{resumeId:'m02-resume'});
+const missionPause=mountMissionPause(pauseDialog,{resumeId:'m02-resume',padNavigation:false});
 const pauseGraphics=createPauseGraphics();missionPause?.add(pauseGraphics,createShadowControl());
 function restartM02(kind){leavingForRestart=true;navigateMissionRestart(kind);}
 addMissionRestartActions(pauseDialog?.querySelector('.mission-pause-main'),{onRestart:()=>restartM02('level'),onCheckpoint:()=>restartM02('checkpoint')});
@@ -1152,7 +1152,7 @@ async function boot(){
     onJump:()=>{jumpPressed=true;},onInteract:interact,onReload:()=>hudAction('reload'),onNext:()=>hudAction('next'),onCrouch:()=>hudAction('crouch'),
     onView:()=>changeView(screenView==='fps'?'third':'fps')});
   if(touchControls.root){document.body.classList.add('pw-m02-standard-touch');fireBtn.removeAttribute('data-m02');}
-  combatHud=mountCombatHud({aimView:()=>({camera,active:!xr?.active}),characterId:hero,onAction:hudAction,onWeaponChange:save});
+  combatHud=mountCombatHud({aimView:()=>({camera,view:screenView,active:!xr?.active}),characterId:hero,onAction:hudAction,onWeaponChange:save});
   combatHud.root.querySelector('.pw-hud-context kbd').textContent='E';
  }
  showRouteGuide(performance.now());save();update();

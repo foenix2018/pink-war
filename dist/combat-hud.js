@@ -1,6 +1,7 @@
 import {mountPinkWarsIdentification} from './target-identification-v214.js?v=214-ot01';
 import {ECLIPSE_SLOT} from './eclipse-knife.js';
 import {attachControllerJournal,setWeaponMenuRoute} from './controller-journal.js';
+import {mountHudHelmet} from './helmet-hud.js?v=casque-3';
 import {createWeaponCarousel} from './weapon-carousel.js?v=carrousel-1';
 import {mountTouchSkills} from './combat-touch-skills.js?v=eclipse-tools-1';
 import {hudSuitState,hudWeaponMode} from './combat-hud-loadout.js';
@@ -36,7 +37,7 @@ export function weaponGlyph(index){
 
 export function combatEquipmentState(game,hero='ghju'){
  const owned=game?.ownedWeapons instanceof Set?game.ownedWeapons:new Set();
- const carried=game?.carriedWeapons||weaponCycleOrder(owned,game?.characterId||hero);
+ const carried=game?.fullArsenal?game.equippableSlots():game?.carriedWeapons||weaponCycleOrder(owned,game?.characterId||hero);
  const visible=game?.canEquipWeapon?.(ECLIPSE_SLOT)?[...new Set([...carried,ECLIPSE_SLOT])]:carried;
  return {hero:hero==='lylu'?'lylu':'ghju',weaponIndex:game?.weaponIndex??-1,charges:Math.max(0,Number(game?.charges)||0),
   weapons:visible.filter(index=>WEAPONS[index]&&(game?.canEquipWeapon?.(index)??(game?.isWeaponAvailable?.(index)!==false))).map(index=>({index,name:WEAPONS[index].name,
@@ -238,7 +239,8 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     // Crouch (and so the slide) acts on the press itself: with a thumb already on the joystick, iOS does not reliably deliver
     // the click of a second finger, so the button looked dead exactly when running. The click that may follow is ignored.
     const pressNow=button.dataset.hudAction==='crouch';
-    const immediate=button===grenadeButton||button===chargeButton;let pressedAt=-1e4;
+    // Le compteur de balles recharge : lui aussi agit dès l'appui, joystick tenu.
+    const immediate=button===grenadeButton||button===chargeButton||button===reloadButton;let pressedAt=-1e4;
     button.addEventListener('pointerdown',e=>{e.stopPropagation();if(pressNow){if(button.disabled||e.button>0)return;pressedAt=performance.now();e.preventDefault();command('crouch');}else if(immediate&&e.pointerType==='touch'&&!button.disabled){pressedAt=performance.now();e.preventDefault();command(button.dataset.armor||button.dataset.hudAction);}});
     button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(immediate&&e.detail!==0&&performance.now()-pressedAt<700)return;if(pressNow&&(e.detail!==0||e.pointerType)&&performance.now()-pressedAt<700)return;command(button.dataset.armor||button.dataset.hudAction);if(e.detail>0)button.blur();});
   }
@@ -337,6 +339,9 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       return s;
     },
     setVisible(visible){if(!visible)reset();root.hidden=!visible;},
-    dispose(){if(disposed)return;reset();setWeaponMenuRoute(null);carousel.dispose();targetIdentity?.dispose();disposed=true;clearPresses();doc.removeEventListener('pointerdown',pressStart,true);doc.removeEventListener('pointerdown',noticeTouch,true);touchDevices?.removeEventListener?.('change',refreshTouchCrouch);for(const event of ['pointerup','pointercancel','lostpointercapture'])doc.removeEventListener(event,pressEnd,true);doc.defaultView.removeEventListener('blur',clearPresses);doc.removeEventListener('visibilitychange',clearPresses);doc.removeEventListener('pointerdown',outside,true);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pw-hud-overlay',blur);doc.defaultView.removeEventListener('blur',blur);doc.removeEventListener('visibilitychange',visibility);if(engineFire&&engineFireHome?.isConnected){engineFire.classList.remove('pw-hud-engine-fire');engineFireHome.insertBefore(engineFire,engineFireNext?.parentNode===engineFireHome?engineFireNext:null);}doc.removeEventListener('pw-open-nanoforge',openNano);nanoPanel.dispose();touchSkills.dispose();journal.dispose();root.remove();if(activeCombatHud===api)activeCombatHud=null;doc.body.classList.remove('pw-unified-hud','pw-immersion-hud','pw-hud-lobby-page');}
-  };api.setCharacter(characterId);activeCombatHud=api;return api;
+    dispose(){if(disposed)return;reset();setWeaponMenuRoute(null);carousel.dispose();helmet?.dispose();targetIdentity?.dispose();disposed=true;clearPresses();doc.removeEventListener('pointerdown',pressStart,true);doc.removeEventListener('pointerdown',noticeTouch,true);touchDevices?.removeEventListener?.('change',refreshTouchCrouch);for(const event of ['pointerup','pointercancel','lostpointercapture'])doc.removeEventListener(event,pressEnd,true);doc.defaultView.removeEventListener('blur',clearPresses);doc.removeEventListener('visibilitychange',clearPresses);doc.removeEventListener('pointerdown',outside,true);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pw-hud-overlay',blur);doc.defaultView.removeEventListener('blur',blur);doc.removeEventListener('visibilitychange',visibility);if(engineFire&&engineFireHome?.isConnected){engineFire.classList.remove('pw-hud-engine-fire');engineFireHome.insertBefore(engineFire,engineFireNext?.parentNode===engineFireHome?engineFireNext:null);}doc.removeEventListener('pw-open-nanoforge',openNano);nanoPanel.dispose();touchSkills.dispose();journal.dispose();root.remove();if(activeCombatHud===api)activeCombatHud=null;doc.body.classList.remove('pw-unified-hud','pw-immersion-hud','pw-hud-lobby-page');}
+  };api.setCharacter(characterId);activeCombatHud=api;
+  // Casque vu de l'intérieur : la page donne sa vue (`view`) et sa caméra par `aimView`.
+  const helmet=aimView?mountHudHelmet({root,hero:characterId,getGame:()=>currentGame,getView:aimView,getHit:()=>hitBearing(currentGame),overlayOpen:()=>gearOpen||journal.open}):null;
+  api.helmet=helmet?.visor||null;return api;
 }
