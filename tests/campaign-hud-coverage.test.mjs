@@ -17,9 +17,11 @@ test('each canonical chapter mounts the real shared combat HUD, not the HUD demo
 });
 test('chapter one preloads the complete route without a mission-stage condition',()=>{
  const src=read('m01bis-play.js');
- const route=src.slice(src.indexOf('const routeJobs='),src.indexOf('const limit=surfaceOptions.low'));
- for(const loader of ['loadRescue','loadAnnex','loadWest','loadBridge','loadA3','loadArchives'])assert.ok(route.includes('load:'+loader));
+ // Depuis le décor Blender, une tâche par zone : aucune zone du parcours ne doit manquer ni dépendre de l'étape.
+ const line=src.slice(src.indexOf('const routeJobs='),src.indexOf('\n',src.indexOf('const routeJobs=')));
+ assert.match(line,/decor\.travaux\.map\(/);assert.match(line,/decor\.charger\(z\.id\)/);assert.doesNotMatch(line,/stage/);
+ const decor=read('m01-decor.js');assert.match(decor,/const travaux=\[\{id:'ville',nom:'Vesper'\},\.\.\.M01_ZONES\]/);
+ for(const zone of ['cour','station','hangar','rue','annexe','boutique','ilot','viaduc','a3','archives','serre'])assert.ok(decor.includes(`{id:'${zone}',nom:`),zone);
  assert.ok(src.indexOf('await preloadM01Route(routeJobs')<src.indexOf('ready=true;'));
- assert.ok(src.indexOf("label:'Grande serre',load:loadGreenhouse")<src.indexOf('ready=true;'));
  assert.match(src,/chapterHud\.update\(g,\{/);
 });

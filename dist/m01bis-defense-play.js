@@ -6,7 +6,8 @@ import {CampaignLevel1} from './campaign-level1.js';
 import {ArenaGame} from './game-logic.js';
 import {m01VisualBank} from './m01bis-defense-visual-bank.js';
 import {ENCOUNTERS,HOLDS,HOLD_WAVES} from './m01-extension-layout.js';
-import {COLLIDERS,BIS_ARCHIVE_BALLISTICS,FIELD_SECTORS,archiveGround,terraceHeight,canOccupy} from './m01bis-world.js?v=continuite-1-guide-collisions-1-fptl-v66';
+import {m01DefenseObstacles} from './m01-defense-layout.js';
+import {COLLIDERS,BIS_ARCHIVE_BALLISTICS,FIELD_SECTORS,archiveGround,terraceHeight,canOccupy,m01SolidObstacles} from './m01bis-world.js?v=continuite-1-guide-collisions-1-fptl-v66';
 import {isM01StationSafe} from './m01bis-station-safety.js?v=1';
 // Use the canonical rosters and enemy construction. Only sites change to fit
 // the reconstructed Caserne rather than the legacy floor plan.
@@ -68,7 +69,7 @@ export function neighbourObstacles(own,exceptStage){
  const seen=new Set(own.map(wallKey)),out=[];
  const take=list=>{for(const o of list){const k=wallKey(o);if(seen.has(k))continue;seen.add(k);out.push({...o});}};
  for(const [id,field] of Object.entries(FIELD_SECTORS))if(Number(id)!==exceptStage)take(sectorWalls(Number(id),field));
- take(cover);take(archiveCover);
+ take(cover);take(archiveCover);take(m01SolidObstacles());take(m01DefenseObstacles());
  return out;
 }
 const blueprints=new Map();

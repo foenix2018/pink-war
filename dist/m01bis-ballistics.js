@@ -1,4 +1,5 @@
 import {archiveGround} from './m01bis-world.js';
+import {M01_MESURES} from './m01-solides.js';
 import {M01_EDGE_WALLS,M01_EDGE_COLLIDERS} from './m01bis-edge-plan.js';
 
 // Match the campaign-bis Blender props, not the legacy arena's fence.
@@ -19,6 +20,15 @@ const boxBounds=parts=>{
  return slab((lo[0]+hi[0])/2,(lo[2]+hi[2])/2,lo[1],(hi[0]-lo[0])/2,(hi[2]-lo[2])/2,hi[1]-lo[1]);
 };
 const measured=(b,parts,other={})=>({...b,...other,shotParts:parts,shotBounds:boxBounds(parts)});
+// Toutes les autres emprises déclarées à la main : hauteur et pièces relevées sur le décor visible.
+const cle=(x,z,hx,hz)=>[x,z,hx,hz].map(v=>Math.round(v*1000)).join(',');
+const mesures=new Map(M01_MESURES.map(m=>[cle(...m),m]));
+function mesure(b){
+ const m=mesures.get(cle(b.x,b.z,b.hx,b.hz));if(!m)return b;
+ const [x,z,,,height,y,surface,parts]=m;
+ return {...b,y,height,surface,...(parts?{shotParts:parts.map(([a,c,e,f,g,h])=>({x:(a+c)/2,z:(g+h)/2,y:y+e,hx:(c-a)/2,hz:(h-g)/2,height:f-e,surface})),
+  shotBounds:boxBounds(parts.map(([a,c,e,f,g,h])=>slab((a+c)/2,(g+h)/2,y+e,(c-a)/2,(h-g)/2,f-e)))}:{})};
+}
 export function m01bisShotCollider(b,stage){
  const {x,z}=b;
  if(stage===8&&at(x,z,street)){
@@ -60,5 +70,5 @@ export function m01bisShotCollider(b,stage){
    slab(x,z,q.y+q.h-.10,b.hx+.025,b.hz+.025,.11)
   ],{y:q.y-.14,height:q.h+.14,surface:s});
  }
- return b;
+ return mesure(b);
 }

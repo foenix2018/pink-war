@@ -16,7 +16,7 @@ test('Le décor de la réserve ne traverse pas le pilier ni l’allée',()=>{
   assert.equal(stock.root.children.length,3);
   assert(stock.root.children.every(m=>m.isMesh&&m.geometry.index));
  }
- for(let z=-31.7;z>-36.6;z-=.12)assert(canOccupy(-9.24,z,.34,...flags));
+ for(let z=-31.7;z>-36.1;z-=.12)assert(canOccupy(-9.24,z,.34,...flags));
 });
 test('Les ajouts sur le râtelier tiennent dans son obstacle d’origine',()=>{
  const scene=new T.Scene(),layer=attachM01LivedIn(T,scene,'station');

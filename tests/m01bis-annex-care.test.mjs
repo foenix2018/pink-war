@@ -15,7 +15,7 @@ test('waiting and service furniture is solid while study, combat and exit lanes 
  }
  const [x,z]=OPENING[10].at; assert(free(x,z+.20));
  for(let d=-63.66;d<=-51.2;d+=.14)assert(free(28.05,d,.43),d+' on the central axis');
- for(const [x,z] of [[22.80,-60.55],[22.87,-61.32],[31.4,-61.7],[33.4,-57.2]])assert(free(x,z),JSON.stringify([x,z]));
+ for(const [x,z] of [[22.80,-60.55],[22.87,-61.32],[31.4,-61.7],[33.25,-57.2]])assert(free(x,z),JSON.stringify([x,z]));
 });
 test('new medical props stand flush and fit their footprints; monitors stay wall-mounted',()=>{
  const s=new T.Scene(),a=attachAnnexCare(T,s,{low:true});

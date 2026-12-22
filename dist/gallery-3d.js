@@ -178,6 +178,7 @@ async function actualObject(name){
  if(Object.hasOwn(enemyForms,name)){
   const {createEnemyFactory}=await import('./enemies.js?v=tr15-1');
   const mats=palette();
+  if(name==='S-19')(await import('./probe-s19-v3.js')).preferFullS19();
   const form=enemyForms[name],root=createEnemyFactory(mats,{detail:(form==='brute'||form==='spectre'||form==='listener')&&tabletOrMobile?'low':'high'}).create(false,true,form);
   if(form==='brute'){
    const loaded=await root.userData.ready;

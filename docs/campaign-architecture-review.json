@@ -49,7 +49,7 @@
         "docs/pink-wars/M01_REVUE_IMMERSION_01_2026-12-03.md",
         "docs/pink-wars/M01_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
         "tests/m01-environment-pass.test.mjs",
-        "tests/m01-caserne-portails.test.mjs"
+        "tests/m01-caserne-portails.test.mjs", "docs/pink-wars/M01_BLENDER_2026-12-22.md", "tests/503-m01-defenses.test.mjs", "tests/504-m01-decor-blender.test.mjs"
       ],
       "reviewer": null
     },
@@ -480,7 +480,7 @@
         "docs/pink-wars/M18_PRIX_LIBERTE_SIGNALETIQUE_ET_ANCRAGES_2026-12-03.md",
         "tests/m18-helix-fixtures.test.mjs",
         "docs/pink-wars/M18_ENVIRONNEMENT_02_REFERENCES_2026-12-03.md",
-        "tests/m18-helix-depth.test.mjs"
+        "tests/m18-helix-depth.test.mjs", "docs/pink-wars/M18_BLENDER_2026-12-22.md"
       ],
       "reviewer": null
     },

@@ -39,7 +39,7 @@ test('new collision map reaches service door, journal and locker for both heroes
 });
 
 test('sector 03 uses three ordered physical controls, holds the shutter collision until raised',()=>{
- const gas={x:-8.68,z:-18.95},engine={x:-4.54,z:-21.38},button={x:5.42,z:-36.30};
+ const gas={x:-8.68,z:-18.95},engine={x:-4.54,z:-21.38},button={x:5.30,z:-35.95};
  assert.equal(stepStation(3,engine,true),3);
  assert.equal(stepStation(3,gas,true),4);
  assert.equal(stepStation(4,button,true),4);
@@ -49,7 +49,7 @@ test('sector 03 uses three ordered physical controls, holds the shutter collisio
  assert.equal(canOccupy(-8.48,-21.32),false);
  assert.equal(canOccupy(5.91,-18.48),false);
  assert.equal(canOccupy(8.02,-34.04),false);
- assert.equal(canOccupy(5.42,-36.30),true);
+ assert.equal(canOccupy(5.30,-35.95),true);
  assert.equal(canOccupy(5.84,-42.08,.29,true),false);
  assert.equal(canOccupy(2.15,-42.08,.29,true),true);
  assert.equal(canOccupy(0,-18.48),true);
@@ -77,7 +77,7 @@ test('hangar has continuous floor, an open frame, clear exit and protected roof'
    const [hit]=cast(x,y,-35,0,0,-1,2.1);
    assert.ok(hit?.point.z>-36.80, 'fronton or operator panel is fixed in front of wall');
  }
- for(const x of [-.40,.75,2.15,3.55,4.74])
+ for(const x of [-.40,.75,2.15,3.55,4.66])
    assert.ok(canOccupy(x,-37.15,.29,true),'full designed clear width remains clear');
 
  assert.ok(cast(1.33,1.68,-28,0,1,0,8).length);

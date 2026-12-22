@@ -2,7 +2,7 @@
 // Spatial footprint expressed as [centre X, centre Z, half X, half Z].
 export const CC0_VEHICLES=Object.freeze({
  yard:Object.freeze({asset:'fptl-rlh-aegis',file:'fptl-rlh-aegis.glb',footprint:[-12.25,12.4,1.66,3.98],yaw:0,y:.012}),
- apron:Object.freeze({asset:'forklift',footprint:[5.84,-42.08,.96,1.89],yaw:0,y:.012}),
+ apron:Object.freeze({asset:'forklift',footprint:[5.84,-42.08,.66,1.89],yaw:0,y:.012}),
  ambulance:Object.freeze({asset:'ambulance',footprint:[34.42,-45.98,3.04,1.10],yaw:-Math.PI/2,y:.016}),
  wreck:Object.freeze({asset:'wrecked-sedan',footprint:[23.55,-36.22,2.13,1.32],yaw:-Math.PI/2,y:.028}),
 });

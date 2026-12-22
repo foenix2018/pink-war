@@ -1,0 +1,77 @@
+# cuit/<nom>.* → dist/assets/m01/<nom>.bin.gz + <nom>-lm.webp + <nom>-env.webp
+import sys,json,gzip,importlib,numpy as np,cv2,os
+os.environ['OPENCV_IO_ENABLE_OPENEXR']='1'
+from PIL import Image
+sys.path.insert(0,'.')
+from prep import *
+D='../../../dist/assets/m01/'
+# pochoirs sombres repeints en clair quand leur mur est sombre
+CLAIR={47:(206,200,184)}
+def pochoir(i):
+    m=Image.open(f"map/{i}.png")
+    if i in CLAIR: a=m.convert('RGBA').getchannel('A').point(lambda v:int(v*.86));m=Image.new('RGBA',m.size,CLAIR[i]+(0,));m.putalpha(a)
+    return m
+def env(nom,exp,K=8):
+    import bpy;im=bpy.data.images.load(os.path.abspath(f'cuit/{nom}-env.exr'));im.colorspace_settings.name='Non-Color';w,h=im.size;a=np.empty(w*h*4,'f4');im.pixels.foreach_get(a);a=a.reshape(h,w,4)[::-1,:,:3]*exp
+    Image.fromarray((np.clip(srgb(np.clip(a/K,0,1)),0,1)*255+.5).astype('u1')).save(D+nom+'-env.webp',quality=88,method=6);return K
+def lisse(P,N,v,r):
+    """bruit des sondes : moyenne entre sommets voisins de même orientation (les petits objets n'ont pas de débruiteur)"""
+    from scipy.spatial import cKDTree
+    f=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]);f/=np.maximum(np.linalg.norm(f,axis=1,keepdims=True),1e-12);n=np.where((np.abs(N).sum(2,keepdims=True)>.1),N,f[:,None]).reshape(-1,3);n=n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
+    k=np.concatenate([np.round(P.reshape(-1,3)/1e-3),np.round(n*8)],1).astype(np.int64);_,fi,iv=np.unique(k,axis=0,return_index=True,return_inverse=True);iv=iv.reshape(-1);X=P.reshape(-1,3)[fi];n=n[fi];c=np.bincount(iv)[:,None];a=np.stack([np.bincount(iv,v.reshape(-1,3)[:,q]) for q in range(3)],1)/c
+    S=a.copy();W=np.ones((len(X),1))
+    for i0 in range(0,1):
+        q=cKDTree(X).query_pairs(r,output_type='ndarray');q=q[(n[q[:,0]]*n[q[:,1]]).sum(1)>.8];w=1-(np.linalg.norm(X[q[:,0]]-X[q[:,1]],axis=1)/r)**2
+        for i,j in((0,1),(1,0)):
+            for t in range(3): S[:,t]+=np.bincount(q[:,i],w*a[q[:,j],t],len(X))
+            W[:,0]+=np.bincount(q[:,i],w,len(X))
+    return (S/W)[iv].reshape(v.shape)
+def emballe(nom):
+    C=importlib.import_module('zones.'+nom);f=f'cuit/{nom}-mt.json';mt=json.load(open(f)) if os.path.exists(f) and os.path.getmtime(f)<os.path.getmtime(f'cuit/{nom}.npz') else C.geometrie()[4];z=np.load(f'cuit/{nom}.npz');lm=np.load(f'cuit/{nom}-lm.npy').astype('f4');ok=lm.sum(2)>.004;med=float(np.median(lm[ok]));exp=C.EXPO if hasattr(C,'EXPO') else C.__dict__.get('CIBLE',.3)/med;print('médiane',round(med,3),'×',round(exp,2));lm*=exp
+    ok=lm.sum(2)>0;K=float(np.clip(np.percentile(lm[ok],99.5),1,7));S=lm.shape[0]
+    Image.fromarray((np.clip(srgb(np.clip(lm/K,0,1)),0,1)*255+.5).astype('u1')[::-1]).save(D+nom+'-lm.webp',quality=90,method=6)
+    Image.open(D+nom+'-lm.webp').resize((1024,1024),Image.LANCZOS).save(D+nom+'-lm-m.webp',quality=88,method=6)
+    KE=env(nom,exp);allP=np.concatenate([z['Pp'].reshape(-1,3),z['Pd'].reshape(-1,3),z['Pa'].reshape(-1,3)]);lo=allP.min(0);ext=np.maximum(np.ptp(allP,axis=0),1e-3);buf=[];off=0;G=[]
+    def put(a):
+        nonlocal off
+        b=a.tobytes();b+=b'\0'*(-len(b)%4);buf.append(b);o=off;off+=len(b);return o
+    def groupe(P,N,U,L,c,info):
+        """soude les sommets identiques"""
+        n=len(P);f=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]);ax=np.abs(f).argmax(1).repeat(3);p=np.round((P.reshape(-1,3)-lo)/ext*65535).astype('u2');v=N.reshape(-1,3);v=v/np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1e-9);q=np.round(v*127).astype('i1')
+        cols=[p.astype('i8'),q.astype('i8'),ax[:,None],np.round(c.reshape(-1,3)*255).astype('i8')]
+        if L is not None: l=np.round(np.clip(L.reshape(-1,2),0,1)*65535).astype('u2');cols.append(l.astype('i8'))
+        if U is not None: u=U.reshape(-1,2).astype('f4');cols.append(np.round(u*4096).astype('i8'))
+        _,fi,iv=np.unique(np.concatenate(cols,1),axis=0,return_index=True,return_inverse=True);o=dict(info,nv=len(fi),ni=n*3,p=put(p[fi]),n=put(q[fi]),a=put(ax[fi].astype('u1')),c=put(np.round(c.reshape(-1,3)[fi]*255).astype('u1')),i=put(iv.reshape(-1).astype('u4')))
+        if L is not None:o['l']=put(l[fi])
+        if U is not None:o['u']=put(u[fi])
+        G.append(o)
+    # feuilles : la lumière reçue par les voisines traverse le limbe (teinte jaune-vert), sinon une frondaison à contre-jour est noire
+    fe=np.isin(z['md'],[i for i,t in enumerate(mt) if t['role'] in('feuille','lierre')])
+    z=dict(z);vd=z['vd'].copy()
+    if (~fe).any(): vd[~fe]=lisse(z['Pd'][~fe],z['Nd'][~fe],vd[~fe],.05 if hasattr(C,'EXPO') else .10)
+    z['vd']=vd
+    if fe.any():
+        v=z['vd'][fe];c_=z['Pd'][fe].mean(1);moy=v.mean(1);vd=z['vd'].copy()
+        def voisin(d):
+            _,iv=np.unique(np.floor(c_/d).astype('i4'),axis=0,return_inverse=True);iv=iv.reshape(-1);k=np.bincount(iv);return np.stack([np.bincount(iv,moy[:,q])/k for q in range(3)],1)[iv]
+        vd[fe]=.80*v+(.55*voisin(.8)+.75*voisin(3.2))[:,None]*np.array([1.02,.98,.70]);vd[fe]*=np.array([1.14,.90,1.12]);z=dict(z);z['vd']=vd
+    cle=lambda t:(t['role'],round(t['r']*8)/8 if t['r']>.1 else .04,round(t['m']*4)/4,t.get('part',''))
+    T=[cle(t) for t in mt];col=np.array([np.clip(t['c'],0,1) for t in mt],'f4');enc=lambda x:np.clip(srgb(x),0,1)
+    for k in sorted(set(T)):
+        ids=[i for i,t in enumerate(T) if t==k];s=np.isin(z['mp'],ids)
+        if s.any(): groupe(z['Pp'][s],z['Np'][s],None,z['Lp'][s],enc(np.repeat(col[z['mp'][s]][:,None],3,1)),dict(t='plan',role=k[0],r=k[1],m=k[2],**({'part':k[3]} if k[3] else {})))
+        s=np.isin(z['md'],ids)
+        if s.any(): groupe(z['Pd'][s],z['Nd'][s],z['Ud'][s] if k[0] in('feuille','lierre') else None,None,enc(col[z['md'][s]][:,None]*np.clip(z['vd'][s]*exp/K,0,1)),dict(t='feuille' if k[0] in('feuille','lierre') else 'detail',role=k[0],r=k[1],m=k[2],**({'part':k[3]} if k[3] else {})))
+    lu=[t.get('part','') if t.get('em') else None for t in mt]
+    for pt in sorted({x for x in lu if x is not None}):
+        s=np.array([x==pt for x in lu])[z['ma']] if len(z['ma']) else np.zeros(0,bool)
+        if s.any(): groupe(z['Pa'][s],z['Na'][s],None,None,enc(np.repeat(col[z['ma'][s]][:,None],3,1)),dict(t='lueur',**({'part':pt} if pt else {})))
+    for i,t in enumerate(mt):
+        s=z['ma']==i
+        if s.any() and t.get('verre'): groupe(z['Pa'][s],z['Na'][s],None,None,enc(np.repeat(col[z['ma'][s]][:,None],3,1)),dict(t='verre',o=t.get('o',.2),**({'part':t['part']} if t.get('part') else {})))
+        if s.any() and t.get('img') is not None: groupe(z['Pa'][s],z['Na'][s],z['Ua'][s],None,np.ones((s.sum(),3,3),'f4'),dict(t='image',img=t['img'],alpha=bool(t.get('alpha')),eclat=t.get('eclat',1.)))
+    h=json.dumps(dict(v=1,lo=lo.tolist(),ext=ext.tolist(),K=K,KE=KE,exp=exp,S=S,mouille=C.__dict__.get('MOUILLE',0),groups=G)).encode();h+=b' '*(-len(h)%4);raw=b'PW18'+np.uint32(len(h)).tobytes()+h+b''.join(buf)
+    open(D+nom+'.bin.gz','wb').write(gzip.compress(raw,9));print(nom,'K',round(K,2),'groupes',len(G),'sommets',sum(g['nv'] for g in G),'tri',sum(g['ni'] for g in G)//3,{f:os.path.getsize(D+nom+f)//1024 for f in('.bin.gz','-lm.webp','-env.webp')},'brut',len(raw))
+    for t in mt:
+        if t.get('img') is not None: pochoir(t['img']).save(D+f"img-{t['img']}.webp",quality=88,method=6)
+if __name__=='__main__': emballe(sys.argv[1])

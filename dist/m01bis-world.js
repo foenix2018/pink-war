@@ -12,6 +12,8 @@ import {STATION_ROOM_COLLIDERS} from './m01bis-station-rooms-plan.js?v=remise-v6
 import {INFRA_FOOTPRINTS} from './m01bis-civil-infra-plan.js';
 import {YARD_EVAC,STREET_EVAC,HANGAR_EVAC} from './m01bis-lived-in-plan.js';
 import {CC0_VEHICLES} from './m01bis-rescue-vehicles.js?v=fptl-rlh-v66';
+import {M01_SOLIDES} from './m01-solides.js';
+import {M01_DEFENSE_BASES} from './m01-defense-layout.js';
 // Canonical order, new coordinates. These are metre-scale gameplay footprints of the new Blender scene.
 export const START=Object.freeze({x:-2.1,z:19.1,yaw:-.06});
 export const COLLIDERS=Object.freeze([
@@ -91,9 +93,9 @@ const VIADUCT_PROPS=Object.freeze([
  ...N1_WALL_REPAIR.viaduct,...M01_EDGE_COLLIDERS.bridge,
  ...VIADUC_SERVICE_FOOTPRINTS,
  ...INFRA_FOOTPRINTS.viaduct,
- [74.4,-86.12,3.51,3.37],[74.55,-89.90,3.90,.12],[74.55,-82.33,3.90,.12],
- [60.3,-94.8,1.38,1],[68.5,-93.32,1.38,1],[76.7,-91.76,1.38,1],[58.4,-75.1,1.38,1],
- [67.8,-76.83,1.38,1],[76.7,-79.01,1.38,1],
+ [74.36,-86.15,3.30,3.28,1],[74.55,-89.90,3.90,.12],[74.55,-82.33,3.90,.12],
+ [60.3,-94.8,.94,.86,1],[68.5,-93.32,.94,.86,1],[76.7,-91.76,.94,.86,1],[58.4,-75.1,.94,.86,1],
+ [67.8,-76.83,.94,.86,1],[76.7,-79.01,.94,.86,1],
  [58.19,-89.61,.3,.3],[66.89,-93.38,.29,.29],[78.54,-94.2,.29,.29],[82.32,-78.61,.29,.29],
  [59.2,-90.43,.22,.24],[64.22,-91.99,.22,.24],[70.33,-86.1,.22,.24],[72.08,-88.65,.22,.24],[79.4,-88.33,.22,.24],[81.52,-80.5,.22,.24],
  ...[[61.25,-92.86],[61.98,-92.18],[60,-93.3],[80.37,-79.95],[82,-80.23],[84.1,-80.36]].map(([x,z])=>[x,z,.85,.32]),
@@ -160,7 +162,7 @@ export const LIFT_X=116.48, LIFT_DOOR_Z=-18.25, LIFT_DEPTH=5.8;
 export function greenhouseLiftY(progress){const q=Math.max(0,Math.min(1,progress));return -LIFT_DEPTH*q*q*(3-2*q);}
 const GREENHOUSE_PROPS=Object.freeze([
  ...[-38.1,-33.77,-29.44,-25.1].flatMap(z=>[[113.28,z,1.28,1.62],[124.71,z,1.57,1.62]]),
- [125.38,-28.76,1.085,1.085],[126.82,-17.9,1.085,1.085],
+ [125.38,-28.76,1.10,1.10,1],[126.82,-17.9,1.10,1.10,1],
  [114.11,-18.25,.32,.56],[118.85,-18.25,.32,.56]
 ]);
 function greenhouseOccupancy(x,z,r,greenhouse,liftGate){
@@ -191,7 +193,7 @@ const WEST_STREET=Object.freeze([
  ...[[29.3,-82.5],[30.95,-82.5],[32.61,-82.5],[17.65,-86.35],[46.2,-90.84],[47.86,-90.84]].map(([x,z])=>[x,z,.80,.41]),
  [34.3,-86.4,.35,.29],[44.59,-89.05,.35,.29],
  [27.3,-81.9,.13,.13],[39.45,-87.29,.13,.13],[46.57,-88.8,.13,.13],
- [26.6,-94.5,9.3,1.57]
+ [20.9,-94.95,1.5,1.12],[29.15,-94.5,6.75,1.57]
 ]);
 function westOccupancy(x,z,r){
  const hall=x>26.88+r&&x<29.4-r;
@@ -230,11 +232,22 @@ export const FIELD_SECTORS=Object.freeze({
  20:{props:ARCHIVE_PROPS,bounds:{minX:111.18,maxX:127.13,minZ:-64.62,maxZ:-42.06},start:[118.55,-63.9],label:'Repousse la patrouille de la galerie avant de lire le carnet.'},
  25:{props:GREENHOUSE_PROPS,bounds:{minX:110.95,maxX:128.05,minZ:-40.84,maxZ:-18.40},start:[119.14,-39.8],label:'Sécurise la serre avant d’appeler le monte-charge.'}
 });
-function hitsFootprint(x,z,r,[cx,cz,hx,hz]){
+// `rond` : piles, réservoirs et relais sont des ellipses, pas des carrés dont les coins arrêteraient le joueur dans le vide.
+function hitsFootprint(x,z,r,[cx,cz,hx,hz,rond]){
+ if(rond)return ((x-cx)/(hx+r))**2+((z-cz)/(hz+r))**2<1;
  const dx=Math.max(0,Math.abs(x-cx)-hx),dz=Math.max(0,Math.abs(z-cz)-hz);
  return dx*dx+dz*dz<r*r;
 }
-export function canOccupy(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false,a3Open=false,archiveOpen=false,archiveDoor=false,greenhouse=false,liftGate=false){
+// Objets visibles du décor Blender que les emprises d'origine ne couvraient pas : rangés par mètre de parcours.
+const solides=new Map();
+for(const [x,z,w,d] of M01_SOLIDES)for(let k=Math.floor(z-d/2-1);k<=Math.floor(z+d/2+1);k++){if(!solides.has(k))solides.set(k,[]);solides.get(k).push([x,z,w/2,d/2]);}
+const contreDecor=(x,z,r)=>!!solides.get(Math.floor(z))?.some(p=>hitsFootprint(x,z,r,p))||M01_DEFENSE_BASES.some(p=>hitsFootprint(x,z,r,p));
+// Une main courante arrête le pas, pas la balle qui passe entre ses barres : les tirs ne rencontrent que les vraies pièces.
+export const m01Tirs=(x,z,w,d,h,y,surface,parts)=>({shotParts:parts.map(([a,b,c,e,f,g])=>({x:(a+b)/2,z:(f+g)/2,y:y+c,hx:(b-a)/2,hz:(g-f)/2,height:e-c,surface})),
+ shotBounds:{x,z,y,hx:w/2+.02,hz:d/2+.02,height:h+.02}});
+export const m01SolidObstacles=()=>M01_SOLIDES.map(([x,z,w,d,height,y,surface,parts],i)=>({x,z,hx:w/2,hz:d/2,y,height,surface,kind:'decor-'+i,navPad:.01,...(parts?m01Tirs(x,z,w,d,height,y,surface,parts):{})}));
+export function canOccupy(x,z,r=.29,...open){return !contreDecor(x,z,r)&&praticable(x,z,r,...open);}
+function praticable(x,z,r=.29,doorOpen=false,rescueOpen=true,annexOpen=false,westOpen=false,bridgeOpen=false,a3Open=false,archiveOpen=false,archiveDoor=false,greenhouse=false,liftGate=false){
  if(x>106.2&&z>=-86.22-r){
   return Boolean(archiveOpen&&a3Open&&bridgeOpen&&westOpen&&annexOpen&&rescueOpen&&doorOpen&&archiveOccupancy(x,z,r,archiveDoor,greenhouse,liftGate));
  }

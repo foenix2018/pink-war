@@ -5,15 +5,21 @@ import {fetchPinkBinary} from './pink-binary-payload.js';
 // Never blocks gameplay: a missing asset automatically falls back to original meshes.
 export const S19_V3_ASSET = new URL('./assets/enemies/sonde-s19-v3-game.glb', import.meta.url).href;
 export const S19_V3_COMPRESSED = new URL('./assets/enemies/sonde-s19-v3-game.pwgz', import.meta.url).href;
+// Même modèle réduit dans Blender : 48 546 triangles au lieu de 230 790. En jeu, une sonde mesure moins d'un mètre ;
+// la version complète reste celle de la galerie, vue de près.
+export const S19_V3_LITE = new URL('./assets/enemies/sonde-s19-i2-lite.glb', import.meta.url).href;
 export const S19_V3_ROTORS = Object.freeze(['LEFT_REAR','LEFT_FRONT','RIGHT_REAR','RIGHT_FRONT']);
 
-let shared = null;
+let shared = null, full = false;
+/** Galerie : modèle complet. À appeler avant de créer la sonde. */
+export function preferFullS19() { full = true; }
 function source() {
   if (!shared) {
     shared = import('./vendor/s19-gltf-loader.js').then(({GLTFLoader,cloneS19}) =>
       (async()=>{
         const loader=new GLTFLoader();
         let gltf;
+        if(!full)try{gltf=await loader.loadAsync(S19_V3_LITE);return {scene:gltf.scene,cloneS19};}catch{/* modèle complet ci-dessous */}
         try{
           const bytes=await fetchPinkBinary(S19_V3_COMPRESSED,{expectedBytes:6931624,valid:b=>b[0]===103&&b[1]===108&&b[2]===84&&b[3]===70});
           const buffer=bytes.byteOffset===0&&bytes.byteLength===bytes.buffer.byteLength?bytes.buffer:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
@@ -96,7 +102,7 @@ export function installProbeS19V3(root,pelvis,{load=source,showOpenDucts=false}=
       if(!o.isMesh&&!o.isSkinnedMesh)return;
       o.castShadow=!o.material?.isMeshBasicMaterial;
       o.receiveShadow=false; // phone / Quest / tablet budget.
-      o.frustumCulled=false;  // rotor animation can change bounds.
+      o.frustumCulled=!o.isSkinnedMesh;  // pales et iris tournent sur leur axe : leur sphère englobante les suit.
     });
     rotors=S19_V3_ROTORS.map(name=>visual.getObjectByName('FAN_'+name)||null);
     if(rotors.some(x=>!x))throw new Error('S-19 V3 has missing fan bones');

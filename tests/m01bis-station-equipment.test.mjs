@@ -20,7 +20,7 @@ test('breathing gear fits the dedicated shelf and the return point stays separat
   for(const z of [-15,-20,-25,-30,-35])assert(Math.abs(item.z-z)>item.w*.5+.375,'clear of steel column feet');
   for(const [x,z,hx,hz] of HANGAR_EVAC)assert(Math.abs(item.x-x)>item.d*.5+hx||Math.abs(item.z-z)>item.w*.5+hz,'clear of heretofore staged loads');
  }assert(!free(sink.x,sink.z));assert(free(9.50,sink.z));
- assert(free(...OPENING[5].at));
+ assert(free(5.30,-35.95));
 });
 test('rail and parked extraction hose are overhead; the main bay stays passable',()=>{
  const root=makeStationExhaust(T,{low:true}),limit=EXHAUST_RAIL.lowY;

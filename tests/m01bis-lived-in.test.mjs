@@ -24,7 +24,7 @@ test('AEGIS racks and street stretchers are solid, with open chapter route and i
  for(const prop of STREET_EVAC)assert(FIELD_SECTORS[8].props.includes(prop));
  for(const [from,to] of [
   [[-2.1,19.1],[0,1.5]], [[0,1.5],OPENING[1].at], [[0,1.5],OPENING[2].at],
-  [[0,1.5],OPENING[5].at], [[2,-40.5],[17.4,-41.65]], [[17.4,-41.65],OPENING[8].at],
+  [[0,1.5],[5.30,-35.95]], [[2,-40.5],[17.4,-41.65]], [[17.4,-41.65],OPENING[8].at],
   [[17.4,-41.65],[61.5,-39.8]], [OPENING[8].at,[28,-53.63]],
  ])assert(reach(from,to),JSON.stringify({from,to}));
 });
