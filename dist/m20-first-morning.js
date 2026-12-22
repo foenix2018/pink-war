@@ -5,7 +5,7 @@ import {mountMorningPavers} from './m20-morning-roof.js';
 import {loadCrowdPack} from './campaign-crowd.js';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {Assembly,matrix} from './geo.js';
-import {makeDisarm,disarmAt,disarmWalk,DISARM_CUT} from './m20-disarm.js?v=pas-casques-1';
+import {makeDisarm,disarmAt,disarmWalk,DISARM_CUT} from './m20-disarm.js?v=lylu-visage-8';
 import {ease} from './m20-post-credits-rules.js';
 import {DAWN_PHOTO} from './m20-dawn-cradle.js';
 import {installPinkWarsSoldier} from './level2-player.js';

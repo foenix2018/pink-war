@@ -11,7 +11,7 @@ import {attachHeroGear} from './hero-gear.js';
 import {shapeHeroFigure} from './hero-figure.js';
 import {applyHexSuit} from './hero-suit.js';
 import {attachHeroHelmet} from './hero-helmets.js?v=tete-nue-1';
-import {attachBareHead} from './hero-bare-head.js';
+import {attachBareHead} from './hero-bare-head.js?v=lylu-visage-8';
 import {attachUltimateCarbon,ULTIMATE_STAGE} from './hero-ultimate-carbon.js';
 import {attachCombatOutfits} from './hero-combat-outfits.js';
 import {suitStage} from './armor-progression.js';

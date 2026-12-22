@@ -1,7 +1,8 @@
 import {capRefugeGltfImages} from './refuge-civil-textures.js';
 import {TREADMILL_SPEED} from './hideout-fitness.js';
 import {createAthleticShape} from './hero-athletic-shape.js?v=makehuman-reference';
-import {createLyluCivilShape,hasLyluCivilGarments} from './lylu-civil-fit.js?v=cargo-joggers-1';
+import {createLyluCivilShape,hasLyluCivilGarments} from './lylu-civil-fit.js?v=muscle-1';
+import {createCivilPosture,postureWeight} from './lylu-civil-posture.js?v=1';
 import {createBackRack} from './hero-gear.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {createCivilRetarget} from './lylu-civil-retarget.js';
@@ -9,7 +10,7 @@ import {createCivilGait} from './lylu-civil-gait.js';
 import {createStationaryFootLock} from './hero-locomotion.js';
 import {buildCivilMotion,FITNESS_CLIPS} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 // Civil clothes use the same poses and movement controller for both heroes in the refuge.
-export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v7.glb',import.meta.url).href;
+export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v8.glb',import.meta.url).href;
 export const GHJU_CIVIL_ASSET=new URL('./assets/heroes/ghju-civil-v4.glb',import.meta.url).href;
 export const LYLU_EXPRESSIONS=Object.freeze(['Blink','Smile','Focus','Surprise']);
 const CIVIL_JOINTS={
@@ -50,6 +51,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    }
    if(o.isMesh){
      o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false;
+     if(o.material.name==='Hair')o.material.alphaToCoverage=true;   // pointes des mèches adoucies par l'anticrénelage
      draws+=Math.max(1,o.geometry.groups.length);triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;
      if(o.morphTargetDictionary&&o.morphTargetInfluences){
        const channels=LYLU_EXPRESSIONS.flatMap(key=>CIVIL_EXPRESSIONS[key].map(name=>[key,o.morphTargetDictionary[name]])).filter(([,index])=>index!==undefined);
@@ -84,6 +86,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  visual.rotation.y=Math.PI;visual.position.y=.015;
  scene.add(root);
  const retarget=createCivilRetarget(T,root,bones);
+ const posture=ghju?null:createCivilPosture(T,visual);
  const eye=bones.get('Eye_L')?.bone;
  const faceHeight=eye?.getWorldPosition(new T.Vector3()).y??(ghju?1.46:1.65);
  let source=null,applySource=null,campaignBlend=0,soleLift=0;
@@ -149,7 +152,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    else campaignBlend+=(Number(useCampaign)-campaignBlend)*(1-Math.exp(-step*16));
    if(campaignBlend<.001)campaignBlend=0;
    if(campaignBlend>.999)campaignBlend=1;
-   mixer.update(step);
+   posture?.restore();mixer.update(step);posture?.apply(spot||campaignBlend>.5?0:postureWeight(name,{moving,sprint}),step);
    if(motionRig&&(useCampaign||mocap)&&visible&&source===motionRig&&followCampaign)motionRig.update(time,step,{position,yaw,velocity,ground,moving,sprint,crouched});
    if(visible&&campaignBlend)applySource(campaignBlend);
    if(useCampaign&&visible&&position){

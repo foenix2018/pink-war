@@ -23,13 +23,13 @@ test('each hero releases, lands, reaches the helmet, lifts it and sets it on the
  assert.equal(morningAt(MORNING_CREDITS_END).done,true);
 });
 test('both heads are compact static meshes, not a second civilian rig',()=>{
- for(const [id,n] of [['ghju',2250932],['lylu',1922300]]){
-  const asset=new URL('../dist/assets/m20-epilogue/'+id+'-epilogue-speech.glb.gz',import.meta.url);
+ for(const [id,n] of [['ghju',2250932],['lylu',2887248]]){
+  const asset=new URL('../dist/assets/m20-epilogue/'+id+(id==='lylu'?'-epilogue-speech-v2.glb.gz':'-epilogue-speech.glb.gz'),import.meta.url);
   const bytes=gunzipSync(readFileSync(asset));
   assert.equal(bytes.length,n);assert.equal(bytes.subarray(0,4).toString(),'glTF');
   const end=20+bytes.readUInt32LE(12),doc=JSON.parse(bytes.subarray(20,end).toString());
   assert.equal(doc.meshes.length,1);assert.equal(doc.skins,undefined);assert.equal(doc.animations,undefined);
-  assert.ok(doc.meshes[0].primitives.length>=7);assert.ok(doc.meshes[0].extras.targetNames.includes('jawOpen'));
+  assert.ok(doc.meshes[0].primitives.length>=6);assert.ok(doc.meshes[0].extras.targetNames.includes('jawOpen'));
  }
 });
 

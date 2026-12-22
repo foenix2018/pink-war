@@ -17,17 +17,24 @@ function table(xs,...rows){
  };
 }
 // Tee cross-section targets (bind frame, metres, front +Z): half-width, front, back.
-// Level 0: lean athletic man with a regular-fit tee. The increments are a trained athlete.
+// Level 0: muscled, toned man (deep chest, narrow waist). The increments are the gym progression.
 const TORSO_Y=[.84,.90,.96,1.02,1.08,1.14,1.20,1.26,1.32,1.38,1.44,1.50];
 const TORSO=table(TORSO_Y,
- [.183,.183,.181,.176,.171,.170,.174,.180,.185,.190,.190,.190],
- [.150,.150,.150,.152,.155,.155,.152,.150,.149,.143,.143,.143],
- [-.126,-.126,-.124,-.118,-.110,-.108,-.112,-.118,-.122,-.126,-.126,-.126],
- [.004,.004,.004,.004,.005,.008,.014,.020,.023,.022,.015,.004],
- [.002,.002,.002,.002,.002,.004,.010,.016,.016,.010,.004,0],
- [-.006,-.006,-.004,-.002,-.002,-.004,-.008,-.010,-.010,-.009,-.007,-.003]);
+ [.182,.181,.179,.174,.170,.170,.176,.184,.190,.194,.196,.196],
+ [.126,.126,.124,.121,.119,.121,.129,.140,.147,.148,.146,.143],
+ [-.122,-.122,-.116,-.105,-.097,-.098,-.108,-.121,-.130,-.133,-.131,-.128],
+ [.003,.003,.003,.003,.003,.005,.009,.012,.013,.012,.008,.002],
+ [.002,.002,.002,.002,.002,.003,.006,.009,.009,.006,.002,0],
+ [-.004,-.004,-.003,-.001,-.001,-.002,-.005,-.006,-.006,-.005,-.004,-.002]);
+// Muscled, fit build under a regular tee (creator's request, 22/12/2026): pectorals, sternum line,
+// latissimus and spine groove read through the cloth; metres, added to the outline above.
+const relief=(x,y,front)=>{const a=Math.abs(x);
+ return front? .010*smooth(1.225,1.285,y)*(1-smooth(1.33,1.46,y))*smooth(0,.05,a)*(1-smooth(.11,.175,a))
+             :-.010*bell(1.12,1.30,1.47,y)*bell(.02,.095,.19,a)+.004*bell(1.05,1.24,1.45,y)*(1-smooth(0,.045,a));};
 // Sleeve outer radius along the upper arm (0 = shoulder joint, 1 = elbow).
-const SLEEVE=table([-.2,0,.2,.4,.6,.8],[.064,.062,.059,.057,.056,.054],[.012,.017,.016,.013,.011,.009]);
+const SLEEVE=table([-.2,0,.2,.4,.6,.8],[.069,.072,.070,.067,.065,.064],[.007,.010,.010,.008,.007,.006]);
+// Loose cloth below the chest: shallow slanted folds gathering toward the hem.
+const drape=(x,y)=>.0016*bell(.80,.95,1.20,y)*(Math.cos(39*x+21*y)+.6*Math.sin(71*x-33*y+1.3))+.0016*bell(1.10,1.22,1.33,y)*Math.sin(70*(y+.55*Math.abs(x)))*smooth(.05,.13,Math.abs(x));
 const FIT_TOP=[1.38,1.46];
 const CLEARANCE=.012;
 const CLASS={none:0,tee:1,pants:2,skin:3};
@@ -129,8 +136,11 @@ function build(T,meshes){
  // Two displacement sets in the bind frame: refit (constant) and training (× progress).
  const fit=new Float32Array(count*3),grow=new Float32Array(count*3);
  const add=(buf,i,x,y,z,w)=>{buf[i*3]+=x*w;buf[i*3+1]+=y*w;buf[i*3+2]+=z*w;};
+ // The waistband under the tee follows the narrow waist instead of pushing a belly through the cloth.
+ const slimPants=y=>{const [a,f,b]=TORSO(y),[pa,pf,pb,n]=sample(pants,y),w=smooth(.84,1.02,y),under=CLEARANCE+.004;
+  return [pa+Math.min(0,a-under-pa)*w,pf+Math.min(0,f-under-pf)*w,pb+Math.max(0,b+under-pb)*w,n,pa,pf,pb];};
  const torsoTarget=y=>{
-  const [a,f,b,da,df,db]=TORSO(y),[ca,cf,cb,n]=sample(tee,y),[pa,pf,pb,pn]=sample(pants,y),open=1-smooth(FIT_TOP[0],FIT_TOP[1],y);
+  const [a,f,b,da,df,db]=TORSO(y),[ca,cf,cb,n]=sample(tee,y),[pa,pf,pb,pn]=slimPants(y),open=1-smooth(FIT_TOP[0],FIT_TOP[1],y);
   let ta=a,tf=f,tb=b;
   if(pn){ta=Math.max(ta,pa+CLEARANCE);tf=Math.max(tf,pf+CLEARANCE);tb=Math.min(tb,pb-CLEARANCE);}
   // Above the armpits the authored shoulder line is kept; only training volumes are added there.
@@ -152,7 +162,7 @@ function build(T,meshes){
      // so a ratio would crush the neckline: the reach is clamped instead.
      const ux=Math.max(-1.25,Math.min(1.25,x/Math.max(.05,t.ca)));
      const uz=Math.min(1.25,front?(z-cz)/Math.max(.03,t.cf-cz):(cz-z)/Math.max(.03,cz-t.cb));
-     const nx=x+ux*(t.a-t.ca),nz=z+uz*(front?t.f-t.cf:t.b-t.cb);
+     const nx=x+ux*(t.a-t.ca),nz=z+uz*(front?t.f-t.cf:t.b-t.cb)+(relief(x,y,front)+(front?1:-1)*drape(x,y))*Math.max(0,Math.min(1,uz));
      add(fit,i,nx-x,0,nz-z,torso);
      const gx=Math.sign(x)*t.da*Math.min(1,Math.abs(nx)/Math.max(.05,t.a)),gz=front?t.df*Math.min(1,(nz-cz)/Math.max(.03,t.f-cz)):t.db*Math.min(1,(cz-nz)/Math.max(.03,cz-t.b));
      // Trapezius: the line from the neck to the shoulder rises with training.
@@ -167,7 +177,7 @@ function build(T,meshes){
     // Only the sleeve tube: collar and shoulder-top vertices with a little arm weight sit
     // far from the arm axis and keep the torso fit.
     w*=(1-smooth(1.15*R,1.55*R,len))*smooth(-.4,-.12,t);if(w<=0)continue;
-    const k=Math.max(.45,Math.min(1.3,target/R));
+    const hem=smooth(.45,.62,t),k=Math.max(.45,Math.min(1.3,target/R))*(1-hem)+Math.max(target/R,(target-.004)/len)*hem;
     add(fit,i,r.x*(k-1),r.y*(k-1),r.z*(k-1),w);
     const g=extra/Math.max(.02,target);add(grow,i,r.x*k*g,r.y*k*g,r.z*k*g,w);
    }
@@ -175,12 +185,12 @@ function build(T,meshes){
   if(c===CLASS.skin){
    for(const [s,w] of [['L',armL],['R',armR]]){
     if(w<=0)continue;const t=radial(axes['arm'+s],i,r),elbow=1-.6*smooth(.55,1,t);
-    // Under and below the sleeve: a 29 cm arm, 36 cm once trained; the elbow stays bony.
-    add(fit,i,r.x*.12*elbow,r.y*.12*elbow,r.z*.12*elbow,w);add(grow,i,r.x*.25*elbow,r.y*.25*elbow,r.z*.25*elbow,w);
+    // Under and below the sleeve: a 35 cm arm, 39 cm once trained; the elbow stays bony.
+    add(fit,i,r.x*.34*elbow,r.y*.34*elbow,r.z*.34*elbow,w);add(grow,i,r.x*.13*elbow,r.y*.13*elbow,r.z*.13*elbow,w);
    }
    for(const [s,w] of [['L',foreL],['R',foreR]]){
     if(w<=0)continue;const t=radial(axes['fore'+s],i,r),belly=bell(-.05,.28,.92,t);
-    add(fit,i,r.x*.10*belly,r.y*.10*belly,r.z*.10*belly,w);add(grow,i,r.x*.22*belly,r.y*.22*belly,r.z*.22*belly,w);
+    add(fit,i,r.x*.26*belly,r.y*.26*belly,r.z*.26*belly,w);add(grow,i,r.x*.10*belly,r.y*.10*belly,r.z*.10*belly,w);
    }
   }
   if(neck>0&&c!==CLASS.pants){
@@ -197,14 +207,19 @@ function build(T,meshes){
      const t=radial(axes['thigh'+s],i,r),len=r.length()||1;
      // Quadriceps and hamstrings; the inner thigh grows less to keep the gap.
      const inner=Math.max(0,-side*r.x/len),k=.11*bell(-.08,.32,.92,t)*(1-.5*inner);
-     add(grow,i,r.x*k,r.y*k,r.z*k,wt);
+     add(fit,i,r.x*k*.7,r.y*k*.7,r.z*k*.7,wt);add(grow,i,r.x*k*.5,r.y*k*.5,r.z*k*.5,wt);
     }
     const ws=shares[s8+(s==='L'?6:7)];
     if(ws>0){
      const t=radial(axes['shin'+s],i,r),len=r.length()||1;
      const back=Math.max(0,-r.z/len),k=.085*bell(-.02,.22,.62,t)*(.45+.55*back);
-     add(grow,i,r.x*k,r.y*k,r.z*k,ws);
+     add(fit,i,r.x*k*.7,r.y*k*.7,r.z*k*.7,ws);add(grow,i,r.x*k*.5,r.y*k*.5,r.z*k*.5,ws);
     }
+   }
+   if(y>.87){
+    const [a,f,b,n,pa,pf,pb]=slimPants(y);
+    if(n){const cz=(pf+pb)/2,w=Math.max(0,1-shares[s8+6]-shares[s8+7]);
+     add(fit,i,x*(a/Math.max(.05,pa)-1),0,z>=cz?(z-cz)*((f-cz)/Math.max(.03,pf-cz)-1):(cz-z)*(1-(cz-b)/Math.max(.03,cz-pb)),w);}
    }
    // Glutes.
    const legs=shares[s8+4]+shares[s8+5]+shares[s8+6]+shares[s8+7],hip=Math.max(0,1-legs);
@@ -258,6 +273,34 @@ function build(T,meshes){
  return {base:position,indices:Uint32Array.from(indices),fit:Float32Array.from(D0),grow:Float32Array.from(D1),back:{authored:blade.cb,fitted:blade.b,training:blade.db}};
 }
 
+// Smooth normals of the refitted garments and arms: the authored normals only knew the straight tube.
+// The change of the welded face normal is added to the authored one, so seams and hems keep their shading.
+function normalUpdater(list,source,indices){
+ const normal=list[0].geometry.attributes.normal;if(!normal)return null;
+ const count=source.count,moved=new Uint8Array(count);for(const i of indices)moved[i]=1;
+ const weld=new Uint32Array(count),seen=new Map();
+ for(let i=0;i<count;i++){const k=Math.round(source.getX(i)*2e4)+','+Math.round(source.getY(i)*2e4)+','+Math.round(source.getZ(i)*2e4),o=seen.get(k);if(o===undefined){seen.set(k,i);weld[i]=i;}else weld[i]=o;}
+ const faces=[];
+ for(const m of list){if(!classOf(m.material.name))continue;const x=m.geometry.index;if(!x)continue;for(let n=0;n<x.count;n+=3){const a=x.getX(n),b=x.getX(n+1),c=x.getX(n+2);if(moved[a]||moved[b]||moved[c])faces.push(a,b,c);}}
+ const sum=P=>{
+  const N=new Float32Array(count*3);
+  for(let n=0;n<faces.length;n+=3){
+   const [a,b,c]=[faces[n],faces[n+1],faces[n+2]],ax=P.getX(a),ay=P.getY(a),az=P.getZ(a),ux=P.getX(b)-ax,uy=P.getY(b)-ay,uz=P.getZ(b)-az,vx=P.getX(c)-ax,vy=P.getY(c)-ay,vz=P.getZ(c)-az;
+   const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+   for(const v of [a,b,c]){const w=weld[v]*3;N[w]+=nx;N[w+1]+=ny;N[w+2]+=nz;}
+  }
+  for(let i=0;i<count;i++){const l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1;N[i*3]/=l;N[i*3+1]/=l;N[i*3+2]/=l;}
+  return N;
+ };
+ const before=sum(source),authored=normal.clone(),live=normal.clone();
+ for(const m of list)m.geometry.setAttribute('normal',live);
+ return position=>{
+  const now=sum(position);
+  for(const i of indices){const w=weld[i]*3,x=authored.getX(i)+now[w]-before[w],y=authored.getY(i)+now[w+1]-before[w+1],z=authored.getZ(i)+now[w+2]-before[w+2],l=Math.hypot(x,y,z)||1;live.setXYZ(i,x/l,y/l,z/l);}
+  live.needsUpdate=true;
+ };
+}
+
 /** Same interface as createAthleticShape: set(progress 0..1), snapshot(), dispose(). */
 export function createLyluCivilShape(T,root){
  const meshes=[];root.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.heroAuthoring)meshes.push(o);});
@@ -269,18 +312,18 @@ export function createLyluCivilShape(T,root){
   const shape=build(T,list);if(!shape)continue;
   shape.position=source.clone();shape.position.setUsage(T.DynamicDrawUsage);
   for(const m of list){m.geometry.setAttribute('position',shape.position);m.geometry.boundingBox=null;m.geometry.boundingSphere=null;}
-  shapes.push(shape);
+  shape.relight=normalUpdater(list,source,shape.indices);shapes.push(shape);
  }
  let progress=-1;
  function set(next){
   const level=Math.min(1,Math.max(0,Number(next)||0));
   if(level===progress)return;progress=level;
-  for(const {base,indices,fit,grow,position} of shapes){
+  for(const {base,indices,fit,grow,position,relight} of shapes){
    for(let j=0;j<indices.length;j++){
     const i=indices[j],k=j*3;
     position.setXYZ(i,base.getX(i)+fit[k]+grow[k]*level,base.getY(i)+fit[k+1]+grow[k+1]*level,base.getZ(i)+fit[k+2]+grow[k+2]*level);
    }
-   position.needsUpdate=true;
+   position.needsUpdate=true;relight?.(position);
   }
  }
  // Gameplay faces -Z, so the bind-frame back (-Z) is +Z there: a flatter back brings the rack closer.
