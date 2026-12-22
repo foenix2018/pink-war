@@ -107,6 +107,13 @@
 .pw-comms[data-expanded='false'] .pw-comms-words{font-size:12px;letter-spacing:.02em;line-height:1.38;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 @media (pointer:fine) and (min-width:900px){.pw-comms[data-expanded='false']{top:calc(max(16px,env(safe-area-inset-top)) + 116px);left:16px;width:340px}}
 @media(orientation:landscape) and (max-height:510px){.pw-comms[data-expanded='false']{top:calc(max(16px,env(safe-area-inset-top)) + 70px);bottom:auto;left:max(10px,env(safe-area-inset-left));width:min(300px,42vw);padding:6px 9px 7px 7px}}
+/* Quand la radio parle, le message bref se centre dans la place libre à sa droite au lieu de passer dessous. */
+@media (pointer:fine) and (min-width:900px) and (max-width:1140px){body:has(.pw-comms[data-expanded='false']:not([hidden])) #notice{left:calc(50vw + 178px);max-width:min(400px,calc(100vw - 480px))}}
+@media(orientation:landscape) and (max-height:510px){body:has(.pw-comms[data-expanded='false']:not([hidden])) #notice{
+ --radio:calc(max(10px,env(safe-area-inset-left)) + min(300px,42vw));--droite:calc(env(safe-area-inset-right) + 108px);
+ left:calc((var(--radio) + 100vw - var(--droite)) / 2);max-width:calc(100vw - var(--radio) - var(--droite) - 14px);box-sizing:border-box}
+ /* Le bouton de la sphère descend sous le panneau, au-dessus du joystick : il reste entier et touchable. */
+ body:has(.pw-comms[data-expanded='false']:not([hidden])) .pw-hud .pw-hud-companion{top:max(38%,calc(max(16px,env(safe-area-inset-top)) + 170px))}}
 .pw-comms.pw-comms-enter{animation:pw-sms-in .46s cubic-bezier(.17,.9,.25,1.04) both}
 .pw-comms.pw-comms-bump{animation:pw-sms-bump .3s ease-out both}
 .pw-comms[data-leaving='true']{animation:pw-sms-out .3s cubic-bezier(.5,0,.9,.4) both}

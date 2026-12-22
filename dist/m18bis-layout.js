@@ -105,7 +105,7 @@ export const SHAFT_VIEW={x:7.13,y:1.70,z:-148.74,look:[6.68,2.60,-158.10],fov:63
 export const ANCHORS={
  x:SHAFT.x, xLeft:-1.22,xRight:14.20,zFront:-173.24,zBack:-188.40,h:6.42,
  link:{x:SHAFT.x,w:2.72,zFront:-167.49,zBack:-173.48,h:3.18},
- stage:{x0:-.94,x1:5.53,z0:-188.14,z1:-180.49,rise:1.12},
+ stage:{x0:-.94,x1:4.83,z0:-188.14,z1:-180.49,rise:1.12},
  stairs:{x0:.58,x1:3.43,z0:-180.49,z1:-178.57,steps:7},
  desk:{x:9.84,z:-181.0,w:6.91,d:1.96},
  exit:{x:9.62,z:-188.22,w:2.8},

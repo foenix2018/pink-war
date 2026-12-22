@@ -24,7 +24,7 @@ export function batchOrdreHardware(T,model){
  return batches;
 }
 
-export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{}}={}){
+export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{},radius=52}={}){
  const models=makeOrdreDefenses(T,[...new Set(placements.map(p=>p.id))]);
  const batching=[];
  const entries=placements.map(spec=>{
@@ -60,7 +60,7 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{}}={
  }
  function update(game){
   const t=game.time,p=game.player;
-  const near=entries.some(({spec})=>Math.hypot(p.x-spec.x,p.z-spec.z)<52);
+  const near=entries.some(({spec})=>Math.hypot(p.x-spec.x,p.z-spec.z)<radius);
   models.root.visible=near;
   if(near)models.update(t);
   const a=entries.find(x=>x.spec.id==='turret'&&x.model.health>0);

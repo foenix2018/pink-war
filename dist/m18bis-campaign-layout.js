@@ -4,6 +4,8 @@ import * as Geo from './m18bis-layout.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {LOCAL_ROUND_GROUP} from './campaign-local-patrols.js';
 import {authoredRound} from './authored-patrol.js';
+import {m18DefenseBases} from './m18-defense-layout.js';
+import {M18_SOLIDES} from './m18-solides.js';
 
 export const LEVEL_ID='m18bis-helix';
 export const CHECKPOINT_NAMESPACE='pink-wars-preview-m18bis-checkpoint-v1-';
@@ -50,10 +52,24 @@ export function areaAt(x,z){return AREAS.find(a=>z<=a.z2&&z>=a.z1)?.id??null;}
 export function objectiveStations(){return INTERACTIONS;}
 
 function throat(x,z,r){return x>=Geo.CORE_ACCESS.x-EXTRACTION.width*.5+r&&x<=Geo.CORE_ACCESS.x+EXTRACTION.width*.5-r&&z<=EXTRACTION.front&&z>=EXTRACTION.back+r;}
+// Poteaux, piliers, troncs, bornes et reliefs de mur du décor, rangés par mètre : les trajets calculés les contournent.
+// Le joueur, lui, ne rencontre que leur collision à hauteur réelle (une borne ou une main courante se saute).
+const solides=new Map();
+for(const [x,z,w,d] of M18_SOLIDES)for(let k=Math.floor(z-d/2-1);k<=Math.floor(z+d/2+1);k++){if(!solides.has(k))solides.set(k,[]);solides.get(k).push([x,z,w/2,d/2]);}
+// Les corps butent sur un carré autour de chaque boîte (`clipWalkAxis`) : un trajet qui rase un angle se bloquerait.
+const contreDecor=(x,z,r)=>!!solides.get(Math.floor(z))?.some(p=>{const u=Math.max(0,Math.abs(x-p[0])-p[2]),v=Math.max(0,Math.abs(z-p[1])-p[3]);return Math.max(u,v)<r-.07||Math.hypot(u,v)<r;});
 function body(x,z,r=.64,open=true){
+ return !contreDecor(x,z,r)&&place(x,z,r,open);
+}
+const ANGLES=[[.54,.54],[.54,-.54],[-.54,.54],[-.54,-.54]];
+const sansAccroc=(x,z)=>ANGLES.every(([u,v])=>place(x+u,z+v,.01,true));
+function place(x,z,r,open){
  if(Math.hypot(Math.max(0,Math.abs(x-14.12)-.34),Math.max(0,Math.abs(z+213.54)-.275))<r)return false;
  return Geo.canOccupy(x,z,r)||(open&&throat(x,z,r));
 }
+// Une main courante arrête le pas, pas la balle qui passe entre ses barres : les tirs ne rencontrent que les vraies pièces.
+const tirs=p=>({shotParts:p.parts.map(([a,b,c,d,e,f])=>({x:(a+b)/2,z:(e+f)/2,y:p.y+c,hx:(b-a)/2,hz:(f-e)/2,height:d-c,surface:p.surface})),
+ shotBounds:{x:p.x,z:p.z,y:p.y,hx:p.w/2+.02,hz:p.d/2+.02,height:p.h+.02}});
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];
 const SIZE=.30,IMIN=-40,IMAX=80,JMIN=-772,JMAX=20,COLS=IMAX-IMIN+1;
 const key=(i,j)=>(j-JMIN)*COLS+i-IMIN;
@@ -64,12 +80,13 @@ function grid(){
  for(let j=JMIN;j<=JMAX;j++)for(let i=IMIN;i<=IMAX;i++)cells[key(i,j)]=+body(i*SIZE,j*SIZE);
  return cachedGrid=cells;
 }
-function straight(a,b){
+// `large` : le raccourci en diagonale ne doit accrocher aucun angle de mur.
+function straight(a,b,large=false){
  const n=Math.max(1,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/.15));
  let last=groundSample(a.x,a.z);
  for(let i=1;i<=n;i++){
   const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=groundSample(x,z);
-  if(!body(x,z)||Math.abs(y-last)>.24)return false;
+  if(!body(x,z)||large&&!sansAccroc(x,z)||Math.abs(y-last)>.24)return false;
   last=y;
  }
  return true;
@@ -105,7 +122,7 @@ export function findCampaignRoute(a,b){
  const route=[a];let k=0;
  while(k<points.length-1){
   let j=k+1;
-  while(j+1<points.length&&straight(points[k],points[j+1]))j++;
+  while(j+1<points.length&&straight(points[k],points[j+1],true))j++;
   route.push(points[j]);k=j;
  }
  return route;
@@ -142,16 +159,29 @@ function mapUnits(source,offset=0){
 }
 export const ENCOUNTERS=mapUnits(Original.ENCOUNTERS);
 export const REINFORCEMENTS=mapUnits(Original.REINFORCEMENTS,2);
+// Rondes de robots : elles animent les salles sans jamais conditionner l'objectif.
+const ronde=(form,range,points)=>({form,...xyz(...points[0]),patrolRoute:authoredRound(points,range)});
 const patrols=[
  {form:'synth',...xyz(10.68,-58.56),patrolRoute:authoredRound([[10.68,-58.56],[11.13,-59.76],[10.48,-61.81],[9.20,-60.72]],11)},
  {form:'seer',...xyz(11.62,-70.36),patrolRoute:authoredRound([[11.62,-70.36],[12.16,-72.07],[11.62,-74.45],[10.42,-71.56]],11)},
 ];
+export const ROUNDS=[
+ {id:LOCAL_ROUND_GROUP+'-portail',stages:['s0-0','s0-1','s1-0'],units:[
+  ronde('probe',16,[[-1.6,-24.6],[1.4,-24.6],[1.4,-27.0],[-1.6,-27.0]]),
+  ronde('stalker',15,[[3.6,-29.8],[6.2,-30.0],[6.2,-32.0],[3.6,-32.0]])]},
+ {id:LOCAL_ROUND_GROUP,stages:['s2-0','s2-1'],units:patrols},
+ {id:LOCAL_ROUND_GROUP+'-cour',stages:['s8-0','extract'],units:[
+  ronde('bulwark',17,[[8.2,-207.0],[10.4,-207.0],[10.4,-210.0],[8.2,-210.0]]),
+  ronde('synth',19,[[7.2,-215.4],[9.4,-215.4],[9.4,-218.4],[7.2,-218.4]]),
+  ronde('probe',17,[[8.4,-201.6],[11.0,-201.6],[11.0,-203.8],[8.4,-203.8]])]},
+];
 export function syncRound(chapter,stage,game,groups,deploy){
- if(stage==='s2-0'||stage==='s2-1'){
-  if(!groups.has(LOCAL_ROUND_GROUP))deploy(LOCAL_ROUND_GROUP,patrols);
- }else if(groups.has(LOCAL_ROUND_GROUP)){
-  const ids=new Set(groups.get(LOCAL_ROUND_GROUP));
-  game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete(LOCAL_ROUND_GROUP);
+ for(const round of ROUNDS){
+  if(round.stages.includes(stage)){if(!groups.has(round.id))deploy(round.id,round.units);}
+  else if(groups.has(round.id)){
+   const ids=new Set(groups.get(round.id));
+   game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete(round.id);
+  }
  }
 }
 
@@ -167,14 +197,15 @@ const authoredProps=[
  {x:14.12,z:-213.54,w:.68,d:.55,h:1.16,id:'core-console'},
  {x:A.x,z:A.zBack-.16,w:11.10,d:.31,h:12,id:'core-seal'},
  {x:A.x,z:EXTRACTION.back-.05,w:4.85,d:.34,h:5.6,id:'passage-fin'},
+ ...M18_SOLIDES.map(([x,z,w,d,h,y,surface,parts],i)=>({x,z,w,d,h,y,surface,parts,id:'decor-'+i})),
  ...[-1,1].map(s=>({x:A.x+s*EXTRACTION.width/2,z:-226.70,w:.24,d:6.11,h:5.6,id:'passage-mur-'+s})),
 
 ];
 const tallObstacle=p=>p.id?.includes('paroi')||p.id?.includes('façade')||p.id?.includes('retour')||p.id?.includes('cloison')||p.id?.includes('fond');
 const cols=authoredProps.map(p=>({x:p.x,z:p.z,y:p.y??0,hx:p.w*.5,hz:p.d*.5,
- height:p.h??(tallObstacle(p)?5.6:1.38),collisionYaw:p.yaw??0,navPad:.01,kind:p.id}));
+ height:p.h??(tallObstacle(p)?5.6:1.38),collisionYaw:p.yaw??0,navPad:.01,kind:p.id,...(p.surface?{surface:p.surface}:{}),...(p.parts?tirs(p):{})})).concat(m18DefenseBases());
 export function buildCollisions({done}={}){return cols.filter(p=>p.kind!=='core-seal'||!done?.has?.('s8-0')).map(p=>({...p}));}
-const height=(x,z)=>body(x,z,0)?groundSample(x,z):-64;
+const height=(x,z)=>place(x,z,0,true)?groundSample(x,z):-64;
 function traceGround(a,b){
  const n=Math.max(1,Math.min(96,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)*2)));
  for(let i=1;i<=n;i++){
@@ -189,6 +220,6 @@ export function createTraversal(){
   height,surfaces:(x,z)=>height(x,z)>-60?[{id:'m18bis-floor',height:height(x,z),surface:['puits','ancrages'].includes(areaAt(x,z))?'metal':'concrete'}]:[],
   routeForSurface:()=>null,traceGround,navigation:{edge:-225,size:127,surface:height},
   // Sans marcheur (choix d'un point d'arrivée), seule la place au sol compte.
-  canWalk:(x,z,r=.3,e=null)=>body(x,z,Math.min(r,.67),coreOpen)&&(!e||Math.abs(groundSample(x,z)-groundSample(e.x,e.z))<=.27),
+  canWalk:(x,z,r=.3,e=null)=>place(x,z,Math.min(r,.67),coreOpen)&&(!e||Math.abs(groundSample(x,z)-groundSample(e.x,e.z))<=.27),
  };
 }

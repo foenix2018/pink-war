@@ -4,7 +4,7 @@ import {createCompanionCuePlayer} from './companion-cue-audio.js';
 import {paintCompanionPortrait} from './companion-portrait.js';
 import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-1';
 
-const STYLESHEET='hologram-comms.css?v=doto-nox';
+const STYLESHEET='hologram-comms.css?v=doto-nox-2';
 const kindOf=line=>{
  const key=String(line?.who||line?.speaker?.name||'').toLowerCase();
  if(key==='gaby'||key.includes('gab-1'))return 'gab';

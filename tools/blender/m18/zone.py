@@ -1,0 +1,60 @@
+# zone.py <config> [densité S] [spp] : cuit une zone, écrit cuit/<nom>.npz + <nom>-lm.npy + <nom>-env.exr
+import sys,importlib;sys.path.insert(0,'.')
+from cuisson import *
+nom=sys.argv[1];S=int(sys.argv[2]);spp=int(sys.argv[3]);C=importlib.import_module('zones.'+nom)
+s=scene0();P,N,U,m,mt=C.geometrie()          # mt : liste de matières {role,c,r,m,em,verre,img}
+log('triangles',len(P))
+g=np.array([not(t.get('img') is not None or t.get('verre') or t.get('em')) for t in mt])[m]
+# hors champ : jamais vu depuis la zone praticable
+r,n,A=regions(P,m);vg=np.array([t['role'] in('feuille','ecorce') or t.get('n') in('herbe','brin','brin2','joint','tranche') for t in mt])[m];vu=vg.copy();vu[~vg]=visible(P[~vg],n[~vg],C.observateurs(),np.array([t.get('img') is None and not t.get('verre') for t in mt])[m][~vg]);vu|=rayons(P,n,C.observateurs(),np.array([t['role']!='feuille' and not t.get('verre') for t in mt])[m]);vr=np.bincount(r,vu)>0;k=vr[r];log('vus',k.sum(),'sur',len(P))
+cache=(P[~k&g],m[~k&g]);P,N,U,m,g=P[k],N[k],U[k],m[k],g[k];r,n,A=regions(P,m);R=np.bincount(r,A)
+lo=np.full((len(R),3),1e9);hi=-lo
+for q in range(3): np.minimum.at(lo,r,P[:,q]);np.maximum.at(hi,r,P[:,q])
+D=np.linalg.norm(hi-lo,axis=1);G=np.bincount(r,g)>0;fe=np.array([t['role']=='feuille' for t in mt]);loin=C.loin((lo+hi)/2) if hasattr(C,'loin') else np.zeros(len(R),bool);sel=G&(R>.03)&(D>.7)&~loin&(np.bincount(r,fe[m])==0);F=cadres(P,r,n,A,sel);d,W,H,fl,(X,Y)=atlas(F,S,C.__dict__.get('DMAX',90));log('plans',len(F),'m²',R[sel].sum().round(),'densité',round(d,1),'texels/m')
+uv=np.zeros((len(P),3,2),'f4')
+for i,(q,t,u,v,a0,b0,w,h) in enumerate(F):
+    a=(P[t]@u-a0)*d+.5;b=(P[t]@v-b0)*d+.5
+    if fl[i]: a,b=b,a
+    uv[t,:,0]=(X[i]+a+1)/S;uv[t,:,1]=(Y[i]+b+1)/S
+plan=sel[r]
+# détails : arêtes ≤ 0,6 m, sondes par sommet
+dt=np.where(~plan&g)[0];fl_=loin[r[dt]]|fe[m[dt]];a_=[x[dt[~fl_]] for x in(P,N,U,m)];b_=[x[dt[fl_]] for x in(P,N,U,m)];Pd,Nd,Ud,md=[np.concatenate(x) for x in zip(coupe(*a_,.6),coupe(*b_,6))];nd=np.cross(Pd[:,1]-Pd[:,0],Pd[:,2]-Pd[:,0]);nd/=np.maximum(np.linalg.norm(nd,axis=1,keepdims=True),1e-12)
+Nd=np.where((np.abs(Nd).sum(2,keepdims=True)>.1),Nd,nd[:,None]);Nd/=np.maximum(np.linalg.norm(Nd,axis=2,keepdims=True),1e-9)
+key=np.concatenate([np.round(Pd.reshape(-1,3)/1e-3),np.round(Nd.reshape(-1,3)*12),md.repeat(3)[:,None]],1).astype(np.int64);_,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);inv=inv.reshape(-1);nv=len(first)
+cen=Pd.mean(1,keepdims=True)-Pd;L=np.linalg.norm(cen,axis=2,keepdims=True);pp=(Pd+cen*np.minimum(.25,.03/np.maximum(L,1e-6))+nd[:,None]*.006).reshape(-1,3)
+cnt=np.bincount(inv,minlength=nv);po=np.stack([np.bincount(inv,pp[:,q],nv) for q in range(3)],1)/cnt[:,None];no=Nd.reshape(-1,3)[first];log('détails',len(Pd),'tri',nv,'sondes')
+# scène Cycles
+M=[mat(f'm{i}'+('f' if t['role']=='feuille' else ''),np.clip(np.array(t['c']),.02,.85) if not t.get('verre') else (.85,.9,.93),em=t.get('em',0),verre=t.get('verre',0)) for i,t in enumerate(mt)]
+for i in range(len(mt)):
+    q=(m==i)&~plan
+    if q.any() and mt[i].get('img') is None: maille(f'd{i}',P[q],M[i])
+    q=cache[1]==i
+    if q.any(): maille(f'h{i}',cache[0][q],M[i])
+PP=P[plan];mp=m[plan];pl=maille('plans',PP,M[0],uv[plan]);ids=np.unique(mp)
+for i in ids[ids!=0]: pl.data.materials.append(M[i])
+slot={i:(0 if i==0 else 1+list(ids[ids!=0]).index(i)) for i in ids};pl.data.polygons.foreach_set('material_index',np.array([slot[i] for i in mp],'i4'))
+if hasattr(C,'contexte'):
+    P2,_,_,m2,mt2=C.contexte()
+    for i,t in enumerate(mt2):
+        q=m2==i
+        if q.any() and t.get('img') is None: maille(f'c{i}',P2[q],mat(f'mc{i}',np.clip(np.array(t['c']),.02,.85) if not t.get('verre') else (.85,.9,.93),em=t.get('em',0),verre=t.get('verre',0)))
+C.lumieres(globals())
+if C.__dict__.get('PANO',1): panorama(C.CENTRE,f'cuit/{nom}-env.exr',512,64);log('panorama')
+lm=bake(pl,S,spp);log('lightmap');lm=debruite(lm)
+if hasattr(C,'SOLEIL'):
+    b_=bpy.context.scene.world.node_tree.nodes['Background'].inputs[1];e_=b_.default_value;b_.default_value=0;L0=[o for o in bpy.data.objects if o.type=='LIGHT' and o.data.type!='SUN'];E0=[x for x in M if x.node_tree.nodes.get('Emission')]
+    for o in L0:o.hide_render=True
+    v0=[x.node_tree.nodes['Emission'].inputs[1].default_value for x in E0]
+    for x in E0:x.node_tree.nodes['Emission'].inputs[1].default_value=0
+    di=bake(pl,S,12,filtre={'DIRECT'});lm[...,:3]=np.maximum(lm[...,:3]-di[...,:3],0);b_.default_value=e_
+    for o in L0:o.hide_render=False
+    for x,v in zip(E0,v0):x.node_tree.nodes['Emission'].inputs[1].default_value=v
+    log('soleil direct retiré');log('débruitée')
+# sondes : petits carrés invisibles
+Q=int(np.ceil(np.sqrt(nv)));QS=Q*3;t1=np.cross(no,np.where(np.abs(no[:,1:2])<.9,[[0,1,0]],[[1,0,0]]));t1/=np.linalg.norm(t1,axis=1,keepdims=True);t2=np.cross(no,t1);e=.002
+c4=[po+e*(a*t1+b*t2) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))];tri=np.concatenate([np.stack([c4[0],c4[1],c4[2]],1),np.stack([c4[0],c4[2],c4[3]],1)]);ix=np.arange(nv)%Q;iy=np.arange(nv)//Q;o=np.stack([ix,iy],1)*3/QS;k3=3/QS
+q4=[o+k3*np.array(c) for c in((0,0),(1,0),(1,1),(0,1))];tuv=np.concatenate([np.stack([q4[0],q4[1],q4[2]],1),np.stack([q4[0],q4[2],q4[3]],1)])
+pb=maille('sondes',tri,mat('sonde',(.5,.5,.5)),tuv)
+for a in('camera','diffuse','glossy','transmission','volume_scatter','shadow'): setattr(pb,'visible_'+a,False)
+v=bake(pb,QS,max(8,spp//2))[...,:3];v=v[iy*3+1][:,None,:][:,0] if 0 else np.stack([v[iy*3+a,ix*3+b] for a in range(3) for b in range(3)]).mean(0);log('sondes')
+np.savez(f'cuit/{nom}.npz',Pp=PP,Np=np.where((np.abs(N[plan]).sum(2,keepdims=True)>.1),N[plan],n[plan][:,None]),Up=U[plan],mp=mp,Lp=uv[plan],Pd=Pd,Nd=Nd,Ud=Ud,md=md,vd=v[inv].reshape(-1,3,3),Pa=P[~g],Na=N[~g],Ua=U[~g],ma=m[~g]);np.save(f'cuit/{nom}-lm.npy',lm.astype('f2'));log('fini',np.percentile(lm[lm.sum(2)>0],[5,50,95,99.5]).round(3),np.percentile(v,[5,50,95,99.5]).round(3))

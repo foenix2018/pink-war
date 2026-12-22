@@ -1,5 +1,5 @@
 import {createHelixTestimony} from './m18-helix-testimony.js';
-import {buildM18Bis} from './m18bis-art.js';
+import {buildM18Blender,PORTE,porteOuverture} from './m18-decor.js';
 import {INTERACTIONS,EXPLORATION_LOGS} from './m18bis-campaign-layout.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {automaticStage} from './campaign-zone-progression.js';
@@ -21,14 +21,14 @@ export function createM18BisCampaignArt(T,scene,{compact,characterId,loadHeroTex
  }
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-2.1,y:0,z:-5.2},loadHeroTexture});
  const testimony=createHelixTestimony(T,scene,{mark:{x:8.10,y:0,z:-110.95,yaw:.33},synoptic:{x:4.98,y:0,z:-114.18,yaw:1.55},serviceRacks:[]});
- const ready=Promise.all([buildM18Bis(T,scene,{compact}),partner.ready,testimony.ready]).then(([rendered])=>{art=rendered;});
+ const ready=Promise.all([buildM18Blender(T,scene,{compact}),partner.ready,testimony.ready]).then(([rendered])=>{art=rendered;});
  const apply=(s)=>{s.marker.material=s.done?done:s.available?active:off;};
  const reset=()=>{opened=false;door=0;art?.coreDoor?.(0);};
- return {ready,get sun(){return art?.sun;},partner,
-  build(){},setDoor(){},setLine(){},adapt(){},setResonance(){},openPortal(){},reset,requestDoor(open){opened=!!open;},corePassable(){return opened&&door>=.24;},restoreDoor(){opened=true;door=1;art?.coreDoor?.(1);},
+ return {ready,get sun(){return art?.sun;},get sunDirection(){return art?.sunDirection;},partner,
+  build(){},setDoor(){},setLine(){},adapt(){},setResonance(){},openPortal(){},reset,requestDoor(open){opened=!!open;},corePassable(){return opened&&porteOuverture(door)>=PORTE.demiPassage;},restoreDoor(){opened=true;door=1;art?.coreDoor?.(1);},
   markDone(id,on=true){const d=map.get(id);if(d){d.done=on;apply(d);}if(id==='s8-0')opened=on;},
   setAvailable(ids){for(const [id,s] of map){s.available=ids.includes(id);apply(s);}},
-  update(t,dt,camera,p,{stage,hold,time=t}={}){if(!art)return;art.followSky(camera.position,camera);testimony.update({stage,hold,player:p,timestamp:time,reduced:compact});door=Math.min(1,Math.max(0,door+(opened?1:-1)*dt*.54));art.coreDoor?.(door);partner.update(t,dt,camera,{pulse:0});},
+  update(t,dt,camera,p,{stage,hold,time=t}={}){if(!art)return;art.followSky(camera.position,camera);testimony.update({stage,hold,player:p,timestamp:time,reduced:compact});door=Math.min(1,Math.max(0,door+(opened?1:-1)*dt*.42));art.coreDoor?.(door);partner.update(t,dt,camera,{pulse:0});},
   stats:()=>art?{...art.stats,revision:'m18bis-campaign-preview',campaignDoor:door,testimony:testimony.stats()}:null,
  };
 }

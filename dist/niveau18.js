@@ -5,7 +5,7 @@ import {shotIntersection} from './world-collision.js';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-1';
-let ordreHumains=null;
+let ordreHumains=null,defenses=null;
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
@@ -246,7 +246,7 @@ function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 // ---------- Mission presentation (rules in m18-mission.js) ----------
 function startMission(){playerCover.show(false);
  art.reset?.();subtitles.length=0;subtitle=null;comms.clear();for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,false);
- mission.start({resume:params.get('resume')!=='0'});if(useBis&&mission.done.includes('s8-0')){art.restoreDoor?.();traversal.setCoreOpen?.(true);}art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
+ defenses?.reset();mission.start({resume:params.get('resume')!=='0'});if(useBis&&mission.done.includes('s8-0')){art.restoreDoor?.();traversal.setCoreOpen?.(true);}art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();
@@ -311,10 +311,12 @@ function changeView(next=view==='fps'?'third':'fps'){
  if(!playerRig&&selected==='third'){notice('PERSONNAGE SHADOW UNIT EN COURS DE CHARGEMENT');return false;}
  view=selected;savePreferredView(view);snapCamera();return true;
 }
+// Les salles du décor Blender ont leur propre lumière : la lampe ne s'allume seule que dans le bunker, vraiment sombre.
+const lampeUtile=zone=>useBis?zone==='bunker':!!L.AREAS.find(a=>a.id===zone)?.roof;
 function toggleLamp(){lampMode=lampMode==='auto'?(lampOn?'off':'on'):lampMode==='on'?'off':'on';notice(lampMode==='on'?'LAMPE FRONTALE ALLUMÉE':'LAMPE FRONTALE ÉTEINTE',1.6);}
 function updateLamp(dt){
- const want=lampMode==='on'||(lampMode==='auto'&&!!L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z))?.roof);
- if(want!==lampOn&&lampMode==='auto'&&want)notice('LAMPE FRONTALE · L POUR L’ÉTEINDRE',2.2);
+ const want=lampMode==='on'||(lampMode==='auto'&&lampeUtile(L.areaAt(game.player.x,game.player.z)));
+ if(want!==lampOn&&lampMode==='auto'&&want)notice(matchMedia('(any-pointer:fine)').matches?'LAMPE FRONTALE · L POUR L’ÉTEINDRE':'LAMPE FRONTALE ALLUMÉE',2.2);
  lampOn=want;lamp.intensity+=((lampOn?55:0)-lamp.intensity)*Math.min(1,dt*8);
  // In the headset, the lamp follows the head.
  const eye=xr?.active?renderer.xr.getCamera():null;
@@ -346,7 +348,8 @@ function aimRay(){
  if(xr?.active)return xr.aim();
  const forward=new T.Vector3();camera.getWorldDirection(forward);
  const far=camera.position.clone().addScaledVector(forward,220);let near=1,target=far;
- for(const box of collisions){const hit=shotIntersection(camera.position,far,box);if(hit!==null&&hit<near){near=hit;target=camera.position.clone().lerp(far,hit);}}
+ for(const box of collisions){if(box.ballistic===false)continue;const hit=shotIntersection(camera.position,far,box);if(hit!==null&&hit<near){near=hit;target=camera.position.clone().lerp(far,hit);}}
+ const appareil=defenses?.findHit(camera.position,far,near);if(appareil){near=appareil.t;target=camera.position.clone().lerp(far,near);}
  for(const e of activeCampaignEnemies(game)){const hit=traceEnemyHit(camera.position,far,e);if(hit&&hit.t<near){near=hit.t;target=camera.position.clone().lerp(far,hit.t);}}
  const gun=view==='third'?playerRig?.model?.gun:weapon,muzzle=gun?.userData?.flashFor?.(game.nextDualHand)||gun?.userData?.flash,origin=new T.Vector3();
  if(view==='third'&&readTpsMuzzle(T,playerRig?.model,game.nextDualHand,origin)){}
@@ -464,7 +467,7 @@ function gameTick(dt){
   if(e.type==='impact'&&!e.splash&&!e.launcher&&audioCtx)try{playLaserImpact(audioCtx,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});}catch{}
   if(e.type==='over')missionLost();
  }
- if(running)mission.update(dt);
+ if(running){mission.update(dt);defenses?.update(game,mission);}
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false,escort:running,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});companionSkills?.flushEffects(armorFx);skillMenu?.refresh();
  ambience?.update(dt,{active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game),shelter:acousticMix(game.player).shelter});
@@ -555,7 +558,7 @@ async function boot(){
  bootStep='rendu';status.textContent='Préparation du moteur…';startButton.disabled=true;
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
-  const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
+  const profile=graphicsProfile(environment,activeQuality,useBis||params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
   compactByDefault=compactMissionArt(profile,activeQuality);
   if(profile.economy&&!params.has('aerial')&&creatorMode(params)!=='control')compactHeroTextures??=createRefugeHeroTextureLoader(T,512);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
@@ -576,11 +579,17 @@ async function boot(){
    return;
   }
   const nativeMaps=!profile.phone&&!profile.headset&&!low();
-  sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,localOnly:!nativeMaps,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low',mapsAllowed:()=>nativeMaps||localShadowMapsAllowed(profile,activeQuality)},direction:art.sun.position.clone()});
+  sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,localOnly:!nativeMaps,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low',mapsAllowed:()=>nativeMaps||localShadowMapsAllowed(profile,activeQuality)},direction:art.sunDirection??art.sun.position.clone()});
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
   setupPlayer();
   if(useBis) ordreHumains=mountCampaignGuards(T,scene,game,{level:18,characterId,stage:()=>mission?.stageId??L.STAGES[mission?.stage]?.id,stages:L.STAGES,low:low(),notice,canAct:()=>running&&!paused&&!reading&&!skillMenu?.isOpen});
   await ordreHumains?.ready;
+  if(useBis){
+   defenses=(await import('./m18-defenses.js')).createM18Defenses(T,scene,{notice});
+   const propAvant=game.campaignPropTarget,impactAvant=game.onCampaignPropImpact;
+   game.campaignPropTarget=(a,b,max,bullet)=>{const prior=propAvant?.call(game,a,b,max,bullet)??null;return bullet?.hostile||bullet?.partner||bullet?.companion?prior:defenses.findHit(a,b,prior?.t??max)??prior;};
+   game.onCampaignPropImpact=(target,hit)=>target?.net?defenses.impact(target,game):impactAvant?.call(game,target,hit);
+  }
  resize();
   xr=createMissionXR({getWorld:()=>({T,scene,camera,renderer,game,weapon,soldier:playerRig?.model.root,obstacles:collisions,accent:characterId==='lylu'?'#80baff':'#ef91b4',
    createGun:()=>playerRig?.createGun({sleeve:false})||fallbackGun(),createHand:()=>playerRig?createGlove(playerRig.kit.gloves,{sleeve:false}):fallbackHand()}),
@@ -588,6 +597,8 @@ async function boot(){
    onResume:()=>{unpauseMission();pauseMenu.hide(false);},onHome:()=>location.assign('./index.html'),onExit:()=>{snapCamera();resize();requestAnimationFrame(animation);},skillsInput:args=>skillMenu?.xrInput(args)});
   $('renderer').textContent=rendererLabel(renderer);
   bootStep='premier rendu';status.textContent='Premier rendu…';
+  // Grilles de plafond préparées ici, une fois par salle : sinon le premier saut dans chaque salle figerait l'image.
+  if(useBis)for(const q of L.STAGES){const g=Number.isFinite(q.x)?L.groundSample(q.x,q.z):NaN;if(Number.isFinite(g))game.playerCeiling(q.x,q.z,g+1.8,g+12,.4);}
   await arrivalPresentation.prepare(renderer,camera);
   startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
@@ -607,7 +618,7 @@ function begin(){
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();if(useBis&&mission.done.includes('s8-0')){art.restoreDoor?.();traversal.setCoreOpen?.(true);}lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();defenses?.reset();mission.restoreCheckpoint();if(useBis&&mission.done.includes('s8-0')){art.restoreDoor?.();traversal.setCoreOpen?.(true);}lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
@@ -663,7 +674,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M18=Object.freeze({
- snapshot:()=>({humans:ordreHumains?.stats(),nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m18-ancrages-v1',aaaRevision:'m18-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({humans:ordreHumains?.stats(),defenses:defenses?.snapshot(),nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'m18-ancrages-v1',aaaRevision:'m18-recorded-v1',acoustics:cityBed?.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
@@ -678,4 +689,4 @@ window.__PINK_M18=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();defenses?.dispose();cityBed?.dispose();ambience?.dispose();}});

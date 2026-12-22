@@ -4,11 +4,22 @@ export const CEILING_SKIN=.018;
 const headContacts=[[0,0],[1,0],[-1,0],[0,1],[0,-1]];
 const excluded=/(?:sky|skydome|skyline|nuage|cloud|horizon|fog|brume|weather|rain|pluie|smoke|fumée|halo|bloom|glow|lens.?flare|light.?beam|sun.?ray|éclairage|shadow|ombre|muzzle|projectile|water|rivière|cascade|foliage|feuillage|vegetation|végétation|particle|particule|billboard|overlay|^hud|^fps|^viewmodel)/i;
 const cell=8;
-// Gros maillages (plus de 1 500 triangles) : un rayon vertical ne peut toucher que les triangles dont la projection au sol
+// Maillages de plus de 40 triangles : un rayon vertical ne peut toucher que les triangles dont la projection au sol
 // contient le point. Grille de 2 m construite une fois par maillage (refaite si sa matrice change) ; sans elle, chaque
 // pas de vol testait tous les triangles du maillage (≈ 9 ms par appel sur la ligne 9 : le jetpack faisait ramer le jeu).
-const TRI_MIN=1500,TRI_CELL=2,TRI_WIDE=48;
+// Au-delà de 20 000 triangles, cases de 1 m : quatre fois moins de triangles à examiner par essai.
+const TRI_MIN=40,TRI_CELL=2,TRI_FINE=20000,TRI_WIDE=48;
 const triKey=(x,z)=>x*65536+z;
+// Sommets lus directement dans leur tableau, déjà en coordonnées du monde. Repli sur les accesseurs de three.js
+// pour les attributs normalisés (positions compressées) ou une matrice non affine.
+function worldReader(o){
+ const pos=o.geometry.attributes.position,e=o.matrixWorld.elements,inter=pos.isInterleavedBufferAttribute;
+ const array=inter?pos.data.array:pos.array,stride=inter?pos.data.stride:pos.itemSize,first=inter?pos.offset:0;
+ if(pos.normalized||!array||e[3]!==0||e[7]!==0||e[11]!==0||e[15]!==1)
+  return (i,v)=>v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
+ const [a,b,c,,d,f,g,,h,j,k,,l,m,n]=e;
+ return (i,v)=>{const s=first+i*stride,x=array[s],y=array[s+1],z=array[s+2];v.x=a*x+d*y+h*z+l;v.y=b*x+f*y+j*z+m;v.z=c*x+g*y+k*z+n;return v;};
+}
 function eligible(o){
  if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.geometry?.attributes.position)return false;
  const mats=Array.isArray(o.material)?o.material:[o.material];
@@ -40,27 +51,25 @@ export function createSceneCeilingProbe(T,scene){
   if(count<TRI_MIN*3||g.drawRange.start!==0||g.drawRange.count<count)return null;
   let e=triIndexes.get(o);
   if(e&&e.geometry===g&&e.count===count&&sameMatrix(e.matrix,o.matrixWorld.elements))return e;
-  const cells=new Map(),wide=[],m=o.matrixWorld,index=g.index;
-  const read=(i,v)=>v.fromBufferAttribute(pos,index?index.getX(i):i).applyMatrix4(m);
+  const cells=new Map(),wide=[],m=o.matrixWorld,ids=g.index?.array,size=count>TRI_FINE*3?TRI_CELL/2:TRI_CELL,read=worldReader(o);
   for(let t=0;t<count;t+=3){
-   read(t,va);read(t+1,vb);read(t+2,vc);
-   const x0=Math.floor(Math.min(va.x,vb.x,vc.x)/TRI_CELL),x1=Math.floor(Math.max(va.x,vb.x,vc.x)/TRI_CELL);
-   const z0=Math.floor(Math.min(va.z,vb.z,vc.z)/TRI_CELL),z1=Math.floor(Math.max(va.z,vb.z,vc.z)/TRI_CELL);
+   read(ids?ids[t]:t,va);read(ids?ids[t+1]:t+1,vb);read(ids?ids[t+2]:t+2,vc);
+   const x0=Math.floor(Math.min(va.x,vb.x,vc.x)/size),x1=Math.floor(Math.max(va.x,vb.x,vc.x)/size);
+   const z0=Math.floor(Math.min(va.z,vb.z,vc.z)/size),z1=Math.floor(Math.max(va.z,vb.z,vc.z)/size);
    if((x1-x0+1)*(z1-z0+1)>TRI_WIDE){wide.push(t);continue;}
    for(let ix=x0;ix<=x1;ix++)for(let iz=z0;iz<=z1;iz++){const k=triKey(ix,iz),a=cells.get(k);if(a)a.push(t);else cells.set(k,[t]);}
   }
-  e={geometry:g,count,matrix:Array.from(m.elements),cells,wide};triIndexes.set(o,e);return e;
+  e={geometry:g,count,matrix:Array.from(m.elements),cells,wide,size,read,ids};triIndexes.set(o,e);return e;
  }
  // Même résultat que Mesh.raycast en double face pour un rayon vertical montant (plafond le plus bas au-dessus de lo).
  function ceilingOf(o,index,x,z,lo,limit){
   let best=Infinity;
-  const g=o.geometry,pos=g.attributes.position,idx=g.index,m=o.matrixWorld;
-  const read=(i,v)=>v.fromBufferAttribute(pos,idx?idx.getX(i):i).applyMatrix4(m);
-  const list=index.cells.get(triKey(Math.floor(x/TRI_CELL),Math.floor(z/TRI_CELL)));
+  const {read,ids,size}=index,list=index.cells.get(triKey(Math.floor(x/size),Math.floor(z/size)));
   for(const source of [list,index.wide]){
    if(!source)continue;
    for(const t of source){
-    read(t,va);read(t+1,vb);read(t+2,vc);
+    read(ids?ids[t]:t,va);read(ids?ids[t+1]:t+1,vb);
+    read(ids?ids[t+2]:t+2,vc);
     // Point dans le triangle projeté sur le sol (coordonnées barycentriques en x, z).
     const d=(vb.z-vc.z)*(va.x-vc.x)+(vc.x-vb.x)*(va.z-vc.z);
     if(Math.abs(d)<1e-12)continue;

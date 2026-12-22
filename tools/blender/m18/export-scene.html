@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000}</style><canvas id=c></canvas><script type=module>
+import * as T from './vendor/three.webgpu.min.js';
+import {WebGLRenderer} from './vendor/three.module.min.js';
+import {buildM18Bis} from './m18bis-art.js';
+const r=new WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(960,540,false);
+r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.08;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
+const s=new T.Scene(),k=new T.PerspectiveCamera(64,960/540,.065,240),t0=performance.now();
+const a=await buildM18Bis(T,s,{compact:new URLSearchParams(location.search).has('compact')});
+window.T=T;window.S=s;window.R=r;window.A=a;
+window.shot=(p,l,fov=64)=>{k.fov=fov;k.updateProjectionMatrix();k.position.set(...p);k.lookAt(...l);a.followSky(k.position,k);r.shadowMap.needsUpdate=true;const t=performance.now();r.render(s,k);return {calls:r.info.render.calls,tris:r.info.render.triangles,ms:Math.round(performance.now()-t)};};
+window.pret=Math.round(performance.now()-t0);
+</script>

@@ -56,7 +56,7 @@ export const ORDRE_REINFORCEMENTS=Object.freeze({
  18:[
   {"id":"m18-bunker-energie","label":"Local d’alimentation du bunker HELIX","stage":"s3-0","x":13,"y":0,"z":-83,"yaw":3.14159,"route":[[14.35,-83],[13,-82.1],[13,-83]],"bounds":[10.2,15.8,-85.8,-80.2],"weapon":"VIGIE-8"},
   {"id":"m18-separation-service","label":"Baie de service du laboratoire de séparation","stage":"s5-0","x":14,"y":0,"z":-135,"yaw":3.14159,"route":[[15.35,-135],[14,-134.1],[14,-135]],"bounds":[11.2,16.8,-137.8,-132.2],"weapon":"NOD-2"},
-  {"id":"m18-janus-maintenance","label":"Poste secondaire de l’atelier JANUS","stage":"s1-0","x":16,"y":0,"z":-38,"yaw":3.14159,"route":[[17.35,-38],[16,-37.1],[16,-38]],"bounds":[13.2,18.8,-40.8,-35.2],"weapon":"VIGIE-8"},
+  {"id":"m18-janus-maintenance","label":"Poste secondaire de l’atelier JANUS","stage":"s1-0","x":16,"y":0,"z":-38,"yaw":3.14159,"route":[[16.7,-39.6],[16,-37.1],[16,-38]],"bounds":[13.2,18.8,-40.8,-35.2],"weapon":"VIGIE-8"},
  ],
  19:[
   {"id":"m19-archive-secours","label":"Baie secondaire de la cathédrale numérique","stage":"archive","x":99,"y":46.89,"z":-331,"yaw":0,"route":[[97.65,-331],[99,-331.9],[99,-331]],"bounds":[96.2,101.8,-333.8,-328.2],"weapon":"VIGIE-8"},
