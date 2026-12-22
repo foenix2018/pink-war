@@ -103,9 +103,9 @@ test('gestures: the dominant axis wins; left/right = chapter, up/down = zone',()
   assert.equal(keyIntent('ArrowLeft'),'chapter-prev');assert.equal(keyIntent('ArrowUp'),'zone-next');assert.equal(keyIntent('x'),null);
 });
 
-test('navigation order: prequel, chapters 01–20, Brèche; edges do not move; entering a chapter opens its checkpoint zone',()=>{
+test('navigation order: prequel, chapters 01–20, epilogue; edges do not move; entering a chapter opens its checkpoint zone',()=>{
   const cards=buildCards();
-  assert.equal(cards.length,22);assert.equal(cards[0].kind,'prequel');assert.equal(cards[21].kind,'breach');
+  assert.equal(cards.length,22);assert.equal(cards[0].kind,'prequel');assert.equal(cards[21].kind,'epilogue');
   assert.deepEqual(cards.slice(1,21).map(c=>c.map.n),Array.from({length:20},(_,i)=>i+1));
   assert.equal(step(cards,{card:0,zone:0},'chapter-prev').moved,false);assert.equal(step(cards,{card:21,zone:0},'chapter-next').moved,false);
   const a=step(cards,{card:1,zone:0},'zone-next');assert.deepEqual([a.card,a.zone,a.moved],[1,1,true]);
@@ -135,3 +135,4 @@ test('the lobby launches a chosen zone through the story map, and the old chapte
   assert.ok(html.includes('story-map.css'));
   assert.match(entry,/createStoryMap/);assert.match(entry,/prepareZoneStart/);assert.match(entry,/openMission\(startZone\.level,\{resume:zonePrep\.resume/);
 });
+

@@ -5,20 +5,18 @@ import {STORY_ACTS,STORY_MAPS,STORY_START_CHAPTERS} from './story-map-data.js';
 export const PREQUEL_CARD=Object.freeze({kind:'prequel',key:'prequel',title:'PRÉQUEL — LE JOUR DE LA CHUTE',sub:'Cinématique · 1 min 28'});
 const ACT_II_END=STORY_ACTS.find(a=>a.n===2).chapters.at(-1),ACT_III_START=STORY_ACTS.find(a=>a.n===3).chapters[0];
 export const SABLES_CARD=Object.freeze({kind:'interlude',key:'sables-muets',title:'LES SABLES MUETS',sub:'Désert · ancienne mine · Secteur Zéro',after:ACT_II_END,before:ACT_III_START});
-export const BREACH_CARD=Object.freeze({kind:'breach',key:'breach',mode:'breach',title:'OPÉRATION BRÈCHE',sub:'Mission bonus · complexe industriel, relais et extraction',
- // Les trois lieux nommés par le descriptif de la mission : aucun plan n'existe pour ce mode.
- stops:Object.freeze(['Complexe industriel','Relais','Extraction'])});
+export const EPILOGUE_CARD=Object.freeze({kind:'epilogue',key:'epilogue',mode:'epilogue',title:'ÉPILOGUE — LE PREMIER MATIN',sub:'Cinématique finale · l’aube de Vesper'});
 
-/** Ordre du balayage gauche/droite : préquel, chapitres 01 à 20, opération Brèche. */
+/** Ordre du balayage gauche/droite : préquel, chapitres 01 à 20, épilogue. */
 export function buildCards(maps=STORY_MAPS,{interlude=false}={}){
  const insert=interlude&&maps.some(m=>m.n===SABLES_CARD.after)&&maps.some(m=>m.n===SABLES_CARD.before);
- return [PREQUEL_CARD,...maps.flatMap(map=>[{kind:'map',key:map.mode,map},...(insert&&map.n===SABLES_CARD.after?[SABLES_CARD]:[])]),BREACH_CARD];
+ return [PREQUEL_CARD,...maps.flatMap(map=>[{kind:'map',key:map.mode,map},...(insert&&map.n===SABLES_CARD.after?[SABLES_CARD]:[])]),EPILOGUE_CARD];
 }
 export const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 export function actOf(card){
  if(!card)return null;
  if(card.kind==='prequel')return null;
- if(card.kind==='breach')return null;
+ if(card.kind==='epilogue')return null;
  if(card.kind==='interlude')return STORY_ACTS.find(a=>a.chapters.includes(card.after))||null;
  return STORY_ACTS.find(a=>a.n===card.map.a)||null;
 }
@@ -107,7 +105,7 @@ export function step(cards,pos,intent,zoneOf=()=>0){
   if(next===card)return {card,zone,moved:false};
   return {card:next,zone:zoneOf(next),moved:true};
  }
- const n=cards[card].kind==='map'?cards[card].map.d.length:cards[card].kind==='breach'?cards[card].stops.length:0;
+ const n=cards[card].kind==='map'?cards[card].map.d.length:0;
  if(!n)return {card,zone,moved:false};
  const next=clamp(zone+(intent==='zone-next'?1:-1),0,n-1);
  return {card,zone:next,moved:next!==zone};
@@ -129,16 +127,16 @@ export function nextStoryChapter(progress,maps=STORY_MAPS){
  for(const map of [...maps].sort((a,b)=>a.n-b.n))if(chapterStateOf(progress,map.n)!=='completed')return map.n;
  return null;
 }
-/** Statut d'une carte en mode Histoire : 'story' (à jouer maintenant), 'done', 'locked', 'free' (préquel, lecture) ou 'bonus' (Brèche, hors campagne). */
+/** Statut d'une carte en mode Histoire : 'story' (à jouer maintenant), 'done', 'locked', 'free' (cinématiques et interludes). */
 export function storyStatus(card,progress,maps=STORY_MAPS){
  if(card.kind==='prequel')return 'free';
- if(card.kind==='breach')return 'bonus';
+ if(card.kind==='epilogue')return 'free';
  if(card.kind==='interlude')return 'free';
  if(card.map.n===nextStoryChapter(progress,maps))return 'story';
  return chapterStateOf(progress,card.map.n)==='completed'?'done':'locked';
 }
 /** Statut d'une carte en mode « Rejouer un niveau » : 'ok' si le chapitre a déjà été joué (terminé ou point de contrôle),
- *  'unplayed' sinon (à débloquer par le mode Histoire). Préquel et Brèche restent libres. */
+ *  'unplayed' sinon (à débloquer par le mode Histoire). Préquel et épilogue restent libres. */
 export function replayStatus(card,progress){
  if(card.kind!=='map')return 'ok';
  return chapterStateOf(progress,card.map.n)==='unplayed'?'unplayed':'ok';
@@ -157,7 +155,8 @@ export function storyResume(map,info){
 export const pad2=n=>String(n).padStart(2,'0');
 export function summary(card,zone){
  if(card.kind==='prequel')return `${card.title}. ${card.sub}.`;
- if(card.kind==='breach'||card.kind==='interlude')return `${card.title}. ${card.sub}.`;
+ if(card.kind==='epilogue'||card.kind==='interlude')return `${card.title}. ${card.sub}.`;
  const d=card.map.d[zone];
  return `Chapitre ${pad2(card.map.n)} — ${card.map.t}. Zone ${zone+1} sur ${card.map.d.length} : ${d?.n||''}.`;
 }
+

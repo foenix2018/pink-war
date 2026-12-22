@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030508">
+<title>Pink Wars · Épilogue · Le Premier Matin</title>
+<link rel="icon" href="./icon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#030508;color:white;font:16px system-ui}
+main{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden}
+canvas{display:block;width:100%;height:100%;min-height:0;min-width:0}
+#panel{position:absolute;inset:0;z-index:190;display:grid;place-content:center;text-align:center;padding:24px;background:linear-gradient(#04060a85,#070915e6),url('./assets/cc0-m20-env/vesper-aurore.webp') center/cover}
+[hidden]{display:none!important}
+small{color:#ffa3c9;letter-spacing:4px;font-weight:700}
+h1{font-size:clamp(24px,5vw,62px);letter-spacing:-.04em;margin:10px 0}
+#status{color:#e1e4eb;margin:0 0 16px}
+a,button{padding:12px 19px;border-radius:28px;font:600 14px system-ui;cursor:pointer}
+a{position:fixed;z-index:200;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));text-decoration:none;color:white;background:#080b14bd;border:1px solid #ffffff44}
+button{color:#190e17;background:#ff92bf;border:0;justify-self:center}button:disabled{opacity:.55;cursor:progress}
+:focus-visible{outline:3px solid white;outline-offset:3px}
+#m20-film{position:fixed;inset:0;pointer-events:none;z-index:185;color:#fff;font-family:system-ui,sans-serif}
+#m20-film [data-fade]{position:absolute;inset:0;background:#000;opacity:1}
+#m20-film [data-caption]{position:absolute;bottom:max(6vh,env(safe-area-inset-bottom));left:10%;width:80%;text-align:center;white-space:pre-line;text-shadow:0 2px 6px #000;background:rgba(6,9,15,.70);padding:.55em .75em;font-size:clamp(14px,2.1vw,22px);border-radius:.5em}
+#m20-film [data-caption].is-dialogue{left:8%;width:84%;bottom:max(2.4vh,calc(env(safe-area-inset-bottom) + 4px));font-size:clamp(13px,1.85vw,21px);padding:.43em .65em;text-wrap:pretty}
+#m20-film [data-title],#m20-film [data-loading]{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center}
+#m20-film [data-title] strong{display:block;letter-spacing:.16em;font-size:clamp(25px,7vw,72px);color:#eab4cd}
+#m20-film [data-title] small,#m20-film [data-loading]{font-size:clamp(11px,1.65vw,18px);letter-spacing:.22em;color:#d4ced7}
+</style>
+</head>
+<body>
+<main>
+<canvas id="epilogue-canvas" aria-label="Le Premier Matin, cinématique finale de Pink Wars"></canvas>
+<div id="m20-film" hidden><div data-fade aria-hidden="true"></div><p data-caption hidden aria-live="polite"></p><div data-title hidden><strong>PINK WARS</strong><small>LES HÉRITIERS DU SILENCE</small></div><div data-loading role="status">PRÉPARATION DE L’ÉPILOGUE…</div></div>
+<section id="panel"><small>PINK WARS · ÉPILOGUE</small><h1>Le Premier Matin</h1>
+<p id="status" role="status">Cinématique finale · l’aube de Vesper</p>
+<button id="play" type="button">Lancer la cinématique</button>
+<noscript>Active JavaScript pour regarder le film.</noscript></section>
+<a href="./index.html?screen=chapters&amp;epilogue=return" id="skip">Retour à la sélection ›</a>
+</main>
+<script type="module" src="./epilogue-film.js?v=epilogue1"></script>
+</body></html>

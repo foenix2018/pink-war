@@ -1,7 +1,7 @@
 // Menu Histoire : carte aérienne tactique. Balayage gauche/droite = chapitre, haut/bas = zone.
 // Le plan de chaque chapitre est dessiné en SVG depuis les données de niveau (story-map-data.js).
 import {STORY_ACTS} from './story-map-data.js';
-import {SABLES_CARD,buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=histoire-acte-2-losange-1-chute88';
+import {SABLES_CARD,buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=histoire-acte-2-losange-1-chute88-epilogue1';
 
 const NS='http://www.w3.org/2000/svg';
 const STATE_LABEL={completed:'Terminé',checkpoint:'Checkpoint sauvegardé',unplayed:'Non parcouru'};
@@ -10,11 +10,11 @@ const sv=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,
 const reduced=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch{return false;}};
 const MEMORY='pink-wars-story-map-v1';
 const storage=()=>{try{return globalThis.localStorage;}catch{return null;}};
-const PLAY_LOCK={done:'CHAPITRE TERMINÉ · À REJOUER VIA « REJOUER UN NIVEAU »',bonus:'MISSION BONUS · DISPONIBLE VIA « REJOUER UN NIVEAU »'};
+const PLAY_LOCK={done:'CHAPITRE TERMINÉ · À REJOUER VIA « REJOUER UN NIVEAU »'};
 
 /**
  * @param {HTMLElement} root section #story-map
- * @param {{progress:()=>object,save:(level:number)=>object|null,onPlay:(choice)=>void,onPrequel:()=>void,onBack:()=>void,startMode:()=>string,onMode?:(mode:'story'|'replay')=>void,storage?:Storage}} api
+ * @param {{progress:()=>object,save:(level:number)=>object|null,onPlay:(choice)=>void,onPrequel:()=>void,onEpilogue:()=>void,onBack:()=>void,startMode:()=>string,onMode?:(mode:'story'|'replay')=>void,storage?:Storage}} api
  * Deux modes : « Histoire » (la suite logique du scénario est imposée : un seul chapitre jouable, repris à son point de contrôle)
  * et « Rejouer un niveau » (tous les chapitres et toutes les zones au choix).
  */
@@ -58,12 +58,12 @@ export function createStoryMap(root,api){
  root.replaceChildren(modes,modeNote,crumbs,ticks,head,stage,card,legend,tip,back,live);
  back.addEventListener('click',()=>api.onBack());
 
- // ───────── Fil d'Ariane : préquel · actes I–V · Brèche, et une graduation de 20 chapitres
+ // ───────── Fil d'Ariane : préquel · actes I–V · Épilogue, et une graduation de 20 chapitres
  const crumbButtons=[];
  const crumb=(label,aria,idx,cls='')=>{const b=el('button',{class:'sm-crumb '+cls,type:'button','aria-label':aria,text:label});b.addEventListener('click',()=>jump(idx,0));crumbs.append(b);crumbButtons.push({b,idx});return b;};
  crumb('PRÉQUEL','Préquel — le jour de la chute',0,'sm-crumb-side');
  for(const act of STORY_ACTS)crumb(['I','II','III','IV','V'][act.n-1],act.title,cardIndexForAct(cards,act.n));
- crumb('BRÈCHE','Opération Brèche',cards.length-1,'sm-crumb-side');
+ crumb('ÉPILOGUE','Épilogue — Le Premier Matin',cards.length-1,'sm-crumb-side');
  const tickNodes=new Map();
  let interludeTick=null;
  for(const act of STORY_ACTS){
@@ -156,15 +156,10 @@ export function createStoryMap(root,api){
   if(c.kind==='prequel'){
    svg.append(sv('rect',{x:112,y:68,width:376,height:226,rx:14,class:'sm-rect sm-a'}),sv('path',{d:'M274 124 L364 181 L274 238 Z',fill:'currentColor'}));
    const stamp=sv('text',{x:300,y:350,'text-anchor':'middle',class:'sm-special-title'});stamp.textContent='LE JOUR DE LA CHUTE';svg.append(stamp);
-  }else{
-   svg.append(sv('rect',{x:70,y:110,width:150,height:170,rx:8,class:'sm-rect sm-a'}),sv('rect',{x:400,y:70,width:70,height:110,rx:8,class:'sm-rect sm-r'}),sv('rect',{x:470,y:260,width:90,height:70,rx:8,class:'sm-rect sm-f'}));
-   const pts=[[145,195],[435,125],[515,295]];
-   svg.append(sv('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'sm-route'}));
-   ghost=sv('g',{class:'sm-dots'});dotNodes=[];
-   pts.forEach((p,i)=>{const d=sv('g',{class:'sm-dot',transform:`translate(${p[0]} ${p[1]})`,role:'button','aria-label':c.stops[i]});
-    d.append(sv('circle',{r:30,class:'sm-dot-halo'}),sv('circle',{r:15,class:'sm-dot-core'}),sv('text',{class:'sm-dot-num','text-anchor':'middle',y:5}));d.lastChild.textContent=String(i+1);
-    const t=sv('text',{class:'sm-dot-label',y:-26,'text-anchor':'middle'});t.textContent=c.stops[i];d.append(t);d.addEventListener('click',e=>{e.stopPropagation();select(i);});ghost.append(d);dotNodes.push(d);});
-   svg.append(ghost);
+  }else if(c.kind==='epilogue'){
+   const photo=sv('image',{href:'./assets/cc0-m20-env/vesper-aurore.webp',x:70,y:54,width:460,height:258,preserveAspectRatio:'xMidYMid slice'});
+   svg.append(sv('rect',{x:69,y:53,width:462,height:260,rx:14,class:'sm-rect sm-a'}),photo,sv('circle',{cx:300,cy:183,r:43,fill:'#101322','fill-opacity':'.82'}),sv('path',{d:'M289 159 L327 183 L289 207 Z',fill:'currentColor'}));
+   const stamp=sv('text',{x:300,y:354,'text-anchor':'middle',class:'sm-special-title'});stamp.textContent='LE PREMIER MATIN';svg.append(stamp);
   }
   return svg;
  }
@@ -210,7 +205,7 @@ export function createStoryMap(root,api){
    if(!inStory()&&replayStatus(c,progressNow())==='unplayed')badge.textContent='PAS ENCORE JOUÉ';
    badge.dataset.story=inStory()?lock:(replayStatus(c,progressNow())==='unplayed'?'locked':'');
   }else{
-   kicker.textContent=c.key==='signature'?'INTERLUDE II · ACTE IV':c.kind==='interlude'?'INTERLUDE · ACTE II → III':c.kind==='prequel'?'AVANT LA CAMPAGNE':'HORS CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent=inStory()&&c.kind==='breach'?'BONUS':'';delete badge.dataset.chapterState;badge.dataset.story='';
+   kicker.textContent=c.key==='signature'?'INTERLUDE II · ACTE IV':c.kind==='interlude'?'INTERLUDE · ACTE II → III':c.kind==='prequel'?'AVANT LA CAMPAGNE':'APRÈS LA CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent=c.kind==='epilogue'?'CINÉMATIQUE':'';delete badge.dataset.chapterState;badge.dataset.story='';
   }
   const svg=c.kind==='map'?drawMap(c,info):drawSpecial(c);
   view.replaceChildren(svg);
@@ -262,9 +257,8 @@ export function createStoryMap(root,api){
    zNote.textContent=saved?.completed?'Déjà terminé · tu peux retourner dans la galerie':saved?.phase==='gallery'?'Point de contrôle disponible':'Départ en surface';
    card.dataset.state=saved?.completed?'completed':saved?.phase==='gallery'?'checkpoint':'unplayed';
    play.textContent=saved?.phase==='gallery'?'REPRENDRE LES SABLES MUETS':'JOUER LES SABLES MUETS';
-  }else if(c.kind==='breach'){
-   const name=c.stops[pos.zone];dotNodes.forEach((n,i)=>{n.dataset.state='unplayed';n.classList.toggle('on',i===pos.zone);});
-   zIndex.textContent=`LIEU ${pos.zone+1}/${c.stops.length}`;zName.textContent=name;zGoal.textContent='Mission bonus, sans plan détaillé.';zHint.textContent='';zNote.textContent='Départ au début de la mission';card.dataset.state='unplayed';play.textContent='JOUER L’OPÉRATION BRÈCHE';
+  }else if(c.kind==='epilogue'){
+   zIndex.textContent='CINÉMATIQUE';zName.textContent='Le Premier Matin';zGoal.textContent='GHJU et LYLU, après la dernière veille.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='VOIR L’ÉPILOGUE';
   }else{
    zIndex.textContent='CINÉMATIQUE';zName.textContent='Le jour de la Chute';zGoal.textContent='Vesper, 2189. Le dernier message d’ORDRE.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='VOIR LE PRÉQUEL';
   }
@@ -286,7 +280,7 @@ export function createStoryMap(root,api){
    if(replayStatus(c,progressNow())==='unplayed'){play.disabled=true;play.dataset.locked='unplayed';card.dataset.story='unplayed';play.textContent='PAS ENCORE JOUÉ · COMMENCE-LE EN MODE « HISTOIRE »';zNote.textContent='Un chapitre se rejoue une fois commencé';}
    return;
   }
-  if(c.kind==='prequel'||c.kind==='interlude')return;
+  if(c.kind==='prequel'||c.kind==='interlude'||c.kind==='epilogue')return;
   const lock=statusOf(c);card.dataset.story=lock;
   if(lock==='story'){
    const r=storyResume(c.map,info),d=c.map.d[r.zone];
@@ -320,7 +314,7 @@ export function createStoryMap(root,api){
   api.onMode?.(storyMode);
  }
  function nav_state(){
-  const c=cards[pos.card],n=c.kind==='map'?c.map.d.length:c.kind==='breach'?c.stops.length:0;
+  const c=cards[pos.card],n=c.kind==='map'?c.map.d.length:0;
   stage.querySelector('.sm-left').disabled=pos.card===0;stage.querySelector('.sm-right').disabled=pos.card===cards.length-1;
   stage.querySelector('.sm-up').disabled=!n||pos.zone>=n-1;stage.querySelector('.sm-down').disabled=!n||pos.zone<=0;
  }
@@ -345,7 +339,7 @@ export function createStoryMap(root,api){
   if(c.kind==='prequel'){api.onPrequel();return;}
   if(c.key==='signature'){api.onSignature();return;}
   if(c.kind==='interlude'){api.onInterlude?.();return;}
-  if(c.kind==='breach'){if(inStory()){bump('locked');return;}api.onPlay({mode:'breach',level:null,stage:0,zone:null,startable:false});return;}
+  if(c.kind==='epilogue'){api.onEpilogue?.();return;}
   const map=c.map;
   if(!inStory()&&replayStatus(c,progressNow())==='unplayed'){bump('locked');return;}
   if(inStory()){
@@ -386,11 +380,13 @@ export function createStoryMap(root,api){
   storyMode=readStoryMode(store());
   let idx=inStory()?storyCardIndex(cards,progressNow(),maps()):cardIndexForMode(cards,api.startMode?.());
   if(i2&&new URLSearchParams(location.search).get('interlude')==='2')idx=i2;
+  if(new URLSearchParams(location.search).get('epilogue')==='return')idx=cardIndexForMode(cards,'epilogue');
   if(idx<0){const last=memory().key;idx=cardIndexForMode(cards,last);}
-  if(idx<0||!['map','interlude'].includes(cards[idx].kind)){const progress=api.progress?.()||{};const first=cards.findIndex(c=>c.kind==='map'&&chapterStateOf(progress,c.map.n)!=='completed');idx=first<0?1:first;}
+  if(idx<0||!['map','interlude','epilogue'].includes(cards[idx].kind)){const progress=api.progress?.()||{};const first=cards.findIndex(c=>c.kind==='map'&&chapterStateOf(progress,c.map.n)!=='completed');idx=first<0?1:first;}
   pos={card:idx,zone:zoneOf(idx)};overview=false;overBtn.setAttribute('aria-pressed','false');
   renderCard(0);
  }
  function refresh(){decorate();for(const [n,t] of tickNodes)t.dataset.chapterState=chapterStateOf(api.progress?.()||{},n);syncTicks();syncModes();}
  return {open,refresh,go,select,jump,confirm,setMode,get mode(){return storyMode;},get position(){return {...pos};},get cards(){return cards;},get camera(){return {...cam};},stage,root};
 }
+

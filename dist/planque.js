@@ -977,21 +977,20 @@ async function mountRefugeStoryMap(content){
  content.replaceChildren(root);$('panel').classList.add('refuge-mission-panel');
  try{
   const [{createStoryMap},{campaignStorySource},zone]=await(refugeStoryModules??=Promise.all([
-   import('./story-map.js?v=m03-campagne-reconstruite-1-histoire-2'),import('./campaign-story-source.js'),import('./story-start.js')
+   import('./story-map.js?v=m03-campagne-reconstruite-1-histoire-2-epilogue1'),import('./campaign-story-source.js'),import('./story-start.js')
   ]).catch(e=>{refugeStoryModules=null;throw e;}));
   if(openedStation!=='mission'||root.parentNode!==content)return;
   const source=campaignStorySource(()=>characterId);
-  const bonus=()=>{
+  const openEpilogue=()=>{
    saveCurrent();
-   const q=new URLSearchParams({mode:'breach',source:'refuge-map',character:characterId});
+   const q=new URLSearchParams({source:'refuge-map',character:characterId,quality:savedQuality||'auto'});
    if(params.get('renderer')==='webgl')q.set('renderer','webgl');
-   location.assign('./index.html?'+q);
+   location.assign('./epilogue.html?'+q);
   };
   const map=createStoryMap(root,{
    ...source,startMode:()=>source.maps.find(m=>m.n===nextHideoutChapter(profile))?.mode,
-   onBack:closePanel,onPrequel:()=>{saveCurrent();location.assign('./prologue.html');},
+   onBack:closePanel,onPrequel:()=>{saveCurrent();location.assign('./prologue.html');},onEpilogue:openEpilogue,
    onPlay:choice=>{
-    if(choice.mode==='breach'){bonus();return;}
     if(choice.level)depart(choice.level,{choice,source,zone});
    },
   });
@@ -1567,3 +1566,4 @@ window.addEventListener('pagehide',e=>{if(!e.persisted){mobileBoot?.clear();stop
 const recoveryWait=setTimeout(()=>{if(!ready&&!renderStopped&&!safeRefuge)exposeRefugeRecovery();},14000);
 const mobileRecoveryWait=setTimeout(()=>{if(!ready&&!renderStopped)autoRefugeRecovery();},32000);
 void boot().finally(()=>{clearTimeout(recoveryWait);clearTimeout(mobileRecoveryWait);});
+
