@@ -27,11 +27,12 @@ def coder(px, bloc, est_srgb):
     ctx = A.ASTCContext(cfg)
     return ctx.compress(A.ASTCImage(A.ASTCType.U8, w, h, 1, px.tobytes()), A.ASTCSwizzle.from_str('RGBA'))
 
-def ecrire(sortie, image, bloc, est_srgb=True, mips=True, couverture=None):
+def ecrire(sortie, image, bloc, est_srgb=True, mips=True, moitie=False):
     """image : H×L×4, 0 à 255. Les niveaux de détail sont moyennés en lumière linéaire, comme le ferait la carte graphique."""
     v = image[::-1].astype(np.float64) / 255                       # origine en bas à gauche, comme les textures du jeu
     a = np.dstack([lin(v[..., :3]) if est_srgb else v[..., :3], v[..., 3:]])
-    niveaux, h, w = [], *image.shape[:2]
+    if moitie: a = reduire(a)                                      # dix-huit pièces, dix-huit reflets : la moitié suffit sur un téléphone
+    niveaux, h, w = [], *a.shape[:2]
     while True:
         px = np.dstack([srgb(a[..., :3]) if est_srgb else a[..., :3], a[..., 3:]])
         niveaux.append(coder((np.clip(px, 0, 1) * 255 + .5).astype(np.uint8), bloc, est_srgb))
@@ -49,10 +50,11 @@ def travaux(d):
         if m := re.fullmatch(r'mat-(\w+)-c-m\.webp', n):
             L.append((f'mat-{m[1]}-m', [n, f'mat-{m[1]}-r-m.webp'], dict(bloc=5)))
         elif re.fullmatch(r'.+-l[mv]-m\.webp', n): L.append((n[:-5], [n], dict(bloc=5)))
-        elif n.endswith('-env.webp'): L.append((n[:-5] + '-m', [n], dict(bloc=4, mips=False)))
+        elif n.endswith('-env.webp'): L.append((n[:-5] + '-m', [n], dict(bloc=4, mips=False, moitie='planque' in d)))
+        elif re.fullmatch(r'img-.+\.webp', n): L.append((n[:-5], [n], dict(bloc=5)))          # affiches, écrans, photos : une image de 1000×640 occupait 3,4 Mo
         elif n == 'mat-macro.webp': L.append(('mat-macro', [n], dict(bloc=6, est_srgb=False)))
         elif n == 'ciel.webp': L.append(('ciel-m', [n], dict(bloc=6, mips=False)))
-        elif n in ('feuillage.webp', 'lierre.webp', 'caillebotis.webp'): L.append((n[:-5], [n], dict(bloc=4)))
+        elif n in ('feuillage.webp', 'lierre.webp', 'fleur.webp', 'caillebotis.webp'): L.append((n[:-5], [n], dict(bloc=4)))
         elif n == 'lave-m.webp': L.append(('lave-m', [n], dict(bloc=5)))
     return L
 

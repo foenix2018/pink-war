@@ -24,6 +24,17 @@ const CIVIL_EXPRESSIONS={
  Focus:['browDownLeft','browDownRight'],Surprise:['eyeWideLeft','eyeWideRight','browInnerUp']
 };
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),pulse=(t,start,duration)=>{const x=(t-start)/duration;return x>0&&x<1?Math.sin(Math.PI*x)**2:0;};
+// Le modèle porte 34 expressions (paroles comprises) ; la planque en joue 8. Les autres occupaient 22 Mo de mémoire graphique.
+export function garderExpressions(visual,noms=new Set(Object.values(CIVIL_EXPRESSIONS).flat())){
+ const faites=new Set();
+ visual.traverse(o=>{
+  if(!o.isMesh||!o.morphTargetDictionary||!o.geometry.morphAttributes.position)return;
+  const garde=Object.entries(o.morphTargetDictionary).filter(([nom])=>noms.has(nom)).sort((a,b)=>a[1]-b[1]);
+  if(!garde.length||garde.length===Object.keys(o.morphTargetDictionary).length)return;
+  if(!faites.has(o.geometry)){faites.add(o.geometry);for(const k of Object.keys(o.geometry.morphAttributes))o.geometry.morphAttributes[k]=garde.map(([,i])=>o.geometry.morphAttributes[k][i]);}
+  o.morphTargetInfluences=garde.map(()=>0);o.morphTargetDictionary=Object.fromEntries(garde.map(([nom],i)=>[nom,i]));
+ });
+}
 export function lyluExpressionState(time,{moving=false,station=null}={}){
  const phase=((time%18)+18)%18;
  const blinkPhase=((time%4.1)+4.1)%4.1;
@@ -42,6 +53,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  const root=new T.Group();root.name=hero+' / tenue civile';root.visible=false;
  const visual=gltf.scene;root.add(visual);visual.updateMatrixWorld(true);
  if(ghju)try{await (await import('./ghju-portrait.js')).fitCivilPortrait(T,visual)}catch(e){console.warn('GHJU / visage civil de secours',e)}
+ garderExpressions(visual);
  const bones=new Map(),morphs=[],soles=[[],[]];let draws=0,triangles=0;
  const shoes=ghju?['Shoe outsole','Shoes','Boot shafts']:['Sneaker outsole'];
  visual.traverse(o=>{

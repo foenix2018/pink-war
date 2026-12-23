@@ -39,3 +39,45 @@ export function morceau(T,attributs,index,pw){
  g.boundingSphere=box.getBoundingSphere(new T.Sphere());
  return g;
 }
+// Version « de loin » d'une liste de triangles, sur les mêmes sommets : les points d'une même maille de `maille` mètres tournés du même
+// côté n'en font plus qu'un. Arrondis, chanfreins et petites pièces s'effacent ; faces, câbles et silhouettes restent.
+export function allege(position,normal,{pas},{maille=.03,fil=.010,barre=.016}={}){
+ const n=position.length/4,rep=new Uint32Array(n),taille=1<<Math.ceil(Math.log2(n*2+1)),table=new Int32Array(taille).fill(-1),cle=new Float64Array(n),case_=new Float64Array(n);
+ const [dx,dy,dz]=pas,k=1/maille;
+ for(let i=0,j=0;i<n;i++,j+=4){
+  const a=Math.floor(position[j]*dx*k),b=Math.floor(position[j+1]*dy*k),c=Math.floor(position[j+2]*dz*k),x=normal[j],y=normal[j+1],z=normal[j+2],ax=Math.abs(x),ay=Math.abs(y),az=Math.abs(z);
+  const face=ay>=ax&&ay>=az?(y>0?0:1):ax>=az?(x>0?2:3):z>0?4:5,m=(a*8192+b)*8192+c,q=m*8+face;case_[i]=m;cle[i]=q;
+  let h=(Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(c,83492791)^Math.imul(face,2654435))&(taille-1);
+  while(table[h]>=0&&cle[table[h]]!==q)h=(h+1)&(taille-1);
+  if(table[h]<0)table[h]=i;rep[i]=table[h];
+ }
+ const P=(i,e,d)=>position[i*4+e]*d,mesure=(a,b,c)=>{       // deux fois l'aire, et le plus grand côté
+  const ux=P(b,0,dx)-P(a,0,dx),uy=P(b,1,dy)-P(a,1,dy),uz=P(b,2,dz)-P(a,2,dz),vx=P(c,0,dx)-P(a,0,dx),vy=P(c,1,dy)-P(a,1,dy),vz=P(c,2,dz)-P(a,2,dz),wx=vx-ux,wy=vy-uy,wz=vz-uz;
+  return [Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx),Math.sqrt(Math.max(ux*ux+uy*uy+uz*uz,vx*vx+vy*vy+vz*vz,wx*wx+wy*wy+wz*wz))];
+ };
+ return index=>{
+  const sortie=new index.constructor(index.length);let o=0;
+  for(let t=0;t<index.length;t+=3){
+   const a=rep[index[t]],b=rep[index[t+1]],c=rep[index[t+2]];
+   if(a===b||b===c||a===c){
+    // plus étroit que la maille : un montant ou une latte garde sa face d'origine, le pan d'un arrondi se fond dans son voisin.
+    const [aire,grand]=mesure(index[t],index[t+1],index[t+2]);if(aire>=barre*grand&&grand>maille*4){sortie[o++]=index[t];sortie[o++]=index[t+1];sortie[o++]=index[t+2];}
+    continue;
+   }
+   if(case_[a]===case_[b]||case_[b]===case_[c]||case_[a]===case_[c]){
+    // deux points dans la même maille : une bande étroite ; un câble ou une barre se garde, un chanfrein non.
+    const [aire,grand]=mesure(a,b,c);if(aire<fil*grand)continue;
+   }
+   sortie[o++]=a;sortie[o++]=b;sortie[o++]=c;
+  }
+  return sortie.slice(0,o);
+ };
+}
+// Ne garde que les sommets encore utilisés, et des index de 16 bits quand ils suffisent.
+export function resserre(attributs,morceaux,n){
+ const place=new Int32Array(n).fill(-1);let m=0;
+ for(const ids of morceaux)for(let i=0;i<ids.length;i++)if(place[ids[i]]<0)place[ids[i]]=m++;
+ const listes=morceaux.map(ids=>{const r=new (m<65536?Uint16Array:Uint32Array)(ids.length);for(let i=0;i<ids.length;i++)r[i]=place[ids[i]];return r;}),out={};
+ for(const [nom,a] of Object.entries(attributs)){const c=a.length/n,b=new a.constructor(m*c);for(let i=0;i<n;i++){const j=place[i];if(j>=0)for(let k=0;k<c;k++)b[j*c+k]=a[i*c+k];}out[nom]=b;}
+ return {attributs:out,morceaux:listes};
+}

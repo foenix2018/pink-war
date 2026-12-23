@@ -11,6 +11,12 @@ const required=['Hips','Spine','Spine1','Spine2','Neck','Head',
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
 const source=new URL('./assets/hideout/Antony_V15_Commandement.glb.gz',import.meta.url);
 
+// Les expressions ne bougent que le visage : la tenue, qui partage ses sommets, n'en garde pas une copie (8 Mo de mémoire graphique chacune).
+export function visageSeul(geometry){
+ const cibles=geometry.morphAttributes.position,ids=geometry.index?.array;if(!cibles?.length||!ids)return false;
+ for(const c of cibles)for(let i=0;i<ids.length;i++){const k=ids[i];if(Math.abs(c.getX(k))+Math.abs(c.getY(k))+Math.abs(c.getZ(k))>1e-6)return false;}
+ geometry.morphAttributes={};return true;
+}
 export function createCommanderAntony(T,{desk,host,fetcher=globalThis.fetch,readGltf}={}){
  const root=new T.Group();
  root.name='Tony · chef du commandement AEGIS';
@@ -89,7 +95,7 @@ export function createCommanderAntony(T,{desk,host,fetcher=globalThis.fetch,read
     avatar.traverse(o=>{if(o.isMesh){
      o.castShadow=false; o.receiveShadow=false;
      // Original rig bounds describe the upright character, not the seated pose.
-     o.frustumCulled=false;
+     o.frustumCulled=false;visageSeul(o.geometry);
      renderTriangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;
     }});
     root.add(avatar);mixer=new T.AnimationMixer(avatar);clips=new Map(model.animations.map(c=>[c.name,c]));
@@ -109,7 +115,8 @@ export function createCommanderAntony(T,{desk,host,fetcher=globalThis.fetch,read
   const dx=(player?.x??Infinity)-root.position.x,dz=(player?.z??Infinity)-root.position.z;
   const distance=Math.hypot(dx,dz);const near=distance<=ANTONY_COMMAND.near&&Math.abs(player?.elevation??player?.y??99)<1.2;
   if(!avatar){if(near)void fetchAvatar();return;}
-  if(distance>24){root.visible=false;return;}
+  // Un étage plus bas ou plus haut, il n'est pas dessiné à travers le plancher.
+  if(distance>24||Math.abs(player?.elevation??player?.y??0)>3){root.visible=false;return;}
   root.visible=true;
   if(active){mixer.update(delta);return;}
   if(!near)return;

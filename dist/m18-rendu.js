@@ -2,7 +2,7 @@
 // Surfaces planes : lightmap. Détails : éclairage par sommet. Aucune lampe à calculer en jeu.
 // Sommets compacts (16 à 20 octets au lieu de 56) et, sur téléphone, textures ASTC : le niveau 1 occupait 330 Mo de mémoire graphique.
 import {ShaderChunk,Color} from './vendor/three.module.min.js';
-import {decoupe,morceau} from './decor-compact.js';
+import {decoupe,morceau,allege,resserre} from './decor-compact.js';
 import {impactsRapides} from './m01-impacts.js';
 // Taille réelle (m) couverte par une répétition de chaque matière photographiée.
 const TILE={sol:4.2,beton:3.6,platre:2.6,metal:1.7,asphalte:2.6,herbe:2.2,coffrage:3.8,bois:1.4,parquet:2.6,carreau:2.4,terrazzo:.95,ecorce:1.1,gravier:1.6,
@@ -14,7 +14,7 @@ const RELIEF={sol:.16,beton:.85,platre:.6,metal:.35,asphalte:1.1,herbe:1,coffrag
 const CHAPITRE1=new Set(['brique','brique2','parpaing','pierre','rouille','tole','pave','planche','mousse','tissu']);
 const CREUSET=new Set(['roche','refract','larmee']);
 const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton']);
-const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url)};
+const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url)};
 const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
 const TO_LINEAR=Float32Array.from({length:256},(_,i)=>linear(i/255));
 function entete(buffer){
@@ -83,15 +83,18 @@ vec3 pwLin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.0
 }
 // L'éclairage du décor est déjà cuit : les lampes directionnelles du jeu n'y ajoutent rien,
 // elles y déposent seulement l'ombre des personnages. Lampe frontale et éclairs restent actifs.
-export function bakedLights(chunk){
+export function bakedLights(chunk,{ambiance=true}={}){
  const start=chunk.indexOf('#if ( NUM_DIR_LIGHTS > 0 )'),end=chunk.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )');
  if(start<0||end<start)throw Error('Éclairage three.js inattendu');
  const part=chunk.slice(start,end).replace('directLight.color *= ( directLight.visible','pwOmbre *= ( directLight.visible').replace(/(if \( directLight\.visible \) )?RE_Direct\( directLight[^;]*;/,'');
  // Lampe éteinte ou hors de portée (presque toujours) : son calcul est sauté.
  const lampes=chunk.slice(0,start).replace(/(if \( directLight\.visible \) )?RE_Direct\( directLight/g,'if ( directLight.visible ) RE_Direct( directLight');
- return 'float pwOmbre = 1.0;\n'+lampes+part+chunk.slice(end);
+ let avant=lampes,apres=chunk.slice(end);
+ // Planque : les lampes d'ambiance et les ampoules du jeu n'éclairent que les personnages et les objets vivants.
+ if(!ambiance){const p0=avant.indexOf('#if ( NUM_POINT_LIGHTS > 0 )'),h0=apres.indexOf('#if ( NUM_HEMI_LIGHTS > 0 )'),h1=apres.indexOf('#endif',h0);if(p0<0||h0<0||h1<0)throw Error('Éclairage three.js inattendu');avant=avant.slice(0,p0);apres=(apres.slice(0,h0)+apres.slice(h1+6)).replace('getAmbientLightIrradiance( ambientLightColor )','vec3( 0.0 )');}
+ return 'float pwOmbre = 1.0;\n'+avant+part+apres;
 }
-const LIGHTS=bakedLights(ShaderChunk.lights_fragment_begin);
+const LIGHTS=bakedLights(ShaderChunk.lights_fragment_begin),SEUL=bakedLights(ShaderChunk.lights_fragment_begin,{ambiance:false});
 // Part de lumière qui reste sous un personnage : ciel ouvert dehors, plafonniers dedans. Jamais du noir.
 const reste={value:new Color(.4,.43,.5)};
 // Chapitre 1 : grandes variations de teinte (aucune répétition visible) et plaques d'eau sur les sols après la pluie.
@@ -106,9 +109,9 @@ diffuseColor.rgb*=mix(.80,1.19,pwM.g);pwEau=pwMouille*step(.9,vPw.w)*smoothstep(
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,pwEau*.97));')
   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.indirectSpecular*=mix(1.0,2.6,pwEau);');
 }
-function baked(material,macro=null,mouille=0){
- material.onBeforeCompile=shader=>{shader.uniforms.pwReste=reste;shader.fragmentShader='uniform vec3 pwReste;\n'+shader.fragmentShader.replace('#include <lights_fragment_begin>',LIGHTS).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{vec3 pwTeinte=mix(pwReste,vec3(1.0),pwOmbre);reflectedLight.indirectDiffuse *= pwTeinte;reflectedLight.indirectSpecular *= pwTeinte;}');if(macro)patine(shader,macro,mouille);};
- material.customProgramCacheKey=()=>macro?'pw-cuit-patine':'pw-m18-cuit';return material;
+function baked(material,macro=null,mouille=0,seul=false){
+ material.onBeforeCompile=shader=>{shader.uniforms.pwReste=reste;shader.fragmentShader='uniform vec3 pwReste;\n'+shader.fragmentShader.replace('#include <lights_fragment_begin>',seul?SEUL:LIGHTS).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{vec3 pwTeinte=mix(pwReste,vec3(1.0),pwOmbre);reflectedLight.indirectDiffuse *= pwTeinte;reflectedLight.indirectSpecular *= pwTeinte;}');if(macro)patine(shader,macro,mouille);};
+ material.customProgramCacheKey=()=>(macro?'pw-cuit-patine':'pw-m18-cuit')+(seul?'-seul':'');return material;
 }
 // Creuset : la lumière du métal en fusion et du réacteur est cuite à part. `force` la fait trembler, l'éteint ou l'allume.
 function vive(material,{texture=null,rapport=1,force}){
@@ -160,21 +163,24 @@ async function compressee(T,name,root,saut=0){
  t.onUpdate=()=>{t.mipmaps=[];};return t;                 // une fois chez la carte graphique, la copie du processeur est rendue
 }
 const souffler=()=>new Promise(r=>setTimeout(r,0));
-export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false}={}){
- const ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
+// `niveaux` : chaque morceau garde deux listes de triangles plus légères, choisies par `eloigner` selon sa distance.
+export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false}={}){
+ const seul=dossier==='planque',ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
  const petite=(f,d=ROOT)=>compressee(T,f,d,saut);
  const loader=new T.TextureLoader(),shared=new Map(),zones=new Map(),load=(f,d=ROOT)=>loader.loadAsync(new URL(f,d).href);
  const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);white.channel=1;white.needsUpdate=true;const rameaux=new Map();
  const macro=dossier!=='m18'?(astc?petite('mat-macro',DOSSIER.m01):load('mat-macro.webp',DOSSIER.m01)).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;return t;}):Promise.resolve(null);
  async function surface(role){
   if(!TILE[role])return null;
-  const d=CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18,regler=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/TILE[role]);t.anisotropy=compact?2:6;return t;};
+  const d=CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18,regler=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/(seul&&role==='larmee'?1.3:TILE[role]));t.anisotropy=compact?2:6;return t;};
   if(!shared.has(role))shared.set(role,astc?petite(`mat-${role}-m`,d).then(c=>({c:regler(c),alpha:true})):Promise.all(['c','r',...(compact?[]:['n'])].map(async k=>{
    const t=regler(await load(`mat-${role}-${k}${compact?'-m':''}.webp`,d));if(k==='c')t.colorSpace=T.SRGBColorSpace;return t;
   })).then(([c,r,n])=>({c,r,n})));
   return shared.get(role);
  }
  const temps={value:0},constante={value:1},motif=f=>{const d=/^(caillebotis|lave)/.test(f)?DOSSIER.creuset:ROOT;if(!shared.has(f))shared.set(f,(astc?petite(f,d):load(f+'.webp',d)).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=compact?2:6;t.colorSpace=T.SRGBColorSpace;return t;}));return shared.get(f);};
+ // Affiches, écrans et photos : une seule texture par image, partagée entre les zones.
+ const images=new Map(),image=n=>{if(!images.has(n))images.set(n,(astc?petite('img-'+n):load(`img-${n}.webp`)).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}));return images.get(n);};
  async function zone(name){
   const group=new T.Group();group.name='Blender / '+name;root.add(group);
   const lumiere=s=>astc?petite(name+s+'-m'):load(name+s+(compact?'-m.webp':'.webp'));
@@ -186,22 +192,24 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
   lm.channel=1;lm.colorSpace=T.SRGBColorSpace;lm.anisotropy=2;
   env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace;
   for(const g of h.groups){
+   // Téléphone : les sommets distants de moins de 5 mm n'en font qu'un, un quart de mémoire en moins sans différence à l'œil.
+   if(compact&&g.t==='detail'){const f=allege(g.arrays.position,g.arrays.normal,h.pw,{maille:.005,fil:.002,barre:.002}),r=resserre(g.arrays,g.morceaux.map(f).filter(i=>i.length),g.nv);g.arrays=r.attributs;g.morceaux=r.morceaux;}
    // Matière projetée, sauf si le modèle porte ses propres coordonnées. Les normales ne servent qu'aux surfaces éclairées.
    const attributs={},projete=g.u==null;let material,teinte=true,rugosite=false;
    if(g.t==='lueur'){material=new T.MeshBasicMaterial({toneMapped:false});if(g.vif)braise(material,force);}
-   else if(g.t==='image'){const map=await load(`img-${g.img}.webp`);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;teinte=false;material=new T.MeshBasicMaterial({map,color:new T.Color().setScalar(g.eclat??1),transparent:g.alpha,depthWrite:!g.alpha,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1});}
-   else if(g.t==='feuille'){const f=g.role==='lierre'?'lierre':'feuillage';if(!rameaux.has(f))rameaux.set(f,(astc?petite(f,f==='lierre'?DOSSIER.m01:DOSSIER.m18):load(f+'.webp',f==='lierre'?DOSSIER.m01:DOSSIER.m18)));const map=await rameaux.get(f);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;material=baked(new T.MeshStandardMaterial({map,alphaTest:.42,side:T.DoubleSide,roughness:.8,metalness:0,envMap:env,envMapIntensity:h.KE*h.K*.12,lightMap:white,lightMapIntensity:Math.PI*h.K*1.6}));}
+   else if(g.t==='image'){const map=await image(g.img);teinte=false;material=new T.MeshBasicMaterial({map,color:new T.Color().setScalar(g.eclat??1),transparent:g.alpha,depthWrite:!g.alpha,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1});}
+   else if(g.t==='feuille'){const f={lierre:'lierre',fleur:'fleur'}[g.role]||'feuillage',d={lierre:DOSSIER.m01,fleur:DOSSIER.planque}[f]||DOSSIER.m18;if(!rameaux.has(f))rameaux.set(f,astc?petite(f,d):load(f+'.webp',d));const map=await rameaux.get(f);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;material=baked(new T.MeshStandardMaterial({map,alphaTest:.42,side:T.DoubleSide,roughness:.8,metalness:0,envMap:env,envMapIntensity:h.KE*h.K*.12,lightMap:white,lightMapIntensity:Math.PI*h.K*1.6}),null,0,seul);}
    else if(g.t==='lave'){teinte=false;material=fusion(T,await motif(compact?'lave-m':'lave'),{clair:/^laveb/.test(g.n),temps,force:g.fixe?constante:force});}
-   else if(g.t==='caillebotis'){const map=await motif('caillebotis');material=baked(new T.MeshStandardMaterial({map,alphaTest:.45,side:T.DoubleSide,roughness:.6,metalness:g.m,envMap:env,envMapIntensity:h.KE*h.K,lightMap:white,lightMapIntensity:Math.PI*h.K}));if(lv)vive(material,{rapport:h.KV/h.K,force});}
+   else if(g.t==='caillebotis'){const map=await motif('caillebotis');material=baked(new T.MeshStandardMaterial({map,alphaTest:.45,side:T.DoubleSide,roughness:.6,metalness:g.m,envMap:env,envMapIntensity:h.KE*h.K,lightMap:white,lightMapIntensity:Math.PI*h.K}),null,0,seul);if(lv)vive(material,{rapport:h.KV/h.K,force});}
    // Flaque : film d'eau posé sur le sol cuit, qui se voit au travers ; elle ne renvoie que le reflet de la scène.
    else if(g.flaque)material=new T.MeshStandardMaterial({transparent:true,opacity:g.o,depthWrite:false,roughness:.05,metalness:0,envMap:env,envMapIntensity:h.KE*(g.o>.4?2.2:1),polygonOffset:true,polygonOffsetFactor:-1});
    else if(g.t==='verre')material=new T.MeshStandardMaterial({transparent:true,opacity:g.o,depthWrite:false,roughness:.06,metalness:0,envMap:env,envMapIntensity:h.KE*1.4,side:T.DoubleSide});
    else{
     const plan=g.t==='plan',maps=await surface(g.role==='peint'?'metal':g.role);
-    material=baked(new T.MeshStandardMaterial({roughness:g.r*2,metalness:g.m,envMap:env,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K}),plan&&g.role!=='eau'?await macro:null,MOUILLES.has(g.role)?h.mouille||0:0);
+    material=baked(new T.MeshStandardMaterial({roughness:g.r*2,metalness:g.m,envMap:env,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K}),plan&&g.role!=='eau'?await macro:null,MOUILLES.has(g.role)?h.mouille||0:0,seul);
     // Les métaux reçoivent toute la scène ; les matières mates n'en gardent que le reflet rasant.
     material.envMapIntensity=h.KE*(plan?1:h.K)*(g.m>.3||g.role==='eau'?1:.35);
-    if(maps){material.map=maps.c;material.color.setScalar(2);if(maps.alpha)rugosite=true;else material.roughnessMap=maps.r;if(maps.n&&(plan||g.role==='roche')){material.normalMap=maps.n;material.normalScale.setScalar(RELIEF[g.role]??.35);}}
+    if(maps){material.map=maps.c;material.color.setScalar(2);if(maps.alpha)rugosite=true;else material.roughnessMap=maps.r;if(maps.n&&(plan||g.role==='roche')){material.normalMap=maps.n;material.normalScale.setScalar(seul&&g.role==='larmee'?1.6:RELIEF[g.role]??.35);}}
     else material.roughness=g.r;
     if(lv)vive(material,{texture:plan?lv:null,rapport:h.KV/h.K,force});
    }
@@ -211,16 +219,25 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
     const a=attributs[k]=new T.BufferAttribute(v,k.startsWith('uv')?2:4,k!=='uv');
     if(k!=='position')a.onUpload(function(){this.array=null;});      // seules les positions servent encore au processeur
    }
+   const legers=niveaux&&(g.t==='detail'||g.t==='verre')?[allege(g.arrays.position,g.arrays.normal,h.pw,{maille:.035}),allege(g.arrays.position,g.arrays.normal,h.pw,{maille:.08,fil:.015,barre:.024})]:null;
    for(const index of g.morceaux){
     const mesh=new T.Mesh(morceau(T,attributs,index,h.pw),material);mesh.name=`${name} / ${g.t} ${g.role||''}`;mesh.receiveShadow=g.t==='plan'||g.t==='detail'||g.t==='caillebotis';mesh.castShadow=false;mesh.userData.noWorldShadow=true;
     // Herbe, branches et petit mobilier du campus : aucun plafond à y chercher pendant un saut ou un vol.
     if((dossier==='m18'?name==='ext':g.t==='feuille')&&g.t!=='plan'||g.flaque)mesh.userData.noCeilingCollision=true;
     if(g.flaque){mesh.userData.noProjectileContact=true;mesh.raycast=()=>{};mesh.renderOrder=-1;}
+    if(legers&&index.length>900){const L=legers.map(f=>f(index));if(L[0].length<index.length*.8)mesh.geometry.userData.entier=mesh.geometry.index;mesh.userData.niveaux=[mesh.geometry.index,...L.map(a=>new T.BufferAttribute(a,1))];}
     impactsRapides(T,mesh);piece(g.part).add(mesh);
    }
    triangles+=g.ni/3;delete g.arrays;delete g.morceaux;
   }
   const box=new T.Box3().setFromObject(group),entry={name,group,env,box,KE:h.KE,K:h.K,pieces,triangles,force};zones.set(name,entry);return entry;
+ }
+ // Choix du niveau de chaque morceau : entier de près, sans arrondis au-delà de `pres` mètres, silhouette au-delà de `loin`. `force` impose un niveau.
+ function eloigner(point,{pres=6,loin=18,force=-1}={}){
+  for(const z of zones.values()){
+   if(!z.group.visible)continue;z.fins??=(()=>{const L=[];z.group.traverse(o=>{if(o.userData.niveaux)L.push(o);});return L;})();
+   for(const o of z.fins){const g=o.geometry,d=force>=0?0:g.boundingBox.distanceToPoint(point),i=o.userData.niveaux[force>=0?force:d<pres?0:d<loin?1:2];if(g.index!==i)g.setIndex(i);}
+  }
  }
  // Ciel lu directement dans son panorama. Le fond de three.js en refaisait un cube six fois plus lourd.
  async function poserCiel(scene,{fichier='ciel',intensite=2}={}){
@@ -252,5 +269,5 @@ void main(){vec3 d=normalize(vDir);gl_FragColor=vec4(texture2D(ciel,vec2(atan(d.
   for(let i=0;i<ids.length;i++){fait=chauffer(ids[i],options);if(!fait)return false;etape?.(i+1,ids.length);await souffler();}
   return fait;
  }
- return {zone,zones,ciel:2,astc,poserCiel,chauffer,prechauffer,reste:reste.value,temps,dispose(){for(const z of zones.values())z.group.removeFromParent();}};
+ return {zone,zones,eloigner,ciel:2,astc,poserCiel,chauffer,prechauffer,reste:reste.value,temps,dispose(){for(const z of zones.values())z.group.removeFromParent();}};
 }

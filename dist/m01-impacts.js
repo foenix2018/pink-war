@@ -4,7 +4,7 @@ import {lecteur} from './decor-compact.js';
 const CASE=2,LARGE=64;
 export function grilleDe(T,geometry){
  if(!geometry.boundingBox)geometry.computeBoundingBox();
- const lire=lecteur(geometry),ids=geometry.index?.array,n=(ids?ids.length:geometry.attributes.position.count)/3,b=geometry.boundingBox;
+ const lire=lecteur(geometry),ids=(geometry.userData.entier||geometry.index)?.array,n=(ids?ids.length:geometry.attributes.position.count)/3,b=geometry.boundingBox;
  const x0=Math.floor(b.min.x/CASE)-1,z0=Math.floor(b.min.z/CASE)-1,w=Math.floor(b.max.x/CASE)-x0+2,d=Math.floor(b.max.z/CASE)-z0+2;
  const debut=new Uint32Array(w*d+1),larges=[],cote=new Int16Array(n*4),va=new T.Vector3(),vb=new T.Vector3(),vc=new T.Vector3();
  for(let t=0;t<n;t++){
