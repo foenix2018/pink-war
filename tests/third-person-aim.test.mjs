@@ -56,3 +56,41 @@ test('the authentic GHJU and LYLU arm chains keep the weapon aimed upward while 
   model.dispose();
  }
 });
+
+test('couvert: GHJU et LYLU changent de main de tir et gardent les poignets sur les poignées',async()=>{
+ const {createCharacterKit,createSoldier}=await import('../dist/soldier.js');
+ const {CHARACTERS}=await import('../dist/characters.js');
+ const {buildGun}=await import('../dist/weapons.js');
+ const {GRIP}=await import('../dist/hands.js');
+ const wrist=glove=>glove.localToWorld(new T.Vector3(...GRIP.wrist));
+ for(const hero of CHARACTERS){
+  const kit=createCharacterKit(new T.Texture());
+  kit.setPalette(hero.armor);
+  const mats=Object.fromEntries(['dark','steel','armor','armorLight','rose','pale','violet','cyan'].map(k=>[k,new T.MeshStandardMaterial()]));
+  const model=createSoldier(kit,()=>buildGun({mats,gloves:kit.gloves,sleeve:false,makeFlash:p=>{const f=new T.Object3D();p.add(f);return f;}}),hero);
+  model.root.scale.setScalar(model.heightScale);
+  for(const index of [0,8]){
+   model.setWeapon(index);
+   const {hand,support,flash}=model.gun.userData;
+   const initialFlash=flash.position.clone();
+   for(const side of [1,-1,1]){
+    for(let i=0;i<16;i++)model.animate(i*.04,false,0,0,i===15?1:0,.04,{aim:true,shoulderSide:side,shoulderBlend:side,aimTarget:new T.Vector3(0,1.7,-16)});
+    const joints=model.jointPositions();
+    const firing=side===-1?joints.leftWrist:joints.rightWrist;
+    const free=side===-1?joints.rightWrist:joints.leftWrist;
+    assert.ok(firing.distanceTo(wrist(hand))<.035,`${hero.id} arme ${index} main ${side}: ${firing.distanceTo(wrist(hand))}`);
+    assert.equal(Math.sign(hand.scale.x),side);
+    const muzzle=readTpsMuzzle(T,model,'right');
+    assert.ok(muzzle.x*side>.055,`${hero.id} arme ${index} bouche ${muzzle.x}`);
+    assert.ok(muzzle.z<-.30,JSON.stringify(muzzle));
+    assert.ok(flash.position.equals(initialFlash));
+    if(index===8){
+     assert.ok(support.visible);
+     assert.equal(Math.sign(support.scale.x),-side);
+     assert.ok(free.distanceTo(wrist(support))<.035,`${hero.id} arme ${index} main d’appui ${side}: ${free.distanceTo(wrist(support))}`);
+    }
+   }
+  }
+  model.dispose();
+ }
+});

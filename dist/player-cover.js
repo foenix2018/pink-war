@@ -65,6 +65,7 @@ function makeButton(onPress,doc=globalThis.document){
   const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./player-cover.css?v=2',import.meta.url).href;link.dataset.pwCoverCss='';doc.head.append(link);
  }
  const b=doc.createElement('button');b.type='button';b.className='pw-player-cover';b.hidden=true;
+ b.setAttribute('aria-keyshortcuts','G');
  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16M8 4h3m-3 16h3M15.2 7.5h.02M11.5 18l1.5-4 3.5.2 1.7 3.8M12.8 13.8l1-3.5 4.2 1.7"/><circle cx="15.2" cy="7" r="1.7"/></svg>';
  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();onPress();});
  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(e.detail===0)onPress();});
@@ -72,13 +73,23 @@ function makeButton(onPress,doc=globalThis.document){
 }
 export function createPlayerCover(doc=globalThis.document){
  let f=null,wanted=false,actorYaw=null,enabled=false,backTime=0,last=null,near=false,check=0,peek=0,steer=0,visual=0,lean=0,face=null,push=0,seen=null;
+ let shoulderSide=1,shoulderBlend=1,combat=null;
+ const shoulderPose=()=>({shoulderSide,shoulderBlend});
  const button=makeButton(()=>{if(enabled&&(near||f))wanted=true;},doc);
  const press=()=>{if(enabled)wanted=true;};
- const desktop=e=>{if(e.code!=='KeyG'||e.repeat||!enabled||e.target?.closest?.('input,textarea,select,dialog[open],[contenteditable]'))return;
+ const desktop=e=>{if(e.code!=='KeyG'||e.repeat||!enabled||(!near&&!f)||e.target?.closest?.('input,textarea,select,dialog[open],[contenteditable]'))return;
   e.preventDefault();press();};
  doc?.addEventListener('keydown',desktop);
- function exit(){f=null;last=null;backTime=0;peek=0;steer=0;visual=0;lean=0;}
- function show(v){enabled=!!v;if(!enabled){wanted=false;exit();actorYaw=null;}
+ function syncShotHand(game){
+  if(combat&&combat!==game)combat.coverShotHand=null;
+  combat=game??null;
+  if(combat)combat.coverShotHand=f?(shoulderSide<0?'left':'right'):null;
+ }
+ function exit(){
+  f=null;last=null;backTime=0;peek=0;steer=0;visual=0;lean=0;shoulderSide=1;
+  syncShotHand(null);
+ }
+ function show(v){enabled=!!v;if(!enabled){wanted=false;exit();actorYaw=null;shoulderBlend=1;}
   if(button){
    // Keep the control discoverable in 3P. It does not activate until a physical face is in reach.
    const disabled=!near&&!f;
@@ -114,7 +125,12 @@ export function createPlayerCover(doc=globalThis.document){
     newYaw=Math.atan2(-(-f.nx*.9+f.tx*dir*.44),-(-f.nz*.9+f.tz*dir*.44));
    }
   }
-  if(!f){actorYaw=null;show(true);return null;}
+  if(!f){
+   actorYaw=null;
+   shoulderBlend=approach(shoulderBlend,1,1-Math.exp(-dt*15));
+   show(true);
+   return null;
+  }
   if(f.box&&(!boxes.includes(f.box)||!usable(f.box))||last&&Math.hypot(p.x-last.x,p.z-last.z)>1.45){exit();show(true);return null;}
   const dx=p.x-f.px,dz=p.z-f.pz,normal=dot(dx,dz,f.nx,f.nz),along=dot(dx,dz,f.tx,f.tz);
   if(normal<radius*.58||normal>GRAB+.16||Math.abs(along)>f.span+(f.box?.height>0?.78:.29)||
@@ -147,15 +163,25 @@ export function createPlayerCover(doc=globalThis.document){
   const alongSpeed=dt>0?clamp((target-along)/dt,-1.78,1.78):0;
   visual=approach(visual,Math.max(0,f.gap-.28)*clamp(1-Math.abs(f.gap-normal)*2.8,0,1),1-Math.exp(-dt*15));
   const normalSpeed=clamp((f.gap-normal)*13,-3.3,1.3);
-  const openSide=Math.abs(projected)<.28?steer:Math.sign(projected);
+  // Près du bord, le côté de sortie est la tangente orientée vers le coin,
+  // projetée sur la droite de l'écran. Au milieu, suivre le déplacement ou la visée.
+  if(edgeDistance<Math.min(1.05,f.span*.72)){
+   shoulderSide=endSign*steer;
+  }else if(Math.abs(x)>.23){
+   shoulderSide=Math.sign(x);
+  }else if(aim&&normalView<.24&&Math.abs(tangentView)>.42){
+   shoulderSide=Math.sign(tangentView)*steer;
+  }
+  shoulderBlend=approach(shoulderBlend,shoulderSide,1-Math.exp(-dt*15));
   // Caméra de face (regard vers le mur) : à la visée, le corps se tourne entièrement vers la direction de tir.
   const away=Math.atan2(-f.nx,-f.nz),limit=normalView<-.25?Math.PI:1.38+lean*.89,turn=clamp(wrap(yawNow-away),-limit,limit);
   actorYaw=(actorYaw??yawNow)+wrap(away+turn*peek-(actorYaw??yawNow))*(1-Math.exp(-dt*16));
   show(true);
   return {vx:f.tx*alongSpeed+f.nx*normalSpeed,vz:f.tz*alongSpeed+f.nz*normalSpeed,
-   moving:Math.abs(alongSpeed)>.10,low:f.low,stand:f.low&&peek>.42&&normalView<.34,newYaw,slide:alongSpeed,openSide};
+   moving:Math.abs(alongSpeed)>.10,low:f.low,stand:f.low&&peek>.42&&normalView<.34,newYaw,slide:alongSpeed,openSide:shoulderSide};
  }
- return {step,show,press,exit,
+ return {step,show,press,exit,shoulderPose,syncShotHand,
+  get shoulderBlend(){return shoulderBlend;},
   get active(){return !!f;},get peek(){return peek;},
   yaw(yaw){return f?actorYaw??yaw:yaw;},
   place(root){
@@ -166,7 +192,7 @@ export function createPlayerCover(doc=globalThis.document){
   pose(){return f?{x:-f.nx*visual*(1-.38*peek),z:-f.nz*visual*(1-.38*peek)}:null;},
   // Caméra devant le héros (côté dégagé) : rien à ajouter ; sinon, jamais à moins de 0,8 m de la face de l'abri.
   cameraEnd(end){if(f){const need=.81+peek*.18,off=dot(end.x-f.px,end.z-f.pz,f.nx,f.nz);if(off<need){end.x+=f.nx*(need-off);end.z+=f.nz*(need-off);}}},
-  snapshot(){return f?{active:true,peek,normal:[f.nx,f.nz],low:f.low,lean,bodyYaw:actorYaw}: {active:false};},
+  snapshot(){return f?{active:true,peek,normal:[f.nx,f.nz],low:f.low,lean,bodyYaw:actorYaw,...shoulderPose()}: {active:false};},
   dispose(){doc?.removeEventListener('keydown',desktop);button?.remove();exit();}
  };
 }

@@ -809,12 +809,12 @@ async function boot(){
   if(xr?.active){fps.update(g,{visible:false});if(rig)rig.model.root.visible=false;xr.syncPose();return;}
   camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
   if(screenView==='third'&&rig){
-   const flags=space(),pose=m01Shoulder(player,floorY()+player.jumpY-(player.crouched?.50:0),(x,z,r)=>canOccupy(x,z,r,...flags),end=>playerCover.cameraEnd(end));
+   const flags=space(),pose=m01Shoulder(player,floorY()+player.jumpY-(player.crouched?.50:0),(x,z,r)=>canOccupy(x,z,r,...flags),end=>playerCover.cameraEnd(end),playerCover.shoulderBlend);
    camera.position.set(pose.x,pose.y,pose.z);
    const m=rig.model;
    m.root.visible=pose.showHero;m.root.position.set(player.x,floorY()+player.jumpY,player.z);playerCover.place(m.root);m.root.rotation.y=playerCover.yaw(player.yaw);
    if(g&&m.weapon!==g.weaponIndex)m.setWeapon(g.weaponIndex);
-   if(pose.showHero&&dt)m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt,{sprint:rigSprint,aim:aimIntent,...tpsAimFrame(T,{camera,enabled:true,aiming:aimIntent||padAim||rigFiring||keys.has('ControlLeft')||keys.has('ControlRight'),game:g}),...heroFlightFlags(armorFlight),airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
+   if(pose.showHero&&dt)m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt,{sprint:rigSprint,aim:aimIntent,...tpsAimFrame(T,{cover:playerCover,camera,enabled:true,aiming:aimIntent||padAim||rigFiring||keys.has('ControlLeft')||keys.has('ControlRight'),game:g}),...heroFlightFlags(armorFlight),airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
   }else{camera.position.set(player.x,eye(),player.z);if(rig)rig.model.root.visible=false;}
   fps.update(g,{dt,aim:aimIntent||keys.has('ControlLeft')||keys.has('ControlRight')||padAim,moving:rigMoving,firing:rigFiring,visible:screenView==='fps'&&stage<28&&!defenseFailed});
  }

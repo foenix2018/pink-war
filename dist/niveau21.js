@@ -569,7 +569,9 @@ function camera(){
  cam.fov=optic?normal+(magnifiedFov(normal,optic.magnification)-normal)*lookAim:normal;
  cam.rotation.set(pitch,yaw,0,'YXZ');cam.position.set(p.x,eye,p.z);
  if(third){
-  const a={x:p.x,y:eye-.12,z:p.z},b={x:p.x+Math.sin(yaw)*3.2+Math.cos(yaw)*.54,y:eye-Math.sin(pitch)*3.2,z:p.z+Math.cos(yaw)*3.2-Math.sin(yaw)*.54};cover.cameraEnd(b);
+  const shoulderOffset=.54*cover.shoulderBlend;
+  const a={x:p.x,y:eye-.12,z:p.z},b={x:p.x+Math.sin(yaw)*3.2+Math.cos(yaw)*shoulderOffset,y:eye-Math.sin(pitch)*3.2,z:p.z+Math.cos(yaw)*3.2-Math.sin(yaw)*shoulderOffset};
+  cover.cameraEnd(b);
   let t=1;for(const o of colliders){const hit=shotIntersection(a,b,{...o,hx:o.hx+.18,hz:o.hz+.18});if(hit!==null)t=Math.min(t,Math.max(.05,hit-.05));}
   cam.position.set(a.x+(b.x-a.x)*t,Math.max(p.elevation+.45,a.y+(b.y-a.y)*t),a.z+(b.z-a.z)*t);
  }
@@ -594,7 +596,7 @@ function snapActors(dt,moving,sprint,firing){
   model.root.visible=view==='third'&&!xr?.active;model.root.position.set(p.x,p.elevation,p.z);cover.place(model.root);model.root.rotation.y=cover.yaw(yaw);
   if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   if(model.equipmentLevel!==(game.hideoutArmorLevel||1))model.setLevel(game.hideoutArmorLevel||1);
-  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,...heroFlightFlags(p),aim:lookAim>.2,...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:game.enemies})});
+  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,...heroFlightFlags(p),aim:lookAim>.2,...tpsAimFrame(T,{cover,camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:game.enemies})});
  }
  const found=new Set();
  for(let i=game.enemies.length-1;i>=0;i--){

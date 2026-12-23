@@ -26,9 +26,12 @@ function slices(gun,z0,z1){
     S.set(Math.round(z/.01),rows);}
   return S;
 }
-function penetration(gun){
+function penetration(gun,shoulderSide=1){
   const u=gun.userData,s=u.support,grip=u.supportGrip;
-  for(let k=0;k<2;k++)s.userData.animate({grip:.18,wrap:true,relax:grip?.relax||0},1);
+  for(let k=0;k<2;k++){
+    if(shoulderSide===-1)u.animateHands(0,.18,0,1,-1);
+    else s.userData.animate({grip:.18,wrap:true,relax:grip?.relax||0},1);
+  }
   gun.updateMatrixWorld(true);
   const S=slices(gun,s.position.z-.08,s.position.z+.08),root=u.actionRoot,inv=new T.Matrix4().copy(root.matrixWorld).invert(),
     sInv=new T.Matrix4().copy(s.matrixWorld).invert(),v=new T.Vector3(),loc=new T.Vector3();
@@ -69,5 +72,15 @@ test('the support hand rests on the weapon without passing through it (at most a
       assert.ok(n>500,`${id}: glove sampled (${n})`);
       assert.ok(pen<=12&&deep<.005,`${id} (${sleeve?'arm':'cuff'}): ${pen} glove vertices inside the weapon, ${(deep*1000).toFixed(1)} mm deep`);
     }
+  }
+});
+
+test('épaule gauche : le gant droit suit le garde-main asymétrique de la Lance et de la pompe M12',()=>{
+  const gun=make(false),u=gun.userData;
+  for(const id of ['lance','m12']){
+    u.setVariant(WEAPON_FRAME.findIndex(f=>f.id===id));
+    const {pen,deep,n}=penetration(gun,-1);
+    assert.ok(n>500, `${id} : ${n} sommets échantillonnés`);
+    assert.ok(pen<=12&&deep<.005,`${id} : ${pen} sommets, ${(deep*1000).toFixed(1)} mm`);
   }
 });

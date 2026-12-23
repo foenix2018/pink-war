@@ -161,6 +161,7 @@ function leave(result){s.outcome=result;next()}
 function sneak(){if(playing&&!paused)crouch=true}
 function lure(){
  if(!playing||clock<cool)return;
+ const shoulderOffset=.5*playerCover.shoulderBlend;
  const a=Math.PI-p.yaw,D=ray(p,a,9)-.3,x=p.x+Math.sin(a)*D,z=p.z+Math.cos(a)*D;
  for(const d of drones)if(dist(d,{x,z})<14){d.lure=clock+7;d.target={x,z}}
  cool=clock+16;sound(1020,.36);tell(ally+' · Diversion pendant 7 s')
@@ -293,7 +294,7 @@ function updateCamera(){
  const model=rig?.model;if(model)model.root.visible=view==='third';
  if(view==='third'&&model){
   const start={x:pp.x,y,z:pp.z},distance=3.2;
-  const end={x:pp.x+Math.sin(yaw)*distance*Math.cos(pitch)+Math.cos(yaw)*.5,y:y-Math.sin(pitch)*distance+.25,z:pp.z+Math.cos(yaw)*distance*Math.cos(pitch)-Math.sin(yaw)*.5};
+  const end={x:pp.x+Math.sin(yaw)*distance*Math.cos(pitch)+Math.cos(yaw)*shoulderOffset,y:y-Math.sin(pitch)*distance+.25,z:pp.z+Math.cos(yaw)*distance*Math.cos(pitch)-Math.sin(yaw)*shoulderOffset};
   playerCover.cameraEnd(end);
   let limit=1;
   for(const box of game.obstacles){if(box.noCollision)continue;const hit=segmentBox(start,end,box);if(hit!==null)limit=Math.min(limit,Math.max(.03,hit-.045))}
@@ -393,7 +394,7 @@ async function boot(){
      model.root.position.set(player.x,player.elevation,player.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(yaw);
      if(model.equipmentLevel!==game.suitStage)model.setLevel(game.suitStage||1);
      model.animate(game.time,Math.hypot(game.planarVelocity.x,game.planarVelocity.z)>.1,0,0,0,dt,
-      {airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!coverMove&&(c.sprint||st.sprint),aim:false,...tpsAimFrame(T,{camera,enabled:true,aiming:false,game})});
+      {airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!coverMove&&(c.sprint||st.sprint),aim:false,...tpsAimFrame(T,{cover:playerCover,camera,enabled:true,aiming:false,game})});
     }else playerCover.show(false);
     stealth(dt);if(c.interact)interact();
     companion.update(dt,{game,camera,active:true,escort:true,assistance:false,torchEnabled:false,tracked:false,audioContext:audio,sound:true});

@@ -65,3 +65,25 @@ test('DUO keeps both approved gloves on their grips, with independent recoil and
  g.userData.showSupport=false;g.userData.setVariant(7);g.userData.setCombatState({time:1.03,dualState:state});assert.equal(g.userData.dualLeft.visible,false);
  g.userData.setVariant(0);assert.equal(g.userData.hand.parent,g);assert.equal(g.userData.support.visible,false);g.userData.disposeDynamic();
 });
+
+test('in 3P cover the exposed pistol fires until cover is released',async()=>{
+ const {createPlayerCover}=await import('../dist/player-cover.js');
+ const {tpsAimFrame}=await import('../dist/third-person-aim.js');
+ const g=game(),cover=createPlayerCover(null);
+ const wall={x:0,z:0,hx:3,hz:.24,height:2.6};
+ const options={dt:1/60,yaw:0,aim:true};
+ Object.assign(g.player,{x:-2.8,z:.88,elevation:0,grounded:true});
+ cover.step(g.player,[wall],options);cover.press();cover.step(g.player,[wall],options);
+ // The actual render path synchronizes the choice before reading the muzzle.
+ tpsAimFrame(T,{enabled:true,aiming:false,game:g,cover});
+ assert.equal(g.nextDualHand,'left');
+ g.trigger(true,.016,p.left,forward);
+ g.time+=.11;
+ g.trigger(true,.016,p.left,forward);
+ assert.deepEqual(g.dual.ammo,{left:11,right:12},'do not fire the hidden hand during cooldown');
+ // A closed interface / first-person switch restores regular alternation.
+ tpsAimFrame(T,{enabled:false,aiming:false,game:g,cover});
+ assert.equal(g.nextDualHand,'right');
+ g.trigger(true,.016,p.right,forward);
+ assert.deepEqual(g.drainEvents().filter(e=>e.type==='shot').map(e=>e.hand),['left','right']);
+});

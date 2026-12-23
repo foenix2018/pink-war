@@ -220,7 +220,9 @@ function setCamera(dt,aiming){
  lookAim+=(Number(aiming)-lookAim)*(1-Math.exp(-dt*13));
  const optic=weaponOptic(game.weapon),fov=third?65:67;cam.fov=optic&&!third?fov+(magnifiedFov(fov,optic.magnification)-fov)*lookAim:fov;
  if(third){
-  const a={x:p.x,y:eye-.11,z:p.z},b={x:p.x+Math.sin(yaw)*3.1+Math.cos(yaw)*.50,y:eye-Math.sin(pitch)*3.1,z:p.z+Math.cos(yaw)*3.1-Math.sin(yaw)*.50};cover.cameraEnd(b);
+  const shoulderOffset=.50*cover.shoulderBlend;
+  const a={x:p.x,y:eye-.11,z:p.z},b={x:p.x+Math.sin(yaw)*3.1+Math.cos(yaw)*shoulderOffset,y:eye-Math.sin(pitch)*3.1,z:p.z+Math.cos(yaw)*3.1-Math.sin(yaw)*shoulderOffset};
+  cover.cameraEnd(b);
   let u=1;for(const bx of cameraColliders){const t=shotIntersection(a,b,bx);if(t!==null)u=Math.min(u,Math.max(.05,t-.05));}
   cam.position.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);
  }
@@ -290,7 +292,7 @@ function syncActors(dt,moving,sprint,firing){
   model.root.visible=view==='third'&&!xr?.active;
   model.root.position.set(p.x,p.elevation,p.z);cover.place(model.root);model.root.rotation.y=cover.yaw(yaw);
   if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
-  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,bareHead:helmetRemoved(),...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:game.enemies})});
+  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,bareHead:helmetRemoved(),...tpsAimFrame(T,{cover,camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:game.enemies})});
  }
  const found=new Set();
  for(const e of game.enemies){

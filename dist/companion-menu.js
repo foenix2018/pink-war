@@ -53,6 +53,7 @@ export function createCompanionMenu({getStatus,onUse,onChange=()=>{}}){
  document.addEventListener('pw-hud-open-skills',openFromGear);
  const key=e=>{
   if(!visible||e.target?.closest?.('input,textarea,select'))return;
+  if(e.code==='KeyG'&&!open&&document.querySelector('.pw-player-cover:not([hidden]):not(:disabled)'))return;
   if(e.code==='KeyG'||open&&e.code==='Escape'){
    e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setOpen(!open);
   }else if(open)e.stopImmediatePropagation();

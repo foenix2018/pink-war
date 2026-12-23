@@ -396,6 +396,7 @@ export class ArenaGame {
     this.dual={ammo:{left:12,right:12},readyAt:{left:0,right:0},shotAt:{left:-Infinity,right:-Infinity},held:{left:false,right:false},next:'right',flatAt:0};
     this.carriedWeapons=null;
     this.ownedWeapons = new Set([...starterWeaponOrder(this.characterId),ECLIPSE_SLOT]); this.weaponOffers = []; // Primary + VORTEX AR-7 as second weapon; preserve the VX-9.
+    this.coverShotHand=null;
     this.reloadRemaining = 0; this.charge = 0; this.triggerHeld = false; this.semiPending=false;
     this.aimingPrecision=false;
     this.lastDamage = 0; this.regenerating = false;
@@ -505,7 +506,15 @@ export class ArenaGame {
   fabricateNano(id){return fabricateNano(this,id);}
   setNanoWeaponPart(index,kind,id){return setNanoWeaponPart(this,index,kind,id);}
   setNanoConfiguration(mode){return setNanoConfiguration(this,mode);}
-  get nextDualHand(){if(grappleAttached(this.grapple))return 'right';const hand=this.dual.next,other=hand==='right'?'left':'right';return this.dual.ammo[hand]>0&&this.time>=this.dual.readyAt[hand]?hand:this.dual.ammo[other]>0&&this.time>=this.dual.readyAt[other]?other:hand;}
+  get nextDualHand(){
+    if(grappleAttached(this.grapple))return 'right';
+    // A couvert, utiliser le pistolet du côté exposé. Chaque arme garde
+    // son propre chargeur et son délai entre les tirs.
+    if(this.coverShotHand)return this.coverShotHand;
+    const hand=this.dual.next,other=hand==='right'?'left':'right';
+    if(this.dual.ammo[hand]>0&&this.time>=this.dual.readyAt[hand])return hand;
+    return this.dual.ammo[other]>0&&this.time>=this.dual.readyAt[other]?other:hand;
+  }
   refillWeapon(){this.ammo[this.weaponIndex]=this.weapon.capacity;if(this.weapon.dual)this.dual.ammo={left:12,right:12};}
   restoreDualAmmo(saved){
     const total=clamp(Math.floor(Number(this.ammo[7])||0),0,24);

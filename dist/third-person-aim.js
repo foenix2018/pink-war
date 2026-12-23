@@ -21,10 +21,13 @@ export function tpsShotRay(T,{camera,model,hand,obstacles=[],enemies=[],fallback
  if(aim.lengthSq()>1e-8&&aim.dot(direction)>.02)direction.copy(aim).normalize();
  return {origin,direction};
 }
-export function tpsAimFrame(T,{camera,enabled,aiming,game,obstacles,enemies}){
- if(!enabled||!aiming)return {};
+export function tpsAimFrame(T,{camera,enabled,aiming,game,obstacles,enemies,cover}){
+ cover?.syncShotHand(enabled?game:null);
+ if(!enabled)return {};
+ const pose=cover?.shoulderPose();
+ if(!aiming)return pose??{};
  camera.updateMatrixWorld(true);
- return {aim:true,aimHand:game?.nextDualHand,
+ return {...pose,aim:true,aimHand:game?.nextDualHand,
   aimTarget:sightPoint(T,camera.position,camera.getWorldDirection(new T.Vector3()),{
    obstacles:obstacles??game?.obstacles,enemies:enemies??game?.enemies,range:160})};
 }

@@ -391,14 +391,14 @@ function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
  if(xr?.active){fpsView?.update(hudGame(),{visible:false});if(model)model.root.visible=false;xr.syncPose();return;}
  camera.rotation.set(p.pitch,p.yaw,0,'YXZ');
  if(screenView==='third'&&model){
-  const pose=m01Shoulder(p,feet()-eyeDrop(),shoulderClear(),end=>playerCover.cameraEnd(end));
+  const pose=m01Shoulder(p,feet()-eyeDrop(),shoulderClear(),end=>playerCover.cameraEnd(end),playerCover.shoulderBlend);
   camera.position.set(pose.x,pose.y,pose.z);
   model.root.visible=pose.showHero;model.root.position.set(p.x,feet(),p.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(p.yaw);
   const game=hudGame();
   if(game&&model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   const level=official?game?.suitStats?.level??mobilitySuit:mobilitySuit>1?mobilitySuit:game?.hideoutArmorLevel;
   if(level&&model.equipmentLevel!==level)model.setLevel(level);
-  if(pose.showHero&&dt)model.animate(now,moving,p.pitch,0,Number(fire&&!arcBusy(game?.arc)),dt,{sprint,vx:motion.velocity.x,vz:motion.velocity.z,firing:!!fire,airborne:!motion.grounded,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,...heroFlightFlags({...motion,arcActive:game?.player.arcActive}),...tpsAimFrame(T,{camera,enabled:true,aiming:fpsAim||fire,game})});
+  if(pose.showHero&&dt)model.animate(now,moving,p.pitch,0,Number(fire&&!arcBusy(game?.arc)),dt,{sprint,vx:motion.velocity.x,vz:motion.velocity.z,firing:!!fire,airborne:!motion.grounded,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,...heroFlightFlags({...motion,arcActive:game?.player.arcActive}),...tpsAimFrame(T,{cover:playerCover,camera,enabled:true,aiming:fpsAim||fire,game})});
  }else{camera.position.set(p.x,1.68+feet()-eyeDrop(),p.z);if(model)model.root.visible=false;}
  fpsView?.update(hudGame(),{dt,aim:fpsAim,moving,firing:fire,visible:screenView==='fps'&&stage<21&&!combatFailed});
 }

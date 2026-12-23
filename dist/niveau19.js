@@ -333,7 +333,8 @@ async function boot(){
   if(model)model.root.visible=view==='third'&&!finished;
   if(view==='third'&&model){
    const start={x:pp.x,y,z:pp.z},distance=3.55;
-   const end={x:pp.x+Math.sin(yaw)*distance*Math.cos(pitch)+Math.cos(yaw)*.50,y:y-Math.sin(pitch)*distance+.25,z:pp.z+Math.cos(yaw)*distance*Math.cos(pitch)-Math.sin(yaw)*.50};
+   const shoulderOffset=.50*playerCover.shoulderBlend;
+   const end={x:pp.x+Math.sin(yaw)*distance*Math.cos(pitch)+Math.cos(yaw)*shoulderOffset,y:y-Math.sin(pitch)*distance+.25,z:pp.z+Math.cos(yaw)*distance*Math.cos(pitch)-Math.sin(yaw)*shoulderOffset};
    playerCover.cameraEnd(end);
    let limit=1;
    for(const box of game.obstacles){if(box.noCollision)continue;const hit=segmentBox(start,end,box);if(hit!==null)limit=Math.min(limit,Math.max(.03,hit-.045));}
@@ -381,7 +382,7 @@ async function boot(){
     if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
     if(model.equipmentLevel!==game.suitStage)model.setLevel(game.suitStage||1);
     model.animate(game.time,Math.hypot(game.planarVelocity.x,game.planarVelocity.z)>.1,0,0,Number(bodyFire),dt,
-     {airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!coverMove&&(c.sprint||st.sprint),aim:bodyAim,...tpsAimFrame(T,{camera,enabled:true,aiming:bodyAim||bodyFire,game})});
+     {airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!coverMove&&(c.sprint||st.sprint),aim:bodyAim,...tpsAimFrame(T,{cover:playerCover,camera,enabled:true,aiming:bodyAim||bodyFire,game})});
    }
    if(!engaged)suitLock.clear();
    if(engaged){

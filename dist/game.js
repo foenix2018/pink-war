@@ -529,8 +529,9 @@ function updateCamera() {
   else {
     world.setPlayerVisible(true); weapon.visible = false;
     const distance = 5.1, start = { x: p.x, y: cameraShoulder + elevation, z: p.z };
-    const end = { x: p.x + Math.sin(yaw) * distance * Math.cos(pitch) + Math.cos(yaw) * .65,
-      y: cameraShoulder + elevation - Math.sin(pitch) * distance, z: p.z + Math.cos(yaw) * distance * Math.cos(pitch) - Math.sin(yaw) * .65 };
+    const shoulderOffset = .65 * playerCover.shoulderBlend;
+    const end = { x: p.x + Math.sin(yaw) * distance * Math.cos(pitch) + Math.cos(yaw) * shoulderOffset,
+      y: cameraShoulder + elevation - Math.sin(pitch) * distance, z: p.z + Math.cos(yaw) * distance * Math.cos(pitch) - Math.sin(yaw) * shoulderOffset };
     playerCover.cameraEnd(end);
     let nearest = 1;
     for (const box of world.obstacles) { const hit = segmentBox(start, end, { ...box, hx: box.hx + .2, hz: box.hz + .2 }); if (hit !== null) nearest = Math.min(nearest, Math.max(.09, hit - .05)); }
@@ -574,7 +575,7 @@ function updateWeaponVisuals(dt, firing, moving) {
       velocity:game.playerVelocity,
       ground:(x,z,y)=>game.footGroundHeight(x,z,y),
       crouched: game.player.crouched, airJumps: game.player.airJumps||0, firing: trigger>0,
-      sprint: currentSprinting, aim: !!(aiming||firing||game.charge>0),...tpsAimFrame(world.T,{camera:world.camera,enabled:view==='third'&&vr?.mode==='off',aiming:aiming||firing||game.charge>0,game}),saberSwing:game.weapon.melee?bladeSwingPose(game.bladePhase,game.bladeSlashSide):null,melee:meleeBlowFlight(game)
+      sprint: currentSprinting, aim: !!(aiming||firing||game.charge>0),...tpsAimFrame(world.T,{cover:playerCover,camera:world.camera,enabled:view==='third'&&vr?.mode==='off',aiming:aiming||firing||game.charge>0,game}),saberSwing:game.weapon.melee?bladeSwingPose(game.bladePhase,game.bladeSlashSide):null,melee:meleeBlowFlight(game)
     });
     if (view === 'fps') world.fpsGun.userData.animateHands?.(trigger, trigger ? .34 : .18, reloadLift, dt);
   }
@@ -999,8 +1000,9 @@ function stepFrame(timestamp, xrFrame) {
     $('aim-button').setAttribute('aria-pressed',String(aiming));
     currentSprinting=!aiming&&(touchSprinting||vrInput.sprint||keys.has('ShiftLeft')||keys.has('ShiftRight')||(move.id!==null&&Math.hypot(move.x,move.y)>=.88));
     game.precisionAiming=aimBlend>.55;
+    const firing = vr.mode==='xr' ? vrInput.fire : !!(firingPointers.size || vrInput.fire || game.weapon.semiAuto&&firePressQueued);
     const coverMove=playerCover.step(game.player,game.obstacles,{dt,x,z,yaw:facing,
-      allow:view==='third'&&vr.mode==='off'&&game.grapple?.phase==='idle',jump,aim:aiming||mouseAim||touchAimLatched||aimPointers.size>0||vrInput.precision||keys.has('MouseLeft')});
+      allow:view==='third'&&vr.mode==='off'&&game.grapple?.phase==='idle',jump,aim:aiming||mouseAim||touchAimLatched||aimPointers.size>0||vrInput.precision||firing});
     if(coverMove?.newYaw!=null)yaw=moveYaw=coverMove.newYaw;
     if(coverMove){currentSprinting=false;coverMove.bodyYaw=playerCover.yaw(yaw);coverMove.bodyOffset=playerCover.pose();}
     game.step(dt, { coverMove,x,z,yaw:coverMove?yaw:facing, moveYaw, xrRunBlend:vr.mode==='xr'?vrInput.runBlend:undefined, xrSprintGrip:vrInput.sprintGrip, gamepadMoving:vrInput.gamepadMoving, touchMoving:vr.mode!=='xr'&&move.id!==null&&!!(move.x||move.y), sprint: currentSprinting, jump,jumpPressed,crouchToggle });
@@ -1035,10 +1037,9 @@ function stepFrame(timestamp, xrFrame) {
       }
     }
     fireZoomBlend+=(Number(flashTimer>0&&!game.weapon.melee)-fireZoomBlend)*(1-Math.exp(-dt*14));
-    const firing = vr.mode==='xr' ? vrInput.fire : !!(firingPointers.size || vrInput.fire || game.weapon.semiAuto&&firePressQueued);
-    // Pose the authentic IK skeleton BEFORE raycasting. In 3P the projectile now leaves the
-    // current crouched/armed muzzle instead of the preceding frame's hand positions.
-    updateWeaponVisuals(dt, firing, moving); updateCamera();
+    // Aim the rig at the current shoulder camera before reading the animated muzzle.
+    updateCamera();
+    updateWeaponVisuals(dt, firing, moving);
     // XR muzzle must match the controller pose this frame, not the previous.
     if(vr.mode==='xr')vr.update(dt,flashTimer,recoil,weaponFeel.state);
     // Firearms appear once the outgoing hilt has passed the belt line.

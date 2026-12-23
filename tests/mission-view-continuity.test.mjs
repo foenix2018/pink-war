@@ -41,3 +41,16 @@ test('Shoulder view can see the hero but cannot cross a closed room or shoot fro
  assert.match(src,/tpsShotRay\(T,\{camera,model:rig\.model,hand:g\.nextDualHand/);
  assert.match(src,/obstacles:g\.obstacles,enemies:g\.enemies/);
 });
+
+test('Shoulder change mirrors the camera before sweeping the chosen side',()=>{
+ const player={x:0,z:0,pitch:0,yaw:0};
+ const clear=()=>true;
+ const left=m01Shoulder(player,3,clear,null,-1);
+ assert.deepEqual(left,{x:-.57,y:4.5,z:3.45,showHero:true});
+ const centered=m01Shoulder(player,3,clear,null,0);
+ assert.equal(centered.x,0);
+ const leftWall=(x,_z,r)=>x-r>-.40;
+ const clipped=m01Shoulder(player,3,leftWall,null,-1);
+ assert.ok(clipped.x >= -.26 && clipped.z < left.z);
+ assert.deepEqual(m01Shoulder(player,3,leftWall,null,1),m01Shoulder(player,3,clear));
+});

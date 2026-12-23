@@ -1225,10 +1225,12 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
      const text=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
      files=JSON.parse(text);
    }
+   // Le module jouable reste éditable, avec les mêmes dépendances et ressources empaquetées.
+   delete files['v32-campaign-entry.mjs'];
    const imports=Object.fromEntries(Object.entries(files).map(([name,code])=>['pw/'+name,URL.createObjectURL(new Blob([code],{type:'text/javascript'}))]));
    imports.three=imports['pw/vendor/three.module.min.js'];
    const map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports});document.head.append(map);
-   await import('pw/v32-campaign-entry.mjs');task.textContent='';
+   await import('./m20-v50-campaign-entry.mjs?v=epaule-1');task.textContent='';
  }catch(e){task.textContent='Impossible de préparer Convergence : '+e.message;console.error(e);}
  }catch(e){task.textContent='Impossible de charger Convergence : '+e.message;console.error(e);}
 })();

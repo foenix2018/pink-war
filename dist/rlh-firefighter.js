@@ -101,7 +101,16 @@ export function createRLHSoldier(kit,createGun,profile){
   const armor=createAegisArmor(actor,kit,profile);
   const chestRest=body.getWorldPosition(new T.Vector3());
   const climbPose=createHeroMantlePose(actor);
-  let rightClimb=null;
+  let restRight=null;
+  function rightGlove(){
+    if(!restRight){
+      restRight=createGlove(kit.gloves,{sleeve:false});
+      restRight.name='Main droite libre';
+      restRight.userData.setLevel(level);
+      root.add(restRight);
+    }
+    return restRight;
+  }
   const climbPalmAxis=new T.Vector3(0,1,0),openGloveQ=new T.Quaternion(),rootQ=new T.Quaternion(),axisQ=new T.Quaternion();
   const climbSmooth=k=>{k=clamp(k);return k*k*(3-2*k);};
   function solveClimbHands(climb){
@@ -146,7 +155,11 @@ export function createRLHSoldier(kit,createGun,profile){
   let arcArm=false;
   // Coup de poing de la main libre : l'arme reste dans la main droite, le bras gauche quitte son appui et suit le mouvement libre (hero-melee-motion-data.js).
   let punching=false;
-  const supported=()=>!arcArm&&!punching&&(!!WEAPON_FRAME[weapon].dual||!!WEAPON_FRAME[weapon].support&&!previewCarry);
+  let triggerArm=1;
+  const gloveFor=i=>i===triggerArm ? gun.userData.hand : gun.userData.support;
+  const handOnGun=i=>i===triggerArm||supported();
+  const freeGlove=()=>triggerArm===1 ? rest : rightGlove();
+  const supported=()=>!arcArm&&!punching&&!gun.userData.leftArmBusy&&(!!WEAPON_FRAME[weapon].dual||!!WEAPON_FRAME[weapon].support&&!previewCarry);
   const soleSamples=[];
   for(const mesh of actor.parts){if(mesh.name!=='RLH rubber')continue;const p=mesh.geometry.attributes.position;
     for(const sign of [-1,1]){const candidates=[];for(let i=0;i<p.count;i++)if(p.getY(i)<.07&&p.getX(i)*sign>.05)candidates.push(i);
@@ -171,18 +184,37 @@ export function createRLHSoldier(kit,createGun,profile){
   }
   // A one-handed weapon must not leave the free hand holding an invisible
   // rifle. Its counter-swing comes from the existing idle/walk/run takes.
-  const freeArmNames=['LeftShoulder','LeftArm','LeftForeArm','LeftHand'],freeArmPose=new Map(freeArmNames.map(n=>[n,bone(n)?.quaternion.clone()])),freeArmTracks={};
-  for(const name of ['idle','walk','run'])freeArmTracks[name]=data.clips.find(c=>c.name===name).animation.tracks.filter(t=>freeArmNames.some(n=>t.name==='mixamorig'+n+'.quaternion')).map(t=>({name:t.name.split('.')[0].replace('mixamorig',''),read:t.createInterpolant()}));
+  const freeArmNames=['Left','Right'].map(side=>['Shoulder','Arm','ForeArm','Hand'].map(part=>side+part));
+  const freeArmPose=new Map(freeArmNames.flat().map(n=>[n,bone(n).quaternion.clone()]));
+  const freeArmTracks={};
+  for(const name of ['idle','walk','run']){
+    const tracks=data.clips.find(c=>c.name===name).animation.tracks;
+    freeArmTracks[name]=freeArmNames.map(names=>tracks.filter(t=>names.some(n=>t.name==='mixamorig'+n+'.quaternion')).map(t=>({
+      name:t.name.split('.')[0].replace('mixamorig',''),read:t.createInterpolant()
+    })));
+  }
   function poseFreeArm(dt,cycle,flight){
     if(supported())return;
-    const name=!cycle.moving||flight.airborne?'idle':cycle.motion.startsWith('run')?'run':'walk',time=actor.actions[name].time;
-    for(const t of freeArmTracks[name]){const q=freeArmPose.get(t.name);q.slerp(new T.Quaternion().fromArray(t.read.evaluate(time)),1-Math.exp(-dt*14));bone(t.name).quaternion.copy(q);}
+    const name=!cycle.moving||flight.airborne?'idle':cycle.motion.startsWith('run')?'run':'walk';
+    const time=actor.actions[name].time;
+    for(const t of freeArmTracks[name][1-triggerArm]){
+      const q=freeArmPose.get(t.name);
+      q.slerp(new T.Quaternion().fromArray(t.read.evaluate(time)),1-Math.exp(-dt*14));
+      bone(t.name).quaternion.copy(q);
+    }
   }
-  function wristTargets(){root.updateMatrixWorld(true);return [supported()?gun.userData.support.localToWorld(new T.Vector3(...GRIP.wrist)):rest.localToWorld(new T.Vector3(...GRIP.wrist)),gun.userData.hand.localToWorld(new T.Vector3(...GRIP.wrist))];}
+  function wristTargets(){
+    root.updateMatrixWorld(true);
+    return arms.map((_,i)=>handOnGun(i)?gloveFor(i).localToWorld(new T.Vector3(...GRIP.wrist)):null);
+  }
   function fitMount(){
     for(let j=0;j<16;j++){
       root.updateMatrixWorld(true);const targets=wristTargets(),move=new T.Vector3(),s=root.getWorldScale(new T.Vector3()).y;let corrections=0;
-      for(let i=0;i<2;i++){if(i===0&&!supported())continue;const a=arms[i],center=a.upper.getWorldPosition(new T.Vector3()),delta=center.clone().sub(targets[i]),distance=delta.length(),reach=(a.fore.position.length()+a.hand.position.length())*s-.006*s;if(distance>reach){move.add(delta.normalize().multiplyScalar((distance-reach)/s));corrections++;}}
+      for(let i=0;i<2;i++){
+        if(!targets[i])continue;
+        const a=arms[i],center=a.upper.getWorldPosition(new T.Vector3()),delta=center.clone().sub(targets[i]),distance=delta.length(),reach=(a.fore.position.length()+a.hand.position.length())*s-.006*s;
+        if(distance>reach){move.add(delta.normalize().multiplyScalar((distance-reach)/s));corrections++;}
+      }
       if(!corrections)break;move.applyQuaternion(root.getWorldQuaternion(new T.Quaternion()).invert());mount.position.addScaledVector(move,.8/corrections);
     }
   }
@@ -203,13 +235,30 @@ export function createRLHSoldier(kit,createGun,profile){
     }
   }
   function attachFreeHand(){
-    if(!rest.visible)return;root.updateMatrixWorld(true);const hand=arms[0].hand;
-    rest.quaternion.copy(root.getWorldQuaternion(new T.Quaternion()).invert().multiply(hand.getWorldQuaternion(new T.Quaternion())).multiply(rest.userData.rlh.quaternion.clone().invert()));
-    const position=root.worldToLocal(hand.getWorldPosition(new T.Vector3())).sub(new T.Vector3(...GRIP.wrist).multiply(rest.scale).applyQuaternion(rest.quaternion));rest.userData.setBasePosition(position.toArray());
+    if(supported())return;
+    const glove=freeGlove(),hand=arms[1-triggerArm].hand;
+    root.updateMatrixWorld(true);
+    glove.quaternion.copy(root.getWorldQuaternion(new T.Quaternion()).invert().multiply(hand.getWorldQuaternion(new T.Quaternion())).multiply(glove.userData.rlh.quaternion.clone().invert()));
+    const position=root.worldToLocal(hand.getWorldPosition(new T.Vector3())).sub(new T.Vector3(...GRIP.wrist).multiply(glove.scale).applyQuaternion(glove.quaternion));
+    glove.userData.setBasePosition(position.toArray());
   }
-  function solveArms(){fitMount();const targets=wristTargets();for(let i=0;i<2;i++){const arm=arms[i];
-    if(i!==0||supported()){const pole=root.localToWorld(new T.Vector3(i===0?-.55:.55,1.05,.15));solveChain(arm.upper,arm.fore,arm.hand,targets[i],pole);const glove=i===0?gun.userData.support:gun.userData.hand;arm.hand.quaternion.copy(arm.hand.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(glove.getWorldQuaternion(new T.Quaternion())).multiply(glove.userData.rlh.quaternion));arm.hand.updateWorldMatrix(false,true);}
-    arm.elbow.copy(arm.shoulder.worldToLocal(arm.fore.getWorldPosition(new T.Vector3())));arm.wrist.copy(arm.shoulder.worldToLocal(arm.hand.getWorldPosition(new T.Vector3())));arm.upper.userData.length=arm.fore.position.length();arm.fore.userData.length=arm.hand.position.length();}}
+  function solveArms(){
+    fitMount();
+    const targets=wristTargets();
+    for(let i=0;i<2;i++){
+      const arm=arms[i];
+      if(targets[i]){
+        const pole=root.localToWorld(new T.Vector3(i===0?-.55:.55,1.05,.15));
+        solveChain(arm.upper,arm.fore,arm.hand,targets[i],pole);
+        const glove=gloveFor(i);
+        arm.hand.quaternion.copy(arm.hand.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(glove.getWorldQuaternion(new T.Quaternion())).multiply(glove.userData.rlh.quaternion));
+        arm.hand.updateWorldMatrix(false,true);
+      }
+      arm.elbow.copy(arm.shoulder.worldToLocal(arm.fore.getWorldPosition(new T.Vector3())));
+      arm.wrist.copy(arm.shoulder.worldToLocal(arm.hand.getWorldPosition(new T.Vector3())));
+      arm.upper.userData.length=arm.fore.position.length();arm.fore.userData.length=arm.hand.position.length();
+    }
+  }
   // Coups au corps à corps (crosse, pied, poing libre) : les os utiles prennent la pose du mouvement libre, par-dessus la locomotion ;
   // le poing libre quitte l'arme, le pied de frappe se lève (le pied d'appui reste posé), la crosse n'emprunte que la torsion du buste.
   const bq0=new T.Quaternion(),bq1=new T.Quaternion(),bRoot=new T.Quaternion(),bParent=new T.Quaternion();
@@ -231,37 +280,53 @@ export function createRLHSoldier(kit,createGun,profile){
   const api={root,hips,spine,body,rig:root,head,hair:new T.Group(),legs,knees,feet,gun,freeHand:rest,arms,pennants:[],actor,armor,jetpackFX,nativeSkeleton:actor.skeleton,targetHeight,heightScale:targetHeight/2,measuredUnscaledHeight:2,weapon:0,
     setFootSoles(points){motionDriver.setSoles(points);},
     jointPositions(){root.updateWorldMatrix(true,true);const at=o=>o.getWorldPosition(new T.Vector3()),out={pelvis:at(hips),chest:at(body),head:at(head)};for(let i=0;i<2;i++){const side=i===0?'left':'right',prefix=i===0?'Left':'Right';out[side+'Hip']=at(legs[i]);out[side+'Knee']=at(knees[i]);out[side+'Ankle']=at(feet[i]);out[side+'Toe']=at(bone(prefix+'ToeBase'));out[side+'Shoulder']=at(arms[i].upper);out[side+'Elbow']=at(arms[i].fore);out[side+'Wrist']=at(arms[i].hand);}return out;},
-    setWeapon(index){weapon=index;this.weapon=index;gun.userData.setVariant(index);rest.visible=!WEAPON_FRAME[index].support;
+    setWeapon(index){
+      weapon=index;this.weapon=index;gun.userData.setVariant(index);
+      triggerArm=1;
+      rest.visible=!supported();
+      if(restRight)restRight.visible=false;
       anchor.set(.19,1.29,-.32);root.updateMatrixWorld(true);
-      for(let j=0;j<75;j++){mount.position.copy(anchor);root.updateMatrixWorld(true);const ws=wristTargets();let fits=true;for(let i=0;i<2;i++){if(i===0&&!WEAPON_FRAME[index].support)continue;const arm=arms[i],p=arm.upper.getWorldPosition(new T.Vector3()),reach=(arm.fore.position.length()+arm.hand.position.length())*root.getWorldScale(new T.Vector3()).y;if(p.distanceTo(ws[i])>reach-.012)fits=false;}if(fits)break;anchor.z+=.008;}
+      for(let j=0;j<75;j++){mount.position.copy(anchor);root.updateMatrixWorld(true);const ws=wristTargets();let fits=true;for(let i=0;i<2;i++){if(!ws[i])continue;const arm=arms[i],p=arm.upper.getWorldPosition(new T.Vector3()),reach=(arm.fore.position.length()+arm.hand.position.length())*root.getWorldScale(new T.Vector3()).y;if(p.distanceTo(ws[i])>reach-.012)fits=false;}if(fits)break;anchor.z+=.008;}
       mount.position.copy(anchor);attachFreeHand();solveArms();
     },
-    setLevel(n){level=clamp(Math.floor(Number(n)||1),1,10);armor.setLevel(level);jetpackFX.setStage(level);gun.userData.setLevel(level);rest.userData.setLevel(level);},
+    setLevel(n){level=clamp(Math.floor(Number(n)||1),1,10);armor.setLevel(level);jetpackFX.setStage(level);gun.userData.setLevel(level);rest.userData.setLevel(level);restRight?.userData.setLevel(level);},
     get equipmentLevel(){return level;},get visibleParts(){return armor.count;},get batchCount(){return armor.parts.length;},
     animate(time,moving,recoil=0,reload=0,trigger=0,dt=.016,flight={}){
       dt=clamp(dt,0,.08);if(dt===0){actor.skeleton.update();return;}
       mount.visible=!flight.mantle;
-      if(rightClimb)rightClimb.visible=false;
+      if(restRight)restRight.visible=false;
       if(flight.mantle){
         root.rotation.y=flight.mantle.yaw;
         actor.animateNative(time,dt,'idle',1);
         climbPose(flight.mantle.progress);
         const plant=solveClimbHands(flight.mantle);
-        if(!rightClimb){rightClimb=createGlove(kit.gloves,{sleeve:false});rightClimb.name='Main droite en appui';root.add(rightClimb);}
-        rest.visible=rightClimb.visible=true;
-        rest.userData.animate({relax:.92},dt);rightClimb.userData.animate({relax:.92},dt);
-        fitClimbGlove(rest,arms[0].hand,plant[0]);fitClimbGlove(rightClimb,arms[1].hand,plant[1]);
+        rightGlove();
+        rest.visible=restRight.visible=true;
+        rest.userData.animate({relax:.92},dt);restRight.userData.animate({relax:.92},dt);
+        fitClimbGlove(rest,arms[0].hand,plant[0]);fitClimbGlove(restRight,arms[1].hand,plant[1]);
         actor.skeleton.update();updateThrusters(dt,flight,{speed:0},this.equipmentLevel);return;
       }
       rest.userData.setBaseQuaternion(null);
+      restRight?.userData.setBaseQuaternion(null);
       arcArm=!!flight.arcArm&&!flight.unarmed&&!WEAPON_FRAME[weapon].melee;
       const aiming=trigger>.1||!!flight?.firing||!!flight?.aim;
       previewCarry=!!flight?.preview&&!moving&&!aiming&&!reload&&!WEAPON_FRAME[weapon].melee;
       const blow=flight.melee&&!flight.airborne&&!flight.unarmed?heroMeleeSample(flight.melee.kind,flight.melee.t,flight.melee.variant):null;
       punching=!!blow&&blow.kind==='punch'&&blow.w>.25;
-      rest.visible=!supported();gun.userData.support.visible=supported()&&gun.userData.showSupport;
+      const frame=WEAPON_FRAME[weapon];
+      // The paired pistols already have a muzzle on each side. The arm cannon,
+      // grappling and melee keep the equipment and animation of their own arm.
+      const canSwap=!frame.dual&&!frame.melee&&!arcArm&&!blow&&!flight.unarmed&&!flight.airborne&&!gun.userData.leftArmBusy;
+      const shoulder=canSwap
+        ? clamp(Number.isFinite(flight.shoulderBlend)?flight.shoulderBlend:(flight.shoulderSide===-1?-1:1),-1,1)
+        : 1;
+      triggerArm=shoulder<0?0:1;
+      const supportOnGun=supported();
+      rest.visible=!supportOnGun&&triggerArm===1;
+      if(!supportOnGun&&triggerArm===0)rightGlove().visible=true;
+      gun.userData.support.visible=supportOnGun&&gun.userData.showSupport;
       const motionState=motionDriver.update.call(this,time,moving,recoil,dt,flight,
-        {aiming,beforeJump:flight.unarmed?null:cycle=>poseFreeArm(dt,cycle,flight),freeLeft:!supported()});
+        {aiming,beforeJump:flight.unarmed?null:cycle=>poseFreeArm(dt,cycle,flight),freeLeft:!supportOnGun&&triggerArm===1});
       const {low,recoilBody}=motionDriver;
       // Civilian LYLU uses the motion before the weapon pulls both hands
       // towards the rifle. The hidden source rig is only a pose provider.
@@ -270,7 +335,10 @@ export function createRLHSoldier(kit,createGun,profile){
       applyBlow(blow);
       root.updateMatrixWorld(true);
       const chest=root.worldToLocal(body.getWorldPosition(new T.Vector3())),delta=chest.clone().sub(chestRest);
-      mount.position.copy(anchor).add(delta);mount.position.y-=low*.06;mount.position.z+=recoil*.08;
+      mount.position.copy(anchor).add(delta);
+      mount.position.x=anchor.x*shoulder+delta.x;
+      mount.position.y-=low*.06;
+      mount.position.z+=recoil*.08;
       if(flight?.preview){mount.position.y-=.14;mount.position.z+=.10;}
       gun.rotation.x=clamp(reload)*Math.PI/2+recoil*.17+(flight.aimPitch||0);
       const lowerWeapon=arcArm||!aiming&&!reload&&!WEAPON_FRAME[weapon].melee&&!flight?.airborne&&!flight?.crouched;
@@ -279,18 +347,22 @@ export function createRLHSoldier(kit,createGun,profile){
         gun.rotation.x-=carry*(moving?.48:previewCarry?1.12:.91);
         root.updateMatrixWorld(true);
         const wrist=mount.worldToLocal(gun.userData.hand.localToWorld(new T.Vector3(...GRIP.wrist)));
-        const ready=new T.Vector3(previewCarry?.30:.24,moving?1.16:1.075,moving?-.21:-.10).sub(wrist).add(delta);
+        const ready=new T.Vector3((previewCarry?.30:.24)*shoulder,moving?1.16:1.075,moving?-.21:-.10).sub(wrist).add(delta);
         mount.position.lerp(ready,carry);
       }
       if(WEAPON_FRAME[weapon].melee){const slash=flight?.saberSwing||{};gun.rotation.set((slash.x||0)-.12,slash.y||0,slash.z||0);}else{gun.rotation.y=gun.rotation.z=0;}
       const worldAim=flight.aimTarget&&!reload&&!arcArm&&!WEAPON_FRAME[weapon].melee;
       tpsWeight+=(Number(!!worldAim)-tpsWeight)*(1-Math.exp(-dt*17));
       if(worldAim)alignWorldWeapon(flight.aimTarget,flight.aimHand,trigger>.1?.95:tpsWeight*.9);
-      gun.userData.animateHands(trigger,.18+recoilBody*.3,reload,dt);rest.userData.animate({relax:.65},dt);attachFreeHand();
+      gun.userData.animateHands(trigger,.18+recoilBody*.3,reload,dt,triggerArm===0?-1:1);
+      if(!supportOnGun){
+        freeGlove().userData.animate({relax:.65},dt);
+        attachFreeHand();
+      }
       solveArms();actor.skeleton.update();
       updateThrusters(dt,flight,motionState,this.equipmentLevel);
     },
-    dispose(){jetpackFX.dispose();armor.dispose();actor.dispose();rest.userData.dispose();rightClimb?.userData.dispose();gun.userData.disposeDynamic?.();}
+    dispose(){jetpackFX.dispose();armor.dispose();actor.dispose();rest.userData.dispose();restRight?.userData.dispose();gun.userData.disposeDynamic?.();}
   };
   api.setWeapon(0);api.setLevel(1);api.animate(0,false);
   root.updateMatrixWorld(true);const standingBounds=new T.Box3().setFromObject(root,true);api.measuredUnscaledHeight=standingBounds.max.y-standingBounds.min.y;api.heightScale=targetHeight/api.measuredUnscaledHeight;return api;
