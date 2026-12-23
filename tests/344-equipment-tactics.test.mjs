@@ -59,8 +59,9 @@ test('the campaign reserves N-08 for later encounters while arena unlocks it at 
 test('in the full ballistics simulation N-08 completes repeated cover cycles and fires only from its exposed position',()=>{
  const g=new ArenaGame([wall],()=>.5);g.nextWave=-1;g.toSpawn=0;Object.assign(g.player,{x:0,z:0});g.invulnerable=1e6;
  const e={...make(),speed:2.4,hp:1000,elite:false,aimHeight:1.6,hitRadius:.9,attackTimer:0,grounded:true,verticalSpeed:0,lastKnownX:0,lastKnownZ:0,lastKnownHeight:0,alertedUntil:100,yaw:0,patrolAngle:0,patrolTimer:1};g.enemies=[e];const states=new Set();let shots=0;
- for(let i=0;i<900;i++){g.step(1/30,{});states.add(e.tactics?.state);for(const event of g.drainEvents())if(event.type==='enemy-shot'){shots++;assert.equal(e.tactics.state,'peek');assert.equal(segmentBox({x:e.x,y:e.elevation+e.aimHeight,z:e.z},{x:0,y:1.25,z:0},wall),null);}}
- assert.deepEqual([...states].sort(),['cover','peek','relocate','return']);assert.ok(shots>=4,'the robot repeatedly emerges, fires and takes cover again');
+ for(let i=0;i<900;i++){g.step(1/30,{});states.add(e.combatPose);for(const event of g.drainEvents())if(event.type==='enemy-shot'){shots++;assert.ok(!['cover','return'].includes(e.combatPose),'jamais un tir depuis l’abri');assert.equal(segmentBox({x:e.x,y:e.elevation+e.aimHeight,z:e.z},{x:0,y:1.25,z:0},wall),null);}}
+ // Depuis enemy-squad-mind.js il ne reste plus à tourner derrière la même caisse : il s’abrite, sort, tire, puis contourne.
+ for(const s of ['cover','peek','relocate','return','flank'])assert.ok(states.has(s),s);assert.ok(shots>=4,'the robot repeatedly emerges, fires and takes cover again');
 });
 
 test('AT HOME outdoor robots use the same cover loop without moving the tracked player',()=>{

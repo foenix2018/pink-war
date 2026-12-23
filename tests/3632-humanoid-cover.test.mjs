@@ -60,11 +60,13 @@ test('the full simulation routes round low walls, repeatedly ducks and peeks, an
    g.step(1/30,{});states.add(e.combatPose);if(last!==e.combatPose&&e.combatPose==='cover')cycles++;last=e.combatPose;
    assert.ok(Math.abs(e.x-wall.x)>=wall.hx+e.radius-.001||Math.abs(e.z-wall.z)>=wall.hz+e.radius-.001,'body stays outside wall');
    for(const event of g.drainEvents())if(event.type==='enemy-shot'){
-    shots++;assert.equal(e.combatPose,'peek');assert.equal(e.awareness,'engaged');
+    shots++;assert.ok(!['cover','return'].includes(e.combatPose),'jamais un tir depuis l’abri');assert.equal(e.awareness,'engaged');
     assert.equal(segmentBox({x:event.x,y:event.y,z:event.z},threat,wall),null,'actual projectile has a free lane');
    }
   }
-  assert.deepEqual([...states].sort(),['cover','peek','relocate','return']);assert.ok(cycles>=6&&shots>=6,form);
+  // Il s’abrite et sort tirer ; depuis enemy-squad-mind.js il contourne aussi au lieu de répéter le même cycle sans fin.
+  for(const s of ['cover','peek','relocate'])assert.ok(states.has(s),form+' '+s);
+  assert.ok(cycles>=6&&shots>=6,form);
   assert.equal(e.tactics.failedCovers?.length||0,0,'a valid return is not mistaken for a stalled previous cycle');
  }
 });

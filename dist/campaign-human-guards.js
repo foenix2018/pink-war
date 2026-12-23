@@ -1,6 +1,5 @@
 import {attachJanusGuards} from './m08-augmented-guards.js?v=human-roster-6-p9-v84';
-import {ORDRE_PROFILES} from './campaign-defenders.js?v=p9-v84';
-import {janusPlayerPulse} from './m08-defender-posts.js?v=stations-1';
+import {createGuardSquad,guardSoldierProfile} from './campaign-guard-mind.js';
 import {createGuardParts} from './m08-guard-neutralization.js?v=viseur214';
 import {footprintContains,solidCollider} from './world-collision.js';
 import {CAMPAIGN_ORDRE_STATIONS} from './campaign-human-stations.js?v=renforts-1';
@@ -52,17 +51,17 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
  const posts=stations.map((p,i)=>normalizeGuardStation(p,level,i,game));
  if(!posts.length)return {ready:Promise.resolve(true),collectNearby:()=>false,stats:()=>({posts:[]}),threatNear:()=>false,beforeStep(){},afterStep(){},reset(){},dispose(){}};
  const eligible=(p,beat)=>guardStageReached(p,beat,order);
- if(level===5&&game.contactPath)for(const p of posts){p.postWalkable=p.fallWalkable;p.fallBounds={x0:-96,x1:96,z0:-98,z1:98};p.fallWalkable=(x,z,r=.29)=>guardPlacementOpen(game,{x,y:p.y,z},r);}
+ // Le soldat quitte son poste : sa chute et son arme doivent tenir là où il tombe, pas dans la pièce de départ.
+ for(const p of posts){p.fallBounds={x0:-1e4,x1:1e4,z0:-1e4,z1:1e4};p.fallWalkable=(x,z,r=.29)=>{const y=squad?.crew.find(e=>e.guardId===p.id)?.elevation??p.y;return guardPlacementOpen(game,{x,y,z},r);};}
  const parts=createGuardParts(characterId,undefined,posts.map(p=>p.id));
- const pursuit=level===5&&typeof game.contactPath==='function'?(e,target)=>game.contactPath(game,e,target):null;
+ const squad=createGuardSquad(game,{profile:guardSoldierProfile(level),seed:level,open:v=>guardPlacementOpen(game,v)});
  const policy={
-  pursuit,
-  profile:pursuit?{...ORDRE_PROFILES.introduction,memory:game.contactMemory,speed:1.04}:level<=5?ORDRE_PROFILES.introduction:level>=15?ORDRE_PROFILES.siege:ORDRE_PROFILES.janus,
+  range:squad.profile.sight+8,
+  defender:(plan,post)=>squad.soldier(plan,post,posts.findIndex(p=>p.id===post.id)),
+  sight:(p,player,ctx,soldier)=>squad.sight(p,player,ctx.wall,soldier.alerted()),
   plan:post=>({post,label:post.label,objective:post.id,kind:post.weapon==='VIGIE-8'?'impulsion':'poste',bounds:post.bounds,route:post.route,initialDelay:2.4+post.phase*.25,wait:2.1}),
   active:(p,ctx)=>eligible(p,ctx.stage)&&guardPlacementOpen(game,p),
-  visible:(p,ctx)=>eligible(p,ctx?.stage)&&guardPlacementOpen(game,p),
-  walkable:(plan,v,ctx,route)=>(pursuit&&route==='pursuit'?guardPlacementOpen(game,v):(plan.post.postWalkable||plan.post.fallWalkable)(v.x,v.z,.29))&&
-    (Math.abs((ctx.player.elevation||0)-v.y)>.75||Math.hypot(ctx.player.x-v.x,ctx.player.z-v.z)>.57)
+  visible:(p,ctx)=>eligible(p,ctx?.stage)&&guardPlacementOpen(game,p)
  };
  const layer=attachJanusGuards(T,scene,[],{low,stations:posts,policy});
  let until=-Infinity,promptAt=-Infinity,occluded=(a,b)=>game.blockedByShot(a,b);
@@ -89,7 +88,9 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
  };
  const propImpact=(target,hit)=>{
   if(!target?.guardId||!posts.some(p=>p.id===target.guardId))return previousImpact?.call(game,target,hit);
-  if(hit?.bullet&&layer.impact(target,hit.bullet,game.time,game.random)){
+  const fell=hit?.bullet&&layer.impact(target,{...hit.bullet,damage:game.projectileDamageOf?.(hit.bullet,hit.at)??hit.bullet.damage},game.time,game.random);
+  if(fell?.wounded)game.event('hit',{...hit.at,zone:target.zone==='haut'?'head':target.zone==='jambes'?'legs':'torso',playerSource:true});
+  else if(fell){
    game.event('hit',{...hit.at,playerSource:true,neutralized:true});
    notice('Garde neutralisé · pièce électronique récupérable',2.2);
   }
@@ -101,7 +102,7 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
   if(game.onCampaignPropImpact!==propImpact){previousImpact=game.onCampaignPropImpact;game.onCampaignPropImpact=propImpact;}
   const player=game.player,beat=stage(),t=game.time;
   if(game.state==='playing'&&canAct())layer.stepDefense(dt,t,{active:true,stage:beat,player,wall:occluded,obstacles:game.obstacles,
-   playerThreatened:t<until,fire:(a,b)=>janusPlayerPulse(game,a,b,'ordre-humain')});
+   playerThreatened:t<until,fire:(a,b,ai)=>squad.shoot(a,b,ai)});
  }
  function afterStep(){
   const player=game.player;
@@ -116,7 +117,7 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
  return {ready:layer.ready,collectNearby,stats:layer.stats,reset,beforeStep,afterStep,
   threatNear(distance=12){const supported=new Set(posts.filter(p=>eligible(p,stage())).map(p=>p.id));return layer.stats().posts.some(p=>supported.has(p.id)&&!p.fall&&p.visible&&Math.abs(p.position.y-(game.player.elevation||0))<1.5&&Math.hypot(p.position.x-game.player.x,p.position.z-game.player.z)<distance);},
   dispose(){
-   button?.remove();layer.dispose();game.reset=savedReset;game.step=savedStep;game.event=savedEvent;
+   button?.remove();squad.clear();layer.dispose();game.reset=savedReset;game.step=savedStep;game.event=savedEvent;
    if(game.campaignPropTarget===propTarget)game.campaignPropTarget=previousTarget;
    if(game.onCampaignPropImpact===propImpact)game.onCampaignPropImpact=previousImpact;
    delete game.humanGuardStats;

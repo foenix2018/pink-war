@@ -5,7 +5,7 @@ const eye=e=>({x:e.x,y:(e.elevation||0)+1.25,z:e.z});
 // ORDRE's own local tactics. Decisions consume perceptions/memory, never a
 // concealed player's live transform. Navigation and collisions stay authoritative.
 export function squadOrder(e,ctx){
- const {time,threat,seen,obstacles,allies,segmentBox}=ctx;
+ const {time,threat,seen,obstacles,allies,segmentBox,leash=null,fireOnMove=false}=ctx;
  if(['synth','probe'].includes(e.form))return null;
  const t=e.tactics||={state:'advance',nextPlan:0,until:0,shots:0,cover:null};
  if(e.awareness==='patrol'||!Number.isFinite(threat?.x)||!Number.isFinite(threat?.z)||Math.abs((e.elevation||0)-(threat.floor??threat.y-1.25))>.7){t.cover=null;t.flank=null;t.state='advance';return null;}
@@ -20,7 +20,7 @@ export function squadOrder(e,ctx){
  if((e.ranged||underFire||t.cover)&&(!['brute','se04'].includes(e.form)||underFire||t.cover)&&range>6){
   if(t.cover&&!coverStillBlocks(e,t.cover,threat,time)){t.cover=null;t.nextPlan=time+.35;}
   if(!t.cover&&time>=t.nextPlan&&(seen||underFire)){
-   t.nextPlan=time+2.2;t.cover=chooseTacticalCover(e,threat,obstacles,allies,segmentBox,time);
+   t.nextPlan=time+2.2;t.cover=chooseTacticalCover(e,threat,obstacles,allies,segmentBox,time,leash);
    if(t.cover){t.state='relocate';t.until=time+8;}
   }
   if(t.cover){
@@ -31,7 +31,7 @@ export function squadOrder(e,ctx){
    }else if(t.state==='cover'&&time>=t.until&&!underFire){t.state='peek';t.until=time+2.8;t.shots=0;}
    else if(t.state==='peek'&&(underFire||t.shots>=2||time>=t.until)){t.state='return';t.until=time+4;}
    const point=t.state==='peek'?t.cover.peek:t.cover.hidden;
-   return {point,stopDistance:t.state==='peek'?.24:.078,canFire:t.state==='peek'&&seen&&distance(e,point)<.7,state:t.state,speedScale:underFire?1.12:1,
+   return {point,stopDistance:t.state==='peek'?.24:.078,canFire:seen&&(t.state==='peek'&&distance(e,point)<.7||fireOnMove&&t.state==='relocate'),state:t.state,speedScale:underFire?1.12:1,
     crouched:!!t.cover.crouch&&t.state!=='peek',crouchAmount:t.state==='peek'?0:t.cover.crouchAmount};
   }
  }

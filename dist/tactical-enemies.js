@@ -56,7 +56,8 @@ export function coverStillBlocks(enemy,cover,threat,time){
  }
  return cover.valid;
 }
-export function chooseTacticalCover(enemy,threat,obstacles,allies,segmentBox,time=0){
+// `leash` (escouade) : trajet et recul maximaux, pour ne pas quitter le combat vers une caisse au bout de la cour.
+export function chooseTacticalCover(enemy,threat,obstacles,allies,segmentBox,time=0,leash=null){
   const floor=enemy.elevation||0,r=enemy.radius||.65,margin=r+.28,scale=scaleOf(enemy),headTop=Math.max(...robotTargetSpheres({...enemy,coverCrouch:0}).map(p=>(p.y+p.r-floor)/scale)),minimum=(headTop-ROBOT_CROUCH_DROP*MAX_COVER_CROUCH)*scale+.022;
   const free=p=>(enemy.worldCanWalk?.(p.x,p.z,r,enemy)!==false)&&obstacles.every(b=>b.walkableSurface||(b.y||0)+b.height<floor+.12||(b.y||0)>floor+1.9||Math.abs(p.x-b.x)>b.hx+r+.08||Math.abs(p.z-b.z)>b.hz+r+.08);
   let best=null;
@@ -74,7 +75,7 @@ export function chooseTacticalCover(enemy,threat,obstacles,allies,segmentBox,tim
         const hidden={x:wall.x+nx*(normal+margin)+tx*along,z:wall.z+nz*(normal+margin)+tz*along};
         const peek={x:wall.x+nx*(normal+margin)+tx*side*(tangent+margin+.3),z:wall.z+nz*(normal+margin)+tz*side*(tangent+margin+.3)};
         const travel=distance(enemy,hidden),range=distance(hidden,threat);
-        if(travel>16||range<6||range>46||!free(hidden)||!free(peek))continue;
+        if(travel>(leash?.travel??16)||range<6||range>46||leash&&range>distance(enemy,threat)+leash.drift||!free(hidden)||!free(peek))continue;
         if(enemy.tactics?.failedCovers?.some(p=>p.until>time&&distance(p,hidden)<1.1))continue;
         if(segmentBox(eye(hidden),threat,wall)===null)continue;
         if(!robotFullyCovered(enemy,hidden,{wall,crouchAmount},threat,.065))continue;
@@ -92,14 +93,14 @@ export function chooseTacticalCover(enemy,threat,obstacles,allies,segmentBox,tim
   return best;
 }
 
-export function tacticalOrder(enemy,{time,threat,seen,obstacles,allies,segmentBox}){
+export function tacticalOrder(enemy,{time,threat,seen,obstacles,allies,segmentBox,leash=null,fireOnMove=false}){
   if(enemy.form!=='synth')return null;
   const t=enemy.tactics||=( {state:'advance',cover:null,nextPlan:0,until:0,shots:0} );
   if(enemy.awareness==='patrol'||!Number.isFinite(threat?.x)||Math.abs((enemy.elevation||0)-(threat.floor??threat.y-1.25))>.7){t.cover=null;t.state='advance';return null;}
   const underFire=(enemy.suppressedUntil||0)>time;
   const changed=t.cover&&!coverStillBlocks(enemy,t.cover,threat,time);
   if(changed){t.cover=null;t.nextPlan=time+.3;}
-  if(!t.cover&&time>=t.nextPlan){t.nextPlan=time+1.4;t.cover=chooseTacticalCover(enemy,threat,obstacles,allies,segmentBox,time);if(t.cover){t.state='relocate';t.until=time+9;}}
+  if(!t.cover&&time>=t.nextPlan){t.nextPlan=time+1.4;t.cover=chooseTacticalCover(enemy,threat,obstacles,allies,segmentBox,time,leash);if(t.cover){t.state='relocate';t.until=time+9;}}
   if(!t.cover)return null;
   if(!coverProgress(enemy,time))return null;
   if(t.state==='relocate'){
@@ -112,6 +113,6 @@ export function tacticalOrder(enemy,{time,threat,seen,obstacles,allies,segmentBo
     else if(time>t.until){t.cover=null;t.nextPlan=time+1;return null;}
   }
   const point=t.state==='peek'?t.cover.peek:t.cover.hidden;
-  return {point,stopDistance:t.state==='peek'?.24:.078,canFire:t.state==='peek'&&seen&&distance(enemy,point)<.65,state:t.state,
+  return {point,stopDistance:t.state==='peek'?.24:.078,canFire:seen&&(t.state==='peek'&&distance(enemy,point)<.65||fireOnMove&&t.state==='relocate'),state:t.state,
     crouched:!!t.cover.crouch&&t.state!=='peek',crouchAmount:t.state==='peek'?0:t.cover.crouchAmount,speedScale:underFire?1.15:1};
 }

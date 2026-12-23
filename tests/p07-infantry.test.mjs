@@ -46,7 +46,9 @@ test('P-07 closes from a flank and fires two weak rounds',()=>{
   g.step(1/60);
   if(e.lastShotAt===g.time){shots.push(g.time);assert.equal(g.bullets.at(-1).damage,3);}
  }
- assert.equal(shots.length,2);assert.ok(shots[0]<.8&&Math.abs(shots[1]-shots[0]-.14)<.02);
+ assert.equal(shots.length,2);
+ // Il ajuste son tir une fraction de seconde avant de déborder.
+ for(let i=0;i<40;i++)g.step(1/60);assert.ok(shots[0]<.8&&Math.abs(shots[1]-shots[0]-.14)<.02);
  assert.ok(Math.abs(e.x)>1&&e.z<16);
 });
 test('No shots through walls or during an EMP',()=>{

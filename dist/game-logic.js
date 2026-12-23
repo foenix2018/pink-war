@@ -39,6 +39,7 @@ import { PROBE, updateProbe } from './aerial-probes.js?v=infiltration-1';
 import {PROBE_ROTORS,probeRotorAt,probeRotorIndex,probeRotorMaxHp,damageProbeRotor} from './probe-damage.js';
 import { NOISE_RADIUS, SHOT_RADIUS, propagateNoise, soundWaypoint } from './hearing.js';
 import { tryJump, updateJetpack, JETPACK_RULES, SLIDE_RULES, canSlide, startSlide, endSlide, slideVelocity, tickSlideCooldown } from './locomotion.js';
+import { createSquadMind } from './enemy-squad-mind.js';
 import { hostileShotProfile, predictShot } from './enemy-fire.js';
 import {SP09} from './sp09-profile.js';
 import { enemyDurability, enemyVolley, rangedMuzzle, enemyScale, enemySightPoint, remembersCoverContact, aimReco1, robotTargetSpheres } from './enemy-combat.js';
@@ -533,10 +534,12 @@ export class ArenaGame {
     this.player.weaponParts=this.nano?.profile.weaponParts;
   }
   get unlockedWeapons() { return WEAPONS.filter((_,i)=>this.canEquipWeapon(i)); }
+  projectileDamageOf(b,at){return projectileDamage(b,at);}
   // Optional local campaign effect. With no hook, awareness is unchanged.
   localDarknessActive(){return this.campaignVisualCover?.(this.player)===true;}
   event(type, data = {}) { this.events.push({ type, ...data }); if(this.maintenanceUse)trackMaintenanceUse(this.maintenanceUse,type,data,WEAPONS[this.weaponIndex]?.id); }
   emitNoise(kind,radius,position={x:this.player.x,y:this.player.elevation+1,z:this.player.z}) {
+    if(this.squadRecruits?.length)propagateNoise(this.squadRecruits,{...position,elevation:this.player.elevation,kind,radius},this.obstacles,segmentBox,this.time);
     const heard=propagateNoise(this.enemies,{...position,elevation:this.player.elevation,kind,radius},this.obstacles,segmentBox,this.time);
     for(const listener of this.enemies)if(listener.form==='listener'&&heard.includes(listener.id)&&this.time>=(listener.relayAt||0)){
       listener.relayAt=this.time+4;listener.listenerPulseUntil=this.time+.6;
@@ -912,7 +915,7 @@ export class ArenaGame {
   knockback(enemy, dx, dz) { moveInArena(enemy, dx, dz, enemy.radius || .5, this.obstacles); }
   // Visible charges in flight join the companions' energy spheres as dangers the machines step away from.
   chargeHazards() {
-    const charges = (this.thrownCharges || []).map(c => ({ x: c.x, y: c.y, z: c.z, vx: c.vx, vz: c.vz, life: CHARGE_FUSE, age: this.time - c.thrownAt, radius: CHARGE_RADIUS }));
+    const charges = (this.thrownCharges || []).map(c => ({ x: c.x, y: c.y, z: c.z, vx: c.vx, vz: c.vz, life: c.fuse??CHARGE_FUSE, age: this.time - c.thrownAt, radius: c.radius??CHARGE_RADIUS }));
     return charges.length ? [...(this.companionHazards || []), ...charges] : this.companionHazards;
   }
   get bladePhase(){return this.weapon.melee?Math.max(0,Math.min(1,(this.time-this.bladeSlashAt)/.42)):1;}
@@ -1163,6 +1166,7 @@ export class ArenaGame {
     for(const e of this.enemies)if(e.form==='stalker'&&!e.stepCustom&&!e.boss&&!e.ranged)e.ranged=true;
     const pack=meleePack(this.enemies,this.player);
     const inDarkness=this.localDarknessActive();
+    (this.squadMind||=createSquadMind()).step(this,dt);
     for (const e of this.enemies) {
       const hunter=e.form==='spectre';
       if(hunter)e.ranged=false;
@@ -1282,7 +1286,7 @@ export class ArenaGame {
         if(this.combatObstacleCandidates(a,b,e.radius).some(o=>!o.walkableSurface&&segmentBox(a,b,{...o,hx:o.hx+e.radius,hz:o.hz+e.radius})!==null))slot=null;
       }
       if(slot){destinationX=slot.x;destinationZ=slot.z;}
-      const tacticContext={time:this.time,seen,searchSeconds:this.contactMemory,threat:{x:e.lastKnownX,y:e.lastKnownEyeY??((e.lastKnownHeight||0)+1.55),floor:e.lastKnownHeight||0,z:e.lastKnownZ},obstacles:this.obstacles,allies:this.enemies,hazards:this.chargeHazards(),segmentBox};
+      const tacticContext={time:this.time,seen,searchSeconds:this.contactMemory,threat:{x:e.lastKnownX,y:e.lastKnownEyeY??((e.lastKnownHeight||0)+1.55),floor:e.lastKnownHeight||0,z:e.lastKnownZ},obstacles:this.obstacles,allies:this.enemies,hazards:this.chargeHazards(),segmentBox,...this.squadMind.context(e)};
       relayVisualContact(e,tacticContext);
       specialistVisualRelay(e,tacticContext);
       // Grenade avoidance and survival retain priority over specialist tactics.
@@ -1292,7 +1296,7 @@ export class ArenaGame {
         crossing?{point:crossing,stopDistance:.22,state:'advance',speedScale:1,canFire:seen}:null;
       const order=stairRoute?null:hunter?
         (seen?(grenadeAvoidance(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||specialistCombatOrder(e,tacticContext)):null):
-        (grenadeAvoidance(e,tacticContext)||individualCombatOrder(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||searchContactOrder(e,tacticContext)||(coverFirst?(tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)):null)||specialistCombatOrder(e,tacticContext)||tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)||this.sectorOrder?.(e,tacticContext));
+        (grenadeAvoidance(e,tacticContext)||individualCombatOrder(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||this.squadMind.order(this,e,tacticContext)||searchContactOrder(e,tacticContext)||(coverFirst?(tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)):null)||specialistCombatOrder(e,tacticContext)||tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)||this.sectorOrder?.(e,tacticContext));
       e.combatPose=order?.state||(hunter&&!seen?'patrol':'advance');
       e.coverCrouch=((e.coverCrouch||0)+((order?.crouchAmount??Number(!!order?.crouched))-(e.coverCrouch||0))*(1-Math.exp(-dt*12)));
       if(order){destinationX=order.point.x;destinationZ=order.point.z;}
@@ -1340,10 +1344,12 @@ export class ArenaGame {
       turnEnemy(e,desiredYaw,dt);
       if(seen&&(isReco1(e.form)||e.form==='sp09'))aimReco1(e,playerHead);
       if((e.stunnedUntil||0)<=this.time)e.attackTimer-=dt;
-      if(!seen||e.stunnedUntil>this.time){e.burstRemaining=0;e.chargeProgress=0;e.shotIntent=null;}
+      // Tir de couverture : l'escouade vise le dernier endroit vu, jamais la position réelle d'un joueur caché.
+      const covering=!seen&&order?.suppress?order.suppress:null,sighted=seen||!!covering;
+      if(!sighted||e.stunnedUntil>this.time){e.burstRemaining=0;e.chargeProgress=0;e.shotIntent=null;}
       else e.chargeProgress=e.ranged&&e.attackTimer>0&&e.attackTimer<.25?1-e.attackTimer/.25:0;
       // Never attack through walls or while merely searching the last seen position.
-      const attackAllowed=(!order||order.canFire)&&e.awareness==='engaged'&&(e.form!=='trooper'||trooperReady(e,this.time,seen));
+      const attackAllowed=(!order||order.canFire)&&(e.awareness==='engaged'||!!covering)&&(e.form!=='trooper'||trooperReady(e,this.time,sighted));
       if(e.form==='sp09'&&(!attackAllowed||Math.abs(e.facingError||0)>=.22||distance>=SP09.range)){
         e.shotIntent=null;e.chargeProgress=0;
       }
@@ -1353,7 +1359,7 @@ export class ArenaGame {
       if(meleeHit){
         this.event('enemy-melee',{...enemySightPoint(e),form:e.form,id:e.id});
         this.damage(e.elite?20+this.wave:10+Math.floor(this.wave/2),e);
-      }else if(e.ranged&&Math.abs(e.facingError||0)<.22&&distance<(e.form==='sp09'?SP09.range:38)&&prepareHostileShot(e,{time:this.time,seen,allowed:attackAllowed,allies:this.enemies})){
+      }else if(e.ranged&&Math.abs(e.facingError||0)<.22&&(covering?Math.hypot(covering.x-e.x,covering.z-e.z):distance)<(e.form==='sp09'?SP09.range:38)&&prepareHostileShot(e,{time:this.time,seen:sighted,allowed:attackAllowed,allies:this.enemies})){
         const profile=hostileShotProfile(this.wave,e.form);
         const volley=enemyVolley(this.wave,e.form);
         if(e.form==='se04'&&!(e.burstRemaining>0)){e.se04Attack=(e.se04Volleys||0)%3===2?'missile':'cannon';e.se04ShotIndex=0;}
@@ -1361,8 +1367,8 @@ export class ArenaGame {
         const discharge=enemyDischargeKind(e.form,weapon),speed=profile.speed*ENEMY_FLIGHT_SCALE[discharge];
         if(e.form==='sentinel')e.sentinelMissile=weapon==='nova';
         let muzzle=rangedMuzzle(e);
-        let target=predictShot(muzzle,playerHead,this.playerVelocity,speed,profile.lead);
-        if(e.form==='trooper')target=trooperAim(e,muzzle,target,Math.hypot(this.playerVelocity?.x||0,this.playerVelocity?.z||0),()=>this.random());
+        let target=covering?{x:covering.x+(this.random()-.5)*.9,y:covering.y+(this.random()-.5)*.3,z:covering.z+(this.random()-.5)*.9}:predictShot(muzzle,playerHead,this.playerVelocity,speed,profile.lead);
+        if(e.form==='trooper'&&!covering)target=trooperAim(e,muzzle,target,Math.hypot(this.playerVelocity?.x||0,this.playerVelocity?.z||0),()=>this.random());
         if(isReco1(e.form)||e.form==='sp09'){aimReco1(e,target);muzzle=rangedMuzzle(e);}
         if(!this.blockedByShot(enemySightPoint(e),muzzle)&&!this.blockedByShot(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
           const n=Math.hypot(target.x-muzzle.x,target.y-muzzle.y,target.z-muzzle.z)||1;
@@ -1430,7 +1436,7 @@ export class ArenaGame {
         const shieldHit=segmentSphere(start,end,{x:this.player.x,y:this.player.elevation+(this.player.crouched?.58:1.25),z:this.player.z},1.7);
         if(shieldHit!==null&&shieldHit<nearest&&exposedImpact(this,start,end,shieldHit,{x:this.player.x,y:this.player.elevation+1.25,z:this.player.z})){this.companionWard.remaining--;this.bullets.splice(i,1);this.event('companion-assist',{name:'Gaby',kind:'ward'});continue;}
       }
-      if(!b.hostile){const t=Math.min(1,nearest);registerIncomingFire(this.enemies,start,{x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,z:start.z+(end.z-start.z)*t},this.time,(a,c)=>this.blocked(a,c));}
+      if(!b.hostile){const t=Math.min(1,nearest);registerIncomingFire(this.squadRecruits?.length?[...this.enemies,...this.squadRecruits]:this.enemies,start,{x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,z:start.z+(end.z-start.z)*t},this.time,(a,c)=>this.blocked(a,c));}
       if (nearest <= 1) {
         const at = { x: start.x + (end.x - start.x) * nearest, y: start.y + (end.y - start.y) * nearest, z: start.z + (end.z - start.z) * nearest };
         const normal=hitBox?shotContactNormal(at,hitBox,start):missionProp?.normal||{x:0,y:1,z:0};

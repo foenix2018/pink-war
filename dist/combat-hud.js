@@ -1,3 +1,4 @@
+import {mountEnemyAlerts} from './enemy-alerts-hud.js';
 import {mountPinkWarsIdentification} from './target-identification-v214.js?v=214-ot01';
 import {ECLIPSE_SLOT} from './eclipse-knife.js';
 import {attachControllerJournal,setWeaponMenuRoute} from './controller-journal.js';
@@ -101,7 +102,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     <div class="pw-hud-touch"><button type="button" class="pw-hud-more" aria-label="Actions secondaires" aria-expanded="false">${hudIcon('more')}</button><div class="pw-hud-palette pw-glass" hidden role="group" aria-label="Actions secondaires"><button type="button" data-armor="charge" aria-label="Lancer une charge à impulsion">${hudIcon('charge')}<span>Charge <b class="pw-hud-charges">2</b></span></button><button type="button" data-hud-action="sprint" aria-pressed="false">${hudIcon('sprint')}<span>Course</span></button></div></div>
     <button type="button" class="pw-hud-crouch-direct pw-glass" data-hud-action="crouch" aria-label="S’accroupir ou se relever" aria-pressed="false" hidden>${hudIcon('crouch')}</button>
     <button type="button" class="pw-hud-context pw-glass" data-hud-action="interact" hidden>${hudIcon('interact')}<span></span><kbd>F</kbd></button>`;
-  (parent||doc.body).append(root);const targetIdentity=aimView?mountPinkWarsIdentification(doc,root):null;doc.body.classList.add('pw-unified-hud','pw-immersion-hud');if(lobbyPage)doc.body.classList.add('pw-hud-lobby-page');
+  (parent||doc.body).append(root);const targetIdentity=aimView?mountPinkWarsIdentification(doc,root):null;const enemyAlerts=mountEnemyAlerts(root);doc.body.classList.add('pw-unified-hud','pw-immersion-hud');if(lobbyPage)doc.body.classList.add('pw-hud-lobby-page');
   const $=s=>root.querySelector(s),vitals=$('.pw-hud-vitals'),arms=$('.pw-hud-arms'),palette=$('.pw-hud-palette'),more=$('.pw-hud-more'),mission=$('.pw-hud-mission'),objective=$('.pw-hud-objective'),context=$('.pw-hud-context');
   const vitalsDisc=mountCombatVitals(vitals),reloadButton=$('.pw-hud-reload'),ammoDisc=mountAmmoDisc(reloadButton);
   const guide=$('.pw-hud-guide');let guideSignature='';
@@ -328,6 +329,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       grenadeButton.setAttribute('aria-label',s.launcher40?'Lance-grenades 40 mm · '+(ready?'PRÊT':'Recharge dans '+s.launcherRemaining+' secondes'):'Lancer une grenade à impulsion · '+s.charges+' disponibles');
       crouchButton.setAttribute('aria-pressed',String(!!game.player?.crouched));
       const arc=s.hit?(s.hit.angle*180/Math.PI).toFixed(0)+'|'+s.hit.strength.toFixed(2):'';
+      enemyAlerts.update(game,active&&combatActions);
       if(last.get('arc')!==arc){last.set('arc',arc);hitRing.style.opacity=s.hit?s.hit.strength.toFixed(2):'0';if(s.hit)hitRing.style.setProperty('--angle',(s.hit.angle*180/Math.PI).toFixed(1)+'deg');}
       const meleeLabel=s.melee?(game.hasEclipseCore?.()===false?(game.eclipseDrop?'Lame au sol':game.bullets?.some(b=>b.phaseKnife)?'Lame en vol':'Lame à recréer'):'Lame prête'):'';
       ammoDisc.update(s,{meleeLabel,modeLabel:s.mode.label});

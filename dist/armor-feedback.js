@@ -125,8 +125,10 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
   const darkMaterial=new T.MeshStandardMaterial({color:0x2a2f36,metalness:.35,roughness:.6});
   const rimMaterial=new T.MeshBasicMaterial({color:colour,toneMapped:false});
   const coreMaterial=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+  // Grenade d'ORDRE : même corps, voyant rouge, pour savoir laquelle fuir.
+  const hostileMaterial=new T.MeshBasicMaterial({color:0xff3a24,toneMapped:false});
   const flying=new Map();
-  const ensureCharge = id => {
+  const ensureCharge = (id, hostile=false) => {
     let g = flying.get(id); if (g) return g;
     g=new T.Group();g.name='Grenade à impulsion · blindage et émetteur';
     g.add(new T.Mesh(bodyGeometry,bodyMaterial));
@@ -144,8 +146,8 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
     const tip=new T.Mesh(leverTipGeometry,steelMaterial);tip.position.set(.0585,-.0385,0);tip.rotation.z=.12;g.add(tip);
     const pin=new T.Mesh(pinGeometry,steelMaterial);pin.position.set(-.004,.086,.0);g.add(pin);
     const ring=new T.Mesh(ringGeometry,steelMaterial);ring.position.set(-.0305,.086,0);ring.rotation.y=Math.PI/2;g.add(ring);
-    const band=new T.Mesh(bandGeometry,rimMaterial);band.position.y=.003;g.add(band);
-    const core=new T.Mesh(lensGeometry,coreMaterial);core.position.y=.108;core.scale.y=.7;g.add(core);g.userData.core=core;
+    const band=new T.Mesh(bandGeometry,hostile?hostileMaterial:rimMaterial);band.position.y=.003;g.add(band);
+    const core=new T.Mesh(lensGeometry,hostile?hostileMaterial:coreMaterial);core.position.y=.108;core.scale.y=.7;g.add(core);g.userData.core=core;
     scene.add(g); flying.set(id, g); return g;
   };
   const right=new T.Vector3(1,0,0),orientation=new T.Quaternion();
@@ -228,6 +230,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
         case 'melee-start': play(event.kind === 'kick' ? 'melee-kick' : event.kind === 'punch' ? 'melee-punch' : 'melee-start'); haptic('weapon'); break;
         case 'melee': play(event.hit ? (event.kind === 'kick' || event.kind === 'punch' ? 'melee-thud' : 'melee-hit') : 'melee'); haptic(event.hit ? 'parry' : 'weapon'); break;
         case 'charge-throw': play('charge-throw'); haptic('reload'); break;
+        case 'enemy-grenade': play('charge-throw', distanceGain(event)); break;
         case 'charge-bounce': play('charge-bounce', Math.min(1, event.speed / 7) * distanceGain(event)); break;
         case 'charge-blast': haptic('damage'); break;
         case 'charge-gain': play('charge-gain'); break;
@@ -245,8 +248,9 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
       shadowCoverage.update(game);
       hitFeedback?.update(dt);
       const live = new Set();
+      if(game)game.drawsCharges=true;
       for (const c of game?.thrownCharges || []) {
-        live.add(c.id); const g = ensureCharge(c.id);
+        live.add(c.id); const g = ensureCharge(c.id, c.hostile);
         g.position.set(c.x,c.y,c.z);
         // Orientation: integrate the grenade's own angular velocity (it tumbles in flight, rolls on the ground, rests still).
         const w = c.spin || { x: 0, y: 8, z: 3 }, speed = Math.hypot(w.x, w.y, w.z);
@@ -274,7 +278,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
       hitFeedback?.dispose();
       for (const g of flying.values()) scene.remove(g); flying.clear();
       explosions.dispose();
-      for(const item of [bodyGeometry,lugGeometry,headGeometry,flangeGeometry,collarGeometry,leverGeometry,leverTipGeometry,pinGeometry,ringGeometry,bandGeometry,lensGeometry,bodyMaterial,lugMaterial,steelMaterial,darkMaterial,rimMaterial,coreMaterial])item.dispose();
+      for(const item of [bodyGeometry,lugGeometry,headGeometry,flangeGeometry,collarGeometry,leverGeometry,leverTipGeometry,pinGeometry,ringGeometry,bandGeometry,lensGeometry,hostileMaterial,bodyMaterial,lugMaterial,steelMaterial,darkMaterial,rimMaterial,coreMaterial])item.dispose();
     }
   };
 }

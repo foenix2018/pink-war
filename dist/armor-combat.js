@@ -1,6 +1,7 @@
 // Armour combat layer (3.63, « jouabilité Halo » without copying it — Tome II §36): an energy shield over health,
 // a close-quarters strike and a thrown impulse charge. Shared by every ArenaGame engine (M01, M02, Arena, Range).
 // The engines switch the shield on with enableArmorShield(); unit tests of the bare core keep health only.
+import { hostileGrenadeDamage } from './enemy-squad-mind.js';
 
 export const SHIELD_MAX = 60, SHIELD_DELAY = 3.4, SHIELD_RATE = 32;
 // The butt-stroke lands when the animation makes contact, not when the key is pressed: the blow is resolved after
@@ -283,9 +284,22 @@ export function chargeDamageAt(distance,{self=false}={}){
   return Math.max(0,damage*(self?CHARGE_SELF_FACTOR:1));
 }
 
+// Grenade lancée par un soldat d'ORDRE : rayon et dégâts réduits, elle touche le joueur et tout robot resté dedans.
+function detonateHostile(game, c, at) {
+  const reach = c.radius || 4.6;
+  game.event('charge-blast', { ...at, radius: reach, hostile: true });
+  for (const e of [...game.enemies]) {
+    const center = { x: e.x, y: (e.elevation || 0) + (e.aimHeight || 1.15) * .7, z: e.z }, d = Math.hypot(center.x - at.x, center.y - at.y, center.z - at.z);
+    if (d < reach && !game.blocked(at, center)) e.stunnedUntil = Math.max(e.stunnedUntil || 0, game.time + .8);
+  }
+  const p = game.player, chest = { x: p.x, y: p.elevation + (p.crouched ? .7 : 1.1), z: p.z }, d = Math.hypot(chest.x - at.x, chest.y - at.y, chest.z - at.z);
+  if (d < reach && !game.blocked(at, chest)) game.damage(hostileGrenadeDamage(d), at, {});
+}
+
 // Proximity damage affects every enemy and the thrower. Solid cover still blocks it.
 export function detonateCharge(game, c) {
   const at = { x: c.x, y: c.y + .25, z: c.z };
+  if (c.hostile) return detonateHostile(game, c, at);
   game.event('charge-blast', { ...at, radius: CHARGE_RADIUS });
   game.emitNoise?.('blast', 30);
   for (const e of [...game.enemies]) {

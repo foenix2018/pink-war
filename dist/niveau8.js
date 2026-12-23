@@ -6,6 +6,7 @@ import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
 import {JANUS_EXTRA_GUARDS} from './m08-ordre-reinforcements.js?v=1';
 import {janusPlayerPulse} from './m08-defender-posts.js';
+import {soldierShot} from './campaign-guard-mind.js';
 import {createGuardParts} from './m08-guard-neutralization.js?v=2';
 import {QUAY_WATCH_ACCESS} from './m08-quay-enclosure.js?v=4';
 import {createWatchControls} from './m08-watch-stairs.js?v=acier-1';
@@ -225,9 +226,10 @@ function setupPlayer(baseCollisions){
  };
  game.onCampaignPropImpact=(target,{at,bullet}={})=>{
   if(target.id==='janus-vigie')janusCamera?.impact(game);
-  else if(bullet&&art.neutralizeGuard(target,bullet,clock)){
-   game.event('hit',{...at,playerSource:true,neutralized:true});
-   guardToast('Garde neutralisé · pièce sur son équipement',2.2);
+  else if(bullet){
+   const fell=art.neutralizeGuard(target,{...bullet,damage:game.projectileDamageOf(bullet,at)},clock);
+   if(fell?.wounded)game.event('hit',{...at,zone:target.zone==='haut'?'head':target.zone==='jambes'?'legs':'torso',playerSource:true});
+   else if(fell){game.event('hit',{...at,playerSource:true,neutralized:true});guardToast('Garde neutralisé · pièce sur son équipement',2.2);}
   }
  };
  mission=createM08Mission({game,characterId,baseCollisions,hooks:{
@@ -457,7 +459,7 @@ function gameTick(dt){
  game.step(dt,{coverMove,x:climbing?0:x,z:climbing?0:z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!coverMove&&!climbing&&sprint,jump:!climbing&&jump,jumpPressed:!climbing&&jumpPressed,crouchToggle:!climbing&&crouchToggle});
  art.stepGuardDefense(dt,clock,{stage:mission?.stageId,player:game.player,active:running&&!paused&&!reading&&game.state==='playing',
   climbing:watchControls.climbing,wall:guardOccluded,obstacles:game.obstacles,
-  playerThreatened:clock<guardThreatUntil,fire:(a,b)=>janusPlayerPulse(game,a,b),
+  playerThreatened:clock<guardThreatUntil,game,fire:(a,b,ai)=>ai?.damage?soldierShot(game,a,b,{...ai,form:'ordre-janus'}):janusPlayerPulse(game,a,b),
   onNotice:p=>guardToast(p.kind==='alerte'?'Guérite · alerte transmise':p.label+' · présence repérée',1.8)});
  heroAudio.update(game,enableAudio);
  missionTime+=dt;weaponFeel.update(dt);snapCamera();

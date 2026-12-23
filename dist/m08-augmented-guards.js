@@ -262,7 +262,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
     bodyShade.name='Occlusion au sol du garde neutralisé';bodyShade.rotation.order='YXZ';
     bodyShade.rotation.x=-Math.PI/2;bodyShade.scale.set(.82,2.13,1);bodyShade.visible=false;mounted.add(bodyShade);
     const a={rig,p,bones,rifle,radio,module,gloves,rangers,feet,contacts,bodyShade,neutral:{Left:anchor('Left'),Right:anchor('Right')},pose:'veille',fall:null,loot:false,attention:{yaw:0,pitch:0,mix:0,stamp:-Infinity}};
-    a.home={...p};a.defensePlan=policy?.plan(a.home)??janusDefensePlan(a.home);a.defender=makeDefender(a.defensePlan,policy?.profile);
+    a.home={...p};a.defensePlan=policy?.plan(a.home)??janusDefensePlan(a.home);a.defender=policy?.defender?.(a.defensePlan,a.home)??makeDefender(a.defensePlan,policy?.profile);
     actors.push(a);byId.set(p.id,a);
 
    }
@@ -293,8 +293,9 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   if(!a.fall&&a.humanFall){a.humanFall=false;h.revive();}
   const prev=a.humanPrev||(a.humanPrev={x:rig.position.x,z:rig.position.z}),d=Math.max(.001,dt);
   const vx=(rig.position.x-prev.x)/d,vz=(rig.position.z-prev.z)/d;prev.x=rig.position.x;prev.z=rig.position.z;
-  const sp=Math.hypot(vx,vz),k=sp>4?4/sp:1,alert=a.ai?.phase==='alerte'||a.attention?.mix>.5;
-  h.setIntent({vx:vx*k,vz:vz*k,crouch:(p.crouchBlend||0)>.5,aiming:alert&&p.weapon==='VIGIE-8'});
+  const sp=Math.hypot(vx,vz),k=sp>4?4/sp:1,alert=a.ai?.aiming??(a.ai?.phase==='alerte'||a.attention?.mix>.5);
+  const at=a.ai?.aiming&&a.target,pitch=at?Math.max(-.7,Math.min(.7,Math.atan2(at.y-p.y-1.42+.46*(p.crouchBlend||0),Math.hypot(at.x-p.x,at.z-p.z)))):0;
+  h.setIntent({vx:vx*k,vz:vz*k,crouch:(p.crouchBlend||0)>.5,aiming:alert&&p.weapon==='VIGIE-8',aimPitch:pitch});
   h.update(dt);
  }
  function set(b,axis,x){b.b.quaternion.copy(b.base).multiply(tmp.setFromAxisAngle(b[axis],x));}
@@ -599,19 +600,20 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
  function stepDefense(dt,t,ctx){
   activeIds=new Set();
   if(!ctx?.player||!ctx?.active)return;
+  if(ctx.game)policy?.bind?.(ctx.game,ctx.obstacles);
   // Select only the nearby squad; other posts exist but cannot patrol or fire.
   const source=ctx.player,eye={x:source.x,y:(source.elevation||0)+1.4,z:source.z};
   const nearby=actors.filter(({p,fall,rig})=>!fall&&(actors.length<=GUARD_ACTIVE_LIMIT||rig.visible)&&
-    Math.hypot(p.x-source.x,p.z-source.z)<=(policy?.pursuit?32:19)&&(!policy?.active||policy.active(p,ctx)));
+    Math.hypot(p.x-source.x,p.z-source.z)<=(policy?.range??(policy?.pursuit?32:19))&&(!policy?.active||policy.active(p,ctx)));
   const squad=rankGuards(nearby,eye,GUARD_ACTIVE_LIMIT);
   activeIds=new Set(squad.map(a=>a.p.id));
-  for(const a of actors)if(!activeIds.has(a.p.id))a.target=null;
+  for(const a of actors)if(!activeIds.has(a.p.id)){a.target=null;if(!a.fall)a.defender.rest?.();}
   for(const a of squad){
    const {p,rig,defensePlan:plan}=a;
    const player=ctx.player,eye={x:p.x,y:p.y+1.49-.46*(p.crouchBlend||0),z:p.z};
    const landing=p.index>0?towers[p.index-1]?.ladder:null;
    const atLanding=!!landing&&Math.abs((player.elevation||0)-landing.top)<.24&&Math.hypot(player.x-landing.x,player.z-landing.step)<.87;
-   const cue=guardAwareness(p,player,ctx.wall,ctx.climbing||atLanding);
+   const cue=policy?.sight?.(p,player,ctx,a.defender)??guardAwareness(p,player,ctx.wall,ctx.climbing||atLanding);
    // A notified observer can keep watching a visible avatar near the station
    // even after turning; denied line-of-sight always cancels a firing cue.
    const seen=!!cue&&!(offline&&plan.kind==='poste'&&Math.abs((player.elevation||0)-p.y)>.75);
@@ -630,17 +632,21 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
    const blend=a.locomotion?.blend??0;
    a.locomotion={feet,blend:Math.max(0,Math.min(1,blend+(moving?1:-1)*dt*6.8))};
    p.x=x;p.z=z;p.y=y;p.yaw=yaw;
-   const duck=+(a.ai.phase==='couvert'||a.ai.phase==='repli');
+   const duck=a.ai.crouch??+(a.ai.phase==='couvert'||a.ai.phase==='repli');
    p.crouchBlend=(p.crouchBlend||0)+(duck-(p.crouchBlend||0))*(1-Math.exp(-11*dt));
    rig.position.set(x,y,z);rig.rotation.y=yaw;
    if(discovery)ctx.onNotice?.(plan);
+   if(a.ai.aimAt)a.target=a.ai.aimAt;else if(a.ai.aiming===false)a.target=null;
    if(pulse&&a.rifle&&a.target){
+    const goal=a.target;
     // Solve the pose first; emit the orb from the visible muzzle rather
     // than from the avatar rig's origin.
     poseActor(a,t);
     const muzzle=a.rifle.localToWorld(new T.Vector3(0,.026,.325));
-    if(!ctx.wall(eye,muzzle)&&!ctx.wall(muzzle,target)&&ctx.fire(muzzle,target))
-     lastGuardPulse=t;
+    const shot=!ctx.wall(eye,muzzle)&&!ctx.wall(muzzle,goal)&&(!a.defender.clearLane||a.defender.clearLane(muzzle,goal))&&ctx.fire(muzzle,goal,a.ai);
+    if(shot){lastGuardPulse=t;a.human?.fire?.();}
+    a.defender.fired?.(!!shot);
+    if(shot&&a.defender.snapshot().reloading)a.human?.reload?.();
    }
   }
  }
@@ -657,6 +663,9 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
  }
  function impact(target,bullet,clock,random){
   const a=byId.get(target.guardId);if(!a||a.fall)return null;
+  // Soldat en gilet : une balle au corps le blesse et le fait décrocher, la tête le neutralise.
+  if(a.defender.wound?.(target.zone,bullet,view?.player)){a.human?.hit?.(target.zone==='haut');return {wounded:true,hp:a.defender.snapshot().hp};}
+  a.defender.fall?.();
   const fall=guardFall(a.p,target,bullet,random),{p,bones,rifle,gloves}=a;
   const world=(k)=>bones[k].b.getWorldPosition(new T.Vector3());
   const f=a.fall={...fall,start:clock,hip:bones.Hips.b.position.clone(),

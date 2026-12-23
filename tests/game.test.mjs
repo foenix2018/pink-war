@@ -327,6 +327,7 @@ test('monsters cannot see through solid cover, and search temporarily after bein
   g.step(.02);assert.equal(foe.awareness,'engaged','enemy recognizes a visible player');
   g.player.x=0;g.player.z=16;g.step(.02);
   assert.equal(foe.awareness,'search','enemy investigates last visible location');
-  advance(g,5);assert.equal(foe.awareness,'patrol','searching eventually ends');
+  advance(g,5);assert.equal(foe.awareness,'search','he does not give up after a few seconds');
+  Object.assign(g.player,{x:95,z:95});advance(g,30);assert.equal(foe.awareness,'patrol','searching eventually ends');
   g.reset();assert.equal(g.navigation.refreshAt,-1);
 });
