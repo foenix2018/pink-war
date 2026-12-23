@@ -1,4 +1,7 @@
 # Le Creuset des Cendres — plan directeur
+
+> Le décor, les collisions et les fichiers `m01-creuset-*` décrits ici ont été remplacés le 23 décembre 2026 par le décor Blender : voir `M01_CREUSET_BLENDER_2026-12-23.md`. Restent valables : l'ordre des huit secteurs, les durées visées, les trois hauteurs des passerelles, les échanges radio, la prime du boss et la sauvegarde.
+
 Remplace le précédent circuit expérimental du Creuset. Ce segment fait la jonction entre la serre du niveau 1 et le monte-charge des Archives du niveau 2. Le plan fourni est la source de l'ordre des espaces, des trois hauteurs des passerelles, de l'arène circulaire et de l'éclairage industriel. L'échelle 3D de travail est de 350 m ; elle reste à valider par un parcours complet.
 
 | Secteur | Fonction | Cible |

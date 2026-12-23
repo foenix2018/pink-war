@@ -3,12 +3,16 @@ import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.j
 import {createCreusetGuide,creusetGuideGoal} from './m01-creuset-guidance.js';
 import {dressRebuiltFPSArms} from './fps-outfit-arms.js';
 import {createCreusetWavePads} from './m01-creuset-wave-pads.js?v=1';
-import {creusetOrderedStation} from './m01-creuset-station-readouts.js?v=6';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,traceEnemyHit} from './game-logic.js';
-import {buildCreusetWorld} from './m01-creuset-director-world.js?v=continuite-1';
+import {createCreusetMonde} from './m01-creuset-monde.js?v=blender-1';
+import {CREUSET_DEFENSES,creusetDefenseObstacles} from './m01-creuset-defenses.js?v=blender-1';
+import {createM01Defenses} from './m01-defenses.js';
+import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
+import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {creusetNextURL} from './m01-creuset-route.js?v=1';
+import {addHideoutDebrief} from './hideout-links.js';
 import {CREUSET_STAGES,readCreusetSave,writeCreusetSave,createCreusetSequence,creusetHandoffPrompt} from './m01-creuset-state.js?v=reacteur-2';
 import {createCompatibleRenderer,graphicsProfile,rendererLabel,renderPixelRatio} from './renderer-policy.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
@@ -29,7 +33,7 @@ import {createPlayerCover} from './player-cover.js';
 import {createSceneCeilingProbe} from './player-ceiling.js';
 import {createFireBuffer} from './fire-input.js';
 import {playEnemyEvent,playLaserShot,loadCombatSamples,loadRealLaserSample} from './laser-sound.js';
-import {CREUSET_CERBERE_SCALE_FACTOR,CREUSET_CERBERE_STAGE,isCreusetCerbereWave,spawnCreusetCerbere} from './m01-creuset-cerbere.js?v=reference-calibre-2';
+import {CREUSET_CERBERE_SCALE_FACTOR,CREUSET_CERBERE_STAGE,eclairerCerbere,isCreusetCerbereWave,spawnCreusetCerbere} from './m01-creuset-cerbere.js?v=blender-1';
 import {CERBERE_ASSET} from './m01bis-cerbere-config.js';
 import {bindM01CerbereModel} from './m01bis-cerbere.js?v=creuset-calibre-2';
 import {createCreusetRadio} from './m01-creuset-dialogue.js?v=1';
@@ -37,17 +41,25 @@ import {createMissionXR} from './mission-xr.js';
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 const canStore=()=>{try{return localStorage}catch{return null}},store=canStore();
-const hero=(params.get('character')||store?.getItem('pink-war-character'))==='lylu'?'lylu':'ghju',blue=hero==='lylu',speaker=blue?'Carla':'Gaby';
+const hero=(params.get('character')||store?.getItem('pink-war-character'))==='lylu'?'lylu':'ghju',blue=hero==='lylu',speaker=blue?'Cara':'Gaby';
 const settings=(()=>{try{return JSON.parse(store?.getItem('rosee-settings')||'{}')||{}}catch{return {}}})();
 const env={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints};
-const profile=graphicsProfile(env,params.get('quality')||settings.quality||'auto',params.get('renderer')==='webgl');
+// Les matières cuites dans Blender passent par WebGL, comme le reste du niveau 1.
+const profile={...graphicsProfile(env,params.get('quality')||settings.quality||'auto',true),preferWebGL:true};
 const low=profile.phone||profile.headset||['low','performance'].includes(profile.artQuality);
 document.documentElement.dataset.universe=blue?'blue':'pink';
 $('next').href=creusetNextURL(hero,params);
 const {renderer,canvas}=await createCompatibleRenderer({canvas:$('game'),WebGL:WebGLRenderer,WebGPU:T.WebGPURenderer,profile});
-renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.00;renderer.outputColorSpace=T.SRGBColorSpace;
-const scene=new T.Scene();scene.background=new T.Color(0x040505);scene.fog=new T.FogExp2(0x07080a,.016);
-const world=buildCreusetWorld(T,scene,{low});
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=T.SRGBColorSpace;
+const scene=new T.Scene();scene.background=new T.Color(0x040505);scene.fog=new T.FogExp2(0x0b0908,.0095);
+const compact=low||profile.economy===true;
+const world=createCreusetMonde(T,scene,{compact});
+// Lumière reçue par les personnages et leurs ombres portées ; le décor, lui, garde sa lumière cuite.
+const sky=new T.DirectionalLight(0xffb074,0),skyDirection=new T.Vector3(18,56,-14);sky.position.copy(skyDirection);scene.add(sky);
+const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:true});
+const shadowWorld=createWorldShadows(T,{scene,renderer,light:sky,profile:{...profile,localOnly:low,shadowMoveThreshold:1.6},direction:skyDirection});
+const shadowScene={player:null,enemies:[],obstacles:[],time:0,surfaceHeight:(x,z)=>world.height(x,z)};
+let defenses=null;
 const selectWavePads=createCreusetWavePads(world),guide=createCreusetGuide(world);
 const cam=new T.PerspectiveCamera(67,1,.065,370);cam.rotation.order='YXZ';scene.add(cam);
 const accent=blue?0x65b9ff:0xff7bab;
@@ -62,12 +74,12 @@ const companion=createCampaignPlayerCompanion(T,scene,hero),fx=createCampaignCom
 const pad=createPinkWarsInput(),fire=createFireBuffer(),cover=createPlayerCover(),factory=createEnemyFactory(mats,{detail:low?'low':'high'}),keys=new Set();
 const hostiles=new Map(),sounds={audio:null};
 let sessionCheckpoint=false,exitReady=false,nextHeat=0;
-let bossModel=null,bossActor=null,bossTask=null,bossRetryAt=0,bossGate=-1,bossRequestAt=null;
+let bossModel=null,bossGlow=null,bossActor=null,bossTask=null,bossRetryAt=0,bossGate=-1,bossRequestAt=null;
 function loadBoss(){
  if(bossTask||bossModel||game.time<bossRetryAt)return;
  bossTask=Promise.all([import('./vendor/addons/loaders/GLTFLoader.js'),import('./vendor/addons/libs/meshopt_decoder.module.js')])
    .then(([{GLTFLoader},{MeshoptDecoder}])=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(CERBERE_ASSET))
-   .then(asset=>{bossModel=bindM01CerbereModel(T,asset,CREUSET_CERBERE_SCALE_FACTOR);})
+   .then(asset=>{bossModel=bindM01CerbereModel(T,asset,CREUSET_CERBERE_SCALE_FACTOR);bossGlow=eclairerCerbere(bossModel.root,world.reacteur);})
    .catch(()=>{bossRetryAt=(game?.time??0)+6;})
    .finally(()=>{bossTask=null;});
 }
@@ -75,11 +87,17 @@ const pausesafe=()=>{keys.clear();fire.reset();pad.reset();touch?.reset();held=a
 const traversal={bounds:world.bounds,routes:world.routes??[],lifts:world.lifts??[],
  height:(x,z,_time,maxY)=>world.height(x,z,maxY),
  surfaces:(x,z)=>world.surfaces?.(x,z)??[{id:'creuset-deck',height:world.height(x,z),surface:'metal'}],
- routeForSurface:(id)=>world.routeForSurface?.(id)??null,canWalk:(x,z,r,p)=>world.canWalk(x,z,r,p),maxMoveStep:.32};
+ routeForSurface:(id)=>world.routeForSurface?.(id)??null,traceGround:world.traceGround,canWalk:(x,z,r,p)=>world.canWalk(x,z,r,p),maxMoveStep:.32};
 let game,seq,xr,touch,rig,visualSuit=0,view=['fps','third'].includes(params.get('view'))?params.get('view'):readPreferredView(),running=false,paused=false,yaw=0,pitch=0,last=0,
  held=false,aimHeld=false,jumpEdge=false,crouch=false,melee=false,charge=false,touchSprint=false,lookAim=0,
  colliders=[],cameraColliders=[],gateSignature=-1,gateDone=0,lampOn=false,noticeEnd=0,lastSign='';
 const queries=params.has('debug');
+// Les deux premières salles suffisent pour jouer ; les suivantes arrivent pendant la descente, et une porte attend toujours la sienne.
+async function chargerCreuset(){
+ const liste=world.travaux,dire=i=>{$('status').textContent='Préparation du Creuset · '+Math.min(i,liste.length)+' / '+liste.length+' salles';};
+ dire(0);for(let i=0;i<2;i++){await world.charger(liste[i].id);dire(i+1);}
+ void (async()=>{for(let i=2;i<liste.length;i++)for(let attente=1200;;attente=Math.min(8000,attente*1.6))try{await world.charger(liste[i].id);if(!running)$('status').textContent=(i+1)+' / '+liste.length+' salles prêtes';break;}catch(error){console.warn('Salle du Creuset : nouvel essai',liste[i].id,error);await new Promise(r=>setTimeout(r,attente));}})();
+}
 const settingsView={getView:()=>view,onSelect:v=>{view=v;savePreferredView(v);},canChange:v=>!xr?.active&&(v==='fps'||!!rig)};
 const showRadio=(who,msg,seconds)=>{$('comms').textContent=who+' : '+msg;$('comms').hidden=false;noticeEnd=(game?.time||0)+seconds;};
 const radio=createCreusetRadio(hero,showRadio,mood=>companion.say(mood,{audio:sounds.audio,sound:settings.sound!==false&&sounds.audio?.state==='running'}));
@@ -98,12 +116,11 @@ function audioReady(){
  }catch{}
 }
 function syncGateCollision(force=false){
- const boxes=world.gateBoxes,all=(1<<boxes.length)-1,next=gateDone>0?(1<<gateDone)-1:0;
- const mask=all&~(next&world.gateOpenMask()&~(bossGate>=0?1<<bossGate:0));
- if(!force&&mask===gateSignature)return;
- gateSignature=mask;
- const blocked=boxes.filter((_,i)=>(mask&(1<<i))!==0);
- colliders=[...world.collisionSolids,...blocked].map(o=>({...o,y:o.y??o.baseY??0}));
+ const all=(1<<world.gateBoxes.length)-1,next=gateDone>0?(1<<gateDone)-1:0;
+ const mask=all&~(next&world.gateOpenMask()&~(bossGate>=0?1<<bossGate:0)),signature=mask|(world.archiveLiftOpenness()<.82?all+1:0);
+ if(!force&&signature===gateSignature)return;
+ gateSignature=signature;
+ colliders=[...world.collisionSolids,...creusetDefenseObstacles(),...world.fermetures(mask)].map(o=>({...o,y:o.y??o.baseY??0}));
  game.replaceObstacles(colliders);colliders=game.obstacles;cameraColliders=colliders.map(b=>({...b,hx:b.hx+.14,hz:b.hz+.14}));guide.setCollision(colliders,mask);
 }
 function completeGate(count){
@@ -121,6 +138,8 @@ function reset(mode='saved'){
  game=new ArenaGame([],Math.random,traversal,hero);game.configureWeaponAccess({mode:'campaign',level:1});
  game.enableArmorShield();game.enableProjectedShields();game.playerCeiling=createSceneCeilingProbe(T,scene);
  game.nextWave=Infinity;game.toSpawn=0;game.spawned=0;game.ordreTroopers=false;
+ game.campaignPropTarget=(a,b,max)=>{const hit=world.impactRoche(a,b,max);return hit&&hit.t<max?{t:hit.t,normal:hit.normal,surface:hit.surface}:null;};
+ defenses??=createM01Defenses(T,scene,{notice:(m,s)=>textNotice(m,s),nets:CREUSET_DEFENSES});defenses.reset();defenses.lier(game);lightTime=0;
  game.wave=2+Math.floor(seq.snapshot().stage/2);
  const p=use.checkpoint?world.checkpoint:world.start;
  Object.assign(game.player,{x:p.x,z:p.z,elevation:p.y,grounded:true,verticalSpeed:0,worldBounds:world.bounds});
@@ -137,10 +156,7 @@ function reset(mode='saved'){
 function isNear(a,p,dist=2.3){return a&&Math.abs((a.y??p.elevation)-p.elevation)<1.35&&Math.hypot(p.x-a.x,p.z-a.z)<(a.radius??dist);}
 function objectivePoint(snap){
  const station=world.stations[snap.stage];if(!station)return null;
- const nodes=station.controls??station.nodes??[station];
- // The station export keeps the main (mid-level) bridge console first.
- const index=creusetOrderedStation(snap.stage,snap.commands);
- return nodes[index??0]??station;
+ return station.controls[snap.commands]??station;
 }
 const currentSector=(stage,p)=>stage<CREUSET_STAGES.length&&
  (world.stageContains?.(stage,p.x,p.z)??(p.z>=(world.gateBoxes[stage-1]?.z??world.bounds.minZ)-.38&&
@@ -244,10 +260,8 @@ function wave(stage,round,route){
   Object.assign(e,{x:a.x,z:a.z,elevation,homeHeight:elevation,grounded:true,verticalSpeed:0,form,ranged:form!=='stalker'||stage>1,aimHeight:heavy?1.64:1.28,radius:heavy?.89:.53,hitRadius:heavy?.96:.57,speed:heavy?1.95:2.55,
    elite:heavy,hp,maxHp:hp,homeX:a.x,homeZ:a.z,lastKnownX:p.x,lastKnownZ:p.z,lastKnownHeight:p.elevation,awareness:'search',
    alertedUntil:game.time+6,attackTimer:.9+j*.46,yaw:Math.atan2(p.x-a.x,p.z-a.z)+Math.PI,worldBounds:world.bounds,arrivalPending:false});
-  const near=world.gateBoxes[stage-1]?.z??world.bounds.minZ,far=world.gateBoxes[stage]?.z??world.bounds.maxZ;
-  e.worldBounds=world.stageContains?world.bounds:{...world.bounds,minZ:near,maxZ:far};
-  e.worldCanWalk=(x,z,r,elevation)=>(world.stageContains?.(stage,x,z)??(z>near+.55&&z<far-.55))&&world.canWalk(x,z,r,elevation);
-
+  // Une unité poursuit le joueur partout où une porte est ouverte : seuls les vantaux fermés l'arrêtent.
+  e.worldBounds=world.bounds;e.worldCanWalk=world.canWalk;
   delete e.rotorHp;delete e.rotorDestroyed;
   const event=game.events.find(q=>q.type==='spawn'&&q.id===e.id);if(event)Object.assign(event,{x:a.x,z:a.z,y:e.elevation+e.aimHeight});
  }
@@ -274,7 +288,7 @@ function syncActors(dt,moving,sprint,firing){
  }
  const found=new Set();
  for(const e of game.enemies){
-  if(e.cerbere01&&bossModel){if(!bossModel.root.parent)scene.add(bossModel.root);bossModel.update(e,dt);continue;}
+  if(e.cerbere01&&bossModel){if(!bossModel.root.parent)scene.add(bossModel.root);bossGlow?.();bossModel.update(e,dt);continue;}
   found.add(e.id);let obj=hostiles.get(e.id);
   if(!obj){obj=factory.create(e.elite,e.ranged,e.form);if(e.cerbere01)obj.scale.setScalar(1.75*CREUSET_CERBERE_SCALE_FACTOR);scene.add(obj);hostiles.set(e.id,obj);}
   obj.visible=!!e.cerbere01||Math.hypot(p.x-e.x,p.z-e.z)<43;obj.position.set(e.x,e.elevation,e.z);obj.rotation.y=e.yaw||0;
@@ -302,7 +316,9 @@ function finishStep(change){
 }
 function completeMission(){
  if(!exitReady)return;
- writeCreusetSave(hero,seq.snapshot(),store);running=false;pausesafe();document.exitPointerLock?.();hud.setVisible(false);pause.setVisible(false);$('finish').showModal();
+ writeCreusetSave(hero,seq.snapshot(),store);running=false;pausesafe();document.exitPointerLock?.();hud.setVisible(false);pause.setVisible(false);
+ // Le Creuset ferme le niveau 1 : échange de messages avec Tony en mode Histoire, fiche écrite en rejouant.
+ $('finish').classList.toggle('creuset-debrief',!!addHideoutDebrief($('finish-debrief'),{level:1,characterId:hero,game}));$('finish').showModal();
 }
 function ui(){
  const state=seq.snapshot(),stage=CREUSET_STAGES[state.stage];
@@ -382,13 +398,23 @@ function tick(dt,frame){
  if(weapon.userData.index!==game.weaponIndex){weapon.userData.setVariant(game.weaponIndex);outfitArms?.fit();}
  weapon.userData.setCombatState?.({weaponSpec:game.weapon,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0});
  weapon.userData.setFlash?.(running,game.time);weapon.userData.animateHands?.(Number(firing),firing?.34:.18,game.reloadRemaining>0?.8:0,dt);
- if(seq.snapshot().stage===7&&game.player.z>331&&game.time>noticeEnd)radio.launch('sortie',game.time);
+ if(seq.snapshot().stage===7&&game.player.z>354&&game.time>noticeEnd)radio.launch('sortie',game.time);
  radio.tick(game.time);syncActors(dt,Math.abs(x)+Math.abs(z)>.17,sprint,firing);fx.update(game,dt,cam);updateWorld(game.time);syncGateCollision();ui();
 }
 function updateWorld(time){
  const s=seq.snapshot();
  world.setArchiveLiftOpen(exitReady);
- world.update(time,s.stage,{assemblyEnabled:s.stage<2||s.stage===2&&s.commands<2,conveyorEnabled:s.stage<2||s.stage===2&&s.commands<1,bridgePowerSteps:s.stage>5?3:s.stage===5?s.commands:0,thermalVentOpen:s.stage>3||(s.stage===3&&s.commands>0),foundryActive:s.foundryActive,bossLive:bossActor?.hp>0,triActive:s.stage===2&&s.commands>0&&s.commands<3});
+ world.update(time,s.stage,{assemblyEnabled:s.stage<2||s.stage===2&&s.commands<2,conveyorEnabled:s.stage<2||s.stage===2&&s.commands<1,bridgePowerSteps:s.stage>5?3:s.stage===5?s.commands:0,thermalVentOpen:s.stage>3||(s.stage===3&&s.commands>0),foundryActive:s.foundryActive,reactorOn:s.stage>CREUSET_CERBERE_STAGE||s.stage===CREUSET_CERBERE_STAGE&&s.commands>0});
+ const p=game.player,light=world.suivre(p.x,p.z,Math.min(.1,Math.max(.001,time-lightTime)));lightTime=time;
+ skyDirection.copy(light.direction);sky.color.copy(light.color);sky.intensity=light.intensity;
+ defenses?.update(game,{stage:s.stage,secured:i=>s.stage>i,fighting:running});
+}
+let lightTime=0;
+function updateShadows(){
+ const p=game.player;
+ shadowScene.player={x:p.x,z:p.z,elevation:p.elevation,crouched:p.crouched};shadowScene.enemies=game.enemies;shadowScene.obstacles=game.obstacles;shadowScene.time=performance.now()*.001;
+ shadowCoverage.update(shadowScene);
+ shadowWorld.update(shadowScene.time,shadowScene.player,{maps:!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low'||localShadowMapsAllowed(profile,params.get('quality')||'auto')});
 }
 function render(t,frame){
  if(!last)last=t;const dt=Math.min(.05,(t-last)/1000);last=t;
@@ -396,7 +422,7 @@ function render(t,frame){
  if(frame&&xr?.active)xr.input(frame,dt);
  tick(dt,frame);
  if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}
- renderer.render(scene,cam);
+ updateShadows();renderer.render(scene,cam);
 }
 xr=createMissionXR({getWorld:()=>({T,scene,camera:cam,renderer,game,weapon,soldier:rig?.model.root,obstacles:colliders,accent:blue?'#80baff':'#ef91b4',
  createGun,createHand:()=>createGlove(gloves,{sleeve:false})}),getYaw:()=>yaw,setYaw:v=>{yaw=v},onFrame:render,isPaused:()=>paused||!running,
@@ -423,10 +449,11 @@ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElemen
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!paused){
  const s=Number(settings.sensitivity)||1;yaw-=e.movementX*.00235*s;pitch=Math.max(-1.29,Math.min(1.25,pitch-e.movementY*.00235*s));
 }});
+await chargerCreuset();
 $('start').disabled=false;
 const prior=readCreusetSave(hero,store);
 $('start').textContent=prior.completed?'Rejouer le Creuset':prior.checkpoint?'Reprendre à la Descente':'Descendre dans le Creuset';
-$('status').textContent=rendererLabel(renderer)+' · '+(low?'profil léger':'prêt à jouer');
+$('status').textContent='Prêt à jouer'+(low?' · profil léger':'');
 $('start').onclick=()=>{audioReady();reset(prior.completed?'fresh':'saved');};
 $('retry').onclick=()=>reset();
 if(params.get('autostart')==='1'&&!prior.completed)reset();
@@ -435,6 +462,10 @@ if(queries)window.__PINK_CREUSET={
  status:()=>({running,phase:seq?.snapshot(),position:game?.player,obstacles:colliders.length,suit:game?.suitStats?.level,rigSuit:rig?.model.equipmentLevel,armsSuit:outfitArms?.stage,armsPieces:outfitArms?.snapshot().pieces,guidance:hud.root.querySelector('.pw-hud-guide')?.getAttribute('aria-label'),backend:rendererLabel(renderer),world:world.stats,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls}),
  station:i=>world.stations[i],
  snapshot:()=>seq?.snapshot(),
+ game:()=>game,world,sequence:()=>seq,defenses:()=>defenses?.snapshot(),boss:()=>({acteur:bossActor,modele:!!bossModel}),
+ placer(x,z,cap=yaw,site=0){Object.assign(game.player,{x,z,elevation:world.height(x,z),verticalSpeed:0,grounded:true});yaw=cap;pitch=site;},
+ avancer(n=1,dt=1/30){for(let i=0;i<n&&running&&!paused;i++)tick(dt);},
+ dessiner(){updateShadows();renderer.render(scene,cam);return {triangles:renderer.info.render.triangles,appels:renderer.info.render.calls};},
  sample(camera){if(!game)reset();weapon.visible=false;cam.position.set(...camera[0]);cam.lookAt(...camera[1]);cam.updateMatrixWorld(true);updateWorld(game.time+1);renderer.render(scene,cam);
  return {triangles:renderer.info.render.triangles,calls:renderer.info.render.calls};},
 };

@@ -7,15 +7,15 @@ const dialogues=Object.freeze({
   sortie:['message','La porte est fermée derrière nous ? J’ai encore l’impression qu’il nous suit.','Elle est fermée. On remonte, Gaby.'],
  }),
  lylu:Object.freeze({
-  descente:['inquiet','LYLU, attends. Ce bruit n’était pas sur mes relevés. Ça m’inquiète.','Reçu, Carla. On quitte la cage à ton signal.'],
+  descente:['inquiet','LYLU, attends. Ce bruit n’était pas sur mes relevés. Ça m’inquiète.','Reçu, Cara. On quitte la cage à ton signal.'],
   fonderie:['inquiet','La chaleur fausse mes capteurs. Je n’aime pas devoir te guider à l’aveugle.','Reste basse. Je me charge de trouver le poste.'],
   passerelles:['inquiet','Je préférerais ne pas te dire à quel point cette passerelle me fait peur.','Ne calcule pas la chute. Donne-moi juste le prochain appui.'],
-  cerbere:['inquiet','Sa signature grandit plus vite que prévu… Oui, cette fois, j’ai peur.','Moi aussi, Carla. Reste avec moi. On ne le lâche pas des yeux.'],
+  cerbere:['inquiet','Sa signature grandit plus vite que prévu… Oui, cette fois, j’ai peur.','Moi aussi, Cara. Reste avec moi. On ne le lâche pas des yeux.'],
   sortie:['message','Le silence revient. Je ne pensais pas qu’il me manquerait autant.','Tu pourras souffler quand la cabine remontera. Viens.'],
  }),
 });
 export function createCreusetRadio(hero,show,signal){
- const identity=hero==='lylu'?['Carla','LYLU']:['Gaby','GHJU'];
+ const identity=hero==='lylu'?['Cara','LYLU']:['Gaby','GHJU'];
  let seen=new Set(),pending=null,protectedUntil=0;
  return {
   launch(key,time){

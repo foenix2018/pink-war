@@ -16,17 +16,19 @@ function overlaps(x,z,c,s,rect,b){
  Math.abs(c*dx-s*dz)<w+C*b.hx+A*b.hz&&Math.abs(s*dx+c*dz)<h+A*b.hx+C*b.hz;
 }
 export function creusetCerbereArena(world){
- const near=world.gateBoxes[5].z,far=world.gateBoxes[6].z,registered=!!world.bossSpawn;
- const ref=world.bossSpawn??{x:0,z:(near+far)/2},spawn={...ref,x:ref.x+(registered?4.6:0),z:ref.z-(registered?1.20:0),yaw:YAW};
- const cx=ref.x-57*350/1505,cz=ref.z+5*350/1505,rx=202*350/1505-.80,rz=186*350/1505-.80;
+ const near=world.gateBoxes[5].z,far=world.gateBoxes[6].z;
+ const ref=world.bossSpawn??{x:0,z:(near+far)/2},spawn={...ref,yaw:YAW};
+ const disc=world.arena,limit=disc?disc.mur-1.2:Infinity;   // le tronc peut surplomber la douve, jamais traverser la muraille
  const contains=(x,z)=>world.stageContains?.(6,x,z)??(z>near+.55&&z<far-.55);
  const obstacles=world.solids.filter(b=>b.z+b.hz>=near&&b.z-b.hz<=far);
  function inside(x,z,yaw=YAW){
   if(!contains(x,z))return false;
   const c=Math.cos(yaw),s=Math.sin(yaw);
+  // Les quatre pieds restent sur la dalle, même quand le tronc surplombe la lave.
+  if(disc&&lower.slice(0,4).some(([lx,lz])=>!world.canWalk(x-S*(c*lx+s*lz),z+S*(s*lx-c*lz),.9)))return false;
   for(const a of [-1,1])for(const b of [-1,1]){
    const lx=a*hull[2]*S,lz=(hull[1]+b*hull[3])*S,X=x-c*lx-s*lz,Z=z+s*lx-c*lz;
-   if(registered&&((X-cx)/rx)**2+((Z-cz)/rz)**2>1||!contains(X,Z)||!world.canWalk(X,Z))return false;
+   if(disc?Math.hypot(X-disc.x,Z-disc.z)>limit:!contains(X,Z)||!world.canWalk(X,Z))return false;
   }
   const floor=world.height(x,z);
   for(const ob of obstacles){
@@ -51,4 +53,26 @@ export function spawnCreusetCerbere(game,world){
  }
  const actor=attachM01Cerbere({id:game.nextId++,form:'scuttler',grounded:true,verticalSpeed:0,arrivalPending:false,bossRewardId:'cerbere-creuset'},game,arena);
  game.enemies.push(actor);return actor;
+}
+
+// CERBÈRE mesure plus de sept mètres : à contre-jour des murs de lave, il n'était qu'une ombre. Ses matières reçoivent la lumière de l'arène
+// (flancs éclairés par les parois, ventre par la lave, dos par le réacteur) et un liseré chaud ; aucune lampe n'est ajoutée à la scène.
+export function eclairerCerbere(root,part){
+ const vie={value:0},vues=new Set();
+ root.traverse(o=>{
+  if(!o.isMesh)return;
+  for(const m of Array.isArray(o.material)?o.material:[o.material]){
+   if(!m?.isMeshStandardMaterial||vues.has(m))continue;vues.add(m);
+   const avant=m.onBeforeCompile;
+   m.onBeforeCompile=function(sh,r){
+    avant?.call(this,sh,r);sh.uniforms.uArene=vie;
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uArene;').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+{vec3 nA=inverseTransformDirection(normal,viewMatrix);vec3 cA=min(max(diffuseColor.rgb,vec3(.045)),vec3(.42));
+float fA=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.5),lA=.18+.82*pow(clamp(.5+.5*dot(nA,vec3(.62,-.12,.77)),0.,1.),2.2);
+totalEmissiveRadiance+=uArene*(cA*(vec3(1.,.40,.13)*.62*lA*(1.-abs(nA.y))+vec3(1.,.22,.05)*.34*max(-nA.y,0.)+vec3(1.,.74,.66)*.30*max(nA.y,0.))+vec3(1.,.38,.13)*fA*.16);}`);
+   };
+   m.customProgramCacheKey=()=>'cerbere-arene';m.needsUpdate=true;
+  }
+ });
+ return ()=>{vie.value=.18+.82*Math.min(1,Math.max(0,part()));};
 }

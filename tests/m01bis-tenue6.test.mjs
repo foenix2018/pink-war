@@ -10,10 +10,9 @@ import {mountRebuiltViewmodel} from '../dist/rebuilt-fps-viewmodel.js';
 
 const file=name=>readFileSync(new URL('../dist/'+name,import.meta.url));
 const texture=()=>new T.DataTexture(new Uint8Array([128,128,255,255]),1,1);
-const load=async level=>({
- pieces:['R','L'].map(side=>{const b=file('assets/heroes/'+(level===6?'uc':'cs'+level)+'_forearm_'+side+'.pwm');return parsePWM(T,b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));}),
- maps:{map:texture(),normalMap:texture(),roughnessMap:texture()}
-});
+// Avant-bras modelés dans Blender : un fichier par tenue, plus la manche commune (V2, décembre 2026).
+const load=async stage=>{const b=file('assets/heroes/'+(stage?'fps_bras_'+stage:'fps_manche')+'.pwm');return {
+ piece:parsePWM(T,b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),maps:{map:texture(),normalMap:texture(),roughnessMap:texture()}};};
 test('N1 active la tenue équipée du bon héros avant le combat et pendant les vagues; pas de déblocage implicite',async()=>{
  const saved=new Map();
  const realStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');

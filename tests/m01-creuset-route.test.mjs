@@ -17,6 +17,6 @@ for(const hero of ['ghju','lylu']){
   });
  });
 }
-test('the noncampaign preview still goes to N2 bis',()=>{
- assert.equal(chapterOneNext({hero:'ghju',official:false,search:prefs}),'./niveau2bis.html?character=ghju&renderer=webgl&quality=low');
+test('a direct link to chapter 1 also ends in the Creuset',()=>{
+ assert.equal(chapterOneNext({hero:'ghju',search:prefs}),chapterOneNext({hero:'ghju',official:true,search:prefs}),'every chapter 1 entry ends in the Creuset, where Cerbère waits');
 });

@@ -22,13 +22,8 @@ export function migrateM01ToRebuilt(extension,core,hero){
  if(s.dualAmmo&&typeof s.dualAmmo==='object'&&!Array.isArray(s.dualAmmo))carried.dualAmmo={...s.dualAmmo};
  return {stage,x,z,yaw,groupeComplete:stage>=5,archiveComplete:stage>=24,carried};
 }
-export function chapterOneNext({hero,official,search}){
- if(official)return creusetCampaignURL(hero,search);
- const incoming=new URLSearchParams(search);
- const params=new URLSearchParams({character:hero==='lylu'?'lylu':'ghju'});
- for(const name of ['renderer','quality'])if(incoming.has(name))params.set(name,incoming.get(name));
- return './niveau2bis.html?'+params;
-}
+// Le Creuset est la fin du niveau 1 : toutes les entrées du chapitre y mènent.
+export function chapterOneNext({hero,search}){return creusetCampaignURL(hero,search);}
 
 // The run checkpoint and durable campaign unlock are intentionally independent.
 // A completed run never supplies a player position for a new entry.

@@ -70,9 +70,9 @@ const fireBuffer=createFireBuffer(.20),missionNano=createM01NanoLoot();
 let missionNanoDrop=null;
 const query=new URLSearchParams(location.search);
 const official=query.get('official')==='1';
-// The standalone N1-bis greenhouse keeps its boss. In the campaign, the
-// Cerbère encounter is below the lift, in the Creuset des Cendres.
-const greenhouseBossEnabled=!official;
+// Cerbère est le gardien de l'arène du Creuset, à la fin du niveau : la serre n'a jamais de boss,
+// quelle que soit l'entrée utilisée pour lancer le chapitre.
+const greenhouseBossEnabled=false;
 const campaignGreenhouseStage=n=>!greenhouseBossEnabled&&n===CERBERE_STAGE?CERBERE_STAGE+1:n;
 const advanceStation=(n,point,interact=false)=>campaignGreenhouseStage(stepStation(n,point,interact));
 const pauseRestart=query.get('pause-restart');let leavingForRestart=false;
@@ -393,8 +393,8 @@ function showEnding(){
   $('m01-ending-title').textContent=ENDING.title;
   $('m01-ending-recap').textContent=ENDING.text[hero];
   const next=$('m01-ending-next');
-  next.textContent=official?'Entrer dans le Creuset des Cendres':'Continuer au niveau 2';
-  next.href=chapterOneNext({hero,official,search:query});
+  next.textContent='Entrer dans le Creuset des Cendres';
+  next.href=chapterOneNext({hero,search:query});
   const replay=new URL(location.href);replay.searchParams.delete('resume');
   $('m01-ending-replay').href=replay.href;
   $('m01-lift-status').hidden=true;

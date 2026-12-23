@@ -31,6 +31,8 @@ Aucun portail de téléportation ni levier de fiction superflu ajouté à la tra
 
 ## 01 · Le Dernier Signal — Cerbère-Ω
 
+> Depuis le 23 décembre 2026, ce combat a lieu dans l'arène du Creuset des Cendres, dernière partie du niveau 1 (`M01_CREUSET_BLENDER_2026-12-23.md`). La serre se termine sans boss et ouvre toujours sur le Creuset. Le reste de cette section décrit l'ancien combat dans la serre ; le modèle, les 2 000 PV et le rythme des attaques sont conservés.
+
 La grande serre est réservée à l'affrontement final, après VEILLE-4. Le boss Blender V16 remplace la patrouille de la serre (étape 25). Le sas des Archives se ferme derrière le joueur et le monte-charge reste verrouillé pendant le combat. Les couvertures sont les bacs et équipements existants. L'entrée en campagne, les sauvegardes GHJU/LYLU et la descente canonique vers le chapitre 2 conservent leurs identifiants. Une sauvegarde qui a déjà passé la serre n'est pas réinitialisée ; un KO pendant le combat redémarre la serre à 2 000 PV.
 
 Cerbère se déplace à 5,25 m/s, puis 6 m/s à mi-vie. Ses charges et bonds sont précédés d'un mouvement d'appel, d'un signal optique et d'un avertissement. Il doit reprendre ses appuis après l'attaque ; les bacs interrompent une charge et les coups n'atteignent pas le joueur à travers les couverts. Les 2 000 PV ne sont pas multipliés selon le personnage. Le montage antérieur du chapitre 5 n'est pas modifié ici.

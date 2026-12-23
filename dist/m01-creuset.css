@@ -25,3 +25,10 @@ body.creuset-guided .pw-hud .pw-hud-guide{top:calc(var(--pw-top) + 77px)!importa
  #creuset-meta{top:calc(max(9px,env(safe-area-inset-top)) + 114px);width:min(310px,72vw);font-size:12px}
  #creuset-boss{top:calc(max(9px,env(safe-area-inset-top)) + 180px)}
 }
+
+/* Téléphone tenu en paysage : le message ne passe plus sur le bouton du casque, à gauche (23 décembre 2026). */
+@media (orientation:landscape) and (max-height:480px){#comms{width:min(520px,calc(100vw - 300px))}}
+/* Fin du niveau 1 : le compte rendu remplace le texte du panneau ; en mode Histoire, le bouton « Mission suivante » est dans la conversation. */
+dialog#finish.creuset-debrief{box-sizing:border-box;width:min(34rem,calc(100vw - 24px))!important;max-width:none;padding:0!important;background:#000!important;border:0!important;overflow:auto}#finish.creuset-debrief>:is(p,h2){display:none}
+#finish.creuset-debrief>#next{display:block;margin:0 clamp(16px,4vw,27px) 20px;text-align:center}#finish.creuset-debrief:has(.pw-sms)>#next{display:none}
+dialog#finish.creuset-debrief:has(.pw-sms){width:min(480px,calc(100vw - 24px))!important}

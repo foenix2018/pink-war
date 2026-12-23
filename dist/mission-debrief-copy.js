@@ -1,7 +1,7 @@
 // Short, spoiler-bounded summaries. Each sheet only describes the completed chapter.
 import {HIDEOUT_HISTORY} from './hideout-state.js';
 const notes=Object.freeze({
- 1:['Les Archives végétales sont de nouveau sous tension. J’ai consigné la transmission VEILLE-4.','Vos parents ont demandé de suivre les relais indépendants et de protéger les deux unités. La suite du message est chiffrée.','Chercher un module de décryptage aux Bas-Niveaux.'],
+ 1:['Les Archives végétales sont de nouveau sous tension et CERBÈRE-Ω, le gardien du Creuset, est neutralisé. J’ai consigné la transmission VEILLE-4.','Vos parents ont demandé de suivre les relais indépendants et de protéger les deux unités. La suite du message est chiffrée.','Chercher un module de décryptage aux Bas-Niveaux.'],
  3:['L’ambulance d’Inès est à bord du train sanitaire qui a quitté la gare de fret.','Le convoi 02 mène à la station énergétique Est. La chute du pont a coupé la liaison avec {other}, postée sur l’autre bretelle ; sa signature est revenue à la gare.','Suivre la piste du convoi à la station Est.'],
  4:['La station JANUS Est a livré son archive de secours. L’ancrage d’ORDRE a été désynchronisé.','PINK devait maintenir un contrôle humain hors du réseau principal. Une partie du protocole a été effacée avant la Chute.','Quitter la station par la Ligne 9.'],
  5:['Les pompes P9 et l’écluse ont rendu la Ligne 9 praticable.','Les bons de fabrication de JANUS-9 prouvent que les machines d’ORDRE étaient produites avant la Chute.','Porter les preuves à AEGIS et remonter la piste vers la fonderie de Vesper-Nord.'],

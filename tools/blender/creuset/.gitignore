@@ -1,0 +1,11 @@
+src/
+map/
+cuit/
+tex/
+hdr/
+vu/
+audit/
+__pycache__/
+plan.json
+img/
+*.png

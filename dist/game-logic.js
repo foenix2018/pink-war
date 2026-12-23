@@ -1420,7 +1420,7 @@ export class ArenaGame {
       }
       if(this.campaignPropTarget&&!b.phaseKnife){
         missionProp=this.campaignPropTarget(start,end,nearest,b);
-        if(missionProp){nearest=missionProp.t;target=null;shieldContact=false;hitBox=null;surface='metal';}
+        if(missionProp){nearest=missionProp.t;target=null;shieldContact=false;hitBox=null;surface=missionProp.surface||'metal';}
       }
       for (const obstacle of this.combatObstacleCandidates(start,end)) { const hit=traceShotCollider(start,end,obstacle); if (hit && hit.t <= nearest) { nearest = hit.t; target = null;missionProp=null;shieldContact=false;hitBox=hit.part;surface=hit.part.surface||obstacle.surface||'concrete'; } }
       const terrain=this.traversal?.traceGround;
@@ -1433,7 +1433,7 @@ export class ArenaGame {
       if(!b.hostile){const t=Math.min(1,nearest);registerIncomingFire(this.enemies,start,{x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,z:start.z+(end.z-start.z)*t},this.time,(a,c)=>this.blocked(a,c));}
       if (nearest <= 1) {
         const at = { x: start.x + (end.x - start.x) * nearest, y: start.y + (end.y - start.y) * nearest, z: start.z + (end.z - start.z) * nearest };
-        const normal=hitBox?shotContactNormal(at,hitBox,start):{x:0,y:1,z:0};
+        const normal=hitBox?shotContactNormal(at,hitBox,start):missionProp?.normal||{x:0,y:1,z:0};
         this.event('impact', { ...at, bulletId:b.id, discharge:b.discharge, form:b.form, reflected:b.reflected, launcher:b.grenade, trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:start, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.color!=null?{color:b.color}:{}),surface:target?'robot':surface,normal,direction:{x:b.vx,y:b.vy,z:b.vz} });
         if(b.grenade)this.event('charge-blast',{...at,radius:b.splash,kind:'launcher'});
         if(b.phaseKnife){eclipseImpact(this,target,zone,at);this.settleEclipse(at,b);}

@@ -21,7 +21,9 @@ const T={
   ['m','Et la suite ?'],
   ['p','Chiffrée.'],
   ['m','Alors ils savaient qu’on les écouterait. J’ai tout consigné au commandement : sans le bon module, ce message restera muet.'],
-  ['p','Où je le trouve ?'],
+  ['p','Sous les Archives, ORDRE fait tourner une fonderie. Un gardien tenait la sortie : CERBÈRE-Ω.'],
+  ['m','Un gardien pareil pour des archives… Ils avaient quelque chose à cacher. Tu l’as arrêté ?'],
+  ['p','Il ne garde plus rien. Ce module, où je le trouve ?'],
   ['m','Aux Bas-Niveaux, sous Vesper. Pas ce soir. Rentre au refuge et dors un peu.'],
  ],
  2:[

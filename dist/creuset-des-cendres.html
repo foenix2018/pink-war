@@ -4,7 +4,7 @@
 <script src="mobile-fit.js?v=mobile-fit-3"></script><script defer src="./pw-identity.js?v=3.92.0"></script>
 <link rel="stylesheet" href="hud.css?v=3.47"><link rel="stylesheet" href="fracture.css?v=3.76.0">
 <link rel="stylesheet" href="mobile-controls-v7.css?v=3.76.0"><link rel="stylesheet" href="m21-play-controls.css?v=1">
-<link rel="stylesheet" href="doto.css?v=notes-20261205"><link rel="stylesheet" href="m01-creuset.css?v=continuite-1">
+<link rel="stylesheet" href="doto.css?v=notes-20261205"><link rel="stylesheet" href="m01-creuset.css?v=blender-1">
 </head><body class="pw-shaded">
 <canvas id="game"></canvas>
 <div id="creuset-meta" hidden aria-live="polite">
@@ -24,9 +24,10 @@
  <button type="button" class="creuset-button" id="retry">Reprendre au dernier point de contrôle</button>
 </dialog>
 <dialog id="finish" aria-labelledby="finish-title" class="creuset-panel">
+ <div id="finish-debrief"></div>
  <p class="creuset-kicker">NIVEAU 01 · TERMINÉ</p><h2 id="finish-title">Le Creuset est derrière nous</h2>
  <p>Le monte-charge dessert les Archives. Le dispensaire des Épars est plus loin dans le couloir.</p>
  <a class="creuset-button" id="next" href="./niveau2.html">Continuer vers le niveau 2</a>
 </dialog>
-<script type="module">import('./m01-creuset-play.js?v=continuite-1').catch(e=>{document.getElementById('status').textContent='Le secteur n’a pas pu être préparé. Réessaie en mode compatible.';console.error(e)})</script>
+<script type="module">import('./m01-creuset-play.js?v=blender-1').catch(e=>{document.getElementById('status').textContent='Le secteur n’a pas pu être préparé. Réessaie en mode compatible.';console.error(e)})</script>
 </body></html>

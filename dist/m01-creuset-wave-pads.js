@@ -1,4 +1,4 @@
-const BRIDGE_HEIGHTS=[-6,0,5.2];
+const BRIDGE_HEIGHTS=[-6,0,6];
 const within=(a,b,limit)=>(a.x-b.x)**2+(a.z-b.z)**2<=limit*limit;
 
 // Deck geometry stays fixed during the mission. Keep its three small rosters

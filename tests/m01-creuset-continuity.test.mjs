@@ -1,17 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '../dist/vendor/three.webgpu.min.js';
 import {ArenaGame,moveInArena} from '../dist/game-logic.js';
-import {buildCreusetWorld} from '../dist/m01-creuset-director-world.js';
+import * as P from '../dist/m01-creuset-plan.js';
+import {creusetCollisions,creusetPortes} from '../dist/m01-creuset-monde.js';
 import {creusetGuideGoal,createCreusetGuide} from '../dist/m01-creuset-guidance.js';
 import {creusetCampaignURL} from '../dist/m01-creuset-route.js';
-import {footprintContains,bodyOverlapsHeight,shotIntersection} from '../dist/world-collision.js';
+import {shotIntersection} from '../dist/world-collision.js';
 import {NANO_STORAGE_PREFIX} from '../dist/nano-forge.js';
 
-const w=buildCreusetWorld(T,new T.Scene(),{low:true});
-const scale=350/1505, at=(u,v)=>({x:(420-v)*scale,z:(u-15)*scale});
+const solids=creusetCollisions(),gateBoxes=creusetPortes();
+const w={bounds:P.CREUSET_BOUNDS,start:P.CREUSET_START,checkpoint:P.CREUSET_CHECKPOINT,exit:P.CREUSET_EXIT,stations:P.CREUSET_STATIONS,height:P.creusetHeight,canWalk:P.creusetCanWalk,stageContains:P.creusetStageContains,collisionSolids:solids,gateBoxes,gatePassable:()=>true};
 const feet=p=>({...p,elevation:w.height(p.x,p.z)});
-const free=(p,solids=w.collisionSolids)=>w.canWalk(p.x,p.z,.55)&&!solids.some(b=>bodyOverlapsHeight(feet(p),b)&&footprintContains(b,p.x,p.z,.55));
 
 test('campaign handoff and reload use the same equipped (not merely owned) suit per hero',()=>{
  const original=globalThis.localStorage;
@@ -26,19 +25,15 @@ test('campaign handoff and reload use the same equipped (not merely owned) suit 
   }
  }finally{Object.defineProperty(globalThis,'localStorage',{configurable:true,value:original});}
 });
-test('fitted walls, guardrails and conveyor blocks participate in physics and camera clipping',()=>{
- for(const kind of ['creuset-shell','garde-corps','creuset-conveyor','creuset-barrier','creuset-booth','creuset-winch']){
-  const cases=w.collisionSolids.filter(b=>b.kind===kind);
-  assert.ok(cases.length>=1,kind);
-  for(const b of cases){
-   const yaw=b.collisionYaw??0,y=b.y+Math.min(b.height/2,.83);
-   const from={x:b.x+Math.cos(yaw)*(b.hx+1.1),y,z:b.z-Math.sin(yaw)*(b.hx+1.1)};
-   assert.notEqual(shotIntersection(from,{x:b.x,y,z:b.z},b),null,kind);
+test('walls, consoles and guardrails participate in physics and stop a walking body',()=>{
+ for(const zone of P.CREUSET_ZONE_IDS){
+  const cases=solids.filter(b=>b.kind==='creuset-'+zone&&b.height>.95&&!b.collisionYaw&&!b.slope&&b.shape!=='disc');assert.ok(cases.length,zone);
+  for(const b of cases.slice(0,12)){
+   const y=b.y+Math.min(b.height/2,.83);assert.notEqual(shotIntersection({x:b.x-b.hx-1.1,y,z:b.z},{x:b.x,y,z:b.z},b),null,zone);
+   const p={x:b.x-b.hx-1.6,z:b.z,elevation:b.y+.02,worldBounds:{minX:-90,maxX:90,minZ:-9,maxZ:390}};
+   for(let i=0;i<35;i++)moveInArena(p,.16,0,.55,[b]);
+   assert.ok(p.x<b.x-b.hx,zone);
   }
-  const b=cases.find(v=>Math.abs(v.collisionYaw??0)<.1)??cases[0];
-  const p={x:b.x-b.hx-1.6,z:b.z,elevation:b.y+.10,worldBounds:w.bounds};
-  for(let i=0;i<35;i++)moveInArena(p,.16,0,.55,[b]);
-  assert.ok(p.x<b.x-b.hx,kind);
  }
 });
 test('entry arrow selects the checkpoint, then its actual console and next gate',()=>{
@@ -53,25 +48,14 @@ test('entry arrow selects the checkpoint, then its actual console and next gate'
  assert.equal(creusetGuideGoal(w,{stage:1},w.checkpoint,w.stations[1]).z,w.gateBoxes[0].z);
  assert.equal(creusetGuideGoal(w,{stage:5},w.stations[4],w.stations[5]).label,'Revenir par la Fonderie');
 });
-test('all seven gates have a traversable crossing, and the major floors remain connected',()=>{
- const steps=.55, points=[[w.start],...w.stations.map(s=>s.controls),[w.exit],w.bridgeTracks];
- for(const p of points.flat())assert.ok(free(p)||Array.from({length:16},(_,i)=>({x:p.x+1.42*Math.cos(i*Math.PI/8),z:p.z+1.42*Math.sin(i*Math.PI/8)})).some(q=>free(q)),JSON.stringify(p));
- for(const [i,g] of w.gateBoxes.entries()){
-  const dx=g.hx<g.hz?1:0,dz=1-dx,shift=[0,.6,-.6,1.2,-1.2,1.8,-1.8,2.4,-2.4];
-  assert.ok(shift.some(v=>Array.from({length:13},(_,j)=>{
-   const n=(j-6)*.27;return{x:g.x+dx*n+dz*v,z:g.z+dz*n+dx*v};
-  }).every(p=>free(p))),`gate ${i} must have an unobstructed crossing`);
+test('the arrow finds a real walking route between every pair of consecutive objectives',()=>{
+ const guide=createCreusetGuide(w);guide.setCollision(solids,127);
+ const parcours=[[w.start,'cage'],[w.checkpoint,'point de contrôle'],...w.stations.flatMap(s=>s.controls.map(c=>[c,c.id])),[w.exit,'cabine']];
+ for(let i=1;i<parcours.length;i++){
+  // D'une salle à l'autre, la flèche vise d'abord la porte.
+  const a=parcours[i-1][0],b=parcours[i][0],sa=P.creusetStageAt(a.x,a.z),sb=P.creusetStageAt(b.x,b.z),etapes=[a];
+  if(sa!==sb)for(const k of sa===4&&sb===5?[3,4]:[sb===4?3:sb===5?4:sb-1])etapes.push({...gateBoxes[k],radius:1.12});
+  etapes.push({...b,radius:1.75});
+  for(let k=1;k<etapes.length;k++)assert.ok(guide.update(i*10+k,feet(etapes[k-1]),{...etapes[k],label:'e'+i+k},0),parcours[i-1][1]+' → '+parcours[i][1]+' ('+k+')');
  }
- const start={x:Math.round(w.start.x/steps),z:Math.round(w.start.z/steps)};
- const queue=[start],seen=new Set([start.x+':'+start.z]);
- for(let i=0;i<queue.length;i++){
-  const p=queue[i],y=w.height(p.x*steps,p.z*steps);
-  for(const [dx,dz] of [[1,0],[0,1],[-1,0],[0,-1]]){
-   const x=p.x+dx,z=p.z+dz,k=x+':'+z,q={x:x*steps,z:z*steps};
-   if(seen.has(k)||Math.abs(y-w.height(q.x,q.z))>.85||!free(q))continue;
-   seen.add(k);queue.push({x,z});
-  }
- }
- for(const p of [...w.stations.flatMap(s=>s.controls),w.exit,...w.bridgeTracks])
-  assert.ok(queue.some(q=>Math.hypot(q.x*steps-p.x,q.z*steps-p.z)<1.9),`isolated: ${JSON.stringify(p)}`);
 });
