@@ -469,6 +469,8 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
    // combat animate() each frame previously made their chest rise and feet
    // drift through the lower deck; only the nanoparticles are animated.
    if(oldPhase!==c.phase)onStatus();
+   // Caisson caché par les murs (decor-visible.js) : ses particules attendent.
+   if(c.vortex.layers.mask===0&&c.phase!=='injecting')continue;
    renderParticles(c,time);
    renderVortex(c,time);
   }

@@ -40,14 +40,14 @@ export function morceau(T,attributs,index,pw){
  return g;
 }
 // Version « de loin » d'une liste de triangles, sur les mêmes sommets : les points d'une même maille de `maille` mètres tournés du même
-// côté n'en font plus qu'un. Arrondis, chanfreins et petites pièces s'effacent ; faces, câbles et silhouettes restent.
-export function allege(position,normal,{pas},{maille=.03,fil=.010,barre=.016}={}){
+// côté n'en font plus qu'un (`classe` : et de la même matière). Arrondis, chanfreins et petites pièces s'effacent ; faces, câbles et silhouettes restent.
+export function allege(position,normal,{pas},{maille=.03,fil=.010,barre=.016,classe=null}={}){
  const n=position.length/4,rep=new Uint32Array(n),taille=1<<Math.ceil(Math.log2(n*2+1)),table=new Int32Array(taille).fill(-1),cle=new Float64Array(n),case_=new Float64Array(n);
  const [dx,dy,dz]=pas,k=1/maille;
  for(let i=0,j=0;i<n;i++,j+=4){
   const a=Math.floor(position[j]*dx*k),b=Math.floor(position[j+1]*dy*k),c=Math.floor(position[j+2]*dz*k),x=normal[j],y=normal[j+1],z=normal[j+2],ax=Math.abs(x),ay=Math.abs(y),az=Math.abs(z);
-  const face=ay>=ax&&ay>=az?(y>0?0:1):ax>=az?(x>0?2:3):z>0?4:5,m=(a*8192+b)*8192+c,q=m*8+face;case_[i]=m;cle[i]=q;
-  let h=(Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(c,83492791)^Math.imul(face,2654435))&(taille-1);
+  const face=ay>=ax&&ay>=az?(y>0?0:1):ax>=az?(x>0?2:3):z>0?4:5,m=(a*8192+b)*8192+c,rang=classe?face+classe[i]*6:face,q=m*512+rang;case_[i]=m;cle[i]=q;
+  let h=(Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(c,83492791)^Math.imul(rang,2654435))&(taille-1);
   while(table[h]>=0&&cle[table[h]]!==q)h=(h+1)&(taille-1);
   if(table[h]<0)table[h]=i;rep[i]=table[h];
  }

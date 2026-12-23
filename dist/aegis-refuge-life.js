@@ -118,11 +118,12 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
   loaded=rigs.filter(r=>!r.p.backup).length===people.length;
   startHumans(people);
  }).catch(error=>{if(!disposed){ready=null;retryAt=lastUpdate+2.5;console.warn('AEGIS / habitants détaillés indisponibles',error);}});}
+ let tour=0;
  function update(t,player,complete=[]){
   if(disposed)return;
   lastUpdate=t;
   if(t>0&&!ready&&crowdAttempts<2&&t>=retryAt)start();
-  phase=refugeLifePhase(complete);count=0;
+  phase=refugeLifePhase(complete);count=0;tour++;
   featured.update(t,player);
   repair.visible=phase==='reparation';triage.visible=phase==='accueil';
   for(const {p,i,body,bones:b,hip} of rigs){
@@ -137,7 +138,10 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
     // Les postes gardent le cap de l'ancien modèle (regard vers +Z à yaw 0) ; le jeu regarde −Z : on ajoute π.
     human.root.position.set(p.x,p.y-.004,p.z);human.root.rotation.y=p.yaw+Math.PI;
     human.setIntent({vx:0,vz:0,crouch:false,sit:c.sitting,sitDrop:p.role==='lounge'?.30:.40});
-    human.update(dt);
+    // Caché par un mur (decor-visible.js) : il garde sa pose. Loin, sur téléphone : une image sur deux.
+    if(human.peau===undefined){human.peau=null;human.root.traverse(o=>{if(o.isSkinnedMesh)human.peau??=o;});}
+    const du=(human.retard||0)+dt;if(human.peau?.layers.mask===0||low&&distance>9&&(tour+i)%2){human.retard=Math.min(.1,du);continue;}
+    human.retard=0;human.update(du);
     continue;
    }
    body.visible=shown;

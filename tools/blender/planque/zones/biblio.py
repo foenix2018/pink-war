@@ -6,6 +6,8 @@ from zones.abri import *
 CENTRE=(18.6,1.7,20.9);DMAX=22;SALE=.45;MOUILLE=.0;EXPO=3.0;COUPE=.7
 Y=0.;H=3.88;X0=10.64;X1=26.61;Z0=17.14;Z1=24.71
 FEN=((11.7,16.0),(21.0,25.6))
+# Chaises de la table de lecture : dossier côté vitrine, assise vers les livres.
+TOURNE=[(x,20.81,-.003,1.0,0.,.25,.29) for x in(14.27,15.73)]
 def lampebanquier(k,x,y,z,ry):
     M=repere(x,y,z,ry);k.cyl('laiton',M(0,0,0),M(0,.018,0),.085,n=26,ch=.004);k.cyl('laiton',M(0,.018,0),M(0,.30,0),.009,n=12);k.cyl('vertl',M(-.15,.335,.03),M(.15,.335,.03),.062,n=22,ch=.012);k.cyl('chaud',M(-.13,.305,.045),M(.13,.305,.045),.030,n=14);[k.cyl('laiton',M(e*.150,.335,.03),M(e*.160,.335,.03),.034,n=16) for e in(-1,1)]
 def geometrie():

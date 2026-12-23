@@ -8,6 +8,8 @@ Y=-4.6
 CENTRE=(-5.6,-2.8,26.4);DMAX=40;SALE=.7;MOUILLE=.12;EXPO=3.2;COUPE=.8
 AX,AZ=0.,29.7                      # pied du cerisier
 G=[]
+# Chaises de la terrasse du réfectoire : dossier côté allée, pas contre la table.
+TOURNE=[(x+.72*np.cos(i*2.09+x),z+.72*np.sin(i*2.09+x),-4.603,-3.6,float(1.5*np.pi-(i*2.09+x)),.25,.29) for x,z in((13.0,33.6),(16.2,34.6),(22.6,33.9),(24.2,31.9)) for i in range(3)]
 def branche(k,mat,P,R_,n=9):
     """tube effilé le long d'une ligne, écorce d'un seul tenant"""
     P=np.array(P,float);m=len(P);t=np.gradient(P,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);u=np.cross(t[0],[.3,.1,.9]);A=np.arange(n+1)/n*2*np.pi;V=np.zeros((m,n+1,3));N=V.copy()

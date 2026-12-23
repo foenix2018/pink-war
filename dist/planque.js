@@ -43,7 +43,8 @@ import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
 import {loadHideoutArt} from './hideout-art.js?v=refuge-salle-repos-1-raccords-3-antony-1';
-import {createPlanqueDecor} from './planque-decor.js?v=1';
+import {createPlanqueDecor} from './planque-decor.js?v=2';
+import {createLightBudget} from './light-budget.js';
 import {planqueSolides,planqueVide} from './planque-solides.js?v=1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-raccords-1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
@@ -105,7 +106,7 @@ const researchView=createResearchView({speak:line=>speakNox(line),refresh:()=>re
 let outfitPreview=null,outfitTarget=null,outfitCamera=null,outfitReading=false,outfitPreviewUnavailable=false,outfitPreviewWidth=384,workshopFamily='laser',workshopTerminal=null,terminalBooted=false,workshopFocus=null,training=null,fitnessProps=null,fitnessHUDStamp='';
 let vr=null,vrMessage=null,vrMenuId=null,vrEye=null,vrView='third',vrGraphics=null,vrWorkshopSlot=null;
 let civil=null,civilMode=true,civilLoading=false,portrait=null,third=null,paused=false,pauseViewControl=null,optionsViewControl=null,lastPlayView='third',returningArmor=false,returnStation=null;
-let decor=null,refugeShadowCoverage=null,syncRefugeShadows=()=>{},refreshRefugeShadowMaps=()=>{},portraitFill=null,stagedRefuge=false,firstFrameDone=false,renderStopped=false,playerRigPending=null;
+let decor=null,refugeLampes=null,refugeShadowCoverage=null,syncRefugeShadows=()=>{},refreshRefugeShadowMaps=()=>{},portraitFill=null,stagedRefuge=false,firstFrameDone=false,renderStopped=false,playerRigPending=null;
 const safeRefuge=params.get('safe')==='1';
 let civilPending=null,arrivalArmorPending=false,mobileBoot=null,autoRecoveryStarted=false,viewVersion=0;
 function autoRefugeRecovery(){
@@ -298,7 +299,7 @@ async function boot(){
    // Trois pièces à la fois sur ordinateur, une seule sur téléphone : la mémoire reste basse pendant la préparation.
    let faites=0;const file=[...decor.zones],prendre=async()=>{for(let id;id=file.shift();){await decor.charger(id).catch(error=>console.warn('Planque / pièce conservée',id,error));progress(.9+.08*++faites/decor.zones.length,'Pièces du refuge');}};
    await Promise.all(Array.from({length:mobileRefuge?1:3},prendre));
-   decor.remplacer(art.root);const refaites=decor.zones.filter(decor.pret);art.layout.colliders=art.layout.colliders.filter(c=>!planqueVide(refaites,c)).concat(planqueSolides(refaites));
+   decor.remplacer(art.root);await decor.voir().catch(error=>console.warn('Planque / visibilité',error));const refaites=decor.zones.filter(decor.pret);art.layout.colliders=art.layout.colliders.filter(c=>!planqueVide(refaites,c)).concat(planqueSolides(refaites));
   }
   // Non-blocking: the active map loads separately from refuge startup.
   const defaultMap=nextHideoutChapter(profile)||profile.lastChapter||1;
@@ -347,6 +348,13 @@ async function boot(){
   }
   applyFitnessProfile();setView(startup.startInFirstPerson?'visit':fromMission?'third':params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');
   updatePlayerCamera();refreshExteriorSky();progress(.97,'Premier affichage du refuge…');
+  // Le nombre de lampes ne change plus d'une pièce à l'autre : chaque changement faisait recompiler toutes les matières (un gel à chaque seuil).
+  if(decor){refugeLampes=createLightBudget(T,scene,{point:12,spot:2,ignorer:[decor.root]});refugeLampes.tenir();}
+  // Téléphone : pièces et objets partent vers la carte graphique pendant l'écran de chargement, pas au premier pas dans la rue.
+  if(decor&&mobileRefuge)try{
+   const etape=(n,k)=>progress(.97,'Préparation du refuge · '+Math.round(n/k*100)+' %');
+   await decor.prechauffer({camera:visit,etape});await decor.prechaufferVivant({camera:visit});
+  }catch(error){console.warn('Planque / préparation',error);}
   await renderRefuge();if(renderStopped)return;
   firstFrameDone=true;ready=true;mobileBoot?.clear();$('retry').hidden=true;$('loading').hidden=true;
   if(stagedRefuge&&!compactAppleRefuge)setTimeout(()=>{if(!renderStopped&&!leaving)void art.startShowcase();},850);
@@ -1465,8 +1473,8 @@ async function renderRefuge(){
  if(firstFrameDone)refugeShadowCoverage?.update(game,view==='drone'?{x:camera.position.x,z:camera.position.z,elevation:game.player.elevation}:game.player);
  if(!compactArmor&&!panoramicOnly&&!inspection&&(firstFrameDone||!stagedRefuge))await art.renderExterior(renderer,camera,clock,{load,wideView});
  art.applyRefugeCamera?.(camera,{compactDisplayRange:(refugeMacEconomy||compactAppleRefuge)&&!vr?.active?(view==='overview'?32:view==='visit'||view==='third'?18:0):0});
- if(decor){const p=view==='drone'?{x:camera.position.x,y:camera.position.y-1.6,z:camera.position.z}:{x:game.player.x,y:game.player.elevation||0,z:game.player.z},portes=art.doors();decor.suivre({...p,vue:view==='overview'?'plan':view==='drone'?'drone':'sol',ouverte:id=>(portes.find(d=>d.id===id)?.open||0)>.004});}
- refreshRefugeShadowMaps();
+ if(decor){const p=view==='drone'?{x:camera.position.x,y:camera.position.y-1.6,z:camera.position.z}:{x:game.player.x,y:game.player.elevation||0,z:game.player.z},portes=art.doors();decor.suivre({...p,vue:view==='overview'?'plan':view==='drone'?'drone':'sol',camera,ouverte:id=>(portes.find(d=>d.id===id)?.open||0)>.004});}
+ refreshRefugeShadowMaps();refugeLampes?.tenir();
  if(renderer.renderAsync)await renderer.renderAsync(scene,camera);
  else renderer.render(scene,camera);
 }

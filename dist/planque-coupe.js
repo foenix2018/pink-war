@@ -112,3 +112,35 @@ export function viderPieces(T,racine,boites,{garde=PLANQUE_VIVANT}={}){
  }
  return bilan;
 }
+// Ce qui reste de l'ancien décor fixe (tranches de murs, roche sous le lac) tenait en cent soixante objets de quelques triangles.
+// Téléphone : un seul objet par matière, la teinte de chacun passe dans ses sommets.
+export function reunirRestes(T,racine,nom=/^AEGIS \/ architecture et mobilier/){
+ racine.updateMatrixWorld(true);const lots=new Map(),vus=[],M=new T.Matrix4(),N=new T.Matrix3(),I=new T.Matrix4(),v=new T.Vector3(),teinte=new T.Color(),blanc=new T.Color(1,1,1),inverse=racine.matrixWorld.clone().invert();
+ racine.traverse(o=>{
+  if(!o.isMesh||o.isSkinnedMesh||!nom.test(o.name||'')||Array.isArray(o.material)||!o.material.isMeshStandardMaterial)return;
+  for(let p=o;p&&p!==racine;p=p.parent)if(!p.visible)return;
+  const m=o.material,g=o.geometry;if(!g.attributes.uv||!g.attributes.normal)return;
+  const cle=[m.map?.uuid,m.normalMap?.uuid,m.roughnessMap?.uuid,m.roughness,m.metalness,m.transparent,m.opacity,m.side,m.emissive.getHex(),m.emissiveIntensity,o.receiveShadow].join('|');
+  (lots.get(cle)||lots.set(cle,{m,o,L:[]}).get(cle)).L.push(o);vus.push(o);
+ });
+ for(const {m,o:modele,L} of lots.values()){
+  let n=0,ni=0;for(const o of L){const c=o.isInstancedMesh?o.count:1,g=o.geometry;n+=g.attributes.position.count*c;ni+=(g.index?.count??g.attributes.position.count)*c;}
+  const P=new Float32Array(n*3),Q=new Float32Array(n*3),U=new Float32Array(n*2),C=new Float32Array(n*3),X=new (n>65535?Uint32Array:Uint16Array)(ni);let b=0,k=0;
+  for(const o of L){
+   const g=o.geometry,p=g.attributes.position,q=g.attributes.normal,u=g.attributes.uv,idx=g.index,c=o.isInstancedMesh?o.count:1;
+   for(let i=0;i<c;i++){
+    M.multiplyMatrices(inverse,o.matrixWorld);if(o.isInstancedMesh){o.getMatrixAt(i,I);M.multiply(I);}N.getNormalMatrix(M);
+    if(o.isInstancedMesh&&o.instanceColor)o.getColorAt(i,teinte);else teinte.copy(blanc);teinte.multiply(o.material.color);const envers=M.determinant()<0;
+    for(let j=0;j<p.count;j++){const d=b+j;v.fromBufferAttribute(p,j).applyMatrix4(M).toArray(P,d*3);v.fromBufferAttribute(q,j).applyMatrix3(N).normalize().toArray(Q,d*3);U[d*2]=u.getX(j);U[d*2+1]=u.getY(j);teinte.toArray(C,d*3);}
+    const t=idx?.count??p.count;for(let j=0;j<t;j+=3){const e=idx?[idx.getX(j),idx.getX(j+1),idx.getX(j+2)]:[j,j+1,j+2];X[k++]=b+e[0];X[k++]=b+e[envers?2:1];X[k++]=b+e[envers?1:2];}
+    b+=p.count;
+   }
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(Q,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setAttribute('color',new T.BufferAttribute(C,3));g.setIndex(new T.BufferAttribute(X,1));
+  const matiere=m.clone();matiere.color.setRGB(1,1,1);matiere.vertexColors=true;if(Object.hasOwn(m,'onBeforeCompile')){matiere.onBeforeCompile=m.onBeforeCompile;matiere.customProgramCacheKey=m.customProgramCacheKey;}
+  const mesh=new T.Mesh(g,matiere);mesh.name='AEGIS / ancien décor réuni';mesh.receiveShadow=modele.receiveShadow;mesh.castShadow=false;Object.assign(mesh.userData,modele.userData);racine.add(mesh);
+ }
+ const formes=new Set(vus.map(o=>o.geometry));for(const o of vus){for(const c of [...o.children])if(!vus.includes(c))racine.attach(c);o.removeFromParent();o.dispose?.();}
+ racine.traverse(o=>formes.delete(o.geometry));for(const g of formes)g.dispose();
+ return {avant:vus.length,apres:lots.size};
+}

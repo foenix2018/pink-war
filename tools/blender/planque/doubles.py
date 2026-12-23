@@ -4,12 +4,16 @@ import numpy as np
 AVANCE=.005;PROCHE=.0024
 def retouches(C,z,mt):
     """corrections sans recuire, déclarées par la zone : RETIRE = [boîte] (objets entièrement dedans), BOUGE = [(boîte,(dx,dy,dz))],
+    TOURNE = [(x, z, y0, y1, angle, demi-largeur, demi-profondeur)] : demi-tour sur place d'un siège posé à l'envers,
     BORNE = [(boîte, axe, valeur)] : les sommets de la boîte sont ramenés à cette cote (raccourcit une barre), TEINTE = {matière: couleur}"""
     z=dict(z)
     for k,m in(('Pp','mp'),('Pd','md'),('Pa','ma')):
         P=z[k].copy();ok=np.ones(len(P),bool);dedans=lambda B:((P>=np.array(B[:3]))&(P<=np.array(B[3:]))).all(2)
         for B in getattr(C,'RETIRE',()): ok&=~dedans(B).all(1)
         for B,d in getattr(C,'BOUGE',()): P[dedans(B).all(1)]+=np.array(d,P.dtype)
+        for x,z_,y0,y1,ry,l,p in getattr(C,'TOURNE',()):
+            c,s=np.cos(ry),np.sin(ry);dx,dz=P[...,0]-x,P[...,2]-z_;u,v=dx*c-dz*s,dx*s+dz*c;t=((np.abs(u)<=l)&(np.abs(v)<=p)&(P[...,1]>=y0)&(P[...,1]<=y1)).all(1)
+            P[t,:,0]=2*x-P[t,:,0];P[t,:,2]=2*z_-P[t,:,2];N='N'+k[1];z[N]=z[N].copy();z[N][t]*=np.array([-1,1,-1],z[N].dtype);print('demi-tour',k,round(x,2),round(z_,2),int(t.sum()),'triangles') if t.any() else None
         for B,a,v in getattr(C,'BORNE',()): s=dedans(B);P[...,a][s]=v
         n=len(z[k]);z[k]=P[ok]
         for q in {'Pp':('Np','Up','Lp','mp'),'Pd':('Nd','Ud','vd','md','vv'),'Pa':('Na','Ua','ma')}[k]:

@@ -1,7 +1,8 @@
 // La planque : pièces calculées dans Blender (m18-rendu.js), posées dans l'ancien refuge à la place de ce qu'elles remplacent.
 import {lecteur} from './decor-compact.js';
 import {createM18Rendu} from './m18-rendu.js';
-import {viderPieces,PLANQUE_VIVANT} from './planque-coupe.js';
+import {chargerVisibilite,createVisibles} from './decor-visible.js';
+import {viderPieces,reunirRestes,PLANQUE_VIVANT} from './planque-coupe.js';
 // `boite` : volume habitable (x0,y0,z0,x1,y1,z1) ; `plafond` : hauteur à partir de laquelle on ne garde rien en vue de plan ;
 // `bas` et `sousSol` : niveau technique ; `fond` : enveloppe rocheuse ; `noms` : anciens objets retirés en entier ; `dehors` : extérieur, visible de partout sauf d'une pièce fermée ; `vide` : volumes où l'ancien décor s'efface (à défaut, `boite`) ; `autres` : volumes habitables de plus ;
 // `portes` : la pièce n'est visible du dehors que si l'une d'elles s'ouvre ; `jour` : elle a une vitrine ou une baie libre.
@@ -63,7 +64,7 @@ export function rangerPlafond(mesh,limite){
 }
 export function createPlanqueDecor(T,scene,{compact=false,renderer=null,economie=false,lampes=[],zones=PLANQUE_ZONES.map(z=>z.id)}={}){
  const root=new T.Group();root.name='Planque / décor Blender';scene.add(root);
- const rendu=createM18Rendu(T,root,{compact,dossier:'planque',renderer,economie,niveaux:compact}),pretes=new Set(),stats={blender:1,zones:0,triangles:0,ancien:null,get zone(){return courante;}};
+ const rendu=createM18Rendu(T,root,{compact,dossier:'planque',renderer,economie,niveaux:compact,fusion:compact}),pretes=new Set(),stats={blender:1,zones:0,triangles:0,ancien:null,get zone(){return courante;}};
  let courante,plan=null;const oeil=new T.Vector3();const avant={env:null,force:1},ombres=[];
  async function charger(id){
   if(pretes.has(id))return;
@@ -75,21 +76,53 @@ export function createPlanqueDecor(T,scene,{compact=false,renderer=null,economie
   const boites=zones.filter(id=>pretes.has(id)).flatMap(id=>PAR_ID.get(id).vide||[PAR_ID.get(id).boite]);
   const noms=zones.filter(id=>pretes.has(id)&&PAR_ID.get(id).noms).map(id=>PAR_ID.get(id).noms);
   if(noms.length){const usees=[];racine.traverse(o=>{if(o.isMesh&&noms.some(n=>n.test(o.name||'')))usees.push(o);});for(const o of usees){o.removeFromParent();o.geometry.dispose();}}
-  stats.ancien=viderPieces(T,racine,boites);
+  stats.ancien=viderPieces(T,racine,boites);if(compact)stats.restes=reunirRestes(T,racine);
   const tri=(o,vivant)=>{vivant||=PLANQUE_VIVANT.test(o.name||'');if(vivant)return;if(o.isMesh&&!o.isSkinnedMesh)ombres.push(o);for(const c of o.children)tri(c,false);};tri(racine,false);
   return stats.ancien;
  }
  // Dans une pièce refaite, l'ombre des murs est déjà cuite : seuls les personnages et les objets vivants en projettent encore.
  function ombrer(vrai){for(const o of ombres){if(vrai){delete o.userData.noWorldShadow;o.castShadow=!!o.userData.planqueOmbre;}else{o.userData.planqueOmbre=o.castShadow;o.userData.noWorldShadow=true;o.castShadow=false;}}}
+ // Téléphone : ce que les murs cachent n'est pas dessiné (decor-visible.js). Le jeu ajoute ses propres objets au fil de leur chargement.
+ let visibles=null,recense=0,compte=-1;
+ const RANG=new Map(PLANQUE_ZONES.map((z,i)=>[z.id,i])),FERMEES=PLANQUE_ZONES.filter(z=>!z.dehors);
+ const pieceDe=b=>{for(const z of FERMEES){const q=z.boite;if(b.min.x>q[0]+.35&&b.max.x<q[3]-.35&&b.min.z>q[2]+.35&&b.max.z<q[5]-.35&&b.min.y>q[1]-.1&&b.max.y<q[4])return z.id;}return null;};
+ async function voir(url=new URL('./assets/planque/visible.bin.gz',import.meta.url)){
+  if(!compact||zones.some(id=>!pretes.has(id)))return false;
+  visibles=createVisibles(T,await chargerVisibilite(url),{pieceAt:(x,y,z)=>RANG.get(planqueZoneAt(x,y,z))??-1,pieceDe});
+  root.updateMatrixWorld(true);for(const z of rendu.zones.values())z.group.traverse(o=>{if(o.isMesh)visibles.decor(o);});
+  return true;
+ }
+ function recenser(){
+  let n=0;scene.traverse(()=>{n++;});if(n===compte)return;compte=n;
+  const L=[];const tri=o=>{if(o===root||o.userData.toujoursVu)return;if(o.isMesh&&o.geometry?.attributes?.position)L.push(o);for(const c of o.children)tri(c);};tri(scene);L.forEach(visibles.objet);
+ }
+ // Écran de chargement, téléphone : les objets du jeu passent aussi par la carte graphique, par petits lots, dans un coin de deux points.
+ async function prechaufferVivant({camera,lot=30,etape}={}){
+  if(!compact||!renderer?.isWebGLRenderer)return false;
+  const L=[],lampes_=[],masques=new Map(),coupes=new Set();const tri=o=>{if(!o.visible||o===root)return;if(o.isLight)lampes_.push(o);if((o.isMesh||o.isPoints||o.isLine||o.isSprite)&&o.material)L.push(o);for(const c of o.children)tri(c);};tri(scene);
+  const vues=new Set(),uniques=L.filter(o=>{const m=Array.isArray(o.material)?o.material:[o.material],cle=m.map(q=>q.uuid).join()+o.geometry?.uuid;return !vues.has(cle)&&vues.add(cle);});
+  const CANAL=30,masque=camera.layers.mask,taille=renderer.getViewport(new T.Vector4()),coin=renderer.getScissor(new T.Vector4()),coupe=renderer.getScissorTest();
+  for(const l of lampes_){masques.set(l,l.layers.mask);l.layers.enable(CANAL);}
+  try{
+   for(let i=0;i<uniques.length;i+=lot){
+    const part=uniques.slice(i,i+lot);for(const o of part){masques.set(o,o.layers.mask);o.layers.enable(CANAL);if(o.frustumCulled){coupes.add(o);o.frustumCulled=false;}}
+    camera.layers.set(CANAL);renderer.setScissorTest(true);renderer.setScissor(0,0,2,2);renderer.setViewport(0,0,2,2);
+    try{renderer.render(scene,camera);renderer.getContext().flush();}finally{renderer.setViewport(taille);renderer.setScissor(coin);renderer.setScissorTest(coupe);camera.layers.mask=masque;for(const o of part){o.layers.mask=masques.get(o);masques.delete(o);if(coupes.delete(o))o.frustumCulled=true;}}
+    etape?.(Math.min(uniques.length,i+lot),uniques.length);await new Promise(r=>setTimeout(r,0));
+   }
+  }finally{for(const l of lampes_)l.layers.mask=masques.get(l);}
+  return uniques.length;
+ }
  // Vu d'en haut depuis une coursive, l'étage reste dessiné ; depuis le bas il s'efface pour montrer les pièces.
  function enPlan(vrai,y=0){
   const etat=vrai?(y>3?'haut':'bas'):'non';if(plan===etat)return;plan=etat;
   for(const [id,z] of rendu.zones){const limite=PAR_ID.get(id).plafond,coupe=vrai&&!(id==='coursives'&&etat==='haut');z.group.updateWorldMatrix(true,true);z.group.traverse(o=>{if(!o.isMesh||!o.geometry.index)return;if(coupe)rangerPlafond(o,limite);if(o.userData.planqueBas!==undefined){o.geometry.setDrawRange(0,coupe?o.userData.planqueBas:Infinity);}});}
  }
- function suivre({x,y,z,vue='sol',ouverte}){
+ function suivre({x,y,z,vue='sol',ouverte,camera=null}){
   const tout=vue==='plan'||vue==='drone';if(compact&&vue==='plan'){for(const q of rendu.zones.values())q.group.visible=true;rendu.eloigner(oeil,{force:2});}enPlan(vue==='plan',y);
   const vues=tout?null:planqueVisibles(x,y,z,ouverte),id=tout?null:planqueZoneAt(x,y,z);
   for(const [n,q] of rendu.zones){const v=!vues||vues.has(n);if(q.group.visible!==v)q.group.visible=v;}
+  if(visibles){if(tout||!camera)visibles.tout();else{if(--recense<0){recense=90;recenser();}visibles.suivre(camera,vues);}}
   // Téléphone : arrondis et petites pièces seulement de près.
   if(compact&&vue!=='plan')rendu.eloigner(oeil.set(x,y+1.6,z));
   if(id===courante)return id;
@@ -100,5 +133,5 @@ export function createPlanqueDecor(T,scene,{compact=false,renderer=null,economie
   scene.environment=q?q.env:avant.env;scene.environmentIntensity=q?q.KE:avant.force;
   rendu.reste.setRGB(...(q?[.52,.51,.54]:[.45,.45,.50]));courante=id;return id;
  }
- return {root,zones,charger,pret:id=>pretes.has(id),remplacer,suivre,rendu,prechauffer:o=>rendu.prechauffer({scene,...o}),stats,dispose:rendu.dispose};
+ return {root,zones,charger,voir,get visibles(){return visibles;},pret:id=>pretes.has(id),remplacer,suivre,rendu,prechauffer:o=>rendu.prechauffer({scene,...o}),prechaufferVivant,stats,dispose:rendu.dispose};
 }

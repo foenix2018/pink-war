@@ -4,6 +4,7 @@
 import {ShaderChunk,Color} from './vendor/three.module.min.js';
 import {decoupe,morceau,allege,resserre} from './decor-compact.js';
 import {impactsRapides} from './m01-impacts.js';
+import {PILES,fusionnable,fusionner,fondue,pile} from './decor-fusion.js';
 // Taille réelle (m) couverte par une répétition de chaque matière photographiée.
 const TILE={sol:4.2,beton:3.6,platre:2.6,metal:1.7,asphalte:2.6,herbe:2.2,coffrage:3.8,bois:1.4,parquet:2.6,carreau:2.4,terrazzo:.95,ecorce:1.1,gravier:1.6,
  brique:1.45,brique2:1.7,parpaing:2.2,pierre:2.4,rouille:1.6,tole:1.5,pave:1.8,planche:1.6,mousse:1.4,tissu:.5,
@@ -15,7 +16,9 @@ const CHAPITRE1=new Set(['brique','brique2','parpaing','pierre','rouille','tole'
 const CREUSET=new Set(['roche','refract','larmee']);
 const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton']);
 const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url)};
+const dossierDe=role=>CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18;
 const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+const matiere=g=>g.role==='peint'?'metal':g.role;
 const TO_LINEAR=Float32Array.from({length:256},(_,i)=>linear(i/255));
 function entete(buffer){
  const head=new DataView(buffer);if(head.getUint32(0,false)!==0x50573138)throw Error('Décor illisible');
@@ -164,15 +167,18 @@ async function compressee(T,name,root,saut=0){
 }
 const souffler=()=>new Promise(r=>setTimeout(r,0));
 // `niveaux` : chaque morceau garde deux listes de triangles plus légères, choisies par `eloigner` selon sa distance.
-export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false}={}){
+export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false}={}){
  const seul=dossier==='planque'||dossier==='stand',ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
  const petite=(f,d=ROOT)=>compressee(T,f,d,saut);
+ // Pile de matières du lieu : chargée une fois, partagée par toutes les pièces.
+ const roles=astc&&fusion_&&PILES[dossier]||null;let pileMaps=null;
+ const empiler=()=>pileMaps??=Promise.all(roles.map(r=>petite(`mat-${r}-m`,dossierDe(r)))).then(L=>pile(T,L));
  const loader=new T.TextureLoader(),shared=new Map(),zones=new Map(),load=(f,d=ROOT)=>loader.loadAsync(new URL(f,d).href);
  const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);white.channel=1;white.needsUpdate=true;const rameaux=new Map();
  const macro=dossier!=='m18'?(astc?petite('mat-macro',DOSSIER.m01):load('mat-macro.webp',DOSSIER.m01)).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;return t;}):Promise.resolve(null);
  async function surface(role){
   if(!TILE[role])return null;
-  const d=CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18,regler=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/(seul&&role==='larmee'?1.3:TILE[role]));t.anisotropy=compact?2:6;return t;};
+  const d=dossierDe(role),regler=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/(seul&&role==='larmee'?1.3:TILE[role]));t.anisotropy=compact?2:6;return t;};
   if(!shared.has(role))shared.set(role,astc?petite(`mat-${role}-m`,d).then(c=>({c:regler(c),alpha:true})):Promise.all(['c','r',...(compact?[]:['n'])].map(async k=>{
    const t=regler(await load(`mat-${role}-${k}${compact?'-m':''}.webp`,d));if(k==='c')t.colorSpace=T.SRGBColorSpace;return t;
   })).then(([c,r,n])=>({c,r,n})));
@@ -191,6 +197,22 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
   const pieces=new Map(),piece=n=>{if(!n)return group;if(!pieces.has(n)){const p=new T.Group();p.name=`${name} / ${n}`;pieces.set(n,p);group.add(p);}return pieces.get(n);};
   lm.channel=1;lm.colorSpace=T.SRGBColorSpace;lm.anisotropy=2;
   env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace;
+  // Téléphone : toutes les matières photographiées de la pièce en un seul matériau.
+  const fondus=roles&&!lv?h.groups.filter(g=>fusionnable(g)&&(!TILE[matiere(g)]||roles.includes(matiere(g)))):[];
+  if(fondus.length){
+   const maps=await empiler(),grain=await macro,fiche=g=>{const r=matiere(g),plan=g.t==='plan',photo=!!TILE[r];
+    return [photo?roles.indexOf(r):0,photo?1/(seul&&r==='larmee'?1.3:TILE[r]):1,g.r,g.m,(plan?1:h.K)*(g.m>.3?1:.35),plan&&MOUILLES.has(g.role)?h.mouille||0:0,+photo,0];};
+   for(const lot of fusionner(fondus,h.pw,fiche,{niveaux})){
+    const plan=lot.t==='plan',material=fondue(baked(new T.MeshStandardMaterial({roughness:1,metalness:1,envMap:env,envMapIntensity:h.KE,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K}),plan?grain:null,0,seul),{pw:h.pw,fiches:lot.fiches,maps});
+    for(const {attributs:A,index,legers} of lot.morceaux){
+     const attributs={};for(const [k,v] of Object.entries(A)){const a=attributs[k]=new T.BufferAttribute(v,k==='uv1'?2:4,true);if(k!=='position')a.onUpload(function(){this.array=null;});}
+     const mesh=new T.Mesh(morceau(T,attributs,index,h.pw),material);mesh.name=`${name} / ${lot.t} fondu`;mesh.receiveShadow=true;mesh.castShadow=false;mesh.userData.noWorldShadow=true;
+     if(legers){if(legers[0].length<index.length*.8)mesh.geometry.userData.entier=mesh.geometry.index;mesh.userData.niveaux=[mesh.geometry.index,...legers.map(a=>new T.BufferAttribute(a,1))];}
+     impactsRapides(T,mesh);piece(lot.part).add(mesh);triangles+=index.length/3;
+    }
+   }
+   h.groups=h.groups.filter(g=>!fondus.includes(g));
+  }
   for(const g of h.groups){
    // Téléphone : les sommets distants de moins de 5 mm n'en font qu'un, un quart de mémoire en moins sans différence à l'œil.
    if(compact&&g.t==='detail'){const f=allege(g.arrays.position,g.arrays.normal,h.pw,{maille:.005,fil:.002,barre:.002}),r=resserre(g.arrays,g.morceaux.map(f).filter(i=>i.length),g.nv);g.arrays=r.attributs;g.morceaux=r.morceaux;}
