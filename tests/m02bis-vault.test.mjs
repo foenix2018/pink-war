@@ -49,5 +49,5 @@ test('le module est séparé du berceau et le terminal conserve un accès par l�
  for(const x of [-32,-28])for(const y of [.23,1.27,1.66,2.4])
   assert.equal(ray([x,y,-85.36],[0,0,-1],9.19).length,0,[x,y]);
  const play=readFileSync(new URL('../dist/m02bis-play.js',import.meta.url),'utf8');
- assert.match(play,/for\(const module of vaultModuleMeshes\)module\.visible=stage<19/);
+ assert.match(play,/decor\.montrer\('module',stage<19\)/);
 });

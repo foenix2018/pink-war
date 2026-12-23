@@ -115,7 +115,9 @@
         "tests/m02-physics-audio.test.mjs",
         "docs/pink-wars/M02_TOUR_ET_SEUILS_2026-12-03.md",
         "docs/pink-wars/M02_REVUE_IMMERSION_01_2026-12-03.md",
-        "tests/m02-quai-facade.test.mjs"
+        "tests/m02-quai-facade.test.mjs",
+        "docs/pink-wars/M02_BLENDER_2026-12-23.md",
+        "tests/516-m02-decor-blender.test.mjs"
       ],
       "reviewer": null
     },

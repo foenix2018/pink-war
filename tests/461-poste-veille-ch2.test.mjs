@@ -48,7 +48,7 @@ test('la page branche les lectures et ne laisse jamais le poste prendre la main 
  assert.match(src,/enquete\.read\('radio'\)/);
  assert.match(src,/enquete\.read\('cuisine'\)/);
  assert.match(src,/const nearPoste=\(\)=>veilleReady\(\)&&stage>=3&&near\(p,VEILLE\)&&!near\(p,RADIO\)/,'le poste exclut la zone de la radio');
- assert.match(src,/claimVeilleReward\(\);\n \}\n function loadMarket/,'la charge en attente est donnée à la création du combat');
+ assert.match(src,/defenses\?\.lier\(encounter\.game\);\n  claimVeilleReward\(\);\n \}/,'la charge en attente est donnée à la création du combat');
  assert.match(src,/xr\?\.active\)\{\n\s+const e=ENQUETES/,'en casque, le poste montre un résumé au lieu du clavier DOM');
 });
 

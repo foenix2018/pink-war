@@ -26,7 +26,7 @@ test('Energy capability uses canonical timing and damage and refuses when grappl
  step(130);assert.equal(game.bullets.some(b=>b.weapon==='arc'),false);
  step(130);assert.ok(game.triggerArc());
  paused=true;arc.sync();assert.equal(game.arc.phase,'idle');assert.equal(game.arc.shots,1);
- step(40);paused=false;p.x=16;assert.equal(game.triggerArc(),false);assert.equal(game.arc.shots,1);
+ step(40);paused=false;p.x=16;assert.ok(e.activeAt(p),'le combat suit le joueur dans le couloir');p.z=40;assert.ok(!e.activeAt(p));assert.equal(game.triggerArc(),false);assert.equal(game.arc.shots,1);
 });
 
 test('The genuinely equipped Ultimate Carbon is exercised in a detached launch, without touching saved data',()=>{

@@ -1,0 +1,7 @@
+(()=>{const S=window.__S;S.updateMatrixWorld(true);const out=[];window.__L=[];
+const Z=['arrivee','radio','marche','rue','passerelles','tour','coffre','quai'];const Q=S.children.filter(o=>o.type==='Group'||o.type==='Scene'||o.name).filter(o=>{let k=0;o.traverse(m=>{if(m.isMesh)k++;});o.__k=k;return o.type==='Group'&&!o.name&&k>30||o.isScene&&k>30||o.name==='Scene'&&k>30||o.name==='ZonesCalmesCh2';});
+for(const top of S.children){if(!Q.includes(top))continue;const nz='S'+S.children.indexOf(top);
+ top.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;const g=o.geometry,n=(g.index?.count??g.attributes.position.count)/3*(o.count??1);let chemin=o.name,q=o.parent;while(q&&q!==top){if(q.name)chemin=q.name+' > '+chemin;q=q.parent;}
+  const ms=Array.isArray(o.material)?o.material:[o.material],m=ms[0];const b=new window.__T.Box3().setFromObject(o);
+  window.__L.push(o);out.push([window.__L.length-1,nz,chemin.slice(0,90),Math.round(n),ms.map(m=>[m.name||m.type,m.color?.getHexString(),m.map?(m.map.name||m.map.image?.currentSrc?.split('/').pop()||m.map.image?.src?.split('/').pop()||'canvas'):'',+(m.roughness??-1).toFixed(2),+(m.metalness??-1).toFixed(2),m.emissive?.getHexString()+'x'+(m.emissiveIntensity??''),m.transparent?+m.opacity.toFixed(2):1,m.side,m.vertexColors?'vc':''].join('|')).join(' & '),[b.min.x,b.max.x,b.min.y,b.max.y,b.min.z,b.max.z].map(v=>+v.toFixed(1)).join(' '),o.isInstancedMesh?'inst'+o.count:'',o.visible?1:0]);});}
+return out;})()

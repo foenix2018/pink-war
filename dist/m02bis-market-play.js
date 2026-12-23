@@ -3,12 +3,12 @@ import {removeRebuiltRobot} from './rebuilt-combat-feedback.js';
 import {assignAuthoredRound,authoredRound} from './authored-patrol.js';
 import {configureUnit} from './ligne9-mission.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
-import {towerBlocks} from './m02bis-tower.js?v=usages-1';
+import {m02CombatSpace,m02CombatBounds} from './m02-encounter-space.js?v=blender-1';
 import {ArenaGame} from './game-logic.js';
 import {createM02Extension} from './m02-extension.js?v=fronts-1';
 import {ENCOUNTERS} from './m02-extension-layout.js';
 import {createEnemyFactory} from './enemies.js';
-import {MARKET_PROPS,STREET_PROPS,STREET_PATROL} from './m02bis-world.js?v=usages-1';
+import {STREET_PATROL} from './m02bis-world.js?v=usages-1';
 import {createM02Street} from './m02-street.js?v=sas-lateral-1';
 import {TRANSIT_CONSOLE} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
 export const M02_STREET_ROUNDS=Object.freeze([
@@ -19,13 +19,9 @@ export const M02_STREET_ROUNDS=Object.freeze([
  authoredRound([[-1,-34],[1,-34],[1,-38],[-1,-38]],14)
 ]);
 const M02_STREET_FORMS=['stalker','scuttler','seer','scuttler','stalker'];
-const wall=(x,z,hx,hz)=>({x,z,hx,hz,height:6,kind:'wall'});
-const block=(door)=>[
- wall(-30,89,.19,9.12),wall(12,89,.18,9.12),wall(-9,98,21.1,.19),
- wall(-16.5,80,13.50,.24),wall(7.5,80,4.52,.24),
- ...(door?[]:[wall(0,80,3.04,.24)]),
- ...MARKET_PROPS.map(o=>({...o,kind:'cover'}))
-];
+// Un combat ne s'arrête plus à la porte de sa salle : ennemis et balles passent partout où le décor est ouvert.
+const MARKET_SPACE=[78.6,98.2],STREET_SPACE=[-61.9,98.2],TOWER_SPACE=[-96.4,79.4];
+const block=door=>m02CombatSpace({z0:MARKET_SPACE[0],z1:MARKET_SPACE[1],grille:door});
 const glow=(T,color)=>new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.3,roughness:.6});
 export function makeM02MarketVisuals(T){
  const factory=createEnemyFactory({monster:new T.MeshStandardMaterial({color:0x333943,roughness:.65,metalness:.5}),monsterFace:new T.MeshStandardMaterial({color:0x222334}),cyan:glow(T,0x54d4fd),rose:glow(T,0xd94967),violet:glow(T,0xb362ee),pale:glow(T,0xe4eeed)},{detail:'low'});
@@ -47,8 +43,7 @@ export function makeM02MarketVisuals(T){
  };
 }
 export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true,feedback=null,hooks={},visuals=null}){
- const bounds={minX:-30,maxX:12,minZ:79,maxZ:98};
- const streetBounds={minX:-13.4,maxX:13.4,minZ:-42.3,maxZ:79.35};
+ const bounds=m02CombatBounds(...MARKET_SPACE),streetBounds=m02CombatBounds(...STREET_SPACE);
  const game=new ArenaGame(block(false),Math.random,{height:()=>0,surfaces:()=>[],routeForSurface:()=>null,bounds,routes:[],lifts:[]},hero);
  game.mode='campaign';game.missionLevel=2;game.grappleEnabled=false;
  const settle=game.settle.bind(game);
@@ -76,18 +71,14 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
   }
   game.activePortals=[];game.toSpawn=0;game.spawnTimer=Infinity;game.nextWave=Infinity;
  }
- const street=createM02Street(game,{transitConsole:TRANSIT_CONSOLE,deploy:deployPatrol,earlyPatrol:true,onStage:(i,reason)=>{if(reason!=='restore')hooks.streetStage?.(i,reason,street.snapshot);},onEpilogue:()=>hooks.streetEpilogue?.()});
- const streetBlocks=()=>[wall(-13.66,18.4,.15,61.06),wall(13.66,18.4,.15,61.06),wall(0,79.94,13.60,.16),wall(0,-42.46,13.77,.18),...STREET_PROPS.map(o=>({...o,kind:'cover'}))];
- function epilogueBlocks(open,vault){
-  return [wall(-13.66,-51.8,.15,9.3),wall(13.66,-51.8,.15,9.3),
-    wall(-9.45,-61.34,2.28,.55),wall(5.2,-61.34,7.98,.55),
-    wall(-7.19,-64.62,.12,3.85),wall(-2.81,-64.62,.12,3.85),...towerBlocks(open,vault,dockAvailable)];
- }
+ const street=createM02Street(game,{transitConsole:TRANSIT_CONSOLE,deploy:deployPatrol,earlyPatrol:true,onStage:(i,reason)=>{if(reason!=='restore')hooks.streetStage?.(i,reason,street.snapshot);if(i===2)game.replaceObstacles(streetBlocks());},onEpilogue:()=>hooks.streetEpilogue?.()});
+ const streetBlocks=()=>m02CombatSpace({z0:STREET_SPACE[0],z1:STREET_SPACE[1],grille:true,barrage:stage()>=12});
+ const epilogueBlocks=(open,vault)=>m02CombatSpace({z0:TOWER_SPACE[0],z1:TOWER_SPACE[1],grille:true,barrage:true,sas:true,tour:open,coffre:vault,quai:dockAvailable});
  function towerStart(n,p){
   if(towerInUse&&!over)return;
   const previous=captureM02bisKit(game,hero),recover=game.state==='over';
   towerInUse=true;towerDoor=false;vaultDoor=false;over=false;streetInUse=false;game.hideoutPreparationChecked=true;
-  const envelope={minX:-40,maxX:dockAvailable?46:14,minZ:-96,maxZ:-62};
+  const envelope=m02CombatBounds(...TOWER_SPACE);
   game.traversal.bounds=envelope;game.player.worldBounds=envelope;
   game.enemies=[];game.bullets=[];game.pickups=[];game.state='playing';game.player.hp=100;game.invulnerable=0;game.nextWave=Infinity;
   function place(){Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:0,verticalSpeed:0,grounded:true});}
@@ -150,7 +141,9 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
   return ext.interaction()?.id==='commande-quai'&&ext.interact();
  }
  function enableDock(p){if(dockAvailable)return;dockAvailable=true;over=true;towerStart(stage(),p);}
- const activeAt=p=>!over&&(!!ext.hold||(towerInUse&&stage()>=15&&(p.z< -75||ext.hold))||(streetInUse&&stage()>=10&&stage()<=11&&p.z<79.30)||(stage()>=7&&stage()<=9&&p.x<11.5&&p.z>=80.18));
+ // Un combat commencé suit le joueur : retraite dans le couloir, la rue ou le parvis, les ennemis viennent aussi.
+ const engaged=()=>game.enemies.some(e=>e.hp>0&&e.awareness&&e.awareness!=='patrol');
+ const activeAt=p=>!over&&(!!ext.hold||(towerInUse&&stage()>=15&&(p.z< -61||engaged()))||(streetInUse&&stage()>=10&&stage()<=13)||(!streetInUse&&!towerInUse&&stage()>=7&&stage()<=9&&p.z>=78.6));
  function update(p,dt,fire,aim,motion={elevation:0,verticalSpeed:0,grounded:true,crouched:false}){
   const active=activeAt(p);
   // Fill the small reserve one model at a time in the quiet approach to the gate.

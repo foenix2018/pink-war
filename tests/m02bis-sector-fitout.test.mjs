@@ -40,11 +40,11 @@ test('lighting plates, backed equipment and rails keep the six main pedestrian a
  assert.ok(!canOccupy(0,79.18,true,.27,true,true,false));
 });
 
-test('street asset is prepared before playing and an unavailable street cannot show an unloaded exit',()=>{
+test('every sector is prepared before the controls are given, so no exit can open onto an unloaded street',()=>{
  const code=readFileSync(new URL('../dist/m02bis-play.js',import.meta.url),'utf8');
- assert.match(code,/await warmM02Scenery\(\{/);
- assert.match(code,/street:\{load:loadStreet,isReady:\(\)=>streetReady\}/);
- assert.match(code,/stage>=9&&streetReady&&marketExit<1/);
+ assert.match(code,/const jobs=decor\.travaux\.map\(z=>\(\{label:z\.nom,load:\(\)=>decor\.charger\(z\.id\),isReady:\(\)=>decor\.pret\(z\.id\)\}\)\);/);
+ const etapes=['await preloadM01Route(jobs','await decor.finir()','radioReady=marketReady=streetReady=transitReady=towerReady=vaultReady=dockReady=true','await decor.prechauffer(','keys.clear();ready=true;'].map(t=>code.indexOf(t));
+ assert.ok(etapes.every((v,i)=>v>0&&(!i||v>etapes[i-1])),etapes.join(' '));
  assert.match(code,/if\(stage>=9\)setMarketExit\(1\)/);
 });
 

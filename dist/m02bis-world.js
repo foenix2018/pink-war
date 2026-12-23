@@ -1,6 +1,7 @@
 import {M02_PURPOSE_LAYOUT} from './m02bis-purpose-layout.js?v=usages-1';
 import {serviceFurnitureAt} from './m02bis-service-furniture.js?v=usages-1';
 import {towerGround} from './m02bis-tower.js?v=usages-1';
+import {M02_SOLIDES} from './m02-solides.js';
 import {transitGround,transitStep} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
 export const START=Object.freeze({x:43,z:92,yaw:Math.PI*.5,pitch:0});
 export const REGISTER=Object.freeze({x:22,z:84.06,radius:1.04});
@@ -76,8 +77,15 @@ const obstacles=[
  ...[16.4,23.44,31,35.88].map(x=>[x,93.69,.34,.15])
 ];
 const inside=(v,a,b)=>v>a&&v<b;
+// Mobilier des salles de l'enclave (dispensaire, couloir, local radio) : mêmes emprises pour la marche et pour les tirs.
+const RADIO_FURNITURE=[[30.23,87.42,.78,.70],[32,81.59,1.68,.67],[38.67,83.31,.61,1.78],[29.7,84.4,.64,.38]];
+export const ROOM_BLOCKS=Object.freeze([...obstacles,...RADIO_FURNITURE].map(([x,z,hx,hz])=>Object.freeze({x,z,hx,hz,y:0,height:1,kind:'cover'})));
+// Objets visibles relevés sur le décor Blender (m02-solides.js), rangés par bandes de 4 m.
+const RAYONS=new Map();
+for(const [x,z,w,d] of M02_SOLIDES)for(let k=Math.floor((z-d/2-.5)/4);k<=Math.floor((z+d/2+.5)/4);k++){if(!RAYONS.has(k))RAYONS.set(k,[]);RAYONS.get(k).push([x,z,w/2,d/2]);}
+const contreDecor=(x,z,r)=>!!RAYONS.get(Math.floor(z/4))?.some(([a,b,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-a)-hx),Math.max(0,Math.abs(z-b)-hz))<r);
 export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,exitOpen=false,streetOpen=false,transitOpen=false,transitDoor=false,towerOpen=false,towerDoor=false,vaultDoor=false,dockOpen=false){
- if(!Number.isFinite(x)||!Number.isFinite(z)||serviceFurnitureAt(x,z,r))return false;
+ if(!Number.isFinite(x)||!Number.isFinite(z)||serviceFurnitureAt(x,z,r)||contreDecor(x,z,r))return false;
  if(towerOpen&&transitDoor&&z< -68.16)return towerGround(x,z,r,towerDoor,vaultDoor,dockOpen);
  if(streetOpen&&exitOpen&&z<79.1)return streetOccupancy(x,z,r,transitOpen,transitDoor);
  if(x>=39.78-r&&x<=40.27+r)
@@ -96,7 +104,7 @@ export function canOccupy(x,z,gate=false,r=.27,radioGate=false,marketGate=false,
  }
  if(z<south&&x>28){
   if(!radioGate||!inside(x,28.19+r,39.77-r)||!inside(z,80.14+r,south))return false;
-  return ![[30.23,87.42,.78,.70],[32,81.59,1.68,.67],[38.67,83.31,.61,1.78],[29.7,84.4,.64,.38]].some(([x0,z0,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-x0)-hx),Math.max(0,Math.abs(z-z0)-hz))<r);
+  return !RADIO_FURNITURE.some(([x0,z0,hx,hz])=>Math.hypot(Math.max(0,Math.abs(x-x0)-hx),Math.max(0,Math.abs(z-z0)-hz))<r);
  }
  const envelope=z>north?inside(z,north,93.76-r):
      inside(x,12.16+r,27.80-r)&&inside(z,80.14+r,south);

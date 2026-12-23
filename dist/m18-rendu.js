@@ -193,6 +193,8 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
    else if(g.t==='feuille'){const f=g.role==='lierre'?'lierre':'feuillage';if(!rameaux.has(f))rameaux.set(f,(astc?petite(f,f==='lierre'?DOSSIER.m01:DOSSIER.m18):load(f+'.webp',f==='lierre'?DOSSIER.m01:DOSSIER.m18)));const map=await rameaux.get(f);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;material=baked(new T.MeshStandardMaterial({map,alphaTest:.42,side:T.DoubleSide,roughness:.8,metalness:0,envMap:env,envMapIntensity:h.KE*h.K*.12,lightMap:white,lightMapIntensity:Math.PI*h.K*1.6}));}
    else if(g.t==='lave'){teinte=false;material=fusion(T,await motif(compact?'lave-m':'lave'),{clair:/^laveb/.test(g.n),temps,force:g.fixe?constante:force});}
    else if(g.t==='caillebotis'){const map=await motif('caillebotis');material=baked(new T.MeshStandardMaterial({map,alphaTest:.45,side:T.DoubleSide,roughness:.6,metalness:g.m,envMap:env,envMapIntensity:h.KE*h.K,lightMap:white,lightMapIntensity:Math.PI*h.K}));if(lv)vive(material,{rapport:h.KV/h.K,force});}
+   // Flaque : film d'eau posé sur le sol cuit, qui se voit au travers ; elle ne renvoie que le reflet de la scène.
+   else if(g.flaque)material=new T.MeshStandardMaterial({transparent:true,opacity:g.o,depthWrite:false,roughness:.05,metalness:0,envMap:env,envMapIntensity:h.KE*(g.o>.4?2.2:1),polygonOffset:true,polygonOffsetFactor:-1});
    else if(g.t==='verre')material=new T.MeshStandardMaterial({transparent:true,opacity:g.o,depthWrite:false,roughness:.06,metalness:0,envMap:env,envMapIntensity:h.KE*1.4,side:T.DoubleSide});
    else{
     const plan=g.t==='plan',maps=await surface(g.role==='peint'?'metal':g.role);
@@ -212,7 +214,8 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
    for(const index of g.morceaux){
     const mesh=new T.Mesh(morceau(T,attributs,index,h.pw),material);mesh.name=`${name} / ${g.t} ${g.role||''}`;mesh.receiveShadow=g.t==='plan'||g.t==='detail'||g.t==='caillebotis';mesh.castShadow=false;mesh.userData.noWorldShadow=true;
     // Herbe, branches et petit mobilier du campus : aucun plafond à y chercher pendant un saut ou un vol.
-    if((dossier==='m18'?name==='ext':g.t==='feuille')&&g.t!=='plan')mesh.userData.noCeilingCollision=true;
+    if((dossier==='m18'?name==='ext':g.t==='feuille')&&g.t!=='plan'||g.flaque)mesh.userData.noCeilingCollision=true;
+    if(g.flaque){mesh.userData.noProjectileContact=true;mesh.raycast=()=>{};mesh.renderOrder=-1;}
     impactsRapides(T,mesh);piece(g.part).add(mesh);
    }
    triangles+=g.ni/3;delete g.arrays;delete g.morceaux;

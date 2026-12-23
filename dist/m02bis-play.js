@@ -13,22 +13,23 @@ import {createPauseGraphics} from './pause-graphics.js?v=1';
 import {readMissionQuality} from './mission-quality.js';
 import {createProjectedShieldFX} from './projected-shield-fx.js';
 import {createM02Grounding,m02GroundShadowSurface} from './m02bis-grounding.js?v=ombres-1-sas-lateral-1';
-import {m02RouteEdges,m02Scene,M02_SCENERY,settleM02Surfaces,warmM02Scenery} from './m02bis-preload.js?v=chargement-1-sas-hd-1-poste-hd-1-etals-hd-1-soins-hd-1-helix-hd-1-tablier-hd-1-sas-lateral-1-parvis-hd-1-coffre-hd-1-quai-hd-1';
+import {m02RouteEdges} from './m02bis-preload.js?v=blender-1';
+import {preloadM01Route} from './m01bis-preload.js';
+import {createM02Decor} from './m02-decor.js?v=blender-1';
+import {createGraphicsRecovery} from './graphics-recovery.js';
+import {createLightBudget} from './light-budget.js';
+import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
+import {createM01Defenses} from './m01-defenses.js';
+import {M02_DEFENSES} from './m02-defense-layout.js?v=blender-1';
+import {compactMissionArt} from './mission-quality.js';
 import {createM02RouteGuide,m02GuideGoal} from './m02bis-guide.js?v=route-1-sas-lateral-1';
-import {attachM02PurposeProps} from './m02bis-purpose-props.js?v=usages-1';
 import {recoverM02ServicePosition} from './m02bis-service-furniture.js?v=usages-1';
-import {attachM02BuildingFinish} from './m02bis-building-finish.js?v=usages-1-soins-hd-1';
-import {attachM02SectorFitout} from './m02bis-sector-fitout.js?v=continuite-2-helix-hd-1-tablier-hd-1-sas-lateral-1-parvis-hd-1-coffre-hd-1-quai-hd-1';
-import {finishTransitDeck} from './m02bis-deck-finish.js?v=tablier-hd-3';
-import {attachMarketJunction} from './m02bis-market-junction.js?v=halle-1';
-import {attachM02ArrivalFitout} from './m02bis-arrival-fitout.js?v=quai-1-sas-hd-2';
 import {createShadowControl} from './shadow-options.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {createPinkWarsTouch} from './level2-input.js?v=touch-2-visee-1';
 import {createRebuiltCombatFeedback} from './rebuilt-combat-feedback-nano.js?v=nano-v2-1';
 import {createHitFeedback} from './hit-feedback.js';
-import {seatM02TowerApproach} from './m02bis-surface-stability.js?v=parvis-v60';
 import {createStationRange} from './m01bis-range.js?v=recup-eclipse-1';
 import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
 import {arcBusy} from './arc-logic.js';
@@ -43,8 +44,8 @@ import {updateNanoForge} from './nano-forge.js';
 import {createNanoForgeFX} from './nano-forge-fx.js?v=recherche-1';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
-import {m02bisRadioPower,attachRadioPigtail} from './m02bis-radio-detail.js';
-import {mountMarketWheel,marketWheelAngle} from './m02bis-market-detail.js';
+import {m02bisRadioPower} from './m02bis-radio-detail.js';
+import {marketWheelAngle} from './m02bis-market-detail.js';
 import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
 import {mountMissionPause} from './mission-pause.js';
@@ -56,15 +57,10 @@ import {M02_CAMPAIGN_KEY,M02_PREVIEW_KEY,readM02CampaignCheckpoint,validateM02Ca
 import {showMissionFailure} from './mission-failure.js';
 import {TOWER_BADGE,TOWER_TRIGGER,VAULT_READER,VAULT_MODULE} from './m02bis-tower.js?v=usages-1';
 import {TRANSIT_CONSOLE,transitRestore,transitSurface} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
-import {makeStreetAtmosphere} from './m02bis-street-finish.js?v=pw-water-2';
 import {createMissionCountdown,missionCountdown} from './mission-countdown.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
-import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
-import {attachM01bisMaterials} from './m01bis-materials.js?v=chargement-n02-1';
-import {attachWestPatina} from './m01bis-west-weather.js?v=chargement-n02-1';
 import {linesFor,LOGS} from './m02-extension-story.js';
 import {START,STAGES,BATTERY,RADIO,CRANK,CUISINE,VEILLE,STREET_CLINIC,STREET_TERMINAL,MARKET_PROPS,near,canOccupy,canRead,step,move} from './m02bis-world.js?v=usages-1-sas-lateral-1-veille-1-vault';
 import {createInvestigation} from './investigation-engine.js';
@@ -96,7 +92,7 @@ const saveKey=(official?M02_CAMPAIGN_KEY:M02_PREVIEW_KEY)+hero;
 let stage=0,gate=0,seenIntro=false,ready=false,checkpointKit=null,preparation=null,verifiedMobility=null,failureUI=null;
 let radioGate=0,radioReady=false,radioFailed=false;
 let marketReady=false,marketFailed=false,marketGate=0,marketExit=0,encounter=null,combatFailed=false,firing=false;
-let streetReady=false,streetFailed=false,patrolCleared=false,streetAtmosphere=null;
+let streetReady=false,streetFailed=false,patrolCleared=false;
 let transitReady=false,transitFailed=false,transitGate=0;
 let dockReady=false,dockFailed=false,convoyGate=0,convoyTarget=false,choice=null,finalShown=false;
 let vaultReady=false,vaultFailed=false,vaultGate=0,vaultTarget=false;
@@ -371,87 +367,23 @@ $('stick').onpointerdown=e=>{$('stick').setPointerCapture(e.pointerId);touch(e);
 $('stick').onpointermove=e=>{if($('stick').hasPointerCapture(e.pointerId))touch(e);};
 $('stick').onlostpointercapture=()=>{stick.x=stick.z=0;$('stick').firstElementChild.style.transform='';};
 const scene=new T.Scene(),chapterCeiling=createSceneCeilingProbe(T,scene);
-const companion=createCampaignPlayerCompanion(T,scene,hero);scene.background=new T.Color(0x171a20);scene.fog=new T.FogExp2(0x171a20,.019);
-scene.add(new T.HemisphereLight(0xe4f0e9,0x535947,1.19));
-const fill=new T.DirectionalLight(0xfaf2d8,1.30);fill.position.set(-5,12,8);scene.add(fill);
-function point(color,w,d,x,y,z){const obj=new T.PointLight(color,w,d,2);obj.position.set(x,y,z);scene.add(obj);return obj;}
-const cab=point(0xfad6a4,36,8,43,2.80,91.36);
-const tunnel=point(0xf3bacc,32,8.2,38,2.58,92.03);
-const conduitNear=point(0xc9f0e2,23,7.3,36.12,2.80,91.13);
-const conduitMid=point(0xc5ede3,26,8.1,31.68,2.80,92.9);
-const conduitFar=point(0xf3dbbb,24,7.8,26.65,2.80,91.13);
-const hall=point(0xf8e2ce,42,10,20.6,2.69,92.02);
-const clinic=point(0xddece4,20,10.5,20,2.47,85.10);
-const wardLight=point(0xccede4,16,6.7,17.22,2.87,85.48);
-const registerLight=point(0xffe6bc,4.0,2.8,22.28,1.235,83.57);
-const radioGlow=point(0xe4cdb0,21,8.5,33.2,2.17,85.94);
-const radioBay=point(0xd1e8d9,14,5.6,29.52,2.183,87.44);
-const radioScreen=point(0xf4e8d4,31,5.1,32.07,2.38,81.29);
-const marketWarm=point(0xddd0c2,102,22,-19,4.11,87);
-const marketPink=point(0xda9bb8,79,18,-3.3,4.54,94.1);
-const marketCounter=point(0xe4c89e,74,8.2,1.61,4.44,94.67);
-const marketUp=point(0xa6cde3,262,24,-8,7.60,89.3);
-const marketThreshold=point(0xf4ddae,15,5.4,11.44,2.45,90.66);
-const corridorThreshold=point(0xd0e7dc,10,5.1,12.66,2.43,93.32);
-const marketCrankLight=point(0xffcf8f,70,7.1,4.66,2.88,80.98);
-let marketWheel=null;
-const streetCool=point(0x9bdce8,103,20,7.8,4.52,71.4);
-const streetAmber=point(0xe9a46e,155,22,-7.2,4.52,53);
-const shelterLight=point(0xbcf3ef,39,9,-4.4,2.77,53.42);
-const careDesk=point(0xffe6bc,4.3,2.8,-2.20,1.35,52.90);
-const bridgeLamp=point(0xe4ddca,53,10,1.5,13.4,-18.45);
-const towerLamp=point(0xffad6e,105,14,-5,3.8,-60.0);
-const transitInset=point(0xbdedf0,38,7,-5,3.68,-65.4);
-const dockCool=point(0xb7e2f1,215,22,22.7,6.6,-90.5);
-const dockWarm=point(0xe4cbb0,153,19,37.4,6.3,-87.5);
-const dockSignal=point(0xea6e65,58,8,44.3,4.4,-89.9);
-const convoyTunnel=point(0xc0e7dc,67,13,48.20,5.61,-89.31);
-const vaultCold=point(0x9eddeb,136,18,-22.3,4.36,-87.5);
-const vaultFar=point(0xee886d,98,13,-34.2,3.47,-93.8);
-const parvisGlow=point(0xe4c6b0,109,18,-2.5,4.00,-79.2);
-const hallGlow=point(0xafdfef,184,19,-4.5,5.56,-87.7);
-const hallAlarm=point(0xe3867b,102,13,7.3,4.08,-91.1);
-const skyWash=new T.DirectionalLight(0xb9c7e4,0);skyWash.position.set(6,12,4);scene.add(skyWash);
-const camera=new T.PerspectiveCamera(63,1,.065,65);
+const companion=createCampaignPlayerCompanion(T,scene,hero);scene.background=new T.Color(0x23192b);scene.fog=new T.FogExp2(0x2a1d30,.0062);
+// La lumière du décor est calculée dans Blender ; ces deux lampes n'éclairent que les personnages, les armes et les objets mobiles.
+scene.add(new T.HemisphereLight(0xe8e2ee,0x4a4048,.55));
+const fill=new T.DirectionalLight(0xdfe9e2,1),lampDirection=new T.Vector3(9,57,20);fill.position.copy(lampDirection);scene.add(fill);
+let decor=null,defenses=null,heroTextures;
+const recovery=createGraphicsRecovery({page:'m02'});
+const camera=new T.PerspectiveCamera(63,1,.065,420);
 let fpsView=null,fpsAim=false;
+const lampTint=new T.Color(),lampWay=new T.Vector3();let lampAt=0,lampZone=null;
+// Le décor suit le joueur de zone en zone ; la lampe des personnages passe d'un éclairage à l'autre en douceur.
 function lighting(x,z){
- cab.visible=x>34.5&&z>88;
- tunnel.visible=x>25&&z>88;
- const inArrival=x>16&&z>87;
- for(const lamp of [conduitNear,conduitMid,conduitFar])lamp.visible=inArrival&&Math.abs(x-lamp.position.x)<13;
- hall.visible=x<29&&z>85;
- clinic.visible=x<28&&z<94;
- wardLight.visible=registerLight.visible=x>11.8&&x<28.4&&z>79.7&&z<91.7;
- radioGlow.visible=radioReady&&x>28&&x<40.25&&z>79.7&&z<91.8;
- radioScreen.visible=radioGlow.visible&&stage>=5&&z<86.6;
- radioBay.visible=radioGlow.visible&&z>83.6;
- if(radioGlow.visible)radioGlow.intensity=stage>=5?21:15;
- if(radioScreen.visible)radioScreen.intensity=stage>=6?31:16;
- marketWarm.visible=stage>=6&&marketReady&&x<2&&z>=78.05;
- marketPink.visible=stage>=6&&marketReady&&x<15&&z>=78.05;
- marketCounter.visible=stage>=6&&marketReady&&Math.abs(x-1.6)<12&&z>85&&z<97;
- marketUp.visible=stage>=6&&marketReady&&x<10&&z>=78.05;
- const portalRegion=x>=3&&x<=21&&z>86.9&&z<97;
- corridorThreshold.visible=portalRegion&&x>11;
- marketThreshold.visible=portalRegion&&marketReady&&(x<11.85||marketGate>.14);
- marketCrankLight.visible=marketReady&&z>=79.1&&z<88.0&&x>-.5&&x<11.61;
- if(marketCrankLight.visible){marketCrankLight.intensity=encounter?.hold?.name==='grille'?86:70;}
- const indoors=towerReady&&z< -82.15;
- const street=streetReady&&z<79.44&&!indoors;
- streetCool.visible=streetAmber.visible=street;skyWash.intensity=street?1.09:0;
- if(streetAtmosphere){streetAtmosphere.group.visible=street;if(street)streetAtmosphere.update(x,z,performance.now()/1000);}
- bridgeLamp.visible=transitReady&&Math.abs(z+18)<13;
- towerLamp.visible=transitReady&&z<-45&&z>-71;
- parvisGlow.visible=towerReady&&z< -71&&z>-85;
- hallGlow.visible=hallAlarm.visible=towerReady&&z< -80.8&&x> -18;
- dockCool.visible=dockWarm.visible=dockSignal.visible=dockReady&&x>11&&z< -82;
- convoyTunnel.visible=dockReady&&x>36&&z< -82&&convoyGate>.12;
- vaultCold.visible=vaultFar.visible=vaultReady&&z< -81&&x< -12;
- transitInset.visible=transitReady&&transitGate>.85&&z<-54;
- shelterLight.visible=street&&Math.abs(z-53)<15;
- careDesk.visible=street&&Math.abs(z-53)<7&&x<3.8;
- if(street){const anchor=Math.round((z-53)/16.5)*16.5+53;streetCool.position.z=anchor-2.6;streetAmber.position.z=anchor+5.0;}
- if(tunnel.visible)tunnel.position.x=x>34.2?37.1:29.3;
+ if(!decor)return;
+ const zone=decor.suivre(x,z),now=performance.now(),step=lampZone?Math.min(1,(now-lampAt)/420):1;lampAt=now;lampZone=zone.id;
+ const [sx,sy,sz,tint,power]=zone.sol,k=60/Math.hypot(sx,sy,sz);
+ lampDirection.lerp(lampWay.set(sx*k,sy*k,sz*k),step);fill.color.lerp(lampTint.setHex(tint),step);fill.intensity+=(power-fill.intensity)*step;
+ decor.pluie(camera.position,now/1000);
+ if(veilleProps)veilleProps.group.visible=decor.visible('radio')||decor.visible('soins');
 }
 function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
  lighting(p.x,p.z);
@@ -474,7 +406,7 @@ function loadRig(){
  if(rigTask)return rigTask;
  rigTask=Promise.all([import('./level2-player.js'),import('./hands.js'),import('./game-logic.js'),import('./sight-line.js')])
  .then(async ([avatars,hands,engine,sight])=>{
-  rig=await avatars.installPinkWarsSoldier(T,scene,hero,{});
+  rig=await avatars.installPinkWarsSoldier(T,scene,hero,{},{loadHeroTexture:heroTextures});
   traceSight=sight.sightPoint;
   gloves=()=>hands.createGlove(rig.kit.gloves,{sleeve:false});
   return rig;
@@ -496,7 +428,8 @@ async function boot(){
  const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:query.get('renderer')};
  const xrModule=navigator.xr?await import('./mission-xr.js'):null;
  const immersive=!!xrModule&&await xrModule.immersiveRendererPreferred();
- const profile=vesperGraphicsProfile(environment,readMissionQuality(query,undefined,/Win/i.test(navigator.platform)&&navigator.maxTouchPoints>1?'auto':'low'),{renderer:query.get('renderer'),immersive});
+ let failed=false;
+ const profile={...vesperGraphicsProfile(environment,readMissionQuality(query,undefined,/Win/i.test(navigator.platform)&&navigator.maxTouchPoints>1?'auto':'low'),{renderer:query.get('renderer'),immersive}),preferWebGL:true};
  const {renderer,canvas}=await createCompatibleRenderer({canvas:$('view'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  const targetLock=official?createSuit6TargetLock(T,{traceEnemyHit}):null;
  const lockForward=new T.Vector3();
@@ -507,9 +440,13 @@ async function boot(){
  }
  window.addEventListener('blur',()=>targetLock?.clear());
  window.addEventListener('pagehide',()=>targetLock?.clear());
- renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),textureLoader=new T.TextureLoader();
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  const surfaceLow=profile.artQuality==='low';
+ const compact=compactMissionArt(profile,readMissionQuality(query))||(surfaceLow||profile.phone)&&!profile.mac;
+ recovery.surveiller(canvas,{sauver:save,echec:e=>{failed=true;console.error(e);$('status').textContent='L’affichage a été interrompu par l’appareil. Recharge la page.';}});
+ decor=createM02Decor(T,scene,{compact,renderer,economie:recovery.economie});
+ // Téléphone : la tenue du héros en 512 px (640 px pour les bras tout près de l'œil) au lieu de 1024.
+ const legere=profile.phone||profile.economy===true;if(legere)heroTextures=createRefugeHeroTextureLoader(T,512);
  // Start the compact shared asset alongside the existing preload; no pop-in
  // once this chapter gives the player control. Isolate a missing optional asset.
  if(official){
@@ -518,24 +455,7 @@ async function boot(){
   guardToastElement.id='ordre-notice';guardToastElement.setAttribute('role','status');
   document.body.append(guardToastElement);
  }
- const routeWarmup={ready:0,total:Object.keys(M02_SCENERY).length,textureFallback:[]};
- const pendingSceneLabels=new Set(Object.values(M02_SCENERY).map(([label])=>label));
- function reportProgress({ready,total,label}){
-  routeWarmup.ready=ready;routeWarmup.total=total;
-  pendingSceneLabels.delete(label);
-  $('m02-load-progress').max=total;$('m02-load-progress').value=ready;
-  $('m02-load-operating').textContent=ready+' / '+total+' secteurs prêts';
-  const rest=[...pendingSceneLabels],extra=rest.length>2?' + '+(rest.length-2):'';
-  $('m02-load-detail').textContent=rest.length?'En cours : '+rest.slice(0,2).join(', ')+extra:ready===total?'Tous les décors sont prêts.':'Vérification du chargement…';
- }
- function prepareSurfaces(area,id){
-  return settleM02Surfaces(allowApply=>Promise.all([
-   attachM01bisMaterials(T,area,{loader:textureLoader,low:surfaceLow,allowApply}).ready,
-   attachWestPatina(T,area,{loader:textureLoader,allowApply})
-  ])).then(r=>{if(r.usedFallback)routeWarmup.textureFallback.push(id);});
- }
- const {scene:model}=await m02Scene(loader,'arrival').catch(()=>{throw Object.assign(Error('Modèle d’arrivée indisponible'),{missing:[M02_SCENERY.arrival[0]]});});
- scene.add(model);const geometryRoots=[model];
+ const routeWarmup={ready:0,total:decor.travaux.length},geometryRoots=[decor.root];
  const feedback=official?createRebuiltCombatFeedback(T,scene,camera,hero,{low:profile.artQuality==='low',getContext:()=>combatSound&&!document.hidden?audioContext:null,getListener:()=>hudGame()?.player,getYaw:()=>-p.yaw}):null;
  const nanoFX=createNanoForgeFX(T,{scene,camera,workshopAvailable:false,getWeapon:()=>fpsView?.gun});
  const hitFeedback=official?createHitFeedback(T,camera,{shieldCue:true}):null;
@@ -553,66 +473,21 @@ async function boot(){
   return h!==null&&h>.085&&h<=y+.10?h:null;
  }
  let openRangeGame=null,shots=0,impacts=0;
- const kinematic=[],radioSas=[],plug=[],screens=[],frequency=[],benchLight=[],chargeLights=[],marketEntry=[],marketExitMesh=[];
- model.traverse(o=>{if(o.name.startsWith('MarketEntry_'))marketEntry.push([o,o.position.y]);if(o.name.startsWith('LiftLeaf_'))kinematic.push([o,o.position.y]);if(o.name.startsWith('RadioSas_'))radioSas.push([o,o.position.y]);});
- if(!kinematic.length)throw Error('Vantail du monte-charge introuvable');
- const arrivalFitout=attachM02ArrivalFitout(T,model,{low:surfaceLow});
- const marketJunction=attachMarketJunction(T,model);
- const sectorFitout={},buildingPass={},purposePass={};
- function buildShell(area,id){const exterior=attachM02BuildingFinish(T,area,id);buildingPass[id]=exterior.children.length;}
- buildShell(model,'arrival');
- function fitout(area,id){sectorFitout[id]=attachM02SectorFitout(T,area,id);buildShell(area,id);const props=attachM02PurposeProps(T,area,id);if(props)purposePass[id]=props.children.length;}
- function updateSectorFitout(){
-  const hold=encounter?.hold;
-  sectorFitout.market?.setPhase(marketExit>=.97?'open':hold?.name==='grille'||stage>=9?'active':'idle');
-  sectorFitout.street?.setPhase(stage>=12?'open':stage>=10?'active':'idle');
-  sectorFitout.transit?.setPhase(transitGate>=.98?'open':stage>=13?'active':'idle');
-  sectorFitout.tower?.setPhase(vaultGate>=.98?'open':stage>=17?'active':'idle');
-  sectorFitout.vault?.setPhase(stage>=19?'open':stage>=18?'active':'idle');
-  sectorFitout.dock?.setPhase(convoyGate>=.98?'open':hold?.name==='quai'||stage>=20?'active':'idle');
- }
- marketJunction.setGate(0,false);
- await prepareSurfaces(model,'arrival');
- function setGate(n){gate=n;for(const [o,y] of kinematic)o.position.y=y+2.68*n;arrivalFitout.setGate(n);}
- let radioTask=null,plugProgress=0,powerPhase=-1,radioTail=null;
- function setRadioGate(n){radioGate=n;for(const [o,y] of radioSas)o.position.y=y+2.70*n;}
+ function setGate(n){gate=n;decor.ouvrir('monte',n);}
+ let plugProgress=0,powerPhase=-1;
+ function setRadioGate(n){radioGate=n;decor.ouvrir('radio',n);}
  function showRadioPower(t){
   const {receiver:level,work,station}=m02bisRadioPower(stage);
   if(t===plugProgress&&powerPhase===level)return;
   plugProgress=t;powerPhase=level;
-  for(const [o,x] of plug)o.position.x=x-.20*t;
-  for(const [m,e] of screens)m.emissiveIntensity=e*level;
-  for(const [m,e] of benchLight)m.emissiveIntensity=e*work;
-  for(const n of frequency)n.visible=station;
-  for(const [m,e] of chargeLights)m.emissiveIntensity=e*(stage>=5?Math.max(0,Math.min(1,(t-.82)/.17)):0);
-  radioTail?.update(t);
+  decor.ouvrir('fiche',t);decor.montrer('ecrans',level>.3);decor.montrer('travail',work>.3);decor.montrer('signal',station);decor.montrer('charge',stage>=5&&t>.82);
  }
- function loadRadio(){
-  return radioTask??=(async()=>{
-   const {scene:room}=await m02Scene(loader,'radio');
-   room.traverse(o=>{
-    if(o.name.startsWith('Plug02_'))plug.push([o,o.position.x]);
-    if(o.name.startsWith('RadioSignal02_'))frequency.push(o);
-    const targets=o.name.startsWith('RadioEcrans02_')?screens:o.name.startsWith('RadioTravail02_')?benchLight:o.name.startsWith('RadioCharge02_')?chargeLights:null;
-    if(targets)o.traverse(f=>{if(f.isMesh&&f.material.emissive?.getHex()!==0&&f.material.emissiveIntensity>0&&!targets.some(q=>q[0]===f.material))targets.push([f.material,f.material.emissiveIntensity]);});
-   });
-   if(!radioSas.length||!plug.length||!screens.length)throw Error('Éléments cinématiques radio absents');
-   await prepareSurfaces(room,'radio');
-   radioTail=attachRadioPigtail(T,room);buildShell(room,'radio');scene.add(room);geometryRoots.push(room);
-   veilleProps=buildVeilleProps(T);scene.add(veilleProps.group);geometryRoots.push(veilleProps.group);veilleProps.update(stage,0,veilleLines());
-   radioReady=true;showRadioPower(stage>=5?1:0);
-  })().catch(error=>{
-    radioFailed=true;console.error('Local radio indisponible',error);
-    $('status').textContent='Local radio indisponible. Recharge la page pour réessayer.';
-  });
- }
-
+ let encounterFactory=null,marketVisuals=null,marketWarmAt=0,marketWarmed=false;
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
- let marketTask=null,encounterFactory=null,marketVisuals=null,marketWarmAt=0,marketWarmed=false;
- function setMarketGate(n){marketGate=n;for(const [o,y] of marketEntry)o.position.y=y+2.86*n;marketJunction.setGate(n,marketReady);}
- function setMarketExit(n){marketExit=n;for(const [o,y] of marketExitMesh)o.position.y=y+3.16*n;}
- let dropBadge=()=>{};
+ function setMarketGate(n){marketGate=n;decor.ouvrir('marche',n);}
+ function setMarketExit(n){marketExit=n;decor.ouvrir('grille',n);}
+ const dropBadge=()=>decor.montrer('badge',stage<17);
  function initFight(){
   if(encounter||stage<7||!encounterFactory)return;
   encounter=encounterFactory({T,hero,scene,visuals:marketVisuals,renderLegacyBolts:!official,feedback,stage:()=>stage,hooks:{
@@ -638,143 +513,44 @@ async function boot(){
     jetpackDuration:g.player.jetpackDuration,grappleRange:g.nanoStats?.grappleRange,grappleSpeed:g.nanoStats?.grappleSpeed,movement:g.nanoStats?.movement??1};
    save();
   }else encounter.restoreKit(checkpointKit);
+  defenses?.lier(encounter.game);
   claimVeilleReward();
  }
- function loadMarket(){
-  return marketTask??=(async()=>{
-   const [glb,script]=await Promise.all([m02Scene(loader,'market'),import('./m02bis-market-play.js?v=usages-1-sas-lateral-1-patrouille-fluide-1-eclaireurs-prepares-1')]);
-   const room=glb.scene;
-   room.traverse(o=>{if(o.name.startsWith('MarketExit_'))marketExitMesh.push([o,o.position.y]);});
-   if(!marketEntry.length||!marketExitMesh.length)throw Error('Éléments cinématiques du marché absents');
-   await prepareSurfaces(room,'market');
-   // Keep the walkable slab slate-gray under the warm stall lamps.
-   const marketSlab=new Set();
-   room.traverse(o=>{if(o.isMesh&&o.material?.name==='Patine du béton fracassé · dalle de service')marketSlab.add(o.material);});
-   for(const material of marketSlab){material.color.setHex(0x6a7580);material.roughness=.91;material.metalness=0;material.needsUpdate=true;}
-   marketWheel=mountMarketWheel(T,room);fitout(room,'market');scene.add(room);geometryRoots.push(room);encounterFactory=script.createMarketEncounter;marketVisuals=script.makeM02MarketVisuals(T);marketReady=true;
-  })().catch(error=>{
-   marketFailed=true;console.error('Marché couvert indisponible',error);
-   $('status').textContent='Marché indisponible. Recharge la page pour réessayer.';
-  });
- }
- let streetTask=null,transitTask=null,towerTask=null,vaultTask=null,dockTask=null;
- const streetClosure=[],transitLeaf=[],vestibuleWall=[],towerLeaf=[],vaultLeaf=[],badge=[],vaultModuleMeshes=[],dockWall=[],convoyLeaf=[];
- function loadStreet(){
-  return streetTask??=(async()=>{
-   const {scene:area}=await m02Scene(loader,'street');
-   await prepareSurfaces(area,'street');
-   // The open shelter catches the warm street lamps: grade its resin only,
-   // keeping the avenue and the separate arrival clinic untouched.
-   const careResin=new Set();
-   area.traverse(o=>{if(o.isMesh&&o.material?.name==='Résine minérale · sol continu des Épars')careResin.add(o.material);});
-   for(const material of careResin){material.color.setHex(0x465f7e);material.roughness=.91;material.needsUpdate=true;}
-   area.traverse(o=>{if(o.name.startsWith('TransitBouchon02'))streetClosure.push(o);});
-   if(!streetClosure.length)throw Error('Fermeture de la rue absente');
-   fitout(area,'street');scene.add(area);geometryRoots.push(area);streetAtmosphere=makeStreetAtmosphere(T,profile.artQuality==='low',!!renderer.backend?.isWebGPUBackend);scene.add(streetAtmosphere.group);streetReady=true;
-  })().catch(error=>{
-   streetFailed=true;console.error('Rue des Bas-Niveaux indisponible',error);
-   $('status').textContent='Rue indisponible. Recharge la page pour réessayer.';
-  });
- }
- function setTransitGate(n){transitGate=n;for(const [o,y] of transitLeaf)o.position.y=y+4.0*n;}
- function loadTransit(){
-  return transitTask??=(async()=>{
-   const {scene:area}=await m02Scene(loader,'transit');
-   await prepareSurfaces(area,'transit');
-   finishTransitDeck(T,area,{low:surfaceLow});
-   area.traverse(o=>{if(o.name.startsWith('TransitFond02'))vestibuleWall.push(o);if(o.name.startsWith('TransitVantail02'))transitLeaf.push([o,o.position.y]);});
-   if(!transitLeaf.length||!vestibuleWall.length)throw Error('Vantail de la tour absent');
-   fitout(area,'transit');scene.add(area);geometryRoots.push(area);
-   transitReady=true;
-  })().catch(error=>{
-   transitFailed=true;console.error('Passerelles indisponibles',error);
-   $('status').textContent='Passerelles indisponibles. Recharge la page pour réessayer.';
-  });
- }
- function setTowerGate(n){towerGate=n;for(const [o,y] of towerLeaf)o.position.y=y+4.4*n;}
- function loadTower(){
-  return towerTask??=(async()=>{
-   const {scene:area}=await m02Scene(loader,'tower');
-   seatM02TowerApproach(area);
-   await prepareSurfaces(area,'tower');
-   // Keep the plinth and hall floors cool gray under the warm exterior
-   // fixtures. Reuse the hall maps for the parvis without another fetch.
-   const paving=new Set(),hallFloor=new Set();
-   area.traverse(o=>{
-    if(!o.isMesh)return;const m=o.material;
-    if(m?.name==='Directoire · béton gris du parvis')paving.add(m);
-    if(m?.name==='Carrelage technique · granit de la tour')hallFloor.add(m);
-   });
-   const ref=[...hallFloor][0];
-   for(const m of hallFloor){m.color.setHex(0x546978);m.roughness=.85;m.needsUpdate=true;}
-   for(const m of paving){
-    if(ref?.map){m.map=ref.map;m.normalMap=ref.normalMap;m.roughnessMap=ref.roughnessMap;m.normalScale.set(.27,.27);}
-    m.color.setHex(0x576674);m.roughness=.91;m.needsUpdate=true;
-   }
-   area.traverse(o=>{if(o.name.startsWith('QuaiMembrane02'))dockWall.push(o);if(o.name.startsWith('TourPorte02'))towerLeaf.push([o,o.position.y]);if(o.name.startsWith('CoffrePorte02'))vaultLeaf.push([o,o.position.y]);if(o.name.startsWith('TourBadge02'))badge.push(o);});
-   if(!towerLeaf.length||!badge.length||!vaultLeaf.length||!dockWall.length)throw Error('Vantail ou badge du poste de contrôle absent');
-   fitout(area,'tower');scene.add(area);geometryRoots.push(area);
-   dropBadge=()=>{for(const o of badge)o.visible=stage<17;};
-   towerReady=true;dropBadge();
-  })().catch(error=>{
-   towerFailed=true;console.error('Tour indisponible',error);
-   $('status').textContent='Tour indisponible. Recharge la page pour réessayer.';
-  });
- }
- function setVaultGate(n){vaultGate=n;for(const [o,y] of vaultLeaf)o.position.y=y+3.45*n;}
- function loadVault(){
-  return vaultTask??=(async()=>{
-   const {scene:area}=await m02Scene(loader,'vault');
-   await prepareSurfaces(area,'vault');
-   area.traverse(o=>{if(o.name.startsWith('CoffreModule02_')){o.visible=stage<19;vaultModuleMeshes.push(o);}});
-   fitout(area,'vault');scene.add(area);geometryRoots.push(area);vaultReady=true;
-  })().catch(error=>{
-   vaultFailed=true;console.error('Coffre indisponible',error);
-   $('status').textContent='Coffre indisponible. Recharge la page pour réessayer.';
-  });
- }
- function setConvoyGate(n){convoyGate=n;for(const [o,y] of convoyLeaf)o.position.y=y+5.9*n;}
- function loadDock(){
-  return dockTask??=(async()=>{
-   const {scene:area}=await m02Scene(loader,'dock');
-   await prepareSurfaces(area,'dock');
-   area.traverse(o=>{if(o.isMesh&&o.material?.name==='Béton gris · dalle de manutention du quai'){
-    const m=o.material;m.color.setHex(0x687987);m.roughness=.91;m.needsUpdate=true;
-   }});
-   area.traverse(o=>{if(o.name.startsWith('PorteConvoi02'))convoyLeaf.push([o,o.position.y]);});
-   if(!convoyLeaf.length)throw Error('Porte du convoi absente');
-   fitout(area,'dock');scene.add(area);geometryRoots.push(area);
-   dockReady=true;
-  })().catch(error=>{
-   dockFailed=true;console.error('Quai indisponible',error);
-   $('status').textContent='Quai indisponible. Recharge la page pour réessayer.';
-  });
- }
+ function setTransitGate(n){transitGate=n;decor.ouvrir('transit',n);}
+ function setTowerGate(n){towerGate=n;decor.ouvrir('tour',n);}
+ function setVaultGate(n){vaultGate=n;decor.ouvrir('coffre',n);}
+ function setConvoyGate(n){convoyGate=n;decor.ouvrir('convoi',n);}
+ // Barrage du Directoire au bout de la rue, porte du quai : ils s'ouvrent quand le parcours les libère.
+ let barrier=0,dockDoor=0;
+ function setBarrier(n){barrier=n;decor.ouvrir('barrage',n);}
+ function setDockDoor(n){dockDoor=n;decor.ouvrir('quai',n);}
  function initStreet(){
   if(streetReady&&stage>=10&&stage<=14&&encounter)encounter.streetStart(stage,p,patrolCleared);
  }
  let closureStage=-1,dockActivated=false;
  function syncRouteEdges(){
   if(closureStage===stage)return;
-  closureStage=stage;const links=m02RouteEdges(stage);
-  for(const module of vaultModuleMeshes)module.visible=stage<19;
-  for(const [elements,open] of [[streetClosure,links.transit],[vestibuleWall,links.tower],[dockWall,links.dock]]){
-   for(const element of elements)element.visible=!open;
-  }
+  closureStage=stage;decor.montrer('module',stage<19);dropBadge();
  }
  function activateDock(){
   if(stage<19||dockActivated||!dockReady||!encounter)return;
   dockActivated=true;encounter.enableDock(p);
  }
- await warmM02Scenery({
-  radio:{load:loadRadio,isReady:()=>radioReady},
-  market:{load:loadMarket,isReady:()=>marketReady},
-  street:{load:loadStreet,isReady:()=>streetReady},
-  transit:{load:loadTransit,isReady:()=>transitReady},
-  tower:{load:loadTower,isReady:()=>towerReady},
-  vault:{load:loadVault,isReady:()=>vaultReady},
-  dock:{load:loadDock,isReady:()=>dockReady}
- },{limit:surfaceLow?2:3,onProgress:reportProgress});
+ // Les dix secteurs et la ville sont prêts avant de rendre les commandes ; un secteur manquant est annoncé, jamais remplacé par du vide.
+ const jobs=decor.travaux.map(z=>({label:z.nom,load:()=>decor.charger(z.id),isReady:()=>decor.pret(z.id)}));
+ const waiting=new Set(jobs.map(j=>j.label));
+ const script=import('./m02bis-market-play.js?v=blender-1');
+ await preloadM01Route(jobs,{limit:surfaceLow?2:3,onProgress:({ready:done,label})=>{
+  routeWarmup.ready=done;waiting.delete(label);
+  $('m02-load-progress').max=jobs.length;$('m02-load-progress').value=done;$('m02-load-operating').textContent=done+' / '+jobs.length+' secteurs prêts';
+  const rest=[...waiting];$('m02-load-detail').textContent=rest.length?'En cours : '+rest.slice(0,2).join(', ')+(rest.length>2?' + '+(rest.length-2):''):'Tous les décors sont prêts.';
+ }});
+ await decor.finir();
+ const play=await script;encounterFactory=play.createMarketEncounter;marketVisuals=play.makeM02MarketVisuals(T);
+ veilleProps=buildVeilleProps(T);scene.add(veilleProps.group);geometryRoots.push(veilleProps.group);veilleProps.update(stage,0,veilleLines());
+ radioReady=marketReady=streetReady=transitReady=towerReady=vaultReady=dockReady=true;
+ defenses=createM01Defenses(T,scene,{notice:guardNotice,nets:M02_DEFENSES});
+ setBarrier(stage>=12?1:0);setDockDoor(stage>=19?1:0);showRadioPower(stage>=5?1:0);
  await ordreGuards?.ready;
  syncRouteEdges();
  if(stage>=4)setRadioGate(1);
@@ -812,9 +588,9 @@ async function boot(){
  canvas.onlostpointercapture=()=>{drag=null;};
  canvas.onpointermove=e=>{if(document.pointerLockElement!==canvas&&drag===e.pointerId)rotate(e);};
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!dialog.open)rotate(e);});
- let time=0,pending=false,failed=false,raf=0,endingXR=false;
+ let time=0,pending=false,raf=0,endingXR=false;
  function failFrame(e){failed=true;console.error(e);$('status').textContent='Rendu interrompu. Recharge la page.';}
- scene.updateMatrixWorld(true); // the first frame already has the eight completed sector roots
+ scene.updateMatrixWorld(true);
  const grounding=createM02Grounding(T,scene);
  const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:true});
  const shieldFX=official?createProjectedShieldFX(T,{scene,camera,renderer,getGame:hudGame,getModel:()=>rig?.model,
@@ -831,9 +607,10 @@ async function boot(){
   shadowCoverage.update(shadowScene);
   shadowWorld.update(shadowScene.time,focus,{force,maps:(!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low')||localShadowMapsAllowed(profile,query.get('quality')||'auto')});
  }
+ const lampes=createLightBudget(T,scene,{ignorer:[decor.root]});
  function draw(){
   if(pending)return;
-  updateShadows({x:p.x,z:p.z,elevation:feet(),crouched:motion.crouched});
+  updateShadows({x:p.x,z:p.z,elevation:feet(),crouched:motion.crouched});lampes.tenir();
   try{
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){pending=true;r.catch(failFrame).finally(()=>{pending=false;});}
@@ -959,6 +736,7 @@ async function boot(){
  function queueFrame(){if(!raf)raf=requestAnimationFrame(now=>{raf=0;frame(now);});}
  function frame(now,xrFrame){
   if(failed||xr?.active&&!xrFrame)return;
+  recovery.battre(decor.stats.zone);
   if(!xr?.active)queueFrame();
   const dt=time?Math.min(.066,Math.max(0,(now-time)/1000)):0;time=now;
   let controls=null;
@@ -981,6 +759,8 @@ async function boot(){
   if(radioReady&&stage>=5)showRadioPower(Math.min(1,plugProgress+dt*2.7));
   veilleProps?.update(stage,now*.001,veilleLines());
   if(stage>=6&&marketReady&&marketGate<1&&Math.hypot(p.x-12,p.z-92)<3.05)setMarketGate(Math.min(1,marketGate+dt*1.35));
+  if(stage>=12&&barrier<1)setBarrier(Math.min(1,barrier+dt*.45));
+  if(stage>=19&&dockDoor<1)setDockDoor(Math.min(1,dockDoor+dt*.75));
   if(stage>=14&&transitReady&&transitGate<1)setTransitGate(Math.min(1,transitGate+dt*.72));
   if(stage===14&&towerReady&&p.z<TOWER_TRIGGER)encounter?.towerStart(stage,p);
   if(convoyTarget&&convoyGate<1)setConvoyGate(Math.min(1,convoyGate+dt*.88));
@@ -1106,6 +886,7 @@ async function boot(){
     if(g===encounter?.game&&g.nano?.drops.length)updateNanoForge(g,segmentBox,dt);
     if(shooting||g.triggerHeld){const aim=targetAim();g.trigger(shooting,dt,aim.origin,aim.direction);}
    }
+   if(encounter&&defenses)defenses.update(encounter.game,{stage,fighting:inFight,secured:n=>stage>n});
    if(g){
     const events=g.drainEvents();
     if(official&&!inFight)events.push(...range.step(g,dt));
@@ -1137,14 +918,16 @@ async function boot(){
   shieldFX?.update(hudGame(),dt);
   if(grappleSystem){grappleSystem.sync();grappleFX.update(grappleSystem.game,dt);}
   const hold=encounter?.hold;
-  if(marketWheel)marketWheel.rotation.z=marketWheelAngle(hold,stage);
+  decor.roue(marketWheelAngle(hold,stage));
   if(hold&&stage===8)setMarketExit(Math.min(.39,.39*(1-hold.remaining/hold.total)));
-  updateSectorFitout();
   missionCountdown(countdown,hold?{key:hold.name,title:hold.name==='quai'?'VERROUILLAGE DU CONVOI':'GRILLE DE L’ENCLAVE',remaining:hold.remaining}:null,{now:now/1000,complete:key=>key==='quai'?stage>=20:stage>=9});
   draw();
  }
- if(official)fpsView=mountRebuiltViewmodel(T,scene,camera,hero);
- setGate(gate);updateSectorFitout();cameraFor();draw();keys.clear();ready=true;
+ if(official)fpsView=mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates:true,loadHeroTexture:legere?createRefugeHeroTextureLoader(T,640):undefined});
+ setGate(gate);cameraFor();updateShadows({x:p.x,z:p.z,elevation:feet(),crouched:motion.crouched});lampes.tenir();
+ // Toutes les matières et les images de lumière sont prêtes avant le départ : aucun gel à l'entrée d'un secteur.
+ await decor.prechauffer({renderer,camera,etape:(i,n)=>{$('m02-load-detail').textContent='Préparation de l’image · '+i+' / '+n;}});
+ cameraFor();draw();recovery.ouvrir(decor.stats.zone);keys.clear();ready=true;
  $('m02-route-loading').hidden=true;
  if(['level','checkpoint'].includes(pauseRestart)){save();finishMissionRestart();}
  if(official){
@@ -1164,7 +947,7 @@ async function boot(){
   shadows:()=>({grounding:grounding.stats(),projected:shadowCoverage.stats(),maps:shadowWorld.stats()}),
   guards:()=>ordreGuards?.stats(),
   targets:()=>hudGame()?.enemies.map(e=>({id:e.id,x:e.x,z:e.z,y:e.elevation,hp:e.hp}))||[],
-  snapshot:()=>({ready,stage,hero,marketVisuals:marketVisuals?.stats(),routeWarmup:{...routeWarmup,textureFallback:[...routeWarmup.textureFallback]},logicalEdges:m02RouteEdges(stage),guidance:routeHintStage===stage?routeHint:null,view:screenView,rig:!!rig,purposePass:{...purposePass},buildingPass:{...buildingPass},sectorPhases:Object.fromEntries(Object.entries(sectorFitout).map(([id,f])=>[id,f.phase])),crankAngle:marketWheel?.rotation.z??null,bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:frequency.some(n=>n.visible),radioTaskLight:radioScreen.visible,radioCharge:chargeLights.some(([m])=>m.emissiveIntensity>.5),marketJunction:marketJunction.phase,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
+  snapshot:()=>({ready,stage,hero,marketVisuals:marketVisuals?.stats(),routeWarmup:{...routeWarmup},logicalEdges:m02RouteEdges(stage),guidance:routeHintStage===stage?routeHint:null,view:screenView,rig:!!rig,decor:{...decor.stats},zone:lampZone,defenses:defenses?.snapshot()??null,crankAngle:marketWheelAngle(encounter?.hold,stage),bodyVisible:!!rig?.model.root.visible,xrActive:!!xr?.active,xrReading:!!xr?.reading,eyeX:camera.position.x,eyeY:camera.position.y,eyeZ:camera.position.z,gate,radioReady,radioGate,radioFailed,plugProgress,radioSignal:m02bisRadioPower(stage).station,barrier,dockDoor,marketReady,marketFailed,marketGate,marketExit,streetReady,streetFailed,transitReady,transitFailed,transitGate,towerReady,towerFailed,towerGate,vaultReady,vaultFailed,vaultGate,dockReady,dockFailed,convoyGate,choice,y:p.y,flight:motion.elevation,jetpack:motion.jetpackActive,crouched:motion.crouched,sliding:motion.sliding,jumpKind:motion.jumpKind,grapple:grappleSystem?.game.grapple.phase??'idle',grappleDraws:grappleFX?.stats().draws??0,arcEnabled:encounter?.game.arcEnabled??false,
    arcPhase:encounter?.game.arc.phase??'idle',arcShots:encounter?.game.arc.shots??0,arcVisual:arcFX?.stats().shots??0,yaw:p.yaw,pitch:p.pitch,patrolCleared,combatFailed,enemies:encounter?.game.enemies.length,hold:encounter?.hold,x:p.x,z:p.z,backend:rendererBackend(renderer),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),
   ...(!official?{move(x,z){move(p,x-p.x,z-p.z,...gates());next();initFight();initStreet();return this.snapshot();},
   combat:()=>encounter,
@@ -1178,7 +961,7 @@ async function boot(){
 }
 $('m02-load-retry').href=location.href;
 boot().catch(error=>{
- $('status').textContent='Impossible de préparer le chapitre 2.';
+ recovery.fermer(); $('status').textContent='Impossible de préparer le chapitre 2.';
  $('m02-load-title').textContent='Le chapitre 2 n’a pas pu être préparé.';
  $('m02-load-detail').textContent=Array.isArray(error?.missing)?'Secteurs indisponibles : '+error.missing.join(', ')+'.':'Le chargement s’est interrompu avant le départ.';
  $('m02-load-actions').hidden=false;
