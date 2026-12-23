@@ -6,7 +6,10 @@ import {createCreusetWavePads} from './m01-creuset-wave-pads.js?v=1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,traceEnemyHit} from './game-logic.js';
-import {createCreusetMonde} from './m01-creuset-monde.js?v=blender-1';
+import {createCreusetMonde} from './m01-creuset-monde.js?v=blender-2';
+import {createGraphicsRecovery} from './graphics-recovery.js';
+import {createLightBudget} from './light-budget.js';
+import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {CREUSET_DEFENSES,creusetDefenseObstacles} from './m01-creuset-defenses.js?v=blender-1';
 import {createM01Defenses} from './m01-defenses.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
@@ -53,7 +56,8 @@ const {renderer,canvas}=await createCompatibleRenderer({canvas:$('game'),WebGL:W
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=T.SRGBColorSpace;
 const scene=new T.Scene();scene.background=new T.Color(0x040505);scene.fog=new T.FogExp2(0x0b0908,.0095);
 const compact=low||profile.economy===true;
-const world=createCreusetMonde(T,scene,{compact});
+const recovery=createGraphicsRecovery({page:'creuset'});
+const world=createCreusetMonde(T,scene,{compact,renderer,economie:recovery.economie});
 // Lumière reçue par les personnages et leurs ombres portées ; le décor, lui, garde sa lumière cuite.
 const sky=new T.DirectionalLight(0xffb074,0),skyDirection=new T.Vector3(18,56,-14);sky.position.copy(skyDirection);scene.add(sky);
 const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:true});
@@ -68,11 +72,13 @@ const mats={dark:metal(0x17202b),iron:metal(0x45535d),black:metal(0x101a22),cyan
  armor:metal(blue?0x356fa6:0xb64472),armorLight:metal(blue?0xb6d9e8:0xdec3cf),steel:metal(0x39464d),rose:glow(accent),pale:glow(0xe4f0ff),violet:glow(0x7d89ef),monster:metal(0x41494f),monsterFace:metal(0x12161a)};
 const gloves={fabric:metal(0x222736,.86,.05),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
 const createGun=()=>buildGun({mats,gloves,sleeve:true,makeFlash:()=>{const f=new T.Mesh(new T.SphereGeometry(.062,8,6),mats.rose);f.visible=false;return f;}});
-const weapon=createGun(),outfitArms=dressRebuiltFPSArms(T,weapon,characterForId(hero));cam.add(weapon);attachViewmodelLight(cam,{rim:accent});
+const weapon=createGun(),outfitArms=dressRebuiltFPSArms(T,weapon,characterForId(hero),{loadHeroTexture:compact?createRefugeHeroTextureLoader(T,640):undefined});cam.add(weapon);attachViewmodelLight(cam,{rim:accent});
 const lamp=new T.SpotLight(0xffefd7,0,26,.54,.60,1.35);lamp.position.set(.13,-.07,.08);lamp.target.position.set(.02,-.16,-5);cam.add(lamp,lamp.target);
 const companion=createCampaignPlayerCompanion(T,scene,hero),fx=createCampaignCombatEffects(T,scene,hero,{low});
 const pad=createPinkWarsInput(),fire=createFireBuffer(),cover=createPlayerCover(),factory=createEnemyFactory(mats,{detail:low?'low':'high'}),keys=new Set();
-const hostiles=new Map(),sounds={audio:null};
+const hostiles=new Map(),sounds={audio:null},lampes=createLightBudget(T,scene,{ignorer:[world.root]});
+// Affichage retiré par le téléphone : la page repart au dernier point de contrôle, avec des textures plus légères.
+recovery.surveiller(canvas,{echec:error=>{running=false;$('status').textContent=error.message;$('shade').hidden=false;}});
 let sessionCheckpoint=false,exitReady=false,nextHeat=0;
 let bossModel=null,bossGlow=null,bossActor=null,bossTask=null,bossRetryAt=0,bossGate=-1,bossRequestAt=null;
 function loadBoss(){
@@ -149,7 +155,7 @@ function reset(mode='saved'){
  for(const id of ['shade','comms'])$(id).hidden=true;
  for(const id of ['failure','finish'])if($(id).open)$(id).close();
  $('creuset-meta').hidden=false;$('creuset-crosshair').hidden=false;
- running=true;paused=false;document.body.classList.remove('pw-shaded');
+ running=true;paused=false;document.body.classList.remove('pw-shaded');recovery.ouvrir(world.stats.zone);
  hud.setVisible(true);hud.setCompanionAvailable(true);pause.setVisible(true);
  radio.reset();companion.stopSpeaking();radio.launch('descente',game.time);ui();
 }
@@ -316,7 +322,7 @@ function finishStep(change){
 }
 function completeMission(){
  if(!exitReady)return;
- writeCreusetSave(hero,seq.snapshot(),store);running=false;pausesafe();document.exitPointerLock?.();hud.setVisible(false);pause.setVisible(false);
+ writeCreusetSave(hero,seq.snapshot(),store);running=false;recovery.fermer();pausesafe();document.exitPointerLock?.();hud.setVisible(false);pause.setVisible(false);
  // Le Creuset ferme le niveau 1 : échange de messages avec Tony en mode Histoire, fiche écrite en rejouant.
  $('finish').classList.toggle('creuset-debrief',!!addHideoutDebrief($('finish-debrief'),{level:1,characterId:hero,game}));$('finish').showModal();
 }
@@ -365,7 +371,7 @@ function consumeGameEvents(){
   if(sounds.audio?.state==='running'){
    if(e.type==='shot')playLaserShot(sounds.audio,e,e.power||1,game.weapon.id);else playEnemyEvent(sounds.audio,e,{game,yaw});
   }
-  if(e.type==='over'){running=false;document.exitPointerLock?.();$('failure').showModal();break;}
+  if(e.type==='over'){running=false;recovery.fermer();document.exitPointerLock?.();$('failure').showModal();break;}
  }
 }
 function tick(dt,frame){
@@ -422,7 +428,7 @@ function render(t,frame){
  if(frame&&xr?.active)xr.input(frame,dt);
  tick(dt,frame);
  if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}
- updateShadows();renderer.render(scene,cam);
+ updateShadows();lampes.tenir();world.chauffer({renderer,camera:cam});renderer.render(scene,cam);recovery.battre(world.stats.zone);
 }
 xr=createMissionXR({getWorld:()=>({T,scene,camera:cam,renderer,game,weapon,soldier:rig?.model.root,obstacles:colliders,accent:blue?'#80baff':'#ef91b4',
  createGun,createHand:()=>createGlove(gloves,{sleeve:false})}),getYaw:()=>yaw,setYaw:v=>{yaw=v},onFrame:render,isPaused:()=>paused||!running,
@@ -450,6 +456,8 @@ document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canva
  const s=Number(settings.sensitivity)||1;yaw-=e.movementX*.00235*s;pitch=Math.max(-1.29,Math.min(1.25,pitch-e.movementY*.00235*s));
 }});
 await chargerCreuset();
+// Les deux premières salles et les reflets sont prêts avant le départ.
+world.suivre(world.start.x,world.start.z);lampes.tenir();for(let i=0;i<2;i++){world.chauffer({renderer,camera:cam});await new Promise(r=>setTimeout(r));}
 $('start').disabled=false;
 const prior=readCreusetSave(hero,store);
 $('start').textContent=prior.completed?'Rejouer le Creuset':prior.checkpoint?'Reprendre à la Descente':'Descendre dans le Creuset';
@@ -457,7 +465,7 @@ $('status').textContent='Prêt à jouer'+(low?' · profil léger':'');
 $('start').onclick=()=>{audioReady();reset(prior.completed?'fresh':'saved');};
 $('retry').onclick=()=>reset();
 if(params.get('autostart')==='1'&&!prior.completed)reset();
-void installPinkWarsSoldier(T,scene,hero,mats).then(value=>{rig=value;rig.model.root.visible=false;visualSuit=0;syncSuit();}).catch(()=>{view='fps';});
+void installPinkWarsSoldier(T,scene,hero,mats,{loadHeroTexture:compact?createRefugeHeroTextureLoader(T,512):undefined}).then(value=>{rig=value;rig.model.root.visible=false;visualSuit=0;syncSuit();}).catch(()=>{view='fps';});
 if(queries)window.__PINK_CREUSET={
  status:()=>({running,phase:seq?.snapshot(),position:game?.player,obstacles:colliders.length,suit:game?.suitStats?.level,rigSuit:rig?.model.equipmentLevel,armsSuit:outfitArms?.stage,armsPieces:outfitArms?.snapshot().pieces,guidance:hud.root.querySelector('.pw-hud-guide')?.getAttribute('aria-label'),backend:rendererLabel(renderer),world:world.stats,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls}),
  station:i=>world.stations[i],
@@ -465,7 +473,7 @@ if(queries)window.__PINK_CREUSET={
  game:()=>game,world,sequence:()=>seq,defenses:()=>defenses?.snapshot(),boss:()=>({acteur:bossActor,modele:!!bossModel}),
  placer(x,z,cap=yaw,site=0){Object.assign(game.player,{x,z,elevation:world.height(x,z),verticalSpeed:0,grounded:true});yaw=cap;pitch=site;},
  avancer(n=1,dt=1/30){for(let i=0;i<n&&running&&!paused;i++)tick(dt);},
- dessiner(){updateShadows();renderer.render(scene,cam);return {triangles:renderer.info.render.triangles,appels:renderer.info.render.calls};},
+ dessiner(){updateShadows();lampes.tenir();world.chauffer({renderer,camera:cam});renderer.render(scene,cam);return {triangles:renderer.info.render.triangles,appels:renderer.info.render.calls};},
  sample(camera){if(!game)reset();weapon.visible=false;cam.position.set(...camera[0]);cam.lookAt(...camera[1]);cam.updateMatrixWorld(true);updateWorld(game.time+1);renderer.render(scene,cam);
  return {triangles:renderer.info.render.triangles,calls:renderer.info.render.calls};},
 };

@@ -10,6 +10,7 @@ import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {compactMissionArt} from './mission-quality.js';
+import {createLightBudget} from './light-budget.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
@@ -81,7 +82,7 @@ let sunShadows=null;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules';
 let yaw=0,pitch=0,noticeUntil=0,hitUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
 let jumpQueued=false,crouchQueued=false,firePressQueued=false,heldFire=false,weaponReady=false,audioCtx=null;
-let combatEffects=null,companion=null,ambience=null,companionSkills=null,skillMenu=null,enemyFactory=null,armorFx=null,combatHud=null;
+let lampes=null,combatEffects=null,companion=null,ambience=null,companionSkills=null,skillMenu=null,enemyFactory=null,armorFx=null,combatHud=null;
 let meleeQueued=false,chargeQueued=false,touchSprinting=false,xr=null,fallbackGun=null,fallbackHand=null;
 let enemyDestructionFX=null;
 const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,getListener:()=>game?.player,getYaw:()=>yaw});
@@ -201,7 +202,7 @@ function closeDocument(){
 // ---------- World ----------
 async function createWorld(profile){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=useBis?(await import('./m18bis-campaign-art.js')).createM18BisCampaignArt(T,scene,{compact:low(),characterId,loadHeroTexture:compactHeroTextures}):createM18Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=useBis?(await import('./m18bis-campaign-art.js')).createM18BisCampaignArt(T,scene,{compact:low(),characterId,loadHeroTexture:compactHeroTextures,renderer}):createM18Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -528,7 +529,7 @@ function animation(t,frame){
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
-  try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{lampes?.tenir();const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
  }
@@ -599,6 +600,10 @@ async function boot(){
   bootStep='premier rendu';status.textContent='Premier rendu…';
   // Grilles de plafond préparées ici, une fois par salle : sinon le premier saut dans chaque salle figerait l'image.
   if(useBis)for(const q of L.STAGES){const g=Number.isFinite(q.x)?L.groundSample(q.x,q.z):NaN;if(Number.isFinite(g))game.playerCeiling(q.x,q.z,g+1.8,g+12,.4);}
+  // Une zone à la fois, avant toute image entière : d'un seul bloc, le décor complet dépassait ce qu'un téléphone accepte.
+  lampes=createLightBudget(T,scene,{ignorer:[art.root]});lampes.tenir();
+  if(useBis)await art.prechauffer?.({renderer,camera,etape:(i,n)=>{status.textContent='Préparation de l’image · '+i+' / '+n;}});
+  art.update(0,0,camera,game.player);
   await arrivalPresentation.prepare(renderer,camera);
   startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);

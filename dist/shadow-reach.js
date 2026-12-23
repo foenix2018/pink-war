@@ -27,6 +27,8 @@ function installGLChunks(){
  ShaderChunk[key]=reachFn+ShaderChunk[key].replaceAll(
   'return mix( 1.0, shadow, shadowIntensity );',
   'return mix( 1.0, shadow, shadowIntensity * pwShadowReach() );');
+ // Une lampe éteinte ou hors de portée ne change rien à l'image : son éclairage complet n'est plus calculé.
+ ShaderChunk.lights_fragment_begin=ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight','if ( directLight.visible ) RE_Direct( directLight');
 }
 function installGLMaterial(material){
  if(!material||webGLMaterials.has(material))return;
@@ -77,7 +79,7 @@ export function installShadowReach(renderer){
   };
   const compile=renderer.compile;
   if(compile)renderer.compile=function(scene,camera,...args){
-   scene?.traverseVisible?.(o=>{
+   scene?.traverse?.(o=>{
     if(Array.isArray(o.material))o.material.forEach(installGLMaterial);else installGLMaterial(o.material);
    });
    return compile.call(this,scene,camera,...args);

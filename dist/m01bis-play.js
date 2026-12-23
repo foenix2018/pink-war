@@ -60,6 +60,9 @@ import {WebGLRenderer} from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/addons/libs/meshopt_decoder.module.js';
 import {vesperGraphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
+import {createGraphicsRecovery} from './graphics-recovery.js';
+import {createLightBudget} from './light-budget.js';
+import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {greenhouseWalkable,greenhouseGateShouldOpen,START,OPENING,FIELD_SECTORS,SHUTTER_STAGE,ANNEX_STAGE,ANNEX_LOG,WEST_STAGE,VIADUCT_STAGE,VIADUCT_WRECK,A3_STAGE,terraceHeight,ARCHIVE_STAGE,ARCHIVE_COPY_STAGE,ARCHIVE_COPY_DURATION,archiveGround,archiveSeconds,GREENHOUSE_STAGE,GREENHOUSE_END,greenhouseLiftY,canOccupy,recoverStationPosition,moveStation,stepStation} from './m01bis-world.js?v=continuite-1-guide-collisions-1-fptl-v66-remise-v67-portes-v77-boss-1';
 import {CERBERE_STAGE,CERBERE_CHECKPOINT,CERBERE_GATE_FACE,CERBERE_ASSET,cerbereBegins} from './m01bis-cerbere-config.js';
 import {logFor,linesFor,ENDING} from './m01-extension-story.js';
@@ -597,6 +600,7 @@ function loadingRoute(part,readyCount=0,max=8){
  $('m01-load-detail').textContent=part;
  $('m01-load-count').textContent=readyCount+' / '+max+' zones';
 }
+const recovery=createGraphicsRecovery({page:'m01'});
 async function boot(){
  const restartingCompletedRun=restore();
  if(stage>=SHUTTER_STAGE)setLift(5.48);
@@ -628,7 +632,8 @@ async function boot(){
    }).catch(error=>{console.error('Véhicule CC0 indisponible : '+key,error);return null;}));
  }
  const surfaceOptions={low:profile.artQuality==='low'};
- decor=createM01Decor(T,scene,{compact});
+ recovery.surveiller(canvas,{sauver:save,echec:fail});
+ decor=createM01Decor(T,scene,{compact,renderer,economie:recovery.economie});
  function openAnnex(amount){annexDoor=amount;decor.ouvrir('annexe',amount);}
  function openWest(amount){westDoor=amount;decor.ouvrir('ouest',amount);}
  function openBridge(amount){bridgeLift=amount;decor.ouvrir('viaduc',amount);}
@@ -764,7 +769,9 @@ async function boot(){
   chapterHud?.setObjective({label:'MISSION 01',detail:$('objective').textContent,guided:!!routeGuidance,guidance:routeGuidance});
  }
  const eye=()=>floorY()+player.jumpY+(player.crouched?1.16:1.68);
- const fps=mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates:true});
+ // Téléphone : la tenue du héros en 512 px (640 px pour les bras tout près de l'œil) au lieu de 1024.
+ const legere=profile.phone||profile.economy===true,heroTextures=legere?createRefugeHeroTextureLoader(T,512):undefined;
+ const fps=mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates:true,loadHeroTexture:legere?createRefugeHeroTextureLoader(T,640):undefined});
  feedback=createRebuiltCombatFeedback(T,scene,camera,hero,{low:profile.artQuality==='low',getContext:()=>gameSound&&!document.hidden?gestureAudio:null,getListener:()=>liveHudGame()?.player,getYaw:()=>-player.yaw});
  const hitFeedback=createHitFeedback(T,camera,{shieldCue:true});
  const range=createStationRange(T,()=>[decor.root,shutter,gateFoot,relayCables?.root,bridgeWreck,...Object.values(licensedProps)],
@@ -785,7 +792,7 @@ async function boot(){
  const loadRig=()=>{
   if(rigTask)return rigTask;
   rigTask=Promise.all([import('./level2-player.js'),import('./hands.js'),import('./sight-line.js')]).then(async ([avatars,hands,sight])=>{
-   rig=await avatars.installPinkWarsSoldier(T,scene,hero,{});
+   rig=await avatars.installPinkWarsSoldier(T,scene,hero,{},{loadHeroTexture:heroTextures});
    gloveFactory=()=>hands.createGlove(rig.kit.gloves,{sleeve:false});
    traceSight=sight.sightPoint;
    return rig;
@@ -862,13 +869,17 @@ async function boot(){
    shadowCoverage.update(shadowScene);
    shadowWorld.update(shadowScene.time,shadowScene.player,{maps:(!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low')||localShadowMapsAllowed(profile,query.get('quality')||'auto')});
  }
+ const lampes=createLightBudget(T,scene,{ignorer:[decor.root]});
  function draw(){
    if(pending)return;
-   updateShadows();
+   updateShadows();lampes.tenir();
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){pending=true;r.catch(fail).finally(()=>{pending=false;});}
  }
- applyCamera();updateShadows();if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
+ applyCamera();updateShadows();lampes.tenir();
+ await decor.prechauffer({renderer,camera,etape:(i,n)=>{$('m01-load-detail').textContent='Préparation de l’image · '+i+' / '+n;}});
+ applyCamera();if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
+ recovery.ouvrir(decor.stats.zone);
  if(official){
   document.title='Pink Wars · 01 — Le Dernier Signal';
   const stamp=document.querySelector('header b');if(stamp)stamp.textContent='PINK WARS · CHAPITRE 01';
@@ -894,7 +905,7 @@ async function boot(){
    if(renderError||xr?.active&&!xrFrame)return;
    if(stage===GREENHOUSE_END){showEnding();return;}
    if(!xr?.active)queueFrame();
-   nowSeconds=now*.001;
+   nowSeconds=now*.001;recovery.battre(decor.stats.zone);
    const elapsed=time?Math.max(0,(now-time)/1000):0;
    const dt=T.MathUtils.clamp(elapsed,0,.045);time=now;
    if(frameSamples&&elapsed>0&&!document.hidden)frameSamples[sampleCursor++%300]=elapsed*1000;
@@ -1138,7 +1149,7 @@ function fail(error){
    const a=$('m01-load-compat');a.href=safe.href;a.hidden=false;
   }
  }
- ready=false;$('objective').textContent='La station n’a pas pu être chargée.';
+ recovery.fermer();ready=false;$('objective').textContent='La station n’a pas pu être chargée.';
  $('status').textContent='Recharge la page ou essaie le mode compatible.';
  if(query.get('renderer')!=='webgl'){
    query.set('renderer','webgl');const a=document.createElement('a');a.href=location.pathname+'?'+query;a.textContent=' MODE WEBGL';$('status').style.pointerEvents='auto';$('status').append(a);

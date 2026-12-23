@@ -1,0 +1,33 @@
+// Compte la mémoire GPU réellement demandée par la page (textures avec mipmaps, tampons, cibles de rendu) et la charge par image.
+(()=>{
+ const G=window.__gl={tex:0,buf:0,rb:0,pic:0,picTex:0,picBuf:0,draws:0,tris:0,img:[],progs:0,t:[],perdu:0,gros:[]};
+ const tex=new Map(),buf=new Map(),rb=new Map();let cur={},curB={},curR=null,unit=0;
+ const note=()=>{const s=G.tex+G.buf+G.rb;if(s>G.pic)G.pic=s;G.picTex=Math.max(G.picTex,G.tex);G.picBuf=Math.max(G.picBuf,G.buf);};
+ const AS=[16,20,25,30,36,40,48,64,50,60,80,100,120,144],astc=f=>f>=0x93B0&&f<=0x93BD?16/AS[f-0x93B0]:f>=0x93D0&&f<=0x93DD?16/AS[f-0x93D0]:0;const bpp=f=>astc(f)||({0x8058:4,0x8C43:4,0x1908:4,0x1907:4,0x8051:4,0x8C41:4,0x881A:8,0x8814:16,0x822D:2,0x8229:1,0x822B:2,0x8CAC:4,0x81A6:4,0x81A5:2,0x88F0:4,0x8C3A:4,0x822F:4,0x8230:8,0x822E:4,0x1902:4,0x1903:1,0x8227:2,0x8D62:2}[f]||4);
+ const set=(m,k,v,champ)=>{const a=m.get(k)||0;G[champ]+=v-a;m.set(k,v);note();};
+ const P=WebGL2RenderingContext.prototype,w=(n,f)=>{const o=P[n];P[n]=function(...a){const r=o.apply(this,a);try{f.call(this,a,r);}catch{}return r;};};
+ w('activeTexture',a=>{unit=a[0];});
+ w('bindTexture',a=>{cur[unit+':'+(a[0]===0x0DE1?'2':a[0]===0x8513?'c':a[0]===0x806F?'3':'a')]=a[1];});
+ const T=t=>cur[unit+':'+(t===0x0DE1?'2':(t>=0x8515&&t<=0x851A||t===0x8513)?'c':t===0x806F?'3':'a')];
+ const info=new Map();
+ w('texImage2D',a=>{const t=T(a[0]);if(!t||a[1]!==0)return;let W,H;if(a.length>=9){W=a[3];H=a[4];}else{const s=a[5];W=s.videoWidth||s.naturalWidth||s.width;H=s.videoHeight||s.naturalHeight||s.height;}const c=a[0]>=0x8515&&a[0]<=0x851A?6:1;info.set(t,[W,H,bpp(a[2])]);set(tex,t,W*H*bpp(a[2])*c,'tex');});
+ w('texStorage2D',a=>{const t=T(a[0]);if(!t)return;let s=0,W=a[3],H=a[4];for(let i=0;i<a[1];i++){s+=W*H;W=Math.max(1,W>>1);H=Math.max(1,H>>1);}info.set(t,[a[3],a[4],bpp(a[2])]);set(tex,t,s*bpp(a[2])*(a[0]===0x8513?6:1),'tex');});
+ w('texStorage3D',a=>{const t=T(a[0]);if(t)set(tex,t,a[3]*a[4]*a[5]*bpp(a[2]),'tex');});
+ w('texImage3D',a=>{const t=T(a[0]);if(t&&a[1]===0)set(tex,t,a[3]*a[4]*a[5]*bpp(a[2]),'tex');});
+ w('deleteTexture',a=>{if(tex.has(a[0])){G.tex-=tex.get(a[0]);tex.delete(a[0]);}});
+ w('bindBuffer',a=>{curB[a[0]]=a[1];});
+ w('bindVertexArray',a=>{curB[0x8893]=undefined;});
+ w('bufferData',a=>{const b=curB[a[0]];if(!b)return;const n=typeof a[1]==='number'?a[1]:(a[4]?a[4]*(a[1].BYTES_PER_ELEMENT||1):a[1]?.byteLength||0);set(buf,b,n,'buf');});
+ w('deleteBuffer',a=>{if(buf.has(a[0])){G.buf-=buf.get(a[0]);buf.delete(a[0]);}});
+ w('bindRenderbuffer',a=>{curR=a[1];});
+ w('renderbufferStorage',a=>{if(curR)set(rb,curR,a[2]*a[3]*bpp(a[1]),'rb');});
+ w('renderbufferStorageMultisample',a=>{if(curR)set(rb,curR,a[3]*a[4]*bpp(a[2])*Math.max(1,a[1]),'rb');});
+ w('deleteRenderbuffer',a=>{if(rb.has(a[0])){G.rb-=rb.get(a[0]);rb.delete(a[0]);}});
+ w('linkProgram',()=>{G.progs++;});
+ let d=0,n=0;const dr=(m,c,i=1)=>{d++;if(m===4)n+=c/3*i;};
+ w('drawElements',a=>dr(a[0],a[1]));w('drawArrays',a=>dr(a[0],a[2]));w('drawElementsInstanced',a=>dr(a[0],a[1],a[4]));w('drawArraysInstanced',a=>dr(a[0],a[2],a[3]));
+ const boucle=()=>{if(d){G.img.push([d,Math.round(n),Math.round(performance.now())]);if(G.img.length>4000)G.img.shift();G.maxDraws=Math.max(G.maxDraws||0,d);G.maxTris=Math.max(G.maxTris||0,n);}d=0;n=0;requestAnimationFrame(boucle);};requestAnimationFrame(boucle);
+ G.etat=()=>{const c=document.querySelector('canvas');return {tex:Math.round(G.tex/1e6),buf:Math.round(G.buf/1e6),rb:Math.round(G.rb/1e6),pic:Math.round(G.pic/1e6),picTex:Math.round(G.picTex/1e6),picBuf:Math.round(G.picBuf/1e6),nTex:tex.size,nBuf:buf.size,progs:G.progs,derniere:G.img.at(-1),maxDraws:G.maxDraws,maxTris:Math.round(G.maxTris||0),canvas:c&&[c.width,c.height],tas:performance.memory?Math.round(performance.memory.usedJSHeapSize/1e6):null};};
+ G.grosses=(k=14)=>[...tex].sort((a,b)=>b[1]-a[1]).slice(0,k).map(([t,s])=>[...(info.get(t)||[]),Math.round(s/1e5)/10]);
+ G.parTaille=()=>{const m={};for(const [t,s] of tex){const i=info.get(t)||['?'];const k=i.join('x');(m[k]??=[0,0])[0]++;m[k][1]+=s/1e6;}return Object.entries(m).sort((a,b)=>b[1][1]-a[1][1]).slice(0,16).map(([k,[c,s]])=>k+' n'+c+' '+s.toFixed(1)+'Mo');};
+})();

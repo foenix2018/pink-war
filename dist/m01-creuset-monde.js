@@ -1,7 +1,6 @@
 // Le Creuset des Cendres, fin du niveau 1 : assemble les huit salles calculées dans Blender (tools/blender/creuset).
 // Portes, métal en fusion, chaînes, pont roulant, bras, réacteur, pupitres et cabine : tout ce qui bouge est ici.
 import {createM18Rendu} from './m18-rendu.js';
-import {impactsRapides} from './m01-impacts.js';
 import {CREUSET_SOLIDES,CREUSET_MOBILES} from './m01-creuset-solides.js';
 import {createCreusetAir} from './m01-creuset-air.js';
 import {createCreusetEcrans} from './m01-creuset-ecrans.js';
@@ -37,21 +36,21 @@ export function creusetCollisions(){
 }
 export const creusetPortes=()=>CREUSET_PORTES.map((p,i)=>({kind:'creuset-porte',porte:i,x:p.x,z:p.z,y:i===3?3.6:0,height:p.h,surface:'metal',...(p.axe==='z'?{hx:p.l/2,hz:.24}:{hx:.24,hz:p.l/2})}));
 
-export function createCreusetMonde(T,scene,{compact=false}={}){
+export function createCreusetMonde(T,scene,{compact=false,renderer=null,economie=false}={}){
  const root=new T.Group();root.name='Creuset / décor Blender';scene.add(root);
- const rendu=createM18Rendu(T,root,{compact,dossier:'creuset'}),pretes=new Set(),roches=[];
+ const rendu=createM18Rendu(T,root,{compact,dossier:'creuset',renderer,economie}),pretes=new Set(),roches=[];
  const solids=creusetCollisions(),gateBoxes=creusetPortes(),portes=gateBoxes.map(()=>({cible:0,part:0,vantaux:[]}));
  const cabine={cible:0,part:0,vantaux:[]},fermeture={kind:'creuset-monte-charge',x:0,z:367.25,y:4,hx:2.1,hz:.07,height:2.7,surface:'metal',shotParts:Array.from({length:21},(_,i)=>({a:[-2+i*.2,4,367.25],b:[-2+i*.2,6.66,367.25],r:.018,surface:'metal'}))};
  const mobiles={bras:[],chaines:[],pont:null,volet:null,filets:[]};
  const air=createCreusetAir(T,root,{compact}),ecrans=createCreusetEcrans(T,root,{compact});
- const force={fonderie:1,rigole:1,reacteur:0},vitesse={chaines:1,pont:1,bras:1,volet:0};let marche=0,phase=0,images=0,ici=null,visibles=new Set(),dernier=0,signature=0;
+ const force={fonderie:1,rigole:1,reacteur:0},vitesse={chaines:1,pont:1,bras:1,volet:0};let marche=0,phase=0,ici=null,visibles=new Set(),dernier=0,signature=0;
  const stats={blender:1,zones:CREUSET_ZONE_IDS.length,triangles:0,get zone(){return ici;}};
 
  async function charger(id){
   if(pretes.has(id))return;
   for(const g of root.children.filter(o=>o.name==='Blender / '+id))g.removeFromParent();
   const z=await rendu.zone(id);stats.triangles+=z.triangles;
-  z.group.traverse(o=>{if(!o.isMesh)return;impactsRapides(T,o);if(DURS.test(o.name))roches.push({mesh:o,zone:id});});
+  z.group.traverse(o=>{if(!o.isMesh)return;if(DURS.test(o.name))roches.push({mesh:o,zone:id});});
   for(const [nom,g] of z.pieces){
    const m=/^porte(\d)v([GD])$/.exec(nom);
    if(m){const p=CREUSET_PORTES[m[1]];portes[m[1]].vantaux.push({g,axe:p.axe==='z'?'x':'z',course:(m[2]==='G'?-1:1)*(p.l/2-.04)});continue;}
@@ -62,6 +61,12 @@ export function createCreusetMonde(T,scene,{compact=false}={}){
   }
   pretes.add(id);
  }
+ // Une salle chargée est dessinée une fois dans un coin d'écran, une par image : sa porte s'ouvre ensuite sans à-coup.
+ const chaudes=new Set();
+ function chauffer(options){
+  for(const id of pretes)if(!chaudes.has(id)){chaudes.add(id);return rendu.chauffer(id,{scene,...options});}
+  return false;
+ }
  const glisser=(liste,part)=>{for(const {g,axe,course} of liste){const v=course*part;if(Math.abs(g.position[axe]-v)<1e-4)continue;g.position[axe]=v;g.updateMatrixWorld(true);}};
  // Salles dessinées : la salle courante, puis celles qu'on voit par des portes ouvertes.
  function regarder(stage){
@@ -71,8 +76,8 @@ export function createCreusetMonde(T,scene,{compact=false}={}){
  }
  const lumiere={direction:new T.Vector3(0,60,0),color:new T.Color(0xffffff),intensity:0},teinte=new T.Color(),vers=new T.Vector3();
  function suivre(x,z,dt=1){
-  const stage=creusetStageAt(x,z),id=CREUSET_ZONE_IDS[stage],tout=images++<2,vu=regarder(stage),zone=rendu.zones.get(id);
-  for(const [n,q] of rendu.zones)q.group.visible=tout||vu.has(CREUSET_ZONE_IDS.indexOf(n));
+  const stage=creusetStageAt(x,z),id=CREUSET_ZONE_IDS[stage],vu=regarder(stage),zone=rendu.zones.get(id);
+  for(const [n,q] of rendu.zones)q.group.visible=vu.has(CREUSET_ZONE_IDS.indexOf(n));
   visibles=new Set([...vu].map(i=>CREUSET_ZONE_IDS[i]));air.montrer(visibles);
   const [sx,sy,sz,couleur,puissance]=SALLES[id].sol,k=ici?Math.min(1,dt*3.2):1,r=60/Math.hypot(sx,sy,sz);
   lumiere.direction.lerp(vers.set(sx*r,sy*r,sz*r),k);lumiere.color.lerp(teinte.setHex(couleur),k);lumiere.intensity+=(puissance*(id==='arene'?.55+.45*force.reacteur:1)-lumiere.intensity)*k;
@@ -104,7 +109,7 @@ export function createCreusetMonde(T,scene,{compact=false}={}){
   root,rooms:CREUSET_ZONE_NAMES,traceGround,bounds:CREUSET_BOUNDS,start:CREUSET_START,checkpoint:CREUSET_CHECKPOINT,exit:CREUSET_EXIT,stations:CREUSET_STATIONS,
   stageAt:creusetStageAt,stageContains:creusetStageContains,height:creusetHeight,canWalk:(x,z,r)=>creusetCanWalk(x,z,r),hazardAt:creusetHazardAt,arena:CREUSET_ARENE,
   bossSpawn:CREUSET_BOSS_SPAWN,bossLanes:CREUSET_BOSS_LANES,solids,collisionSolids:solids,gateBoxes,stats,zones:rendu.zones,
-  travaux:CREUSET_ZONE_IDS.map((id,i)=>({id,nom:CREUSET_ZONE_NAMES[i]})),charger,pret:id=>pretes.has(id),suivre,impactRoche,visible:id=>visibles.has(id),
+  travaux:CREUSET_ZONE_IDS.map((id,i)=>({id,nom:CREUSET_ZONE_NAMES[i]})),charger,chauffer,pret:id=>pretes.has(id),suivre,impactRoche,visible:id=>visibles.has(id),
   // Une porte ne s'ouvre que sur une salle déjà chargée.
   setGates(count,scelle=-1){portes.forEach((p,i)=>{p.voulu=i<count&&i!==scelle;});},
   gatePassable:i=>portes[i].part>=.86,gateOpenMask:()=>portes.reduce((m,p,i)=>m|(p.part>=.86?1<<i:0),0),

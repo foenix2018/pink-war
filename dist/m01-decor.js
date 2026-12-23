@@ -1,7 +1,6 @@
 // Chapitre 1, « Le Dernier Signal » : assemble les zones calculées dans Blender (m18-rendu.js), le ciel d'aube,
 // les portes et la cabine mobiles, la lumière qui suit les personnages et les impacts sur le décor visible.
 import {createM18Rendu} from './m18-rendu.js';
-import {impactsRapides} from './m01-impacts.js';
 // Soleil de l'aube : même direction que dans la cuisson (tools/blender/m01/zones/commun.py).
 export const M01_SOLEIL=Object.freeze([.72,.50,.48]);
 const AUBE=[...M01_SOLEIL,0xffd2ae,2.2];
@@ -41,22 +40,20 @@ export const M01_PIECES=Object.freeze({
  serre:[['archives','serG','x',-1.88],['archives','serD','x',1.88]],
  cage:[['serre','liftG','x',-2.08],['serre','liftD','x',2.08]],
 });
-export function createM01Decor(T,scene,{compact=false}={}){
+export function createM01Decor(T,scene,{compact=false,renderer=null,economie=false}={}){
  const root=new T.Group();root.name='Chapitre 1 / décor Blender';scene.add(root);
- const rendu=createM18Rendu(T,root,{compact,dossier:'m01'});
+ const rendu=createM18Rendu(T,root,{compact,dossier:'m01',renderer,economie});
  const travaux=[{id:'ville',nom:'Vesper'},...M01_ZONES],pretes=new Set(),actionneurs=new Map();
  let cabine=null,relais=null;const stats={blender:1,zones:travaux.length,triangles:0,get zone(){return courante;}};
  async function charger(id){
   if(pretes.has(id))return;
   // Un premier essai interrompu ne doit pas laisser un décor à moitié monté.
   for(const g of root.children.filter(o=>o.name==='Blender / '+id))g.removeFromParent();
-  const z=await rendu.zone(id);z.group.traverse(o=>{if(o.isMesh)impactsRapides(T,o);});stats.triangles+=z.triangles;pretes.add(id);
+  const z=await rendu.zone(id);stats.triangles+=z.triangles;pretes.add(id);
  }
  // À appeler quand toutes les zones sont là : ciel, portes, cabine.
  async function finir(){
-  const ciel=await new T.TextureLoader().loadAsync(new URL(`./assets/m01/ciel${compact?'-m':''}.webp`,import.meta.url).href);
-  ciel.mapping=T.EquirectangularReflectionMapping;ciel.colorSpace=T.SRGBColorSpace;
-  scene.background=ciel;scene.backgroundIntensity=rendu.ciel;scene.backgroundRotation.y=0;
+  await rendu.poserCiel(scene,{fichier:compact?'ciel-m':'ciel',intensite:rendu.ciel});
   for(const [nom,liste] of Object.entries(M01_PIECES))actionneurs.set(nom,liste.map(([zone,piece,axe,course])=>{
    const g=rendu.zones.get(zone).pieces.get(piece);if(!g)throw Error(`Pièce mobile absente : ${zone} / ${piece}`);return {g,axe,course};}));
   cabine=rendu.zones.get('serre').pieces.get('cabine');relais=rendu.zones.get('viaduc').pieces.get('relais');
@@ -64,16 +61,17 @@ export function createM01Decor(T,scene,{compact=false}={}){
  const ouvrir=(nom,part)=>{for(const {g,axe,course} of actionneurs.get(nom)||[]){const v=course*part;if(g.position[axe]===v)continue;g.position[axe]=v;g.updateMatrixWorld(true);}};
  const descendre=y=>{if(cabine&&cabine.position.y!==y){cabine.position.y=y;cabine.updateMatrixWorld(true);}};
  const alimenter=v=>{if(relais)relais.visible=v;};
- let courante=null,images=0;
- // Les deux premières images dessinent tout : textures et reflets sont prêts avant le départ.
+ let courante=null,images=0,chaud=false;
+ const prechauffer=async options=>{chaud=await rendu.prechauffer({scene,...options});courante=null;return chaud;};
+ // Sans préparation préalable, les deux premières images dessinent tout : textures et reflets sont prêts avant le départ.
  function suivre(x,z){
-  const id=m01ZoneAt(x,z),tout=images++<2;
-  if(id===courante&&images!==3)return M01_ZONES[RANG.get(id)];
+  const id=m01ZoneAt(x,z),tout=!chaud&&images++<2;
+  if(id===courante&&(chaud||images!==3))return M01_ZONES[RANG.get(id)];
   courante=id;const c=M01_ZONES[RANG.get(id)],zone=rendu.zones.get(id);
   for(const [n,q] of rendu.zones)q.group.visible=tout||c.voit.includes(n);
   scene.environment=zone.env;scene.environmentIntensity=zone.KE*(c.ciel?1.25:.9);   // à contre-jour, une silhouette ennemie reste lisible
   rendu.reste.setRGB(...(c.ciel?[.37,.40,.47]:[.56,.56,.58]));
   return c;
  }
- return {root,travaux,charger,pret:id=>pretes.has(id),finir,zones:rendu.zones,suivre,ouvrir,descendre,alimenter,visible:id=>!!rendu.zones.get(id)?.group.visible,dispose:rendu.dispose,stats};
+ return {root,travaux,charger,pret:id=>pretes.has(id),finir,prechauffer,zones:rendu.zones,suivre,ouvrir,descendre,alimenter,visible:id=>!!rendu.zones.get(id)?.group.visible,dispose:rendu.dispose,stats};
 }

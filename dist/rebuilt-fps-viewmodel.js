@@ -5,7 +5,7 @@ import {dressRebuiltFPSArms} from './fps-outfit-arms.js?v=n1-tenue-1';
 import {createWeaponFeel,recoilPose} from './weapon-feel.js';
 
 // Standard Pink Wars weapon/hand models only; no full-body suit is loaded in FPS.
-export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,loadPlates}={}){
+export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,loadPlates,loadHeroTexture}={}){
  const blue=hero==='lylu',accent=blue?0x4da8ff:0xff4fa1;
  const mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
  const glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -16,7 +16,7 @@ export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,lo
  const gloves={fabric:mat(0x222736,.9,.08),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
  const gun=buildGun({mats,gloves,makeFlash:parent=>{const f=new T.Mesh(new T.SphereGeometry(.062,8,6),mats.rose);f.visible=false;parent.add(f);return f;}});
  gun.name='Pink Wars · bras et arme FPS';
- const arms=outfitPlates?dressRebuiltFPSArms(T,gun,characterForId(hero),{load:loadPlates}):null;
+ const arms=outfitPlates?dressRebuiltFPSArms(T,gun,characterForId(hero),{load:loadPlates,loadHeroTexture}):null;
  if(!camera.parent)scene.add(camera);
  camera.add(gun);
  const lights=attachViewmodelLight(camera,{rim:blue?0x5fb0ff:0xff6fb8});

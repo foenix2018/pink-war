@@ -1,6 +1,9 @@
 // Décors calculés dans Blender (chapitre 18 : tools/blender/m18, chapitre 1 : tools/blender/m01, Creuset : tools/blender/creuset) : géométrie, lumière et reflets.
 // Surfaces planes : lightmap. Détails : éclairage par sommet. Aucune lampe à calculer en jeu.
+// Sommets compacts (16 à 20 octets au lieu de 56) et, sur téléphone, textures ASTC : le niveau 1 occupait 330 Mo de mémoire graphique.
 import {ShaderChunk,Color} from './vendor/three.module.min.js';
+import {decoupe,morceau} from './decor-compact.js';
+import {impactsRapides} from './m01-impacts.js';
 // Taille réelle (m) couverte par une répétition de chaque matière photographiée.
 const TILE={sol:4.2,beton:3.6,platre:2.6,metal:1.7,asphalte:2.6,herbe:2.2,coffrage:3.8,bois:1.4,parquet:2.6,carreau:2.4,terrazzo:.95,ecorce:1.1,gravier:1.6,
  brique:1.45,brique2:1.7,parpaing:2.2,pierre:2.4,rouille:1.6,tole:1.5,pave:1.8,planche:1.6,mousse:1.4,tissu:.5,
@@ -11,12 +14,16 @@ const RELIEF={sol:.16,beton:.85,platre:.6,metal:.35,asphalte:1.1,herbe:1,coffrag
 const CHAPITRE1=new Set(['brique','brique2','parpaing','pierre','rouille','tole','pave','planche','mousse','tissu']);
 const CREUSET=new Set(['roche','refract','larmee']);
 const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton']);
-const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url)};
+const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url)};
 const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
 const TO_LINEAR=Float32Array.from({length:256},(_,i)=>linear(i/255));
-export function readZone(buffer){
+function entete(buffer){
  const head=new DataView(buffer);if(head.getUint32(0,false)!==0x50573138)throw Error('Décor illisible');
- const size=head.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,8,size))),base=8+size;
+ const size=head.getUint32(4,true);return [JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,8,size))),8+size];
+}
+// Lecture en flottants, pour les outils et les tests (tools/blender/…/solides.mjs).
+export function readZone(buffer){
+ const [h,base]=entete(buffer);
  for(const g of h.groups){
   const n=g.nv,p=new Uint16Array(buffer,base+g.p,n*3),q=new Int8Array(buffer,base+g.n,n*3),a=new Uint8Array(buffer,base+g.a,n),c=new Uint8Array(buffer,base+g.c,n*3);
   const position=new Float32Array(n*3),normal=new Float32Array(n*3),uv=new Float32Array(n*2),color=new Float32Array(n*3);
@@ -35,13 +42,54 @@ export function readZone(buffer){
  }
  return h;
 }
+// Lecture du jeu : chaque attribut garde son format d'origine, complété à quatre octets comme l'attend la carte graphique.
+export function lireZone(buffer,options){
+ const [h,base]=entete(buffer),pw={lo:h.lo,pas:h.ext.map(e=>e/65535)};
+ for(const g of h.groups){
+  const n=g.nv,p=new Uint16Array(buffer,base+g.p,n*3),q=new Int8Array(buffer,base+g.n,n*3),a=new Uint8Array(buffer,base+g.a,n),c=new Uint8Array(buffer,base+g.c,n*3);
+  // teinte : couleur (sRGB) et, dans le quatrième octet, l'axe de projection de la matière.
+  const position=new Uint16Array(n*4),normal=new Int8Array(n*4),teinte=new Uint8Array(n*4),out={position,normal,teinte};
+  for(let i=0,k=0,j=0;i<n;i++,k+=3,j+=4){
+   position[j]=p[k];position[j+1]=p[k+1];position[j+2]=p[k+2];position[j+3]=65535;
+   normal[j]=q[k];normal[j+1]=q[k+1];normal[j+2]=q[k+2];
+   teinte[j]=c[k];teinte[j+1]=c[k+1];teinte[j+2]=c[k+2];teinte[j+3]=a[i];
+  }
+  if(g.u!=null)out.uv=new Float32Array(buffer.slice(base+g.u,base+g.u+n*8));
+  if(g.c2!=null){const s=new Uint8Array(buffer,base+g.c2,n*3),v=out.vive=new Uint8Array(n*4);for(let i=0;i<n;i++){v[i*4]=s[i*3];v[i*4+1]=s[i*3+1];v[i*4+2]=s[i*3+2];}}
+  if(g.l!=null)out.uv1=new Uint16Array(buffer.slice(base+g.l,base+g.l+n*4));
+  const index=new Uint32Array(buffer.slice(base+g.i,base+g.i+g.ni*4)),ids=n<65536?Uint16Array.from(index):index;
+  g.arrays=out;g.morceaux=g.part?[ids]:decoupe(position,ids,pw,options);
+ }
+ h.pw=pw;return h;
+}
+// Décodage par la carte graphique : position, couleur et coordonnées de la matière (projetée selon l'axe dominant de la face).
+const PROJECTION=['MAP_UV','ROUGHNESSMAP_UV','NORMALMAP_UV'].map(n=>`#undef ${n}\n#define ${n} pwUv\n`).join('');
+function compacte(material,pw,{projete=false,teinte=true,rugosite=false}={}){
+ const avant=material.onBeforeCompile,cle=material.customProgramCacheKey(),lo={value:pw.lo},ext={value:pw.pas.map(v=>v*65535)};
+ material.onBeforeCompile=function(shader,renderer){
+  avant.call(this,shader,renderer);shader.uniforms.pwLo=lo;shader.uniforms.pwExt=ext;
+  shader.vertexShader=`uniform vec3 pwLo;uniform vec3 pwExt;attribute vec4 teinte;${projete?PROJECTION.replace('#undef','\n#undef'):''}
+${teinte?'varying vec3 vPwC;':''}
+vec3 pwLin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+`+shader.vertexShader
+   .replace('#include <uv_vertex>',`vec3 pwP=pwLo+position*pwExt;${projete?'float pwA=teinte.w*255.0;vec2 pwUv=vec2(pwA<.5?pwP.z:pwP.x,pwA>.5&&pwA<1.5?pwP.z:pwP.y);':''}
+#include <uv_vertex>${teinte?'\nvPwC=pwLin(teinte.rgb);':''}`)
+   .replace('#include <begin_vertex>','vec3 transformed=pwP;');
+  if(teinte)shader.fragmentShader='varying vec3 vPwC;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vPwC;');
+  // Téléphone : la rugosité voyage dans le canal alpha de la couleur, une lecture de texture en moins par point.
+  if(rugosite)shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=sampledDiffuseColor.a;');
+ };
+ material.customProgramCacheKey=()=>`${cle}|c${+projete}${+teinte}${+rugosite}`;return material;
+}
 // L'éclairage du décor est déjà cuit : les lampes directionnelles du jeu n'y ajoutent rien,
 // elles y déposent seulement l'ombre des personnages. Lampe frontale et éclairs restent actifs.
 export function bakedLights(chunk){
  const start=chunk.indexOf('#if ( NUM_DIR_LIGHTS > 0 )'),end=chunk.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )');
  if(start<0||end<start)throw Error('Éclairage three.js inattendu');
- const part=chunk.slice(start,end).replace('directLight.color *= ( directLight.visible','pwOmbre *= ( directLight.visible').replace(/RE_Direct\( directLight[^;]*;/,'');
- return 'float pwOmbre = 1.0;\n'+chunk.slice(0,start)+part+chunk.slice(end);
+ const part=chunk.slice(start,end).replace('directLight.color *= ( directLight.visible','pwOmbre *= ( directLight.visible').replace(/(if \( directLight\.visible \) )?RE_Direct\( directLight[^;]*;/,'');
+ // Lampe éteinte ou hors de portée (presque toujours) : son calcul est sauté.
+ const lampes=chunk.slice(0,start).replace(/(if \( directLight\.visible \) )?RE_Direct\( directLight/g,'if ( directLight.visible ) RE_Direct( directLight');
+ return 'float pwOmbre = 1.0;\n'+lampes+part+chunk.slice(end);
 }
 const LIGHTS=bakedLights(ShaderChunk.lights_fragment_begin);
 // Part de lumière qui reste sous un personnage : ciel ouvert dehors, plafonniers dedans. Jamais du noir.
@@ -49,7 +97,7 @@ const reste={value:new Color(.4,.43,.5)};
 // Chapitre 1 : grandes variations de teinte (aucune répétition visible) et plaques d'eau sur les sols après la pluie.
 function patine(shader,macro,mouille){
  shader.uniforms.pwMacro={value:macro};shader.uniforms.pwMouille={value:mouille};
- shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vPw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPw=vec4(position,normal.y);');
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vPw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPw=vec4(pwP,normal.y);');
  shader.fragmentShader=('uniform sampler2D pwMacro;uniform float pwMouille;varying vec4 vPw;float pwEau=0.0;\n'+shader.fragmentShader)
   .replace('#include <map_fragment>',`#include <map_fragment>
 {vec3 pwM=texture2D(pwMacro,(abs(vPw.w)>.7?vPw.xz:vec2(vPw.x+vPw.z,vPw.y*.8))*.071).rgb;float pwF=texture2D(pwMacro,vPw.xz*.43+.3).g;
@@ -70,7 +118,7 @@ function vive(material,{texture=null,rapport=1,force}){
   if(texture){
    shader.uniforms.pwVive={value:texture};
    shader.fragmentShader='uniform sampler2D pwVive;uniform float pwForce;uniform float pwRapport;\n'+shader.fragmentShader.replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\nirradiance+=texture2D(pwVive,vLightMapUv).rgb*lightMapIntensity*pwRapport*pwForce;');
-  }else shader.vertexShader='attribute vec3 vive;uniform float pwForce;uniform float pwRapport;\n'+shader.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvColor.rgb+=vive*pwRapport*pwForce;');
+  }else shader.vertexShader='attribute vec4 vive;uniform float pwForce;uniform float pwRapport;\n'+shader.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvPwC+=pwLin(vive.rgb)*pwRapport*pwForce;');
  };
  material.customProgramCacheKey=()=>cle+(texture?'-vive':'-vive-s');return material;
 }
@@ -95,59 +143,111 @@ function braise(material,force){
  material.customProgramCacheKey=()=>'pw-braise';
 }
 async function binary(name,root){
- const response=await fetch(new URL(name+'.bin.gz',root));if(!response.ok)throw Error('Décor absent : '+name);
+ const response=await fetch(new URL(name,root));if(!response.ok)throw Error('Décor absent : '+name);
  const bytes=new Uint8Array(await response.arrayBuffer());
  if(bytes[0]!==0x1f)return bytes.buffer;
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
-export function createM18Rendu(T,root,{compact=false,dossier='m18'}={}){
- const ROOT=DOSSIER[dossier];
+// Texture ASTC (tools/blender/commun/textures_iphone.py) : envoyée telle quelle à la carte graphique, huit fois plus petite qu'une image décodée.
+// `saut` : niveaux de détail laissés de côté, quand l'appareil a déjà manqué de mémoire.
+async function compressee(T,name,root,saut=0){
+ const o=new Uint8Array(await binary(name+'.pwt.gz',root)),d=new DataView(o.buffer,o.byteOffset);if(d.getUint32(0,false)!==0x50575431)throw Error('Texture illisible : '+name);
+ const w=d.getUint16(4,true),h=d.getUint16(6,true),b=o[8],n=o[9],mips=[];
+ for(let i=0,p=12;i<n;i++){const width=Math.max(1,w>>i),height=Math.max(1,h>>i),t=Math.ceil(width/b)*Math.ceil(height/b)*16;mips.push({data:o.subarray(p,p+t),width,height});p+=t;}
+ mips.splice(0,Math.min(saut,n-1));
+ const t=new T.CompressedTexture(mips,mips[0].width,mips[0].height,{4:T.RGBA_ASTC_4x4_Format,5:T.RGBA_ASTC_5x5_Format,6:T.RGBA_ASTC_6x6_Format}[b],T.UnsignedByteType);
+ t.colorSpace=o[10]?T.SRGBColorSpace:T.NoColorSpace;t.magFilter=T.LinearFilter;t.minFilter=mips.length>1?T.LinearMipmapLinearFilter:T.LinearFilter;t.needsUpdate=true;
+ t.onUpdate=()=>{t.mipmaps=[];};return t;                 // une fois chez la carte graphique, la copie du processeur est rendue
+}
+const souffler=()=>new Promise(r=>setTimeout(r,0));
+export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false}={}){
+ const ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
+ const petite=(f,d=ROOT)=>compressee(T,f,d,saut);
  const loader=new T.TextureLoader(),shared=new Map(),zones=new Map(),load=(f,d=ROOT)=>loader.loadAsync(new URL(f,d).href);
  const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);white.channel=1;white.needsUpdate=true;const rameaux=new Map();
- const macro=dossier!=='m18'?load('mat-macro.webp',DOSSIER.m01).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;return t;}):Promise.resolve(null);
+ const macro=dossier!=='m18'?(astc?petite('mat-macro',DOSSIER.m01):load('mat-macro.webp',DOSSIER.m01)).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;return t;}):Promise.resolve(null);
  async function surface(role){
   if(!TILE[role])return null;
-  if(!shared.has(role))shared.set(role,Promise.all(['c','r',...(compact?[]:['n'])].map(async k=>{
-   const t=await load(`mat-${role}-${k}${compact?'-m':''}.webp`,CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/TILE[role]);t.anisotropy=compact?2:6;if(k==='c')t.colorSpace=T.SRGBColorSpace;return t;
+  const d=CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18,regler=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/TILE[role]);t.anisotropy=compact?2:6;return t;};
+  if(!shared.has(role))shared.set(role,astc?petite(`mat-${role}-m`,d).then(c=>({c:regler(c),alpha:true})):Promise.all(['c','r',...(compact?[]:['n'])].map(async k=>{
+   const t=regler(await load(`mat-${role}-${k}${compact?'-m':''}.webp`,d));if(k==='c')t.colorSpace=T.SRGBColorSpace;return t;
   })).then(([c,r,n])=>({c,r,n})));
   return shared.get(role);
  }
- const temps={value:0},constante={value:1},motif=(f,srgb=true)=>{if(!shared.has(f))shared.set(f,load(f).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=compact?2:6;if(srgb)t.colorSpace=T.SRGBColorSpace;return t;}));return shared.get(f);};
+ const temps={value:0},constante={value:1},motif=f=>{const d=/^(caillebotis|lave)/.test(f)?DOSSIER.creuset:ROOT;if(!shared.has(f))shared.set(f,(astc?petite(f,d):load(f+'.webp',d)).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=compact?2:6;t.colorSpace=T.SRGBColorSpace;return t;}));return shared.get(f);};
  async function zone(name){
   const group=new T.Group();group.name='Blender / '+name;root.add(group);
-  const [buffer,lm,env]=await Promise.all([binary(name,ROOT),load(name+(compact?'-lm-m.webp':'-lm.webp')),load(name+'-env.webp')]),h=readZone(buffer);let triangles=0;
+  const lumiere=s=>astc?petite(name+s+'-m'):load(name+s+(compact?'-m.webp':'.webp'));
+  const [buffer,lm,env]=await Promise.all([binary(name+'.bin.gz',ROOT),lumiere('-lm'),astc?petite(name+'-env-m'):load(name+'-env.webp')]),h=lireZone(buffer);let triangles=0;
   // Lumière vive : seconde lightmap, chargée seulement si la zone en porte une.
-  const force={value:1},lv=h.KV?await load(name+(compact?'-lv-m.webp':'-lv.webp')):null;if(lv){lv.channel=1;lv.colorSpace=T.SRGBColorSpace;lv.anisotropy=2;}
+  const force={value:1},lv=h.KV?await lumiere('-lv'):null;if(lv){lv.channel=1;lv.colorSpace=T.SRGBColorSpace;lv.anisotropy=2;}
   // Pièces mobiles (vantaux, portillons, cabine) : cuites avec leur zone, rangées chacune dans son groupe.
   const pieces=new Map(),piece=n=>{if(!n)return group;if(!pieces.has(n)){const p=new T.Group();p.name=`${name} / ${n}`;pieces.set(n,p);group.add(p);}return pieces.get(n);};
   lm.channel=1;lm.colorSpace=T.SRGBColorSpace;lm.anisotropy=2;
   env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.SRGBColorSpace;
   for(const g of h.groups){
-   const geometry=new T.BufferGeometry();
-   for(const [k,v] of Object.entries(g.arrays))geometry.setAttribute(k,new T.BufferAttribute(v,k.startsWith('uv')?2:3));
-   geometry.setIndex(new T.BufferAttribute(g.index,1));
-   let material;
-   if(g.t==='lueur'){material=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});if(g.vif)braise(material,force);}
-   else if(g.t==='image'){const map=await load(`img-${g.img}.webp`);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;material=new T.MeshBasicMaterial({map,color:new T.Color().setScalar(g.eclat??1),transparent:g.alpha,depthWrite:!g.alpha,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1});}
-   else if(g.t==='feuille'){const f=g.role==='lierre'?'lierre':'feuillage';if(!rameaux.has(f))rameaux.set(f,load(f+'.webp',f==='lierre'?DOSSIER.m01:DOSSIER.m18));const map=await rameaux.get(f);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;material=baked(new T.MeshStandardMaterial({map,vertexColors:true,alphaTest:.42,side:T.DoubleSide,roughness:.8,metalness:0,envMap:env,envMapIntensity:h.KE*h.K*.12,lightMap:white,lightMapIntensity:Math.PI*h.K*1.6}));}
-   else if(g.t==='lave')material=fusion(T,await motif(compact?'lave-m.webp':'lave.webp'),{clair:/^laveb/.test(g.n),temps,force:g.fixe?constante:force});
-   else if(g.t==='caillebotis'){const map=await motif('caillebotis.webp');material=baked(new T.MeshStandardMaterial({map,vertexColors:true,alphaTest:.45,side:T.DoubleSide,roughness:.6,metalness:g.m,envMap:env,envMapIntensity:h.KE*h.K,lightMap:white,lightMapIntensity:Math.PI*h.K}));if(lv)vive(material,{rapport:h.KV/h.K,force});}
-   else if(g.t==='verre')material=new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:g.o,depthWrite:false,roughness:.06,metalness:0,envMap:env,envMapIntensity:h.KE*1.4,side:T.DoubleSide});
+   // Matière projetée, sauf si le modèle porte ses propres coordonnées. Les normales ne servent qu'aux surfaces éclairées.
+   const attributs={},projete=g.u==null;let material,teinte=true,rugosite=false;
+   if(g.t==='lueur'){material=new T.MeshBasicMaterial({toneMapped:false});if(g.vif)braise(material,force);}
+   else if(g.t==='image'){const map=await load(`img-${g.img}.webp`);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;teinte=false;material=new T.MeshBasicMaterial({map,color:new T.Color().setScalar(g.eclat??1),transparent:g.alpha,depthWrite:!g.alpha,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1});}
+   else if(g.t==='feuille'){const f=g.role==='lierre'?'lierre':'feuillage';if(!rameaux.has(f))rameaux.set(f,(astc?petite(f,f==='lierre'?DOSSIER.m01:DOSSIER.m18):load(f+'.webp',f==='lierre'?DOSSIER.m01:DOSSIER.m18)));const map=await rameaux.get(f);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;material=baked(new T.MeshStandardMaterial({map,alphaTest:.42,side:T.DoubleSide,roughness:.8,metalness:0,envMap:env,envMapIntensity:h.KE*h.K*.12,lightMap:white,lightMapIntensity:Math.PI*h.K*1.6}));}
+   else if(g.t==='lave'){teinte=false;material=fusion(T,await motif(compact?'lave-m':'lave'),{clair:/^laveb/.test(g.n),temps,force:g.fixe?constante:force});}
+   else if(g.t==='caillebotis'){const map=await motif('caillebotis');material=baked(new T.MeshStandardMaterial({map,alphaTest:.45,side:T.DoubleSide,roughness:.6,metalness:g.m,envMap:env,envMapIntensity:h.KE*h.K,lightMap:white,lightMapIntensity:Math.PI*h.K}));if(lv)vive(material,{rapport:h.KV/h.K,force});}
+   else if(g.t==='verre')material=new T.MeshStandardMaterial({transparent:true,opacity:g.o,depthWrite:false,roughness:.06,metalness:0,envMap:env,envMapIntensity:h.KE*1.4,side:T.DoubleSide});
    else{
     const plan=g.t==='plan',maps=await surface(g.role==='peint'?'metal':g.role);
-    material=baked(new T.MeshStandardMaterial({vertexColors:true,roughness:g.r*2,metalness:g.m,envMap:env,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K}),plan&&g.role!=='eau'?await macro:null,MOUILLES.has(g.role)?h.mouille||0:0);
+    material=baked(new T.MeshStandardMaterial({roughness:g.r*2,metalness:g.m,envMap:env,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K}),plan&&g.role!=='eau'?await macro:null,MOUILLES.has(g.role)?h.mouille||0:0);
     // Les métaux reçoivent toute la scène ; les matières mates n'en gardent que le reflet rasant.
     material.envMapIntensity=h.KE*(plan?1:h.K)*(g.m>.3||g.role==='eau'?1:.35);
-    if(maps){material.map=maps.c;material.color.setScalar(2);material.roughnessMap=maps.r;if(maps.n&&(plan||g.role==='roche')){material.normalMap=maps.n;material.normalScale.setScalar(RELIEF[g.role]??.35);}}
+    if(maps){material.map=maps.c;material.color.setScalar(2);if(maps.alpha)rugosite=true;else material.roughnessMap=maps.r;if(maps.n&&(plan||g.role==='roche')){material.normalMap=maps.n;material.normalScale.setScalar(RELIEF[g.role]??.35);}}
     else material.roughness=g.r;
     if(lv)vive(material,{texture:plan?lv:null,rapport:h.KV/h.K,force});
    }
-   const mesh=new T.Mesh(geometry,material);mesh.name=`${name} / ${g.t} ${g.role||''}`;mesh.receiveShadow=g.t==='plan'||g.t==='detail'||g.t==='caillebotis';mesh.castShadow=false;mesh.userData.noWorldShadow=true;
-   // Herbe, branches et petit mobilier du campus : aucun plafond à y chercher pendant un saut ou un vol.
-   if((dossier==='m18'?name==='ext':g.t==='feuille')&&g.t!=='plan')mesh.userData.noCeilingCollision=true;
-   piece(g.part).add(mesh);triangles+=g.ni/3;
+   compacte(material,h.pw,{projete:projete&&!!material.map,teinte,rugosite});
+   for(const [k,v] of Object.entries(g.arrays)){
+    if(k==='normal'&&material.isMeshBasicMaterial||k==='uv1'&&g.t!=='plan'||k==='uv'&&!material.map)continue;
+    const a=attributs[k]=new T.BufferAttribute(v,k.startsWith('uv')?2:4,k!=='uv');
+    if(k!=='position')a.onUpload(function(){this.array=null;});      // seules les positions servent encore au processeur
+   }
+   for(const index of g.morceaux){
+    const mesh=new T.Mesh(morceau(T,attributs,index,h.pw),material);mesh.name=`${name} / ${g.t} ${g.role||''}`;mesh.receiveShadow=g.t==='plan'||g.t==='detail'||g.t==='caillebotis';mesh.castShadow=false;mesh.userData.noWorldShadow=true;
+    // Herbe, branches et petit mobilier du campus : aucun plafond à y chercher pendant un saut ou un vol.
+    if((dossier==='m18'?name==='ext':g.t==='feuille')&&g.t!=='plan')mesh.userData.noCeilingCollision=true;
+    impactsRapides(T,mesh);piece(g.part).add(mesh);
+   }
+   triangles+=g.ni/3;delete g.arrays;delete g.morceaux;
   }
   const box=new T.Box3().setFromObject(group),entry={name,group,env,box,KE:h.KE,K:h.K,pieces,triangles,force};zones.set(name,entry);return entry;
  }
- return {zone,zones,ciel:2,reste:reste.value,temps,dispose(){for(const z of zones.values())z.group.removeFromParent();}};
+ // Ciel lu directement dans son panorama. Le fond de three.js en refaisait un cube six fois plus lourd.
+ async function poserCiel(scene,{fichier='ciel',intensite=2}={}){
+  const t=astc?await petite('ciel-m'):await load(fichier+'.webp');t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.colorSpace=T.SRGBColorSpace;
+  const dome=new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({name:'Ciel',uniforms:{ciel:{value:t},force:{value:intensite}},side:T.BackSide,depthTest:false,depthWrite:false,toneMapped:false,
+   vertexShader:'varying vec3 vDir;void main(){vDir=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.0)).xyww;}',
+   fragmentShader:`uniform sampler2D ciel;uniform float force;varying vec3 vDir;
+void main(){vec3 d=normalize(vDir);gl_FragColor=vec4(texture2D(ciel,vec2(atan(d.z,d.x)*.15915494309189535+.5,asin(clamp(d.y,-1.0,1.0))*.3183098861837907+.5)).rgb*force,1.0);
+#include <colorspace_fragment>
+}`}));
+  dome.name='Ciel / sky';dome.frustumCulled=false;dome.renderOrder=-1000;dome.raycast=()=>{};Object.assign(dome.userData,{noWorldShadow:true,noProjectileContact:true,noCeilingCollision:true});scene.add(dome);return dome;
+ }
+ // Dessine une zone, seule, dans un coin de deux points : ses programmes, textures et sommets partent vers la carte graphique.
+ // En jeu, à appeler juste avant l'image normale, qui recouvre ce coin.
+ function chauffer(id,{renderer:r=renderer,scene,camera}={}){
+  if(!r?.isWebGLRenderer)return false;
+  const tous=[...zones.values()].map(z=>z.group),vus=tous.map(g=>g.visible),g=zones.get(id).group,hors=[];
+  const vue=r.getViewport(new T.Vector4()),coin=r.getScissor(new T.Vector4()),coupe=r.getScissorTest();
+  for(const q of tous)q.visible=q===g;
+  g.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;hors.push(o);}});
+  r.setScissorTest(true);r.setScissor(0,0,2,2);r.setViewport(0,0,2,2);
+  try{r.render(scene,camera);r.getContext().flush();}
+  finally{r.setViewport(vue);r.setScissor(coin);r.setScissorTest(coupe);tous.forEach((q,k)=>{q.visible=vus[k];});for(const o of hors)o.frustumCulled=true;}
+  return true;
+ }
+ // Pendant l'écran de chargement : une zone à la fois. D'un seul bloc (900 objets, 80 programmes), l'iPhone perdait l'affichage.
+ async function prechauffer({etape,ids=[...zones.keys()],...options}={}){
+  let fait=false;
+  for(let i=0;i<ids.length;i++){fait=chauffer(ids[i],options);if(!fait)return false;etape?.(i+1,ids.length);await souffler();}
+  return fait;
+ }
+ return {zone,zones,ciel:2,astc,poserCiel,chauffer,prechauffer,reste:reste.value,temps,dispose(){for(const z of zones.values())z.group.removeFromParent();}};
 }

@@ -13,8 +13,10 @@ const triKey=(x,z)=>x*65536+z;
 // Sommets lus directement dans leur tableau, déjà en coordonnées du monde. Repli sur les accesseurs de three.js
 // pour les attributs normalisés (positions compressées) ou une matrice non affine.
 function worldReader(o){
- const pos=o.geometry.attributes.position,e=o.matrixWorld.elements,inter=pos.isInterleavedBufferAttribute;
+ const pos=o.geometry.attributes.position,q=o.geometry.userData.pw,e=o.matrixWorld.elements,inter=pos.isInterleavedBufferAttribute;
  const array=inter?pos.data.array:pos.array,stride=inter?pos.data.stride:pos.itemSize,first=inter?pos.offset:0;
+ // Décor Blender compact (decor-compact.js) : un cran de 16 bits vaut `pas` mètres depuis l'origine `lo` de la zone.
+ if(q)return (i,v)=>{i*=4;return v.set(q.lo[0]+array[i]*q.pas[0],q.lo[1]+array[i+1]*q.pas[1],q.lo[2]+array[i+2]*q.pas[2]).applyMatrix4(o.matrixWorld);};
  if(pos.normalized||!array||e[3]!==0||e[7]!==0||e[11]!==0||e[15]!==1)
   return (i,v)=>v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
  const [a,b,c,,d,f,g,,h,j,k,,l,m,n]=e;
@@ -48,7 +50,7 @@ export function createSceneCeilingProbe(T,scene){
  const sameMatrix=(a,b)=>{for(let i=0;i<16;i++)if(a[i]!==b[i])return false;return true;};
  function triangleIndex(o){
   const g=o.geometry,pos=g.attributes.position,count=g.index?g.index.count:pos.count;
-  if(count<TRI_MIN*3||g.drawRange.start!==0||g.drawRange.count<count)return null;
+  if(count<TRI_MIN*3&&!g.userData.pw||g.drawRange.start!==0||g.drawRange.count<count)return null;
   let e=triIndexes.get(o);
   if(e&&e.geometry===g&&e.count===count&&sameMatrix(e.matrix,o.matrixWorld.elements))return e;
   const cells=new Map(),wide=[],m=o.matrixWorld,ids=g.index?.array,size=count>TRI_FINE*3?TRI_CELL/2:TRI_CELL,read=worldReader(o);

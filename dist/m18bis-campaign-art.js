@@ -4,7 +4,7 @@ import {INTERACTIONS,EXPLORATION_LOGS} from './m18bis-campaign-layout.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {automaticStage} from './campaign-zone-progression.js';
 
-export function createM18BisCampaignArt(T,scene,{compact,characterId,loadHeroTexture}){
+export function createM18BisCampaignArt(T,scene,{compact,characterId,loadHeroTexture,renderer=null}){
  let art,door=0,opened=false;
  const unit=new T.Group();unit.name='18 bis / indicateurs diégétiques de campagne';scene.add(unit);
  const active=new T.MeshBasicMaterial({color:0xe98bba,toneMapped:false});
@@ -21,10 +21,10 @@ export function createM18BisCampaignArt(T,scene,{compact,characterId,loadHeroTex
  }
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-2.1,y:0,z:-5.2},loadHeroTexture});
  const testimony=createHelixTestimony(T,scene,{mark:{x:8.10,y:0,z:-110.95,yaw:.33},synoptic:{x:4.98,y:0,z:-114.18,yaw:1.55},serviceRacks:[]});
- const ready=Promise.all([buildM18Blender(T,scene,{compact}),partner.ready,testimony.ready]).then(([rendered])=>{art=rendered;});
+ const ready=Promise.all([buildM18Blender(T,scene,{compact,renderer}),partner.ready,testimony.ready]).then(([rendered])=>{art=rendered;});
  const apply=(s)=>{s.marker.material=s.done?done:s.available?active:off;};
  const reset=()=>{opened=false;door=0;art?.coreDoor?.(0);};
- return {ready,get sun(){return art?.sun;},get sunDirection(){return art?.sunDirection;},partner,
+ return {ready,get root(){return art?.root;},prechauffer:options=>art?.prechauffer(options),get sun(){return art?.sun;},get sunDirection(){return art?.sunDirection;},partner,
   build(){},setDoor(){},setLine(){},adapt(){},setResonance(){},openPortal(){},reset,requestDoor(open){opened=!!open;},corePassable(){return opened&&porteOuverture(door)>=PORTE.demiPassage;},restoreDoor(){opened=true;door=1;art?.coreDoor?.(1);},
   markDone(id,on=true){const d=map.get(id);if(d){d.done=on;apply(d);}if(id==='s8-0')opened=on;},
   setAvailable(ids){for(const [id,s] of map){s.available=ids.includes(id);apply(s);}},
