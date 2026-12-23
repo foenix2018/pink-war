@@ -112,6 +112,7 @@ export function createMeleeLimbFX(T, {camera, renderer, getGame = () => null, ge
       camera.updateWorldMatrix(true, false);
       if (!ensure()) return;
       const on = pose(game, Math.min(dt || .016, .05));
+      if (on && glove.visible) getWeapon()?.userData.brasFPS?.suivre(glove);
       root.visible = on; if (!on) { glove.visible = false; leg.visible = false; }
       shown = on;
     },

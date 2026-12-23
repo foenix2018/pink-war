@@ -73,7 +73,7 @@ export function createArcFX(T,{scene,camera,renderer,getGame=()=>null,getModel=(
   wrist.set(-.235,-.215-.30*(1-k),-.56).divideScalar(s);fpsBone.position.copy(wrist).addScaledVector(axis,-fpsLength);
   // Open left hand, fingers along the forearm, back of the hand up (cannon side); the sleeve follows the forearm.
   const glove=fpsGlove;if(!glove)return;glove.userData.setLevel?.(model.equipmentLevel||6);
-  openHand(glove,axis,w.copy(want),.2);placeWrist(glove,wrist);
+  openHand(glove,axis,w.copy(want),.2);placeWrist(glove,wrist);getWeapon()?.userData.brasFPS?.suivre(glove);
  }
 
  // ---------------------------------------------------------------- third-person arm (same solve as the validated preview)

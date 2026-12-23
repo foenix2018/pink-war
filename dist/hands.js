@@ -32,6 +32,8 @@ export function createGlove(materials,{mirror=false,sleeve=true,arm=false,forear
   Object.assign(group.userData,{source:'RLH V40',rlh:model,rig,skeleton:model.userData.skeleton,pose,digitBones,fingerJoints:digitBones.map(chain=>chain[1]),assembly:model.userData.assembly,
     setLevel:level=>model.userData.setLevel(level),
     setVambrace:on=>model.userData.setVambrace?.(on),
+    // Longue manche du gant : masquée quand la vue FPS porte le bras de la tenue (fps-outfit-arms.js).
+    setManche:on=>model.userData.setManche?.(on),
     setBasePosition(position){base.set(...position);group.position.copy(base);},
     // null: back to Euler rotations set by the caller (rake), with no base orientation.
     setBaseQuaternion(q){baseQuat=q?q.clone():null;if(baseQuat)group.quaternion.copy(baseQuat);else group.quaternion.identity();},

@@ -1,5 +1,7 @@
 # Armes à la taille des mains et avant-bras FPS selon la tenue — 12 décembre 2026
 
+> Avant-bras remplacés le 23 décembre 2026 : voir [AVANT_BRAS_FPS_BLENDER_2026-12-23.md](AVANT_BRAS_FPS_BLENDER_2026-12-23.md).
+
 Demande : « Sondes les armes, adapte leurs taille et forme aux mains du jeu, puis assure-toi qu'en fonction de la tenue
 choisie les avant-bras visibles changent. »
 

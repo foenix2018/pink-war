@@ -810,6 +810,14 @@ function controlRig(root){
     maj(dt){const k=1-Math.exp(-Math.max(0,dt)*20);for(const key in cible)etat[key]+=(cible[key]-etat[key])*k;appliquer();}
   };
 }
+// Manchette courte du même gant : triangles de la longue manche retirés (sommets partagés, second index par géométrie).
+const MANCHE_COUPE=-.036;
+function indexCourt(geometry){
+  if(geometry.userData.court)return geometry.userData.court;
+  const p=geometry.attributes.position,source=geometry.index,n=source?source.count:p.count,at=i=>source?source.getX(i):i,out=[];
+  for(let i=0;i<n;i+=3){const a=at(i),b=at(i+1),c=at(i+2);if(Math.max(p.getY(a),p.getY(b),p.getY(c))>MANCHE_COUPE)out.push(a,b,c);}
+  const court=geometry.clone();court.setIndex(out);court.userData={};return geometry.userData.court=court;
+}
 export function createRLHGlove(gloves,{mirror=false,sleeve=true,arm=false}={}){
   const source=template(sleeve,arm),set=materialSet(gloves),group=new THREE.Group(),root=source.root.clone();group.name='RLH V40 '+(mirror?'G':'D');group.add(root);group.updateMatrixWorld(true);
   const bones=[];root.traverse(b=>{if(b.isBone)bones.push(b);});const skeleton=new THREE.Skeleton(bones),meshes=[];
@@ -824,7 +832,7 @@ export function createRLHGlove(gloves,{mirror=false,sleeve=true,arm=false}={}){
     mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,long?-.10:.02,0),long?.66:.39);
     group.add(mesh);meshes.push({mesh,part});
   }
-  const rig=controlRig(root);let disposed=false,vambrace=true,level=1,side=mirror?'G':'D',appliedLevel=0;
+  const rig=controlRig(root);let disposed=false,vambrace=true,manche=true,level=1,side=mirror?'G':'D',appliedLevel=0;
   Object.assign(group.userData,{source:'RLH V40',armor:'AEGIS-II',arm:sleeve&&arm,skeleton,rig,parts:meshes,materials:set.materials,
     setSide(next){if(next===side||!set.labels[next])return;side=next;for(const {mesh,part} of meshes)if(part.key==='label')mesh.material=set.labels[side];},
     get finishStage(){return Math.min(GLOVE_FINISHES.length,level);},
@@ -833,6 +841,7 @@ export function createRLHGlove(gloves,{mirror=false,sleeve=true,arm=false}={}){
       for(const {mesh,part} of meshes){mesh.visible=part.level<=level&&level<=(part.max||10)&&!(part.vambrace&&!vambrace);if(part.key!=='label')mesh.material=finish[part.key];}
     },
     setVambrace(on){vambrace=!!on;appliedLevel=0;group.userData.setLevel(level);},
+    setManche(on){if(manche===!!on||!(sleeve&&arm))return;manche=!!on;for(const {mesh,part} of meshes)mesh.geometry=manche?part.geometry:indexCourt(part.geometry);},
     dispose(){if(disposed)return;disposed=true;skeleton.dispose();},
     assembly:{get count(){return meshes.filter(({part})=>part.level<=level&&level<=(part.max||10)).reduce((sum,{part})=>sum+part.count,0);}}
   });
