@@ -10,7 +10,7 @@ def coque_(k,rg):
             a,b=2*LX/n,(Z1-Z0)/m;x,z=-LX+a*(i+.5),Z0+b*(j+.5);k.boite('betsolc' if (i*3+j*2)%5==0 else 'betsol',x,-.06,z,a-.010,.12,b-.010,.005)
     k.boite('jointb',0,-.079,(Z0+Z1)/2,2*LX,.10,Z1-Z0,0)
     for s in(-1,1): mur_long(k,s,17.86,Z1,rg)
-    z=Z1+.14;k.boite('betmur',0,1.3,z,2*LX,2.6,.30,0);k.boite('betmur',0,2.66,z-.03,2*LX,.14,.38,.012);k.boite('briqh',0,4.10,z,2*LX,2.76,.24,0);k.tri('briqh',[[(-LX,EAVE-.05,Z1+.02),(0,FAITE,Z1+.02),(LX,EAVE-.05,Z1+.02)]]);k.boite('acierb',0,EAVE-.02,Z1,2*LX,.16,.12,.004)
+    z=Z1+.14;[k.boite('betmur',(a+b)/2,(c+d)/2,z,b-a,d-c,.30,0) for a,b,c,d in((-LX,SAS[0],0,2.6),(SAS[1],LX,0,2.6),(SAS[0],SAS[1],2.06,2.6))];k.boite('betmur',0,2.66,z-.03,2*LX,.14,.38,.012);k.boite('briqh',0,4.10,z,2*LX,2.76,.24,0);k.tri('briqh',[[(-LX,EAVE-.05,Z1+.02),(0,FAITE,Z1+.02),(LX,EAVE-.05,Z1+.02)]]);k.boite('acierb',0,EAVE-.02,Z1,2*LX,.16,.12,.004)
     for zz in(34.86,28.86,22.86): ferme(k,zz);[poteau(k,s*(LX-.17),zz) for s in(-1,1)]
     couverture(k,Z0,Z1+.2,rg)
     # réseau : gaine percée côté est, chemin de câbles, tuyaux
@@ -100,16 +100,62 @@ def ratelier(k,rg):
     for x in(-4.0,0.,4.0): k.tuyau('acierb',[(x,H+.02,z1-.1),(x,H+.42,z1-.1),(x,H+.46,z0-.55)],.016,10,.14,5);k.cyl('emailv',(x,H+.34,z0-.60),(x,H+.44,z0-.56),.17,.05,n=26,bouts=False);dedans_cone(k,'interieur',(x,H+.339,z0-.60),(x,H+.439,z0-.56),.166,.046);mou(k,'ampoule',x,H+.37,z0-.585,.08,.08,.08,2.2,5)
     # cadre de l'écran de bilan du jeu (4,15 × 0,92 à y 3,67)
     y,z=3.67,35.69;[k.boite('kaki',0,y+e*.52,z,4.44,.08,.16,.010,seg=2) for e in(-1,1)];[k.boite('kaki',e*2.18,y,z,.08,1.0,.16,.010,seg=2) for e in(-1,1)];[k.boite('acierb',e*1.6,y,z+.10,.10,1.3,.06,.004) for e in(-1,1)];[None];k.tuyau('caoutn',[(2.22,3.4,z),(2.6,3.2,z+.06),(2.7,4.6,z+.08),(2.7,5.4,z+.08)],.014,8,.10,4)
+SAS=(-9.68,-8.72)   # passage du portillon, d'un tableau à l'autre
 def refuge_porte(k,rg):
-    """porte coulissante de la halle, portillon vers le refuge"""
-    x,z,w,h=-9.75,Z1-.03,3.3,3.25;k.boite('acierb',x,h+.18,z-.06,w*2-.4,.12,.10,.006);k.boite('noir',x,h/2,z+.02,w-.10,h,.02,0)
-    for i in range(6): k.boite('vertm' if i%4 else 'kaki',x-w/2+w*(i+.5)/6,h/2,z-.06,w/6+.004,h,.030,.003)
-    for y in(.10,h/2,h-.10): k.boite('acierb',x,y,z-.095,w,.12,.045,.005)
-    for e in(-1,1): k.boite('acierb',x+e*(w/2-.06),h/2,z-.095,.12,h,.045,.005);L=float(np.hypot(w-.2,h/2-.2));a=float(np.arctan2(h/2-.2,w-.2));k.boite('acierb',x,h*.5+e*h*.25,z-.093,L,.07,.035,.004,rz=e*a);k.boite('acier',x+e*w*.36,h+.10,z-.09,.10,.30,.03,.004);k.cyl('acier',(x+e*w*.36,h+.22,z-.13),(x+e*w*.36,h+.22,z-.08),.075,n=20)
-    px=x+.55;k.boite('noir',px,1.02,z-.112,.92,2.02,.012,.004);k.boite('kaki',px,1.02,z-.124,.86,1.96,.022,.008,seg=2);k.cyl('acierc',(px-.32,1.02,z-.13),(px-.32,1.02,z-.19),.012,n=10);k.boite('acierc',px-.27,1.02,z-.19,.15,.024,.016,.005,seg=2);k.boite('verref',px+.08,1.52,z-.137,.34,.24,.006,0);[k.boite('acierb',px+.08,1.52+a*.13,z-.138,.40,.03,.012,.002) for a in(-1,1)]
+    """porte coulissante de la halle ; portillon mobile (pièce « portillon ») ouvrant sur le sas du refuge"""
+    x,z,w,h=-9.75,Z1-.03,3.3,3.25;px=x+.55;g,d_=px-.46,px+.46;k.boite('acierb',x,h+.18,z-.06,w*2-.4,.12,.10,.006)
+    # vantail coulissant découpé autour du portillon
+    for a,b,y0,y1 in((x-w/2,g,0,h),(d_,x+w/2,0,h),(g,d_,2.04,h)):
+        k.boite('noir',(a+b)/2,(y0+y1)/2,z-.035,b-a,y1-y0,.016,0);n=max(1,round((b-a)/.55))
+        for i in range(n): k.boite('vertm' if (i+(a>g))%3 else 'kaki',a+(b-a)*(i+.5)/n,(y0+y1)/2,z-.06,(b-a)/n+.004,y1-y0,.030,.003)
+    k.boite('acierb',(x-w/2+g)/2,.10,z-.095,g-x+w/2,.12,.045,.005);k.boite('acierb',(d_+x+w/2)/2,.10,z-.095,x+w/2-d_,.12,.045,.005);k.boite('acierb',x,h-.10,z-.095,w,.12,.045,.005);k.boite('acierb',x,2.13,z-.095,w,.12,.045,.005)
+    for e in(-1,1): k.boite('acierb',x+e*(w/2-.06),h/2,z-.095,.12,h,.045,.005);k.boite('acier',x+e*w*.36,h+.10,z-.09,.10,.30,.03,.004);k.cyl('acier',(x+e*w*.36,h+.22,z-.13),(x+e*w*.36,h+.22,z-.08),.075,n=20)
+    a,b,c,d=x-w/2+.10,g-.06,.16,2.07
+    for e in(-1,1): k.boite('acierb',(a+b)/2,(c+d)/2,z-.093,float(np.hypot(b-a,d-c)),.07,.035,.004,rz=e*float(np.arctan2(d-c,b-a)))
+    # huisserie, seuil usé, joint
+    for e in(-1,1): k.boite('acierc',px+e*.475,1.03,Z1+.07,.045,2.06,.42,.004);k.boite('caoutn',px+e*.446,1.02,Z1-.028,.014,2.0,.020,.002)
+    k.boite('acierc',px,2.045,Z1+.07,.98,.045,.42,.004);k.boite('acier',px,.008,Z1+.06,.92,.016,.44,.004)
+    portillon(k,px);sas(k,rg,px)
     k.boite('emailv',x,h+.62,z-.05,2.3,.44,.05,.016,seg=2);lettres(k,'emailb','REFUGE AEGIS',(x,h+.66,z-.076),(0,0,-1),.17,.004);lettres(k,'emailb','ARMES DÉCHARGÉES AVANT DE SORTIR',(x,h+.485,z-.076),(0,0,-1),.062,.004)
+    k.boite('emailv',px+1.02,1.36,z-.11,.30,.42,.05,.012,seg=2);lettres(k,'emailb','RETOUR',(px+1.02,1.47,z-.137),(0,0,-1),.058,.003);lettres(k,'emailb','REFUGE',(px+1.02,1.39,z-.137),(0,0,-1),.058,.003);k.cyl('acierc',(px+1.02,1.25,z-.132),(px+1.02,1.25,z-.15),.036,n=20,ch=.004);k.boite('lune',px+1.02,1.25,z-.152,.030,.030,.004,0)
     danger(k,x-w/2,x+w/2,Z1-.62,Z1-.44,0.,16);lampe_ind(k,x,3.95,34.2,toit(x)-.1,'emailr',.24)
     affiche(k,'garde',-12.35,1.85,Z1-.005,-1,1.15,.79);affiche(k,'regles',-7.05,1.78,Z1-.005,-1,.74,1.04)
+def portillon(k,px):
+    """battant d'acier : tôle emboutie, traverses, hublot grillagé, béquille ; charnières côté est (x = px + 0,43)"""
+    piece(k,('kaki','vertm','acierb','acierc','noir','verref','jaunep','emailb'),'portillon');q=lambda m:m+'@portillon';z=Z1-.055
+    for a,b,y0,y1 in((-.43,-.10,1.36,1.70),(.26,.43,1.36,1.70),(-.43,.43,.02,1.36),(-.43,.43,1.70,1.98)): k.boite(q('kaki'),px+(a+b)/2,(y0+y1)/2,z,b-a+.001,y1-y0+.001,.040,.0)
+    k.boite(q('verref'),px+.08,1.53,z,.37,.35,.008,0)
+    for s in(-1,1):
+        f=z+s*.024
+        for y in(.12,.74,1.27,1.86): k.boite(q('acierb'),px,y,f,.82,.07,.018,.004)
+        for u in(-.40,.40): k.boite(q('acierb'),px+u,1.0,f,.05,1.92,.018,.004)
+        for y,hh in((1.35,.03),(1.71,.03)): k.boite(q('acierc'),px+.08,y,f,.42,hh,.022,.003)
+        for u in(-.115,.275): k.boite(q('acierc'),px+u,1.53,f,.03,.38,.022,.003)
+        for u in(-.03,.08,.19): k.cyl(q('acierb'),(px+u,1.36,f),(px+u,1.70,f),.006,n=8)
+        k.boite(q('noir'),px-.34,1.02,f+s*.010,.05,.22,.010,.004);k.cyl(q('acierc'),(px-.34,1.05,f+s*.01),(px-.34,1.05,f+s*.065),.011,n=12);k.cyl(q('acierc'),(px-.345,1.05,f+s*.06),(px-.20,1.05,f+s*.06),.010,n=12,ch=.003)
+        for i in range(5): k.boite(q('jaunep' if i%2==0 else 'noir'),px-.32+i*.16,.055,f+s*.001,.158,.05,.020,.0)
+    for y in(.24,1.0,1.76): k.cyl('acierc',(px+.445,y-.06,z-.026),(px+.445,y+.06,z-.026),.013,n=12,ch=.003)
+def sas(k,rg,px):
+    """sas du refuge : couloir de béton de 2,4 m, patères, bac de déchargement des armes, porte étanche à volant"""
+    a,b,za,zb,h=px-.72,px+.52,Z1+.29,Z1+2.65,2.28;m=(a+b)/2;zm=(za+zb)/2
+    k.boite('betsol',m,-.06,(Z1+zb)/2+.02,b-a,.12,zb-Z1-.02,0);k.boite('betmur',a-.06,h/2,zm,.12,h,zb-za,0);k.boite('betmur',b+.06,h/2,zm,.12,h,zb-za,0);k.boite('betmur',m,h+.06,zm,b-a+.24,.12,zb-za,0);k.boite('betmur',m,h/2,zb+.06,b-a+.24,h,.12,0)
+    for x0,x1 in((a-.12,SAS[0]),(SAS[1],b+.12)): k.boite('betmur',(x0+x1)/2,h/2,za+.01,max(.01,x1-x0),h,.02,0)
+    # soubassement peint, plinthe, tapis de caoutchouc
+    for x,s in((a,1),(b,-1)): k.boite('emailv',x+s*.004,.56,zm,.008,1.12,zb-za-.04,0);k.boite('emailb',x+s*.005,1.14,zm,.010,.035,zb-za-.04,0);k.boite('noir',x+s*.008,.05,zm,.016,.10,zb-za-.04,0)
+    k.boite('caoutn',m,.009,zm+.05,.78,.018,1.75,.004)
+    # porte étanche : dormant, plaque, nervures, volant à cinq branches
+    k.boite('acierb',m,1.02,zb-.03,1.02,2.04,.06,.008,seg=2);k.boite('emailv',m,1.02,zb-.075,.86,1.88,.05,.014,seg=2)
+    for y in(.30,1.74): k.boite('acierb',m,y,zb-.108,.78,.07,.02,.005)
+    for e in(-1,1): k.boite('acierb',m+e*.36,1.02,zb-.108,.06,1.7,.02,.005)
+    t=np.linspace(0,2*np.pi,25);k.tuyau('acierc',[(m+.17*np.cos(u),1.05+.17*np.sin(u),zb-.20) for u in t],.013,8,.01,1);k.cyl('acierc',(m,1.05,zb-.10),(m,1.05,zb-.215),.030,n=16,ch=.004)
+    for i in range(5): u=i*2*np.pi/5+.3;k.cyl('acierc',(m,1.05,zb-.20),(m+.17*np.cos(u),1.05+.17*np.sin(u),zb-.20),.008,n=8)
+    lettres(k,'emailb','AEGIS',(m,1.52,zb-.102),(0,0,-1),.115,.003);lettres(k,'emailb','NIVEAU 0',(m,1.40,zb-.102),(0,0,-1),.050,.003)
+    # plafonnier grillagé, câble, patères et vestes, bac de déchargement
+    k.mat('plafonnier','ffcf96','lueur',em=95);k.boite('acierb',m,h-.030,zm-.1,.22,.05,.96,.010,seg=2);k.boite('plafonnier',m,h-.066,zm-.1,.14,.026,.82,.004);[k.cyl('acierc',(m-.10,h-.092,zm-.1+u),(m+.10,h-.092,zm-.1+u),.004,n=6) for u in np.linspace(-.42,.42,7)];k.cyl('noir',(m,h-.012,za+.05),(m,h-.012,zm-.3),.009,n=8)
+    k.boite('noyerf',a+.018,1.66,zm+.35,.030,.12,.92,.005,seg=2)
+    for i,c in enumerate(('kaki','lainef','bordt')): zz=zm+.03+i*.32;k.cyl('acierc',(a+.03,1.66,zz),(a+.11,1.68,zz),.008,n=8);mou(k,c,a+.115,1.28,zz,.15,.80,.27,2.6,10,ry=float(rg.normal(0,.08)),plis=.022,graine=61+i)
+    k.cyl('emailr',(b-.20,0,zb-.42),(b-.20,.62,zb-.42),.15,n=28,ch=.010);k.cyl('noir',(b-.20,.62,zb-.42),(b-.20,.63,zb-.42),.125,n=28);k.cyl('jaunep',(b-.20,.44,zb-.42),(b-.20,.50,zb-.42),.1515,n=28,bouts=False)
+    affiche(k,'garde',b-.004,1.62,zm-.25,-1,.62,.42,'x')
 def rechargement(k,rg):
     """atelier de rechargement adossé au mur ouest"""
     x=-LX+.02;r=R(k,x+.38,0,30.6,np.pi/2);etabli_(r,3.0,.70,.95,rg,1);y=.95
@@ -156,7 +202,7 @@ def geometrie():
     return fin(k)
 def contexte():
     import zones.champ as C;return C.leger()
-def observateurs(): return [(float(x),y,float(z)) for y in(.5,1.7,3.0) for x in(-11.8,-8,-4,0,4,8,11.8) for z in(20.2,22.4,24.7,27.6,30.6,33.3)]
+def observateurs(): return [(float(x),y,float(z)) for y in(.5,1.7,3.0) for x in(-11.8,-8,-4,0,4,8,11.8) for z in(20.2,22.4,24.7,27.6,30.6,33.3)]+[(-9.3,y,z) for y in(.7,1.6) for z in(36.5,37.3)]   # et dans le sas, que la porte fermée cache
 def campement(k,rg):
     """ce qui montre qu'on vit et qu'on s'entraîne ici : lit de camp, munitions bâchées, groupe de secours, câbles, huile"""
     lit_camp(k,-LX+.46,0,24.3,0,rg,True);jerrycan(k,-LX+1.05,0,23.5,.3,'kaki');jerrycan(k,-LX+1.05,0,23.78,.1,'sable')
@@ -185,5 +231,7 @@ def lumieres(g):
     g['projecteur']((0,4.6,29.4),(0,0,29.4),170,A,96,.10,.75);lampe(g,(0,4.5,29.4),16,A,.12)
     for s in(-1,1): [g['surface']((s*(LX-.30),4.52,z),(s*4,1.0,z),26,(.42,.58,1),4.6,.8) for z in(20.9,26.9,32.9)]
     for x in(-9.2,0.,9.2): g['projecteur']((x,4.15,18.9),(x*.95,3.6,11.4),150,A,96,.06,.6)
+    # sas du refuge : le plafonnier chaud qu'on découvre quand la porte s'ouvre
+    g['surface']((-9.3,2.16,37.23),(-9.3,0,37.2),46,(1,.80,.56),.14,.82);lampe(g,(-9.3,1.98,37.23),16,(1,.80,.56),.10)
     lampe(g,(-9.6,1.05,29.9),60,(1,.36,.10),.16,True);lampe(g,(-9.6,.45,29.9),10,(1,.34,.08),.10,True)
     g['surface']((0,3.67,35.55),(0,3.2,30),5,(.55,.80,1),4.0,.8)

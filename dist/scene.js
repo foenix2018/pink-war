@@ -29,7 +29,7 @@ import { createFortifiedArena, paintFortressSky } from './arena-fortress.js?v=pw
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';
-import { createShootingRangeArt } from './shooting-range-art.js?v=stand-blender-1';
+import { createShootingRangeArt } from './shooting-range-art.js?v=stand-porte-1';
 import { createStandDecor,standBlenderVoulu } from './stand-decor.js';
 import { createMoon } from './moon.js';
 import { createNoxLabArt } from './nox-lab-art.js?v=noxlab-1';
@@ -348,7 +348,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     if(arenaRoot.visible)city?.sync?.(sim);
     if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);if(!rangeActive||standActif()){shadowTime=sim.time;shadowEntities=[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);}
     setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);if(rangeActive&&!labActive)rangeArt.update(sim);if(labActive&&labArt)labArt.update(sim,time,renderer,localShadowMapsAllowed(activeProfile,quality));
-    if(standActif())rangeArt.decor.suivre(camera.position,sim.time);
+    if(standActif())rangeArt.decor.suivre(camera.position,sim.time,sim.rangeExit?.open||0);
     if(rangeActive&&!labActive){const observer=sim.interactionPosition||sim.player;if(Math.hypot(observer.x,observer.z-34.9)<12)rangeArt.setArmoryModels(fpsGun.userData.weaponModels,fpsGun.userData.kenneyVersion||0,character.id);rangeArt.shadows.update(sim.time,sim,false,{playerCaster:soldier.root.visible&&!renderer.xr?.isPresenting,armoryRevision:rangeArt.armoryRevision});}
     for(const event of sim.events||[]){
       if(event.type==='kill')beginDeath(event.id,sim,event);

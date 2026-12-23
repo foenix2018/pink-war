@@ -3,6 +3,7 @@ import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
+import {loadDoorSamples,playDoorMotion} from './door-audio.js';
 import {movingLiftSource} from './environment-machine-mix.js';
 import {createShadowControl} from './shadow-options.js';
 import {selectedMissionQuality,showMissionQuality,appendMissionQuality} from './mission-quality.js';
@@ -42,7 +43,7 @@ import {assistedAim,firingView} from './aim-assist.js';
 import {walkingSurface} from './surface-steps.js';
 import {BREACH_INSTALLATIONS,breachShelter} from './breach-dressing-layout.js';
 import {clearHideoutDebrief} from './hideout-links.js';
-import { ShootingRangeGame,traceTrainingTarget } from './shooting-range.js?v=hub-fluidite-1-bag-2';
+import { ShootingRangeGame,traceTrainingTarget } from './shooting-range.js?v=hub-fluidite-1-porte-1';
 import {sightPoint} from './sight-line.js';
 import {GAME_VERSION,showLaunchError} from './launch-ui.js';
 import {syncMenuArtwork} from './menu-art.js?v=stand-portrait-1';
@@ -86,6 +87,16 @@ function syncRangeArmory(){
     onChange(open){resetInput();if(open){document.dispatchEvent(new CustomEvent('pw-hud-overlay'));if(vr.mode!=='xr')document.exitPointerLock?.();}}
   });
   rangeArmoryMenu?.sync({active:phase==='playing'&&!recovering,xrMode:vr?.mode==='xr'});
+}
+// Portillon du stand : le battant s'ouvre, l'image s'éteint, on se retrouve dans la planque, même si le stand a été lancé depuis l'accueil.
+let rangeLeaving=false;
+async function followRangeExit(){
+  if(rangeLeaving||!game?.rangeExit)return;
+  document.documentElement.style.setProperty('--range-exit',Math.max(0,(game.rangeExit.open-.45)/.55).toFixed(3));document.body.classList.add('range-exit');
+  if(game.rangeExit.open<1)return;
+  rangeLeaving=true;resetInput();if(vr?.active)await vr.exit();
+  try{localStorage.setItem('pink-war-character',character.id);}catch{}
+  location.replace(hideoutURL({characterId:character.id,renderer:new URLSearchParams(location.search).get('renderer'),entrance:'range',quality:settings.quality}));
 }
 // Every session wears the armour layer of 3.63 (shield, strike, impulse charges).
 // A hero profile may carry a `mobility` block (NOX-1): extra air jumps, faster legs, quicker slide recovery. Others are untouched.
@@ -180,7 +191,7 @@ function audioReady() {
     ambience ||= createAmbience(audioContext,{installations:ACTIVE_INSTALLATIONS,movingLifts:true});
     saberAudio ||= createSaberSound(audioContext);
     ambience.setEnabled(settings.sound);setLaserAudioEnabled(audioContext,settings.sound);
-    if(settings.sound){void loadRealLaserSample(audioContext);void loadCombatSamples(audioContext);void loadPortalSamples(audioContext);}
+    if(settings.sound){void loadRealLaserSample(audioContext);void loadCombatSamples(audioContext);void loadPortalSamples(audioContext);if(selectedMode==='training')void loadDoorSamples(audioContext);}
   } catch {}
 }
 function tone(frequency, end, duration = .1, volume = .055, type = 'triangle', delay = 0) {
@@ -661,6 +672,7 @@ function handleEvents() {
     if(event.type==='lab-learned'){tone(520,1040,.32,.05,'sine');setTimeout(()=>tone(780,1300,.28,.04,'sine'),160);}
     if(event.type==='lab-fail'){tone(260,120,.22,.04,'sawtooth');}
     if(event.type==='hideout-prepared')world.setEquipment(event.armorLevel);
+    if(event.type==='range-exit'&&settings.sound&&audioContext)playDoorMotion(audioContext,'open',{id:'refuge-door',style:'gate',axis:'x',centre:event.x,fixed:event.z},{listener:game.player,yaw:listenerHeading()});
     if(event.type==='training-control'&&settings.sound&&audioContext)playWorldControl(audioContext,event,{player:game.player,yaw:listenerHeading(),blocked:(a,b)=>game.blocked(a,b)});
     if(event.type==='training-stage'){if(vr.mode!=='xr')announce(event.label,'NOUVEL EXERCICE · VITESSE CROISSANTE');tone(460,820,.24,.03,'sine');}
     if(event.type==='training-escaped'){tone(240,130,.09,.01,'triangle');}
@@ -1021,6 +1033,7 @@ function stepFrame(timestamp, xrFrame) {
     portalAudio.sync(campaignPortalSites(game,{includeAuthored:true}),game.time);
     crouchCameraBlend+=(Number(game.player.crouched)-crouchCameraBlend)*Math.min(1,dt*8);
     if(pickupQueued||vrInput.pickup){game.collectWeapon();pickupQueued=false;syncRangeArmory();}
+    if(game.rangeExit)void followRangeExit();
     armorActions(vrInput);
     const moving = Math.hypot(x, z) > .1;
     world.sync(game, clock, dt);

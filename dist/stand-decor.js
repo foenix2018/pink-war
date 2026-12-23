@@ -7,7 +7,7 @@ export const STAND_ZONES=Object.freeze(['poste','champ']);
 export const STAND_JOINT=17.4;   // z où la zone des postes rejoint le champ de tir
 // `?decor=ancien` garde l'ancien stand ; il sert aussi de repli si un fichier manque ou si le moteur n'est pas WebGL.
 export const standBlenderVoulu=(renderer,search='')=>!!renderer?.isWebGLRenderer&&new URLSearchParams(search).get('decor')!=='ancien';
-const NUIT=0x070b14;
+const NUIT=0x070b14,PORTILLON=[-8.77,35.805];   // axe des charnières
 let ciblePromise=null;
 const chargerCible=()=>ciblePromise||=import('./vendor/s19-gltf-loader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(new URL('./assets/stand/cible.glb',import.meta.url).href)).catch(e=>{ciblePromise=null;throw e;});
 
@@ -46,13 +46,19 @@ export async function createStandDecor(T,scene,{renderer,compact=false,economie=
   else{scene.environment=avant.env;scene.environmentIntensity=avant.force;scene.background=avant.fond;}
  }
  // Reflets de la zone où l'on se trouve, brasero qui tremble, petites pièces seulement de près sur téléphone.
- function suivre(p,temps=0){
-  if(!actif)return;const id=p.z<STAND_JOINT?'champ':'poste',z=rendu.zones.get(id);
+ // Portillon du refuge : pièce mobile, charnières côté est ; il s'ouvre dans le sas.
+ const portillon=rendu.zones.get('poste')?.pieces.get('portillon')||null;let ouvert=-1;
+ function porte(v){
+  if(!portillon||v===ouvert)return;ouvert=v;const a=1.54*v*v*(3-2*v),c=Math.cos(a),s=Math.sin(a),[x,z]=PORTILLON;
+  portillon.rotation.y=a;portillon.position.set(x-(x*c+z*s),0,z-(-x*s+z*c));portillon.updateMatrixWorld(true);
+ }
+ function suivre(p,temps=0,sortie=0){
+  if(!actif)return;porte(sortie);const id=p.z<STAND_JOINT?'champ':'poste',z=rendu.zones.get(id);
   if(id!==courante){courante=id;scene.environment=z.env;scene.environmentIntensity=z.KE*.9;}
   const f=.90+.07*Math.sin(temps*7.3)+.05*Math.sin(temps*12.7+1.3)+.04*Math.sin(temps*23.1+.4);for(const q of rendu.zones.values())q.force.value=f;
   if(compact)rendu.eloigner(p);
  }
- const api={root,rendu,stats,installer,activer,suivre,get actif(){return actif;},get zone(){return courante;},
+ const api={root,rendu,stats,installer,activer,suivre,porte,portillon,get actif(){return actif;},get zone(){return courante;},
   prechauffer:o=>rendu.prechauffer({scene,...o}),
   dispose(){activer(false);for(const m of ajouts)m.removeFromParent();ajouts[0]?.geometry.dispose();rendu.dispose();root.removeFromParent();}};
  return api;

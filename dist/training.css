@@ -102,3 +102,5 @@
  .training-hud{top:47px}
  .training-hud .range-weapon-selector{top:123px}
 }
+/* Portillon du refuge : l'image s'éteint pendant que le battant s'ouvre. */
+body.range-exit::after{content:'';position:fixed;inset:0;z-index:70;background:#06070b;opacity:var(--range-exit,0);pointer-events:none}

@@ -14,6 +14,8 @@ export const RANGE_ARMORY=Object.freeze({x:0,y:1.50,z:34.9,frontZ:34.48,width:11
 // Sac de frappe du stand (entraînement au corps à corps : bouton Charge, crosse, pied, poing). Portique libre derrière la ligne de tir,
 // côté est, à 4 m du mur latéral (on tourne autour) et hors de la travée de l'armurerie ; le moteur le traite comme une cible de mêlée qui ne subit aucun dégât.
 export const RANGE_BAG=Object.freeze({x:8.4,z:30,width:2.1,radius:.19,pivotY:2.55});
+// Portillon du refuge, mur du fond côté ouest (tools/blender/stand/zones/poste.py) : on le pousse pour rentrer à la planque.
+export const RANGE_EXIT=Object.freeze({id:'refuge-door',x:-9.2,y:1.05,z:35.8,reach:1.75,seconds:.85});
 export const RANGE_WEAPON_SLOTS=Object.freeze([0,1,2,3,4,6,7,8,9,10]);
 export const RANGE_ARMORY_SLOTS=Object.freeze(RANGE_WEAPON_SLOTS.map((index,i)=>Object.freeze({
   index,x:RANGE_ARMORY.x+(i-(RANGE_WEAPON_SLOTS.length-1)/2)*RANGE_ARMORY.slotPitch,
@@ -88,7 +90,7 @@ export class ShootingRangeGame extends ArenaGame {
     this.pendingHits=[];
     this.trainingActive=false;this.trainingElapsed=0;
     this.meleeDummies=[{id:'sac-de-frappe',dummy:true,name:'Sac de frappe',x:RANGE_BAG.x,z:RANGE_BAG.z,elevation:0,radius:.3,aimHeight:1.3,yaw:0,hp:1,hits:0,combo:0,lastHitAt:-99,swing:null}];
-    this.rangeArmoryOpen=false;this.rangeTerminalId=null;
+    this.rangeArmoryOpen=false;this.rangeTerminalId=null;this.rangeExit=null;
     this.armoryEquippedIndex=null;this.armoryEquippedUntil=0;
     this.wave=0;this.nextWave=-1;this.toSpawn=0;
     this.player.x=0;this.player.z=22;this.player.yaw=0;
@@ -204,6 +206,8 @@ export class ShootingRangeGame extends ArenaGame {
   getInteraction(){
     const p=this.interactionPosition||this.player;
     if(this.state!=='playing'||(p.elevation||0)>1.6)return null;
+    if(this.rangeExit)return null;
+    if(this.nearRangeExit(p))return {...RANGE_EXIT,kind:'range-exit',label:'Retourner au refuge'};
     if(this.nearRangeArmory())return {x:RANGE_ARMORY.x,y:RANGE_ARMORY.y,z:RANGE_ARMORY.frontZ,kind:'range-armory',label:'Choisir une arme · armoire'};
     const terminal=RANGE_TERMINALS.find(t=>this.accessibleTerminal(t,1.25));
     if(terminal)return {...terminal,kind:'range-terminal',label:'Choisir une arme · écran tactile'};
@@ -214,8 +218,10 @@ export class ShootingRangeGame extends ArenaGame {
       }));
     return control?{...control,label:this.trainingActive?'Arrêter les cibles':'Déclencher les cibles',kind:'range-control'}:null;
   }
+  nearRangeExit(p=this.interactionPosition||this.player){return p.z>RANGE_EXIT.z-RANGE_EXIT.reach&&Math.abs(p.x-RANGE_EXIT.x)<1.15;}
   collectWeapon(){
     const interaction=this.getInteraction();if(!interaction)return false;
+    if(interaction.kind==='range-exit'){this.rangeExit={open:0};this.trainingActive=false;this.targets=[];this.pendingHits=[];this.event('range-exit',{...interaction});return true;}
     if(interaction.kind==='range-terminal')return this.openRangeTerminal(interaction.id);
     if(interaction.kind==='range-armory'){this.rangeArmoryOpen=!this.rangeArmoryOpen;return true;}
     this.trainingActive=!this.trainingActive;this.targets=[];this.pendingHits=[];this.targetDelay=.18;
@@ -286,6 +292,7 @@ export class ShootingRangeGame extends ArenaGame {
     this.nextWave=-1;this.toSpawn=0;this.wave=0;
     const arriving=[];
     const nextTime=this.time+Math.max(0,Math.min(.05,dt));
+    if(this.rangeExit)this.rangeExit.open=Math.min(1,this.rangeExit.open+dt/RANGE_EXIT.seconds);
     for(let i=this.pendingHits.length-1;i>=0;i--){
       const pending=this.pendingHits[i];
       if(pending.due>nextTime+1e-7)continue;
