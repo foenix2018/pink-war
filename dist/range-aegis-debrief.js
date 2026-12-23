@@ -88,6 +88,6 @@ export function createRangeDebrief(T,root,{low=false}={}){
  }
  update();
  refreshDoto(()=>{if(!disposed){stamp='';paintScreen();}});
- return{update,snapshot:()=>({...state,draws,display:true,frames:3}),
+ return{update,ecran:display,snapshot:()=>({...state,draws,display:true,frames:3}),
   dispose(){disposed=true;group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m.dispose();}};
 }

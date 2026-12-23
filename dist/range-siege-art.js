@@ -218,5 +218,5 @@ export function createRangeSiegeArt(T,parent,{low=false,metalMap=null,obstacles=
   function update(time=0,sim=null){paintTerminal(sim);exterior.update(time);for(let i=0;i<animated.length;i++)animated[i].position.y=.65+Math.sin(time*.24+i)*.09;}
   function stats(){let meshes=0,triangles=0;root.traverse(n=>{if(n.isMesh){meshes++;triangles+=(n.geometry.index?.count||n.geometry.attributes.position.count)/3*(n.isInstancedMesh?n.count:1);}});return {revision:'vesper-arsenal-02',exterior:exterior.stats(),meshes,triangles,accentLights:2,consoles:5,low};}
   function dispose(){if(disposed)return;disposed=true;if(ownsNeons)neons.dispose();exterior.dispose();root.removeFromParent();root.traverse(n=>{if(n.isInstancedMesh)n.dispose();});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}
-  return {root,environment:exterior.environment,update,stats,dispose};
+  return {root,environment:exterior.environment,terminalMaterial,update,stats,dispose};
 }

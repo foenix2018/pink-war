@@ -29,7 +29,8 @@ import { createFortifiedArena, paintFortressSky } from './arena-fortress.js?v=pw
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';
-import { createShootingRangeArt } from './shooting-range-art.js?v=hub-ios-ultra-1-bag-2';
+import { createShootingRangeArt } from './shooting-range-art.js?v=stand-blender-1';
+import { createStandDecor,standBlenderVoulu } from './stand-decor.js';
 import { createMoon } from './moon.js';
 import { createNoxLabArt } from './nox-lab-art.js?v=noxlab-1';
 import {createCampaignArt as createBreachArt} from './breach-art.js';
@@ -51,14 +52,15 @@ const glowTexture = () => canvasTexture(128, 128, (c, w) => {
   c.fillStyle = g; c.fillRect(0, 0, w, w);
 });
 
-export async function createScene(canvas, quality, forceWebGL = false, characterId = 'ghju', { startInRange = false, fastArena = false } = {}) {
+export async function createScene(canvas, quality, forceWebGL = false, characterId = 'ghju', { startInRange = false, fastArena = false, chargement = null } = {}) {
   loadSE03().catch(()=>{}); // SE-03 (vague 1 de l'arène) : modèle Blender préchargé
   let character=characterForId('ghju'),themeApplied=false;
   const palette={...character.palette},themeHalos=[];
   const deviceEnvironment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,
     rendererHint:new URLSearchParams(location.search).get('renderer')};
   const rangeProfile=q=>hubProfile(graphicsProfile(deviceEnvironment,q,forceWebGL),q,{preferCompatible:deviceEnvironment.rendererHint!=='webgpu'});
-  const profile=startInRange?rangeProfile(quality):graphicsProfile(deviceEnvironment,quality,forceWebGL);
+  // Le stand Blender (stand-decor.js) se dessine en WebGL 2 ; `?renderer=webgpu` garde l'ancien décor.
+  const profile=startInRange?{...rangeProfile(quality),...(deviceEnvironment.rendererHint==='webgpu'?{}:{preferWebGL:true})}:graphicsProfile(deviceEnvironment,quality,forceWebGL);
   let activeProfile=profile;
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   canvas=prepared.canvas;const renderer=prepared.renderer;
@@ -116,10 +118,10 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   let shadowTime=0,shadowEntities=[],shadowHeight=e=>e.elevation||e.homeHeight||0;
   function trackShadows(x,z,elevation=0){
     // Selection changes the canonical sun direction; the map follows play.
-    const direction=rangeActive?{x:-4,y:4.4,z:3}:{x:-30,y:50,z:20};
+    const stand=standActif(),direction=stand?{x:-1.6,y:9,z:1.3}:rangeActive?{x:-4,y:4.4,z:3}:{x:-30,y:50,z:20};
     // Ground contact remains active, but the stand owns its own ceiling maps.
     worldShadows.update(shadowTime,{x,z,elevation},{entities:shadowEntities,heightAt:shadowHeight,
-      maps:!rangeActive&&(activeProfile.shadows||localShadowMapsAllowed(activeProfile,quality)),manageRenderer:!rangeActive});
+      maps:(!rangeActive||stand)&&(activeProfile.shadows||localShadowMapsAllowed(activeProfile,quality)),manageRenderer:!rangeActive||stand});
     sun.position.set(sun.target.position.x+direction.x,elevation+direction.y,sun.target.position.z+direction.z);
   }
   const rim = new T.DirectionalLight(0x9abfff, 1.08); rim.position.set(30, 12, -35); scene.add(rim);
@@ -344,8 +346,9 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     if(!sp09Warm&&sim.fortressArena&&sim.wave>=3){sp09Warm=true;void preloadSP09(lowEnemies);}
     if(!troopersWarm&&sim.wave>=1&&sim.ordreTroopers!==false){troopersWarm=true;preloadTroopers();}
     if(arenaRoot.visible)city?.sync?.(sim);
-    if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);if(!rangeActive){shadowTime=sim.time;shadowEntities=[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);}
+    if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);if(!rangeActive||standActif()){shadowTime=sim.time;shadowEntities=[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);}
     setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);if(rangeActive&&!labActive)rangeArt.update(sim);if(labActive&&labArt)labArt.update(sim,time,renderer,localShadowMapsAllowed(activeProfile,quality));
+    if(standActif())rangeArt.decor.suivre(camera.position,sim.time);
     if(rangeActive&&!labActive){const observer=sim.interactionPosition||sim.player;if(Math.hypot(observer.x,observer.z-34.9)<12)rangeArt.setArmoryModels(fpsGun.userData.weaponModels,fpsGun.userData.kenneyVersion||0,character.id);rangeArt.shadows.update(sim.time,sim,false,{playerCaster:soldier.root.visible&&!renderer.xr?.isPresenting,armoryRevision:rangeArt.armoryRevision});}
     for(const event of sim.events||[]){
       if(event.type==='kill')beginDeath(event.id,sim,event);
@@ -402,8 +405,8 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     renderer.frameBudget?.configure(current);
     renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-    renderer.shadowMap.autoUpdate=!(rangeActive&&current.hubUltra);
-    if(rangeActive)rangeArt.shadows.setActive(!labActive,renderer,{dynamic:rangeDynamicShadows(current,quality),dirtyOnly:current.hubUltra});
+    renderer.shadowMap.autoUpdate=!standActif()&&!(rangeActive&&current.hubUltra);
+    if(rangeActive&&!standActif())rangeArt.shadows.setActive(!labActive,renderer,{dynamic:rangeDynamicShadows(current,quality),dirtyOnly:current.hubUltra});
     else renderer.shadowMap.enabled=shadowsEnabled()&&current.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
   }
   const stereo = new T.StereoCamera(); stereo.aspect = .5; stereo.eyeSep = .064;
@@ -415,7 +418,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     renderer.setViewport(innerWidth/2,0,innerWidth/2,innerHeight); renderer.setScissor(innerWidth/2,0,innerWidth/2,innerHeight); renderer.render(scene,stereo.cameraR);
     renderer.setScissorTest(false); renderer.setViewport(0,0,innerWidth,innerHeight);
   }
-  async function recover({quality:nextQuality=quality}={}) {
+  async function recover({quality:nextQuality=quality,range=rangeActive}={}) {
     if (recovery) return recovery;
     recovery = (async () => {
       const nextCanvas = renderer.domElement.cloneNode(false);
@@ -423,7 +426,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
       canvas.removeEventListener('webglcontextlost',contextLost);renderer.setAnimationLoop(null);enemyFailureFX.dispose();worldShadows.dispose();arenaOcclusion?.dispose();
       renderer.dispose();renderer.forceContextLoss?.();
       // Fresh resources avoid reusing texture state from a destroyed GPU device.
-      const next = await createScene(nextCanvas, nextQuality, true,character.id,{startInRange:rangeActive,fastArena});
+      const next = await createScene(nextCanvas, nextQuality, true,character.id,{startInRange:range,fastArena});
       next.setCampaignActive(campaignActive,'breach');
       next.setRangeActive(rangeActive);if(labActive)next.setLabActive(true);
       next.camera.position.copy(camera.position); next.camera.rotation.copy(camera.rotation); next.camera.fov = camera.fov; next.camera.updateProjectionMatrix();
@@ -444,6 +447,21 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   }
   if(!fastArena||startInRange)ensureRange();
   let campaignActive=false,rangeActive=false,labActive=false,labArt=null;
+  const standActif=()=>rangeActive&&!labActive&&!!rangeArt?.decor;
+  // Stand calculé dans Blender : chargé avant d'entrer, l'ancien décor reste le repli.
+  let standPret=null;
+  function prepareRange(etape){
+    if(rangeArt?.decor)return Promise.resolve(true);
+    if(!standBlenderVoulu(renderer,location.search))return Promise.resolve(false);
+    return standPret||=(async()=>{
+      try{
+        const decor=await createStandDecor(T,scene,{renderer,compact:!!(profile.phone||profile.headset),economie:!!(profile.phone&&['low','performance'].includes(quality)),etape});
+        ensureRange();decor.installer(rangeArt);rangeObstacles.splice(0,rangeObstacles.length,...rangeArt.obstacles);return true;
+      }catch(error){console.warn('Stand Blender indisponible, ancien décor conservé.',error);return false;}
+      finally{standPret=null;}
+    })();
+  }
+  if(startInRange)await prepareRange(chargement);
   resize();
   function styleBreach(){scene.fog.color.setHex(0x171329);sky.material.map=skyTexture;sky.material.needsUpdate=true;renderer.toneMappingExposure=1.05;hemisphere.intensity=.95;sun.intensity=1.8;rim.intensity=.48;hemisphere.color.setHex(0x9eafff);sun.color.setHex(0x9ebaff);portal.visible=false;dust.visible=false;}
   function setCampaignActive(enabled){
@@ -472,17 +490,18 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   function setRangeActive(enabled){
     const wasActive=rangeActive;rangeActive=!!enabled;
     if(rangeActive)ensureRange();
-    for(const light of [hemisphere,sun,rim])light.visible=!rangeActive;
+    const stand=standActif();rangeArt?.decor?.activer(stand);
+    for(const light of [hemisphere,sun,rim])light.visible=!rangeActive||stand&&light===sun;
     if(wasActive!==rangeActive)resize();
-    if(rangeActive)worldShadows.update(0,{x:0,z:0},{enabled:false,maps:false,manageRenderer:false});
+    if(rangeActive&&!stand)worldShadows.update(0,{x:0,z:0},{enabled:false,maps:false,manageRenderer:false});
     if(wasActive&&!rangeActive)rangeArt.update(null);
     if(rangeArt){
       rangeArt.root.visible=rangeActive&&!labActive;
-      rangeArt.shadows.setActive(rangeActive&&!labActive,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality),dirtyOnly:activeProfile.hubUltra});
+      rangeArt.shadows.setActive(rangeActive&&!labActive&&!stand,renderer,{dynamic:rangeDynamicShadows(activeProfile,quality),dirtyOnly:activeProfile.hubUltra});
     }
     if(labArt)labArt.root.visible=rangeActive&&labActive;
-    sun.castShadow=!rangeActive&&shadowsEnabled()&&activeProfile.shadows;
-    if(!rangeActive)renderer.shadowMap.enabled=shadowsEnabled()&&activeProfile.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
+    sun.castShadow=(!rangeActive||stand)&&shadowsEnabled()&&activeProfile.shadows;
+    if(!rangeActive||stand)renderer.shadowMap.enabled=shadowsEnabled()&&activeProfile.shadows&&!renderer.frameBudget?.stats().shadowsSuppressed;
     // The original portal and its particles are NOT children of arenaRoot.
     // Hide both explicitly; otherwise the survival gateway remains on the firing line.
     portal.visible=!rangeActive;
@@ -494,7 +513,12 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     obstacles.splice(0,obstacles.length,...(rangeActive?(labActive&&labArt?labArt.obstacles:rangeObstacles):campaignActive?campaignArt.obstacles:arenaObstacles));
     scene.fog.color.setHex(rangeActive?(labActive?0x0b1416:0x222536):campaignActive?0x847572:0x302030);
     scene.fog.density=rangeActive?(labActive?.0075:.0045):campaignActive?.0058:.0034;
-    if(rangeActive){rangeArt.enableMaterials();sun.color.setHex(0xffe9c9);renderer.toneMappingExposure=.93;hemisphere.intensity=0;sun.intensity=0;rim.intensity=0;moon.group.visible=false;sky.visible=false;}
+    if(stand){
+      // Lumière cuite : le soleil du jeu ne fait que poser l'ombre des personnages et des cibles, à la verticale des cloches.
+      sun.color.setHex(0xffd9ae);sun.intensity=.5;hemisphere.intensity=0;rim.intensity=0;moon.group.visible=false;sky.visible=false;
+      scene.fog.color.setHex(0x0a0c11);scene.fog.density=.0052;renderer.toneMappingExposure=1;
+    }
+    else if(rangeActive){rangeArt.enableMaterials();sun.color.setHex(0xffe9c9);renderer.toneMappingExposure=.93;hemisphere.intensity=0;sun.intensity=0;rim.intensity=0;moon.group.visible=false;sky.visible=false;}
     else {sky.visible=true;renderer.toneMappingExposure=campaignActive?.84:1.08;hemisphere.intensity=campaignActive?.62:.85;sun.intensity=campaignActive?1.36:1.25;rim.intensity=campaignActive?.18:1.08;}
     if(breachActive&&!rangeActive)styleBreach();
   }
@@ -509,7 +533,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     arenaRoot.visible=true;
     obstacles.push(...arenaObstacles);
   }
-  return {T,scene,camera,moon,beginDeath,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},get rangeArt(){return rangeArt;},setRangeActive,setLabActive,get labActive(){return labActive;},get labArt(){return labArt;},setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
+  return {T,scene,camera,moon,beginDeath,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},get rangeArt(){return rangeArt;},setRangeActive,prepareRange,setLabActive,get labActive(){return labActive;},get labArt(){return labArt;},setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
     holsterGun,setPlayerVisible,
     get lost(){return lost;},get backend(){return rendererLabel(renderer);},render:()=>{if(!lost){camera.updateWorldMatrix(true,false);moon.update(camera);lightBlade();renderer.render(scene,camera);}}};
 }

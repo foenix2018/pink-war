@@ -14,7 +14,7 @@ const RELIEF={sol:.16,beton:.85,platre:.6,metal:.35,asphalte:1.1,herbe:1,coffrag
 const CHAPITRE1=new Set(['brique','brique2','parpaing','pierre','rouille','tole','pave','planche','mousse','tissu']);
 const CREUSET=new Set(['roche','refract','larmee']);
 const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton']);
-const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url)};
+const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url)};
 const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
 const TO_LINEAR=Float32Array.from({length:256},(_,i)=>linear(i/255));
 function entete(buffer){
@@ -165,7 +165,7 @@ async function compressee(T,name,root,saut=0){
 const souffler=()=>new Promise(r=>setTimeout(r,0));
 // `niveaux` : chaque morceau garde deux listes de triangles plus légères, choisies par `eloigner` selon sa distance.
 export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false}={}){
- const seul=dossier==='planque',ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
+ const seul=dossier==='planque'||dossier==='stand',ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
  const petite=(f,d=ROOT)=>compressee(T,f,d,saut);
  const loader=new T.TextureLoader(),shared=new Map(),zones=new Map(),load=(f,d=ROOT)=>loader.loadAsync(new URL(f,d).href);
  const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);white.channel=1;white.needsUpdate=true;const rameaux=new Map();

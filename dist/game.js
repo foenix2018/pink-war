@@ -17,7 +17,7 @@ import {mountFilmLook} from './film-look.js';
 const cameraFeel=createCameraFeel();let filmLook=null,filmOn=null;
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import { ArenaGame, PORTAL, MAX_LEVEL, WEAPONS, starterWeaponIndex, weaponCycleOrder, clamp, segmentSphere, segmentBox, COMBO_WINDOW, PICKUP_HEAL, comboMultiplier } from './game-logic.js';
-import { createScene } from './scene.js?v=noxlab-1-se03-1-melee-1-bag-2';
+import { createScene } from './scene.js?v=stand-blender-1';
 import { NoxLabGame } from './nox-lab-game.js?v=noxlab-1';
 import { speakNox, stopNoxVoice } from './nox-voice.js?v=voix-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
@@ -436,6 +436,16 @@ async function start() {
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   const newCampaign=selectedMode==='breach';
   if(!vr?.active){beginScenarioLoading(selectedMode,character.id,'Préparation du secteur de combat…');setLoadingProgress(51,'Préparation des équipements…');}
+  // Stand de tir calculé dans Blender : il se dessine en WebGL 2 et se charge derrière l'écran de chargement.
+  if(selectedMode==='training'&&!world.rangeArt?.decor){
+    const etape=(n,total)=>setLoadingProgress(51+Math.round(12*n/total),'Stand de tir · décor et lumière…');
+    if(!world.renderer.isWebGLRenderer&&!vr?.active&&new URLSearchParams(location.search).get('renderer')!=='webgpu'){
+      recovering=true;world.renderer.setAnimationLoop(null);
+      try{world=await world.recover({range:true});wireRobotShutdownAudio();window.dispatchEvent(new CustomEvent('rosee-renderer-recovered'));}
+      catch(error){console.warn('Passage du stand en WebGL impossible',error);}
+      finally{recovering=false;lastTime=0;world.renderer.setAnimationLoop(frame);}
+    }else await world.prepareRange(etape);
+  }
   world.setCampaignActive(newCampaign,'breach');
   world.setLabActive(selectedMode==='noxlab');if(selectedMode!=='noxlab')world.setRangeActive(selectedMode==='training');
   const checkpoint=selectedMode==='breach'&&game?.state==='over'?game.checkpoint:null;
@@ -454,6 +464,7 @@ async function start() {
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       world.campaignArt.update(game,clock);world.sync(game,clock,0);updateCamera();
       setLoadingProgress(82,'Compilation des matériaux et des effets…');
+      if(world.rangeArt?.decor?.actif)await world.rangeArt.decor.prechauffer({renderer:world.renderer,camera:world.camera});
       await world.warm();
       world.render();
       setLoadingProgress(96,'Premier rendu graphique terminé…');
@@ -1136,7 +1147,7 @@ try {
   setLoadingProgress(18,'Initialisation du rendu WebGPU / WebGL…');
   const startInRange=boot?.intent==='play'&&selectedMode==='training';
   const fastArena=selectedMode==='arena'&&/OculusBrowser|\bQuest(?: 3S?)?\b/i.test(navigator.userAgent);
-  world = await createScene($('world'), settings.quality,fastArena,character.id,{startInRange,fastArena});setLoadingProgress(45,'Rendu 3D prêt · préparation du secteur…');world.setCharacter(character.id);game = armed(new ArenaGame(world.obstacles,Math.random,null,character.id));wireRobotShutdownAudio();
+  world = await createScene($('world'), settings.quality,fastArena,character.id,{startInRange,fastArena,...(startInRange&&{chargement:(n,total)=>setLoadingProgress(18+Math.round(24*n/total),'Stand de tir · décor et lumière…')})});setLoadingProgress(45,'Rendu 3D prêt · préparation du secteur…');world.setCharacter(character.id);game = armed(new ArenaGame(world.obstacles,Math.random,null,character.id));wireRobotShutdownAudio();
   $('renderer-label').textContent = `${world.backend.toUpperCase()} · CONÇU POUR LE TACTILE`;
   $('loading-status').textContent='Préparation du laboratoire et des équipements…';
   if(boot?.intent!=='play'){

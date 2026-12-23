@@ -1,7 +1,7 @@
 import {attachRangeVentilation} from './range-ventilation.js';
 import {attachRangeVault} from './range-vault-structure.js';
 import {batchStaticGeometry} from './static-geometry-batch.js';
-import {createRangeDebrief} from './range-aegis-debrief.js?v=rear-wall-v1';
+import {createRangeDebrief} from './range-aegis-debrief.js?v=rear-wall-v2';
 import {createFPSChapter} from './fps-environments.js';
 import {createIndustrialLightBatch} from './industrial-light.js';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
@@ -138,7 +138,7 @@ export function createShootingRangeArt(T,scene,options={}){
   indoorFill.name='Eclairage diffus du stand';
   indoorFill.userData.indoorFill=true;
   root.add(indoorFill);
-  root.add(new T.AmbientLight(0xa2bddb,.43));
+  const indoorAmbient=new T.AmbientLight(0xa2bddb,.43);root.add(indoorAmbient);
   // Cool task lighting and a restrained rose fill establish the arsenal palette.
   const key=new T.DirectionalLight(0xc7e4ff,.64);key.position.set(-5,4.5,23);key.target.position.set(0,0,10);root.add(key,key.target);
   const fill=new T.DirectionalLight(0xee81bd,.31);fill.position.set(9,4,-44);fill.target.position.set(0,0,-12);root.add(fill,fill.target);
@@ -456,13 +456,23 @@ export function createShootingRangeArt(T,scene,options={}){
   const sensorRing=new T.RingGeometry(.11,.12,24);sensorRing.translate(0,1.80,.012);
   const scarGeo=new T.RingGeometry(.012,.035,10),dentGeo=new T.CircleGeometry(.013,10);
   const trackGeo=new T.BoxGeometry(1,1,1);
+  // Décor Blender (stand-decor.js) : mêmes cibles, mêmes mouvements, pièces modelées.
+  let modeleCible=null;
   const hardwareGeos=[outlineGeo,cylinderGeo,silhouette,scoreRing,sensorRing,scarGeo,dentGeo,trackGeo];
   function releaseTarget(item){
     item.carrier.removeFromParent();
     item.track?.removeFromParent();
     item.carrier.traverse(n=>{if(n.isMesh&&!hardwareGeos.includes(n.geometry)&&n.geometry!==circle)n.geometry.dispose();});
   }
+  function makeModelledTarget(id){
+    const piece=(nom,parent)=>{const g=new T.Group();g.name=nom;for(const p of modeleCible[nom]){const m=new T.Mesh(p.geometry,p.material);m.castShadow=true;m.receiveShadow=true;g.add(m);}parent.add(g);return g;};
+    const carrier=new T.Group();carrier.name='Cible escamotable '+id;root.add(carrier);
+    const target=new T.Group();carrier.add(target);piece('plaque',target);
+    const item={carrier,target,pole:piece('mat',carrier),foot:piece('pied',carrier),hinge:piece('charniere',carrier),marked:false,track:null,modelled:true};
+    targetGroups.set(id,item);return item;
+  }
   function makeTarget(id){
+    if(modeleCible)return makeModelledTarget(id);
     const carrier=new T.Group();carrier.name='Cible escamotable '+id;root.add(carrier);
     const target=new T.Group();carrier.add(target);
     const steel=new T.Mesh(silhouette,mats.target);steel.name='Silhouette balistique en acier biseauté';steel.castShadow=true;steel.receiveShadow=true;target.add(steel);
@@ -505,7 +515,7 @@ export function createShootingRangeArt(T,scene,options={}){
       const item=targetGroups.get(t.id)||makeTarget(t.id);
       const pos=targetPosition(t,sim.time);
       if(t.range>0&&!item.track){
-        item.track=new T.Mesh(trackGeo,mats.metal);item.track.name='Rail motorisé de cible';item.track.receiveShadow=true;root.add(item.track);
+        item.track=new T.Mesh(trackGeo,modeleCible?.mat[0].material||mats.metal);item.track.name='Rail motorisé de cible';item.track.receiveShadow=true;root.add(item.track);
         item.track.position.set(t.x,.035,t.z);item.track.scale.set(t.kind==='lateral'?t.range*2+.6:.12,.045,t.kind==='depth'?t.range*2+.6:.12);
       }
       item.carrier.position.set(pos.x,pos.y,pos.z);
@@ -542,5 +552,9 @@ export function createShootingRangeArt(T,scene,options={}){
     root.traverse(node=>{if(node.isMesh&&!hardwareGeos.includes(node.geometry)&&node.geometry!==circle)node.geometry.dispose();});
     circle.dispose();hardwareGeos.forEach(g=>g.dispose());Object.values(mats).forEach(m=>m.dispose());textures.forEach(t=>t?.dispose());
   }
-  return {root,obstacles,update,dispose,shadows,get armoryRevision(){return armoryVersion;},setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({vault,ventilation:ventilation.stats,debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),architectureBatch,neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
+  const vivants=[indoorFill,indoorAmbient,key,key.target,fill,fill.target,...shadowLights.flatMap(l=>[l,l.target]),armoryLamp,armoryLamp.target,
+    ...controlGroups.map(c=>c.root),displayModels,armoryHover,bag.root,...(debrief.ecran?[debrief.ecran]:[])];
+  return {root,obstacles,update,dispose,shadows,vivants,decor:null,ecranTerminal:siege.terminalMaterial,
+    lumieres:{voute:indoorFill,ambiance:indoorAmbient,cle:key,appoint:fill,travees:shadowLights,ratelier:armoryLamp},
+    poserCible(modele){modeleCible=modele;for(const p of Object.values(modele).flat())hardwareGeos.push(p.geometry);for(const item of targetGroups.values())releaseTarget(item);targetGroups.clear();},get armoryRevision(){return armoryVersion;},setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({vault,ventilation:ventilation.stats,debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),architectureBatch,neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size;}};
 }
