@@ -9,7 +9,7 @@ test('stance control is independent from the hidden palette and switches state w
  assert.doesNotMatch(js,/touchActionLayer\.append\(crouchButton/);
  assert.match(js,/\(any-pointer: coarse\)/);
  assert.match(js,/navigator\?\.maxTouchPoints/);
- assert.match(js,/crouchButton\.setAttribute\('aria-pressed',String\(!!game\.player\?\.crouched\)\)/);
+ assert.match(js,/writeAttr\(crouchButton,'aria-pressed',String\(!!game\.player\?\.crouched\)\)/);
  assert.match(js,/if\(pressNow\)\{[^}]*e\.preventDefault\(\);command\('crouch'\)/);
  assert.doesNotMatch(js,/__pwCrouchPressAt/);
  const css=read('combat-hud.css');

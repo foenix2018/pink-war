@@ -124,8 +124,8 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
     const travelling=(locomotion.speed||0)>.1;
     const movement=flight.airborne?'jump':flight.crouched&&travelling?'crouchWalk':
       model.nativeMotion==='run'?'run':travelling?'walk':'idle';
-    cape.update(time,movement,.63,{velocity:locomotion.forward||0,lateral:locomotion.lateral||0,turn:locomotion.turn||0,vertical:locomotion.verticalSpeed||0});
-    tabard.update(time,movement,.63,{velocity:locomotion.forward||0,lateral:locomotion.lateral||0,turn:locomotion.turn||0,vertical:locomotion.verticalSpeed||0});
+    if(cape.anchor.visible)cape.update(time,movement,.63,{velocity:locomotion.forward||0,lateral:locomotion.lateral||0,turn:locomotion.turn||0,vertical:locomotion.verticalSpeed||0});
+    if(tabard.anchor?.visible!==false)tabard.update(time,movement,.63,{velocity:locomotion.forward||0,lateral:locomotion.lateral||0,turn:locomotion.turn||0,vertical:locomotion.verticalSpeed||0});
   };
   const dispose=model.dispose.bind(model);
   model.dispose=()=>{

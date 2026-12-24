@@ -7,3 +7,7 @@ Les règles de la dernière passe complètent cette charte. Respecter la [direct
 Chaque secteur jouable doit avoir une fonction lisible, des accès praticables, du mobilier cohérent et des murs dont les collisions suivent la géométrie visible. Documenter les vérifications disponibles et l’état de chaque zone dans le [registre de revue de campagne](docs/campaign-architecture-review.json).
 
 Pour tous les niveaux, donner une silhouette fonctionnelle et identifiable à chaque objet visible. Traiter les cubes, anneaux et autres formes primaires utilisés comme objet final. Aménager chaque espace jouable selon son rôle dans le récit et son usage. Donner aussi une fonction lisible aux espaces de circulation, voies de secours, lignes de tir et dégagements de sécurité. Vérifier ces exigences secteur par secteur dans le moteur.
+
+## Fluidité (tout nouveau niveau)
+
+Appliquer `docs/FLUIDITE_NIVEAUX.md` : moteur créé par `dist/level-fluidity.js`, temps d'image réel, shaders préparés avant apparition, HUD réécrit seulement s'il change. Le décor et la lumière ne sont pas sacrifiés.

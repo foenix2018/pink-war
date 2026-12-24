@@ -18,6 +18,9 @@ import {paintCompanionPortrait} from './companion-portrait.js?v=phase-shell-v2-f
 import {mountCombatVitals} from './combat-vitals-disc.js?v=anneaux-verre-3';
 import {mountAmmoDisc} from './combat-ammo-disc.js?v=munitions-pointilles-2';
 let activeCombatHud = null;
+// Réécrire un attribut ou un texte identique invalide quand même l'affichage : on ne touche au DOM que s'il change.
+function writeAttr(el,name,value){const v=String(value);if(el.getAttribute(name)!==v)el.setAttribute(name,v);}
+function writeText(el,value){const v=String(value);if(el.textContent!==v)el.textContent=v;}
 export const getActiveCombatHud = () => activeCombatHud;
 const STYLESHEET = 'combat-hud.css?v=voile-leger-2';
 const HEROES = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
@@ -328,7 +331,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       actionCombat=combatActions;currentGame=game;journal.update(game,journalPosition);
       eclipseButton.hidden=typeof game?.selectWeapon!=='function'||game?.canEquipWeapon?.(ECLIPSE_SLOT)!==true;
       eclipseButton.disabled=!active||game?.state!=='playing';
-      eclipseButton.setAttribute('aria-pressed',String(game?.weaponIndex===ECLIPSE_SLOT));
+      writeAttr(eclipseButton,'aria-pressed',String(game?.weaponIndex===ECLIPSE_SLOT));
       const suit=hudSuitState(game,capabilities);suitNow=suit;paintSuit(suit);
       if(last.get('fuel')!==suit.fuel){last.set('fuel',suit.fuel);suitButton.dataset.fuel=suit.fuel===null?'':String(Math.ceil(suit.fuel*100));
         prop(suitButton,'--pw-fuel',suit.fuel===null?'100%':Math.ceil(suit.fuel*100)+'%');}
@@ -353,11 +356,11 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       text('vitalNote',s.critical?'CRITIQUE':broken?'BOUCLIER ROMPU':'');text('charges',String(s.charges));
       const ready=!s.launcher40||s.launcherRemaining===0,can=canLaunch();
       touchSkills.update(active&&combatActions,{eclipseAvailable:!eclipseButton.hidden,eclipseEquipped:game.weaponIndex===ECLIPSE_SLOT});chargeButton.hidden=!active||!combatActions;grenadeButton.hidden=!combatActions;
-      chargeButton.disabled=!active||!!game.weapon?.melee;chargeButton.setAttribute('aria-label','Charge : un coup par appui — crosse, puis pied, puis poing de la main libre en appuyant à nouveau');
+      chargeButton.disabled=!active||!!game.weapon?.melee;writeAttr(chargeButton,'aria-label','Charge : un coup par appui — crosse, puis pied, puis poing de la main libre en appuyant à nouveau');
       grenadeButton.disabled=!active||!can;
-      grenadeButton.querySelector('.pw-hud-grenade-count').textContent=s.launcher40?(ready?'40':String(s.launcherRemaining)):String(s.charges);
-      grenadeButton.setAttribute('aria-label',s.launcher40?'Lance-grenades 40 mm · '+(ready?'PRÊT':'Recharge dans '+s.launcherRemaining+' secondes'):'Lancer une grenade à impulsion · '+s.charges+' disponibles');
-      crouchButton.setAttribute('aria-pressed',String(!!game.player?.crouched));
+      writeText(grenadeButton.querySelector('.pw-hud-grenade-count'),s.launcher40?(ready?'40':String(s.launcherRemaining)):String(s.charges));
+      writeAttr(grenadeButton,'aria-label',s.launcher40?'Lance-grenades 40 mm · '+(ready?'PRÊT':'Recharge dans '+s.launcherRemaining+' secondes'):'Lancer une grenade à impulsion · '+s.charges+' disponibles');
+      writeAttr(crouchButton,'aria-pressed',String(!!game.player?.crouched));
       const arc=s.hit?(s.hit.angle*180/Math.PI).toFixed(0)+'|'+s.hit.strength.toFixed(2):'';
       enemyAlerts.update(game,active&&combatActions);
       if(last.get('arc')!==arc){last.set('arc',arc);hitRing.style.opacity=s.hit?s.hit.strength.toFixed(2):'0';if(s.hit)hitRing.style.setProperty('--angle',(s.hit.angle*180/Math.PI).toFixed(1)+'deg');}

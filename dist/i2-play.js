@@ -303,7 +303,7 @@ function updateCamera(){
 }
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2100000/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false)}
 async function boot(){
- renderer=new WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'});
+ renderer=new WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'});renderer.debug.checkShaderErrors=false;
  renderer.outputColorSpace=T.SRGBColorSpace;
  camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.05,140);scene.add(camera);
  addEventListener('resize',resize);resize();

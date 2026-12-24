@@ -46,7 +46,7 @@ export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAva
    else if(e.type==='nano-error')message('Fabrication suspendue',e.message,7);
   },
   update(game,dt){
-   const n=game?.nano;root.visible=!!n&&['playing','paused'].includes(game.state);if(notice&&(!root.visible||performance.now()>lastMessageUntil||doc.querySelector('.pw-gear-open')))notice.hidden=true;if(!root.visible)return;
+   const n=game?.nano;root.visible=!!n&&['playing','paused'].includes(game.state);if(notice&&!notice.hidden&&(!root.visible||performance.now()>lastMessageUntil||doc.querySelector('.pw-gear-open')))notice.hidden=true;if(!root.visible)return;
    const active=game.state==='playing';dt=active?dt:0;
    const ids=new Set(n.plans.map(p=>p.id));for(const [id,g]of plans)if(!ids.has(id)){g.userData.dispose();g.removeFromParent();plans.delete(id);}
    for(const plan of n.plans){const g=plans.get(plan.id)||tablet(plan);g.visible=Math.hypot(plan.x-game.player.x,plan.z-game.player.z)<55;}

@@ -487,7 +487,7 @@ void installPinkWarsSoldier(T,scene,hero,mats,{loadHeroTexture:compact?createRef
 if(queries)window.__PINK_CREUSET={
  status:()=>({running,phase:seq?.snapshot(),position:game?.player,obstacles:colliders.length,suit:game?.suitStats?.level,rigSuit:rig?.model.equipmentLevel,armsSuit:outfitArms?.stage,armsPieces:outfitArms?.snapshot().pieces,guidance:hud.root.querySelector('.pw-hud-guide')?.getAttribute('aria-label'),backend:rendererLabel(renderer),world:world.stats,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls}),
  station:i=>world.stations[i],
- snapshot:()=>seq?.snapshot(),cover:()=>cover.snapshot(),
+ snapshot:()=>seq?.snapshot(),cover:()=>cover.snapshot(),vague:(...a)=>wave(...a),
  game:()=>game,world,sequence:()=>seq,defenses:()=>defenses?.snapshot(),boss:()=>({acteur:bossActor,modele:!!bossModel}),
  placer(x,z,cap=yaw,site=0){Object.assign(game.player,{x,z,elevation:world.height(x,z),verticalSpeed:0,grounded:true});yaw=cap;pitch=site;},
  avancer(n=1,dt=1/30){for(let i=0;i<n&&running&&!paused;i++)tick(dt);},

@@ -18,6 +18,7 @@ try{
  if(q.get('renderer')==='webgpu'){
   renderer=new T.WebGPURenderer({canvas,antialias:profile.antialias});await renderer.init();
  }else renderer=new WebGLRenderer({canvas,antialias:profile.antialias,preserveDrawingBuffer:q.has('clean')});
+ if(renderer.debug)renderer.debug.checkShaderErrors=false;
  installShadowReach(renderer);
  installRenderBudget(renderer,q.has('still')?{...profile,adaptive:false}:profile);
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.09;

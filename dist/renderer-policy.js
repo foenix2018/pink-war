@@ -70,7 +70,7 @@ function deadline(promise,milliseconds,label){
 
 export async function createCompatibleRenderer({canvas,WebGPU,WebGL,profile,timeout=6000}){
   let renderer,initialFailure=null,retired=false;
-  const present=async r=>{if(profile.quest)rememberQuestQuality(r,profile.quality);const {installShadowReach}=await import('./shadow-reach.js');installShadowReach(r);if((r.backend?.isWebGPUBackend||r.isWebGLRenderer)&&!profile.phone&&!profile.headset&&!profile.compatible&&!['low','performance'].includes(profile.artQuality)&&r.domElement?.ownerDocument){const {installFPSGrade}=await import('./fps-grade.js?v=hub-ultra-1');installFPSGrade(r,profile);}const budget=installRenderBudget(r,profile);
+  const present=async r=>{/* Vérifier chaque shader à sa première apparition fige l’image (jusqu’à plusieurs dizaines de ms) : ?shaders=verif pour déboguer. */if(r.debug&&!/[?&]shaders=verif\b/.test(globalThis.location?.search??''))r.debug.checkShaderErrors=false;if(profile.quest)rememberQuestQuality(r,profile.quality);const {installShadowReach}=await import('./shadow-reach.js');installShadowReach(r);if((r.backend?.isWebGPUBackend||r.isWebGLRenderer)&&!profile.phone&&!profile.headset&&!profile.compatible&&!['low','performance'].includes(profile.artQuality)&&r.domElement?.ownerDocument){const {installFPSGrade}=await import('./fps-grade.js?v=hub-ultra-1');installFPSGrade(r,profile);}const budget=installRenderBudget(r,profile);
    if(budget?.setLiveProfile&&!profile.headset){
     const env=r.domElement?.ownerDocument?.defaultView?.navigator;
     const compatible=rendererBackend(r)==='webgl'&&profile.compatible;

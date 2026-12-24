@@ -1,4 +1,5 @@
 import {padLook} from './sensitivity-options.js';
+import {frameDelta,simulationSlices} from './frame-timing.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {nextM01Transition} from './m01-transition-work.js';
 import {stepM01Trigger} from './m01-frame-work.js';
@@ -428,7 +429,7 @@ function ui(){
   const o=OPENING[stage];
   const boss=bossEnemy();
   const arena=greenhouseBossEnabled&&stage===CERBERE_STAGE&&!clearedFields.has(CERBERE_STAGE);
-  $('boss-hud').hidden=!boss||defenseFailed;
+  {const h=!boss||defenseFailed;if($('boss-hud').hidden!==h)$('boss-hud').hidden=h;}
   if(boss){const hp=Math.ceil(Math.max(0,boss.hp));if($('boss-hp').value!==hp)$('boss-hp').value=hp;}
   writeText($('objective'),defenseFailed?'Hors de combat':relayPending()?`Sectionne les trois cordons roses du relais d’ORDRE (${relayCuts.length}/${RELAY_CABLES.length}).`:arena?(boss?'Neutralise Cerbère-Ω pour déverrouiller le monte-charge.':fieldBroken?'Cerbère indisponible. Recharge la page.':fieldTask?'Cerbère-Ω approche…':'Avance dans la grande serre.') :gateField()?FIELD_SECTORS[stage].label:stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label);
   const fight=activeFight(),battle=fightRuntime();
@@ -436,7 +437,7 @@ function ui(){
   writeText($('combat'),fight?`INTÉGRITÉ ${Math.ceil(battle.game.player.hp)} · ${battle.game.ammo[battle.game.weaponIndex]}`:'');
   $('fire').hidden=!!touchControls?.root||!ready||defenseFailed||stage>=28;
   const action=$('action'),near=!!o.at&&Math.hypot(o.at[0]-player.x,o.at[1]-player.z)<o.radius;
-  action.hidden=!defenseFailed&&(!near||stage===23&&!archiveComplete||gateField());
+  {const h=!defenseFailed&&(!near||stage===23&&!archiveComplete||gateField());if(action.hidden!==!!h)action.hidden=!!h;}
   writeText(action,defenseFailed?'Reprendre au checkpoint':o.button||'Interagir');
   if(chapterHud){
    chapterHud.setContext(ready&&!action.hidden&&!defenseFailed&&!$('journal').open?action.textContent:'');
@@ -916,7 +917,7 @@ async function boot(){
    if(!xr?.active)queueFrame();
    nowSeconds=now*.001;recovery.battre(decor.stats.zone);
    const elapsed=time?Math.max(0,(now-time)/1000):0;
-   const dt=T.MathUtils.clamp(elapsed,0,.045);time=now;
+   /* Temps réel conservé quand l’affichage baisse (plafonné à 0,045 s, le héros avançait au ralenti). */const dt=frameDelta(elapsed,!!xr?.active);time=now;
    if(frameSamples&&elapsed>0&&!document.hidden)frameSamples[sampleCursor++%300]=elapsed*1000;
    let controls=null;
    if(xr?.active){
@@ -1019,8 +1020,10 @@ async function boot(){
      if(coverMove)rigSprint=false;player.crouched=autoCoverCrouch(player,coverMove,{crouched:player.crouched});
      if(!vaultMoved&&stage<28&&(x||z||coverMove)){
       const oldX=player.x,oldZ=player.z;
-      walkInStation(coverMove?coverMove.vx*dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed*dt/n,
-        coverMove?coverMove.vz*dt:(z*Math.cos(yaw)-x*Math.sin(yaw))*speed*dt/n,flags);
+      // Par petits pas : une image longue ne doit pas faire sauter un mur mince.
+      const slices=simulationSlices(dt);
+      for(let k=0;k<slices.count;k++)walkInStation(coverMove?coverMove.vx*slices.dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed*slices.dt/n,
+        coverMove?coverMove.vz*slices.dt:(z*Math.cos(yaw)-x*Math.sin(yaw))*speed*slices.dt/n,flags);
       rigMoving=coverMove?coverMove.moving:player.x!==oldX||player.z!==oldZ;
      }
      armorFlight.mantleBlocked=stage<8&&!vaultMoved&&!rigMoving&&!player.jumpY&&!rising&&z<-.29

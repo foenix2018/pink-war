@@ -29,7 +29,7 @@ export function createArcControl({getGame,canControl=()=>true}={}){
  button.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();fire();button.blur();});button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(e.detail===0)fire();});
  window.addEventListener('keydown',key);document.addEventListener('pointerdown',middleClick,true);document.addEventListener('mousedown',auxDefault,true);document.addEventListener('auxclick',auxDefault,true);
  function sync(){
-  const g=getGame?.(),hud=document.querySelector('.pw-hud');dockTouchSkill(hud,button,'arc');button.hidden=!active();if(!g||button.hidden)return;
+  const g=getGame?.(),hud=document.querySelector('.pw-hud');dockTouchSkill(hud,button,'arc');const hidden=!active();if(button.hidden!==hidden)button.hidden=hidden;if(!g||hidden)return;
   const busy=arcBusy(g.arc),charging=g.arc?.phase==='charge',cooldown=arcCooldown(g),miss=g.time-(g.arc?.errorAt??-100)<1;
   const state=charging?'charge':busy?'recover':cooldown>0?'cooldown':'ready',ready=cooldown>0?1-cooldown/ARC.cooldown:1,badge=charging?'⚡':cooldown>0?cooldown.toFixed(1)+' s':'ARC';
   const key=[state,badge,miss,g.characterId,Math.round(ready*40)].join('|');if(key===signature)return;signature=key;
