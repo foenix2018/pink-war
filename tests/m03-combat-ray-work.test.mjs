@@ -36,7 +36,7 @@ test('nearest collision and REC-04 sensor win in the same order with one final i
  const gun=new T.Group();const flash=new T.Object3D();gun.add(flash);flash.position.set(.9,1.1,2.4);gun.userData.flash=flash;
  for(const [wall,enemy,sensor] of [[[],[],null],[[.4,.15],[.19],null],[[.8,.7],[.19,.47],null],[[.4],[.16],.11],[[.4],[.16],.19]]){
   const fakeSensor={hitbox:(origin,far,near)=>sensor!=null&&sensor<near?{t:sensor}:null};
-  const aim=new Function('T','xr','camera','collisions','shotIntersection','traceEnemyHit','game','activeCampaignEnemies','rec04','view','playerRig','weapon','readTpsMuzzle',code+'return aimRay();')
+  const aim=new Function('T','xr','camera','collisions','shotIntersection','traceEnemyHit','game','activeCampaignEnemies','rec04','view','playerRig','weapon','readTpsMuzzle','defenses',code+'return aimRay();')
    (T,null,camera,wall,(_a,_b,t)=>t,(_a,_b,t)=>({t}),{},()=>enemy,fakeSensor,'fps',null,gun,()=>false);
   const forward=new T.Vector3();camera.getWorldDirection(forward);
   const depth=Math.min(1,...wall,...enemy,...(sensor==null?[]:[sensor]));

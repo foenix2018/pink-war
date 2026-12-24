@@ -7,7 +7,7 @@ function styles(doc) {
   if (doc.getElementById(STYLE_ID)) return;
   const s = doc.createElement('style'); s.id = STYLE_ID;
   s.textContent = `
-body.pw-cine>*:not(canvas):not(.pw-comms):not(.pw-cine-ui){visibility:hidden!important}
+body.pw-cine>*:not(canvas):not(.pw-comms):not(.pw-cine-ui),body.pw-cine .pw-hud *{visibility:hidden!important}
 .pw-cine-ui{position:fixed;inset:0;z-index:70;pointer-events:none}
 .pw-cine-bar{position:absolute;left:0;right:0;height:0;background:#000;transition:height .9s cubic-bezier(.2,.7,.2,1)}
 .pw-cine-bar.top{top:0}.pw-cine-bar.bottom{bottom:0}
