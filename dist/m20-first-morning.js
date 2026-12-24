@@ -1,13 +1,7 @@
-import {createVesperRoofShadows,VESPER_SUN} from './m20-vesper-shadows.js?v=1';
-import {createVesperCity} from './m20-vesper-city.js?v=1-sans-tours-ombres-apres-ordre';
-import {buildMorningFixtures} from './m20-morning-roof-fixtures.js';
-import {mountMorningPavers} from './m20-morning-roof.js';
-import {loadCrowdPack} from './campaign-crowd.js';
-import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
-import {Assembly,matrix} from './geo.js';
+import {createM18Rendu} from './m18-rendu.js';
+import {halo,volee,vider,SOLEILS} from './epilogue-actes.js';
 import {makeDisarm,disarmAt,disarmWalk,DISARM_CUT} from './m20-disarm.js?v=lylu-visage-8';
 import {ease} from './m20-post-credits-rules.js';
-import {DAWN_PHOTO} from './m20-dawn-cradle.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 export const DIALOGUE_EXTENSION=4.5;
 export const MORNING_DURATION=45.4+DIALOGUE_EXTENSION;
@@ -83,52 +77,24 @@ export function morningAt(t){
   black:Math.max(1-ease(.44,1.65,t),ease(42.4+DIALOGUE_EXTENSION,MORNING_DURATION,t)),title:credit&&t>=46.3+DIALOGUE_EXTENSION&&t<53.8+DIALOGUE_EXTENSION,done:t>=MORNING_CREDITS_END,
   retract:up};
 }
-export function createFirstMorning(T,{compact=false,reduced=false,gear={},cue=()=>{},onDispose=()=>{}}={}){
- const scene=new T.Scene();scene.background=new T.Color(0xdcafae);scene.fog=new T.FogExp2(0xd2a3a2,.0064);applyExteriorAtmosphere(T,scene,'epilogue');
- scene.fog.color.setHex(0xd5a8a6);scene.fog.density=.00635;
- const out=new T.Group();scene.add(out);out.name='Vesper / la ville blessée mais vivante';
- const mats=[],geo=[],tex=[],a=new Assembly(),unit=new T.BoxGeometry(1,1,1);geo.push(unit);
- const std=(color,roughness=.74,metalness=.13)=>{const m=new T.MeshStandardMaterial({color,roughness,metalness});mats.push(m);return m;};
- const basic=(color,other={})=>{const m=new T.MeshBasicMaterial({color,toneMapped:false,...other});mats.push(m);return m;};
- const tier=[0x495061,0x645e69,0x677381,0x5b6573,0x848286,0x7d7776,0x546c74].map(c=>std(c)), concrete=std(0x67727b), steel=std(0x849194,.58,.45), plank=std(0x7d6654), grass=std(0x5d745b), glaz=std(0x26374d,.39,.43), shade=std(0x3f4a54);
- const coral=basic(0xd69b9c),silver=std(0xb3ada2);
- const box=(m,x,y,z,w,h,d,r=0)=>a.add(unit,m,matrix([x,y,z],[0,r,0],[w,h,d]),false);
- // Rooftop, parapet and mended handrail: the camera never reuses the N20 battlefield.
- box(concrete,0,-.31,1.30,11.8,.61,10.8);box(shade,0,-.755,1.30,12.2,.30,11.2);box(tier[0],0,-18,1.30,11.26,34.8,10.2);
- const roof=mountMorningPavers(T,out);
- box(concrete,0,.24,-3.78,11.8,.44,.47);
- for(const q of [-1,1])box(concrete,q*5.74,.22,1.52,.40,.43,10.9);
- const roofFixtures=buildMorningFixtures({
-  steel,shade,coat:std(0x5b6568,.69,.38),worn:std(0x75685e,.82,.22),
-  aluminum:std(0xa6a7a5,.52,.57),black:std(0x272d31,.87,.09),
- },box);
- const cityMesh=createVesperCity(T,{compact});out.add(cityMesh.root);
- const roofShadow=createVesperRoofShadows(T,out,{compact});
- // The front service terrace shows ordinary work and a small lit pedestrian path.
- box(concrete,6.85,-5.22,-16.55,9.5,.44,6.0);box(tier[2],6.85,-21.38,-16.55,9.18,32.1,5.8);
- box(grass,8.52,-4.99,-17.4,2.72,.05,2.72);box(plank,4.48,-4.96,-17.4,1.14,.074,2.70);
- box(steel,6.85,-4.52,-19.49,9.55,.09,.078);
- for(let i=0;i<6;i++)box(steel,2.15+i*1.89,-4.74,-19.49,.045,.47,.050);
- a.build(out);for(const q of a.items)q.geometry.dispose();geo.push(...a.meshes.map(o=>o.geometry));
- const rim=new T.HemisphereLight(0xfde5df,0x7d86ae,1.02);scene.add(rim);
- const sun=new T.DirectionalLight(0xffbf89,3.32);sun.position.set(VESPER_SUN.x*28,VESPER_SUN.y*28,VESPER_SUN.z*28);scene.add(sun);
- // Cool bounce gives armour and faces separation without flattening the sun-lit city.
- const bounce=new T.PointLight(0xb7caf0,3.55,9,2);bounce.position.set(1.40,2.48,-.41);out.add(bounce);
- const frontBounce=new T.DirectionalLight(0xe9bfd8,.39);frontBounce.position.set(2,1.1,-.38);scene.add(frontBounce);
- const sunGlow=document.createElement('canvas');sunGlow.width=sunGlow.height=128;
- const sg=sunGlow.getContext('2d'),sgg=sg.createRadialGradient(64,64,0,64,64,64);
- sgg.addColorStop(0,'#ffffe8');sgg.addColorStop(.075,'#fffac9');sgg.addColorStop(.12,'#ffc980a0');sgg.addColorStop(.33,'#f3a25234');sgg.addColorStop(1,'#ffb25900');
- sg.fillStyle=sgg;sg.fillRect(0,0,128,128);
- const halo=new T.CanvasTexture(sunGlow);halo.colorSpace=T.SRGBColorSpace;tex.push(halo);
- const dawnMat=new T.SpriteMaterial({map:halo,color:0xffbb77,opacity:.85,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,toneMapped:false});mats.push(dawnMat);
- const dawn=new T.Sprite(dawnMat);dawn.position.set(-11,11,-188);dawn.scale.set(57,57,1);scene.add(dawn);
- const sky=new T.Mesh(new T.SphereGeometry(325,32,14),basic(0xffffff,{side:T.BackSide,depthWrite:false,fog:false}));geo.push(sky.geometry);sky.renderOrder=-50;sky.visible=false;scene.add(sky);applyExteriorAtmosphere(T,scene,'epilogue',{sky,photo:true});
- let disposed=false,photo=false,players=[],actions=[],t=0,realTime=0,st=morningAt(0);
- const photoReady=new T.TextureLoader().loadAsync(new URL(DAWN_PHOTO,import.meta.url).href).then(photoMap=>{
-  if(disposed){photoMap.dispose();return;}
-  photoMap.colorSpace=T.SRGBColorSpace;photoMap.repeat.x=-1;photoMap.offset.x=1;photoMap.updateMatrix();tex.push(photoMap);
-  sky.material.map=photoMap;sky.material.needsUpdate=true;sky.rotation.y=1.44;sky.visible=true;photo=true;
- }).catch(()=>{});
+// Navettes et métro cuits avec la ville : seule leur place change. [départ, vitesse, course] le long de x.
+const TRAFIC=Object.freeze({navette0:[-34,3.2,150],navette1:[46,-4.1,170],navette2:[-90,5.2,210],navette3:[18,-2.3,120]});
+// Le disque du soleil est montré 15° plus près de l'axe que la lumière cuite : il entre dans le cadre du dernier plan.
+const SOLEIL_VU=Object.freeze([-.367,.20,-.909]);
+const METRO=Object.freeze({depart:26.6,vitesse:9.5});
+export function createFirstMorning(T,{compact=false,reduced=false,gear={},cue=()=>{},renderer=null,onDispose=()=>{}}={}){
+ const scene=new T.Scene();scene.name='Vesper / la ville blessée mais vivante';scene.background=new T.Color(0xb98a7e);scene.fog=new T.FogExp2(0xbd8f86,.0036);
+ // Toit et ville modélisés et éclairés dans Blender ; ici, seuls les deux héros reçoivent une lampe, celle du même soleil.
+ const out=new T.Group();scene.add(out);const R=createM18Rendu(T,out,{compact,dossier:'epilogue',renderer,niveaux:compact});
+ const sun=new T.DirectionalLight(0xffc592,2.2),direction=new T.Vector3(...SOLEILS.toit).normalize();sun.position.copy(direction).multiplyScalar(26);sun.target.position.set(0,0,-1.2);sun.castShadow=true;
+ sun.shadow.mapSize.setScalar(compact?1024:2048);Object.assign(sun.shadow.camera,{left:-4.6,right:4.6,top:4.6,bottom:-4.6,near:4,far:44});sun.shadow.bias=-.0004;sun.shadow.normalBias=.022;sun.shadow.radius=3;scene.add(sun,sun.target);
+ const dawn=halo(T,SOLEIL_VU,{taille:130,force:.95,couleur:0xffc98a}),birds=volee(T,compact?11:19);scene.add(dawn.sprite,birds.mesh);
+ let disposed=false,photo=false,pieces={},players=[],actions=[],t=0,realTime=0,st=morningAt(0),plan='',plante=0;
+ const decor=(async()=>{
+  const toit=await R.zone('toit'),ville=await R.zone('vesper');if(disposed)return;
+  scene.environment=toit.env;scene.environmentIntensity=toit.KE;pieces=Object.fromEntries(ville.pieces);
+  await R.poserCiel(scene,{fichier:'ciel',intensite:1});photo=true;
+ })();
  const actors=Promise.allSettled(['ghju','lylu'].map(async (id,i)=>{
   const g=await installPinkWarsSoldier(T,scene,id);
   try{
@@ -143,40 +109,12 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},cue=()
  }));
  const impactPlayed=[false,false],gesture=[];
  const poseLocked=[false,false];
- const vehicles=Array.from({length:5},(_,i)=>{
-  const root=new T.Group();scene.add(root);
-  const body=new T.Mesh(unit,i%2?silver:steel);body.scale.set(2.7,.48,.85);root.add(body);
-  const canopy=new T.Mesh(unit,glaz);canopy.position.set(.13,.25,0);canopy.scale.set(1.13,.32,.58);root.add(canopy);
-  for(const z of [-.56,.56]){const n=new T.Mesh(unit,shade);n.position.set(0,-.025,z);n.scale.set(1.55,.29,.26);root.add(n);}
-  const rear=new T.Mesh(unit,coral);rear.scale.set(.045,.07,.55);rear.position.x=-1.38;root.add(rear);
-  return{root,i};
- });
- const children=[],childGeometry=new Set(),childMaterials=new Set();
- const childKeys=['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR','ThighL','ThighR','KneeL','KneeR','FootL','FootR'];
- const releaseChildren=()=>{
-  for(const g of childGeometry)g.dispose();
-  for(const m of childMaterials)m.dispose();
-  childGeometry.clear();childMaterials.clear();
- };
- const childReady=loadCrowdPack('epilogue').then(({scene:cast})=>{
-  cast.traverse(o=>{if(o.isMesh){childGeometry.add(o.geometry);childMaterials.add(o.material);}});
-  if(disposed){releaseChildren();return;}
-  for(let i=0;i<3;i++){
-   const id='AUBE_0'+(i+1),root=cast.getObjectByName(id);if(!root)continue;
-   const bones=Object.fromEntries(childKeys.map(k=>[k,root.getObjectByName(id+'_'+k)]));
-   if(Object.values(bones).some(v=>!v))continue;
-   root.visible=false;out.add(root);children.push({root,bones,i,hip:bones.Pelvis.position.y});
-  }
- }).catch(error=>console.warn('Vesper / jeunes du quartier indisponibles',error));
  function tick(dt,camera){
   realTime=Math.min(MORNING_CREDITS_END+ROOF_TOTAL_EXTENSION,realTime+Math.max(0,dt||0));
   t=Math.min(MORNING_CREDITS_END,morningStoryTime(realTime));st=morningAt(t);
   if(t<1.65)st.black=1-ease(.44,1.65,realTime); // Keep the fade independent of the slower feet.
   const shot=morningShotAt(t);
-  cityMesh.update(t,st.city);
-  dawn.visible=st.city&&shot!=='ghju-profile';
-  dawn.position.x=shot==='rear-tracking'?18:-11;
-  dawn.position.y=shot==='boots'||shot==='weapon-insert'?14:shot==='city-aerial'?12:27;
+  out.visible=st.city;
   if(camera){
    const fit=Math.max(1,Math.min(1.7,1.18/(camera.aspect||1.7)));
    if(shot==='boots'){
@@ -197,8 +135,9 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},cue=()
     camera.lookAt(point.x-.22,point.y+.020,point.z-.13);
    }else if(shot==='city-aerial'){
     const p=reduced?.30:ease(CITY_AERIAL_START,WALKTHROUGH_START,t);
-    camera.position.set(13+9*p,12.7+6.6*p,15.2+1.5*p);
-    camera.fov=58;camera.lookAt(-4-5*p,-9-5*p,-31-9*p);
+    // recul au-dessus du toit : les deux silhouettes d'abord, puis la ville entière, ses grues et ses blessures
+    camera.position.set(3.1+6.4*p,3.3+13.2*p,5.6+15.8*p);
+    camera.fov=50+4*(fit-1);camera.lookAt(.4-5.5*p-(camera.aspect<1?1.6+7.5*p:0),.6-6.6*p,-9-30*p);
    }else if(shot==='ghju-profile'){
     const face=players[0]?.model?.actor?.bone('Head');
     const fp=face?face.getWorldPosition(new T.Vector3()).add(new T.Vector3(-.01,.108,-.023)).toArray():undefined;
@@ -241,40 +180,16 @@ export function createFirstMorning(T,{compact=false,reduced=false,gear={},cue=()
    // The following frames update only facial morphs; no idle or hand IK.
    if(t>=STATIC_POSE_AT)poseLocked[i]=true;
   }
-  const smallProps=[];
-  if(st.city&&!['dialogue','ghju-profile'].includes(shot))for(const act of actions){
-   const hp=act.helmetGrounded?act.helmetInsert():null,wp=act.weaponInsert();
-   if(hp)smallProps.push({x:hp.x,y:hp.y,z:hp.z,rx:.21,rz:.24});
-   if(wp&&wp.y<.34)smallProps.push({x:wp.x,y:wp.y,z:wp.z,rx:.27,rz:.13});
-  }
-  roofShadow.update(t,shot,players,smallProps,st.city);
   if(!st.city)actions.forEach(act=>act.hide());
-  for(const {root,i} of vehicles){
-   const f=((t*(4.4+i*.62)+i*49.97)%238)-119;
-   root.position.set(i%2?-f:f,3.4+i*3.8,-60-i*15.3);root.rotation.y=i%2?Math.PI:0;
-  }
-  for(const {root,bones:b,i,hip} of children){
-   root.visible=st.city&&shot!=='rear-tracking'&&shot!=='city-aerial'&&shot!=='ghju-profile';
-   if(!root.visible)continue;
-   const distance=(t*1.17+i*1.32)%11.4,forward=distance<=5.7,p=forward?distance:11.4-distance;
-   const stride=reduced?0:Math.sin(t*7.9+i*.93);
-   root.position.set(reduced?4.6+i*.88:4.05+p,-4.975,-16.78+i*.43);
-   root.rotation.y=(forward?1:-1)*Math.PI*.5;
-   b.Pelvis.position.y=hip+.030*Math.abs(stride);
-   b.Chest.rotation.x=reduced?0:.10;
-   b.Head.rotation.y=.17*Math.sin(i+(reduced?0:t*.61));
-   for(const [side,k] of [[-1,'L'],[1,'R']]){
-    const swing=stride*side;
-    b['Thigh'+k].rotation.x=-.31*swing;
-    b['Knee'+k].rotation.x=.34*Math.max(0,swing);
-    b['Foot'+k].rotation.x=-.15*swing;
-    b['Upper'+k].rotation.x=.31*swing-.06;
-    b['Elbow'+k].rotation.x=reduced?-.22:-.62-.13*Math.abs(swing);
-   }
-  }
+  for(const [nom,[x,v,L]] of Object.entries(TRAFIC))if(pieces[nom]){const f=((x+v*t+L)%(2*L)+2*L)%(2*L)-L;pieces[nom].position.x=f-x;}
+  if(pieces.metro)pieces.metro.position.x=Math.max(0,t-METRO.depart)*METRO.vitesse;
+  // Les héros ne bougent plus après les casques posés : leur ombre est gardée, sauf au changement de plan et quand GHJU tend la main.
+  const geste=t<STATIC_POSE_AT+.15||t>35.5+DIALOGUE_EXTENSION&&t<36.9+DIALOGUE_EXTENSION;sun.shadow.autoUpdate=geste;if(shot!==plan||t<plante+.2){sun.shadow.needsUpdate=true;if(shot!==plan){plan=shot;plante=t;}}
+  birds.mesh.visible=shot==='city-aerial'||shot==='rear-tracking';if(birds.mesh.visible)birds.suivre(t-CITY_AERIAL_START,[-46,9,-64],[52,17,-38],22);
+  if(camera){dawn.suivre(camera);if(compact)R.eloigner(camera.position,{pres:7,loin:24});}
   return st;
  }
- return {scene,ready:Promise.all([actors,photoReady,childReady]),tick,stats:()=>({time:realTime,storyTime:t,actors:players.filter(Boolean).length,faces:actions.filter(a=>a.hasFace).length,poseLocked:poseLocked.filter(Boolean).length,helmetsGrounded:actions.map(a=>a.helmetGrounded),helmetContact:actions.map(a=>a.helmetContact),shot:morningShotAt(t),walk:players.map((_,i)=>disarmWalk(t,i)),disarm:gesture,photo,traffic:vehicles.length,children:children.length,roofTiles:roof.tiles,roofTriangles:roof.triangles,roofFixtures,detailedFacades:cityMesh.stats.buildings,facadePanes:cityMesh.stats.panes,cityModel:cityMesh.stats,roofShadows:roofShadow.stats(),city:st.city,credits:st.credit,done:st.done}),dispose(){
-  disposed=true;roofShadow.dispose();cityMesh.dispose();roof.dispose();releaseChildren();actions.forEach(a=>a.dispose());players.forEach(g=>g.dispose());for(const g of geo)g.dispose();for(const m of mats)m.dispose();for(const x of tex)x.dispose();onDispose();
+ return {scene,ready:Promise.all([actors,decor]),tick,stats:()=>({time:realTime,storyTime:t,actors:players.filter(Boolean).length,faces:actions.filter(a=>a.hasFace).length,poseLocked:poseLocked.filter(Boolean).length,helmetsGrounded:actions.map(a=>a.helmetGrounded),helmetContact:actions.map(a=>a.helmetContact),shot:morningShotAt(t),walk:players.map((_,i)=>disarmWalk(t,i)),disarm:gesture,photo,traffic:Object.keys(pieces).length,decor:[...R.zones.keys()],city:st.city,credits:st.credit,done:st.done}),dispose(){
+  if(disposed)return;disposed=true;actions.forEach(a=>a?.dispose());players.forEach(g=>g?.dispose());vider(out);R.dispose();dawn.dispose();birds.dispose();sun.shadow.map?.dispose();scene.environment=null;onDispose();
  }};
 }

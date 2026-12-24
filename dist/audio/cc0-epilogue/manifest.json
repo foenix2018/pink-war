@@ -1,0 +1,32 @@
+[
+ {
+  "file": "marche.mp3",
+  "author": "Joseph Sardin",
+  "license": "CC0 (public domain)",
+  "source": "https://bigsoundbank.com/outdoor-market-1-s2728.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/2728.mp3",
+  "original_sha256": "ef6b788c98a4d97c8cb04496a251f13c98aadfff952c4f93185a3089c6bc4752",
+  "sha256": "d92501f7262b8a5f5476cac573833b3df697d454a2f242ce011c7e6cf914d887",
+  "transform": "20–64 s, mono 32 kHz, 56 kb/s, coupe-bas 90 Hz, −24 LUFS, fondus"
+ },
+ {
+  "file": "tram.mp3",
+  "author": "Joseph Sardin",
+  "license": "CC0 (public domain)",
+  "source": "https://bigsoundbank.com/tram-starts-and-departs-2-s3540.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/3540.mp3",
+  "original_sha256": "b24ace012a017db992544b70e83b18b5fd3782b5bebaacf482d4cc75a4baaee5",
+  "sha256": "650246753f6562281b5a4481a90cc4f70d2b94ebd59d47dfa43e9b14e06a47a6",
+  "transform": "0–18,3 s, mono 32 kHz, 64 kb/s, −20 LUFS, fondu final"
+ },
+ {
+  "file": "enfants.mp3",
+  "author": "Joseph Sardin",
+  "license": "CC0 (public domain)",
+  "source": "https://bigsoundbank.com/children-in-the-street-s0370.html",
+  "download": "https://bigsoundbank.com/UPLOAD/mp3/0370.mp3",
+  "original_sha256": "718256850b77e44a65ab972a55aa484b765f651b9120ff3981200b90e32d1a8f",
+  "sha256": "97e0a4140030ed4efcc6451788cc6fd27359a9ebb345350eba3c5abcd6a1e951",
+  "transform": "4,8–18,8 s, mono 32 kHz, 56 kb/s, coupe-bas 120 Hz, −24 LUFS, fondus"
+ }
+]

@@ -15,7 +15,7 @@ const RELIEF={sol:.16,beton:.85,platre:.6,metal:.35,asphalte:1.1,herbe:1,coffrag
 const CHAPITRE1=new Set(['brique','brique2','parpaing','pierre','rouille','tole','pave','planche','mousse','tissu']);
 const CREUSET=new Set(['roche','refract','larmee']);
 const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton']);
-const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url)};
+const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url)};
 const dossierDe=role=>CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18;
 const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
 const matiere=g=>g.role==='peint'?'metal':g.role;
@@ -263,7 +263,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
  }
  // Ciel lu directement dans son panorama. Le fond de three.js en refaisait un cube six fois plus lourd.
  async function poserCiel(scene,{fichier='ciel',intensite=2}={}){
-  const t=astc?await petite('ciel-m'):await load(fichier+'.webp');t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.colorSpace=T.SRGBColorSpace;
+  const t=astc?await petite(fichier+'-m'):await load(fichier+'.webp');t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.colorSpace=T.SRGBColorSpace;
   const dome=new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({name:'Ciel',uniforms:{ciel:{value:t},force:{value:intensite}},side:T.BackSide,depthTest:false,depthWrite:false,toneMapped:false,
    vertexShader:'varying vec3 vDir;void main(){vDir=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.0)).xyww;}',
    fragmentShader:`uniform sampler2D ciel;uniform float force;varying vec3 vDir;

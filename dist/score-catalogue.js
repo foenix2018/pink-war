@@ -12,16 +12,19 @@ export const SCORE=Object.freeze({
  corridor:track('locked-corridor','Locked Corridor'),
  blackout:track('blackout-protocol','Blackout Protocol')
 });
+// Film de fin : le matin après la guerre, jamais un thème de combat. Morceau du salon, hors de la partition des chapitres.
+export const SCORE_AUBE=Object.freeze({id:'titanium-hearts-at-dawn',title:'Titanium Hearts at Dawn',url:'./assets/music/salon/titanium-hearts-at-dawn.m4a'});
 export const CHAPTER_SCORE=Object.freeze({1:SCORE.spire,2:SCORE.corridor,3:SCORE.siege,4:SCORE.piston,5:SCORE.well,6:SCORE.machinery,7:SCORE.well,8:SCORE.blackout,9:SCORE.garden,10:SCORE.sector,11:SCORE.siege,12:SCORE.blackout,13:SCORE.machinery,14:SCORE.spire,15:SCORE.corridor,16:SCORE.garden,17:SCORE.siege,18:SCORE.machinery,19:SCORE.collapse,20:SCORE.well});
 export const chapterForMode=mode=>({campaign:1,campaign2:2,campaign3:3,campaign4:4,ligne9:5,campaign6:6,foret:7,campaign8:8,campaign9:9,campaign10:10,campaign11:11,campaign12:12,campaign13:13,campaign14:14,campaign15:15,campaign16:16,campaign17:17,campaign18:18,campaign19:19,campaign20:20}[mode]||1);
 export function scoreFor(level,{mode,finale=false}={}){
+ if(mode==='epilogue')return SCORE_AUBE;
  if(mode==='planque'||mode==='training')return SCORE.garden;
  if(mode==='arena'||mode==='breach'||finale)return SCORE.collapse;
  return CHAPTER_SCORE[level]||CHAPTER_SCORE[1];
 }
 // A bounded, quarter-second sample in the owner keeps audio decisions off the hot path.
 export function scoreMix({surface='gameplay',level=1,mode,game,dialogue=false,finale=false}={}){
- let combat=!!finale;
+ let combat=!!finale&&mode!=='epilogue';
  if(game?.player)for(const e of (game.enemies||[]).slice(0,64)){
   if(e.hp>0&&Math.hypot(e.x-game.player.x,e.z-game.player.z)<24){combat=true;break;}
  }

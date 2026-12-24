@@ -16,7 +16,11 @@ export const HUMAN_BODIES = Object.freeze({
  civ_f03: Object.freeze({role: 'civil', sex: 'f', label: 'Civile · débardeur'}),
  civ_f07: Object.freeze({role: 'civil', sex: 'f', label: 'Civile · veste'}),
  civ_med: Object.freeze({role: 'civil', sex: 'f', label: 'Soignante'}),
- civ_work: Object.freeze({role: 'civil', sex: 'm', label: 'Ouvrier'})
+ civ_work: Object.freeze({role: 'civil', sex: 'm', label: 'Ouvrier'}),
+ // Enfants de Vesper : épilogue seulement, jamais dans une scène de combat.
+ civ_c01: Object.freeze({role: 'enfant', sex: 'f', label: 'Fillette'}),
+ civ_c02: Object.freeze({role: 'enfant', sex: 'm', label: 'Garçon · pull bleu'}),
+ civ_c03: Object.freeze({role: 'enfant', sex: 'm', label: 'Garçon · t-shirt'})
 });
 export const HUMAN_ORDRE = Object.freeze(Object.keys(HUMAN_BODIES).filter(k => HUMAN_BODIES[k].role === 'ordre'));
 export const HUMAN_CIVIL = Object.freeze(Object.keys(HUMAN_BODIES).filter(k => HUMAN_BODIES[k].role === 'civil'));
@@ -106,6 +110,8 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
   neck: bone('Bip01 Neck'), head: bone('Bip01 Head'), handR: bone('Bip01 R Hand'), handL: bone('Bip01 L Hand'),
   foreR: bone('Bip01 R Forearm'), thighL: bone('Bip01 L Thigh'), thighR: bone('Bip01 R Thigh'), calfL: bone('Bip01 L Calf'), calfR: bone('Bip01 R Calf'), upperR: bone('Bip01 R UpperArm'), upperL: bone('Bip01 L UpperArm'), foreL: bone('Bip01 L Forearm')
  };
+ // Un enfant a les jambes plus courtes : sa foulée suit la hauteur de son bassin.
+ const pas = meta.role === 'enfant' && B.pelvis ? Math.min(1, B.pelvis.position.y / CANON_PELVIS.y) : 1;
  const mixer = new T.AnimationMixer(model), set = fitClipsFor(id, model, clips), actions = {};
  for (const name of [...LOOPING, ...ONCE]) {
   const clip = set.get(name); if (!clip) continue;
@@ -264,7 +270,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
    st.weights[k] = smooth(st.weights[k], target[k] || 0, dt, rate);
    if (STRIDE[k]) { stride += STRIDE[k] * st.weights[k]; total += st.weights[k]; }
   }
-  const cycles = total > 0.001 ? st.speed / (stride / total) : 0;
+  const cycles = total > 0.001 ? st.speed / (stride / total * pas) : 0;
   st.phase = (st.phase + dt * cycles) % 1;
   for (const [k, a] of Object.entries(actions)) {
    const w = st.weights[k];

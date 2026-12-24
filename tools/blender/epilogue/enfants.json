@@ -1,0 +1,35 @@
+{
+ "out": "enfants",
+ "tmp": "enfants/tmp",
+ "clips_body": "",
+ "defaults": {
+  "decimate": 0.5,
+  "tex": 1024
+ },
+ "bodies": [
+  {
+   "id": "civ_c01",
+   "folder": "Microsoft-Rocketbox/Assets/Avatars/Children/Female_Child_01",
+   "adoucir": [
+    0.62,
+    0.72
+   ]
+  },
+  {
+   "id": "civ_c02",
+   "folder": "Microsoft-Rocketbox/Assets/Avatars/Children/Male_Child_01",
+   "adoucir": [
+    0.35,
+    0.8
+   ]
+  },
+  {
+   "id": "civ_c03",
+   "folder": "Microsoft-Rocketbox/Assets/Avatars/Children/Male_Child_02",
+   "adoucir": [
+    0.3,
+    0.85
+   ]
+  }
+ ]
+}

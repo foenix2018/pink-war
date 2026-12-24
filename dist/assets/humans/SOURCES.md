@@ -2,7 +2,7 @@
 
 ## Corps
 
-Douze corps tirés de **Microsoft Rocketbox** (https://github.com/microsoft/Microsoft-Rocketbox), commit épinglé
+Quinze corps tirés de **Microsoft Rocketbox** (https://github.com/microsoft/Microsoft-Rocketbox), commit épinglé
 `0943055db6ec570bcef9f2c8b41c9e5467c808f9`, licence MIT, © 2020 Microsoft. Texte complet de la licence :
 [../m13/LICENSE-Rocketbox-MIT.md](../m13/LICENSE-Rocketbox-MIT.md).
 
@@ -20,10 +20,13 @@ Douze corps tirés de **Microsoft Rocketbox** (https://github.com/microsoft/Micr
 | `civ_f07.glb` | `Female_Adult_07` | civile (veste) |
 | `civ_med.glb` | `Medical_Female_01` | soignante |
 | `civ_work.glb` | `Construction_Male_01` | ouvrier |
+| `civ_c01.glb` | `Children/Female_Child_01` | fillette (épilogue seulement) |
+| `civ_c02.glb` | `Children/Male_Child_01` | garçon (épilogue seulement) |
+| `civ_c03.glb` | `Children/Male_Child_02` | garçon (épilogue seulement) |
 
 Modifications pour Pink Wars (`tools/blender/human_roster.py`) : normalisation du squelette `Bip01`, suppression de l'animation
 d'import, réduction du maillage, textures redimensionnées. Les tenues ORDRE sont **reteintes en gris foncé** (jamais de camouflage,
-casque et équipement plus sombres que le corps). Aucune animation d'origine Rocketbox n'est embarquée.
+casque et équipement plus sombres que le corps). Les trois enfants gardent leurs vêtements, couleurs adoucies, squelette `Bip02` renommé `Bip01` ; ils n'apparaissent dans aucune scène de combat. Aucune animation d'origine Rocketbox n'est embarquée.
 
 ## Mouvements
 

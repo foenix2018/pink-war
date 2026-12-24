@@ -2,6 +2,7 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
+// Les décors du film sont éclairés dans Blender et dessinés par WebGL, comme les niveaux 1, 2, 18 et la planque.
 import {m20CanvasProfile,m20CompactProfile} from './m20-render-budget.js';
 import {readNanoProfile} from './nano-forge.js';
 import {setScreenMusic} from './menu-music.js';
@@ -12,7 +13,7 @@ const character=q.get('character')==='lylu'?'lylu':'ghju';
 const settings=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')}catch{return {}}})();
 const quality=q.get('quality')||settings.quality||'auto';
 const compatible=q.get('renderer')==='webgl';
-const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:compatible?'webgl':undefined},quality,compatible);
+const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:'webgl'},quality,true);
 const back=new URLSearchParams(q.get('source')==='refuge-map'?{character:character}:{screen:'chapters',epilogue:'return'});
 if(compatible)back.set('renderer','webgl');
 $('skip').href=(q.get('source')==='refuge-map'?'./planque.html?':'./index.html?')+back;
@@ -23,7 +24,7 @@ function resize(){
  renderer.setPixelRatio(renderPixelRatio(m20CanvasProfile(profile,quality),devicePixelRatio,w,h));
  renderer.setSize(w,h,false);
 }
-function stopMusic(){setScreenMusic('paused',20,settings.music!==false,{finale:true});}
+function stopMusic(){setScreenMusic('paused',20,settings.music!==false,{finale:true,mode:'epilogue'});}
 function end(error=null){
  cancelAnimationFrame(raf);playing=false;starting=false;last=0;stopMusic();
  try{film?.close()}catch{}film=null;
@@ -44,9 +45,9 @@ async function start(){
    renderer=made.renderer;canvas=made.canvas;
    renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=false;resize();
   }
-  const {createM20Film}=await import('./m20-film-controller.js?v=vesper-ordre-dialogue-1');
+  const {createM20Film}=await import('./m20-film-controller.js?v=premier-matin-2');
   if(disposed)return;
-  film=createM20Film(T,{compact:m20CompactProfile(profile,quality)||navigator.maxTouchPoints>1,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,gear:{ghju:readNanoProfile('ghju').equippedSuit,lylu:readNanoProfile('lylu').equippedSuit},getContext:()=>settings.sound===false?null:audioCtx,element:$('m20-film')});
+  film=createM20Film(T,{compact:m20CompactProfile(profile,quality)||navigator.maxTouchPoints>1,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,gear:{ghju:readNanoProfile('ghju').equippedSuit,lylu:readNanoProfile('lylu').equippedSuit},getContext:()=>settings.sound===false?null:audioCtx,renderer,element:$('m20-film')});
   $('panel').hidden=true;await film.ready;
   if(disposed)return;starting=false;playing=true;last=0;raf=requestAnimationFrame(frame);
  }catch(error){console.warn('Pink Wars / Épilogue',error);end(error);}
@@ -56,7 +57,7 @@ async function frame(now){
  const dt=last?Math.max(0,Math.min(.10,(now-last)/1000)):0;last=now;
  try{
   const f=film.tick(dt,Math.max(1,innerWidth)/Math.max(1,innerHeight));
-  setScreenMusic(f.music?'gameplay':'paused',20,settings.music!==false,{finale:true});
+  setScreenMusic(f.music?'gameplay':'paused',20,settings.music!==false,{finale:true,mode:'epilogue'});
   if(f.ended){end();return;}
   if(renderer.renderAsync)await renderer.renderAsync(f.scene,f.camera);else renderer.render(f.scene,f.camera);
   if(playing&&!disposed)raf=requestAnimationFrame(frame);
@@ -69,4 +70,4 @@ window.addEventListener('pagehide',event=>{
  if(event.persisted){last=0;stopMusic();return;}
  disposed=true;cancelAnimationFrame(raf);playing=false;stopMusic();film?.close();renderer?.dispose?.();
 });
-window.__PW_EPILOGUE={snapshot:()=>({starting,playing,character,film:film?.stats?.()||null,backend:renderer?.isWebGLRenderer?'webgl':renderer?.backend?.isWebGPUBackend?'webgpu':null})};
+window.__PW_EPILOGUE={film:()=>film,snapshot:()=>({starting,playing,character,film:film?.stats?.()||null,backend:renderer?.isWebGLRenderer?'webgl':renderer?.backend?.isWebGPUBackend?'webgpu':null})};

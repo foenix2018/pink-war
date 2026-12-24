@@ -48,5 +48,7 @@ test('The roof has daylight and shadows without additive sun shafts',()=>{
  const scene=source('m20-first-morning.js').toString();
  assert.doesNotMatch(scene,/sunRayMat|sunRays|walkRays|finalRays/);
  assert.match(scene,/const sun=new T\.DirectionalLight/);
- assert.match(scene,/createVesperRoofShadows\(T,out/);
+ assert.match(scene,/R\.zone\('toit'\)/,'toit éclairé dans Blender');
+ assert.match(scene,/R\.zone\('vesper'\)/,'ville éclairée dans Blender');
+ assert.match(scene,/SOLEILS\.toit/,'la lampe des héros suit le soleil cuit');
 });

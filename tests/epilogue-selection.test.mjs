@@ -68,7 +68,7 @@ test('both menu routes open the actual Level 20 film page, and the page instanti
  assert.match(file('entry.js'),/get\('mode'\)==='breach'\?'epilogue'/);
  const html=file('epilogue.html'),script=file('epilogue-film.js');
  assert.match(html,/id="m20-film"/);assert.match(html,/epilogue-film\.js/);
- assert.match(script,/import\('\.\/m20-film-controller\.js\?v=vesper-ordre-dialogue-1'\)/);
+ assert.match(script,/import\('\.\/m20-film-controller\.js\?v=premier-matin-2'\)/);
  assert.match(script,/createM20Film\(T,/);assert.match(script,/film\.tick\(/);
  assert.match(script,/renderer\.render\(f\.scene,f\.camera\)/);
  assert.match(script,/film\?\.close/);

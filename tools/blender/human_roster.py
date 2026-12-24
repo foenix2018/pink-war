@@ -116,6 +116,9 @@ def import_rocketbox(folder_fbx):
     bpy.ops.import_scene.fbx(filepath=folder_fbx)
     arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
     meshes = [o for o in bpy.data.objects if o.type == 'MESH']
+    for b in arm.data.bones:                            # les avatars d'enfants numérotent leur squelette « Bip02 »
+        if b.name.startswith('Bip02'):
+            b.name = 'Bip01' + b.name[5:]                # les groupes de sommets suivent le nouveau nom
     for e in [o for o in bpy.data.objects if o.type == 'EMPTY']:
         bpy.data.objects.remove(e)
     # l'import FBX pose une prise d'animation sur l'objet (échelle 0,01, rotation) : on la retire
@@ -195,6 +198,22 @@ def recolour_ordre(img, tint, spread, floor):
     out = np.clip(floor + spread * (rel - 1.0), 0.0, 1.0)
     tint = np.array(tint, dtype=np.float32)
     px[:, :3] = np.clip(out[:, None] * tint[None, :] / max(float(np.mean(tint)), 1e-5), 0.0, 1.0)
+    img.pixels.foreach_set(px.reshape(-1))
+    img.update()
+
+
+def adoucir(img, part, sombre=1.0):
+    """Couleurs criardes ramenées vers un tissu lavé : les tons déjà sourds (peau, denim) ne changent presque pas."""
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(-1, 4)
+    c = px[:, :3]
+    haut, bas = c.max(1), c.min(1)
+    vif = np.clip(((haut - bas) / np.maximum(haut, 1e-4) - 0.62) / 0.2, 0, 1) * np.clip((haut - 0.25) / 0.2, 0, 1)
+    lum = (c @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32) * 0.55 + haut * 0.45)[:, None]
+    px[:, :3] = c + (lum + (c - lum) * (1 - part) - c) * vif[:, None]
+    px[:, :3] *= 1 - (1 - sombre) * vif[:, None]
     img.pixels.foreach_set(px.reshape(-1))
     img.update()
 
@@ -291,6 +310,8 @@ def process_body(spec, outdir, tmpdir):
             c = load_scaled(color, csize, 'sRGB')
             if ordre and kind in ordre:
                 recolour_ordre(c, **ordre[kind])
+            if spec.get('adoucir') and kind == 'body':
+                adoucir(c, *spec['adoucir'])
             if kind == 'opacity':
                 imgs['color'] = pack_to_disk(c, os.path.join(tmpdir, f"{spec['id']}_{kind}_c.png"), 'PNG', rgba=True)
                 imgs['alpha'] = True
