@@ -19,7 +19,7 @@ import {mountCombatVitals} from './combat-vitals-disc.js?v=anneaux-verre-3';
 import {mountAmmoDisc} from './combat-ammo-disc.js?v=munitions-pointilles-2';
 let activeCombatHud = null;
 export const getActiveCombatHud = () => activeCombatHud;
-const STYLESHEET = 'combat-hud.css?v=mission-voile-1';
+const STYLESHEET = 'combat-hud.css?v=voile-leger-2';
 const HEROES = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
 export const HUD_SEGMENTS = 10;
 
@@ -236,13 +236,18 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const flag=(element,name,on)=>{if(element.classList.contains(name)!==on)element.classList.toggle(name,on);};
   function setOpen(value){open=!!value&&!root.hidden&&active;palette.hidden=!open;more.setAttribute('aria-expanded',String(open));root.classList.toggle('pw-actions-open',open);if(open){objective.hidden=true;mission.setAttribute('aria-expanded','false');}}
   const journal=attachControllerJournal(root,()=>({active:active&&!root.hidden&&!gearOpen&&currentGame?.state==='playing'&&!doc.querySelector('dialog[open]'),combat:actionCombat,game:currentGame,equipment:equipmentState(),objective:[objective.querySelector('small').textContent,objective.querySelector('p').textContent]}),kind=>command(kind));
-  // Voile rouge : absent au-dessus de 70 % de santé, de plus en plus fort en dessous, avec un éclair à chaque coup reçu.
-  const blood=root.querySelector('.pw-hud-blood');let bloodHp=100;
+  // Voile rouge : absent au-dessus de 70 % de santé, de plus en plus fort en dessous. Il doit rester presque gratuit sur
+  // téléphone : une petite image étirée, aucune animation permanente, une écriture par palier de 5 % et un éclair au plus
+  // toutes les 0,7 s (des dégâts continus en relançaient un à chaque image).
+  const blood=root.querySelector('.pw-hud-blood');let bloodHp=100,bloodLevel=0,bloodFlashAt=-1e4,bloodFlash=null;
   function paintBlood(hp){
     if(hp===bloodHp)return;
-    const base=hp>=70?0:Math.min(.95,(70-hp)/70*1.05);
-    blood.style.opacity=base.toFixed(3);blood.classList.toggle('pw-blood-low',hp>0&&hp<=28);
-    if(hp<bloodHp)blood.animate?.([{opacity:Math.min(1,base+.5)},{opacity:base}],{duration:420,easing:'ease-out'});
+    const level=hp>=70?0:Math.min(19,Math.ceil((70-hp)/70*20))/20;
+    if(level!==bloodLevel){bloodLevel=level;blood.style.opacity=String(level);blood.style.display=level?'block':'none';}
+    if(level&&hp<bloodHp-.5){
+      const now=performance.now();
+      if(now-bloodFlashAt>700){bloodFlashAt=now;bloodFlash?.cancel();bloodFlash=blood.animate?.([{opacity:Math.min(1,level+.4)},{opacity:level}],{duration:320,easing:'ease-out'});}
+    }
     bloodHp=hp;
   }
   function reset(){targetIdentity?.clear();journal.close();touchSkills.setOpen(false);setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');if(sprinting){sprinting=false;onAction?.('sprint',false);}sprintButton.setAttribute('aria-pressed','false');root.classList.remove('pw-sprinting');}

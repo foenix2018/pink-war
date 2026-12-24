@@ -596,12 +596,10 @@ body.pw-objective-open.pw-immersion-hud #hud:has(>#van:not([hidden]))>#notice{to
 @media(orientation:landscape) and (max-height:540px) and (pointer:coarse){body.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 136px)!important}body.pw-objective-open.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 206px)!important}}
 @media(orientation:portrait) and (max-width:700px){body.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 280px)!important}body.pw-objective-open.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 372px)!important}body.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#top{max-width:calc(100vw - 156px)}}
 
-/* Voile rouge quand la santé descend : sous les commandes, sans jamais prendre les appuis. */
-.pw-hud .pw-hud-blood{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .35s ease;
+/* Voile rouge quand la santé descend : sous les commandes, sans jamais prendre les appuis. Dessiné au quart de la taille puis
+   étiré : seize fois moins de pixels à préparer, et aucun filtre (trop coûteux par-dessus la 3D sur téléphone). */
+.pw-hud .pw-hud-blood{display:none;position:fixed;left:0;top:0;width:25%;height:25%;transform:scale(4);transform-origin:0 0;z-index:-1;pointer-events:none;opacity:0;will-change:opacity;
  background:radial-gradient(ellipse 72% 66% at 50% 50%,#c4000000 38%,#b0001a66 70%,#8c0010e6 100%)}
-.pw-hud .pw-hud-blood.pw-blood-low{filter:saturate(1.15);animation:pw-blood-pulse 1.15s ease-in-out infinite alternate}
-@keyframes pw-blood-pulse{from{filter:brightness(1)}to{filter:brightness(1.45)}}
-@media(prefers-reduced-motion:reduce){.pw-hud .pw-hud-blood.pw-blood-low{animation:none}}
 
 /* Pastille « MISSION XX » sur tous les niveaux : un appui montre l'objectif, un second le referme. */
 body.pw-immersion-hud .pw-hud .pw-hud-mission:not([hidden]){display:flex!important}
