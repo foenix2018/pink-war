@@ -12,7 +12,12 @@ export function createCreusetWavePads(world){
   const tier=Math.min(2,Math.floor(round/2));
   return bridge[tier]??=(raw.filter(a=>Math.abs((a.y??0)-BRIDGE_HEIGHTS[tier])<1.5&&valid(a)));
  };
- return (stage,round,player,enemies)=>padsFor(stage,round).filter(a=>
-  (Math.abs(player.elevation-(a.y??0))>2||!within(player,a,3.4))&&
-  enemies.every(e=>Math.abs(e.elevation-(a.y??0))>1.8||!within(e,a,1.65)));
+ return (stage,round,player,enemies)=>{
+  const libres=padsFor(stage,round).filter(a=>
+   (Math.abs(player.elevation-(a.y??0))>2||!within(player,a,3.4))&&
+   enemies.every(e=>Math.abs(e.elevation-(a.y??0))>1.8||!within(e,a,1.65)));
+  // Une arrivée se voit venir : jamais dans le dos du joueur tant qu'un point plus éloigné est libre.
+  const loin=libres.filter(a=>Math.abs(player.elevation-(a.y??0))>2||!within(player,a,9));
+  return loin.length?loin:libres;
+ };
 }

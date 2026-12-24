@@ -26,7 +26,6 @@ export const HALL_ACTORS=Object.freeze([
  {id:'sentinelle-se03',bossRewardId:'sentinelle-se03-n19',form:'sentinel',x:338.4,z:z+5.4,delay:2.4,hp:470,aimHeight:3.0,radius:1.35,speed:1.0},
  {id:'escorte',form:'synth',x:337.8,z:z-5.06,delay:3.35,hp:118,aimHeight:1.18,radius:.73,speed:1.62},
 ]);
-const HALL_WAVE_ONSET=Math.max(...HALL_ACTORS.map(a=>a.delay));
 const c=(id,x,z,hx,hz,y,height)=>({id,x,z,hx,hz,y,height,surface:'metal',kind:'salle des sentinelles'});
 export const HALL_STATIC=Object.freeze([
  ...HALL_FLOORS.map(p=>({...c(p.id,p.x,p.z,p.hx,p.hz,y-.52,.52),groundSurface:true,walkableSurface:true})),
@@ -59,24 +58,31 @@ export function createSentinelHall(){
  }
  function step(dt,game,inRoom){
   if(done)return;
-  if(inRoom)active=true;
-  if(active){
-   clock+=dt;
-   for(const a of HALL_ACTORS)if(clock>=HALL_WAVE_ONSET&&!actors.has(a.id)){
-    const id=game.nextId++;
-    const e={id,x:a.x,z:a.z,form:a.form,bossRewardId:a.bossRewardId,hp:a.hp,maxHp:a.hp,elevation:y,homeHeight:y,homeX:a.x,homeZ:a.z,
-     grounded:true,verticalSpeed:0,elite:a.form==='se04',ranged:true,aimHeight:a.aimHeight,radius:a.radius,
-     hitRadius:a.radius+.18,speed:a.speed,phase:a.delay,tier:3,limpUntil:0,stunnedUntil:0,
-     awareness:'engaged',attackTimer:2.1,alertedUntil:game.time+6,lastSeenAt:game.time,lastKnownX:game.player.x,
-     lastKnownZ:game.player.z,lastKnownHeight:game.player.elevation,patrolAngle:0,patrolTimer:1.4,yaw:Math.PI/2,
-     worldBounds:game.traversal?.bounds};
-    actors.set(a.id,id);game.enemies.push(e);game.event('spawn',{id,x:e.x,z:e.z,y:y+e.aimHeight});
-   }
+  if(inRoom){
+   garnison(game);
+   // La garnison donne l'alerte quand on franchit le hall : elle était déjà là, elle se retourne.
+   if(!active){active=true;for(const a of HALL_ACTORS){const e=game.enemies.find(u=>u.id===actors.get(a.id));if(e)Object.assign(e,{awareness:'engaged',attackTimer:a.delay,alertedUntil:game.time+6,lastSeenAt:game.time,
+    lastKnownX:game.player.x,lastKnownZ:game.player.z,lastKnownHeight:game.player.elevation});}}
   }
+  if(active)clock+=dt;
   if(opening&&progress<1){
    progress=Math.min(1,progress+dt/2.95);
    const p=progress*progress*(3-2*progress);
    door.y=y+HALL_DOOR_MOTION.travel*p;
+  }
+ }
+ // Sentinelles en faction dès que la herse du seuil s'ouvre : on les voit patrouiller avant d'entrer, rien n'apparaît sous les yeux.
+ function garnison(game){
+  if(done)return;
+  for(const a of HALL_ACTORS)if(!actors.has(a.id)){
+    const id=game.nextId++;
+    const e={id,x:a.x,z:a.z,form:a.form,bossRewardId:a.bossRewardId,hp:a.hp,maxHp:a.hp,elevation:y,homeHeight:y,homeX:a.x,homeZ:a.z,
+     grounded:true,verticalSpeed:0,elite:a.form==='se04',ranged:true,aimHeight:a.aimHeight,radius:a.radius,
+     hitRadius:a.radius+.18,speed:a.speed,phase:a.delay,tier:3,limpUntil:0,stunnedUntil:0,
+     awareness:'patrol',attackTimer:2.1,alertedUntil:0,lastSeenAt:-999,lastKnownX:a.x,
+     lastKnownZ:a.z,lastKnownHeight:y,patrolAngle:0,patrolTimer:1.4,yaw:Math.PI/2,
+     worldBounds:game.traversal?.bounds};
+    actors.set(a.id,id);game.enemies.push(e);game.event('spawn',{id,x:e.x,z:e.z,y:y+e.aimHeight});
   }
  }
  function remaining(game){
@@ -90,5 +96,5 @@ export function createSentinelHall(){
   return {active,done,opening,open:progress===1,progress,height:door.y-y,remaining:remaining(game),clock,
    actors:HALL_ACTORS.map(a=>({id:a.id,released:done||actors.has(a.id),body:game.enemies.find(e=>e.id===actors.get(a.id))}))};
  }
- return {door,reset,step,unlock,snapshot};
+ return {door,reset,step,garnison,unlock,snapshot};
 }

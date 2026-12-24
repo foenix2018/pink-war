@@ -24,6 +24,9 @@ import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {createEnemyFactory} from './enemies.js';
+import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
+import {preferCampaignPatrol} from './campaign-physical-arrivals.js';
+import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {createGlove} from './hands.js';
 import {characterForId} from './characters.js';
 import {buildGun,attachViewmodelLight,weaponOptic} from './weapons.js';
@@ -64,6 +67,7 @@ const shadowCoverage=createSoftShadowCoverage(T,scene,{compact:true});
 const shadowWorld=createWorldShadows(T,{scene,renderer,light:sky,profile:{...profile,localOnly:low,shadowMoveThreshold:1.6},direction:skyDirection});
 const shadowScene={player:null,enemies:[],obstacles:[],time:0,surfaceHeight:(x,z)=>world.height(x,z)};
 let defenses=null;
+let portails=null;
 const selectWavePads=createCreusetWavePads(world),guide=createCreusetGuide(world);
 const cam=new T.PerspectiveCamera(67,1,.065,370);cam.rotation.order='YXZ';scene.add(cam);
 const accent=blue?0x65b9ff:0xff7bab;
@@ -143,7 +147,8 @@ function reset(mode='saved'){
  bossActor=null;bossGate=-1;bossRetryAt=0;bossRequestAt=null;bossModel?.root.removeFromParent();bossModel?.reset();
  game=new ArenaGame([],Math.random,traversal,hero);game.configureWeaponAccess({mode:'campaign',level:1});
  game.enableArmorShield();game.enableProjectedShields();game.playerCeiling=createSceneCeilingProbe(T,scene);
- game.nextWave=Infinity;game.toSpawn=0;game.spawned=0;game.ordreTroopers=false;
+ game.nextWave=Infinity;game.toSpawn=0;game.spawned=0;game.ordreTroopers=false;game.campaignArrivalPolicy=true;
+ portails??=createCampaignArrivalPresentation(T,scene,{renderer,low,getContext:()=>settings.sound!==false&&!document.hidden?sounds.audio:null,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>settings.sound!==false&&running&&!paused});portails.reset();
  game.campaignPropTarget=(a,b,max)=>{const hit=world.impactRoche(a,b,max);return hit&&hit.t<max?{t:hit.t,normal:hit.normal,surface:hit.surface}:null;};
  defenses??=createM01Defenses(T,scene,{notice:(m,s)=>textNotice(m,s),nets:CREUSET_DEFENSES});defenses.reset();defenses.lier(game);lightTime=0;
  game.wave=2+Math.floor(seq.snapshot().stage/2);
@@ -232,7 +237,7 @@ function aimRay(){
  const f=new T.Vector3();cam.getWorldDirection(f);
  const from=cam.position.clone(),to=from.clone().addScaledVector(f,125);let t=1;
  for(const o of colliders){const h=shotIntersection(from,to,o);if(h!==null)t=Math.min(t,h);}
- for(const e of game.enemies){const h=traceEnemyHit(from,to,e);if(h)t=Math.min(t,h.t);}
+ for(const e of activeCampaignEnemies(game)){const h=traceEnemyHit(from,to,e);if(h)t=Math.min(t,h.t);}
  const origin=new T.Vector3();
  if(!(view==='third'&&readTpsMuzzle(T,rig?.model,game.nextDualHand,origin))){
   const muzzle=weapon.userData.flashFor?.(game.nextDualHand)||weapon.userData.flash;
@@ -265,11 +270,12 @@ function wave(stage,round,route){
   const elevation=a.y??world.height(a.x,a.z);
   Object.assign(e,{x:a.x,z:a.z,elevation,homeHeight:elevation,grounded:true,verticalSpeed:0,form,ranged:form!=='stalker'||stage>1,aimHeight:heavy?1.64:1.28,radius:heavy?.89:.53,hitRadius:heavy?.96:.57,speed:heavy?1.95:2.55,
    elite:heavy,hp,maxHp:hp,homeX:a.x,homeZ:a.z,lastKnownX:p.x,lastKnownZ:p.z,lastKnownHeight:p.elevation,awareness:'search',
-   alertedUntil:game.time+6,attackTimer:.9+j*.46,yaw:Math.atan2(p.x-a.x,p.z-a.z)+Math.PI,worldBounds:world.bounds,arrivalPending:false});
+   alertedUntil:game.time+6,attackTimer:.9+j*.46,yaw:Math.atan2(p.x-a.x,p.z-a.z)+Math.PI,worldBounds:world.bounds});
   // Une unité poursuit le joueur partout où une porte est ouverte : seuls les vantaux fermés l'arrêtent.
   e.worldBounds=world.bounds;e.worldCanWalk=world.canWalk;
   delete e.rotorHp;delete e.rotorDestroyed;
-  const event=game.events.find(q=>q.type==='spawn'&&q.id===e.id);if(event)Object.assign(event,{x:a.x,z:a.z,y:e.elevation+e.aimHeight});
+  // Hors de vue, l'unité était déjà en patrouille sur ce palier ; en vue, elle franchit un portail électrique.
+  preferCampaignPatrol(game,e);
  }
  game.toSpawn=0;game.activePortals=[];game.nextWave=Infinity;
  if(round%3===0)textNotice(stage===1?'Patrouille de sécurité en approche.':stage===2?'Les châssis sortent de la ligne.':'Des unités prennent ce palier.',2.7);
@@ -290,10 +296,10 @@ function syncActors(dt,moving,sprint,firing){
   model.root.visible=view==='third'&&!xr?.active;
   model.root.position.set(p.x,p.elevation,p.z);cover.place(model.root);model.root.rotation.y=cover.yaw(yaw);
   if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
-  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,bareHead:helmetRemoved(),...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:game.enemies})});
+  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,bareHead:helmetRemoved(),...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:activeCampaignEnemies(game)})});
  }
  const found=new Set();
- for(const e of game.enemies){
+ for(const e of visibleCampaignEnemies(game)){
   if(e.cerbere01&&bossModel){if(!bossModel.root.parent)scene.add(bossModel.root);bossGlow?.();bossModel.update(e,dt);continue;}
   found.add(e.id);let obj=hostiles.get(e.id);
   if(!obj){obj=factory.create(e.elite,e.ranged,e.form);if(e.cerbere01)obj.scale.setScalar(1.75*CREUSET_CERBERE_SCALE_FACTOR);scene.add(obj);hostiles.set(e.id,obj);}
@@ -405,7 +411,7 @@ function tick(dt,frame){
  weapon.userData.setCombatState?.({weaponSpec:game.weapon,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0});
  weapon.userData.setFlash?.(running,game.time);weapon.userData.animateHands?.(Number(firing),firing?.34:.18,game.reloadRemaining>0?.8:0,dt);
  if(seq.snapshot().stage===7&&game.player.z>354&&game.time>noticeEnd)radio.launch('sortie',game.time);
- radio.tick(game.time);syncActors(dt,Math.abs(x)+Math.abs(z)>.17,sprint,firing);fx.update(game,dt,cam);updateWorld(game.time);syncGateCollision();ui();
+ radio.tick(game.time);portails.sync(game,performance.now()*.001,true);syncActors(dt,Math.abs(x)+Math.abs(z)>.17,sprint,firing);fx.update(game,dt,cam);updateWorld(game.time);syncGateCollision();ui();
 }
 function updateWorld(time){
  const s=seq.snapshot();
@@ -418,7 +424,7 @@ function updateWorld(time){
 let lightTime=0;
 function updateShadows(){
  const p=game.player;
- shadowScene.player={x:p.x,z:p.z,elevation:p.elevation,crouched:p.crouched};shadowScene.enemies=game.enemies;shadowScene.obstacles=game.obstacles;shadowScene.time=performance.now()*.001;
+ shadowScene.player={x:p.x,z:p.z,elevation:p.elevation,crouched:p.crouched};shadowScene.enemies=visibleCampaignEnemies(game);shadowScene.obstacles=game.obstacles;shadowScene.time=performance.now()*.001;
  shadowCoverage.update(shadowScene);
  shadowWorld.update(shadowScene.time,shadowScene.player,{maps:!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low'||localShadowMapsAllowed(profile,params.get('quality')||'auto')});
 }

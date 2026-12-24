@@ -5,6 +5,7 @@ import {CERBERE_ARENA,isCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-2
 // coupure totale »), extended into a full mission: power restoration, market relays, pump A hold, service
 // tunnel blackout, valves and pump start hold, lock opening hold, the JANUS-9 anchor, evidence, escape from the
 // re-flooding line, transmission by the old Orme relay. The page supplies presentation hooks.
+import {queueCampaignArrival} from './campaign-arrivals.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {enemyDurability} from './enemy-combat.js';
 import {PROBE} from './aerial-probes.js';
@@ -121,7 +122,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       for(const point of CERBERE.spawn){
         const drone=configureUnit({id:game.nextId++,phase:0,attackTimer:2,stunnedUntil:0,limpUntil:0,shield:0}, {form:'probe',...point},7);
         Object.assign(drone,{hp:415,maxHp:415,awareness:'search',alertedUntil:game.time+8,lastKnownX:game.player.x,lastKnownZ:game.player.z});
-        game.enemies.push(drone);cerbereDrones.push(drone.id);
+        game.enemies.push(drone);cerbereDrones.push(drone.id);queueCampaignArrival(game,drone);
       }
     }
     const dronesAlive=()=>cerbereDrones.filter(id=>game.enemies.some(e=>e.id===id&&e.hp>0)).length;

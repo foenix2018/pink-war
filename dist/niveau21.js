@@ -18,6 +18,9 @@ import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {authoredRound,assignAuthoredRound} from './authored-patrol.js';
 import {createEnemyFactory} from './enemies.js';
+import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
+import {preferCampaignPatrol} from './campaign-physical-arrivals.js';
+import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {createGlove} from './hands.js';
 import {buildGun,attachViewmodelLight,weaponOptic} from './weapons.js';
 import {flatSightPose,magnifiedFov} from './optics.js';
@@ -164,6 +167,7 @@ function ping(high=false){
  gain.gain.setValueAtTime(.0001,n);gain.gain.exponentialRampToValueAtTime(.041,n+.012);gain.gain.exponentialRampToValueAtTime(.0001,n+.12);osc.connect(gain);gain.connect(audio.destination);osc.start(n);osc.stop(n+.125);osc.onended=()=>{osc.disconnect();gain.disconnect();};
 }
 function signal(d){return d<=8?'Brûlant':d<34?'Très chaud':d<82?'Chaud':d<148?'Tiède':d<211?'Froid':'Très froid';}
+let portails=null;
 function initScene(s,next){
  phase=next;scene=s;s.add(cam,dust.mesh);dust.reset();perimeter.reset();
  enemyDestructionFX?.dispose();enemyDestructionFX=next==='gallery'?createEnemyDestructionFX(T,s,{camera:cam,low,maxDeaths:low?2:4,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)}):null;
@@ -173,6 +177,7 @@ function initScene(s,next){
  const p=game.player;companion?.root.removeFromParent();companion=createCampaignPlayerCompanion(T,s,hero);
  fx=createCampaignCombatEffects(T,s,hero,{low});
  armor?.dispose?.();armor=createArmorFeedback({T,scene:s,camera:cam,renderer,getGame:()=>game,getModel:()=>rig?.model,getWeapon:()=>weapon,canControl:()=>running&&!reading&&!paused&&phase!=='descent',low,accent,audio:()=>audio?.state==='running'?audio:null,listener:()=>game.player,haptic:kind=>xr?.active&&xr.haptic(kind)});
+ portails?.dispose();portails=next==='gallery'?createCampaignArrivalPresentation(T,s,{renderer,low,getContext:()=>settings.sound!==false&&!document.hidden?audio:null,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>settings.sound!==false&&running&&!paused&&!reading}):null;
  game.playerCeiling=next==='gallery'?createSceneCeilingProbe(T,s):()=>null;
  p.worldBounds=next==='gallery'?{minX:-24,maxX:24,minZ:-3,maxZ:89.25}:traversal.bounds;
  syncSolids();
@@ -220,7 +225,7 @@ function updateBroadcast(){
 function stableReset(){held=fireEdge=aimHeld=crouch=queuedJump=false;fire.reset();keys.clear();pad.reset();touch?.reset();tracks.reset();}
 function newGame(){
  skills.reset();fieldRadio=createFieldRadio();patrols=null;ascent=null;alarmCleared=false;serviceDoorVoice?.stop();serviceDoorVoice=null;game=new ArenaGame([],Math.random,traversal,hero);game.configureWeaponAccess({mode:'campaign',level:2});game.enableArmorShield();game.enableProjectedShields();
- game.toSpawn=0;game.spawned=0;game.nextWave=Infinity;game.ordreTroopers=false;
+ game.toSpawn=0;game.spawned=0;game.nextWave=Infinity;game.ordreTroopers=false;game.campaignArrivalPolicy=true;
  weapon.userData.setVariant(game.weaponIndex);
 }
 function getGallery(){
@@ -335,7 +340,6 @@ function spawnSablesEnemy({form,path,ambush=false,wave=0,source='radio',site:upp
   // Reuse campaign damage, movement and events with these exact authored positions.
   game.activePortals=[site];game.toSpawn=1;
   try{
-   const i=game.events.length;
    game.spawnEnemy();
    const altitude=upper?.y??(flying?PROBE.hover:0);
    const e=game.enemies.at(-1),ranged=form==='synth'||flying||human,
@@ -343,7 +347,7 @@ function spawnSablesEnemy({form,path,ambush=false,wave=0,source='radio',site:upp
    Object.assign(e,{x,z,elevation:altitude,homeHeight:upper?Math.max(0,altitude-PROBE.hover):0,grounded:!flying,verticalSpeed:0,form,ranged,elite:false,
     hp,maxHp:hp,radius:flying?PROBE.radius:human?.45:.52,hitRadius:(flying||human)?.44:.60,aimHeight:flying?PROBE.aimHeight:human?1.32:1.3,
     speed:flying?3.58:form==='synth'?2.45:form==='spectre'?3.16:2.72,
-    homeX:x,homeZ:z,lastKnownX:x,lastKnownZ:z,lastKnownHeight:0,worldBounds:flying?sablesFlightBounds:p.worldBounds,arrivalPending:false,radioLinked:true});
+    homeX:x,homeZ:z,lastKnownX:x,lastKnownZ:z,lastKnownHeight:0,worldBounds:flying?sablesFlightBounds:p.worldBounds,radioLinked:true});
    if(!upper)assignAuthoredRound(e,authoredRound(path,ambush?19:9));
    if(ambush){
     Object.assign(e,{isServiceAmbush:true,serviceWave:wave,serviceSource:source,
@@ -373,8 +377,8 @@ function spawnSablesEnemy({form,path,ambush=false,wave=0,source='radio',site:upp
      return Math.max(0,target.hp-.001);
     };
    }
-   const announced=game.events.find((event,n)=>n>=i&&event.type==='spawn'&&event.id===e.id);
-   if(announced)Object.assign(announced,{x,y:e.elevation+e.aimHeight,z});
+   // La garnison patrouille déjà hors de vue ; un renfort appelé par radio franchit un portail électrique.
+   if(!ambush)preferCampaignPatrol(game,e);
    return true;
   }finally{game.activePortals=[];game.toSpawn=0;game.nextWave=Infinity;}
  }
@@ -597,7 +601,7 @@ function aimRay(){
  if(xr?.active)return xr.aim();const f=new T.Vector3();cam.getWorldDirection(f);
  const from=cam.position.clone(),to=from.clone().addScaledVector(f,170);let t=1;
  for(const o of colliders){const h=shotIntersection(from,to,o);if(h!==null)t=Math.min(t,h);}
- for(const e of game.enemies){const h=traceEnemyHit(from,to,e);if(h)t=Math.min(t,h.t);}
+ for(const e of activeCampaignEnemies(game)){const h=traceEnemyHit(from,to,e);if(h)t=Math.min(t,h.t);}
  const origin=new T.Vector3();if(!(view==='third'&&readTpsMuzzle(T,rig?.model,game.nextDualHand,origin))){
   const muzzle=weapon.userData.flashFor?.(game.nextDualHand)||weapon.userData.flash;
   if(muzzle)muzzle.getWorldPosition(origin);else origin.copy(from).addScaledVector(f,.23);
@@ -609,7 +613,7 @@ function snapActors(dt,moving,sprint,firing){
   model.root.visible=view==='third'&&!xr?.active;model.root.position.set(p.x,p.elevation,p.z);cover.place(model.root);model.root.rotation.y=cover.yaw(yaw);
   if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   if(model.equipmentLevel!==(game.hideoutArmorLevel||1))model.setLevel(game.hideoutArmorLevel||1);
-  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,...heroFlightFlags(p),aim:lookAim>.2,...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:game.enemies})});
+  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,...heroFlightFlags(p),aim:lookAim>.2,...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:activeCampaignEnemies(game)})});
  }
  const found=new Set();
  for(let i=game.enemies.length-1;i>=0;i--){
@@ -635,7 +639,7 @@ function snapActors(dt,moving,sprint,firing){
  for(const e of game.enemies){
   found.add(e.id);let o=enemyMeshes.get(e.id);
   if(!o){o=e.form==='trooper'?createTrooperEnemy(e.id%2):robotFactory.create(e.elite,e.ranged,e.form);o.userData.form=e.form;scene.add(o);enemyMeshes.set(e.id,o);}
-  o.position.set(e.x,e.elevation,e.z);o.rotation.y=e.yaw||0;o.visible=gallery.read().power||lampOn||e.isServiceAmbush||Math.hypot(e.x-p.x,e.z-p.z)<2.6;o.userData.animate?.(game.time,e.phase,true,e,game.time);
+  o.position.set(e.x,e.elevation,e.z);o.rotation.y=e.yaw||0;o.visible=(!e.arrivalPending||!!e.arrivalVisible)&&(gallery.read().power||lampOn||e.isServiceAmbush||Math.hypot(e.x-p.x,e.z-p.z)<2.6);o.userData.animate?.(game.time,e.phase,true,e,game.time);
   if(o.visible&&!o.userData.human)enemyDestructionFX?.mark(e,o,dt);
  }
  for(const [id,o] of enemyMeshes)if(!found.has(id)){
@@ -682,7 +686,7 @@ function update(dt){
  if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
  game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,coverMove,sprint:!coverMove&&sprint,jump,jumpPressed:queuedJump||c.jumpPressed,crouchToggle:crouch||c.crouchToggle,
   gamepadMoving:c.gamepadMoving,touchMoving:t.x!==0||t.z!==0,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim});
- queuedJump=crouch=false;if(phase==='gallery')tickPatrols();camera();
+ queuedJump=crouch=false;if(phase==='gallery'){tickPatrols();portails?.sync(game,performance.now()*.001,true);}camera();
  if(melee||c.melee){const {direction}=aimRay();game.melee(direction);}if(charge||c.charge){const {origin,direction}=aimRay();game.throwCharge(origin,direction);}melee=charge=false;
  if(fireEdge)fire.press(game.time);
  const firing=fire.requested(held||t.fire||c.fire,game.weapon,game.time);if(fireEdge&&game.weapon.semiAuto)game.triggerHeld=false;fireEdge=false;

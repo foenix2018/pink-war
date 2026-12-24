@@ -271,7 +271,7 @@ async function boot(){
   if(ordreDone)finishMission();
   return true;
  }
- function canFight(){return (recon&&!cleared)||(cathedralDone&&!factoryDone&&game.player.x>136)||(thresholdDone&&!hallDone&&game.player.x>=SENTINEL_HALL.start);}
+ function canFight(){return (recon&&!cleared)||(cathedralDone&&!factoryDone&&game.player.x>136)||(thresholdDone&&!hallDone);}
  function cameraMode(){if(!rig){arm();void loadRig().then(()=>{if(rig)chooseView(view==='fps'?'third':'fps');});return;}chooseView(view==='fps'?'third':'fps');}
  function togglePause(){pause.isOpen?pause.hide():pause.show();}
  const touch=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),onFire:value=>{if(value){sound();pending=true;}},onReload:()=>{if(canFight())game.reload();},
@@ -368,9 +368,10 @@ async function boot(){
     allow:view==='third'&&!!rig&&!xrState&&game.grapple?.phase==='idle',jump:c.jump||st.jump||jumpPressed,aim:mouseAim||c.aim||st.aim||mouseFire||st.fire||c.fire});
    if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
    const frontEngaged=recon&&!cleared&&player.z<=-93,assemblerEngaged=cathedralDone&&!factoryDone&&player.x>=139.25;
-   const hallEngaged=thresholdDone&&!hallDone&&player.x>=SENTINEL_HALL.start;
+   const hallEngaged=thresholdDone&&!hallDone;
    const engaged=frontEngaged||assemblerEngaged||hallEngaged||ordreHumains.threatNear();
    combat.tick(game,frontEngaged);factory.step(dt,game,assemblerEngaged);
+   if(factoryDone&&!hallDone&&(thresholdDone||threshold.opening))sentinel.garnison(game);
    sentinel.step(dt,game,hallEngaged&&player.x>=SENTINEL_HALL.reveal);
    sentry.setPhase({active:thresholdDone,neutralized:hallDone});sentry.update(game);
    updateCamera();
@@ -511,7 +512,7 @@ async function boot(){
    gun.userData.setFlash?.(kicking>.35,game.time);
    gun.userData.setCombatState({ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,charge:game.charge,reloading,reloadProgress:reloading?1-game.reloadRemaining/game.weapon.reload:0,weaponSpec:game.weapon,time:game.time,dualState:game.dual,impulse:kicking});
   }
-  $('remaining').textContent=thresholdDone&&game.player.x>=SENTINEL_HALL.start?(hall.remaining+Number(network.turret.active)+Number(network.camera.active))+' / 4 défenses':cathedralDone&&game.player.x>136?assembly.remaining+' / 3 châssis':combat.remaining()+' / 4 défenses';
+  $('remaining').textContent=thresholdDone&&game.player.x>=SENTINEL_HALL.start?(hall.remaining+Number(network.turret.active)+Number(network.camera.active))+' / 5 défenses':cathedralDone&&game.player.x>136?assembly.remaining+' / 3 châssis':combat.remaining()+' / 5 défenses';
   const showRail=cleared&&game.player.z<-148.0,showFront=recon&&game.player.z<-93;
   const showForge=railDone&&game.player.z<-196,showBasin=forgeDone&&game.player.z<-246,showTunnel=basinDone&&game.player.z<-305.75,showAscent=tunnelDone&&game.player.x>34&&game.player.z<-342,showCathedral=ascentDone&&game.player.x>=71.4,showFactory=cathedralDone&&game.player.x>=137.65;
   $('zone-title').textContent=hallDone&&game.player.x>=ORDRE_ROOM.entrance.x?'10 · Salle d’ORDRE':thresholdDone&&game.player.x>=SENTINEL_HALL.start?'10 · Hall des sentinelles':factoryDone&&game.player.x>=THRESHOLD.start?'10 · Le Dernier seuil':showFactory?'09 · La Naissance des machines':showCathedral?'08 · La Cathédrale numérique':showAscent?'07 · L’Ascension':showTunnel?'06 · Les Entrailles':showBasin?'05 · Bassin de refroidissement':showForge?'04 · La Forge d’ORDRE':showRail?'03 · Checkpoint ferroviaire':showFront?'02 · Première ligne de défense':'01 · Découverte de la citadelle';

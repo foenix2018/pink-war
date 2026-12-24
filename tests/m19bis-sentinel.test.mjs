@@ -28,8 +28,12 @@ test('walk from the old relief bridge into the new chamber and stop at the physi
 });
 test('native hit detection for emplacements and enemy bodies releases the physical door',()=>{
  const {hall,network,game,walk,place}=setup();
+ // La garnison est en faction dès l'ouverture de la herse : loin du joueur, en patrouille, sans l'avoir repéré.
+ hall.garnison(game);assert.equal(game.enemies.length,3);
+ assert.ok(game.enemies.every(e=>e.awareness==='patrol'&&Math.hypot(e.x-game.player.x,e.z-game.player.z)>40));
  walk(304.5,P.z);
- hall.step(1,game,true);assert.equal(game.enemies.length,0);
+ hall.step(1,game,true);assert.equal(game.enemies.length,3,'aucune apparition à l’entrée');
+ assert.ok(game.enemies.every(e=>e.awareness==='engaged'));
  hall.step(2.5,game,true);assert.equal(game.enemies.length,3);
  assert.equal(hall.unlock(game,network.snapshot()),false);
  const fire=(x,y,z,damage=20)=>{
