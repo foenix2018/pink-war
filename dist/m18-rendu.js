@@ -167,6 +167,8 @@ async function compressee(T,name,root,saut=0){
 }
 const souffler=()=>new Promise(r=>setTimeout(r,0));
 // `niveaux` : chaque morceau garde deux listes de triangles plus légères, choisies par `eloigner` selon sa distance.
+// Panorama compressé du téléphone : un seul par ciel, quel que soit le nom demandé (ciel, ciel-m, ciel-1k, ciel-n…).
+export const cielTelephone=fichier=>fichier.replace(/-(m|1k)$/,'')+'-m';
 export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false}={}){
  const seul=dossier==='planque'||dossier==='stand',ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
  const petite=(f,d=ROOT)=>compressee(T,f,d,saut);
@@ -263,7 +265,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
  }
  // Ciel lu directement dans son panorama. Le fond de three.js en refaisait un cube six fois plus lourd.
  async function poserCiel(scene,{fichier='ciel',intensite=2}={}){
-  const t=astc?await petite(fichier+'-m'):await load(fichier+'.webp');t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.colorSpace=T.SRGBColorSpace;
+  const t=astc?await petite(cielTelephone(fichier)):await load(fichier+'.webp');t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearFilter;t.generateMipmaps=false;t.colorSpace=T.SRGBColorSpace;
   const dome=new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({name:'Ciel',uniforms:{ciel:{value:t},force:{value:intensite}},side:T.BackSide,depthTest:false,depthWrite:false,toneMapped:false,
    vertexShader:'varying vec3 vDir;void main(){vDir=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.0)).xyww;}',
    fragmentShader:`uniform sampler2D ciel;uniform float force;varying vec3 vDir;

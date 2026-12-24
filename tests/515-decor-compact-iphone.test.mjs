@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,existsSync,statSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as T from '../dist/vendor/three.core.min.js';
-import {readZone,lireZone} from '../dist/m18-rendu.js';
+import {readZone,lireZone,cielTelephone} from '../dist/m18-rendu.js';
 import {lecteur,decoupe,morceau} from '../dist/decor-compact.js';
 import {impactsRapides} from '../dist/m01-impacts.js';
 import {createGraphicsRecovery,arretBrutal} from '../dist/graphics-recovery.js';
@@ -111,4 +111,13 @@ test('le nombre de lampes vues par les programmes ne change plus quand une lampe
  assert.deepEqual(vues(),{p:4,s:1});arme.visible=false;assert.deepEqual(vues(),{p:4,s:1});arme.visible=true;
  const lampe=new T.SpotLight();scene.add(lampe);assert.deepEqual(vues(),{p:4,s:1});scene.remove(lampe);assert.deepEqual(vues(),{p:4,s:1});
  for(const f of ['m01bis-play','m01-creuset-play','niveau18'])assert.match(readFileSync(new URL('../dist/'+f+'.js',import.meta.url),'utf8'),/lampes\??\.tenir\(\)/,f);
+});
+
+test('chaque ciel demandé par un niveau existe pour l’ordinateur et pour le téléphone',()=>{
+ const appels=[['m01','m01-decor.js'],['m02','m02-decor.js'],['m18','m18-decor.js'],['epilogue','epilogue-actes.js'],['epilogue','m20-first-morning.js']];
+ for(const [dossier,fichier] of appels){
+  const source=readFileSync(new URL('../dist/'+fichier,import.meta.url),'utf8');assert.match(source,/poserCiel\(/,fichier);
+  const noms=new Set([...source.matchAll(/'(ciel(?:-[a-z0-9]+)?)'/g)].map(m=>m[1]));assert.ok(noms.size,fichier);
+  for(const nom of noms){assert.ok(existsSync(new URL(nom+'.webp',D(dossier))),`${fichier} : ${nom}.webp`);assert.ok(existsSync(new URL(cielTelephone(nom)+'.pwt.gz',D(dossier))),`${fichier} : ${cielTelephone(nom)}.pwt.gz`);}
+ }
 });
