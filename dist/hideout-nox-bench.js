@@ -7,6 +7,7 @@
 // pose de repos (première image de l'animation « nox_idle »), à plat sur le dos, visage vers le plafond.
 import { applyRobotVariant } from './nox-variant.js';
 import { NOX_TABLE, NOX_STAGES, NOX_STEPS, NOX_TARGET, NOX_PARTS } from './nox-repair.js';
+import { createNoxWorkshopGear } from './hideout-nox-gear.js';
 
 export const NOX_GLB = './assets/nox/nox-lab.glb';
 const LOAD_DISTANCE = 22, HIDE_DISTANCE = 34, ASSEMBLE_SECONDS = 1.5;
@@ -123,6 +124,9 @@ export function createNoxBench(T, { scene, low = false, onStatus = () => {}, onA
   let drawnAt = -9, dirty = true;
   const redraw = t => { screenTex.userData.redraw((g, w, h) => drawScreen(g, w, h, t)); plate.userData.redraw((g, w, h) => drawPlate(g, w, h, status.reserve)); drawnAt = t; dirty = false; };
 
+  // ---- Équipement de l'atelier : alimentation, câblage, diagnostic, lampes, outils --------------------------------------------
+  const gear = createNoxWorkshopGear(T, { root, low, top, tank: TANK, materials: M, keep, canvasTexture });
+
   // ---- Les pièces de NOX ------------------------------------------------------------------------------------------------------------
   const parts = {}, holder = new T.Group(); holder.name = 'Pièces de NOX-1'; root.add(holder);
   const state = { loaded: false, loading: false, error: null, face: null, talkUntil: 0, expression: 1, bodyBox: null, removed: 0, shown: 0, time: 0, delay: 0 };
@@ -134,7 +138,9 @@ export function createNoxBench(T, { scene, low = false, onStatus = () => {}, onA
     if (hose) { root.remove(hose); hose.geometry.dispose(); } for (const c of cables) { root.remove(c); c.geometry.dispose(); } cables = [];
     const tp = parts.torso, from = new T.Vector3(TANK.x, .12 + TANK.h + .3, TANK.z), to = tp ? tp.pivot.position.clone().add(new T.Vector3(0, .14, 0)) : chest.clone();
     const mid = from.clone().lerp(to, .5).add(new T.Vector3(0, .35, .08));
-    hose = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([from, from.clone().add(new T.Vector3(.1, .4, 0)), mid, to.clone().add(new T.Vector3(-.12, .2, .08)), to]), low ? 16 : 32, .022, 6, false), M.cyan); root.add(hose);
+    const feed = new T.CatmullRomCurve3([from, from.clone().add(new T.Vector3(.1, .4, 0)), mid, to.clone().add(new T.Vector3(-.12, .2, .08)), to]);
+    hose = new T.Mesh(new T.TubeGeometry(feed, low ? 24 : 48, .028, low ? 6 : 10, false), M.rubber); root.add(hose);
+    gear.connect(feed, Object.values(parts).filter(q => q.order <= state.shown || q.name === 'torso' || q.name === 'head'));
     if (state.shown >= 2 && state.shown < NOX_STAGES) for (let i = 0; i < 3; i++) {
       const b = new T.Vector3(.05 + i * .05, 3.0, -.1 + i * .08), a = to.clone().add(new T.Vector3((i - 1) * .06, 0, (i - 1) * .05));
       const c = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([a, a.clone().add(new T.Vector3(0, .25, .1 * (i - 1))), new T.Vector3((a.x + b.x) / 2, (a.y + b.y) / 2 - .3, (a.z + b.z) / 2), b]), low ? 12 : 24, .014 + (i % 2) * .005, 5, false), cableMat); root.add(c); cables.push(c);
@@ -239,6 +245,7 @@ export function createNoxBench(T, { scene, low = false, onStatus = () => {}, onA
       root.visible = near; if (near && !state.loaded && !state.loading && d < LOAD_DISTANCE) void load(); if (!near) return;
     }
     const t = state.time;
+    gear.update(dt, t, { stage: shownStage, stages: NOX_STAGES, repaired: status.repaired });
     // Pièces qui se remettent en place : une pièce par étape, dans l'ordre (les trois dernières étapes n'ont pas de pièce).
     const advance = () => { shownStage++; state.shown = shownStage; state.delay = .6; buildHoses(); onAssembled(shownStage); };
     if (state.loaded && shownStage < targetStage) {
@@ -289,6 +296,6 @@ export function createNoxBench(T, { scene, low = false, onStatus = () => {}, onA
     speak(seconds = 3.4, time = 0) { state.talkUntil = time + seconds; },
     snapshot: () => ({ loaded: state.loaded, loading: state.loading, error: state.error, visible: root.visible, stage: targetStage, shown: shownStage, reserve: status.reserve,
       parts: Object.fromEntries(Object.values(parts).map(p => [p.name, +p.t.toFixed(2)])), bodyBox: bx(state.bodyBox), fluid: +fluidLevel.toFixed(3), triangles: state.removed }),
-    dispose() { scene.remove(root); for (const d of own) d.dispose?.(); for (const p of Object.values(parts)) p.mesh.geometry.dispose(); }
+    dispose() { gear.dispose(); scene.remove(root); for (const d of own) d.dispose?.(); for (const p of Object.values(parts)) p.mesh.geometry.dispose(); }
   };
 }

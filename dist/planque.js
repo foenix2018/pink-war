@@ -26,6 +26,8 @@ import {DISTRICT_PLACES} from './hideout-district-layout.js';
 import {BRIEFINGS} from './mission-briefing.js';
 import {ANTONY,MARA,maraArrivedInBrowser,antonyBriefingLine} from './story-contacts.js';
 import {createNoxBench} from './hideout-nox-bench.js';
+import {createChargeCables} from './hideout-charge-cables.js';
+import {le0DockForLayout} from './hideout-le0.js';
 import {NOX_TABLE,NOX_STAGES,NOX_TARGET,NOX_DEPOSITS,noxStatus,installNoxTable,planNoxDeposit,applyNoxDeposit} from './nox-repair.js';
 import {createNoxTalk} from './nox-character.js?v=voix-1';
 import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-1';
@@ -104,7 +106,7 @@ for(const b of document.querySelectorAll('[data-hero]')){b.setAttribute('aria-pr
 let savedQuality=prepareMissionQuality($('hideout-quality'),params);
 let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,camera,overview,visit,drone,art,game,navigation,rig,nanoFx,nanoPanel,nanoChambers,nanoUI=null,ready=false,view='overview',cameraYaw=0,cameraPitch=-.13,armorLevel=readNanoProfile(characterId).equippedSuit;
 let droneSpeed=8,droneLift=0,droneCapture=false;
-let apartmentMedia=null,loungeMedia=null,robotWorkshop=null,immersionPanel=null,noxBench=null,le0=null;
+let apartmentMedia=null,loungeMedia=null,robotWorkshop=null,immersionPanel=null,noxBench=null,le0=null,chargeCables=null;
 const noxTalk=createNoxTalk(20261212,{onSay:line=>speakNox(line)});
 let noxMem=-1;
 const researchView=createResearchView({speak:line=>speakNox(line),refresh:()=>refreshImmersionPanel(),stage:()=>{const st=noxStatus(profile);return st.repaired?NOX_STAGES:st.stage;}});
@@ -315,6 +317,7 @@ async function boot(){
   apartmentMedia=createHideoutLoungeMedia(T,{low:lowImmersion,wall:APARTMENT_TV_WALL,variant:'apartment'});art.root.add(apartmentMedia.root);
   robotWorkshop=createHideoutRobotWorkshop(T,{scene:art.root,low:lowImmersion,deferRigs:stagedRefuge,idleDistance:refugeMacEconomy?6.5:11,location:workshopBenchPoint({x:8.93,y:.95,z:-1.24}),onStatus:()=>{refreshImmersionPanel();vrRefresh();}});
   le0=createHideoutLE0(T,{scene:art.root,layout:art.layout,doors:art.doors,doorColliders:()=>art.doorColliders,openDoor:art.openDoor});
+  chargeCables=createChargeCables(T,{scene:art.root,low:lowImmersion,leo:le0DockForLayout(art.layout)});
   {const st=noxStatus(profile);
    if(st.found){noxBench=createNoxBench(T,{scene:art.root,low:lowImmersion,onAssembled:n=>{const fresh=readHideoutProfile(characterId);if(fresh.nox.shown<n){fresh.nox.shown=n;if(saveHideoutProfile(characterId,fresh))profile=fresh;}refreshImmersionPanel();}});noxBench.setStatus(st,{shown:st.shown,snap:true});}}
   if(art.layout.fitnessRuntimeRevision){
@@ -809,7 +812,7 @@ const le0FlightAudio=createCompanionFlightAudio(),sphereConversation=createRefug
 function sphereOptions(){return{rest:sphereConversation.isResting(clock),active:!opened&&!paused&&!leaving&&!refugeMenuOpen(),camera,audioContext:refugeContext,sound:!!refugeAudio,output:refugeReverb?.input};}
 function tickLE0(dt,player=game.player,wideView=view==='overview'||view==='drone'){
  const gab=art.gab?.stats?.();le0?.update(dt,{player,wideView,active:!opened&&!paused&&!leaving&&!refugeMenuOpen(),people:gab?.visible?[{x:gab.x,z:gab.z,elevation:0}]:[],camera,hold:sphereConversation.snapshot().running});
- const s=le0?.snapshot();sphereConversation.step(dt,{time:clock,player,leo:s,ready:!!art.sphereStatus?.()?.ready,active:!opened&&!paused&&!leaving&&!refugeMenuOpen()&&!wideView,say:(id,mood)=>id==='leo'?le0?.say(mood,{audio:refugeContext,sound:!!refugeAudio}):art.saySphere?.(id,mood,{audio:refugeContext,sound:!!refugeAudio}),clear:()=>{art.stopSpheres?.();le0?.stopSpeaking?.()},requestCharge:()=>le0?.requestCharge?.()});le0FlightAudio.update({active:!!(s?.loaded&&s.visible&&s.phase!=='charge'&&s.phase!=='sleep'&&!opened&&!paused&&!leaving&&!refugeMenuOpen()&&!wideView),listener:player,source:s,yaw:cameraYaw,audioContext:refugeContext,sound:!!refugeAudio,output:refugeReverb?.input});
+ const s=le0?.snapshot();chargeCables?.update(dt,{charging:chargingDock(),leoPhase:s?.phase,player});sphereConversation.step(dt,{time:clock,player,leo:s,ready:!!art.sphereStatus?.()?.ready,active:!opened&&!paused&&!leaving&&!refugeMenuOpen()&&!wideView,say:(id,mood)=>id==='leo'?le0?.say(mood,{audio:refugeContext,sound:!!refugeAudio}):art.saySphere?.(id,mood,{audio:refugeContext,sound:!!refugeAudio}),clear:()=>{art.stopSpheres?.();le0?.stopSpeaking?.()},requestCharge:()=>le0?.requestCharge?.()});le0FlightAudio.update({active:!!(s?.loaded&&s.visible&&s.phase!=='charge'&&s.phase!=='sleep'&&!opened&&!paused&&!leaving&&!refugeMenuOpen()&&!wideView),listener:player,source:s,yaw:cameraYaw,audioContext:refugeContext,sound:!!refugeAudio,output:refugeReverb?.input});
 }
 function tickImmersion(dt){
  tickLE0(dt);
@@ -1617,7 +1620,7 @@ function vrFrame(now,xrFrame){
  renderer.render(scene,camera);
 }
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){le0FlightAudio.dispose();mobileBoot?.clear();stopNoxVoice();refugeShadowCoverage?.dispose();loungeMedia?.dispose();robotWorkshop?.dispose();le0?.dispose();noxBench?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){le0FlightAudio.dispose();mobileBoot?.clear();stopNoxVoice();refugeShadowCoverage?.dispose();loungeMedia?.dispose();robotWorkshop?.dispose();le0?.dispose();noxBench?.dispose();chargeCables?.dispose();}});
 const recoveryWait=setTimeout(()=>{if(!ready&&!renderStopped&&!safeRefuge)exposeRefugeRecovery();},14000);
 const mobileRecoveryWait=setTimeout(()=>{if(!ready&&!renderStopped)autoRefugeRecovery();},32000);
 void boot().finally(()=>{clearTimeout(recoveryWait);clearTimeout(mobileRecoveryWait);});
