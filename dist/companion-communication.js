@@ -11,6 +11,7 @@ export const GAB1_MOODS=Object.freeze({
  inquiet:Object.freeze({label:'INQUIÉTUDE',color:'#ff99c9',notes:[0,3,1,5,3,0],base:540,duration:1.34}),
  message:Object.freeze({label:'MESSAGE',color:'#ff8acb',notes:[0,3,7,4,9,7],base:510,duration:1.42})
 });
+export const LE0_MOODS=Object.freeze(Object.fromEntries(Object.entries(GAB1_MOODS).map(([m,v])=>[m,Object.freeze({...v,color:({danger:'#ffd680',soin:'#ffebaa',joie:'#ffe55a',inquiet:'#ffcf69',message:'#ffe26b'})[m]})])));
 export const CAR14_MOODS=Object.freeze({
  danger:Object.freeze({label:'DANGER',color:'#83c9ff',notes:[0,7,3,10,7,12],base:630,duration:1.14}),
  attaque:Object.freeze({label:'ATTAQUE',color:'#57baff',notes:[0,5,12,7,12,17],base:570,duration:1.20}),
@@ -38,10 +39,10 @@ export const gabMoodForEvent=(event={})=>{
  return 'message';
 };
 // Original API remains compatible with existing GAB-1 integration and tests.
-export function createGabCommunication(T,root,{defensive=true}={}){
+export function createGabCommunication(T,root,{defensive=true,companionId=null}={}){
  const cues=createCompanionCuePlayer();
- const identity=defensive?'GAB-1':'CAR-14',moods=defensive?GAB1_MOODS:CAR14_MOODS;
- const accent=defensive?0xff86d2:0x57baff,haloTint=defensive?0xffa8e8:0x84e2ff;
+ const leo=companionId==='LE-0',identity=leo?'LE-0':defensive?'GAB-1':'CAR-14',moods=leo?LE0_MOODS:defensive?GAB1_MOODS:CAR14_MOODS;
+ const accent=leo?0xffd12f:defensive?0xff86d2:0x57baff,haloTint=leo?0xffe786:defensive?0xffa8e8:0x84e2ff;
  let elapsed=0,open=0,remaining=0,mood='message',speaking=false,drawAt=0,disposed=false;
  let canvas=null,ctx=null,texture=null,holo=null,beam=null,halo=null,group=null;
  let owned=[];
@@ -115,7 +116,7 @@ export function createGabCommunication(T,root,{defensive=true}={}){
   c.restore();texture.needsUpdate=true;
  }
  function silence(){cues.stop();}
- function playBeeps(audio,which){cues.play(defensive?'gab':'car',{context:audio,mood:which,duration:moods[which].duration});}
+ function playBeeps(audio,which){cues.play(leo?'leo':defensive?'gab':'car',{context:audio,mood:which,duration:moods[which].duration});}
  function say(next='message',{audio=null,sound=true}={}){
   if(disposed)return false;
   mood=moods[next]?next:'message';elapsed=0;remaining=moods[mood].duration;
@@ -150,3 +151,5 @@ export function createGabCommunication(T,root,{defensive=true}={}){
  const snapshot=()=>({identity,mood,speaking,projection:open,visible:!!group?.visible,hasScreen:!!group,remaining});
  return {say,stop,reset,update,dispose,snapshot};
 }
+
+export const createLeoCommunication=(T,root)=>createGabCommunication(T,root,{companionId:'LE-0'});

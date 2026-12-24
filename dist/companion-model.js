@@ -1,5 +1,6 @@
 import {Assembly,merge,matrix,bake} from './geo.js';
-import {addCompanionTurbine} from './companion-turbine-geometry.js';
+import {attachCompanionV3} from './companion-v3-visual.js';
+import {createCompanionMist} from './companion-v3-smoke.js';
 
 // Clip the physical shell only (not the independently animated stabilizer).
 // Each original triangle keeps its attributes; cut edges receive a planar cap
@@ -108,15 +109,7 @@ export function createCompanionModel(T,root,defensive=true){
   chassis.box(steel,[.004,.034,.012],[Math.sin(a)*.048,Math.cos(a)*.048,-.132],[0,0,-a],.001);
  }
  disk(chassis,dark,.030,.007,-.136);torus(chassis,glow,.023,.002,-.140);
- // Recessed optic, opaque polished glass, physical iris, protective brow.
- disk(chassis,dark,.071,.019,.111);torus(chassis,steel,.067,.005,.121);
- torus(chassis,dark,.056,.006,.126);torus(chassis,glow,.048,.0025,.131);
- chassis.add(new T.SphereGeometry(1,24,12),lens,matrix([0,0,.126],[0,0,0],[.046,.046,.014]));
- const iris=defensive?8:6;
- for(let i=0;i<iris;i++){
-  const a=i*Math.PI*2/iris;
-  chassis.box(dark,[.008,.019,.0025],[Math.sin(a)*.032,Math.cos(a)*.032,.139],[0,0,-a+.36],.001);
- }
+ // V3 optics use the Blender-authored decorative assembly; keep the native emitter/anchor.
  const core=new T.Mesh(new T.SphereGeometry(defensive?.017:.015,16,10),glow);core.name=name+' / phase pupil';core.position.z=.144;core.scale.z=.38;root.add(core);owned.add(core.geometry);meshes.push(core);
  for(let i=0;i<3;i++){
   const a=i*Math.PI*2/3;
@@ -156,7 +149,9 @@ export function createCompanionModel(T,root,defensive=true){
  // Only the underside changes: retain lens, rear optic, petals' skeleton and gyro.
  const radius=defensive?.151:.148;
  chassis.items=chassis.items.flatMap(item=>{const geometry=flattenBase(T,item.geometry,-radius*.77);return geometry?[{...item,geometry}]:[];});
- addCompanionTurbine(T,chassis,[steel,dark,glow],radius);
+ const appearance=attachCompanionV3(T,root,chassis,glow,defensive,name);
+ const mist=createCompanionMist(T,root);
+ for(const mesh of appearance.meshes){owned.add(mesh.geometry);meshes.push(mesh);}
  const gyro=new T.Group();gyro.name=name+' / orbital stabilizer';gyro.rotation.x=defensive?.65:1.0;root.add(gyro);
  for(let i=0;i<3;i++){
   const a=i*Math.PI*2/3;
@@ -170,23 +165,26 @@ export function createCompanionModel(T,root,defensive=true){
  // Temporary per-petal pieces are no longer required after rigid skin batching.
  const live=new Set(meshes.map(m=>m.geometry));for(const g of owned)if(!live.has(g)){g.dispose();owned.delete(g);}
  let time=0,opening=0,flash=0,disposed=false;
- function update(dt,{pulse=0,dialogue=false}={}){
-  if(disposed||dt<=0)return;dt=Math.min(.05,dt);time+=dt;flash=Math.max(0,flash-dt*1.8);
-  const activity=Math.max(pulse,flash),desired=.10+.72*activity+(dialogue?.05*(1+Math.sin(time*7)):0);
+ function update(dt,{pulse=0,dialogue=false,speaking=false,charging=false,flight=false,active=true}={}){
+  if(disposed)return;
+  mist.update(dt,{flight,charging,active});
+  if(dt<=0||!active)return;
+  appearance.update(dt,{pulse:Math.max(pulse,flash),speaking:speaking||dialogue,charging,flight,active});dt=Math.min(.05,dt);time+=dt;flash=Math.max(0,flash-dt*1.8);
+  const activity=Math.max(pulse,flash),desired=charging&&!speaking&&!dialogue&&!activity?0:.10+.72*activity+((dialogue||speaking)?.05*(1+Math.sin(time*7)):0);
   opening+=(desired-opening)*(1-Math.exp(-dt*9));
   for(let i=0;i<count;i++){
    const a=i*Math.PI*2/count,b=bones[i],breath=Math.sin(time*1.7+i*.4)*.0008;
    b.position.copy(rests[i]).add(tmp.set(Math.sin(a),Math.cos(a),0).multiplyScalar(opening*.020+breath));
    b.quaternion.setFromAxisAngle(tmp.set(Math.cos(a),-Math.sin(a),0),-opening*(defensive?.16:.23));
   }
-  gyro.rotation.z+=dt*(defensive?.24:.38)*(1+activity*.8);gyro.rotation.y=Math.sin(time*.65)*.09;
-  core.scale.set(1+activity*.22,1+activity*.22,.38);glow.emissiveIntensity=.75+activity*1.15+Math.sin(time*2)*.05;
+  if(!charging){gyro.rotation.z+=dt*(defensive?.24:.38)*(1+activity*.8);gyro.rotation.y=Math.sin(time*.65)*.09;}
+  core.scale.set(1+activity*.22,1+activity*.22,.38);glow.emissiveIntensity=charging?.36:.75+activity*1.15+Math.sin(time*2)*.05;
   lens.emissiveIntensity=.18+activity*.12;
  }
  function stats(){let triangles=0;for(const mesh of meshes)triangles+=(mesh.geometry.index?.count||mesh.geometry.attributes.position.count)/3;
-  return {name,revision:'phase-shell-v3',turbine:true,petals:count,bones:count,draws:meshes.length,triangles,opening};}
+  return {name,revision:'phase-shell-v4',turbine:true,...appearance.stats(),mist:mist.visible(),petals:count,bones:count,draws:meshes.length,triangles,opening};}
  return {update,react(){flash=1;},stats,core,skeleton,
-  reset(){time=opening=flash=0;for(let i=0;i<count;i++){bones[i].position.copy(rests[i]);bones[i].quaternion.identity();}gyro.rotation.set(defensive?.65:1,0,0);core.scale.set(1,1,.38);glow.emissiveIntensity=.75;lens.emissiveIntensity=.18;},
-  dispose(){if(disposed)return;disposed=true;for(const g of owned)g.dispose();for(const m of materials)m.dispose();skeleton.dispose();}
+  reset(){appearance.reset();mist.reset();time=opening=flash=0;for(let i=0;i<count;i++){bones[i].position.copy(rests[i]);bones[i].quaternion.identity();}gyro.rotation.set(defensive?.65:1,0,0);core.scale.set(1,1,.38);glow.emissiveIntensity=.75;lens.emissiveIntensity=.18;},
+  dispose(){if(disposed)return;disposed=true;for(const g of owned)g.dispose();for(const m of materials)m.dispose();for(const m of appearance.materials)m.dispose();mist.dispose();skeleton.dispose();}
  };
 }

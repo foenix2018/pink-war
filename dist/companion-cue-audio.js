@@ -3,13 +3,14 @@ export const COMMS_FILES=Object.freeze({gab:'./audio/cc0-comms/gab.ogg',car:'./a
 const banks=new WeakMap();
 export function companionIdentity(line){
  const key=String(typeof line==='string'?line:line?.who||line?.speaker?.name||'').trim().toLowerCase();
+ if(key==='leo'||key==='léo'||key.includes('le-0'))return 'leo';
  if(key==='gab'||key==='gaby'||key.includes('gab-1'))return 'gab';
  if(key==='car'||key==='cara'||key.includes('car-14'))return 'car';
  return null;
 }
 export function companionCuePlan(person,mood='message',duration=.8){
- if(!COMMS_FILES[person])return [];
- const urgent=['danger','attaque','cible'].includes(mood),rate=person==='gab'?1.04:.86;
+ if(!COMMS_FILES[person]&&person!=='leo')return [];
+ const urgent=['danger','attaque','cible'].includes(mood),rate=person==='leo'?.78:person==='gab'?1.04:.86;
  const count=Math.max(1,Math.min(3,Math.floor(duration/.28)));
  return Array.from({length:count},(_,i)=>({delay:i*.25,rate:rate*(urgent?1.12:1)*(i%2?.96:1),gain:(urgent?.12:.085)*(i?.64:1),limit:.20}));
 }
@@ -29,7 +30,7 @@ export function createCompanionCuePlayer({getContext=()=>null,enabled=()=>true}=
   stop();const token=generation,requested=ctx.currentTime;
   void preloadCompanionCues(ctx).then(bank=>{
    if(disposed||generation!==token||!enabled()||ctx.state!=='running'||ctx.currentTime-requested>.4)return;
-   const b=bank[person];if(!b?.duration)return;
+   const b=bank[person==='leo'?'gab':person];if(!b?.duration)return;
    for(const p of companionCuePlan(person,mood,duration)){
     const src=ctx.createBufferSource(),g=ctx.createGain(),t=ctx.currentTime+.015+p.delay,len=Math.min(p.limit,b.duration/p.rate);
     src.buffer=b;src.playbackRate.value=p.rate;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p.gain,t+Math.min(.01,len*.2));g.gain.setValueAtTime(p.gain,t+len*.7);g.gain.linearRampToValueAtTime(0,t+len);

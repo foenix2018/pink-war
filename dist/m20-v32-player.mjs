@@ -71,7 +71,7 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
     if(view==='third'&&!climbing&&rig)return tpsShotRay(T,{camera,model:rig.model,hand:game.nextDualHand,obstacles,enemies,origin:muzzle,direction:aimDir});
     camera.updateMatrixWorld(true);camera.getWorldDirection(aimDir);muzzle.copy(camera.position).addScaledVector(aimDir,.21);return {origin:muzzle,direction:aimDir};
   }
-  function update({position=game.player,yaw=0,pitch=0,moving=false,sprint=false,fire=false,aim=false,dt=.016,active=true,weaponIndex=game.weaponIndex,obstacles=game.obstacles||[],view:next}={}){
+  function update({position=game.player,yaw=0,pitch=0,moving=false,sprint=false,fire=false,aim=false,dt=.016,active=true,audioContext=null,weaponIndex=game.weaponIndex,obstacles=game.obstacles||[],view:next}={}){
     if(disposed)return;
     dt=clamp(Number(dt)||0,0,.05);if(next&&normalizeView(next)!==requested)setView(next);
     const p=groundedPosition(game,position,yaw),spec=game.weapon||{},ammo=game.ammo?.[weaponIndex],time=Number(game.time)||0;
@@ -99,7 +99,7 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
       model.animate(time,!!moving,feel.state.pitch,0,Number(fire&&active&&!climbing),dt,{...heroFlightFlags(p),crouched:!!p.crouched,firing:!!fire&&active&&!climbing,sprint:!!sprint,aim:ads>.2,...tpsAimFrame(T,{camera,enabled:view==='third'&&!climbing,aiming:!!aim||!!fire,game,enemies:game.enemies,obstacles})});
     }
     // Escort follows actual valley coordinates as well as native interior player.
-    if(companion){const gun=view==='third'&&!climbing?rig?.model.gun:weapon;companion.update(dt,{game,camera,active:false,escort:active,followPlayer:p,reloadGun:active?gun:null});}
+    if(companion){const gun=view==='third'&&!climbing?rig?.model.gun:weapon;companion.update(dt,{game,camera,active:false,escort:active,followPlayer:p,audioContext,reloadGun:active?gun:null});}
     // Real point light at the selected muzzle, not the camera.
     const flashGun=view==='third'?rig?.model.gun:weapon;
     muzzleLight.intensity=0;

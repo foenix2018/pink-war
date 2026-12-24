@@ -1,3 +1,4 @@
+import {registerCompanionFlightContext,clearCompanionFlightContext} from './companion-flight-audio.js';
 import {LASER_PUNCH,playerPunch,enemyPunch,laserPunchBuffer,clearLaserPunch,laserPeakCurve} from './laser-punch.js';
 import {enemySignature,MELEE_VOICES,REC03_ALERT} from './enemy-signatures.js';
 import {enemyDischargeKind} from './enemy-discharge.js';
@@ -61,6 +62,7 @@ const loadImpactGroup=(ctx,group)=>loadRealGroup(ctx,'impact:'+group,impactIds(g
 const loadGunBank=ctx=>loadRealGroup(ctx,'guns',Object.entries(REAL_GUN_SAMPLES));
 export async function loadCombatSamples(ctx,load=globalThis.fetch){
   if(!ctx||!load)return false;
+  registerCompanionFlightContext(ctx);
   if(combatLoads.has(ctx))return combatLoads.get(ctx);
   const buffers=combatBuffers.get(ctx)||new Map();combatBuffers.set(ctx,buffers);
   const pending=Promise.allSettled(Object.entries(COMBAT_SAMPLES).map(async([id,url])=>{
@@ -135,6 +137,7 @@ function spaceFor(ctx){
 }
 export function setLaserAudioEnabled(ctx,enabled){
   if(!ctx)return;
+  registerCompanionFlightContext(ctx,!!enabled);
   const state=spaceFor(ctx),time=ctx.currentTime,nextEnabled=!!enabled;
   if(state.enabled===nextEnabled)return;
   state.enabled=nextEnabled;
@@ -148,7 +151,7 @@ export function setLaserAudioEnabled(ctx,enabled){
   state.master.gain.linearRampToValueAtTime(enabled?1:0,time+.02);
 }
 export function disposeLaserAudio(ctx){
-  const state=spaces.get(ctx);if(!state)return;
+  clearCompanionFlightContext(ctx);  const state=spaces.get(ctx);if(!state)return;
   for(const entry of [...state.voices]){try{entry.source.stop();}catch{}entry.cleanup();}
   state.voices.clear();state.charge=null;
   for(const node of state.nodes)node.disconnect();spaces.delete(ctx);clearLaserPunch(ctx);
@@ -171,6 +174,7 @@ const CC0_VOICES=Object.freeze({
 export const REAL_LASER_SAMPLE=LASER_SAMPLES.r9;
 export async function loadRealLaserSample(ctx,load=globalThis.fetch){
  if(!ctx||!load)return false;
+ registerCompanionFlightContext(ctx);
  let item=liveSamples.get(ctx);
  if(item)return item.then(()=>true).catch(()=>false);
  const buffers=decodedSamples.get(ctx)||new Map();decodedSamples.set(ctx,buffers);

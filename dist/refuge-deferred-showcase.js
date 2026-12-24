@@ -21,7 +21,8 @@ export function deferredRefugeShowcase(root,load,{onError=()=>{}}={}){
   snapshot:()=>installed?.snapshot()??{state,outfits:[],weapons:[],companions:[],batches:0,triangles:0,downloadBytes:0,static:true},
   setArmorLevel(hero,stage){suits.set(hero,stage);return installed?.setArmorLevel(hero,stage)??Promise.resolve();},
   setBenchWeaponVisible(visible){bench=visible;installed?.setBenchWeaponVisible(visible);},
-  liftCompanions:offsets=>installed?.liftCompanions(offsets),
+  liftCompanions:(offsets,options)=>installed?.liftCompanions(offsets,options),
+  saySphere:(...a)=>installed?.saySphere?.(...a),stopSpheres:()=>installed?.stopSpheres?.(),sphereStatus:()=>installed?.sphereStatus?.()??{ready:false,spheres:[]},
   applyDisplayDistance:(camera,maxDistance)=>installed?.applyDisplayDistance(camera,maxDistance),
   dispose(){disposed=true;installed?.dispose();root.removeFromParent();}
  };

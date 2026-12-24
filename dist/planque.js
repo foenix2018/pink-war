@@ -1,3 +1,5 @@
+import {createRefugeSphereConversation} from './refuge-sphere-conversation.js';
+import {createCompanionFlightAudio} from './companion-flight-audio.js';
 import {orderPauseButtons} from './pause-order.js';
 import {createSensitivityControl} from './sensitivity-options.js';
 import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
@@ -32,7 +34,7 @@ import {createResearchView} from './nox-research-panel.js?v=recherche-1';
 import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=gab-temps-libre-v1';
 import {refugeSkyVisible} from './aegis-environment-depth.js';
 import {createHideoutRobotWorkshop} from './hideout-robot-workshop.js?v=hub-fluidite-1';
-import {createHideoutLE0} from './hideout-le0.js?v=le0-v3-1';
+import {createHideoutLE0} from './hideout-le0.js?v=le0-v4-1';
 import {AEGIS_MEDIA_AREA,AEGIS_ROBOT_AREA,loungeTVMenu,robotWorkshopMenu} from './hideout-immersion-controls.js';
 import {mountFractureTV} from './hideout-fracture-tv.js?v=cartouche-v2';
 import {createSalonStereo,inSalonApartment,salonSpeakerTarget,salonSpeakerLineBlocked,SALON_TRACKS} from './planque-salon-stereo.js?v=homepod-direct-1';
@@ -45,7 +47,7 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=refuge-salle-repos-1-raccords-3-antony-1';
+import {loadHideoutArt} from './hideout-art.js?v=spheres-v4-1';
 import {createPlanqueDecor} from './planque-decor.js?v=2';
 import {createLightBudget} from './light-budget.js';
 import {planqueSolides,planqueVide} from './planque-solides.js?v=1';
@@ -803,8 +805,11 @@ function refreshImmersionPanel(){
  for(const [bid,b] of [...buttons]){if(!keep.has(bid)){b.remove();buttons.delete(bid);}}
  for(const entry of m.buttons){const b=buttons.get(entry.id);if(b&&list.lastChild!==b)list.append(b);}
 }
+const le0FlightAudio=createCompanionFlightAudio(),sphereConversation=createRefugeSphereConversation();
+function sphereOptions(){return{rest:sphereConversation.isResting(clock),active:!opened&&!paused&&!leaving&&!refugeMenuOpen(),camera,audioContext:refugeContext,sound:!!refugeAudio,output:refugeReverb?.input};}
 function tickLE0(dt,player=game.player,wideView=view==='overview'||view==='drone'){
- const gab=art.gab?.stats?.();le0?.update(dt,{player,wideView,active:!opened&&!paused&&!leaving&&!refugeMenuOpen(),people:gab?.visible?[{x:gab.x,z:gab.z,elevation:0}]:[]});
+ const gab=art.gab?.stats?.();le0?.update(dt,{player,wideView,active:!opened&&!paused&&!leaving&&!refugeMenuOpen(),people:gab?.visible?[{x:gab.x,z:gab.z,elevation:0}]:[],camera,hold:sphereConversation.snapshot().running});
+ const s=le0?.snapshot();sphereConversation.step(dt,{time:clock,player,leo:s,ready:!!art.sphereStatus?.()?.ready,active:!opened&&!paused&&!leaving&&!refugeMenuOpen()&&!wideView,say:(id,mood)=>id==='leo'?le0?.say(mood,{audio:refugeContext,sound:!!refugeAudio}):art.saySphere?.(id,mood,{audio:refugeContext,sound:!!refugeAudio}),clear:()=>{art.stopSpheres?.();le0?.stopSpeaking?.()},requestCharge:()=>le0?.requestCharge?.()});le0FlightAudio.update({active:!!(s?.loaded&&s.visible&&s.phase!=='charge'&&s.phase!=='sleep'&&!opened&&!paused&&!leaving&&!refugeMenuOpen()&&!wideView),listener:player,source:s,yaw:cameraYaw,audioContext:refugeContext,sound:!!refugeAudio,output:refugeReverb?.input});
 }
 function tickImmersion(dt){
  tickLE0(dt);
@@ -1357,7 +1362,7 @@ function update(dt){
   drone.rotation.y-=control.lookX*dt+orbit;drone.rotation.x=clamp(drone.rotation.x-control.lookY*dt,-1.47,1.35);
   droneObserver.x=drone.position.x;droneObserver.z=drone.position.z;
   droneObserver.elevation=drone.position.y< -5?-9.2:drone.position.y<-.32?-4.6:0;
-  $('action').hidden=true;art.updateEnhancements?.(clock,droneObserver,profile.completed);tickLE0(dt,droneObserver,true);return;
+  $('action').hidden=true;art.updateEnhancements?.(clock,droneObserver,profile.completed,null,null,{...sphereOptions(),active:false,sound:false});tickLE0(dt,droneObserver,true);return;
  }
  if(paused){updatePlayerCamera();if(control.pause)resumeHideout();return;}
  if(control.pause){if(opened)closePanel();else pauseHideout();return;}
@@ -1414,7 +1419,7 @@ function update(dt){
  updatePlayerCamera();
  near=nearbyReturnStation()||focusedDoorPanel()||nearbySalonSpeaker()||gabApproachTarget()||gabSeatTarget()||[...art.layout.stations,...fitnessStations()].map(s=>({s,d:Math.hypot(game.player.x-s.x,game.player.z-s.z)})).filter(o=>o.d<o.s.radius&&navigation.inRoom(game.player,o.s.room)).sort((a,b)=>a.d-b.d)[0]?.s||null;
  for(const e of game.drainEvents()){nanoFx.handle(e);if(e.type==='nano-crafted')message(e.name+' · assemblage terminé');if(e.type==='nano-error')message(e.message,7);}
- nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,view==='overview'?null:game.player,profile.completed,chargingDock(),training);tickGabDialogue(dt,Math.hypot(x,z)>.12||!!(control.jumpPressed||control.crouchToggle));
+ nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,view==='overview'?null:game.player,profile.completed,chargingDock(),training,sphereOptions());tickGabDialogue(dt,Math.hypot(x,z)>.12||!!(control.jumpPressed||control.crouchToggle));
  if(opened==='outfits')nanoUI?.refresh();
  if(performance.now()>messageUntil)$('notice').hidden=true;
 }
@@ -1603,7 +1608,7 @@ function vrFrame(now,xrFrame){
  near=free?(nearbyReturnStation()||focusedDoorPanel(c.yaw)||nearbySalonSpeaker(c.yaw)||gabApproachTarget(c.yaw)||nearestStation(art.layout.stations,game.player,(p,room)=>navigation.inRoom(p,room))):null;
  vr.say(vrMessage&&performance.now()<vrMessage.until?vrMessage.text:free?stationHint(near):'');
  for(const e of game.drainEvents()){nanoFx.handle(e);if(e.type==='nano-crafted')message(e.name+' · assemblage terminé');if(e.type==='nano-error')message(e.message,7);}
- nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,game.player,profile.completed,chargingDock(),training);tickImmersion(dt);tickGabDialogue(dt,free&&Math.hypot(sx,sz)>.12);
+ nanoFx.update(game,dt);nanoChambers?.update(dt,clock);art.updateEnhancements?.(clock,game.player,profile.completed,chargingDock(),training,sphereOptions());tickImmersion(dt);tickGabDialogue(dt,free&&Math.hypot(sx,sz)>.12);
  $('refuge-hud').hidden=true;$('action').hidden=true;document.body.classList.add('refuge-ui-blocked');updateRefugeAudio(dt,!document.hidden,c.yaw,free&&moving);
  // Vue sur la ville par les fenêtres : rendu dans une texture, hors caméra du casque.
  vrEye.position.set(game.player.x,game.player.elevation+1.65,game.player.z);vrEye.rotation.set(0,c.yaw,0);vrEye.updateMatrixWorld(true);
@@ -1612,7 +1617,7 @@ function vrFrame(now,xrFrame){
  renderer.render(scene,camera);
 }
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){mobileBoot?.clear();stopNoxVoice();refugeShadowCoverage?.dispose();loungeMedia?.dispose();robotWorkshop?.dispose();le0?.dispose();noxBench?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){le0FlightAudio.dispose();mobileBoot?.clear();stopNoxVoice();refugeShadowCoverage?.dispose();loungeMedia?.dispose();robotWorkshop?.dispose();le0?.dispose();noxBench?.dispose();}});
 const recoveryWait=setTimeout(()=>{if(!ready&&!renderStopped&&!safeRefuge)exposeRefugeRecovery();},14000);
 const mobileRecoveryWait=setTimeout(()=>{if(!ready&&!renderStopped)autoRefugeRecovery();},32000);
 void boot().finally(()=>{clearTimeout(recoveryWait);clearTimeout(mobileRecoveryWait);});

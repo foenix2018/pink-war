@@ -1,4 +1,5 @@
-import {createNanoReloadBeam} from './nano-reload-beam.js?v=nano-echange-1';
+import {createCompanionFlightAudio} from './companion-flight-audio.js';
+import {createNanoReloadBeam} from './nano-reload-beam.js?v=nano-organique-2';
 import {nanoWeaponSwap,nanoSwapStage} from './nano-weapon-swap.js';
 import {segmentBox} from './game-logic.js';
 import {createCompanionModel} from './companion-model.js';
@@ -10,7 +11,7 @@ export function createAICompanion(T,scene,characterId='ghju'){
  const defensive=characterId!=='lylu',name=defensive?'Gaby':'Cara',color=defensive?0xff65b1:0x57baff,cfg=COMPANION_SHOT[name];
  const root=new T.Group();root.name=name+' / autonomous phase sphere';root.userData.companionLight=true;root.userData.shadowActor={scale:.48};scene.add(root);
  const model=createCompanionModel(T,root,defensive),torch=createCompanionTorch(T,scene),communication=createGabCommunication(T,root,{defensive});
- const transfer=createNanoReloadBeam(T,scene,color),port=new T.Vector3();
+ const transfer=createNanoReloadBeam(T,scene,color),port=new T.Vector3(),flightAudio=createCompanionFlightAudio();
  const flash=new T.PointLight(color,0,2.2,2);root.add(flash);
  const up=new T.Vector3(0,1,0),target=new T.Vector3(),end=new T.Vector3(),muzzle=new T.Vector3(),direction=new T.Vector3(),forward=new T.Vector3(),q=new T.Quaternion(),face=new T.Matrix4();
  let energy=100,cooldown=0,pulse=0,initialized=false,assists=0,state='Follow',disposed=false,age=0,lastAlert=-100,lastWorry=-100,swapGun=null;
@@ -25,8 +26,8 @@ export function createAICompanion(T,scene,characterId='ghju'){
   const reloading=dt>0&&game?.state==='playing'&&game.player.hp>0&&game.nanoReloading&&reloadGun?.userData.reloadPort;
   root.visible=active||!!reloading||!!swap;
   if(!reloading&&!building)transfer.hide();
-  if(!root.visible){flash.intensity=0;torch.update(0,{active:false});communication?.reset();return;}
-  dt=Math.min(.05,Math.max(0,dt));if(!dt||game?.state!=='playing')return;
+  if(!root.visible){model.update(0,{active:false,flight:false});flightAudio.mute();flash.intensity=0;torch.update(0,{active:false});communication?.reset();return;}
+  dt=Math.min(.05,Math.max(0,dt));if(!dt||game?.state!=='playing'){model.update(0,{active:false,flight:false});flightAudio.mute();return;}
   age+=dt;energy=Math.min(100,energy+dt*4);cooldown=Math.max(0,cooldown-dt);pulse=Math.max(0,pulse-dt*2);
   const player=followPlayer??game.player,yaw=player.yaw||0;
   if(formation==='campaign'&&camera)camera.getWorldDirection(direction);
@@ -60,6 +61,7 @@ export function createAICompanion(T,scene,characterId='ghju'){
    // sphere behind the wall. The new anchor is clear from the player's head.
    if(fraction<.01&&root.position.distanceTo(target)>1.5)root.position.copy(target);
   }
+  flightAudio.update({active:game.player.hp>0,listener:head,source:root.position,yaw,audioContext,sound});
   forward.set(-Math.sin(yaw),0,-Math.cos(yaw));
   if(camera){camera.getWorldDirection(direction);if(tracked){forward.x=direction.x;forward.z=direction.z;}forward.y=T.MathUtils.clamp(direction.y,-.5,.25);}
   const foe=active&&assistance&&companionNeedsProtection(game)?companionThreat(game,root.position):null;
@@ -89,7 +91,7 @@ export function createAICompanion(T,scene,characterId='ghju'){
   }
   flash.intensity=receiving?1.4:pulse*3;state=swap?'Assemblage':receiving?'Recharge':pulse>.2?'Protect':cooldown>0?'Cooldown':'Follow';
   torch.update(dt,{game,origin:muzzle,head:hover.head,forward,active:game.player.hp>0&&active&&torchEnabled});
-  model.update(dt,{pulse});
+  model.update(dt,{pulse,active:root.visible,flight:true,speaking:!!communication?.snapshot()?.speaking});
   communication?.update(dt,{camera});
  }
  return {name,root,update,preview:dt=>{model.update(dt);communication?.update(dt);},
@@ -98,8 +100,8 @@ export function createAICompanion(T,scene,characterId='ghju'){
   react(event){if(event?.name===name&&['companion-assist','companion-phase'].includes(event.type)){
    pulse=1;model.react();communication?.say(companionMoodForEvent(event,defensive),{audio:event.audioContext||null,sound:event.sound!==false});
   }},
-  reset(){swapGun?.userData.drawNanoSwitch(null,color);swapGun=null;energy=100;cooldown=pulse=age=0;initialized=false;transfer.hide();assists=0;state='Follow';lastAlert=lastWorry=-100;flash.intensity=0;root.quaternion.identity();model.reset();communication?.reset();torch.reset();},
+  reset(){flightAudio.mute();swapGun?.userData.drawNanoSwitch(null,color);swapGun=null;energy=100;cooldown=pulse=age=0;initialized=false;transfer.hide();assists=0;state='Follow';lastAlert=lastWorry=-100;flash.intensity=0;root.quaternion.identity();model.reset();communication?.reset();torch.reset();},
   snapshot:()=>({name,state,reloadBeam:transfer.visible,visible:root.visible,energy:Math.round(energy),cooldown,assists,position:root.position.toArray(),torch:torch.snapshot(),model:model.stats(),communication:communication?.snapshot()||null}),
-  dispose(){if(disposed)return;disposed=true;swapGun?.userData.drawNanoSwitch(null,color);swapGun=null;root.removeFromParent();transfer.dispose();torch.dispose();communication?.dispose();model.dispose();}
+  dispose(){if(disposed)return;disposed=true;flightAudio.dispose();swapGun?.userData.drawNanoSwitch(null,color);swapGun=null;root.removeFromParent();transfer.dispose();torch.dispose();communication?.dispose();model.dispose();}
  };
 }

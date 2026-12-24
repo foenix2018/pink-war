@@ -1,3 +1,6 @@
+import {createCompanionModel} from './companion-model.js';
+import {createGabCommunication} from './companion-communication.js';
+import {createCompanionFlightAudio} from './companion-flight-audio.js';
 import {workshopBenchPoint} from './aegis-workshop-placement.js';
 import {apartmentPoint,attachRoomTransform} from './aegis-apartment-v3.js?v=carrelage-1';
 import {liftableCompanionMeshes} from './aegis-dock-display.js';
@@ -68,7 +71,7 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
     }else for(const edge of [min,max]){edge[0]+=dx;edge[2]+=dz;}
    }
   }
-  const lifting=new Map(),movingGeometries=[];
+  const lifting=new Map(),live=new Map(),movingGeometries=[];let lastLiveTime=null;
   function put(g,m,parent){
    const mesh=new T.Mesh(g,m);mesh.castShadow=!m.transparent&&!m.isMeshBasicMaterial;mesh.receiveShadow=true;parent.add(mesh);
   }
@@ -82,6 +85,21 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
    }
    if(p.geometry.index.count)put(p.geometry,m,root);
   }
+  // The old baked display is used only as a safe fallback. The two verified
+  // native models now animate at their authored charging station positions.
+  if(stem==='showcase')for(const slot of definitions.catalogue.companions){
+   const fallback=lifting.get(slot.id);if(!fallback)continue;
+   const body=new T.Group();body.name='AEGIS / compagnon V4 '+slot.id;
+   const center=slot.bounds.min.map((v,k)=>(v+slot.bounds.max[k])/2);
+   try{
+    const model=createCompanionModel(T,body,slot.hero==='ghju');model.update(.05,{charging:false,flight:false});
+    body.updateMatrixWorld(true);const local=new T.Box3();body.traverseVisible(o=>{if(o.isMesh)local.union(new T.Box3().setFromObject(o))});const restY=.405-(Number.isFinite(local.min.y)?local.min.y:-.13);
+    body.position.set(center[0],center[1],center[2]);root.add(body);fallback.visible=false;
+    const communication=createGabCommunication(T,body,{defensive:slot.hero==='ghju'}),flightAudio=createCompanionFlightAudio();
+    live.set(slot.id,{body,model,communication,flightAudio,center,restY,y:center[1],charging:false,lastSeen:true});
+    const st=model.stats();Object.assign(slot,{revision:st.revision,pose:'native animated',triangles:st.triangles});
+   }catch(error){body.removeFromParent();console.warn('Planque / sphère statique conservée',slot.id,error);}
+  }
   const distantPieces=stem==='showcase'?root.children.filter(o=>o.isMesh):[];
   // A far cutaway does not need the fully detailed catalogue inside the rooms.
   // Leave companion pivots alone and restore every display before approaching.
@@ -94,7 +112,31 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
     mesh.visible=sphere.center.distanceToSquared(camera.position)<(maxDistance+sphere.radius)**2;
    }
   }
-  const liftCompanions=offsets=>{for(const [id,orb] of lifting)orb.position.y=offsets[id]??0;};
+  const liftCompanions=(offsets,{time=0,player=null,charging=null,rest=false,active=true,camera=null,audioContext=null,sound=false,output=null}={})=>{
+   const first=lastLiveTime==null,dt=first?.016:Math.max(0,Math.min(.10,time-lastLiveTime));lastLiveTime=time;
+   for(const [id,orb] of lifting)if(!live.has(id))orb.position.y=offsets[id]??0;
+   for(const [id,v] of live){
+    const near=!!player&&Math.abs(player.elevation||0)<1.0&&Math.hypot(player.x-v.center[0],player.z-v.center[2])<10;
+    const targetCharge=rest||charging==='charge-'+id;
+    const targetY=targetCharge?v.restY:v.center[1]+.025*Math.sin(time*1.35+(id==='gaby'?0:2.4));
+    if(first&&targetCharge)v.y=targetY;
+    if(dt>0)v.y+=(targetY-v.y)*(1-Math.exp(-dt*2.7));
+    if(Math.abs(v.y-targetY)<.006)v.y=targetY;
+    v.body.position.y=v.y;v.charging=targetCharge;
+    const grounded=targetCharge&&Math.abs(v.y-v.restY)<.025;
+    const awake=active&&near&&!targetCharge;
+    if(!awake)v.communication.reset();
+    else v.communication.update(dt,{camera});
+    if(first&&targetCharge)for(let i=0;i<16;i++)v.model.update(.05,{charging:true,flight:false,active:true});
+    v.model.update(dt,{charging:targetCharge,flight:active&&near&&!grounded&&!targetCharge,active:(near||!player)&&(active||targetCharge),speaking:v.communication.snapshot().speaking});
+    v.flightAudio.update({active:active&&near&&!targetCharge,listener:player,source:v.body.position,yaw:player?.yaw||0,audioContext,sound,output});
+    v.body.visible=near||!player;
+   }
+  };
+  const saySphere=(id,mood,options)=>{const a=live.get(id);return !!(a&&a.body.visible&&!a.charging&&a.communication.say(mood,options));};
+  const stopSpheres=()=>{for(const v of live.values())v.communication.reset();};
+  const sphereStatus=()=>({ready:live.size===2,spheres:[...live].map(([id,v])=>({id,charging:v.charging,visible:v.body.visible,y:v.y,...v.model.stats(),communication:v.communication.snapshot()}))});
+
   const benchBounds=stem==='showcase'?definitions.catalogue.weapons.find(w=>w.index===8&&w.bench)?.bounds:null;
   let benchIndices;
   function setBenchWeaponVisible(visible){
@@ -118,12 +160,12 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
    }
    for(const record of benchIndices)record.geometry.setIndex(visible?record.index:record.masked);
   }
-  const snapshot={...definitions.catalogue,source:definitions.source,batches:parsed.primitives.length,triangles:parsed.triangles,downloadBytes:compressed.byteLength,static:true};
-  return{root,snapshot,setBenchWeaponVisible,liftCompanions,applyDisplayDistance,dispose(){root.removeFromParent();for(const p of parsed.primitives)p.geometry.dispose();for(const g of movingGeometries)g.dispose();for(const m of Object.values(materials))m.dispose();for(const t of Object.values(textures))t.dispose();}};
+  const snapshot={...definitions.catalogue,source:definitions.source,batches:parsed.primitives.length,triangles:parsed.triangles,downloadBytes:compressed.byteLength,static:true,animatedCompanions:live.size};
+  return{root,snapshot,setBenchWeaponVisible,liftCompanions,applyDisplayDistance,saySphere,stopSpheres,sphereStatus,dispose(){root.removeFromParent();for(const v of live.values()){v.flightAudio.dispose();v.communication.dispose();v.model.dispose();}for(const p of parsed.primitives)p.geometry.dispose();for(const g of movingGeometries)g.dispose();for(const m of Object.values(materials))m.dispose();for(const t of Object.values(textures))t.dispose();}};
  }
  const root=new T.Group();root.name='Présentoirs officiels · cinq tenues fabriquées';const common=await load('showcase');root.add(common.root);const outfits=new Map(),requests=new Map();let disposed=false;
  async function setArmorLevel(hero,stage){if(!displayOutfits)return;stage=Math.min(5,suitStage(stage)); // prebuilt display outfits exist for stages 1–5
  const token=(requests.get(hero)||0)+1;requests.set(hero,token);if(outfits.get(hero)?.stage===stage)return;const p=await load('outfit-'+hero+'-'+stage);if(disposed||requests.get(hero)!==token){p.dispose();return;}outfits.get(hero)?.pack.dispose();if(layout?.apartmentV3)attachRoomTransform(T,root,p.root,'tenues');else root.add(p.root);outfits.set(hero,{stage,pack:p});}
  if(displayOutfits)await Promise.all(['ghju','lylu'].map(hero=>setArmorLevel(hero,readNanoProfile(hero).equippedSuit)));
- return{root,setArmorLevel,applyDisplayDistance:common.applyDisplayDistance,liftCompanions:common.liftCompanions,setBenchWeaponVisible:common.setBenchWeaponVisible,snapshot(){const entries=[...outfits.values()];return{...common.snapshot,outfits:entries.flatMap(e=>e.pack.snapshot.outfits),triangles:common.snapshot.triangles+entries.reduce((n,e)=>n+e.pack.snapshot.triangles,0),batches:common.snapshot.batches+entries.reduce((n,e)=>n+e.pack.snapshot.batches,0),downloadBytes:common.snapshot.downloadBytes+entries.reduce((n,e)=>n+e.pack.snapshot.downloadBytes,0),stages:5};},dispose(){disposed=true;common.dispose();for(const e of outfits.values())e.pack.dispose();root.removeFromParent();}};
+ return{root,setArmorLevel,applyDisplayDistance:common.applyDisplayDistance,liftCompanions:common.liftCompanions,saySphere:common.saySphere,stopSpheres:common.stopSpheres,sphereStatus:common.sphereStatus,setBenchWeaponVisible:common.setBenchWeaponVisible,snapshot(){const entries=[...outfits.values()];return{...common.snapshot,outfits:entries.flatMap(e=>e.pack.snapshot.outfits),triangles:common.snapshot.triangles+entries.reduce((n,e)=>n+e.pack.snapshot.triangles,0),batches:common.snapshot.batches+entries.reduce((n,e)=>n+e.pack.snapshot.batches,0),downloadBytes:common.snapshot.downloadBytes+entries.reduce((n,e)=>n+e.pack.snapshot.downloadBytes,0),stages:5};},dispose(){disposed=true;common.dispose();for(const e of outfits.values())e.pack.dispose();root.removeFromParent();}};
 }
