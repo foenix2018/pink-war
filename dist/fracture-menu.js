@@ -1,3 +1,4 @@
+import {createSensitivityControl} from './sensitivity-options.js';
 import {addMissionRestartActions,finishMissionRestart} from './mission-restart.js?v=1';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
 import {DesktopGamepadInput,desktopButtonPressed,readGamepadList} from './desktop-input.js';
@@ -17,7 +18,7 @@ export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{
  });
  const settings=document.createElement('section');settings.className='fracture-settings';settings.hidden=true;settings.setAttribute('aria-label','Réglages de la partie');settings.append(createHudContrastControl());
  const settingsContent=document.createElement('div');settingsContent.className='fracture-settings-content';settings.append(settingsContent);
- const shadowControl=createShadowControl(),graphics=createPauseGraphics();settingsContent.prepend(graphics);settingsContent.append(createMusicControl(),shadowControl);
+ const shadowControl=createShadowControl(),graphics=createPauseGraphics();settingsContent.prepend(graphics);settingsContent.append(createSensitivityControl(),createMusicControl(),shadowControl);
  const back=document.createElement('button');back.type='button';back.className='fracture-settings-back';back.textContent='Retour à la pause';settings.append(back);dialog.append(settings);let settingsOpen=false;const moved=[];
  function showSettings(value){shadowControl.refresh();if(value)graphics.refresh();settingsOpen=!!value;settings.hidden=!settingsOpen;dialog.querySelector('.fracture-choices').hidden=settingsOpen;dialog.querySelector('h2').textContent=settingsOpen?'Réglages.':'En pause.';if(settingsOpen&&!moved.length)for(const selector of settingsSelectors){const node=document.querySelector(selector);if(node){moved.push({node,parent:node.parentNode,next:node.nextSibling});settingsContent.append(node);}}(settingsOpen?back:dialog.querySelector('[data-pause-action=settings]')).focus();}
  back.onclick=()=>showSettings(false);

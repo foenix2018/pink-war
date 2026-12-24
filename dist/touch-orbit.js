@@ -1,3 +1,4 @@
+import {touchLook} from './sensitivity-options.js';
 // Continuous mobile camera orbit, independent of pointermove event frequency.
 // Hold a finger to either side of its initial right-half contact point to turn.
 export const TOUCH_ORBIT_DEADZONE=12;
@@ -18,7 +19,8 @@ export function createTouchOrbit({deadzone=TOUCH_ORBIT_DEADZONE,reach=TOUCH_ORBI
   const old=offset,dx=Math.max(-90,Math.min(90,x-lastX)),dy=Math.max(-90,Math.min(90,y-lastY));
   lastX=x;lastY=y;offset=x-startX;
   // Fine flick corrections at center; outside, finger position controls rate.
-  return {fineX:swipe||(Math.abs(old)<=deadzone&&Math.abs(offset)<=deadzone)?dx*TOUCH_SWIPE_GAIN:0,deltaY:dy*TOUCH_SWIPE_GAIN};
+  const k=touchLook();
+  return {fineX:swipe||(Math.abs(old)<=deadzone&&Math.abs(offset)<=deadzone)?dx*TOUCH_SWIPE_GAIN*k:0,deltaY:dy*TOUCH_SWIPE_GAIN*k};
  }
  function speed(){
   if(pointer===null)return 0;
@@ -28,7 +30,7 @@ export function createTouchOrbit({deadzone=TOUCH_ORBIT_DEADZONE,reach=TOUCH_ORBI
   const x=Math.min(1,Math.max(0,(Math.abs(offset)-deadzone)/Math.max(1,effectiveReach-deadzone)));
   return Math.sign(offset)*maxSpeed*Math.pow(x,1.2);
  }
- function step(dt){return Number.isFinite(dt)&&dt>0?speed()*Math.min(dt,.05):0;}
+ function step(dt){return Number.isFinite(dt)&&dt>0?speed()*Math.min(dt,.05)*touchLook():0;}
  function reset(){pointer=null;startX=lastX=lastY=offset=0;}
  function end(id){if(pointer===null||id!==pointer)return false;reset();return true;}
  return {start,move,step,end,reset,get active(){return pointer!==null;},get speed(){return speed();}};

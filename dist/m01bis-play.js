@@ -1,3 +1,4 @@
+import {padLook} from './sensitivity-options.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {nextM01Transition} from './m01-transition-work.js';
 import {stepM01Trigger} from './m01-frame-work.js';
@@ -228,7 +229,7 @@ function pollPad(dt,blocked){
  }
  if(blocked)return;
  const look=m01StickMotion(pad.axes[2]||0,pad.axes[3]||0);
- player.yaw-=look.x*2.7*dt;player.pitch=Math.max(-1.35,Math.min(1.35,player.pitch-look.z*2.15*dt));
+ const k=padLook();player.yaw-=look.x*2.7*k*dt;player.pitch=Math.max(-1.35,Math.min(1.35,player.pitch-look.z*2.15*k*dt));
  if(edges.has('next'))hudCommand('next');else if(reload)hudCommand('reload');if(jump)tryJump();if(crouch)hudCommand('crouch');
 }
 

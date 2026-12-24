@@ -1,3 +1,4 @@
+import {createSensitivityControl} from './sensitivity-options.js';
 import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {REFUGE_BRIEFING_MAPS} from './aegis-refuge-briefing-map.js?v=1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
@@ -1206,7 +1207,7 @@ function bindWorld(){
  $('pause-settings').onclick=()=>{$('pause-dialog').close();$('hideout-settings').showModal();softShadowControl.refresh();};
  const backSettings=()=>{$('hideout-settings').close();$('pause-dialog').showModal();};
  $('settings-back').onclick=backSettings;$('hideout-settings').addEventListener('cancel',e=>{e.preventDefault();backSettings();});
- const softShadowControl=createShadowControl();$('hideout-view-setting').after(softShadowControl);
+ const softShadowControl=createShadowControl();$('hideout-view-setting').after(softShadowControl);softShadowControl.after(createSensitivityControl());
  const viewOptions={getView:()=>lastPlayView==='visit'?'fps':'third',onSelect:selectPlayView};
  optionsViewControl=mountViewControl($('hideout-view-setting'),viewOptions);
  pauseViewControl=mountPauseView($('resume-button'),{...viewOptions,resume:resumeHideout});mountPausePad($('pause-dialog'),{resume:resumeHideout});

@@ -1,3 +1,4 @@
+import {padLook} from './sensitivity-options.js';
 import {createTouchOrbit} from './touch-orbit.js?v=rotation-continue-1';
 import {savePreferredView} from './view-options.js';
 import {touchAnalogSprint} from './locomotion.js';
@@ -34,8 +35,8 @@ export function createPinkWarsInput(){
    gamepadMoving:!!(desktopAxis(normalized[0])||desktopAxis(normalized[1])),
    moveX:desktopAxis(normalized[0])+(held(keys,...PINK_WARS_KEYS.right)?1:0)-(held(keys,...PINK_WARS_KEYS.left)?1:0),
    moveZ:desktopAxis(normalized[1])+(held(keys,...PINK_WARS_KEYS.back)?1:0)-(held(keys,...PINK_WARS_KEYS.forward)?1:0),
-   lookX:desktopAxis(normalized[2])*1.6,
-   lookY:desktopAxis(normalized[3])*1.35,
+   lookX:desktopAxis(normalized[2])*1.6*padLook(),
+   lookY:desktopAxis(normalized[3])*1.35*padLook(),
    fire:actions.fire,
    companion:edges.has('companion'),
    aim:actions.aim||desktopZoomHeld(keys),

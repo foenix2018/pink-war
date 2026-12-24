@@ -1,5 +1,6 @@
 // Campaign handoff: the official N1 ending detours through the Creuset.
-const preferenceKeys=['renderer','quality','vr','view'];
+// « creator » et « suit » : la tenue choisie au lancement du chapitre 1 doit rester la même au Creuset et au chapitre 2.
+const preferenceKeys=['renderer','quality','vr','view','creator','suit'];
 function campaignMissionURL(path,hero,search){
  const incoming=new URLSearchParams(search);
  const params=new URLSearchParams({

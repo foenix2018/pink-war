@@ -595,3 +595,23 @@ body.pw-objective-open.pw-immersion-hud #hud:has(>#van:not([hidden]))>#notice{to
 /* Compte à rebours et convoi affichés ensemble : le message court passe dessous, et sous la consigne si elle est ouverte. */
 @media(orientation:landscape) and (max-height:540px) and (pointer:coarse){body.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 136px)!important}body.pw-objective-open.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 206px)!important}}
 @media(orientation:portrait) and (max-width:700px){body.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 280px)!important}body.pw-objective-open.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 372px)!important}body.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#top{max-width:calc(100vw - 156px)}}
+
+/* Voile rouge quand la santé descend : sous les commandes, sans jamais prendre les appuis. */
+.pw-hud .pw-hud-blood{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .35s ease;
+ background:radial-gradient(ellipse 72% 66% at 50% 50%,#c4000000 38%,#b0001a66 70%,#8c0010e6 100%)}
+.pw-hud .pw-hud-blood.pw-blood-low{filter:saturate(1.15);animation:pw-blood-pulse 1.15s ease-in-out infinite alternate}
+@keyframes pw-blood-pulse{from{filter:brightness(1)}to{filter:brightness(1.45)}}
+@media(prefers-reduced-motion:reduce){.pw-hud .pw-hud-blood.pw-blood-low{animation:none}}
+
+/* Pastille « MISSION XX » sur tous les niveaux : un appui montre l'objectif, un second le referme. */
+body.pw-immersion-hud .pw-hud .pw-hud-mission:not([hidden]){display:flex!important}
+body.pw-immersion-hud .pw-hud .pw-hud-objective:not([hidden]){display:block!important;z-index:20;top:calc(var(--pw-top) + 176px);
+ width:max-content;max-width:min(360px,calc(100vw - 150px));background:#0a1420f2!important}
+
+/* Point voulu atteint : la flèche passe au vert. */
+.pw-hud .pw-hud-guide.pw-arrived{border-color:#46e28a!important;box-shadow:0 0 14px #46e28a88}
+.pw-hud .pw-hud-guide.pw-arrived .pw-guide-route i,.pw-hud .pw-hud-guide.pw-arrived .pw-guide-route b{color:#46e28a!important;text-shadow:0 0 8px #1fbf6a}
+@media(orientation:portrait){
+ body.pw-immersion-hud .pw-hud .pw-hud-mission:not([hidden]){top:calc(var(--pw-top) + 46px)!important;height:30px;padding:5px 10px}
+ body.pw-immersion-hud .pw-hud .pw-hud-objective:not([hidden]){top:calc(var(--pw-top) + 206px)}
+}

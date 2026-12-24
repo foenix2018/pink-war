@@ -1,3 +1,4 @@
+import {createSensitivityControl} from './sensitivity-options.js';
 import {tpsAimFrame} from './third-person-aim.js?v=1';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
@@ -210,6 +211,7 @@ function syncSound() {
   $('sound-button').innerHTML = settings.sound ? '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6"/></svg>';
 }
 if(!$('settings-dialog').querySelector('[data-shadow-setting]'))$('settings-dialog').querySelector('.mobile-guide').before(createShadowControl());
+if(!$('settings-dialog').querySelector('[data-sensitivity-setting]'))$('settings-dialog').querySelector('.mobile-guide').before(createSensitivityControl());
 $('settings-dialog').insertBefore(createHudContrastControl(),$('settings-dialog').querySelector('.close-dialog:last-child'));
 syncSound(); $('sensitivity').value = settings.sensitivity; showMissionQuality($('quality'),settings.quality);
 $('sound-button').onclick = () => { settings.sound = !settings.sound; if(!settings.sound)robotShutdownAudio.stop();syncSound(); audioReady(); persist(); };

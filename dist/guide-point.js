@@ -6,6 +6,7 @@ import {DOTO_CANVAS} from './doto-canvas.js';
 // aussi le nom de l'objectif et la barre du casque montre la direction. Aucun calcul de chemin ici.
 const VEILLE=900,PRES=1.5;
 // Teinte de l'interface, plus soutenue : le repère doit se lire sur un ciel clair comme dans un couloir sombre.
+const VERT='#46e28a';
 const VIF={'#ef91b4':'#ff6fab','#f58cbb':'#ff6fab','#80baff':'#4fa6ff'};
 let lireMonde=null,cible=null,publie=-Infinity,repere=null;
 const fini=p=>!!p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
@@ -88,13 +89,16 @@ function ecrire(r,titre,distance){
   if(titre)ligne(titre,108,'700 38px system-ui',r.couleur);
   r.etiquette.needsUpdate=true;
 }
-let oeil=null;
+let oeil=null,arrive=false;
 function poser(){
   const w=lireMonde?.();if(!w?.T||!w.scene||!w.camera||typeof document==='undefined')return;
   const joueur=w.game?.player,but=joueur&&guideTarget(joueur);
   if(!but){if(repere)repere.racine.visible=false;return;}
-  const accent=w.accent||'#ef91b4';
-  if(!repere||repere.scene!==w.scene||repere.accent!==accent){repere?.liberer();repere=creer(w);}
+  // Arrivé au point : le repère passe au vert (avec une marge pour ne pas clignoter à la limite).
+  const ecart=Math.hypot(but.x-joueur.x,but.z-joueur.z);
+  arrive=arrive?ecart<=5:ecart<=3;
+  const accent=arrive?VERT:w.accent||'#ef91b4';
+  if(!repere||repere.scene!==w.scene||repere.accent!==accent){repere?.liberer();repere=creer({...w,T:w.T,scene:w.scene,accent});}
   const r=repere,t=maintenant()/1000,casque=!!w.renderer?.xr?.isPresenting;
   oeil||=new w.T.Vector3();w.camera.getWorldPosition(oeil);
   const base=Number.isFinite(but.y)?but.y:(w.playerElevation?.()??joueur.elevation)||0,d=Math.hypot(but.x-oeil.x,but.z-oeil.z);

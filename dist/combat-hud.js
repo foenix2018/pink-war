@@ -1,3 +1,4 @@
+import {buzz} from './haptics.js';
 import {publishGuide} from './guide-point.js';
 import {mountEnemyAlerts} from './enemy-alerts-hud.js';
 import {mountPinkWarsIdentification} from './target-identification-v214.js?v=214-ot01';
@@ -18,7 +19,7 @@ import {mountCombatVitals} from './combat-vitals-disc.js?v=anneaux-verre-3';
 import {mountAmmoDisc} from './combat-ammo-disc.js?v=munitions-pointilles-2';
 let activeCombatHud = null;
 export const getActiveCombatHud = () => activeCombatHud;
-const STYLESHEET = 'combat-hud.css?v=consigne-3';
+const STYLESHEET = 'combat-hud.css?v=mission-voile-1';
 const HEROES = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
 export const HUD_SEGMENTS = 10;
 
@@ -90,10 +91,13 @@ function ensureStylesheet(doc) {
   const idStyle=doc.createElement('link');idStyle.rel='stylesheet';idStyle.href=new URL('./target-identification-v214.css?v=214',import.meta.url).href;idStyle.dataset.pwTargetIdentity='';doc.head.append(idStyle);
 }
 
+// « CHAPITRE 06 · Fonderie » → « MISSION 06 » : la pastille ne dit que le numéro, le texte complet est dans la fenêtre.
+export const missionName=label=>String(label||'').split(' · ')[0].replace(/^CHAPITRE\b/,'MISSION');
+
 export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage = false, aimView = null, onAction = null, onWeaponChange = null } = {}) {
   const doc=document;ensureStylesheet(doc);restoreHudContrast(doc);skinCombatControls(doc);
   const root=doc.createElement('section');root.className='pw-hud';root.dataset.layout='immersion';root.setAttribute('aria-label','État de combat');
-  root.innerHTML=`<button type="button" class="pw-hud-mission pw-glass" aria-expanded="false" aria-label="Afficher l’objectif">${hudIcon('objective')}<span></span></button>
+  root.innerHTML=`<div class="pw-hud-blood" aria-hidden="true"></div><button type="button" class="pw-hud-mission pw-glass" aria-expanded="false" aria-label="Afficher l’objectif">${hudIcon('objective')}<span></span></button>
     <section class="pw-hud-guide pw-glass" hidden aria-label="Guidage de mission"><div class="pw-guide-heading"><small></small><span class="pw-guide-route"><i aria-hidden="true">↑</i><b></b></span></div><p class="pw-guide-title"></p><p class="pw-guide-instruction"></p><progress max="1" hidden aria-label="Avancement de la manœuvre"></progress></section><section class="pw-hud-objective pw-glass" hidden aria-label="Objectif actuel"><small></small><p></p></section>
     <div class="pw-hud-vitals pw-glass pw-vitals-disc" role="status" aria-label="Santé et bouclier"><span class="pw-hud-tag" hidden></span><button type="button" class="pw-hud-suit pw-glass" hidden aria-label="Voir la tenue"></button><span class="pw-hud-note"></span></div>
     <div class="pw-hud-arms pw-glass pw-ammo-disc"><button type="button" class="pw-hud-reload" data-hud-action="reload" aria-label="Recharger l’arme"></button></div>
@@ -107,6 +111,14 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const $=s=>root.querySelector(s),vitals=$('.pw-hud-vitals'),arms=$('.pw-hud-arms'),palette=$('.pw-hud-palette'),more=$('.pw-hud-more'),mission=$('.pw-hud-mission'),objective=$('.pw-hud-objective'),context=$('.pw-hud-context');
   const vitalsDisc=mountCombatVitals(vitals),reloadButton=$('.pw-hud-reload'),ammoDisc=mountAmmoDisc(reloadButton);
   const guide=$('.pw-hud-guide');let guideSignature='';
+  // Point voulu atteint : flèche verte et une vibration (téléphone Android ou manette ; Safari sur iPhone n'en permet pas).
+  let arrived=false;
+  function arrive(metres){
+    const now=arrived?metres<=5:metres<=3;if(now===arrived)return;arrived=now;guide.classList.toggle('pw-arrived',now);
+    if(!now)return;
+    try{globalThis.navigator?.vibrate?.(140);}catch{}
+    try{for(const pad of globalThis.navigator?.getGamepads?.()??[])if(pad?.connected){buzz(pad,[.7,180]);break;}}catch{}
+  }
   // The guide is only a small arrow and a distance. The wording of the objective stays in the aria-label.
   function setGuidance(info){
     const shown=!!info&&!!info.route;root.classList.toggle('pw-guided',!!info);guide.hidden=!shown;if(!shown)return;
@@ -115,6 +127,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     const distance=/(\d+\s*m)\s*$/.exec(info.route);
     guide.querySelector('.pw-guide-route b').textContent=distance?distance[1].replace(/\s+/,' '):'';
     const arrow=guide.querySelector('.pw-guide-route i');arrow.hidden=false;arrow.style.transform='rotate('+(info.bearing||0)+'deg)';
+    if(distance)arrive(parseInt(distance[1],10));
     guide.setAttribute('aria-label','Objectif : '+(info.title||info.label||'')+(distance?' · '+distance[1]:'')+' · flèche à '+Math.round(info.bearing||0)+' degrés');
   }
   const nodes={tag:$('.pw-hud-tag'),vitalNote:$('.pw-hud-vitals .pw-hud-note'),charges:$('.pw-hud-charges')};
@@ -223,6 +236,15 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const flag=(element,name,on)=>{if(element.classList.contains(name)!==on)element.classList.toggle(name,on);};
   function setOpen(value){open=!!value&&!root.hidden&&active;palette.hidden=!open;more.setAttribute('aria-expanded',String(open));root.classList.toggle('pw-actions-open',open);if(open){objective.hidden=true;mission.setAttribute('aria-expanded','false');}}
   const journal=attachControllerJournal(root,()=>({active:active&&!root.hidden&&!gearOpen&&currentGame?.state==='playing'&&!doc.querySelector('dialog[open]'),combat:actionCombat,game:currentGame,equipment:equipmentState(),objective:[objective.querySelector('small').textContent,objective.querySelector('p').textContent]}),kind=>command(kind));
+  // Voile rouge : absent au-dessus de 70 % de santé, de plus en plus fort en dessous, avec un éclair à chaque coup reçu.
+  const blood=root.querySelector('.pw-hud-blood');let bloodHp=100;
+  function paintBlood(hp){
+    if(hp===bloodHp)return;
+    const base=hp>=70?0:Math.min(.95,(70-hp)/70*1.05);
+    blood.style.opacity=base.toFixed(3);blood.classList.toggle('pw-blood-low',hp>0&&hp<=28);
+    if(hp<bloodHp)blood.animate?.([{opacity:Math.min(1,base+.5)},{opacity:base}],{duration:420,easing:'ease-out'});
+    bloodHp=hp;
+  }
   function reset(){targetIdentity?.clear();journal.close();touchSkills.setOpen(false);setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');if(sprinting){sprinting=false;onAction?.('sprint',false);}sprintButton.setAttribute('aria-pressed','false');root.classList.remove('pw-sprinting');}
   function command(kind){if(!active||root.hidden||disposed)return;setOpen(false);if(kind==='sprint'){sprinting=!sprinting;sprintButton.setAttribute('aria-pressed',String(sprinting));root.classList.toggle('pw-sprinting',sprinting);onAction?.(kind,sprinting);}else if(kind==='grenade'){if(canLaunch())onAction?.('charge');}else if(kind==='charge')chargeAction();else onAction?.(kind);}
   // Bouton « Charge » (poing) : strictement corps à corps. Au contact, UN coup par appui : crosse, puis (si on rappuie à temps) pied, puis poing de la main
@@ -249,7 +271,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   root.addEventListener('keydown',e=>{if(['Space','Enter'].includes(e.code))e.stopPropagation();});
   more.onclick=e=>{e.stopPropagation();setOpen(!open);};
   mission.onclick=e=>{e.stopPropagation();setOpen(false);objective.hidden=!objective.hidden;mission.setAttribute('aria-expanded',String(!objective.hidden));};
-  const outside=e=>{if(root.contains(e.target))return;const wasOpen=open||gearOpen;setGearOpen(false);setOpen(false);objective.hidden=true;mission.setAttribute('aria-expanded','false');if(wasOpen&&e.target.tagName==='CANVAS'){e.preventDefault();e.stopImmediatePropagation();}};
+  const outside=e=>{if(root.contains(e.target))return;const wasOpen=open||gearOpen;setGearOpen(false);setOpen(false);if(wasOpen&&e.target.tagName==='CANVAS'){e.preventDefault();e.stopImmediatePropagation();}};
   // Shared input feedback: one delegated listener covers every combat mode, including
   // engine-owned buttons added after HUD initialization. Does not synthesize game input.
   const feedbackSelector='[data-pw-immersion],.pw-hud-companion,.pw-hud-gear button,.pw-hud-reload,.pw-hud-crouch-direct,.pw-hud-grenade-direct,.pw-hud-eclipse-direct,.pw-mobile-combat button,.pw-mobile-charge,.pw-hud-context,.pw-hud-mission';
@@ -295,7 +317,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     },
     // Flèche et point de guidage seuls, quand l'objectif affiché ne change pas.
     setGuide(guidance){publishGuide(guidance);setGuidance(guidance?{label:objective.querySelector('small').textContent,instruction:'',...guidance}:null);},
-    setObjective({label='',detail='',guided=false,guidance=null}={}){publishGuide(guided?guidance:null);setGuidance(guided?{label,title:detail,instruction:'',...guidance}:null);const signature=label+'|'+detail;mission.hidden=!label;if(signature===objectiveKey)return;objectiveKey=signature;mission.querySelector('span').textContent=label;objective.querySelector('small').textContent=label;objective.querySelector('p').textContent=detail;mission.setAttribute('aria-label',label+' : afficher l’objectif');objective.hidden=true;mission.setAttribute('aria-expanded','false');},
+    setObjective({label='',detail='',guided=false,guidance=null}={}){publishGuide(guided?guidance:null);setGuidance(guided?{label,title:detail,instruction:'',...guidance}:null);const signature=label+'|'+detail;mission.hidden=!label;if(!label)objective.hidden=true;if(signature===objectiveKey)return;objectiveKey=signature;mission.querySelector('span').textContent=missionName(label);objective.querySelector('small').textContent=label;objective.querySelector('p').textContent=detail;mission.setAttribute('aria-label',missionName(label)+' : afficher ou masquer l’objectif');},
     setContext(label){label=label||'';if(contextLabel===label)return;contextLabel=label;context.hidden=!label;context.querySelector('span').textContent=label;context.setAttribute('aria-label',label||'Interagir');},
     update(game,{capabilities={},combatActions=true,journalPosition=null}={}){
       actionCombat=combatActions;currentGame=game;journal.update(game,journalPosition);
@@ -317,7 +339,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
         jumpButton.setAttribute('aria-label',label);jumpButton.title=label;
       }
 
-      dockEngineFire();const s=combatHudState(game);active=game.state!=='paused'&&game.state!=='lost'&&game.state!=='won'&&s.hp>0;if(!active)reset();
+      dockEngineFire();const s=combatHudState(game);paintBlood(s.hp);active=game.state!=='paused'&&game.state!=='lost'&&game.state!=='won'&&s.hp>0;if(!active)reset();
       if(targetIdentity){if(active&&combatActions&&!api.isOpen)targetIdentity.update(game,aimView(),portraitHero,companionAvailable);else targetIdentity.clear();}
       vitalsDisc.update(s);
       flag(vitals,'critical',s.critical);flag(vitals,'regenerating',s.regenerating);
