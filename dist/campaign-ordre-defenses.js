@@ -24,13 +24,46 @@ export function batchOrdreHardware(T,model){
  return batches;
 }
 
+// Une seule géométrie par matière et par pièce mobile (socle, tête, capots, viscères) : un appareil coûtait une centaine
+// d'appels de dessin, deux fois quand son ombre est recalculée. L'œil, l'éclat et les voyants restent séparés, ils changent.
+export function fuseOrdreHardware(T,model){
+ const seuls=new Set([model.eye,model.burst,...model.signals]),pivots=new Set([model.root,model.head,model.interior,...model.parts.map(p=>p.o)]),fondus=[];
+ const v=new T.Vector3(),n=new T.Vector3(),M=new T.Matrix4(),N=new T.Matrix3();
+ for(const pivot of pivots){
+  if(pivot.isMesh)continue;
+  const lots=new Map(),visite=(g,m)=>{for(const o of g.children){
+   if(pivots.has(o)||seuls.has(o))continue;
+   o.updateMatrix();const q=m.clone().multiply(o.matrix);
+   if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material)&&!o.material.transparent&&o.visible&&o.geometry.attributes.normal){if(!lots.has(o.material))lots.set(o.material,[]);lots.get(o.material).push([o,q]);}
+   visite(o,q);}};
+  visite(pivot,new T.Matrix4());
+  for(const [material,pieces] of lots){
+   if(pieces.length<2)continue;
+   let nv=0,ni=0;for(const [{geometry:g}] of pieces){nv+=g.attributes.position.count;ni+=g.index?.count??g.attributes.position.count;}
+   const P=new Float32Array(nv*3),R=new Float32Array(nv*3),U=new Float32Array(nv*2),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let b=0,k=0;
+   for(const [o,m] of pieces){
+    const {position,normal,uv}=o.geometry.attributes,index=o.geometry.index,inverse=m.determinant()<0;M.copy(m);N.getNormalMatrix(M);
+    for(let i=0;i<position.count;i++){v.fromBufferAttribute(position,i).applyMatrix4(M).toArray(P,(b+i)*3);n.fromBufferAttribute(normal,i).applyMatrix3(N).normalize().toArray(R,(b+i)*3);if(uv){U[(b+i)*2]=uv.getX(i);U[(b+i)*2+1]=uv.getY(i);}}
+    const c=index?.count??position.count,lit=i=>b+(index?index.getX(i):i);
+    for(let i=0;i<c;i+=3){I[k++]=lit(i);I[k++]=lit(i+(inverse?2:1));I[k++]=lit(i+(inverse?1:2));}
+    b+=position.count;
+   }
+   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(P,3));geometry.setAttribute('normal',new T.BufferAttribute(R,3));geometry.setAttribute('uv',new T.BufferAttribute(U,2));geometry.setIndex(new T.BufferAttribute(I,1));
+   const f=new T.Mesh(geometry,material);f.name='ORDRE / pièces fondues';f.castShadow=pieces[0][0].castShadow;f.receiveShadow=pieces[0][0].receiveShadow;
+   for(const [o] of pieces){for(const e of [...o.children])o.parent.attach?.(e);o.removeFromParent();}
+   pivot.add(f);fondus.push(f);
+  }
+ }
+ return fondus;
+}
+
 export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{},radius=52}={}){
  const models=makeOrdreDefenses(T,[...new Set(placements.map(p=>p.id))]);
  const batching=[];
  const entries=placements.map(spec=>{
   const model=models.props.find(p=>p.id===spec.id);
   if(!model)throw Error('Modèle ORDRE absent : '+spec.id);
-  batching.push(...batchOrdreHardware(T,model));
+  batching.push(...fuseOrdreHardware(T,model));
   model.root.position.set(spec.x,spec.y,spec.z);model.root.rotation.y=spec.yaw;
   return {spec,model,box:{x:spec.x,y:spec.y+.065,z:spec.z,hx:spec.halfX,hz:spec.halfZ,height:spec.height-.065}};
  });
@@ -90,5 +123,5 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{},ra
  }
  return{reset,setPhase,findHit,impact,update,snapshot:()=>({
   ...models.snapshot(),network:{enabled,locked,detected,charging:Number.isFinite(chargeAt),revision,batches:batching.length},
- }),dispose(){models.root.removeFromParent();for(const b of batching)b.dispose();}};
+ }),dispose(){models.root.removeFromParent();for(const b of batching)b.geometry.dispose();}};
 }

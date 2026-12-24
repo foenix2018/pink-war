@@ -47,5 +47,5 @@ test('the arrow leads to the readings the story waits for and to the ambulance d
  assert.equal(m03Target({stageId:'dossier',done:[]},g).id,'dossier');assert.equal(m03Target({stageId:'a3',done:[]},g).id,'relais');
  assert.equal(m03Target({stageId:'regulation',done:[]},g).id,'regulation');
  assert.equal(m03Target({stageId:'escorte',van:{x:-4,z:30,yaw:0}},g).id,'van');
- const page=readFileSync(new URL('../dist/niveau3.js',import.meta.url),'utf8');assert.match(page,/createM03Guidance\(\{traversal\}\)/);assert.match(page,/m03Target\(mission,game\)/);
+ const page=readFileSync(new URL('../dist/niveau3.js',import.meta.url),'utf8');assert.match(page,/createM03Guidance\(\{traversal/);assert.match(page,/m03Target\(mission,game\)/);
 });

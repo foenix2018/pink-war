@@ -34,5 +34,5 @@ test('the present companion uses a square, flush frame without changing the sack
  const css=read('combat-hud.css','utf8'),js=read('combat-hud.js','utf8');
  assert.match(css,/\.pw-hud-companion:not\(\[data-companion-absent=true\]\)\{\s*aspect-ratio:1\/1;height:auto;min-height:0;padding:0;gap:0;/);
  assert.match(css,/\.pw-hud-companion:not\(\[data-companion-absent=true\]\) canvas\{\s*display:block;width:100%;height:100%;/);
- assert.match(js,/combat-hud\.css\?v=portrait-carre-1/);
+ assert.match(js,/combat-hud\.css\?v=[a-z0-9-]+/);
 });

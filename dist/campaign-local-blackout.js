@@ -19,6 +19,8 @@ export function wantsLocalLamp(mode,autoOn,inBlackout){
  return mode==='on'||mode==='auto'&&autoOn&&!inBlackout;
 }
 
+// Un décor cuit dans Blender garde sa lumière dans ses textures : pendant la coupure, il n'en reste que la lueur du ciel et des blocs de secours.
+const NUIT_CUITE=.30;
 export function createLocalBlackout(T){
  const black=new T.Scene();black.name='Coupure locale · vue sans éclairage';black.background=new T.Color(0);
  const blackSky=new T.Color(0x020405),lowFog=new T.FogExp2(0x020405,.054);
@@ -38,11 +40,12 @@ export function createLocalBlackout(T){
     if(!o.isMesh||!o.material)return;
     for(const m of Array.isArray(o.material)?o.material:[o.material]){
      if(!m||poweredMaterials.has(m))continue;
-     const e=m.emissiveIntensity,reflection=m.envMap?m.envMapIntensity:undefined;
-     if(!(e>0&&m.emissive&&(m.emissive.r||m.emissive.g||m.emissive.b)||reflection>0))continue;
-     poweredMaterials.set(m,[e,reflection]);
+     const e=m.emissiveIntensity,reflection=m.envMap?m.envMapIntensity:undefined,cuite=m.lightMap?m.lightMapIntensity:undefined;
+     if(!(e>0&&m.emissive&&(m.emissive.r||m.emissive.g||m.emissive.b)||reflection>0||cuite>0))continue;
+     poweredMaterials.set(m,[e,reflection,cuite]);
      if(e!==undefined)m.emissiveIntensity=0;
      if(reflection!==undefined)m.envMapIntensity=0;
+     if(cuite!==undefined)m.lightMapIntensity=cuite*NUIT_CUITE;
     }
    });
    const oldBg=scene.background,oldFog=scene.fog,oldEnv=scene.environmentIntensity;
@@ -50,9 +53,10 @@ export function createLocalBlackout(T){
    const restore=()=>{
     scene.background=oldBg;scene.fog=oldFog;scene.environmentIntensity=oldEnv;
     for(const [o,intensity] of lights)o.intensity=intensity;
-    for(const [m,[e,reflection]] of poweredMaterials){
+    for(const [m,[e,reflection,cuite]] of poweredMaterials){
      if(e!==undefined)m.emissiveIntensity=e;
      if(reflection!==undefined)m.envMapIntensity=reflection;
+     if(cuite!==undefined)m.lightMapIntensity=cuite;
     }
    };
    try{

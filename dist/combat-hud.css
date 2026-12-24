@@ -580,3 +580,18 @@ body:is(.in-xr,.xr-mode,.stereo-mode) .pw-hud>.pw-hud-crouch-direct{display:none
  aspect-ratio:1/1;border-radius:0;box-shadow:none;
 }
 .pw-hud .pw-hud-companion:not([data-companion-absent=true]) .pw-hud-companion-chevron{display:none}
+/* Consigne d'objectif des niveaux : sous la flèche de mission, jamais derrière la vie, l'écusson ou le message radio.
+   La barre de convoi du chapitre 3 et le compte à rebours s'empilent au-dessus d'elle. */
+body.pw-immersion-hud #hud>#top{--pw-pile:0px;left:50%;right:auto;transform:translateX(-50%);top:calc(max(16px,env(safe-area-inset-top)) + 68px + var(--pw-pile));width:max-content;max-width:clamp(236px,calc(100vw - 724px),380px);text-align:center}
+body.pw-immersion-hud #hud>#top #hint{margin-top:0;max-width:none;border-radius:10px;background:rgba(9,14,22,.8);color:#e4ebf2}
+body.pw-immersion-hud #hud:has(>#van:not([hidden]))>#top,body.pw-immersion-hud #hud:has(>#timer:not([hidden]))>#top{--pw-pile:40px}
+body.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#top{--pw-pile:98px}
+body.pw-objective-open.pw-immersion-hud #hud>#notice{top:max(30%,calc(max(16px,env(safe-area-inset-top)) + 128px))}
+body.pw-objective-open.pw-immersion-hud #hud:has(>#van:not([hidden]))>#notice{top:max(38%,calc(max(16px,env(safe-area-inset-top)) + 190px))}
+/* Fenêtre étroite : l'étiquette de l'action à faire occupe la droite, le message passe sous le viseur. */
+@media(pointer:fine) and (max-width:1240px){body.pw-immersion-hud:has(.pw-hud.pw-guided .pw-hud-context:not([hidden])) #hud>#notice{top:58%!important}}
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse){body.pw-immersion-hud #hud>#top{top:calc(max(16px,env(safe-area-inset-top)) + 46px + var(--pw-pile));max-width:264px}body.pw-immersion-hud #hud>#top #hint{font-size:11px;padding:6px 11px}}
+@media(orientation:portrait) and (max-width:700px){body.pw-immersion-hud #hud>#top{top:calc(max(16px,env(safe-area-inset-top)) + 188px + var(--pw-pile));max-width:calc(100vw - 32px)}body.pw-objective-open.pw-immersion-hud #hud>#notice{top:max(34%,calc(max(16px,env(safe-area-inset-top)) + 256px))}}
+/* Compte à rebours et convoi affichés ensemble : le message court passe dessous, et sous la consigne si elle est ouverte. */
+@media(orientation:landscape) and (max-height:540px) and (pointer:coarse){body.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 136px)!important}body.pw-objective-open.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 206px)!important}}
+@media(orientation:portrait) and (max-width:700px){body.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 280px)!important}body.pw-objective-open.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:calc(max(16px,env(safe-area-inset-top)) + 372px)!important}body.pw-immersion-hud #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#top{max-width:calc(100vw - 156px)}}

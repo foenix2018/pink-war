@@ -127,8 +127,11 @@
     },
     {
       "chapter": 3,
-      "state": "structure-updated-visual-review-pending",
+      "state": "expansion-validated-locally-device-review-pending",
       "evidence": [
+        "docs/pink-wars/M03_BLENDER_2026-12-24.md",
+        "tests/523-m03-decor-blender.test.mjs",
+        "tests/528-tourelles-adossees.test.mjs",
         "tests/m03-canonical-entry.test.mjs",
         "tests/m03-freight-truss.test.mjs",
         "tests/m03-freight-upper-faces.test.mjs",

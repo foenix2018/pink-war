@@ -59,6 +59,7 @@ test('WebGPU finish: rounded boxes keep their size, round parts get facets by re
  assert.equal(gun.geometry.type,'BoxGeometry');assert.ok(!gun.material.isMeshPhysicalMaterial,'first-person weapon untouched');
  assert.ok(st.addedTriangles<350000);assert.equal(coatFor({roughness:.95,metalness:0}),null);
  const again=upgradeForWebGPU(T,scene,{camera});assert.equal(again.rounded+again.smoothed+again.materials,0,'idempotent: a second pass changes nothing');
- for(const page of ['../tests/fixtures/retired-m02/level2-test.js.txt','niveau3.js'])assert.match(read(page),/upgradeForWebGPU\(T,scene,\{camera\}\)/);
+ // Le chapitre 3 affiche un décor cuit dans Blender : la finition WebGPU des primitives n'y sert plus.
+ assert.match(read('../tests/fixtures/retired-m02/level2-test.js.txt'),/upgradeForWebGPU\(T,scene,\{camera\}\)/);assert.match(read('niveau3.js'),/createM03Decor/);
  assert.match(read('../tests/fixtures/retired-m02/level2-test.js.txt'),/get\('finish'\)==='1'\)\|\|low\(\)\|\|profile\.phone\)return null/);
 });

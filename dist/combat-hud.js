@@ -18,7 +18,7 @@ import {mountCombatVitals} from './combat-vitals-disc.js?v=anneaux-verre-3';
 import {mountAmmoDisc} from './combat-ammo-disc.js?v=munitions-pointilles-2';
 let activeCombatHud = null;
 export const getActiveCombatHud = () => activeCombatHud;
-const STYLESHEET = 'combat-hud.css?v=portrait-carre-1';
+const STYLESHEET = 'combat-hud.css?v=consigne-3';
 const HEROES = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
 export const HUD_SEGMENTS = 10;
 

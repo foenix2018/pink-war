@@ -1,0 +1,3 @@
+import {readFileSync,existsSync,readdirSync} from 'node:fs';import {gunzipSync} from 'node:zlib';const R=new URL('../../../dist/',import.meta.url).pathname;const {readZone}=await import(R+'m18-rendu.js');
+const im=new Set(),ro=new Set();for(const f of readdirSync(R+'assets/m03-nuit').filter(f=>f.endsWith('.bin.gz'))){const b=gunzipSync(readFileSync(R+'assets/m03-nuit/'+f)),h=readZone(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));let KV=h.KV;for(const g of h.groups){if(g.img&&!existsSync(R+`assets/m03-nuit/img-${g.img}.webp`))im.add(g.img+'<'+f);ro.add(g.role);}if(KV&&!existsSync(R+'assets/m03-nuit/'+f.replace('.bin.gz','-lv.webp')))console.log('lv manque',f);}
+console.log('images absentes',[...im].join(' '));console.log('rôles',[...ro].join(' '));
