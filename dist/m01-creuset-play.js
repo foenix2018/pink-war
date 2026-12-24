@@ -19,6 +19,10 @@ import {addHideoutDebrief} from './hideout-links.js';
 import {CREUSET_STAGES,readCreusetSave,writeCreusetSave,createCreusetSequence,creusetHandoffPrompt} from './m01-creuset-state.js?v=reacteur-2';
 import {createCompatibleRenderer,graphicsProfile,rendererLabel,renderPixelRatio} from './renderer-policy.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
+import {frameDelta} from './frame-timing.js';
+import {createArmorFeedback} from './armor-feedback.js';
+import {mountDebriefGamepad} from './debrief-gamepad.js';
+import {createHelmetAir} from './helmet-air.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1-charge-3';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js';
@@ -146,7 +150,7 @@ function reset(mode='saved'){
  for(const o of hostiles.values())o.removeFromParent();hostiles.clear();
  bossActor=null;bossGate=-1;bossRetryAt=0;bossRequestAt=null;bossModel?.root.removeFromParent();bossModel?.reset();
  game=new ArenaGame([],Math.random,traversal,hero);game.configureWeaponAccess({mode:'campaign',level:1});
- game.enableArmorShield();game.enableProjectedShields();game.playerCeiling=createSceneCeilingProbe(T,scene);
+ game.enableArmorShield();game.enableProjectedShields();game.helmetRequired=true;helmetAir.reset();game.playerCeiling=createSceneCeilingProbe(T,scene);
  game.nextWave=Infinity;game.toSpawn=0;game.spawned=0;game.ordreTroopers=false;game.campaignArrivalPolicy=true;
  portails??=createCampaignArrivalPresentation(T,scene,{renderer,low,getContext:()=>settings.sound!==false&&!document.hidden?sounds.audio:null,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>settings.sound!==false&&running&&!paused});portails.reset();
  game.campaignPropTarget=(a,b,max)=>{const hit=world.impactRoche(a,b,max);return hit&&hit.t<max?{t:hit.t,normal:hit.normal,surface:hit.surface}:null;};
@@ -212,18 +216,22 @@ function action(kind,v){
  else if(kind==='crouch')crouch=true;else if(kind==='melee')melee=true;else if(kind==='charge')charge=true;
  else if(kind==='lamp')lampOn=!lampOn;
 }
+const armorFx=createArmorFeedback({T,scene,camera:cam,renderer,getGame:()=>game,getModel:()=>rig?.model,getWeapon:()=>weapon,getLeftController:()=>xr?.entries.find(e=>e.source?.handedness==='left'&&e.tracked)?.mount,canControl:()=>running&&!paused&&!xr?.active,low,accent:blue?0x80baff:0xef91b4,listener:()=>game?.player,
+ audio:()=>settings.sound!==false&&sounds.audio?.state==='running'?sounds.audio:null,haptic:kind=>xr?.active&&xr.haptic(kind)});
+const helmetAir=createHelmetAir();
 const hud=mountCombatHud({characterId:hero,aimView:()=>({camera:cam,view,active:running&&!paused&&!xr?.active}),onAction:action});
 const pause=createPauseMenu({title:'LE CREUSET DES CENDRES',canOpen:()=>running,
  onPause(){paused=true;pausesafe();},onResume(){paused=false;last=0;},onRestart(){pause.hide(false);reset('fresh');},onCheckpoint(){reset();},
  onVR(){return xr?.enter();},onHome:async()=>{await xr?.exit();location.assign('./index.html');},view:settingsView});
 pause.setVisible(false);hud.setVisible(false);
 touch=createPinkWarsTouch(canvas,{onFire(v){audioReady();held=v;if(v)fire.press(game?.time||0);},onJump:()=>{jumpEdge=true;},onInteract:interact,
- onNext:()=>action('next'),onReload:()=>action('reload'),onCrouch:()=>action('crouch'),onPause:()=>pause.show(),swipeLook:true});
+ onNext:()=>action('next'),onReload:()=>action('reload'),onCrouch:()=>action('crouch'),onPause:()=>pause.show(),swipeLook:true,
+ onAimView:a=>{const to=a==='enter'?'fps':'third';if(view===to||!settingsView.canChange(to))return false;settingsView.onSelect(to);return true;}});
 function setCamera(dt,aiming){
  const p=game.player,eye=p.elevation+(blue?1.71:1.61)-(p.crouched?.53:0),third=view==='third'&&rig&&!xr?.active;
  cam.position.set(p.x,eye,p.z);cam.rotation.set(pitch,yaw,0,'YXZ');
  lookAim+=(Number(aiming)-lookAim)*(1-Math.exp(-dt*13));
- const optic=weaponOptic(game.weapon),fov=third?65:67;cam.fov=optic&&!third?fov+(magnifiedFov(fov,optic.magnification)-fov)*lookAim:fov;
+ const optic=weaponOptic(game.weapon),fov=third?64:67;cam.fov=optic?fov+(magnifiedFov(fov,optic.magnification)-fov)*lookAim:fov;
  if(third){
   const a={x:p.x,y:eye-.11,z:p.z},b={x:p.x+Math.sin(yaw)*3.1+Math.cos(yaw)*.50,y:eye-Math.sin(pitch)*3.1,z:p.z+Math.cos(yaw)*3.1-Math.sin(yaw)*.50};cover.cameraEnd(b);
   let u=1;for(const bx of cameraColliders){const t=shotIntersection(a,b,bx);if(t!==null)u=Math.min(u,Math.max(.05,t-.05));}
@@ -330,7 +338,7 @@ function completeMission(){
  if(!exitReady)return;
  writeCreusetSave(hero,seq.snapshot(),store);running=false;recovery.fermer();pausesafe();document.exitPointerLock?.();hud.setVisible(false);pause.setVisible(false);
  // Le Creuset ferme le niveau 1 : échange de messages avec Tony en mode Histoire, fiche écrite en rejouant.
- $('finish').classList.toggle('creuset-debrief',!!addHideoutDebrief($('finish-debrief'),{level:1,characterId:hero,game}));$('finish').showModal();
+ $('finish').classList.toggle('creuset-debrief',!!addHideoutDebrief($('finish-debrief'),{level:1,characterId:hero,game}));$('finish').showModal();mountDebriefGamepad($('finish'));
 }
 function ui(){
  const state=seq.snapshot(),stage=CREUSET_STAGES[state.stage];
@@ -368,7 +376,7 @@ function ui(){
 }
 function consumeGameEvents(){
  for(const e of game.drainEvents()){
-  fx.event(e);
+  fx.event(e);armorFx.handle(e);
   if(e.type==='kill'&&e.id===bossActor?.id){
    bossModel?.root.removeFromParent();bossGate=-1;completeGate(gateDone);
    textNotice('Cerbère-Ω neutralisé. La voie du monte-charge est libre.',4);
@@ -383,7 +391,9 @@ function consumeGameEvents(){
 function tick(dt,frame){
  const xc=xr?.active?xr.controls:null,c=xc?{moveX:xc.x,moveZ:xc.z,jump:xc.jump,jumpPressed:xc.jumpPressed,interact:xc.interact,aim:xc.aim,fire:xc.fire,sprint:xc.sprint,melee:xc.melee,charge:xc.charge}:pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden}),t=touch.state;
  if(hud.isOpen){pausesafe();return;}
- if(c.pause){pause.show();return;}if(c.interact)interact();if(c.reload)game.reload();if(c.next)game.cycleWeapon();
+ if(c.pause){pause.show();return;}
+ // Manette : sans rien à actionner, le bouton d'interaction remet le casque.
+ if(c.interact){if(helmetRemoved()&&!approach())hud.helmet?.toggle();else interact();}if(c.reload)game.reload();if(c.next)game.cycleWeapon();
  const sens=Number(settings.sensitivity)||1;
  yaw-=((c.lookX||0)*1.8*dt+(t.lookDX||0)*TOUCH_LOOK_YAW+touch.step(dt)*TOUCH_LOOK_HOLD)*sens;
  pitch=Math.max(-1.29,Math.min(1.25,pitch-((c.lookY||0)*1.35*dt+(t.lookDY||0)*TOUCH_LOOK_PITCH)*sens));t.lookDX=t.lookDY=0;
@@ -401,6 +411,8 @@ function tick(dt,frame){
  const firing=fire.requested(held||t.fire||c.fire,game.weapon,game.time),ammo=game.ammo[game.weaponIndex];
  if(firing||game.charge){const {origin,direction}=aimRay();game.trigger(firing,dt,origin,direction);}else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammo)fire.consume();
+ if(!xr?.active){const air=helmetAir.tick(game,helmetRemoved());
+  if(air)textNotice(air==='alerte'?'Air irrespirable : remets ton casque !':'Tu t’étouffes ! Remets ton casque.',2.2,true);}
  consumeGameEvents();
  if(!running)return;
  if(isNear(world.checkpoint,game.player,1.65)&&seq.reachCheckpoint())saveDescentCheckpoint();
@@ -411,7 +423,7 @@ function tick(dt,frame){
  weapon.userData.setCombatState?.({weaponSpec:game.weapon,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0});
  weapon.userData.setFlash?.(running,game.time);weapon.userData.animateHands?.(Number(firing),firing?.34:.18,game.reloadRemaining>0?.8:0,dt);
  if(seq.snapshot().stage===7&&game.player.z>354&&game.time>noticeEnd)radio.launch('sortie',game.time);
- radio.tick(game.time);portails.sync(game,performance.now()*.001,true);syncActors(dt,Math.abs(x)+Math.abs(z)>.17,sprint,firing);fx.update(game,dt,cam);updateWorld(game.time);syncGateCollision();ui();
+ radio.tick(game.time);portails.sync(game,performance.now()*.001,true);syncActors(dt,Math.abs(x)+Math.abs(z)>.17,sprint,firing);fx.update(game,dt,cam);armorFx.update(game,dt);updateWorld(game.time);syncGateCollision();ui();
 }
 function updateWorld(time){
  const s=seq.snapshot();
@@ -429,7 +441,7 @@ function updateShadows(){
  shadowWorld.update(shadowScene.time,shadowScene.player,{maps:!profile.phone&&!profile.headset&&!profile.economy&&profile.artQuality!=='low'||localShadowMapsAllowed(profile,params.get('quality')||'auto')});
 }
 function render(t,frame){
- if(!last)last=t;const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(!last)last=t;/* Temps réel conservé jusqu’à 8 images/s (game-logic découpe le pas) : sinon la course est bridée quand l’affichage baisse. */const dt=frameDelta((t-last)/1000,!!xr?.active);last=t;
  if(document.hidden||!running||paused)return;
  if(frame&&xr?.active)xr.input(frame,dt);
  tick(dt,frame);
@@ -475,7 +487,7 @@ void installPinkWarsSoldier(T,scene,hero,mats,{loadHeroTexture:compact?createRef
 if(queries)window.__PINK_CREUSET={
  status:()=>({running,phase:seq?.snapshot(),position:game?.player,obstacles:colliders.length,suit:game?.suitStats?.level,rigSuit:rig?.model.equipmentLevel,armsSuit:outfitArms?.stage,armsPieces:outfitArms?.snapshot().pieces,guidance:hud.root.querySelector('.pw-hud-guide')?.getAttribute('aria-label'),backend:rendererLabel(renderer),world:world.stats,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls}),
  station:i=>world.stations[i],
- snapshot:()=>seq?.snapshot(),
+ snapshot:()=>seq?.snapshot(),cover:()=>cover.snapshot(),
  game:()=>game,world,sequence:()=>seq,defenses:()=>defenses?.snapshot(),boss:()=>({acteur:bossActor,modele:!!bossModel}),
  placer(x,z,cap=yaw,site=0){Object.assign(game.player,{x,z,elevation:world.height(x,z),verticalSpeed:0,grounded:true});yaw=cap;pitch=site;},
  avancer(n=1,dt=1/30){for(let i=0;i<n&&running&&!paused;i++)tick(dt);},

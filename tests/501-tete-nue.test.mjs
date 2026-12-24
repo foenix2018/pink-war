@@ -15,7 +15,7 @@ test('casque retiré : le personnage joué reçoit le drapeau tête nue, sinon r
 test('le bouton écrit cet état, et il sert aussi en 3P',()=>{
  const visor=read('helmet-visor.js'),hud=read('helmet-hud.js');
  assert.match(visor,/worn=value;setHelmetRemoved\(!worn\)/);assert.match(visor,/label\(\);setHelmetRemoved\(!worn\);/);
- assert.match(hud,/view==='fps'\|\|view==='third'/);assert.match(hud,/visor\.setAvailable\(present&&calm/);
+ assert.match(hud,/view==='fps'\|\|view==='third'/);assert.match(hud,/visor\.setAvailable\(present&&\(must\|\|calm/);// air irrespirable (Creuset) : bouton présent même au combat
  assert.match(read('planque.js'),/const present=inside\|\|!civilMode&&!!rig&&view==='third'/);
  assert.match(read('m01-creuset-play.js'),/bareHead:helmetRemoved\(\)/);
 });
