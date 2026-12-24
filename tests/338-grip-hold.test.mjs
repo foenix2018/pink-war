@@ -70,7 +70,9 @@ test('the free hand closes every finger round a foregrip; the shooting index sta
   gun.userData.setVariant(2);
   for(let k=0;k<30;k++)gun.userData.animateHands(0,.18,0,.05);
   const {hand,support}=gun.userData;
-  assert.ok(support.userData.rig.etat.index>.75,'support index wrapped like the other fingers');
+  // 24 décembre 2026 : doigts fermés jusqu'au contact mesuré sur le garde-main (SUPPORT_GRIP.prise), plus en poing.
+  const prise=SUPPORT_GRIP.lance.prise,etat=support.userData.rig.etat;
+  ['index','middle','ring','pinky'].forEach((k,n)=>assert.ok(Math.abs(etat[k]-prise[n])<.02,'support '+k+' closed on the handguard'));
   assert.ok(hand.userData.rig.etat.index<.4,'shooting index rests on the trigger');
 });
 
@@ -103,6 +105,6 @@ test('every ranged weapon keeps its shooting index free and its support fingers 
   const {hand,support}=gun.userData;
   assert.ok(hand.userData.rig.etat.index<.60,'shooting index stays independent: '+WEAPON_FRAME[i].id);
   assert.ok(hand.userData.rig.etat.middle>.75,'middle finger wraps grip: '+WEAPON_FRAME[i].id);
-  if(WEAPON_FRAME[i].support){assert.ok(support.visible,'support hand exists: '+WEAPON_FRAME[i].id);if(i!==7)assert.ok(support.userData.rig.etat.index>.75,'support index wraps foregrip: '+WEAPON_FRAME[i].id);}
+  if(WEAPON_FRAME[i].support){assert.ok(support.visible,'support hand exists: '+WEAPON_FRAME[i].id);if(i!==7){const prise=SUPPORT_GRIP[WEAPON_FRAME[i].id].prise;if(prise)assert.ok(prise.slice(0,4).every((v,n)=>Math.abs(support.userData.rig.etat[['index','middle','ring','pinky'][n]]-v)<.12),'support fingers on the handguard: '+WEAPON_FRAME[i].id);else assert.ok(support.userData.rig.etat.index>.75,'support index wraps foregrip: '+WEAPON_FRAME[i].id);}}
  }
 });

@@ -1,6 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import * as T from '../dist/vendor/three.core.min.js';
 import {createM01Defenses} from '../dist/m01-defenses.js';
+import {M01_DEFENSES} from '../dist/m01-defense-layout.js';
+const tourelle=M01_DEFENSES.find(n=>n.id==='viaduc').units.find(u=>u.id==='turret');
 // Le composeur des gardes est repris tel quel du fichier livré, avec une couche de personnages factice (les corps se chargent par le réseau).
 for(const fichier of ['campaign-human-guards-nano.js','campaign-human-guards.js']){
  const source=readFileSync(new URL('../dist/'+fichier,import.meta.url),'utf8');
@@ -11,7 +13,7 @@ for(const fichier of ['campaign-human-guards-nano.js','campaign-human-guards.js'
   let corps=null;const layer={hitbox:()=>corps,impact:t=>{touches.push(t.guardId);return {};}};
   const {beforeStep}=composeur()(game,layer,[{id:'g1'}],()=>true,()=>15,()=>true,()=>true,()=>{});
   const defenses=createM01Defenses(T,new T.Scene());
-  const joueur={},a={x:62,y:1.2,z:-86},b={x:68.6,y:.6,z:-84.6};
+  const joueur={},a={x:62,y:1.2,z:-86},b={x:tourelle.x,y:.6,z:tourelle.z};
   // Ordre réel du niveau 1 : les gardes se branchent, les défenses passent par-dessus, puis les gardes se rebranchent à chaque image.
   for(let i=0;i<4;i++){
    beforeStep(.016);

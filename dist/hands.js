@@ -52,10 +52,13 @@ export function createGlove(materials,{mirror=false,sleeve=true,arm=false,forear
   // Live views of the wrapped glove (Object.assign would freeze a getter's value).
   Object.defineProperties(group.userData,{vambrace:{get:()=>model.userData.vambrace,enumerable:true},parts:{get:()=>model.userData.parts,enumerable:true}});
   // `wrap`: a hand on a foregrip has no trigger; its index closes round it like the other fingers.
-  group.userData.animate=({trigger=0,grip=0,reload=0,relax=0,wrap=false}={},dt=.016,handedness=1)=>{
+  // `prise` [index, majeur, annulaire, auriculaire, pli du pouce, opposition du pouce] : fermeture mesurée doigt par doigt
+  // sur le garde-main de l'arme (SUPPORT_GRIP de weapons.js), paume au contact.
+  group.userData.animate=({trigger=0,grip=0,reload=0,relax=0,wrap=false,prise=null}={},dt=.016,handedness=1)=>{
     Object.assign(pose,{trigger:clamp(trigger),grip:clamp(grip),reload:clamp(reload),relax:clamp(relax)});
     const {trigger:t,grip:g,reload:r,relax:open}=pose;
     const closed={index:wrap?.8+g*.05:.28+t*.20,middle:.82+g*.05,ring:.85+g*.04,pinky:.82+g*.03,thumbCurl:.55+g*.08,thumbOpp:.80+g*.08,spread:.02,wristFlex:0,wristSide:0};
+    if(prise){[closed.index,closed.middle,closed.ring,closed.pinky,closed.thumbCurl,closed.thumbOpp]=prise;closed.spread=.08;}
     const relaxed={index:.13,middle:.17,ring:.21,pinky:.28,thumbCurl:.15,thumbOpp:.25,spread:.20};
     const opened={index:.03,middle:.03,ring:.04,pinky:.06,thumbCurl:.05,thumbOpp:.10,spread:.85};
     for(const key of Object.keys(relaxed)){

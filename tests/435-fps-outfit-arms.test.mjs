@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 import {createCharacterKit,createSoldier} from '../dist/soldier.js';
-import {buildGun,WEAPON_FRAME} from '../dist/weapons.js';
+import {buildGun,WEAPON_FRAME,SUPPORT_GRIP} from '../dist/weapons.js';
 import {CHARACTERS} from '../dist/characters.js';
 import {parsePWM} from '../dist/blender-models.js';
 import {HERO_LIGHT} from '../dist/hero-lights.js';
@@ -74,6 +74,19 @@ test('toutes les armes : poignets dans leur débattement, bras qui descend et so
       for(const p of nuage([...manche(arms),...tenue(arms,3)],h))assert.ok(Number.isFinite(p.x+p.y+p.z));
     }
   }
+});
+
+// 24 décembre 2026 : « Le bras gauche a vraiment un problème sous l'arme. Il est comme cassé ». La main tenait l'arme en
+// travers, à 40° de l'avant-bras. Elle est posée en biais, dans l'axe du bras, et ses doigts se ferment sur le garde-main.
+test('main gauche sous le garde-main : dans l\'axe de l\'avant-bras, jamais pliée comme cassée',async()=>{
+  const {gun,arms}=hero(ghju);await arms.setStage(3);const L=arms.holders.find(h=>h.side==='L');
+  for(let i=0;i<WEAPON_FRAME.length;i++){
+    const prise=SUPPORT_GRIP[WEAPON_FRAME[i].id];if(!prise||prise.vertical)continue;
+    gun.userData.setVariant(i);arms.fit();pose(gun);
+    assert.ok(prise.biais>=.8,WEAPON_FRAME[i].id+' : main en biais');assert.equal(prise.prise.length,6,'fermeture doigt par doigt');
+    assert.ok(L.flexion*180/Math.PI<27,WEAPON_FRAME[i].id+' : poignet plié de '+(L.flexion*180/Math.PI).toFixed(0)+'°');
+  }
+  arms.dispose();
 });
 
 test('liserés : rose pâle pour GHJU en tenues 1 à 5, bleu pour LYLU',async()=>{

@@ -25,3 +25,15 @@ Demande : « les avant bras à refaire, bien aligné et ajustés parfaitement au
 - Haut du bras tendu quand l'arme est portée loin devant (le plus souvent hors champ) ; l'avant-bras n'est jamais étiré.
 - Pistolet en visée avec la tenue 5 : la plaque de poignet occupe le bas de l'image à droite, sans toucher le viseur.
 - Poing, grappin, bouclier et canon : raccordement vérifié par test, pas capturé en jeu.
+
+## 24 décembre 2026 — main gauche sous l'arme
+
+Retour : « Le bras gauche a vraiment un problème sous l'arme. Il est comme cassé. » Cause mesurée : la main de soutien était
+posée en travers du canon alors que l'avant-bras vient d'en bas à gauche ; le poignet butait à 40° sur le côté pour sept armes.
+
+- `SUPPORT_GRIP` (`dist/weapons.js`) : `biais` tourne la main dans l'axe de l'avant-bras, `prise` ferme chaque doigt jusqu'au
+  contact mesuré sur la géométrie réelle de l'arme. La paume est contre le garde-main, les doigts sur le flanc droit, le pouce
+  à gauche. Poignet : 6 à 24° selon l'arme. NOVA garde sa vraie poignée verticale.
+- Règles : ne pas revenir à une main en travers (`biais` < 0,8) ni à une fermeture unique des doigts (`relax`) sur un
+  garde-main large : la paume restait 5 cm sous l'arme. Tests : `435`, `436`, `338`.
+

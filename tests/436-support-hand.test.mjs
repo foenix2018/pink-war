@@ -28,7 +28,7 @@ function slices(gun,z0,z1){
 }
 function penetration(gun){
   const u=gun.userData,s=u.support,grip=u.supportGrip;
-  for(let k=0;k<2;k++)s.userData.animate({grip:.18,wrap:true,relax:grip?.relax||0},1);
+  for(let k=0;k<2;k++)s.userData.animate({grip:.18,wrap:true,relax:grip?.relax||0,prise:grip?.prise},1);
   gun.updateMatrixWorld(true);
   const S=slices(gun,s.position.z-.08,s.position.z+.08),root=u.actionRoot,inv=new T.Matrix4().copy(root.matrixWorld).invert(),
     sInv=new T.Matrix4().copy(s.matrixWorld).invert(),v=new T.Vector3(),loc=new T.Vector3();
