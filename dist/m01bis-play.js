@@ -15,7 +15,7 @@ import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=he
 import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
-import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-1';
+import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-2';
 import {M01_ORDRE_STAGE,M01_ORDRE_STATIONS} from './m01-ordre-post.js?v=1';
 import {createHeldCross,DESKTOP_BUTTONS,normalizeDesktopGamepad,desktopActionPressed} from './desktop-input.js';
 import {routeControllerEdges} from './controller-journal.js';

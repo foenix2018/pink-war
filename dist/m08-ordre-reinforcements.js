@@ -1,4 +1,4 @@
-import {normalizeGuardStation,guardPlacementOpen,guardStageReached} from './campaign-human-guards.js?v=7';
+import {normalizeGuardStation,guardPlacementOpen,guardStageReached} from './campaign-human-guards.js?v=8';
 import {ORDRE_REINFORCEMENTS} from './campaign-human-reinforcements.js?v=1';
 import {janusDefenderCanStep,janusDefensePlan,guardShelterArea} from './m08-defender-posts.js?v=stations-1';
 import {ORDRE_PROFILES} from './campaign-defenders.js';

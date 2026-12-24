@@ -3,7 +3,7 @@ import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
-import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-1';
+import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-2';
 import {createCampaignDamageNano} from './campaign-damage-nano.js?v=nano-v2-1';
 import {m19HudGuide} from './m19bis-hud-guide.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';

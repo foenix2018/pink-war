@@ -3,7 +3,7 @@ import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js?v=1';
 import {shotIntersection} from './world-collision.js';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
-import {mountCampaignGuards} from './campaign-human-guards.js?v=7';
+import {mountCampaignGuards} from './campaign-human-guards.js?v=8';
 let ordreHumains=null;
 import {createM13DoorController} from './m13-motor-doors.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';

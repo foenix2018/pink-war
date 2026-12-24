@@ -46,7 +46,7 @@ test('the official entrypoint of each of the 20 levels reaches the revised guard
   const body=await readFile(new URL(`../dist/${html}.html`,import.meta.url),'utf8');
   assert.match(body,new RegExp(`\\./${js}\\.js\\?v=[^"' ]+-jambes-1-equipement-5-renforts`),`stale module for level ${i}`);
   const route=await readFile(new URL(`../dist/${js}.js`,import.meta.url),'utf8');
-  const next=i===2?'m02-ordre-guards.js?v=7':i===8?'m08-art.js?v=janus-augmented-guards-19':'campaign-human-guards.js?v=7';
+  const next=i===2?'m02-ordre-guards.js?v=7':i===8?'m08-art.js?v=janus-augmented-guards-19':'campaign-human-guards.js?v=8';
   assert.ok(route.includes(next),`stale guard module for level ${i}`);
   const guard=await readFile(new URL(`../dist/${next.split('?')[0]}`,import.meta.url),'utf8');
   assert.ok(guard.includes('m08-augmented-guards.js?v=human-roster-6'),`stale guard pose for level ${i}`);

@@ -5,7 +5,7 @@ import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js?v=1';
 import {shotIntersection} from './world-collision.js';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
-import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-1';
+import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-2';
 let ordreHumains=null;
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';

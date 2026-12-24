@@ -78,16 +78,21 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
   if(type==='shot'&&!detail?.hostile&&!detail?.partner&&!detail?.companion)until=game.time+1.25;
   return savedEvent.call(this,type,detail,...rest);
  };
- let previousTarget,previousImpact;
+ // Un autre module (caméras, tourelles) peut s'être branché par-dessus le nôtre : `dedans` empêche les deux de se rappeler sans fin.
+ let previousTarget,previousImpact,dedans=false;
  const propTarget=(a,b,max,bullet)=>{
-  const prior=previousTarget?.call(game,a,b,max,bullet);
+  if(dedans)return null;
+  let prior;dedans=true;try{prior=previousTarget?.call(game,a,b,max,bullet);}finally{dedans=false;}
   if(!canAct()||bullet?.hostile||bullet?.partner||bullet?.companion)return prior??null;
   const beat=stage();
   const body=layer.hitbox(a,b,prior?.t??max,p=>eligible(p,beat)&&guardPlacementOpen(game,p));
   return body??prior??null;
  };
  const propImpact=(target,hit)=>{
-  if(!target?.guardId||!posts.some(p=>p.id===target.guardId))return previousImpact?.call(game,target,hit);
+  if(!target?.guardId||!posts.some(p=>p.id===target.guardId)){
+   if(dedans)return;
+   dedans=true;try{return previousImpact?.call(game,target,hit);}finally{dedans=false;}
+  }
   const fell=hit?.bullet&&layer.impact(target,{...hit.bullet,damage:game.projectileDamageOf?.(hit.bullet,hit.at)??hit.bullet.damage},game.time,game.random);
   if(fell?.wounded)game.event('hit',{...hit.at,zone:target.zone==='haut'?'head':target.zone==='jambes'?'legs':'torso',playerSource:true});
   else if(fell){
