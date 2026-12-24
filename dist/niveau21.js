@@ -34,6 +34,7 @@ import {createCompanionSkills} from './companion-skills.js';
 import {createCompanionMenu} from './companion-menu.js';
 import {createArmorFeedback} from './armor-feedback.js';
 import {createMissionXR} from './mission-xr.js';
+import {levelArrow} from './objective-arrow.js';
 import {showMissionFailure} from './mission-failure.js';
 import {mountNoxConsole} from './m21-nox-console.js?v=1';
 import {readNoxPlan,lineForCompanion} from './m21-nox-read.js?v=1';
@@ -403,6 +404,20 @@ async function checkpoint(wanted=null){
   running=true;paused=false;skillMenu.setVisible(true);document.body.classList.remove('pw-shaded');$('shade').hidden=true;pauseUI.setVisible(true);hud.setVisible(true);hud.setCompanionAvailable(true);status();camera();snapActors(0,false,false,false);if(!xr?.active)renderer.render(scene,cam);
  }finally{switching=false;}
 }
+// Dehors, la recherche se fait au chaud-froid (aucun repère) ; dans la mine, le point de guidage mène à l'étape en cours.
+function guideMine(){
+ if(!running||paused||reading||hack||phase!=='gallery'||!gallery)return null;
+ const doors=gallery.doors,station=key=>gallery.stations[key],par=(porte,but)=>gallery.isDoorOpen(porte)?but:{...doors[porte],y:0,label:but.label},p=game.player;
+ const vers=(o,label)=>o&&{x:o.x,z:o.z,y:o.baseY??o.y??0,label};
+ let but=null;
+ if(!card)but=vers({x:MINE_CARD.x,z:MINE_CARD.z,y:0},'Registre et badge');
+ else if(!bulkhead)but=vers({x:MINE_GATE.x,z:MINE_GATE.z,y:0},'Sas d’ORDRE');
+ else if(step<=3)but=par('energy',vers({x:station('power').x,z:station('power').z,y:0},'Alimentation'));
+ else if(step===4||step===6)but=par('sync',vers({x:station('relay').x,z:station('relay').z,y:0},'Console radio'));
+ else if(step===5)but=par('archive',vers({x:station('archive').x,z:station('archive').z,y:0},'Archives'));
+ else if(!exitReached){const e=doors.egress,exit=upperCaveKit?.M21_UPPER_CAVE_EXIT;but=gallery.isDoorOpen('egress')&&exit?vers(exit,'Sortie de la grotte'):vers({x:e.x,z:e.z,y:e.baseY},'Porte de sortie haute');}
+ return but&&levelArrow([{id:'mine',...but}],{done:[],available:()=>true},p,yaw);
+}
 function near(){
  if(!running||paused||reading||hack)return null;const p=game.player;
  if(phase==='surface')return shaftDist(p.x,p.z)<4.35?['descend','Descendre dans la mine']:null;
@@ -705,7 +720,7 @@ function update(dt){
    beamAt=game.time+clamp(.24+d/72,.24,3.8);}
   if(d<48&&!loadingGallery)void getGallery().catch(()=>{});
  }else{tickHack(dt);const clear=mine.clear;mine.animate(dt);gallery.animate(game.time,dt);if(clear!==mine.clear||gallery.doorColliders().length!==doorCount)syncSolids();if(game.time>noticeUntil)$('comms').hidden=true;}
- hud.setContext(near()?.[1]);hud.update(game,{journalPosition:{x:p.x,z:p.z}});
+ hud.setGuide(guideMine());hud.setContext(near()?.[1]);hud.update(game,{journalPosition:{x:p.x,z:p.z}});
 }
 function render(t,frame){
  if(!last)last=t;const dt=Math.min(.06,(t-last)/1000);last=t;

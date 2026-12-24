@@ -13,6 +13,7 @@ import {hapticPlan,buzz} from './haptics.js';
 import {recoilPose} from './weapon-feel.js';
 import {weaponOptic} from './weapons.js';
 import {sightPoint,eyeAlignedSight,trackedBarrelRay} from './sight-line.js';
+import {bindGuideWorld,guideTarget,angleVers} from './guide-point.js';
 
 export async function immersiveRendererPreferred(){
  let timer;try{return !!(globalThis.isSecureContext&&navigator.xr&&await Promise.race([navigator.xr.isSessionSupported('immersive-vr'),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),1500);})]));}catch{return false;}finally{clearTimeout(timer);}
@@ -21,7 +22,8 @@ export function questControllerPromptPreferred(navigatorLike=globalThis.navigato
  return /OculusBrowser|\bQuest\b/i.test(navigatorLike?.userAgent||'')&&new URLSearchParams(search).get('vr')!=='0';
 }
 // Screen missions keep their actual world, simulation, inventory and progress in XR.
-export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit=()=>{},isPaused=()=>false,getYaw=()=>0,setYaw=()=>{},skillsInput=()=>false,canEnter=()=>true}){
+export function createMissionXR({getWorld:lireMonde,onFrame,onPause,onResume,onHome,onExit=()=>{},isPaused=()=>false,getYaw=()=>0,setYaw=()=>{},skillsInput=()=>false,canEnter=()=>true}){
+ const getWorld=lireMonde;bindGuideWorld(()=>{const w=lireMonde();return w&&!w.accent&&w.character?.accent?{...w,accent:w.character.accent}:w;},{defaut:true});
  let session=null,rig=null,busy=false,blocked=true,previous=new Map(),entries=[],menu=null,scope=null,yaw=0,controls=null,hud=null,reading=null,closeReading=null,readingDismissible=true,opticalEye=null,shieldButton=null,grappleButton=null,arcButton=null,continuation=null,chapterEnded=false;
  const stickMotion=createXRStickMotion();
  const needNeutral=new Set();
@@ -146,7 +148,10 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
    }
    if(hud){
     const objective=w.objective?.()||'',ammo=ammoDiscFromGame(g);
-    const key=[Math.ceil(g.player.hp),ammo.count,ammo.slots,ammo.melee,ammo.operation,objective].join('|');
+    // Direction du prochain point, par rapport au regard : la flèche de l'écran n'existe pas dans le casque.
+    const but=guideTarget(g.player);let cap=null;
+    if(but){const regard=w.camera.getWorldDirection(hud.regard||=new w.T.Vector3());cap=Math.round(angleVers(g.player,but,Math.atan2(-regard.x,-regard.z))*180/Math.PI/6)*6;}
+    const key=[Math.ceil(g.player.hp),ammo.count,ammo.slots,ammo.melee,ammo.operation,objective,cap,but?.distance].join('|');
     hud.plane.visible=!isPaused();
     if(hud.key!==key){
       hud.key=key;const c=hud.canvas.getContext('2d');c.clearRect(0,0,512,112);
@@ -155,6 +160,11 @@ export function createMissionXR({getWorld,onFrame,onPause,onResume,onHome,onExit
       c.fillStyle='white';c.font='bold 45px '+DOTO_CANVAS;c.fillText(String(Math.ceil(g.player.hp)),22,objective?72:83);
       hud.paintAmmo(c,340,0,92,ammo,w.character?.accent||'#f58cbb');
       if(objective){c.font='500 17px system-ui';c.fillText(objective,22,97,468);}
+      if(cap!==null){
+        c.save();c.translate(296,objective?32:44);c.fillStyle='#101c29e8';c.beginPath();c.arc(0,0,29,0,Math.PI*2);c.fill();c.rotate(cap*Math.PI/180);
+        c.fillStyle=w.accent||w.character?.accent||'#f58cbb';c.beginPath();c.moveTo(0,-20);c.lineTo(14,14);c.lineTo(0,6);c.lineTo(-14,14);c.closePath();c.fill();c.restore();
+        if(but.distance!==''){c.fillStyle='white';c.font='bold 19px '+DOTO_CANVAS;c.textAlign='center';c.fillText(but.distance+' m',296,objective?79:98);c.textAlign='start';}
+      }
       hud.texture.needsUpdate=true;
     }
    }

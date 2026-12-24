@@ -93,6 +93,8 @@ body.pw-unified-hud .pw-companion-toggle{display:none!important}
 }
 @media(orientation:landscape) and (max-height:540px){
  .pw-hud .pw-hud-mission{top:var(--pw-top);max-width:150px}
+ /* La flèche de mission occupe déjà le haut du centre : la pastille passe dessous. */
+ .pw-hud.pw-guided .pw-hud-mission{top:calc(var(--pw-top) + 56px)}
  .pw-hud .pw-hud-companion{top:38%;width:57px;min-height:64px}
  .pw-hud-companion canvas{width:44px;height:44px}
  .pw-hud .pw-hud-gear{top:max(8px,env(safe-area-inset-top));width:min(330px,calc(100vw - 102px));max-height:calc(100dvh - 16px);padding:10px}

@@ -88,7 +88,7 @@ export function createCreusetGuide(world){
    if(!clear(p,plan[next]))return null;
    if(next)plan.splice(0,next);
    const length=plan.reduce((acc,q)=>({len:acc.len+dis(acc,q),x:q.x,z:q.z}),{len:0,x:p.x,z:p.z}).len;
-   return {...arrowGuidance(p,plan[0],heading),title:goal.label,route:Math.ceil(Math.max(dis(p,goal),length))+' m'};
+   return {...arrowGuidance(p,plan[0],heading),title:goal.label,route:Math.ceil(Math.max(dis(p,goal),length))+' m',chemin:plan};
   }
  };
 }

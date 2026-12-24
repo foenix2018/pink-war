@@ -330,7 +330,7 @@ function ui(){
  const state=seq.snapshot(),stage=CREUSET_STAGES[state.stage];
  world.setStationState(state);
  const goal=creusetGuideGoal(world,state,game.player,objectivePoint(state),{exitReady});
- const guidance=xr?.active?null:guide.update(game.time,game.player,goal,yaw);
+ const guidance=guide.update(game.time,game.player,goal,yaw);
  document.body.classList.toggle('creuset-guided',!!guidance);
  const setObjective=(label,detail)=>hud.setObjective({label,detail,guided:!!guidance,guidance});
  const bossHp=Math.max(0,Math.ceil(bossActor?.hp||0)),bossHud=$('creuset-boss');

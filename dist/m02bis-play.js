@@ -24,6 +24,7 @@ import {createCampaignArrivalPresentation} from './campaign-arrival-presentation
 import {activeCampaignEnemies} from './campaign-arrivals.js';
 import {M02_DEFENSES} from './m02-defense-layout.js?v=blender-1';
 import {compactMissionArt} from './mission-quality.js';
+import {bindGuideWorld,publishGuide} from './guide-point.js';
 import {createM02RouteGuide,m02GuideGoal} from './m02bis-guide.js?v=route-1-sas-lateral-1';
 import {recoverM02ServicePosition} from './m02bis-service-furniture.js?v=usages-1';
 import {createShadowControl} from './shadow-options.js';
@@ -648,13 +649,14 @@ async function boot(){
  }
  const gates=()=>[gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady&&stage>=9,transitReady&&stage>=12,transitGate>.98,towerReady&&stage>=14,towerGate>.98,vaultReady&&vaultGate>.98,dockReady&&stage>=19];
  const routeGuide=createM02RouteGuide();
+ bindGuideWorld(()=>({T,scene,camera,renderer,game:{player:p},accent:hero==='lylu'?'#80baff':'#ef91b4',playerElevation:feet}));
  // Machine la plus proche encore debout : la flèche y mène tant que la patrouille de la rue tient.
  function ennemiProche(){let f=null,d=Infinity;for(const e of activeCampaignEnemies(encounter?.game)){const m=e.hp>0?Math.hypot(e.x-p.x,e.z-p.z):Infinity;if(m<d){d=m;f=e;}}return f;}
  function showRouteGuide(now){
   const flags=gates();
-  const enabled=official&&ready&&!xr?.active&&!dialog.open&&!pauseDialog?.open&&!combatFailed&&!document.hidden;
+  const enabled=official&&ready&&!dialog.open&&!pauseDialog?.open&&!combatFailed&&!document.hidden;
   const goal=enabled?m02GuideGoal(stage,p,{flags,patrolCleared,hold:encounter?.hold?.name,enemies:encounter?.game.enemies.length??0,foe:stage===11&&!patrolCleared?ennemiProche():null}):null;
-  routeHintStage=stage;routeHint=routeGuide.update(now,p,goal,flags);
+  routeHintStage=stage;routeHint=routeGuide.update(now,p,goal,flags);publishGuide(routeHint);
  }
  function canGrapple(){return ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21;}
  function arcActive(){return mobilitySuit===6&&ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21&&!document.hidden&&encounter?.activeAt(p);}

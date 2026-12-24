@@ -5,6 +5,7 @@ import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-2';
 import {createCampaignDamageNano} from './campaign-damage-nano.js?v=nano-v2-1';
+import {publishGuide} from './guide-point.js';
 import {m19HudGuide} from './m19bis-hud-guide.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
@@ -534,13 +535,14 @@ async function boot(){
   if($('state').value!==text)$('state').value=text;
   const showHud=!finished&&!paused&&!xr.active&&mode==='walk';
   if(hudVisible!==showHud){hudVisible=showHud;hud.setVisible(showHud);}
-  if(showHud){
+  if(showHud||xr.active&&!finished&&!paused){
    const phase=ordreDone?'done':hallDone?'ordre':thresholdDone?'hall':factoryDone?'threshold':cathedralDone?'factory':
     ascentDone?'data':tunnelDone?'lift':basinDone?'tunnel':forgeDone?'basin':railDone?'forge':cleared?'rail':recon?'front':'recon';
    const guidance=m19HudGuide(game.player,yaw,{phase,rail:leaf,forge:cycle,basin:hyd,tunnel:vent,lift,archive,factory:assembly,
     hall,ordre:audition,threshold,remaining:combat.remaining(),network:network.turret.active||network.camera.active});
-   hud.update(game,{combatActions:armed});hud.setObjective({label:'CHAPITRE 19 · '+$('zone-title').textContent,detail:text,guided:!!guidance,guidance});
-   hud.setContext(close?$('use').textContent.replace(/^F · /,''):'');
+   if(xr.active)publishGuide(guidance);else hud.update(game,{combatActions:armed});
+   if(!xr.active)hud.setObjective({label:'CHAPITRE 19 · '+$('zone-title').textContent,detail:text,guided:!!guidance,guidance});
+   if(!xr.active)hud.setContext(close?$('use').textContent.replace(/^F · /,''):'');
   }
   sunShadows.update(t,game.player,{maps:(!p.phone&&!p.headset&&p.shadows&&quality!=="low")||localShadowMapsAllowed(p,quality)});
   Promise.resolve().then(draw).then(()=>frames++).catch(fail).finally(()=>busy=false);

@@ -114,7 +114,7 @@ export function makeM01Guide(can){
   update(now,p,goal,flags){
    if(!goal){plan=null;key='';return null;}
    const nextKey=[goal.label,goal.x,goal.z,goal.r,goal.walkStage,...flags.map(Number)].join(':');
-   if(reached(goal,p)){key='';plan=null;return {label:goal.label,near:true};}
+   if(reached(goal,p)){key='';plan=null;return {label:goal.label,near:true,at:{x:goal.x,z:goal.z}};}
    const passable=(x,z)=>can(x,z,flags);
    while(plan?.length>1&&sqr(p.x,p.z,plan[0].x,plan[0].z)<.85**2&&walkableSpan(p,plan[1],passable))plan.shift();
    const blocked=plan?.[0]&&!walkableSpan(p,plan[0],passable);
@@ -124,7 +124,7 @@ export function makeM01Guide(can){
    }else if(blocked)return {label:goal.label,search:true};
    if(!plan?.length)return {label:goal.label,search:true};
    const q=plan[0],bearing=arrowGuidance(p,q,p.yaw)?.bearing??0;
-   return {label:goal.label,angle:bearing,metres:Math.ceil(routeDistance(p,plan))};
+   return {label:goal.label,angle:bearing,metres:Math.ceil(routeDistance(p,plan)),at:{x:q.x,z:q.z},chemin:plan};
   }
  };
 }

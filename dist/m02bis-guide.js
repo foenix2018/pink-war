@@ -148,7 +148,7 @@ export function createM02RouteGuide(){
    const next=goal.label+':'+flags.map(Number).join('');
    if(length(p,goal)<goal.r){
     if(key||origin)clear();
-    return goal.action?{title:goal.label,bearing:0,route:'0 m'}:null;
+    return goal.action?{title:goal.label,bearing:0,route:'0 m',at:{x:goal.x,z:goal.z,y:height(goal,goal.mode)}}:null;
    }
    const changed=key!==next;
    if(!changed&&path?.length&&(!checked||length(checked,p)>.20||now-checkedAt>=450)){
@@ -165,7 +165,7 @@ export function createM02RouteGuide(){
     const q=path[0],d=length(p,q);
    // Even the last short step at a corner keeps its bearing, not a forward arrow.
    const ahead=d>1e-4&&d<.35?{x:p.x+(q.x-p.x)*.36/d,z:p.z+(q.z-p.z)*.36/d}:q;
-   return {title:goal.label,bearing:arrowGuidance(p,ahead,p.yaw)?.bearing??0,route:Math.max(1,metres(p,path,goal.mode))+' m'};
+   return {title:goal.label,bearing:arrowGuidance(p,ahead,p.yaw)?.bearing??0,route:Math.max(1,metres(p,path,goal.mode))+' m',at:{x:q.x,z:q.z,y:height(q,goal.mode)},chemin:path.map(a=>({x:a.x,z:a.z,y:height(a,goal.mode)}))};
   }
  };
 }

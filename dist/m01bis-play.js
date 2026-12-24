@@ -26,6 +26,7 @@ import {createPauseGraphics} from './pause-graphics.js?v=1';
 import {mountMissionPause} from './mission-pause.js';
 import {readMissionQuality} from './mission-quality.js';
 import {m01LoadDeadline,fetchM01Model,preloadM01Route,IncompleteM01RouteError} from './m01bis-preload.js?v=desserte-v73';
+import {bindGuideWorld} from './guide-point.js';
 import {makeM01Guide,guidanceGoal} from './m01bis-guide.js?v=portes-v77';
 import {indexStationGeometry} from './m01bis-index-static.js';
 import {createProjectedShieldFX} from './projected-shield-fx.js';
@@ -758,6 +759,7 @@ async function boot(){
   return true;
  }
  const nanoFX=createNanoForgeFX(T,{scene,camera,workshopAvailable:false,dropScale:1.15});
+ bindGuideWorld(()=>({T,scene,camera,renderer,game:{player},accent:hero==='lylu'?'#80baff':'#ef91b4',playerElevation:()=>floorY()}));
  const navGuide=makeM01Guide((x,z,flags)=>canOccupy(x,z,.29,...flags));
  // Pendant un combat, la flèche mène à la machine ou au garde le plus proche, puis au relais s'il reste des cordons.
  let cible=null,cibleAt=-Infinity;
@@ -771,7 +773,7 @@ async function boot(){
  function showGuide(now,active){
   const stopped=stage===23&&!archiveComplete||gateField();
   const hint=navGuide.update(now,player,active?(stopped?cibleCombat(now):guidanceGoal(stage)):null,space());
-  routeGuidance=hint&&!hint.search?{title:hint.label,route:(hint.near?0:hint.metres)+' m',bearing:hint.angle??0}:null;
+  routeGuidance=hint&&!hint.search?{title:hint.label,route:(hint.near?0:hint.metres)+' m',bearing:hint.angle??0,at:hint.at,chemin:hint.chemin}:null;
   chapterHud?.setObjective({label:'MISSION 01',detail:$('objective').textContent,guided:!!routeGuidance,guidance:routeGuidance});
  }
  const eye=()=>floorY()+player.jumpY+(player.crouched?1.16:1.68);
@@ -1123,7 +1125,7 @@ async function boot(){
    shieldFX.update(g,dt);
    if(!freeze&&relayCables?.root.parent?.visible)relayCables.update(dt);
    if(shotCount!==shotsBefore)fireBuffer.consume();
-   showGuide(now,ready&&!freeze&&!defenseFailed&&!xr?.active);
+   showGuide(now,ready&&!freeze&&!defenseFailed);
    if(!freeze){hitFeedback.update(dt);tickMissionHud(dt,shotsBefore!==shotCount);}else hitFeedback.reset();
    if(xr?.active){xr.update(dt);xr.renderScope();}
    draw();

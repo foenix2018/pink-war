@@ -1,3 +1,4 @@
+import {publishGuide} from './guide-point.js';
 import {mountEnemyAlerts} from './enemy-alerts-hud.js';
 import {mountPinkWarsIdentification} from './target-identification-v214.js?v=214-ot01';
 import {ECLIPSE_SLOT} from './eclipse-knife.js';
@@ -292,7 +293,9 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       portrait.dataset.companionAbsent=String(!available);
       refreshEquipment();
     },
-    setObjective({label='',detail='',guided=false,guidance=null}={}){setGuidance(guided?{label,title:detail,instruction:'',...guidance}:null);const signature=label+'|'+detail;mission.hidden=!label;if(signature===objectiveKey)return;objectiveKey=signature;mission.querySelector('span').textContent=label;objective.querySelector('small').textContent=label;objective.querySelector('p').textContent=detail;mission.setAttribute('aria-label',label+' : afficher l’objectif');objective.hidden=true;mission.setAttribute('aria-expanded','false');},
+    // Flèche et point de guidage seuls, quand l'objectif affiché ne change pas.
+    setGuide(guidance){publishGuide(guidance);setGuidance(guidance?{label:objective.querySelector('small').textContent,instruction:'',...guidance}:null);},
+    setObjective({label='',detail='',guided=false,guidance=null}={}){publishGuide(guided?guidance:null);setGuidance(guided?{label,title:detail,instruction:'',...guidance}:null);const signature=label+'|'+detail;mission.hidden=!label;if(signature===objectiveKey)return;objectiveKey=signature;mission.querySelector('span').textContent=label;objective.querySelector('small').textContent=label;objective.querySelector('p').textContent=detail;mission.setAttribute('aria-label',label+' : afficher l’objectif');objective.hidden=true;mission.setAttribute('aria-expanded','false');},
     setContext(label){label=label||'';if(contextLabel===label)return;contextLabel=label;context.hidden=!label;context.querySelector('span').textContent=label;context.setAttribute('aria-label',label||'Interagir');},
     update(game,{capabilities={},combatActions=true,journalPosition=null}={}){
       actionCombat=combatActions;currentGame=game;journal.update(game,journalPosition);

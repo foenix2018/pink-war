@@ -39,5 +39,5 @@ test('Shoulder view can see the hero but cannot cross a closed room or shoot fro
  assert.equal(clipped.showHero,false);
  const src=readFileSync(new URL('../dist/m01bis-play.js',import.meta.url),'utf8');
  assert.match(src,/tpsShotRay\(T,\{camera,model:rig\.model,hand:g\.nextDualHand/);
- assert.match(src,/obstacles:g\.obstacles,enemies:g\.enemies/);
+ assert.match(src,/obstacles:g\.obstacles,enemies:activeCampaignEnemies\(g\)/);
 });
