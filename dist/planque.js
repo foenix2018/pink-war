@@ -1,3 +1,4 @@
+import {orderPauseButtons} from './pause-order.js';
 import {createSensitivityControl} from './sensitivity-options.js';
 import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {REFUGE_BRIEFING_MAPS} from './aegis-refuge-briefing-map.js?v=1';
@@ -1616,3 +1617,5 @@ const recoveryWait=setTimeout(()=>{if(!ready&&!renderStopped&&!safeRefuge)expose
 const mobileRecoveryWait=setTimeout(()=>{if(!ready&&!renderStopped)autoRefugeRecovery();},32000);
 void boot().finally(()=>{clearTimeout(recoveryWait);clearTimeout(mobileRecoveryWait);});
 
+
+orderPauseButtons(document.querySelector('#pause-dialog .fracture-choices'));

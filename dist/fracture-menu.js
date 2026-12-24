@@ -1,3 +1,4 @@
+import {orderPauseButtons} from './pause-order.js';
 import {createSensitivityControl} from './sensitivity-options.js';
 import {addMissionRestartActions,finishMissionRestart} from './mission-restart.js?v=1';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
@@ -9,8 +10,10 @@ import {mountPauseView} from './pause-view.js?v=1';
 // Shared screen pause menu. A click requesting WebXR keeps its user activation.
 export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{},onVR=()=>{},onHome=()=>location.assign('./index.html'),canOpen=()=>true,vrLabel='Passer en VR',settingsSelectors=[],view=null,onRestart,onCheckpoint}={}){
  const dialog=document.createElement('dialog');dialog.className='fracture-pause';dialog.setAttribute('aria-label','Menu pause');
+ if(!document.getElementById('mission-pause-css')){const link=document.createElement('link');link.id='mission-pause-css';link.rel='stylesheet';link.href=new URL('./pause-uniform.css?v=2',/^(blob|data):/.test(import.meta.url)?document.baseURI:import.meta.url).href;document.head.append(link);}
  dialog.innerHTML='<p class="fracture-kicker"></p><h2>En pause.</h2><p class="fracture-description">Le monde attend votre retour.</p><div class="fracture-choices"><button data-pause-action="resume" class="fracture-primary">Reprendre <span>→</span></button><button data-pause-action="settings">Réglages</button><button data-pause-action="vr"></button><button data-pause-action="home">Retour à l’accueil</button></div><p class="fracture-status" role="status"></p>';
  dialog.querySelector('.fracture-kicker').textContent=title;dialog.querySelector('[data-pause-action="vr"]').textContent=vrLabel;
+ orderPauseButtons(dialog.querySelector('.fracture-choices'));
  // Le choix FPS / 3P est le deuxième bouton de la pause (Triangle à la manette) : il s'applique et la partie reprend.
  const pauseViewControl=view?mountPauseView(dialog.querySelector('[data-pause-action="resume"]'),{...view,resume:()=>hide()}):null;
  addMissionRestartActions(dialog.querySelector('.fracture-choices'),{

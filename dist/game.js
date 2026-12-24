@@ -1,3 +1,4 @@
+import {orderPauseButtons} from './pause-order.js';
 import {createSensitivityControl} from './sensitivity-options.js';
 import {tpsAimFrame} from './third-person-aim.js?v=1';
 import {createPlayerCover} from './player-cover.js?v=aim-3';
@@ -1183,3 +1184,5 @@ try {
 } catch (error) {
   console.error('Initialisation 3D', error);showLaunchError(error,'initialisation',world?.backend);
 }
+
+orderPauseButtons(document.querySelector('#pause-dialog .fracture-choices'));
