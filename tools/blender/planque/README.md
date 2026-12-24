@@ -13,5 +13,7 @@ Même principe que `tools/blender/m02`, appliqué au refuge AEGIS : dix-sept zon
 7. `solides.py` : volumes de collision tirés des objets visibles → `dist/planque-solides.js`, à relancer après chaque cuisson.
 8. `tools/blender/commun/textures_iphone.py dist/assets/planque` : textures ASTC du téléphone, après chaque emballage.
 
+9. `nox_kit.py dist/assets/nox/atelier-nox.glb.gz` : mobilier du poste de NOX (table, portique, bras, cuve, alimentation, lampes, outils, écrans). Reporter la taille affichée (`glb`) dans `NOX_KIT.size` de `dist/hideout-nox-bench.js`. `zones/pieces.py` contient les objets d'atelier (mallettes, bacs, moteurs, étau, servante, armoire électrique).
+
 Python avec les modules `bpy`, `numpy`, `scipy`, `opencv` et `Pillow` (variable `PY`). `src/`, `map/`, `img/`, `cuit/` et `essais/` sont régénérés et ne sont pas versionnés.
 Tailles livrées : voir `docs/pink-wars/PLANQUE_BLENDER_2026-12-23.md`.

@@ -1,6 +1,7 @@
 from zones.commun import *
 from zones.mobilier import *
 from zones.abri import *
+from zones.pieces import *
 # Appartement, aile est : tenues (capsules nano devant la baie), armurerie, atelier nano et baie de NOX
 CENTRE=(7.7,1.7,0.);DMAX=26;SALE=.55;MOUILLE=.0;EXPO=3.2*.68;COUPE=.6
 X0=4.66;X1=10.75;H=3.50
@@ -130,7 +131,7 @@ def atelier(k,rg):
     for i,(x,l) in enumerate(((5.16,.26),(5.30,.22),(5.44,.30),(5.58,.24),(5.72,.20))): k.cyl('acierc',(x,2.60-l,3.47),(x,2.52,3.47),.007,n=8);k.cyl(('ocrel','bordl','bleul')[i%3],(x,2.50,3.47),(x,2.64,3.47),.017,n=12,ch=.004)
     for x,y,r in((5.88,2.55,.07),(5.88,2.30,.05),(9.78,2.62,.085),(10.0,2.62,.06)): k.tuyau('acierc',[(x+r*np.cos(a),y+r*np.sin(a),3.462) for a in np.arange(11)*np.pi/5],.008,6,.02,2)
     for i,m in enumerate(('caoutn','bordl','bleul')): x=9.72+i*.26;k.tuyau(m,[(float(x+.10*np.cos(a)),float(2.02+.10*np.sin(a)),3.475+.004*j) for j,a in enumerate(np.arange(17)*np.pi/4)],.011,7,.02,2)
-    k.boite('acierc',5.55,1.62,3.51,.96,.02,.13,.003);[k.boite(m,5.17+i*.155,1.69,3.51,.135,.11,.11,.008,seg=2) for i,m in enumerate(('ocrel','grisl','bordl','grisl','bleul','ocrel'))]
+    k.boite('acierc',5.55,1.62,3.51,.96,.02,.13,.003);[aerosol(k,5.14+i*.062,1.632,3.51,m,.024,.17) for i,m in enumerate(('ocrel','bordl','grisl','bleul'))];[(tourne(k,m,(5.47+i*.105,1.632,3.51),[(0,0),(.040,0),(.043,.004),(.043,.075),(.040,.079),(.040,.086),(.036,.088),(0,.088)],18),k.cyl('papier',(5.47+i*.105,1.655,3.51),(5.47+i*.105,1.692,3.51),.0446,n=18,bouts=False)) for i,m in enumerate(('acierc','laiton','acierc','grisl','laiton'))]
     # établi : deux caissons à tiroirs, plateau de chêne épais bordé d'acier
     for x in(5.45,9.45):
         k.boite('gris',x,.44,4.22,1.18,.74,1.20,.010,seg=2);k.boite('acierb',x,.035,4.22,1.12,.07,1.14,.004)
@@ -138,31 +139,22 @@ def atelier(k,rg):
     k.boite('chene',7.50,.905,4.22,5.50,.075,1.42,.010,seg=2);k.boite('acierc',7.50,.90,4.937,5.50,.080,.012,.002);[k.boite('acierc',x,.90,4.22,.012,.080,1.42,.002) for x in(4.746,10.254)];k.boite('acierb',7.45,.60,3.62,2.8,.40,.04,.004)
     k.boite('caoutn',6.95,.9445,4.42,1.35,.005,.62,.002);k.boite('caoutn',9.1,.9445,4.25,1.75,.005,.80,.002)
     # étau, lampe à bras, bobines, gabarits, petites pièces en fin de plan
-    k.boite('fonte',4.98,.98,4.62,.13,.07,.18,.012,seg=2);k.boite('fonte',4.98,1.07,4.70,.15,.12,.06,.012,seg=2);k.boite('fonte',4.98,1.07,4.83,.15,.12,.05,.012,seg=2);k.cyl('acierc',(4.98,1.04,4.70),(4.98,1.04,4.97),.014,n=12);k.cyl('acierc',(4.90,1.04,4.96),(5.06,1.04,4.96),.007,n=8)
-    lampebureau(k,6.10,.943,3.72,.4,'ocrel');k.boite('bleul',5.05,1.02,3.85,.34,.16,.30,.012,seg=2);[k.boite('noir',5.05,.975+i*.05,4.003,.30,.035,.006,.002) for i in range(3)]
+    etau(k,4.98,.9425,4.62)
+    lampebureau(k,6.10,.943,3.72,.4,'ocrel');k.boite('bleul',5.05,1.045,3.85,.36,.205,.28,.010,seg=2);poignee(k,'acierc',5.05,1.146,3.85,.16,.030,.006)
+    for i in range(4):
+        for j in range(3): X=5.05+(i-1.5)*.083;Y=.977+j*.062;k.boite('vitre',X,Y,3.993,.075,.053,.012,.003);k.boite('grisl',X,Y-.004,4.004,.030,.010,.014,.003);k.boite('papier',X,Y+.017,4.0,.045,.011,.001,0)
+    k.boite('noir',5.05,1.04,3.9905,.345,.196,.002,0)
     # collecteurs de la forge au plafond et le long du mur
     for i,m in enumerate(('cuivre','acierc','cuivre')): x=10.62-.075*i;k.cyl(m,(x,H-.30-.02*i,3.5),(x,H-.30-.02*i,11.5),.022,n=14);[k.boite('acierb',x,H-.24,z,.06,.10,.03,.003) for z in(5.0,7.4,9.8)]
     k.tuyau('cuivre',[(10.62,H-.30,5.6),(10.68,H-.30,5.6),(10.68,1.2,5.6),(10.68,.25,5.6)],.020,10,.08,4);k.cyl('laiton',(10.68,1.35,5.6),(10.60,1.35,5.6),.028,n=14);k.tuyau('rouge',[(10.58+.07*np.cos(a),1.35+.07*np.sin(a),5.6) if 0 else (10.59,1.35+.07*float(np.sin(a)),5.6+.07*float(np.cos(a))) for a in np.arange(9)*np.pi/4],.007,6,.02,2)
     k.gaine('galva',(5.2,H-.28,3.6),(5.2,H-.28,11.5),.15,1.5,'acier');k.chemin('galva',(6.1,H-.30,5.4),(6.1,H-.30,11.6),.24,.05,[('cable',.012),('noir',.016)],H,1.6)
     # baie robots : marquage au sol, armoires électriques, desserte à roulettes, rayonnage de pièces au mur sud
     for x in(7.0,): pass
-    k.coffret('gris','noir',X1-.10,1.45,7.35,.95,1.5,.20,(-1,0,0),['vVert','vVert','ambre'])
-    k.boite('gris',10.10,.47,9.85,.62,.80,.84,.012,seg=2);k.boite('chene',10.10,.90,9.85,.66,.035,.88,.006,seg=2);[k.boite('grisc',9.786,.18+i*.19,9.85,.012,.172,.80,.005) for i in range(4)];[k.boite('acierc',9.772,.24+i*.19,9.85,.016,.016,.44,.004) for i in range(4)];[k.cyl('caout',(10.10+a*.24,.045,9.85+b*.33-.016),(10.10+a*.24,.045,9.85+b*.33+.016),.042,n=20) for a in(-1,1) for b in(-1,1)]
-    k.boite('bordl',10.12,.98,9.68,.36,.13,.24,.010,seg=2);k.boite('noir',10.12,1.06,9.68,.05,.02,.20,.006);[k.cyl('acierc',(10.05+.07*i,.92,10.12),(10.05+.07*i,1.04,10.12),.022,n=14,ch=.004) for i in range(3)]
-    for z0_,z1_,x in((11.34,11.74,5.75),(11.34,11.74,8.15)):
-        for u in(-.95,.95): [k.boite('acierb',x+u,1.12,z,.045,2.24,.045,.005) for z in(z0_+.02,z1_-.02)]
-        for i,y in enumerate((.12,.68,1.24,1.80,2.22)):
-            k.boite('gris',x,y,11.54,1.92,.028,.40,.004)
-            if i<4:
-                u=-.86
-                while u<.72:
-                    w=float(rg.uniform(.26,.44));w=min(w,.90-u)
-                    if w<.2: break
-                    q=int(rg.integers(5));c=x+u+w/2
-                    if q<3: h=float(rg.uniform(.22,.36));m=str(rg.choice(['grisl','ocrel','noir','bleul','bordl','kraft']));k.boite(m,c,y+.014+h/2,11.54,w-.03,h,.34,.010,seg=2);k.boite('papier',c,y+.014+h*.45,11.368,w*.42,.06,.002,0);k.boite('noir',c,y+h*.82,11.362,w*.3,.018,.016,.003)
-                    elif q==3: [k.cyl(str(rg.choice(['cuivre','caoutn','bordl'])),(c+e*.10,y+.014,11.54),(c+e*.10,y+.13,11.54),.085,n=24,ch=.004) for e in(-1,1)]
-                    else: mou(k,'acierc',c,y+.12,11.54,.20,.20,.20,2.1,9);k.cyl('noir',(c,y+.014,11.54),(c,y+.04,11.54),.075,n=22)
-                    u+=w
+    armoireelec(k,X1,1.45,7.35,.95,1.5,.17)
+    servante(k,10.10,9.85);boiteoutils(k,10.13,.910,9.66,-np.pi/2+.12)
+    for i,(z,m) in enumerate(((10.07,'bordl'),(10.13,'ocrel'),(10.19,'bleul'))): aerosol(k,10.00+.05*(i%2),.908,z,m)
+    k.tuyau('caoutn',[(9.93+.055*float(np.cos(a)),.914+.0014*j,9.98+.055*float(np.sin(a))) for j,a in enumerate(np.arange(15)*np.pi/4)],.007,6,.02,2)
+    for x in(5.75,8.15): rayonatelier(k,x,11.54,1.92,rg)
     cadre(k,'affrefuge',(X1-.004,1.80,8.62),(-1,0,0),.62,.88,'noir',.0,False);interrupteur(k,(X0,1.2,7.86),(1,0,0));k.extincteur('rouge','noir',X0,.85,10.7,(1,0,0));veste(k,X0+.02,1.72,7.35,(1,0,0),'bleut','ocret');k.cyl('laiton',(X0,1.74,7.35),(X0+.12,1.76,7.35),.009,n=10)
     k.boite('caoutn',7.5,.004,5.45,3.4,.010,.86,.004)
 def geometrie():

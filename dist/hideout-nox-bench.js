@@ -8,8 +8,14 @@
 import { applyRobotVariant } from './nox-variant.js';
 import { NOX_TABLE, NOX_STAGES, NOX_STEPS, NOX_TARGET, NOX_PARTS } from './nox-repair.js';
 import { createNoxWorkshopGear } from './hideout-nox-gear.js';
+import { loadAegisAssemblyKit } from './aegis-workshop-blender.js';
 
 export const NOX_GLB = './assets/nox/nox-lab.glb';
+// Mobilier du poste (table, portique, bras, cuve, alimentation, lampes, outils, écrans) modélisé dans Blender : tools/blender/planque/nox_kit.py.
+// Les volumes simples d'origine restent en secours, affichés seulement si ce fichier ne se charge pas.
+export const NOX_KIT = Object.freeze({ file: './assets/nox/atelier-nox.glb.gz', size: 2010236,
+  names: Object.freeze(['poste', 'cuve', 'bras1', 'bras2', 'epaule', 'coude', 'poignet', 'chariot', 'torche', 'scanner']),
+  finishes: Object.freeze(['steel', 'dark', 'black', 'rubber', 'mat', 'yellow', 'grey', 'green', 'cyan', 'orange']) });
 const LOAD_DISTANCE = 22, HIDE_DISTANCE = 34, ASSEMBLE_SECONDS = 1.5;
 // Écart de chaque pièce par rapport à sa place (x le long de la table, tête vers −x ; z en travers), et petit lacet.
 const SCATTER = Object.freeze({
@@ -38,18 +44,20 @@ export function createNoxBench(T, { scene, low = false, onStatus = () => {}, onA
   const cyl = (m, r, h, x, y, z, parent = root, rot) => { const o = new T.Mesh(gCyl, m); o.scale.set(r, h, r); o.position.set(x, y, z); if (rot) o.rotation.set(...rot); parent.add(o); return o; };
   const sph = (m, r, x, y, z, parent = root) => { const o = new T.Mesh(gSph, m); o.scale.setScalar(r); o.position.set(x, y, z); parent.add(o); return o; };
   const up = new T.Vector3(0, 1, 0);
-  const between = (mesh, a, b, r) => { const d = b.clone().sub(a), len = d.length() || 1e-4; mesh.position.copy(a).addScaledVector(d, .5); mesh.scale.set(r, len, r); mesh.quaternion.setFromUnitVectors(up, d.divideScalar(len)); };
+  const axis = new T.Vector3(), hub = new T.Quaternion(), frame = new T.Matrix4(), along3 = new T.Vector3(), side3 = new T.Vector3();
+  const segment = (node, a, b) => { along3.copy(b).sub(a); node.position.copy(a).addScaledVector(along3, .5); along3.normalize(); side3.crossVectors(along3, axis).normalize(); node.quaternion.setFromRotationMatrix(frame.makeBasis(side3, along3, axis)); };
   const canvasTexture = (w, h, draw) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
     const t = keep(new T.CanvasTexture(c)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = low ? 1 : 4; t.userData.redraw = f => { f(g, w, h); t.needsUpdate = true; }; return t;
   };
 
+  const plain = new T.Group(); plain.name = 'Poste de NOX / volumes de secours'; plain.visible = false; root.add(plain);
   // ---- Table -----------------------------------------------------------------------------------------------------------------
-  box(M.steel, tw, .07, td, 0, top - .035, 0); box(M.dark, tw + .06, .035, td + .06, 0, top - .085, 0); box(M.mat, tw - .2, .012, td - .16, 0, top + .003, 0);
-  for (const s of [-1, 1]) { box(M.grey, tw - .1, .035, .05, 0, top + .02, s * (td / 2 - .02)); for (const dx of [-1.05, -.3, .5, 1.1]) { box(M.yellow, .09, .05, .06, dx, top + .055, s * (td / 2 - .02)); box(M.black, .035, .02, .05, dx, top + .09, s * (td / 2 - .02)); } }
-  box(M.cyan, tw - .1, .012, .018, 0, top - .1, -td / 2 - .035);
-  for (const dx of [-1.1, 1.1]) { cyl(M.dark, .09, top - .1, dx, (top - .1) / 2, 0); box(M.dark, .6, .05, .7, dx, .025, 0); box(M.yellow, .6, .012, .05, dx, .054, -.28); }
-  box(M.dark, tw - .6, .12, .4, 0, top - .17, 0);
+  box(M.steel, tw, .07, td, 0, top - .035, 0, plain); box(M.dark, tw + .06, .035, td + .06, 0, top - .085, 0, plain); box(M.mat, tw - .2, .012, td - .16, 0, top + .003, 0, plain);
+  for (const s of [-1, 1]) { box(M.grey, tw - .1, .035, .05, 0, top + .02, s * (td / 2 - .02), plain); for (const dx of [-1.05, -.3, .5, 1.1]) { box(M.yellow, .09, .05, .06, dx, top + .055, s * (td / 2 - .02), plain); box(M.black, .035, .02, .05, dx, top + .09, s * (td / 2 - .02), plain); } }
+  box(M.cyan, tw - .1, .012, .018, 0, top - .1, -td / 2 - .035, plain);
+  for (const dx of [-1.1, 1.1]) { cyl(M.dark, .09, top - .1, dx, (top - .1) / 2, 0, plain); box(M.dark, .6, .05, .7, dx, .025, 0, plain); box(M.yellow, .6, .012, .05, dx, .054, -.28, plain); }
+  box(M.dark, tw - .6, .12, .4, 0, top - .17, 0, plain);
   // Bande de sécurité jaune et noir au sol, devant la table.
   const hz = canvasTexture(512, 64, (g, w, h) => { g.fillStyle = '#d9a82a'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; for (let i = -h; i < w + h; i += 48) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + 24, h); g.lineTo(i + 24 + h, 0); g.lineTo(i + h, 0); g.fill(); } });
   const strip = new T.Mesh(keep(new T.PlaneGeometry(tw + .3, .1)), keep(new T.MeshBasicMaterial({ map: hz, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 })));
@@ -57,21 +65,28 @@ export function createNoxBench(T, { scene, low = false, onStatus = () => {}, onA
 
   // ---- Portique de plafond : deux rails, bras de soudure et bras scanner ----------------------------------------------------
   const railY = 3.2;
-  for (const z of [-.46, .46]) { box(M.dark, 4.2, .14, .14, 0, railY, z); box(M.steel, 4.2, .03, .05, 0, railY - .08, z); }
-  for (const x of [-2, 2]) box(M.dark, .14, .12, 1.1, x, railY + .02, 0);
+  for (const z of [-.46, .46]) { box(M.dark, 4.2, .14, .14, 0, railY, z, plain); box(M.steel, 4.2, .03, .05, 0, railY - .08, z, plain); }
+  for (const x of [-2, 2]) box(M.dark, .14, .12, 1.1, x, railY + .02, 0, plain);
   function makeArm(base) {
     const g = new T.Group(); root.add(g);
-    const a = { g, base: base.clone(), carriage: box(M.black, .4, .16, .3, base.x, base.y + .04, base.z, g), l1: new T.Mesh(gCyl, M.steel), l2: new T.Mesh(gCyl, M.dark), tip: new T.Group() };
-    a.j1 = sph(M.yellow, .07, 0, 0, 0, g); a.j2 = sph(M.yellow, .055, 0, 0, 0, g); g.add(a.l1, a.l2, a.tip); sph(M.dark, .09, base.x, base.y, base.z, g); return a;
+    // Chaque organe est un groupe : le modèle Blender y est posé, ou à défaut son volume de secours.
+    const node = () => { const n = new T.Group(); g.add(n); return n; };
+    const a = { g, base: base.clone(), carriage: node(), shoulder: node(), l1: node(), l2: node(), j1: node(), j2: node(), tip: node(), plain: [] };
+    a.carriage.position.set(base.x, base.y + .04, base.z); a.shoulder.position.copy(base); return a;
   }
   const weld = makeArm(new T.Vector3(-.2, railY - .1, .46)), scanner = makeArm(new T.Vector3(.4, railY - .1, -.46));
-  box(M.dark, .05, .22, .05, 0, -.11, 0, weld.tip); sph(M.orange, .028, 0, -.24, 0, weld.tip);
-  box(M.dark, .3, .04, .2, 0, -.02, 0, scanner.tip); box(M.green, .22, .012, .12, 0, -.05, 0, scanner.tip);
+  function plainArm(a, tip) {
+    a.plain.push(box(M.black, .4, .16, .3, 0, 0, 0, a.carriage), sph(M.dark, .09, 0, 0, 0, a.shoulder), cyl(M.steel, .04, .95, 0, 0, 0, a.l1), cyl(M.dark, .032, .8, 0, 0, 0, a.l2),
+      sph(M.yellow, .07, 0, 0, 0, a.j1), sph(M.yellow, .055, 0, 0, 0, a.j2), ...tip(a.tip));
+  }
   function solveArm(a, target, l1, l2, bend) {
     const d = target.clone().sub(a.base), dist = clamp(d.length(), .2, l1 + l2 - .02), dir = d.normalize();
     const along = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(0, l1 * l1 - along * along));
     const elbow = a.base.clone().addScaledVector(dir, along).add(bend.clone().multiplyScalar(h)), wrist = a.base.clone().addScaledVector(dir, dist);
-    between(a.l1, a.base, elbow, .04); between(a.l2, elbow, wrist, .032); a.j1.position.copy(elbow); a.j2.position.copy(wrist); a.tip.position.copy(wrist);
+    // Axe commun des trois rotules, perpendiculaire au plan du bras : les chapes, le vérin et les faisceaux restent alignés.
+    axis.copy(dir).cross(bend).normalize(); segment(a.l1, a.base, elbow); segment(a.l2, elbow, wrist);
+    hub.setFromUnitVectors(up, axis); for (const q of [a.shoulder, a.j1, a.j2]) q.quaternion.copy(hub);
+    a.shoulder.position.copy(a.base); a.j1.position.copy(elbow); a.j2.position.copy(wrist); a.tip.position.copy(wrist);
   }
   const SPARKS = low ? 12 : 30, sp = new Float32Array(SPARKS * 3), sv = new Float32Array(SPARKS * 3), sl = new Float32Array(SPARKS);
   const sparkGeo = keep(new T.BufferGeometry()); sparkGeo.setAttribute('position', new T.BufferAttribute(sp, 3)); for (let i = 0; i < SPARKS; i++) sp[i * 3 + 1] = -50;
@@ -86,19 +101,19 @@ export function createNoxBench(T, { scene, low = false, onStatus = () => {}, onA
   // ---- Cuve de nano de NOX (sa propre réserve) ----------------------------------------------------------------------------------
   const TANK = { x: NOX_TABLE.tank.x - NOX_TABLE.x, z: NOX_TABLE.tank.z - NOX_TABLE.z, r: NOX_TABLE.tank.r, h: 1.2 };
   const tank = new T.Group(); tank.position.set(TANK.x, 0, TANK.z); root.add(tank);
-  cyl(M.dark, TANK.r + .04, .12, 0, .06, 0, tank); cyl(M.dark, TANK.r + .04, .1, 0, .12 + TANK.h + .05, 0, tank); cyl(M.steel, .05, .16, 0, .12 + TANK.h + .17, 0, tank);
-  for (const a of [0, 1, 2, 3]) cyl(M.steel, .012, TANK.h, Math.cos(a * Math.PI / 2) * (TANK.r + .01), .12 + TANK.h / 2, Math.sin(a * Math.PI / 2) * (TANK.r + .01), tank);
+  const plainTank = new T.Group(); plainTank.visible = false; tank.add(plainTank);
+  cyl(M.dark, TANK.r + .04, .12, 0, .06, 0, plainTank); cyl(M.dark, TANK.r + .04, .1, 0, .12 + TANK.h + .05, 0, plainTank); cyl(M.steel, .05, .16, 0, .12 + TANK.h + .17, 0, plainTank);
   const fluid = new T.Mesh(gCyl, M.fluid); fluid.scale.set(TANK.r - .02, .001, TANK.r - .02); fluid.position.y = .12; tank.add(fluid);
   const glassTube = new T.Mesh(gCyl, M.glass); glassTube.scale.set(TANK.r, TANK.h, TANK.r); glassTube.position.y = .12 + TANK.h / 2; glassTube.renderOrder = 3; tank.add(glassTube);
   const cap = new T.Mesh(gSph, M.cyan); cap.scale.setScalar(.03); cap.position.y = .12 + TANK.h + .27; tank.add(cap);
   const plate = canvasTexture(256, 96, () => {});
-  const plateMesh = new T.Mesh(keep(new T.PlaneGeometry(.34, .128)), keep(new T.MeshBasicMaterial({ map: plate, toneMapped: false }))); plateMesh.position.set(.0, .62, -TANK.r - .02); plateMesh.rotation.y = Math.PI; tank.add(plateMesh);
+  const plateMesh = new T.Mesh(keep(new T.PlaneGeometry(.34, .128)), keep(new T.MeshBasicMaterial({ map: plate, toneMapped: false }))); plateMesh.position.set(.0, .62, -TANK.r - .0225); plateMesh.rotation.y = Math.PI; tank.add(plateMesh);
   const drawPlate = (g, w, h, reserve) => { g.fillStyle = '#04141c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4fd8ff'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); g.fillStyle = '#7fe8ff'; g.font = 'bold 22px monospace'; g.fillText('RÉSERVE NANO · NOX', 14, 32); g.font = 'bold 30px monospace'; g.fillStyle = '#ffffff'; g.fillText(reserve.toLocaleString('fr-FR') + ' / ' + NOX_TARGET.toLocaleString('fr-FR'), 14, 72); };
 
   // ---- Écran d'avancement sur le mur sud ------------------------------------------------------------------------------------------
   const screenTex = canvasTexture(1024, 448, () => {});
   const screen = new T.Mesh(keep(new T.PlaneGeometry(2.5, 1.09)), keep(new T.MeshBasicMaterial({ map: screenTex, toneMapped: false })));
-  screen.position.set(0, 2.05, .3); screen.rotation.y = Math.PI; root.add(screen); box(M.dark, 2.6, 1.18, .05, 0, 2.05, .33);   // le mur sud est à ≈ z +.4 de la table
+  screen.position.set(0, 2.05, .3); screen.rotation.y = Math.PI; root.add(screen); box(M.dark, 2.6, 1.18, .05, 0, 2.05, .33, plain);   // le mur sud est à ≈ z +.4 de la table
   const status = { stage: 0, reserve: 0, repaired: false, blocked: null, need: 0, nextChapter: null, found: true };
   const drawScreen = (g, w, h, t) => {
     g.fillStyle = '#04100a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1f9a52'; g.lineWidth = 3; g.strokeRect(10, 10, w - 20, h - 20);
@@ -127,9 +142,25 @@ export function createNoxBench(T, { scene, low = false, onStatus = () => {}, onA
   // ---- Équipement de l'atelier : alimentation, câblage, diagnostic, lampes, outils --------------------------------------------
   const gear = createNoxWorkshopGear(T, { root, low, top, tank: TANK, materials: M, keep, canvasTexture });
 
+  // ---- Mobilier modélisé ---------------------------------------------------------------------------------------------------------
+  let kit = null, gone = false;
+  const showPlain = () => {
+    plain.visible = plainTank.visible = true; gear.fallback(true);
+    plainArm(weld, tip => [box(M.dark, .05, .22, .05, 0, -.11, 0, tip), sph(M.orange, .028, 0, -.24, 0, tip)]);
+    plainArm(scanner, tip => [box(M.dark, .3, .04, .2, 0, -.02, 0, tip), box(M.green, .22, .012, .12, 0, -.05, 0, tip)]);
+  };
+  const kitReady = loadAegisAssemblyKit({ url: new URL(NOX_KIT.file, import.meta.url), size: NOX_KIT.size, names: NOX_KIT.names, finishes: NOX_KIT.finishes }).then(loaded => {
+    if (gone) { loaded.dispose(); return; }
+    // Chaque organe mobile reçoit son modèle dans son propre groupe ; tout ce qui est fixe est fondu par matière.
+    const put = (group, part) => { for (const g of loaded.mount(T, group, [[part, group]], M, { low: true }).geometries) keep(g); };
+    put(root, 'poste'); put(tank, 'cuve');
+    for (const [arm, tip] of [[weld, 'torche'], [scanner, 'scanner']]) for (const [k, part] of [['carriage', 'chariot'], ['shoulder', 'epaule'], ['l1', 'bras1'], ['l2', 'bras2'], ['j1', 'coude'], ['j2', 'poignet'], ['tip', tip]]) put(arm[k], part);
+    kit = loaded.stats(); loaded.dispose();
+  }).catch(e => { state.kitError = String(e?.message || e); if (!gone) showPlain(); });
+
   // ---- Les pièces de NOX ------------------------------------------------------------------------------------------------------------
   const parts = {}, holder = new T.Group(); holder.name = 'Pièces de NOX-1'; root.add(holder);
-  const state = { loaded: false, loading: false, error: null, face: null, talkUntil: 0, expression: 1, bodyBox: null, removed: 0, shown: 0, time: 0, delay: 0 };
+  const state = { loaded: false, loading: false, error: null, face: null, talkUntil: 0, expression: 1, bodyBox: null, removed: 0, shown: 0, time: 0, delay: 0, kitError: null };
   let hose = null, cables = [];
   const cableMat = M.rubber, chest = new T.Vector3(.2, top + .3, 0);
   const partOfBone = n => /Head|HeadTop/.test(n) ? 'head' : /Hips/.test(n) ? 'pelvis' : /Spine|Shoulder|Neck/.test(n) ? 'torso' : /LeftUpLeg|LeftLeg|LeftFoot|LeftToe/.test(n) ? 'legL' : /RightUpLeg|RightLeg|RightFoot|RightToe/.test(n) ? 'legR' : /LeftArm|LeftForeArm|LeftHand|CARG1_Grip_L/.test(n) ? 'armL' : /RightArm|RightForeArm|RightHand|CARG1_Grip_R/.test(n) ? 'armR' : 'torso';
@@ -292,10 +323,10 @@ export function createNoxBench(T, { scene, low = false, onStatus = () => {}, onA
   redraw(0);
   const bx = b => b && !b.isEmpty() ? [...b.min.toArray(), ...b.max.toArray()].map(v => +v.toFixed(2)) : null;
   return {
-    root, update, load, setStatus, position: { x: NOX_TABLE.x, z: NOX_TABLE.z },
+    root, update, load, setStatus, kitReady, position: { x: NOX_TABLE.x, z: NOX_TABLE.z },
     speak(seconds = 3.4, time = 0) { state.talkUntil = time + seconds; },
     snapshot: () => ({ loaded: state.loaded, loading: state.loading, error: state.error, visible: root.visible, stage: targetStage, shown: shownStage, reserve: status.reserve,
-      parts: Object.fromEntries(Object.values(parts).map(p => [p.name, +p.t.toFixed(2)])), bodyBox: bx(state.bodyBox), fluid: +fluidLevel.toFixed(3), triangles: state.removed }),
-    dispose() { gear.dispose(); scene.remove(root); for (const d of own) d.dispose?.(); for (const p of Object.values(parts)) p.mesh.geometry.dispose(); }
+      parts: Object.fromEntries(Object.values(parts).map(p => [p.name, +p.t.toFixed(2)])), bodyBox: bx(state.bodyBox), fluid: +fluidLevel.toFixed(3), triangles: state.removed, kit, kitError: state.kitError }),
+    dispose() { gone = true; gear.dispose(); scene.remove(root); for (const d of own) d.dispose?.(); for (const p of Object.values(parts)) p.mesh.geometry.dispose(); }
   };
 }

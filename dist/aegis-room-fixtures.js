@@ -210,12 +210,25 @@ function makeFixtures(T,id,b,low,clinicBlender,sasBlender,planterBlender){
   folio('salvage',[-10.10,1.57,8.08],.36,.36,Math.PI/2,.020);
   break;
  case 'atelier':
-  slab('salvage',[6.26,.956,-.84],.58,.44,.034,.07);
-  for(const x of [6.11,6.37]){
-   housing('ink',[x,1.015,-.84],.166,.052,.23);
-   puck('steel',[x,1.070,-.827],.056,.080,'y',1);
-   puck('teal',[x,1.112,-.827],.025,.006);
+  // Plateau de tri : tôle à rebord et cloisons, deux moteurs bobinés, un capteur, visserie et pince.
+  slab('ink',[6.26,.949,-.84],.56,.38,.006);
+  for(const s of [-1,1]){
+   tube('steel',[5.985,.966,-.84+s*.187],[6.535,.966,-.84+s*.187],.005,.005,1);tube('steel',[6.26+s*.277,.966,-1.022],[6.26+s*.277,.966,-.658],.005,.005,1);
+   housing('ink',[6.26,.959,-.84+s*.187],.55,.016,.006);housing('ink',[6.26+s*.277,.959,-.84],.37,.016,.006,Math.PI/2);
   }
+  housing('steel',[6.26,.962,-.84],.004,.018,.366,0,1);housing('steel',[6.40,.962,-.84],.27,.018,.004,0,1);
+  for(const [x,z] of [[6.06,-.92],[6.17,-.76]]){
+   // Stator à encoches, bobinage de cuivre, axe et trois fils.
+   body('steel',[x,.956,z],[[0,.040,.040],[.004,.043,.043],[.012,.043,.043],[.014,.039,.039]],1);
+   for(let k=0;k<9;k++){const a=k*Math.PI*2/9;housing('ink',[x+Math.sin(a)*.031,.985,z+Math.cos(a)*.031],.010,.030,.012,a);tube('ochre',[x+Math.sin(a+.35)*.030,.972,z+Math.cos(a+.35)*.030],[x+Math.sin(a+.35)*.030,.999,z+Math.cos(a+.35)*.030],.0058,.0058,1);}
+   body('steel',[x,.970,z],[[0,.019,.019],[.036,.019,.019],[.039,.015,.015],[.040,.006,.006],[.060,.006,.006]],1);
+   for(const [k,c] of ['wine','ochre','ink'].entries())elbow(c,[[x+.036,.963,z+.008*k-.008],[x+.060,.968,z+.010*k-.004],[x+.082,.958,z+.022*k+.006]],.0022);
+  }
+  // Capteur optique sur sa carte.
+  slab('salvage',[6.46,.957,-.75],.085,.075,.003,.2);body('ink',[6.46,.960,-.75],[[0,.021,.021],[.018,.021,.021],[.020,.017,.017],[.026,.017,.017]]);puck('teal',[6.46,.9865,-.75],.012,.001);
+  for(const a of [-1,1])for(const c of [-1,1])puck('steel',[6.46+a*.034,.962,-.75+c*.028],.0045,.004,'y',1);
+  for(let k=0;k<14;k++){const x=6.30+((k*37)%19)/19*.21,z=-1.0+((k*23)%13)/13*.13;puck(k%3?'steel':'ochre',[x,.9585,z],.0055+.002*(k%2),.006,'y',1);if(k%2)tube('steel',[x,.959,z],[x+.013*Math.cos(k),.959,z+.013*Math.sin(k)],.0024,.0024,1);}
+  for(const s of [-1,1])elbow('steel',[[6.335,.961,-.70],[6.385,.963,-.70+s*.009],[6.43,.960,-.684+s*.0015]],.0022,1);
   roll('ochre',[6.72,.954,-.98],.075,.23);
   break;
  case 'gym':

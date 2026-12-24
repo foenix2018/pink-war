@@ -1,11 +1,12 @@
 // Équipement de l'atelier de NOX-1 : bloc d'alimentation sous la table et ses câbles, sondes branchées sur les pièces posées,
-// moniteur de diagnostic, deux lampes de travail, outils. Les pièces fixes sont fondues par matière ; aucune lumière dynamique.
+// moniteur de diagnostic. Le mobilier (bloc, lampes, outils, coques) est modélisé dans Blender (NOX_KIT) ; aucune lumière dynamique.
 import { merge } from './geo.js';
 
 export function createNoxWorkshopGear(T, { root, low = false, top, tank, materials: M, keep, canvasTexture }) {
   const group = new T.Group(); group.name = 'Atelier de NOX / équipement'; root.add(group);
-  const pools = new Map(), made = [];
-  const put = (material, geometry, matrix) => {
+  // `solid` : volumes simples de secours (le mobilier visible vient du modèle Blender) ; `pools` : câbles, toujours visibles.
+  const pools = new Map(), solid = new Map(), made = [], plain = new T.Group(); plain.visible = false; group.add(plain);
+  const put = (material, geometry, matrix, pools = solid) => {
     const g = geometry.index ? geometry.toNonIndexed() : geometry; if (g !== geometry) geometry.dispose();
     if (matrix) g.applyMatrix4(matrix); if (!pools.has(material)) pools.set(material, []); pools.get(material).push(g);
   };
@@ -13,7 +14,7 @@ export function createNoxWorkshopGear(T, { root, low = false, top, tank, materia
   const box = (m, w, h, d, x, y, z, rot) => put(m, new T.BoxGeometry(w, h, d), at(x, y, z, rot));
   const cyl = (m, r, h, x, y, z, rot, r2 = r, open = false) => put(m, new T.CylinderGeometry(r, r2, h, low ? 8 : 14, 1, open), at(x, y, z, rot));
   const curveOf = points => new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), false, 'centripetal');
-  const cable = (m, points, r) => put(m, new T.TubeGeometry(curveOf(points), low ? 20 : 40, r, low ? 5 : 8, false));
+  const cable = (m, points, r) => put(m, new T.TubeGeometry(curveOf(points), low ? 20 : 40, r, low ? 5 : 8, false), null, pools);
   const plug = (x, y, z, r, rot) => { cyl(M.steel, r * 1.7, r * 2.4, x, y, z, rot); cyl(M.cyan, r * 1.45, r * .7, x, y, z, rot); };
 
   // Bloc d'alimentation entre les deux pieds.
@@ -55,7 +56,6 @@ export function createNoxWorkshopGear(T, { root, low = false, top, tank, materia
 
   // Moniteur de diagnostic sur bras, à la tête de la table.
   cyl(M.dark, .03, .62, -1.56, top + .24, .3); cyl(M.grey, .05, .04, -1.56, top - .06, .3);
-  cable(M.dark, [[-1.56, top + .52, .3], [-1.52, top + .6, .24], [-1.45, top + .6, .16]], .02);
   const YAW = Math.PI + .55, face = new T.Vector3(Math.sin(YAW), 0, Math.cos(YAW)), pos = new T.Vector3(-1.45, top + .62, .16);
   box(M.black, .48, .32, .04, pos.x - face.x * .025, pos.y, pos.z - face.z * .025, [0, YAW, 0]);
   cable(M.rubber, [[-1.45, top + .5, .2], [-1.58, top + .1, .34], [-1.5, .5, .36], [-1.08, .62, .37]], .012);
@@ -63,10 +63,12 @@ export function createNoxWorkshopGear(T, { root, low = false, top, tank, materia
   const panel = new T.Mesh(keep(new T.PlaneGeometry(.45, .29)), keep(new T.MeshBasicMaterial({ map: diag, toneMapped: false })));
   panel.position.copy(pos); panel.rotation.y = YAW; group.add(panel); made.push(panel);
 
-  for (const [material, list] of pools) {
+  const fuse = (map, parent) => { for (const [material, list] of map) {
     const g = keep(merge(list)); for (const q of list) q.dispose();
-    const mesh = new T.Mesh(g, material); mesh.receiveShadow = !low; group.add(mesh);
-  }
+    const mesh = new T.Mesh(g, material); mesh.receiveShadow = !low; parent.add(mesh);
+  } map.clear(); };
+  fuse(pools, group);
+  const fallback = on => { if (on && solid.size) fuse(solid, plain); plain.visible = on; };
 
   // Impulsions dans la gaine de nano, et sondes vers les pièces présentes.
   const bead = keep(new T.SphereGeometry(1, 6, 4)), dummy = new T.Object3D(), N = low ? 5 : 9;
@@ -116,5 +118,5 @@ export function createNoxWorkshopGear(T, { root, low = false, top, tank, materia
     }
     beads.instanceMatrix.needsUpdate = true;
   }
-  return { update, connect, dispose() { clearLeads(); beads.dispose?.(); } };
+  return { update, connect, fallback, dispose() { for (const list of solid.values()) for (const g of list) g.dispose(); clearLeads(); beads.dispose?.(); } };
 }
