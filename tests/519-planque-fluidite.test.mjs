@@ -65,3 +65,12 @@ test('les chaises font face à leur table : terrasse du réfectoire et table de 
  for(const [x,z] of [[13,33.6],[16.2,34.6],[22.6,33.9],[24.2,31.9]])for(let i=0;i<3;i++){const a=i*2.09+x,c=Math.cos(a),s=Math.sin(a),d=hauts(cour,x+.72*c,z+.72*s,-4.6+.62,-4.6+.95,.33);assert.ok(d,'chaise absente');vues++;assert.ok(d.x*c+d.z*s>.08,`chaise ${x},${z} n° ${i} : dossier contre la table`);}
  assert.equal(vues,12);const biblio=zone('biblio');for(const x of [14.27,15.73]){const d=hauts(biblio,x,20.81,.62,.95,.3);assert.ok(d&&d.z<-.08,'chaise de lecture '+x);}
 });
+test('un meuble recoupé garde une sphère englobante : la caméra des secteurs la lit à chaque image',async()=>{
+ const {viderPieces}=await import('../dist/planque-coupe.js');
+ const racine=new T.Group(),mur=new T.Mesh(new T.BoxGeometry(6,1,1,12,2,2),new T.MeshBasicMaterial());racine.add(mur);mur.geometry.boundingSphere=null;
+ const bilan=viderPieces(T,racine,[[-9,-2,-2,0,2,2]]);
+ assert.equal(bilan.coupes,1);assert.ok(mur.geometry.index.count>0);assert.ok(mur.geometry.boundingSphere?.radius>1&&mur.geometry.boundingSphere.radius<4);
+ // Secteur vidé, sans index ni sphère : la caméra passe au suivant au lieu d'arrêter l'ouverture de la planque.
+ const art=readFileSync(new URL('../dist/hideout-art.js',import.meta.url),'utf8');
+ assert.match(art,/if\(mesh\.parent!==group\|\|!g\.index\)continue;\s*if\(!g\.boundingSphere\)g\.computeBoundingSphere\(\);/);
+});

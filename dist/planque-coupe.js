@@ -108,7 +108,8 @@ export function viderPieces(T,racine,boites,{garde=PLANQUE_VIVANT}={}){
   bilan.trianglesAvant+=avant;usages.set(g,usages.get(g)-1);
   if(!usages.get(g))g.dispose();
   if(r===false){bilan.retires++;if(o.children.length)o.geometry=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(0),3));else o.removeFromParent();continue;}
-  o.geometry=r;bilan.coupes++;bilan.trianglesApres+=compte(o);
+  r.computeBoundingSphere();o.geometry=r;bilan.coupes++;   // les secteurs de hideout-art.js lisent cette sphère à chaque image
+  bilan.trianglesApres+=compte(o);
  }
  return bilan;
 }

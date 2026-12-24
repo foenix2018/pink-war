@@ -257,7 +257,12 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
    let visible=total;
    if(valid&&group.visible){
     group.updateWorldMatrix(true,false);visible=0;
-    for(const mesh of meshes)if(viewFrustum.intersectsSphere(sphere.copy(mesh.geometry.boundingSphere).applyMatrix4(group.matrixWorld)))visible+=mesh.geometry.index.count;
+    // planque-coupe.js peut avoir recoupé ou vidé un secteur : sa sphère est alors à recalculer, et il peut ne plus avoir d'index.
+    for(const mesh of meshes){
+     const g=mesh.geometry;if(mesh.parent!==group||!g.index)continue;
+     if(!g.boundingSphere)g.computeBoundingSphere();
+     if(viewFrustum.intersectsSphere(sphere.copy(g.boundingSphere).applyMatrix4(group.matrixWorld)))visible+=g.index.count;
+    }
    }
    // In a wide view, keep the original single draw when splitting would
    // mostly add CPU draw calls rather than remove enough triangles.
