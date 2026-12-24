@@ -18,8 +18,8 @@ export const HALL_COVERS=Object.freeze([
  {x:337.6,dz:-8.63,hx:1.17,hz:2.34,high:2.21},
 ]);
 export const HALL_DEFENSES=Object.freeze([
- {id:'turret',name:'BASTION-04',x:324.0,y,z:z-1.20,yaw:-Math.PI/2,halfX:.73,halfZ:.74,height:1.27},
- {id:'camera',name:'VIGIE-12',x:323.4,y,z:z+2.67,yaw:-Math.PI/2,halfX:.45,halfZ:.48,height:1.46},
+ {id:'turret',name:'BASTION-04',x:315.7,y,z:z-3.35,yaw:-1.27,halfX:.73,halfZ:.74,height:1.27},
+ {id:'camera',name:'VIGIE-12',x:319.75,y,z:z+4.75,yaw:-1.88,halfX:.45,halfZ:.48,height:1.46},
 ].map(Object.freeze));
 export const HALL_ACTORS=Object.freeze([
  {id:'sentinelle',bossRewardId:'sentinelle-se04-n19',form:'se04',x:335.3,z:z+.94,delay:1.5,hp:470,aimHeight:3.1,radius:1.35,speed:1.05},
