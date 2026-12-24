@@ -1,6 +1,9 @@
 // The Canvas 2D face loads independently of the page's stylesheets, including
 // for screens painted before the HUD is mounted.
-const url = new URL('./fonts/doto-latin.woff2', import.meta.url).href;
+// Convergence (niveau 20) embarque ses modules et les charge depuis une adresse « blob: », où un chemin relatif est refusé :
+// la police se cherche alors depuis la page.
+const base = import.meta.url.startsWith('blob:') || import.meta.url.startsWith('data:') ? globalThis.document?.baseURI : import.meta.url;
+const url = new URL('./fonts/doto-latin.woff2', base).href;
 const faces = new WeakMap();
 export const DOTO_CANVAS = '"Doto Screens", system-ui, sans-serif';
 
