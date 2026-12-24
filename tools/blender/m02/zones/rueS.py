@@ -126,10 +126,11 @@ def geometrie():
     for s in(-1,1): [flaque(k,s*8.32,float(z),.24,float(rg.uniform(1.2,2.8)),rg,.004,0) for z in np.arange(-40,8,6.5)]
     for i in range(22): k.boite('papier',float(rg.uniform(-13,13)),.006,float(rg.uniform(-58,7)),.21,.002,.297,0,ry=float(rg.uniform(0,3)))
     # ---- pièces mobiles : barrage escamotable du Directoire (descend dans sa fosse), vantail de la gare de transit
-    k.boite('noir',0,.003,-42.48,20.0,.006,.44,0);[k.boite('gris',0,.006,-42.48+e,20.0,.012,.06,0) for e in(-.25,.25)]
-    for i in range(8):
-        x=-8.75+i*2.5;vantail(k,'barrage',(x,0,-42.48),2.44,3.3,'x',.20,'gris','grisc',embleme=i in(1,3,4,6))
-        piece(k,('noir','caill','gris','ledr','acier'),'barrage');k.boite('gris@barrage',x,3.36,-42.48,2.44,.10,.26,.02);k.boite('ledr@barrage',x,3.36,-42.34,1.5,.035,.012,0)
+    # au-delà du pied de l'escalier gauche : rien ne le traverse
+    BZ=-47.60;k.boite('noir',0,.003,BZ,27.6,.006,.44,0);[k.boite('gris',0,.006,BZ+e,27.6,.012,.06,0) for e in(-.25,.25)]
+    for i in range(11):
+        x=-12.5+i*2.5;vantail(k,'barrage',(x,0,BZ),2.44,3.3,'x',.20,'gris','grisc',embleme=i in(1,3,5,7,9))
+        piece(k,('noir','caill','gris','ledr','acier'),'barrage');k.boite('gris@barrage',x,3.36,BZ,2.44,.10,.26,.02);k.boite('ledr@barrage',x,3.36,BZ+.14,1.5,.035,.012,0)
     vantail(k,'transit',(-5,0,-61.0),4.26,4.0,'x',.14,'laque')
     geometrie.lum=list(LUM);return fin(k)
 def contexte():

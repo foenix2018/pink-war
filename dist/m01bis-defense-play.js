@@ -2,6 +2,8 @@ import {stepM01Trigger} from './m01-frame-work.js';
 import {m01bisShotCollider} from './m01bis-ballistics.js?v=1';
 import {fieldAttackSize} from './campaign-wave-rhythm.js';
 import {removeRebuiltRobot} from './rebuilt-combat-feedback.js';
+import {queueCampaignArrival,visibleCampaignEnemies} from './campaign-arrivals.js';
+import {preferCampaignPatrol} from './campaign-physical-arrivals.js';
 import {CampaignLevel1} from './campaign-level1.js';
 import {ArenaGame} from './game-logic.js';
 import {m01VisualBank} from './m01bis-defense-visual-bank.js';
@@ -51,7 +53,6 @@ const bounds={minX:-17.9,maxX:17.9,minZ:-45.1,maxZ:25.65};
 const cover=COLLIDERS.map(([x,z,hx,hz],i)=>({x,z,hx,hz,y:0,height:i<17||hz>3.9?3.5:Math.min(1.7,.77+Math.max(hx,hz)*.12),kind:i<17?'wall':'cover'})).map(b=>m01bisShotCollider(b));
 const archiveBounds={minX:111.08,maxX:127.30,minZ:-65.36,maxZ:-41.88};
 const archiveCover=BIS_ARCHIVE_BALLISTICS.map(([x,z,hx,hz],i)=>({x,z,hx,hz,y:0,height:i<6||hz>4?3.5:Math.min(1.82,.81+Math.max(hx,hz)*.19),kind:i<6?'wall':'cover'}));
-const CHARGE=3.2;
 // Les limites d'un secteur servaient à la fois de clôture pour les ennemis et de plafond pour les
 // balles : un ennemi n'osait pas suivre le joueur hors de son bâtiment et un tir s'arrêtait net au
 // bord de la zone suivante. Désormais seule l'enceinte de la caserne borne le combat ; les ennemis
@@ -72,6 +73,7 @@ export function neighbourObstacles(own,exceptStage){
  take(cover);take(archiveCover);take(m01SolidObstacles());take(m01DefenseObstacles());
  return out;
 }
+export const stationObstacles=()=>neighbourObstacles([],null);
 const blueprints=new Map();
 const blueprintWork={built:0,reused:0};
 function battleBlueprint(kind,fieldStage,boss=false){
@@ -107,6 +109,8 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
  if(onNanoDrop)game.missionNanoDrop=enemy=>onNanoDrop(game,enemy);
  if(official)game.configureWeaponAccess({mode:'campaign',level:1});
  game.enableArmorShield();game.enableProjectedShields();
+ // Personne n'apparaît : une machine est déjà en patrouille hors de vue, ou elle franchit un portail électrique.
+ game.campaignArrivalPolicy=open;
  const bossModel=boss&&bossAsset?bindM01CerbereModel(T,bossAsset):null;
  let running=false,resolved=false,planned=[],end=0,over=false,pending=[],queue=[],refill=0;
  const visual=m01VisualBank(T,scene);
@@ -114,7 +118,7 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
  function render(dt=0){
   visual.begin();
   const ids=new Set();
-  for(const e of game.enemies){
+  for(const e of visibleCampaignEnemies(game)){
    if(e.cerbere01){if(bossModel){ids.add(e.id);if(!marks.has(e.id)){marks.set(e.id,bossModel.root);scene.add(bossModel.root);}bossModel.update(e,dt);feedback?.mark(e,bossModel.root,dt);}continue;}
    ids.add(e.id);let mesh=marks.get(e.id);
    if(!mesh){mesh=visual.take(e);marks.set(e.id,mesh);scene.add(mesh);}
@@ -123,22 +127,48 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
   for(const [id,m] of marks)if(!ids.has(id)){removeRebuiltRobot(scene,m,game,id,feedback,m===bossModel?.root?'cerbere':null);marks.delete(id);}
   return visual.end();
  }
- function start(){
+ // `cache` : la zone est encore fermée ou la partie se charge ; ses occupants y patrouillent avant l'arrivée du joueur.
+ function start({cache=false,joueur=null}={}){
   if(running||resolved)return false;
+  if(joueur)Object.assign(game.player,{x:joueur.x,z:joueur.z,elevation:height(joueur.x,joueur.z)});
   running=true;over=false;
   if(field){queue=boss?[]:fieldRoster(fieldStage);refill=game.time;planned=[];end=Infinity;
    if(fieldStage===8&&!boss){
     const [[x,z],[nx,nz]]=AVENUE_ROUND.points,heading=Math.atan2(nx-x,nz-z);
     const guard=addEnemy({form:'stalker',x,z},'avenue-round');
-    Object.assign(guard,{optionalRound:true,awareness:'patrol',alertedUntil:0,lastKnownX:x,lastKnownZ:z,patrolRoute:AVENUE_ROUND,patrolIndex:1,patrolAngle:heading,yaw:heading+Math.PI});
+    Object.assign(guard,{optionalRound:true,arrivalPending:false,awareness:'patrol',alertedUntil:0,lastKnownX:x,lastKnownZ:z,patrolRoute:AVENUE_ROUND,patrolIndex:1,patrolAngle:heading,yaw:heading+Math.PI});
    }
    if(boss){const e=attachM01Cerbere(game.makeEnemy('scuttler',{...CERBERE_SPAWN,id:0,yaw:0}),game);e.m01NanoKey='cerbere';game.enemies.push(e);}
   }
-  else {planned=HOLD_WAVES[key].map(([t,key])=>({at:game.time+t,key}));end=game.time+HOLDS[key];}
+  if(field&&!boss&&queue.length)vague(cache,false);
+  if(!field){planned=HOLD_WAVES[key].map(([t,key])=>({at:game.time+t,key}));end=game.time+HOLDS[key];}
   game.player.hp=100;game.invulnerable=0;game.state='playing';game.toSpawn=0;game.nextWave=Infinity;game.spawnTimer=Infinity;
   return true;
  }
  function reset(){lootOrdinals.clear();running=resolved=over=false;planned=[];pending=[];queue=[];game.activePortals=[];game.enemies=[];game.bullets=[];game.player.hp=100;game.triggerHeld=false;game.state='playing';render();}
+ const loin=(x,z,d)=>Math.hypot(x-game.player.x,z-game.player.z)>=d;
+ const libre=(x,z)=>!game.enemies.some(e=>e.hp>0&&Math.hypot(e.x-x,e.z-z)<2.2);
+ const cachee=(x,z)=>loin(x,z,15)&&!!game.blocked({x:game.player.x,y:height(game.player.x,game.player.z)+1.55,z:game.player.z},{x,y:height(x,z)+1,z});
+ // Poste d'une machine : d'abord un poste de la zone hors de vue, sinon le sien, jamais à moins de 8 m du joueur.
+ function poste(site){
+  const postes=[site,...fieldRoster(fieldStage)].filter(p=>libre(p.x,p.z));
+  const p=postes.find(p=>cachee(p.x,p.z))??postes.find(p=>loin(p.x,p.z,8))??postes.sort((a,b)=>Math.hypot(b.x-game.player.x,b.z-game.player.z)-Math.hypot(a.x-game.player.x,a.z-game.player.z))[0]??site;
+  return {...site,x:p.x,z:p.z};
+ }
+ function vague(cache=false,renfort=true){
+  for(let i=0,n=fieldAttackSize(queue.length);i<n;i++){
+   const site=queue.shift(),e=addEnemy(cache?site:poste(site),'field-'+fieldStage);
+   if(cache)Object.assign(e,{awareness:'patrol',alertedUntil:0,lastKnownX:e.x,lastKnownZ:e.z});else entrer(e,renfort);
+  }
+ }
+ // Un renfort arrivé hors de vue marche vers la dernière position connue ; les premiers occupants, eux, ne savent rien.
+ function entrer(e,renfort=true){
+  if(!open)return;
+  if(!(game.time>0))game.time=.02;
+  const {awareness,lastKnownX,lastKnownZ,lastKnownHeight}=e;
+  if(!preferCampaignPatrol(game,e))queueCampaignArrival(game,e);
+  else if(renfort)Object.assign(e,{awareness,lastKnownX,lastKnownZ,lastKnownHeight,alertedUntil:game.time+15});
+ }
  function addEnemy(site,id){
    const e=game.makeEnemy(site.form,{...site,id:0,yaw:0});
    const ordinal=lootOrdinals.get(id)||0;lootOrdinals.set(id,ordinal+1);
@@ -150,9 +180,7 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
  }
  function deploy(id){
   const before=game.encounter;game.encounter=(ENCOUNTERS[id].tier||1)-1;
-  for(const site of generatorSites(id)){
-   addEnemy(site,id);
-  }
+  for(const site of generatorSites(id))entrer(addEnemy(site,id));
   game.encounter=before;
  }
  function update(p,dt,pressed,aim,clockDt=dt){
@@ -164,20 +192,15 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
   const required=field?game.enemies.reduce((n,e)=>n+Number(!e.optionalRound),0):0;
   if(field&&queue.length){
    if(required>0)refill=game.time+4;
-   const count=required===0&&game.time>=refill?fieldAttackSize(queue.length):0;
-   for(let i=0;i<count;i++)addEnemy(queue.shift(),'field-'+fieldStage);
-   if(count)refill=game.time+1.25;
+   if(required===0&&game.time>=refill){vague();refill=game.time+1.25;}
   }
   while(planned[0]?.at<=game.time){
    const id=planned.shift().key;
    if(key==='copie'){
-    const [site]=generatorSites(id);
-    game.activePortals=[{id:581+pending.length,x:site.x,z:site.z,y:0,openedAt:game.time}];
-    game.event('portals',{count:1,sites:[...game.activePortals]});
-    pending.push({id,at:game.time+CHARGE});
+    pending.push({id,at:game.time});
    }else deploy(id);
   }
-  while(pending[0]?.at<=game.time){deploy(pending.shift().id);if(!pending.length)game.activePortals=[];}
+  while(pending[0]?.at<=game.time)deploy(pending.shift().id);
   if(game.state==='over'){over=true;failed();}
   else if(running&&(field?!queue.length&&!game.enemies.some(e=>!e.optionalRound):game.time>=end)){if(field)game.enemies=game.enemies.filter(e=>!e.optionalRound);running=false;resolved=true;if(key==='copie'){deploy('sortie');game.grantCharges(1);}done();}
   const liveBuilds=render(dt);
@@ -188,9 +211,15 @@ function makeDefense(key,{T,hero,scene,official=false,fieldStage,boss=false,boss
    if(next.length)visual.prime(next,1);
   }
  }
+ // Joueur encore à l'abri de la caserne : la zone vit, sans rien savoir de lui.
+ function veille(dt){
+  if(!running||over)return;
+  Object.assign(game.player,{x:129,z:26,elevation:0,verticalSpeed:0,grounded:true});
+  ArenaGame.prototype.step.call(game,dt,{yaw:0});game.player.hp=100;game.bullets.length=0;game.drainEvents();render(dt);
+ }
  function resumeExit(){
   if(key!=='copie'||running||resolved)return false;
   resolved=true;game.state='playing';game.player.hp=100;game.invulnerable=0;game.toSpawn=0;game.nextWave=Infinity;game.spawnTimer=Infinity;deploy('sortie');return true;
  }
- return {game,start,reset,update,resumeExit,visualStats:()=>visual.stats(),get running(){return running;},get resolved(){return resolved;},get hold(){return running&&!field?{remaining:Math.max(0,end-game.time),total:HOLDS[key]}:null;}};
+ return {game,start,reset,update,veille,resumeExit,visualStats:()=>visual.stats(),get running(){return running;},get resolved(){return resolved;},get hold(){return running&&!field?{remaining:Math.max(0,end-game.time),total:HOLDS[key]}:null;}};
 }

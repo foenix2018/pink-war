@@ -42,13 +42,13 @@ export function createHelixVigie(T,scene,{notice=()=>{}}={}){
   nextNotice=0;network=detected=visible=false;
   if(rig){rig.reset();rig.root.visible=device.eye.visible=false;}
  }
- function update(game,stage){
+ function update(game,veille){
   const p=game.player,t=game.time;
   visible=Math.hypot(p.x-S.x,p.z-S.z)<29&&p.elevation<5;
   if(visible&&!rig)build();
   if(!rig)return;
   rig.root.visible=visible;
-  network=visible&&stage==='esplanade'&&device.health>0;
+  network=visible&&veille&&device.health>0;
   detected=network&&helixVigieSees(game);
   if(!visible)return;
   rig.update(t);

@@ -35,7 +35,7 @@ const endpoints={
  dockControl:action('Pupitre de verrouillage du convoi',DOCK_CONTROL,.69)
 };
 export function m02GuideGoal(n,p,state){
- const {flags:g=[],patrolCleared=false,hold='',enemies=0}=state;
+ const {flags:g=[],patrolCleared=false,hold='',enemies=0,foe=null}=state;
  switch(n){
   case 0:return g[0]?endpoints.lift:null;
   case 1:return endpoints.clinic;
@@ -48,7 +48,7 @@ export function m02GuideGoal(n,p,state){
   case 8:return hold==='grille'?null:endpoints.crank;
   case 9:return g[3]&&g[4]?endpoints.street:null;
   case 10:return endpoints.aid;
-  case 11:return patrolCleared?endpoints.helix:null;
+  case 11:return patrolCleared?endpoints.helix:foe?target('Patrouille du Directoire',foe.x,foe.z,2.4):null;
   case 12:return g[5]?p.y>.085||Math.abs(p.x-7.45)<.69&&p.z>=8.19&&p.z<9.36?endpoints.bridge:endpoints.right:null;
   case 13:return g[5]?p.y>.085?endpoints.left:endpoints.transitConsole:null;
   case 14:return g[6]&&g[7]?endpoints.parvis:endpoints.transitGate;

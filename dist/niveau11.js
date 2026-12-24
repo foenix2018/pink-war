@@ -242,7 +242,7 @@ function startMission(){playerCover.show(false);
 function updateOrdreDefenses(){
  if(!ordreDefense&&M11_ORDRE_DEFENSES.some(p=>Math.hypot(p.x-game.player.x,p.z-game.player.z)<28))
   ordreDefense=createCampaignOrdreDefenses(T,scene,M11_ORDRE_DEFENSES,{notice});
- ordreDefense?.setPhase({active:mission.stageId==='surveillance',neutralized:mission.done.includes('surveillance')});
+ ordreDefense?.setPhase({active:true,neutralized:mission.done.includes('surveillance')});
  ordreDefense?.update(game);
 }
 function clearVisuals(){

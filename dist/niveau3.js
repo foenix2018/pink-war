@@ -529,8 +529,8 @@ function gameTick(dt){
  }
  if(running){
   mission.update(dt);
-  const site=M03_REC04_SITE,active=mission.stageId==='balise',neutralized=mission.done.includes('balise');
-  if(!rec04&&(active||neutralized)&&Math.hypot(game.player.x-site.x,game.player.z-site.z)<26)
+  const site=M03_REC04_SITE,active=true,neutralized=mission.done.includes('balise');
+  if(!rec04&&Math.hypot(game.player.x-site.x,game.player.z-site.z)<26)
    rec04=createCampaignRec04(T,scene,site,{notice});
   rec04?.update(game,{active,neutralized,ground:(x,z)=>traversal.height(x,z,game.time,site.flightHeight)});
  }

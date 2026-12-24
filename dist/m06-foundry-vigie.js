@@ -35,13 +35,13 @@ export function createFoundryVigie(T,scene,{notice=()=>{}}={}){
   nextNotice=0;network=detected=visible=false;
   if(rig){rig.reset();rig.root.visible=device.eye.visible=false;}
  }
- function update(game,stage,done){
+ function update(game,done){
   const p=game.player,t=game.time;
   visible=Math.hypot(p.x-S.x,p.z-S.z)<29&&p.elevation<7;
   if(visible&&!rig)build();
   if(!rig)return;
   rig.root.visible=visible;
-  network=visible&&stage==='chaine'&&!done.includes('disj-1')&&device.health>0;
+  network=visible&&!done.includes('disj-1')&&device.health>0;
   detected=network&&foundryVigieSees(game);
   if(!visible)return;
   rig.update(t);

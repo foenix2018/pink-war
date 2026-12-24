@@ -501,9 +501,9 @@ function gameTick(dt){
  if(running){
   mission.update(dt);
   const p=game.player,sector=L.areaAt(p.x,p.z);
-  if(!janusCamera&&sector==='securite'&&Math.hypot(p.x-JANUS_CAMERA.x,p.z-JANUS_CAMERA.z)<29)
+  if(!janusCamera&&Math.hypot(p.x-JANUS_CAMERA.x,p.z-JANUS_CAMERA.z)<29)
    janusCamera=createJanusCamera(T,scene,{notice});
-  janusCamera?.update(game,{sector,active:mission.stageId==='securite'});
+  janusCamera?.update(game,{active:!mission.done.includes('surveillance')});
  }
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false,escort:running,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});companionSkills?.flushEffects(armorFx);skillMenu?.refresh();

@@ -14,7 +14,9 @@ test('the yard, all rooms, and the rear service route are peaceful through the o
  assert.equal(stepStation(7,{x:STATION_EXIT_X+.1,z:-41.6}),8);
  assert.doesNotMatch(play,/createGeneratorDefense|startGroupe\(/);
  assert.match(play,/return !isM01StationSafe\(player\)&&!defenseFailed/);
- assert.match(play,/if\(stage!==n\|\|isM01StationSafe\(player\)/);
+ // La zone suivante vit déjà pendant l'approche, mais elle ne connaît pas le joueur tant qu'il est à l'abri de la caserne.
+ assert.match(play,/n===stage&&isM01StationSafe\(player\)/);
+ assert.match(play,/if\(enApproche\(\)&&!activeFight\(\)&&!freeze\)fieldBattle\.veille\(dt\)/);
 });
 test('outside hostiles activate on the avenue and cannot patrol inside the station',()=>{
  assert.ok(STREET_ENEMY_MIN_X>STATION_EXIT_X+.45);

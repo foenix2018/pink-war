@@ -26,7 +26,7 @@ export function mobilityCeiling(x,z,floor,stage){
  if(z< -60.3)return 3.53;
  if(inside(x,-13.4,-2.62)&&inside(z,47.76,58.24))return 2.80;
  if(inside(x,-12.05,-8.22)&&inside(z,10.35,18.3))return 3.40;
- if(stage>=12&&z<10&&floor<=.085){
+ if(stage>=9&&z<10&&floor<=.085){
   let limit=Infinity;
   for(const [a,b] of [[0,0],[RADIUS,0],[-RADIUS,0],[0,RADIUS],[0,-RADIUS]]){
    const deck=transitSurface(x+a,z+b,0);

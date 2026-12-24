@@ -1,3 +1,4 @@
+import {campaignPortalSites} from '../dist/campaign-arrivals.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.webgpu.min.js';
@@ -28,7 +29,7 @@ test('VEILLE-4 restoration schedules its three canonical waves and a final defen
  const p={x:115.3,z:-45.77,yaw:0};const aim=()=>({origin:{x:p.x,y:1.68,z:p.z},direction:{x:0,y:0,z:-1}});
  const tick=t=>{api.game.time=t;api.update(p,.016,false,aim);};
  for(const [t,i] of [[4,1],[30,2],[52,3]]){
-  tick(t+.1);assert.equal(api.game.activePortals.length,1);tick(t+3.5);
+  tick(t+.1);tick(t+.2);assert.ok(campaignPortalSites(api.game).length<=2);assert.ok(api.game.enemies.some(e=>e.arrivalPending),'renforts annoncés par un portail');tick(t+3.5);
   assert.deepEqual(api.game.enemies.filter(e=>e.extension==='copie'+i).map(e=>e.form),ENCOUNTERS['copie'+i].units.map(e=>e.form));
   api.game.enemies=[];
  }

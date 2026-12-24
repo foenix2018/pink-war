@@ -35,9 +35,9 @@ export function createJanusCamera(T,scene,{notice=()=>{}}={}){
   game.event('hit',{playerSource:true,defense:true});
   if(!model.health)notice('JANUS · VIGIE-12 HORS SERVICE',1.8);
  }
- function update(game,{sector,active}){
+ function update(game,{active}){
   const p=game.player,t=game.time;
-  visible=sector==='securite'&&Math.hypot(p.x-SITE.x,p.z-SITE.z)<29;
+  visible=Math.hypot(p.x-SITE.x,p.z-SITE.z)<29;
   models.root.visible=visible;
   network=!!(active&&model.health);
   detected=visible&&network&&janusCameraSees(game);

@@ -5,6 +5,8 @@ const LEFT={x:-7.45,start:-20.05,finish:-46.55,up:false};
 const HALF=1.30, LANDING=.94;
 export const TRANSIT_CONSOLE=Object.freeze({x:-7.90,z:-59.51,radius:1.38});
 export const TRANSIT_WALL_Z=-42.48;
+// Barrage du Directoire : juste après le pied de l'escalier gauche, que plus rien ne traverse.
+export const TRANSIT_BARRIER_Z=-47.6;
 export const TRANSIT_DOOR_Z=-61;
 export const TRANSIT_BLOCKS=Object.freeze([
  {x:-7.45,z:5.2,hx:.50,hz:.50},{x:7.45,z:-10.3,hx:.5,hz:.50},

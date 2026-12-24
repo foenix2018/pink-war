@@ -10,6 +10,8 @@ import {m01PauseCheckpoint,m01CheckpointFlags} from './m01bis-pause-checkpoint.j
 import {createM01Decor,m01ZoneAt} from './m01-decor.js';
 import {compactMissionArt} from './mission-quality.js';
 import {createM01Defenses} from './m01-defenses.js';
+import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
+import {activeCampaignEnemies} from './campaign-arrivals.js';
 import {createStationEscape} from './m01bis-unstuck.js?v=1';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
 import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
@@ -92,17 +94,11 @@ let chapterHud=null,hudIdle=null,appliedKit=null,hudClock=0,lastHudGame=null,rou
 let screenView=resolveM01View(location.search),xr=null,xrPaused=false;
 let changeScreenView=()=>{},exitingForEnding=false;
 const clearedFields=new Set(),armedFields=new Set();
-const fieldControls={
- 10:{at:[33.40,-57.2],anchor:[33.93,1.35,-57.2],title:'Réarmer l’annexe',hint:'Réarme le tableau de l’annexe, sur le mur droit.'},
- 12:{at:[33.64,-70.2],anchor:[34.37,1.40,-70.2],title:'Rétablir la liaison locale',hint:'Rétablis la liaison locale de l’atelier avant de sortir.'}
-};
-const fieldControl=()=>fieldControls[stage]&&!armedFields.has(stage)?fieldControls[stage]:null;
-const controlNear=o=>Math.hypot(player.x-o.at[0],player.z-o.at[1])<1.38;
-const controlModels=new Map();
 const RELAY_FIELD=15;
 let relayCables=null,relayCuts=[];
-const relayPending=()=>stage===RELAY_FIELD&&!armedFields.has(RELAY_FIELD)&&!clearedFields.has(RELAY_FIELD);
-const relayPowered=()=>stage<=RELAY_FIELD&&!armedFields.has(RELAY_FIELD)&&!clearedFields.has(RELAY_FIELD);
+// Le relais est gardé dès l'approche ; ses cordons se coupent avant, pendant ou après le combat. Il faut les deux pour passer.
+const relayPending=()=>stage===RELAY_FIELD&&!armedFields.has(RELAY_FIELD);
+const relayPowered=()=>stage<=RELAY_FIELD&&!armedFields.has(RELAY_FIELD);
 function noteRelayHit(hit){
  if(!relayPending()||hit?.hostile||hit?.companion||!relayCables?.sever(hit))return false;
  const {stationChannel,x,y,z}=hit;
@@ -111,9 +107,20 @@ function noteRelayHit(hit){
  if(complete){
   armedFields.add(RELAY_FIELD);decor?.alimenter(false);
  }
- save();ui();if(complete)void enterField();return true;
+ save();ui();return true;
 }
 
+const reliees=new WeakSet();
+function lierRelais(g){
+ if(reliees.has(g))return;reliees.add(g);
+ const avant=g.campaignPropTarget,impact=g.onCampaignPropImpact;
+ g.campaignPropTarget=(a,b,max,bullet)=>{
+  const prior=avant?.call(g,a,b,max,bullet)??null;
+  return !relayPending()||!relayCables||bullet?.hostile||bullet?.partner||bullet?.companion?prior:relayCables.toucher(a,b,prior?.t??max)??prior;
+ };
+ g.onCampaignPropImpact=(target,hit)=>target?.cordon===undefined?impact?.call(g,target,hit):noteRelayHit({stationTag:RELAY_CABLE_TAG,stationChannel:target.cordon,...hit.at});
+}
+let readyAt=0;
 let fieldBattle=null,fieldBattleStage=null,fieldTask=null,fieldBroken=false,carried=null,ordreField=null,ordreLow=false;
 let ordreNoticeTimer=0,ordreStatusBase=null;
 function ordreFieldNotice(message,seconds=2){
@@ -125,7 +132,14 @@ function ordreFieldNotice(message,seconds=2){
 function clearOrdreField(){
  ordreField?.dispose();ordreField=null;
 }
-const isOrdreField=()=>!!ordreField&&stage===M01_ORDRE_STAGE&&fieldBattleStage===stage;
+// La zone suivante est déjà occupée pendant l'approche : ses machines et ses gardes y patrouillent avant l'arrivée du joueur.
+const zoneOccupee=()=>{
+ if(FIELD_SECTORS[stage]&&!clearedFields.has(stage))return stage;
+ const n=stage+1;return FIELD_SECTORS[n]&&n!==CERBERE_STAGE&&!clearedFields.has(n)?n:null;
+};
+const enApproche=()=>!!fieldBattle&&fieldBattleStage===stage+1&&!clearedFields.has(fieldBattleStage);
+const zoneFermee=n=>!ready||performance.now()-readyAt<1500||({8:player.x<12,10:annexDoor<.3,12:westDoor<.3,15:bridgeLift<.3,18:archiveGrille<.3,20:archiveDoor<.3,25:greenhouseGate<.3})[n]===true;
+const isOrdreField=()=>!!ordreField&&fieldBattleStage===M01_ORDRE_STAGE&&(stage===M01_ORDRE_STAGE||enApproche());
 const padSprint=createM01PadSprint(),padButtons=new Set();
 let padMoving={x:0,z:0,runBlend:0},padFiring=false,padBoost=false,padAim=false;
 let getCerbereAsset=null;
@@ -146,19 +160,18 @@ function walkInStation(dx,dz,flags){
  if(bossLocked()&&player.z<CERBERE_GATE_FACE)player.z=CERBERE_GATE_FACE;
 }
 async function enterField(){
- const n=stage,spec=FIELD_SECTORS[n];
- if(!spec||isM01StationSafe(player)||fieldControl()||relayPending()||clearedFields.has(n)||fieldTask||fieldBroken||fieldBattleStage===n)return;
+ const n=zoneOccupee();
+ if(n===null||fieldTask||fieldBroken||fieldBattleStage===n||n===stage&&isM01StationSafe(player))return;
  if(n===CERBERE_STAGE&&(!greenhouseBossEnabled||!greenhouseReady||!cerbereBegins(player)||!getCerbereAsset))return;
- if(n===18&&(player.x<117.55||player.z< -85.65))return;
  if(fieldBattle){clearOrdreField();fieldBattle.reset();fieldBattle=null;}
  fieldBattleStage=n;
  fieldTask=Promise.all([import('./m01bis-defense-play.js?v=renforts-fluides-1-calcul-visee-1-seuils-prepares-1'),n===CERBERE_STAGE?getCerbereAsset():null]).then(([m,bossAsset])=>{
-  if(stage!==n||isM01StationSafe(player)||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
+  if(stage!==n&&stage!==n-1||n===CERBERE_STAGE&&!cerbereBegins(player)){fieldBattleStage=null;return;}
   const options={T,hero,scene,official,bossAsset,prewarm:!query.has('debug')||query.get('prewarm')!=='0',feedback,onNanoDrop:missionNanoDrop,stationFlags:()=>space(),done(){clearedFields.add(n);carried=exposedKit(fieldBattle.game);save();ui();},failed(){defenseFailed=true;firing=false;ui();}};
   fieldBattle=n===CERBERE_STAGE?m.createCerbereEncounter(options):m.createFieldEncounter(n,options);
-  fieldBattle.start();restoreKit(fieldBattle.game,carried);
+  fieldBattle.start({cache:zoneFermee(n),joueur:player});restoreKit(fieldBattle.game,carried);
   if(official&&n===M01_ORDRE_STAGE){
-   ordreField=mountCampaignGuards(T,scene,fieldBattle.game,{level:1,characterId:hero,stage:()=>stage,stations:M01_ORDRE_STATIONS,low:ordreLow,wrapStep:false,
+   ordreField=mountCampaignGuards(T,scene,fieldBattle.game,{level:1,characterId:hero,stage:()=>isOrdreField()?M01_ORDRE_STAGE:stage,stations:M01_ORDRE_STATIONS,low:ordreLow,wrapStep:false,
     canAct:()=>isOrdreField()&&!defenseFailed&&!screenPaused&&!xrPaused&&!xr?.reading&&!$('journal').open&&!chapterHud?.isOpen,
     notice:ordreFieldNotice});
   }
@@ -191,7 +204,7 @@ function restoreKit(g,kit){
  if(Number.isFinite(kit.shield))g.player.shield=Math.max(0,Math.min(g.shieldCapacity||60,kit.shield));
  if(Number.isFinite(kit.charges))g.charges=Math.max(0,Math.min(4,kit.charges));
 }
-const gateField=()=>!!FIELD_SECTORS[stage]&&(stage!==CERBERE_STAGE||greenhouseBossEnabled)&&!clearedFields.has(stage);
+const gateField=()=>!!FIELD_SECTORS[stage]&&(stage!==CERBERE_STAGE||greenhouseBossEnabled)&&(!clearedFields.has(stage)||relayPending());
 const m01Cross=createHeldCross();
 function pollPad(dt,blocked){
  let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).map(normalizeDesktopGamepad).find(Boolean);}catch{}
@@ -232,8 +245,8 @@ function loadArchiveDefense(){
   return archiveDefense;
  }).catch(error=>{archiveCombatTask=null;archiveLoadProblem=true;console.error('Défense des Archives indisponible',error);$('status').textContent='Défense des Archives indisponible. Recharge la page.';return null;});
 }
-const fightRuntime=()=>fieldBattleStage===stage?fieldBattle:stage>=ARCHIVE_COPY_STAGE&&stage<=23?archiveDefense:null;
-const activeFight=()=>{const battle=fightRuntime();return !isM01StationSafe(player)&&!defenseFailed&&!!battle&&(isOrdreField()||(battle.running||battle.game.enemies.length>0)&&((stage===22||stage===23)||gateField()));};
+const fightRuntime=()=>fieldBattleStage===stage||enApproche()?fieldBattle:stage>=ARCHIVE_COPY_STAGE&&stage<=23?archiveDefense:null;
+const activeFight=()=>{const battle=fightRuntime();return !isM01StationSafe(player)&&!defenseFailed&&!!battle&&(isOrdreField()||(battle.running||battle.game.enemies.length>0)&&((stage===22||stage===23)||gateField()||enApproche()));};
 // The same engine inventory backs the HUD between fights; the 3P/VR rig is not needed to read it.
 function idleGame(){
  if(!hudIdle){hudIdle=new ArenaGame([],Math.random,null,hero);hudIdle.configureWeaponAccess({mode:'campaign',level:1});
@@ -327,15 +340,17 @@ window.addEventListener('pagehide',()=>{
 function interact(){
   if(!ready||$('journal').open||xr?.reading||chapterHud?.isOpen||screenPaused)return false;
   if(defenseFailed){
-   defenseFailed=false;defenses?.reset(stage);
+   defenseFailed=false;defenses?.reset(stage);if(enApproche())defenses?.reset(fieldBattleStage);
    if(stage===CERBERE_STAGE&&fieldBattleStage===stage){
     fieldBattle?.reset();fieldBattle=null;fieldBattleStage=null;
     if(carried)carried={...carried,health:100};
     Object.assign(player,CERBERE_CHECKPOINT);void enterField();save();ui();return true;
    }
-   if(fieldBattleStage===stage&&FIELD_SECTORS[stage]){
+   if(stage<ARCHIVE_COPY_STAGE||stage>23){
     clearOrdreField();fieldBattle?.reset();fieldBattle=null;fieldBattleStage=null;if(carried)carried={...carried,health:100};
-    const [x,z]=FIELD_SECTORS[stage].start;Object.assign(player,{x,z,yaw:0,pitch:0});
+    if(hudIdle){hudIdle.state='playing';hudIdle.player.hp=100;appliedKit=null;}
+    const [x,z]=FIELD_SECTORS[stage]?.start??[],depart=x===undefined?m01PauseCheckpoint(stage,{x:player.x,z:player.z,yaw:player.yaw}):{x,z,yaw:0};
+    if(depart)Object.assign(player,{x:depart.x,z:depart.z,yaw:depart.yaw,pitch:0});
     void enterField();save();ui();return true;
    }
    if(stage>=ARCHIVE_COPY_STAGE){
@@ -345,10 +360,6 @@ function interact(){
    return false;
   }
   if(isOrdreField()&&ordreField.collectNearby())return true;
-  const panel=fieldControl();
-  if(panel&&controlNear(panel)){
-   armedFields.add(stage);save();void enterField();ui();return true;
-  }
   if(gateField()||stage===23&&!archiveComplete)return false;
   if(stage===21&&!archiveDefense&&archiveLoadProblem){void loadArchiveDefense();return false;}
   if(stage===GREENHOUSE_END){showEnding();return true;}
@@ -412,19 +423,19 @@ function showEnding(){
  }
 }
 function ui(){
-  const o=OPENING[stage],panel=fieldControl();
+  const o=OPENING[stage];
   const boss=bossEnemy();
   const arena=greenhouseBossEnabled&&stage===CERBERE_STAGE&&!clearedFields.has(CERBERE_STAGE);
   $('boss-hud').hidden=!boss||defenseFailed;
   if(boss){const hp=Math.ceil(Math.max(0,boss.hp));if($('boss-hp').value!==hp)$('boss-hp').value=hp;}
-  writeText($('objective'),defenseFailed?'Hors de combat':panel?panel.hint:relayPending()?`Sectionne les trois cordons roses du relais d’ORDRE (${relayCuts.length}/${RELAY_CABLES.length}).`:arena?(boss?'Neutralise Cerbère-Ω pour déverrouiller le monte-charge.':fieldBroken?'Cerbère indisponible. Recharge la page.':fieldTask?'Cerbère-Ω approche…':'Avance dans la grande serre.') :gateField()?FIELD_SECTORS[stage].label:stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label);
+  writeText($('objective'),defenseFailed?'Hors de combat':relayPending()?`Sectionne les trois cordons roses du relais d’ORDRE (${relayCuts.length}/${RELAY_CABLES.length}).`:arena?(boss?'Neutralise Cerbère-Ω pour déverrouiller le monte-charge.':fieldBroken?'Cerbère indisponible. Recharge la page.':fieldTask?'Cerbère-Ω approche…':'Avance dans la grande serre.') :gateField()?FIELD_SECTORS[stage].label:stage===23&&!archiveComplete?'Sécurise les Archives avant de lire VEILLE-4.':o.label);
   const fight=activeFight(),battle=fightRuntime();
   $('combat').hidden=!fight;
   writeText($('combat'),fight?`INTÉGRITÉ ${Math.ceil(battle.game.player.hp)} · ${battle.game.ammo[battle.game.weaponIndex]}`:'');
   $('fire').hidden=!!touchControls?.root||!ready||defenseFailed||stage>=28;
   const action=$('action'),near=!!o.at&&Math.hypot(o.at[0]-player.x,o.at[1]-player.z)<o.radius;
-  action.hidden=panel&&!defenseFailed?!controlNear(panel):!defenseFailed&&(!near||stage===23&&!archiveComplete||gateField());
-  writeText(action,defenseFailed?'Reprendre au checkpoint':panel?.title||o.button||'Interagir');
+  action.hidden=!defenseFailed&&(!near||stage===23&&!archiveComplete||gateField());
+  writeText(action,defenseFailed?'Reprendre au checkpoint':o.button||'Interagir');
   if(chapterHud){
    chapterHud.setContext(ready&&!action.hidden&&!defenseFailed&&!$('journal').open?action.textContent:'');
    chapterHud.setObjective({label:'MISSION 01',detail:$('objective').textContent,guided:!!routeGuidance,guidance:routeGuidance});
@@ -574,26 +585,6 @@ function sectorLighting(z,x){
 function setLift(amount){lift=amount;shutter.position.y=lift;gateFoot.position.y=lift;shutter.count=Math.min(23,Math.max(0,Math.floor((maxLift-lift)/pitch)));}
 const clearShutter=()=>lift>=2.20;
 const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseWalkable({ready:greenhouseReady,gate:greenhouseGate,locked:bossLocked(),cleared:clearedFields.has(CERBERE_STAGE)}),greenhouseReady&&liftGate>=.97];
-function showFieldPanel(stage){
- const info=fieldControls[stage];if(!info)return;
- let model=controlModels.get(stage);
- if(!model){
-  const [x,y,z]=info.anchor,g=new T.Group();g.position.set(x,y,z);
-  const dark=new T.MeshStandardMaterial({color:0x303b43,roughness:.65,metalness:.51});
-  const rim=new T.MeshStandardMaterial({color:0x788786,roughness:.62,metalness:.44});
-  const amber=new T.MeshStandardMaterial({color:0xd68153,emissive:0xd16f3f,emissiveIntensity:1.55});
-  const green=new T.MeshStandardMaterial({color:0x8ed4c1,emissive:0x68b4af,emissiveIntensity:1.3});
-  const box=(w,h,d,x,y,z,mat)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);g.add(mesh);return mesh;};
-  box(.095,.58,.47,0,0,0,rim);box(.015,.51,.365,-.051,0,0,dark);
-  box(.034,.32,.022,-.067,0,.180,rim);
-  box(.068,.11,.075,-.076,-.073,-.075,rim);
-  for(const z of [-.204,.204])for(const y of [-.243,.243])box(.027,.027,.027,-.058,y,z,rim);
-  const led=box(.012,.036,.105,-.063,.127,-.02,amber);
-  box(.054,.70,.052,0,-.64,0,dark);
-  scene.add(g);model={g,led,amber,green};controlModels.set(stage,model);
- }
- model.g.visible=true;model.led.material=armedFields.has(stage)?model.green:model.amber;
-}
 function loadingRoute(part,readyCount=0,max=8){
  const meter=$('m01-route-progress');
  meter.max=max;meter.value=readyCount;
@@ -661,6 +652,12 @@ async function boot(){
  const routeLoaded={warmed:routeState.ready,total:routeJobs.length};
  loadingRoute('Préparation de la première image',maximum,maximum);
  defenses=createM01Defenses(T,scene,{notice:ordreFieldNotice});
+ // Hors combat, caméras et tourelles ne voient pas à travers les murs non plus.
+ let veilleObstacles=null;
+ void import('./m01bis-defense-play.js?v=renforts-fluides-1-calcul-visee-1-seuils-prepares-1').then(m=>{veilleObstacles=m.stationObstacles();}).catch(()=>{});
+ const portails=createCampaignArrivalPresentation(T,scene,{renderer,low:profile.phone||profile.artQuality==='low',getContext:()=>gameSound&&!document.hidden?gestureAudio:null,getListener:()=>liveHudGame()?.player,getYaw:()=>player.yaw,enabled:()=>gameSound});
+ let portailsDe=null;
+ const arrivees={sync(g,clock){if(g!==portailsDe){portails.reset();portailsDe=g;}if(g)portails.sync(g,clock,true);}};
  let transitionCombat=null, approachAt=0, approachStage=null, approachReady=false;
  const approachWork={attempts:0,prepared:0};
  if(!query.has('debug')||query.get('prewarm')!=='0'){
@@ -762,9 +759,18 @@ async function boot(){
  }
  const nanoFX=createNanoForgeFX(T,{scene,camera,workshopAvailable:false,dropScale:1.15});
  const navGuide=makeM01Guide((x,z,flags)=>canOccupy(x,z,.29,...flags));
+ // Pendant un combat, la flèche mène à la machine ou au garde le plus proche, puis au relais s'il reste des cordons.
+ let cible=null,cibleAt=-Infinity;
+ function cibleCombat(now){
+  if(now-cibleAt<1200)return cible;cibleAt=now;cible=null;
+  const g=fightRuntime()?.game;let d=Infinity;
+  if(g)for(const e of activeCampaignEnemies(g)){if(e.hp<=0||e.optionalRound)continue;const m=Math.hypot(e.x-player.x,e.z-player.z);if(m<d){d=m;cible={label:'Zone à dégager',x:e.x,z:e.z,r:2.6};}}
+  if(!cible&&relayPending())cible={label:'Cordons du relais',x:70.6,z:-85.2,r:1.6};
+  return cible;
+ }
  function showGuide(now,active){
-  const stopped=stage===23&&!archiveComplete||gateField()&&!fieldControl();
-  const hint=navGuide.update(now,player,active&&!stopped?guidanceGoal(stage,fieldControl()):null,space());
+  const stopped=stage===23&&!archiveComplete||gateField();
+  const hint=navGuide.update(now,player,active?(stopped?cibleCombat(now):guidanceGoal(stage)):null,space());
   routeGuidance=hint&&!hint.search?{title:hint.label,route:(hint.near?0:hint.metres)+' m',bearing:hint.angle??0}:null;
   chapterHud?.setObjective({label:'MISSION 01',detail:$('objective').textContent,guided:!!routeGuidance,guidance:routeGuidance});
  }
@@ -775,7 +781,7 @@ async function boot(){
  feedback=createRebuiltCombatFeedback(T,scene,camera,hero,{low:profile.artQuality==='low',getContext:()=>gameSound&&!document.hidden?gestureAudio:null,getListener:()=>liveHudGame()?.player,getYaw:()=>-player.yaw});
  const hitFeedback=createHitFeedback(T,camera,{shieldCue:true});
  const range=createStationRange(T,()=>[decor.root,shutter,gateFoot,relayCables?.root,bridgeWreck,...Object.values(licensedProps)],
-  {ground:groundAt,walkable:(x,z)=>canOccupy(x,z,.12,...space())});
+  {ground:groundAt,walkable:(x,z)=>canOccupy(x,z,.12,...space())},defenses);
  let shotCount=0,impactCount=0,hitCount=0,lastSurface=null;
  function shotFeedback(events,g,aiming){
   for(const e of events){
@@ -885,7 +891,7 @@ async function boot(){
   const stamp=document.querySelector('header b');if(stamp)stamp.textContent='PINK WARS · CHAPITRE 01';
 
  }
- ready=true;
+ ready=true;readyAt=performance.now();
  // Store the new start only after the scene has loaded; no other chapter save is touched.
  if(restartingCompletedRun||['level','checkpoint'].includes(pauseRestart))save();
  finishMissionRestart();
@@ -931,12 +937,11 @@ async function boot(){
    }
    document.body.classList.toggle('pw-m01-input-locked',freeze||defenseFailed||stage>=28);
    if(chapterHud)chapterHud.root.hidden=!!(xr?.active||$('journal').open||screenPaused);
-   for(const [n,p] of controlModels)if(n!==stage)p.g.visible=false;
-   showFieldPanel(stage);
-   if(!freeze&&!xr?.active&&!defenseFailed&&!pending&&!activeFight()&&(!gateField()||!!fieldControl())&&!fieldTask&&!firing&&!padFiring)prepareApproachingFight(now);
-   if(gateField())void enterField();
+   if(!freeze&&!xr?.active&&!defenseFailed&&!pending&&!activeFight()&&!gateField()&&!fieldTask&&!firing&&!padFiring)prepareApproachingFight(now);
+   void enterField();
+   if(enApproche()&&!activeFight()&&!freeze)fieldBattle.veille(dt);
    if(ordreField&&!isOrdreField())clearOrdreField();
-   if(fieldBattle&&stage!==fieldBattleStage&&(fieldBattle.game.enemies.length||fieldBattle.game.bullets.length))fieldBattle.reset();
+   if(fieldBattle&&stage!==fieldBattleStage&&!enApproche()&&(fieldBattle.game.enemies.length||fieldBattle.game.bullets.length))fieldBattle.reset();
    if(stage>=SHUTTER_STAGE&&lift<5.48)setLift(Math.min(5.48,Math.max(0,now-liftStarted)*.0027));
    if(stage>=ANNEX_STAGE&&annexReady&&annexDoor<1&&Math.hypot(player.x-27.93,player.z+49.89)<4.4)openAnnex(Math.min(1,annexDoor+dt*1.6));
    if(stage>=WEST_STAGE&&annexReady&&westReady&&westDoor<1&&Math.hypot(player.x-28.14,player.z+63.63)<3.22)openWest(Math.min(1,westDoor+dt*1.9));
@@ -1027,6 +1032,7 @@ async function boot(){
      if(next!==stage){stage=next;save();}
      ui();
    }
+   if(fieldBattle&&!fieldBattle.engagee&&fightRuntime()===fieldBattle&&activeFight()){fieldBattle.engagee=true;restoreKit(fieldBattle.game,hudIdle&&appliedKit===carried?exposedKit(hudIdle):carried);}
    const combat=activeFight(),aiming=aimIntent||keys.has('ControlLeft')||keys.has('ControlRight')||padAim;
    const g=combat?fightRuntime().game:idleGame();
    const canShoot=!freeze&&!defenseFailed&&stage<28;
@@ -1046,7 +1052,7 @@ async function boot(){
     camera.updateMatrixWorld();camera.getWorldDirection(shotDirection);
     if(screenView==='third'&&rig){
      const target=relayPending()?range.sightOnTag(camera.position,shotDirection,RELAY_CABLE_TAG,relayCables?.root):null;
-     const ray=tpsShotRay(T,{camera,model:rig.model,hand:g.nextDualHand,obstacles:g.obstacles,enemies:g.enemies,
+     const ray=tpsShotRay(T,{camera,model:rig.model,hand:g.nextDualHand,obstacles:g.obstacles,enemies:activeCampaignEnemies(g),
       fallback:shotOrigin.set(player.x,floorY()+player.jumpY+(player.crouched?.90:1.28),player.z),origin:shotOrigin,direction:shotDirection});
      if(target){
       target.sub(ray.origin);
@@ -1101,7 +1107,14 @@ async function boot(){
     const pickup=missionNano.update(g,nanoPlayer,dt,nanoReach);
     if(pickup)save();
    }
-   if(nanoActive){if(combat)defenses.lier(g);defenses.update(g,{stage,fighting:combat,secured:n=>clearedFields.has(n)||stage>n});}
+   if(nanoActive){
+    if(combat){defenses.lier(g);lierRelais(g);}
+    else if(veilleObstacles&&!g.obstacles.length)g.replaceObstacles(veilleObstacles);
+    const vie=g.player.hp,bouclier=g.player.shield;
+    defenses.update(g,{secured:n=>clearedFields.has(n)||stage>n});
+    if(!combat&&(g.player.hp!==vie||g.player.shield!==bouclier)){carried=appliedKit=exposedKit(g);saveQueue.queue();if(g.state==='over'||g.player.hp<=0){defenseFailed=true;firing=false;ui();}}
+   }
+   arrivees.sync(combat?g:null,now*.001);
    nanoFX.update(stage<28?missionNano.visual(nanoPlayer,nanoActive):null,dt);
    const clearFlags=space();
    companion.update(freeze?0:dt,{game:g,camera:xr?.active?renderer.xr.getCamera(camera):camera,

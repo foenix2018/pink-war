@@ -21,18 +21,18 @@ test('Vigie warns visibly but only while powered, does not shoot and resets on c
  assert.ok(janusCameraSees(game));
  const warnings=[],scene=new T.Scene(),cam=createJanusCamera(T,scene,{notice:s=>warnings.push(s)});
  assert.equal(cam.snapshot().visible,false);
- cam.update(game,{sector:'securite',active:true});
+ cam.update(game,{active:true});
  assert.equal(cam.snapshot().network,true);assert.equal(cam.snapshot().detected,true);
  assert.match(warnings[0],/REPÉRÉE/);assert.equal(game.bullets.length,0);
  const start={x:-80.1,y:1.58,z:-24.8},end={x:-78.74,y:1.99,z:-37.2};
  assert.equal(cam.hitbox(start,end,.2),null);assert.ok(cam.hitbox(start,end,1));
- cam.impact(game);cam.update(game,{sector:'securite',active:true});
+ cam.impact(game);cam.update(game,{active:true});
  assert.equal(cam.snapshot().health,1);
- cam.impact(game);cam.update(game,{sector:'securite',active:true});
+ cam.impact(game);cam.update(game,{active:true});
  assert.equal(cam.snapshot().network,false);assert.equal(cam.hitbox(start,end,1),null);
- cam.reset();cam.update(game,{sector:'securite',active:false});
+ cam.reset();cam.update(game,{active:false});
  assert.deepEqual(warnings.length,2);assert.equal(cam.snapshot().health,2);assert.equal(cam.snapshot().network,false);
- cam.update(game,{sector:'archives',active:false});assert.equal(cam.hitbox(start,end,1),null);cam.dispose();
+ Object.assign(game.player,{x:game.player.x+60});cam.update(game,{active:false});assert.equal(cam.hitbox(start,end,1),null);cam.dispose();
 });
 
 test('line of sight respects scenery, range and camera facing',()=>{

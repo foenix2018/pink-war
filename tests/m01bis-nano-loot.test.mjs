@@ -20,7 +20,9 @@ test('a real Caserne kill becomes visible grounded loot and remains collectable 
  const loot=createM01NanoLoot(),storage=getStore(),scene=new T.Scene(),camera=new T.PerspectiveCamera();
  const battle=createGeneratorDefense({T,hero:'ghju',scene,official:true,onNanoDrop:(g,e)=>loot.spawn(g,e,floor,(x,z)=>canOccupy(x,z,.12))});
  init(battle.game,storage);battle.start();step(battle,3.2);
- const enemy=battle.game.enemies[0];kill(battle.game,enemy);kill(battle.game,enemy);
+ assert.ok(battle.game.enemies.length&&battle.game.enemies.every(e=>e.arrivalPending||e.awareness),'chaque machine passe par un portail ou patrouille hors de vue');
+ for(const t of [3.3,6.1,7.2])step(battle,t);
+ const enemy=battle.game.enemies.find(e=>!e.arrivalPending);kill(battle.game,enemy);kill(battle.game,enemy);
  assert.deepEqual(loot.stats(),{drops:1,claimed:0});
  assert.equal(battle.game.nano.drops.length,0);
  const d=loot.visual(p).nano.drops[0];assert.equal(d.y,0);assert.equal(d.landed,true);

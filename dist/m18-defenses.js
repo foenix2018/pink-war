@@ -13,7 +13,7 @@ export function createM18Defenses(T,scene,{notice=()=>{},nets=M18_DEFENSES}={}){
    for(const entry of list){
     const {net}=entry;
     if(!entry.rig){if(distance(net,game.player)>30)continue;build(entry);}
-    entry.rig.setPhase({active:net.stages.includes(mission.stageId),neutralized:mission.done.includes(net.stages.at(-1))});
+    entry.rig.setPhase({active:true,neutralized:mission.done.includes(net.stages.at(-1))});
     entry.rig.update(game);
    }
   },

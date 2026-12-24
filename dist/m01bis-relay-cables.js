@@ -118,8 +118,25 @@ export function attachRelayCables(T,parent,{low=false}={}){
   if(spark)sparks.trigger(j,cut.spot,hit.normal);
   return true;
  }
+ // Balle d'un combat : premier cordon encore tendu que coupe le segment a-b (gaine de 13 cm, un peu élargie comme les cibles).
+ function toucher(a,b,max=1){
+  if(!powered)return null;
+  let best=null;const d=[b.x-a.x,b.y-a.y,b.z-a.z],dd=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];if(dd<1e-9)return null;
+  for(const [id,pts] of RELAY_CABLES.entries()){
+   if(cuts.has(id))continue;
+   for(let i=0;i<pts.length-1;i++){
+    const [p,q]=[pts[i],pts[i+1]],e=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],w=[a.x-p[0],a.y-p[1],a.z-p[2]];
+    const ee=e[0]*e[0]+e[1]*e[1]+e[2]*e[2],de=d[0]*e[0]+d[1]*e[1]+d[2]*e[2],dw=d[0]*w[0]+d[1]*w[1]+d[2]*w[2],ew=e[0]*w[0]+e[1]*w[1]+e[2]*w[2];
+    const det=dd*ee-de*de;let t=det>1e-9?(de*ew-ee*dw)/det:0;t=Math.min(1,Math.max(0,t));
+    const u=Math.min(1,Math.max(0,(ew+t*de)/ee));t=Math.min(1,Math.max(0,(u*de-dw)/dd));
+    const gap=Math.hypot(w[0]+t*d[0]-u*e[0],w[1]+t*d[1]-u*e[1],w[2]+t*d[2]-u*e[2]);
+    if(gap<.20&&t<=max&&(!best||t<best.t))best={t,cordon:id,surface:'metal'};
+   }
+  }
+  return best;
+ }
  parent.add(group);
- return {root:group,power,sever,update:sparks.update,stats:()=>({powered,cables:RELAY_CABLES.length,
+ return {root:group,power,sever,toucher,update:sparks.update,stats:()=>({powered,cables:RELAY_CABLES.length,
   cutCount:cuts.size,cutChannels:[...cuts.keys()],sparks:sparks.stats().visible,
   sparksAt:sparks.stats().spots,originalTrim:!!oldRing})};
 }

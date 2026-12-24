@@ -21,8 +21,9 @@ test('field missions retain the first wave and do not clear until the finite rei
  function pass(){api.game.time+=2;api.update(p,.016,false,aim);}
  const required=()=>api.game.enemies.filter(e=>!e.optionalRound);
  const clearRequired=()=>{api.game.enemies=api.game.enemies.filter(e=>e.optionalRound);};
- assert.equal(api.game.enemies.length,1);
- const guard=api.game.enemies[0],initialX=guard.x;
+ // La première vague est en place dès l'ouverture de la zone : en patrouille hors de vue ou derrière un portail.
+ assert.equal(required().length,6);
+ const guard=api.game.enemies.find(e=>e.optionalRound),initialX=guard.x;
  api.update(p,.016,false,aim);
  assert.deepEqual(required().map(e=>e.form),fieldRoster(8).slice(0,6).map(e=>e.form));
  // The active combat can alert nearby allies; test the quiet round before such a relay.

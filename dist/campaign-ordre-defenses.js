@@ -35,7 +35,12 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{},ra
   return {spec,model,box:{x:spec.x,y:spec.y+.065,z:spec.z,hx:spec.halfX,hz:spec.halfZ,height:spec.height-.065}};
  });
  models.root.name='Défenses ORDRE · équipements de mission';scene.add(models.root);
- let locked=false,enabled=false,detected=false,chargeAt=Infinity,readyAt=0,revision=0;
+ let locked=false,enabled=false,detected=false,chargeAt=Infinity,readyAt=0,revision=0,partie=null,decalage=0,horloge=0;
+ // Une seule horloge : le combat d'une zone est une autre partie que la marche, avec son propre temps.
+ function heure(game){
+  if(game!==partie){partie=game;decalage=horloge-game.time;}
+  return horloge=Math.max(horloge,game.time+decalage);
+ }
  function setPhase({active=false,neutralized=false}={}){
   enabled=active&&!neutralized;locked=neutralized;
   if(!enabled){detected=false;chargeAt=Infinity;}
@@ -51,7 +56,7 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{},ra
   return target;
  }
  function impact(target,game){
-  if(!target||!models.hit(target.id,game.time))return false;
+  if(!target||!models.hit(target.id,heure(game)))return false;
   revision++;
   const dead=target.entry.model.health===0;
   if(dead)notice(target.entry.spec.name+' · HORS SERVICE',1.8);
@@ -59,7 +64,7 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{},ra
   return true;
  }
  function update(game){
-  const t=game.time,p=game.player;
+  const t=heure(game),p=game.player;
   const near=entries.some(({spec})=>Math.hypot(p.x-spec.x,p.z-spec.z)<radius);
   models.root.visible=near;
   if(near)models.update(t);

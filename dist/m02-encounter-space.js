@@ -5,7 +5,7 @@ import {m02DefenseObstacles} from './m02-defense-layout.js';
 import {MARKET_PROPS,STREET_PROPS,ROOM_BLOCKS} from './m02bis-world.js';
 import {M02_SERVICE_FURNITURE} from './m02bis-service-furniture.js?v=usages-1';
 import {towerBlocks} from './m02bis-tower.js?v=usages-1';
-import {TRANSIT_BLOCKS,transitSurface} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
+import {TRANSIT_BARRIER_Z,TRANSIT_BLOCKS,transitSurface} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
 const mur=(x0,x1,z0,z1,height,surface='concrete',y=0)=>({x:(x0+x1)/2,z:(z0+z1)/2,hx:(x1-x0)/2,hz:(z1-z0)/2,y,height,surface,kind:'wall',navPad:.35});
 const porte=(...p)=>({...mur(...p,'metal'),kind:'door'});
 const couvert=o=>m02Mesure({y:0,...o,kind:'cover',navPad:.35});
@@ -19,7 +19,7 @@ const ENCLAVE=[
 ];
 const MARCHE=[mur(-30.2,-29.77,80,98,9),mur(-30,12,97.74,98.1,9),mur(-30,-3.04,79.76,80.34,9),mur(3.04,12,79.76,80.34,9)];
 const RUE=[mur(-13.85,-13.35,-42.5,80,14),mur(13.35,13.85,-42.5,80,14)];
-// Portique du barrage : piles pleins de chaque côté, panneaux escamotables au milieu.
+// Portique du Transit : piles pleines de chaque côté, passage libre au milieu. Le barrage escamotable est plus loin, après l'escalier.
 export const BARRIER_SIDES=Object.freeze([-11.75,11.75].map(x=>Object.freeze({x,z:-42.48,hx:1.75,hz:.26,y:0,height:5})));
 const TRANSIT=[mur(-13.85,-13.35,-61.9,-42.5,6),mur(13.35,13.85,-61.9,-42.5,6),mur(-13.6,-7.07,-61.7,-60.8,6),mur(-2.93,13.6,-61.7,-60.8,6),
  mur(-7.31,-7.07,-68.6,-61.7,4),mur(-2.93,-2.69,-68.6,-61.7,4)];
@@ -36,7 +36,7 @@ const PASSERELLES=passerelles();
 /** Obstacles du chapitre entre deux abscisses z, selon les portes ouvertes. */
 export function m02CombatSpace({z0=-97,z1=98.2,grille=false,barrage=false,sas=false,tour=false,coffre=false,quai=false}={}){
  const l=[...ENCLAVE,...MARCHE,...(grille?[]:[porte(-3.04,3.04,79.8,80.2,4.2)]),...RUE,
-  ...BARRIER_SIDES.map(couvert),...(barrage?[]:[porte(-10,10,-42.6,-42.36,3.4)]),
+  ...BARRIER_SIDES.map(couvert),...(barrage?[]:[porte(-13.4,13.4,TRANSIT_BARRIER_Z-.13,TRANSIT_BARRIER_Z+.13,3.4)]),
   ...TRANSIT,...(sas?[]:[porte(-7.07,-2.93,-61.12,-60.88,4)]),...PASSERELLES,
   ...[...ROOM_BLOCKS,...Object.values(M02_SERVICE_FURNITURE),...MARKET_PROPS,...STREET_PROPS,...TRANSIT_BLOCKS.map(b=>({height:1.4,...b}))].map(couvert),
   ...towerBlocks(tour,coffre,quai).map(b=>b.kind==='cover'?couvert(b):{surface:'concrete',y:0,...m02Mesure(b),navPad:.35}),

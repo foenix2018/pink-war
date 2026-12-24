@@ -20,6 +20,8 @@ import {createGraphicsRecovery} from './graphics-recovery.js';
 import {createLightBudget} from './light-budget.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {createM01Defenses} from './m01-defenses.js';
+import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
+import {activeCampaignEnemies} from './campaign-arrivals.js';
 import {M02_DEFENSES} from './m02-defense-layout.js?v=blender-1';
 import {compactMissionArt} from './mission-quality.js';
 import {createM02RouteGuide,m02GuideGoal} from './m02bis-guide.js?v=route-1-sas-lateral-1';
@@ -121,13 +123,13 @@ try{
    const authored=pauseRestart==='checkpoint'?m02PauseCheckpoint(s.stage):null;
    const place=authored??recoverM02ServicePosition(s.x,s.z,(x,z)=>canOccupy(x,z,true,.27,s.stage>=3,s.stage>=6,s.stage>=9,s.stage>=10,s.stage>=12,s.stage>=14,s.stage>=14,s.stage>=15,s.stage>=18,s.stage>=19));
    if(place||validHighSave(s)){
-    Object.assign(p,{x:place?.x??s.x,z:place?.z??s.z,yaw:authored?.yaw??s.yaw,y:authored?.y??(s.stage>=12?transitRestore(s.x,s.z,s.y):0)});
+    Object.assign(p,{x:place?.x??s.x,z:place?.z??s.z,yaw:authored?.yaw??s.yaw,y:authored?.y??(s.stage>=10?transitRestore(s.x,s.z,s.y):0)});
     stage=authored?.stage??s.stage;gate=stage?1:0;seenIntro=Boolean(s.seenIntro);patrolCleared=Boolean(s.patrolCleared);checkpointKit=m02bisKit(s.kit,hero);choice=['escort','proof'].includes(s.choice)?s.choice:null;if(stage===22&&!choice)stage=21;
    }
   }
  }
 }catch{}
-function validHighSave(s){return s.stage>=12&&transitRestore(s.x,s.z,s.y)>0;}
+function validHighSave(s){return s.stage>=10&&transitRestore(s.x,s.z,s.y)>0;}
 function checkpointSnapshot(){
  const combatHold=stage===20||stage===19&&encounter?.hold;
  return {version:1,hero,x:combatHold?10:p.x,z:combatHold?-88.8:p.z,yaw:p.yaw,y:combatHold?0:p.y,stage:stage===20?19:stage,seenIntro,patrolCleared,choice,kit:checkpointKit,savedAt:Date.now()};
@@ -466,9 +468,10 @@ async function boot(){
     const [shutter,...doors]=gates();
     return canOccupy(x,z,shutter,.12,...doors);
    }
- }):null;
+ },{findHit:(...a)=>defenses?.findHit(...a),impact:(...a)=>defenses?.impact(...a)}):null;
+ const portails=createCampaignArrivalPresentation(T,scene,{renderer,low:profile.artQuality==='low',getContext:()=>combatSound&&!document.hidden?audioContext:null,getListener:()=>hudGame()?.player,getYaw:()=>-p.yaw,enabled:()=>combatSound});
  function knifeDeck(x,z,y){
-  if(stage<12||!transitReady)return null;
+  if(stage<10||!transitReady)return null;
   const h=transitSurface(x,z,.10);
   return h!==null&&h>.085&&h<=y+.10?h:null;
  }
@@ -496,7 +499,7 @@ async function boot(){
     failed(){combatFailed=true;firing=false;update();
      if(official&&!xr?.active&&!failureUI)failureUI=showMissionFailure({onResume:()=>{const url=new URL(location.href);url.searchParams.set('resume','1');location.replace(url);},onHome:()=>location.assign($('precedent').href)});
     },
-    streetStage(i,reason,state){stage=10+i;patrolCleared=state.patrolCleared;save();update();},
+    streetStage(i,reason,state){stage=10+i;patrolCleared=state.patrolCleared;save();update();if(reason==='relais')guardNotice(i===2?'Terminal HELIX lu à distance · barrage levé':'Poste d’Inès repéré · repousse la patrouille',3);},
     towerDoor(v){towerGateTarget=v;},
     vaultDoor(v){vaultTarget=v;},
     convoyDoor(v){convoyTarget=v;},
@@ -645,10 +648,12 @@ async function boot(){
  }
  const gates=()=>[gate>.97,radioReady&&radioGate>.97,marketReady&&marketGate>.97,marketExit>.97,streetReady&&stage>=9,transitReady&&stage>=12,transitGate>.98,towerReady&&stage>=14,towerGate>.98,vaultReady&&vaultGate>.98,dockReady&&stage>=19];
  const routeGuide=createM02RouteGuide();
+ // Machine la plus proche encore debout : la flèche y mène tant que la patrouille de la rue tient.
+ function ennemiProche(){let f=null,d=Infinity;for(const e of activeCampaignEnemies(encounter?.game)){const m=e.hp>0?Math.hypot(e.x-p.x,e.z-p.z):Infinity;if(m<d){d=m;f=e;}}return f;}
  function showRouteGuide(now){
   const flags=gates();
   const enabled=official&&ready&&!xr?.active&&!dialog.open&&!pauseDialog?.open&&!combatFailed&&!document.hidden;
-  const goal=enabled?m02GuideGoal(stage,p,{flags,patrolCleared,hold:encounter?.hold?.name,enemies:encounter?.game.enemies.length??0}):null;
+  const goal=enabled?m02GuideGoal(stage,p,{flags,patrolCleared,hold:encounter?.hold?.name,enemies:encounter?.game.enemies.length??0,foe:stage===11&&!patrolCleared?ennemiProche():null}):null;
   routeHintStage=stage;routeHint=routeGuide.update(now,p,goal,flags);
  }
  function canGrapple(){return ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21;}
@@ -886,7 +891,8 @@ async function boot(){
     if(g===encounter?.game&&g.nano?.drops.length)updateNanoForge(g,segmentBox,dt);
     if(shooting||g.triggerHeld){const aim=targetAim();g.trigger(shooting,dt,aim.origin,aim.direction);}
    }
-   if(encounter&&defenses)defenses.update(encounter.game,{stage,fighting:inFight,secured:n=>stage>n});
+   if(encounter&&defenses){defenses.update(encounter.game,{secured:n=>stage>n});if(!inFight)encounter.echec();}
+   portails.sync(encounter?.game,now*.001,inFight);
    if(g){
     const events=g.drainEvents();
     if(official&&!inFight)events.push(...range.step(g,dt));

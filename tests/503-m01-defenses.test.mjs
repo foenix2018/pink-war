@@ -7,6 +7,7 @@ import {findM01GuidePath,guidanceGoal} from '../dist/m01bis-guide.js';
 import {fieldStages,fieldRoster} from '../dist/m01bis-field-data.js';
 import {M01_DEFENSES,m01DefenseObstacles} from '../dist/m01-defense-layout.js';
 import {createM01Defenses} from '../dist/m01-defenses.js';
+import {createStationRange} from '../dist/m01bis-range.js';
 
 const ouvert=Array(10).fill(true),libre=(x,z,r=.29)=>canOccupy(x,z,r,...ouvert);
 // Trajets d'une zone, depuis son point d'entrée : vers l'objectif de l'étape, et vers les postes ennemis qu'il faut nettoyer.
@@ -41,11 +42,11 @@ test('chaque réseau menace une partie du trajet et laisse un répit',()=>{
  }
 });
 
-test('la tourelle ne tire que pendant le combat de sa zone, si une caméra voit le joueur, et se tait une fois la zone sécurisée',()=>{
+test('la tourelle veille sans combat ni bouton, ne tire que si une caméra voit le joueur, et se tait une fois la zone sécurisée',()=>{
  const g=partie(),notes=[],rig=createM01Defenses(T,new T.Scene(),{notice:s=>notes.push(s)}),net=M01_DEFENSES.find(n=>n.id==='ilot'),t=net.units.find(u=>u.id==='turret'),c=net.units.find(u=>u.id==='camera');
- const avance=(o={})=>rig.update(g,{stage:12,fighting:true,secured:()=>false,...o}),vie=()=>g.player.hp+(g.player.shield??0);
+ const avance=(o={})=>rig.update(g,{secured:()=>false,...o}),vie=()=>g.player.hp+(g.player.shield??0);
  Object.assign(g.player,{x:29.4,z:-81.6,elevation:0,hp:100});g.time=1;
- avance({fighting:false});g.time=4;avance({fighting:false});assert.equal(vie(),100+(g.player.shield??0));
+ avance({secured:()=>true});g.time=4;avance({secured:()=>true});assert.equal(vie(),100+(g.player.shield??0));
  avance();assert.ok(rig.snapshot().ilot.network.charging);assert.equal(rig.snapshot().serre,null,'construit seulement à l’approche');
  g.time=5.2;avance();const apres=vie();assert.ok(g.drainEvents().some(e=>e.type==='turret-shot'));
  // Les balles d'un combat rencontrent les appareils, celles des ennemis les ignorent.
@@ -55,4 +56,14 @@ test('la tourelle ne tire que pendant le combat de sa zone, si une caméra voit 
  for(const u of net.units)if(u.id==='dome')for(let i=0;i<u.hp;i++)rig.impact(rig.findHit({x:u.x-2,y:1,z:u.z},{x:u.x+1,y:1,z:u.z}),g);
  g.time=12;avance();g.time=16;avance();assert.equal(vie(),apres);assert.equal(rig.snapshot().ilot.camera.active,false);assert.ok(rig.snapshot().ilot.turret.active);
  rig.reset(12);avance({secured:n=>n===12});assert.ok(rig.snapshot().ilot.network.locked);assert.ok(rig.findHit({x:t.x,y:.7,z:t.z+2},{x:t.x,y:.7,z:t.z-1}));rig.dispose();
+});
+
+test('hors combat aussi, une balle de marche détruit caméra et tourelle, et le réseau garde son horloge d’une partie à l’autre',()=>{
+ const g=partie(),rig=createM01Defenses(T,new T.Scene(),{}),net=M01_DEFENSES.find(n=>n.id==='viaduc'),t=net.units.find(u=>u.id==='turret');
+ Object.assign(g.player,{x:t.x,z:t.z+6,elevation:0,hp:100});g.time=300;rig.update(g,{secured:()=>false});
+ const portee=createStationRange(T,()=>[],null,rig),tir=()=>{g.bullets.push({id:'t'+g.time,x:t.x,y:.8,z:t.z+6,vx:0,vy:0,vz:-60,life:2,weapon:'mosin',originX:t.x,originY:.8,originZ:t.z+6});const out=[];for(let i=0;i<20;i++){g.time+=.02;out.push(...portee.step(g,.02));}return out;};
+ for(let i=0;i<t.hp;i++)assert.equal(tir().find(e=>e.type==='impact')?.surface,'metal');
+ assert.equal(rig.snapshot().viaduc.turret.active,false);
+ const combat=partie();Object.assign(combat.player,{x:t.x,z:t.z+6,elevation:0});combat.time=.1;rig.update(combat,{secured:()=>false});assert.equal(rig.snapshot().viaduc.turret.health,0);
+ rig.dispose();
 });

@@ -22,18 +22,18 @@ test('foundry camera sits on the existing north relay and adds no obstruction or
 test('Vigie respects obstruction, reacts to damage and powers off with the north breaker only',()=>{
  const scene=new T.Scene(),warnings=[],game=new ArenaGame(buildCollisions(),()=>.5,createTraversal());
  game.reset();const vigie=createFoundryVigie(T,scene,{notice:s=>warnings.push(s)});
- Object.assign(game.player,{x:0,z:88,elevation:0});vigie.update(game,'voie',[]);assert.equal(scene.children.length,0);
- Object.assign(game.player,{x:45.7,z:56.7,elevation:0});vigie.update(game,'varenne',[]);
- assert.equal(vigie.snapshot().network,false);assert.ok(vigie.snapshot().batches>0);
+ Object.assign(game.player,{x:0,z:88,elevation:0});vigie.update(game,[]);assert.equal(scene.children.length,0);
+ Object.assign(game.player,{x:45.7,z:56.7,elevation:0});vigie.update(game,[]);
+ assert.equal(vigie.snapshot().network,true,'en veille par défaut');assert.ok(vigie.snapshot().batches>0);
  assert.equal(foundryVigieSees({...game,blocked:()=>true}),false);
- vigie.update(game,'chaine',['disj-2']);assert.equal(vigie.snapshot().detected,true);
+ vigie.update(game,['disj-2']);assert.equal(vigie.snapshot().detected,true);
  assert.match(warnings[0],/REPÉRÉE/);assert.equal(game.bullets.length,0);
  const start={x:45.7,y:1.61,z:56.7},end={x:50,y:3.34,z:59.78};
  assert.equal(vigie.hitbox(start,end,.25),null);
  assert.ok(vigie.hitbox(start,end,1));
  assert.ok(vigie.impact(game));assert.ok(vigie.impact(game));assert.equal(vigie.hitbox(start,end,1),null);
  assert.equal(vigie.snapshot().health,0);assert.equal(vigie.snapshot().network,false);
- vigie.reset();vigie.update(game,'chaine',['disj-1']);assert.equal(vigie.snapshot().health,2);assert.equal(vigie.snapshot().network,false);
- vigie.update(game,'pont',[]);assert.equal(vigie.snapshot().network,false);
+ vigie.reset();vigie.update(game,['disj-1']);assert.equal(vigie.snapshot().health,2);assert.equal(vigie.snapshot().network,false);
+ vigie.update(game,[]);assert.equal(vigie.snapshot().network,true,'en veille par défaut, quelle que soit l’étape');
  vigie.dispose();assert.equal(scene.children.length,0);
 });

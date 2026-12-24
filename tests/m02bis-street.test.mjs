@@ -13,7 +13,7 @@ test('the street starts at the physical gate and matches canonical objectives an
  move(p,0,-10,true,true,true,true,true);assert.ok(p.z<69);assert.equal(step(9,p),10);
  const go=(x,z)=>{move(p,x-p.x,z-p.z,true,true,true,true,true);assert.ok(Math.hypot(p.x-x,p.z-z)<.03,JSON.stringify(p));};
  go(0,53);assert.ok(near(p,STREET_CLINIC));go(0,15);go(-8,14.48);assert.ok(near(p,STREET_TERMINAL));
- for(const [x,z] of [[15,14],[-4.48,44.5],[-10.8,55.54],[-8.43,13.54],[0,-44]])assert.ok(!canOccupy(x,z,true,.27,true,true,true,true),[x,z]);
+ for(const [x,z] of [[15,14],[-4.48,44.5],[-10.8,55.54],[-8.43,13.54],[0,-47.6]])assert.ok(!canOccupy(x,z,true,.27,true,true,true,true),[x,z]);
 });
 test('the live street objective rules reject reading the terminal before patrol clearance',()=>{
  const game={state:'playing',player:{x:0,z:53,elevation:0},enemies:[],grantCharges(){}};

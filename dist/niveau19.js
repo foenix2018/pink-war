@@ -120,8 +120,7 @@ async function boot(){
  const sentry=createCampaignOrdreDefenses(T,scene,HALL_DEFENSES,{notice:(s,d)=>{notice=s;noticeUntil=t+d;}});
  game.campaignPropTarget=(from,to,near,bullet)=>{
   if(bullet?.hostile)return null;
-  if(!thresholdDone||hallDone||game.player.x<SENTINEL_HALL.start)return combat.hitbox(from,to,near);
-  const target=sentry.findHit(from,to,near);return target?{...target,hall:true}:null;
+  const front=combat.hitbox(from,to,near),target=sentry.findHit(from,to,front?.t??near);return target?{...target,hall:true}:front;
  };
  game.onCampaignPropImpact=target=>target.hall?sentry.impact(target,game):combat.impact(target,game);
  const fx=createCampaignCombatEffects(T,scene,characterId,{low:p.phone||p.artQuality==='low'}),companion=createCampaignPlayerCompanion(T,scene,characterId);
@@ -372,7 +371,7 @@ async function boot(){
    const engaged=frontEngaged||assemblerEngaged||hallEngaged||ordreHumains.threatNear();
    combat.tick(game,frontEngaged);factory.step(dt,game,assemblerEngaged);
    sentinel.step(dt,game,hallEngaged&&player.x>=SENTINEL_HALL.reveal);
-   sentry.setPhase({active:hallEngaged,neutralized:hallDone});sentry.update(game);
+   sentry.setPhase({active:thresholdDone,neutralized:hallDone});sentry.update(game);
    updateCamera();
    const bodyAim=!!(mouseAim||c.aim||st.aim),bodyFire=!!(mouseFire||st.fire||c.fire||pending);
    const model=rig?.model;

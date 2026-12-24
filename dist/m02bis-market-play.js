@@ -11,6 +11,8 @@ import {createEnemyFactory} from './enemies.js';
 import {STREET_PATROL} from './m02bis-world.js?v=usages-1';
 import {createM02Street} from './m02-street.js?v=sas-lateral-1';
 import {TRANSIT_CONSOLE} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
+import {queueCampaignArrival,resetCampaignArrivals,visibleCampaignEnemies} from './campaign-arrivals.js';
+import {preferCampaignPatrol} from './campaign-physical-arrivals.js';
 export const M02_STREET_ROUNDS=Object.freeze([
  authoredRound([[-1,22],[-1,18],[1,18],[1,22]],11),
  authoredRound([[1,7],[1,3],[-1,3],[-1,7]],12),
@@ -45,7 +47,8 @@ export function makeM02MarketVisuals(T){
 export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true,feedback=null,hooks={},visuals=null}){
  const bounds=m02CombatBounds(...MARKET_SPACE),streetBounds=m02CombatBounds(...STREET_SPACE);
  const game=new ArenaGame(block(false),Math.random,{height:()=>0,surfaces:()=>[],routeForSurface:()=>null,bounds,routes:[],lifts:[]},hero);
- game.mode='campaign';game.missionLevel=2;game.grappleEnabled=false;
+ // Personne n'apparaît : une machine patrouille déjà hors de vue, ou elle franchit un portail électrique.
+ game.mode='campaign';game.missionLevel=2;game.grappleEnabled=false;game.campaignArrivalPolicy=true;
  const settle=game.settle.bind(game);
  // The rebuilt level owns the player's floor and vertical state. Arena still
  // settles its enemies and runs its canonical hitboxes, fire and combat timers.
@@ -67,6 +70,7 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
    if(enemy){
     configureUnit(enemy,{form:M02_STREET_FORMS[i],x,z},2);
     assignAuthoredRound(enemy,M02_STREET_ROUNDS[i]);
+    if(!preferCampaignPatrol(game,enemy))queueCampaignArrival(game,enemy);
    }
   }
   game.activePortals=[];game.toSpawn=0;game.spawnTimer=Infinity;game.nextWave=Infinity;
@@ -80,7 +84,7 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
   towerInUse=true;towerDoor=false;vaultDoor=false;over=false;streetInUse=false;game.hideoutPreparationChecked=true;
   const envelope=m02CombatBounds(...TOWER_SPACE);
   game.traversal.bounds=envelope;game.player.worldBounds=envelope;
-  game.enemies=[];game.bullets=[];game.pickups=[];game.state='playing';game.player.hp=100;game.invulnerable=0;game.nextWave=Infinity;
+  resetCampaignArrivals(game);game.enemies=[];game.bullets=[];game.pickups=[];game.state='playing';game.player.hp=100;game.invulnerable=0;game.nextWave=Infinity;
   function place(){Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:0,verticalSpeed:0,grounded:true});}
   place();
   if(n<=14)ext.beginEpilogue();
@@ -98,7 +102,7 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
   streetInUse=true;over=false;game.hideoutPreparationChecked=true;
   game.traversal.bounds=streetBounds;game.player.worldBounds=streetBounds;
   game.replaceObstacles(streetBlocks());
-  game.enemies=[];game.bullets=[];game.pickups=[];game.state='playing';game.player.hp=100;game.invulnerable=0;game.nextWave=Infinity;
+  resetCampaignArrivals(game);game.enemies=[];game.bullets=[];game.pickups=[];game.state='playing';game.player.hp=100;game.invulnerable=0;game.nextWave=Infinity;
   Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y||0,verticalSpeed:0,grounded:true});
   street.start({stage:n-10,patrolCleared});
   restoreM02bisKit(game,previous,{recover});
@@ -106,7 +110,7 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
  function reset(n){
   initialized=false;over=false;opened=n>=9;streetInUse=false;towerInUse=false;game.traversal.bounds=bounds;game.player.worldBounds=bounds;game.hideoutPreparationChecked=true;
   for(const o of enemies.values())scene.remove(o);
-  enemies.clear();
+  enemies.clear();resetCampaignArrivals(game);
   const ok=ext.restoreCheckpoint({version:2,characterId:hero,stage:n>=9?'x-rue':n>=8?'x-grille':'x-eclaireurs',opened:n>=9?['grille']:[],
     done:['registre-soins','batterie','radio'],restore:n===7?['eclaireurs']:[]});
   if(!ok)throw Error('État de départ du marché invalide');
@@ -120,7 +124,7 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
  const orb=new T.SphereGeometry(.062,6,5),friendly=glow(T,0x89eaff),hostile=glow(T,0xf8517e);
  function mirror(dt){
   const live=new Set();
-  for(const e of game.enemies){
+  for(const e of visibleCampaignEnemies(game)){
    live.add(e.id);let o=enemies.get(e.id);
    if(!o){o=streetInUse&&!e.helix?streetPatrolVisuals.take(e):e.extension==='eclaireurs'?visualKit.take(e):(e.helix?securityFactory:factory).create(e.elite,e.ranged,e.form);enemies.set(e.id,o);scene.add(o);}
    o.position.set(e.x,e.elevation||0,e.z);o.rotation.y=e.yaw||0;
@@ -158,6 +162,8 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
   }
   mirror(dt);
  }
+ // Abattu hors combat par une tourelle : même écran d'échec qu'en combat.
+ function echec(){if(over||game.state!=='over')return;over=true;hooks.failed?.();}
  function crank(p){
   Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:0});
   return ext.interact();
@@ -177,6 +183,6 @@ export function createMarketEncounter({T,hero,scene,stage,renderLegacyBolts=true
  }
  function useStreet(p){Object.assign(game.player,{x:p.x,z:p.z,yaw:p.yaw,elevation:p.y||0});return street.interact();}
  reset(stage());
- return {game,activeAt,captureKit:()=>captureM02bisKit(game,hero),restoreKit:(kit,options)=>restoreM02bisKit(game,kit,options),update,crank,reset,streetStart,useStreet,towerStart,useTower,useDock,enableDock,get street(){return street.snapshot;},get hold(){return ext.hold;},get opened(){return opened;}};
+ return {game,activeAt,echec,captureKit:()=>captureM02bisKit(game,hero),restoreKit:(kit,options)=>restoreM02bisKit(game,kit,options),update,crank,reset,streetStart,useStreet,towerStart,useTower,useDock,enableDock,get street(){return street.snapshot;},get hold(){return ext.hold;},get opened(){return opened;}};
 
 }

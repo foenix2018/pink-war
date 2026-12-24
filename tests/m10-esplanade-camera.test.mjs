@@ -20,17 +20,17 @@ test('HELIX Vigie is grounded and collidable, clear of the route, console and ex
 test('Vigie lazily loads, respects walls, can be destroyed and shuts off intact after the esplanade',()=>{
  const scene=new T.Scene(),warnings=[],g=new ArenaGame(buildCollisions(),()=>.5,createTraversal());
  g.reset();const cam=createHelixVigie(T,scene,{notice:s=>warnings.push(s)});
- Object.assign(g.player,{x:0,z:78,elevation:0});cam.update(g,'access');assert.equal(scene.children.length,0);
- Object.assign(g.player,{x:26.4,z:50.6,elevation:0});cam.update(g,'access');
- assert.equal(cam.snapshot().network,false);assert.ok(cam.snapshot().batches>0);
+ Object.assign(g.player,{x:0,z:78,elevation:0});cam.update(g,true);assert.equal(scene.children.length,0);
+ Object.assign(g.player,{x:26.4,z:50.6,elevation:0});cam.update(g,true);
+ assert.equal(cam.snapshot().network,true,'en veille par défaut');assert.ok(cam.snapshot().batches>0);
  assert.equal(helixVigieSees({...g,blocked:()=>true}),false);
- cam.update(g,'esplanade');assert.equal(cam.snapshot().detected,true);
+ cam.update(g,true);assert.equal(cam.snapshot().detected,true);
  assert.match(warnings[0],/REPÉRÉE/);assert.equal(g.bullets.length,0);
  const a={x:26.4,y:1.75,z:50.6},b={x:31,y:2.37,z:52.54};
  assert.equal(cam.hitbox(a,b,.2),null);assert.ok(cam.hitbox(a,b,1));
  assert.ok(cam.impact(g));assert.ok(cam.impact(g));assert.ok(!cam.impact(g));
- cam.update(g,'esplanade');assert.equal(cam.snapshot().health,0);assert.equal(cam.snapshot().network,false);
+ cam.update(g,true);assert.equal(cam.snapshot().health,0);assert.equal(cam.snapshot().network,false);
  assert.equal(cam.hitbox(a,b,1),null);
- cam.reset();cam.update(g,'security');assert.equal(cam.snapshot().health,2);assert.equal(cam.snapshot().network,false);
+ cam.reset();cam.update(g,false);assert.equal(cam.snapshot().health,2);assert.equal(cam.snapshot().network,false);
  cam.dispose();assert.equal(scene.children.length,0);
 });

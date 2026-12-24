@@ -2,7 +2,7 @@ import {M02_PURPOSE_LAYOUT} from './m02bis-purpose-layout.js?v=usages-1';
 import {serviceFurnitureAt} from './m02bis-service-furniture.js?v=usages-1';
 import {towerGround} from './m02bis-tower.js?v=usages-1';
 import {M02_SOLIDES} from './m02-solides.js';
-import {transitGround,transitStep} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
+import {TRANSIT_BARRIER_Z,transitGround,transitStep} from './m02bis-transit.js?v=transit-1-sas-lateral-1';
 export const START=Object.freeze({x:43,z:92,yaw:Math.PI*.5,pitch:0});
 export const REGISTER=Object.freeze({x:22,z:84.06,radius:1.04});
 export const BATTERY=Object.freeze({x:31,z:87.4,radius:.91});
@@ -40,8 +40,9 @@ export const STREET_PROPS=Object.freeze([
 ]);
 function streetOccupancy(x,z,r,transit=false,transitDoor=false){
  if(z>78.36-r)return Math.abs(x)<2.78-r;
- if(!inside(x,-13.35+r,13.35-r)||z<(transit?-68.5:-42.19)+r)return false;
- if(transit&&!transitGround(x,z,r,transitDoor))return false;
+ if(!inside(x,-13.35+r,13.35-r)||z<(transit?-68.5:TRANSIT_BARRIER_Z+.18)+r)return false;
+ // Portique, massifs et marches sont pleins dès l'entrée dans la rue, barrage levé ou non.
+ if(z<12&&!transitGround(x,z,r,transitDoor))return false;
  return !STREET_PROPS.some(o=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.hx),Math.max(0,Math.abs(z-o.z)-o.hz))<r);
 }
 export const STAGES=Object.freeze([
@@ -115,7 +116,7 @@ export function move(p,dx,dz,gate,radioGate=false,marketGate=false,exitOpen=fals
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.115));
  const attempt=(x,z)=>{
   const ground=canOccupy(x,z,gate,.27,radioGate,marketGate,exitOpen,streetOpen,transitOpen,transitDoor,towerOpen,towerDoor,vaultDoor,dockOpen);
-  const height=transitOpen&&z<10?transitStep(p,x,z,ground):ground?0:null;
+  const height=streetOpen&&z<10&&z>-68.5?transitStep(p,x,z,ground):ground?0:null;
   if(height!==null&&clear(x,z,height))Object.assign(p,{x,z,y:height});
  };
  for(let k=0;k<n;k++){attempt(p.x+dx/n,p.z);attempt(p.x,p.z+dz/n);}

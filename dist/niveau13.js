@@ -455,7 +455,7 @@ function gameTick(dt){
   const site=M13_REC03_SITE;
   if(!rec03&&Math.hypot(game.player.x-site.x,game.player.z-site.z)<37)
    rec03=createCampaignRec03(T,scene,site,{notice});
-  rec03?.update(game,{active:mission.stageId==='security',neutralized:mission.done.includes('security')});
+  rec03?.update(game,{active:true,neutralized:mission.done.includes('security')});
  }
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false,escort:running,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});companionSkills?.flushEffects(armorFx);skillMenu?.refresh();

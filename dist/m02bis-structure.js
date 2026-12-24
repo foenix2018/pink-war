@@ -21,7 +21,7 @@ const ranges={
 export function m02bisReboundWalls(p,stage){
  if(p.y>.085)return []; // no wall-jump off the rail at the edge of the deck
  if(p.z< -68.16)return stage>=14?ranges.tower:[];
- if(p.z< -40)return stage>=12?ranges.transit:[];
+ if(p.z< -40)return stage>=9?ranges.transit:[];
  if(p.z<79.1)return stage>=9?ranges.street:[];
  if(p.x<12.2)return stage>=6?ranges.market:[];
  if(p.x>39.8)return ranges.lift;

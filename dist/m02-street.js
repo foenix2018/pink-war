@@ -14,7 +14,13 @@ export function createM02Street(game,{onStage=()=>{},onNotice=()=>{},onEpilogue=
  const change=(value,reason='progress')=>{stage=value;onStage(stage,reason);};
  return{get stage(){return stage;},get snapshot(){return{stage,patrolCleared};},
   start(state={}){patrolCleared=!!state.patrolCleared;change(Number.isInteger(state.stage)?Math.max(0,Math.min(3,state.stage)):0,'restore');if((stage===1||stage===0&&earlyPatrol)&&!patrolCleared)deploy();},
-  update(){if(stage===1&&!patrolCleared&&game.enemies.length===0){patrolCleared=true;onStage(stage,'safe');}},
+  update(){
+   const z=game.player.z,bas=(game.player.elevation||0)<2;
+   // Passé sans lire : la sphère relève le poste d'Inès puis le terminal HELIX à distance. Le barrage ne retient jamais un joueur qui a fait sa part.
+   if(stage===0&&bas&&z<30){patrolCleared=earlyPatrol&&game.enemies.length===0;change(1,'relais');if(!earlyPatrol)deploy();}
+   if(stage===1&&!patrolCleared&&game.enemies.length===0){patrolCleared=true;onStage(stage,'safe');}
+   if(stage===1&&patrolCleared&&bas&&z<-30&&game.state==='playing'){game.grantCharges(1);change(2,'relais');}
+  },
   interact(){const o=stage===3?{...M02_STREET_OBJECTIVES[3],...transitConsole}:M02_STREET_OBJECTIVES[stage],p=game.player;if(!o||game.state!=='playing')return false;
    if(Math.hypot(p.x-o.x,p.z-o.z)>(o.radius??3.3)||Math.abs(p.elevation-o.y)>1.8){onNotice(o.description+' Approche du repère indiqué.');return false;}
    if(stage===0){patrolCleared=earlyPatrol&&game.enemies.length===0;change(1);if(!earlyPatrol)deploy();onNotice('ENCLAVE REPÉRÉE — NEUTRALISER LA PATROUILLE');}

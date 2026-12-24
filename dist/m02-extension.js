@@ -9,6 +9,8 @@ import {M02_CHECKPOINT_KEY,validM02Checkpoint} from './m02-checkpoint-index.js';
 export {readM02Checkpoint,clearM02Checkpoint} from './m02-checkpoint-index.js';
 import {CHARGE_MAX} from './armor-combat.js';
 import {configureUnit} from './ligne9-mission.js';
+import {queueCampaignArrival} from './campaign-arrivals.js';
+import {preferCampaignPatrol} from './campaign-physical-arrivals.js';
 import * as X from './m02-extension-layout.js';
 import {logFor} from './m02-extension-story.js';
 
@@ -37,7 +39,8 @@ export function createM02Extension(game, { characterId = 'ghju', obstacles, hook
   const say = id => { if (said.has(id)) return; said.add(id); h.say(id); };
 
   // ---------- Encounters ----------
-  function deploy(name, { alert = true } = {}) {
+  // `enferme` : la pièce est encore close, ses occupants y sont déjà ; sinon patrouille hors de vue ou portail électrique.
+  function deploy(name, { alert = true, enferme = false } = {}) {
     const enc = X.ENCOUNTERS[name], ids = [], heldPortals=game.activePortals; game.wave = enc.wave;
     if (!Number.isFinite(game.spawned)) game.spawned = 0;
     for (const u of enc.units) {
@@ -45,12 +48,20 @@ export function createM02Extension(game, { characterId = 'ghju', obstacles, hook
       game.spawnEnemy(); const e = game.enemies.at(-1); if (!e) continue;
       configureUnit(e, u, enc.wave); if(game.projectedShieldsEnabled)ensureEnemyBubble(e); e.helix = !!u.helix; e.extension = name; ids.push(e.id);
       if (alert) Object.assign(e, { awareness: 'search', alertedUntil: game.time + 8, lastKnownX: game.player.x, lastKnownZ: game.player.z, lastKnownHeight: game.player.elevation });
+      if (enferme) Object.assign(e, { awareness: 'patrol', alertedUntil: 0, lastKnownX: e.x, lastKnownZ: e.z });
+      else if (game.campaignArrivalPolicy) {
+        const { awareness, lastKnownX, lastKnownZ, lastKnownHeight } = e;
+        if (!preferCampaignPatrol(game, e)) queueCampaignArrival(game, e);
+        else if (alert) Object.assign(e, { awareness, lastKnownX, lastKnownZ, lastKnownHeight, alertedUntil: game.time + 8 });
+      }
     }
     game.activePortals = heldPortals; game.toSpawn = 0; game.spawnTimer = Infinity; game.nextWave = Infinity;
     groups.set(name, ids); return ids;
   }
   // Hold reinforcements arrive through a short-lived HELIX drop point (telegraphed like a portal).
   function release(name) {
+    // Chaque machine ouvre son propre portail (campaign-arrivals) : pas de portail commun annoncé d'avance.
+    if (game.campaignArrivalPolicy) { h.notice('DIRECTOIRE · RENFORTS EN APPROCHE'); pending.push({ name, at: game.time, close: game.time + .1 }); groups.set(name, []); return; }
     const u = X.ENCOUNTERS[name].units[0];
     const portal = { id: 800 + (serial++), x: u.x, z: u.z, y: 0, yaw: Math.atan2(game.player.x - u.x, game.player.z - u.z), openedAt: game.time };
     game.activePortals = [...game.activePortals,portal]; game.event('portals', { count: 1, sites: [{ ...portal }] });
@@ -128,7 +139,7 @@ export function createM02Extension(game, { characterId = 'ghju', obstacles, hook
     if (id === 'batterie') { h.cue('valve'); h.notice('BANC DE BATTERIES RACCORDÉ'); }
     else if (id === 'manivelle') { say('grille'); startHold('grille'); h.notice('GRILLE DE L’ENCLAVE · MANŒUVRE EN COURS'); h.cue('engine'); }
     else if (id === 'badge') { setStage('x-coffre'); h.notice('BADGE DU DIRECTOIRE · NIVEAU 3'); say('tourOk'); }
-    else if (id === 'lecteur') { openDoor('coffre'); deploy('coffre'); setStage('x-manifeste'); say('coffre'); h.notice('COFFRE DE DONNÉES · ACCÈS ACCORDÉ'); }
+    else if (id === 'lecteur') { deploy('coffre', { alert: false, enferme: true }); openDoor('coffre'); setStage('x-manifeste'); say('coffre'); h.notice('COFFRE DE DONNÉES · ACCÈS ACCORDÉ'); }
     else if (id === 'commande-quai') { say('verrou'); startHold('quai'); h.notice('PORTE DU CONVOI · VERROUILLAGE'); h.cue('engine'); }
     else return false;
     done.add(id); return true;
