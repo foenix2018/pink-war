@@ -1,7 +1,9 @@
 import * as T from './vendor/three.webgpu.min.js';
 
 // The same mixer drives the full Shadow Unit and LYLU’s mesh-free refuge rig.
-export function createHeroMotionActor(data,{legacyIdle=null,label='Squelette de mouvement'}={}) {
+export const ALLONGE_COU=Object.freeze({ghju:.034,lylu:.036});
+// cou : allonge du cou (m), ajoutée à l'os de la tête après chaque pose ; casque, tête nue et visage suivent cet os.
+export function createHeroMotionActor(data,{legacyIdle=null,label='Squelette de mouvement',cou=0}={}) {
   const root=new T.Group(),bones=data.bones.map(b=>{const bone=new T.Bone();bone.name=b.name;bone.position.fromArray(b.p);bone.quaternion.fromArray(b.q);return bone;});root.name=label;
   for(let i=0;i<bones.length;i++){const parent=data.bones[i].parent;(parent<0?root:bones[parent]).add(bones[i]);}
   root.updateMatrixWorld(true);
@@ -9,8 +11,9 @@ export function createHeroMotionActor(data,{legacyIdle=null,label='Squelette de 
   const mixer=new T.AnimationMixer(root),actions=Object.fromEntries(data.clips.map(c=>{const a=mixer.clipAction(c.animation);a.play();a.enabled=true;a.setEffectiveWeight(c.name==='idle'?1:0);return [c.name,a];}));
   let state='idle';const weights=Object.fromEntries(Object.keys(actions).map(key=>[key,key==='idle'?1:0]));
   const cMoving=new Set(data.clips.filter(c=>c.mocap?.moving).map(c=>c.name));
+  const tete=cou?bone('Head'):null,allonger=()=>{if(tete)tete.position.y+=cou;};
   const nativePose=bones.map(b=>({b,p:b.position.clone(),q:b.quaternion.clone()}));
-  const api={root,bones,bone,mixer,actions,data,
+  const api={root,bones,bone,mixer,actions,data,allongerCou:allonger,
     animateNative(time,dt=.016,motion='idle',speed=1,gait=null){
       const authored=!!gait?.authored,next=actions[authored?gait.motion:motion]?(authored?gait.motion:motion):'idle';
       if(!authored&&next!==state&&['walk','walkRifle','run'].includes(next)){
@@ -31,6 +34,7 @@ export function createHeroMotionActor(data,{legacyIdle=null,label='Squelette de 
       for(const v of nativePose){v.b.position.copy(v.p);v.b.quaternion.copy(v.q);}
       mixer.update(Math.max(0,dt));
       for(const v of nativePose){v.p.copy(v.b.position);v.q.copy(v.b.quaternion);}
+      allonger();
     },
     get motion(){return state;},
     dispose(){mixer.stopAllAction();mixer.uncacheRoot(root);}
@@ -38,6 +42,6 @@ export function createHeroMotionActor(data,{legacyIdle=null,label='Squelette de 
   api.animateNative(0,.016);
   // Fit canonical armour and sole probes in the established neutral frame,
   // before any new source animation is allowed to pose the fitted character.
-  if(legacyIdle){for(const track of legacyIdle.tracks){const [name,key]=track.name.split('.'),b=byName.get(name);if(b)b[key].fromArray(track.createInterpolant().evaluate(.016));}root.updateMatrixWorld(true);for(const v of nativePose){v.p.copy(v.b.position);v.q.copy(v.b.quaternion);}}
+  if(legacyIdle){if(tete)tete.position.y-=cou;for(const track of legacyIdle.tracks){const [name,key]=track.name.split('.'),b=byName.get(name);if(b)b[key].fromArray(track.createInterpolant().evaluate(.016));}for(const v of nativePose){v.p.copy(v.b.position);v.q.copy(v.b.quaternion);}allonger();root.updateMatrixWorld(true);}
   return api;
 }

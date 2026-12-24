@@ -21,7 +21,7 @@ export async function loadBareHead(id){
   try{return await (await import('./ghju-portrait.js')).portrait(T);}catch{return speechHead('ghju');}
 }
 // Le col de la tenue 6 monte plus haut que l'écharpe des autres : la tête est relevée d'autant, le col cache le cou (mètres).
-export const COLLAR_LIFT=Object.freeze({ghju:.03,lylu:.042});
+export const COLLAR_LIFT=Object.freeze({ghju:.004,lylu:.010});
 // Clignement des yeux : fermeture brève toutes les 4 à 5 secondes.
 export const blinkAt=t=>Math.max(0,1-Math.abs((t%4.73)-2.5)/.105);
 

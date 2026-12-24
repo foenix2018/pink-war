@@ -1,5 +1,5 @@
 import {createHeroMantlePose} from './hero-mantle-pose.js?v=nox-1';
-import {createHeroMotionActor} from './hero-motion-actor.js';
+import {createHeroMotionActor,ALLONGE_COU} from './hero-motion-actor.js';
 import {naturalHeroClips} from './hero-motion.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {decompressSync} from './vendor/fflate.module.js';
@@ -69,8 +69,8 @@ function militaryGeometry(part){
   if(removed){geometry.setIndex(indices);geometry.userData.removedRescuePackTriangles=removed;}
   militaryGeometries.set(part,geometry);return geometry;
 }
-export function createRLHFirefighterActor(kit,{includeGloves=true,military=false}={}){
-  const original=rlhFirefighterData(),data=military?{...original,clips:naturalHeroClips(original)}:original,api=createHeroMotionActor(data,{label:'RLH pompier complet',legacyIdle:military?original.clips.find(c=>c.name==='idle').animation:null}),{root,bones}=api;
+export function createRLHFirefighterActor(kit,{includeGloves=true,military=false,cou=0}={}){
+  const original=rlhFirefighterData(),data=military?{...original,clips:naturalHeroClips(original)}:original,api=createHeroMotionActor(data,{label:'RLH pompier complet',cou,legacyIdle:military?original.clips.find(c=>c.name==='idle').animation:null}),{root,bones}=api;
   const skeleton=new T.Skeleton(bones,data.bones.map(b=>new T.Matrix4().fromArray(b.inverse))),m=materials(kit),parts=[];
   for(const part of data.parts){const mesh=new T.SkinnedMesh(military?militaryGeometry(part):part.geometry,m[part.key]);mesh.name='RLH '+part.key;root.add(mesh);mesh.bind(skeleton,new T.Matrix4());mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.boundingBox=new T.Box3(new T.Vector3(-1,-.2,-1),new T.Vector3(1,2.35,1));mesh.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.8);parts.push(mesh);}
   const {bone}=api;
@@ -87,8 +87,12 @@ export function createRLHFirefighterActor(kit,{includeGloves=true,military=false
 
 // Pose a real Mixamo chain. The child's rest offset defines its anatomical axis;
 // no scaled or stretched arm/leg geometry is used to meet a target.
+// Le squelette d'origine n'a que 6 cm entre la base du cou et la tête : le menton (et le casque de la tenue 6) reposait sur le
+// plastron. Allonge jusqu'à la longueur d'un cou réel (≈ 10 cm), en mètres du squelette.
+export {ALLONGE_COU};
 export function createRLHSoldier(kit,createGun,profile){
-  const actor=createRLHFirefighterActor(kit,{includeGloves:false,military:true}),{root,bone,data}=actor,targetHeight=profile?.masculine?1.8:1.7;
+  const allonge=profile?.masculine?ALLONGE_COU.lylu:ALLONGE_COU.ghju;   // l'échelle du corps reste celle d'avant l'allonge
+  const actor=createRLHFirefighterActor(kit,{includeGloves:false,military:true,cou:allonge}),{root,bone,data}=actor,targetHeight=profile?.masculine?1.8:1.7;
   // Retain the source rig/clips intact for native animation and foot samples;
   // render the new fitted soldier instead of the former rescue clothing.
   for(const part of actor.parts)part.removeFromParent();
@@ -293,5 +297,5 @@ export function createRLHSoldier(kit,createGun,profile){
     dispose(){jetpackFX.dispose();armor.dispose();actor.dispose();rest.userData.dispose();rightClimb?.userData.dispose();gun.userData.disposeDynamic?.();}
   };
   api.setWeapon(0);api.setLevel(1);api.animate(0,false);
-  root.updateMatrixWorld(true);const standingBounds=new T.Box3().setFromObject(root,true);api.measuredUnscaledHeight=standingBounds.max.y-standingBounds.min.y;api.heightScale=targetHeight/api.measuredUnscaledHeight;return api;
+  root.updateMatrixWorld(true);const standingBounds=new T.Box3().setFromObject(root,true);api.measuredUnscaledHeight=standingBounds.max.y-standingBounds.min.y-allonge;api.heightScale=targetHeight/api.measuredUnscaledHeight;return api;
 }

@@ -2,7 +2,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {decompressSync} from './vendor/fflate.module.js';
 import {naturalHeroClips} from './hero-motion.js';
 import {heroGaitReference} from './hero-locomotion.js';
-import {createHeroMotionActor} from './hero-motion-actor.js';
+import {createHeroMotionActor,ALLONGE_COU} from './hero-motion-actor.js';
 import {createHeroBodyMotion} from './hero-body-motion.js';
 import {LYLU_MOTION_RIG} from './lylu-motion-rig-data.js';
 
@@ -20,7 +20,7 @@ function motionData(){
 // Motion only: no meshes, textures, armor payload, renderer or attachment loader.
 export function createLyluMotionRig(){
   const {data,idle,scale,soles}=motionData();
-  const actor=createHeroMotionActor(data,{legacyIdle:idle}),{root,bone}=actor;
+  const actor=createHeroMotionActor(data,{legacyIdle:idle,cou:ALLONGE_COU.lylu}),{root,bone}=actor;
   const bilateral=(name)=>['Left','Right'].map(s=>bone(s+name));
   const body={
     root,actor,hips:bone('Hips'),spine:bone('Spine'),body:bone('Spine2'),

@@ -8,7 +8,7 @@
  "tool": "tools/bake_civil_mocap.py (FBX → glTF dans Blender, puis reciblage sur le squelette civil)",
  "targets": [
   "dist/assets/heroes/lylu-civil-v7.glb",
-  "dist/assets/heroes/ghju-civil-v4.glb"
+  "dist/assets/heroes/ghju-civil-v5.glb"
  ],
  "clips": [
   {

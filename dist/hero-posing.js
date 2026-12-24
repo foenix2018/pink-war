@@ -24,6 +24,7 @@ export function poseUnarmedForInspection(model,gloves,dt=.016,{mirrorFromRight=t
     actor.bones[i].position.fromArray(actor.data.bones[i].p);
     actor.bones[i].quaternion.fromArray(actor.data.bones[i].q);
   }
+  actor.allongerCou?.();
   root.updateMatrixWorld(true);
   for(let i=0;i<2;i++){
     const sign=i===0?-1:1,foot=model.feet[i];

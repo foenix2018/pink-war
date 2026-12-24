@@ -7,6 +7,7 @@ import { WEAPON_FRAME, createWeaponModels, buildGun } from '../dist/weapons.js';
 import { createGlove, GRIP } from '../dist/hands.js';
 import { createCharacterKit, createSoldier } from '../dist/soldier.js';
 import { CHARACTERS } from '../dist/characters.js';
+import { ALLONGE_COU } from '../dist/hero-motion-actor.js';
 
 const neon = c => new T.MeshBasicMaterial({ color: c }), solid = c => new T.MeshStandardMaterial({ color: c });
 const mats = () => ({ dark: solid(1), steel: solid(2), armor: solid(3), armorLight: solid(4), rose: neon(5), pale: neon(6), violet: neon(7), cyan: neon(8) });
@@ -180,7 +181,7 @@ test('both equipped avatars have calibrated human heights and aligned hip socket
     soldier.root.scale.setScalar(soldier.heightScale);
     soldier.animate(.1,false,0,0,0,.016);
     const b=box(soldier.root),measured=b.max.y-b.min.y;
-    const desired=profileInfo.masculine?1.80:1.70;
+    const desired=(profileInfo.masculine?1.80:1.70)+ALLONGE_COU[profileInfo.id];   // le cou allongé le 24 décembre 2026 s'ajoute à la taille d'origine
     assert.ok(Math.abs(measured-desired)<.016,profileInfo.id+' should be life-size');
     const j=soldier.jointPositions();
     assert.ok(Math.abs(j.leftHip.x+j.rightHip.x)<.012,'pelvis should be centered');

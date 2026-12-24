@@ -65,7 +65,7 @@ export async function portrait(T,civil=false){
  }
  surface(face,128,134,0,416);surface(bob,128,90,416,512);for(const s of [-1,1])surface(ear,26,22,928,96,s);
  if(civil){
-  const neck=new T.CylinderGeometry(.035,.045,.121,48,8);
+  const neck=new T.CylinderGeometry(.0415,.0515,.121,48,8);
   const a=neck.attributes.position;
   for(let i=0;i<a.count;i++){
    const h=a.getY(i)/.115+.5;
