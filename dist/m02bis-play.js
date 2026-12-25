@@ -263,7 +263,6 @@ function hudAction(kind){
  if(!game)return;
  if(kind==='reload'){game.reload();return;}
  if(kind==='next'){if(game.cycleWeapon())save();return;}
- if(!encounter?.activeAt(p))return;
  const aim=targetAim();
  Object.assign(game.player,{x:p.x,z:p.z,elevation:feet(),yaw:p.yaw,crouched:motion.crouched});
  if(kind==='melee')game.melee(aim.direction);
@@ -277,7 +276,7 @@ function refreshCombatHud(){
  if(!shown)return;
  if(game.player.crouched!==motion.crouched)game.player.crouched=motion.crouched;
  const combat=!!encounter?.activeAt(p);
- combatHud.update(game,{journalPosition:p,combatActions:combat,capabilities:{level:official?game.suitStats?.level:mobilitySuit,
+ combatHud.update(game,{journalPosition:p,capabilities:{level:official?game.suitStats?.level:mobilitySuit,
    grapple:!!grappleSystem&&game.state==='playing'&&stage<21,arc:!!arcControl&&!!game.arcEnabled&&combat,lock:official&&combat}});
 
  const guidance=routeHintStage===stage?routeHint:null;
@@ -892,7 +891,7 @@ async function boot(){
    else if(official&&g){
     if(openRangeGame!==g){range.clear(g);openRangeGame=g;}
     Object.assign(g.player,{x:p.x,z:p.z,elevation:feet(),yaw:p.yaw,crouched:motion.crouched});
-    g.cooldown=Math.max(0,g.cooldown-dt);g.time+=dt;
+    g.cooldown=Math.max(0,g.cooldown-dt);g.time+=dt;g.stepActions(dt);
     // The enemy simulation stops at encounter boundaries, but its loot must
     // still settle and remain collectible when the player steps out of combat.
     if(g===encounter?.game&&g.nano?.drops.length)updateNanoForge(g,segmentBox,dt);

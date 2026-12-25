@@ -225,7 +225,7 @@ async function boot(){
     if(!interpelle&&player.z<DISTANCE_HALTE){interpelle=true;dire(halte(hero,PHASE),6.5);}
     if(sousTitre&&temps>sousTitre){sousTitre=0;dire('');sousTitre=0;}
     const g=parler?null:garderPres(),b=objectif(player.z);hud.setContext(leaving||parler?'':devantPorte(player)?'Entrer dans la planque':g?'Parler · '+g.nom:'');
-    hud.update(game,{combatActions:false});hud.setObjective(parler?{label:''}:{label:'LA VALLÉE',detail:retour?'Prends l’air, ou reviens à la porte de la planque':'Rejoins la planque par la grotte',guided:!retour,guidance:retour?null:arrowGuidance(player,b,yaw)});
+    hud.update(game,{calme:'zone amie, armes rangées'});hud.setObjective(parler?{label:''}:{label:'LA VALLÉE',detail:retour?'Prends l’air, ou reviens à la porte de la planque':'Rejoins la planque par la grotte',guided:!retour,guidance:retour?null:arrowGuidance(player,b,yaw)});
    }
    renderer.render(scene,camera);
   }catch(error){if(!frame.vu){frame.vu=true;console.error(error);}}

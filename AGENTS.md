@@ -11,3 +11,7 @@ Pour tous les niveaux, donner une silhouette fonctionnelle et identifiable à ch
 ## Fluidité (tout nouveau niveau)
 
 Appliquer `docs/FLUIDITE_NIVEAUX.md` : moteur créé par `dist/level-fluidity.js`, temps d'image réel, shaders préparés avant apparition, HUD réécrit seulement s'il change. Le décor et la lumière ne sont pas sacrifiés.
+
+## HUD et mouvements (tout niveau, nouveau ou modifié)
+
+Appliquer `docs/REGLE_NIVEAUX.md` : HUD et mouvements viennent des modules communs et sont complets partout. Aucune salle, étape ou rencontre ne les retire ; aucun passage validé par un petit cercle ; aucune limite invisible. Un changement se fait dans le module commun, jamais dans un seul niveau. `tests/regle-niveaux.test.mjs` contrôle tous les niveaux, y compris les nouveaux.

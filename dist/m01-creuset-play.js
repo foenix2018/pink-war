@@ -22,7 +22,7 @@ import {createCompatibleRenderer,graphicsProfile,rendererLabel,renderPixelRatio}
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {frameDelta} from './frame-timing.js';
 import {createArmorFeedback,MELEE_POSE} from './armor-feedback.js';
-import {markHeroShown} from './armor-combat.js';
+import {heroFlightFlags} from './hero-capabilities.js';
 import {mountDebriefGamepad} from './debrief-gamepad.js';
 import {createHelmetAir} from './helmet-air.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1-charge-3';
@@ -306,7 +306,7 @@ function syncActors(dt,moving,sprint,firing){
   model.root.visible=view==='third'&&!xr?.active;
   model.root.position.set(p.x,p.elevation,p.z);cover.place(model.root);model.root.rotation.y=cover.yaw(yaw);
   if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
-  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,melee:(markHeroShown(p),p.meleeBlow||null),bareHead:helmetRemoved(),...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:activeCampaignEnemies(game)})});
+  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{...heroFlightFlags(p),crouched:p.crouched,sprint,firing:!!firing,...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:activeCampaignEnemies(game)})});
  }
  const found=new Set();
  for(const e of visibleCampaignEnemies(game)){

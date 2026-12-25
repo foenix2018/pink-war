@@ -891,6 +891,8 @@ export class ArenaGame {
     this.player.shieldDeployed=!this.player.shieldDeployed;this.event('projected-shield-toggle',{active:this.player.shieldDeployed});return true;
   }
   // Touche X, manette, bouton Charge : le même combo, un coup par appui (six au plus).
+  // Hors combat : certains niveaux ne font pas tourner la simulation complète entre deux rencontres. Coups et grenades y vivent quand même.
+  stepActions(dt){updateCharges(this,dt);updateMelee(this);}
   melee(forward = forwardOf(this.player.yaw)) { return this.meleeCombo(forward); }
   meleeCombo(forward = forwardOf(this.player.yaw)) { return withActiveCampaignEnemies(this,()=>meleeCombo(this,forward)); }
   meleeInContact(forward = forwardOf(this.player.yaw)) { return withActiveCampaignEnemies(this,()=>meleeInContact(this,forward)); }

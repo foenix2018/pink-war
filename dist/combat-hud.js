@@ -96,6 +96,14 @@ function ensureStylesheet(doc) {
 
 // « CHAPITRE 06 · Fonderie » → « MISSION 06 » : la pastille ne dit que le numéro, le texte complet est dans la fenêtre.
 export const missionName=label=>String(label||'').split(' · ')[0].replace(/^CHAPITRE\b/,'MISSION');
+// Règle des niveaux (docs/REGLE_NIVEAUX.md) : le HUD de combat est complet partout, un niveau ne peut pas le retirer selon la salle ou l'étape.
+// Seule exception, une zone calme déclarée avec sa raison (`calme:'…'`) ; elle s'efface dès qu'un ennemi vivant a repéré le joueur.
+export function combatOuvert(game,calme=''){
+  if(!calme)return true;
+  const p=game?.player;
+  return !!game?.enemies?.some(e=>e.hp>0&&e.awareness&&e.awareness!=='patrol'&&Math.hypot(e.x-(p?.x||0),e.z-(p?.z||0))<45);
+}
+
 
 export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage = false, aimView = null, onAction = null, onWeaponChange = null } = {}) {
   const doc=document;ensureStylesheet(doc);restoreHudContrast(doc);skinCombatControls(doc);
@@ -325,7 +333,8 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     setGuide(guidance){publishGuide(guidance);setGuidance(guidance?{label:objective.querySelector('small').textContent,instruction:'',...guidance}:null);},
     setObjective({label='',detail='',guided=false,guidance=null}={}){publishGuide(guided?guidance:null);setGuidance(guided?{label,title:detail,instruction:'',...guidance}:null);const signature=label+'|'+detail;mission.hidden=!label;if(!label)objective.hidden=true;if(signature===objectiveKey)return;objectiveKey=signature;mission.querySelector('span').textContent=missionName(label);objective.querySelector('small').textContent=label;objective.querySelector('p').textContent=detail;mission.setAttribute('aria-label',missionName(label)+' : afficher ou masquer l’objectif');},
     setContext(label){label=label||'';if(contextLabel===label)return;contextLabel=label;context.hidden=!label;context.querySelector('span').textContent=label;context.setAttribute('aria-label',label||'Interagir');},
-    update(game,{capabilities={},combatActions=true,journalPosition=null}={}){
+    update(game,{capabilities={},calme='',journalPosition=null}={}){
+      const combatActions=combatOuvert(game,calme);
       actionCombat=combatActions;currentGame=game;journal.update(game,journalPosition);
       eclipseButton.hidden=typeof game?.selectWeapon!=='function'||game?.canEquipWeapon?.(ECLIPSE_SLOT)!==true;
       eclipseButton.disabled=!active||game?.state!=='playing';

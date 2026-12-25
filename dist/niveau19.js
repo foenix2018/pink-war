@@ -289,18 +289,15 @@ async function boot(){
   if(ordreDone)finishMission();
   return true;
  }
- // Dans la citadelle, toutes les armes et tout le HUD, partout : des gardes y sont en poste dans les salles.
- function canFight(){return recon||!exterieur;}
  function cameraMode(){if(!rig){arm();void loadRig().then(()=>{if(rig)chooseView(view==='fps'?'third':'fps');});return;}chooseView(view==='fps'?'third':'fps');}
  function togglePause(){pause.isOpen?pause.hide():pause.show();}
- const touch=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),onFire:value=>{if(value){sound();pending=true;}},onReload:()=>{if(canFight())game.reload();},
-  onNext:()=>{if(canFight())game.cycleWeapon();},onJump:()=>jumpPressed=true,onInteract:interact,onCrouch:()=>crouch=true,onView:cameraMode,onPause:togglePause});
+ const touch=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),onFire:value=>{if(value){sound();pending=true;}},onReload:()=>{game.reload();},
+  onNext:()=>{game.cycleWeapon();},onJump:()=>jumpPressed=true,onInteract:interact,onCrouch:()=>crouch=true,onView:cameraMode,onPause:togglePause});
  const hud=mountCombatHud({aimView:()=>({camera,view,active:ready&&!paused&&!cutaway&&!xr?.active}),characterId,onAction:(kind,value)=>{
   if(kind==='sprint'){touchSprint=!!value;return;}
   if(paused||finished||game.state!=='playing')return;
   if(kind==='interact')interact();
   if(kind==='crouch')crouch=true;
-  if(!canFight())return;
   sound();
   if(kind==='reload')game.reload();
   if(kind==='next')game.cycleWeapon();
@@ -313,7 +310,7 @@ async function boot(){
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   keys.add(e.code);if(e.repeat)return;
   if(e.code==='KeyF')interact();if(e.code==='KeyC')crouch=true;
-  if(canFight()&&e.code==='KeyR')game.reload();if(canFight()&&e.code==='KeyE')game.cycleWeapon();
+  if(e.code==='KeyR')game.reload();if(e.code==='KeyE')game.cycleWeapon();
   if(e.code==='KeyH'&&!paused)game.toggleProjectedShield();
   if(e.code==='KeyB')chargeQueued=true;if(e.code==='KeyX')meleeQueued=true;
   if(e.code==='Space'||e.code==='KeyJ')jumpPressed=true;
@@ -321,9 +318,9 @@ async function boot(){
  window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{keys.clear();touch.reset();mouseFire=mouseAim=pending=false;});
  canvas.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='mouse')return;thumb=e.pointerId;canvas.setPointerCapture?.(thumb);sound();
-  if(e.button===0&&canFight())mouseFire=pending=true;
+  if(e.button===0)mouseFire=pending=true;
   if(e.button===2&&game.grappleEnabled&&!paused)game.toggleGrapple(aimRay());
-  else if(e.button===2&&canFight())mouseAim=true;
+  else if(e.button===2)mouseAim=true;
  });
  canvas.addEventListener('pointermove',e=>{
   if(thumb!==e.pointerId)return;yaw-=e.movementX*.003;pitch=clamp(pitch-e.movementY*.003,-1.34,1.34);
@@ -391,7 +388,6 @@ async function boot(){
    if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
    const frontEngaged=recon&&!cleared&&player.z<=-93,assemblerEngaged=cathedralDone&&!factoryDone&&player.x>=139.25;
    const hallEngaged=thresholdDone&&!hallDone;
-   const engaged=canFight()||ordreHumains.threatNear();
    combat.tick(game,frontEngaged);factory.step(dt,game,assemblerEngaged);
    if(factoryDone&&!hallDone&&(thresholdDone||threshold.opening))sentinel.garnison(game);
    sentinel.step(dt,game,hallEngaged&&player.x>=SENTINEL_HALL.reveal);
@@ -406,8 +402,7 @@ async function boot(){
     model.animate(game.time,Math.hypot(game.planarVelocity.x,game.planarVelocity.z)>.1,0,0,Number(bodyFire),dt,
      {airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!coverMove&&(c.sprint||st.sprint),aim:bodyAim,...tpsAimFrame(T,{camera,enabled:true,aiming:bodyAim||bodyFire,game})});
    }
-   if(!engaged)suitLock.clear();
-   if(engaged){
+   {
     arm();if(c.reload)game.reload();if(c.next)game.cycleWeapon();
     game.aimingPrecision=!!(mouseAim||c.aim||st.aim);
     updateCamera();
@@ -480,7 +475,7 @@ async function boot(){
     }
    }
    fx.update(game,dt,camera);destruction?.update(dt);nano.update(dt);
-   companion.update(dt,{game,camera,active:true,escort:true,assistance:engaged,torchEnabled:false,tracked:xr.active,reloadGun:view==='third'?rig?.model.gun:gun,audioContext:audio,sound:audioEnabled});
+   companion.update(dt,{game,camera,active:true,escort:true,assistance:true,torchEnabled:false,tracked:xr.active,reloadGun:view==='third'?rig?.model.gun:gun,audioContext:audio,sound:audioEnabled});
    armor.update(game,dt);
    jumpPressed=crouch=false;updateCamera();
   }
@@ -517,7 +512,7 @@ async function boot(){
   const audition=ordre.snapshot();
   art.ordre.update(t,audition,{near:camera.position.x>326&&camera.position.z<-290&&camera.position.z>-400,cutaway:mode==='drone'&&cutaway});
   doorAudio.update(ordreDoor,audition.access);
-  const armed=canFight()&&game.state==='playing'&&mode==='walk'&&game.player.z<-93;
+  const armed=game.state==='playing'&&mode==='walk';
   combatHud(armed&&!paused&&!finished&&!xr.active);
   $('restart').hidden=true;
   if(game.state==='over'&&!document.getElementById('pw-mission-failure')){
@@ -563,7 +558,7 @@ async function boot(){
     ascentDone?'data':tunnelDone?'lift':basinDone?'tunnel':forgeDone?'basin':railDone?'forge':cleared?'rail':recon?'front':'recon';
    const guidance=m19HudGuide(game.player,yaw,{phase,rail:leaf,forge:cycle,basin:hyd,tunnel:vent,lift,archive,factory:assembly,
     hall,ordre:audition,threshold,remaining:combat.remaining(),network:network.turret.active||network.camera.active});
-   if(xr.active)publishGuide(guidance);else hud.update(game,{combatActions:armed});
+   if(xr.active)publishGuide(guidance);else hud.update(game);
    if(!xr.active)hud.setObjective({label:'CHAPITRE 19 · '+$('zone-title').textContent,detail:text,guided:!!guidance,guidance});
    if(!xr.active)hud.setContext(close?$('use').textContent.replace(/^F · /,''):'');
   }

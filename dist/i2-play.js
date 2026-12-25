@@ -271,7 +271,7 @@ function stealth(dt){
  const n=nearby(),goal=items.find(i=>!i.used&&i.k==='ABX'[s.step]);
  const label=n?({L:'Couper',P:'Lire',X:'Sas',A:'Activer',B:'Activer'}[n.k]||'Mettre en veille'):'';
  hud.setContext(label);
- hud.update(game,{combatActions:false});
+ hud.update(game,{calme:'infiltration sans arme'});
  hud.setObjective({label:'INTERLUDE II · '+$('zone-title').textContent,detail:zones[s.zone][4][s.step],guided:!!goal,guidance:goal?arrowGuidance(game.player,{x:goal.x,z:goal.z,label:zones[s.zone][4][s.step]},yaw):null});
  world.draw(p,clock,s.off,drones,items,ray,trainZ);radar()
 }

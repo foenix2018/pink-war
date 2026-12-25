@@ -30,8 +30,7 @@ test('l’étage bas ne valide pas l’ascension, et les seuils sans porte expli
  assert.equal(messageLimite(etat(7),{x:135.2,z:-344}),'');
 });
 test('armes et HUD complets partout dans la citadelle, sans encadré sur la vue',()=>{
- assert.match(js,/function canFight\(\)\{return recon\|\|!exterieur;\}/);
- assert.match(js,/const engaged=canFight\(\)/);
+ assert.doesNotMatch(js,/canFight|combatActions/);
  assert.match(readFileSync(new URL('../dist/niveau19.html',import.meta.url),'utf8'),/body>header\{display:none\}/);
 });
 test('téléphone : la netteté revient quand la baisse n’accélère rien, et reste réduite quand elle aide',()=>{

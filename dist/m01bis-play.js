@@ -255,7 +255,7 @@ const activeFight=()=>{const battle=fightRuntime();return !isM01StationSafe(play
 // The same engine inventory backs the HUD between fights; the 3P/VR rig is not needed to read it.
 function idleGame(){
  if(!hudIdle){hudIdle=new ArenaGame([],Math.random,null,hero);hudIdle.configureWeaponAccess({mode:'campaign',level:1});
-  hudIdle.enableArmorShield();hudIdle.enableProjectedShields();
+  hudIdle.groundHeight=()=>floorY();hudIdle.enableArmorShield();hudIdle.enableProjectedShields();
   if(official)applyHideoutPreparation(hudIdle);}
  if(appliedKit!==carried){
   // Reset magazine baselines when changing to a new checkpoint snapshot.
@@ -270,12 +270,12 @@ function hudCommand(kind){
  if(!ready||$('journal').open||xr?.reading||xrPaused||screenPaused)return;
  if(kind==='interact'){interact();return;}
  if(defenseFailed)return;
- const combat=activeFight(),g=liveHudGame();
+ const g=liveHudGame();
  if(kind==='reload')g.reload();
  else if(kind==='next')g.cycleWeapon();
  else if(kind==='crouch'){player.crouched=!player.crouched;g.player.crouched=player.crouched;}
- else if(combat&&kind==='melee')g.melee();
- else if(combat&&kind==='charge'){
+ else if(kind==='melee')g.melee();
+ else if(kind==='charge'){
    const q=new T.Vector3(-Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch));
    const origin=new T.Vector3(player.x,(g.player.elevation||0)+(player.crouched?1.18:1.55),player.z).addScaledVector(q,.22);
    g.throwCharge(origin,q);
@@ -285,7 +285,7 @@ function tickMissionHud(dt,immediate=false){
  if(!chapterHud)return;
  const g=liveHudGame();
  if(g===hudIdle){
-  g.time+=dt;
+  // Le temps avance dans la boucle de jeu seulement : compté deux fois, coups et cadences passaient en accéléré hors combat.
   if(g.reloadRemaining>0){
    g.reloadRemaining=Math.max(0,g.reloadRemaining-dt);
    if(!g.reloadRemaining)g.refillWeapon();
@@ -1101,7 +1101,8 @@ async function boot(){
      shotFeedback(g.drainEvents(),g,aiming);
     }else{
      g.player.elevation=floorY()+player.jumpY;
-     g.cooldown=Math.max(0,g.cooldown-dt);g.time+=dt;
+     g.player.crouched=player.crouched;g.advancePlayer=(dx,dz)=>{if(xr?.active)return;walkInStation(dx,dz,space());g.player.x=player.x;g.player.z=player.z;};
+     g.cooldown=Math.max(0,g.cooldown-dt);g.time+=dt;g.stepActions(dt);
      if(rigFiring||g.triggerHeld){
       const ray=aim();g.trigger(rigFiring,dt,ray.origin,ray.direction);
      }
