@@ -14,7 +14,7 @@
 @media (pointer:coarse){#combat-hud{font-size:11px}}
 #state,#combat-hud{font-family:var(--pw-digital-font,system-ui)}
 #panel{top:max(60px,calc(env(safe-area-inset-top) + 52px))}
-body.pw-unified-hud #use,#restart[hidden],#pause-shield[hidden],#result[hidden],#m02-touch-controls [data-m02=pause]{display:none}
+body.pw-unified-hud #use,#restart[hidden],#result[hidden],#m02-touch-controls [data-m02=pause]{display:none}
 #result{color:#f5eef7;background:#111b2a;border:1px solid #988c9c;border-radius:12px;width:min(450px,calc(100% - 32px));padding:24px}
 #result::backdrop{background:#070b12a6}
 #result a{color:#f5eef7;display:block;margin:10px 0}
@@ -24,7 +24,7 @@ body.pw-creator-inspecting>header,.pw-creator-inspecting #state,.pw-creator-insp
 @media (pointer:coarse){#state{top:max(66px,calc(env(safe-area-inset-top) + 62px));bottom:auto;max-width:min(40vw,420px);font-size:11px}#use{bottom:max(85px,calc(env(safe-area-inset-bottom) + 75px));max-width:48vw;font-size:12px}}
 @media (orientation:portrait){header{left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 84px)}#combat-hud{left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 139px)}}@media (orientation:portrait) and (pointer:coarse){#state{top:auto;bottom:calc(env(safe-area-inset-bottom) + 186px);max-width:70vw}}</style></head><body>
 <canvas id="world"></canvas><header><span>PINK WARS / CHAPITRE 19</span><b id="zone-title">01 · Découverte de la citadelle</b></header>
-<div id="panel"><button type="button" id="restart" hidden>Reprendre</button><button type="button" id="pause-shield" hidden aria-pressed="false">Bouclier</button></div>
+<div id="panel"><button type="button" id="restart" hidden>Reprendre</button></div>
 <output id="state">Rejoindre le poste de reconnaissance.</output><button type="button" id="use" hidden>F · Consigner la reconnaissance</button>
 <div id="combat-hud" hidden><span id="remaining"></span></div><i id="reticle" hidden aria-hidden="true"></i>
 <dialog id="result" aria-label="Compte rendu de la mission"></dialog>

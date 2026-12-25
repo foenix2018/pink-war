@@ -58,6 +58,10 @@ import {createMotorAudio} from './motor-sample-audio.js';
 import {createDataArchive,dataNear,dataWalkSurface,DATA_CONTROL,DATA_END} from './m19bis-data-plan.js';
 import {createFactoryEncounter,factoryNear,factoryWalk,FACTORY_CONSOLE,FACTORY_EXIT,FACTORY_GATE} from './m19bis-factory-plan.js';
 import {createApproach} from './m19bis-approach.js?v=eboulis-1-nano-v2';
+import {createCitadelleDecor,citadelleSeule,CITADELLE_SAS} from './m19-citadelle-decor.js';
+import {createLevelFluidity} from './level-fluidity.js';
+import {createLightBudget} from './light-budget.js';
+import {preloadM01Route} from './m01bis-preload.js?v=desserte-v73';
 import {START,END,COLLISIONS,createTraversal,height,isNearEnd} from './m19bis-layout.js?v=cretes-1';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search);
 const characterId=q.get('character')==='lylu'?'lylu':'ghju',quality=readMissionQuality(q);
@@ -66,15 +70,25 @@ const loading=createMissionLoading({mission:19,characterId});
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 async function boot(){
  let audioEnabled=true;try{audioEnabled=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
- const p=compactAutoCanvas(graphicsProfile({userAgent:navigator.userAgent,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,platform:navigator.platform},
-  quality,q.get('renderer')==='webgl'||q.get('vr')==='1'||(quality==='low'&&q.get('renderer')!=='webgpu')||await immersiveRendererPreferred()),quality);
+ // Le décor cuit dans Blender demande le rendu WebGL, comme les autres niveaux refaits.
+ const p={...compactAutoCanvas(graphicsProfile({userAgent:navigator.userAgent,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,platform:navigator.platform},quality,true),quality),preferWebGL:true};
  loading.set(.12,'Préparation du moteur');
- const {renderer,canvas}=await createCompatibleRenderer({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:p});
+ const fluide=await createLevelFluidity({canvas:$('world'),WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:p}),renderer=fluide.renderer,canvas=fluide.canvas||$('world');
  renderer.onDeviceLost=info=>fail(Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();fail(Error('Contexte WebGL perdu'));});
  loading.set(.27,'Construction de la citadelle');
- renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
- const camera=new T.PerspectiveCamera(59,innerWidth/innerHeight,.065,850),scene=new T.Scene(),art=createApproach(T,scene,{low:p.phone||p.artQuality==='low',webgpu:!!renderer.backend?.isWebGPUBackend});
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+ const camera=new T.PerspectiveCamera(59,innerWidth/innerHeight,.065,850),scene=new T.Scene(),leger=p.phone||p.headset||p.artQuality==='low';
+ // L'extérieur ne sert plus qu'au casque lancé depuis le menu, aux outils de création et aux reprises d'avant la porte.
+ const exterieur=q.get('vr')==='1'||creatorMode(q)==='control'||q.has('aerial')||(q.get('resume')==='0'?0:readM19Checkpoint(characterId)?.stage??0)<3;
+ const citadelle=createCitadelleDecor(T,scene,{low:leger,renderer,sas:!exterieur}),art=exterieur?createApproach(T,scene,{low:leger,interieur:citadelle}):citadelleSeule(citadelle);
+ if(!exterieur){scene.background=new T.Color(0x0d0f16);scene.fog=new T.FogExp2(0x1b1c28,.0026);}
+ const suivreDecor=point=>{if(!exterieur||point.z<-179.2||point.x>37.4)citadelle.suivre(point);else citadelle.sortir();};
+ async function chargerDecor(){
+  let fait=0;const total=citadelle.travaux.length;
+  await Promise.all([art.ready,preloadM01Route(citadelle.travaux.map(z=>({label:z.nom,load:()=>citadelle.charger(z.id),isReady:()=>citadelle.pret(z.id)})),{limit:leger?2:3,onProgress:({ready})=>{fait=ready;loading.set(.30+.45*fait/total,'Salles de la citadelle · '+fait+' / '+total);}})]);
+  await citadelle.finir();
+ }
  const gate=makeRailGate(height),forge=createForgeCycle(),basin=makeBasinHydraulics(),tunnel=makeTunnelVentilation(),ascent=makeAscentLift(),cathedral=createDataArchive(),factory=createFactoryEncounter(),threshold=createThresholdGate(),sentinel=createSentinelHall(),ordre=createOrdreVisit();
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(p,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
@@ -89,12 +103,12 @@ async function boot(){
   const anchor=ORDRE_ROOM.projection,localToWorld=([dx,dy,dz])=>[anchor.x-dz,ORDRE_ROOM.y+dy,anchor.z+dx];
   const waypoints=[...inspectionWaypoints(layout),['Visage d’ORDRE',localToWorld(ORDRE_INSPECTION.eye),localToWorld(ORDRE_INSPECTION.target)]];
   const empty={enemies:[]};
-  await art.ready;
+  await chargerDecor();
   startCreatorInspection({T,scene,camera,renderer,chapter:19,characterId,waypoints,art:{
    update(time,_dt,camera){
     const {x,y,z}=camera.position;
     sunShadows.update(time,{x,z,elevation:y},{maps:(!p.phone&&!p.headset&&p.shadows&&quality!=="low")||localShadowMapsAllowed(p,quality)});
-    art.showSkyline(!(x>32.6&&z<-326));
+    art.showSkyline(!(x>32.6&&z<-326));suivreDecor(camera.position);
     art.update(time,time);
     art.rail.sync(gate);art.reconSas.sync(false);art.forge.update(time,forge.snapshot());art.basin.update(time,basin.snapshot(),z<-220);
     art.tunnel.update(time,tunnel.snapshot(),{near:z<-275});
@@ -108,7 +122,7 @@ async function boot(){
   },onError:fail});
   $('load').hidden=true;await loading.finish();return;
  }
- const game=new ArenaGame([...COLLISIONS.map(b=>({...b})),...gate.leaves,basin.barrier,tunnel.leaf,...ascent.parts,threshold.panel,sentinel.door,ordre.gate],Math.random,createTraversal(),characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);
+ const game=new ArenaGame([...COLLISIONS.map(b=>({...b})),...gate.leaves,...(exterieur?[]:CITADELLE_SAS.map(b=>({...b}))),basin.barrier,tunnel.leaf,...ascent.parts,threshold.panel,sentinel.door,ordre.gate],Math.random,createTraversal(),characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);
  const suitLock=createSuit6TargetLock(T,{traceEnemyHit}),suitLockRay=new T.Vector3();
  const basinDoor={id:'basin-19bis',style:'gate',axis:'x',centre:BASIN_GATE.x,fixed:BASIN_GATE.z};
  const tunnelDoor={id:'tunnel-19bis',style:'sectional',axis:'x',centre:TUNNEL_GATE.x,fixed:TUNNEL_GATE.z};
@@ -315,7 +329,6 @@ async function boot(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)enemyFoley?.mute();});
  window.addEventListener('pagehide',e=>{if(!e.persisted)enemyFoley?.dispose();});
  $('restart').onclick=()=>begin(true);$('use').onclick=interact;
- $('pause-shield').onclick=()=>game.toggleProjectedShield();
  $('result').addEventListener('cancel',e=>e.preventDefault());
  function aimRay(){
   if(xr.active)return xr.aim();
@@ -344,7 +357,9 @@ async function boot(){
  }
  arm();
  begin(q.get('resume')!=='0');
- updateCamera();loading.set(.72,'Chargement des matériaux');await art.ready;
+ updateCamera();await chargerDecor();
+ const lampes=createLightBudget(T,scene,{ignorer:[citadelle.root]});suivreDecor(camera.position);lampes.tenir();
+ loading.set(.80,'Préparation de l’image');await citadelle.prechauffer({renderer,camera,etape:(i,n)=>loading.set(.80+.10*i/n,'Préparation de l’image · '+i+' / '+n)});
  loading.set(.91,'Premier rendu');sunShadows.update(0,game.player,{maps:(!p.phone&&!p.headset&&p.shadows&&quality!=='low')||localShadowMapsAllowed(p,quality),force:true});await draw();$('load').hidden=true;ready=true;pause.setVisible(!finished);
  if(!finished)await loading.finish();else loading.root.hidden=true;
  if(!finished&&navigator.xr)void loadRig();
@@ -476,6 +491,7 @@ async function boot(){
     const {enemyContext,...actors}=foley;enemyFoley.update({...actors,...enemyContext});
    }else enemyFoley.mute();
   }
+  suivreDecor(camera.position);lampes.tenir();
   art.actors.sync(status,game.time);art.update(t,game.time);
   if(!paused&&mode==='walk'&&game.state==='playing'){
    for(const e of game.enemies)nano.mark(e,null);
@@ -502,8 +518,6 @@ async function boot(){
    document.exitPointerLock?.();if(xr.active)void xr.exit().catch(()=>{});
    showMissionFailure({onResume:()=>begin(true)});
   }
-  $('pause-shield').hidden=(game.suitStats?.level??1)<2||paused||finished||xr.active;
-  $('pause-shield').setAttribute('aria-pressed',String(!!game.player.shieldDeployed));
   if(xr.active){xr.update(dt,{},game.time-lastShot<.075?.075:0);xr.renderScope();}
   for(const b of combatButtons)b.hidden=!armed||paused;
   if(gun&&armed){
@@ -517,7 +531,7 @@ async function boot(){
   $('remaining').textContent=thresholdDone&&game.player.x>=SENTINEL_HALL.start?(hall.remaining+Number(network.turret.active)+Number(network.camera.active))+' / 5 défenses':cathedralDone&&game.player.x>136?assembly.remaining+' / 3 châssis':combat.remaining()+' / 5 défenses';
   const showRail=cleared&&game.player.z<-148.0,showFront=recon&&game.player.z<-93;
   const showForge=railDone&&game.player.z<-196,showBasin=forgeDone&&game.player.z<-246,showTunnel=basinDone&&game.player.z<-305.75,showAscent=tunnelDone&&game.player.x>34&&game.player.z<-342,showCathedral=ascentDone&&game.player.x>=71.4,showFactory=cathedralDone&&game.player.x>=137.65;
-  $('zone-title').textContent=hallDone&&game.player.x>=ORDRE_ROOM.entrance.x?'10 · Salle d’ORDRE':thresholdDone&&game.player.x>=SENTINEL_HALL.start?'10 · Hall des sentinelles':factoryDone&&game.player.x>=THRESHOLD.start?'10 · Le Dernier seuil':showFactory?'09 · La Naissance des machines':showCathedral?'08 · La Cathédrale numérique':showAscent?'07 · L’Ascension':showTunnel?'06 · Les Entrailles':showBasin?'05 · Bassin de refroidissement':showForge?'04 · La Forge d’ORDRE':showRail?'03 · Checkpoint ferroviaire':showFront?'02 · Première ligne de défense':'01 · Découverte de la citadelle';
+  $('zone-title').textContent=hallDone&&game.player.x>=ORDRE_ROOM.entrance.x?'10 · Salle d’ORDRE':thresholdDone&&game.player.x>=SENTINEL_HALL.start?'10 · Hall des sentinelles':factoryDone&&game.player.x>=THRESHOLD.start?'10 · Le Dernier seuil':showFactory?'09 · La Naissance des machines':showCathedral?'08 · La Cathédrale numérique':showAscent?'07 · L’Ascension':showTunnel?'06 · Les Entrailles':showBasin?'05 · Bassin de refroidissement':showForge?'04 · La Forge d’ORDRE':showRail?exterieur?'03 · Checkpoint ferroviaire':'04 · Sas de la citadelle':showFront?'02 · Première ligne de défense':'01 · Découverte de la citadelle';
   const nearRailPanel=cleared&&!leaf.open&&!leaf.moving&&railNear(game.player,RAIL_PANEL);
   const nearForgePanel=railDone&&!cycle.started&&forgeNear(game.player,FORGE_CONSOLE);
   const nearBasinValve=forgeDone&&!hyd.started&&basinNear(game.player,BASIN_VALVE);

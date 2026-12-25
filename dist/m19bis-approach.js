@@ -66,7 +66,8 @@ function irregular(T,rings){
  for(let i=1;i<n-1;i++){indices.push(0,i+1,i);const k=(rings.length-1)*n;indices.push(k,k+i,k+i+1);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
-export function createApproach(T,scene,{low=false,webgpu=false}={}){
+// `interieur` : salles déjà modelées dans Blender (m19-citadelle-decor.js) ; seul l'extérieur est alors construit ici.
+export function createApproach(T,scene,{low=false,webgpu=false,interieur=null}={}){
  scene.background=new T.Color(0x5d616b);scene.fog=new T.FogExp2(0x89909f,.00405);
  const light=new T.DirectionalLight(0xdce5f1,2.5);light.position.set(-49,71,41);scene.add(light,new T.HemisphereLight(0xdbe5ff,0xa7aab8,2.60));
  const fill=new T.DirectionalLight(0xafc9ef,1.06);fill.position.set(17,29,-112);scene.add(fill);
@@ -364,22 +365,22 @@ export function createApproach(T,scene,{low=false,webgpu=false}={}){
  const glow=new T.PointLight(0xed439f,15,32,1.8);glow.position.set(2,height(END.x,END.z)+3.6,END.z+1);root.add(glow);
  const front=buildFront(T,root,M,{low,surfaces:frontSurfaces});
  const rail=buildRail(T,root,M,frontSurfaces,{low});
- const forge=buildForge(T,root,M,frontSurfaces,{low});
- const basin=buildBasin(T,root,M,frontSurfaces,{low,webgpu});
- const tunnel=buildTunnel(T,root,M,frontSurfaces,{low,webgpu});
- const ascent=buildAscent(T,root,M,frontSurfaces,{low});
- const cathedral=buildDataCathedral(T,root,M,frontSurfaces,{low});
- const factory=buildFactory(T,root,M,frontSurfaces,{low});
+ const forge=interieur?.forge??buildForge(T,root,M,frontSurfaces,{low});
+ const basin=interieur?.basin??buildBasin(T,root,M,frontSurfaces,{low,webgpu});
+ const tunnel=interieur?.tunnel??buildTunnel(T,root,M,frontSurfaces,{low,webgpu});
+ const ascent=interieur?.ascent??buildAscent(T,root,M,frontSurfaces,{low});
+ const cathedral=interieur?.cathedral??buildDataCathedral(T,root,M,frontSurfaces,{low});
+ const factory=interieur?.factory??buildFactory(T,root,M,frontSurfaces,{low});
  let ordreRoom=null;
- const ordre={
+ const ordre=interieur?.ordre??{
   update(t,state,opts){runoff.update(t);
    if(opts.near&&!ordreRoom){ordreRoom=buildOrdreRoom(T,root,M,frontSurfaces,{low});paintDeckWear(T,root,treads);}
    ordreRoom?.update(t,state,opts);
   },
   stats:()=>ordreRoom?.stats()??{canonicalFace:true,projection:null,batches:0}
  };
- const sentinel=buildSentinelHall(T,root,M,frontSurfaces,{low});
- const threshold=buildThreshold(T,root,M,frontSurfaces,{low});
+ const sentinel=interieur?.sentinel??buildSentinelHall(T,root,M,frontSurfaces,{low});
+ const threshold=interieur?.threshold??buildThreshold(T,root,M,frontSurfaces,{low});
  const weatheredDeckBatches=paintDeckWear(T,root,treads);
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  return {root,sun:light,reconSas,disposeTerrainDetail:()=>talus.dispose(),actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,sentinel,ordre,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready,castConcrete.ready,treads.ready,front.ready,basin.ready,ascent.ready,factory.ready,threshold.ready]).then(()=>{for(const wall of castWalls)wall.normalScale.setScalar(low?.52:.69);M.wall.normalScale.setScalar(.36);frontSurfaces.castDamp.roughness=.91;M.viaduct.normalScale.setScalar(low?.26:.34);finishViaductConcrete(T,M.viaduct);ground.normalScale.setScalar(low?.82:1.13);outcrop.normalScale.setScalar(low?.72:.98);silhouette.syncMaps();}),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},

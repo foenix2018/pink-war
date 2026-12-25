@@ -16,7 +16,7 @@ const RELIEF={sol:.16,beton:.85,platre:.6,metal:.35,asphalte:1.1,herbe:1,coffrag
 const CHAPITRE1=new Set(['brique','brique2','parpaing','pierre','rouille','tole','pave','planche','mousse','tissu']);
 const CREUSET=new Set(['roche','refract','larmee']);
 const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton']);
-const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url),'m19-ile':new URL('./assets/m19-ile/',import.meta.url)};
+const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url),'m19-ile':new URL('./assets/m19-ile/',import.meta.url),'m19-citadelle':new URL('./assets/m19-citadelle/',import.meta.url)};
 const dossierDe=role=>CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18;
 const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
 const matiere=g=>g.role==='peint'?'metal':g.role;
