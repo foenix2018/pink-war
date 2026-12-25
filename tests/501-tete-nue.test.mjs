@@ -17,7 +17,7 @@ test('le bouton écrit cet état, et il sert aussi en 3P',()=>{
  assert.match(visor,/worn=value;setHelmetRemoved\(!worn\)/);assert.match(visor,/label\(\);setHelmetRemoved\(!worn\);/);
  assert.match(hud,/view==='fps'\|\|view==='third'/);assert.match(hud,/visor\.setAvailable\(present&&\(must\|\|calm/);// air irrespirable (Creuset) : bouton présent même au combat
  assert.match(read('planque.js'),/const present=inside\|\|!civilMode&&!!rig&&view==='third'/);
- assert.match(read('m01-creuset-play.js'),/heroFlightFlags\(/);assert.match(read('hero-capabilities.js'),/bareHead:helmetRemoved\(\)/);// fourni par le module commun
+ assert.match(read('m01-creuset-play.js'),/heroFlightFlags\(/);assert.match(read('hero-capabilities.js'),/helmetRemoved\(\)\?\{bareHead:true\}/);// fourni par le module commun
 });
 test('le casque ne disparaît que lorsque la tête est chargée, pour toutes les tenues',()=>{
  const head=read('hero-bare-head.js'),helmets=read('hero-helmets.js');
