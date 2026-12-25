@@ -133,7 +133,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
  const st = {
   vx: 0, vz: 0, speed: 0, armed: meta.role === 'ordre', aiming: false, crouch: false, look: null,
   phase: ((seed * 0.6180339) % 1), weights: {}, once: null, onceT: 0, onceLen: 0, dead: false, deadVariant: 0,
-  sit: 0, sitTarget: 0, ik: 0, flinch: 0, kick: 0, aimYaw: 0, aimPitch: 0, headYaw: 0, headPitch: 0, active: true, t: 0
+  sit: 0, sitTarget: 0, ik: 0, flinch: 0, choc: 0, chocX: 0, chocZ: 0, chocY: 0, dernierChoc: null, releve: 0, kick: 0, aimYaw: 0, aimPitch: 0, headYaw: 0, headPitch: 0, active: true, t: 0
  };
  for (const k of Object.keys(actions)) st.weights[k] = 0;
  st.weights[st.armed ? 'rifle_idle' : 'idle'] = 1;
@@ -184,6 +184,14 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
   b.quaternion.premultiply(qP.clone().invert().multiply(qD).multiply(qP));          // local' = P⁻¹ · delta · P · local
   b.updateMatrixWorld(true);
  }
+ // Un corps tombé repose sur le sol. Les captures de chute descendent le bassin un demi-mètre sous les pieds : on remonte le corps d'autant,
+ // d'après ses os les plus bas, avec l'épaisseur de chaque partie.
+ const EPAISSEUR = [['pelvis', .11], ['spine2', .11], ['head', .09], ['thighL', .08], ['thighR', .08], ['calfL', .06], ['calfR', .06], ['foreL', .04], ['foreR', .04]];
+ function auSol() {
+  root.getWorldPosition(v0); const sol = v0.y; let lift = 0;
+  for (const [k, e] of EPAISSEUR) if (B[k]) { B[k].getWorldPosition(v0); lift = Math.max(lift, sol + e - v0.y); }
+  if (lift > 0) { model.position.y += lift; model.updateWorldMatrix(true, true); }
+ }
  function layers(dt) {
   model.updateWorldMatrix(true, true);
   // Assis : cuisses à l'horizontale, jambes repliées, bassin abaissé à hauteur d'assise (le haut du corps garde son mouvement).
@@ -191,7 +199,12 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
   if (st.sit > 0.01) { for (const k of ['L', 'R']) { twist(B['thigh' + k], axX, 1.5 * st.sit); twist(B['calf' + k], axX, -1.45 * st.sit); } twist(B.spine1, axX, 0.05 * st.sit); twist(B.neck, axX, -0.10 * st.sit); twist(B.head, axX, -0.16 * st.sit); model.updateWorldMatrix(true, true); }
   const flinch = st.flinch, kick = st.kick;
   if (flinch > 0.01) { twist(B.spine1, axX, -0.12 * flinch); twist(B.spine2, axX, -0.14 * flinch); twist(B.head, axX, 0.1 * flinch); }
-  const aimOn = st.aiming && st.armed && !st.dead;
+  // Coup de poing ou de pied : le buste et la tête partent dans le sens du coup, puis reviennent.
+  if (st.choc > 0.01 && !st.dead) {
+   const c = st.choc, ax = st.chocZ * c, az = -st.chocX * c, ay = st.chocY * c;
+   for (const [b, k] of [[B.spine, .16], [B.spine1, .20], [B.spine2, .22], [B.neck, .12], [B.head, .24]]) { twist(b, axX, ax * k); twist(b, axZ, az * k); twist(b, axY, ay * k); }
+  }
+  const aimOn = st.aiming && st.armed && !st.dead && st.choc < .25;
   if (aimOn || kick > 0.01) {
    const yaw = clamp(st.aimYaw, -0.7, 0.7), pit = clamp(st.aimPitch, -0.6, 0.6);
    twist(B.spine, axY, yaw * 0.15); twist(B.spine1, axY, yaw * 0.25); twist(B.spine2, axY, yaw * 0.3);
@@ -204,6 +217,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
    twist(B.neck, axX, st.headPitch * 0.35); twist(B.head, axX, st.headPitch * 0.65);
   }
   leftHand(dt);
+  if (st.dead) auSol();
   curl();
  }
  const pLeft = new T.Vector3(), pPole = new T.Vector3(), pDir = new T.Vector3(), qs = [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()];
@@ -232,6 +246,8 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
   return true;
  }
 
+ // Variante 3 : renversé en arrière (coup de poing ou de pied) ; 0 à 2 : chutes par balle.
+ const deathClip = () => st.deadVariant === 3 && actions.knockback ? 'knockback' : 'death_' + 'abc'[st.deadVariant % 3];
  const q0 = new T.Quaternion(), v0 = new T.Vector3(), headWorld = new T.Vector3();
  function update(dt) {
   if (!st.active) return;
@@ -242,7 +258,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
   const target = {};
   for (const k of Object.keys(actions)) target[k] = 0;
   if (st.dead) {
-   target['death_' + 'abc'[st.deadVariant % 3]] = 1;
+   target[deathClip()] = 1;
   } else if (st.once) {
    target[st.once] = 1;
    st.onceT += dt; if (st.onceT >= st.onceLen) { st.once = null; }
@@ -266,7 +282,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
   }
   let stride = 0, total = 0;
   for (const k of Object.keys(actions)) {
-   const rate = st.dead || st.once === k ? 14 : 9;
+   const rate = st.dead || st.once === k ? 14 : st.releve > 0 && !st.once ? 3.4 : 9;
    st.weights[k] = smooth(st.weights[k], target[k] || 0, dt, rate);
    if (STRIDE[k]) { stride += STRIDE[k] * st.weights[k]; total += st.weights[k]; }
   }
@@ -279,7 +295,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
   }
   mixer.update(dt);
   st.sit = smooth(st.sit, st.sitTarget, dt, 6);
-  st.flinch = smooth(st.flinch, 0, dt, 7); st.kick = smooth(st.kick, 0, dt, 12);
+  st.flinch = smooth(st.flinch, 0, dt, 7); st.kick = smooth(st.kick, 0, dt, 12); st.choc = smooth(st.choc, 0, dt, 5.5); if (!st.once) st.releve = Math.max(0, st.releve - dt);
   // regard : cible monde -> yaw/pitch locaux (lissés)
   if (st.look) {
    B.head.getWorldPosition(headWorld);
@@ -303,6 +319,20 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
    if (aimYaw !== undefined) st.aimYaw = aimYaw; if (aimPitch !== undefined) st.aimPitch = aimPitch;
   },
   hit(heavy = false) { if (st.dead) return; st.flinch = 1; if (heavy) playOnce(Math.random() < 0.5 ? 'hit' : 'knockback', {rate: 1.2}); else if (!st.once && !st.crouch) playOnce('hit', {rate: 1.35}); },
+  // Coup reçu au corps à corps. (x, z) : sens du coup dans le monde. Chaque coup se voit : il coupe le geste en cours, même accroupi, et les
+  // deux mouvements alternent pour qu'un enchaînement ne reparte jamais de la même image.
+  struck({x = 0, z = 0, kind = 'punch', finisher = false} = {}) {
+   if (st.dead) return;
+   const yaw = root.getWorldQuaternion(q0).normalize() && Math.atan2(2 * (q0.w * q0.y + q0.x * q0.z), 1 - 2 * (q0.y * q0.y + q0.x * q0.x)), c = Math.cos(yaw), s = Math.sin(yaw), n = Math.hypot(x, z) || 1;
+   st.chocX = (x * c - z * s) / n; st.chocZ = (x * s + z * c) / n; st.chocY = (st.dernierChoc === 'hit' ? -1 : 1) * (kind === 'kick' ? .15 : .55);
+   st.choc = finisher ? 1.7 : kind === 'kick' ? 1.45 : 1.15; st.flinch = 0;
+   st.dernierChoc = finisher || st.dernierChoc === 'hit' ? 'knockback' : 'hit';
+   playOnce(st.dernierChoc, {rate: st.dernierChoc === 'hit' ? 1 : 1.1});
+   // « knockback » le couche au sol en 0,3 s : un coup ordinaire n'en garde que le début (il part en arrière et se rattrape), le dernier coup
+   // de la série le met à terre, et il se relève lentement.
+   st.releve = 0;
+   if (st.dernierChoc === 'knockback') { if (finisher) { st.onceLen = 1.05; st.releve = 1.1; } else st.onceLen = .13; }
+  },
   fire() { st.kick = 1; events.fire?.(); },
   reload() { if (!st.dead && !st.once) playOnce('reload', {rate: 1.15}); },
   // Coup au corps à corps : `kind` ∈ HUMAN_STRIKES ; `windup` (s) = délai avant que le coup doit porter, le clip est accéléré ou ralenti
@@ -311,11 +341,11 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
    const info = HUMAN_STRIKES[kind]; if (!info || st.dead || st.once || !actions[kind]) return false;
    return playOnce(kind, {rate: windup > 0 ? clamp(info.impact / windup, 0.8, 1.8) : 1, fade: 0.06});
   },
-  die(variant = 0) { if (st.dead) return; st.dead = true; st.deadVariant = variant; st.once = null; const a = actions['death_' + 'abc'[variant % 3]]; if (a) { a.reset(); a.paused = false; a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.play(); } },
+  die(variant = 0) { if (st.dead) return; st.dead = true; st.deadVariant = variant; st.once = null; const a = actions[deathClip()]; if (a) { a.reset(); a.enabled = true; a.timeScale = 1; a.paused = false; a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.play(); } },
   // Relève un acteur tombé (remise à zéro d'un poste) : coupe la chute et rend la main au mouvement normal.
-  revive() { if (!st.dead) return; st.dead = false; st.once = null; for (const n of ['death_a', 'death_b', 'death_c']) { const a = actions[n]; if (a) { a.stop(); a.enabled = true; a.setEffectiveWeight(0); a.play(); a.paused = true; a.time = 0; } } },
+  revive() { if (!st.dead) return; st.dead = false; st.once = null; for (const n of ['death_a', 'death_b', 'death_c', 'knockback']) { const a = actions[n]; if (a) { a.stop(); a.enabled = true; a.setEffectiveWeight(0); a.play(); a.paused = true; a.time = 0; } } },
   get dead() { return st.dead; },
-  get deadProgress() { const a = actions['death_' + 'abc'[st.deadVariant % 3]]; return st.dead && a ? clamp(a.time / a.getClip().duration, 0, 1) : 0; },
+  get deadProgress() { const a = actions[deathClip()]; return st.dead && a ? clamp(a.time / a.getClip().duration, 0, 1) : 0; },
   playOnce,
   onFire(fn) { events.fire = fn; },
   setActive(v) { st.active = !!v; },

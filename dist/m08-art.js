@@ -1290,6 +1290,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     },
     stepGuardDefense(dt,t,ctx){augmentedGuards?.stepDefense(dt,t,ctx);},
     setGuardView(view){augmentedGuards?.setView(view);},
+    guardBodies(){return augmentedGuards?.bodies()??[];},
     guardHitbox(a,b,max){return augmentedGuards?.hitbox(a,b,max);},
     neutralizeGuard(hit,bullet,time,random){return augmentedGuards?.impact(hit,bullet,time,random);},
     guardLootNear(player,blocked,parts){return augmentedGuards?.near(player,blocked,parts);},

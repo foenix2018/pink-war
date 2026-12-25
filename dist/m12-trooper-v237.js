@@ -14,6 +14,8 @@ const remove = (a, set) => { for (const x of set) if (x === a) { set.delete(x); 
 const live = new Set();
 export function trooperStats() { return {live: live.size}; }
 
+// Achevé d'un coup de poing ou de pied : il part à la renverse (variante 3) au lieu de jouer une chute par balle.
+const fallVariant = e => e?.struck && e.struck.at >= (e.hitAt ?? -99) - .01 ? 3 : null;
 export function createTrooperEnemy(id = 1) {
  const root = new T.Group(); root.name = 'Soldat ORDRE'; root.userData.form = 'trooper'; root.userData.human = true;
  const state = {actor: null, last: null, lastShot: -99, lastHit: -99, lastReload: -99, prev: null, hp: null, dead: false, loading: true};
@@ -29,12 +31,14 @@ export function createTrooperEnemy(id = 1) {
   else if(state.knelt){actor.setIntent({armed:false,crouch:true});}
  }).catch(() => { state.loading = false; });
  root.userData.animate = (time, phase, healthy, e) => {
+  state.entity = e;
   const a = state.actor; if (!a) return;
   const dt = state.last === null ? 0.016 : Math.min(0.1, Math.max(0.001, time - state.last)); state.last = time;
   const prev = state.prev || (state.prev = {x: root.position.x, z: root.position.z});
   const vx = (root.position.x - prev.x) / dt, vz = (root.position.z - prev.z) / dt; prev.x = root.position.x; prev.z = root.position.z;
   const speed = Math.hypot(vx, vz);
-  if (e.hitAt !== undefined && e.hitAt > state.lastHit) { state.lastHit = e.hitAt; a.hit(e.hitZone === 'head'); }
+  if (e.struck && e.struck !== state.struck) { state.struck = e.struck; state.lastHit = Math.max(state.lastHit, e.hitAt ?? -99); a.struck(e.struck); }
+  else if (e.hitAt !== undefined && e.hitAt > state.lastHit) { state.lastHit = e.hitAt; a.hit(e.hitZone === 'head'); }
   if (e.lastShotAt !== undefined && e.lastShotAt > state.lastShot) { state.lastShot = e.lastShotAt; a.fire(); }
   if(e.reloadAt!==undefined&&e.reloadAt>state.lastReload){state.lastReload=e.reloadAt;a.reload();}
   const engaged = e.awareness === 'engaged' || e.awareness === 'alert';
@@ -42,7 +46,7 @@ export function createTrooperEnemy(id = 1) {
    crouch: (e.coverCrouch || 0) > .5, armed: true, aimPitch: e.aimPitch || 0});
   a.update(dt);
  };
- root.userData.die = (variant=Math.floor(Math.random()*3)) => {
+ root.userData.die = (variant=fallVariant(state.entity)??Math.floor(Math.random()*3)) => {
   state.dead = true;state.fallVariant=variant;
   if (state.actor) state.actor.die(variant);
  };

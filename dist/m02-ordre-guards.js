@@ -72,6 +72,7 @@ export function createM02OrdreGuards(T,scene,{low,hero,storage}){
   },
   playerShot(t){threatUntil=t+1.2;},
   bind(g,stage,time,notice){
+   (g.meleeLayers??=new Set()).add(()=>layer.bodies().filter(b=>{const p=M02_ORDRE_STATIONS.find(p=>p.id===b.guardId);return p&&m02GuardReach(p,g.player,stage());}));
    g.campaignPropTarget=(a,b,max,bullet)=>campaignHit(g,stage(),a,b,max,bullet);
    g.onCampaignPropImpact=(target,{at,bullet}={})=>{
     const fell=bullet&&layer.impact(target,{...bullet,damage:g.projectileDamageOf?.(bullet,at)??bullet.damage},time(),g.random);

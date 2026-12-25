@@ -121,6 +121,7 @@ const rankGuards=(actors,e,limit,keep=0)=>[...actors].sort((a,b)=>{
       -(o.fall&&Math.hypot(o.p.x-e.x,o.p.z-e.z)<4?2:0);
  return score(a)-score(b);
 }).slice(0,limit);
+const GUARD_MELEE_HP=66;
 export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=null}={}){
  const posts=(stations??janusGuardPosts(towers)).map((p,index)=>({...p,index,variant:index%GUARD_VARIANTS})),actors=[],materials=new Set(),textures=new Set(),geometries=new Set(),skeletons=new Set();
  if(posts.length>GUARD_LEVEL_LIMIT)throw new RangeError('Six postes ORDRE par niveau');
@@ -288,8 +289,14 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   const h=a.human;if(!h)return;
   const {rig,p}=a;h.root.visible=rig.visible;h.setActive(rig.visible);
   if(!rig.visible)return;
+  if(a.fall){
+   // L'ancien squelette bascule tout entier pour tomber ; le corps humain, lui, joue sa propre chute : il reste sur ses appuis, au sol,
+   // et se tourne pour tomber dans la direction libre calculée par guardFall.
+   if(!a.humanFall){a.humanFall=true;h.root.position.set(p.x,p.y,p.z);h.die(a.fall.struck?3:a.p.index%3);}
+   const d=Math.atan2(a.fall.dx,a.fall.dz)-h.root.rotation.y;h.root.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-dt*14));
+   h.setIntent({vx:0,vz:0,aiming:false});h.update(dt);return;
+  }
   h.root.position.copy(rig.position);h.root.rotation.y=rig.rotation.y+Math.PI;
-  if(a.fall&&!a.humanFall){a.humanFall=true;h.die(a.p.index%3);}
   if(!a.fall&&a.humanFall){a.humanFall=false;h.revive();}
   const prev=a.humanPrev||(a.humanPrev={x:rig.position.x,z:rig.position.z}),d=Math.max(.001,dt);
   const vx=(rig.position.x-prev.x)/d,vz=(rig.position.z-prev.z)/d;prev.x=rig.position.x;prev.z=rig.position.z;
@@ -661,14 +668,28 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   }
   return best;
  }
+ // Corps à portée de poing (armor-combat.js) : les gardes ne sont pas dans game.enemies, le corps à corps les trouve ici.
+ function bodies(){
+  const list=[];
+  for(const a of actors){
+   if(a.fall||!a.rig.visible)continue;
+   list.push(a.body??={guard:true,id:'human-janus:'+a.p.id,guardId:a.p.id,radius:.3,aimHeight:1.32,get x(){return a.p.x;},get z(){return a.p.z;},get elevation(){return a.p.y;},get yaw(){return a.p.yaw+Math.PI;},
+    get maxHp(){return a.defender.entity?.maxHp??GUARD_MELEE_HP;},get hp(){return a.fall?0:a.defender.entity?.hp??a.meleeHp??GUARD_MELEE_HP;},
+    get stunnedUntil(){return a.defender.entity?.stunnedUntil??0;},set stunnedUntil(v){if(a.defender.entity)a.defender.entity.stunnedUntil=v;},
+    shove:(x,z)=>a.defender.shove?.(x,z)});
+  }
+  return list;
+ }
  function impact(target,bullet,clock,random){
   const a=byId.get(target.guardId);if(!a||a.fall)return null;
   // Soldat en gilet : une balle au corps le blesse et le fait décrocher, la tête le neutralise.
-  if(a.defender.wound?.(target.zone,bullet,view?.player)){a.human?.hit?.(target.zone==='haut');return {wounded:true,hp:a.defender.snapshot().hp};}
+  if(a.defender.wound?.(target.zone,bullet,view?.player)){if(bullet.struck)a.human?.struck?.(bullet.struck);else a.human?.hit?.(target.zone==='haut');return {wounded:true,hp:a.defender.snapshot().hp};}
+  // Garnison sans points de vie (chapitre 8) : une balle suffit toujours, mais il faut plusieurs coups à mains nues.
+  if(bullet.struck&&!a.defender.wound){a.meleeHp=(a.meleeHp??GUARD_MELEE_HP)-(bullet.damage||0);if(a.meleeHp>0){a.human?.struck?.(bullet.struck);return {wounded:true,hp:a.meleeHp};}}
   a.defender.fall?.();
   const fall=guardFall(a.p,target,bullet,random),{p,bones,rifle,gloves}=a;
   const world=(k)=>bones[k].b.getWorldPosition(new T.Vector3());
-  const f=a.fall={...fall,start:clock,hip:bones.Hips.b.position.clone(),
+  const f=a.fall={...fall,start:clock,struck:bullet.struck,hip:bones.Hips.b.position.clone(),
    zone:target.zone,bones:Object.entries(bones).map(([k,b])=>[k,b.b.quaternion.clone()]),
    hands:['LeftHand','RightHand'].map(world),feet:['LeftFoot','RightFoot'].map(world),
    footQ:['LeftFoot','RightFoot'].map(k=>bones[k].b.getWorldQuaternion(new T.Quaternion())),
@@ -707,7 +728,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   }
   return best;
  }
- return {ready,stepDefense,hitbox,impact,near,collect(id,parts){
+ return {ready,stepDefense,hitbox,bodies,impact,near,collect(id,parts){
   const a=byId.get(id);
   if(!a||a.pose!=='neutralisé'||a.loot||!parts.collect(id))return false;
   a.loot=true;a.module.visible=false;return true;
@@ -715,6 +736,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   last=-Infinity;lastGuardPulse=-Infinity;activeIds.clear();
   for(const a of actors){
    if(filter&&!filter(a.p))continue;
+   a.meleeHp=undefined;
    if(a.rifle&&a.fall){
     a.rig.add(a.rifle);a.rifle.visible=true;
     for(const g of a.gloves){

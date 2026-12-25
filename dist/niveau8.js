@@ -225,6 +225,7 @@ function setupPlayer(baseCollisions){
   const guard=art.guardHitbox(start,end,max);
   return janusCamera?.hitbox(start,end,guard?.t??max)??guard??null;
  };
+ (game.meleeLayers??=new Set()).add(()=>art.guardBodies?.()??[]);
  game.onCampaignPropImpact=(target,{at,bullet}={})=>{
   if(target.id==='janus-vigie')janusCamera?.impact(game);
   else if(bullet){

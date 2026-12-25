@@ -45,3 +45,16 @@ Retour : « Applique ces mouvements partout, stand et planque compris. Dans la p
 - La séance « Sac de frappe » déroule les six coups et les deux enchaînements (`sessionBlow`), le sac part aux trois impacts de chaque répétition.
 - Première personne (niveaux, stand, planque) : le poing suit le bras du même combo (`comboArm`), gardé dans le champ ; la botte est la gauche ou la droite selon le coup. L'arme à la main, les coups 1 et 4 restent des coups de crosse.
 - Vérifié avec un iPhone émulé (version allégée, sans tenue), en rendu logiciel ; aucun iPhone réel.
+
+## Les soldats humains encaissent (25 décembre)
+
+Demande : « Les ennemis humain ne réagissent pas à mes coups. »
+
+- **Cause principale.** Les gardes humains en poste ne sont pas dans `game.enemies`. Le corps à corps ne les voyait donc pas : aucun coup ne les touchait. Chaque couche de gardes s'inscrit maintenant dans `game.meleeLayers` (`campaign-human-guards.js` et sa version nano, `m02-ordre-guards.js`, `niveau8.js`), et `armor-combat.js` les traite comme les autres cibles : élan, caméra, recul, dégâts plafonnés.
+- **Soldats d'arène (`form: 'trooper'`).** Ils étaient touchés, mais un bouclier ou un geste en cours effaçait la réaction. Le coup est noté sur l'ennemi (`struck`) avant le calcul des dégâts.
+- **Geste (`human-actor.js`, `struck`).** Buste et tête partent dans le sens du coup, deux mouvements alternent, le geste en cours est coupé. Le dernier coup d'une série de six met à terre un soldat encore debout.
+- **Recul.** `campaign-guard-mind.js`, `shove` : mêmes contrôles de sol et de murs que sa marche.
+- **Chapitre 8.** Ces gardes n'ont pas de points de vie (une balle suffit) : 66 points à mains nues seulement.
+- **Chutes.** Les trois captures de mort enfonçaient le bassin de 50 cm sous le sol et les gardes copiaient la bascule de l'ancien squelette. Le corps est maintenant posé au sol (`auSol`), à mains nues comme par balle.
+
+Test : `tests/536-humains-encaissent.test.mjs`.

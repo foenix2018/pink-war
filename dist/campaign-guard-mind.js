@@ -165,10 +165,12 @@ export function createGuardSquad(game,{profile=GUARD_SOLDIER.janus,open,seed=0}=
    burst=0;nextBurst=Math.max(nextBurst,t+.7);
    return e.hp>0;
   }
+  // Coup de poing ou de pied : il recule d'autant, sans traverser un mur, un vide ou un équipier.
+  function shove(dx,dz){const n=place(e.x+dx,e.z+dz,null);if(!n)return false;e.x=n.x;e.z=n.z;y=n.y;e.elevation=y;vx=vz=0;if(e.awareness!=='patrol')crumb();return true;}
   function fall(){e.hp=0;active=false;dismiss(e);}
   function rest(){if(active||game?.squadRecruits?.includes(e)){active=false;dismiss(e);burst=0;onTarget=0;vx=vz=0;}}
   function snapshot(){return {x:e.x,y,z:e.z,yaw,phase,feet,pulses:shots,charge:clamp(onTarget/profile.aim,0,1),crouch,hp:e.hp,reloading:reloading>(game?.time||0),awareness:e.awareness,away:trail.length-1};}
-  const s={reset,step,snapshot,fired,wound,fall,rest,clearLane,entity:e,alerted:()=>e.awareness!=='patrol'};
+  const s={reset,step,snapshot,fired,wound,shove,fall,rest,clearLane,entity:e,alerted:()=>e.awareness!=='patrol'};
   crew.push(e);return s;
  }
  return {soldier,sight,crew,profile,bind(next){if(next===game)return;for(const e of crew)dismiss(e);bursts.clear();lastBurst=-99;game=next;},shoot:(from,to,o)=>soldierShot(game,from,to,o),clear(){for(const e of crew)dismiss(e);bursts.clear();},

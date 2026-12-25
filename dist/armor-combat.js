@@ -79,13 +79,20 @@ export function meleeBlow(game) {
       turn: game.meleeYaw == null ? 0 : wrapAngle(game.meleeYaw - game.player.yaw) } : null;
 }
 const comboSpec = kind => MELEE_COMBO.find(c => c.kind === kind) || MELEE_COMBO[0];
+// Tout ce qu'un coup peut toucher : ennemis, tourelles, sacs de frappe, et les soldats humains en poste. Ceux-là vivent hors de
+// `game.enemies` : chaque couche de gardes s'inscrit dans `game.meleeLayers` (campaign-human-guards.js, m02-ordre-guards.js, niveau8.js).
+function meleeBodies(game) {
+  const list = [...game.enemies, ...(game.turrets || []).filter(t => t.hp > 0), ...(game.meleeDummies || [])];
+  for (const layer of game.meleeLayers || []) for (const b of layer()) if (b.hp > 0) list.push(b);
+  return list;
+}
 // The target a blow thrown now would reach: nearest enemy (or defence turret) in the cone, in range and in plain sight.
 function meleeTarget(game, forward, range = MELEE_RANGE) {
   const p = game.player, n = Math.hypot(forward.x, forward.z) || 1, fx = forward.x / n, fz = forward.z / n;
   const eye = { x: p.x, y: p.elevation + (p.crouched ? .9 : 1.35), z: p.z };
   let best = null, bestDistance = Infinity;
   // `meleeDummies` : cibles d'entraînement au corps à corps (sac de frappe du stand) ; elles ne ripostent pas et ne subissent aucun dégât.
-  for (const e of [...game.enemies, ...(game.turrets || []).filter(t => t.hp > 0), ...(game.meleeDummies || [])]) {
+  for (const e of meleeBodies(game)) {
     const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
     if (d > range + (e.radius || .5) || Math.abs((e.elevation || 0) - p.elevation) > 1.6) continue;
     if (d > .2 && (dx * fx + dz * fz) / d < MELEE_CONE) continue;
@@ -111,7 +118,7 @@ export function meleeSeek(game, forward, chained = false) {
   const v = game.playerVelocity || {}, speed = Math.hypot(v.x || 0, v.z || 0), stick = speed > 1.2;
   const n = Math.hypot(forward.x, forward.z) || 1, fx = stick ? v.x / speed : forward.x / n, fz = stick ? v.z / speed : forward.z / n;
   let best = null, score = Infinity;
-  for (const e of [...game.enemies, ...(game.turrets || []).filter(t => t.hp > 0), ...(game.meleeDummies || [])]) {
+  for (const e of meleeBodies(game)) {
     const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz), r = e.radius || .5;
     if (!(d > .05) || d > MELEE_LUNGE + r || Math.abs((e.elevation || 0) - p.elevation) > .3 || (e.hp != null && e.hp <= 0 && !e.dummy)) continue;
     const cos = (dx * fx + dz * fz) / d; if (cos < (stick ? LUNGE_STICK : chained ? -1 : LUNGE_FRONT)) continue;   // dans l'enchaînement, sans direction donnée : tout autour
@@ -214,17 +221,25 @@ function resolveMelee(game, forward, kind = 'butt') {
     game.event('melee', { hit: true, back: false, kind: spec.kind, id: best.id, dummy: true, ...at });
     return true;
   }
-  best.stunnedUntil = Math.max(best.stunnedUntil || 0, game.time + spec.stun);
+  // Un humain mis à terre par le dernier coup reste sonné le temps de se relever.
+  best.stunnedUntil = Math.max(best.stunnedUntil || 0, game.time + (game.meleeFinisher && (best.guard || best.form === 'trooper') ? 1.9 : spec.stun));
   // Every impact drives the target back, away from the hero; the closing kick sends it furthest.
   const push = (game.meleeFinisher ? spec.push : spec.chain) * Math.min(1, .6 / (best.radius || .5));
-  if (!best.defenceTurret && game.knockback) {
+  // Sens du coup : du héros vers lui. Les corps humains le lisent pour encaisser (human-actor.js, struck).
+  const toX = bestDistance > .2 ? (best.x - p.x) / bestDistance : fx, toZ = bestDistance > .2 ? (best.z - p.z) / bestDistance : fz;
+  const struck = { x: toX, z: toZ, kind: spec.kind, finisher: !!game.meleeFinisher, at: game.time };
+  if (!best.defenceTurret && (best.guard || game.knockback)) {
     const l = bestDistance > .2 ? bestDistance : 1, ax = bestDistance > .2 ? (best.x - p.x) / l : fx, az = bestDistance > .2 ? (best.z - p.z) / l : fz;
-    slide(game, best, ax * push, az * push, (x, z) => game.knockback(best, x, z));
+    slide(game, best, ax * push, az * push, best.guard ? best.shove : (x, z) => game.knockback(best, x, z));
   }
   game.event('melee', { hit: true, back, kind: spec.kind, id: best.id, ...at });
   const bonus = (game.fitnessStats?.melee ?? 1) * (game.nanoStats?.melee ?? 1), damage = MELEE_DAMAGE * spec.damage * bonus;
   if (best.defenceTurret) game.damageDefenseTurret(best, damage, { weapon: 'melee', at });
-  else { best.maxHp ??= best.hp; game.damageEnemy(best, meleeDamageOn(best, spec.kind, damage * (back ? spec.back : 1), back, bonus), at, 'torso', 1, p); }
+  else if (best.guard) {
+    // Même chemin que les balles (blessure, alerte, chute, butin), avec le sens du coup en plus.
+    const hurt = meleeDamageOn(best, spec.kind, damage * (back ? spec.back : 1), back, bonus);
+    game.onCampaignPropImpact?.({ id: 'human-janus:' + best.guardId, guardId: best.guardId, zone: 'torse', t: 0 }, { at, bullet: { ...at, weapon: 'melee', damage: hurt, vx: toX, vy: 0, vz: toZ, power: game.meleeFinisher ? .9 : .5, struck } });
+  } else { best.struck = struck; best.maxHp ??= best.hp; game.damageEnemy(best, meleeDamageOn(best, spec.kind, damage * (back ? spec.back : 1), back, bonus), at, 'torso', 1, p); }
   return true;
 }
 

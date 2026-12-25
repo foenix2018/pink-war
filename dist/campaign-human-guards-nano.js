@@ -117,6 +117,9 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
    promptAt=game.time+.12;button.hidden=!near();
   }
  }
+ // Poings et pieds : seulement les postes en service à cette étape.
+ const meleeBodies=()=>{if(!canAct())return [];const beat=stage(),on=new Set(posts.filter(p=>eligible(p,beat)).map(p=>p.id));return layer.bodies().filter(b=>on.has(b.guardId));};
+ (game.meleeLayers??=new Set()).add(meleeBodies);
  if(wrapStep)game.step=function(dt,...args){beforeStep(dt);const result=savedStep.call(this,dt,...args);afterStep();return result;};
  game.humanGuardStats=layer.stats;
  return {ready:layer.ready,collectNearby,stats:layer.stats,reset,beforeStep,afterStep,
@@ -125,6 +128,7 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
    button?.remove();squad.clear();layer.dispose();game.reset=savedReset;game.step=savedStep;game.event=savedEvent;
    if(game.campaignPropTarget===propTarget)game.campaignPropTarget=previousTarget;
    if(game.onCampaignPropImpact===propImpact)game.onCampaignPropImpact=previousImpact;
+   game.meleeLayers?.delete(meleeBodies);
    delete game.humanGuardStats;
   }};
 }
