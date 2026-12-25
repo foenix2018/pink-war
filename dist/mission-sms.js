@@ -73,7 +73,7 @@ export function mountMissionSms(doc,parent,{level,characterId='ghju',choice=null
  styles(doc);
  const hero=characterId==='lylu'?'lylu':'ghju',contact=contactForLevel(level);
  const article=el(doc,'article','pw-debrief-sheet pw-sms');article.dataset.level=String(level);article.dataset.hero=hero;article.dataset.contact=contact.id;article.dataset.sms='';
- const head=el(doc,'header','pw-sms-head'),who=el(doc,'div','pw-sms-who'),status=el(doc,'span',null,'en ligne');
+ const head=el(doc,'div','pw-sms-head'),who=el(doc,'div','pw-sms-who'),status=el(doc,'span',null,'en ligne');
  const title=el(doc,'b',null,contact.signature);title.id='pw-debrief-title';who.append(title,status);
  const skip=el(doc,'button',null,'Passer ›');skip.type='button';skip.setAttribute('aria-label','Afficher toute la conversation');
  head.append(img(doc,contact.id),who,skip);

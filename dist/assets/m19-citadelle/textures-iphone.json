@@ -1,15 +1,25 @@
 {
+"ascension-env-m": "dcb0ae709de69504",
+"ascension-lm-m": "b4352f04348406f7",
 "bassin-env-m": "5f6aae88f65d9163",
 "bassin-lm-m": "a39fe33a22025524",
+"cathedrale-env-m": "eb47ebf1a70f743b",
+"cathedrale-lm-m": "36fabdba3a07c9df",
 "forge-env-m": "3d4235366fccf4c0",
 "forge-lm-m": "d0932274feb7cc19",
 "galeries-env-m": "3845caad77d68549",
 "galeries-lm-m": "92dce642c4ac12c9",
+"hall-env-m": "537d40ab51814225",
+"hall-lm-m": "0a17a5fdaba95b4f",
 "img-charge": "a615a0dfaa0a311b",
 "img-danger": "de6ab23fbaa92eed",
 "img-obeir": "fe31b25bededea7f",
 "img-produire": "8f180029e0db2ee0",
 "img-securite": "38ea04a6014ecc9e",
+"ordre-env-m": "ca6547ff0b8da14e",
+"ordre-lm-m": "3d18f1eb9b65fd16",
 "sas-env-m": "a3dddba2f0794f21",
-"sas-lm-m": "987631f1c4221c75"
+"sas-lm-m": "e380c106dfa97b38",
+"usine-env-m": "54f8780e05e5dd99",
+"usine-lm-m": "fb9d4a3f23bf7f3c"
 }
