@@ -1,0 +1,16 @@
+# Les quatre enfants – décors du massif (N15 uniquement)
+
+Source : campagne Pink Wars, foenix2018/pink-war, commit 8c02373fde10c03fad38777aa3b5ae8443f3483b. Les dimensions et les coordonnées proviennent de la vraie carte : les 18 annexes, 111 pans de murs, trois galeries, les postes et bancs techniques, NYX et l’extraction. Le trajet, les rencontres, les collisions, les 40 modèles de mobilier PINK et le HUD ne sont pas remplacés.
+
+## Construire
+1. Depuis la racine du dépôt, mettre src=tools/blender/m15-origine, out=dist/assets/m15-origine, master=/chemin/Pink_Wars_N15_Les_Quatre_Enfants.blend. Créer les répertoires "$out" et "$(dirname "$master")/work".
+2. node "$src/survey.mjs" dist "$src/native.json" sur la base de campagne épinglée. Les positions et volumes sont en mètres, repère Three.js (X, Y vertical, Z); conversion déterministe vers Blender (X, −Z, Y).
+3. python "$src/plaques.py" dist/assets/ligne9 "$out" : atlas de tôlerie et surfaces scannées déjà présentes (Poly Haven, CC0) et signalétique originale. Aucun contenu tiers ajouté hors des actifs de campagne.
+4. python "$src/ground-bake.py" "$src/native.json" "$out/ombre-sol.png" : carte statique de visibilité ciel / soleil d’après le relief et les équipements fixes, 640², en niveaux de gris. Les contacts et pénombres sont calculés hors jeu.
+5. blender -b -t 3 -P "$src/station.py" -- "$out" "$master" (Blender 4.3.2, Astra 6.2) : 18 annexes, 4 plénums centraux, équipements, sous-faces, consoles, filtres NYX, rochers, massif lointain, référentiels natifs, atlas PBR, caméras. L’occlusion par sommet est calculée contre les surfaces réelles avec le BVH de Blender. Les modèles et collections sont éditables.
+6. python "$src/sky-bake.py" "$(dirname "$master")/work/horizon.npz" dist/assets/cc0-m15-env/pink-massif.webp "$out/massif.webp" puis blender -b "$master" -P "$src/pack-master.py" -- "$out". Le ciel conserve l’atmosphère source et utilise une projection du nouveau massif sculpté : pas de nouvelle géométrie lointaine à afficher en jeu.
+7. python "$src/integration.py" /base/m15-art.js dist/m15-art.js. Les ancres doivent être uniques; l’outil refuse une source incompatible. L’étape produit aussi l’index de diffusion géographique. Le format binaire par zone a une entête bornée, positions et UV quantifiés 16 bits, normales/occlusion 8 bits, indices 16 ou 32 bits. Pas de dépendance hébergée.
+8. Ouvrir la vraie entrée de la campagne niveau15.html. Le chargeur privilégie les voisins puis garde la scène native comme secours tant que le lot n’est pas entièrement prêt. Fichiers à intégrer : tout le sous-arbre dist/ de la livraison. Le .blend est le maître de cette passe de décors, pas un assemblage autonome des acteurs, du jeu, de la narration et des 40 paquets historiques préexistants.
+
+## Vérification et limites
+Comparateur : captures.cjs / contact.html appellent createM15Art et createNyxLabArt du jeu, avec deux sources identiques sauf le patch, positions en mètres, FOV 70°, clipping 0,06–3600 m, ACES 1,08, soleil et lumières du niveau. Le personnage, les menus et le HUD sont testés séparément dans l’entrée jouable par le test de campagne. Aucun point de vue n’est une illustration. Aucun son n’est récupéré ni joué. Le GPU logiciel ne donne pas une cadence fiable pour un téléphone ou un ordinateur physique.

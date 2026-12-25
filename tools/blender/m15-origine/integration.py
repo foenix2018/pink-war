@@ -1,0 +1,52 @@
+"""Applique seulement des ancres d'art mesurées; peut se superposer à une modification indépendante de surface()."""
+import json,sys
+from pathlib import Path
+src,dst=map(Path,sys.argv[1:3]);t=src.read_text()
+def edit(old,new):
+ global t
+ if t.count(old)!=1:raise Exception((old,t.count(old)))
+ t=t.replace(old,new)
+edit("import {createTechnicalFloorKit","import {attachOrigine} from './m15-origine.js';\nimport {createTechnicalFloorKit")
+edit(" const radiance=fillWorldRadiance"," const atelier=attachOrigine(T,root,{compact});let fallbackKey='';\n const radiance=fillWorldRadiance")
+edit("+'|'+Math.floor(tmp.position.y/32);if(!batch.has(key))", "+'|'+Math.floor(tmp.position.y/32)+(fallbackKey?'|'+fallbackKey:'');if(!batch.has(key))")
+edit("function mesh(g,m,x,y,z){let o=new T.Mesh(g,m);o.position.set(x,y,z);root.add(o);return o;}", "function mesh(g,m,x,y,z){let o=new T.Mesh(g,m);o.position.set(x,y,z);root.add(o);if(fallbackKey){o.userData.m15OwnedGeometry=true;atelier.tag(fallbackKey,o);}return o;}")
+edit("const wallFinishes=renderM15RoomWalls(roomWallPlan(authoredSpaces.rooms,L.WALLS,authoredSpaces.walls),{box,compact});","const wallFinishes={},panels=roomWallPlan(authoredSpaces.rooms,L.WALLS,authoredSpaces.walls);for(const r of authoredSpaces.rooms){fallbackKey=r.id;Object.assign(wallFinishes,renderM15RoomWalls(panels.filter(f=>f.room===r.id),{box,compact}));}fallbackKey='';")
+edit("for(const p of L.PROPS){const {x,y,z,w,d,h,material:k}=p;", "for(const p of L.PROPS){fallbackKey=['gate','cover'].includes(p.material)?p.id.split('-prop-')[0]:'';const {x,y,z,w,d,h,material:k}=p;")
+edit(" // Detailed industrial families with bounded dimensions"," fallbackKey='';\n // Detailed industrial families with bounded dimensions")
+edit("for(const p of L.EQUIPMENT){const {x,y,z,w,d,h,material:k}=p;", "for(const p of L.EQUIPMENT){fallbackKey=p.id.split('-yard')[0]+'-yard';const {x,y,z,w,d,h,material:k}=p;")
+edit(" // Only the data-block exterior exhaust", " fallbackKey='';\n // Only the data-block exterior exhaust")
+edit("for(const r of outcrops){inst('rock',r.tint","for(const [i,r] of outcrops.entries()){const v='roc-'+(Math.abs(Math.round(r.x*11+r.z*13))%3)+(compact?'-c':'');geo[v]=geo.rock;inst(v,r.tint")
+edit("if(r.snow)inst('rock','snow',r.x,", "if(r.snow)inst(v,'snow',r.x,")
+edit("o.name=key;root.add(o);","o.name=key;root.add(o);const tag=key.split('|')[5];if(tag)atelier.tag(tag,o);if(g.startsWith('roc-'))atelier.tag(g,o);")
+edit(" const partner=createHeroPartnerActor"," atelier.update(L.START);\n const partner=createHeroPartnerActor")
+edit("return {root,sun,auditArchitecture:", "return {root,sun,atelier,auditArchitecture:")
+edit("ready:Promise.all([partner.ready,","ready:Promise.all([partner.ready,")
+edit("update(t,dt,camera,player){if(camera)","update(t,dt,camera,player){atelier.update(player);if(camera)")
+edit("technicalFloor:technical.stats(),talus:","origine:atelier.stats(),technicalFloor:technical.stats(),talus:")
+edit("if(disposed)return;disposed=true;talus.dispose();","if(disposed)return;disposed=true;atelier.dispose();talus.dispose();")
+# Handcrafted Blender panoramic ridge replaces only the far optical skyline. The walkable grid and collision sample are untouched.
+edit("const y=L.groundSample(x,z)+distantRelief(x,z);", "const y=L.groundSample(x,z)+distantRelief(x,z)*.51;")
+edit("new URL(PINK_MASSIF_SKY,import.meta.url).href).then(tex=>", "new URL('./assets/m15-origine/massif.webp',import.meta.url).href).catch(()=>new T.TextureLoader().loadAsync(new URL(PINK_MASSIF_SKY,import.meta.url).href)).then(tex=>")
+edit("base.setRGB(...c.map(v=>Math.max(.06,Math.min(.68,v))));", "base.setRGB(...c.map(v=>Math.max(.06,Math.min(walk?.68:1.55,v))));")
+# Static occlusion baked from native terrain and fixed equipment. Independent secondary world UV, no new draw or runtime light.
+edit("const ground=mesh(terrain,groundMat", "const stationAO=new T.TextureLoader().load(new URL('./assets/m15-origine/ombre-sol.png',import.meta.url).href);stationAO.channel=1;stationAO.colorSpace=T.NoColorSpace;textures.push(stationAO);function stationUV(g,m){const p=g.attributes.position,a=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){a[2*i]=(p.getX(i)+195)/390;a[2*i+1]=1-(p.getZ(i)+195)/390;}g.setAttribute('uv1',new T.BufferAttribute(a,2));m.aoMap=stationAO;m.aoMapIntensity=.92;}stationUV(terrain,groundMat);const ground=mesh(terrain,groundMat")
+edit("mat.side=T.DoubleSide;mat.polygonOffset=true;", "stationUV(g,mat);mat.side=T.DoubleSide;mat.polygonOffset=true;")
+# R2 materials: current physical surfaces of the campaign, not only new Blender details.
+edit("import {attachOrigine} from './m15-origine.js';","import {attachOrigine} from './m15-origine.js';\nimport {createStationR2} from './m15-materials-r2.js';")
+edit("const atelier=attachOrigine(T,root,{compact});let fallbackKey='';", "const atelier=attachOrigine(T,root,{compact}),stationR2=createStationR2(T,scene,{compact});let fallbackKey='';")
+edit("technical.add(r.id,r,{y:r.height+.022,details:r.id!=='pods'});continue;", "stationR2.floor(technical.add(r.id,r,{y:r.height+.022,details:r.id!=='pods'}),r.id);continue;")
+edit("uvs.push((x+z*.16)/26,(z-y*.49)/32);","uvs.push((x+z*.09)/2.8,(z-y*.54)/2.8);")
+edit("const groundMat=mats.rock.clone();groundMat.color.setHex(0xffffff);groundMat.vertexColors=true;groundMat.normalScale.set(.42,.42);geology.bind(groundMat,{strength:.92});", "const groundMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.97,metalness:0});stationR2.bind(groundMat,'rock',{metalness:0,normal:.93});")
+edit("concrete:[mats.concrete,mats.archiveFloor,mats.wallCement],road:", "concrete:[mats.archiveFloor],road:")
+edit("steel:[mats.steel,mats.dark,mats.reactorFloor,mats.wallWorkshop],grate:", "steel:[mats.steel,mats.reactorFloor],grate:")
+edit(" const scanMaterials=loadM15Scans(T,{", " stationR2.bind(mats.concrete,'concrete',{metalness:0,normal:.66,color:0xe5e8e8});stationR2.bind(mats.wallCement,'concrete',{metalness:0,normal:.66,color:0xc2c5c6});stationR2.bind(mats.dark,'paint',{metalness:.64,normal:.62,color:0x67777d});stationR2.bind(mats.wallWorkshop,'paint',{metalness:.46,normal:.67,color:0xb0bec3});const scanMaterials=loadM15Scans(T,{")
+edit("base.setRGB(...c.map(v=>Math.max(.06,Math.min(walk?.68:1.55,v))));","base.setRGB(...c.map(v=>Math.max(.09,Math.min(walk?.80:1.12,v*.85))));")
+edit("final.copy(bedding(base,x,y,z,!walk&&slope>.2)).lerp(deposit,talusMask(slopeFans,x,z)*.39).lerp(snow,snowCover*.76);","final.copy(bedding(base,x,y,z,!walk&&slope>.2)).lerp(deposit,talusMask(slopeFans,x,z)*.24).lerp(snow,snowCover*.62);")
+edit("const cm=mats.rock.clone();cm.side=T.DoubleSide;", "const cm=new T.MeshStandardMaterial({color:0x8e9298,roughness:.97,side:T.DoubleSide,metalness:0});stationR2.bind(cm,'rock',{metalness:0,normal:.85,color:0xb5b7ba});")
+edit("ready:Promise.all([partner.ready,", "ready:Promise.all([stationR2.ready(),partner.ready,")
+edit("origine:atelier.stats(),technicalFloor:", "origine:atelier.stats(),materiauxR2:stationR2.stats(),technicalFloor:")
+edit("disposed=true;atelier.dispose();talus.dispose();","disposed=true;atelier.dispose();stationR2.dispose();talus.dispose();")
+edit("geology.bind(mats.rock);geology.bind(mats.rockDark);geology.bind(mats.wetRock,{wet:true});", "stationR2.bind(mats.rock,'rock',{metalness:0,normal:.98,color:0x9ca5ad});stationR2.bind(mats.rockDark,'rock',{metalness:0,normal:.98,color:0x747c82});geology.bind(mats.wetRock,{wet:true});")
+dst.write_text(t)
+source=Path(__file__).parent;stats=json.loads((source/'stats.json').read_text());v=[[k,*[round(x,3) for x in [a['lo'][0],a['lo'][2],a['hi'][0],a['hi'][2]]]] for k,a in stats.items()];(dst.parent/'m15-origine-index.js').write_text('/* Bornes exportées par Blender, axes X/Z de la campagne. */\nexport const PACKETS='+json.dumps(v,separators=(',',':'))+';\n')
+

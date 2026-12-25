@@ -1,3 +1,4 @@
+import {preloadM15SurfaceBake} from './m15-surface-bake.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
@@ -62,7 +63,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m15-layout.js';
 import {VEILLE_POST} from './m15-veille.js';
-import {createM15Art} from './m15-art.js?v=eboulis-1';
+import {createM15Art} from './m15-art.js?v=eboulis-1-origine-r2';
 import {createM15Mission} from './m15-mission.js?v=rondes-4-veille-1-fluidite-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
@@ -194,9 +195,9 @@ function closeDocument(){
 }
 
 // ---------- World ----------
-function createWorld(profile){
+function createWorld(profile,surfaceBake=null){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM15Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=createM15Art(T,scene,{surfaceBake,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(m15WorldCollisions());
  if(!postProps){postProps=buildFamilyPost(T,{x:VEILLE_POST.x,y:VEILLE_POST.y,z:VEILLE_POST.z,yaw:VEILLE_POST.yaw});scene.add(postProps.group);}
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
@@ -242,14 +243,14 @@ function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m15-mission.js) ----------
 function startMission(){
- if($('pw-i2'))$('pw-i2').hidden=true;playerCover.show(false);
+ playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of [...L.INTERACTIONS,...L.EXPLORATION_LOGS])art.markDone(it.id,false);
  mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(game.player);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();arrivalWarmup?.reset();nyxArt?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
- for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
+ for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();spareShotMeshes.length=0;
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
  combatEffects?.reset();companion?.reset?.();
 }
@@ -288,13 +289,6 @@ function finishMission(){playerCover.show(false);
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Données transmises · Archives secondaires ${docs}/4 · ${ENDING.next}`;
  startButton.textContent='REJOUER LE NIVEAU 15 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
- if(!$('pw-i2')){
-  const link=document.createElement('button');link.id='pw-i2';link.className='primary';
-  link.textContent='INTERLUDE II · LA SIGNATURE →';
-  link.onclick=()=>location.assign('./interlude2.html?'+new URLSearchParams({character:characterId,source:'n15',quality:params.get('quality')||'auto'}));
-  $('home').before(link);
- }
- $('pw-i2').hidden=false;
  $('home').hidden=false;const debrief=addHideoutDebrief($('panel-text').parentElement,{level:15,characterId,game});$('home').onclick=()=>location.assign(debrief.href);
 }
 function missionLost(){playerCover.show(false);
@@ -388,9 +382,11 @@ function buildEnemyActor(e){
  model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
  return model;
 }
+// Meshes use one shared geometry and two shared materials; never recycle NPC rigs or effects.
+const spareShotMeshes=[],liveActorIds=new Set(),liveShotIds=new Set(),livePickupIds=new Set();
 function updateActors(dt){
  arrivalWarmup?.tick(game.enemies);
- const live=new Set();
+ const live=liveActorIds;live.clear();
  if(!nyxLabArt)nyxLabArt=createNyxLabArt(T,scene);nyxLabArt.update(mission.nyxGate,dt);
  const nyxStage=mission.stageId==='wave-b';if(nyxStage&&!nyxArt)nyxArt=createM15NyxArt(T,scene,{low:nyxLow});
  nyxArt?.update(mission.nyx,clock,game.time,nyxStage);
@@ -407,14 +403,14 @@ function updateActors(dt){
     enemyMeshes.delete(id);
   }
   enemyDestructionFX?.update(dt);
- const active=new Set();
+ const active=liveShotIds;active.clear();
  for(const b of game.bullets){
   active.add(b.id);let mesh=shotMeshes.get(b.id);
-  if(!mesh){mesh=new T.Mesh(projectileCore,b.hostile?shotMaterial.hostile:shotMaterial.friendly);shotMeshes.set(b.id,mesh);scene.add(mesh);}
+  if(!mesh){const mat=b.hostile?shotMaterial.hostile:shotMaterial.friendly;mesh=spareShotMeshes.pop()||new T.Mesh(projectileCore,mat);mesh.material=mat;shotMeshes.set(b.id,mesh);scene.add(mesh);}
   mesh.position.set(b.x,b.y,b.z);
  }
- for(const [id,o] of shotMeshes)if(!active.has(id)){scene.remove(o);shotMeshes.delete(id);}
- const items=new Set();
+ for(const [id,o] of shotMeshes)if(!active.has(id)){scene.remove(o);shotMeshes.delete(id);if(spareShotMeshes.length<96)spareShotMeshes.push(o);}
+ const items=livePickupIds;items.clear();
  for(const p of game.pickups){
   const id=p.id??(p.x+':'+p.z);items.add(id);let mesh=pickupMeshes.get(id);
   if(!mesh){mesh=createSupplyPickup(T,{kind:p.kind,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4,webgpu:!!renderer.backend?.isWebGPUBackend,low:low()}).root;pickupMeshes.set(id,mesh);scene.add(mesh);}
@@ -514,10 +510,13 @@ function gameTick(dt){
 const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
 const HOLD_LABEL={'gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉNÉRATEUR C',breche:'DÉFENSE DE LA BRÈCHE',noyau:'NOYAU DE CONTRÔLE',resonance:'RÉSONANCE',assaut:'ASSAUT ORDRE',relais:'NEUTRALISATION DU RELAIS',extraction:'EMBARQUEMENT DES CIVILS',evacuation:'ÉVACUATION FINALE'};
+const deckById=new Map(L.DECKS.map(d=>[d.id,d]));
+let areaX=NaN,areaZ=NaN,areaId;
+function areaForPlayer(){const {x,z}=game.player;if(x!==areaX||z!==areaZ){areaX=x;areaZ=z;areaId=L.areaAt(x,z);}return areaId;}
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
- const area=L.DECKS.find(a=>a.id===L.areaAt(game.player.x,game.player.z)),gate=mission.nyxGate;
+ const area=deckById.get(areaForPlayer()),gate=mission.nyxGate;
  const detail=gate.cleared?'Retraverser le sas et rejoindre l’héliport':gate.ready?(mission.nyx?'Neutraliser NYX-9':'Entrer dans le laboratoire par le sas ouest'):stageInfo?.label||'';
  const destination=gate.cleared?NYX_APPROACH:gate.ready&&!mission.nyx?(game.player.x>96?NYX_APPROACH:NYX_ENTRY):L.guideTarget(mission.stage,game.player);
  combatHud.setObjective({guided:!mission.nyx,guidance:mission.nyx?null:levelArrow([{...L.INTERACTIONS[mission.stage],...destination}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 15 · '+(area?.label||'Complexe ORDRE'),detail});
@@ -549,7 +548,7 @@ function animation(t,frame){
   startButton.disabled=false;startButton.textContent='RECOMMENCER →';
  }
  if(started){updateSubtitles(running||completed()?dt:0);updateLamp(dt);
-  const area=L.areaAt(game.player.x,game.player.z);
+  const area=areaForPlayer();
   cityBed?.update(dt,{active:running&&enableAudio&&!paused,area,indoor:m15Shelter(game.player.x,game.player.z)>.7,player:game.player,yaw,done:mission?.done||[],resonance:!!mission?.resonance,stage:mission?.stageId,obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
@@ -591,6 +590,8 @@ async function boot(){
   const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
   compactByDefault=compactMissionArt(profile,activeQuality);
   if(profile.economy&&!params.has('aerial')&&creatorMode(params)!=='control')compactHeroTextures??=createRefugeHeroTextureLoader(T,512);
+  // Fetch lossless tiles alongside renderer preparation; retain original generator as fallback.
+  const surfaceTask=preloadM15SurfaceBake(T,{compact:low()||(!!profile.phone&&activeQuality!=='high')});
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
@@ -601,7 +602,7 @@ async function boot(){
   traversal=L.createTraversal();
   traversal.navigation.rasterizeSolid=makeHeightfieldNavigationRaster(traversal.navigation.surface);
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
-  createWorld(profile);
+  createWorld(profile,await surfaceTask);
   await art.ready;
   if(creatorMode(params)==='control'){
    resize();

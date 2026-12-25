@@ -1,3 +1,4 @@
+import {stationR2For} from './m15-materials-r2.js';
 import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {NYX_LAB,NYX_PASSAGE,NYX_WALLS,NYX_COVER,NYX_DOOR} from './m15-nyx-lab-spec.js';
 // Batches by finish, not by room volume, to keep the dedicated arena inexpensive on mobile.
@@ -11,7 +12,7 @@ export function createNyxLabArt(T,scene){
  function add(k,x,y,z,w,h,d,yaw=0){if(!bins.has(k))bins.set(k,[]);bins.get(k).push([x,y,z,w,h,d,yaw]);}
  const y=NYX_LAB.y;
  const technical=createTechnicalFloorKit(T,root,{low:true});
- technical.add('nyx-lab',{x1:NYX_LAB.minX,x2:NYX_LAB.maxX,z1:NYX_LAB.minZ,z2:NYX_LAB.maxZ},{y:y+.011,details:false});
+ const surface=technical.add('nyx-lab',{x1:NYX_LAB.minX,x2:NYX_LAB.maxX,z1:NYX_LAB.minZ,z2:NYX_LAB.maxZ},{y:y+.011,details:false});const r2=stationR2For(scene);r2?.floor(surface,'nyx-lab');r2?.bind(mats.wall,'paint',{metalness:.73,normal:.60,color:0x85969c});r2?.bind(mats.metal,'floor-steel',{metalness:.9,normal:.72,color:0xc1c6c7});
  for(const f of [NYX_LAB,NYX_PASSAGE]){
   const w=f.maxX-f.minX,d=f.maxZ-f.minZ;
   add('floor',f.x,y-.168,f.z,w,.32,d);
