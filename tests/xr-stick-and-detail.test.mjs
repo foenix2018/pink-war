@@ -48,7 +48,7 @@ test('iPhone, Dell et Mac M2 restent en haute qualité même si le tampon doit b
   let t=0,ratio=1,grade=true;
   const r={shadowMap:{enabled:true},fpsPresentation:{stats:()=>({enabled:grade}),setEnabled:v=>{grade=v;}},getPixelRatio:()=>1,setPixelRatio:v=>{ratio=v;},render(){}};
   const frame=installRenderBudget(r,p,()=>t);const scene={isScene:true},cam={isPerspectiveCamera:true};
-  for(let i=0;i<250;i++){t+=42;r.render(scene,cam);}
+  for(let i=0;i<250;i++){t+=24+18*ratio;r.render(scene,cam);}// la carte graphique limite : réduire l'image l'accélère
   assert.ok(ratio<1&&ratio>=p.frameMinimumScale);assert.equal(frame.stats().quality,'high');assert.equal(grade,true);assert.equal(r.shadowMap.enabled,true);
   for(let i=0;i<300;i++){t+=14;r.render(scene,cam);}
   assert.ok(ratio>p.frameMinimumScale);
