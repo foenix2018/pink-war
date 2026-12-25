@@ -1075,6 +1075,8 @@ async function boot(){
     if(combat){
      if(hudIdle?.bullets.length)range.clear(hudIdle);
      g.player.crouched=player.crouched;
+     // Pas en avant des coups au contact : le joueur de ce niveau a ses propres collisions.
+     g.advancePlayer=(dx,dz)=>{if(xr?.active)return;walkInStation(dx,dz,space());g.player.x=player.x;g.player.z=player.z;};
      const battle=fightRuntime(),guardBattle=isOrdreField();
      const targetedAim=()=>{const ray=aim();ray.direction=suitLock.resolveShot(g,ray.origin,ray.direction);return ray;};
      try{

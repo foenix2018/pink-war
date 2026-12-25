@@ -44,7 +44,7 @@ import { hostileShotProfile, predictShot } from './enemy-fire.js';
 import {SP09} from './sp09-profile.js';
 import { enemyDurability, enemyVolley, rangedMuzzle, enemyScale, enemySightPoint, remembersCoverContact, aimReco1, robotTargetSpheres } from './enemy-combat.js';
 import { sweepBlade, bladeBulletContact, reflectedVelocity } from './blade-combat.js';
-import { SHIELD_MAX, CHARGE_START, CHARGE_FUSE, CHARGE_RADIUS, soakDamage, rechargeShield, meleeStrike, meleeCombo, meleeInContact, updateMelee, throwCharge, grantCharges, updateCharges, forwardOf, MELEE_IMPACT_DELAY } from './armor-combat.js';
+import { SHIELD_MAX, CHARGE_START, CHARGE_FUSE, CHARGE_RADIUS, soakDamage, rechargeShield, meleeCombo, meleeInContact, updateMelee, throwCharge, grantCharges, updateCharges, forwardOf, MELEE_IMPACT_DELAY } from './armor-combat.js';
 // World units are metres. The playable arena is exactly 200 × 200 m.
 export const ARENA_SIZE = 200;
 
@@ -402,7 +402,7 @@ export class ArenaGame {
     this.lastDamage = 0; this.regenerating = false;
     // Armour layer (armor-combat.js): shield on when an engine enables it, two impulse charges to start.
     this.player.shield = this.shieldCapacity || 0; this.player.shieldDeployed=false;this.player.shieldHitAt=-100;this.player.shieldBreakAt=-100;this.shieldGeneration=(this.shieldGeneration||0)+1; this.shieldCharging = false; this.lastHit = null;
-    this.grenade40ReadyAt=0;this.charges = CHARGE_START; this.thrownCharges = []; this.chargeReadyAt = 0; this.meleeReadyAt = 0; this.meleeAt = -99; this.meleePending = null; this.meleeChain = null; this.meleeKind = 'butt'; this.meleeHit = false; this.meleeDelay = 0; this.chargeAt = -99;
+    this.grenade40ReadyAt=0;this.charges = CHARGE_START; this.thrownCharges = []; this.chargeReadyAt = 0; this.meleeReadyAt = 0; this.meleeAt = -99; this.meleePending = null; this.meleeChain = null; this.meleeStage = null; this.meleeBuffer = 0; this.meleeSlides = []; this.meleeKind = 'butt'; this.meleeHit = false; this.meleeDelay = 0; this.chargeAt = -99;
     for(const nav of this.stairNavigation){nav.refreshAt=-1;nav.goal=-1;}
     if(this.mode)this.configureWeaponAccess();
     this.updateLifts(0);
@@ -890,7 +890,8 @@ export class ArenaGame {
     if(!this.player.shieldDeployed)releaseGrapple(this,{reason:'shield'});
     this.player.shieldDeployed=!this.player.shieldDeployed;this.event('projected-shield-toggle',{active:this.player.shieldDeployed});return true;
   }
-  melee(forward = forwardOf(this.player.yaw)) { return withActiveCampaignEnemies(this,()=>meleeStrike(this,forward)); }
+  // Touche X, manette, bouton Charge : le même combo, un coup par appui (six au plus).
+  melee(forward = forwardOf(this.player.yaw)) { return this.meleeCombo(forward); }
   meleeCombo(forward = forwardOf(this.player.yaw)) { return withActiveCampaignEnemies(this,()=>meleeCombo(this,forward)); }
   meleeInContact(forward = forwardOf(this.player.yaw)) { return withActiveCampaignEnemies(this,()=>meleeInContact(this,forward)); }
   // SILEX 40 mm uses the grenade control; armour charges keep their own pool.
@@ -913,6 +914,8 @@ export class ArenaGame {
   }
   grantCharges(count = 1) { grantCharges(this, count); }
   knockback(enemy, dx, dz) { moveInArena(enemy, dx, dz, enemy.radius || .5, this.obstacles); }
+  // Pas en avant d'un coup au contact (armor-combat.js) : mêmes collisions que la marche.
+  advancePlayer(dx, dz) { moveInArena(this.player, dx, dz, .55, this.obstacles); }
   // Visible charges in flight join the companions' energy spheres as dangers the machines step away from.
   chargeHazards() {
     const charges = (this.thrownCharges || []).map(c => ({ x: c.x, y: c.y, z: c.z, vx: c.vx, vz: c.vz, life: c.fuse??CHARGE_FUSE, age: this.time - c.thrownAt, radius: c.radius??CHARGE_RADIUS }));
@@ -1115,7 +1118,7 @@ export class ArenaGame {
     const lateralSpeed=Math.max(-PLAYER_SPEEDS.strafeMax,Math.min(PLAYER_SPEEDS.strafeMax,ix*speed));
     const oldX=p.x,oldZ=p.z,oldY=p.elevation,wasGrounded=p.grounded;
     const moveScale=input.touchMoving?TOUCH_SPEED_MULTIPLIER:input.gamepadMoving?GAMEPAD_SPEED_MULTIPLIER:1;
-    const slide=slideVelocity(p,dt);
+    const slide=slideVelocity(p,dt);this.xrInput=Number.isFinite(input.xrRunBlend);
     if(crouchedBefore&&!p.crouched&&lowCeiling())p.crouched=true;
     const travel=coverMove?
       (this.planarVelocity.x=clamp(coverMove.vx,-4,4),this.planarVelocity.z=clamp(coverMove.vz,-4,4),

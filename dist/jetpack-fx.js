@@ -120,7 +120,10 @@ export function createJetpackFX(root,anchor,{masculine=false}={}){
   }
   smoke.instanceMatrix.needsUpdate=true;smoke.instanceColor.needsUpdate=true;
  }
- return {root:mount,setStage,setBackSurface,update,dispose(){
+ /** Sorties réelles des tuyères dans le monde (position, orientation : la flamme part vers −y). Vide sans réacteur monté. */
+ const sortiesMonde=[0,1].map(()=>({position:new T.Vector3(),quaternion:new T.Quaternion()}));
+ function sorties(){if(!mount.visible||!flames.length)return [];return flames.map((f,i)=>{const s=sortiesMonde[i]||(sortiesMonde[i]={position:new T.Vector3(),quaternion:new T.Quaternion()});f.exit.updateWorldMatrix(true,false);f.exit.getWorldPosition(s.position);f.exit.getWorldQuaternion(s.quaternion);return s;});}
+ return {root:mount,setStage,setBackSurface,sorties,update,dispose(){
   mount.removeFromParent();model?.dispose();smoke?.dispose();readout?.dispose();
   for(const g of geometries)g.dispose();for(const m of materials)m.dispose();
  }};

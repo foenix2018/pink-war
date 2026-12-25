@@ -12,6 +12,7 @@ import {createAegisArmor} from './aegis-v3.js';
 import {heroGaitReference} from './hero-locomotion.js';
 import {heroMeleeSample} from './hero-melee-pose.js';
 import {HERO_MELEE_MOTION} from './hero-melee-motion-data.js';
+import {createHeroFreefallPose} from './hero-freefall-pose.js';
 import {createHeroBodyMotion} from './hero-body-motion.js';
 import {createJetpackFX} from './jetpack-fx.js?v=ajustement-229';
 
@@ -105,7 +106,19 @@ export function createRLHSoldier(kit,createGun,profile){
   const armor=createAegisArmor(actor,kit,profile);
   const chestRest=body.getWorldPosition(new T.Vector3());
   const climbPose=createHeroMantlePose(actor);
-  let rightClimb=null;
+  let rightClimb=null,freefall=null,slung=false;
+  // Chute libre (flight.fall) : poses entières par-dessus l'animation de base, arme sanglée sur la poitrine, mains nues ouvertes.
+  const slingQ=new T.Quaternion().setFromEuler(new T.Euler(-1.45,0,.42)),slingP=new T.Vector3();
+  function poseFreefall(fall,dt){
+    freefall??=createHeroFreefallPose({root,actor,hips});if(!freefall.poser(fall))return;
+    const w=fall.w,open=w>.45;root.updateMatrixWorld(true);
+    slingP.copy(root.worldToLocal(body.getWorldPosition(new T.Vector3()))).add(new T.Vector3(.10,.02,-.17));mount.position.lerp(slingP,w);mount.quaternion.identity().slerp(slingQ,w);
+    if(!open)return;
+    slung=true;gun.userData.hand.visible=gun.userData.support.visible=false;
+    if(!rightClimb){rightClimb=createGlove(kit.gloves,{sleeve:false});rightClimb.name='Main droite en appui';root.add(rightClimb);}
+    rest.visible=rightClimb.visible=true;rest.userData.animate({relax:.8},dt);rightClimb.userData.animate({relax:.8},dt);
+    fitClimbGlove(rest,arms[0].hand,0);fitClimbGlove(rightClimb,arms[1].hand,0);
+  }
   const climbPalmAxis=new T.Vector3(0,1,0),openGloveQ=new T.Quaternion(),rootQ=new T.Quaternion(),axisQ=new T.Quaternion();
   const climbSmooth=k=>{k=clamp(k);return k*k*(3-2*k);};
   function solveClimbHands(climb){
@@ -168,7 +181,8 @@ export function createRLHSoldier(kit,createGun,profile){
     // Permission and actual equipped stage are separate: stage >=4 keeps the
     // same reactor while its dorsal fit follows the equipped mesh.
     const cap=flight.jetpackStage;
-    jetpackFX.setStage(cap==null?equippedStage:Math.min(equippedStage,cap>=3?equippedStage:cap));
+    // Largage : le module de vol est sur le dos, même avec une tenue qui n'en a pas d'origine.
+    jetpackFX.setStage(flight.fall?Math.max(3,equippedStage):cap==null?equippedStage:Math.min(equippedStage,cap>=3?equippedStage:cap));
     jetpackFX.update(dt,!!flight.jetpack,flight.jetpackFuel??1,{
       pulse:flight.pneumaticPulse,lateral:motion.lateral,forward:motion.forward
     });
@@ -246,6 +260,8 @@ export function createRLHSoldier(kit,createGun,profile){
       dt=clamp(dt,0,.08);if(dt===0){actor.skeleton.update();return;}
       mount.visible=!flight.mantle;
       if(rightClimb)rightClimb.visible=false;
+      if(slung){slung=false;gun.userData.hand.visible=true;}
+      if(!flight.fall&&freefall?.etat.w){freefall.etat.w=0;mount.quaternion.identity();}
       if(flight.mantle){
         root.rotation.y=flight.mantle.yaw;
         actor.animateNative(time,dt,'idle',1);
@@ -291,7 +307,7 @@ export function createRLHSoldier(kit,createGun,profile){
       tpsWeight+=(Number(!!worldAim)-tpsWeight)*(1-Math.exp(-dt*17));
       if(worldAim)alignWorldWeapon(flight.aimTarget,flight.aimHand,trigger>.1?.95:tpsWeight*.9);
       gun.userData.animateHands(trigger,.18+recoilBody*.3,reload,dt);rest.userData.animate({relax:.65},dt);attachFreeHand();
-      solveArms();actor.skeleton.update();
+      solveArms();if(flight.fall)poseFreefall(flight.fall,dt);actor.skeleton.update();
       updateThrusters(dt,flight,motionState,this.equipmentLevel);
     },
     dispose(){jetpackFX.dispose();armor.dispose();actor.dispose();rest.userData.dispose();rightClimb?.userData.dispose();gun.userData.disposeDynamic?.();}

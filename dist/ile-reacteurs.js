@@ -22,15 +22,18 @@ vec3 c=mix(vec3(1.,.96,.9),uC,smoothstep(.0,.42,l));c=mix(c,vec3(1.,.42,.12),smo
 vec3 c=vec3(cos(graine.x)*r,.25+t*(1.1+1.5*graine.y),sin(graine.x)*r);vec4 p=modelViewMatrix*vec4(c,1.);p.xy+=position.xy*(1.1+t*4.2);vA=(1.-t)*smoothstep(0.,.12,t)*uP*smoothstep(1.2,4.,-p.z);gl_Position=projectionMatrix*p;}`,
   fragmentShader:'uniform float uL;varying vec2 vU;varying float vA;void main(){float d=max(0.,1.-dot(vU,vU));gl_FragColor=vec4(mix(vec3(.17,.14,.15),vec3(.72,.46,.34),uL*.6),d*d*vA*.5);}'});
  const poussiere=new T.Mesh(pg,pm);poussiere.frustumCulled=false;poussiere.visible=false;poussiere.renderOrder=7;poussiere.name='Île / poussière';scene.add(poussiere);
- let force=0,residu=0;
+ let force=0,residu=0;const inverse=new T.Quaternion();
  return {groupe,poussiere,get force(){return force;},
   /** `casque` : vue à la première personne, les flammes passent devant les pieds pour être vues. poussee 0..1 ; hauteur au-dessus du sol ; corps {x,y,z,cap}. */
-  suivre(dt,{poussee=0,hauteur=99,corps,sol=0,casque=false}){
-   force+=(poussee-force)*Math.min(1,dt*(poussee>force?26:7));if(poussee===0&&force<.01)force=0;
+  suivre(dt,{poussee=0,hauteur=99,corps,sol=0,casque=false,tuyeres=null}){
+   force+=(poussee-force)*Math.min(1,dt*(poussee>force?26:hauteur>.05?7:20));if(poussee===0&&force<.01)force=0;
    residu=Math.max(residu-dt*.5,force*lisse(16,3,hauteur));
    groupe.visible=force>0;poussiere.visible=residu>.01;u.uT.value+=dt;
-   if(force>0){groupe.position.set(corps.x,corps.y,corps.z);groupe.rotation.y=corps.cap;jets.forEach((j,i)=>{const c=i?1:-1;j.g.position.set(c*(casque?.64:.27),casque?.62:1.12,casque?-.42:.30);j.g.rotation.z=c*(casque?.04:.10);j.g.scale.set(casque?.6:1,1,casque?.6:1);});u.uF.value=.35+force*.9;
-    const v=.94+.12*Math.sin(u.uT.value*71)+.06*Math.sin(u.uT.value*37);for(const j of jets){j.f.scale.set(.75+force*.55,(1.1+force*3.4)*v,.75+force*.55);j.k.scale.set(1,(.7+force*1.9)*v,1);}}
+   if(force>0){groupe.position.set(corps.x,corps.y,corps.z);groupe.rotation.y=corps.cap;const reel=!casque&&tuyeres?.length>=2;
+    // Vue extérieure : chaque flamme sort de sa vraie tuyère, dans son axe, quelle que soit l'attitude du corps.
+    if(reel){groupe.updateMatrixWorld(true);groupe.getWorldQuaternion(inverse).invert();jets.forEach((j,n)=>{const s=tuyeres[n];groupe.worldToLocal(j.g.position.copy(s.position));j.g.quaternion.copy(inverse).multiply(s.quaternion);j.g.scale.setScalar(1);});}
+    else jets.forEach((j,i)=>{const c=i?1:-1;j.g.position.set(c*(casque?.64:.27),casque?.62:1.12,casque?-.42:.30);j.g.rotation.set(0,0,0);j.g.rotation.z=c*(casque?.04:.10);j.g.scale.set(casque?.6:1,1,casque?.6:1);});u.uF.value=.35+force*.9;
+    const large=reel?.50+force*.22:.75+force*.55,v=.94+.12*Math.sin(u.uT.value*71)+.06*Math.sin(u.uT.value*37);for(const j of jets){j.f.scale.set(large,(1.1+force*3.4)*v,large);j.k.scale.set(reel?.72:1,(.7+force*1.9)*v,reel?.72:1);}}
    lampe.intensity=force*230*(.9+.1*Math.sin(u.uT.value*53));
    if(poussiere.visible){poussiere.position.set(corps.x,sol,corps.z);up.uP.value=Math.min(1,residu*1.25);up.uL.value=force;}
   },

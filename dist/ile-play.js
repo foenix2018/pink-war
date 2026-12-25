@@ -39,6 +39,7 @@ import {normalizeMissionQuality} from './mission-quality.js';
 import {saveM19Checkpoint} from './m19-checkpoint-index.js';
 import {ETAPES,RELAIS,DEFENSES,GARDES,PATROUILLES,BORNES,obstacles,creerTraversee,hauteurIle,solIle,lireIle,noterIle} from './ile-plan.js';
 import {creerChute,LARGAGE} from './ile-chute.js';
+import {creerCorps,ecartArrivee,ARRIVEE} from './ile-corps.js';
 import {creerRepere} from './ile-repere.js';
 import {creerReacteurs,creerSonsChute} from './ile-reacteurs.js';
 import {creerMer} from './ile-mer.js';
@@ -103,10 +104,11 @@ function placerCamera(dt,vise){
  const optique=weaponOptic(game.weapon),portrait=camera.aspect<1,base=(tiers?64:67)+(portrait?9:0)+(vol?clamp(-chute.vy/55,0,1)*11:0);camera.fov=optique&&!vol?base+(magnifiedFov(base,optique.magnification)-base)*visee:base;
  const near=vol?.3:.065;if(camera.near!==near)camera.near=near;
  if(tiers){
-  const D=vol?3.5:3.1,a={x:p.x,y:oeil-.11,z:p.z},b={x:p.x+Math.sin(yaw)*D*Math.cos(pitch)+Math.cos(yaw)*(vol?.75:.5),y:oeil-Math.sin(pitch)*D,z:p.z+Math.cos(yaw)*D*Math.cos(pitch)-Math.sin(yaw)*(vol?.75:.5)};let u=1;
+  const D=vol?4.1:3.1,a={x:p.x,y:oeil-.11,z:p.z},b={x:p.x+Math.sin(yaw)*D*Math.cos(pitch)+Math.cos(yaw)*(vol?.75:.5),y:oeil-Math.sin(pitch)*D,z:p.z+Math.cos(yaw)*D*Math.cos(pitch)-Math.sin(yaw)*(vol?.75:.5)};let u=1;
   if(!vol||chute.hauteur<12){if(!vol)cover.cameraEnd(b);b.y=Math.max(b.y,hauteurIle(b.x,b.z)+.3);for(const o of cameraColliders){if(Math.abs(o.x-p.x)>o.hx+5||Math.abs(o.z-p.z)>o.hz+5)continue;const t=shotIntersection(a,b,o);if(t!==null)u=Math.min(u,Math.max(.05,t-.05));}}
   camera.position.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);
  }
+ if(vol&&corps&&!tiers&&!settings.reduceMotion)camera.rotation.z+=corps.roll*.32;
  if(secousse>.0005){const t=temps*41,s=secousse*(settings.reduceMotion?.25:1);camera.position.x+=Math.sin(t*1.31)*s*.5;camera.position.y+=Math.sin(t*1.73+1)*s*.6;camera.rotation.z+=Math.sin(t*1.13+2)*s*.32;camera.rotation.x+=Math.sin(t*1.57)*s*.22;}
  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  const ads=flatSightPose(optique,visee);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);weapon.visible=!tiers&&!vol;cover.show(tiers&&!vol);
@@ -114,8 +116,9 @@ function placerCamera(dt,vise){
 
 // ---- largage et chute
 const COMPTE=[[.4,'Le Goéland est sur l’île. ORDRE nous a déjà vus.'],[3.6,'Je pose un repère sur la terrasse. Garde-le sous tes pieds.'],[7.0,'Tes réacteurs s’allument seuls sous cinquante mètres. Largage dans trois…']];
-let compte=0;
+let compte=0,corps=null,auSol=0;const ecart={x:0,y:0,z:0};   // attitude du corps ; temps depuis l'atterrissage (0 = pas de largage en cours)
 function preparerChute(){
+ corps=creerCorps();auSol=0;
  chute=creerChute({sol:(x,z)=>Math.max(0,hauteurIle(x,z))});compte=0;dernierCompte=99;yaw=0;pitch=-.72;secousse=0;document.body.classList.add('en-chute');writeHidden($('altimetre'),false);
  Object.assign(game.player,{x:chute.x,z:chute.z,elevation:chute.y,verticalSpeed:0,grounded:false,crouched:false});
 }
@@ -130,13 +133,14 @@ function evenementsChute(){
 function atterrir(){
   document.body.classList.remove('en-chute');writeHidden($('altimetre'),true);Object.assign(game.player,{x:chute.x,z:chute.z,elevation:hauteurIle(chute.x,chute.z),verticalSpeed:0,grounded:true,airJumps:0});
  game.planarVelocity.x=game.planarVelocity.z=0;secousse=.10;vibrer(160);pitch=clamp(pitch,-.12,.12);pas?.play('concrete',{destination:audio?.destination,speed:8,foot:0});
- etape=0;noterIle(hero,0);hud.setCompanionAvailable(true);dire('Atterrissage confirmé. La batterie côtière tient la montée : reste à couvert.',5.5);poserAuSol();
+ etape=0;noterIle(hero,0);auSol=1e-3;dire('Atterrissage confirmé. Je descends te rejoindre.',3.2);poserAuSol();
 }
 function poserAuSol(){ // dernière vérification : jamais posé dans un volume
  const p=game.player;for(let r=0;r<6;r+=.5)for(let a=0;a<6.28;a+=.52){const x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;if(game.traversal.canWalk(x,z,.4)&&!colliders.some(o=>Math.abs(x-o.x)<o.hx+.38&&Math.abs(z-o.z)<o.hz+.38)){p.x=x;p.z=z;p.elevation=hauteurIle(x,z);return;}}
 }
 function volerChute(dt,mx,mz){
  const avant=chute.temps;chute.avancer(dt,mx,mz,yaw);evenementsChute();
+ corps?.avancer(dt,{phase:chute.phase,t:chute.t,hauteur:chute.hauteur,vy:chute.vy,mx,mz});
  const p=game.player;if(enVol()){Object.assign(p,{x:chute.x,z:chute.z,elevation:chute.y,verticalSpeed:chute.vy,grounded:false});}
  if(chute.phase==='drone'){
   while(compte<COMPTE.length&&chute.t>=COMPTE[compte][0]){dire(COMPTE[compte][1],3.1);compte++;}
@@ -161,7 +165,7 @@ function commencer(depuis=lireIle(hero)){
  for(const o of hostiles.values())o.removeFromParent();hostiles.clear();$('echec').open&&$('echec').close();
  game.mode='campaign';game.reset(hero);game.configureWeaponAccess({mode:'campaign',level:19});game.enableArmorShield?.();game.enableProjectedShields();
  Object.assign(game,{nextWave:Infinity,toSpawn:0,spawned:0,spawnTimer:Infinity,enemies:[],ordreTroopers:false,campaignArrivalPolicy:true,wave:5});
- etape=Math.max(0,depuis);porteVoulue=porte=etape>=2?1:0;vantaux.fait=null;vantaux(1e-4);defenses.reset();game.player.worldBounds=BORNES;poserObstacles();chute=null;
+ etape=Math.max(0,depuis);porteVoulue=porte=etape>=2?1:0;vantaux.fait=null;vantaux(1e-4);corps=null;auSol=0;defenses.reset();game.player.worldBounds=BORNES;poserObstacles();chute=null;
  document.body.classList.remove('en-chute');writeHidden($('altimetre'),true);writeHidden($('alerte'),true);dire('');lacher();fx.reset?.();
  if(depuis<0){preparerChute();hud.setCompanionAvailable(false);}
  else{const d=ETAPES[etape].depart;Object.assign(game.player,{x:d.x,z:d.z,elevation:hauteurIle(d.x,d.z),verticalSpeed:0,grounded:true,crouched:false});yaw=d.yaw;pitch=0;hud.setCompanionAvailable(true);}
@@ -192,15 +196,18 @@ function viser(){
  const direction=from.lerp(to,t).sub(o);return {origin:o,direction:direction.dot(f)>.025?direction.normalize():f};
 }
 let usine;
+const pivot=new T.Vector3();
 function acteurs(dt,marche,sprint,tire){
+ if(auSol&&corps&&!enVol()){corps.avancer(dt,{phase:'pose',bouge:marche||tire});if(corps.w<=0)corps=null;}
  tenue();const p=game.player,m=rig?.model;
  if(m){
   const vol=enVol();m.root.visible=view==='third';m.root.position.set(p.x,p.elevation,p.z);if(!vol)cover.place(m.root);m.root.rotation.order='YXZ';m.root.rotation.y=vol?yaw:cover.yaw(yaw);
-  // À plat ventre dans l'air, redressé par les réacteurs.
-  const plat=vol&&(chute.phase==='chute'||chute.phase==='detection')?-1.18*clamp(chute.t/1.1,0,1):0;m.root.rotation.x+=(plat-m.root.rotation.x)*Math.min(1,dt*(vol?9:30));if(plat||Math.abs(m.root.rotation.x)>.01)m.root.position.y+=.9*Math.min(1,Math.abs(m.root.rotation.x));
+  // Le corps bascule autour du bassin ; les poses viennent de hero-freefall-pose.js.
+  const pi=corps?.pitch||0,ro=corps?.roll||0;m.root.rotation.x=pi;m.root.rotation.z=ro;
+  if(pi||ro){pivot.set(0,1,0).applyEuler(m.root.rotation);m.root.position.x-=pivot.x;m.root.position.y+=1-pivot.y;m.root.position.z-=pivot.z;}
   if(vol)m.jetpackFX?.setStage(Math.max(3,visuel));
   if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);
-  if(m.root.visible)m.animate(game.time||temps,marche,0,0,Number(tire),dt,vol?{airborne:true,verticalSpeed:chute.phase==='drone'?0:-4,jetpack:false,jetpackStage:Math.max(3,visuel),aim:false}:{...heroFlightFlags(p),crouched:p.crouched,sprint,firing:!!tire,bareHead:helmetRemoved(),...tpsAimFrame(T,{camera,enabled:true,aiming:visee>.2||tire,game,enemies:activeCampaignEnemies(game)})});
+  if(m.root.visible)m.animate(game.time||temps,marche,0,0,Number(tire),dt,vol?{fall:corps,jetpack:false,jetpackStage:Math.max(3,visuel),aim:false}:{...heroFlightFlags(p),...(corps?{fall:corps}:{}),crouched:p.crouched,sprint,firing:!!tire,bareHead:helmetRemoved(),...tpsAimFrame(T,{camera,enabled:true,aiming:visee>.2||tire,game,enemies:activeCampaignEnemies(game)})});
  }
  const vus=new Set();
  for(const e of visibleCampaignEnemies(game)){vus.add(e.id);let o=hostiles.get(e.id);if(!o){o=usine.create(e.elite,e.ranged,e.form);scene.add(o);hostiles.set(e.id,o);}
@@ -242,9 +249,14 @@ function tick(dt,fluide){
  defenses.update(game,{secured:s=>s<etape});fx.update(game,dt,camera);armor.update(game,dt);
  // réacteurs, vent, drone
  const vol=enVol(),pousse=vol?chute.poussee:0,vit=vol?Math.max(0,-chute.vy):0;
- reacteurs.suivre(dt,{poussee:pousse,hauteur:vol?chute.hauteur:0,corps:{x:p.x,y:p.elevation,z:p.z,cap:yaw},sol:hauteurIle(p.x,p.z),casque:view!=='third'});const rot=vivreDrone(dt);sons.suivre({vitesse:vit,poussee:pousse,drone:rot});
+ reacteurs.suivre(dt,{poussee:pousse,hauteur:vol?chute.hauteur:0,corps:{x:p.x,y:p.elevation,z:p.z,cap:yaw},sol:hauteurIle(p.x,p.z),casque:view!=='third',tuyeres:view==='third'?rig?.model.jetpackFX?.sorties?.():null});const rot=vivreDrone(dt);sons.suivre({vitesse:vit,poussee:pousse,drone:rot});
  air.suivre(dt,{camera,vitesse:vit,altitude:camera.position.y});
- companion.update(dt,{game,camera,active:!vol,escort:true,assistance:true,torchEnabled:false,tracked:false,reloadGun:view==='third'?rig?.model.gun:weapon,audioContext:audio,sound:settings.sound!==false});
+ // Cara / Gaby ne suit pas la chute (elle parle par radio) : elle descend après l'atterrissage et se cale à sa place.
+ const la=!vol&&(!auSol||auSol>=ARRIVEE.attente),R=companion.root.position;R.x-=ecart.x;R.y-=ecart.y;R.z-=ecart.z;ecart.x=ecart.y=ecart.z=0;
+ companion.update(dt,{game,camera,active:la&&!(auSol&&auSol<ARRIVEE.attente+ARRIVEE.duree),escort:true,assistance:true,torchEnabled:false,tracked:false,reloadGun:view==='third'?rig?.model.gun:weapon,audioContext:audio,sound:settings.sound!==false});
+ if(!la)companion.root.visible=false;
+ else if(auSol){const e=ecartArrivee(auSol,yaw);Object.assign(ecart,e);R.x+=e.x;R.y+=e.y;R.z+=e.z;}
+ if(auSol&&!vol){const avant=auSol;auSol+=dt;if(avant<ARRIVEE.attente+ARRIVEE.duree&&auSol>=ARRIVEE.attente+ARRIVEE.duree){hud.setCompanionAvailable(true);dire('Je suis là. La batterie côtière tient la montée : reste à couvert.',5);auSol=0;}}
  vantaux(dt);
  // étapes, repère de Cara / Gaby
  if(!vol){if(etape===0&&p.z<ETAPES[0].but.z+7&&Math.abs(p.x)<22)avancerEtape(1);if(etape===2&&porte>.55&&p.z<-124.2)return void entrerCitadelle();}
@@ -305,7 +317,7 @@ async function boot(){
  charger(1,'Prêt');$('partir').hidden=false;const d=params.get('resume')==='0'?-1:lireIle(hero);if(d>=0)writeText($('partir'),'Reprendre l’assaut');
  $('partir').onclick=()=>{son();$('load').hidden=true;document.body.classList.add('en-jeu');commencer(d);};$('reprendre').onclick=()=>{son();commencer();};
  if(params.get('autostart')==='1')$('partir').click();else $('partir').focus({preventScroll:true});requestAnimationFrame(frame);
- if(params.has('debug'))window.__ILE={get game(){return game;},get chute(){return chute;},gardes,defenses,scene,rendu,get rig(){return rig;},etat:()=>({running,paused,etape,phase:chute?.phase,view,porte,x:game.player.x,z:game.player.z,y:game.player.elevation,hp:game.player.hp,sons:sons.charges(),info:{...renderer.info.render}}),
+ if(params.has('debug'))window.__ILE={get camera(){return camera;},get corps(){return corps;},get compagne(){return companion.root;},get game(){return game;},get chute(){return chute;},gardes,defenses,scene,rendu,get rig(){return rig;},etat:()=>({running,paused,etape,phase:chute?.phase,view,porte,x:game.player.x,z:game.player.z,y:game.player.elevation,hp:game.player.hp,sons:sons.charges(),info:{...renderer.info.render}}),
   figer(v=true){frame.fige=v;},avancer(n=1,dt=1/30){for(let i=0;i<n;i++)if(running)tick(dt,fluide);},dessiner,tp(x,z,a=yaw,b=0){Object.assign(game.player,{x,z,elevation:hauteurIle(x,z),grounded:true,verticalSpeed:0});yaw=a;pitch=b;},vise(a,b){yaw=a;pitch=b;},vue:choisirVue,agir,commencer,
   voir(o,v){hud.setVisible(false);weapon.visible=false;camera.near=.3;camera.position.set(...o);camera.lookAt(...v);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);dessiner();}};
 }

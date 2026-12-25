@@ -122,7 +122,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
     animate(time,moving,recoil,reload,trigger,dt,flight);
     const locomotion=model.locomotion||{};
     const travelling=(locomotion.speed||0)>.1;
-    const movement=flight.airborne?'jump':flight.crouched&&travelling?'crouchWalk':
+    const movement=flight.airborne||flight.fall&&!flight.fall.sol?'jump':flight.crouched&&travelling?'crouchWalk':
       model.nativeMotion==='run'?'run':travelling?'walk':'idle';
     if(cape.anchor.visible)cape.update(time,movement,.63,{velocity:locomotion.forward||0,lateral:locomotion.lateral||0,turn:locomotion.turn||0,vertical:locomotion.verticalSpeed||0});
     if(tabard.anchor?.visible!==false)tabard.update(time,movement,.63,{velocity:locomotion.forward||0,lateral:locomotion.lateral||0,turn:locomotion.turn||0,vertical:locomotion.verticalSpeed||0});

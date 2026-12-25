@@ -48,13 +48,14 @@ test('le stand : le sac est un mannequin de mêlée, le combo le frappe, le sac 
   assert.ok(g.meleeCombo({x: 0, z: -1}));
   for (let i = 0; i < 25; i++) { g.step(.02, {}); art.update(g); }
   assert.equal(dummy.hits, 1, 'un appui = un coup : rien ne s\'enchaîne tout seul');
-  for (const kind of ['kick', 'punch']) {
+  for (const kind of ['punch', 'kick']) {
     // on rappuie une fois le coup précédent récupéré, dans la fenêtre du combo
-    while (!g.meleeCombo({x: 0, z: -1})) { g.step(.02, {}); art.update(g); }
+    while (g.time < g.meleeReadyAt) { g.step(.02, {}); art.update(g); }
+    assert.ok(g.meleeCombo({x: 0, z: -1}));
     for (let i = 0; i < 20; i++) { g.step(.02, {}); art.update(g); }
     assert.equal(dummy.lastKind, kind);
   }
-  assert.equal(dummy.hits, 3, 'crosse, pied, poing');
+  assert.equal(dummy.hits, 3, 'crosse, poing, pied');
   assert.equal(dummy.combo, 3);
   assert.equal(g.enemies.length, 0, 'aucun ennemi n\'est créé');
   art.dispose();

@@ -874,6 +874,8 @@ async function boot(){
   }
   if(!blocked&&stage<21){
    const g=hudGame(),inFight=!!encounter?.activeAt(p);
+   // Pas en avant des coups au contact : mêmes collisions que la marche de ce niveau.
+   if(g)g.advancePlayer=(dx,dz)=>{if(xr?.active)return;move(p,dx,dz,...gates(),(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor,chapterCeiling));g.player.x=p.x;g.player.z=p.z;};
    if(openRangeGame&&(inFight||g!==openRangeGame)){range.clear(openRangeGame);openRangeGame=null;}
    guardTime+=dt;
    if(inFight&&ordreGuards&&stage>=15){
