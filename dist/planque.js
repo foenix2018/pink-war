@@ -1,6 +1,6 @@
 import {createRefugeSphereConversation} from './refuge-sphere-conversation.js';
 import {createCompanionFlightAudio} from './companion-flight-audio.js';
-import {mountRefugePause} from './planque-pause.js?v=1';
+import {mountRefugePause} from './planque-pause.js?v=2';
 import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {REFUGE_BRIEFING_MAPS} from './aegis-refuge-briefing-map.js?v=1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
@@ -1192,14 +1192,14 @@ function refugeHudAction(kind){
 }
 function refugeMenuOpen(){return $('refuge-menu').open;}
 function setRefugeMenu(open){
- const menu=$('refuge-menu'),toggle=$('refuge-menu-toggle');
+ const menu=$('refuge-menu'),toggle=refugePause?.refugeButton;
  if(open===menu.open)return;
  if(open){
   if(!ready||opened||paused||leaving||vr?.active)return;
   clearMotion();heroAudio.stop();menu.showModal();
  }else menu.close();
  document.body.classList.toggle('refuge-menu-open',open);
- toggle.setAttribute('aria-expanded',String(open));
+ toggle?.setAttribute('aria-expanded',String(open));
 }
 function refreshRefugeHud(){
  if(!ready||!game)return;
@@ -1257,7 +1257,6 @@ function bindWorld(){
  window.addEventListener('pointerdown',unlockRefugeAudio,{passive:true});window.addEventListener('keydown',unlockRefugeAudio);
  window.addEventListener('pagehide',()=>{heroAudio.stop();salonStereo?.dispose();salonStereo=null;refugeAudio?.dispose();refugeAcoustics?.dispose();refugeReverb?.dispose();refugeAudio=null;refugeAcoustics=null;refugeReverb=null;});
  const menu=$('refuge-menu');
- $('refuge-menu-toggle').onclick=()=>setRefugeMenu(true);
  $('recall-hall-spheres').onclick=()=>void recallHallSpheres();
  $('refuge-menu-close').onclick=()=>setRefugeMenu(false);
  menu.addEventListener('cancel',e=>{e.preventDefault();setRefugeMenu(false);});
@@ -1288,7 +1287,7 @@ function bindWorld(){
   applyQuality:quality=>{
    savedQuality=quality;resize(graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu,rendererHint:params.get('renderer')},savedQuality));
   },
-  commands:$('refuge-pause-commands')
+  commands:$('refuge-pause-commands'),toggleSlot:$('refuge-pause-slot'),onOpenRequest:pauseHideout,onRefuge:()=>setRefugeMenu(true)
  });
  $('pause-button').onclick=pauseHideout;
  $('civil-outfit').onclick=async()=>{

@@ -82,14 +82,19 @@ body[data-view=drone] #stick{display:block}
 .refuge-vital-bars i {height:2px;border-radius:3px;background:linear-gradient(90deg,currentColor var(--fill,100%),#ffffff26 0);}
 #refuge-hp-bar {color:var(--accent);}
 #refuge-shield-bar {color:#b9e0f4;}
-#refuge-menu-toggle {
- pointer-events:auto; display:flex; align-items:center; gap:9px; min-height:44px;
- padding:7px 13px;border-radius:16px;border-color:var(--accent);font-weight:700;font-size:13px;
+/* Identical round two-bar pause control to the campaign HUD. The button
+   itself is mounted by fracture-menu.js, not recreated. */
+#refuge-pause-slot{align-self:flex-start;pointer-events:none}
+body[data-pw-glass-module=refuge] #refuge-pause-toggle{
+ pointer-events:auto;display:flex;align-items:center;justify-content:center;
+ width:44px;height:44px;min-width:44px;padding:10px;border-radius:50%;
+ border:1px solid var(--pw-glass-edge,#ffffff70);color:#fff;
+ background:var(--pw-game-glass,#11243299);box-shadow:var(--pw-glass-lip,inset 0 1px #fff3);
+ backdrop-filter:none;-webkit-backdrop-filter:none;touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent;
 }
-#refuge-menu-toggle::before {
- content:''; width:15px; height:12px; border-block:1.5px solid currentColor;
- background:linear-gradient(currentColor,currentColor) center / 100% 1.5px no-repeat;
-}
+#refuge-pause-toggle svg{width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#refuge-pause-toggle:active{box-shadow:var(--pw-glass-lip),0 0 12px #a9d8ffa1!important}
 #refuge-menu {
  position:fixed; margin:0;
  inset:calc(env(safe-area-inset-top) + 12px) max(12px,env(safe-area-inset-right)) auto auto;
@@ -120,8 +125,8 @@ body[data-view=drone] #stick{display:block}
 }
 #refuge-menu a {display:grid; place-items:center; border-radius:9px; border:1px solid #a6b9d344;}
 #civil-outfit {grid-column:1 / -1;}
-#refuge-menu-toggle,#refuge-menu button,#refuge-menu a,#action,#panel-return-outfit {-webkit-tap-highlight-color:transparent;}
-#refuge-menu-toggle:active,#refuge-menu button:active,#action:active,#panel-return-outfit:active {background:#29415a;}
+#refuge-pause-toggle,#refuge-menu button,#refuge-menu a,#action,#panel-return-outfit {-webkit-tap-highlight-color:transparent;}
+#refuge-pause-toggle:active,#refuge-menu button:active,#action:active,#panel-return-outfit:active {background:#29415a;}
 #refuge-menu button[aria-pressed=true],#refuge-menu button[aria-current=true],#civil-outfit {border-color:var(--accent);}
 #action {
  z-index:4; display:flex; align-items:center; justify-content:center; gap:9px;
