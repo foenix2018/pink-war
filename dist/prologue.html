@@ -30,5 +30,10 @@ button{color:#190e17;background:#ff92bf;border:0;justify-self:center}
 <noscript>Active JavaScript pour regarder le film.</noscript></section>
 <a href="./index.html?screen=chapters" id="skip">Passer ›</a>
 </main>
+<script type="module">
+// Mode Histoire : le film s'enchaîne avec l'arrivée dans la vallée, commandes en main. Mode « Rejouer » : retour à la carte.
+import {apresPrequel} from './vallee-route.js';
+try{const s=JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};document.getElementById('skip').href=apresPrequel(localStorage,{characterId:localStorage.getItem('pink-war-character'),quality:s.quality});}catch{}
+</script>
 <script type="module" src="./prequel-film.js?v=88-1"></script>
 </body></html>

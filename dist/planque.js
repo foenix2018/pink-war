@@ -55,6 +55,7 @@ import {createLightBudget} from './light-budget.js';
 import {planqueSolides,planqueVide} from './planque-solides.js?v=1';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-raccords-1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
+import {arriveeSurface,valleeURL} from './vallee-route.js';
 import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3';
 import {createNanoForgePanel} from './nano-forge-ui.js';
 import {nanoWorkshopVRMenu} from './nano-workshop-panel.js';
@@ -340,7 +341,7 @@ async function boot(){
   if(!game.hideoutLoadout.includes(game.weaponIndex))game.weaponIndex=game.hideoutLoadout[0];
   game.player.carriedWeapons=game.hideoutLoadout;
   art.workshop.select('laser','standard',game.nano.profile.balance);
-  const fromRange=params.get('entrance')==='range',fromMission=isMissionRefugeArrival(params,profile);
+  const fromRange=params.get('entrance')==='range',fromSurface=arriveeSurface(params),fromMission=fromSurface||isMissionRefugeArrival(params,profile);
   const spawn=fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
   resize(graphics);bindWorld();
@@ -355,7 +356,7 @@ async function boot(){
    arrivalArmorPending=wornAtEntry;setCivilMode(!wornAtEntry);
    $('civil-outfit').hidden=false;$('civil-outfit').disabled=false;
   }
-  applyFitnessProfile();setView(startup.startInFirstPerson?'visit':fromMission?'third':params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');
+  applyFitnessProfile();setView(startup.startInFirstPerson?'visit':fromMission&&!fromSurface?'third':params.get('drone')==='1'?'drone':params.get('view')==='overview'?'overview':readPreferredView()==='third'?'third':'visit');
   updatePlayerCamera();refreshExteriorSky();progress(.97,'Premier affichage du refuge…');
   // Le nombre de lampes ne change plus d'une pièce à l'autre : chaque changement faisait recompiler toutes les matières (un gel à chaque seuil).
   if(decor){refugeLampes=createLightBudget(T,scene,{point:12,spot:2,ignorer:[decor.root]});refugeLampes.tenir();}
@@ -367,7 +368,7 @@ async function boot(){
   await renderRefuge();if(renderStopped)return;
   firstFrameDone=true;ready=true;mobileBoot?.clear();$('retry').hidden=true;$('loading').hidden=true;
   if(stagedRefuge&&!compactAppleRefuge)setTimeout(()=>{if(!renderStopped&&!leaving)void art.startShowcase();},850);
-  setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromMission?(arrivalArmorPending?'Retour au sas AEGIS. La tenue se chargera en passant en 3P.':civilMode?'Retour au sas AEGIS. Tu peux récupérer ta tenue au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
+  setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromSurface?'La planque. Tony t’attend au forum AEGIS. Ici, la porte de départ mène aux missions et à la vallée.':fromMission?(arrivalArmorPending?'Retour au sas AEGIS. La tenue se chargera en passant en 3P.':civilMode?'Retour au sas AEGIS. Tu peux récupérer ta tenue au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
   if(!stagedRefuge&&civilMode&&rig)void nanoChambers.store(characterId,armorLevel).catch(error=>console.warn('Capsule '+characterId,error));
  }catch(error){console.error('La Planque',error);stopRefugeRender(error?.message||'Le refuge n’a pas pu s’ouvrir.');}
 }
@@ -994,7 +995,7 @@ function openStation(id){
   }};nanoUI.refresh();
   previewSelection();
  }else if(id==='mission'){
-  void mountRefugeStoryMap(content);
+  mountSurfaceChoice(content);
  }else if(id==='briefing'){
   const next=HIDEOUT_HISTORY.find(c=>c.level===nextHideoutChapter(profile));
   content.append(element('p',(maraArrivedInBrowser(characterId)?MARA.name:ANTONY.name)+' a préparé le plan de l’opération sur la table.'));
@@ -1025,6 +1026,18 @@ function openStation(id){
  }
 }
 let refugeStoryModules=null;
+// La porte du sas : partir en mission (carte des chapitres, inchangée) ou sortir prendre l'air dans la vallée.
+function mountSurfaceChoice(content){
+ $('panel-title').textContent='Porte de départ';
+ const box=element('section','','surface-choice');box.setAttribute('aria-label','Choisir la sortie');
+ const choice=(id,title,detail,action)=>{const b=element('button');b.type='button';b.id=id;b.append(element('strong',title),element('span',detail));b.onclick=action;box.append(b);return b;};
+ const go=choice('surface-mission','PARTIR EN MISSION','Ouvrir la carte et choisir le chapitre.',()=>{void mountRefugeStoryMap(content);});
+ choice('surface-libre','SORTIE LIBRE DE LA PLANQUE','Traverser la galerie jusqu’à la vallée. Les gardes tiennent l’entrée.',()=>{
+  if(leaving)return;
+  saveCurrent();void travel('aegis-mission',valleeURL({characterId,quality:savedQuality,renderer:params.get('renderer'),depuis:'planque'}),'Ouverture du sas de surface…');
+ });
+ content.replaceChildren(box);go.focus({preventScroll:true});
+}
 async function mountRefugeStoryMap(content){
  const root=element('section');
  root.id='story-map';root.setAttribute('aria-label','Carte aérienne de l’histoire · Les héritiers du silence');

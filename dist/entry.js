@@ -10,6 +10,7 @@ import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
 import {playLabel} from './menu-play-label.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
+import {histoireACommencer} from './vallee-route.js';
 import {noxRepairedInStorage} from './nox-repair.js';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
 import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1';
@@ -57,6 +58,8 @@ function openCreuset(vr=false){
  params.set('quality',settings.quality);params.set('view',view);if(vr)params.set('vr','1');
  loading=true;refresh();save();location.assign(creusetCampaignURL(character,params));
 }
+// Première partie en mode Histoire : préquel, vallée, planque, puis mission 1 depuis la porte du sas.
+function debutHistoire(){return mode==='campaign'&&!requestedMode&&!startZone&&histoireACommencer(character,localStorage);}
 function refresh(){
  const resumeM04=mode==='campaign4'&&!!readCampaignCheckpoint(4,character);
  const resumeM03=mode==='campaign3'&&!!readM03ReconstructionSave(character);
@@ -78,6 +81,7 @@ function refresh(){
   // Le bouton principal dit où il mène : « DÉMARRER LE NIVEAU X », « ALLER À LA PLANQUE », « ALLER AU STAND ».
   $('play-label').textContent=playLabel({loading,mode,character,resume:level=>!!readCampaignCheckpoint(level,character),resumeM03,resumeM04});
   if(!loading&&shouldResumeCreuset())$('play-label').textContent='REPRENDRE LE CREUSET';
+  if(debutHistoire()&&!loading)$('play-label').textContent='COMMENCER L’HISTOIRE';
   if(mode==='epilogue'&&!loading)$('play-label').textContent='VOIR L’ÉPILOGUE';
   if(mode==='hideout'){document.querySelector('.mission-kicker').textContent='LA PLANQUE · REFUGE AEGIS';$('mission-title').textContent='La planque';$('mission-description').textContent='Atelier d’amélioration et de réparation, armurerie, salle de sport : prépare la prochaine mission avant de repartir.';}
   const creusetButton=$('resume-creuset');if(creusetButton)creusetButton.hidden=loading||!creusetPending()||shouldResumeCreuset();
@@ -180,6 +184,7 @@ const earlyViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,o
 $('settings-dialog').querySelector('.setting-row').before(earlyViewControl.row);
 async function begin(intent='play'){
   if(loading)return;
+  if(intent==='play'&&debutHistoire()){save();openPrequel();return;}
   if(mode==='epilogue'&&(intent==='play'||intent==='vr')){openEpilogue();return;}
   if(mode==='noxlab'&&intent!=='outfit')character='nox';
   // NOX-1 n'est encore implémenté que dans l'arène et le stand de tir : les chapitres sont écrits pour GHJU et LYLU.

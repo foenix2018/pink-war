@@ -12,6 +12,7 @@ body.hideout-page .pw-nano-notice{display:none!important}
 @media(max-width:650px){#panel{bottom:auto;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 205px);max-height:calc(100dvh - 205px)}}
 
 /* Native in-world Shadow Unit nano-forge controls in the Tenues station. */
+.surface-choice{display:grid;gap:12px;margin:14px 0 6px}.surface-choice button{display:grid;gap:5px;text-align:left;padding:18px 20px;min-height:76px;border-radius:16px}.surface-choice strong{font-size:17px;letter-spacing:.04em}.surface-choice span{opacity:.78;font-weight:500;letter-spacing:0;text-transform:none}
 .hub-nano-controls{display:grid;gap:10px;margin:10px 0 20px}
 .hub-nano-heroes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .hub-nano-heroes button{font-weight:800;letter-spacing:2px;padding:11px}

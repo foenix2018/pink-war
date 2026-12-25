@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#120f18"><script src="mobile-fit.js?v=mobile-fit-3"></script>
+<title>Pink Wars · La vallée</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./mobile-controls-v7.css?v=3.76.0">
+<link rel="stylesheet" href="./fracture.css?v=3.76.0">
+<link rel="stylesheet" href="./doto.css?v=notes-20261205">
+<script defer src="./pw-identity.js?v=3.92.0"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;overflow:hidden;background:#120f18;color:#f4eef4;font:15px/1.4 system-ui}
+#world{display:block;width:100vw;height:100dvh;touch-action:none}.en-jeu{touch-action:none;overscroll-behavior:none}
+#sous-titre{position:fixed;z-index:7;left:50%;bottom:max(17vh,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);width:max-content;max-width:min(620px,82vw);padding:9px 16px;border-radius:12px;background:#0d0b13d6;text-align:center;font-weight:600;pointer-events:none}
+#dialogue{position:fixed;z-index:30;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(680px,calc(100vw - 24px));max-height:74dvh;overflow:auto;padding:16px 18px;border-radius:20px;border:1px solid #ffffff2b;background:linear-gradient(150deg,#1b1624ec,#0e0c14f2);box-shadow:0 20px 60px #0009;touch-action:pan-y}
+#dit-nom{color:#ff9cc6;font:800 12px system-ui;letter-spacing:.16em}#dit-texte{margin:7px 0 13px;font-size:clamp(15px,1.5vw,18px)}
+#dit-choix{display:grid;gap:7px}#dit-choix button{min-height:44px;padding:10px 14px;border-radius:13px;border:1px solid #ffffff24;background:#ffffff10;color:inherit;font:600 14px/1.3 system-ui;text-align:left;cursor:pointer}
+#dit-choix button.vu{opacity:.62}#dit-choix button.fin{color:#ffc2dc}#dit-choix button:focus-visible,#dit-choix button:hover{outline:2px solid #ff8fc0;outline-offset:1px;background:#ffffff1f}
+.en-conversation .pw-hud,.en-conversation #m02-touch-controls{visibility:hidden}
+#load{position:fixed;inset:0;z-index:60;display:grid;place-content:end center;justify-items:center;gap:12px;padding:0 24px max(9vh,env(safe-area-inset-bottom));text-align:center;background:linear-gradient(#0e0b1433 40%,#0e0b14f0),url('./assets/vallee/chargement.webp') center/cover,#120f18}
+#load b{font-size:clamp(24px,4.4vw,46px);letter-spacing:.02em}#load i{display:block;width:min(320px,70vw);height:4px;border-radius:4px;background:#ffffff26;overflow:hidden}#load-bar{display:block;height:100%;width:4%;background:#ff8fc0;transition:width .3s}
+#load-secours{color:#ffc2dc}#voile{position:fixed;inset:0;z-index:50;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}#voile.noir{opacity:1}
+/* Aucun combat dans la vallée : ni tir, ni viseur, ni ÉCLIPSE à l'écran */
+[data-m02=aim],[data-m02=fire],[data-m02=next],[data-m02=reload],.pw-hud-eclipse-direct{visibility:hidden!important;pointer-events:none!important}
+@media(max-height:480px){#sous-titre{bottom:auto;top:104px;max-width:min(440px,54vw);padding:6px 12px;font-size:13px}#dialogue{padding:11px 14px}#dit-choix{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<canvas id="world"></canvas>
+<div id="sous-titre" role="status" hidden></div>
+<section id="dialogue" role="dialog" aria-label="Conversation" aria-describedby="dit-texte" hidden><div id="dit-nom"></div><p id="dit-texte" aria-live="polite"></p><div id="dit-choix"></div></section>
+<div id="voile" aria-hidden="true"></div>
+<div id="load"><b>La vallée</b><i><span id="load-bar"></span></i><span id="load-text" role="status">Chargement…</span><a id="load-secours" hidden href="./planque.html">Entrer directement dans la planque</a></div>
+<script type="module" src="./vallee-play.js?v=1"></script></body></html>
