@@ -53,7 +53,7 @@ test('both renderer initialization and resize use the same canonical profile in 
   const name=({5:'ligne9'})[level]??'niveau'+level,s=source(name+'.js');
   if(level===19){
    assert.match(s,/quality=readMissionQuality\(q\)/);
-   assert.match(s,/createCompatibleRenderer\([\s\S]{1,250}profile:p/);
+   assert.match(s,/createLevelFluidity\([\s\S]{1,250}profile:p/);
    assert.match(s,/renderPixelRatio\(p,devicePixelRatio/);
    assert.match(s,/createPauseMenu\(/);
    continue;
