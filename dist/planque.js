@@ -1086,8 +1086,8 @@ async function mountRefugeStoryMap(content){
  root.append(element('p','Chargement de la carte…','sm-loading'));
  content.replaceChildren(root);$('panel').classList.add('refuge-mission-panel');
  try{
-  const [{createStoryMap},{campaignStorySource},zone,m03]=await(refugeStoryModules??=Promise.all([
-   import('./story-map.js?v=m03-campagne-reconstruite-1-histoire-2-epilogue1-createur-1'),import('./campaign-story-source.js'),import('./story-start.js'),import('./m03-reconstruction-save.js?v=checkpoint-safe-1')
+  const [{createStoryMap},{campaignStorySource},zone,m03,routes]=await(refugeStoryModules??=Promise.all([
+   import('./story-map.js?v=m03-campagne-reconstruite-1-histoire-2-epilogue1-createur-1-interludes-123'),import('./campaign-story-source.js'),import('./story-start.js'),import('./m03-reconstruction-save.js?v=checkpoint-safe-1'),import('./m21-campaign-route.js?v=interludes-123-1')
   ]).catch(e=>{refugeStoryModules=null;throw e;}));
   if(openedStation!=='mission'||root.parentNode!==content)return;
   const source=campaignStorySource(()=>characterId);
@@ -1097,8 +1097,14 @@ async function mountRefugeStoryMap(content){
    if(params.get('renderer')==='webgl')q.set('renderer','webgl');
    location.assign('./epilogue.html?'+q);
   };
+  const departInterlude=route=>{
+   if(leaving)return;
+   const prefs=new URLSearchParams(params);prefs.set('quality',savedQuality||'auto');
+   saveCurrent();void travel('aegis-mission',route(characterId,prefs),'Ouverture du sas de surface…');
+  };
   const map=createStoryMap(root,{
    ...source,startMode:()=>source.maps.find(m=>m.n===nextHideoutChapter(profile))?.mode,
+   onInterlude:()=>departInterlude(routes.sablesCampaignURL),onSignature:()=>departInterlude(routes.signatureCampaignURL),
    onBack:closePanel,onPrequel:()=>{saveCurrent();location.assign('./prologue.html');},onEpilogue:openEpilogue,
    onPlay:choice=>{
     if(choice.level)depart(choice.level,{choice,source,zone,restart:m03.authorizeM03Restart});

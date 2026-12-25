@@ -37,19 +37,30 @@ export const EXPLORATION=[
  {id:'ravine',label:'Sentier du ravin',width:10,points:[[-25,-90,26],[-25,-66,26],[-6,-43,22],[24,-48,24],[60,-68,26],[60,-100,26]]},
  {id:'supply',label:'Piste de ravitaillement AEGIS',width:9,points:[[125,-25,14],[153,-25,14],[177,3,12],[171,39,10],[153,61,8],[125,79,8]]}
 ];
-const segs=EXPLORATION.flatMap(r=>r.points.slice(1).map((b,i)=>({id:r.id,a:r.points[i],b,width:r.width})));
+const segs=EXPLORATION.flatMap(r=>r.points.slice(1).map((b,i)=>({id:r.id,a:r.points[i],b,width:r.width,minX:Math.min(r.points[i][0],b[0]),maxX:Math.max(r.points[i][0],b[0]),minZ:Math.min(r.points[i][1],b[1]),maxZ:Math.max(r.points[i][1],b[1])})));
 function nearestSeg(s,x,z){const a=s.a,b=s.b,dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return{d:Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz),h:a[2]+t*(b[2]-a[2])};}
+// Conservative XY broadphase only. The original signed distance, profile and tie order
+// still resolve every candidate; outside the padded bounds the blend weight is exactly zero.
+const nearRect=(r,x,z,p)=>x>=r.x1-p&&x<=r.x2+p&&z>=r.z1-p&&z<=r.z2+p;
+const nearSeg=(s,x,z,p)=>x>=s.minX-p&&x<=s.maxX+p&&z>=s.minZ-p&&z<=s.maxZ+p;
 const rectDist=(f,x,z)=>Math.hypot(Math.max(f.x1-x,0,x-f.x2),Math.max(f.z1-z,0,z-f.z2));
 export const baseInside=(x,z)=>DECKS.some(f=>insideRect(f,x,z));
 function exact(x,z){for(const f of DECKS)if(insideRect(f,x,z))return{id:f.id,height:f.height};for(const r of RAMPS)if(insideRect(r,x,z))return{id:r.id,height:rampHeight(r,x,z)};return null;}
-function near(x,z){let best=null;const add=(d,h,id,limit)=>{const score=d/limit;if(score<=1&&(!best||score<best.score))best={id,height:h,score};};for(const f of DECKS)add(rectDist(f,x,z),f.height,f.id,6);for(const r of RAMPS)add(rectDist(r,x,z),rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z))),r.id,5);for(const s of segs){const q=nearestSeg(s,x,z);add(q.d,q.h,s.id,s.width/2);}return best;}
+function near(x,z){let best=null;const add=(d,h,id,limit)=>{const score=d/limit;if(score<=1&&(!best||score<best.score))best={id,height:h,score};};for(const f of DECKS)if(nearRect(f,x,z,6))add(rectDist(f,x,z),f.height,f.id,6);for(const r of RAMPS)if(nearRect(r,x,z,5))add(rectDist(r,x,z),rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z))),r.id,5);for(const s of segs){if(!nearSeg(s,x,z,s.width/2))continue;const q=nearestSeg(s,x,z);add(q.d,q.h,s.id,s.width/2);}return best;}
 export const inside=(x,z)=>!!(exact(x,z)||near(x,z));
 export function walkSurfaces(x,z,t=0){
  if(x<-190||x>190||z<-190||z>190)return [];
  const supply=trailSupplySurface(x,z);
  return [{id:'mountain',height:groundSample(x,z),surface:m15GroundSound(x,z,ROOMS)},...blueLabSurfaces(x,z),...(supply?[supply]:[])];
 }
-export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>{const ss=walkSurfaces(x,z);if(!ss.length)return -65;return Math.max(ss[0].height,...ss.slice(1).filter(s=>s.height<=max+.001).map(s=>s.height));};return{routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};}
+export function createTraversal(){const height=(x,z,t=0,max=Infinity)=>{
+ // AI, collisions and navigation need an altitude, not an array of footsteps/materials.
+ if(x<-190||x>190||z<-190||z>190)return -65;
+ let h=groundSample(x,z);const ceiling=max+.001,supply=trailSupplySurface(x,z);
+ if(supply&&supply.height<=ceiling)h=Math.max(h,supply.height);
+ for(const deck of blueLabSurfaces(x,z))if(deck.height<=ceiling)h=Math.max(h,deck.height);
+ return h;
+ };return{routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};}
 export const areaAt=(x,z)=>(exact(x,z)||near(x,z))?.id||'montagne';
 export const UPPER_RAILS=[],RAILS=[],SLOPE_RAILS=[];
 const S=(id,x,z,y,w,d,h,material)=>({id,x,z,y,w,d,h,material});
@@ -64,9 +75,9 @@ export const EQUIPMENT=TERRACES.flatMap(f=>[-1,1].flatMap(q=>[-1,1].map(k=>S(f.i
 export const SOLIDS=[...WALLS,...ACCESS_JAMBS,...PROPS,...MACHINES,...EQUIPMENT],DRESS_PROPS=[...PROPS,...EQUIPMENT];
 export function terrainHeight(x,z){const e=exact(x,z)||near(x,z);if(e)return e.height;const valley=-41+7*Math.sin(x*.033)*Math.cos(z*.027)+4*Math.sin(z*.079+x*.041);let value=valley;
  const blend=(d,h,w)=>{const t=Math.max(0,1-d/w);value=Math.max(value,valley+(h-valley)*t*t*(3-2*t));};
- for(const f of DECKS)blend(Math.max(0,rectDist(f,x,z)-6),f.height,23);
- for(const r of RAMPS)blend(Math.max(0,rectDist(r,x,z)-5),rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z))),20);
- for(const s of segs){const q=nearestSeg(s,x,z);blend(Math.max(0,q.d-s.width/2),q.h,19);}
+ for(const f of DECKS)if(nearRect(f,x,z,29))blend(Math.max(0,rectDist(f,x,z)-6),f.height,23);
+ for(const r of RAMPS)if(nearRect(r,x,z,25))blend(Math.max(0,rectDist(r,x,z)-5),rampHeight(r,x,Math.max(r.z1,Math.min(r.z2,z))),20);
+ for(const s of segs){if(!nearSeg(s,x,z,s.width/2+19))continue;const q=nearestSeg(s,x,z);blend(Math.max(0,q.d-s.width/2),q.h,19);}
  const ridge=85*Math.exp(-Math.pow((z+175)/39,2))*Math.exp(-Math.pow((x+22)/150,2));
  return Math.max(value,valley+ridge+5*Math.sin(x*.11+z*.062));}
 // The same triangulated heightfield drives terrain rendering and ground contact.

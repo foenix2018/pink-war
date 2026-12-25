@@ -1,7 +1,8 @@
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 // INTERLUDE II — La signature, sur le moteur commun (héros GHJU / LYLU réel, caméra FPS / 3P, HUD et pause communs).
 // La logique d'infiltration, les dialogues et les dossiers viennent de signature-story.js ; le monde de i2-world.js.
-import {zones,topics,evidence} from './signature-story.js';
+import {zones,topics,evidence} from './signature-story.js?v=apres12';
+import {signatureChapter13URL} from './m21-campaign-route.js?v=interludes-123-1';
 import {createWorld} from './i2-world.js?v=i2-postal-final-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
@@ -69,7 +70,7 @@ function start(){
  const buttons=[[has&&!s.done?'Reprendre':'Entrer dans le centre',()=>{audioOn();if(s.done)s=fresh();load()}]];
  if(has&&!s.done)buttons.push(['Nouvelle infiltration',()=>modal(0,'SAUVEGARDE I2','Recommencer ?','Seule la progression de cet interlude pour '+hero.toUpperCase()+' sera remplacée.',[['Conserver ma partie',start],['Recommencer',()=>{s=fresh();audioOn();load()}]])]);
  if(s.done)buttons.unshift(['Voir le bilan',end]);
- modal(0,'PINK WARS　 /　 I2　 ·　 '+hero.toUpperCase(),'La signature','Après les quatre caissons du laboratoire, une question demeure. Qui a autorisé les transferts ? Infiltre le tri postal de Vesper sans donner l’alerte.\n\nEnviron 20 min · Casque conseillé',buttons)
+ modal(0,'PINK WARS　 /　 I2　 ·　 '+hero.toUpperCase(),'La signature','À Vesper, qui a autorisé les transferts ? Infiltre le tri postal de Vesper sans donner l’alerte.\n\nEnviron 20 min · Casque conseillé',buttons)
 }
 const guide='ZQSD ou le joystick pour te déplacer, Clique dans le jeu puis bouge la souris, ou glisse à droite de l’écran pour regarder. F : agir. C : te baisser. G : leurre de '+ally+'. Échap : pause.\n\nRadar · Or = objectif, blanc = preuve, turquoise = lumière, rouge = patrouille. Dans l’ombre, immobile et accroupi, tu es presque invisible.';
 function resume(){
@@ -127,9 +128,9 @@ function caught(){
  modal(2,'ALERTE · '+s.alerts,'Signal intercepté','Les optiques ont confirmé ta position. Les caisses coupent la ligne de vue. Reste accroupi derrière un obstacle ou utilise le leurre de '+ally+'.',[['Dernier point de contrôle',load],['Entrée du secteur',()=>{s.position=null;load()}]])
 }
 function end(){
- let ok=false;try{ok=Number(localStorage.getItem('pink-wars-last-cleared'))>=15}catch{}
+ let ok=false;try{ok=Number(localStorage.getItem('pink-wars-last-cleared'))>=12}catch{}
  const actions=[['Retour à la carte',()=>location.assign(home)],['Rejouer',()=>{s=fresh();load()}]];
- if(ok)actions.unshift(['Chapitre 16 · Ce qui reste de nous',()=>location.assign('./niveau16.html?'+new URLSearchParams({source:'campaign',character:hero,quality:params.get('quality')||'auto',autostart:'1'}))]);
+ if(ok)actions.unshift(['Niveau 13 · Les vies sous contrôle',()=>location.assign(signatureChapter13URL(hero,params))]);
  modal(8,'INTERLUDE II　 /　 TERMINÉ','La voie des facteurs',s.outcome+'\n\nÀ la relève, Mara quitte son poste avec son registre et rejoint AEGIS : Tony lui ouvre un canal. À partir du chapitre 16, c’est elle qui tient les échanges de fin de mission.\n\n'+Math.floor(s.time/60)+' min · '+s.alerts+' alerte(s) · '+s.proof.length+'/2 dossiers · '+(s.silent||0)+' neutralisation(s) silencieuse(s).',actions)
 }
 function talk(){
