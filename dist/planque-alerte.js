@@ -3,6 +3,29 @@
 export const ECHELLE=Object.freeze({x:-26.36,z:16.08,y:0,station:Object.freeze({id:'poste-defense',name:'Échelle du sommet',action:'Monter au poste de défense',x:-25.35,z:16.05,y:0,elevation:0,room:'district-street',radius:1.45})});
 /** Volume de l'échelle et de sa crinoline : on tourne autour, on ne la traverse pas. */
 export const ECHELLE_SOLIDE=Object.freeze({kind:'planque-objet',piece:'rue',x:-26.34,z:16.08,hx:.34,hz:.40,y:0,height:3.6,mantle:false});
+/** Hors alerte, l'accès au toit est condamné : grille boulonnée au pied de la cage, chaîne, cadenas et plaque. */
+export function condamnerEchelle(T,scene,{document:doc=globalThis.document}={}){
+ const g=new T.Group();g.name='AEGIS / accès au toit condamné';g.userData.toujoursVu=true;g.position.set(ECHELLE.x+.46,ECHELLE.y,ECHELLE.z);scene.add(g);
+ const acier=new T.MeshStandardMaterial({color:0x565d63,roughness:.5,metalness:.75}),sombre=new T.MeshStandardMaterial({color:0x22252a,roughness:.6,metalness:.6}),laiton=new T.MeshStandardMaterial({color:0x9a7a3a,roughness:.42,metalness:.8});
+ const piece=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=m.receiveShadow=true;g.add(m);return m;};
+ const tube=(r,l)=>new T.CylinderGeometry(r,r,l,12);
+ // Cadre et barreaux, fixés au mur par quatre pattes boulonnées.
+ for(const z of [-.47,.47])piece(tube(.028,2.30),acier,0,1.15,z);
+ for(const y of [.08,1.02,1.78,2.30])piece(tube(.022,.94),acier,0,y,0,Math.PI/2);
+ for(let i=1;i<7;i++)piece(tube(.012,2.22),acier,-.012,1.19,-.47+i*.94/7);
+ for(const y of [.30,2.12])for(const z of [-.47,.47]){piece(new T.BoxGeometry(.16,.07,.05),sombre,-.07,y,z);piece(tube(.016,.075),laiton,.0,y,z,0,0,Math.PI/2);}
+ // Chaîne en travers et cadenas.
+ const maillon=new T.TorusGeometry(.030,.0075,8,16);
+ for(let i=0;i<=22;i++){const u=i/22,z=-.46+u*.92,y=1.14-.16*Math.sin(u*Math.PI);piece(maillon,sombre,.045,y,z,i%2?0:Math.PI/2,Math.PI/2,0);}
+ piece(new T.BoxGeometry(.045,.085,.095),laiton,.052,.915,0);piece(new T.TorusGeometry(.030,.009,8,18,Math.PI),acier,.052,.958,0,0,Math.PI/2,0);
+ const c=doc.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');
+ x.fillStyle='#c9a43a';x.fillRect(0,0,512,256);x.fillStyle='#17181a';for(let i=-256;i<512;i+=72){x.beginPath();x.moveTo(i,0);x.lineTo(i+36,0);x.lineTo(i+292,256);x.lineTo(i+256,256);x.fill();}
+ x.fillStyle='#e9e2cf';x.fillRect(26,42,460,172);x.fillStyle='#8c1d14';x.textAlign='center';x.font='800 62px system-ui,sans-serif';x.fillText('ACCÈS',256,113);x.fillText('CONDAMNÉ',256,181);
+ const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+ piece(new T.BoxGeometry(.012,.32,.64),sombre,.030,1.50,0);piece(new T.PlaneGeometry(.62,.30),new T.MeshStandardMaterial({map:texture,roughness:.7,metalness:.1}),.0375,1.50,0,0,Math.PI/2,0);
+ for(const z of [-.30,.30])piece(tube(.011,.012),acier,.040,1.50,z,0,0,Math.PI/2);
+ return g;
+}
 const HAUT=-.9,BAS=-6.9;
 /** Prochain point à rejoindre depuis un endroit du refuge : on suit les vrais escaliers, jamais la ligne droite à travers les étages. */
 export function etapeAlerte(p){

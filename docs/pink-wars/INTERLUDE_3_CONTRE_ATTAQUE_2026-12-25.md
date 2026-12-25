@@ -7,7 +7,7 @@ tourelle ADMT (Advanced Defensive Manual Turret) à munitions STAHLNEST, zoom, l
 Chapitre 16 (Mara rejoint AEGIS) → ORDRE remonte le canal que Mara a ouvert → **alerte rouge dans la planque** → échelle → sommet → messages avec Mara → chapitre 17.
 - Fin du chapitre 16 : trois messages de Mara annoncent l'attaque ; « Mission suivante » ouvre la planque en alerte (`alerteURL`).
 - Carte d'histoire : la carte « ORDRE CONTRE-ATTAQUE » est jouable (menu et table de la planque). Point de contrôle par vague et par personnage (`i3-save.js`).
-- Une fois l'assaut repoussé, l'alerte s'éteint ; l'échelle reste utilisable pour rejouer. Avant, la trappe est verrouillée.
+- Hors alerte (y compris en mode créateur et après la victoire), l'accès au toit est condamné : grille, chaîne, cadenas et plaque au pied de l'échelle. On rejoue l'interlude depuis la carte.
 
 ## Dans la planque (`planque-alerte.js`)
 - Lumière cuite teintée en rouge par un seul réglage (`ambiance` de `m18-rendu.js`) : elle respire à moins d'un battement par seconde, sans flash.

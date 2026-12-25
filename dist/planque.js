@@ -84,11 +84,9 @@ import {createCivilHero} from './lylu-civil-hideout.js?v=lylu-corps-9';
 import {strikePhase,sessionBlow} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 import {createMeleeLimbFX} from './melee-limb-fx.js?v=1';
 import {meleeCombo} from './armor-combat.js';
-import {ECHELLE,ECHELLE_SOLIDE,creerAlerte} from './planque-alerte.js';
+import {ECHELLE,ECHELLE_SOLIDE,creerAlerte,condamnerEchelle} from './planque-alerte.js';
 import {alerteActive,alerteURL,contreAttaqueURL} from './i3-recit.js';
-import {lireI3} from './i3-save.js';
 import {readStoryMode} from './story-map-model.js';
-import {creatorEnabled} from './creator-mode.js';
 import {playLaserImpact} from './laser-sound.js';
 import {BAG_SITE,FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1-bag-1';
@@ -332,7 +330,7 @@ async function boot(){
   // Non-blocking: the active map loads separately from refuge startup.
   const defaultMap=nextHideoutChapter(profile)||profile.lastChapter||1;
   void art.briefingDisplay?.select(defaultMap);
-  art.layout.stations.push({...ECHELLE.station});art.layout.colliders.push({...ECHELLE_SOLIDE});
+  art.layout.stations.push(posteEchelle={...ECHELLE.station});art.layout.colliders.push({...ECHELLE_SOLIDE});
   installNoxTable(art.layout,noxStatus(profile).found);installZozDock(art.layout);navigation=createHideoutNavigation(art.layout);art.setGabNavigation?.(navigation);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
   loungeMedia=createHideoutLoungeMedia(T,{low:lowImmersion});art.root.add(loungeMedia.root);
@@ -367,6 +365,7 @@ async function boot(){
   const spawn=fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
   resize(graphics);bindWorld();alerteLampes=lampes;lancerAlerte();
+  if(!alerte){condamnerEchelle(T,scene);if(posteEchelle)Object.assign(posteEchelle,{name:'Accès au toit',action:'Accès condamné'});}
   const wornAtEntry=fromMission;
   if(!compactAppleRefuge){
    progress(.9,'Chargement de '+characterId.toUpperCase());
@@ -1126,7 +1125,7 @@ async function mountRefugeStoryMap(content){
  }
 }
 // Interlude III : alerte rouge, puis l'échelle du poste de défense.
-let alerte=null,montee=0,alerteLampes=[];
+let alerte=null,montee=0,alerteLampes=[],posteEchelle=null;
 function lancerAlerte(){
  if(alerte||!alerteActive(characterId,{params,completed:profile.completed,histoire:readStoryMode(localStorage)==='story',storage:localStorage}))return;
  alerte=creerAlerte(T,{scene,ambiance:decor?.rendu.ambiance,compact:mobileRefuge,contexte:()=>refugeContext});
@@ -1135,7 +1134,7 @@ function lancerAlerte(){
 async function monterAuPoste(){
  if(leaving)return;
  // En temps normal la trappe reste verrouillée ; une fois l'attaque repoussée, on peut remonter la rejouer.
- if(!alerte&&!lireI3(characterId).fini&&!creatorEnabled()){message('La trappe du sommet est verrouillée. Elle s’ouvre en cas d’alerte.',5);return;}
+ if(!alerte){message('Accès au toit condamné. Il ne rouvre qu’en cas d’alerte.',5);return;}
  leaving=true;clearMotion();saveCurrent();message('Vers le poste de défense…',6);montee=.001;
  const p=game.player;cameraYaw=Math.atan2(-(ECHELLE.x-p.x),-(ECHELLE.z-p.z));cameraPitch=.28;
  if(vr?.active)await vr.exit().catch(()=>{});

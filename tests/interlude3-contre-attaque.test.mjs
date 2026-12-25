@@ -78,3 +78,10 @@ test('Décor : tout ce que charge le sommet existe, téléphone compris',()=>{
  for(const f of ['sommet.bin.gz','sommet-lm.webp','sommet-env.webp','sommet-lm-m.pwt.gz','sommet-env-m.pwt.gz'])assert.ok(existsSync(new URL('../dist/assets/vallee/'+f,import.meta.url)),f);
  assert.ok(statSync(new URL('../dist/assets/vallee/sommet.bin.gz',import.meta.url)).size<2.5e6);
 });
+
+test('Hors alerte, l’accès au toit est condamné : ni le mode créateur ni la victoire ne le rouvrent',()=>{
+ const src=readFileSync(new URL('../dist/planque.js',import.meta.url),'utf8');
+ assert.match(src,/if\(!alerte\)\{condamnerEchelle\(T,scene\)/);
+ assert.match(src,/async function monterAuPoste\(\)\{[\s\S]{0,400}?if\(!alerte\)\{message\('Accès au toit condamné/);
+ assert.doesNotMatch(src,/creatorEnabled|lireI3/);
+});
