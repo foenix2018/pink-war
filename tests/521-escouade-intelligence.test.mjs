@@ -64,3 +64,14 @@ test('Convergence (niveau 20) embarque la même escouade que les autres niveaux'
  for(const f of ['enemy-squad-mind.js','enemy-alerts-hud.js','enemy-squads.js','tactical-enemies.js','armor-combat.js'])assert.equal(m[f],local(readFileSync(new URL('../dist/'+f,import.meta.url),'utf8')),f+' en retard dans niveau20.html');
  assert.match(m['game-logic.js'],/squadMind/);assert.match(m['combat-hud.js'],/enemyAlerts\.update/);
 });
+
+test('Convergence : tout ce que ses modules importent entre eux existe (sinon la page ne démarre pas)',()=>{
+  const page=readFileSync(new URL('../dist/niveau20.html',import.meta.url),'utf8'),pack=JSON.parse(page.match(/id="pw-modules">(.*?)<\/script>/s)[1]);
+  const m=JSON.parse(gunzipSync(Buffer.from(pack.__gzip__,'base64')).toString('utf8')),manque=[];
+  for(const [n,code] of Object.entries(m)){if(n.startsWith('vendor/'))continue;
+    for(const i of code.matchAll(/^import\s*\{([^}]*)\}\s*from\s*['"]pw\/([^'"]+)['"]/gm)){const c=m[i[2]];if(i[2].startsWith('vendor/'))continue;if(!c){manque.push(n+' → '+i[2]);continue;}
+      if(/export\s*\*/.test(c))continue;
+      for(const x of i[1].split(',').map(x=>x.trim().split(/\s+as\s+/)[0]).filter(Boolean))
+        if(!new RegExp('export\\s+(?:async\\s+)?(?:const|let|var|function\\*?|class)\\s+'+x.replace(/\$/g,'\\$')+'\\b').test(c)&&![...c.matchAll(/export\s*\{([^}]*)\}/g)].some(e=>e[1].split(',').some(y=>y.trim().split(/\s+as\s+/).pop()===x))&&!new RegExp('export\\s+(?:const|let)[^;]*\\b'+x+'\\s*=').test(c))manque.push(`${n} → ${i[2]} : ${x}`);}}
+  assert.deepEqual(manque,[]);
+});
