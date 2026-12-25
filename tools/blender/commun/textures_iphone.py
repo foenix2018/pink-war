@@ -53,7 +53,7 @@ def travaux(d):
         elif n.endswith('-env.webp'): L.append((n[:-5] + '-m', [n], dict(bloc=4, mips=False, moitie='planque' in d)))
         elif re.fullmatch(r'img-.+\.webp', n): L.append((n[:-5], [n], dict(bloc=5)))          # affiches, écrans, photos : une image de 1000×640 occupait 3,4 Mo
         elif n == 'mat-macro.webp': L.append(('mat-macro', [n], dict(bloc=6, est_srgb=False)))
-        elif re.fullmatch(r'ciel(-\w)?\.webp', n) and not n.endswith('-m.webp'): L.append((n[:-5] + '-m', [n], dict(bloc=6, mips=False)))
+        elif re.fullmatch(r'ciel(-\w+)?\.webp', n) and not n.endswith('-m.webp'): L.append((n[:-5] + '-m', [n], dict(bloc=6, mips=False)))
         elif n in ('feuillage.webp', 'lierre.webp', 'fleur.webp', 'caillebotis.webp'): L.append((n[:-5], [n], dict(bloc=4)))
         elif n == 'lave-m.webp': L.append(('lave-m', [n], dict(bloc=5)))
     return L

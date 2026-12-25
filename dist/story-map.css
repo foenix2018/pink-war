@@ -151,4 +151,3 @@ html[data-universe="blue"] .sm-mode.on{background:linear-gradient(180deg,#5fd4ff
 #story-map[data-kind="interlude"] .sm-up,#story-map[data-kind="interlude"] .sm-down{display:none}
 
 .sm-signature{background:#10222b url('./i2.webp') 100% 50% / 300% auto no-repeat}
-#story-map[data-card="ordre-contre-attaque"] .sm-special-title{fill:#e2ebf6;font:700 19px/1 system-ui,sans-serif;letter-spacing:1.6px}

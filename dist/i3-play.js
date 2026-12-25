@@ -269,7 +269,7 @@ async function boot(){
  camera=new T.PerspectiveCamera(67,innerWidth/innerHeight,.065,900);camera.rotation.order='YXZ';scene.add(camera);scene.background=new T.Color(0x2b2438);scene.fog=new T.FogExp2(0x57455f,.0024);addEventListener('resize',resize);resize();
  lampe.castShadow=true;lampe.shadow.mapSize.setScalar(compact?1024:2048);Object.assign(lampe.shadow.camera,{near:1,far:140});lampe.shadow.bias=-.0004;lampe.shadow.normalBias=.03;scene.add(lampe,lampe.target,voute);
  const racine=new T.Group();racine.name='Sommet / décor Blender';scene.add(racine);rendu=createM18Rendu(T,racine,{compact,dossier:'vallee',renderer,niveaux:compact});rendu.reste.setRGB(.44,.40,.50);
- charger(.06,'La vallée…');await Promise.all([rendu.zone('vallee').then(()=>charger(.3,'Le sommet…')),rendu.zone('sommet').then(()=>charger(.45,'Le ciel…')),rendu.poserCiel(scene,{fichier:'ciel',intensite:1})]);
+ charger(.06,'La vallée…');await Promise.all([rendu.zone('vallee').then(()=>charger(.3,'Le sommet…')),rendu.zone('sommet').then(()=>charger(.45,'Le ciel…')),rendu.poserCiel(scene,{fichier:'ciel-sommet',intensite:1})]);
  // La vallée a été cuite pour être vue d'en bas : ses blocs sont aussi dessinés par l'arrière, vus du sommet.
  rendu.zones.get('vallee').group.traverse(o=>{if(o.isMesh&&!o.material.transparent&&o.material.side===T.FrontSide){o.material.side=T.DoubleSide;o.material.shadowSide=T.FrontSide;}});
  const zs=rendu.zones.get('sommet');scene.environment=zs.env;scene.environmentIntensity=zs.KE;

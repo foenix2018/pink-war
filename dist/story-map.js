@@ -148,7 +148,7 @@ export function createStoryMap(root,api){
   project=null;dotNodes=[];worldNode=null;ghost=null;
   const svg=sv('svg',{class:'sm-svg sm-special',viewBox:'0 0 600 400',preserveAspectRatio:'xMidYMid meet',role:'img','aria-label':c.title});
   const g=sv('g',{class:'sm-grid'});for(let i=0;i<=600;i+=30)g.append(sv('line',{x1:i,y1:0,x2:i,y2:400}));for(let j=0;j<=400;j+=30)g.append(sv('line',{x1:0,y1:j,x2:600,y2:j}));svg.append(g);
-  if(c.key===CONTRE_ATTAQUE_KEY)return el('div',{class:'sm-interlude-scene sm-contre-attaque'},el('span',{class:'sm-interlude-place',text:'REFUGE AEGIS · SOMMET'}));
+  if(c.key===CONTRE_ATTAQUE_KEY)return el('div',{class:'sm-interlude-scene sm-contre-attaque'},el('img',{src:'./assets/vallee/contre-attaque.webp',alt:'',loading:'lazy',decoding:'async'}),el('span',{class:'sm-interlude-place',text:'REFUGE AEGIS · SOMMET'}));
   if(c.key==='signature')return el('div',{class:'sm-interlude-scene sm-signature'},el('span',{class:'sm-interlude-place',text:'VESPER · TRI POSTAL'}));
   if(c.kind==='interlude'){
    return el('div',{class:'sm-interlude-scene'},el('img',{src:'./art/story-map/interlude-sables.webp',alt:'Le désert des Sables muets, aperçu du jeu'}),el('span',{class:'sm-interlude-place',text:'DÉSERT · SECTEUR ZÉRO'}));

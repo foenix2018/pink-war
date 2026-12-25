@@ -12,8 +12,9 @@ def crete(x,z):
 def crete_(k,rg):
     U=np.concatenate([np.linspace(-62,-20,34)[:-1],np.linspace(-20,22,86),np.linspace(22,64,34)[1:]]);L=bord(U)-2.30
     H=crete(U,L-.9);rang=[]
-    for dy,dz,am in((-14.5,-5.2,0),(-12.,-1.6,.6),(-9.4,.1,1.),(-7.2,.55,1.),(-5.,.45,1.),(-3.2,.5,1.),(-1.6,.35,.9),(-.55,.1,.5)):
-        W=H+dy;A1,_=blocs(U*.24,W*.30,3);A2,_=blocs(U*.6+3,W*.7,11);z=L+dz+am*(1.25*A1+.7*A2+.35*fbm(U*.5,W*.5,3)-.5);rang.append(np.stack([U,W,z],-1))
+    et=np.maximum(1,(H-16.)/14.5)                                               # sur les côtés la crête monte : son pied descend quand même jusque derrière la paroi
+    for dy,dz,am in((-14.5,-5.2,0),(-12.,-1.6,.6),(-10.6,-.5,.9),(-9.4,.1,1.),(-8.3,.4,1.),(-7.2,.55,1.),(-6.1,.5,1.),(-5.,.45,1.),(-4.1,.5,1.),(-3.2,.5,1.),(-1.6,.35,.9),(-.55,.1,.5)):
+        W=H+dy*et;A1,_=blocs(U*.24,W*.30,3);A2,_=blocs(U*.6+3,W*.7,11);z=L+dz+am*(1.25*A1+.7*A2+.35*fbm(U*.5,W*.5,3)-.5);rang.append(np.stack([U,W,z],-1))
     s=np.concatenate([[.0,.45,.9,1.6,2.5],np.linspace(3.6,11.5,12),np.linspace(12.6,30,14),np.linspace(33,66,9)])
     for q in s: z=L-q;rang.append(np.stack([U,crete(U,z)-(.25 if q==0 else 0),z],-1))
     G=np.stack(rang,1);a,b,c,d=G[:-1,:-1],G[1:,:-1],G[1:,1:],G[:-1,1:];T=np.concatenate([np.stack([a,b,c],2).reshape(-1,3,3),np.stack([a,c,d],2).reshape(-1,3,3)]);n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);s_=np.sign(np.sum(n[:,1]*2+n[:,2]));T=T if s_>0 else T[:,[0,2,1]]          # sens de la grille : un surplomb garde sa face vers la vallée

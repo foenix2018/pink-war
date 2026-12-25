@@ -37,3 +37,7 @@ Sans tourelle, l'assaut est perdu à la vague 2. Tireur débutant : vague 4 atte
 ## Limites
 Essais dans Chromium en rendu logiciel, format ordinateur et iPhone émulé. Aucun essai sur iPhone, Mac, Dell, casque ou manette réels ; sons non écoutés. Pas de version VR.
 Test : `tests/interlude3-contre-attaque.test.mjs`.
+
+## Ciel et crête
+
+`ciel-sommet` est un panorama propre au poste (`tools/blender/vallee/monts_sommet.py`) : versants ravinés, vus de 34 m ; la vallée garde `ciel`. Le pied de la crête descend partout derrière la paroi (`crete_`), sinon les côtés flottent.
