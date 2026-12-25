@@ -1,6 +1,7 @@
 // Menu Histoire : carte aérienne tactique. Balayage gauche/droite = chapitre, haut/bas = zone.
 // Le plan de chaque chapitre est dessiné en SVG depuis les données de niveau (story-map-data.js).
 import {STORY_ACTS} from './story-map-data.js';
+import {creatorEnabled} from './creator-mode.js';
 import {SABLES_CARD,buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=histoire-acte-2-losange-1-chute88-epilogue1';
 
 const NS='http://www.w3.org/2000/svg';
@@ -26,6 +27,7 @@ export function createStoryMap(root,api){
  const interludeIndex=cardIndexForMode(cards,'sables-muets');
  const store=()=>api.storage||storage(),maps=()=>api.maps;
  let storyMode=readStoryMode(store());
+ const creator=()=>creatorEnabled(store()),replayLocked=c=>replayStatus(c,progressNow(),{creator:creator()})==='unplayed';
  let pos={card:0,zone:0},cam={s:1,tx:0,ty:0},anim=0,overview=false,project=null,dotNodes=[],worldNode=null,routeNode=null,ghost=null,rectNodes=[];
  const memory=()=>{try{return JSON.parse(localStorage.getItem(MEMORY)||'{}');}catch{return {};}};
  const remember=()=>{try{localStorage.setItem(MEMORY,JSON.stringify({key:cards[pos.card].key}));}catch{}};
@@ -202,8 +204,8 @@ export function createStoryMap(root,api){
    const lock=statusOf(c);
    if(lock==='story')badge.textContent=info.chapterState==='checkpoint'?'SUITE DE L’HISTOIRE · EN COURS':'SUITE DE L’HISTOIRE';
    else if(lock==='locked')badge.textContent='VERROUILLÉ';
-   if(!inStory()&&replayStatus(c,progressNow())==='unplayed')badge.textContent='PAS ENCORE JOUÉ';
-   badge.dataset.story=inStory()?lock:(replayStatus(c,progressNow())==='unplayed'?'locked':'');
+   if(!inStory()&&replayLocked(c))badge.textContent='PAS ENCORE JOUÉ';
+   badge.dataset.story=inStory()?lock:(replayLocked(c)?'locked':'');
   }else{
    kicker.textContent=c.key==='signature'?'INTERLUDE II · ACTE IV':c.kind==='interlude'?'INTERLUDE · ACTE II → III':c.kind==='prequel'?'AVANT LA CAMPAGNE':'APRÈS LA CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent=c.kind==='epilogue'?'CINÉMATIQUE':'';delete badge.dataset.chapterState;badge.dataset.story='';
   }
@@ -238,6 +240,7 @@ export function createStoryMap(root,api){
     }else{
      play.textContent='JOUER LE CHAPITRE '+pad2(map.n);
      zNote.textContent+=' · ce chapitre démarre à son début (pas de reprise par zone)';
+     if(creator()&&!inStory()&&info.save)zNote.textContent+=' · mode Créateur : le point de contrôle actuel est remplacé';
     }
    }
   }else if(c.key==='signature'){
@@ -262,7 +265,7 @@ export function createStoryMap(root,api){
   }else{
    zIndex.textContent='CINÉMATIQUE';zName.textContent='Le jour de la Chute';zGoal.textContent='Vesper, 2189. Le dernier message d’ORDRE.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='VOIR LE PRÉQUEL';
   }
-  variant.hidden=c.kind!=='map'||c.map.n!==3||!api.onVariant||inStory()||replayStatus(c,progressNow())==='unplayed';
+  variant.hidden=c.kind!=='map'||c.map.n!==3||!api.onVariant||inStory()||replayLocked(c);
   applyStoryGate(c,info);
   hud.textContent=c.kind==='map'?`${c.map.d.length} zones`:'';
   overBtn.hidden=c.kind!=='map';
@@ -277,7 +280,7 @@ export function createStoryMap(root,api){
  function applyStoryGate(c,info){
   play.disabled=false;delete play.dataset.locked;card.dataset.story='';
   if(!inStory()){
-   if(replayStatus(c,progressNow())==='unplayed'){play.disabled=true;play.dataset.locked='unplayed';card.dataset.story='unplayed';play.textContent='PAS ENCORE JOUÉ · COMMENCE-LE EN MODE « HISTOIRE »';zNote.textContent='Un chapitre se rejoue une fois commencé';}
+   if(replayLocked(c)){play.disabled=true;play.dataset.locked='unplayed';card.dataset.story='unplayed';play.textContent='PAS ENCORE JOUÉ · COMMENCE-LE EN MODE « HISTOIRE »';zNote.textContent='Un chapitre se rejoue une fois commencé';}
    return;
   }
   if(c.kind==='prequel'||c.kind==='interlude'||c.kind==='epilogue')return;
@@ -304,6 +307,7 @@ export function createStoryMap(root,api){
   const next=nextChapter(),map=next==null?null:cards.find(c=>c.kind==='map'&&c.map.n===next)?.map;
   modeNote.textContent=storyMode==='story'
    ?(next==null?'Histoire terminée : tous les chapitres sont accomplis. Rejoue-les depuis « Rejouer un niveau ».':`Le scénario se joue dans l’ordre. Prochain chapitre : ${pad2(next)}${map?' — '+map.t:''}.`)
+   :creator()?'Mode Créateur : tous les chapitres sont ouverts. Choisis celui à tester, et sa zone de départ à partir du chapitre 9.'
    :'Rejouer un niveau : choisis un chapitre déjà joué (terminé ou en cours) et sa zone de départ.';
  }
  function setMode(next){
@@ -320,7 +324,7 @@ export function createStoryMap(root,api){
  }
 
  // ───────── Navigation
- const zoneOf=idx=>{const c=cards[idx];return c.kind==='map'?defaultZone(c.map,stateInfo(c)):0;};
+ const zoneOf=idx=>{const c=cards[idx];return c.kind==='map'&&!(creator()&&!inStory())?defaultZone(c.map,stateInfo(c)):0;};
  function go(intent){
   const prev=pos.card,next=step(cards,pos,intent,zoneOf);
   if(!next.moved){bump(intent);return false;}
@@ -341,14 +345,14 @@ export function createStoryMap(root,api){
   if(c.kind==='interlude'){api.onInterlude?.();return;}
   if(c.kind==='epilogue'){api.onEpilogue?.();return;}
   const map=c.map;
-  if(!inStory()&&replayStatus(c,progressNow())==='unplayed'){bump('locked');return;}
+  if(!inStory()&&replayLocked(c)){bump('locked');return;}
   if(inStory()){
    if(statusOf(c)!=='story'){bump('locked');return;}
    const r=storyResume(map,stateInfo(c)),d=map.d[r.zone];
    api.onPlay({mode:map.mode,level:map.n,stage:r.stage,zone:d.n,zoneIndex:r.zone,ids:map.ids||null,startable:isStartable(map),story:true});return;
   }
   const d=map.d[pos.zone];
-  api.onPlay({mode:map.mode,level:map.n,stage:isStartable(map)?d.s:0,zone:d.n,zoneIndex:pos.zone,ids:map.ids||null,startable:isStartable(map)});
+  api.onPlay({mode:map.mode,level:map.n,stage:isStartable(map)?d.s:0,zone:d.n,zoneIndex:pos.zone,ids:map.ids||null,startable:isStartable(map),fresh:creator()&&!isStartable(map),creator:creator()});
  }
  play.addEventListener('click',confirm);
 

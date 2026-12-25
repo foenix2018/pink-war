@@ -43,6 +43,7 @@ const META={
  20:['campaign20','LA DERNIÈRE VEILLE','AEGIS · corridor de séparation']
 };
 // Chapitres dont le moteur sait reprendre à une étape choisie (point de contrôle par étape) : 9 à 20.
+const CITADELLE=[[0,'L’île d’ORDRE · largage','Atterrir et ouvrir la porte de la citadelle'],[3,'Forge','Franchir la forge'],[4,'Bassin','Sécuriser le bassin'],[5,'Galeries techniques','Purger la ventilation'],[6,'L’Ascension','Atteindre le palier haut'],[7,'Cathédrale numérique','Consulter le nœud de données'],[8,'Chaîne d’assemblage','Arrêter la production'],[9,'Dernier sas et hall des sentinelles','Isoler la défense'],[11,'Salle d’ORDRE','Consigner la rencontre']];
 export const START_CHAPTERS=[9,10,11,12,13,14,15,16,17,18,19,20];
 
 const r1=v=>Math.round(v*10)/10;
@@ -127,6 +128,11 @@ async function chapter(n){
  let list=runs(named,zones);
  if(!zones.length||n===1||n===7)list=list.map((d,i)=>({...d,zone:named[d.stage].zoneName||d.zone||clean(named[d.stage].label)}));
  const dots=finishDots(list,n<=2);
+ if(n===19){ // Le chapitre joué est l'île puis la citadelle (m19-checkpoint-index.js) : mêmes points sur le plan, vraies étapes.
+  const {M19_STAGES}=await import(dist('m19-checkpoint-index.js'));
+  if(dots.length!==CITADELLE.length)throw new Error('chapitre 19 : '+dots.length+' points pour '+CITADELLE.length+' zones');
+  ids=[...M19_STAGES];CITADELLE.forEach(([s,name,goal],i)=>{const e=(CITADELLE[i+1]?.[0]??ids.length)-1;dots[i]={...dots[i],s,e,id:ids[s],n:name,g:goal,h:goal,c:e-s+1};});
+ }
  // Bornes : tous les rectangles, tracés et points (plus l'emprise déclarée du niveau quand elle existe).
  const xs=[],zs=[];
  for(const q of extent){xs.push(q[0],q[2]);zs.push(q[1],q[3]);}

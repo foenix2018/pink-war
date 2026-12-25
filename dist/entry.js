@@ -5,7 +5,7 @@ import {noxVoiceEnabled,setNoxVoiceEnabled,speakNox} from './nox-voice.js?v=voix
 import {m03ChapterURL} from './m03-reconstruction-campaign.js?v=canonique-2';
 import {readM03ReconstructionSave,authorizeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
 import {campaignStorySource} from './campaign-story-source.js';
-import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
+import {mountCreatorSetting,chooseCreatorLaunch,fromStart} from './creator-mode.js';
 import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
 import {playLabel} from './menu-play-label.js';
@@ -13,7 +13,7 @@ import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {histoireACommencer} from './vallee-route.js';
 import {noxRepairedInStorage} from './nox-repair.js';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
-import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1';
+import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1-createur-1';
 import {sablesCampaignURL} from './m21-campaign-route.js?v=1';
 import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-2-chute88-epilogue1';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';
@@ -31,7 +31,7 @@ import {mountViewControl,readPreferredView,savePreferredView} from './view-optio
 // chooses to download/build the 3D scene, including inside an iPhone web view.
 const $=id=>document.getElementById(id);
 const noxOffered=noxRepairedInStorage();
-let character='ghju',mode='campaign',view=readPreferredView(),trainingWeapon=0,loading=false,modulePromise=null,startZone=null;
+let character='ghju',mode='campaign',view=readPreferredView(),trainingWeapon=0,loading=false,modulePromise=null,startZone=null,creatorFresh=0;
 const settings={sound:true,music:true,sensitivity:1,quality:'auto'};
 try{{const saved=localStorage.getItem('pink-war-character');character=saved==='lylu'?'lylu':saved==='nox'&&noxOffered?'nox':'ghju';}Object.assign(settings,JSON.parse(localStorage.getItem('rosee-settings')||'{}'));const stored=Number(localStorage.getItem('pink-war-training-weapon'));if(Number.isInteger(stored)&&stored>=0&&stored<=10&&stored!==5)trainingWeapon=stored;}catch{}
 const launchParams=new URLSearchParams(location.search),requestedMode=launchParams.get('mode')==='breach'?'epilogue':launchParams.get('mode'),refugeRange=isRefugeRange(launchParams);
@@ -153,12 +153,14 @@ function ensureStoryMap(){
       const url=sablesCampaignURL(character,prefs);
       save();location.assign(url);
     },
-    onMode:next=>{if(loading||character==='nox')return;if(next==='story'){const story=storyModeOf(character);if(story){mode=story;startZone=null;refresh();}}},
+    onMode:next=>{if(loading||character==='nox')return;if(next==='story'){const story=storyModeOf(character);if(story){mode=story;startZone=null;creatorFresh=0;refresh();}}},
     onPlay:choice=>{
       if(loading)return;
       mode=choice.mode;
       startZone=choice.startable&&choice.level?{level:choice.level,stage:choice.stage,ids:choice.ids,zone:choice.zone}:null;
+      creatorFresh=choice.fresh?choice.level:0;
       showStory(false);refresh();
+      if(choice.creator)void begin('play');   // mode Créateur : le choix de la tenue s'ouvre tout de suite
     }
   });
 }
@@ -196,7 +198,8 @@ async function begin(intent='play'){
   const zonePrep=(intent==='play'||intent==='vr')&&startZone&&chapterForMode(mode)===startZone.level&&zoneStartSupported(startZone.level)
     ?prepareZoneStart({level:startZone.level,hero:character,stage:startZone.stage,ids:startZone.ids,storage:localStorage}):null;
   if((intent==='play'||intent==='vr')&&(mode.startsWith('campaign')||mode==='ligne9'||mode==='foret')){
-    const level=chapterForMode(mode),url=chapterURL(level,{characterId:character,renderer:launchParams.get('renderer'),quality:settings.quality,resume:!!readCampaignCheckpoint(level,character)});
+    const level=chapterForMode(mode);let url=chapterURL(level,{characterId:character,renderer:launchParams.get('renderer'),quality:settings.quality,resume:!!readCampaignCheckpoint(level,character)});
+    if(creatorFresh===level)url=fromStart(url,level,level===3?authorizeM03Restart(character):null);
     const launch=dest=>{loading=true;refresh();save();location.assign(dest.href);};
     if(chooseCreatorLaunch(url,{onPlay:dest=>{if(intent==='vr')dest.searchParams.set('vr','1');launch(dest);},onControl:launch}))return;
   }

@@ -136,9 +136,10 @@ export function storyStatus(card,progress,maps=STORY_MAPS){
  return chapterStateOf(progress,card.map.n)==='completed'?'done':'locked';
 }
 /** Statut d'une carte en mode « Rejouer un niveau » : 'ok' si le chapitre a déjà été joué (terminé ou point de contrôle),
- *  'unplayed' sinon (à débloquer par le mode Histoire). Préquel et épilogue restent libres. */
-export function replayStatus(card,progress){
- if(card.kind!=='map')return 'ok';
+ *  'unplayed' sinon (à débloquer par le mode Histoire). Préquel et épilogue restent libres.
+ *  En mode Créateur, tous les chapitres sont ouverts, pour les tester. */
+export function replayStatus(card,progress,{creator=false}={}){
+ if(card.kind!=='map'||creator)return 'ok';
  return chapterStateOf(progress,card.map.n)==='unplayed'?'unplayed':'ok';
 }
 /** Carte sur laquelle le mode Histoire s'ouvre : le chapitre imposé, sinon (histoire finie) le dernier chapitre. */

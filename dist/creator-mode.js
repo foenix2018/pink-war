@@ -25,6 +25,13 @@ export function creatorLaunchURL(url,mode,stage){
  if(mode==='control')for(const key of ['resume','vr'])dest.searchParams.delete(key);
  return dest;
 }
+/** Adresse d'un chapitre sans reprise par zone (1 à 8), rejoué depuis son début. `jeton` : autorisation de recommencer du chapitre 3. */
+export function fromStart(url,level,jeton=null){
+ const dest=new URL(url,globalThis.location?.href??'https://pink-war.vercel.app/');
+ dest.searchParams.set('resume','0');
+ if(Number(level)===3&&jeton)dest.searchParams.set('restart',jeton);
+ return dest.href;
+}
 export function mountCreatorSetting(parent){
  const existing=parent.querySelector('#creator-setting');
  if(existing){existing.checked=creatorEnabled();return existing.closest('label');}

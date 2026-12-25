@@ -4,6 +4,10 @@ import {readFileSync} from 'node:fs';
 import {STORY_MAPS} from '../dist/story-map-data.js';
 import {buildCards,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,readStoryMode,writeStoryMode,normalizeStoryMode,STORY_MODE_KEY} from '../dist/story-map-model.js';
 
+import {fromStart} from '../dist/creator-mode.js';
+import {prepareZoneStart} from '../dist/story-start.js';
+import {M19_STAGES,readM19Checkpoint} from '../dist/m19-checkpoint-index.js';
+
 const read=p=>readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
 const mem=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v))};};
 const done=n=>Object.fromEntries(STORY_MAPS.filter(m=>m.n<=n).map(m=>[m.n,{state:'completed',heroes:[]}]));
@@ -65,4 +69,21 @@ test('la carte et l’accueil sont câblés : interrupteur, verrous, reprise au 
   assert.match(entry,/nextStoryChapter/);assert.match(entry,/onMode:/);
   assert.match(entry,/if\(!requestedMode&&character!=='nox'\)/,'un lien direct ?mode= n’est pas écrasé');
   assert.match(read('planque.js'),/story-map\.js\?v=[^']*histoire-2/,'la carte de la planque a le même interrupteur');
+});
+
+test('mode Créateur : tous les chapitres s’ouvrent dans « Rejouer un niveau », sans toucher au mode Histoire',()=>{
+  for(const c of cards)assert.equal(replayStatus(c,{},{creator:true}),'ok');
+  assert.equal(storyStatus(cards.find(c=>c.map?.n===12),{},STORY_MAPS),'locked','l’histoire reste dans l’ordre');
+  assert.match(read('story-map.js'),/creatorEnabled/);
+  const u=new URL(fromStart('./niveau4.html?character=lylu&resume=1',4));assert.equal(u.searchParams.get('resume'),'0');assert.equal(u.searchParams.get('restart'),null);
+  assert.equal(new URL(fromStart('./niveau3.html',3,'jeton')).searchParams.get('restart'),'jeton');
+});
+
+test('chapitre 19 : les zones de la carte sont les vraies étapes ; la première rejoue le largage',()=>{
+  const m=STORY_MAPS.find(x=>x.n===19),s=mem();s.removeItem=k=>s.setItem(k,'null');
+  assert.deepEqual(m.ids,[...M19_STAGES]);assert.deepEqual(m.d.map(d=>d.s),[0,3,4,5,6,7,8,9,11]);
+  for(const d of m.d.slice(1)){assert.equal(prepareZoneStart({level:19,hero:'lylu',stage:d.s,ids:m.ids,storage:s}).resume,true);assert.equal(readM19Checkpoint('lylu',s).stage,d.s,d.n);}
+  s.setItem('pink-wars-ile-v1-lylu','{"version":1,"etape":2}');
+  assert.equal(prepareZoneStart({level:19,hero:'lylu',stage:0,ids:m.ids,storage:s}).resume,false);
+  assert.equal(readM19Checkpoint('lylu',s),null);assert.equal(s.getItem('pink-wars-ile-v1-lylu'),'null');
 });

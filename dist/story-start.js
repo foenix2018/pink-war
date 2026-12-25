@@ -4,9 +4,11 @@
 // écrit ce point de contrôle au lancement, puis lance le chapitre avec resume=1. Les chapitres 1 à 8 n'ont
 // pas de point de contrôle par étape : ils démarrent au début.
 import {STORY_START_CHAPTERS} from './story-map-data.js';
+import {m19CheckpointKey} from './m19-checkpoint-index.js';
 
 export const zoneStartSupported=level=>STORY_START_CHAPTERS.includes(Number(level));
 export function checkpointKey(level,hero){
+ if(Number(level)===19)return m19CheckpointKey(hero);
  const chapter=String(level).padStart(2,'0');
  return `pink-wars-m${chapter}-checkpoint-v${Number(level)===13?3:1}-${hero}`;
 }
@@ -21,6 +23,7 @@ export function prepareZoneStart({level,hero,stage,ids,storage}){
  const keep=saved&&saved.version===1&&saved.stage===stage&&Array.isArray(saved.done)&&saved.done.length===stage&&saved.done.every((id,i)=>id===ids[i]);
  if(keep)return {resume:true,changed:false,reason:'same-stage'};
  try{
+  if(level===19)storage.removeItem('pink-wars-ile-v1-'+hero);   // l'île se rejoue depuis le largage
   if(stage===0){storage.removeItem(key);return {resume:false,changed:!!saved,reason:'fresh'};}
   storage.setItem(key,JSON.stringify({version:1,stage,done:ids.slice(0,stage),reads:[],quietIndex:0}));
   return {resume:true,changed:true,reason:'written'};

@@ -11,7 +11,7 @@ import {WORKSHOP_APPROACH,workshopBenchPoint} from './aegis-workshop-placement.j
 import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
 import {createRefugeShadowCadence,refugeCameraClearance} from './hub-performance.js?v=hub-ios-ultra-1';
 import {RESISTANCE_ROOMS,REFUGE_SUN_DIRECTION} from './aegis-resistance-layout.js';
-import {mountCreatorSetting,chooseCreatorLaunch} from './creator-mode.js';
+import {mountCreatorSetting,chooseCreatorLaunch,fromStart} from './creator-mode.js';
 import {apartmentPoint,ROOM_MOVES} from './aegis-apartment-v3.js?v=carrelage-1';
 import {playWorldControl} from './world-controls-audio.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js?v=compact-1';
@@ -1044,8 +1044,8 @@ async function mountRefugeStoryMap(content){
  root.append(element('p','Chargement de la carte…','sm-loading'));
  content.replaceChildren(root);$('panel').classList.add('refuge-mission-panel');
  try{
-  const [{createStoryMap},{campaignStorySource},zone]=await(refugeStoryModules??=Promise.all([
-   import('./story-map.js?v=m03-campagne-reconstruite-1-histoire-2-epilogue1'),import('./campaign-story-source.js'),import('./story-start.js')
+  const [{createStoryMap},{campaignStorySource},zone,m03]=await(refugeStoryModules??=Promise.all([
+   import('./story-map.js?v=m03-campagne-reconstruite-1-histoire-2-epilogue1-createur-1'),import('./campaign-story-source.js'),import('./story-start.js'),import('./m03-reconstruction-save.js?v=checkpoint-safe-1')
   ]).catch(e=>{refugeStoryModules=null;throw e;}));
   if(openedStation!=='mission'||root.parentNode!==content)return;
   const source=campaignStorySource(()=>characterId);
@@ -1059,7 +1059,7 @@ async function mountRefugeStoryMap(content){
    ...source,startMode:()=>source.maps.find(m=>m.n===nextHideoutChapter(profile))?.mode,
    onBack:closePanel,onPrequel:()=>{saveCurrent();location.assign('./prologue.html');},onEpilogue:openEpilogue,
    onPlay:choice=>{
-    if(choice.level)depart(choice.level,{choice,source,zone});
+    if(choice.level)depart(choice.level,{choice,source,zone,restart:m03.authorizeM03Restart});
    },
   });
   root.querySelector('.sm-back').textContent='← RETOUR À LA PLANQUE';
@@ -1089,8 +1089,9 @@ function enterNoxLab(){
 function depart(level,map=null){
  if(leaving)return;
  const resume=map?!!map.source.save(level):!profile.completed.includes(level)&&level===profile.lastChapter;
- const url=chapterURL(level,{characterId,renderer:params.get('renderer'),quality:savedQuality,resume});
+ let url=chapterURL(level,{characterId,renderer:params.get('renderer'),quality:savedQuality,resume});
  if(!url)return;
+ if(map?.choice?.fresh)url=fromStart(url,level,level===3?map.restart?.(characterId):null);
  const launch=dest=>{
   saveCurrent();
   if(!prepareHideoutDeparture(game,{level,armorLevel})){message('La préparation n’a pas pu être sauvegardée. Réessaie avant de quitter la planque.',7);return;}
