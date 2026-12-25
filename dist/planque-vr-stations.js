@@ -7,7 +7,7 @@ import {refugeStationAction} from './aegis-refuge-layout.js?v=cantine-v1';
 // Contenu des menus VR de la planque. Fonctions pures : le contexte (jeu, profil, actions) est injecté par planque.js,
 // ce qui permet de les tester sans WebGL. Les mêmes règles que les panneaux HTML : aucune fabrication sans plan ni
 // nanoparticules, aucun chapitre à venir révélé, aucune arme hors inventaire.
-const STATION_ROOMS=Object.freeze({weapons:'Armes',workshop:'Atelier nano',rest:'Repos','lounge-tv':'Télévision',robots:'Atelier des robots',outfits:'Tenues',archive:'Archives',mission:'Départ en mission'});
+const STATION_ROOMS=Object.freeze({weapons:'Armes','charge-zoz':'Consulter ZOZ-0',workshop:'Atelier nano',rest:'Repos','lounge-tv':'Télévision',robots:'Atelier des robots',outfits:'Tenues',archive:'Archives',mission:'Départ en mission'});
 
 export const stationLabel=(id,fallback)=>STATION_ROOMS[id]||fallback||id;
 
@@ -72,7 +72,8 @@ export function stationMenu(id,ctx){
   }
   if(id==='range')return{title:'Stand de tir',body:['Accès au stand de qualification.'],buttons:[{label:'Entrer au stand',onSelect:ctx.actions.enterRange}]};
   if(id==='briefing')return{title:'Forum AEGIS',body:[ctx.chapters.find(c=>c.level===ctx.next)?.title||'La bibliothèque conserve les opérations terminées.'],buttons:[]};
-  if(id==='cour')return{title:'Cour centrale',body:['Les escaliers relient la coursive de l’appartement au niveau des services.','ZOZ-0 patrouille dans la cour.'],buttons:ctx.actions?.zozDrill?[{label:'Simuler une incursion',sub:'Exercice holographique sans danger',onSelect:ctx.actions.zozDrill}]:[]};
+  if(id==='cour')return{title:'Cour centrale',body:['Les escaliers relient la coursive de l’appartement au niveau des services.'],buttons:[]};
+  if(id==='charge-zoz')return{title:'Borne de charge · ZOZ-0',body:['Liaison ZOZ-0 · surveillance de la cour.'],buttons:ctx.actions?.zozDrill?[{label:'Simuler une incursion',sub:'Exercice holographique sans danger',onSelect:ctx.actions.zozDrill}]:[]};
   const action=refugeStationAction(id),c={...ctx,id:action};
   if(action==='weapons')return weaponsMenu(c);
   if(action==='workshop'&&ctx.workshop)return ctx.workshop();

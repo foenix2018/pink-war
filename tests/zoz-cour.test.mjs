@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {ArenaGame} from '../dist/game-logic.js';
-import {createZozPatrol,selectCourtEncounter,FLOOR} from '../dist/zoz-cour.js';
+import {createZozPatrol,selectCourtEncounter,FLOOR,ZOZ_DOCK,ZOZ_STATION,nearZozDock,installZozDock} from '../dist/zoz-cour.js';
 import {extendRefugeLayout,createRefugeTraversal} from '../dist/aegis-refuge-layout.js';
 import {planqueSolides} from '../dist/planque-solides.js';import {footprintContains} from '../dist/world-collision.js';
 const l=extendRefugeLayout({stations:[],rooms:[],colliders:[],doors:[],floor:[]});l.colliders.push(...planqueSolides(['cour','terrasse','coursives','services']));
@@ -16,3 +16,12 @@ test(hero+': native hostile receives native companion damage, not player, props,
  g.enemies=[victim];assert.equal(selectCourtEncounter(g,start,residents).entity,victim);g.damageEnemy(victim,12,{x:5,z:34,y:FLOOR+1.32},'torso',1,{companion:true,x:start.x,z:start.z,elevation:FLOOR,weapon:'zoz-pulse'});assert.equal(victim.hp,38);
  g.player.x=5.75;g.player.z=34.5;assert.equal(selectCourtEncounter(g,start,residents),null);g.player.x=2;assert.equal(selectCourtEncounter(g,start,[{x:5.75,z:34.5}]),null);g.blockedByShot=()=>true;assert.equal(selectCourtEncounter(g,start,residents),null);});
 }
+test('new charge console is dedicated to its peripheral station and reachable through native navigation',async()=>{
+ const {createHideoutNavigation}=await import('../dist/hideout-navigation.js');
+ const layout=extendRefugeLayout({stations:[],rooms:[],colliders:[],doors:[],floor:[]});layout.colliders.push(...planqueSolides(['cour','terrasse','coursives','services']));
+ const old={x:3.65,z:33,elevation:FLOOR},p={x:ZOZ_STATION.x,z:ZOZ_STATION.z,elevation:FLOOR};
+ assert.equal(nearZozDock(old),false);assert.equal(nearZozDock(p),true);assert.equal(nearZozDock({...p,elevation:0}),false);
+ installZozDock(layout);installZozDock(layout);assert.equal(layout.stations.filter(s=>s.id===ZOZ_STATION.id).length,1);assert.equal(layout.colliders.filter(c=>c.id==='zoz-dock-console').length,1);
+ const nav=createHideoutNavigation(layout);assert.ok(nav.free(p.x,p.z,FLOOR));assert.ok(nav.path(old,p)?.length>1);
+ const patrol=createZozPatrol(layout,residents);assert.deepEqual([patrol.anchors[0].x,patrol.anchors[0].z],[ZOZ_DOCK.x,ZOZ_DOCK.z]);for(let n=0;n<10000;n++)patrol.update(.05,old);assert.ok(patrol.state.rounds>=6);
+});

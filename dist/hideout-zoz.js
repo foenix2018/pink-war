@@ -1,8 +1,8 @@
 // Planque-only companion; live encounters belong to ArenaGame, the local blue hologram is never in its roster.
-import {createZozPatrol,selectCourtEncounter,FLOOR,inCourt} from './zoz-cour.js';
+import {createZozPatrol,selectCourtEncounter,FLOOR,inCourt,ZOZ_DOCK} from './zoz-cour.js?v=dock2';
 import {createCompanionFlightAudio} from './companion-flight-audio.js';
 import {createLE0FlightVisuals} from './le0-flight-visuals.js';
-const asset=new URL('./assets/hideout/zoz-planque.glb.gz',import.meta.url),scale=.31,padTop=.072,padAsset=new URL('./assets/hideout/zoz-dock.glb.gz',import.meta.url);
+const asset=new URL('./assets/hideout/zoz-planque.glb.gz',import.meta.url),scale=.31,padTop=ZOZ_DOCK.top,padAsset=new URL('./assets/hideout/zoz-dock.glb.gz?v=borne-2',import.meta.url);
 async function loadAsset(url=asset){const r=await fetch(url);if(!r.ok)throw Error('Modèle ZOZ-0 indisponible');let u=new Uint8Array(await r.arrayBuffer());
  if(u[0]===31&&u[1]===139){if(globalThis.DecompressionStream)u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());else u=(await import('./vendor/fflate.module.js')).gunzipSync(u);}
  const {GLTFLoader}=await import('./vendor/s19-gltf-loader.js');return(await new GLTFLoader().parseAsync(u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength),'')).scene;}
@@ -15,7 +15,7 @@ export function createCourtyardSphere(T,{scene,game,layout,residents=[],notice=(
  let model=null,rotor=null,iris=null,dock=null,lastDockLap=0,dockTime=0,dockOffset=0,shut=0,t=0,cool=0,scan=0,encounter=null,flash=0,shots=0,drillShots=0,rounds=0,trial=null,holo=null,holoApi=null,holoMat=null,practiceLoad=false,age=0,disposed=false,loading=null,failure=false,tries=0,retry=0,visible=false;
  const temp=new T.Vector3(),probe={x:0,z:0,elevation:FLOOR,aimHeight:1.55};
  async function ensure(){if(loading||model||disposed||tries>=2||t<retry)return loading;tries++;loading=loadAsset().then(g=>{if(disposed){release(g);return;}rotor=g.getObjectByName('ZOZ_Turbine');iris=g.getObjectByName('ZOZ_Iris');if(!rotor||!iris){release(g);throw Error('ZOZ-0 incomplet');}model=g;g.scale.setScalar(scale);g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});body.add(g);failure=false;
- void loadAsset(padAsset).then(pad=>{if(disposed){release(pad);return;}dock=pad;dock.name='ZOZ-0 / socle de la cour';dock.position.set(patrol.anchors[0].x,FLOOR+.002,patrol.anchors[0].z);root.add(dock);}).catch(e=>console.warn('Planque / socle ZOZ-0',e.message));}).catch(e=>{failure=true;retry=t+8;console.warn('Planque / ZOZ-0',e.message);}).finally(()=>{loading=null;});return loading;}
+ void loadAsset(padAsset).then(pad=>{if(disposed){release(pad);return;}dock=pad;dock.name='ZOZ-0 / socle de la cour';dock.position.set(ZOZ_DOCK.x,FLOOR+.002,ZOZ_DOCK.z);dock.rotation.y=ZOZ_DOCK.yaw;root.add(dock);}).catch(e=>console.warn('Planque / socle ZOZ-0',e.message));}).catch(e=>{failure=true;retry=t+8;console.warn('Planque / ZOZ-0',e.message);}).finally(()=>{loading=null;});return loading;}
  async function startDrill(){if(disposed||practiceLoad||trial)return false;practiceLoad=true;
  try{await ensure();if(!model||!inCourt(game.player))return false;
  if(!holoApi){const {installProbeS19V3}=await import('./probe-s19-v3.js');if(disposed)return false;holo=new T.Group();const pelvis=new T.Group();pelvis.position.y=.55;holo.add(pelvis);holo.name='Exercice de la cour / hologramme S-19';holo.visible=false;root.add(holo);holoApi=installProbeS19V3(holo,pelvis);
@@ -33,7 +33,7 @@ export function createCourtyardSphere(T,{scene,game,layout,residents=[],notice=(
  if(!model)return;if(trial){age+=dt;if(!inCourt(player)||age>28)stopDrill(false);else{holo.visible=true;holo.position.y=FLOOR+.84+.09*Math.sin(t*2);holo.rotation.y+=dt*.32;holoApi.animate(t);}}
  scan-=dt;cool-=dt;if(scan<=0){scan=.22;encounter=selectCourtEncounter(game,s,residents,trial);}
  const tgt=encounter?.entity,home=patrol.anchors[0],playerAtPad=inCourt(player)&&Math.hypot(player.x-home.x,player.z-home.z)<1.02;
- if(dock&&s.rounds>lastDockLap){lastDockLap=s.rounds;if(!playerAtPad&&!tgt&&!trial)dockTime=8;}
+ if(dock&&Math.hypot(home.x-ZOZ_DOCK.x,home.z-ZOZ_DOCK.z)<.01&&s.rounds>lastDockLap){lastDockLap=s.rounds;if(!playerAtPad&&!tgt&&!trial)dockTime=8;}
  if(tgt||trial||playerAtPad)dockTime=0;dockTime=Math.max(0,dockTime-dt);
  const restHeight=FLOOR+.002+padTop+scale*.838632+.003,range=1.65-(restHeight-FLOOR);
  dockOffset=Math.max(0,Math.min(range,dockOffset+(dockTime>1.8?dt*.84:-dt*.97)));
@@ -46,5 +46,5 @@ export function createCourtyardSphere(T,{scene,game,layout,residents=[],notice=(
  if(checked.practice){drillShots++;if(--trial.hp<=0)stopDrill(true);}else{shots++;game.damageEnemy(tgt,12,at,'torso',1,{companion:true,x:s.x,z:s.z,elevation:FLOOR,weapon:'zoz-pulse'});}encounter=null;scan=0;}}
  flash=Math.max(0,flash-dt);line.visible=visible&&flash>0;mat.opacity=Math.min(1,flash*8); }
  function dispose(){disposed=true;audio.dispose();vapor.dispose();root.removeFromParent();geo.dispose();mat.dispose();holoMat?.dispose();holo?.removeFromParent();release(model);release(dock);}
- return{update,startDrill,dispose,snapshot:()=>({x:s.x,y:s.y,z:s.z,walked:+s.walked.toFixed(2),laps:s.rounds,loaded:!!model,failed:failure,visible,practice:!!trial,loadingExercise:practiceLoad,practiceShots:drillShots,completedExercises:rounds,shots,dock:!!dock,shutter:+shut.toFixed(2),state:trial?'exercice':encounter?'alerte':dockTime>0?'recharge':'ronde'})};
+ return{update,startDrill,dispose,snapshot:()=>({x:s.x,y:s.y,z:s.z,walked:+s.walked.toFixed(2),laps:s.rounds,loaded:!!model,failed:failure,visible,practice:!!trial,loadingExercise:practiceLoad,practiceShots:drillShots,completedExercises:rounds,shots,dock:!!dock,dockX:ZOZ_DOCK.x,dockZ:ZOZ_DOCK.z,shutter:+shut.toFixed(2),state:trial?'exercice':encounter?'alerte':dockTime>0?'recharge':'ronde'})};
 }
