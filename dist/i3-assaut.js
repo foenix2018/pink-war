@@ -144,6 +144,4 @@ export function creerAssaut({random=Math.random,ligne=null}={}){
   /** les humains encore debout lâchent leur arme quand la dernière vague est brisée */
   reprendre(i){ennemis=[];obus=[];file=[];evts=[];mur=100;mort=0;t=0;vague=i-1;phase='repit';for(const d of defenseurs){d.pv=100;d.bas=0;d.cible=null;}}};
 }
-const CLE=h=>'pink-wars-interlude3-v1-'+(h==='lylu'?'lylu':'ghju');
-export function lireI3(h,s=globalThis.localStorage){try{const o=JSON.parse(s?.getItem(CLE(h))??'null');return {vague:o?.version===1&&Number.isInteger(o.vague)&&o.vague>=0&&o.vague<VAGUES.length?o.vague:0,fini:!!(o?.version===1&&o.fini),vu:o?.version===1};}catch{return {vague:0,fini:false,vu:false};}}
-export function noterI3(h,etat,s=globalThis.localStorage){try{const a=lireI3(h,s);s?.setItem(CLE(h),JSON.stringify({version:1,vague:etat.vague??a.vague,fini:a.fini||!!etat.fini}));}catch{}}
+export {lireI3,noterI3} from './i3-save.js';

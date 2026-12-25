@@ -254,7 +254,7 @@ function affichage(dt){
  if(sousTitre&&temps>sousTitre)dire('');if(!sousTitre&&file.length)dire(...file.shift());if(alerte&&temps>alerte){alerte=0;writeHidden($('alerte'),true);}
  const couvert=admt.etat==='surchauffe'||assaut.obus.length>0,but=couvert?BUT_ABRI:AFFUT,guide=!auPoste&&etat!=='fin'&&!(couvert&&dansAbri(p));
  hud.setContext(etat==='fin'?'':auPoste?'Lâcher l’ADMT':presAffut(p)?'Prendre l’ADMT':'');
- hud.setObjective({label:'ORDRE CONTRE-ATTAQUE',detail:etat==='fin'?'Le refuge a tenu.':couvert?'Mets-toi à couvert pendant que l’ADMT refroidit':auPoste?'Repousse la vague : protège les remparts au pied de la falaise':'Rejoins l’ADMT au bout du balcon',guided:guide,guidance:guide?arrowGuidance(p,but,yaw):null});hud.update(game);
+ hud.setObjective({label:'CONTRE-ATTAQUE',detail:etat==='fin'?'Le refuge a tenu.':couvert?'Mets-toi à couvert pendant que l’ADMT refroidit':auPoste?'Repousse la vague : protège les remparts au pied de la falaise':'Rejoins l’ADMT au bout du balcon',guided:guide,guidance:guide?arrowGuidance(p,but,yaw):null});hud.update(game);
 }
 
 let profile=null;
@@ -297,6 +297,9 @@ async function boot(){
   onAimView:a=>{if(auPoste)return false;const v=a==='enter'?'fps':'third';return view!==v&&choisirVue(v);}});
  clavier(canvas,action);charger(.82,'Préparation de l’image…');
  await installPinkWarsSoldier(T,scene,hero,mats,{loadHeroTexture:textures(512)}).then(v=>{rig=v;v.model.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});v.model.root.visible=false;}).catch(()=>{view='fps';});
+ // À contre-jour sous un ciel couchant, les personnages reçoivent un peu plus de ciel que la roche déjà cuite : on distingue leurs volumes.
+ const deboucher=(o,k)=>o?.traverse(m=>{if(m.isMesh)for(const q of [].concat(m.material))if(q?.isMeshStandardMaterial&&!q.envMap){q.envMap=zs.env;q.envMapIntensity=zs.KE*k;}});
+ for(const o of scene.children)if(o!==racine&&o!==camera&&o.name!=='Interlude III / effets')deboucher(o,o===rig?.model.root?2.8:2.1);
  // Robots, soldats et effets sont compilés avant le départ : aucun à-coup à l'arrivée d'une vague.
  poserTourelle(0);camera.position.set(1.2,34,-12);camera.lookAt(1,2,30);const caches=[];scene.traverse(o=>{if(!o.visible&&!racine.getObjectById(o.id)){caches.push(o);o.visible=true;}});lampes.tenir();
  await rendu.prechauffer({renderer,scene,camera});await fluide.prewarm(scene,camera).catch(()=>{});renderer.render(scene,camera);for(const o of caches)o.visible=false;

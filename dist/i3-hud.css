@@ -13,5 +13,6 @@
 .a-l-arme :is(#m02-move,.pw-mobile-charge,[data-armor],.pw-hud-crouch-direct,.pw-hud-eclipse-direct,[data-m02=next],[data-m02=reload],[data-m02=crouch],[data-m02=jump]){visibility:hidden!important;pointer-events:none!important}
 #fin{position:fixed;inset:0;z-index:40;display:grid;place-items:center;overflow:auto;background:linear-gradient(#0e0b14d9,#0e0b14f2);padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
 #load{background-image:linear-gradient(#0e0b1433 40%,#0e0b14f0),url('./assets/vallee/chargement.webp')!important}
-@media(orientation:portrait){#admt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 214px);width:min(300px,64vw)}#alerte{top:35%}}
+@media(orientation:portrait){#alerte{top:33%!important}#admt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 214px);width:min(300px,64vw)}#alerte{top:31%}#remparts{width:min(200px,50vw)}#sous-titre{top:calc(max(12px,env(safe-area-inset-top)) + 172px)!important}}
+#alerte{top:35.5%!important;font-size:clamp(13px,1.9vw,19px)!important;padding:6px 15px!important}
 @media(max-height:480px){#admt{width:min(270px,34vw);padding:5px 11px 7px}#admt strong{font-size:17px}#remparts{width:min(210px,27vw);padding:5px 10px 7px;font-size:11px}#sous-titre{top:104px!important}}

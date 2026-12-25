@@ -5,14 +5,14 @@ import {buildCards,actOf,storyStatus,replayStatus,nextStoryChapter} from '../dis
 import {signatureCampaignURL,signatureChapter13URL} from '../dist/m21-campaign-route.js';
 
 test('interludes finish acts II, III and IV without changing chapter IDs or progression',()=>{
- const cards=buildCards(STORY_MAPS,{interlude:true,signature:true,reserved:true});
+ const cards=buildCards(STORY_MAPS,{interlude:true,signature:true,counterattack:true});
  assert.deepEqual(cards.filter(c=>c.kind==='map').map(c=>c.map.n),STORY_MAPS.map(c=>c.n));
  const specials=cards.filter(c=>c.kind==='interlude');
  assert.deepEqual(specials.map(c=>[c.number,cards[cards.indexOf(c)-1].map.n,cards[cards.indexOf(c)+1].map.n,actOf(c).n]),[[1,8,9,2],[2,12,13,3],[3,16,17,4]]);
  assert.equal(specials[1].key,'signature');assert.equal(specials[2].title,'ORDRE CONTRE-ATTAQUE');
  const oldSave=Object.fromEntries(STORY_MAPS.slice(0,16).map(m=>[m.n,{state:'completed'}]));
  assert.equal(nextStoryChapter(oldSave),17);
- assert.equal(storyStatus(specials[2],oldSave),'reserved');assert.equal(replayStatus(specials[2],oldSave,{creator:true}),'reserved');
+ assert.equal(storyStatus(specials[2],oldSave),'free');assert.equal(replayStatus(specials[2],oldSave,{creator:true}),'ok');
 });
 test('N12 to I2 to N13: preserves hero, renderer, quality and VR, not debug or replay flags',()=>{
  for(const character of ['ghju','lylu']){

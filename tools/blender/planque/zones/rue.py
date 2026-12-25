@@ -113,11 +113,12 @@ def geometrie():
     for x in(-7.2,1.6): r=R(k,x,0,16.62,np.pi);r.b('noyer',0,.44,0,1.9,.055,.42,.014,3);[r.t('acierb',[(e*.78,.01,-.15),(e*.78,.41,-.15),(e*.78,.41,.15),(e*.78,.01,.15)],.014,8,.03,3) for e in(-1,1)]
     for x in(-4.3,4.1,7.35): cachepot(k,x,0,16.58,.25,rg,.46,'terrec' if x<0 else 'terren');buisson(k,x,.80,16.58,.36,1.15,rg,24)
     for x in(-26.35,-11.75,26.35): z=12.35 if x>-20 else 12.2;cachepot(k,x,0,z,.24,rg,.44,'terren');buisson(k,x,.78,z,.34,1.05,rg,22)
+    echelle(k,rg)
     # poste de garde : sacs de sable, filet, malles, eau, groupe ; tôles rapportées sur les façades
     sacs(k,-13.0,16.36,0,6,6,rg,0,'jute');sacs(k,-14.55,15.86,np.pi/2,3,6,rg,0,'jute');filet(k,-17.6,-10.4,13.9,16.9,3.05,rg,.35);[k.cyl('alub',(x,0,16.80),(x,3.10,16.80),.026,n=10) for x in(-17.6,-10.4)];[k.cyl('alub',(x,3.05,14.2),(x,3.08,16.9),.018,n=8) for x in(-17.6,-10.4)]
     citerne(k,-20.6,0,16.20);jerrycan(k,-19.8,0,16.35,1.4);jerrycan(k,-19.6,0,16.35,1.5,'sable');groupe(k,-24.2,0,16.35);cable(k,(-24.2,.6,16.3),(-25.9,3.3,14.2),.3,.012,'noir');jerrycan(k,-23.3,0,16.5,.2,'orangem')
     malle(k,-15.4,0,16.45,.05);malle(k,-15.4,.35,16.47,-.08,.70,.30,.40,'sable');malle(k,-16.4,0,16.45,-.04,.80,.34,.46,'vertm');paquetage(k,-16.4,.36,16.45,.3,rg);paquetage(k,-2.75,0,12.36,.1,rg);paquetage(k,2.95,0,12.36,-.2,rg)
-    projecteur(k,-10.0,0,16.45,2.6);projecteur(k,26.0,0,13.9,-1.9);sirene(k,-11.9,3.30,ZB);herisson(k,-26.0,0,14.6,.55);malle(k,17.6,0,16.3,1.5);malle(k,17.6,.35,16.3,1.62,.66,.28,.40,'sable')
+    projecteur(k,-10.0,0,16.45,2.6);projecteur(k,26.0,0,13.9,-1.9);sirene(k,-11.9,3.30,ZB);malle(k,17.6,0,16.3,1.5);malle(k,17.6,.35,16.3,1.62,.66,.28,.40,'sable')
     for a,b in((-26.7,-25.0),(-20.95,-20.35),(20.35,21.3),(25.0,26.7),(11.5,12.6)): bardage(k,a,b,.95,2.85,ZB,1,rg)
     affiche(k,'garde',-16.6+.0,2.62,ZB+.004,1,1.0,.69) if 0 else None;affiche(k,'rations',-10.55,1.55,ZA+.004,1,.52,.73);affiche(k,'consignes',1.98+.62,2.35,ZA+.004,1,.44,.62)
     linge(k,(-8.9,2.35,16.75),(4.3,2.35,16.75),rg,.10,('toile','toilek','drapb','couv','bleut'),.42);[k.cyl('alub',(x,0,16.80),(x,2.40,16.80),.022,n=10) for x in(-8.9,-2.3,4.3)]
@@ -127,6 +128,41 @@ def geometrie():
     for a,b in(((-26.4,3.5,14.4),(-9.2,3.3,16.9)),((-9.2,3.3,16.9),(4.6,3.5,14.5))): G.extend(guirlande(k,a,b,.45,.62,'guirl',.08,rg))
     k.extincteur('rouge','noir',-12.15,.85,ZB,(0,0,1));k.extincteur('rouge','noir',11.75,.85,ZB,(0,0,1));k.coffret('grisl','acierc',2.55,1.45,ZA,.34,.52,.14,(0,0,1),['vVert','vVert']);interrupteur(k,(-2.45,1.2,ZA),(0,0,1))
     return fin(k)
+def echelle(k,rg):
+    """échelle à crinoline du poste de défense : elle quitte la rue contre la paroi et entre dans la voûte"""
+    x,z,H=-26.36,16.08,10.9;w=.24
+    # pied : dalle d'ancrage, sabots boulonnés, bande de danger autour de la sortie
+    k.boite('acierb',x,.012,z,.30,.024,.74,.006,seg=2)
+    for e in(-1,1):
+        k.tuyau('alub',[(x,.02,z+e*w),(x,H,z+e*w)],.027,12,.02,2);k.boite('acierb',x,.07,z+e*w,.11,.12,.10,.006,seg=2)
+        [k.cyl('acierc',(x+u,.022,z+e*(w+.075)),(x+u,.046,z+e*(w+.075)),.012,n=6) for u in(-.09,.09)]
+    danger(k,-26.02,-25.90,15.60,16.56)
+    # barreaux tous les 28 cm, striés, avec leur bague
+    for i in range(1,int(H/.28)):
+        y=i*.28;k.cyl('alub',(x,y,z-w),(x,y,z+w),.0155,n=10,bouts=False);[k.cyl('acierc',(x,y,z+e*(w-.012)),(x,y,z+e*(w-.034)),.021,n=10) for e in(-1,1)]
+        k.cyl('noir',(x,y,z-.15),(x,y,z+.15),.0172,n=10,bouts=False) if i<9 else None
+    # attaches au rocher : bras en U, platine et deux tiges d'ancrage
+    for y in(1.75,3.9,6.05,8.2,10.2):
+        for e in(-1,1): k.tuyau('acierb',[(x,y,z+e*w),(x-.42,y,z+e*(w+.10)),(-27.95,y+.05,z+e*(w+.10))],.018,8,.05,3);k.boite('acierc',x-.012,y,z+e*w,.075,.07,.075,.006,seg=2)
+        k.boite('acierb',-27.45,y+.03,z,.03,.05,.82,.004)
+    # crinoline à partir de 2,35 m : arceaux et cinq lisses
+    A=np.linspace(-1.25,1.25,15)*np.pi/1.72;arc=lambda y:[(x+.02+.36*(1+np.cos(a)) if abs(a)<1.9 else x+.02+.36*(1+np.cos(a)),y,z+.37*np.sin(a)) for a in A]
+    Y=np.arange(2.35,H-.2,.92)
+    for y in Y:
+        P=[(x,float(y),z-w)]+[(max(p[0],x),float(y),p[2]) for p in arc(y)]+[(x,float(y),z+w)];k.tuyau('jauneu',P,.013,8,.03,2)
+    for j in(2,4,7,10,12): p=arc(0)[j];k.cyl('jauneu',(max(p[0],x),2.35,p[2]),(max(p[0],x),float(Y[-1]),p[2]),.011,n=8)
+    # manchon d'acier où l'échelle entre dans la roche, éclairé d'en haut
+    k.cyl('acierb',(x+.26,9.55,z),(x+.26,H+1.4,z),.62,n=30,bouts=False);k.cyl('noir',(x+.26,H+1.4,z),(x+.26,9.60,z),.585,n=30,bouts=False)
+    k.tuyau('acierc',[(x+.26+.62*np.cos(a),9.55,z+.62*np.sin(a)) for a in np.linspace(0,2*np.pi,31)],.028,8,.01,2)
+    # gaine de munitions, câble de la ligne de veille, coffret d'appel
+    k.tuyau('galva',[(x-.30,.05,z+.62),(x-.30,H,z+.62)],.045,14,.02,2);[k.boite('acierb',x-.30,y,z+.62,.12,.035,.12,.004) for y in(1.2,3.4,5.6,7.8)]
+    k.tuyau('noir',[(x-.30,1.20,z-.55),(x-.31,4.,z-.57),(x-.30,H,z-.55)],.012,6,.04,3)
+    k.boite('acierb',x-.22,1.28,z-.55,.10,.44,.32,.012,seg=3);k.boite('noir',x-.165,1.36,z-.55,.012,.16,.24,.004);k.cyl('rouge',(x-.17,1.16,z-.62),(x-.135,1.16,z-.62),.032,n=20);k.cyl('ivoireu',(x-.17,1.16,z-.49),(x-.150,1.16,z-.49),.020,n=16)
+    # panneau au-dessus de l'accès, tourné vers la rue
+    k.boite('noir',x+.30,2.02+.0,z-.86,1.02,.42,.035,.010,seg=2);k.boite('jauneu',x+.30,2.21,z-.884,.98,.022,.006,0);lettres(k,'ivoireu','POSTE DE DÉFENSE',(x+.30,2.09,z-.880),(0,0,-1),.082,.007,1.);lettres(k,'jauneu','ADMT  ·  ACCÈS SOMMET',(x+.30,1.93,z-.880),(0,0,-1),.050,.005,1.)
+    [k.cyl('alub',(x+.30+e*.42,.0,z-.845),(x+.30+e*.42,2.23,z-.845),.018,n=10) for e in(-1,1)] if 0 else [k.cyl('alub',(x+e,.0,z-.845),(x+e,2.25,z-.845),.020,n=10) for e in(-.14,.74)]
+    # caisses de bandes au pied, prêtes à monter
+    malle(k,-26.45,0,15.0,1.57,.62,.30,.38,'vertm');malle(k,-26.45,.31,15.02,1.50,.58,.26,.36,'sable')
 G=[]
 def contexte():
     k=Kit();palette(k);k.boite('endc',18.6,1.94,17.14,16.4,3.88,.28,0);k.boite('noyer',18.6,-.02,21,16,.04,8,0);k.boite('roche' if 'roche' in k.T else 'betonf',0,12.5,20,70,.5,80,0)
@@ -147,4 +183,5 @@ def lumieres(g):
     for x,y,z in G: lampe(g,(x,y,z),20,(1,.70,.40),.05)
     g['surface']((-10.0,1.84,16.38),(-12.5,1.0,13.),26,(.86,.92,1),.28,.20);g['surface']((25.93,1.84,13.88),(21,1.2,13.),26,(.86,.92,1),.28,.20)
     for x in(-18.5,18.5): g['surface']((x,2.2,11.2),(x,.8,14),18,(1,.88,.74),2.8,1.6)
+    lampe(g,(-26.1,11.6,16.08),90,(1,.80,.58),.12);g['surface']((-25.6,3.3,15.0),(-26.36,.8,16.1),16,(1,.78,.52),.22,.12)
     g['surface']((0,9.5,30),(0,0,16),300,(.60,.56,.78),24,10)

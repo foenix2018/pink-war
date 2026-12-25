@@ -84,6 +84,11 @@ import {createCivilHero} from './lylu-civil-hideout.js?v=lylu-corps-9';
 import {strikePhase,sessionBlow} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 import {createMeleeLimbFX} from './melee-limb-fx.js?v=1';
 import {meleeCombo} from './armor-combat.js';
+import {ECHELLE,ECHELLE_SOLIDE,creerAlerte} from './planque-alerte.js';
+import {alerteActive,alerteURL,contreAttaqueURL} from './i3-recit.js';
+import {lireI3} from './i3-save.js';
+import {readStoryMode} from './story-map-model.js';
+import {creatorEnabled} from './creator-mode.js';
 import {playLaserImpact} from './laser-sound.js';
 import {BAG_SITE,FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1-bag-1';
@@ -327,6 +332,7 @@ async function boot(){
   // Non-blocking: the active map loads separately from refuge startup.
   const defaultMap=nextHideoutChapter(profile)||profile.lastChapter||1;
   void art.briefingDisplay?.select(defaultMap);
+  art.layout.stations.push({...ECHELLE.station});art.layout.colliders.push({...ECHELLE_SOLIDE});
   installNoxTable(art.layout,noxStatus(profile).found);installZozDock(art.layout);navigation=createHideoutNavigation(art.layout);art.setGabNavigation?.(navigation);
   const lowImmersion=graphics.phone||graphics.economy||graphics.artQuality==='low';
   loungeMedia=createHideoutLoungeMedia(T,{low:lowImmersion});art.root.add(loungeMedia.root);
@@ -360,7 +366,7 @@ async function boot(){
   const fromRange=params.get('entrance')==='range',fromSurface=arriveeSurface(params),fromMission=fromSurface||isMissionRefugeArrival(params,profile);
   const spawn=fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
-  resize(graphics);bindWorld();
+  resize(graphics);bindWorld();lancerAlerte();
   const wornAtEntry=fromMission;
   if(!compactAppleRefuge){
    progress(.9,'Chargement de '+characterId.toUpperCase());
@@ -382,7 +388,7 @@ async function boot(){
    await decor.prechauffer({camera:visit,etape});await decor.prechaufferVivant({camera:visit});
   }catch(error){console.warn('Planque / préparation',error);}
   await renderRefuge();if(renderStopped)return;
-  firstFrameDone=true;ready=true;mobileBoot?.clear();$('retry').hidden=true;$('loading').hidden=true;
+  firstFrameDone=true;ready=true;if(alerte)message('Mara Voss — ORDRE est dans la vallée ! Monte au poste de défense, l’échelle est au bout de la rue des Passerelles.',9);mobileBoot?.clear();$('retry').hidden=true;$('loading').hidden=true;
   if(stagedRefuge&&!compactAppleRefuge)setTimeout(()=>{if(!renderStopped&&!leaving)void art.startShowcase();},850);
   setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromSurface?'La planque. Tony t’attend au forum AEGIS. Ici, la porte de départ mène aux missions et à la vallée.':fromMission?(arrivalArmorPending?'Retour au sas AEGIS. La tenue se chargera en passant en 3P.':civilMode?'Retour au sas AEGIS. Tu peux récupérer ta tenue au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
   if(!stagedRefuge&&civilMode&&rig)void nanoChambers.store(characterId,armorLevel).catch(error=>console.warn('Capsule '+characterId,error));
@@ -917,6 +923,7 @@ function openStation(id){
  if(id==='cour')return;
  if(id===ZOZ_STATION.id&&(!nearZozDock(game.player)||!zoz?.snapshot().dock))return;
  if(id==='range'){void enterRange();return;}
+ if(id===ECHELLE.station.id){void monterAuPoste();return;}
  if(['lounge-tv','robots','aegis-command','aegis-medical','aegis-engineering'].includes(id))playWorldControl(refugeContext,{...s,kind:'console'},{player:game.player,yaw:cameraYaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});
  const otherSuite=s.hero&&s.hero!==characterId&&s.actionId==='rest';
  const action=otherSuite?'private-suite':s.actionId||refugeStationAction(id);if(civilMode&&!otherSuite)civil?.triggerAction(s.actionId||id);opened=action;openedStation=id;if(compactAppleRefuge&&['weapons','workshop','robots','outfits'].includes(action))void art.startShowcase();keys.clear();touch.x=touch.z=0;
@@ -1105,6 +1112,7 @@ async function mountRefugeStoryMap(content){
   const map=createStoryMap(root,{
    ...source,startMode:()=>source.maps.find(m=>m.n===nextHideoutChapter(profile))?.mode,
    onInterlude:()=>departInterlude(routes.sablesCampaignURL),onSignature:()=>departInterlude(routes.signatureCampaignURL),
+   onCounterattack:({histoire,reprise})=>{if(alerte){closePanel();message('L’échelle du sommet est au bout de la rue des Passerelles.',7);}else{saveCurrent();location.assign((histoire&&!reprise?alerteURL:contreAttaqueURL)(characterId,params));}},
    onBack:closePanel,onPrequel:()=>{saveCurrent();location.assign('./prologue.html');},onEpilogue:openEpilogue,
    onPlay:choice=>{
     if(choice.level)depart(choice.level,{choice,source,zone,restart:m03.authorizeM03Restart});
@@ -1116,6 +1124,23 @@ async function mountRefugeStoryMap(content){
   if(openedStation==='mission'&&root.parentNode===content)root.replaceChildren(element('p','La carte n’a pas pu être ouverte. Ferme-la et réessaie.','refuge-story-error'));
   console.warn('Planque / carte de campagne',error);
  }
+}
+// Interlude III : alerte rouge, puis l'échelle du poste de défense.
+let alerte=null,montee=0;
+function lancerAlerte(){
+ if(alerte||!alerteActive(characterId,{params,completed:profile.completed,histoire:readStoryMode(localStorage)==='story',storage:localStorage}))return;
+ alerte=creerAlerte(T,{scene,ambiance:decor?.rendu.ambiance,compact:mobileRefuge,contexte:()=>refugeContext});
+}
+async function monterAuPoste(){
+ if(leaving)return;
+ // En temps normal la trappe reste verrouillée ; une fois l'attaque repoussée, on peut remonter la rejouer.
+ if(!alerte&&!lireI3(characterId).fini&&!creatorEnabled()){message('La trappe du sommet est verrouillée. Elle s’ouvre en cas d’alerte.',5);return;}
+ leaving=true;clearMotion();saveCurrent();message('Vers le poste de défense…',6);montee=.001;
+ const p=game.player;cameraYaw=Math.atan2(-(ECHELLE.x-p.x),-(ECHELLE.z-p.z));cameraPitch=.28;
+ if(vr?.active)await vr.exit().catch(()=>{});
+ const voile=document.createElement('div');voile.style.cssText='position:fixed;inset:0;z-index:60;background:#080406;opacity:0;transition:opacity 1.1s ease-in .5s;pointer-events:none';document.body.append(voile);voile.offsetWidth;voile.style.opacity='1';
+ await new Promise(resolve=>setTimeout(resolve,1700));
+ location.assign(contreAttaqueURL(characterId,params));
 }
 async function travel(door,url,text){
  leaving=true;clearMotion();art.openDoor(door);message(text,6);
@@ -1596,7 +1621,9 @@ function frame(now){
  pending=true;
  (async()=>{
   const dt=frameDelta(previous?(now-previous)/1000:.016);previous=now;if(!paused)clock+=dt;
-  update(dt);refreshExteriorSky();refreshRefugeHud();helmetVisor?.update(dt,cameraYaw,cameraPitch);updateRefugeAudio(dt,!paused&&!document.hidden&&view!=='drone',cameraYaw,!opened&&!refugeMenuOpen()&&moving);
+  update(dt);if(montee&&!paused){montee=Math.min(3.4,montee+dt*1.9);camera.position.y+=montee;camera.updateMatrixWorld(true);}
+  alerte?.update(paused?0:dt,{player:game.player,camera,libre:!paused&&!opened&&!leaving&&!refugeMenuOpen()&&!vr?.active&&['visit','third'].includes(view),muet:paused});
+  refreshExteriorSky();refreshRefugeHud();helmetVisor?.update(dt,cameraYaw,cameraPitch);updateRefugeAudio(dt,!paused&&!document.hidden&&view!=='drone',cameraYaw,!opened&&!refugeMenuOpen()&&moving);
   // Terminal de l’atelier ouvert (plein écran, opaque) : la planque n’est plus dessinée derrière lui.
   if(!workshopTerminal||vr?.active)await renderRefuge();
   if(droneCapture){droneCapture=false;const link=document.createElement('a');link.download='Refuge-AEGIS.png';link.href=canvas.toDataURL('image/png');link.click();}

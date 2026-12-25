@@ -1,5 +1,7 @@
 // Menu Histoire : carte aérienne tactique. Balayage gauche/droite = chapitre, haut/bas = zone.
 // Le plan de chaque chapitre est dessiné en SVG depuis les données de niveau (story-map-data.js).
+import {CONTRE_ATTAQUE_KEY} from './i3-recit.js';
+import {lireI3} from './i3-save.js';
 import {STORY_ACTS} from './story-map-data.js';
 import {creatorEnabled} from './creator-mode.js';
 import {buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=interludes-123-1';
@@ -20,7 +22,7 @@ const PLAY_LOCK={done:'CHAPITRE TERMINÉ · À REJOUER VIA « REJOUER UN NIVEAU 
  * et « Rejouer un niveau » (tous les chapitres et toutes les zones au choix).
  */
 export function createStoryMap(root,api){
- const cards=buildCards(api.maps,{interlude:typeof api.onInterlude==='function',signature:typeof api.onSignature==='function',reserved:true});
+ const cards=buildCards(api.maps,{interlude:typeof api.onInterlude==='function',signature:typeof api.onSignature==='function',counterattack:typeof api.onCounterattack==='function'});
  const interludes=cards.map((card,idx)=>({card,idx})).filter(({card})=>card.kind==='interlude');
  const store=()=>api.storage||storage(),maps=()=>api.maps;
  let storyMode=readStoryMode(store());
@@ -69,7 +71,7 @@ export function createStoryMap(root,api){
   const g=el('div',{class:'sm-tick-group'});
   for(const n of act.chapters){const t=el('button',{class:'sm-tick',type:'button','aria-label':'Chapitre '+pad2(n),'data-n':String(n)});t.addEventListener('click',()=>jump(cards.findIndex(c=>c.kind==='map'&&c.map.n===n),null));g.append(t);tickNodes.set(n,t);
    for(const {card:c,idx} of interludes.filter(({card})=>card.after===n)){
-    const label='Interlude '+c.number+' · '+c.title+(c.reserved?' · À venir':'');
+    const label='Interlude '+c.number+' · '+c.title;
     const t=el('button',{class:'sm-tick sm-tick-interlude',type:'button','data-n':c.number===1?'interlude':'i'+c.number,'aria-label':label,title:label});
     t.addEventListener('click',()=>jump(idx,0));g.append(t);specialTicks.set(c.key,t);
    }
@@ -146,9 +148,7 @@ export function createStoryMap(root,api){
   project=null;dotNodes=[];worldNode=null;ghost=null;
   const svg=sv('svg',{class:'sm-svg sm-special',viewBox:'0 0 600 400',preserveAspectRatio:'xMidYMid meet',role:'img','aria-label':c.title});
   const g=sv('g',{class:'sm-grid'});for(let i=0;i<=600;i+=30)g.append(sv('line',{x1:i,y1:0,x2:i,y2:400}));for(let j=0;j<=400;j+=30)g.append(sv('line',{x1:0,y1:j,x2:600,y2:j}));svg.append(g);
-  if(c.reserved){
-   const stamp=sv('text',{x:300,y:210,'text-anchor':'middle',class:'sm-special-title'});stamp.textContent='INTERLUDE III · À VENIR';svg.append(stamp);return svg;
-  }
+  if(c.key===CONTRE_ATTAQUE_KEY)return el('div',{class:'sm-interlude-scene sm-contre-attaque'},el('span',{class:'sm-interlude-place',text:'REFUGE AEGIS · SOMMET'}));
   if(c.key==='signature')return el('div',{class:'sm-interlude-scene sm-signature'},el('span',{class:'sm-interlude-place',text:'VESPER · TRI POSTAL'}));
   if(c.kind==='interlude'){
    return el('div',{class:'sm-interlude-scene'},el('img',{src:'./art/story-map/interlude-sables.webp',alt:'Le désert des Sables muets, aperçu du jeu'}),el('span',{class:'sm-interlude-place',text:'DÉSERT · SECTEUR ZÉRO'}));
@@ -240,10 +240,14 @@ export function createStoryMap(root,api){
      if(creator()&&!inStory()&&info.save)zNote.textContent+=' · mode Créateur : le point de contrôle actuel est remplacé';
     }
    }
-  }else if(c.reserved){
-   zIndex.textContent='INTERLUDE III';zName.textContent='À venir';
-   zGoal.textContent='';zHint.textContent='Après le niveau 16 · Avant le niveau 17';
-   zNote.textContent='La campagne continue directement au niveau 17.';card.dataset.state='reserved';play.textContent='INDISPONIBLE';
+  }else if(c.key===CONTRE_ATTAQUE_KEY){
+   const save=lireI3(hero()==='lylu'?'lylu':'ghju',store());
+   zIndex.textContent='INTERLUDE III';zName.textContent='Poste de défense';
+   zGoal.textContent='Tiens la vallée depuis la tourelle ADMT, au sommet du refuge.';
+   zHint.textContent='Niveaux 16 → 17 · Quatre vagues';
+   zNote.textContent=save.fini?'Interlude terminé':save.vague?'Vague '+(save.vague+1)+' sur 4 · sauvegarde disponible':'Alerte rouge dans le refuge';
+   card.dataset.state=save.fini?'completed':save.vague?'checkpoint':'unplayed';
+   play.textContent=(save.fini?'REJOUER':save.vague?'REPRENDRE':'JOUER')+' LA CONTRE-ATTAQUE';
   }else if(c.key==='signature'){
    let save;
    try{save=JSON.parse(store()?.getItem('pw-signature-1-'+(hero()==='lylu'?'lylu':'ghju')));}catch{}
@@ -280,7 +284,6 @@ export function createStoryMap(root,api){
  }
  function applyStoryGate(c,info){
   play.disabled=false;delete play.dataset.locked;card.dataset.story='';
-  if(c.reserved){play.disabled=true;play.dataset.locked='reserved';return;}
   if(!inStory()){
    if(replayLocked(c)){play.disabled=true;play.dataset.locked='unplayed';card.dataset.story='unplayed';play.textContent='PAS ENCORE JOUÉ · COMMENCE-LE EN MODE « HISTOIRE »';zNote.textContent='Un chapitre se rejoue une fois commencé';}
    return;
@@ -342,9 +345,9 @@ export function createStoryMap(root,api){
 
  function confirm(){
   const c=cards[pos.card];
-  if(c.reserved)return;
   if(c.kind==='prequel'){api.onPrequel();return;}
   if(c.key==='signature'){api.onSignature();return;}
+  if(c.key===CONTRE_ATTAQUE_KEY){api.onCounterattack({histoire:inStory(),reprise:lireI3(hero()==='lylu'?'lylu':'ghju',store()).vague>0});return;}
   if(c.kind==='interlude'){api.onInterlude?.();return;}
   if(c.kind==='epilogue'){api.onEpilogue?.();return;}
   const map=c.map;

@@ -4,6 +4,7 @@ import {missionDebriefCopy} from './mission-debrief-copy.js';
 import {readStoryMode} from './story-map-model.js';
 import {mountMissionSms} from './mission-sms.js';
 import {nextChapterOf} from './mission-sms-script.js';
+import {alerteURL} from './i3-recit.js';
 import {contactForLevel} from './story-contacts.js';
 import {sablesCampaignURL,signatureCampaignURL} from './m21-campaign-route.js?v=interludes-123-1';
 
@@ -72,7 +73,7 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  const smsMode=new URLSearchParams(location.search).get('sms');
  if(smsMode!=='0'&&readStoryMode(safeStorage())==='story'){
   // Après le chapitre 2 vient l'interlude « Les Sables muets » (m21), puis le chapitre 3.
-  const nextLevel=nextChapterOf(level),nextURL=level===2?sablesCampaignURL(characterId,location.search):level===12?signatureCampaignURL(characterId,location.search):nextLevel&&chapterURL(nextLevel,{characterId,renderer,quality});
+  const nextLevel=nextChapterOf(level),nextURL=level===16?alerteURL(characterId,location.search):level===2?sablesCampaignURL(characterId,location.search):level===12?signatureCampaignURL(characterId,location.search):nextLevel&&chapterURL(nextLevel,{characterId,renderer,quality});
   let next=null;if(nextURL){next=node(doc,'a','Mission suivante');next.href=nextURL;}
   const sms=mountMissionSms(doc,parent,{level,characterId,choice,noxFound:noxFound&&level===6,links:{home,next,hideout:link},instant:smsMode==='instant'});
   if(sms){

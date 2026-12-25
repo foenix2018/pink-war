@@ -1,7 +1,7 @@
 // Interlude III dans l'histoire : ORDRE remonte le canal que Mara a ouvert à la fin du chapitre 16 et attaque la planque. Module pur.
 import {hideoutURL,chapterURL} from './hideout-state.js';
 import {appendMissionQuality} from './mission-quality.js';
-import {lireI3} from './i3-assaut.js';
+import {lireI3} from './i3-save.js';
 const heroDe=h=>h==='lylu'?'lylu':'ghju',reglages=(search='')=>{const q=new URLSearchParams(search);return {quality:q.get('quality'),renderer:q.get('renderer')==='webgl'?'webgl':null};};
 export const CONTRE_ATTAQUE_KEY='ordre-contre-attaque';
 /** Le poste de défense, au sommet. */

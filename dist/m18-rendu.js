@@ -101,6 +101,8 @@ export function bakedLights(chunk,{ambiance=true}={}){
 const LIGHTS=bakedLights(ShaderChunk.lights_fragment_begin),SEUL=bakedLights(ShaderChunk.lights_fragment_begin,{ambiance:false});
 // Part de lumière qui reste sous un personnage : ciel ouvert dehors, plafonniers dedans. Jamais du noir.
 const reste={value:new Color(.4,.43,.5)};
+// Teinte de toute la lumière cuite : blanche en temps normal, rouge pendant l'alerte de la planque.
+const ambiance={value:new Color(1,1,1)};
 // Chapitre 1 : grandes variations de teinte (aucune répétition visible) et plaques d'eau sur les sols après la pluie.
 function patine(shader,macro,mouille){
  shader.uniforms.pwMacro={value:macro};shader.uniforms.pwMouille={value:mouille};
@@ -119,7 +121,7 @@ function deuxEchelles(material){
  material.customProgramCacheKey=()=>(cle?.call(material)||'')+'-deux-echelles';
 }
 function baked(material,macro=null,mouille=0,seul=false){
- material.onBeforeCompile=shader=>{shader.uniforms.pwReste=reste;shader.fragmentShader='uniform vec3 pwReste;\n'+shader.fragmentShader.replace('#include <lights_fragment_begin>',seul?SEUL:LIGHTS).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{vec3 pwTeinte=mix(pwReste,vec3(1.0),pwOmbre);reflectedLight.indirectDiffuse *= pwTeinte;reflectedLight.indirectSpecular *= pwTeinte;}');if(macro)patine(shader,macro,mouille);};
+ material.onBeforeCompile=shader=>{shader.uniforms.pwReste=reste;shader.uniforms.pwAmbiance=ambiance;shader.fragmentShader='uniform vec3 pwReste;uniform vec3 pwAmbiance;\n'+shader.fragmentShader.replace('#include <lights_fragment_begin>',seul?SEUL:LIGHTS).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{vec3 pwTeinte=mix(pwReste,vec3(1.0),pwOmbre)*pwAmbiance;reflectedLight.indirectDiffuse *= pwTeinte;reflectedLight.indirectSpecular *= pwTeinte;}');if(macro)patine(shader,macro,mouille);};
  material.customProgramCacheKey=()=>(macro?'pw-cuit-patine':'pw-m18-cuit')+(seul?'-seul':'');return material;
 }
 // Creuset : la lumière du métal en fusion et du réacteur est cuite à part. `force` la fait trembler, l'éteint ou l'allume.
@@ -301,5 +303,5 @@ void main(){vec3 d=normalize(vDir);gl_FragColor=vec4(texture2D(ciel,vec2(atan(d.
   for(let i=0;i<ids.length;i++){fait=chauffer(ids[i],options);if(!fait)return false;etape?.(i+1,ids.length);await souffler();}
   return fait;
  }
- return {zone,zones,eloigner,ciel:2,astc,poserCiel,chauffer,prechauffer,reste:reste.value,temps,dispose(){for(const z of zones.values())z.group.removeFromParent();}};
+ return {zone,zones,eloigner,ciel:2,astc,poserCiel,chauffer,prechauffer,reste:reste.value,ambiance:ambiance.value,temps,dispose(){for(const z of zones.values())z.group.removeFromParent();}};
 }
