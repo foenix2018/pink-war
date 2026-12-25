@@ -24,7 +24,7 @@ export function creerRepere({nom='Cara',couleur='#80baff',parent=document.body}=
    if(!cible){if(!el.hidden)el.hidden=true;arrive=false;vu='';return false;}
    if(el.hidden)el.hidden=false;
    const a=camera.projectionMatrix.elements,b=camera.matrixWorldInverse.elements,m=suivreM;for(let i=0;i<4;i++)for(let j=0;j<4;j++)m[j*4+i]=a[i]*b[j*4]+a[4+i]*b[j*4+1]+a[8+i]*b[j*4+2]+a[12+i]*b[j*4+3];
-   const c=cadrer(m,cible,innerHeight>innerWidth?{l:.13,r:.13,h:.2,b:.36}:{l:.1,r:.12,h:.2,b:.26}),d=Math.hypot(cible.x-joueur.x,cible.y-joueur.y,cible.z-joueur.z),t=Math.round(clamp(900/Math.max(d,6),30,92));
+   const c=cadrer(m,cible,innerHeight>innerWidth?{l:.2,r:.2,h:.2,b:.36}:{l:.1,r:.12,h:.2,b:.26}),d=Math.hypot(cible.x-joueur.x,cible.y-joueur.y,cible.z-joueur.z),t=Math.round(clamp(900/Math.max(d,6),30,92));
    el.style.transform=`translate3d(${(c.x*innerWidth).toFixed(1)}px,${(c.y*innerHeight).toFixed(1)}px,0)`;
    const cote=c.dedans?t:34;if(cote!==taille){taille=cote;el.style.setProperty('--cote',cote+'px');}
    if(!c.dedans)fleche.style.transform=`rotate(${c.angle.toFixed(2)}rad) translateX(27px)`;
