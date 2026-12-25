@@ -13,8 +13,8 @@ import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {histoireACommencer} from './vallee-route.js';
 import {noxRepairedInStorage} from './nox-repair.js';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
-import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1-createur-1';
-import {sablesCampaignURL} from './m21-campaign-route.js?v=1';
+import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1-createur-1-interludes-123';
+import {sablesCampaignURL,signatureCampaignURL} from './m21-campaign-route.js?v=interludes-123-1';
 import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-2-chute88-epilogue1';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
@@ -144,7 +144,8 @@ function ensureStoryMap(){
     onSignature(){
       if(loading)return;
       save();
-      location.assign('./interlude2.html?'+new URLSearchParams({character,quality:settings.quality,source:'campaign'}));
+      const prefs=new URLSearchParams(launchParams);prefs.set('quality',settings.quality);
+      location.assign(signatureCampaignURL(character,prefs));
     },
     onInterlude(){
       if(loading)return;

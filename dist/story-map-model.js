@@ -4,13 +4,15 @@ import {STORY_ACTS,STORY_MAPS,STORY_START_CHAPTERS} from './story-map-data.js';
 
 export const PREQUEL_CARD=Object.freeze({kind:'prequel',key:'prequel',title:'PRÉQUEL — LE JOUR DE LA CHUTE',sub:'Cinématique · 1 min 28'});
 const ACT_II_END=STORY_ACTS.find(a=>a.n===2).chapters.at(-1),ACT_III_START=STORY_ACTS.find(a=>a.n===3).chapters[0];
-export const SABLES_CARD=Object.freeze({kind:'interlude',key:'sables-muets',title:'LES SABLES MUETS',sub:'Désert · ancienne mine · Secteur Zéro',after:ACT_II_END,before:ACT_III_START});
+export const SABLES_CARD=Object.freeze({kind:'interlude',key:'sables-muets',number:1,title:'LES SABLES MUETS',sub:'Désert · ancienne mine · Secteur Zéro',after:ACT_II_END,before:ACT_III_START});
+export const SIGNATURE_CARD=Object.freeze({kind:'interlude',number:2,key:'signature',after:12,before:13,title:'LA SIGNATURE',sub:'Vesper · Centre de tri · Infiltration'});
+export const COUNTERATTACK_CARD=Object.freeze({kind:'interlude',number:3,key:'ordre-contre-attaque',after:16,before:17,title:'ORDRE CONTRE-ATTAQUE',sub:'Interlude à venir',reserved:true});
 export const EPILOGUE_CARD=Object.freeze({kind:'epilogue',key:'epilogue',mode:'epilogue',title:'ÉPILOGUE — LE PREMIER MATIN',sub:'Cinématique finale · l’aube de Vesper'});
 
 /** Ordre du balayage gauche/droite : préquel, chapitres 01 à 20, épilogue. */
-export function buildCards(maps=STORY_MAPS,{interlude=false}={}){
- const insert=interlude&&maps.some(m=>m.n===SABLES_CARD.after)&&maps.some(m=>m.n===SABLES_CARD.before);
- return [PREQUEL_CARD,...maps.flatMap(map=>[{kind:'map',key:map.mode,map},...(insert&&map.n===SABLES_CARD.after?[SABLES_CARD]:[])]),EPILOGUE_CARD];
+export function buildCards(maps=STORY_MAPS,{interlude=false,signature=false,reserved=false}={}){
+ const specials=[interlude&&SABLES_CARD,signature&&SIGNATURE_CARD,reserved&&COUNTERATTACK_CARD].filter(c=>c&&maps.some(m=>m.n===c.before));
+ return [PREQUEL_CARD,...maps.flatMap(map=>[{kind:'map',key:map.mode,map},...specials.filter(c=>c.after===map.n)]),EPILOGUE_CARD];
 }
 export const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 export function actOf(card){
@@ -129,6 +131,7 @@ export function nextStoryChapter(progress,maps=STORY_MAPS){
 }
 /** Statut d'une carte en mode Histoire : 'story' (à jouer maintenant), 'done', 'locked', 'free' (cinématiques et interludes). */
 export function storyStatus(card,progress,maps=STORY_MAPS){
+ if(card.reserved)return 'reserved';
  if(card.kind==='prequel')return 'free';
  if(card.kind==='epilogue')return 'free';
  if(card.kind==='interlude')return 'free';
@@ -139,6 +142,7 @@ export function storyStatus(card,progress,maps=STORY_MAPS){
  *  'unplayed' sinon (à débloquer par le mode Histoire). Préquel et épilogue restent libres.
  *  En mode Créateur, tous les chapitres sont ouverts, pour les tester. */
 export function replayStatus(card,progress,{creator=false}={}){
+ if(card.reserved)return 'reserved';
  if(card.kind!=='map'||creator)return 'ok';
  return chapterStateOf(progress,card.map.n)==='unplayed'?'unplayed':'ok';
 }
