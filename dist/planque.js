@@ -1,6 +1,6 @@
 import {meleeCameraYaw} from './melee-camera.js';
 import {createRefugeSphereConversation} from './refuge-sphere-conversation.js';
-import {createCourtyardSphere} from './hideout-zoz.js?v=cour-2';
+import {createCourtyardSphere} from './hideout-zoz.js?v=refuge-3';
 import {installZozDock,nearZozDock,ZOZ_STATION} from './zoz-cour.js?v=dock2';
 import {createCompanionFlightAudio} from './companion-flight-audio.js';
 import {mountRefugePause} from './planque-pause.js?v=2';
@@ -94,7 +94,7 @@ import {createGlove} from './hands.js';
 import {immersiveRendererPreferred} from './mission-xr.js';
 import {createHideoutVR,headsetAvailable} from './planque-vr.js';
 import {missionVRRequested,mountMissionVRContinuation,rememberMissionVR} from './mission-view-continuity.js';
-import {stationMenu,archiveEntryMenu,pauseMenu,stationHint,nearestStation,faceYaw,arrivalSpot} from './planque-vr-stations.js?v=cantine-v1-zoz2';
+import {stationMenu,archiveEntryMenu,pauseMenu,stationHint,nearestStation,faceYaw,arrivalSpot} from './planque-vr-stations.js?v=cantine-v1-zoz3';
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 let savedHero='ghju';try{savedHero=localStorage.getItem('pink-war-character')||'ghju';}catch{}
@@ -348,7 +348,7 @@ async function boot(){
   returnStation=outfitReturnStation(art.layout,characterId);
   const traversal=createRefugeTraversal(),level=nextHideoutChapter(profile)||profile.lastChapter;
   game=new ArenaGame([...art.layout.colliders,...art.doorColliders],Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.configureWeaponAccess({mode:'campaign',level});game.inHideout=true;game.meleeBare=true;game.meleeDummies=[{id:'sac-de-la-salle',dummy:true,...bagPlace(),elevation:0,radius:.3,aimHeight:1.3}];refugeShadowCoverage=createSoftShadowCoverage(T,scene,{compact:stagedRefuge||graphics.economy});game.grappleEnabled=false;game.enableArmorShield();game.nextWave=Infinity;game.toSpawn=0;game.invulnerable=Infinity;game.nano.placed=true;game.nano.plans=[];game.wave=1;
-  zoz=createCourtyardSphere(T,{scene:art.root,game,layout:art.layout,residents:AEGIS_EXTRA_SEATS.filter(r=>r.id.startsWith('court-')),notice:message});
+  zoz=createCourtyardSphere(T,{scene:art.root,game,layout:art.layout,residents:AEGIS_EXTRA_SEATS,doorStates:art.doors,doorBodies:()=>art.doorColliders,openDoor:art.openDoor,notice:message});
   for(const i of profile.owned)if(game.isWeaponAvailable(i)&&game.nanoWeaponAllowed(i))game.ownedWeapons.add(i);
   if(profile.selectedWeapon!==null&&game.ownedWeapons.has(profile.selectedWeapon)&&game.isWeaponAvailable(profile.selectedWeapon)&&game.nanoWeaponAllowed(profile.selectedWeapon))game.weaponIndex=profile.selectedWeapon;
   // Nothing on the back by default: a long gun is packed only when the player takes one at the armory.
@@ -906,6 +906,9 @@ function mountRefugeWorkshop(content,focus){
   terminalBooted=true;
   nanoPanel={dispose(){if(workshopTerminal?.terminal===terminal)workshopTerminal=null;terminal.dispose();view?.dispose();}};
 }
+function zozReportLines(){const r=zoz?.report();if(!r)return ['Liaison indisponible.'];return ['Position : '+r.zone,'État : '+(r.recalling?'Rappel en cours':r.state==='recharge'?'Recharge':'Patrouille'),'Scans visuels effectués : '+r.scans,'Exercices terminés : '+r.exercises,r.visits.length?'Zones inspectées : '+r.visits.map(v=>v.name+' (×'+v.count+')').join(' · '):'Première ronde en cours : aucune inspection terminée.','Aucune conclusion d’intrusion n’est tirée des scans visuels.'];}
+function mountZozTerminal(content,report=false){content.replaceChildren();if(report){for(const line of zozReportLines())content.append(element('p',line));content.append(primary('Retour à la borne',()=>mountZozTerminal(content)));return;}
+ content.append(element('p','Borne opérationnelle · liaison avec ZOZ-0. Les logements privés et l’appartement restent exclus de ses rondes.'));content.append(primary('Rapport',()=>mountZozTerminal(content,true)),primary('Rappeler ZOZ-0',()=>{closePanel();if(nearZozDock(game.player))zoz?.recall();}));const b=primary('Simuler une incursion',()=>{closePanel();if(nearZozDock(game.player))void zoz?.startDrill();});const st=zoz?.snapshot();b.disabled=!zoz||st?.practice||st?.loadingExercise;content.append(b);}
 function openStation(id){
  if(!ready||paused||leaving)return;if(gabSeated)standFromGabSofa();if(training)stopTraining();
  if(id===returnStation?.id){if(nearbyReturnStation()&&canReturnArmor()){clearMotion();void returnArmor();}return;}
@@ -919,7 +922,7 @@ function openStation(id){
  const action=otherSuite?'private-suite':s.actionId||refugeStationAction(id);if(civilMode&&!otherSuite)civil?.triggerAction(s.actionId||id);opened=action;openedStation=id;if(compactAppleRefuge&&['weapons','workshop','robots','outfits'].includes(action))void art.startShowcase();keys.clear();touch.x=touch.z=0;
  clearSuitService();nanoPanel?.dispose();nanoPanel=null;nanoUI=null;outfitPreview=null;$('panel-content').replaceChildren();$('panel-title').textContent=s.name;$('panel-return-outfit').hidden=action!=='outfits'||civilMode;$('panel-kicker').textContent='LA PLANQUE · '+characterId.toUpperCase();$('panel').classList.toggle('workshop-panel',action==='workshop');$('panel').classList.toggle('armory-carousel-panel',action==='weapons');document.body.classList.add('panel-open');if(!$('panel').open)$('panel').showModal();
  const content=$('panel-content');
- if(id===ZOZ_STATION.id){const s=zoz?.snapshot();content.append(element('p',s?.state==='recharge'?'Sur son socle · recharge en cours.':'Borne opérationnelle · liaison avec ZOZ-0.'),element('p','ZOZ-0 veille sur les installations de la cour. En temps normal, elle patrouille sans tirer.'),element('p','Exercice facultatif : projeter une sonde S-19 inoffensive pour observer sa réaction.'));const b=primary('Simuler une incursion',()=>{closePanel();if(nearZozDock(game.player))void zoz?.startDrill();});b.disabled=!zoz||s?.practice||s?.loadingExercise;content.append(b);return;}
+ if(id===ZOZ_STATION.id){mountZozTerminal(content);return;}
  if(otherSuite){content.append(element('p','Quart privé de '+s.hero.toUpperCase()+'. Ta propre chambre reste accessible depuis le hall.'));return;}
  if(id==='gym-access'){mountGymActivity(content);return;}
  if(id===NOX_TABLE.station.id){noxMem=-1;noxTalk.greet(noxStatus(profile).phase);noxBench?.speak(3.6,clock);}
@@ -1636,6 +1639,8 @@ function vrContext(){
    repair:{...equipmentRepairOffer(game,characterId),onSelect:()=>{const r=repairAllEquipment(game,characterId);if(r.ok){art.workshop.pulse();saveCurrent();}message(r.message,r.ok?4:6);vrRefresh();}}
   }),
   actions:{
+   zozReport:()=>vr.menu.show({title:'Rapport · ZOZ-0',body:zozReportLines(),buttons:[{label:'Retour à la borne',onSelect:()=>openVRStation(ZOZ_STATION.id)}]}),
+   zozRecall:()=>{closeVRMenu();if(nearZozDock(game.player))zoz?.recall();},
    zozDrill:()=>{closeVRMenu();if(nearZozDock(game.player)&&zoz?.snapshot().dock)void zoz.startDrill();},
    selectWeapon:i=>{if(i===null?stowLongGun():chooseDorsalWeapon(i))vrRefresh();},
    equipTier:tier=>void equipVRSuit(tier),
