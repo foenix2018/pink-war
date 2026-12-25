@@ -1,6 +1,6 @@
 # 09 · Usine de synthèse : halle à sheds, deux convoyeurs, monorail d'inspection, cuves de croissance, robots de soudure.
 from zones.citadelle import *
-Y=46.89;ZC=-344.7;X0,X1=139.85,199.85;W=16.56;CENTRE=(166.,Y+2.,ZC);DMAX=26;SALE=1.2;EXPO=5.;MOUILLE=.5;POSE=0;KVU=2;COUPE=1.1;PLAN=(.08,.9)
+Y=46.89;ZC=-344.7;X0,X1=139.85,199.85;W=16.56;CENTRE=(166.,Y+2.,ZC);DMAX=26;SALE=1.2;EXPO=6.75;MOUILLE=.5;POSE=0;KVU=2;COUPE=1.1;PLAN=(.08,.9)
 TR=[X0+.6+8.4*i for i in range(8)];HS=13.4;GX=190.10;GH=5.35;GD=4.15;TV=5.5
 ENTREE=(-2.78,2.78,5.1);SORTIE=(-4.72,4.72,7.25)
 def convoyeur(k,s,rg):

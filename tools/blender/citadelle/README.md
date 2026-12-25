@@ -10,3 +10,4 @@ Neuf salles et un sas : `zones/<salle>.py` (géométrie, observateurs, lumières
 - `UNIE=1` (dans `fais.sh`) : lampes « vives » et ordinaires réunies dans une seule carte. Ne pas l'enlever : le téléphone ne réunit les matières d'une salle que s'il n'y a qu'une carte (tests/537).
 - Pièces mobiles : matière `nom@piece`. Leurs pivots sont écrits dans `cuit/<salle>-mob.json` et recopiés dans la constante `MOB` de `dist/m19-citadelle-decor.js` : **les deux vont ensemble**.
 - Toute modification d'une cote (pupitre, cuve, herse) doit rester égale au plan du jeu : les collisions ne viennent pas du modèle.
+- Teintes retouchées après cuisson dans `cuit/<salle>-mt.json` (sans recuire) : brique de la Forge et de l'usine = `6b4c42` ; flaques : `eau.py`.

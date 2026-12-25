@@ -220,7 +220,7 @@ async function boot(){
   game.player.x=x;game.player.z=z;game.player.elevation=thresholdDone?THRESHOLD.y:ascentDone?LIFT_HIGH:forgeWalkSurface(x,z)?.height??basinWalkSurface(x,z)?.height??tunnelWalk(x,z)?.height??liftDeckSurface(x,z)?.height??height(x,z);
   game.player.grounded=true;game.player.verticalSpeed=0;game.player.airJumps=0;
   game.playerVelocity.x=game.playerVelocity.z=0;game.planarVelocity.x=game.planarVelocity.z=0;
-  yaw=ascentDone?-Math.PI/2:START.yaw;pitch=.06;mode='walk';paused=false;finished=false;
+  yaw=tunnelDone?-Math.PI/2:START.yaw;pitch=.06;mode='walk';paused=false;finished=false;
   $('restart').hidden=true;
   if($('result').open)$('result').close();clearHideoutDebrief($('result'));
   if(ordreDone)finishMission(false);else pause.setVisible(ready);
