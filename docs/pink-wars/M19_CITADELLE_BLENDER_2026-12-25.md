@@ -30,3 +30,7 @@ Demande : « Poursuit la modélisation du niveau 19 ». Après l'île, les neuf 
 
 ## Vérifications et limites
 `tests/537-citadelle-blender.test.mjs`. Parcours contrôlé dans Chromium en rendu logiciel (GHJU et LYLU). Aucune cadence mesurée, aucun essai sur iPhone, Mac, Dell ni casque.
+
+## Corrigé au passage
+- Messagerie de fin de mission (`mission-sms.js`) : au niveau 19 et à l'interlude II, l'en-tête et le bouton « Passer » étaient décalés sous les bulles par le style `header` de la page. L'en-tête est maintenant un `div`.
+- Reprise au pied de l'ascenseur : le héros regardait un mur, il fait face à la cabine.

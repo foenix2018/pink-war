@@ -2,7 +2,7 @@
 from zones.citadelle import *
 from zones.roche import rocher,rochers,lisse_n
 Y=46.89;ZC=-344.7;XA,XB=199.4,294.;HW=4.65;CENTRE=(246.,Y+2.4,ZC);DMAX=46;SALE=1.2;EXPO=3.;MOUILLE=.45;POSE=0;KVU=2;COUPE=1.4;PLAN=(.25,1.4);GX=280.5;PH=8.8;TV=12.
-FOND=-28.;GARDE=()
+FOND=-28.;GARDE=('falaise',);GROS=('falaise',);COUPELOIN=5
 def lisere(k,m,x,y0,y1,z): k.boite(m,x,(y0+y1)/2,z,.05,y1-y0,.10,.004)
 def tour(k,x,z,w,d,y0,y1,rg,m='beton',cote=-1,retrait=.12,lum='rouges'):
     """tour de la forteresse : fruit léger, nervures, meurtrières éclairées, couronnement technique"""
