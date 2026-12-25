@@ -35,7 +35,7 @@ import {createSurfaceSteps} from './surface-steps.js';
 import {playEnemyEvent,playLaserShot,loadCombatSamples,loadRealLaserSample} from './laser-sound.js';
 import {createCompanionSkills} from './companion-skills.js';
 import {createCompanionMenu} from './companion-menu.js';
-import {createArmorFeedback} from './armor-feedback.js';
+import {createArmorFeedback,MELEE_POSE} from './armor-feedback.js';
 import {createMissionXR} from './mission-xr.js';
 import {levelArrow} from './objective-arrow.js';
 import {showMissionFailure} from './mission-failure.js';
@@ -594,7 +594,7 @@ function camera(){
  }
  cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
  lamp.intensity=lampOn&&phase!=='descent'?(phase==='gallery'?41:27):0;
- const ads=flatSightPose(optic,lookAim);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);
+ const ads=flatSightPose(optic,lookAim);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);MELEE_POSE.apply(weapon,game);
  weapon.visible=!third;cover.show(!!third);
 }
 function aimRay(){

@@ -8,7 +8,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {createCivilRetarget} from './lylu-civil-retarget.js';
 import {createCivilGait} from './lylu-civil-gait.js';
 import {createStationaryFootLock} from './hero-locomotion.js';
-import {buildCivilMotion,FITNESS_CLIPS} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
+import {buildCivilMotion,FITNESS_CLIPS,STRIKE_CLIP} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 // Civil clothes use the same poses and movement controller for both heroes in the refuge.
 export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v10.glb',import.meta.url).href;
 export const GHJU_CIVIL_ASSET=new URL('./assets/heroes/ghju-civil-v5.glb',import.meta.url).href;
@@ -140,18 +140,20 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    if(Math.abs(lx)>Math.abs(lz))return family+(lx<0?'Left':'Right');
    if(lz>.05)return family+'Back';return family==='crouch'?'crouchWalk':family;
  }
- function update(time,dt,{position,yaw=0,speed=0,velocity,ground,moving=false,sprint=false,crouched=false,station=null,visible=true,followCampaign=true}={}){
+ function update(time,dt,{position,yaw=0,speed=0,velocity,ground,moving=false,sprint=false,crouched=false,station=null,visible=true,followCampaign=true,strike=null}={}){
+   const blow=!preview&&!moving&&Number.isFinite(strike);
    if(!alive)return;root.visible=visible;if(position)root.position.set(position.x,position.elevation||0,position.z);root.rotation.set(0,yaw,0);
    const step=clamp(dt,0,.08);actionAge+=step;
    const interact=actionAge<1.05;
    // Interaction is an unarmed adaptation of the original aim gesture; no combat is enabled in the refuge.
    const spot=!preview&&station?spots[station]||null:null;if(spot)lastSpot=spot;
    spotBlend=clamp(spotBlend+(spot?step:-step)/.45);
-   const name=preview||(spot?(spot.kind==='sit'?'civilSit':'civil_idle'):'civil_'+select({moving,sprint,crouched,velocity,yaw,speed}));
+   const name=preview||(blow?STRIKE_CLIP:spot?(spot.kind==='sit'?'civilSit':'civil_idle'):'civil_'+select({moving,sprint,crouched,velocity,yaw,speed}));
    motion=preview|| (interact?'action':moving?(sprint?'run':'walk'):'idle');
    play(name,false);sourceWeight+=(Number(moving)-sourceWeight)*(1-Math.exp(-step*9));
    if(current&&moving&&!preview&&!interact){const nominal=mocapSpeed.get(name)||(name.startsWith('civil_run')?4.2:name.startsWith('civil_crouch')?1.2:1.6);current.setEffectiveTimeScale(clamp(speed/nominal,.35,1.75));}
-   else current?.setEffectiveTimeScale(preview?fitnessRate:1);
+   else current?.setEffectiveTimeScale(blow?0:preview?fitnessRate:1);
+   if(blow&&current)current.time=strike;
    if(spotBlend>0&&lastSpot){
      const e=spotBlend*spotBlend*(3-2*spotBlend),sp=lastSpot;standP.copy(root.position);standQ.setFromAxisAngle(yAxis,yaw);
      targetP.set(sp.x,sp.y||0,sp.z);targetQ.setFromAxisAngle(yAxis,sp.yaw||0);if(sp.kind==='lie')targetQ.multiply(lieQ);
@@ -159,7 +161,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    }
    // Avec les captures de mouvement, le squelette de campagne ne prend la main qu'en l'air (saut, réception).
    const airborne=position?.grounded===false||(source?.jumpPose?.phase&&source.jumpPose.phase!=='grounded');
-   const useCampaign=!!source&&!preview&&!spot&&followCampaign&&(!mocap||!!airborne);
+   const useCampaign=!!source&&!preview&&!blow&&!spot&&followCampaign&&(!mocap||!!airborne);
    if(preview)campaignBlend=0;
    else campaignBlend+=(Number(useCampaign)-campaignBlend)*(1-Math.exp(-step*16));
    if(campaignBlend<.001)campaignBlend=0;

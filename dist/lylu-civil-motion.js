@@ -1,5 +1,11 @@
 // Original civil animations, fitted to the seated or moving civilian rig. No third-party motion files.
 export const FITNESS_CLIPS=Object.freeze({squat:'fitnessSquat',dumbbells:'fitnessCurl',rower:'fitnessRow',treadmill:'civil_run',mat:'fitnessMat',bag:'fitnessBag'});
+// Combo à mains nues sur le sac : direct gauche, croisé droit, coup de pied droit. `at` = début de chaque coup dans le mouvement, `delay` = impact (armor-combat.js).
+export const STRIKE_CLIP='civilCombo';
+export const STRIKES=Object.freeze([{at:0,delay:.13,total:.42},{at:.42,delay:.13,total:.42},{at:.84,delay:.17,total:.56}].map(s=>Object.freeze(s)));
+export const STRIKE_LENGTH=1.40,STRIKE_GUARD=1.1;
+/** Instant du mouvement pour le coup `step` lancé depuis `t` secondes ; la garde est tenue un moment, puis null. */
+export function strikePhase(step,t){const s=STRIKES[((step%3)+3)%3];return !(t>=0)||t>s.total+STRIKE_GUARD?null:s.at+Math.min(t,s.total-.001);}
 // Seated work: pelvis joint height above the floor for the workshop chair (seat ≈ 0,48 m).
 export const SIT=Object.freeze({pelvis:.57});
 export function buildCivilMotion(T,visual,bones,original,{fitDimensions=false,locomotion=true}={}){
@@ -34,6 +40,9 @@ export function buildCivilMotion(T,visual,bones,original,{fitDimensions=false,lo
   const pulse=c=>{const x=(((u-c+.5)%1)+1)%1-.5;return Math.exp(-(x*x)/(2*.055*.055));},e=side>0?pulse(.22):pulse(.62);
   const guard=sh.clone().add(V(side*.075,-.13,.21).multiplyScalar(armScale)),strike=sh.clone().add(V(side*.015,-.015,.52).multiplyScalar(armScale));
   target=guard.lerp(strike,e);pole=sh.clone().add(V(side*.26,-.28,-.06));
+ }
+ else if(mode==='civilCombo'){
+  const e=side>0?swing.l:swing.r;target=sh.clone().add(V(side*.075,-.13,.21).multiplyScalar(armScale)).lerp(sh.clone().add(V(-side*.05,-.02,.53).multiplyScalar(armScale)),e);if(swing.k)target.add(V(side*.05*swing.k,-.05*swing.k,-.06*swing.k));pole=sh.clone().add(V(side*.26,-.28,-.06));
  }
  else if(mode==='civilSit'){const tap=.008*Math.sin(u*Math.PI*4+(side>0?0:Math.PI));target=sh.clone().add(V(-side*.105,-.30+tap,.27));pole=sh.clone().add(V(side*.26,-.30,-.05));}
  else {
@@ -120,5 +129,15 @@ export function buildCivilMotion(T,visual,bones,original,{fitDimensions=false,lo
   }
   const tracks=names.map(k=>new T.QuaternionKeyframeTrack(k+'.quaternion',times,values[k]));tracks.push(new T.VectorKeyframeTrack('Pelvis.position',times,hip));clips.push(new T.AnimationClip(name,duration,tracks));
  }
+ // Combo : garde pieds décalés ; le membre part vite, touche à l'impact, revient plus lentement.
+ const frappe=(t,s)=>{const x=t-s.at;if(x<=0||x>=s.total)return 0;return x<s.delay?(x/s.delay)**2*(3-2*x/s.delay):1-smooth((x-s.delay)/(s.total-s.delay));};
+ record(STRIKE_CLIP,STRIKE_LENGTH,Math.round(STRIKE_LENGTH*60)+1,(i,times)=>{
+  const t=times[i],l=frappe(t,STRIKES[0]),r=frappe(t,STRIKES[1]),k=frappe(t,STRIKES[2]);
+  setPelvis(.05*k,-.07+.03*k,.05*(l+r)+.10*k);bone('Pelvis').rotateY(-.10+.22*r-.10*l+.30*k);visual.updateMatrixWorld(true);
+  direction('Spine','Chest',V((r-l)*.10,1,.16+.08*(l+r)-.34*k));bone('Chest').rotateY(.34*r-.30*l+.12*k);visual.updateMatrixWorld(true);
+  // Jambe droite : genou d'abord, puis la semelle part à hauteur de hanche.
+  const back=footRest.R.clone().add(V(0,0,-.15)),hit=V(hipRest.R.x*.4,hipRest.R.y*.98,legLength*.93),up=back.clone().lerp(hit,k);up.y+=.10*Math.sin(Math.PI*k);
+  feet({L:footRest.L.clone().add(V(0,0,.19)),R:up},{R:-1.25*k});arms(STRIKE_CLIP,0,{l,r,k});
+ });
  reset();return clips;
 }

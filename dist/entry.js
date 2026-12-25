@@ -288,7 +288,7 @@ function pollLobbyController(){
     const buttons=[...creatorDialog.querySelectorAll('[data-creator]')],suit=$('creator-suit');
     if(edge(14))buttons[0].focus();
     if(edge(15))buttons[1].focus();
-    if(edge(12)||edge(13))suit.selectedIndex=Math.max(0,Math.min(suit.options.length-1,suit.selectedIndex+(edge(13)?1:-1)));
+    if(edge(12)||edge(13))suit.selectedIndex=Math.max([...suit.options].findIndex(o=>!o.disabled),Math.min(suit.options.length-1,suit.selectedIndex+(edge(13)?1:-1)));
     if(edge(1))creatorDialog.close();
     else if(edge(0))(buttons.includes(document.activeElement)?document.activeElement:buttons[0]).click();
     lobbyPrevious=current;requestAnimationFrame(pollLobbyController);return;

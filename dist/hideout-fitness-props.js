@@ -37,5 +37,7 @@ export function createFitnessProps(T,scene,materials){
   }else{beatSession=null;beatPhase=0;}
   swing.step(dt);bag.setSwing(swing.state);
  }
- update(null,null);return{update,updateBag,updateActivity:gym.update,bagSwing:swing,snapshot:()=>({bag:bag.snapshot(),gym:gym.snapshot(),bar:bar.position.toArray(),seat:seat.position.toArray(),handle:handle.position.toArray(),dumbbells:dumbbells.filter(d=>d.visible).length})};
+ /** Coup libre donné par le joueur : direction monde et puissance (armor-combat.js). */
+ const strikeBag=s=>{if(s)swing.hit(s.x,s.z,s.power);};
+ update(null,null);return{update,updateBag,strikeBag,updateActivity:gym.update,bagSwing:swing,snapshot:()=>({bag:bag.snapshot(),gym:gym.snapshot(),bar:bar.position.toArray(),seat:seat.position.toArray(),handle:handle.position.toArray(),dumbbells:dumbbells.filter(d=>d.visible).length})};
 }

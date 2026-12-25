@@ -19,6 +19,8 @@ export const heroFlightFlags=player=>({
   ...(player.nps03Pulse>0&&!player.grounded?{pneumaticPulse:player.nps03Pulse/NPS03_PULSE_DURATION}:{}),
   ...(helmetRemoved()?{bareHead:true}:{}),
   ...(player.suitModule?{suitModule:player.suitModule}:{}),
+  // Coup au corps à corps en cours (armor-combat.js le tient à jour) : poing, pied ou crosse visibles sur le héros.
+  ...(player.meleeBlow?{melee:player.meleeBlow}:{}),
   // Energy cannon of the left arm: the rifle is lowered and the left hand leaves it (arc-logic.js).
   ...(player.arcActive?{arcArm:true}:{}),
   ...(player.carriedWeapons?{carriedWeapons:player.carriedWeapons,weaponParts:player.weaponParts}:{})

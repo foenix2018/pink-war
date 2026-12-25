@@ -60,6 +60,20 @@ export const MELEE_COMBO = Object.freeze([
   Object.freeze({ kind: 'kick',  delay: .17,                damage: .75, push: 1.9, chain: .65, stun: .9,  back: 2,                     range: MELEE_RANGE + .35, next: .52 })
 ]);
 export const MELEE_COMBO_MAX = 6;
+// Mains nues (la planque, où les armes sont rangées) : un poing à la place de la crosse. `game.meleeBare` le demande.
+export const MELEE_BARE = Object.freeze([MELEE_COMBO[1], MELEE_COMBO[1], MELEE_COMBO[2]]);
+// Au contact, on doit voir l'ennemi encaisser : un coup n'enlève jamais plus que cette part de sa vie (davantage dans le dos).
+// Un robot léger tient donc quatre coups au lieu de disparaître au premier ; les plus lourds perdent les dégâts habituels.
+export const MELEE_SHARE = Object.freeze({ butt: .28, punch: .22, kick: .30 }), MELEE_BACK_SHARE = 1.6;
+export const meleeDamageOn = (target, kind, damage, back = false) => {
+  const total = Number(target.maxHp) > 0 ? target.maxHp : target.hp;
+  return total > 0 ? Math.min(damage, total * (MELEE_SHARE[kind] ?? .28) * (back ? MELEE_BACK_SHARE : 1)) : damage;
+};
+// Coup en cours, pour montrer le geste du héros vu de l'extérieur : secondes depuis son début (null hors du coup).
+export function meleeBlow(game) {
+  const t = game ? game.time - (game.meleeAt ?? -99) : -1;
+  return game?.meleeKind && t > 0 && t < .65 && (game.meleeBare || !game.weapon?.melee) ? { kind: game.meleeKind, t, variant: game.meleeCount || 0 } : null;
+}
 const comboSpec = kind => MELEE_COMBO.find(c => c.kind === kind) || MELEE_COMBO[0];
 // The target a blow thrown now would reach: nearest enemy (or defence turret) in the cone, in range and in plain sight.
 function meleeTarget(game, forward, range = MELEE_RANGE) {
@@ -103,18 +117,18 @@ export function meleeComboStep(game) {
   return stage && game.time <= stage.until ? stage.step : 0;
 }
 export function meleeCombo(game, forward = forwardOf(game.player.yaw)) {
-  if (game.state !== 'playing' || game.weapon?.melee) { game.meleeBuffer = 0; return false; }
+  if (game.state !== 'playing' || (game.weapon?.melee && !game.meleeBare)) { game.meleeBuffer = 0; return false; }
   if (game.time < (game.meleeReadyAt || 0) || game.meleePending) {
     if (game.meleeStage) game.meleeBuffer = Math.min(MELEE_BUFFER, MELEE_COMBO_MAX - game.meleeStage.step, (game.meleeBuffer || 0) + 1);
     return false;
   }
-  const step = meleeComboStep(game), spec = MELEE_COMBO[step % MELEE_COMBO.length], last = step >= MELEE_COMBO_MAX - 1;
+  const step = meleeComboStep(game), spec = (game.meleeBare ? MELEE_BARE : MELEE_COMBO)[step % MELEE_COMBO.length], last = step >= MELEE_COMBO_MAX - 1;
   const recovery = last ? MELEE_FINISH_RECOVERY : spec.next;
   game.meleeReadyAt = game.time + recovery;
   game.meleeStage = last ? null : { step: step + 1, until: game.time + recovery + MELEE_COMBO_WINDOW };
   if (last || !step) game.meleeBuffer = 0;
   stepIn(game, forward, spec);
-  game.meleeComboBlow = true; game.meleeFinisher = last;
+  game.meleeStep = step; game.meleeComboBlow = true; game.meleeFinisher = last;
   game.cooldown = Math.max(game.cooldown, Math.min(recovery, .5));
   return beginBlow(game, spec.kind, forward);
 }
@@ -142,6 +156,7 @@ function stepIn(game, forward, spec) {
   slide(game, game.player, (reach.target.x - game.player.x) / d * step, (reach.target.z - game.player.z) / d * step, (x, z) => game.advancePlayer(x, z));
 }
 export function updateMelee(game) {
+  if (game.player) game.player.meleeBlow = meleeBlow(game);
   updateSlides(game);
   const m = game.meleePending;
   if (m && game.time >= m.at) {
@@ -179,7 +194,7 @@ function resolveMelee(game, forward, kind = 'butt') {
   game.event('melee', { hit: true, back, kind: spec.kind, id: best.id, ...at });
   const damage = MELEE_DAMAGE * spec.damage * (game.fitnessStats?.melee ?? 1) * (game.nanoStats?.melee ?? 1);
   if (best.defenceTurret) game.damageDefenseTurret(best, damage, { weapon: 'melee', at });
-  else game.damageEnemy(best, damage * (back ? spec.back : 1), at, 'torso', 1, p);
+  else { best.maxHp ??= best.hp; game.damageEnemy(best, meleeDamageOn(best, spec.kind, damage * (back ? spec.back : 1), back), at, 'torso', 1, p); }
   return true;
 }
 

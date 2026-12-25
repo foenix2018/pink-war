@@ -27,7 +27,7 @@ import {installPinkWarsSoldier} from './level2-player.js';
 import {createGlove} from './hands.js';
 import {setScreenMusic} from './menu-music.js';
 import {heroFlightFlags} from './hero-capabilities.js';
-import {createArmorFeedback} from './armor-feedback.js';
+import {createArmorFeedback,MELEE_POSE} from './armor-feedback.js';
 import {ORDRE_INSPECTION} from './m19-ordre-chamber.js';
 import {ORDRE_ROOM,createOrdreVisit,ordreNear,ordreWalk} from './m19bis-ordre-plan.js';
 import {createCampaignOrdreDefenses} from './campaign-ordre-defenses.js';
@@ -507,7 +507,7 @@ async function boot(){
   if(gun&&armed){
    if(gun.userData.index!==game.weaponIndex)gun.userData.setVariant(game.weaponIndex);
    const kicking=Math.max(0,1-Math.max(0,game.time-lastShot)*9);
-   gun.position.x=game.aimingPrecision?.07:.19;gun.position.z=-.56+.07*kicking;
+   gun.position.x=game.aimingPrecision?.07:.19;gun.position.y=-.25;gun.position.z=-.56+.07*kicking;gun.rotation.set(0,0,0);MELEE_POSE.apply(gun,game);
    const reloading=game.reloadRemaining>0;
    gun.userData.setFlash?.(kicking>.35,game.time);
    gun.userData.setCombatState({ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,charge:game.charge,reloading,reloadProgress:reloading?1-game.reloadRemaining/game.weapon.reload:0,weaponSpec:game.weapon,time:game.time,dualState:game.dual,impulse:kicking});

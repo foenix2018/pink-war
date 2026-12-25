@@ -1,4 +1,4 @@
-import {ARMOR_STAGES,MAX_SUIT_STAGE} from './armor-progression.js';
+import {ARMOR_STAGES,MAX_SUIT_STAGE,missionMinimumSuit} from './armor-progression.js';
 
 const MODE_KEY='pink-wars-mode-createur';
 const SUIT_KEY='pink-wars-createur-tenue';
@@ -42,6 +42,11 @@ export function mountCreatorSetting(parent){
  row.append(label,input);parent.append(row);
  return row;
 }
+/** Tenue la plus basse permise par la mission visée (le chapitre 19 commence par un largage). */
+export function launchMinimumSuit(url){
+ const page=String(url?.href??url),level=/(^|\/)ile\.html/.test(page)?19:Number(page.match(/niveau(\d+)/)?.[1]);
+ return missionMinimumSuit(level);
+}
 export function chooseCreatorLaunch(url,{onPlay,onControl}){
  if(!creatorEnabled())return false;
  if(document.getElementById('creator-launch')?.open)return true;
@@ -54,7 +59,9 @@ export function chooseCreatorLaunch(url,{onPlay,onControl}){
  <p>En contrôle du niveau, pilote CAR‑14 ou GAB‑1 sans combat.</p>
  <div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="solid-button" data-creator="play">Jouer</button><button type="button" class="secondary-button" data-creator="control">Contrôle du niveau</button></div>`;
  const select=dialog.querySelector('select');
- for(const stage of ARMOR_STAGES)select.add(new Option(`${stage.level} · ${stage.name}`,stage.level));
+ const least=launchMinimumSuit(url);last=Math.max(last,least);
+ for(const stage of ARMOR_STAGES){const option=new Option(`${stage.level} · ${stage.name}${stage.level<least?' · sans jetpack, interdite':''}`,stage.level);option.disabled=stage.level<least;select.add(option);}
+ if(least>1){const note=document.createElement('p');note.textContent='Mission avec largage : jetpack obligatoire, tenue '+least+' au minimum.';select.closest('label').after(note);}
  select.value=String(last);
  if(!select.value)select.value=String(MAX_SUIT_STAGE);
  for(const button of dialog.querySelectorAll('[data-creator]'))button.onclick=()=>{

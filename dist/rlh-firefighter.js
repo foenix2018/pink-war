@@ -277,7 +277,7 @@ export function createRLHSoldier(kit,createGun,profile){
       arcArm=!!flight.arcArm&&!flight.unarmed&&!WEAPON_FRAME[weapon].melee;
       const aiming=trigger>.1||!!flight?.firing||!!flight?.aim;
       previewCarry=!!flight?.preview&&!moving&&!aiming&&!reload&&!WEAPON_FRAME[weapon].melee;
-      const blow=flight.melee&&!flight.airborne&&!flight.unarmed?heroMeleeSample(flight.melee.kind,flight.melee.t,flight.melee.variant):null;
+      const blow=flight.melee&&!flight.airborne?heroMeleeSample(flight.melee.kind,flight.melee.t,flight.melee.variant):null;
       punching=!!blow&&blow.kind==='punch'&&blow.w>.25;
       rest.visible=!supported();gun.userData.support.visible=supported()&&gun.userData.showSupport;
       const motionState=motionDriver.update.call(this,time,moving,recoil,dt,flight,
@@ -285,7 +285,7 @@ export function createRLHSoldier(kit,createGun,profile){
       const {low,recoilBody}=motionDriver;
       // Civilian LYLU uses the motion before the weapon pulls both hands
       // towards the rifle. The hidden source rig is only a pose provider.
-      if(flight.unarmed){actor.skeleton.update();updateThrusters(dt,flight,motionState,this.equipmentLevel);return;}
+      if(flight.unarmed){applyBlow(blow);actor.skeleton.update();updateThrusters(dt,flight,motionState,this.equipmentLevel);return;}
       flight.upperBodyPose?.(actor);
       applyBlow(blow);
       root.updateMatrixWorld(true);

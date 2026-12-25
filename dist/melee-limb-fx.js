@@ -20,6 +20,8 @@ export function createMeleeLimbFX(T, {camera, renderer, getGame = () => null, ge
   const fallback = {
     fabric: new T.MeshStandardMaterial({color: 0x111922, roughness: .9}),
     plate: new T.MeshStandardMaterial({color: 0x2c3138, roughness: .42, metalness: .6}),
+    // Botte des tenues d'AEGIS : tissu noir, coques gris clair, comme les jambes vues de l'extérieur.
+    shin: new T.MeshStandardMaterial({color: 0x9a9ea6, roughness: .72, metalness: .08}),
     trim: new T.MeshStandardMaterial({color: 0x6c7680, roughness: .3, metalness: .7}),
     metal: new T.MeshStandardMaterial({color: 0x6a7580, metalness: .75, roughness: .35}),
     glow: new T.MeshBasicMaterial({color: 0xff2a9a, toneMapped: false}), accent: new T.MeshBasicMaterial({color: 0xff2a9a, toneMapped: false})};
@@ -55,7 +57,7 @@ export function createMeleeLimbFX(T, {camera, renderer, getGame = () => null, ge
     if (leg) { leg.removeFromParent(); for (const g of own.splice(0)) g.dispose(); }
     gloveSource = source;
     glove = createGlove(source, {mirror: true, sleeve: true, arm: true}); glove.name = 'Poing FPS (main gauche)'; glove.visible = false; root.add(glove);
-    leg = buildLeg(source); root.add(leg); return true;
+    leg = buildLeg({fabric: fallback.fabric, plate: fallback.shin, trim: fallback.trim}); root.add(leg); return true;
   }
 
   // Main fermée, doigts vers `along`, dos de la main vers `back` (repère de la caméra) ; même résolution que le canon à énergie.

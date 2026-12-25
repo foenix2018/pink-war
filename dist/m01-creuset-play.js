@@ -20,7 +20,7 @@ import {CREUSET_STAGES,readCreusetSave,writeCreusetSave,createCreusetSequence,cr
 import {createCompatibleRenderer,graphicsProfile,rendererLabel,renderPixelRatio} from './renderer-policy.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {frameDelta} from './frame-timing.js';
-import {createArmorFeedback} from './armor-feedback.js';
+import {createArmorFeedback,MELEE_POSE} from './armor-feedback.js';
 import {mountDebriefGamepad} from './debrief-gamepad.js';
 import {createHelmetAir} from './helmet-air.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1-charge-3';
@@ -238,7 +238,7 @@ function setCamera(dt,aiming){
   cam.position.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);
  }
  lamp.intensity=lampOn?37:0;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
- const ads=flatSightPose(optic,lookAim);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);weapon.visible=!third;cover.show(Boolean(third));
+ const ads=flatSightPose(optic,lookAim);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);MELEE_POSE.apply(weapon,game);weapon.visible=!third;cover.show(Boolean(third));
 }
 function aimRay(){
  if(xr?.active)return xr.aim();
@@ -304,7 +304,7 @@ function syncActors(dt,moving,sprint,firing){
   model.root.visible=view==='third'&&!xr?.active;
   model.root.position.set(p.x,p.elevation,p.z);cover.place(model.root);model.root.rotation.y=cover.yaw(yaw);
   if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
-  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,bareHead:helmetRemoved(),...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:activeCampaignEnemies(game)})});
+  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,melee:p.meleeBlow||null,bareHead:helmetRemoved(),...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:activeCampaignEnemies(game)})});
  }
  const found=new Set();
  for(const e of visibleCampaignEnemies(game)){

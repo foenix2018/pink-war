@@ -231,8 +231,11 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
     soundFaultAt.set(e.id,elapsed+(stage.stage===4?.70:1.15)+rnd()*.22);
   }
  }
+ const fallen=[],release=f=>{if(f.model.userData.dispose)f.model.userData.dispose();else f.model.removeFromParent();};
  function kill(model,{id=null,form:modelForm,x,y,z,groundY=null,from=null}={}){
   if(!model)return;
+  // Un soldat humain n'explose pas : il s'effondre avec sa propre animation et reste au sol quelques secondes.
+  if(model.userData?.human&&model.userData.die){if(id!==null){timers.delete(id);soundFaultAt.delete(id);}if(Number.isFinite(groundY))model.position.y=groundY;model.userData.die();fallen.push({model,age:0});while(fallen.length>limit)release(fallen.shift());return;}
   const form=modelForm||model.userData?.form||'stalker';
   const profile=robotBlastProfile(form,model.getWorldScale?.(anchorScratch)||model.scale);
   if(id!==null){timers.delete(id);soundFaultAt.delete(id);}
@@ -281,6 +284,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
  }
  function update(dt=0){
   const delta=Math.min(.065,Math.max(0,Number(dt)||0));elapsed+=delta;
+  for(let i=fallen.length-1;i>=0;i--){const f=fallen[i];f.age+=delta;f.model.userData.update?.(delta);if(f.age>7)release(fallen.splice(i,1)[0]);}
   for(let i=deaths.length-1;i>=0;i--){
    const d=deaths[i];d.age+=delta;
    const t=clamp01(d.age/d.duration),fall=1-(1-t)*(1-t)*(1-t); // most of the fall happens at once
@@ -386,6 +390,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   explosions.reset();
  }
  function dispose(){
+  for(const f of fallen.splice(0))release(f);
   for(const d of deaths)d.model.removeFromParent();deaths.length=0;timers.clear();soundFaultAt.clear();particles.length=0;
   explosions.dispose();
   for(const m of [smoke,sparks,arcs,flashes,glows,chunks,scorches])scene.remove(m);burst.length=0;

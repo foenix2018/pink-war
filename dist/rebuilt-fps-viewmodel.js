@@ -3,6 +3,8 @@ import {flatSightPose,magnifiedFov} from './optics.js';
 import {characterForId} from './characters.js';
 import {dressRebuiltFPSArms} from './fps-outfit-arms.js?v=n1-tenue-1';
 import {createWeaponFeel,recoilPose} from './weapon-feel.js';
+import {MELEE_POSE} from './armor-feedback.js';
+import {createMeleeLimbFX} from './melee-limb-fx.js?v=1';
 
 // Standard Pink Wars weapon/hand models only; no full-body suit is loaded in FPS.
 export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,loadPlates,loadHeroTexture}={}){
@@ -22,7 +24,9 @@ export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,lo
  const lights=attachViewmodelLight(camera,{rim:blue?0x5fb0ff:0xff6fb8});
  const feel=createWeaponFeel(),baseFov=camera.fov;
  let blend=0;
- let gait=0,suitLevel=1;
+ let gait=0,suitLevel=1,shown=false;
+ // Combo au contact : crosse, poing libre et botte, comme dans les autres niveaux.
+ const limbs=createMeleeLimbFX(T,{camera,getModel:()=>({root:{visible:!shown},equipmentLevel:suitLevel}),getWeapon:()=>gun});
  const origin=new T.Vector3();
  return {
   gun,get aimBlend(){return blend;},get suitLevel(){return suitLevel;},get outfitArms(){return arms;},
@@ -34,7 +38,7 @@ export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,lo
   events(events,aiming){for(const e of events)if(e.type==='shot'&&!e.hostile&&!e.companion)feel.fire(e.weapon,e.power,aiming);},
   update(g,{dt=0,aim=false,moving=false,firing=false,visible=true}={}){
    if(!g)return;
-   gun.visible=visible;
+   gun.visible=shown=visible;limbs?.update(g,dt);
    for(const node of Object.values(lights))node.visible=visible;
    const a=gun.userData;
    const changedWeapon=a.index!==g.weaponIndex;
@@ -54,7 +58,7 @@ export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,lo
    if(paired&&a.dualLeft)a.dualLeft.position.x=-separation;
    gait+=dt*(moving?9:2.6);
    gun.position.set((paired?(separation*.50)*(1-blend*.35):p.x*portrait)+r.x+Math.sin(gait)*.006*h,p.y+r.y+(moving?Math.cos(gait*2)*.012*h:0)-(paired?.024*h:0),p.z+r.z-(1-portrait)*.22-(paired?.065*h:0));
-   gun.rotation.set(r.pitch,r.yaw+p.yaw,r.roll+p.roll);
+   gun.rotation.set(r.pitch,r.yaw+p.yaw,r.roll+p.roll);MELEE_POSE.apply(gun,g);
    a.setSight?.(blend>.62,camera);
    a.setCombatState?.({weaponSpec:g.weapon,nanoReload:g.nanoReloading,ammo:g.ammo[g.weaponIndex],capacity:g.weapon.capacity,time:g.time,dualState:g.dual,
     charge:g.charge,reloading:g.reloadRemaining>0,reloadProgress:g.weapon.reload?1-g.reloadRemaining/g.weapon.reload:0,heat:v.heat,kick:v.kick,impulse:v.impulse});

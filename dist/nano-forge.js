@@ -2,7 +2,7 @@ import {ECLIPSE_LAB_COST} from './eclipse-knife.js';
 import {RESEARCH_SITES} from './research-sites.js';
 import {findsForLevel,readResearch,collectFind,heroLoadout,researchById} from './research-finds.js';
 import {creatorSuit} from './creator-mode.js';
-import {ARMOR_STAGES,MAX_SUIT_STAGE,suitStage,suitCapabilities} from './armor-progression.js';
+import {ARMOR_STAGES,MAX_SUIT_STAGE,suitStage,suitCapabilities,missionMinimumSuit} from './armor-progression.js';
 // Campaign nanofabrication. No renderer, DOM or circular combat imports.
 import {WEAPON_PARTS,SUIT_MODULES,weaponSupportsPart,normalizeWeaponParts} from './weapon-attachments.js';
 import {normaliseMaintenance,weaponMaintenance,isNeutralWeaponMaintenance,suitMaintenance,freshMaintenanceUse,applyMissionWear} from './nano-maintenance.js';
@@ -490,7 +490,8 @@ export function setRefugeSuitWorn(game,worn){
 
 // This profile, not the selected mission or an old cosmetic choice, owns campaign abilities.
 export function applySuitLoadout(game){
- const n=game.nano;if(!n)return;const stage=Math.min(suitStage(n.profile.equippedSuit),suitStage(n.profile.suitStage)),spec=ARMOR_STAGES[stage-1];
+ const n=game.nano;if(!n)return;const worn=Math.min(suitStage(n.profile.equippedSuit),suitStage(n.profile.suitStage)),least=n.campaign&&!game.inHideout?missionMinimumSuit(n.level):1;
+ const stage=Math.max(worn,least),spec=ARMOR_STAGES[stage-1];game.suitImposed=stage>worn?stage:null;
  game.suitStage=stage;game.hideoutArmorLevel=stage;game.suitStats=spec;
  applySuitMobility(game);
  game.grappleEnabled=stage>=4&&!game.inHideout;

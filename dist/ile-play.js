@@ -15,7 +15,8 @@ import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {createM01Defenses} from './m01-defenses.js';
 import {mountCampaignGuards} from './campaign-human-guards-nano.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
-import {createArmorFeedback} from './armor-feedback.js';
+import {createArmorFeedback,MELEE_POSE} from './armor-feedback.js';
+import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createPauseMenu} from './fracture-menu.js?v=pause-restart-1';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
@@ -49,7 +50,7 @@ const $=id=>document.getElementById(id),params=new URLSearchParams(location.sear
 const hero=params.get('character')==='lylu'?'lylu':'ghju',bleu=hero==='lylu',nom=bleu?'Cara':'Gaby',quality=normalizeMissionQuality(params.get('quality'))||'auto';
 const settings=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{return{};}})(),sens=Number(settings.sensitivity)||1;
 const scene=new T.Scene(),keys=new Set(),SOLEIL=new T.Vector3(-.80,.24,.30).normalize(),accent=bleu?0x80baff:0xef91b4;
-let renderer,camera,game,rendu,mer,air,reacteurs,sons,repere,hud,touch,pause,companion,defenses,gardes,fx,armor,weapon,bras,rig=null,view=readPreferredView();
+let renderer,camera,game,rendu,mer,air,reacteurs,sons,repere,hud,touch,pause,companion,defenses,gardes,fx,armor,ruines,weapon,bras,rig=null,view=readPreferredView();
 let chute=null,etape=0,porte=0,porteVoulue=0,yaw=0,pitch=0,secousse=0,running=false,paused=false,quitte=false,audio=null,pas=null,foulee=0,pied=0,sousTitre=0,alerte=0,temps=0,visuel=0,visee=0;
 let held=false,aimHeld=false,jumpEdge=false,crouch=false,melee=false,charge=false,touchSprint=false,colliders=[],cameraColliders=[],dernierCompte=99,trajet=null;
 const hostiles=new Map(),pad=createPinkWarsInput(),fire=createFireBuffer(),cover=createPlayerCover(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -71,14 +72,22 @@ const gloves={fabric:metal(0x222736,.86,.05),plate:mats.armor,trim:mats.armorLig
 
 // ---- drone : rotors tournants, harnais lâché au largage
 const ROTORS={'rotor-1':[-3.1,-2.7,1],'rotor-2':[3.1,-2.7,-1],'rotor-3':[-3.1,2.9,-1],'rotor-4':[3.1,2.9,1]},drone={x:0,y:0,z:0,vz:0,vy:0,parti:false,angle:0};
+// Le soldat pend au bout d'une élingue : le drone reste au-dessus du champ de la caméra, l'île et le héros sont dégagés.
+const ELINGUE=5,elingue={g:null,cables:[]},pend=new T.Vector3(),penq=new T.Quaternion(),HAUT_Y=new T.Vector3(0,1,0);
+function poserElingue(z,h){
+ if(!elingue.g){elingue.g=new T.Group();elingue.g.name='Élingue de largage';const geo=new T.CylinderGeometry(.014,.014,1,8),m=new T.MeshStandardMaterial({color:0x2a2d33,roughness:.62,metalness:.55});for(const s of [-1,1]){const c=new T.Mesh(geo,m);c.userData.cote=s;elingue.g.add(c);elingue.cables.push(c);}z.group.add(elingue.g);}
+ elingue.g.visible=!drone.parti;if(drone.parti)return;
+ pend.set(0,-ELINGUE,0).applyQuaternion(penq.copy(z.group.quaternion).invert());if(h)h.position.copy(pend);
+ for(const c of elingue.cables){const a=new T.Vector3(c.userData.cote*.40,.10,.06),b=pend.clone().add(new T.Vector3(c.userData.cote*.24,.66,.06)),d=a.clone().sub(b);c.position.copy(a).add(b).multiplyScalar(.5);c.scale.set(1,d.length(),1);c.quaternion.setFromUnitVectors(HAUT_Y,d.normalize());}
+}
 function vivreDrone(dt){
  const z=rendu?.zones.get('drone');if(!z)return 0;
- if(chute?.phase==='drone'){drone.x=chute.x;drone.y=chute.y+1.45+Math.sin(temps*1.7)*.05;drone.z=chute.z;drone.vz=chute.vz;drone.vy=0;drone.parti=false;}
+ if(chute?.phase==='drone'){drone.x=chute.x;drone.y=chute.y+1.45+ELINGUE+Math.sin(temps*1.7)*.05;drone.z=chute.z;drone.vz=chute.vz;drone.vy=0;drone.parti=false;}
  else{drone.parti=true;drone.vz=Math.max(-46,drone.vz-7*dt);drone.vy=Math.min(9,drone.vy+3*dt);drone.z+=drone.vz*dt;drone.y+=drone.vy*dt;}
  const d=Math.hypot(drone.x-camera.position.x,drone.y-camera.position.y,drone.z-camera.position.z);z.group.visible=enVol()&&d<520;
  if(z.group.visible){z.group.position.set(drone.x,drone.y,drone.z);z.group.rotation.set(drone.parti?-.16:-.05,0,Math.sin(temps*1.1)*.02);drone.angle+=dt*(drone.parti?44:38);
   for(const [n,[x,zz,s]] of Object.entries(ROTORS)){const p=z.pieces.get(n);if(!p)continue;const a=drone.angle*s,c=Math.cos(a),q=Math.sin(a);p.rotation.y=a;p.position.set(x-(x*c+zz*q),0,zz-(-x*q+zz*c));}
-  const h=z.pieces.get('harnais');if(h)h.visible=!drone.parti;}
+  const h=z.pieces.get('harnais');if(h)h.visible=!drone.parti;poserElingue(z,h);}
  return enVol()?clamp(1-d/170,0,1)*(drone.parti?.5:.34):0;
 }
 
@@ -98,6 +107,7 @@ function choisirVue(v){if(v==='third'&&!rig)return false;view=v;savePreferredVie
 function tenue(){
  const n=game?.suitStats?.level??1;if(n===visuel)return;visuel=n;rig?.model.setLevel(n);weapon.userData.setLevel?.(n);bras?.setStage(n);
 }
+const PLAN={duree:3,glisse:1.7,x:-6.2,y:.9,z:8.6,vise:4.2},loin=new T.Vector3(),vise0=new T.Vector3(),regard=new T.Matrix4(),quat=new T.Quaternion();let plan=0;
 function placerCamera(dt,vise){
  const p=game.player,vol=enVol(),modele=rig?.model,tiers=view==='third'&&!!modele,oeil=p.elevation+(vol?1.55:(bleu?1.71:1.61)-(p.crouched?.53:0));
  camera.position.set(p.x,oeil,p.z);camera.rotation.set(pitch,yaw,0,'YXZ');visee+=(Number(vise)-visee)*(1-Math.exp(-dt*13));
@@ -108,10 +118,15 @@ function placerCamera(dt,vise){
   if(!vol||chute.hauteur<12){if(!vol)cover.cameraEnd(b);b.y=Math.max(b.y,hauteurIle(b.x,b.z)+.3);for(const o of cameraColliders){if(Math.abs(o.x-p.x)>o.hx+5||Math.abs(o.z-p.z)>o.hz+5)continue;const t=shotIntersection(a,b,o);if(t!==null)u=Math.min(u,Math.max(.05,t-.05));}}
   camera.position.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);
  }
+ // Ouverture : plan large de trois quarts sur le drone et le héros, qui glisse ensuite derrière lui, face à l'île.
+ if(vol&&tiers&&!settings.reduceMotion){
+  plan=clamp(plan+(chute.phase==='drone'&&chute.t<PLAN.duree?dt/.01:-dt/PLAN.glisse),0,1);
+  if(plan>0){const w=plan*plan*(3-2*plan),large=camera.aspect<1?1.35:1;loin.set(p.x+PLAN.x*large,p.elevation+PLAN.y,p.z+PLAN.z*large);vise0.set(p.x,p.elevation+PLAN.vise,p.z);regard.lookAt(loin,vise0,HAUT_Y);camera.position.lerp(loin,w);camera.quaternion.slerp(quat.setFromRotationMatrix(regard),w);}
+ }else plan=0;
  if(vol&&corps&&!tiers&&!settings.reduceMotion)camera.rotation.z+=corps.roll*.32;
  if(secousse>.0005){const t=temps*41,s=secousse*(settings.reduceMotion?.25:1);camera.position.x+=Math.sin(t*1.31)*s*.5;camera.position.y+=Math.sin(t*1.73+1)*s*.6;camera.rotation.z+=Math.sin(t*1.13+2)*s*.32;camera.rotation.x+=Math.sin(t*1.57)*s*.22;}
  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
- const ads=flatSightPose(optique,visee);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);weapon.visible=!tiers&&!vol;cover.show(tiers&&!vol);
+ const ads=flatSightPose(optique,visee);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);if(game&&!vol)MELEE_POSE.apply(weapon,game);weapon.visible=!tiers&&!vol;cover.show(tiers&&!vol);
 }
 
 // ---- largage et chute
@@ -119,7 +134,7 @@ const COMPTE=[[.4,'Le Goéland est sur l’île. ORDRE nous a déjà vus.'],[3.6
 let compte=0,corps=null,auSol=0;const ecart={x:0,y:0,z:0};   // attitude du corps ; temps depuis l'atterrissage (0 = pas de largage en cours)
 function preparerChute(){
  corps=creerCorps();auSol=0;
- chute=creerChute({sol:(x,z)=>Math.max(0,hauteurIle(x,z))});compte=0;dernierCompte=99;yaw=0;pitch=-.72;secousse=0;document.body.classList.add('en-chute');writeHidden($('altimetre'),false);
+ chute=creerChute({sol:(x,z)=>Math.max(0,hauteurIle(x,z))});compte=0;dernierCompte=99;yaw=0;pitch=-.98;plan=1;secousse=0;document.body.classList.add('en-chute');writeHidden($('altimetre'),false);
  Object.assign(game.player,{x:chute.x,z:chute.z,elevation:chute.y,verticalSpeed:0,grounded:false,crouched:false});
 }
 function evenementsChute(){
@@ -143,7 +158,7 @@ function volerChute(dt,mx,mz){
  corps?.avancer(dt,{phase:chute.phase,t:chute.t,hauteur:chute.hauteur,vy:chute.vy,mx,mz});
  const p=game.player;if(enVol()){Object.assign(p,{x:chute.x,z:chute.z,elevation:chute.y,verticalSpeed:chute.vy,grounded:false});}
  if(chute.phase==='drone'){
-  while(compte<COMPTE.length&&chute.t>=COMPTE[compte][0]){dire(COMPTE[compte][1],3.1);compte++;}
+  while(compte<COMPTE.length&&chute.t>=COMPTE[compte][0]){dire(!compte&&game.suitImposed?'Largage : jetpack obligatoire. Tu portes la tenue '+game.suitImposed+' d’AEGIS.':COMPTE[compte][1],3.1);compte++;}
   const r=Math.ceil(LARGAGE.duree-chute.t);if(r<=3&&r<dernierCompte&&r>0){dernierCompte=r;alerter(String(r),.85);sons.bip(1,880);}
   secousse+=(.006-secousse)*Math.min(1,dt*3);
  }else if(chute.phase==='chute')secousse+=((.004+.017*(chute.vy/55)**2)-secousse)*Math.min(1,dt*2.4);
@@ -211,11 +226,17 @@ function acteurs(dt,marche,sprint,tire){
  }
  const vus=new Set();
  for(const e of visibleCampaignEnemies(game)){vus.add(e.id);let o=hostiles.get(e.id);if(!o){o=usine.create(e.elite,e.ranged,e.form);scene.add(o);hostiles.set(e.id,o);}
-  o.visible=Math.hypot(p.x-e.x,p.z-e.z)<75;o.position.set(e.x,e.elevation,e.z);o.rotation.y=e.yaw||0;if(o.visible)o.userData.animate?.(game.time,e.phase,true,e,game.time);}
- for(const [id,o] of hostiles)if(!vus.has(id)){o.removeFromParent();hostiles.delete(id);}
+  o.visible=Math.hypot(p.x-e.x,p.z-e.z)<75;o.position.set(e.x,e.elevation,e.z);o.rotation.y=e.yaw||0;if(o.visible){o.userData.animate?.(game.time,e.phase,true,e,game.time);ruines?.mark(e,o,dt);}}
+ for(const [id,o] of hostiles)if(!vus.has(id)){
+  // Abattu : il bascule et tombe sous nos yeux. Retiré sans combat (point de reprise) : il quitte simplement la scène.
+  if(abattus.delete(id))ruines?.kill(o,{id,form:o.userData.form,x:o.position.x,z:o.position.z,groundY:robotFallGround(game,o.position.x,o.position.y,o.position.z)});else o.removeFromParent();
+  hostiles.delete(id);}
+ ruines?.update(dt);
 }
+const abattus=new Set();
 function evenements(){
  for(const e of game.drainEvents()){
+  if(e.type==='kill')abattus.add(e.id);
   fx.event(e);armor.handle(e);
   if(audio?.state==='running'){if(e.type==='shot'&&!e.hostile)playLaserShot(audio,e,e.power||1,game.weapon.id);else playEnemyEvent(audio,e,{game,yaw});}
   if(e.type==='over'){running=false;document.exitPointerLock?.();lacher();sons.arreter();if(!$('echec').open)$('echec').showModal();return;}
@@ -291,6 +312,7 @@ async function boot(){
  const notice=(m,s)=>dire(m,s,'');defenses=createM01Defenses(T,scene,{notice,nets:DEFENSES});
  gardes=mountCampaignGuards(T,scene,game,{level:19,characterId:hero,stage:()=>ETAPES[etape].id,stages:ETAPES,low,stations:GARDES,canAct:()=>running&&!paused&&!enVol(),notice});defenses.lier(game);
  charger(.74,'Soldats d’ORDRE…');await gardes.ready;
+ ruines=createEnemyDestructionFX(T,scene,{camera,low,maxDeaths:compact?4:7});
  armor=createArmorFeedback({T,scene,camera,renderer,getGame:()=>game,getModel:()=>rig?.model,getWeapon:()=>weapon,getLeftController:()=>null,canControl:()=>running&&!paused&&!enVol(),low,accent,listener:()=>game.player,audio:()=>settings.sound!==false&&audio?.state==='running'?audio:null,haptic:()=>{}});
  const lampes=createLightBudget(T,scene,{ignorer:[racine]});
  const action=(k,v)=>{if(k==='sprint'){touchSprint=!!v;return;}if(!running||paused)return;if(k==='interact')agir();else if(enVol())return;else if(k==='reload')game.reload();else if(k==='next')game.cycleWeapon();else if(k==='crouch')crouch=true;else if(k==='melee')melee=true;else if(k==='charge')charge=true;};
