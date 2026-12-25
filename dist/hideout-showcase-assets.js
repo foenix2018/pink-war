@@ -112,13 +112,15 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
     mesh.visible=sphere.center.distanceToSquared(camera.position)<(maxDistance+sphere.radius)**2;
    }
   }
-  const liftCompanions=(offsets,{time=0,player=null,charging=null,rest=false,active=true,camera=null,audioContext=null,sound=false,output=null}={})=>{
+  const liftCompanions=(offsets,{time=0,player=null,charging=null,rest=false,active=true,camera=null,audioContext=null,sound=false,output=null,dispatch={}}={})=>{
    const first=lastLiveTime==null,dt=first?.016:Math.max(0,Math.min(.10,time-lastLiveTime));lastLiveTime=time;
-   for(const [id,orb] of lifting)if(!live.has(id))orb.position.y=offsets[id]??0;
+   for(const [id,orb] of lifting)if(!live.has(id)){const r=dispatch[id];orb.position.y=offsets[id]??0;orb.visible=!r||r.phase==='standby';}
    for(const [id,v] of live){
-    const near=!!player&&Math.abs(player.elevation||0)<1.0&&Math.hypot(player.x-v.center[0],player.z-v.center[2])<10;
-    const targetCharge=rest||charging==='charge-'+id;
-    const targetY=targetCharge?v.restY:v.center[1]+.025*Math.sin(time*1.35+(id==='gaby'?0:2.4));
+    const r=dispatch[id],away=r&&r.phase!=='standby';
+    v.body.position.x=away?r.x:v.center[0];v.body.position.z=away?r.z:v.center[2];v.body.rotation.y=away?r.yaw:0;
+    const near=!!player&&Math.abs(player.elevation||0)<1.0&&Math.hypot(player.x-v.body.position.x,player.z-v.body.position.z)<10;
+    const targetCharge=!away&&(rest||charging==='charge-'+id);
+    const targetY=away?r.y:targetCharge?v.restY:v.center[1]+.025*Math.sin(time*1.35+(id==='gaby'?0:2.4));
     if(first&&targetCharge)v.y=targetY;
     if(dt>0)v.y+=(targetY-v.y)*(1-Math.exp(-dt*2.7));
     if(Math.abs(v.y-targetY)<.006)v.y=targetY;
@@ -135,7 +137,7 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
   };
   const saySphere=(id,mood,options)=>{const a=live.get(id);return !!(a&&a.body.visible&&!a.charging&&a.communication.say(mood,options));};
   const stopSpheres=()=>{for(const v of live.values())v.communication.reset();};
-  const sphereStatus=()=>({ready:live.size===2,spheres:[...live].map(([id,v])=>({id,charging:v.charging,visible:v.body.visible,y:v.y,...v.model.stats(),communication:v.communication.snapshot()}))});
+  const sphereStatus=()=>({ready:live.size===2,spheres:[...live].map(([id,v])=>({id,charging:v.charging,visible:v.body.visible,x:v.body.position.x,z:v.body.position.z,y:v.y,...v.model.stats(),communication:v.communication.snapshot()}))});
 
   const benchBounds=stem==='showcase'?definitions.catalogue.weapons.find(w=>w.index===8&&w.bench)?.bounds:null;
   let benchIndices;

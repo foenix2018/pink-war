@@ -90,23 +90,26 @@ export function createLE0FlightGrid(layout){
   }
   return best;
  }
- function path(from,to){
+ function path(from,to,avoid=[]){
+  const occupied=(x,z)=>avoid.some(p=>Math.hypot(x-p.x,z-p.z)<.47);
+  const clearPeople=(a,b)=>{if(!avoid.length)return true;const dx=b.x-a.x,dz=b.z-a.z;return avoid.every(p=>{const u=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(a.x+u*dx-p.x,a.z+u*dz-p.z)>=Math.min(.47,Math.hypot(a.x-p.x,a.z-p.z)-.001);});};
+  const safe=(a,b)=>clear(a,b)&&clearPeople(a,b);
   if(!free(from.x,from.z))return null;
-  if(free(to.x,to.z)&&clear(from,to))return [{...to}];
-  const a=nearest(from,.9),goal=nearest(to,1.3);if(a<0||goal<0||!clear(from,pos(a)))return null;
+  if(free(to.x,to.z)&&safe(from,to))return [{...to}];
+  const a=nearest(from,.9),goal=nearest(to,1.3);if(a<0||goal<0||!safe(from,pos(a)))return null;
   previous.fill(-1);previous[a]=a;let read=0,end=1;queue[0]=a;
   while(read<end&&previous[goal]===-1){
    const i=queue[read++],x=i%W,z=Math.floor(i/W);
    for(const k of [x?i-1:-1,x<W-1?i+1:-1,z?i-W:-1,z<H-1?i+W:-1]){
     if(k<0||solid[k]||previous[k]>=0)continue;
-    if(!edge(i,k))continue;previous[k]=i;queue[end++]=k;
+    if(!edge(i,k)||occupied(pos(k).x,pos(k).z)||!clearPeople(pos(i),pos(k)))continue;previous[k]=i;queue[end++]=k;
    }
   }
   if(previous[goal]===-1)return null;
   const raw=[];for(let i=goal;i!==a;i=previous[i])raw.push(pos(i));raw.push(pos(a));raw.reverse();
   const result=[];let at=from,j=0;
-  while(j<raw.length){let k=j;while(k+1<raw.length&&clear(at,raw[k+1]))k++;result.push(raw[k]);at=raw[k];j=k+1;}
-  if(free(to.x,to.z)&&clear(at,to)&&dist(at,to)>1e-8)result.push({...to});
+  while(j<raw.length){let k=j;while(k+1<raw.length&&safe(at,raw[k+1]))k++;result.push(raw[k]);at=raw[k];j=k+1;}
+  if(free(to.x,to.z)&&safe(at,to)&&dist(at,to)>1e-8)result.push({...to});
   return result.filter((q,i)=>dist(q,i?result[i-1]:from)>1e-8);
  }
  const rooms=layout.rooms.filter(r=>LE0_ROOMS.includes(r.id)&&Math.abs(r.y??0)<.01).map(r=>{

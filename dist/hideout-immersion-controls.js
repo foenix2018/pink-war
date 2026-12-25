@@ -1,9 +1,9 @@
 // One set of world station labels and rules for the screen and WebXR menus.
 export const AEGIS_MEDIA_AREA=Object.freeze({x:-22.85,z:28.84,y:-4.6});
 export const AEGIS_ROBOT_AREA=Object.freeze({x:8.93,z:-1.24,y:0});
-const names={'gab-1':'GAB-1','car-14':'CAR-14'};
+const names={'gab-1':'Gaby','car-14':'Cara'};
 const moods={'gab-1':'Protection et assistance','car-14':'Reconnaissance et soutien'};
-export const ROBOT_PHASE=Object.freeze({standby:'EN VEILLE',arriving:'EN APPROCHE',docked:'AU POSTE',returning:'RETOUR AU BERCEAU'});
+export const ROBOT_PHASE=Object.freeze({standby:'DANS LE HALL',arriving:'EN APPROCHE',docked:'AU POSTE',returning:'RETOUR AU HALL'});
 
 export function loungeTVMenu(tv,acts,{apartment=false}={}){
  const signal=tv?.snapshot()??{powered:false};
@@ -25,7 +25,8 @@ export function robotWorkshopMenu(workshop,acts){
    active,disabled:!workshop||phase==='returning'||(phase==='standby'&&callInUse),
    onSelect:()=>active?acts.recall(id):acts.request(id)});
  }
+ if(acts.recallAll)buttons.push({id:'robot-recall-all',label:'Rappeler Cara et Gaby au hall',disabled:!callInUse,onSelect:acts.recallAll});
  buttons.push({id:'robot-view',label:'Observer le quai',onSelect:acts.watch});
  return {title:'Atelier des robots',kicker:'AEGIS · MAINTENANCE',
-  body:['Appelle un compagnon au poste de diagnostic. Un seul robot à la fois.'],buttons};
+  body:['Appelle Cara ou Gaby depuis le hall pour une réparation ou une amélioration. Un seul compagnon à la fois ; renvoie-le au hall après l’intervention.'],buttons};
 }

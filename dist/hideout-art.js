@@ -200,7 +200,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  const workshopFrame=attachWorkshopBench(workshop.root);root.add(workshopFrame);
  const workshopChair=createWorkshopChair(T,{low});root.add(workshopChair.root);
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
- const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=spheres-v4-1'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=chambres-coulissantes-v1')]);
+ const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=spheres-hall-2'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=chambres-coulissantes-v1')]);
  let city=null,cityPending=null,cityFailed=false,cityDisposed=false,cityIsOverview=false,citySuspended=false,cityEpoch=0;
  const windowMap=materials.get('Panorama Vesper')?.map;
  function startExterior(){
