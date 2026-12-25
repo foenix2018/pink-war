@@ -53,7 +53,8 @@ test('warns before exposing the player to real hostile pulses, and resets cleanl
  assert.equal(c.snapshot().shots,0);
  step(g,c,220);
  assert.ok(c.snapshot().shots>0);
- assert.ok(g.player.hp<100);
+ // Tenue 3 obligatoire au largage : son bouclier peut encaisser les premières impulsions.
+ assert.ok(g.player.hp<100||g.player.shield<g.shieldCapacity||g.player.shieldHitAt>0,'les impulsions portent');
  c.reset(true);assert.equal(c.remaining(),0);
  c.reset();assert.equal(c.remaining(),4);assert.equal(c.snapshot().shots,0);
 });

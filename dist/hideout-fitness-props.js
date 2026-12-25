@@ -24,8 +24,8 @@ export function createFitnessProps(T,scene,materials){
   if(id&&pose){const {left,right,pelvis}=pose;if(id==='squat')span(bar,left,right);if(id==='dumbbells'){for(const [i,p] of [left,right].entries()){dumbbells[i].position.copy(p);dumbbells[i].position.y-=.025;dumbbells[i].rotation.set(0,Math.PI/2,0);}}if(id==='rower'){span(handle,left,right);seat.position.x=Math.max(6.22,Math.min(7.65,pelvis.x));}}
   const a=handle.position,b=fixed,d=b.clone().sub(a);cable.position.copy(a).add(b).multiplyScalar(.5);cable.scale.y=Math.max(.001,d.length());cable.quaternion.setFromUnitVectors(up,d.normalize());
  }
- // Sac de frappe à la potence du mur nord. Le décor de la salle est écrasé en z (×0,87) : le sac est recalibré pour rester rond.
- const bag=createHeavyBag(T,{mount:'wall',reach:BAG_SITE.reach,pivotY:BAG_SITE.pivotY}),swing=createBagSwing();
+ // Sac de frappe bridé sous la poutre du milieu de la salle. Le décor de la salle est écrasé en z (×0,87) : le sac est recalibré pour rester rond.
+ const bag=createHeavyBag(T,{mount:'ceiling',ceiling:3.375,pivotY:BAG_SITE.pivotY}),swing=createBagSwing();
  bag.root.name='Gym / sac de frappe';bag.root.position.set(BAG_SITE.x,0,BAG_SITE.z);bag.root.scale.z=1/.87;root.add(bag.root);
  let beatPhase=0,beatSession=null;
  // Chaque coup du cycle (gauche à 0,22 ; droite à 0,62) fait partir le sac vers l'avant (−x : le pratiquant fait face à l'ouest).

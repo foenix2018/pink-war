@@ -49,6 +49,8 @@ export const APARTMENT_V3_FLOORS=Object.freeze(APARTMENT_V3_ROOMS.flatMap(r=>{
  ];
  return [{id:r.id,finish:r.id==='gym'?'rubber':r.id==='salon'?'oak':'steel',x1:x,z1:z,x2:u,z2:v,y:.022}];
 }));
+// Curls : devant le rack, face au mur ouest.
+export const GYM_DUMBBELLS=Object.freeze({x:-8.63,z:8.18});
 export const isLegacyApartmentWall=id=>/^(séparation-(?:est|ouest)-|liaison-intérieure-(?:est|ouest)|linteau-(?:armurerie|tenues|atelier|gym)$)/.test(id||'');
 const structural=new Set(['cloison de pièce','cloison haute','linteau de porte']);
 const roomIds=new Set(['dortoir','bain','gym','atelier','armurerie','tenues','salon']);
@@ -158,7 +160,7 @@ export function installApartmentV3(layout,{hero='ghju'}={}){
  layout.colliders.push({...WORKSHOP_CHAIR});
  layout.colliders.push(...APARTMENT_V3_WALLS.map(({w,d,h,...a})=>({...a,hx:w/2,hz:d/2,height:h})));
  layout.colliders.push(...APARTMENT_V3_FIXTURES.map(({hero,kind,x,z,w,d,h,turn})=>({hero,kind:kind==='bed'?'Dortoir':'suite-'+kind,x,z,y:0,hx:(turn?d:w)/2,hz:(turn?w:d)/2,height:h})));
- layout.fitnessEquipment=layout.fitnessEquipment.map(e=>e.id==='dumbbells'?{...e,x:-8.63,z:8.18}:e.id==='mat'?{...e,x:-8.45,z:8.16}:apartmentPoint('gym',e));
+ layout.fitnessEquipment=layout.fitnessEquipment.map(e=>e.id==='dumbbells'?{...e,...GYM_DUMBBELLS}:e.id==='mat'?{...e,x:-5.65,z:9.2}:apartmentPoint('gym',e));
  for(const family of ['outfits','weapons'])layout.showcase[family]=layout.showcase[family].map(a=>{const place=family==='weapons'&&a.index===8?workshopBenchPoint(a):apartmentPoint(family==='outfits'?'tenues':a.x>0?'atelier':'armurerie',a);return family==='outfits'?{...place,x:place.x+.28}:place;});
  for(const pos of layout.showcase.outfits){
   // The retired display rack was rectangular. Physical body now follows

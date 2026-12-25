@@ -6,10 +6,10 @@ export const FITNESS_PROGRAMS=Object.freeze({
  squat:program('strength','Squat barre',10,3.6,{x:6.85,z:5.4,yaw:Math.PI/2}),
  dumbbells:program('dexterity','Curl haltères',12,3,{x:8.75,z:7.65,yaw:Math.PI/2}),
  rower:program('endurance','Rameur',15,2.8,{x:7.30,z:10.14,yaw:-Math.PI/2}),
- treadmill:program('endurance','Course sur tapis',60,1,{x:9.14,z:9.16,elevation:.157,yaw:0},true),
- mat:program('strength','Squats au poids du corps',12,3.6,{x:7.06,z:7.45,elevation:.073,yaw:Math.PI/2}),
- // Sac de frappe : le pratiquant se tient face à l'ouest (yaw π/2), à 1 m du sac pendu à la potence du mur nord ; une répétition = un enchaînement droite-gauche.
- bag:program('strength','Sac de frappe',15,1.4,{x:6.75,z:4.598,yaw:Math.PI/2})
+ treadmill:program('endurance','Course sur tapis',60,1,{x:5.55,z:5.0,elevation:.157,yaw:0},true),
+ mat:program('strength','Squats au poids du corps',12,3.6,{x:9.75,z:8.966,elevation:.073,yaw:Math.PI/2}),
+ // Sac de frappe : le pratiquant se tient face à l'ouest (yaw π/2), à 1 m du sac pendu au plafond, au milieu de la salle ; une répétition = un enchaînement droite-gauche.
+ bag:program('strength','Sac de frappe',15,1.4,{x:9.0,z:7.759,yaw:Math.PI/2})
 });
 
 const statKeys=['strength','dexterity','endurance'];
@@ -60,12 +60,13 @@ export function claimFitness(session,profile){
 }
 
 export const FITNESS_ADDITIONS=Object.freeze([
- {id:'treadmill',name:'Tapis de course',x:7.78,z:8.38},
+ {id:'treadmill',name:'Tapis de course',x:6.7,z:6.724},
  {id:'mat',name:'Tapis de gym',x:6.29,z:7.27}
 ]);
-// Sac de frappe (coordonnées de la salle avant son implantation V3) : le pratiquant est en (6,75 ; 4,60), le sac pend 1 m plus loin, à la potence du mur nord.
-export const BAG_ADDITION=Object.freeze({id:'bag',name:'Sac de frappe',x:6.75,z:4.598});
-export const BAG_SITE=Object.freeze({x:5.75,z:4.598,reach:.99,pivotY:2.55});
+// Sac de frappe (coordonnées de la salle avant son implantation V3) : le sac pend au plafond, au milieu de la pièce, avec plus d'un
+// mètre libre tout autour (on tourne autour pour frapper) ; le tapis de course est dans l'angle nord-ouest, le tapis de sol près des casiers.
+export const BAG_ADDITION=Object.freeze({id:'bag',name:'Sac de frappe',x:9.0,z:7.759});
+export const BAG_SITE=Object.freeze({x:8.0,z:7.759,reach:.99,pivotY:2.55});
 export const TREADMILL_SPEED=3.1;
 export const TREADMILL_SIZE=Object.freeze({w:.88,d:1.75,h:.157});
 
@@ -81,7 +82,7 @@ export function extendFitnessLayout(layout){
  }
  if(!layout.fitnessEquipment.some(e=>e.id==='bag')){
   layout.fitnessEquipment.push({...BAG_ADDITION});
-  layout.colliders.push({kind:'Gym sac de frappe',x:BAG_SITE.x,z:BAG_SITE.z,hx:.26,hz:.26,y:0,height:2.6,shape:'disc'});
+  layout.colliders.push({kind:'Gym sac de frappe',x:BAG_SITE.x,z:BAG_SITE.z,hx:.20,hz:.20,y:0,height:2.6,shape:'disc'});
  }
  return layout;
 }

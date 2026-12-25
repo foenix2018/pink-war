@@ -21,6 +21,7 @@ test('gym has a separate open entrance, real partition and reachable aisle',()=>
  const w=l.stations.find(s=>s.id==='workshop');assert.ok(nav.inRoom(w,'atelier'));assert.ok(nav.free(w.x,w.z));assert.ok(nav.path({x:0,z:4.6},w)?.length);
 });
 
+import {installApartmentV3} from '../dist/aegis-apartment-v3.js';
 test('the running deck and exercise mat fit the playable gym without closing its aisle or the rower approach',()=>{
  const world=structuredClone(l);
  replaceHideoutBathroom([],world);
@@ -34,8 +35,9 @@ test('the running deck and exercise mat fit the playable gym without closing its
  }
  const {x,z}=FITNESS_PROGRAMS.treadmill.anchor;
  assert.ok(!nav.free(x,z));
- const mat=FITNESS_PROGRAMS.mat.anchor;
- assert.ok(nav.free(mat.x,mat.z));
+ // Le tapis de sol et le sac se jugent sur le plan réel de l'appartement (rack d'haltères à l'ouest).
+ const flat=structuredClone(world);installApartmentV3(flat);const real=createHideoutNavigation(flat);
+ for(const station of flat.fitnessEquipment)assert.ok(real.free(station.x,station.z),station.id+' (appartement)');
  assert.equal(world.fitnessEquipment.length,6);
  assert.ok(world.fitnessEquipment.some(s=>s.id==="bag"),"le sac de frappe est un poste de la salle");
 });

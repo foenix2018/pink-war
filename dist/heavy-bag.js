@@ -28,8 +28,9 @@ export function createBagSwing({omega2 = 9.2, damping = .62, limit = .62, kick =
   };
 }
 
-// mount: 'gantry' (deux montants et traverse, largeur `width`) ou 'wall' (plaque et potence, mur derrière à z = −reach).
-export function createHeavyBag(T, {mount = 'gantry', width = 2.1, reach = .95, pivotY = BAG_SPEC.pivotY} = {}) {
+// mount: 'gantry' (deux montants et traverse, largeur `width`), 'wall' (plaque et potence, mur derrière à z = −reach) ou 'ceiling' (bride sous
+// une poutre dont le dessous est à la hauteur `ceiling`, tige filetée et tapis de frappe au sol : on tourne tout autour).
+export function createHeavyBag(T, {mount = 'gantry', width = 2.1, reach = .95, pivotY = BAG_SPEC.pivotY, ceiling = 3.5} = {}) {
   const root = new T.Group(); root.name = 'Sac de frappe lourd';
   const mats = {
     leather: new T.MeshStandardMaterial({color: 0x6e1828, roughness: .52, metalness: .02}),
@@ -76,6 +77,19 @@ export function createHeavyBag(T, {mount = 'gantry', width = 2.1, reach = .95, p
     post(-hw); post(hw);
     add(root, new T.BoxGeometry(width + .09, .085, .085), mats.paint, 0, pivotY + .06, 0);
     add(root, new T.BoxGeometry(.18, .02, .12), mats.steel, 0, pivotY + .0, 0);
+  } else if (mount === 'ceiling') {
+    // bride sous une poutre existante : platine, deux mors, quatre boulons
+    add(root, new T.BoxGeometry(.30, .016, .20), mats.paint, 0, ceiling - .012, 0);
+    for (const z of [-.075, .075]) add(root, new T.BoxGeometry(.30, .05, .03), mats.paint, 0, ceiling + .016, z);
+    for (const dx of [-.11, .11]) for (const dz of [-.075, .075]) add(root, new T.CylinderGeometry(.012, .012, .10, 6), mats.steel, dx, ceiling - .002, dz);
+    add(root, new T.BoxGeometry(.14, .11, .10), mats.paint, 0, ceiling - .075, 0);
+    for (const dx of [-.06, .06]) add(root, new T.BoxGeometry(.018, .07, .12), mats.steel, dx, ceiling - .135, 0);
+    add(root, new T.BoxGeometry(.16, .02, .14), mats.steel, 0, ceiling - .165, 0);
+    const drop = ceiling - .17 - pivotY; add(root, new T.CylinderGeometry(.017, .017, drop, 12), mats.steel, 0, pivotY + drop / 2, 0);
+    add(root, new T.TorusGeometry(.032, .009, 8, 18), mats.steel, 0, pivotY + .02, 0);
+    // tapis de frappe : disque à bord biseauté, deux repères de distance
+    add(root, new T.LatheGeometry([[0, .014], [1.12, .014], [1.17, .008], [1.18, 0]].reverse().map(([r, y]) => new T.Vector2(r, y)), 48), mats.rubber);
+    for (const [r, m] of [[.62, mats.steel], [1.06, mats.pink]]) { const g = add(root, new T.RingGeometry(r, r + .018, 48), m, 0, .016, 0); g.rotation.x = -Math.PI / 2; }
   } else {
     // potence murale : plaque boulonnée, bras horizontal et jambe de force
     add(root, new T.BoxGeometry(.24, .5, .014), mats.paint, 0, pivotY - .02, -reach);

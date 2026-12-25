@@ -63,7 +63,7 @@ export function createMeleeLimbFX(T, {camera, renderer, getGame = () => null, ge
   // Main fermée, doigts vers `along`, dos de la main vers `back` (repère de la caméra) ; même résolution que le canon à énergie.
   function fist(along, back, at, dt) {
     glove.userData.setLevel?.(getModel()?.equipmentLevel || 6);
-    glove.userData.animate({grip: 1, trigger: 1, relax: 0}, dt);
+    glove.userData.animate({wrap: true, prise: [.95, .95, .95, .93, .8, .9]}, dt * 3);
     const Y = v.copy(along).multiply(S).normalize(), Z = e.copy(back).negate().multiply(S).normalize(), X = m.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y).normalize();
     const native = glove.userData.rlh; if (native) native.scale.x = Math.abs(native.scale.x);
     qa.setFromRotationMatrix(basis.makeBasis(X, Y, Z)); if (native) qa.multiply(qb.copy(native.quaternion).invert());

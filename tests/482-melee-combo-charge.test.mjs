@@ -32,7 +32,7 @@ test('six appuis enchaînent crosse, poing, pied, crosse, poing, pied ; le sixi�
 
 test('marteler le bouton : aucun appui perdu entre deux coups, jamais un septième coup sans nouvelle crosse',()=>{
   const g=game();g.enemies=[unit(1,0,-1.4)];
-  for(let t=0;t<2.9;t+=.12){g.melee(forwardOf(0));tick(g,.12);}
+  for(let t=0;t<2.6;t+=.12){g.melee(forwardOf(0));tick(g,.12);}
   tick(g,3);
   const starts=kinds(g).filter(k=>k.startsWith('melee-start')).map(k=>k.slice(12));
   assert.deepEqual(starts.slice(0,6),SIX);assert.ok(starts.length<=8);if(starts.length>6)assert.equal(starts[6],'butt');

@@ -69,7 +69,7 @@ test('NPS-03 has a distinct pneumatic impulse and two nozzles that steer with th
 test('equipped campaign suits gate impulse and directional hover, including the suit worn in the Refuge',()=>{
  const dt=1/60;
  function flightAt(stage){
-  const g=sandbox('lylu');g.configureWeaponAccess({mode:'campaign',level:19});
+  const g=sandbox('lylu');g.configureWeaponAccess({mode:'campaign',level:18}); // pas le 19 : largage, tenue 3 au moins
   Object.assign(g.nano.profile,{discovered:['tenue-2','tenue-3','tenue-4','tenue-5','tenue-6'],suitStage:6,equippedSuit:stage});
   g.nano.profile.revision++;applyNanoLoadout(g);
   for(let i=0;i<18;i++)tick(g,dt,i===0);

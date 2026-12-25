@@ -15,8 +15,8 @@ function sortedApproaches(target,offsets){
 }
 function chooseApproach(name,navigation,layout,from){
  if(name==='pompes'){
-  const mat=layout.fitnessEquipment?.find(e=>e.id==='mat')??point(-8.45,8.16);
-  const candidates=sortedApproaches(mat,[[.25,0],[.8,-1.1],[.8,1.05],[1.35,0],[1.65,-1.35],[1.65,1.3],[2.25,0],[2.1,-.8],[.35,-1.25]]);
+  const mat=layout.fitnessEquipment?.find(e=>e.id==='mat')??point(-5.65,9.2);
+  const candidates=sortedApproaches(mat,[[.25,0],[.8,-1.1],[.8,1.05],[1.35,0],[1.65,-1.35],[1.65,1.3],[2.25,0],[2.1,-.8],[.35,-1.25],[0,0],[-.25,.05],[-.9,.15],[-1.35,.2],[-.6,-.4]]);
   for(const p of candidates){
    if(p.x> -5.15||p.z<4.8||p.z>10.9||!navigation.free(p.x,p.z,0))continue;
    for(const yaw of [0,Math.PI/2]){

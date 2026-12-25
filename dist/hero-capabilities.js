@@ -1,6 +1,7 @@
 import {jetpackFuel,NPS03_PULSE_DURATION} from './locomotion.js';
 import {createJetpackAudio} from './jetpack-audio.js';
 import {helmetRemoved} from './helmet-state.js';
+import {markHeroShown} from './armor-combat.js';
 // What GHJU and LYLU can do, in every mission, from the stand through every playable chapter. The physics lives once, in ArenaGame
 // (game-logic.js + locomotion.js); each level only has to show and sound it. This module is that shared "show and sound"
 // layer, so a new ability is added here and in the engine, never level by level.
@@ -11,7 +12,7 @@ export const HERO_CAPABILITIES=Object.freeze({
   arc:'tenue 6 : boule d’énergie électrique du bras gauche (Y, clic molette, bouton ; casque : bouton ARC du poignet puis gâchette gauche), fusil baissé pendant le geste'
 });
 // Flags every model.animate() call must carry (the body pose, the pack flames and its fuel gauge read them).
-export const heroFlightFlags=player=>({
+export const heroFlightFlags=player=>(markHeroShown(player),{
   airborne:player.grounded===false||!!player.jetpackActive,verticalSpeed:player.verticalSpeed??0,
   ...(player.mantle?{mantle:{progress:player.mantle.progress,yaw:player.mantle.yaw,hands:player.mantle.hands}}:{}),
   slide:!!player.sliding,jetpack:!!player.jetpackActive,jetpackFuel:player.grounded?1:jetpackFuel(player),

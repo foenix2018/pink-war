@@ -55,9 +55,9 @@ export function rechargeShield(game, dt) {
 // closing kick, `chain` the knock-back (metres) of the blows inside the combo — the player steps in after the target, so it stays in reach, `back` the multiplier on an unaware
 // target seen from behind, `next` the time from the start of a blow to the start of the following one.
 export const MELEE_COMBO = Object.freeze([
-  Object.freeze({ kind: 'butt',  delay: MELEE_IMPACT_DELAY, damage: 1,   push: 1.2,   chain: .55, stun: .8,  back: MELEE_BACK_MULTIPLIER, range: MELEE_RANGE,      next: .54 }),
-  Object.freeze({ kind: 'punch', delay: .13,                damage: .6,  push: 1.1, chain: .45, stun: .8,  back: 1.5,                   range: MELEE_RANGE + .15, next: .42 }),
-  Object.freeze({ kind: 'kick',  delay: .17,                damage: .75, push: 1.9, chain: .65, stun: .9,  back: 2,                     range: MELEE_RANGE + .35, next: .52 })
+  Object.freeze({ kind: 'butt',  delay: MELEE_IMPACT_DELAY, damage: 1,   push: 1.2,   chain: .55, stun: .8,  back: MELEE_BACK_MULTIPLIER, range: MELEE_RANGE,      next: .42 }),
+  Object.freeze({ kind: 'punch', delay: .13,                damage: .6,  push: 1.1, chain: .45, stun: .8,  back: 1.5,                   range: MELEE_RANGE + .15, next: .36 }),
+  Object.freeze({ kind: 'kick',  delay: .17,                damage: .75, push: 1.9, chain: .65, stun: .9,  back: 2,                     range: MELEE_RANGE + .35, next: .46 })
 ]);
 export const MELEE_COMBO_MAX = 6;
 // Mains nues (la planque, où les armes sont rangées) : un poing à la place de la crosse. `game.meleeBare` le demande.
@@ -65,14 +65,17 @@ export const MELEE_BARE = Object.freeze([MELEE_COMBO[1], MELEE_COMBO[1], MELEE_C
 // Au contact, on doit voir l'ennemi encaisser : un coup n'enlève jamais plus que cette part de sa vie (davantage dans le dos).
 // Un robot léger tient donc quatre coups au lieu de disparaître au premier ; les plus lourds perdent les dégâts habituels.
 export const MELEE_SHARE = Object.freeze({ butt: .28, punch: .22, kick: .30 }), MELEE_BACK_SHARE = 1.6;
-export const meleeDamageOn = (target, kind, damage, back = false) => {
+export const meleeDamageOn = (target, kind, damage, back = false, bonus = 1) => {
   const total = Number(target.maxHp) > 0 ? target.maxHp : target.hp;
-  return total > 0 ? Math.min(damage, total * (MELEE_SHARE[kind] ?? .28) * (back ? MELEE_BACK_SHARE : 1)) : damage;
+  return total > 0 ? Math.min(damage, total * (MELEE_SHARE[kind] ?? .28) * bonus * (back ? MELEE_BACK_SHARE : 1)) : damage;
 };
 // Coup en cours, pour montrer le geste du héros vu de l'extérieur : secondes depuis son début (null hors du coup).
+const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function meleeBlow(game) {
   const t = game ? game.time - (game.meleeAt ?? -99) : -1;
-  return game?.meleeKind && t > 0 && t < .65 && (game.meleeBare || !game.weapon?.melee) ? { kind: game.meleeKind, t, variant: game.meleeCount || 0 } : null;
+  return game?.meleeKind && t > 0 && t < .85 && (game.meleeBare || !game.weapon?.melee) 
+    ? { kind: game.meleeKind, t, variant: game.meleeCount || 0, id: game.meleeCount || 0, step: game.meleeStep || 0, delay: comboSpec(game.meleeKind).delay,
+      turn: game.meleeYaw == null ? 0 : wrapAngle(game.meleeYaw - game.player.yaw) } : null;
 }
 const comboSpec = kind => MELEE_COMBO.find(c => c.kind === kind) || MELEE_COMBO[0];
 // The target a blow thrown now would reach: nearest enemy (or defence turret) in the cone, in range and in plain sight.
@@ -95,6 +98,27 @@ function meleeTarget(game, forward, range = MELEE_RANGE) {
 // True when an enemy is close enough for the « Charge » button to land a blow (one per press).
 export function meleeInContact(game, forward = forwardOf(game.player.yaw)) {
   return game.state === 'playing' && !game.weapon?.melee && !!meleeTarget(game, forward, comboSpec('kick').range);
+}
+// Enchaînement fluide (héros vu de l'extérieur) : un coup va chercher l'ennemi visé par le stick, sinon le plus proche devant, jusqu'à
+// MELEE_LUNGE mètres. Il faut une ligne libre à hauteur d'yeux ET de genoux, au même niveau : on glisse au sol, jamais par-dessus.
+export const MELEE_LUNGE = 4.2;
+const LUNGE_STICK = Math.cos(50 * Math.PI / 180), LUNGE_FRONT = Math.cos(80 * Math.PI / 180);
+export function markHeroShown(player) { if (player && Object.isExtensible(player)) player.heroShownAt = player.meleeClock ?? 0; }
+export const heroShown = player => player?.meleeClock != null && player.heroShownAt != null && player.meleeClock - player.heroShownAt < .25;
+export function meleeSeek(game, forward, chained = false) {
+  const p = game.player; if (game.xrInput || p.grounded === false || !heroShown(p)) return null;
+  const v = game.playerVelocity || {}, speed = Math.hypot(v.x || 0, v.z || 0), stick = speed > 1.2;
+  const n = Math.hypot(forward.x, forward.z) || 1, fx = stick ? v.x / speed : forward.x / n, fz = stick ? v.z / speed : forward.z / n;
+  let best = null, score = Infinity;
+  for (const e of [...game.enemies, ...(game.turrets || []).filter(t => t.hp > 0), ...(game.meleeDummies || [])]) {
+    const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz), r = e.radius || .5;
+    if (!(d > .05) || d > MELEE_LUNGE + r || Math.abs((e.elevation || 0) - p.elevation) > .3 || (e.hp != null && e.hp <= 0 && !e.dummy)) continue;
+    const cos = (dx * fx + dz * fz) / d; if (cos < (stick ? LUNGE_STICK : chained ? -1 : LUNGE_FRONT)) continue;   // dans l'enchaînement, sans direction donnée : tout autour
+    const k = (d - r - (e.dummy ? .1 : 0)) / d, x = p.x + dx * k, z = p.z + dz * k;
+    if ([.45, 1.35].some(h => game.blocked({ x: p.x, y: p.elevation + h, z: p.z }, { x, y: p.elevation + h, z }))) continue;
+    const s = d * (1.6 - .6 * cos); if (s < score) { best = e; score = s; }
+  }
+  return best;
 }
 function beginBlow(game, kind, forward) {
   const spec = comboSpec(kind);
@@ -127,7 +151,10 @@ export function meleeCombo(game, forward = forwardOf(game.player.yaw)) {
   game.meleeReadyAt = game.time + recovery;
   game.meleeStage = last ? null : { step: step + 1, until: game.time + recovery + MELEE_COMBO_WINDOW };
   if (last || !step) game.meleeBuffer = 0;
-  stepIn(game, forward, spec);
+  const seek = meleeSeek(game, forward, step > 0);
+  if (seek) { const dx = seek.x - game.player.x, dz = seek.z - game.player.z, l = Math.hypot(dx, dz); forward = { x: dx / l, z: dz / l }; game.meleeYaw = Math.atan2(-dx, -dz); }
+  else game.meleeYaw = null;
+  stepIn(game, forward, spec, seek);
   game.meleeStep = step; game.meleeComboBlow = true; game.meleeFinisher = last;
   game.cooldown = Math.max(game.cooldown, Math.min(recovery, .5));
   return beginBlow(game, spec.kind, forward);
@@ -149,14 +176,14 @@ function updateSlides(game) {
 }
 // The hero steps in with the blow (never in a headset, never up or down a level) and stops at arm's length.
 const STEP_IN = .95, ARM_LENGTH = .8;
-function stepIn(game, forward, spec) {
+function stepIn(game, forward, spec, seek = null) {
   if (!game.advancePlayer || game.xrInput || game.player.grounded === false) return;
-  const reach = meleeTarget(game, forward, spec.range); if (!reach || Math.abs((reach.target.elevation || 0) - game.player.elevation) > .3) return;
-  const d = reach.distance, step = Math.min(STEP_IN, d - (reach.target.radius || .5) - ARM_LENGTH); if (step < .05) return;
+  const reach = seek ? { target: seek, distance: Math.hypot(seek.x - game.player.x, seek.z - game.player.z) } : meleeTarget(game, forward, spec.range); if (!reach || Math.abs((reach.target.elevation || 0) - game.player.elevation) > .3) return;
+  const d = reach.distance, step = Math.min(seek ? MELEE_LUNGE : STEP_IN, d - (reach.target.radius || .5) - ARM_LENGTH); if (step < .05) return;
   slide(game, game.player, (reach.target.x - game.player.x) / d * step, (reach.target.z - game.player.z) / d * step, (x, z) => game.advancePlayer(x, z));
 }
 export function updateMelee(game) {
-  if (game.player) game.player.meleeBlow = meleeBlow(game);
+  if (game.player) { game.player.meleeClock = game.time; game.player.meleeBlow = meleeBlow(game); }
   updateSlides(game);
   const m = game.meleePending;
   if (m && game.time >= m.at) {
@@ -192,9 +219,9 @@ function resolveMelee(game, forward, kind = 'butt') {
     slide(game, best, ax * push, az * push, (x, z) => game.knockback(best, x, z));
   }
   game.event('melee', { hit: true, back, kind: spec.kind, id: best.id, ...at });
-  const damage = MELEE_DAMAGE * spec.damage * (game.fitnessStats?.melee ?? 1) * (game.nanoStats?.melee ?? 1);
+  const bonus = (game.fitnessStats?.melee ?? 1) * (game.nanoStats?.melee ?? 1), damage = MELEE_DAMAGE * spec.damage * bonus;
   if (best.defenceTurret) game.damageDefenseTurret(best, damage, { weapon: 'melee', at });
-  else { best.maxHp ??= best.hp; game.damageEnemy(best, meleeDamageOn(best, spec.kind, damage * (back ? spec.back : 1), back), at, 'torso', 1, p); }
+  else { best.maxHp ??= best.hp; game.damageEnemy(best, meleeDamageOn(best, spec.kind, damage * (back ? spec.back : 1), back, bonus), at, 'torso', 1, p); }
   return true;
 }
 

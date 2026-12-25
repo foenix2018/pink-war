@@ -13,6 +13,7 @@ import {heroGaitReference} from './hero-locomotion.js';
 import {heroMeleeSample} from './hero-melee-pose.js';
 import {HERO_MELEE_MOTION} from './hero-melee-motion-data.js';
 import {createHeroFreefallPose} from './hero-freefall-pose.js';
+import {createHeroComboPose} from './hero-combo-pose.js';
 import {createHeroBodyMotion} from './hero-body-motion.js';
 import {createJetpackFX} from './jetpack-fx.js?v=ajustement-229';
 
@@ -118,6 +119,18 @@ export function createRLHSoldier(kit,createGun,profile){
     if(!rightClimb){rightClimb=createGlove(kit.gloves,{sleeve:false});rightClimb.name='Main droite en appui';root.add(rightClimb);}
     rest.visible=rightClimb.visible=true;rest.userData.animate({relax:.8},dt);rightClimb.userData.animate({relax:.8},dt);
     fitClimbGlove(rest,arms[0].hand,0);fitClimbGlove(rightClimb,arms[1].hand,0);
+  }
+  // Combo vu de l'extérieur : corps entier, arme sanglée en travers de la poitrine, poings nus fermés.
+  let combo=null;const POING={wrap:true,prise:[.95,.95,.95,.93,.8,.9]};
+  function poseCombo(blow,dt){
+    combo??=createHeroComboPose({root,actor,hips});const w=combo.poser(blow);if(!w)return false;
+    slingP.copy(root.worldToLocal(body.getWorldPosition(new T.Vector3()))).add(new T.Vector3(.08,-.06,-.16));mount.position.lerp(slingP,w);mount.quaternion.identity().slerp(slingQ,w);
+    if(w<=.45)return true;
+    if(WEAPON_FRAME[weapon].dual)mount.visible=false; // les deux pistolets passent à la ceinture
+    slung=true;gun.userData.hand.visible=gun.userData.support.visible=false;
+    if(!rightClimb){rightClimb=createGlove(kit.gloves,{sleeve:false});rightClimb.name='Main droite en appui';root.add(rightClimb);}
+    rest.visible=rightClimb.visible=true;rest.userData.animate(POING,dt*3);rightClimb.userData.animate(POING,dt*3);
+    fitClimbGlove(rest,arms[0].hand,0);fitClimbGlove(rightClimb,arms[1].hand,0);return true;
   }
   const climbPalmAxis=new T.Vector3(0,1,0),openGloveQ=new T.Quaternion(),rootQ=new T.Quaternion(),axisQ=new T.Quaternion();
   const climbSmooth=k=>{k=clamp(k);return k*k*(3-2*k);};
@@ -262,6 +275,7 @@ export function createRLHSoldier(kit,createGun,profile){
       if(rightClimb)rightClimb.visible=false;
       if(slung){slung=false;gun.userData.hand.visible=true;}
       if(!flight.fall&&freefall?.etat.w){freefall.etat.w=0;mount.quaternion.identity();}
+      if(!flight.melee&&combo?.etat.actif){combo.poser(null);mount.quaternion.identity();}
       if(flight.mantle){
         root.rotation.y=flight.mantle.yaw;
         actor.animateNative(time,dt,'idle',1);
@@ -277,7 +291,8 @@ export function createRLHSoldier(kit,createGun,profile){
       arcArm=!!flight.arcArm&&!flight.unarmed&&!WEAPON_FRAME[weapon].melee;
       const aiming=trigger>.1||!!flight?.firing||!!flight?.aim;
       previewCarry=!!flight?.preview&&!moving&&!aiming&&!reload&&!WEAPON_FRAME[weapon].melee;
-      const blow=flight.melee&&!flight.airborne?heroMeleeSample(flight.melee.kind,flight.melee.t,flight.melee.variant):null;
+      const comboBlow=flight.melee&&!flight.airborne&&!flight.unarmed&&flight.melee.step!=null?flight.melee:null;
+      const blow=flight.melee&&!comboBlow&&!flight.airborne?heroMeleeSample(flight.melee.kind,flight.melee.t,flight.melee.variant):null;
       punching=!!blow&&blow.kind==='punch'&&blow.w>.25;
       rest.visible=!supported();gun.userData.support.visible=supported()&&gun.userData.showSupport;
       const motionState=motionDriver.update.call(this,time,moving,recoil,dt,flight,
@@ -307,7 +322,7 @@ export function createRLHSoldier(kit,createGun,profile){
       tpsWeight+=(Number(!!worldAim)-tpsWeight)*(1-Math.exp(-dt*17));
       if(worldAim)alignWorldWeapon(flight.aimTarget,flight.aimHand,trigger>.1?.95:tpsWeight*.9);
       gun.userData.animateHands(trigger,.18+recoilBody*.3,reload,dt);rest.userData.animate({relax:.65},dt);attachFreeHand();
-      solveArms();if(flight.fall)poseFreefall(flight.fall,dt);actor.skeleton.update();
+      solveArms();if(flight.fall)poseFreefall(flight.fall,dt);else if(comboBlow&&!poseCombo(comboBlow,dt))mount.quaternion.identity();actor.skeleton.update();
       updateThrusters(dt,flight,motionState,this.equipmentLevel);
     },
     dispose(){jetpackFX.dispose();armor.dispose();actor.dispose();rest.userData.dispose();rightClimb?.userData.dispose();gun.userData.disposeDynamic?.();}

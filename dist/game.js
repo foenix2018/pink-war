@@ -66,6 +66,7 @@ import {createHudContrastControl} from './hud-appearance.js';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import {createJetpackAudio} from './jetpack-audio.js';
 import {heroFlightFlags} from './hero-capabilities.js';
+import {markHeroShown} from './armor-combat.js';
 import {jetpackFuel} from './locomotion.js';
 
 const $ = id => document.getElementById(id);
@@ -608,8 +609,7 @@ function updateWeaponVisuals(dt, firing, moving) {
 // attracts a shot.
 // Coup au corps à corps en cours (crosse, pied, poing libre) pour le héros vu de l'extérieur : secondes depuis le début du coup.
 function meleeBlowFlight(g){
-  const t=g.time-(g.meleeAt??-99);
-  return g.meleeKind&&t>0&&t<.65&&!g.weapon?.melee?{kind:g.meleeKind,t,variant:g.meleeCount||0}:null;
+  markHeroShown(g.player);return g.player.meleeBlow||null;
 }
 function sightTarget(eye,forward){
   return sightPoint(world.T,eye,forward,{obstacles:world.obstacles,enemies:activeCampaignEnemies(game),turrets:game.turrets,plates:game.mode==='training'?game.targets:[],tracePlate:traceTrainingTarget,time:game.time});
