@@ -6,6 +6,7 @@ import {decoupe,morceau,allege,resserre} from './decor-compact.js';
 import {impactsRapides} from './m01-impacts.js';
 import {PILES,fusionnable,fusionner,fondue,pile} from './decor-fusion.js';
 // Taille réelle (m) couverte par une répétition de chaque matière photographiée.
+const ILE={roche:13,herbe:6.5,gravier:5};   // une île entière : pas large et deux échelles mêlées, sinon le motif se répète
 const TILE={sol:4.2,beton:3.6,platre:2.6,metal:1.7,asphalte:2.6,herbe:2.2,coffrage:3.8,bois:1.4,parquet:2.6,carreau:2.4,terrazzo:.95,ecorce:1.1,gravier:1.6,
  brique:1.45,brique2:1.7,parpaing:2.2,pierre:2.4,rouille:1.6,tole:1.5,pave:1.8,planche:1.6,mousse:1.4,tissu:.5,
  roche:3.4,refract:1.5,larmee:.8};
@@ -15,7 +16,7 @@ const RELIEF={sol:.16,beton:.85,platre:.6,metal:.35,asphalte:1.1,herbe:1,coffrag
 const CHAPITRE1=new Set(['brique','brique2','parpaing','pierre','rouille','tole','pave','planche','mousse','tissu']);
 const CREUSET=new Set(['roche','refract','larmee']);
 const MOUILLES=new Set(['asphalte','gravier','pave','sol','beton']);
-const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url)};
+const DOSSIER={m18:new URL('./assets/m18/',import.meta.url),m01:new URL('./assets/m01/',import.meta.url),creuset:new URL('./assets/creuset/',import.meta.url),m02:new URL('./assets/m02/',import.meta.url),planque:new URL('./assets/planque/',import.meta.url),stand:new URL('./assets/stand/',import.meta.url),epilogue:new URL('./assets/epilogue/',import.meta.url),m03:new URL('./assets/m03-nuit/',import.meta.url),vallee:new URL('./assets/vallee/',import.meta.url),'m19-ile':new URL('./assets/m19-ile/',import.meta.url)};
 const dossierDe=role=>CREUSET.has(role)?DOSSIER.creuset:CHAPITRE1.has(role)?DOSSIER.m01:DOSSIER.m18;
 const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
 const matiere=g=>g.role==='peint'?'metal':g.role;
@@ -112,6 +113,11 @@ diffuseColor.rgb*=mix(.80,1.19,pwM.g);pwEau=pwMouille*step(.9,vPw.w)*smoothstep(
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,pwEau*.97));')
   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.indirectSpecular*=mix(1.0,2.6,pwEau);');
 }
+function deuxEchelles(material){
+ const avant=material.onBeforeCompile,cle=material.customProgramCacheKey;
+ material.onBeforeCompile=(shader,r)=>{avant?.call(material,shader,r);shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vMapUv);sampledDiffuseColor.rgb=sqrt(sampledDiffuseColor.rgb*texture2D(map,vMapUv.yx*vec2(.31,-.27)+.37).rgb);diffuseColor*=sampledDiffuseColor;');};
+ material.customProgramCacheKey=()=>(cle?.call(material)||'')+'-deux-echelles';
+}
 function baked(material,macro=null,mouille=0,seul=false){
  material.onBeforeCompile=shader=>{shader.uniforms.pwReste=reste;shader.fragmentShader='uniform vec3 pwReste;\n'+shader.fragmentShader.replace('#include <lights_fragment_begin>',seul?SEUL:LIGHTS).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{vec3 pwTeinte=mix(pwReste,vec3(1.0),pwOmbre);reflectedLight.indirectDiffuse *= pwTeinte;reflectedLight.indirectSpecular *= pwTeinte;}');if(macro)patine(shader,macro,mouille);};
  material.customProgramCacheKey=()=>(macro?'pw-cuit-patine':'pw-m18-cuit')+(seul?'-seul':'');return material;
@@ -170,7 +176,7 @@ const souffler=()=>new Promise(r=>setTimeout(r,0));
 // Panorama compressé du téléphone : un seul par ciel, quel que soit le nom demandé (ciel, ciel-m, ciel-1k, ciel-n…).
 export const cielTelephone=fichier=>fichier.replace(/-(m|1k)$/,'')+'-m';
 export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false}={}){
- const seul=dossier==='planque'||dossier==='stand',ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
+ const seul=dossier==='planque'||dossier==='stand',ile=dossier==='m19-ile',pas=r=>ile&&ILE[r]||(seul&&r==='larmee'?1.3:TILE[r]),ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
  const petite=(f,d=ROOT)=>compressee(T,f,d,saut);
  // Pile de matières du lieu : chargée une fois, partagée par toutes les pièces.
  const roles=astc&&fusion_&&PILES[dossier]||null;let pileMaps=null;
@@ -180,7 +186,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
  const macro=dossier!=='m18'?(astc?petite('mat-macro',DOSSIER.m01):load('mat-macro.webp',DOSSIER.m01)).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;return t;}):Promise.resolve(null);
  async function surface(role){
   if(!TILE[role])return null;
-  const d=dossierDe(role),regler=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/(seul&&role==='larmee'?1.3:TILE[role]));t.anisotropy=compact?2:6;return t;};
+  const d=dossierDe(role),regler=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/pas(role));t.anisotropy=compact?2:6;return t;};
   if(!shared.has(role))shared.set(role,astc?petite(`mat-${role}-m`,d).then(c=>({c:regler(c),alpha:true})):Promise.all(['c','r',...(compact?[]:['n'])].map(async k=>{
    const t=regler(await load(`mat-${role}-${k}${compact?'-m':''}.webp`,d));if(k==='c')t.colorSpace=T.SRGBColorSpace;return t;
   })).then(([c,r,n])=>({c,r,n})));
@@ -203,7 +209,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
   const fondus=roles&&!lv?h.groups.filter(g=>fusionnable(g)&&(!TILE[matiere(g)]||roles.includes(matiere(g)))):[];
   if(fondus.length){
    const maps=await empiler(),grain=await macro,fiche=g=>{const r=matiere(g),plan=g.t==='plan',photo=!!TILE[r];
-    return [photo?roles.indexOf(r):0,photo?1/(seul&&r==='larmee'?1.3:TILE[r]):1,g.r,g.m,(plan?1:h.K)*(g.m>.3?1:.35),plan&&MOUILLES.has(g.role)?h.mouille||0:0,+photo,0];};
+    return [photo?roles.indexOf(r):0,photo?1/pas(r):1,g.r,g.m,(plan?1:h.K)*(g.m>.3?1:.35),plan&&MOUILLES.has(g.role)?h.mouille||0:0,+photo,0];};
    for(const lot of fusionner(fondus,h.pw,fiche,{niveaux})){
     const plan=lot.t==='plan',material=fondue(baked(new T.MeshStandardMaterial({roughness:1,metalness:1,envMap:env,envMapIntensity:h.KE,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K}),plan?grain:null,0,seul),{pw:h.pw,fiches:lot.fiches,maps});
     for(const {attributs:A,index,legers} of lot.morceaux){
@@ -238,6 +244,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
     if(lv)vive(material,{texture:plan?lv:null,rapport:h.KV/h.K,force});
    }
    compacte(material,h.pw,{projete:projete&&!!material.map,teinte,rugosite});
+   if(ile&&ILE[matiere(g)]&&material.map)deuxEchelles(material);
    for(const [k,v] of Object.entries(g.arrays)){
     if(k==='normal'&&material.isMeshBasicMaterial||k==='uv1'&&g.t!=='plan'||k==='uv'&&!material.map)continue;
     const a=attributs[k]=new T.BufferAttribute(v,k.startsWith('uv')?2:4,k!=='uv');

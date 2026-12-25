@@ -1,0 +1,40 @@
+{
+ "sources": [
+  {
+   "id": 182794,
+   "title": "Rocket Launch.flac",
+   "author": "qubodup",
+   "note": "Départs réels de roquettes, extraits d'une vidéo d'une agence du gouvernement américain (domaine public)",
+   "source": "https://freesound.org/people/qubodup/sounds/182794/",
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "preview_sha256": "6853bef08fe98fd3682bf0622f23693b2fb05dd8a02a2c69804654bce8b49d16"
+  },
+  {
+   "id": 147819,
+   "title": "F-18-flybys--1m3s.wav",
+   "author": "Ears68",
+   "note": "Passages réels de F-18, Canberra, vers 2008",
+   "source": "https://freesound.org/people/Ears68/sounds/147819/",
+   "license": "CC0-1.0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "preview_sha256": "89ae946044a4e3d1e58b2c533912d205677059ec62f74edc49df6014bc4b9fd4"
+  }
+ ],
+ "files": [
+  {
+   "file": "audio/cc0-reacteur/allumage.mp3",
+   "use": "allumage des réacteurs",
+   "conversion": "Départ de roquette + F-18 (ralenti ×0,86) + audio/blast/Explode1.mp3 filtré dans le grave ; graves renforcés, compression, limiteur, mono 44,1 kHz, 5,2 s",
+   "sha256": "835fd4940b42c2bab270b72c1e33dda1b121fdfc613ffb24721fcfa2f1c81273",
+   "bytes": 73918
+  },
+  {
+   "file": "audio/cc0-reacteur/poussee.wav",
+   "use": "poussée continue, boucle",
+   "conversion": "F-18 ralenti ×0,86, raccord fondu, niveau égalisé, mono 22,05 kHz",
+   "sha256": "002f6e1f31210211514898eb52a04a3f7e6b2c423821a621d5a7eae2fc685d61",
+   "bytes": 145574
+  }
+ ]
+}
