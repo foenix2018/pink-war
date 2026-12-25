@@ -366,7 +366,7 @@ async function boot(){
   const fromRange=params.get('entrance')==='range',fromSurface=arriveeSurface(params),fromMission=fromSurface||isMissionRefugeArrival(params,profile);
   const spawn=fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
-  resize(graphics);bindWorld();lancerAlerte();
+  resize(graphics);bindWorld();alerteLampes=lampes;lancerAlerte();
   const wornAtEntry=fromMission;
   if(!compactAppleRefuge){
    progress(.9,'Chargement de '+characterId.toUpperCase());
@@ -1126,10 +1126,11 @@ async function mountRefugeStoryMap(content){
  }
 }
 // Interlude III : alerte rouge, puis l'échelle du poste de défense.
-let alerte=null,montee=0;
+let alerte=null,montee=0,alerteLampes=[];
 function lancerAlerte(){
  if(alerte||!alerteActive(characterId,{params,completed:profile.completed,histoire:readStoryMode(localStorage)==='story',storage:localStorage}))return;
  alerte=creerAlerte(T,{scene,ambiance:decor?.rendu.ambiance,compact:mobileRefuge,contexte:()=>refugeContext});
+ decor?.assombrir(.38);for(const [lampe] of alerteLampes)lampe.color.lerp(new T.Color(0xff3a22),.82);
 }
 async function monterAuPoste(){
  if(leaving)return;

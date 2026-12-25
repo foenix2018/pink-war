@@ -65,7 +65,7 @@ export function rangerPlafond(mesh,limite){
 export function createPlanqueDecor(T,scene,{compact=false,renderer=null,economie=false,lampes=[],zones=PLANQUE_ZONES.map(z=>z.id)}={}){
  const root=new T.Group();root.name='Planque / décor Blender';scene.add(root);
  const rendu=createM18Rendu(T,root,{compact,dossier:'planque',renderer,economie,niveaux:compact,fusion:compact}),pretes=new Set(),stats={blender:1,zones:0,triangles:0,ancien:null,get zone(){return courante;}};
- let courante,plan=null;const oeil=new T.Vector3();const avant={env:null,force:1},ombres=[];
+ let courante,plan=null,clarte=1;const oeil=new T.Vector3();const avant={env:null,force:1},ombres=[];
  async function charger(id){
   if(pretes.has(id))return;
   for(const g of root.children.filter(o=>o.name==='Blender / '+id))g.removeFromParent();
@@ -130,8 +130,9 @@ export function createPlanqueDecor(T,scene,{compact=false,renderer=null,economie
   if(!avant.env){avant.env=scene.environment;avant.force=scene.environmentIntensity;}
   // Les lampes du jeu n'éclairent plus que ce qui bouge : elles se mettent au niveau de la pièce.
   for(const [lampe,part] of lampes){lampe.userData.planqueForce??=lampe.intensity;lampe.intensity=lampe.userData.planqueForce*(q?part:1);}
-  scene.environment=q?q.env:avant.env;scene.environmentIntensity=q?q.KE:avant.force;
+  scene.environment=q?q.env:avant.env;scene.environmentIntensity=(q?q.KE:avant.force)*clarte;
   rendu.reste.setRGB(...(q?[.52,.51,.54]:[.45,.45,.50]));courante=id;return id;
  }
- return {root,zones,charger,voir,get visibles(){return visibles;},pret:id=>pretes.has(id),remplacer,suivre,rendu,prechauffer:o=>rendu.prechauffer({scene,...o}),prechaufferVivant,stats,dispose:rendu.dispose};
+ // Alerte : la part de ciel et de plafonniers que reçoivent les personnages baisse avec le reste.
+ return {root,zones,charger,assombrir(k=1){clarte=k;courante=undefined;},voir,get visibles(){return visibles;},pret:id=>pretes.has(id),remplacer,suivre,rendu,prechauffer:o=>rendu.prechauffer({scene,...o}),prechaufferVivant,stats,dispose:rendu.dispose};
 }
