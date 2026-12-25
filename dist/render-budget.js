@@ -1,8 +1,8 @@
 import {shadowsEnabled,getShadowMode} from './shadow-options.js';
 // Resolution follows sustained foreground frame cost, never a single loading hitch.
 // CSS/HUD size, world geometry, movement speed and offscreen/XR renders stay intact.
-export function createFrameBudget({enabled=true,minScale=.55,slowFrame=36,fastFrame=23,downshift=.85,boost=.05,stableWindows=4}={}){
- let scale=1,average=0,p90=0,samples=0,total=0,fastWindows=0,warmup=2,degraded=false,window=[];
+export function createFrameBudget({enabled=true,minScale=.55,slowFrame=36,fastFrame=23,downshift=.85,boost=.05,stableWindows=4,utile=false}={}){
+ let scale=1,average=0,p90=0,samples=0,total=0,fastWindows=0,warmup=2,degraded=false,window=[],baisses=0,reference=0,attente=0,pause=30;
  function resetWindow(){samples=0;total=0;fastWindows=0;window=[];}
  const snapshot=()=>({enabled,scale,average,p90,degraded});
  return {snapshot,reset(){resetWindow();warmup=2;},sample(ms){
@@ -15,16 +15,20 @@ export function createFrameBudget({enabled=true,minScale=.55,slowFrame=36,fastFr
   const sorted=window.sort((a,b)=>a-b).slice(1,-1);
   p90=sorted[Math.floor((sorted.length-1)*.9)];
   average=sorted.reduce((sum,value)=>sum+value,0)/sorted.length;window=[];samples=total=0;
-  if(average>slowFrame||sorted.length>=10&&p90>slowFrame*1.35){scale=Math.max(minScale,scale*downshift);fastWindows=0;degraded=scale<.85||average>45;}
+  // « utile » : si l'image réduite n'a rien accéléré après huit relevés (5 s), l'écran est bridé (économie d'énergie à 30 images/s) ou le processeur limite. L'image pixellisée
+  // ne sert alors à rien : pleine netteté, et nouvel essai bien plus tard.
+  if(attente>0){attente--;return snapshot();}
+  if(utile&&baisses>=8&&average>slowFrame&&average>reference*.93){scale=1;baisses=0;degraded=average>45;attente=pause;pause=Math.min(240,pause*2);return snapshot();}
+  if(average>slowFrame||sorted.length>=10&&p90>slowFrame*1.35){if(!baisses++)reference=average;scale=Math.max(minScale,scale*downshift);fastWindows=0;degraded=scale<.85||average>45;}
   else if(average<fastFrame&&p90<fastFrame+3){
-   if(++fastWindows>=stableWindows){scale=Math.min(1,scale+boost);fastWindows=0;if(scale===1)degraded=false;}
+   if(++fastWindows>=stableWindows){scale=Math.min(1,scale+boost);fastWindows=0;baisses=0;if(scale===1)degraded=false;}
   }else fastWindows=0;
   return snapshot();
  }};
 }
 
 const frameSettings=p=>({enabled:!!p.adaptive,minScale:p.frameMinimumScale,
- slowFrame:p.frameTargetMs??(p.economy?30:36),fastFrame:p.frameRecoveryMs,stableWindows:p.frameRecoveryWindows,downshift:p.detailAdaptive?.91:.85,boost:p.detailAdaptive?.05:.07});
+ slowFrame:p.frameTargetMs??(p.economy?30:36),fastFrame:p.frameRecoveryMs,stableWindows:p.frameRecoveryWindows,utile:!!p.phone,downshift:p.detailAdaptive?.91:.85,boost:p.detailAdaptive?.05:.07});
 export function installRenderBudget(renderer,profile={},now=()=>performance.now()){
  if(renderer.frameBudget||!renderer.render||!renderer.setPixelRatio)return renderer.frameBudget;
  const render=renderer.render.bind(renderer),renderAsync=renderer.renderAsync?.bind(renderer);

@@ -61,6 +61,7 @@ import {createApproach} from './m19bis-approach.js?v=eboulis-1-nano-v2';
 import {createCitadelleDecor,citadelleSeule,CITADELLE_SAS} from './m19-citadelle-decor.js';
 import {createLevelFluidity} from './level-fluidity.js';
 import {createLightBudget} from './light-budget.js';
+import {FRANCHI,SANS_OBJET,limitesCitadelle,messageLimite} from './m19-passages.js';
 import {preloadM01Route} from './m01bis-preload.js?v=desserte-v73';
 import {START,END,COLLISIONS,createTraversal,height,isNearEnd} from './m19bis-layout.js?v=cretes-1';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search);
@@ -122,7 +123,7 @@ async function boot(){
   },onError:fail});
   $('load').hidden=true;await loading.finish();return;
  }
- const game=new ArenaGame([...COLLISIONS.map(b=>({...b})),...gate.leaves,...(exterieur?[]:CITADELLE_SAS.map(b=>({...b}))),basin.barrier,tunnel.leaf,...ascent.parts,threshold.panel,sentinel.door,ordre.gate],Math.random,createTraversal(),characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);
+ const game=new ArenaGame([...COLLISIONS.filter(b=>exterieur||!SANS_OBJET.test(b.id||'')).map(b=>({...b})),...gate.leaves,...(exterieur?[]:CITADELLE_SAS.map(b=>({...b}))),basin.barrier,tunnel.leaf,...ascent.parts,threshold.panel,sentinel.door,ordre.gate],Math.random,createTraversal(),characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);
  const suitLock=createSuit6TargetLock(T,{traceEnemyHit}),suitLockRay=new T.Vector3();
  const basinDoor={id:'basin-19bis',style:'gate',axis:'x',centre:BASIN_GATE.x,fixed:BASIN_GATE.z};
  const tunnelDoor={id:'tunnel-19bis',style:'sectional',axis:'x',centre:TUNNEL_GATE.x,fixed:TUNNEL_GATE.z};
@@ -169,8 +170,10 @@ async function boot(){
    }catch{return;}}
   if(audio.state==='suspended')audio.resume().catch(()=>{});
  }
+ // Le compteur de défenses n'a de sens que dans les trois combats de zone.
+ function zoneDefendue(){return recon&&!cleared&&game.player.z<=-93||cathedralDone&&!factoryDone&&game.player.x>136||thresholdDone&&!hallDone&&game.player.x>=SENTINEL_HALL.start;}
  function combatHud(on){
-  $('combat-hud').hidden=!on;$('reticle').hidden=!on;
+  $('combat-hud').hidden=!on||!zoneDefendue();$('reticle').hidden=!on;
   if(gun)gun.visible=on&&view==='fps'&&!xr.active;
   for(const light of Object.values(camera.userData.viewmodelLight||{}))light.visible=!!gun?.visible;
  }
@@ -239,15 +242,15 @@ async function boot(){
   const p=game.player;
   if(!recon&&isNearEnd(p)){recon=true;arm();}
   else if(recon&&!cleared&&combat.remaining()===0&&isNearFrontExit(p))cleared=true;
-  else if(cleared&&!railDone&&gate.snapshot().open&&railNear(p,RAIL_END))railDone=true;
-  else if(railDone&&!forgeDone&&forge.snapshot().safe&&forgeNear(p,FORGE_EXIT))forgeDone=true;
-  else if(forgeDone&&!basinDone&&basin.snapshot().open&&basinNear(p,BASIN_OUT))basinDone=true;
-  else if(basinDone&&!tunnelDone&&tunnel.snapshot().open&&tunnelNear(p,TUNNEL_END))tunnelDone=true;
-  else if(tunnelDone&&!ascentDone&&ascent.snapshot().complete&&liftNear(p,LIFT_END,LIFT_HIGH))ascentDone=true;
-  else if(ascentDone&&!cathedralDone&&cathedral.snapshot().readable&&dataNear(p,DATA_END))cathedralDone=true;
-  else if(cathedralDone&&!factoryDone&&factory.snapshot(game).open&&factoryNear(p,FACTORY_EXIT))factoryDone=true;
-  else if(factoryDone&&!thresholdDone&&threshold.clear&&thresholdNear(p,THRESHOLD.landing))thresholdDone=true;
-  else if(thresholdDone&&!hallDone&&sentinel.snapshot(game).open&&sentinelNear(p,SENTINEL_HALL.landing))hallDone=true;
+  else if(cleared&&!railDone&&gate.snapshot().open&&FRANCHI.rail(p))railDone=true;
+  else if(railDone&&!forgeDone&&forge.snapshot().safe&&FRANCHI.forge(p))forgeDone=true;
+  else if(forgeDone&&!basinDone&&basin.snapshot().open&&FRANCHI.bassin(p))basinDone=true;
+  else if(basinDone&&!tunnelDone&&tunnel.snapshot().open&&FRANCHI.galeries(p))tunnelDone=true;
+  else if(tunnelDone&&!ascentDone&&ascent.snapshot().complete&&FRANCHI.ascension(p))ascentDone=true;
+  else if(ascentDone&&!cathedralDone&&cathedral.snapshot().readable&&FRANCHI.cathedrale(p))cathedralDone=true;
+  else if(cathedralDone&&!factoryDone&&factory.snapshot(game).open&&FRANCHI.usine(p))factoryDone=true;
+  else if(factoryDone&&!thresholdDone&&threshold.clear&&FRANCHI.seuil(p))thresholdDone=true;
+  else if(thresholdDone&&!hallDone&&sentinel.snapshot(game).open&&FRANCHI.hall(p))hallDone=true;
   else return false;
   saveProgress();return true;
  }
@@ -286,7 +289,8 @@ async function boot(){
   if(ordreDone)finishMission();
   return true;
  }
- function canFight(){return (recon&&!cleared)||(cathedralDone&&!factoryDone&&game.player.x>136)||(thresholdDone&&!hallDone);}
+ // Dans la citadelle, toutes les armes et tout le HUD, partout : des gardes y sont en poste dans les salles.
+ function canFight(){return recon||!exterieur;}
  function cameraMode(){if(!rig){arm();void loadRig().then(()=>{if(rig)chooseView(view==='fps'?'third':'fps');});return;}chooseView(view==='fps'?'third':'fps');}
  function togglePause(){pause.isOpen?pause.hide():pause.show();}
  const touch=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),onFire:value=>{if(value){sound();pending=true;}},onReload:()=>{if(canFight())game.reload();},
@@ -358,7 +362,8 @@ async function boot(){
  arm();
  begin(q.get('resume')!=='0');
  updateCamera();await chargerDecor();
- const lampes=createLightBudget(T,scene,{ignorer:[citadelle.root]});suivreDecor(camera.position);lampes.tenir();
+ // Neuf lampes dès le départ : 6 puis 7 puis 9 faisaient recompiler toutes les matières en pleine salle (gel, puis image pixellisée).
+ const lampes=createLightBudget(T,scene,{point:exterieur?6:9,ignorer:[citadelle.root]});suivreDecor(camera.position);lampes.tenir();
  loading.set(.80,'Préparation de l’image');await citadelle.prechauffer({renderer,camera,etape:(i,n)=>loading.set(.80+.10*i/n,'Préparation de l’image · '+i+' / '+n)});
  loading.set(.91,'Premier rendu');sunShadows.update(0,game.player,{maps:(!p.phone&&!p.headset&&p.shadows&&quality!=='low')||localShadowMapsAllowed(p,quality),force:true});await draw();$('load').hidden=true;ready=true;pause.setVisible(!finished);
  if(!finished)await loading.finish();else loading.root.hidden=true;
@@ -386,7 +391,7 @@ async function boot(){
    if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
    const frontEngaged=recon&&!cleared&&player.z<=-93,assemblerEngaged=cathedralDone&&!factoryDone&&player.x>=139.25;
    const hallEngaged=thresholdDone&&!hallDone;
-   const engaged=frontEngaged||assemblerEngaged||hallEngaged||ordreHumains.threatNear();
+   const engaged=canFight()||ordreHumains.threatNear();
    combat.tick(game,frontEngaged);factory.step(dt,game,assemblerEngaged);
    if(factoryDone&&!hallDone&&(thresholdDone||threshold.opening))sentinel.garnison(game);
    sentinel.step(dt,game,hallEngaged&&player.x>=SENTINEL_HALL.reveal);
@@ -432,9 +437,10 @@ async function boot(){
    ascent.step(dt,player);
    game.step(dt,{coverMove,x:clamp(c.moveX+st.x,-1,1),z:clamp(c.moveZ+st.z,-1,1),yaw,moveYaw:c.moveYaw??yaw,xrRunBlend:xrState?.runBlend,xrSprintGrip:xrState?.sprintGrip,xrAim:xrState?.aim,sprint:!coverMove&&(c.sprint||st.sprint||touchSprint),jump:c.jump||st.jump||jumpPressed,jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle});
    const leaf=gate.snapshot();
-   const minZ=ascentDone?-364.4:tunnelDone?-349.2:basinDone?-346.1:forgeDone?-305:railDone?-244:cleared?(leaf.open?-195:RAIL_GATE.z+.13):recon?-149:FRONT_ENTRY_Z+2;
-   const maxX=hallDone?ORDRE_ROOM.end-.38:thresholdDone?SENTINEL_HALL.end-.5:factoryDone?THRESHOLD.end-.48:cathedralDone?199.5:ascentDone?135:tunnelDone?66:basinDone?42:38;
+   const etapes={cleared,railDone,forgeDone,basinDone,tunnelDone,ascentDone,cathedralDone,factoryDone,thresholdDone,hallDone};
+   const limites=limitesCitadelle(etapes,{portailOuvert:leaf.open,portailZ:RAIL_GATE.z+.13}),minZ=limites.minZ??(recon?-149:FRONT_ENTRY_Z+2),maxX=limites.maxX;
    if(player.x<-38||player.x>maxX||player.z<minZ||player.z>27){
+    const arret=messageLimite(etapes,player);if(arret){notice=arret;noticeUntil=t+2.4;}
     player.x=clamp(px,-38,maxX);player.z=clamp(pz,minZ,27);player.elevation=factoryWalk(player.x,player.z)?.height??dataWalkSurface(player.x,player.z)?.height??liftDeckSurface(player.x,player.z)?.height??forgeWalkSurface(player.x,player.z)?.height??basinWalkSurface(player.x,player.z)?.height??tunnelWalk(player.x,player.z)?.height??thresholdWalk(player.x,player.z)?.height??sentinelWalk(player.x,player.z)?.height??ordreWalk(player.x,player.z)?.height??height(player.x,player.z);
    }
    arrive();

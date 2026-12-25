@@ -34,3 +34,11 @@ Demande : « Poursuit la modélisation du niveau 19 ». Après l'île, les neuf 
 ## Corrigé au passage
 - Messagerie de fin de mission (`mission-sms.js`) : au niveau 19 et à l'interlude II, l'en-tête et le bouton « Passer » étaient décalés sous les bulles par le style `header` de la page. L'en-tête est maintenant un `div`.
 - Reprise au pied de l'ascenseur : le héros regardait un mur, il fait face à la cabine.
+
+## Correctifs du 25 décembre 2026 : HUD, murs invisibles, netteté
+
+- **HUD** : `canFight()` ne rendait les armes que dans trois combats de zone, alors que des gardes tirent dans la cathédrale et l'usine. Armes, bouclier, coups, grenades et rechargement sont maintenant disponibles partout dans la citadelle. Le compteur « x / 5 défenses » ne s'affiche que dans les vrais combats de zone. L'encadré de titre de la page ne couvre plus la vue : la zone se lit dans le panneau « Mission ».
+- **Murs invisibles** : une salle n'était validée qu'en touchant un cercle d'environ 2 m ; à côté, la limite de la salle suivante restait fermée. `dist/m19-passages.js` valide le franchissement sur toute la largeur et borne chaque salle derrière sa porte. Les deux seuils sans porte (coulée active, nœud de données non lu) affichent l'action attendue. **Ne pas revenir à un rayon pour `arrive()`.**
+- Trois collisions sans objet visible retirées (`SANS_OBJET`), garde-corps du passage cathédrale → atelier modelés.
+- **Netteté sur téléphone** : `render-budget.js` rétablit la pleine définition quand la réduction n'accélère rien (écran bridé à 30 images/s, limite processeur). Nombre de lampes fixé à neuf dans la citadelle : le passage de 6 à 9 recompilait les matières.
+- Test : `tests/538-citadelle-passages.test.mjs`. Rendu logiciel et téléphone émulé seulement ; aucun iPhone physique.

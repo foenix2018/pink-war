@@ -18,7 +18,7 @@ import {approvedRec04Vertices} from './rec04-approved-mesh.js';
 import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
 import {LIFT_LOW,SHAFT} from './m19bis-lift-plan.js';
 import {archiveDisplayState} from './m19bis-data-console.js';
-import {DATA_CONTROL,DATA_CORE,DATA_RACKS,DATA_Y,DATA_Z} from './m19bis-data-plan.js';
+import {DATA_CONTROL,DATA_CORE,DATA_OUT,DATA_RACKS,DATA_Y,DATA_Z} from './m19bis-data-plan.js';
 import {DATA_DISPLAY_BAYS,dataDisplayMount} from './m19bis-cathedral-finish.js';
 import {createCompanionModel} from './companion-model.js';
 import {factoryConsoleStatus} from './m19bis-factory-controls.js';
@@ -97,6 +97,18 @@ export function createCitadelleDecor(T,scene,{low=false,renderer=null,economie=f
  const M={coal:mk(0x23262c,.72,.35),iron:mk(0x3b4048,.55,.62),skin:mk(0x555d68,.52,.55),gold:mk(0x8d6236,.55,.55),hotCore:lum(0xff8a30),rose:lum(0xf63999),blue:lum(0x9bd5f7),white:lum(0xfff0e4),steel:mk(0x5a626d,.46,.62),wetSteel:mk(0x4a5560,.30,.62),frost:mk(0x31474f,.42,.45),peint:mk(0x9a6a2c,.6,.3),
   verre:new T.MeshStandardMaterial({color:0x9fc4e6,transparent:true,opacity:.26,roughness:.08,metalness:.1,depthWrite:false,side:T.DoubleSide})};
  const piece=(z,n)=>rendu.zones.get(z)?.pieces.get(n)??null;
+ // Garde-corps du passage cathédrale → atelier : il y a un vide de part et d'autre, la collision a donc son objet visible.
+ {
+  const g=vie.get('usine'),{railStart:x0,railEnd:x1,railHalf:h}=DATA_OUT,tube=new T.CylinderGeometry(1,1,1,low?8:12),axeX=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),R90),droit=new T.Quaternion();
+  const poser=(mat,l)=>{const m=libre(new T.InstancedMesh(tube,mat,l.length));l.forEach(([x,y,z,r,long,q],i)=>m.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(x,Y+y,Z+z),q,new T.Vector3(r,long,r))));m.computeBoundingSphere();g.add(m);};
+  const lisses=[],fers=[],mi=(x0+x1)/2,L=x1-x0;
+  for(const c of [-h,h]){
+   lisses.push([mi,1.12,c,.032,L,axeX]);
+   for(const y of [.42,.77])fers.push([mi,y,c,.017,L,axeX]);
+   for(let i=0;i<4;i++){const x=x0+.06+i*(L-.12)/3;fers.push([x,.56,c,.026,1.12,droit],[x,.012,c,.075,.024,droit]);}
+  }
+  poser(M.gold,lisses);poser(M.iron,fers);
+ }
  const placer=(g,axe,v)=>{if(!g||g.position[axe]===v)return;g.position[axe]=v;g.updateMatrixWorld(true);};
  // Les sommets sont cuits en coordonnées du monde : on ramène les morceaux au pivot réel.
  const pivoter=(g,[x,y,z])=>{g.position.set(x,y,z);for(const m of g.children){m.position.x-=x;m.position.y-=y;m.position.z-=z;}return g;};
