@@ -231,8 +231,34 @@ function surfaces(x,z){
 
  return levels.sort((a,b)=>b.height-a.height);
 }
+// Only guard the refuge perimeter: an opening is safe whenever a real
+// walking surface (including a lower interior floor) exists beneath it.
+// This is an invisible movement constraint, not a raised physical railing:
+// the art, camera, companions and inner rail collisions stay unchanged.
+function refugeSupportBelow(x,z,max){
+ for(const d of REFUGE_DECKS)if(d.y<=max&&insideRefugeRect({x,z},d))return true;
+ for(const d of FORUM_BRIDGE_DECKS)if(d.y<=max&&insideRefugeRect({x,z},d))return true;
+ const stair=stairAt(x,z);if(stair&&stairY(stair,z)<=max)return true;
+ if(forumStairAt(x,z)&&forumStairHeight(z)<=max)return true;
+ return upperGallerySurfaces(x,z).some(s=>s.height<=max);
+}
+export function refugePerimeterCanWalk(x,z,radius=0,player){
+ if(!Number.isFinite(x)||!Number.isFinite(z))return false;
+ // A small headroom margin admits adjacent rising treads, even when the
+ // player's circular footprint reaches several steps ahead of their feet.
+ const max=Number.isFinite(player?.elevation)?player.elevation+1.25:Infinity;
+ if(!refugeSupportBelow(x,z,max))return false;
+ const r=Math.max(0,Number.isFinite(radius)?radius:0);
+ if(!r)return true;
+ const exposed=(a,b)=>Number(!refugeSupportBelow(a-r,b,max))+Number(!refugeSupportBelow(a+r,b,max))+Number(!refugeSupportBelow(a,b-r,max))+Number(!refugeSupportBelow(a,b+r,max));
+ const next=exposed(x,z);
+ if(next===0)return true;
+ // Let a character already touching an edge move along it or back inside;
+ // never move the centre outside, nor worsen the existing overhang.
+ return Number.isFinite(player?.x)&&Number.isFinite(player?.z)&&refugeSupportBelow(player.x,player.z,max)&&next<=exposed(player.x,player.z);
+}
 export function createRefugeTraversal(){
- return{surfaces,height:(x,z,_time,max=Infinity)=>surfaces(x,z).find(s=>s.height<=max+1e-6)?.height??-24,
+ return{surfaces,canWalk:refugePerimeterCanWalk,height:(x,z,_time,max=Infinity)=>surfaces(x,z).find(s=>s.height<=max+1e-6)?.height??-24,
   bounds:{min:-29,max:52},routes:[],lifts:[],routeForSurface:()=>null,maxMoveStep:.14};
 }
 export function extendRefugeLayout(layout){
