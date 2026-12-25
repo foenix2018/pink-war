@@ -1,3 +1,4 @@
+import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {createLocalBlackout,wantsLocalLamp,blackoutConceals} from './campaign-local-blackout.js?v=infiltration-1';
 import {FLOOR_ALERTS} from './campaign-floor-alert.js?v=1';
@@ -425,6 +426,7 @@ function gameTick(dt){
  pitch=clamp(pitch-(controls.lookY+touch.lookY)*1.35*sensitivity*dt,-.85,.7);
  yaw-=(touch.lookDX||0)*TOUCH_LOOK_YAW*sensitivity;pitch=clamp(pitch-(touch.lookDY||0)*TOUCH_LOOK_PITCH*sensitivity,-.85,.7);touch.lookDX=touch.lookDY=0;
  yaw-=(touchControls?.step(dt)||0)*TOUCH_LOOK_HOLD*sensitivity; // Rotation continue, controle tactile iPhone
+ yaw=meleeCameraYaw(game,yaw,dt);
  const x=controls.moveX+touch.x,z=controls.moveZ+touch.z;
  const aiming=!!weaponOptic(game.weapon)&&game.reloadRemaining<=0&&(mouseAim||touch.aim||controls.aim);
  aimBlend+=(Number(aiming)-aimBlend)*(1-Math.exp(-dt*14));document.body.classList.toggle('aiming',aiming);

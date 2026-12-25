@@ -24,3 +24,15 @@ Remplace, pour l'enchaînement, `CHARGE_COMBO_MELEE_2026-12-18.md`.
 ## Salle de sport
 
 Le sac pend d'une bride sous la poutre, au milieu de la salle, au-dessus d'un tapis rond. Tapis de course dans l'angle nord-ouest, tapis de sol près des casiers, passage libre autour du sac et jusqu'à la cage à squat. Le sac n'existe que dans cette salle et au stand (`tests/534-combo-fluide-et-sac.test.mjs`).
+
+## Combo plus souple et caméra qui suit l'ennemi (25 décembre, suite)
+
+Demande : « que le personnage reste très rigide sur les enchaînements. Et si je commence à frapper un ennemi que la caméra suive l'ennemi ».
+
+- `hero-combo-pose.js` réécrit. Chaque os garde sa vitesse d'un coup au suivant (inertie amortie) et suit avec un léger retard : hanches, buste, bras. Le buste s'arme puis se détend, le corps se penche dans l'élan, l'impact ralentit le geste au lieu de le figer, le bras revient en garde, les pieds restent posés et font de vrais pas (IK des jambes).
+- Deux enchaînements de six coups alternent (`COMBO_CHAINS`) ; le second ajoute un revers balayé et un coup de marteau, tirés des mouvements d'épée CC0 de Quaternius (UAL 1 et 2), joués à poing nu.
+- Mesure au banc : 15 images presque immobiles sur 139 auparavant, 0 maintenant.
+- À la planque, le corps civil recopie le squelette de la tenue pendant le combo (`comboWeight`) ; avant, il jouait un ancien geste capturé à trois coups.
+- `melee-camera.js` : chaque coup désigne l'ennemi (`game.meleeFocus`) ; la vue tourne vers lui, 4,6 rad/s au plus, et le suit 0,9 s après le dernier coup (0,35 s s'il tombe). Un vrai geste de regard du joueur rend la main pendant 0,8 s. Jamais en VR ni pendant la chute libre. Même ligne dans tous les niveaux jouables, le stand et la planque.
+
+Vérifié en rendu logiciel seulement ; aucun essai sur iPhone, Dell, casque ni manette réels.

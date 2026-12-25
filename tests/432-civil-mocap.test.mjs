@@ -30,11 +30,11 @@ for(const [hero,url] of [['LYLU',LYLU_CIVIL_ASSET],['GHJU',GHJU_CIVIL_ASSET]]){
  });
 }
 
-test('the refuge plays the GLB clips on the renamed civil joints and keeps the campaign rig for jumps only',()=>{
+test('the refuge plays the GLB clips on the renamed civil joints and keeps the campaign rig for jumps and the melee combo only',()=>{
  const src=readFileSync(new URL('../dist/lylu-civil-hideout.js',import.meta.url),'utf8');
  assert.match(src,/track\.name=CIVIL_JOINTS\[node\]\+track\.name\.slice\(dot\)/,'pistes renommées comme les os');
  assert.match(src,/new Map\(\[\.\.\.civilClips,\.\.\.gltf\.animations\]/,'les captures remplacent les poses calculées');
  assert.match(src,/locomotion:!mocap/);
- assert.match(src,/followCampaign&&\(!mocap\|\|!!airborne\)/,'squelette de campagne seulement en l’air');
+ assert.match(src,/followCampaign&&\(!mocap\|\|!!airborne\|\|parCampagne\)/,'squelette de campagne seulement en l’air et pendant le combo');
  assert.match(src,/mocapSpeed\.get\(name\)/,'cadence des pas calée sur la vitesse du cycle');
 });

@@ -1,3 +1,4 @@
+import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {tpsShotRay,tpsAimFrame} from './third-person-aim.js?v=1';
@@ -363,6 +364,7 @@ async function boot(){
   if(!paused&&!finished&&!hud.isOpen&&mode==='walk'&&game.state==='playing'){
    const st=touch.state,orbit=touch.step(dt);
    yaw-=c.lookX*dt+st.lookDX*TOUCH_LOOK_YAW+orbit*TOUCH_LOOK_HOLD*dt;pitch=clamp(pitch-c.lookY*dt-st.lookDY*TOUCH_LOOK_PITCH,-1.34,1.34);st.lookDX=st.lookDY=0;
+   yaw=meleeCameraYaw(game,yaw,dt);
    const player=game.player,px=player.x,pz=player.z;
    const coverMove=playerCover.step(player,game.obstacles,{dt,x:clamp(c.moveX+st.x,-1,1),z:clamp(c.moveZ+st.z,-1,1),yaw,
     allow:view==='third'&&!!rig&&!xrState&&game.grapple?.phase==='idle',jump:c.jump||st.jump||jumpPressed,aim:mouseAim||c.aim||st.aim||mouseFire||st.fire||c.fire});

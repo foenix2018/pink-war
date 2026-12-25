@@ -123,7 +123,7 @@ export function createRLHSoldier(kit,createGun,profile){
   // Combo vu de l'extérieur : corps entier, arme sanglée en travers de la poitrine, poings nus fermés.
   let combo=null;const POING={wrap:true,prise:[.95,.95,.95,.93,.8,.9]};
   function poseCombo(blow,dt){
-    combo??=createHeroComboPose({root,actor,hips});const w=combo.poser(blow);if(!w)return false;
+    combo??=createHeroComboPose({root,actor,hips});const w=combo.poser(blow,dt);if(!w)return false;
     slingP.copy(root.worldToLocal(body.getWorldPosition(new T.Vector3()))).add(new T.Vector3(.08,-.06,-.16));mount.position.lerp(slingP,w);mount.quaternion.identity().slerp(slingQ,w);
     if(w<=.45)return true;
     if(WEAPON_FRAME[weapon].dual)mount.visible=false; // les deux pistolets passent à la ceinture
@@ -300,7 +300,8 @@ export function createRLHSoldier(kit,createGun,profile){
       const {low,recoilBody}=motionDriver;
       // Civilian LYLU uses the motion before the weapon pulls both hands
       // towards the rifle. The hidden source rig is only a pose provider.
-      if(flight.unarmed){applyBlow(blow);actor.skeleton.update();updateThrusters(dt,flight,motionState,this.equipmentLevel);return;}
+      const libre=flight.unarmed&&!flight.airborne&&flight.melee?.step!=null;api.comboWeight=0;
+      if(flight.unarmed){if(libre){combo??=createHeroComboPose({root,actor,hips});api.comboWeight=combo.poser(flight.melee,dt);}else{combo?.poser(null);applyBlow(blow);}actor.skeleton.update();updateThrusters(dt,flight,motionState,this.equipmentLevel);return;}
       flight.upperBodyPose?.(actor);
       applyBlow(blow);
       root.updateMatrixWorld(true);

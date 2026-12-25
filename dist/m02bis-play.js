@@ -1,3 +1,4 @@
+import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-3-escalade-1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
@@ -799,6 +800,7 @@ async function boot(){
    }
    phone.lookDX=phone.lookDY=0;
   }
+  if(!dialog.open&&!pauseDialog?.open&&!combatFailed&&!combatHud?.isOpen&&!xr?.active&&encounter)p.yaw=meleeCameraYaw(encounter.game,p.yaw,dt);
   const touchSprint=phone?.sprint??touchAnalogSprint(stick.x,stick.z);
   const sprint=controls?controls.sprint&&!controls.aim:!!(pad?.sprint||held('ShiftLeft','ShiftRight')||touchSprint);
   const blocked=dialog.open||pauseDialog?.open||combatFailed||combatHud?.isOpen;

@@ -102,7 +102,9 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  const eye=bones.get('Eye_L')?.bone;
  const faceHeight=eye?.getWorldPosition(new T.Vector3()).y??(ghju?1.46:1.65);
  let source=null,applySource=null,campaignBlend=0,soleLift=0;
+ let armure=null,applyArmure=null,dernierCombo=false;// squelette de la tenue : c'est lui qui joue le combo, même quand le civil a son propre squelette de marche
  function setMotionSource(model){
+   if(model!==armure){armure=model||null;applyArmure=armure?retarget.bind(armure):null;}
    const next=motionRig||model;
    if(next===source)return;
    source=next;applySource=source?retarget.bind(source):null;campaignBlend=source?1:0;
@@ -140,8 +142,10 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    if(Math.abs(lx)>Math.abs(lz))return family+(lx<0?'Left':'Right');
    if(lz>.05)return family+'Back';return family==='crouch'?'crouchWalk':family;
  }
- function update(time,dt,{position,yaw=0,speed=0,velocity,ground,moving=false,sprint=false,crouched=false,station=null,visible=true,followCampaign=true,strike=null}={}){
-   const blow=!preview&&!moving&&Number.isFinite(strike);
+ function update(time,dt,{position,yaw=0,speed=0,velocity,ground,moving=false,sprint=false,crouched=false,station=null,visible=true,followCampaign=true,strike=null,combo=0}={}){
+   // Combo en corps entier : joué par le squelette de campagne (hero-combo-pose.js), recopié ici. Sans lui, l'ancien geste capturé.
+   const parCampagne=!!armure&&!preview&&combo>0;
+   const blow=!preview&&!moving&&!parCampagne&&Number.isFinite(strike);
    if(!alive)return;root.visible=visible;if(position)root.position.set(position.x,position.elevation||0,position.z);root.rotation.set(0,yaw,0);
    const step=clamp(dt,0,.08);actionAge+=step;
    const interact=actionAge<1.05;
@@ -161,14 +165,15 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    }
    // Avec les captures de mouvement, le squelette de campagne ne prend la main qu'en l'air (saut, réception).
    const airborne=position?.grounded===false||(source?.jumpPose?.phase&&source.jumpPose.phase!=='grounded');
-   const useCampaign=!!source&&!preview&&!blow&&!spot&&followCampaign&&(!mocap||!!airborne);
+   const useCampaign=(!!source||parCampagne)&&!preview&&!blow&&!spot&&followCampaign&&(!mocap||!!airborne||parCampagne);
    if(preview)campaignBlend=0;
-   else campaignBlend+=(Number(useCampaign)-campaignBlend)*(1-Math.exp(-step*16));
+   else campaignBlend+=(Number(useCampaign)-campaignBlend)*(1-Math.exp(-step*(parCampagne?45:16)));
    if(campaignBlend<.001)campaignBlend=0;
    if(campaignBlend>.999)campaignBlend=1;
    posture?.restore();mixer.update(step);posture?.apply(spot||campaignBlend>.5?0:postureWeight(name,{moving,sprint}),step);
-   if(motionRig&&(useCampaign||mocap)&&visible&&source===motionRig&&followCampaign)motionRig.update(time,step,{position,yaw,velocity,ground,moving,sprint,crouched});
-   if(visible&&campaignBlend)applySource(campaignBlend);
+   if(motionRig&&!parCampagne&&(useCampaign||mocap)&&visible&&source===motionRig&&followCampaign)motionRig.update(time,step,{position,yaw,velocity,ground,moving,sprint,crouched});
+   if(parCampagne)dernierCombo=true;else if(!campaignBlend||airborne)dernierCombo=false;
+   if(visible&&campaignBlend)(dernierCombo&&applyArmure||applySource)?.(campaignBlend);
    if(useCampaign&&visible&&position){
      // Campaign soles belong to armoured boots. Correct the civil shoes'
      // own contact points without moving the physics body or its collisions.
@@ -183,7 +188,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
      soleLift=Math.max(Math.min(lift,.085),soleLift*Math.exp(-step*(position.grounded?35:9)));
      root.position.y+=soleLift*campaignBlend;
    }else soleLift=0;
-   if(useCampaign&&visible&&position?.grounded&&source.jumpPose?.phase==='grounded'&&campaignBlend===1){
+   if(useCampaign&&visible&&position?.grounded&&!parCampagne&&!dernierCombo&&source?.jumpPose?.phase==='grounded'&&campaignBlend===1){
      gait.update(step,source.locomotion,ground,position.elevation,speed);
    }else gait.reset();
    stationary.update(step,visible&&!campaignBlend&&!moving&&!preview&&spotBlend===0&&(name==='civil_idle'||name==='civil_crouchIdle'),name);

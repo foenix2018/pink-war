@@ -1,6 +1,7 @@
 // Chapitre 19, ouverture : un drone d'AEGIS largue le joueur au-dessus de l'île d'ORDRE. Chute libre, réacteurs automatiques
 // sous 50 m, assaut de la batterie côtière, porte de la citadelle ; la suite se joue dans niveau19.html.
 // Décor cuit dans Blender (tools/blender/ile) ; moteur, HUD, commandes, pause et armes communs au jeu.
+import {meleeCameraYaw} from './melee-camera.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createLevelFluidity,writeText,writeHidden} from './level-fluidity.js';
@@ -246,6 +247,7 @@ function tick(dt,fluide){
  temps+=dt;const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden}),t=touch.state;
  if(hud.isOpen){lacher();return;}if(c.pause){pause.show();return;}
  yaw-=((c.lookX||0)*1.8*dt+(t.lookDX||0)*TOUCH_LOOK_YAW+touch.step(dt)*TOUCH_LOOK_HOLD)*sens;pitch=clamp(pitch-((c.lookY||0)*1.35*dt+(t.lookDY||0)*TOUCH_LOOK_PITCH)*sens,enVol()?-1.5:-1.29,1.25);t.lookDX=t.lookDY=0;
+ if(!enVol())yaw=meleeCameraYaw(game,yaw,dt);
  const x=clamp((c.moveX||0)+t.x,-1,1),z=clamp((c.moveZ||0)+t.z,-1,1),p=game.player;let vise=false,sprint=false,tire=false;
  if(enVol()){
   if(jumpEdge||c.jumpPressed||c.interact)chute.larguer();jumpEdge=crouch=melee=charge=false;volerChute(dt,x,z);if(enVol()&&chute.hauteur<260)gardes.afterStep();

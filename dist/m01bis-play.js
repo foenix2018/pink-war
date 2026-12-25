@@ -1,3 +1,4 @@
+import {meleeCameraYaw} from './melee-camera.js';
 import {padLook} from './sensitivity-options.js';
 import {frameDelta,simulationSlices} from './frame-timing.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
@@ -940,6 +941,7 @@ async function boot(){
     }
     mobile.lookDX=mobile.lookDY=0;
    }
+   if(!freeze&&!xr?.active&&activeFight())player.yaw=meleeCameraYaw(liveHudGame(),player.yaw,dt);
    document.body.classList.toggle('pw-m01-input-locked',freeze||defenseFailed||stage>=28);
    if(chapterHud)chapterHud.root.hidden=!!(xr?.active||$('journal').open||screenPaused);
    if(!freeze&&!xr?.active&&!defenseFailed&&!pending&&!activeFight()&&!gateField()&&!fieldTask&&!firing&&!padFiring)prepareApproachingFight(now);

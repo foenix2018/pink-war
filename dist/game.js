@@ -1,3 +1,4 @@
+import {meleeCameraYaw} from './melee-camera.js';
 import {orderPauseButtons} from './pause-order.js';
 import {createSensitivityControl} from './sensitivity-options.js';
 import {tpsAimFrame} from './third-person-aim.js?v=1';
@@ -1009,6 +1010,7 @@ function stepFrame(timestamp, xrFrame) {
     yaw -= (look.x * 1.8 + vrInput.turn * 1.6) * sensitivity * dt;
     yaw -= vrInput.snap;
     if(vr.mode!=='xr')yaw-=touchOrbit.step(dt)*TOUCH_LOOK_HOLD*sensitivity;
+    if(vr.mode==='off')yaw=meleeCameraYaw(game,yaw,dt);
     pitch = clamp(pitch + (-look.y * 1.35 - vrInput.tilt * 1.35) * sensitivity * dt, -.85, .7);
     yaw %= Math.PI * 2;
     const x = move.x + vrInput.x + ((keys.has('KeyD')||keys.has('ArrowRight')) ? 1 : 0) - ((keys.has('KeyA') || keys.has('KeyQ') || keys.has('ArrowLeft')) ? 1 : 0);

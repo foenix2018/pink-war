@@ -1,3 +1,4 @@
+import {meleeCameraYaw} from './melee-camera.js';
 import {helmetRemoved} from './helmet-state.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {createCreusetGuide,creusetGuideGoal} from './m01-creuset-guidance.js';
@@ -397,6 +398,7 @@ function tick(dt,frame){
  if(c.interact){if(helmetRemoved()&&!approach())hud.helmet?.toggle();else interact();}if(c.reload)game.reload();if(c.next)game.cycleWeapon();
  const sens=Number(settings.sensitivity)||1;
  yaw-=((c.lookX||0)*1.8*dt+(t.lookDX||0)*TOUCH_LOOK_YAW+touch.step(dt)*TOUCH_LOOK_HOLD)*sens;
+ yaw=meleeCameraYaw(game,yaw,dt);
  pitch=Math.max(-1.29,Math.min(1.25,pitch-((c.lookY||0)*1.35*dt+(t.lookDY||0)*TOUCH_LOOK_PITCH)*sens));t.lookDX=t.lookDY=0;
  const x=(c.moveX||0)+t.x,z=(c.moveZ||0)+t.z,aiming=!!(aimHeld||c.aim||t.aim),sprint=!aiming&&!!(c.sprint||t.sprint||touchSprint);
  const jump=jumpEdge||c.jump||t.jump,coverMove=cover.step(game.player,colliders,{dt,x,z,yaw,allow:view==='third'&&!!rig&&!xr?.active,jump,aim:aiming||held||c.fire||t.fire});

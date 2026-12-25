@@ -60,8 +60,10 @@ const ALL = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...LIMBS], KAY
 const CLIPS = [
   {name: 'jab', src: ual, anim: 'Punch_Jab', limb: 'Hand', side: 'Left', bones: ALL},
   {name: 'cross', src: ual, anim: 'Punch_Cross', limb: 'Hand', side: 'Right', bones: ALL},
-
   {name: 'hookR', src: ual2, anim: 'Melee_Hook', then: 'Melee_Hook_Rec', limb: 'Hand', side: 'Right', bones: ALL},
+  // mouvements d'épée joués à poing nu : revers balayé et coup de marteau
+  {name: 'revers', src: ual2, anim: 'Sword_Regular_A', then: 'Sword_Regular_A_Rec', limb: 'Hand', side: 'Right', bones: ALL},
+  {name: 'marteau', src: ual, anim: 'Sword_Attack', limb: 'Hand', side: 'Right', bones: ALL},
   {name: 'kick', src: kay, anim: 'Melee_Unarmed_Attack_Kick', limb: 'Foot', side: 'Right', bones: KAY},
   {name: 'punchL', src: kay, anim: 'Melee_Unarmed_Attack_Punch_A', limb: 'Hand', side: 'Left', bones: KAY},
 ];
@@ -145,7 +147,10 @@ function build(clip) {
     for (const sd of ['Left', 'Right']) { const v = at.get(tByName.get(sd + clip.limb)).clone().sub(at.get(tByName.get('Hips'))); reach[sd].push(v.dot(ft)); }
   }
   const best = a => Math.max(...a) - a[0], lead = best(reach.Left) > best(reach.Right) ? 'Left' : 'Right';
-  return {lead, both: reach, data: {frames, duration: +duration.toFixed(4), impact: reach[clip.side].indexOf(Math.max(...reach[clip.side])), hips, bones: tracks}, reach: Math.max(...reach[clip.side])};
+  // au-delà de 24 images après l'impact, le coup suivant ou la garde a pris le relais : données inutiles
+  const impact = reach[clip.side].indexOf(Math.max(...reach[clip.side])), garde = Math.min(frames, impact + 25);
+  hips.length = garde * 3; for (const k in tracks) tracks[k].length = garde * 4;
+  return {lead, both: reach, data: {frames: garde, duration: +duration.toFixed(4), impact, hips, bones: tracks}, reach: Math.max(...reach[clip.side])};
 }
 if (process.env.PORTEE) for (const clip of CLIPS) { const r = build(clip); for (const k of ['Left', 'Right']) console.log(clip.name, k, r.both[k].map(v => v.toFixed(2)).join(' ')); }
 for (const clip of CLIPS) {

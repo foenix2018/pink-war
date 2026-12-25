@@ -1,3 +1,4 @@
+import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-nano.js?v=nano-v2-1';
@@ -678,6 +679,7 @@ function update(dt){
  if(c.next)game.cycleWeapon();if(c.reload)game.reload();
  const sens=Number(settings.sensitivity)||1;
  yaw-=((c.lookX||0)*1.8*dt+(t.lookDX||0)*TOUCH_LOOK_YAW+touch.step(dt)*TOUCH_LOOK_HOLD)*sens;
+ yaw=meleeCameraYaw(game,yaw,dt);
  pitch=clamp(pitch-((c.lookY||0)*1.35*dt+(t.lookDY||0)*TOUCH_LOOK_PITCH)*sens,-1.30,1.25);
  t.lookDX=t.lookDY=0;const x=(c.moveX||0)+t.x,z=(c.moveZ||0)+t.z;
  const aiming=!!(aimHeld||c.aim||t.aim),sprint=!aiming&&!!(c.sprint||t.sprint||touchSprint);

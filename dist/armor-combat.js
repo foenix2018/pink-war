@@ -1,6 +1,7 @@
 // Armour combat layer (3.63, « jouabilité Halo » without copying it — Tome II §36): an energy shield over health,
 // a close-quarters strike and a thrown impulse charge. Shared by every ArenaGame engine (M01, M02, Arena, Range).
 // The engines switch the shield on with enableArmorShield(); unit tests of the bare core keep health only.
+import {focusMelee} from './melee-camera.js';
 import { hostileGrenadeDamage } from './enemy-squad-mind.js';
 
 export const SHIELD_MAX = 60, SHIELD_DELAY = 3.4, SHIELD_RATE = 32;
@@ -73,8 +74,8 @@ export const meleeDamageOn = (target, kind, damage, back = false, bonus = 1) => 
 const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function meleeBlow(game) {
   const t = game ? game.time - (game.meleeAt ?? -99) : -1;
-  return game?.meleeKind && t > 0 && t < .85 && (game.meleeBare || !game.weapon?.melee) 
-    ? { kind: game.meleeKind, t, variant: game.meleeCount || 0, id: game.meleeCount || 0, step: game.meleeStep || 0, delay: comboSpec(game.meleeKind).delay,
+  return game?.meleeKind && t > 0 && t < .9 && (game.meleeBare || !game.weapon?.melee) 
+    ? { kind: game.meleeKind, t, variant: game.meleeCount || 0, id: game.meleeCount || 0, step: game.meleeStep || 0, chain: game.meleeChain || 0, delay: comboSpec(game.meleeKind).delay,
       turn: game.meleeYaw == null ? 0 : wrapAngle(game.meleeYaw - game.player.yaw) } : null;
 }
 const comboSpec = kind => MELEE_COMBO.find(c => c.kind === kind) || MELEE_COMBO[0];
@@ -154,6 +155,8 @@ export function meleeCombo(game, forward = forwardOf(game.player.yaw)) {
   const seek = meleeSeek(game, forward, step > 0);
   if (seek) { const dx = seek.x - game.player.x, dz = seek.z - game.player.z, l = Math.hypot(dx, dz); forward = { x: dx / l, z: dz / l }; game.meleeYaw = Math.atan2(-dx, -dz); }
   else game.meleeYaw = null;
+  focusMelee(game, seek || meleeTarget(game, forward, spec.range)?.target);
+  if (!step) game.meleeChain = (game.meleeChain || 0) + 1;   // deux enchaînements joués à tour de rôle (hero-combo-pose.js)
   stepIn(game, forward, spec, seek);
   game.meleeStep = step; game.meleeComboBlow = true; game.meleeFinisher = last;
   game.cooldown = Math.max(game.cooldown, Math.min(recovery, .5));
@@ -196,7 +199,7 @@ export function updateMelee(game) {
 function resolveMelee(game, forward, kind = 'butt') {
   const spec = comboSpec(kind), p = game.player;
   const reach = meleeTarget(game, forward, spec.range);
-  game.meleeHit = !!reach;
+  game.meleeHit = !!reach; if (reach) focusMelee(game, reach.target);
   if (!reach) { game.event('melee', { hit: false, kind: spec.kind }); return true; }
   const { target: best, distance: bestDistance, fx, fz } = reach;
   // From behind: the unit faces away from the player (yaw - PI is its facing, as in the perception code).
