@@ -3,8 +3,10 @@ import {hauteurAssaut} from './i3-solides.js';
 export const Y0=30.6,PIVOT=Object.freeze({x:1.2,y:Y0+1.42,z:-10.1});
 export const TRAPPE=Object.freeze({x:-4.7,z:-18.4}),DEPART=Object.freeze({x:-4.7,z:-16.9,yaw:Math.PI+.62}),AFFUT=Object.freeze({x:1.2,z:-11.75,portee:1.75});
 export const ABRI=Object.freeze({x0:5.35,x1:9.05,z0:-20.05,z1:-16.7}),BUT_ABRI=Object.freeze({x:6.3,z:-18.3});
-export const BORNES=Object.freeze({minX:-6.95,maxX:9.35,minZ:-20.4,maxZ:-9.2,min:-20.4,max:-9.2});
-const dalle=(x,z,r=0)=>x>BORNES.minX+r&&x<BORNES.maxX-r&&z>BORNES.minZ+r&&z<-11.7-r,balcon=(x,z,r=0)=>x>-.70+r&&x<3.10-r&&z>-12.2&&z<BORNES.maxZ-.12-r;
+const BORD={minX:-6.95,maxX:9.35,minZ:-20.4,maxZ:-9.2};
+/** Bornes du monde : les balles vont jusqu'au bout de la vallée, la marche est limitée par `canWalk`. */
+export const BORNES=Object.freeze({minX:-90,maxX:95,minZ:-30,maxZ:140,min:-90,max:140});
+const dalle=(x,z,r=0)=>x>BORD.minX+r&&x<BORD.maxX-r&&z>BORD.minZ+r&&z<-11.7-r,balcon=(x,z,r=0)=>x>-.70+r&&x<3.10-r&&z>-12.2&&z<BORD.maxZ-.12-r;
 export const surDalle=(x,z)=>x>-7.2&&x<9.6&&z>-20.6&&z<-11.2||x>-.75&&x<3.15&&z<=-9.2&&z>-12;
 const B=(x0,x1,z0,z1,height,plus={})=>Object.freeze({x:(x0+x1)/2,z:(z0+z1)/2,hx:(x1-x0)/2,hz:(z1-z0)/2,y:Y0,height,kind:'poste',surface:'concrete',mantle:false,...plus});
 /** Volumes du poste. `mantle:false` : on ne bascule pas dans le vide par-dessus un parapet. */
@@ -28,7 +30,7 @@ export function impactSol(a,b){
  const sous=t=>a.y+dy*t<relief(a.x+dx*t,a.z+dz*t)-.02;if(sous(0))return null;const n=Math.min(320,Math.max(1,Math.ceil(L/.6)));
  for(let i=1,p=0;i<=n;i++){const t=i/n;if(sous(t)){let u=p,v=t;for(let k=0;k<7;k++){const m=(u+v)/2;if(sous(m))v=m;else u=m;}return v;}p=t;}return null;
 }
-export const creerTraversee=()=>({bounds:BORNES,routes:[],lifts:[],surfaces:()=>[{id:'poste',height:Y0,surface:'concrete'}],height:()=>Y0,canWalk:(x,z,r=.35)=>dalle(x,z,r*.3)||balcon(x,z,r*.3),routeForSurface:()=>null,traceGround:impactSol});
+export const creerTraversee=()=>({bounds:BORNES,routes:[],lifts:[],surfaces:()=>[{id:'poste',height:Y0,surface:'concrete'}],height:relief,canWalk:(x,z,r=.35)=>dalle(x,z,r*.3)||balcon(x,z,r*.3),routeForSurface:()=>null,traceGround:impactSol});
 export const dansAbri=p=>p.x>ABRI.x0&&p.x<ABRI.x1&&p.z>ABRI.z0&&p.z<ABRI.z1;
 /** Un mur bas entre le joueur et la vallée, à moins de 1,3 m devant lui. */
 export const derriereMur=p=>V.some(o=>o.height>=.68&&o.height<1.6&&o.y===Y0&&Math.abs(p.x-o.x)<o.hx+.15&&p.z<o.z&&o.z-o.hz-p.z<1.3);

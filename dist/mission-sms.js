@@ -67,8 +67,8 @@ const OWN_NEXT='a[data-debrief-next],a[data-m04-next],a.bis-next';
  * Monte la conversation dans `parent`. `links` = {home,next|null,hideout} (éléments <a> déjà configurés).
  * Retourne {article,finished} : `finished` se résout quand tout est affiché et que les boutons sont visibles.
  */
-export function mountMissionSms(doc,parent,{level,characterId='ghju',choice=null,noxFound=false,links,instant=false}){
- const thread=smsThread(level,{characterId,choice,noxFound});
+export function mountMissionSms(doc,parent,{level,characterId='ghju',choice=null,noxFound=false,links,instant=false,thread:fil=null,stamp=null}){
+ const thread=fil||smsThread(level,{characterId,choice,noxFound});
  if(!thread)return null;
  styles(doc);
  const hero=characterId==='lylu'?'lylu':'ghju',contact=contactForLevel(level);
@@ -78,7 +78,7 @@ export function mountMissionSms(doc,parent,{level,characterId='ghju',choice=null
  const skip=el(doc,'button',null,'Passer ›');skip.type='button';skip.setAttribute('aria-label','Afficher toute la conversation');
  head.append(img(doc,contact.id),who,skip);
  const body=el(doc,'div','pw-sms-body');body.setAttribute('role','log');body.setAttribute('aria-live','polite');body.setAttribute('aria-label','Conversation avec '+contact.name);
- body.append(el(doc,'div','pw-sms-stamp','Mission '+String(level).padStart(2,'0')+' · compte rendu'));
+ body.append(el(doc,'div','pw-sms-stamp',stamp||'Mission '+String(level).padStart(2,'0')+' · compte rendu'));
  const foot=el(doc,'footer','pw-sms-foot'),hint=el(doc,'p','pw-sms-hint','Touche l’écran pour accélérer'),nav=el(doc,'nav','pw-debrief-actions pw-sms-actions');
  nav.setAttribute('aria-label','Quitter le compte rendu');nav.hidden=true;
  const {home,next,hideout}=links;

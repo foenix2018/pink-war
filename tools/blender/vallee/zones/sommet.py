@@ -16,8 +16,12 @@ def crete_(k,rg):
         W=H+dy;A1,_=blocs(U*.24,W*.30,3);A2,_=blocs(U*.6+3,W*.7,11);z=L+dz+am*(1.25*A1+.7*A2+.35*fbm(U*.5,W*.5,3)-.5);rang.append(np.stack([U,W,z],-1))
     s=np.concatenate([[.0,.45,.9,1.6,2.5],np.linspace(3.6,11.5,12),np.linspace(12.6,30,14),np.linspace(33,66,9)])
     for q in s: z=L-q;rang.append(np.stack([U,crete(U,z)-(.25 if q==0 else 0),z],-1))
-    G=np.stack(rang,1);a,b,c,d=G[:-1,:-1],G[1:,:-1],G[1:,1:],G[:-1,1:];T=np.concatenate([np.stack([a,b,c],2).reshape(-1,3,3),np.stack([a,c,d],2).reshape(-1,3,3)]);n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);f=np.where(np.abs(n[:,1])>1e-6,n[:,1]*2+n[:,2],n[:,2])<0;T[f]=T[f][:,[0,2,1]]
+    G=np.stack(rang,1);a,b,c,d=G[:-1,:-1],G[1:,:-1],G[1:,1:],G[:-1,1:];T=np.concatenate([np.stack([a,b,c],2).reshape(-1,3,3),np.stack([a,c,d],2).reshape(-1,3,3)]);n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);s_=np.sign(np.sum(n[:,1]*2+n[:,2]));T=T if s_>0 else T[:,[0,2,1]]          # sens de la grille : un surplomb garde sa face vers la vallée
     m=T.mean(1);sous=(m[:,0]>PX0+.8)&(m[:,0]<PX1-.8)&(m[:,2]>PZ0+.8)&(m[:,2]<PZ1-.6)&(m[:,1]>Y0-1);T=T[~sous];k.tri('paroi',T,lisse_n(T,34))
+GARDE=('paroi','sousroche')                                                    # jamais éclaircis : la crête se voit d'en bas, le fond se voit d'en haut
+def dessous(k):
+    """sous les blocs de la vallée, dont les dessus n'ont pas été gardés (on ne les voyait que d'en bas) : un fond de roche, un demi-mètre plus bas"""
+    X,Z=np.meshgrid(np.linspace(-46,52,66),np.linspace(-5,92,66),indexing='ij');Y=sol(X,Z)-.45;T,N=grille_(X,Z,Y,k,'');k.tri('sousroche',T,N)
 def contreforts(k,rg):
     """au-delà du rebord : croupes boisées qui descendent vers la plaine, pylônes couchés"""
     X=np.linspace(-330,330,74);Z=88+np.linspace(0,1,52)**1.35*430;X,Z=np.meshgrid(X,Z,indexing='ij');t=(Z-88)/430
@@ -127,13 +131,13 @@ def admt(k,rg):
     k.cyl(n,(x,yp+.33,z-.34),(x,yp+.33,z+.22),.050,n=22,ch=.004);k.cyl(n,(x,yp+.33,z+.22),(x,yp+.33,z+.36),.050,.074,n=24);k.cyl(p['v'],(x,yp+.33,z+.352),(x,yp+.33,z+.358),.066,n=24);k.cyl(p['g'],(x,yp+.33,z-.42),(x,yp+.33,z-.34),.062,.052,n=22);[k.boite(a,x,yp+.24,z+w,.06,.13,.05,.006) for w in(-.22,.10)]
     for i in range(12): t=i/11;u,w=x+.27+.26*t,yp+.05-.22*t**2;k.cyl(p['l'],(u,w,z-.14),(u,w,z+.03),.015,n=8);k.cyl(a,(u,w,z+.03),(u,w,z+.085),.012,.003,n=8)
 def matieres_(k):
-    V.matieres_(k);M=k.mat;M('forett','2b3428','herbe',.97,detail=1);M('gyro','ff2a1c','lueur',em=30,vif=1);M('alerte_','ff3a26','lueur',em=5,vif=1);M('laiton','b08a45','metal',.35,.9)
+    V.matieres_(k);M=k.mat;M('sousroche','4a4038','roche',.95,detail=1);M('forett','2b3428','herbe',.97,detail=1);M('gyro','ff2a1c','lueur',em=30,vif=1);M('alerte_','ff3a26','lueur',em=5,vif=1);M('laiton','b08a45','metal',.35,.9)
 def geometrie():
-    k=Kit();matieres_(k);rg=np.random.default_rng(311);crete_(k,rg);contreforts(k,rg);parapet(k,rg);abri(k,rg);trappe(k,rg);materiel(k,rg);admt(k,rg);return fin(k)
+    k=Kit();matieres_(k);rg=np.random.default_rng(311);crete_(k,rg);dessous(k);contreforts(k,rg);parapet(k,rg);abri(k,rg);trappe(k,rg);materiel(k,rg);admt(k,rg);return fin(k)
 def contexte():
     k=Kit();V.matieres_(k);rg=np.random.default_rng(3);V.falaise(k,rg);X,Z=np.meshgrid(np.linspace(-60,60,81),np.linspace(-6,90,67),indexing='ij');T,N=grille_(X,Z,sol(X,Z),k,'');k.tri('therbe',T,N);return fin(k)
 def observateurs():
-    P=[(float(x),Y0+h,float(z)) for h in(.7,1.65,2.9) for x in(-6.4,-3.4,-.4,2.8,5.0,8.6) for z in(-19.4,-17.4,-15.2,-12.2)];return P+[(7.4,Y0+h,-18.4) for h in(.6,1.6)]+[(0,40,-4),(-12,34,-6),(14,34,-6),(1,3,30),(1,2,50),(-8,2,20),(8,2,20)]
+    P=[(float(x),Y0+h,float(z)) for h in(.7,1.65,2.9) for x in(-6.4,-3.4,-.4,2.8,5.0,8.6) for z in(-19.4,-17.4,-15.2,-12.2)];return P+[(7.4,Y0+h,-18.4) for h in(.6,1.6)]+[(0,40,-4),(-12,34,-6),(14,34,-6),(1,3,30),(1,2,50),(-8,2,20),(8,2,20)]+[(float(x),float(y),float(z)) for x in(-30,-12,1,14,34) for y,z in((6,24),(22,14),(38,8),(34,34))]
 def peindre(P,N,md,noms,c): 
     c=V.peindre(P,N,md,noms,c);lin=lambda h:np.array([(lambda v:v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4)(int(h[i:i+2],16)/255) for i in(0,2,4)]);s=np.isin(md,[i for i,x in enumerate(noms) if x=='forett'])
     if s.any(): t=np.clip(.5+fbm(P[...,0][s]*.09,P[...,2][s]*.09,3),0,1)[...,None];c[s]=lin('222b22')*(1-t)+lin('3a4430')*t

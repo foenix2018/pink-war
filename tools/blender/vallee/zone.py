@@ -11,7 +11,7 @@ open(f'cuit/{nom}-mt.json','w').write(__import__('json').dumps(mt,default=float)
 log('triangles',len(P))
 g=np.array([not(t.get('img') is not None or t.get('verre') or t.get('em')) for t in mt])[m]
 # hors champ : jamais vu depuis la zone praticable
-r,n,A=regions(P,m);vg=np.array([t['role'] in('feuille','lierre','fleur','ecorce') or t.get('n') in('herbe','brin','brin2','joint','tranche') for t in mt])[m];vu=vg.copy();vu[~vg]=visible(P[~vg],n[~vg],C.observateurs(),np.array([t.get('img') is None and not t.get('verre') and t['role']!='caillebotis' for t in mt])[m][~vg],C.__dict__.get('KVU',4));vu|=rayons(P,n,C.observateurs(),np.array([t['role'] not in('feuille','caillebotis') and not t.get('verre') for t in mt])[m]);vr=np.bincount(r,vu)>0;k=vr[r];log('vus',k.sum(),'sur',len(P))
+r,n,A=regions(P,m);vg=np.array([t['role'] in('feuille','lierre','fleur','ecorce') or t.get('n') in('herbe','brin','brin2','joint','tranche')+tuple(getattr(C,'GARDE',())) for t in mt])[m];vu=vg.copy();vu[~vg]=visible(P[~vg],n[~vg],C.observateurs(),np.array([t.get('img') is None and not t.get('verre') and t['role']!='caillebotis' for t in mt])[m][~vg],C.__dict__.get('KVU',4));vu|=rayons(P,n,C.observateurs(),np.array([t['role'] not in('feuille','caillebotis') and not t.get('verre') for t in mt])[m]);vr=np.bincount(r,vu)>0;k=vr[r];log('vus',k.sum(),'sur',len(P))
 cache=(P[~k&g],m[~k&g]);P,N,U,m,g=P[k],N[k],U[k],m[k],g[k];r,n,A=regions(P,m);R=np.bincount(r,A)
 lo=np.full((len(R),3),1e9);hi=-lo
 for q in range(3): np.minimum.at(lo,r,P[:,q]);np.maximum.at(hi,r,P[:,q])

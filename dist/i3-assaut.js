@@ -120,8 +120,8 @@ export function creerAssaut({random=Math.random,ligne=null}={}){
   // défenseurs et ZOZ-0 : ils tiennent pendant que les canons refroidissent
   for(const d of defenseurs){
    if(d.bas>0){d.bas-=dt;if(d.bas<=0){d.bas=0;d.pv=100;dire('defenseur-debout',{id:d.id,nom:d.nom});}continue;}
-   d.pv=Math.min(100,d.pv+2.2*dt);d.tir-=dt;let c=null,m=34;for(const e of vivants){if(e.pv<=0||e.T.vole)continue;const q=Math.hypot(e.x-d.x,e.z-d.z);if(q<m&&voit({x:d.x,y:d.y+1.45,z:d.z},{x:e.x,y:e.y+e.T.haut*.65,z:e.z})){m=q;c=e;}}
-   d.cible=c?.id??null;if(c&&d.tir<=0){d.tir=hasard(.42,.8);const touche=random()<.62-.010*m;dire('riposte',{id:d.id,sur:c.id,touche,x:c.x,y:c.y+c.T.haut*.6,z:c.z});if(touche)blesser(c,9,'sol');}
+   d.pv=Math.min(100,d.pv+2.2*dt);d.tir-=dt;if(d.tir>0){if(d.cible!=null&&!vivants.some(e=>e.id===d.cible&&e.pv>0))d.cible=null;continue;}let c=null,m=34;for(const e of vivants){if(e.pv<=0||e.T.vole)continue;const q=Math.hypot(e.x-d.x,e.z-d.z);if(q<m&&voit({x:d.x,y:d.y+1.45,z:d.z},{x:e.x,y:e.y+e.T.haut*.65,z:e.z})){m=q;c=e;}}
+   d.cible=c?.id??null;if(!c)d.tir=.35;else{d.tir=hasard(.42,.8);const touche=random()<.62-.010*m;dire('riposte',{id:d.id,sur:c.id,touche,x:c.x,y:c.y+c.T.haut*.6,z:c.z});if(touche)blesser(c,9,'sol');}
   }
   zoz.t-=dt;if(zoz.t<=0){let c=null,m=ZOZ.portee;for(const e of vivants){if(e.pv<=0)continue;const q=Math.hypot(e.x-ZOZ.x,e.y-ZOZ.y,e.z-ZOZ.z);if(q<m){m=q;c=e;}}if(c){zoz.t=ZOZ.cadence;dire('zoz',{sur:c.id,x:c.x,y:c.y+c.T.haut*.6,z:c.z});blesser(c,ZOZ.degats,'zoz');}}
   // mortier : sifflement, point d'impact annoncé, puis explosion

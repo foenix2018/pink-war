@@ -1,0 +1,17 @@
+/* Interlude III : remparts, chauffe de l'ADMT, lunette. Le reste vient du HUD commun. */
+#remparts{position:fixed;z-index:6;left:max(18px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 106px);display:grid;grid-template-columns:auto auto;gap:3px 12px;width:min(236px,46vw);padding:7px 14px 9px;border-radius:12px;background:#0d0b13b8;pointer-events:none;font:700 12px var(--pw-digital-font,system-ui);letter-spacing:.04em;white-space:nowrap;color:#f4eef4}
+#remparts span:last-of-type{text-align:right;color:#ffc2dc}#remparts i{grid-column:1/-1;height:6px;border-radius:4px;background:#ffffff24;overflow:hidden}#remparts i b{display:block;height:100%;background:#8fe0b4;transform-origin:0 50%}
+#remparts.moyen i b{background:#ffce5c}#remparts.bas i b{background:#ff5a4c}
+#admt{position:fixed;z-index:6;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(350px,46vw);padding:8px 14px 10px;border-radius:12px;background:#0d0b13c4;cursor:pointer;color:#f4eef4;font:700 12px var(--pw-digital-font,system-ui);letter-spacing:.06em}
+#admt div{display:flex;justify-content:space-between;align-items:baseline}#admt strong{font-size:21px;font-variant-numeric:tabular-nums}#admt i{display:block;margin:5px 0 4px;height:9px;border-radius:5px;background:linear-gradient(90deg,#ffffff1f 72%,#ff5a4c55 72%);overflow:hidden}
+#admt i b{display:block;height:100%;background:linear-gradient(90deg,#ffd98a,#ff8a3c 60%,#ff3b2a);transform-origin:0 50%}#admt.bloquee{background:#4a1206d9}#admt.bloquee #admt-etat{color:#ffd98a}
+#mire{position:fixed;z-index:5;inset:0;display:grid;place-items:center;pointer-events:none;color:#ffd7a0}#mire svg{width:min(46vh,46vw);overflow:visible;filter:drop-shadow(0 0 2px #000)}
+#mire.lunette{background:radial-gradient(circle at 50% 50%,#0000 0 39vmin,#0009 41vmin,#050308f5 47vmin)}#mire.touche svg{color:#fff}
+#voile-rouge{position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 90px #ff2a1a;opacity:0}
+.a-l-arme .pw-hud-arms,.a-l-arme .pw-hud-arms *,.a-l-arme #reticle{visibility:hidden!important}
+/* À l'ADMT : seuls restent le regard, le tir, le grossissement et la commande pour lâcher */
+.a-l-arme :is(#m02-move,.pw-mobile-charge,[data-armor],.pw-hud-crouch-direct,.pw-hud-eclipse-direct,[data-m02=next],[data-m02=reload],[data-m02=crouch],[data-m02=jump]){visibility:hidden!important;pointer-events:none!important}
+#fin{position:fixed;inset:0;z-index:40;display:grid;place-items:center;overflow:auto;background:linear-gradient(#0e0b14d9,#0e0b14f2);padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+#load{background-image:linear-gradient(#0e0b1433 40%,#0e0b14f0),url('./assets/vallee/chargement.webp')!important}
+@media(orientation:portrait){#admt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 214px);width:min(300px,64vw)}#alerte{top:35%}}
+@media(max-height:480px){#admt{width:min(270px,34vw);padding:5px 11px 7px}#admt strong{font-size:17px}#remparts{width:min(210px,27vw);padding:5px 10px 7px;font-size:11px}#sous-titre{top:104px!important}}

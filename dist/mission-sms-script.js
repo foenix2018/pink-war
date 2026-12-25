@@ -173,6 +173,9 @@ const T={
   ['m','Je les avais sur un formulaire, sous deux numéros. Je les nommerai comme elles le demandent, dans toutes mes archives. Qui d’autre est vivant à Vesper ?'],
   ['p','Beaucoup. Mais ils attendent quelqu’un pour les rassembler.'],
   ['m','Alors c’est ta prochaine mission : rassembler la résistance de Vesper. Tony ouvre les canaux ; moi, je connais les adresses.'],
+  ['m','Attends. Quelque chose remonte ce canal, relais après relais. ORDRE m’a suivie jusqu’à vous.'],
+  ['p','Combien de temps ?'],
+  ['m','Quelques minutes. Rentre au refuge et monte au poste de défense. Vite.'],
  ],
  17:[
   ['m','Les forces d’AEGIS et les résistants de Vesper ont fait la jonction. La voie vers HELIX est ouverte.'],
