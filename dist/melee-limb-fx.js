@@ -1,21 +1,22 @@
 import {createGlove, GRIP} from './hands.js';
 import {loft} from './geo.js';
-import {heroMeleeSample} from './hero-melee-pose.js';
+import {comboArm, comboFrame} from './hero-combo-pose.js';
+import {meleeBlow} from './armor-combat.js';
 // Coups à la première personne : le poing libre (main gauche, l'arme reste dans la main droite) et la botte du coup de pied
 // entrent dans le champ pendant le coup (couche partagée par tous les niveaux, comme le grappin et le canon à énergie).
 // Le moteur (armor-combat.js) décide du coup (`game.meleeKind`, `game.meleeAt`) ; ici on ne fait que le montrer :
-//  - poing : gant du jeu (mêmes matières que l'arme tenue), doigts fermés, trajectoire du poing mesurée sur le mouvement libre
-//    (hero-melee-pose.js) ramenée au repère de la caméra ; l'avant-bras du gant l'accompagne ;
+//  - poing : gant du jeu (mêmes matières que l'arme tenue), doigts fermés ; il suit le bras du même combo que le héros vu de l'extérieur
+//    (hero-combo-pose.js : direct, crochet, revers, marteau…), l'avant-bras du gant l'accompagne ;
 //  - pied : jambe et botte (formes lissées, matières de la tenue), tibia vu depuis les yeux, pointe vers l'avant.
 // Aucune lumière, aucun objet créé en cours de partie, rien en casque (WebXR) ni quand le héros est visible en troisième personne.
 const KICK_TOTAL = .5, KICK_IMPACT = .17;
 const smooth = u => (u = Math.max(0, Math.min(1, u))) * u * (u * -2 + 3);
+const cadre = (v, a, b) => { const c = (a + b) / 2, h = (b - a) / 2; return c + h * Math.tanh((v - c) / h); };
 const lerp = (a, b, k) => a + (b - a) * k;
-// Hauteur des yeux au-dessus du bassin du squelette des coups (m) ; sert à passer des positions « bassin » aux positions « caméra ».
-const EYE_ABOVE_PELVIS = .72;
 
 export function createMeleeLimbFX(T, {camera, renderer, getGame = () => null, getModel = () => null, getWeapon = () => null} = {}) {
   if (!camera) return null;
+  const EPAULE = new T.Vector3(-.20, -.17, -.02);   // épaule gauche dans le repère de la caméra
   const root = new T.Group(); root.name = 'Coups FPS · poing et botte'; root.visible = false; camera.add(root);
   const fallback = {
     fabric: new T.MeshStandardMaterial({color: 0x111922, roughness: .9}),
@@ -72,20 +73,21 @@ export function createMeleeLimbFX(T, {camera, renderer, getGame = () => null, ge
     glove.userData.setBasePosition?.(offset.subVectors(at, offset).toArray(base));
   }
   const along = new T.Vector3(), back = new T.Vector3(), at = new T.Vector3(), dir = new T.Vector3(), toes = new T.Vector3(), zl = new T.Vector3(), xl = new T.Vector3();
+  const bras = {main: new T.Vector3(), avant: new T.Vector3(), w: 0, move: null};
   const shinRest = new T.Vector3(.02, -1, .15).normalize(), shinHit = new T.Vector3(.38, -.74, .56).normalize();
   const toesRest = new T.Vector3(0, -.2, -1).normalize(), toesHit = new T.Vector3(-.30, .12, -1).normalize();
 
   function pose(game, dt) {
     const t = (game.time ?? 0) - (game.meleeAt ?? -99), kind = game.meleeKind;
     if (kind === 'punch') {
-      const s = heroMeleeSample('punch', t, game.meleeCount || 0); if (!s || !s.pos) return false;
-      const live = smooth(s.w * 1.15); if (live < .02) return false;
-      // Portée du poing sur la trajectoire mesurée (0 = garde, 1 = bras tendu) ; le poing part de la garde (bas, à gauche, près du
-      // corps) et file vers l'avant, au centre de la vue, légèrement à gauche du viseur.
-      const r = smooth(Math.max(0, Math.min(1, (-s.pos[2] - .08) / .56))); if (r < .03) return false;
-      at.set(lerp(-.36, -.19, r), lerp(-.62, -.15, r), lerp(-.14, -.54, r));
-      along.set(.24, lerp(.30, .12, r), -1); back.set(.22, 1, .10);
-      back.addScaledVector(along.normalize(), -back.dot(along)).normalize();
+      const c = meleeBlow(game); if (!c || !comboArm(c.step, t, c.delay, c.chain, bras)) return false;
+      // Le poing entre par le bas à gauche, suit la trajectoire réelle du coup autour de l'épaule, puis ressort par le bas.
+      const r = smooth(t / Math.min(.09, c.delay * .7)) * (1 - smooth((t - c.delay - .16) / .22)) * bras.w; if (r < .03) return false;
+      at.copy(bras.main).add(EPAULE); at.set(cadre(at.x, -.36, .04), cadre(at.y, -.27, .03), Math.min(at.z, -.36));   // toujours dans le champ, revers et marteau compris
+      at.lerp(m.set(-.36, -.66, -.14), 1 - r);
+      along.copy(bras.avant).lerp(m.set(.2, .3, -1).normalize(), 1 - r); along.y = cadre(along.y, -.25, .45); if (along.z > -.7) along.z = -.7; along.normalize();
+      back.set(.22, 1, .10); if (Math.abs(back.dot(along)) > .92) back.set(-1, .1, .3);
+      back.addScaledVector(along, -back.dot(along)).normalize();
       glove.visible = true; leg.visible = false; fist(along, back, at, dt); return true;
     }
     if (kind === 'kick') {
@@ -93,9 +95,10 @@ export function createMeleeLimbFX(T, {camera, renderer, getGame = () => null, ge
       // La jambe monte (accélère) jusqu'à l'impact, puis redescend en douceur.
       const a = t < KICK_IMPACT ? smooth(t / KICK_IMPACT) * .35 + Math.pow(t / KICK_IMPACT, 3) * .65 : 1 - smooth((t - KICK_IMPACT) / (KICK_TOTAL - KICK_IMPACT));
       if (a < .02) return false;
+      const c = meleeBlow(game), sx = c && comboFrame(c.step, t, c.delay, c.chain).move.cote < 0 ? -1 : 1;   // jambe droite ou gauche, comme vu de l'extérieur
       leg.visible = true; glove.visible = false;
-      leg.position.set(lerp(.30, .27, a), lerp(-.98, -.14, a), lerp(-.20, -.66, a));
-      dir.lerpVectors(shinRest, shinHit, a).normalize(); toes.lerpVectors(toesRest, toesHit, a).normalize();
+      leg.position.set(sx * lerp(.30, .27, a), lerp(-.98, -.14, a), lerp(-.20, -.66, a));
+      dir.lerpVectors(shinRest, shinHit, a).normalize(); toes.lerpVectors(toesRest, toesHit, a).normalize(); dir.x *= sx; toes.x *= sx;
       // Repère de la jambe : +Y = tibia (du pied vers le genou), −Z = pointe du pied, pointe vers l'avant.
       zl.copy(toes).negate().addScaledVector(dir, toes.dot(dir)).normalize(); xl.crossVectors(dir, zl).normalize(); zl.crossVectors(xl, dir).normalize();
       leg.quaternion.setFromRotationMatrix(basis.makeBasis(xl, dir, zl));

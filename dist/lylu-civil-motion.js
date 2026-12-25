@@ -6,6 +6,11 @@ export const STRIKES=Object.freeze([{at:0,delay:.13,total:.42},{at:.42,delay:.13
 export const STRIKE_LENGTH=1.40,STRIKE_GUARD=1.1;
 /** Instant du mouvement pour le coup `step` lancé depuis `t` secondes ; la garde est tenue un moment, puis null. */
 export function strikePhase(step,t){const s=STRIKES[((step%3)+3)%3];return !(t>=0)||t>s.total+STRIKE_GUARD?null:s.at+Math.min(t,s.total-.001);}
+/** Séance au sac : deux répétitions (2,8 s) déroulent les six coups du combo des niveaux ; les deux enchaînements alternent. */
+export function sessionBlow(elapsed){
+ const rep=Math.floor(elapsed/STRIKE_LENGTH),t=elapsed-rep*STRIKE_LENGTH,k=t<STRIKES[1].at?0:t<STRIKES[2].at?1:2,n=rep*3+k;
+ return {step:n%6,chain:Math.floor(rep/2)%2,t:Math.max(1e-4,t-STRIKES[k].at),delay:STRIKES[k].delay,turn:0,id:'seance-'+n};
+}
 // Seated work: pelvis joint height above the floor for the workshop chair (seat ≈ 0,48 m).
 export const SIT=Object.freeze({pelvis:.57});
 export function buildCivilMotion(T,visual,bones,original,{fitDimensions=false,locomotion=true}={}){

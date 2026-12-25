@@ -57,7 +57,24 @@ test('la page du chapitre 20, qui embarque ses modules, suit aussi l’ennemi', 
   assert.match(m['v32-campaign-entry.mjs'], /yaw=meleeCameraYaw\(game,yaw,dt\)/); assert.ok(m['melee-camera.js']);
 });
 
-test('à la planque, le corps civil joue le même combo que la tenue', () => {
-  const lit = f => fs.readFileSync(new URL('../dist/' + f, import.meta.url), 'utf8');
-  assert.match(lit('planque.js'), /civil\.update\(clock,dt,\{combo:[^}]*comboWeight/); assert.match(lit('lylu-civil-hideout.js'), /applyArmure/); assert.match(lit('rlh-firefighter.js'), /api\.comboWeight=combo\.poser/);
+test('à la planque, le corps civil joue le combo des niveaux sans avoir besoin de la tenue (téléphone)', async () => {
+  const lit = f => fs.readFileSync(new URL('../dist/' + f, import.meta.url), 'utf8'), civil = lit('lylu-civil-hideout.js'), planque = lit('planque.js');
+  assert.match(planque, /civil\.update\(clock,dt,\{coup:training\?training\.id==='bag'\?sessionBlow/); assert.match(planque, /prepareCombo\?\.\(\)/); assert.match(civil, /createHeroComboPose\(corps\)/); assert.doesNotMatch(civil, /applyArmure/);
+  const {createLyluMotionRig} = await import('../dist/lylu-motion-rig.js'), {createHeroComboPose} = await import('../dist/hero-combo-pose.js');
+  const corps = createLyluMotionRig(), pose = createHeroComboPose(corps), main = corps.actor.bone('RightHand'), P = [];
+  for (let i = 1; i <= 12; i++) { corps.update(i / 60, 1 / 60, {position: {x: 0, z: 0, elevation: 0}, yaw: 0, velocity: {x: 0, y: 0, z: 0}, moving: false}); assert.equal(pose.poser({step: 0, chain: 0, t: i / 60, delay: .13, turn: 0, id: 1}, 1 / 60), 1); corps.root.updateMatrixWorld(true); P.push(main.matrixWorld.elements[14]); }
+  assert.ok(Math.min(...P) < P[0] - .2, 'le poing part vraiment vers l’avant');
+});
+
+test('la séance au sac déroule les six coups, les deux enchaînements, sans trou', async () => {
+  const {sessionBlow} = await import('../dist/lylu-civil-motion.js'), vus = new Set();
+  for (let t = 0; t < 5.6; t += .02) { const c = sessionBlow(t); vus.add(c.chain + ':' + c.step); assert.ok(comboFrame(c.step, c.t, c.delay, c.chain).w > .3, 't=' + t); }
+  assert.equal(vus.size, 12);
+});
+
+test('à la première personne aussi, chaque coup de poing a sa trajectoire, devant le joueur', async () => {
+  const {comboArm} = await import('../dist/hero-combo-pose.js'), T = await import('../dist/vendor/three.webgpu.min.js'), o = {main: new T.Vector3(), avant: new T.Vector3()};
+  for (const chain of [0, 1]) for (const s of [0, 1, 3, 4]) { assert.ok(comboArm(s, .13, .13, chain, o)); assert.ok(o.main.z < -.3, chain + '/' + s + ' z ' + o.main.z); }
+  assert.equal(comboArm(2, .13, .13, 0, o), null);
+  assert.match(fs.readFileSync(new URL('../dist/melee-limb-fx.js', import.meta.url), 'utf8'), /comboArm\(c\.step/);
 });

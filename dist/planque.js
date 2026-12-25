@@ -79,7 +79,7 @@ import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
 import {createCivilHero} from './lylu-civil-hideout.js?v=lylu-corps-9';
-import {strikePhase} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
+import {strikePhase,sessionBlow} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 import {createMeleeLimbFX} from './melee-limb-fx.js?v=1';
 import {meleeCombo} from './armor-combat.js';
 import {playLaserImpact} from './laser-sound.js';
@@ -1179,6 +1179,7 @@ function strikeBag(){
  return meleeCombo(game,{x:dx/d,z:dz/d});
 }
 function updateBagStrike(dt){
+ if(civil&&civilMode&&navigation.inRoom(game.player,'gym'))void civil.prepareCombo?.();// prêt avant le premier coup, téléphone compris
  const swing=game.meleeDummies?.[0]?.swing;
  if(swing&&swing!==lastSwing){lastSwing=swing;fitnessProps?.strikeBag?.(swing);if(refugeAudio)playLaserImpact(refugeContext,{surface:'fabric',power:swing.kind==='kick'?1.5:1});}
  if(visit&&!vr?.active&&(strikeLimbs||game.meleeAt>0)){if(!visit.parent)scene.add(visit);strikeLimbs??=createMeleeLimbFX(T,{camera:visit,renderer,getModel:()=>({root:{visible:view!=='visit'},equipmentLevel:game.suitStage||1})});strikeLimbs.update(game,dt);}
@@ -1469,7 +1470,7 @@ function update(dt){
   if(free&&view!=='visit'&&view!=='portrait')m.animate(game.time,moving,0,0,0,dt,{velocity:game.playerVelocity,ground:refugeFootGround,airborne:!p.grounded,verticalSpeed:p.verticalSpeed,crouched:!!p.crouched,...heroFlightFlags(p),sprint,aim:false,firing:false,unarmed:true});
  }
  if(civil&&rig)civil.setStowed(rig.model.gun,game.hideoutLoadout,!training);
- if(civil&&civilMode&&view!=='visit')civil.update(clock,dt,{combo:!training&&rig?rig.model.comboWeight||0:0,strike:!rig&&game.meleeAt>0&&!training?strikePhase(game.meleeStep||0,game.time-game.meleeAt):null,position:training?fitnessAnchor(training.id):p,yaw:training?fitnessAnchor(training.id).yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,ground:refugeFootGround,station:gabSeated?'gab-sofa':opened==='rest'&&!/^rest(?:-|$)/.test(openedStation)?null:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
+ if(civil&&civilMode&&view!=='visit')civil.update(clock,dt,{coup:training?training.id==='bag'?sessionBlow(training.elapsed):null:game.player.meleeBlow||null,strike:game.meleeAt>0&&!training?strikePhase(game.meleeStep||0,game.time-game.meleeAt):null,position:training?fitnessAnchor(training.id):p,yaw:training?fitnessAnchor(training.id).yaw:p.yaw,speed:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0),moving,sprint,crouched:!!p.crouched,velocity:game.playerVelocity,ground:refugeFootGround,station:gabSeated?'gab-sofa':opened==='rest'&&!/^rest(?:-|$)/.test(openedStation)?null:opened,visible:civilMode&&view!=='visit',followCampaign:view!=='portrait'});
  heroAudio.update(game,free&&!!refugeContext);
 
  if(training){

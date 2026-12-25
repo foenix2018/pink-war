@@ -1,5 +1,6 @@
 import {createGymEquipment} from './hideout-gym-equipment.js';
 import {bevelBox,merge} from './geo.js';
+import {STRIKES,STRIKE_LENGTH} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 import {createHeavyBag,createBagSwing} from './heavy-bag.js';
 import {BAG_SITE,FITNESS_PROGRAMS} from './hideout-fitness.js';
 // Physical training props in the same scene as the animated LYLU rig.
@@ -28,11 +29,12 @@ export function createFitnessProps(T,scene,materials){
  const bag=createHeavyBag(T,{mount:'ceiling',ceiling:3.375,pivotY:BAG_SITE.pivotY}),swing=createBagSwing();
  bag.root.name='Gym / sac de frappe';bag.root.position.set(BAG_SITE.x,0,BAG_SITE.z);bag.root.scale.z=1/.87;root.add(bag.root);
  let beatPhase=0,beatSession=null;
- // Chaque coup du cycle (gauche à 0,22 ; droite à 0,62) fait partir le sac vers l'avant (−x : le pratiquant fait face à l'ouest).
+ // Les trois impacts d'une répétition (lylu-civil-motion.js) font partir le sac vers l'avant (−x : le pratiquant fait face à l'ouest).
+ const beats=STRIKES.map(s=>[(s.at+s.delay)/STRIKE_LENGTH,s.delay>.15?1.3:1]);
  function updateBag(session,dt){
   if(session?.id==='bag'){
    const {duration}=FITNESS_PROGRAMS.bag,phase=(session.elapsed%duration)/duration;
-   if(beatSession===session){for(const [at,power] of [[.22,.9],[.62,1.15]])if(beatPhase<at&&phase>=at||(phase<beatPhase&&(at>beatPhase||at<=phase)))swing.hit(-1,0,power);}
+   if(beatSession===session){for(const [at,power] of beats)if(beatPhase<at&&phase>=at||(phase<beatPhase&&(at>beatPhase||at<=phase)))swing.hit(-1,0,power);}
    beatSession=session;beatPhase=phase;
   }else{beatSession=null;beatPhase=0;}
   swing.step(dt);bag.setSwing(swing.state);

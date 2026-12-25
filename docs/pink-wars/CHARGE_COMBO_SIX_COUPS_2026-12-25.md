@@ -32,7 +32,16 @@ Demande : « que le personnage reste très rigide sur les enchaînements. Et si 
 - `hero-combo-pose.js` réécrit. Chaque os garde sa vitesse d'un coup au suivant (inertie amortie) et suit avec un léger retard : hanches, buste, bras. Le buste s'arme puis se détend, le corps se penche dans l'élan, l'impact ralentit le geste au lieu de le figer, le bras revient en garde, les pieds restent posés et font de vrais pas (IK des jambes).
 - Deux enchaînements de six coups alternent (`COMBO_CHAINS`) ; le second ajoute un revers balayé et un coup de marteau, tirés des mouvements d'épée CC0 de Quaternius (UAL 1 et 2), joués à poing nu.
 - Mesure au banc : 15 images presque immobiles sur 139 auparavant, 0 maintenant.
-- À la planque, le corps civil recopie le squelette de la tenue pendant le combo (`comboWeight`) ; avant, il jouait un ancien geste capturé à trois coups.
+- À la planque, le corps civil joue ce même combo (voir la suite ci-dessous).
 - `melee-camera.js` : chaque coup désigne l'ennemi (`game.meleeFocus`) ; la vue tourne vers lui, 4,6 rad/s au plus, et le suit 0,9 s après le dernier coup (0,35 s s'il tombe). Un vrai geste de regard du joueur rend la main pendant 0,8 s. Jamais en VR ni pendant la chute libre. Même ligne dans tous les niveaux jouables, le stand et la planque.
 
 Vérifié en rendu logiciel seulement ; aucun essai sur iPhone, Dell, casque ni manette réels.
+
+### Partout : planque sur téléphone, séance au sac, première personne
+
+Retour : « Applique ces mouvements partout, stand et planque compris. Dans la planque ce n'est pas appliqué ».
+
+- Cause : sur téléphone, la planque ne charge pas la tenue tant qu'elle n'est pas enfilée ; le corps civil retombait sur l'ancien geste à trois coups. Il a maintenant son propre squelette léger (os seuls, `lylu-motion-rig.js`), préparé en entrant dans la salle de sport : ne pas refaire dépendre le combo civil de la tenue.
+- La séance « Sac de frappe » déroule les six coups et les deux enchaînements (`sessionBlow`), le sac part aux trois impacts de chaque répétition.
+- Première personne (niveaux, stand, planque) : le poing suit le bras du même combo (`comboArm`), gardé dans le champ ; la botte est la gauche ou la droite selon le coup. L'arme à la main, les coups 1 et 4 restent des coups de crosse.
+- Vérifié avec un iPhone émulé (version allégée, sans tenue), en rendu logiciel ; aucun iPhone réel.

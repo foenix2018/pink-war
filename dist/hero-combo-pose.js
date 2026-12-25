@@ -22,6 +22,16 @@ export function comboFrame(step,t,delay=.17,chain=0){
  const frame=t<delay?debut+(clip.impact-debut)*Math.pow(Math.max(0,t/delay),1.35):clip.impact+cours;
  return {move,frame:Math.min(clip.frames-1,frame),w:1-smooth((a-k.ralenti-k.suite)/k.retour)};
 }
+// Bras du coup, ramené du côté gauche et dans le repère de la caméra (−Z devant) : main par rapport à l'épaule (m) et sens de l'avant-bras.
+// Sert à la vue à la première personne (melee-limb-fx.js), où seule la main libre se voit.
+const GAUCHES=new Set(['jab','punchL']),bq=new T.Quaternion(),bn=new T.Quaternion(),bv=new T.Vector3();
+export function comboArm(step,t,delay,chain,out){
+ const {move,frame,w}=comboFrame(step,t,delay,chain),clip=MOTION.clips[move.clip],pre=GAUCHES.has(move.clip)?'Left':'Right',sx=pre==='Left'?1:-1;
+ if(/^kick/.test(move.clip))return null;
+ const i=Math.floor(frame),j=Math.min(clip.frames-1,i+1),k=frame-i;out.main.set(0,0,0);
+ for(const [nom,l] of [['Arm',.27],['ForeArm',.27]]){const a=clip.bones[pre+nom];bq.fromArray(a,i*4).slerp(bn.fromArray(a,j*4),k);bv.set(0,1,0).applyQuaternion(bq);bv.x*=sx;out.main.addScaledVector(bv,l);out.avant.copy(bv);}
+ out.w=w;out.move=move;return out;
+}
 /** Torsion du buste autour de l'impact : armé (négatif), déroulé jusqu'au contact, dépassement puis relâchement. */
 export function comboTorsion(t,delay=.17){
  const arme=Math.sin(Math.PI*clamp(t/(delay*.75),0,1)),passe=smooth((t-delay*.35)/(delay*.85));
