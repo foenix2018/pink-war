@@ -2,7 +2,16 @@
 import {solidCollider,footprintContains} from './world-collision.js';
 export const FLOOR=-4.6;
 const flight=FLOOR+1.65,step=.5;
-const landmarks=[[6.5,35],[0,35],[-5.5,32.5],[-5.5,29],[-2,25],[2,25],[4,29.5],[6.5,32.5]];
+export const ZOZ_DOCK=Object.freeze({x:-3.5,y:FLOOR,z:36,yaw:Math.PI,top:.072});
+export const ZOZ_STATION=Object.freeze({id:'charge-zoz',name:'Borne de charge · ZOZ-0',action:'Consulter ZOZ-0',room:'cour',x:-4.13,z:34.95,y:FLOOR,elevation:FLOOR,radius:.78});
+export const nearZozDock=p=>!!p&&Math.abs((p.elevation??p.y??0)-FLOOR)<.48&&Math.hypot(p.x-ZOZ_STATION.x,p.z-ZOZ_STATION.z)<ZOZ_STATION.radius;
+export function installZozDock(layout){
+ if(layout.stations.some(s=>s.id===ZOZ_STATION.id))return;
+ layout.stations.push({...ZOZ_STATION});
+ // Side pedestal only; the charging plate itself is an unobstructed low step.
+ layout.colliders.push({id:'zoz-dock-console',kind:'refuge-furniture',x:-4.13,z:36,y:FLOOR,hx:.20,hz:.37,height:1.10});
+}
+const landmarks=[[ZOZ_DOCK.x,ZOZ_DOCK.z],[0,35],[-5.5,32.5],[-5.5,29],[-2,25],[2,25],[4,29.5],[6.5,32.5],[6.5,35]];
 export const inCourt=p=>p&&p.x>=-9&&p.x<=10.5&&p.z>=24&&p.z<=36.8&&Math.abs((p.elevation??99)-FLOOR)<1.8;
 const d=(a,x,z)=>Math.hypot(a.x-x,a.z-z);
 const legalEnemy=e=>inCourt(e)&&e.hp>0&&!e.dead&&!e.arrivalPending&&!e.dummy&&!e.friendly&&!e.civilian&&e.hostile!==false&&!['ally','friendly','neutral','player','resident'].includes(e.team);
