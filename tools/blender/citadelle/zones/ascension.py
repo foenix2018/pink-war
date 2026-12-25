@@ -1,6 +1,6 @@
 # 07 · Ascension : puits circulaire de soixante-treize mètres, conduit d'énergie, nacelle de levage, passerelle haute.
 from zones.citadelle import *
-CX,CZ,R,F,TOP=53.3,-342.4,17.3,-12.5,60.5;B0,B1=-3.11,46.89;CENTRE=(48.,12.,-344.);DMAX=16;SALE=1.2;EXPO=4.2;MOUILLE=.5;POSE=0;KVU=2;COUPE=1.4;PLAN=(.5,2.)
+CX,CZ,R,F,TOP=53.3,-342.4,17.3,-12.5,60.5;B0,B1=-3.11,46.89;CENTRE=(48.,12.,-344.);DMAX=16;SALE=1.2;EXPO=4.2;MOUILLE=.5;POSE=0;KVU=2;COUPE=1.4;PLAN=(.5,2.);VIF=.55
 C=(43.15,-344.8,2.79,2.29);PX,PZ=CX+1.8,CZ+2.75;N=36
 at=lambda a,r,y:(CX+r*math.cos(a),y,CZ+r*math.sin(a))
 # ouvertures : quai bas (ouest) et passerelle haute (est), en coordonnées du monde
