@@ -8,7 +8,7 @@ test('Le jour de la Chute • accès depuis les deux menus',()=>{
   const entry=String(file('entry.js'));
   assert.match(entry,/onPrequel:openPrequel/);
   assert.match(entry,/replay.onclick=openPrequel/);
-  assert.match(entry,/location.assign\('.\/prologue.html'\)/);
+  assert.match(entry,/location.assign\('.\/veillee.html'\)/);assert.match(String(file('veillee.js')),/location.assign\('.\/prologue.html'\)/);
   assert.match(String(file('prologue.html')),/id="skip"/);
   assert.doesNotMatch(String(file('prologue.html')),/story-prologue.js/);
 });

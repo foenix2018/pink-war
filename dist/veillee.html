@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><script src="./pw-diag.js?v=1"></script><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#120f18"><script src="mobile-fit.js?v=mobile-fit-3"></script>
+<title>Pink Wars · La Veillée</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./mobile-controls-v7.css?v=3.76.0">
+<link rel="stylesheet" href="./fracture.css?v=3.76.0">
+<link rel="stylesheet" href="./doto.css?v=notes-20261205">
+<script defer src="./pw-identity.js?v=3.92.0"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;overflow:hidden;background:#000;color:#f4eef4;font:15px/1.4 system-ui}
+#world{display:block;width:100vw;height:100dvh;touch-action:none}.en-jeu{touch-action:none;overscroll-behavior:none}
+.m02-actions,.pw-hud{display:none!important}
+#objectif{position:fixed;z-index:8;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding:8px 14px;border-radius:12px;background:#0d0b13c9;font-weight:700}
+#sous-titre{position:fixed;z-index:8;left:50%;bottom:max(19vh,calc(env(safe-area-inset-bottom) + 110px));transform:translateX(-50%);width:max-content;max-width:min(620px,86vw);padding:9px 16px;border-radius:12px;background:#0d0b13d6;text-align:center;font-weight:600;pointer-events:none}
+#sous-titre b{color:#ff9cc6;font-size:12px;letter-spacing:.14em;display:block}
+#action{position:fixed;z-index:9;right:max(18px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));min-width:150px;min-height:56px;padding:12px 20px;border-radius:18px;border:1px solid #ffffff3a;background:linear-gradient(150deg,#ffffff24,#ffffff0d);backdrop-filter:blur(12px);color:#fff;font:700 15px system-ui;cursor:pointer}
+#passer{position:fixed;z-index:9;right:max(14px,env(safe-area-inset-right));top:max(64px,calc(env(safe-area-inset-top) + 56px));color:#ffd5e8;font-size:13px;padding:8px 12px;border-radius:10px;background:#0d0b1399;text-decoration:none}
+#voile{position:fixed;inset:0;z-index:7;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s}#voile.noir{opacity:1}
+#carton{position:fixed;z-index:10;inset:0;display:grid;place-content:center;text-align:center;padding:24px;font-size:clamp(20px,3.6vw,34px);white-space:pre-line;pointer-events:none}
+#load{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:12px;background:#100d17;text-align:center;padding:24px}
+#load b{font-size:clamp(24px,4.4vw,46px)}
+</style></head><body>
+<canvas id="world"></canvas>
+<div id="objectif" hidden></div>
+<div id="sous-titre" role="status" hidden></div>
+<button id="action" type="button" hidden></button>
+<a id="passer" href="./prologue.html">Passer la scène</a>
+<div id="voile" aria-hidden="true"></div>
+<div id="carton" role="status" hidden></div>
+<div id="load"><b>La Veillée</b><span id="load-text" role="status">Chargement…</span><a href="./prologue.html" style="color:#ffc2dc">Passer au film</a></div>
+<script type="module" src="./veillee.js?v=1"></script></body></html>

@@ -134,7 +134,7 @@ restartButton.onclick=()=>{
 for(const b of document.querySelectorAll('[data-character]'))b.onclick=()=>{if(!loading&&(b.dataset.character!=='nox'||noxOffered)){character=b.dataset.character;save();refresh();}};
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=e=>{e?.preventDefault?.();if(!loading){mode=b.dataset.mode;refresh();}};   // la planque est un lien : on la choisit, le bouton principal y mène
 const lobby=$('lobby'),chapters=$('story-map');
-function openPrequel(){if(!loading)location.assign('./prologue.html');}
+function openPrequel(){if(!loading)location.assign('./veillee.html');}   // « La Veillée » se joue, puis le film
 function openEpilogue(){if(loading)return;save();const q=new URLSearchParams({character:character==='lylu'?'lylu':'ghju',quality:settings.quality,source:'chapters'});if(launchParams.get('renderer')==='webgl')q.set('renderer','webgl');location.assign('./epilogue.html?'+q);}
 // Carte aérienne : balayage gauche/droite = chapitre, haut/bas = zone (story-map.js).
 let storyMap=null;
