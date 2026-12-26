@@ -63,7 +63,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m10-layout.js?v=195-veille';
-import {createM10Art} from './m10-art.js?v=195-veille-fontaine-fluide-1-hf-v1-blender-service-1';
+import {createM10Art} from './m10-art.js?v=195-veille-fontaine-fluide-1-hf-v1-blender-residual-2';
 import {createM10Mission} from './m10-mission.js?v=rondes-3-veille-1-rx2-192-fluidite-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
