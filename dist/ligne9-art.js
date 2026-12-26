@@ -49,6 +49,7 @@ import { ROOMS, DOORS, WATER, STAIRS, LANDING, HEIGHTS, INTERACTIONS, OBJECTIVE_
 
 import {createFunctionalProp} from './functional-props.js';
 import {installP9Maintenance} from './m05-p9-maintenance.js?v=1';
+import {installM05EquipmentLot2} from './m05-equipment-lot2.js?v=1';
 import {createFareBarrier} from './m05-turnstiles.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import { softCube, splitPieces } from './soft-pieces.js';
@@ -1151,7 +1152,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       stats.roomWorkAreas=attachRoomWorkAreas(T,root,M05_WORK_AREAS,{low});
       neons.meshes();neons.build();flushGeometry(); flushPieces();
       fpsChapter=createFPSChapter(T,root,{chapter:'ligne9',obstacles:collisions,areas:ROOMS,low,webgpu,worldFx});
-      p9MaintenanceReady=installP9Maintenance(T,root,{low,consoleModel:p9Console}).then(r=>{stats.p9Maintenance=r;return r;});
+      p9MaintenanceReady=Promise.all([installP9Maintenance(T,root,{low,consoleModel:p9Console}).then(r=>{stats.p9Maintenance=r;return r;}),installM05EquipmentLot2(T,root,{low,devices}).then(r=>{stats.m05EquipmentLot2=r;return r;})]);
     },
     update(t, dt, eye = camera, player = eye.position, escape) {
       const outside=roomAt(player.x,player.z)==='rue' && eye.position.y>=HEIGHTS.rue;
