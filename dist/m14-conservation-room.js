@@ -11,7 +11,7 @@ export function conservationCollisions(){
  return [...[-1,1].flatMap(q=>[-1.52,.83].map((x,i)=>b('shelf-'+q+'-'+i,x,q*2.37,1.145,.466,3.08))),
   b('flat-files',2.92,0,.574,1.249,1.58)];
 }
-export function attachM14Conservation(T,parent,{compact=false,fetchImpl=globalThis.fetch,canvasFactory=()=>globalThis.document?.createElement('canvas')}={}){
+export function attachM14Conservation(T,parent,{compact=false,fetchImpl=globalThis.fetch,photoKit=null,canvasFactory=()=>globalThis.document?.createElement('canvas')}={}){
  const root=new T.Group();root.name='M14 / conservation des Archives';root.position.set(CONSERVATION_ROOM.x,CONSERVATION_ROOM.y,CONSERVATION_ROOM.z);parent.add(root);
  const make=(color,emissive,roughness=.54,metalness=.31)=>new T.MeshStandardMaterial({color,roughness,metalness,emissive,emissiveIntensity:.37});
  const palette={dark:make(0x28343d,0x39464d),steel:make(0x778893,0x697f89),tan:make(0xbc9d74,0x836948,.84,.03),paper:make(0xe4ddca,0x9b9b84,.90,.02),slate:make(0x536673,0x364b59,.67,.24)};
@@ -43,6 +43,9 @@ export function attachM14Conservation(T,parent,{compact=false,fetchImpl=globalTh
    if(model.triangles<=0||model.triangles>(compact?9500:18000)||packed.length>(compact?130000:240000)||model.primitives.length!==5||new Set(model.primitives.map(a=>a.material)).size!==5||model.primitives.some(p=>!Object.hasOwn(palette,p.material))){
     for(const a of model.primitives)a.geometry.dispose();throw Error('Conservation hors budget');
    }
+   await photoKit?.ready;
+   if(disposed){for(const p of model.primitives)p.geometry.dispose();return false;}
+   if(model.primitives.some(p=>p.material==='steel'&&p.geometry.attributes.uv))photoKit?.bind(palette.steel,'metal');
    for(const p of model.primitives)mesh(p.geometry,palette[p.material]).name='Conservation / '+p.material;
    addLabel(-2.37,'FONDS A');addLabel(2.37,'FONDS B');
    for(const o of fallback){o.geometry.dispose();o.removeFromParent();}

@@ -9,7 +9,7 @@ export const BENCH_ASSETS={
 };
 export const selectM14LabBenches=plans=>plans.filter(p=>p.room==='lab'&&Object.hasOwn(BENCH_ASSETS,p.type));
 
-export function createM14LabBenches(T,parent,plans,{fetchImpl=globalThis.fetch}={}){
+export function createM14LabBenches(T,parent,plans,{fetchImpl=globalThis.fetch,photoKit=null}={}){
  const root=new T.Group();root.name='M14 / postes d’optique et de préparation';parent.add(root);
  const make=(color,roughness,metalness,emissive,emissiveIntensity)=>
   new T.MeshStandardMaterial({color,roughness,metalness,emissive,emissiveIntensity});
@@ -36,6 +36,9 @@ export function createM14LabBenches(T,parent,plans,{fetchImpl=globalThis.fetch}=
       ||new Set(model.primitives.map(a=>a.material)).size!==6||model.primitives.some(p=>!Object.hasOwn(palette,p.material))){
     for(const a of model.primitives)a.geometry.dispose();throw Error('Banc hors budget géométrique');
    }
+   await photoKit?.ready;
+   if(disposed){for(const p of model.primitives)p.geometry.dispose();return false;}
+   if(model.primitives.some(p=>p.material==='steel'&&p.geometry.attributes.uv))photoKit?.bind(palette.steel,'metal');
    const group=new T.Group();group.name='Recherche / '+m.p.type;group.position.set(m.p.x,m.p.y,m.p.z);group.rotation.y=m.p.face;
    for(const p of model.primitives){
     const mesh=new T.Mesh(p.geometry,palette[p.material]);mesh.name=p.material;
