@@ -39,3 +39,19 @@ Le module `activity-explosions.js` aiguille les événements du moteur vers le m
 Comparaison avant/après des modules de contact et d’explosion sur la scène du laboratoire avec la révision 4f011833. Images de 768 × 432 à 160 ms, caméra identique, rayons de 1,8 et 5 unités. Le cercle fixe du socle appartient au banc de rendu. Vérifications WebGL et WebGPU sous Chromium Linux avec SwiftShader et essai de l’audio en émulation tactile. Lancement de la page des compagnons en WebGL et sélection des deux protagonistes.
 
 135 tests ciblés réussis. L’assertion du test 339 sur le contexte de jeu passé au laser reflète maintenant la signature déjà utilisée en réalité mixte et vérifie aussi le raccordement des explosions. Trois échecs hors périmètre reproduits sur la révision de départ restent ouverts dans les tests élargis. Ils concernent la largeur d’une enseigne, un ancien libellé du menu AT HOME et l’import de m01-recorded-audio.js par le test d’ambiance.
+
+## Impacts laser sur les ennemis
+
+Base de comparaison `fc243e3`. La branche `jeu/impact-laser-ennemi` ajoute une décharge courte au premier contact direct du projectile. Les boucliers, les coups de lame, les projectiles de zone et la détonation finale gardent leurs effets propres. Un tir renvoyé par la lame peut produire la décharge lorsqu'il atteint un ennemi.
+
+- `projectile-contact.js` identifie les acteurs et les cibles de mission touchés. La normale visuelle suit le sens inverse de la vitesse. Le point vient du volume de collision effectivement traversé. La simulation des dégâts et le traitement des missions sont inchangés.
+- `laser-fx.js` transmet la couleur du faisceau. L'éclat blanc s'éteint en 135 ms, la vapeur en 250 ms et les traînées en 380 ms au maximum. `combat-fx.js` conserve les petits fragments matériels. Le gabarit du châssis, la puissance et l'arme déterminent la taille. Chaque plomb du M–12 produit une gerbe réduite.
+- `enemy-laser-burst.js` fabrique les quatre masques d'un atlas RGBA de 256 × 256 en mémoire. Un seul lot de géométrie dynamique avec test de profondeur regroupe les impacts. Le profil normal réserve 12 places et 19 jets par place. Le profil réduit, les écrans multitactiles et Quest en réservent 6 avec 10 jets par place. Les lumières existantes sont réutilisées. Aucune ressource externe ajoutée.
+- Dans `/enemy-destruction-lab.html`, choisir un robot puis GHJU ou LYLU pour comparer les tirs. Le curseur règle les dégâts indépendamment. Le bouton de désactivation permet de comparer avec la destruction du robot. La page réutilise le son de tir et l'impact métallique du jeu.
+
+### Validation
+
+- `node --test tests/enemy-laser-impact.test.mjs` valide les neuf cas de tir, filtrage, effet sur les cibles de mission, simulation XR, changement de secteur, couleur, dimension et libération des ressources.
+- Sur 110 tests ciblés, 103 réussites. Sept échecs reproduits sur la base de départ dans la progression des vagues XR, la cadence et l'audio des ennemis, ainsi que les collisions du mobilier des niveaux 14, 18 et 20.
+- Comparatif WebGL en 960 × 540 par vue à 50 ms du contact. Caméra fixe identique par paire, pas de 1/60 s, tir simulé par ArenaGame et rendu du laboratoire sur REC-01 et BR-11 V4. Vidéo en vitesse réelle puis au quart de la vitesse, bande-son issue des modules Web Audio du jeu montée séparément.
+- Chromium Linux avec SwiftShader en WebGL 2 et WebGPU. Les commandes du laboratoire ont été exercées en émulation tactile. Les essais ne couvrent pas chaque mission et ne mesurent pas la cadence sur matériel Apple ou Quest.

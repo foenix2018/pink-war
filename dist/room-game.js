@@ -1,3 +1,4 @@
+import {projectileContact} from './projectile-contact.js';
 import {eclipseImpact} from './eclipse-knife.js';
 import {enemyDischargeKind,ENEMY_FLIGHT_SCALE} from './enemy-discharge.js';
 import {exposedImpact} from './world-collision.js';
@@ -190,7 +191,8 @@ export class RoomGame extends ArenaGame {
       let nearest=wall?.t??1.01,target=null,zone='torso',multiplier=1;
       if(b.hostile&&playerHit!==null&&playerHit<nearest&&exposedImpact(this,a,end,playerHit,playerBody)){nearest=playerHit;target=this.player;}
       if(!b.hostile)for(const e of this.enemies){const hit=traceEnemyHit(a,end,e);if(hit&&hit.t<nearest&&exposedImpact(this,a,end,hit.t,enemySightPoint(e))){nearest=hit.t;target=e;zone=hit.zone;multiplier=hit.multiplier;}}
-      if(nearest<=1){const at=mix(a,end,nearest);this.event('impact',{...at,bulletId:b.id,weapon:b.weapon,discharge:b.discharge,form:b.form,reflected:b.reflected,launcher:b.grenade,trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:a,color:b.color,hostile:b.hostile,enemy:!!target,splash:b.splash||0,power:b.power||1,surface:target?'robot':wall?.surface||'concrete',normal:wall?.normal||{x:0,y:1,z:0}});
+      if(nearest<=1){const at=mix(a,end,nearest);this.event('impact',{...at,bulletId:b.id,weapon:b.weapon,discharge:b.discharge,form:b.form,reflected:b.reflected,launcher:b.grenade,trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:a,color:b.color,hostile:b.hostile,enemy:!!target,splash:b.splash||0,power:b.power||1,surface:target?'robot':wall?.surface||'concrete',
+          ...projectileContact(b,target,zone,null,wall?.normal||{x:0,y:1,z:0})});
         if(b.phaseKnife){eclipseImpact(this,target,zone,at);this.settleEclipse(at,b);}else if(target===this.player)this.damage(b.damage);else if(target)this.damageEnemy(target,projectileDamage(b,at)*reco1ProjectileScale(target,zone),at,zone,multiplier);
         if(!b.hostile&&b.splash>0)for(const e of [...this.enemies])if(e!==target){const c={x:e.x,y:e.elevation+e.aimHeight,z:e.z},d=Math.hypot(c.x-at.x,c.y-at.y,c.z-at.z);if(d<b.splash&&!this.blocked(a,c))this.damageEnemy(e,b.damage*(1-d/b.splash*.65),c);}
         this.bullets.splice(i,1);

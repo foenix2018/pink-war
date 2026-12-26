@@ -1,3 +1,4 @@
+import {projectileContact} from './projectile-contact.js';
 import {recoverStationEclipse} from './eclipse-knife.js?v=range-recovery-1';
 // Shots between encounters hit visible station geometry without advancing a second AI simulation.
 // Trace each pellet once at launch, then move it at the same speed as the encounter projectile.
@@ -41,7 +42,8 @@ export function createStationRange(T, targets, knifePlacement=null, props=null) 
     const prop=props&&!b.hostile&&!b.partner&&!b.companion&&!b.phaseKnife?props.findHit(b,{x:b.x+aim.x*reach,y:b.y+aim.y*reach,z:b.z+aim.z*reach},1):null;
     if(prop){
      const d=prop.t*reach;path.left=d/speed;path.prop=prop;
-     path.impact={type:'impact',x:b.x+aim.x*d,y:b.y+aim.y*d,z:b.z+aim.z*d,surface:'metal',normal:{x:-aim.x,y:-aim.y,z:-aim.z},
+     path.impact={type:'impact',x:b.x+aim.x*d,y:b.y+aim.y*d,z:b.z+aim.z*d,surface:'metal',
+      ...projectileContact(b,null,'torso',prop,{x:-aim.x,y:-aim.y,z:-aim.z}),
       bulletId:b.id,weapon:b.weapon,power:b.power,splash:b.splash,trailStart:{x:b.originX,y:b.originY,z:b.originZ}};
     }
     if(b.phaseKnife)path.knifePoint=hit?.point.clone()??new T.Vector3(b.x,b.y,b.z).addScaledVector(ray.ray.direction,ray.far);

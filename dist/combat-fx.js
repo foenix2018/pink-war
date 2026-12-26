@@ -1,4 +1,5 @@
-// Material-aware impacts with a fixed GPU budget: four instanced draws, no lights,
+import {isEnemyLaserHit} from './projectile-contact.js';
+// Material-aware impacts with a fixed GPU budget: three instanced draws, no lights,
 // screen effects or per-impact meshes. Shared by the WebGPU and WebGL/Quest renderers.
 export const IMPACT_PROFILES = Object.freeze({
   m12:Object.freeze({sparks:4,debris:1,dust:2,speed:4.8,flash:.11}),
@@ -71,7 +72,8 @@ export function createCombatFX(T, scene, palette = {}) {
     const strength = Math.max(.3, Math.min(1.35, Number(event.power) || 1));
     const splash = Math.max(0, Math.min(6, Number(event.splash) || 0));
     const surface = event.surface || (event.enemy ? 'robot' : event.y < .2 ? 'ground' : 'concrete');
-    const isMetal = surface === 'robot' || surface === 'metal', isGround = surface === 'ground';
+    const burst = isEnemyLaserHit(event);
+    const isMetal = burst || surface === 'robot' || surface === 'metal', isGround = surface === 'ground';
     const n = event.normal;
     if (n && Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z)) normal.set(n.x, n.y, n.z);
     else if (isGround) normal.copy(up);
@@ -81,16 +83,16 @@ export function createCombatFX(T, scene, palette = {}) {
     const plasma = event.hostile ? hostile : accent;
     const hot = isMetal ? gold : plasma;
     if (!(splash || event.launcher)) {
-      const flash = emit(sparks, 'flash', event, white, .085, profile.flash * strength, 0);
-      flash.vx = flash.vy = flash.vz = 0;
-      const sparkCount = Math.round(profile.sparks * (isMetal ? 1.35 : .65));
+      // The laser batch supplies the flash and hot jets. Keep the physical fragments.
+      if (!burst) emit(sparks, 'flash', event, white, .085, profile.flash * strength, 0);
+      const sparkCount = Math.round(profile.sparks * (burst ? .45 : isMetal ? 1.35 : .65));
       for (let i = 0; i < sparkCount; i++) {
         emit(sparks, 'spark', event, i % 3 === 0 ? plasma : hot, .14 + Math.random() * .38,
-          .008 + Math.random() * .012, profile.speed * (.25 + Math.random() * .75) * strength, 6);
+          (.008 + Math.random() * .012) * (burst ? .54 : 1), profile.speed * (.25 + Math.random() * .75) * strength, 6);
       }
       const chipColor = isMetal ? metal : isGround ? earth : stone;
       for (let i = 0; i < profile.debris; i++) {
-        emit(chips, 'chip', event, chipColor, .5 + Math.random() * .65, (.016 + Math.random() * .034) * strength,
+        emit(chips, 'chip', event, chipColor, .5 + Math.random() * .65, (.016 + Math.random() * .034) * strength * (burst ? .46 : 1),
           (1.1 + Math.random() * profile.speed * .42) * strength, 9.8);
       }
       for (let i = 0; i < Math.max(1, Math.round(profile.dust * (isMetal ? .35 : 1))); i++) {
@@ -101,7 +103,7 @@ export function createCombatFX(T, scene, palette = {}) {
     }
     // Persistent feathered burn marks are only attached to static surfaces. A mark
     // on a moving robot would otherwise remain floating after it moved away.
-    if (surface !== 'robot' && !event.enemy && !event.hostile && !event.noDecal) {
+    if (!event.targetForm && surface !== 'robot' && !event.enemy && !event.hostile && !event.noDecal) {
       const p = emit(dust, 'scorch', event, scorch, 7 + Math.random() * 3, .12 + profile.flash * .55, 0);
       p.vx = p.vy = p.vz = 0;
     }
