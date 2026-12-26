@@ -71,7 +71,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m07-layout.js?v=m07-nord-breche-1-arcades-est-1';
 const forestStep=p=>{const k=m07FootKind(p.x,p.z,p.elevation||0);return forestGroundSurface(L.areaAt(p.x,p.z),k.kind,k);};
-import {createM07Art} from './m07-art.js?v=seuil-aval-nord-breche-1-arcades-est-1-animation-fluide-1-hf-v1-field-equipment-v2';
+import {createM07Art} from './m07-art.js?v=seuil-aval-nord-breche-1-arcades-est-1-animation-fluide-1-hf-v1-field-equipment-v2-static-lot2';
 import {createM07Mission} from './m07-mission.js?v=veille-ferme-rive-est-capteurs-1-fluidite-1';
 import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=veille-lettre-1';
