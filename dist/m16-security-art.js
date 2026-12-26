@@ -1,6 +1,6 @@
 import {SECURITY_SHUTTER as S,SECURITY_APPROACH,securitySignals} from './m16-security-plan.js?v=m16-security-1';
 
-export function renderM16Security(T,{root,mats,box,beam,light,compact}){
+export function renderM16Security(T,{root,mats,box,beam,light,compact,photoKit=null}){
  const group=new T.Group();group.position.set(S.x,S.y,S.z);group.rotation.y=Math.PI;group.name='M16 / sas de capture';root.add(group);
  const owned=[],batches=new Map(),keep=o=>(owned.push(o),o);
  const unit=keep(new T.BoxGeometry(1,1,1)), fastener=keep(new T.CylinderGeometry(.055,.055,.033,6));
@@ -27,7 +27,7 @@ export function renderM16Security(T,{root,mats,box,beam,light,compact}){
  }
  function rng(seed){return()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);}
  const size=compact?256:512;
- const metalMap=texture(size,size,(c,w,h)=>{
+ const metalMap=()=>texture(size,size,(c,w,h)=>{
   const random=rng(7316),g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#93969a');g.addColorStop(.54,'#75797f');g.addColorStop(1,'#49464d');c.fillStyle=g;c.fillRect(0,0,w,h);
   for(let i=0;i<3800;i++){
    const x=random()*w,y=random()*h,a=.04+random()*.16,k=random()<.47?13:219;
@@ -42,10 +42,12 @@ export function renderM16Security(T,{root,mats,box,beam,light,compact}){
    c.moveTo(x,y);c.lineTo(x+random()*16-8,y+random()*24);c.stroke();
   }
  });
- const face=keep(new T.MeshStandardMaterial({color:0xb4abb5,map:metalMap,roughness:.77,metalness:.20,bumpMap:metalMap,bumpScale:.061}));
+ const face=keep(new T.MeshStandardMaterial({color:0xb4abb5,roughness:.77,metalness:.20,bumpScale:.061}));
  const panels=keep(face.clone());panels.color.setHex(0x827a85);panels.metalness=.22;
  const pink=keep(face.clone());pink.color.setHex(0xe35780);pink.metalness=.04;pink.roughness=.91;
  const ivory=keep(face.clone());ivory.color.setHex(0xffffff);ivory.roughness=.89;
+ let fallbackMap=null;
+ for(const mat of [face,panels,pink,ivory]){const fallback=()=>{fallbackMap??=metalMap();mat.map=fallbackMap;mat.bumpMap=fallbackMap;};if(photoKit)photoKit.bind(mat,'shutter',fallback);else fallback();}
  const red=keep(new T.MeshStandardMaterial({color:0xff384b,emissive:0xff213f,emissiveIntensity:2.6,roughness:.37,toneMapped:false}));
  const confirmed=keep(red.clone());
  function shape(points){const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return s;}

@@ -1,3 +1,4 @@
+import {janusPhotoMaps,projectJanusPhotoUV} from './m04-hf-materials.js';
 import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {makeM04LightSelector} from './m04-light-pool.js';
 import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
@@ -42,12 +43,14 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const masonry=new T.MeshStandardMaterial({color:0xb8b3a7,map:tex('concrete_wall_008_diff_1024.jpg',true,'m04'),
   normalMap:tex('concrete_wall_008_nor_1024.jpg',false,'m04'),roughnessMap:tex('concrete_wall_008_rough_512.jpg',false,'m04'),
   normalScale:new T.Vector2(.43,.43),roughness:.89,metalness:.015});
- M.rust=new T.MeshStandardMaterial({color:0x9ca6ad,map:tex('metal_plate_02_diff_1024.jpg',true,'m04'),
-  normalMap:tex('metal_plate_02_nor_1024.jpg',false,'m04'),roughnessMap:tex('metal_plate_02_rough_512.jpg',false,'m04'),
+ M.rust=new T.MeshStandardMaterial({color:0x9ca6ad,...janusPhotoMaps(tex,'coating'),
   normalScale:new T.Vector2(.27,.27),metalness:.49,roughness:.72});
  const enamel=new T.MeshStandardMaterial({map:tex('station-markings.webp',true,'m04bis'),roughness:.72,metalness:.18});
  const pink=metal(0x9d3e60,.61,.27);
  const archiveDisplay=tex('archive-display.webp',true,'m04bis');
+ const diagnosticTexture=tex('diagnostic-ecran.webp',true,'m04bis');
+ diagnosticTexture.wrapS=diagnosticTexture.wrapT=T.ClampToEdgeWrapping;
+ const monitorFace=new T.MeshBasicMaterial({map:diagnosticTexture,color:0xc2d0cb,toneMapped:false});
  const runoff=createNeriticSurface(T,{webgpu,low,profile:'runoff',puddle:true,swell:0,color:0x374756,skyColor:0x8f9db6,flow:.34,exposure:.43,opacity:.60,refraction:false});
  const damp=runoff.material;damp.polygonOffset=true;damp.polygonOffsetFactor=-1;damp.polygonOffsetUnits=-1;
  const apron=new T.MeshStandardMaterial({color:0xb1bec6,map:tex('concrete_floor_worn_001_diff_1024.jpg',true,'m04'),
@@ -92,27 +95,13 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const courtGalv=M.rust.clone();courtGalv.color.setHex(0x9caab2);courtGalv.roughness=.73;
  const courtCoat=M.rust.clone();courtCoat.color.setHex(0x606f70);courtCoat.metalness=.31;
  const courtClear=lit(0xf1d3a7);
- // A small generated relief map gives the walkable deck pressed diamonds rather than deep roof corrugation.
- function pressedDeckNormal(){
-  const n=96,period=12,data=new Uint8Array(n*n*4);
-  const height=(x,y)=>{
-   x=(x+n)%n;y=(y+n)%n;
-   const ix=Math.floor(x/period),iy=Math.floor(y/period),u=x%period-5.5,v=y%period-5.5;
-   const sign=(ix+iy)%2?-1:1,s=(u+sign*v)*.7071,t=(u-sign*v)*.7071;
-   return 1.24*Math.max(0,1-Math.abs(s)/4.4-Math.abs(t)/1.82);
-  };
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-   const dx=height(x-1,y)-height(x+1,y),dy=height(x,y-1)-height(x,y+1),ln=Math.hypot(dx,dy,2.1),i=(y*n+x)*4;
-   data[i]=128+127*dx/ln;data[i+1]=128+127*dy/ln;data[i+2]=128+127*2.1/ln;data[i+3]=255;
-  }
-  const map=new T.DataTexture(data,n,n);
-  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,3);
-  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.needsUpdate=true;
-  return map;
- }
- const catwalkFloor=photo('rusty_painted_metal',0x90979d,.34,.49,.38);
- catwalkFloor.normalMap=pressedDeckNormal();catwalkFloor.roughnessMap=tex('rusty_painted_metal_rough_512.jpg');
- const crownTread=satinCoat(0x677783,.76,.44,.33);crownTread.normalMap=catwalkFloor.normalMap;
+ // JANUS tread: use a real photographed diamond plate, registered albedo,
+ // OpenGL normal and roughness. All deck clones share these same 256² maps.
+ // The former 512² rusty-painted albedo / normal were never rendered.
+ const catwalkFloor=new T.MeshStandardMaterial({color:0x90979d,...janusPhotoMaps(tex,'tread'),
+  normalScale:new T.Vector2(.38,.38),roughness:.49,metalness:.34});
+ const crownTread=catwalkFloor.clone();crownTread.color.setHex(0x677783);
+ crownTread.normalScale.set(.33,.33);crownTread.roughness=.76;crownTread.metalness=.44;
  const ringFloor=M.concrete.clone();ringFloor.map=tex('anneau-gris.webp',true,'m04bis');ringFloor.color.setHex(0xaeb8c3);ringFloor.normalScale.set(.49,.49);ringFloor.roughness=.88;ringFloor.metalness=.027;
  const technicalFloor=apron.clone();technicalFloor.color.setHex(0x747879);technicalFloor.roughness=.51;technicalFloor.metalness=.10;
  const shopFloor=hangarSlabs;shopFloor.color.setHex(0xa6b1bb);
@@ -157,7 +146,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  function b(mat,x,y,z,w,h,d,r=0,a=null){
   if(Math.min(w,h,d)<=.003)return;
   const g=Math.min(w,h,d)<.16||low&&Math.min(w,h,d)<.30?new T.BoxGeometry(w,h,d):bevelBox(w,h,d,smooth(w,Math.min(h,d)),1);
-  if(mat.map||mat.normalMap){
+  if((mat.map||mat.normalMap)&&mat!==monitorFace){
    // Project each face at metre scale; bevel-box UVs otherwise stretch the narrow
    // centre strip over most of a wall. Local sign/rotation follows the part.
    const {uv,position,normal}=g.attributes;
@@ -241,8 +230,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  }
  function screen(x,y,z,mat=M.cyan){
   b(M.iron,x,y+.045,z,.5,.09,.43);b(M.steel,x,y+.20,z,.079,.35,.095);
-  b(M.black,x,y+.45,z,.73,.47,.12);b(M.iron,x,y+.45,z+.068,.648,.39,.018);
-  for(let j=0;j<5;j++)b(mat,x-(j%2)*.08,y+.52-j*.034,z+.083,.42-(j%2)*.08,.007,.008);
+  b(M.black,x,y+.45,z,.73,.47,.12);b(monitorFace,x,y+.45,z+.068,.648,.39,.018);
  }
  // East cage uses JANUS's common frame language, but distributes coolant and
  // power through a rear manifold rather than the west cage's air exchangers.
@@ -548,6 +536,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    if(!f.ramp){if(f.id==='portique')gantryTread(f);else b(M.rust,x,f.height-.105,z,w,.21,d);continue;}
    const l=f.ramp==='x'?w:d,dh=f.to-f.from,len=Math.hypot(l,dh),angle=Math.atan2(dh,l),y=(f.to+f.from)/2;
    const g=bevelBox(f.ramp==='x'?len:w,.19,f.ramp==='x'?d:len,.015,1),rotation=f.ramp==='x'?[0,0,angle]:[-angle,0,0];
+   if(f.id==='rampe-portique')projectJanusPhotoUV(g,x,z);
    at(x,z).add(g,f.id==='rampe-portique'?gantryRampTread:M.rust,matrix([x,y-.10,z],rotation));g.dispose();
    for(const side of [-1,1]){
     const a=f.ramp==='x'?[f.x1,f.from+1,z+d*.48*side]:[x+w*.48*side,f.from+1,f.z1],c=f.ramp==='x'?[f.x2,f.to+1,z+d*.48*side]:[x+w*.48*side,f.to+1,f.z2];
@@ -1324,6 +1313,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    sector.lineTo(Math.cos(hi)*inner,Math.sin(hi)*inner);
    sector.absarc(0,0,inner,hi,lo,true);sector.closePath();
    const tread=new T.ExtrudeGeometry(sector,{depth:.129,bevelEnabled:false,curveSegments:2});
+   projectJanusPhotoUV(tread,x,z);
    at(X,Z).add(tread,crownTread,matrix([x,9.109,z],[-Math.PI/2,0,0]));tread.dispose();
    if(i%2===0){
     b(galvWeather,X,9.082,Z,.132,.093,1.254,a);

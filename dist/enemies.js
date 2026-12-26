@@ -1,3 +1,4 @@
+import {trackAnimatedArmor} from './armor-contact.js';
 import {addRPT17RefBody,addRPT17RefLeg,addRPT17RefTools,RPT17_REF_TOOL_PIVOTS,RPT17_REF_REVISION} from './rpt17-reference.js';
 import {RPT17_DEPTH_SCALE,RPT17_STANCE,RPT17_EYE,RPT17_REST_BOB,rpt17FootStep} from './rpt17-motion.js';
 import {OT01} from './ot01-behavior.js';
@@ -514,5 +515,5 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawle
     if(probe)installProbeS19V3(root,pelvis,{showOpenDucts:chassisFinish==='m12'});
     return root;
   }
-  return {create(...args){const actor=create(...args),animate=actor.userData.animate;if(animate)actor.userData.animate=(...pose)=>{const entity=pose[3],time=pose[4]??pose[0];if(entity?.iemUntil>time)return;return animate.apply(actor.userData,pose);};return actor;}};
+  return {create(...args){const actor=create(...args),animate=actor.userData.animate;if(animate)actor.userData.animate=(...pose)=>{const entity=pose[3],time=pose[4]??pose[0];if(entity?.id!=null)trackAnimatedArmor(entity,actor);if(entity?.iemUntil>time)return;return animate.apply(actor.userData,pose);};return actor;}};
 }

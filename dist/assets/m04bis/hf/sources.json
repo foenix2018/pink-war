@@ -1,0 +1,63 @@
+{
+  "dataset": "hanshuo123i/polyhaven-textures-1k",
+  "revision": "1e9f0c560ef92f1422dbaa3f2e8776f4903648f1",
+  "sources": [
+    {
+      "role": "tread",
+      "asset": "metal_plate",
+      "channel": "diff",
+      "source": "https://huggingface.co/datasets/hanshuo123i/polyhaven-textures-1k/blob/1e9f0c560ef92f1422dbaa3f2e8776f4903648f1/metal_plate/metal_plate_diff_1k.jpg",
+      "sha256": "c6b6739eac2c75ccc898e753d7833df24eafbdb9aa92fb6eabfb92abd1a680a5",
+      "bytes": 692234,
+      "license": "CC0-1.0"
+    },
+    {
+      "role": "tread",
+      "asset": "metal_plate",
+      "channel": "nor_gl",
+      "source": "https://huggingface.co/datasets/hanshuo123i/polyhaven-textures-1k/blob/1e9f0c560ef92f1422dbaa3f2e8776f4903648f1/metal_plate/metal_plate_nor_gl_1k.jpg",
+      "sha256": "994f851a84d52b51e97906021a1b7070ee6eac9a789fef041132268de47d8e6b",
+      "bytes": 770307,
+      "license": "CC0-1.0"
+    },
+    {
+      "role": "tread",
+      "asset": "metal_plate",
+      "channel": "rough",
+      "source": "https://huggingface.co/datasets/hanshuo123i/polyhaven-textures-1k/blob/1e9f0c560ef92f1422dbaa3f2e8776f4903648f1/metal_plate/metal_plate_rough_1k.jpg",
+      "sha256": "756308485ce742a52831453c296452f48cf0adead7d85adfffd34c08dce23ec1",
+      "bytes": 775206,
+      "license": "CC0-1.0"
+    },
+    {
+      "role": "coating",
+      "asset": "green_metal_rust",
+      "channel": "diff",
+      "source": "https://huggingface.co/datasets/hanshuo123i/polyhaven-textures-1k/blob/1e9f0c560ef92f1422dbaa3f2e8776f4903648f1/green_metal_rust/green_metal_rust_diff_1k.jpg",
+      "sha256": "4509ab0cb1cf6bf9b9f970450a41f83ebd9bff178006deae568ff34b404856fc",
+      "bytes": 212088,
+      "license": "CC0-1.0"
+    },
+    {
+      "role": "coating",
+      "asset": "green_metal_rust",
+      "channel": "nor_gl",
+      "source": "https://huggingface.co/datasets/hanshuo123i/polyhaven-textures-1k/blob/1e9f0c560ef92f1422dbaa3f2e8776f4903648f1/green_metal_rust/green_metal_rust_nor_gl_1k.jpg",
+      "sha256": "8ecb28b0ea4026b740ce492e3f606f61a76bdce1f78cb2e29287bf9a56c54a80",
+      "bytes": 121379,
+      "license": "CC0-1.0"
+    },
+    {
+      "role": "coating",
+      "asset": "green_metal_rust",
+      "channel": "rough",
+      "source": "https://huggingface.co/datasets/hanshuo123i/polyhaven-textures-1k/blob/1e9f0c560ef92f1422dbaa3f2e8776f4903648f1/green_metal_rust/green_metal_rust_rough_1k.jpg",
+      "sha256": "f214f22608dd75aa3e7b4da8bffac97c344cbacbc50f49ba0beb0236701a622c",
+      "bytes": 124360,
+      "license": "CC0-1.0"
+    }
+  ],
+  "author": "Rob Tuytel",
+  "license": "CC0-1.0",
+  "official_license": "https://polyhaven.com/license"
+}

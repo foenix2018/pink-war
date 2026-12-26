@@ -45,7 +45,7 @@ async function start(){
    renderer=made.renderer;canvas=made.canvas;
    renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=false;resize();
   }
-  const {createM20Film}=await import('./m20-film-controller.js?v=premier-matin-2');
+  const {createM20Film}=await import('./m20-film-controller.js?v=gold-v3');
   if(disposed)return;
   film=createM20Film(T,{compact:m20CompactProfile(profile,quality)||navigator.maxTouchPoints>1,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,gear:{ghju:readNanoProfile('ghju').equippedSuit,lylu:readNanoProfile('lylu').equippedSuit},getContext:()=>settings.sound===false?null:audioCtx,renderer,element:$('m20-film')});
   $('panel').hidden=true;await film.ready;

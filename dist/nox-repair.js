@@ -1,9 +1,8 @@
 // NOX-1 : état de réparation. Module pur (ni Three, ni DOM) : lu par la planque, le chapitre 6 et les tests.
 //
 // Histoire : NOX est retrouvé en morceaux dans les débris de la fonderie (fin du chapitre 6), ramené à l'atelier de la planque et
-// branché à sa propre réserve de nano. À chaque fin de mission (chapitres 7 à 18) une étape de réparation devient possible ;
-// elle n'a lieu que si la réserve de NOX contient assez de nano. Il est entièrement réparé quand le chapitre 18 est terminé
-// ET que sa réserve atteint 5 000 nano.
+// branché à sa propre réserve de nano. Gold V3 : le plan des Sables muets (après N8) déverrouille toutes les étapes restantes.
+// La réserve de 5 000 nano reste obligatoire ; les anciens profils qui ont atteint N18 restent valides.
 export const NOX_FOUND_CHAPTER = 6;
 export const NOX_FIRST_REPAIR_CHAPTER = 7;
 export const NOX_FINAL_CHAPTER = 18;
@@ -30,13 +29,24 @@ export const NOX_STEPS = Object.freeze([
 export const NOX_PARTS = Object.freeze(['head', 'torso', 'pelvis', 'legR', 'legL', 'armR', 'armL', 'antR', 'antL']);
 
 const int = (v, max = Infinity) => Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
-export const freshNox = () => ({ found: false, reserve: 0, shown: 0 });
+export const freshNox = () => ({ found: false, reserve: 0, shown: 0, planAcquired: false });
 export function normalizeNox(v) {
   if (!v || typeof v !== 'object') return freshNox();
-  return { found: v.found === true, reserve: int(v.reserve, NOX_TARGET), shown: int(v.shown, NOX_STAGES) };
+  return { found: v.found === true, reserve: int(v.reserve, NOX_TARGET), shown: int(v.shown, NOX_STAGES), planAcquired: v.planAcquired === true };
 }
-// Combien de chapitres de réparation (7 à 18) ont été terminés.
+// Le plan est partagé par les deux héros ; un ancien I1 terminé est accepté sans obliger à rejouer.
+export function readNoxPlanAcquired(hero,storage){
+ try{if(storage?.getItem('pink-war-sables-nox-plan')==='1')return true;
+  const old=JSON.parse(storage?.getItem('pink-war-sables-radio-'+(hero==='lylu'?'lylu':'ghju'))||'null');
+  return old?.completed===true||old?.exitReached===true;
+ }catch{return false;}
+}
+export function noxWithPlan(profile,hero,storage){
+ const nox=normalizeNox(profile?.nox);nox.planAcquired ||= readNoxPlanAcquired(hero,storage);return {...profile,nox};
+}
+// Combien d’étapes sont autorisées : le plan déverrouille le reste, sinon progression historique.
 export function noxUnlocked(profile) {
+  if(normalizeNox(profile?.nox).planAcquired)return NOX_STAGES;
   const done = profile?.completed || [];
   let n = 0;
   for (let c = NOX_FIRST_REPAIR_CHAPTER; c <= NOX_FINAL_CHAPTER; c++) if (done.includes(c)) n++;
@@ -49,9 +59,9 @@ export function noxStatus(profile) {
   const nox = normalizeNox(profile?.nox), found = (profile?.completed || []).includes(NOX_FOUND_CHAPTER);
   const unlocked = found ? noxUnlocked(profile) : 0;
   const funded = Math.min(NOX_STAGES, Math.floor(nox.reserve / NOX_STEP + 1e-9));
-  // Étape finale : il faut le chapitre 18 ET les 5 000 nano (les étapes intermédiaires suivent le plus petit des deux).
+  // Étape finale : plan validé OU parcours historique N18, ET 5 000 nano.
   const stage = found ? Math.min(unlocked, funded) : 0;
-  const repaired = found && stage >= NOX_STAGES && (profile.completed || []).includes(NOX_FINAL_CHAPTER) && nox.reserve >= NOX_TARGET;
+  const repaired = found && stage >= NOX_STAGES && (nox.planAcquired || (profile.completed || []).includes(NOX_FINAL_CHAPTER)) && nox.reserve >= NOX_TARGET;
   let blocked = null, need = 0;
   if (found && !repaired) {
     const next = stage + 1, needMission = unlocked < next, needNano = funded < next;
@@ -60,7 +70,7 @@ export function noxStatus(profile) {
   }
   const nextChapter = found && unlocked < NOX_STAGES ? NOX_FIRST_REPAIR_CHAPTER + unlocked : null;
   return {
-    found, reserve: nox.reserve, shown: Math.min(nox.shown, stage), target: NOX_TARGET, step: NOX_STEP, unlocked, funded, stage, repaired,
+    found, planAcquired:nox.planAcquired, reserve: nox.reserve, shown: Math.min(nox.shown, stage), target: NOX_TARGET, step: NOX_STEP, unlocked, funded, stage, repaired,
     phase: noxPhase(repaired ? NOX_STAGES : stage), blocked, need, nextChapter,
     fillRatio: nox.reserve / NOX_TARGET, nextStep: repaired ? null : NOX_STEPS[Math.min(stage, NOX_STAGES - 1)]
   };
@@ -117,7 +127,7 @@ export function noxRepairedInStorage(storage) {
     if (!store) return false;
     return ['ghju', 'lylu'].some(hero => {
       const raw = store.getItem('pink-wars-hideout-v1-' + hero); if (!raw) return false;
-      const p = JSON.parse(raw); return p?.version === 1 && noxStatus(p).repaired;
+      const p = JSON.parse(raw); return p?.version === 1 && noxStatus(noxWithPlan(p,hero,store)).repaired;
     });
   } catch { return false; }
 }

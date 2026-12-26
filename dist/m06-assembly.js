@@ -18,6 +18,7 @@ export function assemblyMotion(z,dt,on){
 }
 
 export function createM06Assembly(T,root,M,{low=false}={}){
+ let kit=null;const setKit=v=>{kit=v;};
  const armList=[],gates=[],v=new T.Object3D();
  const box=new T.BoxGeometry(1,1,1);
  const barrel=new T.CylinderGeometry(1,1,1,low?10:16);
@@ -37,9 +38,9 @@ export function createM06Assembly(T,root,M,{low=false}={}){
   if(!g.has(m))g.set(m,[]);v.position.set(...pos);v.scale.set(...s);v.quaternion.identity();if(rot)v.quaternion.copy(rot);
   v.updateMatrix();g.get(m).push((geo.index?geo.toNonIndexed():geo.clone()).applyMatrix4(v.matrix));
  }
- function emit(g,parent){for(const [m,geos] of g){
+ function emit(g,parent,tag=''){for(const [m,geos] of g){
   const merged=mergeGeometries(geos);geos.forEach(o=>o.dispose());
-  if(merged){const mesh=new T.Mesh(merged,m);parent.add(mesh);}
+  if(merged){const mesh=new T.Mesh(merged,m);if(tag)mesh.name=tag;parent.add(mesh);}
  }}
  function rail(o){
   const g=new Map(),{x,z,hz}=o;
@@ -56,7 +57,7 @@ export function createM06Assembly(T,root,M,{low=false}={}){
    add(g,M.oxidised,[x,.97,z+p],[3.72,.33,.32]);
    for(const s of [-1,1])add(g,M.yellow,[x+s*1.32,1.15,z+p],[.62,.06,.33]);
   }
-  emit(g,root);
+  emit(g,root,'M06 rail assemblage');
   for(const z of [4,22,44]){
    const station=new T.Group();station.position.set(x,0,z);root.add(station);
    const staticParts=new Map(),lenses=new Map();
@@ -74,7 +75,7 @@ export function createM06Assembly(T,root,M,{low=false}={}){
    axial(staticParts,M.graphite,[-.95,4.38,.29],[.95,4.38,.29],.14,.11,hood);
    add(staticParts,M.yellow,[0,4.48,-.325],[.98,.16,.086]);
    for(let j=0;j<4;j++)add(lenses,green,[(j-1.5)*.49,4.29,0],[.29,.061,.14]);
-   emit(staticParts,station);
+   if(!kit?.attach('ASSEMBLY_GATE',station))emit(staticParts,station);else for(const geos of staticParts.values())geos.forEach(x=>x.dispose());
    const lights=new T.Group();emit(lenses,lights);station.add(lights);gates.push({lights,z});
   }
  }
@@ -86,7 +87,7 @@ export function createM06Assembly(T,root,M,{low=false}={}){
    add(g,M.steel,[s*.66,.14,-.43],[.16,.22,.21],barrel);
   }
   add(g,M.oxidised,[0,.025,0],[1.54,.12,1.10],chamfer);
-  const piece=new T.Group();emit(g,piece);parent.add(piece);return piece;
+  const piece=new T.Group();if(!kit?.attach('ASSEMBLY_CRADLE',piece))emit(g,piece);else for(const geos of g.values())geos.forEach(x=>x.dispose());parent.add(piece);return piece;
  }
  function arm(o,offset){
   const base=new T.Group();base.name='BR-11 · cellule de manutention';
@@ -95,7 +96,7 @@ export function createM06Assembly(T,root,M,{low=false}={}){
   add(pedestal,M.graphite,[0,.42,0],[.65,.43,.65],barrel);
   add(pedestal,M.yellow,[0,.61,0],[.56,.18,.56],chamfer);
   for(let i=0;i<8;i++){const a=i*Math.PI/4;add(pedestal,M.dark,[.66*Math.cos(a),.28,.65*Math.sin(a)],[.056,.08,.056],chamfer);}
-  emit(pedestal,base);
+  if(!kit?.attach('ARM_BASE',base))emit(pedestal,base);else for(const geos of pedestal.values())geos.forEach(x=>x.dispose());
   const swivel=new T.Group(),elbow=new T.Group(),wrist=new T.Group();swivel.position.y=.68;
   elbow.position.set(0,1.56,.41);wrist.position.set(0,.15,1.37);
   base.add(swivel);swivel.add(elbow);elbow.add(wrist);
@@ -113,7 +114,7 @@ export function createM06Assembly(T,root,M,{low=false}={}){
    axial(head,M.steel,[s*.13,-.04,.24],[s*.18,-.21,.51],.054,.04);
    axial(head,M.dark,[s*.18,-.21,.51],[s*.08,-.28,.58],.052,.045);
   }
-  emit(lower,swivel);emit(upper,elbow);emit(head,wrist);
+  for(const [name,parts,parent] of [['ARM_LOWER',lower,swivel],['ARM_UPPER',upper,elbow],['ARM_WRIST',head,wrist]]){if(!kit?.attach(name,parent))emit(parts,parent);else for(const geos of parts.values())geos.forEach(x=>x.dispose());}
   const status=new T.Mesh(sphere,green);status.position.set(0,.70,-.47);status.scale.set(.11,.072,.062);base.add(status);
   const tip=new T.Mesh(sphere,hot);tip.position.set(0,-.235,.56);tip.scale.setScalar(.115);wrist.add(tip);
   armList.push({base,swivel,elbow,wrist,status,tip,offset,z:o.z});
@@ -145,5 +146,5 @@ export function createM06Assembly(T,root,M,{low=false}={}){
   }
   return{arms:armList.length,active,scanning,gates:gates.length,gatesOn,stopped:[...cuts].sort(),rail:!!running};
  }
- return{rail,cradle,arm,update};
+ return{rail,cradle,arm,update,setKit};
 }

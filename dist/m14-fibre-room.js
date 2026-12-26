@@ -11,7 +11,7 @@ export function fibreRoomCollisions(){
  const b=(id,x,z,hx,hz,height)=>({id:'m14-fibre-'+id,kind:'mobilier fibre',x:p.x-x,z:p.z-z,hx,hz,y:p.y,height,navPad:.07});
  return [...[-1.66,0,1.66].map((x,i)=>b('bay-'+i,x,0,.675,.566,2.77)),b('service',2.92,2.45,.53,1.01,1.04)];
 }
-export function attachM14Fibre(T,parent,{compact=false,fetchImpl=globalThis.fetch,canvasFactory=()=>globalThis.document?.createElement('canvas')}={}){
+export function attachM14Fibre(T,parent,{compact=false,fetchImpl=globalThis.fetch,photoKit=null,canvasFactory=()=>globalThis.document?.createElement('canvas')}={}){
  const root=new T.Group();root.name='M14 / distribution optique';root.position.set(FIBRE_ROOM.x,FIBRE_ROOM.y,FIBRE_ROOM.z);root.rotation.y=Math.PI;parent.add(root);
  const make=(color,emissive,roughness=.53)=>new T.MeshStandardMaterial({color,roughness,metalness:.37,emissive,emissiveIntensity:.34});
  const palette={dark:make(0x243241,0x405362),steel:make(0x81999f,0x657785),cable:make(0x202c3b,0x142a37,.73),red:make(0xb26269,0x8c3f49),blue:make(0x4389b3,0x376689),amber:make(0xb78a58,0x8e6e45)};
@@ -46,6 +46,9 @@ export function attachM14Fibre(T,parent,{compact=false,fetchImpl=globalThis.fetc
    if(model.triangles<=0||model.triangles>(compact?8500:11200)||packed.length>(compact?113000:140000)||model.primitives.length!==6||new Set(model.primitives.map(a=>a.material)).size!==6||model.primitives.some(p=>!Object.hasOwn(palette,p.material))){
     for(const a of model.primitives)a.geometry.dispose();throw Error('Répartiteur hors budget');
    }
+   await photoKit?.ready;
+   if(disposed){for(const p of model.primitives)p.geometry.dispose();return false;}
+   if(model.primitives.some(p=>p.material==='steel'&&p.geometry.attributes.uv))photoKit?.bind(palette.steel,'metal');
    for(const p of model.primitives)mesh(p.geometry,palette[p.material]);
    for(let i=0;i<3;i++)addLabel(i);
    for(const o of fallback){o.geometry.dispose();o.removeFromParent();}

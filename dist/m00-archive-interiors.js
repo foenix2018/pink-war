@@ -14,7 +14,7 @@ const take={
  caserne:{eye:[3.72,1.79,4.87],focus:[-.77,1.54,-2.52],fov:65},
 };
 const ramps={floor:[0x677577,.91,0],joint:[0x233640,.92,0],enamel:[0xb8c9c7,.77,.04],stone:[0xaaa18d,.86,.025],blue:[0x4c6a76,.75,.13],grey:[0x7d9192,.78,.17],dark:[0x293d44,.58,.29],metal:[0x8a9b9e,.47,.44],copper:[0x9e6643,.55,.42],paper:[0xd6cbb0,.90,.01],wood:[0x9a775e,.79,.02],glass:[0x638d92,.29,.12],light:[0xccf2ed,.40,.03],amber:[0xffb871,.50,.02],cyan:[0x7ed7d9,.44,.03],cloth:[0x586562,.93,.01]};
-export function createPrologueArchive(T,id,{furnished=true,compact=true,makeCanvas=()=>document.createElement('canvas')}={}){
+export function createPrologueArchive(T,id,{furnished=true,compact=true,playable=false,makeCanvas=()=>document.createElement('canvas')}={}){
  const p=ARCHIVE_ROOMS[id];if(!p)throw new Error('Dossier inconnu');
  const scene=new T.Scene(),group=new T.Group();scene.add(group);group.name=p.name;
  const cam=take[id],camera=new T.PerspectiveCamera(cam.fov,1120/625,.06,110);
@@ -25,6 +25,20 @@ export function createPrologueArchive(T,id,{furnished=true,compact=true,makeCanv
  let parts=0,triangleCount=0;
  const batches=new Map(),fixed=[],extras=[],maps=[];
  const mats=Object.fromEntries(Object.entries(ramps).map(([k,[color,roughness,metalness]])=>[k,new T.MeshStandardMaterial({color,roughness,metalness})]));
+ let retired=false;
+ // Use the game's existing photographs only in the civilian playable room.
+ // No new mesh, UV seam, object, or cinematic material is introduced.
+ const metric=new Map();if(playable&&id==='caserne'){
+  const loader=new T.TextureLoader(),cache=new Map();
+  function map(file,srgb){const k=file+'|'+srgb;if(cache.has(k))return cache.get(k);const t=loader.load(new URL('./assets/'+file,import.meta.url).href,ready=>{if(retired)ready.dispose();},undefined,()=>{});t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=compact?2:4;cache.set(k,t);maps.push(t);return t;}
+  function finish(keys,files,scale){const diffuse=map(files[0],true),normal=files[1]&&(!compact||keys.includes('stone'))?map(files[1],false):null,rough=files[2]&&(!compact||keys.includes('stone'))?map(files[2],false):null;for(const k of keys){const m=mats[k];m.map=diffuse;if(normal){m.normalMap=normal;m.normalScale.set(.15,.15);}if(rough)m.roughnessMap=rough;metric.set(k,scale);m.needsUpdate=true;}}
+  finish(['stone','floor'],['cc0/vesper-concrete_diff_512.jpg','cc0/concrete_floor_normal_512.jpg','cc0/concrete_floor_rough_512.jpg'],.57);
+  finish(['enamel','grey'],['cc0/vesper-paint_diff_512.jpg'],.58);
+  finish(['wood'],['m18/mat-bois-c-m.webp','m18/mat-bois-n.webp','m18/mat-bois-r-m.webp'],.74);
+  finish(['metal'],['hideout/steel-color.jpg'],.86);
+  mats.stone.color.setHex(0xd2cfc8);mats.wood.color.setRGB(1.26,1.05,.80);mats.enamel.color.setRGB(1.18,1.18,1.16);
+  scene.children.find(o=>o.isHemisphereLight).intensity=2.1;daylight.intensity=2.0;fill.intensity=12;
+ }
  for(const [k,n] of [['light',.78],['amber',.69],['cyan',.46],['glass',.11]]){mats[k].emissive.setHex(ramps[k][0]);mats[k].emissiveIntensity=n;}
  function shade(k,g,x,y,z,ry=0){
   if(ry)g.rotateY(ry);g.translate(x,y,z);
@@ -256,8 +270,10 @@ export function createPrologueArchive(T,id,{furnished=true,compact=true,makeCanv
   }
  }
  for(const [k,items] of batches){
-  const g=mergeGeometries(items);items.forEach(p=>p.dispose());compactFixedVertices(T,g);g.computeBoundingSphere();
+  const g=mergeGeometries(items);items.forEach(p=>p.dispose());
+  if(metric.has(k)){const {position,normal,uv}=g.attributes,f=metric.get(k);for(let i=0;i<position.count;i++){const x=position.getX(i),y=position.getY(i),z=position.getZ(i),nx=Math.abs(normal.getX(i)),ny=Math.abs(normal.getY(i));if(ny>.55)uv.setXY(i,x*f,z*f);else if(nx>.5)uv.setXY(i,z*f,y*f);else uv.setXY(i,x*f,y*f);}}
+  compactFixedVertices(T,g);g.computeBoundingSphere();
   const o=new T.Mesh(g,mats[k]);o.receiveShadow=true;group.add(o);triangleCount+=g.index.count/3;fixed.push(g);
  }
- return {scene,camera,stats:()=>({id,furnished,parts,triangleCount,draws:fixed.length+extras.length}),dispose(){fixed.forEach(g=>g.dispose());extras.forEach(o=>{o.geometry.dispose();o.material.dispose();});maps.forEach(m=>m.dispose());Object.values(mats).forEach(m=>m.dispose());scene.clear();}};
+ return {scene,camera,stats:()=>({id,furnished,parts,triangleCount,draws:fixed.length+extras.length}),dispose(){retired=true;fixed.forEach(g=>g.dispose());extras.forEach(o=>{o.geometry.dispose();o.material.dispose();});maps.forEach(m=>m.dispose());Object.values(mats).forEach(m=>m.dispose());scene.clear();}};
 }

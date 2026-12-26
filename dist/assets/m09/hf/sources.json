@@ -1,0 +1,121 @@
+{
+  "provider": "Hugging Face",
+  "repo": "hanshuo123i/polyhaven-textures-1k",
+  "revision": "1e9f0c560ef92f1422dbaa3f2e8776f4903648f1",
+  "licenseUrl": "https://polyhaven.com/license",
+  "assets": [
+    {
+      "asset": "bark_brown_01",
+      "author": "Rob Tuytel",
+      "official": "https://polyhaven.com/a/bark_brown_01",
+      "license": "CC0-1.0",
+      "physicalSizeMetres": 1,
+      "files": [
+        {
+          "path": "bark_brown_01/bark_brown_01_diff_1k.jpg",
+          "sha256": "4213441aebcb72b9911f5a860e9ce74a61a8f6ce3b9c23d1f204173e7e7f6066",
+          "gitBlobSha1": "972b853de21b1fda01ed099dc887f15668b7bb23",
+          "bytes": 729893,
+          "output": "bark_brown_01_diff_256.jpg",
+          "outputSha256": "e6128937744371b82c53b5f06ae0ffc7a8f5f32ab3c02ccdd9e338962274436d",
+          "outputBytes": 22878,
+          "size": [
+            256,
+            256
+          ],
+          "processing": "linear RGB mean calibrated to original procedural bark, or original matte soil with corrected multiplier",
+          "hfRepoOid": "19a4187c3f2e11455d7161ec16fe27d2ca89bbd3",
+          "hfLfs": true,
+          "hfXet": true
+        },
+        {
+          "path": "bark_brown_01/bark_brown_01_nor_gl_1k.jpg",
+          "sha256": "9d1537b3429579436a62890bb7c5050a0172a15ce768787eacde81c5ccefc9cc",
+          "gitBlobSha1": "75a3d37e26af614769b005bcce856171310b1f49",
+          "bytes": 1226534,
+          "output": "bark_brown_01_nor_gl_256.jpg",
+          "outputSha256": "51764907543eb3674832a6614b0f2ea80e58c344d06e0dd655376611566f8c1f",
+          "outputBytes": 49566,
+          "size": [
+            256,
+            256
+          ],
+          "processing": "OpenGL normals renormalized after resampling",
+          "hfRepoOid": "45db47661c1040bdb2f7a074e363e9309e2405e3",
+          "hfLfs": true,
+          "hfXet": true
+        },
+        {
+          "path": "bark_brown_01/bark_brown_01_rough_1k.jpg",
+          "sha256": "4e7f62508cf77faebfeee15ffb571ff02c45c18d5174aa19fcb8b98506359c5c",
+          "gitBlobSha1": "2cfa601d94f9270c60a54d1e5c056de8914adc51",
+          "bytes": 201307,
+          "output": "bark_brown_01_rough_128.jpg",
+          "outputSha256": "077e56844240da9b24c0ef894dcb4c0e65b0f4b658e968d4427d7f26d80d6936",
+          "outputBytes": 2318,
+          "size": [
+            128,
+            128
+          ],
+          "processing": "roughness scan downsampled; matte finish retained",
+          "hfRepoOid": "46c138f0d07dfbaa46190c6922e93d550becb962",
+          "hfLfs": true,
+          "hfXet": true
+        }
+      ]
+    },
+    {
+      "asset": "farm_soil",
+      "author": "Amal Kumar",
+      "official": "https://polyhaven.com/a/farm_soil",
+      "license": "CC0-1.0",
+      "physicalSizeMetres": 2,
+      "files": [
+        {
+          "path": "farm_soil/farm_soil_diff_1k.jpg",
+          "sha256": "bfa2850109d1018ecb25342d9f17a5a81e826f7c67edfcaa7c878b60e62cc010",
+          "gitBlobSha1": "1b98d1afbe231a6276767f012dc1b7b6e41d7f54",
+          "bytes": 735837,
+          "output": "farm_soil_diff_256.jpg",
+          "outputSha256": "17593979a7e83bf6dfbbdee1f40c966a1ad45997c13b57037d5cc73a50dd9b64",
+          "outputBytes": 15144,
+          "size": [
+            256,
+            256
+          ],
+          "processing": "linear RGB mean calibrated to original procedural bark, or original matte soil with corrected multiplier",
+          "hfRepoOid": "5be446fd2fa5777116fed2dd52c81c0dbe749800",
+          "hfLfs": true,
+          "hfXet": true
+        },
+        {
+          "path": "farm_soil/farm_soil_nor_gl_1k.jpg",
+          "sha256": "d67b68bf19c1176af28b19cbc55e13365ef4653faa7a00650fe9ffed5e03b35a",
+          "gitBlobSha1": "5e543322720cdc8cb919f08ba9117d039ac6523f",
+          "bytes": 1541114,
+          "output": "farm_soil_nor_gl_128.jpg",
+          "outputSha256": "344556ee7a341f39e15dcf4460fc0be1aa620ed022e2be9fbae0423839d3e4c0",
+          "outputBytes": 12951,
+          "size": [
+            128,
+            128
+          ],
+          "processing": "OpenGL normals renormalized after resampling",
+          "hfRepoOid": "6e6b4cf84bf8947454bffaa12226e59f36298e6c",
+          "hfLfs": true,
+          "hfXet": true
+        },
+        {
+          "path": "farm_soil/farm_soil_rough_1k.jpg",
+          "sha256": "e20991112d705bfb0fce2fe2e8f770b5ec62dfd31c5636aa096b9e0dd2765c17",
+          "gitBlobSha1": "3b0db27fc623dab8170803d17b46dd4f8778b6a9",
+          "bytes": 279247,
+          "processing": "Verified roughness near-constant mean 248.95/255; keep original roughness scalar .98 to avoid unnecessary texture.",
+          "hfRepoOid": "5fe8bdc62c7eca9162ccc9962d0a3595af4b5f53",
+          "hfLfs": true,
+          "hfXet": true
+        }
+      ]
+    }
+  ]
+}

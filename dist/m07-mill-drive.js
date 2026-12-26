@@ -1,3 +1,4 @@
+import {createM07WoodPhoto} from './m07-hf-materials.js?v=1';
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 
@@ -32,15 +33,14 @@ function makeApron(T,at,ground){
  const slab=new T.Mesh(g,pavement);slab.name='Moulin · lit de grès au sol de la transmission';slab.receiveShadow=true;at.add(slab);
  return pavement;
 }
-export function mountM07MillDrive(T,scene,mill,height,{loader=new GLTFLoader()}={}){
+export function mountM07MillDrive(T,scene,mill,height,{loader=new GLTFLoader(),low=false}={}){
  const datum=m07MillDriveDatum(mill,height),root=new T.Group();
  root.name='Moulin · transmission ancienne derrière la roue';
  root.position.set(datum.x,datum.y,datum.z);scene.add(root);
  const tl=new T.TextureLoader();
  const slate=tl.load('./assets/m07-ford-slate/schiste-roule.webp');
  slate.colorSpace=T.SRGBColorSpace;slate.wrapS=slate.wrapT=T.RepeatWrapping;
- const plank=tl.load('./assets/m17/wood_planks_dirt_diff_512.jpg');
- plank.colorSpace=T.SRGBColorSpace;plank.wrapS=plank.wrapT=T.RepeatWrapping;
+ const oakPhoto=createM07WoodPhoto(T,tl,{low});
  const pad=makeApron(T,scene,height);pad.map=slate;pad.needsUpdate=true;
  function dress(o,n){
   const g=o.geometry,pp=g.attributes.position,uv=new Float32Array(pp.count*2),q=new T.Vector3(),side=new T.Vector3();
@@ -56,12 +56,11 @@ export function mountM07MillDrive(T,scene,mill,height,{loader=new GLTFLoader()}=
    }
   }
   g.setAttribute('uv',new T.BufferAttribute(uv,2));
-  o.material.map=n.includes('Chêne')?plank:slate;
-  if(n.includes('Chêne'))o.material.color.multiplyScalar(2.5);
-  else o.material.color.multiplyScalar(1.33);
+  if(n.includes('Chêne')){oakPhoto.bind(o.material);o.material.color.multiplyScalar(2.5);}
+  else {o.material.map=slate;o.material.color.multiplyScalar(1.33);}
   o.material.needsUpdate=true;
  }
- const wood=new T.MeshStandardMaterial({name:'Chêne sombre',roughness:.92,color:0x584336});
+ const wood=oakPhoto.bind(new T.MeshStandardMaterial({name:'Chêne sombre',roughness:.92,color:0x584336}));
  const batches=[
   new T.CylinderGeometry(.132,.132,2.095,10).rotateZ(Math.PI/2).translate(1.09,0,0),
   new T.CylinderGeometry(.89,.89,.175,18).rotateZ(Math.PI/2).translate(1.48,0,0),
@@ -87,10 +86,10 @@ export function mountM07MillDrive(T,scene,mill,height,{loader=new GLTFLoader()}=
     o.receiveShadow=true;materials++;
    });
    if(materials){
-    root.add(asset.scene);root.remove(skeleton);skeleton.geometry.dispose();wood.dispose();loaded=true;
+    root.add(asset.scene);root.remove(skeleton);skeleton.geometry.dispose();oakPhoto.unbind(wood);wood.dispose();loaded=true;
    }
    complete(loaded);
   },undefined,()=>complete(false));
  });
- return {root,datum,ready,stats:()=>({blender:loaded,triangles,materials})};
+ return {root,datum,ready,disposePhoto:()=>oakPhoto.dispose(),stats:()=>({blender:loaded,triangles,materials})};
 }

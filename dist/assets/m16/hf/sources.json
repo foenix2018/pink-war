@@ -1,0 +1,48 @@
+{
+  "license": "CC0-1.0",
+  "materials": {
+    "source": "https://polyhaven.com/a/plaster_grey_04",
+    "author": "Rob Tuytel",
+    "license": "https://polyhaven.com/license",
+    "widthMeters": 1.5,
+    "huggingFace": "hanshuo123i/polyhaven-textures-1k",
+    "revision": "1e9f0c560ef92f1422dbaa3f2e8776f4903648f1",
+    "files": [
+      {
+        "path": "plaster_grey_04/plaster_grey_04_diff_1k.jpg",
+        "sha256": "e78df7d6e762fe767634278e14316564e0d4510031986239458994ec9fc5410d"
+      },
+      {
+        "path": "plaster_grey_04/plaster_grey_04_nor_gl_1k.jpg",
+        "sha256": "9d0eb5299f797c07eb841737eb7164755a2c8a2363540e175a76188a2aa5a2dc"
+      },
+      {
+        "path": "plaster_grey_04/plaster_grey_04_rough_1k.jpg",
+        "sha256": "0d8cc6216ac3dc9dc4339cb17a08d249f7341961f432ae1451c35cdff222869b"
+      }
+    ],
+    "output": "Diffuse color-matched cool plaster 256px; renormalized GL normals 128px; roughness 128px."
+  },
+  "sound": {
+    "source": "https://freesound.org/people/greatsoundstube/sounds/630554/",
+    "author": "greatsoundstube",
+    "title": "Extractor fan high speed.wav",
+    "license": "CC0-1.0",
+    "huggingFaceCatalog": "Chr0my/freesound.org",
+    "row": 1947,
+    "recording": "https://cdn.freesound.org/previews/630/630554_13885154-hq.mp3",
+    "sha256": "7ea51b3261a7aeb210e703c6965128d509f16f525dceeda59c2be90f0ce0e130",
+    "output": "15-20s excerpt; mono 16kHz 48kbps MP3; +11.8dB; RMS -20.9dB, peak -8.6dB."
+  },
+  "reused": [
+    "../../m12/hf/sources.json (rubber_tiles)",
+    "../../m11/hf/sources.json (rough_linen)",
+    "../../m15/hf/sources.json (metal_plate_02)"
+  ],
+  "outputs": {
+    "extractor-greatsoundstube.mp3": "8d33ac6f595bbecfe46bdc4e34a8a53ef6e6cff4e5b238aca47910a9967e98bf",
+    "plaster_diff_256.jpg": "d00c3650ffbc80581c376e670a835569c213252b07a1de23b735c8be3fcd606a",
+    "plaster_nor_gl_128.jpg": "f12f58e21e0c6f1015f02a4c29efbd6be7950c66975dd9e4efbc8091a031a120",
+    "plaster_rough_128.jpg": "0a56485e7327b31933ec6cc86b639e205e4f317b95fb773ee686148aeb27b511"
+  }
+}

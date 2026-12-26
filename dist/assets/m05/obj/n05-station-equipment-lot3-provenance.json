@@ -1,0 +1,164 @@
+{
+  "project": "Pink Wars",
+  "level": 5,
+  "lot": 3,
+  "origin": "Original game geometry by Astra 6.2 + Blender 4.3.2; third-party assets only three explicitly CC0 models",
+  "sources": [
+    {
+      "asset": "plastic_crate_02",
+      "author": [
+        "Fabi_G"
+      ],
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/plastic_crate_02",
+      "files": [
+        {
+          "file": "plastic_crate_02.gltf",
+          "md5": "ab133a1d655e004fa2f22f039e24efbe",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/plastic_crate_02/plastic_crate_02_1k.gltf"
+        },
+        {
+          "file": "textures/plastic_crate_02_nor_gl_1k.jpg",
+          "md5": "3fd1bb590ead064e6b7cf6eb3cd46fa6",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_02/plastic_crate_02_nor_gl_1k.jpg"
+        },
+        {
+          "file": "textures/plastic_crate_02_diff_1k.jpg",
+          "md5": "55ddafcf50ffebdb2806e6b863e9b254",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_02/plastic_crate_02_diff_1k.jpg"
+        },
+        {
+          "file": "textures/plastic_crate_02_arm_1k.jpg",
+          "md5": "032b8738359d2423f7bf8dd0aa6f3e5b",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_02/plastic_crate_02_arm_1k.jpg"
+        },
+        {
+          "file": "plastic_crate_02.bin",
+          "md5": "a91c131589eae7242c162782cff0290a",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/plastic_crate_02/plastic_crate_02.bin"
+        }
+      ],
+      "blenderPlacement": {
+        "license": "CC0-1.0",
+        "source": "https://polyhaven.com/a/plastic_crate_02",
+        "sizeBlender": [
+          0.550000011920929,
+          0.44119715690612793,
+          0.2764562964439392
+        ],
+        "sourceTriangles": 5840,
+        "triangles": 1600,
+        "group": "MARKET_CRATE"
+      }
+    },
+    {
+      "asset": "cardboard_box_01",
+      "author": [
+        "Rahul Chaudhary"
+      ],
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/cardboard_box_01",
+      "files": [
+        {
+          "file": "cardboard_box_01.gltf",
+          "md5": "84572b118cc3640acdd9e978869bb3ee",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/cardboard_box_01/cardboard_box_01_1k.gltf"
+        },
+        {
+          "file": "textures/cardboard_box_01_arm_1k.jpg",
+          "md5": "39ea452f95d71ec1362e47dff453c706",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/cardboard_box_01/cardboard_box_01_arm_1k.jpg"
+        },
+        {
+          "file": "cardboard_box_01.bin",
+          "md5": "64bea3a77434981017b8a06da4ccb0df",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/cardboard_box_01/cardboard_box_01.bin"
+        },
+        {
+          "file": "textures/cardboard_box_01_diff_1k.jpg",
+          "md5": "a306e586325d1759ba3225d2b6ad5121",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/cardboard_box_01/cardboard_box_01_diff_1k.jpg"
+        },
+        {
+          "file": "textures/cardboard_box_01_nor_gl_1k.jpg",
+          "md5": "24768abd73f71cfdd7f5be92b18634a7",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/cardboard_box_01/cardboard_box_01_nor_gl_1k.jpg"
+        }
+      ],
+      "blenderPlacement": {
+        "license": "CC0-1.0",
+        "source": "https://polyhaven.com/a/cardboard_box_01",
+        "sizeBlender": [
+          0.32260066270828247,
+          0.4300000071525574,
+          0.28490447998046875
+        ],
+        "sourceTriangles": 16952,
+        "triangles": 1400,
+        "group": "MARKET_CARTON"
+      }
+    },
+    {
+      "asset": "utility_box_02",
+      "author": [
+        "James Ray Cock"
+      ],
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/utility_box_02",
+      "files": [
+        {
+          "file": "utility_box_02.gltf",
+          "md5": "e73af61886eedd147d66e7e295543142",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/utility_box_02/utility_box_02_1k.gltf"
+        },
+        {
+          "file": "textures/utility_box_02_diff_1k.jpg",
+          "md5": "119987b82e0faac169e2109ff5961743",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_02/utility_box_02_diff_1k.jpg"
+        },
+        {
+          "file": "textures/utility_box_02_arm_1k.jpg",
+          "md5": "062e9ea1df88d177e332b1595bb27a12",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_02/utility_box_02_arm_1k.jpg"
+        },
+        {
+          "file": "textures/utility_box_02_nor_gl_1k.jpg",
+          "md5": "6704e7af3075eaf58ff7b7fb791f6610",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_02/utility_box_02_nor_gl_1k.jpg"
+        },
+        {
+          "file": "utility_box_02.bin",
+          "md5": "bff3e7d9375d8c5ea5723ad007e45258",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/utility_box_02/utility_box_02.bin"
+        }
+      ],
+      "blenderPlacement": {
+        "license": "CC0-1.0",
+        "source": "https://polyhaven.com/a/utility_box_02",
+        "sizeBlender": [
+          0.4352276623249054,
+          0.2043677270412445,
+          0.5300000309944153
+        ],
+        "sourceTriangles": 6268,
+        "triangles": 2600,
+        "group": "TRACK_JUNCTION"
+      }
+    }
+  ],
+  "originalModels": [
+    "TICKET",
+    "VENDING",
+    "STALL_BLUE",
+    "STALL_RED",
+    "KIOSK",
+    "JANUS_RACK",
+    "REEL",
+    "STRETCHER",
+    "HALL_CRATES"
+  ],
+  "labelGraphics": "Original Pink Wars canon VESPER TRANSIT/NOVA-KAÏ (source game), no external graphic"
+}

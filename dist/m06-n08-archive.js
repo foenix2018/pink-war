@@ -1,6 +1,6 @@
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
 export const M06_N08_TERMINAL=Object.freeze({x:0,z:-63.4,hx:.8,hz:.6,height:1.10});
-export function createM06N08Archive(T,parent,M,{low=false,makeLabel}={}){
+export function createM06N08Archive(T,parent,M,{low=false,makeLabel,staticBody=null}={}){
  const D=M06_N08_TERMINAL,root=new T.Group();root.name='N-08 / station d’archive reliée au socle';
  root.position.set(D.x,0,D.z);parent.add(root);
  const a=new Assembly(),bezel=new Assembly(),trayArt=new Assembly(),tilt=-.46;
@@ -40,7 +40,7 @@ export function createM06N08Archive(T,parent,M,{low=false,makeLabel}={}){
   const readout=makeLabel(['JOURNAL N-08','ARCHIVE LOCALE'],.623,.167,{accent:'#f6ae8f'});
   readout.position.set(-.23,.018,.107);face.add(readout);
  }
- for(const [batch,group] of [[a,root],[bezel,face],[trayArt,drawer]]){batch.build(group);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;}
+ for(const [batch,group] of [[a,root],[bezel,face],[trayArt,drawer]]){if(batch===a&&staticBody)root.add(staticBody);else batch.build(group);for(const q of batch.items)q.geometry.dispose();batch.items.length=0;}
  return {root,drawer,setState(read,available){
   state.color.setHex(read?0x7af0bb:available?0xffc079:0x91644c);
   drawer.position.z=read?.174:.103;root.userData.archiveState=read?'read':available?'available':'locked';

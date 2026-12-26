@@ -3,6 +3,7 @@ import {approvedRec04Vertices} from './rec04-approved-mesh.js';
 import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
 import {segmentBox} from './world-collision.js';
 import {m03Rec04Patrol} from './m03-rec04-site.js';
+import {trackArmorTarget} from './armor-contact.js';
 
 export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='ORDRE · REC-04 SUIT LE CONVOI'}={}){
  const mesh=buildCampaignRecMesh(T,scene,site,approvedRec04Vertices(),{
@@ -10,6 +11,8 @@ export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='OR
   spinPivot:[0,1.40,-.34],headPivot:[0,1.43,.31],independentHead:true,
  });
  const {root,rotate,head,bundles}=mesh;root.userData.shadowActor={scale:.82};
+ const visualTargetId=root.uuid;
+ trackArmorTarget(scene,{id:visualTargetId},root);
  let health=3,powered=false,alert=false,deadAt=null,finalPos=null,nextNotice=0,flight=null,tick=0;
  const modelY=1.65*site.scale;
  const emitter={id:'rec04',form:'rec04',hp:3,x:0,z:0,elevation:0,motionX:0,motionZ:0,verticalSpeed:0};
@@ -28,7 +31,7 @@ export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='OR
   if(health===0||!powered||!root.visible||!flight)return null;
   const {x,y,z}=flight,s=site.scale;
   const t=segmentBox(start,end,{x,y:y-.34*s,z,hx:1.40*s,hz:.85*s,height:.82*s});
-  return t===null||t>=near?null:{t,id:'rec04'};
+  return t===null||t>=near?null:{t,id:'rec04',visualTargetId};
  }
  function impact(game){
   if(!powered||health<=0)return false;

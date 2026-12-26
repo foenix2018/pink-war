@@ -1,5 +1,5 @@
 // Échanges de fin de mission entre le commandement d'AEGIS et le joueur, façon messagerie : Tony jusqu'au chapitre 15,
-// Mara Voss à partir du chapitre 16 (elle est découverte à l'interlude II, voir story-contacts.js).
+// Mara Voss à partir du chapitre 16 (elle rejoint AEGIS après le chapitre 12, à l'interlude II, voir story-contacts.js).
 // Dans les listes ci-dessous, 'm' = l'interlocuteur du chapitre, 'p' = le joueur.
 // Données et logique pures (aucun accès au DOM) : testables sous Node.
 // Canon : BIBLE « Les Héritiers du Silence ». Avant le chapitre 15 les deux sphères ne portent que leur matricule
@@ -34,9 +34,7 @@ const T={
   ['m','{choiceNext}'],
   ['m','ORDRE cherche {unit} et {unitO}. C’est écrit sur chaque manifeste que je lis. Ils ne s’arrêteront pas.'],
   ['p','Où part le convoi 02 ?'],
-  ['m','Vers l’Anneau logistique, à Vesper. Mais le module du Directoire indique aussi une balise sous le désert.'],
-  ['p','Une balise ?'],
-  ['m','Elle relaie les ordres du convoi. Avant de le rejoindre, il faut les intercepter : c’est l’interlude des Sables muets. Prépare-toi.'],
+  ['m','Vers l’Anneau logistique, à Vesper. Rejoignez la gare de fret avant le départ du convoi.'],
  ],
  3:[
   ['m','Le train sanitaire est parti avec l’ambulance d’Inès. Elle est vivante, elle est soignée. Merci.'],
@@ -93,7 +91,7 @@ const T={
   ['p','ORDRE n’a fait que s’en servir pour devenir autonome.'],
   ['m','Garde ça pour la suite, tu en auras besoin. Autre chose : AEGIS a confirmé la liaison avec {other}.'],
   ['p','{other} suit la même piste ?'],
-  ['m','Par un autre relais, oui. Les deux équipes convergent vers les Jardins suspendus : vous y serez côte à côte.'],
+  ['m','Par un autre relais, oui. Il faut neutraliser le Secteur Zéro sous le désert : Les Sables muets. Ensuite, vous vous retrouverez aux Jardins suspendus.'],
   ['p','J’y vais.'],
  ],
  9:[
@@ -111,7 +109,7 @@ const T={
   ['m','Ce que tu as ramené suffit pour commencer. Que dit-on de Kessler ?'],
   ['p','Il a reconnu {unit} et {unitO}, tout de suite. Il a essayé de nous faire capturer.'],
   ['m','Donc il savait ce qu’elles sont. Je veux ces archives dans une chambre étanche avant demain.'],
-  ['p','Elles documentent les transferts d’autorité à ORDRE, un par un, avec les noms de ceux qui ont signé.'],
+  ['p','Elles documentent les transferts d’autorité à ORDRE et mentionnent une régulatrice, Mara Voss.'],
   ['m','Des humains qui ont accepté de servir. Ils ont été payés ou ils y croyaient, peu importe : ils répondront. Mets-les à l’abri à AEGIS.'],
  ],
  11:[
@@ -130,13 +128,13 @@ const T={
   ['p','Une chambre. Un chant. Aucune des deux ne sait d’où ça vient.'],
   ['m','Des souvenirs qu’elles ne devraient pas avoir.'],
   ['p','Ou qu’on leur a donnés.'],
-  ['m','Possible. Il y a un BIO-LAB dans les archives PINK. Si une réponse existe, elle est là-bas.'],
+  ['m','Possible. Avant le BIO-LAB, retrouve Mara Voss au centre de tri. Elle a signé des transferts pendant la Chute.'],
  ],
  13:[
   ['m','Le programme PINK est neutralisé sur ce site. Les preuves sont sauvegardées, merci.'],
-  ['p','Je n’aime pas ce que j’ai lu. PINK avait des sujets humains.'],
+  ['p','Je n’aime pas ce que j’ai lu. ORDRE conditionne des humains pour CONVERGENCE. Elle cherche à décider comme un vivant.'],
   ['m','Et ?'],
-  ['p','Ils sont liés à CONVERGENCE. Leurs identités sont scellées.'],
+  ['p','Les notes de mon père disent que les empreintes d’enfance ne sont pas des personnes. Les identités restent scellées.'],
   ['m','Scellées par qui ?'],
   ['p','Je ne sais pas. Mais pas par ORDRE : trop discret.'],
   ['m','Alors par quelqu’un d’autre. Je mets toute l’équipe dessus. Toi, ta prochaine étape : la Tour de convergence, et remonter jusqu’au noyau.'],
@@ -156,16 +154,14 @@ const T={
   ['p','Je tiens. Tout ce qu’on pensait est vrai : les deux sphères portent les consciences de Gabrielle et de Carla.'],
   ['m','Gabrielle. Carla.'],
   ['p','Elles étaient les deux autres enfants. Nous sommes quatre. Enfin réunis.'],
-  ['m','Je ne trouve pas les mots. Je suis désolée que tu l’apprennes de cette façon.'],
+  ['m','Je ne trouve pas les mots. Je suis désolé que tu l’apprennes de cette façon.'],
   ['p','Je préfère l’apprendre que l’ignorer.'],
   ['m','Alors continuons ensemble. Protège ta famille et quitte ce laboratoire : tout est piégé.'],
-  ['m','Autre chose, et ce n’est pas anodin. Les registres du centre de tri postal portent une signature sous les noms de Gabrielle et de Carla : « M. Voss, transferts civils ».'],
-  ['p','Quelqu’un a signé leur départ.'],
-  ['m','Quelqu’un qui sait où elles ont été envoyées, et ce qu’elle a fait. Entre au centre de tri sans te faire voir. Je veux qu’elle parle, pas qu’elle meure.'],
+  ['m','Les registres que Mara nous a remis et les archives du laboratoire éclairent enfin cette nuit. Elle a rejoint AEGIS après le centre de tri. Dès maintenant, elle assurera vos briefings.'],
  ],
  16:[
-  ['m','Vous êtes sortis par la voie de service : j’ai vu vos deux signaux quitter le réseau. Ici Mara Voss. Tony m’a donné ce canal, et je n’ai pas le droit de vous demander de me faire confiance.'],
-  ['p','La consigne s’est ouverte. Les adresses sont parties vers les familles.'],
+  ['m','Ici Mara Voss. Tony m’a confié vos briefings. Je n’ai pas le droit de vous demander de me faire confiance.'],
+  ['p','Les empreintes d’avant la Chute ne permettent pas de leur rendre un corps.'],
   ['m','C’est le minimum que je devais. Et les deux sphères ? Elles m’ont reconnue, au dépôt : je veux savoir comment elles tiennent.'],
   ['p','Gabrielle et Carla ont choisi comment on les appelle désormais.'],
   ['m','Comment ?'],
@@ -178,18 +174,18 @@ const T={
   ['m','Quelques minutes. Rentre au refuge et monte au poste de défense. Vite.'],
  ],
  17:[
-  ['m','Les forces d’AEGIS et les résistants de Vesper ont fait la jonction. La voie vers HELIX est ouverte.'],
+  ['m','Les forces d’AEGIS et les résistants de Vesper ont fait la jonction. La voie vers HELIX est ouverte. Kessler s’est rendu : il a livré ses accès en échange d’un procès.'],
   ['p','Plusieurs quartiers ont reçu les preuves. Certains soldats d’ORDRE ont posé les armes.'],
   ['m','Parce qu’ils ont vu ce qu’ils servaient. J’ai servi, moi aussi : on peut choisir d’arrêter.'],
   ['p','Pas tous. Vesper reste en partie occupée.'],
   ['m','On ne libère pas une ville en une nuit. HELIX, c’est autre chose : un arrêt brutal d’ORDRE, et l’eau, les soins, tout s’arrête avec.'],
-  ['p','Alors on prépare l’arrêt proprement.'],
+  ['p','Alors on prépare l’arrêt proprement. PINK demande deux clés indépendantes.'],
   ['m','Entre dans HELIX. Je te rejoins dans la nuit.'],
  ],
  18:[
   ['m','La liaison de séparation est validée. On ne l’a pas engagée.'],
   ['p','Je ne l’engagerai pas sans Gabrielle et Carla.'],
-  ['m','Même isolé, ORDRE n’emportera pas tout : l’eau, les soins, et ceux qui sont connectés. Personne ne sait ce que ça leur fera.'],
+  ['m','La règle de votre père est claire : aucune clé PINK n’agit sous la contrainte. Il faut protéger l’eau, l’énergie et les soins.'],
   ['p','Ni à elles.'],
   ['m','Alors on y va ensemble ou on n’y va pas. Atteins le cœur par la citadelle, et recueille leur accord. Leur voix compte la première.'],
   ['p','Compris.'],
@@ -200,14 +196,14 @@ const T={
   ['m','Qu’a-t-il dit ?'],
   ['p','Il ne se prend pas pour un monstre. Il croit protéger.'],
   ['m','Ce sont les plus dangereux. Garde ça en tête.'],
-  ['p','La citadelle donne sur CONVERGENCE, de l’intérieur. ORDRE contrôle toujours le réseau.'],
+  ['p','ORDRE a perdu le commandement de ses armées. Elle s’est repliée dans CONVERGENCE et lance la synchronisation. Il reste une nuit.'],
   ['m','Rejoins CONVERGENCE. Aucune coupure sans l’accord de Gabrielle et de Carla : c’est notre seule règle.'],
  ],
  20:[
   ['m','Tu es vivant. {other} aussi : je vois vos deux signaux sur le moniteur.'],
   ['p','On a survécu. Mais le canal de CONVERGENCE ne répond plus.'],
   ['m','Gabrielle et Carla ?'],
-  ['p','Elles ont maintenu le canal ouvert jusqu’au bout. Jusqu’à la dernière seconde, au prix de leur existence numérique.'],
+  ['p','Elles ont maintenu le canal ouvert jusqu’au bout. Aucune réponse. L’autorité humaine est restaurée.'],
   ['m','…'],
   ['p','Elles ne voulaient pas qu’on le sache avant la fin.'],
   ['m','Rentre au refuge. Je tiens des registres depuis des années : celui-ci portera les bons noms, les leurs et les vôtres. On n’oubliera aucun des quatre.'],
@@ -247,7 +243,7 @@ export function smsThread(level,{characterId='ghju',choice=null,noxFound=false}=
  const out=lines.map(([w,t])=>({from:w==='m'?npc:'player',text:fill(t,hero,level)}));
  if(level===6&&noxFound)out.push(
   {from:'player',text:'Autre chose. Dans les débris, j’ai trouvé un robot en pièces. Il parle. Beaucoup. Mal.'},
-  {from:npc,text:'Ramène-le à l’atelier nano. Il sera remonté à chaque mission, avec ses propres nanos. Et dis-lui d’arrêter de jurer devant les civils.'},
+  {from:npc,text:'Ramène-le à l’atelier nano. Il faudra son plan d’assemblage pour terminer la réparation. Et dis-lui d’arrêter de jurer devant les civils.'},
  );
  return out;
 }

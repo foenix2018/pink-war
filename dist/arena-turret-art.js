@@ -2,6 +2,7 @@ import {createArenaOptics} from './arena-optics.js';
 import {metricSurfaceUV} from './combat-surface-textures.js';
 import {Assembly,matrix,bevelBox,loft} from './geo.js';
 import {ARENA_TURRETS,TURRET_HP} from './arena-defense.js';
+import {trackAnimatedArmor} from './armor-contact.js';
 
 // Reuse one mechanical model's buffers for all eight articulated sentries.
 export function createArenaTurretArt(T,root,M,{low=false,optics=createArenaOptics(T,{low})}={}){
@@ -47,6 +48,7 @@ export function createArenaTurretArt(T,root,M,{low=false,optics=createArenaOptic
  const hpGeo=new T.PlaneGeometry(1.6,.10),models=new Map();
  for(const descriptor of ARENA_TURRETS){
   const group=new T.Group();group.name=`Tourelle de défense / ${descriptor.id}`;group.position.set(descriptor.x,0,descriptor.z);root.add(group);
+  trackAnimatedArmor(descriptor,group);
   group.add(base.clone());const pivot=new T.Group();pivot.position.y=1.75;group.add(pivot);const body=head.clone();pivot.add(body);pivot.rotation.y=descriptor.yaw;
   const lens=new T.Mesh(lensGeo,sensor);lens.position.set(0,.04,.925);body.add(lens);
   const pupil=new T.Mesh(pupilGeo,dark);pupil.position.set(0,.04,.929);body.add(pupil);

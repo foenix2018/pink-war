@@ -123,6 +123,11 @@ export function autoCoverCrouch(holder,coverMove,{crouched=false,lowCeiling=fals
   const restore=holder.coverEntryCrouch;delete holder.coverEntryCrouch;
   holder.coverCrouch=false;return restore||!!lowCeiling;
  }
+ if(coverMove){
+  // High cover is a real stance; crouch toggles do not detach or initiate a slide.
+  holder.coverCrouch=false;
+  return lowCeiling||(toggled?!crouched:crouched);
+ }
  if(toggled)holder.coverCrouch=false;
  if(holder.coverCrouch){holder.coverCrouch=false;return !!lowCeiling;}
  return crouched;

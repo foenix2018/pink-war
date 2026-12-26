@@ -1,5 +1,6 @@
 import {makeOrdreDefenses} from './ordre-defense-models.js?v=4';
 import {segmentBox} from './world-collision.js';
+import {trackArmorTarget} from './armor-contact.js';
 
 // Keep each animated shell on its own pivot. Only identical opaque pieces
 // with the same parent are instanced (bolts, mounts, small inserts).
@@ -65,7 +66,9 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{},ra
   if(!model)throw Error('Modèle ORDRE absent : '+spec.id);
   batching.push(...fuseOrdreHardware(T,model));
   model.root.position.set(spec.x,spec.y,spec.z);model.root.rotation.y=spec.yaw;
-  return {spec,model,box:{x:spec.x,y:spec.y+.065,z:spec.z,hx:spec.halfX,hz:spec.halfZ,height:spec.height-.065}};
+  const visualTargetId=model.root.uuid;
+  trackArmorTarget(scene,{id:visualTargetId},model.root);
+  return {spec,model,visualTargetId,box:{x:spec.x,y:spec.y+.065,z:spec.z,hx:spec.halfX,hz:spec.halfZ,height:spec.height-.065}};
  });
  models.root.name='Défenses ORDRE · équipements de mission';scene.add(models.root);
  let locked=false,enabled=false,detected=false,chargeAt=Infinity,readyAt=0,revision=0,partie=null,decalage=0,horloge=0;
@@ -84,7 +87,7 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{},ra
   for(const entry of entries){
    if(entry.model.health===0)continue;
    const hit=segmentBox(start,end,entry.box);
-   if(hit!==null&&hit<near){target={t:hit,entry,id:entry.spec.id};near=hit;}
+   if(hit!==null&&hit<near){target={t:hit,entry,id:entry.spec.id,visualTargetId:entry.visualTargetId};near=hit;}
   }
   return target;
  }
@@ -123,5 +126,9 @@ export function createCampaignOrdreDefenses(T,scene,placements,{notice=()=>{},ra
  }
  return{reset,setPhase,findHit,impact,update,snapshot:()=>({
   ...models.snapshot(),network:{enabled,locked,detected,charging:Number.isFinite(chargeAt),revision,batches:batching.length},
- }),dispose(){models.root.removeFromParent();for(const b of batching)b.geometry.dispose();}};
+ }),dispose(){
+  for(const {model} of entries)model.root.removeFromParent();
+  models.root.removeFromParent();
+  for(const b of batching)b.geometry.dispose();
+ }};
 }

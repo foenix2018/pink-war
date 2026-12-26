@@ -1,4 +1,4 @@
-// Canonical chapter 02 → Sables muets → chapter 03 handoff.
+// Canonical chapter 08 → Sables muets → chapter 09 handoff.
 // Copy only display and accessibility preferences, never a replay/debug flag.
 function missionURL(path,hero,search,extra={}){
  const incoming=new URLSearchParams(search);
@@ -8,10 +8,11 @@ function missionURL(path,hero,search,extra={}){
  return './'+path+'?'+params;
 }
 export const sablesCampaignURL=(hero,search)=>missionURL('niveau21.html',hero,search,{route:'campaign'});
-export const sablesChapter3URL=(hero,search)=>missionURL('niveau3.html',hero,search);
-export const SABLES_N02_LEAD='Le module du Directoire indique une balise sous le désert. Intercepter ses ordres avant de rejoindre le convoi.';
-export const SABLES_SUCCESS='Le relais d’ORDRE ne transmet plus d’alertes. Les ordres copiés confirment la destination du convoi 02 : la gare de fret de l’Anneau logistique.';
-export const SABLES_NEXT='Inès t’attend à Vesper. Rejoins son ambulance avant l’arrivée du convoi.';
+export const sablesChapter9URL=(hero,search)=>missionURL('niveau9.html',hero,search,{source:'campaign',autostart:'1'});
+export const sablesChapter3URL=sablesChapter9URL; // legacy import alias: never sends the player back to N3.
+export const SABLES_N02_LEAD='Les archives JANUS indiquent le Secteur Zéro sous le désert.';
+export const SABLES_SUCCESS='Le relais d’ORDRE ne transmet plus d’alertes. Les schémas des unités révèlent leurs points faibles. Le plan de NOX-1 est dans les archives.';
+export const SABLES_NEXT='Rejoins les Jardins suspendus de Vesper. Les civils y ont besoin d’AEGIS.';
 
 // Second interlude: a playable detour at the end of Act III. I3 has its own routes (i3-recit.js).
 export const signatureCampaignURL=(hero,search)=>missionURL('interlude2.html',hero,search,{source:'campaign'});

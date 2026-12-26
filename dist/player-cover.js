@@ -3,9 +3,9 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const dot=(x,z,a,b)=>x*a+z*b;
 const approach=(a,b,k)=>a+(b-a)*k;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const STOP=.13, GRAB=1.65, PUSH_TIME=.35, LOW_CONTACT=.16;
+const STOP=.13, GRAB=1.65, WALL_CONTACT=.22, LOW_CONTACT=.16;
 // Low obstacles have priority at contact; the normal jump still deliberately climbs them.
-// Retain the longer push gesture for standing cover. Small sandbags and authored barricades
+// Both standing and low cover attach on physical contact. Small sandbags and authored barricades
 // may provide partial physical cover; projectile collisions do not change.
 export const COVER_MIN_HEIGHT=.60,COVER_STAND_HEIGHT=1.68;
 const shortCover=/sacs? de sable|sandbags?|murets?|barri[èe]res?|barricades?|jersey|chicanes?|caisses?|crates?/i;
@@ -72,12 +72,13 @@ export function findFootprintCover(p,clear,looking,radius=.29){
 function makeButton(onPress,doc=globalThis.document){
  if(!doc?.body)return null;
  if(!doc.querySelector('link[data-pw-cover-css]')){
-  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./player-cover.css?v=2',import.meta.url).href;link.dataset.pwCoverCss='';doc.head.append(link);
+  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./player-cover.css?v=wall-cover-2',import.meta.url).href;link.dataset.pwCoverCss='';doc.head.append(link);
  }
  const b=doc.createElement('button');b.type='button';b.className='pw-player-cover';b.hidden=true;
  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16M8 4h3m-3 16h3M15.2 7.5h.02M11.5 18l1.5-4 3.5.2 1.7 3.8M12.8 13.8l1-3.5 4.2 1.7"/><circle cx="15.2" cy="7" r="1.7"/></svg>';
- b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();onPress();});
- b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(e.detail===0)onPress();});
+ let lastPointer=-Infinity;
+ b.addEventListener('pointerdown',e=>{if(e.button!=null&&e.button!==0)return;e.preventDefault();e.stopPropagation();lastPointer=performance.now();onPress();});
+ b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(e.detail===0&&performance.now()-lastPointer>400)onPress();});
  doc.body.append(b);return b;
 }
 export function createPlayerCover(doc=globalThis.document){
@@ -106,10 +107,11 @@ export function createPlayerCover(doc=globalThis.document){
   const pick=()=>findPlayerCover(p,boxes,yaw,radius,clear)??(clear?findFootprintCover(p,clear,yaw,radius):null);
   if(!allow){show(false);return null;}
   enabled=true;check-=dt;
-  const slow=seen&&dt>0?Math.hypot(p.x-seen.x,p.z-seen.z)/dt<.4:false;seen={x:p.x,z:p.z};
-  const forward=z<-.35&&Math.abs(x)<.7;
-  if(forward&&!wasForward)check=0;wasForward=forward;
-  if(!forward)suppressAuto=false;
+  seen={x:p.x,z:p.z};
+  const forward=z<-.25, moving=Math.hypot(x,z)>.24;
+  if(moving&&!wasForward)check=0;wasForward=moving;
+  // Releasing the stick (not merely steering sideways) re-arms auto-cover.
+  if(!moving)suppressAuto=false;
   let grab=wanted;wanted=false;let newYaw=null;
   if(f&&grab){suppressAuto=true;exit();show(true);return null;}
   if(jump||p.grounded===false||p.sliding||p.jetpackActive||p.mantle||p.hp===0){
@@ -119,19 +121,18 @@ export function createPlayerCover(doc=globalThis.document){
   if(!f&&(grab||check<=0)){
    const found=pick();near=!!found;face=found;
    // Refresh while approaching before the .11 s automatic mantle delay.
-   check=forward?.055:.16;
+   check=moving?.045:.10;
   }
-  if(!f&&face&&near&&!suppressAuto&&forward&&
-     dot(-Math.sin(yaw),-Math.cos(yaw),face.nx,face.nz)<-.72){
+  if(!f&&face&&near&&!suppressAuto&&moving){
    const distance=dot(p.x-face.px,p.z-face.pz,face.nx,face.nz);
    const along=dot(p.x-face.px,p.z-face.pz,face.tx,face.tz);
-   const contact=distance>=radius*.68&&distance<=face.gap+LOW_CONTACT&&Math.abs(along)<=face.span+.08;
-   // Low-cover contact immediately enters the crouched mode; high walls retain
-   // the original hold gesture. Jump exits before either branch can grab.
-   if(face.low&&contact)grab=true;
-   else if(!face.low&&slow)push+=dt;else push=0;
-   if(push>=PUSH_TIME)grab=true;
-  }else push=0;
+   const moveX=x*Math.cos(yaw)+z*Math.sin(yaw),moveZ=z*Math.cos(yaw)-x*Math.sin(yaw);
+   const into=dot(moveX,moveZ,face.nx,face.nz);
+   const contact=distance>=radius*.68&&distance<=face.gap+(face.low?LOW_CONTACT:WALL_CONTACT)&&Math.abs(along)<=face.span+.13;
+   // Auto-cover is based on actual motion into a physical face, not a held-forward
+   // timer. Diagonal approach and strafing into a wall now work at every frame rate.
+   if(contact&&into<-.25&&dot(-Math.sin(yaw),-Math.cos(yaw),face.nx,face.nz)<.35)grab=true;
+  }
   if(!f&&grab){
    // A button press may arrive between scans; validate the real face again.
    const found=pick();near=!!found;face=found;push=0;
@@ -156,7 +157,7 @@ export function createPlayerCover(doc=globalThis.document){
   // except near a straight side view, when the last stable orientation is retained.
   const projected=dot(Math.cos(yawNow),-Math.sin(yawNow),f.tx,f.tz);
   if(Math.abs(projected)>.28||!steer)steer=projected<0?-1:1;
-  const lateral=clamp(x,-1,1)*steer*(f.low?1.27:1.75);
+  const lateral=clamp(x,-1,1)*steer*(f.low||p.crouched?1.27:1.75);
   const normalView=dot(-Math.sin(yawNow),-Math.cos(yawNow),f.nx,f.nz);
   const tangentView=dot(-Math.sin(yawNow),-Math.cos(yawNow),f.tx,f.tz);
   const endSign=along<0?-1:1,edgeDistance=f.span-Math.abs(along);
@@ -179,7 +180,7 @@ export function createPlayerCover(doc=globalThis.document){
   const away=Math.atan2(-f.nx,-f.nz),limit=normalView<-.25?Math.PI:1.38+lean*.89,turn=clamp(wrap(yawNow-away),-limit,limit);
   actorYaw=(actorYaw??yawNow)+wrap(away+turn*peek-(actorYaw??yawNow))*(1-Math.exp(-dt*16));
   show(true);
-  return {vx:f.tx*alongSpeed+f.nx*normalSpeed,vz:f.tz*alongSpeed+f.nz*normalSpeed,
+  return {bodyYaw:actorYaw,bodyOffset:{x:-f.nx*visual*(1-.38*peek),z:-f.nz*visual*(1-.38*peek)},vx:f.tx*alongSpeed+f.nx*normalSpeed,vz:f.tz*alongSpeed+f.nz*normalSpeed,
    moving:Math.abs(alongSpeed)>.10,low:f.low,stand:f.low&&peek>.42&&normalView<.34,newYaw,slide:alongSpeed,openSide};
  }
  return {step,show,press,exit,

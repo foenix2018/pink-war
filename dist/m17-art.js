@@ -33,7 +33,7 @@ import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m17-layout.js?v=estrade-aegis-17-1';
-import {zoneOwns,retireLegacyInZones} from './m17-zones.js?v=estrade-aegis-17-1-iphone-n17-1-optique-1';
+import {zoneOwns,retireLegacyInZones} from './m17-zones.js?v=hf-n17-stream-1';
 // AEGIS uprising — authored mobile art kit, instanced solids and texture atlases.
 export function createM17Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,spatialBudget=false,compactInstances=false,loadHeroTexture}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M17 — Le soulèvement des hommes';scene.add(root);
@@ -80,8 +80,8 @@ export function createM17Art(T,scene,{quality='normal',webgpu=false,characterId=
  metric('serviceRibbon','rock',0xb7aa9c);
  const scanMaterials=loadM15Scans(T,{
   concrete:[mats.concrete,mats.barricadeFloor,mats.shelterApron,mats.relayApron,mats.freightApron],
-  road:[mats.road,mats.roadRibbon],rust:[mats.rust],steel:[mats.steel,mats.dark],grate:[mats.grate,mats.relayGrating],ceramic:[mats.ceramic,mats.civilTiles],
-  paint:[mats.paint,mats.redPaint,mats.yellowPaint],mountain:[groundMat],gravel:[mats.serviceRibbon],pavement:[mats.pavement],
+  road:[mats.road,mats.roadRibbon],steel:[mats.steel,mats.dark],grate:[mats.grate,mats.relayGrating],ceramic:[mats.ceramic,mats.civilTiles],
+  paint:[mats.rust,mats.paint,mats.redPaint,mats.yellowPaint],mountain:[groundMat],gravel:[mats.serviceRibbon],pavement:[mats.pavement],
  },{compact,assets:{...M15_SCAN_SETS,pavement:'cc0-m17/pavement_05'},albedo:{concrete:URBAN_ALBEDO.concrete,road:URBAN_ALBEDO.asphalt,pavement:URBAN_ALBEDO.paving}});
  mats.concrete.color.setHex(0xb7aa96);mats.fabric.color.setHex(0x9d8e74);mats.paint.color.setHex(0x849388);
 

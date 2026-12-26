@@ -16,7 +16,7 @@ const script={
  extraction:[['civil','Les familles sont regroupées. Il manque encore le dernier départ.'],['ghju','On reste ensemble jusqu’à la navette.']],
  evacuation:[['voss','Dernier départ. Tout le monde à bord !']],
  memory:[['gaby','Je me souviens d’une petite chambre.'],['cara','Et d’une voix qui chantait quand je n’arrivais pas à dormir.']],
- fin:[['voss','Tous les civils sont à bord. Le refuge est évacué.']]
+ fin:[['voss','Tous les civils sont à bord. Le refuge est évacué. Les registres de Mara Voss sont au centre de tri.']]
 };
 const baseLinesFor=(id,character='ghju')=>{
  const lines=(script[id]||[]).map(([who,text])=>({who,text,speaker:speakers[who]}));

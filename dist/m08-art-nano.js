@@ -1,3 +1,4 @@
+import {createJanusHFPhotos} from './m08-hf-materials.js?v=1';
 import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {JANUS_BADGE_ACCESS,JANUS_BADGE_COVER} from './m08-badge-access.js?v=2';
 import {attachJanusGuards,janusGuardPosts} from './m08-augmented-guards-nano.js?v=nano-v2-1';
@@ -120,7 +121,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   stats.horizon=createChapterHorizon(T,scene,{chapter:8,low,webgpu,cityPalette:{...VESPER_NIGHT_DISTRICT,...JANUS_CITY_FOG,neonAccents:true},excludeCity:t=>{if(!isVesperEastTower(t))return false;eastTowers.push(t);return true;}}).stats();
 
   // ---------- Materials ----------
-  const loader = new T.TextureLoader(),photo=createPhotoResponse(T,{low});
+  const loader = new T.TextureLoader(),photo=createPhotoResponse(T,{low}),hfPhoto=createJanusHFPhotos(T,{loader,low});
   const janusDepth={photoSky:false,photoError:false};
   const skyReady=installJanusSky(T,scene,loader,janusDepth).then(()=>{if(janusDepth.photoSky)applyExteriorAtmosphere(T,scene,8,{photo:true,baseIntensity:scene.backgroundIntensity});});
   const tex = (url, srgb = true) => { const t = loader.load(url); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = low ? 2 : 6; return t; };
@@ -240,8 +241,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const dockRadiance=createWorldRadiance(T,{low,cool:0xa8bdd8,warm:0xd9e5ee,width:64,height:32});
   for(const m of [M.armSteel,M.serviceDeck]){m.envMap=dockRadiance;m.envMapIntensity=.72;}
   M.bayBacking=std(0x515e65,.72,.37);
-  M.bayLiner=tiled(CC('corrugated_iron'),0x8c999d,.72,.40,3.15);
-  M.bayLinerAlt=tiled(CC('corrugated_iron'),0x7d8b90,.74,.39,3.69);
+  const sharedCorrugated=(color,roughness,metalness,tile,extra={})=>{const m=std(color,roughness,metalness,{map:M.corrugated.map,...extra});m.userData.tile=tile;return photo.bind(m,CC('corrugated_iron'));};
+  M.bayLiner=sharedCorrugated(0x8c999d,.72,.40,3.15);
+  M.bayLinerAlt=sharedCorrugated(0x7d8b90,.74,.39,3.69);
   M.warmOpal=std(0xe4e9ec,.68,0,{emissive:0xe0e7eb,emissiveIntensity:1.28});
   M.coolOpal=std(0xdce9ee,.68,0,{emissive:0xd9ecff,emissiveIntensity:1.38});
   M.helixSteel=tiled(L9('metal_plate'),0xb1bdc6,.35,.77,2.4);
@@ -288,7 +290,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   M.eastHDPipe=std(0x637682,.31,.83,{envMap:dockRadiance,envMapIntensity:1.04});
   M.eastHDCollar=std(0x7b8b94,.35,.76,{envMap:dockRadiance,envMapIntensity:.89});
   M.coreHDRadiance=dockRadiance;
-  M.coreHDWall=tiled(CC('corrugated_iron'),0x515e6b,.51,.61,2.28,{envMap:dockRadiance,envMapIntensity:.71});
+  M.coreHDWall=sharedCorrugated(0x515e6b,.51,.61,2.28,{envMap:dockRadiance,envMapIntensity:.71});
   M.coreHDRoof=std(0x374652,.42,.71,{envMap:dockRadiance,envMapIntensity:.73});
   M.coreHDMatte=std(0x2d3945,.53,.58,{envMap:dockRadiance,envMapIntensity:.52});
   M.coreHDTrim=std(0x8596a4,.31,.80,{envMap:dockRadiance,envMapIntensity:1.04});
@@ -310,14 +312,14 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   M.supHDSignal=std(0x438493,.44,.28,{emissive:0x50c5d9,emissiveIntensity:1.49});
   M.coreCableBraid=std(0xa46e4f,.42,.76,{envMap:dockRadiance,envMapIntensity:.91});
   M.coreCableFlex=std(0x46525e,.46,.24,{envMap:dockRadiance,envMapIntensity:.82});
-  M.refTruckSkin=new T.MeshPhysicalMaterial({color:0x8795a1,map:tex(CC('corrugated_iron')),normalMap:wetMetalNormal,normalScale:new T.Vector2(.80,.51),
+  M.refTruckSkin=new T.MeshPhysicalMaterial({color:0x8795a1,map:M.corrugated.map,normalMap:wetMetalNormal,normalScale:new T.Vector2(.80,.51),
    roughness:.38,metalness:.78,roughnessMap:wetMicro,clearcoat:.80,clearcoatRoughness:.20,envMap:dockRadiance,envMapIntensity:1.07});
   M.refTruckCab=new T.MeshPhysicalMaterial({color:0x323d49,roughness:.32,metalness:.64,roughnessMap:wetMicro,normalMap:wetMetalNormal,
    normalScale:new T.Vector2(.38,.29),clearcoat:.84,clearcoatRoughness:.16,envMap:dockRadiance,envMapIntensity:1.11});
   M.refTruckTrim=std(0x55646e,.31,.73,{envMap:dockRadiance,envMapIntensity:1.07});
   M.refTruckSeam=std(0x242e37,.43,.48);
   M.refCeilingMetal=std(0x323d49,.38,.59,{envMap:dockRadiance,envMapIntensity:.92});
-  M.viaductConcrete=std(0x41515e,.88,.13,{envMap:dockRadiance,envMapIntensity:.30});
+  M.viaductConcrete=std(0x41515e,.88,0,{envMap:dockRadiance,envMapIntensity:.30});
   M.viaductSteel=std(0x465964,.48,.68,{envMap:dockRadiance,envMapIntensity:.67});
   M.viaductJoint=std(0x273440,.67,.40);
   M.viaductNeon=std(0x823658,.47,.23,{emissive:0xf53199,emissiveIntensity:1.26});
@@ -629,6 +631,10 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
    truckRed:std(0x6a1914,.26,.18,{emissive:0xff2e24,emissiveIntensity:.75}),
    truckAmber:std(0x593a1b,.38,.16,{emissive:0xff910c,emissiveIntensity:.48})
   });
+  // Actual scan on structural steel and machine rollers. Keep the existing rain/clearcoat normals on painted vehicles.
+  hfPhoto.bind('viaduct',[M.viaductConcrete],{normal:.46});
+  hfPhoto.bind('steel',[M.archiveGirder,M.archiveRail,M.viaductSteel,M.shopHDRoller,M.eastHDPipe,M.eastHDCollar,M.truckRail],{normal:.23});
+  hfPhoto.bind('steel',[M.truckCab,M.truckBody,M.refTruckCab],{albedoOnly:true});
   refNewMats.push(...Object.entries(M).filter(([k])=>k.startsWith('truck')).map(([,v])=>v));
   const supervisionAlarm=std(0x4c2430,.64,.15,{emissive:0xef2448,emissiveIntensity:0});
   const displaySize=low?384:512;
@@ -1214,7 +1220,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   let serverLooms,archiveBeams,supervisionMap,quayCameras,watchAccessArt,watchConsoles,augmentedGuards;
   return {
     root, M, sun, openPortal,
-    dispose(){augmentedGuards?.dispose();watchConsoles?.dispose();watchAccessArt?.dispose();M.watchLadder.dispose();M.watchInterior.dispose();quayCameras?.dispose();supervisionMap?.dispose();archiveBeams?.dispose();archiveGrille.dispose();contactLighting?.dispose();mist?.dispose();cityMist?.dispose();specular?.dispose();quayMirror?.dispose();wetMicro.dispose();wetMetalNormal.dispose();refNewMats.forEach(m=>m.dispose());serviceGlass.dispose();localGlass.dispose();aegisDish?.dispose();M.relaySatin.dispose();M.commandSteel.dispose();M.commandDark.dispose();supervisionSide.dispose();securityFeeds.dispose();dockRadiance.dispose();neutralMaps.forEach(t=>t.dispose());technical.dispose();finishedFloors.splice(0).forEach(f=>f.dispose());labAlloy.dispose();workshop?.dispose();effects.core?.dispose();serverLooms?.dispose();serverLooms=null;}, get ready() { return Promise.all([photo.ready.then(()=>floorsToSync.forEach(f=>f.sync?.())), modelsReady,watchConsoles?.ready,augmentedGuards?.ready,aegisDish?.ready, glazingReady, skyReady,effects.core?.ready,workshop?.ready]); },
+    dispose(){hfPhoto.dispose();augmentedGuards?.dispose();watchConsoles?.dispose();watchAccessArt?.dispose();M.watchLadder.dispose();M.watchInterior.dispose();quayCameras?.dispose();supervisionMap?.dispose();archiveBeams?.dispose();archiveGrille.dispose();contactLighting?.dispose();mist?.dispose();cityMist?.dispose();specular?.dispose();quayMirror?.dispose();wetMicro.dispose();wetMetalNormal.dispose();refNewMats.forEach(m=>m.dispose());serviceGlass.dispose();localGlass.dispose();aegisDish?.dispose();M.relaySatin.dispose();M.commandSteel.dispose();M.commandDark.dispose();supervisionSide.dispose();securityFeeds.dispose();dockRadiance.dispose();neutralMaps.forEach(t=>t.dispose());technical.dispose();finishedFloors.splice(0).forEach(f=>f.dispose());labAlloy.dispose();workshop?.dispose();effects.core?.dispose();serverLooms?.dispose();serverLooms=null;}, get ready() { return Promise.all([photo.ready.then(()=>floorsToSync.forEach(f=>f.sync?.())), modelsReady,watchConsoles?.ready,augmentedGuards?.ready,aegisDish?.ready, glazingReady, skyReady,effects.core?.ready,workshop?.ready]); },
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s8-'));
       const rooms=midChapterSpaces();
@@ -1309,6 +1315,6 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; if(id==='surveillance'){securityFeeds.setOffline(isDone);quayCameras?.setOffline(isDone);watchConsoles?.setOffline(isDone);augmentedGuards?.setOffline(isDone);} },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats,quayCameras:quayCameras?.stats(),watchConsoles:watchConsoles?.stats(),augmentedGuards:augmentedGuards?.stats(),staticVisibility:{...staticVisibility,rain:effects.rain?.visible??0,roofClipped:effects.rain?.roofClipped??0,roof:effects.rain?.roofAt.stats()},cityMist:cityMist?.stats(),quayMirror:quayMirror?.stats(),referenceFinish:{...stats.refModels,...specular?.stats()},mood:{...mood.stats(),contacts:contactLighting?.count??0,mist:mist?.count??0,wallPracticals},aegisDish:aegisDish?.stats(),vesperGlass:serviceGlass.facts(),technicalFloor:technical.stats(),workshop:workshop?.stats(),janusCore:effects.core?.stats(),serverCables:serverLooms?.stats, drainRunoff:dockRunoff.stats(),janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats,quayCameras:quayCameras?.stats(),watchConsoles:watchConsoles?.stats(),augmentedGuards:augmentedGuards?.stats(),staticVisibility:{...staticVisibility,rain:effects.rain?.visible??0,roofClipped:effects.rain?.roofClipped??0,roof:effects.rain?.roofAt.stats()},cityMist:cityMist?.stats(),quayMirror:quayMirror?.stats(),referenceFinish:{...stats.refModels,...specular?.stats()},mood:{...mood.stats(),contacts:contactLighting?.count??0,mist:mist?.count??0,wallPracticals},aegisDish:aegisDish?.stats(),vesperGlass:serviceGlass.facts(),technicalFloor:technical.stats(),workshop:workshop?.stats(),janusCore:effects.core?.stats(),serverCables:serverLooms?.stats, drainRunoff:dockRunoff.stats(),janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(),hfPhoto:hfPhoto.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

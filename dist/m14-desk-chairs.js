@@ -14,7 +14,7 @@ export function planM14Chairs(furniture){
 export function m14ChairCollisions(positions){
  return positions.map(p=>({id:p.id,kind:'siège opérateur',x:p.x,z:p.z,y:p.y,hx:.295,hz:.295,height:.90,navPad:.07}));
 }
-export function createM14Chairs(T,parent,mats,positions,{fetchImpl=globalThis.fetch}={}){
+export function createM14Chairs(T,parent,mats,positions,{fetchImpl=globalThis.fetch,photoKit=null}={}){
  const root=new T.Group();root.name='M14 / sièges opérateur';parent.add(root);
  const dark=mats.dark.clone(),steel=mats.steel.clone();
  dark.emissive.setHex(0x46525b);dark.emissiveIntensity=.33;
@@ -47,6 +47,9 @@ export function createM14Chairs(T,parent,mats,positions,{fetchImpl=globalThis.fe
    if(model.triangles<=0||model.triangles>1000||model.primitives.length!==3||new Set(model.primitives.map(a=>a.material)).size!==3||model.primitives.some(p=>!Object.hasOwn(palette,p.material))){
     for(const a of model.primitives)a.geometry.dispose();throw Error('Siège hors budget');
    }
+   await photoKit?.ready;
+   if(disposed){for(const p of model.primitives)p.geometry.dispose();return false;}
+   if(model.primitives.some(p=>p.material==='fabric'&&p.geometry.attributes.uv))photoKit?.bind(fabric,'seat');
    clear();attach(model.primitives);mode='blender';bytes=packed.length;triangles=model.triangles;return true;
   }catch{if(!disposed)mode='native';return false;}
  })();

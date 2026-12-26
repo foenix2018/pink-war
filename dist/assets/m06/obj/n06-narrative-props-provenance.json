@@ -1,0 +1,798 @@
+{
+  "version": 1,
+  "level": 6,
+  "kit": "N06 narrative objects lot 2",
+  "authoring": "Astra 6.2 + Blender 4.3.2",
+  "parentCommit": "65fde8a8c304721be75e09663e0ee5fa3e677543",
+  "assets": [
+    {
+      "source": "Existing authorized Pink Wars NOX-1, not third-party",
+      "path": "dist/assets/nox-1.glb",
+      "gitBlob": "62f4cb6df53b7489eae35890cd01b8c95640afa0",
+      "variantSource": "dist/nox-variant.js",
+      "variantGitBlob": "2328da3f6e96524219e1b8e927e2343d35d6c472",
+      "notes": "Original mesh separated by dominant rig bone, exact source variant removal range, seven supported body parts and two small detached antennas, source geometry preserved in master."
+    },
+    {
+      "asset": "Concrete floor",
+      "source": "https://polyhaven.com/a/concrete_floor",
+      "license": "CC0",
+      "licenseURL": "https://polyhaven.com/license",
+      "creator": "eye-candy.xyz",
+      "notes": "Existing already integrated 512px derivatives from Pink Wars CC0 library, not claimed to be byte-identical to downloaded originals.",
+      "derivativeSHA256": {
+        "concrete_floor_diff_512.jpg": "7a0fc4c663c8ce1908ffa11c6a15685661f605d5bf321d651a7997348cbf52e8",
+        "concrete_floor_rough_512.jpg": "3a785d9b45e30b5a189c078b1a87d1bf27b003e18ce1954d24f4292858e98078",
+        "concrete_floor_normal_512.jpg": "25abf74cae15fb355a5fbbf0646c2c2a47a216b92cc9e958915ca59498990b39"
+      }
+    },
+    {
+      "asset": "Document atlas",
+      "source": "Existing Pink Wars original N6 titles and log excerpts, user project",
+      "notes": "Atlas contains existing labels/text only, exact interactions kept."
+    },
+    {
+      "asset": "Maintenance post, document terminal, archive plinth, barriers, signal, buffer stop",
+      "source": "Original Blender design by Astra 6.2, no external model"
+    }
+  ],
+  "modelAudit": {
+    "sourceNOX": {
+      "head": {
+        "sourceTriangles": 10744,
+        "sourceVerticesUsed": 5441,
+        "boundsBlender": [
+          [
+            -0.7923383712768555,
+            -0.06360163539648056,
+            0.0020000040531158447
+          ],
+          [
+            -0.35438108444213867,
+            0.33516204357147217,
+            0.38153234124183655
+          ]
+        ],
+        "groundContactMetres": 0.0020000040531158447
+      },
+      "torso": {
+        "sourceTriangles": 8736,
+        "sourceVerticesUsed": 4406,
+        "boundsBlender": [
+          [
+            -0.09086602926254272,
+            0.06880804896354675,
+            0.001999996602535248
+          ],
+          [
+            0.20438030362129211,
+            0.3619700074195862,
+            0.22775307297706604
+          ]
+        ],
+        "groundContactMetres": 0.001999996602535248
+      },
+      "pelvis": {
+        "sourceTriangles": 1168,
+        "sourceVerticesUsed": 592,
+        "boundsBlender": [
+          [
+            0.10182364284992218,
+            -0.4636300802230835,
+            0.001999996602535248
+          ],
+          [
+            0.34124264121055603,
+            -0.2899896800518036,
+            0.19885680079460144
+          ]
+        ],
+        "groundContactMetres": 0.001999996602535248
+      },
+      "legL": {
+        "sourceTriangles": 8436,
+        "sourceVerticesUsed": 4246,
+        "boundsBlender": [
+          [
+            -0.4877103269100189,
+            -1.0420897006988525,
+            0.001999996602535248
+          ],
+          [
+            0.023606687784194946,
+            -0.6936336755752563,
+            0.21609264612197876
+          ]
+        ],
+        "groundContactMetres": 0.001999996602535248
+      },
+      "armL": {
+        "sourceTriangles": 9464,
+        "sourceVerticesUsed": 4822,
+        "boundsBlender": [
+          [
+            -0.8576886057853699,
+            -0.7074167728424072,
+            0.001999996602535248
+          ],
+          [
+            -0.5149074196815491,
+            -0.30155545473098755,
+            0.13239791989326477
+          ]
+        ],
+        "groundContactMetres": 0.001999996602535248
+      },
+      "legR": {
+        "sourceTriangles": 8436,
+        "sourceVerticesUsed": 4246,
+        "boundsBlender": [
+          [
+            0.5483061075210571,
+            -0.5310147404670715,
+            0.0020000040531158447
+          ],
+          [
+            1.041100025177002,
+            -0.1432340145111084,
+            0.2145010232925415
+          ]
+        ],
+        "groundContactMetres": 0.0020000040531158447
+      },
+      "armR": {
+        "sourceTriangles": 9464,
+        "sourceVerticesUsed": 4822,
+        "boundsBlender": [
+          [
+            0.3815101385116577,
+            0.44182080030441284,
+            0.001999996602535248
+          ],
+          [
+            0.7771574854850769,
+            0.7974088788032532,
+            0.13239791989326477
+          ]
+        ],
+        "groundContactMetres": 0.001999996602535248
+      }
+    },
+    "sourceSHA": "62f4cb6df53b7489eae35890cd01b8c95640afa0",
+    "variantSHA": "2328da3f6e96524219e1b8e927e2343d35d6c472",
+    "NOX_DEBRIS": {
+      "boundsGame": {
+        "min": [
+          -0.8576885461807251,
+          0.0019999935757368803,
+          -0.797408938407898
+        ],
+        "max": [
+          1.0411001443862915,
+          0.39419716596603394,
+          1.0420897006988525
+        ]
+      },
+      "triangles": 57160,
+      "batches": 2
+    },
+    "MAINT_POST": {
+      "boundsGame": {
+        "min": [
+          -0.6200000047683716,
+          0.0,
+          -0.36000001430511475
+        ],
+        "max": [
+          0.6200000047683716,
+          1.4910125732421875,
+          0.36000001430511475
+        ]
+      },
+      "triangles": 4100,
+      "batches": 2
+    },
+    "ARCHIVE_BASE": {
+      "boundsGame": {
+        "min": [
+          -0.7900000214576721,
+          0.0,
+          -1.5450000762939453
+        ],
+        "max": [
+          0.7900000214576721,
+          0.847000002861023,
+          0.5699999928474426
+        ]
+      },
+      "triangles": 1360,
+      "batches": 2
+    },
+    "DOC_TERMINAL_BODY": {
+      "boundsGame": {
+        "min": [
+          -0.28999999165534973,
+          0.0004999637603759766,
+          -0.22499999403953552
+        ],
+        "max": [
+          0.28999999165534973,
+          1.5179998874664307,
+          0.24941478669643402
+        ]
+      },
+      "triangles": 1940,
+      "batches": 2
+    },
+    "JERSEY": {
+      "boundsGame": {
+        "min": [
+          -1.600000023841858,
+          0.019999999552965164,
+          -0.4000000059604645
+        ],
+        "max": [
+          1.600000023841858,
+          0.9347046613693237,
+          0.4000000059604645
+        ]
+      },
+      "triangles": 908,
+      "batches": 3
+    },
+    "RAIL_SIGNAL": {
+      "boundsGame": {
+        "min": [
+          -0.28999999165534973,
+          0.0,
+          -0.2199999988079071
+        ],
+        "max": [
+          0.28999999165534973,
+          4.945000171661377,
+          0.4300000071525574
+        ]
+      },
+      "triangles": 1380,
+      "batches": 3
+    },
+    "BUFFER_STOP": {
+      "boundsGame": {
+        "min": [
+          -0.25200000405311584,
+          0.0,
+          -0.7599999904632568
+        ],
+        "max": [
+          0.2199999988079071,
+          1.190000057220459,
+          0.7599999904632568
+        ]
+      },
+      "triangles": 508,
+      "batches": 2
+    }
+  },
+  "compactAudit": {
+    "NOX_DEBRIS": {
+      "boundsErrorMetres": 0.0006764794234186411,
+      "triangles": 19011,
+      "batches": 2
+    },
+    "MAINT_POST": {
+      "boundsErrorMetres": 0.0,
+      "triangles": 2459,
+      "batches": 2
+    },
+    "ARCHIVE_BASE": {
+      "boundsErrorMetres": 0.0,
+      "triangles": 950,
+      "batches": 2
+    },
+    "DOC_TERMINAL_BODY": {
+      "boundsErrorMetres": 0.0,
+      "triangles": 1357,
+      "batches": 2
+    },
+    "JERSEY": {
+      "boundsErrorMetres": 0.0003369450569152832,
+      "triangles": 716,
+      "batches": 3
+    },
+    "RAIL_SIGNAL": {
+      "boundsErrorMetres": 2.9802322387695312e-08,
+      "triangles": 1020,
+      "batches": 3
+    },
+    "BUFFER_STOP": {
+      "boundsErrorMetres": 0.0,
+      "triangles": 382,
+      "batches": 2
+    }
+  },
+  "exports": {
+    "n06-narrative-props.glb": {
+      "bytes": 2699824,
+      "sha256": "8c7e20c22d1e3fd36e6d2c9086083ee2e27ae66abbdc96609b37983723d60652"
+    },
+    "n06-narrative-props-compact.glb": {
+      "bytes": 1301560,
+      "sha256": "caf664db46f45103b276f7f2089891615b198b137cbbbb284979ca6fa592c680"
+    },
+    "n06-doc-display.jpg": {
+      "bytes": 161542,
+      "sha256": "6e422ae41672c595990576a92e9fa2b3802060eb766ba288e2e69f43c6174d3c"
+    }
+  },
+  "gameplayInvariants": {
+    "collisionIdentical": true,
+    "interactionsIdentical": true,
+    "sourceScreenLabelStatusKept": true
+  },
+  "comparison": {
+    "method": "Real game scene, original main with lot1 vs lot2, same 14 cameras, WebGL SwiftShader portable Chromium, low profile",
+    "stats": [
+      {
+        "name": "archive",
+        "before": {
+          "frame": 51,
+          "calls": 188,
+          "triangles": 491515,
+          "points": 0,
+          "lines": 0
+        },
+        "after": {
+          "frame": 51,
+          "calls": 183,
+          "triangles": 492524,
+          "points": 0,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 0.21,
+        "callDelta": -5
+      },
+      {
+        "name": "buffer",
+        "before": {
+          "frame": 53,
+          "calls": 133,
+          "triangles": 400185,
+          "points": 0,
+          "lines": 0
+        },
+        "after": {
+          "frame": 53,
+          "calls": 133,
+          "triangles": 400755,
+          "points": 0,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 0.14,
+        "callDelta": 0
+      },
+      {
+        "name": "doc-bon",
+        "before": {
+          "frame": 54,
+          "calls": 599,
+          "triangles": 750149,
+          "points": 64,
+          "lines": 0
+        },
+        "after": {
+          "frame": 54,
+          "calls": 555,
+          "triangles": 752585,
+          "points": 64,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 0.32,
+        "callDelta": -44
+      },
+      {
+        "name": "doc-cadence",
+        "before": {
+          "frame": 57,
+          "calls": 380,
+          "triangles": 628544,
+          "points": 64,
+          "lines": 0
+        },
+        "after": {
+          "frame": 57,
+          "calls": 341,
+          "triangles": 630211,
+          "points": 64,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 0.27,
+        "callDelta": -39
+      },
+      {
+        "name": "doc-consigne",
+        "before": {
+          "frame": 58,
+          "calls": 432,
+          "triangles": 599783,
+          "points": 0,
+          "lines": 0
+        },
+        "after": {
+          "frame": 58,
+          "calls": 394,
+          "triangles": 601422,
+          "points": 0,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 0.27,
+        "callDelta": -38
+      },
+      {
+        "name": "doc-plaque",
+        "before": {
+          "frame": 56,
+          "calls": 347,
+          "triangles": 605522,
+          "points": 0,
+          "lines": 0
+        },
+        "after": {
+          "frame": 56,
+          "calls": 308,
+          "triangles": 607189,
+          "points": 0,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 0.28,
+        "callDelta": -39
+      },
+      {
+        "name": "doc-quai",
+        "before": {
+          "frame": 60,
+          "calls": 165,
+          "triangles": 353142,
+          "points": 0,
+          "lines": 0
+        },
+        "after": {
+          "frame": 60,
+          "calls": 156,
+          "triangles": 372014,
+          "points": 0,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 5.34,
+        "callDelta": -9
+      },
+      {
+        "name": "doc-requisition",
+        "before": {
+          "frame": 59,
+          "calls": 224,
+          "triangles": 478635,
+          "points": 0,
+          "lines": 0
+        },
+        "after": {
+          "frame": 59,
+          "calls": 200,
+          "triangles": 480237,
+          "points": 0,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 0.33,
+        "callDelta": -24
+      },
+      {
+        "name": "doc-wagon",
+        "before": {
+          "frame": 55,
+          "calls": 848,
+          "triangles": 820928,
+          "points": 64,
+          "lines": 0
+        },
+        "after": {
+          "frame": 55,
+          "calls": 800,
+          "triangles": 824964,
+          "points": 64,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 0.49,
+        "callDelta": -48
+      },
+      {
+        "name": "jersey",
+        "before": {
+          "frame": 61,
+          "calls": 804,
+          "triangles": 814780,
+          "points": 64,
+          "lines": 0
+        },
+        "after": {
+          "frame": 61,
+          "calls": 762,
+          "triangles": 818799,
+          "points": 64,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 0.49,
+        "callDelta": -42
+      },
+      {
+        "name": "maintenance",
+        "before": {
+          "frame": 50,
+          "calls": 209,
+          "triangles": 489266,
+          "points": 0,
+          "lines": 0
+        },
+        "after": {
+          "frame": 50,
+          "calls": 188,
+          "triangles": 490083,
+          "points": 0,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 0.17,
+        "callDelta": -21
+      },
+      {
+        "name": "nox-close",
+        "before": {
+          "frame": 49,
+          "calls": 128,
+          "triangles": 308632,
+          "points": 0,
+          "lines": 0
+        },
+        "after": {
+          "frame": 49,
+          "calls": 123,
+          "triangles": 326731,
+          "points": 0,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 5.86,
+        "callDelta": -5
+      },
+      {
+        "name": "nox",
+        "before": {
+          "frame": 48,
+          "calls": 74,
+          "triangles": 157903,
+          "points": 0,
+          "lines": 0
+        },
+        "after": {
+          "frame": 48,
+          "calls": 74,
+          "triangles": 176334,
+          "points": 0,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 11.67,
+        "callDelta": 0
+      },
+      {
+        "name": "signal",
+        "before": {
+          "frame": 52,
+          "calls": 139,
+          "triangles": 409301,
+          "points": 0,
+          "lines": 0
+        },
+        "after": {
+          "frame": 52,
+          "calls": 140,
+          "triangles": 410055,
+          "points": 0,
+          "lines": 0
+        },
+        "beforeMemory": {
+          "geometries": 914,
+          "textures": 115
+        },
+        "afterMemory": {
+          "geometries": 864,
+          "textures": 118
+        },
+        "trianglePercent": 0.18,
+        "callDelta": 1
+      }
+    ],
+    "collisionsIdentical": true,
+    "interactionsIdentical": true,
+    "runtime": {
+      "ready": true,
+      "variant": "compact",
+      "counts": {
+        "JERSEY": 3,
+        "RAIL_SIGNAL": 2,
+        "BUFFER_STOP": 1,
+        "ARCHIVE_BASE": 1,
+        "NOX_DEBRIS": 1,
+        "DOC_TERMINAL_BODY": 7,
+        "MAINT_POST": 1
+      },
+      "trianglesUnique": 25895,
+      "primitivesUnique": 20,
+      "documentStations": [
+        {
+          "id": "doc-bon",
+          "screenKept": true,
+          "labelKept": true,
+          "statusKept": true,
+          "originalTextPreview": true
+        },
+        {
+          "id": "doc-wagon",
+          "screenKept": true,
+          "labelKept": true,
+          "statusKept": true,
+          "originalTextPreview": true
+        },
+        {
+          "id": "doc-plaque",
+          "screenKept": true,
+          "labelKept": true,
+          "statusKept": true,
+          "originalTextPreview": true
+        },
+        {
+          "id": "doc-cadence",
+          "screenKept": true,
+          "labelKept": true,
+          "statusKept": true,
+          "originalTextPreview": true
+        },
+        {
+          "id": "doc-consigne",
+          "screenKept": true,
+          "labelKept": true,
+          "statusKept": true,
+          "originalTextPreview": true
+        },
+        {
+          "id": "doc-requisition",
+          "screenKept": true,
+          "labelKept": true,
+          "statusKept": true,
+          "originalTextPreview": true
+        },
+        {
+          "id": "doc-quai",
+          "screenKept": true,
+          "labelKept": true,
+          "statusKept": true,
+          "originalTextPreview": true
+        }
+      ],
+      "maintenanceLiveObjects": 4
+    },
+    "quest": {
+      "nox": true,
+      "archive": true,
+      "post": true,
+      "noxInitial": true,
+      "diode": true,
+      "noxCollected": true,
+      "noxReset": true,
+      "archiveState": "available",
+      "archiveRead": "read",
+      "liveScreen": true,
+      "ring": true,
+      "beam": true
+    }
+  }
+}

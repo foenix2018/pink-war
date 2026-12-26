@@ -64,7 +64,7 @@ import {installPinkWarsSoldier} from './level2-player.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
 import {createAmbience} from './ambience.js';
-import {createAcoustics,mix as acousticMix} from './m04-acoustics.js';
+import {createAcoustics,mix as acousticMix,createM04Footsteps} from './m04-acoustics.js?v=hf-janus-audio-1';
 import {createFireBuffer} from './fire-input.js';
 import {createCompanionSkills} from './companion-skills.js';
 import {createCompanionMenu} from './companion-menu.js';
@@ -74,7 +74,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m04bis-layout.js?v=janus-head-v63';
-import {createM04BisArt} from './m04bis-art.js?v=pw-water-2-atelier-hangar-1-relais-ouest-hd-1-entree-serveur-hd-1-premieres-baies-hd-1-liaison-est-hd-1-maintenance-nord-hd-1-anneau-entree-hd-1-socle-couronne-hd-1-quai-hd-1-sas-hd-2-parvis-hd-2-ouest-hd-1-stabilisateur-ouest-v58-stabilisateur-est-v59-parois-anneau-v60-parement-sas-v61-portique-v62-tete-sas-v63-fond-portique-v64-lumieres-fluides-1-optique-1';
+import {createM04BisArt} from './m04bis-art.js?v=pw-water-2-atelier-hangar-1-relais-ouest-hd-1-entree-serveur-hd-1-premieres-baies-hd-1-liaison-est-hd-1-maintenance-nord-hd-1-anneau-entree-hd-1-socle-couronne-hd-1-quai-hd-1-sas-hd-2-parvis-hd-2-ouest-hd-1-stabilisateur-ouest-v58-stabilisateur-est-v59-parois-anneau-v60-parement-sas-v61-portique-v62-tete-sas-v63-fond-portique-v64-lumieres-fluides-1-optique-1-hf-materials-1-hf-audio-objects-1';
 import {createM04Mission} from './m04bis-mission.js?v=janus-fluidite-1';
 import {createJanusDoorSync} from './m04bis-performance.js';
 import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
@@ -127,7 +127,7 @@ function audioReady(){
  try{
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
   audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();void comms.preloadAudio();audioCtx.resume?.().catch?.(()=>{});
-  setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);ambience=createAmbience(audioCtx,{chapter:'m04',localVentilation:true});
+  setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);ambience=createAmbience(audioCtx,{chapter:'m04',localVentilation:true,footsteps:createM04Footsteps(audioCtx)});
   cityBed=createAcoustics(audioCtx);
  }catch(error){console.warn('M04 audio',error);}
 }
@@ -568,7 +568,7 @@ function animation(t,frame){
  }
  if(started){updateSubtitles(running||endCine?dt:0);updateLamp(dt);
   const area=L.areaAt(game.player.x,game.player.z);
-  cityBed?.update(dt,{active:running&&enableAudio,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
+  cityBed?.update(dt,{active:running&&enableAudio&&!document.hidden,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  if(filmLook){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;filmLook.setEnabled(!filmXr);}filmLook.update(dt,{health:(game?.player.hp??100)/100});}
  if(endCine)try{endCine.update(dt);}catch(error){console.warn('M04 end cinematic frame:',error);endCine.skip();}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());

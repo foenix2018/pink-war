@@ -21,7 +21,7 @@ export function createFoundryContainerStack(T,o,M,low=false){
  return root;
 }
 
-export function buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap=false }) {
+export function buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap=false, equipment=null, narrative=null, industrial=null,residual=null }) {
   let seed = 4242; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const pick = list => list[Math.floor(rnd() * list.length)];
   const cyl = new Map(); // material → [x, y, z, radius, height]
@@ -36,6 +36,8 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated, ski
       for(let i=0;i<draws;i++)rnd();
       continue;
     }
+    if(kind==='jersey'&&narrative?.placeJersey(o))continue;
+    if(equipment&&['barrels','console','cabinet-row','server'].includes(kind)&&equipment.place(o,kind)){if(kind==='barrels')for(let i=0;i<16;i++)rnd();continue;}
     switch (kind) {
       case 'barrels': {
         const mats = [M.rust, M.yellow, M.graphite, M.aegis];
@@ -51,6 +53,7 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated, ski
       }
       case 'tires': for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + rnd(), px = x + Math.cos(a) * .6, pz = z + Math.sin(a) * .6; for (let k = 0; k < 4; k++) tireInstances.push([px,k*.32+.16,pz]); } break;
       case 'mast':
+        if(industrial?.place('MAST',x,0,z,-.5)){for(let i=0;i<4;i++){const u=(i-1.5)*.7;piece(M.ledWhite,x+u*Math.cos(.5)-.28*Math.sin(.5),11.71,z+u*Math.sin(.5)+.28*Math.cos(.5),.40,.28,.022,-.5);}break;}
         piece(M.dark, x, 0, z, 1.1, .4, 1.1); piece(M.steel, x, .4, z, .28, 11.4, .28); piece(M.dark, x, 11.5, z, 3.2, .35, .5, .5); piece(M.steel, x, 11, z, .5, .5, .5);
         for (let i = 0; i < 4; i++) piece(M.ledWhite, x + (i - 1.5) * .7 * Math.cos(.5), 11.85, z + (i - 1.5) * .7 * Math.sin(.5), .5, .45, .12, .5);
         break;
@@ -62,7 +65,7 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated, ski
       case 'cabinet-row':
         for (let i = 0; i < 3; i++) { const cx = x + (i - 1) * (hx * 2 / 3); piece(M.graphite, cx, 0, z, hx * 2 / 3 - .06, 2.2, hz * 2); piece(M.dark, cx, .6, z + hz + .01, hx * 2 / 3 - .3, 1.3, .03); for (let k = 0; k < 4; k++) piece(k % 2 ? M.ledBlue : M.ledYellow, cx - .35 + k * .22, 1.9, z + hz + .02, .08, .08, .03); }
         break;
-      case 'container-stack': rnd();rnd();add(createFoundryContainerStack(T,o,M,low)); break;
+      case 'container-stack': rnd();rnd();if(!industrial?.container(o,true))add(createFoundryContainerStack(T,o,M,low)); break;
       case 'server': { // coordination monoliths of the N-08: dark slabs ribbed with LED columns
         const along = hx >= hz, w = along ? hx * 2 : hz * 2, d = along ? hz * 2 : hx * 2, ry = along ? 0 : Math.PI / 2, h = o.height;
         piece(M.black, x, 0, z, along ? w : d, .3, along ? d : w); piece(M.graphite, x, .3, z, along ? w - .1 : d - .1, h - .5, along ? d - .1 : w - .1); piece(M.dark, x, h - .2, z, along ? w + .1 : d + .1, .25, along ? d + .1 : w + .1);
@@ -98,9 +101,9 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated, ski
   piece(M.steel, -63, 1.0, 97.6, 62, .03, .03); piece(M.steel, -63, 2.0, 97.6, 62, .03, .03); piece(M.steel, -63, 3.1, 97.6, 62, .06, .03);
   }
   // Rail spur: signal masts with their lamps, a buffer stop, a second line of sleepers.
-  for (const x of [-26, 34]) { piece(M.dark, x, 0, 94, .2, 4.2, .2); piece(M.black, x, 3.6, 94, .6, 1.5, .4); piece(M.ledRed, x, 4.5, 93.78, .25, .25, .05); piece(M.ledYellow, x, 3.9, 93.78, .25, .25, .05); }
+  for (const x of [-26, 34]) { if(narrative?.railSignal(x))continue;piece(M.dark, x, 0, 94, .2, 4.2, .2); piece(M.black, x, 3.6, 94, .6, 1.5, .4); piece(M.ledRed, x, 4.5, 93.78, .25, .25, .05); piece(M.ledYellow, x, 3.9, 93.78, .25, .25, .05); }
   for (let x = 20; x < 36; x += 1.2) piece(M.rust, x, 0, 94.8, .25, .06, 2.4); for (const z of [93.8, 95.2]) piece(M.steel, 28, .02, z, 16, .12, .12);
-  piece(M.yellow, 36.5, 0, 94.5, .5, 1.2, 1.6);
+  if(!narrative?.bufferStop())piece(M.yellow, 36.5, 0, 94.5, .5, 1.2, 1.6);
 
   // ---------- Floor decals: oil, soot, rust bleed, cracks (four instanced quads, no depth write) ----------
   const decalTex = (paint) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); paint(g); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = low ? 2 : 6; return t; };
@@ -122,16 +125,16 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated, ski
 
   // ---------- The core: cables to the column, a high holographic band and wall screens ----------
   {
-    const C = { x: 0, z: -70, top: 14 }, cableMat = M.black, overhead=new Assembly();
+    const C = { x: 0, z: -70, top: 14 }, cableMat = M.black, overhead=new Assembly(),authoredCables=residual?.place('CORE_CABLES',0,0,0);
     for (const [ex, ey, ez] of [[-59.4, 12, -82], [-59.4, 9, -56], [59.4, 12, -84], [59.4, 9, -52], [-30, 15.7, -94], [30, 15.7, -94], [-22, 15.7, -30], [24, 15.7, -30], [0, 15.7, -95], [-45, 15.7, -70], [45, 15.7, -66]]) {
-      const a = new T.Vector3(C.x + Math.sign(ex || 1) * 1.4, C.top - 1, C.z + Math.sign(ez - C.z) * 1.2), b = new T.Vector3(ex, ey, ez), mid = a.clone().lerp(b, .5); mid.y = Math.min(a.y, b.y) - 4 - Math.abs(ex) * .04;
+      if(authoredCables){rnd();continue;}const a = new T.Vector3(C.x + Math.sign(ex || 1) * 1.4, C.top - 1, C.z + Math.sign(ez - C.z) * 1.2), b = new T.Vector3(ex, ey, ez), mid = a.clone().lerp(b, .5); mid.y = Math.min(a.y, b.y) - 4 - Math.abs(ex) * .04;
       const tube=new T.TubeGeometry(new T.QuadraticBezierCurve3(a,mid,b),low?14:28,.22+rnd()*.16,low?5:8,false);
       overhead.add(tube,cableMat,null,false);tube.dispose();
     }
-    const loom=new T.Group();loom.name='M06 / onze câbles suspendus de la colonne';
+    if(!authoredCables){const loom=new T.Group();loom.name='M06 / onze câbles suspendus de la colonne';
     const loomBatches=overhead.build(loom).length;
     for(const i of overhead.items)i.geometry.dispose();overhead.items.length=0;
-    add(loom);stats.coreCables={spans:11,batches:loomBatches};
+    add(loom);stats.coreCables={spans:11,batches:loomBatches};}else stats.coreCables={spans:11,blender:true};
     const holo = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, 1024, 128);
       g.font = 'bold 30px monospace'; g.fillStyle = 'rgba(255,80,90,.95)'; for (let i = 0; i < 4; i++) g.fillText('SY-05 · MODÈLE ' + (17 + i) + ' · ADAPTATION ' + (62 + i * 9) + ' %', 20 + i * 256 - (i ? 0 : 0), 44 + (i % 2) * 40);
       g.fillStyle = 'rgba(255,170,90,.8)'; for (let i = 0; i < 96; i++) { const h = 6 + rnd() * 34; g.fillRect(8 + i * 10.6, 124 - h, 6, h); }
@@ -166,7 +169,7 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated, ski
   if(tireInstances.length){
     const geometry=new T.TorusGeometry(.36,.16,low?6:10,low?12:24);
     geometry.rotateX(-Math.PI/2);
-    const mesh=new T.InstancedMesh(geometry,M.black,tireInstances.length);
+    const mesh=new T.InstancedMesh(geometry,M.rubberSalvage,tireInstances.length);
     tireInstances.forEach(([x,y,z],i)=>mesh.setMatrixAt(i,m4.makeTranslation(x,y,z)));
     mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;add(mesh);stats.instances+=tireInstances.length;
   }

@@ -1,9 +1,10 @@
 .pw-player-cover {
   --cover-accent: var(--pw-accent, #b9dbe9);
   position: fixed;
-  bottom: max(128px, calc(env(safe-area-inset-bottom) + 115px));
-  left: max(31px, calc(env(safe-area-inset-left) + 22px));
-  z-index: 22;
+  bottom: calc(var(--pw-stick-bottom, 28px) + 76px);
+  left: calc(max(12px, env(safe-area-inset-left)) + var(--pw-stick-size, 112px) + 10px);
+  z-index: 32;
+  pointer-events: auto;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -19,7 +20,7 @@
 .pw-player-cover::before {
   content: "";
   position: absolute;
-  inset: 5px;
+  inset: 1px;
   border-radius: 50%;
   border: 1px solid #d5f1ff55;
   background: linear-gradient(160deg, #edfbff24, #121d2b63 69%, #bddaff36);
@@ -29,7 +30,9 @@
 }
 .pw-player-cover svg {position:relative;width:19px;height:19px;filter:drop-shadow(0 1px 2px #0008)}
 .pw-player-cover[aria-pressed="true"]::before {border-color:var(--cover-accent);background:#8fd7ea48;box-shadow:inset 0 1px 4px #f3fcff77}
-.pw-player-cover:disabled{opacity:.52;cursor:default}
+.pw-player-cover:disabled{opacity:.42;cursor:default}
 .pw-player-cover:focus-visible {outline:1px solid white;outline-offset:1px;border-radius:50%}
 .pw-player-cover[hidden],body.pw-shaded .pw-player-cover,body.pw-m01-input-locked .pw-player-cover,body.pw-m02-input-locked .pw-player-cover {display:none!important}
 @media (pointer:fine){.pw-player-cover{left:28px;bottom:70px}}
+
+@media (pointer:coarse) and (orientation:portrait){.pw-player-cover{bottom:calc(var(--pw-stick-bottom, 28px) + var(--pw-stick-size, 96px) + 16px);left:max(16px,env(safe-area-inset-left));}}

@@ -2,7 +2,7 @@ import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {MED_ASSETS} from './m16-medical-meshes.js';
 import {bedsidePlan,MEDICAL_LINK,MEDICAL_WINDOW,OBSERVATION_SHELL} from './m16-medical-plan.js';
 
-export function medicalKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,compact}){
+export function medicalKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,compact,photoKit=null}){
  const technical=createTechnicalFloorKit(T,root,{low:compact});
  const Y=12,owned=[],b=(m,x,y,z,w,h,d)=>box(x,y,z,w,h,d,m);
  const part=(name,m,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>inst('med-'+name,m,x,y,z,sx,sy,sz,rx,ry,rz);
@@ -30,7 +30,7 @@ export function medicalKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,compac
   const t=use(new T.CanvasTexture(c));if(!linear)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
  }
  function rand(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;};}
- const floorTex=canvas(1024,1024,(ctx,w,h)=>{
+ const floorTex=()=>canvas(1024,1024,(ctx,w,h)=>{
   const dice=rand(1603);const id=ctx.createImageData(w,h);
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
    const k=(j*w+i)*4,n=83+13*Math.sin(i*.012+j*.017)+7*Math.cos(j*.093+Math.sin(i*.011)*3)+7*Math.sin(i*.044-j*.058)+13*(dice()-.5);
@@ -45,12 +45,14 @@ export function medicalKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,compac
    for(let j=1;j<8;j++){const x=j*133+row%3*34+(Math.sin(row*j)*18);ctx.strokeStyle='#34404580';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+2,Math.min(h,y+126));ctx.stroke();}
   }
  });
- const floorRough=canvas(384,384,(ctx,w,h)=>{
+ const floorRough=()=>canvas(384,384,(ctx,w,h)=>{
   const d=rand(16039);ctx.fillStyle='#bdbdbd';ctx.fillRect(0,0,w,h);
   for(let i=0;i<75;i++){const x=d()*w,y=d()*h,r=7+d()*46,f=ctx.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,'#323232b0');f.addColorStop(.5,'#4d4d4d88');f.addColorStop(1,'#55555500');ctx.fillStyle=f;ctx.save();ctx.translate(x,y);ctx.scale(1,.58+d()*.38);ctx.translate(-x,-y);ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore();}
  },true);
- const floor=colored('medFloor',0xadbcc7,.77,.16,{map:floorTex,roughnessMap:floorRough});
- const plaster=canvas(512,512,(ctx,w,h)=>{
+ const floor=colored('medFloor',0xadbcc7,.77,.16);
+ const floorFallback=()=>{floor.map=floorTex();floor.roughnessMap=floorRough();};
+ if(photoKit)photoKit.bind(floor,'rubber',floorFallback);else floorFallback();
+ const plaster=()=>canvas(512,512,(ctx,w,h)=>{
   const d=rand(913),id=ctx.createImageData(w,h);
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
    const k=(j*w+i)*4,a=Math.sin(i*.067+Math.sin(i*.11))*.5+Math.sin(i*.018+j*.017)*.3+Math.sin(j*.025)*.3;
@@ -62,7 +64,11 @@ export function medicalKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,compac
    const x=d()*w,y=d()*h,s=d()*12;ctx.fillStyle=i%4?'#313d4520':'#b0c1c728';ctx.fillRect(x,y,1+d()*2,2+s);
   }
  });
- const wallMat=colored('medWallFacing',0xb7c4c9,.84,.025,{map:plaster});
+ const wallMat=colored('medWallFacing',0xb7c4c9,.84,.025);
+ const wallFallback=()=>{wallMat.map=plaster();};
+ if(photoKit)photoKit.bind(wallMat,'plaster',wallFallback);else wallFallback();
+ const foldedBlanket=use(mats.medBlanket.clone());
+ if(photoKit){photoKit.bind(foldedBlanket,'linen');photoKit.bind(mats.medFabric,'linen');}
  const faces=use(new T.PlaneGeometry(1,1));
  const scopes=[1,2].map(n=>{
   const map=canvas(256,160,(c,w,h)=>{
@@ -172,7 +178,7 @@ export function medicalKit(T,{root,mats,geo,inst,box,beam,light,mesh,sign,compac
    const u=v.getX(i),t=v.getY(i),drop=Math.max(0,Math.abs(t)-.355);
    v.setXYZ(i,u+.011*Math.sin(t*7),.997-drop*1.08+Math.sin(u*19+t*6)*(.007+drop*.08),t+Math.sign(t)*drop*.012);
   }
-  g.computeVertexNormals();mesh(g,mats.medBlanket,x+side*.31,y,z);
+  g.computeVertexNormals();mesh(g,foldedBlanket,x+side*.31,y,z);
   // Width of the cart, and the low-height collision, match bedsidePlan.
   const C=(m,yy,w,h,d)=>b(m,cartX,y+yy,cartZ,w,h,d);
   C('medGray',.27,.55,.09,.506);C('medEnamel',.66,.541,.72,.504);

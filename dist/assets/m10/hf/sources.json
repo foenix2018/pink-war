@@ -1,0 +1,67 @@
+{
+  "texture": {
+    "source": "Poly Haven / denim_fabric_03",
+    "authors": [
+      "Rico Cilliers (processing)",
+      "colormass (photography)"
+    ],
+    "license": "CC0-1.0",
+    "official": "https://polyhaven.com/a/denim_fabric_03",
+    "repo": "hanshuo123i/polyhaven-textures-1k",
+    "revision": "1e9f0c560ef92f1422dbaa3f2e8776f4903648f1",
+    "tileMetresApprox": 0.15,
+    "files": [
+      {
+        "sourcePath": "denim_fabric_03/denim_fabric_03_diff_1k.jpg",
+        "sourceSha256": "4a1d34077a5c999f590a31a056be5f70edac19f254b6d970e41942b335788575",
+        "sourceBytes": 1082373,
+        "hfRepoOid": "f1a6f30dd66639967bac895d67bd15cf72768b16",
+        "output": "upholstery_diff_256.jpg",
+        "outputBytes": 17723,
+        "outputSha256": "0cf6b14927c9859b54bc21aad26e2193d1a3df12a6f197d196dfa9956f34de29",
+        "size": [
+          256,
+          256
+        ],
+        "processing": "Center crop mirrored tile, grayscale luma only to preserve existing blue fabric pigment",
+        "linearMean": 0.7147774651660725
+      },
+      {
+        "sourcePath": "denim_fabric_03/denim_fabric_03_nor_gl_1k.jpg",
+        "sourceSha256": "9b72b5f97f71d4256acb7ee21e532d7fe8af93c49aabf196cc6692b63bd67c09",
+        "sourceBytes": 981862,
+        "hfRepoOid": "9a1b4b1039a0ad67f554873e51dbcf8dc5a1c070",
+        "output": "upholstery_nor_gl_128.jpg",
+        "outputBytes": 1211,
+        "outputSha256": "cb96fd08f8ba4bd95338038db36a2e5c87a82b957cc5f42a1a7a6f3abde67956",
+        "size": [
+          128,
+          128
+        ],
+        "processing": "Center crop mirrored tile, matched tangent normals"
+      },
+      {
+        "sourcePath": "denim_fabric_03/denim_fabric_03_rough_1k.jpg",
+        "sourceSha256": "1c92a2278fb834849ae2c16379a6f5a0e6c616c237654791a93bbdc86c7b1d43",
+        "sourceBytes": 830762,
+        "hfRepoOid": "62781d6a122c58addcfed3d654f481eba72921a0",
+        "processing": "Matte .92 original scalar retained: photo roughness ~176/255 would increase gloss if multiplied. Skip extra texture."
+      }
+    ]
+  },
+  "audio": {
+    "catalog": "Chr0my/freesound.org",
+    "catalogRow": 251454,
+    "title": "070916 Machine room server rack fans 1.wav",
+    "author": "thaighaudio",
+    "license": "CC0-1.0",
+    "official": "https://freesound.org/people/thaighaudio/sounds/349684/",
+    "officialPreview": "https://cdn.freesound.org/previews/349/349684_2205380-hq.mp3",
+    "sourceSha256": "7f81f45b3772b48e77f67abb99b6d02ec65028400d0051300c4edf0014bb9609",
+    "sourceBytes": 1332864,
+    "output": "server-rack-loop.mp3",
+    "outputSha256": "0792bcdfebeaa80dd780aaa48717d17ad2ade214cba3fdd5cc075393eb0daa0d",
+    "outputBytes": 30716,
+    "processing": "Actual Freesound public preview identified via HF catalog; trim 15\u201320s, normalize +5.2dB to existing vent RMS, mono 16kHz 48kbps, runtime smoothLoop 0.2s."
+  }
+}

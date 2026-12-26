@@ -1,3 +1,7 @@
+import {createThermalMarks} from './armor-contact.js';
+import {isMetaQuest} from './quest-render-budget.js';
+import {createEnemyLaserBurst} from './enemy-laser-burst.js';
+import {isEnemyLaserHit} from './projectile-contact.js';
 import {createEclipseSparks} from './eclipse-sparks.js';
 import {enemySignature,ENEMY_SIGNATURES} from './enemy-signatures.js';
 import {enemyDischargeKind} from './enemy-discharge.js';
@@ -47,6 +51,10 @@ export const IMPACT_GLOW=Object.freeze({
 });
 export function createLaserFX(T,scene,palette={}) {
   const group=new T.Group();group.name='Laser cores, halos and pulse lights';scene.add(group);
+  // Some campaign and XR callers pass only a colour palette.
+  const compact=palette.low || globalThis.navigator?.maxTouchPoints>1 || isMetaQuest(globalThis.navigator);
+  const bursts=createEnemyLaserBurst(T,group,compact);
+  const heat=createThermalMarks(T,scene,compact);
   const electrical=createIEMEffects(T,scene),plainWhite=new T.Color(0xfffafc);
   const phaseOutline=new T.Shape();phaseOutline.moveTo(-.040,-.04);phaseOutline.lineTo(.034,-.04);phaseOutline.lineTo(.041,.02);phaseOutline.lineTo(.021,.141);phaseOutline.lineTo(-.007,.232);phaseOutline.lineTo(-.021,.067);phaseOutline.closePath();
   const phaseShape=new T.ExtrudeGeometry(phaseOutline,{depth:.009,bevelEnabled:false});
@@ -154,6 +162,7 @@ export function createLaserFX(T,scene,palette={}) {
   }
   function impact(event) {
     if(disposed||!isPoint(event)||event.weapon==='arc')return;
+    event=heat.project(event);
     const previous=history.get(event.bulletId),profile=profileFor(event.weapon,event.hostile,event.launcher,event.discharge,event.form);
     const start=previous?.origin??event.trailStart;
     const muzzle=previous?.visualOrigin;
@@ -171,7 +180,12 @@ export function createLaserFX(T,scene,palette={}) {
       illuminate({x:event.x+normal.x*.08,y:event.y+normal.y*.08,z:event.z+normal.z*.08},profile.light*.50,.12,0xffbb75);
       return;
     }
-    illuminate({x:event.x+normal.x*.08,y:event.y+normal.y*.08,z:event.z+normal.z*.08},profile.light*(event.hostile?.30:.50),.12,projectileTint(profile,event.color));
+    const burst=isEnemyLaserHit(event), beam=projectileTint(profile,event.color);
+    if(burst)bursts.emit(event,beam);
+    // Limit reflected light on close-up armour. The plasma supplies its own emission.
+    const reflection=burst ? (event.weapon==='m12' ? .005 : .028) : (event.hostile ? .30 : .50);
+    illuminate({x:event.x+normal.x*.08,y:event.y+normal.y*.08,z:event.z+normal.z*.08},
+      profile.light*reflection,.12,beam);
     {
       const raw=event.normal;
       contactNormal.set(raw?.x??-event.direction?.x??0,raw?.y??-event.direction?.y??1,raw?.z??-event.direction?.z??0);
@@ -179,11 +193,12 @@ export function createLaserFX(T,scene,palette={}) {
       contactNormal.normalize();
       const diameter=(event.hostile?Math.min(.6,.11+profile.radius*9):(IMPACT_GLOW[event.weapon]||IMPACT_GLOW.r9))*
         Math.max(.68,Math.min(1.6,Number(event.power)||1));
-      const surfaceTint=palette.surfaceFeedback&&!event.hostile
+      const surfaceTint=palette.surfaceFeedback&&!event.hostile&&!burst
        ?({metal:0xffbe72,concrete:0xc2bbb0,ground:0xc2bbb0,rock:0xb4a38d,robot:0xffd9a1})[event.surface]:undefined;
+      const life=burst ? .10 : event.surface==='robot' ? .19 : .42;
       contactMarks.push({x:event.x+contactNormal.x*.017,y:event.y+contactNormal.y*.017,z:event.z+contactNormal.z*.017,
         nx:contactNormal.x,ny:contactNormal.y,nz:contactNormal.z,
-        color:surfaceTint??event.color??profile.color,diameter,life:event.surface==='robot'?.19:.42,max:event.surface==='robot'?.19:.42});
+        color:surfaceTint??event.color??profile.color,diameter,life,max:life});
       if(contactMarks.length>contactCapacity)contactMarks.shift();
     }
     if(!event.hostile&&!event.launcher&&event.y>=-.15&&event.y<2.6){
@@ -205,7 +220,7 @@ export function createLaserFX(T,scene,palette={}) {
     return index+1;
   }
   function update(bullets=[],dt=0,game=null) {
-    if(disposed)return;electrical.update(game);dt=Math.max(0,Math.min(.1,dt));clock+=dt;let count=0,enemyTrails=0,knives=0;
+    if(disposed)return;electrical.update(game);dt=Math.max(0,Math.min(.1,dt));clock+=dt;bursts.update(dt);heat.update(dt);let count=0,enemyTrails=0,knives=0;
     for(const blade of bullets){if(!blade.phaseKnife||knives>=phaseBlades.instanceMatrix.count||!isPoint(blade))continue;
       delta.set(blade.vx,blade.vy,blade.vz).normalize();q.setFromUnitVectors(up,delta);
       mid.set(blade.x,blade.y,blade.z).addScaledVector(delta,-.14);scale.set(1,1,1);matrix.compose(mid,q,scale);phaseBlades.setMatrixAt(knives++,matrix);
@@ -298,9 +313,9 @@ export function createLaserFX(T,scene,palette={}) {
     }
     for(const light of lights){light.userData.life=Math.max(0,light.userData.life-dt);light.intensity=light.userData.life?light.userData.energy*(light.userData.life/light.userData.max)**2:0;}
   }
-  function reset(){phaseBlades.count=0;phaseBlades.visible=false;phaseSparks.update(clock,0);hostileTrailCount=0;electrical.reset();history.clear();residuals.length=0;groundAfterglow.length=0;contactMarks.length=0;for(const m of [contactOuter,contactInner]){m.count=0;m.visible=false;}footprints.count=0;footprints.visible=false;for(const m of [core,halo]){m.count=0;m.visible=false;}for(const light of lights){light.intensity=0;light.userData.life=0;}}
-  return {shot,impact,update,reset,setVisible(value){group.visible=value;},setAccent(color){accent.setHex(color);for(const l of lights)l.color.copy(accent);},
-    stats:()=>({iem:electrical.stats(),trails:core.count,hostileTrails:hostileTrailCount,capacity,groundGlows:footprints.count,impactGlows:contactOuter.count,lightCount:lights.length,activeLights:lights.filter(l=>l.intensity>0).length,cachedProjectiles:history.size}),
-    dispose(){if(disposed)return;disposed=true;reset();electrical.dispose();phaseSparks.dispose();phaseBlades.dispose();phaseShape.dispose();phaseMaterial.dispose();group.removeFromParent();core.dispose();halo.dispose();footprints.dispose();contactOuter.dispose();contactInner.dispose();contactGeometry.dispose();contactOuterMaterial.dispose();contactInnerMaterial.dispose();footprintGeometry.dispose();footprintMaterial.dispose();footprintTexture.dispose();trailTexture.dispose();haloTexture.dispose();haloGeometry.dispose();geometry.dispose();coreMaterial.dispose();haloMaterial.dispose();}
+  function reset(){heat.reset();bursts.reset();phaseBlades.count=0;phaseBlades.visible=false;phaseSparks.update(clock,0);hostileTrailCount=0;electrical.reset();history.clear();residuals.length=0;groundAfterglow.length=0;contactMarks.length=0;for(const m of [contactOuter,contactInner]){m.count=0;m.visible=false;}footprints.count=0;footprints.visible=false;for(const m of [core,halo]){m.count=0;m.visible=false;}for(const light of lights){light.intensity=0;light.userData.life=0;}}
+  return {shot,impact,update,reset,setVisible(value){group.visible=value;heat.setVisible(value);},setAccent(color){accent.setHex(color);for(const l of lights)l.color.copy(accent);},
+    stats:()=>({thermalMarks:heat.count,enemyBursts:bursts.active,iem:electrical.stats(),trails:core.count,hostileTrails:hostileTrailCount,capacity,groundGlows:footprints.count,impactGlows:contactOuter.count,lightCount:lights.length,activeLights:lights.filter(l=>l.intensity>0).length,cachedProjectiles:history.size}),
+    dispose(){if(disposed)return;disposed=true;reset();heat.dispose();bursts.dispose();electrical.dispose();phaseSparks.dispose();phaseBlades.dispose();phaseShape.dispose();phaseMaterial.dispose();group.removeFromParent();core.dispose();halo.dispose();footprints.dispose();contactOuter.dispose();contactInner.dispose();contactGeometry.dispose();contactOuterMaterial.dispose();contactInnerMaterial.dispose();footprintGeometry.dispose();footprintMaterial.dispose();footprintTexture.dispose();trailTexture.dispose();haloTexture.dispose();haloGeometry.dispose();geometry.dispose();coreMaterial.dispose();haloMaterial.dispose();}
   };
 }

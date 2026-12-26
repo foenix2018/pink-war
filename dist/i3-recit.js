@@ -1,4 +1,4 @@
-// Interlude III dans l'histoire : ORDRE remonte le canal que Mara a ouvert à la fin du chapitre 16 et attaque la planque. Module pur.
+// Interlude III dans l'histoire : ORDRE remonte un ancien canal de Mara et attaque la planque. Module pur.
 import {hideoutURL,chapterURL} from './hideout-state.js';
 import {appendMissionQuality} from './mission-quality.js';
 import {lireI3} from './i3-save.js';

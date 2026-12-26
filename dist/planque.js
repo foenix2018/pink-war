@@ -26,7 +26,7 @@ import {canteenMenu,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
 import {refugeLifePhase,AEGIS_LIFE,AEGIS_EXTRA_SEATS} from './aegis-refuge-life.js';
 import {DISTRICT_PLACES} from './hideout-district-layout.js';
 import {BRIEFINGS} from './mission-briefing.js';
-import {ANTONY,MARA,maraArrivedInBrowser,antonyBriefingLine} from './story-contacts.js';
+import {ANTONY,MARA,maraArrivedInBrowser,contactForLevel,antonyBriefingLine} from './story-contacts.js';
 import {createNoxBench} from './hideout-nox-bench.js';
 import {createChargeCables} from './hideout-charge-cables.js';
 import {le0DockForLayout} from './hideout-le0.js?v=hall-2';
@@ -104,7 +104,7 @@ const $=id=>document.getElementById(id),params=new URLSearchParams(location.sear
 let savedHero='ghju';try{savedHero=localStorage.getItem('pink-war-character')||'ghju';}catch{}
 // Poste de commandement : Tony prépare les briefings jusqu'au chapitre 15 ; Mara Voss les reprend au forum quand elle a rejoint AEGIS.
 function commandPlaceModel(place){
- const mara=maraArrivedInBrowser(characterId),next=nextHideoutChapter(profile),b=next?BRIEFINGS[next]:null;
+ const next=nextHideoutChapter(profile),mara=next?contactForLevel(next)===MARA:profile.completed.includes(15),b=next?BRIEFINGS[next]:null;
  if(mara)return {title:place.name,kicker:'AEGIS · QUARTIER',body:[place.copy,MARA.name+' tient désormais les briefings au forum. Je garde le commandement et les rapports des équipes.'],buttons:[]};
  let text='';try{text=b?.text?.(characterId)||'';}catch{}
  return {title:place.name,kicker:ANTONY.signature.toUpperCase(),body:[antonyBriefingLine(b?.title,text),'Le plan de l’opération est sur la table du forum. Consulte-le avant de repartir : consulter le plan ne lance pas la mission.'],buttons:[]};
@@ -1047,7 +1047,7 @@ function openStation(id){
   mountSurfaceChoice(content);
  }else if(id==='briefing'){
   const next=HIDEOUT_HISTORY.find(c=>c.level===nextHideoutChapter(profile));
-  content.append(element('p',(maraArrivedInBrowser(characterId)?MARA.name:ANTONY.name)+' a préparé le plan de l’opération sur la table.'));
+  content.append(element('p',(contactForLevel(nextHideoutChapter(profile)||20).name)+' a préparé le plan de l’opération sur la table.'));
   content.append(element('p',next?'Prochaine opération · '+next.title:'Les opérations de campagne sont consignées à la bibliothèque.'));
   const picker=element('select');picker.id='briefing-map-level';picker.setAttribute('aria-label','Niveau affiché sur la table');
   const label=element('label','Plan affiché sur la table');label.htmlFor=picker.id;

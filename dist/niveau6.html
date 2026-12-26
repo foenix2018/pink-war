@@ -93,7 +93,7 @@ decorateShade(document.getElementById('shade'),{mission:6,characterId:new URLSea
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./niveau6.html?character=lylu&renderer=webgl';
-import('./niveau6.js?v=cretes-1-foundry-single-replay-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-scrap-blender-v111-veille-1-viseur214-nano-v2-plafond-1-visee-1-combats-fluides-1-portes-renforts-1-optique-1').catch(error=>{
+import('./niveau6.js?v=cretes-1-foundry-single-replay-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-scrap-blender-v111-veille-1-viseur214-nano-v2-plafond-1-visee-1-combats-fluides-1-portes-renforts-1-optique-1-obj-lot1-narrative-lot2-industrial-lot4').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}
@@ -101,3 +101,4 @@ import('./niveau6.js?v=cretes-1-foundry-single-replay-1-ordre-1-jambes-1-equipem
 });
 </script>
 </body></html>
+

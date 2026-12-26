@@ -1,5 +1,6 @@
-// Original sound design, not an external recording. A mechanically cyclic
-// fan, an electrical fundamental and restrained winding buzz make one loop.
+// The measured transformer recording is primary; original synthesized hum is a fallback.
+import {smoothLoop} from './nature-audio.js';
+export const INVERTER_RECORDING_URL=new URL('./assets/m08/hf/transformer-thaighaudio.mp3',import.meta.url);
 export const INVERTER_SECONDS=4;
 const tau=Math.PI*2;
 export function writeInverterPCM(samples,sampleRate){
@@ -21,21 +22,40 @@ export function inverterMix(player,inRoom){
  const yaw=player.yaw??0;
  return {gain,pan:dist>0?Math.max(-1,Math.min(1,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/dist*.66)):0};
 }
-export function createJanusInverterAudio(ctx){
- let source=null,level=null,pan=null,last=0,lastPan=0;
+export function compactInverterRecording(ctx,decoded){
+ const sr=Math.min(16000,decoded.sampleRate),length=Math.max(2,Math.floor(Math.min(INVERTER_SECONDS,decoded.duration)*sr));
+ const out=ctx.createBuffer(1,length,sr),dst=out.getChannelData(0),channels=Array.from({length:decoded.numberOfChannels},(_,c)=>decoded.getChannelData(c));
+ for(let i=0;i<length;i++){
+  const at=i*decoded.sampleRate/sr,n=Math.floor(at),f=at-n;let sum=0;
+  for(const src of channels)sum+=(src[n]||0)*(1-f)+(src[Math.min(n+1,src.length-1)]||0)*f;
+  dst[i]=sum/channels.length;
+ }
+ return smoothLoop(ctx,out,.18);
+}
+async function loadInverterRecording(){
+ const r=await fetch(INVERTER_RECORDING_URL);if(!r.ok)throw Error('Inverter recording '+r.status);return r.arrayBuffer();
+}
+export function createJanusInverterAudio(ctx,{load=loadInverterRecording,timeout=4000}={}){
+ let source=null,level=null,pan=null,last=0,lastPan=0,recorded=null,pending=true,disposed=false,timer;
+ const ready=Promise.race([
+  Promise.resolve().then(load).then(bytes=>ctx.decodeAudioData(bytes)),
+  new Promise(resolve=>{timer=setTimeout(()=>resolve(null),timeout);})
+ ]).then(decoded=>{if(!decoded||disposed)return false;recorded=compactInverterRecording(ctx,decoded);return true;}).catch(()=>false).finally(()=>{pending=false;clearTimeout(timer);});
  function start(){
-  const sr=Math.min(ctx.sampleRate||22050,22050),buffer=ctx.createBuffer(1,INVERTER_SECONDS*sr,sr);
-  writeInverterPCM(buffer.getChannelData(0),sr);
+  const sr=Math.min(ctx.sampleRate||22050,22050);let buffer=recorded;
+  if(!buffer){buffer=ctx.createBuffer(1,INVERTER_SECONDS*sr,sr);writeInverterPCM(buffer.getChannelData(0),sr);}
   source=ctx.createBufferSource();level=ctx.createGain();pan=ctx.createStereoPanner?.();
   level.gain.setValueAtTime(0,ctx.currentTime);source.buffer=buffer;source.loop=true;source.connect(level);
   if(pan){level.connect(pan);pan.connect(ctx.destination);}else level.connect(ctx.destination);
   source.start();
  }
  return {
+  ready,
   update(player,active){
+   if(disposed)return;
    const {gain,pan:p}=inverterMix(player,active);
    if(!source){
-    if(!gain||ctx.state!=='running')return;
+    if(!gain||ctx.state!=='running'||pending)return;
     start();
    }
    if(Math.abs(gain-last)>.002||(!gain&&last)){
@@ -46,8 +66,9 @@ export function createJanusInverterAudio(ctx){
   mute(){
    if(last&&level){level.gain.setTargetAtTime(0,ctx.currentTime,.035);last=0;}
   },
-  stats:()=>({playing:!!last,gain:last}),
+  stats:()=>({playing:!!last,gain:last,recorded:!!recorded}),
   dispose(){
+   disposed=true;recorded=null;
    source?.stop();source?.disconnect();level?.disconnect();pan?.disconnect();
    source=level=pan=null;last=0;lastPan=0;
   }

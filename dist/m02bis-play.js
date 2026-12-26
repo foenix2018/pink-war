@@ -40,7 +40,7 @@ import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
 import {arcBusy} from './arc-logic.js';
 import {grappleAttached} from './grapple-logic.js';
 import {touchAnalogSprint,playerTravelSpeed,travelScale,autoCoverCrouch} from './locomotion.js';
-import {CROUCH_DROP,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2-sas-lateral-1-plafond-1-vault';
+import {CROUCH_DROP,mobilityCeiling,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2-sas-lateral-1-plafond-1-vault';
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
 import {markHeroShown} from './armor-combat.js';
 import {m02bisKit} from './m02bis-kit-data.js';
@@ -820,7 +820,7 @@ async function boot(){
    const [coverShutter,...coverDoors]=gates(),nativeCover=hudGame()?.obstacles??[];
    // Market tables, boxes and barriers exist even when the encounter engine has no active obstacles.
    const coverBoxes=market?[...nativeCover,...MARKET_PROPS]:nativeCover;
-   let coverMove=playerCover.step({...p,elevation:feet(),grounded:motion.grounded,sliding:motion.sliding,mantle:motion.mantle},coverBoxes,{
+   let coverMove=playerCover.step({...p,elevation:feet(),grounded:motion.grounded,crouched:motion.crouched,sliding:motion.sliding,mantle:motion.mantle},coverBoxes,{
     dt,x,z,yaw:a,allow:screenView==='third'&&!!rig&&!xr?.active&&!motion.mantle&&(!grappleSystem||grappleSystem.game.grapple.phase==='idle')&&stage<21,jump:jump||jumpEdge,aim:fpsAim||shooting,radius:.27,
     clear:p.y<=.085?(px,pz,r)=>canOccupy(px,pz,coverShutter,r,...coverDoors):null});
    if(!coverMove&&motion.coverCrouch&&(jump||jumpEdge))motion.crouched=autoCoverCrouch(motion,null,{crouched:motion.crouched});
@@ -843,18 +843,19 @@ async function boot(){
    }
    const tetherMoved=!vaultMoved&&grappleSystem?.tick(dt,{jumpPressed:heldEdge});
    if(vaultMoved||tetherMoved){playerCover.show(false);coverMove=null;}
+   const coverToggle=!!pad?.crouchToggle||crouchToggle;
    if(!vaultMoved&&!tetherMoved)updateM02bisMobility(motion,p,dt,{
     jump,jumpPressed:jumpEdge,
-    crouchToggle:!!pad?.crouchToggle||crouchToggle,physicalCrouch:xr?.active?vrLow:null,sprinting:sprint,stage,suit:mobilitySuit,verified:verifiedMobility,ceilingProbe:chapterCeiling
+    crouchToggle:!coverMove&&coverToggle,physicalCrouch:xr?.active?vrLow:null,sprinting:!coverMove&&sprint,stage,suit:mobilitySuit,verified:verifiedMobility,ceilingProbe:chapterCeiling
    });
    jumpPressed=crouchToggle=false;
-   if(oldCrouched!==motion.crouched)crouchBtn.setAttribute('aria-pressed',String(motion.crouched));
    const v=playerTravelSpeed({crouched:motion.crouched,sprint:!!(pad?.sprint||touchSprint||held('ShiftLeft','ShiftRight')),runBlend:pad?.move.runBlend??0,xr:controls?{runBlend:controls.runBlend,sprintGrip:controls.sprintGrip,aim:controls.aim}:null})*(controls?1:travelScale({touch:!!((phone?.x??stick.x)||(phone?.z??stick.z)),gamepad:!!(pad?.move.x||pad?.move.z)}));
    const speed=v*(verifiedMobility?.movement??1)*dt/Math.max(1,Math.hypot(x,z)),yaw=controls?.moveYaw??p.yaw;
    const slide=motion.slideTravel,impulse=tetherMoved?null:m02bisImpulse(motion,dt);
    const flags=gates(),[shutter,...doors]=flags;
    if(coverMove?.newYaw!=null)p.yaw=coverMove.newYaw;
-   motion.crouched=autoCoverCrouch(motion,coverMove,{crouched:motion.crouched});
+   motion.crouched=autoCoverCrouch(motion,coverMove,{crouched:motion.crouched,toggled:!!coverMove&&coverToggle,lowCeiling:mobilityCeiling(p.x,p.z,p.y,stage)-p.y<1.8});
+   if(oldCrouched!==motion.crouched)crouchBtn.setAttribute('aria-pressed',String(motion.crouched));
    if(coverMove){
     move(p,coverMove.vx*dt,coverMove.vz*dt,...flags,(px,pz,floor)=>m02bisMoveClear(motion,stage,px,pz,floor,chapterCeiling));
    }else if(!vaultMoved&&!tetherMoved&&(x||z||slide||impulse)){

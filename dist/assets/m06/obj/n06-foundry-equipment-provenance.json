@@ -1,0 +1,329 @@
+{
+  "project": "Pink Wars",
+  "level": 6,
+  "lot": 1,
+  "origin": "Original Blender 4.3.2 models and original texture atlas/micro-normal; 3 external CC0 scans, no other license",
+  "sources": [
+    {
+      "asset": "barrel_03",
+      "author": [
+        "Serhii Khromov"
+      ],
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/barrel_03",
+      "files": [
+        {
+          "file": "barrel_03.gltf",
+          "md5": "204eec2159a38a1dc4b826ef255f9468",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/barrel_03/barrel_03_1k.gltf"
+        },
+        {
+          "file": "textures/barrel_03_diff_1k.jpg",
+          "md5": "6e77dc1af60c48787fd80dbbcf125040",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_03/barrel_03_diff_1k.jpg"
+        },
+        {
+          "file": "barrel_03.bin",
+          "md5": "6993587e3ef8e0603334e615ab292288",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/barrel_03/barrel_03.bin"
+        },
+        {
+          "file": "textures/barrel_03_nor_gl_1k.jpg",
+          "md5": "fd181365eb7397d55773987d145f0420",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_03/barrel_03_nor_gl_1k.jpg"
+        },
+        {
+          "file": "textures/barrel_03_arm_1k.jpg",
+          "md5": "3520338e30b4d257745db34848098688",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_03/barrel_03_arm_1k.jpg"
+        }
+      ]
+    },
+    {
+      "asset": "bench_vice_01",
+      "author": [
+        "Yann Kervran",
+        "Antanas Kep"
+      ],
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/bench_vice_01",
+      "files": [
+        {
+          "file": "bench_vice_01.gltf",
+          "md5": "732cc8a08f98136922ddc5ef0fad7bba",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/bench_vice_01/bench_vice_01_1k.gltf"
+        },
+        {
+          "file": "textures/bench_vice_01_diff_1k.jpg",
+          "md5": "3165de5dc903b01d870f0ab0a9933d0a",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bench_vice_01/bench_vice_01_diff_1k.jpg"
+        },
+        {
+          "file": "bench_vice_01.bin",
+          "md5": "0f8ba7b2c41f23b4e7461c68c5aca898",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/bench_vice_01/bench_vice_01.bin"
+        },
+        {
+          "file": "textures/bench_vice_01_arm_1k.jpg",
+          "md5": "3609f55fe2315d08136b3610ba319cc9",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bench_vice_01/bench_vice_01_arm_1k.jpg"
+        },
+        {
+          "file": "textures/bench_vice_01_nor_gl_1k.jpg",
+          "md5": "45262442f2b1e26559407ff89212b625",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bench_vice_01/bench_vice_01_nor_gl_1k.jpg"
+        }
+      ]
+    },
+    {
+      "asset": "pipe_wrench",
+      "author": [
+        "Will Evarts"
+      ],
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/pipe_wrench",
+      "files": [
+        {
+          "file": "pipe_wrench.gltf",
+          "md5": "b15215e590b08501397b3303c17c236e",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pipe_wrench/pipe_wrench_1k.gltf"
+        },
+        {
+          "file": "textures/pipe_wrench_arm_1k.jpg",
+          "md5": "60d631b218bccdc289330840adcb1e07",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pipe_wrench/pipe_wrench_arm_1k.jpg"
+        },
+        {
+          "file": "textures/pipe_wrench_diff_1k.jpg",
+          "md5": "8ba0690b6ead89564c63810c2fcfe957",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pipe_wrench/pipe_wrench_diff_1k.jpg"
+        },
+        {
+          "file": "textures/pipe_wrench_nor_gl_1k.jpg",
+          "md5": "02e9be9fee27d6faa6fea4d63d5b2a7c",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pipe_wrench/pipe_wrench_nor_gl_1k.jpg"
+        },
+        {
+          "file": "pipe_wrench.bin",
+          "md5": "1c6c1974d94fc2656055d3d7830dd9fb",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/pipe_wrench/pipe_wrench.bin"
+        }
+      ]
+    }
+  ],
+  "assetAudit": {
+    "barrel_03": {
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/barrel_03",
+      "sizeBlender": [
+        0.6813126802444458,
+        0.6863166093826294,
+        0.9999999403953552
+      ],
+      "sourceTriangles": 1473,
+      "triangles": 1100
+    },
+    "bench_vice_01": {
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/bench_vice_01",
+      "sizeBlender": [
+        0.20264987647533417,
+        0.4000000059604645,
+        0.2882315516471863
+      ],
+      "sourceTriangles": 2863,
+      "triangles": 1995
+    },
+    "pipe_wrench": {
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/pipe_wrench",
+      "sizeBlender": [
+        0.28911757469177246,
+        0.02453809231519699,
+        0.05999999865889549
+      ],
+      "sourceTriangles": 10746,
+      "triangles": 800
+    },
+    "MOULD_TRIPLE": {
+      "boundsGame": {
+        "min": [
+          -2.9049999713897705,
+          0.0,
+          -1.1169320344924927
+        ],
+        "max": [
+          2.9049997329711914,
+          1.0859999656677246,
+          1.1519999504089355
+        ]
+      },
+      "triangles": 2910,
+      "batches": 2
+    },
+    "MOULD_BLOCK": {
+      "boundsGame": {
+        "min": [
+          -2.0,
+          -1.1102230246251565e-16,
+          -1.1195112466812134
+        ],
+        "max": [
+          2.0,
+          1.4479999542236328,
+          1.1519999504089355
+        ]
+      },
+      "triangles": 970,
+      "batches": 2
+    },
+    "PALLET_LOAD": {
+      "boundsGame": {
+        "min": [
+          -1.5290000438690186,
+          0.0,
+          -1.1759999990463257
+        ],
+        "max": [
+          1.5231997966766357,
+          1.190000057220459,
+          1.1759999990463257
+        ]
+      },
+      "triangles": 2324,
+      "batches": 2
+    },
+    "CABINET_LONG": {
+      "boundsGame": {
+        "min": [
+          -1.9850000143051147,
+          0.0,
+          -0.5879999399185181
+        ],
+        "max": [
+          1.9850001335144043,
+          2.198899984359741,
+          0.6359999775886536
+        ]
+      },
+      "triangles": 4064,
+      "batches": 4
+    },
+    "CONSOLE": {
+      "boundsGame": {
+        "min": [
+          -1.0779999494552612,
+          0.0,
+          -0.5751594305038452
+        ],
+        "max": [
+          1.0779999494552612,
+          1.2935000658035278,
+          0.5640000104904175
+        ]
+      },
+      "triangles": 1462,
+      "batches": 4
+    },
+    "CABINET_ROW": {
+      "boundsGame": {
+        "min": [
+          -1.5840001106262207,
+          0.0,
+          -0.5879999399185181
+        ],
+        "max": [
+          1.5839999914169312,
+          2.198899984359741,
+          0.6359999775886536
+        ]
+      },
+      "triangles": 3086,
+      "batches": 4
+    },
+    "SERVER": {
+      "boundsGame": {
+        "min": [
+          -1.2000000476837158,
+          0.0,
+          -0.9505000114440918
+        ],
+        "max": [
+          1.2000001668930054,
+          6.5,
+          0.9505000114440918
+        ]
+      },
+      "triangles": 7262,
+      "batches": 4
+    },
+    "BARREL_PALLET": {
+      "boundsGame": {
+        "min": [
+          -1.0471999645233154,
+          0.0,
+          -1.0779999494552612
+        ],
+        "max": [
+          1.0471999645233154,
+          1.1701699495315552,
+          1.0779999494552612
+        ]
+      },
+      "triangles": 4972,
+      "batches": 2
+    },
+    "SHOP_GAUGE": {
+      "boundsGame": {
+        "min": [
+          -1.090000033378601,
+          0.0,
+          -0.4699999988079071
+        ],
+        "max": [
+          1.090000033378601,
+          1.2949999570846558,
+          0.5099999904632568
+        ]
+      },
+      "triangles": 4077,
+      "batches": 5
+    },
+    "SHOP_CUTOUT": {
+      "boundsGame": {
+        "min": [
+          -1.090000033378601,
+          0.0,
+          -0.4699999988079071
+        ],
+        "max": [
+          1.090000033378601,
+          1.5,
+          0.4700000286102295
+        ]
+      },
+      "triangles": 1866,
+      "batches": 4
+    },
+    "SHOP_DISPATCH": {
+      "boundsGame": {
+        "min": [
+          -1.090000033378601,
+          0.0,
+          -0.4699999988079071
+        ],
+        "max": [
+          1.090000033378601,
+          1.5,
+          0.4699999690055847
+        ]
+      },
+      "triangles": 1934,
+      "batches": 4
+    }
+  },
+  "gltfMaterialNote": "KHR_materials_unlit retains genuine Blender vertex colors on the status indicators; mesh data unchanged by compatibility conversion."
+}

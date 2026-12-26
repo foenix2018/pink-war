@@ -1,3 +1,4 @@
+import {isRefugeSphere,createGalleryRefugeSphere} from './gallery-refuge-spheres.js?v=1';
 const disposeGroup=root=>{
  const geometries=new Set(),materials=new Set();
  root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)materials.add(m);});
@@ -5,6 +6,7 @@ const disposeGroup=root=>{
  root.removeFromParent();
 };
 export async function nativeGalleryExtra(T,name,{low=false}={}){
+ if(isRefugeSphere(name))return createGalleryRefugeSphere(T,name);
  if(name==='GHJU · CIVIL'||name==='LYLU · CIVIL'){
   const {createCivilHero}=await import('./lylu-civil-hideout.js?v=lylu-corps-9');
   const stage=new T.Group(),characterId=name.startsWith('GHJU')?'ghju':'lylu';
@@ -53,8 +55,10 @@ export async function nativeGalleryExtra(T,name,{low=false}={}){
  if(name==='CONVERGENCE PRIME'){
   const {makePrimeArt}=await import('./m20-prime-art.js');
   const assembly=new T.Group(),art=makePrimeArt(T,assembly,{low:true}),root=art.model;
+  // The actual GLB replaces the provisional reactor. Wait before the camera measures its dimensions.
+  const loaded=await art.ready;
   if(!root)throw Error('Noyau de CONVERGENCE PRIME introuvable.');
-  return {root,source:'CONVERGENCE PRIME · noyau et anneaux natifs du combat',dispose:()=>{art.root.attach(root);disposeGroup(assembly);}};
+  return {root,source:loaded?'CONVERGENCE PRIME · noyau et anneaux natifs du combat':'CONVERGENCE PRIME · réacteur de secours (GLB indisponible)',dispose:()=>{art.root.attach(root);disposeGroup(assembly);}};
  }
  return null;
 }

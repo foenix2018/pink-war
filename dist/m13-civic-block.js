@@ -34,7 +34,7 @@ export function residentPose(index,t,cue,reduced=false){
  return {x:p.x+p.dx*u,z:p.z+p.dz*u,yaw,walk,talk:cue.slot===1&&index===0};
 }
 
-export function createCivicBlock(T,parent,{low=false}={}){
+export function createCivicBlock(T,parent,{low=false,photoKit=null}={}){
  const group=new T.Group();group.name='M13 / secteur habité du Directoire';group.userData.keepDynamic=true;parent.add(group);
  const world=new T.Group();world.name='Podium résidentiel du Directoire';group.add(world);
  const box=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(1,1,1,low?8:14);
@@ -89,6 +89,11 @@ export function createCivicBlock(T,parent,{low=false}={}){
   t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=low?2:4;t.needsUpdate=true;assets.add(t);return t;
  }
  M.walk.color.setHex(0x92969a);M.walk.map=pavingMap(base,true);M.walk.roughnessMap=pavingMap(wet,false);M.walk.roughness=1;
+ // The real scan is applied to the existing paving UVs; retain the old maps on failure.
+ const pavingReady=photoKit?.ready.then(()=>{if(!disposed&&photoKit.bindPaving(M.walk,w,d)){
+  for(const t of pavingFallback){assets.delete(t);t.dispose();}
+ }});
+ const pavingFallback=[M.walk.map,M.walk.roughnessMap];
  const topwalk=new T.PlaneGeometry(1,1);topwalk.rotateX(-Math.PI/2);
  p(M.walk,midX,y+.006,midZ,w-.16,1,d-.18,topwalk);topwalk.dispose();
  for(let i=0;i<5;i++){
@@ -205,6 +210,6 @@ export function createCivicBlock(T,parent,{low=false}={}){
    actor.setActive(world.visible);actor.update(dt);
   }
  }
- return{ready:Promise.all([ready,street.ready]),update,stats:()=>({passageCanopies:passageCanopies.length,passageTriangles,homes:RESIDENCES.length,architecture:residences.stats,stores:STORES.length,shops:shopFronts,street:street.stats(),residents:residents.length,visible:world.visible,control:cue.state,controlChanged:cue.changed}),
+ return{ready:Promise.all([ready,street.ready,pavingReady]),update,stats:()=>({passageCanopies:passageCanopies.length,passageTriangles,homes:RESIDENCES.length,architecture:residences.stats,stores:STORES.length,shops:shopFronts,street:street.stats(),residents:residents.length,visible:world.visible,control:cue.state,controlChanged:cue.changed}),
    dispose(){disposed=true;for(const r of residents)r.actor.dispose();street.dispose();residences.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }

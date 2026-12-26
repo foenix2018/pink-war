@@ -1,10 +1,22 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function describeEnemyImpact(enemy,at,source,damage,time=0){
+export function describeEnemyImpact(enemy,at,source,damage,time=0,laserZone=null){
  if(!(damage>0))return null;
  const dx=enemy.x-source.x,dz=enemy.z-source.z,n=Math.hypot(dx,dz)||1,c=Math.cos(enemy.yaw||0),s=Math.sin(enemy.yaw||0);
  const side=(dx*c-dz*s)/n,back=(dx*s+dz*c)/n,lever=((at?.x??enemy.x)-enemy.x)*c-((at?.z??enemy.z)-enemy.z)*s;
- const power=clamp(damage/Math.max(100,enemy.maxHp||enemy.hp||100),.04,.5)*(enemy.form==='brute'||enemy.form==='bulwark'?.55:1);
- return {time,id:(enemy.hitImpulse?.id||0)+1,pitch:back*power*.5,yaw:clamp(lever,-.7,.7)*power*.5,roll:-side*power*.42,side:Math.sign(lever||side)||1};
+ const heavy=enemy.form==='brute'||enemy.form==='bulwark';
+ const fraction=damage/Math.max(100,enemy.maxHp||enemy.hp||100);
+ const power=clamp(laserZone ? Math.sqrt(fraction)*.66 : fraction,laserZone ? .22 : .04,.5)*(heavy?.55:1);
+ const sideHit=Math.sign(lever||side)||1;
+ const impulse={time,id:(enemy.hitImpulse?.id||0)+1,pitch:back*power*.5,yaw:clamp(lever,-.7,.7)*power*.5,roll:-side*power*.42,side:sideHit};
+ if(laserZone){
+  impulse.laserZone=laserZone;
+  if(laserZone==='limb'||laserZone==='rotor'){
+   impulse.pitch*=.72;
+   impulse.yaw-=sideHit*power*.44;
+   impulse.roll-=sideHit*power*.29;
+  }else if(laserZone==='head')impulse.pitch*=1.6;
+ }
+ return impulse;
 }
 // Exact critically damped recovery: successive hits carry momentum rather than
 // restarting a canned wobble. The reaction never changes simulation or aim rays.

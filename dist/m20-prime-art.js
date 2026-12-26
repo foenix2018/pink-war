@@ -1,6 +1,7 @@
 import {loadPrime,rigPrime} from './m20-prime-rig.js';
 import {PRIME_GATE,PRIME_BULKHEADS,PRIME_COVERS,PRIME_SHIFT} from './m20-prime-arena.js?v=prime-souterrain-1';
-import {PRIME_POSITION as C,PRIME_FEEDS,PRIME_RINGS,PRIME_GANTRIES,primePartPhase} from './m20-prime-rules.js?v=prime-souterrain-1';
+import {PRIME_POSITION as C,PRIME_FEEDS,PRIME_RINGS,PRIME_GANTRIES,PRIME_VISUAL_ID,primePartPhase} from './m20-prime-rules.js?v=prime-souterrain-1';
+import {trackArmorTarget} from './armor-contact.js';
 
 export function makePrimeArt(T,scene,{low=false}={}){
  const root=new T.Group();root.name='CONVERGENCE PRIME / enveloppe physique';root.visible=false;scene.add(root);
@@ -16,6 +17,7 @@ export function makePrimeArt(T,scene,{low=false}={}){
  function glow(color,alpha){return new T.MeshBasicMaterial({color,transparent:true,opacity:alpha,depthWrite:false,side:T.DoubleSide,toneMapped:false});}
  const fx=[glow(0xff3d60,.34),glow(0xffc27e,.66),glow(0x71d9ff,.25)];
  const model=new T.Group();model.position.set(C.x,C.y,C.z);root.add(model);
+ trackArmorTarget(scene,{id:PRIME_VISUAL_ID},model);
  const p=(x,y,z)=>new T.Vector3(x,y,z),up=p(0,1,0);
  const parts=[];
  function add(g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0){

@@ -1,0 +1,289 @@
+{
+  "version": 1,
+  "discovery": "Hugging Face codepawl/asset-index; official Poly Haven catalog and original CC0 downloads, not an ambiguous dataset mirror.",
+  "license": "CC0-1.0 for external source assets; new decorative P9 gauge geometry is project-original.",
+  "models": [
+    {
+      "id": "industrial_storage_cart",
+      "title": "Industrial Storage Cart",
+      "authors": {
+        "Jule Bielitz": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/industrial_storage_cart",
+      "sourceFormat": "1k glTF PBR",
+      "verifiedFiles": [
+        {
+          "name": "industrial_storage_cart.gltf",
+          "md5": "00a94d9dff97c2c18c7c37764f812d6c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/industrial_storage_cart/industrial_storage_cart_1k.gltf"
+        },
+        {
+          "name": "textures/industrial_storage_cart_nor_gl_1k.jpg",
+          "md5": "818d963a7e4ca6a0d7b0309f80ffa745",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/industrial_storage_cart/industrial_storage_cart_nor_gl_1k.jpg"
+        },
+        {
+          "name": "textures/industrial_storage_cart_diff_1k.jpg",
+          "md5": "ed9ac3076458572e50418a76b8742e9f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/industrial_storage_cart/industrial_storage_cart_diff_1k.jpg"
+        },
+        {
+          "name": "textures/industrial_storage_cart_arm_1k.jpg",
+          "md5": "89546cd4242734559608d0ce8584bd46",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/industrial_storage_cart/industrial_storage_cart_arm_1k.jpg"
+        },
+        {
+          "name": "industrial_storage_cart.bin",
+          "md5": "22c80526ee820188a193b4ea0b91fc2f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/industrial_storage_cart/industrial_storage_cart.bin"
+        }
+      ],
+      "sourceTriangles": 18902,
+      "lodTriangles": 8000
+    },
+    {
+      "id": "metal_tool_chest",
+      "title": "Metal Tool Chest",
+      "authors": {
+        "Yann Kervran": "Rigging",
+        "John Hutcheson": "Modeling & Texturing"
+      },
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/metal_tool_chest",
+      "sourceFormat": "1k glTF PBR",
+      "verifiedFiles": [
+        {
+          "name": "metal_tool_chest.gltf",
+          "md5": "21cb18a2e84ed49f23a98578c543e5ad",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/metal_tool_chest/metal_tool_chest_1k.gltf"
+        },
+        {
+          "name": "metal_tool_chest.bin",
+          "md5": "b62c394a4f6764df8993a8965564b390",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/metal_tool_chest/metal_tool_chest.bin"
+        },
+        {
+          "name": "textures/metal_tool_chest_nor_gl_1k.jpg",
+          "md5": "1d53f8a77b5789f6b4e5d72a004bb5bd",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_tool_chest/metal_tool_chest_nor_gl_1k.jpg"
+        },
+        {
+          "name": "textures/metal_tool_chest_arm_1k.jpg",
+          "md5": "981d128104104cdb6ab86c648e1d7f46",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_tool_chest/metal_tool_chest_arm_1k.jpg"
+        },
+        {
+          "name": "textures/metal_tool_chest_diff_1k.jpg",
+          "md5": "4deaf0af07e8cadbfbd4975b49f597df",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_tool_chest/metal_tool_chest_diff_1k.jpg"
+        }
+      ],
+      "sourceTriangles": 13360,
+      "lodTriangles": 4495
+    },
+    {
+      "id": "metal_toolbox",
+      "title": "Metal Toolbox",
+      "authors": {
+        "Mateusz Sadek": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/metal_toolbox",
+      "sourceFormat": "1k glTF PBR",
+      "verifiedFiles": [
+        {
+          "name": "metal_toolbox.gltf",
+          "md5": "bffa3fc13c4599e731df432257f11e3a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/metal_toolbox/metal_toolbox_1k.gltf"
+        },
+        {
+          "name": "textures/metal_toolbox_nor_gl_1k.jpg",
+          "md5": "3e06f4331bd197819713b359af2b3eec",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_nor_gl_1k.jpg"
+        },
+        {
+          "name": "textures/metal_toolbox_diff_1k.jpg",
+          "md5": "63f1832b685c2e55594b6bb82739dacb",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_diff_1k.jpg"
+        },
+        {
+          "name": "textures/metal_toolbox_arm_1k.jpg",
+          "md5": "56cabca578fbafd172ab31b8f0a67a49",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_arm_1k.jpg"
+        },
+        {
+          "name": "metal_toolbox.bin",
+          "md5": "0a7b37a276056e8c1c714dd4af0351f9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/metal_toolbox/metal_toolbox.bin"
+        }
+      ],
+      "sourceTriangles": 14228,
+      "lodTriangles": 3797
+    },
+    {
+      "id": "pipe_wrench",
+      "title": "Pipe Wrench",
+      "authors": {
+        "Will Evarts": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/pipe_wrench",
+      "sourceFormat": "1k glTF PBR",
+      "verifiedFiles": [
+        {
+          "name": "pipe_wrench.gltf",
+          "md5": "b15215e590b08501397b3303c17c236e",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pipe_wrench/pipe_wrench_1k.gltf"
+        },
+        {
+          "name": "textures/pipe_wrench_arm_1k.jpg",
+          "md5": "60d631b218bccdc289330840adcb1e07",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pipe_wrench/pipe_wrench_arm_1k.jpg"
+        },
+        {
+          "name": "textures/pipe_wrench_diff_1k.jpg",
+          "md5": "8ba0690b6ead89564c63810c2fcfe957",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pipe_wrench/pipe_wrench_diff_1k.jpg"
+        },
+        {
+          "name": "textures/pipe_wrench_nor_gl_1k.jpg",
+          "md5": "02e9be9fee27d6faa6fea4d63d5b2a7c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pipe_wrench/pipe_wrench_nor_gl_1k.jpg"
+        },
+        {
+          "name": "pipe_wrench.bin",
+          "md5": "1c6c1974d94fc2656055d3d7830dd9fb",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/pipe_wrench/pipe_wrench.bin"
+        }
+      ],
+      "sourceTriangles": 10746,
+      "lodTriangles": 2500
+    },
+    {
+      "id": "plastic_container",
+      "title": "Plastic Container",
+      "authors": {
+        "PierreB3D": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/plastic_container",
+      "sourceFormat": "1k glTF PBR",
+      "verifiedFiles": [
+        {
+          "name": "plastic_container.gltf",
+          "md5": "d5a9f60f1bea1378eb5d61e942cb0486",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/plastic_container/plastic_container_1k.gltf"
+        },
+        {
+          "name": "textures/plastic_container_nor_gl_1k.jpg",
+          "md5": "5adb2775a16bbd9b41a8b0d3d296d2ba",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_container/plastic_container_nor_gl_1k.jpg"
+        },
+        {
+          "name": "textures/plastic_container_diff_1k.jpg",
+          "md5": "52ceb155a0cdef49f1ac612b1e9127b8",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_container/plastic_container_diff_1k.jpg"
+        },
+        {
+          "name": "textures/plastic_container_arm_1k.jpg",
+          "md5": "b35d26ececce802c76f92d4253f4070f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_container/plastic_container_arm_1k.jpg"
+        },
+        {
+          "name": "plastic_container.bin",
+          "md5": "3c33225cc3459cc66552cd6570eb72fe",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/plastic_container/plastic_container.bin"
+        }
+      ],
+      "sourceTriangles": 4070,
+      "lodTriangles": 1900
+    },
+    {
+      "id": "power_box_01",
+      "title": "Power Box 01",
+      "authors": {
+        "Rico Cilliers": "Modeling & Texturing",
+        "Yann Kervran": "Rigging"
+      },
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/power_box_01",
+      "sourceFormat": "1k glTF PBR",
+      "verifiedFiles": [
+        {
+          "name": "power_box_01.gltf",
+          "md5": "9fbd7f7049a13eb25213f5038c1ef42c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/power_box_01/power_box_01_1k.gltf"
+        },
+        {
+          "name": "textures/power_box_01_arm_1k.jpg",
+          "md5": "2173121335747b6b20b747363d530006",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_arm_1k.jpg"
+        },
+        {
+          "name": "textures/power_box_01_nor_gl_1k.jpg",
+          "md5": "92c88449b0ce7dad3cd1d7e055870af5",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_nor_gl_1k.jpg"
+        },
+        {
+          "name": "power_box_01.bin",
+          "md5": "e76df413e15ce8a76eb50971266d2450",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/power_box_01/power_box_01.bin"
+        },
+        {
+          "name": "textures/power_box_01_diff_1k.jpg",
+          "md5": "c5d43a1a9cf48a616852a05401ad8f20",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/power_box_01/power_box_01_diff_1k.jpg"
+        }
+      ],
+      "sourceTriangles": 21272,
+      "lodTriangles": 5499
+    },
+    {
+      "id": "ratchet_wrench",
+      "title": "Ratchet Wrench",
+      "authors": {
+        "John Hutcheson": "All"
+      },
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/ratchet_wrench",
+      "sourceFormat": "1k glTF PBR",
+      "verifiedFiles": [
+        {
+          "name": "ratchet_wrench.gltf",
+          "md5": "a402821ab94f6dcfdbf240a06da47ac8",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ratchet_wrench/ratchet_wrench_1k.gltf"
+        },
+        {
+          "name": "textures/ratchet_wrench_nor_gl_1k.jpg",
+          "md5": "9e5b7767e4f286b76b9ba0d6c8f8e692",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ratchet_wrench/ratchet_wrench_nor_gl_1k.jpg"
+        },
+        {
+          "name": "ratchet_wrench.bin",
+          "md5": "021dc261c222c50e5e07963d0cb7fa7a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/ratchet_wrench/ratchet_wrench.bin"
+        },
+        {
+          "name": "textures/ratchet_wrench_arm_1k.jpg",
+          "md5": "647ec2fe71b5f0d2749cf22b83e9e09b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ratchet_wrench/ratchet_wrench_arm_1k.jpg"
+        },
+        {
+          "name": "textures/ratchet_wrench_diff_1k.jpg",
+          "md5": "92bda4c684ff4ceb5a15f8a5200d17dd",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ratchet_wrench/ratchet_wrench_diff_1k.jpg"
+        }
+      ],
+      "sourceTriangles": 8796,
+      "lodTriangles": 1900
+    }
+  ]
+}

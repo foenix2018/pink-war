@@ -1,3 +1,4 @@
+import {trackArmorTarget} from './armor-contact.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
@@ -24,7 +25,7 @@ export function createRebuiltCombatFeedback(T,scene,camera,hero,{low=false,getCo
  const grenades=createActivityExplosions(T,scene,{camera,low,audio});
  const robotFX=()=>robots??=createEnemyDestructionFX(T,scene,{camera,low,maxDeaths:low?4:7,onSound:audio.play});
  return {
-  mark(enemy,model,dt){if(robots||enemy.hp<enemy.maxHp)robotFX().mark(enemy,model,dt);},
+  mark(enemy,model,dt){trackArmorTarget(scene,enemy,model);if(robots||enemy.hp<enemy.maxHp)robotFX().mark(enemy,model,dt);},
   kill(model,event){robotFX().kill(model,event);},
   burstAt(event,groundY){robotFX().burstAt(event,groundY);},
   event(e,game,viewmodelMuzzle){

@@ -1,6 +1,7 @@
 import {makeOrdreDefenses} from './ordre-defense-models.js?v=5';
 import {batchOrdreHardware} from './campaign-ordre-defenses.js';
 import {segmentBox} from './world-collision.js';
+import {trackArmorTarget} from './armor-contact.js';
 import {HELIX_VIGIE as S} from './m10-esplanade-camera-site.js';
 
 const mount={x:S.x,y:S.y+S.deck,z:S.z};
@@ -37,6 +38,7 @@ export function createHelixVigie(T,scene,{notice=()=>{}}={}){
   mesh(new T.TubeGeometry(cable,10,.019,6,false),gasket,0,0,0);
   for(const x of [-.16,.16])for(const z of [-.16,.16])mesh(new T.CylinderGeometry(.028,.028,.027,6),inset,x,.116,z);
   scene.add(rig.root);
+  trackArmorTarget(scene,{id:device.root.uuid},device.root);
  }
  function reset(){
   nextNotice=0;network=detected=visible=false;
@@ -57,7 +59,7 @@ export function createHelixVigie(T,scene,{notice=()=>{}}={}){
  }
  function hitbox(a,b,near){
   if(!visible||!device?.health)return null;
-  const t=segmentBox(a,b,body);return t!==null&&t<near?{id:'helix-vigie',t}:null;
+  const t=segmentBox(a,b,body);return t!==null&&t<near?{id:'helix-vigie',t,visualTargetId:device.root.uuid}:null;
  }
  function impact(game){
   if(!rig?.hit('camera',game.time))return false;
@@ -69,6 +71,7 @@ export function createHelixVigie(T,scene,{notice=()=>{}}={}){
   if(!rig)return;
   rig.root.removeFromParent();const geometry=new Set(),materials=new Set();
   rig.root.traverse(o=>{if(o.geometry)geometry.add(o.geometry);if(o.material)materials.add(o.material);if(o.isInstancedMesh)o.dispose();});
+  device.root.removeFromParent();
   for(const g of geometry)g.dispose();for(const m of materials){m.map?.dispose();m.dispose();}
   rig=device=null;reset();
  }

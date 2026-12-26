@@ -62,7 +62,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m09-layout.js?v=m09-botanique-v1';
-import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1-optique-1';
+import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1-optique-1-hf-v1';
 import {createReunionFilm} from './m09-reunion-film.js';
 import {createM09Mission} from './m09-mission.js?v=rondes-3-fluidite-1';
 import {makeGardenNavigationRaster} from './m09-terrain-navigation.js';

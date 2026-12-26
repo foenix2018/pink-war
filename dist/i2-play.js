@@ -2,7 +2,7 @@ import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 // INTERLUDE II — La signature, sur le moteur commun (héros GHJU / LYLU réel, caméra FPS / 3P, HUD et pause communs).
 // La logique d'infiltration, les dialogues et les dossiers viennent de signature-story.js ; le monde de i2-world.js.
-import {zones,topics,evidence} from './signature-story.js?v=apres12';
+import {zones,topics,evidence,needsWeaponLowering,lowerWeapon} from './signature-story.js?v=gold-v3';
 import {signatureChapter13URL} from './m21-campaign-route.js?v=interludes-123-1';
 import {createWorld} from './i2-world.js?v=i2-postal-final-1-optique-1';
 import * as T from './vendor/three.webgpu.min.js';
@@ -22,7 +22,7 @@ import {i2OpticState,I2_OPTIC} from './i2-optic-feedback.js';
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 const hero=params.get('character')==='lylu'?'lylu':'ghju',ally=hero==='lylu'?'CAR-14':'GAB-1',key='pw-signature-1-'+hero;
-const fresh=()=>({zone:0,step:0,proof:[],questions:[],tone:[],attitude:'',down:[],off:false,alerts:0,time:0,done:false,silent:0});
+const fresh=()=>({zone:0,step:0,proof:[],questions:[],tone:[],attitude:'',weaponLowered:false,down:[],off:false,alerts:0,time:0,done:false,silent:0});
 let s=fresh(),has=false,stored=true;
 try{const old=JSON.parse(localStorage.getItem(key));if(old&&zones[old.zone]&&Array.isArray(old.questions)){s={...s,...old};has=true}}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s));has=true}catch{stored=false}}
@@ -129,12 +129,16 @@ function caught(){
  modal(2,'ALERTE · '+s.alerts,'Signal intercepté','Les optiques ont confirmé ta position. Les caisses coupent la ligne de vue. Reste accroupi derrière un obstacle ou utilise le leurre de '+ally+'.',[['Dernier point de contrôle',load],['Entrée du secteur',()=>{s.position=null;load()}]])
 }
 function end(){
- let ok=false;try{ok=Number(localStorage.getItem('pink-wars-last-cleared'))>=12}catch{}
+ let ok=params.get('source')==='campaign';try{ok=ok||Number(localStorage.getItem('pink-wars-last-cleared'))>=12||JSON.parse(localStorage.getItem('pink-wars-hideout-v1-'+hero)||'null')?.completed?.includes(12)===true}catch{}
  const actions=[['Retour à la carte',()=>location.assign(home)],['Rejouer',()=>{s=fresh();load()}]];
  if(ok)actions.unshift(['Niveau 13 · Les vies sous contrôle',()=>location.assign(signatureChapter13URL(hero,params))]);
  modal(8,'INTERLUDE II　 /　 TERMINÉ','La voie des facteurs',s.outcome+'\n\nÀ la relève, Mara quitte son poste avec son registre et rejoint AEGIS : Tony lui ouvre un canal. À partir du chapitre 16, c’est elle qui tient les échanges de fin de mission.\n\n'+Math.floor(s.time/60)+' min · '+s.alerts+' alerte(s) · '+s.proof.length+'/2 dossiers · '+(s.silent||0)+' neutralisation(s) silencieuse(s).',actions)
 }
 function talk(){
+ if(needsWeaponLowering(s)){
+  modal(6,'CABINE DU TRI · INTERROGATOIRE','Mara Voss','MARA — Je leur ai attaché leur ceinture. La petite voulait savoir si vous seriez fâchés.',[['Baisser l’arme',()=>{if(lowerWeapon(s)){save();talk();}}]]);
+  return;
+ }
  if(!s.attitude){
  modal(6,'CABINE DU TRI　 /　 MARA VOSS','« Fermez la porte. »','MARA — Posez vos casques sur la table. Le micro du plafond se déclenche au bruit du métal. Tant que les convoyeurs tournent, nous pouvons parler.\n\nLYLU — Vous êtes humaine…\nMARA — Ça vous surprend ?',[
  ['Écouter · Pourquoi avoir choisi ORDRE ?',()=>attitude('écoute')],['Accuser · Vous avez signé.',()=>attitude('colère')],['Négocier · Un nom contre notre silence.',()=>attitude('marché')]]);return}

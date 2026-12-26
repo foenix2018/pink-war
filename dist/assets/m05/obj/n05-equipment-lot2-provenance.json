@@ -1,0 +1,114 @@
+{
+  "project": "Pink Wars",
+  "level": 5,
+  "lot": 2,
+  "origin": "Original game geometry by Astra 6.2 + Blender 4.3.2; third-party assets only two explicitly CC0 models",
+  "sources": [
+    {
+      "asset": "medical_box",
+      "author": [
+        "Ulan Cabanilla"
+      ],
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/medical_box",
+      "files": [
+        {
+          "file": "medical_box.gltf",
+          "md5": "8ffb8e133bdddb8d7647f3349ffe296f",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/medical_box/medical_box_1k.gltf"
+        },
+        {
+          "file": "textures/medical_box_nor_gl_1k.jpg",
+          "md5": "494d022a087d7b97be59b7d5c7138195",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/medical_box/medical_box_nor_gl_1k.jpg"
+        },
+        {
+          "file": "textures/medical_box_diff_1k.jpg",
+          "md5": "671ae67229ffd836b6a5dc259cdae74f",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/medical_box/medical_box_diff_1k.jpg"
+        },
+        {
+          "file": "textures/medical_box_arm_1k.jpg",
+          "md5": "2eda0debe31e7bfc8dfd1066be399154",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/medical_box/medical_box_arm_1k.jpg"
+        },
+        {
+          "file": "medical_box.bin",
+          "md5": "22d04371779d87a0e65ee97c4ad7389c",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/medical_box/medical_box.bin"
+        }
+      ],
+      "blenderPlacement": {
+        "license": "CC0-1.0",
+        "source": "https://polyhaven.com/a/medical_box",
+        "size": [
+          0.39411109685897827,
+          0.2626269459724426,
+          0.07313410937786102
+        ],
+        "group": "AID_TABLE"
+      }
+    },
+    {
+      "asset": "medical_tape",
+      "author": [
+        "Miroslav Turura"
+      ],
+      "license": "CC0-1.0",
+      "licenseURL": "https://polyhaven.com/en/license",
+      "sourceURL": "https://polyhaven.com/a/medical_tape",
+      "files": [
+        {
+          "file": "medical_tape.gltf",
+          "md5": "2bb3ba04280b2e927582b0a67e8e1ab3",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/medical_tape/medical_tape_1k.gltf"
+        },
+        {
+          "file": "textures/medical_tape_nor_gl_1k.jpg",
+          "md5": "bd8072f032708114a45b1c4a90697c34",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/medical_tape/medical_tape_nor_gl_1k.jpg"
+        },
+        {
+          "file": "textures/medical_tape_diff_1k.jpg",
+          "md5": "3f95a4cb1e421c8f21b927b81c6f8c56",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/medical_tape/medical_tape_diff_1k.jpg"
+        },
+        {
+          "file": "textures/medical_tape_arm_1k.jpg",
+          "md5": "a2803603e7881f3a8296e805386e8948",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/medical_tape/medical_tape_arm_1k.jpg"
+        },
+        {
+          "file": "medical_tape.bin",
+          "md5": "aa7db00177e14fdae5cb7b0b5d24db4c",
+          "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/medical_tape/medical_tape.bin"
+        }
+      ],
+      "blenderPlacement": {
+        "license": "CC0-1.0",
+        "source": "https://polyhaven.com/a/medical_tape",
+        "size": [
+          0.04529958218336105,
+          0.04517091065645218,
+          0.0250389501452446
+        ],
+        "group": "AID_TABLE"
+      }
+    }
+  ],
+  "originalModels": [
+    "VALVE_BODY",
+    "VALVE_WHEEL",
+    "CABINET_A",
+    "CABINET_B",
+    "LOCAL_RELAY",
+    "COT_A",
+    "COT_B",
+    "AID_TABLE",
+    "AID_WALL"
+  ],
+  "notUsed": [
+    "utility_box_02 (not part of deliverable; not appropriate for exact game interaction)"
+  ]
+}

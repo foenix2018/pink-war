@@ -17,6 +17,7 @@ import {createRangeSiegeArt} from './range-siege-art.js';
 
 import {createRangeShadows} from './range-shadows.js?v=hub-ios-ultra-1';
 import {applyWorldShadows} from './world-shadows.js';
+import {trackArmorTarget} from './armor-contact.js';
 
 // Deterministic, locally generated PBR detail. Five shared 512px maps keep Quest
 // memory and draw calls bounded, even across the full 100-metre indoor range.
@@ -460,15 +461,17 @@ export function createShootingRangeArt(T,scene,options={}){
   let modeleCible=null;
   const hardwareGeos=[outlineGeo,cylinderGeo,silhouette,scoreRing,sensorRing,scarGeo,dentGeo,trackGeo];
   function releaseTarget(item){
-    item.carrier.removeFromParent();
     item.track?.removeFromParent();
-    item.carrier.traverse(n=>{if(n.isMesh&&!hardwareGeos.includes(n.geometry)&&n.geometry!==circle)n.geometry.dispose();});
+    item.carrier.traverse(n=>{if(n.isMesh&&!n.userData.noProjectileContact&&!hardwareGeos.includes(n.geometry)&&n.geometry!==circle)n.geometry.dispose();});
+    item.target.removeFromParent();
+    item.carrier.removeFromParent();
   }
   function makeModelledTarget(id){
     const piece=(nom,parent)=>{const g=new T.Group();g.name=nom;for(const p of modeleCible[nom]){const m=new T.Mesh(p.geometry,p.material);m.castShadow=true;m.receiveShadow=true;g.add(m);}parent.add(g);return g;};
     const carrier=new T.Group();carrier.name='Cible escamotable '+id;root.add(carrier);
     const target=new T.Group();carrier.add(target);piece('plaque',target);
     const item={carrier,target,pole:piece('mat',carrier),foot:piece('pied',carrier),hinge:piece('charniere',carrier),marked:false,track:null,modelled:true};
+    trackArmorTarget(scene,{id:'range:'+id},target);
     targetGroups.set(id,item);return item;
   }
   function makeTarget(id){
@@ -488,6 +491,7 @@ export function createShootingRangeArt(T,scene,options={}){
     root.remove(pole);carrier.add(pole);
     const foot=new T.Mesh(new T.BoxGeometry(.45,.06,.5),mats.trim);carrier.add(foot);
     const item={carrier,target,pole,foot,hinge,marked:false,track:null};
+    trackArmorTarget(scene,{id:'range:'+id},target);
     targetGroups.set(id,item);return item;
   }
   // Sac de frappe lourd (portique libre) : il balance quand le moteur lui signale un coup (`sim.meleeDummies`), collisions des montants et du sac.
@@ -532,6 +536,7 @@ export function createShootingRangeArt(T,scene,options={}){
         item.marked=true;
         for(const hit of (t.impacts||[{x:0,y:0}]).slice(0,8)){
           const ring=new T.Mesh(scarGeo,mats.rust),dent=new T.Mesh(dentGeo,mats.scar);
+          ring.userData.noProjectileContact=dent.userData.noProjectileContact=true;
           ring.position.set(hit.x,hit.y+.94,.018);dent.position.set(hit.x,hit.y+.94,.019);targetGroups.get(t.id).target.add(ring,dent);
         }
       }

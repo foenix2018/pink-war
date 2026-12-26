@@ -1,3 +1,13 @@
+import {prepareM06Tail} from './m06-tail-authored.js?v=1';
+import {prepareM06Exterior} from './m06-exterior-authored.js?v=1';
+import {prepareM06Finish} from './m06-finish-authored.js?v=1';
+import {prepareM06Residual} from './m06-residual-authored.js?v=1';
+import {prepareM06Fixtures} from './m06-fixtures-authored.js?v=1';
+import {prepareM06Architecture} from './m06-architecture-authored.js?v=1';
+import {prepareM06IndustrialAuthored} from './m06-industrial-authored.js?v=1';
+import {prepareM06NarrativeProps} from './m06-narrative-props.js?v=1';
+import {prepareM06Equipment} from './m06-foundry-equipment.js?v=1';
+import {createFoundryHF} from './m06-hf-materials.js?v=2';
 import {loadM06CraneTrolley} from './m06-crane-trolley.js?v=124';
 import {loadM06SlagBasin} from './m06-slag-basin.js?v=123';
 import {loadM06HotPlant} from './m06-hot-plant.js?v=122';
@@ -30,10 +40,10 @@ import {attachM06CastingLadle} from './m06-casting-ladle.js?v=122';
 import {renderM06ServiceFlanks} from './m06-service-flanks.js';
 import {renderM06FoundryAnnexes} from './m06-foundry-annexes.js';
 import {renderM06FoundryEnvelope} from './m06-foundry-envelope.js';
-import {createM06N08Archive} from './m06-n08-archive.js';
+import {createM06N08Archive} from './m06-n08-archive.js?v=narrative-lot2';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildM06CastingShell,m06HotMetalVertex} from './m06-hot-metal.js';
-import {createM06Assembly,assemblyMotion} from './m06-assembly.js?v=idles-113';
+import {createM06Assembly,assemblyMotion} from './m06-assembly.js?v=blender-industrial-lot4';
 import {createM06FoundryDepth} from './m06-foundry-depth.js?v=blender-100';
 import {finishM06Floors,SCRAP_ACCESS_SECTIONS} from './m06-floor-finish.js?v=120';
 import {renderMidChapter} from './mid-chapter-spaces.js';
@@ -43,7 +53,7 @@ import {createCargoContainer} from './m03-industrial-models.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js?v=massifs-campagne-1';
 import {directionToSun,mountDaylightBays,planFoundryDaylight} from './campaign-aperture-daylight.js';
 import {createPhotoResponse} from './world-material-response.js';
-import {createFPSChapter} from './fps-environments.js';
+import {createFPSChapter} from './m06-fps-environments.js?v=1';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createFloorRampHardware} from './stair-hardware.js';
 import {createIndustrialLightBatch} from './industrial-light.js?v=optique-1';
@@ -64,7 +74,7 @@ import { createFunctionalProp } from './functional-props.js?v=voie-quai-v91';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
 import { createFoundryHorizon } from './m06-horizon.js?v=pylones-106';
-import { buildDressing } from './m06-dressing.js?v=core121';
+import { buildDressing } from './m06-dressing.js?v=industrial-lot3';
 
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -95,7 +105,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const foundryDepth=createM06FoundryDepth(T,scene,horizon);
 
   // ---------- Materials ----------
-  const loader = new T.TextureLoader(),photo=createPhotoResponse(T,{low});
+  const loader = new T.TextureLoader(),photo=createPhotoResponse(T,{low}),hfPhoto=createFoundryHF(T,{loader,low});
   const tex = (url, srgb = true) => { const t = loader.load(url); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = low ? 2 : 6; return t; };
   const L9 = n => `./assets/ligne9/l9-${n}_diff_512.jpg`, CC = n => `./assets/cc0/${n}_diff_512.jpg`;
   const std = (color, roughness = .6, metalness = .2, extra = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -126,43 +136,35 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   M.hotBowl=new T.MeshBasicMaterial({map:bowlTex,color:0xffffff,toneMapped:false,side:T.DoubleSide});
   M.walkSlab=tiled(CC('concrete_floor'),0x9d9790,.86,.025,2.8);
   M.wornFloor=tiled(CC('concrete_floor'),0x625d58,.96,.04,2.5);
-  M.ballast=tiled('./assets/cc0/gravel_embedded_concrete_diff_512.jpg',0x938b80,.97,0,2.2);
+  M.ballast=std(0x9a8b76,1,0,{name:'Ballast photographique'});M.ballast.userData.tile=2;
   M.refractoryFloor=tiled('./assets/cc0/m01-brick-diff_512.jpg',0x93786b,.97,0,1.66);
   M.seal=std(0x282e30,.9,.20);M.servicePaint=std(0xbd903a,.96,.02);
   // The park borrows scans already in the scene. The size of the grain
   // differs from the clean hall floor, and only the press uses weathered ochre.
-  M.scrapBallast=M.ballast.clone();M.scrapBallast.color.setHex(0x747d85);M.scrapBallast.userData.tile=1.38;
+  M.scrapBallast=M.ballast.clone();M.scrapBallast.color.setHex(0x7e7b72);M.scrapBallast.userData.tile=1.38;
   M.scrapLane=M.wornFloor.clone();M.scrapLane.color.setHex(0x747e88);M.scrapLane.userData.tile=2.35;
   // Weathered exterior objects borrow existing scans; no extra texture downloads.
   M.scrapBlue=M.oxidised.clone();M.scrapBlue.color.setHex(0x758c9b);M.scrapBlue.roughness=.66;
   M.scrapRed=M.oxidised.clone();M.scrapRed.color.setHex(0xa34b38);M.scrapRed.roughness=.75;
   M.scrapGrey=M.plate.clone();M.scrapGrey.color.setHex(0x8c9798);M.scrapGrey.roughness=.74;
-  M.rubberSalvage=M.ballast.clone();M.rubberSalvage.color.setHex(0x31343a);M.rubberSalvage.roughness=.93;
+  M.rubberSalvage=std(0x31343a,.93,0,{name:'Caoutchouc de récupération'});
   M.scrapGlass=std(0x9ab8c3,.3,.2,{transparent:true,opacity:.43,side:T.DoubleSide});
-  if(low){M.scrapGrey=M.plate;M.rubberSalvage=M.black;}
+  if(low)M.scrapGrey=M.plate;
   const foundryConcreteRelief=tex(CC('concrete_floor').replace('_diff_','_normal_'),false);
-  for(const [m,strength] of [[M.scrapLane,.68],[M.scrapBallast,.52]]){
+  for(const [m,strength] of [[M.scrapLane,.68]]){
     m.normalMap=foundryConcreteRelief;m.normalScale.set(strength,strength);
   }
-  const pressFinish=canvasTexture(T,128,128,(c,w,h)=>{
-    const random=seeded(9626);c.fillStyle='#ded9cc';c.fillRect(0,0,w,h);
-    for(let i=0;i<1100;i++){
-      const n=104+Math.floor(random()*102);c.fillStyle='rgba('+n+','+n+','+n+',.16)';
-      c.fillRect(random()*w,random()*h,.5+random()*3,.5+random()*2);
-    }
-    for(let i=0;i<34;i++){
-      c.fillStyle=i%3?'#a29e8e':'#c3b4a1';const x=random()*w;
-      c.fillRect(x,random()*h,1+random()*4,.4+random()*.7);
-    }
-  });
-  M.pressPaint=std(0xc69e42,.74,.24,{map:pressFinish,normalMap:tex(CC('rusty_painted_metal').replace('_diff_','_normal_'),false)});
-  M.pressPaint.normalScale.set(.66,.66);
+  M.pressPaint=std(0xc69e42,.83,.24,{name:'Presse / acier jaune patiné'});
+  M.pressPaint.userData.tile=1.4;
+  hfPhoto.bind('ballast',[{material:M.ballast,normal:.70},{material:M.scrapBallast,normal:.62}]);
+  hfPhoto.bind('press',[{material:M.pressPaint,normal:.48}]);
   const neons=createLevelNeons(T,root,{low,floorHeights:[0,...FLOORS.map(f=>f.height).filter(Number.isFinite)],metal:M.steel,back:M.dark,materials:Object.entries(M).filter(([name])=>name.startsWith('led')).map(([,m])=>m)});
 
   // ---------- Merged geometry with world UVs ----------
   const geos = new Map();
   const bucket = m => { if (!geos.has(m)) geos.set(m, { p: [], n: [], u: [], i: [] }); return geos.get(m); };
   function quad(m, o, U, V, triangle=false, reverse=false) {
+    if(architectureKit?.intercept('quad',m,[...o,...U,...V,+triangle,+reverse],()=>quad(m,o,U,V,triangle,reverse)))return;
     if(reverse)[U,V]=[V,U];
     const g = bucket(m), tile = m.userData.tile || 2, lu = Math.hypot(...U), lv = Math.hypot(...V); if (lu < 1e-4 || lv < 1e-4) return;
     const uh = U.map(c => c / lu), vh = V.map(c => c / lv), n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], ln = Math.hypot(...n), base = g.p.length / 3;
@@ -184,7 +186,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     geos.clear();
   }
   const cube = new T.BoxGeometry(1, 1, 1), pieces = new Map();
-  const piece = (m, x, y, z, sx, sy, sz, ry = 0) => { if(neons.box(m,[sx,sy,sz],[x,y+sy/2,z],[0,ry,0]))return; if (!pieces.has(m)) pieces.set(m, []); pieces.get(m).push([x, y, z, sx, sy, sz, ry]); };
+  const piece = (m, x, y, z, sx, sy, sz, ry = 0) => { if(neons.box(m,[sx,sy,sz],[x,y+sy/2,z],[0,ry,0]))return; if(architectureKit?.intercept('piece',m,[x,y,z,sx,sy,sz,ry],()=>piece(m,x,y,z,sx,sy,sz,ry)))return; if (!pieces.has(m)) pieces.set(m, []); pieces.get(m).push([x, y, z, sx, sy, sz, ry]); };
   // Thick pieces get rounded edges (soft-pieces.js); thin strips, rails and LEDs stay plain.
   const softSplit = all => { const { soft, plain } = splitPieces(all); return [[softCube(T), soft], [cube, plain]].filter(([, l]) => l.length); };
   function flushPieces() {
@@ -194,7 +196,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     pieces.clear();
   }
   const braceBatches=new Map(),braceCube=new T.BoxGeometry(1,1,1);
-  function brace(m,a,b,width=.20,depth=width){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),len=v.length();if(len<.01)return;const matrix=new T.Matrix4().compose(A.add(B).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()),new T.Vector3(width,len,depth));if(!braceBatches.has(m))braceBatches.set(m,[]);braceBatches.get(m).push(matrix);}
+  function brace(m,a,b,width=.20,depth=width){if(architectureKit?.intercept('brace',m,[...a,...b,width,depth],()=>brace(m,a,b,width,depth)))return;const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),len=v.length();if(len<.01)return;const matrix=new T.Matrix4().compose(A.add(B).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()),new T.Vector3(width,len,depth));if(!braceBatches.has(m))braceBatches.set(m,[]);braceBatches.get(m).push(matrix);}
   function flushBraces(){for(const [m,list] of braceBatches){const o=new T.InstancedMesh(braceCube,m,list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.receiveShadow=true;add(o);stats.instances+=list.length;}braceBatches.clear();}
   const cylinder = (m, x, y, z, r, h, { segments = 20, r2 = r, axis = 'y' } = {}) => { const c = new T.Mesh(new T.CylinderGeometry(r2, r, h, segments), m); c.position.set(x, y, z); if (axis === 'x') c.rotation.z = Math.PI / 2; if (axis === 'z') c.rotation.x = Math.PI / 2; return add(c); };
 
@@ -202,7 +204,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const FLOOR = { voie: M.asphalt, ferraille: M.asphalt, coulee: M.slab, chaine: M.antiSkid, coeur: M.plate, quai: M.slab, cabine: M.grid };
   const technical=createTechnicalFloorKit(T,root,{low});
   function buildGrounds() {
-    add(extendPaving(T,M.asphalt,{radius:128,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48}));
+    const paving=extendPaving(T,M.asphalt,{radius:128,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48});paving.name='M06 pavement périphérique';add(paving);
     for (const a of AREAS) {
       if(a.id==='ferraille'&&blenderYard)continue;
       if(a.id==='coeur')technical.add('coeur',a,{y:.009,details:false});
@@ -388,16 +390,17 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     const hoist=new T.Group();hoist.position.set(16,10.75,22);add(hoist);const bucket=new T.Group();bucket.position.y=-3.0;hoist.add(bucket);
     stats.castingLadle=attachM06CastingLadle(T,bucket,M,{low});
     animated.push(t=>{bucket.rotation.z=Math.sin(t*.32)*.025;});
-    const collar=new T.CylinderGeometry(.156,.238,.38,low?10:16);
+    if(!industrialKit?.place('COOLANT_OUTLET',-24,2.51,13.43)){const collar=new T.CylinderGeometry(.156,.238,.38,low?10:16);
     const outlet=new T.Mesh(collar,M.steel);outlet.position.set(-24,2.51,13.43);add(outlet);
     const tip=new T.Mesh(new T.TorusGeometry(.144,.032,5,low?10:16),M.plate);
     tip.rotation.x=Math.PI/2;tip.position.set(-24,2.70,13.43);add(tip);
     const darkCap=new T.Mesh(new T.CircleGeometry(.114,low?10:16),M.soot);
-    darkCap.rotation.x=-Math.PI/2;darkCap.position.set(-24,2.683,13.43);add(darkCap);
+    darkCap.rotation.x=-Math.PI/2;darkCap.position.set(-24,2.683,13.43);add(darkCap);}
     stats.foundryStructure=true;
   }
   // Booth deck, crane deck, ramps.
   const roomObjects=createFoundryRoomObjects(T,root,M,{low});
+  let equipmentKit=null,narrativeKit=null,industrialKit=null,architectureKit=null,fixturesKit=null,residualKit=null,finishKit=null,exteriorKit=null,tailKit=null;
   function buildDecks(obstacles) {
     for (const f of FLOORS) {
       if (f.ramp) {
@@ -439,13 +442,13 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         for(const p of midFenceParts(o))piece(M[p.role],p.x,p.y,p.z,p.w,p.h,p.d);
         const tile=fenceTex.clone();fenceTiles.push(tile);tile.repeat.set(len/2,ht/2);tile.needsUpdate=true;
         const net=new T.Mesh(new T.PlaneGeometry(len,ht),new T.MeshStandardMaterial({map:tile,transparent:true,alphaTest:.4,side:T.DoubleSide,roughness:.6,metalness:.6}));
-        net.position.set(o.x,(o.y??0)+ht/2,o.z);if(!along)net.rotation.y=Math.PI/2;add(net);continue;
+        net.name='M06 grillage physique';net.position.set(o.x,(o.y??0)+ht/2,o.z);if(!along)net.rotation.y=Math.PI/2;add(net);continue;
 
       }
       const along=o.hx>o.hz,len=2*Math.max(o.hx,o.hz),height=o.height,window=height>=12,base=window?height-3.3:height;
       box(M.refractory,x1,x2,0,Math.min(base,2.4),z1,z2);
       if(base>2.4)box(M.corrugated,x1,x2,2.4,base,z1,z2);
-      if(window){box(M.steel,x1,x2,height-.35,height,z1,z2);const pane=new T.Mesh(new T.PlaneGeometry(len,2.85),std(0xa2b2c3,.27,.15,{transparent:true,opacity:.35,side:T.DoubleSide}));pane.position.set(o.x,height-1.83,o.z);if(!along)pane.rotation.y=Math.PI/2;add(pane);}
+      if(window){box(M.steel,x1,x2,height-.35,height,z1,z2);const pane=new T.Mesh(new T.PlaneGeometry(len,2.85),std(0xa2b2c3,.27,.15,{transparent:true,opacity:.35,side:T.DoubleSide}));pane.name='M06 vitrage haut';pane.position.set(o.x,height-1.83,o.z);if(!along)pane.rotation.y=Math.PI/2;add(pane);}
       const P=(u,y,v,w,h,d,m)=>piece(m,o.x+(along?u:v),y,o.z+(along?v:u),along?w:d,h,along?d:w);
       const count=Math.max(1,Math.ceil(len/5)),step=len/count;
       for(let i=0;i<count;i++){const u=-len/2+(i+.5)*step,edge=u-step/2+.13;
@@ -647,24 +650,24 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     if(o.kind==='moulds'&&castingEntryLoaded&&o.z===50&&(o.x===-4||o.x===8))return;
     if(logisticsLoaded&&o.kind==='sleepers'&&o.x===8&&o.z===76)return;
     if(o.kind==='mould-block'&&heartLaneLoaded&&((o.x===0&&o.z===-36)||(o.x===-22&&o.z===-40)||(o.x===22&&o.z===-44)))return;
-    if(FOUNDRY_OBJECT_EDITS.includes(o.kind)){roomObjects.build(o,o.kind);return;}
+    if(FOUNDRY_OBJECT_EDITS.includes(o.kind)){if(!equipmentKit?.place(o,o.kind))roomObjects.build(o,o.kind);return;}
     const x1 = o.x - o.hx, x2 = o.x + o.hx, z1 = o.z - o.hz, z2 = o.z + o.hz, w = o.hx * 2, d = o.hz * 2, h = o.height;
     switch (o.kind) {
       case 'wagons': if(freightLoaded)break; for (const [x, c] of [[-20, M.rust], [-4, M.graphite], [12, M.rust], [28, M.corrugated]]) { const car = createFunctionalProp(T, 'railcar', { w: 14, d: 2.6, h: 3.84, low, railGauge:1.4, M: { ...M, paintedMetal: c, white: c, glass: M.glass, ledCyan: M.ledYellow } }); car.position.set(x, .159, 97.7); add(car); } break;
       case 'truck': if(logisticsLoaded&&o.x===-18&&o.z===84)break; aegisTruck(o.x, o.z, w, d); break;
-      case 'container': {if(freightLoaded&&o.x===24&&o.z===80)break;const along=w>=d,p=createCargoContainer(T,{length:Math.max(w,d)-.24,width:Math.min(w,d)-.14,height:h,low,M:{...M,galva:M.steel},body:M.rust});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;}
+      case 'container': {if(freightLoaded&&o.x===24&&o.z===80)break;if(industrialKit?.container(o))break;const along=w>=d,p=createCargoContainer(T,{length:Math.max(w,d)-.24,width:Math.min(w,d)-.14,height:h,low,M:{...M,galva:M.steel},body:M.rust});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;}
       case 'sleepers': for (let k = 0; k < 6; k++) piece(M.rust, o.x, k * .16, o.z, w, .15, d * (.6 + (k % 2) * .3)); break;
-      case 'crates': case 'pallets': {if(logisticsLoaded&&o.kind==='crates'&&o.x===-8&&o.z===74)break;const p=createFunctionalProp(T,'crate-stack',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
+      case 'crates': case 'pallets': {if(logisticsLoaded&&o.kind==='crates'&&o.x===-8&&o.z===74)break;if(industrialKit?.crates(o))break;const p=createFunctionalProp(T,'crate-stack',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
       case 'scrap': if(!blenderYard)scrapMound(o.x, o.z, o.mound); break;
       case 'press': {if(blenderYard)break;const p=createFunctionalProp(T,'industrial-press',{w,d,h,low,M:{...M,paintedMetal:M.pressPaint}});p.position.set(o.x,0,o.z);add(p);addPressDetails(o);break;}
       case 'furnace': {
         const x=o.x,z=o.z;
-        box(M.refractory,x1+.18,x2-.18,0,.42,z1+.18,z2-.18);
-        stats.castingShell=buildM06CastingShell(T,o,{M,add,box,piece,brace,low});
+        const built=industrialKit?.place('FURNACE',x,0,z);
+        if(!built){box(M.refractory,x1+.18,x2-.18,0,.42,z1+.18,z2-.18);stats.castingShell=buildM06CastingShell(T,o,{M,add,box,piece,brace,low});}else stats.castingShell={blender:true,rings:13,catwalkPanels:26,ventReturns:2};
         // Lined mouth and cast refractory runner: the visible liquid starts inside
         // the opening and meets the channel below its lip.
         const mouth=new T.Mesh(new T.PlaneGeometry(2.15,1.05),M.hotFlow);mouth.position.set(x,3.54,z+3.46);add(mouth);
-        for(const q of [-1,1]){
+        if(!built)for(const q of [-1,1]){
           const A=[x+q*.80,3.30,z+3.52],B=[x+q*.94,3.47,z+4.74];
           brace(M.refractory,A,B,.19,.24);
           brace(M.oxidised,[x+q*.76,3.12,z+3.71],[x+q*.82,3.22,z+4.9],.19,.17);
@@ -679,7 +682,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         Object.assign(forge,{mouth,light,cascade,hotTex});break;
       }
       case 'molten-trough': {
-        box(M.refractory,x1+.07,x2-.07,0,.44,z1,z2);
+        const built=industrialKit?.place('MOLTEN_TROUGH',o.x,0,o.z);
+        if(!built){box(M.refractory,x1+.07,x2-.07,0,.44,z1,z2);
         for(const q of [-1,1]){
           const xx=o.x+q*(o.hx-.115),zi=q>0?z2:z1,len=q>0?-d:d;
           const xi=o.x+q*(o.hx-.29);
@@ -693,15 +697,15 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
           // Visitor side rail is at collider height and physically bolted to the cap.
           for(let zz=z1+.9;zz<z2-.45;zz+=2.8)piece(M.dark,xx,1.01,zz,.07,.45,.07);
           piece(M.yellow,xx,1.416,(z1+z2)/2,.072,.062,d-1.6);
-        }
+        }}
         const channel=new T.Mesh(new T.PlaneGeometry(w-.60,d-.05),M.hotFlow);channel.rotation.x=-Math.PI/2;channel.position.set(o.x,.485,o.z);add(channel);
-        box(M.refractory,x1+.08,x2-.08,.37,1.07,z2-.34,z2);
+        if(!built){box(M.refractory,x1+.08,x2-.08,.37,1.07,z2-.34,z2);
         piece(M.plate,o.x,.99,z2-.15,w-.19,.092,.23);
         for(const [side,zp,len] of [[-1,z1+2.01,2.52],[1,z1+3.89,2.11],[-1,z1+6.84,1.58],[1,z1+7.86,2.43]]){
           const xx=o.x+side*(o.hx-.354);
           quad(M.oxidised,[xx,.493,zp],[side*.071,0,0],[.045,.008,len],false,side>0);
         }
-        forge.channel=channel;break;
+        }forge.channel=channel;break;
       }
       case 'ladle': if(hotPlant&&((o.x===10&&o.z===16)||(o.x===24&&o.z===36))){
         const surface=new T.Mesh(new T.CircleGeometry(1.70,low?20:36),M.hotBowl);
@@ -710,7 +714,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'moulds': {for(let k=0;k<3;k++){const p=createFunctionalProp(T,'casting-mould',{w:w*.27,d:d*.94,h,low,M:{...M,paintedMetal:M.soot}});p.position.set(o.x+(k-1)*w/3,0,o.z);add(p);}break;}
       case 'slag': if(slagBasinLoaded&&o.x===28&&o.z===4)break;box(M.soot, x1, x2, 0, h, z1, z2); piece(M.molten, o.x, h, o.z, w - 1, .02, d - 1); break;
       case 'pump': case 'valve': case 'relay': deferredModels.push(o); break;
-      case 'cabinet': case 'terminal': { if(o.archive==='n08')break;const prop = createFunctionalProp(T, o.kind, { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
+      case 'cabinet': case 'terminal': { if(o.archive==='n08')break;if(o.kind==='cabinet'&&equipmentKit?.place(o,'cabinet'))break;const prop = createFunctionalProp(T, o.kind, { w, d, h, low, M }); prop.position.set(o.x, 0, o.z); add(prop); break; }
       case 'conveyor': {
         if(!chainConveyorLoaded){
           box(M.dark, x1+.26, x2-.26, .31, h - .1, z1, z2);
@@ -774,6 +778,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   function buildDoors() {
     for(const d of DOORS){
       const model=createIndustrialDoor(T,root,d,{low,statusOffset:d.id==='coeur'&&heartEntryLoaded ? .64 : .27,materials:{paint:d.id==='coeur'&&heartEntryLoaded?M.steel:d.style==='hazard'?M.yellow:M.plate,steel:M.steel,dark:M.dark,glass:M.glass,...(d.id==='coeur'&&heartEntryLoaded?{leafInset:M.plate}:{})}});
+      fixturesKit?.door(model,d);
       doors.set(d.id,{d,model,state:d.open?'auto':'closed',open:0});
     }
   }
@@ -793,24 +798,27 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const devices = new Map();
   // Débris de NOX-1 : des pièces de robot noires aux néons verts, éparpillées sur le quai ; une diode clignote encore sur la tête.
   function createNoxDebris(g) {
-    const pile = new T.Group(); g.add(pile);
+    const pile = new T.Group();pile.name="NOX / débris à recueillir";g.add(pile);
+    const upgraded=narrativeKit?.clone("NOX_DEBRIS");let diode=null;
+    if(upgraded){pile.add(upgraded);diode=upgraded.getObjectByName("NOX_DIODE");}else{
     const black = std(0x15191e, .7, .4), neon = glow(0x39ff8a), scrapMat = M.oxidised || std(0x4a3a30, .6, .6);
     const part = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); pile.add(m); return m; };
     part(new T.SphereGeometry(.24, 14, 10), black, -.35, .22, .1);                                          // tête
-    const diode = part(new T.SphereGeometry(.035, 8, 6), neon, -.36, .43, .1);
+    diode = part(new T.SphereGeometry(.035, 8, 6), neon, -.36, .43, .1);
     part(new T.BoxGeometry(.5, .3, .32), black, .3, .17, -.15, 0, .5, .1);                                  // torse
     part(new T.CylinderGeometry(.06, .06, .62, 8), black, -.1, .06, .65, 0, 0, Math.PI / 2 - .3);           // bras
     part(new T.CylinderGeometry(.07, .07, .7, 8), black, .9, .07, .35, 0, 0, Math.PI / 2 + .5);             // jambe
     part(new T.BoxGeometry(.3, .16, .24), black, .55, .1, .75, .2, .8, 0);                                  // bassin
     for (const [x, z, r] of [[-.2, -.5, .3], [.1, .55, .9], [-.7, .6, .4], [.7, -.6, 1.2], [1.2, .05, .2]]) part(new T.BoxGeometry(.25 + r * .1, .08, .12), scrapMat, x, .05, z, 0, r, .1);
     part(new T.TorusGeometry(.3, .012, 6, 20), neon, .3, .06, -.15, Math.PI / 2, 0, 0);
+    }
     const mark = new T.Mesh(new T.RingGeometry(1.35, 1.45, 28), glow(0x39ff8a)); mark.rotation.x = -Math.PI / 2; mark.position.y = .03; g.add(mark);
     return { setState(done, available) { pile.visible = !done; mark.visible = !done && available; mark.material.opacity = .5; diode.visible = Math.sin(performance.now() / 180) > -.2; } };
   }
   function buildDevices() {
     for (const it of INTERACTIONS) {
-      const g = new T.Group(); g.position.set(it.x, it.y || 0, it.z); add(g);
-      if (it.id.startsWith('doc-')) { const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper); }
+      const g = new T.Group(); g.name='M06 objectif / '+it.id;g.position.set(it.x, it.y || 0, it.z); add(g);
+      let docPaper=null;if (it.id.startsWith('doc-')) { const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper);docPaper=paper; }
       let control=null;
       if(["commande", "disj-1", "disj-2", "disj-3"].includes(it.id)){
         const face=OBJECTIVE_STATIONS.find(s=>s.id===it.id);
@@ -820,7 +828,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         const bracket=new T.Mesh(new T.BoxGeometry(.37,.31,.095),M.dark);bracket.position.set(0,1.35,.014);mount.add(bracket);
         control=createModernSwitch(T,mount,{y:1.35,z:.06,scale:.72,variant:switchVariant(it.id),id:it.id,label:it.id.replaceAll('-',' '),onLabel:/disj|stab|balise/.test(it.id)?'CIRCUIT ISOLÉ':'VALIDÉ',low});
       }
-      const station=it.id==='kim'&&kimCab?kimCab.station:it.id==='varenne'&&varenneControl?varenneControl.station:it.id==='cle'?(blenderYard?{setState(done){blenderYard.key.visible=!done;}}:createPressKey(g)):it.id==='nox'?createNoxDebris(g):it.id==='noyau'?createM06N08Archive(T,root,M,{low,makeLabel:(lines,width,height,{accent})=>{
+      const station=it.id==='kim'&&kimCab?kimCab.station:it.id==='varenne'&&varenneControl?varenneControl.station:it.id==='cle'?(blenderYard?{setState(done){blenderYard.key.visible=!done;}}:createPressKey(g)):it.id==='nox'?createNoxDebris(g):it.id==='noyau'?createM06N08Archive(T,root,M,{low,staticBody:narrativeKit?.clone('ARCHIVE_BASE'),makeLabel:(lines,width,height,{accent})=>{
         const paint=(c,w,h)=>{
           c.fillStyle='#182328';c.fillRect(0,0,w,h);c.fillStyle=accent;c.font='700 41px '+DOTO_CANVAS;c.fillText(lines[0],14,54,352);
           c.fillStyle='#bed2d2';c.font='700 23px '+DOTO_CANVAS;c.fillText(lines[1],14,93,352);
@@ -829,6 +837,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         void refreshDoto(()=>{paint(map.image.getContext('2d'),384,112);map.needsUpdate=true;});
         return new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map,toneMapped:false}));
       }}):!control?createObjectiveStation(T,g,it,{chapter:6,low,local:true}):null;
+      if(docPaper&&narrativeKit?.upgradeDocument(station,it.id))docPaper.visible=false;
       devices.set(it.id, { it, g, control, station, done: false, available: false });
     }
   }
@@ -855,14 +864,14 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     // Warning fixed against the east face of the steel fence beside its gap.
     signs.hazard('CHANTIER INTERDIT', { sub: 'PERSONNEL AUTORISÉ', picto: 'eye', w: 1.25, h: .56, x: -29.91, y: 1.8, z: 79.5, yaw: Math.PI / 2 });
     const signBack=new T.Mesh(new T.BoxGeometry(.045,.65,1.39),M.oxidised);
-    signBack.position.set(-29.97,1.8,79.5);add(signBack);
+    signBack.name='M06 support signalétique';signBack.position.set(-29.97,1.8,79.5);add(signBack);
     for(const y of [1.57,2.03]){
       const bracket=new T.Mesh(new T.BoxGeometry(.105,.05,3.10),M.steel);
-      bracket.position.set(-30,y,79.5);add(bracket);
+      bracket.name='M06 support signalétique';bracket.position.set(-30,y,79.5);add(bracket);
     }
     const mountBack=(sx,sy,sz,x,y,z,material=M.oxidised)=>{
       const back=new T.Mesh(new T.BoxGeometry(sx,sy,sz),material);
-      back.position.set(x,y,z);add(back);
+      back.name='M06 support signalétique';back.position.set(x,y,z);add(back);
     };
     mountBack(2.42,.66,.28,-12,5.32,8.89);
     for(const x of [-12.92,-11.08])piece(M.steel,x,5.08,8.69,.13,.41,.42);
@@ -921,7 +930,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     }
     for(const s of sources){
       if(s.modeled)continue;
-      if(!s.indoor){const pole=new T.Mesh(new T.CylinderGeometry(.09,.14,s.y,8),M.steel);pole.position.set(s.x,s.y/2,s.z);add(pole);}
+      if(!s.indoor&&!fixturesKit?.pole(s.x,s.y,s.z)){const pole=new T.Mesh(new T.CylinderGeometry(.09,.14,s.y,8),M.steel);pole.position.set(s.x,s.y/2,s.z);add(pole);}
       (s.indoor?indoor:outdoor).push({position:[s.x,s.y+.10,s.z],size:s.indoor?[1,.25,1]:[1.3,.24,.55],color:s.color});
     }
     for(const [x,y,z,range,intensity] of [[-12,3,14,17,68],[-2,2.4,22,10,26],[69.8,4.2,12,17,34],[69.8,4.2,31,17,38],[69.8,4.2,48,17,34]]) {
@@ -930,7 +939,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     if(blenderYard)sources.push({indoor:true,x:-76.584,y:3.13,z:39.29,range:4.9,intensity:17,color:new T.Color(0xe4eeff)});
     if(castingEntryLoaded)for(const {color,...source} of CASTING_ENTRY_LIGHTS)sources.push({...source,color:new T.Color(color),indoor:true,modeled:true});
     for(const s of sources)s.invIntensity=10/s.intensity;
-    createIndustrialLightBatch(T,root,indoor,{kind:'highbay',low});createIndustrialLightBatch(T,root,outdoor,{kind:'sodium',low});
+    const highbay=createIndustrialLightBatch(T,root,indoor,{kind:'highbay',low}),sodium=createIndustrialLightBatch(T,root,outdoor,{kind:'sodium',low});fixturesKit?.light(highbay,'highbay');fixturesKit?.light(sodium,'sodium');
   }
 
   const POOL = low ? 3 : 6, pool = Array.from({ length: POOL }, () => { const l = new T.PointLight(0xffffff, 0, 14, 1.6); add(l, scene); return { l, s: null, level: 0 }; });
@@ -1000,8 +1009,17 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   let powerLooms;
   const feeds=[['disj-1','fonderie-brutes-sortie'],['disj-2','fonderie-brutes-aval'],['disj-3','fonderie-brutes-amont']];
   return {
-    root, M, sun, openPortal,
+    root, M, sun, openPortal, applyTail(){return tailKit?.apply();},get narrativeKit(){return narrativeKit;},
     async prepareYard(){
+      const tailReady=prepareM06Tail(T,scene,{low}).then(kit=>{tailKit=kit;if(kit)stats.tailAuthored=kit.report;});
+      const exteriorReady=prepareM06Exterior(T,root,{low}).then(kit=>{exteriorKit=kit;if(kit)stats.exteriorAuthored=kit.report;});
+      const finishReady=prepareM06Finish(T,root,{low}).then(kit=>{finishKit=kit;if(kit)stats.finishAuthored=kit.report;});
+      const residualReady=prepareM06Residual(T,root,M,{low}).then(kit=>{residualKit=kit;if(kit)stats.residualAuthored=kit.report;});
+      const fixturesReady=prepareM06Fixtures(T,root,{low}).then(kit=>{fixturesKit=kit;if(kit)stats.fixturesAuthored=kit.report;});
+      const architectureReady=prepareM06Architecture(T,root,M,{low}).then(kit=>{architectureKit=kit;if(kit)stats.architectureAuthored=kit.report;});
+      const industrialReady=prepareM06IndustrialAuthored(T,root,{low}).then(kit=>{industrialKit=kit;if(kit){stats.industrialAuthored=kit.report;assembly.setKit(kit);}});
+      const narrativeReady=prepareM06NarrativeProps(T,root,{low,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{narrativeKit=kit;if(kit)stats.narrativeProps=kit.report;});
+      const equipmentReady=prepareM06Equipment(T,root,{low,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{equipmentKit=kit;if(kit)stats.foundryEquipment=kit.report;});
       const serviceReady=loadM06ServiceLink(T,root,M).then(v=>{stats.serviceLink=v;}).catch(e=>{stats.serviceLink={loaded:false};console.warn('Chemin de service de repli :',e.message);});
       const logisticsReady=loadM06YardLogistics(T,root,M,{low}).then(v=>{stats.yardLogistics=v;logisticsLoaded=true;}).catch(e=>{stats.yardLogistics={loaded:false};console.warn('Logistique de repli :',e.message);});
       const freightReady=loadM06YardFreight(T,root,M,{low}).then(v=>{stats.yardFreight=v;freightLoaded=true;}).catch(e=>{stats.yardFreight={loaded:false};console.warn('Fret de repli :',e.message);});
@@ -1020,16 +1038,16 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       const hotPlantReady=loadM06HotPlant(T,root,M,{low}).then(v=>{hotPlant=v;stats.hotPlant=v.stats;}).catch(e=>{stats.hotPlant={loaded:false};console.warn('Poches et robots d’origine :',e.message);});
       const slagBasinReady=loadM06SlagBasin(T,root,M,{low}).then(v=>{stats.slagBasin=v;slagBasinLoaded=true;}).catch(e=>{stats.slagBasin={loaded:false};console.warn('Bac à laitier d’origine :',e.message);});
       const craneTrolleyReady=loadM06CraneTrolley(T,root,M,{low}).then(v=>{stats.craneTrolley=v;craneTrolleyLoaded=true;}).catch(e=>{stats.craneTrolley={loaded:false};console.warn('Chariot de palan d’origine :',e.message);});
-      const feederReady=Promise.all([craneTrolleyReady,slagBasinReady,hotPlantReady,coreBackReady,heartCoreReady,heartLaneReady,heartEntryReady,kimCabReady,kimAccessReady,conveyorReady,chainPartsReady,chainReady,controlReady,serviceReady,logisticsReady,freightReady,castingEntryReady,varenneReady,foundryDepth.prepare(),horizon?.prepareRail(M),horizon?.prepareForest(),horizon?.prepareSlag(),horizon?.prepareRefinery(M),horizon?.preparePylons(M)]);
+      const feederReady=Promise.all([tailReady,exteriorReady,finishReady,residualReady,fixturesReady,architectureReady,industrialReady,narrativeReady,equipmentReady,craneTrolleyReady,slagBasinReady,hotPlantReady,coreBackReady,heartCoreReady,heartLaneReady,heartEntryReady,kimCabReady,kimAccessReady,conveyorReady,chainPartsReady,chainReady,controlReady,serviceReady,logisticsReady,freightReady,castingEntryReady,varenneReady,foundryDepth.prepare(),horizon?.prepareRail(M),horizon?.prepareForest(),horizon?.prepareSlag(),horizon?.prepareRefinery(M),horizon?.preparePylons(M)]);
       try{
         blenderYard=await loadScrapYard(T,{M,fenceMap:fenceTex,low});
         root.add(blenderYard.scene);stats.blenderScrapYard={meshes:blenderYard.meshes,sourceMeshes:blenderYard.sourceMeshes,triangles:blenderYard.triangles};
       }catch(error){console.warn('Parc Blender indisponible : décor de repli conservé',error.message);}
       await feederReady;
     },
-    dispose(){daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return Promise.all([photo.ready,modelsReady]);},
+    dispose(){tailKit?.dispose();exteriorKit?.dispose();finishKit?.dispose();residualKit?.dispose();fixturesKit?.dispose();architectureKit?.dispose();industrialKit?.dispose();hfPhoto.dispose();daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return Promise.all([photo.ready,hfPhoto.ready,modelsReady]);},
     build(obstacles) {
-      daylight?.dispose();
+      architectureKit?.begin();daylight?.dispose();
       const sunDirection=directionToSun(sun);
       daylight=mountDaylightBays(T,root,planFoundryDaylight(AREAS,m06RoofSpans,sunDirection,obstacles),{low,sunDirection,dustStrength:.098,groundStrength:.96,name:'M06 · soleil dans la halle',radius:33,maxActive:low?2:3});
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s6-'));
@@ -1037,19 +1055,21 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       const rooms=blenderYard?Object.fromEntries(Object.entries(allRooms).map(([k,v])=>[k,Array.isArray(v)?v.filter(o=>o.room!=='ferraille'&&!o.id?.startsWith('s6-ferraille')):v])):allRooms;
       powerLooms?.dispose();powerLooms=attachServerCableLooms(T,root,6,CABLE_LAYOUT,{compact:low,machines:true});
       for(const [breaker,id] of feeds)powerLooms.setCircuitPower(id,!line.cuts?.has(breaker));
-      stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[]},{low,materials:M});
-      for(const fixture of rooms.furniture)roomObjects.build(fixture,SHOP_ROLES[fixture.room]);
+      stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[]},{low,materials:M});residualKit?.rooms();
+      for(const fixture of rooms.furniture){const role=SHOP_ROLES[fixture.room],door=rooms.doors.find(d=>d.room===fixture.room);const faceYaw=door&&door.z<fixture.z&&Math.abs(door.z-fixture.z)>Math.abs(door.x-fixture.x)?Math.PI:0;if(!equipmentKit?.place({...fixture,faceYaw},role))roomObjects.build(fixture,role);}
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.height<12&&!(blenderYard&&yardFence(o))),{low,style:'weathered',materials:{dark:M.soot,steel:M.steel,plate:M.plate,rust:M.oxidised}});
       buildGrounds(); buildDecks(obstacles); buildWalls(obstacles); foundryDepth.build(obstacles,M,box,{low,quad,root}); buildFoundryStructure(); for (const o of obstacles) dress(o); if(!blenderYard)finishScrapModels(); stats.roomObjects=roomObjects.finish(); loadModels();
-      const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap:!!blenderYard });
+      const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap:!!blenderYard,equipment:equipmentKit,narrative:narrativeKit,industrial:industrialKit,residual:residualKit });
+      equipmentKit?.seal();
       stats.dressing = dressing.count;
       const dressed = dressing.ready.then(lib => { if (!lib) return; for (const [kind, key] of [['transformer', 'transformer'], ['drone-rack', 'rack']]) lib.place(key, dressing.deferred.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: o.yaw || 0 })), root); })
         .catch(error => { console.warn('M06 / modèles du chapitre 4 indisponibles, volumes de repli', error); dressing.fallback(); flushGeometry(); });
       modelsReady = Promise.all([modelsReady, dressed]); buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
-      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); flushBraces();
-      fpsChapter=createFPSChapter(T,root,{chapter:'m06',obstacles:obstacles,areas:AREAS,low,webgpu});
+      architectureKit?.finish();neons.meshes(); neons.build();fixturesKit?.neons();fixturesKit?.finish(); flushGeometry(); flushPieces(); flushBraces();
+      fpsChapter=createFPSChapter(T,root,{chapter:'m06',obstacles:obstacles,areas:AREAS,low,webgpu,authored:residualKit,fixturesKit});fixturesKit?.finish();finishKit?.apply();exteriorKit?.apply();
     },
     update(t, dt, eye, player) {
+      equipmentKit?.update(eye.position,player);narrativeKit?.update(eye.position,player);
       coolantFX.update(t,eye);daylight?.update(eye);fpsChapter?.update(t,dt,eye.position);horizon?.update(t, eye);
       const e = eye.position; updatePool(dt, e); updateEffects(t, dt); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
       for (const f of animated) f(t, dt); signs.update(t);

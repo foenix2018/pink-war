@@ -1,0 +1,149 @@
+{
+  "repo": "hanshuo123i/polyhaven-textures-1k",
+  "revision": "1e9f0c560ef92f1422dbaa3f2e8776f4903648f1",
+  "licenseUrl": "https://polyhaven.com/license",
+  "note": "Previously verified N08/N11 imports reused without binary duplication; added two compact authentic Rubber Tiles scans from HF only for interior civil shelter floors. Original PWM UVs and authored pigments preserved.",
+  "textures": [
+    {
+      "asset": "rough_linen",
+      "author": "Rico Cilliers (processing), colormass (photography)",
+      "license": "CC0-1.0",
+      "official": "https://polyhaven.com/a/rough_linen",
+      "sourcePath": "rough_linen/rough_linen_diff_1k.jpg",
+      "sourceSha256": "04897d7611d7390ddf5b2c6f7273f448dfc48341fdbd1f4f207fa30b331d7f57",
+      "sourceBytes": 835801,
+      "hfRepoOid": "a97782201503a01ebafb10d1632bca5bb79deccd",
+      "output": "linen_diff_128.jpg",
+      "outputSha256": "e2d3be7e080cb3e8eb48339606241fd2658143f9f108bc53297b7ee875a4aaa5",
+      "outputBytes": 5248,
+      "size": [
+        128,
+        128
+      ],
+      "processing": "cropped real weave, mirrored tile, matched tangent normals; neutral luma preserves the linen pigment",
+      "linearMean": 0.727753710279381,
+      "localPath": "assets/m11/hf/linen_diff_128.jpg"
+    },
+    {
+      "asset": "rough_linen",
+      "author": "Rico Cilliers (processing), colormass (photography)",
+      "license": "CC0-1.0",
+      "official": "https://polyhaven.com/a/rough_linen",
+      "sourcePath": "rough_linen/rough_linen_nor_gl_1k.jpg",
+      "sourceSha256": "e2402166d1a489f7414814e69e1836ab672aa24e30bec2d41fea356f81687e53",
+      "sourceBytes": 916843,
+      "hfRepoOid": "daa8f9a4ecbe3ca3c1ddbb56e1ea7e3972ae47ff",
+      "output": "linen_nor_gl_128.jpg",
+      "outputSha256": "4e73f9b109a7005042eab3bc633505489c94b72b8966dac3819b5c95a045a300",
+      "outputBytes": 4688,
+      "size": [
+        128,
+        128
+      ],
+      "processing": "cropped real weave, mirrored tile, matched tangent normals; neutral luma preserves the linen pigment",
+      "localPath": "assets/m11/hf/linen_nor_gl_128.jpg"
+    },
+    {
+      "role": "steel",
+      "map": "diff",
+      "source": "blue_metal_plate/blue_metal_plate_diff_1k.jpg",
+      "source_sha256": "a0162bffce47d4a35613a12af22571b28c18412dc5805cbb69eac343554ef750",
+      "hf_blob": "08518f209a80524afc2b4c253f8ca67de5e53f89",
+      "source_author": "Rob Tuytel",
+      "official_source": "https://polyhaven.com/a/blue_metal_plate",
+      "width_m": 2.109,
+      "output": "steel_diff_256.jpg",
+      "size": 256,
+      "output_sha256": "f88f3720742351ad7bfcc4155ec9f5d07db021d5828b063c5a4ff3ebef2c8070",
+      "bytes": 4649,
+      "processing": "crop (336, 148, 768, 580), mirror tile without panel seams; GL normal axes flipped when mirrored; resize LANCZOS; luminance normalization preserving artist tints",
+      "localPath": "assets/m08/hf/steel_diff_256.jpg"
+    },
+    {
+      "role": "steel",
+      "map": "nor",
+      "source": "blue_metal_plate/blue_metal_plate_nor_gl_1k.jpg",
+      "source_sha256": "970f0273c9e2e3b4fc8338bfd58a28c413b70ac4d1734d9dc8a136724bde56e6",
+      "hf_blob": "99c9771fdd4f8d0e36f7162231c31626b69b1a76",
+      "source_author": "Rob Tuytel",
+      "official_source": "https://polyhaven.com/a/blue_metal_plate",
+      "width_m": 2.109,
+      "output": "steel_nor_128.jpg",
+      "size": 128,
+      "output_sha256": "f5f27dc25bac98c2924b448fca05dd40006c78e5d01d39c310bed9f7697da820",
+      "bytes": 682,
+      "processing": "crop (336, 148, 768, 580), mirror tile without panel seams; GL normal axes flipped when mirrored; resize LANCZOS; renormalized GL vectors",
+      "localPath": "assets/m08/hf/steel_nor_128.jpg"
+    },
+    {
+      "asset": "rubber_tiles",
+      "author": "Amal Kumar",
+      "license": "CC0-1.0",
+      "official": "https://polyhaven.com/a/rubber_tiles",
+      "sourcePath": "rubber_tiles/rubber_tiles_diff_1k.jpg",
+      "sourceSha256": "07c66caf17f14b1eae8a60bfd11a3b00a88af0101d51aab370609a2f13bb8c04",
+      "sourceBytes": 351085,
+      "hfRepoOid": "5575db9c931f5b055070fdce7a011f335c043236",
+      "output": "rubber_diff_256.jpg",
+      "outputSha256": "4a6f3c919136a37c418e919582ab409b62f8828ce1bad495b9b58b4038ff7612",
+      "outputBytes": 9376,
+      "localPath": "assets/m12/hf/rubber_diff_256.jpg",
+      "size": [
+        256,
+        256
+      ],
+      "processing": "linear grayscale mean normalized to match authored charcoal tone; natural grout and scuffs preserved",
+      "linearMean": 0.4960870429652593
+    },
+    {
+      "asset": "rubber_tiles",
+      "author": "Amal Kumar",
+      "license": "CC0-1.0",
+      "official": "https://polyhaven.com/a/rubber_tiles",
+      "sourcePath": "rubber_tiles/rubber_tiles_nor_gl_1k.jpg",
+      "sourceSha256": "9d030b6b52c039af437e5bd58590bf0b8abfbead85c02567211a341d292e5aa5",
+      "sourceBytes": 477716,
+      "hfRepoOid": "a4478c1e67b28e967e62465ba517d9a8da4cd821",
+      "output": "rubber_nor_gl_128.jpg",
+      "outputSha256": "49bbc0ae3e4334be07d4909a7dee91a71b7cc4d9ef5c964853c4d8d009030078",
+      "outputBytes": 2580,
+      "localPath": "assets/m12/hf/rubber_nor_gl_128.jpg",
+      "size": [
+        128,
+        128
+      ],
+      "processing": "OpenGL vectors renormalized after resampling"
+    }
+  ],
+  "audio": {
+    "title": "070916 Machine room transformer hum 1.wav",
+    "author": "thaighaudio",
+    "freesound_id": 349688,
+    "license": "CC0-1.0",
+    "official_source": "https://freesound.org/people/thaighaudio/sounds/349688/",
+    "source_file": "https://cdn.freesound.org/previews/349/349688_2205380-hq.mp3",
+    "hf_catalog": "Chr0my/freesound.org",
+    "hf_catalog_row": 251449,
+    "retrieval": "Hugging Face metadata identified the asset; exact public HQ file downloaded from official Freesound page.",
+    "source_sha256": "f94dfd00a86fa96c195c0e3db5dff8537f997c4e2eb87599aae7385fd733c9d5",
+    "processing": "excerpt 15\u201318.2s; speed 5/6 to retain existing 50Hz electrical design (dominant 120Hz->100Hz); mono 16kHz, 48kbps MP3; gain 2.1; short loop crossfade in game",
+    "bytes": 23804,
+    "output": "transformer-thaighaudio.mp3",
+    "sha256": "f3fbedb825cb934736b4a2e77096fc1117375431aeaeae3d6d893ac43792c7a8",
+    "localPath": "assets/m08/hf/transformer-thaighaudio.mp3",
+    "note": "Original generator and vent fallback retained; preserve gain and individual mission flags."
+  },
+  "sourceChecks": [
+    {
+      "asset": "rubber_tiles",
+      "author": "Amal Kumar",
+      "license": "CC0-1.0",
+      "official": "https://polyhaven.com/a/rubber_tiles",
+      "sourcePath": "rubber_tiles/rubber_tiles_rough_1k.jpg",
+      "sourceSha256": "a5b1f7f48bcb1d7d4d6ac87e19a0566a58b097e29292704649c46da60dc207a4",
+      "sourceBytes": 590975,
+      "hfRepoOid": "b4b9e2e0367c1096101e10ee640c07e8f9d6c8f2",
+      "processing": "Verified matte roughness scan; use original .88 roughness scalar to prevent overspecular patches and skip third texture."
+    }
+  ]
+}

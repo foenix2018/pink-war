@@ -1,4 +1,4 @@
-import {mountM11RescueInterior213} from './m11-interieurs-v213.js?v=213';
+import {mountM11RescueInterior213} from './m11-interieurs-v213.js?v=213-hf-v2';
 import {isM11RescueInteriorPart213} from './m11-interieurs-v213-spec.js?v=213';
 import {mountM11RescueAccess212} from './m11-secours-v212.js?v=212';
 import {isM11RescueAccessPart212} from './m11-secours-v212-spec.js?v=212';
@@ -33,7 +33,7 @@ import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {attachHelixQuai197,HELIX_QUAI_EDGES,HELIX_QUAI_BALISES} from './m11-quai-helix-v197.js?v=197';
 import * as L from './m11-layout.js?v=209';
-import {createM11Materials} from './m11-materials.js?v=210';
+import {createM11Materials} from './m11-materials.js?v=210-hf-v2';
 import {createM11Neon,m11TaskLamp} from './m11-lighting.js?v=neons-fluides-1';
 import {buildDamValves, buildM11ObjectiveStation, buildRelayHardware} from './m11-hardware-v209.js?v=209';
 import {mountRelayA205} from './m11-relais-v205.js?v=205';

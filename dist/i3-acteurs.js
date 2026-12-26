@@ -3,6 +3,8 @@ import {createHumanActor,loadHumanBody,loadHumanClips} from './human-actor.js?v=
 import {makeJanusEquipment} from './m08-guard-equipment.js';
 import {tenueAegis} from './aegis-tenue.js';
 import {hauteurAssaut,ZOZ} from './i3-assaut.js';
+import {trackArmorTarget} from './armor-contact.js';
+import {describeEnemyImpact} from './enemy-body-response.js';
 const CORPS=['ordre_m1','ordre_f1','ordre_m3'],tourne=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 export async function creerActeurs(T,scene,{usine,assaut,ruines,compact=false,onProgress=()=>{}}={}){
  const clips=await loadHumanClips(),equipement=makeJanusEquipment(T),corps={};await Promise.all(CORPS.map(async id=>{corps[id]=await loadHumanBody(id);}));onProgress(.4);
@@ -23,7 +25,11 @@ export async function creerActeurs(T,scene,{usine,assaut,ruines,compact=false,on
   /** bouche de l'arme d'un combattant, pour la trace de son tir */
   bouche(id,out=bouche){const e=assaut.ennemis.find(q=>q.id===id);if(e){const c=Math.sin(e.yaw),s=Math.cos(e.yaw);return out.set(e.x+c*.7,e.y+(e.forme==='scuttler'?.5:e.T.haut*.74),e.z+s*.7);}const d=assaut.defenseurs.find(q=>q.id===id);if(d){const f=defense.find(q=>q.d===d);return out.set(d.x-Math.sin(f.cap)*.7,d.y+1.42,d.z-Math.cos(f.cap)*.7);}return out.copy(sphere.position);},
   tir(id){soldats.get(id)?.a.fire();const r=robots.get(id);if(r)r.etat.lastShotAt=api.temps;defense.find(q=>q.d.id===id)?.a.fire();},
-  touche(id,at){const r=robots.get(id),s=soldats.get(id);if(r){r.etat.hitAt=api.temps;r.etat.hitImpulse=.35;}else if(s&&api.temps-(s.choc??-9)>.5){s.choc=api.temps;s.a.hit(false);}},
+  touche(id,at){const r=robots.get(id),s=soldats.get(id);if(r)r.etat.hitAt=api.temps;else if(s&&api.temps-(s.choc??-9)>.5){s.choc=api.temps;s.a.hit(false);}},
+  impactLaser(enemy,at,source,damage,zone){
+   const state=robots.get(enemy.id)?.etat;
+   if(state)state.hitImpulse=describeEnemyImpact(state,at,source,damage,api.temps,zone);
+  },
   abattre(e){const s=soldats.get(e.id);if(s){soldats.delete(e.id);s.a.die(rang++%3);morts.push({a:s.a,t:0});return;}const r=robots.get(e.id);if(!r)return;robots.delete(e.id);ruines.kill(r.o,{id:e.id,form:e.forme,x:e.x,y:e.y,z:e.z,groundY:hauteurAssaut(e.x,e.z)});},
   vider(){for(const [k,r] of [...robots])if(typeof k==='number'){r.o.removeFromParent();robots.delete(k);}for(const s of soldats.values()){s.a.root.visible=false;reserve.push(s.a);}soldats.clear();for(const m of morts.splice(0)){m.a.root.visible=false;m.a.revive();reserve.push(m.a);}},
   temps:0,zozTire(at){cible=at;},
@@ -31,12 +37,18 @@ export async function creerActeurs(T,scene,{usine,assaut,ruines,compact=false,on
    api.temps=temps;image++;
    for(const e of assaut.ennemis){
     if(e.T.humain){
-     let s=soldats.get(e.id);if(!s)soldats.set(e.id,s={a:soldat(),x:e.x,z:e.z,dt:0});const g=s.a.root;g.position.set(e.x,e.y,e.z);g.rotation.y=e.yaw+Math.PI;s.dt+=dt;
+     let s=soldats.get(e.id);
+     if(!s){
+      s={a:soldat(),x:e.x,z:e.z,dt:0};
+      soldats.set(e.id,s);
+      trackArmorTarget(scene,e,s.a.root);
+     }
+     const g=s.a.root;g.position.set(e.x,e.y,e.z);g.rotation.y=e.yaw+Math.PI;s.dt+=dt;
      // Loin de la caméra, le squelette est recalculé une image sur deux : le mouvement reste continu à cette distance.
      if(Math.hypot(e.x-camera.position.x,e.z-camera.position.z)>38&&(image+e.id)%2)continue;
      const vx=(e.x-s.x)/s.dt,vz=(e.z-s.z)/s.dt;s.x=e.x;s.z=e.z;const v=Math.hypot(vx,vz)||1,k=Math.min(1,5/v);s.a.setIntent({vx:vx*k,vz:vz*k,aiming:!e.marche,armed:true,aimPitch:0});s.a.update(Math.min(.1,s.dt));s.dt=0;continue;
     }
-    let r=robots.get(e.id);if(!r){r={o:pris(e.forme),etat:{id:e.id,awareness:'engaged',grounded:!e.T.vole,ranged:e.forme==='stalker'||e.forme==='synth',motionX:0,motionZ:0},x:e.x,z:e.z};ombre(r.o,!compact);robots.set(e.id,r);}
+    let r=robots.get(e.id);if(!r){r={o:pris(e.forme),etat:{id:e.id,form:e.forme,awareness:'engaged',grounded:!e.T.vole,ranged:e.forme==='stalker'||e.forme==='synth',motionX:0,motionZ:0},x:e.x,z:e.z};ombre(r.o,!compact);robots.set(e.id,r);}
     r.o.visible=true;r.o.position.set(e.x,e.y,e.z);r.o.rotation.y=e.yaw+Math.PI;Object.assign(r.etat,{x:e.x,z:e.z,elevation:e.y,hp:e.pv,maxHp:e.pvMax,yaw:e.yaw,motionX:(e.x-r.x)/Math.max(dt,.001),motionZ:(e.z-r.z)/Math.max(dt,.001)});r.x=e.x;r.z=e.z;
     r.o.userData.animate?.(temps,e.phase,e.marche,r.etat,temps);ruines.mark?.(r.etat,r.o,dt);
    }

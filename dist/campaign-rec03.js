@@ -1,19 +1,22 @@
 import {approvedRec03Vertices} from './rec03-approved-mesh.js';
 import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
 import {segmentBox} from './world-collision.js';
+import {trackArmorTarget} from './armor-contact.js';
 
 export function createCampaignRec03(T,scene,site,{notice=()=>{}}={}){
  const mesh=buildCampaignRecMesh(T,scene,site,approvedRec03Vertices(),{
   name:'ORDRE / REC-03 approuvée',skin:0x505360,accent:0xff382d
  });
  const {root,rotate,head,bundles}=mesh;
+ const visualTargetId=root.uuid;
+ trackArmorTarget(scene,{id:visualTargetId},root);
  const box={x:site.x,z:site.z+.02,y:site.y+1.10*site.scale,hx:site.scale*.63,hz:site.scale*.75,height:site.scale*1.22};
  let health=2,network=false,revealed=false,last=0;
  const sensor={x:site.x,y:site.y+1.65*site.scale,z:site.z+.26};
  function reset(){health=2;network=revealed=false;last=0;update(null);}
  function hitbox(start,end,near){
   if(health===0)return null;const t=segmentBox(start,end,box);
-  return t===null||t>=near?null:{t,id:'rec03'};
+  return t===null||t>=near?null:{t,id:'rec03',visualTargetId};
  }
  function impact(game){
   if(health<=0)return;health--;game.event('hit',{playerSource:true,defense:true});

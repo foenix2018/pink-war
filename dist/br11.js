@@ -124,6 +124,20 @@ function rigBrute(model,{pelvis,thorax,head,legs}){
   HandR.rotation.set(.16*slam,0,.05*up);
   UpperL.rotation.set(.22*step-.34*up+.38*slam,0,.045+.26*up+.23*slam);
   LowerL.rotation.x=-.055-.17*pace-.36*up;
+  // The siege rig drives its own arm pivots. Add the contact after restoring
+  // the base pose so that the kick cannot accumulate between frames.
+  const impact=e.hitImpulse,age=now-(impact?.time??-10);
+  if(impact?.laserZone && age>=0 && age<.72){
+   const t=age*10,kick=t*Math.exp(1-t);
+   if(impact.laserZone==='limb'){
+    const arm=impact.side<0?UpperL:UpperR;
+    arm.rotation.x-=.36*kick;
+    arm.rotation.z-=impact.side*.18*kick;
+   }else if(impact.laserZone==='head')Head.rotation.x-=.17*kick;
+   Spine.rotation.x-=impact.pitch*.55*kick;
+   Spine.rotation.y+=impact.yaw*.82*kick;
+   Spine.rotation.z-=impact.roll*.56*kick;
+  }
   // Lift the forearm on uneven steps and crouches to keep the tool above the floor.
   for(let i=0;i<7;i++){
    const correction=.018-hammerFloor();

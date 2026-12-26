@@ -3,13 +3,13 @@ import {withNoxRadio} from './nox-radio.js?v=1';
 import {withStoryDepth} from './story-depth.js?v=1';
 export const LOGS={};
 const script={
- intro:[['voss','Vous êtes tous les deux sur place, chacun de son côté du complexe. Rendez-vous à la verrière haute. Les données PINK sont dans les serres ; les relais de surveillance gardent l’accès au cœur JANUS.']],
+ intro:[['voss','Vous êtes tous les deux sur place, chacun de son côté du complexe. Rendez-vous à la verrière haute. Des civils se sont réfugiés dans les serres ; ORDRE attaque. Les données PINK sont dans le complexe.']],
  'reunion-resume':[['voss','Jonction faite. Restez ensemble et reprenez le dernier objectif avant l’extraction.']],
  access:[['gaby','Le sas accepte notre empreinte. Les Jardins sont encore alimentés.']],
  research:[['cara','Les données PINK sont copiées. Le pavillon de culture contrôle les capteurs des passerelles.']],
  pavilion:[['voss','Surveillance désactivée. Rejoignez la zone haute par la passerelle centrale.']],
  bridge:[['gaby','L’autre signal est tout près. Sur la terrasse, au-dessus de nous.']],
- core:[['cara','Programme JANUS interrompu. Il reste à isoler son nœud de contrôle et à libérer les Jardins.']],
+ core:[['cara','Programme JANUS interrompu. Il reste à isoler son nœud de contrôle et à libérer les Jardins.'],['cara','Tu m’as encore retrouvée.'],['gaby','Comme toujours.']],
  control:[['voss','Le canal est ouvert. Tenez la position pendant l’envoi de l’attaque de données.']],
  liberation:[['gaby','Les défenses tombent. Le chemin vers AEGIS est dégagé.']],
  extraction:[['voss','Navette AEGIS en position. Rejoignez la plateforme circulaire. On vous ramène à la planque.']],

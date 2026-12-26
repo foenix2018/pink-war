@@ -26,6 +26,13 @@ export function mountM11RescueInterior213(T,parent,M,{low,env,materialsReady,mat
    if(!o.isMesh)return;o.userData.noWorldShadow=true;
    const m=o.material;
    if(/opalin/.test(m.name))return;
+   if(m.name==='textile tisse naturel'&&o.geometry?.attributes.uv){
+    const src=M.cloth;
+    if(src?.map){m.map=src.map;m.color.multiplyScalar(1/(src.userData.hfLinenMean??.725));}
+    m.normalMap=src?.normalMap??null;m.roughnessMap=null;m.metalnessMap=null;m.bumpMap=null;
+    m.normalScale.set(.65,.65);m.roughness=.92;m.metalness=.01;m.needsUpdate=true;
+    return;
+   }
    const stone=/beton/.test(m.name),src=stone?(M.yardConcrete??M.concrete):M.steel;
    m.normalMap??=src?.normalMap;m.normalScale.set(.66,.62);
    if(stone)m.map??=src?.map;

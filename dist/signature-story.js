@@ -90,13 +90,17 @@ export const topics=[
  ['Le transfert des filles',[
  ['Cette signature sous leurs deux noms. C’est la vôtre ?','Oui. J’ai signé leur transfert. La fiche de Gabrielle partait vers le nord. Celle de Carla vers un centre dont personne ne revenait.','Vous saviez ce qu’ils feraient de nos sœurs ?','J’avais lu la mention « continuité cognitive ». Je savais que les parents ne pourraient pas entrer. J’ai accepté de ne pas poser la question suivante.'],
  ['Pourquoi avoir rayé « lots séparés » ?','La petite avait fait un nœud entre les manches de leurs manteaux. Un agent est venu avec des ciseaux. Je lui ai pris les ciseaux des mains.','Et vous avez signé quand même.','Oui. Une seule destination pour les deux : les Tilleuls, l’endroit le mieux protégé que je connaissais. L’ambulance a été touchée à l’entrée. Depuis sept ans, je ne sais pas si je les ai sauvées ou tuées.'],
- ['Gaby, tu reconnais sa voix ?', 'GAB-1 — Je reconnais le bruit. Le tampon. Deux fois très vite, puis une troisième. Carla me tenait le poignet.','Carla ?','CAR-14 — C’était toi qui tenais le mien. Je voulais défaire le nœud pour que tu puisses courir.']]],
+ ['Gaby, tu reconnais sa voix ?', 'GAB-1 — Je reconnais le bruit. Le tampon. Deux fois très vite, puis une troisième. Je ne sais pas pourquoi.','Carla ?','CAR-14 — « Restez ensemble, les filles. » C’est comme un écho. Je ne comprends pas.']]],
  ['Le prix de la sortie',[
  ['Vous continuez à obéir après tout ça ?','Je continue à ouvrir ce poste chaque matin. Si je pars, les transferts passent en validation automatique. Plus personne ne peut barrer une ligne.','C’est ce que vous vous racontez ?','C’est ce que je peux prouver. Pour le reste, j’ai appris à dormir avec la radio allumée.'],
  ['Pourquoi nous avoir laissé approcher ?', 'À quatre heures, le dépôt doit effacer les adresses des familles transférées. J’ai fait une copie. Vous avez un réseau pour les prévenir.','Et vous, qu’est-ce que vous gagnez ?','Une chance que mon fils sache un jour ce que j’ai signé. Je préfère qu’il l’apprenne par quelqu’un qui a encore le droit de me contredire.'],
- ['Qu’y a-t-il derrière cette porte ?', 'L’ancienne voie des facteurs. Elle rejoint la piste de service. Cette clé ouvre la consigne. Les adresses sont dedans.','Vous venez avec nous ?','Pas tout de suite. Si ma lampe s’éteint avant la relève, ils verrouillent la voie. Laissez-moi finir mon service : j’arrive au refuge ensuite, avec mon registre.']]]
+ ['Qu’y a-t-il derrière cette porte ?', 'L’ancienne voie des facteurs. Elle rejoint la piste de service. Cette clé ouvre la consigne. Les adresses sont dedans.','Vous venez avec nous ?','Oui. Je vous remets le registre et je rejoins AEGIS.']]]
 ];
 export const evidence=[
  ['Le carnet de rationnement','Votre foyer reçoit six rations pour deux personnes.','Deux sont pour nous. Quatre vont aux agents de nuit. Sans adresse officielle ils ne peuvent rien retirer. Vérifiez les signatures au dos.','Ils paient pour ça ?','Oui. Ils ferment les yeux quand je corrige une destination. Ce carnet nous condamne tous les cinq.'],
  ['Le refus de transfert','Voici un refus signé de votre main. Vous pouviez donc refuser.','Une fois par trimestre. J’avais déjà utilisé mon refus le jour où les filles sont arrivées.','Pour qui ?','Un enfant qui n’avait personne pour parler à sa place. J’ignore encore si quelqu’un l’attendait à l’arrivée.']
 ];
+
+// V3: confrontation via the original unarmed I2 modal, with deliberate lowering before interrogation; no timer.
+export const needsWeaponLowering=save=>save?.inTalk===true&&save.weaponLowered!==true;
+export function lowerWeapon(save){if(!needsWeaponLowering(save))return false;save.weaponLowered=true;return true;}

@@ -274,7 +274,12 @@ function hudCommand(kind){
  const g=liveHudGame();
  if(kind==='reload')g.reload();
  else if(kind==='next')g.cycleWeapon();
- else if(kind==='crouch'){player.crouched=!player.crouched;g.player.crouched=player.crouched;}
+ else if(kind==='crouch'){
+  // Preserve the explicitly selected stance if low cover temporarily changes it.
+  if(playerCover.active&&typeof player.coverEntryCrouch==='boolean')player.coverEntryCrouch=!player.coverEntryCrouch;
+  else player.crouched=!player.crouched;
+  g.player.crouched=player.crouched;
+ }
  else if(kind==='melee')g.melee();
  else if(kind==='charge'){
    const q=new T.Vector3(-Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch));
