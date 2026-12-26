@@ -62,7 +62,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m14-layout.js';
-import {createM14Art} from './m14-art.js?v=cretes-1-eclairage-fluide-1-optique-1-hf-v1';
+import {createM14Art} from './m14-art.js?v=n14-yard-blender-1&v=cretes-1-eclairage-fluide-1-optique-1-hf-v1';
 import {createM14Mission} from './m14-mission.js?v=rondes-4-fluidite-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
@@ -678,3 +678,4 @@ window.__PINK_M14=Object.freeze({
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
 window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalWarmup?.reset();arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});
+
