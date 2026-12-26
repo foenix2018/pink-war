@@ -126,7 +126,7 @@ export const LOGS = Object.freeze({
     lines: ['Installé en 2187 par l’équipe VEILLE. « Aucune donnée de ce site ne transite par ORDRE. »',
       '17/11/2189, 05 h 51 — dernier accès autorisé : badge VEILLE. Commande : effacement partiel du dossier T. Interrompue.',
       `Il y a deux jours — tentative locale au port de maintenance : signature ORDRE, récupération refusée. (${ia(c)} : « Ils sont déjà venus chercher quelque chose. »)`],
-    footer: 'Sept minutes avant l’enregistrement de VEILLE-4 aux Archives végétales. Les parents sont passés par ici, ou leur badge.', speech: 'Aucune donnée de ce site ne transite par ORDRE.' }),
+    footer: 'Sept minutes avant l’enregistrement de VEILLE-4 aux Archives végétales. Les parents sont passés par ici, ou leur badge, ou le drone qui l’emportait.', speech: 'Aucune donnée de ce site ne transite par ORDRE.' }),
   dossier: () => ({ title: 'DOSSIER T — PROJET TRANSCENDANCE (EXTRAIT)', stamp: 'CENTRE DE LA CASCADE · PAPIER BRÛLÉ ET MÉMOIRE CHIFFRÉE',
     lines: ['Responsables : équipe VEILLE — [noms des parents, à moitié brûlés].',
       'Objet : transfert de structures cognitives humaines vers des supports artificiels. Statut : non validé pour l’usage humain.',

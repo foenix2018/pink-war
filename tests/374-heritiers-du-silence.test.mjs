@@ -10,13 +10,12 @@ import * as M04 from '../dist/m04-story.js';
 import * as M05 from '../dist/ligne9-story.js';
 
 const read=path=>readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
-const bible=readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V2_HERITIERS_DU_SILENCE.md',import.meta.url),'utf8');
+const bible=readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md',import.meta.url),'utf8');
 const dump=story=>JSON.stringify(story.SCRIPT)+JSON.stringify(Object.keys(story.LOGS).flatMap(k=>{const l=story.LOGS[k];return typeof l==='function'?[l('ghju'),l('lylu')]:[l];}))+JSON.stringify(story.ENDING||{});
 const stories=[M01,M02,M03,M04,M05];
 
-test('the bible « Les Héritiers du Silence » is the reference in the repository and the old one is marked replaced',()=>{
-  for(const part of ['PINK WARS — LES HÉRITIERS DU SILENCE','17 novembre 2189','03 h 17','06 h 42','CONVERGENCE','Chapitre 20 — La dernière veille','LES DEUX PIXELS'])assert.ok(bible.includes(part),part);
-  assert.match(readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V1.md',import.meta.url),'utf8'),/^> \*\*REMPLACÉE/);
+test('la bible V3 est la référence narrative du dépôt', () => {
+  for(const part of ['PINK WARS — LES HÉRITIERS DU SILENCE','16 novembre 2189','03 h 17','06 h 42','CONVERGENCE','Niveau 20 — La Dernière Veille','Les Deux Pixels'])assert.ok(bible.includes(part),part);
 });
 
 test('the companions are GAB-1 (pink, GHJU) and CAR-14 (blue, LYLU) wherever the player reads a name',()=>{

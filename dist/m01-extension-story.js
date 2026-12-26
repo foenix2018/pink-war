@@ -1,5 +1,5 @@
 // M01 « Le Dernier Signal » — script of the prologue (station AEGIS 07) and epilogue (Archives végétales).
-// Canon: BIBLE « Les Héritiers du Silence » (docs/pink-wars/BIBLE_NARRATIVE_V2_HERITIERS_DU_SILENCE.md), Acte I,
+// Canon: BIBLE « Les Héritiers du Silence » (docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md), Acte I,
 // chapitre 1. Vesper, 2196, seven years after the Chute of 17/11/2189 (ORDRE's update at 03 h 17, last world
 // message at 06 h 42). GHJU and LYLU, the two eldest of four children, were sheltered at station 07 that night;
 // LYLU went down the Ligne 9 with the technicians, GHJU left with the civilians for the high platforms. A degraded

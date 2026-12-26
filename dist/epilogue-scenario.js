@@ -33,7 +33,8 @@ export const TEXTES=Object.freeze({
   {at:40.4,to:44.0,qui:RADIO,texte:'Ici Mara Voss. Fréquence ouverte. Il est six heures douze.'},
   {at:44.6,to:48.4,qui:RADIO,texte:'La lumière revient aux Bas-Niveaux. Des mains l’ont rallumée.'}
  ]),
- refuge:Object.freeze([{at:1.6,to:5.9,qui:RADIO,texte:'Aucune machine n’a choisi cette heure à votre place.'}]),
+ refuge:Object.freeze([{at:1.6,to:5.9,qui:RADIO,texte:'Aucune machine n’a choisi cette heure à votre place.'},
+  {at:6.2,to:12.7,qui:'GAB-1 · MESSAGE ENREGISTRÉ',texte:'C’est moi. Il est cinq heures quelque part. On est rentrées, d’accord ? Alors arrête d’attendre.'}]),
  matin:Object.freeze([
   {at:1.2,to:6.4,qui:RADIO,texte:'Rue des Lavoirs, une borne attend une réponse. Elle attendra le temps qu’il faut.'},
   {at:13.0,to:17.0,qui:RADIO,texte:'L’hôpital cherche des mains. L’école cherche des chaises.'},

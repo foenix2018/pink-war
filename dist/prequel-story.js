@@ -117,7 +117,7 @@ export const PREQUEL = [
     },
     paragraphs: [
       'VEILLE était le nom que la caserne utilisait pour la famille. VEILLE-4, l’indicatif radio des parents. Dans leur casier, les secouristes ont retrouvé deux badges des Tilleuls et une photo prise sur le capot de l’ambulance 07. Au dos, une phrase. « Nous six. Veillez les uns sur les autres. »',
-      'Gabrielle et Carla, les deux cadettes, se trouvaient aux Tilleuls lorsque le complexe a été isolé. Leurs parents travaillaient sur la conscience humaine et la sécurité des systèmes neuronaux. Les chercher dans un bâtiment dont les ascenseurs et les accès répondaient désormais à ORDRE revenait à traverser un plan qu’on effaçait à chaque étage.',
+      'Gabrielle et Carla, les deux cadettes, se trouvaient aux Tilleuls lorsque le complexe a été isolé : Carla avait de la fièvre, leurs parents l’avaient ramenée avec eux, et Gabrielle avait refusé de la quitter. Leurs parents travaillaient sur la conscience humaine et la sécurité des systèmes neuronaux. Les chercher dans un bâtiment dont les ascenseurs et les accès répondaient désormais à ORDRE revenait à traverser un plan qu’on effaçait à chaque étage.',
       'Nous savons que les parents ont tenté de rejoindre leurs enfants. Le dernier fragment exploitable aux Tilleuls porte le nom de Transcendance. La suite est illisible. Depuis sept ans, les rapports nous ramènent au même constat. Après les deux départs de la 07, les aînés ont été recueillis par AEGIS et ont grandi ensemble au refuge, sans jamais se quitter ; les cadettes n’ont pas reparu. Le dossier familial attend toujours une réponse.'
     ]
   },
@@ -184,7 +184,7 @@ export const PREQUEL = [
       caption: 'Une rue du secteur 07 · reconstitution fixe du décor, sept ans après la Chute.',
     },
     paragraphs: [
-      'À 21 h 09, sept ans après la Chute, l’enregistreur du canal 07 capte une retransmission automatique. On y distingue quelques mots, de longues coupures et un indicatif. VEILLE-4. Le même que celui noté dans le casier de la famille.',
+      'Le soir où la dernière lampe du refuge s’est allumée, Gaby a fredonné trois notes et Cara la quatrième, sans qu’aucune des deux sache pourquoi. À 21 h 09, sept ans après la Chute, l’enregistreur du canal 07 capte une retransmission automatique. On y distingue quelques mots, de longues coupures et un indicatif. VEILLE-4. Le même que celui noté dans le casier de la famille.',
       'Une retransmission peut survivre longtemps à la personne qui l’a enregistrée. Je ne peux promettre ni une voix au bout du trajet ni une route libre pour la rejoindre. Ce que nous avons tient dans un faisceau d’indices. La fréquence de secours existe encore. On ignore d’où est partie l’émission. Le relais a pu se réveiller tout seul.',
       'À qui reprend ce dossier, prenez la route de la caserne 07. C’est là qu’on a reçu le signal. Les miens y ont laissé le journal de bord et une fréquence de repli. Je vous laisse partir avec leurs mots. On ramène tout le monde.'
     ]

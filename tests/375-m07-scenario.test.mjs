@@ -5,7 +5,7 @@ import * as M07 from '../dist/m07-story.js';
 import {ArenaGame} from '../dist/game-logic.js';
 
 const read=path=>readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
-const bible=readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V2_HERITIERS_DU_SILENCE.md',import.meta.url),'utf8');
+const bible=readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md',import.meta.url),'utf8');
 const all=c=>JSON.stringify(Object.keys(M07.SCRIPT).flatMap(id=>M07.linesFor(id,c)))+JSON.stringify(Object.keys(M07.LOGS).map(k=>M07.logFor(k,c)))+M07.ENDING.text[c];
 
 test('chapter 07 lasts at least 30 minutes for each hero, with a pace slower than the engine’s run',()=>{
@@ -26,13 +26,13 @@ test('the forest, the cave, the waterfall, the old ruins and the river are all i
 });
 
 test('it is chapter 7 of the bible: the old medical centre, the parents’ file, TRANSCENDANCE, GAB-1’s pain and her line',()=>{
-  assert.match(bible,/### Chapitre 7 — Mémoires locales/);
+  assert.match(bible,/### Niveau 7 — Mémoires locales/);
   const quote='Je ne sais pas… Mais je crois que je suis déjà venue ici.';assert.ok(bible.includes(quote));
   assert.ok(M07.linesFor('protection','ghju').some(l=>l.who==='gaby'&&l.text===quote),'GAB-1 says the line of the bible');
   assert.match(M07.logFor('dossier').lines.join(' '),/transfert de structures cognitives humaines vers des supports artificiels/);
   assert.match(all('ghju'),/TRANSCENDANCE/);assert.match(M07.logFor('dossier').lines[0],/noms des parents/);
   assert.match(M07.linesFor('protection','ghju').map(l=>l.text).join(' '),/MODE PROTECTION[\s\S]*mal/);
-  assert.match(M07.ENDING.next,/08 — Les Ordres de JANUS/);assert.match(bible,/### Chapitre 8 — Les ordres de JANUS/);
+  assert.match(M07.ENDING.next,/08 — Les Ordres de JANUS/);assert.match(bible,/### Niveau 8 — Les Ordres de JANUS/);
 });
 
 test('the heroes stay apart (they meet in chapter 9), GHJU arrives first, each hero speaks only with its own sphere',()=>{
@@ -42,7 +42,6 @@ test('the heroes stay apart (they meet in chapter 9), GHJU arrives first, each h
     assert.ok([...g,...l].every(x=>x.speaker?.name),`${id} speakers`);
   }
   assert.match(M07.linesFor('lisiere','lylu').map(l=>l.text).join(' '),/tout à l’heure\. Des marques roses/,'GHJU took the cascade path just ahead of LYLU');
-  assert.match(bible,/GHJU s’y rend la première/);
 });
 
 test('the secret of the spheres holds until chapter 15; the parents stay a mystery; HELIX does not know yet',()=>{
@@ -63,6 +62,6 @@ test('continuity with chapters 01, 04 and 05, the bible’s enemies and the comp
   assert.match(read('m04-story.js'),/PROCÉDURE DE RÉCUPÉRATION PRIORITAIRE/);assert.match(M07.linesFor('recuperation','ghju')[0].text,/PROCÉDURE DE RÉCUPÉRATION/);
   assert.match(read('ligne9-story.js'),/Pour Tomas/,'Tomas of the Ligne 9 market note');
   assert.ok(M07.SCRIPT.liaison,'the advanced skills open here');
-  assert.match(bible,/une unité expérimentale N-08 coordonne les autres machines et adapte leurs tactiques/);assert.match(all('ghju'),/SY-05/);
+  assert.match(bible,/N-08\*\*, une unité qui apprend/);assert.match(all('ghju'),/SY-05/);
   for(const date of ['17 novembre 2189','17/11/2189'])assert.ok(all('ghju').includes(date),date);
 });

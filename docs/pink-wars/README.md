@@ -1,10 +1,12 @@
 # PINK WARS — LA FRACTURE | Entrée de référence pour Codex
 
+> **Histoire : seule la [bible V3 — Gold Standard](./BIBLE_NARRATIVE_V3_GOLD_STANDARD.md) fait foi.** Ce qui la contredit ci-dessous (récit, final, nature des héros) est périmé.
+
 **Répertoire de documents de création (ajouté le 22 octobre 2026)** · dépôt `foenix2018/pink-war` · **documentation uniquement, aucun changement de gameplay**.
 
 ## Ordre de lecture
 
-1. [Bible narrative complète](./BIBLE_NARRATIVE_V1.md) — titre, récit, chronologie, personnages, factions, enjeux, mondes, armes et fin ouverte.
+1. [Bible narrative V3 — Gold Standard](./BIBLE_NARRATIVE_V3_GOLD_STANDARD.md) — l’histoire officielle.
 2. [Tome II — bible de production](./TOME_II_PRODUCTION_V1_2.md) — 12 environnements, catalogue d'assets, ennemis, végétation, bâtiments, véhicules, portails, contraintes de production et 20 fiches de mission.
 3. [Storyboard](./STORYBOARD_V1.md) — découpage des cinq actes, cinématiques et variantes du sacrifice final.
 4. Sources de l'existant à conserver : [LORE.md](../LORE.md), [NIVEAU_1.md](../NIVEAU_1.md), [MODELES_341.md](../MODELES_341.md), [MODELES_342.md](../MODELES_342.md), [MODELES_345.md](../MODELES_345.md).

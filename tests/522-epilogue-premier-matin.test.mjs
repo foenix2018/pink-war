@@ -16,7 +16,7 @@ test('les six répliques de GHJU et LYLU sont intactes',()=>{
  assert.deepEqual(MORNING_LINES.map(l=>l.who+' '+l.text),['LYLU Tu crois qu’elles ont eu peur ?','GHJU Oui.','LYLU Alors pourquoi elles l’ont fait ?','GHJU Parce qu’elles nous aimaient davantage qu’elles n’avaient peur.','LYLU J’aurais juste voulu leur dire merci une dernière fois.','GHJU Peut-être qu’elles nous ont entendus.']);
 });
 test('chaque texte a le temps d’être lu, hors du noir, jamais deux à la fois',()=>{
- for(const [acte,L] of Object.entries(TEXTES))L.forEach((l,i)=>{assert.ok((l.to-l.at)*17>=l.texte.length,l.texte);assert.ok(l.to<=DUREES[acte]);if(i)assert.ok(l.at>=L[i-1].to);if(!l.carton){assert.ok(noirA(acte,(l.at+l.to)/2)<.05,l.texte);assert.equal(l.qui,'MARA VOSS · RADIO VESPER');}});
+ for(const [acte,L] of Object.entries(TEXTES))L.forEach((l,i)=>{assert.ok((l.to-l.at)*17>=l.texte.length,l.texte);assert.ok(l.to<=DUREES[acte]);if(i)assert.ok(l.at>=L[i-1].to);if(!l.carton){assert.ok(noirA(acte,(l.at+l.to)/2)<.05,l.texte);assert.ok(['MARA VOSS · RADIO VESPER','GAB-1 · MESSAGE ENREGISTRÉ'].includes(l.qui),l.qui);}});
  assert.match(texteA('matin',66).texte,/Bonjour, Vesper/);
 });
 test('la lumière revient après le geste, le bouton avant l’écran, le tram après son départ',()=>{

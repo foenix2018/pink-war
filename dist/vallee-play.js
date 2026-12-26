@@ -26,12 +26,14 @@ import {maraArrived} from './story-contacts.js';
 import {normalizeMissionQuality} from './mission-quality.js';
 import {setScreenMusic} from './menu-music.js';
 import {ARRIVEE,SORTIE_SAS,PORTE,creerTraversee,volumes,objectif,devantPorte,dansGalerie,solVallee} from './vallee-layout.js';
-import {GARDES,phase,halte,conversation,DISTANCE_HALTE} from './vallee-gardes.js';
+import {GARDES,phase,halte,conversation,DISTANCE_HALTE,rocheTombee} from './vallee-gardes.js?v=roche-1';
+import {lireI3} from './i3-save.js';
 import {planqueDepuisVallee,noterVallee} from './vallee-route.js';
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 const hero=params.get('character')==='lylu'?'lylu':'ghju',retour=params.get('depuis')==='planque',quality=normalizeMissionQuality(params.get('quality'))||'auto';
 const profil=readHideoutProfile(hero),PHASE=phase(profil.completed,maraArrived(hero,k=>localStorage.getItem(k))),SOLEIL=new T.Vector3(-.43,.20,.88).normalize();
+const SANS_ROCHE=rocheTombee(profil.completed,!!lireI3(hero).fini),PRESENTS=GARDES.filter(g=>!(SANS_ROCHE&&g.id==='roche'));
 const settings=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{return{};}})();
 const keys=new Set(),scene=new T.Scene();
 let renderer,camera,game,rendu,hud,touch,pause,companion,playerCover,rig=null,viewReady=null,view=readPreferredView(),yaw=0,pitch=.02;
@@ -52,7 +54,7 @@ function dire(texte,duree=5){writeText($('sous-titre'),texte);writeHidden($('sou
 let equipement=null;
 async function placerGardes(){
  const clips=await loadHumanClips();equipement=makeJanusEquipment(T);
- await Promise.all(GARDES.map(async(g,i)=>{
+ await Promise.all(PRESENTS.map(async(g,i)=>{
   const a=createHumanActor(g.corps,await loadHumanBody(g.corps),clips,{seed:i*9+4});tenueAegis(T,a);a.fitWeapon(equipement.carbine());a.setIntent({armed:true});
   a.root.position.set(g.x,game.traversal.height(g.x,g.z),g.z);a.root.rotation.y=g.yaw;scene.add(a.root);gardes.push({...g,actor:a,regard:new T.Vector3(),cap:g.yaw});
  }));
@@ -72,7 +74,7 @@ function vivreGardes(dt){
 
 // ---- conversation : le jeu s'arrête, on choisit ses questions
 function ouvrirConversation(g){
- const c=conversation(g.id,hero,PHASE);parler={garde:g,c,vus:new Set()};clear();dire('');document.body.classList.add('en-conversation');
+ const c=conversation(g.id,hero,PHASE,SANS_ROCHE);parler={garde:g,c,vus:new Set()};clear();dire('');document.body.classList.add('en-conversation');
  const v=Math.atan2(-(g.x-game.player.x),-(g.z-game.player.z));yaw=v;pitch=-.25;ligne(c.accueil);
 }
 function ligne(texte){
@@ -154,7 +156,7 @@ async function boot(){
  const racine=new T.Group();racine.name='Vallée / décor Blender';scene.add(racine);rendu=createM18Rendu(T,racine,{compact,dossier:'vallee',renderer,niveaux:compact});
  etape(.1,'La vallée…');await Promise.all([rendu.zone('vallee').then(()=>etape(.45,'La grotte…')),rendu.zone('antre'),rendu.poserCiel(scene,{fichier:'ciel',intensite:1})]);
  playerCover=createPlayerCover();
- const corps=GARDES.map(g=>({x:g.x,z:g.z,y:-.3,hx:.30,hz:.30,height:2.1,kind:'garde',surface:'fabric',mantle:false,noPlayerCover:true}));
+ const corps=PRESENTS.map(g=>({x:g.x,z:g.z,y:-.3,hx:.30,hz:.30,height:2.1,kind:'garde',surface:'fabric',mantle:false,noPlayerCover:true}));
  game=new ArenaGame([...volumes(),...corps],Math.random,creerTraversee(),hero);
  game.mode='campaign';game.reset(hero);game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
  const d=retour?SORTIE_SAS:ARRIVEE;Object.assign(game.player,{x:d.x,z:d.z,elevation:game.traversal.height(d.x,d.z),verticalSpeed:0,grounded:true,crouched:false});yaw=d.yaw;
@@ -213,7 +215,7 @@ async function boot(){
     }
     updateCamera();ambiance(player);vivreGardes(dt);bougerPorte(dt);if(compact)rendu.eloigner(camera.position,{pres:9,loin:30});
     companion.update(dt,{game,camera,active:true,escort:true,assistance:false,torchEnabled:false,tracked:false,audioContext:audio,sound:true});
-    if(!interpelle&&player.z<DISTANCE_HALTE){interpelle=true;dire(halte(hero,PHASE),6.5);}
+    if(!interpelle&&player.z<DISTANCE_HALTE){interpelle=true;dire(halte(hero,PHASE,SANS_ROCHE),6.5);}
     if(sousTitre&&temps>sousTitre){sousTitre=0;dire('');sousTitre=0;}
     const g=parler?null:garderPres(),b=objectif(player.z);hud.setContext(leaving||parler?'':devantPorte(player)?'Entrer dans la planque':g?'Parler · '+g.nom:'');
     hud.update(game,{calme:'zone amie, armes rangées'});hud.setObjective(parler?{label:''}:{label:'LA VALLÉE',detail:retour?'Prends l’air, ou reviens à la porte de la planque':'Rejoins la planque par la grotte',guided:!retour,guidance:retour?null:arrowGuidance(player,b,yaw)});

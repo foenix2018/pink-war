@@ -18,15 +18,15 @@ test('BIO-LAB and Tower add evidence, not identities or a final victory',()=>{
  assert.match(missionDebriefCopy(14).learned,/pas l’ensemble/);
 });
 test('N15 lines have distinct speakers and follow the real archive phases within the existing duration',()=>{
- assert.deepEqual(truth.map(l=>l.who),['mere','pere','mere','gaby','cara','ghju','lylu']);
- assert.equal(familyTruthLineAt(18),null);
+ assert.deepEqual(truth.map(l=>l.who),['mere','pere','mere','mere','gaby','cara','ghju','lylu']);
+ assert.equal(familyTruthLineAt(22.8),null);
  assert.equal(familyTruthLineAt(32).who,'lylu');
  assert.equal(familyTruthLineAt(HOLDS.truth),null);
  for(const l of truth){
   assert.equal(familyTruthLineAt((l.at+l.until)/2),l);
   assert.ok(l.speaker?.name&&l.until<=HOLDS.truth);
  }
- assert.equal(familyPhase(truth[5].at,false),'reconnaissance');
+ assert.equal(familyPhase(truth[6].at,false),'reconnaissance');
  assert.equal(HOLDS.truth,35);
  assert.match(words(m15('truth')),/berceuse.*Gabrielle.*Carla.*Prends ton temps/);
  for(const id of ['pod-c','pod-d','truth'])assert.doesNotMatch(INTERACTIONS.find(i=>i.id===id).label,/Gabrielle|Carla|CAR-14/i);

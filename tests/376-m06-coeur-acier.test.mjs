@@ -9,7 +9,7 @@ import * as M05 from '../dist/ligne9-story.js';
 import * as M07 from '../dist/m07-story.js';
 
 const read=path=>readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
-const bible=readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V2_HERITIERS_DU_SILENCE.md',import.meta.url),'utf8');
+const bible=readFileSync(new URL('../docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md',import.meta.url),'utf8');
 const inside=(o,x,z,y=0,r=.6,h=1.8)=>Math.abs(x-o.x)<o.hx+r&&Math.abs(z-o.z)<o.hz+r&&y<(o.y||0)+o.height-.02&&y+h>(o.y||0);
 function mission(characterId='lylu'){
   const traversal=L.createTraversal(),g=new ArenaGame(L.buildCollisions(),()=>.5,traversal);g.reset(characterId);g.enableArmorShield();
@@ -86,7 +86,7 @@ test('chapter 06 lasts at least 30 minutes for each hero; every scene and docume
 });
 
 test('the bible’s chapter 6, between chapter 05 (Ligne 9) and chapter 07 (forest): P-0, AEGIS technicians, Brutes, Remparts, Sondes, the N-08 that learns',()=>{
-  assert.match(bible,/### Chapitre 6 — Le cœur d’acier/);assert.match(bible,/unité expérimentale N-08 coordonne les autres machines et adapte leurs tactiques/);
+  assert.match(bible,/### Niveau 6 — Le Cœur d'acier/);assert.match(bible,/N-08\*\*, une unité qui apprend/);
   const all=JSON.stringify(SCRIPT)+JSON.stringify(Object.keys(LOGS).flatMap(k=>[logFor(k,'ghju'),logFor(k,'lylu')]))+JSON.stringify(ENDING);
   for(const part of ['BR-11','R-11','S-19','SY-05','AEGIS','apprend'])assert.match(all,new RegExp(part,'i'),part);
   // Before: the P-0 order of the Ligne 9 names this foundry; Nira sent the archives to Voss; Varenne and Kim come from the station Est.

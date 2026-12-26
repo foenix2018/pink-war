@@ -1,6 +1,6 @@
 # Pink Wars — chapitre 10 : La Couronne HELIX
 
-Le siège, les laboratoires et la mission suivent le chapitre 10 de `docs/pink-wars/BIBLE_NARRATIVE_V2_HERITIERS_DU_SILENCE.md`.
+Le siège, les laboratoires et la mission suivent le chapitre 10 de `docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md`.
 
 La cour extérieure reprend les modèles procéduraux du projet, `dist/couronne-art.js` / `dist/couronne-layout.js`. Les compléments de recherche, baies d’archives, pupitres, passerelle, quai et cadres sont des créations originales produites par `tools/blender/m10_helix.py`, avec les primitives du projet dans `tools/blender/m04_assets.py`.
 

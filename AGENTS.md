@@ -8,6 +8,10 @@ Chaque secteur jouable doit avoir une fonction lisible, des accès praticables, 
 
 Pour tous les niveaux, donner une silhouette fonctionnelle et identifiable à chaque objet visible. Traiter les cubes, anneaux et autres formes primaires utilisés comme objet final. Aménager chaque espace jouable selon son rôle dans le récit et son usage. Donner aussi une fonction lisible aux espaces de circulation, voies de secours, lignes de tir et dégagements de sécurité. Vérifier ces exigences secteur par secteur dans le moteur.
 
+## Histoire (gold master)
+
+Suivre **impérativement** [la bible V3 — Gold Standard](docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md) pour tout texte, dialogue, cinématique, niveau, menu ou voix. Elle l'emporte sur tout autre document et sur le jeu existant : en cas d'écart, corriger le jeu. Ne rien ajouter qui la contredise. Pour changer l'histoire, modifier d'abord ce document avec l'accord du créateur.
+
 ## Fluidité (tout nouveau niveau)
 
 Appliquer `docs/FLUIDITE_NIVEAUX.md` : moteur créé par `dist/level-fluidity.js`, temps d'image réel, shaders préparés avant apparition, HUD réécrit seulement s'il change. Le décor et la lumière ne sont pas sacrifiés.
