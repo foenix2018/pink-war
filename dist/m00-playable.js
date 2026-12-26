@@ -45,7 +45,7 @@ select(selected);
 $('start').onclick=()=>start(0);
 $('resume').onclick=()=>{const p=readPrequelProgress(storage,selected);if(p.finished){showSavedComplete(p);return;}void start(p.stage);};
 $('replay').onclick=()=>{const u=new URL(location.href);u.searchParams.set('character',state.hero);u.searchParams.set('resume','0');location.replace(u);};
-$('next-story').onclick=()=>{const to=continuePrequel(storage,{hero:state.hero,quality,renderer:params.get('renderer')});location.assign(to||valleeURL({characterId:state.hero,quality,renderer:params.get('renderer'),depuis:'film'}));};
+$('next-story').onclick=()=>{if(!state?.finished)return;const to=continuePrequel(storage,{hero:state.hero,quality,renderer:params.get('renderer')});location.assign(to||valleeURL({characterId:state.hero,quality,renderer:params.get('renderer'),depuis:'film'}));};
 $('recover').onclick=()=>{const u=new URL(location.href);u.searchParams.set('character',state?.hero||selected);u.searchParams.set('resume','1');location.replace(u);};
 $('dismiss-caption').onclick=()=>{if(!dialogue){$('prequel-caption').hidden=true;captionUntil=0;}};
 $('equipment').onclick=()=>useEquipment();
@@ -139,7 +139,7 @@ function poseView(){
  if(zone==='city'){
   world.update(s.shot,zoneTime,canvas.clientWidth/Math.max(1,canvas.clientHeight),{reduced,view:{x:p.x,z:p.z,eye,yaw:p.yaw,pitch:p.pitch},night:!!s.blackout});
  }else{
-  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);camera.fov=65;camera.position.set(p.x,eye,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);camera.fov=65;if(action?.phase==='farewell'){const e=Math.max(0,time-action.started),u=Math.min(1,e/1.35);camera.fov=65-25*u*u*(3-2*u);}camera.position.set(p.x,eye,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   if(zone==='lobby'){const goal=liftOverride===null?(s.lift==='open'?1:0):liftOverride;liftOpen+=(goal-liftOpen)*Math.min(1,Math.max(0,time-lastView)*3.2);if(Math.abs(liftOpen-goal)<.006)liftOpen=goal;world.setLift?.(liftOpen);}
   const adultLight=s.adult?({'adult-arrival':.32,'adult-electronics':.43,'adult-battery':.66,'adult-radio-entry':.66,'adult-radio':.80,'adult-listen-entry':1,'adult-motif':motif?1:action?.phase==='run'?.8+.2*progressOf(action.plan,time-action.started).progress:.8,'adult-brief':1}[s.id]||1):1;
   for(const [o,base] of archiveLights)o.intensity=base*(s.blackout?(o.isHemisphereLight?.25:o.isPointLight?.09:.10):adultLight);for(const [m,base] of archiveGlow)m.emissiveIntensity=base*(s.blackout?.35:adultLight);
@@ -218,10 +218,10 @@ function stepAction(){if(action?.phase==='farewell'){stepFarewell();return;}if(!
 function beginFarewell(s){clearInput();const g=world.glassTarget;if(!world.setAmbulanceProgress||!Array.isArray(g))throw new Error('Baie et ambulance de départ manquantes');world.setAmbulanceProgress(0);world.setFarewellAnimation?.(0);action={s,phase:'farewell',started:time,spoken:-1,fromYaw:state.player.yaw,fromPitch:state.player.pitch};$('m00-farewell-reply').hidden=true;updateHUD(true);}
 function stepFarewell(){const e=time-action.started,p=state.player,g=world.glassTarget,dx=g[0]-p.x,dz=g[2]-p.z;const yaw=Math.atan2(-dx,-dz),pitch=Math.atan2(g[1]-age(),Math.hypot(dx,dz));if(e<.8&&!reduced){const u=Math.min(1,e/.8);const smooth=u*u*(3-2*u);p.yaw=action.fromYaw+Math.atan2(Math.sin(yaw-action.fromYaw),Math.cos(yaw-action.fromYaw))*smooth;p.pitch=action.fromPitch+(pitch-action.fromPitch)*smooth;}if(reduced&&e<.05){p.yaw=yaw;p.pitch=pitch;}
  const departAt=3.2,duration=world.ambulanceDuration||4.2;world.setAmbulanceProgress(clamp((e-departAt)/duration,0,1));world.setFarewellAnimation?.(Math.max(0,e-1.8));if(e>=departAt&&!action.departSound){action.departSound=true;cue('street',{duration:4.2,gain:.21});}
- if(e>=.2&&action.spoken<0){action.spoken=0;speak('MÈRE','À cinq heures. Je viens vous chercher à cinq heures.',3.1);}
+ if(e>=.2&&action.spoken<0){action.spoken=0;$('dismiss-caption').hidden=true;speak('MÈRE','À cinq heures. Je viens vous chercher à cinq heures.',3.1);}
  if(e>=2.6&&action.spoken<1){action.spoken=1;speak('CARLA','À demain…',1.8);}
  if(e>=departAt+1){const b=$('m00-farewell-reply');b.hidden=false;b.disabled=true;b.textContent=e<departAt+1.9?'Répondre…':'Trop tard';}
- if(e<departAt+duration+.6)return;const s=action.s;action=null;$('m00-farewell-reply').hidden=true;finishWithQuiet(s);}
+ if(e<departAt+duration+.6)return;const s=action.s;action=null;$('m00-farewell-reply').hidden=true;$('dismiss-caption').hidden=false;finishWithQuiet(s);}
 async function showWaitingWatch(s){retain('watch');memoryUI();void partner?.setMemory(memories);if(!scene.children.includes(camera))scene.add(camera);void viewer?.show('watch-0500',camera);beginDialogue(s);}
 async function interact(){if(action||motif){confirmAction();return;}if(optionalTask==='seek'&&Math.hypot(state.player.x-hideSpot.x,state.player.z-hideSpot.z)<=hideSpot.r){optionalInteraction();return;}if(!valid()||!readyToAct(state.stage,state.hero,state.player))return;optionalTask=null;const s=stageCopy(state.stage,state.hero);if(s.lift==='open'&&state.player.z>-6.15&&s.id!=='lobby')return;if(s.lift==='open'&&partner?.stats().ready&&!partner.stats().insideCabin){speak('ASCENSEUR','Attends que '+(state.hero==='ghju'?'LYLU':'GHJU')+' soit dans la cabine.',2.5);return;}if(s.motif){beginMotif(s);return;}if(s.farewell){beginFarewell(s);return;}if(s.id==='waiting'){await showWaitingWatch(s);return;}if(actionPanel(s))return;beginDialogue(s);}
 async function finishInteraction(){
