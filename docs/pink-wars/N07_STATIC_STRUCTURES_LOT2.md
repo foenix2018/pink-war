@@ -1,0 +1,9 @@
+# N07 — Mémoires locales / lot 2 : architecture et équipements fixes
+
+Pipeline Astra 6.2 + Blender 4.3.2, autorisé par le propriétaire. Pas de source externe ajoutée : géométries, matériaux et textures originaux du jeu, dérivés de sa scène réelle (lot 1). Les textures/cartes d'origine restent chargées par le moteur. Masters Blender éditables, UV/normales et couleurs de sommet préservées. Les objets mécaniques parallélépipédiques bruts sans texture sont chanfreinés dans Blender. Les modèles déjà authored sont préservés. Pas de modification des contrôleurs, collisions ou animations.
+
+- 225 placements physiques, 171 gabarits géométriques uniques par profil. Compact : 268 647 sommets source, 149 913 après soudure Blender (−44,2 %). Full : 286 763 → 164 560 (−42,6 %). Huit familles : structures 63, fixations/raccords 12, hardware 31, documents physiques 42, ruines 5, sols 15, portes 15, ambulance 42.
+- Les deux manifestes et les 16 GLB passent les contrôles d'identité des gabarits. Moteur : 225/225 placements correspondants dans les deux profils, aucune erreur de correspondance. 737 obstacles/colliders, mobilier et interactions strictement identiques.
+- 10 cadrages réels low identiques : 2020 appels avant/après, 3 258 211 → 3 264 707 triangles (+0,20 %), géométries 458→398, textures 114→114. Les dix cadrages high chargent le profil full, mais renderer.info rapporte la passe finale et non les appels/triangles du monde : pas de comparaison high revendiquée.
+- Parcours normal WebGL Chromium logiciel : déplacement clavier, pause, treuil, ruines/moulin, vanne, cascade, turbine, centrale, liaison et fin jouables ; 21 snapshots HUD, fin confirmée, 0 erreur JS. Progression accélérée par points de contrôle de test existants. Pas de test matériel iPhone/M2 ni de prétention à 60 FPS.
+- Les reliefs, plantes et la grotte procèdurale restent une passe séparée. Les effets (eau, particules, portail, UI, animation) conservent leur logique moteur.
