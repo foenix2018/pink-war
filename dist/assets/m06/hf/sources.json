@@ -88,11 +88,12 @@
       "source_author": "Dimitrios Savva (photography), Jenelle van Heerden (processing)",
       "official_source": "https://polyhaven.com/a/gravel_floor_02",
       "width_m": 2,
-      "output": "../../ligne9/hf/ballast_rough_128.jpg",
+      "output": "ballast_dry_rough_128.jpg",
       "size": 128,
-      "output_sha256": "265f145005570143641322d0b97b261fbcf525e57212a2730227973f0c5fec00",
-      "bytes": 1140,
-      "processing": "resize LANCZOS; single-channel roughness"
+      "output_sha256": "e768c19c18a4b1b52fb6696416a8719468dfc18b1ad1e2fa85d9a6f6ca3e5fc2",
+      "bytes": 588,
+      "processing": "128px LANCZOS, dry-outdoor grade mean 247/255 (preserve photographic local variation); avoid wet blue sky reflection in N6",
+      "mean_pixel_8bit": 246.5953369140625
     }
   ],
   "audio": {

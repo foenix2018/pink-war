@@ -1,4 +1,4 @@
-import {createFoundryHF} from './m06-hf-materials.js?v=1';
+import {createFoundryHF} from './m06-hf-materials.js?v=2';
 import {loadM06CraneTrolley} from './m06-crane-trolley.js?v=124';
 import {loadM06SlagBasin} from './m06-slag-basin.js?v=123';
 import {loadM06HotPlant} from './m06-hot-plant.js?v=122';
@@ -127,12 +127,12 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   M.hotBowl=new T.MeshBasicMaterial({map:bowlTex,color:0xffffff,toneMapped:false,side:T.DoubleSide});
   M.walkSlab=tiled(CC('concrete_floor'),0x9d9790,.86,.025,2.8);
   M.wornFloor=tiled(CC('concrete_floor'),0x625d58,.96,.04,2.5);
-  M.ballast=std(0x938b80,.97,0,{name:'Ballast photographique'});M.ballast.userData.tile=2;
+  M.ballast=std(0x9a8b76,1,0,{name:'Ballast photographique'});M.ballast.userData.tile=2;
   M.refractoryFloor=tiled('./assets/cc0/m01-brick-diff_512.jpg',0x93786b,.97,0,1.66);
   M.seal=std(0x282e30,.9,.20);M.servicePaint=std(0xbd903a,.96,.02);
   // The park borrows scans already in the scene. The size of the grain
   // differs from the clean hall floor, and only the press uses weathered ochre.
-  M.scrapBallast=M.ballast.clone();M.scrapBallast.color.setHex(0x747d85);M.scrapBallast.userData.tile=1.38;
+  M.scrapBallast=M.ballast.clone();M.scrapBallast.color.setHex(0x7e7b72);M.scrapBallast.userData.tile=1.38;
   M.scrapLane=M.wornFloor.clone();M.scrapLane.color.setHex(0x747e88);M.scrapLane.userData.tile=2.35;
   // Weathered exterior objects borrow existing scans; no extra texture downloads.
   M.scrapBlue=M.oxidised.clone();M.scrapBlue.color.setHex(0x758c9b);M.scrapBlue.roughness=.66;

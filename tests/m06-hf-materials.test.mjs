@@ -48,3 +48,10 @@ test('assembly retains three breaker-gated emitters and vent ambience; no extra 
  assert.match(game,/mountCombatHud\(/);assert.match(game,/m06-art\.js\?v=.*hf-v1/);
  const b=read(new URL(manifest.audio.output,base));assert.equal(manifest.audio.freesound_id,260815);assert.equal(manifest.audio.license,'CC0-1.0');assert.equal(b.length,manifest.audio.bytes);assert.ok(b.length<61563);assert.ok(b.subarray(0,3).toString()==='ID3'||b[0]===0xff);
 });
+
+test('N6 dry gravel roughness is isolated from N5 and restores the original warm charcoal colour grade',()=>{
+ const scan=manifest.textures.find(x=>x.output==='ballast_dry_rough_128.jpg');
+ assert.ok(scan&&scan.role==='ballast'&&scan.map==='rough'&&scan.mean_pixel_8bit>=242&&scan.mean_pixel_8bit<=250);
+ assert.match(art,/M.ballast=std\(0x9a8b76,1,0/);assert.match(art,/M.scrapBallast.color.setHex\(0x7e7b72\)/);
+ assert.ok(FOUNDRY_HF_MAPS.ballast[2].endsWith('/m06/hf/ballast_dry_rough_128.jpg'));
+});

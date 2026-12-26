@@ -1,6 +1,6 @@
 const slots=['map','normalMap','roughnessMap'];
 export const FOUNDRY_HF_MAPS=Object.freeze({
-ballast:['./assets/ligne9/hf/ballast_diff_256.jpg','./assets/ligne9/hf/ballast_nor_256.jpg','./assets/ligne9/hf/ballast_rough_128.jpg'],
+ballast:['./assets/ligne9/hf/ballast_diff_256.jpg','./assets/ligne9/hf/ballast_nor_256.jpg','./assets/m06/hf/ballast_dry_rough_128.jpg'],
 press:['./assets/m06/hf/press_diff_256.jpg','./assets/m06/hf/press_nor_256.jpg','./assets/m06/hf/press_rough_128.jpg']});
 export function createFoundryHF(T,{loader=new T.TextureLoader(),low=false}={}){
  const owned=new Set(),pending=[];let disposed=false;
