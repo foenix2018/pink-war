@@ -28,7 +28,7 @@ import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL} from './mission-quality.js';
-import {createAcoustics,mix as acousticMix} from './m16-acoustics.js';
+import {createAcoustics,mix as acousticMix} from './m16-acoustics.js?v=hf-n16-1';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
@@ -73,7 +73,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m16-layout.js?v=eau-vents-1';
-import {createM16Art} from './m16-art.js?v=parvis-1-optique-1';
+import {createM16Art} from './m16-art.js?v=hf-n16-1';
 import {createM16Mission} from './m16-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m16-story.js?v=nox-radio-1';
 
