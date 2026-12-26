@@ -1,3 +1,4 @@
+import {attachN08UtilityEquipment} from './m08-utility-equipment.js?v=1';
 import {prepareN08Static} from './m08-static-authored.js?v=1';
 import {attachN08OperatorEquipment} from './m08-operator-equipment.js?v=1';
 import {createJanusHFPhotos} from './m08-hf-materials.js?v=1';
@@ -721,9 +722,9 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         piece(M.dark,x1+w*.17,.13,z2-.04,w*.22,top-.13,.04);
         piece(M.steel,x1+w*.23,.92,z2-.015,.055,.15,.022);
         break;}
-      case 'crates': case 'pallets': {const p=createFunctionalProp(T,'crate-stack',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
-      case 'barrier': {const p=createFunctionalProp(T,'security-barricade',{w,d,h,low,M:{...M,paintedMetal:M.yellow}});p.position.set(o.x,0,o.z);add(p);break;}
-      case 'container': {const along=w>=d,p=createCargoContainer(T,{length:Math.max(w,d)-.24,width:Math.min(w,d)-.14,height:h,low,M:{...M,galva:M.steel},body:M.rust});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;}
+      case 'crates': case 'pallets': {const p=createFunctionalProp(T,'crate-stack',{w,d,h,low,M});p.position.set(o.x,0,o.z);p.userData.n08UtilityFallback=true;add(p);break;}
+      case 'barrier': {const p=createFunctionalProp(T,'security-barricade',{w,d,h,low,M:{...M,paintedMetal:M.yellow}});p.position.set(o.x,0,o.z);p.userData.n08UtilityFallback=true;add(p);break;}
+      case 'container': {const along=w>=d,p=createCargoContainer(T,{length:Math.max(w,d)-.24,width:Math.min(w,d)-.14,height:h,low,M:{...M,galva:M.steel},body:M.rust});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);p.userData.n08UtilityFallback=true;add(p);break;}
       case 'booth': {
         // Badge inspection cabin: glass at eye level, a transaction hatch facing the badge station.
         const sill=1.02, header=2.28, jamb=.12, roof=h-.22;
@@ -831,7 +832,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       case 'parts': {
         const p=createFunctionalProp(T,'rack',{w:d,d:w,h,low,M});p.rotation.y=Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;
       }
-      case 'forklift': {const along=w>=d,p=createFunctionalProp(T,'forklift',{w:Math.max(w,d),d:Math.min(w,d),h,low,M});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;}
+      case 'forklift': {const along=w>=d,p=createFunctionalProp(T,'forklift',{w:Math.max(w,d),d:Math.min(w,d),h,low,M});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);p.userData.n08UtilityFallback=true;add(p);break;}
       case 'core': {
         effects.core=attachJanusInterconnectionCore(T,root,o,{low,materials:M});break;
       }
@@ -890,13 +891,15 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         }
         break;}
       case 'drone-rack': {
-        // Frames and articulated quadrotor silhouettes instead of solid boxes.
-        for(const dx of [-w*.43,w*.43])for(const dz of [-d*.46,d*.46])piece(M.steel,o.x+dx,0,o.z+dz,.09,h,.09);
+        // Existing display fallback retained until the Blender rack and nine static drones load.
+        const rackFallback=new T.Group();rackFallback.name='N08 drone storage fallback';rackFallback.userData.n08UtilityFallback=true;add(rackFallback);
+        const stockPiece=(mat,x,y,z,w,h,d)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),mat);mesh.position.set(x,y+h/2,z);rackFallback.add(mesh);};
+        for(const dx of [-w*.43,w*.43])for(const dz of [-d*.46,d*.46])stockPiece(M.steel,o.x+dx,0,o.z+dz,.09,h,.09);
         for(let k=0;k<3;k++){
-          const y=.1+k*h/3;piece(M.steel,o.x,y,o.z,w,.06,d);
+          const y=.1+k*h/3;stockPiece(M.steel,o.x,y,o.z,w,.06,d);
           for(let j=0;j<3;j++){
             const z=z1+(j+.5)*d/3,x=o.x,cy=y+.25;
-            const g=new T.Group();g.position.set(x,cy,z);add(g);
+            const g=new T.Group();g.position.set(x,cy,z);rackFallback.add(g);
             const core=new T.Mesh(new T.SphereGeometry(.23,12,8),M.graphite);core.scale.set(1.3,.52,1);g.add(core);
             for(const ax of [-1,1])for(const az of [-1,1]){
               const px=ax*.36,pz=az*.36;
@@ -1215,10 +1218,10 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
 
 
-  let operatorKit;let serverLooms,archiveBeams,supervisionMap,quayCameras,watchAccessArt,watchConsoles,augmentedGuards;
+  let utilityKit;let operatorKit;let serverLooms,archiveBeams,supervisionMap,quayCameras,watchAccessArt,watchConsoles,augmentedGuards;
   return {
     root, M, sun, openPortal,
-    dispose(){staticKit?.dispose();operatorKit?.dispose();hfPhoto.dispose();augmentedGuards?.dispose();watchConsoles?.dispose();watchAccessArt?.dispose();M.watchLadder.dispose();M.watchInterior.dispose();quayCameras?.dispose();supervisionMap?.dispose();archiveBeams?.dispose();archiveGrille.dispose();contactLighting?.dispose();mist?.dispose();cityMist?.dispose();specular?.dispose();quayMirror?.dispose();wetMicro.dispose();wetMetalNormal.dispose();refNewMats.forEach(m=>m.dispose());serviceGlass.dispose();localGlass.dispose();aegisDish?.dispose();M.relaySatin.dispose();M.commandSteel.dispose();M.commandDark.dispose();supervisionSide.dispose();securityFeeds.dispose();dockRadiance.dispose();neutralMaps.forEach(t=>t.dispose());technical.dispose();finishedFloors.splice(0).forEach(f=>f.dispose());labAlloy.dispose();workshop?.dispose();effects.core?.dispose();serverLooms?.dispose();serverLooms=null;}, get ready() { return Promise.all([photo.ready.then(()=>floorsToSync.forEach(f=>f.sync?.())), modelsReady,watchConsoles?.ready,augmentedGuards?.ready,aegisDish?.ready, glazingReady, skyReady,effects.core?.ready,workshop?.ready,operatorKit?.ready,staticReady]).then(()=>staticKit?.apply()); },
+    dispose(){utilityKit?.dispose();staticKit?.dispose();operatorKit?.dispose();hfPhoto.dispose();augmentedGuards?.dispose();watchConsoles?.dispose();watchAccessArt?.dispose();M.watchLadder.dispose();M.watchInterior.dispose();quayCameras?.dispose();supervisionMap?.dispose();archiveBeams?.dispose();archiveGrille.dispose();contactLighting?.dispose();mist?.dispose();cityMist?.dispose();specular?.dispose();quayMirror?.dispose();wetMicro.dispose();wetMetalNormal.dispose();refNewMats.forEach(m=>m.dispose());serviceGlass.dispose();localGlass.dispose();aegisDish?.dispose();M.relaySatin.dispose();M.commandSteel.dispose();M.commandDark.dispose();supervisionSide.dispose();securityFeeds.dispose();dockRadiance.dispose();neutralMaps.forEach(t=>t.dispose());technical.dispose();finishedFloors.splice(0).forEach(f=>f.dispose());labAlloy.dispose();workshop?.dispose();effects.core?.dispose();serverLooms?.dispose();serverLooms=null;}, get ready() { return Promise.all([photo.ready.then(()=>floorsToSync.forEach(f=>f.sync?.())), modelsReady,watchConsoles?.ready,augmentedGuards?.ready,aegisDish?.ready, glazingReady, skyReady,effects.core?.ready,workshop?.ready,operatorKit?.ready,utilityKit?.ready,staticReady]).then(()=>staticKit?.apply()); },
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s8-'));
       const rooms=midChapterSpaces();
@@ -1239,7 +1242,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         {obstacles,traversal:CABLE_LAYOUT.createTraversal()},CABLE_LAYOUT.STAGES.map(s=>s.id));
       augmentedGuards?.dispose();augmentedGuards=attachJanusGuards(T,root,QUAY_WATCH_ACCESS,{low,...guardRoster});
       quayCameras?.dispose();quayCameras=attachQuayCameras(T,M,root,{piece,low});
-      Object.assign(janusDepth,paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect,enhanceEast:true})); for (const o of obstacles) dress(o); loadModels();
+      Object.assign(janusDepth,paintJanusDepth({low,obstacles,M,box,quad,piece,floorRect,enhanceEast:true})); for (const o of obstacles) dress(o); utilityKit?.dispose();utilityKit=attachN08UtilityEquipment(T,root,obstacles,{low});stats.utilityBlender=utilityKit.report;loadModels();
       workshop=attachJanusWorkshop(T,root,workshopProps,{low,fallback:fallbackModels});
       buildExfilShell({LIFT,M,box,quad,low});
       stats.links=renderJanusThresholds({doors:DOORS,FLOORS,M,piece,floorRect,low,customLiftLanding:true});
