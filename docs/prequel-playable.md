@@ -13,7 +13,7 @@ Première tranche, 7 étapes :
 6. Deuxième halte (04 h 12).
 7. Point d'observation du complexe médical, liaison perdue (04 h 47) ; conclusion du dossier VEILLE, ellipse 2196, poursuite facultative vers la vallée existante.
 
-Les espaces sont ceux déjà présents : `m00-vesper-world`, boulevard Vesper Central, haltes de secours et la vraie salle radio `createPrologueArchive('caserne')`. L'entrée caserne est une transition narrative entre deux décors existants, pas une fausse porte dans une coque ; les Tilleuls restent vus depuis la rue, sans dévoiler d'archive secrète. Aucun nouvel actif 3D ni aucun matériau ajouté. Les variantes d'éclairage et la collision issue des maillages visibles sont uniquement du code de jeu.
+Les espaces sont ceux déjà présents : `m00-vesper-world`, boulevard Vesper Central, haltes de secours et la vraie salle radio `createPrologueArchive('caserne')`. L'entrée caserne est une transition narrative entre deux décors existants, pas une fausse porte dans une coque ; les Tilleuls restent vus depuis la rue, sans dévoiler d'archive secrète. Aucun nouvel actif 3D ; le décor de la salle radio reprend les cartes photographiques et PBR déjà présentes dans le jeu, uniquement en mode jouable. Les variantes d'éclairage et la collision issue des maillages visibles sont uniquement du code de jeu.
 
 Le prototype ne remplace ni le film, ni la route Histoire, ni les autres niveaux. Le profil de rendu reprend celui du jeu et deux scènes ne sont pas conservées en mémoire simultanément. Pas de nouvelle musique : les sons d'ambiance et pas réutilisent les actifs de bruitage du projet.
 

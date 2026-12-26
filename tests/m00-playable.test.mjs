@@ -16,7 +16,7 @@ const context=new Proxy({}, {get(target,key){if(key==='createRadialGradient'||ke
 const fake=()=>({width:128,height:128,style:{},addEventListener(){},removeEventListener(){},getContext(){return context;}});
 function fixtures(fn){
  const old=globalThis.document;globalThis.document={createElement:fake,createElementNS:fake};
- const city=createVesperWorld(T,{compact:true,playable:true}),room=createPrologueArchive(T,'caserne',{compact:true});
+ const city=createVesperWorld(T,{compact:true,playable:true}),room=createPrologueArchive(T,'caserne',{compact:true,playable:true});
  const view={x:.6,z:14,yaw:0,pitch:0,eye:1.35};
  const before=city.update(1,0,16/9,{view}),c=createWalkCollision(T,before.scene,CITY_BOUNDS);
  const archive=createWalkCollision(T,room.scene,CASERNE_BOUNDS);
@@ -83,8 +83,20 @@ test('traffic motion is continuous in the playable branch, original cinematic ti
  const p={x:o.position.x,z:o.position.z};
  evac.updateDynamic(p);assert.ok(evac.stats().dynamic>0);assert.equal(evac.free(p.x,p.z,.27,true),false);
 }));
+test('playable radio room adds only existing photographic textures; archival geometry and camera remain unchanged',()=>{
+ const old=globalThis.document;globalThis.document={createElement:fake,createElementNS:fake};
+ const original=createPrologueArchive(T,'caserne',{compact:true}),game=createPrologueArchive(T,'caserne',{compact:true,playable:true});
+ try{
+  assert.deepEqual(original.stats(),game.stats());
+  const textures=[];game.scene.traverse(o=>{if(o.isMesh&&o.material?.map)textures.push(o.material.map);});
+  const baseMaps=[];original.scene.traverse(o=>{if(o.isMesh&&o.material?.map)baseMaps.push(o.material.map);});
+  assert.ok(textures.length>baseMaps.length,'PBR maps used by actual room');
+  assert.deepEqual(original.camera.position.toArray(),game.camera.position.toArray());
+ }finally{original.dispose();game.dispose();globalThis.document=old;}
+});
 test('civilian gameplay uses official input, live HUD and pause; does not launch existing weapons or overwrite campaign route',()=>{
- const main=readFileSync(new URL('../dist/m00-playable.js',import.meta.url),'utf8'),html=readFileSync(new URL('../dist/prequel-jouable.html',import.meta.url),'utf8');
+ const main=readFileSync(new URL('../dist/m00-playable.js',import.meta.url),'utf8'),html=readFileSync(new URL('../dist/prequel-jouable.html',import.meta.url),'utf8'),css=readFileSync(new URL('../dist/m00-playable.css',import.meta.url),'utf8');
+ assert.match(css,/body\.en-jeu\.pw-immersion-hud #m02-touch-controls \.m02-actions/);assert.match(css,/\.pw-hud-engine-fire/);
  assert.match(main,/mountCombatHud\(/);assert.match(main,/createPinkWarsTouch\(/);assert.match(main,/createPauseMenu\(/);assert.match(main,/calme:'préquel civil, sans armure ni arme'/);assert.match(main,/hud\.setCompanionAvailable\(false\)/);assert.match(main,/hud\.setContext\(/);
  assert.match(main,/TOUCH_LOOK_HOLD/);assert.match(main,/valleeURL\(/);assert.doesNotMatch(main,/new ArenaGame|installPinkWarsSoldier|createCampaignPlayerCompanion|\.fireWeapon\(/);
  assert.match(html,/data-hero="ghju"/);assert.match(html,/data-hero="lylu"/);assert.match(html,/href="\.\/prologue\.html"/);

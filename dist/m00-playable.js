@@ -80,11 +80,12 @@ function ambient(){
  ambience.volume=s.blackout?(s.space==='caserne'?.10:.17):.27;
  if(active&&!paused)void ambience.play().catch(()=>{});
 }
+function positionEquipment(){const r=document.querySelector('[data-session="pause"]')?.getBoundingClientRect();if(!r?.width)return;const b=$('equipment');b.style.top=Math.round(r.bottom+10)+'px';b.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px';}
 function equipmentUI(){
  const h=HEROES[state.hero],b=$('equipment');b.hidden=!state.equipment||state.finished;
  b.setAttribute('aria-pressed',String(state.using));b.setAttribute('aria-label',h.item+(state.using?' activée':' disponible')+' (L ou R)');
  $('equip-icon').textContent=state.hero==='lylu'?'▰':'◖';
- $('equip-label').textContent=h.item.toUpperCase();$('equip-state').textContent=state.hero==='lylu'?(state.using?'ALLUMÉE':'ÉTEINTE'):'CANAL 07';
+ $('equip-label').textContent=h.item.toUpperCase();$('equip-state').textContent=state.hero==='lylu'?(state.using?'ALLUMÉE':'ÉTEINTE'):'CANAL 07';positionEquipment();
 }
 function useEquipment(){
  if(!valid()||!state.equipment)return;
@@ -123,7 +124,7 @@ function poseView(){
   world.update(s.shot,zoneTime,canvas.clientWidth/Math.max(1,canvas.clientHeight),{reduced,view:{x:p.x,z:p.z,eye,yaw:p.yaw,pitch:p.pitch},night:!!s.blackout});
  }else{
   camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);camera.fov=65;camera.position.set(p.x,eye,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  for(const [o,base] of archiveLights)o.intensity=base*(s.blackout?(o.isHemisphereLight?.38:o.isPointLight?.11:.13):1);
+  for(const [o,base] of archiveLights)o.intensity=base*(s.blackout?(o.isHemisphereLight?.25:o.isPointLight?.09:.10):1);
  }
  if(torch){
   torch.visible=state.equipment&&(state.hero==='lylu'&&state.using||state.hero==='ghju'&&!!s.blackout);
@@ -135,7 +136,7 @@ function poseView(){
 function resize(){
  if(!renderer||!camera)return;
  const w=innerWidth,h=innerHeight;renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,w,h));renderer.setSize(w,h,false);
- camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();
+ camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();positionEquipment();
 }
 function validSpawn(){
  const p=state.player;if(collision.free(p.x,p.z,BODY_RADIUS,false))return;
@@ -156,7 +157,7 @@ async function loadZone(space,{initial=false}={}){
   const p=state.player,frame=world.update(s.shot,0,innerWidth/innerHeight,{reduced,view:{x:p.x,z:p.z,eye:HEROES[state.hero].eye,yaw:p.yaw,pitch:p.pitch},night:!!s.blackout});
   scene=frame.scene;camera=frame.camera;
  }else{
-  world=createPrologueArchive(T,'caserne',{compact:profile.phone||profile.economy||profile.compatible});scene=world.scene;camera=world.camera;
+  world=createPrologueArchive(T,'caserne',{compact:profile.phone||profile.economy||profile.compatible,playable:true});scene=world.scene;camera=world.camera;
   scene.traverse(o=>{if(o.isLight)archiveLights.push([o,o.intensity]);});
  }
  collision=createWalkCollision(T,scene,space==='city'?CITY_BOUNDS:CASERNE_BOUNDS);
@@ -207,7 +208,7 @@ function bind(){
   onPause:()=>{paused=true;clearInput();pauseAudio();},
   onResume:()=>{paused=false;previous=0;audioOn();},onCheckpoint:()=>void restore().catch(()=>errorScreen('Point de contrôle indisponible.')),
   onRestart:()=>{state=createState(state.hero,0);saveCheckpoint(storage,state);const u=new URL(location.href);u.searchParams.set('character',state.hero);u.searchParams.set('resume','0');location.replace(u);},onHome:()=>location.assign('./index.html?screen=chapters')});
- pause.setVisible(true);
+ pause.setVisible(true);requestAnimationFrame(positionEquipment);
  document.addEventListener('keydown',e=>{
   if(!active)return;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
