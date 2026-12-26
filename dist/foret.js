@@ -29,7 +29,7 @@ import {buildM07ServiceAnnex,isServiceApron,serviceCoolerCollider,serviceApronGr
 import {buildM07CentreParvis} from './m07-centre-parvis.js?v=1';
 import {buildM07CentreLink,isCentreLinkPaving,centreLinkColliders} from './m07-centre-link.js?v=1';
 import {SERVER_BAY,serverRoomColliders,mountM07ServerRoom,isServerApron,serverRoomShade} from './m07-server-room.js?v=2';
-import {mountM07MillDrive,m07MillDriveColliders,m07MillDriveApron} from './m07-mill-drive.js?v=grain-3';
+import {mountM07MillDrive,m07MillDriveColliders,m07MillDriveApron} from './m07-mill-drive.js?v=grain-3-hf-v1';
 import {m07PileFootSpec,makeM07PileFoot} from './m07-aqueduct-piles.js?v=assise-2';
 import {buildMillAqueductLink,millApproachDistance,millValveApronClear} from './m07-mill-aqueduct-link.js?v=2';
 import {buildM07FallenPylon,m07PylonCollision,m07PylonClearance} from './m07-fallen-pylon.js?v=2';
@@ -56,7 +56,7 @@ import {watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.
 import {gradeExteriorRock} from './campaign-exterior-profiles.js?v=1';
 import {buildCentreShell} from './m07-centre-shell.js?v=service-2-veille-2';
 import {MEDICAL_BAY,MEDICAL_ARCHIVE,MEDICAL_CASES,M07_DOSSIER_READER,m07DossierReachable,archiveSolids} from './m07-medical-bay-spec.js?v=lecteur-1';
-import {M07_TERRAIN_KINDS,m07TerrainKind,divideTerrainIndices,installM07TerrainScans} from './m07-ground-palette.js?v=pierre-strates-1';
+import {M07_TERRAIN_KINDS,m07TerrainKind,divideTerrainIndices,installM07TerrainScans} from './m07-ground-palette.js?v=pierre-strates-1-hf-v1';
 import {createRescueVehicle} from './rescue-vehicle-detail.js';
 import {createPhotoResponse} from './world-material-response.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -465,14 +465,14 @@ function terrainMesh(quality,micro,geology) {
     c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b;
   }
   g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals();
-  const {mats,info}=installM07TerrainScans(T,{low:quality==='low',fallback:groundDetail(),micro,geology});
+  const {mats,info,disposeTrail}=installM07TerrainScans(T,{low:quality==='low',fallback:groundDetail(),micro,geology});
   const kept=clipCaveMouthTerrain(p,g.index.array,CAVE_FLOOR);
   const {order,groups}=divideTerrainIndices(kept,kind);
   g.setIndex(new T.BufferAttribute(order,1));g.clearGroups();
   for(const q of groups)if(q.count){
     g.addGroup(q.start,q.count,q.materialIndex);info.groups++;info.triangles[M07_TERRAIN_KINDS[q.materialIndex]]=q.count/3;
   }
-  const m=new T.Mesh(g,mats);m.receiveShadow=true;m.name='terrain / forêt, sentier, roche et dalle';m.userData.groundMaterials=info;return m;
+  const m=new T.Mesh(g,mats);m.receiveShadow=true;m.name='terrain / forêt, sentier, roche et dalle';m.userData.groundMaterials=info;m.userData.disposeTrail=disposeTrail;return m;
 }
 function riverHalfWidth(z,width=11){
   const distance=Math.abs(z-POOL.z),bowl=Math.max(0,1-(distance/(POOL.r+1.3))**2)**.67*(POOL.r+1.25);
@@ -634,7 +634,7 @@ function ruins(scene, colliders,quality) {
   const oldWheelGroup=new T.Group();oldWheelGroup.add(...mergeStatic(oldWheel));
   const anchors=m07ModelAnchors(MILL,CENTRE,COURT,terrainHeight);
   const wheel=replaceM07Model(T,scene,oldWheelGroup,M07_MODELS.wheel,anchors.wheel);
-  const millDrive=mountM07MillDrive(T,scene,MILL,terrainHeight);
+  const millDrive=mountM07MillDrive(T,scene,MILL,terrainHeight,{low:quality==='low'});
   group.userData.millDrive=millDrive;
   colliders.push(...m07MillDriveColliders(MILL,terrainHeight).map(o=>({...o,ry:0})));
 
@@ -1534,7 +1534,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
 
   return {
     blenderReady:Promise.all([weeds.ready,oldMill.userData.blenderReady,centre.blenderReady,grotte.blenderReady,entry.ready,millLink.ready,aegisTruck.ready,barrelDepot.ready,millDrive.ready.then(()=>{grotte.stats.millDrive=millDrive.stats();}),fallenPylon.ready.then(()=>{grotte.stats.fallenPylon=fallenPylon.stats();}),firstWoodland.ready.then(()=>{grotte.stats.firstWoodland=firstWoodland.stats();}),...treeReady]),updateVegetation,aqueductFinish:oldMill.userData.aqueductFinish,
-    skyDome, horizon, horizonTrees, hemi, sun, terrain, river, fall, colliders,exitWoodland:{visual:living.filter(t=>t.tone),hidden:livingTrunks.length-living.length,ferns:shoreFerns.length,roots:roots?.geometry.attributes.position.count/3||0},disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(), centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,weeds,floor,
+    skyDome, horizon, horizonTrees, hemi, sun, terrain, river, fall, colliders,exitWoodland:{visual:living.filter(t=>t.tone),hidden:livingTrunks.length-living.length,ferns:shoreFerns.length,roots:roots?.geometry.attributes.position.count/3||0},disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(),disposeHFMaterials:()=>{terrain.userData.disposeTrail?.();millDrive.disposePhoto?.();}, centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,weeds,floor,
     // Per frame: water, waterfall, beacons, probes, dust, cave darkness, vegetation levels of detail.
     update({ time, dt, camera, player, aspect = 1.6 }) {
       river.fx.update(time, camera.position); skyDome.position.copy(camera.position);
