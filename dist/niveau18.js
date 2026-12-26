@@ -66,7 +66,7 @@ import * as originalLayout from './m18-layout.js';
 import {convergenceChoiceAt} from './m18-prise-de-decision.js';
 import {createM18Art} from './m18-art.js?v=m18-art-v2-entree-bunker-optique-1';
 import {createM18Mission} from './m18-mission.js?v=rondes-4';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js?v=nox-radio-1';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js?v=nox-radio-1-v3';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -162,8 +162,8 @@ function renderTestimonySubtitle(){
  if(line===testimonyLine)return;
  testimonyLine=line;comms.clear();subtitle=null;
  if(line){
-  const who=line.speaker.toLowerCase(),color=who==='kessler'?'#d8cbb1':who==='ghju'?'#ff8fc1':'#84d1ff';
-  subtitle={who,text:line.text,left:Math.max(.4,line.end-line.at),speaker:{name:who==='kessler'?'ADRIAN KESSLER':line.speaker,color}};
+  const who=line.speaker.toLowerCase(),color=who==='ingénieure'?'#d8cbb1':who==='ghju'?'#ff8fc1':'#84d1ff';
+  subtitle={who,text:line.text,left:Math.max(.4,line.end-line.at),speaker:{name:who==='ingénieure'?'INGÉNIEURE HELIX':line.speaker,color}};
   drawSubtitle(subtitle);
  }
 }

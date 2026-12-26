@@ -6,7 +6,7 @@ import {buildCollisions,createTraversal,INTERACTIONS,objectiveStations} from '..
 import {convergenceChoiceAt,KESSLER_MARK,helixSynopticCollisions} from '../dist/m18-prise-de-decision.js';
 
 test('the 22-second testimony tells the human stakes before the separation without spoilers',()=>{
- assert.equal(convergenceChoiceAt(2).line.speaker,'KESSLER');
+ assert.equal(convergenceChoiceAt(2).line.speaker,'INGÉNIEURE');
  assert.match(convergenceChoiceAt(8).line.text,/eau.*énergie.*soins/);
  assert.equal(convergenceChoiceAt(8).lit,'services');assert.equal(convergenceChoiceAt(16).lit,'separer');
  assert.equal(convergenceChoiceAt(17,true).breath,0);assert.equal(convergenceChoiceAt(22).showScene,false);

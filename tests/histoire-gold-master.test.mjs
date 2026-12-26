@@ -24,3 +24,10 @@ test('Après la contre-attaque, la sergente Roche n’est plus à l’entrée',(
  assert.ok(conversation('bastien','lylu','mara',true).sujets.some(([q])=>q==='Et la sergente ?'));
  assert.ok(!conversation('bastien','lylu','mara').sujets.some(([q])=>q==='Et la sergente ?'));
 });
+
+test('Kessler se rend au chapitre 17 ; au 18, c’est l’ingénieure qui témoigne',async()=>{
+ const m17=await import('../dist/m17-story.js'),m18=await import('../dist/m18-story.js');
+ assert.ok(m17.linesFor('s7-2').some(l=>l.who==='kessler'&&/Je me rends/.test(l.text)));
+ assert.match(m18.linesFor('intro').map(l=>l.text).join(' '),/ingénieure/);
+ assert.doesNotMatch(lire('dist/m18-layout.js'),/Retrouver Kessler/);
+});

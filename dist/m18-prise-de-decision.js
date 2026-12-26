@@ -1,8 +1,8 @@
 // Fixed on the actual HELIX deck. This module is presentation only, not a component of the mission controller.
 export const KESSLER_MARK=Object.freeze({x:-132.0,y:12,z:-39.0,yaw:1.04});
 export const CONVERGENCE_CHOICE=Object.freeze([
- {at:0.65,end:5.0,speaker:'KESSLER',key:'integrite',text:'J’ai donné à ORDRE le pouvoir de décider. Je n’ai pas compris ce que je lui abandonnais.'},
- {at:5.4,end:10.1,speaker:'KESSLER',key:'services',text:'Coupez le cœur et vous coupez l’eau, l’énergie et les soins pour ceux qui restent.'},
+ {at:0.65,end:5.0,speaker:'INGÉNIEURE',key:'integrite',text:'J’ai travaillé avec votre père. Il savait qu’il faudrait un jour arrêter ORDRE.'},
+ {at:5.4,end:10.1,speaker:'INGÉNIEURE',key:'services',text:'Coupez le cœur et vous coupez l’eau, l’énergie et les soins. Une seconde Chute.'},
  {at:10.55,end:14.6,speaker:'LYLU',key:'separer',text:'Alors on sépare les réseaux. On ne laisse personne derrière.'},
  {at:15.10,end:20.9,speaker:'GHJU',key:'separer',text:'On reprend la main sans détruire ce qui les maintient en vie.'}
 ].map(Object.freeze));

@@ -68,7 +68,7 @@ import {uprisingAt} from './m17-uprising.js';
 import {createM17Art} from './m17-art.js?v=iphone-n17-1-estrade-aegis-17-1-optique-1';
 import {attachM17Zones} from './m17-zones.js?v=estrade-aegis-17-1-iphone-n17-1-optique-1';
 import {createM17Mission} from './m17-mission.js?v=estrade-aegis-17-1-veille-1';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js?v=nox-radio-1-veille-1';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js?v=nox-radio-1-veille-1-v3';
 import {createInvestigation} from './investigation-engine.js';
 import {ENQUETES} from './investigation-data.js';
 import {openVeille} from './investigation-ui.js';
