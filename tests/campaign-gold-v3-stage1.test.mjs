@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sablesCampaignURL,sablesChapter9URL,sablesChapter3URL,signatureChapter13URL} from '../dist/m21-campaign-route.js';
 import {ANTONY,MARA,contactForLevel,briefingHost,maraArrived} from '../dist/story-contacts.js';
-import {topics} from '../dist/signature-story.js';
+import {topics,needsWeaponLowering,lowerWeapon} from '../dist/signature-story.js';
 test('V3: I1 sortie vers N9, même pour les imports historiques',()=>{
  assert.match(sablesCampaignURL('lylu','?renderer=webgl'),/^\.\/niveau21.html\?/);
  for(const fn of [sablesChapter9URL,sablesChapter3URL]){
@@ -24,4 +24,10 @@ test('V3: Mara évoque le détour aux Tilleuls sans identifier les sphères',()=
  const dialogue=JSON.stringify(transfer);
  assert.match(dialogue,/Tilleuls/);assert.match(dialogue,/ambulance/);
  assert.doesNotMatch(dialogue,/Carla me tenait le poignet|C’était toi qui tenais le mien|Gabrielle est GAB-1|Carla est CAR-14/);
+});
+test('Gold V3: entry to Mara interrogation waits indefinitely for explicit lowering without losing earlier save progress',()=>{
+ const old={inTalk:true,questions:[0,1]};
+ for(let t=0;t<100;t++)assert.equal(needsWeaponLowering(old),true);
+ assert.equal(lowerWeapon(old),true);assert.equal(needsWeaponLowering(old),false);assert.deepEqual(old.questions,[0,1]);
+ assert.equal(lowerWeapon(old),false);assert.equal(needsWeaponLowering({inTalk:false}),false);
 });

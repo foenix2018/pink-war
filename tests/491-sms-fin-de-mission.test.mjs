@@ -44,10 +44,11 @@ test('chapitre 6 : NOX retrouvé ajoute deux messages ; sinon rien',()=>{
   assert.equal(smsThread(5,{characterId:'ghju',noxFound:true}).length,smsThread(5,{characterId:'ghju'}).length);
 });
 
-test('chapitre 2 : la conversation mène à l\'interlude des Sables muets, et le bouton aussi',()=>{
-  const t=smsThread(2,{characterId:'ghju',choice:'escort'}).map(m=>m.text).join(' ');
-  assert.match(t,/Sables muets/);assert.match(t,/balise/);
-  assert.match(src('hideout-links.js'),/level===2\?sablesCampaignURL\(characterId,location\.search\)/);
+test('Gold V3 : le chapitre 2 mène au convoi ; les Sables muets sont après le chapitre 8',()=>{
+  const n2=smsThread(2,{characterId:'ghju',choice:'escort'}).map(m=>m.text).join(' '),n8=smsThread(8,{characterId:'ghju'}).map(m=>m.text).join(' ');
+  assert.doesNotMatch(n2,/Sables muets/);assert.match(n2,/gare de fret/);
+  assert.match(n8,/Sables muets/);assert.match(n8,/Secteur Zéro/);
+  assert.match(src('hideout-links.js'),/level===8\?sablesCampaignURL\(characterId,location\.search\)/);
 });
 
 test('chapitre sans conversation : null ; chapitre suivant : jusqu\'au 20 exclu',()=>{

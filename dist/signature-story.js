@@ -100,3 +100,7 @@ export const evidence=[
  ['Le carnet de rationnement','Votre foyer reçoit six rations pour deux personnes.','Deux sont pour nous. Quatre vont aux agents de nuit. Sans adresse officielle ils ne peuvent rien retirer. Vérifiez les signatures au dos.','Ils paient pour ça ?','Oui. Ils ferment les yeux quand je corrige une destination. Ce carnet nous condamne tous les cinq.'],
  ['Le refus de transfert','Voici un refus signé de votre main. Vous pouviez donc refuser.','Une fois par trimestre. J’avais déjà utilisé mon refus le jour où les filles sont arrivées.','Pour qui ?','Un enfant qui n’avait personne pour parler à sa place. J’ignore encore si quelqu’un l’attendait à l’arrivée.']
 ];
+
+// V3: confrontation via the original unarmed I2 modal, with deliberate lowering before interrogation; no timer.
+export const needsWeaponLowering=save=>save?.inTalk===true&&save.weaponLowered!==true;
+export function lowerWeapon(save){if(!needsWeaponLowering(save))return false;save.weaponLowered=true;return true;}
