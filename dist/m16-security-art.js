@@ -1,3 +1,4 @@
+import {attachM16SecurityReader} from './m16-security-reader-blender.js?v=1';
 import {SECURITY_SHUTTER as S,SECURITY_APPROACH,securitySignals} from './m16-security-plan.js?v=m16-security-1';
 
 export function renderM16Security(T,{root,mats,box,beam,light,compact,photoKit=null}){
@@ -107,13 +108,14 @@ export function renderM16Security(T,{root,mats,box,beam,light,compact,photoKit=n
   c.fillText('PINK / CAPTURE 06',17,119);for(let i=0;i<8;i++){c.globalAlpha=i<3+idx*2?.95:.23;c.fillRect(17+i*27,133,19,4);}
  }));
  const screen=keep(new T.MeshBasicMaterial({map:screens[0],toneMapped:false,side:T.DoubleSide}));
- const reader=new T.Group();reader.position.set(4.52,0,1.50);reader.rotation.y=-.18;group.add(reader);
+ const reader=new T.Group();reader.position.set(4.52,0,1.50);reader.rotation.y=-.18;reader.name='N16 / pupitre du sas de sécurité';group.add(reader);
  cube(seam,0,.13,0,.73,.26,.56,reader);cube(shell,0,.67,0,.32,1.08,.34,reader);
- const cradle=new T.Group();cradle.position.set(0,1.27,0);cradle.rotation.x=-.37;reader.add(cradle);
+ const cradle=new T.Group();cradle.position.set(0,1.27,0);cradle.rotation.x=-.37;cradle.name='N16 / boîtier écran du sas';reader.add(cradle);
  cube(dark,0,0,.04,.65,.56,.24,cradle);cube(shell,0,.04,.167,.56,.45,.075,cradle);
  mesh(keep(new T.PlaneGeometry(.496,.338)),screen,0,.054,.21,cradle,false);
  for(const s of [-1,1]){cube(shell,s*.28,-.022,.19,.036,.43,.045,cradle);mesh(fastener,shell,s*.233,-.212,.202,cradle);}
  for(let i=0;i<5;i++)cube(confirmed,-.14+i*.07,-.145,.213,.031,.023,.022,cradle);
+ const readerBlender=attachM16SecurityReader(T,reader,cradle,{compact,screen,confirmed});
  const floorFinish=texture(512,320,(c,w,h)=>{
   const random=rng(256),drop=(x,y,r,k)=>{const a=c.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,k);a.addColorStop(1,'#0c101800');c.fillStyle=a;c.fillRect(x-r,y-r,r*2,r*2);};
   for(let i=0;i<235;i++)drop(random()*w,random()*h,4+random()*21,'#1c233033');
@@ -152,5 +154,5 @@ export function renderM16Security(T,{root,mats,box,beam,light,compact,photoKit=n
   }
  }
  update(0);
- return {setLocked(v){target=!!v;},update,stats:()=>({locked:target,phase,latch:blend,staticLeaf:true,pathOpen:true}),dispose(){group.removeFromParent();for(const o of owned)o.dispose();}};
+ return {ready:readerBlender.ready,setLocked(v){target=!!v;},update,stats:()=>({locked:target,phase,latch:blend,staticLeaf:true,pathOpen:true,readerBlender:readerBlender.report}),dispose(){readerBlender.dispose();group.removeFromParent();for(const o of owned)o.dispose();}};
 }
