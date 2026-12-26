@@ -14,6 +14,13 @@ export const P07_RIFLE=Object.freeze({
  rightGrip:Object.freeze({x:.203,y:1.334,z:-.134}),
  leftGrip:Object.freeze({x:.128,y:1.363,z:-.392})
 });
+export const SY05_RIFLE=Object.freeze({
+ minPitch:-.55,maxPitch:.4,
+ pivot:Object.freeze({x:.21,y:1.43,z:-.20}),
+ muzzle:Object.freeze({x:.21,y:1.43,z:-.842}),
+ rightGrip:Object.freeze({x:.23,y:1.351,z:-.109}),
+ leftGrip:Object.freeze({x:.162,y:1.38,z:-.405})
+});
 export const LISTENER_TOOL=Object.freeze({
  minPitch:-.55,maxPitch:.4,patrolPitch:-1.30,
  pivot:Object.freeze({x:-.32,y:1.31,z:-.32}),
@@ -23,7 +30,7 @@ export const LISTENER_TOOL=Object.freeze({
 });
 export const carriesFieldRifle=form=>FIELD_RIFLE.forms.includes(form);
 export function fieldRifleMuzzle(pitch=0,form){
- return weaponMuzzle(form==='stalker'?P07_RIFLE:FIELD_RIFLE,pitch);
+ return weaponMuzzle(form==='stalker'?P07_RIFLE:form==='synth'?SY05_RIFLE:FIELD_RIFLE,pitch);
 }
 export function listenerToolMuzzle(pitch=0){return weaponMuzzle(LISTENER_TOOL,pitch);}
 function weaponMuzzle(layout,pitch){

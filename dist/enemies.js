@@ -21,18 +21,18 @@ import {enemySurfaces} from './enemy-surfaces.js';
 import {listenerSurfaces} from './listener-surfaces.js?v=tr15-1';
 import {bruteSurfaces} from './brute-surfaces.js';
 import {BRUTE_V3} from './enemy-brute-v3.js';
-import {FIELD_RIFLE,P07_RIFLE,LISTENER_TOOL,carriesFieldRifle} from './enemy-weapon-layout.js';
+import {FIELD_RIFLE,P07_RIFLE,SY05_RIFLE,LISTENER_TOOL,carriesFieldRifle} from './enemy-weapon-layout.js';
 import {createRifleArmPose} from './enemy-rifle-pose.js';
-import {buildHumanoidRobot} from './enemy-humanoid.js?v=tr15-1';
+import {buildHumanoidRobot} from './enemy-humanoid.js?v=sy05-1';
 import {POSTER_CHASSIS_REVISION} from './enemy-poster-chassis.js';
-import {createMocapDriver,MOCAP_REVISION} from './enemy-mocap.js?v=tr15-1';
+import {createMocapDriver,MOCAP_REVISION} from './enemy-mocap.js?v=sy05-1';
 import {posterWear,applyPosterWear} from './poster-wear.js';
 import {HUMAN_REFERENCE,sampleHumanStep,humanIdleBob} from './enemy-human-motion.js';
 
 export const ENEMY_PROFILES=Object.freeze({
  sp09:Object.freeze({name:'SP-09 · Spectre',silhouette:'hood, tattered cloak, pink visor and long precision rifle'}),
  spectre:Object.freeze({name:OT01_DISPLAY,silhouette:"slender graphite hunter / red visor / dorsal fins / paired retractable forearm blades"}),
- synth:Object.freeze({name:'SY-05 · Synthétique / tacticien autonome',silhouette:'humanoid / ivory shell / exposed tendons / adaptive cover'}),
+ synth:Object.freeze({name:'SY-05 · Synthétique / tacticien autonome',silhouette:'tactical android / graphite armor / scarlet optics / adaptive cover'}),
  stalker:Object.freeze({name:'P-07 · Poursuivant / infanterie légère',silhouette:'swept helmet / scarlet visor / exposed actuators / three claws / burst carbine'}),
  seer:Object.freeze({name:'REC-01 · Reconnaissance blindée',silhouette:'approved V10 / gunmetal segmented armour / 41-bone RLH motion / aimed carbine'}),
  brute:Object.freeze({name:'BR-11 · BRUTE / LE BRISEUR',silhouette:'enormous angular siege mech / recessed red slit visor / exposed hydraulic pistons / asymmetric demolition hammer / long segmented legs'}),
@@ -270,13 +270,14 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawle
     if(crawler){root.userData.carapaceRevision=RPT17_REF_REVISION;root.userData.dorsalRevision=RPT17_REF_REVISION;root.userData.legsRevision=RPT17_REF_REVISION;root.userData.surfaceStyle='industrial maintenance alloy / laminated beetle shell / six independent hydraulic limbs';}
     if(form==='brute'){root.userData.bruteRevision=BRUTE_V3.revision;if(chassisFinish==='m12')root.userData.chassisFinish='AEGIS / emboîtements du Briseur';}
     if(form==='stalker'||form==='synth')root.userData.posterRevision=POSTER_CHASSIS_REVISION;if(chassisFinish==='m12'&&['stalker','synth'].includes(form))root.userData.chassisFinish='AEGIS / axes et blindage articulés';
+    if(form==='synth'){root.userData.designRevision='sy05-tactical-1';root.userData.posterRevision='sy05-tactical-1';}
     if(form==='stalker'){root.userData.designRevision='p07-infantry-1';root.userData.posterRevision='p07-infantry-1';}
     if(form==='listener')root.userData.designRevision=kit.humanoid.revision;
     if(form==='spectre'){root.userData.designRevision=kit.humanoid.revision;root.userData.surfaceStyle='graphite mantles / V fins / articulated hocks / retractable blades';}
     const joints=kit.bones.map(spec=>{const b=new T.Bone();b.name=spec.name;b.position.set(...spec.position);return b;});
     kit.bones.forEach((spec,i)=>(spec.parent<0?root:joints[spec.parent]).add(joints[i]));root.updateMatrixWorld(true);
     const skeleton=new T.Skeleton(joints);
-    const eyeMaterial=kit.optics.clone();if(form==='stalker')eyeMaterial.color.setHex(0xff4555);else if(crawler)eyeMaterial.color.setHex(0xad2646);root.userData.optics=eyeMaterial;root.userData.alertState='idle';
+    const eyeMaterial=kit.optics.clone();if(form==='stalker'||form==='synth')eyeMaterial.color.setHex(0xff4555);else if(crawler)eyeMaterial.color.setHex(0xad2646);root.userData.optics=eyeMaterial;root.userData.alertState='idle';
     root.addEventListener('removed',()=>{skeleton.dispose();eyeMaterial.dispose();});
     for(const part of kit.parts){
       const mesh=new T.SkinnedMesh(part.geometry,part.material===kit.optics?eyeMaterial:part.material);root.add(mesh);mesh.bind(skeleton,new T.Matrix4());
@@ -287,7 +288,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawle
     const metric=enemyScale(form,elite);root.scale.set(metric,metric,metric*(crawler?RPT17_DEPTH_SCALE:1));
     const legs=kit.legRig.map(spec=>({...spec,fold:spec.fold&&{thigh:joints[spec.fold.thigh],shin:joints[spec.fold.shin]},upper:joints[spec.upper],lower:joints[spec.lower],foot:joints[spec.foot]}));
     const arms=kit.armRig.map(spec=>({...spec,upper:joints[spec.upper],lower:joints[spec.lower],wrist:joints[spec.wrist]}));
-    const riflePose=ranged?(form==='listener'?createRifleArmPose(T,arms.filter(a=>a.side===-1),LISTENER_TOOL):carriesFieldRifle(form)?createRifleArmPose(T,arms,form==='stalker'?P07_RIFLE:FIELD_RIFLE):null):null;
+    const riflePose=ranged?(form==='listener'?createRifleArmPose(T,arms.filter(a=>a.side===-1),LISTENER_TOOL):carriesFieldRifle(form)?createRifleArmPose(T,arms,form==='stalker'?P07_RIFLE:form==='synth'?SY05_RIFLE:FIELD_RIFLE):null):null;
     if(riflePose&&form!=='listener')root.userData.fieldRifle={bone:joints[kit.groundGun],arms,targets:()=>riflePose.targets(joints[kit.groundGun])};
     if(riflePose&&form==='listener')root.userData.armTool={bone:joints[kit.groundGun],arms:arms.filter(a=>a.side===-1),targets:()=>riflePose.targets(joints[kit.groundGun])};
     root.userData.skeleton=skeleton;root.userData.legs=legs;root.userData.sensorAnchor=kit.humanoid?.sensorAnchor;
@@ -298,7 +299,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawle
     if(root.userData.chassisFinish&&form!=='brute'){
       root.userData.damageJoints=[
         {bone:thorax,offset:[0,-.045,-.115]},
-        {bone:head,offset:form==='synth'?[0,.10,-.155]:[0,.162,-.171]},
+        {bone:head,offset:form==='synth'?[0,.145,-.150]:[0,.162,-.171]},
         {bone:legs[0]?.lower,offset:[0,0,-.060]},
         {bone:arms[1]?.lower,offset:[.03,0,-.028]},
         {bone:arms[1]?.wrist,offset:[0,-.042,-.018]}
@@ -365,7 +366,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawle
           blade.position.x=kit.bones[i].position[0]-Math.sign(kit.bones[i].position[0])*.042*(1-extension);
         }
       }
-      if(root.userData.alertState!==alert){eyeMaterial.color.setHex(form==='stalker'?(alert==='engaged'?0xffd0c8:alert==='alert'?0xff7777:0xff4555):form==='listener'?(alert==='alert'?0xff8a38:0xff302a):crawler?(alert==='engaged'?0xff596e:alert==='alert'?0xf93852:0xad2646):ENEMY_OPTICS[alert]);root.userData.alertState=alert;}
+      if(root.userData.alertState!==alert){eyeMaterial.color.setHex(form==='synth'?(alert==='engaged'?0xff4a40:alert==='alert'?0xff7566:0xff4555):form==='stalker'?(alert==='engaged'?0xffd0c8:alert==='alert'?0xff7777:0xff4555):form==='listener'?(alert==='alert'?0xff8a38:0xff302a):crawler?(alert==='engaged'?0xff596e:alert==='alert'?0xf93852:0xad2646):ENEMY_OPTICS[alert]);root.userData.alertState=alert;}
       if(crawler&&kit.groundGun!==null){
         const recently=simulationTime-(flight.lastShotAt??-99),pulse=recently>=0&&recently<.12?1:0;
         joints[kit.gunSignal].scale.setScalar(.001+(flight.chargeProgress||0)*1.20+pulse*1.35);

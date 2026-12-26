@@ -212,13 +212,13 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
     gunQ.setFromEuler(e.set(c.pitch*(1-toolRest)+(c.lowered??-1.30)*toolRest,0,0));
     gp.set(gunBind.x-.159*toolRest,gunBind.y-.52*c.cover-.360*toolRest,gunBind.z+.160*toolRest);
    }
-   if(form==='stalker'){
+   if(form==='stalker'||form==='synth'){
     // Rest the carbine beside the thigh. Bring it to bear before the first shot.
     const rest=c.alert==='idle'?1:0;
     carry=carry===undefined?rest:THREE_CLAMP(carry+Math.sign(rest-carry)*dt*6,0,1);
     if(c.pulse||c.alert==='engaged'&&c.recoil>0)carry=0;
     gunQ.setFromEuler(e.set(c.pitch*(1-carry)-1.27*carry,0,0));
-    gp.set(gunBind.x+.284*carry,gunBind.y-.52*c.cover-.332*carry,gunBind.z-.065*carry);
+    gp.set(gunBind.x+(form==='synth'?.259:.284)*carry,gunBind.y-.52*c.cover-.332*carry,gunBind.z-.065*carry);
    }
    desired.compose(gp,gunQ,one);rel.multiplyMatrices(pelvis.matrix,thorax.matrix).invert();m.multiplyMatrices(rel,desired);
    m.decompose(gun.position,gun.quaternion,a);

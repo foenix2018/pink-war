@@ -7,7 +7,7 @@ import {FIELD_RIFLE,carriesFieldRifle} from './enemy-weapon-layout.js';
 import {buildBruteV3} from './enemy-brute-v3.js';
 import {buildSpectre} from './enemy-spectre.js?v=ot01-4';
 import {buildP07} from './p07-chassis.js';
-import {buildSynthetic} from './enemy-poster-chassis.js';
+import {buildSY05} from './sy05-chassis.js';
 
 // A new hard-surface body over the approved hero's anatomical reference.
 // Planar plates and tapered chamfers replace inflated limbs and round shoulders.
@@ -33,11 +33,7 @@ export function buildHumanoidRobot({form,elite,ranged,detail,armor,dark,servo,ha
  if(form==='spectre')return buildSpectre({armor,dark,servo,glow,boneAt,assembly,thorax,pelvis,detail});
  if(form==='listener')return buildListener({form,elite,ranged,detail,armor,dark,servo,hazard,optics,glow,boneAt,assembly,thorax,pelvis});
  if(form==='stalker')return buildP07({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis,detail});
- if(form==='synth'){
-  const r=buildSynthetic({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis,chassisFinish});
-  if(ranged)Object.assign(r,mountRangedWeapon({form,armor,dark,servo,glow,boneAt,assembly,thorax,a:assembly(thorax),poster:true}));
-  return r;
- }
+ if(form==='synth')return buildSY05({armor,dark,servo,glow,optics,boneAt,assembly,thorax,pelvis,detail,ranged});
  if(form==='brute')return buildBruteV3({armor,dark,servo,reactor,optics,glow,boneAt,assembly,thorax,pelvis,chassisFinish});
  const heavy=['brute','bulwark'].includes(form),slender=['seer','listener','synth','spectre'].includes(form),width=form==='brute'?1.95:heavy?1.45:slender?.96:1.06,limbWidth=form==='brute'?1.42:heavy?1.28:form==='spectre'?.82:1;
  const a=assembly(thorax),hips=assembly(pelvis),legRig=[],armRig=[],bladeRig=[];let groundGun=null,gunSignal=null;
