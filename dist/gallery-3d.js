@@ -7,6 +7,7 @@ import {shadowOverlay} from './shadow-reach-policy.js';
 import {installShadowReach} from './shadow-reach.js';
 import {watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
 import {applyWorldShadows} from './world-shadows.js';
+import {orbitFrame,perspectiveFrame,orthographicFrame} from './gallery-framing.js?v=1';
 import {galleryARMode,createGalleryQuestAR} from './gallery-quest-ar.js';
 // Galerie Pink Wars — aperçu NATIF des objets du moteur, sans proxy ni modèle factice.
 // La prévisualisation ne dépend pas des CDN d'export glTF/AR.
@@ -19,7 +20,7 @@ const arButton = $('ar-launch'), modelViewer = $('model');
 const galleryProfile={...graphicsProfile(navigator,'high',true),preserveFrameEffects:true};
 const renderer = new WebGPURenderer({canvas, antialias: galleryProfile.antialias, alpha: false, forceWebGL:true});
 const rendererReady=renderer.init().then(()=>{installShadowReach(renderer);installRenderBudget(renderer,galleryProfile);});
-const galleryBuildVersion='rempart-b11-v3-compat';
+const galleryBuildVersion='adaptive-framing-1';
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.22;
@@ -77,7 +78,7 @@ function showRempartFallback(name){
 }
 function showRempartControls(active){if(rempartControls)rempartControls.hidden=!active?.rempart;if(rempartFire){rempartFire.textContent=active?.isFiring?.()?'■ ARRÊTER LE TIR':'▶ TESTER LE CANON';rempartFire.setAttribute('aria-pressed',String(!!active?.isFiring?.()));}}
 let companionAudio=null;
-let item=null, requestId=0, running=false, autoRotate=true, bearing=.48, elevation=.18, zoom=4.1, previousTime=0, exportUrls=[], arReady=false;
+let item=null, requestId=0, running=false, autoRotate=true, bearing=.48, elevation=.18, zoom=1, previousTime=0, exportUrls=[], arReady=false;
 let lastCanvasWidth=0,lastCanvasHeight=0,lastPixelRatio=0,renderPending=false,groundTick=0,frameFailure=false;
 const tabletOrMobile=/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
 const previewRatioCap=tabletOrMobile?1.22:1.5;
@@ -242,12 +243,12 @@ function repairMissingMaterials(root){
  });
  return repaired;
 }
-function visibleBounds(root){
+function visibleBounds(root,{freshSkin=false}={}){
  const bounds=new T.Box3(),box=new T.Box3();
  root.updateMatrixWorld(true);
  root.traverseVisible(o=>{if((o.isMesh||o.isSkinnedMesh)&&o.geometry){
   box.makeEmpty();
-  if(o.isSkinnedMesh){if(!o.boundingBox)o.computeBoundingBox();if(o.boundingBox)box.copy(o.boundingBox).applyMatrix4(o.matrixWorld);}
+  if(o.isSkinnedMesh){if(freshSkin||!o.boundingBox)o.computeBoundingBox();if(o.boundingBox)box.copy(o.boundingBox).applyMatrix4(o.matrixWorld);}
   else{if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();if(o.geometry.boundingBox)box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);}
   if(!box.isEmpty())bounds.union(box);
  }});
@@ -261,7 +262,7 @@ function fitObject(root){
  // Invisible Gaby holograms must not shrink its default sphere on the pedestal.
  const hiddenHolo=root.getObjectByName?.('GAB-1 / optique vers projection')||root.getObjectByName?.('CAR-14 / optique vers projection');
  if(hiddenHolo&&hiddenHolo.parent)hiddenHolo.parent.remove(hiddenHolo);
- const bounds=visibleBounds(root);
+ const bounds=visibleBounds(root,{freshSkin:true});
  if(hiddenHolo)root.add(hiddenHolo);
  if(bounds.isEmpty())throw Error('Géométrie sans dimensions.');
  const extent=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
@@ -273,7 +274,7 @@ function fitObject(root){
  applyWorldShadows(holder);pivot.add(holder);
  pivot.scale.setScalar(scale);
  pivot.position.y=0;
- return meshes;
+ return {meshes,frame:{min:{x:-extent.x*scale/2,y:-1.1725,z:-extent.z*scale/2},max:{x:extent.x*scale/2,y:-1.0875+extent.y*scale,z:extent.z*scale/2}}};
 }
 function draw(now){
  if(viewer.hidden||!item||questAR?.active){running=false;return;}
@@ -289,8 +290,6 @@ function draw(now){
    camera.aspect=width/height;camera.updateProjectionMatrix();
   }
   if(autoRotate)bearing+=dt*.40;
-  camera.position.set(zoom*Math.sin(bearing)*Math.cos(elevation),zoom*Math.sin(elevation)+.15,zoom*Math.cos(bearing)*Math.cos(elevation));
-  camera.lookAt(0,0,0);
   try{if(!arPoseLocked)item.animate?.(now/1000,dt);
    if(item.name==='GAB-1'||item.name==='CAR-14'){
     const state=item.voiceState?.();
@@ -303,17 +302,25 @@ function draw(now){
    if((++groundTick)%6===0&&item.soldier?.feet?.length){
     contactY=Math.min(...item.soldier.feet.map(foot=>foot.getWorldPosition(new T.Vector3()).y));
    }else if(groundTick%6===0){
-    const visibleBounds=new T.Box3(),partBounds=new T.Box3();
-    item.root.traverse(part=>{
-     if(!part.isMesh&&!part.isSkinnedMesh||!part.geometry)return;
-     for(let ancestor=part;ancestor;ancestor=ancestor.parent){if(!ancestor.visible)return;}
-     partBounds.setFromObject(part);
-     if(!partBounds.isEmpty())visibleBounds.union(partBounds);
-    });
-    if(!visibleBounds.isEmpty())contactY=visibleBounds.min.y;
+    const animatedBounds=visibleBounds(item.root);
+    if(!animatedBounds.isEmpty()){
+     contactY=animatedBounds.min.y;
+     // Grow the stable envelope only for physical moving parts; speaking holograms do not resize the sphere.
+     if(!item.voiceState)for(const axis of ['x','y','z']){
+      const shift=axis==='y'?pivot.position.y:0;
+      item.frame.min[axis]=Math.min(item.frame.min[axis],animatedBounds.min[axis]-shift);
+      item.frame.max[axis]=Math.max(item.frame.max[axis],animatedBounds.max[axis]-shift);
+     }
+    }
    }
    const pedestalTop=base.position.y+.085/2;
    if(Number.isFinite(contactY))pivot.position.y+=T.MathUtils.clamp(pedestalTop-contactY,-.12,.12);
+   const options={aspect:camera.aspect,fov:camera.fov,bearing,elevation,padding:1.13};
+   const frame=autoRotate?orbitFrame(item.frame,options):perspectiveFrame(item.frame,options);
+   const target=frame.center,distance=frame.distance*zoom;
+   const ty=target.y+pivot.position.y;
+   camera.position.set(target.x+distance*Math.sin(bearing)*Math.cos(elevation),ty+distance*Math.sin(elevation),target.z+distance*Math.cos(bearing)*Math.cos(elevation));
+   camera.lookAt(target.x,ty,target.z);
    if(!renderPending&&!frameFailure){
     renderPending=true;
     renderer.renderAsync(scene,camera).catch(e=>{
@@ -328,8 +335,8 @@ function draw(now){
 }
 function startDraw(){if(!running){running=true;renderer.frameBudget?.resetTiming();previousTime=performance.now();requestAnimationFrame(draw);}}
 window.galleryClose=()=>{clearRempartFallback();questAR?.end();item?.stopSpeaking?.();item?.setFiring?.(false);showRempartControls(null);if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
-window.galleryAngle=(side='face')=>{bearing=(item?.front?Math.PI:0)+(side==='dos'?Math.PI:side==='profil'?Math.PI/2:.30);elevation=.12;zoom=item?.outfit?3.65:4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
-window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+(item?.name==='BASTION-RX'?-.5:item?.name==='SP-09'?-.48:.45);elevation=item?.name==='BASTION-RX'?-.16:.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
+window.galleryAngle=(side='face')=>{bearing=(item?.front?Math.PI:0)+(side==='dos'?Math.PI:side==='profil'?Math.PI/2:.30);elevation=.12;zoom=1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
+window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+(item?.name==='BASTION-RX'?-.5:item?.name==='SP-09'?-.48:.45);elevation=item?.name==='BASTION-RX'?-.16:.16;zoom=1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryToggleRotation=()=>{autoRotate=!autoRotate;$('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';};
 window.galleryBuild=async(name,{keepAngle=false}={})=>{
  name=canonicalRempartGalleryName(canonicalOT01Name(name));
@@ -342,8 +349,8 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
   const entry=await actualObject(name);
   if(token!==requestId||viewer.hidden){entry.dispose?.();return;}
   const repaired=repairMissingMaterials(entry.root);
-  const count=fitObject(entry.root);
-  item={...entry,name};showRempartControls(item);
+  const {meshes:count,frame}=fitObject(entry.root);
+  item={...entry,name,frame};showRempartControls(item);
   if(companionControls){companionControls.hidden=name!=='GAB-1'&&name!=='CAR-14';
    if(!companionControls.hidden){
     companionControls.dataset.identity=name;
@@ -358,7 +365,7 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
     }));
    }}
   if(keepAngle){({bearing,elevation,zoom,autoRotate}=previous);}
-  else{bearing=(entry.front?Math.PI:0)+(name==='BASTION-RX'?-.5:name==='SP-09'?-.56:name==='BR-11'?-.43:.45);elevation=name==='BASTION-RX'?-.16:name==='BR-11'?-.065:.16;zoom=entry.outfit?3.65:4.1;if(entry.outfit)autoRotate=false;}
+  else{bearing=(entry.front?Math.PI:0)+(name==='BASTION-RX'?-.5:name==='SP-09'?-.56:name==='BR-11'?-.43:.45);elevation=name==='BASTION-RX'?-.16:name==='BR-11'?-.065:.16;zoom=1;if(entry.outfit)autoRotate=false;}
   $('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';groundTick=5;
   setStatus(entry.source+' · '+count+' maillages'+(repaired?' · '+repaired+' matériaux réparés':'')+' · glisser pour tourner, pincer pour zoomer.');
   if(arMode==='webxr')arButton.textContent='AR · PLACER DANS MA PIÈCE';
@@ -503,11 +510,11 @@ canvas.addEventListener('pointermove',e=>{
  if(!touches.has(e.pointerId))return;
  const old=touches.get(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);
  if(touches.size===1){bearing-=(e.clientX-old[0])*.009;elevation=Math.max(-1.1,Math.min(1.1,elevation+(e.clientY-old[1])*.006));}
- else if(touches.size===2){const points=[...touches.values()];const dist=Math.hypot(points[0][0]-points[1][0],points[0][1]-points[1][1]);if(canvas._distance)zoom=Math.max(2,Math.min(8,zoom*canvas._distance/Math.max(5,dist)));canvas._distance=dist;}
+ else if(touches.size===2){const points=[...touches.values()];const dist=Math.hypot(points[0][0]-points[1][0],points[0][1]-points[1][1]);if(canvas._distance)zoom=Math.max(.62,Math.min(2.5,zoom*canvas._distance/Math.max(5,dist)));canvas._distance=dist;}
 });
 function release(e){touches.delete(e.pointerId);if(touches.size<2)canvas._distance=0;}
 canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(2,Math.min(8,zoom*(1+Math.sign(e.deltaY)*.07)));},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.62,Math.min(2.5,zoom*(1+Math.sign(e.deltaY)*.07)));},{passive:false});
 if(window.galleryPendingName&&!viewer.hidden)window.galleryBuild(window.galleryPendingName);
 
 
@@ -567,7 +574,7 @@ async function renderGalleryThumbnail(name){
   repairMissingMaterials(actor.root);
   actor.animate?.(0.12,.016);
   actor.root.updateMatrixWorld(true);
-  const box=visibleBounds(actor.root);
+  const box=visibleBounds(actor.root,{freshSkin:true});
   if(box.isEmpty())throw Error('Modèle vide : '+name);
   const size=box.getSize(new T.Vector3());
   const center=box.getCenter(new T.Vector3());
@@ -581,13 +588,13 @@ async function renderGalleryThumbnail(name){
    // A REAL three-quarter frontal headshot, not a stretched/zoomed CSS bitmap:
    // keep the actual native head meshes, and crop using camera framing.
    let headCenter=new T.Vector3(center.x,box.min.y+size.y*.84,center.z);
-   let cropHeight=Math.max(.18,size.y*.37);
+   let cropHeight=Math.max(.18,size.y*.37),exactHeadBox=null;
    if(isPerson&&actor.soldier?.head){
     actor.soldier.head.updateWorldMatrix(true,true);
-    const helmetBox=new T.Box3().setFromObject(actor.soldier.head);
+    const helmetBox=visibleBounds(actor.soldier.head,{freshSkin:true});
     if(!helmetBox.isEmpty()){
      const helmetSize=helmetBox.getSize(new T.Vector3());
-     headCenter=helmetBox.getCenter(new T.Vector3());
+     headCenter=helmetBox.getCenter(new T.Vector3());exactHeadBox=helmetBox;
      cropHeight=Math.max(helmetSize.y*1.53,helmetSize.x*1.28,.20);
     }
    }else if(name==='RPT-17'){
@@ -610,25 +617,30 @@ async function renderGalleryThumbnail(name){
      }
     }
    }
-   centered.position.set(-headCenter.x,-headCenter.y,-headCenter.z);
+   // Frame the actual helmet when available. Otherwise retain the portrait crop,
+   // but include the head crown and account for the three-quarter projection.
+   headCenter.clamp(box.min,box.max);
+   const hh=cropHeight*.5;
+   const portraitBox=exactHeadBox??{
+    min:{x:Math.max(box.min.x,headCenter.x-hh*.76),y:Math.max(box.min.y,headCenter.y-hh),z:Math.max(box.min.z,headCenter.z-hh*.72)},
+    max:{x:Math.min(box.max.x,headCenter.x+hh*.76),y:Math.min(box.max.y,headCenter.y+cropHeight*.72),z:Math.min(box.max.z,headCenter.z+hh*.72)}
+   };
+   const cam=stage.portraitCamera,bearing=Math.atan2(.43,-1),elevation=Math.atan2(.11,Math.hypot(.43,1));
+   const frame=orthographicFrame(portraitBox,{bearing,elevation,padding:exactHeadBox?1.42:1.12});
+   const target=frame.center,span=frame.span,distance=Math.max(5,size.y*4);
+   centered.position.set(-target.x,-target.y,-target.z);
    stage.thumbPivot.scale.setScalar(1);
    stage.thumbPivot.rotation.set(0,0,0);
-   const cam=stage.portraitCamera;
-   cam.left=-cropHeight*.5;cam.right=cropHeight*.5;
-   cam.top=cropHeight*.5;cam.bottom=-cropHeight*.5;
-   cam.updateProjectionMatrix();
-   // Helmet visors and enemy optics point toward -Z in Pink Wars.
-   // Camera comes from slightly camera-right and above: face in 3/4 view.
-   const distance=Math.max(5,size.y*4);
+   cam.left=-span/2;cam.right=span/2;cam.top=span/2;cam.bottom=-span/2;
    cam.position.set(distance*.43,distance*.11,-distance);
-   cam.lookAt(0,0,0);
-   cam.updateMatrixWorld(true);
+   cam.lookAt(0,0,0);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
    selectedCamera=cam;
   }else if(actor.outfit){
-   centered.position.set(-center.x,-center.y+size.y*.062,-center.z);
+   centered.position.set(-center.x,-center.y,-center.z);
    stage.thumbPivot.scale.setScalar(1);
    stage.thumbPivot.rotation.set(0,0,0);
-   const cam=stage.portraitCamera,span=Math.max(size.y*.94,size.x*1.16,.02),distance=Math.max(4,size.y*3);
+   const cam=stage.portraitCamera,distance=Math.max(4,size.y*3);
+   const span=orthographicFrame(box,{bearing:Math.atan2(.21,-1),elevation:Math.atan2(.06,Math.hypot(.21,1)),padding:1.12}).span;
    cam.left=-span/2;cam.right=span/2;cam.top=span/2;cam.bottom=-span/2;
    cam.position.set(distance*.21,distance*.06,-distance);cam.lookAt(0,0,0);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
    selectedCamera=cam;
@@ -640,7 +652,12 @@ async function renderGalleryThumbnail(name){
    stage.thumbPivot.rotation.y=actor.front?Math.PI:(name==='GAB-1'||name==='CAR-14'?.35:.10);
    if(name==='S-19')stage.thumbCamera.position.set(1.18,1.62,2.78);
    else stage.thumbCamera.position.set(1.22,.50,3.45);
-   stage.thumbCamera.lookAt(0,0,0);
+   stage.thumbPivot.updateMatrixWorld(true);
+   const fullBounds=visibleBounds(actor.root);
+   const pos=stage.thumbCamera.position,bearing=Math.atan2(pos.x,pos.z),elevation=Math.atan2(pos.y,Math.hypot(pos.x,pos.z));
+   const frame=perspectiveFrame(fullBounds,{aspect:1,fov:stage.thumbCamera.fov,bearing,elevation,padding:1.12});
+   pos.set(frame.center.x+frame.distance*Math.sin(bearing)*Math.cos(elevation),frame.center.y+frame.distance*Math.sin(elevation),frame.center.z+frame.distance*Math.cos(bearing)*Math.cos(elevation));
+   stage.thumbCamera.lookAt(frame.center.x,frame.center.y,frame.center.z);
   }
   await stage.thumbRenderer.renderAsync(stage.thumbScene,selectedCamera);
   const image=stage.thumbCanvas.toDataURL('image/png');
