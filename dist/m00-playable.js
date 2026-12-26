@@ -85,7 +85,7 @@ function ambient(){if(settings.sound===false||!state||!soundscape||!active||paus
 function cue(id,options={}){if(settings.sound!==false)void soundscape?.cue(id,options);}
 function readMemories(){try{return new Set(JSON.parse(storage?.getItem('pink-wars-prequel-v3-memories-'+state.hero)||'[]'));}catch{return new Set();}}
 function retain(name){memories.add(name);try{storage?.setItem('pink-wars-prequel-v3-memories-'+state.hero,JSON.stringify([...memories]));}catch{}}
-function memoryUI(){const m=$('m00-memories');if(!state)return;const s=STAGES[state.stage];if(s.adult){m.replaceChildren(...adultInventory(STAGES,state.stage).map(i=>{const el=document.createElement('span');el.dataset.done=String(i.done);el.textContent=(i.done?'✓ ':'○ ')+i.label;return el;}));m.hidden=false;}else{const items=[...memories].map(i=>({bracelet:'Fil rose',button:'Bouton bleu',watch:'Montre · 05:00',message:'Message conservé'}[i])).filter(Boolean);m.textContent=items.join(' · ');m.hidden=!items.length;}}
+function memoryUI(){const m=$('m00-memories');if(!state)return;const s=STAGES[state.stage];if(s.adult){m.replaceChildren(...adultInventory(STAGES,state.stage).map(i=>{const el=document.createElement('span');el.dataset.done=String(i.done);el.textContent=(i.done?'✓ ':'○ ')+i.label;return el;}));m.hidden=false;}else{const items=[...memories].map(i=>({bracelet:'Fil rose',button:'Bouton bleu',watch:'Montre · 05:00',message:'Message conservé','message.01':'Message conservé'}[i])).filter(Boolean);m.textContent=items.join(' · ');m.hidden=!items.length;}}
 const hideSpot={x:-4.7,z:-1.6,r:1.35};
 function optionalUI(){const b=$('m00-optional'),s=STAGES[state.stage],p=state.player,near=s.space==='apartment'&&!s.flashback&&Math.hypot(p.x+3.8,p.z-2.0)<1.9,atDesk=s.space==='apartment'&&Math.hypot(p.x+6,p.z+2.7)<1.5;const eligible=['home-motif','mother','father','dinner','home-exit'].includes(s.id);const inspect=$('m00-inspect');inspect.hidden=!valid()||!['bracelet','button','watch'].some(k=>memories.has(k));if(!valid()||!eligible){b.hidden=true;return;}if(optionalTask==='seek'){b.hidden=false;b.textContent=Math.hypot(p.x-hideSpot.x,p.z-hideSpot.z)<=hideSpot.r?'Trouver Gabrielle':'Cherche derrière le canapé';b.disabled=Math.hypot(p.x-hideSpot.x,p.z-hideSpot.z)>hideSpot.r;return;}b.disabled=false;if(near&&!optionalDone){b.hidden=false;b.textContent='Jouer à cache-cache avec Gabrielle';b.dataset.optional='hide';}else if(atDesk&&!memories.has('message.01')){b.hidden=false;b.dataset.optional='message';b.textContent='Écouter le répondeur';}else b.hidden=true;}
 function optionalInteraction(){if(!valid()||$('m00-optional').hidden)return;const b=$('m00-optional');if(optionalTask==='seek'){if(Math.hypot(state.player.x-hideSpot.x,state.player.z-hideSpot.z)>hideSpot.r)return;optionalTask=null;optionalDone=true;retain('bracelet');retain('button');memoryUI();partner?.setMemory(memories);speak('GABRIELLE','Tu m’as trouvée ! Regarde, je te noue le fil rose.',5.8);b.hidden=true;return;}if(b.dataset.optional==='message'){retain('message.01');memoryUI();speak('RÉPONDEUR · GABRIELLE','GHJU, t’as oublié ton goûter… et Carla en a pris la moitié !',6.5);cue('click',{gain:.18});b.hidden=true;return;}optionalTask='seek';speak('GABRIELLE','Ferme les yeux ! Tu ne me trouveras jamais.',5.4);}
@@ -145,7 +145,7 @@ function poseView(){
  const elapsed=Math.min(.05,Math.max(0,time-lastView));cast?.update(elapsed,p,s.id);partner?.tick(elapsed,p,s,speaker);viewer?.update(elapsed);lastView=time;
  if(torch){
   torch.visible=state.equipment&&(state.hero==='lylu'&&state.using||state.hero==='ghju'&&!!s.blackout);
-  torch.intensity=state.hero==='lylu'?28:9;
+  torch.intensity=(state.hero==='lylu'?28:9)*(viewer?.stats().visible?.17:1);
   torch.position.copy(camera.position);const d=new T.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
   torchTarget.position.copy(camera.position).addScaledVector(d,4);torchTarget.updateMatrixWorld(true);
  }
@@ -240,8 +240,8 @@ function bind(){
  hud.root.setAttribute('aria-label','HUD de campagne · Préquel civil');
  hud.setCompanionAvailable(false);hud.setVisible(true);
  pause=createPauseMenu({title:'Le jour de la Chute',canOpen:()=>active&&!state.finished&&!transitioning,
-  onPause:()=>{paused=true;clearInput();pauseAudio();},
-  onResume:()=>{paused=false;previous=0;audioOn();},onCheckpoint:()=>void restore().catch(()=>errorScreen('Point de contrôle indisponible.')),
+  onPause:()=>{paused=true;if(motif?.phase==='listening')motif.replay=true;clearInput();pauseAudio();},
+  onResume:()=>{paused=false;previous=0;audioOn();if(motif?.replay){motif.replay=false;motif.started=time;for(const e of $('m00-motif').children)e.dataset.on='false';soundscape?.motifFirst();}},onCheckpoint:()=>void restore().catch(()=>errorScreen('Point de contrôle indisponible.')),
   onRestart:()=>{state=createState(state.hero,0);saveCheckpoint(storage,state);const u=new URL(location.href);u.searchParams.set('character',state.hero);u.searchParams.set('resume','0');location.replace(u);},onHome:()=>location.assign('./index.html?screen=chapters')});
  pause.setVisible(true);requestAnimationFrame(positionEquipment);
  document.addEventListener('keydown',e=>{

@@ -137,7 +137,7 @@ export function createVesperWorld(T,{compact=false,playable=false}={}){
   // The announcement was not broadcast until 06 h 42. A playable scene at
   // 04 h 05 cannot show the dossier's later cinematic message.
   if(playable){f.message=false;if(night)f.daylight=.09;}
-  city.visible=!inside;ward.visible=inside;ruins.visible=index===5;familyFrame.visible=index===1;roomDetails.groups.archives.visible=index===1;wardLight.visible=signal.visible=inside;
+  city.visible=!inside;ward.visible=inside;ruins.visible=index===5;familyFrame.visible=index===1&&!playable;roomDetails.groups.archives.visible=index===1&&!playable;wardLight.visible=signal.visible=inside;
   camera.aspect=ratio;camera.fov=inside?59:f.fov;
   if(inside){
    const q=reduced?0:Math.min(1,seconds/7);

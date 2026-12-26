@@ -35,7 +35,7 @@ test('free camera is accepted in playable city; city before 06 h 42 does not sho
  const u={...view,x:1.4,z:-10.3,eye:1.39,yaw:.7,pitch:-.2};
  const r=city.update(3,5,16/9,{view:u,night:true});
  assert.deepEqual(r.camera.position.toArray(),[u.x,u.eye,u.z]);assert.equal(r.camera.rotation.order,'YXZ');
- assert.equal(r.camera.rotation.y,u.yaw);assert.equal(r.frame.message,false);assert.equal(city.stats().ward,0);
+ assert.equal(r.camera.rotation.y,u.yaw);assert.equal(r.frame.message,false);assert.equal(r.scene.getObjectByName('Vesper / borne des archives civiles')?.visible,false);assert.equal(city.stats().ward,0);
  assert.ok(r.frame.daylight<.12);assert.ok(r.scene.getObjectByName('Vesper / archive du complexe médical')?.visible===false);
 }));
 test('traffic motion is continuous in the playable branch, original cinematic timing retained; stopped vehicles have a collision',()=>fixtures(({city,evac,view})=>{
