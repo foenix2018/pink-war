@@ -48,6 +48,9 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const enamel=new T.MeshStandardMaterial({map:tex('station-markings.webp',true,'m04bis'),roughness:.72,metalness:.18});
  const pink=metal(0x9d3e60,.61,.27);
  const archiveDisplay=tex('archive-display.webp',true,'m04bis');
+ const diagnosticTexture=tex('diagnostic-ecran.webp',true,'m04bis');
+ diagnosticTexture.wrapS=diagnosticTexture.wrapT=T.ClampToEdgeWrapping;
+ const monitorFace=new T.MeshBasicMaterial({map:diagnosticTexture,color:0xc2d0cb,toneMapped:false});
  const runoff=createNeriticSurface(T,{webgpu,low,profile:'runoff',puddle:true,swell:0,color:0x374756,skyColor:0x8f9db6,flow:.34,exposure:.43,opacity:.60,refraction:false});
  const damp=runoff.material;damp.polygonOffset=true;damp.polygonOffsetFactor=-1;damp.polygonOffsetUnits=-1;
  const apron=new T.MeshStandardMaterial({color:0xb1bec6,map:tex('concrete_floor_worn_001_diff_1024.jpg',true,'m04'),
@@ -143,7 +146,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  function b(mat,x,y,z,w,h,d,r=0,a=null){
   if(Math.min(w,h,d)<=.003)return;
   const g=Math.min(w,h,d)<.16||low&&Math.min(w,h,d)<.30?new T.BoxGeometry(w,h,d):bevelBox(w,h,d,smooth(w,Math.min(h,d)),1);
-  if(mat.map||mat.normalMap){
+  if((mat.map||mat.normalMap)&&mat!==monitorFace){
    // Project each face at metre scale; bevel-box UVs otherwise stretch the narrow
    // centre strip over most of a wall. Local sign/rotation follows the part.
    const {uv,position,normal}=g.attributes;
@@ -227,8 +230,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  }
  function screen(x,y,z,mat=M.cyan){
   b(M.iron,x,y+.045,z,.5,.09,.43);b(M.steel,x,y+.20,z,.079,.35,.095);
-  b(M.black,x,y+.45,z,.73,.47,.12);b(M.iron,x,y+.45,z+.068,.648,.39,.018);
-  for(let j=0;j<5;j++)b(mat,x-(j%2)*.08,y+.52-j*.034,z+.083,.42-(j%2)*.08,.007,.008);
+  b(M.black,x,y+.45,z,.73,.47,.12);b(monitorFace,x,y+.45,z+.068,.648,.39,.018);
  }
  // East cage uses JANUS's common frame language, but distributes coolant and
  // power through a rear manifold rather than the west cage's air exchangers.

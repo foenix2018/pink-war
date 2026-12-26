@@ -1,0 +1,1 @@
+JANUS diagnostic display (320×192): derivative of the existing Pink Wars asset dist/assets/m03-nuit/img-ecranonde.webp (in repository, same project), rescaled and labelled for JANUS. The displayed traces are decorative background only; they do not represent game state. No new 3D geometry.
