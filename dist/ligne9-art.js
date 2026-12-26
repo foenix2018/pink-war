@@ -48,6 +48,7 @@ import {createLevelNeons,roundPoweredTubes} from './level-neons.js?v=optique-1';
 import { ROOMS, DOORS, WATER, STAIRS, LANDING, HEIGHTS, INTERACTIONS, OBJECTIVE_STATIONS, roomAt, midChapterSpaces } from './ligne9-layout.js';
 
 import {createFunctionalProp} from './functional-props.js';
+import {installP9Maintenance} from './m05-p9-maintenance.js?v=1';
 import {createFareBarrier} from './m05-turnstiles.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import { softCube, splitPieces } from './soft-pieces.js';
@@ -70,7 +71,7 @@ const AMBIENT = { street: [.55, .55], stairwell: [.3, .12], hall: [.36, .05], te
 export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, camera, assets = 'assets/ligne9/' } = {}) {
   const low = quality === 'low', rng = seeded(905);
   const worldFx=createWorldEffects(T,{webgpu,low,reflections:true});
-  const root = new T.Group(); root.name = 'LIGNE 9'; scene.add(root);if(worldFx.reflectionTarget)root.add(worldFx.reflectionTarget);
+  const root = new T.Group(); root.name = 'LIGNE 9'; scene.add(root);let p9MaintenanceReady=Promise.resolve(null);if(worldFx.reflectionTarget)root.add(worldFx.reflectionTarget);
  const technical=createTechnicalFloorKit(T,root,{low});
   let fpsChapter=null;
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
@@ -1133,7 +1134,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   }
 
   return {
-    root, M,
+    root, M, get objectUpgradeReady(){return p9MaintenanceReady;},
     build(collisions) {
       collisions=collisions.filter(o=>!o.id?.startsWith('s5-'));
       stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
@@ -1150,6 +1151,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       stats.roomWorkAreas=attachRoomWorkAreas(T,root,M05_WORK_AREAS,{low});
       neons.meshes();neons.build();flushGeometry(); flushPieces();
       fpsChapter=createFPSChapter(T,root,{chapter:'ligne9',obstacles:collisions,areas:ROOMS,low,webgpu,worldFx});
+      p9MaintenanceReady=installP9Maintenance(T,root,{low,consoleModel:p9Console}).then(r=>{stats.p9Maintenance=r;return r;});
     },
     update(t, dt, eye = camera, player = eye.position, escape) {
       const outside=roomAt(player.x,player.z)==='rue' && eye.position.y>=HEIGHTS.rue;
