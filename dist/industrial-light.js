@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
 export const INDUSTRIAL_LIGHT_KINDS=new Set(['hanging','cage','bulb','highbay','flood','sodium','emergency','beacon','lamp','lantern','panel']);
 
@@ -51,6 +52,7 @@ export function createIndustrialLightBatch(T,parent,items,{kind='highbay',low=fa
  const cube=new T.BoxGeometry(1,1,1),material=new T.MeshBasicMaterial({toneMapped:false}),mesh=new T.InstancedMesh(cube,material,items.length);
  const pose=new T.Object3D();mesh.name='Luminaires / '+kind;
  items.forEach((item,i)=>{pose.position.set(...item.position);pose.scale.set(...item.size);pose.rotation.set(...(item.rotation||[0,0,0]));pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,new T.Color(item.color??0xe8f5ff));});
- const kit=upgradeLightBlocks(T,mesh,kind,{low});cube.dispose();parent.add(mesh);mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
+ const kit=upgradeLightBlocks(T,mesh,kind,{low});cube.dispose();parent.add(mesh);
+ items.forEach(item=>registerCampaignFixture(mesh,{position:item.position,color:item.color??0xe8f5ff,size:item.size,kind:kind==='flood'?'projector':kind==='panel'?'ceiling':'bulb'}));mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
  let disposed=false;return {mesh,dispose(){if(disposed)return;disposed=true;kit?.dispose();mesh.removeFromParent();mesh.dispose();material.dispose();}};
 }

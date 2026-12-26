@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {JANUS_BADGE_ACCESS,JANUS_BADGE_COVER} from './m08-badge-access.js?v=2';
 import {attachJanusGuards,janusGuardPosts} from './m08-augmented-guards-nano.js?v=nano-v2-1';
 import {janusGuardRoster} from './m08-ordre-reinforcements.js?v=1';
@@ -78,7 +79,7 @@ import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createFloorRampHardware} from './stair-hardware.js';
 import {createIndustrialDoor} from './industrial-door.js?v=sas-leaf-inset-1';
 import {createModernSwitch} from './modern-switch.js';
-import {createLevelNeons} from './level-neons.js';
+import {createLevelNeons} from './level-neons.js?v=optique-1';
 // CHAPITRE 08 dressing: the JANUS / HELIX industrial complex of Vesper at night, from the level design map. Wet
 // asphalt and steel, magenta neon of JANUS, cyan of the HELIX servers, sodium lamps on the dock. The centrepieces are
 // Blender models (tools/blender/m08_assets.py): the JANUS tower and its glowing core, the round supervision chamber,
@@ -1144,6 +1145,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     sources.push({x:c.x,y:c.y-.23,z,aim:[c.x,0,z+1.1],angle:.72,color:new T.Color(0xe4deca),intensity:52,range:10});
   }
   for(const z of [-49.56,-46.58])sources.push({x:36.14,y:8.51,z,aim:[36,0,z],angle:.70,color:new T.Color(0xc9d9e3),intensity:69,range:13});
+  for(const s of [...planJanusCeilingLights(AREAS),...JANUS_WORK_LAMPS,...JANUS_SERVICE_LIGHTS])registerCampaignFixture(root,{position:[s.x,s.y,s.z],color:s.color,size:[.40,.10,.25],kind:s.area==='couloir'||s.area==='archives'?'ceiling':'bulb'});
   const outside=[[-35,92,1],[9,92,-1],[30,56,1],[56,92,-1],[80,66,1],[92,50,-1]];
   function buildFixtures(obstacles){
     for(const l of [...dockDoorLights(),...quayWatchLights(),...quayWatchCabinLights(),...QUAY_WATCH_ACCESS.map(({p,Y})=>({x:p.x+.99,y:Y*.49+.17,z:p.z+1.27,aim:[p.x-.52,Y*.44,p.z-.81],intensity:17,range:4.7,angle:.59,color:0xffe6c6,area:"quai"}))])sources.push({...l,color:new T.Color(l.color)});
@@ -1151,7 +1153,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     const lighting=renderJanusReferenceDetails(T,M,obstacles,{box,piece,cylinder,low});
     const {sources:fixtureSources,...meta}=lighting;stats.refModels=meta;sources.push(...fixtureSources);
     const wallLights=renderJanusWallPractical(T,M,piece);
-    wallPracticals=wallLights.length;sources.push(...wallLights);
+    wallPracticals=wallLights.length;sources.push(...wallLights);for(const q of [...fixtureSources,...wallLights])registerCampaignFixture(root,{position:[q.x,q.y,q.z],color:q.color,size:[.28,.15,.28],kind:"bulb"});
     for(const s of [...logisticsLights(),...WORKSHOP_TASKS,...centrePassageLights(),...SAS_HD_LIGHTS,...janusSecurityLights(),...SECURITY_HD_LIGHTS,...janusHelixLights(),...helixConduitLights(),...GALLERY_PRACTICALS,...GALLERY_LINK_LIGHTS,...SUP_ROOM_LIGHTS,...COMMAND_LIGHTS,...SUP_HD_TASK_LIGHTS,...RELAY_BASE_LIGHTS,...RELAY_HD_LIGHTS,...EXFIL_PRACTICALS,...EXFIL_LANDING_LIGHTS])sources.push({...s,color:new T.Color(s.color),fixture:false});
     for(const [x,z,sign] of outside){
       const zz=z+sign*1.05,y=6.7,dockSide=z===92&&x>0;
@@ -1162,7 +1164,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       piece(M.agedSteel,x,6.64,(z+zz)*.5,.15,.16,1.16);
       piece(M.dark,x,6.57,zz,.42,.13,.56);
       piece(M.steel,x,6.56,zz,.43,.045,.58);
-      piece(M.ledWhite,x,6.54,zz,.29,.020,.41);
+      piece(M.ledWhite,x,6.54,zz,.29,.020,.41);registerCampaignFixture(root,{position:[x,6.54,zz],color:0xdde8f3,size:[.29,.020,.41],kind:"projector",aim:[x,0,zz+sign*3.4]});
       sources.push({x,y:y-.19,z:zz,color:new T.Color(0xdde8f3),intensity:dockSide?134:117,range:22,aim:dockSide?[x,2.65,95.3]:[x,0,zz+sign*3.4],angle:.65,fixture:false});
     }
   }

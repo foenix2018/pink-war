@@ -1,9 +1,10 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 // INTERLUDE II — La signature, sur le moteur commun (héros GHJU / LYLU réel, caméra FPS / 3P, HUD et pause communs).
 // La logique d'infiltration, les dialogues et les dossiers viennent de signature-story.js ; le monde de i2-world.js.
 import {zones,topics,evidence} from './signature-story.js?v=apres12';
 import {signatureChapter13URL} from './m21-campaign-route.js?v=interludes-123-1';
-import {createWorld} from './i2-world.js?v=i2-postal-final-1';
+import {createWorld} from './i2-world.js?v=i2-postal-final-1-optique-1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,clamp,segmentBox} from './game-logic.js';
@@ -401,7 +402,7 @@ async function boot(){
     jumpPressed=crouch=false;
    }
    if(!playing){const pp=game.player;if(rig?.model)rig.model.root.visible=false;updateCamera()}
-   renderer.render(scene,camera);
+   updateCampaignOptics(T,renderer,scene,camera,{enabled:playing&&!paused,walls:game?.obstacles||[],floor:game?.player?.elevation});renderer.render(scene,camera);
    if(!ready){ready=true;$('load').hidden=true}
   }catch(error){console.error(error)}
  }

@@ -1,3 +1,4 @@
+import {collectUniformMeshLamps} from './campaign-optics.js?v=1';
 import {directionToSun,mountDaylightBays,planGardenDaylight} from './campaign-aperture-daylight.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {attachGardenRoomObjects} from './m09-room-objects.js';
@@ -214,7 +215,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
    const sectors=material.transparent?[p.geometry]:gardenGeometrySectors(T,p.geometry,smallStems?66:undefined);
    for(const geometry of sectors){
     ownedGeometry.add(geometry);
-    const mesh=addMesh(geometry,material);mesh.name='Blender / '+p.material;
+    const mesh=addMesh(geometry,material);mesh.name='Blender / '+p.material;if(/^(warm|white|ivory|light)$/.test(p.material))try{mesh.campaignOpticalLamps=collectUniformMeshLamps(T,mesh);}catch{}
     mesh.castShadow=!smallStems&&!p.material.startsWith('glass')&&!/rose|cyan|warm|white/.test(p.material);mesh.receiveShadow=true;
     if(smallStems&&geometry.boundingBox)finePlants.push(mesh);
     geometrySectors++;

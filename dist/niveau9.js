@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
@@ -61,7 +62,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m09-layout.js?v=m09-botanique-v1';
-import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1';
+import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1-optique-1';
 import {createReunionFilm} from './m09-reunion-film.js';
 import {createM09Mission} from './m09-mission.js?v=rondes-3-fluidite-1';
 import {makeGardenNavigationRaster} from './m09-terrain-navigation.js';
@@ -581,7 +582,7 @@ function animation(t,frame){
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
-  try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
  }

@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {padLook} from './sensitivity-options.js';
 import {frameDelta,simulationSlices} from './frame-timing.js';
@@ -10,7 +11,7 @@ import {clipAscent,createSceneCeilingProbe,stopAtCeiling} from './player-ceiling
 import {isM01StationSafe} from './m01bis-station-safety.js?v=1';
 import {addMissionRestartActions,navigateMissionRestart,finishMissionRestart} from './mission-restart.js?v=1';
 import {m01PauseCheckpoint,m01CheckpointFlags} from './m01bis-pause-checkpoint.js?v=1';
-import {createM01Decor,m01ZoneAt} from './m01-decor.js';
+import {createM01Decor,m01ZoneAt} from './m01-decor.js?v=optique-1';
 import {compactMissionArt} from './mission-quality.js';
 import {createM01Defenses} from './m01-defenses.js';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
@@ -885,7 +886,7 @@ async function boot(){
  function draw(){
    if(pending)return;
    updateShadows();lampes.tenir();
-   const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+   updateCampaignOptics(T,renderer,scene,camera,{enabled:ready&&!screenPaused&&!xr?.active&&!$('journal')?.open,walls:getGame()?.obstacles?.length?getGame().obstacles:stationVaultBoxes,floor:floorY()});const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){pending=true;r.catch(fail).finally(()=>{pending=false;});}
  }
  applyCamera();updateShadows();lampes.tenir();

@@ -1,6 +1,6 @@
 // Chapitre 1, « Le Dernier Signal » : assemble les zones calculées dans Blender (m18-rendu.js), le ciel d'aube,
 // les portes et la cabine mobiles, la lumière qui suit les personnages et les impacts sur le décor visible.
-import {createM18Rendu} from './m18-rendu.js';
+import {createM18Rendu} from './m18-rendu.js?v=optique-1';
 // Soleil de l'aube : même direction que dans la cuisson (tools/blender/m01/zones/commun.py).
 export const M01_SOLEIL=Object.freeze([.72,.50,.48]);
 const AUBE=[...M01_SOLEIL,0xffd2ae,2.2];

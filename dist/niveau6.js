@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {makeM06ProjectileMeshes} from './m06-projectile-meshes.js';
@@ -66,7 +67,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m06-layout.js?v=foundry-sols-v5-veille-1';
-import {createM06Art} from './m06-art.js?v=crane-trolley-124';
+import {createM06Art} from './m06-art.js?v=crane-trolley-124-optique-1';
 import {createM06Mission} from './m06-mission.js?v=device-mask-112-veille-1-fluidite-1';
 import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js?v=rebut-1';
@@ -554,7 +555,7 @@ function animation(t,frame){
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
-  try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
  }

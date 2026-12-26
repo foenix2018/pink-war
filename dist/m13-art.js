@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {createTechnicalFloorKit,isTechnicalRoom,technicalBounds} from './campaign-technical-floor.js?v=1';
 import {cutJanusRect} from './m08-junctions.js';
 import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
@@ -399,7 +400,7 @@ export function createM13Art(T,scene,{quality='normal',webgpu=false,characterId=
   const parts=labCeilingFixtures(r,Y).filter(p=>r.id!=='archives'||p.x!==r.x);ceilingFixtureCount+=parts.length;
   for(const p of parts){
    box(p.x,p.y,p.z,p.w,p.h,p.d,p.m);
-   if(p.m==='blue'||p.m==='warm')light(p.x,p.y-.18,p.z,p.m==='warm'?0xffb56a:0x74c9ff,26,14);
+   if(p.m==='blue'||p.m==='warm'){light(p.x,p.y-.18,p.z,p.m==='warm'?0xffb56a:0x74c9ff,26,14);registerCampaignFixture(root,{position:[p.x,p.y,p.z],color:p.m==='warm'?0xffb56a:0x74c9ff,size:[p.w,p.h,p.d],kind:'ceiling'});}
   }
  }
  const massifDepth=paintMassifDepth({box,beam,inst},{compact});

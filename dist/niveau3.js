@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {m03Wait} from './m03-startup-limits.js?v=1';
@@ -615,7 +616,7 @@ function animation(t,frame){
  if(filmLook){if(filmXr!==!!xr?.active){filmXr=!!xr?.active;filmLook.setEnabled(!filmXr);}filmLook.update(dt,{health:(game?.player.hp??100)/100});}
  if(endCine)try{endCine.update(dt);}catch(error){console.warn('M03 end cinematic frame:',error);endCine.skip();}
  if(!framePending&&!recovering){
-  try{lampes?.tenir();recovery.battre(art?.zone);if(!blackout.zone)sunShadows?.update(clock,game?.player,{maps:true});const result=blackout.render(renderer,scene,camera,lamp,lampOn);
+  try{lampes?.tenir();recovery.battre(art?.zone);if(!blackout.zone)sunShadows?.update(clock,game?.player,{maps:true});updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active&&!blackout.zone,walls:game?.obstacles||[],floor:game?.player?.elevation});const result=blackout.render(renderer,scene,camera,lamp,lampOn);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;inspection?.afterRender();}).catch(err=>{framePending=false;onRenderFailure(err);});}
    else inspection?.afterRender();}
   catch(err){onRenderFailure(err);}

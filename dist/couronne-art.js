@@ -8,7 +8,7 @@ import {createFPSChapter} from './fps-environments.js';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createStairHardware} from './stair-hardware.js';
 import {createModernSwitch} from './modern-switch.js';
-import {createLevelNeons} from './level-neons.js';
+import {createLevelNeons} from './level-neons.js?v=optique-1';
 import {createHelixAtmosphere} from './m10-atmosphere.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {HELIX_LOBBY_SUPPORT} from './m10-fixed-thresholds.js';

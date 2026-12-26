@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {attachLabPortal} from './m18-lab-portal.js';
 import {researchAnnex,attachResearchAnnexes} from './m18-research-annexes.js';
@@ -171,7 +172,7 @@ export function createM18Art(T,scene,{quality='normal',webgpu=false,characterId=
   const ceiling=helixCeiling(r);ceilingFixtureCount+=ceiling.length;
   for(const c of ceiling){
    box(c.x,c.y,c.z,c.w,c.h,c.d,c.m);
-   if(c.m==='blue'||c.m==='warm')light(c.x,c.y-.23,c.z,c.m==='blue'?0x71d2ff:0xffae6c,29,12);
+   if(c.m==='blue'||c.m==='warm'){light(c.x,c.y-.23,c.z,c.m==='blue'?0x71d2ff:0xffae6c,29,12);registerCampaignFixture(root,{position:[c.x,c.y,c.z],color:c.m==='blue'?0x71d2ff:0xffae6c,size:[c.w,c.h,c.d],kind:'ceiling'});}
   }
  }
  // Render actual solid walls rather than near-invisible glass shells.

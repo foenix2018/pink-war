@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {findPlayerMantle,stepPlayerMantle,wantsPlayerMantle} from './player-mantle.js?v=nox-3-escalade-1';
@@ -16,7 +17,7 @@ import {createProjectedShieldFX} from './projected-shield-fx.js';
 import {createM02Grounding,m02GroundShadowSurface} from './m02bis-grounding.js?v=ombres-1-sas-lateral-1';
 import {m02RouteEdges} from './m02bis-preload.js?v=blender-1';
 import {preloadM01Route} from './m01bis-preload.js';
-import {createM02Decor} from './m02-decor.js?v=blender-1';
+import {createM02Decor} from './m02-decor.js?v=blender-1-optique-1';
 import {createGraphicsRecovery} from './graphics-recovery.js';
 import {createLightBudget} from './light-budget.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
@@ -617,7 +618,7 @@ async function boot(){
   if(pending)return;
   updateShadows({x:p.x,z:p.z,elevation:feet(),crouched:motion.crouched});lampes.tenir();
   try{
-   const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+   updateCampaignOptics(T,renderer,scene,camera,{enabled:ready&&!pauseDialog?.open&&!dialog.open&&!combatFailed&&!xr?.active,walls:hudGame()?.obstacles?.length?hudGame().obstacles:MARKET_PROPS,floor:feet()});const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){pending=true;r.catch(failFrame).finally(()=>{pending=false;});}
   }catch(e){failFrame(e);}
  }

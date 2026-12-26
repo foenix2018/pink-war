@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import { createNeonFixtures } from './neon-fixtures.js';
 
 export const M11_NEON_PINK = 0xf2499f;
@@ -69,7 +70,7 @@ export function createM11Neon(T, root, materials, { low = false } = {}) {
   }
 
   return {
-    addSource(source) { sources.push(source); },
+    addSource(source) { sources.push(source);registerCampaignFixture(root,{position:source.position, color:source.colour,size:[.48,.1,.25],kind:"bulb",active:()=>source.intensity>0}); },
     update,
     stats() { return { ...fixtures.stats(), lights: 1, sources:sources.length,propertyWrites:{...propertyWrites} }; },
     dispose() { fixtures.dispose(); point.removeFromParent(); },

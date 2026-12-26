@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {VEILLE_PANEL_ID,m07VeilleStrike,m07VeilleBlast} from './m07-veille-barrier-plan.js?v=1';
@@ -24,7 +25,7 @@ import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.
 let arrivalPresentation=null;
 import {createM07RiverSound} from './m07-river-sound.js?v=1';
 import {m07UseIPhoneHorizon} from './m07-iphone-horizon.js?v=1';
-import {POOL,waterY,riverInfo} from './foret.js?v=m07-nord-breche-1-arcades-est-1';
+import {POOL,waterY,riverInfo} from './foret.js?v=m07-nord-breche-1-arcades-est-1-optique-1';
 import {m07FootKind} from './m07-foot-kind.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
@@ -579,7 +580,7 @@ function animation(t,frame){
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
   try{const frameScene=sceneForPlayer();
-  const result=renderer.renderAsync?renderer.renderAsync(frameScene,camera):renderer.render(frameScene,camera);
+  updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active&&frameScene===scene,walls:game?.obstacles||[],floor:game?.player?.elevation});const result=renderer.renderAsync?renderer.renderAsync(frameScene,camera):renderer.render(frameScene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
  }

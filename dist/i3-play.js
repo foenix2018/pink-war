@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 // Interlude III « Ordre contre-attaque » : ORDRE remonte la vallée jusqu'à la planque. Au sommet, le joueur sert l'ADMT pendant que
 // les défenseurs et ZOZ-0 tiennent les remparts ; pendant la surchauffe, il se met à couvert. Moteur, HUD, commandes, pause et armes communs.
 import {meleeCameraYaw} from './melee-camera.js';
@@ -5,7 +6,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createLevelFluidity,writeText,writeHidden} from './level-fluidity.js';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
-import {createM18Rendu} from './m18-rendu.js';
+import {createM18Rendu} from './m18-rendu.js?v=optique-1';
 import {helmetRemoved} from './helmet-state.js';
 import {TOUCH_LOOK_YAW,TOUCH_LOOK_PITCH,TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {dressRebuiltFPSArms} from './fps-outfit-arms.js';
@@ -303,7 +304,7 @@ async function boot(){
  // Robots, soldats et effets sont compilés avant le départ : aucun à-coup à l'arrivée d'une vague.
  poserTourelle(0);camera.position.set(1.2,34,-12);camera.lookAt(1,2,30);const caches=[];scene.traverse(o=>{if(!o.visible&&!racine.getObjectById(o.id)){caches.push(o);o.visible=true;}});lampes.tenir();
  await rendu.prechauffer({renderer,scene,camera});await fluide.prewarm(scene,camera).catch(()=>{});renderer.render(scene,camera);for(const o of caches)o.visible=false;
- const dessiner=()=>{ambiance(game.player);if(compact)rendu.eloigner(camera.position,{pres:14,loin:auPoste?90:44});lampes.tenir();renderer.render(scene,camera);};
+ const dessiner=()=>{ambiance(game.player);if(compact)rendu.eloigner(camera.position,{pres:14,loin:auPoste?90:44});lampes.tenir();updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!fini,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});renderer.render(scene,camera);};
  const frame=now=>{requestAnimationFrame(frame);try{const dt=fluide.tick(now)||1/60;if(document.hidden||frame.fige||!running||paused)return;tick(dt,fluide);dessiner();}catch(e){if(!frame.vu){frame.vu=true;console.error(e);}}};
  const s=lireI3(hero),d=params.get('resume')==='0'?0:s.vague;charger(1,'Prêt');$('partir').hidden=false;if(d)writeText($('partir'),'Reprendre à la vague '+(d+1));
  $('partir').onclick=()=>{son();$('load').hidden=true;document.body.classList.add('en-jeu');commencer(d);};$('admt').onclick=()=>{if(running&&!paused&&auPoste)admt.recharger();};$('reprendre').onclick=()=>{son();commencer();};

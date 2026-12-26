@@ -1,6 +1,7 @@
 // La planque : pièces calculées dans Blender (m18-rendu.js), posées dans l'ancien refuge à la place de ce qu'elles remplacent.
 import {lecteur} from './decor-compact.js';
-import {createM18Rendu} from './m18-rendu.js';
+import {collectRefugeLamps} from './planque-lens.js?v=4-campaign';
+import {createM18Rendu} from './m18-rendu.js?v=optique-1';
 import {chargerVisibilite,createVisibles} from './decor-visible.js';
 import {viderPieces,reunirRestes,PLANQUE_VIVANT} from './planque-coupe.js';
 // `boite` : volume habitable (x0,y0,z0,x1,y1,z1) ; `plafond` : hauteur à partir de laquelle on ne garde rien en vue de plan ;
@@ -69,7 +70,7 @@ export function createPlanqueDecor(T,scene,{compact=false,renderer=null,economie
  async function charger(id){
   if(pretes.has(id))return;
   for(const g of root.children.filter(o=>o.name==='Blender / '+id))g.removeFromParent();
-  const z=await rendu.zone(id);z.group.visible=false;stats.triangles+=z.triangles;stats.zones++;pretes.add(id);
+  const z=await rendu.zone(id);try{z.refugeLamps=collectRefugeLamps(z,lecteur,id);}catch(error){z.refugeLamps=[];console.warn('Refuge / sources optiques ignorées',error);}z.group.visible=false;stats.triangles+=z.triangles;stats.zones++;pretes.add(id);
  }
  // L'ancien décor ne s'efface qu'une fois la pièce neuve prête à prendre sa place.
  function remplacer(racine){

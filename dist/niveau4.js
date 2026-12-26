@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
@@ -73,7 +74,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m04bis-layout.js?v=janus-head-v63';
-import {createM04BisArt} from './m04bis-art.js?v=pw-water-2-atelier-hangar-1-relais-ouest-hd-1-entree-serveur-hd-1-premieres-baies-hd-1-liaison-est-hd-1-maintenance-nord-hd-1-anneau-entree-hd-1-socle-couronne-hd-1-quai-hd-1-sas-hd-2-parvis-hd-2-ouest-hd-1-stabilisateur-ouest-v58-stabilisateur-est-v59-parois-anneau-v60-parement-sas-v61-portique-v62-tete-sas-v63-fond-portique-v64-lumieres-fluides-1';
+import {createM04BisArt} from './m04bis-art.js?v=pw-water-2-atelier-hangar-1-relais-ouest-hd-1-entree-serveur-hd-1-premieres-baies-hd-1-liaison-est-hd-1-maintenance-nord-hd-1-anneau-entree-hd-1-socle-couronne-hd-1-quai-hd-1-sas-hd-2-parvis-hd-2-ouest-hd-1-stabilisateur-ouest-v58-stabilisateur-est-v59-parois-anneau-v60-parement-sas-v61-portique-v62-tete-sas-v63-fond-portique-v64-lumieres-fluides-1-optique-1';
 import {createM04Mission} from './m04bis-mission.js?v=janus-fluidite-1';
 import {createJanusDoorSync} from './m04bis-performance.js';
 import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
@@ -582,7 +583,7 @@ function animation(t,frame){
    const revision=animated?null:[art.shadowSignature(),view,!!playerRig,!!p.crouched,Math.round(yaw*20)].join(';');
    sunShadows.update(clock,p,{revision,entities:[...actors,p],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
   }
-  try{const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
  }

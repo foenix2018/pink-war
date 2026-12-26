@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {helmetRemoved} from './helmet-state.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
@@ -7,7 +8,7 @@ import {createCreusetWavePads} from './m01-creuset-wave-pads.js?v=1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,traceEnemyHit} from './game-logic.js';
-import {createCreusetMonde} from './m01-creuset-monde.js?v=blender-2';
+import {createCreusetMonde} from './m01-creuset-monde.js?v=blender-2-optique-1';
 import {createGraphicsRecovery} from './graphics-recovery.js';
 import {createLightBudget} from './light-budget.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
@@ -449,7 +450,7 @@ function render(t,frame){
  if(frame&&xr?.active)xr.input(frame,dt);
  tick(dt,frame);
  if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}
- updateShadows();lampes.tenir();world.chauffer({renderer,camera:cam});renderer.render(scene,cam);recovery.battre(world.stats.zone);
+ updateShadows();lampes.tenir();world.chauffer({renderer,camera:cam});updateCampaignOptics(T,renderer,scene,cam,{enabled:running&&!paused&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});renderer.render(scene,cam);recovery.battre(world.stats.zone);
 }
 xr=createMissionXR({getWorld:()=>({T,scene,camera:cam,renderer,game,weapon,soldier:rig?.model.root,obstacles:colliders,accent:blue?'#80baff':'#ef91b4',
  createGun,createHand:()=>createGlove(gloves,{sleeve:false})}),getYaw:()=>yaw,setYaw:v=>{yaw=v},onFrame:render,isPaused:()=>paused||!running,

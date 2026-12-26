@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {makeM12LightSelection} from './m12-light-selection.js';
 import {mountTechnicalAnnex252,ANNEXE_252} from './m12-annexe-technique-v252.js?v=252';
 import {mountQuayTower251,isQuayTower251} from './m12-vigie-quai-v251.js?v=251';
@@ -231,7 +232,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  }
 
  const rail=(a,b,road=false)=>drawM12OpenRail({box,beam},a,b,{road});
- function lamp(x,z,y,bright=false,lens='warm'){cyl(x,y+2.35,z,.085,4.7,'steel');box(x,y+4.75,z+.5,.22,.19,1.2,'steel');box(x,y+4.63,z+.9,.30,.07,.48,lens);if(bright)light(x,y+4.5,z+.9,0xffae61,28,13);}
+ function lamp(x,z,y,bright=false,lens='warm'){cyl(x,y+2.35,z,.085,4.7,'steel');box(x,y+4.75,z+.5,.22,.19,1.2,'steel');box(x,y+4.63,z+.9,.30,.07,.48,lens);registerCampaignFixture(root,{position:[x,y+4.63,z+.9],color:lens==='warm'?0xffae61:0xddeeff,size:[.30,.07,.48],kind:"bulb"});if(bright)light(x,y+4.5,z+.9,0xffae61,28,13);}
 
  function tower(x,z,y,h,drawBox=box,drawMesh=mesh){
   drawBox(x,y+h/2,z,2.6,h,2.6,'dark');drawBox(x,y+h,z,3.5,.60,3.5,'steel');

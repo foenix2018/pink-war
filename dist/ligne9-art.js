@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {finishOrmeLift} from './m05-orme-lift.js';
 import {layHydraulicCell,makeFixtureSelector} from './m05-cellule-hydraulique.js?v=87';
 import {CERBERE_ARENA} from './m05-cerbere-arena.js?v=m05-arena-2';
@@ -32,11 +33,11 @@ import {createFPSChapter} from './fps-environments.js';
 import {createWorldEffects} from './webgpu-world-fx.js?v=pw-water-2';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createStairHardware} from './stair-hardware.js';
-import {upgradeLightBlocks} from './industrial-light.js';
+import {upgradeLightBlocks} from './industrial-light.js?v=optique-1';
 import {createIndustrialDoor} from './industrial-door.js';
 import {createM05P9Console} from './m05-p9-console.js';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
-import {createLevelNeons,roundPoweredTubes} from './level-neons.js';
+import {createLevelNeons,roundPoweredTubes} from './level-neons.js?v=optique-1';
 // LIGNE 9 — dressing of « La Ligne Noyée » (ligne9-layout.js holds the playable geometry).
 // A flooded 2189 metro station under the Halles-Basses: white metro tiles over a dirty lower band, worn floor
 // tiles, concrete, rusted steel (Poly Haven CC0 textures, assets/ligne9). Underground lighting is a pool of a
@@ -261,7 +262,9 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   let liveWater = true, flooding = false, floodStart = 0, floodCuts=null, floodProgress=0;
   const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
   const fixture = (kind, x, y, z, { zone = 'station', color = 0xfff1d8, intensity = 9, range = 15, len = 1.2, axis = 'x', flicker = 0, room = roomAt(x, z) } = {}) => {
-    const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, room, level: 0, phase: rng() * 100 }; fixtures.push(f); return f;
+    const f = { kind, x, y, z, zone, color: new T.Color(color), intensity, range, len, axis, flicker, room, level: 0, phase: rng() * 100 }; fixtures.push(f);
+    if(['sodium','tube','hanging','bulb','cage','highbay','flood','helixStrip'].includes(kind))registerCampaignFixture(root,{position:[x,y,z],color,size:kind==='tube'||kind==='helixStrip'?(axis==='x'?[len,.05,.12]:[.12,.05,len]):[.34,.24,.34],kind:kind==='flood'?'projector':kind==='tube'||kind==='helixStrip'?'ceiling':'bulb',active:()=>f.level>.12});
+    return f;
   };
   const tubeLine = (room, axis, fixed, from, to, step, y, opts = {}) => { for (let v = from; v <= to + 1e-6; v += step) fixture('tube', axis === 'x' ? v : fixed, y, axis === 'x' ? fixed : v, { axis, ...opts, room }); };
   function placeFixtures() {

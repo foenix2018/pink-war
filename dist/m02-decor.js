@@ -1,6 +1,6 @@
 // Chapitre 2, « Les Profondeurs » : assemble les zones calculées dans Blender (m18-rendu.js), le plafond de brume de Vesper,
 // la pluie, les portes mobiles, les écrans du local radio et la lumière qui suit les personnages.
-import {createM18Rendu} from './m18-rendu.js';
+import {createM18Rendu} from './m18-rendu.js?v=optique-1';
 // `sol` : direction, teinte et force de la lumière principale reçue par les personnages ; `voit` : zones visibles d'ici ; `ciel` : à l'air libre.
 export const M02_ZONES=Object.freeze([
  {id:'arrivee',nom:'Monte-charge et couloir de service',sol:[.15,1,.35,0xdfe9e2,1.0],voit:['arrivee','soins','radio','marche']},

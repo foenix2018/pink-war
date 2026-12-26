@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
@@ -49,7 +50,7 @@ import {guardFall} from './m08-guard-neutralization.js?v=viseur214';
 import {createTrooperEnemy,TROOPER_BODIES} from './m12-trooper-v237.js?v=renforts237';
 import {loadHumanBody,loadHumanClips} from './human-actor.js';
 import {createFieldRadio} from './m21-radio.js?v=1';
-import {buildMine,MINE_CARD,MINE_GATE} from './m21-mine.js?v=chrome-2';
+import {buildMine,MINE_CARD,MINE_GATE} from './m21-mine.js?v=chrome-2-optique-1';
 import {createTracks} from './m21-sand-steps.js';
 import {sablesChapter3URL,SABLES_NEXT,SABLES_SUCCESS} from './m21-campaign-route.js?v=1';
 import {buildSablesDesert,SABLES_START,SABLES_SHAFT} from './m21-desert.js?v=sables-sol-1';
@@ -731,7 +732,7 @@ function update(dt){
 function render(t,frame){
  if(!last)last=t;const dt=Math.min(.06,(t-last)/1000);last=t;
  if(document.hidden)return;
- if(running&&!switching){if(xr?.active&&frame)xr.input(frame,dt);update(dt);if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}if(xr?.active||(!paused&&!reading))renderer.render(scene,cam);}
+ if(running&&!switching){if(xr?.active&&frame)xr.input(frame,dt);update(dt);if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}updateCampaignOptics(T,renderer,scene,cam,{enabled:running&&!switching&&!paused&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});if(xr?.active||(!paused&&!reading))renderer.render(scene,cam);}
 }
 renderer.setAnimationLoop(render);
 xr=createMissionXR({getWorld:()=>({T,scene,camera:cam,renderer,game,weapon,soldier:rig?.model.root,obstacles:colliders,accent:blue?'#80baff':'#ef91b4',createGun,createHand:()=>createGlove(gloves,{sleeve:false})}),

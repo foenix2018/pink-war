@@ -46,7 +46,7 @@ import {createPhotoResponse} from './world-material-response.js';
 import {createFPSChapter} from './fps-environments.js';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createFloorRampHardware} from './stair-hardware.js';
-import {createIndustrialLightBatch} from './industrial-light.js';
+import {createIndustrialLightBatch} from './industrial-light.js?v=optique-1';
 import {createIndustrialDoor} from './industrial-door.js?v=118';
 import {createModernSwitch,switchVariant} from './modern-switch.js';
 import {createLevelNeons} from './level-neons.js';

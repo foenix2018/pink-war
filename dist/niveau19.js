@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
@@ -58,7 +59,7 @@ import {createMotorAudio} from './motor-sample-audio.js';
 import {createDataArchive,dataNear,dataWalkSurface,DATA_CONTROL,DATA_END} from './m19bis-data-plan.js';
 import {createFactoryEncounter,factoryNear,factoryWalk,FACTORY_CONSOLE,FACTORY_EXIT,FACTORY_GATE} from './m19bis-factory-plan.js';
 import {createApproach} from './m19bis-approach.js?v=eboulis-1-nano-v2';
-import {createCitadelleDecor,citadelleSeule,CITADELLE_SAS} from './m19-citadelle-decor.js';
+import {createCitadelleDecor,citadelleSeule,CITADELLE_SAS} from './m19-citadelle-decor.js?v=optique-1';
 import {createLevelFluidity} from './level-fluidity.js';
 import {createLightBudget} from './light-budget.js';
 import {FRANCHI,SANS_OBJET,limitesCitadelle,messageLimite} from './m19-passages.js';
@@ -563,7 +564,7 @@ async function boot(){
    if(!xr.active)hud.setContext(close?$('use').textContent.replace(/^F · /,''):'');
   }
   sunShadows.update(t,game.player,{maps:(!p.phone&&!p.headset&&p.shadows&&quality!=="low")||localShadowMapsAllowed(p,quality)});
-  Promise.resolve().then(draw).then(()=>frames++).catch(fail).finally(()=>busy=false);
+  updateCampaignOptics(T,renderer,scene,camera,{enabled:ready&&!paused&&!finished&&!xr?.active&&mode==='walk',walls:game.obstacles,floor:game.player.elevation,mobile:p.phone||p.economy});Promise.resolve().then(draw).then(()=>frames++).catch(fail).finally(()=>busy=false);
   }catch(error){fail(error);}
  }
  window.__M19=Object.freeze({

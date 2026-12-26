@@ -98,7 +98,7 @@ for(const hero of ['ghju','lylu']){
  const next=new URL(location.href);next.searchParams.set('character',hero);
  document.getElementById('pick-'+hero).href=next.href;
 }
-import('./niveau4.js?v=replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-quai-hd-1-sas-hd-2-parvis-hd-2-ouest-hd-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-atelier-hangar-1-relais-ouest-hd-1-entree-serveur-hd-1-premieres-baies-hd-1-liaison-est-hd-1-maintenance-nord-hd-1-anneau-entree-hd-1-socle-couronne-hd-1-ouest-v58-est-v59-parois-v60-parement-sas-v61-portique-v62-tete-sas-v63-fond-portique-v64-viseur214-nano-v2-plafond-1-visee-1-lumieres-fluides-1-portes-renforts-1').catch(error=>{
+import('./niveau4.js?v=replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-quai-hd-1-sas-hd-2-parvis-hd-2-ouest-hd-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-atelier-hangar-1-relais-ouest-hd-1-entree-serveur-hd-1-premieres-baies-hd-1-liaison-est-hd-1-maintenance-nord-hd-1-anneau-entree-hd-1-socle-couronne-hd-1-ouest-v58-est-v59-parois-v60-parement-sas-v61-portique-v62-tete-sas-v63-fond-portique-v64-viseur214-nano-v2-plafond-1-visee-1-lumieres-fluides-1-portes-renforts-1-optique-1').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

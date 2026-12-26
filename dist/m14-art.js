@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {makeM14LightRefreshGate} from './m14-light-refresh.js';
 import {createTechnicalFloorKit,isTechnicalRoom,technicalBounds} from './campaign-technical-floor.js?v=1';
 import {cutJanusRect} from './m08-junctions.js';
@@ -200,7 +201,7 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
   const ceiling=sectorCeiling(r);ceilingFixtureCount+=ceiling.length;
   for(const c of ceiling){
    box(c.x,c.y,c.z,c.w,c.h,c.d,c.m);
-   if(c.m==='blue'||c.m==='warm')light(c.x,c.y-.23,c.z,c.m==='blue'?0x71d2ff:0xffae6c,29,12);
+   if(c.m==='blue'||c.m==='warm'){light(c.x,c.y-.23,c.z,c.m==='blue'?0x71d2ff:0xffae6c,29,12);registerCampaignFixture(root,{position:[c.x,c.y,c.z],color:c.m==='blue'?0x71d2ff:0xffae6c,size:[c.w,c.h,c.d],kind:'ceiling'});}
   }
  }
  const sectorCrowns=renderM14SectorCrowns(T,root,mats);

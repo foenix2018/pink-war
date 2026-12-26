@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {makeM04LightSelector} from './m04-light-pool.js';
 import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
 import {directionToSun,mountDaylightBays,planNorthlights} from './campaign-aperture-daylight.js';
@@ -184,7 +185,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const bolt=(x,y,z,r=.035,ray=1)=>pipe(M.steel,[x,y,z],[x,y+ray*.035,z],r);
  function light(x,y,z,color=0xffc18c,intensity=11,distance=11,orientation=0,accent=false){
   b(M.black,x,y,z,.77,.13,.36,orientation);b(M[ color===0xffc18c?'amber':'white'],x,y-.08,z,.67,.035,.23,orientation);
-  lights.push({x,y:y-.20,z,color,intensity,distance,accent});
+  lights.push({x,y:y-.20,z,color,intensity,distance,accent});registerCampaignFixture(root,{position:[x,y-.08,z],color,size:[.67,.035,.23],kind:"ceiling"});
  }
  function line(x,z,w,d,mat=M.yellow,y=.016){b(mat,x,y,z,w,.012,d);}
  function grat(x,y,z,w,d,axis='z'){

@@ -1,7 +1,7 @@
 // Chapitre 19 : intérieur de la citadelle, neuf salles modelées et éclairées dans Blender (tools/blender/citadelle).
 // Même interface que les anciens constructeurs (m19bis-*-art.js) : la page et la mission n'ont pas à connaître Blender.
 // Ce module ne garde que ce qui vit : vantaux, bras, cabine, écrans, métal en fusion, eau, étincelles, robots.
-import {createM18Rendu} from './m18-rendu.js';
+import {createM18Rendu} from './m18-rendu.js?v=optique-1';
 import {bevelBox} from './geo.js';
 import {makeFlowGeometry,forgeSurfaceMaterials} from './m19bis-forge-flow.js';
 import {buildForgeCarriers} from './m19bis-forge-carriers.js';

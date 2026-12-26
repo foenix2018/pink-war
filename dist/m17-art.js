@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
 import {buildCampaignCloudSky,placeSkyDome} from './campaign-cloud-sky.js?v=jour17-1';
 import {createM17Daylight,M17_SUN} from './m17-daylight.js?v=1';
@@ -32,7 +33,7 @@ import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.
 import {createObjectiveStation} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m17-layout.js?v=estrade-aegis-17-1';
-import {zoneOwns,retireLegacyInZones} from './m17-zones.js?v=estrade-aegis-17-1-iphone-n17-1';
+import {zoneOwns,retireLegacyInZones} from './m17-zones.js?v=estrade-aegis-17-1-iphone-n17-1-optique-1';
 // AEGIS uprising — authored mobile art kit, instanced solids and texture atlases.
 export function createM17Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,spatialBudget=false,compactInstances=false,loadHeroTexture}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M17 — Le soulèvement des hommes';scene.add(root);
@@ -157,7 +158,7 @@ export function createM17Art(T,scene,{quality='normal',webgpu=false,characterId=
   const ceiling=cityCeiling(r);ceilingFixtureCount+=ceiling.length;
   for(const c of ceiling){
    box(c.x,c.y,c.z,c.w,c.h,c.d,c.m);
-   if(c.m==='blue'||c.m==='warm')light(c.x,c.y-.23,c.z,c.m==='blue'?0x71d2ff:0xffae6c,29,12);
+   if(c.m==='blue'||c.m==='warm'){light(c.x,c.y-.23,c.z,c.m==='blue'?0x71d2ff:0xffae6c,29,12);registerCampaignFixture(root,{position:[c.x,c.y,c.z],color:c.m==='blue'?0x71d2ff:0xffae6c,size:[c.w,c.h,c.d],kind:'ceiling',active:()=>!zoneOwns(c.x,c.z)});}
   }
  }
  // Render actual solid walls rather than near-invisible glass shells.

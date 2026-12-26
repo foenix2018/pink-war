@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {i2RailVisible} from './i2-tunnel-kit.js';
 import {i2PlatformCanopy} from './i2-platform-kit.js';
 import {i2AuxIndicator} from './i2-motor-kit.js';
@@ -290,10 +291,10 @@ export function createWorld(T,host,onBuild){
      for(let n=0;n<10;n++)p(led,x-.827+n*.182,ly-.170,z+side*.093,.132,.014,.084,'box');
     }
     p('iron',x- .70,ly+.33,z,.068,.62,.068);p('iron',x+.70,ly+.33,z,.068,.62,.068);
-    lamps.push([x,ly-.33,z,warm?0xffa970:0x83d3f0,ly-.223]);
+    lamps.push([x,ly-.33,z,warm?0xffa970:0x83d3f0,ly-.223]);registerCampaignFixture(group,{position:[x,ly-.17,z],color:warm?0xffa970:0x83d3f0,size:[1.85,.034,.22],kind:'ceiling',active:()=>!blackout});
    }
   }
-  if(sector===0)i2PlatformCanopy(p,(...light)=>lamps.push(light),grid);
+  if(sector===0)i2PlatformCanopy(p,(...light)=>{lamps.push(light);registerCampaignFixture(group,{position:[light[0],light[4]??light[1],light[2]],color:light[3],size:[.6,.05,.20],kind:'ceiling',active:()=>!blackout});},grid);
   // Reuse a light in the existing pool for Mara's lamp, without increasing the light count.
   if(sector===3)lamps.push([20.24,1.78,-.16,0xffb978,1.84,3.8,.47]);
   const partCount=batch(group,batches,(id,mesh,on)=>{if(/^(white|amber|teal)\//.test(id))powered.push({mesh,on});}),batchCount=batches.size;batches.clear();

@@ -1,8 +1,9 @@
+import {collectCampaignLamps} from './planque-lens.js?v=4-campaign';
 // Décors calculés dans Blender (chapitre 18 : tools/blender/m18, chapitre 1 : tools/blender/m01, Creuset : tools/blender/creuset) : géométrie, lumière et reflets.
 // Surfaces planes : lightmap. Détails : éclairage par sommet. Aucune lampe à calculer en jeu.
 // Sommets compacts (16 à 20 octets au lieu de 56) et, sur téléphone, textures ASTC : le niveau 1 occupait 330 Mo de mémoire graphique.
 import {ShaderChunk,Color} from './vendor/three.module.min.js';
-import {decoupe,morceau,allege,resserre} from './decor-compact.js';
+import {decoupe,morceau,allege,resserre,lecteur} from './decor-compact.js';
 import {impactsRapides} from './m01-impacts.js';
 import {PILES,fusionnable,fusionner,fondue,pile} from './decor-fusion.js';
 // Taille réelle (m) couverte par une répétition de chaque matière photographiée.
@@ -263,6 +264,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
    }
    triangles+=g.ni/3;delete g.arrays;delete g.morceaux;
   }
+  if(dossier!=='planque')try{group.campaignOpticalLamps=collectCampaignLamps({group},lecteur);}catch(error){console.warn('Décor / halos ignorés',error);}
   const box=new T.Box3().setFromObject(group),entry={name,group,env,box,KE:h.KE,K:h.K,pieces,triangles,force};zones.set(name,entry);return entry;
  }
  // Choix du niveau de chaque morceau : entier de près, sans arrondis au-delà de `pres` mètres, silhouette au-delà de `loin`. `force` impose un niveau.

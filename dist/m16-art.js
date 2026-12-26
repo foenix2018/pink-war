@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {createTechnicalFloorKit,isTechnicalRoom} from './campaign-technical-floor.js?v=1';
 import {directionToSun,mountDaylightBays,planMemoryDaylight} from './campaign-aperture-daylight.js';
 import {attachTalus,createTalusPlan,talusMask} from './pw-talus.js?v=1';
@@ -168,7 +169,7 @@ export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId=
   const ceiling=r.id==='archives'?archiveVaultFixtures(r,memoryCeiling(r)):memoryCeiling(r);ceilingFixtureCount+=ceiling.length;
   for(const c of ceiling){
    box(c.x,c.y,c.z,c.w,c.h,c.d,c.m);
-   if(c.m==='blue'||c.m==='warm')light(c.x,c.y-.23,c.z,c.m==='blue'?0x71d2ff:0xffae6c,29,12);
+   if(c.m==='blue'||c.m==='warm'){light(c.x,c.y-.23,c.z,c.m==='blue'?0x71d2ff:0xffae6c,29,12);registerCampaignFixture(root,{position:[c.x,c.y,c.z],color:c.m==='blue'?0x71d2ff:0xffae6c,size:[c.w,c.h,c.d],kind:'ceiling'});}
   }
  }
  // Render actual solid walls rather than near-invisible glass shells.

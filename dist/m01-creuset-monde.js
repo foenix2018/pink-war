@@ -1,6 +1,6 @@
 // Le Creuset des Cendres, fin du niveau 1 : assemble les huit salles calculées dans Blender (tools/blender/creuset).
 // Portes, métal en fusion, chaînes, pont roulant, bras, réacteur, pupitres et cabine : tout ce qui bouge est ici.
-import {createM18Rendu} from './m18-rendu.js';
+import {createM18Rendu} from './m18-rendu.js?v=optique-1';
 import {CREUSET_SOLIDES,CREUSET_MOBILES} from './m01-creuset-solides.js';
 import {createCreusetAir} from './m01-creuset-air.js';
 import {createCreusetEcrans} from './m01-creuset-ecrans.js';

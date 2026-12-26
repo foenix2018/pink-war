@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 /** Les Sables muets — ancienne mine. Le plan du sol, les murs et les collisions
  * procèdent de la même union de rectangles, pour conserver des passages nets. */
 export const MINE_CARD=Object.freeze({x:10.9,z:9.55});
@@ -197,7 +198,7 @@ export function buildMine(T,scene,{low=false}={}){
  text(['ORDRE · ZÉRO','ACCÈS TECHNIQUE / DISSIMULÉ'],0,3.48,31.01,2.04,.42,Pi,'#d1d1d1');
  // Minimal sealed incandescent fixtures. They orient the player without lighting the entire quarry.
  for(const [x,z] of [[-.85,4.4],[2.67,9.58],[-8.85,16.9],[-8.8,24.4],[-2.8,28.4]]){
-  box(dark,x,3.05,z,.31,.16,.29);box(amber,x,2.965,z,.23,.047,.18);
+  box(dark,x,3.05,z,.31,.16,.29);box(amber,x,2.965,z,.23,.047,.18);registerCampaignFixture(group,{position:[x,2.965,z],color:0xffbc82,size:[.23,.047,.18],kind:'bulb',power:.62,local:true});
  }
  for(const [x,z,p,c] of [[-1.10,3.55,18,0xffac69],[2.83,9.65,14,0xffb46e],[-9.26,22.5,17,0xeeb876],[1.01,30.15,11,0xefefef]]){
   const light=new T.PointLight(c,p,8,2);light.position.set(x,2.23,z);group.add(light);

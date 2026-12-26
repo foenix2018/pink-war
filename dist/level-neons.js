@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {createNeonFixtures} from './neon-fixtures.js';
 
 // Only explicitly selected luminaire materials are eligible. Screens, paint,
@@ -17,7 +18,9 @@ export function createLevelNeons(T,root,{materials=[],low=false,metal=null,back=
   if(!selected.has(material)||!isNeonStrip(size))return false;
   // Elevated walkways need upward-facing ground lights too.
   if(normalSign===null&&size[1]===Math.min(...size)&&floorHeights.some(y=>Math.abs(position[1]-size[1]/2-y)<.12))normalSign=1;
-  kitFor(parent).bar(size,position,rotation,material.color.getHex(),frame,normalSign);converted++;return true;
+  kitFor(parent).bar(size,position,rotation,material.color.getHex(),frame,normalSign);
+  if(size[1]===Math.min(...size)&&!floorHeights.some(y=>Math.abs(position[1]-y)<1.1)&&normalSign!==1)registerCampaignFixture(parent,{position,color:material.color,size,kind:'ceiling',power:.30,local:true});
+  converted++;return true;
  }
  // Run before static geometry is merged. Keeping the original parent means
  // fittings on lifts, doors and vehicles follow those objects correctly.

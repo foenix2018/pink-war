@@ -1,3 +1,4 @@
+import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {EAST_FROM,buildEastPier,detailEastWedge,eastCoping} from './m07-east-arcades.js?v=1';
 import {profileLowerBank,trimDryShore,localBankWidth} from './m07-water-bank-profile.js?v=1';
@@ -1692,7 +1693,7 @@ export async function boot() {
       audio.f.frequency.setTargetAtTime(cave?350:650+waterfall*700,t,.35);
       audio.leafGain.gain.setTargetAtTime(enabled&&!cave?(.013+.009*Math.sin(time*.44))*(1-waterfall*.6):0,t,.4);
     }
-    renderer.render(scene, camera); const t2 = performance.now();
+    updateCampaignOptics(T,renderer,scene,camera,{enabled:!debugView&&$('doc').hidden&&$('fin').hidden&&!renderer.xr?.isPresenting,walls:shadowGame.obstacles,floor:player.y});renderer.render(scene, camera); const t2 = performance.now();
     if (bench && !bench.done) { bench.cpuUpdate = (bench.cpuUpdate || 0) + t1 - t0; bench.cpuRender = (bench.cpuRender || 0) + t2 - t1; const c = renderer.info.render.drawCalls ?? renderer.info.render.calls, t3 = renderer.info.render.triangles; bench.maxCalls = Math.max(bench.maxCalls || 0, c); bench.maxTris = Math.max(bench.maxTris || 0, t3); bench.sumTris = (bench.sumTris || 0) + t3; bench.n = (bench.n || 0) + 1; }
     fpsAcc += dt; fpsN++; if (fpsAcc > .5) { fps = fpsN / fpsAcc; fpsAcc = fpsN = 0; const s = stats(); hud.textContent = `${s.backend} · qualité ${quality} · ${s.fps} i/s · ${s.calls} appels · ${(s.triangles / 1000).toFixed(0)} k triangles · arbres ${s.instances['conifères'] + s.instances['feuillus']}/${world.trees.length}`; zone.textContent = s.zone; }
     requestAnimationFrame(frame);
