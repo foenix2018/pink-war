@@ -37,3 +37,11 @@ body.en-jeu.pw-immersion-hud #m02-touch-controls .m02-actions [data-pw-immersion
 @media(max-height:500px){#prequel-date{top:8px;font-size:8px;padding:4px 8px}#prequel-date b{font-size:9px}#prequel-caption{bottom:15px;left:50%;max-width:49vw;padding:7px 10px}#caption-name{font-size:9px}#caption-text{font-size:11px}#equipment{top:64px;right:max(8px,env(safe-area-inset-right))}#prequel-menu{align-items:flex-start;padding:15px 25px}.m00-card{align-self:flex-start}.m00-card h1{font-size:48px}.m00-card #heroes{margin:9px 0}.m00-controls-help{margin:6px 0}}
 @media(max-width:600px) and (orientation:portrait){#prequel-menu{align-items:end;background:linear-gradient(0deg,#090b11 8%,#090b11db 45%,#090b1140),url('./art/prologue/01-vesper.webp') 44% center/cover}.m00-card{align-self:end;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#prequel-date{max-width:48vw}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.m00-silence{background:#000!important}.m00-silence>*{visibility:hidden!important}.en-jeu[data-epoch=adult] .pw-hud-companion{display:flex!important;pointer-events:none!important}
+
+#m00-family-photo{position:fixed;z-index:8;top:50%;left:50%;transform:translate(-50%,-55%);margin:0;width:min(42vw,340px);padding:10px 10px 16px;background:#d8d0b9;box-shadow:0 12px 55px #000b;border-radius:3px;color:#332b21;font:italic 13px/1.3 Georgia,serif;pointer-events:none}#m00-family-photo>div{aspect-ratio:1.1;background:url(./assets/m15-memoire/archives-heritiers.webp) 0% 0%/202.43% 202.43% no-repeat}#m00-family-photo figcaption{padding:10px 3px 0;text-align:center}
+@media(max-height:500px){#m00-family-photo{width:min(28vw,210px);transform:translate(-50%,-57%)}}
+
+/* Keep date clear of the shared compass and mission indicator on phone. */
+@media (max-height:500px) and (orientation:landscape){#prequel-date{left:26%;max-width:32vw;top:8px;transform:translateX(-50%)}}
+@media(max-width:600px) and (orientation:portrait){#prequel-date{top:102px;max-width:66vw}}

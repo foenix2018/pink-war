@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="./mobile-controls-v7.css?v=3.76.0">
 <link rel="stylesheet" href="./fracture.css?v=3.76.0">
 <link rel="stylesheet" href="./doto.css?v=notes-20261205">
-<link rel="stylesheet" href="./m00-playable.css?v=1">
+<link rel="stylesheet" href="./m00-playable.css?v=2">
 <script defer src="./pw-identity.js?v=3.92.0"></script>
 </head><body data-hero="ghju">
 <canvas id="world" aria-label="Préquel jouable, vue à la première personne"></canvas>
@@ -14,7 +14,7 @@
    <p class="m00-eyebrow"><span>PINK WARS</span> / PRÉQUEL JOUABLE</p>
    <div class="m00-year">2189 <span>— SEPT ANS AVANT</span></div>
    <h1>Le jour<br>de la Chute<span>.</span></h1>
-   <p>Vesper, avant le silence. Vis la dernière garde d’AEGIS 07, alors que le monde bascule.</p>
+   <p>De la dernière journée d’école au nouveau refuge AEGIS. Traverse Vesper et retrouve les origines de GHJU et LYLU, sept ans avant la campagne.</p>
    <fieldset id="heroes"><legend>Choisis ton personnage</legend><button type="button" class="ghju" data-hero="ghju" aria-pressed="true"><i></i><span><b>GHJU</b><small>La radio · Canal 07</small></span></button><button type="button" class="lylu" data-hero="lylu" aria-pressed="false"><i></i><span><b>LYLU</b><small>Les lampes · Secours</small></span></button></fieldset>
    <div class="m00-start-actions"><button type="button" id="start">Jouer <span>→</span></button><button type="button" id="resume" hidden>Reprendre</button></div>
    <p class="m00-controls-help"><b>Vue immersive.</b> Sur mobile : stick gauche, glisse à droite pour regarder. Clavier ZQSD / WASD, souris, F pour agir, L ou R pour l’équipement.</p>
@@ -25,6 +25,7 @@
 <div id="prequel-date" hidden><span id="chapter-label"></span><b id="world-clock"></b></div>
 <button id="equipment" type="button" hidden aria-pressed="false"><span id="equip-icon"></span><b id="equip-label">RADIO</b><small id="equip-state">07</small></button>
 <div id="prequel-caption" hidden><span id="caption-name"></span><p id="caption-text" role="status" aria-live="polite"></p><button type="button" id="dismiss-caption">OK</button></div>
+<figure id="m00-family-photo" hidden aria-label="Photographie de famille du casier VEILLE"><div></div><figcaption>Nous six. Veillez les uns sur les autres.</figcaption></figure>
 <div id="prequel-dot" hidden aria-hidden="true"></div>
-<section id="complete" hidden aria-labelledby="complete-title"><div class="m00-card"><p class="m00-eyebrow">FIN DE LA PREMIÈRE SÉQUENCE</p><h2 id="complete-title">Le dossier VEILLE</h2><p>Les transmissions des Tilleuls cessent. Après les deux départs de la 07, LYLU et GHJU sont recueillis par AEGIS. Ils grandiront ensemble, au refuge, pendant les sept années qui suivent.</p><p class="m00-year">2196 <span>— SEPT ANS PLUS TARD</span></p><button type="button" id="next-story">Poursuivre vers la vallée →</button><button type="button" id="replay">Rejouer le préquel</button><a href="./index.html?screen=chapters">Retour à Histoire</a></div></section>
-<script type="module" src="./m00-playable.js?v=1"></script></body></html>
+<section id="complete" hidden aria-labelledby="complete-title"><div class="m00-card"><p class="m00-eyebrow">FIN DU PRÉQUEL</p><h2 id="complete-title">Le dossier VEILLE</h2><p>Sept ans ont passé. LYLU et GHJU ont grandi ensemble au sein d’AEGIS. Le refuge permanent est opérationnel, et un ancien indicatif vient d’être entendu : VEILLE-4.</p><p class="m00-year">2196 <span>— TROIS JOURS PLUS TARD</span></p><button type="button" id="next-story">Rejoindre la vallée →</button><button type="button" id="replay">Rejouer le préquel</button><a href="./index.html?screen=chapters">Retour à Histoire</a></div></section>
+<script type="module" src="./m00-playable.js?v=2"></script></body></html>

@@ -4,6 +4,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const BODY_RADIUS=.27, BODY_MIN_Y=.20, BODY_MAX_Y=1.48;
 export const CITY_BOUNDS=Object.freeze({minX:-14.2,maxX:14.2,minZ:-143.7,maxZ:41.7});
 export const CASERNE_BOUNDS=Object.freeze({minX:-5.16,maxX:5.16,minZ:-5.86,maxZ:5.86});
+export const REFUGE_BOUNDS=Object.freeze({minX:-9.29,maxX:9.29,minZ:-9.1,maxZ:9.1});
 const cell=2;
 function clip(poly,y,above){
  const out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],ina=above?a[1]>=y:a[1]<=y,inb=above?b[1]>=y:b[1]<=y;

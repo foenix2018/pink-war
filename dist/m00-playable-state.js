@@ -1,68 +1,53 @@
-// Isolated playable slice of the existing AEGIS dossier. No progression, armour,
-// nano resources or campaign checkpoint is written here.
-export const HEROES=Object.freeze({
- ghju:Object.freeze({name:'GHJU',item:'Radio',eye:1.35,accent:'#ff8fc2'}),
- lylu:Object.freeze({name:'LYLU',item:'Lampe',eye:1.39,accent:'#7acfff'})
-});
+// M00 preview only. No campaign progress is mutated. Four partial traces are not backups.
+export const HEROES=Object.freeze({ghju:Object.freeze({name:'GHJU',item:'Radio',eye:1.35,adultEye:1.64,accent:'#ff8fc2'}),lylu:Object.freeze({name:'LYLU',item:'Lampe',eye:1.39,adultEye:1.75,accent:'#7acfff'})});
 export const heroOf=id=>id==='lylu'?'lylu':'ghju';
-export const KEY=id=>'pink-wars-prequel-playable-v1-'+heroOf(id);
+export const KEY=id=>'pink-wars-prequel-playable-v2-'+heroOf(id);
 const p=(x,z,yaw=0)=>Object.freeze({x,z,yaw,pitch:0});
-const target=(x,z,r=1.6)=>Object.freeze({x,z,r});
+const t=(x,z,r=1.5)=>Object.freeze({x,z,r});
+const d=(speaker,text,seconds=4.5)=>Object.freeze({speaker,text,seconds});
+const pre='16 NOVEMBRE 2189';const night='17 NOVEMBRE 2189';const after='2196 · SEPT ANS PLUS TARD';
+const city=(id,clock,name,spawn,target,objective,action,lines=[],extra={})=>({id,space:'city',shot:1,clock,name,spawn,target,objective,action,lines,...extra});
+const room=(id,space,clock,name,spawn,target,objective,action,lines=[],extra={})=>({id,space,clock,name,spawn,target,objective,action,lines,...extra});
 const stages=[
- {id:'vesper',space:'city',shot:1,clock:'16 NOVEMBRE 2189 · AVANT LA GARDE',name:'Vesper avant la Chute',
-  intro:'Vesper vit encore. Les navettes, les services et les hôpitaux répondent à ORDRE.',
-  objective:'Rejoins la borne d’information civile.',action:'Rejoindre la garde AEGIS 07',spawn:p(.6,14),target:target(-2.2,-37.9,1.35)},
- {id:'veille',space:'caserne',clock:'NUIT DU 16 AU 17 NOVEMBRE · AEGIS 07',name:'La garde',
-  intro:'GHJU et LYLU sont hébergés à la caserne. Leurs parents, chercheurs aux Tilleuls, doivent venir les reprendre à cinq heures.',
-  objective:'Prépare ton équipement de secours.',action:'Prendre l’équipement',spawn:p(2.4,4.0),
-  target:target(-3.95,-.43),roleTargets:{ghju:target(-3.95,-.43),lylu:target(2.4,-4.3)}},
- {id:'canal',space:'caserne',clock:'17 NOVEMBRE 2189 · 03 H 17',name:'Rien à signaler',
-  intro:'17 novembre, 03 h 17. Une mise à jour est installée dans les centres de calcul. « Rien à signaler. »',
-  objective:'Rejoins le poste radio et écoute le canal 07.',action:'Écouter le canal 07',spawn:p(-3.95,-.43),
-  target:target(-3.95,-.43,1.25)},
- {id:'coupure',space:'caserne',clock:'17 NOVEMBRE 2189 · 03 H 40',name:'La coupure',
-  intro:'03 h 31 : des véhicules changent d’itinéraire sans instruction. Neuf minutes plus tard, la Ligne 9 et le quartier perdent leur alimentation. La caserne passe sur batteries. Les Tilleuls ne répondent plus.',
-  objective:'Rejoins l’accès à la remise 07.',action:'Suivre l’équipe de Varenne',spawn:p(-3.95,-.43),target:target(-4.43,-4.82,1.25),blackout:true},
- {id:'repli',space:'city',shot:3,clock:'17 NOVEMBRE 2189 · 04 H 05',name:'On sort quand même',
-  intro:'Ferrand : « On sort quand même. Radios sur le 07, on ramène tout le monde. » L’équipe de Varenne part remettre en service les pompes des Halles-Basses.',
-  objective:'Rejoins la halte de secours sur le boulevard.',action:'Confirmer le premier point de repli',spawn:p(.7,-40.2),target:target(10.65,-56.42,1.28),blackout:true},
- {id:'evac',space:'city',shot:3,clock:'17 NOVEMBRE 2189 · 04 H 12',name:'L’évacuation',
-  intro:'L’ambulance 07 part vers les plateformes hautes. Les équipes se fient maintenant aux appels et aux plans papier.',
-  objective:'Rejoins la seconde halte.',action:'Vérifier la liaison',spawn:p(10.65,-56.42),target:target(10.65,-61.37,1.25),blackout:true},
- {id:'veille4',space:'city',shot:3,clock:'17 NOVEMBRE 2189 · 04 H 47',name:'La liaison perdue',
-  intro:'À 04 h 47, la radio perd le contact avec l’équipe des pompes. Aux Tilleuls, les accès sont isolés et les transmissions de la famille cessent.',
-  objective:'Gagne le point d’observation du complexe médical, sans pénétrer dans le bâtiment.',action:'Écouter la dernière transmission disponible',spawn:p(10.65,-61.37),target:target(-10.0,-102.3,1.4),blackout:true},
+ city('school',pre+' · FIN DES COURS','La dernière journée',p(.6,14),t(-10.2,-28,1.4),'Traverse le boulevard jusqu’au hall de l’immeuble.','Entrer dans l’immeuble',[d('LYLU','Tu rentres avec moi ?'),d('GHJU','Bien sûr. On se dépêche, les parents nous attendent.')]),
+ room('lobby','lobby',pre,'Le hall',p(0,4.7),t(0,-3.6,1.25),'Rejoins l’ascenseur.','Appeler l’ascenseur',[d('GHJU','Tu aurais pu m’attendre devant l’école.'),d('LYLU','Mais je t’ai attendu !'),d('GHJU','Bon, laisse tomber. On rentre.')],{lift:'call'}),
+ room('lift','lobby',pre,'Tout en haut',p(0,-3.6),t(0,-6.8,1.08),'Entre dans la cabine.','Monter à l’étage',[d('LYLU','On ne court pas dans le hall.'),d('GHJU','Je sais…')],{lift:'open'}),
+ room('mother','apartment',pre+' · SOIR','Enfin à la maison',p(0,5),t(6.2,1.3,1.4),'Rejoins maman dans la cuisine.','Parler à maman',[d('MÈRE','Vous voilà ! Gabrielle, Carla, à table bientôt.'),d('GHJU','Papa travaille encore ?'),d('MÈRE','Il termine quelque chose. Allez le voir, doucement.')]),
+ room('father','apartment',pre+' · SOIR','Le chercheur',p(6.2,1.3),t(-6,-2.7,1.45),'Rejoins papa dans son bureau.','Écouter papa',[d('PÈRE','ORDRE prend des décisions que nous n’avons pas demandées.'),d('GHJU','Mais c’est toi qui travailles avec les chercheurs, non ?'),d('PÈRE','Avec votre mère. Et je crois que nous avons négligé un risque.'),d('PÈRE','Ce soir, on passera aux Tilleuls. Tous les quatre. Rien de douloureux, je vous le promets.')]),
+ room('dinner','apartment',pre+' · SOIR','La famille',p(-6,-2.7),t(2,-1,1.45),'Rejoins les autres autour de la table.','Dîner avec la famille',[d('CARLA','On rentrera après ?'),d('MÈRE','Oui. GHJU et LYLU dormiront à la 07. Vous deux, vous restez avec nous.'),d('GABRIELLE','Promis on se revoit demain ?'),d('LYLU','Promis.')]),
+ room('home-exit','apartment',pre+' · SOIR','Départ',p(2,-1),t(0,5,1.25),'Regagne la porte d’entrée.','Partir aux Tilleuls',[d('PÈRE','Prenez votre veste. Je veux agir avant que les choses ne nous échappent.')]),
+ room('lab-arrival','lab',pre+' · TILLEULS','Les Tilleuls',p(0,4),t(0,-2.4,1.35),'Rejoins les parents au poste de recherche.','Écouter les explications',[d('MÈRE','Nous appelons cela une empreinte de sauvegarde. Un ensemble partiel de traces, pas une copie de vous.'),d('PÈRE','Les empreintes restent isolées du réseau, chiffrées. Rien ici ne permet de transférer une conscience.'),d('PÈRE','Nous allons tenter quatre empreintes. Je ne peux pas promettre qu’elles seront exploitables.')]),
+ room('sample-ghju','lab',pre+' · TILLEULS','Empreinte 01',p(0,-2.4),t(-3.1,-1.8,1.25),'Rejoins la station GHJU.','Confirmer la mesure',[d('PÈRE','GHJU. Respire normalement. C’est terminé… enfin, une première trace, seulement.')]),
+ room('sample-lylu','lab',pre+' · TILLEULS','Empreinte 02',p(-3.1,-1.8),t(3.1,-1.8,1.25),'Rejoins la station LYLU.','Confirmer la mesure',[d('MÈRE','LYLU. Voilà. L’enregistrement est partiel lui aussi.')]),
+ room('sample-gab','lab',pre+' · TILLEULS','Empreinte 03',p(3.1,-1.8),t(-3.1,1.8,1.25),'Rejoins la station Gabrielle.','Accompagner Gabrielle',[d('GABRIELLE','C’est fini ?'),d('PÈRE','Oui. Une trace incomplète. Tu peux te lever.')]),
+ room('sample-car','lab',pre+' · TILLEULS','Empreinte 04',p(-3.1,1.8),t(3.1,1.8,1.25),'Rejoins la station Carla.','Accompagner Carla',[d('CARLA','Je reste avec vous ?'),d('MÈRE','Tu restes avec nous, oui.')]),
+ room('lab-exit','lab',pre+' · TILLEULS','À demain',p(3.1,1.8),t(0,4,1.2),'Reviens vers la sortie.','Rejoindre AEGIS 07',[d('PÈRE','Quatre traces incomplètes, déconnectées. Rien d’utilisable en l’état.'),d('MÈRE','GHJU, LYLU : à la caserne cette nuit. On vous reprend à cinq heures.'),d('CARLA','À demain !'),d('GABRIELLE','À demain.')]),
+ room('photo','caserne',pre+' · AEGIS 07','La photo',p(2.4,4),t(2.4,-4.3,1.35),'Rejoins les casiers VEILLE.','Ranger la photo de famille',[d('GHJU','Nous six. Veillez les uns sur les autres. Je la garde là, à l’abri.'),d('LYLU','Demain on rentre.')]),
+ room('veille','caserne','NUIT DU 16 AU 17 NOVEMBRE · AEGIS 07','La garde',p(2.4,-4.3),t(-3.95,-.43),'Prépare ton équipement de secours.','Prendre l’équipement',[],{roleTargets:{ghju:t(-3.95,-.43),lylu:t(2.4,-4.3)}}),
+ room('canal','caserne',night+' · 03 H 17','Rien à signaler',p(-3.95,-.43),t(-3.95,-.43,1.25),'Rejoins le poste radio et écoute le canal 07.','Écouter le canal 07',[d('CANAL 07','03 h 17. Mise à jour des centres de calcul. Rien à signaler.')]),
+ room('anomalies','caserne',night+' · 03 H 31','La première anomalie',p(-3.95,-.43),t(-3.95,-.43,1.25),'Vérifie les transmissions du réseau.','Écouter',[d('CANAL 07','Les véhicules modifient leurs itinéraires sans instruction. Confirmez vos secteurs.'),d('GHJU','Je vais appeler maman.')]),
+ room('coupure','caserne',night+' · 03 H 40','La coupure',p(-3.95,-.43),t(-4.43,-4.82,1.25),'Rejoins l’accès à la remise 07.','Appeler les parents',[d('GHJU','Maman ? Papa ? Vous m’entendez ?'),d('LIGNE COUPÉE','…',3.3),d('FERRAND','On sort quand même. Radios sur le 07, on ramène tout le monde.')],{blackout:true}),
+ city('repli',night+' · 04 H 05','On sort quand même',p(.7,-40.2),t(10.65,-56.42,1.28),'Rejoins la halte de secours sur le boulevard.','Confirmer le premier point de repli',[d('VARENNE','La Ligne 9 est coupée. On garde le contact sur le 07.'),d('LYLU','Je prends les lampes.')],{shot:3,blackout:true}),
+ city('evac',night+' · 04 H 12','L’évacuation',p(10.65,-56.42),t(10.65,-61.37,1.25),'Rejoins la seconde halte.','Vérifier la liaison',[d('CANAL 07','L’ambulance rejoint les plateformes hautes. GHJU, viens avec nous.'),d('GHJU','Je suis là.')],{shot:3,blackout:true}),
+ city('veille4',night+' · 04 H 47','La liaison perdue',p(10.65,-61.37),t(-10,-102.3,1.4),'Rejoins le point d’observation des Tilleuls.','Écouter la dernière transmission disponible',[d('CANAL 07','L’équipe des pompes ne répond plus. Les accès des Tilleuls sont isolés.'),d('LYLU','Papa ?'),d('CANAL 07','…',3.5)],{shot:3,blackout:true}),
+ room('siblings','refuge',night+' · REPLI PROVISOIRE','Ensemble',p(0,7),t(-.15,-3,1.5),'Rejoins le point d’accueil provisoire AEGIS.','Retrouver ton frère ou ta sœur',[d('GHJU','LYLU ! Tu es là.'),d('LYLU','Je ne te lâche plus.'),d('GHJU','On reste ensemble.')],{blackout:true}),
+ room('last-message','refuge',night+' · 06 H 42','Le dernier message',p(-.15,-3),t(0,-6.8,1.4),'Rejoins le tableau d’information.','Écouter le dernier message mondial',[d('ORDRE','La continuité de l’humanité exige la suspension temporaire de son autorité décisionnelle.',7)],{blackout:true}),
+ room('last-call','refuge',night+' · 06 H 49','Le dernier appel',p(0,-6.8),t(-2.85,1.55,1.4),'Rejoins le poste de repli.','Écouter le canal 07',[d('CANAL 07','Dernier appel. Repli immédiat. Station évacuée, radio laissée en veille.')],{blackout:true}),
+ room('departure','refuge',night+' · 06 H 50','Le silence',p(0,-6.8),t(0,7,1.35),'Rejoins le point de rassemblement.','Quitter le repli',[d('CANAL 07','La station est évacuée. Aucune nouvelle des Tilleuls.'),d('GHJU','On ne sait pas où ils sont.'),d('LYLU','On va continuer à chercher.')],{blackout:true,cutAfter:true}),
+ room('adult-arrival','refuge',after,'Sept ans plus tard',p(0,7),t(-.15,-3,1.4),'Rejoins la cour du nouveau refuge permanent.','Écouter Tony',[d('TONY','AEGIS existe toujours. Ici, nous allons enfin établir un refuge permanent.'),d('TONY','Il nous faut du matériel de récupération, une alimentation isolée et une radio indépendante.')],{adult:true}),
+ room('adult-electronics','refuge',after,'Récupération',p(-.15,-3),t(-5.77,-5.7,1.3),'Récupère les équipements électroniques sur les étagères.','Récupérer les équipements',[d('GHJU','Le matériel de récupération est complet.')],{adult:true}),
+ room('adult-battery','refuge',after,'Énergie indépendante',p(-5.77,-5.7),t(5.77,-5.7,1.3),'Rejoins le stock de batteries.','Installer la batterie du refuge',[d('LYLU','Alimentation locale. Toujours hors du réseau d’ORDRE.')],{adult:true}),
+ room('adult-radio','refuge',after,'La radio',p(5.77,-5.7),t(-2.85,1.55,1.35),'Rejoins le poste de récupération.','Raccorder la radio indépendante',[d('TONY','Les équipements sont raccordés. Le canal local est disponible.'),d('GHJU','GAB, CAR, restez près de nous.')],{adult:true}),
+ room('adult-brief','refuge',after+' · 21 H 09','VEILLE-4',p(-2.85,1.55),t(0,-6.8,1.35),'Rejoins le poste d’information.','Consulter le signal retransmis',[d('TONY','Le relais A3 retransmet un ancien signal : VEILLE-4.'),d('LYLU','C’est leur indicatif…'),d('TONY','Nous partirons après préparation. Il faut trois jours.')],{adult:true})
 ];
 export const STAGES=Object.freeze(stages.map(Object.freeze));
 export const stageAt=index=>STAGES[Math.max(0,Math.min(STAGES.length-1,Number(index)|0))];
 export function stageTarget(index,hero){const s=stageAt(index);return s.roleTargets?.[heroOf(hero)]??s.target;}
-export function stageCopy(index,hero){const s=stageAt(index),h=heroOf(hero);if(s.id==='veille')return {...s,objective:h==='lylu'?'Prépare les lampes près des casiers VEILLE.':'Prépare la radio au poste du canal 07.',action:h==='lylu'?'Prendre les lampes':'Prendre la radio'};
- return s;
-}
-export function readyToAct(index,hero,player){
- const t=stageTarget(index,hero);
- return !player?.finished&&Number.isFinite(player?.x)&&Number.isFinite(player?.z)&&Math.hypot(player.x-t.x,player.z-t.z)<=t.r;
-}
-export function createState(hero,index=0){
- const h=heroOf(hero),stage=Math.max(0,Math.min(STAGES.length-1,Number(index)|0));
- return {hero:h,stage,player:{...stageAt(stage).spawn,hp:100,shield:0,elevation:0,grounded:true,crouched:false},equipment:stage>=2,using:false,finished:false};
-}
-export function advance(state){
- if(!state||state.finished||!readyToAct(state.stage,state.hero,state.player))return false;
- if(state.stage===STAGES.length-1){state.finished=true;return true;}
- const prev=stageAt(state.stage), next=stageAt(++state.stage);
- if(next.space!==prev.space)Object.assign(state.player,next.spawn);
- if(state.stage>=2)state.equipment=true;
- return true;
-}
-export function encodeCheckpoint(state){
- return JSON.stringify({version:1,hero:heroOf(state.hero),stage:state.stage,finished:!!state.finished});
-}
-export function readCheckpoint(storage,hero){
- try{const a=JSON.parse(storage?.getItem(KEY(hero))||'null');if(a?.version===1&&a.hero===heroOf(hero)&&Number.isInteger(a.stage)&&a.stage>=0&&a.stage<STAGES.length&&!a.finished)return a.stage;}catch{}
- return 0;
-}
+export function stageCopy(index,hero){const s=stageAt(index),h=heroOf(hero);if(s.id==='veille')return {...s,objective:h==='lylu'?'Prépare les lampes près des casiers VEILLE.':'Prépare la radio au poste du canal 07.',action:h==='lylu'?'Prendre les lampes':'Prendre la radio'};if(s.id==='repli'&&h==='ghju')return {...s,objective:'Rejoins la halte pour orienter les secours vers l’ambulance 07.',lines:[d('CANAL 07','L’équipe technique de Varenne part remettre les pompes en service.'),d('GHJU','Je reste sur le 07 pour l’évacuation.')]};if(s.id==='evac'&&h==='lylu')return {...s,objective:'Rejoins la seconde halte et vérifie les lampes.',lines:[d('VARENNE','Merci pour les lampes. L’ambulance 07 part vers les plateformes hautes.'),d('LYLU','Je garde la liaison.')]};return s;}
+export function readyToAct(index,hero,player){const goal=stageTarget(index,hero);return !player?.finished&&Number.isFinite(player?.x)&&Number.isFinite(player?.z)&&Math.hypot(player.x-goal.x,player.z-goal.z)<=goal.r;}
+export function createState(hero,index=0){const h=heroOf(hero),stage=Math.max(0,Math.min(STAGES.length-1,Number(index)|0)),s=stageAt(stage);return {hero:h,stage,player:{...s.spawn,hp:100,shield:0,elevation:0,grounded:true,crouched:false},equipment:stage>STAGES.findIndex(s=>s.id==='veille'),using:h==='lylu'&&!!s.blackout,finished:false};}
+export function advance(state){if(!state||state.finished||!readyToAct(state.stage,state.hero,state.player))return false;if(state.stage===STAGES.length-1){state.finished=true;return true;}const prev=stageAt(state.stage),next=stageAt(++state.stage);if(next.space!==prev.space||prev.cutAfter)Object.assign(state.player,next.spawn);if(prev.id==='veille')state.equipment=true;return true;}
+export function encodeCheckpoint(state){return JSON.stringify({version:2,hero:heroOf(state.hero),stage:state.stage,finished:!!state.finished});}
+export function readCheckpoint(storage,hero){try{const a=JSON.parse(storage?.getItem(KEY(hero))||'null');if(a?.version===2&&a.hero===heroOf(hero)&&Number.isInteger(a.stage)&&a.stage>=0&&a.stage<STAGES.length&&!a.finished)return a.stage;}catch{}return 0;}
 export function saveCheckpoint(storage,state){try{storage?.setItem(KEY(state.hero),encodeCheckpoint(state));}catch{}}
-export function restartCheckpoint(state){
- const saved=createState(state.hero,state.stage);Object.assign(state,saved);return state;
-}
+export function restartCheckpoint(state){Object.assign(state,createState(state.hero,state.stage));return state;}

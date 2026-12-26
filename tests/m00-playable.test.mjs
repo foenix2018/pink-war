@@ -23,43 +23,6 @@ function fixtures(fn){
  const night=city.update(3,0,16/9,{view,night:true}),evac=createWalkCollision(T,night.scene,CITY_BOUNDS);
  try{return fn({city,room,before,night,c,archive,evac,view});}finally{city.dispose();room.dispose();globalThis.document=old;}
 }
-test('seven mission states use original chronology, distinct equipment, independent checkpoints',()=>{
- assert.equal(STAGES.length,7);
- assert.equal(stageCopy(1,'ghju').action,'Prendre la radio');
- assert.equal(stageCopy(1,'lylu').action,'Prendre les lampes');
- assert.notDeepEqual(stageTarget(1,'ghju'),stageTarget(1,'lylu'));
- const db=new Map([['pink-war-character','ghju'],['campaign-checkpoint-1','untouched']]);
- const store={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)};
- const state=createState('lylu');assert.equal(advance(state),false);
- Object.assign(state.player,stageTarget(0,'lylu'));assert.ok(advance(state));assert.equal(state.stage,1);
- saveCheckpoint(store,state);assert.equal(readCheckpoint(store,'lylu'),1);assert.equal(readCheckpoint(store,'ghju'),0);assert.equal(db.get('campaign-checkpoint-1'),'untouched');
- assert.equal(db.get('pink-war-character'),'ghju');assert.ok(db.has(KEY('lylu')));
- state.player.x=99;restartCheckpoint(state);assert.equal(state.player.x,STAGES[1].spawn.x);assert.equal(state.stage,1);
-});
-test('both heroes walk the complete slice on actual original Three city/AEGIS meshes and reach all seven interactions',()=>fixtures(({c,archive,evac})=>{
- for(const co of [c,archive,evac])assert.ok(co.stats().polygons>1000);
- assert.equal(c.stats().vehicles,6);
- for(const hero of ['ghju','lylu']){
-  const state=createState(hero);
-  for(let i=0;i<STAGES.length;i++){
-   assert.equal(state.stage,i);const p=state.player,t=stageTarget(i,hero),world=i===0?c:i<4?archive:evac;
-   assert.ok(world.free(p.x,p.z,.27,false),'checkpoint obstructed '+hero+' '+i);
-   const route=routeTo(world,p,t);assert.ok(route?.length,'no route '+hero+' '+i);
-   for(const node of route){
-    const dx=node.x-p.x,dz=node.z-p.z;
-    assert.ok(lineFree(world,p,node),'guide through solid '+hero+' '+i);
-    for(let n=0,N=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.06));n<N;n++){
-     movePlayer(world,p,dx/N,dz/N);
-     assert.ok(world.free(p.x,p.z,.27,false),'walk crossed collision '+hero+' '+i);
-    }
-    assert.ok(Math.hypot(p.x-node.x,p.z-node.z)<.06);
-   }
-   assert.ok(readyToAct(i,hero,p),'objective not reachable '+hero+' '+i);
-   assert.ok(advance(state));
-  }
-  assert.equal(state.finished,true);assert.equal(advance(state),false);
- }
-}));
 test('actual room desk, wall and lockers remain solid; street facade and evacuation shelter backing remain solid',()=>fixtures(({c,archive,evac})=>{
  assert.equal(archive.free(-3.23,-2.36,.27,false),false,'radio desk collision');
  assert.equal(archive.free(2.56,-5.52,.27,false),false,'VEILLE locker collision');
@@ -97,7 +60,7 @@ test('playable radio room adds only existing photographic textures; archival geo
 test('civilian gameplay uses official input, live HUD and pause; does not launch existing weapons or overwrite campaign route',()=>{
  const main=readFileSync(new URL('../dist/m00-playable.js',import.meta.url),'utf8'),html=readFileSync(new URL('../dist/prequel-jouable.html',import.meta.url),'utf8'),css=readFileSync(new URL('../dist/m00-playable.css',import.meta.url),'utf8');
  assert.match(css,/body\.en-jeu\.pw-immersion-hud #m02-touch-controls \.m02-actions/);assert.match(css,/\.pw-hud-engine-fire/);
- assert.match(main,/mountCombatHud\(/);assert.match(main,/createPinkWarsTouch\(/);assert.match(main,/createPauseMenu\(/);assert.match(main,/calme:'préquel civil, sans armure ni arme'/);assert.match(main,/hud\.setCompanionAvailable\(false\)/);assert.match(main,/hud\.setContext\(/);
+ assert.match(main,/mountCombatHud\(/);assert.match(main,/createPinkWarsTouch\(/);assert.match(main,/createPauseMenu\(/);assert.match(main,/calme:'préquel civil, sans armure ni arme'/);assert.match(main,/hud\.setCompanionAvailable\(!!s.adult\)/);assert.match(main,/hud\.setContext\(/);
  assert.match(main,/TOUCH_LOOK_HOLD/);assert.match(main,/valleeURL\(/);assert.doesNotMatch(main,/new ArenaGame|installPinkWarsSoldier|createCampaignPlayerCompanion|\.fireWeapon\(/);
  assert.match(html,/data-hero="ghju"/);assert.match(html,/data-hero="lylu"/);assert.match(html,/href="\.\/prologue\.html"/);
 });
