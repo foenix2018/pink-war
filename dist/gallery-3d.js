@@ -1,7 +1,8 @@
 import {OT01_CODE,canonicalOT01Name} from './ot01-identity.js';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
-import {parseGalleryOutfit,GALLERY_ENCOUNTERS} from './gallery-collection.js';
+import {parseGalleryOutfit,GALLERY_ENCOUNTERS,canonicalRempartGalleryName} from './gallery-collection.js';
+import {createRempartGalleryDemo} from './gallery-rempart.js';
 import {shadowOverlay} from './shadow-reach-policy.js';
 import {installShadowReach} from './shadow-reach.js';
 import {watchShadowMode,shadowsEnabled,shadowAppearance} from './shadow-options.js';
@@ -18,7 +19,7 @@ const arButton = $('ar-launch'), modelViewer = $('model');
 const galleryProfile={...graphicsProfile(navigator,'high',true),preserveFrameEffects:true};
 const renderer = new WebGPURenderer({canvas, antialias: galleryProfile.antialias, alpha: false, forceWebGL:true});
 const rendererReady=renderer.init().then(()=>{installShadowReach(renderer);installRenderBudget(renderer,galleryProfile);});
-const galleryBuildVersion='tenues-natives-1213';
+const galleryBuildVersion='rempart-b11-v3';
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.22;
@@ -64,14 +65,15 @@ const palette=(profile)=>({
  monster:new T.MeshStandardMaterial({color:0x4d5861,metalness:.5,roughness:.5})
 });
 let arPoseLocked=false;
-const companionControls=$('companion-voice-controls'),companionStatus=$('companion-voice-status');
+const companionControls=$('companion-voice-controls'),companionStatus=$('companion-voice-status'),rempartControls=$('rempart-controls'),rempartFire=$('rempart-fire');
+function showRempartControls(active){if(rempartControls)rempartControls.hidden=!active?.rempart;if(rempartFire){rempartFire.textContent=active?.isFiring?.()?'■ ARRÊTER LE TIR':'▶ TESTER LE CANON';rempartFire.setAttribute('aria-pressed',String(!!active?.isFiring?.()));}}
 let companionAudio=null;
 let item=null, requestId=0, running=false, autoRotate=true, bearing=.48, elevation=.18, zoom=4.1, previousTime=0, exportUrls=[], arReady=false;
 let lastCanvasWidth=0,lastCanvasHeight=0,lastPixelRatio=0,renderPending=false,groundTick=0,frameFailure=false;
 const tabletOrMobile=/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
 const previewRatioCap=tabletOrMobile?1.22:1.5;
 const weaponNames={'VX-9':0,'NEXUS V9':1,'ARES X9':2,'THORN':3,'NOVA':4,'ÉCLIPSE-01':5,'AURORA':5,'M–12':6,'VX-9 DUO':7,'VORTEX AR-7':8,'VOLTIS IEM':9,'SILEX–40 VESPER':10};
-const enemyForms={'SP-09':'sp09',[OT01_CODE]:'spectre','R-11':'bulwark','SY-05':'synth','P-07':'stalker','PO-07':'stalker','BR-11':'brute','TR-15':'listener','RPT-17':'scuttler','S-19':'probe'};
+const enemyForms={'SP-09':'sp09',[OT01_CODE]:'spectre','B-11':'bulwark','SY-05':'synth','P-07':'stalker','PO-07':'stalker','BR-11':'brute','TR-15':'listener','RPT-17':'scuttler','S-19':'probe'};
 const surfaceMat=color=>new T.MeshStandardMaterial({color,metalness:.52,roughness:.47});
 function clearExports(){for(const u of exportUrls)URL.revokeObjectURL(u);exportUrls=[];}
 function setStatus(message){status.textContent=message;}
@@ -97,7 +99,7 @@ if(arMode!=='quick-look'&&navigator.xr?.isSessionSupported){
 
 const extraNames=new Set(['NOX-1','GHJU · CIVIL','LYLU · CIVIL',...GALLERY_ENCOUNTERS.map(e=>e.name)]);
 async function actualObject(name){
- name=canonicalOT01Name(name);
+ name=canonicalRempartGalleryName(canonicalOT01Name(name));
  const outfit=parseGalleryOutfit(name);
  if(outfit||name==='GHJU'||name==='LYLU'){
   const hero=outfit?.hero??name;
@@ -166,9 +168,10 @@ async function actualObject(name){
  const eliteBoss=GALLERY_ENCOUNTERS.find(e=>e.name===name&&e.form);
  if(eliteBoss){
   // Boss de campagne à châssis de série : même fabrique et même gabarit d'élite que dans les chapitres.
-  const {createEnemyFactory}=await import('./enemies.js?v=sy05-2');
-  const root=createEnemyFactory(palette(),{detail:eliteBoss.form==='brute'&&tabletOrMobile?'low':'high'}).create(true,true,eliteBoss.form);
+  const {createEnemyFactory}=await import('./enemies.js?v=rempart-b11-v3');
+  const root=createEnemyFactory(palette(),{detail:['brute','bulwark'].includes(eliteBoss.form)&&tabletOrMobile?'low':'high'}).create(true,true,eliteBoss.form);
   const source=name+' · '+eliteBoss.model+' · châssis réel du jeu';
+  if(eliteBoss.form==='bulwark')return createRempartGalleryDemo(root,{elite:true,source:name+' · Rempart B-11 d’élite · huit tubes rotatifs'});
   if(eliteBoss.form==='brute'){
    await root.userData.ready;
    return {root,front:true,source,animate:t=>root.userData.animate(t,0,false,{},t),dispose:()=>{root.removeFromParent();root.userData.disposeBR11?.();}};
@@ -176,10 +179,10 @@ async function actualObject(name){
   return {root,source,animate:t=>root.userData.animate?.(t,0,false,{},t)};
  }
  if(Object.hasOwn(enemyForms,name)){
-  const {createEnemyFactory}=await import('./enemies.js?v=sy05-2');
+  const {createEnemyFactory}=await import('./enemies.js?v=rempart-b11-v3');
   const mats=palette();
   if(name==='S-19')(await import('./probe-s19-v3.js')).preferFullS19();
-  const form=enemyForms[name],root=createEnemyFactory(mats,{detail:(form==='brute'||form==='spectre'||form==='listener'||form==='synth')&&tabletOrMobile?'low':'high'}).create(false,true,form);
+  const form=enemyForms[name],root=createEnemyFactory(mats,{detail:(form==='brute'||form==='spectre'||form==='listener'||form==='synth'||form==='bulwark')&&tabletOrMobile?'low':'high'}).create(false,true,form);
   if(form==='brute'){
    const loaded=await root.userData.ready;
    const source=loaded?'BR-11 · Brute · siège lourd · 2,70 m · marteau hydraulique':'BR-11 · châssis de secours V3';
@@ -188,6 +191,7 @@ async function actualObject(name){
   }
   if(form==='spectre')return {root,front:true,source:OT01_CODE+' · Ombre traqueuse · chasseur de proximité',animate:t=>root.userData.animate(t,0,false,{},t)};
   if(form==='listener')return {root,front:true,source:'TR-15 · Traqueur · unité acoustique',animate:t=>root.userData.animate(t,0,false,{ranged:true},t)};
+  if(form==='bulwark')return createRempartGalleryDemo(root);
   if(form==='synth')return {root,front:true,source:'SY-05 · Synthétique · androïde tactique N-08',animate:t=>root.userData.animate(t,0,false,{ranged:true},t)};
   if(form==='stalker')return {root,front:true,source:'P-07 · Poursuivant · infanterie légère d’ORDRE',animate:t=>root.userData.animate(t,0,false,{},t)};
   if(form==='probe'){
@@ -314,12 +318,12 @@ function draw(now){
  requestAnimationFrame(draw);
 }
 function startDraw(){if(!running){running=true;renderer.frameBudget?.resetTiming();previousTime=performance.now();requestAnimationFrame(draw);}}
-window.galleryClose=()=>{questAR?.end();item?.stopSpeaking?.();if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
+window.galleryClose=()=>{questAR?.end();item?.stopSpeaking?.();item?.setFiring?.(false);showRempartControls(null);if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
 window.galleryAngle=(side='face')=>{bearing=(item?.front?Math.PI:0)+(side==='dos'?Math.PI:side==='profil'?Math.PI/2:.30);elevation=.12;zoom=item?.outfit?3.65:4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+(item?.name==='BASTION-RX'?-.5:item?.name==='SP-09'?-.48:.45);elevation=item?.name==='BASTION-RX'?-.16:.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryToggleRotation=()=>{autoRotate=!autoRotate;$('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';};
 window.galleryBuild=async(name,{keepAngle=false}={})=>{
- name=canonicalOT01Name(name);
+ name=canonicalRempartGalleryName(canonicalOT01Name(name));
  const previous={bearing,elevation,zoom,autoRotate};
  window.galleryClose();const token=++requestId;
  setStatus('Chargement du modèle actif · '+galleryBuildVersion+'…');
@@ -330,7 +334,7 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
   if(token!==requestId||viewer.hidden){entry.dispose?.();return;}
   const repaired=repairMissingMaterials(entry.root);
   const count=fitObject(entry.root);
-  item={...entry,name};
+  item={...entry,name};showRempartControls(item);
   if(companionControls){companionControls.hidden=name!=='GAB-1'&&name!=='CAR-14';
    if(!companionControls.hidden){
     companionControls.dataset.identity=name;
@@ -352,6 +356,7 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
   arButton.disabled=false;startDraw();
  }catch(e){if(token!==requestId)return;setStatus('Échec '+galleryBuildVersion+' · '+name+' : '+(e.message||e)+' · '+String(e.stack||'').slice(0,520));arButton.disabled=true;console.error('Galerie Pink Wars',name,e);}
 };
+rempartFire?.addEventListener('click',()=>{if(!item?.rempart||arPoseLocked||questAR?.active)return;item.setFiring(!item.isFiring());showRempartControls(item);});
 $('companion-combat')?.addEventListener('click',()=>{
  if(item?.name!=='GAB-1'&&item?.name!=='CAR-14')return;item.stopSpeaking?.();companionStatus.textContent='COMBAT · OPTIQUE SEULE';
 });
@@ -368,6 +373,7 @@ $('companion-speak')?.addEventListener('click',()=>{
 window.galleryAR=async()=>{
  if(!item)return;
  const active=item;
+ if(active.rempart){active.setFiring(false);showRempartControls(active);}
  if(arCheckPending){
   setStatus('Détection de la réalité mixte… réessaie dans un instant.');return;
  }
@@ -562,7 +568,7 @@ async function renderGalleryThumbnail(name){
   centered.add(actor.root);
   stage.thumbPivot.add(centered);
   let selectedCamera=stage.thumbCamera;
-  if(isPortrait&&name!=='S-19'){
+  if(isPortrait&&name!=='S-19'&&!actor.rempart){
    // A REAL three-quarter frontal headshot, not a stretched/zoomed CSS bitmap:
    // keep the actual native head meshes, and crop using camera framing.
    let headCenter=new T.Vector3(center.x,box.min.y+size.y*.84,center.z);
@@ -618,7 +624,7 @@ async function renderGalleryThumbnail(name){
    cam.position.set(distance*.21,distance*.06,-distance);cam.lookAt(0,0,0);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
    selectedCamera=cam;
   }else{
-   // Weapons, companion spheres and the S-19 retain the full-object shot.
+   // Rempart keeps its full silhouette, including cannon and shield, like the S-19.
    const scale=2.1/Math.max(size.x,size.y,size.z,.02);
    centered.position.set(-center.x,-center.y,-center.z);
    stage.thumbPivot.scale.setScalar(scale);
@@ -676,7 +682,7 @@ async function processGalleryThumbnails(){
  }
 }
 window.galleryRequestThumbnail=(name,img)=>{
- name=canonicalOT01Name(name);
+ name=canonicalRempartGalleryName(canonicalOT01Name(name));
  if(!name||!img)return;
  if(galleryThumbCache.has(name)){applyGalleryThumbnail(img,galleryThumbCache.get(name));return;}
  let waiters=galleryThumbWaiters.get(name);

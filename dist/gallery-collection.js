@@ -1,6 +1,8 @@
 import {ARMOR_STAGES,suitCapabilities} from './armor-progression.js';
 import {jetpackDuration} from './locomotion.js';
 
+// B-11 is the visible name; R-11 remains accepted by bookmarked gallery URLs.
+export const canonicalRempartGalleryName=name=>name==='R-11'||name==='REMPART B-11'?'B-11':name;
 export const GALLERY_HEROES=Object.freeze(['GHJU','LYLU']);
 export const outfitKey=(hero,level)=>`${hero}:TENUE:${level}`;
 export function parseGalleryOutfit(value){
@@ -22,7 +24,7 @@ export function outfitDetails(level){
 }
 export const GALLERY_ENCOUNTERS=Object.freeze([
  // `form` : châssis de série du jeu en version d'élite (même fabrique que les chapitres) ; sans `form`, modèle dédié de la rencontre.
- {name:'GARDIEN DE PORTIQUE BS01',chapter:4,form:'bulwark',model:'Rempart d’élite',text:'Rempart d’élite posté au portique du chapitre 4 : mêmes boucliers articulés que le R-11, gabarit d’élite, résistance ×2,2.'},
+ {name:'GARDIEN DE PORTIQUE BS01',chapter:4,form:'bulwark',model:'Rempart B-11 d’élite',text:'Rempart d’élite posté au portique du chapitre 4 : châssis B-11, canon rotatif à huit tubes, bouclier quatre panneaux, gabarit d’élite, résistance ×2,2.'},
  {name:'CERBÈRE-Ω',chapter:5,model:'quadrupède de la Ligne 9',text:'Châssis à quatre appuis. Modèle de la rencontre dans la Ligne 9.'},
  {name:'TRAQUEUR ALPHA',chapter:5,form:'listener',model:'Traqueur d’élite',text:'Traqueur d’élite de la chambre de la Ligne 9 : mêmes paraboles acoustiques que le TR-15, gabarit d’élite, résistance ×3.'},
  {name:'N-08 · UNITÉ EXPÉRIMENTALE',chapter:6,form:'synth',model:'Synthétique d’élite',text:'Prototype du chapitre 6 : châssis du SY-05 en version d’élite, résistance ×2,4, il apprend où le joueur se tient.'},

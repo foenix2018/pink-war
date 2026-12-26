@@ -64,7 +64,7 @@ export function createReco1Pose(asset,states,rig={}){
   else if(rig.limitRunHover&&pose.grounded){
    // Keep the brief run suspension, but remove the retargeting lift that made
    // the entire silhouette skate above the deck. Never alter simulation height.
-   const y=soleY(),correction=T.MathUtils.clamp(y,ground,ground+.026)-y;
+   const y=rig.soleY?rig.soleY():soleY(),correction=T.MathUtils.clamp(y,ground,ground+.026)-y;
    actor.position.y+=correction;actor.updateMatrixWorld(true);
   }
   if(states.mode==='search')bone('Head').quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(0,Math.sin(t*.65)*.22,0)));

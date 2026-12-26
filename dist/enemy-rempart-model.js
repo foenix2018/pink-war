@@ -1,3 +1,4 @@
+import {siegeShell} from './b11-shell.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {merge,matrix,limb} from './geo.js';
 import {profiledPanel} from './armor-profiles.js';
@@ -24,6 +25,7 @@ const outlines={
  jaw:[[-.13,-.08],[.10,-.08],[.15,0],[.12,.09],[-.11,.10],[-.16,.03]]
 };
 export function rempartGeometry(detail='high',chassisFinish=null){
+ if(chassisFinish!=='m12')return siegeShell(detail);
  const low=detail==='low',m12=chassisFinish==='m12',key=detail+(m12?':m12':'');if(cache.has(key))return cache.get(key);
  const pieces=[],add=(bone,key,g,m)=>{const geometry=g.clone();if(m){geometry.applyMatrix4(m);if(m.determinant()<0){const index=geometry.index?Array.from(geometry.index.array):Array.from({length:geometry.attributes.position.count},(_,i)=>i);for(let i=0;i<index.length;i+=3)[index[i+1],index[i+2]]=[index[i+2],index[i+1]];geometry.setIndex(index);}}
  // Keep all helmet components (including its optical slit) ahead of the breastplate.
