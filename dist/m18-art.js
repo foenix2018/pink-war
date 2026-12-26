@@ -27,7 +27,7 @@ import {buildHelixAccess} from './m18-helix-entry-art.js';
 import {attachHelixSectorRoofs} from './m18-helix-roofs.js';
 import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
 import {createHelixNeuralStack} from './m18-neural-stack.js';
-import {createHelixTestimony} from './m18-helix-testimony.js';
+import {createHelixTestimony} from './m18-helix-testimony.js?v=blender-synoptic-1';
 import {HELIX_DAWN,paintHelixDepth} from './m18-helix-depth.js';
 import {helixRoomDoor,helixCeiling,helixTrailPlaque} from './m18-helix-fixtures.js';
 import {renderAnchorBank} from './m18-anchor-bank.js';
@@ -126,7 +126,7 @@ export function createM18Art(T,scene,{quality='normal',webgpu=false,characterId=
  const mounted=(p)=>sign(p.title,p.x,p.y,p.z,p.w,p.h,undefined,{yaw:p.yaw,sub:p.sub,family:p.family,mounted:true});
  const mount=(p)=>box(p.x,p.y,p.z,p.w,p.h,p.d,'steel',p.yaw||0);
 
- const testimony=createHelixTestimony(T,root);
+ const testimony=createHelixTestimony(T,root,{compact});
  const noTestimonyMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const lightSources=[],lightPool=Array.from({length:compact?3:5},()=>{const l=new T.PointLight(0xffffff,0,20,2);root.add(l);return l;});function light(x,y,z,color,energy=18,range=18){const l={position:new T.Vector3(x,y,z),color,intensity:energy,distance:range};lightSources.push(l);return l;}let lastLight=-10;function updateLights(t,p){if(t-lastLight>.18||t<lastLight){lastLight=t;const x=p?.x??-103,y=(p?.elevation??4)+1.5,z=p?.z??76;const selected=lightSources.map(l=>({l,d:Math.hypot(l.position.x-x,l.position.y-y,l.position.z-z)})).filter(a=>a.d<a.l.distance+12).sort((a,b)=>a.d-b.d).slice(0,lightPool.length);lightPool.forEach((l,i)=>{const a=selected[i]?.l;l.userData.source=a||null;if(a){l.position.copy(a.position);l.color.setHex(a.color);l.distance=a.distance;}});}lightPool.forEach(l=>{l.intensity=l.userData.source?.intensity||0;});}
  function rail(a,b){renderInfrastructure(railDetail(a,b,{compact}),{box,beam});}

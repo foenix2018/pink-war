@@ -1,12 +1,13 @@
+import {attachM18Synoptic} from './m18-synoptic-blender.js?v=1';
 import {createHumanActor,loadHumanBody,loadHumanClips} from './human-actor.js';
 import {attachChercheurCanopy} from './m18-chercheur-canopy.js';
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {KESSLER_MARK,HELIX_SYNOPTIC,HELIX_SERVICE_RACKS,convergenceChoiceAt} from './m18-prise-de-decision.js';
 const WITNESS='civ_f07';   // l'ingénieure qui a travaillé avec le père (histoire V3)
-export function createHelixTestimony(T,world,{mark=KESSLER_MARK,synoptic=HELIX_SYNOPTIC,serviceRacks=HELIX_SERVICE_RACKS}={}){
+export function createHelixTestimony(T,world,{mark=KESSLER_MARK,synoptic=HELIX_SYNOPTIC,serviceRacks=HELIX_SERVICE_RACKS,compact=false,edition='legacy'}={}){
  const g=new T.Group();g.name='CONVERGENCE / témoignage de l’ingénieure';world.add(g);
- const chamber=attachChercheurCanopy(T,g);
+ const legacy=edition!=='18bis';const chamber=legacy?attachChercheurCanopy(T,g):{stats:{edition:'18bis',bakedCeiling:true,legacyHardware:false},dispose(){}};
  const source=new T.Group();source.name='HELIX / synoptique des services civils';
  source.position.set(synoptic.x,synoptic.y,synoptic.z);source.rotation.y=synoptic.yaw;g.add(source);
  let disposed=false,actor=null,lastCard='',lit='integrite',visual=null,loaded=false;
@@ -67,24 +68,25 @@ export function createHelixTestimony(T,world,{mark=KESSLER_MARK,synoptic=HELIX_S
   const geom=mergeGeometries(list);list.forEach(g=>g.dispose());
   if(geom){geometries.add(geom);cluster.add(new T.Mesh(geom,m));}
  }
- place(box,frame,[-134.0,14.31,-38.82],[2.65,.135,.30],g);
+ if(legacy){place(box,frame,[-134.0,14.31,-38.82],[2.65,.135,.30],g);
  place(box,lightGlass,[-133.95,14.27,-38.81],[2.50,.057,.16],g);
  for(const x of [-135.16,-132.84]){
   place(box,zinc,[x,14.75,-38.82],[.075,.85,.10],g);
   place(box,frame,[x,15.17,-38.82],[.29,.061,.17],g);
  }
- const faceLight=new T.PointLight(0xffe0b5,39,7.3,2);faceLight.position.set(-133.07,14.18,-38.7);g.add(faceLight);
+ const faceLight=new T.PointLight(0xffe0b5,39,7.3,2);faceLight.position.set(-133.07,14.18,-38.7);g.add(faceLight);}
  const c=document.createElement('canvas');c.width=640;c.height=380;
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const screen=new T.MeshBasicMaterial({map,toneMapped:false});mats.add(screen);
  const pane=new T.PlaneGeometry(1.63,.98);geometries.add(pane);place(pane,screen,[0,1.71,.003],[1,1,1]);
- let last=null;
- const ready=Promise.all([loadHumanBody(WITNESS),loadHumanClips()]).then(([body,clips])=>{
+ let last=null,synopticBlender=null;const oldPhysical=source.children.filter(o=>o.isMesh&&o.material!==screen);
+ const physicalReady=attachM18Synoptic(T,source,oldPhysical,{compact}).then(v=>{synopticBlender=v;});
+ const humanReady=Promise.all([loadHumanBody(WITNESS),loadHumanClips()]).then(([body,clips])=>{
   if(disposed)return;
   const human=createHumanActor(WITNESS,body,clips,{seed:18});human.setIntent({armed:false});
   human.root.name='Ingénieure · HELIX';human.root.userData.shadowActor={scale:.96};human.root.visible=false;g.add(human.root);
   actor={human};loaded=true;
- }).catch(e=>console.warn('N18 / ingénieure',e));
+ }).catch(e=>console.warn('N18 / ingénieure',e));const ready=Promise.all([humanReady,physicalReady]);
  const ease=t=>Math.max(0,Math.min(1,t));
  function drawCard(key){
   const ctx=c.getContext('2d');const colors={integrite:'#98b9bd',services:'#ffb282',separer:'#9fedce'};
@@ -123,6 +125,6 @@ export function createHelixTestimony(T,world,{mark=KESSLER_MARK,synoptic=HELIX_S
   }
   last=timestamp;
  }
- return{ready,update,stats:()=>({visible:g.visible,actorVisible:!!actor?.human.root.visible&&g.visible,loaded,serviceRacks:serviceRacks.length,chamber:chamber.stats,mode:lit,line:visual?.line?.key||null}),
-  dispose(){disposed=true;chamber.dispose();actor?.human.root.removeFromParent();g.removeFromParent();map.dispose();for(const m of mats)m.dispose();for(const geom of geometries)geom.dispose();}};
+ return{ready,update,stats:()=>({visible:g.visible,actorVisible:!!actor?.human.root.visible&&g.visible,loaded,serviceRacks:serviceRacks.length,chamber:chamber.stats,synopticBlender:synopticBlender?.report,mode:lit,line:visual?.line?.key||null}),
+  dispose(){disposed=true;synopticBlender?.dispose();chamber.dispose();actor?.human.root.removeFromParent();g.removeFromParent();map.dispose();for(const m of mats)m.dispose();for(const geom of geometries)geom.dispose();}};
 }

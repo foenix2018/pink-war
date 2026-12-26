@@ -1,4 +1,4 @@
-import {createHelixTestimony} from './m18-helix-testimony.js';
+import {createHelixTestimony} from './m18-helix-testimony.js?v=blender-synoptic-1';
 import {buildM18Blender,PORTE,porteOuverture} from './m18-decor.js';
 import {INTERACTIONS,EXPLORATION_LOGS} from './m18bis-campaign-layout.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
@@ -20,7 +20,7 @@ export function createM18BisCampaignArt(T,scene,{compact,characterId,loadHeroTex
   marker.name=a.label;unit.add(marker);map.set(a.id,{marker,done:false,available:!!a.log});
  }
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,showcase:{x:-2.1,y:0,z:-5.2},loadHeroTexture});
- const testimony=createHelixTestimony(T,scene,{mark:{x:8.10,y:0,z:-110.95,yaw:.33},synoptic:{x:4.98,y:0,z:-114.18,yaw:1.55},serviceRacks:[]});
+ const testimony=createHelixTestimony(T,scene,{mark:{x:8.10,y:0,z:-110.95,yaw:.33},synoptic:{x:4.98,y:0,z:-114.18,yaw:1.55},serviceRacks:[],compact,edition:'18bis'});
  const ready=Promise.all([buildM18Blender(T,scene,{compact,renderer}),partner.ready,testimony.ready]).then(([rendered])=>{art=rendered;});
  const apply=(s)=>{s.marker.material=s.done?done:s.available?active:off;};
  const reset=()=>{opened=false;door=0;art?.coreDoor?.(0);};
