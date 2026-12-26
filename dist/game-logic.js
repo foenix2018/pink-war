@@ -31,7 +31,7 @@ import {ensureEnemyBubble,shieldFacesSource,tracePlayerShield,traceEnemyShield,p
 import {createArenaTurrets,fortressWaveUnit,turretHitbox,damageDefenseTurret,updateArenaTurrets} from './arena-defense.js';
 import {isReco1,reco1ProjectileScale} from './reco1-profile.js';
 import {trooperInit,trooperReady,trooperAim,trooperAfterShot} from './human-combat-ai.js';
-import {tacticalOrder,grenadeAvoidance} from './tactical-enemies.js';
+import {tacticalOrder,grenadeAvoidance,npcCoverEligible,mobileCoverOrder} from './tactical-enemies.js';
 import {squadOrder,relayVisualContact,clearSquadFiringLane,registerIncomingFire} from './enemy-squads.js';
 import {individualCombatOrder} from './enemy-brain.js';
 import {specialistCombatOrder,specialistVisualRelay} from './enemy-specialists.js';
@@ -1304,7 +1304,7 @@ export class ArenaGame {
         crossing?{point:crossing,stopDistance:.22,state:'advance',speedScale:1,canFire:seen}:null;
       const order=stairRoute?null:hunter?
         (seen?(grenadeAvoidance(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||specialistCombatOrder(e,tacticContext)):null):
-        (grenadeAvoidance(e,tacticContext)||individualCombatOrder(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||this.squadMind.order(this,e,tacticContext)||searchContactOrder(e,tacticContext)||(coverFirst?(tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)):null)||specialistCombatOrder(e,tacticContext)||tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)||this.sectorOrder?.(e,tacticContext));
+        (grenadeAvoidance(e,tacticContext)||individualCombatOrder(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||(npcCoverEligible(e)?mobileCoverOrder(e,tacticContext):null)||this.squadMind.order(this,e,tacticContext)||searchContactOrder(e,tacticContext)||(!npcCoverEligible(e)&&coverFirst?(tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)):null)||specialistCombatOrder(e,tacticContext)||(!npcCoverEligible(e)?(tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)):null)||this.sectorOrder?.(e,tacticContext));
       e.combatPose=order?.state||(hunter&&!seen?'patrol':'advance');
       e.coverCrouch=((e.coverCrouch||0)+((order?.crouchAmount??Number(!!order?.crouched))-(e.coverCrouch||0))*(1-Math.exp(-dt*12)));
       if(order){destinationX=order.point.x;destinationZ=order.point.z;}
@@ -1355,7 +1355,7 @@ export class ArenaGame {
       if((e.stunnedUntil||0)<=this.time)e.attackTimer-=dt;
       // Tir de couverture : l'escouade vise le dernier endroit vu, jamais la position réelle d'un joueur caché.
       const covering=!seen&&order?.suppress?order.suppress:null,sighted=seen||!!covering;
-      if(!sighted||e.stunnedUntil>this.time){e.burstRemaining=0;e.chargeProgress=0;e.shotIntent=null;}
+      if(!sighted||e.stunnedUntil>this.time||npcCoverEligible(e)&&e.tactics?.cover&&!order?.canFire){e.burstRemaining=0;e.chargeProgress=0;e.shotIntent=null;}
       else e.chargeProgress=e.ranged&&e.attackTimer>0&&e.attackTimer<.25?1-e.attackTimer/.25:0;
       // Never attack through walls or while merely searching the last seen position.
       const attackAllowed=(!order||order.canFire)&&(e.awareness==='engaged'||!!covering)&&(e.form!=='trooper'||trooperReady(e,this.time,sighted));

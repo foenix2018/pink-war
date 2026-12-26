@@ -3,7 +3,7 @@
 // appui, débordement, tir de couverture, grenade, fouille, repli quand il est blessé. Il quitte sa pièce, change de niveau
 // de sol par les pentes et les marches, et revient à son poste par le chemin qu'il a pris.
 // Le module décide et déplace ; le dessin, la chute et le butin restent dans m08-augmented-guards.js.
-import {grenadeAvoidance} from './tactical-enemies.js';
+import {grenadeAvoidance,mobileCoverOrder,npcCoverEligible} from './tactical-enemies.js';
 import {clearSquadFiringLane} from './enemy-squads.js';
 import {floorNear} from './enemy-squad-mind.js';
 import {segmentBox} from './world-collision.js';
@@ -51,11 +51,11 @@ export function createGuardSquad(game,{profile=GUARD_SOLDIER.janus,open,seed=0}=
  }
  function soldier(plan,post,index){
   const armed=plan.kind==='impulsion',home={x:post.x,y:post.y,z:post.z,yaw:post.yaw},route=plan.route||[];
-  const e={id:900000+seed*16+index,guardId:post.id,form:'trooper',recruit:true,radius:.29,hitRadius:.42,aimHeight:1.32,ranged:armed,elite:false};
+  const e={id:900000+seed*16+index,guardId:post.id,form:'trooper',recruit:true,radius:.29,hitRadius:.42,aimHeight:1.32,ranged:armed,elite:false,speed:2.35};
   let y,yaw,vx,vz,phase,notice,goal,pausedAt,onTarget,burst,gapAt,nextBurst,mag,reloading,crouch,feet,trail,active,shots,stagger,closed;
   function reset(){
    dismiss(e);Object.assign(e,{x:home.x,z:home.z,elevation:home.y,yaw:home.yaw+Math.PI,hp:profile.hp,maxHp:profile.hp,awareness:'patrol',lastSeenAt:-999,lastHeardAt:-999,lastKnownX:home.x,lastKnownZ:home.z,lastKnownHeight:home.y,
-    alertedUntil:0,suppressedUntil:0,stunnedUntil:0,lastShotAt:-99,coverFire:undefined,grenades:armed?profile.grenades:0,grenadeThrow:null,evadePoint:null,nextFallback:0,noFlankUntil:0,dodgeAt:0,aimedSince:null,coverCrouch:0});
+    alertedUntil:0,suppressedUntil:0,stunnedUntil:0,lastShotAt:-99,coverFire:undefined,grenades:armed?profile.grenades:0,grenadeThrow:null,evadePoint:null,nextFallback:0,noFlankUntil:0,dodgeAt:0,aimedSince:null,coverCrouch:0,tactics:null,lastKnownEyeY:home.y+1.55});
    y=home.y;yaw=home.yaw;vx=vz=0;phase='poste';notice=0;goal=0;pausedAt=(game?.time||0)+(plan.initialDelay??2.3);onTarget=0;burst=0;gapAt=nextBurst=0;mag=MAGAZINE;reloading=0;crouch=0;feet=0;trail=[{x:home.x,y:home.y,z:home.z}];active=false;shots=0;stagger=0;closed=0;
   }
   reset();
@@ -69,6 +69,8 @@ export function createGuardSquad(game,{profile=GUARD_SOLDIER.janus,open,seed=0}=
    for(const m of crew)if(m!==e&&m.hp>0&&Math.abs(m.elevation-ny)<1&&Math.hypot(m.x-x,m.z-z)<.66&&Math.hypot(m.x-x,m.z-z)<Math.hypot(m.x-e.x,m.z-e.z))return null;
    return {x,y:ny,z};
   }
+  // Same floor and authored doorway checks as the guard's actual step movement.
+  e.worldCanWalk=(x,z)=>!!place(x,z,null);
   function move(point,stop,speed,dt,player){
    const dx=point.x-e.x,dz=point.z-e.z,d=Math.hypot(dx,dz),go=d>stop&&speed>0?Math.min(speed,(d-stop*.5)*5+.3):0;
    const tx=go?dx/d*go:0,tz=go?dz/d*go:0,k=1-Math.exp(-dt*(go?7:11));vx+=(tx-vx)*k;vz+=(tz-vz)*k;
@@ -94,13 +96,13 @@ export function createGuardSquad(game,{profile=GUARD_SOLDIER.janus,open,seed=0}=
    notice=clamp(notice+(seen?dt*(d<5?3:d<11?1.6:1)*(p.crouched&&d>8?.65:1):-dt*.45),0,profile.notice);
    let discovery=false;
    if(seen&&notice>=(calm?profile.notice:profile.notice*.25)){
-    discovery=calm;e.awareness='engaged';e.lastSeenAt=t;e.lastKnownX=p.x;e.lastKnownZ=p.z;e.lastKnownHeight=p.elevation||0;e.alertedUntil=t+profile.memory;
+    discovery=calm;e.awareness='engaged';e.lastSeenAt=t;e.lastKnownX=p.x;e.lastKnownZ=p.z;e.lastKnownHeight=p.elevation||0;e.lastKnownEyeY=(p.elevation||0)+(p.crouched?.95:1.55);e.alertedUntil=t+profile.memory;
    }else if(t<e.alertedUntil)e.awareness='search';
    else e.awareness='patrol';
    const sighted=e.awareness==='engaged',locked=!!env.controlsLocked,stunned=e.stunnedUntil>t;
    let pulse=false,aimAt=null,aiming=false,want=null,low=0;
    if(e.awareness==='patrol'){
-    onTarget=0;burst=0;
+    e.tactics=null;onTarget=0;burst=0;
     if(trail.length>1){ // retour au poste par le chemin de l'aller
      phase='retour au poste';const c=trail[trail.length-2];
      if(move(c,.28,1.55,dt,p)||closed>1.6){trail.pop();closed=0;}
@@ -115,7 +117,11 @@ export function createGuardSquad(game,{profile=GUARD_SOLDIER.janus,open,seed=0}=
    }else{
     const hazards=game.chargeHazards?.()||[];
     const under=e.suppressedUntil>t,known={x:e.lastKnownX,z:e.lastKnownZ};
-    const o=!locked&&!stunned?(hazards.length?grenadeAvoidance(e,{time:t,hazards,obstacles:game.obstacles,segmentBox}):null)||game.squadMind?.order(game,e,{seen:sighted})||null:null;
+    e.worldBounds=game.player?.worldBounds??game.traversal?.bounds??{minX:home.x-64,maxX:home.x+64,minZ:home.z-64,maxZ:home.z+64};
+    const ctx={time:t,seen:sighted,threat:{...known,y:e.lastKnownEyeY??e.lastKnownHeight+1.55,floor:e.lastKnownHeight},
+      hazards,obstacles:game.obstacles||[],segmentBox,allies:[...others(),...crew],...game.squadMind?.context(e)};
+    const o=!locked&&!stunned?(hazards.length?grenadeAvoidance(e,ctx):null)||
+      (npcCoverEligible(e)&&e.hp>=e.maxHp*.36?mobileCoverOrder(e,ctx):null)||game.squadMind?.order(game,e,{seen:sighted})||null:null;
     if(stunned||locked)move(e,.1,0,dt,p);
     else if(o)move(o.point,o.stopDistance??.25,clamp(2.35*(o.speedScale??1),0,profile.run),dt,p);
     else if(sighted&&d<3.6){const a=toward(p);move({x:e.x-Math.sin(a)*2,z:e.z-Math.cos(a)*2},.2,1.7,dt,p);} // trop près : il recule sans tourner le dos
@@ -125,7 +131,7 @@ export function createGuardSquad(game,{profile=GUARD_SOLDIER.janus,open,seed=0}=
     if(reloading>t)low=1;
     const cover=o?.suppress&&!sighted?o.suppress:null;
     want=o?.yaw!==undefined&&!sighted?o.yaw-Math.PI:sighted?toward(p):speed>1.1?Math.atan2(vx,vz):toward(known);
-    phase=o&&['cover','withdraw'].includes(o.state)?(low>.5&&speed<.5?'couvert':'repli'):sighted||cover?'alerte':o&&['search-sweep','search-listen'].includes(o.state)?'recherche':'veille active';
+    phase=o&&['cover','withdraw','relocate','return'].includes(o.state)?(o.state==='cover'&&speed<.5?'couvert':'repli'):sighted||cover?'alerte':o&&['search-sweep','search-listen'].includes(o.state)?'recherche':'veille active';
     const canFire=armed&&!locked&&!stunned&&t>=stagger&&reloading<=t&&(sighted||cover)&&(!o||o.canFire)&&!env.hold;
     aiming=armed&&(sighted||!!cover)&&reloading<=t&&!(o&&!o.canFire&&speed>1.4);
     aimAt=cover||(p&&sighted?lead(p):null);
@@ -150,7 +156,7 @@ export function createGuardSquad(game,{profile=GUARD_SOLDIER.janus,open,seed=0}=
   // Retour du tir réel : le canon pouvait être masqué ou un équipier devant.
   function fired(ok){
    const t=game.time;if(!ok){burst=0;nextBurst=t+.35;return;}
-   e.lastShotAt=t;shots++;mag--;burst--;gapAt=t+GAP;
+   e.lastShotAt=t;if(e.tactics)e.tactics.shots=(e.tactics.shots||0)+1;shots++;mag--;burst--;gapAt=t+GAP;
    if(mag<=0){mag=MAGAZINE;burst=0;reloading=t+RELOAD;}
    if(burst<=0)nextBurst=t+profile.rest*(.8+game.random()*.45);
   }
@@ -167,8 +173,8 @@ export function createGuardSquad(game,{profile=GUARD_SOLDIER.janus,open,seed=0}=
   }
   // Coup de poing ou de pied : il recule d'autant, sans traverser un mur, un vide ou un équipier.
   function shove(dx,dz){const n=place(e.x+dx,e.z+dz,null);if(!n)return false;e.x=n.x;e.z=n.z;y=n.y;e.elevation=y;vx=vz=0;if(e.awareness!=='patrol')crumb();return true;}
-  function fall(){e.hp=0;active=false;dismiss(e);}
-  function rest(){if(active||game?.squadRecruits?.includes(e)){active=false;dismiss(e);burst=0;onTarget=0;vx=vz=0;}}
+  function fall(){e.hp=0;e.tactics=null;active=false;dismiss(e);}
+  function rest(){if(active||game?.squadRecruits?.includes(e)){active=false;e.tactics=null;dismiss(e);burst=0;onTarget=0;vx=vz=0;}}
   function snapshot(){return {x:e.x,y,z:e.z,yaw,phase,feet,pulses:shots,charge:clamp(onTarget/profile.aim,0,1),crouch,hp:e.hp,reloading:reloading>(game?.time||0),awareness:e.awareness,away:trail.length-1};}
   const s={reset,step,snapshot,fired,wound,shove,fall,rest,clearLane,entity:e,alerted:()=>e.awareness!=='patrol'};
   crew.push(e);return s;
