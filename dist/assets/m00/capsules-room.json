@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "units": "m",
+  "up": "Y",
+  "zones": {
+    "capsules": {
+      "asset": "capsules-site.glb",
+      "bounds": {
+        "min": [
+          -7.85,
+          0,
+          -7.85
+        ],
+        "max": [
+          7.85,
+          5,
+          7.85
+        ]
+      },
+      "anchors": {
+        "ENTRY": [
+          0,
+          0,
+          6.6
+        ],
+        "WRECK_APPROACH": [
+          0,
+          0,
+          2.1
+        ],
+        "ROSE_INTERACT": [
+          -0.68,
+          0,
+          1.35
+        ],
+        "BLUE_INTERACT": [
+          0.68,
+          0,
+          1.35
+        ],
+        "ROSE_HAND_TARGET": [
+          -0.68,
+          0.93,
+          0.133
+        ],
+        "BLUE_HAND_TARGET": [
+          0.68,
+          0.93,
+          0.133
+        ],
+        "EXIT": [
+          0,
+          0,
+          6.6
+        ]
+      },
+      "colliders": [
+        {
+          "name": "Route ancienne continue",
+          "min": [
+            -8.0,
+            -0.24,
+            -8.0
+          ],
+          "max": [
+            8.0,
+            0.0,
+            8.0
+          ]
+        },
+        {
+          "name": "Limite latérale",
+          "min": [
+            -7.79,
+            0.0,
+            -8.0
+          ],
+          "max": [
+            -7.65,
+            2.34,
+            8.0
+          ]
+        },
+        {
+          "name": "Limite latérale",
+          "min": [
+            7.65,
+            0.0,
+            -8.0
+          ],
+          "max": [
+            7.79,
+            2.34,
+            8.0
+          ]
+        },
+        {
+          "name": "Muret de cour",
+          "min": [
+            -7.75,
+            0.0,
+            -7.865
+          ],
+          "max": [
+            -3.95,
+            0.84,
+            -7.575
+          ]
+        },
+        {
+          "name": "Muret de cour",
+          "min": [
+            3.95,
+            0.0,
+            -7.865
+          ],
+          "max": [
+            7.75,
+            0.84,
+            -7.575
+          ]
+        },
+        {
+          "name": "Épave de maintenance",
+          "min": [
+            -2.25,
+            -0.025,
+            -4.14
+          ],
+          "max": [
+            2.25,
+            1.425,
+            0.24
+          ]
+        },
+        {
+          "name": "Panneau arraché",
+          "min": [
+            2.1,
+            0.0,
+            -2.56
+          ],
+          "max": [
+            2.8,
+            0.3,
+            -1.56
+          ]
+        }
+      ],
+      "dynamicColliders": [],
+      "lights": [
+        {
+          "name": "Crépuscule sur Vesper",
+          "at": [
+            1.2,
+            6.2,
+            4.2
+          ],
+          "target": [
+            0,
+            0.3,
+            -1.9
+          ],
+          "rgb": [
+            0.72,
+            0.84,
+            1
+          ],
+          "watts": 1150,
+          "width": 8.0
+        },
+        {
+          "name": "Dernier soleil derrière la caserne",
+          "at": [
+            -5,
+            5,
+            -4
+          ],
+          "target": [
+            0,
+            0.75,
+            -1.2
+          ],
+          "rgb": [
+            1,
+            0.79,
+            0.55
+          ],
+          "watts": 900,
+          "width": 5.5
+        },
+        {
+          "name": "Lecture du compartiment",
+          "at": [
+            0,
+            3.0,
+            2.3
+          ],
+          "target": [
+            0,
+            1,
+            -0.15
+          ],
+          "rgb": [
+            0.86,
+            0.94,
+            1
+          ],
+          "watts": 360,
+          "width": 2.6
+        }
+      ],
+      "capsules": {
+        "rose": {
+          "node": "PINK_CAPSULE",
+          "lid": "PINK_LID",
+          "sphere": "GAB_1_SPHERE",
+          "label": "GAB-1",
+          "clip": "open_rose_capsule",
+          "duration": 3.5416666667,
+          "lidAngle": -1.74,
+          "closedSphereY": 1.0,
+          "openSphereY": 1.48
+        },
+        "bleu": {
+          "node": "BLUE_CAPSULE",
+          "lid": "BLUE_LID",
+          "sphere": "CAR_14_SPHERE",
+          "label": "CAR-14",
+          "clip": "open_blue_capsule",
+          "duration": 3.5416666667,
+          "lidAngle": -1.74,
+          "closedSphereY": 1.0,
+          "openSphereY": 1.48
+        }
+      }
+    }
+  }
+}
