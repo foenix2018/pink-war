@@ -1,6 +1,6 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><script src="./pw-diag.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pink Wars · Essai courts-circuits des robots</title>
-<style>
+<link rel="stylesheet" href="./doto.css"><style>
 *{box-sizing:border-box}html,body{margin:0;background:#070c16;color:#e8f2ff;font-family:system-ui,sans-serif;height:100dvh;overflow:hidden}
 #view{display:block;width:100%;height:100dvh;touch-action:none}
 header{position:fixed;top:15px;left:15px;padding:12px 15px;border:1px solid #c3dcef55;border-radius:14px;background:#061627b9;pointer-events:none;max-width:calc(100% - 30px)}
@@ -14,15 +14,19 @@ h1{font-size:clamp(15px,2.5vw,22px);margin:3px 0;letter-spacing:.08em}header sma
 #panel #laser-pink{color:#ffb5d7;border-color:#de6ca9}#panel #laser-blue{color:#aad9ff;border-color:#74b9ff}
 #panel button:disabled{opacity:.42;cursor:default}
 @media(max-width:700px),(max-height:490px){#message{display:none}header small{display:none}header{max-width:52%}#panel button,#panel select{padding:5px 8px;min-height:30px}}
+#panel button,#panel select,#panel label,header,#stats,#message,#health{font-family:var(--pw-digital-font);font-weight:850}
+#panel{width:min(1240px,calc(100vw - 18px))}
+@media(max-height:500px){#stats{display:none}header{top:5px;left:5px;padding:4px 8px}#panel{padding:6px;bottom:5px}#panel label{flex:0 1 auto}}
 </style></head><body><canvas id="view"></canvas>
-<header><small>LABORATOIRE · AUCUNE PUBLICATION</small><h1>IMPACTS ET EXPLOSIONS</h1><small>COURTS-CIRCUITS · FUMÉE · CHUTE · EXPLOSION</small></header>
+<header><small>LABORATOIRE · AUCUNE PUBLICATION</small><h1>IMPACTS ET EXPLOSIONS</h1><small>RECUL · MÉTAL EN FUSION · EXTINCTION</small></header>
 <div id="stats">Initialisation WebGPU / WebGL…</div>
 <div id="message">GHJU ou LYLU pour tester un tir · Glisser pour tourner</div>
 <nav id="panel" aria-label="Contrôles du laboratoire">
 <label>SOURCE <select id="robot"><option value="probe">S-19 · Sonde</option><option value="seer" selected>REC-01 · Reconnaissance</option><option value="brute">BR-11 · Brute</option><option value="bulwark">R-11 · Rempart</option><option value="launcher">SILEX · 5,5 m</option><option value="charge">Impulsion · 7,5 m</option></select></label>
+<label>ZONE <select id="zone"><option value="torso">Plastron</option><option value="limb">Épaule</option><option value="head">Capteur</option></select></label>
 <label>DÉGÂTS <input id="damage" aria-label="Pourcentage de dégâts" type="range" min="0" max="99" step="1" value="0"><span id="health">100 PV</span></label>
 <button id="laser-pink" type="button">GHJU · VX-9</button>
 <button id="laser-blue" type="button">LYLU · ARES X9</button>
 <button id="destroy" type="button">DÉSACTIVER</button><button id="restart" type="button">RECOMMENCER</button><button id="sound" type="button" aria-pressed="true">SON ACTIVÉ</button>
 </nav>
-<script type="module" src="./enemy-destruction-lab.js?v=impact-laser"></script></body></html>
+<script type="module" src="./enemy-destruction-lab.js?v=impact-blindage"></script></body></html>

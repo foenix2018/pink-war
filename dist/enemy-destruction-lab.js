@@ -1,3 +1,5 @@
+import {armorSurface,armorImpulse,createThermalMarks,siegeKick} from './armor-contact-lab.js';
+import {robotTargetSpheres} from './enemy-combat.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {projectileContact} from './projectile-contact.js';
 import {loadCombatSamples,loadRealLaserSample,playLaserImpact,playLaserShot,setLaserAudioEnabled} from './laser-sound.js';
@@ -42,6 +44,8 @@ const mats={monster:mk(0x394655),cyan:new T.MeshBasicMaterial({color:0x60d7fa,to
 const light=new T.HemisphereLight(0xc4d8f4,0x131424,2.0);scene.add(light);
 const spot=new T.DirectionalLight(0xe6afae,2.9);spot.position.set(-4,9,5);scene.add(spot);
 const rim=new T.PointLight(0xfc4ea8,20,12);rim.position.set(2,3,-3);scene.add(rim);
+const softbox=new T.DirectionalLight(0xb9dbff,3.8);softbox.position.set(-4,5,-4);scene.add(softbox);
+const edge=new T.DirectionalLight(0x87c9ff,5.6);edge.position.set(1,1,2);scene.add(edge);
 const floor=new T.Mesh(new T.CylinderGeometry(3,3,.25,44),mk(0x3e414f,.66,.45));floor.position.y=-.21;scene.add(floor);
 const ringMat=new T.MeshBasicMaterial({color:0xff7cb5,toneMapped:false});
 const ring=new T.Mesh(new T.TorusGeometry(2.62,.025,8,64),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=-.074;scene.add(ring);
@@ -49,15 +53,24 @@ const grid=new T.GridHelper(22,22,0x516078,0x343f50);grid.position.y=-.085;scene
 const isCharge=()=>['launcher','charge'].includes(select.value);
 let contacts=null;
 const emptyRange={bullets:[]};
+const burns=createThermalMarks(T),zone=$('zone');
 function testLaser(weapon,color) {
  if(!entity||dead||!contacts)return;
  unlockLabAudio();
  // Shoot at the actual hit volumes, leaving the damage slider in charge of health.
- const end=new T.Vector3(0,entity.form==='brute' ? 1.98 : entity.form==='probe' ? .55 : 1.2,0);
+ const selected=entity.form==='probe'?'torso':zone.value;
+ const target=robotTargetSpheres(entity).find(s=>s.zone===selected);
+ const end=new T.Vector3().copy(target);
  const start=camera.localToWorld(new T.Vector3(.65,-.41,-.36));
  const hit=traceEnemyHit(start,end,entity);
  if(!hit)return;
- const at=start.clone().lerp(end,hit.t),v=end.sub(start).normalize();
+ const v=end.clone().sub(start).normalize();
+ const surface=armorSurface(T,robot,start,v,start.distanceTo(end));
+ const at=surface?.point??start.clone().lerp(end,hit.t);
+ const radius=entity.form==='brute'?.255:entity.form==='bulwark'?.19:.142;
+ burns.mark(surface,v,radius*(weapon==='lance'?1.18:1));
+ entity.hitZone=hit.zone;
+ entity.hitImpulse=armorImpulse(entity,at,start,weapon,hit.zone,time);
  const bullet={weapon,vx:v.x,vy:v.y,vz:v.z};
  contacts.event({type:'impact',x:at.x,y:at.y,z:at.z,trailStart:start,enemy:true,surface:'robot',weapon,color,
    ...projectileContact(bullet,entity,hit.zone)});
@@ -75,6 +88,7 @@ function pointCamera(){const target=select.value==='brute'?1.30:1.08;
  camera.lookAt(0,target,0);
 }
 function makeRobot(){
+ burns.reset();zone.disabled=isCharge()||select.value==='probe';
  if(robot){scene.remove(robot);robot=null;}
  fx?.reset();contacts?.reset();shutdownAudio.stop();
  $('laser-pink').disabled=$('laser-blue').disabled=isCharge();
@@ -90,7 +104,7 @@ function makeRobot(){
  }
  const form=select.value,quality=/iPhone|OculusBrowser|Quest|Android/i.test(navigator.userAgent)?'low':'high';
  robot=engine.create(false,true,form);
- robot.position.set(0,0,0);robot.rotation.y=Math.PI*.20;
+ robot.position.set(0,0,0);robot.rotation.y=Math.PI*.06;
  scene.add(robot);
  entity={id:17,form,x:0,z:0,elevation:0,yaw:robot.rotation.y,hp:100,maxHp:100,elite:false,
   aimPitch:0,aimYaw:0,awareness:'engaged',combatPose:'attack',motionX:0,motionZ:0,limpUntil:0};
@@ -108,6 +122,7 @@ $('destroy').onclick=()=>{
  }
  if(!robot||!entity||dead)return;
  $('laser-pink').disabled=$('laser-blue').disabled=true;
+ burns.reset();zone.disabled=true;
  dead=true;health.textContent='0 PV';
  fx.kill(robot,{id:entity.id,form:entity.form,x:0,z:0,groundY:0});
  entity=null;robot=null; // destruction FX owns rig until its final explosion.
@@ -125,10 +140,18 @@ for(const event of ['pointerup','pointercancel'])canvas.addEventListener(event,(
 addEventListener('resize',resize);
 slider.addEventListener('pointerdown',unlockLabAudio);
 function frame(now){
- const dt=Math.min(.05,(now-(last||now))*.001);last=now;time+=dt;
+ const dt=Math.min(.05,(now-(last||now))*.001);last=now;
  pointCamera();
+ stepLab(dt);
+ renderer.render(scene,camera);requestAnimationFrame(frame);
+}
+function stepLab(dt){
+ time+=dt;
  if(entity&&robot){
   robot.userData.animate?.(time,0,false,entity,time);
+  siegeKick(robot.userData.bruteModel,entity.hitImpulse,entity.hitZone,time);
+  robot.updateMatrixWorld(true);
+  burns.update(dt);
   fx.mark(entity,robot,dt);
  }
  fx.update(dt);grenades?.update(null,dt);contacts?.update(emptyRange,dt,camera);
@@ -140,7 +163,6 @@ function frame(now){
    '\nPARTICULES '+stats.damagedParticles+'\nCHUTES '+stats.falling+
    '\nEXPLOSIONS '+stats.explosions;
  }
- renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 async function start(){
  const env={userAgent:navigator.userAgent,maxTouchPoints:navigator.maxTouchPoints,platform:navigator.platform,gpu:navigator.gpu};
