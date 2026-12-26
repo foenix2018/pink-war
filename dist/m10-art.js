@@ -1,3 +1,4 @@
+import {attachN10ServiceEquipment} from './m10-helix-service-equipment.js?v=1';
 import {attachBastionAnnexe195,isBastionAnnexeFixture} from './m10-refonte-annexe-v195.js?v=195';
 import {attachHelixQuai194,isHelixQuaiObject} from './m10-refonte-quai-v194.js?v=194';
 import {attachHelixTerraces,splitHelixApron,isHelixStabilizer,isHelixEdgeFixture} from './m10-refonte-terrasses-v193.js?v=193';
@@ -41,7 +42,7 @@ import {createModernSwitch} from './modern-switch.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {helixFixedThresholds,helixRoomOverhead} from './m10-fixed-thresholds.js?v=arena1';
-import {createCouronneArt} from './couronne-art.js?v=helix195';
+import {createCouronneArt} from './m10-couronne-art.js?v=helix195-late-neons-1';
 import {parsePWM} from './blender-models.js';
 import {batchStaticGeometry} from './static-geometry-batch.js';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
@@ -90,7 +91,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
  const serverLooms=attachServerCableLooms(T,root,10,L,{compact:low});
  const roomPlan=L.midChapterSpaces();
  const serviceRooms=renderMidChapter(T,root,{...roomPlan,furniture:[]},{low,materials:base.M});
- let objects=null;
+ let objects=null,serviceEquipment=null;
  const roofVaults=attachM10RoofVaults(T,root,L.ROOMS,{low});
  const accents=createHelixAccents(T,root,base.M,{low});
  const partner=createHeroPartnerActor(T,scene,{characterId,low,showcase:{x:-4,y:12,z:-49,yaw:.3}});
@@ -291,6 +292,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   technical.add(archiveRoom.id,archiveRoom,{y:archiveRoom.y+.028,approach:{axis:'x',side:1,centre:archiveRoom.doorX,width:3.74},
    exclusions:archiveInterior.interiorReady?[HELIX_ARCHIVE_INSET]:[]});
   objects=attachHelixRoomObjects(T,root,roomPlan,{replaceCart:labInterior.equipmentReady,replaceArchiveTransfer:archiveInterior.cassettesReady});
+  serviceEquipment=attachN10ServiceEquipment(T,root,roomPlan,{low,fallback:objects,replaceCart:labInterior.equipmentReady,replaceArchiveTransfer:archiveInterior.cassettesReady});
   labReady=true;
   base.useUpperApronRefit(terraces193.replacingFloor);
   base.useHallRefit(hall192.replacing);
@@ -310,6 +312,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   if(!gallery191.replacing)base.refreshPlanting();
   if(!esplanade.stats().bassin.loaded)base.addDeferredFountain();
   base.useTerraceWestRefit(esplanade.stats().terrace.loaded);
+  base.finishDeferredNeons();
   const concrete=floors.get('concrete');
   entry.surface(concrete);esplanade.surface(floors.get('esplanade'));
   const assetBase=new URL('./assets/m10/',import.meta.url);
@@ -388,7 +391,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
     for(let i=0;i<=count;i++)put(-len/2+.045+(len-.09)*i/count,o.y+o.height/2,.075,o.height-.20,.24);
   }
   finishDoor(labTrim,root);
-  await Promise.all([partner.ready,kessler.ready]);
+  await Promise.all([partner.ready,kessler.ready,serviceEquipment.ready]);
   return{...compiled,source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend'};
  })();
  function markDone(id,value=true){const p=markers.get(id);if(p){p.done=value;p.ring?.material.color.setHex(value?0x73e3b5:p.available?0x62dfff:0x526275);p.control?.setState(value,{available:p.available});}if(id==='security')base.setConsole('securite',value);if(id==='confinement')base.setConsole('ancrage-est',value);}
@@ -399,7 +402,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   callKessler:(name,t)=>kessler.call(name,t),resetKessler:()=>kessler.reset(),
   markDone,setAvailable(ids){const active=new Set(ids);for(const[id,p]of markers){p.available=active.has(id);markDone(id,p.done);}},adapt(){},
   openPortal:(...args)=>base.openPortal(...args),
-  stats:()=>({annexe195:annexe195.stats(),quai194:quai194.stats(),terraces193:terraces193.stats(),hall192:{...hall192.stats(),legacy:hallLegacy},gallery191:{...gallery191.stats(),legacy:galleryLegacy},centerAnnexe:{...centerAnnexe.stats(),fallbackBenches:arena.stats.legacyCenter},traveeAnnexe:{...traveeAnnexe.stats(),fallbackBenches:arena.stats.legacyBenches},navetteAegis:{...navetteAegis.stats(),removedLegacy:removedLegacyNavette},sasAnnexe:{...sasAnnexe.stats(),removedBastionRail},posteQuai:posteQuai.stats(),liaisonQuai:liaisonQuai.stats(),surete:surete.stats(),interieurArchives:archiveInterior.stats(),approcheArchives:archiveApproach.stats(),kesslerLink:kesslerLink.stats(),interieurLabo:labInterior.stats(),approcheLabo:labApproach.stats(),voutesMontantes:risingVaults.stats(),accesCouronne:{...upperAccess.stats(),gateWrites:base.getGateWrites()},parvisRefit:parvisRefit.stats(),entry:entry.stats(),stairRefit:stairRefit.stats(),esplanade:esplanade.stats(),doorMotion,technicalFloor:technical.stats(),bastionAnnex:arena.stats,serverCables:serverLooms.stats,roomObjects:{sites:objects?.sites??[],drawCalls:objects?.drawCalls??0,triangles:objects?.triangles??0},fountainCirculation:fountain.stats(),roofVaults:roofVaults.stats,lateralEaves,source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,floors:{...floors.stats(),culledDeckFaces,removedPadFaces},doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,roomBridgeProfiles,overhead,batching,legacyFeedFaces,reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),confrontation:kessler.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats(),crownDepth:crownDepth.stats(),labPods:labPods.stats(),instruments:instruments.stats()}),
-  dispose(){if(disposed)return;disposed=true;annexe195.dispose();quai194.dispose();terraces193.dispose();hall192.dispose();gallery191.dispose();centerAnnexe.dispose();traveeAnnexe.dispose();navetteAegis.dispose();sasAnnexe.dispose();posteQuai.dispose();liaisonQuai.dispose();surete.dispose();archiveInterior.dispose();archiveApproach.dispose();kesslerLink.dispose();labInterior.dispose();labApproach.dispose();risingVaults.dispose();upperAccess.dispose();parvisRefit.dispose();entry.dispose();stairRefit.dispose();esplanade.dispose();technical.dispose();arena.dispose();serverLooms.dispose();objects?.dispose();fountain.dispose();roofVaults.dispose();floors.dispose();deckGeometries.forEach(g=>g.dispose());accents.dispose();labPods.dispose();instruments.dispose();crownDepth.dispose();base.dispose();for(const p of physicalDoorSigns)p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const p of markers.values())p.control?.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal,...integratedLamps])material.dispose();partner.dispose();kessler.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
+  stats:()=>({annexe195:annexe195.stats(),quai194:quai194.stats(),terraces193:terraces193.stats(),hall192:{...hall192.stats(),legacy:hallLegacy},gallery191:{...gallery191.stats(),legacy:galleryLegacy},centerAnnexe:{...centerAnnexe.stats(),fallbackBenches:arena.stats.legacyCenter},traveeAnnexe:{...traveeAnnexe.stats(),fallbackBenches:arena.stats.legacyBenches},navetteAegis:{...navetteAegis.stats(),removedLegacy:removedLegacyNavette},sasAnnexe:{...sasAnnexe.stats(),removedBastionRail},posteQuai:posteQuai.stats(),liaisonQuai:liaisonQuai.stats(),surete:surete.stats(),interieurArchives:archiveInterior.stats(),approcheArchives:archiveApproach.stats(),kesslerLink:kesslerLink.stats(),interieurLabo:labInterior.stats(),approcheLabo:labApproach.stats(),voutesMontantes:risingVaults.stats(),accesCouronne:{...upperAccess.stats(),gateWrites:base.getGateWrites()},parvisRefit:parvisRefit.stats(),entry:entry.stats(),stairRefit:stairRefit.stats(),esplanade:esplanade.stats(),doorMotion,technicalFloor:technical.stats(),bastionAnnex:arena.stats,serverCables:serverLooms.stats,roomObjects:{sites:objects?.sites??[],drawCalls:objects?.drawCalls??0,triangles:objects?.triangles??0},serviceEquipment:serviceEquipment?.report,fountainCirculation:fountain.stats(),roofVaults:roofVaults.stats,lateralEaves,source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,rooms:2,floors:{...floors.stats(),culledDeckFaces,removedPadFaces},doors:doors.size,physicalDoorSigns:physicalDoorSigns.length,roomBridgeProfiles,overhead,batching,legacyFeedFaces,reunionHero:partner.hero,secondSphere:partner.sphereName,partner:partner.stats(),confrontation:kessler.stats(),...base.stats(),...base.atmosphere?.stats(),roseAccents:accents.stats(),crownDepth:crownDepth.stats(),labPods:labPods.stats(),instruments:instruments.stats()}),
+  dispose(){if(disposed)return;disposed=true;annexe195.dispose();quai194.dispose();terraces193.dispose();hall192.dispose();gallery191.dispose();centerAnnexe.dispose();traveeAnnexe.dispose();navetteAegis.dispose();sasAnnexe.dispose();posteQuai.dispose();liaisonQuai.dispose();surete.dispose();archiveInterior.dispose();archiveApproach.dispose();kesslerLink.dispose();labInterior.dispose();labApproach.dispose();risingVaults.dispose();upperAccess.dispose();parvisRefit.dispose();entry.dispose();stairRefit.dispose();esplanade.dispose();technical.dispose();arena.dispose();serverLooms.dispose();if(serviceEquipment)serviceEquipment.dispose();else objects?.dispose();fountain.dispose();roofVaults.dispose();floors.dispose();deckGeometries.forEach(g=>g.dispose());accents.dispose();labPods.dispose();instruments.dispose();crownDepth.dispose();base.dispose();for(const p of physicalDoorSigns)p.userData.dispose?.();for(const geometry of doorGeometry)geometry.dispose();for(const p of doors.values())p.indicator.dispose();for(const p of markers.values())p.control?.dispose();for(const material of [dark,steel,seal,frost,glow,accessSignal,...integratedLamps])material.dispose();partner.dispose();kessler.dispose();for(const p of compiled?.primitives||[])p.geometry.dispose();const textures=new Set();for(const m of materials.values()){for(const k of ['map','normalMap','roughnessMap'])if(m[k])textures.add(m[k]);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
  };
 }
