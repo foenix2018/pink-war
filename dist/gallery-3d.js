@@ -20,7 +20,7 @@ const arButton = $('ar-launch'), modelViewer = $('model');
 const galleryProfile={...graphicsProfile(navigator,'high',true),preserveFrameEffects:true};
 const renderer = new WebGPURenderer({canvas, antialias: galleryProfile.antialias, alpha: false, forceWebGL:true});
 const rendererReady=renderer.init().then(()=>{installShadowReach(renderer);installRenderBudget(renderer,galleryProfile);});
-const galleryBuildVersion='adaptive-framing-1';
+const galleryBuildVersion='adaptive-framing-refuge-spheres-1';
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.22;
@@ -107,7 +107,7 @@ if(arMode!=='quick-look'&&navigator.xr?.isSessionSupported){
  });
 }
 
-const extraNames=new Set(['NOX-1','GHJU · CIVIL','LYLU · CIVIL',...GALLERY_ENCOUNTERS.map(e=>e.name)]);
+const extraNames=new Set(['LE-0','ZOZ-0','NOX-1','GHJU · CIVIL','LYLU · CIVIL',...GALLERY_ENCOUNTERS.map(e=>e.name)]);
 async function actualObject(name){
  name=canonicalRempartGalleryName(canonicalOT01Name(name));
  const outfit=parseGalleryOutfit(name);
@@ -141,7 +141,7 @@ async function actualObject(name){
    soldier,kit,dispose(){soldier.root.removeFromParent();soldier.dispose();emblem.dispose();}};
  }
  if(extraNames.has(name)){
-  const {nativeGalleryExtra}=await import('./gallery-native-models.js?v=rx2-framing-1');
+  const {nativeGalleryExtra}=await import('./gallery-native-models.js?v=rx2-framing-refuge-1');
   const entry=await nativeGalleryExtra(T,name,{low:tabletOrMobile});if(entry)return entry;
  }
  if(name==='GAB-1'||name==='CAR-14'){
