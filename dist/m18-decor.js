@@ -62,7 +62,7 @@ export async function buildM18Blender(T,scene,{compact=false,libre=false,rendere
  }
  followSky({z:0});
  const total=[...rendu.zones.values()].reduce((n,z)=>n+z.triangles,0);
- const prechauffer=async options=>{chaud=await rendu.prechauffer({scene,ids,...options});courante=-1;return chaud;};
+ const prechauffer=async options=>{chaud=await rendu.prechauffer({scene,...options});courante=-1;return chaud;};
  return {root,prechauffer,sun,sunDirection:direction,coreDoor,followSky,core:CORE_ACCESS,dispose:rendu.dispose,
   stats:{blender:1,zones:M18_ZONES.length,triangles:total,bakedLights:true,loading:loading.stats,get zone(){return M18_ZONES[courante]?.id;}}};
 }
