@@ -21,7 +21,7 @@ export function createFoundryContainerStack(T,o,M,low=false){
  return root;
 }
 
-export function buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap=false }) {
+export function buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap=false, equipment=null }) {
   let seed = 4242; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const pick = list => list[Math.floor(rnd() * list.length)];
   const cyl = new Map(); // material → [x, y, z, radius, height]
@@ -36,6 +36,7 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated, ski
       for(let i=0;i<draws;i++)rnd();
       continue;
     }
+    if(equipment&&['barrels','console','cabinet-row','server'].includes(kind)&&equipment.place(o,kind)){if(kind==='barrels')for(let i=0;i<16;i++)rnd();continue;}
     switch (kind) {
       case 'barrels': {
         const mats = [M.rust, M.yellow, M.graphite, M.aegis];
