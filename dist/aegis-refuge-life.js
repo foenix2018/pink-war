@@ -2,6 +2,8 @@ import {loadCrowdPack} from './campaign-crowd.js';
 import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js?v=melee-1';
 import {createAegisFeaturedCast} from './aegis-featured-cast.js';
 import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=forum-v1';
+import {refugeDayPeriod,planRefugeResidents,placeSleepingResident} from './aegis-resident-clock.js';
+import {createResidentTravel} from './aegis-resident-travel.js';
 
 export const AEGIS_LIFE=Object.freeze({
  quotidien:Object.freeze({tag:'QUOTIDIEN',headline:'LE REFUGE EST OUVERT',line:'Repas au réfectoire · accueil au forum',tv:'Les services du refuge reprennent leur rythme.',color:'#a9e3ce'}),
@@ -29,13 +31,17 @@ export const AEGIS_EXTRA_SEATS=Object.freeze([
  {id:'court-repair',x:-9.33,y:floor,z:35.0,yaw:-1.50,variant:'H_REPARATION',role:'repair',phases:['reparation']},
  {id:'forum-visitor',x:-14.58,y:floor,z:22.71,yaw:-1.66,variant:'H_VISITE',role:'brief',phases:['accueil','reparation','veille']}
 ].map(a=>{const b=a.chair&&seat(a.chair);return Object.freeze(b?{...a,x:b.x,y:b.y,z:b.z,yaw:b.side>0?Math.PI:0}:a);}));
-const isSeated=r=>r==='meal'||r==='lounge';
+// The two ordinary corridor residents join the same routines. Duty staff
+// (kitchen, welcome, logistics, command) retain their posts and story gates.
+export const AEGIS_ROUTINE_RESIDENTS=Object.freeze([...AEGIS_EXTRA_SEATS,...REFUGE_STAFF.filter(p=>p.id.startsWith('habitant-')).map(p=>Object.freeze({...p,variant:REFUGE_CROWD_STAFF[p.id],role:'staff-'+p.id,phases:['quotidien','accueil','reparation','veille']}))]);
+const routineIds=new Set(AEGIS_ROUTINE_RESIDENTS.map(p=>p.id));
+const isSeated=r=>r==='meal'||r==='lounge'||r==='bar';
 export function refugeBodyCue(role,index,t,reduced=false,near=false){
  const r=reduced?0:Math.sin(t*.73+index*1.12),u=reduced?0:Math.sin(t*1.11+index*.47);
  const sitting=isSeated(role),active=role==='chat'||role==='brief'||role==='staff-briefing-officer'||role==='staff-forum-intake';
- const eat=role==='meal'&&!reduced?Math.max(0,Math.sin(t*.42+index*1.93))**4:0;
+ const eat=(role==='meal'||role==='bar')&&!reduced?Math.max(0,Math.sin(t*.42+index*1.93))**4:0;
  const cook=role.startsWith('staff-canteen');
- return {sitting,drop:sitting?(role==='lounge'?.242:.402):0,body:.065+r*.026,
+ return {sleeping:role==='sleep',sitting,drop:sitting?(role==='lounge'?.242:.402):0,body:.065+r*.026,
   look:(near?.17:0)+r*.14,gesture:(active?.23:role==='repair'?.40:cook?.29:.086)+(active?u*.18:u*.11),
   eat,work:role==='repair'?.4+u*.16:0};
 }
@@ -44,11 +50,11 @@ export function refugeBodyCue(role,index,t,reduced=false,near=false){
 export const REFUGE_BACKUP_CAST=Object.freeze({
  'briefing-officer':'H_FORUM','logistics-operator':'H_REPARATION'
 });
-export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadCrowdPack,loadFeatured,loadHumans=async ids=>({clips:await loadHumanClips(),bodies:await Promise.all(ids.map(loadHumanBody))})}={}){
+export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadCrowdPack,loadFeatured,loadHumans=async ids=>({clips:await loadHumanClips(),bodies:await Promise.all(ids.map(loadHumanBody))}),now=()=>new Date()}={}){
  const group=new T.Group();group.name='AEGIS / habitants et bulletin du refuge';root.add(group);
  const model=new T.Group();model.name='AEGIS / personnages du refuge';group.add(model);
- let phase='quotidien',disposed=false,loaded=false,count=0;
- const assets=new Set(),mats=new Set(),rigs=[];
+ let phase='quotidien',period='matin',disposed=false,loaded=false,count=0,realMinute=null,nextClock=-Infinity,schedule=new Map(),scheduleKey='';
+ const assets=new Set(),mats=new Set(),rigs=[],travel=createResidentTravel();
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  // Avant l'interlude II (chapitres 1 à 15), l'officier du forum n'est pas Mara Voss : Tony prépare les briefings à son poste de commandement.
  // Le poste reste libre, sans figurant de remplacement, tant que Mara n'a pas rejoint AEGIS (voir story-contacts.js).
@@ -124,20 +130,46 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
   lastUpdate=t;
   if(t>0&&!ready&&crowdAttempts<2&&t>=retryAt)start();
   phase=refugeLifePhase(complete);count=0;tour++;
+  // Re-read the device's real local hour (including timezone changes) on
+  // arrival and every two game seconds; never advance the schedule by game time.
+  if(t>=nextClock||t<nextClock-3||realMinute===null){
+   const date=now();period=refugeDayPeriod(date);realMinute=date.getHours()*60+date.getMinutes();nextClock=t+2;
+  }
+  const key=phase+'|'+period;
+  if(scheduleKey!==key){scheduleKey=key;schedule=planRefugeResidents(AEGIS_ROUTINE_RESIDENTS,phase,period);travel.assign(schedule,t);}
+  travel.advance(t,player);
   featured.update(t,player);
   repair.visible=phase==='reparation';triage.visible=phase==='accueil';
-  for(const {p,i,body,bones:b,hip} of rigs){
-   const current=p.backup?featured.useBackup(p.id):!p.phases||p.phases.includes(phase);
+  for(const rig of rigs){
+   const {p:original,i,body,bones:b,hip}=rig;
+   const scheduled=routineIds.has(original.id),resident=scheduled?travel.pose(original.id):null;
+   const p=resident??original;
+   const current=original.backup?featured.useBackup(original.id):scheduled?!!resident:true;
    const distance=player?Math.hypot(p.x-player.x,p.z-player.z):0;
    const shown=!featured.visible(p.id)&&current&&(!player||(distance<(low?22:34)&&Math.abs((player.elevation??0)-p.y)<5.4));
-   const human=!p.backup?humans.get(p.id+'|'+p.role):null;
+   const human=!original.backup?humans.get(original.id+'|'+original.role):null;
    if(human){
     body.visible=false;human.root.visible=shown;human.setActive(shown);
     if(!shown)continue;count++;
+    if(p.role==='sleep'){
+     // Use the existing animated body, posed once, with only a tiny breathing
+     // movement while it rests. No extra animation mixer or additional assets.
+     const bedKey=p.slot+'|'+phase;
+     if(human.sleepKey!==bedKey){
+      human.setIntent({vx:0,vz:0,crouch:false,sit:false,armed:false,look:null});
+      human.state.sit=0;human.root.rotation.set(0,0,0,'YXZ');
+      human.update(.016);
+      human.sleepBase=placeSleepingResident(T,human.root,human.bones,p);
+      human.sleepKey=bedKey;
+     }
+     human.root.position.y=human.sleepBase+(reduced?0:Math.sin(t*1.52+i*1.9)*.0025);
+     human.setActive(false);continue;
+    }
+    human.sleepKey=null;
     const c=refugeBodyCue(p.role,i,t,reduced,distance<2.4),dt=lastT===null||t===lastT?0.016:Math.min(.1,Math.max(.001,t-lastT));
     // Les postes gardent le cap de l'ancien modèle (regard vers +Z à yaw 0) ; le jeu regarde −Z : on ajoute π.
-    human.root.position.set(p.x,p.y-.004,p.z);human.root.rotation.y=p.yaw+Math.PI;
-    human.setIntent({vx:0,vz:0,crouch:false,sit:c.sitting,sitDrop:p.role==='lounge'?.30:.40});
+    human.root.position.set(p.x,p.y-.004,p.z);human.root.rotation.set(0,p.yaw+Math.PI,0,'YXZ');
+    human.setIntent({vx:p.vx??0,vz:p.vz??0,crouch:false,sit:c.sitting,sitDrop:p.sitDrop??(p.role==='lounge'?.30:.40)});
     // Caché par un mur (decor-visible.js) : il garde sa pose. Loin, sur téléphone : une image sur deux.
     if(human.peau===undefined){human.peau=null;human.root.traverse(o=>{if(o.isSkinnedMesh)human.peau??=o;});}
     const du=(human.retard||0)+dt;if(human.peau?.layers.mask===0||low&&distance>9&&(tour+i)%2){human.retard=Math.min(.1,du);continue;}
@@ -147,23 +179,43 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
    body.visible=shown;
    if(!body.visible)continue;count++;
    const c=refugeBodyCue(p.role,i,t,reduced,distance<2.4);
+   if(p.role==='sleep'){
+    const bedKey=p.slot+'|'+phase;
+    if(rig.sleepKey!==bedKey){
+     b.Pelvis.position.y=hip;b.Chest.rotation.set(.02,0,0);b.Head.rotation.set(0,.035,0);
+     for(const [side,k] of [[-1,'L'],[1,'R']]){
+      b['Upper'+k].rotation.set(-.04,0,.08*side);
+      b['Elbow'+k].rotation.x=-.14;
+      b['Thigh'+k].rotation.x=-.06;b['Knee'+k].rotation.x=.12;b['Foot'+k].rotation.x=-.04;
+     }
+     rig.sleepBase=placeSleepingResident(T,body,b,p,{legacy:true});rig.sleepKey=bedKey;
+    }
+    body.position.y=rig.sleepBase+(reduced?0:Math.sin(t*1.52+i*1.9)*.0025);
+    continue;
+   }
+   rig.sleepKey=null;
    const cook=p.role.startsWith('staff-canteen');
    // The two cooks work asynchronously: serving hand / steadying hand.
    const serving=cook&&!reduced?.5+.5*Math.sin(t*.92+i*2.7):0;
    const flex=c.sitting?(p.role==='lounge'?1.10:1.32):0;
-   body.position.set(p.x,p.y-.004,p.z);body.rotation.y=p.yaw;
-   b.Pelvis.position.y=hip-c.drop;
+   body.position.set(p.x,p.y-.004,p.z);body.rotation.set(0,p.yaw,0,'YXZ');
+   b.Pelvis.position.y=hip-(p.sitDrop??c.drop);
    b.Chest.rotation.x=c.body+c.work*.27+(c.sitting?.09:0);b.Head.rotation.y=c.look;b.Head.rotation.x=(p.role==='lounge'?-.04:.04)+c.eat*.08;
    for(const [side,k] of [[-1,'L'],[1,'R']]){
     b['Upper'+k].rotation.x=-.19-c.gesture*(side<0?.58:1)-(side===1?c.eat*.48+serving*.36:serving*.07);
     b['Elbow'+k].rotation.x=-.34-c.gesture*.58-(side===1?c.eat*.83+serving*.32:0);
     b['Upper'+k].rotation.z=.085*side;
-    b['Thigh'+k].rotation.x=-flex;b['Knee'+k].rotation.x=flex*(p.role==='lounge'?1.23:1.17);b['Foot'+k].rotation.x=-flex*.20;
+    const stride=p.role==='walk'&&Math.hypot(p.vx??0,p.vz??0)>.05?Math.sin(t*7.8+i)*side*.37:0;
+    b['Thigh'+k].rotation.x=-flex+stride;b['Knee'+k].rotation.x=flex*(p.role==='lounge'?1.23:1.17)+Math.max(0,-stride)*.65;b['Foot'+k].rotation.x=-flex*.20;
    }
   }
   lastT=t;
  }
  update(0);
- return{get ready(){return ready;},update,stats:()=>({phase,bulletin:AEGIS_LIFE[phase].headline,loaded,cast:rigs.filter(r=>!r.p.backup).length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
+ return{get ready(){return ready;},update,setNavigation:travel.setNavigation,stats:()=>({phase,period,localHour:realMinute===null?null:String(Math.floor(realMinute/60)).padStart(2,'0')+':'+String(realMinute%60).padStart(2,'0'),
+   travel:travel.stats(),scheduled:[...schedule.values()].map(({id,role,slot,x,y,z})=>({id,role,slot,x,y,z})),
+   asleep:[...schedule.values()].filter(p=>p.role==='sleep').length,
+   seated:[...schedule.values()].filter(p=>isSeated(p.role)).length,
+   bulletin:AEGIS_LIFE[phase].headline,loaded,cast:rigs.filter(r=>!r.p.backup).length,featured:featured.stats(),visible:count,repair:repair.visible,triage:triage.visible}),
   dispose(){disposed=true;for(const h of humans.values())h.dispose();humans.clear();featured.dispose();group.removeFromParent();for(const a of assets)a.dispose();for(const m of mats)m?.dispose?.();}};
 }
