@@ -21,7 +21,7 @@ import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,mission
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
-import {createM15Soundscape} from './m15-soundscape.js';
+import {createM15Soundscape} from './m15-soundscape.js?v=hf-v1';
 import {m15Surface,m15Shelter,m15WorldCollisions} from './m15-environment.js?v=cretes-1';
 import {loadDoorSamples,playDoorMotion} from './door-audio.js';
 import {addHideoutDebrief} from './hideout-links.js';
@@ -64,7 +64,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m15-layout.js';
 import {VEILLE_POST} from './m15-veille.js';
-import {createM15Art} from './m15-art.js?v=eboulis-1-origine-r2-optique-1';
+import {createM15Art} from './m15-art.js?v=eboulis-1-origine-r2-optique-1-hf-v1';
 import {createM15Mission} from './m15-mission.js?v=rondes-4-veille-1-fluidite-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';

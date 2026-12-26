@@ -1,0 +1,3 @@
+# Niveau 15 — matériaux des meubles et ambiance
+[Metal Plate 02](https://polyhaven.com/a/metal_plate_02), Rob Tuytel / Poly Haven, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Cartes issues du dataset Hugging Face hanshuo123i/polyhaven-textures-1k, révision 1e9f0c560ef92f1422dbaa3f2e8776f4903648f1 ; recadrage et réduction, répétition miroir, renormalisation des normales, neutralisation et conservation de la couleur du jeu. Uniquement appareils d'atelier.
+Acier peint et transformateur réutilisés : ../../m08/hf/LICENSE.md. Textile médical : ../../m11/hf/LICENSE.md. Ventilateurs de serveurs : ../../m10/hf/LICENSE.md. Aucun modèle, photo narrative, dialogue ou musique modifié.

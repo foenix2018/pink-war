@@ -6,6 +6,7 @@ import {m15Shelter} from './m15-environment.js?v=cretes-1';
 // Local, documented CC0 recordings and sci-fi samples. No oscillator fallback.
 export const M15_AUDIO_FILES=Object.freeze({
  generator:'./audio/cc0-machinery/generator.ogg',vent:'./audio/cc0-machinery/air-vent.mp3',
+ transformer:'./assets/m08/hf/transformer-thaighaudio.mp3',server:'./assets/m10/hf/server-rack-loop.mp3',
  falls:'./audio/cc0-nature/amb_waterfall.ogg',vtol:'./audio/cc0-machinery/loop-rotor.ogg',
  field:'./audio/cc0-m15/resonance.ogg',electronic:'./audio/cc0-m15/console.ogg',door:'./audio/cc0-m15/door-latch.ogg',
  metal:'./audio/combat/metal-medium.wav'
@@ -14,10 +15,10 @@ const base=(p,kind,r,gain,y=p.y)=>({id:p.id,kind,x:p.x,z:p.z,y,r,gain});
 export const M15_SOUND_SOURCES=Object.freeze([
  ...L.EQUIPMENT.filter(p=>p.material==='generator').map(p=>base(p,'generator',26,.095,p.y+1.1)),
  ...L.EQUIPMENT.filter(p=>p.material==='coolant').map(p=>base(p,'vent',22,.07,p.y+1.2)),
- ...L.ROOMS.filter(r=>['lab','archives','data'].includes(r.id)).map(r=>base({...r,id:'vent-'+r.id},'vent',27,.095,r.height+2.7)),
+ ...L.ROOMS.filter(r=>['lab','archives','data'].includes(r.id)).map(r=>base({...r,id:'vent-'+r.id},r.id==='lab'?'vent':'server',27,.095,r.height+2.7)),
  ...L.PODS.map(p=>base(p,'vent',12,.045,p.y+2.4)),
  ...galleryPlan().map(p=>base({id:'vent-'+p.id,x:(p.a+p.c)/2,z:p.z,y:p.y+4.9},'vent',15,.048)),
- base(L.MACHINES.find(p=>p.id==='reactor'),'vent',30,.115,31),
+ base(L.MACHINES.find(p=>p.id==='reactor'),'transformer',30,.115,31),
  base(L.MACHINES.find(p=>p.id==='aircraft'),'vtol',32,.08,9.7),
  {id:'ravine-falls',kind:'falls',...M15_WATER.source,r:65,gain:.21}
 ]);
@@ -39,7 +40,7 @@ export function createM15Soundscape(ctx,{fetchFile=globalThis.fetch}={}){
  const bank=new Map(),voices=new Map(),cues=new Set();let disposed=false,lastRes=false,wasActive=false,scan=0;
  const ready=Promise.all(Object.entries(M15_AUDIO_FILES).map(async([key,file])=>{
   try{const r=await fetchFile(new URL(file,import.meta.url));if(!r.ok)throw Error('audio HTTP');const b=await ctx.decodeAudioData(await r.arrayBuffer());if(disposed)return;if(key==='vent'&&b.duration<9.25)return;
-  bank.set(key,['falls','vtol'].includes(key)?smoothLoop(ctx,b,.35):b);}catch{}
+  bank.set(key,['falls','vtol','transformer','server'].includes(key)?smoothLoop(ctx,b,['transformer','server'].includes(key)?.2:.35):b);}catch{}
  }));
  function release(v){try{v.src.stop();}catch{}v.src.disconnect();v.g.disconnect();v.filter?.disconnect();v.pan?.disconnect();}
  function cue(kind){
@@ -53,7 +54,7 @@ export function createM15Soundscape(ctx,{fetchFile=globalThis.fetch}={}){
   if(disposed)return;const t=ctx.currentTime;
   if(!active||ctx.state!=='running'){mute();return;}master.gain.setTargetAtTime(.8,t,.14);
   if(wasActive&&resonance&&!lastRes)cue('resonance');lastRes=resonance;wasActive=true;scan-=Math.max(0,dt||0);if(scan>0)return;scan=.12;
-  const ranked=m15Mix(player,yaw,done,stage,resonance,{obstacles,trace}).filter(s=>bank.has(s.kind)),ids=new Set(ranked.map(s=>s.id));
+  const ranked=m15Mix(player,yaw,done,stage,resonance,{obstacles,trace}).map(s=>['server','transformer'].includes(s.kind)?(bank.has(s.kind)?{...s,level:s.level*(s.kind==='transformer'?.484:1.047)}:{...s,kind:'vent'}):s).filter(s=>bank.has(s.kind)),ids=new Set(ranked.map(s=>s.id));
   for(const [id,v] of voices)if(!ids.has(id)){release(v);voices.delete(id);}
   for(const s of ranked){
    let v=voices.get(s.id);

@@ -1,0 +1,74 @@
+{
+  "source": {
+    "repo": "hanshuo123i/polyhaven-textures-1k",
+    "revision": "1e9f0c560ef92f1422dbaa3f2e8776f4903648f1",
+    "asset": "metal_plate_02",
+    "author": "Rob Tuytel",
+    "license": "CC0",
+    "url": "https://polyhaven.com/a/metal_plate_02",
+    "license_url": "https://polyhaven.com/license",
+    "width_m": 2,
+    "maps": [
+      {
+        "path": "metal_plate_02/metal_plate_02_diff_1k.jpg",
+        "sha256": "6e80877d0e9d5973d96298c6091df7ace906b0a6760afc4f3592e4855f3f1d4c",
+        "bytes": 625917
+      },
+      {
+        "path": "metal_plate_02/metal_plate_02_nor_gl_1k.jpg",
+        "sha256": "58736fbb8aa4fc6690cf8152b174db65caf22a766375b625fb0087e1bc955bc7",
+        "bytes": 183264
+      },
+      {
+        "path": "metal_plate_02/metal_plate_02_rough_1k.jpg",
+        "sha256": "73a6bd6393f6de7be42058584c2d382f2a3e9148ceabc2d02e748e2c860e74d1",
+        "bytes": 911772
+      }
+    ]
+  },
+  "outputs": [
+    {
+      "path": "workshop_diff_256.jpg",
+      "sha256": "011919fb402fbb83103694da20ab5dbabe06ac780613bb7337829fb01bcfb361",
+      "bytes": 15387
+    },
+    {
+      "path": "workshop_nor_gl_128.jpg",
+      "sha256": "b9f8b88251f447e747837acd1dff373196a2322a146f7e6c4031bf6ef284d0fc",
+      "bytes": 704
+    },
+    {
+      "path": "workshop_rough_128.jpg",
+      "sha256": "09b267e1d6b453d5483aaff26a6116b789cba2e9ce2447fd564a38c2819f14d7",
+      "bytes": 3911
+    }
+  ],
+  "process": "Crop one physical sheet, remove repeated visible plate seams, mirror tangent normal with sign correction, neutralize hue, calibrate original pigment and matte roughness. No geometry change.",
+  "albedo_linear_mean": 0.6495322532744484,
+  "reuse": [
+    {
+      "file": "assets/m08/hf/steel_diff_256.jpg",
+      "source": "blue_metal_plate, Rob Tuytel / Poly Haven, CC0; see m08/hf/sources.json"
+    },
+    {
+      "file": "assets/m08/hf/steel_nor_128.jpg",
+      "source": "same"
+    },
+    {
+      "file": "assets/m11/hf/linen_diff_128.jpg",
+      "source": "rough_linen, Rico Cilliers/colormass, CC0; see m11/hf/sources.json"
+    },
+    {
+      "file": "assets/m11/hf/linen_nor_gl_128.jpg",
+      "source": "same"
+    },
+    {
+      "file": "assets/m08/hf/transformer-thaighaudio.mp3",
+      "source": "Freesound 349688, thaighaudio, CC0; see m08/hf/sources.json"
+    },
+    {
+      "file": "assets/m10/hf/server-rack-loop.mp3",
+      "source": "Freesound 349684, thaighaudio, CC0; see m10/hf/sources.json"
+    }
+  ]
+}

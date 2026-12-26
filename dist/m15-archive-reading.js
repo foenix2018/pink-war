@@ -1,3 +1,4 @@
+import {m15FurnitureFinish} from './m15-hf-materials.js?v=1';
 import {parsePWM} from './blender-models.js';
 import {gunzipSync} from './vendor/fflate.module.js';
 import {createContactShadows} from './contact-shadows.js';
@@ -50,11 +51,18 @@ export const ARCHIVE_READING=Object.freeze({
  'evac-shelter-1-console':{asset:new URL('./assets/m15/abri-reserve-evac.pwm.gz',import.meta.url),yaw:-Math.PI/2,ceiling:3.4},
 });
 
-export function attachArchiveReading(T,parent,plans,renderFallback,{fetchImpl=globalThis.fetch,steelSurface,catalog=ARCHIVE_READING,fetchTimeout=6000}={}){
+export function attachArchiveReading(T,parent,plans,renderFallback,{fetchImpl=globalThis.fetch,steelSurface,photoKit=null,catalog=ARCHIVE_READING,fetchTimeout=6000}={}){
  const group=new T.Group();group.name='PINK / Mobilier des annexes';parent.add(group);
  const make=(color,emissive,roughness=.64,metalness=.27)=>new T.MeshStandardMaterial({color,roughness,metalness,emissive,emissiveIntensity:.24});
  const mat={dark:make(0x293740,0x354752),steel:make(0x8c9497,0x8b948b),tan:make(0xaf835a,0x896a55,.83,.03),paper:make(0xe4ddbb,0x998e6d,.86,.02),slate:make(0x51656c,0x374b56),screen:make(0x6daaa5,0x44877c,.25,.13),pane:new T.MeshPhysicalMaterial({color:0x9bd3e5,transparent:true,opacity:.22,roughness:.2,metalness:.06,depthWrite:false})};
  if(steelSurface?.normalMap)for(const m of [mat.steel,mat.slate]){m.normalMap=steelSurface.normalMap;m.roughnessMap=steelSurface.roughnessMap;m.normalScale.set(.27,.27);}
+ const finishMaterials=new Map();
+ function finish(p,x){
+  const role=m15FurnitureFinish(p.id,x.material),base=mat[x.material];
+  if(!photoKit||!role||!x.geometry.attributes.uv)return base;
+  const key=x.material+'-'+role;if(!finishMaterials.has(key)){const m=base.clone();if(photoKit.bind(m,role))finishMaterials.set(key,m);else{m.dispose();return base;}}
+  return finishMaterials.get(key);
+ }
  const data=plans.filter(p=>Object.hasOwn(catalog,p.id)),states={},fallbacks=new Set();
  const shadow=createContactShadows(T,group,data.length,{opacity:.40,rectangular:true});
  shadow.mesh.userData.noWorldShadow=true;
@@ -80,11 +88,13 @@ export function attachArchiveReading(T,parent,plans,renderFallback,{fetchImpl=gl
    if(!model.triangles||model.triangles>4200||model.primitives.some(x=>!Object.hasOwn(mat,x.material))){
     for(const x of model.primitives)x.geometry.dispose();throw Error('Géométrie hors budget');
    }
+   await photoKit?.ready;
+   if(disposed){for(const x of model.primitives)x.geometry.dispose();return false;}
    const o=new T.Group();o.position.set(p.x,p.y,p.z);o.rotation.y=catalog[p.id].yaw;group.add(o);
-   for(const x of model.primitives){const m=new T.Mesh(x.geometry,mat[x.material]);m.receiveShadow=true;m.userData.noWorldShadow=true;o.add(m);}
+   for(const x of model.primitives){const m=new T.Mesh(x.geometry,finish(p,x));m.receiveShadow=true;m.userData.noWorldShadow=true;o.add(m);}
    fallback.dispose();fallbacks.delete(fallback);
    states[p.id]={mode:'blender',triangles:model.triangles,bytes};return true;
   }catch(error){states[p.id].reason=error.name;return false;}
  }));
- return {ready,stats:()=>states,dispose(){if(disposed)return;disposed=true;sources.clear();unwatch();shadow.dispose();for(const f of fallbacks)f.dispose();group.traverse(o=>o.geometry?.dispose());Object.values(mat).forEach(m=>m.dispose());group.removeFromParent();}};
+ return {ready,stats:()=>states,dispose(){if(disposed)return;disposed=true;sources.clear();unwatch();shadow.dispose();for(const f of fallbacks)f.dispose();group.traverse(o=>o.geometry?.dispose());Object.values(mat).forEach(m=>m.dispose());for(const m of finishMaterials.values())m.dispose();finishMaterials.clear();group.removeFromParent();}};
 }
