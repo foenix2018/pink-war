@@ -18,9 +18,15 @@ const actions=Object.freeze({
  'adult-motif':a('Dernière lumière · AEGIS','Le refuge est alimenté. Allume le dernier luminaire.','Allumer le luminaire',[['Allumage de la lumière',1.8,'power-on']],{done:'Lumière active'}),
  'adult-brief':a('AEGIS · radio','Le relais A3 retransmet un ancien indicatif.','Écouter le signal',[['Réception en cours',1.5,'click'],['Indicatif reçu : VEILLE-4',1.8]],{done:'21 h 09 · VEILLE-4'})
 });
+const rescue=Object.freeze({
+ 'repli:ghju':a('Halte secours · canal 07','Garde le contact avec l’équipe qui assure l’évacuation.','Transmettre à la 07',[['Liaison locale',1.25,'click'],['Information confirmée',1.25]],{done:'Liaison maintenue'}),
+ 'repli:lylu':a('Halte secours · éclairage','L’équipe technique de Varenne manque de lumière.','Remettre les lampes',[['Lampes disponibles',1.35],['Éclairage remis à l’équipe',1.45,'click']],{done:'Lampes distribuées'}),
+ 'evac:ghju':a('Ambulance 07 · évacuation','Regroupe les civils au point de secours.','Accompagner les civils',[['Point d’évacuation identifié',1.3,'click'],['Civils orientés vers les secours',1.6]],{done:'Point de repli sécurisé'}),
+ 'evac:lylu':a('Halte secours · équipe technique','Vérifie que la liaison des secours fonctionne.','Vérifier la liaison',[['Équipe de Varenne',1.25,'click'],['Dernier contact confirmé',1.3]],{done:'Contact vérifié'})
+});
 const names={'sample-ghju':'GHJU','sample-lylu':'LYLU','sample-gab':'Gabrielle','sample-car':'Carla'};
-export const ACTION_IDS=Object.freeze([...Object.keys(actions),...Object.keys(names)]);
-export function actionFor(id){if(names[id])return a('Tilleuls · '+names[id],'Empreinte de recherche. Mesure non invasive, résultat partiel et hors réseau.','Commencer la mesure',[['Préparation de la station',1.05,'click'],['Empreinte partielle en cours',3.65],[id==='sample-car'?'Trace instable':'Résultat incomplet',1.3,'beep']],{done:id==='sample-car'?'Trace instable · non exploitable':'Trace partielle · non exploitable'});return actions[id]||null;}
+export const ACTION_IDS=Object.freeze([...Object.keys(actions),...Object.keys(names),'repli','evac']);
+export function actionFor(id,hero){if(rescue[id+':'+hero])return rescue[id+':'+hero];if(names[id])return a('Tilleuls · '+names[id],'Empreinte de recherche. Mesure non invasive, résultat partiel et hors réseau.','Commencer la mesure',[['Préparation de la station',1.05,'click'],['Empreinte partielle en cours',3.65],[id==='sample-car'?'Trace instable':'Résultat incomplet',1.3,'beep']],{done:id==='sample-car'?'Trace instable · non exploitable':'Trace partielle · non exploitable'});return actions[id]||null;}
 export function durationOf(plan){return plan?.segments.reduce((n,x)=>n+x.seconds,0)||0;}
 export function progressOf(plan,elapsed){if(!plan)return {index:-1,progress:0,segmentProgress:0,done:false,label:''};const duration=durationOf(plan),at=Math.max(0,Number(elapsed)||0);let start=0;for(let i=0;i<plan.segments.length;i++){const s=plan.segments[i];if(at<start+s.seconds)return {index:i,progress:Math.min(1,at/duration),segmentProgress:(at-start)/s.seconds,done:false,label:s.label};start+=s.seconds;}return {index:plan.segments.length-1,progress:1,segmentProgress:1,done:true,label:plan.done||'Terminé'};}
 // Show actual derived mission inventory, never fabricated progress or unrelated campaign data.
