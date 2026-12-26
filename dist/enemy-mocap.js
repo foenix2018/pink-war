@@ -1,3 +1,4 @@
+import {createSY05Gait} from './sy05-gait.js';
 import {createFootPlant} from './enemy-body-response.js';
 // Motion-capture layer for the factory humanoids (PO-07, SY-05, TR-15, BR-11, OT-01).
 // REC-01's native 41-bone RLH skeleton plays its real clips (idle, walk, walkRifle, rifle, run); every robot bone then
@@ -52,6 +53,7 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
  const pelvisBind=pelvis.position.clone(),thoraxBind=bindWorld(thorax);
  const armData=arms.map(a=>{const s=bindWorld(a.upper),e=bindWorld(a.lower),w=bindWorld(a.wrist);return {...a,dirU:e.clone().sub(s).normalize(),dirL:w.clone().sub(e).normalize(),native:a.side===-1?'Left':'Right'};});
  const legData=legs.map(l=>({...l,foldLeg:l.fold?hockSolver(l):null,plant:createFootPlant(),native:l.side===-1?'Left':'Right',ratio:(l.upperLength+l.lowerLength)/nativeLeg}));
+ const tactical=form==='synth',tacticalGait=tactical?createSY05Gait():null;
  const reverse=form==='stalker'||form==='spectre'||form==='listener';
  const q=new T.Quaternion(),q2=new T.Quaternion(),pq=new T.Quaternion(),tq=new T.Quaternion(),uq=new T.Quaternion(),nativePelvis=new T.Quaternion(),e=new T.Euler();
  const a=new T.Vector3(),b=new T.Vector3(),hip=new T.Vector3(),target=new T.Vector3(),dir=new T.Vector3(),bend=new T.Vector3(),knee=new T.Vector3();
@@ -65,8 +67,9 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
   states.motion=c.speed>2.9?'run':c.speed>.06?'walk':'idle';states.aim=!!ranged&&c.alert!=='idle';
   states.mode=c.alert==='engaged'?'attack':c.alert==='alert'?'search':'patrol';
   pose.setPose({speed:c.speed*traits.cadence,coverCrouch:0,aimPitch:0,aimYaw:0,hitPulse:0});
-  pose.update(dt,time,0);
+  if(!tactical)pose.update(dt,time,0); // SY-05 has its own continuous contact cycle; don't run the heavy native mixer invisibly
   const moving=states.motion!=='idle',run=states.motion==='run',engaged=c.alert==='engaged';
+  const gait=tacticalGait?.update(dt,c);
   if(form==='spectre'||form==='listener'){
    const mix=1-Math.exp(-dt*15);
    stance+=((moving?0:1)-stance)*mix;
@@ -78,19 +81,21 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
   const strike=boxing?(wind>0?smooth(THREE_CLAMP((wind-.62)/.38,0,1)):smooth(c.meleeStrike||0)):0;
   const coil=boxing?smooth(Math.min(wind/.62,1))*(1-strike):0;
   // Pelvis: native bob and sway, plus the chassis' own drop and the combat brace.
-  const bob=(P(nb('Hips')).y-rest.hipsY)*k;
+  const bob=tactical?0:(P(nb('Hips')).y-rest.hipsY)*k;
   const drop=traits.drop*(moving?1:.4)+(engaged?traits.engagedDrop:0)+(form==='brute'?Math.min(c.brace-.52*(c.cover||0),.16)+.52*(c.cover||0):c.brace); // the Brute braces, but follows its hit zone down behind cover
-  pelvis.position.set(pelvisBind.x,hipHeight+bob*(form==='brute'?1.4:1)-drop,pelvisBind.z);
-  flipQ(q.copy(Q(nb('Hips'))).multiply(q2.copy(rest.hips).invert()),pq);
-  e.setFromQuaternion(pq,'YXZ');e.x=THREE_CLAMP(e.x*.5,-.12,.12);const pelvisPitch=e.x;e.z*=traits.sway;e.y*=traits.sway;
+  pelvis.position.set(pelvisBind.x,hipHeight+(tactical?gait.bob-gait.bodyDrop:bob*(form==='brute'?1.4:1))-drop,pelvisBind.z);
+  if(tactical)pq.identity();else flipQ(q.copy(Q(nb('Hips'))).multiply(q2.copy(rest.hips).invert()),pq);
+  e.setFromQuaternion(pq,'YXZ');e.x=THREE_CLAMP(e.x*.5,-.12,.12);let pelvisPitch=e.x;e.z*=traits.sway;e.y*=traits.sway;
+  if(tactical){e.set(gait.lean*.18,gait.twist,gait.roll,'YXZ');pelvisPitch=e.x;}
   if(form==='brute'&&moving)e.z+=Math.sin(c.phase)*.05; // heavy side-to-side roll on each stomp
   pelvis.quaternion.setFromEuler(e);nativePelvis.copy(pq);pq.copy(pelvis.quaternion);
   // Chest: native spine relative to the pelvis, hunch, recoil kick, hit flinch, cover lean.
-  flipQ(q.copy(Q(nb('Spine2'))).multiply(q2.copy(rest.spine).invert()),tq);
+  if(tactical)tq.identity();else flipQ(q.copy(Q(nb('Spine2'))).multiply(q2.copy(rest.spine).invert()),tq);
   e.setFromQuaternion(nativePelvis.invert().multiply(tq),'YXZ');
   e.x=e.x*.5-traits.hunch*(moving?1:.6)-(run?.06:0)-(c.covered?.10:0)+c.recoil*.07+(c.impact?.pitch??c.hit*.12);
   e.x=THREE_CLAMP(pelvisPitch+e.x,-.40,.22)-pelvisPitch; // a robot leans into the run, it never folds flat
   e.y=e.y*traits.sway+(c.impact?.yaw??c.hit*.16*(c.hitSide||1));e.z=e.z*traits.sway+(c.impact?.roll||0)-THREE_CLAMP((c.turnRate||0)*.008,-.065,.065);
+  if(tactical)e.set(-gait.lean-.022-(c.covered?.10:0)+c.recoil*.065+(c.impact?.pitch??c.hit*.10),-gait.twist*.68+(c.impact?.yaw??0),-gait.roll*.48+(c.impact?.roll??0)-THREE_CLAMP((c.turnRate||0)*.006,-.05,.05),'YXZ');
   if(boxing){
    e.y+=c.punchSide*(strike*.42-coil*.27);e.x-=strike*.10;
   }
@@ -98,7 +103,7 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
   pelvis.updateMatrix();thorax.updateMatrix();
   // Head: native look, counter the hunch to keep the sensors on target, then the chassis' scanning style.
   if(head){
-   flipQ(q.copy(Q(nb('Head'))).multiply(q2.copy(rest.head).invert()),q2);
+   if(tactical)q2.identity();else flipQ(q.copy(Q(nb('Head'))).multiply(q2.copy(rest.head).invert()),q2);
    e.setFromQuaternion(q.copy(tq).invert().multiply(q2),'YXZ');
    e.x=e.x*.6+traits.hunch*.8-c.recoil*.04+(engaged?THREE_CLAMP(c.pitch,-.25,.25)*.5:0);
    const search=c.alert==='alert';
@@ -107,6 +112,7 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
    else if(traits.scan==='listen'){e.z+=(search?.22:.08)*Math.sin(time*.9);e.y+=search?Math.sin(time*.55)*.3:0;}
    else if(traits.scan==='sweep')e.y+=search?Math.sin(time*.7)*.35:0;
    else if(traits.scan==='heavy')e.y+=search?Math.sin(time*.45)*.22:0;
+   if(tactical)e.set(gait.lean*.78-c.recoil*.025+(engaged?THREE_CLAMP(c.pitch,-.25,.25)*.5:0),search?Math.sin(time*.7)*.30:-gait.twist*.25,gait.roll*.19,'YXZ');
    if(form==='spectre')e.x-=.10*stance;
    head.quaternion.setFromEuler(e);
   }
@@ -126,7 +132,7 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
   thorax.updateMatrixWorld(true);
   const thoraxRootQ=q.copy(pq).multiply(thorax.quaternion);
   for(const arm of armData){
-   nativeDir(arm.native+'Arm',arm.native+'ForeArm',a);nativeDir(arm.native+'ForeArm',arm.native+'Hand',b);
+   if(tactical){a.set(arm.side*.24,-1,gait.armSwing*arm.side*.21).normalize();b.set(arm.side*.12,-1,gait.armSwing*arm.side*.24-.14).normalize();}else{nativeDir(arm.native+'Arm',arm.native+'ForeArm',a);nativeDir(arm.native+'ForeArm',arm.native+'Hand',b);}
    if(traits.arms!==1){a.lerp(arm.dirU,1-traits.arms).normalize();}
    if(form==='spectre'){
     a.lerp(meleeTarget.set(arm.side*.40,-1,.10).normalize(),.86*stance).normalize();
@@ -159,6 +165,11 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
    tq.setFromUnitVectors(arm.dirL,b);arm.lower.quaternion.copy(q2.copy(uq).invert().multiply(tq));arm.wrist.quaternion.identity();
   }
   // Legs: native foot paths around each hip, scaled to the chassis; one support foot stays on the ground at walk.
+  if(tactical){
+   for(let i=0;i<legData.length;i++){
+    const leg=legData[i],f=gait.feet[i];leg.dx=leg.ankle[0]-leg.hip[0]+f.x;leg.dz=leg.ankle[2]-leg.hip[2]+f.z;leg.lift=f.lift;leg.planted=f.planted;leg.footPitch=f.pitch;
+   }
+  }else{
   const lifts=[];
   for(const leg of legData){
    const f=P(nb(leg.native+'Foot')),u=P(nb(leg.native+'UpLeg'));
@@ -183,11 +194,12 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
   // The support foot remains in world space until lift-off, including strafes
   // and gradual turns. Teleports, airborne frames and rapid pivots release it.
   for(const leg of legData){const foot=leg.plant.update(leg.hip[0]+leg.dx,leg.hip[2]+leg.dz,{frame:c.frame,lift:leg.lift,moving,grounded:c.grounded!==false,reach:(leg.upperLength+leg.lowerLength)*.42});leg.planted=foot.planted;leg.dx=foot.x-leg.hip[0];leg.dz=foot.z-leg.hip[2];}
+  }
   // Keep both feet within reach of the hips (the pelvis lowers rather than letting a foot float).
   for(const leg of legData){
    hip.set(leg.hip[0]-pelvisBind.x,leg.hip[1]-pelvisBind.y,leg.hip[2]-pelvisBind.z).applyQuaternion(pq);
-   const reach=leg.upperLength+leg.lowerLength-.002,x=leg.hip[0]+leg.dx-(pelvis.position.x+hip.x),z=leg.hip[2]+leg.dz-(pelvis.position.z+hip.z);
-   const top=leg.ankle[1]+leg.lift+Math.sqrt(Math.max(.001,reach*reach-x*x-z*z))-hip.y;pelvis.position.y=Math.min(pelvis.position.y,top);
+   const reach=leg.upperLength+leg.lowerLength-(tactical?.027:.002),x=leg.hip[0]+leg.dx-(pelvis.position.x+hip.x),z=leg.hip[2]+leg.dz-(pelvis.position.z+hip.z);
+   const top=leg.ankle[1]+leg.lift+Math.sqrt(Math.max(.001,reach*reach-x*x-z*z))-hip.y;if(tactical){const old=pelvis.position.y,band=.022,h=Math.max(band-Math.abs(old-top),0)/band;pelvis.position.y=Math.min(old,top)-h*h*band*.25;}else pelvis.position.y=Math.min(pelvis.position.y,top);
   }
   const inv=q2.copy(pq).invert();
   for(const leg of legData){
@@ -200,6 +212,7 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
    uq.copy(pq).multiply(leg.upper.quaternion);b.copy(target).sub(knee).normalize().applyQuaternion(tq.copy(uq).invert());leg.lower.quaternion.setFromUnitVectors(leg.lowerBind,b);
    leg.foot.quaternion.copy(uq.multiply(leg.lower.quaternion)).invert();
    if(leg.fold)leg.foot.quaternion.multiply(q.setFromAxisAngle(bend.set(0,1,0),-leg.side*(.08+.26*stance)));
+   if(tactical&&leg.lift>.015)leg.foot.quaternion.multiply(q.setFromAxisAngle(bend.set(1,0,0),leg.footPitch));
   }
   // The weapon keeps its authoritative frame (projectiles start at the drawn muzzle): it follows the pelvis height only.
   if(gun){
@@ -212,18 +225,19 @@ export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,
     gunQ.setFromEuler(e.set(c.pitch*(1-toolRest)+(c.lowered??-1.30)*toolRest,0,0));
     gp.set(gunBind.x-.159*toolRest,gunBind.y-.52*c.cover-.360*toolRest,gunBind.z+.160*toolRest);
    }
-   if(form==='stalker'){
+   if(form==='stalker'||form==='synth'){
     // Rest the carbine beside the thigh. Bring it to bear before the first shot.
     const rest=c.alert==='idle'?1:0;
-    carry=carry===undefined?rest:THREE_CLAMP(carry+Math.sign(rest-carry)*dt*6,0,1);
+    carry=carry===undefined?rest:tactical?carry+(rest-carry)*(1-Math.exp(-dt*12)):THREE_CLAMP(carry+Math.sign(rest-carry)*dt*6,0,1);
+    if(tactical&&Math.abs(carry-rest)<.005)carry=rest;
     if(c.pulse||c.alert==='engaged'&&c.recoil>0)carry=0;
-    gunQ.setFromEuler(e.set(c.pitch*(1-carry)-1.27*carry,0,0));
-    gp.set(gunBind.x+.284*carry,gunBind.y-.52*c.cover-.332*carry,gunBind.z-.065*carry);
+    gunQ.setFromEuler(e.set(c.pitch*(1-carry)-(tactical?1.18:1.27)*carry+(tactical?gait.armSwing*.055*carry:0),0,0));
+    gp.set(gunBind.x+(form==='synth'?.259:.284)*carry,gunBind.y-.52*c.cover-.332*carry,gunBind.z-.065*carry+(tactical?gait.armSwing*.019*carry:0));
    }
    desired.compose(gp,gunQ,one);rel.multiplyMatrices(pelvis.matrix,thorax.matrix).invert();m.multiplyMatrices(rel,desired);
    m.decompose(gun.position,gun.quaternion,a);
   }
-  return {carry,clip:run?'run':moving?(ranged?'walkRifle':'walk'):(ranged?'rifle':'idle'),plantedFeet:legData.filter(leg=>leg.planted).length};
+  return {carry,gait:tactical?gait:null,clip:run?'run':moving?(ranged?'walkRifle':'walk'):(ranged?'rifle':'idle'),plantedFeet:legData.filter(leg=>leg.planted).length};
  }
  return {update,traits,pose,dispose(){pose.dispose();}};
 }
