@@ -1,0 +1,5 @@
+# Level 18 current edition sound & loader pass
+
+No new binary. The existing authentic server rack fan CC0 clip (thaighaudio, Freesound 349684), verified via Hugging Face dataset Chr0my/freesound.org row 251454, is reused from ../../m10/hf/sources.json. Existing licensed vent remains in service. The baked 18bis geometry, PBR maps, ASTC maps, lightmaps, sky, environments and warmup remain unchanged. Current-edition acoustic sources use actual SHAFT and ANCHORS authored coordinates; legacy mix preserved. Decode queue limited to two compact / three normal simultaneous zones; completed and warmed zone counts unchanged.
+
+Narrative preservation: current main blobs copied without edits: dist/m18-story.js 40ce3e98306d32d9f1632343fa47066462f0a8cd; dist/m18-helix-testimony.js 09f6221fde61259dc4baba5f8c72082db8542c5d. dist/niveau18.js based on current main 1b862cdd13fffadd7fba084a330e1baa93647398 so the INGÉNIEURE HELIX dialogue/portrayal remains intact; only three acoustic substitutions in that file.

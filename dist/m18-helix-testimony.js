@@ -1,10 +1,11 @@
+import {createHumanActor,loadHumanBody,loadHumanClips} from './human-actor.js';
 import {attachChercheurCanopy} from './m18-chercheur-canopy.js';
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {mergeGeometries} from './vendor/addons/utils/BufferGeometryUtils.js';
 import {KESSLER_MARK,HELIX_SYNOPTIC,HELIX_SERVICE_RACKS,convergenceChoiceAt} from './m18-prise-de-decision.js';
-const modelPath='./assets/m18-convergence/adrian-kessler.glb';
+const WITNESS='civ_f07';   // l'ingénieure qui a travaillé avec le père (histoire V3)
 export function createHelixTestimony(T,world,{mark=KESSLER_MARK,synoptic=HELIX_SYNOPTIC,serviceRacks=HELIX_SERVICE_RACKS}={}){
- const g=new T.Group();g.name='CONVERGENCE / témoignage de Kessler';world.add(g);
+ const g=new T.Group();g.name='CONVERGENCE / témoignage de l’ingénieure';world.add(g);
  const chamber=attachChercheurCanopy(T,g);
  const source=new T.Group();source.name='HELIX / synoptique des services civils';
  source.position.set(synoptic.x,synoptic.y,synoptic.z);source.rotation.y=synoptic.yaw;g.add(source);
@@ -77,20 +78,13 @@ export function createHelixTestimony(T,world,{mark=KESSLER_MARK,synoptic=HELIX_S
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const screen=new T.MeshBasicMaterial({map,toneMapped:false});mats.add(screen);
  const pane=new T.PlaneGeometry(1.63,.98);geometries.add(pane);place(pane,screen,[0,1.71,.003],[1,1,1]);
- const pool=[];
- const clear=a=>{
-  for(const k of a)k?.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose?.();}});
- };
- const ready=import('./vendor/s19-gltf-loader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(new URL(modelPath,import.meta.url).href))
- .then(glb=>{
-  if(disposed){clear([glb.scene]);return;}
-  const body=glb.scene.getObjectByName('ADRIAN_KESSLER');
-  if(!body)throw Error('Modèle HELIX introuvable');
-  g.add(body);pool.push(body);body.name='Adrian Kessler · HELIX';body.userData.shadowActor={scale:.96};body.visible=false;
-  const bones=Object.fromEntries(['Pelvis','Chest','Head','UpperL','UpperR','ElbowL','ElbowR'].map(id=>[id,body.getObjectByName('ADRIAN_KESSLER_'+id)]));
-  if(Object.values(bones).some(o=>!o))throw Error('Articulations de Kessler absentes');
-  actor={body,bones};loaded=true;
- }).catch(e=>console.warn('N18 / Kessler',e));
+ let last=null;
+ const ready=Promise.all([loadHumanBody(WITNESS),loadHumanClips()]).then(([body,clips])=>{
+  if(disposed)return;
+  const human=createHumanActor(WITNESS,body,clips,{seed:18});human.setIntent({armed:false});
+  human.root.name='Ingénieure · HELIX';human.root.userData.shadowActor={scale:.96};human.root.visible=false;g.add(human.root);
+  actor={human};loaded=true;
+ }).catch(e=>console.warn('N18 / ingénieure',e));
  const ease=t=>Math.max(0,Math.min(1,t));
  function drawCard(key){
   const ctx=c.getContext('2d');const colors={integrite:'#98b9bd',services:'#ffb282',separer:'#9fedce'};
@@ -115,22 +109,20 @@ export function createHelixTestimony(T,world,{mark=KESSLER_MARK,synoptic=HELIX_S
  function update({stage,timestamp=0,hold=null,player,reduced=false}={}){
   const here=['s4-0','s4-1','s4-2'].includes(stage),near=!player||Math.abs(player.x-mark.x)<34&&Math.abs(player.z-mark.z)<26;
   g.visible=near;
-  if(actor)actor.body.visible=here&&near;
+  if(actor)actor.human.root.visible=here&&near;
   if(!g.visible)return;
   visual=hold?.name==='s4-1'?convergenceChoiceAt(Math.max(0,hold.total-hold.remaining),reduced):null;
   lit=visual?.lit||(stage==='s4-2'?'separer':'integrite');
   if(lit!==lastCard){lastCard=lit;drawCard(lit);status.color.setHex(lit==='services'?0xfaa779:lit==='separer'?0x93f1ba:0x77bcb0);}
   if(actor&&here){
-   const {body,bones:b}=actor;body.visible=true;body.position.set(mark.x,mark.y+.016,mark.z);
-   body.rotation.y=mark.yaw-(visual?.indicate||0)*.39;
-   const move=visual?.indicate||0,breath=visual?.breath??(reduced?0:Math.sin(timestamp*1.25)*.017);
-   b.Chest.rotation.x=.055+breath;b.Head.rotation.x=.10+breath;
-   b.Head.rotation.y=-.21*move+.05;b.UpperL.rotation.x=-.19-.71*move;
-   b.UpperL.rotation.z=-.12-.13*move;b.ElbowL.rotation.x=-.21-.49*move;
-   b.UpperR.rotation.x=-.12;b.ElbowR.rotation.x=-.38;
-   b.Chest.rotation.y=ease(move)*-.15;
+   const {human}=actor,dt=last===null?0:Math.max(0,Math.min(.1,timestamp-last));
+   human.root.position.set(mark.x,mark.y+.016,mark.z);
+   // Elle se tourne vers le synoptique quand elle montre les réseaux. Les personnages regardent −z.
+   human.root.rotation.y=mark.yaw+Math.PI-(visual?.indicate||0)*.39;
+   human.update(reduced?0:dt);
   }
+  last=timestamp;
  }
- return{ready,update,stats:()=>({visible:g.visible,actorVisible:!!actor?.body.visible&&g.visible,loaded,serviceRacks:serviceRacks.length,chamber:chamber.stats,mode:lit,line:visual?.line?.key||null}),
-  dispose(){disposed=true;chamber.dispose();clear(pool);g.removeFromParent();map.dispose();for(const m of mats)m.dispose();for(const geom of geometries)geom.dispose();}};
+ return{ready,update,stats:()=>({visible:g.visible,actorVisible:!!actor?.human.root.visible&&g.visible,loaded,serviceRacks:serviceRacks.length,chamber:chamber.stats,mode:lit,line:visual?.line?.key||null}),
+  dispose(){disposed=true;chamber.dispose();actor?.human.root.removeFromParent();g.removeFromParent();map.dispose();for(const m of mats)m.dispose();for(const geom of geometries)geom.dispose();}};
 }

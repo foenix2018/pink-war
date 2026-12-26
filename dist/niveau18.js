@@ -18,7 +18,7 @@ import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL} from './mission-quality.js';
-import {createAcoustics,mix as acousticMix} from './m18-acoustics.js';
+import {createAcoustics,mixForLayout as acousticMix} from './m18-acoustics.js?v=hf-n18-1';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
@@ -66,7 +66,7 @@ import * as originalLayout from './m18-layout.js';
 import {convergenceChoiceAt} from './m18-prise-de-decision.js';
 import {createM18Art} from './m18-art.js?v=m18-art-v2-entree-bunker-optique-1';
 import {createM18Mission} from './m18-mission.js?v=rondes-4';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js?v=nox-radio-1';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js?v=nox-radio-1-v3';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -110,7 +110,7 @@ function audioReady(){
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
   audioCtx=window.__PINKWAR_BOOT_AUDIO||new Context();void comms.preloadAudio();audioCtx.resume?.().catch?.(()=>{});
   setLaserAudioEnabled(audioCtx,true);void loadRealLaserSample(audioCtx);void loadCombatSamples(audioCtx);void loadPortalSamples(audioCtx);void loadDoorSamples(audioCtx);ambience=createAmbience(audioCtx,{chapter:'m18',localVentilation:true});
-  cityBed=createAcoustics(audioCtx);
+  cityBed=createAcoustics(audioCtx,{layout:L});
  }catch(error){console.warn('M18 audio',error);}
 }
 document.addEventListener('pointerdown',audioReady,{once:true,capture:true,passive:true});
@@ -162,8 +162,8 @@ function renderTestimonySubtitle(){
  if(line===testimonyLine)return;
  testimonyLine=line;comms.clear();subtitle=null;
  if(line){
-  const who=line.speaker.toLowerCase(),color=who==='kessler'?'#d8cbb1':who==='ghju'?'#ff8fc1':'#84d1ff';
-  subtitle={who,text:line.text,left:Math.max(.4,line.end-line.at),speaker:{name:who==='kessler'?'ADRIAN KESSLER':line.speaker,color}};
+  const who=line.speaker.toLowerCase(),color=who==='ingénieure'?'#d8cbb1':who==='ghju'?'#ff8fc1':'#84d1ff';
+  subtitle={who,text:line.text,left:Math.max(.4,line.end-line.at),speaker:{name:who==='ingénieure'?'INGÉNIEURE HELIX':line.speaker,color}};
   drawSubtitle(subtitle);
  }
 }
@@ -474,7 +474,7 @@ function gameTick(dt){
  if(running){mission.update(dt);defenses?.update(game,mission);}
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false,escort:running,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});companionSkills?.flushEffects(armorFx);skillMenu?.refresh();
- ambience?.update(dt,{active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game),shelter:acousticMix(game.player).shelter});
+ ambience?.update(dt,{active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:walkingSurface(game),shelter:acousticMix(L,game.player).shelter});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
  weapon.position.set(ads.x+held.yaw*.15,ads.y-held.kick*.18,ads.z+held.kick);
