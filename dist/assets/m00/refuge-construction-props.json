@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "asset": "refuge-construction-props.glb",
+  "units": "m",
+  "up": "Y",
+  "zone": "refuge",
+  "onlyAdult": true,
+  "bounds": {
+    "min": [
+      -9.29,
+      0,
+      -9.1
+    ],
+    "max": [
+      9.29,
+      6.6,
+      9.1
+    ]
+  },
+  "groups": {
+    "ELECTRONICS_CART": {
+      "always": true
+    },
+    "ELECTRONICS_PAYLOAD": {
+      "hideAfter": "adult-electronics"
+    },
+    "BATTERY_CART": {
+      "always": true
+    },
+    "BATTERY_PACK": {
+      "always": true
+    },
+    "BATTERY_LED": {
+      "showAfter": "adult-battery"
+    },
+    "BATTERY_LEAD": {
+      "showAfter": "adult-battery"
+    },
+    "WORK_LANTERN": {
+      "always": true
+    },
+    "WORK_LANTERN_LIGHT": {
+      "showAfter": "adult-motif"
+    }
+  },
+  "anchors": {
+    "ELECTRONICS_APPROACH": [
+      -5.77,
+      0,
+      -5.7
+    ],
+    "BATTERY_APPROACH": [
+      5.77,
+      0,
+      -5.7
+    ],
+    "LANTERN_APPROACH": [
+      -0.15,
+      0,
+      -3
+    ],
+    "LANTERN_SOURCE": [
+      1.48,
+      0.967,
+      -2.942
+    ]
+  },
+  "colliders": [
+    {
+      "name": "chariot de matériel",
+      "min": [
+        -4.79,
+        0,
+        -6.885
+      ],
+      "max": [
+        -3.91,
+        1.02,
+        -6.355
+      ]
+    },
+    {
+      "name": "chariot batterie",
+      "min": [
+        3.91,
+        0,
+        -6.885
+      ],
+      "max": [
+        4.79,
+        1.22,
+        -6.355
+      ]
+    },
+    {
+      "name": "lanterne",
+      "min": [
+        1.25,
+        0,
+        -3.33
+      ],
+      "max": [
+        1.71,
+        1.18,
+        -2.87
+      ]
+    }
+  ],
+  "source": "Existing original M00 refuge scene (unaltered); exact existing m02bis radio room and its independent groups retained. New props only.",
+  "verification": {
+    "meshPrimitives": 35,
+    "triangles": 20724,
+    "bytes": 1192708,
+    "routesOriginal": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "routesProps": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  }
+}

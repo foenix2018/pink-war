@@ -10,7 +10,7 @@ const pre='16 NOVEMBRE 2189';const flash='QUELQUES SEMAINES AVANT LA CHUTE · 21
 const city=(id,clock,name,spawn,target,objective,action,lines=[],extra={})=>({id,space:'city',shot:1,clock,name,spawn,target,objective,action,lines,...extra});
 const room=(id,space,clock,name,spawn,target,objective,action,lines=[],extra={})=>({id,space,clock,name,spawn,target,objective,action,lines,...extra});
 const stages=[
- city('school',pre+' · FIN DES COURS','La dernière journée',p(.6,14),t(-10.2,-28,1.4),'Traverse le boulevard jusqu’au hall de l’immeuble.','Entrer dans l’immeuble',[d('LYLU','Tu rentres avec moi ?'),d('GHJU','Bien sûr. On se dépêche, les parents nous attendent.')]),
+ city('school',pre+' · FIN DES COURS','La dernière journée',p(-13.55,17.8,Math.PI/2),t(-10.2,-28,1.4),'Traverse le boulevard jusqu’au hall de l’immeuble.','Entrer dans l’immeuble',[d('LYLU','Tu rentres avec moi ?'),d('GHJU','Bien sûr. On se dépêche, les parents nous attendent.')]),
  room('lobby','lobby',pre,'Le hall',p(0,4.7),t(0,-3.6,1.25),'Rejoins l’ascenseur.','Appeler l’ascenseur',[d('LYLU','Vite, l’ascenseur. On rentre.')],{lift:'call'}),
  room('lift-motif','lobby',pre,'Dans la cabine',p(0,-3.6),t(0,-6.8,.64),'Entre dans la cabine.','Répondre à La Veillée',[d('GHJU','Tu aurais pu m’attendre devant l’école.'),d('LYLU','Mais je t’ai attendu !')],{lift:'open',motif:true}),
  room('lift','lobby',pre,'Tout en haut',p(0,-6.8),t(0,-6.8,.64),'Sélectionne le dernier étage.','Monter à l’étage',[],{lift:'open'}),
