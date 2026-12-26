@@ -33,6 +33,11 @@ import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createReunionSet} from './m09-reunion-set.js';
 import {DATA,INTERACTIONS,DOORS,STAGE_INDEX,midChapterSpaces} from './m09-layout.js?v=m09-botanique-v1';
 
+// Local photo scans, only the previously procedural bark and untextured soil.
+const gardenPhotoAssets=Object.freeze({
+ bark:{diff:'bark_brown_01_diff_256.jpg',normal:'bark_brown_01_nor_gl_256.jpg',rough:'bark_brown_01_rough_128.jpg'},
+ soil:{diff:'farm_soil_diff_256.jpg',normal:'farm_soil_nor_gl_128.jpg'}
+});
 const floorMaterialNames=new Set(GARDEN_FLOOR_REPORT.map(([,material])=>material));
 const scans={
  stone:{name:'concrete_wall_006',scale:.23},
@@ -65,7 +70,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
  const clock=T.TSL.uniform(0),materials=new Map(),devices=new Map(),portals=[],falls=[],waters=[],mist=[],beams=[];
  const beamEnd=new T.Vector3(),beamDelta=new T.Vector3(),beamUp=new T.Vector3(0,1,0);
  const deviceVisualWrites={checks:0,visibility:0,color:0};
- const ownedGeometry=new Set(),textures=new Set(),finePlants=[];
+ const ownedGeometry=new Set(),textures=new Set(),finePlants=[],hfPhoto={loaded:0,failed:0};
  let compiled=null,downloadBytes=0,janus=true,disposed=false,skyMap,photoSky=false,equipment,hanging,geometrySectors=0;
  const floorTriangles={};
  const meeting={stage:STAGE_INDEX.meeting,x:2.5,y:34,z:-22};
@@ -185,14 +190,22 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
    const source=channel=>scan.folder==='cc0'
     ?'cc0/'+scan.name+'_'+(channel==='nor'?'normal':channel)+'_512.jpg'
     :'ligne9/l9-'+scan.name+'_'+channel+'_512.jpg';
+   const photo=name==='soil'?gardenPhotoAssets.soil:(name==='bark'||name==='biotic')?gardenPhotoAssets.bark:null;
+   // Same wrap, anisotropy, mipmaps, disposal set and cache as the original scans.
+   // Optional photo failures fall back to the existing material, without blocking startup.
+   const loadPhoto=async(file,color,fallback)=>{
+    if(!file)return fallback();
+    try{const t=await texture('m09/hf/'+file,scale,color);hfPhoto.loaded++;return t;}
+    catch{hfPhoto.failed++;return fallback();}
+   };
    const [map,normalMap,roughnessMap]=await Promise.all([
-    scan?texture(source('diff'),scale,true):m.texture?texture((m.textureSpace||'cc0')+'/'+m.texture,scale,true):null,
-    scan?(!low||name==='deck'||name==='walkSteel')&&texture(source('nor'),scale):m.normalTexture?texture('m09/'+m.normalTexture,scale):stem&&!low?texture('hideout/'+stem+'-normal.jpg',scale):null,
-    scan?texture(source('rough'),scale):m.roughTexture?texture('m09/'+m.roughTexture,scale):stem?texture('hideout/'+stem+'-rough.jpg',scale):null,
+    loadPhoto(photo?.diff,true,()=>scan?texture(source('diff'),scale,true):m.texture?texture((m.textureSpace||'cc0')+'/'+m.texture,scale,true):null),
+    loadPhoto(name==='soil'&&low?null:photo?.normal,false,()=>scan?(!low||name==='deck'||name==='walkSteel')&&texture(source('nor'),scale):m.normalTexture?texture('m09/'+m.normalTexture,scale):stem&&!low?texture('hideout/'+stem+'-normal.jpg',scale):null),
+    loadPhoto(photo?.rough,false,()=>scan?texture(source('rough'),scale):m.roughTexture?texture('m09/'+m.roughTexture,scale):stem?texture('hideout/'+stem+'-rough.jpg',scale):null),
    ]);
    const Kind=webgpu&&/^(leaf|blossom)/.test(name)?T.MeshStandardNodeMaterial:T.MeshStandardMaterial;
-   const relief=name==='deck'?.19:name==='wetstone'?.25:.36;
-   const params={color:new T.Color(...m.color),map,normalMap:normalMap||null,normalScale:new T.Vector2(relief,relief),roughnessMap,roughness:roughnessMap?(floorMaterialNames.has(name)?m.roughness:1):m.roughness,metalness:name==='deck'?.06:name==='wetstone'?0:m.metalness,alphaTest:m.alphaTest||0,transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,forceSinglePass:true,side:m.alpha<1||m.doubleSided?T.DoubleSide:T.FrontSide};
+   const relief=name==='deck'?.19:name==='wetstone'?.25:name==='soil'?.23:.36;
+   const params={color:name==='soil'&&map?new T.Color(.55,.55,.55):new T.Color(...m.color),map,normalMap:normalMap||null,normalScale:new T.Vector2(relief,relief),roughnessMap,roughness:roughnessMap?(floorMaterialNames.has(name)?m.roughness:1):m.roughness,metalness:name==='deck'?.06:name==='wetstone'?0:m.metalness,alphaTest:m.alphaTest||0,transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,forceSinglePass:true,side:m.alpha<1||m.doubleSided?T.DoubleSide:T.FrontSide};
    const material=m.emissive>=2?new T.MeshBasicMaterial({color:new T.Color(...m.color),transparent:m.alpha<1,opacity:m.alpha,depthWrite:m.alpha>=1,side:T.DoubleSide,toneMapped:false}):new Kind(params);
    if(m.emissive&&m.emissive<2){material.emissive=new T.Color(...m.color);material.emissiveIntensity=m.emissive;if(map)material.emissiveMap=map;}
    if(Kind===T.MeshStandardNodeMaterial){const {positionLocal,vec3,sin}=T.TSL;material.positionNode=positionLocal.add(vec3(sin(positionLocal.z.mul(.7).add(clock)).mul(.045),0,sin(positionLocal.x.mul(.5).add(clock.mul(.7))).mul(.035)));}
@@ -269,7 +282,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
   for(let i=portals.length-1;i>=0;i--){const p=portals[i];p.age+=dt;const closingAge=p.age>p.charge+p.hold?p.age-p.charge-p.hold:null;if(closingAge!==null&&!p.closing){p.closing=true;onPortalClose(p.fx.group.position);}p.fx.update(t,{age:p.age,closingAge});if(eye?.position)p.fx.group.lookAt(eye.position.x,p.fx.group.position.y,eye.position.z);if(closingAge>=PORTAL_CLOSE_SECONDS&&closingAge!==null){p.fx.dispose();portals.splice(i,1);}}
  }
  return{root,sun,ready,partner,conservatory,build(){},update,openPortal,setDoor(id,open){if(id==='access')gateTarget=open?1:0;},setLine(on){janus=on;equipment?.setPowered(on);displays.setState(janus,devices.get('control').done);},adapt(){},markDone(id,done=true){const d=devices.get(id);if(d)d.done=done;if(id==='control')displays.setState(janus,done);},setAvailable(ids){const set=new Set(ids);for(const [id,d]of devices)d.available=set.has(id);},
-  stats:()=>({deviceVisualWrites:{...deviceVisualWrites},daylight:daylight.stats(),roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},atmosphere:driftFX.stats(),propagationBays:propagationBays.stats,serviceRoofs:serviceRoofs.stats,controlTowerVertices,terracePlinthVertices,gateCrowns,conservatory:conservatory.stats(),botanique:botanics.stats(),oldCultureTriangles,skyline:altitude.stats(),source:'assets/m09/PinkWars_N09_Jardins_Suspendus.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,geometrySectors,floors:GARDEN_FLOOR_REPORT,floorTriangles:{...floorTriangles},duskSky:!!skyMap,photoSky,hangingGardens:hanging?.stats(),equipment:equipment?.stats(),bridgeGardens:bridgeGardens.stats(),fittings:fittings.stats(),control:displays.stats(),waterfalls:falls.length,pools:waters.length,patrolDrones:beams.length,wind:webgpu,waterShader:webgpu?'TSL → WGSL':'material flow',reunionHero:partner?.hero||null,reunionVisible:!!partner?.visible,partner:partner?.stats()||null,portals:portals.length,physicalGateSigns:gateSigns.length,passageServices:services.stats(),guideRemoved,stairNosingsRemoved,stairInserts:stairNosings.count}),
+  stats:()=>({hfPhoto:{...hfPhoto},deviceVisualWrites:{...deviceVisualWrites},daylight:daylight.stats(),roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},atmosphere:driftFX.stats(),propagationBays:propagationBays.stats,serviceRoofs:serviceRoofs.stats,controlTowerVertices,terracePlinthVertices,gateCrowns,conservatory:conservatory.stats(),botanique:botanics.stats(),oldCultureTriangles,skyline:altitude.stats(),source:'assets/m09/PinkWars_N09_Jardins_Suspendus.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,geometrySectors,floors:GARDEN_FLOOR_REPORT,floorTriangles:{...floorTriangles},duskSky:!!skyMap,photoSky,hangingGardens:hanging?.stats(),equipment:equipment?.stats(),bridgeGardens:bridgeGardens.stats(),fittings:fittings.stats(),control:displays.stats(),waterfalls:falls.length,pools:waters.length,patrolDrones:beams.length,wind:webgpu,waterShader:webgpu?'TSL → WGSL':'material flow',reunionHero:partner?.hero||null,reunionVisible:!!partner?.visible,partner:partner?.stats()||null,portals:portals.length,physicalGateSigns:gateSigns.length,passageServices:services.stats(),guideRemoved,stairNosingsRemoved,stairInserts:stairNosings.count}),
   dispose(){
    if(disposed)return;disposed=true;objects.dispose();conservatory.dispose();botanics.dispose();propagationBays.dispose();driftFX.dispose();root.removeFromParent();
    for(const p of gateSigns)p.userData.dispose?.();
