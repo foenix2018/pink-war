@@ -1,9 +1,7 @@
-> **GOLD STANDARD / BIBLE V3 — VALIDÉE PAR ANTONY LE 26 DÉCEMBRE 2026 à 16 h 14 (UTC+4).** Texte d'origine conservé ci-dessous, y compris les mentions de proposition et d'éléments « à valider », qui ont été explicitement validés dans le message suivant : « Proposition de Claude. Ça sera désormais le gold standard de l’histoire ». Cette validation remplace la condition initiale et fait de ce texte la référence narrative. La V2 est conservée pour l'historique ; les changements au jeu sont livrés séparément, après vérifications.
-
 # PINK WARS — LES HÉRITIERS DU SILENCE
 
-**Histoire complète, réécriture du 26 décembre 2026 (proposition, à valider).**
-Tant qu'elle n'est pas validée, la bible V2 reste la référence et le jeu n'est pas modifié.
+**Histoire complète officielle — Bible narrative V3, Gold Standard. Validée par Antony le 26 décembre 2026 à 16 h 14 (UTC+4).**
+Ce document est l'unique référence narrative de Pink Wars. Les adaptations au jeu sont vérifiées et livrées séparément.
 
 *De quatre enfants qui rentrent de l'école à quatre êtres capables de rendre sa liberté à l'humanité.*
 
@@ -302,7 +300,7 @@ Puis plus rien. La quatrième manque.
 
 ## Annexe — Ce qui a été ajouté ou changé
 
-**Choix inventés, à valider**
+**Choix validés par Antony**
 - Le bracelet, le bouton bleu, la montre, les messages du répondeur, les scènes « À jouer ».
 - La mort de Roche (dans le jeu actuel, personne ne meurt à l'interlude III).
 - Les âges, et GHJU aînée d'un an.
@@ -316,4 +314,4 @@ Puis plus rien. La quatrième manque.
 
 **Lacunes comblées** : témoignage de Mara contre niveau 15 ; sortie des sphères du laboratoire ; noms transparents ; origine de VEILLE-4 ; recherche des sœurs ; commandement, CONVERGENCE et cœur ; double découverte de PINK ; consentement ; disparition de NOX.
 
-**Si tu valides**, le jeu devra être adapté : dialogues, messages de fin de mission, terminaux d'enquête, voix de NOX et épilogue.
+**Adaptations à réaliser dans le jeu :** dialogues, messages de fin de mission, terminaux d'enquête, voix de NOX et épilogue.
