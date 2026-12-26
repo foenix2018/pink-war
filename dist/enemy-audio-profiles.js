@@ -17,6 +17,9 @@ export const ENEMY_AUDIO=Object.freeze({
  rec02:    profile(0,'servo',.82,.67,4900,'enemy-shot',.85,920,.16),
  turret:   profile(0,'servo',.74,1.15,3650,'automatic-shot',.77,385,.24),
  bastion:  profile(0,'servo',.69,1.18,3200,'shotgun-body',.66,540,.32),
+ cerbere:  profile(1.32,'heavy',.72,1.42,2400,'shotgun-body',.73,220,.28),
+ nyx:      profile(1.12,'heavy',.86,1.18,3000,'enemy-shot',.88,390,.23),
+ trooper:  profile(.90,'light',1.04,.80,4100,'automatic-shot',1.18,640,.14),
  sensor:   profile(0,'servo',1.15,.42,5300,'rifle-mechanism',1.24,1890,.13),
 });
 export const enemyAudioProfile=form=>ENEMY_AUDIO[form]||ENEMY_AUDIO.stalker;

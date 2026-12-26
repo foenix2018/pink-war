@@ -8,7 +8,7 @@
 // Intention rendue : {vx,vz,gait:'stop'|'walk'|'run', yaw, aiming, crouch, fire, spread, reload, bark, state, look}
 export const SOLDIER_TUNING = Object.freeze({
  sightRange: 34, sightFov: Math.PI * 0.62, closeFov: Math.PI, closeRange: 6, hearRange: 38, quietHearRange: 9,
- walk: 1.35, run: 3.9, turnRate: 4.2, burst: [2, 5], fireGap: 0.11, mag: 30, reloadTime: 2.3,
+ walk: 1.35, run: 3.9, turnRate: 4.2, burst: [2, 5], fireGap: 0.085, mag: 30, reloadTime: 2.3,
  coverHold: [1.1, 2.6], peek: [0.9, 2.2], memory: 14, searchTime: 7, retreatMorale: 0.28
 });
 
@@ -274,7 +274,7 @@ export function createSoldierBrain({id, squad, x = 0, z = 0, yaw = 0, rank = 'tr
      if (d < 7) { move(m.x - f.x * 4, m.z - f.z * 4, 'walk', w, dt); out.gait = 'walk'; }
      else { const side = (Math.floor(t / 2.2 + m.scan) % 2 ? 1 : -1); move(m.x - f.z * side * 3, m.z + f.x * side * 3, 'walk', w, dt); out.gait = 'walk'; }
      m.burstGap -= dt;
-     if (Math.abs(e) < 0.15 && m.burstGap <= 0 && m.mag > 0 && v.seen) { m.burstGap = 0.18; m.mag--; out.fire = true; out.spread = spreadFor(v, p, 1.6); }
+     if (Math.abs(e) < 0.15 && m.burstGap <= 0 && m.mag > 0 && v.seen) { m.burstGap = 0.14; m.mag--; out.fire = true; out.spread = spreadFor(v, p, 1.6); }
      if (m.mag <= 0 && m.reloadLeft <= 0) { m.reloadLeft = TU.reloadTime; out.reload = true; }
      if (m.reloadLeft > 0) { m.reloadLeft -= dt; if (m.reloadLeft <= 0) m.mag = TU.mag; }
     }
@@ -338,7 +338,7 @@ export function trooperAfterShot(e, now, rng = Math.random) {
  if (e.mag <= 0) { e.mag = SOLDIER_TUNING.mag; e.reloadUntil = now + SOLDIER_TUNING.reloadTime; e.reloadAt = now; return {burst: 0, wait: SOLDIER_TUNING.reloadTime, reload: true}; }
  if (!(e.burstRemaining > 0)) {
   const [lo, hi] = SOLDIER_TUNING.burst, size = lo + Math.floor(rng() * (hi - lo + 1)) - 1;
-  return {burst: Math.max(0, size), wait: 0.9 + rng() * 1.1, reload: false};
+  return {burst: Math.max(0, size), wait: 0.70 + rng() * 0.88, reload: false};
  }
  return {burst: e.burstRemaining - 1, wait: SOLDIER_TUNING.fireGap, reload: false};
 }

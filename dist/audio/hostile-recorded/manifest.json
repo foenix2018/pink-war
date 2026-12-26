@@ -1,0 +1,520 @@
+{
+  "license": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_type": "Publicly available high quality preview of CC0 sounds",
+  "sources": [
+    {
+      "name": "piston",
+      "author": "CheatinSloth",
+      "id": 739197,
+      "page": "https://freesound.org/people/CheatinSloth/sounds/739197/",
+      "preview": "https://cdn.freesound.org/previews/739/739197_13230621-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Pneumatic piston and metallic clanging",
+      "bytes": 152184
+    },
+    {
+      "name": "hydraulic",
+      "author": "qubodup",
+      "id": 871227,
+      "page": "https://freesound.org/people/qubodup/sounds/871227/",
+      "preview": "https://cdn.freesound.org/previews/871/871227_71257-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Short hydraulic movement, recording by kyles (CC0)",
+      "bytes": 53184
+    },
+    {
+      "name": "forklift",
+      "author": "nuckan",
+      "id": 212941,
+      "page": "https://freesound.org/people/nuckan/sounds/212941/",
+      "preview": "https://cdn.freesound.org/previews/212/212941_3910980-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Forklift hydraulic mechanism field recording",
+      "bytes": 186888
+    },
+    {
+      "name": "servo",
+      "author": "derjuli",
+      "id": 824121,
+      "page": "https://freesound.org/people/derjuli/sounds/824121/",
+      "preview": "https://cdn.freesound.org/previews/824/824121_2573247-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Real servo motor movement",
+      "bytes": 436032
+    },
+    {
+      "name": "clamp",
+      "author": "Skullsmasha",
+      "id": 123253,
+      "page": "https://freesound.org/people/Skullsmasha/sounds/123253/",
+      "preview": "https://cdn.freesound.org/previews/123/123253_2236755-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Heavy mechanical clamping mechanism",
+      "bytes": 112542
+    },
+    {
+      "name": "door1",
+      "author": "qubodup",
+      "id": 218890,
+      "page": "https://freesound.org/people/qubodup/sounds/218890/",
+      "preview": "https://cdn.freesound.org/previews/218/218890_71257-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Heavy door slam recording",
+      "bytes": 150960
+    },
+    {
+      "name": "door2",
+      "author": "qubodup",
+      "id": 218888,
+      "page": "https://freesound.org/people/qubodup/sounds/218888/",
+      "preview": "https://cdn.freesound.org/previews/218/218888_71257-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Heavy door slam recording",
+      "bytes": 104616
+    },
+    {
+      "name": "blaster-light",
+      "author": "xkeril",
+      "id": 701996,
+      "page": "https://freesound.org/people/xkeril/sounds/701996/",
+      "preview": "https://cdn.freesound.org/previews/701/701996_13504080-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Blaster sound made from recorded impact",
+      "bytes": 28176
+    },
+    {
+      "name": "blaster-medium",
+      "author": "xkeril",
+      "id": 701997,
+      "page": "https://freesound.org/people/xkeril/sounds/701997/",
+      "preview": "https://cdn.freesound.org/previews/701/701997_13504080-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Blaster sound made from recorded impact",
+      "bytes": 28512
+    },
+    {
+      "name": "blaster-heavy",
+      "author": "xkeril",
+      "id": 702000,
+      "page": "https://freesound.org/people/xkeril/sounds/702000/",
+      "preview": "https://cdn.freesound.org/previews/702/702000_13504080-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Heavy blaster sound made from recorded impact",
+      "bytes": 45816
+    },
+    {
+      "name": "blaster-alt",
+      "author": "pointparkcinema",
+      "id": 407250,
+      "page": "https://freesound.org/people/pointparkcinema/sounds/407250/",
+      "preview": "https://cdn.freesound.org/previews/407/407250_7237186-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Recorded sci-fi blasts",
+      "bytes": 81984
+    },
+    {
+      "name": "shot",
+      "author": "MrGungus",
+      "id": 773863,
+      "page": "https://freesound.org/people/MrGungus/sounds/773863/",
+      "preview": "https://cdn.freesound.org/previews/773/773863_15468302-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Recorded shot",
+      "bytes": 27552
+    },
+    {
+      "name": "foot-metal",
+      "author": "IENBA",
+      "id": 698697,
+      "page": "https://freesound.org/people/IENBA/sounds/698697/",
+      "preview": "https://cdn.freesound.org/previews/698/698697_9616576-hq.mp3",
+      "license": "CC0 1.0",
+      "description": "Recorded metallic stair footsteps",
+      "bytes": 233045
+    }
+  ],
+  "edits": "Trim, gain, filtering, resampling, layered recorded audio only. No synthesized tone.",
+  "recipes": {
+    "hostile-light-a": [
+      0.32,
+      [
+        [
+          "blaster-light",
+          0.025,
+          0.32,
+          1,
+          100,
+          10000,
+          0,
+          0.76
+        ],
+        [
+          "shot",
+          0,
+          0.26,
+          1.1,
+          160,
+          6500,
+          0,
+          0.48
+        ]
+      ]
+    ],
+    "hostile-light-b": [
+      0.33,
+      [
+        [
+          "blaster-medium",
+          0.025,
+          0.36,
+          1.12,
+          95,
+          9000,
+          0,
+          0.78
+        ],
+        [
+          "shot",
+          0,
+          0.26,
+          1.02,
+          120,
+          6800,
+          0.008,
+          0.42
+        ]
+      ]
+    ],
+    "hostile-medium-a": [
+      0.44,
+      [
+        [
+          "blaster-medium",
+          0.02,
+          0.46,
+          0.91,
+          72,
+          9200,
+          0,
+          0.83
+        ],
+        [
+          "shot",
+          0,
+          0.38,
+          0.95,
+          72,
+          6500,
+          0,
+          0.65
+        ]
+      ]
+    ],
+    "hostile-medium-b": [
+      0.43,
+      [
+        [
+          "blaster-alt",
+          0.57,
+          1.0,
+          1.02,
+          70,
+          9000,
+          0,
+          0.72
+        ],
+        [
+          "shot",
+          0,
+          0.35,
+          0.92,
+          85,
+          7000,
+          0.01,
+          0.58
+        ]
+      ]
+    ],
+    "hostile-heavy-a": [
+      0.56,
+      [
+        [
+          "blaster-heavy",
+          0.02,
+          0.44,
+          0.86,
+          48,
+          8000,
+          0,
+          0.76
+        ],
+        [
+          "shot",
+          0,
+          0.48,
+          0.69,
+          46,
+          5600,
+          0,
+          0.67
+        ],
+        [
+          "door1",
+          1.97,
+          2.3,
+          0.9,
+          45,
+          1900,
+          0.028,
+          0.3
+        ]
+      ]
+    ],
+    "hostile-heavy-b": [
+      0.58,
+      [
+        [
+          "blaster-heavy",
+          0.46,
+          0.9,
+          0.8,
+          48,
+          8000,
+          0,
+          0.81
+        ],
+        [
+          "shot",
+          0,
+          0.44,
+          0.74,
+          44,
+          6200,
+          0,
+          0.66
+        ],
+        [
+          "door2",
+          1.01,
+          1.37,
+          0.9,
+          45,
+          1800,
+          0.035,
+          0.28
+        ]
+      ]
+    ],
+    "hostile-rail-a": [
+      0.47,
+      [
+        [
+          "blaster-alt",
+          1.08,
+          1.55,
+          1.02,
+          110,
+          11000,
+          0,
+          0.78
+        ],
+        [
+          "shot",
+          0,
+          0.46,
+          0.9,
+          60,
+          8900,
+          0.002,
+          0.69
+        ]
+      ]
+    ],
+    "hostile-rail-b": [
+      0.47,
+      [
+        [
+          "blaster-alt",
+          1.7,
+          2.16,
+          0.94,
+          90,
+          11000,
+          0,
+          0.74
+        ],
+        [
+          "shot",
+          0,
+          0.46,
+          0.93,
+          65,
+          8800,
+          0.005,
+          0.66
+        ]
+      ]
+    ],
+    "mech-massive-a": [
+      0.57,
+      [
+        [
+          "hydraulic",
+          0.68,
+          1.15,
+          0.88,
+          90,
+          4400,
+          0,
+          0.43
+        ],
+        [
+          "clamp",
+          2.45,
+          2.73,
+          0.92,
+          65,
+          4200,
+          0.12,
+          0.27
+        ],
+        [
+          "door1",
+          1.98,
+          2.39,
+          0.82,
+          35,
+          3500,
+          0.17,
+          0.77
+        ],
+        [
+          "foot-metal",
+          2.98,
+          3.28,
+          0.92,
+          90,
+          6000,
+          0.18,
+          0.23
+        ]
+      ]
+    ],
+    "mech-massive-b": [
+      0.6,
+      [
+        [
+          "forklift",
+          1.08,
+          1.52,
+          0.94,
+          110,
+          4100,
+          0,
+          0.43
+        ],
+        [
+          "piston",
+          0.48,
+          0.93,
+          1.0,
+          100,
+          5600,
+          0.07,
+          0.29
+        ],
+        [
+          "door2",
+          1.02,
+          1.43,
+          0.8,
+          38,
+          3900,
+          0.21,
+          0.76
+        ],
+        [
+          "foot-metal",
+          4.49,
+          4.81,
+          0.88,
+          90,
+          4900,
+          0.21,
+          0.2
+        ]
+      ]
+    ],
+    "mech-joint-a": [
+      0.46,
+      [
+        [
+          "servo",
+          9.1,
+          9.49,
+          1.15,
+          105,
+          5700,
+          0,
+          0.49
+        ],
+        [
+          "foot-metal",
+          1.48,
+          1.85,
+          0.88,
+          62,
+          5500,
+          0.115,
+          0.7
+        ],
+        [
+          "clamp",
+          2.49,
+          2.74,
+          1.12,
+          120,
+          6500,
+          0.12,
+          0.19
+        ]
+      ]
+    ],
+    "mech-joint-b": [
+      0.49,
+      [
+        [
+          "hydraulic",
+          1.04,
+          1.42,
+          1.14,
+          100,
+          5000,
+          0,
+          0.4
+        ],
+        [
+          "foot-metal",
+          5.99,
+          6.34,
+          0.9,
+          70,
+          5800,
+          0.12,
+          0.68
+        ],
+        [
+          "piston",
+          4.0,
+          4.33,
+          1.12,
+          130,
+          6200,
+          0.13,
+          0.25
+        ]
+      ]
+    ]
+  }
+}

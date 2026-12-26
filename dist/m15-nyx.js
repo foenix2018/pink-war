@@ -1,3 +1,4 @@
+import {emitMechanicalTravel} from './enemy-mechanical.js';
 // NYX-9 is local to the dedicated annex. Campaign stage IDs stay stable.
 import {moveInArena,segmentSphere} from './game-logic.js';
 import {NYX_LAB,inNyxLab} from './m15-nyx-lab-spec.js';
@@ -103,6 +104,7 @@ export function createNyxEncounter(game,{notice=()=>{},cue=()=>{},checkpoint=()=
   const height=game.surfaceHeight(e.x,e.z,game.time,14.55);
   if(Math.abs(height-NYX_ARENA.y)>1.1){e.x=oldX;e.z=oldZ;}else e.elevation=height;
   e.motionX=e.x-oldX;e.motionZ=e.z-oldZ;
+  emitMechanicalTravel(game,e,oldX,oldZ,dt);
  }
  function state(){
   if(!e||defeated)return null;

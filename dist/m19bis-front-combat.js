@@ -55,12 +55,12 @@ export function createFrontCombat({onHit=()=>{}}={}){
    if(u.at===null&&time>=u.readyAt)u.at=time+(u.type==='rec04'?1.38:1.58);
    if(u.at===null||time<u.at)continue;
    // The committed pulse uses the engine's own swept collisions and cover.
-   const speed=u.type==='rec04'?18:22;
+   const speed=u.type==='rec04'?32:36;
    const bulletId=game.nextId++,discharge=u.type==='rec04'?'scout':'bastion';
    game.bullets.push({id:bulletId,...from,vx:dx/len*speed,vy:dy/len*speed,vz:dz/len*speed,life:2.1,damage:u.type==='rec04'?9:13,
     hostile:true,discharge,form:u.type,weapon:u.type==='rec04'?'rec04-ion':'bastion-pulse',power:1});
    game.event('enemy-shot',{...from,bulletId,discharge,form:u.type,id:u.site.id,weapon:u.type==='rec04'?'rec04-ion':'bastion-pulse'});
-   u.readyAt=time+(u.type==='rec04'?2.9:3.4);u.at=null;shots++;
+   u.readyAt=time+(u.type==='rec04'?2.25:2.75);u.at=null;shots++;
   }
  }
  function hitbox(start,end,near,bullet){

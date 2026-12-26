@@ -1,3 +1,4 @@
+import {emitMechanicalTravel} from './enemy-mechanical.js';
 import {updateRempartRotor,rempartShotTube,recordRempartShot} from './rempart-profile.js';
 import {OT01,calmOT01} from './ot01-behavior.js';
 import {createCombatObstacleIndex} from './combat-obstacle-index.js';
@@ -1177,7 +1178,7 @@ export class ArenaGame {
       const hunter=e.form==='spectre';
       if(hunter)e.ranged=false;
       if(e.iemUntil>this.time){if(e.form==='bulwark')updateRempartRotor(e,this.time,false);if(hunter)calmOT01(e);e.motionX=e.motionZ=0;e.shotIntent=null;e.burstRemaining=0;e.chargeProgress=0;continue;}
-      if(typeof e.stepCustom==='function'){e.stepCustom(this,dt);continue;}
+      if(typeof e.stepCustom==='function'){const oldX=e.x,oldZ=e.z;e.stepCustom(this,dt);emitMechanicalTravel(this,e,oldX,oldZ,dt);continue;}
       const sectorDuty=initializeCampaignContact(this,e);
       if(e.form==='probe'){updateProbe(this,e,dt,segmentBox,inDarkness);continue;}
       e.maxHp ??= e.hp;
@@ -1342,6 +1343,7 @@ export class ArenaGame {
       if(Math.abs(e.z-motionOrigin.z)<Math.abs(travel.z)*.35)e.travelVelocity.z=0;
       this.settle(e,dt);
       e.motionX=(e.x-motionOrigin.x)/Math.max(dt,.001);e.motionZ=(e.z-motionOrigin.z)/Math.max(dt,.001);
+      emitMechanicalTravel(this,e,motionOrigin.x,motionOrigin.z,dt);
       let desiredYaw=e.yaw;
       if(order)desiredYaw=order.yaw??(Math.atan2(e.lastKnownX-e.x,e.lastKnownZ-e.z)+Math.PI);
       else if(e.ranged&&seen)desiredYaw=Math.atan2(this.player.x-e.x,this.player.z-e.z)+Math.PI;
@@ -1390,7 +1392,7 @@ export class ArenaGame {
           if(e.form==='se04')e.se04ShotIndex=(e.se04ShotIndex||0)+1;
           if(e.form==='sentinel')e.sentinelShot=(e.sentinelShot||0)+1;
           e.burstRemaining=e.burstRemaining>0?e.burstRemaining-1:volley.count-1;
-          e.attackTimer=e.burstRemaining>0?(e.form==='se04'&&e.se04Attack==='missile'?.22:volley.gap):e.form==='se04'?3.4:profile.interval;e.lastShotAt=this.time;
+          e.attackTimer=e.burstRemaining>0?(e.form==='se04'&&e.se04Attack==='missile'?.18:volley.gap):e.form==='se04'?2.85:profile.interval;e.lastShotAt=this.time;
           if(e.form==='trooper'){const nx=trooperAfterShot(e,this.time,()=>this.random());e.burstRemaining=nx.burst;e.attackTimer=nx.wait;if(nx.reload)this.event('enemy-reload',{form:e.form,id:e.id});}e.chargeProgress=0;if(e.tactics)e.tactics.shots++;
           e.aimPitch=Math.atan2(target.y-muzzle.y,Math.hypot(target.x-muzzle.x,target.z-muzzle.z));
           this.event('enemy-shot',{...muzzle,form:e.form,id:e.id,weapon,bulletId,discharge,...(rempartTube?{barrel:rempartTube.index}:null)});

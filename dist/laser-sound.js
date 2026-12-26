@@ -1,3 +1,4 @@
+import {mechanicalTravelProfile} from './enemy-mechanical.js';
 import {registerCompanionFlightContext,clearCompanionFlightContext} from './companion-flight-audio.js';
 import {LASER_PUNCH,playerPunch,enemyPunch,laserPunchBuffer,clearLaserPunch,laserPeakCurve} from './laser-punch.js';
 import {enemySignature,MELEE_VOICES,REC03_ALERT} from './enemy-signatures.js';
@@ -26,6 +27,11 @@ export const LASER_PROFILES=Object.freeze({
 const liveSamples=new WeakMap(),decodedSamples=new WeakMap();
 export const COMBAT_SAMPLES=Object.freeze(Object.fromEntries(
   ['metal-light','metal-medium','metal-heavy','rifle-mechanism','shotgun-body','pistol-shot','automatic-shot','sniper-shot','enemy-shot'].map(id=>[id,`audio/combat/${id}.wav${id==='shotgun-body'?'?v=3.63.12':''}`])
+));
+const HOSTILE_RECORDINGS=Object.freeze(Object.fromEntries(
+ ['hostile-light','hostile-medium','hostile-heavy','hostile-rail','mech-massive','mech-joint'].flatMap(kind=>['a','b'].map(take=>{
+  const id=kind+'-'+take;return [id,'audio/hostile-recorded/'+id+'.wav'];
+ }))
 ));
 const combatLoads=new WeakMap(),combatBuffers=new WeakMap();
 // Third-party recordings (licences and sources: audio/cc0-guns, audio/cc0-impacts manifest.json). They load after
@@ -65,7 +71,7 @@ export async function loadCombatSamples(ctx,load=globalThis.fetch){
   registerCompanionFlightContext(ctx);
   if(combatLoads.has(ctx))return combatLoads.get(ctx);
   const buffers=combatBuffers.get(ctx)||new Map();combatBuffers.set(ctx,buffers);
-  const pending=Promise.allSettled(Object.entries(COMBAT_SAMPLES).map(async([id,url])=>{
+  const pending=Promise.allSettled(Object.entries({...COMBAT_SAMPLES,...HOSTILE_RECORDINGS}).map(async([id,url])=>{
     if(buffers.has(id))return;
     const response=await load(url);if(!response.ok)throw Error('Combat sample missing: '+id);
     buffers.set(id,await ctx.decodeAudioData(await response.arrayBuffer()));
@@ -329,14 +335,15 @@ function playPunch(ctx,space,output,key,gain,t,enemy=false){
 // Chassis that fire a real weapon type get a recorded layer of it: rifles, a bolt rifle for the long guns, a shotgun for the heavy ones.
 const ENEMY_GUN_LAYER=Object.freeze({sp09:'mosin',spectre:'mosin',listener:'mosin',sentinel:'shotgun',bulwark:'shotgun',brute:'shotgun',bastion:'shotgun',se04:'sks',stalker:'sks',turret:'sks'});
 export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,occluded=false,cue='shot',weapon,discharge=enemyDischargeKind(form,weapon)}={}){
+ if(cue==='shot')return playRecordedEnemyShot(ctx,{form,source,listener,yaw,occluded,weapon,discharge});
  if(!ctx||ctx.state!=='running')return false;
- const space=spaceFor(ctx);if(!space.enabled||space.voices.size>=80||(space.enemyLive??0)>=9)return false;
+ const space=spaceFor(ctx);if(!space.enabled||space.voices.size>=90||(space.enemyLive??0)>=14)return false;
  const eye=enemyListener(listener,Number.isFinite(listener.y)?listener:null);
  const mix=enemySpatialMix(source,eye,yaw,cue==='shot'?82:36,occluded);if(!mix)return false;
  const now=ctx.currentTime,profile=cue==='shot'?enemyWeaponAudioProfile(form,weapon):enemyAudioProfile(form);
  const gain=ctx.createGain(),filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner?.();
  const heavy=cue==='shot'&&profile.weight>=1.15;
- gain.gain.value=(cue==='shot'?(heavy?.57:.42):.13)*mix.gain;
+ gain.gain.value=(cue==='shot'?(heavy?.76:.59):.13)*mix.gain;
  filter.type='lowpass';filter.frequency.value=Math.min(mix.cutoff,profile.tone+1900);filter.Q.value=.5;
  filter.connect(gain);gain.connect(space.master);
  if(pan){pan.pan.value=mix.pan;pan.connect(filter);}
@@ -357,13 +364,13 @@ export function playEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,oc
  }
  const sample=rail?'sniper-shot':pulse?profile.sample:melee?(profile.step==='heavy'?'metal-heavy':profile.step==='light'?'metal-light':'metal-medium'):'rifle-mechanism';
  const real=recorded(ctx,space,sample,output,pulse?(rail?.51:burst?.67:.73):windup?.31:.44,{rate,limit:length+(burst?.014:.07),enemy:true});
- const gunLayer=pulse&&ENEMY_GUN_LAYER[form];
+ const gunLayer=pulse&&(space.enemyLive??0)<6&&ENEMY_GUN_LAYER[form];
  if(gunLayer)realGun(ctx,space,gunLayer,output,gunLayer==='shotgun'?.2:.24,{rate:Math.max(.72,Math.min(1.2,profile.rate*.95)),limit:length+.06,enemy:true});
  if(!windup)oscillator(ctx,output,now,pulse?'triangle':'sine',pitch,pulse?pitch*.27:pitch*.66,length,real?(pulse?.065:.12):.20,space,true);
- if(pulse&&heavy)oscillator(ctx,output,now,'sine',profile.pitch*.60,49,length*.9,.09,space,true);
+ if(pulse&&heavy&&(space.enemyLive??0)<8)oscillator(ctx,output,now,'sine',profile.pitch*.60,49,length*.9,.09,space,true);
  // Secondary tones identify the chassis. They travel through the same walls
  // and distance filter as the main layer, and do not simulate extra shots.
- if(voice){
+ if(voice&&(space.enemyLive??0)<8){
    if(windup)oscillator(ctx,output,now,'triangle',voice.end*.8,voice.start*.64,length,.105,space,true);
    else oscillator(ctx,output,now+voice.delay,voice.wave,voice.start,voice.end,voice.seconds,voice.gain,space,true);
  }
@@ -380,7 +387,47 @@ export function stopEnemyShots(ctx){
  const state=ctx&&spaces.get(ctx);
  if(state)for(const e of [...state.voices])if(e.enemy){try{e.source.stop();}catch{}e.cleanup();}
 }
+// CC0 recorded-source signatures. Each event is a single cached sample,
+// with the same spatial filter and bus as the rest of the game.
+function hostileRecordingFamily(form,discharge){
+ if(discharge==='heavy'||discharge==='bastion')return 'hostile-heavy';
+ if(discharge==='rail')return 'hostile-rail';
+ if(discharge==='rotor'||discharge==='scout')return 'hostile-light';
+ return form==='stalker'||form==='scuttler'?'hostile-light':'hostile-medium';
+}
+function recordedHostileVoice(ctx,space,{bank,fallback,mix,volume,counter,limit,rate=1,cutoff=12000}){
+ if(!space.enabled||space.voices.size>=80||(space[counter]??0)>=limit)return false;
+ const buffers=combatBuffers.get(ctx);if(!buffers){void loadCombatSamples(ctx).catch(()=>{});return false;}
+ space.takes??=new Map();
+ const take=((space.takes.get(bank)??-1)+1)%2;space.takes.set(bank,take);
+ const buffer=buffers.get(bank+'-'+(take?'b':'a'))||buffers.get(bank+'-'+(take?'a':'b'))||buffers.get(fallback);
+ if(!buffer)return false;
+ const source=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner?.();
+ source.buffer=buffer;source.playbackRate.value=rate*(take?1.025:.985);
+ filter.type='lowpass';filter.frequency.value=Math.min(mix.cutoff,cutoff);filter.Q.value=.4;
+ gain.gain.value=mix.gain*volume;source.connect(filter);filter.connect(gain);gain.connect(pan||space.master);
+ if(pan){pan.pan.value=mix.pan;pan.connect(space.master);}
+ space[counter]=(space[counter]??0)+1;
+ remember(space,source,[source,gain,filter,...(pan?[pan]:[])],()=>{space[counter]=Math.max(0,(space[counter]??1)-1);}).enemy=true;
+ source.start(ctx.currentTime);return true;
+}
+export function playRecordedEnemyShot(ctx,{form='stalker',source={},listener={},yaw=0,occluded=false,weapon,discharge=enemyDischargeKind(form,weapon)}={}){
+ if(!ctx||ctx.state!=='running')return false;
+ const space=spaceFor(ctx),eye=enemyListener(listener,Number.isFinite(listener.y)?listener:null),mix=enemySpatialMix(source,eye,yaw,82,occluded);
+ if(!mix||!space.enabled)return false;
+ const bank=hostileRecordingFamily(form,discharge),profile=enemyWeaponAudioProfile(form,weapon);
+ return recordedHostileVoice(ctx,space,{bank,fallback:profile.sample,mix,volume:bank==='hostile-heavy'?.90:bank==='hostile-rail'?.85:.78,counter:'enemyLive',limit:14,cutoff:Math.max(6500,profile.tone+4000)});
+}
+export function playMechanicalTravel(ctx,event,{game,yaw=0,head}={}){
+ if(!ctx||ctx.state!=='running'||!game?.player)return false;
+ const space=spaceFor(ctx),p=mechanicalTravelProfile(event.form);if(!p||!space.enabled)return false;
+ const eye=enemyListener(game.player,head),mix=enemySpatialMix(event,eye,yaw,42,game.blocked?.(event,eye));
+ if(!mix)return false;
+ return recordedHostileVoice(ctx,space,{bank:p.kind==='massive'?'mech-massive':'mech-joint',fallback:'metal-heavy',mix,
+  volume:p.gain*(.72+.28*Math.max(0,Math.min(1,event.effort||0))),counter:'motionLive',limit:5,rate:.96+.085*Math.max(0,Math.min(1,event.effort||0)),cutoff:Math.max(5200,p.cutoff)});
+}
 export function playEnemyEvent(ctx,event,{game,yaw=0,head}={}){
+ if(event?.type==='enemy-mechanical-travel')return playMechanicalTravel(ctx,event,{game,yaw,head});
  if(event?.type==='shot'&&!event.hostile&&game?.characterId)try{playHeroSignature(ctx,event,game.characterId);}catch{}
  if(event?.type==='companion-shot')try{return playCompanionShot(ctx,event,{game,yaw,head});}catch{return false;}
  const cue= event.type==='enemy-shot'||event.type==='turret-shot'?'shot':

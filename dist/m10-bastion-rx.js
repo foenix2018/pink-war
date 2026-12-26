@@ -110,7 +110,7 @@ function launch(e,game,w){
   const origin=world({x:side,y:2.85,z:-.32},e);
   if(game.blocked?.(origin,w.target))continue;
   const dx=w.target.x-origin.x,dy=w.target.y-origin.y,dz=w.target.z-origin.z;
-  const n=Math.hypot(dx,dy,dz)||1, c=Math.cos(spread),s=Math.sin(spread), speed=26;
+  const n=Math.hypot(dx,dy,dz)||1, c=Math.cos(spread),s=Math.sin(spread), speed=40;
   const bulletId=game.nextId++;
   game.bullets.push({...origin,id:bulletId,vx:(dx*c+dz*s)/n*speed,vy:dy/n*speed,vz:(dz*c-dx*s)/n*speed,
     originX:origin.x,originY:origin.y,originZ:origin.z,life:2,damage:e.rx.phase===1?10:12,hostile:true,
@@ -137,7 +137,7 @@ export function stepBastion(e,game,dt,notice=()=>{}){
  }
  if(rx.windup){
   const w=rx.windup;if(now<w.until)return;
-  rx.windup=null;rx.nextAt=now+(rx.phase===1?1.55:1.2);
+  rx.windup=null;rx.nextAt=now+(rx.phase===1?1.30:1.02);
   if(w.kind==='burst'){launch(e,game,w);}
   else if(w.kind==='shock'){
    rx.waveAt=now;rx.waveHit=false;

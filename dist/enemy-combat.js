@@ -27,10 +27,10 @@ export function enemyDurability(wave,form='stalker',elite=false,encounterScale=1
  return isReco1(form)?Math.min(RECO1.maxHealth,hp):hp;
 }
 export function enemyVolley(wave, form='stalker') {
-  if(form==='stalker')return {count:2,gap:.14,damage:3};
+  if(form==='stalker')return {count:2,gap:.105,damage:3};
   if(form==='sp09')return {count:1,gap:0,damage:32};
-  if(form==='se04')return {count:4,gap:.13,damage:19+Math.floor(wave*.7)};
-  return {count:wave>=8&&form==='bulwark'?3:wave>=5&&['seer','brute','listener'].includes(form)?2:1,gap:.16,
+  if(form==='se04')return {count:4,gap:.105,damage:19+Math.floor(wave*.7)};
+  return {count:wave>=8&&form==='bulwark'?3:wave>=5&&['seer','brute','listener'].includes(form)?2:1,gap:form==='bulwark'?.115:form==='brute'?.135:.12,
     damage:form==='probe'?10+Math.floor(wave*.65):11+Math.floor(wave*.8)};
 }
 export function rangedMuzzle(enemy,shot=null) {

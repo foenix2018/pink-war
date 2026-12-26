@@ -51,11 +51,11 @@ export function updateArenaTurrets(game){
   // Hold the marked position during the warning: strafing can evade the shot.
   if(game.time<t.lockAt)continue;
   const from={x:t.x,y:1.75,z:t.z},to=t.target;
-  t.lockAt=null;t.target=null;t.readyAt=game.time+2.7;
+  t.lockAt=null;t.target=null;t.readyAt=game.time+2.12;
   if(game.blocked(from,to))continue;
   const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,n=Math.hypot(dx,dy,dz)||1;
   const bulletId=game.nextId++;
-  game.bullets.push({id:bulletId,discharge:'sentry',form:'turret',...from,vx:dx/n*48,vy:dy/n*48,vz:dz/n*48,life:2,
+  game.bullets.push({id:bulletId,discharge:'sentry',form:'turret',...from,vx:dx/n*72,vy:dy/n*72,vz:dz/n*72,life:2,
    damage:14,hostile:true,weapon:'enemy',splash:0,turretId:t.id});
   game.event('turret-shot',{id:t.id,...from,bulletId,discharge:'sentry',form:'turret',weapon:'enemy'});
  }
