@@ -35,6 +35,7 @@ button{transition:background .16s ease,border-color .16s ease,box-shadow .16s ea
 .viewer-head h2{margin:0 0 15px;font-size:clamp(19px,3vw,28px);color:white;letter-spacing:.035em}
 .viewer-head button{white-space:nowrap}
 .model-stage{height:min(63dvh,660px);background:radial-gradient(ellipse at 50% 30%,#30455e,#111a2a 60%,#0a0e19);border:1px solid #7292af55;border-radius:14px}
+.rempart-gallery-fallback{display:block;width:100%;height:100%;border:0;border-radius:13px}
 .viewer-actions button{min-height:50px;border-radius:10px}
 .viewer-actions #ar-launch:not(:disabled){background:linear-gradient(115deg,#703460,#5d3b78);border-color:#ef96cc}
 #viewer-message{font-size:12px;line-height:1.6;min-height:20px}
@@ -256,4 +257,4 @@ const query=new URLSearchParams(location.search),openTab=query.get('tab');
 show(openTab==='tenues'||Object.hasOwn(entries,openTab)?openTab:'characters');
 const requestedModel=canonicalRempartGalleryName(canonicalOT01Name(query.get('model')?.toUpperCase())),outfit=parseGalleryOutfit(requestedModel);
 if(outfit||requestedModel&&[OT01_CODE,'B-11','BR-11','SE-03','SP-09','GHJU','LYLU','GAB-1','CAR-14','NOX-1','GHJU · CIVIL','LYLU · CIVIL',...GALLERY_ENCOUNTERS.map(e=>e.name)].includes(requestedModel))openViewer(outfit?.key??requestedModel);
-</script><script type="module" src="gallery-3d.js?v=rempart-b11-v3-canon"></script></body></html>
+</script><script type="module" src="gallery-3d.js?v=rempart-b11-v3-compat"></script></body></html>

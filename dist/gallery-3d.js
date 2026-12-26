@@ -19,7 +19,7 @@ const arButton = $('ar-launch'), modelViewer = $('model');
 const galleryProfile={...graphicsProfile(navigator,'high',true),preserveFrameEffects:true};
 const renderer = new WebGPURenderer({canvas, antialias: galleryProfile.antialias, alpha: false, forceWebGL:true});
 const rendererReady=renderer.init().then(()=>{installShadowReach(renderer);installRenderBudget(renderer,galleryProfile);});
-const galleryBuildVersion='rempart-b11-v3';
+const galleryBuildVersion='rempart-b11-v3-compat';
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.22;
@@ -66,6 +66,15 @@ const palette=(profile)=>({
 });
 let arPoseLocked=false;
 const companionControls=$('companion-voice-controls'),companionStatus=$('companion-voice-status'),rempartControls=$('rempart-controls'),rempartFire=$('rempart-fire');
+let rempartFallback=null;
+function clearRempartFallback(){if(rempartFallback){rempartFallback.remove();rempartFallback=null;$('rotation').disabled=false;$('reset-view').disabled=false;}}
+function showRempartFallback(name){
+ if(name!=='B-11'&&name!=='GARDIEN DE PORTIQUE BS01')return false;
+ clearRempartFallback();showRempartControls(null);canvas.hidden=true;modelViewer.hidden=true;
+ const frame=document.createElement('iframe');frame.title='Rempart B-11 — aperçu 3D compatible';frame.className='rempart-gallery-fallback';frame.src='./rempart.html?gallery=1'+(name==='B-11'?'':'&elite=1');$('model-stage').append(frame);rempartFallback=frame;
+ $('rotation').disabled=true;$('reset-view').disabled=true;arButton.disabled=true;
+ setStatus('Rempart B-11 · mode 3D compatible · utilise les commandes du modèle, dont Tir. AR indisponible sans rendu natif.');return true;
+}
 function showRempartControls(active){if(rempartControls)rempartControls.hidden=!active?.rempart;if(rempartFire){rempartFire.textContent=active?.isFiring?.()?'■ ARRÊTER LE TIR':'▶ TESTER LE CANON';rempartFire.setAttribute('aria-pressed',String(!!active?.isFiring?.()));}}
 let companionAudio=null;
 let item=null, requestId=0, running=false, autoRotate=true, bearing=.48, elevation=.18, zoom=4.1, previousTime=0, exportUrls=[], arReady=false;
@@ -318,7 +327,7 @@ function draw(now){
  requestAnimationFrame(draw);
 }
 function startDraw(){if(!running){running=true;renderer.frameBudget?.resetTiming();previousTime=performance.now();requestAnimationFrame(draw);}}
-window.galleryClose=()=>{questAR?.end();item?.stopSpeaking?.();item?.setFiring?.(false);showRempartControls(null);if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
+window.galleryClose=()=>{clearRempartFallback();questAR?.end();item?.stopSpeaking?.();item?.setFiring?.(false);showRempartControls(null);if(companionControls)companionControls.hidden=true;requestId++;arReady=false;groundTick=5;frameFailure=false;arButton.textContent='AR · VOIR CHEZ MOI';item?.dispose?.();item=null;pivot.clear();modelViewer.removeAttribute('src');modelViewer.removeAttribute('ios-src');modelViewer.hidden=true;canvas.hidden=false;clearExports();arButton.disabled=true;if(viewer.hidden)void processGalleryThumbnails();};
 window.galleryAngle=(side='face')=>{bearing=(item?.front?Math.PI:0)+(side==='dos'?Math.PI:side==='profil'?Math.PI/2:.30);elevation=.12;zoom=item?.outfit?3.65:4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryResetView=()=>{bearing=(item?.front?Math.PI:0)+(item?.name==='BASTION-RX'?-.5:item?.name==='SP-09'?-.48:.45);elevation=item?.name==='BASTION-RX'?-.16:.16;zoom=4.1;autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';};
 window.galleryToggleRotation=()=>{autoRotate=!autoRotate;$('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';};
@@ -354,7 +363,7 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
   setStatus(entry.source+' · '+count+' maillages'+(repaired?' · '+repaired+' matériaux réparés':'')+' · glisser pour tourner, pincer pour zoomer.');
   if(arMode==='webxr')arButton.textContent='AR · PLACER DANS MA PIÈCE';
   arButton.disabled=false;startDraw();
- }catch(e){if(token!==requestId)return;setStatus('Échec '+galleryBuildVersion+' · '+name+' : '+(e.message||e)+' · '+String(e.stack||'').slice(0,520));arButton.disabled=true;console.error('Galerie Pink Wars',name,e);}
+ }catch(e){if(token!==requestId)return;if(showRempartFallback(name))return;setStatus('Échec '+galleryBuildVersion+' · '+name+' : '+(e.message||e)+' · '+String(e.stack||'').slice(0,520));arButton.disabled=true;console.error('Galerie Pink Wars',name,e);}
 };
 rempartFire?.addEventListener('click',()=>{if(!item?.rempart||arPoseLocked||questAR?.active)return;item.setFiring(!item.isFiring());showRempartControls(item);});
 $('companion-combat')?.addEventListener('click',()=>{

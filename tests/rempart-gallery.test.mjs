@@ -10,7 +10,7 @@ test('B-11 is the gallery dossier name, with old R-11 links and the elite encoun
  assert.equal(canonicalRempartGalleryName('R-11'),'B-11');assert.equal(canonicalRempartGalleryName('REMPART B-11'),'B-11');assert.equal(canonicalRempartGalleryName('BR-11'),'BR-11');
  assert.ok(GALLERY_ENCOUNTERS.some(e=>e.form==='bulwark'&&e.model.includes('B-11')));
  const html=readFileSync(new URL('../dist/galerie.html',import.meta.url),'utf8'),js=readFileSync(new URL('../dist/gallery-3d.js',import.meta.url),'utf8');
- assert.match(html,/\["B-11","REMPART"/);assert.match(html,/'B-11':400/);assert.match(html,/id="rempart-fire"/);assert.match(js,/'B-11':'bulwark'/);assert.match(js,/!actor\.rempart/);
+ assert.match(html,/\["B-11","REMPART"/);assert.match(html,/'B-11':400/);assert.match(html,/id="rempart-fire"/);assert.match(js,/'B-11':'bulwark'/);assert.match(js,/!actor\.rempart/);assert.match(js,/if\(showRempartFallback\(name\)\)return/);assert.match(js,/rempart\.html\?gallery=1/);assert.match(js,/clearRempartFallback\(\);questAR/);
 });
 test('normal and elite gallery entries use the game factory, accelerate, flash on a tube, and stop',()=>{
  const factory=createEnemyFactory({monster:{envMap:null}},{detail:'low'});
