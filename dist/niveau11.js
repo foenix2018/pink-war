@@ -269,7 +269,7 @@ function finishMission(){playerCover.show(false);
  running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
  try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,11)));}catch{}
  const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
- $('panel-title').innerHTML='Les Jardins <em>suspendus</em>';
+ $('panel-title').innerHTML='La <em>Traversée</em>';
  $('panel-text').textContent=ENDING.text[characterId];
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Archives sauvegardées · ${ENDING.next}`;
