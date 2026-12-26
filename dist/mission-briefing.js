@@ -16,7 +16,7 @@ const ICONS = {
 };
 const ia = c => c === 'lylu' ? 'CAR-14' : 'GAB-1';
 // Official story covers, optimized WebP. Numeric guard preserves mode/bonus fallbacks.
-const coverVersion = n => n <= 10 ? '20261226-cinema-hd' : '20261129-wallpapers20';
+const coverVersion = n => n <= 10 ? '20261226-cinema-hd' : '20261226-cinema-hd-2';
 export const chapterCover = n => Number.isInteger(n) && n >= 1 && n <= 20
   ? 'art/chapters/chapter-' + String(n).padStart(2, '0') + '.webp?v=' + coverVersion(n)
   : null;

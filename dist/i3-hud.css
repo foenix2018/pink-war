@@ -16,3 +16,8 @@
 @media(orientation:portrait){#alerte{top:33%!important}#admt{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 214px);width:min(300px,64vw)}#alerte{top:31%}#remparts{width:min(200px,50vw)}#sous-titre{top:calc(max(12px,env(safe-area-inset-top)) + 172px)!important}}
 #alerte{top:35.5%!important;font-size:clamp(13px,1.9vw,19px)!important;padding:6px 15px!important}
 @media(max-height:480px){#admt{width:min(270px,34vw);padding:5px 11px 7px}#admt strong{font-size:17px}#remparts{width:min(210px,27vw);padding:5px 10px 7px;font-size:11px}#sous-titre{top:104px!important}}
+
+#load{background:#10131a url('art/chapters/interlude-ordre-contre-attaque.webp?v=20261226-cinema-hd-2') center top/cover no-repeat!important;gap:8px;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+@media(orientation:portrait){#load{background-image:url('art/chapters/interlude-ordre-contre-attaque-portrait.webp?v=20261226-cinema-hd-2')!important}}
+#load>b,#load>p{position:absolute;width:1px;height:1px;margin:0;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+#load-text{text-shadow:0 2px 5px #000}

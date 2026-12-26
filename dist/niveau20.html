@@ -1152,7 +1152,14 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
 #m20-film [data-title],#m20-film [data-loading]{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center}
 #m20-film [data-title] strong{display:block;letter-spacing:.16em;font-size:clamp(25px,7vw,72px);color:#eab4cd}
 #m20-film [data-title] small,#m20-film [data-loading]{font-size:clamp(11px,1.65vw,18px);letter-spacing:.22em;color:#d4ced7}
-</style><style>#view-toggle[hidden],#home-link[hidden],#epilogue-replay[hidden]{display:none!important}</style></head>
+</style><style>#view-toggle[hidden],#home-link[hidden],#epilogue-replay[hidden]{display:none!important}</style><style>
+
+#sheet{background:#0a1019 url('art/chapters/chapter-20.webp?v=20261226-cinema-hd-2') center top/cover no-repeat;place-items:end end}
+@media(orientation:portrait){#sheet{background-image:url('art/chapters/chapter-20-portrait.webp?v=20261226-cinema-hd-2');place-items:end center}}
+#sheet>#panel{width:min(100%,430px);padding:10px 15px;background:#111b2be6;box-shadow:none}
+#sheet #kicker{font-size:10px} #sheet #title{font-size:clamp(18px,3vw,26px);margin:5px 0}
+#sheet #desc,#sheet #shortcuts,#sheet #controls{font-size:11px;margin:4px 0;line-height:1.35}
+</style></head>
 <body><div id="m20-film" hidden><div data-fade aria-hidden="true"></div><p data-caption hidden aria-live="polite"></p><div data-title hidden><strong>PINK WARS</strong><small>LES HÉRITIERS DU SILENCE</small></div><div data-loading role="status">PRÉPARATION DE L’ÉPILOGUE…</div></div>
 <button id="epilogue-close" hidden style="position:fixed;right:max(18px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));z-index:9999;background:#14273b;color:#fff;border:1px solid #ef83bc;border-radius:9px;padding:12px 18px">PASSER AU COMPTE RENDU</button><canvas id="play" tabindex="0" aria-label="Vue du joueur dans Convergence"></canvas>
 <button id="pause" type="button" aria-label="Pause">Ⅱ</button><div id="banner" role="status"></div><div id="dot"></div>

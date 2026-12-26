@@ -11,7 +11,7 @@ const installChapterCovers=()=>{
     }
     const match=/^\s*(\d{1,2})\s*[—–-]/.exec(button.textContent||'');
     const n=match&&Number(match[1]);if(!n||n>20)continue;
-    const src='./art/chapters/chapter-'+String(n).padStart(2,'0')+'.webp?v='+(n<=10?'20261226-cinema-hd':'20261129-wallpapers20');
+    const src='./art/chapters/chapter-'+String(n).padStart(2,'0')+'.webp?v='+(n<=10?'20261226-cinema-hd':'20261226-cinema-hd-2');
     button.dataset.pwCover=String(n);
     items.push({button,src});
   }

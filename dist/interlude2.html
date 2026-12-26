@@ -45,6 +45,12 @@ body.i2-look-active{touch-action:none;overscroll-behavior:none}
 #overlay a{display:inline-block;color:#abc6cf;margin-top:16px;font-weight:450}
 @media(max-width:680px) and (orientation:portrait){#overlay article{display:block}#overlay #body{max-height:58dvh}#overlay #art{max-height:31dvh}}
 @media(max-height:500px){#overlay #body{padding:14px}#overlay #choices button{padding:9px;font-size:13px}}
+</style><style>
+
+/* New responsive cover; original loading state and controls stay intact. */
+#load{background:#0b0f18 url('art/chapters/interlude-signature.webp?v=20261226-cinema-hd-2') center top/cover no-repeat;align-items:end;align-content:end;justify-items:center;padding:12px 18px max(16px,env(safe-area-inset-bottom));text-shadow:0 2px 6px #000;}
+@media(orientation:portrait){#load{background-image:url('art/chapters/interlude-signature-portrait.webp?v=20261226-cinema-hd-2')}}
+
 </style></head><body>
 <canvas id="world"></canvas><header><span>PINK WARS / INTERLUDE II</span><b id="zone-title">I2 · La signature</b></header>
 <div id="panel"><button type="button" id="restart" hidden>Reprendre</button><button type="button" id="pause-shield" hidden aria-pressed="false">Bouclier</button></div>

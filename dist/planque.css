@@ -218,3 +218,6 @@ body.refuge-menu-open #drone-controls:not([hidden]),body.refuge-ui-blocked #dron
 /* Borne ZOZ-0 : libellé visible même en HUD tactile compact. */
 body[data-pw-glass-module=refuge] #action.zoz-consult:not([hidden]){width:max-content;max-width:calc(100vw - 120px);min-width:132px;border-radius:26px;padding-inline:14px;gap:7px;border-color:#ef626a;box-shadow:0 0 15px #f2494037;}
 body[data-pw-glass-module=refuge] #action.zoz-consult:not([hidden])>span{display:inline;white-space:nowrap;font-size:12px;color:#ffe9e8;}
+
+#loading .hub-wallpaper,#loading .hub-wallpaper img{object-position:center top}
+#loading>strong{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

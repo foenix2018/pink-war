@@ -1,4 +1,4 @@
-import {chapterCover,chapterPortraitCover} from './mission-briefing.js?v=20261226-cinema-hd';
+import {chapterCover,chapterPortraitCover} from './mission-briefing.js?v=20261226-cinema-hd-2';
 /* Loading overlay for Pink Wars. No timers/fake network percentages:
    bar advances only when the engine completes actual initialization steps. */
 export const SCENARIO_LOADING_ART = Object.freeze({
@@ -7,22 +7,22 @@ export const SCENARIO_LOADING_ART = Object.freeze({
     fallback:'art/loading/nox-1-laboratoire.webp',eyebrow:'AEGIS / RÉÉDUCATION MOTRICE',
     title:'Laboratoire NOX-1',description:'Sortie du berceau. Dix épreuves pour réapprendre à bouger.'
   }),
-  training: {src:'art/loading/stand-de-tir-hq.avif?v=hq-20261106b',portrait:'art/loading/stand-de-tir-portrait.webp?v=stand-portrait-1',fallback:'art/updates/36313/stand.webp',title:'Stand de tir',description:'Centre de qualification · chargement des équipements et des cibles.'},
-  arena: {src:'art/loading/arene-hq.avif?v=hq-20261106b',portrait:'art/loading/arene-portrait.webp?v=stand-portrait-1',fallback:'art/updates/367/arena-ghju.webp',title:'Arène · Survie',description:'Vingt vagues d’ORDRE · initialisation des tourelles et de l’arène fortifiée.'}
+  training: {src:'art/loading/stand-de-tir-hq.avif?v=20261226-cinema-hd-2',portrait:'art/loading/stand-de-tir-portrait.webp?v=20261226-cinema-hd-2',fallback:'art/loading/stand-de-tir.avif?v=20261226-cinema-hd-2',title:'Stand de tir',description:'Centre de qualification · chargement des équipements et des cibles.'},
+  arena: {src:'art/loading/arene-hq.avif?v=20261226-cinema-hd-2',portrait:'art/loading/arene-portrait.webp?v=20261226-cinema-hd-2',fallback:'art/loading/arene.avif?v=20261226-cinema-hd-2',title:'Arène · Survie',description:'Vingt vagues d’ORDRE · initialisation des tourelles et de l’arène fortifiée.'}
 });
 // A <picture> source wins over img.src on iPhone (portrait). Each mode that has
 // its own portrait art installs it; every other mode gets the campaign source
 // back, so a dedicated wallpaper can never leak into another mode, and the
 // campaign portrait can never replace a dedicated one (stand de tir, arène).
 const originalPortraits=new WeakMap();
-const CINEMA_CHAPTERS=Object.freeze({campaign:1,campaign2:2,campaign3:3,campaign4:4,ligne9:5,campaign6:6,foret:7,campaign8:8,campaign9:9,campaign10:10});
+const CINEMA_CHAPTERS=Object.freeze({campaign:1,campaign2:2,campaign3:3,campaign4:4,ligne9:5,campaign6:6,foret:7,campaign8:8,campaign9:9,campaign10:10,campaign11:11,campaign12:12,campaign13:13,campaign14:14,campaign15:15,campaign16:16,campaign17:17,campaign18:18,campaign19:19,campaign20:20});
 export const cinemaChapterForMode = mode => CINEMA_CHAPTERS[mode] || null;
 export function syncLoadingPortrait(img,mode){
  const portrait=img?.closest('picture')?.querySelector('source[media*="portrait"]');
  if(!portrait)return;
  if(!originalPortraits.has(portrait))originalPortraits.set(portrait,portrait.getAttribute('srcset'));
  const n=cinemaChapterForMode(mode);
- img.dataset.pwNewCover=String(!!n);
+ img.dataset.pwNewCover=String(!!n||mode==='training'||mode==='arena');
  const src=SCENARIO_LOADING_ART[mode]?.portrait??(n?chapterPortraitCover(n):originalPortraits.get(portrait));
  if(src===null)portrait.removeAttribute('srcset');
  else if(portrait.getAttribute('srcset')!==src)portrait.setAttribute('srcset',src);

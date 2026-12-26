@@ -24,7 +24,13 @@ body.pw-creator-inspecting>header,.pw-creator-inspecting #state,.pw-creator-insp
 /* Le nom de la zone se lit dans le panneau « Mission » du HUD, comme dans les autres niveaux : pas d'encadré sur la vue. */
 body>header{display:none}
 @media (pointer:coarse){#state{top:max(66px,calc(env(safe-area-inset-top) + 62px));bottom:auto;max-width:min(40vw,420px);font-size:11px}#use{bottom:max(85px,calc(env(safe-area-inset-bottom) + 75px));max-width:48vw;font-size:12px}}
-@media (orientation:portrait){header{left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 84px)}#combat-hud{left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 98px)}}@media (orientation:portrait) and (pointer:coarse){#state{top:auto;bottom:calc(env(safe-area-inset-bottom) + 186px);max-width:70vw}}</style></head><body>
+@media (orientation:portrait){header{left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 84px)}#combat-hud{left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 98px)}}@media (orientation:portrait) and (pointer:coarse){#state{top:auto;bottom:calc(env(safe-area-inset-bottom) + 186px);max-width:70vw}}</style><style>
+
+/* New responsive cover; original loading state and controls stay intact. */
+#load{background:#0b0f18 url('art/chapters/chapter-19.webp?v=20261226-cinema-hd-2') center top/cover no-repeat;align-items:end;align-content:end;justify-items:center;padding:12px 18px max(16px,env(safe-area-inset-bottom));text-shadow:0 2px 6px #000;}
+@media(orientation:portrait){#load{background-image:url('art/chapters/chapter-19-portrait.webp?v=20261226-cinema-hd-2')}}
+
+</style></head><body>
 <canvas id="world"></canvas><header><span>PINK WARS / CHAPITRE 19</span><b id="zone-title">01 · Découverte de la citadelle</b></header>
 <div id="panel"><button type="button" id="restart" hidden>Reprendre</button></div>
 <output id="state">Rejoindre le poste de reconnaissance.</output><button type="button" id="use" hidden>F · Consigner la reconnaissance</button>
