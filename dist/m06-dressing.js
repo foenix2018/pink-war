@@ -21,7 +21,7 @@ export function createFoundryContainerStack(T,o,M,low=false){
  return root;
 }
 
-export function buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap=false, equipment=null }) {
+export function buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap=false, equipment=null, narrative=null }) {
   let seed = 4242; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const pick = list => list[Math.floor(rnd() * list.length)];
   const cyl = new Map(); // material → [x, y, z, radius, height]
@@ -36,6 +36,7 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated, ski
       for(let i=0;i<draws;i++)rnd();
       continue;
     }
+    if(kind==='jersey'&&narrative?.placeJersey(o))continue;
     if(equipment&&['barrels','console','cabinet-row','server'].includes(kind)&&equipment.place(o,kind)){if(kind==='barrels')for(let i=0;i<16;i++)rnd();continue;}
     switch (kind) {
       case 'barrels': {
@@ -99,9 +100,9 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated, ski
   piece(M.steel, -63, 1.0, 97.6, 62, .03, .03); piece(M.steel, -63, 2.0, 97.6, 62, .03, .03); piece(M.steel, -63, 3.1, 97.6, 62, .06, .03);
   }
   // Rail spur: signal masts with their lamps, a buffer stop, a second line of sleepers.
-  for (const x of [-26, 34]) { piece(M.dark, x, 0, 94, .2, 4.2, .2); piece(M.black, x, 3.6, 94, .6, 1.5, .4); piece(M.ledRed, x, 4.5, 93.78, .25, .25, .05); piece(M.ledYellow, x, 3.9, 93.78, .25, .25, .05); }
+  for (const x of [-26, 34]) { if(narrative?.railSignal(x))continue;piece(M.dark, x, 0, 94, .2, 4.2, .2); piece(M.black, x, 3.6, 94, .6, 1.5, .4); piece(M.ledRed, x, 4.5, 93.78, .25, .25, .05); piece(M.ledYellow, x, 3.9, 93.78, .25, .25, .05); }
   for (let x = 20; x < 36; x += 1.2) piece(M.rust, x, 0, 94.8, .25, .06, 2.4); for (const z of [93.8, 95.2]) piece(M.steel, 28, .02, z, 16, .12, .12);
-  piece(M.yellow, 36.5, 0, 94.5, .5, 1.2, 1.6);
+  if(!narrative?.bufferStop())piece(M.yellow, 36.5, 0, 94.5, .5, 1.2, 1.6);
 
   // ---------- Floor decals: oil, soot, rust bleed, cracks (four instanced quads, no depth write) ----------
   const decalTex = (paint) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); paint(g); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = low ? 2 : 6; return t; };
