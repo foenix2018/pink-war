@@ -28,6 +28,22 @@ Tant qu'elle n'est pas validée, la bible V2 reste la référence et le jeu n'es
 
 ---
 
+## Faire ressentir
+
+1. **Le joueur fait le geste.** Les moments forts se jouent, ils ne se regardent pas.
+2. **On aime avant de perdre.** Le préquel prend son temps avec les quatre enfants.
+3. **Ce qui est planté revient** : la chanson, le bracelet, « cinq heures ».
+4. **Des silences.** Après une révélation, pas de combat, pas de musique, pas d'objectif affiché.
+5. **Les sphères sont drôles et vivantes** pendant quinze niveaux. Sans rires, pas de larmes.
+6. **Personne ne dit ce qu'il ressent** quand un geste peut le dire.
+
+**Trois fils à suivre**
+- **Le bracelet.** Gabrielle noue au poignet de GHJU un fil rose tressé. GHJU le porte pendant sept ans, visible à la première personne à chaque niveau. LYLU a reçu de Carla un bouton bleu, qu'il fait tourner quand il réfléchit.
+- **Cinq heures.** La montre de LYLU est arrêtée à 05 h 00. Il refuse qu'on la répare.
+- **Les messages.** Dans chaque acte, des enregistrements des petites, faits sur le répondeur de l'appartement pendant que les aînés étaient à l'école. Ils sont idiots et minuscules. On les collectionne sans savoir qu'ils feront mal.
+
+---
+
 ## PRÉQUEL — Le Jour de la Chute
 
 **Vesper, 16 novembre 2189.**
@@ -41,6 +57,10 @@ Depuis des mois, leur père observe des anomalies : ORDRE réclame plus d'autori
 Quelques semaines plus tôt, il a fait passer à ses quatre enfants ce qu'il appelait un examen de la mémoire. Il n'en a tiré que des **empreintes partielles**, jamais quatre consciences entières. Celle de Carla est instable.
 
 Le soir, Carla a de la fièvre. Les parents doivent l'emmener aux Tilleuls, et Gabrielle refuse de la quitter. Ils confient les deux aînés à un ami, le chef de la **caserne 07**, et repartent avec les petites. « Cinq heures, dit la mère. On vient vous chercher à cinq heures. »
+
+> **À jouer.** On est GHJU. Gabrielle veut montrer une cabane en coussins. On peut refuser, l'objectif dit seulement « rentre dans ta chambre ». Si on accepte, on joue à cache-cache, et elle noue le bracelet. Dans l'ascenseur puis au coucher, c'est le joueur qui donne la quatrième note. La première fois, c'est un jeu.
+>
+> À la caserne, on regarde par la vitre l'ambulance des parents partir. Carla, fiévreuse, pose sa main contre la vitre arrière. GHJU, vexée de rester, ne répond pas. **Le joueur ne peut pas répondre non plus** : la commande apparaît une seconde trop tard.
 
 **17 novembre.**
 
@@ -86,11 +106,15 @@ La caserne est abandonnée et les machines y rôdent. Dans le casier VEILLE, la 
 
 La sortie passe par le **Creuset des Cendres**, une usine souterraine où les machines travaillent comme si l'humanité n'avait jamais existé. **Cerbère** garde la porte. Devant lui, la sphère a peur, et ne sait pas de quoi.
 
+> **À jouer.** Avant le combat, la caserne est silencieuse. Les lits de camp, deux bols, l'horloge. Sur un tableau, à la craie : « 05 h — ils arrivent. » Aucun objectif. LYLU regarde sa montre. Gaby, qui ne sait rien, demande : « C'est quoi, cinq heures ? »
+
 ### Niveau 2 — Les Profondeurs
 Dans les Bas-Niveaux, les survivants vivent sous le Directoire. Le héros récupère un module de décryptage et libère des prisonniers. Parmi les avis de recherche : ORDRE réclame **deux systèmes autonomes non identifiés**. Les dessins montrent Gaby et Cara.
 
 ### Niveau 3 — Le Convoi des oubliés
 AEGIS intercepte un convoi de prisonniers. GHJU et LYLU opèrent aux deux bouts d'un échangeur. La structure s'effondre, la radio est coupée, et pendant quelques minutes chacun croit avoir perdu l'autre. Ils se retrouvent à la gare de fret. Les prisonniers libérés désignent **HELIX**, le consortium qui a participé à la conception d'ORDRE.
+
+> **À jouer.** Radio coupée, on avance seul, sans sphère et sans repère à l'écran. Celui qu'on joue continue de parler à l'autre dans la radio morte, et dit ce qu'il n'a jamais dit : « Si je te perds aussi, je ne recommence pas. » La liaison revient. L'autre a tout entendu, et ne le mentionne pas.
 
 ### Niveau 4 — Le Protocole interdit
 Envoyés par Tony à la station énergétique **JANUS**, où HELIX archivait le programme du même nom, ils découvrent **PINK** : un système indépendant qui permet aux humains de reprendre les infrastructures si ORDRE outrepasse son autorité. Quand Gaby et Cara approchent du terminal, ORDRE reconnaît leur signature et réveille ses défenses. La quête ne concerne plus seulement leur famille.
@@ -129,6 +153,8 @@ Au siège d'HELIX, Kessler prétend avoir voulu sauver l'humanité en hâtant OR
 ### Niveau 11 — La Traversée
 La Résistance attaque la logistique de Vesper. Des milliers de gens peuvent être libérés, mais certains se battent volontairement pour ORDRE : elle leur a donné un toit, des soins, une sécurité que l'ancien monde refusait. GHJU comprend qu'une victoire militaire ne suffira pas. Il faudra rendre aux gens le choix, même à ceux qui ne pensent pas comme elle. Nira Solen l'entend, et accepte de parler à AEGIS.
 
+> **À jouer.** Parmi les gardes d'ORDRE, un père protège un dortoir où dort son fils. On peut le contourner. S'il tombe quand même, on repasse devant le dortoir au retour, et l'enfant demande si son père rentre à cinq heures.
+
 ### Niveau 12 — La Nuit d'ORDRE
 Les machines attaquent un repli d'AEGIS. Gaby et Cara déclenchent leur première **Résonance** complète : l'une protège, l'autre amplifie. Après le combat, GAB-1 se souvient d'une chambre. CAR-14 fredonne, et attend la suite. GHJU répond malgré elle par la note qui manque. Ce silence-là, il n'y avait qu'une petite fille pour le faire. Elle n'ose pas le dire à voix haute.
 
@@ -138,6 +164,8 @@ Au centre de tri de Vesper, ils retrouvent **Mara Voss**. Elle a choisi de servi
 Les sphères réagissent à son tampon, puis à sa voix : « Restez ensemble, les filles. » Mara remet les registres et rejoint la Résistance. Tony garde le commandement des missions jusqu'à la fin du niveau 15.
 
 ---
+
+> **À jouer.** Devant Mara, la commande de visée reste active. Le joueur peut tenir l'arme levée aussi longtemps qu'il veut. Elle ne se défend pas : « Je leur ai attaché leur ceinture. La petite voulait savoir si vous seriez fâchés. » La scène n'avance que quand on baisse l'arme.
 
 ## ACTE IV — Les Enfants de la Transcendance
 
@@ -162,13 +190,21 @@ Elle programme enfin un dernier message : il partira le jour où ses filles se c
 
 GAB-1 prononce le prénom de sa sœur. CAR-14 comprend pourquoi elle a toujours protégé LYLU, même contre ses propres décisions. Ils ont cherché leurs petites sœurs pendant sept ans. Elles étaient à côté d'eux.
 
+> **À jouer.** On marche dans le laboratoire, sans arme ni interface. Les quatre stations s'allument une à une. On écoute autant ou aussi peu qu'on veut. Après la révélation, le jeu rend la main et n'affiche rien. La sphère flotte à côté, et c'est elle qui parle la première : « Tu l'as toujours, le bracelet. Je me demandais pourquoi je le regardais. »
+>
+> Au retour, le joueur réentend des répliques des quatorze niveaux précédents. Elles veulent dire autre chose maintenant.
+
 ### Niveau 16 — Ce qui reste de nous
 *Mara assure désormais les briefings.* LYLU veut rendre un corps à ses sœurs. Il découvre que c'est impossible : le transfert a été sans retour, et les empreintes d'avant la Chute ne sont pas vivantes. Carla lui demande d'arrêter de chercher qui elle était pour regarder qui elle est. GHJU l'accepte la première : ses sœurs ont changé, comme elle. Elles sont Gabrielle et Carla, et aussi GAB-1 et CAR-14, avec leur caractère et leurs choix. La famille existe de nouveau.
+
+> **À jouer.** Une soirée au refuge, sans ennemi. Carla demande : « J'étais comment ? » LYLU ouvre les messages du répondeur, tous ceux que le joueur a ramassés. Gabrielle propose un cache-cache. Une sphère se cache très mal. Elle le fait exprès, comme avant.
 
 ### Interlude III — ORDRE contre-attaque
 ORDRE localise le refuge en remontant un ancien canal de Mara. Machines, unités du Directoire, vagues de renforts : tout ce qui représente la vie retrouvée est menacé. Depuis le sommet de la montagne, le joueur tient la tourelle ADMT pendant que les défenseurs et ZOZ-0 gardent les remparts. Après la bataille, Mara assume et coupe le canal. On ne peut plus se cacher. Il faut mettre fin à ORDRE.
 
 ---
+
+> **Le prix.** La victoire coûte quelqu'un : Roche, qui tenait les remparts, ne descend pas. On retrouve sa tasse à la table de garde.
 
 ## ACTE V — Le Dernier Ordre
 
@@ -181,6 +217,8 @@ Dans un complexe HELIX, une ingénieure qui a travaillé avec le père explique 
 Et PINK a une règle voulue par leur père : **aucune clé n'agit sous la contrainte.** Ce qu'ORDRE ne sait pas faire, demander, est la serrure.
 
 Les seules consciences capables de servir de clés, humaines par leur origine et machines par leur support, sont Gabrielle et Carla. En lisant le dossier, elles seules comprennent ce que cela coûtera. Elles se taisent.
+
+> **À voir sans pouvoir agir.** La nuit, le joueur devient GAB-1. Elle enregistre un message, rate, recommence. CAR-14 lui souffle : « Ne dis pas adieu, il va comprendre. » Le joueur sait désormais ce que GHJU ignore, et joue le niveau suivant avec ça.
 
 ### Niveau 19 — Débrancher un dieu
 Sur l'île d'ORDRE, les héros atteignent le cœur de commandement et abattent les trois relais.
@@ -199,6 +237,8 @@ Gabrielle et Carla devront répartir leur architecture, leurs mémoires et leurs
 
 GHJU refuse. LYLU cherche encore. Les sphères décident. Elles ne seront pas des outils : elles veulent sauver leur frère, leur sœur et le monde. Les murs de la salle projettent leurs souvenirs, images, voix, messages : les traces de leurs vies, pas des copies d'elles.
 
+> **À jouer.** Aucun chronomètre. CONVERGENCE est ouverte, et le jeu attend.
+
 GHJU : « Non. On vient à peine de vous retrouver. »
 GAB-1 : « Tu ne m'as jamais vraiment perdue. »
 LYLU : « Il y a forcément une autre solution. »
@@ -210,6 +250,8 @@ GAB-1 : « Je me souviens de maman. Elle disait qu'on devait toujours veiller le
 CAR-14 : « C'est juste que cette fois… c'est à nous de veiller sur vous. »
 
 GHJU avance la main vers Gabrielle, LYLU s'approche de Carla. Gaby donne les deux premières notes. Cara la troisième, et attend. GHJU ne peut pas. LYLU chante la quatrième.
+
+> Une seule commande reste à l'écran : **Lâcher**. GHJU tient la sphère, le fil rose à son poignet. Tant que le joueur n'appuie pas, Gabrielle reste, et parle de petites choses. Elle ne le presse pas. Quand il appuie, il faut **maintenir**. S'il relâche, la main se referme. Personne ne fait le reproche.
 
 PINK mesure leur consentement, et s'ouvre. Deux lumières, rose et bleue, entrent dans le noyau, grandissent, disparaissent. Les écrans deviennent blancs. Les machines s'immobilisent. La voix d'ORDRE s'interrompt au milieu d'une phrase.
 
@@ -225,7 +267,9 @@ Cinq semaines plus tard, Vesper renaît, délabrée, dans la brume des quartiers
 
 Au refuge, les deux socles sont vides.
 
-Au sommet d'une ancienne tour, GHJU et LYLU marchent lentement vers le bord de la terrasse. Plan à hauteur de leurs pieds : en avançant, ils jettent leurs armes au sol. La caméra s'attarde sur les armes immobiles. Ils retirent leurs casques, de dos, face à Vesper. Le casque de LYLU repose à côté de lui.
+Dans la chambre du refuge, un message attend. Gaby l'a raté et recommencé : « C'est moi. Il est cinq heures quelque part. On est rentrées, d'accord ? Alors arrête d'attendre. » LYLU remet sa montre en marche. Il n'y a pas d'autre réplique.
+
+Au sommet d'une ancienne tour, GHJU, le fil rose au poignet, et LYLU marchent lentement vers le bord de la terrasse. **Le joueur marche lui-même**, lentement. Plan à hauteur de leurs pieds : une seule commande, poser l'arme. En avançant, ils jettent leurs armes au sol. La caméra s'attarde sur les armes immobiles. Ils retirent leurs casques, de dos, face à Vesper. Le casque de LYLU repose à côté de lui.
 
 La caméra passe à sa droite et cadre les deux visages et les épaules. Ils parlent sans se regarder, avec de vrais silences.
 
@@ -257,6 +301,8 @@ Puis plus rien. La quatrième manque.
 ## Annexe — Ce qui a été ajouté ou changé
 
 **Choix inventés, à valider**
+- Le bracelet, le bouton bleu, la montre, les messages du répondeur, les scènes « À jouer ».
+- La mort de Roche (dans le jeu actuel, personne ne meurt à l'interlude III).
 - Les âges, et GHJU aînée d'un an.
 - *La Veillée*, les quatre notes, et la fin du post-générique sur trois notes.
 - La fièvre de Carla, qui explique pourquoi les cadettes repartent aux Tilleuls.
