@@ -3,7 +3,7 @@ import {gunzipSync} from './vendor/fflate.module.js';
 import {INFIRMARY} from './m12-infirmary-plan.js';
 export const INFIRMARY_MODEL=new URL('./assets/m12/infirmary.pwm.gz',import.meta.url);
 
-export function createM12Infirmary(T,parent,mats,{fetchImpl=fetch}={}){
+export function createM12Infirmary(T,parent,mats,{fetchImpl=fetch,photoKit=null}={}){
  const group=new T.Group();group.name='AEGIS / infirmerie · poste de soins';parent.add(group);
  const palette={
   shell:new T.MeshStandardMaterial({color:0x9cad9d,roughness:.67,metalness:.18}),
@@ -36,6 +36,9 @@ export function createM12Infirmary(T,parent,mats,{fetchImpl=fetch}={}){
     for(const p of model.primitives)p.geometry.dispose();
     throw Error('Modèle du poste de soins invalide');
    }
+   await photoKit?.ready;
+   if(disposed){for(const p of model.primitives)p.geometry.dispose();return;}
+   if(photoKit)for(const p of model.primitives)if((p.material==='shell'||p.material==='steel')&&p.geometry.attributes.uv)photoKit.bind(palette[p.material],'enamel');
    for(const p of model.primitives)add(p.geometry,p.material);
    mode='blender';bytes=packed.byteLength;
   }catch{if(!disposed)native();}

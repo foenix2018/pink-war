@@ -110,7 +110,7 @@ export function buildRefugeShell(T,root,{box,beam,mesh,light,fixed,mats},{compac
   roof:'steel',glass:mats.m12RoomGlass?'m12RoomGlass':'glass',dark:'dark',linen:'white',edge:'gold',lamp:'warm'};
  for(const p of [ENTRY_CONTROL_ROOM,...REFUGE_CAMP]){
   drawCivilBuilding(p,{
-   box:(b,m,id)=>{if(triageParvis&&isReplacedTriage217(p,id))return;if(p===ENTRY_CONTROL_ROOM||!replacedRefugeFurnishing(id)&&!(p.id==='m12-triage'&&retiredTriageProps.has(id)))box(b.x,b.y,b.z,b.w,b.h,b.d,material[m]);},
+   box:(b,m,id)=>{if(triageParvis&&isReplacedTriage217(p,id))return;if(p===ENTRY_CONTROL_ROOM||!replacedRefugeFurnishing(id)&&!(p.id==='m12-triage'&&retiredTriageProps.has(id)))box(b.x,b.y,b.z,b.w,b.h,b.d,p!==ENTRY_CONTROL_ROOM&&id==='finish-floor'&&mats.civicIndoorFloor?'civicIndoorFloor':material[m]);},
    sign:(title,sub,[x,y,z],yaw)=>fixed({title,sub,x,y,z,yaw,w:1.24,h:.22,faction:'medical'}),
   });
   light(p.x,p.y+2.55,p.z,0xffd5a5,p.profile==='medical'?58:45,8.5);
