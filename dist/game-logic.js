@@ -1,3 +1,4 @@
+import {projectileContact} from './projectile-contact.js';
 import {emitMechanicalTravel} from './enemy-mechanical.js';
 import {updateRempartRotor,rempartShotTube,recordRempartShot} from './rempart-profile.js';
 import {OT01,calmOT01} from './ot01-behavior.js';
@@ -1451,7 +1452,8 @@ export class ArenaGame {
       if (nearest <= 1) {
         const at = { x: start.x + (end.x - start.x) * nearest, y: start.y + (end.y - start.y) * nearest, z: start.z + (end.z - start.z) * nearest };
         const normal=hitBox?shotContactNormal(at,hitBox,start):missionProp?.normal||{x:0,y:1,z:0};
-        this.event('impact', { ...at, bulletId:b.id, discharge:b.discharge, form:b.form, reflected:b.reflected, launcher:b.grenade, trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:start, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.color!=null?{color:b.color}:{}),surface:target?'robot':surface,normal,direction:{x:b.vx,y:b.vy,z:b.vz} });
+        this.event('impact', { ...at, bulletId:b.id, discharge:b.discharge, form:b.form, reflected:b.reflected, launcher:b.grenade, trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:start, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.color!=null?{color:b.color}:{}),surface:target?'robot':surface,
+          ...projectileContact(b,target,this.projectedShieldsEnabled && target?.shield>0 ? 'shield' : zone,missionProp,normal) });
         if(b.grenade)this.event('charge-blast',{...at,radius:b.splash,kind:'launcher'});
         if(b.phaseKnife){eclipseImpact(this,target,zone,at);this.settleEclipse(at,b);}
         else if(missionProp)this.onCampaignPropImpact?.(missionProp,{at,bullet:b});

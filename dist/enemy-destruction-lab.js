@@ -1,6 +1,9 @@
+import {createCampaignCombatEffects} from './campaign-combat-effects.js';
+import {projectileContact} from './projectile-contact.js';
+import {loadCombatSamples,loadRealLaserSample,playLaserImpact,playLaserShot,setLaserAudioEnabled} from './laser-sound.js';
 import {createArmorFeedback} from './armor-feedback.js';
 import {CHARGE_RADIUS} from './armor-combat.js';
-import {GROZA_GRENADE} from './game-logic.js';
+import {GROZA_GRENADE,traceEnemyHit} from './game-logic.js';
 import {rendererLabel} from './renderer-policy.js';
 // Pink Wars: actual RECO1, Brute V3 and Rempart combat models.
  // Interactive calibration page; never imported by the public game.
@@ -13,7 +16,7 @@ import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('view'),status=$('stats'),select=$('robot'),health=$('health'),slider=$('damage');
-let renderer,engine,fx,grenades,robot=null,entity=null,dead=false,last=0,time=0,yaw=.48,pitch=.12,drag=null,labAudioCtx=null,labMuted=false;
+let renderer,engine,fx,grenades,robot=null,entity=null,dead=false,last=0,time=0,yaw=Math.PI+.23,pitch=.12,drag=null,labAudioCtx=null,labMuted=false;
 function unlockLabAudio(){
  if(labMuted)return;
  try{
@@ -27,6 +30,7 @@ function unlockLabAudio(){
 const shutdownAudio=createRobotShutdownAudio({getContext:()=>!labMuted&&labAudioCtx?.state!=='closed'?labAudioCtx:null,getListener:()=>camera.position,getYaw:()=>yaw});
 function setLabMute(muted){
  labMuted=!!muted;if(labMuted)shutdownAudio.stop();
+ setLaserAudioEnabled(labAudioCtx,!labMuted);
  $('sound').textContent=labMuted?'SON DÉSACTIVÉ':'SON ACTIVÉ';
  $('sound').setAttribute('aria-pressed',String(!labMuted));
 }
@@ -43,14 +47,37 @@ const ringMat=new T.MeshBasicMaterial({color:0xff7cb5,toneMapped:false});
 const ring=new T.Mesh(new T.TorusGeometry(2.62,.025,8,64),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=-.074;scene.add(ring);
 const grid=new T.GridHelper(22,22,0x516078,0x343f50);grid.position.y=-.085;scene.add(grid);
 const isCharge=()=>['launcher','charge'].includes(select.value);
+let contacts=null;
+const emptyRange={bullets:[]};
+function testLaser(weapon,color) {
+ if(!entity||dead||!contacts)return;
+ unlockLabAudio();
+ // Shoot at the actual hit volumes, leaving the damage slider in charge of health.
+ const end=new T.Vector3(0,entity.form==='brute' ? 1.98 : entity.form==='probe' ? .55 : 1.2,0);
+ const start=camera.localToWorld(new T.Vector3(.65,-.41,-.36));
+ const hit=traceEnemyHit(start,end,entity);
+ if(!hit)return;
+ const at=start.clone().lerp(end,hit.t),v=end.sub(start).normalize();
+ const bullet={weapon,vx:v.x,vy:v.y,vz:v.z};
+ contacts.event({type:'impact',x:at.x,y:at.y,z:at.z,trailStart:start,enemy:true,surface:'robot',weapon,color,
+   ...projectileContact(bullet,entity,hit.zone)});
+ if(!labMuted&&labAudioCtx){
+   void loadCombatSamples(labAudioCtx);void loadRealLaserSample(labAudioCtx);
+   playLaserShot(labAudioCtx,weapon);
+   playLaserImpact(labAudioCtx,{surface:'robot',distance:start.distanceTo(at)});
+ }
+}
+$('laser-pink').onclick=()=>testLaser('r9',0xff70b9);
+$('laser-blue').onclick=()=>testLaser('lance',0x66baff);
 function pointCamera(){const target=select.value==='brute'?1.30:1.08;
- const distance=isCharge()?9:6;
- camera.position.set(distance*Math.sin(yaw)*Math.cos(pitch),target+2.2*Math.sin(pitch)+1.7,distance*Math.cos(yaw)*Math.cos(pitch));
+ const distance=isCharge()?9:select.value==='brute'?4.15:3.15;
+ camera.position.set(distance*Math.sin(yaw)*Math.cos(pitch),target+2.2*Math.sin(pitch)+(isCharge()?1.7:.28),distance*Math.cos(yaw)*Math.cos(pitch));
  camera.lookAt(0,target,0);
 }
 function makeRobot(){
  if(robot){scene.remove(robot);robot=null;}
- fx?.reset();shutdownAudio.stop();
+ fx?.reset();contacts?.reset();shutdownAudio.stop();
+ $('laser-pink').disabled=$('laser-blue').disabled=isCharge();
  grenades?.dispose();grenades=null;
  entity=null;dead=false;time=0;
  slider.disabled=isCharge();
@@ -71,7 +98,7 @@ function makeRobot(){
 }
 function applyDamage(){if(!entity||dead)return;entity.hp=100-Number(slider.value);health.textContent=entity.hp+' PV';}
 select.onchange=makeRobot;slider.oninput=applyDamage;
-$('restart').onclick=()=>{unlockLabAudio();slider.value='78';makeRobot()};
+$('restart').onclick=()=>{unlockLabAudio();slider.value='0';makeRobot()};
 $('destroy').onclick=()=>{
  unlockLabAudio();
  if(grenades){
@@ -80,6 +107,7 @@ $('destroy').onclick=()=>{
   return;
  }
  if(!robot||!entity||dead)return;
+ $('laser-pink').disabled=$('laser-blue').disabled=true;
  dead=true;health.textContent='0 PV';
  fx.kill(robot,{id:entity.id,form:entity.form,x:0,z:0,groundY:0});
  entity=null;robot=null; // destruction FX owns rig until its final explosion.
@@ -103,7 +131,7 @@ function frame(now){
   robot.userData.animate?.(time,0,false,entity,time);
   fx.mark(entity,robot,dt);
  }
- fx.update(dt);grenades?.update(null,dt);
+ fx.update(dt);grenades?.update(null,dt);contacts?.update(emptyRange,dt,camera);
  if(Math.floor(time*4)!==Math.floor((time-dt)*4)){
   const stats=fx.stats();
   if(grenades)status.textContent=rendererLabel(renderer)+' · '+health.textContent;
@@ -120,6 +148,7 @@ async function start(){
  const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
  renderer=prepared.renderer;renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ contacts=createCampaignCombatEffects(T,scene,'ghju',{low:profile.phone||profile.headset});
  engine=createEnemyFactory(mats,{detail:profile.phone||profile.headset?'low':'high'});
  fx=createEnemyDestructionFX(T,scene,{camera,low:profile.phone||profile.headset,maxDeaths:3,maxParticles:profile.phone||profile.headset?75:140,onSound:(kind,source)=>shutdownAudio.play(kind,source)});
  makeRobot();resize();requestAnimationFrame(frame);
