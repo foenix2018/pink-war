@@ -66,8 +66,8 @@ export function createRempart({elite=false,environment=null,detail='high',chassi
  const materials={...base,eye:base.eye.clone()};
  if(isM12){materials.plate=base.plate.clone();materials.plate.color.setHex(0x505357);materials.plate.roughness=.84;materials.plate.metalness=.62;materials.plate.bumpScale=.0012;}
  const variant=detail+(chassisFinish==='m12'?':m12':''),data=rempartGeometry(detail,chassisFinish),nativeBones=[...pose.bones.values()];
- // The cannon's six barrels are a rigid, separately rotating skin group.
- // Its bind frame is the existing muzzle axis, so spin does not affect projectile alignment.
+ // All eight tubes share a separately rotating skin group.
+ // The simulation's phase selects a physical tube for each real shot.
  let rotor=null,rotorRest=null;
  if(!isM12){
   const fore=pose.bones.get('mixamorigRightForeArm'),axis=new T.Matrix4().makeTranslation(-.52,1.12,.025);
@@ -83,6 +83,8 @@ export function createRempart({elite=false,environment=null,detail='high',chassi
  if(!isM12){rempartRig.retargetLegs=createRempartLegRetarget(pose,true);pose.update(0,0,0);}
  // Grounding may translate the neutral thorax after the leg retarget.
  const bindDelta=weaponOffset.y;
+ // Rebind after grounding: the rotor pivot must coincide with the geometric bore axis.
+ if(rotor){const axis=new T.Matrix4().makeTranslation(-.52,1.12,.025),local=rotor.parent.matrixWorld.clone().invert().multiply(axis);local.decompose(rotor.position,rotor.quaternion,rotor.scale);rotorRest.copy(rotor.quaternion);pose.actor.updateMatrixWorld(true);}
  const skeleton=new T.Skeleton(nativeBones,nativeBones.map(b=>b.matrixWorld.clone().invert()));
  if(isM12)rempartRig.retargetLegs=createRempartLegRetarget(pose);
  // Contact points come from the actual sole hull, not empty bounding-box corners.
@@ -97,8 +99,11 @@ export function createRempart({elite=false,environment=null,detail='high',chassi
  }
  Object.assign(root.userData,{form:'bulwark',designRevision:isM12?'B-11 / reference chassis / native RECO1 rig':'B-11 REMPART V3 / siege shield / native RECO1 rig',nativeSkeleton:pose.skeleton,skeleton,humanoidReference:{source:asset.source,sourceBoneCount:41},optics:materials.eye,reco1Pose:pose,profile:{name:'Rempart B-11'},sensorAnchor:[0,REMPART.sensorY],supportHeight:0});
  const cannonBind=pose.bones.get('mixamorigRightForeArm').matrixWorld.clone().invert(),borePoint=new T.Vector3(...REMPART.cannonMuzzle).applyMatrix4(cannonBind),boreEnd=new T.Vector3(...REMPART.cannonMuzzle).add(new T.Vector3(0,0,1)).applyMatrix4(cannonBind);
- root.userData.muzzle=()=>{root.updateMatrixWorld(true);const m=pose.bones.get('mixamorigRightForeArm').matrixWorld,origin=borePoint.clone().applyMatrix4(m),end=boreEnd.clone().applyMatrix4(m);visual.localToWorld(origin);visual.localToWorld(end);return {origin,direction:end.sub(origin).normalize()};};
- let previous=null,px=0,pz=0,speed=0,spin=0,omega=0,guard=0;const rotorQ=new T.Quaternion(),axisZ=new T.Vector3(0,0,1);
+ root.userData.muzzle=(barrel=null)=>{root.updateMatrixWorld(true);let origin,end;
+  if(rotor&&Number.isInteger(barrel)){const a=barrel*Math.PI*2/REMPART.barrelCount,bx=REMPART.barrelRadius*Math.cos(a),by=REMPART.barrelRadius*Math.sin(a);const inverse=skeleton.boneInverses[nativeBones.indexOf(rotor)];origin=new T.Vector3(-.52+bx,1.12+by,.82).applyMatrix4(inverse).applyMatrix4(rotor.matrixWorld);end=new T.Vector3(-.52+bx,1.12+by,1.82).applyMatrix4(inverse).applyMatrix4(rotor.matrixWorld);}
+  else{const m=pose.bones.get('mixamorigRightForeArm').matrixWorld;origin=borePoint.clone().applyMatrix4(m);end=boreEnd.clone().applyMatrix4(m);}
+  visual.localToWorld(origin);visual.localToWorld(end);return {origin,direction:end.sub(origin).normalize()};};
+ let previous=null,px=0,pz=0,speed=0,guard=0;const rotorQ=new T.Quaternion(),axisZ=new T.Vector3(0,0,1);
  const impactMotion=createImpactMotion();
  root.userData.animate=(time,phase=0,moving=true,enemy={},simulationTime=time)=>{
   const elapsed=previous===null?0:Math.max(0,time-previous),dt=Math.min(.1,elapsed),x=enemy.x??root.position.x,z=enemy.z??root.position.z,dist=Math.hypot(x-px,z-pz);
@@ -108,10 +113,9 @@ export function createRempart({elite=false,environment=null,detail='high',chassi
   guard+=(((enemy.combatPose||enemy.tactics?.state)==='guard'?1:0)-guard)*(1-Math.exp(-dt*8));
   pose.setPose({speed,grounded:true,guard,coverCrouch:enemy.coverCrouch||0,aimPitch:T.MathUtils.clamp(enemy.aimPitch||0,REMPART.minPitch,REMPART.maxPitch),aimYaw:enemy.aimYaw||0,impact:enemy.hitImpulse?impact:null,hitPulse:enemy.hitImpulse?0:Math.max(0,1-(simulationTime-(enemy.hitAt??-99))/.22)});pose.update(dt,time,0);
   if(rotor){
-   const age=simulationTime-(enemy.lastShotAt??-99),target=age>=0&&age<.38?26:0;
-   omega+=(target-omega)*(1-Math.exp(-dt*(target?10:4)));spin=(spin+omega*dt)%(Math.PI*2);
-   rotor.quaternion.copy(rotorRest).multiply(rotorQ.setFromAxisAngle(axisZ,spin));pose.actor.updateMatrixWorld(true);
-   root.userData.rotorSpeed=omega;
+   const state=enemy.rempartRotor;
+   rotor.quaternion.copy(rotorRest).multiply(rotorQ.setFromAxisAngle(axisZ,state?.phase||0));pose.actor.updateMatrixWorld(true);
+   root.userData.rotorSpeed=state?.speed||0;
   }
   if(lastEnemy&&lastEnemy!==enemy)clearRempartWeaponMotion(lastEnemy,weaponOffset);
   weaponOffset.y-=bindDelta;lastEnemy=enemy;setRempartWeaponMotion(enemy,weaponOffset);

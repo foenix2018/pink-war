@@ -1,3 +1,4 @@
+import {updateRempartRotor,rempartShotTube,recordRempartShot} from './rempart-profile.js';
 import {OT01,calmOT01} from './ot01-behavior.js';
 import {createCombatObstacleIndex} from './combat-obstacle-index.js';
 import {setGuideRouter} from './objective-arrow.js';
@@ -1175,7 +1176,7 @@ export class ArenaGame {
     for (const e of this.enemies) {
       const hunter=e.form==='spectre';
       if(hunter)e.ranged=false;
-      if(e.iemUntil>this.time){if(hunter)calmOT01(e);e.motionX=e.motionZ=0;e.shotIntent=null;e.burstRemaining=0;e.chargeProgress=0;continue;}
+      if(e.iemUntil>this.time){if(e.form==='bulwark')updateRempartRotor(e,this.time,false);if(hunter)calmOT01(e);e.motionX=e.motionZ=0;e.shotIntent=null;e.burstRemaining=0;e.chargeProgress=0;continue;}
       if(typeof e.stepCustom==='function'){e.stepCustom(this,dt);continue;}
       const sectorDuty=initializeCampaignContact(this,e);
       if(e.form==='probe'){updateProbe(this,e,dt,segmentBox,inDarkness);continue;}
@@ -1347,7 +1348,7 @@ export class ArenaGame {
       else if(e.awareness!=='patrol'&&goalDistance>.15)desiredYaw=Math.atan2(dx,dz)+Math.PI;
       else if(e.awareness==='patrol')desiredYaw=(e.patrolAngle||0)+Math.PI;
       turnEnemy(e,desiredYaw,dt);
-      if(seen&&(isReco1(e.form)||e.form==='sp09'))aimReco1(e,playerHead);
+      if(seen&&(isReco1(e.form)||e.form==='sp09'||e.form==='bulwark'))aimReco1(e,playerHead);
       if((e.stunnedUntil||0)<=this.time)e.attackTimer-=dt;
       // Tir de couverture : l'escouade vise le dernier endroit vu, jamais la position réelle d'un joueur caché.
       const covering=!seen&&order?.suppress?order.suppress:null,sighted=seen||!!covering;
@@ -1355,9 +1356,10 @@ export class ArenaGame {
       else e.chargeProgress=e.ranged&&e.attackTimer>0&&e.attackTimer<.25?1-e.attackTimer/.25:0;
       // Never attack through walls or while merely searching the last seen position.
       const attackAllowed=(!order||order.canFire)&&(e.awareness==='engaged'||!!covering)&&(e.form!=='trooper'||trooperReady(e,this.time,sighted));
-      if(e.form==='sp09'&&(!attackAllowed||Math.abs(e.facingError||0)>=.22||distance>=SP09.range)){
+      if((e.form==='sp09'&&(!attackAllowed||Math.abs(e.facingError||0)>=.22||distance>=SP09.range))||(e.form==='bulwark'&&(!attackAllowed||Math.abs(e.facingError||0)>=.22||(covering?Math.hypot(covering.x-e.x,covering.z-e.z):distance)>=38))){
         e.shotIntent=null;e.chargeProgress=0;
       }
+      if(e.form==='bulwark')updateRempartRotor(e,this.time,sighted&&attackAllowed&&(e.stunnedUntil||0)<=this.time&&Math.abs(e.facingError||0)<.22&&(covering?Math.hypot(covering.x-e.x,covering.z-e.z):distance)<38&&(!!e.shotIntent||e.burstRemaining>0||this.time-(e.lastShotAt??-99)<.22));
       const hadMeleeIntent=!!e.meleeIntent;
       const meleeHit=updateMeleeIntent(e,{time:this.time,seen,allowed:attackAllowed,player:this.player,blocked:(a,b)=>this.blocked(a,b)});
       if(!hadMeleeIntent&&e.meleeIntent)this.event('enemy-melee-windup',{...enemySightPoint(e),form:e.form,id:e.id});
@@ -1371,15 +1373,17 @@ export class ArenaGame {
         const weapon=e.form==='sp09'?'lance':e.form==='se04'?(e.se04Attack==='missile'?'nova':'r9'):e.form==='sentinel'?(Math.floor(this.time/4)%2?'nova':'r9'):'enemy';
         const discharge=enemyDischargeKind(e.form,weapon),speed=profile.speed*ENEMY_FLIGHT_SCALE[discharge];
         if(e.form==='sentinel')e.sentinelMissile=weapon==='nova';
-        let muzzle=rangedMuzzle(e);
+        const rempartTube=e.form==='bulwark'?rempartShotTube(e):null;
+        let muzzle=rangedMuzzle(e,rempartTube);
         let target=covering?{x:covering.x+(this.random()-.5)*.9,y:covering.y+(this.random()-.5)*.3,z:covering.z+(this.random()-.5)*.9}:predictShot(muzzle,playerHead,this.playerVelocity,speed,profile.lead);
         if(e.form==='trooper'&&!covering)target=trooperAim(e,muzzle,target,Math.hypot(this.playerVelocity?.x||0,this.playerVelocity?.z||0),()=>this.random());
-        if(isReco1(e.form)||e.form==='sp09'){aimReco1(e,target);muzzle=rangedMuzzle(e);}
+        if(isReco1(e.form)||e.form==='sp09'||rempartTube){aimReco1(e,target,rempartTube);muzzle=rangedMuzzle(e,rempartTube);}
         if(!this.blockedByShot(enemySightPoint(e),muzzle)&&!this.blockedByShot(muzzle,target)&&clearSquadFiringLane(e,muzzle,target,this.enemies)){
           const n=Math.hypot(target.x-muzzle.x,target.y-muzzle.y,target.z-muzzle.z)||1;
           e.shotIntent=null;e.firedAt=this.time;
           if(e.form==='se04'&&!(e.burstRemaining>0)){e.se04AttackAt=this.time-(e.se04Attack==='missile'?.50:.40);e.se04Volleys=(e.se04Volleys||0)+1;}
           const bulletId=this.nextId++;
+          if(rempartTube)recordRempartShot(e,this.time,rempartTube,muzzle);
           this.bullets.push({id:bulletId,...muzzle,discharge,form:e.form,vx:(target.x-muzzle.x)/n*speed,
             vy:(target.y-muzzle.y)/n*speed,vz:(target.z-muzzle.z)/n*speed,
             life:3,damage:volley.damage,hostile:true,weapon,splash:e.form==='se04'&&e.se04Attack==='missile'?1.7:e.form==='sentinel'&&Math.floor(this.time/4)%2?2.8:0});
@@ -1389,8 +1393,8 @@ export class ArenaGame {
           e.attackTimer=e.burstRemaining>0?(e.form==='se04'&&e.se04Attack==='missile'?.22:volley.gap):e.form==='se04'?3.4:profile.interval;e.lastShotAt=this.time;
           if(e.form==='trooper'){const nx=trooperAfterShot(e,this.time,()=>this.random());e.burstRemaining=nx.burst;e.attackTimer=nx.wait;if(nx.reload)this.event('enemy-reload',{form:e.form,id:e.id});}e.chargeProgress=0;if(e.tactics)e.tactics.shots++;
           e.aimPitch=Math.atan2(target.y-muzzle.y,Math.hypot(target.x-muzzle.x,target.z-muzzle.z));
-          this.event('enemy-shot',{...muzzle,form:e.form,id:e.id,weapon,bulletId,discharge});
-        }else{e.attackTimer=.3;e.burstRemaining=0;if(e.form==='sp09')e.shotIntent=null;}
+          this.event('enemy-shot',{...muzzle,form:e.form,id:e.id,weapon,bulletId,discharge,...(rempartTube?{barrel:rempartTube.index}:null)});
+        }else{e.attackTimer=.3;e.burstRemaining=0;if(e.form==='sp09'||e.form==='bulwark')e.shotIntent=null;}
       }
       if (this.state !== 'playing') break;
     }

@@ -60,6 +60,11 @@ export function rempartCanvasPreview(actor,flash){
    }
   }
   ctx.putImageData(frame,0,0);
+  for(const ray of scene.userData.previewTracers||[]){if(!ray.mesh.visible)continue;
+   const tip=ray.mesh.position.clone().addScaledVector(ray.direction,.17).project(camera),tail=ray.mesh.position.clone().addScaledVector(ray.direction,-.17).project(camera);
+   if(tip.z>1||tail.z>1||tip.z<-1||tail.z<-1)continue;
+   ctx.beginPath();ctx.moveTo((tail.x+1)*w/2,(1-tail.y)*h/2);ctx.lineTo((tip.x+1)*w/2,(1-tip.y)*h/2);ctx.strokeStyle='#ff402d';ctx.lineWidth=Math.max(2,h*.004);ctx.stroke();
+  }
   if(flash.intensity>0){
    flash.getWorldPosition(point).project(camera);
    const x=(point.x+1)*w/2,y=(1-point.y)*h/2,r=h*.056;

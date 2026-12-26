@@ -33,7 +33,7 @@ export function enemyVolley(wave, form='stalker') {
   return {count:wave>=8&&form==='bulwark'?3:wave>=5&&['seer','brute','listener'].includes(form)?2:1,gap:.16,
     damage:form==='probe'?10+Math.floor(wave*.65):11+Math.floor(wave*.8)};
 }
-export function rangedMuzzle(enemy) {
+export function rangedMuzzle(enemy,shot=null) {
   if(enemy.form==='se04'){
   const a=enemy.yaw||0,i=enemy.se04ShotIndex||0,missile=enemy.se04Attack==='missile';
   const x=(i%2?1:-1)*(missile?1.10:1.32),y=missile?3.95:2.69,z=missile?-.25:-1.48;
@@ -50,7 +50,7 @@ export function rangedMuzzle(enemy) {
     const a=enemy.yaw||0,z=RPT17_EMITTER.z*RPT17_DEPTH_SCALE*scale;
     return {x:enemy.x+z*Math.sin(a),y:(enemy.elevation||0)+RPT17_EMITTER.y*scale,z:enemy.z+z*Math.cos(a)};
   }
-  const rifle=enemy.form==='sp09'?sp09Muzzle(enemy.aimPitch,enemy.aimYaw):enemy.form==='trooper'?{x:.18,y:1.40-.50*(enemy.coverCrouch||0),z:-.62}:isReco1(enemy.form)?reco1MuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch):enemy.form==='bulwark'?rempartMuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch,getRempartWeaponMotion(enemy)):enemy.form==='listener'?listenerToolMuzzle(enemy.aimPitch||0):carriesFieldRifle(enemy.form)?fieldRifleMuzzle(enemy.aimPitch||0,enemy.form):null;
+  const rifle=enemy.form==='sp09'?sp09Muzzle(enemy.aimPitch,enemy.aimYaw):enemy.form==='trooper'?{x:.18,y:1.40-.50*(enemy.coverCrouch||0),z:-.62}:isReco1(enemy.form)?reco1MuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch):enemy.form==='bulwark'?rempartMuzzleLocal(enemy.aimPitch,enemy.aimYaw,enemy.coverCrouch,getRempartWeaponMotion(enemy),shot):enemy.form==='listener'?listenerToolMuzzle(enemy.aimPitch||0):carriesFieldRifle(enemy.form)?fieldRifleMuzzle(enemy.aimPitch||0,enemy.form):null;
   const x=rifle?.x??(crawler?0:.37),z=rifle?.z??(crawler?-.28:-.345),y=(rifle?.y??(crawler?1.04:1.69))-(enemy.form==='trooper'||isReco1(enemy.form)||enemy.form==='bulwark'?0:.52*(enemy.coverCrouch||0)),angle=enemy.yaw||0;
   return {x:enemy.x+(x*Math.cos(angle)+z*Math.sin(angle))*scale,
     y:(enemy.elevation||0)+y*scale,z:enemy.z+(-x*Math.sin(angle)+z*Math.cos(angle))*scale};
@@ -62,11 +62,11 @@ export function enemyScale(form='stalker',elite=false){
 }
 
 // Solve from the actual bore, including the receiver offset. Art and ballistics share this pose.
-export function aimReco1(enemy,target){
- if(!isReco1(enemy.form)&&enemy.form!=='sp09')return;
+export function aimReco1(enemy,target,shot=null){
+ if(!isReco1(enemy.form)&&enemy.form!=='sp09'&&enemy.form!=='bulwark')return;
  const c=Math.cos(enemy.yaw||0),s=Math.sin(enemy.yaw||0);
  for(let i=0;i<4;i++){
-  const m=rangedMuzzle(enemy),dx=target.x-m.x,dy=target.y-m.y,dz=target.z-m.z;
+  const m=rangedMuzzle(enemy,shot),dx=target.x-m.x,dy=target.y-m.y,dz=target.z-m.z;
   const x=c*dx-s*dz,z=s*dx+c*dz;
   enemy.aimPitch=Math.max(-1.05,Math.min(1.10,Math.atan2(dy,Math.hypot(x,z))));
   enemy.aimYaw=Math.atan2(-x,-z);
