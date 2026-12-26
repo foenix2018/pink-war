@@ -1,3 +1,8 @@
+import {prepareM06Finish} from './m06-finish-authored.js?v=1';
+import {prepareM06Residual} from './m06-residual-authored.js?v=1';
+import {prepareM06Fixtures} from './m06-fixtures-authored.js?v=1';
+import {prepareM06Architecture} from './m06-architecture-authored.js?v=1';
+import {prepareM06IndustrialAuthored} from './m06-industrial-authored.js?v=1';
 import {prepareM06NarrativeProps} from './m06-narrative-props.js?v=1';
 import {prepareM06Equipment} from './m06-foundry-equipment.js?v=1';
 import {createFoundryHF} from './m06-hf-materials.js?v=2';
@@ -36,7 +41,7 @@ import {renderM06FoundryEnvelope} from './m06-foundry-envelope.js';
 import {createM06N08Archive} from './m06-n08-archive.js?v=narrative-lot2';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildM06CastingShell,m06HotMetalVertex} from './m06-hot-metal.js';
-import {createM06Assembly,assemblyMotion} from './m06-assembly.js?v=idles-113';
+import {createM06Assembly,assemblyMotion} from './m06-assembly.js?v=blender-industrial-lot3';
 import {createM06FoundryDepth} from './m06-foundry-depth.js?v=blender-100';
 import {finishM06Floors,SCRAP_ACCESS_SECTIONS} from './m06-floor-finish.js?v=120';
 import {renderMidChapter} from './mid-chapter-spaces.js';
@@ -46,7 +51,7 @@ import {createCargoContainer} from './m03-industrial-models.js';
 import { createChapterHorizon, extendPaving } from './chapter-horizon.js?v=massifs-campagne-1';
 import {directionToSun,mountDaylightBays,planFoundryDaylight} from './campaign-aperture-daylight.js';
 import {createPhotoResponse} from './world-material-response.js';
-import {createFPSChapter} from './fps-environments.js';
+import {createFPSChapter} from './m06-fps-environments.js?v=1';
 import {createElectricPortal,PORTAL_CLOSE_SECONDS} from './electric-portal.js';
 import {createFloorRampHardware} from './stair-hardware.js';
 import {createIndustrialLightBatch} from './industrial-light.js?v=optique-1';
@@ -67,7 +72,7 @@ import { createFunctionalProp } from './functional-props.js?v=voie-quai-v91';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
 import { createFoundryHorizon } from './m06-horizon.js?v=pylones-106';
-import { buildDressing } from './m06-dressing.js?v=equipment-lot2';
+import { buildDressing } from './m06-dressing.js?v=industrial-lot3';
 
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -157,6 +162,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const geos = new Map();
   const bucket = m => { if (!geos.has(m)) geos.set(m, { p: [], n: [], u: [], i: [] }); return geos.get(m); };
   function quad(m, o, U, V, triangle=false, reverse=false) {
+    if(architectureKit?.intercept('quad',m,[...o,...U,...V,+triangle,+reverse],()=>quad(m,o,U,V,triangle,reverse)))return;
     if(reverse)[U,V]=[V,U];
     const g = bucket(m), tile = m.userData.tile || 2, lu = Math.hypot(...U), lv = Math.hypot(...V); if (lu < 1e-4 || lv < 1e-4) return;
     const uh = U.map(c => c / lu), vh = V.map(c => c / lv), n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]], ln = Math.hypot(...n), base = g.p.length / 3;
@@ -178,7 +184,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     geos.clear();
   }
   const cube = new T.BoxGeometry(1, 1, 1), pieces = new Map();
-  const piece = (m, x, y, z, sx, sy, sz, ry = 0) => { if(neons.box(m,[sx,sy,sz],[x,y+sy/2,z],[0,ry,0]))return; if (!pieces.has(m)) pieces.set(m, []); pieces.get(m).push([x, y, z, sx, sy, sz, ry]); };
+  const piece = (m, x, y, z, sx, sy, sz, ry = 0) => { if(neons.box(m,[sx,sy,sz],[x,y+sy/2,z],[0,ry,0]))return; if(architectureKit?.intercept('piece',m,[x,y,z,sx,sy,sz,ry],()=>piece(m,x,y,z,sx,sy,sz,ry)))return; if (!pieces.has(m)) pieces.set(m, []); pieces.get(m).push([x, y, z, sx, sy, sz, ry]); };
   // Thick pieces get rounded edges (soft-pieces.js); thin strips, rails and LEDs stay plain.
   const softSplit = all => { const { soft, plain } = splitPieces(all); return [[softCube(T), soft], [cube, plain]].filter(([, l]) => l.length); };
   function flushPieces() {
@@ -188,7 +194,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     pieces.clear();
   }
   const braceBatches=new Map(),braceCube=new T.BoxGeometry(1,1,1);
-  function brace(m,a,b,width=.20,depth=width){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),len=v.length();if(len<.01)return;const matrix=new T.Matrix4().compose(A.add(B).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()),new T.Vector3(width,len,depth));if(!braceBatches.has(m))braceBatches.set(m,[]);braceBatches.get(m).push(matrix);}
+  function brace(m,a,b,width=.20,depth=width){if(architectureKit?.intercept('brace',m,[...a,...b,width,depth],()=>brace(m,a,b,width,depth)))return;const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),len=v.length();if(len<.01)return;const matrix=new T.Matrix4().compose(A.add(B).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()),new T.Vector3(width,len,depth));if(!braceBatches.has(m))braceBatches.set(m,[]);braceBatches.get(m).push(matrix);}
   function flushBraces(){for(const [m,list] of braceBatches){const o=new T.InstancedMesh(braceCube,m,list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.receiveShadow=true;add(o);stats.instances+=list.length;}braceBatches.clear();}
   const cylinder = (m, x, y, z, r, h, { segments = 20, r2 = r, axis = 'y' } = {}) => { const c = new T.Mesh(new T.CylinderGeometry(r2, r, h, segments), m); c.position.set(x, y, z); if (axis === 'x') c.rotation.z = Math.PI / 2; if (axis === 'z') c.rotation.x = Math.PI / 2; return add(c); };
 
@@ -382,17 +388,17 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     const hoist=new T.Group();hoist.position.set(16,10.75,22);add(hoist);const bucket=new T.Group();bucket.position.y=-3.0;hoist.add(bucket);
     stats.castingLadle=attachM06CastingLadle(T,bucket,M,{low});
     animated.push(t=>{bucket.rotation.z=Math.sin(t*.32)*.025;});
-    const collar=new T.CylinderGeometry(.156,.238,.38,low?10:16);
+    if(!industrialKit?.place('COOLANT_OUTLET',-24,2.51,13.43)){const collar=new T.CylinderGeometry(.156,.238,.38,low?10:16);
     const outlet=new T.Mesh(collar,M.steel);outlet.position.set(-24,2.51,13.43);add(outlet);
     const tip=new T.Mesh(new T.TorusGeometry(.144,.032,5,low?10:16),M.plate);
     tip.rotation.x=Math.PI/2;tip.position.set(-24,2.70,13.43);add(tip);
     const darkCap=new T.Mesh(new T.CircleGeometry(.114,low?10:16),M.soot);
-    darkCap.rotation.x=-Math.PI/2;darkCap.position.set(-24,2.683,13.43);add(darkCap);
+    darkCap.rotation.x=-Math.PI/2;darkCap.position.set(-24,2.683,13.43);add(darkCap);}
     stats.foundryStructure=true;
   }
   // Booth deck, crane deck, ramps.
   const roomObjects=createFoundryRoomObjects(T,root,M,{low});
-  let equipmentKit=null,narrativeKit=null;
+  let equipmentKit=null,narrativeKit=null,industrialKit=null,architectureKit=null,fixturesKit=null,residualKit=null,finishKit=null;
   function buildDecks(obstacles) {
     for (const f of FLOORS) {
       if (f.ramp) {
@@ -647,19 +653,19 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     switch (o.kind) {
       case 'wagons': if(freightLoaded)break; for (const [x, c] of [[-20, M.rust], [-4, M.graphite], [12, M.rust], [28, M.corrugated]]) { const car = createFunctionalProp(T, 'railcar', { w: 14, d: 2.6, h: 3.84, low, railGauge:1.4, M: { ...M, paintedMetal: c, white: c, glass: M.glass, ledCyan: M.ledYellow } }); car.position.set(x, .159, 97.7); add(car); } break;
       case 'truck': if(logisticsLoaded&&o.x===-18&&o.z===84)break; aegisTruck(o.x, o.z, w, d); break;
-      case 'container': {if(freightLoaded&&o.x===24&&o.z===80)break;const along=w>=d,p=createCargoContainer(T,{length:Math.max(w,d)-.24,width:Math.min(w,d)-.14,height:h,low,M:{...M,galva:M.steel},body:M.rust});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;}
+      case 'container': {if(freightLoaded&&o.x===24&&o.z===80)break;if(industrialKit?.container(o))break;const along=w>=d,p=createCargoContainer(T,{length:Math.max(w,d)-.24,width:Math.min(w,d)-.14,height:h,low,M:{...M,galva:M.steel},body:M.rust});p.rotation.y=along?0:Math.PI/2;p.position.set(o.x,0,o.z);add(p);break;}
       case 'sleepers': for (let k = 0; k < 6; k++) piece(M.rust, o.x, k * .16, o.z, w, .15, d * (.6 + (k % 2) * .3)); break;
-      case 'crates': case 'pallets': {if(logisticsLoaded&&o.kind==='crates'&&o.x===-8&&o.z===74)break;const p=createFunctionalProp(T,'crate-stack',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
+      case 'crates': case 'pallets': {if(logisticsLoaded&&o.kind==='crates'&&o.x===-8&&o.z===74)break;if(industrialKit?.crates(o))break;const p=createFunctionalProp(T,'crate-stack',{w,d,h,low,M});p.position.set(o.x,0,o.z);add(p);break;}
       case 'scrap': if(!blenderYard)scrapMound(o.x, o.z, o.mound); break;
       case 'press': {if(blenderYard)break;const p=createFunctionalProp(T,'industrial-press',{w,d,h,low,M:{...M,paintedMetal:M.pressPaint}});p.position.set(o.x,0,o.z);add(p);addPressDetails(o);break;}
       case 'furnace': {
         const x=o.x,z=o.z;
-        box(M.refractory,x1+.18,x2-.18,0,.42,z1+.18,z2-.18);
-        stats.castingShell=buildM06CastingShell(T,o,{M,add,box,piece,brace,low});
+        const built=industrialKit?.place('FURNACE',x,0,z);
+        if(!built){box(M.refractory,x1+.18,x2-.18,0,.42,z1+.18,z2-.18);stats.castingShell=buildM06CastingShell(T,o,{M,add,box,piece,brace,low});}else stats.castingShell={blender:true,rings:13,catwalkPanels:26,ventReturns:2};
         // Lined mouth and cast refractory runner: the visible liquid starts inside
         // the opening and meets the channel below its lip.
         const mouth=new T.Mesh(new T.PlaneGeometry(2.15,1.05),M.hotFlow);mouth.position.set(x,3.54,z+3.46);add(mouth);
-        for(const q of [-1,1]){
+        if(!built)for(const q of [-1,1]){
           const A=[x+q*.80,3.30,z+3.52],B=[x+q*.94,3.47,z+4.74];
           brace(M.refractory,A,B,.19,.24);
           brace(M.oxidised,[x+q*.76,3.12,z+3.71],[x+q*.82,3.22,z+4.9],.19,.17);
@@ -674,7 +680,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         Object.assign(forge,{mouth,light,cascade,hotTex});break;
       }
       case 'molten-trough': {
-        box(M.refractory,x1+.07,x2-.07,0,.44,z1,z2);
+        const built=industrialKit?.place('MOLTEN_TROUGH',o.x,0,o.z);
+        if(!built){box(M.refractory,x1+.07,x2-.07,0,.44,z1,z2);
         for(const q of [-1,1]){
           const xx=o.x+q*(o.hx-.115),zi=q>0?z2:z1,len=q>0?-d:d;
           const xi=o.x+q*(o.hx-.29);
@@ -688,15 +695,15 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
           // Visitor side rail is at collider height and physically bolted to the cap.
           for(let zz=z1+.9;zz<z2-.45;zz+=2.8)piece(M.dark,xx,1.01,zz,.07,.45,.07);
           piece(M.yellow,xx,1.416,(z1+z2)/2,.072,.062,d-1.6);
-        }
+        }}
         const channel=new T.Mesh(new T.PlaneGeometry(w-.60,d-.05),M.hotFlow);channel.rotation.x=-Math.PI/2;channel.position.set(o.x,.485,o.z);add(channel);
-        box(M.refractory,x1+.08,x2-.08,.37,1.07,z2-.34,z2);
+        if(!built){box(M.refractory,x1+.08,x2-.08,.37,1.07,z2-.34,z2);
         piece(M.plate,o.x,.99,z2-.15,w-.19,.092,.23);
         for(const [side,zp,len] of [[-1,z1+2.01,2.52],[1,z1+3.89,2.11],[-1,z1+6.84,1.58],[1,z1+7.86,2.43]]){
           const xx=o.x+side*(o.hx-.354);
           quad(M.oxidised,[xx,.493,zp],[side*.071,0,0],[.045,.008,len],false,side>0);
         }
-        forge.channel=channel;break;
+        }forge.channel=channel;break;
       }
       case 'ladle': if(hotPlant&&((o.x===10&&o.z===16)||(o.x===24&&o.z===36))){
         const surface=new T.Mesh(new T.CircleGeometry(1.70,low?20:36),M.hotBowl);
@@ -769,6 +776,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   function buildDoors() {
     for(const d of DOORS){
       const model=createIndustrialDoor(T,root,d,{low,statusOffset:d.id==='coeur'&&heartEntryLoaded ? .64 : .27,materials:{paint:d.id==='coeur'&&heartEntryLoaded?M.steel:d.style==='hazard'?M.yellow:M.plate,steel:M.steel,dark:M.dark,glass:M.glass,...(d.id==='coeur'&&heartEntryLoaded?{leafInset:M.plate}:{})}});
+      fixturesKit?.door(model,d);
       doors.set(d.id,{d,model,state:d.open?'auto':'closed',open:0});
     }
   }
@@ -807,7 +815,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   function buildDevices() {
     for (const it of INTERACTIONS) {
-      const g = new T.Group(); g.position.set(it.x, it.y || 0, it.z); add(g);
+      const g = new T.Group(); g.name='M06 objectif / '+it.id;g.position.set(it.x, it.y || 0, it.z); add(g);
       let docPaper=null;if (it.id.startsWith('doc-')) { const paper = new T.Mesh(new T.PlaneGeometry(.3, .4), std(0xe8e1cf, .9, 0, { side: T.DoubleSide })); paper.position.set(0, 1.15, 0); paper.rotation.x = -.3; g.add(paper);docPaper=paper; }
       let control=null;
       if(["commande", "disj-1", "disj-2", "disj-3"].includes(it.id)){
@@ -920,7 +928,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     }
     for(const s of sources){
       if(s.modeled)continue;
-      if(!s.indoor){const pole=new T.Mesh(new T.CylinderGeometry(.09,.14,s.y,8),M.steel);pole.position.set(s.x,s.y/2,s.z);add(pole);}
+      if(!s.indoor&&!fixturesKit?.pole(s.x,s.y,s.z)){const pole=new T.Mesh(new T.CylinderGeometry(.09,.14,s.y,8),M.steel);pole.position.set(s.x,s.y/2,s.z);add(pole);}
       (s.indoor?indoor:outdoor).push({position:[s.x,s.y+.10,s.z],size:s.indoor?[1,.25,1]:[1.3,.24,.55],color:s.color});
     }
     for(const [x,y,z,range,intensity] of [[-12,3,14,17,68],[-2,2.4,22,10,26],[69.8,4.2,12,17,34],[69.8,4.2,31,17,38],[69.8,4.2,48,17,34]]) {
@@ -929,7 +937,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     if(blenderYard)sources.push({indoor:true,x:-76.584,y:3.13,z:39.29,range:4.9,intensity:17,color:new T.Color(0xe4eeff)});
     if(castingEntryLoaded)for(const {color,...source} of CASTING_ENTRY_LIGHTS)sources.push({...source,color:new T.Color(color),indoor:true,modeled:true});
     for(const s of sources)s.invIntensity=10/s.intensity;
-    createIndustrialLightBatch(T,root,indoor,{kind:'highbay',low});createIndustrialLightBatch(T,root,outdoor,{kind:'sodium',low});
+    const highbay=createIndustrialLightBatch(T,root,indoor,{kind:'highbay',low}),sodium=createIndustrialLightBatch(T,root,outdoor,{kind:'sodium',low});fixturesKit?.light(highbay,'highbay');fixturesKit?.light(sodium,'sodium');
   }
 
   const POOL = low ? 3 : 6, pool = Array.from({ length: POOL }, () => { const l = new T.PointLight(0xffffff, 0, 14, 1.6); add(l, scene); return { l, s: null, level: 0 }; });
@@ -1001,6 +1009,11 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   return {
     root, M, sun, openPortal,get narrativeKit(){return narrativeKit;},
     async prepareYard(){
+      const finishReady=prepareM06Finish(T,root,{low}).then(kit=>{finishKit=kit;if(kit)stats.finishAuthored=kit.report;});
+      const residualReady=prepareM06Residual(T,root,M,{low}).then(kit=>{residualKit=kit;if(kit)stats.residualAuthored=kit.report;});
+      const fixturesReady=prepareM06Fixtures(T,root,{low}).then(kit=>{fixturesKit=kit;if(kit)stats.fixturesAuthored=kit.report;});
+      const architectureReady=prepareM06Architecture(T,root,M,{low}).then(kit=>{architectureKit=kit;if(kit)stats.architectureAuthored=kit.report;});
+      const industrialReady=prepareM06IndustrialAuthored(T,root,{low}).then(kit=>{industrialKit=kit;if(kit){stats.industrialAuthored=kit.report;assembly.setKit(kit);}});
       const narrativeReady=prepareM06NarrativeProps(T,root,{low,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{narrativeKit=kit;if(kit)stats.narrativeProps=kit.report;});
       const equipmentReady=prepareM06Equipment(T,root,{low,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{equipmentKit=kit;if(kit)stats.foundryEquipment=kit.report;});
       const serviceReady=loadM06ServiceLink(T,root,M).then(v=>{stats.serviceLink=v;}).catch(e=>{stats.serviceLink={loaded:false};console.warn('Chemin de service de repli :',e.message);});
@@ -1021,16 +1034,16 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       const hotPlantReady=loadM06HotPlant(T,root,M,{low}).then(v=>{hotPlant=v;stats.hotPlant=v.stats;}).catch(e=>{stats.hotPlant={loaded:false};console.warn('Poches et robots d’origine :',e.message);});
       const slagBasinReady=loadM06SlagBasin(T,root,M,{low}).then(v=>{stats.slagBasin=v;slagBasinLoaded=true;}).catch(e=>{stats.slagBasin={loaded:false};console.warn('Bac à laitier d’origine :',e.message);});
       const craneTrolleyReady=loadM06CraneTrolley(T,root,M,{low}).then(v=>{stats.craneTrolley=v;craneTrolleyLoaded=true;}).catch(e=>{stats.craneTrolley={loaded:false};console.warn('Chariot de palan d’origine :',e.message);});
-      const feederReady=Promise.all([narrativeReady,equipmentReady,craneTrolleyReady,slagBasinReady,hotPlantReady,coreBackReady,heartCoreReady,heartLaneReady,heartEntryReady,kimCabReady,kimAccessReady,conveyorReady,chainPartsReady,chainReady,controlReady,serviceReady,logisticsReady,freightReady,castingEntryReady,varenneReady,foundryDepth.prepare(),horizon?.prepareRail(M),horizon?.prepareForest(),horizon?.prepareSlag(),horizon?.prepareRefinery(M),horizon?.preparePylons(M)]);
+      const feederReady=Promise.all([finishReady,residualReady,fixturesReady,architectureReady,industrialReady,narrativeReady,equipmentReady,craneTrolleyReady,slagBasinReady,hotPlantReady,coreBackReady,heartCoreReady,heartLaneReady,heartEntryReady,kimCabReady,kimAccessReady,conveyorReady,chainPartsReady,chainReady,controlReady,serviceReady,logisticsReady,freightReady,castingEntryReady,varenneReady,foundryDepth.prepare(),horizon?.prepareRail(M),horizon?.prepareForest(),horizon?.prepareSlag(),horizon?.prepareRefinery(M),horizon?.preparePylons(M)]);
       try{
         blenderYard=await loadScrapYard(T,{M,fenceMap:fenceTex,low});
         root.add(blenderYard.scene);stats.blenderScrapYard={meshes:blenderYard.meshes,sourceMeshes:blenderYard.sourceMeshes,triangles:blenderYard.triangles};
       }catch(error){console.warn('Parc Blender indisponible : décor de repli conservé',error.message);}
       await feederReady;
     },
-    dispose(){hfPhoto.dispose();daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return Promise.all([photo.ready,hfPhoto.ready,modelsReady]);},
+    dispose(){finishKit?.dispose();residualKit?.dispose();fixturesKit?.dispose();architectureKit?.dispose();industrialKit?.dispose();hfPhoto.dispose();daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return Promise.all([photo.ready,hfPhoto.ready,modelsReady]);},
     build(obstacles) {
-      daylight?.dispose();
+      architectureKit?.begin();daylight?.dispose();
       const sunDirection=directionToSun(sun);
       daylight=mountDaylightBays(T,root,planFoundryDaylight(AREAS,m06RoofSpans,sunDirection,obstacles),{low,sunDirection,dustStrength:.098,groundStrength:.96,name:'M06 · soleil dans la halle',radius:33,maxActive:low?2:3});
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s6-'));
@@ -1038,18 +1051,18 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       const rooms=blenderYard?Object.fromEntries(Object.entries(allRooms).map(([k,v])=>[k,Array.isArray(v)?v.filter(o=>o.room!=='ferraille'&&!o.id?.startsWith('s6-ferraille')):v])):allRooms;
       powerLooms?.dispose();powerLooms=attachServerCableLooms(T,root,6,CABLE_LAYOUT,{compact:low,machines:true});
       for(const [breaker,id] of feeds)powerLooms.setCircuitPower(id,!line.cuts?.has(breaker));
-      stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[]},{low,materials:M});
+      stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[]},{low,materials:M});residualKit?.rooms();
       for(const fixture of rooms.furniture){const role=SHOP_ROLES[fixture.room],door=rooms.doors.find(d=>d.room===fixture.room);const faceYaw=door&&door.z<fixture.z&&Math.abs(door.z-fixture.z)>Math.abs(door.x-fixture.x)?Math.PI:0;if(!equipmentKit?.place({...fixture,faceYaw},role))roomObjects.build(fixture,role);}
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.height<12&&!(blenderYard&&yardFence(o))),{low,style:'weathered',materials:{dark:M.soot,steel:M.steel,plate:M.plate,rust:M.oxidised}});
       buildGrounds(); buildDecks(obstacles); buildWalls(obstacles); foundryDepth.build(obstacles,M,box,{low,quad,root}); buildFoundryStructure(); for (const o of obstacles) dress(o); if(!blenderYard)finishScrapModels(); stats.roomObjects=roomObjects.finish(); loadModels();
-      const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap:!!blenderYard,equipment:equipmentKit,narrative:narrativeKit });
+      const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap:!!blenderYard,equipment:equipmentKit,narrative:narrativeKit,industrial:industrialKit,residual:residualKit });
       equipmentKit?.seal();
       stats.dressing = dressing.count;
       const dressed = dressing.ready.then(lib => { if (!lib) return; for (const [kind, key] of [['transformer', 'transformer'], ['drone-rack', 'rack']]) lib.place(key, dressing.deferred.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: o.yaw || 0 })), root); })
         .catch(error => { console.warn('M06 / modèles du chapitre 4 indisponibles, volumes de repli', error); dressing.fallback(); flushGeometry(); });
       modelsReady = Promise.all([modelsReady, dressed]); buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
-      neons.meshes(); neons.build(); flushGeometry(); flushPieces(); flushBraces();
-      fpsChapter=createFPSChapter(T,root,{chapter:'m06',obstacles:obstacles,areas:AREAS,low,webgpu});
+      architectureKit?.finish();neons.meshes(); neons.build();fixturesKit?.neons();fixturesKit?.finish(); flushGeometry(); flushPieces(); flushBraces();
+      fpsChapter=createFPSChapter(T,root,{chapter:'m06',obstacles:obstacles,areas:AREAS,low,webgpu,authored:residualKit,fixturesKit});fixturesKit?.finish();finishKit?.apply();
     },
     update(t, dt, eye, player) {
       equipmentKit?.update(eye.position,player);narrativeKit?.update(eye.position,player);

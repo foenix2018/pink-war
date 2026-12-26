@@ -1,0 +1,14 @@
+# Pink Wars N06 — Lot 3 : architecture, fonderie et équipements Blender
+Base cumulative 6f5c9901831c676972bdeb36147b03dfd810621c (lots N5 et N6 1–2).
+Auteur Astra 6.2 + Blender 4.3.2. Aucun déploiement.
+## Géométrie
+- Four, rigoles, 8 bras existants (4 parties articulées), portiques, berceaux, conteneurs, caisses, mâts et sortie refroidissement modélisés et exportés compact/full.
+- Source architecture : 9 621 surfaces + 3 661 pièces + 811 contreventements compact ; 11 967 + 3 997 + 820 full. Appariement intégral sans fallback ; 91 513 / 106 409 triangles. 5 secteurs distincts, mêmes ancrages et géométrie collision originale.
+- 3 portes animées gardent les pivots, ouvertures et fermetures, luminaires physiques 153 highbay, 7 sodium, 130 néons, 7 mâts. Sources lumineuses et halos runtime.
+- 3 bâtiments service, 5 générateurs et 13 instruments muraux, 4 tirants et 11 câbles de salle centrale. Finitions (64/65 placements) : consoles, gaines, panneaux, plaques, dallages et commandes.
+- Les GLB antérieurs et leurs modules restent inchangés. Aucun changement N1/N2.
+- Textures des archives projet déjà existantes, issues des sources CC0 documentées aux lots précédents, et variantes colorimétriques dérivées. Aucun asset externe nouveau de licence ambiguë ; autres géométries originales.
+## Résultats
+25 points de vue identiques dans le moteur WebGL, Chromium logiciel (SwiftShader), profil low: somme des triangles visibles 14 826 851 → 14 048 886 (-5,25%), géométries résidentes 985 → 807 (-18,1%), appels de rendu somme 10 666 → 10 959 (+2,75%). Ces sommes sont des métriques comparatives, ni un budget global ni des FPS. Aucun test matériel iPhone/M2/Quest. Portes portail/coeur/quai ouvertes et refermées avec les contrôleurs originaux; conservation état écran, NOX initial/récupéré/réinitialisé, archive disponible/lue. Test gameplay isolé 28 étapes jusqu'au stade fin: tous 7 documents + journal N08, NOX, évacuation, HUD présent, pause, pas de pageerror; débuts et déplacements réels, étapes accélérées via hooks QA du jeu. Le second test normal sur base canonique a été interrompu par fermeture du navigateur logiciel après captures; les 25 comparaisons et états portes ont réussi sur base canonique. Ne revendique pas un parcours manuel matériel intégral.
+## Inventaire restant
+Il s'agit d'une passe statique substantielle, pas d'une certification 100%: 11 vitrages hauts, pavage périphérique, rails latéraux mineurs, certains arrière-plans (relief et crêtes, tours/chimneys, appuis) sont encore issus de géométrie directe runtime; feront l'objet du lot 4. Interfaces canvas/signalétique dynamique, avatars/ennemis/rigs et mouvements, effets particules/lave/fumée, lumières et flares, portes animées, collisions, HUD restent volontairement pilotés par le moteur. Seules les pièces physiques ont été modélisées dans Blender.
