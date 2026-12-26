@@ -1,6 +1,9 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
+import {actionFor,durationOf,progressOf,adultInventory,liftFloor} from './m00-actions.js';
+import {createM00Audio} from './m00-scene-audio.js';
+import {createYoungPartner,createMemoryViewer} from './m00-young-partner.js';
 import {createM00Cast} from './m00-playable-cast.js';
 import {createBlenderRoom} from './m00-room-loader.js';
 import {createCompanionModel} from './companion-model.js';
@@ -23,11 +26,12 @@ const quality=params.get('quality')||settings.quality||'auto';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const keys=new Set();let selected=heroOf(params.get('character')||safeGet('pink-war-character'));
-let state=null,canvas=$('world'),renderer=null,scene=null,camera=null,world=null,collision=null,zone=null,torch=null,torchTarget=null,archiveLights=[],profile=null,pad=null,touch=null,hud=null,pause=null;
+let state=null,canvas=$('world'),renderer=null,scene=null,camera=null,world=null,collision=null,zone=null,torch=null,torchTarget=null,archiveLights=[],archiveGlow=[],profile=null,pad=null,touch=null,hud=null,pause=null;
 let active=false,paused=false,transitioning=false,failed=false,renderBusy=false,renderPending=null,disposed=false,mouseDrag=null,raf=0,previous=0,time=0,zoneTime=0,captionUntil=0,stepDistance=0,foot=0,route=[],lastRoute=0,lastHUD=0;
-let audio=null,steps=null,ambience=null,ambiencePath='',dialogue=null,liftOpen=0,companions=[],lastView=0,cast=null;
+let audio=null,steps=null,ambience=null,ambiencePath='',dialogue=null,liftOpen=0,companions=[],lastView=0,cast=null,action=null,motif=null,soundscape=null,liftOverride=null,lastSound=0,optionalDone=false,optionalTask=null,memories=new Set(),partner=null,viewer=null,speaker='',nextMemory=0;
 const age=()=>stageCopy(state.stage,state.hero).adult?HEROES[state.hero].adultEye:HEROES[state.hero].eye;
-const valid=()=>active&&!paused&&!transitioning&&!state?.finished&&!dialogue&&!hud?.isOpen&&!document.hidden&&!failed;
+const canLook=()=>active&&!paused&&!transitioning&&!state?.finished&&!action&&!motif&&!hud?.isOpen&&!document.hidden&&!failed;
+const valid=()=>active&&!paused&&!transitioning&&!state?.finished&&!dialogue&&!action&&!motif&&!hud?.isOpen&&!document.hidden&&!failed;
 
 function select(hero){
  selected=heroOf(hero);document.body.dataset.hero=selected;
@@ -43,6 +47,7 @@ $('next-story').onclick=()=>location.assign(valleeURL({characterId:state.hero,qu
 $('recover').onclick=()=>{const u=new URL(location.href);u.searchParams.set('character',state?.hero||selected);u.searchParams.set('resume','1');location.replace(u);};
 $('dismiss-caption').onclick=()=>{if(!dialogue){$('prequel-caption').hidden=true;captionUntil=0;}};
 $('equipment').onclick=()=>useEquipment();
+$('m00-confirm').onclick=()=>confirmAction();$('m00-cancel').onclick=()=>cancelAction();$('m00-optional').onclick=()=>optionalInteraction();$('m00-inspect').onclick=()=>inspectMemory();
 
 function showLoading(title,text){$('load-title').textContent=title;$('load-text').textContent=text;$('prequel-loading').hidden=false;$('recover').hidden=$('back-error').hidden=true;}
 function errorScreen(message){
@@ -62,7 +67,7 @@ function rotate(dx,dy){
  state.player.yaw=Math.atan2(Math.sin(state.player.yaw-dx),Math.cos(state.player.yaw-dx));
  state.player.pitch=clamp(state.player.pitch-dy,-1.28,1.28);
 }
-function speak(name,text,duration=8){
+function speak(name,text,duration=8){speaker=name;
  $('caption-name').textContent=name;$('caption-text').textContent=text;$('prequel-caption').hidden=!text;
  captionUntil=text?time+duration:0;
  if(text)document.dispatchEvent(new CustomEvent('pw-journal-radio',{detail:{name,text}}));
@@ -70,21 +75,22 @@ function speak(name,text,duration=8){
 function audioOn(){
  if(settings.sound===false)return;
  try{
-  const A=window.AudioContext||window.webkitAudioContext;if(A&&!audio){audio=window.__PINKWAR_BOOT_AUDIO||new A();steps=createSurfaceSteps(audio,{fetchFile:(u,o)=>/\/(?:tarmac-\d+|step-hard-\d+|stone-[lr][12])\.wav$/.test(String(u))?fetch(u,o):Promise.resolve({ok:false})});void steps.load().catch(()=>{});}
+  const A=window.AudioContext||window.webkitAudioContext;if(A&&!audio){audio=window.__PINKWAR_BOOT_AUDIO||new A();soundscape=createM00Audio(audio);steps=createSurfaceSteps(audio,{fetchFile:(u,o)=>/\/(?:tarmac-\d+|step-hard-\d+|stone-[lr][12])\.wav$/.test(String(u))?fetch(u,o):Promise.resolve({ok:false})});void steps.load().catch(()=>{});}
   void audio?.resume?.().catch(()=>{});
   if(ambience&&active&&!paused)void ambience.play().catch(()=>{});
  }catch{}
 }
-function pauseAudio(){ambience?.pause();void audio?.suspend?.().catch(()=>{});}
-function ambient(){
- const s=stageCopy(state.stage,state.hero);
- const file=s.space==='city'?'city-hum-loop.mp3':'hangar-air-loop.mp3';
- if(settings.sound===false)return;
- if(!ambience||ambiencePath!==file){ambience?.pause();ambience=new Audio('./assets/sfx/'+file);ambience.loop=true;ambience.preload='auto';ambiencePath=file;}
- ambience.volume=s.blackout?(s.space==='caserne'?.10:.17):.27;
- if(active&&!paused)void ambience.play().catch(()=>{});
-}
-function positionEquipment(){const r=document.querySelector('[data-session="pause"]')?.getBoundingClientRect();if(!r?.width)return;const b=$('equipment');b.style.top=Math.round(r.bottom+10)+'px';b.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px';}
+function pauseAudio(){soundscape?.stopAll();ambience?.pause();void audio?.suspend?.().catch(()=>{});}
+function ambient(){if(settings.sound===false||!state||!soundscape||!active||paused||transitioning)return;void soundscape.set(stageCopy(state.stage,state.hero),state.player);}
+function cue(id,options={}){if(settings.sound!==false)void soundscape?.cue(id,options);}
+function readMemories(){try{return new Set(JSON.parse(storage?.getItem('pink-wars-prequel-v3-memories-'+state.hero)||'[]'));}catch{return new Set();}}
+function retain(name){memories.add(name);try{storage?.setItem('pink-wars-prequel-v3-memories-'+state.hero,JSON.stringify([...memories]));}catch{}}
+function memoryUI(){const m=$('m00-memories');if(!state)return;const s=STAGES[state.stage];if(s.adult){m.replaceChildren(...adultInventory(STAGES,state.stage).map(i=>{const el=document.createElement('span');el.dataset.done=String(i.done);el.textContent=(i.done?'✓ ':'○ ')+i.label;return el;}));m.hidden=false;}else{const items=[...memories].map(i=>({bracelet:'Fil rose',button:'Bouton bleu',watch:'Montre · 05:00',message:'Message conservé'}[i])).filter(Boolean);m.textContent=items.join(' · ');m.hidden=!items.length;}}
+const hideSpot={x:-4.7,z:-1.6,r:1.35};
+function optionalUI(){const b=$('m00-optional'),s=STAGES[state.stage],p=state.player,near=s.space==='apartment'&&!s.flashback&&Math.hypot(p.x+3.8,p.z-2.0)<1.9,atDesk=s.space==='apartment'&&Math.hypot(p.x+6,p.z+2.7)<1.5;const eligible=['home-motif','mother','father','dinner','home-exit'].includes(s.id);const inspect=$('m00-inspect');inspect.hidden=!valid()||!['bracelet','button','watch'].some(k=>memories.has(k));if(!valid()||!eligible){b.hidden=true;return;}if(optionalTask==='seek'){b.hidden=false;b.textContent=Math.hypot(p.x-hideSpot.x,p.z-hideSpot.z)<=hideSpot.r?'Trouver Gabrielle':'Cherche derrière le canapé';b.disabled=Math.hypot(p.x-hideSpot.x,p.z-hideSpot.z)>hideSpot.r;return;}b.disabled=false;if(near&&!optionalDone){b.hidden=false;b.textContent='Jouer à cache-cache avec Gabrielle';b.dataset.optional='hide';}else if(atDesk&&!memories.has('message.01')){b.hidden=false;b.dataset.optional='message';b.textContent='Écouter le répondeur';}else b.hidden=true;}
+function optionalInteraction(){if(!valid()||$('m00-optional').hidden)return;const b=$('m00-optional');if(optionalTask==='seek'){if(Math.hypot(state.player.x-hideSpot.x,state.player.z-hideSpot.z)>hideSpot.r)return;optionalTask=null;optionalDone=true;retain('bracelet');retain('button');memoryUI();partner?.setMemory(memories);speak('GABRIELLE','Tu m’as trouvée ! Regarde, je te noue le fil rose.',5.8);b.hidden=true;return;}if(b.dataset.optional==='message'){retain('message.01');memoryUI();speak('RÉPONDEUR · GABRIELLE','GHJU, t’as oublié ton goûter… et Carla en a pris la moitié !',6.5);cue('click',{gain:.18});b.hidden=true;return;}optionalTask='seek';speak('GABRIELLE','Ferme les yeux ! Tu ne me trouveras jamais.',5.4);}
+async function inspectMemory(){if(!valid()||!viewer)return;const keys=[...(state.hero==='ghju'&&memories.has('bracelet')?['pink-thread']:[]),...(state.hero==='lylu'&&memories.has('button')?['blue-button']:[]),...(state.hero==='lylu'&&memories.has('watch')?['watch-0500']:[])];if(!keys.length)return;if(viewer.stats().visible){viewer.hide();return;}if(!scene.children.includes(camera))scene.add(camera);const key=keys[nextMemory++%keys.length];await viewer.show(key,camera);speak('SOUVENIR',({'pink-thread':'Le fil rose de Gabrielle.','blue-button':'Le bouton bleu de Carla.','watch-0500':'Cinq heures. La montre s’est arrêtée.'})[key],4);}
+function positionEquipment(){const r=[...document.querySelectorAll('[data-session="pause"]')].map(e=>e.getBoundingClientRect()).filter(x=>x.width>8&&x.height>8).sort((a,b)=>b.bottom-a.bottom)[0];if(!r)return;const b=$('equipment'),top=Math.round(r.bottom+10)+'px',right=Math.max(8,Math.round(innerWidth-r.right))+'px';if(b.style.top!==top)b.style.top=top;if(b.style.right!==right)b.style.right=right;}
 function equipmentUI(){
  const h=HEROES[state.hero],b=$('equipment');b.hidden=!state.equipment||state.finished;
  b.setAttribute('aria-pressed',String(state.using));b.setAttribute('aria-label',h.item+(state.using?' activée':' disponible')+' (L ou R)');
@@ -103,9 +109,9 @@ function useEquipment(){
  equipmentUI();
 }
 function guide(force=false){
- const target=stageTarget(state.stage,state.hero),p=state.player;
- if(dialogue)return null;
- if(readyToAct(state.stage,state.hero,p)){route=[];return arrowGuidance(p,target,p.yaw);}
+ const target=optionalTask==='seek'?hideSpot:stageTarget(state.stage,state.hero),p=state.player;
+ if(dialogue||action||motif)return null;
+ if(!optionalTask&&readyToAct(state.stage,state.hero,p)){route=[];return arrowGuidance(p,target,p.yaw);}
  if(force||time-lastRoute>2.2&&(!route.length||!lineFree(collision,p,route[0]))){
   route=routeTo(collision,p,target)||[];lastRoute=time;
  }
@@ -115,14 +121,14 @@ function guide(force=false){
 }
 function updateHUD(force=false){
  if(!hud||!state||!collision)return;const s=stageCopy(state.stage,state.hero),p=state.player;
- if(!force&&time-lastHUD<.095)return;lastHUD=time;
+ if(!force&&time-lastHUD<.095)return;lastHUD=time;positionEquipment();
  const game={mode:'campaign',state:paused?'paused':'playing',time,characterId:state.hero,player:p,enemies:[],bullets:[],charges:0,shieldCapacity:0,ownedWeapons:new Set(),carriedWeapons:[],weaponIndex:-1,weapon:{name:'',capacity:0},ammo:[],inHideout:true,refugeSuitWorn:false,hideoutArmorLevel:0};
  hud.update(game,{capabilities:{level:0},calme:'préquel civil, sans armure ni arme'});
- hud.setObjective({label:'PRÉQUEL · '+s.name,detail:s.objective,guided:!state.finished,guidance:guide(force)});
+ hud.setObjective({label:optionalTask==='seek'?'SOUVENIR · CACHE-CACHE':'PRÉQUEL · '+s.name,detail:optionalTask==='seek'?'Trouve Gabrielle près du canapé.':s.objective,guided:!state.finished,guidance:guide(force)});
  hud.setCompanionAvailable(!!s.adult);
  const portrait=hud.root.querySelector('.pw-hud-companion');if(portrait&&s.adult){portrait.disabled=true;portrait.setAttribute('aria-label',state.hero==='lylu'?'CAR-14 accompagne LYLU':'GAB-1 accompagne GHJU');portrait.removeAttribute('aria-controls');}
- hud.setContext(!dialogue&&!state.finished&&readyToAct(state.stage,state.hero,p)?s.action:'');
- $('prequel-dot').hidden=!!dialogue||!readyToAct(state.stage,state.hero,p);
+ hud.setContext(!dialogue&&!action&&!motif&&!state.finished&&readyToAct(state.stage,state.hero,p)?s.action:'');
+ $('prequel-dot').hidden=!!dialogue||!!action||!!motif||!readyToAct(state.stage,state.hero,p);
 }
 function poseView(){
  const p=state.player,eye=age();
@@ -131,11 +137,12 @@ function poseView(){
   world.update(s.shot,zoneTime,canvas.clientWidth/Math.max(1,canvas.clientHeight),{reduced,view:{x:p.x,z:p.z,eye,yaw:p.yaw,pitch:p.pitch},night:!!s.blackout});
  }else{
   camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);camera.fov=65;camera.position.set(p.x,eye,p.z);camera.rotation.set(p.pitch,p.yaw,0,'YXZ');camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  if(zone==='lobby'){const goal=s.lift==='open'?1:0;liftOpen+=(goal-liftOpen)*Math.min(1,Math.max(0,time-lastView)*3.2);if(Math.abs(liftOpen-goal)<.006)liftOpen=goal;world.setLift?.(liftOpen);}
-  for(const [o,base] of archiveLights)o.intensity=base*(s.blackout?(o.isHemisphereLight?.25:o.isPointLight?.09:.10):1);
+  if(zone==='lobby'){const goal=liftOverride===null?(s.lift==='open'?1:0):liftOverride;liftOpen+=(goal-liftOpen)*Math.min(1,Math.max(0,time-lastView)*3.2);if(Math.abs(liftOpen-goal)<.006)liftOpen=goal;world.setLift?.(liftOpen);}
+  const adultLight=s.adult?({'adult-arrival':.32,'adult-electronics':.43,'adult-battery':.66,'adult-radio':.80,'adult-motif':motif?1:action?.phase==='run'?.8+.2*progressOf(action.plan,time-action.started).progress:.8,'adult-brief':1}[s.id]||1):1;
+  for(const [o,base] of archiveLights)o.intensity=base*(s.blackout?(o.isHemisphereLight?.25:o.isPointLight?.09:.10):adultLight);for(const [m,base] of archiveGlow)m.emissiveIntensity=base*(s.blackout?.35:adultLight);
  }
  for(const [i,c] of companions.entries()){c.g.visible=!!s.adult;if(s.adult){const a=p.yaw,side=i?1:-1;const target=new T.Vector3(p.x+side*.78*Math.cos(a)-1.4*Math.sin(a),1.43+.06*Math.sin(time*1.5+i*2),p.z-side*.78*Math.sin(a)-1.4*Math.cos(a));if(c.first){c.g.position.copy(target);c.first=false;}else if(collision.free(target.x,target.z,.15,false)&&lineFree(collision,c.g.position,target,.15))c.g.position.lerp(target,.055);c.g.rotation.y=Math.atan2(p.x-c.g.position.x,p.z-c.g.position.z);c.model.update(Math.min(.05,Math.max(0,time-lastView)),{pulse:.2});}}
- cast?.update(Math.min(.05,Math.max(0,time-lastView)),p,s.id);lastView=time;
+ const elapsed=Math.min(.05,Math.max(0,time-lastView));cast?.update(elapsed,p,s.id);partner?.tick(elapsed,p,s,speaker);viewer?.update(elapsed);lastView=time;
  if(torch){
   torch.visible=state.equipment&&(state.hero==='lylu'&&state.using||state.hero==='ghju'&&!!s.blackout);
   torch.intensity=state.hero==='lylu'?28:9;
@@ -160,45 +167,50 @@ async function loadZone(space,{initial=false}={}){
  const s=stageCopy(state.stage,state.hero);showLoading(s.name,({city:'Les rues de Vesper',lobby:'Hall de l’immeuble',apartment:'Appartement familial',lab:'Complexe médical des Tilleuls',caserne:'Salle radio AEGIS 07',refuge:'AEGIS · espace de repli'})[space]||'Chargement du décor');
  await drawSoon();
  if(renderPending){let timer;try{await Promise.race([renderPending,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Rendu en attente')),2400);})]);}finally{clearTimeout(timer);}}
- if(world){cast?.dispose();cast=null;for(const c of companions){c.model.dispose();c.g.removeFromParent();}companions=[];torch?.dispose?.();torch?.removeFromParent();torchTarget?.removeFromParent();world.dispose();world=null;}
- zone=space;zoneTime=0;archiveLights=[];liftOpen=s.lift==='open'?1:0;
+ if(world){viewer?.hide();partner?.root.removeFromParent();cast?.dispose();cast=null;for(const c of companions){c.model.dispose();c.g.removeFromParent();}companions=[];torch?.dispose?.();torch?.removeFromParent();torchTarget?.removeFromParent();world.dispose();world=null;}
+ zone=space;zoneTime=0;archiveLights=[];archiveGlow=[];liftOverride=null;liftOpen=s.lift==='open'?1:0;
  if(space==='city'){
   world=createVesperWorld(T,{compact:profile.phone||profile.economy||profile.compatible,playable:true});
   const p=state.player,frame=world.update(s.shot,0,innerWidth/innerHeight,{reduced,view:{x:p.x,z:p.z,eye:age(),yaw:p.yaw,pitch:p.pitch},night:!!s.blackout});
   scene=frame.scene;camera=frame.camera;
  }else if(space==='caserne'||space==='refuge'){
   world=createPrologueArchive(T,space,{compact:profile.phone||profile.economy||profile.compatible,playable:true});scene=world.scene;camera=world.camera;
-  scene.traverse(o=>{if(o.isLight)archiveLights.push([o,o.intensity]);});
+  scene.traverse(o=>{if(o.isLight)archiveLights.push([o,o.intensity]);if(o.isMesh&&o.material?.emissiveIntensity>0&&!archiveGlow.some(a=>a[0]===o.material))archiveGlow.push([o.material,o.material.emissiveIntensity]);});
  }else{
   world=await createBlenderRoom(T,space,{compact:profile.phone||profile.economy||profile.compatible});scene=world.scene;camera=world.camera;world.setLift?.(liftOpen);
  }
  collision=world.collision||createWalkCollision(T,scene,space==='city'?CITY_BOUNDS:space==='refuge'?REFUGE_BOUNDS:CASERNE_BOUNDS);
- if(space==='apartment'||space==='lab'||s.adult){const base=collision;cast=createM00Cast(T,scene,space,{adult:!!s.adult,collision:base});collision={...base,free:(x,z,r=BODY_RADIUS,live=true)=>base.free(x,z,r,live)&&(!live||cast.depth(x,z,r)<1e-8),dynamicDepth:(x,z,r=BODY_RADIUS)=>(base.dynamicDepth?.(x,z,r)||0)+cast.depth(x,z,r)};}
+ const staticCollision=collision;if(space==='apartment'||space==='lab'||s.adult){const base=collision;cast=createM00Cast(T,scene,space,{adult:!!s.adult,collision:base});collision={...base,free:(x,z,r=BODY_RADIUS,live=true)=>base.free(x,z,r,live)&&(!live||cast.depth(x,z,r)<1e-8),dynamicDepth:(x,z,r=BODY_RADIUS)=>(base.dynamicDepth?.(x,z,r)||0)+cast.depth(x,z,r)};}
  if(s.adult){for(const [i,defensive] of [true,false].entries()){const g=new T.Group();scene.add(g);const model=createCompanionModel(T,g,defensive);companions.push({g,model,first:true});}}
- validSpawn();poseView();
+ validSpawn();if(!partner)partner=createYoungPartner(T,state.hero);const showSibling=!s.adult&&!['repli','evac','veille4'].includes(s.id);partner.attach(scene,staticCollision,state.player,showSibling);void partner.ready.then(ok=>{if(ok)partner.setMemory(memories);});const live=collision;collision={...live,free:(x,z,r=BODY_RADIUS,liveCheck=true)=>live.free(x,z,r,liveCheck)&&(!liveCheck||partner.depth(x,z,r)<1e-8),dynamicDepth:(x,z,r=BODY_RADIUS)=>(live.dynamicDepth?.(x,z,r)||0)+partner.depth(x,z,r)};poseView();
  torch=new T.SpotLight(0xffefd7,0,16,.46,.66,2);torch.visible=false;torchTarget=new T.Object3D();torch.target=torchTarget;scene.add(torch,torchTarget);
  poseView();resize();route=[];lastRoute=-10;
  await drawSoon();
  transitioning=false;$('prequel-loading').hidden=true;if(!initial)hud?.setVisible(true);
  ambient();audioOn();
 }
-function applyStage(){
+function applyStage(){optionalTask=null;viewer?.hide();
  const s=stageCopy(state.stage,state.hero);
  $('chapter-label').textContent=s.name.toUpperCase();$('world-clock').textContent=s.clock;$('prequel-date').hidden=false;
- document.body.dataset.epoch=s.adult?'adult':'civil';equipmentUI();$('prequel-caption').hidden=true;captionUntil=0;
+ document.body.dataset.epoch=s.adult?'adult':'civil';document.body.dataset.flashback=String(!!s.flashback);equipmentUI();memoryUI();$('prequel-caption').hidden=true;captionUntil=0;
  if(s.id==='school')speak('VESPER','16 novembre 2189. Sept ans avant. La dernière journée d’école.',7);
  if(s.id==='adult-arrival')speak('2196','Sept ans ont passé. Un nouveau refuge permanent prend forme.',7);
  updateHUD(true);ambient();saveCheckpoint(storage,state);
 }
-function presentLine(){const line=dialogue.lines[dialogue.index];if(!line)return;const duration=Math.max(line.seconds||4.5,line.text.length/17+1.6);speak(line.speaker,line.text,duration);dialogue.until=time+duration+.65;$('dismiss-caption').hidden=true;}
-function stepDialogue(){if(!dialogue||time<dialogue.until)return;dialogue.index++;if(dialogue.index<dialogue.lines.length){presentLine();return;}dialogue=null;$('m00-family-photo').hidden=true;$('dismiss-caption').hidden=false;void finishInteraction();}
-async function interact(){
- if(!valid()||!readyToAct(state.stage,state.hero,state.player))return;
- const s=stageCopy(state.stage,state.hero);if(s.lines?.length){clearInput();dialogue={lines:s.lines,index:0,until:0};$('m00-family-photo').hidden=s.id!=='photo';presentLine();updateHUD(true);return;}
- return finishInteraction();
-}
+function presentLine(){const line=dialogue.lines[dialogue.index];if(!line)return;const duration=Math.max(line.seconds||4.5,line.text.length/17+1.6);speak(line.speaker,line.text,duration);cast?.setSpeaker?.(line.speaker);dialogue.until=time+duration+.80;$('dismiss-caption').hidden=true;}
+function beginDialogue(s){if(s.lines?.length){clearInput();dialogue={lines:s.lines,index:0,until:0};$('m00-family-photo').hidden=s.id!=='photo';presentLine();updateHUD(true);return;}void finishInteraction();}
+function stepDialogue(){if(!dialogue||time<dialogue.until)return;dialogue.index++;if(dialogue.index<dialogue.lines.length){presentLine();return;}dialogue=null;cast?.setSpeaker?.('');$('m00-family-photo').hidden=true;$('dismiss-caption').hidden=false;void finishInteraction();}
+function panel(title,prompt,label,{motifMode=false,floor=false,cancel=true}={}){const p=$('m00-action');p.hidden=false;$('m00-action-title').textContent=title;$('m00-action-prompt').textContent=prompt;$('m00-confirm').textContent=label;$('m00-confirm').hidden=false;$('m00-confirm').disabled=false;$('m00-cancel').hidden=!cancel;$('m00-progress').hidden=true;$('m00-action-status').hidden=true;$('m00-motif').hidden=!motifMode;$('m00-action-floor').hidden=!floor;$('m00-action-type').textContent=stageCopy(state.stage,state.hero).flashback?'TILLEULS · SOUVENIR':'VEILLE · INTERACTION';}
+function actionPanel(s){const plan=actionFor(s.id);if(!plan)return false;action={s,plan,phase:'await',started:0,index:-1};panel(plan.title,plan.prompt,plan.confirm,{floor:s.id==='lift',cancel:plan.cancel});if(s.id==='lift')$('m00-action-floor').textContent='00';clearInput();updateHUD(true);return true;}
+function beginMotif(s){motif={s,phase:'listening',started:time,auto:!!s.motifAuto};panel('La Veillée','Écoute les trois premières notes.', 'Répondre', {motifMode:true,cancel:false});$('m00-confirm').disabled=true;for(const e of $('m00-motif').children)e.dataset.on='false';clearInput();soundscape?.motifFirst();updateHUD(true);}
+function finishMotif(){const s=motif.s;motif=null;$('m00-action').hidden=true;beginDialogue(s);}
+function stepMotif(){if(!motif)return;const els=[...$('m00-motif').children],t=time-motif.started;if(motif.phase==='listening'){for(let i=0;i<3;i++)els[i].dataset.on=String(t>=i*.9);if(t>=2.28){motif.phase='response';$('m00-action-prompt').textContent=motif.auto?'La dernière note vient de Cara.':'À toi. Donne la quatrième note.';if(motif.auto){motif.phase='fourth';motif.started=time;soundscape?.motifFourth();els[3].dataset.on='true';$('m00-confirm').hidden=true;}else $('m00-confirm').disabled=false;}}else if(motif.phase==='fourth'&&t>=1.05)finishMotif();}
+function confirmAction(){if(paused||transitioning)return;if(motif){if(motif.phase!=='response')return;motif.phase='fourth';motif.started=time;soundscape?.motifFourth();$('m00-motif').children[3].dataset.on='true';$('m00-confirm').hidden=true;return;}if(!action||action.phase!=='await')return;action.phase='run';action.started=time;action.index=-1;$('m00-confirm').hidden=$('m00-cancel').hidden=true;$('m00-progress').hidden=$('m00-action-status').hidden=false;cue(action.plan.sound);if(action.s.id==='lift')liftOverride=0;}
+function cancelAction(){if(!action||action.phase!=='await')return;action=null;liftOverride=null;$('m00-action').hidden=true;updateHUD(true);}
+function stepAction(){if(!action||action.phase!=='run')return;const {plan,s}=action,e=time-action.started,p=progressOf(plan,e);$('m00-action-status').textContent=p.label;$('m00-progress').setAttribute('aria-valuenow',String(Math.round(p.progress*100)));$('m00-progress').firstElementChild.style.width=(p.progress*100)+'%';if(p.index!==action.index){action.index=p.index;cue(plan.segments[p.index]?.sfx);}if(s.id==='farewell'&&e>=2.7){$('m00-confirm').hidden=false;$('m00-confirm').disabled=true;$('m00-confirm').textContent='Répondre · trop tard';}if(s.id==='lift')$('m00-action-floor').textContent=String(liftFloor(Math.max(0,Math.min(1,(e-1.55)/4.2)))).padStart(2,'0');if(!p.done)return;action=null;$('m00-action').hidden=true;if(s.id==='photo')$('m00-family-photo').hidden=false;if(s.motifAuto){beginMotif(s);return;}beginDialogue(s);}
+async function interact(){if(action||motif){confirmAction();return;}if(optionalTask==='seek'&&Math.hypot(state.player.x-hideSpot.x,state.player.z-hideSpot.z)<=hideSpot.r){optionalInteraction();return;}if(!valid()||!readyToAct(state.stage,state.hero,state.player))return;optionalTask=null;const s=stageCopy(state.stage,state.hero);if(s.lift==='open'&&state.player.z>-6.15&&s.id!=='lobby')return;if(s.lift==='open'&&partner?.stats().ready&&!partner.stats().insideCabin){speak('ASCENSEUR','Attends que '+(state.hero==='ghju'?'LYLU':'GHJU')+' soit dans la cabine.',2.5);return;}if(s.motif){beginMotif(s);return;}if(s.farewell){clearInput();action={s,plan:{title:'Au revoir',prompt:'La voiture s’éloigne.',confirm:'Répondre',segments:[{label:'L’ambulance s’éloigne',seconds:2.6},{label:'Trop tard',seconds:1.6}],done:'Trop tard'},phase:'run',started:time,index:-1};panel('Au revoir','Carla pose sa main contre la vitre arrière.', 'Répondre',{cancel:false});$('m00-confirm').disabled=true;$('m00-confirm').hidden=true;$('m00-progress').hidden=$('m00-action-status').hidden=false;return;}if(actionPanel(s))return;beginDialogue(s);}
 async function finishInteraction(){
- const current=state.stage;clearInput();
+ const current=state.stage;clearInput();if(STAGES[current].keepsake)retain(STAGES[current].keepsake);if(STAGES[current].id==='home-exit'){retain('bracelet');retain('button');}void partner?.setMemory(memories);
  if(!advance(state))return;
  saveCheckpoint(storage,state);
  if(state.finished){
@@ -207,23 +219,23 @@ async function finishInteraction(){
   $('complete').hidden=false;document.body.classList.remove('en-jeu');touch?.root?.setAttribute('hidden','');
   return;
  }
- const next=STAGES[state.stage];if(STAGES[current].cutAfter){transitioning=true;pauseAudio();showLoading('','');$('prequel-loading').classList.add('m00-silence');await new Promise(r=>setTimeout(r,3700));$('prequel-loading').classList.remove('m00-silence');}
+ const next=STAGES[state.stage];if(next.space!==zone||STAGES[current].cutAfter){const fade=$('m00-fade');fade.hidden=false;fade.dataset.on='true';transitioning=true;await new Promise(r=>setTimeout(r,reduced?1:360));}if(STAGES[current].cutAfter){transitioning=true;pauseAudio();showLoading('','');$('prequel-loading').classList.add('m00-silence');await new Promise(r=>setTimeout(r,3700));$('prequel-loading').classList.remove('m00-silence');}
  if(next.space!==zone||STAGES[current].cutAfter){
   try{await loadZone(next.space);}catch(err){console.error(err);errorScreen('Le décor n’a pas pu être chargé. Le point de contrôle est conservé.');return;}
  }
  if(next.blackout&&state.hero==='lylu'&&!STAGES[current].blackout)state.using=true;
- applyStage();
+ applyStage();$('m00-fade').dataset.on='false';setTimeout(()=>$('m00-fade').hidden=true,360);
 }
 function togglePause(){if(!pause||!active||transitioning)return;pause.isOpen?pause.hide():pause.show();}
 async function restore(){
- if(!state||transitioning)return;const before=zone;dialogue=null;$('m00-family-photo').hidden=true;$('dismiss-caption').hidden=false;clearInput();restartCheckpoint(state);state.finished=false;paused=false;active=true;
+ if(!state||transitioning)return;const before=zone;optionalTask=null;viewer?.hide();action=null;motif=null;liftOverride=null;$('m00-action').hidden=true;dialogue=null;$('m00-family-photo').hidden=true;$('dismiss-caption').hidden=false;clearInput();restartCheckpoint(state);state.finished=false;paused=false;active=true;
  if(before!==STAGES[state.stage].space||before==='lobby')await loadZone(STAGES[state.stage].space);
  else validSpawn();
  applyStage();audioOn();
 }
 function bind(){
  pad=createPinkWarsInput();
- touch=createPinkWarsTouch(canvas,{swipeLook:true,lookSurface:document,canStartLook:e=>valid()&&!e.target?.closest?.('button,a,input,select,textarea,[role="button"],#m02-move,#prequel-caption'),onInteract:interact});
+ touch=createPinkWarsTouch(canvas,{swipeLook:true,lookSurface:document,canStartLook:e=>canLook()&&!e.target?.closest?.('button,a,input,select,textarea,[role="button"],#m02-move,#prequel-caption'),onInteract:interact});
  hud=mountCombatHud({characterId:state.hero,onAction:k=>{if(k==='interact')void interact();}});
  hud.root.setAttribute('aria-label','HUD de campagne · Préquel civil');
  hud.setCompanionAvailable(false);hud.setVisible(true);
@@ -235,25 +247,24 @@ function bind(){
  document.addEventListener('keydown',e=>{
   if(!active)return;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
-  keys.add(e.code);if(e.repeat||!valid())return;audioOn();
+  keys.add(e.code);if(e.repeat)return;if((action||motif)&&(e.code==='KeyF'||e.code==='KeyE')){confirmAction();return;}if(!valid())return;audioOn();
   if(e.code==='KeyF'||e.code==='KeyE')void interact();
   if(e.code==='KeyR'||e.code==='KeyL')useEquipment();
  },true);
  document.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clearInput);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();if(active&&!paused&&!transitioning)pause.show();pauseAudio();}});
- canvas.addEventListener('pointerdown',e=>{audioOn();if(e.pointerType!=='mouse'||e.button!==0||!valid()||document.pointerLockElement===canvas)return;
+ canvas.addEventListener('pointerdown',e=>{audioOn();if(e.pointerType!=='mouse'||e.button!==0||!canLook()||document.pointerLockElement===canvas)return;
   mouseDrag={id:e.pointerId,x:e.clientX,y:e.clientY};try{canvas.setPointerCapture(e.pointerId);}catch{}try{const a=canvas.requestPointerLock?.();a?.catch?.(()=>{});}catch{}});
- canvas.addEventListener('pointermove',e=>{if(mouseDrag?.id!==e.pointerId||!valid()||document.pointerLockElement===canvas)return;rotate((e.clientX-mouseDrag.x)*.003,(e.clientY-mouseDrag.y)*.0027);mouseDrag.x=e.clientX;mouseDrag.y=e.clientY;});
+ canvas.addEventListener('pointermove',e=>{if(mouseDrag?.id!==e.pointerId||!canLook()||document.pointerLockElement===canvas)return;rotate((e.clientX-mouseDrag.x)*.003,(e.clientY-mouseDrag.y)*.0027);mouseDrag.x=e.clientX;mouseDrag.y=e.clientY;});
  for(const k of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(k,e=>{if(mouseDrag?.id===e.pointerId)mouseDrag=null;});
- document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&valid())rotate(e.movementX*.003,e.movementY*.0027);});
+ document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&canLook())rotate(e.movementX*.003,e.movementY*.0027);});
  canvas.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('resize',resize);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();errorScreen('Le contexte WebGL a été perdu. Reprends le point de contrôle.');},{once:true});
  if(renderer)renderer.onDeviceLost=()=>errorScreen('Le moteur graphique a été interrompu. Reprends le point de contrôle.');
 }
+function lookOnly(dt,c){const st=touch.state,orbit=touch.step(dt);rotate(c.lookX*dt+st.lookDX*TOUCH_LOOK_YAW+orbit*TOUCH_LOOK_HOLD,c.lookY*dt+st.lookDY*TOUCH_LOOK_PITCH);st.lookDX=st.lookDY=0;}
 function move(dt,c){
- const p=state.player,st=touch.state,orbit=touch.step(dt);
- rotate(c.lookX*dt+st.lookDX*TOUCH_LOOK_YAW+orbit*TOUCH_LOOK_HOLD,c.lookY*dt+st.lookDY*TOUCH_LOOK_PITCH);
- st.lookDX=st.lookDY=0;
+ const p=state.player,st=touch.state;lookOnly(dt,c);
  let dx=clamp(c.moveX+st.x,-1,1),dz=clamp(c.moveZ+st.z,-1,1);
  const length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}
  const speed=(c.sprint||st.sprint)?4.2:2.55,sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
@@ -273,7 +284,7 @@ function frame(now){
  try{
   const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
   if(c.pause)togglePause();
-  if(!paused){time+=dt;zoneTime+=dt;stepDialogue();if(valid())move(dt,c);else touch.releaseLook();if(!transitioning&&active){poseView();updateHUD();if(!dialogue&&captionUntil&&time>=captionUntil){$('prequel-caption').hidden=true;captionUntil=0;}}}
+  if(!paused){time+=dt;zoneTime+=dt;stepAction();stepMotif();stepDialogue();if(valid())move(dt,c);else if(canLook())lookOnly(dt,c);else{touch.releaseLook();if(c.interact&&(action||motif))confirmAction();}optionalUI();if(time-lastSound>.35){lastSound=time;ambient();}if(!transitioning&&active){poseView();updateHUD();if(!dialogue&&captionUntil&&time>=captionUntil){$('prequel-caption').hidden=true;captionUntil=0;}}}
   if(!renderBusy&&!transitioning&&active&&!document.hidden){
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){renderBusy=true;renderPending=Promise.resolve(r).catch(e=>{console.error(e);errorScreen('Le rendu a été interrompu. Le point de contrôle est sauvegardé.');}).finally(()=>{renderBusy=false;renderPending=null;});}
@@ -281,7 +292,7 @@ function frame(now){
  }catch(e){console.error('Préquel jouable',e);errorScreen('La scène a rencontré une erreur. Reprends le point de contrôle.');}
 }
 async function start(index){
- if(state)return;state=createState(selected,index);audioOn();
+ if(state)return;state=createState(selected,index);memories=readMemories();optionalDone=memories.has('bracelet');viewer=createMemoryViewer(T);audioOn();void soundscape?.preload('motif');
  $('prequel-menu').hidden=true;showLoading('Vesper · 2189','Initialisation du moteur graphique');
  await drawSoon();
  try{
@@ -291,7 +302,7 @@ async function start(index){
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.09;
   await loadZone(STAGES[state.stage].space,{initial:true});
   bind();document.body.classList.add('en-jeu');active=true;applyStage();audioOn();raf=requestAnimationFrame(frame);
-  window.__PW_PREQUEL=Object.freeze({snapshot:()=>({hero:state.hero,stage:state.stage,id:STAGES[state.stage].id,space:zone,player:{...state.player},equipment:state.equipment,using:state.using,active,paused,finished:state.finished,dialogue:!!dialogue,liftOpen,companions:companions.length,cast:cast?.stats(),route:route.length,collision:collision.stats(),renderer:rendererBackend(renderer)}),interact});
+  window.__PW_PREQUEL=Object.freeze({snapshot:()=>({hero:state.hero,stage:state.stage,id:STAGES[state.stage].id,space:zone,player:{...state.player},equipment:state.equipment,using:state.using,active,paused,finished:state.finished,dialogue:!!dialogue,action:action?.s?.id||null,actionPhase:action?.phase||null,motif:motif?.phase||null,memories:[...memories],audio:soundscape?.stats(),liftOpen,companions:companions.length,cast:cast?.stats(),partner:partner?.stats(),viewer:viewer?.stats(),route:route.length,collision:collision.stats(),renderer:rendererBackend(renderer)}),interact});
  }catch(e){console.error(e);errorScreen('Le moteur 3D ou le décor n’est pas disponible sur cet appareil.');}
 }
 // Explicit restart/recovery links may start the requested checkpoint without
@@ -299,5 +310,5 @@ async function start(index){
 if(params.has('resume'))void start(params.get('resume')==='1'?readCheckpoint(storage,selected):0);
 window.addEventListener('pagehide',e=>{
  if(e.persisted){clearInput();pauseAudio();return;}
- disposed=true;cancelAnimationFrame(raf);clearInput();pauseAudio();steps?.dispose?.();world?.dispose();hud?.dispose();pause?.dispose();cast?.dispose();for(const c of companions)c.model.dispose();renderer?.dispose?.();
+ disposed=true;cancelAnimationFrame(raf);clearInput();pauseAudio();steps?.dispose?.();soundscape?.dispose();partner?.dispose();viewer?.hide();world?.dispose();hud?.dispose();pause?.dispose();cast?.dispose();for(const c of companions)c.model.dispose();renderer?.dispose?.();
 });

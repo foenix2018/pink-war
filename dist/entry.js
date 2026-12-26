@@ -135,7 +135,7 @@ for(const b of document.querySelectorAll('[data-character]'))b.onclick=()=>{if(!
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=e=>{e?.preventDefault?.();if(!loading){mode=b.dataset.mode;refresh();}};   // la planque est un lien : on la choisit, le bouton principal y mène
 const lobby=$('lobby'),chapters=$('story-map');
 function openPrequel(){if(loading)return;save();const q=new URLSearchParams({character:character==='lylu'?'lylu':'ghju',quality:settings.quality,source:'chapters'});if(launchParams.get('renderer')==='webgl')q.set('renderer','webgl');location.assign('./prequel-jouable.html?'+q);}
-function replayPrequelFilm(){if(!loading)location.assign('./prologue.html');}
+
 function openEpilogue(){if(loading)return;save();const q=new URLSearchParams({character:character==='lylu'?'lylu':'ghju',quality:settings.quality,source:'chapters'});if(launchParams.get('renderer')==='webgl')q.set('renderer','webgl');location.assign('./epilogue.html?'+q);}
 // Carte aérienne : balayage gauche/droite = chapitre, haut/bas = zone (story-map.js).
 let storyMap=null;
@@ -271,8 +271,8 @@ async function begin(intent='play'){
 }
 $('play-button').onclick=()=>begin('play');$('vr-button').onclick=()=>begin('vr');
 $('outfit-button').disabled=false;$('outfit-button').onclick=()=>begin('outfit');
-const replay=document.createElement('button');replay.type='button';replay.textContent='VOIR LE FILM DU PRÉQUEL';replay.id='replay-prologue';
-replay.onclick=replayPrequelFilm;
+const replay=document.createElement('button');replay.type='button';replay.textContent='REJOUER LE PRÉQUEL';replay.id='replay-prologue';
+replay.onclick=openPrequel;
 $('lore-dialog').append(replay);
 $('loading-screen').hidden=true;
 $('online-launch').hidden=location.protocol!=='file:';
