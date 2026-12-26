@@ -1,3 +1,4 @@
+import {attachN09JanusAnnexes} from './m09-janus-annexes.js?v=1';
 import {attachN09BotanicalEquipment} from './m09-botanical-equipment.js?v=1';
 import {collectUniformMeshLamps} from './campaign-optics.js?v=1';
 import {directionToSun,mountDaylightBays,planGardenDaylight} from './campaign-aperture-daylight.js';
@@ -69,6 +70,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
  const gardenSolids=gardenFurnitureSolids();
  const objects=attachGardenRoomObjects(T,root,servicePlan,gardenSolids);
  const botanicalEquipment=attachN09BotanicalEquipment(T,root,servicePlan,gardenSolids,{low,fallback:objects});
+ const janusAnnexes=attachN09JanusAnnexes(T,root,{low});
  const serviceRoofs=attachM09ServiceRoofline(T,root,servicePlan);
  const clock=T.TSL.uniform(0),materials=new Map(),devices=new Map(),portals=[],falls=[],waters=[],mist=[],beams=[];
  const beamEnd=new T.Vector3(),beamDelta=new T.Vector3(),beamUp=new T.Vector3(0,1,0);
@@ -253,7 +255,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
     const mesh=addMesh(new T.ConeGeometry(3.5,h,24,1,true),beamMaterial);mesh.name='Volume du projecteur ORDRE';beams.push({mesh,origin,end,h});
    }
   }
-  await Promise.all([skyReady,partner?.ready,botanicalEquipment.ready]);
+  await Promise.all([skyReady,partner?.ready,botanicalEquipment.ready,janusAnnexes.ready]);
  })();
  function openPortal(x,y,z,{charge=3.2,hold=2.2}={}){const fx=createElectricPortal(T,{height:3.6,low,webgpu,lights:!low});fx.group.position.set(x,y,z);root.add(fx.group);portals.push({fx,age:0,charge,hold,closing:false});}
  function update(t,dt,eye){
@@ -285,9 +287,9 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
   for(let i=portals.length-1;i>=0;i--){const p=portals[i];p.age+=dt;const closingAge=p.age>p.charge+p.hold?p.age-p.charge-p.hold:null;if(closingAge!==null&&!p.closing){p.closing=true;onPortalClose(p.fx.group.position);}p.fx.update(t,{age:p.age,closingAge});if(eye?.position)p.fx.group.lookAt(eye.position.x,p.fx.group.position.y,eye.position.z);if(closingAge>=PORTAL_CLOSE_SECONDS&&closingAge!==null){p.fx.dispose();portals.splice(i,1);}}
  }
  return{root,sun,ready,partner,conservatory,build(){},update,openPortal,setDoor(id,open){if(id==='access')gateTarget=open?1:0;},setLine(on){janus=on;equipment?.setPowered(on);displays.setState(janus,devices.get('control').done);},adapt(){},markDone(id,done=true){const d=devices.get(id);if(d)d.done=done;if(id==='control')displays.setState(janus,done);},setAvailable(ids){const set=new Set(ids);for(const [id,d]of devices)d.available=set.has(id);},
-  stats:()=>({hfPhoto:{...hfPhoto},deviceVisualWrites:{...deviceVisualWrites},daylight:daylight.stats(),roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},botanicalEquipment:botanicalEquipment.report,atmosphere:driftFX.stats(),propagationBays:propagationBays.stats,serviceRoofs:serviceRoofs.stats,controlTowerVertices,terracePlinthVertices,gateCrowns,conservatory:conservatory.stats(),botanique:botanics.stats(),oldCultureTriangles,skyline:altitude.stats(),source:'assets/m09/PinkWars_N09_Jardins_Suspendus.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,geometrySectors,floors:GARDEN_FLOOR_REPORT,floorTriangles:{...floorTriangles},duskSky:!!skyMap,photoSky,hangingGardens:hanging?.stats(),equipment:equipment?.stats(),bridgeGardens:bridgeGardens.stats(),fittings:fittings.stats(),control:displays.stats(),waterfalls:falls.length,pools:waters.length,patrolDrones:beams.length,wind:webgpu,waterShader:webgpu?'TSL → WGSL':'material flow',reunionHero:partner?.hero||null,reunionVisible:!!partner?.visible,partner:partner?.stats()||null,portals:portals.length,physicalGateSigns:gateSigns.length,passageServices:services.stats(),guideRemoved,stairNosingsRemoved,stairInserts:stairNosings.count}),
+  stats:()=>({hfPhoto:{...hfPhoto},deviceVisualWrites:{...deviceVisualWrites},daylight:daylight.stats(),roomObjects:{sites:objects.sites,drawCalls:objects.drawCalls,triangles:objects.triangles},botanicalEquipment:botanicalEquipment.report,janusAnnexes:janusAnnexes.report,atmosphere:driftFX.stats(),propagationBays:propagationBays.stats,serviceRoofs:serviceRoofs.stats,controlTowerVertices,terracePlinthVertices,gateCrowns,conservatory:conservatory.stats(),botanique:botanics.stats(),oldCultureTriangles,skyline:altitude.stats(),source:'assets/m09/PinkWars_N09_Jardins_Suspendus.blend',triangles:compiled?.triangles||0,batches:compiled?.primitives.length||0,downloadBytes,geometrySectors,floors:GARDEN_FLOOR_REPORT,floorTriangles:{...floorTriangles},duskSky:!!skyMap,photoSky,hangingGardens:hanging?.stats(),equipment:equipment?.stats(),bridgeGardens:bridgeGardens.stats(),fittings:fittings.stats(),control:displays.stats(),waterfalls:falls.length,pools:waters.length,patrolDrones:beams.length,wind:webgpu,waterShader:webgpu?'TSL → WGSL':'material flow',reunionHero:partner?.hero||null,reunionVisible:!!partner?.visible,partner:partner?.stats()||null,portals:portals.length,physicalGateSigns:gateSigns.length,passageServices:services.stats(),guideRemoved,stairNosingsRemoved,stairInserts:stairNosings.count}),
   dispose(){
-   if(disposed)return;disposed=true;botanicalEquipment.dispose();conservatory.dispose();botanics.dispose();propagationBays.dispose();driftFX.dispose();root.removeFromParent();
+   if(disposed)return;disposed=true;botanicalEquipment.dispose();janusAnnexes.dispose();conservatory.dispose();botanics.dispose();propagationBays.dispose();driftFX.dispose();root.removeFromParent();
    for(const p of gateSigns)p.userData.dispose?.();
    for(const m of [guardMesh,drainMesh])m.dispose();for(const g of trimGeometries)g.dispose();for(const m of trimMaterials)m.dispose();bridgeGardens.dispose();fittings.dispose();serviceRoofs.dispose();services.dispose();stairNosings.dispose();displays.dispose();equipment?.dispose();hanging?.dispose();altitude.dispose();partner?.dispose();
    for(const p of portals)p.fx.dispose();
