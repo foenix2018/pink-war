@@ -22,10 +22,10 @@ import {listenerSurfaces} from './listener-surfaces.js?v=tr15-1';
 import {bruteSurfaces} from './brute-surfaces.js';
 import {BRUTE_V3} from './enemy-brute-v3.js';
 import {FIELD_RIFLE,P07_RIFLE,SY05_RIFLE,LISTENER_TOOL,carriesFieldRifle} from './enemy-weapon-layout.js';
-import {createRifleArmPose} from './enemy-rifle-pose.js';
-import {buildHumanoidRobot} from './enemy-humanoid.js?v=sy05-1';
+import {createRifleArmPose} from './enemy-rifle-pose.js?v=sy05-2';
+import {buildHumanoidRobot} from './enemy-humanoid.js?v=sy05-2';
 import {POSTER_CHASSIS_REVISION} from './enemy-poster-chassis.js';
-import {createMocapDriver,MOCAP_REVISION} from './enemy-mocap.js?v=sy05-1';
+import {createMocapDriver,MOCAP_REVISION} from './enemy-mocap.js?v=sy05-2';
 import {posterWear,applyPosterWear} from './poster-wear.js';
 import {HUMAN_REFERENCE,sampleHumanStep,humanIdleBob} from './enemy-human-motion.js';
 
@@ -270,7 +270,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawle
     if(crawler){root.userData.carapaceRevision=RPT17_REF_REVISION;root.userData.dorsalRevision=RPT17_REF_REVISION;root.userData.legsRevision=RPT17_REF_REVISION;root.userData.surfaceStyle='industrial maintenance alloy / laminated beetle shell / six independent hydraulic limbs';}
     if(form==='brute'){root.userData.bruteRevision=BRUTE_V3.revision;if(chassisFinish==='m12')root.userData.chassisFinish='AEGIS / emboîtements du Briseur';}
     if(form==='stalker'||form==='synth')root.userData.posterRevision=POSTER_CHASSIS_REVISION;if(chassisFinish==='m12'&&['stalker','synth'].includes(form))root.userData.chassisFinish='AEGIS / axes et blindage articulés';
-    if(form==='synth'){root.userData.designRevision='sy05-tactical-1';root.userData.posterRevision='sy05-tactical-1';}
+    if(form==='synth'){root.userData.designRevision='sy05-tactical-2';root.userData.posterRevision='sy05-tactical-2';}
     if(form==='stalker'){root.userData.designRevision='p07-infantry-1';root.userData.posterRevision='p07-infantry-1';}
     if(form==='listener')root.userData.designRevision=kit.humanoid.revision;
     if(form==='spectre'){root.userData.designRevision=kit.humanoid.revision;root.userData.surfaceStyle='graphite mantles / V fins / articulated hocks / retractable blades';}
@@ -481,7 +481,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawle
           const stride=strideFrame(flight.motionX||0,flight.motionZ||0,flight.yaw||0);
           const r=mocap.update(dt,time,{frame:{x:root.position.x,z:root.position.z,yaw:root.rotation.y,scale:root.scale.x},grounded:flight.grounded!==false,impact:flight.hitImpulse?reaction:null,strideAngle:stride.angle,turnRate:flight.turnRate||0,speed:motionSpeed,alert,aiming,brace,recoil,hit,hitSide:(flight.hitSide||(Math.floor((flight.hitAt||0)*10)%2?1:-1)),covered,guard:guard||windup,grip,punchSide:flight.punchSide??1,meleeWindup:pose==='melee-windup'?flight.chargeProgress||0:0,meleeStrike:Math.max(0,1-(simulationTime-(flight.lastMeleeAt??-99))/(form==='spectre'?OT01.followThrough:.24)),
             pitch:T.MathUtils.clamp(flight.aimPitch||0,FIELD_RIFLE.minPitch,FIELD_RIFLE.maxPitch),lowered,pulse,phase:cycle,listener:form==='listener'?flight:null,simulationTime,cover:flight.coverCrouch||0});
-          root.userData.nativeMotion=r.clip;root.userData.footContacts=r.plantedFeet;settleBruteBoots(flight.grounded);if(pose!=='melee-windup'&&simulationTime-(flight.lastMeleeAt??-99)>.24)riflePose?.update(joints[kit.groundGun],r.carry);return;
+          root.userData.nativeMotion=r.clip;root.userData.footContacts=r.plantedFeet;if(r.gait)root.userData.tacticalGait=r.gait;settleBruteBoots(flight.grounded);if(pose!=='melee-windup'&&simulationTime-(flight.lastMeleeAt??-99)>.24)riflePose?.update(joints[kit.groundGun],r.carry,r.gait);return;
         }
         const gait=Math.sin(cycle)*amount;sampleHumanStep(cycle,runBlend,motionSample);
         pelvis.position.y=kit.humanoid.hipHeight-brace+motionSample[4]*amount+humanIdleBob(time)*.12*(1-amount);

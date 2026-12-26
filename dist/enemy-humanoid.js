@@ -7,7 +7,7 @@ import {FIELD_RIFLE,carriesFieldRifle} from './enemy-weapon-layout.js';
 import {buildBruteV3} from './enemy-brute-v3.js';
 import {buildSpectre} from './enemy-spectre.js?v=ot01-4';
 import {buildP07} from './p07-chassis.js';
-import {buildSY05} from './sy05-chassis.js';
+import {buildSY05} from './sy05-chassis.js?v=sy05-2';
 
 // A new hard-surface body over the approved hero's anatomical reference.
 // Planar plates and tapered chamfers replace inflated limbs and round shoulders.
