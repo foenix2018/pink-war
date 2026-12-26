@@ -1,6 +1,7 @@
 import {makeOrdreDefenses} from './ordre-defense-models.js?v=5';
 import {batchOrdreHardware} from './campaign-ordre-defenses.js';
 import {segmentBox} from './world-collision.js';
+import {trackArmorTarget} from './armor-contact.js';
 
 // North relay: above the west-facing front edge, clear of the cabinet's cable tray.
 export const FOUNDRY_VIGIE=Object.freeze({x:49.71,y:2.4,z:59.53,scale:.66,yaw:-1.84});
@@ -30,6 +31,7 @@ export function createFoundryVigie(T,scene,{notice=()=>{}}={}){
   ].map(p=>new T.Vector3(...p)));
   const cable=new T.Mesh(new T.TubeGeometry(curve,8,.017,6,false),rubber);rig.root.add(cable);
   scene.add(rig.root);
+  trackArmorTarget(scene,{id:device.root.uuid},device.root);
  }
  function reset(){
   nextNotice=0;network=detected=visible=false;
@@ -50,7 +52,7 @@ export function createFoundryVigie(T,scene,{notice=()=>{}}={}){
  }
  function hitbox(a,b,near){
   if(!visible||!device?.health)return null;
-  const t=segmentBox(a,b,body);return t!==null&&t<near?{id:'foundry-vigie',t}:null;
+  const t=segmentBox(a,b,body);return t!==null&&t<near?{id:'foundry-vigie',t,visualTargetId:device.root.uuid}:null;
  }
  function impact(game){
   if(!rig?.hit('camera',game.time))return false;
@@ -62,6 +64,7 @@ export function createFoundryVigie(T,scene,{notice=()=>{}}={}){
   if(!rig)return;
   rig.root.removeFromParent();const geometry=new Set(),materials=new Set();
   rig.root.traverse(o=>{if(o.geometry)geometry.add(o.geometry);if(o.material)materials.add(o.material);if(o.isInstancedMesh)o.dispose();});
+  device.root.removeFromParent();
   for(const g of geometry)g.dispose();for(const m of materials){m.map?.dispose();m.dispose();}
   rig=device=null;reset();
  }

@@ -3,6 +3,7 @@ import {primeInside,PRIME_BOUNDS,PRIME_SHIFT} from './m20-prime-arena.js?v=prime
 import {rampCollision,slabCollision,railCollision} from './world-collision.js';
 // Final chapter only. The physical avatar is distinct from the fixed narrative core.
 export const PRIME_NAME='CONVERGENCE PRIME';
+export const PRIME_VISUAL_ID='convergence-prime';
 export const PRIME_STAGE='truth';
 export const PRIME_POSITION=Object.freeze({x:145,y:15.22+PRIME_SHIFT,z:-74.8});
 const node=(id,x,y,z,r,hp)=>Object.freeze({id,x:x+40,y:y+PRIME_SHIFT,z:z-28,r,hp});
@@ -86,7 +87,7 @@ export function createPrimeEncounter({game,onCheckpoint=()=>{},onNotice=()=>{},o
   let best=null,near=max;
   for(const p of targetList())if(hp[p.id]>0){
    const t=primeSphereHit(a,b,p);
-   if(t!==null&&t<near){best={id:p.id,t,prime:true};near=t;}
+   if(t!==null&&t<near){best={id:p.id,t,prime:true,zone:'weakpoint',visualTargetId:PRIME_VISUAL_ID};near=t;}
   }
   // Shootable couplers protrude from the armor; the armored body is not an invisible pass-through.
   if(phase()<3){

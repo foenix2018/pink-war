@@ -2,6 +2,7 @@ import {makeOrdreDefenses} from './ordre-defense-models.js?v=5';
 import {batchOrdreHardware} from './campaign-ordre-defenses.js';
 import {createCampaignRec04} from './campaign-rec04.js?v=m19-1';
 import {segmentBox} from './world-collision.js';
+import {trackArmorTarget} from './armor-contact.js';
 import {M04_VIGIE as S,M04_VIGIE_SHELF as shelf,M04_REC04 as R,m04SecurityPhase} from './m04-janus-security-sites.js';
 
 export function createM04JanusSecurity(T,scene,{notice=()=>{},ground=()=>0}={}){
@@ -26,7 +27,10 @@ export function createM04JanusSecurity(T,scene,{notice=()=>{},ground=()=>0}={}){
    const bolt=new T.Mesh(new T.CylinderGeometry(.036,.036,.06,8),metal);
    bolt.position.set(-9.686,1.79,z);bolt.rotation.z=Math.PI/2;root.add(bolt);
   }
-  scene.add(root);return{rig,device,root};
+  scene.add(root);
+  const visualTargetId=device.root.uuid;
+  trackArmorTarget(scene,{id:visualTargetId},device.root);
+  return {rig,device,root,visualTargetId};
  }
  function reset(){
   network=detected=false;nextNotice=0;
@@ -52,7 +56,7 @@ export function createM04JanusSecurity(T,scene,{notice=()=>{},ground=()=>0}={}){
  }
  function hitbox(a,b,near){
   const cam=camera?.root.visible&&camera.device.health?segmentBox(a,b,box):null;
-  const hit=cam!=null&&cam<near?{id:'vigie-sas',t:cam}:null;
+  const hit=cam!=null&&cam<near?{id:'vigie-sas',t:cam,visualTargetId:camera.visualTargetId}:null;
   return drone?.hitbox(a,b,hit?.t??near)??hit;
  }
  function impact(target,game){
@@ -67,6 +71,7 @@ export function createM04JanusSecurity(T,scene,{notice=()=>{},ground=()=>0}={}){
   if(!camera)return;
   camera.root.removeFromParent();const geometry=new Set(),materials=new Set();
   camera.root.traverse(o=>{if(o.geometry)geometry.add(o.geometry);if(o.material)materials.add(o.material);if(o.isInstancedMesh)o.dispose();});
+  camera.device.root.removeFromParent();
   for(const g of geometry)g.dispose();for(const m of materials){m.map?.dispose();m.dispose();}
  }
  return{reset,update,hitbox,impact,dispose,snapshot:()=>({

@@ -45,7 +45,8 @@ import {shotIntersection} from './world-collision.js';
 import {createPlayerCover} from './player-cover.js';
 import {createFireBuffer} from './fire-input.js';
 import {createSurfaceSteps} from './surface-steps.js';
-import {playEnemyEvent,playLaserShot,loadCombatSamples,loadRealLaserSample} from './laser-sound.js';
+import {playEnemyEvent,playLaserShot,playLaserImpact,loadCombatSamples,loadRealLaserSample} from './laser-sound.js';
+import {isEnemyLaserHit} from './projectile-contact.js';
 import {normalizeMissionQuality} from './mission-quality.js';
 import {arrowGuidance} from './objective-arrow.js';
 import {mountMissionSms} from './mission-sms.js';
@@ -221,7 +222,13 @@ function heros(dt,marche,sprint,tire){
 function evenements(){
  for(const e of game.drainEvents()){
   armes.event(e);armor.handle(e);if(e.type==='charge-blast'){assaut.eclat(e.x,e.y,e.z,e.radius||5,150,'joueur');sons.explosion(Math.hypot(e.x-game.player.x,e.z-game.player.z));}
-  if(audio?.state==='running'){if(e.type==='shot'&&!e.hostile)playLaserShot(audio,e,e.power||1,game.weapon.id);else playEnemyEvent(audio,e,{game,yaw});}
+  if(audio?.state==='running'){
+   if(e.type==='shot'&&!e.hostile)playLaserShot(audio,e,e.power||1,game.weapon.id);
+   else if(e.type==='impact'&&!e.splash&&!e.launcher){
+    const p=game.player;
+    playLaserImpact(audio,{surface:e.surface,distance:Math.hypot(e.x-p.x,e.z-p.z),power:e.power});
+   }else playEnemyEvent(audio,e,{game,yaw});
+  }
   if(e.type==='over'){perdre('joueur');return;}
  }
 }
@@ -299,8 +306,25 @@ async function boot(){
  game=new ArenaGame(volumes(),Math.random,creerTraversee(),hero);game.mode='campaign';game.reset(hero);
  // Les armes à main et les grenades du joueur touchent aussi les assaillants.
  const cibleAvant=game.campaignPropTarget,impactAvant=game.onCampaignPropImpact;
- game.campaignPropTarget=(a,b,max,balle)=>{const r=cibleAvant?.call(game,a,b,max,balle)??null;if(balle?.hostile||balle?.companion)return r;const h=assaut.toucher(a,b,r?.t??max);return h?{t:h.t,i3:h,surface:h.ennemi.T.humain?'fabric':'metal'}:r;};
- game.onCampaignPropImpact=(c,h)=>c?.i3?assaut.blesser(c.i3.ennemi,(game.projectileDamageOf?.(h.bullet,h.at)??h.bullet.damage)*(c.i3.zone==='tete'?1.8:1),'joueur',h.at):impactAvant?.call(game,c,h);
+ game.campaignPropTarget=(a,b,max,balle)=>{
+  const prior=cibleAvant?.call(game,a,b,max,balle)??null;
+  if(balle?.hostile||balle?.companion)return prior;
+  const hit=assaut.toucher(a,b,prior?.t??max);
+  if(!hit)return prior;
+  const enemy=hit.ennemi;
+  return {t:hit.t,i3:hit,visualTargetId:enemy.id,zone:hit.zone==='tete'?'head':'torso',surface:enemy.T.humain?'fabric':'metal'};
+ };
+ game.onCampaignPropImpact=(target,hit)=>{
+  if(!target?.i3)return impactAvant?.call(game,target,hit);
+  const {bullet,at}=hit,{ennemi:enemy}=target.i3;
+  const damage=(game.projectileDamageOf?.(bullet,at)??bullet.damage)*(target.zone==='head'?1.8:1);
+  const applied=assaut.blesser(enemy,damage,'joueur',at);
+  if(applied&&isEnemyLaserHit({type:'impact',enemy:true,weapon:bullet.weapon,reflected:bullet.reflected,splash:bullet.splash,launcher:bullet.grenade})){
+   const source={x:bullet.originX??game.player.x,z:bullet.originZ??game.player.z};
+   acteurs?.impactLaser(enemy,at,source,damage,target.zone);
+  }
+  return applied;
+ };
  ruines=createEnemyDestructionFX(T,scene,{camera,low,maxDeaths:compact?5:9});
  charger(.58,'Assaillants et défenseurs…');acteurs=await creerActeurs(T,scene,{usine:createEnemyFactory(mats,{detail:low?'low':'high'}),assaut,ruines,compact,onProgress:v=>charger(.58+.2*v,'Assaillants et défenseurs…')});
  armor=createArmorFeedback({T,scene,camera,renderer,getGame:()=>game,getModel:()=>rig?.model,getWeapon:()=>weapon,getLeftController:()=>null,canControl:()=>running&&!paused&&!auPoste,low,accent,listener:()=>game.player,audio:()=>settings.sound!==false&&audio?.state==='running'?audio:null,haptic:()=>{}});

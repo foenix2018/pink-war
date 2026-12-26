@@ -270,11 +270,13 @@ export class ShootingRangeGame extends ArenaGame {
         return t!==null&&t<.999;
       }))continue;
       contacts.push({hit,travel,bulletId:b.id});
-      if(!best||travel<best.travel)best={hit,travel,bulletId:b.id};
+      if(!best||travel<best.travel)best={hit,travel,bullet:b};
     }
     if(best){
+      const {bullet}=best;
       this.pendingHits.push({id:best.hit.target.id,due:this.time+best.travel,
-        bulletId:best.bulletId,hit:best.hit,weapon:this.weapon.id,power:charge,splash:spawned.find(b=>b.id===best.bulletId)?.splash||0,
+        bulletId:bullet.id,hit:best.hit,weapon:this.weapon.id,power:charge,splash:bullet.splash||0,
+        direction:{x:bullet.vx,y:bullet.vy,z:bullet.vz},
         contacts:contacts.filter(c=>c.hit.target.id===best.hit.target.id),
         impulse:(TARGET_IMPULSE[this.weapon.id]||.35)*Math.max(.3,charge)});
     }else{this.trainingCombo=0;this.event('training-miss',{});}
@@ -318,6 +320,7 @@ export class ShootingRangeGame extends ArenaGame {
       if(pending.grenade)this.event('charge-blast',{...hit.point,radius:GROZA_GRENADE.radius,kind:'launcher'});
       this.event('training-hit',{id:target.id,x:hit.point.x,y:hit.point.y,z:hit.point.z,
         bulletId:pending.bulletId,launcher:pending.grenade,splash:pending.splash,weapon:pending.weapon,power:pending.power,surface:'metal',normal:{x:0,y:0,z:1},
+        targetId:'range:'+target.id,targetForm:'training-target',direction:pending.direction,
         points:hit.points+bonus,bullseye:hit.bullseye,combo:this.trainingCombo});
     }
     // Safety officer's firing line: nobody can run or jump into the live lanes.

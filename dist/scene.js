@@ -1,3 +1,4 @@
+import {trackArmorTarget} from './armor-contact.js';
 import {hubProfile} from './hub-performance.js?v=hub-ios-ultra-1';
 import {shadowsEnabled} from './shadow-options.js';
 import { rangeDynamicShadows } from './range-shadows.js?v=hub-ios-ultra-1';
@@ -361,7 +362,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
         const index=e.rotorDestroyed.findIndex(Boolean),p=probeRotorAt(e,index);
         if(p)burst(p.x,p.y,p.z,palette.violet,3);
         probeSparkAt.set(e.id,sim.time+.62+(e.id%3)*.11);
-      }present.add(e.id);let m=monsters.get(e.id);if(!m){m=createMonster(e.elite,e.ranged,e.form,e.id);m.rotation.order='YXZ';monsters.set(e.id,m);if(!m.parent)scene.add(m);}m.position.set(e.x,e.elevation||0,e.z);m.rotation.y=e.yaw??(Math.atan2(sim.player.x-e.x,sim.player.z-e.z)+Math.PI);m.userData.animate(time,e.phase,e.limpUntil<=time,e,sim.time);enemyFailureFX.mark(e,m,dt);
+      }present.add(e.id);let m=monsters.get(e.id);if(!m){m=createMonster(e.elite,e.ranged,e.form,e.id);m.rotation.order='YXZ';monsters.set(e.id,m);if(!m.parent)scene.add(m);}m.position.set(e.x,e.elevation||0,e.z);m.rotation.y=e.yaw??(Math.atan2(sim.player.x-e.x,sim.player.z-e.z)+Math.PI);trackArmorTarget(scene,e,m);m.userData.animate(time,e.phase,e.limpUntil<=time,e,sim.time);enemyFailureFX.mark(e,m,dt);
       // A hit rocks the body back, away from the shooter, for a fifth of a second (harder on a head shot).
       const sinceHit=sim.time-(e.hitAt??-9);m.rotation.x=!m.userData.reco1&&!m.userData.human&&sinceHit<.22?Math.sin(sinceHit/.22*Math.PI)*(e.hitZone==='head'?.2:.11):0;}
     for(let i=fallenHumans.length-1;i>=0;i--){const f=fallenHumans[i];f.m.userData.update?.(dt);if(sim.time>=f.until||!f.m.parent){f.m.userData.dispose?.();fallenHumans.splice(i,1);}}

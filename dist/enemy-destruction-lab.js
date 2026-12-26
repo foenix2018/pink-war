@@ -1,4 +1,4 @@
-import {armorSurface,armorImpulse,createThermalMarks,siegeKick} from './armor-contact-lab.js';
+import {describeEnemyImpact} from './enemy-body-response.js';
 import {robotTargetSpheres} from './enemy-combat.js';
 import {createCampaignCombatEffects} from './campaign-combat-effects.js';
 import {projectileContact} from './projectile-contact.js';
@@ -53,27 +53,26 @@ const grid=new T.GridHelper(22,22,0x516078,0x343f50);grid.position.y=-.085;scene
 const isCharge=()=>['launcher','charge'].includes(select.value);
 let contacts=null;
 const emptyRange={bullets:[]};
-const burns=createThermalMarks(T),zone=$('zone');
+const zone=$('zone');
 function testLaser(weapon,color) {
  if(!entity||dead||!contacts)return;
  unlockLabAudio();
  // Shoot at the actual hit volumes, leaving the damage slider in charge of health.
  const selected=entity.form==='probe'?'torso':zone.value;
  const target=robotTargetSpheres(entity).find(s=>s.zone===selected);
+ if(!target)return;
  const end=new T.Vector3().copy(target);
  const start=camera.localToWorld(new T.Vector3(.65,-.41,-.36));
  const hit=traceEnemyHit(start,end,entity);
  if(!hit)return;
  const v=end.clone().sub(start).normalize();
- const surface=armorSurface(T,robot,start,v,start.distanceTo(end));
- const at=surface?.point??start.clone().lerp(end,hit.t);
- const radius=entity.form==='brute'?.255:entity.form==='bulwark'?.19:.142;
- burns.mark(surface,v,radius*(weapon==='lance'?1.18:1));
- entity.hitZone=hit.zone;
- entity.hitImpulse=armorImpulse(entity,at,start,weapon,hit.zone,time);
+ const at=start.clone().lerp(end,hit.t);
+ const actualZone=selected==='limb'?'limb':hit.zone;
+ entity.hitZone=actualZone;
+ entity.hitImpulse=describeEnemyImpact(entity,end,start,weapon==='lance'?50:37,time,actualZone);
  const bullet={weapon,vx:v.x,vy:v.y,vz:v.z};
  contacts.event({type:'impact',x:at.x,y:at.y,z:at.z,trailStart:start,enemy:true,surface:'robot',weapon,color,
-   ...projectileContact(bullet,entity,hit.zone)});
+   ...projectileContact(bullet,entity,actualZone)});
  if(!labMuted&&labAudioCtx){
    void loadCombatSamples(labAudioCtx);void loadRealLaserSample(labAudioCtx);
    playLaserShot(labAudioCtx,weapon);
@@ -88,7 +87,7 @@ function pointCamera(){const target=select.value==='brute'?1.30:1.08;
  camera.lookAt(0,target,0);
 }
 function makeRobot(){
- burns.reset();zone.disabled=isCharge()||select.value==='probe';
+ zone.disabled=isCharge()||select.value==='probe';
  if(robot){scene.remove(robot);robot=null;}
  fx?.reset();contacts?.reset();shutdownAudio.stop();
  $('laser-pink').disabled=$('laser-blue').disabled=isCharge();
@@ -122,7 +121,7 @@ $('destroy').onclick=()=>{
  }
  if(!robot||!entity||dead)return;
  $('laser-pink').disabled=$('laser-blue').disabled=true;
- burns.reset();zone.disabled=true;
+ zone.disabled=true;
  dead=true;health.textContent='0 PV';
  fx.kill(robot,{id:entity.id,form:entity.form,x:0,z:0,groundY:0});
  entity=null;robot=null; // destruction FX owns rig until its final explosion.
@@ -149,9 +148,6 @@ function stepLab(dt){
  time+=dt;
  if(entity&&robot){
   robot.userData.animate?.(time,0,false,entity,time);
-  siegeKick(robot.userData.bruteModel,entity.hitImpulse,entity.hitZone,time);
-  robot.updateMatrixWorld(true);
-  burns.update(dt);
   fx.mark(entity,robot,dt);
  }
  fx.update(dt);grenades?.update(null,dt);contacts?.update(emptyRange,dt,camera);

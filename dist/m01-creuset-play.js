@@ -1,3 +1,4 @@
+import {trackArmorTarget} from './armor-contact.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {helmetRemoved} from './helmet-state.js';
@@ -313,7 +314,7 @@ function syncActors(dt,moving,sprint,firing){
  }
  const found=new Set();
  for(const e of visibleCampaignEnemies(game)){
-  if(e.cerbere01&&bossModel){if(!bossModel.root.parent)scene.add(bossModel.root);bossGlow?.();bossModel.update(e,dt);continue;}
+  if(e.cerbere01&&bossModel){if(!bossModel.root.parent)scene.add(bossModel.root);trackArmorTarget(scene,e,bossModel.root);bossGlow?.();bossModel.update(e,dt);continue;}
   found.add(e.id);let obj=hostiles.get(e.id);
   if(!obj){obj=factory.create(e.elite,e.ranged,e.form);if(e.cerbere01)obj.scale.setScalar(1.75*CREUSET_CERBERE_SCALE_FACTOR);scene.add(obj);hostiles.set(e.id,obj);}
   obj.visible=!!e.cerbere01||Math.hypot(p.x-e.x,p.z-e.z)<43;obj.position.set(e.x,e.elevation,e.z);obj.rotation.y=e.yaw||0;

@@ -20,7 +20,7 @@ export function projectileContact(b, target, zone, prop, normal) {
   const speed = Math.hypot(b.vx,b.vy,b.vz);
   if (speed > 0) normal = {x:-b.vx/speed, y:-b.vy/speed, z:-b.vz/speed};
   if (prop) zone = prop.id === 'prime-shield' ? 'shield' : prop.zone || 'torso';
-  return {normal, direction, zone, targetForm:form, targetScale:target?.roomScale ?? 1};
+  return {normal, direction, zone, targetId:target?.id ?? prop?.visualTargetId, targetForm:form, targetScale:target?.roomScale ?? 1};
 }
 
 export function isEnemyLaserHit(e) {

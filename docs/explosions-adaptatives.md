@@ -55,3 +55,11 @@ Base de comparaison `fc243e3`. La branche `jeu/impact-laser-ennemi` ajoute une d
 - Sur 110 tests ciblés, 103 réussites. Sept échecs reproduits sur la base de départ dans la progression des vagues XR, la cadence et l'audio des ennemis, ainsi que les collisions du mobilier des niveaux 14, 18 et 20.
 - Comparatif WebGL en 960 × 540 par vue à 50 ms du contact. Caméra fixe identique par paire, pas de 1/60 s, tir simulé par ArenaGame et rendu du laboratoire sur REC-01 et BR-11 V4. Vidéo en vitesse réelle puis au quart de la vitesse, bande-son issue des modules Web Audio du jeu montée séparément.
 - Chromium Linux avec SwiftShader en WebGL 2 et WebGPU. Les commandes du laboratoire ont été exercées en émulation tactile. Les essais ne couvrent pas chaque mission et ne mesurent pas la cadence sur matériel Apple ou Quest.
+
+## Réaction du blindage en jeu
+
+- Le rendu laser commun reçoit l'identifiant de la cible validée par la simulation. Il recherche la plaque visible sur un court segment autour du contact. Le tir déclenche aussitôt sa décharge. Quand la recherche visuelle doit être répartie sur plusieurs images, la trace de chaleur se pose dès que le maillage est prêt.
+- Les maillages articulés utilisent les transformations du squelette à l'impact pour projeter les fissures. La trace réutilise le squelette du modèle pendant sa combustion. Elle s'éteint en trois secondes au plus et est libérée au retrait de la cible ou au changement de secteur. Limite de trois traces en profil compact et de six ailleurs.
+- La direction du choc, la zone touchée et la masse du robot modulent le recul. La Brute réagit à l'épaule avec le pivot de son armature de siège. Le stand emploie le même impact pour ses plaques et leur animation de bascule.
+- Couverture via le rendu commun de la campagne, du Creuset, de l'arène, du stand et de la VR à l'échelle de la pièce. Les cibles scénarisées et les tourelles sont reliées à leur modèle. Les boucliers et les munitions explosives gardent leur effet dédié.
+- Le test `tests/armor-contact.test.mjs` déclenche un tir de l'arène. Il vérifie l'identifiant, la réaction, le filtre du bouclier, l'attache au modèle et la libération de la trace.

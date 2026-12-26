@@ -1,3 +1,4 @@
+import {trackAnimatedArmor} from './armor-contact.js';
 import {fitGuardRangers,guardRangerMaterial} from './m08-hero-rangers.js?v=1';
 import {makeGuardWristBridge} from './m08-guard-wrists.js?v=2';
 import {makeDefender} from './campaign-defenders.js?v=p9-v84';
@@ -154,7 +155,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
  let mounted=null,disposed=false,offline=false,last=-Infinity,bytes=0,error=null,equipment=null,view=null,lastGuardPulse=-Infinity;
  const byId=new Map();let activeIds=new Set();
  const clean=()=>{
-  mounted?.removeFromParent();for(const a of actors){if(a.human){a.human.root.removeFromParent();a.human.dispose();a.human=null;}}humansOn=false;for(const a of actors)for(const g of a.gloves??[])g.userData.dispose();equipment?.dispose();equipment=null;
+  mounted?.removeFromParent();for(const a of actors){a.rig.removeFromParent();if(a.human){a.human.root.removeFromParent();a.human.dispose();a.human=null;}}humansOn=false;for(const a of actors)for(const g of a.gloves??[])g.userData.dispose();equipment?.dispose();equipment=null;
   for(const s of skeletons)s.dispose();
   for(const m of materials)m.dispose();
   for(const g of geometries)g.dispose();
@@ -664,7 +665,14 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
    if(a.fall||(actors.length>GUARD_ACTIVE_LIMIT&&view?.player&&!a.rig.visible)||p.x<Math.min(start.x,end.x)-.56||p.x>Math.max(start.x,end.x)+.56||
       p.z<Math.min(start.z,end.z)-.56||p.z>Math.max(start.z,end.z)+.56||
       p.y>Math.max(start.y,end.y)||p.y+1.90<Math.min(start.y,end.y)||active&&!active(p))continue;
-   const hit=guardShot(p,start,end,near);if(hit){near=hit.t;best=hit;}
+   const hit=guardShot(p,start,end,near);
+   if(hit){
+    near=hit.t;
+    const model=a.human?.root??a.rig;
+    hit.visualTargetId=model.uuid;
+    trackAnimatedArmor({id:hit.visualTargetId},model);
+    best=hit;
+   }
   }
   return best;
  }

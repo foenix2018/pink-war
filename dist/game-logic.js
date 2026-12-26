@@ -1,4 +1,4 @@
-import {projectileContact} from './projectile-contact.js';
+import {isEnemyLaserHit,projectileContact} from './projectile-contact.js';
 import {emitMechanicalTravel} from './enemy-mechanical.js';
 import {updateRempartRotor,rempartShotTube,recordRempartShot} from './rempart-profile.js';
 import {OT01,calmOT01} from './ot01-behavior.js';
@@ -949,7 +949,7 @@ export class ArenaGame {
     for(const [id,at] of this.bladeHitTimes)if(this.time-at>3)this.bladeHitTimes.delete(id);
   }
   damageDefenseTurret(t,amount,options){return damageDefenseTurret(this,t,amount,options);}
-  damageEnemy(target, amount, at, zone='torso',multiplier=HIT_ZONE_DAMAGE[zone]??1,source=this.player) {
+  damageEnemy(target, amount, at, zone='torso',multiplier=HIT_ZONE_DAMAGE[zone]??1,source=this.player,laserContact=null) {
     if (target.arrivalPending||!this.enemies.includes(target)) return;
     if(this.projectedShieldsEnabled){
       ensureEnemyBubble(target);
@@ -987,7 +987,7 @@ export class ArenaGame {
     if(zone==='rotor'&&rotorResult?.destroyed)target.limpUntil=Math.max(target.limpUntil||0,this.time+1);
     if(zone==='limb')target.limpUntil=Math.max(target.limpUntil||0,this.time+2);
     if(zone==='head')target.stunnedUntil=Math.max(target.stunnedUntil||0,this.time+.32);
-    target.hitImpulse=describeEnemyImpact(target,at,source,scaled,this.time);if(target.hitImpulse)target.hitSide=target.hitImpulse.side;
+    target.hitImpulse=describeEnemyImpact(target,at,laserContact?.trailStart||source,scaled,this.time,laserContact?.zone);if(target.hitImpulse)target.hitSide=target.hitImpulse.side;
     target.hitAt=this.time;target.hitZone=zone;target.suppressedUntil=this.time+1.6;
     this.event('hit', { id: target.id, zone, damage:scaled,playerSource:!source?.companion,shielded:(target.damageScale??1)<1 });
     if (target.hp <= 0) {
@@ -1452,14 +1452,15 @@ export class ArenaGame {
       if (nearest <= 1) {
         const at = { x: start.x + (end.x - start.x) * nearest, y: start.y + (end.y - start.y) * nearest, z: start.z + (end.z - start.z) * nearest };
         const normal=hitBox?shotContactNormal(at,hitBox,start):missionProp?.normal||{x:0,y:1,z:0};
-        this.event('impact', { ...at, bulletId:b.id, discharge:b.discharge, form:b.form, reflected:b.reflected, launcher:b.grenade, trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:start, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.color!=null?{color:b.color}:{}),surface:target?'robot':surface,
-          ...projectileContact(b,target,this.projectedShieldsEnabled && target?.shield>0 ? 'shield' : zone,missionProp,normal) });
+        const contact={ type:'impact', ...at, bulletId:b.id, discharge:b.discharge, form:b.form, reflected:b.reflected, launcher:b.grenade, trailStart:Number.isFinite(b.originX)?{x:b.originX,y:b.originY,z:b.originZ}:start, enemy: !!target, hostile: b.hostile, splash: b.splash,weapon:b.weapon,power:b.power||1,...(b.color!=null?{color:b.color}:{}),surface:target?'robot':surface,
+          ...projectileContact(b,target,this.projectedShieldsEnabled && target?.shield>0 ? 'shield' : zone,missionProp,normal) };
+        this.event('impact',contact);
         if(b.grenade)this.event('charge-blast',{...at,radius:b.splash,kind:'launcher'});
         if(b.phaseKnife){eclipseImpact(this,target,zone,at);this.settleEclipse(at,b);}
         else if(missionProp)this.onCampaignPropImpact?.(missionProp,{at,bullet:b});
         else if (target === this.player) { const n=Math.hypot(b.vx,b.vz)||1; this.damage(b.damage,{x:this.player.x-b.vx/n*8,z:this.player.z-b.vz/n*8},{at,shieldContact}); }
         else if(target?.defenceTurret)this.damageDefenseTurret(target,projectileDamage(b,at),{weapon:b.weapon,at,source:{x:b.originX??start.x,y:b.originY??start.y,z:b.originZ??start.z,companion:!!b.companion}});
-        else if (target) this.damageEnemy(target, projectileDamage(b,at)*reco1ProjectileScale(target,zone), at, zone, multiplier,{x:b.originX??this.player.x,z:b.originZ??this.player.z,elevation:b.originElevation??this.player.elevation,weapon:b.weapon,...(b.stunSeconds!==undefined?{stunSeconds:b.stunSeconds}:{}),...(b.companion?{companion:true}:{})});
+        else if (target) this.damageEnemy(target, projectileDamage(b,at)*reco1ProjectileScale(target,zone), at, zone, multiplier,{x:b.originX??this.player.x,z:b.originZ??this.player.z,elevation:b.originElevation??this.player.elevation,weapon:b.weapon,...(b.stunSeconds!==undefined?{stunSeconds:b.stunSeconds}:{}),...(b.companion?{companion:true}:{})},isEnemyLaserHit(contact)?contact:null);
         if (!b.hostile && b.splash > 0) for (const e of [...this.enemies]) {
           if (e === target) continue;
           const center = { x: e.x, y: e.elevation + e.aimHeight, z: e.z }, d = Math.hypot(e.x - at.x, e.z - at.z, center.y - at.y);

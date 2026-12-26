@@ -662,7 +662,7 @@ function handleEvents() {
     if(event.type==='training-hit'){
       // Permanent marks belong to the articulated plate, not the empty world
       // coordinates it leaves behind when folding into its carrier.
-      world.impact?.({...event,noDecal:true});
+      world.impact?.({...event,type:'impact',noDecal:true});
       if(!event.launcher&&!event.splash)world.burst(event.x,event.y,event.z,0xffce83,event.weapon==='m12'?18:9);
       if(settings.sound&&audioContext&&!event.launcher&&!event.splash){
         const distance=Math.hypot(event.x-game.player.x,event.z-game.player.z);

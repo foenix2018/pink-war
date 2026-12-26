@@ -11,6 +11,7 @@ import {publishGuide} from './guide-point.js';
 import {m19HudGuide} from './m19bis-hud-guide.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-fx.js';
+import {trackArmorTarget} from './armor-contact.js';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {showMissionFailure} from './mission-failure.js';
@@ -135,10 +136,16 @@ async function boot(){
  const doorSpec={id:'rail-19bis',style:'gate',axis:'x',centre:RAIL_GATE.x,fixed:RAIL_GATE.z};
  const doorAudio=createDoorAudioController({getContext:()=>audio,getListener:()=>game.player,getYaw:()=>yaw,enabled:()=>!paused&&audio?.state==='running'});
  const combat=createFrontCombat({onHit:(id,time,dead)=>art.actors.hit(id,time,dead)});
+ for(const {id} of combat.snapshot().units){
+  const mesh=art.actors.mesh(id);
+  if(mesh)trackArmorTarget(scene,{id},mesh);
+ }
  const sentry=createCampaignOrdreDefenses(T,scene,HALL_DEFENSES,{notice:(s,d)=>{notice=s;noticeUntil=t+d;}});
  game.campaignPropTarget=(from,to,near,bullet)=>{
   if(bullet?.hostile)return null;
-  const front=combat.hitbox(from,to,near),target=sentry.findHit(from,to,front?.t??near);return target?{...target,hall:true}:front;
+  const front=combat.hitbox(from,to,near),target=sentry.findHit(from,to,front?.t??near);
+  if(target)return {...target,hall:true};
+  return front?{...front,visualTargetId:front.id}:null;
  };
  game.onCampaignPropImpact=target=>target.hall?sentry.impact(target,game):combat.impact(target,game);
  const fx=createCampaignCombatEffects(T,scene,characterId,{low:p.phone||p.artQuality==='low'}),companion=createCampaignPlayerCompanion(T,scene,characterId);

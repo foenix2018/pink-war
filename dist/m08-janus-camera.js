@@ -1,6 +1,7 @@
 import {makeOrdreDefenses} from './ordre-defense-models.js?v=5';
 import {batchOrdreHardware} from './campaign-ordre-defenses.js';
 import {segmentBox} from './world-collision.js';
+import {trackArmorTarget} from './armor-contact.js';
 
 // The eastern corner of the elevated steel worktop of the surveillance desk.
 export const JANUS_CAMERA=Object.freeze({x:-79.48,y:.8964,z:-29.44,scale:.78,yaw:-.29});
@@ -20,6 +21,8 @@ export function createJanusCamera(T,scene,{notice=()=>{}}={}){
  model.root.rotation.y=SITE.yaw;model.root.scale.setScalar(SITE.scale);
  models.root.name='JANUS / Vigie-12 du poste de surveillance';
  scene.add(models.root);
+ const visualTargetId=model.root.uuid;
+ trackArmorTarget(scene,{id:visualTargetId},model.root);
  let network=false,detected=false,visible=false,nextNotice=0;
  function reset(){
   models.reset();models.root.visible=network=detected=visible=false;
@@ -28,7 +31,7 @@ export function createJanusCamera(T,scene,{notice=()=>{}}={}){
  function hitbox(start,end,near){
   if(!visible||!model.health)return null;
   const t=segmentBox(start,end,BODY);
-  return t===null||t>=near?null:{id:'janus-vigie',t};
+  return t===null||t>=near?null:{id:'janus-vigie',t,visualTargetId};
  }
  function impact(game){
   if(!models.hit('camera',game.time))return;
@@ -50,6 +53,7 @@ export function createJanusCamera(T,scene,{notice=()=>{}}={}){
  return{root:models.root,reset,update,impact,hitbox,snapshot:()=>({health:model.health,network,detected,visible,batches:batches.length}),dispose(){
   models.root.removeFromParent();const geometry=new Set(),materials=new Set();
   models.root.traverse(o=>{if(o.geometry)geometry.add(o.geometry);if(o.material)materials.add(o.material);if(o.isInstancedMesh)o.dispose();});
+  model.root.removeFromParent();
   for(const g of geometry)g.dispose();for(const m of materials){m.map?.dispose();m.dispose();}
  }};
 }
