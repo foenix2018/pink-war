@@ -4,6 +4,7 @@ import {makeM07CavePropsPassive} from './m07-cave-perimeter.js?v=1';
 import {createM07TurbinePush} from './m07-turbine-push.js?v=noir-3';
 import {loadM07FordWinch,MILL_VALVE} from './m07-ford-winch.js?v=126';
 import {syncM07Device} from './m07-render-cost.js?v=1';
+import {attachM07FieldEquipment} from './m07-field-equipment.js?v=blender-field-v2';
 import {attachCascadeRoomObjects} from './m07-room-objects.js?v=portail-2';
 import {attachM07AqueductGallery} from './m07-aqueduct-gallery.js?v=indices-1';
 import {createM07CentreJournal} from './m07-centre-journal.js';
@@ -28,7 +29,8 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, iph
   const sensors=buildEntrySensors(T,root,bankSurfaceSampler(world.terrain));
   const layoutRooms=midChapterSpaces();
   const serviceRooms=renderMidChapter(T,root,{...layoutRooms,furniture:[]},{low});
-  const objects=attachCascadeRoomObjects(T,root,{floor:CENTRE.y,court:COURT.y,relay:world.grotte.relay.position,furniture:layoutRooms.furniture,ground:groundHeight});
+  const fieldOpts={floor:CENTRE.y,court:COURT.y,relay:world.grotte.relay.position,furniture:layoutRooms.furniture,ground:groundHeight};
+  const objects=attachM07FieldEquipment(T,root,{...fieldOpts,low,fallback:attachCascadeRoomObjects(T,root,fieldOpts)});
 
   // ---------- Interaction markers (documents are always readable; actions light up when available) ----------
   const devices = new Map();
@@ -100,7 +102,7 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, iph
 
   const aspect = () => (globalThis.innerWidth || 16) / (globalThis.innerHeight || 9);
   return {
-    root, sun: world.sun, world, openPortal, get ready() { return Promise.all([world.blenderReady,memory.ready,winchReady,valveReady]); },
+    root, sun: world.sun, world, openPortal, get ready() { return Promise.all([world.blenderReady,memory.ready,winchReady,valveReady,objects.ready]); },
     build() {},
     update(t, dt, eye, player) {
       sensors.update(t);memory.update(t);turbinePush?.update(dt);world.grotte?.controlBarrier?.update(dt);
@@ -127,6 +129,6 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, iph
     resetControls() { turbinePush?.reset(); },
     markDone(id, isDone = true) { const d = devices.get(id); if(d){d.done=isDone;syncM07Device(d);} },
     setAvailable(list) { const set = new Set(list); for(const [id,d] of devices){d.available=set.has(id);syncM07Device(d);} },
-    stats() { return {entrySensors:sensors.stats(),fordWinch:winchStats,millValve:millValveStats,weeds:world.weeds.stats(),forestFloor:world.floor.stats(),horizonTrees:world.horizonTrees?.stats()??null,roomObjects:{rooms:objects.rooms,input:objects.input,output:objects.output},eddies:world.fall.foam.stats(),aqueductGallery,serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD',adaptationScaleWrites, adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
+    stats() { return {entrySensors:sensors.stats(),fordWinch:winchStats,millValve:millValveStats,weeds:world.weeds.stats(),forestFloor:world.floor.stats(),horizonTrees:world.horizonTrees?.stats()??null,roomObjects:{rooms:objects.rooms,input:objects.input,output:objects.output,blender:objects.report},eddies:world.fall.foam.stats(),aqueductGallery,serviceRooms,memory:memory.stats(), forestDepth:forestDepth.stats(), grounds:{...world.terrain.userData.groundMaterials}, caveFinish:{...world.grotte?.stats}, adaptationSignal:'indicateurs et HUD',adaptationScaleWrites, adaptationPulse:+learnt.level.toFixed(2), portals: portals.length, kinds: Object.fromEntries(world.kinds.map(k => [k.kind, k.visible])), sun: SUN_DIR.toArray() }; }
   };
 }
