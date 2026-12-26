@@ -69,7 +69,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './ligne9-layout.js';
-import {createLigne9Art} from './ligne9-art.js?v=pw-water-2-p9-v89-optique-1-hf-n5-v1-p9-cc0-obj-v2';
+import {createLigne9Art} from './ligne9-art.js?v=pw-water-2-p9-v89-optique-1-hf-n5-v1-p9-cc0-obj-v3';
 import {createLigne9Mission,ESCAPE_SECONDS} from './ligne9-mission.js?v=p9-fluidite-1';
 import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,LOGS,ENDING,SPEAKERS} from './ligne9-story.js';
