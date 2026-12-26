@@ -10,6 +10,8 @@ import {addDesertLampAction} from './m21-lamp-action.js?v=1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,traceEnemyHit} from './game-logic.js';
+import {createSuit6TargetLock} from './suit6-target-lock.js?v=human-1';
+const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
 import {createCompatibleRenderer,graphicsProfile,rendererLabel,renderPixelRatio} from './renderer-policy.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1-charge-3';
@@ -224,7 +226,7 @@ function updateBroadcast(){
  gallery?.setBroadcast(enabled);
  if(!enabled)patrols?.closeRelay();
 }
-function stableReset(){held=fireEdge=aimHeld=crouch=queuedJump=false;fire.reset();keys.clear();pad.reset();touch?.reset();tracks.reset();}
+function stableReset(){suitLock.clear();held=fireEdge=aimHeld=crouch=queuedJump=false;fire.reset();keys.clear();pad.reset();touch?.reset();tracks.reset();}
 function newGame(){
  skills.reset();fieldRadio=createFieldRadio();patrols=null;ascent=null;alarmCleared=false;serviceDoorVoice?.stop();serviceDoorVoice=null;game=new ArenaGame([],Math.random,traversal,hero);game.configureWeaponAccess({mode:'campaign',level:2});game.enableArmorShield();game.enableProjectedShields();
  game.toSpawn=0;game.spawned=0;game.nextWave=Infinity;game.ordreTroopers=false;game.campaignArrivalPolicy=true;
@@ -671,11 +673,11 @@ const pauseUI=createPauseMenu({title:'LES SABLES MUETS',canOpen:()=>running&&!re
 pauseUI.setVisible(false);
 async function restart(){stateWrite();save(saveKey,'{}');await checkpoint({phase:'surface'});}
 function update(dt){
- if(phase==='descent'){descent(dt);return;}
+ if(phase==='descent'){suitLock.clear();descent(dt);return;}
  const xc=xr?.active?xr.controls:null,c=xc?{moveX:xc.x,moveZ:xc.z,jump:xc.jump,jumpPressed:xc.jumpPressed,interact:xc.interact,aim:xc.aim,fire:xc.fire,sprint:xc.sprint,melee:xc.melee,charge:xc.charge}:pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden}),t=touch.state;
  if(c.companion)skillMenu.setOpen(!skillMenu.isOpen);
- if(finishPanel.open){if(c.pause)closeInterlude();else if(c.interact)void advanceInterlude();return;}
- if(paused||reading||hud.isOpen||skillMenu.isOpen)return;
+ if(finishPanel.open){suitLock.clear();if(c.pause)closeInterlude();else if(c.interact)void advanceInterlude();return;}
+ if(paused||reading||hud.isOpen||skillMenu.isOpen){suitLock.clear();return;}
  if(c.pause){pause();return;}if(c.interact)interact();if(phase==='descent'||reading)return;
  if(c.next)game.cycleWeapon();if(c.reload)game.reload();
  const sens=Number(settings.sensitivity)||1;
@@ -694,7 +696,10 @@ function update(dt){
  if(fireEdge)fire.press(game.time);
  const firing=fire.requested(held||t.fire||c.fire,game.weapon,game.time);if(fireEdge&&game.weapon.semiAuto)game.triggerHeld=false;fireEdge=false;
  const ammo=game.ammo[game.weaponIndex];
- if(firing||game.charge){const {origin,direction}=aimRay();game.trigger(firing,dt,origin,direction);}else{game.triggerHeld=false;game.semiPending=false;}
+ if(!xr?.active&&game.suitStats?.level===6){
+  const a=aimRay();suitLock.update({game,camera:cam,origin:a.origin,direction:a.direction,viewport:canvas,enemies:activeCampaignEnemies(game)});
+ }else suitLock.clear();
+ if(firing||game.charge){const {origin,direction}=aimRay();suitLock.fire(game,firing,dt,origin,direction);}else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammo)fire.consume();
  snapActors(dt,Math.hypot(x,z)>.1,sprint,firing);
  heroAudio.update(game,settings.sound!==false);
@@ -731,6 +736,7 @@ function update(dt){
 }
 function render(t,frame){
  if(!last)last=t;const dt=Math.min(.06,(t-last)/1000);last=t;
+ if(document.hidden||!running||switching)suitLock.clear();
  if(document.hidden)return;
  if(running&&!switching){if(xr?.active&&frame)xr.input(frame,dt);update(dt);if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}updateCampaignOptics(T,renderer,scene,cam,{enabled:running&&!switching&&!paused&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});if(xr?.active||(!paused&&!reading))renderer.render(scene,cam);}
 }

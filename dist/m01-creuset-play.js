@@ -8,6 +8,8 @@ import {createCreusetWavePads} from './m01-creuset-wave-pads.js?v=1';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,traceEnemyHit} from './game-logic.js';
+import {createSuit6TargetLock} from './suit6-target-lock.js?v=human-1';
+const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
 import {createCreusetMonde} from './m01-creuset-monde.js?v=blender-2-optique-1';
 import {createGraphicsRecovery} from './graphics-recovery.js';
 import {createLightBudget} from './light-budget.js';
@@ -100,7 +102,7 @@ function loadBoss(){
    .catch(()=>{bossRetryAt=(game?.time??0)+6;})
    .finally(()=>{bossTask=null;});
 }
-const pausesafe=()=>{keys.clear();fire.reset();pad.reset();touch?.reset();held=aimHeld=jumpEdge=crouch=melee=charge=touchSprint=false;};
+const pausesafe=()=>{suitLock.clear();keys.clear();fire.reset();pad.reset();touch?.reset();held=aimHeld=jumpEdge=crouch=melee=charge=touchSprint=false;};
 const traversal={bounds:world.bounds,routes:world.routes??[],lifts:world.lifts??[],
  height:(x,z,_time,maxY)=>world.height(x,z,maxY),
  surfaces:(x,z)=>world.surfaces?.(x,z)??[{id:'creuset-deck',height:world.height(x,z),surface:'metal'}],
@@ -413,7 +415,10 @@ function tick(dt,frame){
  jumpEdge=crouch=false;setCamera(dt,aiming);
  if(melee||c.melee){const {direction}=aimRay();game.melee(direction);}if(charge||c.charge){const {origin,direction}=aimRay();game.throwCharge(origin,direction);}melee=charge=false;
  const firing=fire.requested(held||t.fire||c.fire,game.weapon,game.time),ammo=game.ammo[game.weaponIndex];
- if(firing||game.charge){const {origin,direction}=aimRay();game.trigger(firing,dt,origin,direction);}else{game.triggerHeld=false;game.semiPending=false;}
+ if(!xr?.active&&game.suitStats?.level===6){
+  const a=aimRay();suitLock.update({game,camera:cam,origin:a.origin,direction:a.direction,viewport:canvas,enemies:activeCampaignEnemies(game)});
+ }else suitLock.clear();
+ if(firing||game.charge){const {origin,direction}=aimRay();suitLock.fire(game,firing,dt,origin,direction);}else{game.triggerHeld=false;game.semiPending=false;}
  if(game.ammo[game.weaponIndex]<ammo)fire.consume();
  if(!xr?.active){const air=helmetAir.tick(game,helmetRemoved());
   if(air)textNotice(air==='alerte'?'Air irrespirable : remets ton casque !':'Tu t’étouffes ! Remets ton casque.',2.2,true);}
@@ -446,7 +451,7 @@ function updateShadows(){
 }
 function render(t,frame){
  if(!last)last=t;/* Temps réel conservé jusqu’à 8 images/s (game-logic découpe le pas) : sinon la course est bridée quand l’affichage baisse. */const dt=frameDelta((t-last)/1000,!!xr?.active);last=t;
- if(document.hidden||!running||paused)return;
+ if(document.hidden||!running||paused){suitLock.clear();return;}
  if(frame&&xr?.active)xr.input(frame,dt);
  tick(dt,frame);
  if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}

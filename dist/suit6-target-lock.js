@@ -7,9 +7,24 @@ const blocked=(game,a,b)=>typeof game.blockedByShot==='function'
  ?game.blockedByShot(a,b)
  :(game.obstacles||[]).some(o=>shotIntersection(a,b,o)!==null)||(game.traversal?.traceGround?.(a,b)??null)!==null;
 const permitted=g=>g?.suitStats?.level===6&&g.state==='playing'&&!g.weapon?.melee;
-const living=e=>e?.hp>0&&!e.inactive&&!e.untargetable&&!e.intangible&&!e.arrivalPending;
-const liveIn=(game,e)=>living(e)&&(e.suit6Exists?e.suit6Exists(game):game.enemies?.includes(e));
-const trace=(fn,origin,point,e)=>e.suit6Trace?e.suit6Trace(origin,point):!fn||!!fn(origin,point,e);
+const living=e=>e?.hp>0&&!e.inactive&&!e.untargetable&&!e.intangible&&!e.arrivalPending&&!e.friendly&&!e.civilian&&!e.neutralized&&!e.ally;
+const isGuard=e=>e?.guard===true&&typeof e.guardId==='string';
+const passive=Object.freeze({hostile:false,partner:false,companion:false,identification:true});
+// Campaign guards use the existing visible melee roster, not game.enemies.
+// Read their real mission hitboxes, never create a second damage path.
+const guardRoster=game=>{
+ const result=[];
+ for(const provider of game?.meleeLayers||[]){
+  for(const body of provider()||[])if(isGuard(body)&&living(body))result.push(body);
+ }
+ return result;
+};
+const guardHit=(game,a,b,e)=>{
+ const hit=game.campaignPropTarget?.(a,b,1.001,passive);
+ return hit?.guardId===e.guardId?hit:null;
+};
+const liveIn=(game,e)=>living(e)&&(e.suit6Exists?e.suit6Exists(game):isGuard(e)?guardRoster(game).includes(e):game.enemies?.includes(e));
+const trace=(game,fn,origin,point,e)=>isGuard(e)?!!guardHit(game,origin,point,e):e.suit6Trace?!!e.suit6Trace(origin,point):!fn||!!fn(origin,point,e);
 
 // Aiming cue only; input, ammunition, fire cadence and collision remain engine-owned.
 export function createSuit6TargetLock(T,{document:doc=globalThis.document,traceEnemyHit=null,fullAngle=SUIT6_LOCK.fullAngle,range=SUIT6_LOCK.range}={}){
@@ -23,17 +38,21 @@ export function createSuit6TargetLock(T,{document:doc=globalThis.document,traceE
   Object.assign(box.style,{position:'fixed',left:'0',top:'0',boxSizing:'border-box',border:'2px solid #ff3158',borderRadius:'2px',boxShadow:'0 0 7px #ff3158b8,inset 0 0 4px #ff315866',pointerEvents:'none',zIndex:'12',display:'none'});
  }
  let target=null,runtime=null,targetOffset=0,aimOffset=0,roster=[];
- function intervenes(from,to,e,candidates){
+ function intervenes(game,from,to,e,candidates){
   if(!traceEnemyHit)return false;
   const dx=to.x-from.x,dz=to.z-from.z,n=dx*dx+dz*dz;
   if(n<.001)return false;
-  const front=e.suit6Trace?1:traceEnemyHit(from,to,e)?.t??1;
+  const front=isGuard(e)?guardHit(game,from,to,e)?.t??1:e.suit6Trace?(e.suit6Trace(from,to)?.t??1):traceEnemyHit(from,to,e)?.t??1;
+  if(!isGuard(e)&&candidates.some(isGuard)){
+   const prop=game.campaignPropTarget?.(from,to,front,passive);
+   if(prop?.guardId&&prop.t<front-.001)return true;
+  }
   for(const other of candidates){
-   if(other===e||!living(other)||other.suit6Trace)continue;
+   if(other===e||!living(other)||isGuard(other))continue;
    const t=Math.max(0,Math.min(1,((other.x-from.x)*dx+(other.z-from.z)*dz)/n));
    const width=Math.max(2,other.radius||0,other.hitRadius||0);
    if(Math.hypot(from.x+dx*t-other.x,from.z+dz*t-other.z)>width)continue;
-   const hit=traceEnemyHit(from,to,other);
+   const hit=other.suit6Trace?other.suit6Trace(from,to):traceEnemyHit(from,to,other);
    if(hit&&hit.t<front-.001)return true;
   }
   return false;
@@ -45,6 +64,8 @@ export function createSuit6TargetLock(T,{document:doc=globalThis.document,traceE
   forward.copy(direction).normalize();
   if(!forward.lengthSq())return clear();
   camera.updateMatrixWorld?.();
+  // Union shared gameplay enemies + stage-filtered humanoid prop bodies.
+  if(game.meleeLayers?.size){const guards=guardRoster(game);if(guards.length)enemies=[...new Set([...enemies,...guards])];}
   let best=null,score=-Infinity,depth=0,bestDepth=0;
   const eligible=e=>{
    if(!living(e))return null;
@@ -57,7 +78,7 @@ export function createSuit6TargetLock(T,{document:doc=globalThis.document,traceE
     if(cos<minDot)continue;
     ndc.copy(candidate).project(camera);
     if(!(Math.abs(ndc.x)<=1&&Math.abs(ndc.y)<=1&&ndc.z>=-1&&ndc.z<=1))continue;
-    if(blocked(game,origin,candidate)||!trace(traceEnemyHit,origin,candidate,e)||intervenes(origin,candidate,e,enemies))continue;
+    if(blocked(game,origin,candidate)||!trace(game,traceEnemyHit,origin,candidate,e)||intervenes(game,origin,candidate,e,enemies))continue;
     aimOffset=candidate.y-base;depth=dist;return cos-.00001*dist;
    }
    return null;
@@ -84,7 +105,7 @@ export function createSuit6TargetLock(T,{document:doc=globalThis.document,traceE
   if(!target||!permitted(runtime))return fallback;
   if(!liveIn(runtime,target))return clear(),fallback;
   point.set(target.x,(target.elevation||0)+targetOffset,target.z);
-  if(blocked(runtime,origin,point)||!trace(traceEnemyHit,origin,point,target)||intervenes(origin,point,target,roster))return clear(),fallback;
+  if(blocked(runtime,origin,point)||!trace(runtime,traceEnemyHit,origin,point,target)||intervenes(runtime,origin,point,target,roster))return clear(),fallback;
   return corrected.copy(point).sub(origin).normalize();
  }
  function resolveShot(game,origin,direction){

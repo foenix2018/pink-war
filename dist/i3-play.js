@@ -10,7 +10,20 @@ import {createM18Rendu} from './m18-rendu.js?v=optique-1';
 import {helmetRemoved} from './helmet-state.js';
 import {TOUCH_LOOK_YAW,TOUCH_LOOK_PITCH,TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {dressRebuiltFPSArms} from './fps-outfit-arms.js';
-import {ArenaGame,segmentBox} from './game-logic.js';
+import {ArenaGame,segmentBox,traceEnemyHit} from './game-logic.js';
+import {createSuit6TargetLock} from './suit6-target-lock.js?v=human-1';
+const suitLock=createSuit6TargetLock(T,{traceEnemyHit}),assaultLockBodies=new WeakMap();
+function assaultLockRoster(assaut){
+ return assaut.ennemis.map(e=>{
+  let body=assaultLockBodies.get(e);
+  if(!body){body={id:'i3:'+e.id,get x(){return e.x;},get z(){return e.z;},get elevation(){return e.y;},
+   get hp(){return e.pv;},get radius(){return e.T.rayon;},get aimHeight(){return e.T.haut*.6;},
+   suit6Exists:()=>assaut.ennemis.includes(e)&&e.pv>0,
+   suit6Trace:(a,b)=>{const h=assaut.toucher(a,b,1.001);return h?.ennemi===e?h:null;}};
+   assaultLockBodies.set(e,body);}
+  return body;
+ });
+}
 import {createLightBudget} from './light-budget.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
@@ -58,7 +71,7 @@ function son(){
  if(settings.sound===false)return;
  try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!audio){audio=new A();pas=createSurfaceSteps(audio);void pas.load();void loadCombatSamples(audio);void loadRealLaserSample(audio);void sons.preparer();}if(audio.state==='suspended')void audio.resume().catch(()=>{});}catch{}
 }
-const lacher=()=>{keys.clear();fire.reset();pad.reset();touch?.reset();held=aimHeld=jumpEdge=crouch=melee=charge=touchSprint=false;viseAvant=tactileAvant=false;};
+const lacher=()=>{suitLock.clear();keys.clear();fire.reset();pad.reset();touch?.reset();held=aimHeld=jumpEdge=crouch=melee=charge=touchSprint=false;viseAvant=tactileAvant=false;};
 function dire(texte,duree=4.6,qui='Mara Voss'){writeText($('sous-titre'),texte?(qui?qui+' — ':'')+texte:'');writeHidden($('sous-titre'),!texte);sousTitre=texte?temps+duree:0;}
 const parler=(texte,duree,qui)=>{if(file.length<3)file.push([texte,duree,qui]);};
 function alerter(texte,duree=1.6,feu=false){writeText($('alerte'),texte);$('alerte').classList.toggle('feu',feu);writeHidden($('alerte'),false);alerte=temps+duree;}
@@ -228,10 +241,14 @@ function tick(dt,fluide){
  jumpEdge=crouch=false;secousse*=Math.exp(-dt*7);if(auPoste)Object.assign(p,{x:AFFUT.x,z:AFFUT.z,crouched:false});
  const v=Math.hypot(game.planarVelocity.x,game.planarVelocity.z);foulee+=Math.hypot(p.x-sx,p.z-sz);if(!auPoste&&p.grounded&&v>.6&&foulee>(p.crouched?.62:v>6?1.25:.8)){foulee=0;pas?.play('concrete',{destination:audio.destination,crouched:p.crouched,speed:v,foot:pied++});}
  poserTourelle(dt);placerCamera(dt,vise);
- if(auPoste){servir(dt,held||t.fire||c.fire);melee=charge=false;}
+ if(auPoste){suitLock.clear();servir(dt,held||t.fire||c.fire);melee=charge=false;}
  else{
   servir(dt,false);if(melee||c.melee)game.melee(viser().direction);if(charge||c.charge){const a=viser();game.throwCharge(a.origin,a.direction);}melee=charge=false;
-  tire=fire.requested(held||t.fire||c.fire,game.weapon,game.time);const n=game.ammo[game.weaponIndex];if(tire||game.charge){const a=viser();game.trigger(tire,dt,a.origin,a.direction);}else{game.triggerHeld=false;game.semiPending=false;}if(game.ammo[game.weaponIndex]<n)fire.consume();
+  tire=fire.requested(held||t.fire||c.fire,game.weapon,game.time);const n=game.ammo[game.weaponIndex];
+  const a=game.suitStats?.level===6?viser():null;
+  if(a)suitLock.update({game,camera,origin:a.origin,direction:a.direction,viewport:$('world'),enemies:assaultLockRoster(assaut)});
+  else suitLock.clear();
+  if(tire||game.charge){const ray=a??viser();suitLock.fire(game,tire,dt,ray.origin,ray.direction);}else{game.triggerHeld=false;game.semiPending=false;}if(game.ammo[game.weaponIndex]<n)fire.consume();
  }
  evenements();if(!running)return;
  assaut.avancer(dt,{x:p.x,y:p.elevation+1,z:p.z,expose:exposition(p,auPoste)});evenementsAssaut();if(!running)return;
@@ -305,7 +322,7 @@ async function boot(){
  poserTourelle(0);camera.position.set(1.2,34,-12);camera.lookAt(1,2,30);const caches=[];scene.traverse(o=>{if(!o.visible&&!racine.getObjectById(o.id)){caches.push(o);o.visible=true;}});lampes.tenir();
  await rendu.prechauffer({renderer,scene,camera});await fluide.prewarm(scene,camera).catch(()=>{});renderer.render(scene,camera);for(const o of caches)o.visible=false;
  const dessiner=()=>{ambiance(game.player);if(compact)rendu.eloigner(camera.position,{pres:14,loin:auPoste?90:44});lampes.tenir();updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!fini,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});renderer.render(scene,camera);};
- const frame=now=>{requestAnimationFrame(frame);try{const dt=fluide.tick(now)||1/60;if(document.hidden||frame.fige||!running||paused)return;tick(dt,fluide);dessiner();}catch(e){if(!frame.vu){frame.vu=true;console.error(e);}}};
+ const frame=now=>{requestAnimationFrame(frame);try{const dt=fluide.tick(now)||1/60;if(document.hidden||frame.fige||!running||paused){suitLock.clear();return;}tick(dt,fluide);dessiner();}catch(e){if(!frame.vu){frame.vu=true;console.error(e);}}};
  const s=lireI3(hero),d=params.get('resume')==='0'?0:s.vague;charger(1,'Prêt');$('partir').hidden=false;if(d)writeText($('partir'),'Reprendre à la vague '+(d+1));
  $('partir').onclick=()=>{son();$('load').hidden=true;document.body.classList.add('en-jeu');commencer(d);};$('admt').onclick=()=>{if(running&&!paused&&auPoste)admt.recharger();};$('reprendre').onclick=()=>{son();commencer();};
  if(params.get('autostart')==='1')$('partir').click();else $('partir').focus({preventScroll:true});requestAnimationFrame(frame);
