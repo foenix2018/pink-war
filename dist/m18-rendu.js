@@ -1,3 +1,4 @@
+import {m01PhotoOverride} from './m01-hf-materials.js';
 import {collectCampaignLamps} from './planque-lens.js?v=4-campaign';
 // Décors calculés dans Blender (chapitre 18 : tools/blender/m18, chapitre 1 : tools/blender/m01, Creuset : tools/blender/creuset) : géométrie, lumière et reflets.
 // Surfaces planes : lightmap. Détails : éclairage par sommet. Aucune lampe à calculer en jeu.
@@ -179,17 +180,18 @@ const souffler=()=>new Promise(r=>setTimeout(r,0));
 // Panorama compressé du téléphone : un seul par ciel, quel que soit le nom demandé (ciel, ciel-m, ciel-1k, ciel-n…).
 export const cielTelephone=fichier=>fichier.replace(/-(m|1k)$/,'')+'-m';
 export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false}={}){
- const seul=dossier==='planque'||dossier==='stand',ile=dossier==='m19-ile',pas=r=>ile&&ILE[r]||(seul&&r==='larmee'?1.3:TILE[r]),ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
+ const photo=r=>m01PhotoOverride(dossier,r),matiereDossier=r=>photo(r)?DOSSIER.m01:dossierDe(r);
+ const seul=dossier==='planque'||dossier==='stand',ile=dossier==='m19-ile',pas=r=>photo(r)?.metres??(ile&&ILE[r]||(seul&&r==='larmee'?1.3:TILE[r])),ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
  const petite=(f,d=ROOT)=>compressee(T,f,d,saut);
  // Pile de matières du lieu : chargée une fois, partagée par toutes les pièces.
  const roles=astc&&fusion_&&PILES[dossier]||null;let pileMaps=null;
- const empiler=()=>pileMaps??=Promise.all(roles.map(r=>petite(`mat-${r}-m`,dossierDe(r)))).then(L=>pile(T,L));
+ const empiler=()=>pileMaps??=Promise.all(roles.map(r=>petite(`mat-${r}-m`,matiereDossier(r)))).then(L=>pile(T,L));
  const loader=new T.TextureLoader(),shared=new Map(),zones=new Map(),load=(f,d=ROOT)=>loader.loadAsync(new URL(f,d).href);
  const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);white.channel=1;white.needsUpdate=true;const rameaux=new Map();
  const macro=dossier!=='m18'?(astc?petite('mat-macro',DOSSIER.m01):load('mat-macro.webp',DOSSIER.m01)).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;return t;}):Promise.resolve(null);
  async function surface(role){
   if(!TILE[role])return null;
-  const d=dossierDe(role),regler=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/pas(role));t.anisotropy=compact?2:6;return t;};
+  const d=matiereDossier(role),regler=t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/pas(role));t.anisotropy=compact?2:6;return t;};
   if(!shared.has(role))shared.set(role,astc?petite(`mat-${role}-m`,d).then(c=>({c:regler(c),alpha:true})):Promise.all(['c','r',...(compact?[]:['n'])].map(async k=>{
    const t=regler(await load(`mat-${role}-${k}${compact?'-m':''}.webp`,d));if(k==='c')t.colorSpace=T.SRGBColorSpace;return t;
   })).then(([c,r,n])=>({c,r,n})));
