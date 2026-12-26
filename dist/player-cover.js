@@ -1,36 +1,46 @@
-import {colliderYaw,solidCollider,colliderBaseAt,segmentBox} from './world-collision.js';
+import {colliderYaw,solidCollider,colliderBaseAt,segmentBox,footprintContains} from './world-collision.js';
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const dot=(x,z,a,b)=>x*a+z*b;
 const approach=(a,b,k)=>a+(b-a)*k;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const STOP=.13, GRAB=1.65, PUSH_TIME=.35;
-// Collé de face à un abri (poussée vers l'avant, immobile contre lui) pendant PUSH_TIME : le couvert s'enclenche tout seul.
-// L'escalade (saut, ou poussée franche sur un obstacle de 1 m et plus) passe avant : elle part dès 0,11 s et fait quitter le sol.
-// Un objet bas (caisse, muret, jersey : dès 0,78 m) abrite un joueur ACCROUPI ; au-dessus de 1,53 m il abrite debout (cf. `low`).
-export const COVER_MIN_HEIGHT=.78;
+const STOP=.13, GRAB=1.65, PUSH_TIME=.35, LOW_CONTACT=.16;
+// Low obstacles have priority at contact; the normal jump still deliberately climbs them.
+// Retain the longer push gesture for standing cover. Small sandbags and authored barricades
+// may provide partial physical cover; projectile collisions do not change.
+export const COVER_MIN_HEIGHT=.60,COVER_STAND_HEIGHT=1.68;
+const shortCover=/sacs? de sable|sandbags?|murets?|barri[èe]res?|barricades?|jersey|chicanes?|caisses?|crates?/i;
+const minimum=b=>shortCover.test(b.kind??'')?.48:COVER_MIN_HEIGHT;
 const usable=b=>solidCollider(b)&&!b.walkableSurface&&!b.stairBody&&!b.slope
- &&b.shape!=='disc'&&!b.noPlayerCover&&Number.isFinite(b.hx)&&Number.isFinite(b.hz)&&b.height>=COVER_MIN_HEIGHT;
+ &&b.shape!=='disc'&&!b.noPlayerCover&&b.ballistic!==false&&!b.transparent&&b.surface!=='glass'
+ &&Number.isFinite(b.hx)&&Number.isFinite(b.hz)&&Number.isFinite(b.height)&&b.height>=minimum(b);
 function faceClear(p,f,boxes,radius){
- const x=f.px+f.nx*f.gap,z=f.pz+f.nz*f.gap,y=(p.elevation||0)+.65;
+ const x=f.px+f.nx*f.gap,z=f.pz+f.nz*f.gap,y=(p.elevation||0)+.42;
  const a={x:p.x,y,z:p.z},b={x,y,z};
- return !boxes.some(o=>o!==f.box&&solidCollider(o)&&!o.walkableSurface&&
-   segmentBox(a,b,{...o,hx:o.hx+radius*.85,hz:o.hz+radius*.85})!==null);
+ const pad=radius*.85;
+ return !boxes.some(o=>{
+  if(o===f.box||!solidCollider(o)||o.walkableSurface)return false;
+  const inflated={...o,hx:o.hx+pad,hz:o.hz+pad};
+  const hit=segmentBox(a,b,inflated);
+  // Real movement also permits backing out of an already-overlapping expanded
+  // footprint. Do not reject the only clear approach beside adjacent props.
+  return hit!==null&&!(hit<.0001&&!footprintContains(o,x,z,pad)&&(segmentBox(b,a,inflated)??0)>=.5);
+ });
 }
-export function findPlayerCover(p,boxes,looking,radius=.55){
+export function findPlayerCover(p,boxes,looking,radius=.55,clear=null){
  let best=null,score=Infinity;
  for(const b of boxes){
   if(!usable(b)||Math.abs(b.x-p.x)>b.hx+b.hz+GRAB||Math.abs(b.z-p.z)>b.hx+b.hz+GRAB)continue;
   const y=p.elevation||0,base=colliderBaseAt(b,p.x,p.z),top=base+b.height;
-  if(base>y+.42||top<y+COVER_MIN_HEIGHT)continue;
+  if(base>y+.42||top<y+minimum(b))continue;
   const rot=colliderYaw(b),c=Math.cos(rot),s=Math.sin(rot);
   for(const [nx,nz,size,half] of [[c,-s,b.hx,b.hz],[-c,s,b.hx,b.hz],[s,c,b.hz,b.hx],[-s,-c,b.hz,b.hx]]){
-   if(half<.39)continue;
+   if(half<.29)continue;
    const tx=nz,tz=-nx,px=b.x+nx*size,pz=b.z+nz*size;
    const off=dot(p.x-px,p.z-pz,nx,nz),along=dot(p.x-px,p.z-pz,tx,tz);
    if(off<radius*.68||off>GRAB||Math.abs(along)>half-.06)continue;
    const d=off+.16*clamp(dot(Math.sin(looking),Math.cos(looking),nx,nz),-1,1)*-1;
-   if(d<score&&faceClear(p,{box:b,px:px+tx*along,pz:pz+tz*along,nx,nz,gap:radius+.085},boxes,radius)){
-    score=d;best={box:b,px,pz,nx,nz,tx,tz,span:half-STOP,gap:radius+.085,low:top-y<1.53};
+   if(d<score&&(!clear||clear(px+tx*along+nx*(radius+.085),pz+tz*along+nz*(radius+.085),radius*.98))&&faceClear(p,{box:b,px:px+tx*along,pz:pz+tz*along,nx,nz,gap:radius+.085},boxes,radius)){
+    score=d;best={box:b,px,pz,nx,nz,tx,tz,span:half-STOP,gap:radius+.085,low:top-y<COVER_STAND_HEIGHT};
    }
   }
  }
@@ -71,14 +81,14 @@ function makeButton(onPress,doc=globalThis.document){
  doc.body.append(b);return b;
 }
 export function createPlayerCover(doc=globalThis.document){
- let f=null,wanted=false,actorYaw=null,enabled=false,backTime=0,last=null,near=false,check=0,peek=0,steer=0,visual=0,lean=0,face=null,push=0,seen=null;
+ let f=null,wanted=false,actorYaw=null,enabled=false,backTime=0,last=null,near=false,check=0,peek=0,steer=0,visual=0,lean=0,face=null,push=0,seen=null,suppressAuto=false,wasForward=false;
  const button=makeButton(()=>{if(enabled&&(near||f))wanted=true;},doc);
  const press=()=>{if(enabled)wanted=true;};
  const desktop=e=>{if(e.code!=='KeyG'||e.repeat||!enabled||e.target?.closest?.('input,textarea,select,dialog[open],[contenteditable]'))return;
   e.preventDefault();press();};
  doc?.addEventListener('keydown',desktop);
- function exit(){f=null;last=null;backTime=0;peek=0;steer=0;visual=0;lean=0;}
- function show(v){enabled=!!v;if(!enabled){wanted=false;exit();actorYaw=null;}
+ function exit(){f=null;last=null;backTime=0;peek=0;steer=0;visual=0;lean=0;push=0;check=0;}
+ function show(v){enabled=!!v;if(!enabled){wanted=false;exit();actorYaw=null;near=false;face=null;seen=null;suppressAuto=false;wasForward=false;}
   if(button){
    // Keep the control discoverable in 3P. It does not activate until a physical face is in reach.
    const disabled=!near&&!f;
@@ -93,24 +103,41 @@ export function createPlayerCover(doc=globalThis.document){
   }
  }
  function step(p,boxes,{dt,x=0,z=0,yaw=0,allow=true,jump=false,aim=false,radius=.55,clear=null}){
-  const pick=()=>findPlayerCover(p,boxes,yaw,radius)??(clear?findFootprintCover(p,clear,yaw,radius):null);
+  const pick=()=>findPlayerCover(p,boxes,yaw,radius,clear)??(clear?findFootprintCover(p,clear,yaw,radius):null);
   if(!allow){show(false);return null;}
   enabled=true;check-=dt;
-  // Collé de face : poussée vers l'avant, face de l'abri en vue, quasi immobile.
   const slow=seen&&dt>0?Math.hypot(p.x-seen.x,p.z-seen.z)/dt<.4:false;seen={x:p.x,z:p.z};
-  if(!f&&face&&near&&z<-.35&&Math.abs(x)<.7&&slow&&!jump&&p.grounded!==false&&!p.sliding&&!p.jetpackActive&&p.hp!==0&&
-     dot(-Math.sin(yaw),-Math.cos(yaw),face.nx,face.nz)<-.72)push+=dt;else push=0;
-  if(push>=PUSH_TIME){wanted=true;push=0;}
-  const grab=wanted;wanted=false;let newYaw=null;
-  if(f&&grab){exit();show(true);return null;}
-  if(jump||p.grounded===false||p.sliding||p.jetpackActive||p.hp===0){exit();near=false;show(true);return null;}
+  const forward=z<-.35&&Math.abs(x)<.7;
+  if(forward&&!wasForward)check=0;wasForward=forward;
+  if(!forward)suppressAuto=false;
+  let grab=wanted;wanted=false;let newYaw=null;
+  if(f&&grab){suppressAuto=true;exit();show(true);return null;}
+  if(jump||p.grounded===false||p.sliding||p.jetpackActive||p.mantle||p.hp===0){
+   if(forward)suppressAuto=true;
+   exit();near=false;face=null;push=0;show(true);return null;
+  }
   if(!f&&(grab||check<=0)){
-   const found=pick();near=!!found;face=found;check=.16;
-   if(grab&&found){
+   const found=pick();near=!!found;face=found;
+   // Refresh while approaching before the .11 s automatic mantle delay.
+   check=forward?.055:.16;
+  }
+  if(!f&&face&&near&&!suppressAuto&&forward&&
+     dot(-Math.sin(yaw),-Math.cos(yaw),face.nx,face.nz)<-.72){
+   const distance=dot(p.x-face.px,p.z-face.pz,face.nx,face.nz);
+   const along=dot(p.x-face.px,p.z-face.pz,face.tx,face.tz);
+   const contact=distance>=radius*.68&&distance<=face.gap+LOW_CONTACT&&Math.abs(along)<=face.span+.08;
+   // Low-cover contact immediately enters the crouched mode; high walls retain
+   // the original hold gesture. Jump exits before either branch can grab.
+   if(face.low&&contact)grab=true;
+   else if(!face.low&&slow)push+=dt;else push=0;
+   if(push>=PUSH_TIME)grab=true;
+  }else push=0;
+  if(!f&&grab){
+   // A button press may arrive between scans; validate the real face again.
+   const found=pick();near=!!found;face=found;push=0;
+   if(found){
     f=found;actorYaw??=yaw;
     const q=dot(-Math.sin(yaw),-Math.cos(yaw),f.tx,f.tz),dir=q<0?-1:1;
-    // Le héros tourne le dos au mur : la caméra se place DEVANT lui, côté dégagé, et regarde vers le mur (légèrement
-    // de biais, du côté où il regardait) pour voir ce qui arrive de l'autre côté de l'abri. Plus de vue de dos le long du mur.
     newYaw=Math.atan2(-(-f.nx*.9+f.tx*dir*.44),-(-f.nz*.9+f.tz*dir*.44));
    }
   }

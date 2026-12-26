@@ -92,7 +92,7 @@ import {playLaserImpact} from './laser-sound.js';
 import {BAG_SITE,FITNESS_PROGRAMS,FITNESS_TARGET,createFitnessSession,advanceFitness,claimFitness,fitnessProgress,fitnessTime} from './hideout-fitness.js';
 import {createFitnessProps} from './hideout-fitness-props.js?v=integral-aegis-1-bag-1';
 import {drawGymActivity} from './hideout-gym-equipment.js';
-import {createHelmetVisor,createHelmetSounds} from './helmet-visor.js?v=casque-4';
+import {createHelmetVisor,createHelmetSounds} from './helmet-visor.js?v=casque-dock-5';
 import {savePreferredView,readPreferredView} from './view-options.js';
 import {createGlove} from './hands.js';
 import {immersiveRendererPreferred} from './mission-xr.js';
@@ -141,7 +141,7 @@ function syncHelmet({animate=false}={}){
  if(!ready||!game)return;
  if(!helmetVisor){
   helmetSounds=createHelmetSounds({context:()=>refugeAudio?refugeContext:null,destination:()=>refugeReverb?.input});
-  helmetVisor=createHelmetVisor({hero:characterId,sounds:helmetSounds});
+  helmetVisor=createHelmetVisor({hero:characterId,sounds:helmetSounds,dockRoot:$('refuge-hud')});
  }
  const inside=!civilMode&&!!rig&&view==='visit'&&!vr?.active&&!leaving&&!(helmetEntrance&&(opened||paused));
  if(inside&&helmetEntrance){helmetEntrance=false;animate=true;}

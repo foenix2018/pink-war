@@ -45,7 +45,7 @@ export function stepVisorDrift(state,dt,yaw,pitch){
 
 function stylesheet(doc){
   if(doc.querySelector('link[data-pw-visor]'))return;
-  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./helmet-visor.css?v=casque-4',import.meta.url).href;link.dataset.pwVisor='';doc.head.append(link);
+  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('./helmet-visor.css?v=casque-dock-5',import.meta.url).href;link.dataset.pwVisor='';doc.head.append(link);
 }
 
 // Sons : enregistrements CC0 (audio/cc0-helmet, cc0-mechanical, cc0-machinery : voir leurs manifestes). Silencieux si le son est coupé.
@@ -103,14 +103,57 @@ export function createHelmetSounds({context=()=>null,destination=()=>null,fetchF
 
 const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5C4 8 7.4 4 12 4s8 4 8 9.5V17l-3.2 3H7.2L4 17z"/><path class="pw-helmet-glass" d="M6.4 11.2h11.2l-.7 4.1-2.6 1.5H9.7l-2.6-1.5z"/></svg>';
 
-export function createHelmetVisor({doc=document,hero='ghju',sounds=null,onChange=null,storage=storageOrNull()}={}){
+// The HUD reads the real pause and health rectangles instead of assuming
+// a screen size. Reflow only on appearance/resizes, not in the render loop.
+export function helmetButtonPlacement(vitals,ammo,pause){
+ if(!vitals?.width||!vitals.height||!pause?.width||!pause.height)return null;
+ const width=pause.width,height=pause.height;
+ const gap=ammo?.height?Math.max(8,pause.top-ammo.bottom):11;
+ return {left:vitals.left+(vitals.width-width)/2,top:vitals.bottom+gap,width,height};
+}
+export function attachHelmetButtonLayout(doc,root,button){
+ if(!root)return {refresh(){},dispose(){}};
+ const win=doc.defaultView;
+ button.dataset.pwHelmetDock='';
+ let frame=0,dead=false,last='',observed=new Set();
+ const observer=typeof win.ResizeObserver==='function'?new win.ResizeObserver(()=>refresh()):null;
+ const health=()=>root.querySelector('.pw-hud-vitals,#vitals');
+ const ammo=()=>root.querySelector('.pw-hud-arms');
+ const pauses=()=>[...doc.querySelectorAll('.fracture-session-actions [data-session="pause"],#refuge-pause-slot button,#pause-button,#hud-pause-button,#pause')];
+ const pause=()=>pauses().find(e=>{
+  const r=e.getBoundingClientRect();return e.isConnected&&r.width>0&&r.height>0&&r.top>=0&&r.top<win.innerHeight*.55&&!e.closest('[hidden],dialog');
+ });
+ function observe(el){if(el&&!observed.has(el)){observed.add(el);observer?.observe(el);}}
+ function paint(){
+  frame=0;if(dead||button.hidden)return;
+  const h=health(),a=ammo(),q=pause();[root,h,a,...pauses()].forEach(observe);
+  const pos=helmetButtonPlacement(h?.getBoundingClientRect(),a?.getBoundingClientRect(),q?.getBoundingClientRect());
+  if(!pos)return;
+  const values=Object.fromEntries(Object.entries(pos).map(([k,v])=>[k,(Math.round(v*100)/100)+'px']));
+  const key=JSON.stringify(values);
+  if(last!==key){last=key;for(const [k,v] of Object.entries(values))button.style.setProperty('--pw-helmet-'+k,v);}
+  // Very short landscape screens: reserve the stack so the companion
+  // portrait remains separately tappable. Desktop's side-by-side HUD is untouched.
+  const companion=root.querySelector('.pw-hud-companion');
+  if(companion){const r=companion.getBoundingClientRect(),bottom=pos.top+pos.height+8;
+   if(win.innerHeight<=550&&win.innerWidth>win.innerHeight&&r.width&&r.left<pos.left+pos.width&&r.right>pos.left&&r.top<bottom+1){
+    const val=Math.round(bottom)+'px';if(root.style.getPropertyValue('--pw-helmet-stack-bottom')!==val)root.style.setProperty('--pw-helmet-stack-bottom',val);root.dataset.pwHelmetStack='';
+   }else if(!root.hasAttribute('data-pw-helmet-stack')||win.innerHeight>550||win.innerWidth<=win.innerHeight){root.style.removeProperty('--pw-helmet-stack-bottom');delete root.dataset.pwHelmetStack;}
+  }
+ }
+ function refresh(){if(!dead&&!frame)frame=win.requestAnimationFrame(paint);}
+ win.addEventListener('resize',refresh);win.visualViewport?.addEventListener('resize',refresh);
+ observe(root);observe(health());observe(ammo());pauses().forEach(observe);refresh();
+ return {refresh,dispose(){dead=true;win.cancelAnimationFrame(frame);observer?.disconnect();win.removeEventListener('resize',refresh);win.visualViewport?.removeEventListener('resize',refresh);root.style.removeProperty('--pw-helmet-stack-bottom');delete root.dataset.pwHelmetStack;}};
+}
+export function createHelmetVisor({doc=document,hero='ghju',sounds=null,onChange=null,storage=storageOrNull(),dockRoot=null}={}){
   stylesheet(doc);const win=doc.defaultView;
   const root=doc.createElement('div');root.className='pw-visor';root.dataset.hero=heroOf(hero);root.dataset.state='off';root.dataset.style='shadow';root.hidden=true;root.setAttribute('aria-hidden','true');
   // De la vitre vers les yeux : la visière qui descend, la ligne d'allumage et les reflets passent DERRIÈRE le bord du casque.
   root.innerHTML='<div class="pw-visor-lid"><i class="pw-visor-pane"></i></div><i class="pw-visor-sweep"></i><i class="pw-visor-concave"></i><i class="pw-visor-fog"></i><div class="pw-visor-sheen"><i class="l"></i><i class="r"></i></div>'+
     '<div class="pw-visor-shell"><i class="pw-visor-depth"></i>'+shellArt('land')+'</div><div class="pw-visor-impact"><i class="l"></i><i class="r"></i><i class="t"></i><i class="b"></i></div>';
   const button=doc.createElement('button');button.type='button';button.id='pw-helmet-toggle';button.className='pw-helmet-toggle';button.dataset.hero=heroOf(hero);button.hidden=true;button.innerHTML=ICON+'<kbd aria-hidden="true">N</kbd>';
-  doc.body.append(root,button);
+  doc.body.append(root,button);const layout=attachHelmetButtonLayout(doc,dockRoot,button);
   const sheen=root.querySelector('.pw-visor-sheen'),shell=root.querySelector('.pw-visor-shell'),edges=[...root.querySelectorAll('.pw-visor-impact i')];
   let worn=helmetWorn(hero,storage),shown=false,busy=false,run=0,disposed=false;const timers=new Set(),drift={x:0,y:0,glow:0,yaw:null,pitch:null},last={};
   const still=()=>!!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -189,17 +232,26 @@ export function createHelmetVisor({doc=document,hero='ghju',sounds=null,onChange
     // La buée ne revient qu'à l'effort : au repos la vitre reste claire.
     if(started&&shown&&(hurt||effort)&&!still()){root.classList.remove('pw-visor-breath');void root.offsetWidth;root.classList.add('pw-visor-breath');}
   }
-  let available=false;
+  let available=false,availabilityReason='';
   button.addEventListener('pointerdown',e=>e.stopPropagation());
   button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(available)setWorn(!worn);if(e.detail)button.blur();});
   const warm=()=>{if(!worn&&typeof window!=='undefined')void import('./hero-bare-head.js').then(m=>m.warmBareHead(heroOf(hero))).catch(()=>{});};
   label();setHelmetRemoved(!worn);warm();
   return {
     root,button,setShown,setWorn,update,impact,exert,toggle:()=>available&&setWorn(!worn),
-    // Le bouton n'apparaît que dans les moments prévus par la page (planque, passages calmes) ; la touche N suit la même règle.
-    setAvailable(value){available=!!value;if(button.hidden===available)button.hidden=!available;},
+    // Distinguish the persistent icon from whether its action is allowed.
+    // The existing one-argument planque API continues to work.
+    setAvailable(value,{visible=value,reason=''}={}){
+      const next=!!value,show=!!visible,changed=button.hidden===show;
+      available=next;if(changed){button.hidden=!show;if(show)layout.refresh();}
+      const disabled=String(!available);if(button.getAttribute('aria-disabled')!==disabled)button.setAttribute('aria-disabled',disabled);
+      if(availabilityReason!==reason||changed){availabilityReason=reason;
+       const text=worn?'Retirer le casque':'Mettre le casque';
+       button.title=available?text+' (N)':reason||text;
+      }
+    },
     setLevel(level){const s=visorStyle(level);if(root.dataset.style!==s)root.dataset.style=s;},
     get worn(){return worn;},get busy(){return busy;},get shown(){return shown;},get available(){return available;},
-    dispose(){if(disposed)return;disposed=true;cancel();setHelmetRemoved(false);sounds?.air?.(false);hud(null);recentre();root.remove();button.remove();}
+    dispose(){if(disposed)return;disposed=true;layout.dispose();cancel();setHelmetRemoved(false);sounds?.air?.(false);hud(null);recentre();root.remove();button.remove();}
   };
 }

@@ -10,6 +10,7 @@ import {createWeaponFeel} from './weapon-feel.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {tpsAimFrame,tpsShotRay} from './third-person-aim.js?v=1';
 import {segmentBox} from './game-logic.js';
+import {createPlayerCover} from './player-cover.js?v=low-cover-1';
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function groundedPosition(game,position,yaw){
@@ -24,6 +25,7 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
   const materials={monster:mat(0x3d4955,.62,.48),monsterFace:mat(0x0b1119,.5,.4),cyan:glow(0xff3a4c),rose:glow(0xff4fa1),violet:glow(0xff6a3d),pale:glow(0xffc2c8)};
   const pm={dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),armor:mat(blue?0x356fa6:0xb64472,.38,.72),armorLight:mat(blue?0xb6d9e8:0xdec3cf,.35,.68),steel:mat(0x3b4752,.45,.76),rose:glow(accent),pale:glow(0xc2e5eb),violet:glow(0x4ba8ff)};
   const gloves={fabric:mat(0x222736,.9,.08),plate:pm.armor,trim:pm.armorLight,glow:pm.rose,accent:pm.cyan,metal:pm.iron};
+  const cover=createPlayerCover();
   const feel=createWeaponFeel(),diag={rig:false,weapon:false,companion:false,errors:[]};
   let rig=null,weapon=null,companion=null,disposed=false,requested=normalizeView(initialView),view='fps',ads=0,lastAmmo=null,lastIndex=-1,flashUntil=0,climbing=false,lastPosition=null,lastTime=-Infinity;
   const muzzle=new T.Vector3(),aimDir=new T.Vector3(),worldMuzzle=new T.Vector3();
@@ -38,7 +40,7 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
   function setView(next,{save=true}={}){
     requested=normalizeView(next);if(save)savePreferredView(requested);
     if(requested==='third'&&!rig){view='fps';notice('Personnage Shadow Unit en cours de chargement',2);return false;}
-    view=requested;visibility();return true;
+    view=requested;if(view!=='third')cover.show(false);visibility();return true;
   }
   function visibility(){if(weapon)weapon.visible=view==='fps'&&!climbing;if(rig)rig.model.root.visible=view==='third'&&!climbing;for(const light of Object.values(lights||{}))if(light)light.visible=view==='fps'&&!climbing;}
   const ready=(async()=>{
@@ -61,6 +63,7 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
     else{
       const start={x:p.x,y:p.elevation+eye-.2-(p.crouched?.45:0),z:p.z},dist=4.2;
       const end={x:p.x+Math.sin(yaw)*dist*Math.cos(pitch)+Math.cos(yaw)*.65,y:start.y-Math.sin(pitch)*dist,z:p.z+Math.cos(yaw)*dist*Math.cos(pitch)-Math.sin(yaw)*.65};
+      cover.cameraEnd(end);
       let near=1;
       for(const b of obstacles){if(!b||!Number.isFinite(b.hx+b.hz+b.height))continue;const t=segmentBox(start,end,{...b,hx:b.hx+.2,hz:b.hz+.2});if(t!==null)near=Math.min(near,Math.max(.09,t-.05));}
       camera.position.set(start.x+(end.x-start.x)*near,Math.max(p.elevation+.35,start.y+(end.y-start.y)*near),start.z+(end.z-start.z)*near);
@@ -92,7 +95,7 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
       if(lastPosition&&dt>0)weapon.userData.setMovementState?.({time,dt,velocity:{x:(p.x-lastPosition.x)/dt,z:(p.z-lastPosition.z)/dt},yaw,pitch,grounded:p.grounded,verticalSpeed:p.verticalSpeed,crouched:p.crouched,aiming:ads,sprinting:sprint});
     }
     if(rig){const model=rig.model;
-      model.root.position.set(p.x,p.elevation,p.z);model.root.rotation.y=yaw;
+      model.root.position.set(p.x,p.elevation,p.z);cover.place(model.root);model.root.rotation.y=cover.yaw(yaw);
       if(model.weapon!==weaponIndex)model.setWeapon(weaponIndex);
       if(game.hideoutArmorLevel&&model.equipmentLevel!==game.hideoutArmorLevel)model.setLevel(game.hideoutArmorLevel);
       model.gun.userData.setCombatState?.(state);model.gun.userData.setFlash?.(active&&!climbing&&time<flashUntil,time);
@@ -109,6 +112,8 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
     }
     lastPosition={x:p.x,z:p.z};
   }
-  function dispose(){if(disposed)return;disposed=true;muzzleLight.removeFromParent();weapon?.removeFromParent();weapon?.userData.disposeDynamic?.();companion?.dispose?.();rig?.dispose?.();for(const light of Object.values(lights||{}))light?.removeFromParent?.();if(camera.userData.viewmodelLight===lights)delete camera.userData.viewmodelLight;weapon=rig=companion=null;}
-  return {ready,update,cameraPose,aimRay,setView,toggleView:()=>setView(requested==='third'?'fps':'third'),dispose,get view(){return view;},get requestedView(){return requested;},get rig(){return rig;},get weapon(){return weapon;},get companion(){return companion;},diagnostics:()=>({...diag,errors:[...diag.errors]})};
+  function coverStep(options){return cover.step(game.player,game.obstacles,{...options,allow:!!options.allow&&view==='third'&&!!rig});}
+  function clearCover(){cover.show(false);}
+  function dispose(){if(disposed)return;disposed=true;cover.dispose();muzzleLight.removeFromParent();weapon?.removeFromParent();weapon?.userData.disposeDynamic?.();companion?.dispose?.();rig?.dispose?.();for(const light of Object.values(lights||{}))light?.removeFromParent?.();if(camera.userData.viewmodelLight===lights)delete camera.userData.viewmodelLight;weapon=rig=companion=null;}
+  return {ready,update,cameraPose,aimRay,coverStep,clearCover,setView,toggleView:()=>setView(requested==='third'?'fps':'third'),dispose,get view(){return view;},get requestedView(){return requested;},get rig(){return rig;},get weapon(){return weapon;},get companion(){return companion;},diagnostics:()=>({...diag,errors:[...diag.errors]})};
 }

@@ -111,12 +111,19 @@ export function tickSlideCooldown(player,dt){if((player.slideCooldown||0)>0)play
 // Accroupissement AUTOMATIQUE à couvert derrière un objet bas, et relevé automatique en le quittant (un accroupi demandé à la main
 // n'est jamais relevé). `holder` retient l'état (`coverCrouch`), `crouched` est l'état actuel ; retourne le nouvel état accroupi.
 export function autoCoverCrouch(holder,coverMove,{crouched=false,lowCeiling=false,toggled=false}={}){
- if(toggled)holder.coverCrouch=false;
  if(coverMove?.low){
-  const want=!coverMove.stand||lowCeiling;
-  if(want&&!crouched)holder.coverCrouch=true;
-  return want;
+  if(typeof holder.coverEntryCrouch!=='boolean')holder.coverEntryCrouch=!!crouched;
+  if(toggled)holder.coverEntryCrouch=!holder.coverEntryCrouch;
+  // Record whether the present crouch was forced by cover. Aim may temporarily
+  // raise the avatar, but must not erase a manually chosen stance.
+  holder.coverCrouch=!holder.coverEntryCrouch;
+  return !coverMove.stand||lowCeiling;
  }
+ if(typeof holder.coverEntryCrouch==='boolean'){
+  const restore=holder.coverEntryCrouch;delete holder.coverEntryCrouch;
+  holder.coverCrouch=false;return restore||!!lowCeiling;
+ }
+ if(toggled)holder.coverCrouch=false;
  if(holder.coverCrouch){holder.coverCrouch=false;return !!lowCeiling;}
  return crouched;
 }

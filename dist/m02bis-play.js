@@ -817,7 +817,14 @@ async function boot(){
    const a=controls?.moveYaw??p.yaw, heldEdge=jumpEdge||jump&&!motion.jumpHeld;
    const market=stage>=7&&stage<=9&&p.z>=80.34&&p.y<.03;
    let vaultMoved=false;
-   if(market&&(motion.mantle||wantsPlayerMantle(motion,{forward:-z,lateral:x,jumpEdge:heldEdge,steady:motion.mantleBlocked}))){
+   const [coverShutter,...coverDoors]=gates(),nativeCover=hudGame()?.obstacles??[];
+   // Market tables, boxes and barriers exist even when the encounter engine has no active obstacles.
+   const coverBoxes=market?[...nativeCover,...MARKET_PROPS]:nativeCover;
+   let coverMove=playerCover.step({...p,elevation:feet(),grounded:motion.grounded,sliding:motion.sliding,mantle:motion.mantle},coverBoxes,{
+    dt,x,z,yaw:a,allow:screenView==='third'&&!!rig&&!xr?.active&&!motion.mantle&&(!grappleSystem||grappleSystem.game.grapple.phase==='idle')&&stage<21,jump:jump||jumpEdge,aim:fpsAim||shooting,radius:.27,
+    clear:p.y<=.085?(px,pz,r)=>canOccupy(px,pz,coverShutter,r,...coverDoors):null});
+   if(!coverMove&&motion.coverCrouch&&(jump||jumpEdge))motion.crouched=autoCoverCrouch(motion,null,{crouched:motion.crouched});
+   if(!coverMove&&market&&(motion.mantle||wantsPlayerMantle(motion,{forward:-z,lateral:x,jumpEdge:heldEdge,steady:motion.mantleBlocked}))){
     const vState={...motion,x:p.x,z:p.z,elevation:feet(),worldBounds:{minX:-29.77,maxX:11.63,minZ:80.34,maxZ:97.74}};
     const vGame={obstacles:MARKET_PROPS,playerCeiling:chapterCeiling};
     if(!vState.mantle&&(heldEdge||now>=motion.nextMantleCheck)){
@@ -835,6 +842,7 @@ async function boot(){
     }
    }
    const tetherMoved=!vaultMoved&&grappleSystem?.tick(dt,{jumpPressed:heldEdge});
+   if(vaultMoved||tetherMoved){playerCover.show(false);coverMove=null;}
    if(!vaultMoved&&!tetherMoved)updateM02bisMobility(motion,p,dt,{
     jump,jumpPressed:jumpEdge,
     crouchToggle:!!pad?.crouchToggle||crouchToggle,physicalCrouch:xr?.active?vrLow:null,sprinting:sprint,stage,suit:mobilitySuit,verified:verifiedMobility,ceilingProbe:chapterCeiling
@@ -845,9 +853,6 @@ async function boot(){
    const speed=v*(verifiedMobility?.movement??1)*dt/Math.max(1,Math.hypot(x,z)),yaw=controls?.moveYaw??p.yaw;
    const slide=motion.slideTravel,impulse=tetherMoved?null:m02bisImpulse(motion,dt);
    const flags=gates(),[shutter,...doors]=flags;
-   const coverMove=playerCover.step({...p,elevation:feet(),grounded:motion.grounded,sliding:motion.sliding},hudGame()?.obstacles??[],{
-    dt,x,z,yaw,allow:screenView==='third'&&!!rig&&!xr?.active&&!tetherMoved&&!vaultMoved&&stage<21,jump:jump||jumpEdge,aim:fpsAim||shooting,radius:.27,
-    clear:p.y<=.085?(px,pz,r)=>canOccupy(px,pz,shutter,r,...doors):null});
    if(coverMove?.newYaw!=null)p.yaw=coverMove.newYaw;
    motion.crouched=autoCoverCrouch(motion,coverMove,{crouched:motion.crouched});
    if(coverMove){

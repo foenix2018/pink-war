@@ -467,7 +467,9 @@ window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{keys.clear();firing=fireEdge=false;fireBuffer.reset();});
 function tryJump(fromXR=false){
  if(armorFlight.mantle)return;
- if(!ready||screenPaused||xr?.active&&fromXR!==true||defenseFailed||$('journal').open||chapterHud?.isOpen||player.crouched||stage>=27)return;
+ if(!ready||screenPaused||xr?.active&&fromXR!==true||defenseFailed||$('journal').open||chapterHud?.isOpen||stage>=27)return;
+ if(playerCover.active){playerCover.exit();player.crouched=autoCoverCrouch(player,null,{crouched:player.crouched});}
+ if(player.crouched)return;
  const p=liveHudGame().player;
  Object.assign(armorFlight,{grounded:!rising&&!player.jumpY,doubleJumpEnabled:p.doubleJumpEnabled,jetpackEnabled:p.jetpackEnabled,jetpackDuration:p.jetpackDuration});
  const jump=armorJump(armorFlight,[],0);
@@ -1000,7 +1002,11 @@ async function boot(){
      const yaw=controls?.moveYaw??player.yaw;
      const flags=space();
      let vaultMoved=false;
-     if(stage<8&&(armorFlight.mantle||wantsPlayerMantle({...armorFlight,grounded:!player.jumpY&&!rising,crouched:player.crouched},
+     const coverBoxes=stage<8?stationVaultBoxes:activeFight()?fightRuntime().game.obstacles:[];
+     const coverMove=playerCover.step({...player,elevation:floorY(),grounded:player.jumpY<.01&&!rising,mantle:armorFlight.mantle},coverBoxes,{
+      dt,x,z,yaw,allow:screenView==='third'&&!!rig&&!xr?.active&&stage<28&&!armorFlight.mantle,jump:player.jumpY>.01||rising>0,aim:aimIntent||padAim||firing||padFiring||keys.has('ControlLeft')||keys.has('ControlRight'),radius:.29,
+      clear:(px,pz,r)=>canOccupy(px,pz,r,...flags)});
+     if(!coverMove&&stage<8&&(armorFlight.mantle||wantsPlayerMantle({...armorFlight,grounded:!player.jumpY&&!rising,crouched:player.crouched},
           {forward:-z,lateral:x,steady:armorFlight.mantleBlocked}))){
       const vState={...armorFlight,x:player.x,z:player.z,elevation:floorY()+player.jumpY,grounded:!player.jumpY&&!rising,
         crouched:player.crouched,worldBounds:{minX:-17.9,maxX:17.9,minZ:-45.1,maxZ:25.65}};
@@ -1017,9 +1023,6 @@ async function boot(){
        player.jumpY=Math.max(0,vState.elevation-floorY());rising=0;rigMoving=true;
       }
      }
-     const coverMove=playerCover.step({...player,elevation:floorY(),grounded:player.jumpY<.01&&!rising},activeFight()?fightRuntime().game.obstacles:[],{
-      dt,x,z,yaw,allow:screenView==='third'&&!!rig&&!xr?.active&&stage<28&&!vaultMoved,jump:player.jumpY>.01,aim:aimIntent||padAim||firing||padFiring||keys.has('ControlLeft')||keys.has('ControlRight'),radius:.29,
-      clear:(px,pz,r)=>canOccupy(px,pz,r,...flags)});
      if(coverMove?.newYaw!=null)player.yaw=coverMove.newYaw;
      if(coverMove)rigSprint=false;player.crouched=autoCoverCrouch(player,coverMove,{crouched:player.crouched});
      if(!vaultMoved&&stage<28&&(x||z||coverMove)){

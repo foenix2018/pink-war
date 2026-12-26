@@ -117,3 +117,38 @@ body.pw-immersion-hud .pw-helmet-toggle{z-index:24;left:calc(max(16px,env(safe-a
 @media(pointer:fine){.pw-helmet-toggle,body.pw-immersion-hud .pw-helmet-toggle{bottom:calc(env(safe-area-inset-bottom) + 29px)}}
 
 @media(prefers-reduced-motion:reduce){.pw-visor-sheen,.pw-visor-fog{display:none}.pw-visor-shell{animation:none!important}.pw-visor-lid,.pw-visor-sweep{animation:none!important;visibility:hidden!important}.pw-visor-hud-boot [data-pw-visor-hud]{animation:none}}
+
+/* Campaign/refuge: the helmet mirrors the visible pause control on the health
+   side. Real coordinates are supplied only on appearance and responsive layout. */
+body .pw-helmet-toggle[data-pw-helmet-dock]{
+ position:fixed;z-index:28;box-sizing:border-box;
+ left:var(--pw-helmet-left,calc(max(12px,env(safe-area-inset-left)) + 7px))!important;
+ top:var(--pw-helmet-top,calc(max(16px,env(safe-area-inset-top)) + 71px))!important;
+ right:auto!important;bottom:auto!important;
+ width:var(--pw-helmet-width,44px)!important;height:var(--pw-helmet-height,44px)!important;
+ min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%!important;
+ background:var(--pw-game-glass,#14213266)!important;
+ border:1px solid var(--pw-glass-edge,#e5f6ff63);box-shadow:var(--pw-glass-lip,0 5px 13px #050c2445);
+ pointer-events:auto;touch-action:manipulation;
+}
+body .pw-helmet-toggle[data-pw-helmet-dock][hidden]{display:none!important}
+body .pw-helmet-toggle[data-pw-helmet-dock] svg{width:53%;height:53%;pointer-events:none}
+body .pw-helmet-toggle[data-pw-helmet-dock][aria-disabled=true]{opacity:.85}
+body .pw-helmet-toggle[data-pw-helmet-dock] kbd{display:none}
+@media (orientation:landscape) and (max-height:550px){
+ body.pw-immersion-hud .pw-hud[data-pw-helmet-stack] .pw-hud-companion{top:max(38%,var(--pw-helmet-stack-bottom,0px))!important}
+}
+body:is(.in-xr,.xr-mode,.stereo-mode,.photoMode,.outfit-mode) .pw-helmet-toggle[data-pw-helmet-dock],
+body.pw-hud-lobby-page:not(.playing) .pw-helmet-toggle[data-pw-helmet-dock]{display:none!important}
+/* The packed finale owns its own pause button. Apply the same dimensions and
+   top-right treatment rather than leaving it hidden on mobile. */
+body.pw-immersion-hud #pause[data-pw-n20-pause]{
+ display:grid!important;place-items:center;position:fixed;z-index:29;box-sizing:border-box;
+ top:calc(max(16px,env(safe-area-inset-top)) + 71px)!important;
+ right:max(16px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:0!important;
+ padding:0!important;border-radius:50%!important;transform:none!important;
+ border:1px solid var(--pw-glass-edge,#e5f6ff63);background:var(--pw-game-glass,#14213266);
+ box-shadow:var(--pw-glass-lip);color:#fff;font:500 21px system-ui!important;
+}
+body.pw-immersion-hud #pause[data-pw-n20-pause][hidden]{display:none!important}

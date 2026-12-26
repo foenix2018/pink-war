@@ -4,7 +4,7 @@ import {mountEnemyAlerts} from './enemy-alerts-hud.js';
 import {mountPinkWarsIdentification} from './target-identification-v214.js?v=214-ot01';
 import {ECLIPSE_SLOT} from './eclipse-knife.js';
 import {attachControllerJournal,setWeaponMenuRoute} from './controller-journal.js';
-import {mountHudHelmet} from './helmet-hud.js?v=casque-4';
+import {mountHudHelmet} from './helmet-hud.js?v=casque-dock-5';
 import {createWeaponCarousel} from './weapon-carousel.js?v=carrousel-1';
 import {mountTouchSkills} from './combat-touch-skills.js?v=eclipse-tools-1';
 import {hudSuitState,hudWeaponMode} from './combat-hud-loadout.js';
