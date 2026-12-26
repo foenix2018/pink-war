@@ -1,3 +1,4 @@
+import {createFoundryHF} from './m06-hf-materials.js?v=1';
 import {loadM06CraneTrolley} from './m06-crane-trolley.js?v=124';
 import {loadM06SlagBasin} from './m06-slag-basin.js?v=123';
 import {loadM06HotPlant} from './m06-hot-plant.js?v=122';
@@ -64,7 +65,7 @@ import { createFunctionalProp } from './functional-props.js?v=voie-quai-v91';
 import { softCube, splitPieces } from './soft-pieces.js';
 import { loadFoundryModels, M06_BUNDLES, M06_YAW } from './m06-models.js';
 import { createFoundryHorizon } from './m06-horizon.js?v=pylones-106';
-import { buildDressing } from './m06-dressing.js?v=core121';
+import { buildDressing } from './m06-dressing.js?v=hf-v1';
 
 const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -95,7 +96,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const foundryDepth=createM06FoundryDepth(T,scene,horizon);
 
   // ---------- Materials ----------
-  const loader = new T.TextureLoader(),photo=createPhotoResponse(T,{low});
+  const loader = new T.TextureLoader(),photo=createPhotoResponse(T,{low}),hfPhoto=createFoundryHF(T,{loader,low});
   const tex = (url, srgb = true) => { const t = loader.load(url); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = low ? 2 : 6; return t; };
   const L9 = n => `./assets/ligne9/l9-${n}_diff_512.jpg`, CC = n => `./assets/cc0/${n}_diff_512.jpg`;
   const std = (color, roughness = .6, metalness = .2, extra = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -126,7 +127,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   M.hotBowl=new T.MeshBasicMaterial({map:bowlTex,color:0xffffff,toneMapped:false,side:T.DoubleSide});
   M.walkSlab=tiled(CC('concrete_floor'),0x9d9790,.86,.025,2.8);
   M.wornFloor=tiled(CC('concrete_floor'),0x625d58,.96,.04,2.5);
-  M.ballast=tiled('./assets/cc0/gravel_embedded_concrete_diff_512.jpg',0x938b80,.97,0,2.2);
+  M.ballast=std(0x938b80,.97,0,{name:'Ballast photographique'});M.ballast.userData.tile=2;
   M.refractoryFloor=tiled('./assets/cc0/m01-brick-diff_512.jpg',0x93786b,.97,0,1.66);
   M.seal=std(0x282e30,.9,.20);M.servicePaint=std(0xbd903a,.96,.02);
   // The park borrows scans already in the scene. The size of the grain
@@ -137,26 +138,17 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   M.scrapBlue=M.oxidised.clone();M.scrapBlue.color.setHex(0x758c9b);M.scrapBlue.roughness=.66;
   M.scrapRed=M.oxidised.clone();M.scrapRed.color.setHex(0xa34b38);M.scrapRed.roughness=.75;
   M.scrapGrey=M.plate.clone();M.scrapGrey.color.setHex(0x8c9798);M.scrapGrey.roughness=.74;
-  M.rubberSalvage=M.ballast.clone();M.rubberSalvage.color.setHex(0x31343a);M.rubberSalvage.roughness=.93;
+  M.rubberSalvage=std(0x31343a,.93,0,{name:'Caoutchouc de récupération'});
   M.scrapGlass=std(0x9ab8c3,.3,.2,{transparent:true,opacity:.43,side:T.DoubleSide});
-  if(low){M.scrapGrey=M.plate;M.rubberSalvage=M.black;}
+  if(low)M.scrapGrey=M.plate;
   const foundryConcreteRelief=tex(CC('concrete_floor').replace('_diff_','_normal_'),false);
-  for(const [m,strength] of [[M.scrapLane,.68],[M.scrapBallast,.52]]){
+  for(const [m,strength] of [[M.scrapLane,.68]]){
     m.normalMap=foundryConcreteRelief;m.normalScale.set(strength,strength);
   }
-  const pressFinish=canvasTexture(T,128,128,(c,w,h)=>{
-    const random=seeded(9626);c.fillStyle='#ded9cc';c.fillRect(0,0,w,h);
-    for(let i=0;i<1100;i++){
-      const n=104+Math.floor(random()*102);c.fillStyle='rgba('+n+','+n+','+n+',.16)';
-      c.fillRect(random()*w,random()*h,.5+random()*3,.5+random()*2);
-    }
-    for(let i=0;i<34;i++){
-      c.fillStyle=i%3?'#a29e8e':'#c3b4a1';const x=random()*w;
-      c.fillRect(x,random()*h,1+random()*4,.4+random()*.7);
-    }
-  });
-  M.pressPaint=std(0xc69e42,.74,.24,{map:pressFinish,normalMap:tex(CC('rusty_painted_metal').replace('_diff_','_normal_'),false)});
-  M.pressPaint.normalScale.set(.66,.66);
+  M.pressPaint=std(0xc69e42,.83,.24,{name:'Presse / acier jaune patiné'});
+  M.pressPaint.userData.tile=1.4;
+  hfPhoto.bind('ballast',[{material:M.ballast,normal:.70},{material:M.scrapBallast,normal:.62}]);
+  hfPhoto.bind('press',[{material:M.pressPaint,normal:.48}]);
   const neons=createLevelNeons(T,root,{low,floorHeights:[0,...FLOORS.map(f=>f.height).filter(Number.isFinite)],metal:M.steel,back:M.dark,materials:Object.entries(M).filter(([name])=>name.startsWith('led')).map(([,m])=>m)});
 
   // ---------- Merged geometry with world UVs ----------
@@ -1027,7 +1019,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       }catch(error){console.warn('Parc Blender indisponible : décor de repli conservé',error.message);}
       await feederReady;
     },
-    dispose(){daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return Promise.all([photo.ready,modelsReady]);},
+    dispose(){hfPhoto.dispose();daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return Promise.all([photo.ready,hfPhoto.ready,modelsReady]);},
     build(obstacles) {
       daylight?.dispose();
       const sunDirection=directionToSun(sun);

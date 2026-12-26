@@ -166,7 +166,7 @@ export function buildDressing({ T, M, box, piece, add, low, stats, animated, ski
   if(tireInstances.length){
     const geometry=new T.TorusGeometry(.36,.16,low?6:10,low?12:24);
     geometry.rotateX(-Math.PI/2);
-    const mesh=new T.InstancedMesh(geometry,M.black,tireInstances.length);
+    const mesh=new T.InstancedMesh(geometry,M.rubberSalvage,tireInstances.length);
     tireInstances.forEach(([x,y,z],i)=>mesh.setMatrixAt(i,m4.makeTranslation(x,y,z)));
     mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;add(mesh);stats.instances+=tireInstances.length;
   }
