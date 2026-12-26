@@ -1,3 +1,4 @@
+import {attachN08OperatorEquipment} from './m08-operator-equipment.js?v=1';
 import {createJanusHFPhotos} from './m08-hf-materials.js?v=1';
 import {JANUS_BADGE_ACCESS,JANUS_BADGE_COVER} from './m08-badge-access.js?v=2';
 import {attachJanusGuards,janusGuardPosts} from './m08-augmented-guards.js?v=human-roster-6';
@@ -712,8 +713,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
         piece(M.dark,o.x,h-.12,o.z,w+.06,.12,d+.06);
         piece(M.steel,o.x,h-.22,o.z,w+.10,.065,d+.10);
         piece(M.ledWhite,o.x,top+.09,z2-.03,w*.50,.04,.04);
-        piece(M.plate,o.x+.43,.87,o.z-.92,2.38,.082,.64);
-        for(const x of [o.x-.63,o.x+1.49])piece(M.graphite,x,.13,o.z-.92,.086,.74,.46);
+        // Entrance desk is supplied by the single Blender operator asset, not a second intersecting table.
         piece(M.vesperRoomLight,o.x,2.98,o.z,1.42,.045,.112);
         // Door panel and handle stay within the end wall.
         piece(M.dark,x1+w*.17,.13,z2-.04,w*.22,top-.13,.04);
@@ -1213,16 +1213,17 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
 
 
-  let serverLooms,archiveBeams,supervisionMap,quayCameras,watchAccessArt,watchConsoles,augmentedGuards;
+  let operatorKit;let serverLooms,archiveBeams,supervisionMap,quayCameras,watchAccessArt,watchConsoles,augmentedGuards;
   return {
     root, M, sun, openPortal,
-    dispose(){hfPhoto.dispose();augmentedGuards?.dispose();watchConsoles?.dispose();watchAccessArt?.dispose();M.watchLadder.dispose();M.watchInterior.dispose();quayCameras?.dispose();supervisionMap?.dispose();archiveBeams?.dispose();archiveGrille.dispose();contactLighting?.dispose();mist?.dispose();cityMist?.dispose();specular?.dispose();quayMirror?.dispose();wetMicro.dispose();wetMetalNormal.dispose();refNewMats.forEach(m=>m.dispose());serviceGlass.dispose();localGlass.dispose();aegisDish?.dispose();M.relaySatin.dispose();M.commandSteel.dispose();M.commandDark.dispose();supervisionSide.dispose();securityFeeds.dispose();dockRadiance.dispose();neutralMaps.forEach(t=>t.dispose());technical.dispose();finishedFloors.splice(0).forEach(f=>f.dispose());labAlloy.dispose();workshop?.dispose();effects.core?.dispose();serverLooms?.dispose();serverLooms=null;}, get ready() { return Promise.all([photo.ready.then(()=>floorsToSync.forEach(f=>f.sync?.())), modelsReady,watchConsoles?.ready,augmentedGuards?.ready,aegisDish?.ready, glazingReady, skyReady,effects.core?.ready,workshop?.ready]); },
+    dispose(){operatorKit?.dispose();hfPhoto.dispose();augmentedGuards?.dispose();watchConsoles?.dispose();watchAccessArt?.dispose();M.watchLadder.dispose();M.watchInterior.dispose();quayCameras?.dispose();supervisionMap?.dispose();archiveBeams?.dispose();archiveGrille.dispose();contactLighting?.dispose();mist?.dispose();cityMist?.dispose();specular?.dispose();quayMirror?.dispose();wetMicro.dispose();wetMetalNormal.dispose();refNewMats.forEach(m=>m.dispose());serviceGlass.dispose();localGlass.dispose();aegisDish?.dispose();M.relaySatin.dispose();M.commandSteel.dispose();M.commandDark.dispose();supervisionSide.dispose();securityFeeds.dispose();dockRadiance.dispose();neutralMaps.forEach(t=>t.dispose());technical.dispose();finishedFloors.splice(0).forEach(f=>f.dispose());labAlloy.dispose();workshop?.dispose();effects.core?.dispose();serverLooms?.dispose();serverLooms=null;}, get ready() { return Promise.all([photo.ready.then(()=>floorsToSync.forEach(f=>f.sync?.())), modelsReady,watchConsoles?.ready,augmentedGuards?.ready,aegisDish?.ready, glazingReady, skyReady,effects.core?.ready,workshop?.ready,operatorKit?.ready]); },
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s8-'));
       const rooms=midChapterSpaces();
       serverLooms?.dispose();serverLooms=attachServerCableLooms(T,root,8,CABLE_LAYOUT,{compact:low,machines:true});
       stats.serviceRooms=renderMidChapter(T,root,{...rooms,furniture:[],doors:rooms.doors.map(d=>({...d,movingLeaves:true}))},{low,materials:M});buildServiceDoors();updateServiceDoors(0);
       stats.roomObjects=attachJanusRoomObjects(T,root,rooms,M);
+      operatorKit?.dispose();operatorKit=attachN08OperatorEquipment(T,root,rooms,{low,fallback:stats.roomObjects});stats.roomObjects.blender=operatorKit.report;
       stats.architectureFinish=installWallFinish(T,root,obstacles,{low,style:'industrial',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       stats.workshopHD=null;
       rainRoofQuery=makeJanusRainQuery(AREAS,8,[...weatherRoof,...rainCabinCovers(obstacles,HELIX_BUILDING)]);
