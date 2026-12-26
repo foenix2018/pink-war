@@ -243,12 +243,14 @@ function repairMissingMaterials(root){
  });
  return repaired;
 }
-function visibleBounds(root,{freshSkin=false}={}){
+function visibleBounds(root,{freshSkin=false,cameraBounds=false}={}){
  const bounds=new T.Box3(),box=new T.Box3();
  root.updateMatrixWorld(true);
  root.traverseVisible(o=>{if((o.isMesh||o.isSkinnedMesh)&&o.geometry){
+  if(cameraBounds&&[].concat(o.material||[]).length&&[].concat(o.material||[]).every(m=>m&&(m.visible===false||(m.transparent&&m.opacity<=.005))))return;
   box.makeEmpty();
-  if(o.isSkinnedMesh){if(freshSkin||!o.boundingBox)o.computeBoundingBox();if(o.boundingBox)box.copy(o.boundingBox).applyMatrix4(o.matrixWorld);}
+  if(cameraBounds&&o.isInstancedMesh){if(freshSkin||!o.boundingBox)o.computeBoundingBox();if(o.boundingBox)box.copy(o.boundingBox).applyMatrix4(o.matrixWorld);}
+  else if(o.isSkinnedMesh){if(freshSkin||!o.boundingBox)o.computeBoundingBox();if(o.boundingBox)box.copy(o.boundingBox).applyMatrix4(o.matrixWorld);}
   else{if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();if(o.geometry.boundingBox)box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);}
   if(!box.isEmpty())bounds.union(box);
  }});
@@ -262,7 +264,7 @@ function fitObject(root){
  // Invisible Gaby holograms must not shrink its default sphere on the pedestal.
  const hiddenHolo=root.getObjectByName?.('GAB-1 / optique vers projection')||root.getObjectByName?.('CAR-14 / optique vers projection');
  if(hiddenHolo&&hiddenHolo.parent)hiddenHolo.parent.remove(hiddenHolo);
- const bounds=visibleBounds(root,{freshSkin:true});
+ const bounds=visibleBounds(root,{freshSkin:true,cameraBounds:true});
  if(hiddenHolo)root.add(hiddenHolo);
  if(bounds.isEmpty())throw Error('Géométrie sans dimensions.');
  const extent=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
@@ -302,7 +304,7 @@ function draw(now){
    if((++groundTick)%6===0&&item.soldier?.feet?.length){
     contactY=Math.min(...item.soldier.feet.map(foot=>foot.getWorldPosition(new T.Vector3()).y));
    }else if(groundTick%6===0){
-    const animatedBounds=visibleBounds(item.root);
+    const animatedBounds=visibleBounds(item.root,{cameraBounds:true});
     if(!animatedBounds.isEmpty()){
      contactY=animatedBounds.min.y;
      // Grow the stable envelope only for physical moving parts; speaking holograms do not resize the sphere.
@@ -574,7 +576,7 @@ async function renderGalleryThumbnail(name){
   repairMissingMaterials(actor.root);
   actor.animate?.(0.12,.016);
   actor.root.updateMatrixWorld(true);
-  const box=visibleBounds(actor.root,{freshSkin:true});
+  const box=visibleBounds(actor.root,{freshSkin:true,cameraBounds:true});
   if(box.isEmpty())throw Error('Modèle vide : '+name);
   const size=box.getSize(new T.Vector3());
   const center=box.getCenter(new T.Vector3());
@@ -591,7 +593,7 @@ async function renderGalleryThumbnail(name){
    let cropHeight=Math.max(.18,size.y*.37),exactHeadBox=null;
    if(isPerson&&actor.soldier?.head){
     actor.soldier.head.updateWorldMatrix(true,true);
-    const helmetBox=visibleBounds(actor.soldier.head,{freshSkin:true});
+    const helmetBox=visibleBounds(actor.soldier.head,{freshSkin:true,cameraBounds:true});
     if(!helmetBox.isEmpty()){
      const helmetSize=helmetBox.getSize(new T.Vector3());
      headCenter=helmetBox.getCenter(new T.Vector3());exactHeadBox=helmetBox;
@@ -653,7 +655,7 @@ async function renderGalleryThumbnail(name){
    if(name==='S-19')stage.thumbCamera.position.set(1.18,1.62,2.78);
    else stage.thumbCamera.position.set(1.22,.50,3.45);
    stage.thumbPivot.updateMatrixWorld(true);
-   const fullBounds=visibleBounds(actor.root);
+   const fullBounds=visibleBounds(actor.root,{cameraBounds:true});
    const pos=stage.thumbCamera.position,bearing=Math.atan2(pos.x,pos.z),elevation=Math.atan2(pos.y,Math.hypot(pos.x,pos.z));
    const frame=perspectiveFrame(fullBounds,{aspect:1,fov:stage.thumbCamera.fov,bearing,elevation,padding:1.12});
    pos.set(frame.center.x+frame.distance*Math.sin(bearing)*Math.cos(elevation),frame.center.y+frame.distance*Math.sin(elevation),frame.center.z+frame.distance*Math.cos(bearing)*Math.cos(elevation));
