@@ -4,7 +4,7 @@ import {normalizeFitness} from './hideout-fitness.js';
 import {readNanoProfile,nanoMagazineCapacity,NANO_RECIPES,recordMaintenanceWear} from './nano-forge.js';
 import {ARMOR_STAGES} from './armor-progression.js';
 import {SUIT_MODULES} from './weapon-attachments.js';
-import {freshNox,normalizeNox,markNoxFound} from './nox-repair.js';
+import {freshNox,normalizeNox,markNoxFound,noxWithPlan} from './nox-repair.js';
 const MAX_SAVED_SHIELD=Math.max(...ARMOR_STAGES.map(s=>s.shield))+
   10*(NANO_RECIPES.find(r=>r.id==='shield')?.max||0)+
   Math.max(0,...Object.values(SUIT_MODULES).filter(m=>m.stat==='shieldBonus').map(m=>m.value));
@@ -62,7 +62,7 @@ export function armoryWeaponAvailable(game,index){
 const storageOrNull=()=>{try{return globalThis.localStorage||null;}catch{return null;}};
 export function freshHideoutProfile(){return{version:1,completed:[],lastChapter:1,selectedWeapon:null,owned:[],missionWeapons:[],loadoutRevision:LOADOUT_REVISION,activeLoadout:null,armorLevel:1,health:100,shield:60,charges:2,rested:false,recharged:false,servicedSuit:null,choice:null,preparedAt:0,pendingLevel:null,fitness:normalizeFitness(),nox:freshNox()};}
 export function readHideoutProfile(hero,storage=storageOrNull()){
- try{const s=JSON.parse(storage?.getItem(HIDEOUT_KEY+heroOf(hero))||'null');if(s?.version!==1){const p=freshHideoutProfile(),old=Math.min(20,Math.max(0,Math.floor(Number(storage?.getItem('pink-wars-last-cleared'))||0)));p.completed=Array.from({length:old},(_,i)=>i+1);p.lastChapter=Math.min(20,old+1);return p;}const p=freshHideoutProfile();
+ try{const s=JSON.parse(storage?.getItem(HIDEOUT_KEY+heroOf(hero))||'null');if(s?.version!==1){const p=freshHideoutProfile(),old=Math.min(20,Math.max(0,Math.floor(Number(storage?.getItem('pink-wars-last-cleared'))||0)));p.completed=Array.from({length:old},(_,i)=>i+1);p.lastChapter=Math.min(20,old+1);return noxWithPlan(p,hero,storage);}const p=freshHideoutProfile();
   p.completed=[...new Set((Array.isArray(s.completed)?s.completed:[]).filter(n=>Number.isInteger(n)&&CHAPTER_ROUTES[n]))].sort((a,b)=>a-b);p.lastChapter=chapter(s.lastChapter);
   p.owned=[...new Set((Array.isArray(s.owned)?s.owned:[]).filter(validIndex))];p.selectedWeapon=validIndex(s.selectedWeapon)?s.selectedWeapon:null;
   if(Array.isArray(s.missionWeapons)&&s.missionWeapons.length)p.missionWeapons=restoreWeaponSlots(hero,s.missionWeapons,p.selectedWeapon);
@@ -72,7 +72,7 @@ export function readHideoutProfile(hero,storage=storageOrNull()){
    if(slots.length)p.activeLoadout={level:Number(s.activeLoadout.level),slots,selected:slots.includes(s.activeLoadout.selected)?s.activeLoadout.selected:slots[0]};
   }
   p.armorLevel=readNanoProfile(hero,storage).equippedSuit;p.health=Math.max(1,Math.min(100,Number(s.health)||100));p.shield=Math.max(0,Math.min(MAX_SAVED_SHIELD,Number(s.shield)||0));p.charges=Math.max(0,Math.min(4,Math.floor(Number(s.charges)||0)));
-  p.rested=s.rested===true;p.recharged=s.recharged===true;p.servicedSuit=Number.isInteger(s.servicedSuit)&&ARMOR_STAGES.some(t=>t.level===s.servicedSuit&&t.shield>0)?s.servicedSuit:null;p.choice=['escort','proof'].includes(s.choice)?s.choice:null;p.preparedAt=Number.isFinite(s.preparedAt)?s.preparedAt:0;p.pendingLevel=CHAPTER_ROUTES[s.pendingLevel]?Number(s.pendingLevel):null;p.fitness=normalizeFitness(s.fitness);p.nox=normalizeNox(s.nox);return p;
+  p.rested=s.rested===true;p.recharged=s.recharged===true;p.servicedSuit=Number.isInteger(s.servicedSuit)&&ARMOR_STAGES.some(t=>t.level===s.servicedSuit&&t.shield>0)?s.servicedSuit:null;p.choice=['escort','proof'].includes(s.choice)?s.choice:null;p.preparedAt=Number.isFinite(s.preparedAt)?s.preparedAt:0;p.pendingLevel=CHAPTER_ROUTES[s.pendingLevel]?Number(s.pendingLevel):null;p.fitness=normalizeFitness(s.fitness);p.nox=normalizeNox(s.nox);return noxWithPlan(p,hero,storage);
  }catch{return freshHideoutProfile();}
 }
 export function saveHideoutProfile(hero,profile,storage=storageOrNull()){

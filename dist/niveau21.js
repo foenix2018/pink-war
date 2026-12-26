@@ -60,7 +60,7 @@ const $=id=>document.getElementById(id),P=Math.PI, clamp=(n,a,b)=>Math.max(a,Mat
 const params=new URLSearchParams(location.search);
 const read=(k,fallback)=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
-const hero=(params.get('character')||read('pink-war-character','ghju'))==='lylu'?'lylu':'ghju',blue=hero==='lylu',speaker=blue?'Carla':'Gaby';
+const hero=(params.get('character')||read('pink-war-character','ghju'))==='lylu'?'lylu':'ghju',blue=hero==='lylu',speaker=blue?'Cara':'Gaby';
 const saveKey='pink-war-sables-radio-'+hero, noxKey='pink-war-sables-nox-plan', decodeKey='pink-war-sables-nox-guide-r07';
 const settings=(()=>{try{return JSON.parse(read('rosee-settings','{}'))||{}}catch{return {}}})();
 const qa=params.get('debug')==='1',fromCampaign=params.get('route')==='campaign';
@@ -201,7 +201,7 @@ function resetBodies(){
 }
 function pose(x,z,a,y){yaw=a;pitch=0;const p=game.player;Object.assign(p,{x,z,elevation:y??traversal.height(x,z,0,.3),yaw:a,grounded:true,verticalSpeed:0,crouched:false});Object.assign(game.planarVelocity,{x:0,z:0});}
 function stateWrite(){save(saveKey,JSON.stringify({phase:phase==='gallery'?'gallery':'surface',step,card,bulkhead,noxPlan,egressOpened,exitReached,completed:exitReached}));}
-function status(){const labels=['Suivre le signal de '+speaker+' au chaud-froid.','Explorer les galeries de la mine.','Ouvrir le sas d’ORDRE au bout de la galerie ouest.','Rétablir l’alimentation locale.','Pirater le signal avec '+speaker+' dans la salle Radio.','Copier les ordres dans les archives. Chercher les dossiers d’unités.','Revenir à la console radio : faire couper l’émission à '+speaker+'.',exitReached?'Sortie atteinte. Rejoindre les Jardins suspendus au chapitre 09.':'Signal coupé. Monter par la passerelle le long des murs et suivre la grotte jusqu’à la sortie.'];hud.setObjective({label:'LES SABLES MUETS',detail:labels[step]});}
+function status(){const labels=['Suivre le signal de '+speaker+' au chaud-froid.','Explorer les galeries de la mine.','Ouvrir le sas d’ORDRE au bout de la galerie ouest.','Rétablir l’alimentation locale.','Pirater le signal avec '+speaker+' dans la salle Radio.','Copier les ordres dans les archives. Chercher les dossiers d’unités.',fromCampaign&&!noxPlan?'Récupérer le plan de NOX-1 dans les archives.':'Revenir à la console radio : faire couper l’émission à '+speaker+'.',exitReached?'Sortie atteinte. Rejoindre les Jardins suspendus au chapitre 09.':'Signal coupé. Monter par la passerelle le long des murs et suivre la grotte jusqu’à la sortie.'];hud.setObjective({label:'LES SABLES MUETS',detail:labels[step]});}
 function closeInterlude(){reading=false;if(finishPanel.open)finishPanel.close();stableReset();last=0;}
 async function advanceInterlude(vr=false){
  if(step!==7||!exitReached)return;
@@ -484,6 +484,7 @@ function interact(){
   if(!gallery.read().power){say('La console ne répond pas. Rétablis l’alimentation.');return;}
   if(step>=7){say('La sortie se trouve au cinquième niveau. Prends la galerie technique et monte le long des murs.',6);return;}
   if(step===5){say('J’ai ouvert les archives. Copie les ordres avant qu’on coupe l’émission.');return;}
+  if(step===6&&fromCampaign&&!noxPlan){say('Le plan d’assemblage de NOX-1 est encore dans les archives. Récupère-le avant de couper le relais.',7);return;}
   startHack(step===6?'cut':'listen');
  }else if(id==='archive'||id==='nox'){
   if(step<5){say('Il faut d’abord accéder au signal dans la salle Radio.');return;}
@@ -560,7 +561,7 @@ function openArchiveTerminal(){
 function copyArchive(){
  if(openFile!=='archive')return;
  gallery.setArchive(true);journal='ORDRE_TRAFFIC';step=Math.max(step,6);
- say(step===7?'Ordres interceptés conservés.':'Destination du convoi copiée. Reviens à la console : on coupe la liaison d’ORDRE.',7);
+ say(step===7?'Ordres interceptés conservés.':'Schémas d’ORDRE copiés. Récupère le plan de NOX-1 puis reviens à la console : on coupe la liaison.',7);
 }
 function closeArchive(){
  if(!reading)return;reading=false;noxConsole?.close();archiveComputer?.close();$('archive').hidden=true;
