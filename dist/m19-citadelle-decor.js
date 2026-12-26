@@ -57,10 +57,8 @@ export const CITADELLE_SAS=Object.freeze([
  {id:'sas-armoire',x:17.38,z:-189.9,hx:.33,hz:.66,height:2},{id:'sas-caisses',x:7.75,z:-188.2,hx:.46,hz:.62,height:1.08},
 ].map(o=>Object.freeze({y:-3.2,height:4.6,kind:'sas',surface:'metal',...o})));
 const RANG=new Map(CITADELLE_ZONES.map((z,i)=>[z.id,i]));
-export function citadelleZoneAt(x,z){
- if(x>353.4)return 'ordre';if(x>294)return 'hall';if(x>199.6)return 'seuil';if(x>136)return 'usine';if(x>67)return 'cathedrale';if(x>37.4&&z<-320)return 'ascension';
- return z>-243.6?'forge':z>-305.2?'bassin':'galeries';
-}
+import {citadelleZoneAt} from './m19bis-room-location.js';
+export {citadelleZoneAt};
 // Une salle n'est dessinée derrière une porte que si cette porte laisse voir quelque chose.
 export function citadelleVoit(id,portes={}){
  const i=RANG.get(id),v=[id],ouvert=n=>(portes[n]??0)>.004;

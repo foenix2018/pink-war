@@ -3,7 +3,7 @@ import {zoneMix,createRecordedZoneAudio} from './recorded-zone-audio.js';
 import {TURBINES} from './m19bis-basin-plan.js';
 import {FAN_SITES} from './m19bis-tunnel-plan.js';
 import {DATA_RACKS,DATA_Y,DATA_Z} from './m19bis-data-plan.js';
-import {citadelleZoneAt} from './m19-citadelle-decor.js?v=optique-1';
+import {citadelleZoneAt} from './m19bis-room-location.js';
 const turbine=TURBINES.map((p,i)=>({id:'m19-turbine-'+i,room:'bassin',kind:'turbine',x:p.x,z:p.z,y:p.y,r:26,gain:.115}));
 const fan=FAN_SITES.map((p,i)=>({...p,id:'entrailles-vent-'+i,room:'galeries',kind:'vent',y:4.83,r:16,gain:.14}));
 const racks=DATA_RACKS.map(r=>({id:'m19-rack-'+r.id,room:'cathedrale',kind:'server',x:r.x,z:r.z-Math.sign(r.z-DATA_Z)*1.6,y:DATA_Y+1.6,r:18,gain:.043}));
