@@ -1,7 +1,7 @@
 // Fine worn paint, not oversized scratches across each small armour face.
-let cached;
-export function rempartSurfaces(T){
- if(cached)return cached;
+const cached=new Map();
+export function rempartSurfaces(T,upgraded=false){
+ if(cached.has(upgraded))return cached.get(upgraded);
  const n=512,paint=new Uint8Array(n*n*4),rough=new Uint8Array(n*n*4),height=new Uint8Array(n*n*4);
  const hash=(x,y,k=0)=>{let v=Math.imul(x+17+k*71,374761393)^Math.imul(y+43,668265263);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967296;};
  const smoothNoise=(x,y,span,k)=>{
@@ -13,17 +13,17 @@ export function rempartSurfaces(T){
   paint.set([v+2,v,v-1,255],i);const r=174+grain*16+cloud*25;rough.set([r,r,r,255],i);const h=125+grain*4+mottle*3;height.set([h,h,h,255],i);
  }
  // Irregular spalled paint exposes darker steel and bright fractured rims.
- for(let k=0;k<90;k++){
-  const cx=hash(k,19)*n,cy=hash(k,45)*n,rx=1.5+(hash(k,91)**4)*7,ry=.6+hash(k,27)*rx*.65;
+ for(let k=0;k<(upgraded?220:90);k++){
+  const cx=hash(k,19)*n,cy=hash(k,45)*n,rx=1.5+(hash(k,91)**4)*(upgraded?13:7),ry=.6+hash(k,27)*rx*.65;
   for(let dy=-Math.ceil(ry);dy<=ry;dy++)for(let dx=-Math.ceil(rx);dx<=rx;dx++){
    const dist=(dx/rx)**2+(dy/ry)**2,edge=.65+hash(dx+(cx|0),dy+(cy|0),7)*.4;if(dist>edge)continue;
    const x=((cx|0)+dx+n)%n,y=((cy|0)+dy+n)%n,i=(y*n+x)*4,g=hash(x,y,6),rim=dist>edge-.15;
-   const v=rim?196+g*25:133+g*22;paint.set([v,v+1,v+2,255],i);const h=rim?134:113;height.set([h,h,h,255],i);rough.set([rim?133:176,rim?133:176,rim?133:176,255],i);
+   const v=rim?(upgraded?220:196)+g*25:(upgraded?75:133)+g*22;paint.set([v,v+1,v+2,255],i);const h=rim?134:113;height.set([h,h,h,255],i);rough.set([rim?133:176,rim?133:176,rim?133:176,255],i);
   }
  }
- for(let k=0;k<1700;k++){
+ for(let k=0;k<(upgraded?2600:1700);k++){
   const x0=hash(k,91)*n|0,y0=hash(k,57)*n|0,len=2+(hash(k,17)**3)*32,bright=hash(k,131)>.38;
-  for(let j=0;j<len;j++){let x=(x0+j)%n,y=(y0+(j*.31|0))%n;if(hash(x,y,k)<.22)continue;const i=(y*n+x)*4,v=bright?215:101;paint.set([v,v,v,255],i);height.set([bright?133:119,bright?133:119,bright?133:119,255],i);}
+  for(let j=0;j<len;j++){let x=(x0+j)%n,y=(y0+(j*.31|0))%n;if(hash(x,y,k)<.22)continue;const i=(y*n+x)*4,v=bright?(upgraded?235:215):(upgraded?65:101);paint.set([v,v,v,255],i);height.set([bright?133:119,bright?133:119,bright?133:119,255],i);}
  }
  const texture=(data,color)=>{const t=new T.DataTexture(data,n,n);t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;};
  // A compact atlas is used only for actual stencils; marks are chipped, not illuminated.
@@ -47,5 +47,5 @@ export function rempartSurfaces(T){
   signalData.set([255,255,255,Math.min(255,alpha*255)],(y*signalSize+x)*4);
  }
  const signal=new T.DataTexture(signalData,signalSize,signalSize);signal.colorSpace=T.SRGBColorSpace;signal.magFilter=T.LinearFilter;signal.minFilter=T.LinearFilter;signal.needsUpdate=true;
- return cached={signal,paint:texture(paint,true),rough:texture(rough,false),height:texture(height,false),stencil};
+ const result={signal,paint:texture(paint,true),rough:texture(rough,false),height:texture(height,false),stencil};cached.set(upgraded,result);return result;
 }

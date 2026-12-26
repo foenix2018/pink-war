@@ -13,7 +13,7 @@ export function enemySightPoint(enemy){
  if(enemy.form==='se04'){const a=enemy.yaw||0;return {x:enemy.x-.42*Math.sin(a),y:(enemy.elevation||0)+3.83,z:enemy.z-.42*Math.cos(a)};}
  // SE-03 : optique centrale du modèle Blender (4,40 m), légèrement en avant du casque.
  if(enemy.form==='sentinel'){const a=enemy.yaw||0;return {x:enemy.x-.34*Math.sin(a),y:(enemy.elevation||0)+3.86,z:enemy.z-.34*Math.cos(a)};}
- const scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1),y=enemy.form==='brute'?2.52:enemy.form==='sp09'?SP09.opticY:enemy.form==='trooper'?1.58:isReco1(enemy.form)?RECO1.sensorY:enemy.form==='bulwark'?REMPART.sensorY:enemy.form==='probe'?.55:enemy.form==='scuttler'?.92:ROBOT_SENSOR_Y,z=enemy.form==='trooper'?-.08:isReco1(enemy.form)?-.11:enemy.form==='probe'?-.665:enemy.form==='scuttler'?-.673:-.156,angle=enemy.yaw||0;
+ const scale=enemyScale(enemy.form,enemy.elite)*(enemy.roomScale||1),y=enemy.form==='brute'?2.52:enemy.form==='sp09'?SP09.opticY:enemy.form==='trooper'?1.58:isReco1(enemy.form)?RECO1.sensorY:enemy.form==='bulwark'?REMPART.sensorY:enemy.form==='probe'?.55:enemy.form==='scuttler'?.92:ROBOT_SENSOR_Y,z=enemy.form==='trooper'?-.08:isReco1(enemy.form)?-.11:enemy.form==='probe'?-.665:enemy.form==='scuttler'?-.673:enemy.form==='bulwark'?REMPART.sensorZ:-.156,angle=enemy.yaw||0;
  return {x:enemy.x+z*Math.sin(angle)*scale,y:(enemy.elevation||0)+(y-ROBOT_CROUCH_DROP*(enemy.coverCrouch||0))*scale,z:enemy.z+z*Math.cos(angle)*scale};
 }
 // Chest durability distinguishes light frames, infantry and armoured chassis.
@@ -141,7 +141,7 @@ export function robotTargetSpheres(enemy){
     ['limb',-.54,1.22,0,.23],['limb',.54,1.22,0,.23],
     ['limb',-.2,.55,0,.29],['limb',.2,.55,0,.29]
   ];
-  if(enemy.form==='bulwark')for(const zone of zones){if(zone[0]==='head'){zone[2]=1.738;zone[3]=-.20;zone[4]=.18;}else if(zone[0]==='limb'&&zone[2]>1){zone[1]=Math.sign(zone[1])*.64;zone[2]=1.15;zone[3]=-.18;zone[4]=.34;}}
+  if(enemy.form==='bulwark')for(const zone of zones){if(zone[0]==='head'){zone[2]=REMPART.sensorY;zone[3]=REMPART.sensorZ;zone[4]=.19;}else if(zone[0]==='limb'&&zone[2]>1){zone[1]=Math.sign(zone[1])*.64;zone[2]=1.15;zone[3]=-.18;zone[4]=.34;}}
  return zones.map(([zone,ox,oy,oz,r])=>{
   if(crawl)oz*=RPT17_DEPTH_SCALE;
   const lowered=oy-(enemy.form==='se04'||enemy.form==='sentinel'?0:enemy.coverCrouch||0)*(oy>1?.52:.16);

@@ -23,10 +23,11 @@ function footSupportPoints(detail,chassisFinish){
 export function createRempart({elite=false,environment=null,detail='high',chassisFinish=null}={}){
  const asset=reco1Assets(),states={motion:'idle',aim:false,mode:'patrol'},root=new T.Group(),visual=new T.Group();
  const armRest=new Map(),aimQ=new T.Quaternion(),parentQ=new T.Quaternion(),point=new T.Vector3(),shoulderPoint=new T.Vector3(),direction=new T.Vector3(),delta=new T.Quaternion();
+ const isM12=chassisFinish==='m12';
  let bodyBind=null,lastEnemy=null;const bodyMotion=new T.Matrix4(),weaponOffset={x:0,y:0,z:0};
  // Elbows follow a point on the moving thorax; aiming stabilises orientation,
  // rather than pinning the weapon in the character's stationary root frame.
- const rempartRig={proportions:REMPART.proportions,afterPose:({actor,bones,pose:p})=>{
+ const rempartRig={proportions:REMPART.proportions,limitRunHover:!isM12,afterPose:({actor,bones,pose:p})=>{
   const thorax=bones.get('mixamorigSpine2');
   if(!bodyBind)bodyBind=thorax.matrixWorld.clone().invert();
   bodyMotion.multiplyMatrices(thorax.matrixWorld,bodyBind);
@@ -36,7 +37,7 @@ export function createRempart({elite=false,environment=null,detail='high',chassi
    if(!armRest.has(side))armRest.set(side,{upper:upper.getWorldQuaternion(new T.Quaternion()),fore:fore.getWorldQuaternion(new T.Quaternion()),direction:fore.getWorldPosition(new T.Vector3()).sub(shoulderPoint).normalize()});
    const rest=armRest.get(side),right=side==='Right';
    point.set(right?-.52:.52,1.20+(right?0:(p.guard||0)*.06),.025).applyMatrix4(bodyMotion);
-   if(!right)point.y=Math.max(1.02,point.y); // Keep the long shield clear of the floor when ducking.
+   if(!right)point.y=Math.max(isM12?1.02:1.15,point.y); // Keep the long shield clear of the floor when ducking.
    if(right){weaponOffset.x=-(point.x+.52);weaponOffset.y=point.y-1.20+REMPART.crouchDrop*(p.coverCrouch||0);weaponOffset.z=-(point.z-.025);}
    direction.copy(point).sub(shoulderPoint).normalize();delta.setFromUnitVectors(rest.direction,direction);
    aimQ.copy(delta).multiply(rest.upper);upper.quaternion.copy(upper.parent.getWorldQuaternion(parentQ).invert().multiply(aimQ));actor.updateMatrixWorld(true);
@@ -48,20 +49,33 @@ export function createRempart({elite=false,environment=null,detail='high',chassi
  const pose=createReco1Pose(asset,states,rempartRig);
  pose.gun.visible=false;pose.setPose({aimPitch:0,aimYaw:0});pose.update(0,0,0);
  root.add(visual);visual.rotation.y=Math.PI;root.scale.setScalar(enemyScale('bulwark',elite));
- const wear=rempartSurfaces(T);
- let base=materialCache.get(environment||asset);
+ const wear=rempartSurfaces(T,!isM12);
+ const materialKey=environment||asset;
+ let entries=materialCache.get(materialKey);if(!entries){entries=new Map();materialCache.set(materialKey,entries);}
+ let base=entries.get(isM12);
  if(!base){base={
-  plate:new T.MeshStandardMaterial({color:0x505357,map:wear.paint,roughnessMap:wear.rough,bumpMap:wear.height,bumpScale:.0012,roughness:.84,metalness:.62,envMap:environment,envMapIntensity:.55}),
+  plate:new T.MeshStandardMaterial({color:0x655b5a,map:wear.paint,roughnessMap:wear.rough,bumpMap:wear.height,bumpScale:.002,roughness:.60,metalness:.76,envMap:environment,envMapIntensity:.55}),
   dark:new T.MeshStandardMaterial({color:0x171a1c,roughness:.68,metalness:.7,envMap:environment,envMapIntensity:.5}),
   metal:new T.MeshStandardMaterial({color:0x555b61,roughness:.40,metalness:.85,envMap:environment,envMapIntensity:.7}),
   red:new T.MeshBasicMaterial({color:0xff0a21,map:wear.signal,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),
   eye:new T.MeshBasicMaterial({color:ENEMY_OPTICS.idle,map:wear.signal,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),
+  mark:new T.MeshStandardMaterial({color:0xa6a198,map:wear.paint,roughness:.86,metalness:.25,polygonOffset:true,polygonOffsetFactor:-1}),
   decal:new T.MeshStandardMaterial({color:0xffffff,map:wear.stencil,transparent:true,alphaTest:.3,roughness:.95,metalness:.05,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})
- };materialCache.set(environment||asset,base);}
+ };entries.set(isM12,base);}
  const materials={...base,eye:base.eye.clone()};
+ if(isM12){materials.plate=base.plate.clone();materials.plate.color.setHex(0x505357);materials.plate.roughness=.84;materials.plate.metalness=.62;materials.plate.bumpScale=.0012;}
  const variant=detail+(chassisFinish==='m12'?':m12':''),data=rempartGeometry(detail,chassisFinish),nativeBones=[...pose.bones.values()];
+ // The cannon's six barrels are a rigid, separately rotating skin group.
+ // Its bind frame is the existing muzzle axis, so spin does not affect projectile alignment.
+ let rotor=null,rotorRest=null;
+ if(!isM12){
+  const fore=pose.bones.get('mixamorigRightForeArm'),axis=new T.Matrix4().makeTranslation(-.52,1.12,.025);
+  rotor=new T.Bone();rotor.name='CannonRotor';fore.add(rotor);
+  const local=fore.matrixWorld.clone().invert().multiply(axis);local.decompose(rotor.position,rotor.quaternion,rotor.scale);
+  rotorRest=rotor.quaternion.clone();pose.actor.updateMatrixWorld(true);nativeBones.push(rotor);
+ }
  if(!geometryCache.has(variant)){
-  const mapping=data.names.map(n=>nativeBones.findIndex(b=>b.name==='mixamorig'+n));
+  const mapping=data.names.map(n=>nativeBones.findIndex(b=>b.name===(n==='CannonRotor'?n:'mixamorig'+n)));
   geometryCache.set(variant,data.parts.map(part=>{const geometry=part.geometry.clone(),indices=geometry.attributes.skinIndex;for(let i=0;i<indices.count;i++)indices.setX(i,mapping[indices.getX(i)]);return {geometry,key:part.key};}));
  }
  // These are the actual 41 native bones, not an independent animation approximation.
@@ -77,23 +91,29 @@ export function createRempart({elite=false,environment=null,detail='high',chassi
  for(const part of geometryCache.get(variant)){
   const mesh=new T.SkinnedMesh(part.geometry,materials[part.key]);mesh.name='B-11 / '+part.key;mesh.bindMode=T.DetachedBindMode;mesh.bind(skeleton,new T.Matrix4());mesh.castShadow=!['red','eye','decal'].includes(part.key);mesh.receiveShadow=mesh.castShadow;mesh.boundingSphere=part.geometry.boundingSphere?.clone()||new T.Sphere(new T.Vector3(0,1,0),2);mesh.boundingSphere.radius+=.6;visual.add(mesh);
  }
- Object.assign(root.userData,{form:'bulwark',designRevision:'B-11 / reference chassis / native RECO1 rig',nativeSkeleton:pose.skeleton,skeleton,humanoidReference:{source:asset.source,sourceBoneCount:41},optics:materials.eye,reco1Pose:pose,profile:{name:'Rempart B-11'},sensorAnchor:[0,REMPART.sensorY],supportHeight:0});
+ Object.assign(root.userData,{form:'bulwark',designRevision:isM12?'B-11 / reference chassis / native RECO1 rig':'B-11 REMpart V2 / siege shield / native RECO1 rig',nativeSkeleton:pose.skeleton,skeleton,humanoidReference:{source:asset.source,sourceBoneCount:41},optics:materials.eye,reco1Pose:pose,profile:{name:'Rempart B-11'},sensorAnchor:[0,REMPART.sensorY],supportHeight:0});
  const cannonBind=pose.bones.get('mixamorigRightForeArm').matrixWorld.clone().invert(),borePoint=new T.Vector3(...REMPART.cannonMuzzle).applyMatrix4(cannonBind),boreEnd=new T.Vector3(...REMPART.cannonMuzzle).add(new T.Vector3(0,0,1)).applyMatrix4(cannonBind);
  root.userData.muzzle=()=>{root.updateMatrixWorld(true);const m=pose.bones.get('mixamorigRightForeArm').matrixWorld,origin=borePoint.clone().applyMatrix4(m),end=boreEnd.clone().applyMatrix4(m);visual.localToWorld(origin);visual.localToWorld(end);return {origin,direction:end.sub(origin).normalize()};};
- let previous=null,px=0,pz=0,speed=0;
+ let previous=null,px=0,pz=0,speed=0,spin=0,omega=0;const rotorQ=new T.Quaternion(),axisZ=new T.Vector3(0,0,1);
  const impactMotion=createImpactMotion();
  root.userData.animate=(time,phase=0,moving=true,enemy={},simulationTime=time)=>{
   const elapsed=previous===null?0:Math.max(0,time-previous),dt=Math.min(.1,elapsed),x=enemy.x??root.position.x,z=enemy.z??root.position.z,dist=Math.hypot(x-px,z-pz);
   const measured=moving&&elapsed>0&&dist<2&&(enemy.stunnedUntil||0)<=simulationTime?Math.min(5,dist/elapsed):0;speed+=(measured-speed)*(1-Math.exp(-dt*18));if(measured<.01&&speed<.03)speed=0;previous=time;px=x;pz=z;
   const impact=impactMotion.update(dt,simulationTime,enemy.hitImpulse);
   const alert=enemyAlertState(enemy,simulationTime);states.motion=speed>2.9?'run':speed>.06?'walk':'idle';states.aim=alert!=='idle';states.mode=alert==='engaged'?'attack':alert==='alert'?'search':'patrol';
-  pose.setPose({speed,guard:(enemy.combatPose||enemy.tactics?.state)==='guard'?1:0,coverCrouch:enemy.coverCrouch||0,aimPitch:T.MathUtils.clamp(enemy.aimPitch||0,REMPART.minPitch,REMPART.maxPitch),aimYaw:enemy.aimYaw||0,impact:enemy.hitImpulse?impact:null,hitPulse:enemy.hitImpulse?0:Math.max(0,1-(simulationTime-(enemy.hitAt??-99))/.22)});pose.update(dt,time,0);
+  pose.setPose({speed,grounded:true,guard:(enemy.combatPose||enemy.tactics?.state)==='guard'?1:0,coverCrouch:enemy.coverCrouch||0,aimPitch:T.MathUtils.clamp(enemy.aimPitch||0,REMPART.minPitch,REMPART.maxPitch),aimYaw:enemy.aimYaw||0,impact:enemy.hitImpulse?impact:null,hitPulse:enemy.hitImpulse?0:Math.max(0,1-(simulationTime-(enemy.hitAt??-99))/.22)});pose.update(dt,time,0);
+  if(rotor){
+   const age=simulationTime-(enemy.lastShotAt??-99),target=age>=0&&age<.38?26:0;
+   omega+=(target-omega)*(1-Math.exp(-dt*(target?10:4)));spin=(spin+omega*dt)%(Math.PI*2);
+   rotor.quaternion.copy(rotorRest).multiply(rotorQ.setFromAxisAngle(axisZ,spin));pose.actor.updateMatrixWorld(true);
+   root.userData.rotorSpeed=omega;
+  }
   if(lastEnemy&&lastEnemy!==enemy)clearRempartWeaponMotion(lastEnemy,weaponOffset);
   lastEnemy=enemy;setRempartWeaponMotion(enemy,weaponOffset);
-  materials.eye.color.setHex(ENEMY_OPTICS[alert]);root.userData.alertState=alert;root.userData.motionSpeed=speed;root.userData.nativeMotion=states.motion;
+  materials.eye.color.setHex(!isM12&&alert==='idle'?0xff2634:ENEMY_OPTICS[alert]);root.userData.alertState=alert;root.userData.motionSpeed=speed;root.userData.nativeMotion=states.motion;
  };
  if(chassisFinish==='m12')root.userData.chassisFinish='AEGIS / collier et axes du Rempart';
  root.userData.animate(0,0,false,{},0);
- root.userData.modelStats={nativeBones:41,batches:geometryCache.get(variant).length,triangles:geometryCache.get(variant).reduce((n,p)=>n+p.geometry.attributes.position.count/3,0)};
- let disposed=false;const dispose=()=>{if(disposed)return;disposed=true;if(lastEnemy)clearRempartWeaponMotion(lastEnemy,weaponOffset);pose.dispose();skeleton.dispose();materials.eye.dispose();};root.addEventListener('removed',dispose);root.userData.dispose=dispose;return root;
+ root.userData.modelStats={nativeBones:41,mechanicalBones:rotor?1:0,batches:geometryCache.get(variant).length,triangles:geometryCache.get(variant).reduce((n,p)=>n+p.geometry.attributes.position.count/3,0)};
+ let disposed=false;const dispose=()=>{if(disposed)return;disposed=true;if(lastEnemy)clearRempartWeaponMotion(lastEnemy,weaponOffset);pose.dispose();skeleton.dispose();materials.eye.dispose();if(isM12)materials.plate.dispose();};root.addEventListener('removed',dispose);root.userData.dispose=dispose;return root;
 }
