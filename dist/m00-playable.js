@@ -120,6 +120,7 @@ function updateHUD(force=false){
  hud.update(game,{capabilities:{level:0},calme:'préquel civil, sans armure ni arme'});
  hud.setObjective({label:'PRÉQUEL · '+s.name,detail:s.objective,guided:!state.finished,guidance:guide(force)});
  hud.setCompanionAvailable(!!s.adult);
+ const portrait=hud.root.querySelector('.pw-hud-companion');if(portrait&&s.adult){portrait.disabled=true;portrait.setAttribute('aria-label',state.hero==='lylu'?'CAR-14 accompagne LYLU':'GAB-1 accompagne GHJU');portrait.removeAttribute('aria-controls');}
  hud.setContext(!dialogue&&!state.finished&&readyToAct(state.stage,state.hero,p)?s.action:'');
  $('prequel-dot').hidden=!!dialogue||!readyToAct(state.stage,state.hero,p);
 }
