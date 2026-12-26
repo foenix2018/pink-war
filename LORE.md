@@ -1,3 +1,5 @@
+> **Référence actuelle : [Bible narrative V3 — Gold Standard](docs/pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md), validée le 26 décembre 2026.** Le texte historique ci-dessous est conservé pour référence ; la V3 prévaut en cas de divergence.
+
 # Pink war — Après la chute
 
 ## Canon confirmé

@@ -1,3 +1,5 @@
+> **ARCHIVE — V2 remplacée par la [bible V3, Gold Standard](BIBLE_NARRATIVE_V3_GOLD_STANDARD.md), validée par Antony le 26 décembre 2026 à 16 h 14 (UTC+4).** Le document ci-dessous est conservé sans réécriture à des fins historiques. En cas de divergence, appliquer la V3 et signaler les incohérences à résoudre avant de modifier le jeu.
+
 > **RÉFÉRENCE NARRATIVE EN VIGUEUR — 31 octobre 2026.** Cette bible, fournie par le créateur, remplace
 > `BIBLE_NARRATIVE_V1.md` (« La Fracture ») pour l’histoire, les factions, la chronologie et les personnages.
 > Application dans le jeu : [MISE_A_JOUR_374.md](MISE_A_JOUR_374.md). Texte du créateur reproduit tel quel.

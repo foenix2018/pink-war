@@ -1,3 +1,5 @@
+> **Référence actuelle : [Bible narrative V3 — Gold Standard](pink-wars/BIBLE_NARRATIVE_V3_GOLD_STANDARD.md), validée le 26 décembre 2026.** Le texte historique ci-dessous est conservé pour référence ; la V3 prévaut en cas de divergence.
+
 # Pink War — bible narrative
 
 Canon du premier chapitre, établi à partir des choix de l’utilisateur et de l’histoire écrite ensemble. Les chapitres suivants décrivent la direction de la campagne ; seule la mission 1 est livrée, avec sa carte dédiée et sa patrouille d’occupation en 3.33.
