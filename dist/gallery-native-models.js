@@ -53,8 +53,10 @@ export async function nativeGalleryExtra(T,name,{low=false}={}){
  if(name==='CONVERGENCE PRIME'){
   const {makePrimeArt}=await import('./m20-prime-art.js');
   const assembly=new T.Group(),art=makePrimeArt(T,assembly,{low:true}),root=art.model;
+  // The actual GLB replaces the provisional reactor. Wait before the camera measures its dimensions.
+  const loaded=await art.ready;
   if(!root)throw Error('Noyau de CONVERGENCE PRIME introuvable.');
-  return {root,source:'CONVERGENCE PRIME · noyau et anneaux natifs du combat',dispose:()=>{art.root.attach(root);disposeGroup(assembly);}};
+  return {root,source:loaded?'CONVERGENCE PRIME · noyau et anneaux natifs du combat':'CONVERGENCE PRIME · réacteur de secours (GLB indisponible)',dispose:()=>{art.root.attach(root);disposeGroup(assembly);}};
  }
  return null;
 }

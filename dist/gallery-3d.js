@@ -141,7 +141,7 @@ async function actualObject(name){
    soldier,kit,dispose(){soldier.root.removeFromParent();soldier.dispose();emblem.dispose();}};
  }
  if(extraNames.has(name)){
-  const {nativeGalleryExtra}=await import('./gallery-native-models.js?v=rx2');
+  const {nativeGalleryExtra}=await import('./gallery-native-models.js?v=rx2-framing-1');
   const entry=await nativeGalleryExtra(T,name,{low:tabletOrMobile});if(entry)return entry;
  }
  if(name==='GAB-1'||name==='CAR-14'){
