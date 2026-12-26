@@ -31,9 +31,7 @@ export const MORNING_LINES=Object.freeze([
  {at:7.62,to:10.72,who:'LYLU',text:'Tu crois qu’elles ont eu peur ?'},
  {at:12.26,to:13.20,who:'GHJU',text:'Oui.'},
  {at:14.94,to:18.62,who:'LYLU',text:'Alors pourquoi elles l’ont fait ?'},
- {at:20.36,to:26.3,who:'GHJU',text:'Parce qu’elles nous aimaient davantage qu’elles n’avaient peur.'},
- {at:31.05+DIALOGUE_EXTENSION,to:36.0+DIALOGUE_EXTENSION,who:'LYLU',text:'J’aurais juste voulu leur dire merci une dernière fois.'},
- {at:37.70+DIALOGUE_EXTENSION,to:41.30+DIALOGUE_EXTENSION,who:'GHJU',text:'Peut-être qu’elles nous ont entendus.'}
+ {at:20.36,to:26.3,who:'GHJU',text:'Parce qu’elles nous aimaient davantage qu’elles n’avaient peur.'}
 ]);
 export const WEAPON_INSERT_START=2.91;
 export const HELMET_LIFT_INSERT=4.625;

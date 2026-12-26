@@ -29,8 +29,8 @@ Référence exclusive : [BIBLE_NARRATIVE_V3_GOLD_STANDARD.md](BIBLE_NARRATIVE_V3
 | N18 | Ingénieure HELIX et règle du consentement explicites. | Scène de nuit/sphères seules et message ; ne pas divulguer le sacrifice avant l'heure. |
 | N19 | Dialogues exacts ORDRE/GHJU/LYLU et dernière nuit. | Vérifier les trois relais et la transition effective. |
 | N20 | Rapports et ending n'affirment plus la disparition irréversible des consciences ; autorité humaine restaurée. | NOX tient la porte ; révélation de Prime ; choix des deux, « Lâcher » maintenu / relâché, quatre notes puis réponse LYLU, silence et appel sans réponse. Vérifier l'ordre des événements effectifs et les répliques de la scène de séparation. |
-| Épilogue | Pas de changement de la cinématique lors de cette étape. | Message 05 h, montre remise en marche, marche jouable, armes au sol, retrait casques de dos, plan droit de LYLU, échange exact puis travelling entre les deux. |
-| Post-générique | Non modifié durant cette étape pour ne pas casser les essais de reconstruction existants. | DOORS 095, deux points convergent en violet une fraction de seconde, coupure, machines et trois notes uniquement ; le mode galerie/reconstruction n'est pas le canon de la scène finale. Tester son et écran noir. |
+| Épilogue | Quatre répliques V3 exactes ; deux anciennes répliques ajoutées ont été retirées. Les caméras, durées et mouvements restent inchangés. | Message 05 h, montre remise en marche, marche jouable, armes au sol, retrait casques de dos, plan droit de LYLU, échange exact puis travelling entre les deux. |
+| Post-générique | L'acte officiel s'arrête définitivement sur DOORS 095, noir, machines et trois notes. Le trajet chambre/reconstruction reste disponible sur appel explicite en mode essai, hors parcours principal. | Tester son réellement audible sur Safari / iPhone / Mac, et le retour du film au menu. La coupe audio existante s'arrête avant la 4e attaque et le temps final est silencieux. |
 
 ## Continuité / sauvegarde
 

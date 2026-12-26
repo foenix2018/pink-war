@@ -3,6 +3,11 @@ import {Assembly,matrix} from './geo.js';
 import {ease} from './m20-post-credits-rules.js?v=montage-final-3';
 
 export const DOORS=Object.freeze({track:2.35,close:7.60,power:8.15,boot:8.64,pink:10.60,blue:12.35,approach:13.45,violet:15.15,black:15.40,audio:15.57,end:20.60});
+// V3: play the existing motif, but deliberately omit its fourth attack at 2.7 s.
+export const GOLD_POST_CREDIT_AUDIO=Object.freeze([
+ Object.freeze({at:DOORS.audio,name:'doors-machines',pan:0,file:'assets/sfx/factory-machinery-loop.mp3',len:2.70,vol:.24}),
+ Object.freeze({at:DOORS.audio+.46,name:'doors-three-notes',pan:0,file:'assets/sfx/pw-crt-4-notes.mp3',len:2.46,vol:.94}),
+]);
 export function doorsAt(t){
  const b=DOORS, phase=t>=b.black?'black':t>=b.violet?'violet':t>=b.blue?'pair':t>=b.pink?'pink':t>=b.boot?'boot':t>=b.power?'power':'off';
  const dots=[];
