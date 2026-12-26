@@ -69,7 +69,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m12-layout.js?v=centrale238';
 import {createResonanceMemoryAudio} from './m12-resonance-audio.js';
-import {createM12Art} from './m12-art.js?v=blender-aegis-fitouts-1';
+import {createM12Art} from './m12-art.js?v=blender-aegis-residual-2';
 import {createM12Mission} from './m12-mission.js?v=centrale238-fluidite-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
