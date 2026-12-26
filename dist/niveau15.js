@@ -1,3 +1,4 @@
+import {attachM15FamilyRegister} from './m15-family-register-blender.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {preloadM15SurfaceBake} from './m15-surface-bake.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
@@ -98,7 +99,7 @@ let reading=null,lamp=null,lampMode='auto',lampOn=false,cityBed=null,subtitlePla
 // Poste du registre familial (zone calme, après l'archive familiale) : enquête partagée entre GHJU et LYLU.
 const ENQ15='ch15-quatre',LOCK15='coffre-famille';
 const enquete=createInvestigation({storage:(()=>{try{return localStorage;}catch{return null;}})()});
-let postProps=null,postDialog=null,lastClues=[];
+let postProps=null,postDialog=null,lastClues=[],familyRegisterReady=Promise.resolve();
 const clueNote=fresh=>fresh.length?['Indice noté : '+fresh.map(c=>c.label).join(' · ')+'. Il est sur le tableau du poste du registre familial.']:[];
 const postLines=()=>enquete.board(ENQ15).map(c=>(c.found?'+ ':'? ')+(c.found?c.label:'à trouver'));
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
@@ -200,7 +201,7 @@ function createWorld(profile,surfaceBake=null){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
  art=createM15Art(T,scene,{surfaceBake,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(m15WorldCollisions());
- if(!postProps){postProps=buildFamilyPost(T,{x:VEILLE_POST.x,y:VEILLE_POST.y,z:VEILLE_POST.z,yaw:VEILLE_POST.yaw});scene.add(postProps.group);}
+ if(!postProps){postProps=buildFamilyPost(T,{x:VEILLE_POST.x,y:VEILLE_POST.y,z:VEILLE_POST.z,yaw:VEILLE_POST.yaw});scene.add(postProps.group);familyRegisterReady=attachM15FamilyRegister(T,postProps.group,{compact:low()||profile.phone&&activeQuality!=='high'});}
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
@@ -604,7 +605,7 @@ async function boot(){
   traversal.navigation.rasterizeSolid=makeHeightfieldNavigationRaster(traversal.navigation.surface);
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(profile,await surfaceTask);
-  await art.ready;
+  await art.ready;await familyRegisterReady;
   if(creatorMode(params)==='control'){
    resize();
    const {startCreatorInspection}=await import('./creator-inspection.js');
@@ -707,7 +708,7 @@ window.__PINK_M15=Object.freeze({
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,nyx:mission?.nyx,nyxGate:mission?.nyxGate,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),soundscape:cityBed?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
+  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),familyRegister:postProps?.group?.userData?.familyRegisterBlender,soundscape:cityBed?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{cover:()=>playerCover.snapshot(),architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>e.m15Nyx||(keepBoss&&e.n08));mission.update(1/60);},
@@ -718,3 +719,4 @@ window.__PINK_M15=Object.freeze({
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
 window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalWarmup?.reset();arrivalPresentation?.dispose();}});
+
