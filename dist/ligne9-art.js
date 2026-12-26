@@ -1,3 +1,4 @@
+import {bindLigne9Photo} from './m05-hf-materials.js?v=1';
 import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {finishOrmeLift} from './m05-orme-lift.js';
 import {layHydraulicCell,makeFixtureSelector} from './m05-cellule-hydraulique.js?v=87';
@@ -107,7 +108,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     concrete: pbr('concrete_wall_006', { tile: 3, color: 0xa7a59f, label: 'béton' }),
     ceiling: pbr('concrete_wall_006', { tile: 4, color: 0x7d7b77, label: 'voûte' }),
     asphalt: pbr('asphalt_03', { tile: 3, color: 0x777d82, roughness: .5, metalness: .025, label: 'chaussée mouillée' }),
-    trackbed: pbr('concrete_wall_006', { tile: 2, color: 0x3a3631, label: 'ballast' }),
+    trackbed: flat(0x3a3631,.96,0,{name:'ballast'}),
     dark: flat(0x1c2126, .5, .6), steel: pbr('metal_plate',{tile:1.6,color:0x9ba5ab,roughness:.48,metalness:.7,normal:.35}), black: flat(0x0b0d10, .7, .3), rail: pbr('metal_plate',{tile:1.1,color:0xa8aaa8,roughness:.36,metalness:.82,normal:.22}),
     wood: flat(0x5d4532, .85, 0), fabric: flat(0x4e5640, .95, 0), canvasRed: flat(0x7a3530, .95, 0, { side: T.DoubleSide }), canvasBlue: flat(0x2f4a63, .95, 0, { side: T.DoubleSide }),
     orange: flat(0xc05a26, .8, 0), yellow: flat(0xc9a227, .6, .1), glass: flat(0x7f98a8, .05, .6, { transparent: true, opacity: .22, depthWrite: false }),
@@ -415,23 +416,13 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   M.walkTile=pbr('dirty_tiles',{tile:1.6,color:0x9caaa8,roughness:.95,label:'dalles de correspondance'});
   M.aidFloor=pbr('worn_tile_floor',{tile:2.0,color:0x93aaad,roughness:.96,label:'sol mat du poste AEGIS'});
   M.quayFloor=pbr('anti_skid_tiles',{tile:1.9,color:0x9aaab0,roughness:.86,label:'dalles du quai'});
-  const salvagedBoards=canvasTexture(T,256,256,(c,w,h)=>{
-    const rand=seeded(500981);
-    for(let i=0;i<8;i++){
-      const y=i*32,c0=97+Math.round(rand()*35),x=Math.round(rand()*220);
-      c.fillStyle=`rgb(${c0},${c0-23},${c0-41})`;c.fillRect(0,y,w,32);
-      for(let j=0;j<20;j++){c.fillStyle=j%3?'#3f2a19':'#a97b54';c.globalAlpha=.12+rand()*.16;c.fillRect(rand()*w,y+rand()*30,22+rand()*120,.4+rand()*.8);}
-      c.globalAlpha=1;c.fillStyle='#322822';c.fillRect(0,y,w,1.4);c.fillRect(x,y,1.5,31);
-      c.fillStyle='#bb9a75';c.fillRect(0,y+1.6,w,.65);
-      for(const q of [-1,1]){c.fillStyle='#40352b';c.beginPath();c.arc(x+q*7,y+16,1.3,0,TAU);c.fill();}
-    }
-  },{repeat:true});
-  M.shelterFloor=flat(0xd0b699,.96,.01,{map:salvagedBoards,name:'planches de récupération'});
-  M.shelterFloor.userData.tile=2.3;
-  const ballastMap=loader.load('./assets/cc0/gravel_embedded_concrete_diff_512.jpg');
-  ballastMap.wrapS=ballastMap.wrapT=T.RepeatWrapping;ballastMap.colorSpace=T.SRGBColorSpace;
-  M.floorBallast=flat(0x70665b,.99,0,{map:ballastMap,name:'ballast compact des rails'});M.floorBallast.userData.tile=2.4;
-  M.lowTrackBallast=flat(0x62686c,.94,.015,{map:ballastMap,name:"granulat gris de la voie basse"});M.lowTrackBallast.userData.tile=2.3;
+  M.shelterFloor=flat(0x765d46,.96,.01,{name:'planches de récupération'});
+  M.floorBallast=flat(0x70665b,.99,0,{name:'ballast compact des rails'});
+  M.lowTrackBallast=flat(0x62686c,.94,.015,{name:"granulat gris de la voie basse"});
+  const photoOptions={low,onLoad:()=>{stats.textures++;}};
+  bindLigne9Photo(T,loader,assets,'boards',[M.shelterFloor,M.wood],photoOptions);
+  bindLigne9Photo(T,loader,assets,'ballast',[M.trackbed,M.floorBallast,M.lowTrackBallast],photoOptions);
+  bindLigne9Photo(T,loader,assets,'linen',[M.fabric,M.canvasRed,M.canvasBlue],photoOptions);
   M.metroGlazing=flat(0x779a99,.14,.35,{transparent:true,opacity:.235,depthWrite:false,forceSinglePass:true});
   M.floorJoint=flat(0x283034,.96,.20);
 

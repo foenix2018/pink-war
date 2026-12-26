@@ -12,7 +12,7 @@ export const SOURCES=Object.freeze([
  ...[26,36,46].map(z=>({id:'p9-'+z,room:'pompes',kind:'generator',x:-86,z,y:1.5,r:20,gain:.075,on:['pompes']}))
 ]);
 export const mix=(p,yaw,options)=>zoneMix(p,yaw,options,SOURCES,roomAt,id=>ROOMS.find(a=>a.id===id)?.ceiling);
-export const createAcoustics=ctx=>createRecordedZoneAudio(ctx,{mix,sourceCount:SOURCES.length,files:{vent:'./audio/cc0-machinery/air-vent.mp3',generator:'./audio/cc0-machinery/generator.ogg',water:'./audio/cc0-nature/amb_waterfall.ogg'}});
+export const createAcoustics=ctx=>createRecordedZoneAudio(ctx,{mix,sourceCount:SOURCES.length,files:{vent:'./audio/cc0-machinery/air-vent.mp3',generator:'./assets/ligne9/hf/pump-ondrosik.mp3',water:'./audio/cc0-nature/amb_waterfall.ogg'}});
 
 // A restored checkpoint retains completed pumps; a live hold represents the running startup phase.
 export function acousticFlags(mission,flooding=false){return [...new Set([...(flooding?['flooding']:[]),...(mission?.done||[]),...(mission?.hold?.name==='pompes'?['pompes']:[])])];}
