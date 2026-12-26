@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "asset": "school-vesper.glb",
+  "units": "m",
+  "up": "Y",
+  "worldCoordinates": true,
+  "bounds": {
+    "min": [
+      -24.5,
+      -0.26,
+      10.6
+    ],
+    "max": [
+      -13.935,
+      7.22,
+      25.0
+    ]
+  },
+  "entrance": [
+    -14.83,
+    0,
+    17.8
+  ],
+  "pavement": [
+    -13.55,
+    0,
+    17.8
+  ],
+  "emissiveMaterial": "École lumière / état même cycle",
+  "collision": "Existing CITY_BOUNDS unchanged; asset solid geometry outside x=-14.2 walk corridor; parvis y<=.072."
+}

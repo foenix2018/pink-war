@@ -11,15 +11,17 @@ import {createVesperScreens} from './m00-vesper-screen.js';
 import {createCompanionModel} from './companion-model.js';
 import {createVesperLife} from './m00-vesper-life.js';
 import {vesperFrame} from './m00-vesper-plan.js';
+import {disposeVesperAsset} from './m00-vesper-blender.js';
 import {createMedicalCradles} from './m00-medical-cradles.js';
 
-export function createVesperWorld(T,{compact=false,playable=false}={}){
+export function createVesperWorld(T,{compact=false,playable=false,blenderAssets=null}={}){
  const scene=new T.Scene(),city=new T.Group();scene.add(city);
  const ward=new T.Group();ward.name='Vesper / archive du complexe médical';scene.add(ward);
  const life=createVesperLife(T,city,{compact,medical:playable?null:ward});
  let disposed=false;
  const camera=new T.PerspectiveCamera(60,2,.07,820);
- const architecture=createVesperArchitecture(T,city,{compact}),transit=createVesperTransit(T,city,{compact}),screens=createVesperScreens(T,city);
+ const school=blenderAssets?.school||null;if(school){school.name='Vesper / école Blender';city.add(school);}const schoolLights=[];school?.traverse(o=>{for(const m of Array.isArray(o.material)?o.material:[o.material])if(m?.name?.includes('École lumière / état même cycle')&&!schoolLights.some(a=>a[0]===m))schoolLights.push([m,m.emissiveIntensity]);});
+ const architecture=createVesperArchitecture(T,city,{compact}),transit=createVesperTransit(T,city,{compact,templates:blenderAssets?.transit||null}),screens=createVesperScreens(T,city);
  const streetFinish=attachVesperStreetFinish(T,city,{compact});
  const evacDecor=attachVesperEvacDecor(T,city);
  const localizedFx=createVesperUtilities(T,city,{compact});
@@ -160,10 +162,10 @@ export function createVesperWorld(T,{compact=false,playable=false}={}){
    }
    previous=f.signal;
   }else{
-   architecture.update(f);screens.update(index,f,seconds);transit.update(f,seconds,reduced,{playable});
+   for(const [m,intensity] of schoolLights)m.emissiveIntensity=intensity*(night?.08:1);architecture.update(f);screens.update(index,f,seconds);transit.update(f,seconds,reduced,{playable});
   }
   return {scene,camera,frame:f};
  }
  return {update,stats:()=>({signalDecor:signalDecor.stats(),evacDecor:evacDecor.stats(),streetFinish:streetFinish.stats(),clinicalFinish:clinicalFinish.stats(),architecture:architecture.stats(),localizedFx:localizedFx.stats(),roomDetails:roomDetails.stats(),transit:transit.count,screens:screens.count,ward:pools.length,cradles:cradles.stats(),pedestrians:life.stats()}),
-  dispose(){disposed=true;life.dispose();localizedFx.dispose();roomDetails.dispose();evacDecor.dispose();signalDecor.dispose();streetFinish.dispose();clinicalFinish.dispose();panorama.dispose();reflections.dispose();scene.environment=null;familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
+  dispose(){disposed=true;life.dispose();localizedFx.dispose();roomDetails.dispose();evacDecor.dispose();signalDecor.dispose();streetFinish.dispose();clinicalFinish.dispose();panorama.dispose();reflections.dispose();scene.environment=null;familyImage.dispose();skyGeometry.dispose();skyMat.dispose();architecture.dispose();transit.dispose();if(school)disposeVesperAsset(school);screens.dispose();cradles.dispose();for(const a of pools)a.model.dispose();for(const a of owned)a.dispose();for(const m of materials)m.dispose();scene.clear();}};
 }

@@ -19,6 +19,7 @@ import {createSurfaceSteps} from './surface-steps.js';
 import {valleeURL} from './vallee-route.js';
 import {continuePrequel,continuationTarget} from './m00-continuation.js';
 import {createCapsulesSite} from './m00-capsules.js';
+import {loadVesperPlayableAssets} from './m00-vesper-blender.js';
 import {capsuleOwner} from './m00-capsules-state.js';
 import {HEROES,STAGES,heroOf,stageCopy,stageTarget,createState,readyToAct,advance,readCheckpoint,readPrequelProgress,saveCheckpoint,restartCheckpoint} from './m00-playable-state.js';
 import {BODY_RADIUS,CITY_BOUNDS,CASERNE_BOUNDS,REFUGE_BOUNDS,createWalkCollision,lineFree,movePlayer,routeTo} from './m00-walk-collision.js';
@@ -175,7 +176,7 @@ async function loadZone(space,{initial=false}={}){
  if(world){viewer?.hide();partner?.root.removeFromParent();cast?.dispose();cast=null;for(const c of companions){c.model.dispose();c.g.removeFromParent();}companions=[];torch?.dispose?.();torch?.removeFromParent();torchTarget?.removeFromParent();world.dispose();world=null;}
  zone=space;zoneTime=0;archiveLights=[];archiveGlow=[];liftOverride=null;liftOpen=s.lift==='open'?1:0;
  if(space==='city'){
-  world=createVesperWorld(T,{compact:profile.phone||profile.economy||profile.compatible,playable:true});
+  const compact=profile.phone||profile.economy||profile.compatible;const blenderAssets=await loadVesperPlayableAssets({compact});world=createVesperWorld(T,{compact,playable:true,blenderAssets});
   const p=state.player,frame=world.update(s.shot,0,innerWidth/innerHeight,{reduced,view:{x:p.x,z:p.z,eye:age(),yaw:p.yaw,pitch:p.pitch},night:!!s.blackout});
   scene=frame.scene;camera=frame.camera;
  }else if(space==='caserne'||space==='refuge'){

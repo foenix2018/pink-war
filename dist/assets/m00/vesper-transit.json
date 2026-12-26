@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "asset": "vesper-transit.glb",
+  "units": "m",
+  "up": "Y",
+  "heading": "+Z",
+  "paintMaterial": "VEHICLE_PAINT",
+  "wheelAxis": "X",
+  "wheelRadius": 0.357,
+  "templates": [
+    {
+      "template": "SHUTTLE_8_3",
+      "sourceLength": 8.3,
+      "sourceWidth": 2.36,
+      "sourceRoof": 2.41,
+      "boundsBlender": {
+        "min": [
+          -1.210919976234436,
+          -4.170499801635742,
+          -0.004290361888706684
+        ],
+        "max": [
+          1.210919976234436,
+          4.170499801635742,
+          2.5904998779296875
+        ]
+      },
+      "wheelRadius": 0.357
+    },
+    {
+      "template": "CAR_4_2",
+      "sourceLength": 4.2,
+      "sourceWidth": 1.88,
+      "sourceRoof": 1.4,
+      "boundsBlender": {
+        "min": [
+          -0.9891600608825684,
+          -2.120499849319458,
+          -0.004290361888706684
+        ],
+        "max": [
+          0.9891600608825684,
+          2.120499849319458,
+          1.375
+        ]
+      },
+      "wheelRadius": 0.357
+    },
+    {
+      "template": "CAR_5_1",
+      "sourceLength": 5.1,
+      "sourceWidth": 1.88,
+      "sourceRoof": 1.4,
+      "boundsBlender": {
+        "min": [
+          -0.9891600608825684,
+          -2.570499897003174,
+          -0.004290361888706684
+        ],
+        "max": [
+          0.9891600608825684,
+          2.570499897003174,
+          1.375
+        ]
+      },
+      "wheelRadius": 0.357
+    },
+    {
+      "template": "CAR_4_3",
+      "sourceLength": 4.3,
+      "sourceWidth": 1.88,
+      "sourceRoof": 1.4,
+      "boundsBlender": {
+        "min": [
+          -0.9891600608825684,
+          -2.170499801635742,
+          -0.004290361888706684
+        ],
+        "max": [
+          0.9891600608825684,
+          2.170499801635742,
+          1.375
+        ]
+      },
+      "wheelRadius": 0.357
+    }
+  ],
+  "instances": [
+    {
+      "id": 0,
+      "template": "SHUTTLE_8_3",
+      "paint": "0xc2cec7",
+      "length": 8.3
+    },
+    {
+      "id": 1,
+      "template": "CAR_4_2",
+      "paint": "0x9b7663",
+      "length": 4.2
+    },
+    {
+      "id": 2,
+      "template": "CAR_5_1",
+      "paint": "0x728a92",
+      "length": 5.1
+    },
+    {
+      "id": 3,
+      "template": "SHUTTLE_8_3",
+      "paint": "0xc8cebc",
+      "length": 8.3
+    },
+    {
+      "id": 4,
+      "template": "CAR_4_3",
+      "paint": "0x677e89",
+      "length": 4.3
+    },
+    {
+      "id": 5,
+      "template": "CAR_4_3",
+      "paint": "0xb78a78",
+      "length": 4.3
+    }
+  ]
+}
