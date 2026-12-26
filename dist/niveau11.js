@@ -66,7 +66,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m11-layout.js?v=209';
-import {createM11Art} from './m11-art.js?v=215-eclairage-fluide-1-hf-v2-blender-fitout-1';
+import {createM11Art} from './m11-art.js?v=215-eclairage-fluide-1-hf-v2-blender-residual-2';
 import {createM11Mission} from './m11-mission.js?v=209-detecteurs-1-infiltration-1-fluidite-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';

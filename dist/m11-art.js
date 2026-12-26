@@ -1,3 +1,4 @@
+import {prepareN11Residual} from './m11-residual-authored.js?v=1';
 import {attachN11FitoutsBlender} from './m11-fitouts-blender.js?v=1';
 import {mountM11RescueInterior213} from './m11-interieurs-v213.js?v=213-hf-v2';
 import {isM11RescueInteriorPart213} from './m11-interieurs-v213-spec.js?v=213';
@@ -89,7 +90,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
  const separate=(which)=>({...roomPlan,furniture:roomPlan.furniture.filter(v=>(v.room==='controle')===which),shelters:roomPlan.shelters.filter(v=>(v.room==='controle')===which)});
  const roomFitouts=attachM11RoomFitouts(T,fitoutKit,separate(false),{low});
  const vigie=attachVigie199(T,root,{low,env:scene.environment,M});
- let surveillanceLegacy=null,blenderFitouts=null;
+ let surveillanceLegacy=null,blenderFitouts=null,residual=null;
  fitoutKit.finish();
  const {box,rod,ring,cylinder,quad,trimSign,stamp,sector}=kit;
  const neon=createM11Neon(T,root,M,{low});
@@ -363,7 +364,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   relays.get(id)?.setState(value,marker?.active);
  }
  return {
-  root,sun,partner,ready:Promise.all([partner.ready,materials.ready,skyReady,climbFrame.ready,quayReady,civicReady,vigieReady,crest202.ready,eastTower204.ready,relay205.ready,relay206.ready,extraction208.ready,hydro209.ready,relief210.ready,secours212.ready,secours213.ready,toits215.ready,fitoutReady]),build(){},setDoor(){},adapt(){},openPortal(){},markDone,
+  root,sun,partner,ready:Promise.all([partner.ready,materials.ready,skyReady,climbFrame.ready,quayReady,civicReady,vigieReady,crest202.ready,eastTower204.ready,relay205.ready,relay206.ready,extraction208.ready,hydro209.ready,relief210.ready,secours212.ready,secours213.ready,toits215.ready,fitoutReady]).then(async()=>{residual=await prepareN11Residual(T,scene,{low});if(disposed)residual?.dispose();else if(residual&&!residual.apply())residual.dispose();}),build(){},setDoor(){},adapt(){},openPortal(){},markDone,
   setLine(closed){hydraulics.setOpen(!closed);},
   setAvailable(ids){
    const active=new Set(ids);
@@ -376,7 +377,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    partner.update(t,dt,camera);
   },
   stats:()=>({barrageLink:linkLED.color.getHex()===0x76edbe,vigie199:vigie.stats(),vigieFallback:surveillanceLegacy?.stats().batchCount??0,civic198:civic.stats(),civicFallback:civicLegacy.stats().batchCount,quay197:quay.stats(),quayFallback:quayLegacy.stats().batchCount??0,source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),
-   civicStonework,roomFitouts,roomFitoutGeometry:blenderFitouts?.report.active?{batchCount:blenderFitouts.report.drawCalls,triangles:blenderFitouts.report.trianglesPlaced}:fitoutKit.stats(),blenderFitouts:blenderFitouts?.report,softShadows:sunlight.stats(),waterfalls:falls.length,crest202:crest202.stats(),eastTower204:eastTower204.stats(),relay205:relay205.stats(),relay206:relay206.stats(),hydro209:hydro209.stats(),relief210:relief210.stats(),secours212:secours212.stats(),secours213:secours213.stats(),platformRails209,extraction208:extraction208.stats(),controlTowers:{towers:2},weatherLocal:windMist.stats(),stormTrace:stormTrace.stats(),gorgeStructure,bridgePiers,riverRocks:8,waterGrid,wakeRibbons:tailrace.wakes,mistLayers:spillMist.count,valleyMist211:{...valleyMist211.stats(),plumeDraws:spillMist.batches},recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rescueBuildings,toits215:toits215.stats(),serviceFacets,drainage:drainage.stats,roadFurniture,rampSubdivisions,climbFrame:climbFrame.stats().frame,damStair201:climbFrame.stats(),textures:materials.stats(),nativeWater:effects.native,
+   civicStonework,roomFitouts,roomFitoutGeometry:blenderFitouts?.report.active?{batchCount:blenderFitouts.report.drawCalls,triangles:blenderFitouts.report.trianglesPlaced}:fitoutKit.stats(),blenderFitouts:blenderFitouts?.report,residualBlender:residual?.report,softShadows:sunlight.stats(),waterfalls:falls.length,crest202:crest202.stats(),eastTower204:eastTower204.stats(),relay205:relay205.stats(),relay206:relay206.stats(),hydro209:hydro209.stats(),relief210:relief210.stats(),secours212:secours212.stats(),secours213:secours213.stats(),platformRails209,extraction208:extraction208.stats(),controlTowers:{towers:2},weatherLocal:windMist.stats(),stormTrace:stormTrace.stats(),gorgeStructure,bridgePiers,riverRocks:8,waterGrid,wakeRibbons:tailrace.wakes,mistLayers:spillMist.count,valleyMist211:{...valleyMist211.stats(),plumeDraws:spillMist.batches},recessedWindows,walkwayCaps,routePlates:districtSigns.length+VESPER_EDGE_SIGNS.length,crest,rescueBuildings,toits215:toits215.stats(),serviceFacets,drainage:drainage.stats,roadFurniture,rampSubdivisions,climbFrame:climbFrame.stats().frame,damStair201:climbFrame.stats(),textures:materials.stats(),nativeWater:effects.native,
    duskSky:!!skyMap,photoSky,crossingDepth,crestLanding,referenceArchitecture,tailraceRibbons:tailrace.ribbons,skyRenderer:skyDome?'dome':skyMap?'equirectangular':'colour',neon:neon.stats()}),
   dispose(){
    if(disposed)return;disposed=true;
@@ -385,7 +386,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
    skyMap?.dispose();
    partner.dispose();
    neon.dispose();hydraulics.dispose();for(const {panel} of markers.values())panel?.dispose();for(const relay of relays.values())relay.dispose();
-   if(blenderFitouts)blenderFitouts.dispose();else{surveillanceLegacy?.dispose();fitoutKit.dispose();}vigie.dispose();civic.dispose();if(!civic.replacing&&oldCivicGroup.parent)civicLegacy.dispose();oldCivicGroup.removeFromParent();quay.dispose();if(!quay.replacing&&reclaim.parent)quayLegacy.dispose();reclaim.removeFromParent();technical.dispose();sunlight.dispose();crest202.dispose();eastTower204.dispose();relay205.dispose();relay206.dispose();hydro209.dispose();relief210.dispose();secours212.dispose();secours213.dispose();toits215.dispose();extraction208.dispose();climbFrame.dispose();kit.dispose();effects.dispose();cascade.dispose();materials.dispose();
+   residual?.dispose();if(blenderFitouts)blenderFitouts.dispose();else{surveillanceLegacy?.dispose();fitoutKit.dispose();}vigie.dispose();civic.dispose();if(!civic.replacing&&oldCivicGroup.parent)civicLegacy.dispose();oldCivicGroup.removeFromParent();quay.dispose();if(!quay.replacing&&reclaim.parent)quayLegacy.dispose();reclaim.removeFromParent();technical.dispose();sunlight.dispose();crest202.dispose();eastTower204.dispose();relay205.dispose();relay206.dispose();hydro209.dispose();relief210.dispose();secours212.dispose();secours213.dispose();toits215.dispose();extraction208.dispose();climbFrame.dispose();kit.dispose();effects.dispose();cascade.dispose();materials.dispose();
    for(const g of ownedGeometry)g.dispose();for(const m of ownedMaterials)m.dispose();
    spillMist.dispose();valleyMist211.dispose();windMist.dispose();stormTrace.dispose();tailrace.dispose();gorgeBounce.removeFromParent();root.removeFromParent();sun.removeFromParent();sky.removeFromParent();
   },
