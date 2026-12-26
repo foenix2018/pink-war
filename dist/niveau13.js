@@ -64,7 +64,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m13-layout.js';
-import {createM13Art} from './m13-art.js?v=cretes-1-mobile-1-optique-1-hf-v1';
+import {createM13Art} from './m13-art.js?v=blender-lab-fitouts-1';
 import {createM13Mission} from './m13-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js?v=nox-radio-1';
 
@@ -674,3 +674,4 @@ window.__PINK_M13=Object.freeze({
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
 window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();rec03?.dispose();cityBed?.dispose();ambience?.dispose();}});
+
