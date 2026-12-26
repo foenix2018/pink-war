@@ -33,10 +33,17 @@ export async function prepareN14Residual(T,scene,{low}){
    for(const [key,r] of Object.entries(manifest.audit))if(r.asset===name)lookup.set(key,{g:assemble(r.parts,source,key),record:r});
    freeSource(source);roots.pop();
   }
-  const report={ready:true,active:false,variant:tag,expected:manifest.expectedPlacements,unique:lookup.size,transport:manifest.transport,compressedBytes:manifest.compressedBytes,rawBytes:manifest.rawBytes,matched:0,unmatched:[],roles:{},sourceTriangles:0,blenderTriangles:0};
+  const report={ready:true,active:false,variant:tag,expected:manifest.expectedPlacements,referencePlacements:manifest.expectedPlacements,expectedInstances:manifest.expectedInstances,matchedInstances:0,unique:lookup.size,transport:manifest.transport,compressedBytes:manifest.compressedBytes,rawBytes:manifest.rawBytes,matched:0,unmatched:[],roles:{},sourceTriangles:0,blenderTriangles:0};
   function apply(){if(disposed||report.active)return report.active;const candidates=[];scene.traverse(o=>{const role=eligibleN14Residual(o);if(role)candidates.push({o,role,key:keyFor(o)});});
    for(const {o,role,key} of candidates)if(!lookup.has(key))report.unmatched.push({role,key,name:o.name});
-   if(candidates.length!==report.expected||report.unmatched.length){report.error='Unexpected scene change; originals retained';return false;}
+   // Spatial culling may divide a fixed native batch on Mac/tablet, but the
+   // exact per-template instance count remains invariant. Do not change any matrices.
+   const counts=new Map();
+   for(const {o,key}of candidates)counts.set(key,(counts.get(key)||0)+Math.max(1,o.isInstancedMesh?o.count:1));
+   const expected=manifest.instanceCounts;
+   const bad=Object.entries(expected||{}).filter(([key,n])=>counts.get(key)!==n);
+   if(!expected||bad.length||report.unmatched.length||counts.size!==Object.keys(expected).length){report.error='Unexpected scene change; originals retained';report.countMismatches=bad.map(([key,n])=>({key,expected:n,actual:counts.get(key)||0}));return false;}
+   report.expected=candidates.length;report.matchedInstances=[...counts.values()].reduce((a,b)=>a+b,0);
    const originals=[];for(const {o,role,key} of candidates){const part=lookup.get(key);originals.push(o.geometry);o.geometry=part.g;o.userData.blenderResidualN14=true;o.userData.blenderGeometryKey=key;if(o.isInstancedMesh&&o.count>0){o.computeBoundingSphere();o.computeBoundingBox();}report.matched++;report.roles[role]=(report.roles[role]||0)+1;report.sourceTriangles+=part.record.sourceTriangles*(o.count??1);report.blenderTriangles+=part.record.blenderTriangles*(o.count??1);}
    const live=new Set();scene.traverse(o=>{if(o.geometry)live.add(o.geometry)});for(const g of new Set(originals))if(!live.has(g))g.dispose();report.active=report.matched===report.expected;return report.active;
   }
