@@ -4,7 +4,7 @@ import {CONTRE_ATTAQUE_KEY} from './i3-recit.js';
 import {lireI3} from './i3-save.js';
 import {STORY_ACTS} from './story-map-data.js';
 import {creatorEnabled} from './creator-mode.js';
-import {buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=interludes-123-1';
+import {buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=interludes-123-1-prequel-jouable';
 
 const NS='http://www.w3.org/2000/svg';
 const STATE_LABEL={completed:'Terminé',checkpoint:'Checkpoint sauvegardé',unplayed:'Non parcouru'};
@@ -268,7 +268,7 @@ export function createStoryMap(root,api){
   }else if(c.kind==='epilogue'){
    zIndex.textContent='CINÉMATIQUE';zName.textContent='Le Premier Matin';zGoal.textContent='GHJU et LYLU, après la dernière veille.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='VOIR L’ÉPILOGUE';
   }else{
-   zIndex.textContent='CINÉMATIQUE';zName.textContent='Le jour de la Chute';zGoal.textContent='Vesper, 2189. Le dernier message d’ORDRE.';zHint.textContent='';zNote.textContent='Lecture seule · aucune partie lancée';card.dataset.state='unplayed';play.textContent='VOIR LE PRÉQUEL';
+   zIndex.textContent='PRÉQUEL JOUABLE';zName.textContent='Le jour de la Chute';zGoal.textContent='Vesper, 2189. Le dernier message d’ORDRE.';zHint.textContent='';zNote.textContent='Incarne GHJU ou LYLU · indépendant de la sauvegarde de campagne';card.dataset.state='unplayed';play.textContent='JOUER LE PRÉQUEL';
   }
   variant.hidden=c.kind!=='map'||c.map.n!==3||!api.onVariant||inStory()||replayLocked(c);
   applyStoryGate(c,info);
