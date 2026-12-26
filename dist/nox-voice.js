@@ -1,6 +1,7 @@
-// Voix de NOX-1. Aucune piste enregistrée : le texte est dit par la synthèse vocale de l'appareil (Web Speech API),
-// réglée grave et rapide pour la grande gueule qu'il est. Ça marche donc pour toutes ses répliques, y compris celles
-// qui contiennent le prénom du héros ou l'état réel de sa réparation. La qualité de la voix dépend de l'appareil.
+// Voix de NOX-1. Ses répliques sont des pistes enregistrées (audio/nox-voice/, une par phrase, produites par
+// tools/nox_voix.py : voix Piper « gilles », jeu de données CC0, puis effet robot). Un message composé par le jeu est dit en
+// enchaînant ses phrases. S'il manque une seule piste, ou sans Web Audio, toute la réplique passe par la synthèse de l'appareil.
+import {NOX_CLIPS} from './nox-voice-clips.js?v=1';
 export const NOX_VOICE_KEY = 'pink-wars-nox-voice';
 const synth = () => (typeof globalThis !== 'undefined' && globalThis.speechSynthesis && globalThis.SpeechSynthesisUtterance) ? globalThis.speechSynthesis : null;
 
@@ -26,25 +27,84 @@ export function pickNoxVoice(voices = synth()?.getVoices?.() || []) {
   cachedVoice = best; cachedFor = voices.length; return best;
 }
 
-export const noxVoiceState = { spoken: [], speaking: false, last: '', supported: noxVoiceSupported() };
-export function stopNoxVoice() { try { synth()?.cancel(); } catch { /* ignoré */ } noxVoiceState.speaking = false; }
+// Phrases telles qu'elles sont enregistrées : un montant de NP qui change d'une partie à l'autre n'est pas dit.
+export function voiceSentences(text) {
+  return spokenText(text).replace(/Il me manque [\d\s]+nano\b/g, 'Il me manque des nanos').split(/(?<=[.!?…])\s+/).map(p => p.trim()).filter(p => /[\p{L}\d]/u.test(p));
+}
+export function voiceKey(sentence) { let h = 2166136261; for (const c of sentence) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0'); }
+
+const Ctx = () => globalThis.AudioContext || globalThis.webkitAudioContext;
+let ctx = null, chain = Promise.resolve(), generation = 0, playing = null;
+const buffers = new Map();
+// iOS n'autorise le son qu'après un geste : le contexte est créé et réveillé au premier contact.
+function unlock() {
+  if (!Ctx()) return null;
+  try { ctx ||= new (Ctx())(); if (ctx.state !== 'running') ctx.resume()?.catch?.(() => {}); } catch { ctx = null; }
+  return ctx;
+}
+function load(key) {
+  if (!buffers.has(key)) buffers.set(key, fetch(new URL('./audio/nox-voice/' + key + '.mp3', import.meta.url))
+    .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+    .then(data => new Promise((ok, ko) => ctx.decodeAudioData(data, ok, ko)))
+    .catch(e => { buffers.delete(key); throw e; }));
+  return buffers.get(key);
+}
+function play(buffer, volume) {
+  return new Promise(done => {
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    source.buffer = buffer; gain.gain.value = volume; source.connect(gain); gain.connect(ctx.destination);
+    source.onended = () => { if (playing === source) playing = null; done(); };
+    playing = source; source.start();
+  });
+}
+
+export const noxVoiceState = { spoken: [], speaking: false, last: '', supported: noxVoiceSupported(), clips: 0 };
+export function stopNoxVoice() {
+  generation++; chain = Promise.resolve();
+  try { playing?.stop(); } catch { /* déjà arrêtée */ } playing = null;
+  try { synth()?.cancel(); } catch { /* ignoré */ } noxVoiceState.speaking = false;
+}
+
+function speakClips(keys, line, { volume, storage }) {
+  const mine = generation;
+  chain = chain.then(async () => {
+    if (mine !== generation) return;
+    // Sans geste du joueur, le son reste suspendu : on ne l'attend pas indéfiniment.
+    if (ctx.state !== 'running') await Promise.race([Promise.resolve(ctx.resume?.()).catch(() => {}), new Promise(ok => setTimeout(ok, 500))]);
+    let list;
+    try { if (ctx.state !== 'running') throw new Error('son suspendu'); list = await Promise.all(keys.map(load)); } catch { if (mine === generation) speakDevice(line, { interrupt: false, volume }); return; }
+    for (const buffer of list) {
+      if (mine !== generation || !noxVoiceEnabled(storage)) break;
+      noxVoiceState.speaking = true; noxVoiceState.clips++; await play(buffer, volume);
+    }
+    if (mine === generation) noxVoiceState.speaking = false;
+  }).catch(() => {});
+  return true;
+}
 
 // speakNox(texte, { interrupt }) : interrupt = vrai par défaut (une réplique en remplace une autre) ; faux pour la radio, où
 // ses répliques se mettent à la suite de celles des autres personnages.
 export function speakNox(text, { interrupt = true, volume = 1, storage } = {}) {
   const line = spokenText(text); if (!line) return false;
   noxVoiceState.last = line; noxVoiceState.spoken.push(line); if (noxVoiceState.spoken.length > 20) noxVoiceState.spoken.shift();
-  const s = synth(); if (!s || !noxVoiceEnabled(storage)) return false;
+  if (!noxVoiceEnabled(storage)) return false;
+  if (interrupt) stopNoxVoice();
+  const keys = voiceSentences(text).map(voiceKey), level = Math.max(0, Math.min(1, volume));
+  if (keys.length && keys.every(k => NOX_CLIPS.has(k)) && unlock()) return speakClips(keys, line, { volume: level, storage });
+  return speakDevice(line, { volume: level });
+}
+function speakDevice(line, { volume }) {
+  const s = synth(); if (!s) return false;
   try {
-    if (interrupt) s.cancel();
     const u = new globalThis.SpeechSynthesisUtterance(line);
     const voice = pickNoxVoice(); if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'fr-FR';
-    u.pitch = .5; u.rate = 1.12; u.volume = Math.max(0, Math.min(1, volume));
+    u.pitch = .5; u.rate = 1.12; u.volume = volume;
     u.onstart = () => { noxVoiceState.speaking = true; }; u.onend = u.onerror = () => { noxVoiceState.speaking = false; };
     s.speak(u); return true;
   } catch { return false; }
 }
 if (typeof globalThis !== 'undefined' && globalThis.addEventListener) {
   globalThis.addEventListener('pagehide', () => stopNoxVoice());
+  for (const type of ['pointerdown', 'touchend', 'keydown']) globalThis.addEventListener(type, unlock, { capture: true, passive: true });
   globalThis.speechSynthesis?.addEventListener?.('voiceschanged', () => { cachedFor = -1; });
 }

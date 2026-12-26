@@ -32,7 +32,7 @@ import {createChargeCables} from './hideout-charge-cables.js';
 import {le0DockForLayout} from './hideout-le0.js?v=hall-2';
 import {NOX_TABLE,NOX_STAGES,NOX_TARGET,NOX_DEPOSITS,noxStatus,installNoxTable,planNoxDeposit,applyNoxDeposit} from './nox-repair.js';
 import {createNoxTalk} from './nox-character.js?v=voix-1';
-import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-1';
+import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-2';
 import {noxMemoryAt} from './nox-story.js?v=histoire-2';
 import {createResearchView} from './nox-research-panel.js?v=recherche-1';
 import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=gab-temps-libre-v1';

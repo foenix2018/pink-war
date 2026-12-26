@@ -2,7 +2,7 @@ import {createCompanionCuePlayer} from './companion-cue-audio.js';
 // Pink Wars – tactical holographic transcripts, based on the approved visual reference.
 // DOM-only overlay: no added renderer, no frame-by-frame canvas uploads, and no dialogue rewrite.
 import {paintCompanionPortrait} from './companion-portrait.js';
-import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-1';
+import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-2';
 
 const STYLESHEET='hologram-comms.css?v=doto-nox-2';
 const kindOf=line=>{

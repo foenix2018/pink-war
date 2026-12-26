@@ -23,7 +23,7 @@ import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import { ArenaGame, PORTAL, MAX_LEVEL, WEAPONS, starterWeaponIndex, weaponCycleOrder, clamp, segmentSphere, segmentBox, COMBO_WINDOW, PICKUP_HEAL, comboMultiplier } from './game-logic.js';
 import { createScene } from './scene.js?v=stand-blender-1';
 import { NoxLabGame } from './nox-lab-game.js?v=noxlab-1';
-import { speakNox, stopNoxVoice } from './nox-voice.js?v=voix-1';
+import { speakNox, stopNoxVoice } from './nox-voice.js?v=voix-2';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,createPortalLaserController} from './portal-laser-audio.js';
 import { VRController } from './vr.js';

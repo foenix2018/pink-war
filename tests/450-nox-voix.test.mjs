@@ -57,3 +57,16 @@ test('sans synthèse vocale, rien ne plante', async () => {
   assert.doesNotThrow(() => V.speakNox('Silence.')); assert.equal(V.speakNox('Silence.'), false);
   globalThis.speechSynthesis = keep;
 });
+
+test('chaque phrase de NOX a sa piste enregistrée, et une réplique composée se découpe en phrases connues', async () => {
+  const {execFileSync} = await import('node:child_process');
+  const {existsSync, statSync} = await import('node:fs');
+  const phrases = JSON.parse(execFileSync(process.execPath, [new URL('../tools/nox_voix_repliques.mjs', import.meta.url).pathname], {encoding: 'utf8'}));
+  const {NOX_CLIPS} = await import('../dist/nox-voice-clips.js');
+  const manquantes = Object.entries(phrases).filter(([k]) => !NOX_CLIPS.has(k));
+  assert.deepEqual(manquantes.map(([, p]) => p), [], 'relancer tools/nox_voix.py');
+  for (const k of NOX_CLIPS) { const f = new URL('../dist/audio/nox-voice/' + k + '.mp3', import.meta.url); assert.ok(existsSync(f) && statSync(f).size > 800, k); }
+  const R = await import('../dist/nox-radio.js');
+  const ligne = R.noxProgressLine({found: true, phase: 'mid', blocked: 'both', stage: 5, need: 4200, nextChapter: 8, nextStep: {label: 'Bras droit'}});
+  assert.ok(V.voiceSentences(ligne).every(p => NOX_CLIPS.has(V.voiceKey(p))), ligne);
+});
