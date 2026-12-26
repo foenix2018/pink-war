@@ -63,7 +63,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m10-layout.js?v=195-veille';
-import {createM10Art} from './m10-art.js?v=195-veille-fontaine-fluide-1-hf-v1-blender-residual-2';
+import {createM10Art} from './m10-art.js?v=195-veille-fontaine-fluide-1-hf-v1-blender-research-3';
 import {createM10Mission} from './m10-mission.js?v=rondes-3-veille-1-rx2-192-fluidite-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
@@ -74,10 +74,11 @@ import {createInvestigation} from './investigation-engine.js';
 import {ENQUETES} from './investigation-data.js';
 import {openVeille} from './investigation-ui.js';
 import {buildResearchPost} from './veille-props.js';
+import {authorResearchPropsN10} from './m10-research-blender.js?v=1';
 // Zone calme du chapitre 10 : poste de recherche des laboratoires HELIX (« notre ancien laboratoire » de Kessler), enquête commune aux deux héros.
 const ENQ10='ch10-helix',LOCK10='coffre-t2';
 const enquete=createInvestigation({storage:(()=>{try{return localStorage;}catch{return null;}})()});
-let postProps=null,postDialog=null,lastClues=[];
+let postProps=null,postDialog=null,lastClues=[],researchReady=Promise.resolve(),researchReport=null;
 const clueNote=fresh=>fresh.length?['Indice noté : '+fresh.map(c=>c.label).join(' · ')+'. Il est sur le tableau du poste de recherche.']:[];
 const postLines=()=>enquete.board(ENQ10).map(c=>(c.found?'+ ':'? ')+(c.found?c.label:'à trouver'));
 
@@ -207,7 +208,8 @@ function createWorld(){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
  art=createM10Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
- if(!postProps){postProps=buildResearchPost(T,L.VEILLE_POST,{x:-25,y:12+1.05,z:-72,yaw:.1});scene.add(postProps.group);}
+ if(!postProps){postProps=buildResearchPost(T,L.VEILLE_POST,{x:-25,y:12+1.05,z:-72,yaw:.1});scene.add(postProps.group);researchReady=authorResearchPropsN10(T,postProps,{low:low()}).then(r=>researchReport=r);}
+ const originalStats=art.stats;art.stats=()=>({...originalStats(),researchProps:researchReport});
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
@@ -604,7 +606,7 @@ async function boot(){
   traversal.navigation.rasterizeSolid=makeHeightfieldNavigationRaster(traversal.navigation.surface);
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld();
-  await art.ready;
+  await Promise.all([art.ready,researchReady]);
   if(creatorMode(params)==='control'){
    resize();
    const {startCreatorInspection}=await import('./creator-inspection.js');

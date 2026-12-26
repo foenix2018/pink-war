@@ -393,7 +393,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   }
   finishDoor(labTrim,root);
   await Promise.all([partner.ready,kessler.ready,serviceEquipment.ready]);
-  residual=await prepareN10Residual(T,scene,{low});if(disposed){residual?.dispose();}else residual?.apply();
+  residual=await prepareN10Residual(T,scene,{low});if(disposed){residual?.dispose();}else if(residual&&!residual.apply())residual.dispose();
   return{...compiled,source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend'};
  })();
  function markDone(id,value=true){const p=markers.get(id);if(p){p.done=value;p.ring?.material.color.setHex(value?0x73e3b5:p.available?0x62dfff:0x526275);p.control?.setState(value,{available:p.available});}if(id==='security')base.setConsole('securite',value);if(id==='confinement')base.setConsole('ancrage-est',value);}
