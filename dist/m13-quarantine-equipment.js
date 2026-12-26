@@ -22,7 +22,7 @@ function makeDisplay(T){
  }
  return {map,draw};
 }
-export function createM13QuarantineEquipment(T,parent,mats,fixtures,{fetchImpl=globalThis.fetch}={}){
+export function createM13QuarantineEquipment(T,parent,mats,fixtures,{fetchImpl=globalThis.fetch,photoKit=null}={}){
  const group=new T.Group();group.name='M13 / traitement de l’air, annexe de quarantaine';parent.add(group);
  const sites=fixtures.filter(s=>isM13QuarantineEquipment(s.id));
  const palette={dark:mats.dark.clone(),metal:mats.steel.clone(),pipe:mats.rust.clone(),
@@ -63,6 +63,9 @@ export function createM13QuarantineEquipment(T,parent,mats,fixtures,{fetchImpl=g
    if(model.triangles<=0||model.triangles>4200||model.primitives.length!==10||new Set(model.primitives.map(a=>a.material)).size!==10||model.primitives.some(a=>{const [k,m]=a.material.split('-');return !['cab','filter'].includes(k)||!Object.hasOwn(palette,m)||m==='display';})){
     for(const a of model.primitives)a.geometry.dispose();throw Error('Équipements de quarantaine hors budget');
    }
+   await photoKit?.ready;
+   if(disposed){for(const a of model.primitives)a.geometry.dispose();return false;}
+   if(model.primitives.some(a=>a.material.endsWith('-enamel')&&a.geometry.attributes.uv))photoKit?.bindEnamel(palette.enamel);
    for(const {geometry,material} of model.primitives){const [k,m]=material.split('-');make(geometry,m,k);}
    make(new T.PlaneGeometry(.462,.099),'display','filter',0,1.395,1.288);
    for(const o of fallback)remove(o);

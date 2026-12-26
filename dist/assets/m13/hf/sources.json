@@ -1,0 +1,61 @@
+{
+  "source": {
+    "repo": "hanshuo123i/polyhaven-textures-1k",
+    "revision": "1e9f0c560ef92f1422dbaa3f2e8776f4903648f1",
+    "asset": "brushed_concrete_03",
+    "author": "Amal Kumar",
+    "license": "CC0",
+    "url": "https://polyhaven.com/a/brushed_concrete_03",
+    "license_url": "https://polyhaven.com/license",
+    "width_m": 2,
+    "maps": [
+      {
+        "path": "brushed_concrete_03/brushed_concrete_03_diff_1k.jpg",
+        "sha256": "1b76a9867b410e295e5df09fe2b667a9280ac1145bf4b66e96015594421fc6a0",
+        "bytes": 892099
+      },
+      {
+        "path": "brushed_concrete_03/brushed_concrete_03_nor_gl_1k.jpg",
+        "sha256": "f937e4832f18737b73f98c601344796765669038b00a0f6d5d4f567fd4aeb661",
+        "bytes": 1151266
+      },
+      {
+        "path": "brushed_concrete_03/brushed_concrete_03_rough_1k.jpg",
+        "sha256": "67a2db32e7fdde4a56c2443161972eea0fa6ee6830c9a9b5e451902d4a1b5f2c",
+        "bytes": 530188
+      }
+    ]
+  },
+  "outputs": [
+    {
+      "path": "paving_diff_256.jpg",
+      "sha256": "dac842257412f61be5fd3b33e6337c11749255ab1a9d4f23dfc1bb438f60c68a",
+      "bytes": 16110
+    },
+    {
+      "path": "paving_nor_gl_128.jpg",
+      "sha256": "8ea78d42ff5d50de0e68a0dd4f9ed88b8ffa502dcdaa87c2c2fc03125fa68232",
+      "bytes": 1058
+    },
+    {
+      "path": "paving_rough_128.jpg",
+      "sha256": "6930ecff8365872f4361caba00581467add1cae0d0b2cd048a56d713162cd445",
+      "bytes": 705
+    }
+  ],
+  "process": "Downsample, neutral albedo matched to original civil paving, renormalized tangent normal, calibrated mean roughness .831, no geometry change. Same real expansion joints.",
+  "reuse": [
+    {
+      "file": "assets/m08/hf/steel_diff_256.jpg",
+      "source": "blue_metal_plate, Rob Tuytel / Poly Haven, CC0; see m08/hf/sources.json"
+    },
+    {
+      "file": "assets/m08/hf/steel_nor_128.jpg",
+      "source": "same"
+    },
+    {
+      "file": "assets/m08/hf/transformer-thaighaudio.mp3",
+      "source": "Freesound 349688, thaighaudio, CC0; see m08/hf/sources.json"
+    }
+  ]
+}

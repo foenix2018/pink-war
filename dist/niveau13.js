@@ -19,7 +19,7 @@ import {playWorldControl} from './world-controls-audio.js';
 import {createCampaignRec03} from './campaign-rec03.js';
 import {M13_REC03_SITE} from './m13-rec03-site.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL} from './mission-quality.js';
-import {createAcoustics,mix as acousticMix} from './m13-acoustics.js';
+import {createAcoustics,mix as acousticMix} from './m13-acoustics.js?v=hf-v1';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
@@ -64,7 +64,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m13-layout.js';
-import {createM13Art} from './m13-art.js?v=cretes-1-mobile-1-optique-1';
+import {createM13Art} from './m13-art.js?v=cretes-1-mobile-1-optique-1-hf-v1';
 import {createM13Mission} from './m13-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js?v=nox-radio-1';
 

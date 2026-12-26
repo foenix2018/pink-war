@@ -33,7 +33,7 @@ function screen(T){
  }
  return {map,draw};
 }
-export function createStaseCare(T,parent,layout,mats,{fetchImpl=globalThis.fetch}={}){
+export function createStaseCare(T,parent,layout,mats,{fetchImpl=globalThis.fetch,photoKit=null}={}){
  const group=new T.Group();group.name='M13 / postes et maintien de stase';parent.add(group);
  const sites=staseCarePlan(layout);
  const palette={dark:mats.dark.clone(),metal:mats.steel.clone(),
@@ -67,6 +67,9 @@ export function createStaseCare(T,parent,layout,mats,{fetchImpl=globalThis.fetch
    if(model.triangles<=0||model.triangles>2400||model.primitives.length!==10||new Set(model.primitives.map(a=>a.material)).size!==10||model.primitives.some(a=>{const [k,m]=a.material.split('-');return !sites[k]||!Object.hasOwn(palette,m)||m==='display';})){
     for(const a of model.primitives)a.geometry.dispose();throw Error('Équipements de stase hors budget');
    }
+   await photoKit?.ready;
+   if(disposed){for(const a of model.primitives)a.geometry.dispose();return false;}
+   if(model.primitives.some(a=>a.material.endsWith('-shell')&&a.geometry.attributes.uv))photoKit?.bindEnamel(palette.shell);
    for(const {geometry,material} of model.primitives){const [k,m]=material.split('-');make(geometry,m,k);triangles+=(geometry.index?.count??geometry.attributes.position.count)/3*sites[k].length;}
    make(new T.PlaneGeometry(.656,.207),'display','bench',.28,1.086,-.059);triangles+=4;
    for(const o of fallback)remove(o);
