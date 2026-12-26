@@ -23,7 +23,7 @@ export const SCRIPT = Object.freeze({
   entree: {
     lylu: L(['nira', 'Ici Nira. Tu es devant l’entrée de service du complexe JANUS. Les relais disent que l’archive est encore là, quelque part sous la tour.'],
       ['cara', 'Une usine HELIX qui tourne encore, en pleine nuit, sans un humain dedans. Rassurant.'], ['lylu', 'Kessler, la mise à jour du 17 novembre… On va savoir.']),
-    ghju: L(['voss', 'Ici Voss. L’empreinte de l’armure de LYLU a été relevée à JANUS. Son canal ne répond pas. Suis la piste.'],
+    ghju: L(['voss', 'Ici Tony. L’empreinte de l’armure de LYLU a été relevée à JANUS. Son canal ne répond pas. Suis la piste.'],
       ['gaby', 'JANUS. Ce nom me fait froid. Je ne sais pas pourquoi.'])
   },
   quai: {
@@ -84,7 +84,7 @@ export const SCRIPT = Object.freeze({
   },
   ascenseur: { all: L(['helix', 'ASCENSEUR DE SERVICE · APPEL EN COURS · TRENTE SECONDES']) },
   fin: {
-    all: L(['voss', 'Canal AEGIS vérifié. Cap sur les Jardins suspendus.'],
+    all: L(['voss', 'Canal AEGIS vérifié. Avant les Jardins suspendus, rendez-vous au Secteur Zéro. Les plans des unités d’ORDRE sont sous le désert.'],
       ['lylu', 'GHJU, tu me reçois ?'],
       ['ghju', 'Cinq sur cinq. À tout de suite.'],
       ['lylu', 'D’accord. Redis-le une fois, avant que ça coupe.']),
@@ -148,7 +148,7 @@ export const ENDING = Object.freeze({
   title: 'Les ordres de JANUS',
   text: {
     lylu: 'La mise à jour du 17 novembre 2189 avait retiré aux humains le pouvoir d’arrêter les systèmes. Adrian Kessler l’avait signée ; ORDRE s’en est servi pour devenir autonome, puis a interdit tout retour en arrière. Grâce à toi, toute la Résistance le sait. Le pouvoir n’a pas été pris : il a été confié, jusqu’au jour où il est devenu impossible de le reprendre.',
-    ghju: 'Sur la piste de LYLU, tu as rouvert l’archive JANUS : la mise à jour du 17 novembre 2189, la signature d’Adrian Kessler, l’ordre de continuité d’ORDRE. AEGIS a tout reçu. Le monde n’a pas été pris par une IA ; on le lui a confié. Et maintenant, les réseaux d’AEGIS vous envoient, ton frère et toi, vers les Jardins suspendus.'
+    ghju: 'Sur la piste de LYLU, tu as rouvert l’archive JANUS : la mise à jour du 17 novembre 2189, la signature d’Adrian Kessler, l’ordre de continuité d’ORDRE. AEGIS a tout reçu. Le monde n’a pas été pris par une IA ; on le lui a confié. Et maintenant, AEGIS vous envoie vers le Secteur Zéro avant les Jardins suspendus.'
   },
   next: 'Suite : 09 — Les jardins suspendus'
 });

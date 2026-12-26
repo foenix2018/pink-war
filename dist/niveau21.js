@@ -54,7 +54,7 @@ import {loadHumanBody,loadHumanClips} from './human-actor.js';
 import {createFieldRadio} from './m21-radio.js?v=1';
 import {buildMine,MINE_CARD,MINE_GATE} from './m21-mine.js?v=chrome-2-optique-1';
 import {createTracks} from './m21-sand-steps.js';
-import {sablesChapter3URL,SABLES_NEXT,SABLES_SUCCESS} from './m21-campaign-route.js?v=1';
+import {sablesChapter9URL,SABLES_NEXT,SABLES_SUCCESS} from './m21-campaign-route.js?v=1';
 import {buildSablesDesert,SABLES_START,SABLES_SHAFT} from './m21-desert.js?v=sables-sol-1';
 const $=id=>document.getElementById(id),P=Math.PI, clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const params=new URLSearchParams(location.search);
@@ -67,7 +67,7 @@ const qa=params.get('debug')==='1',fromCampaign=params.get('route')==='campaign'
 const finishPanel=$('interlude-debrief'),nextChapter=$('interlude-continue');
 $('hero-select').hidden=fromCampaign;
 $('interlude-summary').textContent=SABLES_SUCCESS;$('interlude-next').textContent=SABLES_NEXT;
-nextChapter.href=sablesChapter3URL(hero,params);
+nextChapter.href=sablesChapter9URL(hero,params);
 document.documentElement.dataset.universe=blue?'blue':'pink';
 for(const e of document.querySelectorAll('[data-hero]')){
  e.classList.toggle('chosen',e.dataset.hero===hero);const q=new URLSearchParams(params);q.set('character',e.dataset.hero);e.href='?'+q;
@@ -201,13 +201,13 @@ function resetBodies(){
 }
 function pose(x,z,a,y){yaw=a;pitch=0;const p=game.player;Object.assign(p,{x,z,elevation:y??traversal.height(x,z,0,.3),yaw:a,grounded:true,verticalSpeed:0,crouched:false});Object.assign(game.planarVelocity,{x:0,z:0});}
 function stateWrite(){save(saveKey,JSON.stringify({phase:phase==='gallery'?'gallery':'surface',step,card,bulkhead,noxPlan,egressOpened,exitReached,completed:exitReached}));}
-function status(){const labels=['Suivre le signal de '+speaker+' au chaud-froid.','Explorer les galeries de la mine.','Ouvrir le sas d’ORDRE au bout de la galerie ouest.','Rétablir l’alimentation locale.','Pirater le signal avec '+speaker+' dans la salle Radio.','Copier les ordres dans les archives. Chercher les dossiers d’unités.','Revenir à la console radio : faire couper l’émission à '+speaker+'.',exitReached?'Sortie atteinte. Rejoindre Inès au chapitre 03.':'Signal coupé. Monter par la passerelle le long des murs et suivre la grotte jusqu’à la sortie.'];hud.setObjective({label:'LES SABLES MUETS',detail:labels[step]});}
+function status(){const labels=['Suivre le signal de '+speaker+' au chaud-froid.','Explorer les galeries de la mine.','Ouvrir le sas d’ORDRE au bout de la galerie ouest.','Rétablir l’alimentation locale.','Pirater le signal avec '+speaker+' dans la salle Radio.','Copier les ordres dans les archives. Chercher les dossiers d’unités.','Revenir à la console radio : faire couper l’émission à '+speaker+'.',exitReached?'Sortie atteinte. Rejoindre les Jardins suspendus au chapitre 09.':'Signal coupé. Monter par la passerelle le long des murs et suivre la grotte jusqu’à la sortie.'];hud.setObjective({label:'LES SABLES MUETS',detail:labels[step]});}
 function closeInterlude(){reading=false;if(finishPanel.open)finishPanel.close();stableReset();last=0;}
 async function advanceInterlude(vr=false){
  if(step!==7||!exitReached)return;
  const incoming=new URLSearchParams(location.search);if(vr)incoming.set('vr','1');
  if(vr)try{await xr.exit();}catch{return;}
- location.assign(sablesChapter3URL(hero,incoming));
+ location.assign(sablesChapter9URL(hero,incoming));
 }
 function showInterludeEnd(){
  if(step!==7||!exitReached||reading)return;
@@ -217,7 +217,7 @@ function showInterludeEnd(){
   {label:'RESTER DANS LA GALERIE',action:()=>xr.closeJournal()}]},closeInterlude);
  }else{finishPanel.showModal();nextChapter.focus();}
 }
-nextChapter.addEventListener('click',()=>{nextChapter.href=sablesChapter3URL(hero,location.search);});
+nextChapter.addEventListener('click',()=>{nextChapter.href=sablesChapter9URL(hero,location.search);});
 $('interlude-stay').onclick=closeInterlude;
 finishPanel.addEventListener('cancel',e=>{e.preventDefault();closeInterlude();});
 function updateBroadcast(){

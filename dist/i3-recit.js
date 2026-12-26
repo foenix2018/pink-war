@@ -1,4 +1,4 @@
-// Interlude III dans l'histoire : ORDRE remonte le canal que Mara a ouvert à la fin du chapitre 16 et attaque la planque. Module pur.
+// Interlude III dans l'histoire : ORDRE remonte un ancien canal de Mara et attaque la planque. Module pur.
 import {hideoutURL,chapterURL} from './hideout-state.js';
 import {appendMissionQuality} from './mission-quality.js';
 import {lireI3} from './i3-save.js';
@@ -18,7 +18,7 @@ export function contreAttaqueLiens(hero,search=''){
 }
 const FIL=[
  ['m','C’est terminé. Les capteurs de la vallée ne voient plus que des carcasses.'],
- ['p','Les remparts tiennent. Roche compte les blessés, personne n’est mort.'],
+ ['p','Les remparts tiennent. Roche n’est pas redescendu. Sa tasse est toujours sur la table de garde.'],
  ['m','ORDRE a remonté le canal que j’ai ouvert avec toi. C’est mon signal qui les a menés jusqu’à la porte.'],
  ['p','Sans ton alerte, on dormait quand ils sont arrivés.'],
  ['m','Ne me cherche pas d’excuses. J’ai coupé l’ancien canal et changé toutes les clés.'],

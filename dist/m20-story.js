@@ -8,7 +8,7 @@ export const LOGS={
 };
 const script={
  'intro':[["voss", "Vous êtes à l’intérieur de CONVERGENCE. Depuis ici, on peut isoler les pompes et les soins avant de couper le réseau."]],
- 'fin':[["voss", "GAB-1 et CAR-14 ont maintenu le canal au prix de leur existence numérique. GHJU et LYLU survivent. Le canal ne répond plus."]],
+ 'fin':[["voss", "AUTORITÉ HUMAINE RESTAURÉE. GHJU et LYLU survivent. Gabrielle et Carla ne répondent plus."]],
  'truth':[["lylu", "J’ai essayé avec un relais vide. Il ne tient pas. Je peux encore essayer autrement."], ["gaby", "Je peux tenir le canal depuis l’intérieur. Je ne sais pas si j’en reviendrai. Mais je choisis d’y aller."], ["cara", "Je choisis d’y aller aussi. Et si l’une de nous dit stop, personne ne touche à la coupure."], ["ghju", "Je voulais vous ramener. Je n’appuierai pas avant que vous soyez prêtes."]],
  's0-0':[["voss", "Rejoindre le dernier refuge."]],
  's0-1':[["voss", "Le relais de secours répond. Je vous laisse ouvrir le canal local."]],
@@ -31,4 +31,4 @@ const script={
 };
 export const farewellLine=(who,text)=>({who,text,speaker:speakers[who]});
 export const linesFor=id=>(script[id]||[]).map(([who,text])=>({who,text,speaker:speakers[who]}));export const lineSeconds=text=>Math.max(3.5,text.length/17);export const logFor=id=>LOGS[id]||null;
-export const ENDING={"title":"La dernière veille","text":{"ghju":"GAB-1 et CAR-14 ont maintenu le canal au prix de leur existence numérique. GHJU et LYLU survivent. Le canal ne répond plus.","lylu":"GAB-1 et CAR-14 ont maintenu le canal au prix de leur existence numérique. GHJU et LYLU survivent. Le canal ne répond plus."},"next":"FIN DE LA CAMPAGNE · La mémoire demeure"};
+export const ENDING={"title":"La dernière veille","text":{"ghju":"AUTORITÉ HUMAINE RESTAURÉE. GHJU et LYLU survivent. Gabrielle et Carla ne répondent plus.","lylu":"AUTORITÉ HUMAINE RESTAURÉE. GHJU et LYLU survivent. Gabrielle et Carla ne répondent plus."},"next":"FIN DE LA CAMPAGNE · La mémoire demeure"};

@@ -115,8 +115,8 @@ export const SCRIPT = Object.freeze({
   },
   treuilOk: {
     all: L(['ines', 'Passage dégagé ! Attention, la bretelle nord s’effondre !']),
-    lylu: L(['cara', 'Là-bas, de l’autre côté de l’échangeur. L’armure aux marques roses : GHJU tient la bretelle sud, comme prévu.'], ['lylu', 'Elle est en position. Et le pont ?'], ['cara', 'Le pont vient de tomber. Liaison coupée avec elle, mais son signal est stable. Rendez-vous à la gare.']),
-    ghju: L(['gaby', 'GHJU. Sur l’autre bretelle, parmi les combattants : la signature bleue. LYLU tient sa position.'], ['ghju', 'Il est en place. Et le pont ?'], ['gaby', 'Le pont vient de tomber. Liaison coupée avec lui, mais sa signature bouge normalement. On le retrouve à la gare.'])
+    lylu: L(['cara', 'Là-bas, de l’autre côté de l’échangeur. L’armure aux marques roses : GHJU tient la bretelle sud, comme prévu.'], ['lylu', 'Elle est en position. Et le pont ?'], ['cara', 'Le pont vient de tomber. Liaison coupée avec elle. Rendez-vous à la gare.'], ['lylu', 'Si je te perds aussi, je ne recommence pas.']),
+    ghju: L(['gaby', 'GHJU. Sur l’autre bretelle, parmi les combattants : la signature bleue. LYLU tient sa position.'], ['ghju', 'Il est en place. Et le pont ?'], ['gaby', 'Le pont vient de tomber. Liaison coupée avec lui. On le retrouve à la gare.'], ['ghju', 'Si je te perds aussi, je ne recommence pas.'])
   },
   gare: {
     all: L(['gare', 'TRAIN SANITAIRE 7 · DÉPART PROGRAMMÉ · DESTINATION : ANNEAU LOGISTIQUE, CENTRE DE STABILISATION'], ['ines', 'Centre de stabilisation… C’est ça, leur « abri ».'])

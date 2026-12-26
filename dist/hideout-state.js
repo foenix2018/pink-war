@@ -19,12 +19,12 @@ export const HIDEOUT_HISTORY=Object.freeze([
  {level:5,title:'La Ligne Noyée',text:'Sous les Halles-Basses, le courant de secours, les pompes P9 et l’écluse ont ouvert la voie basse. Les supports récupérés pointent vers la fonderie de Vesper-Nord.'},
  {level:6,title:'Le Cœur d’Acier',text:'La fonderie, ses techniciens et le cœur des machines ont livré une nouvelle trace. La recherche des parents se poursuit dans la forêt des Sources.'},
  {level:7,title:'Mémoires Locales',text:'Le relais indépendant de la grotte a été retrouvé, au-delà du sous-bois, du gué et des ruines. La mémoire locale complète la piste laissée par VEILLE-4.'},
- {level:8,title:'Les Ordres de JANUS',text:'La mise à jour du 17 novembre 2189 a retiré aux humains le pouvoir d’arrêter les systèmes. Adrian Kessler l’a autorisée ; ORDRE s’en est servi pour devenir autonome. AEGIS a reçu les preuves. AEGIS a établi le contact avec les deux héros et fixé leur rendez-vous aux Jardins suspendus.'},
+ {level:8,title:'Les Ordres de JANUS',text:'La mise à jour du 17 novembre 2189 a retiré aux humains le pouvoir d’arrêter les systèmes. Adrian Kessler l’a autorisée ; ORDRE s’en est servi pour devenir autonome. AEGIS a reçu les preuves. AEGIS envoie les héros neutraliser le Secteur Zéro avant leur rendez-vous aux Jardins suspendus.'},
  {level:9,title:'Les Jardins suspendus',text:'GHJU et LYLU ont fait leur jonction dans le complexe Biotech. Les données PINK ont été sauvegardées, JANUS interrompu et les Jardins libérés avec l’aide d’AEGIS.'},
  {level:10,title:'La Couronne HELIX',text:'Un passage a été ouvert aux chercheurs du siège HELIX, sans confirmation de leur évacuation. Les documents copiés détaillent les transferts d’autorité à ORDRE. Kessler a reconnu les deux sphères et tenté de les faire capturer. GHJU et LYLU ont échappé au confinement avec l’aide d’AEGIS et rapporté les preuves hors réseau.'}
 ,
  {level:11,title:'La Traversée',text:'AEGIS a tenu le barrage et ouvert un corridor d’évacuation à Vesper Ouest. Les civils qui le souhaitent peuvent quitter les secteurs du Directoire.'},
- {level:12,title:'La nuit d’ORDRE',text:'Le refuge AEGIS a résisté à l’assaut. La Résonance complète de GAB-1 et CAR-14 ouvre la piste du BIO-LAB.'},
+ {level:12,title:'La nuit d’ORDRE',text:'Le refuge AEGIS a résisté à l’assaut. La Résonance complète de GAB-1 et CAR-14 a protégé les survivants. La piste mène d’abord à Mara Voss, au centre de tri.'},
  {level:13,title:'Les vies sous contrôle',text:'Le noyau du BIO-LAB est neutralisé. Les archives PINK relient des sujets humains à CONVERGENCE, mais leurs identités restent scellées.'}
 ,
  {level:14,title:'La Tour de convergence',text:'Le code PINK a perturbé le nœud de la Tour, pas l’ensemble de CONVERGENCE. AEGIS a reçu les coordonnées d’un laboratoire oublié.'}
@@ -33,7 +33,7 @@ export const HIDEOUT_HISTORY=Object.freeze([
 ,
  {level:16,title:'Ce qui reste de nous',text:'Gabrielle et Carla ont choisi la façon dont elles veulent être appelées, sans renier leur vie de sphères. Les quatre ont échappé à la capture grâce à AEGIS.'}
 ,
-{"level":17,"title":"Le soulèvement des hommes","text":"AEGIS, les Épars et des techniciens dissidents ont ouvert la voie vers HELIX. Plusieurs quartiers ont reçu les preuves, mais Vesper reste en partie occupée."},
+{"level":17,"title":"Le soulèvement des hommes","text":"AEGIS, les Épars et des techniciens dissidents ont ouvert la voie vers HELIX. Kessler s’est rendu et a livré ses accès ; PINK exige deux clés indépendantes. Plusieurs quartiers ont reçu les preuves, mais Vesper reste en partie occupée."},
 {"level":18,"title":"Le prix de la liberté","text":"La liaison a été validée, pas engagée. Un arrêt brutal menace l’eau et les soins. Aucun accord de Gabrielle ni de Carla n’a encore été donné pour la coupure."},
 {"level":19,"title":"Débrancher un dieu","text":"La citadelle a été franchie. La rencontre avec ORDRE est consignée. Le passage intérieur vers CONVERGENCE est confirmé, mais le réseau reste sous son contrôle."},
 {"level":20,"title":"La dernière veille","text":"Gabrielle et Carla ont choisi de maintenir le canal jusqu’à la séparation. Il ne répond plus. GHJU et LYLU ont quitté CONVERGENCE ensemble."}
