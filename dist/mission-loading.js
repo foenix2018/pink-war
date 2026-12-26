@@ -1,5 +1,5 @@
 import {setScreenMusic} from './menu-music.js';
-import {buildLoadingCover,briefingFor} from './mission-briefing.js';
+import {buildLoadingCover,briefingFor} from './mission-briefing.js?v=20261226-cinema-hd';
 export function missionPresentation(mission=1,characterId='ghju'){
  const info=briefingFor(mission,characterId);
  return {number:mission,title:info.title,description:info.text,image:info.image,signal:characterId==='lylu'?'#78baff':'#ff2d95'};

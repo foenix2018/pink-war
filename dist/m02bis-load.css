@@ -8,3 +8,12 @@
 #m02-load-actions{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin-top:1rem}
 #m02-load-actions a{padding:.49rem .67rem;border:1px solid #655768;border-radius:.32rem;color:#f4dfdf;text-decoration:none}
 #m02-load-actions a:focus-visible{outline:2px solid #85d9e1;outline-offset:3px}
+
+/* Chapter 2 cover with progress and recovery kept at the bottom. */
+#m02-route-loading{background:#0a1119 url('./art/chapters/chapter-02.webp?v=20261226-cinema-hd') center top/cover no-repeat;place-items:end center;padding:max(8px,env(safe-area-inset-bottom)) 12px}
+#m02-route-loading>div{padding:10px 14px;background:#111923dc;width:min(440px,100%)}
+#m02-route-loading small{display:none}
+#m02-route-loading h2{font-size:clamp(.9rem,2.2vw,1.1rem);margin:.2rem 0}
+#m02-route-loading p{font-size:.78rem;margin:.2rem 0}
+#m02-route-loading progress{margin:.45rem 0 .30rem}
+@media(orientation:portrait){#m02-route-loading{background-image:url('./art/chapters/chapter-02-portrait.webp?v=20261226-cinema-hd')}}

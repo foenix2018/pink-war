@@ -98,3 +98,6 @@
 @media(orientation:portrait){
  #loading-screen[data-mode="noxlab"]>picture>img{object-position:center}
 }
+
+/* Keep the baked logo and cartouche entirely above the vertical crop. */
+#loading-screen>picture>img[data-pw-new-cover="true"]{object-position:center top!important;object-fit:cover!important;filter:none!important}

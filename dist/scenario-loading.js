@@ -1,3 +1,4 @@
+import {chapterCover,chapterPortraitCover} from './mission-briefing.js?v=20261226-cinema-hd';
 /* Loading overlay for Pink Wars. No timers/fake network percentages:
    bar advances only when the engine completes actual initialization steps. */
 export const SCENARIO_LOADING_ART = Object.freeze({
@@ -14,11 +15,15 @@ export const SCENARIO_LOADING_ART = Object.freeze({
 // back, so a dedicated wallpaper can never leak into another mode, and the
 // campaign portrait can never replace a dedicated one (stand de tir, arène).
 const originalPortraits=new WeakMap();
+const CINEMA_CHAPTERS=Object.freeze({campaign:1,campaign2:2,campaign3:3,campaign4:4,ligne9:5,campaign6:6,foret:7,campaign8:8,campaign9:9,campaign10:10});
+export const cinemaChapterForMode = mode => CINEMA_CHAPTERS[mode] || null;
 export function syncLoadingPortrait(img,mode){
  const portrait=img?.closest('picture')?.querySelector('source[media*="portrait"]');
  if(!portrait)return;
  if(!originalPortraits.has(portrait))originalPortraits.set(portrait,portrait.getAttribute('srcset'));
- const src=SCENARIO_LOADING_ART[mode]?.portrait??originalPortraits.get(portrait);
+ const n=cinemaChapterForMode(mode);
+ img.dataset.pwNewCover=String(!!n);
+ const src=SCENARIO_LOADING_ART[mode]?.portrait??(n?chapterPortraitCover(n):originalPortraits.get(portrait));
  if(src===null)portrait.removeAttribute('srcset');
  else if(portrait.getAttribute('srcset')!==src)portrait.setAttribute('srcset',src);
 }
@@ -50,7 +55,7 @@ export function beginScenarioLoading(mode,characterId='ghju',status='Initialisat
   const eyebrow=root.querySelector('.loading-copy .eyebrow');
   if(eyebrow)eyebrow.textContent='PRÉPARATION DU SECTEUR';
   img.onerror=null;
-  img.src=img.dataset[characterId==='lylu'?'lyluSrc':'ghjuSrc']||img.getAttribute('src');
+  img.src=chapterCover(cinemaChapterForMode(mode))||img.dataset[characterId==='lylu'?'lyluSrc':'ghjuSrc']||img.getAttribute('src');
  }
  root.hidden=false;
  setLoadingProgress(0,status);

@@ -1,9 +1,9 @@
-import {SCENARIO_LOADING_ART,syncLoadingPortrait} from './scenario-loading.js?v=stand-portrait-1';
+import {SCENARIO_LOADING_ART,syncLoadingPortrait} from './scenario-loading.js?v=20261226-cinema-hd';
 import {portraitFocusFor} from './mission-briefing.js';
 // Menu illustration selected by mission and existing playable character.
 // The original level-1 GHJU / LYLU art is never overwritten.
-const coverFor = n => 'art/chapters/chapter-' + String(n).padStart(2,'0') + '.webp?v=20261031';
-const MODE_CHAPTER = { campaign:1, campaign2:2, campaign3:3, campaign4:4, ligne9:5, campaign6:6, foret:7,campaign13:13,campaign14:14,campaign15:15,campaign16:16,campaign17:17,campaign18:18,campaign19:19,campaign20:20 };
+const coverFor = n => 'art/chapters/chapter-' + String(n).padStart(2,'0') + '.webp?v=' + (n<=10?'20261226-cinema-hd':'20261031');
+const MODE_CHAPTER = { campaign:1, campaign2:2, campaign3:3, campaign4:4, ligne9:5, campaign6:6, foret:7,campaign8:8,campaign9:9,campaign10:10,campaign13:13,campaign14:14,campaign15:15,campaign16:16,campaign17:17,campaign18:18,campaign19:19,campaign20:20 };
 export function syncMenuArtwork(characterId,mode='campaign',root=document){
   const hero=characterId==='lylu'||characterId==='nox'?'lylu':'ghju';
   const level2=mode==='campaign2',level3=mode==='campaign3';

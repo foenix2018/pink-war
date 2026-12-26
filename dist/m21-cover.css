@@ -2,7 +2,7 @@
 #shade.sables-cover{
  --cover-accent:#f083bc;
  --cover-sky:#111322;
- --cover-art:image-set(url('./art/chapters/interlude-sables-l.webp') 1x,url('./art/chapters/interlude-sables-xl.webp') 2x);
+ --cover-art:image-set(url('./art/chapters/interlude-sables-l.webp?v=20261226-cinema-hd') 1x,url('./art/chapters/interlude-sables-xl.webp?v=20261226-cinema-hd') 2x);
  --cover-title:'Pink Display',Bahnschrift,'DIN Alternate',system-ui,sans-serif;
  display:grid;place-items:stretch;overflow:auto;isolation:isolate;
  padding:0;background:#101726;
@@ -10,7 +10,7 @@
 html[data-universe="blue"] #shade.sables-cover{--cover-accent:#99d9ff}
 .sables-cover::before,.sables-cover::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1}
 .sables-cover::before{
- background:var(--cover-sky) url('./art/chapters/interlude-sables-l.webp') 50% 46%/cover no-repeat;
+ background:var(--cover-sky) url('./art/chapters/interlude-sables-l.webp?v=20261226-cinema-hd') 50% 46%/cover no-repeat;
  background-image:var(--cover-art);background-position:50% 46%;background-size:cover;
 }
 .sables-cover::after{
@@ -41,8 +41,8 @@ html[data-universe="blue"] #shade.sables-cover{--cover-accent:#99d9ff}
 .sables-cover-track::after{content:'';display:block;width:32%;height:100%;background:var(--cover-accent);box-shadow:0 0 9px var(--cover-accent);animation:sables-load 1.65s ease-in-out infinite alternate}
 @keyframes sables-load{from{transform:translateX(-22%)}to{transform:translateX(236%)}}
 @media (prefers-reduced-motion:reduce){.sables-cover-track::after{animation:none}}
-@media (max-aspect-ratio:4/5){
- #shade.sables-cover{--cover-art:url('./art/chapters/interlude-sables-portrait.webp')}
+@media (orientation:portrait){
+ #shade.sables-cover{--cover-art:url('./art/chapters/interlude-sables-portrait.webp?v=20261226-cinema-hd')}
  .sables-cover::before{background-position:center 44%}
 }
 @media (max-height:520px) and (orientation:landscape){
@@ -50,3 +50,10 @@ html[data-universe="blue"] #shade.sables-cover{--cover-accent:#99d9ff}
  .sables-cover-title{margin:0}.sables-cover-logo{width:min(31vw,210px);margin-bottom:3px}
  .sables-cover h1{font-size:clamp(24px,4.9vw,42px);margin-top:5px}
 }
+
+/* Cinema artwork already contains PINK WARS and the exact Interlude 1 title. */
+#shade.sables-cover::before{background-position:center top}
+#shade.sables-cover::after{display:none}
+#shade.sables-cover .sables-cover-title{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+#shade.sables-cover .sables-cover-panel{justify-content:flex-end;gap:0;min-height:100%;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#shade.sables-cover .sables-cover-info{background:#101622d9;padding:9px clamp(12px,2.6vw,20px)}

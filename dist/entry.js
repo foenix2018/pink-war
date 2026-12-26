@@ -23,9 +23,9 @@ import {DesktopGamepadInput} from './desktop-input.js';
 import {createGamepadAid,gamepadsNow} from './ios-gamepad.js';
 import {graphicsProfile} from './renderer-policy.js';
 import {GAME_VERSION,showLaunchError,compatibleLaunchURL} from './launch-ui.js';
-import {syncMenuArtwork} from './menu-art.js?v=stand-portrait-1';
-import {beginScenarioLoading,setLoadingProgress} from './scenario-loading.js?v=stand-portrait-1';
-import {createMissionLoading} from './mission-loading.js';
+import {syncMenuArtwork} from './menu-art.js?v=20261226-cinema-hd';
+import {beginScenarioLoading,setLoadingProgress} from './scenario-loading.js?v=20261226-cinema-hd';
+import {createMissionLoading} from './mission-loading.js?v=20261226-cinema-hd';
 import {mountViewControl,readPreferredView,savePreferredView} from './view-options.js?v=3.74.0';
 
 // This menu has no Three.js or character imports. It is usable before the user

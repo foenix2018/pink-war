@@ -16,8 +16,12 @@ const ICONS = {
 };
 const ia = c => c === 'lylu' ? 'CAR-14' : 'GAB-1';
 // Official story covers, optimized WebP. Numeric guard preserves mode/bonus fallbacks.
+const coverVersion = n => n <= 10 ? '20261226-cinema-hd' : '20261129-wallpapers20';
 export const chapterCover = n => Number.isInteger(n) && n >= 1 && n <= 20
-  ? 'art/chapters/chapter-' + String(n).padStart(2, '0') + '.webp?v=' + '20261129-wallpapers20'
+  ? 'art/chapters/chapter-' + String(n).padStart(2, '0') + '.webp?v=' + coverVersion(n)
+  : null;
+export const chapterPortraitCover = n => Number.isInteger(n) && n >= 1 && n <= 20
+  ? 'art/chapters/chapter-' + String(n).padStart(2, '0') + '-portrait.webp?v=' + coverVersion(n)
   : null;
 
 // Percent positions account for the wide artwork cropped to a portrait screen.
@@ -28,7 +32,7 @@ function frameCover(root,mission,characterId){
  root.dataset.hero=characterId==='lylu'?'lylu':'ghju';root.style.setProperty('--pwb-portrait-focus',portraitFocusFor(mission,characterId)+'%');
  // All twenty chapter pairs are installed atomically.
  if(Number.isInteger(mission)&&mission>=1&&mission<=20){
-  const portrait=new URL('art/chapters/chapter-'+String(mission).padStart(2,'0')+'-portrait.webp?v=20261129-wallpapers20',import.meta.url).href;
+  const portrait=new URL(chapterPortraitCover(mission),import.meta.url).href;
   root.style.setProperty('--pwb-art-portrait',`url("${portrait}")`);
   root.dataset.pwResponsiveCover='true';
  }
