@@ -1,3 +1,5 @@
+import {prepareM06Tail} from './m06-tail-authored.js?v=1';
+import {prepareM06Exterior} from './m06-exterior-authored.js?v=1';
 import {prepareM06Finish} from './m06-finish-authored.js?v=1';
 import {prepareM06Residual} from './m06-residual-authored.js?v=1';
 import {prepareM06Fixtures} from './m06-fixtures-authored.js?v=1';
@@ -41,7 +43,7 @@ import {renderM06FoundryEnvelope} from './m06-foundry-envelope.js';
 import {createM06N08Archive} from './m06-n08-archive.js?v=narrative-lot2';
 import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {buildM06CastingShell,m06HotMetalVertex} from './m06-hot-metal.js';
-import {createM06Assembly,assemblyMotion} from './m06-assembly.js?v=blender-industrial-lot3';
+import {createM06Assembly,assemblyMotion} from './m06-assembly.js?v=blender-industrial-lot4';
 import {createM06FoundryDepth} from './m06-foundry-depth.js?v=blender-100';
 import {finishM06Floors,SCRAP_ACCESS_SECTIONS} from './m06-floor-finish.js?v=120';
 import {renderMidChapter} from './mid-chapter-spaces.js';
@@ -202,7 +204,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const FLOOR = { voie: M.asphalt, ferraille: M.asphalt, coulee: M.slab, chaine: M.antiSkid, coeur: M.plate, quai: M.slab, cabine: M.grid };
   const technical=createTechnicalFloorKit(T,root,{low});
   function buildGrounds() {
-    add(extendPaving(T,M.asphalt,{radius:128,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48}));
+    const paving=extendPaving(T,M.asphalt,{radius:128,tile:M.asphalt.userData.tile,low,y:-.01,drop:.48});paving.name='M06 pavement périphérique';add(paving);
     for (const a of AREAS) {
       if(a.id==='ferraille'&&blenderYard)continue;
       if(a.id==='coeur')technical.add('coeur',a,{y:.009,details:false});
@@ -398,7 +400,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   }
   // Booth deck, crane deck, ramps.
   const roomObjects=createFoundryRoomObjects(T,root,M,{low});
-  let equipmentKit=null,narrativeKit=null,industrialKit=null,architectureKit=null,fixturesKit=null,residualKit=null,finishKit=null;
+  let equipmentKit=null,narrativeKit=null,industrialKit=null,architectureKit=null,fixturesKit=null,residualKit=null,finishKit=null,exteriorKit=null,tailKit=null;
   function buildDecks(obstacles) {
     for (const f of FLOORS) {
       if (f.ramp) {
@@ -440,13 +442,13 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         for(const p of midFenceParts(o))piece(M[p.role],p.x,p.y,p.z,p.w,p.h,p.d);
         const tile=fenceTex.clone();fenceTiles.push(tile);tile.repeat.set(len/2,ht/2);tile.needsUpdate=true;
         const net=new T.Mesh(new T.PlaneGeometry(len,ht),new T.MeshStandardMaterial({map:tile,transparent:true,alphaTest:.4,side:T.DoubleSide,roughness:.6,metalness:.6}));
-        net.position.set(o.x,(o.y??0)+ht/2,o.z);if(!along)net.rotation.y=Math.PI/2;add(net);continue;
+        net.name='M06 grillage physique';net.position.set(o.x,(o.y??0)+ht/2,o.z);if(!along)net.rotation.y=Math.PI/2;add(net);continue;
 
       }
       const along=o.hx>o.hz,len=2*Math.max(o.hx,o.hz),height=o.height,window=height>=12,base=window?height-3.3:height;
       box(M.refractory,x1,x2,0,Math.min(base,2.4),z1,z2);
       if(base>2.4)box(M.corrugated,x1,x2,2.4,base,z1,z2);
-      if(window){box(M.steel,x1,x2,height-.35,height,z1,z2);const pane=new T.Mesh(new T.PlaneGeometry(len,2.85),std(0xa2b2c3,.27,.15,{transparent:true,opacity:.35,side:T.DoubleSide}));pane.position.set(o.x,height-1.83,o.z);if(!along)pane.rotation.y=Math.PI/2;add(pane);}
+      if(window){box(M.steel,x1,x2,height-.35,height,z1,z2);const pane=new T.Mesh(new T.PlaneGeometry(len,2.85),std(0xa2b2c3,.27,.15,{transparent:true,opacity:.35,side:T.DoubleSide}));pane.name='M06 vitrage haut';pane.position.set(o.x,height-1.83,o.z);if(!along)pane.rotation.y=Math.PI/2;add(pane);}
       const P=(u,y,v,w,h,d,m)=>piece(m,o.x+(along?u:v),y,o.z+(along?v:u),along?w:d,h,along?d:w);
       const count=Math.max(1,Math.ceil(len/5)),step=len/count;
       for(let i=0;i<count;i++){const u=-len/2+(i+.5)*step,edge=u-step/2+.13;
@@ -862,14 +864,14 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     // Warning fixed against the east face of the steel fence beside its gap.
     signs.hazard('CHANTIER INTERDIT', { sub: 'PERSONNEL AUTORISÉ', picto: 'eye', w: 1.25, h: .56, x: -29.91, y: 1.8, z: 79.5, yaw: Math.PI / 2 });
     const signBack=new T.Mesh(new T.BoxGeometry(.045,.65,1.39),M.oxidised);
-    signBack.position.set(-29.97,1.8,79.5);add(signBack);
+    signBack.name='M06 support signalétique';signBack.position.set(-29.97,1.8,79.5);add(signBack);
     for(const y of [1.57,2.03]){
       const bracket=new T.Mesh(new T.BoxGeometry(.105,.05,3.10),M.steel);
-      bracket.position.set(-30,y,79.5);add(bracket);
+      bracket.name='M06 support signalétique';bracket.position.set(-30,y,79.5);add(bracket);
     }
     const mountBack=(sx,sy,sz,x,y,z,material=M.oxidised)=>{
       const back=new T.Mesh(new T.BoxGeometry(sx,sy,sz),material);
-      back.position.set(x,y,z);add(back);
+      back.name='M06 support signalétique';back.position.set(x,y,z);add(back);
     };
     mountBack(2.42,.66,.28,-12,5.32,8.89);
     for(const x of [-12.92,-11.08])piece(M.steel,x,5.08,8.69,.13,.41,.42);
@@ -1007,8 +1009,10 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
   let powerLooms;
   const feeds=[['disj-1','fonderie-brutes-sortie'],['disj-2','fonderie-brutes-aval'],['disj-3','fonderie-brutes-amont']];
   return {
-    root, M, sun, openPortal,get narrativeKit(){return narrativeKit;},
+    root, M, sun, openPortal, applyTail(){return tailKit?.apply();},get narrativeKit(){return narrativeKit;},
     async prepareYard(){
+      const tailReady=prepareM06Tail(T,scene,{low}).then(kit=>{tailKit=kit;if(kit)stats.tailAuthored=kit.report;});
+      const exteriorReady=prepareM06Exterior(T,root,{low}).then(kit=>{exteriorKit=kit;if(kit)stats.exteriorAuthored=kit.report;});
       const finishReady=prepareM06Finish(T,root,{low}).then(kit=>{finishKit=kit;if(kit)stats.finishAuthored=kit.report;});
       const residualReady=prepareM06Residual(T,root,M,{low}).then(kit=>{residualKit=kit;if(kit)stats.residualAuthored=kit.report;});
       const fixturesReady=prepareM06Fixtures(T,root,{low}).then(kit=>{fixturesKit=kit;if(kit)stats.fixturesAuthored=kit.report;});
@@ -1034,14 +1038,14 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       const hotPlantReady=loadM06HotPlant(T,root,M,{low}).then(v=>{hotPlant=v;stats.hotPlant=v.stats;}).catch(e=>{stats.hotPlant={loaded:false};console.warn('Poches et robots d’origine :',e.message);});
       const slagBasinReady=loadM06SlagBasin(T,root,M,{low}).then(v=>{stats.slagBasin=v;slagBasinLoaded=true;}).catch(e=>{stats.slagBasin={loaded:false};console.warn('Bac à laitier d’origine :',e.message);});
       const craneTrolleyReady=loadM06CraneTrolley(T,root,M,{low}).then(v=>{stats.craneTrolley=v;craneTrolleyLoaded=true;}).catch(e=>{stats.craneTrolley={loaded:false};console.warn('Chariot de palan d’origine :',e.message);});
-      const feederReady=Promise.all([finishReady,residualReady,fixturesReady,architectureReady,industrialReady,narrativeReady,equipmentReady,craneTrolleyReady,slagBasinReady,hotPlantReady,coreBackReady,heartCoreReady,heartLaneReady,heartEntryReady,kimCabReady,kimAccessReady,conveyorReady,chainPartsReady,chainReady,controlReady,serviceReady,logisticsReady,freightReady,castingEntryReady,varenneReady,foundryDepth.prepare(),horizon?.prepareRail(M),horizon?.prepareForest(),horizon?.prepareSlag(),horizon?.prepareRefinery(M),horizon?.preparePylons(M)]);
+      const feederReady=Promise.all([tailReady,exteriorReady,finishReady,residualReady,fixturesReady,architectureReady,industrialReady,narrativeReady,equipmentReady,craneTrolleyReady,slagBasinReady,hotPlantReady,coreBackReady,heartCoreReady,heartLaneReady,heartEntryReady,kimCabReady,kimAccessReady,conveyorReady,chainPartsReady,chainReady,controlReady,serviceReady,logisticsReady,freightReady,castingEntryReady,varenneReady,foundryDepth.prepare(),horizon?.prepareRail(M),horizon?.prepareForest(),horizon?.prepareSlag(),horizon?.prepareRefinery(M),horizon?.preparePylons(M)]);
       try{
         blenderYard=await loadScrapYard(T,{M,fenceMap:fenceTex,low});
         root.add(blenderYard.scene);stats.blenderScrapYard={meshes:blenderYard.meshes,sourceMeshes:blenderYard.sourceMeshes,triangles:blenderYard.triangles};
       }catch(error){console.warn('Parc Blender indisponible : décor de repli conservé',error.message);}
       await feederReady;
     },
-    dispose(){finishKit?.dispose();residualKit?.dispose();fixturesKit?.dispose();architectureKit?.dispose();industrialKit?.dispose();hfPhoto.dispose();daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return Promise.all([photo.ready,hfPhoto.ready,modelsReady]);},
+    dispose(){tailKit?.dispose();exteriorKit?.dispose();finishKit?.dispose();residualKit?.dispose();fixturesKit?.dispose();architectureKit?.dispose();industrialKit?.dispose();hfPhoto.dispose();daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return Promise.all([photo.ready,hfPhoto.ready,modelsReady]);},
     build(obstacles) {
       architectureKit?.begin();daylight?.dispose();
       const sunDirection=directionToSun(sun);
@@ -1062,7 +1066,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
         .catch(error => { console.warn('M06 / modèles du chapitre 4 indisponibles, volumes de repli', error); dressing.fallback(); flushGeometry(); });
       modelsReady = Promise.all([modelsReady, dressed]); buildEffects(); buildDoors(); buildDevices(); buildSigns(); buildFixtures();
       architectureKit?.finish();neons.meshes(); neons.build();fixturesKit?.neons();fixturesKit?.finish(); flushGeometry(); flushPieces(); flushBraces();
-      fpsChapter=createFPSChapter(T,root,{chapter:'m06',obstacles:obstacles,areas:AREAS,low,webgpu,authored:residualKit,fixturesKit});fixturesKit?.finish();finishKit?.apply();
+      fpsChapter=createFPSChapter(T,root,{chapter:'m06',obstacles:obstacles,areas:AREAS,low,webgpu,authored:residualKit,fixturesKit});fixturesKit?.finish();finishKit?.apply();exteriorKit?.apply();
     },
     update(t, dt, eye, player) {
       equipmentKit?.update(eye.position,player);narrativeKit?.update(eye.position,player);

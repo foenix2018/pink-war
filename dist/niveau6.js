@@ -67,7 +67,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m06-layout.js?v=foundry-sols-v5-veille-1';
-import {createM06Art} from './m06-art.js?v=crane-trolley-124-optique-1-hf-v1-dry-ballast-obj-lot1-narrative-lot2-industrial-lot3';
+import {createM06Art} from './m06-art.js?v=crane-trolley-124-optique-1-hf-v1-dry-ballast-obj-lot1-narrative-lot2-industrial-lot4';
 import {createM06Mission} from './m06-mission.js?v=device-mask-112-veille-1-fluidite-1';
 import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js?v=rebut-1';
@@ -205,6 +205,7 @@ async function createWorld(baseCollisions){
  await art.prepareYard();
  art.build(baseCollisions);
  if(!postProps){postProps=buildMaintenancePost(T,L.VEILLE_POST);scene.add(postProps.group);art.narrativeKit?.upgradeMaintenance(postProps.group);}
+ art.applyTail?.();
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;

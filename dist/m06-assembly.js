@@ -38,9 +38,9 @@ export function createM06Assembly(T,root,M,{low=false}={}){
   if(!g.has(m))g.set(m,[]);v.position.set(...pos);v.scale.set(...s);v.quaternion.identity();if(rot)v.quaternion.copy(rot);
   v.updateMatrix();g.get(m).push((geo.index?geo.toNonIndexed():geo.clone()).applyMatrix4(v.matrix));
  }
- function emit(g,parent){for(const [m,geos] of g){
+ function emit(g,parent,tag=''){for(const [m,geos] of g){
   const merged=mergeGeometries(geos);geos.forEach(o=>o.dispose());
-  if(merged){const mesh=new T.Mesh(merged,m);parent.add(mesh);}
+  if(merged){const mesh=new T.Mesh(merged,m);if(tag)mesh.name=tag;parent.add(mesh);}
  }}
  function rail(o){
   const g=new Map(),{x,z,hz}=o;
@@ -57,7 +57,7 @@ export function createM06Assembly(T,root,M,{low=false}={}){
    add(g,M.oxidised,[x,.97,z+p],[3.72,.33,.32]);
    for(const s of [-1,1])add(g,M.yellow,[x+s*1.32,1.15,z+p],[.62,.06,.33]);
   }
-  emit(g,root);
+  emit(g,root,'M06 rail assemblage');
   for(const z of [4,22,44]){
    const station=new T.Group();station.position.set(x,0,z);root.add(station);
    const staticParts=new Map(),lenses=new Map();
