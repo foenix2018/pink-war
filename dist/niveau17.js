@@ -1,3 +1,4 @@
+import {attachM17DepartPost} from './m17-depart-post-blender.js?v=1';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
@@ -65,7 +66,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m17-layout.js?v=estrade-aegis-17-1';
 import {uprisingAt} from './m17-uprising.js';
-import {createM17Art} from './m17-art.js?v=hf-n17-stream-1';
+import {createM17Art} from './m17-art.js?v=hf-n17-stream-1-blender-residue-1';
 import {attachM17Zones} from './m17-zones.js?v=hf-n17-stream-1';
 import {createM17Mission} from './m17-mission.js?v=estrade-aegis-17-1-veille-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js?v=nox-radio-1-veille-1-v3';
@@ -211,7 +212,7 @@ function createWorld(profile){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
  art=createM17Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:(profile.economy||phoneBudget)&&!params.has('aerial'),compactInstances:phoneBudget,loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
- if(!postProps){postProps=buildDepartPost(T,{x:VEILLE_POST.x,y:VEILLE_POST.y,z:VEILLE_POST.z,yaw:VEILLE_POST.yaw});scene.add(postProps.group);}
+ if(!postProps){postProps=buildDepartPost(T,{x:VEILLE_POST.x,y:VEILLE_POST.y,z:VEILLE_POST.z,yaw:VEILLE_POST.yaw});scene.add(postProps.group);attachM17DepartPost(T,postProps.group,{compact:phoneBudget||low()||(activeQuality!=='high'&&!!profile.phone)});}
  // Décors Blender des neuf zones, chargés autour du joueur (planche « Le soulèvement des hommes »).
  zones=attachM17Zones(T,scene,{floorY:L.Y,compact:phoneBudget||low()||(activeQuality!=='high'&&!!profile.phone),low:low(),renderer});
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
@@ -630,7 +631,7 @@ async function boot(){
   traversal=L.createTraversal();
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(profile);
-  await art.ready;
+  await art.ready;await postProps?.group?.userData?.departPostReady;
   await Promise.race([zones.whenReady(L.START.x,L.START.z,{all:params.has('aerial'),includeDetails:true}),new Promise(resolve=>setTimeout(resolve,9000))]);
   if(creatorMode(params)==='control'){
    resize();
@@ -733,7 +734,7 @@ window.__PINK_M17=Object.freeze({
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),zones:zones?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
+  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),departPost:postProps?.group?.userData?.departPostBlender,zones:zones?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{arrivalPerf:()=>({...arrivalModels.stats(),loadPrepareMs:m17LoadPrepareMs}),resetArrivalPerf:()=>arrivalModels.resetStats(),cover:()=>playerCover.snapshot(),architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
