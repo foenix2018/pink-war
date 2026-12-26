@@ -73,7 +73,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m16-layout.js?v=eau-vents-1';
-import {createM16Art} from './m16-art.js?v=blender-reader-1';
+import {createM16Art} from './m16-art.js?v=blender-physical-2';
 import {createM16Mission} from './m16-mission.js?v=rondes-4';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m16-story.js?v=nox-radio-1';
 
