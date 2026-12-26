@@ -1,4 +1,4 @@
-import {attachM17DepartPost} from './m17-depart-post-blender.js?v=1';
+import {attachM17DepartPost} from './m17-depart-post-blender.js?v=2';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
