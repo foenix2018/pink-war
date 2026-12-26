@@ -12,9 +12,11 @@ export function eligibleN15Residual(o){
   return 'gold-register-physical';
  }
  if(root.name==='M15 · Laboratoire de rémanence / sas ouest'){
-  if(o.geometry.type==='PlaneGeometry'&&mats.some(m=>m?.isMeshBasicMaterial))return null;
+  if(o.geometry.type==='PlaneGeometry'&&mats.some(m=>m?.isMeshBasicMaterial&&!m.map))return null;
   return 'nyx-lab-structure';
  }
+ if(has(/^Éboulis \/ éclats, pierres et blocs/))return 'terrain-scree';
+ if(has(/^Identification unique du site C-01/))return 'mounted-signs';
  if(has(/^ORDRE \/ drone de patrouille/))return 'patrol-visuals';
  if(has(/^Objectif physique \//))return n==='Objectif / assemblage PBR'?'operator-fixtures':null;
  if(has(/^PINK WARS \/ .*plaque physique/))return 'mounted-signs';
@@ -27,7 +29,7 @@ export function eligibleN15Residual(o){
  if(has(/^PINK \/ Salle de hibernation de Gabrielle et Carla/))return 'blue-lab-hardware';
  if(has(/\/ vitrage incliné/))return 'stasis-glazing';
  if(has(/^ORDRE \/ laboratoire C-01/)){
-  if(o.geometry.type==='PlaneGeometry'&&mats.some(m=>m?.transparent||m?.isMeshBasicMaterial))return null;
+  if(o.geometry.type==='PlaneGeometry'&&mats.some(m=>m?.isMeshBasicMaterial))return null;
   return 'c01-facade';
  }
  // No cinematic or character meshes outside the physical scopes above.

@@ -1,4 +1,4 @@
-import {prepareN15Residual} from './m15-residual-authored.js?v=1';
+import {prepareN15Residual} from './m15-residual-authored.js?v=2';
 import {attachM15FamilyRegister} from './m15-family-register-blender.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {preloadM15SurfaceBake} from './m15-surface-bake.js?v=1';

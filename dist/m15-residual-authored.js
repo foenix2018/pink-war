@@ -1,4 +1,4 @@
-import {eligibleN15Residual,geometryKey} from './m15-residual-rules.js?v=1';
+import {eligibleN15Residual,geometryKey} from './m15-residual-rules.js?v=2';
 const keyFor=o=>geometryKey(o.geometry)+(Array.isArray(o.material)?'_m'+o.material.length:'_s');
 function freeSource(s){const geometries=new Set(),materials=new Set(),textures=new Set();s?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){materials.add(mat);for(const v of Object.values(mat))if(v?.isTexture)textures.add(v);}});geometries.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());textures.forEach(x=>x.dispose());}
 // The physical geometry is authored in Blender and swapped onto the exact original game
