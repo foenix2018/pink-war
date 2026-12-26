@@ -1,8 +1,8 @@
 // Le film de fin. La rue avant l'aube, le refuge vide, le toit, le matin, le titre ; puis, après le noir, les deux pixels.
-import {createFirstMorning,morningStoryTime,DIALOGUE_EXTENSION,MORNING_DURATION} from './m20-first-morning.js?v=premier-matin-2';
+import {createFirstMorning,morningStoryTime,DIALOGUE_EXTENSION,MORNING_DURATION} from './m20-first-morning.js?v=gold-v3';
 import {createEpilogueActes,mettreEnCarte} from './epilogue-actes.js';
-import {DUREES,SONS,texteA,noirA} from './epilogue-scenario.js';
-import {createDoors095,DOORS,GOLD_POST_CREDIT_AUDIO} from './m20-doors-095.js?v=boards-1';
+import {DUREES,SONS,texteA,noirA} from './epilogue-scenario.js?v=gold-v3';
+import {createDoors095,DOORS,GOLD_POST_CREDIT_AUDIO} from './m20-doors-095.js?v=gold-v3';
 import {createPostCredits} from './m20-post-credits.js?v=boards-1';
 // Enregistrements libres : volume, durée jouée, entrée et sortie en fondu (secondes).
 const SONORE=Object.freeze({
