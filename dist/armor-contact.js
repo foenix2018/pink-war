@@ -281,8 +281,13 @@ export function createThermalMarks(T, scene, low) {
     point.set(event.x,event.y,event.z);
     const scale = Math.max(.22, Math.min(3, Math.abs(target.scale.x)));
     const heavy = ['brute','bulwark','sentinel','se04'].includes(event.targetForm);
-    const margin = (heavy ? .65 : .46) * scale;
-    start.copy(point).addScaledVector(direction,-margin);
+    // Heavy shoulder plates project beyond the arena hit volume. Include the
+    // exposed plate while keeping the sample in front of the shot's origin.
+    const margin = (heavy ? .87 : .46) * scale;
+    const origin=event.trailStart;
+    const reach=origin?Math.max(0,(point.x-origin.x)*direction.x+(point.y-origin.y)*direction.y+
+      (point.z-origin.z)*direction.z):margin;
+    start.copy(point).addScaledVector(direction,-Math.min(reach,margin));
     budget--;
     if (low) nextProjection = time + .09;
     hitTimes.set(target,time + .13);
