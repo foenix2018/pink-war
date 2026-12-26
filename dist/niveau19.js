@@ -49,8 +49,8 @@ import {makeRailGate,railNear,RAIL_GATE,RAIL_PANEL,RAIL_END} from './m19bis-rail
 import {loadDoorSamples,createDoorAudioController} from './door-audio.js';
 import {createForgeCycle,forgeNear,forgeWalkSurface,FORGE_CONSOLE,FORGE_EXIT} from './m19bis-forge-plan.js';
 import {makeBasinHydraulics,basinNear,basinWalkSurface,BASIN_VALVE,BASIN_OUT,BASIN_DECK_Y,BASIN_GATE} from './m19bis-basin-plan.js';
-import {makeTunnelVentilation,tunnelNear,tunnelWalk,TUNNEL_PANEL,TUNNEL_END,TUNNEL_GATE,FAN_SITES} from './m19bis-tunnel-plan.js';
-import {createRecordedZoneAudio,zoneMix} from './recorded-zone-audio.js';
+import {makeTunnelVentilation,tunnelNear,tunnelWalk,TUNNEL_PANEL,TUNNEL_END,TUNNEL_GATE} from './m19bis-tunnel-plan.js';
+import {createN19Acoustics} from './m19bis-acoustics.js?v=hf-machinery-1';
 import {makeAscentLift,liftDeckSurface,liftNear,LIFT_CAR,LIFT_CONTROL,LIFT_END,LIFT_LOW,LIFT_HIGH} from './m19bis-lift-plan.js';
 import {createEnemyFoley} from './enemy-foley.js';
 import {enemyListener} from './enemy-audio-profiles.js';
@@ -58,7 +58,6 @@ import {walkingSurface} from './surface-steps.js';
 import {createMotorAudio} from './motor-sample-audio.js';
 import {createDataArchive,dataNear,dataWalkSurface,DATA_CONTROL,DATA_END} from './m19bis-data-plan.js';
 import {createFactoryEncounter,factoryNear,factoryWalk,FACTORY_CONSOLE,FACTORY_EXIT,FACTORY_GATE} from './m19bis-factory-plan.js';
-import {createApproach} from './m19bis-approach.js?v=eboulis-1-nano-v2';
 import {createCitadelleDecor,citadelleSeule,CITADELLE_SAS} from './m19-citadelle-decor.js?v=optique-1';
 import {createLevelFluidity} from './level-fluidity.js';
 import {createLightBudget} from './light-budget.js';
@@ -83,7 +82,7 @@ async function boot(){
  const camera=new T.PerspectiveCamera(59,innerWidth/innerHeight,.065,850),scene=new T.Scene(),leger=p.phone||p.headset||p.artQuality==='low';
  // L'extérieur ne sert plus qu'au casque lancé depuis le menu, aux outils de création et aux reprises d'avant la porte.
  const exterieur=q.get('vr')==='1'||creatorMode(q)==='control'||q.has('aerial')||(q.get('resume')==='0'?0:readM19Checkpoint(characterId)?.stage??0)<3;
- const citadelle=createCitadelleDecor(T,scene,{low:leger,renderer,sas:!exterieur}),art=exterieur?createApproach(T,scene,{low:leger,interieur:citadelle}):citadelleSeule(citadelle);
+ const citadelle=createCitadelleDecor(T,scene,{low:leger,renderer,sas:!exterieur}),art=exterieur?(await import('./m19bis-approach.js?v=eboulis-1-nano-v2')).createApproach(T,scene,{low:leger,interieur:citadelle}):citadelleSeule(citadelle);
  if(!exterieur){scene.background=new T.Color(0x0d0f16);scene.fog=new T.FogExp2(0x1b1c28,.0026);}
  const suivreDecor=point=>{if(!exterieur||point.z<-179.2||point.x>37.4)citadelle.suivre(point);else citadelle.sortir();};
  async function chargerDecor(){
@@ -165,9 +164,7 @@ async function boot(){
   if(!audio){const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;try{audio=new Audio();loadCombatSamples(audio).catch(()=>{});loadDoorSamples(audio).catch(()=>{});void preloadWorldControls(audio);
    enemyFoley=createEnemyFoley(audio);
    ascentAudio=createMotorAudio(audio,{rotor:false,servo:true});
-   const sources=FAN_SITES.map((p,i)=>({...p,id:'entrailles-vent-'+i,room:6,kind:'vent',y:4.83,r:16,gain:.14}));
-   ventAudio=createRecordedZoneAudio(audio,{sourceCount:sources.length,files:{vent:'./audio/cc0-machinery/air-vent.mp3'},
-    mix:(p,eyaw,config)=>zoneMix(p,eyaw,config,sources,(_x,z)=>z<-305.75?6:5,k=>k===6)});
+   ventAudio=createN19Acoustics(audio);
    }catch{return;}}
   if(audio.state==='suspended')audio.resume().catch(()=>{});
  }
@@ -505,7 +502,7 @@ async function boot(){
    }
   }art.rail.sync(gate);art.reconSas.sync(recon);doorAudio.update(doorSpec,leaf.progress);const cycle=forge.snapshot();art.forge.update(t,cycle);const hyd=basin.snapshot();art.basin.update(t,hyd,camera.position.z<-220);doorAudio.update(basinDoor,hyd.position);const vent=tunnel.snapshot();art.tunnel.update(t,vent,{near:camera.position.z<-275,cutaway:mode==='drone'&&cutaway});doorAudio.update(tunnelDoor,vent.position);const lift=ascent.snapshot();art.ascent.update(t,lift,camera.position.z<-312);art.showSkyline(!(camera.position.x>32.6&&camera.position.z<-326.0));const archive=cathedral.snapshot();art.cathedral.update(t,archive,{near:camera.position.x>65&&camera.position.z<-320,cutaway:mode==='drone'&&cutaway});
   ascentAudio?.update({active:!paused&&mode==='walk'&&lift.moving,listener:game.player,listenerY:game.player.elevation+1.55,yaw,lift:{x:LIFT_CAR.x,y:lift.y,z:LIFT_CAR.z,moving:lift.moving,speed:5.4}});
-  ventAudio?.update(dt,{active:basinDone&&!paused&&mode==='walk'&&game.player.z<-305.75,player:game.player,yaw,obstacles:game.obstacles,trace:segmentBox});
+  ventAudio?.update(dt,{active:!paused&&!document.hidden&&mode==='walk'&&game.state==='playing',player:game.player,yaw,obstacles:game.obstacles,trace:segmentBox});
   const assembly=factory.snapshot(game);art.factory.update(t,assembly,{near:camera.position.x>128&&camera.position.x<255&&camera.position.z<-320,cutaway:mode==='drone'&&cutaway,gameTime:game.time});doorAudio.update(factoryDoor,assembly.progress);art.threshold.update(t,threshold,camera.position.x>177&&camera.position.z<-265);doorAudio.update(thresholdDoor,threshold.progress);
   const hall=sentinel.snapshot(game),network=sentry.snapshot();
   art.sentinel.update(t,hall,{near:camera.position.x>269&&camera.position.x<370&&camera.position.z<-290&&camera.position.z>-400,cutaway:mode==='drone'&&cutaway,gameTime:game.time});
