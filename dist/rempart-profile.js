@@ -1,5 +1,5 @@
 // Cannon frame shared by native-bone posing and the authoritative projectile origin.
-export const REMPART=Object.freeze({sensorY:1.835,sensorZ:-.50,headTop:1.93,coverTop:2.13,crouchDrop:.52,
+export const REMPART=Object.freeze({sensorY:1.77,sensorZ:-.37,headTop:1.88,coverTop:2.13,crouchDrop:.52,
  proportions:Object.freeze({LeftArm:2.6,RightArm:2.6,LeftShoulder:1.45,RightShoulder:1.45,LeftUpLeg:2.15,RightUpLeg:2.15,Neck:.8}),
  cannonPivot:Object.freeze([-.52,1.20,.025]),cannonMuzzle:Object.freeze([-.52,1.12,.82]),minPitch:-1.05,maxPitch:1.1});
 // The visual driver publishes the torso's weapon offset in game-local coordinates.

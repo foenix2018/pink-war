@@ -188,7 +188,7 @@ async function actualObject(name){
   }
   if(form==='spectre')return {root,front:true,source:OT01_CODE+' · Ombre traqueuse · chasseur de proximité',animate:t=>root.userData.animate(t,0,false,{},t)};
   if(form==='listener')return {root,front:true,source:'TR-15 · Traqueur · unité acoustique',animate:t=>root.userData.animate(t,0,false,{ranged:true},t)};
-  if(form==='bulwark')return {root,front:true,source:'REMPART B-11 · bunker mobile · canon rotatif · 400 PV',animate:t=>root.userData.animate(t,0,false,{ranged:true},t),dispose:root.userData.dispose};
+  if(form==='bulwark')return {root,front:true,source:'REMPART B-11 · bunker mobile · canon rotatif · 400 PV',animate:t=>root.userData.animate(t,0,false,{ranged:true,aimPitch:-.46},t),dispose:root.userData.dispose};
   if(form==='synth')return {root,front:true,source:'SY-05 · Synthétique · androïde tactique N-08',animate:t=>root.userData.animate(t,0,false,{ranged:true},t)};
   if(form==='stalker')return {root,front:true,source:'P-07 · Poursuivant · infanterie légère d’ORDRE',animate:t=>root.userData.animate(t,0,false,{},t)};
   if(form==='probe'){

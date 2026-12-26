@@ -48,7 +48,7 @@ export function rempartCanvasPreview(actor,flash){
      let value=1,green=1,indigo=1;
      if(tex?.data){
       const ti=j*2,U=t[ti]*(1-u-v)+t[ti+2]*u+t[ti+4]*v,V=t[ti+1]*(1-u-v)+t[ti+3]*u+t[ti+5]*v;
-      const source=4*(Math.floor((V-Math.floor(V))*tex.height)*tex.width+Math.floor((U-Math.floor(U))*tex.width));
+      const source=4*(Math.floor((mat.map.flipY?1-(V-Math.floor(V)):V-Math.floor(V))*tex.height)%tex.height*tex.width+Math.floor((U-Math.floor(U))*tex.width));
       alpha=tex.data[source+3]/255;
       if(mat.transparent&&alpha<.3)continue;
       value=.16+.96*tex.data[source]/255;

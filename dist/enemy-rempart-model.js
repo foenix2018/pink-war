@@ -1,3 +1,4 @@
+import {siegeShell} from './b11-shell.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {merge,matrix,limb} from './geo.js';
 import {profiledPanel} from './armor-profiles.js';
@@ -24,39 +25,25 @@ const outlines={
  jaw:[[-.13,-.08],[.10,-.08],[.15,0],[.12,.09],[-.11,.10],[-.16,.03]]
 };
 export function rempartGeometry(detail='high',chassisFinish=null){
+ if(chassisFinish!=='m12')return siegeShell(detail);
  const low=detail==='low',m12=chassisFinish==='m12',key=detail+(m12?':m12':'');if(cache.has(key))return cache.get(key);
  const pieces=[],add=(bone,key,g,m)=>{const geometry=g.clone();if(m){geometry.applyMatrix4(m);if(m.determinant()<0){const index=geometry.index?Array.from(geometry.index.array):Array.from({length:geometry.attributes.position.count},(_,i)=>i);for(let i=0;i<index.length;i+=3)[index[i+1],index[i+2]]=[index[i+2],index[i+1]];geometry.setIndex(index);}}
  // Keep all helmet components (including its optical slit) ahead of the breastplate.
  // Transform the rigid Head geometry in bind space, not its RECO1 bone, so native
  // idle/walk/run/aim clips continue to drive the head without offset drift.
  if(bone==='Head'){
-  const pivot=new T.Vector3(0,1.73,.115),shift=new T.Vector3(0,m12?.17:.10,m12?.27:.22);
+  const pivot=new T.Vector3(0,1.73,.115),shift=new T.Vector3(0,.17,.27);
   const lift=new T.Matrix4().makeTranslation(-pivot.x,-pivot.y,-pivot.z);
-  lift.premultiply(new T.Matrix4().makeScale(m12?1.16:1.28,m12?1.13:.94,1.18));
+  lift.premultiply(new T.Matrix4().makeScale(1.16,1.13,1.18));
   lift.premultiply(new T.Matrix4().makeTranslation(pivot.x+shift.x,pivot.y+shift.y,pivot.z+shift.z));
   geometry.applyMatrix4(lift);
- }
- // Rempart V2: widen the individual armour shells without moving the native joints.
- if(!m12){
-  geometry.computeBoundingBox();const c=geometry.boundingBox.getCenter(new T.Vector3());
-  if(bone==='Spine2'&&c.y<1.78&&c.y>1.16&&Math.abs(c.x)<.45){
-   geometry.scale(1.13,1,1.14);geometry.translate(0,0,.015);
-  }
-  if(bone==='Spine2'&&Math.abs(c.x)>.46&&c.y>1.39&&c.y<1.83){
-   const sign=Math.sign(c.x);geometry.translate(-sign*.54,-1.62,0);geometry.scale(1.13,1.095,1.17);geometry.translate(sign*.59,1.62,0);
-  }
-  if((bone.endsWith('UpLeg')||bone.endsWith('Leg')||bone.endsWith('Foot'))&&['plate','dark','metal','red','decal'].includes(key)){
-   const sign=Math.sign(c.x),cx=sign*.245;
-   // widen shell around the centre line; retain broad boot contact and joint axis
-   geometry.translate(-cx,0,0);geometry.scale(bone.endsWith('Foot')?1.12:1.16,1,bone.endsWith('UpLeg')?1.18:1.10);geometry.translate(cx,0,0);
-  }
  }
  pieces.push({bone,key,geometry});};
  const box=(b,k,size,pos,rot=[0,0,0],bevel=.012)=>add(b,k,low&&(k==='dark'||Math.min(...size)<.03)?new T.BoxGeometry(...size):chamfer(size,Math.min(bevel,...size.map(s=>s*.22))),matrix(pos,rot));
  const plate=(b,k,shape,pos,size=[1,1,1],rot=[0,0,0],depth=.08,curvature=0)=>{
   const points=outlines[shape]||shape,m=matrix(pos,rot,size),bulge=curvature||(['shoulder','shin'].includes(shape)?.032:0);
-  let g;if(k==='mark'){const sh=new T.Shape(points.map(p=>new T.Vector2(...p)));g=new T.ShapeGeometry(sh);g.translate(0,0,.001);}else g=plateGeometry(points,depth,low?.006:.013);
-  if(!low&&bulge&&k!=='mark'){g.dispose();g=profiledPanel(points.map(([x,y])=>[-x,y]),{depth,bulge,round:.035,detail:3}).rotateY(Math.PI);const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)*1.6+.5,p.getY(i)*1.6+.5);}
+  let g=plateGeometry(points,depth,low?.006:.013);
+  if(!low&&bulge){g.dispose();g=profiledPanel(points.map(([x,y])=>[-x,y]),{depth,bulge,round:.035,detail:3}).rotateY(Math.PI);const p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)*1.6+.5,p.getY(i)*1.6+.5);}
   add(b,k,g,m);
   // Small patches of exposed metal along the physical plate edges.
   if(!low&&k==='plate'){
@@ -81,7 +68,7 @@ export function rempartGeometry(detail='high',chassisFinish=null){
   for(let i=0;i<count;i++)box(b,'metal',[width,height/count*.20,.018],[pos[0],pos[1]-height/2+(i+.5)*height/count,pos[2]+.019],rot,.002);
  };
  const glow=(b,pos,width,height,key='red')=>{
-  if(low||m12)return;const g=new T.PlaneGeometry(width*(m12?1:.80),height*(m12?1:.80));add(b,key,g,matrix([pos[0],pos[1],pos[2]+.022]));
+  if(low||m12)return;const g=new T.PlaneGeometry(width,height);add(b,key,g,matrix([pos[0],pos[1],pos[2]+.022]));
  };
  const insetLight=(b,pos,length=.10,vertical=true)=>{box(b,'dark',vertical?[.045,length+.035,.023]:[length+.035,.045,.023],pos);box(b,'red',vertical?[.015,length,.012]:[length,.014,.012],[pos[0],pos[1],pos[2]+.019],[],.003);glow(b,pos,vertical?.09:length+.09,vertical?length+.09:.09);};
  const piston=(b,a,z,r=.023)=>{tube(b,'dark',a,z,r);const mid=a.map((v,i)=>v*.4+z[i]*.6);tube(b,'metal',mid,z,r*.55);};
@@ -139,27 +126,6 @@ export function rempartGeometry(detail='high',chassisFinish=null){
  for(let i=0;i<3;i++)box(chest,'plate',[.30-i*.025,.065,.13],[0,1.14-i*.072,.17],[.10,0,0]);
  box(chest,'plate',[.14,.40,.13],[0,1.50,-.31],[],.015);
  for(let i=0;i<5;i++)box(chest,'metal',[.18,.017,.03],[0,1.33+i*.076,-.39],[],.002);
- if(!m12){
-  // Recessed radiator racks, armoured caps and transverse power conduit.
-  for(const s of [-1,1]){
-   const x=s*.34;
-   box(chest,'plate',[.33,.047,.29],[x,2.095,-.12],[0,0,s*.035],.02);
-   for(const e of [-1,1])box(chest,'plate',[.045,.30,.10],[x+e*.135,1.89,.083],[0,0,s*.035],.008);
-   box(chest,'metal',[.27,.032,.09],[x,2.027,.085],[],.007);
-   box(chest,'metal',[.27,.032,.09],[x,1.742,.085],[],.007);
-   insetLight(chest,[x+s*.175,1.86,.118],.17);
-   piston(chest,[s*.055,1.94,-.13],[s*.21,1.94,-.13],.035);
-   // Sloped armour collar subtending the sensor, with actual bolt flange.
-   plate(chest,'plate',[[-.13,-.035],[.15,-.065],[.18,.03],[.085,.095],[-.12,.075]],[s*.22,1.66,.25],[s,1,1],[-.42,s*-.18,s*.13],.09,.025);
-   // Extra folded breastplate flank / exposed actuator below it.
-   plate(chest,'plate',[[-.105,-.145],[.055,-.14],[.14,-.07],[.15,.025],[.095,.135],[.005,.16],[-.10,.10],[-.14,.03]],[s*.34,1.40,.33],[s,1,1],[.23,s*-.34,s*.18],.12,.025);
-   insetLight(chest,[s*.31,1.14,.32],.115);
-   piston(chest,[s*.38,1.29,-.12],[s*.33,1.05,.10],.042);
-   for(const y of [1.50,1.68])bolt(chest,s*.39,y,.39,.010);
-  }
-  box(chest,'dark',[.24,.15,.26],[0,1.027,.09],[],.022);
-  for(let i=0;i<4;i++)box(chest,'metal',[.20,.021,.036],[0,1.00+i*.031,.23],[.12,0,0],.004);
- }
  // Pelvis: belt girdle and suspended hip flaps over visible actuators.
  box(hips,'dark',[.53,.19,.30],[0,.98,.015],[],.025);
  box(hips,'plate',[.31,.09,.28],[0,1.075,.04],[],.014);
@@ -169,7 +135,6 @@ export function rempartGeometry(detail='high',chassisFinish=null){
   cyl(hips,'metal',[s*.34,.94,.02],.06,.025,[0,0,Math.PI/2]);
   box(hips,'plate',[.13,.17,.25],[s*.33,.93,.04],[0,0,s*-.10],.016);
  }
- if(!m12)plate(hips,'plate',[[-.15,.10],[.15,.10],[.155,-.028],[.085,-.15],[-.085,-.15],[-.155,-.028]],[0,.96,.20],[1,1,1],[.13,0,0],.14);
  // Small wedge-like sensor head embedded between collar cheeks.
  box(head,'dark',[.29,.18,.26],[0,1.72,.045],[],.027);
  plate(head,'plate','jaw',[0,1.72,.17],[1.12,.85,1],[-.08,0,0],.085);
@@ -185,11 +150,6 @@ export function rempartGeometry(detail='high',chassisFinish=null){
   box(head,'plate',[.065,.09,.15],[s*.155,1.71,.075],[0,s*.15,s*.06]);
   cyl(head,'dark',[s*.19,1.735,.04],.043,.025,[0,0,Math.PI/2]);
   cyl(head,'metal',[s*.207,1.735,.04],.024,.008,[0,0,Math.PI/2]);
- }
- if(!m12){
-  // Wide black recess with an armoured brow and two angled cheek guards.
-  plate(head,'plate',[[-.15,.018],[.15,.018],[.13,.061],[-.125,.061]],[0,1.77,.25],[1,1,1],[-.13,0,0],.06);
-  for(const s of [-1,1])plate(head,'plate',[[-.06,-.065],[.05,-.055],[.072,.04],[-.032,.065]],[s*.12,1.695,.25],[s,1,1],[.04,s*-.24,0],.045);
  }
  // The old head was moved forward in bind space. On the N12 finish
  // the place where it moved to has an actual socket and overlapping collar.
@@ -269,15 +229,6 @@ export function rempartGeometry(detail='high',chassisFinish=null){
   piston(shin,[lx+s*.13,.46,-.01],[lx+s*.15,.17,.04],.029);
   box(shin,'plate',[.065,.17,.075],[lx+s*.16,.30+clearance,.23-recess],[.10,0,s*.10]);
   insetLight(shin,[lx+s*.16,.30+clearance,.285-recess],.12);
-  if(!m12){
-   // Angular knee impact block, asymmetrical calf guard and a protected side actuator.
-   plate(shin,'plate',[[-.115,-.09],[.105,-.095],[.149,.035],[.090,.105],[-.095,.10],[-.147,.025]],[lx,.51,.28],[s,1,1],[.065,s*-.09,s*.045],.105);
-   plate(shin,'plate',[[-.10,-.13],[.085,-.11],[.115,.02],[.065,.13],[-.075,.12],[-.115,.03]],[lx+s*.10,.29,.145],[s,.9,1],[.13,s*-.68,s*.10],.09);
-   insetLight(shin,[lx+s*.19,.28,.255],.125);
-   piston(shin,[lx-s*.13,.43,-.045],[lx-s*.11,.15,.015],.027);
-   // Marking on the thick thigh armour, implemented as solid chipped paint strips.
-   if(!low)for(let j=0;j<2;j++)plate(thigh,'mark',[[-.013,-.035],[.014,-.035],[.05,.035],[.023,.035]],[lx+s*(.035+j*.046),.84,.319],[s,1,1],[-.24,s*-.18,s*.10],.009);
-  }
   // Broad feet with heel actuator, ankle collar and three thick armoured toes.
   cyl(foot,'dark',[lx,.13,.02],.075,.26,[0,0,Math.PI/2]);
   box(foot,'dark',[.40,.08,.48],[lx,.043,.13],[],.012);
@@ -291,7 +242,6 @@ export function rempartGeometry(detail='high',chassisFinish=null){
   insetLight(foot,[lx,.205,.22],.105,false);
  }
  // Thick, stepped ballistic shield with four unequal plates and side hinge train.
- if(m12){
  const shield='LeftForeArm',sx=.75,shieldSections=[{y:1.53,h:.84,w:1.13,z:.29},{y:1.13,h:.78,w:1.14,z:.32},{y:.75,h:.77,w:1.10,z:.35},{y:.37,h:.74,w:1.04,z:.38}];
  box(shield,'dark',[.51,1.55,.20],[sx,.99,.14],[],.035);
  for(let i=0;i<shieldSections.length;i++){
@@ -310,42 +260,8 @@ export function rempartGeometry(detail='high',chassisFinish=null){
   const g=new T.PlaneGeometry(.34,.19),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*.5+(top?.5:0));
   add(shield,'decal',g,matrix([sx,y,z],[0,-.075,-.025]));
  }
- }else{
- const shield='LeftForeArm',sx=.78;
- // A real segmented tower shield: deep frame, four polygonal plates, inner hydraulic knuckles.
- box(shield,'dark',[.60,1.62,.21],[sx,1.02,.16],[0,-.08,0],.04);
- const panels=[{y:1.66,h:.42,w:.57,z:.34},{y:1.21,h:.43,w:.60,z:.365},{y:.765,h:.42,w:.60,z:.39},{y:.345,h:.39,w:.54,z:.413}];
- const outline=[[-.49,-.38],[-.35,-.50],[.27,-.50],[.50,-.35],[.50,.30],[.34,.50],[-.32,.50],[-.50,.28]];
- for(let i=0;i<panels.length;i++){
-  const {y,h,w,z}=panels[i],rot=[i===0?-.045:.025,-.10,.012];
-  plate(shield,'plate',outline,[sx,y,z],[w,h,1],rot,.16,.012);
-  box(shield,'dark',[w-.025,.025,.13],[sx,y-h*.51,z-.01],rot,.006);
-  for(const xx of [-.20,.20])for(const yy of [-.14,.14])bolt(shield,sx+xx,y+yy,z+.09,.012);
-  // Inboard replaceable cheek plates / pinned cylindrical hinge retainers.
-  plate(shield,'plate',[[-.065,-.145],[.05,-.15],[.085,-.07],[.082,.13],[-.04,.16],[-.085,.06]],[sx-.34,y,z-.03],[1,1,1],[.01,-.20,0],.12);
-  cyl(shield,'metal',[sx-.35,y-.19,z-.07],.045,.13,[0,0,0]);
-  piston(shield,[sx-.35,y+.16,z-.09],[sx-.35,y-.19,z-.07],.028);
-  insetLight(shield,[sx+.316,y,z+.004],.27);
-  if(i===1)insetLight(shield,[sx-.34,y,z+.05],.17);
-  if(!low&&i>1){
-   // Broad white hazard stencils, fragmented by the actual seam.
-   for(let j=0;j<2;j++)plate(shield,'mark',[[-.025,-.055],[.032,-.055],[.126,.055],[.070,.055]],[sx-.16+j*.156,y+.065,z+.09],[1,1,1],rot,.005);
-  }
- }
- for(const sign of [-1,1]){
-  const x=sx+sign*.285;
-  piston(shield,[x,1.82,.12],[x,.21,.19],.034);
-  for(const y of [.57,1.00,1.45])box(shield,'metal',[.08,.063,.20],[x,y,.18],[],.01);
- }
- // Correct atlas crop placed on the face, not recessed behind it.
- for(const [y,z,top] of [[1.66,.443,true],[1.21,.468,false]]){
-  const g=new T.PlaneGeometry(top?.45:.40,top?.23:.32),uv=g.attributes.uv;
-  for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*.5+(top?.5:0));
-  add(shield,'decal',g,matrix([sx,y,z],[0,-.10,.012]));
- }
- }
  // Heavy rotary cannon: breech, locking collars, six long barrels and red bore rings.
- const gun='RightForeArm',rotor=m12?gun:'CannonRotor',gx=-.52,gy=1.12;
+ const gun='RightForeArm',gx=-.52,gy=1.12;
  cyl(gun,'dark',[gx,gy,.10],.155,.28);
  cyl(gun,'plate',[gx,gy,.20],.18,.23);
  cyl(gun,'metal',[gx,gy,.30],.147,.025);
@@ -353,13 +269,13 @@ export function rempartGeometry(detail='high',chassisFinish=null){
  insetLight(gun,[gx-.145,gy+.035,.24],.09);
  for(let i=0;i<6;i++){
   const a=i*Math.PI/3,x=gx+Math.cos(a)*.09,y=gy+Math.sin(a)*.09;
-  cyl(rotor,'metal',[x,y,.55],m12?.027:.034,.51);
-  if(!low)for(const z of [.34,.48,.65])cyl(rotor,'dark',[x,y,z],m12?.030:.038,.022);
-  cyl(rotor,'dark',[x,y,.805],m12?.024:.033,.025);
-  torus(rotor,'red',[x,y,.822],m12?.019:.025,.0045);
+  cyl(gun,'metal',[x,y,.55],.027,.51);
+  if(!low)for(const z of [.34,.48,.65])cyl(gun,'dark',[x,y,z],.030,.018);
+  cyl(gun,'dark',[x,y,.805],.024,.025);
+  torus(gun,'red',[x,y,.822],.019,.0035);
  }
- for(const z of [.38,.68]){cyl(rotor,'dark',[gx,gy,z],m12?.139:.155,.042);cyl(rotor,'metal',[gx,gy,z+.027],m12?.137:.151,.014);}
- cyl(rotor,'dark',[gx,gy,.817],.032,.025);
+ for(const z of [.38,.68]){cyl(gun,'dark',[gx,gy,z],.139,.042);cyl(gun,'metal',[gx,gy,z+.027],.137,.014);}
+ cyl(gun,'dark',[gx,gy,.817],.032,.025);
  ribbed(gun,[gx-.10,.99,-.03],[gx-.19,gy-.06,.22],.030);
  if(!low){
   // Armoured breech collar, recesses and ammunition feed hose.
@@ -369,12 +285,6 @@ export function rempartGeometry(detail='high',chassisFinish=null){
   add(gun,'dark',new T.TubeGeometry(curve,18,.037,10,false));
   for(let i=0;i<15;i++){const t=i/14,c=curve.getPoint(t),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),curve.getTangent(t));add(gun,'metal',new T.TorusGeometry(.037,.006,4,12),new T.Matrix4().compose(c,q,new T.Vector3(1,1,1)));}
   for(const z of [.32,.70])for(let i=0;i<6;i++){const a=i*Math.PI/3;bolt(gun,gx+Math.cos(a)*.12,gy+Math.sin(a)*.12,z,.006);}
- }
- if(!m12){
-  // Faceted armour around the drive motor, extended feed line and collar ribs.
-  plate(gun,'plate',[[-.17,-.09],[.12,-.115],[.175,.025],[.11,.12],[-.125,.105],[-.18,.02]],[gx,gy+.13,.20],[1,.77,1],[Math.PI/2,0,0],.085);
-  for(const z of [.085,.15,.215])cyl(gun,'metal',[gx,gy,z],.184,.025);
-  for(const side of [-1,1]){box(gun,'plate',[.07,.19,.28],[gx+side*.155,gy+.015,.20],[0,0,side*.08],.019);insetLight(gun,[gx+side*.14,gy+.11,.39],.085);}
  }
  // Batch all rigidly skinned pieces by six shared materials.
  const names=[...new Set(pieces.map(p=>p.bone))],by=new Map();

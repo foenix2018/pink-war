@@ -9,21 +9,21 @@ export function rempartSurfaces(T,upgraded=false){
   const top=hash(gx,gy,k)*(1-a)+hash(gx+1,gy,k)*a,bot=hash(gx,gy+1,k)*(1-a)+hash(gx+1,gy+1,k)*a;return top*(1-b)+bot*b;
  };
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const i=(y*n+x)*4,grain=hash(x,y),cloud=smoothNoise(x,y,87,2),mottle=smoothNoise(x,y,19,4),v=158+grain*9+cloud*22+mottle*9;
+  const i=(y*n+x)*4,grain=hash(x,y),cloud=smoothNoise(x,y,87,2),mottle=smoothNoise(x,y,19,4),v=upgraded?130+grain*24+cloud*43+mottle*25:158+grain*9+cloud*22+mottle*9;
   paint.set([v+2,v,v-1,255],i);const r=174+grain*16+cloud*25;rough.set([r,r,r,255],i);const h=125+grain*4+mottle*3;height.set([h,h,h,255],i);
  }
  // Irregular spalled paint exposes darker steel and bright fractured rims.
- for(let k=0;k<(upgraded?220:90);k++){
+ for(let k=0;k<(upgraded?370:90);k++){
   const cx=hash(k,19)*n,cy=hash(k,45)*n,rx=1.5+(hash(k,91)**4)*(upgraded?13:7),ry=.6+hash(k,27)*rx*.65;
   for(let dy=-Math.ceil(ry);dy<=ry;dy++)for(let dx=-Math.ceil(rx);dx<=rx;dx++){
    const dist=(dx/rx)**2+(dy/ry)**2,edge=.65+hash(dx+(cx|0),dy+(cy|0),7)*.4;if(dist>edge)continue;
    const x=((cx|0)+dx+n)%n,y=((cy|0)+dy+n)%n,i=(y*n+x)*4,g=hash(x,y,6),rim=dist>edge-.15;
-   const v=rim?(upgraded?220:196)+g*25:(upgraded?75:133)+g*22;paint.set([v,v+1,v+2,255],i);const h=rim?134:113;height.set([h,h,h,255],i);rough.set([rim?133:176,rim?133:176,rim?133:176,255],i);
+   const v=rim?(upgraded?220:196)+g*25:(upgraded?42:133)+g*22;paint.set([v,v+1,v+2,255],i);const h=rim?134:113;height.set([h,h,h,255],i);rough.set([rim?133:176,rim?133:176,rim?133:176,255],i);
   }
  }
- for(let k=0;k<(upgraded?2600:1700);k++){
+ for(let k=0;k<(upgraded?3400:1700);k++){
   const x0=hash(k,91)*n|0,y0=hash(k,57)*n|0,len=2+(hash(k,17)**3)*32,bright=hash(k,131)>.38;
-  for(let j=0;j<len;j++){let x=(x0+j)%n,y=(y0+(j*.31|0))%n;if(hash(x,y,k)<.22)continue;const i=(y*n+x)*4,v=bright?(upgraded?235:215):(upgraded?65:101);paint.set([v,v,v,255],i);height.set([bright?133:119,bright?133:119,bright?133:119,255],i);}
+  for(let j=0;j<len;j++){let x=(x0+j)%n,y=(y0+n+(j*(upgraded?hash(k,28)*2-1:.31)|0))%n;if(hash(x,y,k)<.22)continue;const i=(y*n+x)*4,v=bright?(upgraded?235:215):(upgraded?65:101);paint.set([v,v,v,255],i);height.set([bright?133:119,bright?133:119,bright?133:119,255],i);}
  }
  const texture=(data,color)=>{const t=new T.DataTexture(data,n,n);t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;};
  // A compact atlas is used only for actual stencils; marks are chipped, not illuminated.

@@ -1,12 +1,11 @@
-# R-11 / REMPART B-11 — Prévisualisation V2
+# R-11 / Rempart B-11 — revue V3
 
-Le nom de la planche est B-11, tandis que le code historique du jeu est R-11 (`bulwark`). Le BR-11, Brute à marteau, est une unité distincte et reste inchangé. Le modèle V2 est celui du moteur, pas une image générée. Les formes sont inspirées de la planche d'Antony : tourelles de refroidissement derrière le casque encastré, poitrine cuirasée, cage de pistons, bottes, bouclier de quatre plaques, canon rotatif à six tubes. Les matériaux et marquages sont procéduraux.
+Avant 35f01aef378a87023e7094e3fb788b89ef3fec3c (V2). Après, branche de prévisualisation de la PR 85. La nouvelle coque B-11 conserve l'identifiant historique bulwark et les paramètres de combat du R-11. La Brute BR-11 et les niveaux restent inchangés. Le modèle M12 conserve sa géométrie dédiée.
 
-- Articulation native RECO1 (41 os) et axe mécanique indépendant du canon (1 os).
-- 43 546 triangles, 7 matériaux groupés en haute qualité ; 9 228 triangles, 6 groupes en qualité basse. Empreinte de base environ 2,12 m de haut.
-- Ralentissement progressif du rotor après un tir. La pose du canon et son origine de projectile sont conservées. Optique B-11 rouge au repos et en engagement.
-- Vitesse, santé de base (400 PV), dégâts et IA existants conservés, sans nouvelle immunité du bouclier. Le modèle de finition M12 est conservé.
-- Marche, course et garde testées à 30, 60 et 120 mises à jour/s, contact au sol vérifié sur les semelles (écart numérique négligeable). Ce contrôle ne mesure pas le glissement horizontal de l'appui ou les FPS sur un appareil physique.
-- 3 tests ciblés réussis. Écart maximum entre le canon visuel et son origine de projectile <0,000001 m sur le parcours testé. Les animations exportées sont celles du moteur échantillonnées ; l'aperçu HTML utilise l'animation live du moteur. La vue WebGPU/WebGL nécessite une vérification sur iPhone/Dell : exécutable Chromium local indisponible.
+La planche fournie par Antony guide les volumes et les proportions de la nouvelle coque. La visière est intégrée à la cuirasse, les deux blocs de refroidissement montent au-dessus du casque. Le bouclier incliné à quatre panneaux et le canon rotatif à huit tubes sont fixés sur les avant-bras. La garde déplace progressivement le bouclier, sans ajouter de blocage des dégâts. Les 41 os natifs sont complétés par l'axe du canon. Le modèle mesure environ 2,12 m, avec un écartement de 96 cm entre les centres des pieds au repos.
 
-Page `rempart.html` ; modes Veille / Marche / Course / Tir / Garde / Dos, pivot à la souris ou au doigt. L'aperçu de garde est une pose de présentation, pas l'ajout d'une mécanique de blocage. Pas de fusion en production avant validation d'Antony.
+Le niveau de détail haut comporte 83 064 triangles et le niveau mobile 16 582. Sept groupes de matériaux. Surfaces générées dans le moteur. La vue de contrôle rempart.html propose la rotation, le zoom et les animations. Les visuels du comparatif sont rendus sous Blender avec la géométrie réelle du moteur, cadrage et éclairage identiques.
+
+Quatre tests passent dans tests/rempart-v2.test.mjs. Contrôle de pose à 30, 60 et 120 mises à jour par seconde. Sur les échantillons, enfoncement des semelles inférieur à 1 mm, écart canon/projectile inférieur à 0,6 mm. Vérification du rendu logiciel Canvas en 390 × 844 sous Node. Ces vérifications ne mesurent ni les performances du jeu, ni le glissement horizontal des appuis. Rendu WebGPU et WebGL sur appareils physiques à contrôler.
+
+Statut de la proposition en attente de validation avant fusion.
