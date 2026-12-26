@@ -13,10 +13,10 @@ import {createVesperLife} from './m00-vesper-life.js';
 import {vesperFrame} from './m00-vesper-plan.js';
 import {createMedicalCradles} from './m00-medical-cradles.js';
 
-export function createVesperWorld(T,{compact=false}={}){
+export function createVesperWorld(T,{compact=false,playable=false}={}){
  const scene=new T.Scene(),city=new T.Group();scene.add(city);
  const ward=new T.Group();ward.name='Vesper / archive du complexe médical';scene.add(ward);
- const life=createVesperLife(T,city,{compact,medical:ward});
+ const life=createVesperLife(T,city,{compact,medical:playable?null:ward});
  let disposed=false;
  const camera=new T.PerspectiveCamera(60,2,.07,820);
  const architecture=createVesperArchitecture(T,city,{compact}),transit=createVesperTransit(T,city,{compact}),screens=createVesperScreens(T,city);
@@ -122,7 +122,7 @@ export function createVesperWorld(T,{compact=false}={}){
   const m=mat(0x334955,.53,.26);m.emissive.setHex(color);m.emissiveIntensity=.08;return m;
  });
  const cradles=createMedicalCradles(T,ward,{ceramic:wardCeramic,dark:wardDark,black:wardBlack,frame,steel,rubber,glass,signals:phases},{compact});
- const pools=[-1,1].map(s=>{
+ const pools=(playable?[]:[-1,1]).map(s=>{
   const g=new T.Group();g.name=s<0?'Archive rose / module':'Archive bleue / module';ward.add(g);
   return {g,s,model:createCompanionModel(T,g,s<0)};
  });
@@ -131,14 +131,19 @@ export function createVesperWorld(T,{compact=false}={}){
  const wardLight=new T.PointLight(0x82bdcf,34,13,2);wardLight.position.set(shellPos.x+2.18,2.72,-36.8);scene.add(wardLight);
  const signal=new T.PointLight(0xd17fb1,0,9,2);signal.position.set(shellPos.x-2.18,2.64,-36.8);scene.add(signal);
  let previous=null;
- function update(index,seconds,ratio,{reduced=false}={}){
+ function update(index,seconds,ratio,{reduced=false,view=null,night=false}={}){
+  if(playable)index=index===3?3:1;
   const f=vesperFrame(index,seconds,{reduced}),inside=index===4;
+  // The announcement was not broadcast until 06 h 42. A playable scene at
+  // 04 h 05 cannot show the dossier's later cinematic message.
+  if(playable){f.message=false;if(night)f.daylight=.09;}
   city.visible=!inside;ward.visible=inside;ruins.visible=index===5;familyFrame.visible=index===1;roomDetails.groups.archives.visible=index===1;wardLight.visible=signal.visible=inside;
   camera.aspect=ratio;camera.fov=inside?59:f.fov;
   if(inside){
    const q=reduced?0:Math.min(1,seconds/7);
    camera.position.set(shellPos.x-.35+.27*q,2.04,-24.3-2.95*q);camera.lookAt(shellPos.x+.07,1.80,-37.4);
   }else{camera.position.set(...f.eye);camera.lookAt(...f.focus);}
+  if(playable&&view){camera.position.set(view.x,view.eye,view.z);camera.rotation.set(view.pitch,view.yaw,0,'YXZ');camera.fov=65;}
   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   sky.visible=!inside;sky.position.copy(camera.position);skyMat.color.setRGB(.42+.58*f.daylight,.47+.53*f.daylight,.57+.43*f.daylight).multiply(exteriorTint);
   timeSky.copy(sky2).lerp(sky1,f.daylight);scene.background.copy(timeSky);scene.fog.color.copy(timeSky);scene.fog.density=inside?.034:.0052+(1-f.daylight)*.0014;
@@ -155,7 +160,7 @@ export function createVesperWorld(T,{compact=false}={}){
    }
    previous=f.signal;
   }else{
-   architecture.update(f);screens.update(index,f,seconds);transit.update(f,seconds,reduced);
+   architecture.update(f);screens.update(index,f,seconds);transit.update(f,seconds,reduced,{playable});
   }
   return {scene,camera,frame:f};
  }

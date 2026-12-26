@@ -10,8 +10,9 @@ const specs=[
 ];
 const clamp=v=>Math.max(0,Math.min(1,v));
 const smooth=(a,b,t)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u);};
-export function vesperVehiclePose(index,frame,seconds,reduced=false){
- const v=specs[index],until=reduced?0:Math.min(7,seconds),normal=v.z+v.dir*until*(v.l>6?4.7:5.5);
+export function vesperVehiclePose(index,frame,seconds,reduced=false,{playable=false}={}){
+ const v=specs[index],until=reduced?0:playable?Math.max(0,seconds):Math.min(7,seconds),walk=v.z+v.dir*until*(v.l>6?4.7:5.5);
+ const normal=playable?((walk+170)%230+230)%230-170:walk;
  const halted=frame.worldCut*smooth(0,.95,frame.worldCut);
  const change=index%3===0?-.63:index%3===1?.49:.11;
  return {x:v.x+change*halted,z:normal+(v.st-normal)*halted,yaw:(v.dir<0?Math.PI:0)+halted*change*.5,pulse:halted};
@@ -79,9 +80,9 @@ export function createVesperTransit(T,root,{compact=false}={}){
    geometries.add(r);g.add(new T.Mesh(r,m));
   }
  }
- function update(f,t,reduced){
+ function update(f,t,reduced,options){
   for(const [i,g] of models.entries()){
-   const p=vesperVehiclePose(i,f,t,reduced);
+   const p=vesperVehiclePose(i,f,t,reduced,options);
    g.position.set(p.x,.02,p.z);g.rotation.y=p.yaw;
   }
  }
