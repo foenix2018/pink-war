@@ -72,8 +72,8 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  // Mode Histoire : le compte rendu est un échange de messages avec Tony (chapitres 1 à 15) puis Mara Voss (mission-sms.js) ; « Rejouer un niveau » garde la fiche écrite.
  const smsMode=new URLSearchParams(location.search).get('sms');
  if(smsMode!=='0'&&readStoryMode(safeStorage())==='story'){
-  // Après le chapitre 2 vient l'interlude « Les Sables muets » (m21), puis le chapitre 3.
-  const nextLevel=nextChapterOf(level),nextURL=level===16?alerteURL(characterId,location.search):level===2?sablesCampaignURL(characterId,location.search):level===12?signatureCampaignURL(characterId,location.search):nextLevel&&chapterURL(nextLevel,{characterId,renderer,quality});
+  // Après le chapitre 8 vient l'interlude « Les Sables muets » (m21), puis le chapitre 9.
+  const nextLevel=nextChapterOf(level),nextURL=level===16?alerteURL(characterId,location.search):level===8?sablesCampaignURL(characterId,location.search):level===12?signatureCampaignURL(characterId,location.search):nextLevel&&chapterURL(nextLevel,{characterId,renderer,quality});
   let next=null;if(nextURL){next=node(doc,'a','Mission suivante');next.href=nextURL;}
   const sms=mountMissionSms(doc,parent,{level,characterId,choice,noxFound:noxFound&&level===6,links:{home,next,hideout:link},instant:smsMode==='instant'});
   if(sms){

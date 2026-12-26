@@ -26,7 +26,7 @@ const script={
  laboratoires:[['chercheuse','Vous n’êtes pas du Directoire. Nous sommes retenus ici. Le bureau de Kessler reçoit encore nos transmissions.'],['gaby','Le passage est ouvert. Restez hors des couloirs surveillés.'],['ghju','Je préviens AEGIS. Éloignez-vous du hall et gardez la radio ouverte.']],
  kessler:[['lylu','J’ai vu votre signature à JANUS. La copie de HELIX dira ce que vous avez autorisé.'],['kessler','J’ai signé. Je pensais empêcher la Chute, pas livrer Vesper. Un réseau divisé ne tiendrait pas.'],['ghju','Vous nous avez retiré le dernier recours. À qui avez-vous demandé son avis ?']],
  archives:[['cara','J’ai le registre des autorisations. JANUS nous a donné un nom ; ces archives documentent le transfert d’autorité à ORDRE. Je copie hors réseau.']],
- capture:[['kessler','Ces deux sphères… Elles viennent de notre ancien laboratoire. Sécurité, capturez-les. Toutes les sorties sous confinement.'],['cara','La copie est hors réseau. Et nous, pas encore.'],['gaby','Le pupitre de sûreté ouvre le quai est. Restez avec moi.']],
+ capture:[['kessler','Ces deux sphères… Je reconnais l’architecture de la Transcendance. Sécurité, capturez-les. Toutes les sorties sous confinement.'],['cara','La copie est hors réseau. Et nous, pas encore.'],['gaby','Le pupitre de sûreté ouvre le quai est. Restez avec moi.']],
  'route-resume':[['voss','Reprenez depuis le dernier objectif. Les laboratoires sont au niveau supérieur.']],
  'archive-resume':[['voss','La copie n’est pas terminée. Reprenez au terminal des archives.']],
  'capture-resume':[['voss','Kessler a verrouillé le siège. Vous avez la copie. Ouvrez le quai est au pupitre de sûreté.']],
@@ -35,7 +35,7 @@ const script={
  'bastion-arrival':[['voss','BASTION-RX verrouille le sas de l’annexe. C’est le banc d’essai blindé de HELIX. Ne restez pas face à son bouclier.']],
  'bastion-defeat':[['cara','Le gardien est hors service. J’ai récupéré la télémétrie de son blindage.'],['voss','Le sas est rouvert. Retournez sur le quai, on vous récupère avec les archives.']],
  extraction:[['voss','Navette en approche. Tenez le quai, les archives restent avec vous.']],
- fin:[['lylu','Kessler savait ce qu’il autorisait. On rapporte les preuves. Ensemble.']]
+ fin:[['lylu','Kessler savait ce qu’il autorisait. Les archives mentionnent une régulatrice, Mara Voss. On rapporte les preuves. Ensemble.']]
 };
 const baseLinesFor=id=>(script[id]||[]).map(([who,text])=>({who,text,speaker:SPEAKERS[who]||{name:who.toUpperCase(),color:'#ffd3e4'}}));
 export const lineSeconds=text=>Math.max(3.5,text.length/17);

@@ -2,14 +2,13 @@
 //
 // Canon (retouche « Tony / Mara ») : jusqu'au chapitre 15 inclus, le commandement d'AEGIS est tenu par ANTONY,
 // chef du commandement : c'est lui qui prépare les briefings à la planque et qui écrit en fin de mission. Mara Voss,
-// ancienne responsable des transferts civils d'ORDRE, est découverte à l'interlude II (« La signature », entre les
-// chapitres 15 et 16). Quand elle rejoint AEGIS, elle reprend les échanges : chapitres 16 à 20.
+// ancienne responsable des transferts civils d'ORDRE, rejoint AEGIS à l'interlude II (« La Signature », après le chapitre 12). Elle reprend les briefings à partir du chapitre 16.
 // Les humains qui servent ORDRE l'ont accepté : Mara en est le visage, et elle l'assume.
 
 export const ANTONY=Object.freeze({id:'antony',name:'Tony',title:'Chef du commandement AEGIS',signature:'Tony · AEGIS'});
 export const MARA=Object.freeze({id:'mara',name:'Mara Voss',title:'AEGIS · ancienne responsable des transferts civils',signature:'Mara Voss · AEGIS'});
 
-/** Premier chapitre pour lequel Mara a rejoint AEGIS (l'interlude II se joue juste avant). */
+/** Premier chapitre où Mara assure les briefings (elle rejoint AEGIS après le chapitre 12). */
 export const MARA_FIRST_LEVEL=16;
 /** Dernier chapitre pour lequel Tony tient seul les briefings et les messages. */
 export const ANTONY_LAST_LEVEL=MARA_FIRST_LEVEL-1;
@@ -46,7 +45,12 @@ export function maraArrivedInBrowser(hero,storage=(()=>{try{return globalThis.lo
 }
 
 /** Qui présente le briefing à la planque pour le prochain chapitre. */
-export const briefingHost=(hero,read)=>maraArrived(hero,read)?MARA:ANTONY;
+export function briefingHost(hero,read){
+ try{const p=JSON.parse(read(HIDEOUT_KEY+heroOf(hero))||'null');
+  if(Array.isArray(p?.completed)&&p.completed.some(n=>Number.isInteger(n)&&n>=ANTONY_LAST_LEVEL))return MARA;
+ }catch{}
+ return ANTONY;
+}
 
 /** Texte du briefing de Tony à son poste de commandement (jamais plus que ce que le joueur a le droit de savoir). */
 export function antonyBriefingLine(nextTitle,nextText){

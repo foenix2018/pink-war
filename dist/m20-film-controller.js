@@ -1,12 +1,12 @@
 // Le film de fin. La rue avant l'aube, le refuge vide, le toit, le matin, le titre ; puis, après le noir, les deux pixels.
-import {createFirstMorning,morningStoryTime,DIALOGUE_EXTENSION,MORNING_DURATION} from './m20-first-morning.js?v=premier-matin-2';
+import {createFirstMorning,morningStoryTime,DIALOGUE_EXTENSION,MORNING_DURATION} from './m20-first-morning.js?v=gold-v3';
 import {createEpilogueActes,mettreEnCarte} from './epilogue-actes.js';
-import {DUREES,SONS,texteA,noirA} from './epilogue-scenario.js';
-import {createDoors095,DOORS} from './m20-doors-095.js?v=boards-1';
+import {DUREES,SONS,texteA,noirA} from './epilogue-scenario.js?v=gold-v3';
+import {createDoors095,DOORS,GOLD_POST_CREDIT_AUDIO} from './m20-doors-095.js?v=gold-v3';
 import {createPostCredits} from './m20-post-credits.js?v=boards-1';
 // Enregistrements libres : volume, durée jouée, entrée et sortie en fondu (secondes).
 const SONORE=Object.freeze({
- doors:{file:'assets/sfx/pw-doors-095-blackout.mp3',vol:.94,sortie:.13},
+ ...Object.fromEntries(GOLD_POST_CREDIT_AUDIO.map(({name,file,len,vol})=>[name,{file,len,vol,entree:.008,sortie:.08}])),
  wind:{file:'audio/cc0-nature/amb_wind.ogg',vol:.071,len:36.4},vent:{file:'audio/cc0-nature/amb_wind.ogg',vol:.060,len:36.4,entree:2,sortie:4},
  step:{file:'audio/cc0-nature/step_gravel_1.ogg',vol:.20,len:.21},step2:{file:'audio/cc0-nature/step_gravel_2.ogg',vol:.20,len:.36},
  levier:{file:'audio/cc0-controls/power-b.wav',vol:.62,sortie:.02},arc:{file:'assets/sfx/electric-arc.mp3',vol:.10,len:.34,sortie:.12},
@@ -46,7 +46,7 @@ function effects(getContext){
   stop(){for(const src of playing){try{src.stop();}catch{}}playing.clear();}
  };
 }
-export const ACTES=Object.freeze(['rue','refuge','toit','matin','titre','pixels','chamber']);
+export const ACTES=Object.freeze(['rue','refuge','toit','matin','titre','pixels']);
 export const TITRE=8.2;
 const STYLE=`#m20-film [data-caption]{box-sizing:border-box;text-wrap:balance}
 #m20-film [data-caption].is-carton{background:none;left:10%;width:80%;bottom:auto;top:50%;transform:translateY(-50%);letter-spacing:.14em;font-size:clamp(15px,2.3vw,26px);color:#efe6ea}
@@ -71,7 +71,7 @@ export function createM20Film(T,{compact=false,reduced=false,gear={},getContext=
  // Chaque acte se charge pendant que le précédent joue ; un acte qui échoue est sauté, le film continue.
  const preparer=nom=>{if(!prets.has(nom))prets.set(nom,Promise.resolve().then(FAIRE[nom]).then(()=>{finis.add(nom);},error=>{console.warn('Épilogue / acte sauté',nom,error);finis.add(nom);prets.set(nom,null);}));return prets.get(nom);},puis=(...noms)=>noms.reduce((p,n)=>p.then(()=>disposed?null:preparer(n)),Promise.resolve());
  // Ce qui part en mémoire et ce qui en sort quand un acte commence.
- const ENTREE={rue:()=>{puis('refuge','toit');},refuge:()=>actes.liberer('rue'),toit:()=>{actes.liberer('refuge');preparer('matin');},matin:()=>{morning?.dispose();puis('pixels','chamber');},titre:()=>{actes.dispose();},pixels:()=>pixels?.play(),chamber:()=>{pixels?.dispose();chamber?.play();}};
+ const ENTREE={rue:()=>{puis('refuge','toit');},refuge:()=>actes.liberer('rue'),toit:()=>{actes.liberer('refuge');preparer('matin');},matin:()=>{morning?.dispose();preparer('pixels');},titre:()=>{actes.dispose();},pixels:()=>pixels?.play(),chamber:()=>{pixels?.dispose();chamber?.play();}};
  const settled=preparer('rue').then(()=>{if(disposed)return;ready=true;loading.hidden=true;});
  void audio.ready();
  const suivant=()=>{mode=ACTES[ACTES.indexOf(mode)+1];time=0;cue=0;entre=false;};let entre=false;
@@ -81,7 +81,7 @@ export function createM20Film(T,{compact=false,reduced=false,gear={},getContext=
   let view=vide,music=false,ended=false,black=1,text='',ton='',endCard=false,fini=false;
   if(!entre){
    const attente=preparer(mode);if(!finis.has(mode)){loading.hidden=false;fade.style.opacity='1';title.hidden=caption.hidden=true;lastText='';return {camera,scene:vide,music:mode==='matin'||mode==='titre',ended:false};}
-   loading.hidden=true;entre=true;ENTREE[mode]?.();if(attente===null&&mode!=='titre'){if(mode==='chamber')return {camera,scene:vide,music:false,ended:true};suivant();return {camera,scene:vide,music:false,ended:false};}
+   loading.hidden=true;entre=true;ENTREE[mode]?.();if(attente===null&&mode!=='titre'){if(mode==='chamber'||mode==='pixels')return {camera,scene:vide,music:false,ended:true};suivant();return {camera,scene:vide,music:false,ended:false};}
   }
   const before=time;time+=dt;
   if(mode==='toit'){
@@ -97,8 +97,8 @@ export function createM20Film(T,{compact=false,reduced=false,gear={},getContext=
    music=mode==='matin';fini=time>=DUREES[mode];
   }else if(mode==='titre'){endCard=time>.9&&time<TITRE-1.1;music=time<TITRE-2;fini=time>=TITRE;
   }else if(mode==='pixels'){
-   const s=pixels.tick(dt,camera);view=pixels.scene;black=s.black;fini=s.ended;
-   if(before<DOORS.audio&&time>=DOORS.audio)jouer({name:'doors',pan:0});
+   const s=pixels.tick(dt,camera);view=pixels.scene;black=s.black;ended=s.ended;
+   while(cue<GOLD_POST_CREDIT_AUDIO.length&&GOLD_POST_CREDIT_AUDIO[cue].at<=time)jouer(GOLD_POST_CREDIT_AUDIO[cue++]);
   }else{const s=chamber.tick(dt,camera);view=chamber.scene;black=s.black;ended=s.ended;}
   fade.style.opacity=String(black);title.hidden=!endCard;
   if(lastText!==text||lastTon!==ton){caption.textContent=text;caption.hidden=!text;for(const k of ['is-dialogue','is-carton','is-radio'])caption.classList.toggle(k,k===ton);lastText=text;lastTon=ton;}

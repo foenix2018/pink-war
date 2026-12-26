@@ -35,11 +35,11 @@ test('Original CRT is drawn from a small palette of material batches',()=>{
 });
 test('The city has its own dialogue and end title before the opening blackout of the separate teaser',async()=>{
  const {morningAt,MORNING_LINES,MORNING_DURATION,MORNING_CREDITS_END}=await import('../dist/m20-first-morning.js');
- assert.equal(MORNING_LINES.length,6);
+ assert.equal(MORNING_LINES.length,4);
  assert.ok(MORNING_LINES.every((l,i)=>l.to>l.at&&l.at>=(MORNING_LINES[i-1]?.to??0)));
  assert.equal(morningAt(5.1).signal,true);assert.equal(morningAt(8).dialogue.who,'LYLU');
  assert.equal(morningAt(30).dialogue,null);
- assert.equal(morningAt(43).dialogue.who,'GHJU');
+ assert.equal(morningAt(43).dialogue,null); // silence on the preserved rear tracking
  assert.equal(morningAt(MORNING_DURATION).city,false);
  assert.equal(morningAt(52.5).title,true);assert.equal(morningAt(52.5).black,1);
  assert.equal(morningAt(MORNING_CREDITS_END).done,true);assert.equal(pixelsAt(0).black,1);

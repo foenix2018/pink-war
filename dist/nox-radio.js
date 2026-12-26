@@ -12,7 +12,7 @@
 // Un événement = { w?, m?, a?, d? } ; chaque variante est une liste de « prises » (une est tirée au hasard à chaque lancement) ;
 // une prise est une liste de répliques : une chaîne = NOX, ['voss', texte] = AEGIS, ['S', texte] = la sphère du héros (Gaby ou
 // Cara), ['H', texte] = le héros. Variante absente : on retombe sur la plus proche (m d'abord).
-import {noxStatus, NOX_STAGES} from './nox-repair.js';
+import {noxStatus, NOX_STAGES, noxWithPlan} from './nox-repair.js';
 
 export const NOX_RADIO_SPEAKERS = Object.freeze({
   nox: Object.freeze({ name: 'NOX-1 · ATELIER', color: '#6df5a5' }),
@@ -231,7 +231,7 @@ export function noxStatusFromStorage(hero, storage = (() => { try { return globa
     const h = hero === 'lylu' ? 'lylu' : 'ghju', raw = storage?.getItem('pink-wars-hideout-v1-' + h);
     if (!raw) return null;
     const s = JSON.parse(raw);
-    return noxStatus({ completed: Array.isArray(s?.completed) ? s.completed : [], nox: s?.nox });
+    return noxStatus(noxWithPlan({ completed: Array.isArray(s?.completed) ? s.completed : [], nox: s?.nox },h,storage));
   } catch { return null; }
 }
 const heroFromPage = () => { try { return new URLSearchParams(globalThis.location?.search || '').get('character') === 'lylu' ? 'lylu' : 'ghju'; } catch { return 'ghju'; } };
