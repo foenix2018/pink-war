@@ -1,0 +1,13 @@
+# N08 — Les Ordres de JANUS / lot 1 : objets, mobilier et rayonnages
+
+Astra 6.2 + Blender 4.3.2. Sources : dimensions/implantations du jeu Pink Wars autorisé, et création originale pour les nouveaux maillages/matériaux PBR. Aucun actif externe ajouté. 14 modèles éditables (811 pièces compact, 827 full), 29 placements : consoles larges/compactes, bureau guérite, terminal de supervision, moyeux de stockage, porte-étiquettes, boîtier interconnexion, panneau ascenseur, deux grilles de service, établi, armoires annexe et deux rayonnages d'atelier. Une seule texture atlas PBR couleur/métal-rugosité/masque émissif limité aux écrans. Variantes compact et full; les modèles GLB utilisent un matériau atlas et les placements sont fusionnés par cellules de 32m pour conserver le culling.
+
+Corrections constatées en vrai rendu : le bureau initial de la guérite présentait deux plateaux et supports intercalés; remplacés par un seul châssis acier à sa largeur réelle. Les moyeux de l'atelier traversaient les étagères blanches; les deux rayonnages sont désormais modélisés en Blender aux dimensions du collider existant (12×2,8×3 m), avec baies ouvertes, vrais berceaux de montage, bacs et supports. Les quatre moyeux sont montés à la face du rack, non derrière une étagère. Le gobelet possède une paroi tournée et un intérieur réel. Les instruments disposent de vis, logements, boutons et écrans avec halo émissif discret. Aucune interaction, animation ennemie, scénario ou collision modifiée.
+
+## Vérification
+- 14 gabarits : 46 560 triangles uniques compact (83 140 implantés, mesure runtime exacte), 112 464 full (202 732 implantés). 29/29 placements et 13 appels pour le nouveau kit réellement chargés en low/full.
+- 388 obstacles/colliders, mobilier, interactions strictement identiques.
+- 17 cadrages WebGL low identiques : 5 863→5 814 appels, triangles cumulés 6 299 435→6 577 063 (+4,4 %), géométries résidentes 890→874, textures 133→136. 7 cadrages high : 2 592→2 566 appels, 3 598 171→3 851 043 triangles (+7,0 %), géométries 822→810, 135→138 textures. Les détails ajoutent de la géométrie, les appels diminuent; pas de promesse de FPS ni de gain matériel non mesuré.
+- Parcours normal réel Chromium/WebGL logiciel : 23 étapes (accélération QA existante), 23/23 HUD visibles, déplacement -25/93→-25/92,8, pause vraie, 7 documents lus, badge, sas, connexion, surveillance, extraction, gardien, transmission, ascenseur, FIN complète. 0 erreur JS.
+- iPhone émulé paysage 844×390 tactile : HUD visible, 100 vie, 0 bouclier, 8 munitions, vrai screenshot, aucun problème JS. Pas de test matériel iPhone/M2.
+- Les portes, architecture, surfaces, accessoires restant procéduraux feront l'objet des lots suivants. Aucun changement de main/production.
