@@ -297,9 +297,11 @@ export function createCitadelleDecor(T,scene,{low=false,renderer=null,economie=f
  // ——— 10 · Salle d'ORDRE
  const ordre=(()=>{
   const g=vie.get('ordre'),relais=ecran('ordre','ordre',{titre:'RELAIS / ORDRE'}),registre=ecran('ordre','ordreJournal',{titre:'REGISTRE / ORDRE'}),P=ORDRE_ROOM.projection;let portrait=null,herse=null;
-  return {preparer(){herse=piece('ordre','herse');},
-   update(t,s){placer(herse,'y',s.gateLift);portes.hall=Math.max(portes.hall,s.gateLift/8.2);if(!g.visible)return;
+  return {async preparer(){herse=piece('ordre','herse');
     if(!portrait){portrait=createOrdreProjection(T,{low,opticalUrl:new URL('./textures/m19-ordre-optical.webp',import.meta.url).href});portrait.root.position.set(P.x,P.y,P.z);portrait.root.scale.set(...P.scale);portrait.root.rotation.y=P.yaw;g.add(portrait.root);}
+    // The original optical portrait must be ready before the room opens. The mesh remains the fallback if the texture fails.
+    await portrait.ready;portrait.update(0);},
+   update(t,s){placer(herse,'y',s.gateLift);portes.hall=Math.max(portes.hall,s.gateLift/8.2);if(!g.visible||!portrait)return;
     const teinte=s.finished?VERT:s.active?AMBRE:BLEU;relais.dire(ordreRelayReadout(s),s.active?'Écouter ORDRE':'Commande du canal',teinte,s.active?1:0);registre.dire(ordreJournalReadout(s),s.finished&&!s.complete?'Consigner la rencontre':'Registre de la salle',teinte,s.finished?1:0);portrait.update(t,s.cue,{near:true,reduced:reduit});
    },stats:()=>({canonicalFace:true,projection:portrait?.stats()??null})};
  })();
@@ -307,7 +309,7 @@ export function createCitadelleDecor(T,scene,{low=false,renderer=null,economie=f
  const salles={forge,bassin,galeries,ascension,cathedrale,usine,seuil,hall,ordre},TEINTE=new T.Color(),VISE=new T.Vector3();let courante=null,suivi=0,dehors=true,vus='',ciel=null;
  async function charger(id){
   if(pretes.has(id))return;for(const g of root.children.filter(o=>o.name==='Blender / '+id))g.removeFromParent();
-  await rendu.zone(id);salles[id]?.preparer?.();pretes.add(id);rendu.zones.get(id).group.visible=false;
+  await rendu.zone(id);await salles[id]?.preparer?.();pretes.add(id);rendu.zones.get(id).group.visible=false;
  }
  async function finir(){ciel=await rendu.poserCiel(scene,{fichier:low?'ciel-m':'ciel',intensite:1,dossier:'m19-ile'});ciel.visible=false;await bassin.ready;}
  // Hors de la citadelle (casque VR, outils de création), rien d'elle n'est dessiné ni n'éclaire.
