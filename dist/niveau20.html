@@ -298,6 +298,7 @@ body.pw-unified-hud .pw-companion-toggle{display:none!important}
 }
 @media(orientation:landscape) and (max-height:540px){
  .pw-hud .pw-hud-mission{top:var(--pw-top);max-width:150px}
+ .pw-hud.pw-guided .pw-hud-mission{top:calc(var(--pw-top) + 56px)}
  .pw-hud .pw-hud-companion{top:38%;width:57px;min-height:64px}
  .pw-hud-companion canvas{width:44px;height:44px}
  .pw-hud .pw-hud-gear{top:max(8px,env(safe-area-inset-top));width:min(330px,calc(100vw - 102px));max-height:calc(100dvh - 16px);padding:10px}
@@ -1117,6 +1118,9 @@ body.pw-immersion-hud .pw-hud .pw-hud-objective:not([hidden]){display:block!impo
 @media(orientation:portrait){
  body.pw-immersion-hud .pw-hud .pw-hud-mission:not([hidden]){top:calc(var(--pw-top) + 46px)!important;height:30px;padding:5px 10px}
  body.pw-immersion-hud .pw-hud .pw-hud-objective:not([hidden]){top:calc(var(--pw-top) + 206px)}
+}
+@media(pointer:fine) and (min-width:900px) and (orientation:landscape) and (max-height:540px){
+ .pw-hud.pw-guided .pw-hud-mission{top:calc(var(--pw-top) + 71px)}
 }
 </style>
 <style>
