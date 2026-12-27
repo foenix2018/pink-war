@@ -25,7 +25,7 @@ import {addHideoutDebrief} from './hideout-links.js';
 import {finishM04Campaign,m04NextChapterURL} from './m04-campaign.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {m02bisShadowStorage} from './m02bis-handoff.js';
-import {readJanusCheckpoint,writeJanusCheckpoint} from './m04bis-checkpoint.js';
+import {readJanusCheckpoint,writeJanusCheckpoint} from './m04bis-checkpoint.js?v=janus4-rearm-1';
 import {isolateM02bisSelection} from './m02bis-kit.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
@@ -89,7 +89,7 @@ const writeCheckpoint=()=>!rehearsal&&writeJanusCheckpoint(durable,characterId,m
 let safeToken='';
 function checkpointChanged(){
  if(!mission||params.has('debug')||mission.completed||mission.hold||mission.pending.length)return;
- const token=JSON.stringify([mission.stageId,mission.opened,mission.done,mission.reads]);
+ const token=JSON.stringify([mission.stageId,mission.opened,mission.done,mission.reads,mission.repaired]);
  if(safeToken!==token&&writeCheckpoint())safeToken=token;
 }
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
@@ -534,7 +534,7 @@ function gameTick(dt){
 }
 const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
-const HOLD_LABEL={'relais-ouest':'RÉACTIVATION DU RELAIS OUEST','relais-est':'RÉACTIVATION DU RELAIS EST','stab-1':'NEUTRALISATION DU STABILISATEUR 1','stab-2':'NEUTRALISATION DU STABILISATEUR 2','stab-3':'NEUTRALISATION DU STABILISATEUR 3'};
+const HOLD_LABEL={'relais-ouest':'RÉPARATION NANO DU RELAIS OUEST','relais-est':'RÉPARATION NANO DU RELAIS EST','stab-1':'NEUTRALISATION DU STABILISATEUR 1','stab-2':'NEUTRALISATION DU STABILISATEUR 2','stab-3':'NEUTRALISATION DU STABILISATEUR 3'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
@@ -543,7 +543,7 @@ function updateHUD(){
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  const hold=mission.hold,timer=$('timer');
- missionCountdown(timer,hold?{key:hold.name,title:HOLD_LABEL[hold.name],remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
+ missionCountdown(timer,hold?{key:hold.name,title:HOLD_LABEL[hold.name],remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)||mission.repaired.includes(key)});
  // The guardian of the gantry: health and phase shield.
  const g=mission.guardian,bar=$('van');
  bar.hidden=!g||completed();

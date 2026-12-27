@@ -121,7 +121,7 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
  const regions=new Map(),lights=[],doors=new Map(),controls=new Map(),portals=[],reactorFX=[];
  let power=1,targetPower=1,pieces=0,triangles=0,sectionOverride=null;
  const visibleFrom={
-  quai:['quai','sas','cour','enceinte'],sas:['quai','sas','cour','enceinte'],cour:['quai','sas','cour','hangar','atelier','maintenance','enceinte'],
+  quai:['quai','sas','cour','enceinte'],sas:['quai','sas','cour','enceinte'],cour:['quai','sas','cour','hangar','atelier','relais-est','maintenance','enceinte'],
   hangar:['hangar','cour','enceinte'],atelier:['atelier','relais-est','cour','enceinte'],'relais-est':['relais-est','atelier','cour','enceinte'],
   maintenance:['cour','maintenance','anneau','archive','portique','enceinte'],anneau:['anneau','archive','portique','maintenance','enceinte'],
   portique:['anneau','archive','portique','maintenance','enceinte']
@@ -3029,10 +3029,14 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
   const rearOutside=forwardNorth&&(zone==='maintenance'?p.z< -30.72:p.z< -42.40);
   const insideSas=low&&camera.isPerspectiveCamera&&!camera.isArrayCamera&&zone==='sas'&&p.y>0&&p.y<3.12&&p.z>=62.69&&p.z<=73.69;
   const solidSas=insideSas&&(doors.get('sas')?.open??1)<.035;
-  const regionKey=(zone??'all')+':'+Number(rearOutside)+':'+Number(solidSas);
+  // Both east doorways span z=26…30 at x=40 and x=80. Project their
+  // shared sightlines back to the viewer, with clearance for the frames.
+  const relayHidden=zone==='cour'&&camera.isPerspectiveCamera&&!camera.isArrayCamera&&p.y>0&&p.y<4.2
+   &&Math.abs(p.z-28)>2.6+.12*(40-p.x);
+  const regionKey=(zone??'all')+':'+Number(rearOutside)+':'+Number(solidSas)+':'+Number(relayHidden);
   if(lastRegion!==regionKey){
    lastRegion=regionKey;const set=visibleFrom[zone];
-   for(const [id,r] of regions)r.group.visible=(!set||set.includes(id))&&!(rearOutside&&(zone==='maintenance'?id==='cour':id==='maintenance'))&&!(solidSas&&id==='cour');
+   for(const [id,r] of regions)r.group.visible=(!set||set.includes(id))&&!(rearOutside&&(zone==='maintenance'?id==='cour':id==='maintenance'))&&!(solidSas&&id==='cour')&&!(relayHidden&&id==='relais-est');
   }
   // Never cull an exterior facade or use these single-view portal checks in XR.
   let westVisible=true,eastVisible=true,quayVisible=true;

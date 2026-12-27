@@ -176,7 +176,13 @@ function run({
   function use(id) {
     const item = m.nearInteraction();
     if (item?.id !== id) fail('expected ' + id + ' found ' + item?.id);
-    action(id);
+    const relay = id === 'relais-ouest' || id === 'relais-est';
+    if (relay) expect(item.label.includes('réparation nano'), id + ' repair prompt missing');
+    action(id, item.label);
+    if (relay) {
+      expect(m.hold?.name === id && !m.available(id), id + ' did not enter the repair hold');
+      expect(!m.done.includes(id), id + ' armed before repair');
+    }
     log(id);
     if (item.log) {
       docs.push(id);
@@ -188,6 +194,18 @@ function run({
     while (m.hold || m.pending.length) {
       if (g.time > deadline) fail('unresolved defence ' + id);
       tick();
+    }
+    if (relay) {
+      const rearm = m.nearInteraction();
+      expect(!m.done.includes(id) && m.stageId === 'relais', id + ' armed without confirmation');
+      expect(!m.opened.includes('maintenance'), 'premature access to maintenance');
+      expect(rearm?.id === id && rearm.label.includes('réarmer'), id + ' rearm prompt missing');
+      progress.push({ id, phase: 'repaired', label: item.label, t: round(g.time), at: pos(), stage: m.stageId });
+      action(id, rearm.label);
+      log(id + ' rearmed');
+      expect(!m.hold && !m.available(id), id + ' did not latch');
+      const both = ['relais-ouest', 'relais-est'].every((key) => m.done.includes(key));
+      expect(m.opened.includes('maintenance') === both, 'maintenance door out of sync');
     }
     if (!item.log) expect(m.done.includes(id), id + ' not activated');
     progress.push({ id, t: round(g.time), at: pos(), stage: m.stageId, hp: round(p.hp), kills: g.kills });
@@ -295,6 +313,7 @@ function run({
   use('console');
   stages.add(m.stageId);
   expect(m.completed && m.stageId === 'fin', 'ending missing');
+  expect(progress.length + 1 === 17, 'expected 17 interactions including both rearm confirmations');
   expect(docs.length === 8 && shields.size === 4, 'missing documents or shield transitions');
   expect(areas.size === L.AREAS.length, 'unvisited sector');
   expect(stages.size === L.STAGES.length, 'skipped stage');
@@ -393,8 +412,9 @@ if (mode === 'chromium' || mode === 'phone') {
         if(i%30===0){updateHUD();if(!$('van').hidden)sawBoss=true;}
        },
        onEvent(e){if(e.type==="shot")shotsFired++;if(e.type==="hit")hits++;},
-       action(id){
-        updateHUD();if($('prompt').style.display!=='block')throw Error('Missing prompt '+id);
+       action(id,label){
+        updateHUD();
+        if($('prompt').style.display!=='block'||!$('prompt').textContent.includes(label))throw Error('Missing prompt '+id+' / '+label);
         prompts++;interact();if(reading)closeDocument();
        },
        stat:()=>({vigie,detected,rec,prompts,sawBoss,devices:janusSecurity.snapshot()})});

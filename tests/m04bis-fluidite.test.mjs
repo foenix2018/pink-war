@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {rearmRelay} from './m04-rearm.mjs';
 import {ArenaGame} from '../dist/game-logic.js';
 import * as L from '../dist/m04bis-layout.js';
 import {createM04Mission} from '../dist/m04bis-mission.js';
@@ -67,11 +68,11 @@ test('mission progression and real gate thresholds preserve authored enemies for
   s.go(-67,33);s.advance(.1);assert.equal(mission.groups().hangar.deployed,L.ENCOUNTERS.hangar.units.length);
   game.enemies=[];assert.equal(s.use('relais-ouest'),'relais-ouest');
   s.advance(4.1);assert.ok(mission.pending.includes('hangar2'));s.advance(3.21);assert.equal(mission.groups().hangar2.deployed,L.ENCOUNTERS.hangar2.units.length);
-  game.enemies=[];s.advance(15);assert.ok(mission.done.includes('relais-ouest'));
+  game.enemies=[];s.advance(15);rearmRelay(mission,'relais-ouest');
   s.go(68,31);s.advance(.1);assert.equal(mission.groups().atelier.deployed,L.ENCOUNTERS.atelier.units.length);
   game.enemies=[];assert.equal(s.use('relais-est'),'relais-est');
   s.advance(4.1);s.advance(3.21);assert.equal(mission.groups().atelier2.deployed,L.ENCOUNTERS.atelier2.units.length);
-  game.enemies=[];s.advance(15);assert.equal(mission.stageId,'maintenance');assert.equal(s.updates,1);
+  game.enemies=[];s.advance(15);rearmRelay(mission,'relais-est');assert.equal(mission.stageId,'maintenance');assert.equal(s.updates,1);
   assert.ok(ids(game.obstacles).includes('maintenance'));s.clearDoor('maintenance');assert.equal(s.updates,2);
   assert.ok(!ids(game.obstacles).includes('maintenance'));assert.equal(mission.groups().retour.deployed,L.ENCOUNTERS.retour.units.length);
   s.go(0,-55);s.advance(.1);assert.equal(mission.stageId,'stabilisateurs');
