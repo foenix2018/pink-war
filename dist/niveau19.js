@@ -91,6 +91,10 @@ async function boot(){
   let fait=0;const total=citadelle.travaux.length;
   await Promise.all([art.ready,preloadM01Route(citadelle.travaux.map(z=>({label:z.nom,load:()=>citadelle.charger(z.id),isReady:()=>citadelle.pret(z.id)})),{limit:leger?2:3,onProgress:({ready})=>{fait=ready;loading.set(.30+.45*fait/total,'Salles de la citadelle · '+fait+' / '+total);}})]);
   await citadelle.finir();
+  const {prepareN19Residual}=await import('./m19-residual-authored.js?v=1');
+  const residual=await prepareN19Residual(T,scene,{low:leger,exterieur});
+  if(residual?.apply())scene.userData.blenderResidualN19=residual.report;
+  else residual?.dispose();
  }
  const gate=makeRailGate(height),forge=createForgeCycle(),basin=makeBasinHydraulics(),tunnel=makeTunnelVentilation(),ascent=makeAscentLift(),cathedral=createDataArchive(),factory=createFactoryEncounter(),threshold=createThresholdGate(),sentinel=createSentinelHall(),ordre=createOrdreVisit();
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(p,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
