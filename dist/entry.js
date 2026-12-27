@@ -19,7 +19,7 @@ import {sablesCampaignURL,signatureCampaignURL} from './m21-campaign-route.js?v=
 import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-2-chute88-epilogue1-prequel-jouable';
 import {prepareZoneStart,zoneStartSupported} from './story-start.js';
 import {setScreenMusic,setMusicEnabled,screenMusicSnapshot} from './menu-music.js';
-import {DesktopGamepadInput} from './desktop-input.js';
+import {DesktopGamepadInput,createControllerGuide} from './desktop-input.js';
 import {createGamepadAid,gamepadsNow} from './ios-gamepad.js';
 import {graphicsProfile} from './renderer-policy.js';
 import {GAME_VERSION,showLaunchError,compatibleLaunchURL} from './launch-ui.js';
@@ -189,7 +189,7 @@ $('nox-voice-setting').checked=noxVoiceEnabled();$('nox-voice-setting').onchange
 $('music-setting').onchange=e=>{settings.music=setMusicEnabled(e.target.checked);save();refresh();};
 $('sensitivity').oninput=e=>{settings.sensitivity=Number(e.target.value);save();};
 $('quality').onchange=e=>{settings.quality=e.target.value;save();};
-$('settings-dialog').querySelector('.mobile-guide').before(createShadowControl());
+$('settings-dialog').querySelector('.mobile-guide').before(createShadowControl(),createControllerGuide(document));$('help-dialog')?.append(createControllerGuide(document));
 $('settings-dialog').querySelector('.mobile-guide').before(mountCreatorSetting($('settings-dialog')));
 const earlyViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,onSelect:next=>{view=next;savePreferredView(view);}});
 $('settings-dialog').querySelector('.setting-row').before(earlyViewControl.row);
@@ -299,9 +299,13 @@ function pollLobbyController(){
     if(edge(15))buttons[1].focus();
     if(edge(12)||edge(13))suit.selectedIndex=Math.max([...suit.options].findIndex(o=>!o.disabled),Math.min(suit.options.length-1,suit.selectedIndex+(edge(13)?1:-1)));
     if(edge(1))creatorDialog.close();
-    else if(edge(0))(buttons.includes(document.activeElement)?document.activeElement:buttons[0]).click();
+    else if(edge(5))(buttons.includes(document.activeElement)?document.activeElement:buttons[0]).click();
     lobbyPrevious=current;requestAnimationFrame(pollLobbyController);return;
   }
+  const otherDialog=document.querySelector('dialog[open]');
+  if(otherDialog){const controls=[...otherDialog.querySelectorAll('summary,button:not(:disabled),a[href],select,input')].filter(n=>n.getClientRects().length),at=controls.indexOf(document.activeElement);
+   if(edge(1))otherDialog.close();else if(edge(12)||edge(13)||edge(14)||edge(15)){if(controls.length)controls[(Math.max(0,at)+(edge(12)||edge(14)?-1:1)+controls.length)%controls.length].focus();}
+   else if(edge(5))(controls[at]||controls[0])?.click();lobbyPrevious=current;requestAnimationFrame(pollLobbyController);return;}
   const selectedMode=()=>['campaign','campaign2','campaign3','training','arena'].indexOf(mode);
   const choices=['campaign','campaign2','campaign3','training','arena'];
   if(edge(14)||edge(15)){
@@ -309,14 +313,14 @@ function pollLobbyController(){
     mode=choices[(selectedMode()+dir+choices.length)%choices.length];
     if(!chapters.hidden)showStory(false);refresh();
   }
-  if(edge(12)||edge(13)||edge(4)||edge(5)){
+  if(edge(12)||edge(13)||edge(4)){
     character=(edge(12)||edge(4))?'ghju':'lylu';save();refresh();
   }
   if(edge(3))showStory(chapters.hidden);
   if(edge(1)){if(!chapters.hidden)showStory(false);else for(const d of document.querySelectorAll('dialog[open]'))d.close();}
   if(edge(9))panel('help-dialog');
   if(edge(2))panel('settings-dialog');
-  if(edge(0)&&!document.querySelector('dialog[open]')){
+  if(edge(5)&&!document.querySelector('dialog[open]')){
     if(!chapters.hidden)showStory(false);
     void begin('play');
   }

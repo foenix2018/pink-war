@@ -11,6 +11,7 @@ import {clipAscent,createSceneCeilingProbe,stopAtCeiling} from './player-ceiling
 import {isM01StationSafe} from './m01bis-station-safety.js?v=1';
 import {addMissionRestartActions,navigateMissionRestart,finishMissionRestart} from './mission-restart.js?v=1';
 import {m01PauseCheckpoint,m01CheckpointFlags} from './m01bis-pause-checkpoint.js?v=1';
+import {connectorState,connectorTask,advanceConnector,makeConnectorVisual} from './pweis-connector.js?v=1';
 import {createM01Decor,m01ZoneAt} from './m01-decor.js?v=optique-1';
 import {compactMissionArt} from './mission-quality.js';
 import {createM01Defenses} from './m01-defenses.js';
@@ -23,7 +24,7 @@ import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-2';
 import {M01_ORDRE_STAGE,M01_ORDRE_STATIONS} from './m01-ordre-post.js?v=1';
-import {createHeldCross,DESKTOP_BUTTONS,normalizeDesktopGamepad,desktopActionPressed} from './desktop-input.js';
+import {createHeldCross,createPadCommandEdges,normalizeDesktopGamepad} from './desktop-input.js';
 import {routeControllerEdges} from './controller-journal.js';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
@@ -211,25 +212,24 @@ function restoreKit(g,kit){
  if(Number.isFinite(kit.charges))g.charges=Math.max(0,Math.min(4,kit.charges));
 }
 const gateField=()=>!!FIELD_SECTORS[stage]&&(stage!==CERBERE_STAGE||greenhouseBossEnabled)&&(!clearedFields.has(stage)||relayPending());
-const m01Cross=createHeldCross();
+const m01Cross=createHeldCross(),padCommands=createPadCommandEdges();let padFireBlocked=false;
 function pollPad(dt,blocked){
  let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).map(normalizeDesktopGamepad).find(Boolean);}catch{}
- if(!pad){m01Cross(false,0);padButtons.clear();padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;padSprint.reset();return;}
- function tap(id,a){const pressed=desktopActionPressed(pad,a),edge=pressed&&!padButtons.has(id);if(pressed)padButtons.add(id);else padButtons.delete(id);return edge;}
- const edges=new Set(Object.entries(DESKTOP_BUTTONS).filter(([a,n])=>tap(n,a)).map(([a])=>a));
+ if(!pad){m01Cross(false,0);padCommands.reset();padFireBlocked=false;padButtons.clear();padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;padSprint.reset();return;}
+ const {edges}=padCommands.read(pad,dt,{menu:!!document.querySelector('dialog[open]')});
  const consumed=routeControllerEdges(edges);
- if(edges.has('pause')){togglePause();blocked=true;}
+ if(!consumed&&edges.has('pause')){togglePause();blocked=true;}
  const action=!consumed&&edges.has('interact'),sprint=edges.has('sprint'),reload=edges.has('reload'),crouch=edges.has('crouch');
  const hold=m01Cross(!blocked&&!consumed&&!!pad.buttons[M01_GAMEPAD.jump]?.pressed,dt);
  const jump=edges.has('jump')||hold;
- if(consumed){padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;return;}
- if(!blocked&&edges.has('charge'))hudCommand('charge');
+ if(consumed){padCommands.suppressSquare();padFireBlocked=true;padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;return;}
+ if(!blocked&&edges.has('charge'))hudCommand('charge');if(!blocked&&edges.has('melee'))hudCommand('melee');
  padMoving=m01StickMotion(pad.axes[0]||0,pad.axes[1]||0);
  padBoost=padSprint.update(padMoving,sprint,blocked);
- padFiring=!blocked&&(pad.buttons[7]?.value||0)>.45;padAim=!blocked&&(pad.buttons[6]?.value||0)>.40;
+ if((pad.buttons[7]?.value||0)<=.45)padFireBlocked=false;padFiring=!blocked&&!padFireBlocked&&(pad.buttons[7]?.value||0)>.45;padAim=!blocked&&(pad.buttons[6]?.value||0)>.40;
  if(action){
   if($('journal').open){const close=$('journal').querySelector('button');close?.click();}
-  else interact();
+  else if(!blocked)interact();
  }
  if(blocked)return;
  const look=m01StickMotion(pad.axes[2]||0,pad.axes[3]||0);
@@ -242,6 +242,7 @@ let greenhouseReady=false,greenhouseFailed=false,preserveUnavailableSave=false,g
 let copyTime=ARCHIVE_COPY_DURATION,nextCopySave=0;
 let archiveDefense=null,archiveCombatTask=null,archiveLoadProblem=false,archiveComplete=false;
 let defenseFailed=false,groupeComplete=false,firing=false;
+let pweisState=0,pweisVisual=null;
 const shotOrigin=new T.Vector3(),shotDirection=new T.Vector3(),lockForward=new T.Vector3();
 const suitLock=createSuit6TargetLock(T,{traceEnemyHit});
 window.addEventListener('blur',()=>suitLock.clear());
@@ -335,12 +336,12 @@ function restore(){
       relayCuts=stage>=RELAY_FIELD?normalizeRelayCuts(s.relayCuts):[];
       if(stage===RELAY_FIELD&&relayCuts.length===RELAY_CABLES.length)armedFields.add(RELAY_FIELD);
       carried=s.carried??null;missionNano.restore(s.nanoLoot);
-      groupeComplete=stage>=5||Boolean(s.groupeComplete);archiveComplete=stage>=24||Boolean(s.archiveComplete);copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=position.x;player.z=position.z;player.yaw=authored?.yaw??(Number.isFinite(s.yaw)?s.yaw:START.yaw);
+      pweisState=connectorState(stage,s.pweisState);groupeComplete=stage>=5||Boolean(s.groupeComplete);archiveComplete=stage>=24||Boolean(s.archiveComplete);copyTime=Number.isFinite(s.copyTime)?archiveSeconds(s.copyTime,0):ARCHIVE_COPY_DURATION;player.x=position.x;player.z=position.z;player.yaw=authored?.yaw??(Number.isFinite(s.yaw)?s.yaw:START.yaw);
       if(stage===CERBERE_STAGE&&!clearedFields.has(stage)&&!cerbereBegins(player))Object.assign(player,CERBERE_CHECKPOINT);
     }
   }catch{}
 }
-function writeCheckpoint(){if(preserveUnavailableSave||leavingForRestart)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime,groupeComplete,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],carried,relayCuts,nanoLoot:missionNano.save()}));}catch{}}
+function writeCheckpoint(){if(preserveUnavailableSave||leavingForRestart)return;try{localStorage.setItem(key,JSON.stringify({stage,x:player.x,z:player.z,yaw:player.yaw,copyTime,groupeComplete,pweisState,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],carried,relayCuts,nanoLoot:missionNano.save()}));}catch{}}
 const saveQueue=createM01SaveQueue(writeCheckpoint);
 function save(){saveQueue.flush();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveQueue.flushPending();});
@@ -375,6 +376,8 @@ function interact(){
   if(stage===21&&!archiveDefense&&archiveLoadProblem){void loadArchiveDefense();return false;}
   if(stage===GREENHOUSE_END){showEnding();return true;}
   if(stage>=25&&!greenhouseReady)return false;
+  const taskPweis=connectorTask(stage,pweisState,!!pweisVisual);
+  if(taskPweis){const n=advanceConnector(stage,pweisState,player,true);if(n===null)return false;pweisState=n;save();ui();return true;}
   const next=advanceStation(stage,player,true);
   if(next===stage)return false;
   const task=OPENING[stage], spoken=task.dialogue?linesFor(task.dialogue,hero):[];
@@ -434,7 +437,7 @@ function showEnding(){
  }
 }
 function ui(){
-  const o=OPENING[stage];
+  const o=connectorTask(stage,pweisState,!!pweisVisual)||OPENING[stage];
   const boss=bossEnemy();
   const arena=greenhouseBossEnabled&&stage===CERBERE_STAGE&&!clearedFields.has(CERBERE_STAGE);
   {const h=!boss||defenseFailed;if($('boss-hud').hidden!==h)$('boss-hud').hidden=h;}
@@ -627,6 +630,8 @@ async function boot(){
    late?.scene?.traverse(o=>{o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m?.dispose();});
   }});
  }};
+ // Optional asset: if it cannot be loaded, the original start interaction remains accessible.
+ await makeConnectorVisual(T,scene,loader).then(v=>{pweisVisual=v;}).catch(e=>console.warn('PWEIS indisponible :',e));
  let cerbereModelTask=null,cerberePreload=false;
  getCerbereAsset=()=>cerbereModelTask??=(loader.loadAsync(CERBERE_ASSET).catch(error=>{cerbereModelTask=null;throw error;}));
  const vehicleTasks={};
@@ -784,7 +789,8 @@ async function boot(){
  }
  function showGuide(now,active){
   const stopped=stage===23&&!archiveComplete||gateField();
-  const hint=navGuide.update(now,player,active?(stopped?cibleCombat(now):guidanceGoal(stage)):null,space());
+  const taskPweis=connectorTask(stage,pweisState,!!pweisVisual);const goalPweis=taskPweis&&{x:taskPweis.at[0],z:taskPweis.at[1],r:taskPweis.radius,label:taskPweis.button};
+  const hint=navGuide.update(now,player,active?(stopped?cibleCombat(now):goalPweis||guidanceGoal(stage)):null,space());
   routeGuidance=hint&&!hint.search?{title:hint.label,route:(hint.near?0:hint.metres)+' m',bearing:hint.angle??0,at:hint.at,chemin:hint.chemin}:null;
   chapterHud?.setObjective({label:'MISSION 01',detail:$('objective').textContent,guided:!!routeGuidance,guidance:routeGuidance});
  }
@@ -925,7 +931,7 @@ async function boot(){
    if(renderError||xr?.active&&!xrFrame)return;
    if(stage===GREENHOUSE_END){showEnding();return;}
    if(!xr?.active)queueFrame();
-   nowSeconds=now*.001;recovery.battre(decor.stats.zone);
+   nowSeconds=now*.001;recovery.battre(decor.stats.zone);pweisVisual?.update({stage,state:connectorState(stage,pweisState),player,now});
    const elapsed=time?Math.max(0,(now-time)/1000):0;
    /* Temps réel conservé quand l’affichage baisse (plafonné à 0,045 s, le héros avançait au ralenti). */const dt=frameDelta(elapsed,!!xr?.active);time=now;
    if(frameSamples&&elapsed>0&&!document.hidden)frameSamples[sampleCursor++%300]=elapsed*1000;
@@ -1159,7 +1165,7 @@ async function boot(){
   cargoStatus:()=>({height:greenhouseLiftY(ride),gate:liftGate}),
   combatView:()=>({visible:fps.gun.visible,index:fps.gun.userData.index,aim:fps.aimBlend,jump:player.jumpY,suit:getGame().suitStats?.level??1,rigSuit,gloveSuit:fps.suitLevel,forearms:fps.outfitArms?.snapshot(),shieldCapacity:getGame().shieldCapacity,shieldUp:getGame().player.shieldDeployed,jetpack:armorFlight.jetpackActive===true,paused:screenPaused,ammo:getGame().ammo[getGame().weaponIndex]}),
   boss:()=>{const e=bossEnemy();return e&&{hp:e.hp,maxHp:e.maxHp,motion:e.bossMotion,x:e.x,z:e.z,asset:!!scene.getObjectByName('CERBÈRE-Ω · V16')};},
-  snapshot:()=>({companions:companion.snapshot(),ready,backend,stage,hero,nanoLoot:missionNano.stats(),view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,stationSafe:isM01StationSafe(player),archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:scene.children.length}),
+  snapshot:()=>({pweisState,connectorAvailable:!!pweisVisual,companions:companion.snapshot(),ready,backend,stage,hero,nanoLoot:missionNano.stats(),view:screenView,rig:!!rig,bodyVisible:!!rig?.model.root.visible,eyeX:camera.position.x,eyeZ:camera.position.z,xrActive:!!xr?.active,groupeComplete,defenseFailed,stationSafe:isM01StationSafe(player),archiveDefenseReady:!!archiveDefense,archiveComplete,clearedFields:[...clearedFields],armedFields:[...armedFields],fieldBattleStage,fieldBroken,hold:fightRuntime()?.hold,enemies:fightRuntime()?.game.enemies.length,lift,x:player.x,z:player.z,rescueReady,annexReady,annexDoor,annexFailed,westReady,westDoor,westFailed,bridgeReady,bridgeLift,bridgeFailed,a3Ready,a3Lift,a3Failed,archiveReady,archiveGrille,archiveDoor,archiveFailed,copyTime,greenhouseReady,greenhouseGate,greenhouseFailed,liftGate,ride,eyeY:camera.position.y,drawCalls:renderer.info.render.calls||0,licensedVehicles:Object.keys(licensedProps),triangles:renderer.info.render.triangles||0,objects:scene.children.length}),
   move(x,z){if(stage>=28)return [player.x,player.z];walkInStation(x,z,space());const next=gateField()?stage:advanceStation(stage,player);if(next!==stage){stage=next;save();}ui();return [player.x,player.z];},
   interact, stationSafety:()=>({safe:isM01StationSafe(player),active:activeFight()}), defense:()=>fightRuntime(), ordre:()=>ordreField?.stats(), capture(eye,target,{edges=true,viewmodel=true}={}){
    if(!renderer.isWebGLRenderer)throw Error('capture WebGL');

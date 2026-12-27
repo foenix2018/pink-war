@@ -71,7 +71,8 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m08-layout.js?v=janus-defenders-2';
-import {createM08Art} from './m08-art-nano.js?v=janus-augmented-guards-19-nano-v2-portes-fluides-1-optique-1-hf-v1-operator-blender-1-static-blender-2-utility-blender-3-residual-blender-4';
+import {createM08Art} from './m08-art-nano.js?v=janus-augmented-guards-19-nano-v2-portes-fluides-1-optique-1-hf-v1-operator-blender-1-static-blender-2-utility-blender-3-residual-blender-4-architecture-3';
+import {createJanusIdentityVisual} from './m08-pweis-render.js?v=1';
 import {createM08Mission,janusCollisionSnapshot} from './m08-mission.js?v=janus-guard-access-1-fluidite-1';
 import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m08-story.js?v=nox-radio-1';
@@ -99,6 +100,7 @@ const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='ru
 const keys=new Set(),enemyMeshes=new Map(),shotMeshes=new Map(),pickupMeshes=new Map();
 let arrivalWarmup=null;
 let traversal=null,collisions=[],mission=null,missionTime=0,shotsFired=0,hits=0;
+let identityVisual=null;
 const completed=()=>!!mission?.completed;
 const janusParts=createGuardParts(characterId,undefined,JANUS_EXTRA_GUARDS.map(p=>p.id));
 let guardToastUntil=0,guardThreatUntil=0;
@@ -237,7 +239,7 @@ function setupPlayer(baseCollisions){
  };
  mission=createM08Mission({game,characterId,baseCollisions,hooks:{
   setObstacles:list=>{collisions=list;art.updateWatchAccess(watchControls.sync(list));},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),adapt:spot=>art.adapt({...spot,y:traversal.height(spot.x,spot.z)}),
-  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals}});
+  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,hasIdentityAsset:()=>!!identityVisual,setIdentity:s=>identityVisual?.set(s)}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
  const pm={dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),
@@ -532,7 +534,7 @@ function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:watchControls.climbing?null:watchControls.near(game.player)??nearbyElectronics()??mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'CHAPITRE 08 · '+(area?.label||'Les ordres de JANUS'),detail:stageInfo?.label||''});
+ combatHud.setObjective({guided:true,guidance:levelArrow(mission.identityGuide?[mission.identityGuide,...L.INTERACTIONS]:L.INTERACTIONS,mission,game.player,yaw),label:'CHAPITRE 08 · '+(area?.label||'Les ordres de JANUS'),detail:mission.identity?.progress!==null&&mission.identity?.progress!==undefined?'DÉTOURNEMENT JANUS · '+Math.round(mission.identity.progress*100)+' %':mission.identityGuide?.label||(mission.identity?.state==='carried'&&mission.stageId==='securite'?'INSÉRER L’IDENTITÉ AU PUPITRE':stageInfo?.label)||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / Rond · '+it.label;
  if(clock>guardToastUntil&&$('guard-toast'))$('guard-toast').hidden=true;
  if(clock>noticeUntil)$('notice').style.display='none';
@@ -567,7 +569,7 @@ function animation(t,frame){
   if(inverter)inverter.update({x:game.player.x,z:game.player.z,yaw},running&&!paused&&!reading&&enableAudio&&!document.hidden&&area==='centre');}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- try{art.setGuardView({stage:mission?.stageId,player:game?.player,climbing:watchControls.climbing,wall:guardOccluded});art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M08 / décor animé désactivé',error);art.update=()=>{};}
+ try{art.setGuardView({stage:mission?.stageId,player:game?.player,climbing:watchControls.climbing,wall:guardOccluded});art.update(clock,dt,eye,game?.player);if(game?.player)identityVisual?.update(dt,game.player);}catch(error){console.warn('M08 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
@@ -614,7 +616,7 @@ async function boot(){
   const baseCollisions=L.buildCollisions();
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(baseCollisions);
-  await art.ready;
+  await art.ready;identityVisual=await createJanusIdentityVisual(T,scene);
   if(creatorMode(params)==='control'){
    resize();
    const {startCreatorInspection}=await import('./creator-inspection.js');
@@ -711,7 +713,7 @@ window.__PINK_M08=Object.freeze({
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
-  hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
+  identity:mission?.identity,identityVisual:identityVisual?.stats(),hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{arrivalWarmup:()=>arrivalWarmup?.stats(),cover:()=>playerCover.snapshot(),watchSnapshot:()=>({climbing:watchControls.climbing,prompt:watchControls.near(game.player)?.label}),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},

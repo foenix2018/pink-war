@@ -7,8 +7,8 @@ export const isDualShock4=pad=>!!pad&&/dualshock\s*4|wireless controller|054c.*(
 export const controllerLabel=pad=>isDualShock4(pad)?'DUALSHOCK 4':pad?.id?.includes('DualSense')?'DUALSENSE':'MANETTE';
 export const PS4_CONTROLS=Object.freeze({
   move:'Stick gauche',look:'Stick droit',aim:'L2',fire:'R2',jump:'Croix',
-  reload:'Carré',next:'Triangle',crouch:'R3',sprint:'L3',
-  interact:'Rond',charge:'L1',quickUse:'R1',quickSelect:'Croix directionnelle',journal:'Pavé tactile / SHARE',pause:'OPTIONS'
+  reload:'L1',next:'Triangle (défiler), Rond (valider)',crouch:'Rond',sprint:'L3',
+  interact:'R1',melee:'Carré bref',charge:'Carré maintenu 0,45 s',quickUse:'Croix directionnelle',quickSelect:'Croix directionnelle',journal:'Pavé tactile / SHARE',pause:'OPTIONS'
 });
 // Keep gamepad detection and all the real bindings, but remove the floating
 // "MANETTE PS4" label/guide that obscured the ammunition counter on iPhone.

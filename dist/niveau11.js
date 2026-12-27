@@ -67,7 +67,8 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m11-layout.js?v=209';
 import {createM11Art} from './m11-art.js?v=215-eclairage-fluide-1-hf-v2-blender-residual-2';
-import {createM11Mission} from './m11-mission.js?v=209-detecteurs-1-infiltration-1-fluidite-1';
+import {createM11Mission} from './m11-mission.js?v=pweis-1';
+import {createM11ScanVFX} from './m11-scan-pweis.js?v=1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
 let arrivalWarmup=null;
@@ -144,7 +145,7 @@ function cue(kind){
 function notice(message,seconds=3.6){$('notice').textContent=message;$('notice').style.display='block';noticeUntil=clock+seconds;}
 function showStage(index,s){
  const total=L.STAGES.length-1;
- $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.hint;
+ $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.id==='surveillance'?'Évitez le balayage rouge S-19 et rejoignez le pupitre, ou neutralisez les unités.':s.hint;
  document.body.classList.add('pw-objective-open');clearTimeout(window.__pwLigneObjective);
  window.__pwLigneObjective=setTimeout(()=>document.body.classList.remove('pw-objective-open'),6500);
  if(index>0)cue('stage');
@@ -201,9 +202,10 @@ function enemyMaterials(){
  const m=(c,r=.6,me=.4)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:me}),g=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0xff3a4c),rose:g(0xff4fa1),violet:g(0xff6a3d),pale:g(0xffc2c8)};
 }
-let floorSensors;
+let floorSensors,scanVFX;
 function setupPlayer(){
  floorSensors?.dispose();floorSensors=buildCampaignFloorSensors(T,scene,FLOOR_ALERTS[11].points);
+ scanVFX?.dispose();scanVFX=createM11ScanVFX(T,scene);
  collisions=L.buildCollisions();
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:11});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM11Mission({game,characterId,hooks:{
@@ -501,12 +503,12 @@ function gameTick(dt){
 }
 const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
-const HOLD_LABEL={archives:'COPIE DES ARCHIVES',confinement:'DÉSACTIVATION DU CONFINEMENT',extraction:'LIAISON AEGIS'};
+const HOLD_LABEL={surveillance:'COUPURE DU RÉSEAU',archives:'COPIE DES ARCHIVES',confinement:'DÉSACTIVATION DU CONFINEMENT',extraction:'LIAISON AEGIS'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 10 · '+(area?.label||'Vesper — La Traversée'),detail:stageInfo?.label||''});
+ combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 10 · '+(area?.label||'Vesper — La Traversée'),detail:mission.stageId==='surveillance'?(mission.scan?.locked?'S-19 · ALERTE — À COUVERT':mission.scan?.exposure>.18?'S-19 · BALAYAGE EN COURS':'VIGIE · ÉVITEZ LE BALAYAGE OU COMBATTEZ'):stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
@@ -539,7 +541,7 @@ function animation(t,frame){
   cityBed?.update(dt,{active:running&&enableAudio&&!paused,player:game.player,yaw,done:mission?.done||[],obstacles:collisions,trace:segmentBox});}
  arrivalPresentation?.sync(game,clock,(running||paused)&&!completed());
  const eye=xr?.active?renderer.xr.getCamera():camera;
- floorSensors?.update(clock);
+ floorSensors?.update(clock);scanVFX?.update(mission?.scan,game,clock);
  try{art.update(clock,dt,eye,game?.player);}catch(error){console.warn('M11 / décor animé désactivé',error);art.update=()=>{};}
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);if(!blackout.zone)xr.renderScope();}
  if(!framePending&&!recovering){
@@ -687,7 +689,7 @@ window.__PINK_M11=Object.freeze({
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
-  hold:mission?.hold,floorSensor:mission?.floorSensor,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,blackout:blackout.zone,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
+  hold:mission?.hold,scan:mission?.scan,scanVisual:scanVFX?.stats(),floorSensor:mission?.floorSensor,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,blackout:blackout.zone,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),ordreDefense:ordreDefense?.snapshot(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{cover:()=>playerCover.snapshot(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
@@ -698,4 +700,4 @@ window.__PINK_M11=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalWarmup?.reset();arrivalPresentation?.dispose();ordreDefense?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalWarmup?.reset();arrivalPresentation?.dispose();ordreDefense?.dispose();scanVFX?.dispose();cityBed?.dispose();ambience?.dispose();}});

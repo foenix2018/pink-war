@@ -2,7 +2,7 @@ import {orderPauseButtons} from './pause-order.js';
 import {createSensitivityControl} from './sensitivity-options.js';
 import {addMissionRestartActions,finishMissionRestart} from './mission-restart.js?v=1';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
-import {DesktopGamepadInput,desktopButtonPressed,readGamepadList} from './desktop-input.js';
+import {DesktopGamepadInput,desktopButtonPressed,readGamepadList,createControllerGuide} from './desktop-input.js';
 import {createShadowControl} from './shadow-options.js';
 import {createHudContrastControl} from './hud-appearance.js';
 import {createMusicControl} from './music-options.js';
@@ -21,7 +21,7 @@ export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{
  });
  const settings=document.createElement('section');settings.className='fracture-settings';settings.hidden=true;settings.setAttribute('aria-label','Réglages de la partie');settings.append(createHudContrastControl());
  const settingsContent=document.createElement('div');settingsContent.className='fracture-settings-content';settings.append(settingsContent);
- const shadowControl=createShadowControl(),graphics=createPauseGraphics();settingsContent.prepend(graphics);settingsContent.append(createSensitivityControl(),createMusicControl(),shadowControl);
+ const shadowControl=createShadowControl(),graphics=createPauseGraphics();settingsContent.prepend(graphics);settingsContent.append(createSensitivityControl(),createMusicControl(),shadowControl,createControllerGuide(document));
  const back=document.createElement('button');back.type='button';back.className='fracture-settings-back';back.textContent='Retour à la pause';settings.append(back);dialog.append(settings);let settingsOpen=false;const moved=[];
  function showSettings(value){shadowControl.refresh();if(value)graphics.refresh();settingsOpen=!!value;settings.hidden=!settingsOpen;dialog.querySelector('.fracture-choices').hidden=settingsOpen;dialog.querySelector('h2').textContent=settingsOpen?'Réglages.':'En pause.';if(settingsOpen&&!moved.length)for(const selector of settingsSelectors){const node=document.querySelector(selector);if(node){moved.push({node,parent:node.parentNode,next:node.nextSibling});settingsContent.append(node);}}(settingsOpen?back:dialog.querySelector('[data-pause-action=settings]')).focus();}
  back.onclick=()=>showSettings(false);
@@ -37,13 +37,13 @@ export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{
   // Disconnection, refocus and controller changes all rearm from neutral.
   if(padKey!==menuPad.activeKey){padKey=menuPad.activeKey;previous=current;}
   const edge=i=>current[i]&&!previous[i];
-  const choices=[...dialog.querySelectorAll(settingsOpen?'.fracture-settings button,.fracture-settings input,.fracture-settings select':'.fracture-choices button')].filter(node=>!node.disabled&&node.getClientRects().length);
+  const choices=[...dialog.querySelectorAll(settingsOpen?'.fracture-settings summary,.fracture-settings button,.fracture-settings input,.fracture-settings select':'.fracture-choices button')].filter(node=>!node.disabled&&node.getClientRects().length);
   let index=Math.max(0,choices.indexOf(document.activeElement));
   if(choices.length&&(edge(12)||edge(13))){index=(index+(edge(13)?1:choices.length-1))%choices.length;choices[index].focus();}
   if(edge(9))hide();
   else if(edge(3)&&!settingsOpen&&pauseViewControl&&!pauseViewControl.button.disabled)pauseViewControl.button.click();
   else if(edge(1)){settingsOpen?showSettings(false):hide();}
-  else if(edge(0))choices[index]?.click();
+  else if(edge(5))choices[index]?.click();
   previous=current;if(open)padFrame=requestAnimationFrame(pollPad);
  }
  function show(){if(open||!canOpen())return;pauseViewControl?.refresh();open=true;document.dispatchEvent(new CustomEvent('pw-hud-overlay'));onPause();if(document.body.classList.contains('xr-mode')||document.body.classList.contains('in-xr'))return;document.exitPointerLock?.();dialog.showModal();menuPad.reset();previous=[];padKey=null;padFrame=requestAnimationFrame(pollPad);}

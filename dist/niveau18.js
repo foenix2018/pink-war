@@ -64,7 +64,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as originalLayout from './m18-layout.js';
 import {convergenceChoiceAt} from './m18-prise-de-decision.js';
-import {createM18Mission} from './m18-mission.js?v=rondes-4';
+import {createM18Mission} from './m18-mission.js?v=pweis-isolement-local-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m18-story.js?v=nox-radio-1-v3';
 
 const $=id=>document.getElementById(id);
@@ -203,7 +203,7 @@ function closeDocument(){
 // ---------- World ----------
 async function createWorld(profile){
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=useBis?(await import('./m18bis-campaign-art.js?v=blender-synoptic-1')).createM18BisCampaignArt(T,scene,{compact:low(),characterId,loadHeroTexture:compactHeroTextures,renderer}):(await import('./m18-art.js?v=m18-art-v2-entree-bunker-optique-1-blender-synoptic-1-residual-1')).createM18Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=useBis?(await import('./m18bis-campaign-art.js?v=pweis-isolement-local-1')).createM18BisCampaignArt(T,scene,{compact:low(),characterId,loadHeroTexture:compactHeroTextures,renderer}):(await import('./m18-art.js?v=m18-art-v2-entree-bunker-optique-1-blender-synoptic-1-residual-1')).createM18Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -218,9 +218,9 @@ function enemyMaterials(){
 function setupPlayer(){
  collisions=L.buildCollisions();
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:18});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
- mission=createM18Mission({game,characterId,campaign:!isBisPreview&&!params.has('aerial'),...(useBis?{layout:L,checkpointNamespace:isBisPreview?L.CHECKPOINT_NAMESPACE:null,syncRound:L.syncRound}:{}),hooks:{
+ mission=createM18Mission({game,characterId,campaign:!isBisPreview&&!params.has('aerial'),...(useBis?{layout:L,checkpointNamespace:isBisPreview?L.CHECKPOINT_NAMESPACE:null,syncRound:L.syncRound,localIsolation:!!art.pweisReady}:{}),hooks:{
   setObstacles:(list,state)=>{collisions=list;if(useBis){art.requestDoor?.(state?.done?.has('s8-0'));if(!state?.done?.has('s8-0'))traversal.setCoreOpen?.(false);}},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
-  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on)}});
+  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on),pweis:s=>art.setPweis?.(s)}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
  const pm={dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),
@@ -492,9 +492,10 @@ let lastDevices='';
 const HOLD_LABEL={'gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉNÉRATEUR C',breche:'DÉFENSE DE LA BRÈCHE',noyau:'NOYAU DE CONTRÔLE',resonance:'RÉSONANCE',assaut:'ASSAUT ORDRE',relais:'NEUTRALISATION DU RELAIS',extraction:'EMBARQUEMENT DES CIVILS',evacuation:'ÉVACUATION FINALE'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
- const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
+ const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage],local=mission.localIsolation;combatHud.setContext(it?.label);
+ const localHint=local?.enabled&&mission.stageId==='s5-1'&&local.state==='ready'?'Récupérez le module de sécurité au pupitre':local?.enabled&&mission.stageId==='wave-b'?(local.state==='inserting'?'Isolement local '+local.cascade+'/3 · CIVIL MAINTENU':local.state==='inserted'?'3/3 relais isolés · civil maintenu':'Insérez le module de sécurité au pupitre local'):null;if(localHint)$('hint').textContent=localHint;
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 18 · '+(area?.label||'Complexe ORDRE'),detail:stageInfo?.label||''});
+ combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...(local?.enabled&&mission.stageId==='s5-1'&&local.state==='ready'?local.guide:L.guideTarget(mission.stage,game.player))}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 18 · '+(area?.label||'Complexe ORDRE'),detail:localHint||stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
@@ -685,7 +686,7 @@ window.__PINK_M18=Object.freeze({
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
-  hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
+  hold:mission?.hold,localIsolation:mission?.localIsolation,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{cover:()=>playerCover.snapshot(),architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
@@ -696,4 +697,4 @@ window.__PINK_M18=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();defenses?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();defenses?.dispose();art?.disposePweis?.();cityBed?.dispose();ambience?.dispose();}});

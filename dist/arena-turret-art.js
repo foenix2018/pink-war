@@ -1,3 +1,4 @@
+import {optic,tickOptic} from './enemy-optical-vfx.js';
 import {createArenaOptics} from './arena-optics.js';
 import {metricSurfaceUV} from './combat-surface-textures.js';
 import {Assembly,matrix,bevelBox,loft} from './geo.js';
@@ -50,7 +51,7 @@ export function createArenaTurretArt(T,root,M,{low=false,optics=createArenaOptic
   const group=new T.Group();group.name=`Tourelle de défense / ${descriptor.id}`;group.position.set(descriptor.x,0,descriptor.z);root.add(group);
   trackAnimatedArmor(descriptor,group);
   group.add(base.clone());const pivot=new T.Group();pivot.position.y=1.75;group.add(pivot);const body=head.clone();pivot.add(body);pivot.rotation.y=descriptor.yaw;
-  const lens=new T.Mesh(lensGeo,sensor);lens.position.set(0,.04,.925);body.add(lens);
+  const lens=new T.Mesh(lensGeo,sensor);lens.position.set(0,.04,.925);body.add(lens);optic(group,lens,sensor,{axis:[0,0,1],pos:[0,0,.009],radius:.20});
   const pupil=new T.Mesh(pupilGeo,dark);pupil.position.set(0,.04,.929);body.add(pupil);
   const iris=new T.Mesh(irisGeo,sensor);iris.position.set(0,.04,.929);body.add(iris);
   const strips=[];for(const x of [-.72,.72]){const strip=new T.Mesh(stripGeo,glow);strip.position.set(x,.18,.60);strip.rotation.z=Math.PI/2;body.add(strip);strips.push(strip);}
@@ -66,7 +67,7 @@ export function createArenaTurretArt(T,root,M,{low=false,optics=createArenaOptic
    const alive=t.hp>0,locking=alive&&t.lockAt!==null;
    m.pivot.rotation.y=t.yaw;m.body.rotation.x=alive?(t.target?Math.atan2(1.75-t.target.y,Math.hypot(t.target.x-t.x,t.target.z-t.z)):0):.6;
    m.pivot.position.y=alive?1.75:1.13;m.body.rotation.z=alive?0:.35;
-   m.lens.material=m.iris.material=alive?sensor:dark;m.beacon.visible=alive&&(!locking||Math.floor(sim.time*10)%2===0);
+   m.lens.material=m.iris.material=alive?sensor:dark;tickOptic(m.group,sim.time,!alive);m.beacon.visible=alive&&(!locking||Math.floor(sim.time*10)%2===0);
    for(const strip of m.strips)strip.material=alive?glow:dark;
    m.laser.visible=locking&&!!t.target;
    if(m.laser.visible){m.group.updateMatrixWorld(true);m.lens.getWorldPosition(point);dir.set(t.target.x,t.target.y,t.target.z);m.laserModel.aim(point,dir);}
@@ -74,6 +75,6 @@ export function createArenaTurretArt(T,root,M,{low=false,optics=createArenaOptic
    m.health.rotation.y=Math.atan2(sim.player.x-t.x,sim.player.z-t.z);m.bar.scale.x=t.hp/TURRET_HP;m.bar.position.x=-(1-m.bar.scale.x)*.8;
   }
  }
- function reset(){for(const [id,m] of models){const t=ARENA_TURRETS.find(t=>t.id===id);m.pivot.rotation.y=t.yaw;m.pivot.position.y=1.75;m.body.rotation.set(0,0,0);m.lens.material=m.iris.material=sensor;m.beacon.visible=true;m.health.visible=m.laser.visible=false;for(const s of m.strips)s.material=glow;}}
+ function reset(){for(const [id,m] of models){const t=ARENA_TURRETS.find(t=>t.id===id);m.pivot.rotation.y=t.yaw;m.pivot.position.y=1.75;m.body.rotation.set(0,0,0);m.lens.material=m.iris.material=sensor;tickOptic(m.group,0);m.beacon.visible=true;m.health.visible=m.laser.visible=false;for(const s of m.strips)s.material=glow;}}
  return {sync,reset,models,materials:M};
 }

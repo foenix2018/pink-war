@@ -69,7 +69,7 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './ligne9-layout.js';
-import {createLigne9Art} from './ligne9-art.js?v=pw-water-2-p9-v89-optique-1-hf-n5-v1-p9-cc0-obj-v3';
+import {createLigne9Art} from './ligne9-art.js?v=pw-water-2-p9-v89-optique-1-hf-n5-v1-p9-cc0-obj-v3-architecture-blender-2';
 import {createLigne9Mission,ESCAPE_SECONDS} from './ligne9-mission.js?v=p9-fluidite-1';
 import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,LOGS,ENDING,SPEAKERS} from './ligne9-story.js';
@@ -225,7 +225,7 @@ function setupPlayer(){
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:5});game.campaignArrivalPolicy=true;game.contactPath=createM05ContactRoute();game.contactMemory=M05_CONTACT_SECONDS;game.enableArmorShield();game.enableProjectedShields();
  mission=createLigne9Mission({game,characterId,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},
-  setDoor:(id,state)=>art.setDoor(id,state),setWater:(id,state)=>art.setWater(id,state),setPower:(zone,state)=>art.setPower(zone,state),
+  setDoor:(id,state)=>art.setDoor(id,state),setWater:(id,state,progress)=>art.setWater(id,state,progress),setValve:(id,v)=>art.setValve(id,v),setTrolley:(enabled,state,progress)=>art.setTrolley(enabled,state,progress),hasTrolley:()=>art.hasTrolley(),setPower:(zone,state)=>art.setPower(zone,state),
   reveal:on=>art.reveal(on),flood:on=>art.flood(on,clock),emerge:()=>{},
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -268,7 +268,7 @@ function clearVisuals(){
 function interact(){
  if(!running)return;if(reading){closeDocument();return;}
  if(!paused&&ordreHumains?.collectNearby())return;
- const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id);
+ const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(!it.id.startsWith('vanne'))art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
  const log=it.log||(LOGS[it.id]?it.id:null);if(log)openDocument(log);
 }
@@ -508,7 +508,7 @@ function updateHUD(){
  updateCerbereHUD(running&&!reading?mission.boss:null);
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
- combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'LIGNE 9 · '+(L.ROOMS.find(r=>r.id===L.roomAt(game.player.x,game.player.z))?.label||'La Ligne Noyée'),detail:stageInfo?.label||''});
+ combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'LIGNE 9 · '+(L.ROOMS.find(r=>r.id===L.roomAt(game.player.x,game.player.z))?.label||'La Ligne Noyée'),detail:mission.mechanic?.type==='valve'?'MANŒUVRE VANNE · '+Math.round(mission.mechanic.progress*100)+' %':mission.mechanic?.type==='trolley'?'CHARIOT · '+Math.round(mission.mechanic.progress*100)+' %':stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
@@ -682,7 +682,7 @@ window.__PINK_LIGNE9=Object.freeze({
   room:game&&L.roomAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,drained:mission?.drained,done:mission?.done,reads:mission?.reads,
-  boss:mission?.boss,hold:mission?.hold,escape:mission?.escape,pending:mission?.pending,groups:mission?.groups(),reading,vr:!!xr?.active,subtitlePlane:!!subtitlePlane?.visible,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
+  mechanic:mission?.mechanic,trolley:mission?.trolley,boss:mission?.boss,hold:mission?.hold,escape:mission?.escape,pending:mission?.pending,groups:mission?.groups(),reading,vr:!!xr?.active,subtitlePlane:!!subtitlePlane?.visible,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),render:renderer?.info?.render}),
  // QA hooks: move the player, look, clear an encounter, fast-forward the mission clock.
  debug:params.has('debug')?{arrivalWarmup:()=>arrivalWarmup?.stats(),cover:()=>playerCover.snapshot(),game:()=>game,aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m05GroundSurface}),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();},look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:()=>{game.enemies.length=0;},
@@ -692,3 +692,4 @@ window.__PINK_LIGNE9=Object.freeze({
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
 window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();localAcoustics?.dispose();ambience?.dispose();}});
+

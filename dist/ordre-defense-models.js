@@ -1,7 +1,8 @@
+import {optic as enemyFlare,tickOptic} from './enemy-optical-vfx.js';
 // Hero props for the fictional Pink Wars ORDRE infrastructure.
 // All profiles, optics, surface patterns and damage are created for the game.
 export function makeOrdreDefenses(T,ids=['turret','camera','dome']){
- const root=new T.Group();root.name='ORDRE · Défenses de périmètre, série R2';
+ const dualOptics=new WeakMap();const root=new T.Group();root.name='ORDRE · Défenses de périmètre, série R2';
  const mat=(color,roughness,metalness=0,extra={})=>new T.MeshStandardMaterial({color,roughness,metalness,...extra});
  const M={
   core:mat(0x19232b,.61,.53), rubber:mat(0x0d1218,.96), alloy:mat(0x798692,.33,.79),
@@ -131,7 +132,9 @@ export function makeOrdreDefenses(T,ids=['turret','camera','dome']){
   const face=group(h,0,-.022,.309);
   plate(face,'alloy',[[-.42,-.19],[.34,-.24],[.459,-.10],[.455,.14],[.27,.25],[-.28,.25],[-.434,.12]],[0,0,.013],.13);
   for(const x of [-.35,.35]){bolt(face,[x,-.105,.096],.027);bolt(face,[x,.110,.096],.021);}
-  for(const s of [-1,1])optic(face,[s*.207,-.013,.105],.172,{halo:true});
+  const lenses=[];
+  for(const s of [-1,1]){const lens=optic(face,[s*.207,-.013,.105],.172,{halo:true});lenses.push(lens);enemyFlare(lens,lens,M.arc,{axis:[0,0,1],pos:[0,0,.116],radius:.15});}
+  dualOptics.set(p,lenses);
   const eye=status(h,[0,.15,.518]);
   return model('turret',p,h,[...wings,face,shield],eye,inn,[trim],3,.31);
  }
@@ -190,14 +193,14 @@ export function makeOrdreDefenses(T,ids=['turret','camera','dome']){
  const props=ids.map(id=>constructors[id]());
  function hit(id,t){const p=props.find(p=>p.id===id);if(!p||p.health<=0||!Number.isFinite(t))return false;p.health--;p.hitTime=t;return true;}
  function reset(){
-  for(const p of props){p.health=p.max;p.hitTime=-99;p.eye.visible=true;p.burst.visible=p.interior.visible=false;
+  for(const p of props){for(const lens of dualOptics.get(p.root)||[])tickOptic(lens,0);p.health=p.max;p.hitTime=-99;p.eye.visible=true;p.burst.visible=p.interior.visible=false;
    for(const s of p.signals)s.material=M.arc;
    for(const {o,base,rot} of p.parts){o.position.copy(base);o.rotation.copy(rot);}
   }
  }
  function update(t){
   for(const p of props){
-   const elapsed=t-p.hitTime,dead=p.health===0;
+   const elapsed=t-p.hitTime,dead=p.health===0;for(const lens of dualOptics.get(p.root)||[])tickOptic(lens,t,dead);
    p.head.rotation.y=dead?.234:Math.sin(t*.72+p.max)*.29;
    p.head.rotation.x=dead?.19:Math.sin(t*.63)*.037;
    p.eye.visible=!dead&&(p.health===p.max||Math.sin(t*21)>.25);

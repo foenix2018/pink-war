@@ -1,3 +1,4 @@
+import {attachS19,tickOptic} from './enemy-optical-vfx.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
 // Pink Wars — SONDE S-19 visual adapter (Blender V3).
 // Only replaces the probe's appearance after a verified, locally hosted GLB loads.
@@ -72,7 +73,7 @@ export function installProbeS19V3(root,pelvis,{load=source,showOpenDucts=false}=
   let attached=null,alive=true,rotors=[],accents=[],gimbal=null;
 
   function animate(time,flight={},simulationTime=time) {
-    if(!attached)return;
+    if(!attached)return;tickOptic(root,time,(flight.hp??1)<=0||flight.disabled===true);
     const state=probeS19V3State(time,flight,simulationTime);
     for(const rotor of state.rotors) {
       const bone=rotors[rotor.index];
@@ -116,7 +117,7 @@ export function installProbeS19V3(root,pelvis,{load=source,showOpenDucts=false}=
     }).filter(Boolean);
     if(showOpenDucts)root.userData.s19HiddenDiscs=exposeS19Ducts(visual);
     pelvis.add(visual);
-    attached=visual;
+    attached=visual;attachS19(root,visual);
     originalMeshes.forEach(mesh=>{mesh.visible=false;});
     root.userData.probeRevision='S-19 / Blender V3 Fidelity';
     root.userData.s19V3DrawCalls=visual.children.length;

@@ -1,3 +1,4 @@
+import {authoredEye,tickOptic,optic} from './enemy-optical-vfx.js';
 // The two Blender exports have the same rigid, upright joints. +Z faces the viewer in glTF.
 const assets=new Map();
 const urlFor=low=>new URL(low?'./assets/enemies/BASTION_RX_Lite.glb':'./assets/enemies/BASTION_RX.glb',import.meta.url).href;
@@ -100,12 +101,12 @@ export function mountBastion(T,root,parts,waveMaterial,low){
   if(last){rig.drive(last.e,last.time);last=null;}
   else rig.drive({rx:{phase:1}},0);
   for(const part of Object.values(parts))root.remove(part);
-  root.add(rig.copy);
+  root.add(rig.copy);authoredEye(root,rig.copy,"bastion");
   root.userData.asset=urlFor(low);
   return true;
  }).catch(error=>{console.warn('BASTION-RX · châssis de secours',error);return false;});
  return (e,time)=>{
-  if(rig)rig.drive(e,time);
+  if(rig){rig.drive(e,time);tickOptic(root,time,(e.hp??1)<=0||e.rx?.phase===3);}
   else last={e,time};
   return !!rig;
  };

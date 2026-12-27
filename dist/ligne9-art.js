@@ -1,3 +1,5 @@
+import {installM05Phase2,phase2Prop} from './m05-blender-phase2.js';
+import {createM05Architecture} from './m05-architecture-blender.js';
 import {bindLigne9Photo} from './m05-hf-materials.js?v=1';
 import {registerCampaignFixture} from './campaign-optics.js?v=1';
 import {finishOrmeLift} from './m05-orme-lift.js';
@@ -6,6 +8,8 @@ import {CERBERE_ARENA} from './m05-cerbere-arena.js?v=m05-arena-2';
 import {layCerbereSas,syncFixtureColors} from './m05-cerbere-sas.js?v=86';
 import {ORME_RELAY_FIXING,finishOrmePost,finishOrmeRelay,layOrmeDeck} from './m05-orme-post.js?v=85';
 import {JANUS_ARCHIVE_FIXINGS,makeJanusCoolant,finishJanusChamber,finishJanusProof} from './m05-janus-chamber.js';
+import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
+import {TROLLEY,trolleyX} from './m05-pweis.js?v=1';
 import {finishM05LowTrack,m05SeepageOutline,M05_SEEPAGE} from './m05-low-track.js';
 import {isM05SasWinch,buildM05SasWinches,finishM05LockRoom,m05GalleryPuddleOutline} from './m05-lock-room.js?v=82';
 import {finishM05LockGallery,syncLigne9DoorPose} from './m05-lock-gallery.js?v=81';
@@ -75,9 +79,23 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const worldFx=createWorldEffects(T,{webgpu,low,reflections:true});
   const root = new T.Group(); root.name = 'LIGNE 9'; scene.add(root);let p9MaintenanceReady=Promise.resolve(null);if(worldFx.reflectionTarget)root.add(worldFx.reflectionTarget);
  const technical=createTechnicalFloorKit(T,root,{low});
+ let trolleyModel=null,trolleyActive=false,trolleyState='idle',trolleyProgress=0;
+ async function installTrolley(){
+  try{const asset=await new GLTFLoader().loadAsync(new URL('./assets/pweis/n05-trolley.glb',import.meta.url).href);
+   trolleyModel=asset.scene; trolleyModel.name='PWEIS · chariot entretien'; trolleyModel.position.set(TROLLEY.from,0,TROLLEY.z); trolleyModel.visible=false;root.add(trolleyModel);
+  }catch(error){console.warn('Chariot PWEIS indisponible',error);}
+ }
+ function updateTrolley(eye){
+  if(!trolleyModel)return;const x=trolleyX(trolleyProgress);trolleyModel.visible=trolleyActive&&Math.hypot(x-eye.x,TROLLEY.z-eye.z)<35;
+  if(!trolleyModel.visible)return;
+  trolleyModel.position.x=x;
+  for(const name of ['Axle-0.76','Axle0.76']){const axle=trolleyModel.getObjectByName(name);if(axle)axle.rotation.z=-(x-TROLLEY.from)/.198;}
+  const brake=trolleyModel.getObjectByName('Brake');if(brake)brake.rotation.z=trolleyState==='idle'?0:-.7;
+ }
+
   let fpsChapter=null;
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
-  const add = (o, parent = root) => { parent.add(o); stats.meshes++; return o; };
+  let propCapture=false;const add = (o, parent = propCapture?propFallback:root) => { parent.add(o); stats.meshes++; return o; };
 
   // ---------- Materials (textures stream in; colours stand in meanwhile) ----------
   const loader = new T.TextureLoader(), cache = new Map();
@@ -121,7 +139,9 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
 
   // ---------- Merged world geometry (one mesh per material, UVs in metres / material tile) ----------
   const neons=createLevelNeons(T,root,{low,metal:M.steel,back:M.dark,materials:[M.helix,M.cyan,M.amber,M.green]});
-  const geos = new Map();
+  let geos = new Map();
+  const technicalFallbacks=[];const surfaceGeos=new Map(),propGeos=new Map(),propBoxes=new Map(),machineBoxes=new Map();const surfaceFallback=new T.Group(),propFallback=new T.Group(),machineFallback=new T.Group();surfaceFallback.name="Repli sols et voûtes";propFallback.name="Repli objets physiques";machineFallback.name="Repli machines et voie";root.add(surfaceFallback,propFallback,machineFallback);
+  const wallFallback=new T.Group();wallFallback.name="M05 / maçonnerie précédente (repli)";root.add(wallFallback);
   const bucket = m => { if (!geos.has(m)) geos.set(m, { p: [], n: [], u: [], i: [] }); return geos.get(m); };
   // Quad from corner o along edges U and V (normal U × V); UVs are the world position along U and V.
   function quad(m, o, U, V, tri=false) {
@@ -146,39 +166,41 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     if (!s.has('top')) quad(top, [x1, y2, z2], [a, 0, 0], [0, 0, -c]);
     if (!s.has('bottom')) quad(m, [x1, y1, z1], [a, 0, 0], [0, 0, c]);
   }
-  const floorRect = (m, x1, x2, z1, z2, y) => quad(m, [x1, y, z2], [x2 - x1, 0, 0], [0, 0, -(z2 - z1)]);
-  const ceilRect = (m, x1, x2, z1, z2, y) => quad(m, [x1, y, z1], [x2 - x1, 0, 0], [0, 0, z2 - z1]);
-  function flushGeometry() {
+  const floorRect=(m,x1,x2,z1,z2,y)=>{const prev=geos;geos=surfaceGeos;quad(m,[x1,y,z2],[x2-x1,0,0],[0,0,-(z2-z1)]);geos=prev;};
+  const ceilRect=(m,x1,x2,z1,z2,y)=>{const prev=geos;geos=surfaceGeos;quad(m,[x1,y,z1],[x2-x1,0,0],[0,0,z2-z1]);geos=prev;};
+  function flushGeometry(parent=root) {
     for (const [m, g] of geos) {
       const geo = new T.BufferGeometry();
       geo.setAttribute('position', new T.Float32BufferAttribute(g.p, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(g.n, 3));
       geo.setAttribute('uv', new T.Float32BufferAttribute(g.u, 2)); geo.setIndex(g.p.length / 3 > 65535 ? new T.Uint32BufferAttribute(g.i, 1) : new T.Uint16BufferAttribute(g.i, 1));
       geo.computeBoundingSphere();
-      const mesh = new T.Mesh(geo, m); mesh.name = 'Ligne 9 / ' + (m.name || 'surface'); mesh.receiveShadow = true; add(mesh);
+      const mesh = new T.Mesh(geo, m); mesh.name = 'Ligne 9 / ' + (m.name || 'surface'); mesh.receiveShadow = true; add(mesh,parent);
     }
     geos.clear();
   }
 
   // Instanced unit boxes for small repeated dressing: [x, y(bottom), z, sx, sy, sz, rotY].
-  const cube = new T.BoxGeometry(1, 1, 1), boxes = new Map();
+  const cube = new T.BoxGeometry(1, 1, 1);let boxes = new Map();
   // Only legacy pieces of surveyed N05 station props are held separately for atomic swap.
-  let lot3Visibility=null;
+  let lot3Visibility=null,architecture=null,phase2=null;
   const lot3Boxes=new Map(),lot3Records=[],lot3Legacy=new T.Group();
   lot3Legacy.name='N05 / équipement de repli lot 3';root.add(lot3Legacy);
   const lot3Piece=(m,x,y,z,sx,sy,sz,ry=0)=>{if(!lot3Boxes.has(m))lot3Boxes.set(m,[]);lot3Boxes.get(m).push([x,y,z,sx,sy,sz,ry]);};
   const lot3Record=(kind,x,y,z,yaw,old=[])=>lot3Records.push({kind,x,y,z,yaw,old});
 
+  const machinePiece=(...args)=>{const prev=boxes;boxes=machineBoxes;piece(...args);boxes=prev;};
   const piece = (m, x, y, z, sx, sy, sz, ry = 0) => { if(neons.box(m,[sx,sy,sz],[x,y+sy/2,z],[0,ry,0]))return; if (!boxes.has(m)) boxes.set(m, []); boxes.get(m).push([x, y, z, sx, sy, sz, ry]); };
   // Thick pieces get rounded edges (soft-pieces.js); thin strips, rails and LEDs stay plain.
   const softSplit = all => { const { soft, plain } = splitPieces(all); return [[softCube(T), soft], [cube, plain]].filter(([, l]) => l.length); };
-  function flushPieces() {
+  function flushPieces(parent=root,includeLot3=true) {
     const mat = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3();
     for (const [m, all] of boxes) for (const [geo, list] of softSplit(all)) {
       const mesh = new T.InstancedMesh(geo, m, list.length); mesh.name = 'Ligne 9 / ' + (m.name || 'pièces');
       list.forEach(([x, y, z, sx, sy, sz, ry], i) => mesh.setMatrixAt(i, mat.compose(p.set(x, y + sy / 2, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sx, sy, sz))));
-      mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.receiveShadow = true; add(mesh); stats.instances += list.length;
+      mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.receiveShadow = true; add(mesh,parent); stats.instances += list.length;
     }
     boxes.clear();
+    if(!includeLot3)return;
     for(const [m,all] of lot3Boxes)for(const [geo,list] of softSplit(all)){
       const mesh=new T.InstancedMesh(geo,m,list.length);
       list.forEach(([x,y,z,sx,sy,sz,ry],i)=>mesh.setMatrixAt(i,mat.compose(p.set(x,y+sy/2,z),q.setFromEuler(e.set(0,ry,0)),s.set(sx,sy,sz))));
@@ -209,11 +231,11 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   function sign(tex, x, y, z, yaw, w, h, { lit = false, material = null, see = false } = {}) {
     if(!see&&!material&&tex?.userData?.pwInfo&&w>=1.55&&h>=.35){
       const info=tex.userData.pwInfo,board=createMapInfoPanel(T,{...info,sector:'LIGNE 9 / RÉSEAU DE VESPER',width:w,height:h,low,style:'physical',wear:.62});
-      board.position.set(x,y,z);board.rotation.y=yaw;add(board);signs.push(board);return board;
+      board.position.set(x,y,z);board.rotation.y=yaw;add(board,root);signs.push(board);return board;
     }
     const mat = material || (lit ? new T.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: see, alphaTest: see ? .05 : 0 })
       : new T.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05, transparent: see, alphaTest: see ? .05 : 0 }));
-    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat); mesh.position.set(x, y, z); mesh.rotation.y = yaw; add(mesh); signs.push(mesh); return mesh;
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat); mesh.position.set(x, y, z); mesh.rotation.y = yaw; add(mesh,root); signs.push(mesh); return mesh;
   }
   const paperTex = (title, seed) => canvasTexture(T, 128, 180, (c, w, h) => {
     const r = seeded(seed); c.fillStyle = '#e8e1cf'; c.fillRect(0, 0, w, h);
@@ -456,11 +478,11 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       else if(r.id===CERBERE_ARENA.room)stats.hydraulicCell=layHydraulicCell(r,M,{floorRect,piece},CERBERE_ARENA.cover,low);
       else if(r.id==='cerbere-corridor')stats.cerbereSas=layCerbereSas(M,{floorRect,ceilRect,piece},low);
       else if(r.id==='orme')layOrmeDeck(M,r,floorRect);
-      else if(isTechnicalRoom('05',r.id))technical.add(r.id,r,{y:.009,exclusions:pits,details:true});
+      else if(isTechnicalRoom('05',r.id)){const result=technical.add(r.id,r,{y:.009,exclusions:pits,details:true});if(result&&['local','ventilation','chambre'].includes(r.id))technicalFallbacks.push(result.group);}
       else for (const p of parts) floorRect(FLOOR[r.look] || M.concrete, p.x1, p.x2, p.z1, p.z2, 0);
-      if(LIGNE9_VAULTS[r.id])stats.vaults[r.id]=buildLigne9Vault(r,{M,quad,piece,low});
+      if(LIGNE9_VAULTS[r.id]){const prev=geos;geos=surfaceGeos;stats.vaults[r.id]=buildLigne9Vault(r,{M,quad,piece,low});geos=prev;}
       else if(M05_TECH_CHAMBERS.includes(r.id)){
-        (stats.technicalChambers??={})[r.id]=renderM05TechnicalChamber(r,{M,quad});
+        const prev=geos;geos=surfaceGeos;(stats.technicalChambers??={})[r.id]=renderM05TechnicalChamber(r,{M,quad});geos=prev;
       }else if(r.id!=='cabine')ceilRect(CEIL[r.look] || M.ceiling, r.x1, r.x2, r.z1, r.z2, r.ceiling);
       // Architectural expansion joints and suspended metal channels sit against the ceiling.
       if(!LIGNE9_VAULTS[r.id]&&!M05_TECH_CHAMBERS.includes(r.id)&&r.id!=='escalier'&&r.id!=='cabine'&&r.ceiling>=3.2){
@@ -471,7 +493,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       }
     }
     stats.stationEntrance=buildM05StationEnvelope(T,ROOMS.find(r=>r.id==='escalier'),{M,quad,piece,add,low});
-    stats.pumpGalleries=buildLigne9PumpGalleries(M,quad,piece);
+    {const prev=geos;geos=surfaceGeos;stats.pumpGalleries=buildLigne9PumpGalleries(M,quad,piece);geos=prev;}
     stats.upperSpaces=renderLigne9UpperSpaces(M,piece,{low});
     // Platform edge: tactile strip and the white edge line along the flooded tracks.
     floorRect(M.skid, 30, 94, 43.1, 44, .004); piece(M.white, 62, 0, 43.05, 64, .006, .08);
@@ -498,9 +520,10 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     if (y1 < band && y2 > band) box(M.dark, x1 - .012, x2 + .012, band - .04, band + .04, z1 - .012, z2 + .012, { skip: ['bottom', 'top'] });
   }
   function buildWalls(collisions) {
+    const wallFallbackGeos=new Map();
     const lines = new Map();
     for (const o of collisions) {
-      if (o.kind !== 'wall') continue; wallBox(o);
+      if (o.kind !== 'wall') continue; const live=geos;geos=wallFallbackGeos;wallBox(o);geos=live;
       const axis = o.hx > o.hz ? 'x' : 'z', fixed = axis === 'x' ? o.z : o.x, key = axis + ':' + fixed.toFixed(2);
       if (!lines.has(key)) lines.set(key, []); lines.get(key).push({ o, a: axis === 'x' ? o.x - o.hx : o.z - o.hz, b: axis === 'x' ? o.x + o.hx : o.z + o.hz });
     }
@@ -523,6 +546,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         }
       }
     }
+    const live=geos;geos=wallFallbackGeos;flushGeometry(wallFallback);geos=live;
     // Shaft cap above the hall ceiling, and the facade behind the street parapet.
     box(M.whiteTile, -3.3, 3.3, 6, 9, -72.15, -71.85);
     box(M.concrete, -8, -3.3, HEIGHTS.rue, 22, -83.8, -83.5); box(M.concrete, 3.3, 8, HEIGHTS.rue, 22, -83.8, -83.5); box(M.concrete, -3.3, 3.3, 9, 22, -83.8, -83.5);
@@ -658,12 +682,12 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         const r=Math.min(o.hx,h*.5)*.83,depth=Math.min(d*.80,.85),cy=y+h*.5;
         // Annular duct with a genuine opening; rear motor and front protective cage.
         const casing=new T.Mesh(new T.CylinderGeometry(r*1.09,r*1.09,depth,low?20:36,1,true),M.rust);
-        casing.rotation.x=Math.PI/2;casing.position.set(o.x,cy,o.z);add(casing);
+        casing.rotation.x=Math.PI/2;casing.position.set(o.x,cy,o.z);add(casing,machineFallback);
         for(const z of [o.z-depth/2,o.z+depth/2]){
-          const ring=new T.Mesh(new T.TorusGeometry(r*1.04,r*.045,6,low?20:36),M.steel);ring.position.set(o.x,cy,z);add(ring);
-          for(let k=0;k<8;k++){const q=k*TAU/8;const bolt=new T.Mesh(new T.CylinderGeometry(r*.022,r*.022,.045,6),M.dark);bolt.rotation.x=Math.PI/2;bolt.position.set(o.x+Math.cos(q)*r*1.025,cy+Math.sin(q)*r*1.025,z);add(bolt);}
+          const ring=new T.Mesh(new T.TorusGeometry(r*1.04,r*.045,6,low?20:36),M.steel);ring.position.set(o.x,cy,z);add(ring,machineFallback);
+          for(let k=0;k<8;k++){const q=k*TAU/8;const bolt=new T.Mesh(new T.CylinderGeometry(r*.022,r*.022,.045,6),M.dark);bolt.rotation.x=Math.PI/2;bolt.position.set(o.x+Math.cos(q)*r*1.025,cy+Math.sin(q)*r*1.025,z);add(bolt,machineFallback);}
         }
-        const motor=new T.Mesh(new T.CylinderGeometry(r*.23,r*.27,depth*.6,12),M.dark);motor.rotation.x=Math.PI/2;motor.position.set(o.x,cy,o.z);add(motor);
+        const motor=new T.Mesh(new T.CylinderGeometry(r*.23,r*.27,depth*.6,12),M.dark);motor.rotation.x=Math.PI/2;motor.position.set(o.x,cy,o.z);add(motor,machineFallback);
         for(const sx of [-1,1])piece(M.steel,o.x+sx*r*.66,y,o.z,r*.19,h*.14,depth*.88);
         const blades=new T.Group();blades.position.set(o.x,cy,o.z-depth*.31);
         const shape=new T.Shape();shape.moveTo(-r*.07,r*.14);shape.quadraticCurveTo(-r*.27,r*.64,-r*.12,r*.90);shape.quadraticCurveTo(r*.27,r*.82,r*.18,r*.46);shape.lineTo(r*.07,r*.14);shape.closePath();
@@ -675,7 +699,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       case 'pump': {
         box(M.concrete,x1,x2,0,.4,z1,z2);
         const model=buildP9Pump(T,M,{low});
-        model.group.position.set(o.x,y,o.z);add(model.group);
+        model.group.position.set(o.x,y,o.z);add(model.group,machineFallback);
         stats.pumpFinish??={features:model.stats.features,pumps:0,staticBatches:0,previousCylinderDraws:0,triangles:0};
         stats.pumpFinish.pumps++;
         stats.pumpFinish.staticBatches+=model.stats.staticDraws;
@@ -778,7 +802,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     waterNormal.repeat.set(1, 1);
     for (const w of WATER) {
       const mat = worldFx.water({color:w.live?0x243f42:0x192c36,shallowColor:0x557777,
-        skyColor:w.live?0x778373:0x829cae,profile:'cavern',flow:w.drainable?1.06:.61,opacity:.91,normalMap:waterNormal});
+        skyColor:w.live?0x778373:0x829cae,profile:'cavern',flow:w.drainable?1.06:.61,opacity:.91,normalMap:waterNormal,shore:{x:(w.x1+w.x2)/2,z:(w.z1+w.z2)/2,rx:(w.x2-w.x1)*.71,rz:(w.z2-w.z1)*.71},foam:w.id==='bassin'?{x:w.x1+1.6,z:(w.z1+w.z2)/2,radius:2.1}:null});
       const geo = new T.PlaneGeometry(w.x2-w.x1,w.z2-w.z1,worldFx.native?Math.min(24,Math.ceil((w.x2-w.x1)/2)):1,worldFx.native?Math.min(24,Math.ceil((w.z2-w.z1)/2)):1), uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w.x2 - w.x1) / 6, uv.getY(i) * (w.z2 - w.z1) / 6);
       const mesh = new T.Mesh(geo, mat); mesh.rotation.x = -Math.PI / 2; mesh.position.set((w.x1 + w.x2) / 2, w.level, (w.z1 + w.z2) / 2); add(mesh);
@@ -791,13 +815,13 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
         for (const [ax1, ax2, az1, az2] of [[w.x1, w.x2, w.z1 - .02, w.z1], [w.x1, w.x2, w.z2, w.z2 + .02], [w.x1 - .02, w.x1, w.z1, w.z2], [w.x2, w.x2 + .02, w.z1, w.z2]]) box(M.concrete, ax1, ax2, bed, 0, az1, az2, { skip: ['top', 'bottom'] });
         floorRect(M.trackbed, w.x1, w.x2, w.z1, w.z2, bed);
         if (w.id === 'voies') {
-          for (const z of [46.3, 47.8, 48.6, 50.1]) piece(M.rail, (w.x1 + w.x2) / 2, bed + .14, z, w.x2 - w.x1, .14, .08);
+          for (const z of [46.3, 47.8, 48.6, 50.1]) machinePiece(M.rail, (w.x1 + w.x2) / 2, bed + .14, z, w.x2 - w.x1, .14, .08);
           for (let x = w.x1 + .4; x < w.x2; x += .65) { piece(M.wood, x, bed, 47.05, .22, .14, 2.4); piece(M.wood, x, bed, 49.35, .22, .14, 2.4); }
           piece(M.dark, (w.x1 + w.x2) / 2, bed, 44.7, w.x2 - w.x1, .5, .5);
           // Separate running heads and clamps remain readable through shallow water.
           for(const z of [46.3,47.8,48.6,50.1]){
-            piece(M.steel,(w.x1+w.x2)/2,bed+.224,z,w.x2-w.x1,.042,.097);
-            for(let x=w.x1+.28;x<w.x2-.2;x+=1.3)piece(M.dark,x,bed+.09,z,.19,.082,.28);
+            machinePiece(M.steel,(w.x1+w.x2)/2,bed+.224,z,w.x2-w.x1,.042,.097);
+            for(let x=w.x1+.28;x<w.x2-.2;x+=1.3)machinePiece(M.dark,x,bed+.09,z,.19,.082,.28);
           }
           for(let x=w.x1+1.5;x<w.x2-1;x+=4.1){
             const shingle=new T.Mesh(new T.DodecahedronGeometry(.38,0),M.trackbed);
@@ -805,9 +829,9 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
             shingle.scale.set(1.4,.41,1.05);shingle.rotation.y=rng()*6.28;add(shingle);
           }
         } else {
-          for (let k = 0; k < 18; k++) piece(k % 3 ? M.concrete : M.floorTile, w.x1 + 1 + rng() * (w.x2 - w.x1 - 2), bed, w.z1 + 1 + rng() * (w.z2 - w.z1 - 2), .8 + rng() * 2.6, .3 + rng() * 1.6, .8 + rng() * 2.2, rng() * 3);
+          for (let k = 0; k < 18; k++) machinePiece(k % 3 ? M.concrete : M.floorTile, w.x1 + 1 + rng() * (w.x2 - w.x1 - 2), bed, w.z1 + 1 + rng() * (w.z2 - w.z1 - 2), .8 + rng() * 2.6, .3 + rng() * 1.6, .8 + rng() * 2.2, rng() * 3);
           // Broken slab edges leaning into the collapse and hazard tape posts around it.
-          for (let k = 0; k < 6; k++) { const s = new T.Mesh(new T.BoxGeometry(2.4, .25, 1.6), M.floorTile); s.position.set(w.x1 + 2 + k * 3.2, -.5, k % 2 ? w.z1 + .9 : w.z2 - .9); s.rotation.set((k % 2 ? 1 : -1) * .5, rng(), 0); add(s); }
+          for (let k = 0; k < 6; k++) { const s = new T.Mesh(new T.BoxGeometry(2.4, .25, 1.6), M.floorTile); s.position.set(w.x1 + 2 + k * 3.2, -.5, k % 2 ? w.z1 + .9 : w.z2 - .9); s.rotation.set((k % 2 ? 1 : -1) * .5, rng(), 0); add(s,machineFallback); }
           for (let x = w.x1; x <= w.x2; x += 2.5) for (const z of [w.z1 - .6, w.z2 + .6]) piece(M.yellow, x, 0, z, .06, 1, .06);
           for (const z of [w.z1 - .6, w.z2 + .6]) piece(hazard, (w.x1 + w.x2) / 2, .9, z, w.x2 - w.x1, .08, .01);
           for (let z = w.z1; z <= w.z2; z += 2.5) for (const x of [w.x1 - .6, w.x2 + .6]) piece(M.yellow, x, 0, z, .06, 1, .06);
@@ -1166,7 +1190,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
       stats.architectureFinish=installWallFinish(T,root,collisions,{low,style:'metro',materials:{dark:M.dark,steel:M.steel,plate:M.plate}});
       placeFixtures(); buildRooms(); buildWalls(collisions); depthPass.build(collisions,M,box,quad,{low}); buildStairs();
-      for (const o of collisions) dress(o);
+      const expectedProps=[];for(const o of collisions){if(!phase2Prop(o)){dress(o);continue;}expectedProps.push([o.kind,o.x,o.z]);const live=geos,original=boxes;geos=propGeos;boxes=propBoxes;propCapture=true;dress(o);propCapture=false;boxes=original;geos=live;}
       stats.p9=attachM05P9Apron(T,root,M,{floorRect,box,piece},{low});
       stats.lockGallery=finishM05LockGallery(M,{floorRect,piece},{low});
       sasDrive=buildM05SasWinches(T,root,M,collisions,{low});
@@ -1175,39 +1199,52 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       buildFixtureMeshes(); buildDoors(); buildWater(); buildPlatformDrips(); buildFlood(); floodCuts=createFloodSetpiece(T,root,M,ROOM,{low}); buildDevices(collisions); buildSigns();
       stats.roomObjects=attachIndustrialRoomObjects(T,root,M05_ROOM_OBJECTS,M,{low}).stats;
       stats.roomWorkAreas=attachRoomWorkAreas(T,root,M05_WORK_AREAS,{low});
-      neons.meshes();neons.build();flushGeometry(); flushPieces();
+      neons.meshes();neons.build();{const live=geos,original=boxes;geos=surfaceGeos;flushGeometry(surfaceFallback);geos=propGeos;flushGeometry(propFallback);geos=live;boxes=propBoxes;flushPieces(propFallback,false);boxes=machineBoxes;flushPieces(machineFallback,false);boxes=original;}flushGeometry(); flushPieces();
       fpsChapter=createFPSChapter(T,root,{chapter:'ligne9',obstacles:collisions,areas:ROOMS,low,webgpu,worldFx});
-      p9MaintenanceReady=Promise.all([installP9Maintenance(T,root,{low,consoleModel:p9Console}).then(r=>{stats.p9Maintenance=r;return r;}),installM05EquipmentLot2(T,root,{low,devices}).then(r=>{stats.m05EquipmentLot2=r;return r;}),installM05StationEquipmentLot3(T,root,{low,records:lot3Records,legacy:lot3Legacy}).then(r=>{const {updateVisibility,...report}=r;lot3Visibility=updateVisibility||null;stats.m05StationEquipmentLot3=report;return report;})]);
+      architecture=createM05Architecture(T,root,M,{low});
+      phase2=installM05Phase2(T,root,M,doors,{low,fallbacks:[surfaceFallback,propFallback,machineFallback,...technicalFallbacks],expectedProps});
+      p9MaintenanceReady=Promise.all([installTrolley(),phase2.ready,architecture.ready.then(()=>{if(!architecture.reports.errors.length&&architecture.reports.rooms===ROOMS.length)wallFallback.visible=false;}),installP9Maintenance(T,root,{low,consoleModel:p9Console}).then(r=>{stats.p9Maintenance=r;return r;}),installM05EquipmentLot2(T,root,{low,devices}).then(r=>{stats.m05EquipmentLot2=r;return r;}),installM05StationEquipmentLot3(T,root,{low,records:lot3Records,legacy:lot3Legacy}).then(r=>{const {updateVisibility,...report}=r;lot3Visibility=updateVisibility||null;stats.m05StationEquipmentLot3=report;return report;})]);
     },
     update(t, dt, eye = camera, player = eye.position, escape) {
+      phase2?.update(eye.position,player);architecture?.update(eye.position,player);
       lot3Visibility?.(roomAt(eye.position.x,eye.position.z),roomAt(player.x,player.z));
       const outside=roomAt(player.x,player.z)==='rue' && eye.position.y>=HEIGHTS.rue;
       horizon.setOutside(outside);depthPass.sky(scene,outside);
       fpsChapter?.update(t,dt,eye.position);
       worldFx.update(t,eye.position);
 
-      updateLights(t, dt, eye.position); updateAmbient(dt, eye.position); updateDoors(dt, player); updateWater(t, dt); updatePlatformDrips(t,eye.position); updateDevices(t, dt);
+      updateLights(t, dt, eye.position); updateAmbient(dt, eye.position); updateDoors(dt, player); updateWater(t, dt); updatePlatformDrips(t,eye.position); updateDevices(t, dt);updateTrolley(eye.position);
       updateParticles(t, dt, eye.position); updatePortals(t, dt, eye.position); updateMachines(t, dt);updateFlood(t,escape);
       for (const f of animated) f(t, dt, eye);
       let distance=Infinity,height=0;for(const v of waters.values()){const mesh=v.mesh;if(mesh.visible){const d=(mesh.position.x-eye.position.x)**2+(mesh.position.z-eye.position.z)**2;if(d<distance){distance=d;height=mesh.position.y;}}}for(const mesh of floodPlanes)if(mesh.visible){const d=(mesh.position.x-eye.position.x)**2+(mesh.position.z-eye.position.z)**2;if(d<distance){distance=d;height=mesh.position.y;}}worldFx.setReflectionHeight(height);
     },
     openPortal, emerge,
     setDoor(id, state) { const d = doors.get(id); if (!d) return; d.state = state === 'opening' ? 'opening' : state ? (d.d.open ? 'auto' : 'open') : 'closed'; if (!state) d.open = 0; },
-    setWater(id, state) {
+    setWater(id, state, progress=0) {
       const v = waters.get(id); if (!v) return;
+      if(state==='progress'){
+        v.level=v.w.level+((v.w.drainTo??-.25)-v.w.level)*Math.max(0,Math.min(1,progress));v.target=v.level;
+        v.mesh.position.y=v.level;v.mesh.updateMatrix();v.mesh.visible=v.level>v.hideBelow;
+        return;
+      }
       v.target = state === 'drained' ? v.w.drainTo ?? -.25 : state === 'low' ? v.w.drainTo ?? v.w.level : v.w.level;
       if (state === 'flooded') v.level = v.w.level;
+      if(state==='drained'){v.level=v.target;v.mesh.position.y=v.level;v.mesh.updateMatrix();v.mesh.visible=v.level>v.hideBelow;}
       if (id === 'tunnel') liveWater = state !== 'drained';
     },
     setPower(zone, state) { power[zone] = state; },
     setPumps(state) { p9Console?.setMode(state);pumpsTarget = state === 'running' ? 1 : state === 'starting' ? .45 : 0; },
     reveal(on) { anchorTarget = on ? 1 : .15; },
     flood(on, t = 0) { if (on && !flooding) floodStart = t; flooding = !!on; },
-    markDone(id, done = true) { const d = devices.get(id); if (d) { d.done = done; if (!done) { d.turn = 0; if (d.moving) d.moving.rotation.set(0, 0, 0); } } },
+    hasTrolley(){return !!trolleyModel;},
+    setTrolley(enabled,state,progress){trolleyActive=enabled;trolleyState=state;trolleyProgress=progress;},
+    setValve(id,progress){const d=devices.get(id);if(!d)return;d.turn=progress;if(d.moving)d.moving.rotation.z=-progress*TAU*2;},
+    markDone(id, done = true) { const d = devices.get(id); if(d){d.done=done;if(!done&&!d.it.id.startsWith('vanne')){d.turn=0;if(d.moving)d.moving.rotation.set(0,0,0);}} },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     // Is the place dark enough to want the head lamp?
     dark(x, z) { const r = ROOM[roomAt(x, z)]; if (!r) return true; if (r.id === 'rue' || r.id === 'chambre') return false; return (r.id === 'tunnel' ? power.tunnel : power.station) !== 'secours'; },
-    stats() { return { ...stats, fixtureRanking:{...fixtureRanking}, fixtureColors:{...fixtureColors}, lightPoolWrites:{...lightPoolWrites}, indicatorStats:{...indicatorStats}, waterTransformWrites,residualTrackWater:!!residualTrackWater?.visible,doorPose:{...doorPose,total:doors.size}, depthPass:depthPass.stats(), horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, floodScene:floodCuts?.stats(), pumpsProgress:+pumpsSpeed.toFixed(2), doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
+    stats() { return { ...stats, architectureBlender:architecture?.reports,phase2:phase2?.reports, fixtureRanking:{...fixtureRanking}, fixtureColors:{...fixtureColors}, lightPoolWrites:{...lightPoolWrites}, indicatorStats:{...indicatorStats}, waterTransformWrites,pweisTrolley:{loaded:!!trolleyModel,enabled:trolleyActive,state:trolleyState,progress:trolleyProgress},residualTrackWater:!!residualTrackWater?.visible,doorPose:{...doorPose,total:doors.size}, depthPass:depthPass.stats(), horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, floodScene:floodCuts?.stats(), pumpsProgress:+pumpsSpeed.toFixed(2), doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
   };
 }
+
 

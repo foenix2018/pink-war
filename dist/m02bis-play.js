@@ -628,17 +628,17 @@ async function boot(){
   const openDialog=pauseDialog?.open?pauseDialog:failureUI?.open?failureUI:dialog;
   const controls=padInput.poll(device,{menu:openDialog.open,hidden:document.hidden,dt});
   if(controls.pause){toggleM02Pause();return {...controls,fire:false,jump:false,jumpPressed:false};}
-  if(controls.charge)hudAction('charge');
+  if(controls.charge)hudAction('charge');if(controls.melee)hudAction('melee');
   if(openDialog.open){
    // Une boîte qui sait se piloter elle-même (clavier du poste de veille) reçoit les quatre directions.
    if(openDialog.padNav)openDialog.padNav(controls);
    else if(controls.previous||controls.next){
-    const choices=[...openDialog.querySelectorAll('button:not(:disabled),a[href]')];
+    const choices=[...openDialog.querySelectorAll('summary,button:not(:disabled),a[href]')].filter(n=>n.getClientRects().length);
     const current=choices.indexOf(document.activeElement);
     const next=current<0?(controls.previous?choices.length-1:0):(current+(controls.previous?-1:1)+choices.length)%choices.length;
     choices[next]?.focus();
    }
-   if(controls.action&&openDialog.contains(document.activeElement)&&document.activeElement.matches('button,a[href]'))document.activeElement.click();
+   if(controls.action){const focus=document.activeElement;if(openDialog.contains(focus)&&focus.matches('summary,button:not(:disabled),a[href]'))focus.click();else (openDialog.querySelector('button:not(:disabled),a[href]'))?.click();}
   }else{
    if(controls.action&&!action.hidden)interact();
    if(controls.weaponNext)hudAction('next');

@@ -5,15 +5,15 @@ import {EAST_CEILING_LIMITS} from './m08-east-corridor.js?v=7';
 // Fog remains the level's ordinary depth fog: no post-processing pass.
 // Different air in a corridor and outside, with soft transitions at doorways.
 export const JANUS_NIGHT=Object.freeze({
- open:[.0156,0x354858,1.08,.32,2.50,1.10],
- entree:[.0153,0x354858,1.10,.33,2.45,1.10],
- quai:[.0168,0x384d5d,1.11,.34,2.35,1.16],
+ open:[.0156,0x354858,1.14,.36,2.42,1.10],
+ entree:[.0153,0x354858,1.24,.40,2.35,1.15],
+ quai:[.0168,0x384d5d,1.20,.39,2.30,1.19],
  antenne:[.0177,0x405667,1.16,.33,2.43,1.14],
  ateliers:[.0070,0x273440,1.13,.37,1.13,1.15],
- centre:[.0059,0x253445,.92,.30,.58,1.18],
+ centre:[.0059,0x253445,.96,.32,.58,1.20],
  couloir:[.0039,0x242c38,1.12,.33,.79,1.12],
  securite:[.0047,0x292f3e,1.19,.36,.83,1.14],
- archives:[.0042,0x263645,.84,.27,.39,1.18],
+ archives:[.0042,0x263645,.88,.31,.39,1.20],
  galerie:[.0072,0x344452,1.14,.36,.98,1.19],
  supervision:[.0049,0x30374a,1.27,.39,.83,1.13],
  'couvert-est':[.0061,0x324452,1.17,.37,1.22,1.16],

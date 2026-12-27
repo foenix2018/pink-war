@@ -8,7 +8,7 @@ import { clamp, segmentBox, segmentSphere, traceEnemyHit } from './game-logic.js
 import { portalIndicators } from './portal-indicator.js';
 import { createObjectiveGuide, objectiveIndicator } from './objective-guidance.js';
 import {routeControllerEdges} from './controller-journal.js';
-import { DesktopGamepadInput, desktopAxis, DESKTOP_BUTTONS, createHeldCross, desktopActionPressed } from './desktop-input.js';
+import { DesktopGamepadInput, desktopAxis, DESKTOP_BUTTONS, createHeldCross, createPadCommandEdges, desktopActionPressed } from './desktop-input.js';
 import { cancelXRFire,syncTrackedHands,xrControllerSources,xrControllerPose,xrInputsVisible,xrPad } from './xr-hands.js';
 import { WEAPON_FRAME, weaponOptic } from './weapons.js';
 import { eyeAlignedSight, trackedBarrelRay } from './sight-line.js';
@@ -510,10 +510,10 @@ export class VRController {
       const edge = (key, index, action = key) => { const id = `${source.handedness}:${key}`, down = !xr&&key==='journal'?desktopActionPressed(pad,'journal'):pressed(pad.buttons[index]); if (down && !this.previous.get(id) && (xr?focusReady:tracked)) actions.add(action); this.previous.set(id, down); };
       if(xr&&source.handedness==='right'){result.jumpHeld ||= focusReady&&pressed(pad.buttons[4]);edge('jump',4);edge('reload',5);}
       if(xr&&source.handedness==='left'){edge('pause',4);edge('next',5);}
-      if(!xr&&main){result.jumpHeld ||= tracked&&pressed(pad.buttons[DESKTOP_BUTTONS.jump]);edge('reload',DESKTOP_BUTTONS.reload);edge('next',DESKTOP_BUTTONS.next);}
+      if(!xr&&main)result.jumpHeld ||= tracked&&pressed(pad.buttons[DESKTOP_BUTTONS.jump]);
       // Armour layer: bumpers on a gamepad; in the headset the main stick click strikes and the free index
       // trigger of the other hand throws (dual pistols keep both triggers for firing).
-      if(!xr&&main){edge('melee',DESKTOP_BUTTONS.melee);edge('charge',DESKTOP_BUTTONS.charge);}
+      // Flat-screen edges are centrally decoded below; native XR remains independent.
       if(xr&&main)edge('mainStick',3,'melee');
       if(xr&&side&&source.handedness==='left'&&arcArmed)edge('sideTrigger',0,'arc');
       else if(xr&&side&&!dual)edge('sideTrigger',0,'charge');
@@ -523,13 +523,20 @@ export class VRController {
         // or pickup while the stick stays held must never cause a second crouch.
         edge('stick', 3, interaction ? 'pickup' : 'crouch');
       }
-      if (!xr) { edge('pause', DESKTOP_BUTTONS.pause); edge('jump', DESKTOP_BUTTONS.jump); edge('pickup', DESKTOP_BUTTONS.interact); edge('crouch', DESKTOP_BUTTONS.crouch);for(const a of ['up','down','left','right','journal'])edge(a,DESKTOP_BUTTONS[a]); }
+
     }
     if(!xr){
-      if(actions.has('pickup'))actions.add('interact');
-      if(routeControllerEdges(actions)){this.heldDesktopCross?.(false,0);return {...result,x:0,z:0,turn:0,tilt:0,sprint:false,jumpHeld:false};}
       const now=performance.now(),dt=(now-(this.lastDesktopCrossFrame??now))/1000;
       this.lastDesktopCrossFrame=now;
+      const commands=this.desktopCommands ||= createPadCommandEdges();
+      const {edges}=commands.read(desktop,dt,{menu:phase!=='playing'||skillsConsumed});
+      for(const a of edges)actions.add(a);
+      if(skillsConsumed||routeControllerEdges(actions)){
+       commands.suppressSquare();this.desktopFireBlocked=true;this.heldDesktopCross?.(false,0);
+       return {...result,x:0,z:0,turn:0,tilt:0,sprint:false,jumpHeld:false,precision:false,pickup:false};
+      }
+      if(actions.has('interact'))actions.add('pickup');
+      if(!rawFire)this.desktopFireBlocked=false;
       if((this.heldDesktopCross ||= createHeldCross())(result.jumpHeld&&phase==='playing',dt))actions.add('jump');
     }
     this.trackingLost=xr&&!mainTracked;
@@ -560,7 +567,7 @@ export class VRController {
     result.gamepadMoving=playing&&!xr&&!!(result.x||result.z);
     result.jump = playing && actions.has('jump');result.pickup = playing && actions.has('pickup');result.crouchToggle=playing && actions.has('crouch');
     result.melee = playing && actions.has('melee'); result.charge = playing && actions.has('charge');
-    result.fire = playing && mainTracked && rawFire && (!xr || !this.triggerBlocked);
+    result.fire = playing && mainTracked && rawFire && (xr ? !this.triggerBlocked : !this.desktopFireBlocked);
     if(xr&&dual)for(const hand of ['left','right'])result.fireHands[hand]=playing&&trackedHands[hand]&&rawHands[hand]&&!this.triggerBlocked&&!(hand==='left'&&arcArmed);
     this.precision = result.precision && playing;
     this.aiming = xr ? result.aim && playing : result.precision && playing;

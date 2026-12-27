@@ -1,3 +1,4 @@
+import {authoredEye,tickOptic,optic} from './enemy-optical-vfx.js';
 import {loadNyx,rigNyx} from './m15-nyx-rig.js';
 import {shadowOverlay} from './shadow-reach-policy.js';
 import {NYX_GENERATORS} from './m15-nyx.js';
@@ -57,7 +58,7 @@ export function createM15NyxArt(T,scene,{low=false}={}){
  const ready=typeof window==='undefined'?Promise.resolve(false):loadNyx().then(model=>{
   pose=rigNyx(model);
   for(const o of fallback)real.remove(o);
-  real.add(model);
+  real.add(model);authoredEye(real,model,"nyx");
   return true;
  }).catch(error=>{console.warn('NYX-9 / châssis de secours',error);return false;});
  const ghost=lit(0x9d87f1,{transparent:true,opacity:.26,depthWrite:false,wireframe:true});
@@ -97,7 +98,7 @@ export function createM15NyxArt(T,scene,{low=false}={}){
  const tellDir=new T.Vector3(),UP=new T.Vector3(0,0,1),h=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI*.5);
  function update(s,t,simTime=t,waiting=false){
   root.visible=!!s||waiting;
-  real.visible=shadow.visible=!!s;dustPoints.visible=!!s;
+  real.visible=shadow.visible=!!s;tickOptic(real,t,!s||s.hp<=0);dustPoints.visible=!!s;
   if(!s){
    for(const f of fake)f.visible=false;
    for(const f of field)f.mode.material=cyan;

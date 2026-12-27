@@ -1,0 +1,145 @@
+[
+  {
+    "zone": "ateliers",
+    "file": "ateliers-compact.glb",
+    "bounds": [
+      -99.98400115966797,
+      10.010000228881836,
+      -5.015999794006348,
+      70.27200317382812
+    ],
+    "triangles": 14053,
+    "draws": 6,
+    "bytes": 1354944
+  },
+  {
+    "zone": "securite",
+    "file": "securite-compact.glb",
+    "bounds": [
+      -99.98400115966797,
+      -39.9900016784668,
+      -5.015999794006348,
+      9.989999771118164
+    ],
+    "triangles": 8331,
+    "draws": 6,
+    "bytes": 799236
+  },
+  {
+    "zone": "archives",
+    "file": "archives-compact.glb",
+    "bounds": [
+      -99.98400115966797,
+      -99.98400115966797,
+      -34.72800064086914,
+      -39.72800064086914
+    ],
+    "triangles": 8599,
+    "draws": 6,
+    "bytes": 834768
+  },
+  {
+    "zone": "supervision",
+    "file": "supervision-compact.glb",
+    "bounds": [
+      34.72800064086914,
+      -99.98400115966797,
+      75.98400115966797,
+      -39.72800064086914
+    ],
+    "triangles": 11322,
+    "draws": 6,
+    "bytes": 1087912
+  },
+  {
+    "zone": "quai",
+    "file": "quai-compact.glb",
+    "bounds": [
+      -4.750080108642578,
+      23.016000747680664,
+      97.44400024414062,
+      99.98400115966797
+    ],
+    "triangles": 2639,
+    "draws": 4,
+    "bytes": 265064
+  },
+  {
+    "zone": "entree",
+    "file": "entree-compact.glb",
+    "bounds": [
+      -44.98400115966797,
+      70.01599884033203,
+      -5.015999794006348,
+      99.98400115966797
+    ],
+    "triangles": 825,
+    "draws": 3,
+    "bytes": 77000
+  },
+  {
+    "zone": "centre",
+    "file": "centre-compact.glb",
+    "bounds": [
+      -5.271999835968018,
+      -30.27199935913086,
+      47.98400115966797,
+      29.983999252319336
+    ],
+    "triangles": 6653,
+    "draws": 5,
+    "bytes": 636416
+  },
+  {
+    "zone": "galerie",
+    "file": "galerie-compact.glb",
+    "bounds": [
+      -34.98400115966797,
+      -55.27199935913086,
+      44.98400115966797,
+      -29.72800064086914
+    ],
+    "triangles": 7389,
+    "draws": 6,
+    "bytes": 720228
+  },
+  {
+    "zone": "couloir",
+    "file": "couloir-compact.glb",
+    "bounds": [
+      -44.98400115966797,
+      -20.27199935913086,
+      -5.015999794006348,
+      0.2720000147819519
+    ],
+    "triangles": 2945,
+    "draws": 5,
+    "bytes": 277984
+  },
+  {
+    "zone": "antenne",
+    "file": "antenne-compact.glb",
+    "bounds": [
+      75.24992370605469,
+      -99.98400115966797,
+      97.06500244140625,
+      -37.029998779296875
+    ],
+    "triangles": 1782,
+    "draws": 3,
+    "bytes": 171196
+  },
+  {
+    "zone": "ascenseur",
+    "file": "ascenseur-compact.glb",
+    "bounds": [
+      47.97949981689453,
+      -39.98400115966797,
+      99.98400115966797,
+      45.02050018310547
+    ],
+    "triangles": 13418,
+    "draws": 6,
+    "bytes": 1307832
+  }
+]

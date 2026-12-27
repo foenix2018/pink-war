@@ -7,7 +7,7 @@ export {touchAnalogSprint} from './locomotion.js';
 // Input mappings are imported from the game's production desktop-input module
 // instead of copying arbitrary button values.
 import {routeControllerEdges} from './controller-journal.js';
-import {DesktopGamepadInput,DESKTOP_BUTTONS,desktopAxis,createHeldCross,desktopActionPressed} from './desktop-input.js';
+import {DesktopGamepadInput,desktopAxis,createHeldCross,createPadCommandEdges} from './desktop-input.js';
 import {desktopZoomHeld} from './desktop-modifier-controls.js';
 export const PINK_WARS_KEYS=Object.freeze({
   forward:['KeyW','KeyZ','ArrowUp'],back:['KeyS','ArrowDown'],left:['KeyA','KeyQ','ArrowLeft'],right:['KeyD','ArrowRight'],
@@ -16,28 +16,35 @@ export const PINK_WARS_KEYS=Object.freeze({
   melee:'KeyX',charge:'KeyB'
 });
 export function createPinkWarsInput(){
- const input=new DesktopGamepadInput(),previous=new Set(),heldCross=createHeldCross();
+ const input=new DesktopGamepadInput(),commands=createPadCommandEdges(),heldCross=createHeldCross();let fireBlocked=false;
  const held=(keys,...codes)=>codes.some(k=>keys.has(k));
  function read(dt,keys,devices,{focused=true}={}){
   const pad=input.select(devices||[],{focused});
   const normalized=pad?pad.axes:[0,0,0,0];
-  const actions={};const edges=new Set();
-  for(const action of Object.keys(DESKTOP_BUTTONS)){
-    const state=desktopActionPressed(pad,action);
-    const token='gamepad:'+action;
-    if(state&&!previous.has(token))edges.add(action);
-    if(state)previous.add(token);else previous.delete(token);
-    actions[action]=!!state;
+  const {actions,edges}=commands.read(pad,dt,{menu:!!globalThis.document?.querySelector('dialog[open]')});
+  const dialog=globalThis.document?.querySelector('dialog[open]');
+  let dialogConsumed=false;
+  if(dialog&&!dialog.matches('.fracture-pause,[data-pw-own-pad]')){
+   const choices=[...dialog.querySelectorAll('summary,button:not(:disabled),a[href],select,input')].filter(n=>!n.hidden&&n.getClientRects().length);
+   const at=choices.indexOf(document.activeElement);
+   if(choices.length){
+    if(edges.has('up')||edges.has('down')||edges.has('left')||edges.has('right')){
+     const up=edges.has('up')||edges.has('left');choices[at<0?0:(at+(up?-1:1)+choices.length)%choices.length].focus();dialogConsumed=true;
+    }else if(edges.has('interact')){
+     (choices[at]||choices[0]).click();dialogConsumed=true;
+    }
+   }
   }
-  const consumed=routeControllerEdges(edges);const repeatCross=heldCross(!consumed&&actions.jump,dt);
-  if(consumed)return {moveX:0,moveZ:0,lookX:0,lookY:0};
+  const consumed=dialogConsumed||routeControllerEdges(edges);const repeatCross=heldCross(!consumed&&actions.jump,dt);
+  if(consumed){commands.suppressSquare();fireBlocked=true;return {moveX:0,moveZ:0,lookX:0,lookY:0};}
+  if(!actions.fire)fireBlocked=false;
   return {
    gamepadMoving:!!(desktopAxis(normalized[0])||desktopAxis(normalized[1])),
    moveX:desktopAxis(normalized[0])+(held(keys,...PINK_WARS_KEYS.right)?1:0)-(held(keys,...PINK_WARS_KEYS.left)?1:0),
    moveZ:desktopAxis(normalized[1])+(held(keys,...PINK_WARS_KEYS.back)?1:0)-(held(keys,...PINK_WARS_KEYS.forward)?1:0),
    lookX:desktopAxis(normalized[2])*1.6*padLook(),
    lookY:desktopAxis(normalized[3])*1.35*padLook(),
-   fire:actions.fire,
+   fire:!!actions.fire&&!fireBlocked,
    companion:edges.has('companion'),
    aim:actions.aim||desktopZoomHeld(keys),
    sprint:actions.sprint||held(keys,...PINK_WARS_KEYS.sprint),
@@ -47,7 +54,7 @@ export function createPinkWarsInput(){
    melee:edges.has('melee'),charge:edges.has('charge')
   };
  }
- return {read,reset(){input.reset();previous.clear();heldCross(false,0);}};
+ return {read,reset(){input.reset();commands.reset();heldCross(false,0);fireBlocked=false;}};
 }
 // Shared Pink Wars / RLH mobile input: left movement stick, right half swipe-camera.
 // Keep gamepad/keyboard mappings from DesktopGamepadInput unchanged.

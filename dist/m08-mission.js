@@ -1,3 +1,4 @@
+import {HACK_SECONDS,HACK_RADIUS,IDENTITY_CONSOLE,hackEligible,hackProgress,identityNear} from './m08-pweis.js?v=1';
 import {QUAY_WATCH_ACCESS} from './m08-quay-enclosure.js?v=4';
 import {planPhysicalArrival,preferCampaignPatrol} from './campaign-physical-arrivals.js';
 import {groupDefenceWaves} from './campaign-wave-rhythm.js';
@@ -26,17 +27,39 @@ export function janusCollisionSnapshot(base,opened=new Set(),serviceOpen=new Set
   .map(b=>watchDoorIds.has(b.id)?{...b}:b);
 }
 export function createM08Mission({ game, characterId = 'ghju', hooks = {}, baseCollisions = L.buildCollisions() }) {
-  const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, adapt: noop, ...hooks };
+  const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, adapt: noop, hasIdentityAsset:()=>false, setIdentity:noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set(), opened = new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, adapt = null, nextAdapt = Infinity, adaptations = 0, liftOpen = false;
   const serviceOpen=new Set(), serviceOpening=new Map();
   let collisions=janusCollisionSnapshot(baseCollisions);
+  let identityEnabled=false,identityState='off',identityRobot=null,identityJob=null,identityPoint=null;
+  const robot=()=>identityRobot===null?null:game.enemies.find(e=>e.id===identityRobot&&e.hp>0);
+  const positionOf=e=>({x:e.x,z:e.z,y:e.elevation||0});
+  function resetIdentity(){identityEnabled=false;identityState='off';identityRobot=null;identityJob=null;identityPoint=null;syncIdentity();}
+  function syncIdentity(){h.setIdentity({enabled:identityEnabled,state:identityState,point:identityPoint});}
+  function guideIdentity(){
+    if(!identityEnabled||id()!=='securite'||identityState==='carried'||identityState==='inserted')return null;
+    if(identityState==='token')return {id:'janus-identity',...identityPoint,radius:HACK_RADIUS,label:'RÉCUPÉRER LE MODULE D’IDENTITÉ'};
+    const e=robot();
+    if(identityState==='backup'||!e)return {id:'janus-identity',...IDENTITY_CONSOLE,label:'RÉCUPÉRER L’IDENTITÉ DE SECOURS AU PUPITRE'};
+    return {id:'janus-hack',...positionOf(e),radius:HACK_RADIUS,label:hackEligible(e,game.time)?'DÉTOURNER LE ROBOT JANUS':'AFFAIBLIR OU NEUTRALISER LE ROBOT JANUS'};
+  }
+  function nearIdentity(){
+    if(identityJob)return null;const t=guideIdentity(),p=game.player;
+    if(!t||!identityNear(p,t,t.radius))return null;
+    if(t.id==='janus-hack'&&!hackEligible(robot(),game.time))return null;
+    if((t.id==='janus-hack'||identityState==='token')&&game.blocked?.({x:p.x,y:(p.elevation||0)+1.2,z:p.z},{x:t.x,y:(t.y||0)+1.2,z:t.z}))return null;
+    return t;
+  }
+
 
   const id = () => L.STAGES[stage].id;
-  const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e)).length;
+  const alive = name => (groups.get(name) || []).filter(e => game.enemies.some(x => x.id === e && !x.janusDiverted)).length;
   const say = (key, { again = false } = {}) => { if (!again && said.has(key)) return; said.add(key); h.say(key); };
   const setStage = next => {
     stage = typeof next === 'string' ? S[next] : next;
+    if(stage===S.securite&&identityState==='off'){identityEnabled=!!h.hasIdentityAsset();identityState=identityEnabled?'required':'off';syncIdentity();}
+
     if((stage===S.entree||stage===S.quai)&&!groups.has('rondesQuai'))deploy('rondesQuai');
     if(stage===S.quai&&!groups.has('rondesTours'))deploy('rondesTours',{patrol:true});
     if(stage>=S.ateliers)for(const name of ['rondesQuai','rondesTours']){
@@ -60,6 +83,8 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {}, baseC
         e.campaignIngress=L.JANUS_DOCK_TRUCK_INGRESS;
       if(patrol&&preferCampaignPatrol(game,e))e.janusGuard=true;
       e.mission = name; ids.push(e.id);
+      if(name==='securite'&&e.form==='stalker'&&identityEnabled&&identityState==='required'&&identityRobot===null)identityRobot=e.id;
+
       if (u.n08) Object.assign(e, { n08: true, maxHp: e.hp, damageScale: 1, radius: 1.1, homeX: u.x, homeZ: u.z });
       if(u.patrolRoute){
         assignAuthoredRound(e,u.patrolRoute);preferCampaignPatrol(game,e);
@@ -109,17 +134,22 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {}, baseC
 
   const api = {
     get stage() { return stage; }, get stageId() { return id(); }, get collisions() { return collisions; }, get completed() { return completed; },
+    get identity(){const t=guideIdentity();return {enabled:identityEnabled,state:identityState,robot:identityRobot,progress:identityJob?hackProgress(game.time-identityJob.start):null,guide:t};},
+    get identityGuide(){return guideIdentity();},
     get opened() { return [...opened]; }, get done() { return [...done]; }, get reads() { return [...reads]; }, get pending() { return pending.map(p => p.name); },
     get hold() { return hold && { name: hold.name, remaining: Math.max(0, hold.until - game.time), total: L.HOLDS[hold.name] }; },
     get n08() { const n = boss(); return n ? { hp: n.hp, maxHp: n.maxHp || n.hp, shield: n.damageScale ?? 1, name: n.boss, learnt: adapt && { ...adapt }, adaptations } : null; },
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },
     alive,
     start() {
-      resetServiceDoors();opened.clear(); done.clear(); said.clear(); reads.clear(); completed = false; adaptations = 0; liftOpen = false;
+      resetServiceDoors();opened.clear(); done.clear(); said.clear(); reads.clear(); resetIdentity(); completed = false; adaptations = 0; liftOpen = false;
       freshGame(L.START); setStage(S.entree); setWorld(); say('entree');
     },
     restoreCheckpoint() {
       const at = Math.min(stage, S.ascenseur), sid = L.STAGES[at].id;
+      identityJob=null;identityRobot=null;
+      if(sid==='securite'&&identityEnabled&&identityState!=='carried'){identityState='required';identityPoint=null;}
+      syncIdentity();
       resetServiceDoors();opened.clear(); for (const d of OPEN_AT[sid] || []) opened.add(d);
       if (sid === 'ascenseur') { liftOpen = false; done.delete('appel'); said.delete('ascenseur'); said.delete('fin'); }
       if (sid === 'supervision') { done.delete('gardien'); reads.delete('maj-17-11'); reads.delete('autorisation-kessler'); }
@@ -128,11 +158,11 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {}, baseC
       setWorld(); game.state = 'playing'; h.notice('POINT DE CONTRÔLE · ' + L.STAGES[at].label);
     },
     nearInteraction() {
-      const p = game.player;
+      const p = game.player,identityIt=nearIdentity();if(identityIt)return identityIt;
       for (const it of L.INTERACTIONS) {
         if (Math.abs((p.elevation || 0) - (it.y || 0)) > 1.6 || Math.hypot(p.x - it.x, p.z - it.z) > it.radius) continue;
         if (it.log) return it;
-        if (api.available(it.id)) return it;
+        if (api.available(it.id)) return it.id==='surveillance'&&identityEnabled?{...it,label:'INSÉRER L’IDENTITÉ ET COUPER LA SURVEILLANCE'}:it;
       }
       const door=L.janusServiceDoors().filter(d=>serviceAccess(d)&&!serviceOpen.has(d.id)&&!serviceOpening.has(d.id)&&
        Math.abs((p.elevation||0)-d.y)<1.35&&Math.hypot(p.x-d.x,p.z-d.z)<=2.15)
@@ -145,7 +175,8 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {}, baseC
       if (key === 'badge') return s === 'quai' && alive('quai') <= 1;
       if (key === 'atelier') return s === 'ateliers' && alive('ateliers') + alive('ateliers2') <= 2;
       if (key === 'noeud') return s === 'centre';
-      if (key === 'surveillance') return s === 'securite' && alive('securite') <= 2;
+      if(key==='janus-hack'||key==='janus-identity')return !!guideIdentity()&&guideIdentity().id===key;
+      if (key === 'surveillance') return s === 'securite' && alive('securite') <= 2 && (!identityEnabled||identityState==='carried');
       if (key === 'extraction') return s === 'archives' && alive('archives') <= 1;
       if (key === 'transmission') return s === 'antenne';
       if (key === 'appel') return s === 'ascenseur' && alive('ascenseur') <= 1;
@@ -164,10 +195,19 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {}, baseC
         return it;
       }
       const key = it.id;
+      if(key==='janus-hack'){
+        const e=robot();if(!hackEligible(e,game.time))return null;
+        identityJob={start:game.time,id:e.id};e.stunnedUntil=Math.max(e.stunnedUntil||0,game.time+HACK_SECONDS+.3);e.chargeProgress=0;e.burstRemaining=0;e.shotIntent=null;
+        h.notice('SPHÈRE · DÉTOURNEMENT LOCAL EN COURS · RESTE PRÈS DU ROBOT');h.cue('console');return it;
+      }
+      if(key==='janus-identity'){
+        identityJob=null;identityState='carried';identityPoint=null;done.add('identite-janus');syncIdentity();
+        h.notice('IDENTITÉ JANUS RÉCUPÉRÉE · INSÈRE-LA AU PUPITRE');h.cue('console');return it;
+      }
       if (key === 'badge') { done.add(key); say('badge'); openDoor('portique'); setStage(S.ateliers); if(game.campaignArrivalPolicy&&!groups.has('ateliers'))deploy('ateliers',{patrol:true}); h.cue('console'); }
       else if (key === 'atelier') { done.add(key); say('atelier'); openDoor('sas'); setStage(S.centre); h.cue('console'); say('centre'); }
       else if (key === 'noeud') { say('noeud'); startHold(key); h.notice('NŒUD JANUS · CONNEXION EN COURS'); }
-      else if (key === 'surveillance') { done.add(key); say('surveillance'); openDoor('archives'); setStage(S.archives); deploy('archives', { alert: true }); say('archives'); game.grantCharges(1); }
+      else if (key === 'surveillance') { if(identityEnabled){identityState='inserted';syncIdentity();}done.add(key); say('surveillance'); openDoor('archives'); setStage(S.archives); deploy('archives', { alert: true }); say('archives'); game.grantCharges(1); }
       else if (key === 'extraction') { say('extraction'); startHold(key); h.notice('ARCHIVES HELIX · COPIE EN COURS'); }
       else if (key === 'transmission') { say('transmission'); startHold(key); h.notice('ANTENNE AEGIS · ÉMISSION EN COURS'); }
       else if (key === 'appel') { say('ascenseur'); say('fin'); startHold(key); h.notice('ASCENSEUR · CABINE EN APPROCHE'); }
@@ -182,8 +222,22 @@ export function createM08Mission({ game, characterId = 'ghju', hooks = {}, baseC
       }
       if(changed)rebuild();
       const room = areaOfPlayer(), s = id(), p = game.player;
+      if(identityEnabled&&s==='securite'){
+        const e=robot();
+        if(identityState==='required'&&identityRobot!==null&&!e){identityJob=null;identityState='backup';h.notice('ROBOT HORS SERVICE · COPIE D’IDENTITÉ CONSERVÉE AU PUPITRE');syncIdentity();}
+        if(identityState==='required'&&identityRobot===null&&groups.has('securite')&&!e){identityState='backup';syncIdentity();}
+        if(identityJob){
+          const q=e&&positionOf(e),visible=q&&!game.blocked?.({x:p.x,y:(p.elevation||0)+1.2,z:p.z},{x:q.x,y:(q.y||0)+1.2,z:q.z});
+          if(!q||!visible||!identityNear(p,q,HACK_RADIUS+.15)){identityJob=null;h.notice('CONNEXION INTERROMPUE · REVIENS PRÈS DU ROBOT');}
+          else if(hackProgress(game.time-identityJob.start)>=1){
+            identityJob=null;e.janusDiverted=true;e.stunnedUntil=game.time+3600;e.chargeProgress=0;e.burstRemaining=0;e.shotIntent=null;e.awareness='idle';e.motionX=e.motionZ=0;
+            const dx=p.x-e.x,dz=p.z-e.z,dist=Math.max(.01,Math.hypot(dx,dz));identityState='token';identityPoint={x:e.x+.55*dx/dist,z:e.z+.55*dz/dist,y:e.elevation||0};syncIdentity();
+            h.notice('ROBOT DÉTOURNÉ · MODULE D’IDENTITÉ LIBÉRÉ');h.cue('console');
+          }
+        }
+      }
       for (let i = pending.length - 1; i >= 0; i--) if (game.time >= pending[i].at) { const { name } = pending.splice(i, 1)[0]; deploy(name, { alert: true }); }
-      if (game.time >= pressureAt) { pressureAt = game.time + PRESSURE_EVERY; const ids = (ACTIVE[s] || []).flatMap(name => groups.get(name) || []); if (ids.length) keepPressure(game, ids.filter(id=>!game.enemies.some(e=>e.id===id&&e.janusGuard&&e.awareness==='patrol'))); }
+      if (game.time >= pressureAt) { pressureAt = game.time + PRESSURE_EVERY; const ids = (ACTIVE[s] || []).flatMap(name => groups.get(name) || []); if (ids.length) keepPressure(game, ids.filter(id=>!game.enemies.some(e=>e.id===id&&(e.janusDiverted||e.janusGuard&&e.awareness==='patrol')))); }
       if (hold) {
         while (hold.waves.length && game.time >= hold.start + hold.waves[0][0]) release(hold.waves.shift()[1]);
         if (game.time >= hold.until) {

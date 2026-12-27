@@ -392,7 +392,8 @@ export function createWorld(T,host,onBuild){
    if(mode!==d.opticMode){
     d.opticMode=mode;d.cone.material.color.setHex(mode.hex);d.opticGlow.material.color.setHex(mode.hex);
    }
-   d.cone.material.opacity=opacity;
+   // Keep the stealth footprint on the HUD; the actual GLB now supplies the world-space scanner and eye.
+   const hasProbeEye=!!d.s19?.visual?.getObjectByName('PW / reflet optique');d.opticGlow.visible=!hasProbeEye;d.cone.visible=!hasProbeEye;d.cone.material.opacity=opacity;
    d.opticGlow.material.opacity=Math.min(.48,opacity*1.4);
    d.s19?.animate(t,{aimPitch:.13+.08*Math.sin(t*1.9)},t);
    // The radar and the rendered fan share these samples; gameplay sensing stays independent.

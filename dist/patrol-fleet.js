@@ -1,3 +1,4 @@
+import {mountMapProbe,animateMapProbe} from './patrol-s19-visual.js';
 // Recognizable ORDRE patrol craft. Shared geometry, authored flight paths unchanged.
 export function createPatrolFleet(T,mats,{compact=false,count=6}={}){
  const wing=new T.Shape();wing.moveTo(.40,-.22);wing.lineTo(1.59,-.34);wing.lineTo(1.66,.08);wing.lineTo(.92,.29);wing.lineTo(.40,.24);wing.closePath();
@@ -15,8 +16,8 @@ export function createPatrolFleet(T,mats,{compact=false,count=6}={}){
    const rotor=new T.Group();rotor.position.set(q*1.35,.075,.03);g.add(rotor);
    for(let j=0;j<2;j++){const b=new T.Mesh(bladeGeo,mats.steel);b.rotation.y=j*Math.PI/2;rotor.add(b);}rotors.push(rotor);
   }
-  g.userData.rotors=rotors;fleet.push(g);
+  g.userData.rotors=rotors;mountMapProbe(T,g);fleet.push(g);
  }
  return fleet;
 }
-export function animatePatrolRotors(g,t){for(let i=0;i<(g.userData.rotors||[]).length;i++)g.userData.rotors[i].rotation.y=t*(i? -18:18);}
+export function animatePatrolRotors(g,t){animateMapProbe(g,t);if(g.userData.mapS19?.visualReady)return;for(let i=0;i<(g.userData.rotors||[]).length;i++)g.userData.rotors[i].rotation.y=t*(i? -18:18);}

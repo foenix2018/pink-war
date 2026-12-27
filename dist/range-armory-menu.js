@@ -132,7 +132,7 @@ export function createRangeArmoryMenu({getGame,onChoose,onChange=()=>{}}){
    if(!shown)return false;
    if(desktop){const down=i=>!!desktop.buttons[i]?.pressed||(desktop.buttons[i]?.value||0)>.5,axis=i=>Number(desktop.axes[i])||0;
     const direction=down(12)||axis(1)<-.55?-columns():down(13)||axis(1)>.55?columns():down(14)||axis(0)<-.55?-1:down(15)||axis(0)>.55?1:0;
-    if(direction&&!padDirection)focusStep(direction);if(down(0)&&!padPressed)buttons()[focused]?.click();if(down(1)&&!padBack)close();padPressed=down(0);padBack=down(1);padDirection=direction;
+    if(direction&&!padDirection)focusStep(direction);if(down(5)&&!padPressed)buttons()[focused]?.click();if(down(1)&&!padBack)close();padPressed=down(5);padBack=down(1);padDirection=direction;
    }return true;
   },
   dispose(){disposed=true;previousGame?.closeRangeArmory?.();previousGame?.setInteractionPosition?.();xr?.world?.rangeArt?.setArmoryHover?.();root.remove();readout.remove();document.removeEventListener('keydown',key,true);if(xr){xr.mesh.removeFromParent();xr.beam.removeFromParent();xr.mesh.geometry.dispose();xr.mesh.material.dispose();xr.texture.dispose();xr.geometry.dispose();xr.beam.material.dispose();}}

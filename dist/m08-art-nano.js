@@ -1,3 +1,5 @@
+import {mountMapProbe,animateMapProbe} from './patrol-s19-visual.js';
+import {prepareM08Architecture} from './m08-architecture.js?v=arch3';
 import {prepareN08Residual} from './m08-residual-authored.js?v=1';
 import {attachN08UtilityEquipment} from './m08-utility-equipment.js?v=1';
 import {prepareN08Static} from './m08-static-authored.js?v=1';
@@ -23,7 +25,7 @@ import {planJanusWeatherRoof,rainCabinCovers,renderJanusWeatherRoof,updateJanusR
 import {attachVesperLowMist,JANUS_CITY_FOG} from './m08-vesper-low-mist.js?v=2';
 import {attachQuayMirror,createQuayRainNormal} from './m08-quay-mirror.js?v=3';
 import {attachJanusSpecular,createJanusWetTexture,renderJanusReferenceDetails} from './m08-reference-finish.js?v=quay-doors-1';
-import {createJanusNight,attachJanusBanks,attachJanusContacts,renderJanusWallPractical} from './m08-night-lighting.js?v=truck-contact-1';
+import {createJanusNight,attachJanusBanks,attachJanusContacts,renderJanusWallPractical} from './m08-night-lighting.js?v=architecture-1';
 import {createArchitecturalGlazing} from './architectural-glazing.js?v=1';
 import {renderJanusHallGlass,badgeBoothSide,renderJanusHelixWindows,buildJanusServiceLeaf} from './m08-local-glazing.js?v=1';
 import {createVesperGlass} from './m08-vesper-glass.js?v=1';
@@ -106,6 +108,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   const low = quality === 'low', rng = seeded(606);
   const rainWater=createWorldEffects(T,{webgpu,low});
   const root = new T.Group(); root.name = 'M08 / Les ordres de JANUS'; scene.add(root);
+  let architecture=null;const architectureReady=prepareM08Architecture(T,scene,{low}).then(kit=>{architecture=kit;});
   let staticKit=null;const staticReady=prepareN08Static(T,scene,{low}).then(kit=>{staticKit=kit;});
   let residualKit=null;const residualReady=prepareN08Residual(T,scene,{low}).then(kit=>{residualKit=kit;});
   const dockRunoff=attachDockRunoff(T,root,{low});
@@ -974,7 +977,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     const N = low ? 1050 : 2450, pos = new Float32Array(N * 6), seeds = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { seeds[i * 3] = rng() * 40 - 20; seeds[i * 3 + 1] = rng() * 24; seeds[i * 3 + 2] = rng() * 40 - 20; }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage));
-    const rain = new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0x9aa8c8, transparent: true, opacity: .32, depthWrite: false })); rain.frustumCulled = false; rain.name='JANUS / pluie extérieure';add(rain);
+    const rain = new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0x879aaf, transparent: true, opacity: .23, depthWrite: false })); rain.frustumCulled = false; rain.name='JANUS / pluie extérieure';add(rain);
     effects.rain={rain,pos,seeds,N,roofAt:rainRoofQuery,cache:new Float64Array(N),x:Infinity,z:Infinity,visible:0};
     // Two searchlights sweeping from the top of the tower.
     for (let k = 0; k < 2; k++) { const cone = new T.Mesh(new T.ConeGeometry(14, 120, 24, 1, true), additive(k ? 0x9fd8ff : 0xffb0e0, .05)); cone.geometry.translate(0, -60, 0); cone.position.set(TOWER.x, 76, TOWER.z); add(cone); effects.searchlights.push(cone); }
@@ -982,13 +985,13 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const [cx, cz, r, y, sp] of [[-70, -18, 10, 6, .4], [-62, -26, 7, 5, -.55], [40, 70, 18, 11, .25]]) {
       const g = new T.Group(); soft(M.graphite, 0, 0, 0, .9, .3, .9, 0, g); for (const s of [-1, 1]) for (const t of [-1, 1]) soft(M.dark, s * .6, .05, t * .6, .5, .05, .5, 0, g);
       const eye = new T.Mesh(new T.SphereGeometry(.1, 8, 6), M.ledRed); eye.position.set(0, -.1, .46); g.add(eye); const beam = new T.Mesh(new T.ConeGeometry(1.4, 5, 16, 1, true), additive(0xff3b4e, .06)); beam.geometry.translate(0, -2.5, 0); beam.position.y = -.2; g.add(beam);
-      add(g); effects.drones.push({ g, cx, cz, r, y, sp });
+      mountMapProbe(T,g,{fallback:g.children.filter(o=>o!==beam)});add(g); effects.drones.push({ g, cx, cz, r, y, sp });
     }
   }
   function updateEffects(t, dt, eye) {
     effects.core?.update(t,eye);
     effects.searchlights.forEach((s, k) => { s.rotation.set(.55 + .12 * Math.sin(t * .3 + k), t * (.22 + k * .07) + k * Math.PI, 0, 'YXZ'); });
-    for (const d of effects.drones) { const a = t * d.sp; d.g.position.set(d.cx + Math.cos(a) * d.r, d.y + Math.sin(t * 1.7 + d.cx) * .3, d.cz + Math.sin(a) * d.r); d.g.rotation.y = -a; }
+    for (const d of effects.drones) { const a = t * d.sp; d.g.position.set(d.cx + Math.cos(a) * d.r, d.y + Math.sin(t * 1.7 + d.cx) * .3, d.cz + Math.sin(a) * d.r); d.g.rotation.y = -a; animateMapProbe(d.g,t); }
     const R = effects.rain; if (R && eye) {
       const visible=updateJanusRainStreaks(R,eye,dt);
       R.rain.geometry.setDrawRange(0,visible*2);
@@ -1227,7 +1230,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
   let utilityKit;let operatorKit;let serverLooms,archiveBeams,supervisionMap,quayCameras,watchAccessArt,watchConsoles,augmentedGuards;
   return {
     root, M, sun, openPortal,
-    dispose(){residualKit?.dispose();utilityKit?.dispose();staticKit?.dispose();operatorKit?.dispose();hfPhoto.dispose();augmentedGuards?.dispose();watchConsoles?.dispose();watchAccessArt?.dispose();M.watchLadder.dispose();M.watchInterior.dispose();quayCameras?.dispose();supervisionMap?.dispose();archiveBeams?.dispose();archiveGrille.dispose();contactLighting?.dispose();mist?.dispose();cityMist?.dispose();specular?.dispose();quayMirror?.dispose();wetMicro.dispose();wetMetalNormal.dispose();refNewMats.forEach(m=>m.dispose());serviceGlass.dispose();localGlass.dispose();aegisDish?.dispose();M.relaySatin.dispose();M.commandSteel.dispose();M.commandDark.dispose();supervisionSide.dispose();securityFeeds.dispose();dockRadiance.dispose();neutralMaps.forEach(t=>t.dispose());technical.dispose();finishedFloors.splice(0).forEach(f=>f.dispose());labAlloy.dispose();workshop?.dispose();effects.core?.dispose();serverLooms?.dispose();serverLooms=null;}, get ready() { return Promise.all([photo.ready.then(()=>floorsToSync.forEach(f=>f.sync?.())), modelsReady,watchConsoles?.ready,augmentedGuards?.ready,aegisDish?.ready, glazingReady, skyReady,effects.core?.ready,workshop?.ready,operatorKit?.ready,utilityKit?.ready,staticReady,residualReady]).then(()=>{staticKit?.apply();residualKit?.apply();}); },
+    dispose(){architecture?.dispose();residualKit?.dispose();utilityKit?.dispose();staticKit?.dispose();operatorKit?.dispose();hfPhoto.dispose();augmentedGuards?.dispose();watchConsoles?.dispose();watchAccessArt?.dispose();M.watchLadder.dispose();M.watchInterior.dispose();quayCameras?.dispose();supervisionMap?.dispose();archiveBeams?.dispose();archiveGrille.dispose();contactLighting?.dispose();mist?.dispose();cityMist?.dispose();specular?.dispose();quayMirror?.dispose();wetMicro.dispose();wetMetalNormal.dispose();refNewMats.forEach(m=>m.dispose());serviceGlass.dispose();localGlass.dispose();aegisDish?.dispose();M.relaySatin.dispose();M.commandSteel.dispose();M.commandDark.dispose();supervisionSide.dispose();securityFeeds.dispose();dockRadiance.dispose();neutralMaps.forEach(t=>t.dispose());technical.dispose();finishedFloors.splice(0).forEach(f=>f.dispose());labAlloy.dispose();workshop?.dispose();effects.core?.dispose();serverLooms?.dispose();serverLooms=null;}, get ready() { return Promise.all([photo.ready.then(()=>floorsToSync.forEach(f=>f.sync?.())), modelsReady,watchConsoles?.ready,augmentedGuards?.ready,aegisDish?.ready, glazingReady, skyReady,effects.core?.ready,workshop?.ready,operatorKit?.ready,utilityKit?.ready,staticReady,residualReady,architectureReady]).then(()=>{staticKit?.apply();residualKit?.apply();architecture?.apply(M);}); },
     build(obstacles) {
       obstacles=obstacles.filter(o=>!o.id?.startsWith('s8-'));
       const rooms=midChapterSpaces();
@@ -1291,7 +1294,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       neons.meshes(); neons.build(); flushGeometry(); flushPieces();
     },
     update(t, dt, eye, player) {
-      const e = eye.position;
+      const e = eye.position;architecture?.update(eye);
       const isOpen=id=>{const d=doors.get(id);return !!d&&(d.open>.015||d.state==='open'||d.state==='auto');};
       const portalState={south:isOpen('archives'),east:isOpen('galerie')};
       let activeRacks=0;
@@ -1323,6 +1326,6 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; if(id==='surveillance'){securityFeeds.setOffline(isDone);quayCameras?.setOffline(isDone);watchConsoles?.setOffline(isDone);augmentedGuards?.setOffline(isDone);} },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return { ...stats,residualAuthored:residualKit?.report||null,staticAuthored:staticKit?.report||null,quayCameras:quayCameras?.stats(),watchConsoles:watchConsoles?.stats(),augmentedGuards:augmentedGuards?.stats(),staticVisibility:{...staticVisibility,rain:effects.rain?.visible??0,roofClipped:effects.rain?.roofClipped??0,roof:effects.rain?.roofAt.stats()},cityMist:cityMist?.stats(),quayMirror:quayMirror?.stats(),referenceFinish:{...stats.refModels,...specular?.stats()},mood:{...mood.stats(),contacts:contactLighting?.count??0,mist:mist?.count??0,wallPracticals},aegisDish:aegisDish?.stats(),vesperGlass:serviceGlass.facts(),technicalFloor:technical.stats(),workshop:workshop?.stats(),janusCore:effects.core?.stats(),serverCables:serverLooms?.stats, drainRunoff:dockRunoff.stats(),janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(),hfPhoto:hfPhoto.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return { ...stats,architecture:architecture?.report||null,residualAuthored:residualKit?.report||null,staticAuthored:staticKit?.report||null,quayCameras:quayCameras?.stats(),watchConsoles:watchConsoles?.stats(),augmentedGuards:augmentedGuards?.stats(),staticVisibility:{...staticVisibility,rain:effects.rain?.visible??0,roofClipped:effects.rain?.roofClipped??0,roof:effects.rain?.roofAt.stats()},cityMist:cityMist?.stats(),quayMirror:quayMirror?.stats(),referenceFinish:{...stats.refModels,...specular?.stats()},mood:{...mood.stats(),contacts:contactLighting?.count??0,mist:mist?.count??0,wallPracticals},aegisDish:aegisDish?.stats(),vesperGlass:serviceGlass.facts(),technicalFloor:technical.stats(),workshop:workshop?.stats(),janusCore:effects.core?.stats(),serverCables:serverLooms?.stats, drainRunoff:dockRunoff.stats(),janusDepth:{...janusDepth}, floors:JANUS_FLOOR_REPORT, adaptationSignal:'console de supervision', adaptationPulse:+learnt.level.toFixed(2), photo: photo.stats(),hfPhoto:hfPhoto.stats(), neons: neons.stats(), portals: portals.length, signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

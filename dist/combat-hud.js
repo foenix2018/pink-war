@@ -230,13 +230,13 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   }
   portrait.addEventListener('pointerdown',e=>e.stopPropagation());
   portrait.onclick=e=>{e.preventDefault();e.stopPropagation();setGearOpen(!gearOpen);};
-  // Manette : « arme suivante » (Triangle) ouvre le carrousel ; ouvert, croix ↑ ↓ / L1 R1 / Triangle font défiler, ✕ ou ○ valident.
+  // Manette : △ ouvre et prévisualise l’arme suivante ; △ maintenu défile ; ○ confirme ; R1 ferme sans changer.
   setWeaponMenuRoute(edges=>{
     if(disposed||!active||root.hidden)return false;
     if(gearOpen)return carousel.pad(edges);
     if(!edges.has('next'))return false;
     if(currentGame?.state!=='playing'||journal.open||doc.querySelector('dialog[open]')||equipmentState().weapons.length<2)return false;
-    setGearOpen(true);return true;
+    setGearOpen(true);carousel.pad(edges);return true;
   });
   gear.addEventListener('pointerdown',e=>e.stopPropagation());
   $('.pw-hud-gear-close').onclick=()=>setGearOpen(false);

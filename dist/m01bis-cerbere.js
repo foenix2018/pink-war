@@ -1,3 +1,4 @@
+import {authoredEye,tickOptic,optic} from './enemy-optical-vfx.js';
 import {segmentSphere} from './game-logic.js';
 import {canOccupy,archiveGround} from './m01bis-world.js?v=campagne-1';
 
@@ -155,7 +156,7 @@ export function attachM01Cerbere(e,g,arena=greenhouseArena){
 export function bindM01CerbereModel(T,asset,scale=1){
  const root=new T.Group(),body=asset.scene;
  root.name='CERBÈRE-Ω · V16';root.add(body);body.scale.setScalar(CERBERE_SCALE*scale);body.rotation.y=Math.PI;
- const mixer=new T.AnimationMixer(body);
+ const mixer=new T.AnimationMixer(body);authoredEye(root,body,"cerbere");
  const clips=new Map(asset.animations.map(clip=>[clip.name,clip]));
  let prev=null,last=null;
  const chest=body.getObjectByName('COFFRE'),hip=body.getObjectByName('BASSIN');
@@ -219,6 +220,6 @@ export function bindM01CerbereModel(T,asset,scale=1){
    });
    e.cerberePoseBoxes=rigBoxes;
   }
-  for(const [m,base] of optics)m.emissiveIntensity=base*posed.light;
+  for(const [m,base] of optics)m.emissiveIntensity=base*posed.light;tickOptic(root,mixer.time,(e.hp??1)<=0);
  }};
 }

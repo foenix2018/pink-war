@@ -1,4 +1,5 @@
 import {orderPauseButtons} from './pause-order.js';
+import {createControllerGuide} from './desktop-input.js';
 import {createSensitivityControl} from './sensitivity-options.js';
 // Pause des niveaux 1 et 2 : même structure que la pause partagée (fracture-menu.js).
 // Reprendre · Vue FPS/3P · Réglages · Passer en VR (si le casque est disponible) · Retour à l'accueil.
@@ -22,7 +23,7 @@ export function mountMissionPause(dialog,{resumeId,vrId='mission-vr',padNavigati
  main.append(resume,...(view?[view]:[]),settingsButton,vrButton,home);orderPauseButtons(main);
  if(view)view.addEventListener('click',()=>setTimeout(()=>{if(dialog.open)resume?.click();},0));
  mountPausePad(dialog,{view:()=>view,resume:()=>resume?.click(),navigate:padNavigation});
- settings.append(createSensitivityControl(),back);dialog.append(main,settings);
+ settings.append(createSensitivityControl(),createControllerGuide(document),back);dialog.append(main,settings);
  const show=value=>{settings.hidden=!value;main.hidden=!!value;};
  settingsButton.onclick=()=>show(true);back.onclick=()=>show(false);
  const header=document.getElementById(vrId);

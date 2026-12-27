@@ -27,9 +27,9 @@ export async function prepareM07Natural(T,scene,{low}){
   const report={ready:true,active:false,variant:tag,expected:manifest.expectedPlacements,unique:lookup.size,matched:0,unmatched:[],roles:{},sourceTriangles:0,blenderTriangles:0};
   function apply(){if(disposed||report.active)return report.active;const candidates=[];scene.traverse(o=>{const role=eligibleM07Natural(o);if(role)candidates.push({o,role,key:keyFor(o)});});
    for(const {o,role,key} of candidates)if(!lookup.has(key))report.unmatched.push({role,key,name:o.name});
-   if(candidates.length!==report.expected||report.unmatched.length){report.error='Unexpected scene change; originals retained';return false;}
-   const originals=[];for(const {o,role,key} of candidates){const part=lookup.get(key);originals.push(o.geometry);o.geometry=part.g;o.userData.blenderNatural=true;o.userData.blenderGeometryKey=key;if(o.isInstancedMesh&&o.count>0){o.computeBoundingSphere();o.computeBoundingBox();}report.matched++;report.roles[role]=(report.roles[role]||0)+1;report.sourceTriangles+=part.record.sourceTriangles*(o.count??1);report.blenderTriangles+=part.record.blenderTriangles*(o.count??1);}
-   const live=new Set();scene.traverse(o=>{if(o.geometry)live.add(o.geometry)});for(const g of new Set(originals))if(!live.has(g))g.dispose();report.active=report.matched===report.expected;return report.active;
+   report.candidates=candidates.length;report.complete=candidates.length===report.expected&&!report.unmatched.length;if(!report.complete)report.warning='Empreintes divergentes: seuls les objets exactement reconnus sont remplacés, autres modèles originaux conservés';
+   const originals=[];for(const {o,role,key} of candidates){const part=lookup.get(key);if(!part)continue;originals.push(o.geometry);o.geometry=part.g;o.userData.blenderNatural=true;o.userData.blenderGeometryKey=key;if(o.isInstancedMesh&&o.count>0){o.computeBoundingSphere();o.computeBoundingBox();}report.matched++;report.roles[role]=(report.roles[role]||0)+1;report.sourceTriangles+=part.record.sourceTriangles*(o.count??1);report.blenderTriangles+=part.record.blenderTriangles*(o.count??1);}
+   const live=new Set();scene.traverse(o=>{if(o.geometry)live.add(o.geometry)});for(const g of new Set(originals))if(!live.has(g))g.dispose();report.active=report.matched>0;return report.active;
   }
   function dispose(){if(disposed)return;disposed=true;for(const {g} of lookup.values())g.dispose();lookup.clear();}
   return {report,apply,dispose};

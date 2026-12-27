@@ -338,7 +338,7 @@ export function createV32Enemies(T,scene,game,{notice=()=>{},camera=null,rendere
   valley=v;
   for(const u of v?.patrols?.units||[]){
    if(valleyModels.has(u))continue;
-   const previous=u.mesh.children.slice();for(const child of previous)child.visible=false;
+   u.mesh.userData.pwCampaignOwnsProbe=true;const previous=u.mesh.children.slice();for(const child of previous)child.visible=false;
    const slot={m:null,previous,prior:null,dead:false,entity:null};
    createValleyRig(u,slot);valleyModels.set(u,slot);
   }

@@ -1,3 +1,4 @@
+import {optic,tickOptic} from './enemy-optical-vfx.js';
 import {dropNanoSalvage} from './nano-forge.js';
 import {approvedRec04Vertices} from './rec04-approved-mesh.js';
 import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
@@ -11,6 +12,8 @@ export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='OR
   spinPivot:[0,1.40,-.34],headPivot:[0,1.43,.31],independentHead:true,
  });
  const {root,rotate,head,bundles}=mesh;root.userData.shadowActor={scale:.82};
+ const eyeMesh=bundles.find(m=>m.userData.glow&&m.userData.recPiece===2);
+ if(eyeMesh)optic(root,head,eyeMesh.material,{color:new T.Color(0xff382d),axis:[0,0,1],pos:[0,0,.54],radius:.19});
  const visualTargetId=root.uuid;
  trackArmorTarget(scene,{id:visualTargetId},root);
  let health=3,powered=false,alert=false,deadAt=null,finalPos=null,nextNotice=0,flight=null,tick=0;
@@ -23,7 +26,7 @@ export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='OR
  function reset(){
   health=3;powered=alert=false;deadAt=null;finalPos=null;nextNotice=0;tick=0;
   place(site.x,site.y+site.flightHeight,site.z);root.rotation.set(0,Math.PI,0);root.visible=false;
-  head.rotation.x=0;rotate.rotation.y=0;motes.visible=false;
+  head.rotation.x=0;rotate.rotation.y=0;motes.visible=false;tickOptic(root,0,true);
   for(const m of bundles)if(m.userData.glow)m.visible=false;
  }
  reset();
@@ -81,7 +84,7 @@ export function createCampaignRec04(T,scene,site,{notice=()=>{},trackingLine='OR
    }
    if(motes.visible)motes.instanceMatrix.needsUpdate=true;
   }
-  for(const m of bundles)if(m.userData.glow)m.visible=powered;
+  for(const m of bundles)if(m.userData.glow)m.visible=powered;tickOptic(root,t,!powered);
  }
  return{root,reset,hitbox,impact,update,audioSource:()=>powered?emitter:null,snapshot:()=>({
   health,powered,alert,landed:deadAt!==null&&tick-deadAt>=.9,visible:root.visible,position:flight&&{...flight},batches:bundles.length,

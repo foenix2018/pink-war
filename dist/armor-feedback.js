@@ -4,7 +4,7 @@ import {createCheckpointBeacon} from './checkpoint-beacon.js';
 import {createProjectedShieldFX} from './projected-shield-fx.js';
 import {createGrappleFX} from './grapple-fx.js';
 import {createArcFX} from './arc-fx.js';
-import {createMeleeLimbFX} from './melee-limb-fx.js?v=1';
+import {createMeleeLimbFX,createWorldStrikeFX} from './melee-limb-fx.js?v=2';
 import {createNanoForgeFX} from './nano-forge-fx.js?v=recherche-1';
 // Feedback of the armour layer (armor-combat.js) shared by M01, M02, the Arena and the Range: synthesised sounds,
 // controller rumble, impulse charges in flight and their pulse, and the strike motion of the held weapon.
@@ -100,7 +100,11 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
   // Tenue 6 : canon à énergie du bras gauche (bouton, Y, clic molette ; casque : bouton ARC du poignet + gâchette gauche).
   const arc=camera?createArcFX(T,{scene,camera,renderer,getGame,getModel,getWeapon,getLeftController,canControl,audio,haptic}):null;
   // Coups à la première personne : poing libre et botte dans le champ (couche commune à tous les niveaux).
-  const limbs=camera?createMeleeLimbFX(T,{camera,renderer,getGame,getModel,getWeapon}):null;
+  const limbs=camera?createMeleeLimbFX(T,{camera,renderer,getGame,getModel,getWeapon,canControl}):null;
+  const worldStrike=camera?createWorldStrikeFX(T,{scene,camera,getModel}):null;
+  const clearMeleeTrails=()=>{limbs?.clear();worldStrike?.clear();};
+  const overlayDoc=globalThis.document;overlayDoc?.addEventListener('pw-hud-overlay',clearMeleeTrails);
+  overlayDoc?.addEventListener('visibilitychange',clearMeleeTrails);overlayDoc?.defaultView?.addEventListener('blur',clearMeleeTrails);
   const projectedFor=game=>{if(game?.projectedShieldsEnabled&&!projected)projected=createProjectedShieldFX(T,{scene,camera,renderer,getGame:()=>getGame()||game,getModel,getWeapon,getLeftController,canControl,low});return projected;};
   const hitFeedback=camera?createHitFeedback(T,camera,{shieldCue:true}):null;
   const colour = new T.Color(accent),spinAxis=new T.Vector3(),spinStep=new T.Quaternion();
@@ -241,7 +245,7 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
       projectedFor(game)?.update(game,dt);
       grapple?.update(game,dt);
       arc?.update(game,dt);
-      limbs?.update(game,dt);
+      limbs?.update(game,dt);worldStrike?.update(game,dt,!renderer?.xr?.isPresenting&&canControl());
       const held=getWeapon?.();held?.userData.setMovementState?.({time:game.time,dt,velocity:game.playerVelocity,yaw:game.player?.yaw||0,pitch:camera?.rotation.x||0,grounded:game.player?.grounded,verticalSpeed:game.player?.verticalSpeed||0,crouched:game.player?.crouched,aiming:Number(held.userData.aiming||game.aimingPrecision||game.precisionAiming),sprinting:!!game.movement?.sprint,tracked:!!renderer?.xr?.isPresenting});
       if(game?.checkpointPosition&&!checkpoint)checkpoint=createCheckpointBeacon(T,{scene,renderer,style:checkpointStyle});
       checkpoint?.update(game,dt);
@@ -268,11 +272,13 @@ export function createArmorFeedback({ T, scene, camera=null, renderer=null,getGa
     grappleStats(){return grapple?.stats()||null;},
     arcStats(){return arc?.stats()||null;},
     meleeLimbStats(){return limbs?.stats()||null;},
+    meleeTrailStats(){return worldStrike?.stats()||null;},clearMeleeTrails,
     nanoStats(){return nano.stats();},
     setAccent(hex) { colour.setHex(hex); rimMaterial.color.copy(colour); },
     dispose() {
       nano.dispose();
-      grapple?.dispose();arc?.dispose();limbs?.dispose();
+      overlayDoc?.removeEventListener('pw-hud-overlay',clearMeleeTrails);overlayDoc?.removeEventListener('visibilitychange',clearMeleeTrails);overlayDoc?.defaultView?.removeEventListener('blur',clearMeleeTrails);
+      grapple?.dispose();arc?.dispose();limbs?.dispose();worldStrike?.dispose();
       projected?.dispose();
       checkpoint?.dispose();shadowCoverage.dispose();
       hitFeedback?.dispose();

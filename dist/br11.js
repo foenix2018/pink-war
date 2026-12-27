@@ -1,3 +1,4 @@
+import {authoredEye,tickOptic,optic} from './enemy-optical-vfx.js';
 import * as T from './vendor/three.webgpu.min.js';
 
 const assets=new Map();
@@ -158,14 +159,14 @@ export function installBR11(root,rig,detail){
  }
  root.addEventListener('removed',dispose);
  data.disposeBR11=dispose;
- data.animate=(...args)=>{animate.apply(data,args);drive?.(...args);};
+ data.animate=(...args)=>{animate.apply(data,args);drive?.(...args);tickOptic(root,args[0],(args[3]?.hp??1)<=0||args[3]?.iemUntil>args[0]);};
  const lite=detail==='low';
  data.ready=load(lite).catch(err=>{if(lite)throw err;return load(true);}).then(asset=>{
   if(disposed)return false;
   actor=instantiate(asset.scene);
   actor.copy.rotation.y=Math.PI;
   drive=rigBrute(actor.copy,rig);
-  drive(0);root.add(actor.copy);
+  drive(0);root.add(actor.copy);authoredEye(root,actor.copy,"brute");
   for(const part of old)part.visible=false;
   data.bruteRevision='BR11-SIEGE-V4';
   data.bruteModel=actor.copy;

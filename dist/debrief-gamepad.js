@@ -1,6 +1,6 @@
 // Manette sur la fiche de fin de mission (échange de messages ou compte rendu) : la boucle du niveau est arrêtée,
 // rien ne lisait plus la manette et « Retour planque » restait hors d'atteinte. Croix gauche/droite (ou haut/bas, stick)
-// pour choisir, ✕ pour valider ; pendant l'échange, ✕ affiche tout d'un coup (« Passer »).
+// pour choisir, R1 pour valider ; pendant l'échange, R1 affiche tout d'un coup (« Passer »).
 import {DesktopGamepadInput,desktopButtonPressed,readGamepadList} from './desktop-input.js';
 
 export function mountDebriefGamepad(dialog){
@@ -19,7 +19,7 @@ export function mountDebriefGamepad(dialog){
    let index=choices.indexOf(document.activeElement);
    const step=edge(15)||edge(13)||moved&&direction>0?1:edge(14)||edge(12)||moved&&direction<0?-1:0;
    if(step){index=index<0?0:(index+step+choices.length)%choices.length;choices[index].focus();}
-   else if(edge(0))(choices[index]??choices[0]).click();
+   else if(edge(5))(choices[index]??choices[0]).click();
   }
   previous=pressed;requestAnimationFrame(poll);
  }

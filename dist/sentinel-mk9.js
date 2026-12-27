@@ -1,3 +1,4 @@
+import {authoredEye,tickOptic,optic} from './enemy-optical-vfx.js';
 // SE-03 · Sentinel : modèle Blender d'après la planche « SENTINELLE_S-03 » (tools/blender/se03_sentinel.py).
 // La géométrie procédurale MK VIII ci-dessous reste le repli (chargement en cours ou échoué).
 export const SE03_ASSET=new URL('./assets/enemies/se03-sentinel.glb',import.meta.url).href;
@@ -179,12 +180,12 @@ for(let side of [-1,1])for(let j=0;j<3;j++)cyl(side*.56,3.14-j*.18,.612,.022,.02
   const eye=node('Eye');if(eye){eye.add(eyeLight);eyeLight.position.set(0,0,.06);}
   for(const m of meshes)if(!muzzles.some(t=>t===m.parent))m.visible=false;
   for(const g of Object.values(rig))g.visible=false;
-  visual.add(model);glb.ready=true;play('Idle',{fade:0});glb.mixer.update(0);syncLinks();
+  visual.add(model);authoredEye(root,model,"sentinel");glb.ready=true;play('Idle',{fade:0});glb.mixer.update(0);syncLinks();
   root.userData.se03=true;
  }).catch(error=>{console.warn('SE-03 : modèle Blender indisponible, repli procédural',error);});
  let disposed=false;
  const baseUpdate=update;
- function updateGLB(dt,ctx){
+ function updateGLB(dt,ctx){tickOptic(root,state.time,!!state.dead||!!ctx?.dead);
   if(state.dead){if(glb.active!=='Shutdown')play('Shutdown',{fade:.12,once:true});glb.mixer.update(dt);syncLinks();return;}
   dt=Math.max(0,Math.min(dt,.08));state.time+=dt;
   const phase=ctx.awareness||'patrol',color=SE03_EYE[phase]??SE03_EYE.patrol;

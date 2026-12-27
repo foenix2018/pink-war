@@ -1,3 +1,4 @@
+import {authoredEye,tickOptic,optic} from './enemy-optical-vfx.js';
 // Original stylized quadruped for Ligne 9. All assemblies move in local space;
 // small repeating parts share geometry. No textures or additional fetch at fight start.
 export function makeCerbereModel(T){
@@ -22,7 +23,7 @@ export function makeCerbereModel(T){
   o.scale.set(r,v.length(),r);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o;
  }
  function bar(parent,x,y,z,w,h,d,m){const o=mesh(parent,ribs,m,x,y,z);o.scale.set(w,h,d);return o;}
- const chassis=new T.Group();root.add(chassis);
+ const chassis=new T.Group();root.add(chassis);optic(root,chassis,lens,{pos:[0,1.538,-1.978],radius:.26});
  // Armored taper, ribs and neck stack; hoses end in actual flanges.
  plate(chassis,0,1.37,.17,1.39,.86,2.52,coat);
  plate(chassis,0,1.65,-.04,1.09,.34,1.89,warning);
@@ -69,7 +70,7 @@ export function makeCerbereModel(T){
  root.userData.animate=(clock,_phase,_visible,e,time)=>{
   const vulnerable=time<(e.cerbereOpenUntil||0),wind=e.cerbereMode==='warn',down=e.cerbereMode==='down';
   lens.emissiveIntensity=wind?2.35+Math.abs(Math.sin(clock*18))*2.25:1.6;
-  core.visible=vulnerable;for(const c of coreCage)c.visible=vulnerable;
+  tickOptic(root,clock,(e.hp??1)<=0);core.visible=vulnerable;for(const c of coreCage)c.visible=vulnerable;
   doors[0].visible=doors[1].visible=!vulnerable;
   const stride=e.phase||0,moving=Math.min(1,Math.hypot(e.motionX||0,e.motionZ||0)/2.8);
   chassis.rotation.x=(down?.10:wind?-.05:0)+Math.sin(stride*2)*.027*moving;

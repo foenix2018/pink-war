@@ -1,3 +1,4 @@
+import {authoredEye,tickOptic,optic} from './enemy-optical-vfx.js';
 import {loadPrime,rigPrime} from './m20-prime-rig.js';
 import {PRIME_GATE,PRIME_BULKHEADS,PRIME_COVERS,PRIME_SHIFT} from './m20-prime-arena.js?v=prime-souterrain-1';
 import {PRIME_POSITION as C,PRIME_FEEDS,PRIME_RINGS,PRIME_GANTRIES,PRIME_VISUAL_ID,primePartPhase} from './m20-prime-rules.js?v=prime-souterrain-1';
@@ -225,7 +226,7 @@ export function makePrimeArt(T,scene,{low=false}={}){
    g.rotation.set(i===2?.21:0,0,i===0?-.2:i===1?-.22:0);
    g.position.copy(pivot).sub(pivot.clone().applyQuaternion(g.quaternion));
   });
-  model.add(actor);
+  model.add(actor);authoredEye(model,actor,"prime");
   return true;
  }
  function update(s,t,arena,target){
@@ -237,7 +238,7 @@ export function makePrimeArt(T,scene,{low=false}={}){
   door.position.y=baseY+doorHeight*4.82;gateLamp.material=open?cyan:red;
   root.visible=!!s&&s.phase!==4;if(!root.visible)return;
   // The actual shot contacts remain fixed. Only the broken/inert outer parts move.
-  pose?.(s,t,target,C);
+  pose?.(s,t,target,C);tickOptic(model,t,s.phase===4);
   model.rotation.y=0;screen.visible=s.phase<3;screen.rotation.y=t*.19;
   core.rotation.y=t*.55;core.scale.setScalar(1+.045*Math.sin(t*7));
   for(let i=0;i<shells.length;i++){

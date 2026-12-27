@@ -1,3 +1,4 @@
+import {optic,tickOptic} from './enemy-optical-vfx.js';
 import {approvedRec03Vertices} from './rec03-approved-mesh.js';
 import {buildCampaignRecMesh} from './campaign-rec-mesh.js';
 import {segmentBox} from './world-collision.js';
@@ -8,6 +9,8 @@ export function createCampaignRec03(T,scene,site,{notice=()=>{}}={}){
   name:'ORDRE / REC-03 approuvée',skin:0x505360,accent:0xff382d
  });
  const {root,rotate,head,bundles}=mesh;
+ const eyeMesh=bundles.find(m=>m.userData.glow&&m.userData.recPiece===2);
+ if(eyeMesh)optic(root,head,eyeMesh.material,{color:new T.Color(0xff382d),axis:[0,0,1],pos:[0,.01,.75],radius:.21});
  const visualTargetId=root.uuid;
  trackArmorTarget(scene,{id:visualTargetId},root);
  const box={x:site.x,z:site.z+.02,y:site.y+1.10*site.scale,hx:site.scale*.63,hz:site.scale*.75,height:site.scale*1.22};
@@ -26,7 +29,7 @@ export function createCampaignRec03(T,scene,site,{notice=()=>{}}={}){
   network=!neutralized&&active&&health>0;
   const t=game?.time??0,p=game?.player;root.visible=!p||Math.hypot(p.x-site.x,p.z-site.z)<46;
   if(!root.visible)return;
-  for(const m of bundles)if(m.userData.glow)m.visible=network;
+  for(const m of bundles)if(m.userData.glow)m.visible=network;tickOptic(root,t,!network);
   rotate.rotation.y=network?Math.sin(t*.74)*.43:0;head.rotation.x=health===0?.37:0;head.rotation.z=health===0?-.24:0;head.position.y=health===0?1.54:1.64;
   revealed=!!(network&&p&&Math.abs(p.elevation-14)<.9&&p.z>=site.z&&Math.hypot(p.x-site.x,p.z-site.z)<7&&
    !game.blocked(sensor,{x:p.x,y:p.elevation+1,z:p.z}));

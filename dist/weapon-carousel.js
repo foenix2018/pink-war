@@ -36,7 +36,7 @@ export function createWeaponCarousel(doc, { onSelect = () => {}, onConfirm = () 
   const status = doc.createElement('span'); status.className = 'pw-wc-live'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
   root.append(up, stage, down, status);
 
-  let items = [], pos = 0, equipped = -1, timer = 0, lastWheel = -1e4, suppressClick = false, drag = null, visible = true;
+  let items = [], pos = 0, equipped = -1, timer = 0, padPreview=false, lastWheel = -1e4, suppressClick = false, drag = null, visible = true;
   const reduceMotion = () => !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const wrap = i => items.length ? (i % items.length + items.length) % items.length : 0;
 
@@ -75,20 +75,20 @@ export function createWeaponCarousel(doc, { onSelect = () => {}, onConfirm = () 
     status.textContent = items[pos] ? items[pos].name : '';
   }
   function applyPending() {
-    win.clearTimeout(timer); timer = 0;
+    win.clearTimeout(timer); timer = 0;padPreview=false;
     const item = items[pos];
     if (item && item.index !== equipped) { equipped = item.index; onSelect(item.index); }
   }
-  function step(direction) {
+  function step(direction, preview=false) {
     if (items.length < 2) return false;
     pos = wrap(pos + direction); render(direction);
-    win.clearTimeout(timer); timer = win.setTimeout(applyPending, SETTLE_MS);
+    win.clearTimeout(timer);timer=0;padPreview=preview;if(!preview)timer=win.setTimeout(applyPending, SETTLE_MS);
     return true;
   }
   function setWeapons(list, equippedIndex) {
-    items = list || []; equipped = equippedIndex;
-    if (!timer) { const at = items.findIndex(w => w.index === equippedIndex); pos = at >= 0 ? at : Math.min(pos, Math.max(0, items.length - 1)); }
-    else pos = Math.min(pos, Math.max(0, items.length - 1));
+    const previewIndex=padPreview?items[pos]?.index:null;items = list || []; equipped = equippedIndex;
+    if (!timer&&!padPreview) { const at = items.findIndex(w => w.index === equippedIndex); pos = at >= 0 ? at : Math.min(pos, Math.max(0, items.length - 1)); }
+    else if(padPreview){const at=items.findIndex(w=>w.index===previewIndex);pos=at>=0?at:Math.max(0,items.findIndex(w=>w.index===equippedIndex));}else pos = Math.min(pos, Math.max(0, items.length - 1));
     render();
   }
 
@@ -126,22 +126,23 @@ export function createWeaponCarousel(doc, { onSelect = () => {}, onConfirm = () 
   function setVisible(value) {
     visible = !!value;
     if (visible) { doc.addEventListener('wheel', wheel, { capture: true, passive: false }); doc.addEventListener('keydown', keys, true); }
-    else { doc.removeEventListener('wheel', wheel, true); doc.removeEventListener('keydown', keys, true); applyPending(); }
+    else { doc.removeEventListener('wheel', wheel, true); doc.removeEventListener('keydown', keys, true); if(padPreview){padPreview=false;win.clearTimeout(timer);timer=0;const at=items.findIndex(w=>w.index===equipped);if(at>=0)pos=at;render();}else applyPending(); }
   }
   visible = false;
 
   // Manette : appelé avec les fronts montants de boutons. Rend vrai si le menu a consommé la commande.
   function pad(edges) {
     if (!visible) return false;
-    if (edges.has('down') || edges.has('next') || edges.has('charge')) step(1);
-    else if (edges.has('up') || edges.has('melee')) step(-1);
-    else if (edges.has('jump') || edges.has('interact') || edges.has('pause') || edges.has('companion')) { applyPending(); onConfirm(); }
+    if(edges.has('crouch')){applyPending();onConfirm();}
+    else if(edges.has('interact')||edges.has('pause'))onConfirm(); // fermer sans équiper
+    else if(edges.has('down')||edges.has('next'))step(1,true);
+    else if(edges.has('up'))step(-1,true);
     return true;
   }
   return {
     el: root, setWeapons, step, setVisible, pad, flush: applyPending,
     get activeIndex() { return items[pos]?.index ?? -1; },
-    get pending() { return !!timer; },
+    get pending() { return !!timer||padPreview; },
     focus() { cards[1].focus({ preventScroll: true }); },
     dispose() { setVisible(false); root.remove(); }
   };

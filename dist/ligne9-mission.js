@@ -1,3 +1,4 @@
+import {VALVE_SECONDS,TROLLEY,drainFraction,valveAdvance,trolleyFraction,trolleyCollision} from './m05-pweis.js?v=1';
 import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 import {CERBERE_ARENA,isCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-2';
 // LIGNE 9 — mission flow, independent from rendering so that the whole mission runs in tests. Stages follow
@@ -51,12 +52,17 @@ export function configureUnit(e, u, wave) {
 
 export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) {
   const h = { setObstacles: noop, openPortal: noop, setDoor: noop, setWater: noop, setPower: noop, reveal: noop, flood: noop, cue: noop, notice: noop, say: noop,
-    stage: noop, finish: noop, clear: noop, emerge: noop, ...hooks };
+    stage: noop, finish: noop, clear: noop, emerge: noop, setValve:noop, setTrolley:noop, hasTrolley:()=>false, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set();
   const opened = new Set(), drained = new Set();
   let stage = 0, hold = null, escapeUntil = null, pressureAt = 0, completed = false, serial = 0, reinforced = false;
   const baseCollisions=L.buildCollisions(),drainable=new Set(L.WATER.filter(w=>w.drainable).map(w=>w.id));
   let collisions=baseCollisions;
+  const valveProgress=new Map(VALVES.map(id=>[id,0]));let valveJob=null;
+  let trolleyEnabled=false,trolleyState='idle',trolleyAt=0,trolleyProgress=0;
+  function resetValves(){valveJob=null;for(const id of VALVES){valveProgress.set(id,done.has(id)?1:0);h.setValve(id,valveProgress.get(id));}}
+  const syncTrolley=()=>h.setTrolley(trolleyEnabled,trolleyState,trolleyProgress);
+
   let cerbere=null,cerberePhase=1,cerbereDrones=[],cerbereCleared=false,cerbereStarted=false;
 
   const alive = name => (groups.get(name) || []).filter(id => game.enemies.some(e => e.id === id)).length;
@@ -74,12 +80,13 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
   const roomOfPlayer = () => L.roomAt(game.player.x, game.player.z);
   function rebuild(){
     collisions=baseCollisions.filter(b=>!(b.door&&opened.has(b.door))&&!(b.water&&drainable.has(b.water)&&drained.has(b.water)));
+    if(trolleyEnabled&&drained.has('voie'))collisions.push(trolleyCollision(trolleyState));
     game.replaceObstacles(collisions);h.setObstacles(collisions);
   }
   function finishSluice(){
     const opens=!opened.has('ecluse'),drains=!drained.has('voie');
     if(!opens&&!drains)return;
-    opened.add('ecluse');drained.add('voie');rebuild();
+    opened.add('ecluse');drained.add('voie');trolleyEnabled=!!h.hasTrolley();trolleyState='idle';trolleyProgress=0;syncTrolley();rebuild();
     if(opens){h.setDoor('ecluse',true);h.cue('door');}
     if(drains)h.setWater('voie','drained');
   }
@@ -168,13 +175,15 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
     for (const d of L.DOORS) h.setDoor(d.id, !!d.open || opened.has(d.id));
     for (const w of L.WATER) if (w.drainable) h.setWater(w.id, drained.has(w.id) ? 'drained' : 'flooded');
     h.setWater('voies', done.has('pompes') ? 'low' : 'flooded');
-    h.reveal(drained.has('voie'));
+    h.reveal(drained.has('voie'));resetValves();syncTrolley();
     h.flood(stage === S.fuite);
   }
 
   const api = {
     get stage() { return stage; }, get collisions() { return collisions; }, get completed() { return completed; },
     get boss(){return cerbere&&!cerbereCleared?{name:CERBERE.name,hp:cerbere.hp,maxHp:cerbere.maxHp,phase:cerbereStage(cerbere),mode:cerbere.cerbereMode,drones:cerbereDrones.filter(id=>game.enemies.some(e=>e.id===id&&e.hp>0)).length}:null;},
+    get mechanic(){return valveJob?{type:'valve',id:valveJob.id,progress:valveProgress.get(valveJob.id)}:trolleyState==='rolling'?{type:'trolley',progress:trolleyProgress}:null;},
+    get trolley(){return {enabled:trolleyEnabled,state:trolleyState,progress:trolleyProgress};},
     get opened() { return [...opened]; }, get drained() { return [...drained]; }, get done() { return [...done]; }, get reads() { return [...reads]; },
     get pending() { return pending.map(p => p.name); }, get hold() { return hold && { name: hold.name, remaining: Math.max(0, hold.until - game.time), total: HOLDS[hold.name] }; },
     get escape() { return escapeUntil === null ? null : Math.max(0, escapeUntil - game.time); },
@@ -182,7 +191,8 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
     alive,
     start() {
       cerbere=null;cerberePhase=1;cerbereDrones=[];cerbereCleared=false;cerbereStarted=false;
-      opened.clear(); drained.clear(); done.clear(); said.clear(); reads.clear(); completed = false; reinforced = false; escapeUntil = null;
+      opened.clear(); drained.clear(); done.clear(); said.clear(); reads.clear(); completed = false;
+      trolleyEnabled=false;trolleyState='idle';trolleyProgress=0;resetValves();syncTrolley(); reinforced = false; escapeUntil = null;
       collisions=baseCollisions;freshGame(L.START);h.setObstacles(collisions);supplies();
       setStage(S.descente); deploy('rondesGuichets'); setWorld(); say('intro');
     },
@@ -191,6 +201,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       // Partial progress of the current stage starts over; what earlier stages achieved stays.
       if (at === S.relais) { for (const id of RELAYS) done.delete(id); reinforced = false; }
       if (at === S.vannes) for (const id of VALVES) done.delete(id);
+      resetValves();if(trolleyState==='rolling'){trolleyState='idle';trolleyProgress=0;rebuild();syncTrolley();}
       if (at === S.preuves) for (const id of PROOFS) done.delete(id);
       escapeUntil = null;
       const returnToFight=at===S.transmettre&&cerbereStarted&&!cerbereCleared;
@@ -210,6 +221,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
         if (it.log) return it;
         if (api.available(it.id)) return it;
       }
+      const w=TROLLEY.interaction;if(api.available(w.id)&&Math.abs(p.elevation-w.y)<1.6&&Math.hypot(p.x-w.x,p.z-w.z)<=w.radius)return w;
       return null;
     },
     available(id) {
@@ -217,7 +229,8 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       if (id === 'tableau') return stage === S.courant || stage === S.descente;
       if (RELAYS.includes(id)) return (stage === S.halles || stage === S.relais) && !done.has(id);
       if (id === 'pompe-a') return stage === S.pompeA;
-      if (VALVES.includes(id)) return stage === S.vannes && !done.has(id);
+      if (VALVES.includes(id)) return stage === S.vannes && !valveJob && !done.has(id);
+      if(id===TROLLEY.interaction.id)return trolleyEnabled&&stage===S.voie&&trolleyState==='idle';
       if (id === 'pupitre-p9') return stage === S.pompes;
       if (id === 'ecluse') return stage === S.ecluse && roomOfPlayer() === 'sas';
       if (PROOFS.includes(id)) return stage === S.preuves && !done.has(id);
@@ -243,9 +256,9 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       } else if (id === 'pompe-a') {
         say('pompeA'); startHold('pompeA'); h.notice('POMPE A · AMORÇAGE');
       } else if (VALVES.includes(id)) {
-        done.add(id); h.cue('valve'); const count = VALVES.filter(v => done.has(v)).length;
-        h.notice('VANNE OUVERTE · ' + count + ' / 3');
-        if (count === 3) { say('vannes'); setStage(S.pompes); }
+        valveJob={id,last:game.time};h.cue('valve');h.notice('MAINTIENS-TOI PRÈS DE LA VANNE POUR LA TOURNER');
+      } else if(id===TROLLEY.interaction.id){
+        trolleyState='rolling';trolleyAt=game.time;trolleyProgress=0;rebuild();syncTrolley();h.cue('door');h.notice('CHARIOT EN MOUVEMENT · RESTE SUR LA PASSERELLE LATÉRALE');
       } else if (id === 'pupitre-p9') {
         say('demarrage'); startHold('pompes'); h.notice('POMPES P9 · DÉMARRAGE');
       } else if (id === 'ecluse') {
@@ -269,8 +282,22 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       const p = game.player, room = roomOfPlayer();
       for (let i = pending.length - 1; i >= 0; i--) if (game.time >= pending[i].at) { const { name } = pending.splice(i, 1)[0]; deploy(name, { alert: true }); }
       if (game.time >= pressureAt) { pressureAt = game.time + PRESSURE_EVERY; const ids = (ACTIVE_GROUPS[stage] || []).flatMap(name => groups.get(name) || []); if (ids.length) L.keepPressure(game, ids); }
+      if(valveJob){
+        const {id,last}=valveJob,it=L.INTERACTIONS.find(i=>i.id===id);
+        const near=it&&Math.hypot(p.x-it.x,p.z-it.z)<=it.radius+.12&&Math.abs(p.elevation-it.y)<1.6;
+        if(!near){valveJob=null;h.notice('VANNE ARRÊTÉE · REPRENDS LA MANŒUVRE À PROXIMITÉ');}
+        else {const v=valveAdvance(valveProgress.get(id),game.time-last,true);valveProgress.set(id,v);valveJob.last=game.time;h.setValve(id,v);
+          if(v>=1){valveJob=null;done.add(id);const count=VALVES.filter(v=>done.has(v)).length;h.notice('VANNE OUVERTE · '+count+' / 3');if(count===3){say('vannes');setStage(S.pompes);}}}
+      }
+      if(trolleyState==='rolling'){
+        trolleyProgress=trolleyFraction(game.time-trolleyAt);syncTrolley();
+        if(trolleyProgress>=1){trolleyState='parked';rebuild();syncTrolley();h.notice('CHARIOT AU BUTOIR · VOIE DÉGAGÉE');}
+      }
       // Holds: waves along the countdown, then the effect of the machine.
       if (hold) {
+        const d=drainFraction(hold.until-game.time);
+        if(d>0&&hold.name==='pompeA')h.setWater('tunnel','progress',d);
+        if(d>0&&hold.name==='ecluse')h.setWater('voie','progress',d);
         while (hold.waves.length && game.time >= hold.start + hold.waves[0][0]) { const [, name] = hold.waves.shift(); release(name); if (name === 'rampants1') say('rampants'); }
         if (game.time >= hold.until) {
           const name = hold.name; hold = null; done.add(name); h.cue('stage');

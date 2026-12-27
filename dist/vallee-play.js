@@ -90,7 +90,7 @@ let croix=[];
 function manetteConversation(){
  const pad=[...(navigator.getGamepads?.()||[])].find(p=>p?.connected);if(!pad)return;
  const now=pad.buttons.map(b=>b.pressed),bord=i=>now[i]&&!croix[i],L=[...$('dit-choix').children],k=Math.max(0,L.indexOf(document.activeElement));
- if(bord(12))L[(k+L.length-1)%L.length].focus();if(bord(13))L[(k+1)%L.length].focus();if(bord(0))L[k].click();else if(bord(1))fermerConversation(true);croix=now;
+ if(bord(12))L[(k+L.length-1)%L.length].focus();if(bord(13))L[(k+1)%L.length].focus();if(bord(5))L[k].click();else if(bord(1))fermerConversation(true);croix=now;
 }
 
 // ---- porte du sas

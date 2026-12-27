@@ -1,3 +1,4 @@
+import {mountMapProbe} from './patrol-s19-visual.js';
 import {prepareN09Residual} from './m09-residual-authored.js?v=1';
 import {attachN09JanusAnnexes} from './m09-janus-annexes.js?v=1';
 import {attachN09BotanicalEquipment} from './m09-botanical-equipment.js?v=1';
@@ -248,7 +249,9 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
    // Authored actor placements belong to the map preview. The playable level
    // spawns the real, destructible S-19 via the common enemy factory instead.
    const droneAsset=await compressedMesh(T,new URL('surveillance.pwm.gz',base));
-   for(const p of droneAsset.primitives){ownedGeometry.add(p.geometry);const mesh=addMesh(p.geometry,materials.get(p.material));mesh.name='Blender / drone de surveillance';}
+   const oldSondes=[];for(const p of droneAsset.primitives){ownedGeometry.add(p.geometry);const mesh=addMesh(p.geometry,materials.get(p.material));mesh.name='Blender / drone de surveillance';oldSondes.push(mesh);}
+   const trueSondes=DATA.plan.drones.map(pos=>{const g=new T.Group();g.name='S-19 / aperçu de la carte';g.position.set(...pos);g.visible=false;root.add(g);return {g,model:mountMapProbe(T,g,{fallback:[]})};});
+   if((await Promise.all(trueSondes.map(({model})=>model?.ready??false))).every(Boolean)){oldSondes.forEach(o=>o.visible=false);trueSondes.forEach(({g})=>g.visible=true);}
    const Kind=webgpu?T.MeshBasicNodeMaterial:T.MeshBasicMaterial;
    const beamMaterial=new Kind({color:0xff245d,transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false});
    if(webgpu)beamMaterial.opacityNode=T.TSL.uv().y.mul(.14);

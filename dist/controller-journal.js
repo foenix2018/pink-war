@@ -15,23 +15,11 @@ export function applyQuickControllerEdges(state,edges,selected,invoke){
  const slots=quickControllerSlots(state,invoke);
  if(!Object.keys(slots).length)return {selected,feedback:null};
  const note=(direction,slot,suffix='')=>QUICK_DIRECTIONS[direction]+' '+(slot?slot.label+suffix:QUICK_LABELS[direction]+' indisponible');
- if(edges.has('down')){
-  // The shield is immediate, and doesn't replace the action selected for R1.
-  slots.down?.use();
-  edges.delete('melee');
-  return {selected,feedback:note('down',slots.down)};
+ // R1 belongs exclusively to interaction; directional shortcuts fire directly.
+ for(const direction of ['down','left','right','up'])if(edges.has(direction)){
+  slots[direction]?.use();return {selected:slots[direction]?direction:null,feedback:note(direction,slots[direction])};
  }
- let feedback=null;
- for(const direction of ['left','right','up'])if(edges.has(direction)){
-  selected=slots[direction]?direction:null;
-  feedback=note(direction,slots[direction],' · R1');
-  break;
- }
- if(edges.has('melee')){
-  if(selected&&selected!=='down')slots[selected]?.use();
-  edges.delete('melee');
- }
- return {selected,feedback};
+ return {selected,feedback:null};
 }
 const names=['Carte','Objectifs','Conversations','Inventaire','Équipement'];
 let activeJournal;
@@ -50,7 +38,7 @@ export function attachControllerJournal(root, read, invoke){
  panel.hidden=quick.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Journal de mission');
  panel.className='pw-glass';panel.style.cssText='position:fixed;inset:10% max(14px,12vw);z-index:90;overflow:auto;background:#111b2bee;color:white;padding:clamp(12px,3vw,34px);border:1px solid #b5ceec66;border-radius:20px;user-select:text;pointer-events:auto;';
  quick.style.cssText='position:fixed;right:5%;top:20%;z-index:60;padding:8px 14px;border:1px solid #aec5e9;border-radius:20px;background:#111b2bee;color:white;pointer-events:none';
- heading.textContent='JOURNAL DE MISSION • L1 / R1 • Pavé tactile ou SHARE';const close=doc.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>set(false);heading.append(' ',close);
+ heading.textContent='JOURNAL DE MISSION • ↑ ↓ onglets • R1 fermer • Pavé tactile ou SHARE';const close=doc.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>set(false);heading.append(' ',close);
  const tabs=names.map((n,i)=>{const b=doc.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{tab=i;last='';draw()};bar.append(b);return b;});
  panel.append(heading,bar,body);root.append(panel,quick);
  const listener=e=>{const t=e.detail;if(t?.text){comms.push((t.name||'Radio')+' : '+t.text);comms=comms.slice(-30);} };
@@ -79,7 +67,7 @@ export function attachControllerJournal(root, read, invoke){
   if(open){
    if(edges.has('pause')){set(false);return false;}
    if(edges.has('interact'))set(false);
-   else if(edges.has('charge')||edges.has('melee')){tab=(tab+names.length+(edges.has('charge')?-1:1))%names.length;last='';draw();}
+   else if(edges.has('up')||edges.has('down')||edges.has('left')||edges.has('right')){tab=(tab+names.length+((edges.has('up')||edges.has('left'))?-1:1))%names.length;last='';draw();}
    return was;
   }
   if(!s.active)return false;

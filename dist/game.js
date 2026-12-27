@@ -28,6 +28,7 @@ import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {loadPortalSamples,createPortalLaserController} from './portal-laser-audio.js';
 import { VRController } from './vr.js';
 import {createGamepadAid} from './ios-gamepad.js';
+import {createControllerGuide} from './desktop-input.js';
 import { EQUIPMENT, equipmentForCharacter } from './equipment.js';
 import { characterForId, NOX_FORCED } from './characters.js';
 import { playLaserShot,playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserImpact,setLaserAudioEnabled,disposeLaserAudio,playWeaponAction,setWeaponCharge } from './laser-sound.js';
@@ -213,6 +214,7 @@ function syncSound() {
   $('sound-button').title = $('sound-button').ariaLabel;
   $('sound-button').innerHTML = settings.sound ? '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6"/></svg>';
 }
+if(!$('settings-dialog').querySelector('.pw-controller-guide'))$('settings-dialog').querySelector('.mobile-guide').before(createControllerGuide(document));
 if(!$('settings-dialog').querySelector('[data-shadow-setting]'))$('settings-dialog').querySelector('.mobile-guide').before(createShadowControl());
 if(!$('settings-dialog').querySelector('[data-sensitivity-setting]'))$('settings-dialog').querySelector('.mobile-guide').before(createSensitivityControl());
 $('settings-dialog').insertBefore(createHudContrastControl(),$('settings-dialog').querySelector('.close-dialog:last-child'));
@@ -255,7 +257,7 @@ for(const button of document.querySelectorAll('[data-character]'))button.onclick
 selectCharacter(character.id,false);
 
 function resetInput() {
-  combatHud?.reset();touchSprinting=false;
+  combatHud?.reset();armorFx?.clearMeleeTrails?.();touchSprinting=false;
   vr?.desktopGamepads?.reset();
   if(vr&&vr.mode!=='xr'){vr.previous?.clear();vr.desktopPadKey=null;}
   meleeQueued=chargeQueued=false;keys.clear(); firingPointers.clear(); aimPointers.clear();touchAimLatched=false; firePressQueued=false; mouseAim=false; aiming=false; aimBlend=0;fireZoomBlend=0; document.body.classList.remove('scoped','aiming'); $('aim-button')?.setAttribute('aria-pressed','false'); jumpQueued = false;touchJumpPointers.clear();jetpackAudio.stop();pickupQueued = false;crouchQueued=false; canvasPointer = null; lastDrag = null;touchOrbit.reset();
@@ -776,11 +778,11 @@ function updateHud() {
   $('crouch-button').setAttribute('aria-pressed',String(!!game.player.crouched));
   $('crouch-button').classList.toggle('active',!!game.player.crouched);
   const nearby=game.nearbyWeapon();const pickup=$('pickup-button');
-  pickup.hidden=!nearby;pickup.textContent=nearby?`RÉCUPÉRER ${WEAPONS[nearby.index].name} · F / X`:'';
+  pickup.hidden=!nearby;pickup.textContent=nearby?`RÉCUPÉRER ${WEAPONS[nearby.index].name} · F / R1`:'';
   const interaction=game.getInteraction?.();
   combatHud.setContext(interaction?.label||(nearby?'Récupérer '+WEAPONS[nearby.index].name:null));
   if(game.mode==='noxlab'){const lab=game.snapshot().lab,ex=lab.exam;noxLabHud(lab);combatHud.setObjective({guided:false,guidance:null,label:ex?'LABORATOIRE · ÉPREUVE '+String(ex.n).padStart(2,'0')+'/10 · '+ex.title.toUpperCase():'LABORATOIRE · DIPLÔME OBTENU',detail:ex?(ex.goal+(lab.run?' · '+lab.run.elapsed.toFixed(1)+' s'+(ex.limit?' / '+ex.limit+' s':''):'')+(ex.id==='shoot'?' · '+lab.hits+'/'+lab.plates:'')):'Les dix mouvements sont de retour. Reviens quand tu veux, putain.'});}else{noxLabHud(null);combatHud.setObjective({guided:game.mode==='campaign',guidance:game.mode==='campaign'?arrowGuidance(game.player,game.guidance?.(),game.player.yaw):null,label:game.mode==='training'?(game.trainingActive?'STAND · '+game.trainingLevel.number+'/05':'STAND · EN ATTENTE'):game.mode==='campaign'?(selectedMode==='breach'?'OPÉRATION BRÈCHE':'MISSION 01'):'VAGUE '+String(Math.max(1,game.wave)).padStart(2,'0')+'/20',detail:game.mode==='training'?(game.trainingActive?game.trainingLevel.label+' · Score '+game.score+' · Précision '+game.trainingAccuracy+' %':'Activez le bouton ambré dans votre box · F / ACTION'):game.mode==='campaign'?(game.campaign?.subtitle||'Rejoindre le relais des archives.'):(game.fortressArena?`${game.turrets.filter(t=>t.hp>0).length}/8 tourelles · Sniper ou attaque à moins de 5 m`:'Repousser les machines et récupérer les armes des brèches.')});}
-  if(interaction){pickup.hidden=false;pickup.textContent=`${interaction.label} · F`;pickup.ariaLabel=interaction.label;}
+  if(interaction){pickup.hidden=false;pickup.textContent=`${interaction.label} · F / R1`;pickup.ariaLabel=interaction.label;}
   $('ammo-label').textContent = game.weapon.melee?'∞':game.ammo[game.weaponIndex];
   $('ammo-capacity').textContent = game.weapon.melee?'':`/ ${game.weapon.capacity}`;
   $('ammo-state').textContent = game.weapon.melee?(game.triggerHeld?'LAME ACTIVE':'LAME RÉTRACTÉE'):game.reloadRemaining>0?'RECHARGE':'CELLULES';

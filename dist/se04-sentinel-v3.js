@@ -1,3 +1,4 @@
+import {authoredEye,tickOptic,optic} from './enemy-optical-vfx.js';
 // Approved V3 heavy chassis, independently animated from the historical SE-03.
 import * as T from './vendor/three.webgpu.min.js';
 export const SE04_ASSET=new URL('./assets/enemies/se04-sentinel-v3.glb',import.meta.url).href;
@@ -30,7 +31,7 @@ export function createSE04({fallback=null,environment=null,detail='high'}={}){
   mixer=new T.AnimationMixer(visual);
   for(const clip of gltf.animations){const a=mixer.clipAction(clip);a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;actions[clip.name]=a;}
   if(SE04_CLIPS.some(n=>!actions[n]))throw Error('SE-04 missing native clips');
-  instanceTracks();pose('Idle',0);return root;
+  instanceTracks();pose('Idle',0);authoredEye(root,visual,"se04");return root;
  }).catch(error=>{failed=true;console.warn('SE-04 asset loading failed',error);if(fallback){lastFallback=fallback();lastFallback.scale.multiplyScalar(2.1);root.add(lastFallback);}else throw error;return root;});
  function pose(name,elapsed){if(!mixer||!actions[name])return;const a=actions[name];
   if(active!==name){mixer.stopAllAction();a.reset().play();active=name;}
@@ -41,7 +42,7 @@ export function createSE04({fallback=null,environment=null,detail='high'}={}){
  }
  root.userData.animate=(clock,phase,moving,e={},simTime=clock)=>{
   if(failed){lastFallback?.userData.animate?.(clock,phase,moving,e,simTime);return;}
-  if(!mixer)return;
+  if(!mixer)return;tickOptic(root,clock,(e.hp??1)<=0||e.iemUntil>clock);
   const t=Number.isFinite(simTime)?simTime:clock;
   if(e.iemUntil>t)return;
   const fire=t-(e.se04AttackAt??-999),hit=t-(e.hitAt??-999);

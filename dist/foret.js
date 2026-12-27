@@ -1,3 +1,4 @@
+import {mountMapProbe,animateMapProbe} from './patrol-s19-visual.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {EAST_FROM,buildEastPier,detailEastWedge,eastCoping} from './m07-east-arcades.js?v=1';
@@ -1093,8 +1094,8 @@ function sky(scene) {
 function sunbeams(scene) {
   // Low, slanted light shafts through the canopy: additive tapered quads, very cheap.
   const beams=new T.Group();scene.add(beams);
-  const tex = canvasTexture(32, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,170,90,0)'); gr.addColorStop(.3, 'rgba(255,170,90,.3)'); gr.addColorStop(.7, 'rgba(255,170,90,.12)'); gr.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { alpha: true });
-  const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false, opacity: .38 });
+  const tex = canvasTexture(32, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,170,90,0)'); gr.addColorStop(.3, 'rgba(255,170,90,.3)'); gr.addColorStop(.7, 'rgba(255,170,90,.12)'); gr.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const edge=g.createLinearGradient(0,0,w,0); edge.addColorStop(0,'rgba(255,255,255,0)');edge.addColorStop(.33,'rgba(255,255,255,.92)');edge.addColorStop(.67,'rgba(255,255,255,.92)');edge.addColorStop(1,'rgba(255,255,255,0)');g.globalCompositeOperation='destination-in';g.fillStyle=edge;g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over'; }, { alpha: true });
+  const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false, opacity: .29 });
   const tilt = Math.atan2(Math.hypot(SUN_DIR.x, SUN_DIR.z), SUN_DIR.y), heading = Math.atan2(SUN_DIR.x, SUN_DIR.z);
   for (const [x, z] of [[-70, 60], [-60, 20], [-30, 0], [8, -20], [20, -48], [40, -24], [-40, 40]]) {
     const geo = new T.PlaneGeometry(3, 34).translate(0, 17, 0).rotateX(tilt * .8);
@@ -1164,9 +1165,9 @@ function probes(scene) {
   const list = [], body = new T.MeshStandardMaterial({ color: 0x2a2d33, metalness: .6, roughness: .4 }), eye = new T.MeshBasicMaterial({ color: 0xff3045, fog: false });
   for (const [cx, cz, r, h, sp] of [[0, 20, 38, 24, .11], [-30, -30, 26, 28, -.14], [35, -40, 20, 30, .17]]) {
     const g = new T.Group(); g.add(new T.Mesh(new T.CylinderGeometry(.8, .5, .5, 10), body)); const e = new T.Mesh(new T.SphereGeometry(.22, 8, 6), eye); e.position.set(0, -.2, .75); g.add(e);
-    const ring = new T.Mesh(new T.TorusGeometry(1.15, .08, 6, 20), body); ring.rotation.x = Math.PI / 2; g.add(ring); scene.add(g); list.push({ g, cx, cz, r, baseY: terrainHeight(cx, cz) + h, sp, a: cx });
+    const ring = new T.Mesh(new T.TorusGeometry(1.15, .08, 6, 20), body); ring.rotation.x = Math.PI / 2; g.add(ring); mountMapProbe(T,g);scene.add(g); list.push({ g, cx, cz, r, baseY: terrainHeight(cx, cz) + h, sp, a: cx });
   }
-  return { update(t) { for (const p of list) { const a = p.a + t * p.sp; p.g.position.set(p.cx + Math.cos(a) * p.r, p.baseY + Math.sin(t * 1.3 + p.a) * .6, p.cz + Math.sin(a) * p.r); p.g.rotation.y = -a + (p.sp > 0 ? 0 : Math.PI); } } };
+  return { update(t) { for (const p of list) { const a = p.a + t * p.sp; p.g.position.set(p.cx + Math.cos(a) * p.r, p.baseY + Math.sin(t * 1.3 + p.a) * .6, p.cz + Math.sin(a) * p.r); p.g.rotation.y = -a + (p.sp > 0 ? 0 : Math.PI); animateMapProbe(p.g,t); } } };
 }
 // Dust and ash in the low light, around the player only.
 function motes(scene, count) {
@@ -1410,8 +1411,8 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const exteriorFog=scene.fog.color.clone();
   const horizon = createChapterHorizon(T,scene,{chapter:7,low:quality==='low',webgpu});
   const skyDome = sky(scene);
-  const hemi = new T.HemisphereLight(0xc3e0de, 0x525949, 2.0); scene.add(hemi);
-  const sun = new T.DirectionalLight(0xffdeae, 2.85); sun.position.copy(SUN_DIR).multiplyScalar(120); scene.add(sun, sun.target);
+  const hemi = new T.HemisphereLight(0xc3d7d4, 0x42483d, 1.62); scene.add(hemi);
+  const sun = new T.DirectionalLight(0xffe0b9, 2.60); sun.position.copy(SUN_DIR).multiplyScalar(120); scene.add(sun, sun.target);
   if (shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 }); sun.shadow.bias = -.0006; }
   const geology=createGeologicalSurface(T,7,{compact:quality==='low'});
   const micro=microSurfaceMaps(T),terrain=terrainMesh(quality,micro.normal,geology);scene.add(terrain);
@@ -1548,8 +1549,8 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
       if(inCave)grotte.updateWater(time); grotte.service.update(time,player,inCave); scene.fog.density = inCave ? .06 : FOG; horizon.setOutside(!inCave); skyDome.visible=!inCave;beams.visible=!inCave;dust.visible=!inCave;
       scene.environmentIntensity=inCave?0:.4;scene.fog.color.copy(exteriorFog);if(inCave)scene.fog.color.setHex(0x000000);
       const indoors=serverRoomShade(camera.position.x,camera.position.z);
-      hemi.intensity=inCave?0:lerp(2.0,.95,indoors);
-      sun.intensity=inCave?0:lerp(2.85,.12,indoors);
+      hemi.intensity=inCave?0:lerp(1.62,.95,indoors);
+      sun.intensity=inCave?0:lerp(2.60,.12,indoors);
       if (shadows) { sun.position.set(player.x + SUN_DIR.x * 120, SUN_DIR.y * 120, player.z + SUN_DIR.z * 120); sun.target.position.set(player.x, 0, player.z); }
       return inCave;
     }
@@ -1685,8 +1686,8 @@ export async function boot() {
     scene.environmentIntensity=inCave?0:.4;scene.fog.color.setHex(inCave?0:0x8caaa4);
     // Inside the cave the sky no longer lights the rock: only the relay does.
     const indoors=serverRoomShade(camera.position.x,camera.position.z);
-    hemi.intensity=inCave?0:lerp(2.0,.95,indoors);
-    sun.intensity=inCave?0:lerp(2.85,.12,indoors);
+    hemi.intensity=inCave?0:lerp(1.62,.95,indoors);
+    sun.intensity=inCave?0:lerp(2.60,.12,indoors);
     if(audio){
       const waterfall=clamp(1-Math.hypot(player.x-fall.x,player.z-fall.z)/70,0,1),cave=zoneAt(player.x,player.z)==='La grotte',t=audio.ctx.currentTime;
       const enabled=!document.hidden;audio.river.update(dt,player,ctl.look.yaw,{active:enabled,sheltered:cave});audio.gain.gain.setTargetAtTime(enabled?(.035+.17*waterfall)*(cave?.52:1):0,t,.28);
