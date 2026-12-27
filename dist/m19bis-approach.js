@@ -1,3 +1,4 @@
+import {campaignArchitecture} from './m19-architecture-v2.js';
 import {attachTalus,createTalusPlan,talusMask} from './pw-talus.js?v=1';
 import {createGeologicalSurface} from './pw-geologic-surface.js?v=2';
 import {citadelOuterMassif,rockRib} from './campaign-massif-sculpt.js?v=cretes-1';
@@ -72,6 +73,7 @@ export function createApproach(T,scene,{low=false,webgpu=false,interieur=null,co
  const light=new T.DirectionalLight(0xdce5f1,2.5);light.position.set(-49,71,41);scene.add(light,new T.HemisphereLight(0xdbe5ff,0xa7aab8,2.60));
  const fill=new T.DirectionalLight(0xafc9ef,1.06);fill.position.set(17,29,-112);scene.add(fill);
  const root=new T.Group();root.name='19 bis / découverte';scene.add(root);
+ const exteriorShell=interieur?.architecture||campaignArchitecture(T);const architectureReady=exteriorShell.load('ile',root);
  const mk=(c,r=.68,m=.16)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:T.DoubleSide});
  const M={concrete:mk(0xa6a7aa,.92,.05),dark:mk(0x333944,.65,.42),wall:mk(0x5c6066,.87,.04),iron:mk(0x505664,.69,.54),rust:mk(0x715450,.91,.26),rock:mk(0xada39c,.92,.05),road:mk(0x88939f,.62,.08),face:mk(0x646b7a,.61,.41),rubber:mk(0x303239,.93,.01),
   rose:new T.MeshBasicMaterial({color:0xf63999,toneMapped:false}),hot:new T.MeshBasicMaterial({color:0xffa4da,toneMapped:false}),blue:new T.MeshBasicMaterial({color:0x9bd5f7,toneMapped:false})};
@@ -383,6 +385,6 @@ export function createApproach(T,scene,{low=false,webgpu=false,interieur=null,co
  const threshold=interieur?.threshold??buildThreshold(T,root,M,frontSurfaces,{low});
  const weatheredDeckBatches=paintDeckWear(T,root,treads);
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- return {root,sun:light,reconSas,disposeTerrainDetail:()=>talus.dispose(),actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,sentinel,ordre,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([scans.ready,textures.ready,castConcrete.ready,treads.ready,front.ready,basin.ready,ascent.ready,factory.ready,threshold.ready]).then(()=>{for(const wall of castWalls)wall.normalScale.setScalar(low?.52:.69);M.wall.normalScale.setScalar(.36);frontSurfaces.castDamp.roughness=.91;M.viaduct.normalScale.setScalar(low?.26:.34);finishViaductConcrete(T,M.viaduct);ground.normalScale.setScalar(low?.82:1.13);outcrop.normalScale.setScalar(low?.72:.98);silhouette.syncMaps();}),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
+ return {root,sun:light,reconSas,disposeTerrainDetail:()=>{if(!interieur?.architecture)exteriorShell.dispose();talus.dispose()},actors:front.actors,rail,forge,basin,tunnel,ascent,cathedral,factory,threshold,sentinel,ordre,showSkyline(on){fortGroup.visible=citadelFlags.visible=on;},ready:Promise.all([architectureReady,scans.ready,textures.ready,castConcrete.ready,treads.ready,front.ready,basin.ready,ascent.ready,factory.ready,threshold.ready]).then(()=>{for(const wall of castWalls)wall.normalScale.setScalar(low?.52:.69);M.wall.normalScale.setScalar(.36);frontSurfaces.castDamp.roughness=.91;M.viaduct.normalScale.setScalar(low?.26:.34);finishViaductConcrete(T,M.viaduct);ground.normalScale.setScalar(low?.82:1.13);outcrop.normalScale.setScalar(low?.72:.98);silhouette.syncMaps();}),update(t,combatTime){front.update(t,combatTime);lmat.opacity=reduced?.matches?.5:.48+.15*Math.sin(t*.47)+.10*Math.sin(t*1.8);},
   stats:()=>({talus:talus.stats(),edgeTiles,cliffBands,treads:treads.stats(),weatheredDeckBatches,fringe:fringe.stats,citadelFinishMaterials:silhouette.materials,reconSas:reconSas.stats(),viaduct:viaductStats,routeCount:ROUTES.length,citadelScale:CITADEL.height,sourceConcept:1,scanMaps:scans.stats(),frontMaterials:textures.stats(),castWalls:castConcrete.stats(),batches:S.meshes.length+fort.meshes.length,firstLine:front.stats(),checkpoint:rail.stats(),forge:forge.stats(),basin:basin.stats(),tunnel:tunnel.stats(),ascent:ascent.stats(),cathedral:cathedral.stats(),factory:factory.stats(),threshold:threshold.stats(),sentinel:sentinel.stats(),ordre:ordre.stats()})};
 }

@@ -1,3 +1,4 @@
+import {campaignArchitecture} from './m19-architecture-v2.js';
 // Chapitre 19 : intérieur de la citadelle, neuf salles modelées et éclairées dans Blender (tools/blender/citadelle).
 // Même interface que les anciens constructeurs (m19bis-*-art.js) : la page et la mission n'ont pas à connaître Blender.
 // Ce module ne garde que ce qui vit : vantaux, bras, cabine, écrans, métal en fusion, eau, étincelles, robots.
@@ -307,9 +308,10 @@ export function createCitadelleDecor(T,scene,{low=false,renderer=null,economie=f
  })();
 
  const salles={forge,bassin,galeries,ascension,cathedrale,usine,seuil,hall,ordre},TEINTE=new T.Color(),VISE=new T.Vector3();let courante=null,suivi=0,dehors=true,vus='',ciel=null;
+ const arch=campaignArchitecture(T);
  async function charger(id){
   if(pretes.has(id))return;for(const g of root.children.filter(o=>o.name==='Blender / '+id))g.removeFromParent();
-  await rendu.zone(id);await salles[id]?.preparer?.();pretes.add(id);rendu.zones.get(id).group.visible=false;
+  await Promise.all([rendu.zone(id),arch.load(id,vie.get(id))]);await salles[id]?.preparer?.();pretes.add(id);rendu.zones.get(id).group.visible=false;
  }
  async function finir(){ciel=await rendu.poserCiel(scene,{fichier:low?'ciel-m':'ciel',intensite:1,dossier:'m19-ile'});ciel.visible=false;await bassin.ready;}
  // Hors de la citadelle (casque VR, outils de création), rien d'elle n'est dessiné ni n'éclaire.
@@ -324,9 +326,9 @@ export function createCitadelleDecor(T,scene,{low=false,renderer=null,economie=f
   if(low)rendu.eloigner(point);rendu.temps.value=reduit?0:now/1000%3600;return id;
  }
  const ancien=s=>({...s,ready:s.ready??Promise.resolve()});
- return {root,sun:lampe,travaux:sas?[...CITADELLE_ZONES,SAS]:CITADELLE_ZONES,charger,finir,suivre,sortir,pret:id=>pretes.has(id),prechauffer:o=>rendu.prechauffer({scene,...o}),rendu,portes,vie,
+ return {root,architecture:arch,sun:lampe,travaux:sas?[...CITADELLE_ZONES,SAS]:CITADELLE_ZONES,charger,finir,suivre,sortir,pret:id=>pretes.has(id),prechauffer:o=>rendu.prechauffer({scene,...o}),rendu,portes,vie,
   forge:ancien(forge),basin:ancien(bassin),tunnel:ancien(galeries),ascent:ancien(ascension),cathedral:ancien(cathedrale),factory:ancien(usine),threshold:ancien(seuil),sentinel:ancien(hall),ordre:ancien(ordre),
-  stats:()=>({zone:courante,vues:vus,pretes:pretes.size,triangles:[...rendu.zones.values()].reduce((n,z)=>n+z.triangles,0)}),dispose(){sortir();rendu.dispose();for(const g of vie.values())g.removeFromParent();lampe.removeFromParent();voute.removeFromParent();root.removeFromParent();}};
+  stats:()=>({zone:courante,vues:vus,pretes:pretes.size,triangles:[...rendu.zones.values()].reduce((n,z)=>n+z.triangles,0)}),dispose(){sortir();arch.dispose();rendu.dispose();for(const g of vie.values())g.removeFromParent();lampe.removeFromParent();voute.removeFromParent();root.removeFromParent();}};
 }
 
 // Partie déjà entrée dans la citadelle : ni île, ni relief, ni ligne de défense à construire ou à dessiner.
