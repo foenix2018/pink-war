@@ -5,7 +5,7 @@ const STATE=Object.freeze({
  open:['VOIE LIBÉRÉE','#94efd9'],
 });
 
-export function buildRailControl(T,group,site,height,{box,rod,cable}){
+export function buildRailControl(T,group,site,height,{box,rod,cable,model=null}){
  const x=site.x-1.16,z=site.z,y=height(x,z);
  const left=x-1.55,right=x+1.24,back=z-1.58,roof=y+2.94;
  // A wayside rain shelter, open on its approach and to the side facing the track.
@@ -25,10 +25,12 @@ export function buildRailControl(T,group,site,height,{box,rod,cable}){
  for(const dx of [-.94,0,.94])
   box('iron',[(left+right)/2+dx,y+1.53,back+.169],[.06,1.59,.065],0,.012);
  // The signal desk remains on the original interaction's approach.
+ if(model){model.position.set(x,y,z);group.add(model);}else{
  box('ash',[x,y+.58,z],[.68,1.16,.71],0,.082);
  box('railPlate',[x,y+.94,z-.07],[.82,.16,.83],0,.062);
  box('dark',[x,y+1.47,z-.14],[.86,.64,.20],0,.064);
  for(const u of [-.23,0,.23])box('iron',[x+u,y+1.05,z+.19],[.075,.061,.099],0,.018);
+ }
  const bx=x+.87;
  box('dark',[bx,y+1.21,back+.20],[.34,.62,.22],0,.052);
  box('blue',[bx,y+1.31,back+.32],[.092,.084,.026],0,.012);

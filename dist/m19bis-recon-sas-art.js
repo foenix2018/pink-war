@@ -2,7 +2,7 @@ import {Assembly,bevelBox,limb,matrix,profile} from './geo.js';
 import {metricUvs} from './m19bis-front-materials.js';
 import {RECON_SAS as P} from './m19bis-recon-sas-plan.js';
 
-export function renderReconSas(T,root,M,surfaces,height,{low=false}={}){
+export function renderReconSas(T,root,M,surfaces,height,{low=false,consoles=null}={}){
  const group=new T.Group();group.name='19bis / sas de reconnaissance';root.add(group);
  const batch=new Assembly(),base=height(P.x,P.z),z=P.z;
  const status=new T.MeshBasicMaterial({color:0xebb079,toneMapped:false});
@@ -47,12 +47,14 @@ export function renderReconSas(T,root,M,surfaces,height,{low=false}={}){
  for(const i of [-2,-1,0,1,2])box(M.iron,P.x+i*1.37,base+4.20,z,.115,.084,1.41,.016);
  const x=P.consoleX,y=height(x,z);
  // The original console footprint and objective remain in place. The cap has an angled face.
+ if(consoles?.recon){consoles.recon.position.set(x,y,z);group.add(consoles.recon);}else{
  box(M.dark,x,y+.10,z,.70,.2,.81,.051);
  box(plate,x,y+.60,z,.54,.91,.64,.06,2.2);
  const cap=profile([[-.40,0],[.32,0],[.35,.17],[-.37,.30]],.62,.026);
  add(cap,M.dark,[x,y+1.02,z]);
  const screen=bevelBox(.47,.026,.29,.008,1);screen.rotateX(.18);
  add(screen,M.blue,[x,y+1.263,z+.022]);
+ }
  for(const [a,b] of [[[x+.26,y+.24,z-.18],[x+.42,y+.22,z-.19]],[[x+.42,y+.22,z-.19],[P.x+P.jambOffset-.64,base+.52,z-.20]]])
   tube(M.dark,a,b,.046);
  batch.build(group);

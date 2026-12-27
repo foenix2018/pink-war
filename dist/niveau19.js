@@ -1,3 +1,4 @@
+import {loadN19ConsoleModels} from './m19-console-models.js?v=1';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
@@ -83,7 +84,7 @@ async function boot(){
  const camera=new T.PerspectiveCamera(59,innerWidth/innerHeight,.065,850),scene=new T.Scene(),leger=p.phone||p.headset||p.artQuality==='low';
  // L'extérieur ne sert plus qu'au casque lancé depuis le menu, aux outils de création et aux reprises d'avant la porte.
  const exterieur=q.get('vr')==='1'||creatorMode(q)==='control'||q.has('aerial')||(q.get('resume')==='0'?0:readM19Checkpoint(characterId)?.stage??0)<3;
- const citadelle=createCitadelleDecor(T,scene,{low:leger,renderer,sas:!exterieur}),art=exterieur?(await import('./m19bis-approach.js?v=eboulis-1-nano-v2')).createApproach(T,scene,{low:leger,interieur:citadelle}):citadelleSeule(citadelle);
+ const citadelle=createCitadelleDecor(T,scene,{low:leger,renderer,sas:!exterieur}),art=exterieur?(await import('./m19bis-approach.js?v=eboulis-1-nano-v2-blender-console-1')).createApproach(T,scene,{low:leger,interieur:citadelle,consoles:await loadN19ConsoleModels(T,leger)}):citadelleSeule(citadelle);
  if(!exterieur){scene.background=new T.Color(0x0d0f16);scene.fog=new T.FogExp2(0x1b1c28,.0026);}
  const suivreDecor=point=>{if(!exterieur||point.z<-179.2||point.x>37.4)citadelle.suivre(point);else citadelle.sortir();};
  async function chargerDecor(){

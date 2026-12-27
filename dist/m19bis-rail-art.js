@@ -1,6 +1,6 @@
 import {dressRailHeader} from './m19bis-rail-header.js';
 import {fitRailWagon} from './m19bis-rail-wagons.js';
-import {buildRailControl} from './m19bis-rail-control-art.js';
+import {buildRailControl} from './m19bis-rail-control-art.js?v=blender-console-1';
 import {Assembly,bevelBox,limb,matrix} from './geo.js';
 import {RAIL_GATE,RAIL_PANEL,RAIL_END,RAIL_PIERS,RAIL_WAGONS,RAIL_TOWERS,makeRailGate,railCollisionParts} from './m19bis-rail-plan.js';
 import {metricUvs} from './m19bis-front-materials.js';
@@ -31,7 +31,7 @@ function screen(T,tag,messages){
  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
  return new T.MeshBasicMaterial({map:tex,toneMapped:false});
 }
-export function buildRail(T,root,M,surfaces,{low=false}={}){
+export function buildRail(T,root,M,surfaces,{low=false,consoles=null}={}){
  const group=new T.Group();group.name='19 bis / 03 Checkpoint ferroviaire';root.add(group);
  const ash=surfaces.burnt,railConcrete=surfaces.bunker,railPlate=surfaces.plate;
  const optics=new T.MeshPhysicalMaterial({color:0x273242,metalness:.20,roughness:.27,emissive:0x6a284e,emissiveIntensity:.42});
@@ -199,7 +199,7 @@ export function buildRail(T,root,M,surfaces,{low=false}={}){
   const y=height(x,z),k=.16+phase(i*7+3)*1.16;
   mesh(i%5?'railRubble':'ash',x,z,[[y-.21,k*(1.35+phase(i)*1.2),k*1.66,0,0,.22],[y+k*.31,k*1.19,k*.64,-.10,.14,.35]],i+37);
  }
- const control=buildRailControl(T,group,RAIL_PANEL,height,{box,rod,cable});
+ const control=buildRailControl(T,group,RAIL_PANEL,height,{box,rod,cable,model:consoles?.rail});
  {
   const x=RAIL_END.x+1.85,z=RAIL_END.z,y=height(x,z);
   box('ash',[x,y+.58,z],[.64,1.18,.72],0,.14);

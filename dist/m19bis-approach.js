@@ -6,7 +6,7 @@ import {paintDeckWear} from './m19bis-deck-layout-art.js';
 import {loadChapter19Treads,chapter19CliffBands} from './m19bis-surface-family.js';
 import {buildRockFaces} from './m19bis-basin-rock-faces.js?v=eboulis-1';
 import {approachRockRings,finishViaductConcrete,attachApproachFringe,finishCitadelSilhouette} from './m19bis-approach-finish.js?v=eboulis-1';
-import {renderReconSas} from './m19bis-recon-sas-art.js';
+import {renderReconSas} from './m19bis-recon-sas-art.js?v=blender-console-1';
 import {approachGroundSample,partitionApproachTriangle,approachGroundColor} from './m19bis-approach-ground.js';
 import {planApproachViaduct,renderApproachViaduct} from './m19bis-viaduct-service.js';
 import {buildOrdreRoom} from './m19bis-ordre-art.js?v=m19-modernisation-19';
@@ -18,7 +18,7 @@ import {buildAscent} from './m19bis-lift-art.js?v=m19-modernisation-14';
 import {buildTunnel} from './m19bis-tunnel-art.js?v=pw-water-2';
 import {buildBasin} from './m19bis-basin-art.js?v=pw-water-1';
 import {buildForge} from './m19bis-forge-art.js?v=m19-modernisation-12';
-import {buildRail} from './m19bis-rail-art.js?v=m19-modernisation-12';
+import {buildRail} from './m19bis-rail-art.js?v=m19-modernisation-12-blender-console-1';
 import {RAIL_ROUTE} from './m19bis-rail-plan.js';
 import {loadFrontMaterials,metricUvs,trenchShade} from './m19bis-front-materials.js';
 import {FRONT_PATH,segmentDistance} from './m19bis-front-plan.js';
@@ -67,7 +67,7 @@ function irregular(T,rings){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
 // `interieur` : salles déjà modelées dans Blender (m19-citadelle-decor.js) ; seul l'extérieur est alors construit ici.
-export function createApproach(T,scene,{low=false,webgpu=false,interieur=null}={}){
+export function createApproach(T,scene,{low=false,webgpu=false,interieur=null,consoles=null}={}){
  scene.background=new T.Color(0x5d616b);scene.fog=new T.FogExp2(0x89909f,.00405);
  const light=new T.DirectionalLight(0xdce5f1,2.5);light.position.set(-49,71,41);scene.add(light,new T.HemisphereLight(0xdbe5ff,0xa7aab8,2.60));
  const fill=new T.DirectionalLight(0xafc9ef,1.06);fill.position.set(17,29,-112);scene.add(fill);
@@ -263,7 +263,7 @@ export function createApproach(T,scene,{low=false,webgpu=false,interieur=null}={
   }
   add(irregular(T,[oct(x,y-s*.28,z,s*1.7,s*1.4,.51),oct(x+.12*s,y+s*.42,z-.16*s,s*.80,s*.64,.7)]),i%3?'concrete':'rock');
  }
- const reconSas=renderReconSas(T,root,M,frontSurfaces,height,{low});
+ const reconSas=renderReconSas(T,root,M,frontSurfaces,height,{low,consoles});
  S.build(root);for(const q of S.items)q.geometry.dispose();S.items.length=0;
  // The two rocked approaches, rail, water vaults and the full viaduct envelope stay clear.
  const slopeFans=createTalusPlan(19,{sample:height,protect:(x,z)=>pathGrade(x,z)<9||z<-84||z>33||PIERS.some(([u,v])=>Math.hypot(u-x,v-z)<2.1),compact:low});
@@ -364,7 +364,7 @@ export function createApproach(T,scene,{low=false,webgpu=false,interieur=null}={
  }
  const glow=new T.PointLight(0xed439f,15,32,1.8);glow.position.set(2,height(END.x,END.z)+3.6,END.z+1);root.add(glow);
  const front=buildFront(T,root,M,{low,surfaces:frontSurfaces});
- const rail=buildRail(T,root,M,frontSurfaces,{low});
+ const rail=buildRail(T,root,M,frontSurfaces,{low,consoles});
  const forge=interieur?.forge??buildForge(T,root,M,frontSurfaces,{low});
  const basin=interieur?.basin??buildBasin(T,root,M,frontSurfaces,{low,webgpu});
  const tunnel=interieur?.tunnel??buildTunnel(T,root,M,frontSurfaces,{low,webgpu});
