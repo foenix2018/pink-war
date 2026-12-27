@@ -23,7 +23,7 @@ import {mountFilmLook} from './film-look.js';
 const cameraFeel=createCameraFeel();let filmLook=null,filmOn=null;
 import {levelArrow,arrowGuidance} from './objective-arrow.js';
 import { ArenaGame, PORTAL, MAX_LEVEL, WEAPONS, starterWeaponIndex, weaponCycleOrder, clamp, segmentSphere, segmentBox, COMBO_WINDOW, PICKUP_HEAL, comboMultiplier } from './game-logic.js';
-import { createScene } from './scene.js?v=stand-blender-1';
+import { createScene } from './scene.js?v=stand-blender-2-hologram';
 import { NoxLabGame } from './nox-lab-game.js?v=noxlab-1';
 import { speakNox, stopNoxVoice } from './nox-voice.js?v=voix-2';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
@@ -49,7 +49,7 @@ import {assistedAim,firingView} from './aim-assist.js';
 import {walkingSurface} from './surface-steps.js';
 import {BREACH_INSTALLATIONS,breachShelter} from './breach-dressing-layout.js';
 import {clearHideoutDebrief} from './hideout-links.js';
-import { ShootingRangeGame,traceTrainingTarget } from './shooting-range.js?v=hub-fluidite-1-porte-1';
+import { ShootingRangeGame,traceTrainingTarget } from './shooting-range.js?v=hub-fluidite-1-porte-2';
 import {sightPoint} from './sight-line.js';
 import {GAME_VERSION,showLaunchError} from './launch-ui.js';
 import {syncMenuArtwork} from './menu-art.js?v=stand-portrait-1';
@@ -617,7 +617,7 @@ function meleeBlowFlight(g){
   markHeroShown(g.player);return g.player.meleeBlow||null;
 }
 function sightTarget(eye,forward){
-  return sightPoint(world.T,eye,forward,{obstacles:world.obstacles,enemies:activeCampaignEnemies(game),turrets:game.turrets,plates:game.mode==='training'?game.targets:[],tracePlate:traceTrainingTarget,time:game.time});
+  return sightPoint(world.T,eye,forward,{obstacles:world.obstacles,enemies:activeCampaignEnemies(game),turrets:game.turrets,plates:game.mode==='training'?game.targets.filter(t=>!t.hologram):[],tracePlate:traceTrainingTarget,time:game.time});
 }
 function aim(hand=game.weapon.dual?game.nextDualHand:'right') {
   if (vr?.mode==='xr') {
@@ -1036,7 +1036,8 @@ function stepFrame(timestamp, xrFrame) {
       allow:view==='third'&&vr.mode==='off'&&game.grapple?.phase==='idle',jump,aim:aiming||mouseAim||touchAimLatched||aimPointers.size>0||vrInput.precision||keys.has('MouseLeft')});
     if(coverMove?.newYaw!=null)yaw=moveYaw=coverMove.newYaw;
     if(coverMove){currentSprinting=false;coverMove.bodyYaw=playerCover.yaw(yaw);coverMove.bodyOffset=playerCover.pose();}
-    game.step(dt, { coverMove,x,z,yaw:coverMove?yaw:facing, moveYaw, xrRunBlend:vr.mode==='xr'?vrInput.runBlend:undefined, xrSprintGrip:vrInput.sprintGrip, gamepadMoving:vrInput.gamepadMoving, touchMoving:vr.mode!=='xr'&&move.id!==null&&!!(move.x||move.y), sprint: currentSprinting, jump,jumpPressed,crouchToggle });
+    game.step(dt, { coverMove,x,z,yaw:coverMove?yaw:facing, moveYaw, xrRunBlend:vr.mode==='xr'?vrInput.runBlend:undefined, xrSprintGrip:vrInput.sprintGrip, gamepadMoving:vrInput.gamepadMoving, gamepadRunBlend:aiming?0:vrInput.gamepadRunBlend, touchMoving:vr.mode!=='xr'&&move.id!==null&&!!(move.x||move.y), sprint: currentSprinting, jump,jumpPressed,crouchToggle });
+    currentSprinting=!!game.movement?.sprint;
     jetpackAudio.update(!!game.player.jetpackActive&&settings.sound,jetpackFuel(game.player));
     cameraFeel.update(dt,{speed:Math.hypot(game.playerVelocity.x,game.playerVelocity.z),grounded:game.player.grounded,verticalSpeed:game.player.verticalSpeed,strafe:x,sprint:currentSprinting,aim:aimBlend});
     try{filmLook ||= mountFilmLook({canvas:document.getElementById('world'),graded:()=>!!world?.renderer?.fpsPresentation?.stats?.().enabled});const on=game.state==='playing'&&vr?.mode!=='xr'&&vr?.mode!=='stereo';if(on!==filmOn){filmOn=on;filmLook.setEnabled(on);}filmLook.update(dt,{health:game.player.hp/100});}catch{}

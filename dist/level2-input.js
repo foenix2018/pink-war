@@ -3,6 +3,7 @@ import {padLook} from './sensitivity-options.js';
 import {createTouchOrbit} from './touch-orbit.js?v=rotation-continue-1';
 import {savePreferredView} from './view-options.js';
 import {touchAnalogSprint} from './locomotion.js';
+import {gamepadTravelMotion} from './gamepad-travel.js';
 export {touchAnalogSprint} from './locomotion.js';
 // M02 official Pink Wars controls adapter.
 // Input mappings are imported from the game's production desktop-input module
@@ -26,10 +27,13 @@ export function createPinkWarsInput(){
   const consumed=menuPadBlocksGameplay(pad)||routeControllerEdges(edges);const repeatCross=heldCross(!consumed&&actions.jump,dt);
   if(consumed){commands.suppressSquare();fireBlocked=true;return {moveX:0,moveZ:0,lookX:0,lookY:0};}
   if(!actions.fire)fireBlocked=false;
+  const move=gamepadTravelMotion(normalized[0],normalized[1]);
+  const keyX=Number(held(keys,...PINK_WARS_KEYS.right))-Number(held(keys,...PINK_WARS_KEYS.left)),keyZ=Number(held(keys,...PINK_WARS_KEYS.back))-Number(held(keys,...PINK_WARS_KEYS.forward));
+  const gamepadMoving=!!(move.x||move.z)&&!keyX&&!keyZ;
   return {
-   gamepadMoving:!!(desktopAxis(normalized[0])||desktopAxis(normalized[1])),
-   moveX:desktopAxis(normalized[0])+(held(keys,...PINK_WARS_KEYS.right)?1:0)-(held(keys,...PINK_WARS_KEYS.left)?1:0),
-   moveZ:desktopAxis(normalized[1])+(held(keys,...PINK_WARS_KEYS.back)?1:0)-(held(keys,...PINK_WARS_KEYS.forward)?1:0),
+   gamepadMoving,gamepadRunBlend:gamepadMoving?move.runBlend:0,
+   moveX:move.x+keyX,
+   moveZ:move.z+keyZ,
    lookX:desktopAxis(normalized[2])*1.6*padLook(),
    lookY:desktopAxis(normalized[3])*1.35*padLook(),
    fire:!!actions.fire&&!fireBlocked,

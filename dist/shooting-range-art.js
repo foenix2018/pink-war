@@ -1,4 +1,5 @@
-import {createRangeHolograms} from './range-hologram.js';
+import {RANGE_HOLOGRAM_PROFILES} from './range-hologram.js?v=live-2';
+import {createStandHologramProjectors} from './stand-hologram-projectors.js?v=1';
 import {attachRangeVentilation} from './range-ventilation.js';
 import {attachRangeVault} from './range-vault-structure.js';
 import {batchStaticGeometry} from './static-geometry-batch.js';
@@ -10,7 +11,7 @@ import {createNeonFixtures} from './neon-fixtures.js';
 import {createCombatSurfaceTextures,metricSurfaceUV} from './combat-surface-textures.js';
 // Self-contained covered range for desktop, mobile and WebXR.
 // Existing local CC0 photo sets stream only when this scene is selected.
-import { targetPosition,TRAINING_BARRIER,RANGE_CONTROLS,TARGET_OUTLINE,RANGE_ARMORY,RANGE_WEAPON_SLOTS,RANGE_ARMORY_SLOTS,RANGE_BAG } from './shooting-range.js?v=hub-fluidite-1-porte-1';
+import { targetPosition,TRAINING_BARRIER,RANGE_CONTROLS,TARGET_OUTLINE,RANGE_ARMORY,RANGE_WEAPON_SLOTS,RANGE_ARMORY_SLOTS,RANGE_BAG } from './shooting-range.js?v=hub-fluidite-1-porte-2';
 import {createHeavyBag,createBagSwing} from './heavy-bag.js';
 import {bevelBox} from './geo.js';
 import {createRangeMaterials} from './shooting-range-materials.js';
@@ -447,7 +448,9 @@ export function createShootingRangeArt(T,scene,options={}){
   for(const name of ['floor','floorWalk','floorBay','metal','trim','partition']){mats[name].envMap=siege.environment;mats[name].envMapIntensity=name.startsWith('floor')?.16:.38;}
   const shadows=createRangeShadows(T,{root,lights:shadowLights,obstacles,casters:shadowCasters,low:!!options.low});
   // Floor stays a walkable surface, never an X/Z blocking collider.
-  const targetGroups=new Map(),holograms=createRangeHolograms(T,root);
+  const targetGroups=new Map(),projectors=createStandHologramProjectors(T,root,{compact:!!options.low});
+ let holoCount=0;
+ const hologramStats=()=>({models:RANGE_HOLOGRAM_PROFILES.length,instances:holoCount,projectors:projectors.stats()});
   const circle=new T.CircleGeometry(1,20);
   const shape=new T.Shape();TARGET_OUTLINE.forEach(([x,y],i)=>i?shape.lineTo(x,y+.94):shape.moveTo(x,y+.94));shape.closePath();
   const silhouette=new T.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:2,steps:1});
@@ -503,7 +506,14 @@ export function createShootingRangeArt(T,scene,options={}){
   let bagSeen=-99,bagTime=0;
   const fpsChapter=createFPSChapter(T,root,{chapter:'range',obstacles,areas:[{id:'armurerie',label:'ARMURERIE / CONFIGURATION',x1:-16,x2:16,z1:24,z2:40},{id:'pas-de-tir',label:'STAND / LIGNES DE TIR',x1:-16,x2:16,z1:-48,z2:24}],low:!!options.low,details:false});
   function update(sim){
-    if(sim)sim.hologramCap=options.low?2:3;holograms.update(sim);
+    if(sim)sim.hologramCap=options.low?2:3;
+    projectors.update(sim,{enabled:!!sim,blender:!!standArt.decor?.actif});
+    holoCount=sim?.targets?.filter(t=>t.hologram).length||0;
+    if(sim?.trainingActive&&sim.trainingDrill==='enemies'&&!sim.hologramProfiles.length){
+      const ps=projectors.stats();
+      if(ps.error&&!sim.hologramError)sim.failHolograms(ps.error);
+      else if(sim.hologramActorsReady&&ps.ready)sim.setHologramProfiles(RANGE_HOLOGRAM_PROFILES);
+    }
     ventilation.update(sim?.time||0);
     const dummy=sim?.meleeDummies?.[0];
     if(dummy){
@@ -552,7 +562,7 @@ export function createShootingRangeArt(T,scene,options={}){
     for(const [id,item] of targetGroups)if(!existing.has(id)){releaseTarget(item);targetGroups.delete(id);}
   }
   function dispose(){
-    holograms.dispose();bag.dispose();bagRing.geometry.dispose();
+    projectors.dispose();bag.dispose();bagRing.geometry.dispose();
     ventilation.dispose();debrief.dispose();fpsChapter.dispose();
     rackFixture?.dispose();controlGroups.forEach(control=>control.dispose());neons.dispose();surfaces.dispose();siege.dispose();outlineMat.dispose();hoverGeometry.dispose();armoryHover.material.dispose();
     clearArmoryModels();displayModels.removeFromParent();shadows.dispose();pbr.dispose();for(const item of targetGroups.values())releaseTarget(item);
@@ -561,8 +571,9 @@ export function createShootingRangeArt(T,scene,options={}){
     circle.dispose();hardwareGeos.forEach(g=>g.dispose());Object.values(mats).forEach(m=>m.dispose());textures.forEach(t=>t?.dispose());
   }
   const vivants=[indoorFill,indoorAmbient,key,key.target,fill,fill.target,...shadowLights.flatMap(l=>[l,l.target]),armoryLamp,armoryLamp.target,
-    ...controlGroups.map(c=>c.root),displayModels,armoryHover,bag.root,...(debrief.ecran?[debrief.ecran]:[])];
-  return {root,obstacles,update,dispose,shadows,vivants,decor:null,ecranTerminal:siege.terminalMaterial,
+    ...controlGroups.map(c=>c.root),displayModels,armoryHover,bag.root,projectors.root,...(debrief.ecran?[debrief.ecran]:[])];
+  const standArt={root,obstacles,update,dispose,shadows,vivants,decor:null,ecranTerminal:siege.terminalMaterial,
     lumieres:{voute:indoorFill,ambiance:indoorAmbient,cle:key,appoint:fill,travees:shadowLights,ratelier:armoryLamp},
-    poserCible(modele){modeleCible=modele;for(const p of Object.values(modele).flat())hardwareGeos.push(p.geometry);for(const item of targetGroups.values())releaseTarget(item);targetGroups.clear();},get armoryRevision(){return armoryVersion;},setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({vault,ventilation:ventilation.stats,debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),architectureBatch,neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size+holograms.stats().instances;},hologramStats:holograms.stats};
+    poserCible(modele){modeleCible=modele;for(const p of Object.values(modele).flat())hardwareGeos.push(p.geometry);for(const item of targetGroups.values())releaseTarget(item);targetGroups.clear();},get armoryRevision(){return armoryVersion;},setArmoryModels,setArmoryHover,enableMaterials:()=>Promise.all([pbr.enable(),surfaces.enable()]),get ready(){return Promise.all([pbr.ready,surfaces.ready]);},stats:()=>({vault,ventilation:ventilation.stats,debrief:debrief.snapshot(),fps:fpsChapter.stats(),...pbr.stats(),surfaces:surfaces.stats(),architectureBatch,neons:neons.stats(),ambiance:siege.stats(),shadows:shadows.stats(),armoryModels:displayModels.children.filter(s=>s.children.length).length}),get targetCount(){return targetGroups.size+holoCount;},hologramStats};
+  return standArt;
 }

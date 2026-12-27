@@ -128,7 +128,7 @@ def forum(k,rg):
     for x in(-24.2,-11.0): banniere(k,x,26.98,(0,0,1));banniere(k,x,26.96,(0,0,-1)) if 0 else None
     # refuge : couchages d'urgence, réserves d'eau, malles, filet au-dessus des couchages
     [lit_camp(k,-25.6,Y,zz,np.pi/2,rg,o) for zz,o in((15.2,True),(16.6,True))];filet(k,-26.6,-23.4,14.0,17.6,-1.75,rg,.30)
-    citerne(k,-13.4,Y,26.0);jerrycan(k,-12.5,Y,26.2,.1);jerrycan(k,-12.3,Y,26.2,-.05,'sable');jerrycan(k,-12.1,Y,26.25,.05);malle(k,-25.9,Y,26.2,.03);malle(k,-25.9,Y+.35,26.2,-.08,.66,.28,.40,'sable');malle(k,-24.9,Y,26.25,.05,.80,.34,.46,'vertm');paquetage(k,-24.9,Y+.36,26.2,.2,rg);[paquetage(k,x_,Y,26.35,.15*i,rg,i%2==0) for i,x_ in enumerate((-20.6,-19.9,-17.4))]
+    citerne(k,-13.4,Y,26.0);jerrycan(k,-12.5,Y,26.2,.1);jerrycan(k,-12.3,Y,26.2,-.05,'sable');jerrycan(k,-12.1,Y,26.25,.05);malle(k,-25.9,Y,26.2,.03);malle(k,-25.9,Y+.35,26.2,-.08,.66,.28,.40,'sable');malle(k,-24.9,Y,26.25,.05,.80,.34,.46,'vertm');paquetage(k,-24.9,Y+.36,26.2,.2,rg);[(paquetage(k,x_,Y,26.35,.15*i,rg,i%2==0) if x_==-20.6 else hors_degagement(k,paquetage,k,x_,Y,26.35,.15*i,rg,i%2==0)) for i,x_ in enumerate((-20.6,-19.9,-17.4))]
     affiche(k,'garde',-15.1,Y+1.95,13.16,1,1.7,1.17);affiche(k,'rations',-10.55,Y+1.75,13.16,1,.80,1.12);affiche(k,'consignes',-9.55,Y+1.75,13.16,1,.80,1.12)
     # enseigne de la salle de repos
     k.boite('noir',-18.5,Y+2.92,28.30,3.4,.34,.07,.010,seg=2);lettres(k,'laiton','SALLE DE REPOS',(-18.5,Y+2.93,28.262),(0,0,-1),.17,.014);k.boite('led',-18.5,Y+2.735,28.28,3.1,.010,.03,0)

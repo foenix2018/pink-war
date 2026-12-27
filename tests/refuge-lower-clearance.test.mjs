@@ -67,7 +67,7 @@ test('the west edge collision protects the entire original low landing without b
 import {decorAssetURL} from '../dist/m18-rendu.js';
 test('only the affected rooms refresh their baked geometry and desktop/mobile lightmaps',()=>{
  const root=new URL('https://pink-wars.test/assets/planque/');
- for(const zone of ['cour','couloir','armes','quai','centre','ouest','rue'])for(const ext of ['.bin.gz','-lm.webp','-lm-m.webp','-lm-m.pwt.gz'])assert.equal(decorAssetURL(zone+ext,root).searchParams.get('v'),'refuge-circulation-2');
+ for(const zone of ['cour','couloir','armes','quai','centre','ouest','rue'])for(const ext of ['.bin.gz','-lm.webp','-lm-m.webp','-lm-m.pwt.gz'])assert.equal(decorAssetURL(zone+ext,root).searchParams.get('v'),zone==='cour'?'refuge-repos-3':'refuge-circulation-2');
  assert.equal(decorAssetURL('repos.bin.gz',root).search,'');assert.equal(decorAssetURL('cour-env.webp',root).search,'');assert.equal(decorAssetURL('cour.bin.gz',new URL('https://pink-wars.test/assets/m18/')).search,'');
 });
 import {gunzipSync} from 'node:zlib';
@@ -93,4 +93,13 @@ test('the published-format Blender geometry has a continuous real top tube along
   }
  }
  for(let z=44.91;z<50.70;z+=.02)assert.ok(intervals.some(([a,b])=>a<=z&&z<=b),`Missing visual rail at z=${z.toFixed(2)}`);
+});
+
+
+test('salle de repos : les deux côtés du seuil restent libres sans saut pour les deux héros',()=>{
+ const world=actualLayout();
+ for(const hero of ['ghju','lylu'])for(const x of [-19.25,-17.75]){
+  const {game,doors}=session(world,hero),a=point(x,25.65,-4.6),b=point(x,27.4,-4.6);
+  Object.assign(game.player,a,{grounded:true,verticalSpeed:0});walkNode(game,doors,b,{flat:true});walkNode(game,doors,a,{flat:true});
+ }
 });

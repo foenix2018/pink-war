@@ -9,6 +9,7 @@ import { clamp, segmentBox, segmentSphere, traceEnemyHit } from './game-logic.js
 import { portalIndicators } from './portal-indicator.js';
 import { createObjectiveGuide, objectiveIndicator } from './objective-guidance.js';
 import {routeControllerEdges} from './controller-journal.js';
+import {gamepadTravelMotion} from './gamepad-travel.js';
 import { DesktopGamepadInput, desktopAxis, DESKTOP_BUTTONS, createHeldCross, createPadCommandEdges, desktopActionPressed } from './desktop-input.js';
 import { cancelXRFire,syncTrackedHands,xrControllerSources,xrControllerPose,xrInputsVisible,xrPad } from './xr-hands.js';
 import { WEAPON_FRAME, weaponOptic } from './weapons.js';
@@ -487,7 +488,7 @@ export class VRController {
         const motion=(this.xrStick ||= createXRStickMotion()).read(axes,{tracked:focusReady&&phase==='playing'&&!skillsConsumed});
         result.x=motion.x;result.z=motion.z;result.runBlend=motion.runBlend;result.sprint ||= motion.sprint;
       }else if(side&&tracked){
-        result.x+=axis(axes[stick]);result.z+=axis(axes[stick+1]);
+        const motion=gamepadTravelMotion(axes[stick],axes[stick+1]);result.x+=motion.x;result.z+=motion.z;result.gamepadRunBlend=motion.runBlend;
         result.sprint ||= pressed(pad.buttons[DESKTOP_BUTTONS.sprint]);
       }
       if (main) {

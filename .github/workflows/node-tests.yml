@@ -26,7 +26,13 @@ jobs:
           node --check dist/at-home-assets.js
           node --check dist/world-art.js
           node --check dist/shooting-range-art.js
-          node --check dist/campaign-art.js
+          # Les niveaux ont désormais des modules de campagne séparés.
+          node --check dist/campaign-zone-progression.js
+          node --check dist/campaign-combat-effects.js
+          node --check dist/planque.js
+          node --check dist/civil-directional-motion.js
+          node --check dist/lylu-civil-hideout.js
+          node --check dist/m20-v50-loader-patches.js
           node --check dist/entry.js
           node --check dist/xr-hands.js
           node --check dist/hearing.js

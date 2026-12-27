@@ -6,8 +6,8 @@ export const gamepadsNow=()=>readGamepadList().filter(Boolean);
 export const isDualShock4=pad=>!!pad&&/dualshock\s*4|wireless controller|054c.*(?:05c4|09cc|0ba0)/i.test(pad.id||'');
 export const controllerLabel=pad=>isDualShock4(pad)?'DUALSHOCK 4':pad?.id?.includes('DualSense')?'DUALSENSE':'MANETTE';
 export const PS4_CONTROLS=Object.freeze({
-  move:'Stick gauche',look:'Stick droit',aim:'L2',fire:'R2',jump:'Croix',
-  reload:'L1',next:'Triangle (défiler), Rond (valider)',crouch:'Rond',sprint:'L3',
+  move:'Stick gauche · marche / course progressive',look:'Stick droit',aim:'L2',fire:'R2',jump:'Croix',
+  reload:'L1',next:'Triangle (défiler), Rond (valider)',crouch:'Rond',sprint:'Stick gauche à fond (L3 : sprint renforcé)',
   interact:'R1',melee:'Carré bref',charge:'Carré maintenu 0,45 s',quickUse:'Croix directionnelle',quickSelect:'Croix directionnelle',journal:'Pavé tactile / SHARE',pause:'OPTIONS'
 });
 // Keep gamepad detection and all the real bindings, but remove the floating

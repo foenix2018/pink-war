@@ -16,7 +16,7 @@ import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
-import {createCampaignRec03} from './campaign-rec03.js';
+import {createCampaignRec03} from './campaign-rec03.js?v=checkpoint-2';
 import {M13_REC03_SITE} from './m13-rec03-site.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL} from './mission-quality.js';
 import {createAcoustics,mix as acousticMix} from './m13-acoustics.js?v=hf-v1';
@@ -66,7 +66,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m13-layout.js';
 import {createM13Art} from './m13-art.js?v=pweis-ventilation-1';
-import {createM13Mission} from './m13-mission.js?v=pweis-stase-1';
+import {createM13Mission} from './m13-mission.js?v=pweis-stase-2';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
@@ -205,7 +205,7 @@ function setupPlayer(){
   extendObstacles:list=>[...list,...m13Doors.colliders],setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on)}});
  game.campaignPropTarget=(start,end,max,b)=>!b.hostile&&!b.partner&&!b.companion?rec03?.hitbox(start,end,max):null;
- game.onCampaignPropImpact=target=>{if(target.id==='rec03')rec03?.impact(game);};
+ game.onCampaignPropImpact=target=>{if(target.id==='rec03'&&rec03)mission.recordRec03Impact(rec03.impact(game));};
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
  const pm={dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),
@@ -236,7 +236,7 @@ function startMission(){playerCover.show(false);
  mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
- arrivalPresentation?.reset();rec03?.reset();
+ arrivalPresentation?.reset();rec03?.reset(mission?.rec03Health);
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
  for(const o of pickupMeshes.values()){o.userData.dispose?.();scene.remove(o);}pickupMeshes.clear();
@@ -418,7 +418,7 @@ function gameTick(dt){
  m13Doors.update(dt,[game.player,...game.enemies]);
  const coverMove=playerCover.step(game.player,game.obstacles,{dt,x,z,yaw,allow:view==='third'&&!!playerRig&&!xr?.active&&game.grapple?.phase==='idle',jump,aim:mouseAim||touch.aim||controls.aim||heldFire||touch.fire||controls.fire});
  if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
- game.step(dt,{coverMove,x,z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!coverMove&&sprint,jump,jumpPressed,crouchToggle});
+ game.step(dt,{coverMove,x,z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,gamepadRunBlend:controls.gamepadRunBlend,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!coverMove&&sprint,jump,jumpPressed,crouchToggle});
  art.partner?.step?.(game,mission.stage,dt,subtitle?.who);
  heroAudio.update(game,enableAudio);
  missionTime+=dt;weaponFeel.update(dt);snapCamera();
@@ -458,8 +458,9 @@ function gameTick(dt){
  if(running){
   mission.update(dt);
   const site=M13_REC03_SITE;
-  if(!rec03&&Math.hypot(game.player.x-site.x,game.player.z-site.z)<37)
-   rec03=createCampaignRec03(T,scene,site,{notice});
+  if(!rec03&&Math.hypot(game.player.x-site.x,game.player.z-site.z)<37){
+   rec03=createCampaignRec03(T,scene,site,{notice});rec03.reset(mission.rec03Health);
+  }
   rec03?.update(game,{active:true,neutralized:mission.done.includes('security')});
  }
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);

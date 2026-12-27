@@ -515,7 +515,7 @@ function gameTick(dt){
  const riding=mission.updatePrimeLift(dt);if(riding&&game.grapple&&game.grapple.phase!=='idle')game.grapple.phase='idle';
  const coverMove=playerCover.step(game.player,game.obstacles,{dt,x,z,yaw,allow:!riding&&view==='third'&&!!playerRig&&!xr?.active&&game.grapple?.phase==='idle',jump,aim:mouseAim||touch.aim||controls.aim||heldFire||touch.fire||controls.fire});
  if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
- game.step(dt,{coverMove,x:riding?0:x,z:riding?0:z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!coverMove&&sprint,jump:!riding&&jump,jumpPressed:!riding&&jumpPressed,crouchToggle});
+ game.step(dt,{coverMove,x:riding?0:x,z:riding?0:z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,gamepadRunBlend:controls.gamepadRunBlend,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!coverMove&&sprint,jump:!riding&&jump,jumpPressed:!riding&&jumpPressed,crouchToggle});
  art.partner?.step(game,mission.stage,dt,subtitle?.who);
  heroAudio.update(game,enableAudio);
  missionTime+=dt;weaponFeel.update(dt);snapCamera();

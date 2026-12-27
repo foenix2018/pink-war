@@ -50,7 +50,7 @@ import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=homepod-direct-1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=formes-clinique-2';
 import {extendRefugeLayout} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3';
-import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-dortoir-lylu-5-raccords-3-antony-1';
+import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-dortoir-lylu-5-raccords-3-antony-nu-1';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=chambres-eteintes-2';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=atelier-mur-nord-2';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';

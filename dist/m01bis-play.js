@@ -61,6 +61,7 @@ import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
 import {missionVRRequested} from './mission-view-continuity.js';
 import {applyHideoutPreparation,readHideoutProfile,recordHideoutArrival} from './hideout-state.js';
+import {gamepadTravelMotion,gamepadRunning} from './gamepad-travel.js';
 import {m01StickMotion,createM01PadSprint,M01_GAMEPAD} from './m01-gamepad.js';
 import {readM01Checkpoint,readM01ExtensionCheckpoint} from './checkpoint-index.js';
 import {migrateM01ToRebuilt,chapterOneNext,planM01Entry} from './m01bis-integration.js?v=creuset-1';
@@ -226,7 +227,7 @@ function pollPad(dt,blocked){
  const jump=edges.has('jump')||hold;
  if(consumed){padCommands.suppressSquare();padFireBlocked=true;padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;return;}
  if(!blocked&&edges.has('charge'))hudCommand('charge');if(!blocked&&edges.has('melee'))hudCommand('melee');
- padMoving=m01StickMotion(pad.axes[0]||0,pad.axes[1]||0);
+ padMoving=gamepadTravelMotion(pad.axes[0]||0,pad.axes[1]||0);
  padBoost=padSprint.update(padMoving,sprint,blocked);
  if((pad.buttons[7]?.value||0)<=.45)padFireBlocked=false;padFiring=!blocked&&!padFireBlocked&&(pad.buttons[7]?.value||0)>.45;padAim=!blocked&&(pad.buttons[6]?.value||0)>.40;
  if(action){
@@ -816,7 +817,7 @@ async function boot(){
   }
   fps.events(events,aiming);consumeChapterAudio(events,g,player.yaw);
  }
- let rig=null,rigTask=null,rigSuit=0,gloveFactory,traceSight,rigMoving=false,rigSprint=false,rigFiring=false;
+ let rig=null,rigTask=null,rigSuit=0,gloveFactory,traceSight,rigMoving=false,rigSprint=false,rigFiring=false,analogRigRun=false;
  const loadRig=()=>{
   if(rigTask)return rigTask;
   rigTask=Promise.all([import('./level2-player.js'),import('./hands.js'),import('./sight-line.js')]).then(async ([avatars,hands,sight])=>{
@@ -1012,7 +1013,8 @@ async function boot(){
       if(!player.jumpY&&rising<0){rising=0;armorFlight.grounded=true;armorFlight.jetpackActive=false;armorFlight.jetpackArmed=false;armorFlight.nps03Pulse=0;}
      }
      const x=controls?.x??(held('KeyD','ArrowRight')-held('KeyA','KeyQ','ArrowLeft')+(mobile?.x||joystick.x)+padMoving.x),z=controls?.z??(held('KeyS','ArrowDown')-held('KeyW','KeyZ','ArrowUp')+(mobile?.z||joystick.z)+padMoving.z);
-     rigSprint=!player.crouched&&!controls?.aim&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=playerTravelSpeed({crouched:player.crouched,sprint:rigSprint,runBlend:padMoving.runBlend,xr:controls?{runBlend:controls.runBlend,sprintGrip:controls.sprintGrip,aim:controls.aim}:null})*(controls?1:travelScale({touch:!!(mobile?.x||mobile?.z||joystick.x||joystick.z),gamepad:!!(padMoving.x||padMoving.z)})),n=Math.max(1,Math.hypot(x,z));
+     const analogOnly=!controls&&!!(padMoving.x||padMoving.z)&&!(mobile?.x||mobile?.z||joystick.x||joystick.z||held('KeyD','ArrowRight','KeyA','KeyQ','ArrowLeft','KeyS','ArrowDown','KeyW','KeyZ','ArrowUp'))&&!padAim;let traveled=0;
+     rigSprint=!player.crouched&&!controls?.aim&&(controls?.sprint??!!(held('ShiftLeft','ShiftRight')||padBoost||mobile?.sprint));const speed=playerTravelSpeed({crouched:player.crouched,sprint:rigSprint,runBlend:analogOnly?padMoving.runBlend:0,xr:controls?{runBlend:controls.runBlend,sprintGrip:controls.sprintGrip,aim:controls.aim}:null})*(controls?1:travelScale({touch:!!(mobile?.x||mobile?.z||joystick.x||joystick.z),gamepad:!!(padMoving.x||padMoving.z)})),n=Math.max(1,Math.hypot(x,z));
      const yaw=controls?.moveYaw??player.yaw;
      const flags=space();
      let vaultMoved=false;
@@ -1045,8 +1047,9 @@ async function boot(){
       const slices=simulationSlices(dt);
       for(let k=0;k<slices.count;k++)walkInStation(coverMove?coverMove.vx*slices.dt:(x*Math.cos(yaw)+z*Math.sin(yaw))*speed*slices.dt/n,
         coverMove?coverMove.vz*slices.dt:(z*Math.cos(yaw)-x*Math.sin(yaw))*speed*slices.dt/n,flags);
-      rigMoving=coverMove?coverMove.moving:player.x!==oldX||player.z!==oldZ;
+      rigMoving=coverMove?coverMove.moving:player.x!==oldX||player.z!==oldZ;traveled=Math.hypot(player.x-oldX,player.z-oldZ)/Math.max(dt,1e-6);
      }
+     analogRigRun=gamepadRunning(analogOnly,analogRigRun,{speed:traveled,runBlend:padMoving.runBlend,crouched:player.crouched,covered:!!coverMove});rigSprint=rigSprint||analogRigRun;
      armorFlight.mantleBlocked=stage<8&&!vaultMoved&&!rigMoving&&!player.jumpY&&!rising&&z<-.29
        ?(armorFlight.mantleBlocked||0)+dt:0;
      if(stage<27&&!vaultMoved){

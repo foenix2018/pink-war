@@ -88,12 +88,12 @@ export function createPadCommandEdges(){
 }
 // Canonical labels for HUD, help and options guide.
 export const CONTROLLER_GUIDE=Object.freeze([
- ['left-stick','Stick gauche','Se déplacer'],['right-stick','Stick droit','Orienter la caméra'],
+ ['left-stick','Stick gauche','Marcher / courir progressivement'],['right-stick','Stick droit','Orienter la caméra'],
  ['cross','✕ Croix','Saut / double saut selon tenue'],['circle','○ Rond','Menu : retour • jeu : accroupi / couvert • valider l’arme'],
  ['square','□ Carré','Appui court : poing/pied • appui long 0,45 s : charge'],
  ['triangle','△ Triangle','Arme suivante (maintenir pour défiler) • ○ valide'],
  ['l1','L1','Recharger'],['r1','R1','Interagir / ouvrir / fermer / valider'],
- ['l2','L2','Viser'],['r2','R2','Tirer'],['l3','L3','Courir'],['dpad','Croix directionnelle','Menu : naviguer • jeu : ← Grenade • ↑ Arc • → Grappin • ↓ Bouclier selon tenue'],
+ ['l2','L2','Viser'],['r2','R2','Tirer'],['l3','L3','Sprint renforcé (optionnel)'],['dpad','Croix directionnelle','Menu : naviguer • jeu : ← Grenade • ↑ Arc • → Grappin • ↓ Bouclier selon tenue'],
  ['options','OPTIONS','Pause'],['share','SHARE / pavé tactile','Journal de mission']
 ]);
 export function createControllerGuide(doc=globalThis.document){

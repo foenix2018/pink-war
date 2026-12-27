@@ -1,10 +1,11 @@
-// Canonical Blender assets, rendered as training projections; never registered
-// as combat AI. Static rest-pose geometry shared by all instances.
+// Legacy mesh viewer and shared safe spawn slots. In the actual stand, the
+// targets now use the same articulated actor and hit zones as the campaign.
 export const RANGE_HOLOGRAM_MODELS=Object.freeze([
- {id:'br11',label:'BR-11',file:'BR11_Brute_Lite.glb',height:2.66,hover:0},
- {id:'se03',label:'SE-03',file:'se03-sentinel.glb',height:4.35,hover:0},
- {id:'s19',label:'S-19',file:'sonde-s19-i2-lite.glb',height:1.55,hover:1.45}
+ {id:'br11',label:'BR-11',form:'brute',file:'BR11_Brute_Lite.glb',height:2.66,hover:0,width:2.9,depth:2.2},
+ {id:'se03',label:'SE-03',form:'sentinel',file:'se03-sentinel.glb',height:4.40,hover:0,width:4.0,depth:3.75},
+ {id:'s19',label:'S-19',form:'probe',file:'sonde-s19-i2-lite.glb',height:1.55,hover:2.7,width:2.4,depth:2.0}
 ]);
+export const RANGE_HOLOGRAM_PROFILES=Object.freeze(RANGE_HOLOGRAM_MODELS.map(({file,...model})=>Object.freeze(model)));
 export const HOLO_GRID=Object.freeze({w:36,h:48});
 export const HOLO_SLOTS=Object.freeze([8,-8,-24,-39].flatMap(z=>[-7,-3.5,0,3.5,7].map(x=>Object.freeze({x,z}))));
 export function availableHologramSlots(profile,obstacles,targets,lastSlot){
@@ -97,4 +98,42 @@ export function createRangeHolograms(T,root,{loader=null}={}){
   for(const [id,item] of instances)if(!keep.has(id))remove(id,item);
  }
  return {update,stats:()=>({models:models.size,instances:instances.size,triangles:[...models.values()].reduce((s,m)=>s+m.triangles,0),error}),dispose(){disposed=true;for(const [id,m]of instances)remove(id,m);for(const m of models.values())m.geometry.dispose();models.clear();material.dispose();tex.dispose();}};
+}
+
+// Projection treatment of the actual game actor. Never mutate the factory's
+// shared materials; preserve identifying optical/core colors and geometry.
+export function createHologramActorPresentation(T,root){
+ const records=new Map(),copies=new Map();let disposed=false,lastScan=-Infinity;
+ const tint=new T.Color(0x75dbea),emission=new T.Color(0x227eac);
+ function clone(original){
+  if(!original?.clone)return original;
+  if(copies.has(original))return copies.get(original);
+  const m=original.clone();m.transparent=true;m.depthWrite=false;
+  if(m.color){const c=m.color;const optical=c.r>c.g*1.6&&c.r>c.b*1.6;
+   if(!optical)c.lerp(tint,.55);}
+  if(m.emissive){m.emissive.lerp(emission,.42);m.emissiveIntensity=Math.max(.35,m.emissiveIntensity||0);}
+  if('toneMapped'in m)m.toneMapped=false;
+  copies.set(original,m);return m;
+ }
+ function update(target,time){
+  if(disposed||!target)return;
+  root.userData.noWorldShadow=true;
+  if(time-target.born<.7||time<lastScan||time-lastScan>.2){lastScan=time;root.traverse(o=>{
+   if(!o.isMesh||!o.material)return;
+   o.castShadow=false;o.receiveShadow=false;o.userData.noWorldShadow=true;
+   const prior=records.get(o);
+   if(prior&&o.material===prior.projected)return;
+   const original=o.material,projected=Array.isArray(original)?original.map(clone):clone(original);
+   records.set(o,{original,projected});o.material=projected;
+  });}
+  const fadeIn=Math.max(0,Math.min(1,(time-target.born)/.45));
+  const fadeOut=target.hit?Math.max(0,1-(time-target.hitAt)/.42):1;
+  const opacity=.82*fadeIn*fadeOut*(.96+.04*Math.sin(time*16+target.id));
+  for(const copy of copies.values())copy.opacity=opacity;
+  root.visible=opacity>.01;
+ }
+ return {update,stats:()=>({meshes:records.size,materials:copies.size}),dispose(){
+  if(disposed)return;disposed=true;for(const [mesh,r]of records){if(mesh.material===r.projected)mesh.material=r.original;}
+  for(const m of copies.values())m.dispose?.();records.clear();copies.clear();
+ }};
 }

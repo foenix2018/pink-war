@@ -411,7 +411,7 @@ function tick(dt,frame){
  const jump=jumpEdge||c.jump||t.jump,coverMove=cover.step(game.player,colliders,{dt,x,z,yaw,allow:view==='third'&&!!rig&&!xr?.active,jump,aim:aiming||held||c.fire||t.fire});
  if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
  game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,coverMove,sprint:!coverMove&&sprint,jump,jumpPressed:jumpEdge||c.jumpPressed,crouchToggle:crouch||c.crouchToggle,
-  gamepadMoving:c.gamepadMoving,touchMoving:t.x!==0||t.z!==0});
+  gamepadMoving:c.gamepadMoving,gamepadRunBlend:c.gamepadRunBlend,touchMoving:t.x!==0||t.z!==0});
  if((seq.snapshot().foundryActive||world.foundryHeat()>.27)&&game.time>=nextHeat&&world.hazardAt?.(game.player.x,game.player.z,game.time,game.player.elevation)&&
     game.player.elevation<world.height(game.player.x,game.player.z)+.55){
    nextHeat=game.time+.9;game.damage(Math.max(4,Math.round(14*world.foundryHeat())));textNotice(seq.snapshot().foundryActive?'Dégage de la coulée !':'Métal encore brûlant · laisse refroidir !',1.3,true);

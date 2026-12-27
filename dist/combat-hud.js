@@ -12,6 +12,7 @@ import {nanoRecipes,nanoSnapshot,nanoMagazineCapacity} from './nano-forge.js';
 // Shared combat HUD for M01, M02, the Arena and the Range (book §11: health and ammunition always on screen,
 // everything else contextual). One DOM, one stylesheet: each engine mounts it and feeds it its game state.
 // The legacy readouts of each engine stay in the page, hidden by `body.pw-unified-hud`, so their logic is untouched.
+import {installHudInputMode} from './hud-input-mode.js?v=pad-1';
 import {hudIcon,restoreHudContrast,skinCombatControls} from './hud-appearance.js';
 import {WEAPONS,weaponCycleOrder} from './game-logic.js';
 import {paintCompanionPortrait} from './companion-portrait.js?v=phase-shell-v2-face-1';
@@ -106,7 +107,7 @@ export function combatOuvert(game,calme=''){
 
 
 export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage = false, aimView = null, onAction = null, onWeaponChange = null } = {}) {
-  const doc=document;ensureStylesheet(doc);restoreHudContrast(doc);skinCombatControls(doc);
+  const doc=document;ensureStylesheet(doc);restoreHudContrast(doc);skinCombatControls(doc);installHudInputMode(doc);
   const root=doc.createElement('section');root.className='pw-hud';root.dataset.layout='immersion';root.setAttribute('aria-label','État de combat');
   root.innerHTML=`<div class="pw-hud-blood" aria-hidden="true"></div><button type="button" class="pw-hud-mission pw-glass" aria-expanded="false" aria-label="Afficher l’objectif">${hudIcon('objective')}<span></span></button>
     <section class="pw-hud-guide pw-glass" hidden aria-label="Guidage de mission"><div class="pw-guide-heading"><small></small><span class="pw-guide-route"><i aria-hidden="true">↑</i><b></b></span></div><p class="pw-guide-title"></p><p class="pw-guide-instruction"></p><progress max="1" hidden aria-label="Avancement de la manœuvre"></progress></section><section class="pw-hud-objective pw-glass" hidden aria-label="Objectif actuel"><small></small><p></p></section>

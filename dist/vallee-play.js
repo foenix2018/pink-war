@@ -186,7 +186,7 @@ async function boot(){
 
  function avancer(dt,c,mx,mz,saut){
   const player=game.player,coverMove=playerCover.step(player,game.obstacles,{dt,x:mx,z:mz,yaw,allow:view==='third'&&!!rig,jump:saut,aim:false});if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
-  game.step(dt,{coverMove,x:mx,z:mz,yaw,moveYaw:c.moveYaw??yaw,sprint:!coverMove&&(c.sprint||touch.state.sprint||touchSprint),jump:saut,jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle});
+  game.step(dt,{coverMove,x:mx,z:mz,yaw,moveYaw:c.moveYaw??yaw,gamepadMoving:c.gamepadMoving,gamepadRunBlend:c.gamepadRunBlend,touchMoving:!!(touch.state.x||touch.state.z),sprint:!coverMove&&(c.sprint||touch.state.sprint||touchSprint),jump:saut,jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle});
   jumpPressed=crouch=false;return coverMove;
  }
  function frame(now){

@@ -706,7 +706,7 @@ function update(dt){
  const jump=queuedJump||c.jump||t.jump,coverMove=cover.step(game.player,colliders,{dt,x,z,yaw,allow:view==='third'&&!!rig&&!xr?.active,jump,aim:aiming||held||c.fire||t.fire});
  if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
  game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,coverMove,sprint:!coverMove&&sprint,jump,jumpPressed:queuedJump||c.jumpPressed,crouchToggle:crouch||c.crouchToggle,
-  gamepadMoving:c.gamepadMoving,touchMoving:t.x!==0||t.z!==0,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim});
+  gamepadMoving:c.gamepadMoving,gamepadRunBlend:c.gamepadRunBlend,touchMoving:t.x!==0||t.z!==0,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim});
  queuedJump=crouch=false;if(phase==='gallery'){tickPatrols();portails?.sync(game,performance.now()*.001,true);}camera();
  if(melee||c.melee){const {direction}=aimRay();game.melee(direction);}if(charge||c.charge){const {origin,direction}=aimRay();game.throwCharge(origin,direction);}melee=charge=false;
  if(fireEdge)fire.press(game.time);

@@ -1,11 +1,11 @@
 import { MAX_SIMULATION_STEP, simulationSlices } from './frame-timing.js';
 import {shotIntersection} from './world-collision.js';
 import {RANGE_TERMINALS,traceRangeTerminal} from './range-terminal-layout.js';
-import { ArenaGame, WEAPONS, GROZA_GRENADE, segmentBox,weaponAllowedForCharacter } from './game-logic.js';
-import {availableHologramSlots,hologramContains} from './range-hologram.js';
+import { ArenaGame, WEAPONS, GROZA_GRENADE, segmentBox,weaponAllowedForCharacter,traceEnemyHit } from './game-logic.js';
+import {availableHologramSlots,hologramContains,RANGE_HOLOGRAM_PROFILES} from './range-hologram.js?v=live-2';
 import { CHARGE_MAX } from './armor-combat.js';
 
-// Shooting range: target-only simulation with the unchanged Pink War weapon
+// Shooting range: plate drills and simulated campaign actors, with unchanged Pink War weapon
 // handling, audio and VR aiming. Distances are from the firing line z=22.
 export const TRAINING_BARRIER=Object.freeze({z:19.12,stopZ:19.80,height:1.13,width:25.5});
 export const RANGE_CONTROLS=Object.freeze([-2,-1,0,1,2].map(lane=>Object.freeze({x:lane*4.6+.55,y:1.25,z:20.05})));
@@ -59,6 +59,7 @@ export function trainingStage(time){
 }
 export function trainingSpeed(time){return Math.min(1.5,.6+Math.max(0,time)/180);}
 export function targetPosition(target,time){
+  if(target.hologram&&target.actor)return {x:target.actor.x,y:(target.actor.elevation||0)+target.actor.aimHeight,z:target.actor.z};
   const age=Math.max(0,Math.min(time,target.hitAt??Infinity)-target.born),s=target.speed;
   if(target.kind==='lateral')return {x:target.x+Math.sin(age*1.2*s+target.phase)*target.range,y:target.y,z:target.z};
   if(target.kind==='depth')return {x:target.x,y:target.y,z:target.z+Math.sin(age*1.0*s+target.phase)*target.range};
@@ -68,6 +69,11 @@ export function traceTrainingTarget(origin,direction,target,time){
   if(!target||target.hit||target.expired||time<(target.readyAt??-Infinity))return null;
   const pos=targetPosition(target,time),len=Math.hypot(direction.x,direction.y,direction.z);
   if(len<1e-5||direction.z>=-.001)return null;
+  if(target.hologram&&target.actor){
+    const end={x:origin.x+direction.x/len*150,y:origin.y+direction.y/len*150,z:origin.z+direction.z/len*150},hit=traceEnemyHit(origin,end,target.actor);
+    if(!hit)return null;const t=hit.t,point={x:origin.x+(end.x-origin.x)*t,y:origin.y+(end.y-origin.y)*t,z:origin.z+(end.z-origin.z)*t};
+    return {target,position:pos,point,distance:150*t,zone:hit.zone,multiplier:hit.multiplier,bullseye:hit.zone==='weakpoint'||hit.zone==='head',points:hit.zone==='weakpoint'?150:hit.zone==='head'?125:hit.zone==='limb'?45:80};
+  }
   const t=(pos.z-origin.z)/direction.z;
   if(t<=0)return null;
   const x=origin.x+direction.x*t,y=origin.y+direction.y*t;
@@ -89,7 +95,8 @@ export class ShootingRangeGame extends ArenaGame {
     this.trainingCombo=0;this.trainingBestCombo=0;this.targetDelay=.2;
     this.targetTransition=.46;
     this.pendingHits=[];
-    this.trainingActive=false;this.trainingElapsed=0;this.trainingDrill='targets';this.rangeDrillChoice=false;this.hologramProfiles=[];this.hologramError='';this.lastHologramSlot=null;
+    this.trainingActive=false;this.trainingElapsed=0;this.trainingDrill='targets';this.rangeDrillChoice=false;this.hologramProfiles=[];this.hologramError='';this.lastHologramSlot=null;this.holoShots=new Map();this.holoBulletShot=new Map();this.holoShotSerial=0;
+    this.hologramKills=0;
     this.meleeDummies=[{id:'sac-de-frappe',dummy:true,name:'Sac de frappe',x:RANGE_BAG.x,z:RANGE_BAG.z,elevation:0,radius:.3,aimHeight:1.3,yaw:0,hp:1,hits:0,combo:0,lastHitAt:-99,swing:null}];
     this.rangeArmoryOpen=false;this.rangeTerminalId=null;this.rangeExit=null;
     this.armoryEquippedIndex=null;this.armoryEquippedUntil=0;
@@ -100,6 +107,61 @@ export class ShootingRangeGame extends ArenaGame {
     this.weaponIndex=Number.isInteger(initialWeapon)&&initialWeapon>=0&&this.ownedWeapons.has(initialWeapon)?initialWeapon:0;
     this.state='playing';
   }
+  clearDrillTargets({keepHit=false}={}){
+    this.targets=keepHit?this.targets.filter(t=>t.hit):[];
+    this.pendingHits=[];
+    this.enemies=this.enemies.filter(e=>!e.trainingHologram);
+    this.bullets=this.bullets.filter(b=>!b.hostile&&(this.trainingDrill!=='enemies'||b.phaseKnife));
+    this.holoShots.clear();this.holoBulletShot.clear();
+  }
+  trackHologramShot(bullets){
+    const id=++this.holoShotSerial,ids=new Set(bullets.filter(b=>!b.hostile).map(b=>b.id));
+    if(!ids.size)return;
+    this.holoShots.set(id,{ids,hit:false});
+    for(const bulletId of ids)this.holoBulletShot.set(bulletId,id);
+  }
+  scoreHologramHits(events){
+    // One score per actual player trigger, not per pellet or frame.
+    const impactByBullet=new Map();
+    for(const e of events)if(e.type==='impact'&&!e.hostile&&this.holoBulletShot.has(e.bulletId))impactByBullet.set(e.bulletId,e);
+    for(const [bulletId,event]of impactByBullet){
+      const shot=this.holoShots.get(this.holoBulletShot.get(bulletId));
+      if(!shot||shot.hit)continue;
+      if(!this.targets.some(t=>t.hologram&&t.id===event.targetId))continue;
+      shot.hit=true;this.trainingHits++;this.trainingCombo++;this.trainingBestCombo=Math.max(this.trainingBestCombo,this.trainingCombo);
+      // The hit/impact/kill presentation comes from ArenaGame itself.
+      // No duplicate projectile effects, sounds, or markers here.
+      const points=event.zone==='weakpoint'?150:event.zone==='head'?125:event.zone==='limb'?45:80;
+      this.score+=points+Math.min(5,this.trainingCombo)*10;
+      this.event('training-score',{id:event.targetId,zone:event.zone,points,combo:this.trainingCombo});
+    }
+    const active=new Set(this.bullets.map(b=>b.id));
+    for(const [id,shot]of this.holoShots){
+      if([...shot.ids].some(b=>active.has(b)))continue;
+      if(!shot.hit){this.trainingCombo=0;this.event('training-miss',{});}
+      for(const b of shot.ids)this.holoBulletShot.delete(b);this.holoShots.delete(id);
+    }
+  }
+  damage(amount,source,options){
+    // A holographic exercise never costs real health, shield or nano resources.
+    if(this.trainingDrill==='enemies'&&this.trainingActive)return false;
+    return super.damage(amount,source,options);
+  }
+  damageEnemy(target,amount,at,zone,multiplier,source,contact){
+    if(!target.trainingHologram)return super.damageEnemy(target,amount,at,zone,multiplier,source,contact);
+    const wrapper=this.targets.find(t=>t.hologram&&t.id===target.id);
+    if(!wrapper||wrapper.hit||this.time<(wrapper.readyAt??0))return;
+    const before=target.hp;
+    super.damageEnemy(target,amount,at,zone,multiplier,source,contact);
+    wrapper.hp=Math.max(0,target.hp);wrapper.maxHp=target.maxHp;
+    if(target.hp<=0&&before>0){wrapper.hit=true;wrapper.hitAt=this.time;this.hologramKills++;}
+    // A splash/charge may damage an enemy without a direct body ray. Attribute
+    // it once to the just-emitted projectile impact if that was a tracked shot.
+    if(target.hp<before&&!contact&&this._holoStepStart!=null){
+      const recent=this.events.slice(this._holoStepStart).findLast(e=>e.type==='impact'&&!e.hostile&&this.holoBulletShot.has(e.bulletId));
+      if(recent&&recent.splash>0&&recent.targetId==null){recent.targetId=target.id;recent.zone=zone;}
+    }
+  }
   // The range is for practice: impulse charges come back as soon as one is thrown.
   throwCharge(origin,direction){
     if(this.rangeArmoryOpen)return false;
@@ -109,6 +171,7 @@ export class ShootingRangeGame extends ArenaGame {
     // The 40 mm projectile participates in the same timed qualification as
     // standard bullets; a grenade scores one plate at most, never a whole lane.
     this.trainingShots++;
+    if(this.trainingDrill==='enemies'){this.trackHologramShot([this.bullets.at(-1)]);return true;}
     const b=this.bullets.at(-1),origin3={x:b.x,y:b.y,z:b.z};
     let best=null;
     for(const target of this.targets){
@@ -130,16 +193,16 @@ export class ShootingRangeGame extends ArenaGame {
     else {this.trainingCombo=0;this.event('training-miss',{});}
     return true;
   }
-  get trainingAccuracy(){return this.trainingShots?Math.round(this.trainingHits/this.trainingShots*100):100;}
+  get trainingAccuracy(){return this.trainingShots?Math.min(100,Math.round(this.trainingHits/this.trainingShots*100)):100;}
   get trainingLevel(){const stage=trainingStage(this.trainingElapsed);return this.trainingDrill==='enemies'?{...stage,label:['HOLOGRAMMES · APPARITIONS','HOLOGRAMMES · DISTANCES ALÉATOIRES','HOLOGRAMMES · DEUX CIBLES','HOLOGRAMMES · MULTIPLES','HOLOGRAMMES · CHALLENGE'][stage.number-1]}:stage;}
   setHologramProfiles(profiles){this.hologramProfiles=profiles;this.hologramError='';}
-  failHolograms(error){this.hologramError=String(error);this.trainingActive=false;this.targets=[];this.pendingHits=[];}
+  failHolograms(error){this.hologramError=String(error);this.hologramProfiles=[];this.trainingActive=false;this.clearDrillTargets();}
   requestDrillChoice(){if(this.trainingActive||this.getInteraction()?.kind!=='range-control')return false;this.rangeDrillChoice=true;this.rangeArmoryOpen=true;return true;}
   selectDrill(drill){
     if(!this.rangeDrillChoice||!['targets','enemies'].includes(drill))return false;
-    if(this.trainingDrill!==drill){this.trainingElapsed=0;this.score=0;this.trainingHits=0;this.trainingShots=0;this.trainingEscapes=0;this.trainingCombo=0;this.trainingBestCombo=0;this.combo=0;this.bestCombo=0;this.comboUntil=-1;this.bullets=[];this.thrownCharges=[];}
+    if(this.trainingDrill!==drill){this.trainingElapsed=0;this.score=0;this.trainingHits=0;this.trainingShots=0;this.trainingEscapes=0;this.trainingCombo=0;this.trainingBestCombo=0;this.hologramKills=0;this.combo=0;this.bestCombo=0;this.comboUntil=-1;this.bullets=[];this.thrownCharges=[];}
     this.trainingDrill=drill;this.hologramError='';this.closeRangeArmory();
-    this.trainingActive=true;this.targets=[];this.pendingHits=[];this.targetDelay=.18;
+    this.trainingActive=true;this.clearDrillTargets();this.targetDelay=.18;
     this.event('training-control',{...this.getInteraction(),absoluteAudioY:true,active:true});return true;
   }
   get trainingMotionSpeed(){return trainingSpeed(this.trainingElapsed);}
@@ -211,7 +274,7 @@ export class ShootingRangeGame extends ArenaGame {
     // Reset the drill, never the world clock used by projectiles and animation.
     this.trainingElapsed=0;this.score=0;this.trainingHits=0;this.trainingShots=0;this.trainingEscapes=0;
     this.trainingCombo=0;this.trainingBestCombo=0;this.combo=0;this.bestCombo=0;this.comboUntil=-1;
-    this.trainingActive=false;this.targets=[];this.pendingHits=[];this.bullets=this.bullets.filter(b=>b.phaseKnife);this.thrownCharges=[];this.targetDelay=.18;
+    this.trainingActive=false;this.clearDrillTargets();this.hologramKills=0;this.bullets=this.bullets.filter(b=>b.phaseKnife);this.thrownCharges=[];this.targetDelay=.18;
     this.refillWeapon();this.event('training-reset',{weapon:this.weapon.id});return true;
   }
   getInteraction(){
@@ -232,11 +295,11 @@ export class ShootingRangeGame extends ArenaGame {
   nearRangeExit(p=this.interactionPosition||this.player){return p.z>RANGE_EXIT.z-RANGE_EXIT.reach&&Math.abs(p.x-RANGE_EXIT.x)<1.15;}
   collectWeapon({chooseDrill=false}={}){
     const interaction=this.getInteraction();if(!interaction)return false;
-    if(interaction.kind==='range-exit'){this.rangeExit={open:0};this.trainingActive=false;this.targets=[];this.pendingHits=[];this.event('range-exit',{...interaction});return true;}
+    if(interaction.kind==='range-exit'){this.rangeExit={open:0};this.trainingActive=false;this.clearDrillTargets();this.event('range-exit',{...interaction});return true;}
     if(interaction.kind==='range-terminal')return this.openRangeTerminal(interaction.id);
     if(interaction.kind==='range-armory'){this.rangeArmoryOpen=!this.rangeArmoryOpen;return true;}
     if(chooseDrill&&!this.trainingActive)return this.requestDrillChoice();
-    this.trainingActive=!this.trainingActive;this.targets=[];this.pendingHits=[];this.targetDelay=.18;
+    this.trainingActive=!this.trainingActive;this.clearDrillTargets();this.targetDelay=.18;
     this.event('training-control',{...interaction,absoluteAudioY:true,active:this.trainingActive});return true;
   }
   makeTarget(){
@@ -254,7 +317,14 @@ export class ShootingRangeGame extends ArenaGame {
       if(!candidates.length)return null;
       const {profile,slots}=candidates[Math.floor(this.random()*candidates.length)%candidates.length];
       const slot=slots[Math.floor(this.random()*slots.length)%slots.length];this.lastHologramSlot=slot;
-      const target={id:this.targetSerial++,kind:'hologram',hologram:true,profile,born:this.time,readyAt:this.time+.45,life:Infinity,x:slot.x,y:profile.hover+profile.height*.52,z:slot.z,radius:Math.max(profile.height,profile.width)*.5,range:0,phase:0,speed:1,hit:false,expired:false};
+      const form=profile.form||RANGE_HOLOGRAM_PROFILES.find(p=>p.id===profile.id)?.form;
+      if(!form)return null;
+      const actor=this.spawnEnemy({trainingHologram:true,form,x:slot.x,z:slot.z});
+      actor.bodyHeight=profile.height;actor.trainingFootprint=profile.width*.5;
+      // Render materialization first; the actor enters physical simulation only
+      // when the projection has reached full height, not while invisible.
+      this.enemies=this.enemies.filter(e=>e!==actor);
+      const target={id:actor.id,kind:'hologram',hologram:true,profile,actor,born:this.time,readyAt:this.time+.45,life:Infinity,x:slot.x,y:actor.elevation+actor.aimHeight,z:slot.z,radius:Math.max(profile.height,profile.width)*.5,range:0,phase:0,speed:actor.speed,hit:false,expired:false,hp:actor.hp,maxHp:actor.maxHp};
       this.targets.push(target);this.event('training-appear',{id:target.id,kind:'hologram'});return target;
     }
     const stage=this.trainingLevel,kinds=['fixed-near','fixed-far','lateral','depth'];
@@ -276,6 +346,7 @@ export class ShootingRangeGame extends ArenaGame {
     const result=super.shoot(origin,direction,charge,hand);
     if(!result||this.weapon.melee)return result;
     this.trainingShots++;
+    if(this.trainingDrill==='enemies'){this.trackHologramShot(this.bullets.slice(before));return result;}
     // Pink War fires finite-speed laser projectiles. Predict where moving
     // plates will be at the actual projectile arrival, not at trigger time.
     let best=null;const contacts=[];
@@ -334,7 +405,17 @@ export class ShootingRangeGame extends ArenaGame {
       this.bullets=this.bullets.filter(b=>!struck.has(b.id));
       arriving.push({pending,target});
     }
-    super.step(dt,input);
+    if(this.trainingDrill==='enemies'&&this.trainingActive){
+      const allowed=new Set(this.targets.filter(t=>t.hologram&&!t.hit).map(t=>t.actor));
+      this.enemies=this.enemies.filter(e=>!e.trainingHologram||allowed.has(e));
+      for(const t of this.targets)if(t.hologram&&!t.hit&&nextTime>=t.readyAt&&!this.enemies.includes(t.actor))this.enemies.push(t.actor);
+    }
+    const start=this.events.length;
+    this._holoStepStart=start;super.step(dt,input);this._holoStepStart=null;
+    if(this.trainingDrill==='enemies'&&this.trainingActive){
+      for(const t of this.targets)if(t.hologram){t.x=t.actor.x;t.z=t.actor.z;t.y=(t.actor.elevation||0)+t.actor.aimHeight;t.hp=Math.max(0,t.actor.hp);}
+      this.scoreHologramHits(this.events.slice(start));
+    }
     if(this.trainingActive&&(this.trainingDrill!=='enemies'||this.hologramProfiles.length))this.trainingElapsed+=dt;
     for(const {pending,target} of arriving){
       if(!this.targets.includes(target)||target.hit)continue;
@@ -364,7 +445,7 @@ export class ShootingRangeGame extends ArenaGame {
       this.event('training-stage',{stage:this.trainingLevel.number,label:this.trainingLevel.label});
       // A timed drill transition is explicitly announced; old targets
       // are replaced only here, not spontaneously while the player aims.
-      this.targets=this.targets.filter(target=>target.hit);
+      if(this.trainingDrill!=='enemies')this.clearDrillTargets({keepHit:true});
       this.targetDelay=.05;
       this.trainingCombo=0;
     }
@@ -388,6 +469,6 @@ export class ShootingRangeGame extends ArenaGame {
       combo:this.trainingCombo,bestCombo:this.trainingBestCombo,stage:this.trainingLevel,
       active:this.trainingActive,drill:this.trainingDrill,hologramStatus:this.hologramError?'error':this.hologramProfiles.length?'ready':'loading',elapsed:this.trainingElapsed,control:this.getInteraction(),
       armoryOpen:this.rangeArmoryOpen,clock:rangeSessionTime(this.trainingElapsed),
-      speed:trainingSpeed(this.trainingElapsed),targets:this.targets.map(t=>({...t,position:targetPosition(t,this.time)}))}};
+      speed:trainingSpeed(this.trainingElapsed),hologramKills:this.hologramKills,targets:this.targets.map(t=>({...t,position:targetPosition(t,this.time)}))}};
   }
 }

@@ -35,6 +35,8 @@ function source() {
   return shared;
 }
 
+export function preloadProbeS19V3(){return source().then(()=>true,()=>false);}
+
 export function probeS19V3State(time,flight={},simulationTime=time) {
   const destroyed=flight.rotorDestroyed||[];
   const damaged=(flight.limpUntil||0)>simulationTime;

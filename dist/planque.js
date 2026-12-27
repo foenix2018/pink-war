@@ -53,8 +53,9 @@ import {WebGLRenderer,WebGLRenderTarget} from './vendor/three.module.min.js';
 import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
-import {loadHideoutArt} from './hideout-art.js?v=spheres-hall-2';
-import {createPlanqueDecor} from './planque-decor.js?v=6-halos-campagne-optique-1-circulation-2';
+import {installHudInputMode} from './hud-input-mode.js?v=pad-1';
+import {loadHideoutArt} from './hideout-art.js?v=spheres-hall-2-nu-1';
+import {createPlanqueDecor} from './planque-decor.js?v=6-halos-campagne-optique-1-circulation-2-repos-3';
 import {createRefugeLensFlares} from './planque-lens.js?v=4-campaign';
 import {createLightBudget} from './light-budget.js';
 import {planqueSolides,planqueVide} from './planque-solides.js?v=3-circulation';
@@ -113,7 +114,7 @@ function commandPlaceModel(place){
 }
 const characterId=(params.get('character')||savedHero)==='lylu'?'lylu':'ghju',lylu=characterId==='lylu';
 try{localStorage.setItem('pink-war-character',characterId);}catch{}
-document.body.classList.add('hideout-page');restoreHudContrast(document);document.documentElement.style.setProperty('--accent',lylu?'#65bfff':'#ff6cae');document.documentElement.style.setProperty('--fracture',lylu?'#80baff':'#ef91b4');$('refuge-hero-name').textContent=characterId.toUpperCase();
+document.body.classList.add('hideout-page');restoreHudContrast(document);installHudInputMode(document);document.documentElement.style.setProperty('--accent',lylu?'#65bfff':'#ff6cae');document.documentElement.style.setProperty('--fracture',lylu?'#80baff':'#ef91b4');$('refuge-hero-name').textContent=characterId.toUpperCase();
 for(const b of document.querySelectorAll('[data-hero]')){b.setAttribute('aria-pressed',String(b.dataset.hero===characterId));b.onclick=()=>{saveCurrent();const u=new URL(location.href);u.searchParams.set('character',b.dataset.hero);location.assign(u.href);};}
 let savedQuality=readMissionQuality(params);
 let profile=readHideoutProfile(characterId),renderer,canvas=$('world'),scene,camera,overview,visit,drone,art,game,navigation,rig,nanoFx,nanoPanel,nanoChambers,nanoUI=null,ready=false,view='overview',cameraYaw=0,cameraPitch=-.13,armorLevel=readNanoProfile(characterId).equippedSuit;
@@ -1502,7 +1503,7 @@ function update(dt){
  else if(path.length){const goal=path[0],dx=goal.x-game.player.x,dz=goal.z-game.player.z,d=Math.hypot(dx,dz);if(d<.18&&Math.abs(game.player.elevation-(goal.elevation??game.player.elevation))<.32){path.shift();if(!path.length&&destination){const target=destination;destination=null;if(Math.hypot(game.player.x-target.x,game.player.z-target.z)<target.radius)openStation(target.id);}}else{yaw=-Math.atan2(dx,-dz);x=0;z=-Math.min(1,d/.4);}}
  art.updateDoors(dt,game.player,{moving:!opened&&Math.hypot(x,z)>.03});
  const free=!opened&&!training&&!leaving&&!gabSeated&&view!=='portrait';
- if(free)game.step(dt,{x,z,yaw,moveYaw:yaw,sprint,jump:control.jump||touch.jump,jumpPressed:control.jumpPressed||refugeJump,crouchToggle:refugeCrouch||control.crouchToggle,gamepadMoving:control.gamepadMoving,touchMoving:!!(touch.x||touch.z)});
+ if(free)game.step(dt,{x,z,yaw,moveYaw:yaw,sprint,jump:control.jump||touch.jump,jumpPressed:control.jumpPressed||refugeJump,crouchToggle:refugeCrouch||control.crouchToggle,gamepadMoving:control.gamepadMoving,gamepadRunBlend:control.gamepadRunBlend,touchMoving:!!(touch.x||touch.z)});
  refugeCrouch=false;refugeJump=false;
  moving=free&&Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.1;
  const p=game.player;

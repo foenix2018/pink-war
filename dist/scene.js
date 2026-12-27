@@ -23,6 +23,8 @@ import { CHARACTERS, characterForId, NOX_ENABLED, NOX_FORCED, NOX_PROFILE } from
 import { createNoxSoldier } from './nox-soldier.js';
 import { createSurfaceDetails } from './surfaces.js';
 import {preloadBR11} from './br11.js';
+import {preloadProbeS19V3} from './probe-s19-v3.js';
+import {createHologramActorPresentation} from './range-hologram.js?v=live-2';
 import {preloadSP09} from './sp09.js';
 import { createEnemyFactory } from './enemies.js?v=3.77-briseur-v3';
 import {createEnemyDestructionFX} from './enemy-destruction-fx.js';
@@ -31,7 +33,7 @@ import { createFortifiedArena, paintFortressSky } from './arena-fortress.js?v=pw
 import { createTraversalArt } from './traversal-art.js';
 import { createLaserFX } from './laser-fx.js';
 import { createCombatFX } from './combat-fx.js';
-import { createShootingRangeArt } from './shooting-range-art.js?v=stand-porte-1';
+import { createShootingRangeArt } from './shooting-range-art.js?v=stand-porte-2';
 import { createStandDecor,standBlenderVoulu } from './stand-decor.js';
 import { createMoon } from './moon.js';
 import { createNoxLabArt } from './nox-lab-art.js?v=noxlab-1';
@@ -310,6 +312,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   // can also arrive afterwards, just before the same event queue is drained.
   const seenDeaths=new WeakSet();
   function beginDeath(id,sim,event){
+    if(sim.targets?.some(t=>t.hologram&&t.id===id))return;
     if(seenDeaths.has(event))return;
     seenDeaths.add(event);
     const original=monsters.get(id);
@@ -325,11 +328,12 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     portal.visible=!rangeActive&&!campaignActive&&!sim.wave;
     portalSites=rangeActive?[]:campaignPortalSites(sim,{includeAuthored:true});portalTime=time;electricPortals.sync(portalSites,time,portalFrame);
   }
-  const monsters=new Map(), particles=[],probeSparkAt=new Map();
+  const monsters=new Map(), particles=[],probeSparkAt=new Map(),holoPresentation=new Map();
+  let holoAssets=null,holoReady=false,holoError='';
   const fallenHumans=[];let troopersWarm=false,sp09Warm=false,br11Warm=false;
   const lowEnemies=profile.phone||profile.headset||quality==='low';
   const enemyFactory=createEnemyFactory(mats,{detail:lowEnemies?'low':'high'});
-  const createMonster=(elite,ranged,form,id)=>{if(form==='trooper')return createTrooperEnemy(id);if(form==='sentinel'){const sentinel=createSentinel(T,scene);const m=sentinel.root;m.userData.animate=(time,phase,healthy,e)=>{sentinel.update(.016,{moving:Math.hypot(e.vx||0,e.vz||0)>.1||e.awareness==='engaged',awareness:e.awareness,shotAt:e.lastShotAt??-9,hitAt:e.hitAt,time});};m.userData.sentinel=sentinel;return m;}return enemyFactory.create(elite,ranged,form);};
+  const createMonster=(elite,ranged,form,id)=>{if(form==='trooper')return createTrooperEnemy(id);if(form==='sentinel'){const sentinel=createSentinel(T,scene);const m=sentinel.root;m.userData.animate=(time,phase,healthy,e,simTime)=>{sentinel.update(.016,{moving:Math.hypot(e.vx||0,e.vz||0)>.1||e.awareness==='engaged',awareness:e.awareness,shotAt:e.lastShotAt??-9,hitAt:e.hitAt,dead:e.hp<=0,time:simTime??time});};m.userData.sentinel=sentinel;return m;}return enemyFactory.create(elite,ranged,form);};
   // Sparks share two instanced meshes (rose and violet), whatever their number.
   const SPARKS=320,sparkPools=[mats.rose,mats.violet].map(material=>{
     const pool=new T.InstancedMesh(geometries.ico,material,SPARKS);pool.count=0;pool.frustumCulled=false;pool.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(pool);return pool;
@@ -342,13 +346,30 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   // Survival pickups: a rose medical cross or an energy cell, turning above a ground ring.
   const pickupMeshes=new Map();
   function makePickup(kind){return createSupplyPickup(T,{kind,webgpu:!!renderer.backend?.isWebGPUBackend,accent:palette.rose,low:profile.phone||quality==='low'}).root;}
-  function resetDynamic(){city?.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt?.update(null);combatFX.reset();laserFX.reset();traversal?.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);for(const g of station.own)g.dispose();}weaponStations.clear();for(const m of monsters.values())scene.remove(m);monsters.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
+  function releaseHologram(id,m){
+    const fx=holoPresentation.get(id);if(!fx)return false;
+    fx.dispose();holoPresentation.delete(id);
+    if(m.userData.sentinel)m.userData.sentinel.dispose();
+    else{m.userData.dispose?.();m.removeFromParent();}
+    return true;
+  }
+  function resetDynamic(){city?.reset?.();for(const m of pickupMeshes.values()){m.userData.dispose?.();scene.remove(m);}pickupMeshes.clear();rangeArt?.update(null);combatFX.reset();laserFX.reset();traversal?.update(0);electricPortals.reset();portalSites=[];portalTime=0;primaryPortal.update(0,{age:4});portal.visible=!rangeActive;enemyFailureFX.reset();for(const station of weaponStations.values()){scene.remove(station.base);for(const g of station.own)g.dispose();}weaponStations.clear();for(const [id,m]of monsters){if(!releaseHologram(id,m))scene.remove(m);}monsters.clear();particles.length=0;probeSparkAt.clear();for(const pool of sparkPools)pool.count=0;}
   function sync(sim,time,dt){
+    if(rangeActive&&!labActive&&sim.trainingDrill==='enemies'&&sim.trainingActive){
+      if(!holoAssets)holoAssets=(async()=>{
+        if(!await preloadBR11(lowEnemies))throw Error('BR-11 indisponible');
+        await loadSE03();
+        if(!await preloadProbeS19V3())throw Error('S-19 indisponible');
+        holoReady=true;
+      })().catch(error=>{holoError=String(error?.message||error);holoAssets=null;});
+      sim.hologramActorsReady=holoReady;
+      if(holoError&&!sim.hologramError){sim.failHolograms(holoError);holoError='';}
+    }
     if(!br11Warm&&sim.fortressArena&&sim.wave>=1){br11Warm=true;void preloadBR11(lowEnemies);}
     if(!sp09Warm&&sim.fortressArena&&sim.wave>=3){sp09Warm=true;void preloadSP09(lowEnemies);}
     if(!troopersWarm&&sim.wave>=1&&sim.ordreTroopers!==false){troopersWarm=true;preloadTroopers();}
     if(arenaRoot.visible)city?.sync?.(sim);
-    if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);if(!rangeActive||standActif()){shadowTime=sim.time;shadowEntities=[...visibleCampaignEnemies(sim),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);}
+    if(arenaRoot.visible)city?.fence?.update({...sim.player,y:(sim.player.elevation||0)+(sim.player.crouched?1.05:1.65)},.65,1.2);if(!rangeActive)traversal?.update(sim.time);campaignArt.updateLift(sim.time);combatFX.update(dt,camera);laserFX.update(sim.bullets,dt,sim);if(!rangeActive||standActif()){shadowTime=sim.time;shadowEntities=[...visibleCampaignEnemies(sim).filter(e=>!e.trainingHologram),sim.player];shadowHeight=e=>sim.surfaceHeight(e.x,e.z,sim.time,(e.elevation||0)+.3);trackShadows(sim.player.x,sim.player.z,sim.player.elevation||0);}
     setWeapon(sim.weaponIndex);setEquipment(sim.equipment.level);updateStations(sim,time);syncSecondaryPortals(sim,sim.time);if(rangeActive&&!labActive)rangeArt.update(sim);if(labActive&&labArt)labArt.update(sim,time,renderer,localShadowMapsAllowed(activeProfile,quality));
     if(standActif())rangeArt.decor.suivre(camera.position,sim.time,sim.rangeExit?.open||0);
     if(rangeActive&&!labActive){const observer=sim.interactionPosition||sim.player;if(Math.hypot(observer.x,observer.z-34.9)<12)rangeArt.setArmoryModels(fpsGun.userData.weaponModels,fpsGun.userData.kenneyVersion||0,character.id);rangeArt.shadows.update(sim.time,sim,false,{playerCaster:soldier.root.visible&&!renderer.xr?.isPresenting,armoryRevision:rangeArt.armoryRevision});}
@@ -358,17 +379,24 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     }
     enemyFailureFX.update(dt);
     soldier.root.scale.setScalar(soldier.heightScale);soldier.root.position.set(sim.player.x+(sim.player.tpsCoverOffset?.x||0),sim.player.elevation||0,sim.player.z+(sim.player.tpsCoverOffset?.z||0));soldier.root.rotation.y=sim.player.tpsCoverYaw??sim.player.yaw;
-    const present=new Set();for(const e of visibleCampaignEnemies(sim)){
+    const present=new Set(),holoTargets=new Map((sim.targets||[]).filter(t=>t.hologram&&t.actor).map(t=>[t.id,t]));
+    const allVisible=visibleCampaignEnemies(sim),activeIds=new Set(allVisible.map(e=>e.id));
+    if(rangeActive&&!labActive)for(const t of holoTargets.values())if(!activeIds.has(t.id))allVisible.push(t.actor);
+    for(const e of allVisible){
       if(e.form==='probe'&&e.rotorDestroyed?.some(Boolean)&&sim.time>=(probeSparkAt.get(e.id)||0)){
         const index=e.rotorDestroyed.findIndex(Boolean),p=probeRotorAt(e,index);
         if(p)burst(p.x,p.y,p.z,palette.violet,3);
         probeSparkAt.set(e.id,sim.time+.62+(e.id%3)*.11);
-      }present.add(e.id);let m=monsters.get(e.id);if(!m){m=createMonster(e.elite,e.ranged,e.form,e.id);m.rotation.order='YXZ';monsters.set(e.id,m);if(!m.parent)scene.add(m);}m.position.set(e.x,e.elevation||0,e.z);m.rotation.y=e.yaw??(Math.atan2(sim.player.x-e.x,sim.player.z-e.z)+Math.PI);trackArmorTarget(scene,e,m);m.userData.animate(time,e.phase,e.limpUntil<=time,e,sim.time);enemyFailureFX.mark(e,m,dt);
+      }present.add(e.id);let m=monsters.get(e.id);if(!m){m=createMonster(e.elite,e.ranged,e.form,e.id);m.rotation.order='YXZ';monsters.set(e.id,m);if(!m.parent)scene.add(m);}m.position.set(e.x,e.elevation||0,e.z);m.rotation.y=e.yaw??(Math.atan2(sim.player.x-e.x,sim.player.z-e.z)+Math.PI);trackArmorTarget(scene,e,m);m.userData.animate(time,e.phase,e.limpUntil<=time,e,sim.time);
+      if(e.trainingHologram){
+        let fx=holoPresentation.get(e.id);if(!fx){fx=createHologramActorPresentation(T,m);holoPresentation.set(e.id,fx);}
+        fx.update(holoTargets.get(e.id),sim.time);
+      }else enemyFailureFX.mark(e,m,dt);
       // A hit rocks the body back, away from the shooter, for a fifth of a second (harder on a head shot).
       const sinceHit=sim.time-(e.hitAt??-9);m.rotation.x=!m.userData.reco1&&!m.userData.human&&sinceHit<.22?Math.sin(sinceHit/.22*Math.PI)*(e.hitZone==='head'?.2:.11):0;}
     for(let i=fallenHumans.length-1;i>=0;i--){const f=fallenHumans[i];f.m.userData.update?.(dt);if(sim.time>=f.until||!f.m.parent){f.m.userData.dispose?.();fallenHumans.splice(i,1);}}
     for(const id of probeSparkAt.keys())if(!present.has(id))probeSparkAt.delete(id);
-    for(const[id,m]of monsters){if(!present.has(id)){if(m.userData.sentinel)m.userData.sentinel.dispose();else if(m.userData.human)m.userData.dispose?.();else scene.remove(m);monsters.delete(id);}}
+    for(const[id,m]of monsters){if(!present.has(id)){if(releaseHologram(id,m)){}else if(m.userData.sentinel)m.userData.sentinel.dispose();else if(m.userData.human)m.userData.dispose?.();else scene.remove(m);monsters.delete(id);}}
     const live=new Set();for(const p of sim.pickups||[]){live.add(p.id);let m=pickupMeshes.get(p.id);if(!m){m=makePickup(p.kind);pickupMeshes.set(p.id,m);scene.add(m);}
       // Blinks during its last 2.5 s; the ring stays on the floor while the item bobs.
       const left=p.until-sim.time;m.visible=left>2.5||Math.floor(left*6)%2===0;

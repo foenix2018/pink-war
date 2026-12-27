@@ -370,7 +370,7 @@ async function boot(){
     const coverMove=playerCover.step(player,game.obstacles,{dt,x:mx,z:mz,yaw,allow:view==='third'&&!!rig,jump:c.jump||st.jump||jumpPressed,aim:false});
     if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
     game.step(dt,{coverMove,x:mx,z:mz,yaw,moveYaw:c.moveYaw??yaw,sprint:!coverMove&&(c.sprint||st.sprint||touchSprint),jump:c.jump||st.jump||jumpPressed,
-     jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle});
+     jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle,gamepadMoving:c.gamepadMoving,gamepadRunBlend:c.gamepadRunBlend,touchMoving:!!(st.x||st.z)});
     updateCamera();
     const model=rig?.model;
     if(model&&view==='third'){

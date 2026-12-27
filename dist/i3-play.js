@@ -247,7 +247,7 @@ function tick(dt,fluide){
  if(c.reload)auPoste?admt.recharger():game.reload();if(c.next&&!auPoste)game.cycleWeapon();
  const vise=!auPoste&&!!(vm||t.aim);sprint=!vise&&!!(c.sprint||t.sprint||touchSprint);const saut=!auPoste&&(jumpEdge||c.jump||t.jump),sx=p.x,sz=p.z;
  const S=fluide.slices(dt);for(let i=0;i<S.count;i++){const h=S.dt??dt/S.count,cm=auPoste?null:cover.step(p,colliders,{dt:h,x,z,yaw,allow:view==='third'&&!!rig,jump:saut,aim:vise||held||c.fire||t.fire});if(cm?.newYaw!=null)yaw=cm.newYaw;
-  game.step(h,{x,z,yaw,moveYaw:c.moveYaw??yaw,coverMove:cm,sprint:!cm&&sprint,jump:saut,jumpPressed:!auPoste&&i===0&&(jumpEdge||c.jumpPressed),crouchToggle:!auPoste&&i===0&&(crouch||c.crouchToggle),gamepadMoving:c.gamepadMoving,touchMoving:t.x!==0||t.z!==0});}
+  game.step(h,{x,z,yaw,moveYaw:c.moveYaw??yaw,coverMove:cm,sprint:!cm&&sprint,jump:saut,jumpPressed:!auPoste&&i===0&&(jumpEdge||c.jumpPressed),crouchToggle:!auPoste&&i===0&&(crouch||c.crouchToggle),gamepadMoving:c.gamepadMoving,gamepadRunBlend:c.gamepadRunBlend,touchMoving:t.x!==0||t.z!==0});}
  jumpEdge=crouch=false;secousse*=Math.exp(-dt*7);if(auPoste)Object.assign(p,{x:AFFUT.x,z:AFFUT.z,crouched:false});
  const v=Math.hypot(game.planarVelocity.x,game.planarVelocity.z);foulee+=Math.hypot(p.x-sx,p.z-sz);if(!auPoste&&p.grounded&&v>.6&&foulee>(p.crouched?.62:v>6?1.25:.8)){foulee=0;pas?.play('concrete',{destination:audio.destination,crouched:p.crouched,speed:v,foot:pied++});}
  poserTourelle(dt);placerCamera(dt,vise);

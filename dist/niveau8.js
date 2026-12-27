@@ -464,7 +464,7 @@ function gameTick(dt){
  art.updateWatchAccess(watchControls.step(dt,game));
  const coverMove=playerCover.step(game.player,game.obstacles,{dt,x,z,yaw,allow:view==='third'&&!!playerRig&&!xr?.active&&game.grapple?.phase==='idle'&&!climbing,jump,aim:mouseAim||touch.aim||controls.aim||heldFire||touch.fire||controls.fire});
  if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
- game.step(dt,{coverMove,x:climbing?0:x,z:climbing?0:z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!coverMove&&!climbing&&sprint,jump:!climbing&&jump,jumpPressed:!climbing&&jumpPressed,crouchToggle:!climbing&&crouchToggle});
+ game.step(dt,{coverMove,x:climbing?0:x,z:climbing?0:z,yaw,moveYaw:xc?.moveYaw??yaw,xrRunBlend:xc?.runBlend,xrSprintGrip:xc?.sprintGrip,xrAim:xc?.aim,gamepadMoving:controls.gamepadMoving,gamepadRunBlend:controls.gamepadRunBlend,touchMoving:!xc&&!!(touch.x||touch.z),sprint:!coverMove&&!climbing&&sprint,jump:!climbing&&jump,jumpPressed:!climbing&&jumpPressed,crouchToggle:!climbing&&crouchToggle});
  art.stepGuardDefense(dt,clock,{stage:mission?.stageId,player:game.player,active:running&&!paused&&!reading&&game.state==='playing',
   climbing:watchControls.climbing,wall:guardOccluded,obstacles:game.obstacles,
   playerThreatened:clock<guardThreatUntil,game,fire:(a,b,ai)=>ai?.damage?soldierShot(game,a,b,{...ai,form:'ordre-janus'}):janusPlayerPulse(game,a,b),

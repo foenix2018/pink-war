@@ -10,6 +10,7 @@ const read=n=>fs.readFileSync(new URL('../dist/'+n,import.meta.url),'utf8');
 const sources=Object.fromEntries(['m20-v50-entry-audio-patch.mjs','m20-v50-physical-patch.mjs'].map(n=>[n,read(n)]));
 try{sources['m20-v50-pweis-patch.mjs']=read('m20-v50-pweis-patch.mjs');}catch{}
 try{sources['m20-v50-melee-visual-patch.mjs']=read('m20-v50-melee-visual-patch.mjs');}catch{}
+try{sources['m20-v50-analog-pad-patch.mjs']=read('m20-v50-analog-pad-patch.mjs');}catch{}
 const html=read('niveau20.html'),pack=JSON.parse(html.match(/<script type="application\/json" id="pw-modules">([\s\S]*?)<\/script>/)[1]);
 const files=JSON.parse(gunzipSync(Buffer.from(pack.__gzip__,'base64')));
 test('classic loader bundle is reproducible and performs identical native audio + physical transformations',()=>{

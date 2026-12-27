@@ -41,6 +41,17 @@ const routineIds=new Set(AEGIS_ROUTINE_RESIDENTS.map(p=>p.id));
 // the existing generic assignments needed correction; no new model/texture.
 const residentBodyOverrides=Object.freeze({'dining-neve':'civ_med','court-talk':'civ_f01','habitant-est':'civ_m01'});
 export const refugeResidentBodyId=(p,index)=>residentBodyOverrides[p.id]??HUMAN_CIVIL[(index*5+2)%HUMAN_CIVIL.length];
+// The Rocketbox worker's rigid helmet and mesh visor are independent glTF primitives.
+// Make only the refuge's cloned actor bare-headed; the source body and campaign actors stay intact.
+export function removeRefugeHelmet(root){
+ let hidden=0;
+ root.traverse(o=>{
+  if(o.isMesh&&!Array.isArray(o.material)&&/^(?:civ_work_(?:helmet|opacity))$/i.test(o.material?.name||'')){
+   o.visible=false;hidden++;
+  }
+ });
+ return hidden;
+}
 const isSeated=r=>r==='meal'||r==='lounge'||r==='bar';
 export function refugeBodyCue(role,index,t,reduced=false,near=false){
  const r=reduced?0:Math.sin(t*.73+index*1.12),u=reduced?0:Math.sin(t*1.11+index*.47);
@@ -107,7 +118,7 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
   Promise.resolve().then(()=>loadHumans(ids)).then(({clips,bodies})=>{
    if(disposed)return;
    people.forEach((p,i)=>{
-    const actor=createHumanActor(ids[i],bodies[i],clips,{seed:301+i});actor.setIntent({armed:false});
+    const actor=createHumanActor(ids[i],bodies[i],clips,{seed:301+i});actor.setIntent({armed:false});removeRefugeHelmet(actor.root);
     if(actor.actions.idle)actor.actions.idle.time=residentIdleOffset(i,actor.actions.idle.getClip().duration);
     actor.root.visible=false;actor.root.name='AEGIS / '+p.id+' / humain';actor.root.userData.shadowActor={scale:.80};model.add(actor.root);humans.set(p.id+'|'+p.role,actor);
    });

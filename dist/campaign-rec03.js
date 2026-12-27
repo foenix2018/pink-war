@@ -16,14 +16,15 @@ export function createCampaignRec03(T,scene,site,{notice=()=>{}}={}){
  const box={x:site.x,z:site.z+.02,y:site.y+1.10*site.scale,hx:site.scale*.63,hz:site.scale*.75,height:site.scale*1.22};
  let health=2,network=false,revealed=false,last=0;
  const sensor={x:site.x,y:site.y+1.65*site.scale,z:site.z+.26};
- function reset(){health=2;network=revealed=false;last=0;update(null);}
+ function reset(remaining=2){health=Number.isInteger(remaining)&&remaining>=0&&remaining<=2?remaining:2;network=revealed=false;last=0;update(null);}
  function hitbox(start,end,near){
   if(health===0)return null;const t=segmentBox(start,end,box);
   return t===null||t>=near?null:{t,id:'rec03',visualTargetId};
  }
  function impact(game){
-  if(health<=0)return;health--;game.event('hit',{playerSource:true,defense:true});
+  if(health<=0)return health;health--;game.event('hit',{playerSource:true,defense:true});
   if(health===0)notice('ORDRE · REC-03 HORS SERVICE',2);
+  return health;
  }
  function update(game,{active=false,neutralized=false}={}){
   network=!neutralized&&active&&health>0;

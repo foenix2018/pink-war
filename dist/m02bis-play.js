@@ -42,6 +42,7 @@ import {mountRebuiltViewmodel} from './rebuilt-fps-viewmodel.js';
 import {arcBusy} from './arc-logic.js';
 import {grappleAttached} from './grapple-logic.js';
 import {touchAnalogSprint,playerTravelSpeed,travelScale,autoCoverCrouch} from './locomotion.js';
+import {gamepadRunning} from './gamepad-travel.js';
 import {CROUCH_DROP,mobilityCeiling,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2-sas-lateral-1-plafond-1-vault';
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
 import {markHeroShown} from './armor-combat.js';
@@ -399,6 +400,7 @@ function lighting(x,z){
  decor.pluie(camera.position,now/1000);
  if(veilleProps)veilleProps.group.visible=decor.visible('radio')||decor.visible('soins');
 }
+let analogRigRun=false;
 function cameraFor({now=camera.userData.pwStance?.time??0,dt=0,moving=false,sprint=false,fire=false}={}){
  lighting(p.x,p.z);
  const model=rig?.model;
@@ -864,7 +866,8 @@ async function boot(){
     crouchToggle:!coverMove&&coverToggle,physicalCrouch:xr?.active?vrLow:null,sprinting:!coverMove&&sprint,stage,suit:mobilitySuit,verified:verifiedMobility,ceilingProbe:chapterCeiling
    });
    jumpPressed=crouchToggle=false;
-   const v=playerTravelSpeed({crouched:motion.crouched,sprint:!!(pad?.sprint||touchSprint||held('ShiftLeft','ShiftRight')),runBlend:pad?.move.runBlend??0,xr:controls?{runBlend:controls.runBlend,sprintGrip:controls.sprintGrip,aim:controls.aim}:null})*(controls?1:travelScale({touch:!!((phone?.x??stick.x)||(phone?.z??stick.z)),gamepad:!!(pad?.move.x||pad?.move.z)}));
+   const analogOnly=!controls&&!!(pad?.move.x||pad?.move.z)&&!((phone?.x??stick.x)||(phone?.z??stick.z)||held('KeyD','ArrowRight','KeyA','KeyQ','ArrowLeft','KeyS','ArrowDown','KeyW','KeyZ','ArrowUp'))&&!fpsAim;
+   const v=playerTravelSpeed({crouched:motion.crouched,sprint:!!(pad?.sprint||touchSprint||held('ShiftLeft','ShiftRight')),runBlend:analogOnly?(pad?.move.runBlend??0):0,xr:controls?{runBlend:controls.runBlend,sprintGrip:controls.sprintGrip,aim:controls.aim}:null})*(controls?1:travelScale({touch:!!((phone?.x??stick.x)||(phone?.z??stick.z)),gamepad:!!(pad?.move.x||pad?.move.z)}));
    const speed=v*(verifiedMobility?.movement??1)*dt/Math.max(1,Math.hypot(x,z)),yaw=controls?.moveYaw??p.yaw;
    const slide=motion.slideTravel,impulse=tetherMoved?null:m02bisImpulse(motion,dt);
    const flags=gates(),[shutter,...doors]=flags;
@@ -879,15 +882,16 @@ async function boot(){
    motion.mantleBlocked=market&&!vaultMoved&&motion.grounded&&z<-.29&&Math.hypot(p.x-ox,p.z-oz)<.001?(motion.mantleBlocked||0)+dt:0;
    moving=p.x!==ox||p.z!==oz;if(moving){next();initFight();initStreet();}
    recordM02bisTravel(motion,p.x-ox,p.z-oz,dt);
+   analogRigRun=gamepadRunning(analogOnly,analogRigRun,{speed:Math.hypot(p.x-ox,p.z-oz)/Math.max(dt,1e-6),runBlend:pad?.move.runBlend??0,crouched:motion.crouched,covered:!!coverMove});
   }else if(blocked){
-   playerCover.show(false);
+   analogRigRun=false;playerCover.show(false);
    grappleSystem?.tick(dt,{paused:true});clearMobilityInput();keys.delete('Space');keys.delete('KeyJ');
    // Finish landing without accepting a buffered jump or crouch on closing the journal.
    if(!motion.mantle)updateM02bisMobility(motion,p,dt,{blocked:true,stage,suit:mobilitySuit,verified:verifiedMobility,ceilingProbe:chapterCeiling});
   }
   $('mobility').hidden=combatFailed||stage>=21;
   if(mobilitySuit>=3)mobilityAudio.update({player:motion},combatSound&&!document.hidden&&!dialog.open&&!combatFailed);
-  cameraFor({now:now*.001,dt,moving,sprint:!playerCover.active&&sprint,fire:shooting});
+  cameraFor({now:now*.001,dt,moving,sprint:!playerCover.active&&(sprint||analogRigRun),fire:shooting});
   syncArc();
   if(targetLock){
    if(!blocked&&stage<21&&!xr?.active&&fpsAim&&encounter?.activeAt(p)){

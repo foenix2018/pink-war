@@ -25,6 +25,7 @@ import {ARC,createArcState,triggerArc,cancelArc,updateArc,arcLowersRifle} from '
 import {describeEnemyImpact} from './enemy-body-response.js';
 import {searchContactOrder,pendingMeleeOrder,updateMeleeIntent,prepareHostileShot} from './enemy-engagement.js?v=ot01-4';
 import {turnEnemy,steerEnemyTravel} from './enemy-motion.js';
+import {gamepadRunBlend,gamepadRunning} from './gamepad-travel.js';
 import {inertialMove,PLAYER_SPEEDS,GAMEPAD_SPEED_MULTIPLIER,TOUCH_SPEED_MULTIPLIER,playerTravelSpeed,autoCoverCrouch} from './locomotion.js';
 import {MAX_SIMULATION_STEP,simulationSlices} from './frame-timing.js';
 import {ensureEnemyBubble,shieldFacesSource,tracePlayerShield,traceEnemyShield,playerShieldFrame,enemyShieldFrame} from './projected-shield-logic.js';
@@ -45,6 +46,7 @@ import { tryJump, updateJetpack, JETPACK_RULES, SLIDE_RULES, canSlide, startSlid
 import { createSquadMind } from './enemy-squad-mind.js';
 import { hostileShotProfile, predictShot } from './enemy-fire.js';
 import {SP09} from './sp09-profile.js';
+import {standHologramMotionOrder} from './stand-hologram-motion.js';
 import { enemyDurability, enemyVolley, rangedMuzzle, enemyScale, enemySightPoint, remembersCoverContact, aimReco1, robotTargetSpheres } from './enemy-combat.js';
 import { sweepBlade, bladeBulletContact, reflectedVelocity } from './blade-combat.js';
 import { SHIELD_MAX, CHARGE_START, CHARGE_FUSE, CHARGE_RADIUS, soakDamage, rechargeShield, meleeCombo, meleeInContact, updateMelee, throwCharge, grantCharges, updateCharges, forwardOf, MELEE_IMPACT_DELAY } from './armor-combat.js';
@@ -659,36 +661,49 @@ export class ArenaGame {
     this.event('equipment', this.equipment);
     this.event('wave', { wave: this.wave, count: this.toSpawn });
   }
-  spawnEnemy() {
+  spawnEnemy(options=null) {
+    // Training projections are genuine simulated enemies, at the base difficulty.
+    // The override is available only in the fictional shooting-range mode.
+    const training=this.mode==='training'&&options?.trainingHologram?options:null;
+    const wave=training?1:this.wave;
     const ordinal = this.spawned++;
-    const unit=this.fortressArena?fortressWaveUnit(this.wave,ordinal):null;
-    const special=this.wave>=4&&ordinal%9===7?'spectre':this.wave>=3&&ordinal%7===1?'synth':this.wave>=11&&ordinal%7===5?'bulwark':this.wave>=6&&ordinal%7===4?'listener':null;
-    const elite = unit?unit.elite:!special && this.wave >= 3 && ordinal % (this.wave >= 8 ? 3 : 5) === 2;
-    const probe = unit?unit.form==='probe':!special && this.wave >= 3 && !elite && (ordinal % 6 === 3 || (this.wave >= 7 && ordinal > 0 && ordinal % 6 === 0));
+    const unit=training?{form:training.form,elite:false}:this.fortressArena?fortressWaveUnit(wave,ordinal):null;
+    const special=wave>=4&&ordinal%9===7?'spectre':wave>=3&&ordinal%7===1?'synth':wave>=11&&ordinal%7===5?'bulwark':wave>=6&&ordinal%7===4?'listener':null;
+    const elite = unit?unit.elite:!special && wave >= 3 && ordinal % (wave >= 8 ? 3 : 5) === 2;
+    const probe = unit?unit.form==='probe':!special && wave >= 3 && !elite && (ordinal % 6 === 3 || (wave >= 7 && ordinal > 0 && ordinal % 6 === 0));
     const forms = ['stalker','stalker','scuttler','stalker','seer','stalker','brute'];
     // Soldats ORDRE humains : une recrue sur quatre à partir de la vague 2 (jamais pour les forces d'arène à rôle imposé).
-    const trooper=!unit&&!special&&!probe&&!elite&&this.ordreTroopers!==false&&this.wave>=2&&ordinal%4===3;
-    const form = unit?unit.form:trooper?'trooper':this.wave===1 && ordinal===0 ? 'sentinel' : special || (probe ? 'probe' : elite ? 'brute' : forms[(ordinal + this.wave - 1) % forms.length]);
-    const ranged = form==='stalker'||form==='trooper'?true:form==='spectre'?false:probe || ['synth','listener','bulwark','sp09'].includes(form) || (!unit&&!!special) || form==='seer' || (this.wave>=3&&ordinal%3===1) || (this.wave>=5&&form==='brute');
+    const trooper=!unit&&!special&&!probe&&!elite&&this.ordreTroopers!==false&&wave>=2&&ordinal%4===3;
+    const form = unit?unit.form:trooper?'trooper':wave===1 && ordinal===0 ? 'sentinel' : special || (probe ? 'probe' : elite ? 'brute' : forms[(ordinal + wave - 1) % forms.length]);
+    const ranged = form==='stalker'||form==='trooper'?true:form==='spectre'?false:probe || ['synth','listener','bulwark','sp09'].includes(form) || (!unit&&!!special) || form==='seer' || (wave>=3&&ordinal%3===1) || (wave>=5&&form==='brute');
     const angle = this.random() * Math.PI * 2;
     const available=this.activePortals.filter(p=>p.openedAt<=this.time);
     const site=available.length?available[ordinal%available.length]:this.activePortals[0]||PORTAL;
     const front=form==='sentinel'&&!unit?this.sentinelSpawn():null;
-    const x=front?front.x:site.x+Math.sin(site.yaw||0)*3.2+Math.cos(angle)*.95;
-    const z=front?front.z:site.z+Math.cos(site.yaw||0)*3.2+Math.sin(angle)*.95;
+    const x=training?training.x:front?front.x:site.x+Math.sin(site.yaw||0)*3.2+Math.cos(angle)*.95;
+    const z=training?training.z:front?front.z:site.z+Math.cos(site.yaw||0)*3.2+Math.sin(angle)*.95;
     const aimHeight = form==='stalker'?1.38:form==='brute'?1.96:form==='sp09'?1.48:form==='trooper'?1.32:probe ? PROBE.aimHeight : form === 'scuttler' ? .88 : isReco1(form)?1.16:['seer','listener'].includes(form) ? 1.38 : ['brute','bulwark'].includes(form) ? 1.42 : 1.15;
     const homeHeight = this.surfaceHeight(x, z,this.time,.3);
     const enemy = { id: this.nextId++, x, z, elevation: homeHeight + (probe ? PROBE.hover : 0),grounded:!probe,verticalSpeed:0,homeHeight,
-      hp: form==='sentinel'?1200:enemyDurability(this.wave,form,elite), elite, ranged:ranged||form==='synth'||form==='sentinel', form, aimHeight,
-      ...(probe?{rotorHp:Array(4).fill(probeRotorMaxHp(this.wave,elite)),rotorDestroyed:[false,false,false,false]}:{}),
-      speed: form==='sp09'?1.95:form==='sentinel'?1.5:form==='trooper'?Math.min(3.1,2.2+(this.wave-1)*.05):isReco1(form)?Math.min(2.7,1.8+(this.wave-1)*.04):probe ? Math.min(5,3.6 + this.wave * .07) : Math.min(4.3,2.4+(this.wave-1)*.055)*(form==='bulwark'?.7:form==='spectre'?1.18:form==='scuttler'?1.12:1),
-      tier: Math.max(1,Math.ceil(this.wave/2)),limpUntil:0,stunnedUntil:0,
+      hp: form==='sentinel'?1200:enemyDurability(wave,form,elite), elite, ranged:ranged||form==='synth'||form==='sentinel', form, aimHeight,
+      ...(probe?{rotorHp:Array(4).fill(probeRotorMaxHp(wave,elite)),rotorDestroyed:[false,false,false,false]}:{}),
+      speed: form==='sp09'?1.95:form==='sentinel'?1.5:form==='trooper'?Math.min(3.1,2.2+(wave-1)*.05):isReco1(form)?Math.min(2.7,1.8+(wave-1)*.04):probe ? Math.min(5,3.6 + wave * .07) : Math.min(4.3,2.4+(wave-1)*.055)*(form==='bulwark'?.7:form==='spectre'?1.18:form==='scuttler'?1.12:1),
+      tier: Math.max(1,Math.ceil(wave/2)),limpUntil:0,stunnedUntil:0,
       homeX:site.x,homeZ:site.z,portalId:site.id,
       radius: form==='sp09'?.49:form==='sentinel'?1.4:form==='trooper'?.45:isReco1(form)?.45:probe ? PROBE.radius : elite ? 1.05 : form === 'scuttler' ? .86 : form === 'brute' ? .95 : .8,
       hitRadius: form==='sp09'?.52:form==='sentinel'?1.65:form==='trooper'?.42:isReco1(form)?.42:probe ? .44 : form === 'scuttler' ? .91 : form === 'brute' ? 1.18 : form === 'seer' ? .94 : 1.05,
       attackTimer: form==='stalker'?.32+this.random()*.16:.8 + this.random() * .6, phase: this.random() * Math.PI * 2,
       awareness:'patrol',lastSeenAt:-999,lastKnownX:x,lastKnownZ:z,lastKnownHeight:homeHeight,patrolAngle:angle,patrolTimer:.7+this.random()*2,alertedUntil:0 };
 
+    if(training){
+      enemy.trainingHologram=true;enemy.homeX=x;enemy.homeZ=z;
+      enemy.awareness='engaged';enemy.lastSeenAt=this.time;
+      enemy.lastKnownX=this.player.x;enemy.lastKnownZ=this.player.z;
+      enemy.yaw=Math.atan2(this.player.x-x,this.player.z-z)+Math.PI;
+      enemy.worldBounds={minX:-12.5,maxX:12.5,minZ:-58,maxZ:17.2};
+      enemy.maxHp=enemy.hp;
+      this.enemies.push(enemy);return enemy;
+    }
     if(form==='trooper')trooperInit(enemy,()=>this.random());
     if(form==='sentinel'&&!unit){enemy.awareness='engaged';enemy.lastSeenAt=this.time;enemy.yaw=Math.PI;}
     if(this.traversal?.bounds)enemy.worldBounds=this.traversal.bounds;
@@ -1113,7 +1128,8 @@ export class ArenaGame {
     updateJetpack(p,dt,jumpDown);
     // Analog run is deliberately separate from sprint (which changes the
     // animation, slide and noise rules). Existing inputs omit this field.
-    const runBlend=input.gamepadMoving&&!input.touchMoving&&Number.isFinite(input.gamepadRunBlend)?clamp(input.gamepadRunBlend,0,1):0;
+    const analogPad=!!input.gamepadMoving&&!input.touchMoving&&!Number.isFinite(input.xrRunBlend);
+    const runBlend=analogPad&&!this.precisionAiming?(Number.isFinite(input.gamepadRunBlend)?clamp(input.gamepadRunBlend,0,1):gamepadRunBlend(ix,iz)):0;
     const chosenSpeed=playerTravelSpeed({crouched:p.crouched,sprint:!!input.sprint,runBlend,
       xr:Number.isFinite(input.xrRunBlend)?{runBlend:input.xrRunBlend,sprintGrip:input.xrSprintGrip,aim:input.xrAim||this.precisionAiming}:null});
     const speed = chosenSpeed*(this.nanoStats?.movement||1)*(this.fitnessStats?.movement??1)*(p.speedMul||1), moveYaw = input.moveYaw ?? yaw;
@@ -1150,13 +1166,15 @@ export class ArenaGame {
     if(Math.abs(p.x-oldX)<Math.abs(dx)*.35)this.planarVelocity.x=0;
     if(Math.abs(p.z-oldZ)<Math.abs(dz)*.35)this.planarVelocity.z=0;
     p.tpsCoverYaw=coverMove?coverMove.bodyYaw:null;p.tpsCoverOffset=coverMove?.bodyOffset??null;
-    this.movement={sprint:!!input.sprint&&!coverMove,aiming:!!this.aimingPrecision,grounded:p.grounded};
+    this.analogPadRunning=gamepadRunning(analogPad&&!this.precisionAiming,this.analogPadRunning,{speed:Math.hypot(this.planarVelocity.x,this.planarVelocity.z),runBlend,crouched:p.crouched,covered:!!coverMove});
+    const running=!!input.sprint||this.analogPadRunning;
+    this.movement={sprint:running&&!coverMove,aiming:!!this.aimingPrecision,grounded:p.grounded};
     if(dt>0)this.playerVelocity={x:(p.x-oldX)/dt,y:(p.elevation-oldY)/dt,z:(p.z-oldZ)/dt};
     if(!wasGrounded&&p.grounded)this.emitNoise('land',NOISE_RADIUS.land);
     if(p.grounded){
       this.footstepDistance+=Math.hypot(p.x-oldX,p.z-oldZ);
-      if(this.footstepDistance>(p.crouched?.65:input.sprint?1.7:1.0)){
-        this.footstepDistance=0;const kind=p.crouched?'crouch':input.sprint?'sprint':'step';
+      if(this.footstepDistance>(p.crouched?.65:running?1.7:1.0)){
+        this.footstepDistance=0;const kind=p.crouched?'crouch':running?'sprint':'step';
         this.emitNoise(kind,NOISE_RADIUS[kind]);
       }
     }
@@ -1302,9 +1320,10 @@ export class ArenaGame {
       const crossing=!stairRoute&&this.contactPath&&!e.boss&&!e.cerbere&&e.awareness!=='patrol'?this.contactPath(this,e,pursuit):null;
       const crossOrder=crossing===false?{point:{x:e.x,z:e.z},stopDistance:.1,state:'search-listen',speedScale:0,canFire:seen}:
         crossing?{point:crossing,stopDistance:.22,state:'advance',speedScale:1,canFire:seen}:null;
-      const order=stairRoute?null:hunter?
+      let order=stairRoute?null:hunter?
         (seen?(grenadeAvoidance(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||specialistCombatOrder(e,tacticContext)):null):
         (grenadeAvoidance(e,tacticContext)||individualCombatOrder(e,tacticContext)||pendingMeleeOrder(e,this.time)||crossOrder||(npcCoverEligible(e)?mobileCoverOrder(e,tacticContext):null)||this.squadMind.order(this,e,tacticContext)||searchContactOrder(e,tacticContext)||(!npcCoverEligible(e)&&coverFirst?(tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)):null)||specialistCombatOrder(e,tacticContext)||(!npcCoverEligible(e)?(tacticalOrder(e,tacticContext)||squadOrder(e,tacticContext)):null)||this.sectorOrder?.(e,tacticContext));
+      if(e.trainingHologram&&!stairRoute&&!order?.crouched&&order?.state!=='melee-windup')order=standHologramMotionOrder(e,this.obstacles,this.time,seen)||order;
       e.combatPose=order?.state||(hunter&&!seen?'patrol':'advance');
       e.coverCrouch=((e.coverCrouch||0)+((order?.crouchAmount??Number(!!order?.crouched))-(e.coverCrouch||0))*(1-Math.exp(-dt*12)));
       if(order){destinationX=order.point.x;destinationZ=order.point.z;}

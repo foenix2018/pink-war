@@ -161,7 +161,7 @@ export function decorAssetURL(name,root){
  const url=new URL(name,root);
  // A targeted refuge revision invalidates the changed geometry and its
  // lightmaps (WebP and compressed iPhone ASTC), not other campaign assets.
- if(new URL(root).pathname.endsWith('/assets/planque/')&&/^(couloir|armes|quai|cour|centre|ouest|rue)(?:\.bin\.gz|-lm(?:-m)?\.(?:webp|pwt\.gz))$/.test(name))url.searchParams.set('v','refuge-circulation-2');
+ if(new URL(root).pathname.endsWith('/assets/planque/')&&/^(couloir|armes|quai|cour|centre|ouest|rue)(?:\.bin\.gz|-lm(?:-m)?\.(?:webp|pwt\.gz))$/.test(name))url.searchParams.set('v',/^cour(?:\.bin\.gz|-lm)/.test(name)?'refuge-repos-3':'refuge-circulation-2');
  return url;
 }
 async function binary(name,root){
@@ -221,7 +221,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
    const maps=await empiler(),grain=await macro,fiche=g=>{const r=matiere(g),plan=g.t==='plan',photo=!!TILE[r];
     return [photo?roles.indexOf(r):0,photo?1/pas(r):1,g.r,g.m,(plan?1:h.K)*(g.m>.3?1:.35),plan&&MOUILLES.has(g.role)?h.mouille||0:0,+photo,0];};
    for(const lot of fusionner(fondus,h.pw,fiche,{niveaux})){
-    const plan=lot.t==='plan',material=fondue(baked(new T.MeshStandardMaterial({roughness:1,metalness:1,envMap:env,envMapIntensity:h.KE,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K}),plan?grain:null,0,seul),{pw:h.pw,fiches:lot.fiches,maps});
+    const plan=lot.t==='plan',material=fondue(baked(new T.MeshStandardMaterial({roughness:1,metalness:1,envMap:env,envMapIntensity:h.KE,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K,side:dossier==='planque'&&plan?T.DoubleSide:T.FrontSide}),plan?grain:null,0,seul),{pw:h.pw,fiches:lot.fiches,maps});
     for(const {attributs:A,index,legers} of lot.morceaux){
      const attributs={};for(const [k,v] of Object.entries(A)){const a=attributs[k]=new T.BufferAttribute(v,k==='uv1'?2:4,true);if(k!=='position')a.onUpload(function(){this.array=null;});}
      const mesh=new T.Mesh(morceau(T,attributs,index,h.pw),material);mesh.name=`${name} / ${lot.t} fondu`;mesh.receiveShadow=true;mesh.castShadow=false;mesh.userData.noWorldShadow=true;
@@ -246,7 +246,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
    else if(g.t==='verre')material=new T.MeshStandardMaterial({transparent:true,opacity:g.o,depthWrite:false,roughness:.06,metalness:0,envMap:env,envMapIntensity:h.KE*1.4,side:T.DoubleSide});
    else{
     const plan=g.t==='plan',maps=await surface(g.role==='peint'?'metal':g.role);
-    material=baked(new T.MeshStandardMaterial({roughness:g.r*2,metalness:g.m,envMap:env,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K}),plan&&g.role!=='eau'?await macro:null,MOUILLES.has(g.role)?h.mouille||0:0,seul);
+    material=baked(new T.MeshStandardMaterial({roughness:g.r*2,metalness:g.m,envMap:env,lightMap:plan?lm:white,lightMapIntensity:Math.PI*h.K,side:dossier==='planque'&&(plan||['platre','beton','coffrage','brique','brique2','parpaing'].includes(g.role))?T.DoubleSide:T.FrontSide}),plan&&g.role!=='eau'?await macro:null,MOUILLES.has(g.role)?h.mouille||0:0,seul);
     // Les métaux reçoivent toute la scène ; les matières mates n'en gardent que le reflet rasant.
     material.envMapIntensity=h.KE*(plan?1:h.K)*(g.m>.3||g.role==='eau'?1:.35);
     if(maps){material.map=maps.c;material.color.setScalar(2);if(maps.alpha)rugosite=true;else material.roughnessMap=maps.r;if(maps.n&&(plan||g.role==='roche')){material.normalMap=maps.n;material.normalScale.setScalar(seul&&g.role==='larmee'?1.6:RELIEF[g.role]??.35);}}
