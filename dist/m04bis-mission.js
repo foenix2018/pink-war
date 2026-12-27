@@ -6,8 +6,8 @@ import {assignAuthoredRound} from './authored-patrol.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {keepPressure} from './ligne9-layout.js';
-import * as L from './m04bis-layout.js?v=janus-station-3';
-import {validJanusCheckpoint} from './m04bis-checkpoint.js';
+import * as L from './m04bis-layout.js?v=janus-head-v63-cases-1';
+import {validJanusCheckpoint} from './m04bis-checkpoint.js?v=janus4-rearm-1';
 import {captureM02bisKit,restoreM02bisKit} from './m02bis-kit.js';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2;
@@ -77,11 +77,11 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
     game.nextWave = Infinity; game.toSpawn = 0; game.spawnTimer = Infinity; game.spawned = 0;
     pending.length = 0; groups.clear(); hold = null; repaired.clear(); pressureAt = 0; h.clear(); supplies();
   }
-  function setWorld() { for (const d of L.DOORS) h.setDoor(d.id, !!d.open || opened.has(d.id)); for (const r of RELAYS) {h.setPower(r, done.has(r));h.progress(r,done.has(r)?1:0);} for(const s of STABS)h.progress(s,done.has(s)?1:0); h.breach(stage >= S.journal ? 0 : 1 - stabsDone() / 3); }
+  function setWorld() { for (const d of L.DOORS) h.setDoor(d.id, !!d.open || opened.has(d.id)); for (const r of RELAYS) {h.setPower(r, done.has(r));h.progress(r,done.has(r)||repaired.has(r)?1:0);} for(const s of STABS)h.progress(s,done.has(s)?1:0); h.breach(stage >= S.journal ? 0 : 1 - stabsDone() / 3); }
 
   const api = {
     get stage() { return stage; }, get stageId() { return id(); }, get collisions() { return collisions; }, get completed() { return completed; },
-    get opened() { return [...opened]; }, get done() { return [...done]; }, get reads() { return [...reads]; }, get pending() { return pending.map(p => p.name); },
+    get opened() { return [...opened]; }, get done() { return [...done]; }, get repaired() { return [...repaired]; }, get reads() { return [...reads]; }, get pending() { return pending.map(p => p.name); },
     get hold() { return hold && { name: hold.name, remaining: Math.max(0, hold.until - game.time), total: L.HOLDS[hold.name] }; },
     get guardian() { const g = guardian(); return g ? { hp: g.hp, maxHp: g.maxHp || g.hp, shield: g.damageScale ?? 1, name: g.boss } : null; },
     groups() { return Object.fromEntries([...groups].map(([k, v]) => [k, { deployed: v.length, alive: alive(k) }])); },
@@ -92,7 +92,7 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
     },
     exportCheckpoint(){
       if(hold||pending.length||completed||game.state!=='playing'||game.player.hp<=0)return null;
-      return validJanusCheckpoint({version:1,hero:characterId,stage:id(),opened:[...opened],done:[...done],reads:[...reads],kit:captureM02bisKit(game,characterId)},characterId);
+      return validJanusCheckpoint({version:1,hero:characterId,stage:id(),opened:[...opened],done:[...done],repaired:[...repaired],reads:[...reads],kit:captureM02bisKit(game,characterId)},characterId);
     },
     restoreCheckpoint(snapshot=null,{recover=false}={}) {
       const validated=snapshot&&validJanusCheckpoint(snapshot,characterId);
@@ -103,7 +103,10 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
         for(const v of validated.done)done.add(v);
         for(const v of validated.reads)reads.add(v);
       }
-      freshGame(L.STAGES[at].checkpoint); setStage(at);
+      const ready = validated ? (validated.repaired ?? []) : [...repaired];
+      freshGame(L.STAGES[at].checkpoint);
+      for(const relay of ready)repaired.add(relay);
+      setStage(at);
       if(validated?.kit)restoreM02bisKit(game,validated.kit,{recover});
       for (const name of RESTORE[sid] || []) deploy(name);
       if(sid==='sas'||sid==='cour')deploy('rondesCour');
@@ -179,8 +182,8 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
       }
       // Places and events.
       if (s === 'cour' && groups.has('cour') && alive('cour') === 0) { setStage(S.relais); say('courOk'); }
-      if (s === 'relais' && room === 'hangar' && !groups.has('hangar') && !done.has('relais-ouest')) { deploy('hangar', { alert: true }); say('hangar'); }
-      if (s === 'relais' && (room === 'atelier' || room === 'relais-est') && !groups.has('atelier') && !done.has('relais-est')) { deploy('atelier', { alert: true }); say('atelier'); }
+      if (s === 'relais' && room === 'hangar' && !groups.has('hangar') && !done.has('relais-ouest') && !repaired.has('relais-ouest')) { deploy('hangar', { alert: true }); say('hangar'); }
+      if (s === 'relais' && (room === 'atelier' || room === 'relais-est') && !groups.has('atelier') && !done.has('relais-est') && !repaired.has('relais-est')) { deploy('atelier', { alert: true }); say('atelier'); }
       if (s === 'maintenance' && room === 'anneau') { setStage(S.stabilisateurs); deploy('anneau', { alert: true }); deploy('gardien', { alert: true }); shieldGuardian(); say('anneau'); say('gardien'); h.cue('alarm'); }
       if ((s === 'stabilisateurs' || s === 'gardien') && groups.has('gardien') && alive('gardien') === 0) {
         say('gardienOk');

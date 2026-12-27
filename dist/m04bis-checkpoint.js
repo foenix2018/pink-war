@@ -14,11 +14,15 @@ export function validJanusCheckpoint(s,hero){
  if(![s.opened,s.done,s.reads].every(v=>Array.isArray(v)&&v.length<32))return null;
  const opened=[...new Set(s.opened)],done=[...new Set(s.done)],reads=[...new Set(s.reads)];
  if(opened.some(v=>!JANUS_DOOR_IDS.includes(v))||done.some(v=>!names.includes(v))||reads.some(v=>!Object.hasOwn(LOGS,v)))return null;
+ // Old saves lack this field. A repaired breaker still needs a manual reset.
+ if(s.repaired!==undefined&&(!Array.isArray(s.repaired)||s.repaired.length>relays.length||
+   s.repaired.some(id=>s.stage!=='relais'||done.includes(id)||!relays.includes(id))))return null;
+ const repaired=[...new Set(s.repaired)];
  if(n>=STAGE_INDEX.sas&&!done.includes('poste'))return null;
  if(n>=STAGE_INDEX.cour&&(!opened.includes('sas')||!done.includes('scanner')))return null;
  if(n>=STAGE_INDEX.maintenance&&(!opened.includes('maintenance')||!relays.every(v=>done.includes(v))))return null;
  if(n>=STAGE_INDEX.gardien&&!stabs.every(v=>done.includes(v)))return null;
- return {version:1,hero,stage:JANUS_STAGE_IDS[n],opened,done,reads,kit:m02bisKit(s.kit,hero)};
+ return {version:1,hero,stage:JANUS_STAGE_IDS[n],opened,done,reads,...(repaired.length?{repaired}:{}),kit:m02bisKit(s.kit,hero)};
 }
 export function readJanusCheckpoint(storage,hero){
  try{return validJanusCheckpoint(JSON.parse(storage?.getItem(JANUS_CHECKPOINT+hero)??'null'),hero);}catch{return null;}

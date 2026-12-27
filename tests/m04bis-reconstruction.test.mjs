@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {rearmRelay} from './m04-rearm.mjs';
 import {readFileSync} from 'node:fs';
 import {ArenaGame} from '../dist/game-logic.js';
 import * as Canon from '../dist/m04-layout.js?v=janus-securite-v1';
@@ -42,7 +43,10 @@ test('saved badge, caserne doors and canonical enemy roster restore for both her
    Object.assign(game.player,{x,z:28});mission.update();assert.equal(mission.groups()[area].alive,5);
    clear();assert.ok(interact(rel));assert.equal(mission.exportCheckpoint(),null);
    Object.assign(game.player,{x:0,z:30});advance(8);advance(12);advance(4);clear();
-   assert.ok(mission.done.includes(rel));
+   assert.equal(mission.interact(),null,'cannot rearm from the courtyard');
+   const p=L.INTERACTIONS.find(i=>i.id===rel);
+   Object.assign(game.player,{x:p.x,z:p.z,elevation:p.y});
+   rearmRelay(mission,rel);
   }
   assert.equal(mission.stageId,'maintenance');Object.assign(game.player,{x:0,z:-45});mission.update();assert.equal(mission.guardian.shield,.12);
   for(let i=1;i<=3;i++){assert.ok(interact('stab-'+i));advance(5);advance(5);clear(true);advance(16);advance(4);clear(true);}

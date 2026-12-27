@@ -1,6 +1,6 @@
 import {authoredRound} from './authored-patrol.js';
-import * as Canon from './m04-layout.js?v=janus-securite-v1';
-export * from './m04-layout.js?v=janus-securite-v1';
+import * as Canon from './m04-layout.js?v=janus-securite-v2';
+export * from './m04-layout.js?v=janus-securite-v2';
 const janusRound=authoredRound([[-19.43,52.39],[-16.73,52.39],[-16.73,55.49],[-19.43,55.49]],19);
 export const ENCOUNTERS=Object.freeze({...Canon.ENCOUNTERS,rondesCour:Object.freeze({wave:4,units:Object.freeze([
  Object.freeze({form:'listener',x:-19.43,z:52.39,patrolRoute:janusRound})
@@ -67,7 +67,9 @@ const annularHeadColliders=()=>{
  return [...[-1,1].map(s=>prop('annular-head-skin',0,H.z+s*H.skinCentre,H.halfw,H.skinHalf,H.cap-H.sill,{y:H.sill})),
   prop('annular-head-cap',0,H.z,H.halfw,H.capHalf,H.top-H.cap,{y:H.cap,surface:'concrete'})];
 };
+export const QUAY_CASES=[[-19,83],[-21,79],[20.7,79],[21.4,89],[-21,91],[2.25,92.9],[.7,92.8],[-1.62,92.7],[-2.81,91.6],[13.2,91.2],[11.3,91.1]];
 const add=[
+ ...QUAY_CASES.map(([x,z])=>prop("sealed-case",x,z,.593,.414,.77)),
  ...annularHeadColliders(),
  // Side equipment stays out of the apron crossing and the 4m inspection threshold.
  prop('quay-med-trolley',14.75,81.04,.55,.72,1.12),prop('quay-med-trolley',-19.85,77.21,.55,.72,1.12),
@@ -111,5 +113,10 @@ const add=[
 // The mission keeps documented landmarks, gates, and reach distances. The art starts from
 // an empty scene and is not an import or a layer of the original environment.
 export function buildCollisions(options={}){
- return [...Canon.buildCollisions(options).filter(o=>!o.id?.startsWith('s4-') && !['forklift','batteries'].includes(o.kind)).map(o=>o.kind==='rack'?{...o,height:5.35}:o),...add];
+ return [...Canon.buildCollisions(options).filter(o=>!o.id?.startsWith('s4-') && !['forklift','batteries'].includes(o.kind)).map(o=>{
+   if(o.kind==='rack')return {...o,height:5.35};
+   // The scanner bodies sit inside the secondary partition, either side of the badge reader.
+   if(o.kind==='scanner')return {...o,x:Math.sign(o.x)*2.99};
+   return o;
+  }),...add];
 }

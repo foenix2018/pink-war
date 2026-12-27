@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {rearmRelay} from './m04-rearm.mjs';
 import {readFileSync} from 'node:fs';
 import * as L from '../dist/m04bis-layout.js';
 import {ArenaGame} from '../dist/game-logic.js';
@@ -36,7 +37,7 @@ for(const hero of ['ghju','lylu']){
    go(x,z);mission.update(1/60);clear();
    assert.ok(use(id),id);assert.equal(mission.hold?.name,id);
    advance(8);advance(12);clear();advance(4);clear();
-   assert.ok(mission.done.includes(id));
+   rearmRelay(mission,id);
   }
   go(-.25,-48.3);mission.update(1/60);assert.equal(mission.stageId,'stabilisateurs');
   for(const side of [-1,1])assert.equal(game.blocked({x:side*8.15,y:1.55,z:-57},{x:side*8.15,y:1.55,z:-68}),false);

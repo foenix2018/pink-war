@@ -40,7 +40,7 @@ export function suspendedSurveyDrone({T,M,b,pipe,region,low=false},x,y,z){
  b(M.glass,x+.94,y+.24,z,.19,.15,.23,0,batch);
 }
 
-export function buildStationFabric({T,M,masonry,pink,enamel,low,b,pipe,light,region,select}){
+export function buildStationFabric({T,M,remodel=false,masonry,pink,enamel,low,b,pipe,light,region,select}){
  const halfTurn=Math.PI/2;
  function add(id,g,material,position,rotation=[0,0,0]){
   region(id).a.add(g,material,matrix(position,rotation));g.dispose();
@@ -81,7 +81,7 @@ export function buildStationFabric({T,M,masonry,pink,enamel,low,b,pipe,light,reg
  select('sas');
  plate('sas',1,-3.54,2.36,67.17,1.45,.49,halfTurn);
  // Chamfered corner braces leave the full scanner opening clear.
- for(const Z of [65.6,71.8]){
+ if(!remodel)for(const Z of [65.6,71.8]){
   for(const side of [-1,1]){
    pipe(M.iron,[side*1.78,2.68,Z+.16],[side*1.30,3.12,Z+.16],.105);
    b(pink,side*1.86,2.12,Z+.253,.24,.31,.033);

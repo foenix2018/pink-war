@@ -15,7 +15,7 @@ import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
-import {createM04JanusSecurity} from './m04-janus-security.js';
+import {createM04JanusSecurity} from './m04-janus-security.js?v=janus4-2';
 let janusSecurity=null;
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL,compactAutoCanvas} from './mission-quality.js';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
@@ -25,7 +25,7 @@ import {addHideoutDebrief} from './hideout-links.js';
 import {finishM04Campaign,m04NextChapterURL} from './m04-campaign.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {m02bisShadowStorage} from './m02bis-handoff.js';
-import {readJanusCheckpoint,writeJanusCheckpoint} from './m04bis-checkpoint.js';
+import {readJanusCheckpoint,writeJanusCheckpoint} from './m04bis-checkpoint.js?v=janus4-rearm-1';
 import {isolateM02bisSelection} from './m02bis-kit.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
@@ -73,9 +73,9 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m04bis-layout.js?v=janus-head-v63';
-import {createM04BisArt} from './m04bis-art.js?v=pw-water-2-atelier-hangar-1-relais-ouest-hd-1-entree-serveur-hd-1-premieres-baies-hd-1-liaison-est-hd-1-maintenance-nord-hd-1-anneau-entree-hd-1-socle-couronne-hd-1-quai-hd-1-sas-hd-2-parvis-hd-2-ouest-hd-1-stabilisateur-ouest-v58-stabilisateur-est-v59-parois-anneau-v60-parement-sas-v61-portique-v62-tete-sas-v63-fond-portique-v64-lumieres-fluides-1-optique-1-hf-materials-1-hf-audio-objects-1';
-import {createM04Mission} from './m04bis-mission.js?v=janus-fluidite-1';
+import * as L from './m04bis-layout.js?v=janus-head-v63-cases-1';
+import {createM04BisArt} from './m04bis-art.js?v=pw-water-2-atelier-hangar-1-relais-ouest-hd-1-entree-serveur-hd-1-premieres-baies-hd-1-liaison-est-hd-1-maintenance-nord-hd-1-anneau-entree-hd-1-socle-couronne-hd-1-quai-hd-1-sas-hd-2-parvis-hd-2-ouest-hd-1-stabilisateur-ouest-v58-stabilisateur-est-v59-parois-anneau-v60-parement-sas-v61-portique-v62-tete-sas-v63-fond-portique-v64-lumieres-fluides-1-optique-1-hf-audio-objects-1-blender-4-hf-materials-1';
+import {createM04Mission} from './m04bis-mission.js?v=janus-fluidite-1-janus4-2';
 import {createJanusDoorSync} from './m04bis-performance.js';
 import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m04-story.js';
@@ -89,7 +89,7 @@ const writeCheckpoint=()=>!rehearsal&&writeJanusCheckpoint(durable,characterId,m
 let safeToken='';
 function checkpointChanged(){
  if(!mission||params.has('debug')||mission.completed||mission.hold||mission.pending.length)return;
- const token=JSON.stringify([mission.stageId,mission.opened,mission.done,mission.reads]);
+ const token=JSON.stringify([mission.stageId,mission.opened,mission.done,mission.reads,mission.repaired]);
  if(safeToken!==token&&writeCheckpoint())safeToken=token;
 }
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
@@ -534,7 +534,7 @@ function gameTick(dt){
 }
 const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
-const HOLD_LABEL={'relais-ouest':'RÉACTIVATION DU RELAIS OUEST','relais-est':'RÉACTIVATION DU RELAIS EST','stab-1':'NEUTRALISATION DU STABILISATEUR 1','stab-2':'NEUTRALISATION DU STABILISATEUR 2','stab-3':'NEUTRALISATION DU STABILISATEUR 3'};
+const HOLD_LABEL={'relais-ouest':'RÉPARATION NANO DU RELAIS OUEST','relais-est':'RÉPARATION NANO DU RELAIS EST','stab-1':'NEUTRALISATION DU STABILISATEUR 1','stab-2':'NEUTRALISATION DU STABILISATEUR 2','stab-3':'NEUTRALISATION DU STABILISATEUR 3'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
@@ -543,7 +543,7 @@ function updateHUD(){
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  const hold=mission.hold,timer=$('timer');
- missionCountdown(timer,hold?{key:hold.name,title:HOLD_LABEL[hold.name],remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
+ missionCountdown(timer,hold?{key:hold.name,title:HOLD_LABEL[hold.name],remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)||mission.repaired.includes(key)});
  // The guardian of the gantry: health and phase shield.
  const g=mission.guardian,bar=$('van');
  bar.hidden=!g||completed();

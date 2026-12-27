@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {rearmRelay} from './m04-rearm.mjs';
 import {readFileSync} from 'node:fs';
 import * as L from '../dist/m04bis-layout.js';
 import {ArenaGame} from '../dist/game-logic.js';
@@ -37,6 +38,6 @@ for(const hero of ['ghju','lylu']){
   assert.ok(game.player.x>=86,game.player.x);assert.equal(game.player.elevation,0);
   assert.ok(use('relais-est'));assert.equal(mission.hold?.name,'relais-est');
   advance(8);advance(12);clear();advance(4);clear();
-  assert.ok(mission.done.includes('relais-est'));
+  rearmRelay(mission,'relais-est');
  });
 }

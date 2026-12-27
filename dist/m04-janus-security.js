@@ -3,7 +3,7 @@ import {batchOrdreHardware} from './campaign-ordre-defenses.js';
 import {createCampaignRec04} from './campaign-rec04.js?v=m19-1';
 import {segmentBox} from './world-collision.js';
 import {trackArmorTarget} from './armor-contact.js';
-import {M04_VIGIE as S,M04_VIGIE_SHELF as shelf,M04_REC04 as R,m04SecurityPhase} from './m04-janus-security-sites.js';
+import {M04_VIGIE as S,M04_VIGIE_SHELF as shelf,M04_REC04 as R,m04SecurityPhase} from './m04-janus-security-sites.js?v=janus4-2';
 
 export function createM04JanusSecurity(T,scene,{notice=()=>{},ground=()=>0}={}){
  let camera=null,drone=null,network=false,detected=false,nextNotice=0;
@@ -20,12 +20,13 @@ export function createM04JanusSecurity(T,scene,{notice=()=>{},ground=()=>0}={}){
    const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);
    o.receiveShadow=true;root.add(o);return o;
   };
-  block(shelf.x,shelf.y+.05,shelf.z,shelf.hx*2,.1,shelf.hz*2);
-  block(-9.75,1.64,S.z,.085,.54,.73,dark);
-  for(const z of [S.z-.30,S.z+.30]) {
-   const brace=block(-9.52,1.64,z,.64,.095,.075);brace.rotation.z=.53;
+  const back=shelf.x-shelf.hx;
+  block(shelf.x,shelf.y+shelf.height/2,shelf.z,shelf.hx*2,shelf.height,shelf.hz*2);
+  block(back+.045,shelf.y-.16,S.z,.085,.54,.73,dark);
+  for(const z of [S.z-.245,S.z+.245]) {
+   const brace=block(back+.32,shelf.y-.16,z,.64,.095,.075);brace.rotation.z=.53;
    const bolt=new T.Mesh(new T.CylinderGeometry(.036,.036,.06,8),metal);
-   bolt.position.set(-9.686,1.79,z);bolt.rotation.z=Math.PI/2;root.add(bolt);
+   bolt.position.set(back+.10,shelf.y-.08,z);bolt.rotation.z=Math.PI/2;root.add(bolt);
   }
   scene.add(root);
   const visualTargetId=device.root.uuid;

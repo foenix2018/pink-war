@@ -165,6 +165,10 @@
       "chapter": 4,
       "state": "zone-audit-pending",
       "evidence": [
+        "docs/pink-wars/revue-n04-blender/README.md",
+        "tests/m04-blender.test.mjs",
+        "tests/m04-rearm-checkpoint.test.mjs",
+        "tools/qa/janus4-route.mjs",
         "docs/pink-wars/revue-n04-janus/README.md",
         "tests/m04-station-fabric.test.mjs",
         "tests/m04-reactor-massing.test.mjs",

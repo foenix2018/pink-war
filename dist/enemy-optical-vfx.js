@@ -2,9 +2,14 @@
 import * as T from './vendor/three.webgpu.min.js';
 let glow,beam;const probeForms=new Set(['probe']), materials=new WeakMap(),radars=new WeakMap();
 function tex(){
- if(glow)return glow;let c=document.createElement('canvas');c.width=128;c.height=64;let ctx=c.getContext('2d'),im=ctx.createImageData(128,64);
+ if(glow)return glow;
+ const c=globalThis.document?.createElement?.('canvas');
+ if(c){c.width=128;c.height=64;}
+ const ctx=c?.getContext?.('2d'),im=ctx?.createImageData?.(128,64)??{data:new Uint8Array(128*64*4)};
  for(let y=0;y<64;y++)for(let x=0;x<128;x++){let u=(x-63.5)/64,v=(y-31.5)/32,r=u*u*9+v*v;let a=Math.min(1,.8*Math.exp(-52*r)+.38*Math.exp(-8*r)+.29*Math.exp(-4*u*u-95*Math.abs(v)));let i=4*(y*128+x);im.data.set([255,255,255,Math.round(a*255)],i);}
- ctx.putImageData(im,0,0);glow=new T.CanvasTexture(c);return glow;
+ if(ctx?.putImageData){ctx.putImageData(im,0,0);glow=new T.CanvasTexture(c);}
+ else {glow=new T.DataTexture(im.data,128,64);glow.needsUpdate=true;}
+ return glow;
 }
 const entries=new WeakMap(),pos=new T.Vector3(),eye=new T.Vector3(),dir=new T.Vector3(),q=new T.Quaternion(),tmp=new T.Vector3();
 const isRobot=new Set(['stalker','synth','spectre','sp09','seer','bulwark','listener','scuttler','sentinel','se04','brute','probe']);
