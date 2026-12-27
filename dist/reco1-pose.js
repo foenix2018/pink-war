@@ -53,7 +53,10 @@ export function createReco1Pose(asset,states,rig={}){
   for(const side of ['Left','Right'])for(const n of ['UpLeg','Leg','Foot'])lastNative[side+n]=bone(side+n).quaternion.toArray();
   actor.position.y=-.64+Object.entries(weights).reduce((s,[n,w])=>s+biases[n]*w/Math.max(total,.001),0);
   actor.updateMatrixWorld(true);
-  crouchBlend=pose.coverCrouch||0;aimBlend=states.aim?1:0;
+  crouchBlend=pose.coverCrouch||0;
+  if(rig.rec01V11){
+   aimBlend=pose.firing?1:T.MathUtils.clamp(aimBlend+(states.aim?1:-1)*dt*3.6,0,1);
+  }else aimBlend=states.aim?1:0;
   if(crouchBlend>.0001){
    const feetQ=['Right','Left'].map(s=>quat(bone(s+'Foot'))),targets=['Right','Left'].map(s=>pos(bone(s+'Foot'))),hips=bone('Hips');hips.position.y-=(RECO1.coverDrop/2.78)*crouchBlend;
    bone('Spine').quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(.22*crouchBlend,0,0)));bone('Spine1').quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(.12*crouchBlend,0,0)));bone('Neck').quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(-.20*crouchBlend,0,0)));actor.updateMatrixWorld(true);
@@ -71,7 +74,12 @@ export function createReco1Pose(asset,states,rig={}){
   actor.updateMatrixWorld(true);drive(torsoBind);drive(headBind);
   // This is the simulation's authoritative carbine frame, not an independent visual aim.
   // The pose is already in source +Z coordinates; the model wrapper turns it into game -Z.
-  if(states.aim){
+  if(rig.rec01V11){
+   // Blend the stock before solving both hand targets. Match the simulated bore on the firing frame.
+   const r=aimBlend*aimBlend*(3-2*aimBlend),p=RECO1_WEAPON.pivot;
+   gun.position.copy(upper.localToWorld(new T.Vector3(.025,.184,.236))).lerp(new T.Vector3(-p.x,p.y-RECO1.coverDrop*crouchBlend,-p.z),r);
+   gun.quaternion.setFromEuler(new T.Euler(.73,1.17,.04,'YXZ')).premultiply(upper.getWorldQuaternion(new T.Quaternion())).slerp(new T.Quaternion().setFromEuler(new T.Euler(-(pose.aimPitch||0),pose.aimYaw||0,0,'YXZ')),r);
+  }else if(states.aim){
    const p=RECO1_WEAPON.pivot;gun.position.set(-p.x,p.y-RECO1.coverDrop*crouchBlend,-p.z);
    gun.quaternion.setFromEuler(new T.Euler(-(pose.aimPitch||0),pose.aimYaw||0,0,'YXZ'));
   }else{

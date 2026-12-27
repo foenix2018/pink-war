@@ -36,7 +36,7 @@ export const ENEMY_PROFILES=Object.freeze({
  spectre:Object.freeze({name:OT01_DISPLAY,silhouette:"slender graphite hunter / red visor / dorsal fins / paired retractable forearm blades"}),
  synth:Object.freeze({name:'SY-05 · Synthétique / tacticien autonome',silhouette:'tactical android / graphite armor / scarlet optics / adaptive cover'}),
  stalker:Object.freeze({name:'P-07 · Poursuivant / infanterie légère',silhouette:'swept helmet / scarlet visor / exposed actuators / three claws / burst carbine'}),
- seer:Object.freeze({name:'REC-01 · Reconnaissance blindée',silhouette:'approved V10 / gunmetal segmented armour / 41-bone RLH motion / aimed carbine'}),
+ seer:Object.freeze({name:'REC-01 · Reconnaissance blindée',silhouette:'REC-01 V11 / central red iris / segmented graphite armour / 41-bone RLH motion / aimed carbine'}),
  brute:Object.freeze({name:'BR-11 · BRUTE / LE BRISEUR',silhouette:'enormous angular siege mech / recessed red slit visor / exposed hydraulic pistons / asymmetric demolition hammer / long segmented legs'}),
  bulwark:Object.freeze({name:'R-11 · Rempart / unité de suppression',silhouette:'humanoid heavy chassis / faceted arm shields / integrated helmet'}),
  listener:Object.freeze({name:'TR-15 · Traqueur / réseau acoustique',silhouette:'open mechanical torso / wedge optical head / twin concave reflectors / hydraulic legs'}),
@@ -261,7 +261,7 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawle
     }
     if(form==='se04')return createSE04({environment:mats.monster?.envMap,detail,fallback:()=>create(false,true,'brute')});
     if(form==='spectre')ranged=false;
-    if(form==='seer')return createReco1({elite,environment:mats.monster?.envMap,chassisFinish});
+    if(form==='seer')return createReco1({elite,environment:mats.monster?.envMap,detail:detail==='high'&&!smallEnemyProfile()?'high':'low'});
     if(form==='bulwark')return createRempart({elite,environment:mats.monster?.envMap,detail,chassisFinish});
     if(!['stalker','scuttler','brute','seer','probe','listener','bulwark','synth','spectre'].includes(form))form='stalker';
     if(form==='stalker')ranged=true;

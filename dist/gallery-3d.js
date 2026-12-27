@@ -161,8 +161,8 @@ async function actualObject(name){
  }
  if(name==='REC-01'){
   const {createReco1}=await import('./reco1.js');
-  const root=createReco1();
-  return {root,cameraFront:true,animate:(t)=>root.userData.animate?.(t,0,false,{},t),source:'REC-01 · modèle RECO1 V10 et squelette originaux'};
+  const root=createReco1({detail:tabletOrMobile?'low':'high'});
+  return {root,cameraFront:true,animate:(t)=>root.userData.animate?.(t,0,false,{},t),source:'REC-01 · Reconnaissance blindée V11',dispose:()=>root.userData.dispose()};
  }
  if(name==='SE-04'){
   const {createSE04}=await import('./se04-sentinel-v3.js');
