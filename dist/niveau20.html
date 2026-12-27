@@ -1252,6 +1252,7 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
    }
    // N20 HF: optional ambient overlay on the actual V50 campaign entry. Keep all packed assets and narrative intact.
    try{const patch=await import('./m20-v50-entry-audio-patch.mjs?v=hf-transformer-1');files['v32-campaign-entry.mjs']=patch.patchM20Entry(files['v32-campaign-entry.mjs']);}catch(e){console.warn('Convergence: ambiance optionnelle non chargée',e);}
+   try{const physical=await import('./m20-v50-physical-patch.mjs?v=blender-physical-1');files=physical.patchM20Physical(files);}catch(e){console.warn('Convergence : décor d’origine conservé',e);}
    const imports=Object.fromEntries(Object.entries(files).map(([name,code])=>['pw/'+name,URL.createObjectURL(new Blob([code],{type:'text/javascript'}))]));
    imports.three=imports['pw/vendor/three.module.min.js'];
    imports['pw/armor-contact.js']=new URL('./armor-contact.js',location.href).href;
