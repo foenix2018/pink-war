@@ -29,7 +29,7 @@ import {thresholdConsoleSignal} from './m19bis-threshold-control.js';
 import {THRESHOLD} from './m19bis-threshold-plan.js';
 import {hallExitSignal} from './m19bis-hall-exit.js';
 import {HALL_ACTORS} from './m19bis-sentinel-plan.js';
-import {createOrdreProjection} from './m19-projection.js?v=m19-visage-face';
+import {createOrdreProjection} from './m19-ordre-archive.js?v=1c09597a';
 import {ordreJournalReadout,ordreRelayReadout} from './m19bis-ordre-art.js?v=m19-modernisation-19';
 import {ORDRE_ROOM} from './m19bis-ordre-plan.js';
 
@@ -299,8 +299,8 @@ export function createCitadelleDecor(T,scene,{low=false,renderer=null,economie=f
   const g=vie.get('ordre'),relais=ecran('ordre','ordre',{titre:'RELAIS / ORDRE'}),registre=ecran('ordre','ordreJournal',{titre:'REGISTRE / ORDRE'}),P=ORDRE_ROOM.projection;let portrait=null,herse=null;
   return {preparer(){herse=piece('ordre','herse');},
    update(t,s){placer(herse,'y',s.gateLift);portes.hall=Math.max(portes.hall,s.gateLift/8.2);if(!g.visible)return;
-    if(!portrait){portrait=createOrdreProjection(T,{low,opticalUrl:new URL('./textures/m19-ordre-optical.webp',import.meta.url).href});portrait.root.position.set(P.x,P.y,P.z);portrait.root.scale.set(...P.scale);portrait.root.rotation.y=P.yaw;g.add(portrait.root);}
-    const teinte=s.finished?VERT:s.active?AMBRE:BLEU;relais.dire(ordreRelayReadout(s),s.active?'Écouter ORDRE':'Commande du canal',teinte,s.active?1:0);registre.dire(ordreJournalReadout(s),s.finished&&!s.complete?'Consigner la rencontre':'Registre de la salle',teinte,s.finished?1:0);portrait.update(t,s.cue,{near:true,reduced:reduit});
+    if(!portrait){portrait=createOrdreProjection(T,{low});portrait.root.position.set(P.x,P.y,P.z);portrait.root.scale.set(...P.scale);portrait.root.rotation.y=P.yaw;g.add(portrait.root);}
+    const teinte=s.finished?VERT:s.active?AMBRE:BLEU;relais.dire(ordreRelayReadout(s),s.active?'Écouter ORDRE':'Commande du canal',teinte,s.active?1:0);registre.dire(ordreJournalReadout(s),s.finished&&!s.complete?'Consigner la rencontre':'Registre de la salle',teinte,s.finished?1:0);portrait.update(t,reduit?{...s.cue,lip:0}:s.cue,{near:true,reduced:reduit});
    },stats:()=>({canonicalFace:true,projection:portrait?.stats()??null})};
  })();
 
