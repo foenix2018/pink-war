@@ -4,6 +4,8 @@ export const DATA_Y=LIFT_HIGH;
 export const DATA_Z=-344.70;
 export const DATA_IN=Object.freeze([62.4,-344.7]);
 export const DATA_CONTROL=Object.freeze({x:91.9,z:-344.7,radius:2.1});
+export const DATA_GAB=Object.freeze({x:90.85,z:DATA_Z+2.2,radius:1.35});
+export const DATA_CAR=Object.freeze({x:90.85,z:DATA_Z-1.6,radius:1.35});
 export const DATA_END=Object.freeze({x:131.30,z:-344.7,radius:2.25});
 export const DATA_CORE=Object.freeze({x:107.7,z:DATA_Z,r:4.15});
 export const DATA_BRIDGE=Object.freeze({id:'seuil de la cathédrale',x:70.25,z:DATA_Z,hx:5.07,hz:2.72});
@@ -55,11 +57,13 @@ export function dataCollisionParts(){
   solid('poste-cathédrale',DATA_END.x,DATA_Z+1.54,.48,.41,y,1.34)
  ];
 }
-export function createDataArchive(){
- let active=false,elapsed=0;
- function reset(done=false){active=done;elapsed=done?2.45:0;}
- function start(){if(active)return false;active=true;return true;}
- function step(dt){if(active)elapsed=Math.min(2.45,elapsed+dt);}
- function snapshot(){return {active,position:elapsed/2.45,readable:elapsed>=2.45};}
- return {reset,start,step,snapshot};
+export function createDataArchive({pweis=false}={}){
+ let active=false,elapsed=0,phase='gab',working=false,paused=false;
+ function reset(done=false){active=done;elapsed=done?2.45:0;phase=done?'done':'gab';working=false;paused=false;}
+ const goal=()=>phase==='gab'?DATA_GAB:DATA_CAR;
+ function canStart(p){return pweis?phase!=='done'&&!working&&dataNear(p,goal()):!active&&dataNear(p,DATA_CONTROL);}
+ function start(p){if(!pweis){if(active)return false;active=true;return true;}if(!p||!canStart(p))return false;active=true;working=true;paused=false;return true;}
+ function step(dt,p){if(!pweis){if(active)elapsed=Math.min(2.45,elapsed+dt);return;}if(!working)return;paused=!p||!dataNear(p,goal());if(paused)return;elapsed=Math.min(phase==='gab'?1.2:2.45,elapsed+Math.max(0,dt));if(phase==='gab'&&elapsed>=1.2){phase='car';working=false;}else if(phase==='car'&&elapsed>=2.45){phase='done';working=false;}}
+ function snapshot(){return {active,position:elapsed/2.45,readable:elapsed>=2.45,...(pweis?{pweis,phase,working,paused,gab:phase!=='gab',car:phase==='done',goal:phase==='done'?null:goal()}: {})};}
+ return {reset,start,step,snapshot,canStart};
 }

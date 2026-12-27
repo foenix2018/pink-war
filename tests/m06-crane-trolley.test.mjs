@@ -23,7 +23,8 @@ test('Trolley stays above the hall with the original rail and hanger geometry',(
  const art=readFileSync(dist('m06-art.js'),'utf8');
  assert.match(art,/hoist.position.set\(16,10.75,22\)/);
  assert.match(art,/bucket.position.y=-3.0/);
- assert.match(art,/bucket.rotation.z=Math.sin\(t\*\.32\)\*\.025/);
+ assert.match(art,/bucket.rotation.z=craneMotion\.parked\?0:Math.sin\(t\*\.32\)\*\.025/);
+ assert.match(art,/target=craneMotion\.parked\?14:0/);assert.match(art,/craneMotion\.hoist\.position\.x=16\+craneMotion\.x/);
  assert.match(art,/if\(!craneTrolleyLoaded\)\{piece\(M.yellow,16,11.1,22/);
 });
 test('Compact profile retains colours and wheel geometry using fewer vertices and bytes',()=>{

@@ -241,7 +241,7 @@ function setupPlayer(){
  game.campaignPropTarget=(a,b,t,shot)=>!shot.hostile&&!shot.partner&&!shot.companion?janusSecurity.hitbox(a,b,t):null;
  game.onCampaignPropImpact=target=>janusSecurity.impact(target,game);
  mission=createM04Mission({game,characterId,hooks:{
-  applyObstacles:list=>{plannedCollisions=list;syncDoorCollisions();},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};art.openPortal(x,y,z,o);},setDoor:(id,open)=>art.setDoor(id,open),setPower:(id,on)=>art.setPower(id,on),breach:v=>{breachLevel=v;art.breach(v);},
+  applyObstacles:list=>{plannedCollisions=list;syncDoorCollisions();},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};art.openPortal(x,y,z,o);},setDoor:(id,open)=>art.setDoor(id,open),setPower:(id,on)=>art.setPower(id,on),progress:(id,v)=>art.setProgress(id,v),breach:v=>{breachLevel=v;art.breach(v);},
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
@@ -285,7 +285,7 @@ function clearVisuals(){
 function interact(){
  if(!running)return;if(reading){closeDocument();return;}
  if(!paused&&ordreHumains?.collectNearby())return;
- const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id);
+ const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id,mission.done.includes(it.id)||!!it.log);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log)openDocument(it.log);
 }

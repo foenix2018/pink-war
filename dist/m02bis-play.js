@@ -1,3 +1,4 @@
+import {CELL_SOURCE,createCellState,cellInteraction,stepCell,loadCell} from './m02-pweis-cell.js?v=1';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
@@ -95,6 +96,7 @@ const pauseDialog=$('m02-pause-panel');
 const hudGame=()=>encounter?.game??standby;
 
 const saveKey=(official?M02_CAMPAIGN_KEY:M02_PREVIEW_KEY)+hero;
+const energyCell=createCellState();let cellVisual=null;
 let stage=0,gate=0,seenIntro=false,ready=false,checkpointKit=null,preparation=null,verifiedMobility=null,failureUI=null;
 let radioGate=0,radioReady=false,radioFailed=false;
 let marketReady=false,marketFailed=false,marketGate=0,marketExit=0,encounter=null,combatFailed=false,firing=false;
@@ -196,6 +198,7 @@ function guardNotice(message){
  guardToastElement.textContent=message;
  guardToastElement.hidden=false;guardToastUntil=guardTime+2.7;
 }
+function nextCellAction(){return cellInteraction(energyCell,stage,near(p,CELL_SOURCE),near(p,BATTERY),!!cellVisual);}
 function interact(){
  if(!ready||dialog.open||xr?.reading||(!motion.grounded||grappleAttached(grappleSystem?.game.grapple))&&!combatFailed)return;
  if(combatFailed&&encounter){
@@ -247,7 +250,12 @@ function interact(){
   const noted=clueNote(enquete.read('registre-soins'));
   show(l.title,l.stamp,[...lines('dispensaire'),...l.lines,l.footer,...lines('registre'),...noted]);update();return;
  }
- if(radioReady&&stage===4&&near(p,BATTERY)){stage=5;save();update();return;}
+ if(radioReady&&stage===4){
+  const cellAction=nextCellAction();
+  if(cellAction==='take'){energyCell.carrying=true;guardNotice('CELLULE RÉCUPÉRÉE · REJOINS LE BANC DE BATTERIES');update();return;}
+  if(cellAction==='install'){energyCell.installing=1.15;guardNotice('INSERTION DE LA CELLULE · ATTENDS LE VERROUILLAGE');update();return;}
+  if(cellAction==='connect'){stage=5;save();update();return;}
+ }
  if(radioReady&&stage>=5&&near(p,RADIO)){
   if(stage===5){stage=6;save();}
   const l=LOGS.radio();
@@ -281,7 +289,7 @@ function refreshCombatHud(){
    grapple:!!grappleSystem&&game.state==='playing'&&stage<21,arc:!!arcControl&&!!game.arcEnabled&&combat,lock:official&&combat}});
 
  const guidance=routeHintStage===stage?routeHint:null;
- combatHud.setObjective({label:'MISSION 02',detail:STAGES[stage],guided:!!guidance,guidance});
+ combatHud.setObjective({label:'MISSION 02',detail:$('objective').textContent,guided:!!guidance,guidance});
  combatHud.setContext(action.hidden?'':action.textContent);
 }
 function tickExplorationReload(dt){
@@ -291,18 +299,18 @@ function tickExplorationReload(dt){
  if(game.reloadRemaining===0){game.refillWeapon();save();}
 }
 function update(){
- $('objective').textContent=STAGES[stage];
+ $('objective').textContent=stage===4&&cellVisual?(energyCell.installing?'Verrouillage de la cellule énergétique…':energyCell.carrying?'Insère la cellule dans le banc de batteries.':'Récupère la cellule énergétique sur l’établi radio.') : STAGES[stage];
  const crank=stage===8&&marketReady&&!encounter?.hold&&near(p,CRANK);
  const inFight=stage>=7&&p.x<11.38&&p.z>=80.42&&(stage<9||stage===9&&encounter?.game.enemies.length)||stage===11&&p.z<79.27&&!patrolCleared||(stage===15||stage===18&&encounter?.game.enemies.length)&&p.z< -75.0||dockFight();
  $('combat').hidden=!inFight||!encounter;
  $('combat').textContent=encounter?`INTÉGRITÉ ${Math.ceil(encounter.game.player.hp)} · ${encounter.game.ammo[encounter.game.weaponIndex]}`:'';
  $('fire').hidden=!!touchControls?.root||(!official&&(!inFight||!encounter))||combatFailed||stage>=21;
  const clinic=streetReady&&stage===10&&near(p,STREET_CLINIC),terminal=streetReady&&stage===11&&patrolCleared&&near(p,STREET_TERMINAL);
- const battery=radioReady&&stage===4&&near(p,BATTERY),radio=radioReady&&stage>=5&&near(p,RADIO);
+ const battery=radioReady&&nextCellAction(),radio=radioReady&&stage>=5&&near(p,RADIO);
  const electronics=nearbyGuardPart();
  const carnet=veilleReady()&&stage>=2&&near(p,CUISINE),poste=nearPoste();
  action.hidden=!electronics&&seenIntro&&!carnet&&!poste&&!(stage>=2&&canRead(p))&&!battery&&!radio&&!crank&&!combatFailed&&!clinic&&!terminal&&!bridgeAction()&&!towerAction()&&!badgeAction()&&!vaultReader()&&!vaultModule()&&!dockAction();
- action.textContent=electronics?'Récupérer la pièce électronique':seenIntro&&carnet?'Lire le carnet de la cuisine':seenIntro&&poste?(stage<5?'Examiner le poste de veille':'Utiliser le poste de veille'):dockAction()?'Bloquer le convoi':vaultReader()?'Présenter le badge au lecteur':vaultModule()?'Prendre le module de décryptage':badgeAction()?'Prendre le badge du Directoire':bridgeAction()?'Consulter la passerelle':towerAction()?'Ouvrir le sas de la tour':combatFailed?'Reprendre au point de contrôle':crank?'Tourner la manivelle':clinic?'Identifier le poste de soins':terminal?'Consulter le terminal HELIX':!seenIntro?'Écouter le briefing':battery?'Raccorder les batteries':radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
+ action.textContent=electronics?'Récupérer la pièce électronique':seenIntro&&carnet?'Lire le carnet de la cuisine':seenIntro&&poste?(stage<5?'Examiner le poste de veille':'Utiliser le poste de veille'):dockAction()?'Bloquer le convoi':vaultReader()?'Présenter le badge au lecteur':vaultModule()?'Prendre le module de décryptage':badgeAction()?'Prendre le badge du Directoire':bridgeAction()?'Consulter la passerelle':towerAction()?'Ouvrir le sas de la tour':combatFailed?'Reprendre au point de contrôle':crank?'Tourner la manivelle':clinic?'Identifier le poste de soins':terminal?'Consulter le terminal HELIX':!seenIntro?'Écouter le briefing':battery?(battery==='take'?'Prendre la cellule énergétique':battery==='install'?'Insérer la cellule dans le banc':'Raccorder les batteries'):radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
  refreshCombatHud();
 }
 function next(){
@@ -552,6 +560,7 @@ async function boot(){
   const rest=[...waiting];$('m02-load-detail').textContent=rest.length?'En cours : '+rest.slice(0,2).join(', ')+(rest.length>2?' + '+(rest.length-2):''):'Tous les décors sont prêts.';
  }});
  await decor.finir();
+ try{cellVisual=await loadCell(T,scene);}catch(e){console.warn('Cellule facultative indisponible : raccordement original conservé.');}
  const play=await script;encounterFactory=play.createMarketEncounter;marketVisuals=play.makeM02MarketVisuals(T);
  veilleProps=buildVeilleProps(T);scene.add(veilleProps.group);geometryRoots.push(veilleProps.group);veilleProps.update(stage,0,veilleLines());
  radioReady=marketReady=streetReady=transitReady=towerReady=vaultReady=dockReady=true;
@@ -657,7 +666,7 @@ async function boot(){
  function showRouteGuide(now){
   const flags=gates();
   const enabled=official&&ready&&!dialog.open&&!pauseDialog?.open&&!combatFailed&&!document.hidden;
-  const goal=enabled?m02GuideGoal(stage,p,{flags,patrolCleared,hold:encounter?.hold?.name,enemies:encounter?.game.enemies.length??0,foe:stage===11&&!patrolCleared?ennemiProche():null}):null;
+  const goal=enabled&&stage===4&&cellVisual&&!energyCell.carrying?{label:'Cellule énergétique',x:35.4,z:81.65,r:.40,mode:'ground',action:true}:enabled?m02GuideGoal(stage,p,{flags,patrolCleared,hold:encounter?.hold?.name,enemies:encounter?.game.enemies.length??0,foe:stage===11&&!patrolCleared?ennemiProche():null}):null;
   routeHintStage=stage;routeHint=routeGuide.update(now,p,goal,flags);publishGuide(routeHint);
  }
  function canGrapple(){return ready&&!combatFailed&&!dialog.open&&!pausedXR&&!xr?.reading&&stage<21;}
@@ -761,6 +770,10 @@ async function boot(){
   }
   if(stage<7&&!pending&&!xr?.active&&!dialog.open&&!pauseDialog?.open&&!marketWarmed&&marketVisuals&&now>=marketWarmAt){
    marketWarmAt=now+120;marketWarmed=!marketVisuals.warmOne();
+  }
+  if(!dialog.open&&!pauseDialog?.open&&!pausedXR){
+   if(stage===4&&stepCell(energyCell,dt)){stage=5;save();update();guardNotice('CELLULE VERROUILLÉE · ALIMENTATION RÉTABLIE');}
+   cellVisual?.update({...p,y:feet()},stage,energyCell,dt);
   }
   syncRouteEdges();activateDock();
   if(gate<1)setGate(Math.min(1,gate+dt*.88));

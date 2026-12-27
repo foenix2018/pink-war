@@ -2,7 +2,7 @@
 // cinematic weather, water, shadows, actors and dynamic render effects unchanged.
 export function eligibleN11Residual(o){
  if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.geometry.attributes.position.usage===35048||o.userData?.blenderVesperFitout||o.userData?.blenderResidualN11)return null;
- const names=[];let root=null;for(let p=o;p;p=p.parent){names.push(p.name||'');if(p.name==='Vesper · La Traversée')root=p;}
+ const names=[];let root=null;for(let p=o;p;p=p.parent){if(p.userData?.pwAnimatedS19Patrol===true)return null;names.push(p.name||'');if(p.name==='Vesper · La Traversée')root=p;}
  const has=re=>names.some(n=>re.test(n)),mats=Array.isArray(o.material)?o.material:[o.material];
  if(!root||has(/^M11 \/ équipements et installations Blender|^M11 \/ mobilier des locaux|^Atmosphère locale|^Orage distant|^Brouillard de retombée|^N11 · brume|^N11 · filaments du rejet|^Ombres douces|^Barrage \/ nappe du déversoir|^Gorge \/ eau et écume|^Barrage \/ ruissellement|Néon \/ halo/i))return null;
  const imported=/^M11 \/ (Tour est et roches d’aval|Quai de sortie HELIX|Local de surveillance|Voirie du quartier civil|Intérieurs des postes civils|Rive ouest du barrage|Escalier du barrage|Passerelles et escalier AEGIS|Venelles de secours et seuils|Relais A, coque et raccord|Relais B, coque et raccord|Relais C et vannes, coque et raccord|Toits de secours|Relief sculpté du bassin)$/;

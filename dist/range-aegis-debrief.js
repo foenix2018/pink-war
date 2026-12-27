@@ -5,7 +5,7 @@ export const RANGE_DEBRIEF=Object.freeze({x:0,y:3.67,z:35.63,w:4.15,h:.92,minY:3
 const count=v=>Number.isFinite(v)?Math.max(0,Math.floor(v)):0;
 export function rangeDebriefState(sim={}){
  const elapsed=count(sim.trainingElapsed),hits=count(sim.trainingHits),shots=count(sim.trainingShots),score=count(sim.score);
- return {phase:sim.trainingActive?'active':elapsed||hits||shots?'result':'ready',elapsed,hits,score};
+ return {...(sim.trainingDrill==='enemies'?{drill:'enemies'}:{}),phase:sim.trainingActive?'active':elapsed||hits||shots?'result':'ready',elapsed,hits,score};
 }
 const time=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 
@@ -83,7 +83,7 @@ export function createRangeDebrief(T,root,{low=false}={}){
   ctx.fillStyle='#f2f1e4';ctx.font='850 32px '+DOTO_CANVAS;
   ctx.fillText(state.phase==='ready'?'STAND EN ATTENTE':state.phase==='active'?'EXERCICE EN COURS':'BILAN DE LA SESSION',25,84);
   ctx.fillStyle=paint;ctx.font='700 21px '+DOTO_CANVAS;
-  ctx.fillText(state.phase==='ready'?'DÉMARRER DEPUIS UNE COMMANDE':time(state.elapsed)+'   /   '+state.hits+' CIBLES   /   '+state.score+' PTS',25,133,588);
+  ctx.fillText(state.phase==='ready'?'DÉMARRER DEPUIS UNE COMMANDE':time(state.elapsed)+'   /   '+state.hits+(state.drill==='enemies'?' HOLOGRAMMES':' CIBLES')+'   /   '+state.score+' PTS',25,133,588);
   tex.needsUpdate=true;
  }
  update();

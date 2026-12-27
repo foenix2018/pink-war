@@ -2,7 +2,7 @@
 // living actors, optical surfaces, particle systems and dynamic scenery effects remain intact.
 export function eligibleN10Residual(o){
  if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.geometry.attributes.position.usage===35048||o.userData?.blenderHelixService||o.userData?.blenderResidualN10)return null;
- const names=[];let root=null;for(let p=o;p;p=p.parent){names.push(p.name||'');if(p.name==='COURONNE HELIX')root=p;}
+ const names=[];let root=null;for(let p=o;p;p=p.parent){if(p.userData?.pwAnimatedS19Patrol===true)return null;names.push(p.name||'');if(p.name==='COURONNE HELIX')root=p;}
  const has=re=>names.some(n=>re.test(n)),mats=Array.isArray(o.material)?o.material:[o.material];
  if(!root||has(/^Blender HELIX \/|M10 · équipements de service HELIX Blender|ADRIAN KESSLER|^HELIX \/ repli|^HELIX \/ soutènement ouest historique|surface de la fontaine|Double hélice · chambre optique|Chambre optique · hélice|nappe de brume|fond de brume/i))return null;
  const imported=/^(HELIX \/ (entrée de l’héliport|Circulations hautes|esplanade · bassin, dalles et borne|volées et palier de la terrasse|entrée vitrée et poste d’accueil|entrée ouest du laboratoire|laboratoire ouest aménagé|circulation et seuil du noyau|seuil et liaison des archives est|circulation des archives|sortie des archives et poste de sûreté|navette d’évacuation du quai|accès à la Couronne haute|hall meublé en Blender|seuil et passerelle AEGIS|arrivée et service AEGIS|première travée de l’annexe|Esplanade, galerie et terrasses|seuil de l’annexe BASTION|travée centrale de l’annexe|voûtes montantes vitrées)|BASTION \/ Enveloppe et rives|AEGIS \/ Quai de transit et secours)$/;

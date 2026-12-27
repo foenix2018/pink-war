@@ -1,7 +1,7 @@
 // N12 physical residual audit; imported authentic GLB/PWM, live effects and actors untouched.
 export function eligibleN12Residual(o){
  if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.geometry.attributes.position.usage===35048||o.userData?.blenderAegisFitout||o.userData?.blenderResidualN12)return null;
- const n=o.name||'',parents=[];let root=null;for(let p=o;p;p=p.parent){parents.push(p.name||'');if(p.name==='M12 — Refuge AEGIS')root=p;}
+ const n=o.name||'',parents=[];let root=null;for(let p=o;p;p=p.parent){if(p.userData?.pwAnimatedS19Patrol===true)return null;parents.push(p.name||'');if(p.name==='M12 — Refuge AEGIS')root=p;}
  const has=re=>parents.some(v=>re.test(v)),mats=Array.isArray(o.material)?o.material:[o.material];
  if(!root||has(/^M12 \/ équipements AEGIS Blender|^M12 · objets des survivants|^AEGIS \/ modules du noyau/))return null;
  if(!mats.some(m=>m?.isMeshStandardMaterial||m?.isMeshBasicMaterial||m?.isMeshStandardNodeMaterial||m?.isMeshBasicNodeMaterial||m?.isMeshPhysicalMaterial))return null;

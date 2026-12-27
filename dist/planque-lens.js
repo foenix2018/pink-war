@@ -37,6 +37,13 @@ export function elevatedLightKind(lamp,id){
  if(d[2]>=.16&&d[2]<=.48&&d[1]>=.09&&d[2]/d[1]<=3.2&&lamp.y>=floor+1.75)return 'bulb';
  return null;
 }
+// Saturated emitter colours count too; this is only used on an emissive
+// Blender surface / an explicitly registered fixture, never diffuse albedo.
+export const isLitRGB=rgb=>rgb?.length===3&&rgb.every(v=>Number.isFinite(v)&&v>=0&&v<=255)&&Math.max(...rgb)>=80;
+export function fixtureOpticalGain(rgb){
+ const v=rgb.map(c=>(c/255)**2.2);
+ return clamp(Math.sqrt(.2126*v[0]+.7152*v[1]+.0722*v[2])*.72+Math.max(...v)*.28);
+}
 const MAX_VERTICES=45000, MAX_INDICES=150000;
 
 // Capture à la construction du décor, avant que Three ne libère les couleurs CPU.
@@ -58,7 +65,7 @@ export function collectRefugeLamps(zone,lecteur,id){
   const vertex=i=>{
    const n=i*t.itemSize,r=col[n],gr=col[n+1],b=col[n+2];
    // Écarter les diodes de signalisation, les pixels de couleur et voyants.
-   if(!isRefugeLightColor(r,gr,b)&&!(id==='campaign'&&(Math.max(r,gr,b)>=230&&gr>=55&&b>=115||r>=230&&gr>=145&&b>=65)))return -1;
+   if(Math.max(r,gr,b)<180)return -1;
    const o=i*p.itemSize,k=pos[o]+','+pos[o+1]+','+pos[o+2];let j=entry.get(k);
    if(j===undefined){j=points.length;entry.set(k,j);par.push(j);const q=read(i,tmp);points.push([q.x,q.y,q.z,r,gr,b]);}
    return j;
@@ -91,7 +98,7 @@ export function collectRefugeLamps(zone,lecteur,id){
  });
  const ordinary=sources.filter(l=>!marked.has(l)).flatMap(l=>{
   const kind=elevatedLightKind(l,id);if(!kind)return [];
-  if(id==='campaign'&&!isRefugeLightColor(...l.rgb)&&kind!=='ceiling'&&!(l.rgb[0]>=230&&l.rgb[1]>=145&&l.rgb[2]>=65))return [];
+
   const power=kind==='ceiling'?.42:l.radius>=.095?.76:.59;
   return [{...l,kind,power}];
  });
@@ -198,7 +205,7 @@ export function createRefugeLensFlares(T,{mobile=false,trace,document=globalThis
   if(!haloTiles.has(key)){if(haloTiles.size>=24)haloTiles.delete(haloTiles.keys().next().value);haloTiles.set(key,makeHaloTexture(document,rgb));}
   return haloTiles.get(key);
  }
- function update({camera,zones,walls=[],doors=[],enabled=true,floor=null,now=performance.now()}){
+ function update({camera,zones,walls=[],doors=[],enabled=true,floor=null,occluded=null,now=performance.now()}){
   if(disposed||!ctx||!enabled||!camera||!zones){hide();return;}
   camera.getWorldPosition(eye);camera.getWorldDirection(forward);
   const choices=[],strong=[];
@@ -213,8 +220,9 @@ export function createRefugeLensFlares(T,{mobile=false,trace,document=globalThis
     const d=Math.sqrt(d2),halo=rankRefugeHalo(vector,d,lamp.power);
     if(halo<=.018)continue;
     if(lamp.meshes?.length&&!lamp.meshes.some(mesh=>{for(let m=mesh;m;m=m.parent){if(m.visible===false||m.material?.visible===false)return false;if(m===zone.group)break;}return true;}))continue;
-    const flare=lamp.id?rankRefugeLamp(vector,d,lamp.power)*emitterFacing(lamp,eye):0;
-    const choice={lamp,x:vector.x,y:vector.y,halo,flare,d,priority:halo+flare*2};
+    const gain=fixtureOpticalGain(lamp.rgb)*emitterFacing(lamp,eye);
+    const flare=rankRefugeLamp(vector,d,lamp.power)*gain*(lamp.id?1:.56);
+    const choice={lamp,x:vector.x,y:vector.y,halo:halo*gain,flare,d,priority:gain*halo+flare*2};
     choices.push(choice);if(flare>.12)strong.push(choice);
    }
   }
@@ -229,7 +237,7 @@ export function createRefugeLensFlares(T,{mobile=false,trace,document=globalThis
   const main=strong[0],urgent=main&&due.indexOf(main);
   if(urgent>0){due.splice(urgent,1);due.unshift(main);}
   for(const c of due.slice(0,checks)){
-   allowed.set(c.lamp,{at:now,eye:{x:eye.x,y:eye.y,z:eye.z},ok:!refugeLampBlocked(eye,c.lamp,walls,trace)&&!refugeLampBlocked(eye,c.lamp,doors,trace)});
+   allowed.set(c.lamp,{at:now,eye:{x:eye.x,y:eye.y,z:eye.z},ok:!(occluded&&occluded(eye,c.lamp))&&!refugeLampBlocked(eye,c.lamp,walls,trace)&&!refugeLampBlocked(eye,c.lamp,doors,trace)});
   }
   const onscreen=candidates.filter(c=>{const x=allowed.get(c.lamp);return x?.ok&&now-x.at<900&&distance2(eye,x.eye)<.65**2;});
   if(!onscreen.length){if(visible){layer.style.display='none';visible=false;}return;}
@@ -249,7 +257,11 @@ export function createRefugeLensFlares(T,{mobile=false,trace,document=globalThis
     const dx=(end2.x-end1.x)*w/2,dy=(end1.y-end2.y)*h/2;
     rx=clamp(Math.hypot(dx,dy)/2+v*.018,v*.022,v*.22);ry=campaign?clamp(r*.62,v*.014,v*.038):clamp(r*.38,v*.009,v*.023);angle=Math.atan2(dy,dx);
    }
-   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha=c.halo*(lamp.kind==='ceiling'?(campaign?.86:.65):.91);ctx.drawImage(tileFor(lamp),-rx,-ry,rx*2,ry*2);ctx.restore();
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha=c.halo*(lamp.kind==='ceiling'?(campaign?.86:.65):.91);ctx.drawImage(tileFor(lamp),-rx,-ry,rx*2,ry*2);
+   // Subtle sensor streak even on secondary emitters. Reuse the same cached tile.
+   if(c.flare>.075){ctx.rotate(-angle);ctx.globalAlpha=Math.min(.18,c.flare*.30);
+    ctx.drawImage(tileFor(lamp),-r*1.35,-r*.10,r*2.7,r*.20);}
+   ctx.restore();
   }
   ctx.globalAlpha=1;
   if(optical)paintRefugeFlare(ctx,(optical.x+1)*w/2,(1-optical.y)*h/2,.85+optical.flare*.52,optical.lamp.rgb,w,h,optical.flare,optical.lamp.kind);

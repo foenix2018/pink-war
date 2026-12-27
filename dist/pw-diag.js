@@ -129,3 +129,6 @@
  veiller();
  window.__pwDiag={ouvrir,fermer,rapport,etat:()=>({erreurs:[...erreurs],journal:[...journal],noirs,parImage,echantillon})};
 })();
+
+// Standalone gallery, AR and epilogue also get the same flat-screen navigation.
+if(/(?:^|\/)(?:galerie|at-home|epilogue|prologue)\.html$/.test(location.pathname))import('./desktop-input.js').catch(e=>console.warn('Pink Wars / manette',e));

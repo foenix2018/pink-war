@@ -1,3 +1,4 @@
+import {updateCampaignOptics,disposeCampaignOptics} from './campaign-optics.js?v=fixture-coverage-2';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
@@ -94,7 +95,7 @@ function readMemories(){try{return new Set(JSON.parse(storage?.getItem('pink-war
 function retain(name){memories.add(name);try{storage?.setItem('pink-wars-prequel-v3-memories-'+state.hero,JSON.stringify([...memories]));}catch{}}
 function memoryUI(){const m=$('m00-memories');if(!state)return;const s=STAGES[state.stage];if(s.adult){m.replaceChildren(...adultInventory(STAGES,state.stage).map(i=>{const el=document.createElement('span');el.dataset.done=String(i.done);el.textContent=(i.done?'✓ ':'○ ')+i.label;return el;}));m.hidden=false;}else{const items=[...memories].map(i=>({bracelet:'Fil rose',button:'Bouton bleu',watch:'Montre · 05:00',message:'Message conservé','message.01':'Message conservé'}[i])).filter(Boolean);m.textContent=items.join(' · ');m.hidden=!items.length;}}
 const hideSpot={x:-4.7,z:-1.6,r:1.35};
-function optionalUI(){const b=$('m00-optional'),s=STAGES[state.stage],p=state.player,near=s.space==='apartment'&&!s.flashback&&Math.hypot(p.x+3.8,p.z-2.0)<1.9,atDesk=s.space==='apartment'&&Math.hypot(p.x+6,p.z+2.7)<1.5;const eligible=['home-motif','home-bedroom','mother','father','dinner','home-exit'].includes(s.id);const inspect=$('m00-inspect');inspect.hidden=!valid()||!['bracelet','button','watch'].some(k=>memories.has(k));if(!valid()||!eligible){b.hidden=true;return;}if(optionalTask==='seek'){b.hidden=false;b.textContent=Math.hypot(p.x-hideSpot.x,p.z-hideSpot.z)<=hideSpot.r?'Trouver Gabrielle':'Cherche derrière le canapé';b.disabled=Math.hypot(p.x-hideSpot.x,p.z-hideSpot.z)>hideSpot.r;return;}b.disabled=false;if(near&&!optionalDone){b.hidden=false;b.textContent='Jouer à cache-cache avec Gabrielle';b.dataset.optional='hide';}else if(atDesk&&!memories.has('message.01')){b.hidden=false;b.dataset.optional='message';b.textContent='Écouter le répondeur';}else b.hidden=true;}
+function optionalUI(){const b=$('m00-optional'),s=STAGES[state.stage],p=state.player,near=s.space==='apartment'&&!s.flashback&&Math.hypot(p.x+3.8,p.z-2.0)<1.9,atDesk=s.space==='apartment'&&Math.hypot(p.x+6,p.z+2.7)<1.5;const eligible=['home-motif','home-bedroom','mother','father','dinner','home-exit'].includes(s.id);const inspect=$('m00-inspect');inspect.title='Souvenir · Triangle (manette)';b.title='Interaction facultative · Carré bref (manette)';inspect.hidden=!valid()||!['bracelet','button','watch'].some(k=>memories.has(k));if(!valid()||!eligible){b.hidden=true;return;}if(optionalTask==='seek'){b.hidden=false;b.textContent=Math.hypot(p.x-hideSpot.x,p.z-hideSpot.z)<=hideSpot.r?'Trouver Gabrielle':'Cherche derrière le canapé';b.disabled=Math.hypot(p.x-hideSpot.x,p.z-hideSpot.z)>hideSpot.r;return;}b.disabled=false;if(near&&!optionalDone){b.hidden=false;b.textContent='Jouer à cache-cache avec Gabrielle';b.dataset.optional='hide';}else if(atDesk&&!memories.has('message.01')){b.hidden=false;b.dataset.optional='message';b.textContent='Écouter le répondeur';}else b.hidden=true;}
 function optionalInteraction(){if(!valid()||$('m00-optional').hidden)return;const b=$('m00-optional');if(optionalTask==='seek'){if(Math.hypot(state.player.x-hideSpot.x,state.player.z-hideSpot.z)>hideSpot.r)return;optionalTask=null;optionalDone=true;retain('bracelet');retain('button');memoryUI();partner?.setMemory(memories);speak('GABRIELLE',state.hero==='ghju'?'Tu m’as trouvée ! Bouge pas, je noue le fil rose.':'Tu m’as trouvée ! Je noue le fil à GHJU. Carla a quelque chose pour toi.',5.8);b.hidden=true;return;}if(b.dataset.optional==='message'){retain('message.01');memoryUI();speak('RÉPONDEUR · GABRIELLE','GHJU, t’as oublié ton goûter… et Carla en a pris la moitié !',6.5);cue('click',{gain:.18});b.hidden=true;return;}optionalTask='seek';speak('GABRIELLE','Ferme les yeux ! Tu ne me trouveras jamais.',5.4);}
 async function inspectMemory(){if(!valid()||!viewer)return;const keys=[...(state.hero==='ghju'&&memories.has('bracelet')?['pink-thread']:[]),...(state.hero==='lylu'&&memories.has('button')?['blue-button']:[]),...(state.hero==='lylu'&&memories.has('watch')?['watch-0500']:[])];if(!keys.length)return;if(viewer.stats().visible){viewer.hide();return;}if(!scene.children.includes(camera))scene.add(camera);const key=keys[nextMemory++%keys.length];await viewer.show(key,camera);speak('SOUVENIR',({'pink-thread':'Le fil rose de Gabrielle.','blue-button':'Le bouton bleu de Carla.','watch-0500':'Cinq heures. La montre s’est arrêtée.'})[key],4);}
 function positionEquipment(){const r=[...document.querySelectorAll('[data-session="pause"]')].map(e=>e.getBoundingClientRect()).filter(x=>x.width>8&&x.height>8).sort((a,b)=>b.bottom-a.bottom)[0];if(!r)return;const b=$('equipment'),top=Math.round(r.bottom+10)+'px',right=Math.max(8,Math.round(innerWidth-r.right))+'px';if(b.style.top!==top)b.style.top=top;if(b.style.right!==right)b.style.right=right;}
@@ -298,8 +299,18 @@ function move(dt,c){
  if(stepDistance>.61&&steps&&audio?.state==='running'){
   stepDistance=0;steps.play(zone==='city'?(Math.abs(p.x)<9?'tarmac':'concrete'):'stone',{destination:audio.destination,speed:Math.max(.5,d/dt),volume:.11,foot:foot++});
  }
- if(c.interact)void interact();
+ if(c.interact){if(!readyToAct(state.stage,state.hero,p)&&!$('m00-optional').hidden&&!$('m00-optional').disabled)optionalInteraction();else void interact();}
  if(c.reload)useEquipment();
+ // There are no combat weapons as a child: optional story actions stay
+ // reachable without taking R1 away from the principal objective.
+ if(c.melee&&!$('m00-optional').hidden&&!$('m00-optional').disabled)optionalInteraction();
+ if(c.next&&!$('m00-inspect').hidden)void inspectMemory();
+}
+// The prequel uses an authored walk grid rather than campaign AABBs.
+function prequelOpticalOccluded(a,b){
+ if(!collision)return true;const d=Math.hypot(b.x-a.x,b.z-a.z);
+ if(d<.15)return false;const t=1-Math.min(.20,d*.15)/d;
+ return !lineFree(collision,a,{x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t},.01);
 }
 function frame(now){
  if(disposed||failed)return;raf=requestAnimationFrame(frame);
@@ -310,6 +321,7 @@ function frame(now){
   if(c.pause)togglePause();
   if(!paused){time+=dt;zoneTime+=dt;stepAction();stepMotif();stepDialogue();stepQuiet();if(valid())move(dt,c);else if(canLook())lookOnly(dt,c);else{touch.releaseLook();if(c.interact&&(action||motif))confirmAction();}optionalUI();if(time-lastSound>.35){lastSound=time;ambient();}if(!transitioning&&active){poseView();updateHUD();if(!dialogue&&captionUntil&&time>=captionUntil){$('prequel-caption').hidden=true;captionUntil=0;}}}
   if(!renderBusy&&!transitioning&&active&&!document.hidden){
+   updateCampaignOptics(T,renderer,scene,camera,{enabled:!paused&&!state?.finished&&!renderer.xr?.isPresenting,occluded:prequelOpticalOccluded});
    const r=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(r?.then){renderBusy=true;renderPending=Promise.resolve(r).catch(e=>{console.error(e);errorScreen('Le rendu a été interrompu. Le point de contrôle est sauvegardé.');}).finally(()=>{renderBusy=false;renderPending=null;});}
   }
@@ -334,5 +346,5 @@ async function start(index){
 if(params.has('resume')){const p=readPrequelProgress(storage,selected);if(params.get('resume')==='1'&&p.finished)showSavedComplete(p);else void start(params.get('resume')==='1'?p.stage:0);}
 window.addEventListener('pagehide',e=>{
  if(e.persisted){clearInput();pauseAudio();return;}
- disposed=true;cancelAnimationFrame(raf);clearInput();pauseAudio();steps?.dispose?.();soundscape?.dispose();partner?.dispose();viewer?.hide();construction?.dispose();world?.dispose();hud?.dispose();pause?.dispose();cast?.dispose();for(const c of companions)c.model.dispose();renderer?.dispose?.();
+ disposed=true;cancelAnimationFrame(raf);clearInput();pauseAudio();steps?.dispose?.();soundscape?.dispose();partner?.dispose();viewer?.hide();construction?.dispose();world?.dispose();hud?.dispose();pause?.dispose();cast?.dispose();for(const c of companions)c.model.dispose();if(renderer)disposeCampaignOptics(renderer);renderer?.dispose?.();
 });

@@ -66,9 +66,9 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m06-layout.js?v=foundry-sols-v5-veille-1';
-import {createM06Art} from './m06-art.js?v=crane-trolley-124-optique-1-hf-v1-dry-ballast-obj-lot1-narrative-lot2-industrial-lot4';
-import {createM06Mission} from './m06-mission.js?v=device-mask-112-veille-1-fluidite-1';
+import * as L from './m06-layout.js?v=foundry-sols-v5-veille-1-pweis1';
+import {createM06Art} from './m06-art.js?v=crane-trolley-124-optique-1-hf-v1-dry-ballast-obj-lot1-narrative-lot2-industrial-lot4-pweis1';
+import {createM06Mission} from './m06-mission.js?v=device-mask-112-veille-1-fluidite-1-pweis1';
 import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js?v=rebut-1';
 import {createInvestigation} from './investigation-engine.js';
@@ -223,7 +223,7 @@ function setupPlayer(baseCollisions){
  game.campaignPropTarget=(a,b,t,shot)=>!shot.hostile&&!shot.partner&&!shot.companion?foundryVigie.hitbox(a,b,t):null;
  game.onCampaignPropImpact=()=>foundryVigie.impact(game);
  mission=createM06Mission({game,characterId,baseCollisions,hooks:{
-  setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),setCircuit:ids=>art.setCircuit(ids),adapt:spot=>art.adapt(spot),
+  setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),setCircuit:ids=>art.setCircuit(ids),setCraneParked:on=>art.setCraneParked(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,read:id=>{lastClues=enquete.read(id);}}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);

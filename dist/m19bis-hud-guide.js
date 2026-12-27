@@ -24,11 +24,11 @@ export function m19GuideGoal(p,{phase,rail,forge,basin,tunnel,lift,archive,facto
  }
  case 'front':return remaining?(p.z>-97?{x:1,z:-100}:null):route(FRONT_PATH,p,FRONT_EXIT);
  case 'rail':return rail.open?RAIL_END:rail.moving?null:RAIL_PANEL;
- case 'forge':return forge.safe?FORGE_EXIT:forge.started?null:FORGE_CONSOLE;
- case 'basin':return basin.open?BASIN_OUT:basin.started?null:BASIN_VALVE;
- case 'tunnel':return tunnel.open?TUNNEL_END:tunnel.started?null:TUNNEL_PANEL;
+ case 'forge':return forge.safe?FORGE_EXIT:forge.started&&!forge.paused?null:FORGE_CONSOLE;
+ case 'basin':return basin.open?BASIN_OUT:basin.started&&!basin.paused?null:BASIN_VALVE;
+ case 'tunnel':return tunnel.open?TUNNEL_END:tunnel.started&&!tunnel.paused?null:TUNNEL_PANEL;
  case 'lift':return lift.complete?LIFT_END:lift.moving?null:gap(p,LIFT_CAR)>3.4?LIFT_CAR:LIFT_CONTROL;
- case 'data':return archive.readable?DATA_END:archive.active?null:DATA_CONTROL;
+ case 'data':return archive.readable?DATA_END:archive.pweis?(archive.working&&!archive.paused?null:archive.goal):archive.active?null:DATA_CONTROL;
  case 'factory':return factory.open?FACTORY_EXIT:factory.moving||factory.remaining&&p.x>=137?null:factory.remaining?{x:138,z:FACTORY_CONSOLE.z}:FACTORY_CONSOLE;
  case 'threshold':return threshold.clear?THRESHOLD.landing:threshold.opening?null:THRESHOLD.control;
  case 'hall':return hall.open?SENTINEL_HALL.landing:hall.opening?null:!hall.active?{x:SENTINEL_HALL.reveal+1,z:SENTINEL_HALL.z}:hall.remaining||network?null:SENTINEL_HALL.console;

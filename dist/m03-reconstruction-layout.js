@@ -65,7 +65,7 @@ const hints={
   usine:'Rejoins l’usine de l’autre côté du viaduc et coupe la production au pupitre.',
   barriere:'Pose le vérin sur le barrage pour lever les deux bras.',
   escorte2:'L’ambulance reprend la chaussée principale.',
-  echangeur:'Utilise le treuil sur la gauche pour tirer la remorque hors du passage.',
+  echangeur:'Accroche le câble sur la remorque, puis utilise le treuil de dépannage.',
   gare:'Suis l’ambulance sous la bretelle jusqu’à la gare de fret.',
   arrimage:'Déclenche l’arrimage depuis la voie d’accès et tiens 45 secondes.',
   regulation:'Monte par le plan incliné du quai central et lis le registre dans la cabine.'
@@ -74,7 +74,9 @@ const STAGES=Object.freeze(Canon.STAGES.map(s=>!checkpoints[s.id]?s:Object.freez
   ...s,checkpoint:checkpoints[s.id],
   hint:hints[s.id]||s.hint
 })));
-const INTERACTIONS=Object.freeze(Canon.INTERACTIONS.filter(i=>locations[i.id]).map(i=>withLocation(i,locations[i.id])));
+const INTERACTIONS=Object.freeze([...Canon.INTERACTIONS.filter(i=>locations[i.id]).map(i=>withLocation(i,locations[i.id])),
+ Object.freeze({id:'accrochage',x:-6.15,z:-126.65,y:0,radius:1.55,label:'Accrocher le câble au point de traction'})
+]);
 const sourceAnnexe=Canon.ENCOUNTERS.annexe;
 const annexe=Object.freeze({...sourceAnnexe,
   portal: pin(-2,-30),
@@ -149,5 +151,6 @@ export function reconstructionTarget(mission,player){
   }
   if(key==='regulation'&&player.elevation<.9)
     return {x:.44,z:player.z>=-165.4&&Math.abs(player.x-.44)>1.1?-164.95:player.z>=-170.4?-169.75:-164.95,y:0,label:'Monter le plan incliné du quai central'};
+  if(key==='echangeur'&&!mission.done.includes('accrochage'))return INTERACTIONS.find(i=>i.id==='accrochage');
   return INTERACTIONS.find(i=>i.id===targetIds[key])||null;
 }

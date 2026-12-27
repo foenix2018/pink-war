@@ -53,6 +53,21 @@ export function createIndustrialLightBatch(T,parent,items,{kind='highbay',low=fa
  const pose=new T.Object3D();mesh.name='Luminaires / '+kind;
  items.forEach((item,i)=>{pose.position.set(...item.position);pose.scale.set(...item.size);pose.rotation.set(...(item.rotation||[0,0,0]));pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,new T.Color(item.color??0xe8f5ff));});
  const kit=upgradeLightBlocks(T,mesh,kind,{low});cube.dispose();parent.add(mesh);
- items.forEach(item=>registerCampaignFixture(mesh,{position:item.position,color:item.color??0xe8f5ff,size:item.size,kind:kind==='flood'?'projector':kind==='panel'?'ceiling':'bulb'}));mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
+ // Test the emitter's live instance colour. A powered-down lamp must
+ // lose its optical reflection even if its housing remains visible.
+ const rgb=new T.Color(),origin=new T.Vector3(),target=new T.Vector3(),poseMatrix=new T.Matrix4(),axis=new T.Vector3(1,0,0);
+ items.forEach((item,index)=>{
+  const l=registerCampaignFixture(mesh,{position:item.position,color:item.color??0xe8f5ff,size:item.size,kind:kind==='flood'?'projector':kind==='panel'?'ceiling':'bulb'});
+  if(!l)return;
+  l.active=()=>{
+   if(!mesh.visible||!material.visible||!mesh.instanceColor)return false;
+   mesh.getColorAt(index,rgb);
+   const hex=rgb.getHex();if(hex!==l.lastOpticHex){l.lastOpticHex=hex;l.rgb=[hex>>16,(hex>>8)&255,hex&255];}
+   return Math.max(rgb.r,rgb.g,rgb.b)>.018;
+  };
+  l.updatePosition=()=>{mesh.getMatrixAt(index,poseMatrix);origin.setFromMatrixPosition(poseMatrix).applyMatrix4(mesh.matrixWorld);l.x=origin.x;l.y=origin.y;l.z=origin.z;
+   if(kind==='flood'){target.copy(axis).applyMatrix4(poseMatrix).applyMatrix4(mesh.matrixWorld);(l.aim??=[0,0,0])[0]=target.x;l.aim[1]=target.y;l.aim[2]=target.z;}
+  };
+ });mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
  let disposed=false;return {mesh,dispose(){if(disposed)return;disposed=true;kit?.dispose();mesh.removeFromParent();mesh.dispose();material.dispose();}};
 }

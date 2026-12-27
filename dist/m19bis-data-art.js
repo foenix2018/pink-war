@@ -307,8 +307,8 @@ export function buildDataCathedral(T,scene,M,surfaces,{low=false}={}){
   for(const j of jewels){j.r.rotation.y=t*(.22+j.i*.032);j.r.position.y=j.base+.23*Math.sin(t*.43+j.i);j.inner.rotation.set(t*.29,-t*.47,t*.28);}
   for(const [i,m] of displays.entries())m.material.color.setScalar(.68+.045*Math.sin(t*.61+i*1.45)+.12*p);
   for(const q of companions){
-   q.r.visible=state.active;q.r.position.set(DATA_CONTROL.x+.39+q.i*.73,y+1.90+Math.sin(t*1.70+q.i)*.15,z+(q.i?-.85:2.50));
-   q.r.rotation.y=-Math.PI*.5+.15*Math.sin(t*.8);q.m.update(.025,{pulse:p});
+   q.r.visible=state.pweis?(q.i===0?state.active:state.phase!=='gab'):state.active;q.r.position.set(DATA_CONTROL.x+.39+q.i*.73,y+1.90+Math.sin(t*1.70+q.i)*.15,z+(q.i?-.85:2.50));
+   q.r.rotation.y=-Math.PI*.5+.15*Math.sin(t*.8);q.m.update(.025,{pulse:state.pweis?(q.i===0?Math.min(1,p*2.45/1.2):Math.max(0,(p*2.45-1.2)/1.25)):p});
   }
   for(const e of fog){const v=.5+.5*Math.sin(t*.39+e.phase);e.s.position.set(e.x+v*1.23,y+.47+v*1.07,e.z+v*1.15);e.s.scale.set(6.6+v*3.5,2.8+v*1.5,1);e.s.material.opacity=.46*v;}
  }};

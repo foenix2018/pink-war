@@ -228,11 +228,12 @@ export function gardenEquipment(T, root, asset, materials) {
   }
   for(const item of serviceKit.items)item.geometry.dispose();
   const signal = new T.MeshBasicMaterial({color:pink,toneMapped:false});
+  const irrigationSignal=new T.MeshBasicMaterial({color:0xc38d53,toneMapped:false});
   const stamp = new T.Object3D(), meshes = [];
   for (const p of asset.primitives) {
     const [section, role] = p.material.split('/');
     const places = section === 'irrigation' ? mounts : units;
-    const material = section === 'janus' && role === 'rose' ? signal : materials.get(role);
+    const material = section === 'janus' && role === 'rose' ? signal : section==='irrigation'&&role==='cyan'?irrigationSignal:materials.get(role);
     const mesh = new T.InstancedMesh(p.geometry, material, places.length);
     mesh.name = section==='irrigation' ? 'Serres · vannes et manomètres' : 'JANUS · régulateurs du socle';
     for (const [i,mount] of places.entries()) {
@@ -248,11 +249,12 @@ export function gardenEquipment(T, root, asset, materials) {
   }
   return {
     setPowered(power) { signal.color.setHex(power ? pink : 0x88d4a7); },
+    setIrrigation(on){irrigationSignal.color.setHex(on?0x5ee7f2:0xc38d53);},
     stats: () => ({irrigation:mounts.length,janus:units.length,triangles:asset.triangles,feedHoses:mounts.length,serviceKits:mounts.length}),
     dispose() {
       for (const mesh of meshes) { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); }
       for(const mesh of [fittingsMesh,ferrules,...serviceMeshes]){mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose();}hoseMat.dispose();ferruleMat.dispose();
-      signal.dispose();
+      signal.dispose();irrigationSignal.dispose();
     },
   };
 }

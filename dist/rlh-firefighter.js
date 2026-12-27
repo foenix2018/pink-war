@@ -107,7 +107,18 @@ export function createRLHSoldier(kit,createGun,profile){
   const armor=createAegisArmor(actor,kit,profile);
   const chestRest=body.getWorldPosition(new T.Vector3());
   const climbPose=createHeroMantlePose(actor);
-  let rightClimb=null,freefall=null,slung=false;
+  let rightClimb=null,rightClimbStage=null,freefall=null,slung=false;
+  // Same native, articulated glove as the armed rig. Allocate lazily only
+  // when both hands are detached from the weapon, and follow the current suit
+  // even when installOutfitStages replaces the underlying level setter.
+  function bothHands(dt,pose={relax:.65},plants=[0,0],correctFreeRoll=true){
+    if(!rightClimb){rightClimb=createGlove(kit.gloves,{sleeve:false});rightClimb.name='Main droite en appui';root.add(rightClimb);}
+    const stage=api.equipmentLevel;
+    if(rightClimbStage!==stage){rightClimb.userData.setLevel(stage);rightClimbStage=stage;}
+    rest.visible=rightClimb.visible=true;
+    rest.userData.animate(pose,dt);rightClimb.userData.animate(pose,dt);
+    fitClimbGlove(rest,arms[0].hand,plants[0],false,correctFreeRoll);fitClimbGlove(rightClimb,arms[1].hand,plants[1],correctFreeRoll,correctFreeRoll);
+  }
   // Chute libre (flight.fall) : poses entières par-dessus l'animation de base, arme sanglée sur la poitrine, mains nues ouvertes.
   const slingQ=new T.Quaternion().setFromEuler(new T.Euler(-1.45,0,.42)),slingP=new T.Vector3();
   function poseFreefall(fall,dt){
@@ -116,9 +127,7 @@ export function createRLHSoldier(kit,createGun,profile){
     slingP.copy(root.worldToLocal(body.getWorldPosition(new T.Vector3()))).add(new T.Vector3(.10,.02,-.17));mount.position.lerp(slingP,w);mount.quaternion.identity().slerp(slingQ,w);
     if(!open)return;
     slung=true;gun.userData.hand.visible=gun.userData.support.visible=false;
-    if(!rightClimb){rightClimb=createGlove(kit.gloves,{sleeve:false});rightClimb.name='Main droite en appui';root.add(rightClimb);}
-    rest.visible=rightClimb.visible=true;rest.userData.animate({relax:.8},dt);rightClimb.userData.animate({relax:.8},dt);
-    fitClimbGlove(rest,arms[0].hand,0);fitClimbGlove(rightClimb,arms[1].hand,0);
+    bothHands(dt,{relax:.8},[0,0],false);
   }
   // Combo vu de l'extérieur : corps entier, arme sanglée en travers de la poitrine, poings nus fermés.
   let combo=null;const POING={wrap:true,prise:[.95,.95,.95,.93,.8,.9]};
@@ -128,9 +137,7 @@ export function createRLHSoldier(kit,createGun,profile){
     if(w<=.45)return true;
     if(WEAPON_FRAME[weapon].dual)mount.visible=false; // les deux pistolets passent à la ceinture
     slung=true;gun.userData.hand.visible=gun.userData.support.visible=false;
-    if(!rightClimb){rightClimb=createGlove(kit.gloves,{sleeve:false});rightClimb.name='Main droite en appui';root.add(rightClimb);}
-    rest.visible=rightClimb.visible=true;rest.userData.animate(POING,dt*3);rightClimb.userData.animate(POING,dt*3);
-    fitClimbGlove(rest,arms[0].hand,0);fitClimbGlove(rightClimb,arms[1].hand,0);return true;
+    bothHands(dt*3,POING);return true;
   }
   const climbPalmAxis=new T.Vector3(0,1,0),openGloveQ=new T.Quaternion(),rootQ=new T.Quaternion(),axisQ=new T.Quaternion();
   const climbSmooth=k=>{k=clamp(k);return k*k*(3-2*k);};
@@ -160,9 +167,36 @@ export function createRLHSoldier(kit,createGun,profile){
     }
     return weights;
   }
-  function fitClimbGlove(g,hand,plant){
+  // The retargeted free-motion RightHand bone has the opposite bind roll
+  // from the native RLH glove. In rest/walk the old adapter points its thumb
+  // backward and palm away from the thigh. Correct only its local longitudinal
+  // Y axis (180°, no reflection), preserving the native wrist flexion,
+  // position and attack trajectory. The anatomical left already faces inward.
+  const rightFreeRoll=new T.Quaternion(0,1,0,0);
+  const maxFreeWristFlex=65*Math.PI/180,freeWristCos=Math.cos(maxFreeWristFlex);
+  const wristFingers=new T.Vector3(),wristFore=new T.Vector3(),wristElbow=new T.Vector3(),wristLimitQ=new T.Quaternion(),wristNeutralQ=new T.Quaternion(),wristRootInv=new T.Quaternion();
+  function fitClimbGlove(g,hand,plant,correctRightRoll=false,limitFreeFlex=false){
     root.updateMatrixWorld(true);root.getWorldQuaternion(rootQ);
-    openGloveQ.copy(rootQ).invert().multiply(hand.getWorldQuaternion(new T.Quaternion())).multiply(g.userData.rlh.quaternion.clone().invert());
+    openGloveQ.copy(rootQ).invert().multiply(hand.getWorldQuaternion(new T.Quaternion()));
+    if(correctRightRoll)openGloveQ.multiply(rightFreeRoll);
+    // A few of the inherited combo clips bend the detached wrist backwards
+    // by more than 90° at impact. Keep the glove on its exact wrist point and
+    // preserve its twist; limit only the angle of the finger axis relative
+    // to the forearm, by the minimum rotation. Never touch the armed IK,
+    // freefall/mantle palm planting or the native upper/lower arm trajectory.
+    if(limitFreeFlex&&hand.parent){
+      wristRootInv.copy(rootQ).invert();
+      hand.getWorldPosition(wristFore);hand.parent.getWorldPosition(wristElbow);
+      wristFore.sub(wristElbow).applyQuaternion(wristRootInv).normalize();
+      wristFingers.set(0,1,0).applyQuaternion(openGloveQ);
+      const dot=clamp(wristFingers.dot(wristFore),-1,1);
+      if(dot<freeWristCos&&wristFore.lengthSq()>.9){
+        const angle=Math.acos(dot);
+        wristLimitQ.setFromUnitVectors(wristFingers,wristFore).slerp(wristNeutralQ,maxFreeWristFlex/angle);
+        openGloveQ.premultiply(wristLimitQ);
+      }
+    }
+    openGloveQ.multiply(g.userData.rlh.quaternion.clone().invert());
     // Turn the full open palm toward the platform, not the pose's raw wrist roll.
     const tip=climbPalmAxis.clone().applyQuaternion(g.userData.rlh.quaternion);
     axisQ.setFromUnitVectors(tip,new T.Vector3(0,0,-1));
@@ -271,7 +305,7 @@ export function createRLHSoldier(kit,createGun,profile){
     get equipmentLevel(){return level;},get visibleParts(){return armor.count;},get batchCount(){return armor.parts.length;},
     animate(time,moving,recoil=0,reload=0,trigger=0,dt=.016,flight={}){
       dt=clamp(dt,0,.08);if(dt===0){actor.skeleton.update();return;}
-      mount.visible=!flight.mantle;
+      mount.visible=!flight.mantle&&!flight.unarmed;
       if(rightClimb)rightClimb.visible=false;
       if(slung){slung=false;gun.userData.hand.visible=true;}
       if(!flight.fall&&freefall?.etat.w){freefall.etat.w=0;mount.quaternion.identity();}
@@ -281,10 +315,7 @@ export function createRLHSoldier(kit,createGun,profile){
         actor.animateNative(time,dt,'idle',1);
         climbPose(flight.mantle.progress);
         const plant=solveClimbHands(flight.mantle);
-        if(!rightClimb){rightClimb=createGlove(kit.gloves,{sleeve:false});rightClimb.name='Main droite en appui';root.add(rightClimb);}
-        rest.visible=rightClimb.visible=true;
-        rest.userData.animate({relax:.92},dt);rightClimb.userData.animate({relax:.92},dt);
-        fitClimbGlove(rest,arms[0].hand,plant[0]);fitClimbGlove(rightClimb,arms[1].hand,plant[1]);
+        bothHands(dt,{relax:.92},plant,false);
         actor.skeleton.update();updateThrusters(dt,flight,{speed:0},this.equipmentLevel);return;
       }
       rest.userData.setBaseQuaternion(null);
@@ -301,7 +332,14 @@ export function createRLHSoldier(kit,createGun,profile){
       // Civilian LYLU uses the motion before the weapon pulls both hands
       // towards the rifle. The hidden source rig is only a pose provider.
       const libre=flight.unarmed&&!flight.airborne&&flight.melee?.step!=null;api.comboWeight=0;
-      if(flight.unarmed){if(libre){combo??=createHeroComboPose({root,actor,hips});api.comboWeight=combo.poser(flight.melee,dt);}else{combo?.poser(null);applyBlow(blow);}actor.skeleton.update();updateThrusters(dt,flight,motionState,this.equipmentLevel);return;}
+      if(flight.unarmed){
+        if(libre){combo??=createHeroComboPose({root,actor,hips});api.comboWeight=combo.poser(flight.melee,dt);}else{combo?.poser(null);applyBlow(blow);}
+        // The carried gun's hand meshes are hidden with the gun. Do not
+        // leave these as the body's only hands on unarmed 3P; attach both
+        // gloves to the native wrist bones after the final locomotion/pose.
+        bothHands(dt,libre||blow?.kind==='punch'?POING:{relax:.65});
+        actor.skeleton.update();updateThrusters(dt,flight,motionState,this.equipmentLevel);return;
+      }
       flight.upperBodyPose?.(actor);
       applyBlow(blow);
       root.updateMatrixWorld(true);

@@ -1,3 +1,4 @@
+import {menuPadBlocksGameplay} from './menu-pad-navigation.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {padLook} from './sensitivity-options.js';
@@ -217,7 +218,7 @@ function pollPad(dt,blocked){
  let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).map(normalizeDesktopGamepad).find(Boolean);}catch{}
  if(!pad){m01Cross(false,0);padCommands.reset();padFireBlocked=false;padButtons.clear();padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;padSprint.reset();return;}
  const {edges}=padCommands.read(pad,dt,{menu:!!document.querySelector('dialog[open]')});
- const consumed=routeControllerEdges(edges);
+ const consumed=menuPadBlocksGameplay(pad)||routeControllerEdges(edges);
  if(!consumed&&edges.has('pause')){togglePause();blocked=true;}
  const action=!consumed&&edges.has('interact'),sprint=edges.has('sprint'),reload=edges.has('reload'),crouch=edges.has('crouch');
  const hold=m01Cross(!blocked&&!consumed&&!!pad.buttons[M01_GAMEPAD.jump]?.pressed,dt);

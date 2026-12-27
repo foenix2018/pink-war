@@ -1,3 +1,4 @@
+import {updateCampaignOptics,disposeCampaignOptics} from './campaign-optics.js?v=fixture-coverage-2';
 import {trackArmorTarget} from './armor-contact.js';
 import {hubProfile} from './hub-performance.js?v=hub-ios-ultra-1';
 import {shadowsEnabled} from './shadow-options.js';
@@ -413,6 +414,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   const stereo = new T.StereoCamera(); stereo.aspect = .5; stereo.eyeSep = .064;
   function renderStereo() {
     if (lost) return;
+    updateCampaignOptics(T,renderer,scene,camera,{enabled:false});
     camera.updateMatrixWorld(true); moon.update(camera); stereo.update(camera);lightBlade();
     renderer.setScissorTest(true);
     renderer.setViewport(0,0,innerWidth/2,innerHeight); renderer.setScissor(0,0,innerWidth/2,innerHeight); renderer.render(scene,stereo.cameraL);
@@ -424,7 +426,7 @@ export async function createScene(canvas, quality, forceWebGL = false, character
     recovery = (async () => {
       const nextCanvas = renderer.domElement.cloneNode(false);
       nextCanvas.removeAttribute('data-controls-bound');released=true;
-      canvas.removeEventListener('webglcontextlost',contextLost);renderer.setAnimationLoop(null);enemyFailureFX.dispose();worldShadows.dispose();arenaOcclusion?.dispose();
+      disposeCampaignOptics(renderer);canvas.removeEventListener('webglcontextlost',contextLost);renderer.setAnimationLoop(null);enemyFailureFX.dispose();worldShadows.dispose();arenaOcclusion?.dispose();
       renderer.dispose();renderer.forceContextLoss?.();
       // Fresh resources avoid reusing texture state from a destroyed GPU device.
       const next = await createScene(nextCanvas, nextQuality, true,character.id,{startInRange:range,fastArena});
@@ -536,5 +538,5 @@ export async function createScene(canvas, quality, forceWebGL = false, character
   }
   return {T,scene,camera,moon,beginDeath,setRobotShutdownSound:callback=>enemyFailureFX.setSoundHandler(callback),get campaignArt(){return campaignArt;},get rangeArt(){return rangeArt;},setRangeActive,prepareRange,setLabActive,get labActive(){return labActive;},get labArt(){return labArt;},setCampaignActive,graphics:{...profile,initialFailure:prepared.initialFailure},warm:async()=>{await campaignArt.ready;await warmRenderer(renderer,scene,camera)},get renderer(){return renderer;},obstacles,get soldier(){return soldier;},get character(){return character;},get palette(){return {...palette};},weapon,fpsGun,monsters,resize,sync,lobby,animatePortal,burst,impact:event=>{combatFX.impact(event);laserFX.impact(event);},impactStats:combatFX.stats,laserShot:laserFX.shot,laserStats:laserFX.stats,get arenaPrepared(){return !!city;},cityStats:()=>campaignActive?{...campaignArt.stats(),map:breachActive?'breche-violette-01':'vesper-secours-07'}:{...city?.stats,boundary:city?.fence?.stats()},resetDynamic,closePortals:()=>{portalSites=[];electricPortals.sync([],portalTime,portalFrame);},recover,setWeapon,createGun,renderStereo,setEquipment,outfit,setInspection,createHand,setCharacter,
     holsterGun,setPlayerVisible,
-    get lost(){return lost;},get backend(){return rendererLabel(renderer);},render:()=>{if(!lost){camera.updateWorldMatrix(true,false);moon.update(camera);lightBlade();renderer.render(scene,camera);}}};
+    get lost(){return lost;},get backend(){return rendererLabel(renderer);},render:()=>{if(!lost){camera.updateWorldMatrix(true,false);moon.update(camera);lightBlade();updateCampaignOptics(T,renderer,scene,camera,{enabled:!lost&&!renderer.xr?.isPresenting,walls:obstacles});renderer.render(scene,camera);}}};
 }

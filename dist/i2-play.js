@@ -176,27 +176,6 @@ function nearby(){
  if(item)return item;
  return drones.find(d=>!d.down&&dist(d,p)<2.65&&Math.cos(ang(d,p)-d.angle)<-.12&&ray(d,ang(d,p),dist(d,p))>=dist(d,p))
 }
-function panel(zone,done){
- const list=[
-  null,
-  ['Remettre les envois dans l’ordre','Les heures ont été mélangées. Sélectionne les sacs du plus ancien au plus récent. Le service débute à 22 h et finit à 5 h.',['22 h 49 · Rive','23 h 52 · Centre','00 h 03 · Est','00 h 31 · Halles','02 h 15 · Tour','04 h 02 · Quai']],
-  ['Arrêter le convoyeur','Le circuit doit être coupé de la périphérie vers le moteur. Chaque contact indique la lettre du contact suivant. Commence en F.',['F → D','D → A','A → E','E → B','B → C','C → Arrêt']],
-  ['Retrouver les deux fiches','Les dossiers ont été séparés. Récupère dans cet ordre les deux identifiants, les deux noms associés puis le feuillet commun. Commence par GAB-1.',['GAB-1','CAR-14','Gabrielle','Carla','Transfert commun']]
- ];
- const [title,tip,steps]=list[zone];let cursor=0;
- const order=steps.map((_,i)=>i);
- for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
- function show(error=false){
-  const choices=order.filter(i=>i>=cursor).map(i=>[steps[i],()=>{
-   if(i!==cursor){cursor=0;sound(99,.22);show(true);return}
-   if(++cursor===steps.length)done();else show();
-  }]);
-  choices.push(['Quitter la console',resume]);
-  const progress=cursor?'Dernier choix · '+steps[cursor-1]:error?'Séquence refusée. Reprends au début.':'';
-  modal(zone===3?4:zones[zone][1],'PUPITRE　 /　 '+cursor+' SUR '+steps.length,title,tip+'\n'+progress,choices);
- }
- show()
-}
 function interact(){
  if(!playing)return;
  const o=nearby();if(!o)return tell('Approche du repère doré sur le radar.');
@@ -208,12 +187,8 @@ function interact(){
   if(s.zone===3){s.inTalk=true;checkpoint();talk()}else if(s.zone===4){s.done=true;save();end()}else next();return
  }
  const complete=()=>{o.used=true;const j=s.step++;checkpoint();sound(740,.2);modal(s.zone===3?4:zones[s.zone][1],'POINT DE CONTRÔLE',zones[s.zone][4][j],zones[s.zone][5][j],[['Continuer',resume]])};
- if(s.step===0&&s.zone>0&&s.zone<4)return panel(s.zone,complete);
- if(s.step===0||s.zone===4)return complete();
- const sequences=[['Quai 7','Quai 2','Quai 4'],['Retours','Départs','Rebut'],['Archives','Poste de garde','Hall de tri'],['M. Voss','M. Janus','AEGIS']];
- const choices=sequences[s.zone].map((v,i)=>[v,i?()=>{alertness=.54;resume();tell('Commande refusée · Optiques en alerte')}:complete]);
- choices.splice(1+s.zone%2,0,...choices.splice(0,1));
- modal(s.zone===3?4:zones[s.zone][1],'CONTRÔLE LOCAL',zones[s.zone][4][1],['Quel quai portait le bordereau ?','Sélectionne le circuit inverse des départs.','Quelle trappe mène au registre ?','Le paraphe porte les initiales M. V.'][s.zone],choices)
+ // The challenge is reaching the equipment unseen, not answering a blocking quiz.
+ complete();
 }
 const ctx=$('i2-radar').getContext('2d');
 function radar(){
@@ -275,7 +250,7 @@ function stealth(dt){
  $('i2-status').textContent=state+'　·　'+s.proof.length+'/2 preuves'+(s.off?'　·　Noir':'');
  $('i2-bait').textContent=clock<cool?Math.ceil(cool-clock)+' s':'G · Leurre';$('i2-bait').disabled=clock<cool;
  const n=nearby(),goal=items.find(i=>!i.used&&i.k==='ABX'[s.step]);
- const label=n?({L:'Couper',P:'Lire',X:'Sas',A:'Activer',B:'Activer'}[n.k]||'Mettre en veille'):'';
+ const label=n?('ABX'.includes(n.k)&&n.k?zones[s.zone][4]['ABX'.indexOf(n.k)]:({L:'Couper',P:'Lire'}[n.k]||'Mettre en veille')):'';
  hud.setContext(label);
  hud.update(game,{calme:'infiltration sans arme'});
  hud.setObjective({label:'INTERLUDE II · '+$('zone-title').textContent,detail:zones[s.zone][4][s.step],guided:!!goal,guidance:goal?arrowGuidance(game.player,{x:goal.x,z:goal.z,label:zones[s.zone][4][s.step]},yaw):null});

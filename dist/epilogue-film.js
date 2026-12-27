@@ -1,3 +1,4 @@
+import {menuPadRegister} from './menu-pad-navigation.js';
 // Independent replay of the actual Level 20 film; never creates a mission or changes campaign progress.
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
@@ -31,6 +32,7 @@ function end(error=null){
  $('panel').hidden=false;$('play').disabled=false;$('play').textContent=error?'Réessayer':'Revoir la cinématique';
  $('status').textContent=error?'Impossible de lancer la cinématique : '+(error.message||String(error)):'Fin de la cinématique';
 }
+menuPadRegister($('m20-film'),{back:()=>end(),options:()=>end(),candidates:()=>[]});
 function enableAudio(){
  if(settings.sound===false&&settings.music===false)return;
  try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio){audioCtx=window.__PINKWAR_BOOT_AUDIO||=new Audio();void audioCtx.resume().catch(()=>{});}}catch{}

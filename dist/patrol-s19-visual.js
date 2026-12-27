@@ -4,14 +4,14 @@ const flashes=['IRIS 05 / glowing ruby tracking annulus','IRIS 07 / ruby emissio
 export function mountMapProbe(T,root,{fallback=[...root.children],scale=1,yaw=Math.PI,load}={}){
  if(typeof window==='undefined')return null;
  if(root.userData.mapS19)return root.userData.mapS19;
- const pivot=new T.Group();pivot.name='S-19 / repère visuel';pivot.scale.setScalar(scale);pivot.rotation.y=yaw;root.add(pivot);
+ const pivot=new T.Group();pivot.name='S-19 / repère visuel';pivot.userData.pwAnimatedS19Patrol=true;pivot.scale.setScalar(scale);pivot.rotation.y=yaw;root.add(pivot);
  const api=installProbeS19V3(root,pivot,load?{load}:{});
  if(!api)return null;
  const state={api,ready:null,disabled:false,visualReady:false};
  root.userData.mapS19=state;
  state.ready=api.ready.then(ok=>{
   if(!ok)return false;
-  fallback.forEach(o=>{o.visible=false;});
+  fallback.forEach(o=>{if(o.visible===true)o.userData.pwS19FallbackHidden=true;o.visible=false;});
   api.visual.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
   root.userData.s19MapIdentity='S-19';
   state.visualReady=true;

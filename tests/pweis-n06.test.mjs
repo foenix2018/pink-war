@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {ArenaGame} from '../dist/game-logic.js';import * as L from '../dist/m06-layout.js';import {createM06Mission} from '../dist/m06-mission.js';import {approachMachine,conveyorTarget,zonePower} from '../dist/m06-assembly.js';
+test('foundry physical operations immediately change machine circuits, retain defence, rollback current stage and finish each in any order',()=>{
+ const g=new ArenaGame(L.buildCollisions(),()=>.5,L.createTraversal(),'ghju'),signals=[];const m=createM06Mission({game:g,hooks:{setCircuit:ids=>signals.push(['circuit',ids.slice()]),setCraneParked:on=>signals.push(['crane',on])}});
+ const go=(x,z,y=L.createTraversal().height(x,z))=>{Object.assign(g.player,{x,z,elevation:y,grounded:true});m.update(.016);};const clear=()=>{g.enemies=[];m.update(.016);};const use=id=>{let it=L.INTERACTIONS.find(i=>i.id===id);go(it.x,it.z,it.y);assert.equal(m.interact()?.id,id);};const complete=()=>{let h=m.hold;assert.ok(h);g.time+=h.remaining+.01;m.update(.016);clear();};
+ m.start();clear();go(-40,84);clear();use('cle');use('commande');complete();go(0,60);clear();use('varenne');assert.deepEqual(signals.at(-1),['crane',true]);go(60,30);clear();
+ use('disj-2');assert.deepEqual(signals.at(-1),['circuit',['disj-2']]);assert.equal(m.done.includes('disj-2'),false);assert.equal(m.available('disj-1'),false);m.restoreCheckpoint();assert.deepEqual(signals.at(-2),['circuit',[]]);assert.deepEqual(signals.at(-1),['crane',true]);clear();
+ for(const id of ['disj-3','disj-1','disj-2']){use(id);assert.ok(signals.at(-1)[1].includes(id));complete();assert.ok(m.done.includes(id));}
+ assert.equal(m.stageId,'pont');m.restoreCheckpoint();assert.deepEqual(signals.at(-2),['circuit',['disj-1','disj-2','disj-3']]);clear();use('kim');go(10,-30);clear();use('noyau');use('nox');go(-80,-66);complete();assert.equal(m.stageId,'fin');assert.equal(m.completed,true);
+});
+test('brake slows continuously and all arms respect separately cut sections',()=>{let v=1;for(let i=0;i<100;i++)v=approachMachine(v,conveyorTarget(true,new Set(['disj-2'])),1/60,.7);assert.equal(v,0);assert.equal(zonePower(true,new Set(['disj-1']),44),false);assert.equal(zonePower(true,new Set(['disj-1']),28),true);assert.equal(zonePower(true,new Set(['disj-3']),4),false);assert.equal(conveyorTarget(false,new Set()),0);});

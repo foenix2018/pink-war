@@ -1,0 +1,15 @@
+import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
+export async function makeMedicalVisual(T,scene,stations){let holder=null;try{
+ const {scene:g}=await new GLTFLoader().loadAsync(new URL('./assets/pweis/n16-dossier-relay.glb',import.meta.url).href),cassette=g.getObjectByName('ReadOnlyCassette'),reader=g.getObjectByName('CassetteDock'),radio=g.getObjectByName('RelayBase');if(!cassette||!reader||!radio)throw Error('Matériel absent');
+ holder=new T.Group();holder.name='N16 · dossier médical non vivant et radio PWEIS';holder.visible=false;scene.add(holder);
+ const points=['scan','diagnosis','relay'].map(id=>stations.find(s=>s.id===id));if(points.some(s=>!s))throw Error('Pupitres introuvables');
+ const dockAt=(o,s,y,side=0)=>{const a=new T.Group();a.position.set(s.x+s.dx*.15+Math.cos(s.yaw)*side,s.y+y,s.z+s.dz*.15-Math.sin(s.yaw)*side);a.rotation.y=s.yaw;a.add(o);holder.add(a);return a;};
+ const docks=[dockAt(reader,points[0],.84),dockAt(reader.clone(true),points[1],.84)],mast=dockAt(radio,points[2],1.38,.13);const hinge=radio.getObjectByName('RelayHinge'),radioLed=radio.getObjectByName('RadioStatus');const leds=docks.map(a=>a.getObjectByName('ArchiveStatus'));
+ if(!hinge||!radioLed||leds.some(l=>!l?.isMesh))throw Error('Indicateurs incomplets');for(const o of [...leds,radioLed])o.material=o.material.clone();const angle=hinge.rotation.x;docks[0].add(cassette);cassette.position.set(0,0,.09);
+ let state={enabled:false,cassette:'seated',relay:0,active:false},visible=0,last='';const cold=new T.Color(0x55caff),amber=new T.Color(0xffbf55),green=new T.Color(0x54fda3);
+ function update(t,p){if(!p)return;holder.visible=state.enabled;const near=points.map(s=>Math.hypot(p.x-s.x,p.z-s.z)<20);docks[0].visible=near[0];docks[1].visible=near[1];mast.visible=near[2];cassette.visible=false;
+  if(['seated','ready'].includes(state.cassette)&&near[0]){if(cassette.parent!==docks[0])docks[0].add(cassette);cassette.position.set(0,0,state.cassette==='ready'?.137:.088);cassette.visible=true;}
+  if(state.cassette==='inserted'&&near[1]){if(cassette.parent!==docks[1])docks[1].add(cassette);cassette.position.set(0,0,.088);cassette.visible=true;}
+  visible=near.filter(Boolean).length+Number(cassette.visible);const key=[state.cassette,state.relay].join('|');if(last===key)return;last=key;hinge.rotation.x=angle+1.16*(1-state.relay);const cols=[state.cassette==='ready'?green:state.cassette==='seated'?cold:amber,state.cassette==='inserted'?green:amber,state.relay>=1?green:state.relay>0?amber:cold];[...leds,radioLed].forEach((o,i)=>{o.material.color.copy(cols[i]);o.material.emissive?.copy(cols[i]);o.material.emissiveIntensity=i===2&&state.relay>=1?1.8:1.2;});}
+ return {set:s=>state=s,update,stats:()=>({loaded:true,state,visible}),dispose(){holder.removeFromParent();const geoms=new Set(),mats=new Set();holder.traverse(o=>{if(o.isMesh){geoms.add(o.geometry);mats.add(o.material);}});for(const g of geoms)g.dispose();for(const m of mats)m.dispose();}};
+ }catch(e){holder?.removeFromParent();console.warn('N16 dossier/radio local indisponible, parcours original',e.message);return null;}}

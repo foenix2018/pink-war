@@ -98,7 +98,7 @@ async function boot(){
    else if(residual){console.warn('N19 géométrie originale conservée',residual.report.error);residual.dispose();}
   }catch(error){console.warn('N19 décor original conservé',error.message);}
  }
- const gate=makeRailGate(height),forge=createForgeCycle(),basin=makeBasinHydraulics(),tunnel=makeTunnelVentilation(),ascent=makeAscentLift(),cathedral=createDataArchive(),factory=createFactoryEncounter(),threshold=createThresholdGate(),sentinel=createSentinelHall(),ordre=createOrdreVisit();
+ const gate=makeRailGate(height),forge=createForgeCycle(),basin=makeBasinHydraulics(),tunnel=makeTunnelVentilation(),ascent=makeAscentLift(),cathedral=createDataArchive({pweis:true}),factory=createFactoryEncounter(),threshold=createThresholdGate(),sentinel=createSentinelHall(),ordre=createOrdreVisit();
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(p,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
  const sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...p,localOnly:p.phone||p.economy,shadowMoveThreshold:2},direction:art.sun.position.clone()});
@@ -282,8 +282,8 @@ async function boot(){
    control={...TUNNEL_PANEL,kind:'breaker'};notice='Purge activée. La porte blindée se déverrouille.';noticeUntil=t+2.7;
   }else if(tunnelDone&&!ascentDone&&ascent.start(game.player)){
    control={...LIFT_CONTROL,kind:'access'};notice='Plateforme en mouvement. Rester dans la cabine.';noticeUntil=t+2.7;
-  }else if(ascentDone&&!cathedralDone&&dataNear(game.player,DATA_CONTROL)&&cathedral.start()){
-   control={...DATA_CONTROL,kind:'data'};notice='GAB-1 : « J’ai retrouvé le nœud. CAR-14, recoupe les flux. »';noticeUntil=t+3.1;
+  }else if(ascentDone&&!cathedralDone&&cathedral.canStart(game.player)&&cathedral.start(game.player)){
+   control={...cathedral.snapshot().goal,kind:'data'};notice=cathedral.snapshot().phase==='gab'?'GAB-1 : « J’ai retrouvé le nœud. »':'CAR-14 : « Je recoupe les flux. »';noticeUntil=t+3.1;
   }else if(cathedralDone&&!factoryDone&&factoryNear(game.player,FACTORY_CONSOLE)){
    if(!factory.activateConsole(game)){notice=factory.remaining(game)?'Chaîne verrouillée. Neutraliser les châssis actifs.':'Arrêt de la chaîne déjà engagé.';noticeUntil=t+2.25;return false;}
    control={...FACTORY_CONSOLE,kind:'breaker'};notice='Chaîne isolée. La herse se dégage.';noticeUntil=t+2.7;
@@ -452,7 +452,7 @@ async function boot(){
    }
    arrive();
    if(c.interact)interact();
-   gate.step(dt);forge.step(dt);basin.step(dt);tunnel.step(dt);cathedral.step(dt);threshold.step(dt);
+   gate.step(dt);forge.step(forgeNear(player,FORGE_CONSOLE)?dt:0);basin.step(basinNear(player,BASIN_VALVE)?dt:0);tunnel.step(tunnelNear(player,TUNNEL_PANEL)?dt:0);cathedral.step(dt,player);threshold.step(dt);
    ordre.step(document.hidden?0:Math.min(.75,elapsed),hallDone);
    if(factoryDone&&player.x>THRESHOLD.start&&player.elevation<THRESHOLD.y-11){
     Object.assign(player,{x:thresholdDone?THRESHOLD.landing.x:FACTORY_EXIT.x-1.10,z:THRESHOLD.z,elevation:THRESHOLD.y,verticalSpeed:0,grounded:true});
@@ -550,7 +550,7 @@ async function boot(){
   const nearBasinValve=forgeDone&&!hyd.started&&basinNear(game.player,BASIN_VALVE);
   const nearTunnelPanel=basinDone&&!vent.started&&tunnelNear(game.player,TUNNEL_PANEL);
   const nearLift=tunnelDone&&!lift.started&&ascent.inside(game.player)&&liftNear(game.player,LIFT_CONTROL,LIFT_LOW);
-  const nearDataControl=ascentDone&&!archive.active&&dataNear(game.player,DATA_CONTROL);
+  const nearDataControl=ascentDone&&!cathedralDone&&cathedral.canStart(game.player);
   const nearFactoryPanel=cathedralDone&&!factoryDone&&!assembly.open&&!assembly.moving&&factoryNear(game.player,FACTORY_CONSOLE);
   const nearThreshold=factoryDone&&!threshold.opening&&thresholdNear(game.player,THRESHOLD.control);
   const nearHall=thresholdDone&&!hallDone&&!hall.opening&&sentinelNear(game.player,SENTINEL_HALL.console);
@@ -558,9 +558,9 @@ async function boot(){
   const nearJournal=hallDone&&!ordreDone&&audition.finished&&ordreNear(game.player,ORDRE_ROOM.journal);
   const close=game.state==='playing'&&(nearOrdre||nearJournal||nearHall||nearThreshold||nearFactoryPanel||nearDataControl||nearLift||nearTunnelPanel||nearBasinValve||nearForgePanel||nearRailPanel);
   $('use').hidden=!close||paused||mode!=='walk';
-  $('use').textContent=nearOrdre?'F · Ouvrir le canal':nearJournal?'F · Consigner la rencontre':nearHall?'F · Isoler la défense':nearThreshold?'F · Déverrouiller la herse':nearFactoryPanel?'F · Isoler la chaîne':nearDataControl?'F · Lire le nœud de données':nearLift?'F · Démarrer l’ascension':nearTunnelPanel?'F · Purger la ventilation':nearBasinValve?'F · Équilibrer le bassin':nearForgePanel?'F · Dévier la coulée':nearRailPanel?'F · Ouvrir le portail ferroviaire':'';
+  $('use').textContent=nearOrdre?'F · Ouvrir le canal':nearJournal?'F · Consigner la rencontre':nearHall?'F · Isoler la défense':nearThreshold?'F · Déverrouiller la herse':nearFactoryPanel?'F · Isoler la chaîne':nearDataControl?(archive.phase==='gab'?'F · Synchroniser GAB-1':'F · Synchroniser CAR-14'):nearLift?'F · Démarrer l’ascension':nearTunnelPanel?'F · Purger la ventilation':nearBasinValve?'F · Équilibrer le bassin':nearForgePanel?'F · Dévier la coulée':nearRailPanel?'F · Ouvrir le portail ferroviaire':'';
   const text=game.state!=='playing'?'Armure hors service. Reprendre au poste de reconnaissance.':paused?'En pause':ordreDone?'Rencontre consignée. Accès intérieur à CONVERGENCE confirmé.':hallDone?(audition.cue.beat?audition.cue.beat.speaker+' : « '+audition.cue.beat.text+' »':audition.finished?'L’accès à CONVERGENCE passe par l’intérieur. Consigner la rencontre au registre.':audition.active?'Canal ouvert.':audition.access<.88?'Le dernier sas s’ouvre.':'Rejoindre le pupitre de projection d’ORDRE.'): thresholdDone?(t<noticeUntil?notice:hall.open?'Rejoindre le poste du sas.':hall.opening?'Le sas s’ouvre.':!hall.active?'Entrer dans le hall des sentinelles.':hall.remaining||network.turret.active||network.camera.active?'Neutraliser la sentinelle, son escorte et les défenses du hall.':'Défenses hors service. Isoler le hall au pupitre.'): factoryDone?(t<noticeUntil?notice:threshold.clear?'Franchir la herse et atteindre le poste.':threshold.opening?'La herse se lève.':'Traverser le gouffre et libérer la herse au pupitre.'):
-   t<noticeUntil?notice:cathedralDone?assembly.open?'Chaîne isolée. Franchir la herse.':assembly.moving?'La herse s’ouvre.':assembly.remaining?'Des châssis s’éveillent. Rejoindre la console après leur neutralisation.':'Châssis hors service. Isoler la chaîne au pupitre.':ascentDone?archive.readable?'CAR-14 : « Flux recoupés. Le trajet vers l’atelier est confirmé. »':archive.active?'Lecture du nœud en cours.':'Entrer dans la cathédrale et consulter la première console.':tunnelDone?lift.complete?'La plateforme est arrimée. Rejoindre le poste du palier.':lift.moving?'Ascension : '+Math.round(lift.delta)+' / 50 m.':'Embarquer sur la plateforme et actionner la commande.':basinDone?vent.open?'Porte ouverte. Rejoindre le seuil de l’ascenseur.':vent.started?'Ventilation en cours de purge.':'Traverser les galeries et purger la ventilation.':forgeDone?hyd.open?'Herse dégagée. Suivre la passerelle côté turbines.':hyd.started?'Équilibrage du bassin en cours.':'Suivre la passerelle et actionner la vanne du bassin.':railDone?cycle.safe?'Coulée dérivée. Rejoindre le poste de sortie.':cycle.started?'Attendre la fin du cycle de dérivation.':'Entrer dans la forge et dévier la coulée depuis la passerelle.':cleared?leaf.open?'Traverser le portail et rejoindre le poste.':leaf.moving?'Ouverture du portail ferroviaire…':'Suivre les wagons jusqu’à la console du portail.':
+   t<noticeUntil?notice:cathedralDone?assembly.open?'Chaîne isolée. Franchir la herse.':assembly.moving?'La herse s’ouvre.':assembly.remaining?'Des châssis s’éveillent. Rejoindre la console après leur neutralisation.':'Châssis hors service. Isoler la chaîne au pupitre.':ascentDone?archive.readable?'CAR-14 : « Flux recoupés. Le trajet vers l’atelier est confirmé. »':archive.paused?'Revenir près de la sphère pour poursuivre la lecture.':archive.working?'Rester près de la sphère pendant la lecture.':archive.phase==='car'?'GAB-1 a lu le nœud rose. Rejoindre CAR-14 de l’autre côté du poste.':'Rejoindre GAB-1 au côté rose du poste d’archives.':tunnelDone?lift.complete?'La plateforme est arrimée. Rejoindre le poste du palier.':lift.moving?'Ascension : '+Math.round(lift.delta)+' / 50 m.':'Embarquer sur la plateforme et actionner la commande.':basinDone?vent.open?'Porte ouverte. Rejoindre le seuil de l’ascenseur.':vent.started?(tunnelNear(game.player,TUNNEL_PANEL)?'Ventilation en cours de purge.':'Revenir à la commande pour terminer la purge.'):'Traverser les galeries et purger la ventilation.':forgeDone?hyd.open?'Herse dégagée. Suivre la passerelle côté turbines.':hyd.started?(basinNear(game.player,BASIN_VALVE)?'Équilibrage du bassin en cours.':'Revenir à la vanne pour terminer l’équilibrage.'):'Suivre la passerelle et actionner la vanne du bassin.':railDone?cycle.safe?'Coulée dérivée. Rejoindre le poste de sortie.':cycle.started?(forgeNear(game.player,FORGE_CONSOLE)?'Rester au poste pendant la dérivation.':'Revenir au poste pour terminer la dérivation.'):'Entrer dans la forge et dévier la coulée depuis la passerelle.':cleared?leaf.open?'Traverser le portail et rejoindre le poste.':leaf.moving?'Ouverture du portail ferroviaire…':'Suivre les wagons jusqu’à la console du portail.':
    recon?combat.remaining()>0?'Neutraliser les REC-04 et les deux Bastions. Le relief et les bunkers bloquent leurs tirs.':'Défenses hors service. Franchir le poste.':'Avancer vers le poste de reconnaissance.';
   if($('state').value!==text)$('state').value=text;
   const showHud=!finished&&!paused&&!xr.active&&mode==='walk';
@@ -570,7 +570,7 @@ async function boot(){
   if(showHud||xr.active&&!finished&&!paused){
    const phase=ordreDone?'done':hallDone?'ordre':thresholdDone?'hall':factoryDone?'threshold':cathedralDone?'factory':
     ascentDone?'data':tunnelDone?'lift':basinDone?'tunnel':forgeDone?'basin':railDone?'forge':cleared?'rail':recon?'front':'recon';
-   const guidance=m19HudGuide(game.player,yaw,{phase,rail:leaf,forge:cycle,basin:hyd,tunnel:vent,lift,archive,factory:assembly,
+   const guidance=m19HudGuide(game.player,yaw,{phase,rail:leaf,forge:{...cycle,paused:!forgeNear(game.player,FORGE_CONSOLE)},basin:{...hyd,paused:!basinNear(game.player,BASIN_VALVE)},tunnel:{...vent,paused:!tunnelNear(game.player,TUNNEL_PANEL)},lift,archive,factory:assembly,
     hall,ordre:audition,threshold,remaining:combat.remaining(),network:network.turret.active||network.camera.active});
    if(xr.active)publishGuide(guidance);else hud.update(game);
    if(!xr.active)hud.setObjective({label:'CHAPITRE 19 · '+$('zone-title').textContent,detail:zoneDefendue()?text+' · '+$('remaining').textContent:text,guided:!!guidance,guidance});

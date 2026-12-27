@@ -1,3 +1,4 @@
+import {menuPadBlocksGameplay} from './menu-pad-navigation.js';
 import {padLook} from './sensitivity-options.js';
 import {createTouchOrbit} from './touch-orbit.js?v=rotation-continue-1';
 import {savePreferredView} from './view-options.js';
@@ -22,20 +23,7 @@ export function createPinkWarsInput(){
   const pad=input.select(devices||[],{focused});
   const normalized=pad?pad.axes:[0,0,0,0];
   const {actions,edges}=commands.read(pad,dt,{menu:!!globalThis.document?.querySelector('dialog[open]')});
-  const dialog=globalThis.document?.querySelector('dialog[open]');
-  let dialogConsumed=false;
-  if(dialog&&!dialog.matches('.fracture-pause,[data-pw-own-pad]')){
-   const choices=[...dialog.querySelectorAll('summary,button:not(:disabled),a[href],select,input')].filter(n=>!n.hidden&&n.getClientRects().length);
-   const at=choices.indexOf(document.activeElement);
-   if(choices.length){
-    if(edges.has('up')||edges.has('down')||edges.has('left')||edges.has('right')){
-     const up=edges.has('up')||edges.has('left');choices[at<0?0:(at+(up?-1:1)+choices.length)%choices.length].focus();dialogConsumed=true;
-    }else if(edges.has('interact')){
-     (choices[at]||choices[0]).click();dialogConsumed=true;
-    }
-   }
-  }
-  const consumed=dialogConsumed||routeControllerEdges(edges);const repeatCross=heldCross(!consumed&&actions.jump,dt);
+  const consumed=menuPadBlocksGameplay(pad)||routeControllerEdges(edges);const repeatCross=heldCross(!consumed&&actions.jump,dt);
   if(consumed){commands.suppressSquare();fireBlocked=true;return {moveX:0,moveZ:0,lookX:0,lookY:0};}
   if(!actions.fire)fireBlocked=false;
   return {

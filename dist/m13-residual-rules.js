@@ -1,7 +1,7 @@
 // M13 physical remainder: preexisting Blender PWM/GLB and animated people retained.
 export function eligibleN13Residual(o){
  if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.geometry.attributes.position.usage===35048||o.userData?.blenderLabFitout||o.userData?.blenderResidualN13)return null;
- const n=o.name||'',parents=[];let root=null;for(let p=o;p;p=p.parent){parents.push(p.name||'');if(p.name==='M13 — ORDRE BIO-LAB')root=p;}
+ const n=o.name||'',parents=[];let root=null;for(let p=o;p;p=p.parent){if(p.userData?.pwAnimatedS19Patrol===true)return null;parents.push(p.name||'');if(p.name==='M13 — ORDRE BIO-LAB')root=p;}
  const has=re=>parents.some(v=>re.test(v)),mats=Array.isArray(o.material)?o.material:[o.material];
  if(!root||has(/^M13 \/ équipements laboratoire Blender|^M13 · mobilier des vies contrôlées|^Silhouette en stase|^Secteur 13 \/ |^M13 \/ mobilier du quartier|Ombres de contact|Ombres douces|condensation des extracteurs|^Eau du bassin|cascade|^Écume/))return null;
  if(!mats.some(m=>m?.isMeshStandardMaterial||m?.isMeshBasicMaterial||m?.isMeshStandardNodeMaterial||m?.isMeshBasicNodeMaterial||m?.isMeshPhysicalMaterial))return null;

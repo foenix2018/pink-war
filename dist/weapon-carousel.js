@@ -135,8 +135,8 @@ export function createWeaponCarousel(doc, { onSelect = () => {}, onConfirm = () 
     if (!visible) return false;
     if(edges.has('crouch')){applyPending();onConfirm();}
     else if(edges.has('interact')||edges.has('pause'))onConfirm(); // fermer sans équiper
-    else if(edges.has('down')||edges.has('next'))step(1,true);
-    else if(edges.has('up'))step(-1,true);
+    else if(edges.has('down')||edges.has('right')||edges.has('next'))step(1,true);
+    else if(edges.has('up')||edges.has('left'))step(-1,true);
     return true;
   }
   return {

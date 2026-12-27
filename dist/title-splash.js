@@ -1,3 +1,4 @@
+import './desktop-input.js';
 // Display exactly the chosen responsive home poster, including baked title and both heroes.
 export async function showTitleSplash(){
  const q=new URLSearchParams(location.search);
@@ -30,12 +31,5 @@ export async function showTitleSplash(){
   d.addEventListener('cancel',e=>{e.preventDefault();finish();});
   d.addEventListener('close',finish);
   try{d.showModal();}catch{finish();return;}
-  const poll=()=>{
-   const pressed=Array.from(navigator.getGamepads?.()||[]).some(p=>p?.buttons[0]?.pressed);
-   if(!pressed)neutral=true;
-   if(neutral&&pressed){finish();return;}
-   frame=requestAnimationFrame(poll);
-  };
-  frame=requestAnimationFrame(poll);
  });
 }

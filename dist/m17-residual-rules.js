@@ -4,7 +4,7 @@ export function activeMatrices(o){const a=o.instanceMatrix?.array;if(!a)return n
 export function activeInstanceCount(o){if(!o.isInstancedMesh)return 1;const a=o.instanceMatrix.array;let n=0;for(let i=0;i<o.count*16;i+=16){let sum=0;for(let c=0;c<3;c++)for(let r=0;r<3;r++)sum+=Math.abs(a[i+c*4+r]);if(sum>1e-8)n++;}return n;}
 export function eligibleN17Residual(o){
  if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.geometry.attributes.position.usage===35048||o.userData?.blenderResidualN17)return null;
- const n=o.name||'',parents=[];let root=null;for(let p=o;p;p=p.parent){parents.push(p.name||'');if(!p.visible)return null;if(p.name==='M17 — Le soulèvement des hommes')root=p;}
+ const n=o.name||'',parents=[];let root=null;for(let p=o;p;p=p.parent){if(p.userData?.pwAnimatedS19Patrol===true)return null;parents.push(p.name||'');if(!p.visible&&p.userData?.pwS19FallbackHidden!==true)return null;if(p.name==='M17 — Le soulèvement des hommes')root=p;}
  if(!root||activeInstanceCount(o)===0)return null;
  const has=re=>parents.some(v=>re.test(v)),mats=Array.isArray(o.material)?o.material:[o.material],type=o.geometry.type;
  if(has(/^civ_|^AEGIS · accueil$|^Les Épars$|^Services civils$|^Habitante$|^Habitant$|^Technicienne civile$|^Guetteur des Épars$|Ombres de contact|Ombres douces|^Réponses civiles|^Reflets lointains/))return null;

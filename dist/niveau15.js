@@ -66,7 +66,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m15-layout.js';
 import {VEILLE_POST} from './m15-veille.js';
-import {createM15Art} from './m15-art.js?v=eboulis-1-origine-r2-optique-1-hf-v1-authored-audit-2';
+import {createM15Art} from './m15-art.js?v=pweis-thermal-1';
 import {createM15Mission} from './m15-mission.js?v=rondes-4-veille-1-fluidite-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
@@ -218,7 +218,7 @@ function setupPlayer(profile){
  collisions=m15WorldCollisions();
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:15});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  nyxLow=low()||profile.phone;
- mission=createM15Mission({game,characterId,campaign:!params.has('aerial'),hooks:{
+ mission=createM15Mission({game,characterId,campaign:!params.has('aerial'),thermalEnabled:!params.has('aerial')&&art.thermalEnabled(),hooks:{thermal:s=>art.setThermal(s),
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,nyxCue:(kind,source)=>{if(enableAudio&&!document.hidden)playNyxCue(audioCtx,kind,source,game.player,yaw,(a,b)=>game.blockedByShot(a,b));},notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on),read:id=>{const fresh=enquete.read(id);lastClues=fresh;if(fresh.length&&!L.EXPLORATION_LOGS.some(l=>l.log===id))notice('INDICE NOTÉ · '+fresh.map(c=>c.label).join(' · '),4);}}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -513,7 +513,7 @@ function gameTick(dt){
 }
 const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
-const HOLD_LABEL={'gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉNÉRATEUR C',breche:'DÉFENSE DE LA BRÈCHE',noyau:'NOYAU DE CONTRÔLE',resonance:'RÉSONANCE',assaut:'ASSAUT ORDRE',relais:'NEUTRALISATION DU RELAIS',extraction:'EMBARQUEMENT DES CIVILS',evacuation:'ÉVACUATION FINALE'};
+const HOLD_LABEL={'thermal-gate':'DÉGIVRAGE DU SAS','thermal-lab-scan':'STABILISATION THERMIQUE B2','gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉNÉRATEUR C',breche:'DÉFENSE DE LA BRÈCHE',noyau:'NOYAU DE CONTRÔLE',resonance:'RÉSONANCE',assaut:'ASSAUT ORDRE',relais:'NEUTRALISATION DU RELAIS',extraction:'EMBARQUEMENT DES CIVILS',evacuation:'ÉVACUATION FINALE'};
 const deckById=new Map(L.DECKS.map(d=>[d.id,d]));
 let areaX=NaN,areaZ=NaN,areaId;
 function areaForPlayer(){const {x,z}=game.player;if(x!==areaX||z!==areaZ){areaX=x;areaZ=z;areaId=L.areaAt(x,z);}return areaId;}
@@ -521,7 +521,7 @@ function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=deckById.get(areaForPlayer()),gate=mission.nyxGate;
- const detail=gate.cleared?'Retraverser le sas et rejoindre l’héliport':gate.ready?(mission.nyx?'Neutraliser NYX-9':'Entrer dans le laboratoire par le sas ouest'):stageInfo?.label||'';
+ const heat=mission.thermal,detail=heat?.active==='gate'?'Restez au sélecteur jusqu’au dégel':heat?.active==='lab-scan'?'Restez au poste jusqu’à stabilisation':gate.cleared?'Retraverser le sas et rejoindre l’héliport':gate.ready?(mission.nyx?'Neutraliser NYX-9':'Entrer dans le laboratoire par le sas ouest'):stageInfo?.label||'';
  const destination=gate.cleared?NYX_APPROACH:gate.ready&&!mission.nyx?(game.player.x>96?NYX_APPROACH:NYX_ENTRY):L.guideTarget(mission.stage,game.player);
  combatHud.setObjective({guided:!mission.nyx,guidance:mission.nyx?null:levelArrow([{...L.INTERACTIONS[mission.stage],...destination}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 15 · '+(area?.label||'Complexe ORDRE'),detail});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
@@ -709,7 +709,7 @@ window.__PINK_M15=Object.freeze({
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
-  hold:mission?.hold,nyx:mission?.nyx,nyxGate:mission?.nyxGate,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
+  hold:mission?.hold,thermal:mission?.thermal,nyx:mission?.nyx,nyxGate:mission?.nyxGate,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
   backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),blenderResidual:n15Residual?.report??null,familyRegister:postProps?.group?.userData?.familyRegisterBlender,soundscape:cityBed?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{cover:()=>playerCover.snapshot(),architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},

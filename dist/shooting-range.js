@@ -2,6 +2,7 @@ import { MAX_SIMULATION_STEP, simulationSlices } from './frame-timing.js';
 import {shotIntersection} from './world-collision.js';
 import {RANGE_TERMINALS,traceRangeTerminal} from './range-terminal-layout.js';
 import { ArenaGame, WEAPONS, GROZA_GRENADE, segmentBox,weaponAllowedForCharacter } from './game-logic.js';
+import {availableHologramSlots,hologramContains} from './range-hologram.js';
 import { CHARGE_MAX } from './armor-combat.js';
 
 // Shooting range: target-only simulation with the unchanged Pink War weapon
@@ -71,7 +72,7 @@ export function traceTrainingTarget(origin,direction,target,time){
   if(t<=0)return null;
   const x=origin.x+direction.x*t,y=origin.y+direction.y*t;
   const dist=Math.hypot(x-pos.x,y-pos.y);
-  if(!targetContains((x-pos.x)/target.radius,(y-pos.y)/target.radius))return null;
+  if(target.hologram?!hologramContains(target.profile,x-pos.x,y-target.profile.hover):!targetContains((x-pos.x)/target.radius,(y-pos.y)/target.radius))return null;
   const center=Math.max(0,1-dist/target.radius);
   return {target,position:pos,point:{x,y,z:pos.z},distance:dist,bullseye:center>.76,
     points:center>.76?150:center>.47?100:center>.2?60:30};
@@ -88,7 +89,7 @@ export class ShootingRangeGame extends ArenaGame {
     this.trainingCombo=0;this.trainingBestCombo=0;this.targetDelay=.2;
     this.targetTransition=.46;
     this.pendingHits=[];
-    this.trainingActive=false;this.trainingElapsed=0;
+    this.trainingActive=false;this.trainingElapsed=0;this.trainingDrill='targets';this.rangeDrillChoice=false;this.hologramProfiles=[];this.hologramError='';this.lastHologramSlot=null;
     this.meleeDummies=[{id:'sac-de-frappe',dummy:true,name:'Sac de frappe',x:RANGE_BAG.x,z:RANGE_BAG.z,elevation:0,radius:.3,aimHeight:1.3,yaw:0,hp:1,hits:0,combo:0,lastHitAt:-99,swing:null}];
     this.rangeArmoryOpen=false;this.rangeTerminalId=null;this.rangeExit=null;
     this.armoryEquippedIndex=null;this.armoryEquippedUntil=0;
@@ -130,7 +131,17 @@ export class ShootingRangeGame extends ArenaGame {
     return true;
   }
   get trainingAccuracy(){return this.trainingShots?Math.round(this.trainingHits/this.trainingShots*100):100;}
-  get trainingLevel(){return trainingStage(this.trainingElapsed);}
+  get trainingLevel(){const stage=trainingStage(this.trainingElapsed);return this.trainingDrill==='enemies'?{...stage,label:['HOLOGRAMMES · APPARITIONS','HOLOGRAMMES · DISTANCES ALÉATOIRES','HOLOGRAMMES · DEUX CIBLES','HOLOGRAMMES · MULTIPLES','HOLOGRAMMES · CHALLENGE'][stage.number-1]}:stage;}
+  setHologramProfiles(profiles){this.hologramProfiles=profiles;this.hologramError='';}
+  failHolograms(error){this.hologramError=String(error);this.trainingActive=false;this.targets=[];this.pendingHits=[];}
+  requestDrillChoice(){if(this.trainingActive||this.getInteraction()?.kind!=='range-control')return false;this.rangeDrillChoice=true;this.rangeArmoryOpen=true;return true;}
+  selectDrill(drill){
+    if(!this.rangeDrillChoice||!['targets','enemies'].includes(drill))return false;
+    if(this.trainingDrill!==drill){this.trainingElapsed=0;this.score=0;this.trainingHits=0;this.trainingShots=0;this.trainingEscapes=0;this.trainingCombo=0;this.trainingBestCombo=0;this.combo=0;this.bestCombo=0;this.comboUntil=-1;this.bullets=[];this.thrownCharges=[];}
+    this.trainingDrill=drill;this.hologramError='';this.closeRangeArmory();
+    this.trainingActive=true;this.targets=[];this.pendingHits=[];this.targetDelay=.18;
+    this.event('training-control',{...this.getInteraction(),absoluteAudioY:true,active:true});return true;
+  }
   get trainingMotionSpeed(){return trainingSpeed(this.trainingElapsed);}
   get rangeWeapons(){return RANGE_WEAPON_SLOTS.filter(i=>this.ownedWeapons.has(i)&&weaponAllowedForCharacter(i,this.characterId));}
   setInteractionPosition(p=null){
@@ -170,7 +181,7 @@ export class ShootingRangeGame extends ArenaGame {
     this.rangeTerminalId=id;this.rangeArmoryOpen=true;return true;
   }
   canAccessRangeArmory(){
-    return this.nearRangeArmory()||(this.rangeArmoryOpen&&this.accessibleTerminal(RANGE_TERMINALS.find(t=>t.id===this.rangeTerminalId)));
+    return this.rangeDrillChoice?this.getInteraction()?.kind==='range-control':this.nearRangeArmory()||(this.rangeArmoryOpen&&this.accessibleTerminal(RANGE_TERMINALS.find(t=>t.id===this.rangeTerminalId)));
   }
   armoryTarget(origin,direction){
     if(!this.nearRangeArmory())return null;
@@ -184,9 +195,9 @@ export class ShootingRangeGame extends ArenaGame {
     if(!slot)return null;const point={x:slot.x,y:slot.y,z:slot.z};
     return this.obstacles.some(b=>{const t=segmentBox(position,point,b);return t!==null&&t<.99;})?null:{index:slot.index,point,distance};
   }
-  closeRangeArmory(){this.rangeArmoryOpen=false;this.rangeTerminalId=null;}
+  closeRangeArmory(){this.rangeArmoryOpen=false;this.rangeTerminalId=null;this.rangeDrillChoice=false;}
   selectFromArmory(index){
-    if(!this.rangeArmoryOpen)return false;
+    if(!this.rangeArmoryOpen||this.rangeDrillChoice)return false;
     return this.takeFromArmory(index);
   }
   takeFromArmory(index){
@@ -216,18 +227,36 @@ export class ShootingRangeGame extends ArenaGame {
         if(Math.abs(box.x-c.x)<.01&&Math.abs(box.z-c.z)<.01)return false;
         const hit=segmentBox({x:p.x,y:p.eyeY??(p.elevation||0)+1.5,z:p.z},c,box);return hit!==null&&hit<.99;
       }));
-    return control?{...control,label:this.trainingActive?'Arrêter les cibles':'Déclencher les cibles',kind:'range-control'}:null;
+    return control?{...control,label:this.trainingActive?'Arrêter l’exercice':'Choisir l’exercice',kind:'range-control'}:null;
   }
   nearRangeExit(p=this.interactionPosition||this.player){return p.z>RANGE_EXIT.z-RANGE_EXIT.reach&&Math.abs(p.x-RANGE_EXIT.x)<1.15;}
-  collectWeapon(){
+  collectWeapon({chooseDrill=false}={}){
     const interaction=this.getInteraction();if(!interaction)return false;
     if(interaction.kind==='range-exit'){this.rangeExit={open:0};this.trainingActive=false;this.targets=[];this.pendingHits=[];this.event('range-exit',{...interaction});return true;}
     if(interaction.kind==='range-terminal')return this.openRangeTerminal(interaction.id);
     if(interaction.kind==='range-armory'){this.rangeArmoryOpen=!this.rangeArmoryOpen;return true;}
+    if(chooseDrill&&!this.trainingActive)return this.requestDrillChoice();
     this.trainingActive=!this.trainingActive;this.targets=[];this.pendingHits=[];this.targetDelay=.18;
     this.event('training-control',{...interaction,absoluteAudioY:true,active:this.trainingActive});return true;
   }
   makeTarget(){
+    if(this.trainingDrill==='enemies'){
+      if(!this.hologramProfiles.length)return null;
+      const source={x:this.player.x,y:(this.player.elevation||0)+1.62,z:this.player.z};
+      const candidates=this.hologramProfiles.map(profile=>{
+        const safe=availableHologramSlots(profile,this.obstacles,this.targets,this.lastHologramSlot).filter(slot=>{
+          const point={x:slot.x,y:profile.hover+profile.height*.52,z:slot.z};
+          return !this.obstacles.some(o=>{const at=shotIntersection(source,point,o);return at!==null&&at<.995;});
+        });
+        const near=this.trainingElapsed<20?safe.filter(p=>p.z>=-8&&Math.abs(p.x-source.x)<=5):safe;
+        return {profile,slots:near.length?near:safe};
+      }).filter(c=>c.slots.length);
+      if(!candidates.length)return null;
+      const {profile,slots}=candidates[Math.floor(this.random()*candidates.length)%candidates.length];
+      const slot=slots[Math.floor(this.random()*slots.length)%slots.length];this.lastHologramSlot=slot;
+      const target={id:this.targetSerial++,kind:'hologram',hologram:true,profile,born:this.time,readyAt:this.time+.45,life:Infinity,x:slot.x,y:profile.hover+profile.height*.52,z:slot.z,radius:Math.max(profile.height,profile.width)*.5,range:0,phase:0,speed:1,hit:false,expired:false};
+      this.targets.push(target);this.event('training-appear',{id:target.id,kind:'hologram'});return target;
+    }
     const stage=this.trainingLevel,kinds=['fixed-near','fixed-far','lateral','depth'];
     const kind=stage.kind==='mixed'?kinds[Math.floor(this.random()*kinds.length)]:stage.kind;
     const far=kind==='fixed-far'||kind==='lateral'||kind==='depth';
@@ -306,7 +335,7 @@ export class ShootingRangeGame extends ArenaGame {
       arriving.push({pending,target});
     }
     super.step(dt,input);
-    if(this.trainingActive)this.trainingElapsed+=dt;
+    if(this.trainingActive&&(this.trainingDrill!=='enemies'||this.hologramProfiles.length))this.trainingElapsed+=dt;
     for(const {pending,target} of arriving){
       if(!this.targets.includes(target)||target.hit)continue;
       target.hit=true;target.hitAt=pending.due;this.trainingHits++;this.trainingCombo++;
@@ -319,8 +348,8 @@ export class ShootingRangeGame extends ArenaGame {
       const hit=pending.hit;
       if(pending.grenade)this.event('charge-blast',{...hit.point,radius:GROZA_GRENADE.radius,kind:'launcher'});
       this.event('training-hit',{id:target.id,x:hit.point.x,y:hit.point.y,z:hit.point.z,
-        bulletId:pending.bulletId,launcher:pending.grenade,splash:pending.splash,weapon:pending.weapon,power:pending.power,surface:'metal',normal:{x:0,y:0,z:1},
-        targetId:'range:'+target.id,targetForm:'training-target',direction:pending.direction,
+        bulletId:pending.bulletId,launcher:pending.grenade,splash:pending.splash,weapon:pending.weapon,power:pending.power,surface:target.hologram?'robot':'metal',hologram:!!target.hologram,normal:{x:0,y:0,z:1},
+        targetId:'range:'+target.id,targetForm:target.hologram?'training-hologram':'training-target',direction:pending.direction,
         points:hit.points+bonus,bullseye:hit.bullseye,combo:this.trainingCombo});
     }
     // Safety officer's firing line: nobody can run or jump into the live lanes.
@@ -344,10 +373,10 @@ export class ShootingRangeGame extends ArenaGame {
       // Keep the struck plate in the scene long enough to visibly fold down.
       if(target.hit&&this.time-(target.hitAt??this.time)>1.1)this.targets.splice(i,1);
     }
-    if(!this.trainingActive)return;
+    if(!this.trainingActive||this.trainingDrill==='enemies'&&!this.hologramProfiles.length)return;
     this.targetDelay-=dt;
     const live=this.targets.filter(t=>!t.hit).length;
-    const maxTargets=this.trainingElapsed<45?1:this.trainingElapsed<100?2:3;
+    const maxTargets=Math.min(this.trainingElapsed<45?1:this.trainingElapsed<100?2:3,this.trainingDrill==='enemies'?(this.hologramCap||3):3);
     if(this.targetDelay<=0&&live<maxTargets){
       this.makeTarget();
       this.targetDelay=Math.max(.24,1.12/trainingSpeed(this.trainingElapsed));
@@ -357,7 +386,7 @@ export class ShootingRangeGame extends ArenaGame {
     return {...super.snapshot(),mode:'training',training:{
       hits:this.trainingHits,shots:this.trainingShots,accuracy:this.trainingAccuracy,escapes:this.trainingEscapes,
       combo:this.trainingCombo,bestCombo:this.trainingBestCombo,stage:this.trainingLevel,
-      active:this.trainingActive,elapsed:this.trainingElapsed,control:this.getInteraction(),
+      active:this.trainingActive,drill:this.trainingDrill,hologramStatus:this.hologramError?'error':this.hologramProfiles.length?'ready':'loading',elapsed:this.trainingElapsed,control:this.getInteraction(),
       armoryOpen:this.rangeArmoryOpen,clock:rangeSessionTime(this.trainingElapsed),
       speed:trainingSpeed(this.trainingElapsed),targets:this.targets.map(t=>({...t,position:targetPosition(t,this.time)}))}};
   }

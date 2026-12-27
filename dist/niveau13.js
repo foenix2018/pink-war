@@ -64,8 +64,8 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m13-layout.js';
-import {createM13Art} from './m13-art.js?v=blender-lab-residual-2';
-import {createM13Mission} from './m13-mission.js?v=rondes-4';
+import {createM13Art} from './m13-art.js?v=pweis-ventilation-1';
+import {createM13Mission} from './m13-mission.js?v=pweis-stase-1';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js?v=nox-radio-1';
 
 const $=id=>document.getElementById(id);
@@ -484,11 +484,11 @@ function updateHUD(){
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 13 · '+(area?.label||'Complexe ORDRE'),detail:stageInfo?.label||''});
- $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
+ $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R1 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
- missionCountdown(timer,hold?{key:hold.name,title:(HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF'),remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
+ missionCountdown(timer,hold?{key:hold.name,title:(hold.name==='quarantine'?'PURGE · CONTAMINATION '+Math.ceil(100*hold.remaining/hold.total)+' %':HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF'),remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
  // The N-08: health, and how much it has learnt the player's position.
  const g=mission.n08,bar=$('van');
  bar.hidden=!g||completed();

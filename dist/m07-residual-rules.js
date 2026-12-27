@@ -1,7 +1,7 @@
 // Remaining physical displays/indicators and initially empty plant/mineral LOD templates.
 export function eligibleM07Residual(o){
  if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.userData?.blenderAuthored||o.userData?.blenderStatic||o.userData?.blenderNatural||o.userData?.blenderResidual)return null;
- const names=[];for(let p=o;p;p=p.parent){names.push(p.name||'');if(!p.visible)return null;}
+ const names=[];for(let p=o;p;p=p.parent){if(p.userData?.pwAnimatedS19Patrol===true)return null;names.push(p.name||'');if(!p.visible&&p.userData?.pwS19FallbackHidden!==true)return null;}
  const mats=Array.isArray(o.material)?o.material:[o.material],standard=mats.some(m=>m?.isMeshStandardMaterial),basic=mats.some(m=>m?.isMeshBasicMaterial&&!m.transparent),has=re=>names.some(n=>re.test(n));
  if(o.isInstancedMesh&&o.parent?.isScene&&!o.name&&standard){
   const m=mats[0];if(m.roughness===1&&m.alphaTest>.4)return 'fern';

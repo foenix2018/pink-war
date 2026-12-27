@@ -64,7 +64,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m10-layout.js?v=195-veille';
 import {createM10Art} from './m10-art.js?v=195-veille-fontaine-fluide-1-hf-v1-blender-research-3';
-import {createM10Mission} from './m10-mission.js?v=rondes-3-veille-1-rx2-192-fluidite-1';
+import {createM10Mission} from './m10-mission.js?v=pweis-archive-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
 let arrivalWarmup=null;
@@ -258,7 +258,7 @@ function startMission(){playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
  art.resetKessler();helixVigie.reset();mission.start({resume:params.get('resume')!=='0'});art.partner?.sync(game,mission.stage);lookFrom(game.checkpointPosition||L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
 }
-function clearVisuals(){
+function clearVisuals(){pilotDisplay(null);
  arrivalPresentation?.reset();arrivalWarmup?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
@@ -266,9 +266,11 @@ function clearVisuals(){
  combatEffects?.reset();companion?.reset?.();
 }
 function interact(){
- if(!running)return;if(reading){closeDocument();return;}
+ if(!running||paused)return;
+ if(mission?.pilot){mission.recall();pilotDisplay(null);return;}if(reading){closeDocument();return;}
  if(!paused&&ordreHumains?.collectNearby())return;
  lastClues=[];const it=mission.interact();if(!it)return;
+ if(it.kind==='pilot'){pilotDisplay(mission.pilot);audioReady();return;}
  if(it.kind==='veille'){audioReady();openPost();return;}
  if(it.kind==='reading'){audioReady();openDocument(it.log,clueNote(lastClues));return;}
  audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id);
@@ -427,6 +429,17 @@ function updateActors(dt){
  for(const [id,o] of pickupMeshes)if(!items.has(id)){o.userData.dispose?.();scene.remove(o);pickupMeshes.delete(id);}
 }
 
+// Service monitor: an orthographic TELEMETRY view, not a second render pass.
+let pilotPanel=null,pilotDot=null;
+function pilotDisplay(pos){
+ if(!pos){if(pilotPanel)pilotPanel.hidden=true;return;}
+ if(!pilotPanel){
+  pilotPanel=document.createElement('aside');pilotPanel.setAttribute('aria-label','Télémétrie de la sphère HELIX');
+  pilotPanel.style.cssText='position:fixed;top:max(14%,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(270px,49vw);padding:8px;color:#dcf6ff;background:#031015ed;border:1px solid #7693a2;border-radius:8px;z-index:18;pointer-events:none;text-align:center;font:11px monospace';
+  pilotPanel.innerHTML='<strong>HELIX · CONDUIT DE SERVICE</strong><svg viewBox="0 0 145 79" style="display:block;width:100%;height:auto"><path d="M15 64 H115 V13" fill="none" stroke="#477080" stroke-width="10" stroke-linejoin="round"/><circle cx="115" cy="13" r="7" stroke="#87ffce" fill="none"/><circle data-probe r="4.3" fill="white"/></svg><span>Stick : piloter · Action : rappeler</span>';
+  document.body.append(pilotPanel);pilotDot=pilotPanel.querySelector('[data-probe]');
+ }pilotPanel.hidden=false;pilotDot.setAttribute('cx',String(15+100*(pos.x-20)/4.81));pilotDot.setAttribute('cy',String(64+17*(pos.z+70.25)));
+}
 // ---------- Simulation tick ----------
 const suitLock=createSuit6TargetLock(T,{traceEnemyHit}),suitLockRay=new T.Vector3();
 window.addEventListener('blur',()=>suitLock.clear());
@@ -440,6 +453,12 @@ function gameTick(dt){
  if(skillMenu?.isOpen){playerCover.show(false);return;}
  if(combatHud?.isOpen){playerCover.show(false);heldFire=false;firePressQueued=false;keys.clear();fireInput.reset();touchControls?.reset();combatHud.update(game);return;}
  const touch=touchControls?.state||{x:0,z:0,lookX:0,lookY:0,fire:false,aim:false};
+ if(mission.pilot){
+  if(controls.pause){pauseMission();pilotDisplay(null);return;}
+  if(controls.interact){interact();return;}
+  mission.steer((controls.moveX||0)+(touch.x||0),(controls.moveZ||0)+(touch.z||0),dt);
+  pilotDisplay(mission.pilot);updateHUD();return;
+ }
  const sensitivity=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
  yaw-=(controls.lookX*1.8+touch.lookX*1.8)*sensitivity*dt;
  pitch=clamp(pitch-(controls.lookY+touch.lookY)*1.35*sensitivity*dt,-.85,.7);
@@ -523,10 +542,10 @@ let lastDevices='';
 const HOLD_LABEL={archives:'COPIE DES ARCHIVES',confinement:'DÉSACTIVATION DU CONFINEMENT',extraction:'LIAISON AEGIS'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
- const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
+ const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(mission.pilot?'Rappeler la sphère':it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z)),activeBastion=mission.bastion;
  combatHud.setObjective({guided:!activeBastion,guidance:activeBastion?null:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player,{bossDefeated:mission.bossDefeated})}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 10 · '+(area?.label||'Les Couronne HELIX'),detail:stageInfo?.label||''});
- $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
+ $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R1 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
@@ -682,6 +701,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll(
 window.addEventListener('contextmenu',e=>{if(e.target===canvas)e.preventDefault();});
 window.addEventListener('mousemove',e=>{
  if(!running||reading||document.pointerLockElement!==canvas)return;
+ if(mission?.pilot)return;
  const sensitivity=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
  yaw-=e.movementX*.004*sensitivity;pitch=clamp(pitch-e.movementY*.004*sensitivity,-.85,.7);
 });
@@ -696,6 +716,7 @@ window.addEventListener('pointerdown',e=>{
 });
 window.addEventListener('pointermove',e=>{
  if(!running||e.pointerId!==dragPointer||document.pointerLockElement===canvas)return;
+ if(mission?.pilot)return;
  const sensitivity=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
  yaw-=(e.clientX-dragX)*.004*sensitivity;pitch=clamp(pitch-(e.clientY-dragY)*.004*sensitivity,-.85,.7);dragX=e.clientX;dragY=e.clientY;
 });

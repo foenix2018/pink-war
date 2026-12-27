@@ -727,12 +727,12 @@ export function buildSablesHub(T,scene,{low=false}={}){
   groups[where].add(mesh);if(gate)switched[gate].push(mesh);instances+=entries.length;
   triangles+=entries.length*(g.index?.count??g.attributes.position.count)/3;batchesN++;
  }
- let enabled=false,relay=false,archive=false,transmitter=true,alarm=false,lastTime;
+ let enabled=false,relay=false,archive=false,transmitter=true,alarm=false,lastTime,powerWarmth=0;
  function apply(){
   const flags={power:enabled,relay:enabled&&relay,archive:enabled&&relay&&archive,broadcast:enabled&&transmitter,alarm};
   for(const [k,list] of Object.entries(switched))for(const o of list)o.visible=flags[k];
-  hemi.intensity=flags.power?.34:.0;
-  for(const k of lights)k.light.intensity=flags[k.mode]?k.p:0;
+  hemi.intensity=flags.power?.34*powerWarmth:.0;
+  for(const k of lights)k.light.intensity=flags[k.mode]?k.p*(k.mode==='alarm'?1:powerWarmth):0;
  }
  function positionDoors(){
   for(const q of Object.values(doorState))for(const l of q.leaves){
@@ -763,13 +763,14 @@ export function buildSablesHub(T,scene,{low=false}={}){
    if(d){moving=true;q.p+=Math.sign(d)*Math.min(Math.abs(d),k);}
   }
   if(moving)positionDoors();
+  if(enabled&&powerWarmth<1){powerWarmth=Math.min(1,powerWarmth+dt*.72);apply();}
   if(holo.visible)holo.rotation.y=Math.sin(t*.38)*.17;
  }
  positionDoors();apply();
  return {group,solids,solid:solids,blocks:solids,platforms:M21_HUB_PLATFORMS,doors:M21_HUB_DOORS,
-  stations:M21_HUB_STATIONS,bounds:M21_HUB_BOUNDS,setPower(on){enabled=Boolean(on);apply();},setRelay(on){relay=Boolean(on);apply();},
+  stations:M21_HUB_STATIONS,bounds:M21_HUB_BOUNDS,setPower(on){enabled=Boolean(on);if(!enabled)powerWarmth=0;apply();},setRelay(on){relay=Boolean(on);apply();},
   setArchive(on){archive=Boolean(on);apply();},setBroadcast(on){transmitter=Boolean(on);apply();},setAlarm(on){alarm=Boolean(on);apply();},setDoor,isDoorOpen:id=>doorState[id]?.target===1,doorColliders,animate,floorAt:m21HubFloor,heights:m21HubHeights,roofAt:m21HubRoof,onSpiral:nearSpiralDeck,canWalk:m21HubCanWalk,
-  read:()=>({power:enabled,relay:enabled&&relay,archive:enabled&&relay&&archive,broadcast:transmitter,doors:Object.fromEntries(Object.entries(doorState).map(([k,q])=>[k,q.p]))}),
+  read:()=>({power:enabled,powerWarmth,relay:enabled&&relay,archive:enabled&&relay&&archive,broadcast:transmitter,doors:Object.fromEntries(Object.entries(doorState).map(([k,q])=>[k,q.p]))}),
   serviceDetected:p=>upperServiceDetected(p,doorState.service.p>=.985),
   stats:{batches:batchesN+archiveModels.batches,instances,triangles:triangles+archiveModels.triangles,archive:{batches:archiveModels.batches,deskTriangles:archiveModels.triangles,diagnosticMarks:48,diagnosticTriangles:96,previousDiagnosticTriangles:576,hologramLines:holo.geometry.attributes.position.count/2},spiral,textures:panels?4:3,lights:lights.length}};
 }

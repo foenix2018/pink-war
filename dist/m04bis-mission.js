@@ -18,8 +18,9 @@ const ACTIVE = Object.freeze({ cour: ['cour'], relais: ['hangar', 'hangar2', 'at
 const RESTORE = Object.freeze({ cour: ['cour'], maintenance: ['retour'], stabilisateurs: ['anneau', 'gardien'], gardien: ['gardien'] });
 
 export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
-  const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, read: noop, breach: noop, setPower: noop, ...hooks };
+  const h = { setObstacles: noop, setDoor: noop, openPortal: noop, cue: noop, notice: noop, say: noop, stage: noop, finish: noop, clear: noop, read: noop, breach: noop, setPower: noop, progress:noop, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set(), opened = new Set();
+  const repaired=new Set();
   let stage = 0, hold = null, completed = false, serial = 0, pressureAt = 0, shieldNoticeAt = 0;
   const baseCollisions=L.buildCollisions();
   let collisions=baseCollisions;
@@ -74,9 +75,9 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
   function freshGame(cp) {
     game.reset(characterId); armWeapons(); rebuild(); place(cp);
     game.nextWave = Infinity; game.toSpawn = 0; game.spawnTimer = Infinity; game.spawned = 0;
-    pending.length = 0; groups.clear(); hold = null; pressureAt = 0; h.clear(); supplies();
+    pending.length = 0; groups.clear(); hold = null; repaired.clear(); pressureAt = 0; h.clear(); supplies();
   }
-  function setWorld() { for (const d of L.DOORS) h.setDoor(d.id, !!d.open || opened.has(d.id)); for (const r of RELAYS) h.setPower(r, done.has(r)); h.breach(stage >= S.journal ? 0 : 1 - stabsDone() / 3); }
+  function setWorld() { for (const d of L.DOORS) h.setDoor(d.id, !!d.open || opened.has(d.id)); for (const r of RELAYS) {h.setPower(r, done.has(r));h.progress(r,done.has(r)?1:0);} for(const s of STABS)h.progress(s,done.has(s)?1:0); h.breach(stage >= S.journal ? 0 : 1 - stabsDone() / 3); }
 
   const api = {
     get stage() { return stage; }, get stageId() { return id(); }, get collisions() { return collisions; }, get completed() { return completed; },
@@ -116,7 +117,7 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
       for (const it of L.INTERACTIONS) {
         if (Math.abs((p.elevation || 0) - (it.y || 0)) > 1.6 || Math.hypot(p.x - it.x, p.z - it.z) > it.radius) continue;
         if (it.log && it.id !== 'console') return it;
-        if (api.available(it.id)) return it;
+        if (api.available(it.id)) return RELAYS.includes(it.id)?{...it,label:repaired.has(it.id)?'Contrôler la tension et réarmer '+(it.id.endsWith('ouest')?'ouest':'est'):'Relancer la réparation nano du relais '+(it.id.endsWith('ouest')?'ouest':'est')}:it;
       }
       return null;
     },
@@ -125,8 +126,8 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
       const s = id();
       if (key === 'poste') return s === 'quai';
       if (key === 'scanner') return s === 'sas';
-      if (key === 'relais-ouest') return s === 'relais' && !done.has(key) && alive('hangar') <= 1;
-      if (key === 'relais-est') return s === 'relais' && !done.has(key) && alive('atelier') <= 1;
+      if (key === 'relais-ouest') return s === 'relais' && !done.has(key) && (repaired.has(key)||alive('hangar') <= 1);
+      if (key === 'relais-est') return s === 'relais' && !done.has(key) && (repaired.has(key)||alive('atelier') <= 1);
       if (STABS.includes(key)) return (s === 'stabilisateurs' || s === 'gardien') && !done.has(key);
       if (key === 'console') return s === 'journal';
       return false;
@@ -143,7 +144,13 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
       const key = it.id;
       if (key === 'poste') { done.add(key); say('badge'); setStage(S.sas); deploy('rondesCour'); h.cue('console'); h.notice('BADGE JANUS · NIVEAU 2'); }
       else if (key === 'scanner') { done.add(key); openDoor('sas'); setStage(S.cour); deploy('cour', { alert: true }); say('cour'); h.cue('alarm'); }
-      else if (RELAYS.includes(key)) { say('relais'); startHold(key); h.notice('RELAIS · RÉACTIVATION EN COURS'); }
+      else if (RELAYS.includes(key)) {
+        if(repaired.has(key)){
+          repaired.delete(key);done.add(key);h.setPower(key,true);h.progress(key,1);h.cue('stage');
+          if (RELAYS.every(r => done.has(r))) { openDoor('maintenance'); say('relaisEst'); setStage(S.maintenance); deploy('retour', { alert: true }); say('retour'); game.grantCharges(1); }
+          else { say(key === 'relais-ouest' ? 'relaisOuest' : 'relaisEst'); h.notice('RELAIS EN LIGNE · 1 / 2'); }
+        }else{say('relais');startHold(key);h.notice('RÉPARATION NANOTECHNOLOGIQUE · SURVEILLER LA MONTÉE EN TENSION');}
+      }
       else if (STABS.includes(key)) { startHold(key); h.notice('STABILISATEUR · NEUTRALISATION EN COURS'); }
       else return null;
       return it;
@@ -154,14 +161,15 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
       for (let i = pending.length - 1; i >= 0; i--) if (game.time >= pending[i].at) { const { name } = pending.splice(i, 1)[0]; deploy(name, { alert: true }); }
       if (game.time >= pressureAt) { pressureAt = game.time + PRESSURE_EVERY; const ids = (ACTIVE[s] || []).flatMap(name => groups.get(name) || []); if (ids.length) keepPressure(game, ids); }
       if (hold) {
+        const amount=Math.max(0,Math.min(1,(game.time-hold.start)/(hold.until-hold.start)));
+        h.progress(hold.name,amount);
+        if(STABS.includes(hold.name))h.breach(1-(stabsDone()+amount)/3);
         while (hold.waves.length && game.time >= hold.start + hold.waves[0][0]) release(hold.waves.shift()[1]);
         if (game.time >= hold.until) {
-          const name = hold.name; hold = null; done.add(name); h.cue('stage');
+          const name = hold.name; hold = null; h.cue('stage');
           if (RELAYS.includes(name)) {
-            h.setPower(name, true);
-            if (RELAYS.every(r => done.has(r))) { openDoor('maintenance'); say('relaisEst'); setStage(S.maintenance); deploy('retour', { alert: true }); say('retour'); game.grantCharges(1); }
-            else { say(name === 'relais-ouest' ? 'relaisOuest' : 'relaisEst'); h.notice('RELAIS EN LIGNE · 1 / 2'); }
-          }
+            repaired.add(name);h.progress(name,1);h.notice('TENSION STABLE · REVIENS AU RELAIS POUR LE RÉARMER');
+          }else done.add(name);
           if (STABS.includes(name)) {
             const n = stabsDone(); say('stab', { again: true }); say('stab' + (STABS.indexOf(name) + 1));
             shieldGuardian(); h.notice('STABILISATEUR NEUTRALISÉ · ' + n + ' / 3'); game.grantCharges(1);

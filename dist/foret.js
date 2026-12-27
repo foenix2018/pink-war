@@ -635,6 +635,8 @@ function ruins(scene, colliders,quality) {
   const oldWheelGroup=new T.Group();oldWheelGroup.add(...mergeStatic(oldWheel));
   const anchors=m07ModelAnchors(MILL,CENTRE,COURT,terrainHeight);
   const wheel=replaceM07Model(T,scene,oldWheelGroup,M07_MODELS.wheel,anchors.wheel);
+  const wheelPivot=new T.Group();wheelPivot.name='Moulin · axe de roue hydraulique';wheelPivot.position.set(wx,wheelY,wz);scene.add(wheelPivot);wheelPivot.attach(wheel.root);
+  group.userData.wheelPivot=wheelPivot;
   const millDrive=mountM07MillDrive(T,scene,MILL,terrainHeight,{low:quality==='low'});
   group.userData.millDrive=millDrive;
   colliders.push(...m07MillDriveColliders(MILL,terrainHeight).map(o=>({...o,ry:0})));
@@ -1436,7 +1438,8 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   grotte.stats.millLink=millLink.stats;
   grotte.stats.wetPiers=oldMill.userData.wetPiers;
   grotte.stats.eastArcades=oldMill.userData.eastEnd;
-  const millDrive=oldMill.userData.millDrive;
+  const millDrive=oldMill.userData.millDrive;let millOn=false,millSpeed=0;
+  const millState=()=>({on:millOn,speed:millSpeed,angle:oldMill.userData.wheelPivot.rotation.x});
   const firstWoodland=buildM07FirstWoodland(T,scene,terrain,{low:quality==='low'});
   colliders.push(...m07DeadwoodCollisions(terrainHeight).map(o=>({...o,ry:-o.yaw})));
   // The valley horizon now comes from its actual terrain, not unfogged boxes beyond it.
@@ -1535,9 +1538,10 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
 
   return {
     blenderReady:Promise.all([weeds.ready,oldMill.userData.blenderReady,centre.blenderReady,grotte.blenderReady,entry.ready,millLink.ready,aegisTruck.ready,barrelDepot.ready,millDrive.ready.then(()=>{grotte.stats.millDrive=millDrive.stats();}),fallenPylon.ready.then(()=>{grotte.stats.fallenPylon=fallenPylon.stats();}),firstWoodland.ready.then(()=>{grotte.stats.firstWoodland=firstWoodland.stats();}),...treeReady]),updateVegetation,aqueductFinish:oldMill.userData.aqueductFinish,
-    skyDome, horizon, horizonTrees, hemi, sun, terrain, river, fall, colliders,exitWoodland:{visual:living.filter(t=>t.tone),hidden:livingTrunks.length-living.length,ferns:shoreFerns.length,roots:roots?.geometry.attributes.position.count/3||0},disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(),disposeHFMaterials:()=>{terrain.userData.disposeTrail?.();millDrive.disposePhoto?.();}, centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,weeds,floor,
+    setMillFlow:on=>{millOn=!!on;},millState,skyDome, horizon, horizonTrees, hemi, sun, terrain, river, fall, colliders,exitWoodland:{visual:living.filter(t=>t.tone),hidden:livingTrunks.length-living.length,ferns:shoreFerns.length,roots:roots?.geometry.attributes.position.count/3||0},disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(),disposeHFMaterials:()=>{terrain.userData.disposeTrail?.();millDrive.disposePhoto?.();}, centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,weeds,floor,
     // Per frame: water, waterfall, beacons, probes, dust, cave darkness, vegetation levels of detail.
     update({ time, dt, camera, player, aspect = 1.6 }) {
+      const target=millOn?.38:0,step=Math.max(0,Math.min(.1,dt))*.35;millSpeed+=Math.sign(target-millSpeed)*Math.min(Math.abs(target-millSpeed),step);oldMill.userData.wheelPivot.rotation.x=(oldMill.userData.wheelPivot.rotation.x+millSpeed*dt)%(Math.PI*2);
       river.fx.update(time, camera.position); skyDome.position.copy(camera.position);
       updateVegetation(camera,dt,aspect);weeds.update(time,camera);floor.update(camera);
       fall.update(time,camera.position);

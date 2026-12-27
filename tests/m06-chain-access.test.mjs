@@ -55,8 +55,10 @@ test('Powered arms keep cycling, cut arms park once and can restart',()=>{
  assert.equal(work.active,2);
  stops.add('disj-1');const cut=line.update(4.5,true,stops,false),b=first.rotation.y,c=other.rotation.y;
  assert.equal(cut.active,1);assert.notEqual(a,b);assert.equal(cut.gatesOn,2);
- const still=line.update(6.2,true,stops,false);
- assert.equal(first.rotation.y,b);assert.notEqual(other.rotation.y,c);assert.equal(still.active,1);
+ // A hydraulic arm decelerates smoothly to its rest pose before it stays still.
+ let still;for(let i=0;i<120;i++)still=line.update(4.5+i/60,true,stops,false,1/60);
+ const parked=first.rotation.y;assert.ok(Math.abs(parked-.03)<.0001);assert.notEqual(other.rotation.y,c);assert.equal(still.active,1);
+ line.update(8,true,stops,false,1/60);assert.equal(first.rotation.y,parked);
  stops.clear();assert.equal(line.update(1.7,true,stops,false).active,2);assert.notEqual(first.rotation.y,b);
  assert.equal(line.update(1.7,true,stops,true).scanning,0);
  assert.equal(line.update(1.7,false,stops,false).gatesOn,0);

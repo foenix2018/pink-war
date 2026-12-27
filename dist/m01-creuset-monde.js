@@ -113,7 +113,7 @@ export function createCreusetMonde(T,scene,{compact=false,renderer=null,economie
   // Une porte ne s'ouvre que sur une salle déjà chargée.
   setGates(count,scelle=-1){portes.forEach((p,i)=>{p.voulu=i<count&&i!==scelle;});},
   gatePassable:i=>portes[i].part>=.86,gateOpenMask:()=>portes.reduce((m,p,i)=>m|(p.part>=.86?1<<i:0),0),
-  reacteur:()=>force.reacteur,
+  reacteur:()=>force.reacteur,foundryHeat:()=>force.fonderie,machineryStopped:()=>vitesse.chaines<.06&&vitesse.pont<.06&&vitesse.bras<.06,
   setArchiveLiftOpen(v){cabine.cible=v?1:0;},archiveLiftOpenness:()=>cabine.part,
   // Vantaux encore fermés : ce sont les seules parois mobiles du parcours.
   fermetures(scellees=~0){return [...gateBoxes.filter((_,i)=>scellees&(1<<i)),...(cabine.part<.82?[fermeture]:[])];},
@@ -121,7 +121,7 @@ export function createCreusetMonde(T,scene,{compact=false,renderer=null,economie
   setStationState(state){ecrans.etat(state);},
   update(time,stage,{conveyorEnabled=true,assemblyEnabled=true,thermalVentOpen=false,foundryActive=true,reactorOn=false,bridgePowerSteps=0}={}){
    const dt=Math.min(.1,Math.max(0,time-dernier));dernier=time;rendu.temps.value=time;
-   for(const [i,p] of portes.entries()){p.cible=p.voulu&&LIENS[i].every(k=>pretes.has(CREUSET_ZONE_IDS[k]))?1:0;if(p.part===p.cible)continue;p.part=p.cible>p.part?Math.min(1,p.part+dt/1.5):Math.max(0,p.part-dt/1.5);const u=p.part;glisser(p.vantaux,u*u*(3-2*u));}
+   for(const [i,p] of portes.entries()){p.cible=p.voulu&&(i!==4||force.fonderie<.27||p.part>0)&&LIENS[i].every(k=>pretes.has(CREUSET_ZONE_IDS[k]))?1:0;if(p.part===p.cible)continue;p.part=p.cible>p.part?Math.min(1,p.part+dt/1.5):Math.max(0,p.part-dt/1.5);const u=p.part;glisser(p.vantaux,u*u*(3-2*u));}
    if(cabine.part!==cabine.cible){cabine.part=cabine.cible>cabine.part?Math.min(1,cabine.part+dt/1.8):Math.max(0,cabine.part-dt/1.8);glisser(cabine.vantaux,cabine.part);}
    // La chaîne et le pont s'arrêtent sur leur lancée quand leur poste est isolé.
    vitesse.chaines=doux(vitesse.chaines,conveyorEnabled?1:0,dt,1.1);vitesse.pont=doux(vitesse.pont,assemblyEnabled?1:0,dt,.9);vitesse.bras=doux(vitesse.bras,assemblyEnabled?1:0,dt,1.6);vitesse.volet=doux(vitesse.volet,thermalVentOpen?1:0,dt,1.4);
@@ -130,11 +130,11 @@ export function createCreusetMonde(T,scene,{compact=false,renderer=null,economie
    if(mobiles.pont){mobiles.pont.position.z=Math.sin(phase*.11)*13;mobiles.pont.updateMatrixWorld(true);}
    for(const b of mobiles.bras){b.angle=(b.angle??0)+dt*vitesse.bras;b.pivot.rotation.y=Math.sin(b.angle*.55+b.i*1.7)*.34+Math.sin(b.angle*1.31+b.i)*.07;b.pivot.updateMatrixWorld(true);}
    if(mobiles.volet){mobiles.volet.position.y=-1.85*(1-vitesse.volet);mobiles.volet.updateMatrixWorld(true);}
-   for(const f of mobiles.filets)f.visible=foundryActive;
+   for(const f of mobiles.filets)f.visible=force.fonderie>.28;
    force.fonderie=doux(force.fonderie,foundryActive?1:.10,dt,.55);force.rigole=doux(force.rigole,foundryActive?1:.16,dt,.35);force.reacteur=doux(force.reacteur,reactorOn?1:.02,dt,reactorOn?.8:2);
    const souffle=(a,b)=>1+.055*Math.sin(time*2.1+a)+.035*Math.sin(time*5.3+b)+.02*Math.sin(time*11.7+a*3);
    const mettre=(id,v)=>{const z=rendu.zones.get(id);if(z)z.force.value=v;};
-   mettre('descente',souffle(0,1));mettre('assemblage',force.rigole*souffle(2,.4));mettre('fonderie',force.fonderie*souffle(1,3)*(.72+.28*vitesse.volet));mettre('controle',force.fonderie*souffle(1,3));mettre('passerelles',souffle(4,2));
+   mettre('descente',souffle(0,1));mettre('assemblage',force.rigole*souffle(2,.4));mettre('fonderie',force.fonderie*souffle(1,3)*(.72+.28*vitesse.volet));mettre('controle',force.fonderie*souffle(1,3));mettre('passerelles',(.28+.72*Math.max(0,Math.min(3,bridgePowerSteps))/3)*souffle(4,2));
    mettre('arene',force.reacteur*(1+.05*Math.sin(time*7.7)+.05*Math.sin(time*3.1)));
    air.update(time,dt,{fonderie:force.fonderie,rigole:force.rigole,reacteur:force.reacteur,soudure:vitesse.bras});ecrans.update(time);signature=bridgePowerSteps;
   },

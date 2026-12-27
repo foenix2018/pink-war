@@ -1,3 +1,4 @@
+import {createMenuDirectionRepeat} from './menu-pad-navigation.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {WEAPONS} from './game-logic.js';
 import {rangeSessionTime} from './shooting-range.js';
@@ -14,13 +15,23 @@ export function createRangeArmoryMenu({getGame,onChoose,onChange=()=>{}}){
  const grid=root.querySelector('.pw-range-armory-grid'),timer=readout.querySelector('[data-range-time]'),score=readout.querySelector('[data-range-points]');
  let menuPointerDownInside=false;
  let active=false,xrMode=false,shown=false,signature='',focused=0,previousFocus=null,previousGame=null,xr=null,disposed=false,padPressed=false,padBack=false,padDirection=0;
+ const drills=['targets','enemies'],choiceNames={targets:'CIBLES',enemies:'ENNEMIS'},choiceDetails={targets:'Plaques métalliques physiques, fixes et mobiles.',enemies:'Projections holographiques de machines, positions aléatoires.'};
+ const choices=g=>g?.rangeDrillChoice?drills:g?.rangeWeapons||[];
+ const name=index=>choiceNames[index]||WEAPONS[index]?.name||'';
+ const details=index=>choiceDetails[index]||WEAPONS[index]?.label||'';
+ const current=g=>g?.rangeDrillChoice?g.trainingDrill:g?.weaponIndex;
+ const repeatDirection=createMenuDirectionRepeat();
  const buttons=()=>[...grid.querySelectorAll('button')],close=()=>{getGame()?.closeRangeArmory?.();sync({active,xrMode});};
  const columns=()=>Math.max(1,getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
- function choose(index,direct=false){if(onChoose(index,{direct})){sync({active,xrMode});return true;}return false;}
- function refresh(){const game=getGame(),indices=game?.rangeWeapons||[],key=indices.join(',')+':'+game?.weaponIndex;
-  if(key!==signature){signature=key;grid.replaceChildren();for(const index of indices){const w=WEAPONS[index],b=document.createElement('button');b.type='button';b.dataset.rangeChoose=String(index);b.setAttribute('aria-pressed',String(index===game.weaponIndex));b.innerHTML='<strong></strong><span></span><small></small>';b.querySelector('strong').textContent=w.name;b.querySelector('span').textContent=w.label;b.querySelector('small').textContent=index===game.weaponIndex?'ÉQUIPÉE':w.capacity+' CELLULES';b.onclick=()=>choose(index);grid.append(b);}focused=Math.max(0,indices.indexOf(game.weaponIndex));if(xr)xr.dirty=true;}
+ function choose(index,direct=false){if(!direct&&getGame()?.rangeDrillChoice?getGame().selectDrill(index):onChoose(index,{direct})){sync({active,xrMode});return true;}return false;}
+ function refresh(){const game=getGame(),indices=choices(game),drill=game.rangeDrillChoice,key=indices.join(',')+':'+current(game);
+  root.setAttribute('aria-label',drill?'Choisir l’exercice':'Armurerie du stand');grid.style.gridTemplateColumns=drill?'repeat(2,minmax(0,1fr))':'';
+  root.querySelector('h2').textContent=drill?'Choisir l’exercice':'Choisir une arme';
+  root.querySelector('p').textContent=drill?'Choisissez CIBLES ou ENNEMIS. Changer de type remet les résultats à zéro.':'Choisissez une arme. Le chronomètre et les points repartent à zéro.';
+  root.querySelector('footer').textContent=drill?'R1 / Entrée pour valider · Rond / Échap pour fermer · les hologrammes ne tirent pas.':'Relancez ensuite l’exercice depuis l’interrupteur de votre box.';
+  if(key!==signature){signature=key;grid.replaceChildren();for(const index of indices){const b=document.createElement('button');b.type='button';b.dataset.rangeChoose=String(index);b.setAttribute('aria-pressed',String(index===current(game)));b.innerHTML='<strong></strong><span></span><small></small>';b.querySelector('strong').textContent=name(index);b.querySelector('span').textContent=details(index);b.querySelector('small').textContent=drill?'LANCER L’EXERCICE':index===game.weaponIndex?'ÉQUIPÉE':WEAPONS[index].capacity+' CELLULES';b.onclick=()=>choose(index);grid.append(b);}focused=Math.max(0,indices.indexOf(current(game)));if(xr)xr.dirty=true;}
  }
- function focusStep(offset){const all=buttons();focused=(focused+offset+all.length)%all.length;all[focused]?.focus({preventScroll:true});if(xr)xr.dirty=true;}
+ function focusStep(offset){const all=buttons();focused=Math.max(0,Math.min(all.length-1,focused+offset));all[focused]?.focus({preventScroll:true});if(xr)xr.dirty=true;}
  function sync(state={}){
   if(disposed)return;active=!!state.active;xrMode=!!state.xrMode;const game=getGame();
   if(previousGame&&previousGame!==game){previousGame.closeRangeArmory?.();previousGame.setInteractionPosition?.();}previousGame=game;
@@ -30,7 +41,7 @@ export function createRangeArmoryMenu({getGame,onChoose,onChange=()=>{}}){
   if(open&&!game.canAccessRangeArmory()){game.closeRangeArmory();sync(state);return;}
   if(open)refresh();root.hidden=!open||xrMode;readout.hidden=!active||game?.mode!=='training'||open;
   if(!readout.hidden){const time=rangeSessionTime(game.trainingElapsed),points=String(game.score).padStart(5,'0');if(timer.textContent!==time)timer.textContent=time;if(score.textContent!==points)score.textContent=points;}
-  if(open!==shown){menuPointerDownInside=false;shown=open;onChange(open);padPressed=true;padBack=true;padDirection=0;if(xr){for(const h of Object.values(xr.hands))Object.assign(h,{trigger:true,grip:true,stick:true,confirm:true,back:true,navDirection:0});xr.navigation=false;xr.placed=false;xr.dirty=true;}if(open){previousFocus=document.activeElement;if(!xrMode)buttons()[focused]?.focus({preventScroll:true});}else if(!xrMode)previousFocus?.focus?.({preventScroll:true});}
+  if(open!==shown){menuPointerDownInside=false;shown=open;onChange(open);padPressed=true;padBack=true;padDirection=0;repeatDirection(null,0);if(xr){for(const h of Object.values(xr.hands))Object.assign(h,{trigger:true,grip:true,stick:true,confirm:true,back:true,navDirection:0});xr.navigation=false;xr.placed=false;xr.dirty=true;}if(open){previousFocus=document.activeElement;if(!xrMode)buttons()[focused]?.focus({preventScroll:true});}else if(!xrMode)previousFocus?.focus?.({preventScroll:true});}
   if(xr&&(!open||!xrMode)){xr.mesh.visible=false;xr.beam.visible=false;}
  }
  const key=event=>{
@@ -55,8 +66,8 @@ export function createRangeArmoryMenu({getGame,onChoose,onChange=()=>{}}){
  grid.addEventListener('focusin',event=>{const index=buttons().indexOf(event.target.closest('button'));if(index>=0)focused=index;});
  document.addEventListener('keydown',key,true);
  function paint(){
-  const g=getGame(),indices=g.rangeWeapons,c=xr.canvas.getContext('2d');c.clearRect(0,0,1024,900);c.fillStyle='#101c30';c.beginPath();c.roundRect(0,0,1024,900,38);c.fill();c.strokeStyle='#398fba';c.lineWidth=3;c.stroke();c.fillStyle='#61dfff';c.font='600 24px '+DOTO_CANVAS;c.fillText('STAND DE TIR',48,56);c.fillStyle='#f0eee5';c.font='600 51px '+DOTO_CANVAS;c.fillText('Armurerie',48,122);c.font='22px '+DOTO_CANVAS;c.fillStyle='#ccc6b5';c.fillText('Chaque nouvelle arme remet le temps et les points à zéro.',48,162);
-  for(const r of armoryRegions(indices)){const hover=xr.hover===r.index;c.fillStyle=hover?'#ee5fa9':r.index===g.weaponIndex?'#56355f':'#1e354c';c.beginPath();c.roundRect(r.x,r.y,r.w,r.h,22);c.fill();c.fillStyle=hover?'#151b18':'#f0eee6';c.font='600 31px '+DOTO_CANVAS;c.fillText(r.index<0?'FERMER':WEAPONS[r.index].name,r.x+20,r.y+46,r.w-40);if(r.index>=0){c.font='21px '+DOTO_CANVAS;c.fillText(WEAPONS[r.index].label,r.x+20,r.y+82,r.w-40);c.font='17px '+DOTO_CANVAS;c.fillText(r.index===g.weaponIndex?'ÉQUIPÉE':WEAPONS[r.index].capacity+' CELLULES',r.x+20,r.y+108,r.w-40);}}
+  const g=getGame(),indices=choices(g),c=xr.canvas.getContext('2d');c.clearRect(0,0,1024,900);c.fillStyle='#101c30';c.beginPath();c.roundRect(0,0,1024,900,38);c.fill();c.strokeStyle='#398fba';c.lineWidth=3;c.stroke();c.fillStyle='#61dfff';c.font='600 24px '+DOTO_CANVAS;c.fillText('STAND DE TIR',48,56);c.fillStyle='#f0eee5';c.font='600 51px '+DOTO_CANVAS;c.fillText(g.rangeDrillChoice?'Choisir l’exercice':'Armurerie',48,122);c.font='22px '+DOTO_CANVAS;c.fillStyle='#ccc6b5';c.fillText(g.rangeDrillChoice?'Cibles physiques ou projections holographiques.':'Chaque nouvelle arme remet le temps et les points à zéro.',48,162);
+  for(const r of armoryRegions(indices)){const hover=xr.hover===r.index;c.fillStyle=hover?'#ee5fa9':r.index===current(g)?'#56355f':'#1e354c';c.beginPath();c.roundRect(r.x,r.y,r.w,r.h,22);c.fill();c.fillStyle=hover?'#151b18':'#f0eee6';c.font='600 31px '+DOTO_CANVAS;c.fillText(r.index===-1?'FERMER':name(r.index),r.x+20,r.y+46,r.w-40);if(r.index!==-1){c.font='21px '+DOTO_CANVAS;c.fillText(details(r.index),r.x+20,r.y+82,r.w-40);c.font='17px '+DOTO_CANVAS;c.fillText(g.rangeDrillChoice?'LANCER':r.index===current(g)?'ÉQUIPÉE':WEAPONS[r.index].capacity+' CELLULES',r.x+20,r.y+108,r.w-40);}}
   c.fillStyle='#d1c8b5';c.font='21px '+DOTO_CANVAS;c.fillText('Deux mains · gâchette / prise · stick + A : équiper · B : fermer',48,698,928);xr.texture.needsUpdate=true;xr.dirty=false;
  }
  function prepareXR(controller){
@@ -114,15 +125,15 @@ export function createRangeArmoryMenu({getGame,onChoose,onChange=()=>{}}){
    xr.mesh.position.addScaledVector(direction,1.6);xr.mesh.position.y-=.08;xr.mesh.quaternion.setFromAxisAngle(xr.up,Math.atan2(-direction.x,-direction.z));xr.placed=true;
   }
   xr.mesh.updateMatrixWorld(true);
-  const navigation=inputs.find(i=>i.navigate);if(navigation){focused=(focused+navigation.navigate+g.rangeWeapons.length)%g.rangeWeapons.length;xr.navigation=true;xr.dirty=true;}
+  const navigation=inputs.find(i=>i.navigate);if(navigation){focused=(focused+navigation.navigate+choices(g).length)%choices(g).length;xr.navigation=true;xr.dirty=true;}
   const pointed=[];
-  for(const input of inputs){if(!input.tracked)continue;xr.caster.set(input.h.origin,input.h.direction);xr.caster.near=.02;xr.caster.far=5;const hit=xr.caster.intersectObject(xr.mesh)[0];if(hit){const index=armoryChoiceAt(g.rangeWeapons,hit.uv.x*1024,(1-hit.uv.y)*900);if(index!==null)pointed.push({input,hit,index});}}
+  for(const input of inputs){if(!input.tracked)continue;xr.caster.set(input.h.origin,input.h.direction);xr.caster.near=.02;xr.caster.far=5;const hit=xr.caster.intersectObject(xr.mesh)[0];if(hit){const index=armoryChoiceAt(choices(g),hit.uv.x*1024,(1-hit.uv.y)*900);if(index!==null)pointed.push({input,hit,index});}}
   const selection=pointed.find(p=>p.input.press),pointer=selection||pointed[0];
   if(pointer)beamTo(pointer.hit.point,pointer.input.h.origin);
-  if(selection){xr.navigation=false;if(selection.index<0)close();else if(choose(selection.index))blockTriggers();return true;}
-  if(inputs.some(i=>i.confirm)||xr.navigation&&inputs.some(i=>i.press)){const index=!xr.navigation&&pointer?pointer.index:g.rangeWeapons[focused];if(index<0)close();else if(choose(index))blockTriggers();return true;}
-  const hover=xr.navigation?g.rangeWeapons[focused]:pointer?.index??null;
-  if(!xr.navigation&&hover!==null&&hover>=0)focused=g.rangeWeapons.indexOf(hover);
+  if(selection){xr.navigation=false;if(selection.index===-1)close();else if(choose(selection.index))blockTriggers();return true;}
+  if(inputs.some(i=>i.confirm)||xr.navigation&&inputs.some(i=>i.press)){const index=!xr.navigation&&pointer?pointer.index:choices(g)[focused];if(index===-1)close();else if(choose(index))blockTriggers();return true;}
+  const hover=xr.navigation?choices(g)[focused]:pointer?.index??null;
+  if(!xr.navigation&&hover!==null&&hover!==-1)focused=choices(g).indexOf(hover);
   if(hover!==xr.hover){xr.hover=hover;xr.dirty=true;}
   if(shown&&xr.dirty)paint();return true;
  }
@@ -132,7 +143,7 @@ export function createRangeArmoryMenu({getGame,onChoose,onChange=()=>{}}){
    if(!shown)return false;
    if(desktop){const down=i=>!!desktop.buttons[i]?.pressed||(desktop.buttons[i]?.value||0)>.5,axis=i=>Number(desktop.axes[i])||0;
     const direction=down(12)||axis(1)<-.55?-columns():down(13)||axis(1)>.55?columns():down(14)||axis(0)<-.55?-1:down(15)||axis(0)>.55?1:0;
-    if(direction&&!padDirection)focusStep(direction);if(down(5)&&!padPressed)buttons()[focused]?.click();if(down(1)&&!padBack)close();padPressed=down(5);padBack=down(1);padDirection=direction;
+    const step=repeatDirection(direction,performance.now()/1000);if(step)focusStep(step);if(down(5)&&!padPressed)buttons()[focused]?.click();if(down(1)&&!padBack)close();padPressed=down(5);padBack=down(1);padDirection=direction;
    }return true;
   },
   dispose(){disposed=true;previousGame?.closeRangeArmory?.();previousGame?.setInteractionPosition?.();xr?.world?.rangeArt?.setArmoryHover?.();root.remove();readout.remove();document.removeEventListener('keydown',key,true);if(xr){xr.mesh.removeFromParent();xr.beam.removeFromParent();xr.mesh.geometry.dispose();xr.mesh.material.dispose();xr.texture.dispose();xr.geometry.dispose();xr.beam.material.dispose();}}

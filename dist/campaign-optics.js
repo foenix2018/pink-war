@@ -1,20 +1,20 @@
-import {createRefugeLensFlares,isRefugeLightColor,elevatedLightKind,collectCampaignLamps} from './planque-lens.js?v=4-campaign';
+import {createRefugeLensFlares,isLitRGB,isRefugeLightColor,elevatedLightKind,collectCampaignLamps} from './planque-lens.js?v=4-campaign';
 import {segmentBox} from './world-collision.js';
 // Only physical scenery fixtures. Never turn guns, indicators, characters,
 // lasers, UI, active projectiles or dynamic light-budget proxies into emitters.
-const FIXTURE=/ampoul|lampadaire|lamp(?:e|s|_)?\b|luminaire|plafonn|suspension|projecteur|floodlight|ceiling.?light|street.?light|bulb|lantern|reglette|réglette|spotlight|light.?fixture|light.?strip|tube.?light|diffuseur|applique|beacon.?white/i;
+const FIXTURE=/ampoul|lampadaire|lamp(?:e|s|_)?\b|luminaire|plafonn|suspension|projecteur|floodlight|ceiling.?light|street.?light|bulb|lantern|reglette|réglette|spotlight|light.?fixture|light.?strip|tube.?light|diffuseur|applique|beacon.?white|néon|neon|ampoule|light.?bar/i;
 const STRONG=/projecteur|floodlight|spotlight|searchlight/i;
 const EXCLUDE=/\b(?:hud|ui|weapon|gun|rifle|bullet|laser|muzzle|enemy|ennemi|player|hero|héros|ghju|lylu|cara|carla|gaby|companion|sphère|shutter|shield|bouclier|particule|impact|smoke|fumée|lava|lave|braise|explosion|flare|halo|torch|flashlight|lampe.?torche|viewmodel|reticle|scope|hologramme|cursor|sky|ciel|soleil|sun|radar|ecran|écran|screen|voyant|diode|nox|prime)\b/i;
 const instances=new WeakMap();
 const finite=x=>Number.isFinite(x);
 const sRGB=v=>Math.round(255*Math.max(0,Math.min(1,v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055)));
 export function fixtureColor(mat,named=false){
- if(!mat||mat.visible===false||mat.transparent&&mat.opacity<.65||mat.map||mat.vertexColors||Array.isArray(mat))return null;
+ if(!mat||mat.visible===false||mat.transparent&&mat.opacity<.65||mat.vertexColors||Array.isArray(mat))return null;
  const color=mat.emissive&&mat.emissiveIntensity>.10&&Math.max(mat.emissive.r,mat.emissive.g,mat.emissive.b)>.06?mat.emissive:
-   mat.isMeshBasicMaterial&&(named||mat.toneMapped===false)?mat.color:null;
+   !mat.map&&mat.isMeshBasicMaterial&&(named||mat.toneMapped===false)?mat.color:null;
  if(!color)return null;
  const rgb=[sRGB(color.r),sRGB(color.g),sRGB(color.b)];
- return isRefugeLightColor(...rgb)?rgb:null;
+ return (named?isLitRGB(rgb):isRefugeLightColor(...rgb))?rgb:null;
 }
 export function identifyFixture(T,o,names=''){
  if(!o?.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o.geometry?.userData?.pw||o.geometry?.attributes?.teinte)return null;
@@ -42,13 +42,13 @@ export function identifyFixture(T,o,names=''){
 export function registerCampaignFixture(root,{position,color,size=[.25,.25,.25],kind='bulb',active,aim,power,local=false}={}){
  if(!root?.userData||!Array.isArray(position)||position.length!==3||!position.every(finite)||!Array.isArray(size)||size.length!==3||!size.every(finite))return null;
  const n=typeof color==='number'?color:null,rgb=n!==null?[(n>>16)&255,(n>>8)&255,n&255]:color&&finite(color.r)?[sRGB(color.r),sRGB(color.g),sRGB(color.b)]:Array.isArray(color)?color:null;
- if(!rgb||!(isRefugeLightColor(...rgb)||rgb[2]>=220&&rgb[1]>=155&&rgb[0]>=100))return null;
+ if(!isLitRGB(rgb))return null;
  const [x,y,z]=position,span=size.map(Math.abs),radius=Math.min(.35,Math.max(.055,Math.max(...span)*.46));
  const L={x,y,z,span,radius,rgb,kind,power:power??(kind==='projector'?.94:kind==='ceiling'?.62:.76),authored:true,active,aim};
  if(kind==='projector')L.id='projector';
- if(local){const localPosition=root.position.clone().set(x,y,z),world=localPosition.clone();L.updatePosition=()=>{world.copy(localPosition);root.localToWorld(world);L.x=world.x;L.y=world.y;L.z=world.z;};L.updatePosition();}
+ if(local){const localPosition=root.position.clone().set(x,y,z),world=localPosition.clone(),localAim=aim?world.clone().set(...aim):null;L.updatePosition=()=>{world.copy(localPosition);root.localToWorld(world);L.x=world.x;L.y=world.y;L.z=world.z;if(localAim){world.copy(localAim);root.localToWorld(world);L.aim=[world.x,world.y,world.z];}};L.updatePosition();}
  const list=root.campaignAuthoredLamps??=[];
- if(list.some(l=>Math.hypot(l.x-x,l.y-y,l.z-z)<.11))return null;
+ if(list.some(l=>Math.hypot(l.x-L.x,l.y-L.y,l.z-L.z)<.11))return null;
  list.push(L);return L;
 }
 export function collectUniformMeshLamps(T,mesh){
@@ -87,7 +87,7 @@ export function createCampaignOptics(T,renderer,{mobile=false,document=globalThi
   }
   if(head>=queue.length){queue=[];head=0;}
  }
- function tick(root,camera,{enabled=true,walls=[],floor=null,authored=[],now=performance.now()}={}){
+ function tick(root,camera,{enabled=true,walls=[],floor=null,authored=[],occluded=null,now=performance.now()}={}){
   last=now;
   if(failed)return;if(!enabled||document.hidden||renderer.xr?.isPresenting||!root||!camera){fx.hide();return;}
   scan(root,now);
@@ -103,11 +103,14 @@ export function createCampaignOptics(T,renderer,{mobile=false,document=globalThi
   }
   if(authored.length){views.set('authored',{group:{visible:true},refugeLamps:authored});count+=authored.length;}
   stats.sources=count;stats.updates++;
-  fx.update({camera,zones:views,walls,floor,enabled,now});
-  if(timer===null)timer=setInterval(()=>{if(performance.now()-last>250||document.hidden||renderer.xr?.isPresenting)fx.hide();},200);
+  fx.update({camera,zones:views,walls,floor,enabled,occluded,now});
+  if(timer===null)timer=setInterval(()=>{if(!canvas.isConnected||document.hidden||renderer.xr?.isPresenting)fx.hide();},200);
  }
  function dispose(){fx.dispose();if(timer!==null)clearInterval(timer);timer=null;groups.clear();queue=[];}
  return {tick,dispose,hide:fx.hide,stats:()=>({...stats})};
+}
+export function disposeCampaignOptics(renderer){
+ const state=instances.get(renderer);if(state&&state!==false)state.dispose();instances.delete(renderer);
 }
 export function updateCampaignOptics(T,renderer,scene,camera,opts={}){
  if(!renderer?.domElement?.isConnected)return;

@@ -1,8 +1,9 @@
 import {bevelBox} from './geo.js';
 import {DATA_CONTROL,DATA_Y,DATA_Z} from './m19bis-data-plan.js';
 
-export function archiveDisplayState({position=0,active=false,readable=false}={}){
+export function archiveDisplayState({position=0,active=false,readable=false,pweis=false,phase,working,paused}={}){
  if(readable)return {key:'readable',label:'FLUX RECOUPÉS',sub:'ARCHIVES DISPONIBLES',lamp:'#a6e4c9'};
+ if(pweis){const pct=Math.floor(position*100);const key='pweis-'+phase+'-'+working+'-'+paused+'-'+Math.floor(pct/10);return {key,label:phase==='gab'?'GAB-1 · LECTURE':'CAR-14 · RECOUPEMENT',sub:paused?'REVENIR AU NŒUD':working?pct+' % / LECTURE':phase==='gab'?'APPROCHER GAB-1':'GAB-1 LU / CAR-14',lamp:phase==='gab'?'#ff8cbe':'#80c9f3'};}
  if(!active)return {key:'ready',label:'LANCER LA LECTURE',sub:'NŒUD D’ARCHIVES 08',lamp:'#80c9f3'};
  const pct=Math.min(100,Math.max(0,Math.floor(position*10)*10));
  return {key:'reading-'+pct,label:'LECTURE EN COURS',sub:pct+' %  /  SYNCHRONISATION',lamp:'#f6c493'};

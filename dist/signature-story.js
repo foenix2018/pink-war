@@ -18,7 +18,7 @@ export const zones=[
   '###############'],
  ['Relever le numéro du wagon','Aiguiller le convoi','Entrer au tri'],
  ['Le bordereau indique le quai 7. Le passage du train couvre tes pas, mais les optiques restent actives.','La voie des retours est libre. Les scellés portent des initiales manuscrites.']],
- ['Le tri automatique',2,'Coupe les deux lecteurs dans l’ordre du circuit. La lumière bleue signale un interrupteur. Dans le noir, immobile et accroupi, tu es presque invisible.',
+ ['Le tri automatique',2,'Isole le lecteur des départs, puis suis les caisses jusqu’au lecteur des retours. La lumière bleue signale un interrupteur. Dans le noir, immobile et accroupi, tu es presque invisible.',
  ['###############',
   '#X.....#.....B#',
   '#.####...####.#',

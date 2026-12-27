@@ -28,7 +28,7 @@ export function createM10Mission({game,characterId='ghju',hooks={},storage=globa
   h.setLine(!done.has('confinement'));
  }
  function place(p){Object.assign(game.player,{x:p.x,z:p.z,elevation:game.surfaceHeight(p.x,p.z),grounded:true,verticalSpeed:0,yaw:p.yaw||0});}
- function fresh(cp){
+ function fresh(cp){pilot=null;
   game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:10});game.enableArmorShield();game.enableProjectedShields();
   game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);
   game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();bastion=null;hold=null;h.clear();world(true);place(cp);
@@ -66,7 +66,20 @@ export function createM10Mission({game,characterId='ghju',hooks={},storage=globa
   const s=L.STAGES[i];refreshCheckpoint();h.stage(i,s);zones.reset();save();}
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);if(id==='archives')h.say('capture');if(L.OPEN_FOR[id])h.cue('door');world();if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(10,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total};h.say(it.id);h.cue('hold');}else advance();}
- const api={
+ // The console and east transfer cassettes are the existing archive assets.
+ let pilot=null;
+ const path=[[20,-70.25],[24.81,-70.25],[24.81,-73.25]];
+ function steer(dx,dz,dt){
+  if(!pilot||game.state!=='playing'||completed)return false;
+  const [a,b,c]=path,step=3.1*Math.min(.10,Math.max(0,dt||0));
+  const cap=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+  const old=pilot, x=old.x+cap(dx||0,-1,1)*step,z=old.z+cap(dz||0,-1,1)*step;
+  const arm={x:cap(x,a[0],b[0]),z:a[1]},bend={x:b[0],z:cap(z,c[1],b[1])};
+  pilot=Math.hypot(x-arm.x,z-arm.z)<=Math.hypot(x-bend.x,z-bend.z)?arm:bend;
+  if(Math.hypot(pilot.x-c[0],pilot.z-c[1])<.15){pilot=null;begin(L.INTERACTIONS[stage]);h.notice('CASSETTES EN LIGNE · Copie des archives HELIX.');return true;}
+  return false;
+ }
+ const api={get pilot(){return pilot&&{...pilot};},steer,recall(){if(pilot){pilot=null;h.notice("Sphère rappelée · La liaison peut être reprise au terminal.");}},
   get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[...reads];},get opened(){return [...done].flatMap(id=>L.OPEN_FOR[id]||[]);},get pending(){return[];},get n08(){return null;},get bossDefeated(){return bossDefeated;},get arenaStarted(){return arenaStarted;},get bastion(){return bastion?.hp>0?bastionStatus(bastion):null;},
   get hold(){return hold&&hold.total>0?{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:hold.total}:null;},
   groups:()=>Object.fromEntries([...groups].map(([id,units])=>[id,{deployed:units.length,alive:alive(id)}])),alive,
@@ -93,7 +106,7 @@ export function createM10Mission({game,characterId='ghju',hooks={},storage=globa
    if(game.state!=='playing')return null;enter();const it=api.nearInteraction();if(!it)return null;
    if(it.kind==='reading'){reads.add(it.id);h.read(it.id);return it;}
    if(it.kind==='veille'){h.cue('console');return it;}
-   begin(it);return it;
+   if(it.id==='archives'){if(!pilot){pilot={x:path[0][0],z:path[0][1]};h.notice('SPHÈRE · Pilote à droite puis vers le haut du conduit. Action : rappeler.');}return {...it,kind:'pilot'};}begin(it);return it;
   },
   update(){
    if(completed||game.state!=='playing')return;

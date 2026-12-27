@@ -434,22 +434,8 @@ export function openVeille({ dialog, engine, enqueteId = 'ch2-enclave', onReward
     (best || cur).focus();
   };
   document.addEventListener('keydown', onKey, true);
-  let padRaf = 0;
-  if (pad) {
-    const held = new Set();
-    const edge = (k, down) => { const fresh = down && !held.has(k); if (down) held.add(k); else held.delete(k); return fresh; };
-    const loop = () => {
-      padRaf = requestAnimationFrame(loop);
-      let raw = null; try { raw = Array.from(navigator.getGamepads?.() || []).find(g => g?.connected); } catch { /* pas de manette */ }
-      const p = normalizeDesktopGamepad(raw); if (!p) { held.clear(); return; }
-      const ax = p.axes[0] || 0, ay = p.axes[1] || 0, down = a => desktopActionPressed(p, a);
-      const c = { up: edge('u', down('up') || ay < -.6), down: edge('d', down('down') || ay > .6), left: edge('l', down('left') || ax < -.6), right: edge('r', down('right') || ax > .6) };
-      if (c.up || c.down || c.left || c.right) dialog.padNav(c);
-      if (edge('a', down('interact'))) { const f = document.activeElement; if (dialog.contains(f) && f.matches('button:not(:disabled)')) f.click(); }
-    };
-    padRaf = requestAnimationFrame(loop);
-  }
-  const finish = () => { cancelAnimationFrame(padRaf); stopHolo(); document.removeEventListener('keydown', onKey, true); dialog.removeEventListener('close', finish); delete dialog.padNav; dialog.classList.remove('vl-open'); onClose(); };
+  // The shared menu navigator handles all flat-screen gamepads; no duplicate polling.
+  const finish = () => { stopHolo(); document.removeEventListener('keydown', onKey, true); dialog.removeEventListener('close', finish); delete dialog.padNav; dialog.classList.remove('vl-open'); onClose(); };
   dialog.addEventListener('close', finish);
   close.onclick = x.onclick = () => dialog.close();
 

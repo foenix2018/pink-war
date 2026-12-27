@@ -202,7 +202,8 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
       if (key === 'relais') return S[s] >= S.a3;
       if (key === 'balise') return s === 'balise' && alive('fracture') <= 1;
       if (key === 'barriere') return s === 'barriere';
-      if (key === 'treuil') return s === 'echangeur' && alive('echangeur') <= 1;
+      if (key === 'accrochage') return !!L.ESCORT_TRIGGERS && s==='echangeur' && !done.has(key) && alive('echangeur')<=1;
+      if (key === 'treuil') return s === 'echangeur' && alive('echangeur') <= 1 && (!L.ESCORT_TRIGGERS || done.has('accrochage'));
       if (key === 'arrimage') return s === 'arrimage' && alive('gare') === 0;
       if (key === 'regulation') return S[s] >= S.regulation;
       return false;
@@ -231,6 +232,7 @@ export function createM03Mission({ game, characterId = 'ghju', choice = null, ba
       else if (key === 'cellule') { done.add(key); if(L.MOVABLE.cellule)open('cellule'); say('detenus'); setStage(S.escorte); say('escorte'); h.cue('door'); h.notice('SOIGNANTS LIBÉRÉS · L’AMBULANCE DÉMARRE'); game.grantCharges(1); release('detention2'); }
       else if (key === 'balise') { say('balise'); startHold('balise'); h.notice('BALISE ORDRE · BROUILLAGE EN COURS'); }
       else if (key === 'barriere') { say('barriere'); startHold('barriere'); h.notice('BARRIÈRE · LEVÉE EN COURS'); }
+      else if (key === 'accrochage') {done.add(key);h.cue('valve');h.notice('CÂBLE ARRIMÉ AU POINT DE TRACTION · REJOINS LE TREUIL');}
       else if (key === 'treuil') { say('treuil'); startHold('treuil'); h.notice('TREUIL DE DÉPANNAGE · TRACTION'); }
       else if (key === 'arrimage') { say('arrimage'); startHold('arrimage'); h.notice('ARRIMAGE DE L’AMBULANCE · NE PAS INTERROMPRE'); }
       else return null;

@@ -92,11 +92,11 @@ export function createM03Decor(T,scene,{compact=false,renderer=null,economie=fal
   for(const n of ['ferme','ouvert'])pieces.set(n,[trouver('cour',n)]);
  // Câble du treuil, tendu entre le tambour et l'anneau de la remorque.
   const m=new T.MeshStandardMaterial({color:0x3a3d42,roughness:.5,metalness:.8});cable=new T.Mesh(new T.CylinderGeometry(.014,.014,1,7,1),m);
-  cable.name='Échangeur / câble du treuil';cable.raycast=()=>{};cable.userData.noProjectileContact=cable.userData.noWorldShadow=true;rendu.zones.get('echangeur').group.add(cable);tendre(0);
+  cable.name='Échangeur / câble du treuil';cable.raycast=()=>{};cable.userData.noProjectileContact=cable.userData.noWorldShadow=true;rendu.zones.get('echangeur').group.add(cable);tendre(0,false);
   for(const [id,n] of Object.entries(niveau))rendu.zones.get(id).force.value=n;
  }
  const A=new T.Vector3(...WINCH_ORIGIN),B=new T.Vector3(),D=new T.Vector3(),HAUT=new T.Vector3(0,1,0);
- function tendre(t){B.set(...TRAILER_SOCKET);B.x-=TRAILER_DRAG*t;D.subVectors(B,A);const l=Math.max(.01,D.length());cable.scale.set(1,l,1);cable.position.lerpVectors(A,B,.5);cable.quaternion.setFromUnitVectors(HAUT,D.divideScalar(l));cable.updateMatrixWorld(true);}
+ function tendre(t,attache=true){if(attache){B.set(...TRAILER_SOCKET);B.x-=TRAILER_DRAG*t;}else B.set(WINCH_ORIGIN[0]+.65,WINCH_ORIGIN[1],WINCH_ORIGIN[2]);D.subVectors(B,A);const l=Math.max(.01,D.length());cable.scale.set(1,l,1);cable.position.lerpVectors(A,B,.5);cable.quaternion.setFromUnitVectors(HAUT,D.divideScalar(l));cable.updateMatrixWorld(true);}
  const placer=(g,axe,v)=>{if(g.position[axe]===v)return;g.position[axe]=v;g.updateMatrixWorld(true);},tourner=(g,axe,v)=>{if(g.rotation[axe]===v)return;g.rotation[axe]=v;g.updateMatrixWorld(true);};
  const prechauffer=async options=>{chaud=await rendu.prechauffer({scene,...options});courante=null;return chaud;};
  const DIR=new T.Vector3(),VISE=new T.Vector3(),TEINTE=new T.Color();DIR.copy(sun.position);
@@ -121,7 +121,7 @@ export function createM03Decor(T,scene,{compact=false,renderer=null,economie=fal
  }
  const setMovable=(id,on)=>{if(id in movable)movable[id]=!!on;};
  function markDone(id,on=true){if(!M03_OBJETS[id])return;if(on)pris.add(id);else pris.delete(id);for(const g of pieces.get(id)||[])g.visible=!on;}
- function update(temps,dt,oeil,joueur,{van,hold,attached=false,departure=false}={}){
+ function update(temps,dt,oeil,joueur,{van,hold,attached=false,winchAttached=false,departure=false}={}){
   const vue=joueur||oeil.position;suivre(vue.x,vue.z,performance.now());pluie.suivre(oeil.position,temps);
   // Le courant : les néons montent en une demi-seconde, l'usine s'éteint plus vite qu'elle ne démarre.
   for(const id of ['annexe','usine']){const v=vers(niveau[id],+power[id],power[id]?5:9,dt);if(v!==niveau[id]){niveau[id]=v;rendu.zones.get(id).force.value=v;}}
@@ -132,7 +132,8 @@ export function createM03Decor(T,scene,{compact=false,renderer=null,economie=fal
   const charge=hold?.name==='arrimage'?borne(1-hold.remaining/hold.total):attached?1:0;
   if(departure){etat.depart=Math.min(1,etat.depart+dt*.11);etat.final=true;}else if(etat.final){etat.final=false;etat.depart=0;}
   const hale=vers(etat.hale,hold?.name==='treuil'?borne(1-hold.remaining/hold.total):+movable.remorque,7,dt);
-  if(hale!==etat.hale){etat.hale=hale;placer(pieces.get('remorque')[0],'x',-TRAILER_DRAG*hale);tendre(hale);}
+  const attache=winchAttached||movable.remorque;
+  if(hale!==etat.hale||attache!==etat.attache){etat.hale=hale;etat.attache=attache;placer(pieces.get('remorque')[0],'x',-TRAILER_DRAG*hale);tendre(hale,attache);}
   // La bretelle cède : elle part lentement, accélère, puis se pose sur ses gravats.
   etat.chute=movable.remorque?Math.min(1,etat.chute+dt/GRAVATS*.55):0;const f=etat.chute*etat.chute*etat.chute;
   tourner(pieces.get('bretelle')[0],'z',CHUTE*f);const g=pieces.get('gravats')[0],tombe=etat.chute>.93;if(g.visible!==tombe)g.visible=tombe;
@@ -146,7 +147,7 @@ export function createM03Decor(T,scene,{compact=false,renderer=null,economie=fal
  }
  return {root,sun,travaux,charger,pret:id=>pretes.has(id),finir,prechauffer,zones:rendu.zones,update,setPower,markDone,setMovable,setAvailable(){},openPortal(){},applyDeferredSurfaces(){},build(){},
   // Reprise après la chute : la bretelle est déjà au sol.
-  collapse:{trigger(){},restore(tombee){movable.remorque=!!tombee;etat.chute=etat.hale=+!!tombee;if(pieces.size){placer(pieces.get('remorque')[0],'x',-TRAILER_DRAG*etat.hale);tendre(etat.hale);}},dispose(){rendu.dispose();}},
+  collapse:{trigger(){},restore(tombee){movable.remorque=!!tombee;etat.chute=etat.hale=+!!tombee;if(pieces.size){placer(pieces.get('remorque')[0],'x',-TRAILER_DRAG*etat.hale);tendre(etat.hale,!!tombee);}},dispose(){rendu.dispose();}},
   dispose:rendu.dispose,get zone(){return courante;},
   stats:()=>({blender:1,zone:courante,zones:pretes.size,triangles,power:{...power},movable:{...movable},niveau:{...niveau},...etat,factory:usine?.stats?.(),pris:[...pris]})};
 }

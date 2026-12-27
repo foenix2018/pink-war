@@ -1,3 +1,4 @@
+import {menuPadRegister} from './menu-pad-navigation.js';
 import {creusetCampaignURL} from './m01-creuset-route.js?v=1';
 import {readCreusetSave,canResumeCreusetFromStory} from './m01-creuset-state.js?v=director-2';
 import {showMissionQuality,normalizeMissionQuality} from './mission-quality.js';
@@ -282,53 +283,9 @@ else if(refugeRange||(mode==='noxlab'&&launchParams.get('source')==='refuge-nox'
 // iOS Safari / DualShock 4: controller navigation works before any 3D code is
 // loaded. The controller must be neutral once before its first intentional press.
 createGamepadAid();
-const lobbyPad=new DesktopGamepadInput();
-let lobbyPrevious=[],lobbyPadKey=null;
-const padPressed=(pad,index)=>!!pad?.buttons[index]?.pressed||(pad?.buttons[index]?.value||0)>.5;
-function pollLobbyController(){
-  if(document.hidden||loading){lobbyPad.select([]);lobbyPrevious=[];lobbyPadKey=null;requestAnimationFrame(pollLobbyController);return;}
-  const pad=lobbyPad.select(gamepadsNow(),{focused:!document.hidden});
-  const key=lobbyPad.activeKey;
-  if(key!==lobbyPadKey){lobbyPadKey=key;lobbyPrevious=pad?.buttons.map(b=>padPressed(pad,pad.buttons.indexOf(b)))||[];}
-  const current=pad?.buttons.map((_,i)=>padPressed(pad,i))||[];
-  const edge=i=>!!current[i]&&!lobbyPrevious[i];
-  const creatorDialog=$('creator-launch');
-  if(creatorDialog?.open){
-    const buttons=[...creatorDialog.querySelectorAll('[data-creator]')],suit=$('creator-suit');
-    if(edge(14))buttons[0].focus();
-    if(edge(15))buttons[1].focus();
-    if(edge(12)||edge(13))suit.selectedIndex=Math.max([...suit.options].findIndex(o=>!o.disabled),Math.min(suit.options.length-1,suit.selectedIndex+(edge(13)?1:-1)));
-    if(edge(1))creatorDialog.close();
-    else if(edge(5))(buttons.includes(document.activeElement)?document.activeElement:buttons[0]).click();
-    lobbyPrevious=current;requestAnimationFrame(pollLobbyController);return;
-  }
-  const otherDialog=document.querySelector('dialog[open]');
-  if(otherDialog){const controls=[...otherDialog.querySelectorAll('summary,button:not(:disabled),a[href],select,input')].filter(n=>n.getClientRects().length),at=controls.indexOf(document.activeElement);
-   if(edge(1))otherDialog.close();else if(edge(12)||edge(13)||edge(14)||edge(15)){if(controls.length)controls[(Math.max(0,at)+(edge(12)||edge(14)?-1:1)+controls.length)%controls.length].focus();}
-   else if(edge(5))(controls[at]||controls[0])?.click();lobbyPrevious=current;requestAnimationFrame(pollLobbyController);return;}
-  const selectedMode=()=>['campaign','campaign2','campaign3','training','arena'].indexOf(mode);
-  const choices=['campaign','campaign2','campaign3','training','arena'];
-  if(edge(14)||edge(15)){
-    const dir=edge(14)?-1:1;
-    mode=choices[(selectedMode()+dir+choices.length)%choices.length];
-    if(!chapters.hidden)showStory(false);refresh();
-  }
-  if(edge(12)||edge(13)||edge(4)){
-    character=(edge(12)||edge(4))?'ghju':'lylu';save();refresh();
-  }
-  if(edge(3))showStory(chapters.hidden);
-  if(edge(1)){if(!chapters.hidden)showStory(false);else for(const d of document.querySelectorAll('dialog[open]'))d.close();}
-  if(edge(9))panel('help-dialog');
-  if(edge(2))panel('settings-dialog');
-  if(edge(5)&&!document.querySelector('dialog[open]')){
-    if(!chapters.hidden)showStory(false);
-    void begin('play');
-  }
-  lobbyPrevious=current;
-  requestAnimationFrame(pollLobbyController);
-}
-requestAnimationFrame(pollLobbyController);
-
+// Shared menu navigation reaches every chapter, mode, character and settings control.
+menuPadRegister(lobby,{options:()=>{if(!loading)panel('settings-dialog');},triangle:()=>{if(!loading)showStory(chapters.hidden);}});
+menuPadRegister(chapters,{back:()=>showStory(false),options:()=>{if(!loading)panel('settings-dialog');},triangle:()=>showStory(false)});
 window.__PINKWAR_ENTRY=Object.freeze({version:GAME_VERSION,snapshot:()=>({character,mode,view,loading,ios:profile.ios,music:screenMusicSnapshot()})});
 
 

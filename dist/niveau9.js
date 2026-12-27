@@ -61,10 +61,10 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m09-layout.js?v=m09-botanique-v1';
-import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1-optique-1-hf-v1-blender-objects-3';
+import * as L from './m09-layout.js?v=m09-botanique-v1-pweis1';
+import {createM09Art} from './m09-art.js?v=amenagement-pieces-v1-projecteurs-fluides-1-optique-1-hf-v1-blender-objects-3-pweis1';
 import {createReunionFilm} from './m09-reunion-film.js';
-import {createM09Mission} from './m09-mission.js?v=rondes-3-fluidite-1';
+import {createM09Mission} from './m09-mission.js?v=rondes-3-fluidite-1-pweis1';
 import {makeGardenNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m09-story.js?v=nox-radio-1';
@@ -203,7 +203,7 @@ function setupPlayer(baseCollisions){
  collisions=baseCollisions;
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:9});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM09Mission({game,characterId,baseCollisions,hooks:{
-  setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
+  setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),setIrrigation:on=>art.setIrrigation(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,canReunite:()=>reunionCastLoaded,reunion:onReunion}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);

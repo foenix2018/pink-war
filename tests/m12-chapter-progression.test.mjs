@@ -13,7 +13,13 @@ for(const hero of ['ghju','lylu'])test('N12 '+hero+' activates the generators, r
  let m=createM12Mission(options);m.start();
  const enter=stage=>{
   Object.assign(game.player,{x:stage.x,z:stage.z,elevation:stage.y,grounded:true});
-  m.update();game.enemies=[];
+  m.update();
+  if(stage.id==='gen-a'){
+   assert.ok(m.interact(),'repair starts under fire');const remaining=m.hold.remaining;
+   game.player.x+=9;game.time+=3;m.update();assert.equal(m.hold.remaining,remaining);
+   game.player.x=stage.x;game.enemies=[];return;
+  }
+  game.enemies=[];
   if(automaticStage(12,stage.id))m.update();
   else assert.ok(m.interact(),stage.id);
  };

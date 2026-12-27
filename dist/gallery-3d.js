@@ -1,3 +1,4 @@
+import {menuPadRegister} from './menu-pad-navigation.js';
 import {OT01_CODE,canonicalOT01Name} from './ot01-identity.js';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
@@ -79,6 +80,13 @@ function showRempartFallback(name){
 function showRempartControls(active){if(rempartControls)rempartControls.hidden=!active?.rempart;if(rempartFire){rempartFire.textContent=active?.isFiring?.()?'■ ARRÊTER LE TIR':'▶ TESTER LE CANON';rempartFire.setAttribute('aria-pressed',String(!!active?.isFiring?.()));}}
 let companionAudio=null;
 let item=null, requestId=0, running=false, autoRotate=true, bearing=.48, elevation=.18, zoom=1, previousTime=0, exportUrls=[], arReady=false;
+menuPadRegister(viewer,{back:()=>$('viewer-close').click(),frame:(pad,dt)=>{
+ if(!item||questAR?.active||viewer.hidden||canvas.hidden)return;
+ const x=Math.abs(pad.axes?.[2])>.2?pad.axes[2]:0,y=Math.abs(pad.axes?.[3])>.2?pad.axes[3]:0;
+ const z=(pad.buttons?.[6]?.value||0)-(pad.buttons?.[7]?.value||0);
+ if(x||y||Math.abs(z)>.2){autoRotate=false;$('rotation').textContent='⟳ ROTATION AUTO : OFF';bearing-=x*1.6*dt;elevation=Math.max(-1.25,Math.min(1.25,elevation-y*1.25*dt));zoom=Math.max(.62,Math.min(2.5,zoom*Math.exp(z*dt)));}
+}});
+
 let lastCanvasWidth=0,lastCanvasHeight=0,lastPixelRatio=0,renderPending=false,groundTick=0,frameFailure=false;
 const tabletOrMobile=/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
 const previewRatioCap=tabletOrMobile?1.22:1.5;

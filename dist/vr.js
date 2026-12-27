@@ -1,3 +1,4 @@
+import {menuPadBlocksGameplay} from './menu-pad-navigation.js';
 import {ammoDiscFromGame,createAmmoDiscPainter} from './combat-ammo-disc.js?v=munitions-pointilles-2';
 import {createXRStickMotion} from './xr-stick-motion.js';
 import {createXRFrameBudget} from './xr-frame-budget.js';
@@ -531,7 +532,7 @@ export class VRController {
       const commands=this.desktopCommands ||= createPadCommandEdges();
       const {edges}=commands.read(desktop,dt,{menu:phase!=='playing'||skillsConsumed});
       for(const a of edges)actions.add(a);
-      if(skillsConsumed||routeControllerEdges(actions)){
+      if(menuPadBlocksGameplay(desktop)||skillsConsumed||routeControllerEdges(actions)){
        commands.suppressSquare();this.desktopFireBlocked=true;this.heldDesktopCross?.(false,0);
        return {...result,x:0,z:0,turn:0,tilt:0,sprint:false,jumpHeld:false,precision:false,pickup:false};
       }
@@ -762,7 +763,7 @@ export class VRController {
         const elapsed=Math.floor(game.trainingElapsed||0),clock=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0');
         const rack=game.getInteraction?.()?.kind==='range-armory',hover=game.armoryHover;
         const equipped=game.armoryEquippedIndex===game.weaponIndex&&game.time<(game.armoryEquippedUntil||0);
-        const hint=equipped?game.weapon.name+' ÉQUIPÉE · RETOUR AU BOX':rack?(hover!==null&&hover!==undefined?'ARME POINTÉE · GÂCHETTE (2 MAINS)':'ARMURERIE · CLIC STICK '+(settingsOf(this).hand==='left'?'DROIT':'GAUCHE')):clock+' · '+String(game.score).padStart(5,'0')+' PTS · '+(game.trainingActive?'CIBLES ACTIVES':'STICK '+(settingsOf(this).hand==='left'?'DROIT':'GAUCHE')+' : ACTION');
+        const hint=equipped?game.weapon.name+' ÉQUIPÉE · RETOUR AU BOX':rack?(hover!==null&&hover!==undefined?'ARME POINTÉE · GÂCHETTE (2 MAINS)':'ARMURERIE · CLIC STICK '+(settingsOf(this).hand==='left'?'DROIT':'GAUCHE')):clock+' · '+String(game.score).padStart(5,'0')+' PTS · '+(game.trainingActive?(game.trainingDrill==='enemies'?'HOLOGRAMMES ACTIFS':'CIBLES ACTIVES'):'STICK '+(settingsOf(this).hand==='left'?'DROIT':'GAUCHE')+' : ACTION');
         c.fillText(hint,20,111,470);
       }
       texture.needsUpdate = true;

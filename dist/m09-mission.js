@@ -2,7 +2,7 @@ import {assignAuthoredRound} from './authored-patrol.js';
 import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progression.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m09-layout.js?v=rondes-3';
+import * as L from './m09-layout.js?v=rondes-3-pweis1';
 import {GARDEN_REUNION,REUNION_IMPACT,REUNION_DURATION,REUNION_RETURN,SPHERE_EXCHANGE_DURATION} from './m09-reunion-rules.js';
 const noop=()=>{};
 export function createM09Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,baseCollisions=L.buildCollisions()}={}){
@@ -22,7 +22,7 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
   }
   // These visual states still follow every objective, including ordinary
   // advances that do not alter any geometry.
-  h.setDoor('access',gate);h.setLine(!done.has('core'));
+  h.setDoor('access',gate);h.setLine(!done.has('core'));h.setIrrigation?.(done.has('pavilion'));
  }
  function place(p){Object.assign(game.player,{x:p.x,z:p.z,elevation:game.surfaceHeight(p.x,p.z),grounded:true,verticalSpeed:0,yaw:p.yaw||0});}
  function fresh(cp){
@@ -55,7 +55,7 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
    const ids=new Set(groups.get('rondesControle'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesControle');
   }
   const s=L.STAGES[i];game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();save();}
- function advance(){const id=L.STAGES[stage].id;done.add(id);if(id!=='meeting')h.say(id);if(id==='access')h.cue('door');h.cue('stage');world();if(stage===8){completed=true;setStage(9);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
+ function advance(){const id=L.STAGES[stage].id;done.add(id);if(id!=='meeting')h.say(id);if(id==='access')h.cue('door');if(id==='pavilion'){h.cue('valve');h.notice('IRRIGATION CIVILE · DÉBIT RÉTABLI · SURVEILLANCE ISOLÉE');}h.cue('stage');world();if(stage===8){completed=true;setStage(9);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function fight(){
   breached=true;scene={phase:'combat',elapsed:0};world();place(REUNION_RETURN);
   deploy('meeting',[{form:'brute',x:GARDEN_REUNION.impact.x,z:GARDEN_REUNION.impact.z}],true);

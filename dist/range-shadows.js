@@ -17,7 +17,7 @@ const quant=value=>Math.round((Number(value)||0)*16);
 // Signatures reflect renderable motion, not proximity alone. Between frames
 // the plate's deployed or folded end pose remains identical.
 function casterPoseKeys(lights,sim,time,playerCaster,armoryRevision){
- const targets=(sim.targets||[]).map(t=>{
+ const targets=(sim.targets||[]).filter(t=>!t.hologram).map(t=>{
   const pos=targetPosition(t,time);
   const pose=t.hit?Math.min(1,Math.max(0,(time-(t.hitAt??time))/.62)):Math.min(1,Math.max(0,(time-t.born)/.45));
   return {x:pos.x,z:pos.z,key:[t.id,quant(pos.x),quant(pos.y),quant(pos.z),quant(t.radius),Number(!!t.hit),quant(pose)].join(':')};
@@ -66,7 +66,7 @@ export function createRangeShadows(T,{root,lights,obstacles,low=false,casters=[]
     if(!active||disposed||!renderer)return;
     syncMaps();
     if(!mapsActive)return;
-    const targets=sim.targets||[],nextSignature=targets.map(t=>t.id).join(',');
+    const targets=(sim.targets||[]).filter(t=>!t.hologram),nextSignature=targets.map(t=>t.id).join(',');
     const changed=signature!==nextSignature;
     if(changed||time<lastTime||force){applyWorldShadows(root);signature=nextSignature;}
     const poses=trackPoses?casterPoseKeys(lights,sim,time,playerCaster,armoryRevision):null;

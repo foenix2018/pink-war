@@ -1,3 +1,4 @@
+import {menuPadBlocksGameplay} from './menu-pad-navigation.js';
 import {padLook} from './sensitivity-options.js';
 const scaleLook=l=>({...l,x:l.x*padLook(),z:l.z*padLook()});
 import {createHeldCross,createPadCommandEdges,normalizeDesktopGamepad} from './desktop-input.js';
@@ -17,7 +18,7 @@ export function createM02bisPad(){
    if(source!==id){reset();source=id;}
    const press=i=>!!pad.buttons[i]?.pressed;
    const {edges}=commands.read(pad,dt,{menu});
-   const consumed=!menu&&routeControllerEdges(edges);
+   const consumed=menuPadBlocksGameplay(pad)||!menu&&routeControllerEdges(edges);
    const pause=edges.has('pause');
    if(consumed){commands.suppressSquare();cross(false,0);fireBlocked=true;return idle;}
    const repeatCross=cross(!menu&&press(M01_GAMEPAD.jump),dt);

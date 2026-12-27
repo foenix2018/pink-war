@@ -52,5 +52,5 @@ test('Loader shares geometry between chassis copies; animation and the old asset
  assert.match(src,/groups\[stage\+1\]\.g\.clone\(true\)/);
  assert.match(art,/stats\.hotPlant=\{loaded:false\}/);
  assert.match(art,/hotPlant\.attachChassis\(g,stage\)[\s\S]{0,148}assembly\.cradle\(g\)/);
- assert.match(art,/c\.g\.position\.z=assemblyMotion\(c\.g\.position\.z,dt,true\)/);
+ assert.match(art,/c\.g\.position\.z=assemblyMotion\(c\.g\.position\.z,dt\*line\.transport,true\)/);
 });

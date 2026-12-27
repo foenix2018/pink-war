@@ -2,7 +2,7 @@ export function activeMatrices(o){return o.isInstancedMesh?Array.from(o.instance
 export function activeInstanceCount(o){return o.isInstancedMesh?o.count:1;}
 export function eligibleN19Residual(o){
  if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.geometry.attributes.position.usage===35048||o.userData?.blenderResidualN19)return null;
- const n=o.name||'',parents=[];for(let p=o;p;p=p.parent)parents.push(p.name||'');
+ const n=o.name||'',parents=[];for(let p=o;p;p=p.parent){if(p.userData?.pwAnimatedS19Patrol===true)return null;parents.push(p.name||'');}
  const has=re=>parents.some(v=>re.test(v)),mats=Array.isArray(o.material)?o.material:[o.material],type=o.geometry.type;
  if(has(/^Chapitre 19 \/ citadelle Blender$|^N19 Blender|^Intérieur |^ORDRE \/ REC-04|^ORDRE · Défenses|^GAB-1 \/|^CAR-14 \/|^SY-05 \/|^P-07 \/|^Ciel \/|^Écran \/|^Forge \/ coulée|^Bassin \/ eau|^05 \/ écume|^02 \/ reflet/))return null;
  if(!mats.some(m=>m?.isMeshStandardMaterial||m?.isMeshBasicMaterial||m?.isMeshPhysicalMaterial||m?.isMeshStandardNodeMaterial))return null;

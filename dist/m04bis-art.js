@@ -2992,12 +2992,13 @@ export function createM04BisArt(T,scene,{quality='normal',compact=false,onPortal
    if(closingAge!==null&&closingAge>=PORTAL_CLOSE_SECONDS){o.fx.dispose();portals.splice(i,1);}
   }
   for(const d of controls.values()){
-   d.q.material.color.setHex(d.done||d.powered?0x59d0cb:d.available?0xffba70:0x9a3227);
-   if(d.hinge)d.hinge.rotation.z+=( (d.done||d.powered?-(d.travel??.98):d.available?-.19:0)-d.hinge.rotation.z)*Math.min(1,dt*4.5);
+   const progress=Math.max(0,Math.min(1,d.progress??0));
+   d.q.material.color.setHex(d.done||d.powered?0x59d0cb:progress>0?0xf0af42:d.available?0xffba70:0x9a3227);
+   if(d.hinge){const travel=d.travel??.98,target=d.done||d.powered?-travel:progress>0?-travel*(.2+.65*progress):d.available?-.19:0;d.hinge.rotation.z+=(target-d.hinge.rotation.z)*Math.min(1,dt*4.5);}
   }
  }
  return {root,sun,M,openPortal,get ready(){return Promise.all(tasks);},build,update,setDoor(id,v){const d=doors.get(id);if(d)d.target=v?1:0;},
-  setPower(id,v){const d=controls.get(id);if(d)d.powered=!!v;},breach(v){targetPower=v;},
+  setPower(id,v){const d=controls.get(id);if(d)d.powered=!!v;},setProgress(id,v){const d=controls.get(id);if(d)d.progress=Math.max(0,Math.min(1,v));},breach(v){targetPower=v;},
   markDone(id,v=true){const d=controls.get(id);if(d)d.done=!!v;},
   setAvailable(list){const set=new Set(list);for(const [id,d]of controls)d.available=set.has(id);},
   blockingDoors:()=>[...doors].filter(([,d])=>(d.h+.36)*d.open<2).map(([id])=>id),

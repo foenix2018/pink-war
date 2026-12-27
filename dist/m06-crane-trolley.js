@@ -25,5 +25,5 @@ export async function loadM06CraneTrolley(T,root,M,{low=false,fetchImpl=globalTh
  const parts=batch.build(group);for(const mesh of parts)mesh.receiveShadow=!mesh.material.isMeshBasicMaterial;
  for(const i of batch.items)i.geometry.dispose();batch.items.length=0;for(const x of disposable)x.dispose();
  root.add(group);
- return {loaded:true,profile:low?'compact':'standard',triangles,sourceMeshes,meshes:parts.length};
+ return {group,loaded:true,profile:low?'compact':'standard',triangles,sourceMeshes,meshes:parts.length};
 }

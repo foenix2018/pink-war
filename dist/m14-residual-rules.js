@@ -1,7 +1,7 @@
 // N14 physical residual only; all original authored PWM/GLB and animated actors preserved.
 export function eligibleN14Residual(o){
  if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.geometry.attributes.position.usage===35048||o.userData?.blenderTowerEquipment||o.userData?.blenderResidualN14)return null;
- const n=o.name||'',parents=[];let root=null;for(let p=o;p;p=p.parent){parents.push(p.name||'');if(p.name==='M14 — Tour de convergence')root=p;}
+ const n=o.name||'',parents=[];let root=null;for(let p=o;p;p=p.parent){if(p.userData?.pwAnimatedS19Patrol===true)return null;parents.push(p.name||'');if(p.name==='M14 — Tour de convergence')root=p;}
  const has=re=>parents.some(v=>re.test(v)),mats=Array.isArray(o.material)?o.material:[o.material];
  if(!root||has(/^M14 \/ équipements de la Tour modélisés Blender|^M14 \/ équipements d’origine en secours|^Secours \/|Ombres de contact|Ombres douces|^Carte de briefing|écrans de surveillance intégrés|^Affichage mural/))return null;
  if(!mats.some(m=>m?.isMeshStandardMaterial||m?.isMeshBasicMaterial||m?.isMeshStandardNodeMaterial||m?.isMeshBasicNodeMaterial||m?.isMeshPhysicalMaterial))return null;

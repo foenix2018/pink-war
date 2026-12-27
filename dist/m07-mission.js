@@ -11,7 +11,7 @@ import {assignAuthoredRound} from './authored-patrol.js';
 import { WEAPONS, weaponAllowedForCharacter } from './game-logic.js';
 import { configureUnit } from './ligne9-mission.js';
 import { keepPressure } from './ligne9-layout.js';
-import * as L from './m07-layout.js?v=m07-seuil-aval';
+import * as L from './m07-layout.js?v=m07-seuil-aval-pweis1';
 import {m07DossierReachable} from './m07-medical-bay-spec.js?v=lecteur-1';
 
 export const PORTAL_CHARGE = 3.2, PRESSURE_EVERY = 2, ADAPT_EVERY = 9, ADAPT_RADIUS = 7, ADAPTED = .3;
@@ -97,13 +97,13 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
     alive,
     start() {
       done.clear(); said.clear(); reads.clear(); completed = false; adaptations = 0;
-      freshGame(L.START); h.entrySensor(null);setStage(S.lisiere); say('lisiere');
+      freshGame(L.START); h.entrySensor(null);h.setMillFlow?.(false);setStage(S.lisiere); say('lisiere');
     },
     restoreCheckpoint() {
       const at = Math.min(stage, S.sortie), sid = L.STAGES[at].id;
       if (sid === 'cour') done.delete('liaison');
       freshGame(L.STAGES[at].checkpoint);setStage(at);
-      h.entrySensor(entryAlert());
+      h.entrySensor(entryAlert());h.setMillFlow?.(done.has('vanne'));
       if(sid==='sousbois'&&entryAlert())deploy('sousbois',{alert:true});
       for (const name of RESTORE[sid] || []) deploy(name);
       game.state = 'playing'; h.notice('POINT DE CONTRÔLE · ' + L.STAGES[at].label);
@@ -140,7 +140,7 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
       }
       const key = it.id;
       if (key === 'treuil') { say('treuil'); startHold(key); h.notice('PASSERELLE · REMONTÉE EN COURS'); }
-      else if (key === 'vanne') { done.add(key); say('vanneOk'); h.cue('valve'); setStage(S.cascade); deploy('cascade', { alert: false }); say('cascade'); }
+      else if (key === 'vanne') { done.add(key); h.setMillFlow?.(true);h.notice('MOULIN · LA ROUE REÇOIT À NOUVEAU LE COURANT');say('vanneOk'); h.cue('valve'); setStage(S.cascade); deploy('cascade', { alert: false }); say('cascade'); }
       else if (key === 'turbine') { say('turbine'); startHold(key); h.notice('RELAIS · TURBINE EN REMISE EN ROUTE'); }
       else if (key === 'liaison') { say('liaison'); startHold(key); h.notice('LIAISON AEGIS · TRANSMISSION EN COURS'); }
       else return null;

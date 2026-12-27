@@ -25,7 +25,7 @@ import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.
 let arrivalPresentation=null;
 import {createM07RiverSound} from './m07-river-sound.js?v=1';
 import {m07UseIPhoneHorizon} from './m07-iphone-horizon.js?v=1';
-import {POOL,waterY,riverInfo} from './foret.js?v=m07-nord-breche-1-arcades-est-1-optique-1-hf-v1';
+import {POOL,waterY,riverInfo} from './foret.js?v=m07-nord-breche-1-arcades-est-1-optique-1-hf-v1-pweis1';
 import {m07FootKind} from './m07-foot-kind.js';
 import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
@@ -69,10 +69,12 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m07-layout.js?v=m07-nord-breche-1-arcades-est-1';
+import * as L from './m07-layout.js?v=m07-nord-breche-1-arcades-est-1-pweis1';
 const forestStep=p=>{const k=m07FootKind(p.x,p.z,p.elevation||0);return forestGroundSurface(L.areaAt(p.x,p.z),k.kind,k);};
-import {createM07Art} from './m07-art.js?v=architecture-blender-5';
-import {createM07Mission} from './m07-mission.js?v=veille-ferme-rive-est-capteurs-1-fluidite-1';
+import {createM07Art} from './m07-art.js?v=architecture-blender-5-pweis1';
+import {createM07Mission} from './m07-mission.js?v=veille-ferme-rive-est-capteurs-1-fluidite-1-pweis1';
+import {SOURCE_TRACES,createTraceReader,createTraceFX} from './m07-pweis-traces.js';
+const traceReader=createTraceReader();let traceFX=null;
 import {rasterizeCampaignGround,createArrivalModelWarmup} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=veille-lettre-1';
 
@@ -209,7 +211,7 @@ function setupPlayer(baseCollisions){
  collisions=baseCollisions;
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:7});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM07Mission({game,characterId,baseCollisions,extraObstacles:art.world.centre.clinicDoor.boxes,hooks:{
-  entrySensor:id=>art.setEntrySensor(id),
+  entrySensor:id=>art.setEntrySensor(id),setMillFlow:on=>art.setMillFlow(on),
   veillePowered:()=>veilleDock()?.letterReady()===true,
   veilleDoorState:(open,animate)=>art.world.grotte?.controlBarrier?.set(open,animate),
   setObstacles:list=>{collisions=list;veilleCollider=list.find(b=>b.id===VEILLE_PANEL_ID);},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),adapt:spot=>art.adapt({...spot,y:traversal.height(spot.x,spot.z)}),
@@ -246,7 +248,7 @@ function startMission(){playerCover.show(false);veilleDock()?.reset();
  mission.start();art.restoreMemory(mission.reads);lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
- veilleStrike=null;
+ traceReader.stop();traceFX?.update(null);veilleStrike=null;
  arrivalPresentation?.reset();arrivalWarmup?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();
  for(const o of shotMeshes.values())scene.remove(o);shotMeshes.clear();
@@ -287,8 +289,9 @@ function applyVeilleEvent(e){
  }
  return false;
 }
-function interact(){
+function interact(scanned=false){
  if(!running||paused)return;if(reading){closeDocument();return;}
+ if(!scanned){if(traceReader.state())return;const candidate=mission.nearInteraction();if(candidate&&SOURCE_TRACES.has(candidate.id)&&!mission.reads.includes(candidate.log)&&traceReader.start(candidate)){traceFX??=createTraceFX(T,scene,characterId==='lylu'?0x65b7ff:0xff6ba9);notice('SPHÈRE · ANALYSE DES TRACES EN COURS',1.8);return;}}
  const escort=veilleDock()?.begin(game.player,companion,characterId);
  if(escort){audioReady();notice(escort+' SE CONNECTE AU SOCLE VEILLE',2);return;}
  if(!paused&&ordreHumains?.collectNearby())return;
@@ -511,7 +514,8 @@ function gameTick(dt){
  }
  if(running)mission.update(dt);
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
- updateMissionEscort(dt);companionSkills?.update(dt,{game});companionSkills?.flushEffects(armorFx);skillMenu?.refresh();
+ updateMissionEscort(dt);const traceResult=traceReader.update(dt,game.player);traceFX?.update(traceReader.state(),companion?.root);if(traceResult?.cancelled)notice('LECTURE INTERROMPUE · RAPPROCHE-TOI',1.4);else if(traceResult?.it&&mission.nearInteraction()?.id===traceResult.it.id){interact(true);}
+ companionSkills?.update(dt,{game});companionSkills?.flushEffects(armorFx);skillMenu?.refresh();
  ambience?.update(dt,{active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>forestStep(actor),head:xr?.active?renderer.xr.getCamera(camera).position:null},surface:forestStep(game.player),shelter:L.areaAt(game.player.x,game.player.z)==='grotte'?.85:0});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
@@ -596,7 +600,7 @@ function resize(){
  const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
  renderer.setPixelRatio(renderPixelRatio(compactAutoCanvas(profile,activeQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
 }
-function pauseMission(){playerCover.show(false);heroAudio.stop();
+function pauseMission(){traceReader.stop();traceFX?.update(null);playerCover.show(false);heroAudio.stop();
  combatHud?.reset();touchSprinting=false;
  if(!running||paused)return;paused=true;running=false;ambience?.pause?.();cityBed?.mute();riverBedAudio?.mute();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
  touchControls?.reset();pinkControls.reset();document.exitPointerLock?.();pauseMenu.show();
@@ -719,7 +723,7 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M07=Object.freeze({
- snapshot:()=>({humans:ordreHumains?.stats(),nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'m07-sols-v2',acoustics:cityBed?.stats(),streamAudio:riverBedAudio?.stats(),clinicDoor:art?.world.centre.clinicDoor.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({humans:ordreHumains?.stats(),nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'m07-sols-v2',acoustics:cityBed?.stats(),streamAudio:riverBedAudio?.stats(),clinicDoor:art?.world.centre.clinicDoor.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,trace:traceReader.state()?.progress??null,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,

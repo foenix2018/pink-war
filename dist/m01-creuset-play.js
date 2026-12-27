@@ -188,7 +188,7 @@ function approach(snap=seq.snapshot()){
  if(!station)return null;
  const near=a=>isNear(a,p);
  if(snap.stage===1&&snap.commands===0&&snap.readyCommand&&near(station.alternate))return ['stealth','Dériver le sas par le passage latéral'];
- if(snap.readyCommand&&near(objectivePoint(snap)))return ['control',snap.nextCommand];
+ if(snap.readyCommand&&near(objectivePoint(snap))){if(snap.stage===2&&snap.commands===2&&!world.machineryStopped())return null;return ['control',snap.nextCommand];}
  if([1,2,5,6].includes(snap.stage)&&!snap.supplied&&snap.commands&&near(station.supply??station))return ['supply','Prendre une réserve d’urgence'];
  return null;
 }
@@ -204,8 +204,8 @@ function interact(){
     ?after.route==='stealth'?'Dérivation passive engagée. Une patrouille ne sera pas alertée.':'Relance du sas. Les capteurs ont repéré le mouvement.'
     :prior.stage===2&&prior.commands===0?'Premier convoyeur isolé.':
      prior.stage===2&&prior.commands===1?'Portique des vérins arrêté.':
-     prior.stage===4?'Alimentation de la fonderie coupée. La coulée s’arrête.':
-     prior.stage===5?'Poste validé. Sécurise ce palier avant de monter.':
+     prior.stage===4?'Alimentation coupée. Attends le refroidissement, le sas se déverrouillera automatiquement.':
+     prior.stage===5?'Circuit du palier alimenté. Sécurise la passerelle avant de monter.':
      prior.stage===6?'Le réacteur relance le gardien. Prépare-toi.':'Commande validée.',3.2);
   }
  }
@@ -409,9 +409,9 @@ function tick(dt,frame){
  if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
  game.step(dt,{x,z,yaw,moveYaw:xc?.moveYaw??yaw,coverMove,sprint:!coverMove&&sprint,jump,jumpPressed:jumpEdge||c.jumpPressed,crouchToggle:crouch||c.crouchToggle,
   gamepadMoving:c.gamepadMoving,touchMoving:t.x!==0||t.z!==0});
- if(seq.snapshot().foundryActive&&game.time>=nextHeat&&world.hazardAt?.(game.player.x,game.player.z,game.time,game.player.elevation)&&
+ if((seq.snapshot().foundryActive||world.foundryHeat()>.27)&&game.time>=nextHeat&&world.hazardAt?.(game.player.x,game.player.z,game.time,game.player.elevation)&&
     game.player.elevation<world.height(game.player.x,game.player.z)+.55){
-   nextHeat=game.time+.9;game.damage(14);textNotice('Dégage de la coulée !',1.3,true);
+   nextHeat=game.time+.9;game.damage(Math.max(4,Math.round(14*world.foundryHeat())));textNotice(seq.snapshot().foundryActive?'Dégage de la coulée !':'Métal encore brûlant · laisse refroidir !',1.3,true);
  }
  jumpEdge=crouch=false;setCamera(dt,aiming);
  if(melee||c.melee){const {direction}=aimRay();game.melee(direction);}if(charge||c.charge){const {origin,direction}=aimRay();game.throwCharge(origin,direction);}melee=charge=false;

@@ -66,7 +66,7 @@ export function attachControllerJournal(root, read, invoke){
   const was=open,s=read();if(edges.has('journal')&&s.active){set(!open);return true;}
   if(open){
    if(edges.has('pause')){set(false);return false;}
-   if(edges.has('interact'))set(false);
+   if(edges.has('interact')||edges.has('crouch'))set(false);
    else if(edges.has('up')||edges.has('down')||edges.has('left')||edges.has('right')){tab=(tab+names.length+((edges.has('up')||edges.has('left'))?-1:1))%names.length;last='';draw();}
    return was;
   }

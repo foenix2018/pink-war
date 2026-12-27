@@ -7,6 +7,7 @@ import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import * as L from './m12-layout.js?v=centrale238';
 const noop=()=>{};
+const repair=id=>['gen-a','gen-b','gen-c'].includes(id);
 export function createM12Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,civilVans=true}={}){
  const zones=createZoneProgression(12,L);
  const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,resonance:noop,transport:noop,...hooks};
@@ -30,11 +31,11 @@ export function createM12Mission({game,characterId='ghju',hooks={},storage=globa
  }
  function setStage(i){stage=i;const s=L.STAGES[i];syncChapterRound(12,s.id,game,groups,deploy);game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();setResonance(s.id==='assaut'||s.id==='resonance'&&!!hold);save();}
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(id==='relais')renforts.update({stage:id,relayCut:true,active:false});if(id==='assaut')h.say('memory');else if(!L.HOLDS[id])h.say(id);world();if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
- function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(12,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false};h.say(it.id);h.cue('hold');if(it.id==='resonance')setResonance(true);}else advance();}
+ function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(12,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false,last:game.time};if(repair(it.id))h.notice("RÉPARATION NANO · Reste près du coffret. Tu peux te battre pendant la réparation.");h.say(it.id);h.cue('hold');if(it.id==='resonance')setResonance(true);}else advance();}
  const api={get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[];},get opened(){return[];},get pending(){return[];},get n08(){return null;},get resonance(){return resonance;},get hold(){return hold&&hold.total>0?{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:hold.total}:null;},get reinforcements(){return renforts.snapshot();},reinforcementStats:()=>({...renforts.stats(),...neutralization.stats()}),neutralized:id=>neutralization.record(id),airLoot:()=>neutralization.nearby(),collectAirLoot:()=>neutralization.collect(),groups:()=>Object.fromEntries([...groups].map(([id,units])=>[id,{deployed:units.length,alive:alive(id)}])),alive,
  start({resume=false}={}){done.clear();stage=0;completed=false;if(resume)try{const p=JSON.parse(storage?.getItem(key)||'null');if(p?.version===1&&Number.isInteger(p.stage)&&p.stage>0&&p.stage<L.INTERACTIONS.length&&p.done?.length===p.stage&&p.done.every((id,i)=>id===L.INTERACTIONS[i].id)){stage=p.stage;for(const id of p.done)done.add(id);}}catch{}fresh(L.STAGES[stage].checkpoint);setStage(stage);if(stage===0)h.say('intro');},
  restoreCheckpoint(){completed=false;fresh(L.STAGES[Math.min(stage,L.INTERACTIONS.length-1)].checkpoint);setStage(Math.min(stage,L.INTERACTIONS.length-1));h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
- available(id){return !completed&&!hold&&(!L.ENCOUNTERS[id]?.length||zones.active())&&id===L.STAGES[stage].id&&!done.has(id)&&alive(id)===0;},
+ available(id){return !completed&&!hold&&(!L.ENCOUNTERS[id]?.length||zones.active())&&id===L.STAGES[stage].id&&!done.has(id)&&(repair(id)||alive(id)===0);},
  nearInteraction(){const p=game.player;return L.INTERACTIONS.find(i=>!zones.automatic(i)&&api.available(i.id)&&Math.abs(p.elevation-i.y)<1.2&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius)||null;},
  interact(){if(game.state!=='playing')return null;zones.enter(game.player,stage,deploy);const it=api.nearInteraction();if(!it)return null;begin(it);return it;},
  update(){if(completed||game.state!=='playing')return;
@@ -46,6 +47,14 @@ export function createM12Mission({game,characterId='ghju',hooks={},storage=globa
 
   if(resonance){game.companionAmplifyUntil=Math.max(game.companionAmplifyUntil||0,game.time+.35);if(!game.companionWard||game.companionWard.remaining<=0||game.companionWard.until<game.time+.12){game.companionWard={until:game.time+1.0,remaining:8,resonance:true};}}
   if(hold){
+   if(repair(hold.id)){
+    const o=L.INTERACTIONS[stage],p=game.player,t=game.time;
+    const linked=Math.abs(p.elevation-o.y)<1.65&&Math.hypot(p.x-o.x,p.z-o.z)<3.25;
+    if(!linked)hold.until+=Math.max(0,t-hold.last);
+    if(hold.linked!==linked&&!linked)h.notice('LIAISON SUSPENDUE · Reviens près du coffret pour reprendre.');
+    if(hold.linked===false&&linked)h.notice('LIAISON RÉTABLIE · Réparation en cours.');
+    hold.linked=linked;hold.last=t;
+   }
    // Show the first delivery if the authored fight was cleared unusually fast.
    // A blocked pad, failed flight or later reinforcements never gate progression.
    const incoming=hold.id==='assaut'?renforts.stats():null;

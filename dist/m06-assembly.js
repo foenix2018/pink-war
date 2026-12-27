@@ -5,6 +5,8 @@ export const ASSEMBLY_RAIL=Object.freeze({x:68,head:-8,tail:52,floor:1.2});
 export const assemblyZone=z=>z>=36?0:z>=14?1:2;
 export const zonePower=(running,cuts,z)=>!!running&&!cuts.has('disj-'+(assemblyZone(z)+1));
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+export function approachMachine(value,target,dt,rate){const step=Math.max(0,Math.min(.1,Number(dt)||0))*rate;return value+Math.sign(target-value)*Math.min(Math.abs(target-value),step);}
+export function conveyorTarget(running,cuts){return running&&!cuts.has('disj-2')?1:0;}
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export function assemblyPose(time,offset,energized=true,reduced=false){
  const u=((time+offset)%9+9)%9;
@@ -119,13 +121,14 @@ export function createM06Assembly(T,root,M,{low=false}={}){
   const tip=new T.Mesh(sphere,hot);tip.position.set(0,-.235,.56);tip.scale.setScalar(.115);wrist.add(tip);
   armList.push({base,swivel,elbow,wrist,status,tip,offset,z:o.z});
  }
- function update(t,running,cuts,reduced){
+ function update(t,running,cuts,reduced,dt=1/60){
   let active=0,scanning=0;
   for(const a of armList){
-   const on=zonePower(running,cuts,a.z),idle=!on||reduced;
+   const on=zonePower(running,cuts,a.z),idle=!on||reduced;a.dt=dt;
    if(on)active++;
-   if(!idle||!a.poseIdle){
+   if(!idle||!a.poseIdle||(!reduced&&!on&&a.lastPose&&(Math.abs(a.lastPose.bend-.12)+Math.abs(a.lastPose.reach-.27)+Math.abs(a.lastPose.sweep-.03)>.0001))){
     const p=assemblyPose(t,a.offset,on,reduced);
+    if(!on&&!reduced){const q=a.lastPose||p;for(const k of ['sweep','bend','reach'])p[k]=approachMachine(q[k],p[k],a.dt||0,1.4);p.scan=0;}a.lastPose={...p};
     a.swivel.rotation.y=p.sweep;
     a.elbow.rotation.x=p.bend;
     a.wrist.position.z=1.28+p.reach*.33;a.wrist.rotation.x=-p.bend*.83;

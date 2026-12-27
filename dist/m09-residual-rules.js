@@ -2,7 +2,7 @@
 // Water motion, mist, bloom, airborne petals, actor/animation effects remain runtime.
 export function eligibleN09Residual(o){
  if(!o.isMesh||o.isSkinnedMesh||!o.geometry?.attributes.position||o.geometry.attributes.position.usage===35048||o.userData?.blenderBotanicalEquipment||o.userData?.blenderJanusAnnex||o.userData?.blenderResidualN09)return null;
- const names=[];let root=null;for(let p=o;p;p=p.parent){names.push(p.name||'');if(p.name==='N09 · Les Jardins suspendus · Blender')root=p;}
+ const names=[];let root=null;for(let p=o;p;p=p.parent){if(p.userData?.pwAnimatedS19Patrol===true)return null;names.push(p.name||'');if(p.name==='N09 · Les Jardins suspendus · Blender')root=p;}
  const has=re=>names.some(n=>re.test(n)),mats=Array.isArray(o.material)?o.material:[o.material];
  if(!root||has(/^Blender \/|M09 · équipements de culture Blender|M09 · JANUS et annexes Blender|Serres · vannes et manomètres|JANUS · régulateurs du socle|Atmosphère locale|Cascade ·|Bassin ·|Canal du déversoir|Pétales dans le vent|Volume du projecteur|halo|brume|mist|poussière|rayon lumineux|embruns/i))return null;
  if(!mats.some(m=>m?.isMeshStandardMaterial||m?.isMeshBasicMaterial||m?.isMeshStandardNodeMaterial||m?.isMeshBasicNodeMaterial))return null;

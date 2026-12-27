@@ -70,7 +70,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m12-layout.js?v=centrale238';
 import {createResonanceMemoryAudio} from './m12-resonance-audio.js';
 import {createM12Art} from './m12-art.js?v=blender-aegis-residual-2';
-import {createM12Mission} from './m12-mission.js?v=centrale238-fluidite-1';
+import {createM12Mission} from './m12-mission.js?v=pweis-reparation-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup} from './campaign-encounter-performance.js';
 let arrivalWarmup=null;
@@ -517,7 +517,7 @@ function updateHUD(){
  const it=reading?null:mission.nearInteraction(),airLoot=!reading&&!!mission.airLoot(),stageInfo=L.STAGES[mission.stage];const technical=!reading&&!it?art.technical252.context(game.player):null;combatHud.setContext(airLoot?'Pièce électronique':it?.label||technical);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 12 · '+(area?.label||'Refuge AEGIS'),detail:stageInfo?.label||''});
- $('prompt').style.display=it||airLoot||technical?'block':'none';if(it||airLoot||technical)$('prompt').textContent='F / R3 · '+(airLoot?'Récupérer la pièce électronique':it?.label||technical);
+ $('prompt').style.display=it||airLoot||technical?'block':'none';if(it||airLoot||technical)$('prompt').textContent='F / R1 · '+(airLoot?'Récupérer la pièce électronique':it?.label||technical);
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');

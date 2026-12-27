@@ -1,3 +1,4 @@
+import {registerCampaignFixture} from './campaign-optics.js?v=1';
 // Physical tube luminaires, shared buffers and one batch per material.
 // Soft, depth-tested halos supplement the scene's existing lights; no light per tube.
 export function createNeonFixtures(T,parent,{low=false,metal=null,back=null,distantThreshold=125}={}){
@@ -42,6 +43,11 @@ export function createNeonFixtures(T,parent,{low=false,metal=null,back=null,dist
   const across=new T.Vector3().crossVectors(axis,normal).normalize();
   const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(across,axis,normal));
   const centre=new T.Vector3(...position),radius=Math.min(.046,Math.max(.012,size[order[1]]*.24));
+  // The emitter is registered at the constructed diffuser, after its batch frame.
+  // Non-emissive brackets/backplates are not considered. The shared canvas is
+  // a camera reflection, not an extra point light or a second geometry halo.
+  const source=centre.clone().applyMatrix4(frame),facing=centre.clone().add(normal).applyMatrix4(frame);
+  registerCampaignFixture(root,{position:source.toArray(),aim:facing.toArray(),color:colour,size,local:true,kind:thin===1?'ceiling':'strip',power:.39});
   const count=Math.ceil(length/2.8),pitch=length/count,p=palette(colour);
   for(let i=0;i<count;i++){
    const at=centre.clone().addScaledVector(axis,(i-(count-1)/2)*pitch),len=Math.max(.025,pitch-(count>1?.10:radius*1.4));

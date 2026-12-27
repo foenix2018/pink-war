@@ -21,13 +21,19 @@ function clearBoss(g,m){
  const boss=g.enemies.find(e=>e.bastionRx);assert.ok(boss,'BASTION must spawn inside its annex');
  boss.hp=0;m.update();assert.ok(m.bossDefeated);
 }
+function dock(m){
+ if(!m.pilot)return;
+ for(let i=0;i<120;i++)m.steer(1,0,1/60);
+ for(let i=0;i<85;i++)m.steer(0,-1,1/60);
+ assert.equal(m.pilot,null);
+}
 function use(g,m,it){
  if(it.id==='extraction'&&!m.bossDefeated)clearBoss(g,m);
  place(g,it.x,it.z,it.y);m.update(); // entry deploys the current wave
  g.enemies=[];
  if(automaticStage(10,it.id))m.update();
  else assert.ok(m.interact(),it.id);
- if(m.hold){g.time+=L.HOLDS[it.id]+.01;m.update();}
+ dock(m);if(m.hold){g.time+=L.HOLDS[it.id]+.01;m.update();}
  assert.notEqual(m.stageId,it.id);
 }
 
@@ -62,7 +68,7 @@ test('archive transfer starts at the terminal and continues while the player mov
  const p=L.INTERACTIONS[5];g.enemies=[];
  assert.equal(m.interact(),null,'cannot initiate remotely');
  place(g,p.x,p.z,p.y);m.update();g.enemies=[];
- assert.ok(m.interact());assert.equal(m.hold.name,'archives');
+ assert.ok(m.interact());assert.ok(m.pilot);m.steer(0,-1,.1);assert.equal(m.pilot.z,-70.25);m.recall();assert.equal(m.pilot,null);assert.ok(m.interact());dock(m);assert.equal(m.hold.name,'archives');
  place(g,15,-69,12);g.time+=20;m.update();
  assert.equal(m.stageId,'confinement');assert.ok(m.done.includes('archives'));
 });
@@ -90,7 +96,7 @@ test('the live HUD waypoints guide the player around the fountain, reception des
    assert.ok(g.player.elevation>=-.02);
   }
   assert.ok(frames<14000,'guidance trapped the player '+JSON.stringify({stage:m.stageId,player:g.player,target:L.guideTarget(m.stage,g.player)}));
-  if(!auto){assert.ok(m.interact());if(m.hold){g.time+=L.HOLDS[it.id]+.01;m.update();}}
+  if(!auto){assert.ok(m.interact());dock(m);if(m.hold){g.time+=L.HOLDS[it.id]+.01;m.update();}}
  }
  use(g,m,L.INTERACTIONS.at(-1));
  assert.ok(m.completed);

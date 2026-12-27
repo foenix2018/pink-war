@@ -68,6 +68,11 @@ function frittedGlass(geometry,material){
 
 export function createHideoutDoors(layout,materials,{low=false,doorKit}={}){
  const state=createHideoutDoorState(layout),root=new T.Group();root.name='Portes coulissantes en verre dépoli';root.userData.blender=!!doorKit;
+ // These compact instance buffers are rebuilt for each camera. The static
+ // room-visibility cache must not classify their changing contents by the
+ // first set of leaves: it can set all six shared batches' layers to zero
+ // while their colliders remain solid. Keep their own per-leaf frustum test.
+ root.userData.toujoursVu=true;root.userData.planqueVivant=true;
  const box=(size,position)=>bevelBox(...size,.012,low?1:2).applyMatrix4(matrix(position));
  // A one-metre-wide leaf; instances scale to each doorway. Four shared draws
  // cover all leaves, rather than one draw for every rail, seal and glazing.

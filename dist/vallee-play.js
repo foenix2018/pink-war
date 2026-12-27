@@ -86,13 +86,7 @@ function ligne(texte){
 function fermerConversation(adieu=false){
  if(!parler)return;const c=parler.c;parler=null;writeHidden($('dialogue'),true);document.body.classList.remove('en-conversation');pitch=.02;clear();if(adieu)dire(c.nom+' — '+c.adieu,4);
 }
-let croix=[];
-function manetteConversation(){
- const pad=[...(navigator.getGamepads?.()||[])].find(p=>p?.connected);if(!pad)return;
- const now=pad.buttons.map(b=>b.pressed),bord=i=>now[i]&&!croix[i],L=[...$('dit-choix').children],k=Math.max(0,L.indexOf(document.activeElement));
- if(bord(12))L[(k+L.length-1)%L.length].focus();if(bord(13))L[(k+1)%L.length].focus();if(bord(5))L[k].click();else if(bord(1))fermerConversation(true);croix=now;
-}
-
+// Dialogue : navigation commune de la manette (questions et retour).
 // ---- porte du sas
 const vantaux=()=>rendu?.zones.get('antre')?.pieces;
 function bougerPorte(dt){
@@ -201,8 +195,7 @@ async function boot(){
    const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});if(c.pause)togglePause();
    if(playing&&!paused){
     temps+=dt;const player=game.player;
-    if(parler)manetteConversation();
-    else{
+    if(!parler){
      const st=touch.state,orbit=touch.step(Math.min(.066,dt));
      if(canLook())rotateLook(c.lookX*dt+(st.lookDX*TOUCH_LOOK_YAW+orbit*TOUCH_LOOK_HOLD),c.lookY*dt+st.lookDY*TOUCH_LOOK_PITCH);else{touch.releaseLook();if(mouseDrag||document.pointerLockElement===canvas)clearMouseLook();}
      st.lookDX=st.lookDY=0;const fixe=leaving,mx=fixe?0:clamp(c.moveX+st.x,-1,1),mz=fixe?0:clamp(c.moveZ+st.z,-1,1),saut=!fixe&&(c.jump||st.jump||jumpPressed);

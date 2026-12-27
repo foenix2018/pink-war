@@ -1,3 +1,4 @@
+import {installMenuPadNavigation,dedicatedPadMenuOpen,menuDirection,createMenuDirectionRepeat} from './menu-pad-navigation.js';
 // Prefer the browser's standard mapping. Raw HID devices must match a known
 // DualShock 4 signature: treating a resting trigger as a stick caused drift.
 export const DESKTOP_DEADZONE = .2;
@@ -56,14 +57,20 @@ export function createHeldCross(){
 }
 export const SQUARE_HOLD=.45, TRIANGLE_REPEAT_DELAY=.36, TRIANGLE_REPEAT_INTERVAL=.19;
 export function createPadCommandEdges(){
- const previous=new Set();let heldSquare=0,squareLong=false,squareBlocked=false,repeatAt=0,nextBlocked=false,source=null,ready=false;
- function reset(){previous.clear();heldSquare=0;squareLong=false;squareBlocked=false;repeatAt=0;nextBlocked=false;source=null;ready=false;}
+ const previous=new Set(),menuRepeat=createMenuDirectionRepeat();let menuClock=0;let heldSquare=0,squareLong=false,squareBlocked=false,repeatAt=0,nextBlocked=false,source=null,ready=false;
+ function reset(){previous.clear();heldSquare=0;squareLong=false;squareBlocked=false;repeatAt=0;nextBlocked=false;source=null;ready=false;menuClock=0;menuRepeat(null,0);}
  function read(pad,dt,{menu=false}={}){
   if(!pad){reset();return {actions:{},edges:new Set()};}
   const key=identity(pad),d=Math.max(0,Math.min(.1,Number(dt)||0)),actions={},edges=new Set();
   if(key!==source){reset();source=key;}
   if(!ready){if(!active(pad))ready=true;return {actions,edges};}
   for(const a of Object.keys(DESKTOP_BUTTONS)){const down=desktopActionPressed(pad,a);actions[a]=down;if(down&&!previous.has(a)&&a!=='melee')edges.add(a);}
+  menuClock+=d;
+  // The weapon carousel and journal own their actions; give them stick and
+  // held directional navigation without ever turning stick movement into
+  // combat shortcuts outside these two visible overlays.
+  const menuDir=dedicatedPadMenuOpen()?menuRepeat(menuDirection(pad),menuClock):menuRepeat(null,menuClock);
+  if(menuDir)edges.add(menuDir);
   const square=actions.melee,wasSquare=previous.has('melee');
   if(menu&&square)squareBlocked=true;
   if(square&&!squareBlocked){if(!wasSquare){heldSquare=0;squareLong=false;}heldSquare+=d;
@@ -82,11 +89,11 @@ export function createPadCommandEdges(){
 // Canonical labels for HUD, help and options guide.
 export const CONTROLLER_GUIDE=Object.freeze([
  ['left-stick','Stick gauche','Se déplacer'],['right-stick','Stick droit','Orienter la caméra'],
- ['cross','✕ Croix','Saut / double saut selon tenue'],['circle','○ Rond','Accroupi / couvert • valider l’arme'],
+ ['cross','✕ Croix','Saut / double saut selon tenue'],['circle','○ Rond','Menu : retour • jeu : accroupi / couvert • valider l’arme'],
  ['square','□ Carré','Appui court : poing/pied • appui long 0,45 s : charge'],
  ['triangle','△ Triangle','Arme suivante (maintenir pour défiler) • ○ valide'],
  ['l1','L1','Recharger'],['r1','R1','Interagir / ouvrir / fermer / valider'],
- ['l2','L2','Viser'],['r2','R2','Tirer'],['l3','L3','Courir'],['dpad','Croix directionnelle','← Grenade • ↑ Arc • → Grappin • ↓ Bouclier selon tenue'],
+ ['l2','L2','Viser'],['r2','R2','Tirer'],['l3','L3','Courir'],['dpad','Croix directionnelle','Menu : naviguer • jeu : ← Grenade • ↑ Arc • → Grappin • ↓ Bouclier selon tenue'],
  ['options','OPTIONS','Pause'],['share','SHARE / pavé tactile','Journal de mission']
 ]);
 export function createControllerGuide(doc=globalThis.document){
@@ -133,3 +140,6 @@ export class DesktopGamepadInput {
     return selected;
   }
 }
+
+// The independent menu observer is shared even in pages with no running 3D loop.
+if(typeof document!=='undefined')installMenuPadNavigation({pads:new DesktopGamepadInput(),readPads:readGamepadList});

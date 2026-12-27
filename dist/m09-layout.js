@@ -57,11 +57,13 @@ function baseBuildCollisions({open=[]}={}){
  gardenRailCache??=attachGardenRailShots(DATA,linkEnds,linkPoint);
  return[...gardenRailCache.map(b=>({...b})),...cultureTubeCollisions(),...terraceDecks,...bridgeDecks,...DOORS.filter(d=>!open.includes(d.id)).map(d=>({kind:'sas fermé ORDRE',x:d.x,z:d.z,hx:d.width/2,hz:.25,y:d.y,height:d.height,doorId:d.id}))];
 }
-export const INTERACTIONS=Object.freeze(PLAN.objectives.map(i=>({...i})));
+// Physical standing point beside the authored eastern fertigation manifold (-58.247759,23.556,-12.891).
+export const M09_VALVE=Object.freeze({x:-58.247759,z:-11.15,y:22,radius:1.75});
+export const INTERACTIONS=Object.freeze(PLAN.objectives.map(i=>i.id==='pavilion'?{...i,...M09_VALVE,label:'Rétablir l’irrigation et isoler les capteurs'}:{...i}));
 const hints=[
  'Le lecteur d’accès est devant le sas rose. Ouvre-le pour infiltrer les Jardins.',
  'Suis les tubes roses à gauche. Entre dans la serre par la baie vitrée ouverte.',
- 'Sors de la serre par sa baie nord-ouest et emprunte l’escalier du palier botanique.',
+ 'Sors par la baie nord-ouest, monte au palier botanique puis rejoins les vannes du bac hydroponique est.',
  'La grande passerelle traverse le ravin. Ses garde-corps bordent les cascades.',
  'Monte les marches centrales vers la terrasse circulaire. Les deux trajectoires se rejoignent ici.',
  'L’escalier du nord rejoint la grande serre. Le terminal est devant l’arbre biotique.',

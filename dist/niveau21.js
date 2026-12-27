@@ -41,6 +41,7 @@ import {createCompanionSkills} from './companion-skills.js';
 import {createCompanionMenu} from './companion-menu.js';
 import {createArmorFeedback,MELEE_POSE} from './armor-feedback.js';
 import {createMissionXR} from './mission-xr.js';
+import {createMineReader,MINE_WALL_READER,scanNear} from './m21-pweis-scan.js';
 import {levelArrow} from './objective-arrow.js';
 import {showMissionFailure} from './mission-failure.js';
 import {mountNoxConsole} from './m21-nox-console.js?v=1';
@@ -116,6 +117,7 @@ let phase='surface',step=0,card=false,bulkhead=false,running=false,paused=false,
  melee=false,charge=false,lampOn=false,beamAt=-10,signalReference=250,noticeUntil=0,descentAge=0,descentStart=null,journal=null,
  game,fieldRadio=createFieldRadio(),hack=null,radioLine=null,radioPulseAt=0,rig=null,weapon,companion,fx,xr,touch,gallery=null,loadingGallery=null,upperCave=null,upperCaveKit=null,egressOpened=false,exitReached=false,patrols=null,ascent=null,robotFactory=null,colliders=[],doorCount=-1,alarmCleared=false,serviceDoorVoice=null,serviceDoorSample=null,audio,foley,wind,windFilter;
 const skills=createCompanionSkills({characterId:hero,mission:2,mode:'campaign'});
+const mineReader=createMineReader();let scanFound=false;
 const sablesBodies=new Map();
 let sablesGuardReady=null;
 function warmSablesGuards(){
@@ -200,7 +202,7 @@ function resetBodies(){
  sablesBodies.clear();enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();heroAudio.stop();
 }
 function pose(x,z,a,y){yaw=a;pitch=0;const p=game.player;Object.assign(p,{x,z,elevation:y??traversal.height(x,z,0,.3),yaw:a,grounded:true,verticalSpeed:0,crouched:false});Object.assign(game.planarVelocity,{x:0,z:0});}
-function stateWrite(){save(saveKey,JSON.stringify({phase:phase==='gallery'?'gallery':'surface',step,card,bulkhead,noxPlan,egressOpened,exitReached,completed:exitReached}));}
+function stateWrite(){save(saveKey,JSON.stringify({phase:phase==='gallery'?'gallery':'surface',step,card,bulkhead,scanFound,noxPlan,egressOpened,exitReached,completed:exitReached}));}
 function status(){const labels=['Suivre le signal de '+speaker+' au chaud-froid.','Explorer les galeries de la mine.','Ouvrir le sas d’ORDRE au bout de la galerie ouest.','Rétablir l’alimentation locale.','Pirater le signal avec '+speaker+' dans la salle Radio.','Copier les ordres dans les archives. Chercher les dossiers d’unités.',fromCampaign&&!noxPlan?'Récupérer le plan de NOX-1 dans les archives.':'Revenir à la console radio : faire couper l’émission à '+speaker+'.',exitReached?'Sortie atteinte. Rejoindre les Jardins suspendus au chapitre 09.':'Signal coupé. Monter par la passerelle le long des murs et suivre la grotte jusqu’à la sortie.'];hud.setObjective({label:'LES SABLES MUETS',detail:labels[step]});}
 function closeInterlude(){reading=false;if(finishPanel.open)finishPanel.close();stableReset();last=0;}
 async function advanceInterlude(vr=false){
@@ -234,7 +236,7 @@ function newGame(){
 }
 function getGallery(){
  if(!loadingGallery)loadingGallery=Promise.all([
-  import('./m21-hub.js?v=archives-2'),import('./m21-blueprints.js?v=archive-3'),
+  import('./m21-hub.js?v=archives-2-pweis1'),import('./m21-blueprints.js?v=archive-3'),
   import('./m21-archive-terminal.js?v=1'),import('./m21-upper-cave.js?v=sortie-1'),
  ]).then(([m,b,terminal,cave])=>{
   if(!mine)mine=buildMine(T,under,{low});
@@ -390,10 +392,10 @@ async function checkpoint(wanted=null){
  if(switching)return;switching=true;
  try{
   const prev=wanted??(()=>{try{return JSON.parse(read(saveKey,'null'))}catch{return null}})();
-  step=0;card=false;bulkhead=false;egressOpened=false;exitReached=false;journal=null;openFile=null;reading=false;archiveComputer?.close();hack=null;radioLine?.removeFromParent();$('radio-progress').hidden=true;lampOn=false;descentAge=0;resetBodies();stableReset();newGame();$('archive').hidden=true;$('fade').style.opacity=0;
+  step=0;card=false;bulkhead=false;scanFound=false;mineReader.reset();egressOpened=false;exitReached=false;journal=null;openFile=null;reading=false;archiveComputer?.close();hack=null;radioLine?.removeFromParent();$('radio-progress').hidden=true;lampOn=false;descentAge=0;resetBodies();stableReset();newGame();$('archive').hidden=true;$('fade').style.opacity=0;
   if(finishPanel.open)finishPanel.close();
   if(prev?.phase==='gallery'){
-   await getGallery();step=clamp(Number(prev.step)||1,1,7);card=step>=2;bulkhead=step>=3;
+   await getGallery();step=clamp(Number(prev.step)||1,1,7);card=step>=2;bulkhead=step>=3;scanFound=card||!!prev.scanFound;
    mine.takeBadge(card);mine.setGate(bulkhead,true);
    egressOpened=step===7&&Boolean(prev.egressOpened??prev.exitReached);
    exitReached=step===7&&Boolean(prev.exitReached);
@@ -414,11 +416,11 @@ async function checkpoint(wanted=null){
 }
 // Dehors, la recherche se fait au chaud-froid (aucun repère) ; dans la mine, le point de guidage mène à l'étape en cours.
 function guideMine(){
- if(!running||paused||reading||hack||phase!=='gallery'||!gallery)return null;
+ if(!running||paused||reading||hack||mineReader.active||phase!=='gallery'||!gallery)return null;
  const doors=gallery.doors,station=key=>gallery.stations[key],par=(porte,but)=>gallery.isDoorOpen(porte)?but:{...doors[porte],y:0,label:but.label},p=game.player;
  const vers=(o,label)=>o&&{x:o.x,z:o.z,y:o.baseY??o.y??0,label};
  let but=null;
- if(!card)but=vers({x:MINE_CARD.x,z:MINE_CARD.z,y:0},'Registre et badge');
+ if(!card)but=scanFound?vers({x:MINE_CARD.x,z:MINE_CARD.z,y:0},'Registre et badge'):vers(MINE_WALL_READER,'Plaque de maintenance de la mine');
  else if(!bulkhead)but=vers({x:MINE_GATE.x,z:MINE_GATE.z,y:0},'Sas d’ORDRE');
  else if(step<=3)but=par('energy',vers({x:station('power').x,z:station('power').z,y:0},'Alimentation'));
  else if(step===4||step===6)but=par('sync',vers({x:station('relay').x,z:station('relay').z,y:0},'Console radio'));
@@ -427,11 +429,12 @@ function guideMine(){
  return but&&levelArrow([{id:'mine',...but}],{done:[],available:()=>true},p,yaw);
 }
 function near(){
- if(!running||paused||reading||hack)return null;const p=game.player;
+ if(!running||paused||reading||hack||mineReader.active)return null;const p=game.player;
  if(phase==='surface')return shaftDist(p.x,p.z)<4.35?['descend','Descendre dans la mine']:null;
  if(phase!=='gallery')return null;
  const close=(x,z,r=1.77)=>Math.hypot(p.x-x,p.z-z)<r&&p.elevation<.68;
  if(!card&&close(MINE_CARD.x,MINE_CARD.z))return ['badge','Consulter le registre et prendre le badge'];
+ if(!card&&!scanFound&&scanNear(p))return ['wall-scan','Scanner la plaque sur la paroi'];
  if(!bulkhead&&close(MINE_GATE.x,MINE_GATE.z))return ['bulkhead','Déverrouiller le sas d’ORDRE'];
  if(!mine.clear)return null;
  const egress=gallery.doors.egress,exit=upperCaveKit?.M21_UPPER_CAVE_EXIT;
@@ -453,15 +456,17 @@ function near(){
 }
 function toggleLamp(){if(!running||paused||reading||phase==='descent')return false;lampOn=!lampOn;lampAction.set(lampOn);camera();return lampOn;}
 function interact(){
- audioReady();if(hack)return;const id=near()?.[0];
+ audioReady();if(hack||mineReader.active)return;const id=near()?.[0];
  if(!id){if(phase==='gallery')toggleLamp();return;}
  if(id==='descend'){
   if(phase!=='surface')return;phase='descent';descentAge=0;descentStart=cam.position.clone();stableReset();
   void getGallery().catch(()=>{});say('Une échelle. Je passe devant pour sonder la galerie.',4);
  }else if(id==='cave-exit'){
   exitReached=true;egressOpened=true;stateWrite();status();showInterludeEnd();
+ }else if(id==='wall-scan'){
+  if(mineReader.start(game.player)){showMineBeam();say('Je lis les anciennes marques. Reste près de la paroi.',2);}
  }else if(id==='badge'){
-  card=true;mine.takeBadge(true);step=Math.max(step,2);stateWrite();status();ping(true);
+  card=true;scanFound=true;mine.takeBadge(true);step=Math.max(step,2);stateWrite();status();ping(true);
   say('Le registre indique un transfert des puits à une société écran du Directoire. Un ancien badge ouvre le sas ouest.',7);
  }else if(id==='bulkhead'){
   if(!card){say('Lecteur hors réseau. Cherche le badge dans la galerie de droite.');return;}
@@ -511,6 +516,13 @@ function interact(){
   }
  }
 }
+function showMineBeam(){
+ if(!radioLine){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));radioLine=new T.Line(g,new T.LineBasicMaterial({color:accent,transparent:true,opacity:.65,toneMapped:false}));radioLine.frustumCulled=false;}
+ radioLine.material.color.setHex(accent);scene.add(radioLine);$('radio-progress').hidden=false;$('radio-progress').value=0;
+}
+function tickMineReader(dt){if(!mineReader.active)return;const outcome=mineReader.tick(dt,game.player);if(outcome){radioLine?.removeFromParent();$('radio-progress').hidden=true;if(outcome==='done'){scanFound=true;stateWrite();ping(true);say('Une trace de maintenance conduit au registre dans la galerie de droite. Le badge est encore là-bas.',5);}else say('Lecture interrompue. Approche-toi de la paroi.',2);return;}
+ const a=companion?.root?.position||{x:game.player.x,y:game.player.elevation+1.4,z:game.player.z};const attr=radioLine.geometry.attributes.position;attr.setXYZ(0,a.x,a.y,a.z);attr.setXYZ(1,MINE_WALL_READER.wallX+(mineReader.progress-.5)*.8,MINE_WALL_READER.wallY-.18+mineReader.progress*.36,MINE_WALL_READER.wallZ-.035);attr.needsUpdate=true;$('radio-progress').value=mineReader.progress;
+}
 function startHack(mode){
  hack={mode,left:3.2};$('radio-progress').hidden=false;$('radio-progress').value=0;
  say(mode==='cut'?'Je neutralise l’émetteur. Reste à portée.':'Je me branche. Il me faut quelques secondes pour isoler le canal.',4.5);
@@ -519,7 +531,7 @@ function startHack(mode){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));
   radioLine=new T.Line(g,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.65,toneMapped:false}));radioLine.frustumCulled=false;
  }
- scene.add(radioLine);
+ radioLine.material.color.setHex(0xffffff);scene.add(radioLine);
 }
 function tickHack(dt){
  if(!hack)return;const q=gallery.stations.relay,p=game.player;
@@ -575,7 +587,7 @@ function descent(dt){
  if(wind)wind.gain.setTargetAtTime(.18*(1-v)+.016,audio.currentTime,.21);
  if(v!==1||switching)return;
  switching=true;getGallery().then(()=>{
-  card=bulkhead=egressOpened=exitReached=false;step=1;mine.takeBadge(false);mine.setGate(false,true);
+  card=bulkhead=scanFound=egressOpened=exitReached=false;mineReader.reset();step=1;mine.takeBadge(false);mine.setGate(false,true);
   for(const id of Object.keys(gallery.doors))gallery.setDoor(id,false,true);gallery.setAlarm(false);
   gallery.setPower(false);gallery.setRelay(false);gallery.setArchive(false);blueprints.setPowered(false);
   initScene(under,'gallery');pose(0,0,P);spawnPatrols();updateBroadcast();stateWrite();status();tracks.reset();
@@ -732,7 +744,7 @@ function update(dt){
    }
    beamAt=game.time+clamp(.24+d/72,.24,3.8);}
   if(d<48&&!loadingGallery)void getGallery().catch(()=>{});
- }else{tickHack(dt);const clear=mine.clear;mine.animate(dt);gallery.animate(game.time,dt);if(clear!==mine.clear||gallery.doorColliders().length!==doorCount)syncSolids();if(game.time>noticeUntil)$('comms').hidden=true;}
+ }else{tickMineReader(dt);tickHack(dt);const clear=mine.clear;mine.animate(dt);gallery.animate(game.time,dt);if(clear!==mine.clear||gallery.doorColliders().length!==doorCount)syncSolids();if(game.time>noticeUntil)$('comms').hidden=true;}
  hud.setGuide(guideMine());hud.setContext(near()?.[1]);hud.update(game,{journalPosition:{x:p.x,z:p.z}});
 }
 function render(t,frame){
@@ -777,7 +789,7 @@ $('start').disabled=false;$('status').textContent=rendererLabel(renderer)+' · '
 $('start').onclick=async()=>{audioReady();$('start').disabled=true;try{await checkpoint(params.get('fresh')==='1'?{phase:'surface'}:null);}catch(e){$('status').textContent='Réessaie le chargement du secteur.';$('start').disabled=false;console.error(e);}};
 void installPinkWarsSoldier(T,desert.scene,hero,mats).then(r=>{rig=r;scene.add(r.model.root);r.model.root.visible=false;}).catch(e=>console.warn('Sables / modèle 3P',e));
 if(qa)window.__PINK_M21={
- state:()=>({damageFX:enemyDestructionFX?.stats(),suit:game?.hideoutArmorLevel,jetpack:game?.player.jetpackActive,boundary:perimeter.stats(),dust:dust.stats(),surface:desert.sandStats,obstacles:colliders.length,hero,phase,step,card,bulkhead,egressOpened,exitReached,noxPlan,noxDecoded,hack:hack?.mode??null,radio:fieldRadio.read(),gateClear:mine?.clear,tracks:tracks.count,game:!!game,running,pose:game&&{x:game.player.x,z:game.player.z,y:game.player.elevation},lampOn,signal:game&&signal(shaftDist(game.player.x,game.player.z)),archive:journal,models:!!rig,enemies:game?.enemies.map(e=>({id:e.id,form:e.form,x:e.x,z:e.z,y:e.elevation,ambush:!!e.isServiceAmbush,wave:e.serviceWave??0,source:e.serviceSource,visible:enemyMeshes.get(e.id)?.visible,modelLoaded:e.form!=='trooper'||!!enemyMeshes.get(e.id)?.userData.state?.actor,grounded:e.grounded,rotors:e.rotorHp})),power:gallery?.read(),stats:gallery?.stats,patrols:patrols?.stats(),ascent:ascent?.stats(),upperCave:upperCave?.stats,mineStats:mine?.stats,audio:foley?.stats(),draws:renderer.info.render.calls}),
+ state:()=>({damageFX:enemyDestructionFX?.stats(),suit:game?.hideoutArmorLevel,jetpack:game?.player.jetpackActive,boundary:perimeter.stats(),dust:dust.stats(),surface:desert.sandStats,obstacles:colliders.length,hero,phase,step,card,scanFound,wallScan:mineReader.active?mineReader.progress:null,bulkhead,egressOpened,exitReached,noxPlan,noxDecoded,hack:hack?.mode??null,radio:fieldRadio.read(),gateClear:mine?.clear,tracks:tracks.count,game:!!game,running,pose:game&&{x:game.player.x,z:game.player.z,y:game.player.elevation},lampOn,signal:game&&signal(shaftDist(game.player.x,game.player.z)),archive:journal,models:!!rig,enemies:game?.enemies.map(e=>({id:e.id,form:e.form,x:e.x,z:e.z,y:e.elevation,ambush:!!e.isServiceAmbush,wave:e.serviceWave??0,source:e.serviceSource,visible:enemyMeshes.get(e.id)?.visible,modelLoaded:e.form!=='trooper'||!!enemyMeshes.get(e.id)?.userData.state?.actor,grounded:e.grounded,rotors:e.rotorHp})),power:gallery?.read(),stats:gallery?.stats,patrols:patrols?.stats(),ascent:ascent?.stats(),upperCave:upperCave?.stats,mineStats:mine?.stats,audio:foley?.stats(),draws:renderer.info.render.calls}),
  walk:(x,z,count=1)=>{yaw=Math.atan2(game.player.x-x,game.player.z-z);for(let i=0;i<count;i++){keys.add('KeyW');update(1/60);}keys.delete('KeyW');},
  locate:(x,z,a)=>{pose(x,z,a??yaw);perimeter.update(game.player,phase==='surface');camera();},
  seek:(i)=>{if(phase!=='descent')throw Error('not descending');for(let k=0;k<i;k++)descent(.08);},
