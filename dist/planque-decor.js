@@ -1,7 +1,7 @@
 // La planque : pièces calculées dans Blender (m18-rendu.js), posées dans l'ancien refuge à la place de ce qu'elles remplacent.
 import {lecteur} from './decor-compact.js';
 import {collectRefugeLamps} from './planque-lens.js?v=4-campaign';
-import {createM18Rendu} from './m18-rendu.js?v=optique-1';
+import {createM18Rendu} from './m18-rendu.js?v=optique-1-refuge-circulation-2';
 import {chargerVisibilite,createVisibles} from './decor-visible.js';
 import {viderPieces,reunirRestes,PLANQUE_VIVANT} from './planque-coupe.js';
 // `boite` : volume habitable (x0,y0,z0,x1,y1,z1) ; `plafond` : hauteur à partir de laquelle on ne garde rien en vue de plan ;

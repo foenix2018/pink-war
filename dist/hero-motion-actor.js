@@ -21,7 +21,12 @@ export function createHeroMotionActor(data,{legacyIdle=null,label='Squelette de 
         actions[next].time=['walk','walkRifle','run'].includes(state)?((previous.time/previous.getClip().duration-oldStrike+nextStrike+1)%1)*actions[next].getClip().duration:nextStrike*actions[next].getClip().duration;
       }
       state=next;
-      for(const [key,a] of Object.entries(actions)){const target=authored?(gait.weights[key]||0):Number(key===state);weights[key]+=(target-weights[key])*(1-Math.exp(-dt*11));if(gait?.lockFlight&&cMoving.has(key))weights[key]=0;a.setEffectiveWeight(weights[key]);a.timeScale=key==='idle'||key==='rifle'?1:speed;}
+      for(const [key,a] of Object.entries(actions)){const target=authored?(gait.weights[key]||0):Number(key===state);weights[key]+=(target-weights[key])*(gait?.snap?1:1-Math.exp(-dt*11));if(gait?.lockFlight&&cMoving.has(key))weights[key]=0;a.timeScale=key==='idle'||key==='rifle'?1:speed;}
+      // A take-off may suppress a nearly full-weight walking clip. Normalize
+      // the remaining authored pose instead of blending against bind pose.
+      // No leg contact, physical state or root motion is changed here.
+      if(gait?.lockFlight){let total=0;for(const w of Object.values(weights))total+=w;if(total<1e-8){const key=cMoving.has(next)?'idle':next;weights[key]=1;total=1;}for(const key of Object.keys(weights))weights[key]/=total;}
+      for(const [key,a] of Object.entries(actions))a.setEffectiveWeight(weights[key]);
       if(authored)for(const c of data.clips){
         if(!c.mocap?.moving)continue;
         const a=actions[c.name],duration=c.duration,phase=gait.clock/c.mocap.cycles+c.mocap.offset;

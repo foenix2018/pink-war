@@ -1,5 +1,6 @@
 import {createLaserFX} from './laser-fx.js';
 import {createCombatFX} from './combat-fx.js';
+import {readMeleeBodyImpact} from './melee-body-contact.js';
 
 // All combatants share the same bounded buffers and pulse-light pool.
 export function createCampaignCombatEffects(T,scene,characterId='ghju',{low=false}={}){
@@ -9,6 +10,7 @@ export function createCampaignCombatEffects(T,scene,characterId='ghju',{low=fals
     event(e){
       if(['shot','companion-shot','partner-shot','enemy-shot','turret-shot'].includes(e.type))laser.shot(e);
       if(e.type==='impact'){impacts.impact(e);laser.impact(e);}
+      else{const visual=readMeleeBodyImpact(e);if(visual){impacts.impact(visual);laser.impact(visual);}}
     },
     update(game,dt,camera){laser.update(game.bullets,dt,game);impacts.update(dt,camera);},
     reset(){laser.reset();impacts.reset();},

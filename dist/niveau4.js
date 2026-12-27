@@ -32,6 +32,7 @@ import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js'
 import {frameDelta} from './frame-timing.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js?v=janus-shadow-cache-1';
 import {applyFPSCameraMotion} from './fps-motion.js';
+import {visualStance} from './posture-visual.js';
 import {playEndCinematic} from './end-cinematic.js';
 import {upgradeForWebGPU} from './webgpu-upgrade.js';
 import {createCameraFeel} from './camera-feel.js';
@@ -340,9 +341,10 @@ function snapCamera(){
  const p=game.player,eye=characterId==='lylu'?1.71:1.61,optic=weaponOptic(game.weapon),normal=view==='fps'?72:64;
  camera.fov=normal+(optic?(magnifiedFov(normal,optic.magnification)-normal)*aimBlend:0);
  camera.rotation.set(pitch+weaponFeel.state.pitch*.18,yaw+weaponFeel.state.yaw*.07,0,'YXZ');
- if(view==='fps')camera.position.set(p.x,p.elevation+eye-(p.crouched?.55:0),p.z);
+ const stance=visualStance(camera,p,game.time,{obstacles:game.obstacles,standing:eye});
+ if(view==='fps')camera.position.set(p.x,p.elevation+eye-.55*stance,p.z);
  else{
-  const start={x:p.x,y:p.elevation+eye-.2-(p.crouched?.45:0),z:p.z},dist=4.2;
+  const start={x:p.x,y:p.elevation+eye-.2-.45*stance,z:p.z},dist=4.2;
   const end={x:p.x+Math.sin(yaw)*dist*Math.cos(pitch)+Math.cos(yaw)*.65,y:start.y-Math.sin(pitch)*dist,z:p.z+Math.cos(yaw)*dist*Math.cos(pitch)-Math.sin(yaw)*.65};
   playerCover.cameraEnd(end);
   let nearest=1;

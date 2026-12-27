@@ -148,7 +148,7 @@ def cour(k,rg):
         r=R(k,x,Y,z,np.pi/2 if 1 else 0);[r.b('noyer',0,.44,-.17+j*.125,L,.036,.11,.010,2) for j in range(4)];[r.t('acierb',[(e*L*.38,.01,-.18),(e*L*.38,.41,-.18),(e*L*.38,.41,.22),(e*L*.38,.01,.22)],.018,8,.04,3) for e in(-1,1)]
     for x,z in((-8.35,30.0),(9.6,33.4),(-8.35,23.0),(3.6,23.2)): cachepot(k,x,Y,z,.26,rg,.48,'terrec' if x<0 else 'terren');buisson(k,x,Y+.82,z,.36,1.25,rg,26)
     # poste de garde au pied du grand escalier, lessive entre les mâts, groupe, projecteurs
-    sacs(k,3.35,29.9,np.pi/2,3,6,rg,Y,'jute');sacs(k,3.85,31.05,0,2,6,rg,Y,'jute');malle(k,9.2,Y,29.7,1.5);malle(k,9.2,Y+.35,29.7,1.62,.66,.28,.40,'sable');projecteur(k,9.7,Y,27.9,-2.2);projecteur(k,-8.5,Y,26.2,.9);groupe(k,9.5,Y,35.2,1.57)
+    sans_sacs(3,6,rg);sans_sacs(2,6,rg);malle(k,9.2,Y,29.7,1.5);malle(k,9.2,Y+.35,29.7,1.62,.66,.28,.40,'sable');projecteur(k,9.7,Y,27.9,-2.2);projecteur(k,-8.5,Y,26.2,.9);groupe(k,9.5,Y,35.2,1.57)
     linge(k,(-8.55,Y+2.35,24.9),(-8.55,Y+2.35,35.9),rg,.16,('toile','toilek','drapb','couv','drap'),.5)
     danger(k,4.7,8.3,29.45,29.60,Y)
     # dessous de l'escalier : réserve

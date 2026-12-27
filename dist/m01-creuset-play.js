@@ -1,3 +1,5 @@
+import {applyFPSCameraMotion} from './fps-motion.js';
+import {visualStance} from './posture-visual.js';
 import {trackArmorTarget} from './armor-contact.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
@@ -234,7 +236,7 @@ touch=createPinkWarsTouch(canvas,{onFire(v){audioReady();held=v;if(v)fire.press(
  onNext:()=>action('next'),onReload:()=>action('reload'),onCrouch:()=>action('crouch'),onPause:()=>pause.show(),swipeLook:true,
  onAimView:a=>{const to=a==='enter'?'fps':'third';if(view===to||!settingsView.canChange(to))return false;settingsView.onSelect(to);return true;}});
 function setCamera(dt,aiming){
- const p=game.player,eye=p.elevation+(blue?1.71:1.61)-(p.crouched?.53:0),third=view==='third'&&rig&&!xr?.active;
+ const p=game.player,eye=p.elevation+(blue?1.71:1.61)-.53*visualStance(cam,p,game.time,{obstacles:game.obstacles,standing:blue?1.71:1.61,drop:.53,tracked:!!xr?.active}),third=view==='third'&&rig&&!xr?.active;
  cam.position.set(p.x,eye,p.z);cam.rotation.set(pitch,yaw,0,'YXZ');
  lookAim+=(Number(aiming)-lookAim)*(1-Math.exp(-dt*13));
  const optic=weaponOptic(game.weapon),fov=third?64:67;cam.fov=optic?fov+(magnifiedFov(fov,optic.magnification)-fov)*lookAim:fov;
@@ -243,6 +245,7 @@ function setCamera(dt,aiming){
   let u=1;for(const bx of cameraColliders){const t=shotIntersection(a,b,bx);if(t!==null)u=Math.min(u,Math.max(.05,t-.05));}
   cam.position.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);
  }
+ if(!third)applyFPSCameraMotion(cam,game,{yaw,active:running&&!paused,tracked:!!xr?.active});
  lamp.intensity=lampOn?37:0;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
  const ads=flatSightPose(optic,lookAim);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);MELEE_POSE.apply(weapon,game);weapon.visible=!third;cover.show(Boolean(third));
 }
@@ -430,6 +433,7 @@ function tick(dt,frame){
  finishStep(seq.tick(dt,{inside:currentSector(seq.snapshot().stage,game.player),active:game.enemies.length,onWave:wave}));
  if(!running)return;
  if(weapon.userData.index!==game.weaponIndex){weapon.userData.setVariant(game.weaponIndex);outfitArms?.fit();}
+ weapon.userData.setMovementState?.({time:game.time,dt,velocity:game.playerVelocity,yaw,pitch,grounded:game.player.grounded&&!game.player.jetpackActive,verticalSpeed:game.player.verticalSpeed,crouched:game.player.crouched,aiming:lookAim,sprinting:sprint,tracked:xr?.active||view==='third'});
  weapon.userData.setCombatState?.({weaponSpec:game.weapon,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0});
  weapon.userData.setFlash?.(running,game.time);weapon.userData.animateHands?.(Number(firing),firing?.34:.18,game.reloadRemaining>0?.8:0,dt);
  if(seq.snapshot().stage===7&&game.player.z>354&&game.time>noticeEnd)radio.launch('sortie',game.time);

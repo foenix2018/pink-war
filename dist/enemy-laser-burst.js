@@ -49,6 +49,15 @@ function plasmaAtlas(T) {
 
 const footprint={m12:.45, bloom:.8, vortex:1.04, groza40:.94, lance:1.26, iem:1.1};
 const LIFE=.38;
+// Preserve the approved plasma atlas and palette. Weight the first compact
+// compression, not the number of sparks: fewer far-reaching rays on mobile.
+export function impactVisualProfile(e,low=false){
+ const power=Math.max(.55,Math.min(1.25,Number(e.power)||1));
+ const chassis=chassisRadius(e.targetForm,e.targetScale);
+ const size=(footprint[e.weapon]??1)*Math.sqrt(power)*Math.max(.66,Math.min(1.28,Math.sqrt(chassis/3.5)));
+ const heavy=chassis>=4.5;
+ return {size,heavy,rays:e.weapon==='m12'?4:low?(heavy?8:6):(heavy?13:10),hold:heavy?.18:.145};
+}
 export function createEnemyLaserBurst(T,group,low=false) {
   const capacity=low?6:12, jets=low?10:19;
   const slots=Array.from({length:capacity},()=>({
@@ -77,9 +86,8 @@ export function createEnemyLaserBurst(T,group,low=false) {
 
   function emit(e,tint) {
     const s=slots[cursor];cursor=(cursor+1)%capacity;
-    const power=Math.max(.55,Math.min(1.25,Number(e.power)||1));
-    const chassis=chassisRadius(e.targetForm,e.targetScale);
-    s.size=(footprint[e.weapon]??1)*Math.sqrt(power)*Math.max(.7,Math.min(1.16,Math.sqrt(chassis/3.5)));
+    const response=impactVisualProfile(e,low);
+    s.size=response.size;s.hold=response.hold;s.heavy=response.heavy;
     s.age=0;s.phase=Math.random()*Math.PI*2;
     s.normal.copy(e.normal||up);
     if(!(s.normal.lengthSq()>.001) || !Number.isFinite(s.normal.lengthSq()))s.normal.copy(up);
@@ -89,14 +97,14 @@ export function createEnemyLaserBurst(T,group,low=false) {
     s.center.set(e.x,e.y,e.z).addScaledVector(s.normal,.036);
     // Saturated vapour keeps even a pale beam recognisable against a white core.
     s.color.copy(tint).multiply(tint);
-    s.count=e.weapon==='m12'?4:jets;
+    s.count=response.rays;
     for(let i=0;i<s.count;i++){
       const ray=s.rays[i], angle=s.phase+i*2.4+Math.random()*.55;
       const cos=Math.cos(angle), sin=Math.sin(angle);
       ray.axis.copy(s.u).multiplyScalar(cos).addScaledVector(s.v,sin)
         .addScaledVector(s.normal,.15+Math.random()*.95).normalize();
       ray.width.copy(s.v).multiplyScalar(cos).addScaledVector(s.u,-sin);
-      ray.life=.13+.24*Math.random();ray.speed=2.1+Math.random()*5.4;
+      ray.life=.12+.18*Math.random();ray.speed=(s.heavy?1.9:2.6)+Math.random()*3.1;
       ray.thick=.007+.012*Math.random();
     }
   }
@@ -118,20 +126,20 @@ export function createEnemyLaserBurst(T,group,low=false) {
       s.age+=dt;
       if(s.age>=LIFE)continue;
       active++;
-      const t=s.age,k=s.size,flash=Math.max(0,1-t/.135),gas=Math.max(0,1-t/.25);
+      const t=s.age,k=s.size,flash=Math.max(0,1-t/s.hold),gas=Math.max(0,1-t/(s.heavy?.28:.235));
       if(gas>0){
-        const radius=k*(.095+.37*(1-Math.exp(-16*t)));
+        const radius=k*(.13+.31*(1-Math.exp(-22*t)));
         const angle=s.phase+t*2.5;
         axis.copy(s.u).multiplyScalar(Math.cos(angle)).addScaledVector(s.v,Math.sin(angle));
         side.copy(s.v).multiplyScalar(Math.cos(angle)).addScaledVector(s.u,-Math.sin(angle));
-        center.copy(s.center).addScaledVector(s.normal,k*.8*t);
+        center.copy(s.center).addScaledVector(s.normal,k*.35*t);
         quad(0,center,axis,side,radius,radius*.92,s.color,gas*1.35);
         quad(0,center,side,axis,radius*.72,radius*.8,s.color,gas*gas);
         quad(1,center,s.u,s.v,radius*1.5,radius*1.5,s.color,gas*.88);
         if(flash>0){
-          quad(3,center,axis,side,k*.56,k*.56,s.color,flash*.8);
-          quad(1,center,s.u,s.v,k*.98,k*.042,s.color,flash*.94);
-          quad(1,center,s.u,s.v,k*.28,k*.28,white,flash*1.65);
+          quad(3,center,axis,side,k*.43,k*.43,s.color,flash*.58);
+          quad(1,center,s.u,s.v,k*.66,k*.048,s.color,flash*.68);
+          quad(1,center,s.u,s.v,k*.32,k*.32,white,flash*1.8);
         }
       }
       for(let i=0;i<s.count;i++){

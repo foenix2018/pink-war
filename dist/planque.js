@@ -11,6 +11,8 @@ import {mountWorkshopEclipse,workshopEclipseOffer} from './workshop-eclipse.js';
 import {restoreHudContrast} from './hud-appearance.js';
 import {WORKSHOP_APPROACH,workshopBenchPoint} from './aegis-workshop-placement.js';
 import {localShadowMapsAllowed,applyWorldShadows} from './world-shadows.js';
+import {applyFPSCameraMotion} from './fps-motion.js';
+import {visualStance} from './posture-visual.js';
 import {createRefugeShadowCadence,refugeCameraClearance} from './hub-performance.js?v=hub-ios-ultra-1';
 import {RESISTANCE_ROOMS,REFUGE_SUN_DIRECTION} from './aegis-resistance-layout.js';
 import {chooseCreatorLaunch,fromStart} from './creator-mode.js';
@@ -52,10 +54,10 @@ import {ArenaGame,WEAPONS,clamp,segmentBox} from './game-logic.js';
 import {graphicsProfile,createCompatibleRenderer,renderPixelRatio,rendererBackend} from './renderer-policy.js';
 import {frameDelta} from './frame-timing.js';
 import {loadHideoutArt} from './hideout-art.js?v=spheres-hall-2';
-import {createPlanqueDecor} from './planque-decor.js?v=6-halos-campagne-optique-1';
+import {createPlanqueDecor} from './planque-decor.js?v=6-halos-campagne-optique-1-circulation-2';
 import {createRefugeLensFlares} from './planque-lens.js?v=4-campaign';
 import {createLightBudget} from './light-budget.js';
-import {planqueSolides,planqueVide} from './planque-solides.js?v=1';
+import {planqueSolides,planqueVide} from './planque-solides.js?v=3-circulation';
 import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-raccords-1';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {arriveeSurface,valleeURL} from './vallee-route.js';
@@ -81,9 +83,9 @@ import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js'
 import {installPinkWarsSoldier} from './level2-player.js';
 import {setScreenMusic} from './menu-music.js';
 import {GAME_VERSION} from './launch-ui.js';
-import {createCivilHero} from './lylu-civil-hideout.js?v=lylu-corps-9';
+import {createCivilHero} from './lylu-civil-hideout.js?v=lylu-corps-9-biomeca-3';
 import {strikePhase,sessionBlow} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
-import {createMeleeLimbFX,createWorldStrikeFX} from './melee-limb-fx.js?v=2';
+import {createMeleeLimbFX,createWorldStrikeFX} from './melee-limb-fx.js?v=3-flow';
 import {meleeCombo} from './armor-combat.js';
 import {ECHELLE,ECHELLE_SOLIDE,creerAlerte,condamnerEchelle} from './planque-alerte.js';
 import {alerteActive,alerteURL,contreAttaqueURL} from './i3-recit.js';
@@ -326,7 +328,7 @@ async function boot(){
    // Trois pièces à la fois sur ordinateur, une seule sur téléphone : la mémoire reste basse pendant la préparation.
    let faites=0;const file=[...decor.zones],prendre=async()=>{for(let id;id=file.shift();){await decor.charger(id).catch(error=>console.warn('Planque / pièce conservée',id,error));progress(.9+.08*++faites/decor.zones.length,'Pièces du refuge');}};
    await Promise.all(Array.from({length:mobileRefuge?1:3},prendre));
-   decor.remplacer(art.root);await decor.voir().catch(error=>console.warn('Planque / visibilité',error));const refaites=decor.zones.filter(decor.pret);art.layout.colliders=art.layout.colliders.filter(c=>!planqueVide(refaites,c)).concat(planqueSolides(refaites));
+   decor.remplacer(art.root);art.root.userData.residentBakedLounge=decor.pret('repos');await decor.voir().catch(error=>console.warn('Planque / visibilité',error));const refaites=decor.zones.filter(decor.pret);art.layout.colliders=art.layout.colliders.filter(c=>!planqueVide(refaites,c)).concat(planqueSolides(refaites));
   }
   // Non-blocking: the active map loads separately from refuge startup.
   const defaultMap=nextHideoutChapter(profile)||profile.lastChapter||1;
@@ -1391,14 +1393,14 @@ const fitnessAnchor=id=>id==='dumbbells'?{...FITNESS_PROGRAMS[id].anchor,...GYM_
 function updatePlayerCamera(){
  if(view==='third'){
   const live=game.player,p=training?fitnessAnchor(training.id):gabSeatBlend>.01?{x:live.x+(GAB_PLAYER_SOFA.x-live.x)*gabSeatBlend,z:live.z+(GAB_PLAYER_SOFA.z-live.z)*gabSeatBlend,elevation:live.elevation-.40*gabSeatBlend}:live,sy=Math.sin(cameraYaw),cy=Math.cos(cameraYaw),distance=2.55;
-  const y=(p.elevation||0)-(p.crouched?.44:0),start={x:p.x,y:y+1.40,z:p.z},end={x:p.x+sy*distance+cy*.32,y:y+1.85-Math.sin(cameraPitch)*distance,z:p.z+cy*distance-sy*.32};
+  const y=(p.elevation||0)-.44*visualStance(third,p,game.time,{obstacles:art.layout.colliders,standing:1.40,drop:.44,tracked:!!training||gabSeatBlend>.01}),start={x:p.x,y:y+1.40,z:p.z},end={x:p.x+sy*distance+cy*.32,y:y+1.85-Math.sin(cameraPitch)*distance,z:p.z+cy*distance-sy*.32};
   const fraction=refugeCameraClearance(start,end,art.layout.colliders,art.doorColliders,training?.id==='rower'?'Gym rameur':null,segmentBox);
   third.position.set(start.x+(end.x-start.x)*fraction,start.y+(end.y-start.y)*fraction,start.z+(end.z-start.z)*fraction);
   const closeExercise=training&&['rower','mat','treadmill','bag'].includes(training.id),lead=closeExercise?.12:.75;
   third.lookAt(p.x-sy*lead,y+(closeExercise?.95:1.40)+Math.sin(cameraPitch)*.8,p.z-cy*lead);
  }
  if(view==='visit'){
-  const p=game.player;visit.position.set(p.x+(GAB_PLAYER_SOFA.x-p.x)*gabSeatBlend,p.elevation+((civilMode?civil?.faceHeight:null)??1.65)-(p.crouched?.48:0)-.46*gabSeatBlend,p.z+(GAB_PLAYER_SOFA.z-p.z)*gabSeatBlend);visit.rotation.set(cameraPitch,cameraYaw,0,'YXZ');
+  const p=game.player;visit.position.set(p.x+(GAB_PLAYER_SOFA.x-p.x)*gabSeatBlend,p.elevation+((civilMode?civil?.faceHeight:null)??1.65)-.48*visualStance(visit,p,game.time,{obstacles:art.layout.colliders,standing:(civilMode?civil?.faceHeight:null)??1.65,drop:.48,tracked:!!training||gabSeatBlend>.01})-.46*gabSeatBlend,p.z+(GAB_PLAYER_SOFA.z-p.z)*gabSeatBlend);visit.rotation.set(cameraPitch,cameraYaw,0,'YXZ');if(!training&&gabSeatBlend<.01&&!opened&&!paused&&!leaving)applyFPSCameraMotion(visit,game,{yaw:cameraYaw});else visit.userData.fpsMotion?.driver.reset();
  }
 }
 function mountGymActivity(content){

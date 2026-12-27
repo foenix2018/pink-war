@@ -1,3 +1,5 @@
+import {applyFPSCameraMotion} from './fps-motion.js';
+import {visualStance} from './posture-visual.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 // INTERLUDE II — La signature, sur le moteur commun (héros GHJU / LYLU réel, caméra FPS / 3P, HUD et pause communs).
@@ -269,7 +271,7 @@ function loadRig(){
 }
 function chooseView(next){view=next;savePreferredView(view);if(next==='third')void loadRig();updateCamera();return true}
 function updateCamera(){
- const pp=game.player,y=pp.elevation+(pp.crouched?.98:1.67);
+ const pp=game.player,y=pp.elevation+1.67-.69*visualStance(camera,pp,game.time,{obstacles:game.obstacles,standing:1.67,drop:.69});
  camera.position.set(pp.x,y,pp.z);camera.rotation.set(pitch,yaw,0,'YXZ');
  const model=rig?.model;if(model)model.root.visible=view==='third';
  if(view==='third'&&model){
@@ -280,6 +282,7 @@ function updateCamera(){
   for(const box of game.obstacles){if(box.noCollision)continue;const hit=segmentBox(start,end,box);if(hit!==null)limit=Math.min(limit,Math.max(.03,hit-.045))}
   camera.position.set(start.x,start.y,start.z).lerp(new T.Vector3(end.x,end.y,end.z),limit);
  }
+ if(view==='fps')applyFPSCameraMotion(camera,game,{yaw,active:playing&&!paused});
  camera.updateMatrixWorld(true);
 }
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2100000/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false)}

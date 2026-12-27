@@ -169,7 +169,7 @@ export function createLaserFX(T,scene,palette={}) {
     // Very near impacts can be between the player and the rendered barrel. Do not draw backwards.
     const ahead=muzzle&&start&&(event.x-muzzle.x)*(muzzle.x-start.x)+(event.y-muzzle.y)*(muzzle.y-start.y)+(event.z-muzzle.z)*(muzzle.z-start.z)>=0;
     const from=event.reflected?event.trailStart:ahead?muzzle:start;
-    if(from&&event.type!=='blade-parry'){
+    if(!event.meleeVisual&&from&&event.type!=='blade-parry'){
       const to={x:event.x,y:event.y,z:event.z};
       queueResidual(from,to,event.hostile&&event.form==='scuttler'&&!event.reflected?eyeFlashProfile:profile,event);
     }
@@ -201,7 +201,7 @@ export function createLaserFX(T,scene,palette={}) {
         color:surfaceTint??event.color??profile.color,diameter,life,max:life});
       if(contactMarks.length>contactCapacity)contactMarks.shift();
     }
-    if(!event.hostile&&!event.launcher&&event.y>=-.15&&event.y<2.6){
+    if(!event.meleeVisual&&!event.hostile&&!event.launcher&&event.y>=-.15&&event.y<2.6){
       groundAfterglow.push({x:event.x,z:event.z,color:event.color??profile.color,size:Math.min(2.4,.65+profile.radius*12),life:.19,max:.19});
       if(groundAfterglow.length>footprintCapacity)groundAfterglow.shift();
     }

@@ -157,8 +157,15 @@ function braise(material,force){
  material.onBeforeCompile=shader=>{shader.uniforms.pwForce=force;shader.fragmentShader='uniform float pwForce;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.05,1.0,clamp(pwForce,0.0,1.0));');};
  material.customProgramCacheKey=()=>'pw-braise';
 }
+export function decorAssetURL(name,root){
+ const url=new URL(name,root);
+ // A targeted refuge revision invalidates the changed geometry and its
+ // lightmaps (WebP and compressed iPhone ASTC), not other campaign assets.
+ if(new URL(root).pathname.endsWith('/assets/planque/')&&/^(couloir|armes|quai|cour|centre|ouest|rue)(?:\.bin\.gz|-lm(?:-m)?\.(?:webp|pwt\.gz))$/.test(name))url.searchParams.set('v','refuge-circulation-2');
+ return url;
+}
 async function binary(name,root){
- const response=await fetch(new URL(name,root));if(!response.ok)throw Error('Décor absent : '+name);
+ const response=await fetch(decorAssetURL(name,root));if(!response.ok)throw Error('Décor absent : '+name);
  const bytes=new Uint8Array(await response.arrayBuffer());
  if(bytes[0]!==0x1f)return bytes.buffer;
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -184,7 +191,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
  // Pile de matières du lieu : chargée une fois, partagée par toutes les pièces.
  const roles=astc&&fusion_&&PILES[dossier]||null;let pileMaps=null;
  const empiler=()=>pileMaps??=Promise.all(roles.map(r=>petite(`mat-${r}-m`,dossierDe(r)))).then(L=>pile(T,L));
- const loader=new T.TextureLoader(),shared=new Map(),zones=new Map(),load=(f,d=ROOT)=>loader.loadAsync(new URL(f,d).href);
+ const loader=new T.TextureLoader(),shared=new Map(),zones=new Map(),load=(f,d=ROOT)=>loader.loadAsync(decorAssetURL(f,d).href);
  const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);white.channel=1;white.needsUpdate=true;const rameaux=new Map();
  const macro=dossier!=='m18'?(astc?petite('mat-macro',DOSSIER.m01):load('mat-macro.webp',DOSSIER.m01)).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;return t;}):Promise.resolve(null);
  async function surface(role){

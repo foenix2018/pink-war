@@ -1,3 +1,4 @@
+import {visualStance} from './posture-visual.js';
 import {CELL_SOURCE,createCellState,cellInteraction,stepCell,loadCell} from './m02-pweis-cell.js?v=1';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
@@ -86,7 +87,7 @@ const equipped=official?(await import('./nano-forge.js')).readNanoProfile(hero,s
 const p={...START,y:0}, keys=new Set(), stick={x:0,z:0};
 const padInput=createM02bisPad(),motion=createM02bisMobility();
 let mobilitySuit=official?equipped:rehearsalSuit(query);
-const feet=()=>p.y+motion.elevation, eyeDrop=()=>motion.crouched?CROUCH_DROP:0;
+const feet=()=>p.y+motion.elevation, eyeDrop=stance=>CROUCH_DROP*stance;
 let jumpPressed=false,crouchToggle=false,touchJump=false,vrLow=false,grappleSystem=null,grappleFX=null,arcFX=null,arcControl=null,bindArc=null;
 function clearMobilityInput(){jumpPressed=crouchToggle=touchJump=false;}
 let screenView=resolveM01View(location.search),changeView=()=>{},xr=null,pausedXR=false;
@@ -398,22 +399,23 @@ function lighting(x,z){
  decor.pluie(camera.position,now/1000);
  if(veilleProps)veilleProps.group.visible=decor.visible('radio')||decor.visible('soins');
 }
-function cameraFor({now=0,dt=0,moving=false,sprint=false,fire=false}={}){
+function cameraFor({now=camera.userData.pwStance?.time??0,dt=0,moving=false,sprint=false,fire=false}={}){
  lighting(p.x,p.z);
  const model=rig?.model;
  if(xr?.active){fpsView?.update(hudGame(),{visible:false});if(model)model.root.visible=false;xr.syncPose();return;}
+ const stance=visualStance(camera,{...p,elevation:feet(),crouched:motion.crouched},now,{standing:1.68,drop:CROUCH_DROP,ceiling:mobilityCeiling(p.x,p.z,p.y,stage)});
  camera.rotation.set(p.pitch,p.yaw,0,'YXZ');
  if(screenView==='third'&&model){
-  const pose=m01Shoulder(p,feet()-eyeDrop(),shoulderClear(),end=>playerCover.cameraEnd(end));
+  const pose=m01Shoulder(p,feet()-eyeDrop(stance),shoulderClear(),end=>playerCover.cameraEnd(end));
   camera.position.set(pose.x,pose.y,pose.z);
-  model.root.visible=pose.showHero;model.root.position.set(p.x,feet(),p.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(p.yaw);
+  const reveal=pose.showHero&&(!model.root.visible||!model.root.userData.pwPosePresented);model.root.userData.pwPosePresented=pose.showHero;model.root.visible=pose.showHero;model.root.position.set(p.x,feet(),p.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(p.yaw);
   const game=hudGame();
   if(game&&model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   const level=official?game?.suitStats?.level??mobilitySuit:mobilitySuit>1?mobilitySuit:game?.hideoutArmorLevel;
   if(level&&model.equipmentLevel!==level)model.setLevel(level);
-  if(pose.showHero&&dt)model.animate(now,moving,p.pitch,0,Number(fire&&!arcBusy(game?.arc)),dt,{sprint,vx:motion.velocity.x,vz:motion.velocity.z,firing:!!fire,airborne:!motion.grounded,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,...heroFlightFlags({...motion,arcActive:game?.player.arcActive,meleeBlow:(markHeroShown(game?.player),game?.player.meleeBlow)}),...tpsAimFrame(T,{camera,enabled:true,aiming:fpsAim||fire,game})});
- }else{camera.position.set(p.x,1.68+feet()-eyeDrop(),p.z);if(model)model.root.visible=false;}
- fpsView?.update(hudGame(),{dt,aim:fpsAim,moving,firing:fire,visible:screenView==='fps'&&stage<21&&!combatFailed});
+  if(pose.showHero&&(dt||reveal))model.animate(now,moving,p.pitch,0,Number(fire&&!arcBusy(game?.arc)),dt||.016,{presentationSnap:reveal,sprint,vx:motion.velocity.x,vz:motion.velocity.z,firing:!!fire,airborne:!motion.grounded,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,...heroFlightFlags({...motion,arcActive:game?.player.arcActive,meleeBlow:(markHeroShown(game?.player),game?.player.meleeBlow)}),...tpsAimFrame(T,{camera,enabled:true,aiming:fpsAim||fire,game})});
+ }else{camera.position.set(p.x,1.68+feet()-eyeDrop(stance),p.z);if(model)model.root.visible=false;}
+ fpsView?.update(hudGame(),{dt,aim:fpsAim,moving,firing:fire,visible:screenView==='fps'&&stage<21&&!combatFailed,movement:{x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,grounded:motion.grounded&&!motion.jetpackActive,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,sprint,camera:!motion.mantle}});
 }
 function loadRig(){
  if(rigTask)return rigTask;

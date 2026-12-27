@@ -8,9 +8,11 @@ import {heroFlightFlags} from './hero-capabilities.js';
 import {flatSightPose,magnifiedFov} from './optics.js';
 import {createWeaponFeel} from './weapon-feel.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
+import {visualStance} from './posture-visual.js';
 import {tpsAimFrame,tpsShotRay} from './third-person-aim.js?v=1';
 import {segmentBox} from './game-logic.js';
 import {createPlayerCover} from './player-cover.js?v=low-cover-1';
+import {presentationMeleeBlow} from './melee-body-contact.js';
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function groundedPosition(game,position,yaw){
@@ -27,7 +29,7 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
   const gloves={fabric:mat(0x222736,.9,.08),plate:pm.armor,trim:pm.armorLight,glow:pm.rose,accent:pm.cyan,metal:pm.iron};
   const cover=createPlayerCover();
   const feel=createWeaponFeel(),diag={rig:false,weapon:false,companion:false,errors:[]};
-  let rig=null,weapon=null,companion=null,disposed=false,requested=normalizeView(initialView),view='fps',ads=0,lastAmmo=null,lastIndex=-1,flashUntil=0,climbing=false,lastPosition=null,lastTime=-Infinity;
+  let rig=null,weapon=null,companion=null,disposed=false,requested=normalizeView(initialView),view='fps',ads=0,lastAmmo=null,lastIndex=-1,flashUntil=0,climbing=false,lastPosition=null,lastTime=-Infinity,presentationVelocity={x:0,z:0};
   const muzzle=new T.Vector3(),aimDir=new T.Vector3(),worldMuzzle=new T.Vector3();
   const muzzleLight=new T.PointLight(accent,0,2.4,2);muzzleLight.name='Campaign muzzle glow';scene.add(muzzleLight);
   function ownGun(g){if(weapon){weapon.removeFromParent();weapon.userData.disposeDynamic?.();}weapon=g;camera.add(g);g.position.set(.19,-.24,-.56);g.userData.setVariant?.(game.weaponIndex);diag.weapon=true;}
@@ -59,9 +61,10 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
     const cameraYaw=climbing?yaw*.13:yaw,normal=view==='third'&&!climbing?64:72,optic=weaponOptic(game.weapon);
     camera.fov=normal+(optic?(magnifiedFov(normal,optic.magnification)-normal)*ads:0);
     camera.rotation.set(pitch+feel.state.pitch*.18,cameraYaw+feel.state.yaw*.07,0,'YXZ');
-    if(view==='fps'||climbing){camera.position.set(p.x,p.elevation+eye-(p.crouched?.55:0),p.z);if(position===game.player&&!climbing)applyFPSCameraMotion(camera,game);}
+    const stance=visualStance(camera,p,game.time,{obstacles,standing:eye,tracked:climbing});
+    if(view==='fps'||climbing){camera.position.set(p.x,p.elevation+eye-.55*stance,p.z);if(!climbing)applyFPSCameraMotion(camera,game,{player:p,yaw,velocity:position===game.player?game.playerVelocity:presentationVelocity});else camera.userData.fpsMotion?.driver.reset();}
     else{
-      const start={x:p.x,y:p.elevation+eye-.2-(p.crouched?.45:0),z:p.z},dist=4.2;
+      const start={x:p.x,y:p.elevation+eye-.2-.45*stance,z:p.z},dist=4.2;
       const end={x:p.x+Math.sin(yaw)*dist*Math.cos(pitch)+Math.cos(yaw)*.65,y:start.y-Math.sin(pitch)*dist,z:p.z+Math.cos(yaw)*dist*Math.cos(pitch)-Math.sin(yaw)*.65};
       cover.cameraEnd(end);
       let near=1;
@@ -86,20 +89,22 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
     visibility();
     const state={weaponSpec:spec,nanoReload:game.nanoReloading,ammo:ammo??0,capacity:spec.capacity??1,time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0,reloadProgress:spec.reload?clamp(1-game.reloadRemaining/spec.reload,0,1):0,heat:feel.state.heat,kick:feel.state.kick,impulse:feel.state.impulse};
     const pose=flatSightPose(weaponOptic(spec),ads),held=spec.dual?{yaw:0,kick:0,pitch:0}:feel.state;
+    presentationVelocity=lastPosition&&dt>0&&!climbing?{x:(p.x-lastPosition.x)/dt,z:(p.z-lastPosition.z)/dt}:{x:0,z:0};
     if(weapon){
       if(weapon.userData.index!==weaponIndex)weapon.userData.setVariant?.(weaponIndex);
       weapon.position.set(pose.x+held.yaw*.15,pose.y-held.kick*.18,pose.z+held.kick);weapon.rotation.set(held.pitch,held.yaw+pose.yaw,-held.yaw*.35+pose.roll);
+      weapon.userData.setMovementState?.({time,dt,velocity:presentationVelocity,yaw,pitch,grounded:p.grounded&&!p.jetpackActive,verticalSpeed:p.verticalSpeed,crouched:p.crouched,aiming:ads,sprinting:sprint,tracked:!active||climbing||view!=='fps'});
       weapon.userData.setSight?.(ads>.55,camera);weapon.userData.setCombatState?.(state);
       weapon.userData.setFlash?.(active&&!climbing&&time<flashUntil,time);
       weapon.userData.animateHands?.(Number(fire&&active&&!climbing),fire?.34:.18,game.reloadRemaining>0?.8:0,dt);
-      if(lastPosition&&dt>0)weapon.userData.setMovementState?.({time,dt,velocity:{x:(p.x-lastPosition.x)/dt,z:(p.z-lastPosition.z)/dt},yaw,pitch,grounded:p.grounded,verticalSpeed:p.verticalSpeed,crouched:p.crouched,aiming:ads,sprinting:sprint});
+
     }
-    if(rig){const model=rig.model;
+    if(rig){const model=rig.model,exteriorMelee=presentationMeleeBlow(game);
       model.root.position.set(p.x,p.elevation,p.z);cover.place(model.root);model.root.rotation.y=cover.yaw(yaw);
       if(model.weapon!==weaponIndex)model.setWeapon(weaponIndex);
       if(game.hideoutArmorLevel&&model.equipmentLevel!==game.hideoutArmorLevel)model.setLevel(game.hideoutArmorLevel);
       model.gun.userData.setCombatState?.(state);model.gun.userData.setFlash?.(active&&!climbing&&time<flashUntil,time);
-      model.animate(time,!!moving,feel.state.pitch,0,Number(fire&&active&&!climbing),dt,{...heroFlightFlags(p),crouched:!!p.crouched,firing:!!fire&&active&&!climbing,sprint:!!sprint,aim:ads>.2,...tpsAimFrame(T,{camera,enabled:view==='third'&&!climbing,aiming:!!aim||!!fire,game,enemies:game.enemies,obstacles})});
+      model.animate(time,!!moving,feel.state.pitch,0,Number(fire&&active&&!climbing),dt,{...heroFlightFlags(p),...(exteriorMelee?{melee:exteriorMelee}:{}),crouched:!!p.crouched,firing:!!fire&&active&&!climbing,sprint:!!sprint,aim:ads>.2,...tpsAimFrame(T,{camera,enabled:view==='third'&&!climbing,aiming:!!aim||!!fire,game,enemies:game.enemies,obstacles})});
     }
     // Escort follows actual valley coordinates as well as native interior player.
     if(companion){const gun=view==='third'&&!climbing?rig?.model.gun:weapon;companion.update(dt,{game,camera,active:false,escort:active,followPlayer:p,audioContext,reloadGun:active?gun:null});}

@@ -1,3 +1,5 @@
+import {applyFPSCameraMotion} from './fps-motion.js';
+import {visualStance} from './posture-visual.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 // Interlude III « Ordre contre-attaque » : ORDRE remonte la vallée jusqu'à la planque. Au sommet, le joueur sert l'ADMT pendant que
 // les défenseurs et ZOZ-0 tiennent les remparts ; pendant la surchauffe, il se met à couvert. Moteur, HUD, commandes, pause et armes communs.
@@ -141,7 +143,7 @@ function ambiance(p){
 function choisirVue(v){if(v==='third'&&!rig)return false;view=v;savePreferredView(v);return true;}
 function tenue(){const n=game?.suitStats?.level??1;if(n===visuel)return;visuel=n;rig?.model.setLevel(n);weapon.userData.setLevel?.(n);bras?.setStage(n);}
 function placerCamera(dt,vise){
- const p=game.player,modele=rig?.model,tiers=view==='third'&&!!modele&&!auPoste,oeil=p.elevation+(bleu?1.71:1.61)-(p.crouched?.53:0),portrait=camera.aspect<1;
+ const p=game.player,modele=rig?.model,tiers=view==='third'&&!!modele&&!auPoste,oeil=p.elevation+(bleu?1.71:1.61)-.53*visualStance(camera,p,game.time,{obstacles:game.obstacles,standing:bleu?1.71:1.61,drop:.53,tracked:auPoste}),portrait=camera.aspect<1;
  zoomFondu+=((auPoste?ADMT.zooms[zoom]:1)-zoomFondu)*(1-Math.exp(-dt*12));
  if(auPoste){ // œil derrière la fente du bouclier ; dans la lunette, il avance à son axe
   const l=clamp(zoomFondu-1,0,1);camera.rotation.set(pitch,yaw,0,'YXZ');tmp.set(0,.60-.12*l,-.62+1.02*l).applyQuaternion(qe).add(pivot);camera.position.copy(tmp);
@@ -152,6 +154,7 @@ function placerCamera(dt,vise){
   if(tiers){const D=3.1,a={x:p.x,y:oeil-.11,z:p.z},b={x:p.x+Math.sin(yaw)*D*Math.cos(pitch)+Math.cos(yaw)*.5,y:oeil-Math.sin(pitch)*D,z:p.z+Math.cos(yaw)*D*Math.cos(pitch)-Math.sin(yaw)*.5};let u=1;cover.cameraEnd(b);b.y=Math.max(b.y,Y0+.3);
    for(const o of cameraColliders){const t=shotIntersection(a,b,o);if(t!==null)u=Math.min(u,Math.max(.05,t-.05));}camera.position.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);}
  }
+ if(!tiers&&!auPoste&&!settings.reduceMotion)applyFPSCameraMotion(camera,game,{yaw,active:running&&!paused&&!fini});else camera.userData.fpsMotion?.driver.reset();
  if(secousse>.0005){const t=temps*41,s=secousse*(settings.reduceMotion?.25:1)/Math.sqrt(zoomFondu);camera.position.y+=Math.sin(t*1.73+1)*s*.6;camera.rotation.z+=Math.sin(t*1.13+2)*s*.32;camera.rotation.x+=Math.sin(t*1.57)*s*.22;}
  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  const ads=flatSightPose(weaponOptic(game.weapon),visee);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);MELEE_POSE.apply(weapon,game);weapon.visible=!tiers&&!auPoste;cover.show(tiers);
@@ -260,6 +263,7 @@ function tick(dt,fluide){
  evenements();if(!running)return;
  assaut.avancer(dt,{x:p.x,y:p.elevation+1,z:p.z,expose:exposition(p,auPoste)});evenementsAssaut();if(!running)return;
  if(weapon.userData.index!==game.weaponIndex){weapon.userData.setVariant(game.weaponIndex);bras?.fit();}
+ weapon.userData.setMovementState?.({time:game.time,dt,velocity:game.playerVelocity,yaw,pitch,grounded:p.grounded&&!p.jetpackActive,verticalSpeed:p.verticalSpeed,crouched:p.crouched,aiming:visee,sprinting:sprint,tracked:auPoste||view==='third'});
  weapon.userData.setCombatState?.({weaponSpec:game.weapon,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0});
  weapon.userData.setFlash?.(true,game.time);weapon.userData.animateHands?.(Number(tire),tire?.34:.18,game.reloadRemaining>0?.8:0,dt);
  heros(dt,Math.abs(x)+Math.abs(z)>.17,sprint,tire);acteurs.avancer(dt,temps,camera);ruines.update(dt);armes.update(game,dt,camera);armor.update(game,dt);fx.obus(assaut.obus,Y0);fx.reperer(assaut.ennemis,auPoste,renderer.getPixelRatio());fx.avancer(dt,camera);

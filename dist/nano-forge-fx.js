@@ -1,3 +1,4 @@
+import {gatherVisualPose,reducedInteractionMotion} from './interaction-motion.js';
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {createNanoSalvageArt} from './nano-salvage-art.js?v=butin-sol-2';
 // Shared WebGPU/WebGL geometry: bounded instancing and no extra lights.
@@ -10,7 +11,7 @@ export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAva
  const salvage=createNanoSalvageArt(T,root,{dropScale});
  swarm.instanceMatrix.setUsage(T.DynamicDrawUsage);swarm.frustumCulled=false;swarm.count=0;root.add(swarm);
  const baseGeometry=new T.CylinderGeometry(.23,.28,.07,12),stemGeometry=new T.CylinderGeometry(.045,.07,.23,10),caseGeometry=new T.CylinderGeometry(.36,.36,.055,6).rotateX(Math.PI/2),screenGeometry=new T.PlaneGeometry(.4,.46),ringGeometry=new T.TorusGeometry(.09,.008,5,20);
- const plans=new Map(),bursts=[],dummy=new T.Object3D(),center=new T.Vector3();let lastMessageUntil=0,collectValue=0,craftUntil=-100,craftSuit=false;
+ const reduced=reducedInteractionMotion(),plans=new Map(),bursts=[],dummy=new T.Object3D(),center=new T.Vector3();let lastMessageUntil=0,collectValue=0,craftUntil=-100,craftSuit=false;
  const doc=globalThis.document,notice=doc?.createElement('aside');
  if(notice){notice.className='pw-nano-notice';notice.hidden=true;notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.innerHTML='<strong></strong><small></small><button type="button">Atelier nano →</button>';notice.querySelector('button').hidden=!workshopAvailable;notice.querySelector('button').onpointerdown=e=>e.stopPropagation();notice.querySelector('button').onclick=e=>{e.stopPropagation();doc.dispatchEvent(new CustomEvent('pw-open-nanoforge'));notice.hidden=true;};doc.body.append(notice);}
  function message(title,detail='',duration=5){if(!notice)return;notice.querySelector('strong').textContent=title;notice.querySelector('small').textContent=detail;notice.hidden=!!doc.querySelector('.pw-gear-open');lastMessageUntil=performance.now()+duration*1000;}
@@ -53,8 +54,8 @@ export function createNanoForgeFX(T,{scene,camera,getWeapon=()=>null,workshopAva
    salvage.update(n.drops,game.time,game.player);
    const at=craftSuit?null:getWeapon();if(at?.getWorldPosition)at.getWorldPosition(center);else center.set(game.player.x,(game.player.elevation||0)+1.1,game.player.z);
    craftUntil-=dt;swarm.count=0;
-   if(craftUntil>0)for(let i=0;i<64;i++){const u=i/64,a=i*2.399+game.time*4.2,r=(craftSuit?.34:.18)+.1*Math.sin(a*1.3),s=.004+.006*Math.sin(Math.PI*Math.min(1,craftUntil/1.8));instance(swarm,swarm.count++,center.x+Math.cos(a)*r,center.y+(u-.5)*(craftSuit?1.5:.48),center.z+Math.sin(a)*r,s,s,s);}
-   for(let i=bursts.length-1;i>=0;i--){const b=bursts[i];b.age+=dt;if(b.age>.65){bursts.splice(i,1);continue;}const u=b.age/.65;for(let j=0;j<8;j++){const a=j*.785+u*5,s=.01*(1-u)+.002;instance(swarm,swarm.count++,b.x*(1-u)+game.player.x*u+Math.cos(a)*.18*(1-u),b.y*(1-u)+((game.player.elevation||0)+1.1)*u,b.z*(1-u)+game.player.z*u+Math.sin(a)*.18*(1-u),s,s,s);}}
+   if(craftUntil>0)for(let i=0;i<(reduced?18:64);i++){const u=i/(reduced?18:64),a=i*2.399+(reduced?0:game.time)*4.2,r=(craftSuit?.34:.18)+.1*Math.sin(a*1.3),s=.004+.006*Math.sin(Math.PI*Math.min(1,craftUntil/1.8));instance(swarm,swarm.count++,center.x+Math.cos(a)*r,center.y+(u-.5)*(craftSuit?1.5:.48),center.z+Math.sin(a)*r,s,s,s);}
+   for(let i=bursts.length-1;i>=0;i--){const b=bursts[i];b.age+=dt;if(b.age>.65){bursts.splice(i,1);continue;}const pose=gatherVisualPose(b.age,{reduced}),u=pose.travel;for(let j=0;j<(reduced?3:8);j++){const a=j*.785+pose.spin,s=pose.scale;instance(swarm,swarm.count++,b.x*(1-u)+game.player.x*u+Math.cos(a)*pose.scatter,b.y*(1-u)+((game.player.elevation||0)+1.1)*u,b.z*(1-u)+game.player.z*u+Math.sin(a)*pose.scatter,s,s,s);}}
    swarm.instanceMatrix.needsUpdate=true;
   },
   stats(){return{plans:plans.size,shards:salvage.count(),fragments:salvage.fragmentCount(),nanites:swarm.count,maxDraws:salvage.draws()+(swarm.count>0?1:0)+plans.size*5};},

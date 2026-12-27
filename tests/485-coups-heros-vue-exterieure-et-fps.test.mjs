@@ -69,9 +69,9 @@ test('le moteur publie le coup et le héros le joue (branchements)', () => {
 test('première personne : le poing et la botte entrent dans le champ pendant le coup, et seulement alors', () => {
   const camera = new T.PerspectiveCamera(70, 16 / 9, .03, 60), scene = new T.Scene(); scene.add(camera);
   const fx = createMeleeLimbFX(T, {camera, renderer: {xr: {isPresenting: false}}, getModel: () => ({root: {visible: false}}), getWeapon: () => null});
-  const game = {time: 0, meleeAt: 0, meleeKind: null, meleeCount: 0, player: {hp: 100}, weapon: {}};
+  const game = {state: 'playing',time: 0, meleeAt: 0, meleeKind: null, meleeCount: 0, player: {hp: 100}, weapon: {}};
   const run = (kind, t, count = 0) => { game.meleeKind = kind; game.meleeCount = count; game.time = t; fx.update(game, .016); return fx.stats(); };
-  assert.deepEqual(run(null, .1), {visible: false, kind: null, fist: false, boot: false});
+  const idle=run(null,.1);assert.deepEqual({visible:idle.visible,kind:idle.kind,fist:idle.fist,boot:idle.boot},{visible:false,kind:null,fist:false,boot:false});assert.equal(idle.trail.visible,false);assert.equal(idle.trail.samples,0);
   assert.equal(run('kick', .17).boot, true);
   assert.equal(run('kick', .17).fist, false);
   assert.equal(run('punch', .13).fist, true);
@@ -92,7 +92,7 @@ test('première personne : le poing et la botte entrent dans le champ pendant le
 
 test('la couche des coups est branchée sur le retour d\'armure de tous les niveaux', () => {
   const a = src('armor-feedback.js');
-  assert.match(a, /import \{createMeleeLimbFX\} from '\.\/melee-limb-fx\.js\?v=1'/);
+  assert.match(a, /import \{createMeleeLimbFX,createWorldStrikeFX\} from '\.\/melee-limb-fx\.js\?v=3-flow'/);
   assert.match(a, /limbs\?\.update\(game,dt\)/);
   assert.match(a, /limbs\?\.dispose\(\)/);
   const levels = fs.readdirSync(new URL('../dist/', import.meta.url)).filter(f => /^(niveau\d+|game|ligne9|couronne-helix)\.js$/.test(f));

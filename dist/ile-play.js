@@ -1,3 +1,4 @@
+import {visualStance} from './posture-visual.js';
 // Chapitre 19, ouverture : un drone d'AEGIS largue le joueur au-dessus de l'île d'ORDRE. Chute libre, réacteurs automatiques
 // sous 50 m, assaut de la batterie côtière, porte de la citadelle ; la suite se joue dans niveau19.html.
 // Décor cuit dans Blender (tools/blender/ile) ; moteur, HUD, commandes, pause et armes communs au jeu.
@@ -110,7 +111,7 @@ function tenue(){
 }
 const PLAN={duree:3,glisse:1.7,x:-6.2,y:.9,z:8.6,vise:4.2},loin=new T.Vector3(),vise0=new T.Vector3(),regard=new T.Matrix4(),quat=new T.Quaternion();let plan=0;
 function placerCamera(dt,vise){
- const p=game.player,vol=enVol(),modele=rig?.model,tiers=view==='third'&&!!modele,oeil=p.elevation+(vol?1.55:(bleu?1.71:1.61)-(p.crouched?.53:0));
+ const p=game.player,vol=enVol(),modele=rig?.model,tiers=view==='third'&&!!modele,oeil=p.elevation+(vol?1.55:(bleu?1.71:1.61)-.53*visualStance(camera,p,game.time,{obstacles:game.obstacles,standing:bleu?1.71:1.61,drop:.53}));
  camera.position.set(p.x,oeil,p.z);camera.rotation.set(pitch,yaw,0,'YXZ');visee+=(Number(vise)-visee)*(1-Math.exp(-dt*13));
  const optique=weaponOptic(game.weapon),portrait=camera.aspect<1,base=(tiers?64:67)+(portrait?9:0)+(vol?clamp(-chute.vy/55,0,1)*11:0);camera.fov=optique&&!vol?base+(magnifiedFov(base,optique.magnification)-base)*visee:base;
  const near=vol?.3:.065;if(camera.near!==near)camera.near=near;

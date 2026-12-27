@@ -56,6 +56,8 @@ for nom,(x0,x1,z0,z1,Y) in BO:
     # Manteaux accrochés face à GAB-1 : du tissu de 25 cm contre le mur ; un volume y fermerait le passage de l'appartement.
     S[:]=[v for v in S if not(v[0]=='centre' and v[1]<-4.1 and 5.2<v[2]<6.7)]
     print(nom,r,'volumes')
+# Deux serviettes suspendues du bain LYLU : tissu souple, hors collision solide. Les cloisons restent solides.
+S[:]=[v for v in S if not(v[0]=='ouest' and .80<=v[5]<=.85 and abs(v[2]-.10)<.035 and -10.0<v[1]<-9.3)]
 VI=[[n,k,x,z] for n,k,x,z in VIDES if any(v[0]==n for v in S)]
 t='// Objets visibles des pièces refaites qui n\'avaient pas de volume : mesurés sur la géométrie (tools/blender/planque/solides.py).\n// [pièce, x, z, demi-largeur, demi-profondeur, bas, hauteur]\nconst V='+json.dumps(S,ensure_ascii=False,separators=(',',':')).replace('],[','],\n[')+';\nexport const planqueSolides=(pieces)=>V.filter(v=>pieces.includes(v[0])).map(([piece,x,z,hx,hz,y,height])=>({kind:\'planque-objet\',piece,x,z,hx,hz,y,height}));\n'
 t+='\n// Volumes de l\'ancien décor dont l\'objet a disparu (tools/blender/planque/vides.py) : ils deviendraient des murs invisibles.\nconst VIDES='+json.dumps(VI,ensure_ascii=False,separators=(',',':'))+';\nexport const planqueVide=(pieces,c)=>VIDES.some(([p,k,x,z])=>pieces.includes(p)&&c.kind===k&&Math.abs(c.x-x)<.1&&Math.abs(c.z-z)<.1);\n'

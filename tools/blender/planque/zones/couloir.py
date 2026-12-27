@@ -25,7 +25,7 @@ def coque_(k,rg):
     for i,x in enumerate((-23.4,-19.8,-16.2)): k.boite('noir',x,Y+1.9,26.80,1.5,1.7,.05,.012,seg=2);[k.cyl(('passp','rouge')[j%2],(x,Y+1.9,26.826+j*.003),(x,Y+1.9,26.829+j*.003),.62-j*.115,n=40) for j in range(5)];k.boite('led',x,Y+2.80,26.86,1.4,.02,.04,0)
     lettres(k,'laiton','STAND DE TIR',(-19.8,Y+3.12,26.74),(0,0,1),.24,.018)
 def garde(k):
-    rampe(k,(-26.7,41.5),(19.86,41.5),Y);rampe(k,(19.88,50.7),(26.7,50.7),Y);rampe(k,(19.88,41.6),(19.88,44.9),Y)
+    rampe(k,(-26.7,41.5),(19.86,41.5),Y);rampe(k,(19.88,50.7),(26.7,50.7),Y);rampe(k,(19.88,41.6),(19.88,50.7),Y)
 def mobilier(k,rg):
     # accueil du stand
     x,z=-24.65,34.55;k.boite('noyerf',x,Y+.48,z,2.28,.94,.74,.012,seg=2);[k.cyl('noyer',(float(a),Y+.06,z+.382),(float(a),Y+.92,z+.382),.024,n=10) for a in np.arange(x-1.10,x+1.12,.054)];k.boite('noir',x,Y+.96,z,2.44,.045,.88,.012,seg=3);k.boite('led',x,Y+.932,z+.42,2.2,.010,.02,0)
@@ -43,7 +43,7 @@ def mobilier(k,rg):
     [k.extincteur('rouge','noir',x,Y+.85,33.02,(0,0,1)) for x in(-10.0,12.4)];cadre(k,'cartemur',(26.705,Y+1.95,36.2),(-1,0,0),1.7,1.15,'acierb',.0,False)
     # réserves au bord du vide : malles, fûts, sacs de sable, eau, groupe
     for i,(x,m) in enumerate(((-21.6,'kaki'),(-20.7,'sable'),(-19.8,'vertm'),(-8.9,'kaki'),(-8.0,'vertm'),(4.0,'sable'),(4.9,'kaki'))): malle(k,x,Y,40.86,.04*(-1)**i,.80,.34,.46,m);i%2==0 and malle(k,x+.03,Y+.35,40.86,-.05,.66,.28,.40,'sable' if m!='sable' else 'kaki')
-    citerne(k,-18.0,Y,40.62);groupe(k,-6.4,Y,40.75);[bidon(k,x,Y,40.80,m,.88,.29) for x,m in((6.0,'orangem'),(6.65,'grisl'),(7.3,'kaki'))];sacs(k,-22.9,40.7,0,3,4,rg,Y,'jute');[lit_camp(k,x,Y,33.75,np.pi/2,rg,True) for x in(11.9,)];affiche(k,'garde',11.9,Y+1.95,33.02,1,1.15,.79);linge(k,(7.2,Y+2.4,40.9),(12.4,Y+2.4,40.9),rg,.12,('toile','toilek','couv'),.5);[k.cyl('alub',(x,Y,40.9),(x,Y+2.45,40.9),.022,n=10) for x in(7.2,12.4)]
+    citerne(k,-18.0,Y,40.62);groupe(k,-6.4,Y,40.75);[bidon(k,x,Y,40.80,m,.88,.29) for x,m in((6.0,'orangem'),(6.65,'grisl'),(7.3,'kaki'))];sans_sacs(3,4,rg);[lit_camp(k,x,Y,33.75,np.pi/2,rg,True) for x in(11.9,)];affiche(k,'garde',11.9,Y+1.95,33.02,1,1.15,.79);linge(k,(7.2,Y+2.4,40.9),(12.4,Y+2.4,40.9),rg,.12,('toile','toilek','couv'),.5);[k.cyl('alub',(x,Y,40.9),(x,Y+2.45,40.9),.022,n=10) for x in(7.2,12.4)]
 def lac(k,rg):
     """sous les salles de service : berge rocheuse, eau immobile, faisceaux qui en éclairent le fond"""
     U=np.linspace(-29.5,20.5,52);V=np.linspace(41.9,53.4,13);G_=np.array([[(u,-11.9-.9*np.sin((v-41.9)/11.5*np.pi)*(1 if u<19 else .3)+(1.5 if v>52 else 0),v) for v in V] for u in U]);rocher(k,'roche',G_,.8,lambda p:np.array([0,1.,0]),.9,.3,31.)

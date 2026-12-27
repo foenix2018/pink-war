@@ -4,7 +4,7 @@ import {characterForId} from './characters.js';
 import {dressRebuiltFPSArms} from './fps-outfit-arms.js?v=n1-tenue-1';
 import {createWeaponFeel,recoilPose} from './weapon-feel.js';
 import {MELEE_POSE} from './armor-feedback.js';
-import {createMeleeLimbFX} from './melee-limb-fx.js?v=1';
+import {createMeleeLimbFX} from './melee-limb-fx.js?v=3-flow';
 
 // Standard Pink Wars weapon/hand models only; no full-body suit is loaded in FPS.
 export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,loadPlates,loadHeroTexture}={}){
@@ -24,7 +24,7 @@ export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,lo
  const lights=attachViewmodelLight(camera,{rim:blue?0x5fb0ff:0xff6fb8});
  const feel=createWeaponFeel(),baseFov=camera.fov;
  let blend=0;
- let gait=0,suitLevel=1,shown=false;
+ let suitLevel=1,shown=false,visualTime=0,lastPosition=null;
  // Combo au contact : crosse, poing libre et botte, comme dans les autres niveaux.
  const limbs=createMeleeLimbFX(T,{camera,getModel:()=>({root:{visible:!shown},equipmentLevel:suitLevel}),getWeapon:()=>gun});
  const origin=new T.Vector3();
@@ -36,7 +36,7 @@ export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,lo
    return origin;
   },
   events(events,aiming){for(const e of events)if(e.type==='shot'&&!e.hostile&&!e.companion)feel.fire(e.weapon,e.power,aiming);},
-  update(g,{dt=0,aim=false,moving=false,firing=false,visible=true}={}){
+  update(g,{dt=0,aim=false,moving=false,firing=false,visible=true,movement=null}={}){
    if(!g)return;
    gun.visible=shown=visible;limbs?.update(g,dt);
    for(const node of Object.values(lights))node.visible=visible;
@@ -50,14 +50,22 @@ export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,lo
    const optic=weaponOptic(g.weapon),mag=optic?.magnification??1;
    const fov=baseFov+(magnifiedFov(baseFov,Math.max(1.16,mag))-baseFov)*blend;
    if(Math.abs(camera.fov-fov)>.025){camera.fov=fov;camera.updateProjectionMatrix();}
-   if(!visible)return;
+   if(!visible){lastPosition=null;a.setMovementState?.({tracked:true});return;}
+   visualTime+=Math.max(0,dt);
+   const src=movement||g.player||{},position=Number.isFinite(src.x)&&Number.isFinite(src.z)?src:null;
+   const velocity=position&&lastPosition&&dt>0?{x:(position.x-lastPosition.x)/dt,z:(position.z-lastPosition.z)/dt}:position?{x:0,z:0}:g.playerVelocity;
+   if(position)lastPosition={x:position.x,z:position.z};
+   const motion=a.setMovementState?.({time:visualTime,dt,velocity,yaw:src.yaw??camera.rotation.y,pitch:src.pitch??camera.rotation.x,
+    grounded:src.grounded!==false,verticalSpeed:src.verticalSpeed||0,crouched:!!src.crouched,aiming:blend,sprinting:!!src.sprint});
+   // Camera and physical hands use the same presentation sample. Never move
+   // the base camera in VR, over menus or during a traversal cutscene.
+   if(motion&&movement?.camera!==false){camera.position.y+=motion.cameraY;camera.rotation.z+=motion.cameraRoll;}
    const v=feel.update(dt),p=flatSightPose(optic,blend),r=recoilPose(g.weapon.id,v,{aiming:blend,dual:g.weapon.dual,magnification:mag});
    // Keep grips in frame in portrait; landscape retains the standard sight alignment.
    const portrait=Math.min(1,camera.aspect/.72),h=(1-blend);
    const paired=g.weapon.dual,separation=.44*Math.max(.58,portrait);
    if(paired&&a.dualLeft)a.dualLeft.position.x=-separation;
-   gait+=dt*(moving?9:2.6);
-   gun.position.set((paired?(separation*.50)*(1-blend*.35):p.x*portrait)+r.x+Math.sin(gait)*.006*h,p.y+r.y+(moving?Math.cos(gait*2)*.012*h:0)-(paired?.024*h:0),p.z+r.z-(1-portrait)*.22-(paired?.065*h:0));
+   gun.position.set((paired?(separation*.50)*(1-blend*.35):p.x*portrait)+r.x,p.y+r.y-(paired?.024*h:0),p.z+r.z-(1-portrait)*.22-(paired?.065*h:0));
    gun.rotation.set(r.pitch,r.yaw+p.yaw,r.roll+p.roll);MELEE_POSE.apply(gun,g);
    a.setSight?.(blend>.62,camera);
    a.setCombatState?.({weaponSpec:g.weapon,nanoReload:g.nanoReloading,ammo:g.ammo[g.weaponIndex],capacity:g.weapon.capacity,time:g.time,dualState:g.dual,

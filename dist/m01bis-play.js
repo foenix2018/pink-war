@@ -1,3 +1,4 @@
+import {visualStance} from './posture-visual.js';
 import {menuPadBlocksGameplay} from './menu-pad-navigation.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
@@ -795,7 +796,7 @@ async function boot(){
   routeGuidance=hint&&!hint.search?{title:hint.label,route:(hint.near?0:hint.metres)+' m',bearing:hint.angle??0,at:hint.at,chemin:hint.chemin}:null;
   chapterHud?.setObjective({label:'MISSION 01',detail:$('objective').textContent,guided:!!routeGuidance,guidance:routeGuidance});
  }
- const eye=()=>floorY()+player.jumpY+(player.crouched?1.16:1.68);
+ const eye=stance=>floorY()+player.jumpY+1.68-.52*stance;
  // Téléphone : la tenue du héros en 512 px (640 px pour les bras tout près de l'œil) au lieu de 1024.
  const legere=profile.phone||profile.economy===true,heroTextures=legere?createRefugeHeroTextureLoader(T,512):undefined;
  const fps=mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates:true,loadHeroTexture:legere?createRefugeHeroTextureLoader(T,640):undefined});
@@ -834,16 +835,17 @@ async function boot(){
   const g=getGame(),suit=g.suitStats?.level??1;
   if(rig&&rigSuit!==suit){rig.model.setLevel(suit);rigSuit=suit;}
   if(xr?.active){fps.update(g,{visible:false});if(rig)rig.model.root.visible=false;xr.syncPose();return;}
+  const viewPlayer={...player,elevation:floorY()+player.jumpY},stance=visualStance(camera,viewPlayer,nowSeconds,{obstacles:g?.obstacles||[],standing:1.68,drop:.52});
   camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
   if(screenView==='third'&&rig){
-   const flags=space(),pose=m01Shoulder(player,floorY()+player.jumpY-(player.crouched?.50:0),(x,z,r)=>canOccupy(x,z,r,...flags),end=>playerCover.cameraEnd(end));
+   const flags=space(),pose=m01Shoulder(player,floorY()+player.jumpY-.50*stance,(x,z,r)=>canOccupy(x,z,r,...flags),end=>playerCover.cameraEnd(end));
    camera.position.set(pose.x,pose.y,pose.z);
    const m=rig.model;
-   m.root.visible=pose.showHero;m.root.position.set(player.x,floorY()+player.jumpY,player.z);playerCover.place(m.root);m.root.rotation.y=playerCover.yaw(player.yaw);
+   const reveal=pose.showHero&&(!m.root.visible||!m.root.userData.pwPosePresented);m.root.userData.pwPosePresented=pose.showHero;m.root.visible=pose.showHero;m.root.position.set(player.x,floorY()+player.jumpY,player.z);playerCover.place(m.root);m.root.rotation.y=playerCover.yaw(player.yaw);
    if(g&&m.weapon!==g.weaponIndex)m.setWeapon(g.weaponIndex);
-   if(pose.showHero&&dt)m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt,{sprint:rigSprint,aim:aimIntent,...tpsAimFrame(T,{camera,enabled:true,aiming:aimIntent||padAim||rigFiring||keys.has('ControlLeft')||keys.has('ControlRight'),game:g}),...heroFlightFlags(armorFlight),melee:(markHeroShown(g?.player),g?.player?.meleeBlow||null),airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
-  }else{camera.position.set(player.x,eye(),player.z);if(rig)rig.model.root.visible=false;}
-  fps.update(g,{dt,aim:aimIntent||keys.has('ControlLeft')||keys.has('ControlRight')||padAim,moving:rigMoving,firing:rigFiring,visible:screenView==='fps'&&stage<28&&!defenseFailed});
+   if(pose.showHero&&(dt||reveal))m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt||.016,{presentationSnap:reveal,sprint:rigSprint,aim:aimIntent,...tpsAimFrame(T,{camera,enabled:true,aiming:aimIntent||padAim||rigFiring||keys.has('ControlLeft')||keys.has('ControlRight'),game:g}),...heroFlightFlags(armorFlight),melee:(markHeroShown(g?.player),g?.player?.meleeBlow||null),airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
+  }else{camera.position.set(player.x,eye(stance),player.z);if(rig)rig.model.root.visible=false;}
+  fps.update(g,{dt,aim:aimIntent||keys.has('ControlLeft')||keys.has('ControlRight')||padAim,moving:rigMoving,firing:rigFiring,visible:screenView==='fps'&&stage<28&&!defenseFailed,movement:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,grounded:player.jumpY<.01&&!rising&&!armorFlight.jetpackActive,verticalSpeed:rising,crouched:player.crouched,sprint:rigSprint,camera:!armorFlight.mantle&&!ride}});
  }
  let nowSeconds=0,viewBusy=false;
  const screenViewButton=bindViewButton($('mission-view'),{getView:()=>screenView,onSelect:next=>changeScreenView(next),canChange:()=>!xr?.active&&!viewBusy});

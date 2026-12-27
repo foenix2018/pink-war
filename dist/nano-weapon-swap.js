@@ -1,3 +1,4 @@
+import {smooth,reducedInteractionMotion} from './interaction-motion.js';
 import {createNanoMotePool,nanoNoise as rnd} from './nano-particle-visual.js?v=organique-1';
 // Display-only: reaches the new silhouette before the existing .25 s equip cooldown.
 export const NANO_SWAP_SOLID_AT=.218;
@@ -8,14 +9,16 @@ export function nanoWeaponSwap(game){
  const age=game.time-s.at;
  return age>=0&&age<NANO_SWAP_END?{...s,age}:null;
 }
-export function nanoSwapStage(age){
+export function nanoSwapStage(age,{reduced=reducedInteractionMotion()}={}){
  const clamp=v=>Math.max(0,Math.min(1,v));
- if(age<.095)return {from:true,travel:clamp(age/.095),visible:false,opacity:1,beam:0};
+ if(reduced)return {from:age<.095,travel:1,visible:true,opacity:.2*(1-smooth(age/NANO_SWAP_END)),beam:0};
+ if(age<.095)return {from:true,travel:smooth(age/.095),visible:false,opacity:1,beam:0};
  if(age<.125)return {from:false,travel:0,visible:false,opacity:.9,beam:clamp((age-.095)/.030)};
  const p=clamp((age-.125)/(NANO_SWAP_SOLID_AT-.125));
- return {from:false,travel:p,visible:age>=NANO_SWAP_SOLID_AT,opacity:1-clamp((age-NANO_SWAP_SOLID_AT)/(NANO_SWAP_END-NANO_SWAP_SOLID_AT)),beam:1-clamp((age-.228)/.07)};
+ return {from:false,travel:smooth(p),visible:age>=NANO_SWAP_SOLID_AT,opacity:1-smooth((age-NANO_SWAP_SOLID_AT)/(NANO_SWAP_END-NANO_SWAP_SOLID_AT)),beam:1-clamp((age-.228)/.07)};
 }
 export function createNanoWeaponCloud(T,root,count=156){
+ const reduced=reducedInteractionMotion();if(reduced)count=Math.min(36,count);
  const old=new Float32Array(count*3),next=new Float32Array(count*3);
  const motes=createNanoMotePool(T,root,count,'Échange nano / matière lumineuse organique');
  const v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),inverse=new T.Matrix4();
@@ -52,15 +55,15 @@ export function createNanoWeaponCloud(T,root,count=156){
    const id=s.id+':'+version;
    if(key!==id){key=id;sample(models[s.from],old,exclude);sample(models[s.to],next,exclude);}
    motes.tint(tint);
-   const f=nanoSwapStage(s.age),target=f.from?old:next;
+   const f=nanoSwapStage(s.age,{reduced}),target=f.from?old:next;
    for(let i=0;i<count;i++){
-    const j=i*3,t=f.from?f.travel:Math.max(0,Math.min(1,(f.travel-i%9*.022)/.824));
-    const u=f.from?1-t*.37:t,scatter=f.from?Math.sin(t*2.35)*.19:(1-t)**1.3*.17;
+    const j=i*3,t=reduced?1:f.from?f.travel:Math.max(0,Math.min(1,(f.travel-i%9*.022)/.824));
+    const u=reduced?1:f.from?1-t*.37:t,scatter=reduced?0:f.from?Math.sin(t*2.35)*.19:(1-t)**1.3*.17;
     const a=5.5*t+i*2.399963,drift=.88+.12*Math.sin(a*1.7);
     const x=target[j]*u+Math.cos(a)*scatter*(.3+rnd(i))*drift;
     const y=target[j+1]*u+(.05+Math.sin(a)*.6)*scatter;
     const z=target[j+2]*u+(rnd(i+132)-.5)*scatter;
-    const twinkle=.74+.26*Math.sin(s.age*39+i*2.7)**2;
+    const twinkle=reduced?1:.74+.26*Math.sin(s.age*39+i*2.7)**2;
     const size=(.018+.016*rnd(i+205))*(i%13===0?1.32:1)*twinkle*(.76+.24*f.opacity);
     const slender=i%7===0?1.46:1.04+.22*rnd(i+65);
     motes.put(i,x,y,z,size,size*slender,size*.86,a*.61);

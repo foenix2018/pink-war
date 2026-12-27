@@ -2,11 +2,12 @@ import {capRefugeGltfImages} from './refuge-civil-textures.js';
 import {TREADMILL_SPEED} from './hideout-fitness.js';
 import {createAthleticShape} from './hero-athletic-shape.js?v=makehuman-reference';
 import {createLyluCivilShape,hasLyluCivilGarments} from './lylu-civil-fit.js?v=corps-9';
-import {createCivilPosture,postureWeight} from './lylu-civil-posture.js?v=1';
+import {createCivilPosture,postureWeight} from './lylu-civil-posture.js?v=lylu-upright-2';
 import {createBackRack} from './hero-gear.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {createCivilRetarget} from './lylu-civil-retarget.js';
-import {createCivilGait} from './lylu-civil-gait.js';
+import {civilCycle,civilTransferTime,createCivilTravelHeading,createCivilBodyYaw,createCivilClipBlend,civilBlendDuration} from './civil-directional-motion.js?v=transitions-3';
+import {createCivilGait} from './lylu-civil-gait.js?v=biomeca-3';
 import {createStationaryFootLock} from './hero-locomotion.js';
 import {buildCivilMotion,FITNESS_CLIPS,STRIKE_CLIP} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 // Civil clothes use the same poses and movement controller for both heroes in the refuge.
@@ -125,9 +126,10 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  const requiredClips=['civil_idle','civil_walk','civil_run','civil_crouchIdle','civil_crouchWalk','civilSit',...Object.values(FITNESS_CLIPS)];
  if(requiredClips.some(n=>!actions.has(n)))throw new Error(hero+' : bibliothèque d’animations incomplète');
  const state={Blink:0,Smile:0,Focus:0,Surprise:0};
- const joint=n=>bones.get(n).bone,stationary=createStationaryFootLock({root,hips:joint('Pelvis'),legs:['L','R'].map(s=>joint('Thigh_'+s)),knees:['L','R'].map(s=>joint('Shin_'+s)),feet:['L','R'].map(s=>joint('Foot_'+s))});
- const gait=createCivilGait(root,joint,soles);
- let current=null,motion='idle',clipName='idle',actionAge=99,actionKind=null,override=null,alive=true,sourceWeight=0,sourcePhase=0,preview=null,fitnessRate=1;
+ const joint=n=>bones.get(n).bone,stationary=createStationaryFootLock({root,orientationRoot:visual,hips:joint('Pelvis'),legs:['L','R'].map(s=>joint('Thigh_'+s)),knees:['L','R'].map(s=>joint('Shin_'+s)),feet:['L','R'].map(s=>joint('Foot_'+s))});
+ const gait=createCivilGait(root,joint,soles),travelHeading=createCivilTravelHeading(),bodyYaw=createCivilBodyYaw(),transition=createCivilClipBlend();
+ let blendActive=false;
+ let current=null,motion='idle',clipName='idle',actionAge=99,actionKind=null,override=null,alive=true,sourceWeight=0,sourcePhase=0,preview=null,fitnessRate=1,fitnessPreview=false;
  // Furniture poses (set by the refuge): seated at the workshop chair, lying on the dormitory bed.
  let spots={},spotBlend=0,lastSpot=null;
  const standQ=new T.Quaternion(),targetQ=new T.Quaternion(),standP=new T.Vector3(),targetP=new T.Vector3(),yAxis=new T.Vector3(0,1,0),scratch=new T.Vector3();
@@ -137,12 +139,30 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  {const shell=new T.Mesh(new T.BoxGeometry(.25,.011,.17),new T.MeshStandardMaterial({color:0x1b2029,roughness:.45,metalness:.5}));
   const screen=new T.Mesh(new T.PlaneGeometry(.225,.145),new T.MeshBasicMaterial({color:0x3f8fd8,toneMapped:false}));screen.rotation.x=-Math.PI/2;screen.position.y=.0062;tablet.add(shell,screen);}
  scene.add(tablet);
+ function applyBlend({weights,done}){
+   for(const [n,w]of weights){const action=actions.get(n);if(!action)continue;
+     action.setEffectiveWeight(w);
+     if(done&&action!==current)action.stop();
+   }
+   blendActive=!done;
+ }
  function play(name,once=false){
-   const next=actions.get(name);if(!next)return;
-   if(current===next)return;
-   const old=current;next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);next.setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity);next.clampWhenFinished=once;
-   if(old&&!once&&/^(civil_)?(walk|run|crouch)/.test(name)&&/^(civil_)?(walk|run|crouch)/.test(clipName))next.time=(old.time/old.getClip().duration%1)*next.getClip().duration;
-   next.play();if(old)next.crossFadeFrom(old,.18,false);current=next;clipName=name;
+   const next=actions.get(name);if(!next||current===next)return;
+   const old=current,weights=new Map();
+   if(old)for(const [n,a]of actions)if(a.isRunning()){
+     if(a.getEffectiveWeight()>1e-5)weights.set(n,a.getEffectiveWeight());
+     else if(a!==next)a.stop();
+   }
+   const alreadyPlaying=next.isRunning()&&(weights.get(name)||0)>1e-5;
+   next.stopFading();if(!alreadyPlaying){
+     next.reset().setEffectiveTimeScale(1);
+     if(old&&!once&&civilCycle(name)&&civilCycle(clipName))next.time=civilTransferTime(clipName,old.time,old.getClip().duration,name,next.getClip().duration);
+   }
+   next.setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity);next.clampWhenFinished=once;
+   next.play();current=next;
+   if(old&&weights.size){applyBlend(transition.start(weights,name,civilBlendDuration(clipName,name)));}
+   else{next.setEffectiveWeight(1);blendActive=false;transition.reset();}
+   clipName=name;
  }
  play('civil_idle');mixer.update(0);
  function select({moving,sprint,crouched,velocity,yaw,speed}){
@@ -169,11 +189,21 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    // Interaction is an unarmed adaptation of the original aim gesture; no combat is enabled in the refuge.
    const spot=!preview&&station?spots[station]||null:null;if(spot)lastSpot=spot;
    spotBlend=clamp(spotBlend+(spot?step:-step)/.45);
-   const name=preview||(blow?STRIKE_CLIP:spot?(spot.kind==='sit'?'civilSit':'civil_idle'):'civil_'+select({moving,sprint,crouched,velocity,yaw,speed}));
+   const nativeGround=mocap&&visible&&position?.grounded&&(!followCampaign||!source?.jumpPose?.phase||source.jumpPose.phase==='grounded')&&!preview&&!interact&&!spot&&spotBlend===0&&!blow&&!parCampagne;
+   const vx=velocity?.x||0,vz=velocity?.z||0,localX=vx*Math.cos(yaw)-vz*Math.sin(yaw),localZ=vx*Math.sin(yaw)+vz*Math.cos(yaw);
+   const heading=travelHeading.step(step,{x:localX,z:localZ,speed,moving:nativeGround&&moving,sprint,crouched});
+   const turn=bodyYaw.step(step,{yaw,bias:heading.bias,position,active:nativeGround,moving});
+   visual.rotation.y=Math.PI+turn;visual.position.y=.015;
+   const name=preview||(blow?STRIKE_CLIP:spot?(spot.kind==='sit'?'civilSit':'civil_idle'):'civil_'+(nativeGround?heading.name:select({moving,sprint,crouched,velocity,yaw,speed})));
    motion=preview|| (interact?'action':moving?(sprint?'run':'walk'):'idle');
    play(name,false);sourceWeight+=(Number(moving)-sourceWeight)*(1-Math.exp(-step*9));
-   if(current&&moving&&!preview&&!interact){const nominal=mocapSpeed.get(name)||(name.startsWith('civil_run')?4.2:name.startsWith('civil_crouch')?1.2:1.6);current.setEffectiveTimeScale(clamp(speed/nominal,.35,1.75));}
-   else current?.setEffectiveTimeScale(blow?0:preview?fitnessRate:1);
+   if(nativeGround&&current&&moving&&civilCycle(name)){
+     const cycles=civilCycle(name)[0],nominal=mocapSpeed.get(name)||1.6,duration=current.getClip().duration;
+     const freq=travelHeading.rate(step,speed,nominal,duration,cycles);
+     // Keep the outgoing and incoming supports synchronized for the fade.
+     for(const [n,a] of actions){const c=civilCycle(n);if(c&&a.isRunning())a.setEffectiveTimeScale(clamp(freq*a.getClip().duration/c[0],.06,2.5));}
+   }else if(current&&moving&&!preview&&!interact){const nominal=mocapSpeed.get(name)||(name.startsWith('civil_run')?4.2:name.startsWith('civil_crouch')?1.2:1.6);current.setEffectiveTimeScale(clamp(speed/nominal,.35,1.75));}
+   else{travelHeading.rate(step,0,1,1,1);current?.setEffectiveTimeScale(blow?0:preview?fitnessRate:1);}
    if(blow&&current)current.time=strike;
    if(spotBlend>0&&lastSpot){
      const e=spotBlend*spotBlend*(3-2*spotBlend),sp=lastSpot;standP.copy(root.position);standQ.setFromAxisAngle(yAxis,yaw);
@@ -187,7 +217,8 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    else campaignBlend+=(Number(useCampaign)-campaignBlend)*(1-Math.exp(-step*(parCampagne?45:16)));
    if(campaignBlend<.001)campaignBlend=0;
    if(campaignBlend>.999)campaignBlend=1;
-   posture?.restore();mixer.update(step);posture?.apply(spot||campaignBlend>.5?0:postureWeight(name,{moving,sprint}),step);
+   if(blendActive)applyBlend(transition.sample(step));
+   posture?.restore();mixer.update(step);posture?.apply(spot||fitnessPreview||interact||blow||campaignBlend>.5?0:postureWeight(name,{moving,sprint}),step,{clip:name,moving,sprint});
    if(motionRig&&!parCampagne&&(useCampaign||mocap)&&visible&&source===motionRig&&followCampaign)motionRig.update(time,step,{position,yaw,velocity,ground,moving,sprint,crouched});
    if(parCampagne)dernierCombo=true;else if(!campaignBlend||airborne)dernierCombo=false;
    if(visible&&campaignBlend)(dernierCombo&&applyCombo||applySource)?.(campaignBlend);
@@ -207,6 +238,10 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
    }else soleLift=0;
    if(useCampaign&&visible&&position?.grounded&&!parCampagne&&!dernierCombo&&source?.jumpPose?.phase==='grounded'&&campaignBlend===1){
      gait.update(step,source.locomotion,ground,position.elevation,speed);
+   }else if(nativeGround&&campaignBlend===0){
+     // Both native civilian actors use their own fitted Mixamo takes on
+     // the ground. Apply the same rolling contact logic to their sneakers.
+     gait.update(step,{lateral:localX,forward:-localZ,supportWeight:[0,0],bodyYaw:yaw+turn},ground,position.elevation,moving?speed:0,{native:true});
    }else gait.reset();
    stationary.update(step,visible&&!campaignBlend&&!moving&&!preview&&spotBlend===0&&(name==='civil_idle'||name==='civil_crouchIdle'),name);
    tablet.visible=visible&&spotBlend>.6&&lastSpot?.kind==='sit'&&lastSpot.tablet!==false;
@@ -251,5 +286,5 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  return {root,update,jointPositions(){root.updateWorldMatrix(true,true);const out={};for(const [side,suffix] of [['left','L'],['right','R']]){const at=n=>bones.get(n+'_'+suffix)?.bone.getWorldPosition(new T.Vector3());out[side+'Wrist']=at('Hand');out[side+'Elbow']=at('ForeArm');out[side+'Ankle']=at('Foot');out[side+'Toe']=at('Toe')||at('Foot');}return out;},releaseRenderResources,tablet,faceHeight,setFitness,portraitHeight:()=>eye?eye.getWorldPosition(scratch).y:root.position.y+faceHeight,setStowed(gun,slots,visible=true){
   rackRoot.visible=holsterRoot.visible=visible;
   if(visible)rack.update(gun,slots,null);
- }, prepareCombo,get comboActif(){return dernierCombo&&campaignBlend>0;},setMotionSource,setSpots(next={}){spots={...next};},get pose(){return spotBlend>0&&lastSpot?lastSpot.kind:null;},triggerAction(kind='interact'){actionAge=0;actionKind=kind;},setExpression(value=null){override=value;},playPreview(name=null){stationary.reset();if(name!==null&&!actions.has(name))throw Error('Unknown clip');fitnessRate=1;preview=name;},playFitness(id=null){stationary.reset();preview=id?FITNESS_CLIPS[id]||null:null;fitnessRate=id==='treadmill'?TREADMILL_SPEED/4.2:1;if(preview){play(preview);mixer.stopAllAction();current.reset().setEffectiveWeight(1).play();mixer.update(0);}},fitnessPose(){root.updateMatrixWorld(true);const point=n=>bones.get(n).bone.getWorldPosition(new T.Vector3());return{left:point('Hand_L'),right:point('Hand_R'),pelvis:point('Pelvis'),leftWrist:bones.get('Hand_L').bone.getWorldQuaternion(new T.Quaternion()),rightWrist:bones.get('Hand_R').bone.getWorldQuaternion(new T.Quaternion())};},samplePreview(name,phase=.5){stationary.reset();if(!actions.has(name))throw Error('Unknown clip');fitnessRate=1;preview=name;play(name);mixer.stopAllAction();current.reset().setEffectiveWeight(1).play();current.time=current.getClip().duration*clamp(phase);mixer.update(0);},snapshot:()=>({ready:alive,characterId,visible:root.visible,athletic:shape.snapshot(),triangles,draws,bones:bones.size,motion,clip:clipName,campaignMotion:source?.nativeMotion||null,jumpPhase:source?.jumpPose?.phase||null,retargeted:!!source,motionSource:source?(source===motionRig?'skeleton-only':'armoured'):null,clips:[...actions.keys()],canonical:true,sourcePhase,sourceWeight,action:actionAge<1.05?actionKind:null,expressions:{...state},morphs:morphs.length}),dispose(){motionRig?.dispose();shape.dispose();rackRoot.removeFromParent();holsterRoot.removeFromParent();alive=false;mixer.stopAllAction();mixer.uncacheRoot(visual);root.removeFromParent();tablet.removeFromParent();for(const mesh of tablet.children){mesh.geometry.dispose();mesh.material.dispose();}visual.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}};
+ }, prepareCombo,get comboActif(){return dernierCombo&&campaignBlend>0;},setMotionSource,setSpots(next={}){spots={...next};},get pose(){return spotBlend>0&&lastSpot?lastSpot.kind:null;},triggerAction(kind='interact'){actionAge=0;actionKind=kind;},setExpression(value=null){override=value;},playPreview(name=null){posture?.restore();fitnessPreview=false;travelHeading.reset();bodyYaw.reset();visual.rotation.y=Math.PI;visual.position.y=.015;stationary.reset();if(name!==null&&!actions.has(name))throw Error('Unknown clip');fitnessRate=1;preview=name;},playFitness(id=null){posture?.reset();fitnessPreview=!!id;travelHeading.reset();bodyYaw.reset();visual.rotation.y=Math.PI;visual.position.y=.015;stationary.reset();preview=id?FITNESS_CLIPS[id]||null:null;fitnessRate=id==='treadmill'?TREADMILL_SPEED/4.2:1;if(preview){play(preview);mixer.stopAllAction();transition.reset();blendActive=false;current.reset().setEffectiveWeight(1).play();mixer.update(0);}},fitnessPose(){root.updateMatrixWorld(true);const point=n=>bones.get(n).bone.getWorldPosition(new T.Vector3());return{left:point('Hand_L'),right:point('Hand_R'),pelvis:point('Pelvis'),leftWrist:bones.get('Hand_L').bone.getWorldQuaternion(new T.Quaternion()),rightWrist:bones.get('Hand_R').bone.getWorldQuaternion(new T.Quaternion())};},samplePreview(name,phase=.5){posture?.reset();fitnessPreview=false;travelHeading.reset();bodyYaw.reset();visual.rotation.y=Math.PI;visual.position.y=.015;stationary.reset();if(!actions.has(name))throw Error('Unknown clip');fitnessRate=1;preview=name;play(name);mixer.stopAllAction();transition.reset();blendActive=false;current.reset().setEffectiveWeight(1).play();current.time=current.getClip().duration*clamp(phase);mixer.update(0);const moving=/^civil_(walk|run)/.test(name),sprint=/^civil_run/.test(name);posture?.apply(postureWeight(name,{moving,sprint}),2,{clip:name,moving,sprint});},snapshot:()=>({ready:alive,characterId,visible:root.visible,athletic:shape.snapshot(),triangles,draws,bones:bones.size,motion,clip:clipName,campaignMotion:source?.nativeMotion||null,jumpPhase:source?.jumpPose?.phase||null,retargeted:!!source,motionSource:source?(source===motionRig?'skeleton-only':'armoured'):null,clips:[...actions.keys()],canonical:true,sourcePhase,sourceWeight,action:actionAge<1.05?actionKind:null,expressions:{...state},morphs:morphs.length}),dispose(){motionRig?.dispose();shape.dispose();rackRoot.removeFromParent();holsterRoot.removeFromParent();alive=false;mixer.stopAllAction();mixer.uncacheRoot(visual);root.removeFromParent();tablet.removeFromParent();for(const mesh of tablet.children){mesh.geometry.dispose();mesh.material.dispose();}visual.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}};
 }

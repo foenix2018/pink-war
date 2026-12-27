@@ -2,6 +2,8 @@ import {createGlove, GRIP} from './hands.js';
 import {loft} from './geo.js';
 import {comboArm, comboFrame} from './hero-combo-pose.js';
 import {meleeBlow} from './armor-combat.js';
+import {createPremiumStrikeFX} from './melee-flow-fx.js';
+import {presentationMeleeBlow} from './melee-body-contact.js';
 // Coups à la première personne : le poing libre (main gauche, l'arme reste dans la main droite) et la botte du coup de pied
 // entrent dans le champ pendant le coup (couche partagée par tous les niveaux, comme le grappin et le canon à énergie).
 // Le moteur (armor-combat.js) décide du coup (`game.meleeKind`, `game.meleeAt`) ; ici on ne fait que le montrer :
@@ -15,53 +17,11 @@ const cadre = (v, a, b) => { const c = (a + b) / 2, h = (b - a) / 2; return c + 
 const lerp = (a, b, k) => a + (b - a) * k;
 
 // Short cosmetic ribbon: 12 reused samples, one draw call, existing animated extremity.
-export function createStrikeTrail(T,parent){
- const N=12,positions=new Float32Array(N*6),uvs=new Float32Array(N*4),indices=new Uint16Array((N-1)*6);
- for(let i=0;i<N-1;i++){const j=i*2;indices.set([j,j+1,j+2,j+1,j+3,j+2],i*6);}
- const geometry=new T.BufferGeometry();
- geometry.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));
- geometry.setAttribute('uv',new T.BufferAttribute(uvs,2).setUsage(T.DynamicDrawUsage));geometry.setIndex(new T.BufferAttribute(indices,1));geometry.setDrawRange(0,0);
- const texels=new Uint8Array(64*16*4);
- for(let y=0;y<16;y++)for(let x=0;x<64;x++){
-  const u=x/63,v=Math.abs((y+.5)/8-1),a=Math.pow(u,1.3)*Math.pow(Math.max(0,1-v),1.6);
-  texels.set([255,255,255,Math.round(a*255)],(y*64+x)*4);
- }
- const map=new T.DataTexture(texels,64,16);map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
- const material=new T.MeshBasicMaterial({map,transparent:true,opacity:.76,depthWrite:false,depthTest:true,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false});
- const mesh=new T.Mesh(geometry,material);mesh.name='PW / traînée des coups';mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=3;parent.add(mesh);
- const samples=Array.from({length:N},()=>({p:new T.Vector3(),t:0})), point=new T.Vector3(),look=new T.Vector3(),tangent=new T.Vector3(),normal=new T.Vector3();
- let count=0,lastToken=null,last=-Infinity;
- function clear(){count=0;lastToken=null;last=-Infinity;mesh.visible=false;geometry.setDrawRange(0,0);}
- return {clear,mesh,sample(p,t,token,color,camera,width=.055,life=.105){
-  if(!p||!Number.isFinite(t)||!Number.isFinite(p.x+p.y+p.z)){clear();return;}
-  if(token!==lastToken||t<last||t-last>.15){clear();lastToken=token;}
-  point.copy(p);
-  if(count&&point.distanceTo(samples[count-1].p)>.55){clear();lastToken=token;}
-  while(count&&t-samples[0].t>life){const a=samples.shift();samples.push(a);count--;}
-  if(!count||t-samples[count-1].t>=.010&&point.distanceToSquared(samples[count-1].p)>.000025){
-   if(count===N){samples.push(samples.shift());count--;}
-   samples[count].p.copy(point);samples[count++].t=t;
-  }
-  last=t;material.color.setHex(color);
-  if(count<2){mesh.visible=false;return;}
-  camera.getWorldPosition(look);parent.worldToLocal(look);
-  for(let i=0;i<count;i++){
-   const q=samples[i],age=Math.max(0,1-(t-q.t)/life);
-   tangent.subVectors(samples[Math.min(count-1,i+1)].p,samples[Math.max(0,i-1)].p);
-   normal.subVectors(look,q.p).cross(tangent);
-   if(normal.lengthSq()<1e-8)normal.set(0,1,0);else normal.normalize();
-   normal.multiplyScalar(width*(.3+.7*age));
-   const j=i*6;positions[j]=q.p.x+normal.x;positions[j+1]=q.p.y+normal.y;positions[j+2]=q.p.z+normal.z;
-   positions[j+3]=q.p.x-normal.x;positions[j+4]=q.p.y-normal.y;positions[j+5]=q.p.z-normal.z;
-   uvs.set([age,0,age,1],i*4);
-  }
-  geometry.attributes.position.needsUpdate=true;geometry.attributes.uv.needsUpdate=true;geometry.setDrawRange(0,(count-1)*6);mesh.visible=true;
- },stats:()=>({visible:mesh.visible,samples:count,color:material.color.getHexString()}),dispose(){clear();mesh.removeFromParent();geometry.dispose();material.dispose();map.dispose();}};
-}
+export function createStrikeTrail(T,parent){return createPremiumStrikeFX(T,parent,{low:globalThis.navigator?.maxTouchPoints>1});}
 export function strikeColour(game,civil=false){return civil?0xffffff:game?.characterId==='lylu'?0x45a5ff:0xff53a6;}
 function liveStrike(game){
  if(!game||game.state!=='playing'||(game.player?.hp??1)<=0||game.player?.mantle)return null;
- const b=meleeBlow(game);if(!b||!['punch','kick'].includes(b.kind)||b.t>b.delay+.105)return null;
+ const b=meleeBlow(game)||presentationMeleeBlow(game);if(!b||!['butt','punch','kick'].includes(b.kind)||b.t>b.delay+.17)return null;
  return b;
 }
 export function createWorldStrikeFX(T,{scene,camera,getModel,getCivil=()=>false}){
@@ -70,14 +30,15 @@ export function createWorldStrikeFX(T,{scene,camera,getModel,getCivil=()=>false}
  return {update(game,dt,enabled=true){
   const model=getModel?.(),b=liveStrike(game);
   if(prevGame!==game){ribbon.clear();prevGame=game;}
-  if(!enabled||!b||!model?.root?.visible||game.player?.grounded===false||!model.jointPositions||!camera){ribbon.clear();return;}
+  if(!enabled||game?.state!=='playing'||(game.player?.hp??1)<=0||game.player?.mantle||!model?.root?.visible||game.player?.grounded===false||!model.jointPositions||!camera){ribbon.clear();return;}
+  if(!b){ribbon.advance(game.time,camera);return;}
   const move=comboFrame(b.step,b.t,b.delay,b.chain).move,side=move.cote<0?'left':'right';
   const joints=model.jointPositions(),kick=b.kind==='kick';
   const end=joints[side+(kick?'Toe':'Wrist')]||joints[side+'Ankle'],base=joints[side+(kick?'Ankle':'Elbow')];
   if(!end||!base){ribbon.clear();return;}
   spot.copy(end);
   if(!kick){delta.subVectors(end,base);if(delta.lengthSq()>1e-6)spot.addScaledVector(delta.normalize(),.055);}
-  scene.worldToLocal(spot);ribbon.sample(spot,game.time,b.id+':'+side+':'+b.kind,strikeColour(game,getCivil()),camera,kick?.065:.048);
+  scene.worldToLocal(spot);ribbon.sample(spot,game.time,b.id+':'+side+':'+b.kind,strikeColour(game,getCivil()),camera,kick?.086:b.kind==='butt'?.073:.066);
  },clear:ribbon.clear,stats:ribbon.stats,dispose:ribbon.dispose};
 }
 
@@ -181,7 +142,7 @@ export function createMeleeLimbFX(T, {camera, renderer, getGame = () => null, ge
       if (lastGame !== game) { ribbon.clear();lastGame = game; root.visible = false; shown = false; }
       const xr = !!renderer?.xr?.isPresenting, model = getModel();
       const firstPerson = !xr && !model?.root?.visible, active = canControl() && firstPerson && (game.meleeKind === 'punch' || game.meleeKind === 'kick') && (game.meleeBare||game.weapon?.melee !== true) && game.state==='playing' && (game.player?.hp ?? 1) > 0;
-      if (!active) { ribbon.clear();if (shown) { root.visible = false; if (glove) glove.visible = false; if (leg) leg.visible = false; shown = false; } return; }
+      if (!active) { if(firstPerson&&canControl()&&game.state==='playing'&&(game.player?.hp??1)>0&&!game.player?.mantle)ribbon.advance(game.time,camera);else ribbon.clear();if (shown) { root.visible = false; if (glove) glove.visible = false; if (leg) leg.visible = false; shown = false; } return; }
       camera.updateWorldMatrix(true, false);
       if (!ensure()) return;
       const on = pose(game, Math.min(dt || .016, .05));
@@ -192,8 +153,8 @@ export function createMeleeLimbFX(T, {camera, renderer, getGame = () => null, ge
       if(on&&b){
         if(glove.visible)trailPoint.copy(at).addScaledVector(along,.075);
         else {leg.updateMatrix();trailPoint.set(0,-.045,-.22).applyMatrix4(leg.matrix);}
-        ribbon.sample(trailPoint,game.time,b.id+':'+b.kind,strikeColour(game,getCivil()),camera,b.kind==='kick'?.045:.032);
-      }else ribbon.clear();
+        ribbon.sample(trailPoint,game.time,b.id+':'+b.kind,strikeColour(game,getCivil()),camera,b.kind==='kick'?.060:.045);
+      }else ribbon.advance(game.time,camera);
     },
     clear(){ribbon.clear();root.visible=false;shown=false;if(glove)glove.visible=false;if(leg)leg.visible=false;},
     stats: () => ({visible: root.visible, kind: lastGame?.meleeKind || null, fist: !!glove?.visible, boot: !!leg?.visible,trail:ribbon.stats()}),

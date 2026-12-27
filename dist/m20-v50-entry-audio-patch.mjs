@@ -18,6 +18,8 @@ export function patchM20Entry(code){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)ambience20?.mute();});
  addEventListener('pagehide',()=>ambience20?.mute());
  const initAudio=()=>{`);
+ const fire="if(e.type==='shot')soundKit.playLaserShot(audioCtx,e,e.power||1,game.weapon.id);";
+ replace(fire,"soundKit.updateLaserRoomAudio?.(audioCtx,game);"+fire);
  const load='if(audioCtx&&soundKit)void soundKit.loadCombatSamples(audioCtx).catch(()=>{});';
  replace(load,load+'ambience20Boot();');
  const frame=' if(!renderer||!game||loading){suitLock.clear();playerControl?.clearCover?.();return;}';

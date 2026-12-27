@@ -50,7 +50,7 @@ def vestiaire(k,rg):
     cachepot(k,-.5,Y,31.9,.28,rg,.5,'terrec');buisson(k,-.5,Y+.88,31.9,.36,1.25,rg,26);k.extincteur('rouge','noir',6.2,Y+.85,ZS,(0,0,-1));interrupteur(k,(2.2,Y+1.2,ZS),(0,0,-1))
 def campagne(k,rg):
     # réserves de combat : sacs de sable à l'entrée, malles empilées, paquetages prêts, consignes
-    sacs(k,-10.6,32.05,0,3,5,rg,Y,'jute');sacs(k,-4.6,32.05,0,2,5,rg,Y,'jute')
+    sans_sacs(3,5,rg);sans_sacs(2,5,rg)
     for x,z,a,h,m in((-12.35,30.6,1.57,0,'kaki'),(-12.35,30.6,1.62,.35,'sable'),(-12.35,29.6,1.52,0,'vertm'),(-12.35,29.6,1.60,.35,'kaki'),(-12.35,29.6,1.55,.70,'sable')): malle(k,x,Y+h,z,a,.80,.34,.46,m)
     affiche(k,'garde',-11.9,Y+1.95,ZS,-1,1.15,.79);affiche(k,'consignes',-3.4,Y+1.75,ZS,-1,.62,.87);affiche(k,'consignes',-.55,Y+1.75,ZS,-1,.62,.87)
     [paquetage(k,x,Y,32.25,3.1+.1*i,rg) for i,x in enumerate((6.9,7.6,8.3))];jerrycan(k,-2.6,Y,31.0,1.5);jerrycan(k,-2.6,Y,30.75,1.6,'sable')

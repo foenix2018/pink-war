@@ -4,6 +4,7 @@ import {createAegisFeaturedCast} from './aegis-featured-cast.js';
 import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=forum-v1';
 import {refugeDayPeriod,planRefugeResidents,placeSleepingResident} from './aegis-resident-clock.js';
 import {createResidentTravel} from './aegis-resident-travel.js';
+import {residentIdleOffset,residentLook,residentSeatBlend,residentVisualYaw,residentConversationPairs,residentSocialCue,residentNaturalActivity,residentLoungeFit} from './aegis-resident-performance.js';
 
 export const AEGIS_LIFE=Object.freeze({
  quotidien:Object.freeze({tag:'QUOTIDIEN',headline:'LE REFUGE EST OUVERT',line:'Repas au réfectoire · accueil au forum',tv:'Les services du refuge reprennent leur rythme.',color:'#a9e3ce'}),
@@ -35,6 +36,11 @@ export const AEGIS_EXTRA_SEATS=Object.freeze([
 // (kitchen, welcome, logistics, command) retain their posts and story gates.
 export const AEGIS_ROUTINE_RESIDENTS=Object.freeze([...AEGIS_EXTRA_SEATS,...REFUGE_STAFF.filter(p=>p.id.startsWith('habitant-')).map(p=>Object.freeze({...p,variant:REFUGE_CROWD_STAFF[p.id],role:'staff-'+p.id,phases:['quotidien','accueil','reparation','veille']}))]);
 const routineIds=new Set(AEGIS_ROUTINE_RESIDENTS.map(p=>p.id));
+// Keep identities stable across the eight schedules, while avoiding two
+// identical faces sitting or sleeping next to one another. Only three of
+// the existing generic assignments needed correction; no new model/texture.
+const residentBodyOverrides=Object.freeze({'dining-neve':'civ_med','court-talk':'civ_f01','habitant-est':'civ_m01'});
+export const refugeResidentBodyId=(p,index)=>residentBodyOverrides[p.id]??HUMAN_CIVIL[(index*5+2)%HUMAN_CIVIL.length];
 const isSeated=r=>r==='meal'||r==='lounge'||r==='bar';
 export function refugeBodyCue(role,index,t,reduced=false,near=false){
  const r=reduced?0:Math.sin(t*.73+index*1.12),u=reduced?0:Math.sin(t*1.11+index*.47);
@@ -53,7 +59,7 @@ export const REFUGE_BACKUP_CAST=Object.freeze({
 export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadCrowdPack,loadFeatured,loadHumans=async ids=>({clips:await loadHumanClips(),bodies:await Promise.all(ids.map(loadHumanBody))}),now=()=>new Date()}={}){
  const group=new T.Group();group.name='AEGIS / habitants et bulletin du refuge';root.add(group);
  const model=new T.Group();model.name='AEGIS / personnages du refuge';group.add(model);
- let phase='quotidien',period='matin',disposed=false,loaded=false,count=0,realMinute=null,nextClock=-Infinity,schedule=new Map(),scheduleKey='';
+ let phase='quotidien',period='matin',disposed=false,loaded=false,count=0,realMinute=null,nextClock=-Infinity,schedule=new Map(),scheduleKey='',hadPlayer=false;
  const assets=new Set(),mats=new Set(),rigs=[],travel=createResidentTravel();
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  // Avant l'interlude II (chapitres 1 à 15), l'officier du forum n'est pas Mara Voss : Tony prépare les briefings à son poste de commandement.
@@ -97,11 +103,12 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
  const humans=new Map();let humansTried=false,lastT=null;
  function startHumans(people){
   if(humansTried)return;humansTried=true;
-  const ids=people.map((_,i)=>HUMAN_CIVIL[(i*5+2)%HUMAN_CIVIL.length]);
+  const ids=people.map(refugeResidentBodyId);
   Promise.resolve().then(()=>loadHumans(ids)).then(({clips,bodies})=>{
    if(disposed)return;
    people.forEach((p,i)=>{
     const actor=createHumanActor(ids[i],bodies[i],clips,{seed:301+i});actor.setIntent({armed:false});
+    if(actor.actions.idle)actor.actions.idle.time=residentIdleOffset(i,actor.actions.idle.getClip().duration);
     actor.root.visible=false;actor.root.name='AEGIS / '+p.id+' / humain';actor.root.userData.shadowActor={scale:.80};model.add(actor.root);humans.set(p.id+'|'+p.role,actor);
    });
   }).catch(error=>console.warn('AEGIS / habitants réalistes indisponibles (repli sur les mannequins)',error?.message||error));
@@ -124,20 +131,30 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
   loaded=rigs.filter(r=>!r.p.backup).length===people.length;
   startHumans(people);
  }).catch(error=>{if(!disposed){ready=null;retryAt=lastUpdate+2.5;console.warn('AEGIS / habitants détaillés indisponibles',error);}});}
- let tour=0;
+ let tour=0,socialPairs=new Map(),nextSocial=-Infinity;
+ function poseYaw(holder,p,dt,snap=false){
+  const prev=holder.refugePoint,relocated=prev&&Math.hypot(p.x-prev.x,p.y-prev.y,p.z-prev.z)>2.4;
+  holder.refugeYaw=residentVisualYaw(holder.refugeYaw,p.yaw||0,dt,{snap:snap||relocated,reduced});
+  if(prev){prev.x=p.x;prev.y=p.y;prev.z=p.z;}else holder.refugePoint={x:p.x,y:p.y,z:p.z};
+  return holder.refugeYaw;
+ }
  function update(t,player,complete=[]){
   if(disposed)return;
   lastUpdate=t;
   if(t>0&&!ready&&crowdAttempts<2&&t>=retryAt)start();
   phase=refugeLifePhase(complete);count=0;tour++;
+  const dt=lastT===null?.016:Math.min(.1,Math.max(0,t-lastT));
+  const loungeFit=residentLoungeFit(root.parent?.userData?.residentBakedLounge===true);
   // Re-read the device's real local hour (including timezone changes) on
   // arrival and every two game seconds; never advance the schedule by game time.
   if(t>=nextClock||t<nextClock-3||realMinute===null){
    const date=now();period=refugeDayPeriod(date);realMinute=date.getHours()*60+date.getMinutes();nextClock=t+2;
   }
   const key=phase+'|'+period;
-  if(scheduleKey!==key){scheduleKey=key;schedule=planRefugeResidents(AEGIS_ROUTINE_RESIDENTS,phase,period);travel.assign(schedule,t);}
+  const arrival=!!player&&!hadPlayer;if(player)hadPlayer=true;
+  if(scheduleKey!==key||arrival){scheduleKey=key;schedule=planRefugeResidents(AEGIS_ROUTINE_RESIDENTS,phase,period);travel.assign(schedule,t,{snap:arrival});}
   travel.advance(t,player);
+  if(t>=nextSocial||t<nextSocial-1){socialPairs=residentConversationPairs([...schedule.keys()].map(id=>travel.pose(id)).filter(Boolean));nextSocial=t+.35;}
   featured.update(t,player);
   repair.visible=phase==='reparation';triage.visible=phase==='accueil';
   for(const rig of rigs){
@@ -150,13 +167,14 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
    const human=!original.backup?humans.get(original.id+'|'+original.role):null;
    if(human){
     body.visible=false;human.root.visible=shown;human.setActive(shown);
-    if(!shown)continue;count++;
+    if(!shown){human.presented=false;continue;}count++;
+    const reveal=!human.presented;human.presented=true;
     if(p.role==='sleep'){
      // Use the existing animated body, posed once, with only a tiny breathing
      // movement while it rests. No extra animation mixer or additional assets.
-     const bedKey=p.slot+'|'+phase;
+     const bedKey=p.slot;
      if(human.sleepKey!==bedKey){
-      human.setIntent({vx:0,vz:0,crouch:false,sit:false,armed:false,look:null});
+      human.setIntent({vx:0,vz:0,crouch:false,sit:false,armed:false,look:null,refugeActivity:null});
       human.state.sit=0;human.root.rotation.set(0,0,0,'YXZ');
       human.update(.016);
       human.sleepBase=placeSleepingResident(T,human.root,human.bones,p);
@@ -165,22 +183,27 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
      human.root.position.y=human.sleepBase+(reduced?0:Math.sin(t*1.52+i*1.9)*.0025);
      human.setActive(false);continue;
     }
-    human.sleepKey=null;
-    const c=refugeBodyCue(p.role,i,t,reduced,distance<2.4),dt=lastT===null||t===lastT?0.016:Math.min(.1,Math.max(.001,t-lastT));
+    const waking=human.sleepKey!==null&&human.sleepKey!==undefined;human.sleepKey=null;
+    const social=residentSocialCue(p,socialPairs.get(p.id),t,reduced),near=residentLook(p,player,{reduced}),look=(social.speaking+social.listening>.08?social.look:near??social.look),c=refugeBodyCue(p.role,i,t,reduced,!!look),activity=residentNaturalActivity(p,i,t,social,reduced);
     // Les postes gardent le cap de l'ancien modèle (regard vers +Z à yaw 0) ; le jeu regarde −Z : on ajoute π.
-    human.root.position.set(p.x,p.y-.004,p.z);human.root.rotation.set(0,p.yaw+Math.PI,0,'YXZ');
-    human.setIntent({vx:p.vx??0,vz:p.vz??0,crouch:false,sit:c.sitting,sitDrop:p.sitDrop??(p.role==='lounge'?.30:.40)});
+    const loungeDepth=(p.role==='lounge'||p.role==='rise'&&p.previousRole==='lounge')?loungeFit.depth*(reveal||waking?Number(c.sitting):human.state.sit):0;
+    human.root.position.set(p.x-Math.sin(p.yaw||0)*loungeDepth,p.y-.004,p.z-Math.cos(p.yaw||0)*loungeDepth);human.root.rotation.set(0,poseYaw(human,p,dt,reveal||waking)+Math.PI,0,'YXZ');
+    if(reveal||waking)human.state.sit=Number(c.sitting);
+    if(c.sitting||p.role==='rise')human.seatDrop=p.sitDrop??((p.role==='lounge'||p.previousRole==='lounge')?loungeFit.drop:.40);
+    if(look){human.refugeLook??=new T.Vector3();human.refugeLook.set(look.x,look.y,look.z);}
+    human.setIntent({vx:p.vx??0,vz:p.vz??0,crouch:false,sit:c.sitting,sitDrop:human.seatDrop??.40,look:look?human.refugeLook:null,refugeActivity:activity});
     // Caché par un mur (decor-visible.js) : il garde sa pose. Loin, sur téléphone : une image sur deux.
     if(human.peau===undefined){human.peau=null;human.root.traverse(o=>{if(o.isSkinnedMesh)human.peau??=o;});}
-    const du=(human.retard||0)+dt;if(human.peau?.layers.mask===0||low&&distance>9&&(tour+i)%2){human.retard=Math.min(.1,du);continue;}
-    human.retard=0;human.update(du);
+    const du=Math.min(.1,(human.retard||0)+dt);if(!reveal&&(human.peau?.layers.mask===0||low&&distance>9&&(tour+i)%2)){human.retard=du;continue;}
+    human.retard=0;if(du>0||reveal||waking)human.update(du||.016);
     continue;
    }
    body.visible=shown;
-   if(!body.visible)continue;count++;
-   const c=refugeBodyCue(p.role,i,t,reduced,distance<2.4);
+   if(!body.visible){rig.presented=false;continue;}count++;
+   const reveal=!rig.presented;rig.presented=true;
+   const social=residentSocialCue(p,socialPairs.get(p.id),t,reduced),near=residentLook(p,player,{reduced}),look=(social.speaking+social.listening>.08?social.look:near??social.look),c=refugeBodyCue(p.role,i,t,reduced,!!look),activity=residentNaturalActivity(p,i,t,social,reduced);
    if(p.role==='sleep'){
-    const bedKey=p.slot+'|'+phase;
+    const bedKey=p.slot;
     if(rig.sleepKey!==bedKey){
      b.Pelvis.position.y=hip;b.Chest.rotation.set(.02,0,0);b.Head.rotation.set(0,.035,0);
      for(const [side,k] of [[-1,'L'],[1,'R']]){
@@ -193,20 +216,23 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
     body.position.y=rig.sleepBase+(reduced?0:Math.sin(t*1.52+i*1.9)*.0025);
     continue;
    }
-   rig.sleepKey=null;
+   const waking=rig.sleepKey!==null&&rig.sleepKey!==undefined;rig.sleepKey=null;
    const cook=p.role.startsWith('staff-canteen');
    // The two cooks work asynchronously: serving hand / steadying hand.
    const serving=cook&&!reduced?.5+.5*Math.sin(t*.92+i*2.7):0;
-   const flex=c.sitting?(p.role==='lounge'?1.10:1.32):0;
-   body.position.set(p.x,p.y-.004,p.z);body.rotation.set(0,p.yaw,0,'YXZ');
-   b.Pelvis.position.y=hip-(p.sitDrop??c.drop);
-   b.Chest.rotation.x=c.body+c.work*.27+(c.sitting?.09:0);b.Head.rotation.y=c.look;b.Head.rotation.x=(p.role==='lounge'?-.04:.04)+c.eat*.08;
+   rig.sitMix=residentSeatBlend(rig.sitMix??0,c.sitting,dt,reveal||waking);
+   if(c.sitting||p.role==='rise'){rig.seatDrop=p.sitDrop??((p.role==='lounge'||p.previousRole==='lounge')?.242:.402);rig.seatLounge=p.role==='lounge'||p.previousRole==='lounge';}
+   const flex=rig.sitMix*(rig.seatLounge?1.10:1.32);
+   body.position.set(p.x,p.y-.004,p.z);body.rotation.set(0,poseYaw(rig,p,dt,reveal||waking),0,'YXZ');
+   b.Pelvis.position.y=hip-rig.sitMix*(rig.seatDrop??.402);
+   b.Chest.rotation.x=c.body+c.work*.27+rig.sitMix*.09-(activity.torso??0);b.Chest.rotation.z=activity.torsoRoll??0;const lookYaw=look?Math.atan2(Math.sin(Math.atan2(look.x-p.x,look.z-p.z)-(p.yaw||0)),Math.cos(Math.atan2(look.x-p.x,look.z-p.z)-(p.yaw||0))):c.look;rig.lookYaw=residentVisualYaw(rig.lookYaw,Math.max(-1.0,Math.min(1.0,lookYaw)),dt,{snap:reveal||waking,reduced});b.Head.rotation.y=rig.lookYaw;b.Head.rotation.x=(p.role==='lounge'?-.04:.04)+c.eat*.08-(activity.headPitch??0);
    for(const [side,k] of [[-1,'L'],[1,'R']]){
     b['Upper'+k].rotation.x=-.19-c.gesture*(side<0?.58:1)-(side===1?c.eat*.48+serving*.36:serving*.07);
     b['Elbow'+k].rotation.x=-.34-c.gesture*.58-(side===1?c.eat*.83+serving*.32:0);
+    if(c.sitting){const rest=activity['contact'+k]??activity['lap'+k]??0;b['Upper'+k].rotation.x-=rest*.31;b['Elbow'+k].rotation.x-=rest*.40;}
     b['Upper'+k].rotation.z=.085*side;
     const stride=p.role==='walk'&&Math.hypot(p.vx??0,p.vz??0)>.05?Math.sin(t*7.8+i)*side*.37:0;
-    b['Thigh'+k].rotation.x=-flex+stride;b['Knee'+k].rotation.x=flex*(p.role==='lounge'?1.23:1.17)+Math.max(0,-stride)*.65;b['Foot'+k].rotation.x=-flex*.20;
+    b['Thigh'+k].rotation.x=-flex+stride;b['Knee'+k].rotation.x=flex*(rig.seatLounge?1.23:1.17)+Math.max(0,-stride)*.65;b['Foot'+k].rotation.x=-flex*.20;
    }
   }
   lastT=t;

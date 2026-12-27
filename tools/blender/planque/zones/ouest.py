@@ -52,9 +52,9 @@ def suite(k,dz,rg,p):
     for i,x in enumerate((-7.10,-6.68,-6.26,-5.84)): k.cyl('laiton',(x,1.80,zp-.07),(x,1.82,zp-.16),.009,n=10);mou(k,'laiton',x,1.825,zp-.165,.028,.028,.028,2.2,4)
     veste(k,-7.10,1.76,zp-.07,(0,0,-1),p['v1'],p['v2']);veste(k,-6.26,1.76,zp-.07,(0,0,-1),p['v3'],p['v3']);mou(k,p['c1'],-5.84,1.42,zp-.15,.30,.42,.16,3.2,7,plis=.006,graine=9);k.tuyau(p['c1'],[(-5.93,1.60,zp-.15),(-5.86,1.82,zp-.16),(-5.80,1.82,zp-.16),(-5.75,1.60,zp-.15)],.012,8,.05,3)
     for i,(m,x) in enumerate((('kraft',-7.05),(p['l1'],-6.62),('grisl',-6.05))): k.boite(m,x,2.318+.09,zp-.15,.32,.18,.23,.006,ry=.04*(i-1))
-    k.boite('noyer',-6.46,.25,Z(-4.13),1.56,.36,.42,.010,seg=2);[k.boite('noyerf',x,.24,Z(-4.343),.46,.28,.010,.003) for x in(-6.97,-6.46,-5.95)];mou(k,p['banc'],-6.46,.49,Z(-4.13),1.54,.13,.42,7,10,plis=.0015,graine=2);[k.boite('noir',x,.035,Z(-4.13),.05,.07,.36,.004) for x in(-7.12,-5.80)];bottes(k,-6.97,Z(-4.62),.3,'cuirb')
+    k.boite('noyer',-6.46,.25,Z(-4.13),1.56,.36,.42,.010,seg=2);[k.boite('noyerf',x,.24,Z(-4.343),.46,.28,.010,.003) for x in(-6.97,-6.46,-5.95)];mou(k,p['banc'],-6.46,.49,Z(-4.13),1.54,.13,.42,7,10,plis=.0015,graine=2);[k.boite('noir',x,.035,Z(-4.13),.05,.07,.36,.004) for x in(-7.12,-5.80)];hors_degagement(k,bottes,k,-6.97,Z(-4.62),.3,'cuirb')
     tapis(k,-6.38,Z(-7.35),2.3,2.9,p['t1'],p['t2'],(p['t3'],p['t4']),0,0,rg)
-    cachepot(k,-7.72,0,Z(-6.0)+.0,.19,rg,.36,'terren');buisson(k,-7.72,.58,Z(-6.0),.34,1.0,rg,22)
+    (hors_degagement(k,cachepot,k,-7.72,0,Z(-6.0)+.0,.19,rg,.36,'terren') if dz==0 else cachepot(k,-7.72,0,Z(-6.0)+.0,.19,rg,.36,'terren'));buisson(k,-7.72,.58,Z(-6.0),.34,1.0,rg,22)
     suspension(k,-6.38,2.42,Z(-7.6),H,'noir',.23,cuivre=p['cuivre'])
     # tablette murale ouest : livres, objets propres à chaque sœur
     k.boite('noyer',XO+.12,1.62,Z(-10.10),.24,.035,1.7,.006,seg=2);[k.boite('noir',XO+.09,1.555,Z(z),.17,.10,.012,.002) for z in(-10.8,-9.4)];livres(k,XO+.02,1.638,Z(-10.85),Z(-10.0),.18,1,rg,.26);cachepot(k,XO+.13,1.638,Z(-9.42),.075,rg,.13,'terrec','retombe');cadre(k,p['photo3'],(XO+.10,1.80,Z(-9.78)),(1,0,0),.22,.28,'laiton',.02)
@@ -100,7 +100,7 @@ def suite(k,dz,rg,p):
         for j in(0,1): k.boite('noyer',x1-.012,.175+j*.20,(za+zb)/2,.02,.185,zb-za,.005);k.boite('laiton',x1+.004,.175+j*.20,(za+zb)/2,.012,.012,.16,.003)
         [mou(k,str(rg.choice(p['habits'])),xc,2.02+j*.055,(za+zb)/2+.10*(1-2*i),.36,.055,.30,5,5,graine=j) for j in range(3)]
     k.boite('noyer',-9.70,1.125,Z(-3.74),.80,2.25,.40,.008,seg=2);k.boite('miroir',-9.70,1.20,Z(-3.944),.62,1.80,.004,0);[k.boite('laiton',-9.70+e*.32,1.20,Z(-3.946),.014,1.84,.010,.002) for e in(-1,1)]
-    k.boite('chene',-9.05,.42,Z(-5.55),.50,.06,.38,.010,seg=2) if 0 else None;mou(k,p['banc'],-9.10,.22,Z(-4.85),.52,.42,.52,3.6,9,plis=.001,graine=8)
+    k.boite('chene',-9.05,.42,Z(-5.55),.50,.06,.38,.010,seg=2) if 0 else None;hors_degagement(k,mou,k,p['banc'],-9.10,.22,Z(-4.85),.52,.42,.52,3.6,9,plis=.001,graine=8)
     suspension(k,-9.35,2.55,Z(-4.85),H,'noir',.15,cuivre=p['cuivre'])
 def gym(k,rg):
     z0,z1=4.56,11.76

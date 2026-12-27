@@ -1,3 +1,5 @@
+import {applyFPSCameraMotion} from './fps-motion.js';
+import {visualStance} from './posture-visual.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
@@ -600,7 +602,7 @@ function camera(){
  if(xr?.active){xr.syncPose();const eye=renderer.xr.getCamera();if(lamp.parent!==scene){scene.add(lamp);scene.add(lamp.target);}
   eye.getWorldPosition(lamp.position);const f=new T.Vector3();eye.getWorldDirection(f);lamp.target.position.copy(lamp.position).addScaledVector(f,6);return;}
  if(lamp.parent!==cam){cam.add(lamp,lamp.target);lamp.position.set(.13,-.085,.06);lamp.target.position.set(.01,-.16,-5);}
- const p=game.player,h=blue?1.71:1.61,eye=p.elevation+h-(p.crouched?.53:0);
+ const p=game.player,h=blue?1.71:1.61,eye=p.elevation+h-.53*visualStance(cam,p,game.time,{obstacles:game.obstacles,standing:h,drop:.53});
  const third=view==='third'&&rig,normal=third?65:67,optic=weaponOptic(game.weapon);
  cam.fov=optic?normal+(magnifiedFov(normal,optic.magnification)-normal)*lookAim:normal;
  cam.rotation.set(pitch,yaw,0,'YXZ');cam.position.set(p.x,eye,p.z);
@@ -609,6 +611,7 @@ function camera(){
   let t=1;for(const o of colliders){const hit=shotIntersection(a,b,{...o,hx:o.hx+.18,hz:o.hz+.18});if(hit!==null)t=Math.min(t,Math.max(.05,hit-.05));}
   cam.position.set(a.x+(b.x-a.x)*t,Math.max(p.elevation+.45,a.y+(b.y-a.y)*t),a.z+(b.z-a.z)*t);
  }
+ if(!third)applyFPSCameraMotion(cam,game,{yaw,active:running&&phase!=='descent'});
  cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
  lamp.intensity=lampOn&&phase!=='descent'?(phase==='gallery'?41:27):0;
  const ads=flatSightPose(optic,lookAim);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);MELEE_POSE.apply(weapon,game);
@@ -733,6 +736,7 @@ function update(dt){
  }
  fx?.update(game,dt,cam);armor?.update(game,dt);
  if(weapon.userData.index!==game.weaponIndex)weapon.userData.setVariant(game.weaponIndex);
+ weapon.userData.setMovementState?.({time:game.time,dt,velocity:game.playerVelocity,yaw,pitch,grounded:p.grounded&&!p.jetpackActive,verticalSpeed:p.verticalSpeed,crouched:p.crouched,aiming:lookAim,sprinting:sprint,tracked:xr?.active||view==='third'});
  weapon.userData.setCombatState?.({weaponSpec:game.weapon,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0,reloadProgress:game.weapon.reload?1-game.reloadRemaining/game.weapon.reload:0});
  weapon.userData.setFlash?.(running,game.time);weapon.userData.animateHands?.(Number(firing),firing?.34:.18,game.reloadRemaining>0?.8:0,dt);
  if(phase==='surface'){

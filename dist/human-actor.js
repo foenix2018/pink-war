@@ -107,7 +107,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
  const bone = n => model.getObjectByName(n.replace(/ /g, '_'));
  const B = {
   pelvis: bone('Bip01 Pelvis'), spine: bone('Bip01 Spine'), spine1: bone('Bip01 Spine1'), spine2: bone('Bip01 Spine2'),
-  neck: bone('Bip01 Neck'), head: bone('Bip01 Head'), handR: bone('Bip01 R Hand'), handL: bone('Bip01 L Hand'),
+  neck: bone('Bip01 Neck'), head: bone('Bip01 Head'), jaw: bone('Bip01 MJaw'), handR: bone('Bip01 R Hand'), handL: bone('Bip01 L Hand'),
   foreR: bone('Bip01 R Forearm'), thighL: bone('Bip01 L Thigh'), thighR: bone('Bip01 R Thigh'), calfL: bone('Bip01 L Calf'), calfR: bone('Bip01 R Calf'), upperR: bone('Bip01 R UpperArm'), upperL: bone('Bip01 L UpperArm'), foreL: bone('Bip01 L Forearm')
  };
  // Un enfant a les jambes plus courtes : sa foulée suit la hauteur de son bassin.
@@ -125,6 +125,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
  const qCurl = new T.Quaternion(), axZ = new T.Vector3(0, 0, 1);
  function curl() {
   const armed = st.armed && !st.dead && weapon, amounts = armed ? [0.8, 0.85] : [st.dead ? 0.15 : 0.3, st.dead ? 0.15 : 0.3];
+  if(meta.role==='civil'&&st.refugeActivity&&!st.dead){amounts[0]*=1-.78*contactState.R;amounts[1]*=1-.78*contactState.L;}
   FING.forEach((h, hi) => h.bones.forEach((chain, fi) => chain.forEach((b, k) => {
    const a = amounts[hi] * (fi === 0 ? [0.25, 0.45, 0.3][k] : [0.9, 1.1, 0.8][k]);
    b.quaternion.copy(b.userData.base0).multiply(qCurl.setFromAxisAngle(axZ, a));
@@ -133,7 +134,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
  const st = {
   vx: 0, vz: 0, speed: 0, armed: meta.role === 'ordre', aiming: false, crouch: false, look: null,
   phase: ((seed * 0.6180339) % 1), weights: {}, once: null, onceT: 0, onceLen: 0, dead: false, deadVariant: 0,
-  sit: 0, sitTarget: 0, ik: 0, flinch: 0, choc: 0, chocX: 0, chocZ: 0, chocY: 0, dernierChoc: null, releve: 0, kick: 0, aimYaw: 0, aimPitch: 0, headYaw: 0, headPitch: 0, active: true, t: 0
+  sit: 0, sitTarget: 0, refugeActivity:null, ik: 0, flinch: 0, choc: 0, chocX: 0, chocZ: 0, chocY: 0, dernierChoc: null, releve: 0, kick: 0, aimYaw: 0, aimPitch: 0, headYaw: 0, headPitch: 0, active: true, t: 0
  };
  for (const k of Object.keys(actions)) st.weights[k] = 0;
  st.weights[st.armed ? 'rifle_idle' : 'idle'] = 1;
@@ -212,13 +213,66 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
    twist(B.upperR, axX, kick * 0.05); twist(B.upperL, axX, kick * 0.05);
    twist(B.neck, axY, -yaw * 0.12); twist(B.head, axX, -pit * 0.18);
   }
-  if (st.look && !st.dead) {
+  if ((st.look||(st.refugeActivity&&Math.abs(st.headYaw)+Math.abs(st.headPitch)>.001)) && !st.dead) {
    twist(B.neck, axY, st.headYaw * 0.4); twist(B.head, axY, st.headYaw * 0.6);
    twist(B.neck, axX, st.headPitch * 0.35); twist(B.head, axX, st.headPitch * 0.65);
   }
   leftHand(dt);
   if (st.dead) auSol();
   curl();
+ }
+ // Optional civilian refuge layer. Restore its exact previous pose before
+ // evaluating the next animation frame, so gestures never accumulate on
+ // a bone with a constant/missing track. Nothing uses this layer in combat.
+ const refugeChannels={torso:[B.spine1,axX],upperL:[B.upperL,axX],foreL:[B.foreL,axX],upperR:[B.upperR,axX],foreR:[B.foreR,axX],headRoll:[B.head,axZ],torsoRoll:[B.spine1,axZ],headPitch:[B.head,axX],jaw:[B.jaw,axX],thighL:[B.thighL,axX],thighR:[B.thighR,axX],calfL:[B.calfL,axX],calfR:[B.calfR,axX]};
+ const refugePose=Object.fromEntries(Object.keys(refugeChannels).map(k=>[k,0])),refugeBases=new Map();
+ function rememberRefugeBase(b){if(b&&!refugeBases.has(b))refugeBases.set(b,b.quaternion.clone());}
+ function restoreRefugeActivity(){for(const [bone,base] of refugeBases)bone.quaternion.copy(base);refugeBases.clear();}
+ function applyRefugeActivity(dt){
+  const active=meta.role==='civil'&&!st.armed&&!st.dead&&!st.once&&st.refugeActivity;
+  for(const [key,[bone,axis]] of Object.entries(refugeChannels)){
+   const target=active?clamp(Number(st.refugeActivity[key])||0,-.8,.8):0;
+   refugePose[key]=smooth(refugePose[key],target,dt,8);
+   if(!bone||Math.abs(refugePose[key])<.0002||!active)continue;
+   rememberRefugeBase(bone);twist(bone,axis,refugePose[key]);
+  }
+  if(active)applyRefugeContacts(dt,st.refugeActivity);
+ }
+ // Contact solver reserved for civilian seated presentation. It uses the
+ // existing limb lengths, with no mesh deformation, collision or movement.
+ const contactState={L:0,R:0};
+ const contactTarget=new T.Vector3(),contactPole=new T.Vector3(),contactStart=new T.Vector3(),contactKnee=new T.Vector3(),contactShoulder=new T.Vector3(),contactElbow=new T.Vector3(),contactWrist=new T.Vector3();
+ const contactQs=[new T.Quaternion(),new T.Quaternion(),new T.Quaternion()],contactFinger=new T.Vector3(),contactDown=new T.Vector3(0,-1,0),contactAcross=new T.Vector3(),contactWristQ=new T.Quaternion(),contactBasis=new T.Matrix4();
+ function applyRefugeContacts(dt,a){
+  for(const [side,k] of [[-1,'L'],[1,'R']]){
+   const upper=B['upper'+k],fore=B['fore'+k],hand=B['hand'+k],thigh=B['thigh'+k],calf=B['calf'+k];
+   if(!upper||!fore||!hand)continue;
+   const table=a['table'+k],lap=a['lap'+k]??0,requested=(table?Number(a['contact'+k])||0:lap)*st.sit;
+   contactState[k]=smooth(contactState[k],clamp(requested,0,1),dt,9);
+   if(contactState[k]<.005||(!table&&!lap))continue;
+   model.updateWorldMatrix(true,true);
+   if(table)contactTarget.set(table.x,table.y,table.z);
+   else if(thigh&&calf){thigh.getWorldPosition(contactStart);calf.getWorldPosition(contactKnee);
+    contactTarget.copy(contactStart).lerp(contactKnee,.50);contactTarget.y+=.087;}
+   else continue;
+   upper.getWorldPosition(contactShoulder);fore.getWorldPosition(contactElbow);hand.getWorldPosition(contactWrist);
+   const length=contactShoulder.distanceTo(contactElbow)+contactElbow.distanceTo(contactWrist);
+   // Don't pin the hand to a target when the actor cannot reach it.
+   if(contactTarget.distanceTo(contactShoulder)>length+.14||length<.2)continue;
+   contactPole.set(side*.41,.76,-.07);root.localToWorld(contactPole);
+   const chain=[upper,fore,hand];
+   for(let j=0;j<3;j++){rememberRefugeBase(chain[j]);contactQs[j].copy(chain[j].quaternion);}
+   solveChain(upper,fore,hand,contactTarget,contactPole);
+   // Rocketbox hands have +X toward the fingers and +Y toward the palm.
+   // Align them along the surface, then reduce finger curl for a resting hand.
+   hand.getWorldPosition(contactWrist);fore.getWorldPosition(contactElbow);
+   contactFinger.copy(contactWrist).sub(contactElbow);contactFinger.y=0;
+   if(contactFinger.lengthSq()>.0001){contactFinger.normalize();contactAcross.crossVectors(contactFinger,contactDown).normalize();
+    contactWristQ.setFromRotationMatrix(contactBasis.makeBasis(contactFinger,contactDown,contactAcross));
+    hand.parent.getWorldQuaternion(qP);hand.quaternion.copy(qP.invert().multiply(contactWristQ));}
+   for(let j=0;j<3;j++){const q=chain[j].quaternion.clone();chain[j].quaternion.copy(contactQs[j]).slerp(q,contactState[k]);}
+   model.updateWorldMatrix(true,true);
+  }
  }
  const pLeft = new T.Vector3(), pPole = new T.Vector3(), pDir = new T.Vector3(), qs = [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()];
  // La main gauche va chercher l'avant-garde de l'arme (poignée tenue par la droite), sauf pendant un geste libre.
@@ -251,6 +305,7 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
  const q0 = new T.Quaternion(), v0 = new T.Vector3(), headWorld = new T.Vector3();
  function update(dt) {
   if (!st.active) return;
+  if(refugeBases.size)restoreRefugeActivity();
   dt = Math.min(dt, 0.1); st.t += dt;
   const yaw = root.rotation.y, cos = Math.cos(yaw), sin = Math.sin(yaw);
   const lx = st.vx * cos - st.vz * sin, lz = st.vx * sin + st.vz * cos, fwd = -lz, left = -lx;
@@ -304,17 +359,18 @@ export function createHumanActor(id, body, clips, {seed = 1} = {}) {
    const dx = v0.x - hl.x, dy = v0.y - hl.y, dz = v0.z - hl.z, tyaw = clamp(Math.atan2(-dx, -dz), -1.2, 1.2), tpit = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.45, 0.45);
    st.headYaw = smooth(st.headYaw, tyaw, dt, 5); st.headPitch = smooth(st.headPitch, tpit, dt, 5);
   } else { st.headYaw = smooth(st.headYaw, 0, dt, 4); st.headPitch = smooth(st.headPitch, 0, dt, 4); }
-  layers(dt);
+  layers(dt);if(st.refugeActivity)applyRefugeActivity(dt);
  }
 
  const api = {
   id, root, model, bones: B, mixer, actions, state: st, meta, mount, update, setWeapon, fitWeapon, MOUNT,
-  setIntent({vx, vz, aiming, armed, crouch, look, aimYaw, aimPitch, sit, sitDrop} = {}) {
+  setIntent({vx, vz, aiming, armed, crouch, look, aimYaw, aimPitch, sit, sitDrop, refugeActivity} = {}) {
    if (vx !== undefined) st.vx = vx; if (vz !== undefined) st.vz = vz;
    if (aiming !== undefined) st.aiming = !!aiming; if (armed !== undefined) st.armed = !!armed;
    if (crouch !== undefined) st.crouch = !!crouch;
    if (sit !== undefined) st.sitTarget = sit ? 1 : 0;
    if (sitDrop !== undefined) st.sitDrop = sitDrop;
+   if (refugeActivity !== undefined) {st.refugeActivity = refugeActivity;if(!refugeActivity){for(const k of Object.keys(refugePose))refugePose[k]=0;contactState.L=contactState.R=0;}}
    if (look !== undefined) st.look = look ? (st.look || new T.Vector3()).copy(look) : null;
    if (aimYaw !== undefined) st.aimYaw = aimYaw; if (aimPitch !== undefined) st.aimPitch = aimPitch;
   },

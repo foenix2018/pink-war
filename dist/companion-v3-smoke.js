@@ -18,7 +18,11 @@ export function createCompanionMist(T,root){
  const mesh=new T.InstancedMesh(geometry,material,count),temp=new T.Object3D();mesh.name='Companion / soft visual flight mist';mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=4;root.add(mesh);
  let phase=0;
  function update(dt,{flight=false,charging=false,active=true}={}){
-  mesh.visible=!!(dt>0&&flight&&!charging&&active&&root.visible);
+  // A paused but visible sphere keeps its last rendered smoke frame; hiding
+  // the sphere or docking it still switches off the existing effect.
+  if(!root.visible||charging){mesh.visible=false;return;}
+  if(!(dt>0))return;
+  mesh.visible=!!(flight&&active);
   if(!mesh.visible)return;
   phase+=Math.min(.05,Math.max(0,dt));
   for(let i=0;i<count;i++){

@@ -1,3 +1,4 @@
+import {readMeleeBodyImpact} from './melee-body-contact.js';
 import {meleeCameraYaw} from './melee-camera.js';
 import {orderPauseButtons} from './pause-order.js';
 import {createSensitivityControl} from './sensitivity-options.js';
@@ -14,6 +15,7 @@ import {campaignPortalSites,activeCampaignEnemies,visibleCampaignEnemies} from '
 import {preloadCompanionCues} from './companion-cue-audio.js';
 import {hideoutURL,isRefugeRange} from './hideout-state.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
+import {visualStance} from './posture-visual.js';
 import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {frameDelta} from './frame-timing.js';
 import {createCameraFeel} from './camera-feel.js';
@@ -646,6 +648,7 @@ function handleEvents() {
     else if(event.type==='shot'&&!event.companion)cameraFeel.shake(.045);
     if(game.mode==='campaign'&&settings.sound&&audioContext&&['circuit-isolated','workshop-power'].includes(event.type))playFieldCue(audioContext,'isolate',{source:event,listener:game.player,yaw:listenerHeading()});
     armorFeedback().handle(event);
+    const meleeBodyVisual=readMeleeBodyImpact(event);if(meleeBodyVisual)world.impact?.(meleeBodyVisual);
     if(event.type==='campaign'){
       if(event.nox&&settings.sound!==false)speakNox(event.subtitle);
       if(vr.mode!=='xr')announce(event.title,event.subtitle);
@@ -1038,11 +1041,13 @@ function stepFrame(timestamp, xrFrame) {
     cameraFeel.update(dt,{speed:Math.hypot(game.playerVelocity.x,game.playerVelocity.z),grounded:game.player.grounded,verticalSpeed:game.player.verticalSpeed,strafe:x,sprint:currentSprinting,aim:aimBlend});
     try{filmLook ||= mountFilmLook({canvas:document.getElementById('world'),graded:()=>!!world?.renderer?.fpsPresentation?.stats?.().enabled});const on=game.state==='playing'&&vr?.mode!=='xr'&&vr?.mode!=='stereo';if(on!==filmOn){filmOn=on;filmLook.setEnabled(on);}filmLook.update(dt,{health:game.player.hp/100});}catch{}
     portalAudio.sync(campaignPortalSites(game,{includeAuthored:true}),game.time);
-    crouchCameraBlend+=(Number(game.player.crouched)-crouchCameraBlend)*Math.min(1,dt*8);
+    crouchCameraBlend=visualStance(world.camera,game.player,game.time,{obstacles:game.obstacles,tracked:vr.mode==='xr',standing:character.masculine?1.71:1.61});
     if(pickupQueued||vrInput.pickup){game.collectWeapon(game.mode==='training'?{chooseDrill:true}:undefined);pickupQueued=false;syncRangeArmory();}
     if(game.rangeExit)void followRangeExit();
     armorActions(vrInput);
     const moving = Math.hypot(x, z) > .1;
+    // Cover release is presentation-only; the engine's active cover state is unchanged.
+    if(!coverMove&&view==='third'&&vr.mode==='off'){const offset=playerCover.pose();if(offset){game.player.tpsCoverOffset=offset;game.player.tpsCoverYaw=playerCover.yaw(yaw);}}
     world.sync(game, clock, dt);
     world.campaignArt.update(game,clock);armorFeedback().update(game,dt);
     // Track the outgoing saber separately from the new firearm. The player sees

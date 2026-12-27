@@ -15,7 +15,7 @@ export const REFUGE_SLEEP_SLOTS=Object.freeze([0,1].flatMap(tier=>RESIDENT_BUNKS
 }))));
 const mealChairs=REFUGE_DINING_CHAIRS.filter(c=>c.table?.startsWith('repas-'));
 // Spread the room across actual tables instead of stacking everyone at the first one.
-const MEALS=Object.freeze(Array.from(new Set(mealChairs.map(c=>c.table))).flatMap((t,i)=>[mealChairs.filter(c=>c.table===t)[i%4]]).concat(mealChairs).filter((c,i,a)=>a.indexOf(c)===i).map(c=>Object.freeze({
+const MEALS=Object.freeze(Array.from(new Set(mealChairs.map(c=>c.table))).sort((a,b)=>[0,2,3,1,4].indexOf(Number(a.at(-1)))-[0,2,3,1,4].indexOf(Number(b.at(-1)))).flatMap((t,i)=>{const c=mealChairs.filter(c=>c.table===t),j=(i%2)*2;return [c[j],c[j+1]];}).concat(mealChairs).filter((c,i,a)=>a.indexOf(c)===i).map(c=>Object.freeze({
  slot:c.id,role:'meal',x:c.x,y:c.y,z:c.z,yaw:c.side>0?Math.PI:0
 })));
 // Existing Le Ralliement bar chairs and stools; face table or counter.

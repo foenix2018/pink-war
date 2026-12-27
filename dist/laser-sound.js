@@ -1,3 +1,4 @@
+import {acousticRoomAt,setAcousticTaps} from './room-acoustics.js';
 import {mechanicalTravelProfile} from './enemy-mechanical.js';
 import {registerCompanionFlightContext,clearCompanionFlightContext} from './companion-flight-audio.js';
 import {LASER_PUNCH,playerPunch,enemyPunch,laserPunchBuffer,clearLaserPunch,laserPeakCurve} from './laser-punch.js';
@@ -113,12 +114,13 @@ const COMPANION_GUN=Object.freeze({Gaby:{gun:'p22',volume:.6},Cara:{gun:'m22',vo
 export function playCompanionShot(ctx,event,{game,yaw=0,head}={}){
   const voice=COMPANION_GUN[event?.name];if(!voice||!ctx||ctx.state!=='running'||!game?.player)return false;
   const space=spaceFor(ctx);if(!space.enabled||space.voices.size>=80)return false;
-  const mix=enemySpatialMix(event.origin||{},enemyListener(game.player,head),yaw,70,false);if(!mix)return false;
-  const now=ctx.currentTime,gain=ctx.createGain(),pan=ctx.createStereoPanner?.();
-  gain.gain.value=voice.volume*mix.gain;gain.connect(pan||space.master);if(pan){pan.pan.value=mix.pan;pan.connect(space.master);}
-  if(!realGun(ctx,space,voice.gun,gain,1,{rate:1+.03*Math.sin(now*57),limit:.42})){gain.disconnect();pan?.disconnect();return false;}
+  const mix=enemySpatialMix(event.origin||{},enemyListener(game.player,head),yaw,70,event.origin&&game.blocked?.(event.origin,enemyListener(game.player,head)));if(!mix)return false;
+  const now=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),pan=ctx.createStereoPanner?.();
+  filter.type='lowpass';filter.frequency.value=mix.cutoff;filter.Q.value=.4;filter.connect(gain);
+  gain.gain.value=voice.volume*mix.gain;gain.connect(pan||space.master);if(space.reflections)gain.connect(space.reflections);if(pan){pan.pan.value=mix.pan;pan.connect(space.master);}
+  if(!realGun(ctx,space,voice.gun,filter,1,{rate:1+.03*Math.sin(now*57),limit:.42})){filter.disconnect();gain.disconnect();pan?.disconnect();return false;}
   const end=ctx.createOscillator(),silent=ctx.createGain();silent.gain.value=0;end.connect(silent);silent.connect(gain);end.start(now+.5);end.stop(now+.51);
-  remember(space,end,[end,silent,gain,...(pan?[pan]:[])]);return true;
+  remember(space,end,[end,silent,filter,gain,...(pan?[pan]:[])]);return true;
 }
 // A shared, quiet pair of early reflections suggests the surrounding ruined city.
 // No feedback loop: rapid fire cannot accumulate into an increasingly loud reverb tail.
@@ -129,17 +131,25 @@ function spaceFor(ctx){
   const guard=ctx.createWaveShaper?.();
   if(guard){guard.curve=laserPeakCurve();master.connect(guard);guard.connect(ctx.destination);}
   else master.connect(ctx.destination);
-  const state={master,enabled:true,nodes:guard?[master,guard]:[master],reflections:null,impactTime:-1,impactVoices:0,voices:new Set(),actionTimes:new Map(),charge:null};
+  const state={master,enabled:true,nodes:guard?[master,guard]:[master],reflections:null,acousticTaps:null,room:'outdoor',roomAt:-Infinity,impactTime:-1,impactVoices:0,voices:new Set(),actionTimes:new Map(),charge:null};
   if(ctx.createDelay){
     const send=ctx.createGain(),filter=ctx.createBiquadFilter();send.gain.value=1;
-    filter.type='lowpass';filter.frequency.value=1850;filter.Q.value=.35;send.connect(filter);
-    for(const [seconds,volume] of [[.083,.10],[.173,.052]]){
+    filter.type='lowpass';filter.frequency.value=2300;filter.Q.value=.35;send.connect(filter);
+    const lines=[];
+    for(const [seconds,volume] of [[.05,.032],[.105,.016]]){
       const delay=ctx.createDelay(.3),gain=ctx.createGain();delay.delayTime.value=seconds;gain.gain.value=volume;
-      filter.connect(delay);delay.connect(gain);gain.connect(master);state.nodes.push(delay,gain);
+      filter.connect(delay);delay.connect(gain);gain.connect(master);state.nodes.push(delay,gain);lines.push({line:delay,level:gain});
     }
-    state.nodes.push(send,filter);state.reflections=send;
+    state.nodes.push(send,filter);state.reflections=send;state.acousticTaps={filter,lines};
   }
   spaces.set(ctx,state);return state;
+}
+export function updateLaserRoomAudio(ctx,game,head=null){
+  if(!ctx||ctx.state!=='running'||!game?.player)return;
+  const space=spaceFor(ctx),now=ctx.currentTime;if(!space.acousticTaps||now-space.roomAt<.35)return;
+  space.roomAt=now;
+  const room=acousticRoomAt(game,enemyListener(game.player,head));
+  if(room!==space.room){space.room=room;setAcousticTaps(space.acousticTaps,room,now);}
 }
 export function setLaserAudioEnabled(ctx,enabled){
   if(!ctx)return;
@@ -406,6 +416,7 @@ function recordedHostileVoice(ctx,space,{bank,fallback,mix,volume,counter,limit,
  source.buffer=buffer;source.playbackRate.value=rate*(take?1.025:.985);
  filter.type='lowpass';filter.frequency.value=Math.min(mix.cutoff,cutoff);filter.Q.value=.4;
  gain.gain.value=mix.gain*volume;source.connect(filter);filter.connect(gain);gain.connect(pan||space.master);
+ if(space.reflections)gain.connect(space.reflections);
  if(pan){pan.pan.value=mix.pan;pan.connect(space.master);}
  space[counter]=(space[counter]??0)+1;
  remember(space,source,[source,gain,filter,...(pan?[pan]:[])],()=>{space[counter]=Math.max(0,(space[counter]??1)-1);}).enemy=true;
@@ -427,6 +438,7 @@ export function playMechanicalTravel(ctx,event,{game,yaw=0,head}={}){
   volume:p.gain*(.72+.28*Math.max(0,Math.min(1,event.effort||0))),counter:'motionLive',limit:5,rate:.96+.085*Math.max(0,Math.min(1,event.effort||0)),cutoff:Math.max(5200,p.cutoff)});
 }
 export function playEnemyEvent(ctx,event,{game,yaw=0,head}={}){
+ updateLaserRoomAudio(ctx,game,head);
  if(event?.type==='enemy-mechanical-travel')return playMechanicalTravel(ctx,event,{game,yaw,head});
  if(event?.type==='shot'&&!event.hostile&&game?.characterId)try{playHeroSignature(ctx,event,game.characterId);}catch{}
  if(event?.type==='companion-shot')try{return playCompanionShot(ctx,event,{game,yaw,head});}catch{return false;}

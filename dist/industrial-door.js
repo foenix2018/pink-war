@@ -1,3 +1,4 @@
+import {doorHardwarePose,reducedInteractionMotion} from './interaction-motion.js';
 import {Assembly,bevelBox,matrix,limb} from './geo.js';
 
 // Authored door dimensions and mission locks remain authoritative. All hardware
@@ -108,9 +109,11 @@ export function createIndustrialDoor(T,parent,d,{low=false,materials={},batch=nu
  const armPose=new T.Object3D(),up=new T.Vector3(0,1,0),armA=new T.Vector3(),armB=new T.Vector3(),elbow=new T.Vector3(),armDirection=new T.Vector3();
  if(batch){root.updateMatrix();for(const item of fixed.items){batch.add(item.geometry,item.material,root.matrix,item.shadow);item.geometry.dispose();}fixed.items.length=0;}
  else finish(fixed,root);
- let statusHex, statusWrites=0;
+ let statusHex,statusWrites=0,lastAmount=NaN,lastLocked=null;const armOffset=new T.Vector3(),reduced=reducedInteractionMotion();
  function update(value,locked=false){
   const amount=Number.isFinite(value)?Math.min(1,Math.max(0,value)):0,p=amount*amount*(3-2*amount);
+  locked=!!locked;if(amount===lastAmount&&locked===lastLocked)return;lastAmount=amount;lastLocked=locked;
+  const hardware=doorHardwarePose(amount,locked,reduced);
   for(const leaf of leaves){
    if(rolling){
     const radius=.25,arc=Math.PI*radius/2,travel=leaf.base+p*(h+arc+.35),u=Math.max(0,travel-(h+.08));
@@ -118,15 +121,15 @@ export function createIndustrialDoor(T,parent,d,{low=false,materials={},batch=nu
     else {const angle=Math.min(Math.PI/2,u/radius);leaf.root.position.set(0,h+.08+radius*Math.sin(angle),-radius*(1-Math.cos(angle))-Math.max(0,u-arc));leaf.root.rotation.x=-angle;}
    }else{
     if(hinged)leaf.pivot.rotation.y=-p*Math.PI/2;else leaf.pivot.position.x=leaf.base+leaf.dir*leaf.slide*p;
-    leaf.handle.rotation.z=-Math.sin(Math.min(1,amount/.20)*Math.PI)*.28;
-    leaf.bolts.position.x=(hinged?-1:leaf.dir)*Math.min(1,amount/.10)*.12;
+    leaf.handle.rotation.z=hardware.handle;
+    leaf.bolts.position.x=(hinged?-1:leaf.dir)*hardware.bolt*.12;
    }
   }
   if(closer){
    const angle=-p*Math.PI/2;
    armA.set(-w/2+.16,h+.13,-.24);armB.set(-w/2+Math.cos(angle)*w*.35-Math.sin(angle)*.12,h+.13,-Math.sin(angle)*w*.35-Math.cos(angle)*.12);
    const dx=armB.x-armA.x,dz=armB.z-armA.z,distance=Math.hypot(dx,dz),length=w*.26+.08,offset=Math.sqrt(Math.max(0,length*length-distance*distance/4));
-   elbow.copy(armA).add(armB).multiplyScalar(.5).add(new T.Vector3(dz,0,-dx).multiplyScalar(offset/Math.max(distance,.0001)));
+   elbow.copy(armA).add(armB).multiplyScalar(.5).add(armOffset.set(dz,0,-dx).multiplyScalar(offset/Math.max(distance,.0001)));
    for(const [i,from,to] of [[0,armA,elbow],[1,elbow,armB]]){armDirection.copy(to).sub(from);armPose.position.copy(from).add(to).multiplyScalar(.5);armPose.scale.set(1,armDirection.length(),1);armPose.quaternion.setFromUnitVectors(up,armDirection.normalize());armPose.updateMatrix();closer.setMatrixAt(i,armPose.matrix);}
    closer.instanceMatrix.needsUpdate=true;closer.computeBoundingSphere();
   }

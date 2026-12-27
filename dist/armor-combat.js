@@ -3,6 +3,8 @@
 // The engines switch the shield on with enableArmorShield(); unit tests of the bare core keep health only.
 import {focusMelee} from './melee-camera.js';
 import { hostileGrenadeDamage } from './enemy-squad-mind.js';
+import {robotTargetSpheres} from './enemy-combat.js';
+import {meleeBodyContact} from './melee-body-contact.js';
 
 export const SHIELD_MAX = 60, SHIELD_DELAY = 3.4, SHIELD_RATE = 32;
 // The butt-stroke lands when the animation makes contact, not when the key is pressed: the blow is resolved after
@@ -232,7 +234,13 @@ function resolveMelee(game, forward, kind = 'butt') {
     const l = bestDistance > .2 ? bestDistance : 1, ax = bestDistance > .2 ? (best.x - p.x) / l : fx, az = bestDistance > .2 ? (best.z - p.z) / l : fz;
     slide(game, best, ax * push, az * push, best.guard ? best.shove : (x, z) => game.knockback(best, x, z));
   }
-  game.event('melee', { hit: true, back, kind: spec.kind, id: best.id, ...at });
+  // Visuel seulement : calcul après le premier recul, sur la face du corps
+  // exposée au joueur. Aucun projectile ni second événement de dégâts.
+  const bodyImpact=meleeBodyContact(best,p,spec.kind,{
+    spheres:!best.guard&&!best.defenceTurret&&best.form?robotTargetSpheres(best):[],
+    finisher:!!game.meleeFinisher,shielded:!!(game.projectedShieldsEnabled&&best.shield>0),forward:{x:fx,z:fz}
+  });
+  game.event('melee', { hit: true, back, kind: spec.kind, id: best.id, ...at, ...(bodyImpact?{bodyImpact}:{}) });
   const bonus = (game.fitnessStats?.melee ?? 1) * (game.nanoStats?.melee ?? 1), damage = MELEE_DAMAGE * spec.damage * bonus;
   if (best.defenceTurret) game.damageDefenseTurret(best, damage, { weapon: 'melee', at });
   else if (best.guard) {

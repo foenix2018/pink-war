@@ -1,3 +1,5 @@
+import {applyFPSCameraMotion} from './fps-motion.js';
+import {visualStance} from './posture-visual.js';
 import {loadN19ConsoleModels} from './m19-console-models.js?v=2';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
@@ -354,7 +356,7 @@ async function boot(){
   if(view!=='third'||xr.active||mode!=='walk')playerCover.show(false);
   if(mode!=='walk')return;
   if(xr.active){xr.syncPose();return;}
-  const pp=game.player,y=pp.elevation+(pp.crouched?.98:1.67);
+  const pp=game.player,y=pp.elevation+1.67-.69*visualStance(camera,pp,game.time,{obstacles:game.obstacles,standing:1.67,drop:.69});
   camera.position.set(pp.x,y,pp.z);camera.rotation.set(pitch,yaw,0,'YXZ');
   const model=rig?.model;
   if(model)model.root.visible=view==='third'&&!finished;
@@ -366,6 +368,7 @@ async function boot(){
    for(const box of game.obstacles){if(box.noCollision)continue;const hit=segmentBox(start,end,box);if(hit!==null)limit=Math.min(limit,Math.max(.03,hit-.045));}
    camera.position.set(start.x,start.y,start.z).lerp(target.set(end.x,end.y,end.z),limit);
   }
+  if(view==='fps')applyFPSCameraMotion(camera,game,{yaw,active:!paused&&!finished});
   camera.updateMatrixWorld(true);
  }
  arm();
@@ -539,6 +542,7 @@ async function boot(){
    gun.position.x=game.aimingPrecision?.07:.19;gun.position.y=-.25;gun.position.z=-.56+.07*kicking;gun.rotation.set(0,0,0);MELEE_POSE.apply(gun,game);
    const reloading=game.reloadRemaining>0;
    gun.userData.setFlash?.(kicking>.35,game.time);
+   gun.userData.setMovementState?.({time:game.time,dt,velocity:game.playerVelocity,yaw,pitch,grounded:game.player.grounded&&!game.player.jetpackActive,verticalSpeed:game.player.verticalSpeed,crouched:game.player.crouched,aiming:Number(game.aimingPrecision),sprinting:!!game.movement?.sprint,tracked:xr.active||view!=='fps'});
    gun.userData.setCombatState({ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,charge:game.charge,reloading,reloadProgress:reloading?1-game.reloadRemaining/game.weapon.reload:0,weaponSpec:game.weapon,time:game.time,dualState:game.dual,impulse:kicking});
   }
   $('remaining').textContent=thresholdDone&&game.player.x>=SENTINEL_HALL.start?(hall.remaining+Number(network.turret.active)+Number(network.camera.active))+' / 5 défenses':cathedralDone&&game.player.x>136?assembly.remaining+' / 3 châssis':combat.remaining()+' / 5 défenses';

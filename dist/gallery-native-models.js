@@ -8,7 +8,7 @@ const disposeGroup=root=>{
 export async function nativeGalleryExtra(T,name,{low=false}={}){
  if(isRefugeSphere(name))return createGalleryRefugeSphere(T,name);
  if(name==='GHJU · CIVIL'||name==='LYLU · CIVIL'){
-  const {createCivilHero}=await import('./lylu-civil-hideout.js?v=lylu-corps-9');
+  const {createCivilHero}=await import('./lylu-civil-hideout.js?v=lylu-corps-9-biomeca-2');
   const stage=new T.Group(),characterId=name.startsWith('GHJU')?'ghju':'lylu';
   const actor=await createCivilHero(stage,{characterId,maxTextureEdge:768});
   actor.setStowed(null,[],false);

@@ -1,6 +1,7 @@
 # Intérieurs du refuge : béton peint usé, tôle au plafond, planches de récupération, documents de garde aux murs, paquetages à la place des plantes en pot.
 # À importer EN DERNIER dans une pièce, après commun, mobilier et meubles.
 from zones.refuge import *
+from zones.commun import marquer_degagement
 import zones.refuge as F_
 import zones.meubles as U_
 def abri(k,sol='resine',mur=True,**plus):
@@ -65,5 +66,20 @@ def garnir(k,rg,x0,x1,z0,z1,y,n,eviter=(),types=None,r=.42,pres=1.15,porte=1.6,m
         t=(types or (0,1,1,2,2,3,4))[len(posés)%len(types or (0,1,1,2,2,3,4))];q=k.P and len(k.P)
         if t in(1,2): (malle(k,x,y,z,ry,.78,.34,.44,('kaki','vertm','sable')[len(posés)%3]),malle(k,x,y+.35,z,ry+.08,.62,.27,.36,'sable')) if t==1 else paquetage(k,x,y,z,ry,rg)
         else: barda(k,x,y,z,rg,t)
+        # Contrôle des ouvertures réellement jouables après les changements de plan.
+        # On consomme le même tirage et ne remplit pas ce point ailleurs : le décor
+        # voisin garde exactement son implantation et son éclairage.
+        if len(k.P)>q:
+            P_=np.concatenate(k.P[q:]);lo=P_.min((0,1));hi=P_.max((0,1))
+            bloqué=any(abs(x-a)<.035 and abs(y-b)<.035 and abs(z-c)<.035 for a,b,c in J.get('approches_a_degager',()))
+            if bloqué: marquer_degagement(k,q)
+            for door in J.get('portes_actuelles',()):
+                if bloqué: break
+                if abs(door.get('y',0)-y)>.12: continue
+                a,b=door['x'],door['z'];w=door['width']*.50
+                u,v=(1.03,w+.02) if door['axis']=='x' else (w+.02,1.03)
+                if lo[0]<a+u and hi[0]>a-u and lo[2]<b+v and hi[2]>b-v:
+                    marquer_degagement(k,q)
+                    break
         posés.append((x,z))
     print('barda',len(posés),[(round(a,1),round(b,1)) for a,b in posés]);return posés

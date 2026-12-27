@@ -1,5 +1,7 @@
 import {createHeroPartner, PARTNER_WEAPONS} from './hero-partner.js';
 import {HERO_PARTNER_MOTION} from './hero-partner-motion-data.js';
+import {createPartnerSpherePresentation} from './partner-sphere-presentation.js';
+import {companionClear,safeCompanionHover} from './companion-escort.js';
 
 export function createHeroPartnerActor(T, scene, {
   characterId, low = false, showcase, meeting, sphere = true, loadHeroTexture,
@@ -14,7 +16,8 @@ export function createHeroPartnerActor(T, scene, {
   const delta = new T.Quaternion(), sampled = new T.Quaternion(), muzzlePosition = new T.Vector3();
   let disposed = false, playing = false, rig = null, companion = null, body = null;
   let sphereEnabled = true;
-  let poseTime = 0, talkTime = 0, talkWeight = 0, lastBody;
+  let poseTime = 0, talkTime = 0, talkWeight = 0, lastBody, lastGame;
+  const orbPresentation=createPartnerSpherePresentation(T),orbTarget=new T.Vector3(),orbFacing=new T.Quaternion(),orbHead=new T.Vector3(),orbLook=new T.Vector3(),orbUp=new T.Vector3(0,1,0),orbMatrix=new T.Matrix4();
 
   const ready = (async () => {
     let installed;
@@ -67,6 +70,7 @@ export function createHeroPartnerActor(T, scene, {
     root.visible = !!state;
     if (!state) {
       if (companion) companion.root.visible = false;
+      orbPresentation.reset();
       return;
     }
     root.position.set(state.x, state.elevation, state.z);
@@ -74,18 +78,18 @@ export function createHeroPartnerActor(T, scene, {
   }
 
   function sync(game, stage) {
-    playing = true;
+    playing = true;lastGame=game;
     transform(logic.sync(game, stage));
   }
 
   function step(game, stage, dt, speaker) {
-    playing = true;
+    playing = true;lastGame=game;
     if (!rig) return;
     const model = rig.model, gun = model.gun.userData;
     const state = logic.step(game, stage, dt, speaker, (p, elapsed) => {
       transform(p);
       if (lastBody !== p) {
-        lastBody = p;
+        lastBody = p;orbPresentation.reset();
         poseTime = 0;
         talkTime = 0;
         talkWeight = 0;
@@ -125,21 +129,31 @@ export function createHeroPartnerActor(T, scene, {
     if (!playing && model.root.visible && dt > 0) model.animate(time, false, 0, 0, 0, dt, {preview: true});
     if (!companion) return;
     const root = companion.root, hero = model.root;
+    if(playing&&lastGame?.state!=='playing')dt=0;
     root.visible = sphereEnabled && hero.visible;
-    if (!root.visible) return;
+    if (!root.visible) {orbPresentation.reset();return;}
     const c = Math.cos(hero.rotation.y), s = Math.sin(hero.rotation.y);
     const lateral = id === 'ghju' ? -.74 : .74;
-    root.position.set(hero.position.x + c * lateral + s * .42,
+    orbTarget.set(hero.position.x + c * lateral + s * .42,
       hero.position.y + (body?.crouched ? 1.35 : 1.92) + Math.sin(time * 2) * .055,
       hero.position.z - s * lateral + c * .42);
-    root.rotation.y = hero.rotation.y;
-    if (body?.dialogue && eye) root.lookAt(eye.position.x, root.position.y, eye.position.z);
-    companion.model.update(dt, {pulse});
+    orbHead.set(hero.position.x,hero.position.y+(body?.crouched?1.05:1.55),hero.position.z);
+    // Only the nearby visible collision boxes are relevant to the small orb.
+    // Its position is cosmetic; no changes to the partner or campaign state.
+    const nearby=(lastGame?.obstacles||[]).filter(b=>Math.abs(b.x-orbHead.x)<(b.hx||0)+4&&Math.abs(b.z-orbHead.z)<(b.hz||0)+4);
+    if(nearby.length){const safe=safeCompanionHover(orbHead,orbTarget,nearby,hero.rotation.y);orbTarget.set(safe.x,safe.y,safe.z);}
+    orbFacing.setFromAxisAngle(orbUp,hero.rotation.y);
+    if(body?.dialogue&&eye){orbLook.set(eye.position.x,orbTarget.y,eye.position.z);if(orbLook.distanceToSquared(orbTarget)>.001)orbFacing.setFromRotationMatrix(orbMatrix.lookAt(orbLook,orbTarget,orbUp));}
+    const inflated=nearby.map(b=>({...b,hx:b.hx+.16,hz:b.hz+.16,y:(b.y||0)-.16,height:b.height+.32}));
+    orbPresentation.update(root,orbTarget,orbFacing,dt,{center:orbHead,clear:(a,b)=>companionClear(a,b,inflated)});
+    // The following sphere is in flight, not charging on its dock. Use its
+    // existing turbine/mist and speech states, without new meshes/effects.
+    companion.model.update(dt,{pulse,flight:true,speaking:body?.dialogue==='speaking'});
   }
 
   return {
     ready, sync, step, update,
-    setCompanionVisible(visible){sphereEnabled=!!visible;if(!sphereEnabled&&companion)companion.root.visible=false;},
+    setCompanionVisible(visible){sphereEnabled=!!visible;if(!sphereEnabled&&companion){companion.root.visible=false;orbPresentation.reset();}},
     get sphereVisible(){return !!companion?.root.visible;},
     get hero() { return rig ? id : null; },
     get performer(){return rig?.model||null;},

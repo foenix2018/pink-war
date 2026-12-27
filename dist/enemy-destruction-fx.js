@@ -23,9 +23,9 @@ export function robotDeathDuration(form='stalker'){
 // Knock-back of the chassis on the killing hit (m/s along the shot, lift in m/s, tumble in rad).
 export function robotKnockback(form='stalker'){
  if(form==='probe')return {speed:7.5,lift:1.2,tumble:2.6,chunks:7};
- if(['sentinel','se04'].includes(form))return {speed:1.4,lift:.6,tumble:1.15,chunks:18};
- if(form==='brute'||form==='bulwark')return {speed:2.4,lift:1.1,tumble:1.3,chunks:14};
- return {speed:4.6,lift:2.6,tumble:1.5,chunks:10};
+ if(['sentinel','se04','prime'].includes(form))return {speed:1.0,lift:.38,tumble:1.15,chunks:18};
+ if(form==='brute'||form==='bulwark')return {speed:1.95,lift:.77,tumble:1.3,chunks:14};
+ return {speed:3.85,lift:1.9,tumble:1.5,chunks:10};
 }
 
 // Secondary particles share the same visual envelope as its main blast and audio.
@@ -287,8 +287,11 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   for(let i=fallen.length-1;i>=0;i--){const f=fallen[i];f.age+=delta;f.model.userData.update?.(delta);if(f.age>7)release(fallen.splice(i,1)[0]);}
   for(let i=deaths.length-1;i>=0;i--){
    const d=deaths[i];d.age+=delta;
-   const t=clamp01(d.age/d.duration),fall=1-(1-t)*(1-t)*(1-t); // most of the fall happens at once
-   const flying=d.form==='probe';
+   const t=clamp01(d.age/d.duration);
+   const flying=d.form==='probe',heavy=['sentinel','se04','brute','bulwark','prime'].includes(d.form);
+   // Massive chassis buckle before turning; light frames still collapse immediately.
+   // Visual corpse only: no force applied to live game actors.
+   const fall=heavy?t*t*(3-2*t):1-(1-t)*(1-t)*(1-t);
    // Knocked off its feet: ballistic, tumbling backwards, slammed on the ground and sliding to a stop.
    const drag=Math.exp(-delta*(d.landed?9:1.6));d.vx*=drag;d.vz*=drag;d.vy-=(flying?16:19)*delta;
    d.x+=d.vx*delta;d.z+=d.vz*delta;

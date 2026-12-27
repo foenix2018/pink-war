@@ -74,7 +74,7 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, iph
       if(it.id!=='turbine')part(steel,.39,.27,.078,0,height,.009);
       const control=it.id==='turbine'?(turbinePush=createM07TurbinePush(T,fix,{low})):
         createModernSwitch(T,fix,{y:height,z:.048,scale:.60,variant:it.id==='liaison'?'touch':'rotary',id:it.id,label:it.label,low});
-      devices.set(it.id,{it,g,station:{setState:(done,available)=>control.setState(done,{available})},done:false,available:false});
+      devices.set(it.id,{it,g,station:{setState:(done,available)=>control.setState(done,{available,dt:0}),tick:dt=>control.tick?.(dt)},done:false,available:false});
       continue;
     }
     const station=it.id==='doc-journal'?createM07CentreJournal(T,root,{ground:CENTRE.y,low,makeLabel:(width,height)=>{
@@ -114,7 +114,7 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, iph
     root, sun: world.sun, world, openPortal, get ready() { return Promise.all([world.blenderReady,memory.ready,winchReady,valveReady,objects.ready,staticReady,naturalReady,residualReady,cliffReady,architectureReady]).then(()=>{staticKit?.apply();naturalKit?.apply();residualKit?.apply();architecture?.apply();}); },
     build() {},
     update(t, dt, eye, player) {
-      sensors.update(t);memory.update(t);turbinePush?.update(dt);world.grotte?.controlBarrier?.update(dt);
+      sensors.update(t);memory.update(t);for(const d of devices.values())d.station?.tick?.(dt);turbinePush?.update(dt);world.grotte?.controlBarrier?.update(dt);
       const cam = eye?.isCamera ? eye : null;architecture?.update(cam);
       if (cam && player) forestDepth.update(world.update({time:t,dt,camera:cam,player,aspect:aspect()}));
       for (let i = portals.length - 1; i >= 0; i--) {

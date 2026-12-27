@@ -1,3 +1,4 @@
+import {visualStance} from './posture-visual.js';
 // La vallée de la planque : on arrive par le chemin, deux gardes d'AEGIS tiennent la grotte, la galerie mène au sas de départ.
 // Décor cuit dans Blender (tools/blender/vallee), héros, commandes, HUD et pause communs. Aucun combat ici.
 import * as T from './vendor/three.webgpu.min.js';
@@ -124,7 +125,7 @@ function loadRig(){
 }
 function chooseView(next){view=next;savePreferredView(view);if(next==='third')void loadRig();return true;}
 function updateCamera(){
- const pp=game.player,y=pp.elevation+(pp.crouched?.98:1.67);camera.position.set(pp.x,y,pp.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+ const pp=game.player,y=pp.elevation+1.67-.69*visualStance(camera,pp,game.time,{obstacles:game.obstacles,standing:1.67,drop:.69});camera.position.set(pp.x,y,pp.z);camera.rotation.set(pitch,yaw,0,'YXZ');
  const model=rig?.model,tiers=view==='third'&&!!model&&!parler;if(model)model.root.visible=tiers;
  if(tiers){
   const start={x:pp.x,y,z:pp.z},D=3.2,end={x:pp.x+Math.sin(yaw)*D*Math.cos(pitch)+Math.cos(yaw)*.5,y:y-Math.sin(pitch)*D+.25,z:pp.z+Math.cos(yaw)*D*Math.cos(pitch)-Math.sin(yaw)*.5};

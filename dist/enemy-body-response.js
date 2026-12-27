@@ -1,13 +1,26 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// Rendering response only; these classes change neither movement nor damage.
+const RESPONSE=Object.freeze({
+ light:Object.freeze({gain:1.13,settle:21}),
+ regular:Object.freeze({gain:1.02,settle:19}),
+ heavy:Object.freeze({gain:.65,settle:15}),
+ massive:Object.freeze({gain:.45,settle:14})
+});
+export function enemyVisualResponse(form){
+ if(['probe','rec02','rec03','rec04','sensor','scuttler'].includes(form))return RESPONSE.light;
+ if(['sentinel','se04','bastion','cerbere','prime'].includes(form))return RESPONSE.massive;
+ if(['brute','bulwark','turret'].includes(form))return RESPONSE.heavy;
+ return RESPONSE.regular;
+}
 export function describeEnemyImpact(enemy,at,source,damage,time=0,laserZone=null){
  if(!(damage>0))return null;
  const dx=enemy.x-source.x,dz=enemy.z-source.z,n=Math.hypot(dx,dz)||1,c=Math.cos(enemy.yaw||0),s=Math.sin(enemy.yaw||0);
  const side=(dx*c-dz*s)/n,back=(dx*s+dz*c)/n,lever=((at?.x??enemy.x)-enemy.x)*c-((at?.z??enemy.z)-enemy.z)*s;
- const heavy=enemy.form==='brute'||enemy.form==='bulwark';
+ const response=enemyVisualResponse(enemy.form);
  const fraction=damage/Math.max(100,enemy.maxHp||enemy.hp||100);
- const power=clamp(laserZone ? Math.sqrt(fraction)*.66 : fraction,laserZone ? .22 : .04,.5)*(heavy?.55:1);
+ const power=clamp(laserZone ? Math.sqrt(fraction)*.66 : fraction,laserZone ? .22 : .04,.5)*response.gain;
  const sideHit=Math.sign(lever||side)||1;
- const impulse={time,id:(enemy.hitImpulse?.id||0)+1,pitch:back*power*.5,yaw:clamp(lever,-.7,.7)*power*.5,roll:-side*power*.42,side:sideHit};
+ const impulse={time,id:(enemy.hitImpulse?.id||0)+1,pitch:back*power*.5,yaw:clamp(lever,-.7,.7)*power*.5,roll:-side*power*.42,side:sideHit,settle:response.settle};
  if(laserZone){
   impulse.laserZone=laserZone;
   if(laserZone==='limb'||laserZone==='rotor'){
@@ -21,11 +34,11 @@ export function describeEnemyImpact(enemy,at,source,damage,time=0,laserZone=null
 // Exact critically damped recovery: successive hits carry momentum rather than
 // restarting a canned wobble. The reaction never changes simulation or aim rays.
 export function createImpactMotion(){
- const state={pitch:0,yaw:0,roll:0},velocity={pitch:0,yaw:0,roll:0};let id=null,lastTime=null;
- function reset(){id=null;lastTime=null;for(const k of Object.keys(state))state[k]=velocity[k]=0;}
+ const state={pitch:0,yaw:0,roll:0},velocity={pitch:0,yaw:0,roll:0};let id=null,lastTime=null,settle=19;
+ function reset(){id=null;lastTime=null;settle=19;for(const k of Object.keys(state))state[k]=velocity[k]=0;}
  return {state,reset,update(dt,time,impact){if(lastTime!==null&&(time<lastTime||time-lastTime>1))reset();lastTime=time;
-  if(impact&&impact.id!==id&&(impact.time===undefined||time>=impact.time&&time-impact.time<.4)){id=impact.id;for(const k of Object.keys(state))velocity[k]=clamp(velocity[k]+(impact[k]||0)*32,-7,7);}
-  const t=clamp(dt,0,.1),w=19,decay=Math.exp(-w*t);
+  if(impact&&impact.id!==id&&(impact.time===undefined||time>=impact.time&&time-impact.time<.4)){id=impact.id;settle=Number.isFinite(impact.settle)?clamp(impact.settle,14,23):19;for(const k of Object.keys(state))velocity[k]=clamp(velocity[k]+(impact[k]||0)*32,-7,7);}
+  const t=clamp(dt,0,.1),w=settle,decay=Math.exp(-w*t);
   for(const k of Object.keys(state)){const x=state[k],v=velocity[k],j=v+w*x;state[k]=clamp((x+j*t)*decay,-.22,.22);velocity[k]=(v-w*j*t)*decay;}
   return state;
  }};

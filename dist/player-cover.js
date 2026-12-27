@@ -82,13 +82,21 @@ function makeButton(onPress,doc=globalThis.document){
  doc.body.append(b);return b;
 }
 export function createPlayerCover(doc=globalThis.document){
- let f=null,wanted=false,actorYaw=null,enabled=false,backTime=0,last=null,near=false,check=0,peek=0,steer=0,visual=0,lean=0,face=null,push=0,seen=null,suppressAuto=false,wasForward=false;
+ let f=null,wanted=false,actorYaw=null,enabled=false,backTime=0,last=null,near=false,check=0,peek=0,steer=0,visual=0,lean=0,face=null,push=0,seen=null,suppressAuto=false,wasForward=false,release=null;
  const button=makeButton(()=>{if(enabled&&(near||f))wanted=true;},doc);
  const press=()=>{if(enabled)wanted=true;};
  const desktop=e=>{if(e.code!=='KeyG'||e.repeat||!enabled||e.target?.closest?.('input,textarea,select,dialog[open],[contenteditable]'))return;
   e.preventDefault();press();};
  doc?.addEventListener('keydown',desktop);
- function exit(){f=null;last=null;backTime=0;peek=0;steer=0;visual=0;lean=0;push=0;check=0;}
+ function exit(){f=null;last=null;backTime=0;peek=0;steer=0;visual=0;lean=0;push=0;check=0;release=null;}
+ // Leaving cover immediately restores the original movement/stance control.
+ // Only the visible body and shoulder framing settle for a few frames.
+ function leave(p){const pose=f?{x:-f.nx*visual*(1-.38*peek),z:-f.nz*visual*(1-.38*peek),yaw:actorYaw,face:f,weight:1,px:p.x,pz:p.z,py:p.elevation||0}:null;exit();release=pose;}
+ function settleRelease(p,yaw,dt){if(!release)return;
+  if(Math.hypot(p.x-release.px,p.z-release.pz)>1.45||Math.abs((p.elevation||0)-release.py)>.4||p.grounded===false){release=null;return;}
+  const retain=Math.exp(-Math.max(0,Math.min(.1,dt))*15);release.weight*=retain;release.x*=retain;release.z*=retain;release.yaw=yaw+wrap((release.yaw??yaw)-yaw)*retain;
+  if(release.weight<.012)release=null;
+ }
  function show(v){enabled=!!v;if(!enabled){wanted=false;exit();actorYaw=null;near=false;face=null;seen=null;suppressAuto=false;wasForward=false;}
   if(button){
    // Keep the control discoverable in 3P. It does not activate until a physical face is in reach.
@@ -106,14 +114,14 @@ export function createPlayerCover(doc=globalThis.document){
  function step(p,boxes,{dt,x=0,z=0,yaw=0,allow=true,jump=false,aim=false,radius=.55,clear=null}){
   const pick=()=>findPlayerCover(p,boxes,yaw,radius,clear)??(clear?findFootprintCover(p,clear,yaw,radius):null);
   if(!allow){show(false);return null;}
-  enabled=true;check-=dt;
+  enabled=true;check-=dt;settleRelease(p,yaw,dt);
   seen={x:p.x,z:p.z};
   const forward=z<-.25, moving=Math.hypot(x,z)>.24;
   if(moving&&!wasForward)check=0;wasForward=moving;
   // Releasing the stick (not merely steering sideways) re-arms auto-cover.
   if(!moving)suppressAuto=false;
   let grab=wanted;wanted=false;let newYaw=null;
-  if(f&&grab){suppressAuto=true;exit();show(true);return null;}
+  if(f&&grab){suppressAuto=true;leave(p);show(true);return null;}
   if(jump||p.grounded===false||p.sliding||p.jetpackActive||p.mantle||p.hp===0){
    if(forward)suppressAuto=true;
    exit();near=false;face=null;push=0;show(true);return null;
@@ -137,7 +145,7 @@ export function createPlayerCover(doc=globalThis.document){
    // A button press may arrive between scans; validate the real face again.
    const found=pick();near=!!found;face=found;push=0;
    if(found){
-    f=found;actorYaw??=yaw;
+    f=found;if(release){actorYaw=release.yaw;release=null;}actorYaw??=yaw;
     const q=dot(-Math.sin(yaw),-Math.cos(yaw),f.tx,f.tz),dir=q<0?-1:1;
     newYaw=Math.atan2(-(-f.nx*.9+f.tx*dir*.44),-(-f.nz*.9+f.tz*dir*.44));
    }
@@ -151,7 +159,7 @@ export function createPlayerCover(doc=globalThis.document){
   }
   if(f.probe&&clear&&clear(f.px+f.tx*along-f.nx*f.probe.depth,f.pz+f.tz*along-f.nz*f.probe.depth,.015)){exit();show(true);return null;}
   backTime=z>.54&&z>Math.abs(x)*.85?backTime+dt:0;
-  if(backTime>=.075){exit();show(true);return null;}
+  if(backTime>=.075){leave(p);show(true);return null;}
   last={x:p.x,z:p.z};const yawNow=newYaw??yaw;
   // Horizontal stick always slides along the face. Keep the mapping screen-relative
   // except near a straight side view, when the last stable orientation is retained.
@@ -185,15 +193,11 @@ export function createPlayerCover(doc=globalThis.document){
  }
  return {step,show,press,exit,
   get active(){return !!f;},get peek(){return peek;},
-  yaw(yaw){return f?actorYaw??yaw:yaw;},
-  place(root){
-   if(!f)return;
-   root.position.x-=f.nx*visual*(1-.38*peek);
-   root.position.z-=f.nz*visual*(1-.38*peek);
-  },
-  pose(){return f?{x:-f.nx*visual*(1-.38*peek),z:-f.nz*visual*(1-.38*peek)}:null;},
+  yaw(yaw){return f?actorYaw??yaw:release?.yaw??yaw;},
+  place(root){const o=this.pose();if(o){root.position.x+=o.x;root.position.z+=o.z;}},
+  pose(){return f?{x:-f.nx*visual*(1-.38*peek),z:-f.nz*visual*(1-.38*peek)}:release?{x:release.x,z:release.z}:null;},
   // Caméra devant le héros (côté dégagé) : rien à ajouter ; sinon, jamais à moins de 0,8 m de la face de l'abri.
-  cameraEnd(end){if(f){const need=.81+peek*.18,off=dot(end.x-f.px,end.z-f.pz,f.nx,f.nz);if(off<need){end.x+=f.nx*(need-off);end.z+=f.nz*(need-off);}}},
+  cameraEnd(end){const face=f||release?.face;if(face){const need=.81+peek*.18,off=dot(end.x-face.px,end.z-face.pz,face.nx,face.nz),mix=f?1:release.weight;if(off<need){end.x+=face.nx*(need-off)*mix;end.z+=face.nz*(need-off)*mix;}}},
   snapshot(){return f?{active:true,peek,normal:[f.nx,f.nz],low:f.low,lean,bodyYaw:actorYaw}: {active:false};},
   dispose(){doc?.removeEventListener('keydown',desktop);button?.remove();exit();}
  };

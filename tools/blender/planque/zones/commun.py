@@ -310,7 +310,23 @@ def sacs(k,x,z,ry,n,rangs,rg,y=0.,mat='toile'):
             for v in m.verts:
                 p=np.array(v.co)*2;q=p/np.maximum(np.linalg.norm(p),1e-6)*np.abs(p).max();v.co=((p*.45+q*.55)*.5).tolist()
             m.transform(Matrix.Diagonal((.54,.19,.34,1)));k.bm(mat,m,Matrix.Translation((x+u*c,y+.085+r*.145,z-u*s))@Matrix.Rotation(ry+rg.normal(0,.05),4,'Y')@Matrix.Rotation(rg.normal(0,.04),4,'Z'),60)
-def fin(k): return k.fin()
+def sans_sacs(n,rangs,rg):
+    """Emplacement rendu à la circulation : préserver le tirage du décor qui suit."""
+    for r in range(rangs):
+        for i in range(n-(r%2)):
+            rg.normal(0,.015);rg.normal(0,.05);rg.normal(0,.04)
+def marquer_degagement(k,debut):
+    """Exclure un accessoire du décor final sans décaler calculs et tirages du mobilier."""
+    if not hasattr(k,'_degagements'): k._degagements=[]
+    k._degagements.append((debut,len(k.P)))
+
+def hors_degagement(k,fn,*args,**kwargs):
+    debut=len(k.P);fn(*args,**kwargs);marquer_degagement(k,debut)
+
+def fin(k):
+    for a,b in sorted(getattr(k,'_degagements',()),reverse=True):
+        for part in ('P','N','m','U'): del getattr(k,part)[a:b]
+    return k.fin()
 def composantes(P):
     """pièces séparées d'un maillage"""
     V=soude(P,1e-3);e=np.concatenate([V[:,[0,1]],V[:,[1,2]]]);n=V.max()+1;_,l=connected_components(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(n,n)),directed=False);return l[V[:,0]]

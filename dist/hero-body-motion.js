@@ -9,7 +9,30 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 export function createHeroBodyMotion(model,options={}){
   const {root,actor,hips,spine,body,legs,knees,feet}=model;
   const locomotion=createHeroLocomotion(model),jump=createHeroJump(model,solveLegChain,locomotion.footFloor);
+  const nativeStance=!!actor.actions?.crouchIdle&&!!actor.actions?.crouchWalk;
   let low=0,gait=0,recoilBody=0;
+  // Small upper-body follow-through from actual travel, not controller input.
+  // Root, limb contacts and IK constraints remain owned by the original rig.
+  let inertiaReady=false,velForward=0,velSide=0,leanPitch=0,leanRoll=0;
+  const axisX=new T.Vector3(1,0,0),axisZ=new T.Vector3(0,0,1),rootQ=new T.Quaternion(),parentQ=new T.Quaternion(),leanQ=new T.Quaternion(),twistQ=new T.Quaternion();
+  function followThrough(dt,motion,flight,aiming){
+    const f=motion.forward||0,s=motion.lateral||0;
+    if(!inertiaReady||motion.teleport){inertiaReady=true;velForward=f;velSide=s;leanPitch=leanRoll=0;return;}
+    if(dt<=0)return;
+    const allowed=!flight.airborne&&!flight.slide&&!flight.mantle&&!flight.melee&&!flight.arcArm&&!flight.preview&&!flight.firing&&!aiming;
+    const alpha=-Math.expm1(-12*dt),df=(f-velForward)*alpha/dt,ds=(s-velSide)*alpha/dt;
+    velForward+=(f-velForward)*alpha;velSide+=(s-velSide)*alpha;
+    const strength=flight.crouched?.50:1;
+    const targetPitch=allowed?strength*clamp(df*.0045,-.047,.047):0;
+    const targetRoll=allowed?strength*clamp(-ds*.0038-motion.turn*.003,-.039,.039):0;
+    leanPitch+=(targetPitch-leanPitch)*(-Math.expm1(-15*dt));leanRoll+=(targetRoll-leanRoll)*(-Math.expm1(-15*dt));
+    if(!allowed||Math.abs(leanPitch)+Math.abs(leanRoll)<.00015)return;
+    // Convert root-frame rotations into the bone parent's frame to retain the
+    // authored bone roll. The arm solver still runs after this presentation.
+    root.getWorldQuaternion(rootQ);body.parent.getWorldQuaternion(parentQ).invert();
+    const frame=parentQ.multiply(rootQ);leanQ.setFromAxisAngle(axisX,leanPitch);twistQ.setFromAxisAngle(axisZ,leanRoll);leanQ.multiply(twistQ);
+    body.quaternion.premultiply(frame.clone().multiply(leanQ).multiply(frame.invert()));body.updateWorldMatrix(false,true);
+  }
   function solveLegChain(upper,lower,end,target,pole,softness=0){
     // The flight layer starts from the recorded pose and retains bone roll.
     // Grounded locomotion never passes through this flight IK solver.
@@ -44,8 +67,8 @@ export function createHeroBodyMotion(model,options={}){
       this._runMode=!flight.crouched&&forward&&(!!flight.sprint||speed>(this._runMode?3.2:3.8));
       const run=this._runMode,motion=travelling&&!flight.airborne?(run?'run':aiming?'walkRifle':'walk'):aiming?'rifle':'idle';this.nativeMotion=motion;
       const gaitCycle=locomotion.advanceGait(motion,dt,flight);this.nativeMotion=gaitCycle.motion;
-      actor.animateNative(time,dt,motion,1,flight.jetpack?{...gaitCycle,lockFlight:true}:gaitCycle);
-      low+=(Number(!!flight?.crouched)-low)*(1-Math.exp(-dt*8));this._low=low;gait+=(Number(travelling&&!flight.airborne)-gait)*(1-Math.exp(-dt*9));this._gaitWeight=gait;
+      actor.animateNative(time,dt,motion,1,{...gaitCycle,lockFlight:!!flight.jetpack,snap:!!flight.presentationSnap});
+      low+=(Number(!!flight?.crouched)-low)*(flight.presentationSnap?1:1-Math.exp(-dt*8));this._low=low;gait+=(Number(travelling&&!flight.airborne)-gait)*(1-Math.exp(-dt*9));this._gaitWeight=gait;
       if(!flight.airborne){
         root.updateMatrixWorld(true);
         // The legacy skin is now a measurement-only source outside the scene.
@@ -56,12 +79,13 @@ export function createHeroBodyMotion(model,options={}){
         hips.position.y-=locomotion.groundCorrection(correction,dt);
       }else if(flight.airborne)hips.position.y-=locomotion.groundOffset();
       root.updateMatrixWorld(true);const footTargets=feet.map(f=>f.getWorldPosition(new T.Vector3())),footQuats=feet.map(f=>f.getWorldQuaternion(new T.Quaternion()));
-      const nativeCrouch=!flight.airborne&&gaitCycle.motion.startsWith('crouch'),lower=nativeCrouch?0:low*.265;
+      const nativeCrouch=nativeStance,lower=nativeCrouch?0:low*.265;
       hips.position.y-=lower;if(!nativeCrouch)spine.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),low*.25));
       const recoilTarget=clamp(recoil/.16);recoilBody+=(recoilTarget-recoilBody)*(1-Math.exp(-dt*(recoilTarget>recoilBody?34:16)));this._recoilBody=recoilBody;
       body.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),recoilBody*.025));
       if(lower>.001&&!flight?.airborne)for(let i=0;i<2;i++){solveLegChain(legs[i],knees[i],feet[i],footTargets[i],root.localToWorld(new T.Vector3(i===0?-.12:.12,.55,-.55)));feet[i].quaternion.copy(feet[i].parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(footQuats[i]));}
       locomotion.pose(dt,flight);locomotion.plant(dt,flight);
+      followThrough(dt,motionState,flight,aiming);
       slideAmount+=(Number(!!flight.slide&&!flight.airborne)-slideAmount)*(1-Math.exp(-dt*(flight.slide?16:10)));this._slide=slideAmount;
       if(slideAmount>.01&&!flight.airborne)applySlidePose(slideAmount);
       beforeJump?.(gaitCycle);

@@ -4,7 +4,7 @@ import {createCheckpointBeacon} from './checkpoint-beacon.js';
 import {createProjectedShieldFX} from './projected-shield-fx.js';
 import {createGrappleFX} from './grapple-fx.js';
 import {createArcFX} from './arc-fx.js';
-import {createMeleeLimbFX,createWorldStrikeFX} from './melee-limb-fx.js?v=2';
+import {createMeleeLimbFX,createWorldStrikeFX} from './melee-limb-fx.js?v=3-flow';
 import {createNanoForgeFX} from './nano-forge-fx.js?v=recherche-1';
 // Feedback of the armour layer (armor-combat.js) shared by M01, M02, the Arena and the Range: synthesised sounds,
 // controller rumble, impulse charges in flight and their pulse, and the strike motion of the held weapon.

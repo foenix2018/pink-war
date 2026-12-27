@@ -9,6 +9,7 @@ import {patchM20Physical} from '../dist/m20-v50-physical-patch.mjs';
 const read=n=>fs.readFileSync(new URL('../dist/'+n,import.meta.url),'utf8');
 const sources=Object.fromEntries(['m20-v50-entry-audio-patch.mjs','m20-v50-physical-patch.mjs'].map(n=>[n,read(n)]));
 try{sources['m20-v50-pweis-patch.mjs']=read('m20-v50-pweis-patch.mjs');}catch{}
+try{sources['m20-v50-melee-visual-patch.mjs']=read('m20-v50-melee-visual-patch.mjs');}catch{}
 const html=read('niveau20.html'),pack=JSON.parse(html.match(/<script type="application\/json" id="pw-modules">([\s\S]*?)<\/script>/)[1]);
 const files=JSON.parse(gunzipSync(Buffer.from(pack.__gzip__,'base64')));
 test('classic loader bundle is reproducible and performs identical native audio + physical transformations',()=>{
@@ -20,7 +21,7 @@ test('classic loader bundle is reproducible and performs identical native audio 
 });
 test('N20 inserts an importmap before importing modules and retains all controller external overrides',()=>{
  const pos=html.indexOf("const map=document.createElement('script')"),a=html.indexOf('// N20 HF:');assert.ok(a>0&&pos>a);
- assert.match(html,/m20-v50-loader-patches\.js\?v=classic-importmap-1/);assert.doesNotMatch(html.slice(a,pos),/\bimport\s*\(/);
+ assert.match(html,/m20-v50-loader-patches\.js\?v=classic-importmap-2-melee-v4/);assert.doesNotMatch(html.slice(a,pos),/\bimport\s*\(/);
  assert.ok(html.indexOf("await import('pw/v32-campaign-entry.mjs')")>pos);
  assert.match(html,/\['desktop-input\.js','level2-input\.js','controller-journal\.js','combat-hud\.js','fracture-menu\.js','pause-view\.js'\]/);
  assert.equal(fixM20LoaderHTML(html,sources),html);
