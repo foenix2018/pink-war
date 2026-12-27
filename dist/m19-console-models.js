@@ -1,7 +1,7 @@
 // PBR static terminal geometry authored in Blender. Canvas screen and game interaction remain native.
 export async function loadN19ConsoleModels(T,low){
- const {GLTFLoader}=await import('./vendor/s19-gltf-loader.js');
  const tag=low?'compact':'full',out={rail:null,recon:null};
+ let GLTFLoader;try{({GLTFLoader}=await import('./vendor/s19-gltf-loader.js'));}catch(e){console.warn('N19 pupitres — originales conservées',e.message);return out;}
  await Promise.all(Object.keys(out).map(async name=>{try{
  const url=new URL('./assets/m19-citadelle/obj/n19-'+name+'-console-'+tag+'.glb',import.meta.url),res=await fetch(url);
  if(!res.ok)throw Error('Missing GLB '+name);

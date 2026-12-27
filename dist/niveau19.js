@@ -1,4 +1,4 @@
-import {loadN19ConsoleModels} from './m19-console-models.js?v=1';
+import {loadN19ConsoleModels} from './m19-console-models.js?v=2';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
@@ -91,10 +91,12 @@ async function boot(){
   let fait=0;const total=citadelle.travaux.length;
   await Promise.all([art.ready,preloadM01Route(citadelle.travaux.map(z=>({label:z.nom,load:()=>citadelle.charger(z.id),isReady:()=>citadelle.pret(z.id)})),{limit:leger?2:3,onProgress:({ready})=>{fait=ready;loading.set(.30+.45*fait/total,'Salles de la citadelle · '+fait+' / '+total);}})]);
   await citadelle.finir();
-  const {prepareN19Residual}=await import('./m19-residual-authored.js?v=1');
-  const residual=await prepareN19Residual(T,scene,{low:leger,exterieur});
-  if(residual?.apply())scene.userData.blenderResidualN19=residual.report;
-  else residual?.dispose();
+  try{
+   const {prepareN19Residual}=await import('./m19-residual-authored.js?v=2');
+   const residual=await prepareN19Residual(T,scene,{low:leger,exterieur});
+   if(residual?.apply())scene.userData.blenderResidualN19=residual.report;
+   else if(residual){console.warn('N19 géométrie originale conservée',residual.report.error);residual.dispose();}
+  }catch(error){console.warn('N19 décor original conservé',error.message);}
  }
  const gate=makeRailGate(height),forge=createForgeCycle(),basin=makeBasinHydraulics(),tunnel=makeTunnelVentilation(),ascent=makeAscentLift(),cathedral=createDataArchive(),factory=createFactoryEncounter(),threshold=createThresholdGate(),sentinel=createSentinelHall(),ordre=createOrdreVisit();
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(p,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
@@ -562,6 +564,8 @@ async function boot(){
    recon?combat.remaining()>0?'Neutraliser les REC-04 et les deux Bastions. Le relief et les bunkers bloquent leurs tirs.':'Défenses hors service. Franchir le poste.':'Avancer vers le poste de reconnaissance.';
   if($('state').value!==text)$('state').value=text;
   const showHud=!finished&&!paused&&!xr.active&&mode==='walk';
+  document.body.classList.toggle('pw-m19-campaign-hud',showHud);
+  $('state').classList.toggle('pw-m19-dialogue',text.includes(' : «'));
   if(hudVisible!==showHud){hudVisible=showHud;hud.setVisible(showHud);}
   if(showHud||xr.active&&!finished&&!paused){
    const phase=ordreDone?'done':hallDone?'ordre':thresholdDone?'hall':factoryDone?'threshold':cathedralDone?'factory':
@@ -569,7 +573,7 @@ async function boot(){
    const guidance=m19HudGuide(game.player,yaw,{phase,rail:leaf,forge:cycle,basin:hyd,tunnel:vent,lift,archive,factory:assembly,
     hall,ordre:audition,threshold,remaining:combat.remaining(),network:network.turret.active||network.camera.active});
    if(xr.active)publishGuide(guidance);else hud.update(game);
-   if(!xr.active)hud.setObjective({label:'CHAPITRE 19 · '+$('zone-title').textContent,detail:text,guided:!!guidance,guidance});
+   if(!xr.active)hud.setObjective({label:'CHAPITRE 19 · '+$('zone-title').textContent,detail:zoneDefendue()?text+' · '+$('remaining').textContent:text,guided:!!guidance,guidance});
    if(!xr.active)hud.setContext(close?$('use').textContent.replace(/^F · /,''):'');
   }
   sunShadows.update(t,game.player,{maps:(!p.phone&&!p.headset&&p.shadows&&quality!=="low")||localShadowMapsAllowed(p,quality)});

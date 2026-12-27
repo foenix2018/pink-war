@@ -25,18 +25,20 @@ export async function prepareN19Residual(T,scene,{low,exterieur=true}){
   }
   // Read one gzip GLB shard at a time (rather than retaining every original and copy).
   // Same lossless transport as the project's existing PWM. Safari fallback is preexisting fflate.
+  let transferred=0,unpacked=0;
   for(const name of names){
    const response=await fetch(new URL(name,base));if(!response.ok)throw Error('Missing Blender shard '+name);
-   let bytes=await response.arrayBuffer();
+   let bytes=await response.arrayBuffer();transferred+=bytes.byteLength;
    if(String.fromCharCode(...new Uint8Array(bytes,0,4))!=='glTF'){
     if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     else{const {gunzipSync}=await import('./vendor/fflate.module.js');const raw=gunzipSync(new Uint8Array(bytes));bytes=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);}
    }
+   unpacked+=bytes.byteLength;
    const gltf=await new GLTFLoader().parseAsync(bytes,base.href),source=gltf.scene;source.updateMatrixWorld(true);roots.push(source);
    for(const [key,r] of Object.entries(selected))if(r.asset===name)lookup.set(key,{g:assemble(r.parts,source,key),record:r});
    freeSource(source);roots.pop();
   }
-  const report={ready:true,active:false,variant:tag,expected:manifest.expectedPlacements,referencePlacements:manifest.expectedPlacements,expectedInstances:Object.values(expected).reduce((a,b)=>a+b,0),matchedInstances:0,unique:lookup.size,transport:manifest.transport,compressedBytes:manifest.compressedBytes,rawBytes:manifest.rawBytes,matched:0,unmatched:[],roles:{},sourceTriangles:0,blenderTriangles:0};
+  const report={ready:true,active:false,variant:tag,expected:manifest.expectedPlacements,referencePlacements:manifest.expectedPlacements,expectedInstances:Object.values(expected).reduce((a,b)=>a+b,0),matchedInstances:0,unique:lookup.size,transport:manifest.transport,compressedBytes:transferred,rawBytes:unpacked,matched:0,unmatched:[],roles:{},sourceTriangles:0,blenderTriangles:0};
   function apply(){if(disposed||report.active)return report.active;const candidates=[];scene.traverse(o=>{const role=eligibleN19Residual(o);if(role)candidates.push({o,role,key:keyFor(o)});});
    for(const {o,role,key} of candidates)if(!lookup.has(key))report.unmatched.push({role,key,name:o.name});
    // Spatial culling may divide a fixed native batch on Mac/tablet, but the

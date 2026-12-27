@@ -30,6 +30,10 @@ body>header{display:none}
 #load{background:#0b0f18 url('art/chapters/chapter-19.webp?v=20261226-cinema-hd-2') center top/cover no-repeat;align-items:end;align-content:end;justify-items:center;padding:12px 18px max(16px,env(safe-area-inset-bottom));text-shadow:0 2px 6px #000;}
 @media(orientation:portrait){#load{background-image:url('art/chapters/chapter-19-portrait.webp?v=20261226-cinema-hd-2')}}
 
+/* The shared campaign HUD owns ordinary objective and defense readouts. Keep spoken subtitles and the XR fallback. */
+body.pw-m19-campaign-hud #state:not(.pw-m19-dialogue),body.pw-m19-campaign-hud #combat-hud{display:none!important}
+body.pw-m19-campaign-hud #state.pw-m19-dialogue{top:auto;bottom:max(116px,calc(env(safe-area-inset-bottom) + 108px));max-width:min(64vw,680px);z-index:4;font-size:13px;text-align:center;pointer-events:none}
+@media (orientation:portrait){body.pw-m19-campaign-hud #state.pw-m19-dialogue{bottom:max(196px,calc(env(safe-area-inset-bottom) + 188px));max-width:80vw}}
 </style><link rel="stylesheet" data-pw-hud href="./combat-hud.css?v=voile-leger-2">
 <link rel="stylesheet" data-pw-hud-glass href="./combat-liquid-glass.css?v=anneaux-munitions-1">
 <link rel="stylesheet" data-pw-weapon-carousel href="./weapon-carousel.css?v=carrousel-1">
@@ -41,4 +45,4 @@ body>header{display:none}
 <div id="combat-hud" hidden><span id="remaining"></span></div><i id="reticle" hidden aria-hidden="true"></i>
 <dialog id="result" aria-label="Compte rendu de la mission"></dialog>
 <div id="load">Chargement de la citadelle…</div>
-<script type="module" src="./niveau19.js?v=blender-console-1-hud-ready-1-eboulis-1-replay-pair-1-hud06-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-optique-1"></script></body></html>
+<script type="module" src="./niveau19.js?v=blender-residual-1-hud-ready-2-eboulis-1-replay-pair-1-hud06-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-optique-1"></script></body></html>
