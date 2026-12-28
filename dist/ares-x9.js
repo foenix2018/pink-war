@@ -9,6 +9,7 @@ const mat={dark:material(P.dark,.79,.35),black:material(P.black,.55,.5),graphite
 
 
 mat.scratch=new THREE.MeshBasicMaterial({color:0xaab3ae,transparent:true,opacity:.17,depthWrite:false});
+mat.ceramic=material(0xc0c9d3,.48,.36);mat.phase=material(0xff70ad,.25,.32,{emissive:0xff388f,emissiveIntensity:1.05});
 const goldLights=[],blueLights=[],scratches=[];let bipod;
 function addObj(parent,geometry,m,x=0,y=0,z=0,rz=0){let o=new THREE.Mesh(geometry,m);o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 function box(parent,x,y,z,w,h,d,m,r=.025,angle=0){const g=r?bevelBox(Math.max(w,.012),Math.max(h,.012),Math.max(d,.012),Math.min(r,w*.3,h*.3,d*.3),1):new THREE.BoxGeometry(w,h,d);return addObj(parent,g,m,x,y,z,angle);}
@@ -26,7 +27,7 @@ function brushed(parent,xmin,xmax,ymin,ymax,z,ct=18){for(let i=0;i<ct;i++){let x
 function buildRifle(){
  const rifle=new THREE.Group();rifle.name='ARES X9 / design du visualiseur original';
  // Stock — skeleton chassis, fully modeled visible apertures.
- poly(rifle,[[-5.87,2.02],[-5.80,2.76],[-5.55,2.92],[-4.50,2.90],[-3.43,2.66],[-3.36,2.28],[-4.24,2.20],[-4.74,1.94],[-5.65,1.88]],.3,0,mat.body,.035);
+ poly(rifle,[[-5.87,2.02],[-5.80,2.76],[-5.55,2.92],[-4.50,2.90],[-3.43,2.66],[-3.36,2.28],[-4.24,2.20],[-4.74,1.94],[-5.65,1.88]],.3,0,mat.ceramic,.035);
  poly(rifle,[[-5.62,2.19],[-5.56,2.66],[-5.34,2.73],[-4.55,2.67],[-4.17,2.49],[-4.60,2.24],[-5.38,2.11]],.33,.0,mat.inner,.025);
  // Create void feeling with cross struts and connecting shafts
  beam(rifle,[-5.55,2.13,.22],[-4.36,2.69,.22],.045,mat.titan);beam(rifle,[-5.59,2.68,.22],[-4.55,2.17,.22],.045,mat.black);
@@ -43,7 +44,7 @@ function buildRifle(){
  poly(rifle,[[-3.6,2.32],[-3.3,2.72],[-2.96,2.77],[-1.36,2.75],[-1.05,2.61],[-1.1,2.30],[-2.10,2.26],[-2.43,2.17],[-3.40,2.22]],.718,0,mat.graphite,.03);
  // Mechanical slab plates, side ejection window
  for(let z of [-.38,.38]){
-  poly(rifle,[[-3.48,2.34],[-3.23,2.67],[-2.88,2.67],[-2.8,2.44],[-3.13,2.3]],.062,z,mat.body,.01);
+  poly(rifle,[[-3.48,2.34],[-3.23,2.67],[-2.88,2.67],[-2.64,2.56],[-2.80,2.40],[-3.13,2.30]],.062,z,mat.ceramic,.025);
   // Removable-looking optics electronics cassette, fixed to the old receiver.
   poly(rifle,[[-2.68,2.52],[-2.49,2.72],[-1.67,2.75],[-1.47,2.62],[-1.62,2.47],[-2.49,2.46]],.094,z,mat.titan,.022);
   poly(rifle,[[-2.59,2.53],[-2.45,2.68],[-1.76,2.71],[-1.54,2.61],[-1.70,2.51]],.054,z>0?.435:-.435,mat.carbon,.019);
@@ -77,20 +78,20 @@ function buildRifle(){
  poly(rifle,[[-.93,2.28],[-.63,2.75],[2.98,2.76],[3.26,2.64],[2.98,2.26],[.33,2.22]],.63,0,mat.dark,.029);
  // Open-looking exposed side handguard with structural vents (overlay dark through-holes)
  for(let z of [-.341,.341]){
-  poly(rifle,[[-.62,2.63],[-.45,2.77],[3.09,2.76],[3.12,2.61],[2.93,2.52],[-.56,2.51]],.045,z,mat.titan,.02);
-  for(let i=0;i<8;i++){
-    let x=-.23+i*.405;
+  poly(rifle,[[-.62,2.54],[-.45,2.77],[2.64,2.76],[3.10,2.67],[3.12,2.56],[2.87,2.46],[.52,2.46],[.25,2.40],[-.56,2.43]],.071,z,mat.ceramic,.026);
+  for(let i=0;i<3;i++){
+    let x=-.23+i*.64;
     poly(rifle,[[x-.125,2.67],[x-.055,2.73],[x+.12,2.73],[x+.05,2.65]],.053,z>0?.369:-.369,mat.inner,.006);
   }
-  poly(rifle,[[-.76,2.47],[-.55,2.30],[.12,2.29],[.55,2.38],[2.63,2.37],[2.98,2.46]],.045,z>0?.349:-.349,mat.body,.015);
-  for(let i=0;i<7;i++){
-    let x=.03+i*.43;
+  poly(rifle,[[-.76,2.47],[-.55,2.30],[.12,2.29],[.55,2.38],[2.63,2.37],[2.98,2.46],[2.67,2.53],[.64,2.53],[.28,2.46]],.045,z>0?.38:-.38,mat.graphite,.015);
+  for(let i=0;i<3;i++){
+    let x=.03+i*.75;
     poly(rifle,[[x-.12,2.31],[x-.06,2.37],[x+.15,2.37],[x+.09,2.31]],.055,z>0?.379:-.379,mat.inner,.005);
   }
-  addLED(rifle,1.5,2.48,z>0?.391:-.391,1.18,.026,.008);
+  strip(rifle,1.47,2.455,z>0?.421:-.421,1.17,.029,.010,mat.phase);
   strip(rifle,.1,2.48,z>0?.390:-.390,.42,.018,.01,mat.copper);
   addScrewStrip(rifle,[-.67,.43,1.72,2.8],2.57,z>0?.414:-.414);
-  brushed(rifle,-.65,2.8,2.38,2.71,z>0?.396:-.396,17);
+  brushed(rifle,-.65,2.8,2.38,2.71,z>0?.396:-.396,3);
  }
  for(let i=0;i<19;i++){let x=-.67+i*.194;box(rifle,x,2.85,0,.10,.078,.69,mat.black,.009);box(rifle,x,2.895,0,.075,.015,.64,mat.titan,.005);}
  // Underslung electrical box / battery
@@ -210,7 +211,7 @@ function createPrototype(){
     authored:true,authoredOptic:true,integratedEmitter:true,ownReticle:true,
     optic:{y:+sightCentre.y.toFixed(4),z:+sightCentre.z.toFixed(4),radius:+(.336*.092).toFixed(4)},
     muzzle:[0,.071,-.895],modelName:'ARES X9',
-    optimizedDrawCalls:parts,source:'ARES X9 WebGPU original'
+    optimizedDrawCalls:parts,source:'ARES X9 WebGPU original',visualRevision:'armurerie-ceramique-2026'
   });
   return gun;
 }

@@ -1,4 +1,4 @@
-import {addNovaSpectre,setAtelierAccent} from './atelier-weapon-parts.js?v=93';
+import {addNovaSpectre,setAtelierAccent} from './atelier-weapon-parts.js?v=armurerie-2026';
 import * as T from './vendor/three.webgpu.min.js';
 import {equipmentSurfaces} from './equipment-surfaces.js';
 import {pearlMetal,tintPearl} from './pearl-metal.js';
@@ -41,7 +41,7 @@ function paintPalette(){
   c.putImageData(image,0,0);paletteTexture.needsUpdate=true;
   sc.putImageData(surface,0,0);surfaceTexture.needsUpdate=true;
 }
-export function setKenneyAccent(hex){paletteAccent=hex;setAtelierAccent(hex);paintPalette();for(const [name,m] of detailMaterials){if(name==='PW_MK4_paint'||name==='PW_MK4_ceramic')tintPearl(m,hex,name.endsWith('ceramic'));if(name==='PW_MK4_energy'){m.color.setHex(hex);m.emissive.setHex(hex).multiplyScalar(.30);}}}
+export function setKenneyAccent(hex){paletteAccent=hex;setAtelierAccent(hex);paintPalette();for(const [name,m] of detailMaterials){if(name==='PW_MK4_paint'||name==='PW_MK4_ceramic'){m.color.setHex(name.endsWith('ceramic')?0xc2cbd5:0x354151);}if(name==='PW_MK4_energy'){m.color.setHex(hex);m.emissive.setHex(hex).multiplyScalar(.30);}}}
 function getMaterial(){
   if(sharedMaterial)return sharedMaterial;
   if(typeof document!=='undefined'){
@@ -62,9 +62,9 @@ const detailMaterials=new Map();
 function modelMaterial(name=''){
   if(name.startsWith('PW_MK4_')){
     if(!detailMaterials.has(name)){
-      const maps=equipmentSurfaces(),kind=name.slice(7),p=kind==='ceramic'?pearlMetal(paletteAccent,true):
+      const maps=equipmentSurfaces(),kind=name.slice(7),p=kind==='ceramic'?{color:0xc2cbd5,metalness:.54,roughness:.35,clearcoat:.32,clearcoatRoughness:.35}:
         kind==='rubber'?{color:0x151b22,metalness:.08,roughness:.95}:
-        kind==='paint'?pearlMetal(paletteAccent):
+        kind==='paint'?{color:0x354151,metalness:.48,roughness:.40,clearcoat:.20}:
         kind==='energy'?{color:paletteAccent,emissive:new T.Color(paletteAccent).multiplyScalar(.3),emissiveIntensity:1.5,metalness:.4,roughness:.3}:
         kind==='glass'?{color:0x255475,metalness:.8,roughness:.1}:
         {color:0x485765,metalness:.88,roughness:.42};

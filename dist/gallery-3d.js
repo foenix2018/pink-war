@@ -21,7 +21,7 @@ const arButton = $('ar-launch'), modelViewer = $('model');
 const galleryProfile={...graphicsProfile(navigator,'high',true),preserveFrameEffects:true};
 const renderer = new WebGPURenderer({canvas, antialias: galleryProfile.antialias, alpha: false, forceWebGL:true});
 const rendererReady=renderer.init().then(()=>{installShadowReach(renderer);installRenderBudget(renderer,galleryProfile);});
-const galleryBuildVersion='adaptive-framing-refuge-spheres-1';
+const galleryBuildVersion='armurerie-ceramique-2026';
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.22;
@@ -66,6 +66,7 @@ const palette=(profile)=>({
  violet:new T.MeshStandardMaterial({color:0x9870cf,metalness:.5,roughness:.4}),
  monster:new T.MeshStandardMaterial({color:0x4d5861,metalness:.5,roughness:.5})
 });
+const armoryPalette=palette();
 let arPoseLocked=false;
 const companionControls=$('companion-voice-controls'),companionStatus=$('companion-voice-status'),rempartControls=$('rempart-controls'),rempartFire=$('rempart-fire');
 let rempartFallback=null;
@@ -224,18 +225,35 @@ async function actualObject(name){
  }
  if(Object.hasOwn(weaponNames,name)){
   const index=weaponNames[name];
-  if(index===4){
-   // NOVA est remplacé dans le jeu par son GLB Pink War IV au chargement.
-   const {parseKenneyGLB}=await import('./kenney-blasters.js');
-   const url=new URL('./assets/pink-war/blaster-p-mk4.glb',import.meta.url);
-   const response=await fetch(url);
-   if(!response.ok)throw Error('NOVA : fichier Pink War IV introuvable ('+response.status+')');
-   return {root:parseKenneyGLB(await response.arrayBuffer()),source:'NOVA MK4 · fichier GLB réellement chargé par le jeu',glb:url.href};
-  }
-  const {createWeaponModels}=await import('./weapons.js');
-  const model=createWeaponModels(palette())[index];
+  const {createWeaponModels,createNovaSight,WEAPON_FRAME}=await import('./weapons.js');
+  const models=createWeaponModels(armoryPalette);
+  const model=models[index];
   if(!model)throw Error('Arme absente du moteur');
-  return {root:model,source:'Géométrie de l’arme active dans le moteur du jeu'};
+  if(index===4){
+   // Même installation GLB, carénage, optique et afficheur que dans buildGun.
+   const {installKenneyBlasters}=await import('./kenney-blasters.js');
+   const {attachNovaAmmo}=await import('./nova-ammo-display.js');
+   let display;
+   await new Promise((resolve,reject)=>{
+    const progress=installKenneyBlasters(models,models.map(root=>[...root.children]),WEAPON_FRAME,(i,skin)=>{
+     if(i!==4)return;
+     try{
+      if(skin.getObjectByName('NOVA / carénage Spectre')){display=attachNovaAmmo(skin);display.setAmmo(4);}
+      if(!skin.userData.optic)skin.add(createNovaSight(armoryPalette));
+      clearInterval(timer);resolve();
+     }catch(error){clearInterval(timer);reject(error);}
+    });
+    const timer=setInterval(()=>{if(progress.failed){clearInterval(timer);reject(Error('NOVA : modèle actif indisponible'));}},50);
+   });
+   return {root:model,source:'NOVA · Armurerie 2026 · carénage et jauge actifs du jeu',dispose:()=>display?.dispose()};
+  }
+  if(index===5){
+   const {createEnergyBlade}=await import('./energy-blade.js');
+   const blade=createEnergyBlade(0xff80b2);blade.root.position.y=WEAPON_FRAME[5].muzzle[1];
+   blade.deployInstant(0);model.add(blade.root);
+   return {root:model,source:'ÉCLIPSE-01 · Armurerie 2026 · lame énergétique active GHJU',dispose:()=>blade.dispose()};
+  }
+  return {root:model,source:'Armurerie 2026 · modèle 3D actif du jeu'};
  }
  throw Error('Aucun modèle 3D actif n’est associé à '+name);
 }
@@ -375,7 +393,7 @@ window.galleryBuild=async(name,{keepAngle=false}={})=>{
     }));
    }}
   if(keepAngle){({bearing,elevation,zoom,autoRotate}=previous);}
-  else{bearing=((entry.cameraFront??entry.front)?Math.PI:0)+(name==='BASTION-RX'?-.5:name==='SP-09'?-.56:name==='BR-11'?-.43:.45);elevation=name==='BASTION-RX'?-.16:name==='BR-11'?-.065:.16;zoom=1;if(entry.outfit)autoRotate=false;}
+  else{bearing=Object.hasOwn(weaponNames,name)?1.2:((entry.cameraFront??entry.front)?Math.PI:0)+(name==='BASTION-RX'?-.5:name==='SP-09'?-.56:name==='BR-11'?-.43:.45);elevation=name==='BASTION-RX'?-.16:name==='BR-11'?-.065:.16;zoom=1;if(entry.outfit)autoRotate=false;}
   $('rotation').textContent=autoRotate?'⟳ ROTATION AUTO : ON':'⟳ ROTATION AUTO : OFF';groundTick=5;
   setStatus(entry.source+' · '+count+' maillages'+(repaired?' · '+repaired+' matériaux réparés':'')+' · glisser pour tourner, pincer pour zoomer.');
   if(arMode==='webxr')arButton.textContent='AR · PLACER DANS MA PIÈCE';

@@ -30,10 +30,10 @@ export function createVoltisIEM(T,{gpu=true}={}){
  const grain=surfaceTexture('steel'),rubber=surfaceTexture('rubber');
  const mat=(color,metalness=.3,roughness=.5,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,...extra});
  const M={
-  ceramic:mat(0xc9ccca,.42,.39,{bumpMap:grain,bumpScale:.0006}),
-  edge:mat(0x747c80,.8,.28,{bumpMap:grain,bumpScale:.00035}),
-  silver:mat(0xb4bec2,.88,.24,{bumpMap:grain,bumpScale:.0004}),
-  dark:mat(0x242a2f,.6,.42,{bumpMap:grain,bumpScale:.0004}),
+  ceramic:mat(0xd0d8df,.45,.34,{bumpMap:grain,bumpScale:.0006}),
+  edge:mat(0x8292a3,.57,.35,{bumpMap:grain,bumpScale:.00035}),
+  silver:mat(0xaebcc9,.57,.32,{bumpMap:grain,bumpScale:.0004}),
+  dark:mat(0x26323e,.48,.40,{bumpMap:grain,bumpScale:.0004}),
   carbon:mat(0x11171c,.12,.78,{bumpMap:rubber,bumpScale:.0016}),
   grip:mat(0x22262a,.05,.86,{bumpMap:rubber,bumpScale:.002}),
   rubber:mat(0x151819,0,.92,{bumpMap:rubber,bumpScale:.0015}),
@@ -85,15 +85,15 @@ export function createVoltisIEM(T,{gpu=true}={}){
  // Faceted pale receiver with separate machined side plates and a continuous top spine.
  plate([[-.35,.36],[-.245,.49],[-.08,.51],[-.045,.57],[.17,.56],[.21,.49],[.48,.46],[.51,.35],[.43,.19],[.04,.16],[-.10,.24]],.205,M.edge);
  for(const side of [-1,1]){
-  plate([[-.30,.36],[-.20,.46],[-.035,.46],[.01,.52],[.15,.51],[.18,.44],[.41,.42],[.40,.25],[.05,.23],[-.1,.30]],.018,M.ceramic,side*.119);
+  plate([[-.30,.36],[-.20,.46],[-.035,.46],[.01,.52],[.15,.51],[.18,.44],[.41,.42],[.40,.25],[.05,.23],[-.1,.30]],.026,M.ceramic,side*.123,.008);
   plate([[.12,.385],[.42,.385],[.42,.28],[.12,.28]],.012,M.dark,side*.132,.004);
-  plate([[.129,.374],[.188,.399],[.391,.387],[.411,.351],[.357,.298],[.145,.307]],.021,M.silver,side*.143,.007);
+  plate([[.129,.374],[.188,.399],[.391,.387],[.411,.351],[.357,.298],[.145,.307]],.021,M.dark,side*.147,.007);
   for(let i=0;i<3;i++){
    const x=.182+i*.063;
    block(.046,.026,.008,M.dark,[x,.353,side*.158],.002);
-   block(.026,.010,.006,M.amber,[x,.352,side*.164],.001);
+   block(.026,.012,.006,M.cyan,[x,.352,side*.168],.001);
   }
-  for(let i=0;i<9;i++)block(.013,.072,.012,M.black,[.145+i*.027,.332,side*.143],.001);
+  for(let i=0;i<3;i++)block(.013,.042,.012,M.black,[.15+i*.092,.319,side*.146],.001);
   for(const [x,y]of [[-.22,.39],[-.06,.36],[.055,.47],[.37,.4],[.365,.25]])bolt(x,y,side*.142,.009);
   block(.075,.036,.012,M.dark,[-.147,.34,side*.145],.004);
   block(.026,.012,.014,M.yellow,[-.14,.342,side*.154],.001);
@@ -120,6 +120,7 @@ export function createVoltisIEM(T,{gpu=true}={}){
   block(length-.026,.015,.143,M.edge,[x,y-.035,0],.003);
   block(.043,.061,.13,M.yellow,[start+length-.102,y,0],.003);
   block(.063,.048,.113,M.ceramic,[start+length-.031,y,0],.004);
+  for(const side of [-1,1])block(.028,.014,.006,M.cyan,[start+length-.018,y,side*.060],.001);
   for(const side of [-1,1]){
    block(length-.15,.006,.005,M.cyan,[x-.02,y+(y>.3?-.031:.031),side*.068],.001);
    for(let i=0;i<6;i++)bolt(start+.1+i*.095,y,side*.072,.0065);
@@ -129,7 +130,7 @@ export function createVoltisIEM(T,{gpu=true}={}){
  cyl(.035,.43,M.edge,[.66,.352,0]);cyl(.041,.15,M.silver,[.77,.352,0]);
  cyl(.047,.046,M.dark,[.45,.352,0]);cyl(.043,.03,M.ceramic,[.88,.352,0]);
  for(let i=0;i<10;i++)cyl(.043,.009,M.dark,[.495+i*.022,.352,0]);
- const helix=[];for(let i=0;i<=220;i++){const u=i/220,a=u*Math.PI*22;helix.push([.49+.218*u,.352+Math.sin(a)*.044,Math.cos(a)*.044]);}tube(helix,.0038,M.copper).userData.reframe='axial';
+ const helix=[];for(let i=0;i<=220;i++){const u=i/220,a=u*Math.PI*22;helix.push([.49+.218*u,.352+Math.sin(a)*.044,Math.cos(a)*.044]);}tube(helix,.0038,M.cyan).userData.reframe='axial';
  for(const side of [-1,1]){
   tube([[.31,.288,side*.11],[.40,.285,side*.102],[.44,.32,side*.075]],.007,M.black);
   block(.075,.021,.03,M.silver,[.85,.398,side*.028],.002);

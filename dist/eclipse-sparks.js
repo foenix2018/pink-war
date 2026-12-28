@@ -3,11 +3,11 @@ import {createEclipseGlow} from './eclipse-glow.js';
 export function createEclipseSparks(T,initialColor=0xff87d8){
  const root=new T.Group();root.name='ÉCLIPSE / décharges continues';
  const glow=createEclipseGlow(T,initialColor);root.add(glow.root);
- const paths=3,segments=7,positions=new Float32Array(paths*segments*6);
+ const paths=2,segments=5,positions=new Float32Array(paths*segments*6);
  const geometry=new T.BufferGeometry(),attribute=new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage);
  geometry.setAttribute('position',attribute);
- const outer=new T.LineBasicMaterial({color:initialColor,transparent:true,opacity:.74,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
- const core=new T.LineBasicMaterial({color:0xffeafa,transparent:true,opacity:.49,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
+ const outer=new T.LineBasicMaterial({color:initialColor,transparent:true,opacity:.24,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
+ const core=new T.LineBasicMaterial({color:0xffeafa,transparent:true,opacity:.18,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
  for(const m of [outer,core]){const l=new T.LineSegments(geometry,m);l.frustumCulled=false;root.add(l);}
  let last=-1;
  function update(t,amount=1,color){
@@ -21,9 +21,9 @@ export function createEclipseSparks(T,initialColor=0xff87d8){
    const height=.05+n*.064+rand()*.028,angle=rand()*Math.PI*2;
    let x=Math.cos(angle)*.014,y=height,z=Math.sin(angle)*.012;
    for(let j=1;j<=segments;j++){
-    const u=j/segments,d=.016+Math.sin(u*Math.PI)*(.039+rand()*.029);
+    const u=j/segments,d=.011+Math.sin(u*Math.PI)*(.008+rand()*.005);
     const a=angle+(rand()-.5)*1.44;
-    const nx=Math.cos(a)*d,ny=height+u*.077+(rand()-.5)*.021,nz=Math.sin(a)*d;
+    const nx=Math.cos(a)*d,ny=height+u*.037+(rand()-.5)*.007,nz=Math.sin(a)*d;
     positions[i++]=x;positions[i++]=y;positions[i++]=z;positions[i++]=nx;positions[i++]=ny;positions[i++]=nz;
     x=nx;y=ny;z=nz;
    }

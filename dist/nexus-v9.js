@@ -23,10 +23,10 @@ function wearTexture(){
 }
 const grunge=wearTexture();
 const mat={
-  chassis:new THREE.MeshStandardMaterial({color:0x343f4c,metalness:.78,roughness:.39,bumpMap:grunge,bumpScale:.008}),
-  steel:new THREE.MeshStandardMaterial({color:0x687481,metalness:.92,roughness:.31,bumpMap:grunge,bumpScale:.003}),
-  armor:new THREE.MeshStandardMaterial({color:0x262e39,metalness:.83,roughness:.37,bumpMap:grunge,bumpScale:.005}),
-  alloy:new THREE.MeshStandardMaterial({color:0x455361,metalness:.8,roughness:.31,bumpMap:grunge,bumpScale:.006}),
+  chassis:new THREE.MeshStandardMaterial({color:0x364454,metalness:.53,roughness:.40,bumpMap:grunge,bumpScale:.0015}),
+  steel:new THREE.MeshStandardMaterial({color:0x99a6b5,metalness:.63,roughness:.33,bumpMap:grunge,bumpScale:.003}),
+  armor:new THREE.MeshStandardMaterial({color:0x2a3440,metalness:.55,roughness:.4,bumpMap:grunge,bumpScale:.005}),
+  alloy:new THREE.MeshStandardMaterial({color:0xb8c3d0,metalness:.47,roughness:.35,bumpMap:grunge,bumpScale:.0012}),
   frame:new THREE.MeshStandardMaterial({color:0x171d24,metalness:.61,roughness:.45}),
   polymer:new THREE.MeshStandardMaterial({color:0x171a20,metalness:.18,roughness:.76}),
   rubber:new THREE.MeshStandardMaterial({color:0x11151b,metalness:.04,roughness:.93,bumpMap:grunge,bumpScale:.02}),
@@ -67,9 +67,11 @@ outlinePanel(chassis,'Capot supérieur',[[-.84,.46],[.99,.45],[1.16,.35],[1.13,.
 for(const s of [-1,1]){
  const z=s*.224;
  outlinePanel(chassis,'Panneau latéral porteur',[[-.5,.29],[.91,.31],[1.02,.19],[.98,-.16],[.83,-.28],[-.47,-.24]],z-.013,.025,mat.chassis,.011);
- outlinePanel(chassis,'Flanc CNC',[[.00,.17],[.95,.16],[.87,-.085],[.74,-.18],[-.02,-.18],[-.15,-.075]],z+s*.012,.009,mat.armor,.003);
- outlinePanel(chassis,'Panneau sombre inscription',[[.06,.125],[.77,.11],[.86,.028],[.68,-.085],[.04,-.085],[-.04,.04]],z+s*.027,.004,mat.frame,.002);
- for(let j=0;j<4;j++)screw(-.4+j*.43,.29,z+s*.029,.013);
+ outlinePanel(chassis,'Carénage latéral graphite',[[-.52,.24],[.91,.27],[.98,.16],[.87,-.15],[.72,-.25],[-.44,-.21],[-.52,-.08]],z+s*.014-.022,.042,mat.armor,.012);
+ outlinePanel(chassis,'Carénage titane à épaulement',[[-.47,.12],[-.31,.25],[.88,.26],[.94,.16],[.72,.10],[.35,.10],[.15,.01],[-.47,.01]],z+s*.044-.019,.038,mat.alloy,.013);
+ outlinePanel(chassis,'Insert sombre',[[-.36,-.045],[.09,-.045],[.22,-.11],[.70,-.11],[.78,-.18],[-.31,-.17]],z+s*.042-.010,.02,mat.frame,.005);
+ led(chassis,'NEXUS / témoin de flanc',[.17,-.13,z+s*.060],[.52,.037,.014]);
+ for(let j=0;j<2;j++)screw(-.4+j*.73,.29,z+s*.029,.010);
  for(let j=0;j<3;j++)screw(.1+j*.32,-.27,z+s*.026,.012);
 }
 // Panneau d'éjection horizontal sur le dessus du boîtier.
@@ -86,13 +88,13 @@ for(const side of [-1,1]){
  outlinePanel(fore,'Tôle latérale supérieure',[[-1.84,.43],[-.51,.43],[-.47,.32],[-.6,.14],[-1.84,.15]],z-.014,.028,mat.chassis,.017);
  outlinePanel(fore,'Jupe latérale inférieure',[[-1.84,.12],[-.53,.12],[-.43,-.26],[-.63,-.37],[-1.83,-.30]],z-.016,.033,mat.alloy,.012);
  // Fentes oblongues : cadre fraisée + insert noir légèrement en retrait.
- for(let i=0;i<5;i++){
-   const x=-1.65+i*.23;
+ for(let i=0;i<3;i++){
+   const x=-1.65+i*.34;
    roundedBox(fore,'Bord usiné fente haute',[x,.305,z+side*.037],[.174,.061,.015],mat.steel,.024);
    roundedBox(fore,'Ouverture haute',[x,.305,z+side*.046],[.157,.043,.013],mat.inset,.021);
  }
- for(let i=0;i<4;i++){
-   const x=-1.65+i*.282;
+ for(let i=0;i<2;i++){
+   const x=-1.65+i*.51;
    roundedBox(fore,'Bord usiné fenêtre basse',[x,-.015,z+side*.041],[.23,.104,.018],mat.chassis,.039);
    roundedBox(fore,'Ouverture fenêtre basse',[x,-.015,z+side*.052],[.192,.074,.017],mat.inset,.032);
  }
@@ -105,7 +107,7 @@ for(const side of [-1,1]){
  for(let i=0;i<3;i++){
   const x=-1.85+i*.265;
   const z=side*.239-.026;
-  outlinePanel(fore,'NEXUS / cassette céramique',[[x,.208],[x+.068,.426],[x+.213,.483-i*.026],[x+.266,.409-i*.027],[x+.196,.238]],z,.054,mat.alloy,.013);
+  outlinePanel(fore,'NEXUS / cassette céramique',[[x,.208],[x+.068,.426],[x+.213,.483-i*.026],[x+.266,.409-i*.027],[x+.196,.238]],z,.054,mat.armor,.013);
   outlinePanel(fore,'NEXUS / canal elliptique',[[x+.044,.242],[x+.096,.402],[x+.193,.441-i*.026],[x+.222,.406-i*.027],[x+.156,.262]],side*.275-.012,.024,mat.inset,.008);
   segment(fore,'NEXUS / guide lumineux',[x+.078,.274,side*.292],[x+.129,.408,side*.292],.014,.011,mat.cyan);
   screw(x+.202,.275,side*.283,.012);
@@ -188,7 +190,7 @@ cylinderX(stock,'Charnière avant',1.27,.15,0,.17,.10,mat.steel);
 for(let s of [-1,1]){
  const z=s*.133;
  segment(stock,'Longeron de crosse haut',[1.29,.29,z],[2.34,.22,z],.13,.080,mat.steel);
- segment(stock,'Bras diagonal évidé',[1.38,-.22,z],[2.27,-.61,z],.088,.08,mat.chassis);
+ segment(stock,'Bras diagonal évidé',[1.38,-.22,z],[2.27,-.61,z],.088,.08,mat.alloy);
  segment(stock,'Contrefiche renfort',[1.68,.25,z],[1.48,-.32,z],.045,.05,mat.frame);
  segment(stock,'Montant distal',[2.28,.23,z],[2.27,-.59,z],.09,.07,mat.armor);
  segment(stock,'Barre haute secondaire',[1.50,.04,z],[2.23,.03,z],.045,.056,mat.frame);
@@ -304,7 +306,7 @@ addScrews();
   Object.assign(result.userData,{
     authored:true,authoredOptic:true,integratedEmitter:true,ownReticle:true,
     optic:{y:+sightCentre.y.toFixed(4),z:+sightCentre.z.toFixed(4),radius:+(.185*.185).toFixed(4)},
-    muzzle:[0,.108,-.600],modelName:'NEXUS V9',sourceVersion:'NEXUS V9 V2',
+    muzzle:[0,.108,-.600],modelName:'NEXUS V9',sourceVersion:'NEXUS V9 V2',visualRevision:'armurerie-ceramique-2026',
     optimizedDrawCalls:grouped.size+transparent.length+other.length,
   });
   return result;

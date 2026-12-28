@@ -8,12 +8,12 @@ export const GROZA40_GRENADE_COOLDOWN=30;
 export function createGroza40(){
   const root=new T.Group(),a=new Assembly();
   root.name='SILEX–40 VESPER / bullpup + lance-grenades 40 mm';
-  const colors={frame:0x242830,armor:0x394047,metal:0x181d23,black:0x0b0e14,
-    steel:0x707c82,edge:0x5c636a,carbon:0x2b3036,rubber:0x1d1e23,
-    wood:0x693729,woodLight:0x8e5238,woodDark:0x41201b,
+  const colors={frame:0x2a3440,armor:0x3c4958,metal:0x1e2732,black:0x0e151d,ceramic:0xc3cdd6,
+    steel:0x9ca9b9,edge:0x7d8998,carbon:0x27323e,rubber:0x1d1e23,
+    wood:0x6b4432,woodLight:0xb27548,woodDark:0x342b28,
     amber:0xff924d,amberLight:0xffbf71,copper:0xbe653f,green:0x5ec29a};
   const mats=Object.fromEntries(Object.entries(colors).map(([k,v])=>[k,new T.MeshStandardMaterial({
-    name:'Silex40 '+k,color:v,metalness:/wood|rubber|carbon|black/.test(k)?.12:.75,
+    name:'Silex40 '+k,color:v,metalness:/wood|rubber|carbon|black/.test(k)?.12:.52,
     roughness:/wood|rubber/.test(k)?.76:.33,
     ...(k==='amberLight'?{emissive:0xff6e32,emissiveIntensity:.44}:{})
   })]));
@@ -33,15 +33,16 @@ export function createGroza40(){
   box('metal',-1.08,.47,4.75,.57,.14);
   for(const side of [-1,1]){
     const s=side*.28;
-    plate('armor',[[-3.1,.21],[-2.72,.37],[-2.05,.37],[-1.74,.27],[-1.75,.01],[-2.2,-.18],[-2.8,-.21],[-3.12,-.08]],.026,s);
-    plate('armor',[[-1.59,.3],[-1.29,.37],[-.31,.37],[-.23,.25],[-.25,-.19],[-1.51,-.18]],.026,s);
+    plate('armor',[[-3.23,.15],[-2.80,.36],[-2.03,.42],[-1.52,.37],[-1.22,.31],[-.35,.31],[-.19,.17],[-.37,-.20],[-1.42,-.22],[-2.12,-.18],[-2.82,-.22],[-3.19,-.09]],.040,s);
+    plate('ceramic',[[-3.15,.19],[-2.75,.37],[-2.04,.42],[-1.51,.37],[-1.28,.27],[-1.85,.27],[-2.14,.18],[-2.58,.17],[-2.79,.10],[-3.12,.10]],.027,s+side*.029);
+    plate('metal',[[-2.76,.04],[-2.30,.11],[-1.90,.07],[-1.34,.08],[-1.12,-.02],[-1.39,-.15],[-2.07,-.12],[-2.64,-.16]],.021,s+side*.027);
     plate('carbon',[[.09,.24],[.44,.33],[1.27,.32],[1.34,-.05],[.59,-.19],[.17,-.18]],.025,s);
     plate('metal',[[.31,.23],[.55,.32],[1.13,.29],[1.22,.19],[1.05,.10],[.40,.11]],.057,s+side*.025);
     for(let i=0;i<5;i++)plate('black',[[.56+i*.108,.142],[.62+i*.108,.241],[.678+i*.108,.239],[.61+i*.108,.143]],.013,s+side*.061);
     box('amberLight',.81,.118,.41,.010,.013,s+side*.066);
     plate('black',[[-.56,.05],[-.12,.05],[-.11,-.08],[-.58,-.08]],.015,s+side*.035);
     box('copper',-.37,-.02,.32,.015,.04,s+side*.05);
-    for(let i=0;i<7;i++)box('steel',-1.5+i*.18,.38,.08,.025,.02,s+side*.022);
+    for(let i=0;i<3;i++)box('steel',-1.5+i*.36,.38,.08,.025,.02,s+side*.022);
     for(const x of [-3.1,-1.65,-.25,.93])box('steel',x,.25,.04,.017,.04,s+side*.044);
   }
   plate('metal',[[-1.70,-.34],[-.93,-.34],[-.86,-.53],[-1.65,-.58]],.50);
@@ -63,7 +64,7 @@ export function createGroza40(){
   box('steel',.18,-.56,.04,.08,.17);
   // Signature elevated optic and six luminous amber segments.
   box('black',.47,.65,1.92,.63,.2);box('armor',.44,.96,1.72,.65,.46);
-  box('metal',.47,1.21,1.94,.73,.15);box('edge',.47,1.30,1.75,.59,.03);
+  box('metal',.47,1.21,1.94,.73,.15);box('ceramic',.47,1.30,1.75,.59,.03);
   for(const side of [-1,1]){
     const s=side*.36;
     plate('metal',[[-.24,.84],[1.14,.84],[1.14,1.08],[-.25,1.08]],.025,s);
@@ -97,6 +98,6 @@ export function createGroza40(){
   for(const side of [-1,1])plate('green',[[1.14,-.035],[1.29,-.035],[1.29,.018],[1.14,.018]],.013,side*.322);
   a.build(root);
   Object.assign(root.userData,{authored:true,asset:'groza40-vesper',frame:GROZA40_FRAME,
-    muzzle:[...GROZA40_FRAME.muzzle],magazineMount:p(-1.24,-1.08,.275),optic:{y:.249,z:-.028,radius:.025},integratedEmitter:false});
+    muzzle:[...GROZA40_FRAME.muzzle],magazineMount:p(-1.24,-1.08,.275),optic:{y:.249,z:-.028,radius:.025},integratedEmitter:false,visualRevision:'armurerie-ceramique-2026'});
   return root;
 }

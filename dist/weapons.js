@@ -377,15 +377,16 @@ function buildNova(m) {
 function buildEclipse(m){
   const a=new Assembly();
   a.box(m.dark,[.047,.182,.036],[0,-.013,0],[0,0,0],.011);
-  a.box(m.armor,[.054,.064,.043],[0,.099,0],[0,0,-.07],.010);
-  a.box(m.steel,[.061,.026,.049],[0,.127,0],[0,0,0],.006);
+  a.box(m.dark,[.054,.064,.043],[0,.099,0],[0,0,-.07],.010);
+  a.box(m.armorLight,[.061,.026,.049],[0,.127,0],[0,0,0],.006);
   a.box(m.dark,[.049,.030,.041],[0,.117,0],[0,0,0],.007);
   for(const z of [-.017,.017])a.box(m.rose,[.024,.010,.0035],[0,.126,z],[0,0,0],.001,false);
-  a.box(m.steel,[.046,.026,.042],[0,-.099,0],[0,0,0],.006);
+  a.box(m.armorLight,[.046,.026,.042],[0,-.099,0],[0,0,0],.006);
   both(s=>{
     a.box(m.armorLight,[.010,.061,.027],[s*.028,.081,0],[0,0,-s*.10],.004);
     a.box(m.rose,[.004,.022,.010],[s*.034,.083,0],[0,0,0],.001,false);
-    for(let i=0;i<5;i++)a.box(m.steel,[.004,.004,.025],[s*.025,-.058+i*.020,0],[0,0,-s*.19],.001);
+    for(let i=0;i<4;i++)a.box(m.steel,[.0035,.004,.026],[s*.024,-.059+i*.024,0],[0,0,-s*.38],.001);
+    a.box(m.dark,[.008,.110,.026],[s*.023,-.010,0],[0,0,0],.003);
   });
   return a;
 }
@@ -510,7 +511,7 @@ export function createWeaponModels(mats) {
   const models=[...prototypes.get(mats).map(group => group.clone()),fitModel(createM12Shotgun(mats.steel.envMap),6)];
   const duo=new T.Group(),right=new T.Group(),left=new T.Group();
   duo.name='VX-9 DUO / GHJU';right.name='DUO right';left.name='DUO left';left.position.x=-.44;left.scale.x=-1;
-  right.add(models[0].clone());left.add(models[0].clone());duo.add(right,left);
+  const paired=fitModel(createVX9Orbital(0xff65ad),0);right.add(paired.clone(true));left.add(paired.clone(true));duo.add(right,left);
   Object.assign(duo.userData,{frame:WEAPON_FRAME[7],dual:true,integratedEmitter:true});models.push(duo);
   const vortex=createVortexAR7();vortex.userData.frame=WEAPON_FRAME[8];models.push(fitModel(vortex,8));models.push(fitModel(createIEMWeapon(T),9));models.push(fitModel(createGroza40(),10));
   return models;

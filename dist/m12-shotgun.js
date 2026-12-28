@@ -1,5 +1,5 @@
 import {bake,merge} from './geo.js';
-import {addAtelierPanel} from './atelier-weapon-parts.js?v=90';
+import {addAtelierPanel} from './atelier-weapon-parts.js?v=armurerie-2026';
 import * as T from './vendor/three.webgpu.min.js';
 import {parseKenneyGLB} from './kenney-blasters.js';
 import {equipmentSurfaces} from './equipment-surfaces.js';
@@ -25,9 +25,9 @@ export function createM12Shotgun(environment=null){
   const maps=surfaces(),materials=new Map();
   const material=name=>{
    if(materials.has(name))return materials.get(name);const kind=name?.replace('PW_M12_','');
-   const p=kind==='paint'?{color:0x3e4c60,map:maps.metal,roughnessMap:maps.finish||maps.rough,metalness:.55,roughness:.46,clearcoat:.20,clearcoatRoughness:.36}:
+   const p=kind==='paint'?{color:0x354356,map:maps.metal,roughnessMap:maps.finish||maps.rough,metalness:.45,roughness:.37,clearcoat:.20,clearcoatRoughness:.36}:
     kind==='rubber'?{color:0x151719,metalness:.1,roughness:.85,map:maps.metal,roughnessMap:maps.rough}:
-    kind==='silver'?{color:0xa7bbc9,metalness:.90,roughness:.36,map:maps.metal,roughnessMap:maps.rough}:
+    kind==='silver'?{color:0xc1ccd8,metalness:.55,roughness:.35,map:maps.metal,roughnessMap:maps.rough}:
     kind==='bead'?{color:0xb2b8bd,metalness:.4,roughness:.35}:
     kind==='detail'?{color:0x202c40,metalness:.66,roughness:.54,map:maps.metal,roughnessMap:maps.rough}:
     {color:0x535a61,metalness:.87,roughness:.40,map:maps.metal,roughnessMap:maps.rough};
@@ -35,7 +35,7 @@ export function createM12Shotgun(environment=null){
   };
   const bytes=Uint8Array.from(atob(M12_GLB),c=>c.charCodeAt(0));
   const master=parseKenneyGLB(bytes.buffer,material);master.name='M-12 / LYLU reference shotgun';
-  Object.assign(master.userData,{frame:M12_FRAME,muzzle:[...M12_FRAME.muzzle],integratedEmitter:true,authored:true,designRevision:'3.90'});
+  Object.assign(master.userData,{frame:M12_FRAME,muzzle:[...M12_FRAME.muzzle],integratedEmitter:true,authored:true,designRevision:'3.90',visualRevision:'armurerie-ceramique-2026'});
   const moving=master.getObjectByName('M12 pump');
   // Merge each trim batch once in the appropriate rigid frame; no added
   // draw calls and nothing attached to a simulated or animated anchor.
@@ -51,16 +51,27 @@ export function createM12Shotgun(environment=null){
    for(const o of panel.children){
     if(!o.isMesh)continue;
     const dark=o.material.color.getHex()===0x252f40;
-    const target=byKind.get(dark?'PW_M12_detail':'PW_M12_paint');
+    const energy=o.material.name==='Armurerie / énergie';
+    // Preserve the original nine batches using per-vertex finish colours.
+    // The existing pump paint batch also carries the ceramic pump insert.
+    const target=byKind.get(dark?'PW_M12_detail':'PW_M12_silver')||byKind.get('PW_M12_paint');
     if(!target)continue;
     const x=new T.Matrix4().copy(target.matrixWorld).invert().multiply(o.matrixWorld);
     if(!additions.has(target))additions.set(target,[]);
-    additions.get(target).push(bake(o.geometry,x));
+    additions.get(target).push({geometry:bake(o.geometry,x),color:new T.Color(energy?0x58dfff:dark?0x252f40:0xc1ccd8)});
    }
    for(const [target,parts] of additions){
     const old=target.geometry,base=bake(old);
-    target.geometry=merge([base,...parts]);
-    base.dispose();for(const p of parts)p.dispose();old.dispose();
+    const all=[{geometry:base,color:target.material.color.clone()},...parts];
+    target.geometry=merge(all.map(part=>part.geometry));
+    const colors=new Float32Array(target.geometry.attributes.position.count*3);let offset=0;
+    for(const {geometry,color} of all){
+     for(let i=0;i<geometry.attributes.position.count;i++){colors[offset++]=color.r;colors[offset++]=color.g;colors[offset++]=color.b;}
+     geometry.dispose();
+    }
+    target.geometry.setAttribute('color',new T.BufferAttribute(colors,3));
+    const finish=target.material.clone();finish.color.set(0xffffff);finish.vertexColors=true;target.material=finish;
+    old.dispose();
    }
    for(const o of panel.children)if(o.isMesh)o.geometry.dispose();
    panel.removeFromParent();

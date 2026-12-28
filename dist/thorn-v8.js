@@ -5,6 +5,7 @@ let prototype;
 function build(){
 const color=(n,a=1)=>[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255,a];
 const mat={armor:color(0x59636e),steel:color(0x46515d),dark:color(0x303943),black:color(0x111820),poly:color(0x222a33),edge:color(0x72808b),light:color(0x59dfff),paper:color(0xa7b9c8),cyan:color(0x31b6d5),glass:[.25,.72,.85,.14],lens:[.04,.2,.27,.31],chrome:color(0x9aa8b4),mid:color(0x52616e),shade:color(0x232c35),etch:color(0x8a98a2)};
+mat.ceramic=color(0xc5cfd9);mat.titan=color(0x9aa8b7);mat.armor=color(0x3b4754);mat.steel=color(0x687786);mat.dark=color(0x29333f);mat.chrome=color(0xa4b1bf);mat.edge=color(0x748391);
 const objects={static:[],glass:[],led:[],reticle:[],shot:[],cell:[],cellLed:[],opticalBody:[],opticalLed:[]};
 function mesh(name){return objects[name]}
 function tri(dst,a,b,c,col,norm=null,glow=0){
@@ -87,18 +88,20 @@ for(let z of [-.24,.24]){box(1.41,.05,z,.08,.45,.012,mat.edge)}
 // Side armored plates, bevels, vent cutouts, coils and illuminated energy spine.
 for(let sign of [-1,1]){
  const z=sign*.258;
- plate([[-2.26,.31],[-1.42,.37],[-.93,.38],[-.74,.27],[-.74,-.04],[-1.27,-.13],[-2.29,-.09]],z,.021,mat.steel,mat.mid);
+ plate([[-2.26,.31],[-1.42,.37],[-.93,.38],[-.74,.27],[-.74,-.04],[-1.27,-.13],[-2.29,-.09]],z,.021,mat.dark,mat.mid);
  plate([[-.58,.37],[.20,.35],[.38,.24],[.36,-.12],[.10,-.23],[-.48,-.17]],z,.025,mat.black,mat.dark);
- outline([[-.58,.37],[.20,.35],[.38,.24],[.36,-.12],[.10,-.23],[-.48,-.17]],z+sign*.018,mat.chrome,.003);
+ // Large continuous shoulder, raised with two real chamfered levels.
+ plate([[-1.75,.42],[-.62,.46],[.16,.38],[.35,.24],[.16,.13],[-.42,.15],[-.67,.04],[-1.25,.04],[-1.56,.20]],z+sign*.037,.046,mat.titan,mat.ceramic);
+ plate([[-1.56,.20],[-1.25,.04],[-.67,.04],[-.42,.15],[.15,.13],[.19,.07],[-.41,.03],[-.64,-.09],[-1.34,-.07]],z+sign*.042,.020,mat.black,mat.dark);
  plate([[-2.30,.19],[-1.41,.23],[-1.39,.07],[-2.30,.045]],z+sign*.016,.014,mat.black,mat.black);
- for(let i=0;i<8;i++){
-  let x=-2.27+i*.111;
+ for(let i=0;i<3;i++){
+  let x=-2.27+i*.23;
   plate([[x,.40],[x+.062,.40],[x+.035,.305],[x-.02,.305]],z+sign*.028,.01,mat.black,mat.black);
  }
  plate([[-2.18,.028],[-1.34,.045],[-1.34,-.012],[-2.18,-.048]],z+sign*.036,.008,mat.cyan,mat.light,mesh('led'));
  plate([[-.42,.26],[-.14,.26],[-.08,.19],[-.42,.18]],z+sign*.025,.008,mat.cyan,mat.light,mesh('led'));
  // Paired recessed phase cells housing; batched with the existing casing.
- plate([[-1.28,.302],[-1.09,.336],[-.84,.290],[-.79,.179],[-.92,.109],[-1.245,.164]],z+sign*.026,.05,mat.chrome,mat.mid);
+ plate([[-1.28,.302],[-1.09,.336],[-.84,.290],[-.79,.179],[-.92,.109],[-1.245,.164]],z+sign*.026,.05,mat.titan,mat.dark);
  for(let i=0;i<3;i++){
   const x=-1.196+i*.095;
   plate([[x,.197],[x+.040,.298],[x+.091,.286],[x+.057,.184]],z+sign*.061,.012,mat.black,mat.dark);
@@ -131,7 +134,7 @@ for(const side of [-1,1]){
 }
 // Upper segmented Picatinny-inspired fictional rail.
 box(-.77,.565,0,3.45,.075,.38,mat.black);
-for(let i=0;i<24;i++)box(-2.43+i*.14,.61,0,.08,.026,.40,i%3?mat.edge:mat.chrome);
+for(let i=0;i<18;i++)box(-2.43+i*.185,.61,0,.08,.026,.40,i%3?mat.edge:mat.chrome);
 // V7 — layered upper chassis: no flat monolithic roof. Structural ribs, recessed vent wells,
 // longitudinal split rails and staggered machined covers reproduce the reference's complex silhouette.
 for(const sign of [-1,1]){
@@ -165,7 +168,7 @@ for(const sign of [-1,1]){
 // Two distinct top guide rails separated by a shadowed central groove.
 for(let z of [-.13,.13]){
  box(-.95,.663,z,2.82,.045,.105,mat.black);
- for(let i=0;i<20;i++)box(-2.28+i*.135,.697,z,.072,.026,.118,i%4===0?mat.chrome:mat.edge);
+ for(let i=0;i<14;i++)box(-2.28+i*.19,.697,z,.072,.026,.118,i%4===0?mat.chrome:mat.edge);
 }
 // Heavier rear optic cradle, connected to the receiver rather than floating above it.
 for(let z of [-.20,.20]){
@@ -339,7 +342,7 @@ for(let i=0;i<22;i++){
  const stockOptic=new THREE.Group();stockOptic.name='Stock optic';body.add(stockOptic);
  const socket=new THREE.Object3D();socket.name='Nano magazine socket';socket.position.set(-.38,-.285,0);reload.add(socket);
  const materials={
- static:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.82,roughness:.27,side:THREE.DoubleSide}),
+ static:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.52,roughness:.35,side:THREE.DoubleSide}),
  glass:new THREE.MeshPhysicalMaterial({vertexColors:true,transparent:true,opacity:.20,metalness:.1,roughness:.08,side:THREE.DoubleSide,depthWrite:false}),
  led:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false}),
  reticle:new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false,depthTest:false,toneMapped:false})
@@ -354,7 +357,7 @@ for(let i=0;i<22;i++){
   const mesh=new THREE.Mesh(geometry,materials[name==='cell'||name==='opticalBody'?'static':name==='cellLed'||name==='opticalLed'?'led':name]);mesh.name='THORN V8 / '+name;mesh.renderOrder=name==='reticle'?7:name==='glass'?5:name==='led'?4:0;mesh.castShadow=false;(name.startsWith('cell')?reload:name==='glass'||name==='reticle'||name.startsWith('optical')?stockOptic:body).add(mesh);count++;
  }
  root.updateMatrixWorld(true);const sight=body.localToWorld(new THREE.Vector3(.065,.83,0));
- Object.assign(root.userData,{authored:true,authoredOptic:true,integratedEmitter:true,ownReticle:true,optic:{y:+sight.y.toFixed(4),z:+sight.z.toFixed(4),radius:+(.125*.26).toFixed(4)},modelName:'THORN V8',sourceVersion:'V8 METAL INDUSTRIEL',optimizedDrawCalls:count,magazineMount:[.04,.01,-.169],muzzle:[0,.12,-.85]});
+ Object.assign(root.userData,{authored:true,authoredOptic:true,integratedEmitter:true,ownReticle:true,optic:{y:+sight.y.toFixed(4),z:+sight.z.toFixed(4),radius:+(.125*.26).toFixed(4)},modelName:'THORN V8',sourceVersion:'V8 METAL INDUSTRIEL',visualRevision:'armurerie-ceramique-2026',optimizedDrawCalls:count,magazineMount:[.04,.01,-.169],muzzle:[0,.12,-.85]});
  return root;
 }
 export function createThornV8(){prototype ||= build();return prototype.clone(true)}

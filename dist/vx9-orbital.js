@@ -6,6 +6,7 @@ let sharedPrototype;
 function buildPrototype() {
 const color=(n,a=1)=>[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255,a];
 const mat={armor:color(0x45515e),steel:color(0x333e4b),dark:color(0x252e3a),black:color(0x0b1119),poly:color(0x141a23),edge:color(0x354554),light:color(0x59dfff),paper:color(0xa7b9c8),cyan:color(0x31b6d5),glass:[.25,.72,.85,.14],lens:[.04,.2,.27,.31],chrome:color(0x6a7884),mid:color(0x384653),shade:color(0x171f29),etch:color(0x53626c)};
+mat.ceramic=color(0xd3dae5);mat.titan=color(0x9aa8b7);mat.armor=color(0x364252);mat.steel=color(0x4d5b6c);mat.dark=color(0x222b37);mat.edge=color(0x758391);mat.chrome=color(0x9ca9b9);mat.mid=color(0x3f4a59);
 const objects={static:[],glass:[],led:[],reticle:[],shot:[]};
 function mesh(name){return objects[name]}
 function tri(dst,a,b,c,col,norm=null,glow=0){
@@ -96,12 +97,13 @@ plate([[-1.04,.32],[-.9,.398],[.29,.421],[.72,.4],[.89,.336],[-.93,.34]],.002,.4
 // Anodized slide side with polished machined outline and dark lower chassis.
 for(const s of [-1,1]){
  const z=s*.217;
- const side=[[-.94,.106],[-.85,.343],[.23,.365],[.43,.290],[.45,.145],[-.13,.124],[-.34,.068],[-.87,.073]];
- plate(side,s*.218,.022,mat.edge,mat.mid);
- segmentOutline(side,s*.233,mat.chrome,.003);
+ const side=[[-1.035,.13],[-.96,.307],[-.83,.386],[.46,.375],[.62,.31],[.48,.232],[.16,.228],[-.10,.131],[-.46,.107],[-.63,.127]];
+ // A continuous satin ceramic shoulder with an inset darker lower step.
+ plate(side,s*.224,.038,mat.titan,mat.ceramic);
+ plate([[-1.00,.126],[-.62,.120],[-.45,.104],[-.10,.126],[.15,.22],[.47,.224],[.55,.18],[.16,.111],[-.09,.063],[-.86,.073]],s*.234,.018,mat.dark,mat.dark);
  const foreplate=[[-.91,.083],[-.79,-.01],[-.49,-.027],[-.18,.035],[-.16,-.108],[-.56,-.245],[-.90,-.234],[-1.05,-.146]];
  plate(foreplate,s*.217,.022,mat.black,mat.shade);
- segmentOutline(foreplate,s*.232,mat.edge,.005);
+ segmentOutline(foreplate,s*.232,mat.edge,.0025);
  const rear=[ [.43,.135],[.77,.178],[.96,.105],[.99,-.085],[.75,-.191],[.47,-.112] ];
  plate(rear,s*.220,.022,mat.mid,mat.dark);
  // Panel ahead of ejection port.
@@ -176,8 +178,8 @@ const gripMain=[[.65,-.335],[.93,-.355],[1.085,-.441],[1.157,-.568],[1.31,-.97],
 const gripSide=[[.72,-.547],[1.02,-.545],[1.105,-.631],[1.32,-1.37],[1.24,-1.442],[.954,-1.43],[.793,-1.204],[.667,-.847]];
 plate(gripMain,0,.383,mat.black,mat.poly);
 for(const s of [-1,1]){
- plate(gripSide,s*.208,.025,mat.edge,mat.black);
- segmentOutline(gripSide,s*.227,mat.mid,.007);
+ plate(gripSide,s*.208,.025,mat.titan,mat.ceramic);
+ segmentOutline(gripSide,s*.227,mat.titan,.004);
  // polymer palm swell + raised thumb recess
  plate([[.87,-.57],[1.04,-.61],[1.255,-1.30],[1.17,-1.379],[.969,-1.358],[.827,-1.15],[.724,-.804]],s*.227,.010,mat.poly,mat.black);
  // Overmolded hexagonal grip stippling applied ON the sloped plate.
@@ -215,16 +217,16 @@ for(const s of [-1,1]){
 }
 // Delicate etched scratches, shallow machined streaks for metal wear (fixed seed).
 let seed=20938;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
-for(let i=0;i<115;i++){
+for(let i=0;i<12;i++){
  const x=-.91+rand()*1.76,y=.14+rand()*.21,z=(i%2?1:-1)*.254;
  const len=.012+rand()*.065;
- rod([x,y,z],[x+len,y+(rand()-.5)*.008,z],.001,mat.etch,mesh('static'),5);
+ rod([x,y,z],[x+len,y+(rand()-.5)*.008,z],.0004,mat.etch,mesh('static'),5);
 }
 // Tiny VX-9 marking drawn as mechanical incision lines in side receiver.
 const G={V:[[0,0],[.035,-.070],[.07,0]],X:[[0,0],[.06,-.068],[.03,-.034],[.06,0],[0,-.068]],'-':[[0,-.034],[.06,-.034]],'9':[[.01,-.042],[.058,-.042],[.065,0],[.01,0],[0,-.019],[.065,-.065],[.03,-.071]]};
 for(const s of [-1,1]){
  let x=-.72;
- for(const ch of 'VX-9'){
+ for(const ch of (s>0?'VX-9':'9-XV')){
   const poly=G[ch];
   for(let j=0;j<poly.length-1;j++){
    const a=poly[j],b=poly[j+1];rod([x+a[0],-.115+a[1],s*.250],[x+b[0],-.115+b[1],s*.250],.003,mat.paper,mesh('static'),6);
@@ -299,7 +301,7 @@ rod([-1.36,.175,0],[-3.6,.175,0],.008,mat.light,mesh('shot'),8,1);
   palm.position.set(-.98,.70,0);
   orientation.add(palm);
   const materials={
-    static:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.67,roughness:.42,side:THREE.DoubleSide}),
+    static:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.48,roughness:.36,side:THREE.DoubleSide}),
     glass:new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),
     led:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false}),
     reticle:new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.97,side:THREE.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false})
@@ -332,11 +334,26 @@ rod([-1.36,.175,0],[-3.6,.175,0],.008,mat.light,mesh('shot'),8,1);
     authored:true,authoredOptic:true,integratedEmitter:true,ownReticle:true,
     optic:{y:+sight.y.toFixed(4),z:+sight.z.toFixed(4),radius:+(.151*.142).toFixed(4)},
     muzzle:[0,.124,-.329],modelName:'VX-9 Orbital Defense',
-    sourceVersion:'VX-9 ORBITAL V5',optimizedDrawCalls:drawCalls
+    sourceVersion:'VX-9 ORBITAL V5',visualRevision:'armurerie-ceramique-2026',optimizedDrawCalls:drawCalls
   });
   return gun;
 }
-export function createVX9Orbital(){
+const accented=new Map();
+export function createVX9Orbital(accent=0x59dfff){
   sharedPrototype ||= buildPrototype();
-  return sharedPrototype.clone(true);
+  if(accent===0x59dfff)return sharedPrototype.clone(true);
+  if(!accented.has(accent)){
+    const variant=sharedPrototype.clone(true),tint=new THREE.Color(accent);
+    variant.traverse(o=>{
+      if(!o.isMesh||!o.geometry.attributes.color||!/(?:led|reticle|glass)$/.test(o.name))return;
+      o.geometry=o.geometry.clone();const colors=o.geometry.attributes.color;
+      for(let i=0;i<colors.count;i++){
+        const level=Math.max(.4,colors.getX(i),colors.getY(i),colors.getZ(i));
+        colors.setXYZ(i,tint.r*level,tint.g*level,tint.b*level);
+      }
+      colors.needsUpdate=true;
+    });
+    accented.set(accent,variant);
+  }
+  return accented.get(accent).clone(true);
 }

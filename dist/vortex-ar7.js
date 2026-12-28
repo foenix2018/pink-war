@@ -10,6 +10,7 @@ const pink=C(0xff3fa1),pinkSoft=C(0xff83c9),cyan=C(0xff6fbf),titanium=C(0x7c818a
 // Shadow Unit finish (player reference of 4 Nov 2026): white ceramic plates, graphite receiver, pink light. The
 // variable names keep the original olive build so the geometry below is unchanged.
 const steel=C(0x9aa0a8),olive=C(0xe4e6ea),olive2=C(0xc4c8ce),armor=C(0x2c3038),dark=C(0x1c1f25),black=C(0x0f1114),rubber=C(0x15171b),trim=C(0xd7dade),groove=C(0x0a0b0e),green=C(0xff4fa8),scratched=C(0xd0d3d8),brushed=C(0xb7bcc3),brushedBright=C(0xe9ebee),oxide=C(0x23262c),alloy=C(0xc9cdd3),rearAlloy=C(0x2c3038),rearEdge=C(0xa9aeb5);
+const ceramic=C(0xe0e5eb),satin=C(0xaeb9c5),bevelTint=C(0x7d8999);
 const geom=mesh=>meshes[mesh];
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 function unit(x){const n=Math.hypot(...x)||1;return x.map(v=>v/n)}
@@ -24,8 +25,16 @@ function polygon(pts,depth,col,front=col,z=0,dst=geom('solid')){
    if(!overlaps){faces.push([a,b,c]);ids.splice(j,1);found=true;break}
   }if(!found)break;
  }if(ids.length===3)faces.push(ids);if(!faces.length)for(let i=1;i<n-1;i++)faces.push([0,i,i+1]);
- for(const [a,b,c] of faces){triangle(dst,[...pts[a],z1],[...pts[b],z1],[...pts[c],z1],front);triangle(dst,[...pts[c],z0],[...pts[b],z0],[...pts[a],z0],col)}
- for(let i=0;i<n;i++){const j=(i+1)%n;quad(dst,[...pts[i],z0],[...pts[j],z0],[...pts[j],z1],[...pts[i],z1],col)}
+ // Real bevels on the decorative opaque shell, with the original
+ // bounding contour retained. Optical/emissive planes are untouched.
+ const b=dst===geom('solid')&&depth>.018?Math.min(depth*.18,.008):0;
+ const center=pts.reduce((p,q)=>[p[0]+q[0]/n,p[1]+q[1]/n],[0,0]);
+ const inset=pts.map(p=>{const d=Math.hypot(p[0]-center[0],p[1]-center[1])||1;return [p[0]+(center[0]-p[0])*Math.min(.10,b/d),p[1]+(center[1]-p[1])*Math.min(.10,b/d)]});
+ for(const [a,c,d] of faces){triangle(dst,[...inset[a],z1],[...inset[c],z1],[...inset[d],z1],front);triangle(dst,[...inset[d],z0],[...inset[c],z0],[...inset[a],z0],col)}
+ for(let i=0;i<n;i++){const j=(i+1)%n;
+  quad(dst,[...pts[i],z0+b],[...pts[j],z0+b],[...pts[j],z1-b],[...pts[i],z1-b],col);
+  if(b){quad(dst,[...inset[i],z0],[...inset[j],z0],[...pts[j],z0+b],[...pts[i],z0+b],col);quad(dst,[...pts[i],z1-b],[...pts[j],z1-b],[...inset[j],z1],[...inset[i],z1],front);}
+ }
 }
 function panel(p,z,depth,col,front=col,dst=geom('solid')){polygon(p,depth,col,front,z,dst)}
 function block(x,y,z,w,h,d,col,dst=geom('solid')){polygon([[x-w/2,y-h/2],[x+w/2,y-h/2],[x+w/2,y+h/2],[x-w/2,y+h/2]],d,col,col,z,dst)}
@@ -48,7 +57,7 @@ for(const side of [-1,1]){
 panel([[-1.39,-.16],[-.80,-.23],[-.34,-.20],[.20,-.14],[.76,-.19],[.86,.07],[.69,.33],[-1.03,.33],[-1.47,.09]],0,.42,dark,armor);
 // Carry cowl: high smooth angular surface with front wedge and top bevel.
 panel([[-2.19,.17],[-2.06,.38],[-1.54,.56],[-.40,.61],[-.25,.35],[-.44,.24],[-1.83,.15]],0,.44,olive2,olive);
-panel([[-2.13,.34],[-1.55,.53],[-.52,.55],[-.39,.39],[-1.52,.38]],.229,.02,olive,olive2);
+for(const side of [-1,1])panel([[-2.13,.34],[-1.55,.53],[-.52,.55],[-.39,.39],[-1.52,.38]],side*.229,.032,satin,ceramic);
 panel([[-.35,.41],[.05,.40],[.14,.37],[.42,.40],[.58,.32],[.50,.09],[.08,.12],[-.39,.19]],0,.405,armor,olive2);
 panel([[.49,.38],[1.06,.37],[1.32,.28],[1.30,.11],[.48,.14]],0,.40,dark,olive);
 // Forward nose shroud and primary barrel in upper/front cavity.
@@ -87,7 +96,7 @@ for(const side of [-1,1]){
 for(const side of [-1,1]){
  const z=side*.271;
  ringXY(-.83,-.25,z,.031,.021,black);ringXY(-.83,-.25,z+side*.006,.025,.012,green);
- for(let i=0;i<17;i++){const x=-1.77+i*.071;rod([x,.48+(i%3)*.005,z],[x+.022,.48+(i%3)*.005,z],.0018,scratched)}
+ for(let i=0;i<3;i++){const x=-1.77+i*.28;rod([x,.48+(i%3)*.005,z],[x+.022,.48+(i%3)*.005,z],.0018,scratched)}
  for(let i=0;i<7;i++){let x=-.17+i*.115;rod([x,.37,z-side*.029],[x+.028,.37,z-side*.029],.003,trim)}
 }
 // ━━━ V3 / engineering pass: sculpted side strips and small forward metal details ━━━
@@ -95,7 +104,7 @@ for(const side of [-1,1]){
   const z=side*.29,outer=side*.306;
   // Anodized receiver reinforcement: separate chamfers with recessed functional slots.
   panel([[-1.86,.275],[-1.57,.32],[-.46,.30],[-.34,.236],[-1.80,.215]],z,.018,black,titanium);
-  for(let j=0;j<9;j++){
+  for(let j=0;j<4;j++){
     const x=-1.72+j*.129;
     panel([[x,.307],[x+.069,.307],[x+.048,.276],[x-.006,.276]],outer,.008,groove,black);
     rod([x,.315,outer+side*.007],[x+.068,.315,outer+side*.007],.0026,edge);
@@ -181,7 +190,8 @@ for(const side of [-1,1]){
 for (const side of [-1,1]) {
   const z=side*.298;
   // Front cowl: brushed titanium bevels follow the upper aerodynamic shell.
-  panel([[-2.09,.316],[-1.56,.525],[-.55,.534],[-.41,.421],[-1.44,.423]],z,.012,oxide,brushed);
+  panel([[-2.15,.31],[-1.85,.45],[-1.55,.555],[-.52,.555],[-.36,.40],[-.62,.35],[-1.48,.35],[-1.67,.29]],z,.035,satin,ceramic);
+  panel([[-2.03,.30],[-1.81,.38],[-1.53,.448],[-.64,.449],[-.50,.39],[-.66,.35],[-1.49,.35],[-1.73,.27]],z+side*.022,.014,groove,black);
   rod([-2.00,.360,z+side*.010],[-1.57,.520,z+side*.010],.0038,brushedBright);
   rod([-1.54,.526,z+side*.010],[-.57,.526,z+side*.010],.0033,brushedBright);
   // Recessed alloy spline at front and lower handguard.
@@ -192,12 +202,12 @@ for (const side of [-1,1]) {
   rod([-.23,.351,side*.287],[.10,.352,side*.287],.0028,brushedBright);
   panel([[-.20,-.199],[.41,-.193],[.53,-.260],[.43,-.305],[-.12,-.283]],z,.015,black,brushed);
   // Technical chips and tiny surface scratches only along exposed metal surfaces.
-  for(let j=0;j<19;j++){
+  for(let j=0;j<3;j++){
     const x=-1.88+j*.072;
     const y=.462+(j%4)*.004;
     rod([x,y,z+side*.016],[x+.018+(j%3)*.004,y+.002,z+side*.016],.0018,scratched,geom('solid'),5);
   }
-  for(let j=0;j<13;j++){
+  for(let j=0;j<2;j++){
     const x=-.16+j*.054;
     rod([x,.30,side*.301],[x+.013,.300+(j%3)*.005,side*.301],.0019,brushedBright,geom('solid'),5);
   }
@@ -278,7 +288,7 @@ rod([-2.54,.015,0],[-3.75,.015,0],.016,C(0xffe7b6),geom('shot'),8);
  const pivot=new THREE.Group();pivot.rotation.y=-Math.PI/2;pivot.scale.setScalar(.25);root.add(pivot);
  const body=new THREE.Group();body.position.set(-.35,.55,0);pivot.add(body);
  const materials={
-  solid:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.36,side:THREE.DoubleSide}),
+  solid:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.43,roughness:.36,side:THREE.DoubleSide}),
   glow:new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false,side:THREE.DoubleSide,transparent:true,depthWrite:false}),
   optic:new THREE.MeshPhysicalMaterial({color:0xff7ac0,transparent:true,opacity:.26,metalness:.10,roughness:.08,side:THREE.DoubleSide,depthWrite:false})
  };
@@ -316,7 +326,7 @@ rod([-2.54,.015,0],[-3.75,.015,0],.016,C(0xffe7b6),geom('shot'),8);
  Object.assign(root.userData,{
   authored:true,authoredOptic:true,ownReticle:true,integratedEmitter:true,
   modelName:'VORTEX AR-7 V5',optic:{y:.334,z:-.249,radius:.026,magnification:1.3,eyeRelief:.26},
-  muzzle:[0,.138,-.729],magazineMount:[.099,.154,-.343],sourceVersion:'VORTEX AR-7 V5',ammoCapacity:36
+  muzzle:[0,.138,-.729],magazineMount:[.099,.154,-.343],sourceVersion:'VORTEX AR-7 V5',visualRevision:'armurerie-ceramique-2026',ammoCapacity:36
  });
  return root;
 }
