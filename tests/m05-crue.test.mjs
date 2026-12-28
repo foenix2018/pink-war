@@ -6,6 +6,7 @@ import {ArenaGame} from '../dist/game-logic.js';
 import * as L from '../dist/ligne9-layout.js';
 import {createLigne9Mission,HOLDS} from '../dist/ligne9-mission.js';
 import {VALVE_SECONDS,TROLLEY} from '../dist/m05-pweis.js';
+import {tideGeometry} from '../dist/m05-tide.js';
 import {posts,installWatch} from '../dist/m05-watch.js';
 import * as T from '../dist/vendor/three.webgpu.min.js';
 
@@ -25,9 +26,9 @@ function defenses(root){
  for(const id of ['turret','camera']){
   const model=models[id]=new T.Group();
   for(const [name,[v,ix]] of Object.entries(data[id])){
-   const geometry=new T.BufferGeometry();
-   geometry.setAttribute('position',new T.Float32BufferAttribute(v.filter((_,i)=>i%4!==3).map(v=>v/1000),3));
-   geometry.setIndex(ix);
+   const geometry=tideGeometry(T,v,ix);
+   for(const a of Object.values(geometry.attributes))assert.equal(a.itemSize*a.array.BYTES_PER_ELEMENT%4,0);
+   assert.equal(geometry.attributes.color.getW(0),1);
    const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));
    mesh.name=name;model.add(mesh);
   }

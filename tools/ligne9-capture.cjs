@@ -1,5 +1,7 @@
 // Serve dist on 4173. Usage from repository root: node tools/ligne9-capture.cjs <dir> [room …]
 // L9_BASE=<git revision> restores the original JS of modified modules for the comparison.
+// L9_WEBGPU=1 selects desktop quality and verifies the WebGPU backend.
+const gpu=process.env.L9_WEBGPU==='1';
 const {execFileSync}=require('node:child_process');
 const {chromium}=require('playwright'),fs=require('fs');
 fs.mkdirSync(process.argv[2],{recursive:true});
@@ -14,7 +16,7 @@ const views=[
  ['rame',80,1.67,42,65,1.2,50],['preuves',-28,1.65,87,-34,3,95],['couchettes',91,1.65,14,93,1.24,19],
  ['bassin',53,1.65,-26,66,1.26,-21],['vigie',-69,1.65,41,-61,2.7,43]];
 (async()=>{
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:[...(gpu?['--enable-unsafe-webgpu']:[]),'--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
 try {
 const p=await browser.newPage({viewport:{width:1080,height:608}});
 p.on('pageerror',console.error);p.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.text().slice(0,320))});p.on('response',r=>{if(!r.ok())console.log(r.status(),r.url())});
@@ -23,25 +25,40 @@ if(process.env.L9_BASE)await p.route(/\/(ligne9-art|ligne9-layout|m05-flood-setp
  return r.fulfill({contentType:'text/javascript',body:execFileSync('git',['show',process.env.L9_BASE+':dist'+file])});
 });
 await p.route('**/blank.html',r=>r.fulfill({contentType:'text/html',body:'<body></body>'}));await p.goto('http://127.0.0.1:4173/blank.html');
-await p.evaluate(async()=>{
+await p.evaluate(async webgpu=>{
 const T=await import('./vendor/three.webgpu.min.js'), {WebGLRenderer}=await import('./vendor/three.module.min.js'), {createLigne9Art}=await import('./ligne9-art.js'),L=await import('./ligne9-layout.js'), {makeCerbereArena}=await import('./m05-cerbere-arena.js'),{mergeGeometries}=await import('./vendor/addons/utils/BufferGeometryUtils.js');
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1080/608,.06,400),renderer=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1080/608,.06,400),renderer=webgpu?new T.WebGPURenderer({antialias:false}):new WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+if(webgpu){
+ await renderer.init();
+ if(!renderer.backend.isWebGPUBackend)throw Error('WebGPU indisponible');
+ document.body.style.margin=0;
+ document.body.appendChild(renderer.domElement);
+}
 renderer.setSize(1080,608);renderer.toneMapping=T.ACESFilmicToneMapping; renderer.toneMappingExposure=1.08;scene.add(camera);
 const arena=makeCerbereArena(T,mergeGeometries);scene.add(arena);
-const art=createLigne9Art(T,scene,{quality:'low',camera});art.build(L.buildCollisions());await art.objectUpgradeReady;
+const art=createLigne9Art(T,scene,{quality:webgpu?'high':'low',webgpu,camera});art.build(L.buildCollisions());await art.objectUpgradeReady;
 const lamp=new T.SpotLight(0xf4f1e6,0,36,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp,lamp.target);
-window.show=([id,x,y,z,X,Y,Z],i)=>{
+window.show=async([id,x,y,z,X,Y,Z],i)=>{
 camera.position.set(x,y,z);camera.lookAt(X,Y,Z);arena.visible=i===20;
 art.setPower('station',i>=4?'secours':'off');lamp.intensity=art.dark(x,z)?70:0;
 for(const d of L.DOORS)art.setDoor(d.id,i>=4||d.open);
 if(i>=11)art.setWater('tunnel','drained');if(i>=16){art.setWater('voie','drained');art.reveal(true)}
 for(let j=0;j<20;j++)art.update(10+j*.15,.15,camera);
+if(webgpu){
+ await renderer.renderAsync(scene,camera);
+ await renderer.backend.device.queue.onSubmittedWorkDone();
+ await renderer.renderAsync(scene,camera);
+ return {info:renderer.info.render};
+}
 renderer.render(scene,camera);return {img:renderer.domElement.toDataURL('image/jpeg',.95),info:renderer.info.render,stats:art.stats().tide};
 };window.report=()=>art.stats()
-});
+},gpu);
 const a=await p.evaluate(()=>report());console.log(a.architectureBlender,a.phase2,a.tide);
 for(const [i,v]of views.entries()){if(process.argv[3]&&!process.argv.slice(3).includes(v[0]))continue;
 const r=await p.evaluate(([v,i])=>show(v,i),[v,i]);console.log(i,v[0],r.info.calls,r.info.triangles);
-fs.writeFileSync(process.argv[2]+'/'+String(i+1).padStart(2,'0')+'-'+v[0]+'.jpg',Buffer.from(r.img.split(',')[1],'base64'));}
+const path=process.argv[2]+'/'+String(i+1).padStart(2,'0')+'-'+v[0]+'.jpg';
+if(gpu)await p.screenshot({path,quality:94,timeout:140000});
+else fs.writeFileSync(path,Buffer.from(r.img.split(',')[1],'base64'));
+}
 }finally{await browser.close()}
 })()

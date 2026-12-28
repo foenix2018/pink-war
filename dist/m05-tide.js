@@ -2,6 +2,21 @@ import {gunzipSync} from './vendor/fflate.module.js';
 import {installWatch} from './m05-watch.js';
 
 const base='./assets/m05/crue/';
+// WebGPU exige un pas multiple de quatre octets. L’alpha plein garde les mêmes teintes sous WebGL.
+export function tideGeometry(T,v,ix){
+ const pos=new Float32Array(v.length/4*3),rgba=new Uint8Array(v.length);
+ const color=new T.Color();
+ for(let i=0,k=0;i<v.length;i+=4,k+=3){
+  pos[k]=v[i]*.001;pos[k+1]=v[i+1]*.001;pos[k+2]=v[i+2]*.001;
+  color.setHex(v[i+3]);rgba[i]=Math.round(color.r*255);rgba[i+1]=Math.round(color.g*255);rgba[i+2]=Math.round(color.b*255);rgba[i+3]=255;
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.BufferAttribute(pos,3));
+ geo.setAttribute('color',new T.BufferAttribute(rgba,4,true));
+ geo.setIndex(ix);geo.computeVertexNormals();geo.computeBoundingSphere();
+ return geo;
+}
+
 export function createTide(T,root,rooms,low){
  const stats={rooms:0,triangles:0,hidden:0,ready:false};
  const sectors=[],small=[],fittings=[],materials=new Map();
@@ -27,16 +42,7 @@ export function createTide(T,root,rooms,low){
   for(const [id,batches] of Object.entries(data)){
    const group=new T.Group();group.name='Ligne 9 / crue / '+id;
    for(const [kind,[v,ix]] of Object.entries(batches)){
-    const pos=new Float32Array(v.length/4*3),rgb=new Uint8Array(pos.length);
-    const color=new T.Color();
-    for(let i=0,k=0;i<v.length;i+=4,k+=3){
-     pos[k]=v[i]*.001;pos[k+1]=v[i+1]*.001;pos[k+2]=v[i+2]*.001;
-     color.setHex(v[i+3]);rgb[k]=Math.round(color.r*255);rgb[k+1]=Math.round(color.g*255);rgb[k+2]=Math.round(color.b*255);
-    }
-    const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.BufferAttribute(pos,3));
-    geo.setAttribute('color',new T.BufferAttribute(rgb,3,true));
-    geo.setIndex(ix);geo.computeVertexNormals();geo.computeBoundingSphere();
+    const geo=tideGeometry(T,v,ix);
     const mesh=new T.Mesh(geo,kind==='feu'?lamps:kind==='halo'?glow:casing);mesh.name=kind;
     mesh.receiveShadow=kind==='fonte';mesh.matrixAutoUpdate=false;group.add(mesh);stats.triangles+=ix.length/3;
    }
