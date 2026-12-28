@@ -59,15 +59,14 @@ for(const id of ['ghju','lylu']){
   helmet.dispose();
  });
 }
-test('Les deux mains conservent le pivot du poignet et retrouvent leur taille initiale',()=>{
+test('Le calibrage commun des gants préserve le poignet et la symétrie',()=>{
  for(const sign of [-1,1]){
   const glove=new T.Group();glove.position.set(.03,.052,.098);glove.scale.set(.81*sign,.81,.81);
-  const position=glove.position.clone(),scale=glove.scale.clone();
-  for(const active of [true,true,false,true,false]){
-   fitFreeGlove(glove,active);
+  const position=glove.position.clone();
+  for(let i=0;i<3;i++){
+   fitFreeGlove(glove);
    assert(glove.position.equals(position));
-   assert.equal(glove.scale.x,sign*(active?SIX_HAND.width:.81));
-   if(!active)assert(glove.scale.equals(scale));
+   assert.deepEqual(glove.scale.toArray(),[sign*SIX_HAND.width,SIX_HAND.length,SIX_HAND.depth]);
   }
  }
 });

@@ -115,10 +115,9 @@ export function createRLHSoldier(kit,createGun,profile){
     if(!rightClimb){rightClimb=createGlove(kit.gloves,{sleeve:false});rightClimb.name='Main droite en appui';root.add(rightClimb);}
     const stage=api.equipmentLevel;
     if(rightClimbStage!==stage){rightClimb.userData.setLevel(stage);rightClimbStage=stage;}
-    const carbon=stage===6;
-    fitFreeGlove(rest.userData.rlh,carbon);fitFreeGlove(rightClimb.userData.rlh,carbon);
+    fitFreeGlove(rest.userData.rlh);fitFreeGlove(rightClimb.userData.rlh);
     rest.visible=rightClimb.visible=true;
-    if(carbon&&correctFreeRoll&&pose.relax===.65){
+    if(correctFreeRoll&&pose.relax===.65){
       settleSixHand(rest.userData.rig,dt);settleSixHand(rightClimb.userData.rig,dt);
     }else{
       rest.userData.animate(pose,dt);rightClimb.userData.animate(pose,dt);
@@ -275,7 +274,7 @@ export function createRLHSoldier(kit,createGun,profile){
   }
   function attachFreeHand(){
     if(!rest.visible)return;
-    fitFreeGlove(rest.userData.rlh,api.equipmentLevel===6);
+    fitFreeGlove(rest.userData.rlh);
     root.updateMatrixWorld(true);const hand=arms[0].hand;
     rest.quaternion.copy(root.getWorldQuaternion(new T.Quaternion()).invert().multiply(hand.getWorldQuaternion(new T.Quaternion())).multiply(rest.userData.rlh.quaternion.clone().invert()));
     const position=root.worldToLocal(hand.getWorldPosition(new T.Vector3())).sub(new T.Vector3(...GRIP.wrist).multiply(rest.scale).applyQuaternion(rest.quaternion));rest.userData.setBasePosition(position.toArray());

@@ -434,7 +434,7 @@ function buildSourceGlove(M,labelMaterial,{sleeve=true,arm=false}={}){
   maille(new THREE.CylinderGeometry(.004,.004,.0015,12),M.metal,main,{p:[.0465,-.003,.004],r:[0,0,Math.PI/2],nom:pref+'pivot_axe'});
   maille(new THREE.TorusGeometry(.009,.0010,6,24),M.hardPlate,main,{p:[.046,-.003,.004],r:[0,Math.PI/2,0],nom:pref+'cerclage_pivot'});
   for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;maille(new THREE.CylinderGeometry(.00115,.00115,.0011,8),M.metal,main,{p:[.0472,-.003+.0085*Math.cos(a),.004+.0085*Math.sin(a)],r:[0,0,Math.PI/2],nom:pref+'vis_pivot'});}
-  // Wrist coupling (reference: circular armour interface, locked and articulated) from tenue 2.
+  // The carbon glove includes the complete three-part wrist coupling.
   tier(maille(new THREE.TorusGeometry(.0132,.0021,6,28),M.hardEdge,main,{p:[.0462,-.003,.004],r:[0,Math.PI/2,0],nom:pref+'couplage_bague'}),2);
   tier(maille(new THREE.TorusGeometry(.0114,.0009,5,28),M.hardAccent,main,{p:[.0486,-.003,.004],r:[0,Math.PI/2,0],nom:pref+'couplage_anneau'}),2);
   tier(maille(new THREE.TorusGeometry(.0158,.0026,6,30),M.hardPlate,main,{p:[.0455,-.003,.004],r:[0,Math.PI/2,0],nom:pref+'couplage_lunette'}),5);
@@ -726,6 +726,9 @@ export const GLOVE_FINISHES=Object.freeze([
   // Ultimate Carbon (tenue 6) : carbone sergé sombre et usé de l'illustration Shadow Unit, liserés vifs.
   {plate:0x30343b,edge:0x0e1014,metalness:.52,roughness:.32,accent:1.15}
 ].map(Object.freeze));
+// All six suits share the approved carbon glove. The fallback FPS forearm
+// remains a separate piece with the finish of the equipped suit.
+export const CARBON_GLOVE_STAGE=6;
 const STAGE_KEYS=['hardPlate','hardEdge','hardAccent','ceramique','reflect','matelasse','carbone','hiVis','metal'];
 function applyStageFinish(M,stage,identity){
   const f=GLOVE_FINISHES[stage-1],accent=identity.clone().multiplyScalar(f.accent);
@@ -757,7 +760,7 @@ function template(sleeve,arm=false){
   const label=new THREE.MeshStandardMaterial();label.name='label';
   const model=buildSourceGlove(M,label,{sleeve,arm:sleeve&&arm});
   if(sleeve){
-    // A narrow titanium wrist clasp is the existing level-four gauntlet upgrade.
+    // The wrist clasp belongs to the carbon glove, independently of the FPS forearm.
     const mesh=maille(loft(arm?MANCHETTE_ARM:MANCHETTE,{y0:-.112,y1:-.052,ny:6,nt:5,t0:1.48,t1:1.66,sx:1,off:.010}),M.metal,model.racine.children[0],{nom:'AÉGIS canal renforce'});mesh.userData.minLevel=4;
   }
   model.racine.updateMatrixWorld(true);
@@ -835,15 +838,21 @@ export function createRLHGlove(gloves,{mirror=false,sleeve=true,arm=false}={}){
   const rig=controlRig(root);let disposed=false,vambrace=true,manche=true,level=1,side=mirror?'G':'D',appliedLevel=0;
   Object.assign(group.userData,{source:'RLH V40',armor:'AEGIS-II',arm:sleeve&&arm,skeleton,rig,parts:meshes,materials:set.materials,
     setSide(next){if(next===side||!set.labels[next])return;side=next;for(const {mesh,part} of meshes)if(part.key==='label')mesh.material=set.labels[side];},
-    get finishStage(){return Math.min(GLOVE_FINISHES.length,level);},
+    finishStage:CARBON_GLOVE_STAGE,
     setLevel(n){level=Math.max(1,Math.min(10,Math.floor(n||1)));if(appliedLevel===level)return;appliedLevel=level;
-      const finish=stageMaterials(set,gloves,level);group.userData.materials=finish;
-      for(const {mesh,part} of meshes){mesh.visible=part.level<=level&&level<=(part.max||10)&&!(part.vambrace&&!vambrace);if(part.key!=='label')mesh.material=finish[part.key];}
+      const glove=stageMaterials(set,gloves,CARBON_GLOVE_STAGE);
+      const forearm=arm&&sleeve?stageMaterials(set,gloves,level):glove;
+      group.userData.materials=glove;
+      for(const {mesh,part} of meshes){
+        const stage=part.vambrace?level:CARBON_GLOVE_STAGE;
+        mesh.visible=part.level<=stage&&stage<=part.max&&(!part.vambrace||vambrace);
+        if(part.key!=='label')mesh.material=(part.vambrace?forearm:glove)[part.key];
+      }
     },
     setVambrace(on){vambrace=!!on;appliedLevel=0;group.userData.setLevel(level);},
     setManche(on){if(manche===!!on||!(sleeve&&arm))return;manche=!!on;for(const {mesh,part} of meshes)mesh.geometry=manche?part.geometry:indexCourt(part.geometry);},
     dispose(){if(disposed)return;disposed=true;skeleton.dispose();},
-    assembly:{get count(){return meshes.filter(({part})=>part.level<=level&&level<=(part.max||10)).reduce((sum,{part})=>sum+part.count,0);}}
+    assembly:{get count(){return meshes.filter(({mesh})=>mesh.visible).reduce((sum,{part})=>sum+part.count,0);}}
   });
   // Live value (a getter inside Object.assign would be read only once).
   Object.defineProperty(group.userData,'vambrace',{get:()=>vambrace,enumerable:true});
