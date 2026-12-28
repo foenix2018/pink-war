@@ -15,6 +15,7 @@ import {zones,topics,evidence,needsWeaponLowering,lowerWeapon} from './signature
 import {signatureChapter13URL} from './m21-campaign-route.js?v=interludes-123-1';
 import {createWorld} from './i2-world.js?v=i2-postal-final-1-optique-1';
 import * as T from './vendor/three.webgpu.min.js';
+import {installCelRenderer} from './cel-renderer.js?v=1';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {ArenaGame,clamp,segmentBox} from './game-logic.js';
 import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js?v=i2-right-3';
@@ -300,7 +301,7 @@ function updateCamera(){
 }
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2100000/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false)}
 async function boot(){
- renderer=new WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'});renderer.debug.checkShaderErrors=false;
+ renderer=new WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'});renderer.debug.checkShaderErrors=false;installCelRenderer(renderer);
  renderer.outputColorSpace=T.SRGBColorSpace;
  camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.05,140);scene.add(camera);
  addEventListener('resize',resize);resize();
