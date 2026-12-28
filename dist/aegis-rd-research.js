@@ -1,7 +1,7 @@
 import {MeshoptSimplifier} from './vendor/meshopt_simplifier.js';
 const meshoptReady=Promise.resolve(MeshoptSimplifier.ready).then(()=>MeshoptSimplifier.supported,()=>false);
 import {ARMOR_STAGES} from './armor-progression.js';
-import {rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd3';
+import {rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 
 // Campaign availability and fabrication ownership are deliberately separate.

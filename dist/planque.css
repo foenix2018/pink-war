@@ -221,3 +221,6 @@ body[data-pw-glass-module=refuge] #action.zoz-consult:not([hidden])>span{display
 
 #loading .hub-wallpaper,#loading .hub-wallpaper img{object-position:center top}
 #loading>strong{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Preparation checklist and welcome/interaction notices never obscure each other. */
+body[data-pw-glass-module=refuge] #notice{top:max(calc(env(safe-area-inset-top) + 66px),var(--mission-cycle-notice-top,0px));}

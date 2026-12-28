@@ -311,7 +311,7 @@ export function createRLHSoldier(kit,createGun,profile){
     setLevel(n){level=clamp(Math.floor(Number(n)||1),1,10);armor.setLevel(level);jetpackFX.setStage(level);gun.userData.setLevel(level);rest.userData.setLevel(level);},
     get equipmentLevel(){return level;},get visibleParts(){return armor.count;},get batchCount(){return armor.parts.length;},
     animate(time,moving,recoil=0,reload=0,trigger=0,dt=.016,flight={}){
-      dt=clamp(dt,0,.08);if(dt===0){actor.skeleton.update();return;}
+      dt=clamp(dt,0,flight.campaignClock ? .125 : .08);if(dt===0){actor.skeleton.update();return;}
       mount.visible=!flight.mantle&&!flight.unarmed;
       if(rightClimb)rightClimb.visible=false;
       if(slung){slung=false;gun.userData.hand.visible=true;}

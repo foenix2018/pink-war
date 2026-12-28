@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createM02bisMobility,updateM02bisMobility,mobilityCeiling,m02bisMoveClear,rehearsalSuit,xrCrouch,resetM02bisMobility} from '../dist/m02bis-mobility.js';
 import {move} from '../dist/m02bis-world.js';
+import {EXTENDED_JETPACK_SECONDS} from '../dist/armor-progression.js';
 const fresh=()=>createM02bisMobility(), street={x:0,y:0,z:30};
 const run=(a,p,seconds,opts,rate=120)=>{let peak=0;for(let i=0;i<Math.round(rate*seconds);i++){updateM02bisMobility(a,p,1/rate,opts);peak=Math.max(peak,a.elevation);}return peak;};
 test('basic jump is ballistic and holding does not keep jumping, even at 15 fps',()=>{
@@ -19,8 +20,8 @@ test('second impulse, thrust and posture respect suit tiers, finite duration and
   assert.equal(kind,suit===1?null:'double');
   const h=run(a,street,1,{jump:true,suit});peaks.push(h);
   assert.equal(a.jetpackActive,suit>=3);
-  assert.equal(a.jetpackDuration,suit===6?3:0);
-  run(a,street,4,{jump:true,suit});assert.ok(a.grounded&&!a.jetpackActive);
+  assert.equal(a.jetpackDuration,suit===6?EXTENDED_JETPACK_SECONDS:0);
+  run(a,street,suit===6?EXTENDED_JETPACK_SECONDS+8:4,{jump:true,suit});assert.ok(a.grounded&&!a.jetpackActive);
  }
  assert.ok(peaks[1]>peaks[0]+1);
  const a=fresh();updateM02bisMobility(a,street,.016,{crouchToggle:true,jumpPressed:true});

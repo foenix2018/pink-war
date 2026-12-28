@@ -27,9 +27,9 @@ test('courtyard → R&D, both stations and back, same floor, all collisions and 
 });
 test('bridge remains walkable; outer and jump perimeters, walls, tank and test stand stay solid',()=>{
  const l=layout(),t=createRefugeTraversal(),nav=createHideoutNavigation(l);
- for(let z=0;z<=47;z+=.2){const p=rdPoint(0,z);assert.equal(t.height(p.x,p.z,0,-4),-4.6);assert.ok(nav.free(p.x,p.z,p.y),JSON.stringify(p));}
- for(const [x,z] of [[-2.61,10],[2.61,10],[-15.1,30],[15.1,30],[0,48.1]]){
-  const outside=rdPoint(x,z);assert.equal(t.canWalk(outside.x,outside.z,.55,{...rdPoint(0,z>48?46:z),elevation:3}),false);
+ for(let z=0;z<=59;z+=.2){const p=rdPoint(0,z);assert.equal(t.height(p.x,p.z,0,-4),-4.6);assert.ok(nav.free(p.x,p.z,p.y),JSON.stringify(p));}
+ for(const [x,z] of [[-2.61,10],[2.61,10],[-15.1,30],[15.1,30],[0,60.1]]){
+  const outside=rdPoint(x,z);assert.equal(t.canWalk(outside.x,outside.z,.55,{...rdPoint(0,z>60?58:z),elevation:3}),false);
  }
  for(const c of RD_COLLIDERS.filter(c=>['rd-tank','rd-test-cell','rd-console'].includes(c.kind)))assert.equal(nav.free(c.x,c.z,-4.6),false,c.id);
  // No newly opened passage on the lower or private floor.
@@ -41,7 +41,7 @@ test('right-bank building has a real central access, while its external walls an
   const p=rdLabPoint(...old);assert.equal(nav.free(p.x,p.z,p.y),false,JSON.stringify(p));
  }
  const door=rdLabPoint(0,33.23);assert.ok(nav.free(door.x,door.z,door.y));
- assert.ok(nav.clear(rdPoint(0,20.6),rdPoint(0,47)));
+ assert.ok(nav.clear(rdPoint(0,20.6),rdPoint(0,59)));
  for(const s of RD_STATIONS){assert.ok(s.z<RD_STAFF[0].z+15);assert.ok(nav.path(rdPoint(0,34),s)?.length);}
 });
 function h(name,cut){const b=gunzipSync(readFileSync(new URL('../dist/assets/planque/'+name+(cut?'-rd':'')+'.bin.gz',import.meta.url)));return lireZone(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));}
@@ -65,7 +65,7 @@ test('Blender-authored binary parses, is lightweight and includes physically ali
  const tris=m.flatMap(q=>q.primitives).reduce((n,p)=>n+j.accessors[p.indices].count/3,0);
  assert.ok(tris<160000);assert.ok(b.byteLength<12e6);console.log('Blender authored meshes:',m.length,'tris:',tris,'raw bytes:',b.byteLength);
  const positions=m.flatMap(q=>q.primitives).map(p=>j.accessors[p.attributes.POSITION]);
- assert.ok(positions.some(p=>p.max[2]>=47.9&&p.min[2]<=20.1));
+ assert.ok(positions.some(p=>p.max[2]>=59.9&&p.min[2]<=20.1));
 });
 
 test('actual Blender mesh keeps the central cave route clear at player height, not only its collision data',()=>{
@@ -77,11 +77,11 @@ test('actual Blender mesh keeps the central cave route clear at player height, n
  const wallsRays=[25,29,39,43].map(z=>new T.Ray(new T.Vector3(1,1.2,z),new T.Vector3(1,0,0))),wallHits=new Array(wallsRays.length).fill(0);
  const blocked=[];
  for(const node of j.nodes){
-  if(node.mesh===undefined)continue;const M=node.matrix?new T.Matrix4().fromArray(node.matrix):new T.Matrix4().compose(new T.Vector3(...(node.translation||[0,0,0])),new T.Quaternion(...(node.rotation||[0,0,0,1])),new T.Vector3(...(node.scale||[1,1,1])));
+  if(node.mesh===undefined||node.name==='RD_Hangar_Gate')continue;const M=node.matrix?new T.Matrix4().fromArray(node.matrix):new T.Matrix4().compose(new T.Vector3(...(node.translation||[0,0,0])),new T.Quaternion(...(node.rotation||[0,0,0,1])),new T.Vector3(...(node.scale||[1,1,1])));
   for(const p of j.meshes[node.mesh].primitives){
    const ia=p.indices,pa=p.attributes.POSITION,count=j.accessors[ia].count;
    for(let i=0;i<count;i+=3){for(let k=0;k<3;k++){const n=read(ia,i+k)*3;v[k].set(read(pa,n),read(pa,n+1),read(pa,n+2)).applyMatrix4(M);}
-    for(const ray of rays)if(ray.intersectTriangle(...v,false,hit)&&hit.z<47.0)blocked.push([node.name,Number(hit.z.toFixed(2))]);
+    for(const ray of rays)if(ray.intersectTriangle(...v,false,hit)&&hit.z<59.0)blocked.push([node.name,Number(hit.z.toFixed(2))]);
     for(const ray of doorwayRays)if(ray.intersectTriangle(...v,false,hit)&&hit.x<4.2)blocked.push([node.name,'doorway',Number(hit.x.toFixed(2)),ray.origin.z]);
     for(const [k,ray] of wallsRays.entries())if(ray.intersectTriangle(...v,false,hit)&&hit.x>3.1&&hit.x<3.8)wallHits[k]++;
 

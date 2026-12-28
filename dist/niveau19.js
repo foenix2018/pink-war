@@ -41,6 +41,7 @@ import {installPinkWarsSoldier} from './level2-player.js';
 import {createGlove} from './hands.js';
 import {setScreenMusic} from './menu-music.js';
 import {heroFlightFlags} from './hero-capabilities.js';
+import {campaignHeroMotion,resetCampaignHeroMotion} from './campaign-hero-motion.js';
 import {createArmorFeedback,MELEE_POSE} from './armor-feedback.js';
 import {ORDRE_INSPECTION} from './m19-ordre-chamber.js';
 import {ORDRE_ROOM,createOrdreVisit,ordreNear,ordreWalk} from './m19bis-ordre-plan.js';
@@ -246,7 +247,8 @@ async function boot(){
   canEnter:()=>ready&&!finished&&!!rig,getYaw:()=>yaw,setYaw:value=>{yaw=value;},onFrame:tick,isPaused:()=>paused||finished||game.state!=='playing',
   onPause:()=>{setPaused(true);pause.show();},onResume:()=>{setPaused(false);pause.hide(false);},
   onHome:()=>location.assign('./index.html?screen=chapters'),onExit:()=>{lastTime=0;updateCamera();requestAnimationFrame(tick);}});
- function chooseView(next){if(xr.active)return false;view=next;savePreferredView(view);updateCamera();return true;}
+ function syncHeroRoot(){const model=rig?.model,p=game.player;if(!model)return;model.root.position.set(p.x,p.elevation,p.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(yaw);}
+ function chooseView(next){if(xr.active)return false;if(view!==next){resetCampaignHeroMotion(game);if(next==='third')syncHeroRoot();}view=next;savePreferredView(view);updateCamera();return true;}
  const pause=createPauseMenu({title:'19 — Débrancher un dieu',canOpen:()=>ready&&!finished,
   view:{getView:()=>xr.active?'fps':view,onSelect:chooseView,canChange:next=>!xr.active&&(next==='fps'||!!rig)},
   onPause:()=>setPaused(true),onResume:()=>setPaused(false),onCheckpoint:()=>{playerCover.show(false);setPaused(false);begin(true);},onVR:async()=>{
@@ -262,7 +264,7 @@ async function boot(){
   canControl:()=>ready&&!paused&&!finished,low:p.phone||p.artQuality==='low',listener:()=>game.player,
   accent:characterId==='lylu'?0x80baff:0xef91b4,audio:()=>audioEnabled&&audio?.state==='running'?audio:null,haptic:kind=>xr.haptic(kind)});
  function begin(resume=false){
-  playerFootfalls.reset();playerSteps?.pause();
+  resetCampaignHeroMotion(game);playerFootfalls.reset();playerSteps?.pause();
   game.mode='campaign';game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:19});game.enableProjectedShields();
   if(!resume)saveM19Checkpoint(characterId,{});
   patrols.reset(game);syncPatrolModels();suitLock.clear();aimBlend=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
@@ -279,7 +281,7 @@ async function boot(){
   $('restart').hidden=true;
   if($('result').open)$('result').close();clearHideoutDebrief($('result'));
   if(ordreDone)finishMission(false);else pause.setVisible(ready);
-  updateCamera();
+  playerCover.show(false);syncHeroRoot();updateCamera();
  }
  function finishMission(record=true){
   finished=true;pause.setVisible(false);setPaused(true);document.exitPointerLock?.();
@@ -454,7 +456,7 @@ async function boot(){
    yaw-=(c.lookX*dt+st.lookDX*TOUCH_LOOK_YAW+orbit*TOUCH_LOOK_HOLD)*sens;
    pitch=clamp(pitch-(c.lookY*dt+st.lookDY*TOUCH_LOOK_PITCH)*sens,-1.34,1.34);st.lookDX=st.lookDY=0;
    yaw=meleeCameraYaw(game,yaw,dt);
-   const player=game.player,px=player.x,pz=player.z;
+   const player=game.player,px=player.x,pz=player.z,py=player.elevation;
    const coverMove=playerCover.step(player,game.obstacles,{dt,x:clamp(c.moveX+st.x,-1,1),z:clamp(c.moveZ+st.z,-1,1),yaw,
     allow:view==='third'&&!!rig&&!xrState&&game.grapple?.phase==='idle',jump:c.jump||st.jump||jumpPressed,aim:mouseAim||c.aim||st.aim||mouseFire||st.fire||c.fire});
    if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
@@ -468,13 +470,14 @@ async function boot(){
    updateCamera();
    const bodyAim=!!(mouseAim||c.aim||st.aim),bodyFire=!!(mouseFire||st.fire||c.fire||pending);
    const model=rig?.model;
-   if(model&&view==='third'&&!xr.active){
-    model.root.position.set(player.x,player.elevation,player.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(yaw);
+   // Anchor the existing pose for the current aim ray; do not advance the
+   // gait before the physics step, which used to render one frame behind.
+   const alignHero=()=>{
+    syncHeroRoot();
     if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
     if(model.equipmentLevel!==game.suitStage)model.setLevel(game.suitStage||1);
-    model.animate(game.time,Math.hypot(game.planarVelocity.x,game.planarVelocity.z)>.1,0,0,Number(bodyFire),dt,
-     {airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!coverMove&&(c.sprint||st.sprint),aim:bodyAim,...tpsAimFrame(T,{camera,enabled:true,aiming:bodyAim||bodyFire,game})});
-   }
+   };
+   if(model&&view==='third'&&!xr.active)alignHero();
    {
     arm();if(c.reload)game.reload();if(c.next)game.cycleWeapon();
     game.aimingPrecision=!xr.active&&game.reloadRemaining<=0&&!!weaponOptic(game.weapon)&&!!(mouseAim||c.aim||st.aim);
@@ -530,6 +533,15 @@ async function boot(){
      elevation:shaftFall?(ascentDone?LIFT_HIGH:LIFT_LOW):basinFall?BASIN_DECK_Y:height(12.4,-192),verticalSpeed:0,grounded:true});
     game.planarVelocity.x=game.planarVelocity.z=0;
     notice='Retour au poste : rester sur les passerelles.';noticeUntil=t+2.4;
+   }
+   // Render the visible body only after all movement, collision gates and
+   // recovery have committed; the camera and companion share that same pose.
+   updateCamera();
+   if(model&&view==='third'&&!xr.active&&!finished){
+    alignHero();
+    const travel=campaignHeroMotion(game,{dt,previous:{x:px,z:pz,y:py},ground:true});
+    model.animate(game.time,travel.moving,0,0,Number(bodyFire),dt,
+     {...heroFlightFlags(player),...travel,aim:bodyAim,firing:bodyFire,...tpsAimFrame(T,{camera,enabled:true,aiming:bodyAim||bodyFire,game})});
    }
    for(const e of game.drainEvents()){
     let visualOrigin=null;
@@ -660,7 +672,7 @@ async function boot(){
  }
  window.__M19=Object.freeze({
   snapshot:()=>({ready,fov:camera.fov,aiming:game.aimingPrecision,suitLevel:game.suitStats?.level,lock:suitLock.target?.id??null,patrols:patrols.snapshot(game),visiblePatrols:patrolModelPool.stats().live,patrolModelBudget:patrolModelPool.stats(),cleared,recon,railDone,forgeDone,basinDone,tunnelDone,ascentDone,cathedralDone,factoryDone,thresholdDone,hallDone,ordreDone,ordre:ordre.snapshot(),hall:{...sentinel.snapshot(game),network:sentry.snapshot(),actors:sentinel.snapshot(game).actors.map(a=>({id:a.id,released:a.released,body:a.body?{id:a.body.id,x:a.body.x,y:a.body.elevation,z:a.body.z,hp:a.body.hp,yaw:a.body.yaw}:null}))},threshold:{progress:threshold.progress,clear:threshold.clear,opening:threshold.opening},factory:{...factory.snapshot(game),units:factory.snapshot(game).units.map(u=>({id:u.id,released:u.released,charge:u.charge,body:u.body?{id:u.body.id,x:u.body.x,y:u.body.elevation,z:u.body.z,hp:u.body.hp}:null}))},cathedral:cathedral.snapshot(),ascent:ascent.snapshot(),tunnel:tunnel.snapshot(),basin:basin.snapshot(),forge:forge.snapshot(),gate:gate.snapshot(),chapter:19,characterId,zone:factoryDone&&game.player.x>=THRESHOLD.start?10:cathedralDone&&game.player.x>=137.65?9:ascentDone&&game.player.x>=71.4?8:tunnelDone&&game.player.x>34&&game.player.z<-342?7:basinDone&&game.player.z<-305.75?6:forgeDone&&game.player.z<-246?5:railDone&&game.player.z<-196?4:cleared&&game.player.z<-148?3:recon&&game.player.z<-93?2:1,backend:rendererBackend(renderer),frames,position:{...game.player},architecture:art.stats(),combat:combat.snapshot(),ammo:game.ammo[game.weaponIndex],lifeState:game.state}),
-  debug:q.has('debug')?{audioState:()=>({state:audio?.state??'locked',contacts:playerContacts,landings:playerLandings,bank:playerSteps?.stats(),room:n19ReflectionRoom(game.player),reflection:laserRoomState(audio),surface:walkingSurface(game)}),cameraState:()=>({eye:camera.position.toArray(),view,rig:!!rig,time:game.time}),view:chooseView,pose(eye,look){mode='drone';cutaway=false;camera.position.copy(vec.fromArray(eye));camera.lookAt(target.fromArray(look));},setCutaway(value){cutaway=Boolean(value);},walk(){mode='walk';cutaway=false;updateCamera();},jumpTo(x,z){Object.assign(game.player,{x,z,elevation:factoryWalk(x,z)?.height??dataWalkSurface(x,z)?.height??forgeWalkSurface(x,z)?.height??basinWalkSurface(x,z)?.height??tunnelWalk(x,z)?.height??liftDeckSurface(x,z)?.height??thresholdWalk(x,z)?.height??sentinelWalk(x,z)?.height??ordreWalk(x,z)?.height??height(x,z),grounded:true,verticalSpeed:0});updateCamera();},aimAt(x,y,z){const p=game.player,h=p.elevation+(p.crouched?.98:1.67);yaw=Math.atan2(p.x-x,p.z-z);pitch=Math.atan2(y-h,Math.hypot(x-p.x,z-p.z));updateCamera();},interact,begin}:null
+  debug:q.has('debug')?{audioState:()=>({state:audio?.state??'locked',contacts:playerContacts,landings:playerLandings,bank:playerSteps?.stats(),room:n19ReflectionRoom(game.player),reflection:laserRoomState(audio),surface:walkingSurface(game)}),cameraState:()=>({eye:camera.position.toArray(),view,rig:!!rig,time:game.time}),heroMotion:()=>{const m=rig?.model,loc=m?.locomotion,feet=m?.jointPositions?.();return {time:game.time,player:{x:game.player.x,y:game.player.elevation,z:game.player.z},root:m?.root.position.toArray()||null,visible:!!m?.root.visible,view,motion:m?.nativeMotion||null,speed:loc?.speed??null,phase:loc?.gait?.phase??null,distance:loc?.gait?.distance??null,planted:loc?.planted??null,sprinting:!!game.movement?.sprint,velocity:{...game.playerVelocity},grounded:game.player.grounded,crouched:game.player.crouched,feet:feet?[feet.leftAnkle?.toArray(),feet.rightAnkle?.toArray()]:null};},view:chooseView,pose(eye,look){mode='drone';cutaway=false;camera.position.copy(vec.fromArray(eye));camera.lookAt(target.fromArray(look));},setCutaway(value){cutaway=Boolean(value);},walk(){resetCampaignHeroMotion(game);mode='walk';cutaway=false;updateCamera();},jumpTo(x,z){resetCampaignHeroMotion(game);Object.assign(game.player,{x,z,elevation:factoryWalk(x,z)?.height??dataWalkSurface(x,z)?.height??forgeWalkSurface(x,z)?.height??basinWalkSurface(x,z)?.height??tunnelWalk(x,z)?.height??liftDeckSurface(x,z)?.height??thresholdWalk(x,z)?.height??sentinelWalk(x,z)?.height??ordreWalk(x,z)?.height??height(x,z),grounded:true,verticalSpeed:0});updateCamera();},aimAt(x,y,z){const p=game.player,h=p.elevation+(p.crouched?.98:1.67);yaw=Math.atan2(p.x-x,p.z-z);pitch=Math.atan2(y-h,Math.hypot(x-p.x,z-p.z));updateCamera();},interact,begin}:null
  });
  window.__M19BIS=window.__M19;
  requestAnimationFrame(tick);

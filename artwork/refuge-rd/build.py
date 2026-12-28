@@ -4,10 +4,10 @@ from pathlib import Path
 from mathutils import Vector
 from math import sin,cos,pi
 rng=random.Random(9217)
-root=Path(__file__).resolve().parents[2]; dest=root/'artwork/refuge-rd'; media=root.parent/'rd-media';media.mkdir(exist_ok=True)
+root=Path(__file__).resolve().parents[2]; dest=root/'artwork/refuge-rd'; media=root.parent/'z2-nox-proof'/'blender';media.mkdir(exist_ok=True,parents=True)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 s=bpy.context.scene; s.unit_settings.system='METRIC';s.render.engine='CYCLES';s.cycles.samples=52;s.cycles.use_denoising=False;s.render.resolution_x=1160;s.render.resolution_y=720;s.render.resolution_percentage=100
-s.render.threads_mode='FIXED';s.render.threads=3;s.view_settings.view_transform='AgX';s.world.use_nodes=True;s.world.node_tree.nodes['Background'].inputs[0].default_value=(.24,.30,.39,1);s.world.node_tree.nodes['Background'].inputs[1].default_value=.5
+s.render.threads_mode='FIXED';s.render.threads=3;s.view_settings.view_transform='AgX';s.world.use_nodes=True;s.world.node_tree.nodes['Background'].inputs[0].default_value=(.24,.30,.39,1);s.world.node_tree.nodes['Background'].inputs[1].default_value=.16
 def col(n):
  c=bpy.data.collections.new(n);s.collection.children.link(c);return c
 bridge=col('01 · Passerelle des deux cavités');cave=col('02 · Parois des sédiments');lab=col('03 · Verrière et atelier');nano=col('04 · Section N | cuves');armor=col('05 · Section A | bancs'); signs=col('06 · Identité et repérage');render=col('07 · Caméras et éclairage studio');doors=col('08 · Sas / vantaux identifiables');cells=col('09 · Cellules vitrées et équipements');C=bridge
@@ -15,7 +15,7 @@ def mt(n,color,metal=0,rough=.52,emit=0):
  m=bpy.data.materials.new(n);m.diffuse_color=(*color,1);m.use_nodes=True;p=m.node_tree.nodes['Principled BSDF'];p.inputs['Base Color'].default_value=(*color,1);p.inputs['Roughness'].default_value=rough;p.inputs['Metallic'].default_value=metal
  if emit:p.inputs['Emission Color'].default_value=(*color,1);p.inputs['Emission Strength'].default_value=emit
  return m
-metal=mt('Graphite | acier thermolaqué',(.07,.105,.13),.65,.4); edge=mt('Titane | bord machiné',(.29,.36,.38),.78,.32); dark=mt('Joints EPDM',(.014,.025,.034),0,.68); floor=mt('Ciment taloché',(.16,.18,.175),.08,.72); orange=mt('Laque orange de sécurité',(.77,.21,.038),.33,.47);paper=mt('Sérigraphie ivoire',(.79,.81,.74),.1,.5);lamp=mt('Tube opalin',(.91,.82,.59),.05,.25,2.4);cyan=mt('Signal nanites',(.06,.68,.76),.2,.26,1.9);pink=mt('Diode témoin',(.91,.18,.38),.16,.22,.85);glass=mt('Verre enfumé émaillé',(.033,.15,.18),.58,.18); armorplate=mt('Céramique segmentée',(.26,.32,.32),.58,.38); brass=mt('Collecteur cuivre',(.35,.15,.062),.73,.37)
+metal=mt('Graphite | acier thermolaqué',(.07,.105,.13),.65,.4); edge=mt('Titane | bord machiné',(.16,.19,.205),.66,.35); dark=mt('Joints EPDM',(.014,.025,.034),0,.68); floor=mt('Ciment taloché',(.16,.18,.175),.08,.72); orange=mt('Laque orange de sécurité',(.77,.21,.038),.33,.47);paper=mt('Sérigraphie ivoire',(.79,.81,.74),.1,.5);lamp=mt('Tube opalin',(.91,.82,.59),.05,.25,2.4);cyan=mt('Signal nanites',(.06,.68,.76),.2,.26,1.9);pink=mt('Diode témoin',(.91,.18,.38),.16,.22,.85);glass=mt('Verre enfumé émaillé',(.022,.073,.085),.32,.23); armorplate=mt('Céramique segmentée',(.26,.32,.32),.58,.38); brass=mt('Collecteur cuivre',(.35,.15,.062),.73,.37)
 rocks=[mt('Schiste / %02d'%i,tuple(a*(.78+.11*i) for a in (.135,.155,.16)),.06,.87) for i in range(6)]
 shale=[mt('Faille / couche %02d'%i,tuple(a*(.7+.17*i) for a in (.14,.105,.085)),.08,.84) for i in range(4)]
 def cv(x,z,y):return (x,-z,y)
@@ -143,15 +143,7 @@ def wall(axis,start,end,fixed,sgn,ymin=-.8,ymax=12):
    r.append((u,t,h+(0 if j in [0,len(hh)-1] else rng.random()*.48)) if axis=='x' else (t,u,h+(0 if j in [0,len(hh)-1] else rng.random()*.48)))
   rows.append(r)
  surface('Strate de roche | '+str(fixed),rows,rocks)
-for side in [-1,1]:
- wall('x',18.4,50,side*15,side,-.8,15.65);wall('z',side<0 and -17.5 or 2.64,side<0 and -2.64 or 17.5,20,-1,-.8,15.65)
-wall('z',-17.5,17.5,48,1,-.8,15.65)
-# Cavern vaulted roof, matching wall crest and closing rim.
-pts=[]
-for j in range(16):
- z=18.0+j*2.18
- pts.append([(x*1.12,z,11.55+2.6*(1-(abs(x)/16)**2)+.55*sin(z*.49+x*.3)+rng.uniform(-.28,.28)) for x in range(-16,17,2)])
-surface('Voûte | salle réservée',pts,rocks)
+exec(compile((dest/'cavern_shell.py').read_text(),'cavern_shell.py','exec'))
 # Ravine beneath the bridge, with two walls and roof well above the bridge.
 for sgn in [-1,1]:wall('x',.5,20,sgn*5.7,sgn,-7,11.8)
 pts=[[(x,z,7.3+1.6*(1-abs(x)/6)+.45*sin(z*.6+x*.84)) for x in range(-6,7,2)] for z in range(1,21)]
@@ -182,12 +174,12 @@ for sg in (-1,1):
   outcrop(sg*(4.32+rng.random()*.55),z,-6.8,1.56,2.4,3.8+rng.random()*1.9)
  for j in range(3):outcrop(sg*(4.3+j*2.7),19.6,-6.9,1.6,1.9,6.4+rng.random()*2.9)
 # Floor build and drainage inside distinct refuge.
-for j in range(7):
+for j in range(10):
  for i in range(6):box('Dalle de soutènement',-12.5+i*5,22+j*4,-.115,4.98,3.98,.23,floor,.04)
 # Underfloor backing visible through joints.
-box('Radier continu',0,34,-.32,30.5,28.5,.4,dark)
+box('Radier continu',0,40,-.32,30.5,40.5,.4,dark)
 for x in [-12.95,12.95]:
- for j in range(14):box('Grille de collecte',x,21+j*2,.011,.25,1.95,.022,metal)
+ for j in range(20):box('Grille de collecte',x,21+j*2,.011,.25,1.95,.022,metal)
 for x in [-11.9,11.9]:
  for z in [24,30,36,43]:
   box('Plot lumineux',x,z,.05,.23,.47,.10,metal);box('Opale',x,z,.108,.13,.32,.02,lamp)
@@ -239,9 +231,11 @@ for x in [-9.9,9.9]:
  for i in range(3):drum('Cartouche échantillon',x-.93+i*.16,z+.13,1.14,.056,.25,brass,N=10)
 # Fully enclosed stand-alone research building, leaving the central avenue outside.
 # Façade faces the free avenue: permanently retracted door leaves at the central threshold.
-vitrage=mt('Verre de façade | laminé',(.15,.24,.25),.15,.24)
-vitrage.diffuse_color=(.15,.24,.25,.25)
-vp=vitrage.node_tree.nodes.get('Principled BSDF');vp.inputs['Alpha'].default_value=.25
+vitrage=mt('Verre de façade | laminé',(.030,.064,.073),.04,.10)
+vitrage.diffuse_color=(.030,.064,.073,.09)
+vp=vitrage.node_tree.nodes.get('Principled BSDF');vp.inputs['Alpha'].default_value=.09
+vp.inputs['IOR'].default_value=1.28
+vp.inputs['Specular IOR Level'].default_value=.22
 vitrage.surface_render_method='DITHERED'
 for a,b in [(-11.5,-1.6),(1.6,11.5)]:
  n=4
@@ -361,34 +355,52 @@ C=signs
 for x,title,sub,ink in [(-6.5,'NANO  /  CUVERIE','SYNTHÈSE   •   STABILISATION',cyan),(6.5,'ARMURES  /  ESSAIS','TISSAGE   •   CALIBRATION',orange)]:
  box('Enseigne section',x,43.95,2.92,7.95,.12,.88,dark,.085);text('Intitulé section',title,x,43.87,3.00,.44,paper);text('Sous-titre',sub,x,43.86,2.68,.145,ink)
 box('Cartouche enseigne entrée',0,33.15,3.93,8.3,.19,.69,metal,.11);text('Nom du bâtiment','AEGIS Z2     /     RECHERCHE + DÉVELOPPEMENT',0,33.03,3.94,.26,paper)
+exec(compile((dest/'workbenches.py').read_text(),'workbenches.py','exec'))
+# Detached diagnostic head: hidden when the authentic complete NOX leaves the bench.
+diag=col('13 · NOX-1 | diagnostic amovible')
+for o in list(lab.objects):
+ if o.type=='MESH' and o.name.startswith('NOX-1 |'):
+  diag.objects.link(o);lab.objects.unlink(o)
+assert len(diag.objects)>0, 'Tête de diagnostic absente'
 # Rotate the complete building 90 degrees in plan and move it to the lateral plot.
 # old coordinates (x,z) -> (z-29.7,34-x) ; clear avenue for |x| <= 3 m.
 from mathutils import Matrix
 transform=Matrix.Translation(Vector((-29.7,-34,0))) @ Matrix.Rotation(pi/2,4,'Z')
 bpy.context.view_layer.update()
-for cc in [lab,nano,armor,signs,cells]:
+for cc in [lab,nano,armor,signs,cells,diag]:
  for o in cc.objects:o.matrix_world=transform@o.matrix_world
+# Consolidate into a single optional node; layer order/face materials preserved.
+bpy.ops.object.select_all(action='DESELECT')
+diagparts=list(diag.objects)
+for o in diagparts:o.select_set(True)
+bpy.context.view_layer.objects.active=diagparts[0];bpy.ops.object.join();diagparts[0].name='RD_NOX_DIAGNOSTIC'
 C=signs
 box('Repérage pont',0,20.08,4.61,4.72,.17,.57,metal,.08);text('Marquage pont','02   /   ANNEXE EST',0,19.94,4.62,.29,paper)
+exec(compile((dest/'service_hall.py').read_text(),'service_hall.py','exec'))
+exec(compile((dest/'goeland.py').read_text(),'goeland.py','exec'))
+s19=col('12 · Goéland | transport AEGIS original')
+import_goeland(s19,root/'dist/assets/m19-ile/drone.bin.gz',center=(-9.05,48.4))
 # Merge repeated physical details by area+material for GLB/mobile, keep 3 distinct
 # tank stations and armor collections identifiable in source labels/material batches.
-for cc in [bridge,cave,lab,nano,armor,signs,cells]:
+for cc in [bridge,cave,lab,nano,armor,signs,cells,hall,bay,s19]:
  for o in list(cc.objects):
   if o.type=='FONT':
    bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o;bpy.ops.object.convert(target='MESH')
  groups={}
  for o in list(cc.objects):
-  if o.type=='MESH':groups.setdefault(tuple(m.name for m in o.data.materials),[]).append(o)
+  if o.type=='MESH':
+   if len(o.data.materials)==0:o.data.materials.append(metal)
+   groups.setdefault(tuple(m.name for m in o.data.materials),[]).append(o)
  for mm,grp in groups.items():
   if len(grp)>1:
    bpy.ops.object.select_all(action='DESELECT')
    for o in grp:o.select_set(True)
    bpy.context.view_layer.objects.active=grp[0];bpy.ops.object.join()
-  grp[0].name=cc.name[:2]+' | '+mm[0]
+  grp[0].name=cc.name[:2]+' | '+(mm[0] if mm else 'Matière neutre')
 # Original tileable PBR maps. Three.js consumes the exact same baked pixels
 # as Blender; no external texture services, licensed downloads or network runtime.
 import numpy as np
-N=256
+N=512
 yp,xp=np.mgrid[0:N,0:N]/N
 rr=np.random.default_rng(815)
 def filt(sx,sy):
@@ -404,13 +416,20 @@ def texset(name,base,h,vals):
  return (tex(name+' | albédo',vals[:,:,None]*np.array(base)[None,None,:]),tex(name+' | normales',v*.5+.5,True))
 broad=filt(12,5);mid=filt(4,.9);fine=filt(.55,.45);phase=2*np.pi*(xp*2+yp*11)+filt(9,8)*1.45
 ridges=(1-np.abs(np.sin(phase)))**5
-rockmap=texset('Schiste gris veiné',(.47,.50,.51),.18*mid+.08*fine+.42*ridges,np.clip(.91+.102*broad+.058*mid+.037*fine+.20*ridges,.54,1.30))
-cementmap=texset('Béton vibré',(.44,.45,.43),.045*filt(.8,.8)+.035*filt(3,3),np.clip(.95+.065*filt(10,8)+.06*filt(.5,.5),.7,1.13))
+rockmap=texset('Schiste brun-beige | veine minérale',(.370,.309,.268),.11*mid+.035*fine+.27*ridges,np.clip(.88+.25*broad+.10*mid+.025*fine+.12*ridges,.40,1.30))
+# Unique slab field: seams, slight laitance and accumulated graphite under equipment.
+xx=-16+xp*32;zz=19+yp*42
+dist_x=np.abs((xx+15+2.5)%5-2.5);dist_z=np.abs((zz-20+2)%4-2)
+seam=np.exp(-(np.minimum(dist_x,dist_z)/.061)**2)
+shade=.15*np.exp(-((np.abs(xx)-3.5)/.43)**2)+.18*np.exp(-((xx+8.1)/1.2)**2)*(zz>26.7)*(zz<38.6)
+grain=filt(.55,.65);cloud=filt(11,7);swirls=filt(4,17);slab=(np.sin(np.floor((xx+15)/5)*9+np.floor((zz-20)/4)*1.7)+1)*.025
+base=np.clip(.92+.09*cloud+.045*swirls+.025*grain+slab-.31*seam-shade,.46,1.12)
+cementmap=texset('Béton gris | joints & usure des allées',(.245,.264,.272),.008*grain+.015*swirls-.10*seam,base)
 def applymap(m,im):
  n=m.node_tree.nodes;l=m.node_tree.links;p=n.get('Principled BSDF');t=n.new('ShaderNodeTexImage');t.image=im[0];l.new(t.outputs['Color'],p.inputs['Base Color']);t=n.new('ShaderNodeTexImage');t.image=im[1];bump=n.new('ShaderNodeNormalMap');bump.inputs['Strength'].default_value=.73;l.new(t.outputs['Color'],bump.inputs['Color']);l.new(bump.outputs['Normal'],p.inputs['Normal'])
 for m in rocks+shale:applymap(m,rockmap)
 applymap(floor,cementmap)
-for cc in [bridge,cave,lab,nano,armor,signs,cells]:
+for cc in [bridge,cave,lab,nano,armor,signs,cells,hall,bay,s19]:
  for o in cc.objects:
   if o.type!='MESH':continue
   if not any(m in rocks+shale+[floor] for m in o.data.materials):continue
@@ -418,7 +437,7 @@ for cc in [bridge,cave,lab,nano,armor,signs,cells]:
   for f in me.polygons:
    axis=max(range(3),key=lambda j:abs(f.normal[j]));a,b=((1,2),(0,2),(0,1))[axis]
    for li in f.loop_indices:
-    pos=o.matrix_world@me.vertices[me.loops[li].vertex_index].co;uv.data[li].uv=(pos[a]/2.9,pos[b]/2.9)
+    pos=o.matrix_world@me.vertices[me.loops[li].vertex_index].co;uv.data[li].uv=((pos.x+16)/32,(-pos.y-19)/42) if o.data.materials[f.material_index]==floor else (pos[a]/4.8,pos[b]/2.6)
 # Lighting, render cameras (not included as glTF lamps; runtime supplies local lighting).
 def aim(o,to):o.rotation_euler=(Vector(cv(*to))-o.location).to_track_quat('-Z','Y').to_euler()
 def source(n,pos,target,power,size,rgb):
@@ -428,17 +447,44 @@ def camera(n,pos,to,lens):
 def labpos(x,z,y):return (z-29.7,34-x,y)
 def labsrc(n,pos,to,*rest):source(n,labpos(*pos),labpos(*to),*rest)
 for x in [-8,-2,4,9]:
- labsrc('Lumière laboratoire',(x,38.4,3.57),(x,40.6,1.2),320,2.9,(1,.82,.63))
+ labsrc('Lumière laboratoire',(x,38.4,3.57),(x,40.6,1.2),410,1.65,(.94,.97,1))
 labsrc('Retour cuverie',(-7,42.3,3.1),(-6,40.3,1),250,2,(.30,.73,.85));labsrc('Spill armures',(6,42.4,3.2),(6,40,1.2),240,2.3,(.38,.55,.95))
-for z in [4,13,22,28,34,41]:source('Indirect de la voûte',(-4.4,z,6),(0,z+2,0),1550,5,(.63,.76,.96))
+for z in [4,13,22,28,34,41]:source('Indirect de la voûte',(-4.4,z,6),(0,z+2,0),350,2.3,(.76,.83,.94))
 labsrc('Impact ambiance',(4.2,40.0,2.8),(4.2,40.5,1.1),165,2,(.35,.60,1));labsrc('Thermique ambiance',(9.1,40.2,2.8),(9.1,40.5,.9),210,2,(1,.35,.08))
 source('Sas / éclairage contrôle',(0,1.05,3.1),(0,2.4,1.4),240,2,(.68,.81,.94));source('Sas / intérieur',(0,5,3.5),(0,7.6,1.6),270,2,(.71,.86,1))
-source('WASH / galerie',(-4.3,25,5.6),(2.3,34,1),1700,5,(.93,.62,.34));source('Façade',(-4,36,6.5),(6,36,2),1900,6,(.78,.82,1))
+source('WASH / galerie',(-4.3,25,5.6),(2.3,34,1),620,2.1,(1,.91,.77));source('Façade',(-4,36,6.5),(6,36,2),780,2.2,(.82,.91,1))
 cams=[camera('01 / Franchissement',(-.75,.05,1.7),(0,2.4,1.76),20),camera('02 / Grotte',(-7,21.5,3.8),(2.8,38.5,2.05),23),camera('03 / Cuves',labpos(-6.0,34.43,1.73),labpos(-9,37.9,1.35),23),camera('04 / Test armure',labpos(6.65,34.13,1.85),labpos(6.65,39.05,1.66),17),camera('05 / Paillasse nano',labpos(-10.55,33.85,1.95),labpos(-9.93,35.55,1.19),30),camera('06 / Vue intérieure',labpos(10.3,34.3,2.05),labpos(-6.3,39.5,1.75),21)]
-s.camera=cams[1];bpy.context.preferences.filepaths.save_version=0
+for z in [24.5,31.0,37.5,44.0]:
+ for sg in [-1,1]:source('Bain blanc | plafond',(sg*3,z,5.25),(sg*6,z+1,.6),650,1.75,(.95,.98,1))
+for lx in [-9.5,-1,7.8]:
+ source('Lumière indirecte chaude / coupe de roche',(lx,30,6.6),(lx*1.14,31,11.8),490,1.1,(1.0,.81,.62))
+source('Baie Goéland / éclairage blanc',(-6.3,46.4,5.6),(-9.05,48.4,1.30),1700,2.1,(.86,.94,1))
+source('Fond / seuil industriel',(-4.3,52.4,7.1),(-7,55,2.7),1170,2.7,(.88,.94,1))
+for z in [22,31.6,41.2]:
+ source('Rasant latéral roche',(-12.2,z,4.1),(-14.8,z+1,7.9),580,1.5,(1,.85,.66))
+for z in [23,32,41]:
+ source('Liseré indirect AEGIS',(2.85,z,.16),(3.48,z,.6),14,.6,(1,.037,.20))
+cams.extend([camera('07 / Axe du programme',(0,19.65,2.1),(0,39.2,2.2),18),camera('08 / Distribution',(-3.9,24.5,1.72),(-8.6,32,1.83),24),camera('09 / Hangar',(-1.6,42.6,2.65),(-7.9,50.2,2.05),20),camera('10 / Trois métiers',labpos(-7.5,33.66,1.76),labpos(1.0,35.7,1.12),22)])
+s.camera=cams[6];s.cycles.samples=128;bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(dest/'AEGIS_RD.blend'),compress=True)
 bpy.ops.object.select_all(action='DESELECT')
-for cc in [bridge,cave,lab,nano,armor,signs,cells,doors]:
+for cc in [bridge,cave,lab,nano,armor,signs,cells,doors,hall,bay,s19,diag]:
+ for o in cc.objects:o.select_set(True)
+# The master keeps the two service collections independently editable. For the
+# runtime only, weld per-material batches across adjacent static service bays.
+groups={}
+for cc in [hall,bay,bridge,cave,lab,signs,cells]:
+ for o in cc.objects:
+  if o.type=='MESH':
+   if len(o.data.materials)==0:o.data.materials.append(metal)
+   groups.setdefault(tuple(m.name for m in o.data.materials),[]).append(o)
+for grp in groups.values():
+ if len(grp)<2:continue
+ bpy.ops.object.select_all(action='DESELECT')
+ for o in grp:o.select_set(True)
+ bpy.context.view_layer.objects.active=grp[0];bpy.ops.object.join()
+bpy.ops.object.select_all(action='DESELECT')
+for cc in [bridge,cave,lab,nano,armor,signs,cells,doors,hall,bay,s19,diag]:
  for o in cc.objects:o.select_set(True)
 raw=media/'AEGIS_RD.glb';bpy.ops.export_scene.gltf(filepath=str(raw),export_format='GLB',use_selection=True,export_yup=True,export_texcoords=True,export_normals=True,export_animations=False,export_cameras=False)
 b=raw.read_bytes();p=root/'dist/assets/aegis-rd/aile-rd.glb.gz';p.write_bytes(gzip.compress(b,compresslevel=9,mtime=0));print('RD_MODEL_BYTES',len(b),p.stat().st_size,flush=True)

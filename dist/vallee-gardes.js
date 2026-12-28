@@ -20,7 +20,7 @@ export function halte(hero,p,sansRoche=false){
   revelation:`SERGENTE ROCHE — ${n}… Tony nous a dit, pour les quatre enfants. Avance.`,mara:`BASTIEN — ${n} ! Mara te cherche au commandement.`,apres:`SERGENTE ROCHE — ${n}. Ça fait drôle de ne plus crier « halte ».`})[p];
 }
 // Chaque sujet : [question du joueur, réponse]. L'accueil change avec l'avancée ; les sujets aussi.
-export function conversation(id,hero,p,sansRoche=false){
+export function conversation(id,hero,p,sansRoche=false,{spherePresent=true,armored=true}={}){
  const s=soeur(hero),sp=sphere(hero,p),roche=id==='roche';
  const A=roche?{
   arrivee:'Tu es en vie, c’est déjà ça. D’ici, je vois Vesper brûler tous les soirs. La planque est au bout de la galerie, porte du fond.',
@@ -40,9 +40,9 @@ export function conversation(id,hero,p,sansRoche=false){
   ['Et la ville, là-bas ?',p==='apres'?'Vesper. Avant, seules les tours d’ORDRE étaient éclairées. Maintenant ce sont les fenêtres.':'Vesper. De nuit, on dirait qu’elle vit encore. Les tours éclairées, c’est ORDRE. Le reste, c’est nous.'],
   ['Il y a de la lumière au-dessus de la grotte.',`Vos chambres. Vous avez la plus belle vue du refuge, ${s} et toi. On tire les stores à la tombée de la nuit : une vitre éclairée, ça se voit de loin.`],
  ]:[
-  ['Tu gardes l’entrée depuis longtemps ?',p==='arrivee'||p==='debut'?'Trois semaines. J’étais apprenti chauffagiste. J’ai réparé leur brasero, ils m’ont donné un fusil.':'Assez pour reconnaître les gens à leur pas. Le tien est plus lourd qu’avant.'],
+  ['Tu gardes l’entrée depuis longtemps ?',p==='arrivee'||p==='debut'?'Trois semaines. J’étais apprenti chauffagiste. J’ai réparé leur brasero, ils m’ont donné un fusil.':armored?'Assez pour reconnaître les gens à leur pas. Le tien est plus lourd qu’avant.':'Assez pour reconnaître les gens à leur pas. Je t’ai reconnu au premier virage.'],
   ['Pourquoi vous battre contre ORDRE ?',{arrivee:'Mon oncle a signé chez eux. De son plein gré. Il disait que c’était plus sûr. C’est ça qui me fait peur, pas les machines.',debut:'Mon oncle a signé chez eux. De son plein gré. Il disait que c’était plus sûr. C’est ça qui me fait peur, pas les machines.',guerre:'Parce qu’en bas, des gens obéissent sans qu’on les force. Il faut bien que d’autres disent non.',revelation:'Pour que personne ne mette plus jamais un enfant dans une machine.',mara:'Mon oncle est revenu. Il a dit qu’il avait vu Mara partir, et qu’il avait compris.',apres:'On a gagné, je crois. Personne ne m’a encore dit de poser le fusil.'}[p]],
-  [`${sp} peut rester dehors avec nous ?`,p==='apres'?'… Pardon. J’oublie encore.':`${sp} entend les sondes avant nous. Mais elle ne te quitte jamais, alors je ne demande plus.`],
+  [spherePresent||p==='apres'?`${sp} peut rester dehors avec nous ?`:`Où est ${sp} ?`,p==='apres'?'… Pardon. J’oublie encore.':spherePresent?`${sp} entend les sondes avant nous. Mais elle ne te quitte jamais, alors je ne demande plus.`:`${sp} est sur son socle au refuge. Tu peux aller la chercher dans le hall.`],
  ];
  if(sansRoche&&!roche)Q.push(['Et la sergente ?','Sa tasse est toujours sur la table. Je n’arrive pas à la laver.']);
  return {nom:roche?'SERGENTE ROCHE':'BASTIEN',accueil:A,sujets:Q,adieu:roche?'La porte est au fond. Reste à couvert si tu ressors.':'À plus tard. Essuie tes bottes, la sergente a balayé.'};

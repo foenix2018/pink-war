@@ -230,3 +230,13 @@
 .wt-parts-only .wt-main:not([hidden]){display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr)}
 .wt-parts-only .wt-stage{display:none!important}
 .wt-parts-only .wt-panel{min-height:0;overflow:auto}
+
+/* Civil recall in the actual workshop's existing terminal. */
+.wt-head:has(.wt-nox-control){flex-wrap:wrap;row-gap:5px}
+.wt-nox-control{flex:1 1 100%;display:flex;align-items:center;gap:12px;padding:4px 0 2px;border-top:1px solid var(--ink-faint);min-width:0}
+.wt-nox-control .wt-nox-button{font:700 12px/1.1 var(--mono);letter-spacing:.025em;white-space:nowrap;min-height:32px;padding:6px 12px;border:1px solid var(--ink);border-radius:4px;background:var(--bg2);color:var(--ink-hi)}
+.wt-nox-control .wt-nox-button:focus-visible{outline:2px solid white;outline-offset:2px}
+.wt-nox-control .wt-nox-button:disabled{opacity:.52;border-color:var(--ink-dim)}
+.wt-nox-status{font:500 12px/1.2 var(--mono);color:var(--ink-mid);min-width:0}
+.wt-nox-control[data-phase='rappel'] .wt-nox-status,.wt-nox-control[data-phase='arrivé'] .wt-nox-status{color:var(--ink-hi)}
+@media(max-height:520px){.wt-nox-control{gap:7px;padding:3px 0 1px}.wt-nox-control .wt-nox-button{min-height:30px;font-size:12px;padding:5px 8px}.wt-nox-status{font-size:11px}}

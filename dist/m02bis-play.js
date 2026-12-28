@@ -51,6 +51,7 @@ import {touchAnalogSprint,playerTravelSpeed,travelScale,autoCoverCrouch} from '.
 import {gamepadRunning} from './gamepad-travel.js';
 import {CROUCH_DROP,mobilityCeiling,createM02bisMobility,resetM02bisMobility,rehearsalSuit,recordM02bisTravel,m02bisImpulse,m02bisMoveClear,updateM02bisMobility,xrCrouch} from './m02bis-mobility.js?v=paroi-2-sas-lateral-1-plafond-1-vault-horloge-1';
 import {createHeroCapabilityAudio,heroFlightFlags} from './hero-capabilities.js';
+import {createLocalHeroMotion} from './campaign-hero-motion.js';
 import {markHeroShown} from './armor-combat.js';
 import {m02bisKit} from './m02bis-kit-data.js';
 import {captureM02bisKit,restoreM02bisKit,isolateM02bisSelection} from './m02bis-kit.js';
@@ -408,11 +409,11 @@ function lighting(x,z){
  decor.pluie(camera.position,now/1000);
  if(veilleProps)veilleProps.group.visible=decor.visible('radio')||decor.visible('soins');
 }
-let analogRigRun=false;
+let analogRigRun=false;const heroTravel=createLocalHeroMotion();let heroPrior=null;
 function cameraFor({now=camera.userData.pwStance?.time??0,dt=0,moving=false,sprint=false,fire=false}={}){
  lighting(p.x,p.z);
  const model=rig?.model;
- if(xr?.active){resetShoulderBoom(camera);fpsView?.update(hudGame(),{visible:false});if(model)model.root.visible=false;xr.syncPose();return;}
+ if(xr?.active){heroTravel.reset();resetShoulderBoom(camera);fpsView?.update(hudGame(),{visible:false});if(model)model.root.visible=false;xr.syncPose();return;}
  const stance=visualStance(camera,{...p,elevation:feet(),crouched:motion.crouched},now,{standing:1.68,drop:CROUCH_DROP,ceiling:mobilityCeiling(p.x,p.z,p.y,stage)});
  camera.rotation.set(p.pitch,p.yaw,0,'YXZ');
  if(screenView==='third'&&model){
@@ -423,8 +424,9 @@ function cameraFor({now=camera.userData.pwStance?.time??0,dt=0,moving=false,spri
   if(game&&model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   const level=official?game?.suitStats?.level??mobilitySuit:mobilitySuit>1?mobilitySuit:game?.hideoutArmorLevel;
   if(level&&model.equipmentLevel!==level)model.setLevel(level);
-  if(pose.showHero&&(dt||reveal))model.animate(now,moving,p.pitch,0,Number(fire&&!arcBusy(game?.arc)),dt||.016,{presentationSnap:reveal,sprint,vx:motion.velocity.x,vz:motion.velocity.z,firing:!!fire,airborne:!motion.grounded,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,...heroFlightFlags({...motion,arcActive:game?.player.arcActive,meleeBlow:(markHeroShown(game?.player),game?.player.meleeBlow)}),...tpsAimFrame(T,{camera,enabled:true,aiming:fpsAim||fire,game})});
- }else{resetShoulderBoom(camera);camera.position.set(p.x,1.68+feet()-eyeDrop(stance),p.z);if(model)model.root.visible=false;}
+  const travel=heroTravel.sample({x:p.x,z:p.z,elevation:feet(),crouched:motion.crouched},{dt,sprint,active:pose.showHero,snap:reveal,previous:dt?heroPrior:undefined,suppressed:!!motion.mantle});
+  if(pose.showHero&&(dt||reveal))model.animate(now,travel.moving,p.pitch,0,Number(fire&&!arcBusy(game?.arc)),dt||.016,{...travel,presentationSnap:reveal||travel.presentationSnap,firing:!!fire,airborne:!motion.grounded,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,...heroFlightFlags({...motion,arcActive:game?.player.arcActive,meleeBlow:(markHeroShown(game?.player),game?.player.meleeBlow)}),...tpsAimFrame(T,{camera,enabled:true,aiming:fpsAim||fire,game})});
+ }else{heroTravel.reset();resetShoulderBoom(camera);camera.position.set(p.x,1.68+feet()-eyeDrop(stance),p.z);if(model)model.root.visible=false;}
  fpsView?.update(hudGame(),{dt,aim:fpsAim,moving,firing:fire,visible:screenView==='fps'&&stage<21&&!combatFailed,movement:{x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,grounded:motion.grounded&&!motion.jetpackActive,verticalSpeed:motion.verticalSpeed,crouched:motion.crouched,sprint,camera:!motion.mantle}});
 }
 function loadRig(){
@@ -766,6 +768,7 @@ async function boot(){
  function queueFrame(){if(!raf)raf=requestAnimationFrame(now=>{raf=0;frame(now);});}
  function frame(now,xrFrame){
   if(failed||xr?.active&&!xrFrame)return;
+  heroPrior={x:p.x,z:p.z,y:feet()};
   recovery.battre(decor.stats.zone);
   if(!xr?.active)queueFrame();
   // Same clock as the campaign: a slow image must not slow the player.
@@ -993,6 +996,7 @@ async function boot(){
  if(screenView==='third')void changeView('third');
  $('status').textContent=dockFailed?'Quai indisponible. Recharge la page pour réessayer.':vaultFailed?'Coffre indisponible. Recharge la page pour réessayer.':towerFailed?'Tour indisponible. Recharge la page pour réessayer.':transitFailed?'Passerelles indisponibles. Recharge la page pour réessayer.':streetFailed?'Rue indisponible. Recharge la page pour réessayer.':marketFailed?'Marché indisponible : recharge la page.':radioFailed?'Local radio indisponible. Recharge la page pour réessayer.':hero.toUpperCase()+' · '+(rendererBackend(renderer)==='webgl'?'WebGL':'WebGPU')+' · '+(!official&&mobilitySuit>1?'Essai tenue '+mobilitySuit+' sans sauvegarde':navigator.maxTouchPoints?'Joystick et regard tactile':'E action · Espace saut · C accroupi');
  if(query.get('debug')==='1')window.__M02_BIS_TEST={
+  heroMotion:()=>{const m=rig?.model;return {time:camera.userData.pwStance?.time??0,player:{x:p.x,y:feet(),z:p.z},root:m?.root.position.toArray()||null,visible:!!m?.root.visible,motion:m?.nativeMotion||null,speed:m?.locomotion?.speed??null,distance:m?.locomotion?.gait?.distance??null,crouched:motion.crouched,grounded:motion.grounded};},
   audioState:()=>footfalls.stats(),
   companions:()=>companion.snapshot(),
  combatView:()=>({visible:fpsView?.gun.visible,ammo:hudGame()?.ammo[hudGame()?.weaponIndex],aim:fpsView?.aimBlend,shots,impacts,lock:targetLock?.target?.id??null,kit:hudGame()?.suitStats?.level,aimInput:fpsAim,paused:!!pauseDialog?.open}),

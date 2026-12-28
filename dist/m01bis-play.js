@@ -47,6 +47,7 @@ import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {createSoftShadowCoverage} from './soft-shadow-coverage.js';
 import {tryJump as armorJump,updateJetpack,playerTravelSpeed,travelScale,autoCoverCrouch} from './locomotion.js';
 import {heroFlightFlags} from './hero-capabilities.js';
+import {createLocalHeroMotion} from './campaign-hero-motion.js';
 import {markHeroShown} from './armor-combat.js';
 import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {createM01SaveQueue} from './m01bis-save.js?v=revision-1';
@@ -757,11 +758,12 @@ async function boot(){
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
  window.addEventListener('resize',resize);resize();
  const floorY=()=>groundAt(player.x,player.z);
+ const heroTravel=createLocalHeroMotion();let heroPrior=null;
  const escape=createStationEscape();
  const escapeClear=(flags)=>(x,z,r)=>canOccupy(x,z,r,...flags)&&!(bossLocked()&&z<CERBERE_GATE_FACE+r);
  function relocateStation(point){
   if(!point)return false;
-  footfalls.reset();
+  footfalls.reset();heroTravel.reset();heroPrior=null;
   Object.assign(player,point,{jumpY:0});rising=0;armorFlight.verticalSpeed=0;armorFlight.mantle=null;armorFlight.mantleBlocked=0;
   armorFlight.jetpackActive=false;armorFlight.jetpackArmed=false;armorFlight.nps03Pulse=0;armorFlight.grounded=true;playerCover.show(false);
   return true;
@@ -843,7 +845,7 @@ async function boot(){
   sectorLighting(player.z,player.x);
   const g=getGame(),suit=g.suitStats?.level??1;
   if(rig&&rigSuit!==suit){rig.model.setLevel(suit);rigSuit=suit;}
-  if(xr?.active){resetShoulderBoom(camera);fps.update(g,{visible:false});if(rig)rig.model.root.visible=false;xr.syncPose();return;}
+  if(xr?.active){heroTravel.reset();resetShoulderBoom(camera);fps.update(g,{visible:false});if(rig)rig.model.root.visible=false;xr.syncPose();return;}
   const viewPlayer={...player,elevation:floorY()+player.jumpY},stance=visualStance(camera,viewPlayer,nowSeconds,{obstacles:g?.obstacles||[],standing:1.68,drop:.52});
   camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
   if(screenView==='third'&&rig){
@@ -852,8 +854,9 @@ async function boot(){
    const m=rig.model;
    const reveal=pose.showHero&&(!m.root.visible||!m.root.userData.pwPosePresented);m.root.userData.pwPosePresented=pose.showHero;m.root.visible=pose.showHero;m.root.position.set(player.x,floorY()+player.jumpY,player.z);playerCover.place(m.root);m.root.rotation.y=playerCover.yaw(player.yaw);
    if(g&&m.weapon!==g.weaponIndex)m.setWeapon(g.weaponIndex);
-   if(pose.showHero&&(dt||reveal))m.animate(nowSeconds,rigMoving,player.pitch,0,Number(rigFiring),dt||.016,{presentationSnap:reveal,sprint:rigSprint,aim:aimIntent,...tpsAimFrame(T,{camera,enabled:true,aiming:aimIntent||padAim||rigFiring||keys.has('ControlLeft')||keys.has('ControlRight'),game:g}),...heroFlightFlags(armorFlight),melee:(markHeroShown(g?.player),g?.player?.meleeBlow||null),airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
-  }else{resetShoulderBoom(camera);camera.position.set(player.x,eye(stance),player.z);if(rig)rig.model.root.visible=false;}
+   const travel=heroTravel.sample({x:player.x,z:player.z,elevation:floorY()+player.jumpY,crouched:player.crouched},{dt,sprint:rigSprint,active:pose.showHero,snap:reveal,previous:dt?heroPrior:undefined,suppressed:!!armorFlight.mantle||!!ride});
+   if(pose.showHero&&(dt||reveal))m.animate(nowSeconds,travel.moving,player.pitch,0,Number(rigFiring),dt||.016,{...travel,presentationSnap:reveal||travel.presentationSnap,aim:aimIntent,...tpsAimFrame(T,{camera,enabled:true,aiming:aimIntent||padAim||rigFiring||keys.has('ControlLeft')||keys.has('ControlRight'),game:g}),...heroFlightFlags(armorFlight),melee:(markHeroShown(g?.player),g?.player?.meleeBlow||null),airborne:player.jumpY>.01,verticalSpeed:rising,crouched:player.crouched,firing:rigFiring});
+  }else{heroTravel.reset();resetShoulderBoom(camera);camera.position.set(player.x,eye(stance),player.z);if(rig)rig.model.root.visible=false;}
   fps.update(g,{dt,aim:aimIntent||keys.has('ControlLeft')||keys.has('ControlRight')||padAim,moving:rigMoving,firing:rigFiring,visible:screenView==='fps'&&stage<28&&!defenseFailed,movement:{x:player.x,z:player.z,yaw:player.yaw,pitch:player.pitch,grounded:player.jumpY<.01&&!rising&&!armorFlight.jetpackActive,verticalSpeed:rising,crouched:player.crouched,sprint:rigSprint,camera:!armorFlight.mantle&&!ride}});
  }
  let nowSeconds=0,viewBusy=false;
@@ -943,6 +946,7 @@ async function boot(){
    if(renderError||xr?.active&&!xrFrame)return;
    if(stage===GREENHOUSE_END){showEnding();return;}
    if(!xr?.active)queueFrame();
+   heroPrior={x:player.x,z:player.z,y:floorY()+player.jumpY};
    nowSeconds=now*.001;recovery.battre(decor.stats.zone);pweisVisual?.update({stage,state:connectorState(stage,pweisState),player,now});
    const elapsed=time?Math.max(0,(now-time)/1000):0;
    /* Temps réel conservé quand l’affichage baisse (plafonné à 0,045 s, le héros avançait au ralenti). */const dt=frameDelta(elapsed,!!xr?.active);time=now;
@@ -1176,6 +1180,7 @@ async function boot(){
  }
  if(query.has('debug'))window.__M01_BIS_TEST={
   audioState:()=>footfalls.stats(),
+  heroMotion:()=>{const m=rig?.model;return {time:nowSeconds,player:{x:player.x,y:floorY()+player.jumpY,z:player.z},root:m?.root.position.toArray()||null,visible:!!m?.root.visible,motion:m?.nativeMotion||null,speed:m?.locomotion?.speed??null,distance:m?.locomotion?.gait?.distance??null,crouched:player.crouched,grounded:player.jumpY<.01&&!rising};},
   pacing:()=>{const v=[...frameSamples].sort((a,b)=>a-b),p=q=>v[Math.floor(q*Math.max(0,v.length-1))]??0;return {samples:v.length,medianMs:p(.5),p95Ms:p(.95),longFrames:v.filter(x=>x>50).length,triangles:renderer.info.render.triangles||0,drawCalls:renderer.info.render.calls||0};},
   inputStatus:()=>({yaw:player.yaw,pitch:player.pitch,shots:shotCount,impacts:impactCount,hits:hitCount,lastSurface,trails:feedback.stats().laser.trails,sound:gestureAudio?.state}),
   decor:()=>({...decor.stats,zone:decor.stats.zone,ici:m01ZoneAt(player.x,player.z),compact}),

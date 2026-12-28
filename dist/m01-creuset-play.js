@@ -36,6 +36,7 @@ import {createPinkWarsInput,createPinkWarsTouch} from './level2-input.js';
 import {frameDelta} from './frame-timing.js';
 import {createArmorFeedback,MELEE_POSE} from './armor-feedback.js';
 import {heroFlightFlags} from './hero-capabilities.js';
+import {campaignHeroMotion} from './campaign-hero-motion.js';
 import {mountDebriefGamepad} from './debrief-gamepad.js';
 import {createHelmetAir} from './helmet-air.js';
 import {mountCombatHud} from './combat-hud.js?v=accroupi-fixe-1-charge-3';
@@ -325,7 +326,8 @@ function syncActors(dt,moving,sprint,firing){
   model.root.visible=view==='third'&&!xr?.active;
   model.root.position.set(p.x,p.elevation,p.z);cover.place(model.root);model.root.rotation.y=cover.yaw(yaw);
   if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
-  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{...heroFlightFlags(p),crouched:p.crouched,sprint,firing:!!firing,...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:activeCampaignEnemies(game)})});
+  const visible=model.root.visible,reveal=visible&&!model.root.userData.pwPosePresented;model.root.userData.pwPosePresented=visible;const travel=campaignHeroMotion(game,{dt,ground:visible,sprintHint:sprint,suppressed:!visible});
+  if(visible)model.animate(game.time,travel.moving,0,0,Number(firing),dt,{...heroFlightFlags(p),...travel,presentationSnap:travel.presentationSnap||reveal,firing:!!firing,...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:activeCampaignEnemies(game)})});
  }
  const found=new Set();
  for(const e of visibleCampaignEnemies(game)){
@@ -517,6 +519,7 @@ $('retry').onclick=()=>reset();
 if(params.get('autostart')==='1'&&!prior.completed)reset();
 void installPinkWarsSoldier(T,scene,hero,mats,{loadHeroTexture:compact?createRefugeHeroTextureLoader(T,512):undefined}).then(value=>{rig=value;rig.model.root.visible=false;visualSuit=0;syncSuit();}).catch(()=>{view='fps';});
 if(queries)window.__PINK_CREUSET={
+ heroMotion:()=>{const p=game?.player,m=rig?.model;return p&&{time:game.time,player:{x:p.x,y:p.elevation,z:p.z},root:m?.root.position.toArray()||null,visible:!!m?.root.visible,motion:m?.nativeMotion||null,speed:m?.locomotion?.speed??null,distance:m?.locomotion?.gait?.distance??null,crouched:p.crouched,grounded:p.grounded};},
  audioState:()=>footfalls.stats(),
  status:()=>({running,phase:seq?.snapshot(),position:game?.player,obstacles:colliders.length,suit:game?.suitStats?.level,rigSuit:rig?.model.equipmentLevel,armsSuit:outfitArms?.stage,armsPieces:outfitArms?.snapshot().pieces,guidance:hud.root.querySelector('.pw-hud-guide')?.getAttribute('aria-label'),backend:rendererLabel(renderer),world:world.stats,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls}),
  station:i=>world.stations[i],

@@ -25,6 +25,7 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {readPreferredView,savePreferredView} from './view-options.js';
 import {tpsAimFrame} from './third-person-aim.js?v=1';
 import {heroFlightFlags} from './hero-capabilities.js';
+import {campaignHeroMotion,resetCampaignHeroMotion} from './campaign-hero-motion.js';
 import {arrowGuidance} from './objective-arrow.js';
 import {createCampaignPlayerCompanion} from './campaign-player-companion.js?v=hero-escort-1';
 import {i2OpticState,I2_OPTIC} from './i2-optic-feedback.js';
@@ -109,7 +110,7 @@ function buildObstacles(){
 }
 
 function load(){
- footfalls.reset();
+ footfalls.reset();resetCampaignHeroMotion(game);if(rig)rig.model.root.userData.pwPosePresented=false;
  const [name,pic,brief,rows]=zones[s.zone];grid=rows;items=[];drones=[];clock=0;until=0;cool=0;alertness=0;trainZ=68;
  let start={x:3,z:3};
  grid.forEach((row,j)=>[...row].forEach((k,i)=>{
@@ -281,7 +282,7 @@ const mats=(()=>{
 function loadRig(){
  return viewReady??=installPinkWarsSoldier(T,scene,hero,mats).then(value=>{rig=value;rig.model.root.visible=view==='third'}).catch(error=>{viewReady=null;console.warn('I2 / héros',error)});
 }
-function chooseView(next){view=next;savePreferredView(view);if(next==='third')void loadRig();updateCamera();return true}
+function chooseView(next){if(view!==next){resetCampaignHeroMotion(game);if(rig)rig.model.root.userData.pwPosePresented=false;}view=next;savePreferredView(view);if(next==='third')void loadRig();updateCamera();return true}
 function updateCamera(){
  const pp=game.player,y=pp.elevation+1.67-.69*visualStance(camera,pp,game.time,{obstacles:game.obstacles,standing:1.67,drop:.69});
  camera.position.set(pp.x,y,pp.z);camera.rotation.set(pitch,yaw,0,'YXZ');
@@ -385,12 +386,14 @@ async function boot(){
     footfalls.update(dt,player,{active:canLook()&&soundEnabled,moving:Math.abs(mx)+Math.abs(mz)>.01,
      surface:footfallSurface,room:footfallRoom});
     updateCamera();
-    const model=rig?.model;
-    if(model&&view==='third'){
+    const model=rig?.model,visible=!!model&&view==='third',reveal=visible&&!model.root.userData.pwPosePresented;
+    if(model)model.root.userData.pwPosePresented=visible;
+    const travel=campaignHeroMotion(game,{dt,ground:visible,suppressed:!visible});
+    if(visible){
      model.root.position.set(player.x,player.elevation,player.z);playerCover.place(model.root);model.root.rotation.y=playerCover.yaw(yaw);
      if(model.equipmentLevel!==game.suitStage)model.setLevel(game.suitStage||1);
-     model.animate(game.time,Math.hypot(game.planarVelocity.x,game.planarVelocity.z)>.1,0,0,0,dt,
-      {airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!coverMove&&(c.sprint||st.sprint),aim:false,...tpsAimFrame(T,{camera,enabled:true,aiming:false,game})});
+     model.animate(game.time,travel.moving,0,0,0,dt,
+      {...heroFlightFlags(player),...travel,presentationSnap:travel.presentationSnap||reveal,aim:false,...tpsAimFrame(T,{camera,enabled:true,aiming:false,game})});
     }else playerCover.show(false);
     stealth(dt);if(c.interact)interact();
     companion.update(dt,{game,camera,active:true,escort:true,assistance:false,torchEnabled:false,tracked:false,audioContext:audio,sound:soundEnabled});
@@ -404,7 +407,7 @@ async function boot(){
  }
  let ready=false;
  window.__I2=Object.freeze({snapshot:()=>({zone:s.zone,step:s.step,playing,paused,alertness,view,yaw,pitch,rig:!!rig,x:game.player.x,z:game.player.z,crouched:game.player.crouched,drones:drones.length,items:items.length,done:s.done}),
-  debug:{audioState:()=>footfalls.stats(),items:()=>items.map(i=>({k:i.k,x:i.x,z:i.z,used:!!i.used})),drones:()=>drones.map(d=>({x:d.x,z:d.z,down:!!d.down})),look(y,pt=0){yaw=y;pitch=pt},goto(zone){s.zone=zone;s.step=0;s.position=null;load();resume()},resume,tp(x,z){Object.assign(game.player,{x,z})},view:v=>chooseView(v),interact,lure,get game(){return game}}});
+  debug:{heroMotion:()=>{const m=rig?.model,p=game.player;return {time:game.time,player:{x:p.x,y:p.elevation,z:p.z},root:m?.root.position.toArray()||null,visible:!!m?.root.visible,motion:m?.nativeMotion||null,speed:m?.locomotion?.speed??null,distance:m?.locomotion?.gait?.distance??null,crouched:p.crouched,grounded:p.grounded};},audioState:()=>footfalls.stats(),items:()=>items.map(i=>({k:i.k,x:i.x,z:i.z,used:!!i.used})),drones:()=>drones.map(d=>({x:d.x,z:d.z,down:!!d.down})),look(y,pt=0){yaw=y;pitch=pt},goto(zone){s.zone=zone;s.step=0;s.position=null;load();resume()},resume,tp(x,z){Object.assign(game.player,{x,z})},view:v=>chooseView(v),interact,lure,get game(){return game}}});
  start();requestAnimationFrame(tick);
 }
 boot().catch(error=>{console.error(error);document.getElementById('load').textContent='Le moteur de l’interlude n’a pas pu démarrer : '+error.message});

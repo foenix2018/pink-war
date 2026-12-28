@@ -49,7 +49,7 @@ import {finishMaterial,loadAegisFinishMaps} from './aegis-material-finishes.js';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=homepod-direct-1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=formes-clinique-2';
-import {extendRefugeLayout} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3-rd3';
+import {extendRefugeLayout} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3-rd5-z2';
 import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-dortoir-lylu-5-raccords-3-antony-nu-1-rd3';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=chambres-eteintes-2';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=atelier-mur-nord-2';

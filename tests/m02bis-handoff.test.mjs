@@ -120,7 +120,8 @@ test('Cutover rehearsal takes abilities from the manufactured equipped suit, not
  assert.equal(motion.jetpackEnabled,false);
  const ultimate=launch('ghju');
  assert.equal(ultimate.mobility.stage,6);assert.ok(ultimate.mobility.jetpack);
- assert.equal(ultimate.mobility.jetpackDuration,3);
+ const {EXTENDED_JETPACK_SECONDS}=await import('../dist/armor-progression.js');
+ assert.equal(ultimate.mobility.jetpackDuration,EXTENDED_JETPACK_SECONDS);
  assert.deepEqual(ultimate.reasons,[]);
  assert.equal(ultimate.disposition,'ready-to-rehearse');
  assert.equal(launch('ghju',old).reasons[0],'checkpoint-unmapped');

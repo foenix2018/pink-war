@@ -9,6 +9,7 @@ import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
+import {campaignHeroMotion} from './campaign-hero-motion.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-nano.js?v=nano-v2-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
 import {SAND_BOUNDS,attachRedBoundary} from './m21-red-boundary.js?v=1';
@@ -643,7 +644,8 @@ function snapActors(dt,moving,sprint,firing){
   model.root.visible=view==='third'&&!xr?.active;model.root.position.set(p.x,p.elevation,p.z);cover.place(model.root);model.root.rotation.y=cover.yaw(yaw);
   if(model.weapon!==game.weaponIndex)model.setWeapon(game.weaponIndex);
   if(model.equipmentLevel!==(game.hideoutArmorLevel||1))model.setLevel(game.hideoutArmorLevel||1);
-  if(model.root.visible)model.animate(game.time,moving,0,0,Number(firing),dt,{crouched:p.crouched,sprint,firing:!!firing,...heroFlightFlags(p),aim:lookAim>.2,...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:activeCampaignEnemies(game)})});
+  const visible=model.root.visible,reveal=visible&&!model.root.userData.pwPosePresented;model.root.userData.pwPosePresented=visible;const travel=campaignHeroMotion(game,{dt,ground:visible,sprintHint:sprint,suppressed:!visible});
+  if(visible)model.animate(game.time,travel.moving,0,0,Number(firing),dt,{...heroFlightFlags(p),...travel,presentationSnap:travel.presentationSnap||reveal,firing:!!firing,aim:lookAim>.2,...tpsAimFrame(T,{camera:cam,enabled:true,aiming:lookAim>.2||firing,game,enemies:activeCampaignEnemies(game)})});
  }
  const found=new Set();
  for(let i=game.enemies.length-1;i>=0;i--){
@@ -806,6 +808,7 @@ $('start').disabled=false;$('status').textContent=rendererLabel(renderer)+' · '
 $('start').onclick=async()=>{audioReady();$('start').disabled=true;try{await checkpoint(params.get('fresh')==='1'?{phase:'surface'}:null);}catch(e){$('status').textContent='Réessaie le chargement du secteur.';$('start').disabled=false;console.error(e);}};
 void installPinkWarsSoldier(T,desert.scene,hero,mats).then(r=>{rig=r;scene.add(r.model.root);r.model.root.visible=false;}).catch(e=>console.warn('Sables / modèle 3P',e));
 if(qa)window.__PINK_M21={
+ heroMotion:()=>{const p=game?.player,m=rig?.model;return p&&{time:game.time,player:{x:p.x,y:p.elevation,z:p.z},root:m?.root.position.toArray()||null,visible:!!m?.root.visible,motion:m?.nativeMotion||null,speed:m?.locomotion?.speed??null,distance:m?.locomotion?.gait?.distance??null,crouched:p.crouched,grounded:p.grounded};},
  state:()=>({damageFX:enemyDestructionFX?.stats(),suit:game?.hideoutArmorLevel,jetpack:game?.player.jetpackActive,boundary:perimeter.stats(),dust:dust.stats(),surface:desert.sandStats,obstacles:colliders.length,hero,phase,step,card,scanFound,wallScan:mineReader.active?mineReader.progress:null,bulkhead,egressOpened,exitReached,noxPlan,noxDecoded,hack:hack?.mode??null,radio:fieldRadio.read(),gateClear:mine?.clear,tracks:tracks.count,game:!!game,running,pose:game&&{x:game.player.x,z:game.player.z,y:game.player.elevation},lampOn,signal:game&&signal(shaftDist(game.player.x,game.player.z)),archive:journal,models:!!rig,enemies:game?.enemies.map(e=>({id:e.id,form:e.form,x:e.x,z:e.z,y:e.elevation,ambush:!!e.isServiceAmbush,wave:e.serviceWave??0,source:e.serviceSource,visible:enemyMeshes.get(e.id)?.visible,modelLoaded:e.form!=='trooper'||!!enemyMeshes.get(e.id)?.userData.state?.actor,grounded:e.grounded,rotors:e.rotorHp})),power:gallery?.read(),stats:gallery?.stats,patrols:patrols?.stats(),ascent:ascent?.stats(),upperCave:upperCave?.stats,mineStats:mine?.stats,audio:foley?.stats(),acoustics:laserRoomState(audio),draws:renderer.info.render.calls}),
  walk:(x,z,count=1)=>{yaw=Math.atan2(game.player.x-x,game.player.z-z);for(let i=0;i<count;i++){keys.add('KeyW');update(1/60);}keys.delete('KeyW');},
  locate:(x,z,a)=>{pose(x,z,a??yaw);perimeter.update(game.player,phase==='surface');camera();},

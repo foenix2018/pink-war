@@ -29,17 +29,19 @@ import {maraArrived} from './story-contacts.js';
 import {normalizeMissionQuality} from './mission-quality.js';
 import {setScreenMusic} from './menu-music.js';
 import {ARRIVEE,SORTIE_SAS,PORTE,creerTraversee,volumes,objectif,devantPorte,dansGalerie,solVallee} from './vallee-layout.js';
-import {GARDES,phase,halte,conversation,DISTANCE_HALTE,rocheTombee} from './vallee-gardes.js?v=roche-1';
+import {GARDES,phase,halte,conversation,DISTANCE_HALTE,rocheTombee} from './vallee-gardes.js?v=roche-1-custody-2';
 import {lireI3} from './i3-save.js';
-import {planqueDepuisVallee,noterVallee} from './vallee-route.js';
+import {planqueDepuisVallee} from './vallee-route.js?v=arrival-receipt-3';
+import {valleyCustody,applyValleyCustody} from './vallee-custody.js';
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 const hero=params.get('character')==='lylu'?'lylu':'ghju',retour=params.get('depuis')==='planque',quality=normalizeMissionQuality(params.get('quality'))||'auto';
+const custody=valleyCustody(hero,localStorage,location.search);
 const profil=readHideoutProfile(hero),PHASE=phase(profil.completed,maraArrived(hero,k=>localStorage.getItem(k))),SOLEIL=new T.Vector3(-.43,.20,.88).normalize();
 const SANS_ROCHE=rocheTombee(profil.completed,!!lireI3(hero).fini),PRESENTS=GARDES.filter(g=>!(SANS_ROCHE&&g.id==='roche'));
 const settings=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{return{};}})();
 const keys=new Set(),scene=new T.Scene();
-let renderer,camera,game,rendu,hud,touch,pause,companion,playerCover,rig=null,viewReady=null,view=readPreferredView(),yaw=0,pitch=.02;
+let renderer,camera,game,rendu,hud,touch,pause,companion,playerCover,rig=null,civil=null,hudGame=null,viewReady=null,view=readPreferredView(),yaw=0,pitch=.02;
 let playing=false,paused=false,leaving=false,jumpPressed=false,crouch=false,touchSprint=false,mouseDrag=null,parler=null,interpelle=retour,zoneCourante=null,porte=retour?1:0,porteVoulue=0,audio=null,pas=null,sousTitre=0,temps=0;
 const footfalls=createFootfallCadence();
 const gardes=[];
@@ -78,7 +80,7 @@ function vivreGardes(dt){
 
 // ---- conversation : le jeu s'arrête, on choisit ses questions
 function ouvrirConversation(g){
- const c=conversation(g.id,hero,PHASE,SANS_ROCHE);parler={garde:g,c,vus:new Set()};clear();dire('');document.body.classList.add('en-conversation');
+ const c=conversation(g.id,hero,PHASE,SANS_ROCHE,{spherePresent:custody.sphere,armored:custody.suit!=null});parler={garde:g,c,vus:new Set()};clear();dire('');document.body.classList.add('en-conversation');
  const v=Math.atan2(-(g.x-game.player.x),-(g.z-game.player.z));yaw=v;pitch=-.25;ligne(c.accueil);
 }
 function ligne(texte){
@@ -99,9 +101,9 @@ function bougerPorte(dt){
  for(const [n,s] of [['vantail-g',-1],['vantail-d',1]]){const o=P.get(n);if(o){o.position.x=s*k;o.updateMatrixWorld(true);}}
 }
 async function entrerPlanque(){
- if(leaving)return;leaving=true;clear();porteVoulue=1;noterVallee(hero,localStorage);audioOn();pas?.play('creak',{destination:audio?.destination,volume:.12});
+ if(leaving)return;leaving=true;clear();porteVoulue=1;audioOn();pas?.play('creak',{destination:audio?.destination,volume:.12});
  dire('Ouverture du sas…',6);await new Promise(r=>setTimeout(r,900));$('voile').classList.add('noir');await new Promise(r=>setTimeout(r,650));
- location.assign(planqueDepuisVallee({characterId:hero,quality,renderer:params.get('renderer')}));
+ location.assign(planqueDepuisVallee({characterId:hero,quality,renderer:params.get('renderer'),depuis:retour?'planque':'film'}));
 }
 function interact(){
  if(!playing||paused||parler||leaving)return;
@@ -124,12 +126,27 @@ const mats=(()=>{
  return {dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),armor:mat(l?0x356fa6:0xb64472),armorLight:mat(l?0xb6d9e8:0xdec3cf),steel:mat(0x3b4752,.45,.76),rose:glow(l?0x4da8ff:0xff4fa1),pale:glow(0xc2e5eb),violet:glow(0x4ba8ff)};
 })();
 function loadRig(){
- return viewReady??=installPinkWarsSoldier(T,scene,hero,mats).then(v=>{rig=v;v.model.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});v.model.setLevel(Math.max(1,profil.armorLevel||1));v.model.root.visible=view==='third';}).catch(e=>{viewReady=null;console.warn('Vallée / héros',e);});
+ return viewReady??=(async()=>{
+  if(custody.suit==null){
+   const {createCivilHero}=await import('./lylu-civil-hideout.js');
+   civil=await createCivilHero(scene,{characterId:hero,maxTextureEdge:profile?.phone?512:1024});
+   if(custody.weapon!=null){rig=await installPinkWarsSoldier(T,scene,hero,mats);rig.model.setWeapon(custody.weapon);rig.model.root.visible=false;civil.setStowed(rig.model.gun,[custody.weapon],true);}
+   else civil.setStowed(null,[],false);
+   civil.update(game.time,0,{position:game.player,yaw,visible:view==='third'});
+  }else{
+   rig=await installPinkWarsSoldier(T,scene,hero,mats);const m=rig.model;
+   m.root.traverse(o=>{if(o.isMesh)o.castShadow=true;});m.setLevel(custody.suit);
+   if(custody.weapon!=null)m.setWeapon(custody.weapon);
+   m.gun.visible=false;m.freeHand.visible=false;
+   m.shadowUnit?.gear.setStowed(game.player.carriedWeapons,game.weaponIndex,true);
+   m.root.visible=view==='third';
+  }
+ })().catch(e=>{viewReady=null;console.warn('Vallée / héros',e);});
 }
 function chooseView(next){view=next;savePreferredView(view);if(next==='third')void loadRig();return true;}
 function updateCamera(){
- const pp=game.player,y=pp.elevation+1.67-.69*visualStance(camera,pp,game.time,{obstacles:game.obstacles,standing:1.67,drop:.69});camera.position.set(pp.x,y,pp.z);camera.rotation.set(pitch,yaw,0,'YXZ');
- const model=rig?.model,tiers=view==='third'&&!!model&&!parler;if(model)model.root.visible=tiers;
+ const pp=game.player,eye=custody.suit==null?(civil?.faceHeight||1.67):1.67,y=pp.elevation+eye-.69*visualStance(camera,pp,game.time,{obstacles:game.obstacles,standing:eye,drop:.69});camera.position.set(pp.x,y,pp.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+ const model=rig?.model,tiers=view==='third'&&!!(custody.suit==null?civil:model)&&!parler;if(model)model.root.visible=tiers&&custody.suit!=null;if(civil)civil.root.visible=tiers&&custody.suit==null;
  if(tiers){
   const start={x:pp.x,y,z:pp.z},D=3.2,end={x:pp.x+Math.sin(yaw)*D*Math.cos(pitch)+Math.cos(yaw)*.5,y:y-Math.sin(pitch)*D+.25,z:pp.z+Math.cos(yaw)*D*Math.cos(pitch)-Math.sin(yaw)*.5};
   playerCover.cameraEnd(end);end.y=Math.max(end.y,game.traversal.height(end.x,end.z)+.25);if(dansGalerie(pp.z))end.y=Math.min(end.y,2.9);
@@ -156,20 +173,21 @@ async function boot(){
  playerCover=createPlayerCover();
  const corps=PRESENTS.map(g=>({x:g.x,z:g.z,y:-.3,hx:.30,hz:.30,height:2.1,kind:'garde',surface:'fabric',mantle:false,noPlayerCover:true}));
  game=new ArenaGame([...volumes(),...corps],Math.random,creerTraversee(),hero);
- game.mode='campaign';game.reset(hero);game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
+ game.mode='campaign';game.inHideout=true;game.reset(hero);hudGame=applyValleyCustody(game,custody);game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
  const d=retour?SORTIE_SAS:ARRIVEE;Object.assign(game.player,{x:d.x,z:d.z,elevation:game.traversal.height(d.x,d.z),verticalSpeed:0,grounded:true,crouched:false});yaw=d.yaw;
  ambiance(game.player);bougerPorte(1e-4);
  etape(.6,'Les gardes…');await placerGardes().catch(e=>console.warn('Vallée / gardes',e));
- companion=createCampaignPlayerCompanion(T,scene,hero);
+ companion=custody.sphere?createCampaignPlayerCompanion(T,scene,hero):null;
  etape(.75,'Préparation de l’image…');updateCamera();if(view==='third')await loadRig();
  await rendu.prechauffer({renderer,scene,camera});await fluide.prewarm(scene,camera).catch(()=>{});
  const pad=createPinkWarsInput();
  touch=createPinkWarsTouch(canvas,{swipeLook:true,lookSurface:document,canStartLook:e=>canLook()&&!e.target?.closest?.('button,a,input,select,textarea,[role="button"],#m02-move,#dialogue'),
-  onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!rig&&!!chooseView('third'),
+  onAimView:a=>a==='enter'?view==='third'&&!!chooseView('fps'):view==='fps'&&!!(rig||civil)&&!!chooseView('third'),
   onFire:()=>{},onNext:()=>{},onReload:()=>{},onJump:()=>jumpPressed=true,onInteract:interact,onCrouch:()=>crouch=true,onView:()=>chooseView(view==='fps'?'third':'fps'),onPause:togglePause});
  hud=mountCombatHud({aimView:()=>({camera,view,live:false,active:false}),characterId:hero,onAction:(kind,value)=>{
   if(kind==='sprint'){touchSprint=!!value;return;}if(!playing||paused)return;if(kind==='interact')interact();if(kind==='crouch')crouch=true;}});
- pause=createPauseMenu({title:'La vallée',canOpen:()=>playing&&!leaving&&!parler,view:{getView:()=>view,onSelect:chooseView,canChange:n=>n==='fps'||!!rig},
+ hud.root.setAttribute('aria-label','HUD de campagne · Vallée');hud.setCompanionAvailable(custody.sphere);const portrait=hud.root.querySelector('.pw-hud-companion');if(portrait){portrait.disabled=true;portrait.setAttribute('aria-label',custody.sphere?(hero==='lylu'?'CAR-14 accompagne LYLU':'GAB-1 accompagne GHJU'):'Sphère au refuge');portrait.removeAttribute('aria-controls');}
+ pause=createPauseMenu({title:'La vallée',canOpen:()=>playing&&!leaving&&!parler,view:{getView:()=>view,onSelect:chooseView,canChange:()=>true},
   onPause:()=>{paused=true;footfalls.reset();pas?.pause();clear();audio?.suspend?.();},onResume:()=>{paused=false;audio?.resume?.().catch(()=>{});},
   onCheckpoint:()=>{paused=false;Object.assign(game.player,{x:d.x,z:d.z,elevation:game.traversal.height(d.x,d.z)});yaw=d.yaw;pitch=.02;},
   onHome:()=>location.assign('./index.html'),onVR:()=>{throw Error('Le casque n’est pas pris en charge dans la vallée.');}});
@@ -205,24 +223,29 @@ async function boot(){
      st.lookDX=st.lookDY=0;const fixe=leaving,mx=fixe?0:clamp(c.moveX+st.x,-1,1),mz=fixe?0:clamp(c.moveZ+st.z,-1,1),saut=!fixe&&(c.jump||st.jump||jumpPressed);
      let couvert=null;const S=fluide.slices(dt);for(let i=0;i<S.count;i++)couvert=avancer(S.dt??dt/S.count,c,mx,mz,saut);
      const v=Math.hypot(game.planarVelocity.x,game.planarVelocity.z);const contact=footfalls.step(dt,player,{active:!leaving&&audio?.state==='running'});if(contact)pas?.play(solVallee(player.x,player.z),{destination:audio.destination,crouched:contact.crouched,speed:contact.speed,foot:contact.foot,landing:contact.kind==='landing'});
-     const m=rig?.model;
-     if(m&&view==='third'){m.root.position.set(player.x,player.elevation,player.z);playerCover.place(m.root);m.root.rotation.y=playerCover.yaw(yaw);m.animate(game.time,v>.1,0,0,0,dt,{airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!couvert&&(c.sprint||st.sprint),aim:false,...tpsAimFrame(T,{camera,enabled:true,aiming:false,game})});}else playerCover.show(false);
+     const m=rig?.model,sprint=!couvert&&(c.sprint||st.sprint||touchSprint||game.analogPadRunning),ground=(x,z,y)=>game.footGroundHeight(x,z,y);
+     if(m&&view==='third'&&custody.suit!=null){
+      m.root.position.set(player.x,player.elevation,player.z);playerCover.place(m.root);m.root.rotation.y=playerCover.yaw(yaw);
+      m.gun.visible=false;m.freeHand.visible=false;
+      m.animate(game.time,v>.1,0,0,0,dt,{velocity:game.playerVelocity,ground,airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint,aim:false,firing:false,unarmed:true,...tpsAimFrame(T,{camera,enabled:true,aiming:false,game})});
+     }else playerCover.show(false);
+     if(civil&&view==='third')civil.update(game.time,dt,{position:player,yaw,velocity:game.playerVelocity,ground,speed:v,moving:v>.1,sprint,crouched:player.crouched,visible:true,followCampaign:false});
      if(c.interact)interact();
     }else footfalls.reset();
     updateCamera();ambiance(player);vivreGardes(dt);bougerPorte(dt);if(compact)rendu.eloigner(camera.position,{pres:9,loin:30});
-    companion.update(dt,{game,camera,active:true,escort:true,assistance:false,torchEnabled:false,tracked:false,audioContext:audio,sound:true});
+    companion?.update(dt,{game,camera,active:true,escort:true,assistance:false,torchEnabled:false,tracked:false,audioContext:audio,sound:true});
     if(!interpelle&&player.z<DISTANCE_HALTE){interpelle=true;dire(halte(hero,PHASE,SANS_ROCHE),6.5);}
     if(sousTitre&&temps>sousTitre){sousTitre=0;dire('');sousTitre=0;}
     const g=parler?null:garderPres(),b=objectif(player.z);hud.setContext(leaving||parler?'':devantPorte(player)?'Entrer dans la planque':g?'Parler · '+g.nom:'');
-    hud.update(game,{calme:'zone amie, armes rangées'});hud.setObjective(parler?{label:''}:{label:'LA VALLÉE',detail:retour?'Prends l’air, ou reviens à la porte de la planque':'Rejoins la planque par la grotte',guided:!retour,guidance:retour?null:arrowGuidance(player,b,yaw)});
+    hudGame.state=paused?'paused':'playing';hud.update(hudGame,{calme:'zone amie, armes rangées'});hud.root.querySelector('.pw-hud-reload').disabled=true;hud.setObjective(parler?{label:''}:{label:'LA VALLÉE',detail:retour?'Prends l’air, ou reviens à la porte de la planque':'Rejoins la planque par la grotte',guided:!retour,guidance:retour?null:arrowGuidance(player,b,yaw)});
    }
    renderer.render(scene,camera);
   }catch(error){if(!frame.vu){frame.vu=true;console.error(error);}}
  }
  porteVoulue=0;playing=true;hud.setVisible(true);pause.setVisible(true);document.body.classList.add('en-jeu');
- noterVallee(hero,localStorage);setTimeout(()=>void loadRig(),600);if(settings.music!==false)setScreenMusic('menu',1,undefined,{mode:'planque'});
+ if(view==='third')void loadRig();if(settings.music!==false)setScreenMusic('menu',1,undefined,{mode:'planque'});
  requestAnimationFrame(frame);etape(1,'');requestAnimationFrame(()=>requestAnimationFrame(()=>{$('load').hidden=true;}));
- window.__VALLEE=Object.freeze({snapshot:()=>({playing,paused,leaving,view,yaw,x:game.player.x,z:game.player.z,y:game.player.elevation,zone:zoneCourante,gardes:gardes.length,rig:!!rig,phase:PHASE,parler:parler?.garde.id||null,porte,info:{...renderer.info.render}}),
+ window.__VALLEE=Object.freeze({snapshot:()=>({playing,paused,leaving,view,yaw,x:game.player.x,z:game.player.z,y:game.player.elevation,zone:zoneCourante,gardes:gardes.length,rig:!!(rig||civil),custody,heroModel:civil?{type:'civil',...civil.snapshot()}:rig?{type:'armor',level:rig.model.equipmentLevel,visible:rig.model.root.visible}:null,companion:companion?.snapshot()??null,phase:PHASE,parler:parler?.garde.id||null,porte,info:{...renderer.info.render}}),
   tp(x,z,a=yaw,b=pitch){Object.assign(game.player,{x,z,elevation:game.traversal.height(x,z)});yaw=a;pitch=b;},view:chooseView,interact,get game(){return game;},scene,rendu});
 }
-boot().catch(error=>{console.error(error);writeText($('load-text'),'La vallée n’a pas pu s’ouvrir.');$('load-secours').hidden=false;$('load-secours').href=planqueDepuisVallee({characterId:hero,quality});});
+boot().catch(error=>{console.error(error);writeText($('load-text'),'La vallée n’a pas pu s’ouvrir.');$('load-secours').hidden=false;$('load-secours').href=planqueDepuisVallee({characterId:hero,quality,renderer:params.get('renderer'),depuis:retour?'planque':'film'});});

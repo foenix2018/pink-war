@@ -33,6 +33,7 @@ import {buildGun,attachViewmodelLight,weaponOptic} from './weapons.js';
 import {flatSightPose,magnifiedFov} from './optics.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {heroFlightFlags} from './hero-capabilities.js';
+import {campaignHeroMotion,resetCampaignHeroMotion} from './campaign-hero-motion.js';
 import {readPreferredView,savePreferredView} from './view-options.js';
 import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js';
 import {shotIntersection} from './world-collision.js';
@@ -108,7 +109,7 @@ function vantaux(dt){ // les vantaux glissent dans les pylônes
  for(const [n,s] of [['vantail-g',-1],['vantail-d',1]]){const o=P.get(n);if(o){o.position.x=s*k;o.updateMatrixWorld(true);}}
 }
 function poserObstacles(){colliders=obstacles(etape>=2);game.replaceObstacles(colliders);colliders=game.obstacles;cameraColliders=colliders.map(b=>({...b,hx:b.hx+.14,hz:b.hz+.14}));}
-function choisirVue(v){if(v==='third'&&!rig)return false;view=v;savePreferredView(v);return true;}
+function choisirVue(v){if(v==='third'&&!rig)return false;if(view!==v)resetCampaignHeroMotion(game);view=v;savePreferredView(v);return true;}
 function tenue(){
  const n=game?.suitStats?.level??1;if(n===visuel)return;visuel=n;rig?.model.setLevel(n);weapon.userData.setLevel?.(n);bras?.setStage(n);
 }
@@ -182,7 +183,7 @@ function patrouilles(){
  }
  game.toSpawn=0;game.activePortals=[];game.nextWave=Infinity;
 }
-function commencer(depuis=lireIle(hero)){footfalls.reset();pas?.pause();
+function commencer(depuis=lireIle(hero)){footfalls.reset();pas?.pause();resetCampaignHeroMotion(game);
  for(const o of hostiles.values())o.removeFromParent();hostiles.clear();$('echec').open&&$('echec').close();
  game.mode='campaign';game.reset(hero);game.configureWeaponAccess({mode:'campaign',level:19});game.enableArmorShield?.();game.enableProjectedShields();
  Object.assign(game,{nextWave:Infinity,toSpawn:0,spawned:0,spawnTimer:Infinity,enemies:[],ordreTroopers:false,campaignArrivalPolicy:true,wave:5});
@@ -228,7 +229,10 @@ function acteurs(dt,marche,sprint,tire){
   if(pi||ro){pivot.set(0,1,0).applyEuler(m.root.rotation);m.root.position.x-=pivot.x;m.root.position.y+=1-pivot.y;m.root.position.z-=pivot.z;}
   if(vol)m.jetpackFX?.setStage(Math.max(3,visuel));
   if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);
-  if(m.root.visible)m.animate(game.time||temps,marche,0,0,Number(tire),dt,vol?{fall:corps,jetpack:false,jetpackStage:Math.max(3,visuel),aim:false}:{...heroFlightFlags(p),...(corps?{fall:corps}:{}),crouched:p.crouched,sprint,firing:!!tire,bareHead:helmetRemoved(),...tpsAimFrame(T,{camera,enabled:true,aiming:visee>.2||tire,game,enemies:activeCampaignEnemies(game)})});
+  const visible=m.root.visible,reveal=visible&&!m.root.userData.pwPosePresented;m.root.userData.pwPosePresented=visible;
+  const travel=campaignHeroMotion(game,{dt,ground:visible&&!vol,sprintHint:sprint,suppressed:!visible||vol});
+  // Preserve the authored drop and landing, including their pelvis pivot.
+  if(visible)m.animate(game.time||temps,vol?marche:travel.moving,0,0,Number(tire),dt,vol?{fall:corps,jetpack:false,jetpackStage:Math.max(3,visuel),aim:false}:{...heroFlightFlags(p),...travel,presentationSnap:travel.presentationSnap||reveal,...(corps?{fall:corps}:{}),firing:!!tire,bareHead:helmetRemoved(),...tpsAimFrame(T,{camera,enabled:true,aiming:visee>.2||tire,game,enemies:activeCampaignEnemies(game)})});
  }
  const vus=new Set();
  for(const e of visibleCampaignEnemies(game)){vus.add(e.id);let o=hostiles.get(e.id);if(!o){o=usine.create(e.elite,e.ranged,e.form);scene.add(o);hostiles.set(e.id,o);}

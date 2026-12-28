@@ -119,7 +119,7 @@ export function createHeroLocomotion(model){
  const fallback=feet.map(f=>{const bind=new T.Matrix4().fromArray(actor.data.bones[actor.bones.indexOf(f)].inverse),p=new T.Vector3().setFromMatrixPosition(bind.clone().invert());return [-1,1].flatMap(x=>[-1,1].map(z=>new T.Vector3(p.x+x*.055,.012,p.z+z*.12).applyMatrix4(bind)));});
  setSoles(fallback);
  function sample(moving,dt,flight={},previous){
-  delta.copy(root.position).sub(previous||lastPosition);const rise=delta.y;delta.y=0;const teleport=delta.length()>2||Math.abs(rise)>=.4;
+  delta.copy(root.position).sub(previous||lastPosition);const rise=delta.y;delta.y=0;const teleport=!!flight.presentationSnap||delta.length()>2||Math.abs(rise)>=.4;
   if(flight.velocity)local.set(flight.velocity.x||0,0,flight.velocity.z||0);else if(dt>0&&!teleport)local.copy(delta).multiplyScalar(1/dt);else local.set(0,0,0);
   if(!initialized&&moving&&!flight.velocity)local.set(0,0,-(flight.sprint?4.8:2.2)).applyQuaternion(root.quaternion);
   if(!moving||teleport)local.set(0,0,0);

@@ -1,5 +1,6 @@
 // Physical presentation is independent of aim rays, damage, tracked headset pose
 // and controller anchors. All values are metres/radians in the held gun frame.
+import {frameDelta} from './frame-timing.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 export function reloadPose(progress,{pistol=false,heavy=false}={}){
@@ -18,7 +19,7 @@ export function createFPSMotion({reduced=globalThis.matchMedia?.('(prefers-reduc
  const state={x:0,y:0,z:0,pitch:0,yaw:0,roll:0,cameraY:0,cameraRoll:0,sprint:0};
  function reset(){phase=bob=sprint=turn=tilt=side=forward=air=impact=0;landAge=Infinity;lastYaw=lastPitch=lastTime=null;lastGround=true;lastVertical=0;for(const k of Object.keys(state))state[k]=0;}
  function update({time=0,dt=.016,velocity={},yaw=0,pitch=0,grounded=true,verticalSpeed=0,crouched=false,aiming=0,sprinting=false,tracked=false}={}){
-  dt=clamp(finite(dt),0,.05);time=finite(time);yaw=finite(yaw);pitch=finite(pitch);verticalSpeed=finite(verticalSpeed);
+  dt=frameDelta(dt);time=finite(time);yaw=finite(yaw);pitch=finite(pitch);verticalSpeed=finite(verticalSpeed);
   if(tracked){reset();return state;}
   const vx=finite(velocity?.x),vz=finite(velocity?.z),rawSpeed=Math.hypot(vx,vz);
   if(lastTime!==null&&(time<lastTime||time-lastTime>1)||rawSpeed>25){reset();lastTime=time;lastGround=grounded;lastVertical=verticalSpeed;lastYaw=yaw;lastPitch=pitch;return state;}
@@ -58,7 +59,7 @@ export function createFPSMotion({reduced=globalThis.matchMedia?.('(prefers-reduc
 export function applyFPSCameraMotion(camera,game,{tracked=false,active=true,player=game?.player,velocity=game?.playerVelocity,yaw=player?.yaw}={}){
  if(tracked||!active||!player){camera.userData?.fpsMotion?.driver.reset();return;}
  const data=camera.userData.fpsMotion||(camera.userData.fpsMotion={driver:createFPSMotion(),time:game.time});
- const dt=Math.max(0,Math.min(.05,game.time-data.time));data.time=game.time;
+ const dt=frameDelta(game.time-data.time);data.time=game.time;
  const p=player,state=data.driver.update({time:game.time,dt,velocity,yaw,pitch:camera.rotation.x,grounded:p.grounded&&!p.jetpackActive,verticalSpeed:p.verticalSpeed,crouched:p.crouched,aiming:Number(game.aimingPrecision||game.precisionAiming),sprinting:!!game.movement?.sprint});
  camera.position.y+=state.cameraY;camera.rotation.z+=state.cameraRoll;
 }

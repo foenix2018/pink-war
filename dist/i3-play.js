@@ -46,6 +46,7 @@ import {buildGun,attachViewmodelLight,weaponOptic} from './weapons.js';
 import {flatSightPose,magnifiedFov} from './optics.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {heroFlightFlags} from './hero-capabilities.js';
+import {campaignHeroMotion} from './campaign-hero-motion.js';
 import {readPreferredView,savePreferredView} from './view-options.js';
 import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js';
 import {shotIntersection} from './world-collision.js';
@@ -227,7 +228,8 @@ function viser(){
 function heros(dt,marche,sprint,tire){
  tenue();const p=game.player,m=rig?.model;if(!m)return;m.root.visible=view==='third'&&!auPoste;m.root.position.set(p.x,p.elevation,p.z);cover.place(m.root);m.root.rotation.y=cover.yaw(yaw);
  if(m.weapon!==game.weaponIndex)m.setWeapon(game.weaponIndex);
- if(m.root.visible)m.animate(game.time,marche,0,0,Number(tire),dt,{...heroFlightFlags(p),crouched:p.crouched,sprint,firing:!!tire,bareHead:helmetRemoved(),...tpsAimFrame(T,{camera,enabled:true,aiming:visee>.2||tire,game,enemies:[]})});
+ const visible=m.root.visible,reveal=visible&&!m.root.userData.pwPosePresented;m.root.userData.pwPosePresented=visible;const travel=campaignHeroMotion(game,{dt,ground:visible,sprintHint:sprint,suppressed:!visible});
+ if(visible)m.animate(game.time,travel.moving,0,0,Number(tire),dt,{...heroFlightFlags(p),...travel,presentationSnap:travel.presentationSnap||reveal,firing:!!tire,bareHead:helmetRemoved(),...tpsAimFrame(T,{camera,enabled:true,aiming:visee>.2||tire,game,enemies:[]})});
 }
 function evenements(){
  for(const e of game.drainEvents()){

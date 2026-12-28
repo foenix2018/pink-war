@@ -1,4 +1,4 @@
-import {RD_DECKS,RD_ROOMS,RD_STATIONS,RD_STAFF,RD_COLLIDERS} from './aegis-rd-layout.js?v=rd3';
+import {RD_DECKS,RD_ROOMS,RD_STATIONS,RD_STAFF,RD_COLLIDERS} from './aegis-rd-layout.js?v=rd5-z2';
 import {RESIDENT_DECK,RESIDENT_ROOMS,RESIDENT_DOORS,RESIDENT_BUNKS,RESIDENT_FIXTURES,RESIDENT_REST} from './aegis-lylu-dorm-layout.js?v=3';
 import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,addForumBridgeColliders,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
 import {addUpperGalleryLayout,upperGallerySurfaces} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';
@@ -268,10 +268,10 @@ export function refugePerimeterCanWalk(x,z,radius=0,player){
 }
 export function createRefugeTraversal(){
  return{surfaces,canWalk:refugePerimeterCanWalk,height:(x,z,_time,max=Infinity)=>surfaces(x,z).find(s=>s.height<=max+1e-6)?.height??-24,
-  bounds:{minX:-29,maxX:75,minZ:-29,maxZ:52},routes:[],lifts:[],routeForSurface:()=>null,maxMoveStep:.14};
+  bounds:{minX:-29,maxX:87,minZ:-29,maxZ:52},routes:[],lifts:[],routeForSurface:()=>null,maxMoveStep:.14};
 }
 export function extendRefugeLayout(layout){
- layout.bounds={x1:-26.85,x2:74.7,z1:-11.4,z2:back+.16};
+ layout.bounds={x1:-26.85,x2:86.7,z1:-11.4,z2:back+.16};
  layout.rooms.push(...REFUGE_ROOMS);
  layout.stations=layout.stations.filter(s=>s.id!=='mission').concat(REFUGE_STATIONS);
  layout.doors.push(...REFUGE_DOORS);

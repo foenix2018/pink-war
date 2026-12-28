@@ -14,6 +14,7 @@ import {tpsAimFrame,tpsShotRay} from './third-person-aim.js?v=1';
 import {segmentBox} from './game-logic.js';
 import {createPlayerCover} from './player-cover.js?v=low-cover-1';
 import {presentationMeleeBlow} from './melee-body-contact.js';
+import {createLocalHeroMotion} from './campaign-hero-motion.js';
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function groundedPosition(game,position,yaw){
@@ -29,8 +30,9 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
   const pm={dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),armor:mat(blue?0x356fa6:0xb64472,.38,.72),armorLight:mat(blue?0xb6d9e8:0xdec3cf,.35,.68),steel:mat(0x3b4752,.45,.76),rose:glow(accent),pale:glow(0xc2e5eb),violet:glow(0x4ba8ff)};
   const gloves={fabric:mat(0x222736,.9,.08),plate:pm.armor,trim:pm.armorLight,glow:pm.rose,accent:pm.cyan,metal:pm.iron};
   const cover=createPlayerCover();
+  const travelClock=createLocalHeroMotion();let bodyPresented=false,lastExterior=null,lastPresented=null;
   const feel=createWeaponFeel(),diag={rig:false,weapon:false,companion:false,errors:[]};
-  let rig=null,weapon=null,companion=null,disposed=false,requested=normalizeView(initialView),view='fps',ads=0,lastAmmo=null,lastIndex=-1,flashUntil=0,climbing=false,lastPosition=null,lastTime=-Infinity,presentationVelocity={x:0,z:0};
+  let rig=null,weapon=null,companion=null,disposed=false,requested=normalizeView(initialView),view='fps',ads=0,lastAmmo=null,lastIndex=-1,flashUntil=0,climbing=false,lastTime=-Infinity,presentationVelocity={x:0,z:0};
   const muzzle=new T.Vector3(),aimDir=new T.Vector3(),worldMuzzle=new T.Vector3();
   const muzzleLight=new T.PointLight(accent,0,2.4,2);muzzleLight.name='Campaign muzzle glow';scene.add(muzzleLight);
   function ownGun(g){if(weapon){weapon.removeFromParent();weapon.userData.disposeDynamic?.();}weapon=g;camera.add(g);g.position.set(.19,-.24,-.56);g.userData.setVariant?.(game.weaponIndex);diag.weapon=true;}
@@ -43,6 +45,7 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
   function setView(next,{save=true}={}){
     requested=normalizeView(next);if(save)savePreferredView(requested);
     if(requested==='third'&&!rig){view='fps';notice('Personnage Shadow Unit en cours de chargement',2);return false;}
+    if(view!==requested){bodyPresented=false;travelClock.reset();}
     view=requested;if(view!=='third')cover.show(false);visibility();return true;
   }
   function visibility(){if(weapon)weapon.visible=view==='fps'&&!climbing;if(rig)rig.model.root.visible=view==='third'&&!climbing;for(const light of Object.values(lights||{}))if(light)light.visible=view==='fps'&&!climbing;}
@@ -83,14 +86,21 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
     dt=clamp(Number(dt)||0,0,.05);if(next&&normalizeView(next)!==requested)setView(next);
     const p=groundedPosition(game,position,yaw),spec=game.weapon||{},ammo=game.ammo?.[weaponIndex],time=Number(game.time)||0;
     climbing=p.state==='climb'||p.state==='cross';
-    if(lastTime>time){lastAmmo=null;lastIndex=-1;flashUntil=0;feel.reset();}lastTime=time;
+    const exterior=position!==game.player,bodyVisible=view==='third'&&!climbing&&!!rig;
+    const reveal=bodyVisible&&!bodyPresented;
+    const changed=lastExterior!==null&&lastExterior!==exterior,resetTime=lastTime>time;
+    const motionDt=Number.isFinite(lastTime)&&!changed&&!resetTime?clamp(time-lastTime,0,dt):0;
+    const travel=travelClock.sample(p,{dt:motionDt,sprint,active:active&&motionDt>0,snap:changed||resetTime||reveal,suppressed:climbing,
+      ground:bodyVisible&&!exterior&&typeof game.footGroundHeight==='function'?(x,z,y)=>game.footGroundHeight(x,z,y):undefined});
+    bodyPresented=bodyVisible;lastExterior=exterior;lastPresented=p;
+    if(resetTime){lastAmmo=null;lastIndex=-1;flashUntil=0;feel.reset();}lastTime=time;
     if(lastIndex===weaponIndex&&Number.isFinite(lastAmmo)&&Number.isFinite(ammo)&&ammo<lastAmmo){feel.fire(spec.id,1,ads>.5);flashUntil=time+.06;}
     if(lastIndex!==weaponIndex)feel.reset();lastAmmo=ammo;lastIndex=weaponIndex;feel.update(dt);
     ads+=(Number(!!aim&&active&&!climbing)-ads)*(1-Math.exp(-dt*13));
     visibility();
     const state={weaponSpec:spec,nanoReload:game.nanoReloading,ammo:ammo??0,capacity:spec.capacity??1,time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0,reloadProgress:spec.reload?clamp(1-game.reloadRemaining/spec.reload,0,1):0,heat:feel.state.heat,kick:feel.state.kick,impulse:feel.state.impulse};
     const pose=flatSightPose(weaponOptic(spec),ads),held=spec.dual?{yaw:0,kick:0,pitch:0}:feel.state;
-    presentationVelocity=lastPosition&&dt>0&&!climbing?{x:(p.x-lastPosition.x)/dt,z:(p.z-lastPosition.z)/dt}:{x:0,z:0};
+    presentationVelocity=travel.velocity;
     if(weapon){
       if(weapon.userData.index!==weaponIndex)weapon.userData.setVariant?.(weaponIndex);
       weapon.position.set(pose.x+held.yaw*.15,pose.y-held.kick*.18,pose.z+held.kick);weapon.rotation.set(held.pitch,held.yaw+pose.yaw,-held.yaw*.35+pose.roll);
@@ -105,7 +115,7 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
       if(model.weapon!==weaponIndex)model.setWeapon(weaponIndex);
       if(game.hideoutArmorLevel&&model.equipmentLevel!==game.hideoutArmorLevel)model.setLevel(game.hideoutArmorLevel);
       model.gun.userData.setCombatState?.(state);model.gun.userData.setFlash?.(active&&!climbing&&time<flashUntil,time);
-      model.animate(time,!!moving,feel.state.pitch,0,Number(fire&&active&&!climbing),dt,{...heroFlightFlags(p),...(exteriorMelee?{melee:exteriorMelee}:{}),crouched:!!p.crouched,firing:!!fire&&active&&!climbing,sprint:!!sprint,aim:ads>.2,...tpsAimFrame(T,{camera,enabled:view==='third'&&!climbing,aiming:!!aim||!!fire,game,enemies:game.enemies,obstacles})});
+      if(bodyVisible&&(motionDt>0||reveal||changed||resetTime))model.animate(time,travel.moving,feel.state.pitch,0,Number(fire&&active&&!climbing),motionDt||.016,{...heroFlightFlags(p),...travel,...(exteriorMelee?{melee:exteriorMelee}:{}),firing:!!fire&&active&&!climbing,aim:ads>.2,...tpsAimFrame(T,{camera,enabled:view==='third'&&!climbing,aiming:!!aim||!!fire,game,enemies:game.enemies,obstacles})});
     }
     // Escort follows actual valley coordinates as well as native interior player.
     if(companion){const gun=view==='third'&&!climbing?rig?.model.gun:weapon;companion.update(dt,{game,camera,active:false,escort:active,followPlayer:p,audioContext,reloadGun:active?gun:null});}
@@ -116,10 +126,12 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
       const tip=flashGun.userData.flashFor?.(game.nextDualHand)||flashGun.userData.flash;
       if(tip?.parent){tip.getWorldPosition(worldMuzzle);muzzleLight.position.copy(worldMuzzle);muzzleLight.intensity=8*Math.max(0,(flashUntil-time)/.06);}
     }
-    lastPosition={x:p.x,z:p.z};
   }
   function coverStep(options){return cover.step(game.player,game.obstacles,{...options,allow:!!options.allow&&view==='third'&&!!rig});}
   function clearCover(){cover.show(false);}
   function dispose(){if(disposed)return;disposed=true;cover.dispose();muzzleLight.removeFromParent();weapon?.removeFromParent();weapon?.userData.disposeDynamic?.();companion?.dispose?.();rig?.dispose?.();for(const light of Object.values(lights||{}))light?.removeFromParent?.();if(camera.userData.viewmodelLight===lights)delete camera.userData.viewmodelLight;weapon=rig=companion=null;}
-  return {ready,update,cameraPose,aimRay,coverStep,clearCover,setView,toggleView:()=>setView(requested==='third'?'fps':'third'),dispose,get view(){return view;},get requestedView(){return requested;},get rig(){return rig;},get weapon(){return weapon;},get companion(){return companion;},diagnostics:()=>({...diag,errors:[...diag.errors]})};
+  const api={ready,update,cameraPose,aimRay,coverStep,clearCover,setView,toggleView:()=>setView(requested==='third'?'fps':'third'),dispose,get view(){return view;},get requestedView(){return requested;},get rig(){return rig;},get weapon(){return weapon;},get companion(){return companion;},diagnostics:()=>({...diag,errors:[...diag.errors]})};
+  // Read only diagnostic of the actual packed campaign's native host.
+  if(new URLSearchParams(globalThis.location?.search||'').has('debug'))globalThis.__PW_M20_MOTION={snapshot:()=>{const p=lastPresented,m=rig?.model;return p&&{time:game.time,player:{x:p.x,y:p.elevation,z:p.z},root:m?.root.position.toArray()||null,visible:!!m?.root.visible,motion:m?.nativeMotion||null,speed:m?.locomotion?.speed??null,distance:m?.locomotion?.gait?.distance??null,crouched:!!p.crouched,grounded:p.grounded!==false,exterior:lastExterior,climbing,view};}};
+  return api;
 }

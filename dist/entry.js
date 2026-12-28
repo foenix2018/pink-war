@@ -13,7 +13,7 @@ import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
 import {playLabel} from './menu-play-label.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
-import {histoireACommencer} from './vallee-route.js';
+import {storyIntroStep,valleeURL} from './vallee-route.js?v=arrival-receipt-3';
 import {noxRepairedInStorage} from './nox-repair.js';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
 import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1-createur-1-interludes-123-prequel-jouable-gold-beats-1';
@@ -39,7 +39,8 @@ let character='ghju',mode='campaign',view=readPreferredView(),trainingWeapon=0,l
 const settings={sound:true,music:true,sensitivity:1,quality:'auto'};
 try{{const saved=localStorage.getItem('pink-war-character');character=saved==='lylu'?'lylu':saved==='nox'&&noxOffered?'nox':'ghju';}Object.assign(settings,JSON.parse(localStorage.getItem('rosee-settings')||'{}'));const stored=Number(localStorage.getItem('pink-war-training-weapon'));if(Number.isInteger(stored)&&stored>=0&&stored<=10&&stored!==5)trainingWeapon=stored;}catch{}
 const launchParams=new URLSearchParams(location.search),requestedMode=launchParams.get('mode')==='breach'?'epilogue':launchParams.get('mode'),refugeRange=isRefugeRange(launchParams);
-if(requestedMode!=='noxlab'&&(refugeRange||launchParams.get('source')==='refuge-map'))character=launchParams.get('character')==='lylu'?'lylu':'ghju';
+settings.quality=normalizeMissionQuality(launchParams.get('quality'))??settings.quality;
+if(requestedMode!=='noxlab'&&(refugeRange||launchParams.get('source')==='refuge-map'||launchParams.get('screen')==='chapters'&&['ghju','lylu'].includes(launchParams.get('character'))))character=launchParams.get('character')==='lylu'?'lylu':'ghju';
 if(['arena','training','campaign','campaign2','campaign3','campaign4','ligne9','campaign6','campaign8','campaign9','campaign10','campaign11','campaign12','campaign13','campaign14','campaign15','campaign16','campaign17','campaign18','campaign19','campaign20','foret','epilogue','noxlab'].includes(requestedMode))mode=requestedMode;
 if(mode==='noxlab')character='nox';
 // Mode Histoire (par défaut) : le bouton JOUER de l'accueil reprend la suite logique du scénario, pas le chapitre 1.
@@ -67,7 +68,7 @@ function pendingStoryBeat(){
  if(character==='nox'||requestedMode)return null;
  try{if(readStoryMode(localStorage)!=='story')return null;const beat=campaignStorySource(()=>character).pendingBeat();return beat?.before===chapterForMode(mode)?beat:null;}catch{return null;}
 }
-function debutHistoire(){return mode==='campaign'&&!requestedMode&&!startZone&&histoireACommencer(character,localStorage);}
+function debutHistoire(){return mode==='campaign'&&!requestedMode&&!startZone?storyIntroStep(character,localStorage):null;}
 function refresh(){
  const resumeM04=mode==='campaign4'&&!!readCampaignCheckpoint(4,character);
  const resumeM03=mode==='campaign3'&&!!readM03ReconstructionSave(character);
@@ -90,7 +91,7 @@ function refresh(){
   $('play-label').textContent=playLabel({loading,mode,character,resume:level=>!!readCampaignCheckpoint(level,character),resumeM03,resumeM04});
   if(!loading&&shouldResumeCreuset())$('play-label').textContent='REPRENDRE LE CREUSET';
   const beat=pendingStoryBeat();if(!loading&&beat){$('play-label').textContent='CONTINUER · '+beat.title.toUpperCase();$('mission-title').textContent=beat.title;$('mission-description').textContent='La prochaine étape de l’histoire avant le niveau '+String(beat.before).padStart(2,'0')+'.';}
-  if(debutHistoire()&&!loading)$('play-label').textContent='COMMENCER L’HISTOIRE';
+  if(debutHistoire()&&!loading)$('play-label').textContent=debutHistoire()==='vallee'?'REJOINDRE LA VALLÉE':'COMMENCER L’HISTOIRE';
   if(mode==='epilogue'&&!loading)$('play-label').textContent='VOIR L’ÉPILOGUE';
   if(mode==='hideout'){document.querySelector('.mission-kicker').textContent='LA PLANQUE · REFUGE AEGIS';$('mission-title').textContent='La planque';$('mission-description').textContent='Atelier d’amélioration et de réparation, armurerie, salle de sport : prépare la prochaine mission avant de repartir.';}
   const creusetButton=$('resume-creuset');if(creusetButton)creusetButton.hidden=loading||!creusetPending()||shouldResumeCreuset();
@@ -174,7 +175,7 @@ function ensureStoryMap(){
     onPlay:choice=>{
       if(loading)return;
       mode=choice.mode;
-      startZone=choice.startable&&choice.level?{level:choice.level,stage:choice.stage,ids:choice.ids,zone:choice.zone}:null;
+      startZone=choice.story&&choice.level===1&&storyIntroStep(character,localStorage)?null:choice.startable&&choice.level?{level:choice.level,stage:choice.stage,ids:choice.ids,zone:choice.zone}:null;
       creatorFresh=choice.fresh?choice.level:0;
       showStory(false);refresh();
       if(choice.creator)void begin('play');   // mode Créateur : le choix de la tenue s'ouvre tout de suite
@@ -203,7 +204,7 @@ const earlyViewControl=mountViewControl($('settings-dialog'),{getView:()=>view,o
 $('settings-dialog').querySelector('.setting-row').before(earlyViewControl.row);
 async function begin(intent='play'){
   if(loading)return;
-  if(intent==='play'&&debutHistoire()){save();openPrequel();return;}
+  if(intent==='play'&&debutHistoire()){save();if(debutHistoire()==='vallee'){loading=true;refresh();location.assign(valleeURL({characterId:character,quality:settings.quality,renderer:launchParams.get('renderer'),depuis:'film'}));}else openPrequel();return;}
   if(mode==='epilogue'&&(intent==='play'||intent==='vr')){openEpilogue();return;}
   if(mode==='noxlab'&&intent!=='outfit')character='nox';
   // NOX-1 n'est encore implémenté que dans l'arène et le stand de tir : les chapitres sont écrits pour GHJU et LYLU.

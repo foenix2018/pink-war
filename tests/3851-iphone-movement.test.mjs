@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {ArenaGame} from '../dist/game-logic.js';
 import {frameDelta,simulationSlices} from '../dist/frame-timing.js';
 import {touchAnalogSprint} from '../dist/level2-input.js';
+import {PLAYER_SPEEDS,ANALOG_RUN_SPEED} from '../dist/locomotion.js';
 import {STAIRS,createTraversalObstacles} from '../dist/world-layout.js';
 
 const createGame=(obstacles=[],traversal={routes:[],lifts:[],height:()=>0,surfaces:()=>[]})=>{
@@ -24,10 +25,13 @@ test('touch travel keeps real-time speed at 10, 15, 20, 30 and 60 FPS',()=>{
  }
 });
 
-test('touch matches the faster gamepad pace, with analog walking and no stacked boost',()=>{
+test('touch preserves its multiplier; pad ramps walk to run without stacked boost',()=>{
  const full=run({z:-1,touchMoving:true},60).distance;
  assert.ok(Math.abs(full/run({z:-1},60).distance-1.25)<1e-10);
- assert.equal(full,run({z:-1,gamepadMoving:true},60).distance);
+ // Full stick now explicitly ramps to the campaign analog run speed (no L3).
+ assert.ok(Math.abs(run({z:-1,gamepadMoving:true},60).distance/full-ANALOG_RUN_SPEED/PLAYER_SPEEDS.walk)<1e-10);
+ assert.ok(Math.abs(run({z:-.4,gamepadMoving:true},60).distance/full-.4)<1e-10);
+ assert.ok(Math.abs(run({z:-1,touchMoving:true,sprint:true},60).distance/run({z:-1,sprint:true},60).distance-1.25)<1e-10);
  assert.equal(full,run({z:-1,gamepadMoving:true,touchMoving:true},60).distance);
  assert.ok(Math.abs(run({z:-.4,touchMoving:true},60).distance/full-.4)<1e-10);
  assert.equal(touchAnalogSprint(0,-1),true);assert.equal(touchAnalogSprint(.65,-.65),true);

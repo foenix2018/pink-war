@@ -1,4 +1,4 @@
-import {RD_AIRLOCK_DOORS,RD_AIRLOCK_STATIONS,rdPoint,rdLocal} from './aegis-rd-layout.js?v=rd3';
+import {RD_AIRLOCK_DOORS,RD_AIRLOCK_STATIONS,rdPoint,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const travel=1.94,duration=.95;
 export const isRDAirlockControl=id=>RD_AIRLOCK_STATIONS.find(s=>s.id===id);
@@ -26,7 +26,7 @@ export function createRDAirlock(nodes){
   const q=rdLocal(p.x,p.z),d=RD_AIRLOCK_DOORS.find(d=>d.id===id);
   return Math.abs(q.z-d.z)<.83&&Math.abs(q.x)<2.45;
  }
- function tick(dt,player){
+ function tick(dt,player,extraOccupants=[]){
   const step=Math.max(0,Math.min(.2,dt))/duration;
   if(pending){
    const other=pending==='a'?'b':'a';
@@ -36,7 +36,7 @@ export function createRDAirlock(nodes){
   for(const [id,s] of Object.entries(state)){
    const closing=s.requested<s.open;
    // Do not advance a closing door while an occupant touches its sweep.
-   if(closing&&obstructed(id,player))continue;
+   if(closing&&[player,...extraOccupants].some(p=>obstructed(id,p)))continue;
    s.open=clamp(s.open+Math.sign(s.requested-s.open)*Math.min(step,Math.abs(s.requested-s.open)),0,1);
   }
   for(const l of leaves){
