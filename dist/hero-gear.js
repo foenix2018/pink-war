@@ -107,6 +107,7 @@ export function attachHeroGear(model, profile, { cape = null, tabard = null, arm
     }
   }
   function tintLights() {
+    for(const g of anchors)if(/capuche drapée|ceinture tactique/.test(g.name))g.visible=!ultimateWanted;
     for(const g of anchors)if(g.name==='Shadow / ceinture tactique'){
       g.scale.x=ultimateWanted ? .94 : .80;g.scale.z=ultimateWanted?1:.93;
       for(const o of g.children)if(o.name.endsWith(' / pouch'))o.visible=ultimateWanted;

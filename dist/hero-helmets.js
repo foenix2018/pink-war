@@ -1,3 +1,4 @@
+import {carbonSixHelmet} from './hero-carbon-six.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {HERO_LIGHT} from './hero-lights.js';
 import {suitStage} from './armor-progression.js';
@@ -146,7 +147,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
   new T.Matrix4().fromArray(model.actor.data.bones[index].inverse).decompose(anchor.position,anchor.quaternion,anchor.scale);
   const fit=new T.Group();fit.position.fromArray(HELMET_FIT.position);fit.rotation.y=HELMET_FIT.yaw;fit.scale.setScalar(HELMET_FIT.scale);
   anchor.add(fit);head.add(anchor);anchor.visible=false;
-  let asset=null,mixer=null,actions={},disposed=false,stage=0,ultimateApplied=null,clock=0;
+  let six=null,asset=null,mixer=null,actions={},disposed=false,stage=0,ultimateApplied=null,clock=0;
   const accent=new T.Color(HELMET_ACCENTS[id]);
   const ponytail=id==='ghju'?createPonytail(accent):null;if(ponytail){ponytail.visible=false;fit.add(ponytail);}
   const base=new Map(),linings=[];let carbon=null,carbonPending=null,face=null,facePending=null,faceAllowed=true,ponytailAllowed=true,removed=false;
@@ -188,11 +189,18 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
       if(ultimateApplied){ultimateApplied=null;applyFinish(true);}
     }).catch(()=>{});
   }
-  const api={id,anchor,get loaded(){return !!asset;},get visible(){return anchor.visible;},get triangles(){return asset?.triangles||0;},
-    get replacesShadowHelmet(){return !!asset&&helmetForStage(stage);},
+  const api={id,anchor,get loaded(){return !!asset||!!six;},get visible(){return anchor.visible;},get triangles(){return stage>=ULTIMATE_HELMET_STAGE&&six?six.triangles:asset?.triangles||0;},
+    get replacesShadowHelmet(){return stage>=ULTIMATE_HELMET_STAGE||!!asset&&helmetForStage(stage);},
     sync(level=model.equipmentLevel){
       const next=suitStage(level),was=stage,replaced=api.replacesShadowHelmet;stage=next;
-      anchor.visible=!removed&&!!asset&&helmetForStage(next);
+      const special=next>=ULTIMATE_HELMET_STAGE;
+      if(special&&!six){
+        six=carbonSixHelmet(id==='lylu');anchor.add(six.group);
+        six.group.traverse(o=>o.layers.mask=anchor.layers.mask);
+      }
+      if(six){six.group.visible=special;if(!special){six.visor(false);six.settle();}}
+      if(asset)asset.scene.visible=!special;
+      anchor.visible=!removed&&api.replacesShadowHelmet;
       applyFinish(next>=ULTIMATE_HELMET_STAGE);if(next>=ULTIMATE_HELMET_STAGE)wantCarbon();
       if(ponytail)ponytail.visible=ponytailAllowed&&anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
       if(next>=ULTIMATE_HELMET_STAGE&&anchor.visible)wantFace();if(face)face.visible=faceAllowed&&anchor.visible&&next>=ULTIMATE_HELMET_STAGE;
@@ -200,7 +208,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
       if(anchor.visible&&actions.Visiere_Fermeture&&!helmetForStage(was)){actions.Visiere_Ouverture?.stop();actions.Visiere_Fermeture.reset().play();}
       if(replaced!==api.replacesShadowHelmet)outfits?.refreshHelmet?.();
     },
-    visor(open){if(!actions.Visiere_Ouverture)return false;const a=open?actions.Visiere_Ouverture:actions.Visiere_Fermeture,b=open?actions.Visiere_Fermeture:actions.Visiere_Ouverture;b.stop();a.reset().play();return true;},
+    visor(open){if(stage>=ULTIMATE_HELMET_STAGE&&six)return six.visor(open);if(!actions.Visiere_Ouverture)return false;const a=open?actions.Visiere_Ouverture:actions.Visiere_Fermeture,b=open?actions.Visiere_Fermeture:actions.Visiere_Ouverture;b.stop();a.reset().play();return true;},
     // Casque retiré par le joueur (hero-bare-head.js) : ni casque fourni, ni coque Shadow, ni queue de cheval du casque.
     setRemoved(on){if(removed===!!on)return;removed=!!on;api.sync();outfits?.refreshHelmet?.();},get removed(){return removed;},
     // Visage sous la visière : actif par défaut (jeu, planque), coupé dans l'atelier de fabrication.
@@ -211,12 +219,12 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
     // Queue de cheval de GHJU (tenue 6) : active par défaut, retirée dans la planque (demande du 19 décembre 2026).
     setPonytail(on){ponytailAllowed=!!on;if(ponytail)ponytail.visible=ponytailAllowed&&anchor.visible&&stage>=ULTIMATE_HELMET_STAGE;return ponytailAllowed;},
     get ponytailAllowed(){return ponytailAllowed;},
-    get ponytail(){return ponytail;},get ultimate(){return ultimateApplied===true;},get face(){return face;},get faceReady(){return facePending||Promise.resolve(false);},get carbonReady(){return carbonPending||Promise.resolve(false);},
-    update(dt){const step=Math.max(0,Math.min(.1,dt||0));mixer?.update(step);clock+=step;if(ponytail?.visible)ponytail.userData.settle(step);},
+    get ponytail(){return ponytail;},get ultimate(){return stage>=ULTIMATE_HELMET_STAGE&&!!six;},get face(){return face;},get faceReady(){return facePending||Promise.resolve(false);},get carbonReady(){return carbonPending||Promise.resolve(false);},
+    update(dt){const step=Math.max(0,Math.min(.1,dt||0));six?.update(step);mixer?.update(step);clock+=step;if(ponytail?.visible)ponytail.userData.settle(step);},
     // Showcases without an animation clock (outfit page, nano chambers): put LYLU's visor in its worn, closed pose.
-    settle(){mixer?.update(5);},
+    settle(){six?.settle();mixer?.update(5);},
     get openedLining(){return linings.length>0&&linings.every(l=>l.mesh.geometry===l.open);},
-    dispose(){disposed=true;mixer?.stopAllAction();anchor.removeFromParent();ponytail?.userData.dispose();face?.userData.dispose();for(const l of linings){l.mesh.geometry=l.full;l.open.dispose();}if(asset){for(const g of asset.geometries)g.dispose();for(const m of asset.materials)m.dispose();}}
+    dispose(){disposed=true;six?.dispose();mixer?.stopAllAction();anchor.removeFromParent();ponytail?.userData.dispose();face?.userData.dispose();for(const l of linings){l.mesh.geometry=l.full;l.open.dispose();}if(asset){for(const g of asset.geometries)g.dispose();for(const m of asset.materials)m.dispose();}}
   };
   outfits?.setHelmetOverride?.(()=>removed||api.replacesShadowHelmet);
   api.ready=load(id).then(a=>{
@@ -243,7 +251,7 @@ export function helmetUV(geometry,tile=.12){
 // GHJU's ponytail (key art): three twisted locks gathered by a lit hair tie, leaving the back of the helmet and
 // falling between the shoulder blades over the cloak. Helmet frame: y up from the neck ring, face +z, back -z.
 export const PONYTAIL_HAIR=0xa98352;
-export const PONYTAIL=Object.freeze({root:[0,.165,-.128],path:[[0,.165,-.128],[.065,.259,-.192],[.16,.228,-.225],[.217,.124,-.232],[.25,.04,-.238],[.311,.005,-.221]],radius:.038});
+export const PONYTAIL=Object.freeze({root:[0,.165,-.128],path:[[0,.165,-.128],[.019,.177,-.194],[.042,.125,-.228],[.054,.02,-.25],[.053,-.08,-.28],[.044,-.15,-.31]],radius:.038});
 export function createPonytail(accent=new T.Color(0xff2a95)){
   const group=new T.Group();group.name='GHJU / queue de cheval';
   const pivot=new T.Group();pivot.position.fromArray(PONYTAIL.root);group.add(pivot);
@@ -329,7 +337,7 @@ export function createPonytail(accent=new T.Color(0xff2a95)){
           const q=tmp.copy(world[i]).applyMatrix4(fitInv),d=tmp2.copy(q).sub(head.c),len=d.length();
           let moved=false;
           if(len<head.r){q.copy(head.c).addScaledVector(d,head.r/Math.max(1e-6,len));moved=true;}
-          if(q.y<back.yTop&&q.z>back.z){q.z=back.z;moved=true;}
+          if(q.z>back.z){q.z=back.z;moved=true;}
           // Jamais au-dessus de la calotte : la queue fouette, elle ne passe pas par-dessus le casque.
           if(i>1&&q.y>crown){q.y=crown;moved=true;}
           if(moved)world[i].copy(q.applyMatrix4(fitM));

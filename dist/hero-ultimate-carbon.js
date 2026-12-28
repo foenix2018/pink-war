@@ -1,13 +1,10 @@
 import {fitFieldPlates} from './hero-field-plates.js';
 import * as T from './vendor/three.webgpu.min.js';
-import {parsePWM} from './blender-models.js';
+import {carbonSixPiece} from './hero-carbon-six.js';
 import {batchHeroArmor} from './hero-armor-batches.js';
 import {suitStage} from './armor-progression.js';
 
-// Tenue 6 « Ultimate Carbon » (tools/blender/ultimate_carbon.py) : plaques de carbone segmentées projetées sur l'armure
-// réelle en pose de liaison, épaulières à l'insigne Shadow Unit, harnais et poches. Une pièce par os porteur ; une fois
-// chargées, elles sont fusionnées par matière en maillages skinnés rigides (même méthode que l'armure Shadow), donc
-// quelques appels de dessin seulement, et elles suivent exactement les os animés.
+// Tenue 6 · cuirasse à facettes en pose de liaison, une pièce par os porteur.
 export const ULTIMATE_STAGE=6;
 export const ULTIMATE_PIECES=Object.freeze([
  ['uc_chest','Spine2'],['uc_abdomen','Spine1'],['uc_arm_R','RightArm'],['uc_arm_L','LeftArm'],['uc_forearm_R','RightForeArm'],['uc_forearm_L','LeftForeArm'],
@@ -15,17 +12,18 @@ export const ULTIMATE_PIECES=Object.freeze([
 ].map(Object.freeze));
 const BASE=new URL('./assets/heroes/',import.meta.url).href;
 export const ULTIMATE_TILE=.24;
-const files=new Map(),textures=new Map();
-const fileOf=name=>{if(!files.has(name))files.set(name,fetch(BASE+name+'.pwm').then(r=>{if(!r.ok)throw Error(name+' '+r.status);return r.arrayBuffer();}));return files.get(name);};
+const textures=new Map();
 function textureOf(name,srgb=true){
  if(!textures.has(name))textures.set(name,new Promise((resolve,reject)=>new T.TextureLoader().load(BASE+name,t=>{t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;resolve(t);},undefined,reject)));
  return textures.get(name);
 }
-async function defaultLoad(loadHeroTexture){
+async function defaultLoad(loadHeroTexture,profile){
  const texture=loadHeroTexture?(name,srgb=true)=>loadHeroTexture(BASE+name,{srgb}):textureOf;
- const pieces=await Promise.all(ULTIMATE_PIECES.map(([name])=>fileOf(name).then(b=>parsePWM(T,b))));
- const [map,normalMap,roughnessMap]=await Promise.all([texture('uc_carbon_diff.jpg'),texture('uc_carbon_nor.jpg',false),texture('uc_carbon_rough.jpg',false)]);
- return {pieces,maps:{map,normalMap,roughnessMap}};
+
+ // Missing maps must not remove the suit or the arm module.
+ const optional=async (...args)=>{try{return await texture(...args)??null;}catch{return null;}};
+ const [map,normalMap,roughnessMap]=await Promise.all([optional('uc_carbon_diff.jpg'),optional('uc_carbon_nor.jpg',false),optional('uc_carbon_rough.jpg',false)]);
+ return {pieces:[...ULTIMATE_PIECES,['uc_belt','Hips']].map(([name])=>carbonSixPiece(name,profile?.id==='lylu'||profile?.masculine)),maps:{map,normalMap,roughnessMap},six:true};
 }
 // Metric box projection: the weave keeps its real 24 cm tile on every plate.
 export function carbonUV(geometry,tile=ULTIMATE_TILE){
@@ -119,22 +117,25 @@ export function attachUltimateCarbon(model,profile,{load=defaultLoad,loadHeroTex
   dispose(){disposed=true;for(const b of batches){b.removeFromParent();b.geometry.dispose();}for(const g of groups)g.removeFromParent();for(const g of geometries)g.dispose();for(const m of Object.values(M))m.dispose();}
  };
  let pending=null;
- const start=()=>pending??=load(loadHeroTexture).then(({pieces,maps})=>{
+ const start=()=>pending??=load(loadHeroTexture,profile).then(({pieces,maps,six})=>{
   if(disposed)return false;
-  Object.assign(M.uc_carbon,maps);M.uc_carbon.normalScale.set(.4,.4);M.uc_carbon.color.setHex(0xfafaff);M.uc_carbon.metalness=.22;M.uc_carbon.emissive.setHex(0x161821);M.uc_carbon.needsUpdate=true;
+  Object.assign(M.uc_carbon,maps);M.uc_carbon.normalScale.set(.4,.4);M.uc_carbon.color.setHex(six&&!maps.map?0x38353c:0xfafaff);
+  M.uc_carbon.metalness=six ? .48:.22;M.uc_carbon.roughness=six?(maps.roughnessMap ? .76:.43):1;M.uc_carbon.emissive.setHex(0x161821);M.uc_carbon.needsUpdate=true;
   // Author in the rig's bind pose, batch, then give the animator its pose back.
   const bones=model.actor.bones,data=model.actor.data.bones,pose=bones.map(b=>({p:b.position.clone(),q:b.quaternion.clone()}));
   for(let i=0;i<bones.length;i++){bones[i].position.fromArray(data[i].p);bones[i].quaternion.fromArray(data[i].q);}
   model.root.updateMatrixWorld(true);
   try{
-   ULTIMATE_PIECES.forEach(([name,boneName],k)=>{
+   (six?[...ULTIMATE_PIECES,['uc_belt','Hips']]:ULTIMATE_PIECES).forEach(([name,boneName],k)=>{
     const bone=model.actor.bone(boneName),index=bones.indexOf(bone),g=new T.Group();g.name='Ultimate Carbon / '+name;
     new T.Matrix4().fromArray(data[index].inverse).decompose(g.position,g.quaternion,g.scale);bone.add(g);groups.push(g);
     for(const prim of pieces[k].primitives){
-     if(prim.material==='uc_glow'){const led=ledCells(prim.geometry);ledCount+=led.cells;
+     if(six)ledCount+=prim.cells;
+     if(!six&&prim.material==='uc_glow'){const led=ledCells(prim.geometry);ledCount+=led.cells;
       for(const [geo,mat,tag] of [[led.even,M.uc_glow,'LED A'],[led.odd,M.uc_glow2,'LED B']]){if(!geo)continue;geometries.push(geo);const mesh=new T.Mesh(geo,mat);mesh.name=g.name+' / '+tag;g.add(mesh);triangles+=geo.attributes.position.count/3;}
       continue;}
      carbonUV(prim.geometry);geometries.push(prim.geometry);const mesh=new T.Mesh(prim.geometry,M[prim.material]||M.uc_carbon);mesh.name=g.name+' / '+prim.material;g.add(mesh);triangles+=prim.triangles;}
+    if(six)return;
     {const carbon=pieces[k].primitives.find(p=>p.material==='uc_carbon'),rows=ledRows(name,carbon?.geometry);ledCount+=rows.count;
      for(const [geo,mat,tag] of [[rows.even,M.uc_glow,'rangée LED A'],[rows.odd,M.uc_glow2,'rangée LED B']]){if(!geo)continue;geometries.push(geo);const mesh=new T.Mesh(geo,mat);mesh.name=g.name+' / '+tag;g.add(mesh);triangles+=geo.attributes.position.count/3;}}
     triangles+=fitFieldPlates(g,name.slice(3),6,profile,M,geometries);
