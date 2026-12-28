@@ -1,0 +1,49 @@
+{
+  "id": "voltis-iem",
+  "reference_file": "VOLTIS_IEM",
+  "gltf_axes": {
+    "forward": "+X",
+    "up": "+Y",
+    "broadside": "+Z"
+  },
+  "anchors": {
+    "grip": [
+      -0.09339,
+      -0.058137,
+      -0.0
+    ],
+    "muzzle": [
+      0.413763,
+      0.018554,
+      -0.0
+    ],
+    "optic": [
+      -0.08968,
+      0.09772,
+      -0.0
+    ]
+  },
+  "parts": 13,
+  "triangles": 2752,
+  "reference_size_px": [
+    705,
+    398
+  ],
+  "source_rect_px": [
+    19.0,
+    102.0,
+    690.0,
+    274.0
+  ],
+  "broadside_center_blender": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "orthographic_span": 0.9296000000000001,
+  "scene_render_px": [
+    720,
+    440
+  ],
+  "note": "Exterior only. Hidden surfaces interpreted in 3D. No internal mechanism."
+}

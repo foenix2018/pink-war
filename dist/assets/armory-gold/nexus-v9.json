@@ -1,0 +1,49 @@
+{
+  "id": "nexus-v9",
+  "reference_file": "NEXUS_V9",
+  "gltf_axes": {
+    "forward": "+X",
+    "up": "+Y",
+    "broadside": "+Z"
+  },
+  "anchors": {
+    "grip": [
+      -0.096991,
+      -0.045339,
+      -0.0
+    ],
+    "muzzle": [
+      0.33,
+      0.063704,
+      -0.0
+    ],
+    "optic": [
+      0.021235,
+      0.149791,
+      -0.0
+    ]
+  },
+  "parts": 27,
+  "triangles": 4016,
+  "reference_size_px": [
+    705,
+    398
+  ],
+  "source_rect_px": [
+    62.0,
+    37.0,
+    637.0,
+    376.0
+  ],
+  "broadside_center_blender": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "orthographic_span": 0.7392000000000001,
+  "scene_render_px": [
+    720,
+    440
+  ],
+  "note": "Exterior only. Hidden surfaces interpreted in 3D. No internal mechanism."
+}

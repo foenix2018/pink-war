@@ -62,6 +62,8 @@ import {playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserShot,playW
 import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
 import {weaponOptic,buildGun,attachViewmodelLight} from './weapons.js';
 import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
+import {installN16CollisionBudget} from './n16-collision-budget.js';
+import {installN16TightDrawCull} from './n16-render-optimization.js';
 import {createEnemyFactory} from './enemies.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-nano.js?v=nano-v2-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
@@ -89,7 +91,7 @@ const characterId=params.get('character')==='lylu'?'lylu':'ghju';
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
 const activeQuality=prepareMissionQuality(quality,params);
-let compactByDefault=false,compactHeroTextures;
+let compactByDefault=false,compactHeroTextures,collisionBudget,tightDrawCull;
 const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
 let sunShadows=null;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules';
@@ -217,7 +219,7 @@ function enemyMaterials(){
 }
 function setupPlayer(){
  collisions=L.buildCollisions();
- game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:16});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
+ game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:16});collisionBudget=installN16CollisionBudget(game);game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM16Mission({game,characterId,campaign:!params.has('aerial'),pweisEnabled:!params.has('aerial')&&art.pweisEnabled(),hooks:{pweis:s=>art.setPweis(s),
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on)}});
@@ -305,8 +307,14 @@ function snapCamera(){
   const nearest=smoothShoulderBoom(camera,shoulderClearance(start,end,collisions),game.time,start);
   camera.position.set(start.x+(end.x-start.x)*nearest,start.y+(end.y-start.y)*nearest,start.z+(end.z-start.z)*nearest);
  }
- if(view==='fps')applyFPSCameraMotion(camera,game,{tracked:!!xr?.active});camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ if(view==='fps')applyFPSCameraMotion(camera,game,{tracked:!!xr?.active});camera.updateProjectionMatrix();
+ // The camera is current for aiming; the renderer will propagate its transform
+ // to the viewmodel once. Avoid forcing the complete weapon hierarchy twice.
+ camera.updateWorldMatrix(true,false);
  weapon.visible=view==='fps';if(playerRig?.model)playerRig.model.root.visible=view==='third';
+ // Same as the N19 campaign reference: viewmodel fill lights are only
+ // relevant when the FPS weapon is visible, not during shoulder-camera play.
+ for(const light of Object.values(camera.userData.viewmodelLight||{}))light.visible=weapon.visible;
 }
 function changeView(next=view==='fps'?'third':'fps'){
  if(xr?.active)return false;
@@ -343,6 +351,9 @@ function updateSoldier(dt,moving,sprint,firing,aiming3P=false,suppressed=false){
   model.gun.userData.setCombatState?.({weaponSpec:game.weapon,nanoReload:game.nanoReloading,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,reloading:game.reloadRemaining>0,
    reloadProgress:game.weapon.reload?1-game.reloadRemaining/game.weapon.reload:0,charge:game.charge});
   const travel=campaignHeroMotion(game,{dt,sprintHint:sprint,ground:view==='third'&&!xr?.active,suppressed});
+  // Keep the presentation clock, equipment, position and gameplay current in
+  // FPS, but do not evaluate the concealed third-person rig each frame.
+  if(view==='fps'&&!xr?.active)return;
   model.animate(game.time,travel.moving,weaponFeel.state.pitch,0,Number(firing),dt,{...heroFlightFlags(game.player),...travel,firing:!!firing,aim:aimBlend>.2,...tpsAimFrame(T,{camera,enabled:view==='third'&&!xr?.active,aiming:aiming3P||firing,game,enemies:activeCampaignEnemies(game)})});
  }catch(error){console.warn('M16 / animation',error);scene.remove(model.root);playerRig=null;}
 }
@@ -402,6 +413,7 @@ function updateActors(dt){
 const suitLock=createSuit6TargetLock(T,{traceEnemyHit}),suitLockRay=new T.Vector3();
 window.addEventListener('blur',()=>suitLock.clear());
 function gameTick(dt){
+ collisionBudget?.sync();
  const xc=xr?.active?xr.controls:null;
  const controls=xc?{moveX:xc.x,moveZ:xc.z,lookX:0,lookY:0,jump:xc.jump,jumpPressed:xc.jumpPressed,interact:xc.interact,aim:xc.aim,fire:xc.fire,sprint:xc.sprint,melee:xc.melee,charge:xc.charge}
   :pinkControls.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
@@ -530,7 +542,7 @@ function animation(t,frame){
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
-  try{updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation});tightDrawCull?.begin(!xr?.active);const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
  }
@@ -563,7 +575,7 @@ async function boot(){
   const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
   compactByDefault=compactMissionArt(profile,activeQuality);
   if((profile.economy||n16MobileGeometry(profile,{inspection:params.has('aerial')||creatorMode(params)==='control'}))&&!params.has('aerial')&&creatorMode(params)!=='control')compactHeroTextures??=createRefugeHeroTextureLoader(T,512);
-  const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
+  const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,celRefuge:n16MobileGeometry(profile,{inspection:params.has('aerial')||creatorMode(params)==='control'}),antialias:profile.antialias&&!low()}});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
@@ -574,6 +586,7 @@ async function boot(){
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);resize();enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(profile);
   await art.ready;
+  if(n16MobileGeometry(profile,{inspection:params.has('aerial')||creatorMode(params)==='control'}))tightDrawCull=installN16TightDrawCull(T,renderer,art.root,camera);
   if(creatorMode(params)==='control'){
    resize();
    const {startCreatorInspection,inspectionWaypoints}=await import('./creator-inspection.js');
@@ -594,7 +607,7 @@ async function boot(){
   $('renderer').textContent=rendererLabel(renderer);
   bootStep='premier rendu';status.textContent='Premier rendu…';window.__pwDiag?.phase?.('premier rendu');
   await arrivalPresentation.prepare(renderer,camera);
-  startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
+  startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});tightDrawCull?.begin();
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
   bootStep='prêt';window.__pwDiag?.phase?.('prêt');document.documentElement.dataset.m16Revision='m16-memoire-v1';hud.hidden=false;started=true;requestAnimationFrame(animation);
   touchControls=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!changeView('fps'):view==='fps'&&!!changeView('third'),onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
@@ -674,7 +687,7 @@ window.__PINK_M16=Object.freeze({
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,pweis:mission?.pweis,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
+  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),localCollision:collisionBudget?.stats(),tightDrawCull:tightDrawCull?.stats(),render:renderer?.info?.render}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{cover:()=>playerCover.snapshot(),architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
@@ -684,4 +697,4 @@ window.__PINK_M16=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();collisionBudget?.dispose();tightDrawCull?.dispose();}});

@@ -21,7 +21,7 @@ const arButton = $('ar-launch'), modelViewer = $('model');
 const galleryProfile={...graphicsProfile(navigator,'high',true),preserveFrameEffects:true};
 const renderer = new WebGPURenderer({canvas, antialias: galleryProfile.antialias, alpha: false, forceWebGL:true});
 const rendererReady=renderer.init().then(()=>{installShadowReach(renderer);installRenderBudget(renderer,galleryProfile);});
-const galleryBuildVersion='armurerie-ceramique-2026';
+const galleryBuildVersion='armurerie-gold-blender-2026';
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.22;
@@ -225,35 +225,13 @@ async function actualObject(name){
  }
  if(Object.hasOwn(weaponNames,name)){
   const index=weaponNames[name];
-  const {createWeaponModels,createNovaSight,WEAPON_FRAME}=await import('./weapons.js');
-  const models=createWeaponModels(armoryPalette);
-  const model=models[index];
-  if(!model)throw Error('Arme absente du moteur');
-  if(index===4){
-   // Même installation GLB, carénage, optique et afficheur que dans buildGun.
-   const {installKenneyBlasters}=await import('./kenney-blasters.js');
-   const {attachNovaAmmo}=await import('./nova-ammo-display.js');
-   let display;
-   await new Promise((resolve,reject)=>{
-    const progress=installKenneyBlasters(models,models.map(root=>[...root.children]),WEAPON_FRAME,(i,skin)=>{
-     if(i!==4)return;
-     try{
-      if(skin.getObjectByName('NOVA / carénage Spectre')){display=attachNovaAmmo(skin);display.setAmmo(4);}
-      if(!skin.userData.optic)skin.add(createNovaSight(armoryPalette));
-      clearInterval(timer);resolve();
-     }catch(error){clearInterval(timer);reject(error);}
-    });
-    const timer=setInterval(()=>{if(progress.failed){clearInterval(timer);reject(Error('NOVA : modèle actif indisponible'));}},50);
-   });
-   return {root:model,source:'NOVA · Armurerie 2026 · carénage et jauge actifs du jeu',dispose:()=>display?.dispose()};
-  }
-  if(index===5){
-   const {createEnergyBlade}=await import('./energy-blade.js');
-   const blade=createEnergyBlade(0xff80b2);blade.root.position.y=WEAPON_FRAME[5].muzzle[1];
-   blade.deployInstant(0);model.add(blade.root);
-   return {root:model,source:'ÉCLIPSE-01 · Armurerie 2026 · lame énergétique active GHJU',dispose:()=>blade.dispose()};
-  }
-  return {root:model,source:'Armurerie 2026 · modèle 3D actif du jeu'};
+  const [{WEAPON_FRAME},{replaceGoldModel}]=await Promise.all([import('./weapons.js'),import('./armory-gold.js')]);
+  const model=new T.Group();model.name=name;model.userData.frame=WEAPON_FRAME[index];
+  if(index===7){const right=new T.Group(),left=new T.Group();right.name='DUO right';left.name='DUO left';left.position.x=-.44;left.scale.x=-1;model.add(right,left);}
+
+  const skin=await replaceGoldModel(model,index,WEAPON_FRAME[index],[...model.children],{gallery:true});
+  if(index===5)return {root:model,source:'ÉCLIPSE-01 · Armurerie Gold Blender · lame rose de la planche validée'};
+  return {root:model,source:'Armurerie Gold Blender · planche validée'};
  }
  throw Error('Aucun modèle 3D actif n’est associé à '+name);
 }

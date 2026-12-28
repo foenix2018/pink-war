@@ -10,7 +10,8 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function partnerGround(game, x, z, elevation) {
   const y = game.surfaceHeight(x, z, game.time, elevation + STEP);
   if (!Number.isFinite(y) || Math.abs(y - elevation) > STEP + .025) return null;
-  for (const b of game.obstacles) {
+  const obstacles=game.localObstacleCandidates?.({x,z},undefined,PARTNER_RADIUS)??game.obstacles;
+  for (const b of obstacles) {
     const base = b.y || 0, top = base + b.height;
     if (!solidCollider(b) || b.walkableSurface || top <= y + .02 || base >= y + 1.8) continue;
     if (b.stairBody && Math.abs(x - b.x) < b.hx - .08 && top <= y + .62) continue;
@@ -117,7 +118,9 @@ export function moveHeroPartner(game, actor, vx, vz, dt) {
   const slices = Math.max(1, Math.ceil(Math.hypot(vx, vz) * dt / .079));
   for (let i = 0; i < slices; i++) {
     const x = actor.x, z = actor.z;
-    moveInArena(actor, vx * dt / slices, vz * dt / slices, PARTNER_RADIUS, game.obstacles);
+    const dx=vx*dt/slices,dz=vz*dt/slices;
+    const obstacles=game.localObstacleCandidates?.(actor,{x:x+dx,z:z+dz},PARTNER_RADIUS)??game.obstacles;
+    moveInArena(actor, dx, dz, PARTNER_RADIUS, obstacles);
     const point = partnerGround(game, actor.x, actor.z, actor.elevation);
     const p = game.player;
     const crowding = Math.abs(p.elevation - actor.elevation) < .55 && distance(actor, p) < .92 && distance(actor, p) < Math.hypot(x - p.x, z - p.z);

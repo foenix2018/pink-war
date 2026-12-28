@@ -1,0 +1,49 @@
+{
+  "id": "ares-x9",
+  "reference_file": "ARES_X9",
+  "gltf_axes": {
+    "forward": "+X",
+    "up": "+Y",
+    "broadside": "+Z"
+  },
+  "anchors": {
+    "grip": [
+      -0.303156,
+      -0.027022,
+      -0.0
+    ],
+    "muzzle": [
+      0.57,
+      0.055733,
+      -0.0
+    ],
+    "optic": [
+      -0.169733,
+      0.152,
+      -0.0
+    ]
+  },
+  "parts": 34,
+  "triangles": 6272,
+  "reference_size_px": [
+    705,
+    398
+  ],
+  "source_rect_px": [
+    24.0,
+    96.0,
+    699.0,
+    362.0
+  ],
+  "broadside_center_blender": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "orthographic_span": 1.2768,
+  "scene_render_px": [
+    720,
+    440
+  ],
+  "note": "Exterior only. Hidden surfaces interpreted in 3D. No internal mechanism."
+}

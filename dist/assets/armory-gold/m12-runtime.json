@@ -1,0 +1,53 @@
+{
+  "id": "m12-runtime",
+  "reference_file": "M-12",
+  "gltf_axes": {
+    "forward": "+X",
+    "up": "+Y",
+    "broadside": "+Z"
+  },
+  "anchors": {
+    "grip": [
+      -0.130429,
+      -0.014422,
+      -0.0
+    ],
+    "muzzle": [
+      0.378746,
+      0.014422,
+      -0.0
+    ],
+    "optic": [
+      -0.001254,
+      0.080891,
+      -0.0
+    ]
+  },
+  "parts": 15,
+  "triangles": 3308,
+  "reference_size_px": [
+    705,
+    398
+  ],
+  "source_rect_px": [
+    54.0,
+    121.0,
+    660.0,
+    284.0
+  ],
+  "broadside_center_blender": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "orthographic_span": 0.8512000000000001,
+  "scene_render_px": [
+    720,
+    440
+  ],
+  "note": "Exterior only. Hidden surfaces interpreted in 3D. No internal mechanism.",
+  "visual_nodes": [
+    "M12 pump"
+  ],
+  "visual_nodes_note": "Exterior decorative animation surfaces only; default pose matches approved source. For VORTEX, intervals are 36 logical UV slices per side, not painted extra divisions. Each side pair shares its material; use visible=false to extinguish a slice."
+}

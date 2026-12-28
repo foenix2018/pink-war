@@ -1,14 +1,17 @@
 import {eligibleN15Residual,geometryKey} from './m15-residual-rules.js?v=2';
+import {orderedShardDownload,fetchN16Asset as fetchCampaignAsset} from './n16-startup-budget.js';
 const keyFor=o=>geometryKey(o.geometry)+(Array.isArray(o.material)?'_m'+o.material.length:'_s');
 function freeSource(s){const geometries=new Set(),materials=new Set(),textures=new Set();s?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){materials.add(mat);for(const v of Object.values(mat))if(v?.isTexture)textures.add(v);}});geometries.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());textures.forEach(x=>x.dispose());}
 // The physical geometry is authored in Blender and swapped onto the exact original game
 // meshes. Original transforms, materials, UV textures, state, collision and animation remain.
-export async function prepareN15Residual(T,scene,{low}){
- let roots=[],lookup=new Map(),disposed=false;
+export async function prepareN15Residual(T,scene,{low,onProgress=()=>{},fetchTimeout=24000,phaseTimeout=60000}){
+ let roots=[],lookup=new Map(),disposed=false;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),phaseTimeout);
  try{
   const {GLTFLoader}=await import('./vendor/s19-gltf-loader.js');
-  const tag=low?'compact':'full',base=new URL('./assets/m15/obj/',import.meta.url),resp=await fetch(new URL('n15-residual-'+tag+'.json',base));if(!resp.ok)throw Error('Missing manifest');const manifest=await resp.json();
-  const names=[...new Set(Object.values(manifest.audit).map(r=>r.asset))];
+  const tag=low?'compact':'full',base=new URL('./assets/m15/obj/',import.meta.url);
+  const manifest=await fetchCampaignAsset(new URL('n15-residual-'+tag+'.json',base),{signal:controller.signal,timeout:fetchTimeout,read:r=>r.json()});
+  const byAsset=new Map();for(const [key,r] of Object.entries(manifest.audit)){if(!byAsset.has(r.asset))byAsset.set(r.asset,[]);byAsset.get(r.asset).push([key,r]);}
+  const names=[...byAsset.keys()];
   function assemble(parts,source,key){
    const geometries=parts.map(part=>{const n=source.getObjectByName(part.node);if(!n?.isMesh)throw Error('No Blender source '+part.node);const g=n.geometry.clone().applyMatrix4(n.matrixWorld);return {g,slot:part.materialIndex};});
    if(geometries.length===1){const {g,slot}=geometries[0];for(const k of ['uv','uv1','uv2']){const a=g.attributes[k];if(a)for(let i=0;i<a.count;i++)a.setY(i,1-a.getY(i));}g.clearGroups();g.addGroup(0,g.index?.count||g.attributes.position.count,slot);g.computeBoundingBox();g.computeBoundingSphere();g.name='N15 Blender '+key;return g;}
@@ -20,19 +23,19 @@ export async function prepareN15Residual(T,scene,{low}){
     for(let i=0;i<ni;i++)idx[io+i]=vo+(g.index?g.index.getX(i):i);out.addGroup(io,ni,slot);vo+=nv;io+=ni;g.dispose();}
    for(const [k,stride] of attrs)out.setAttribute(k,new T.BufferAttribute(data.get(k),stride));out.setIndex(new T.BufferAttribute(idx,1));out.computeBoundingBox();out.computeBoundingSphere();out.name='N15 Blender '+key;return out;
   }
-  // Read one gzip GLB shard at a time (rather than retaining every original and copy).
-  // Same lossless transport as the project's existing PWM. Safari fallback is preexisting fflate.
-  for(const name of names){
-   const response=await fetch(new URL(name,base));if(!response.ok)throw Error('Missing Blender shard '+name);
-   let bytes=await response.arrayBuffer();
+  // Like N16, overlap only compressed downloads; retain a single decoded
+  // source scene at a time. No change to authored geometry or collision state.
+  // The largest terrain shard may be 1.8 MB: allow enough time for cellular.
+  await orderedShardDownload(names,name=>fetchCampaignAsset(new URL(name,base),{signal:controller.signal,timeout:fetchTimeout}),async(name,downloaded,index,total)=>{
+   let bytes=downloaded;
    if(String.fromCharCode(...new Uint8Array(bytes,0,4))!=='glTF'){
     if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     else{const {gunzipSync}=await import('./vendor/fflate.module.js');const raw=gunzipSync(new Uint8Array(bytes));bytes=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);}
    }
    const gltf=await new GLTFLoader().parseAsync(bytes,base.href),source=gltf.scene;source.updateMatrixWorld(true);roots.push(source);
-   for(const [key,r] of Object.entries(manifest.audit))if(r.asset===name)lookup.set(key,{g:assemble(r.parts,source,key),record:r});
-   freeSource(source);roots.pop();
-  }
+   for(const [key,r] of byAsset.get(name))lookup.set(key,{g:assemble(r.parts,source,key),record:r});
+   freeSource(source);roots.pop();onProgress(index,total);
+  },{width:3});
   const report={ready:true,active:false,variant:tag,expected:manifest.expectedPlacements,referencePlacements:manifest.expectedPlacements,expectedInstances:manifest.expectedInstances,matchedInstances:0,unique:lookup.size,transport:manifest.transport,compressedBytes:manifest.compressedBytes,rawBytes:manifest.rawBytes,matched:0,unmatched:[],roles:{},sourceTriangles:0,blenderTriangles:0};
   function apply(){if(disposed||report.active)return report.active;const candidates=[];scene.traverse(o=>{const role=eligibleN15Residual(o);if(role)candidates.push({o,role,key:keyFor(o)});});
    for(const {o,role,key} of candidates)if(!lookup.has(key))report.unmatched.push({role,key,name:o.name});
@@ -49,5 +52,5 @@ export async function prepareN15Residual(T,scene,{low}){
   }
   function dispose(){if(disposed)return;disposed=true;for(const {g} of lookup.values())g.dispose();lookup.clear();}
   return {report,apply,dispose};
- }catch(e){for(const r of roots)freeSource(r);for(const {g}of lookup.values())g.dispose();console.warn('N15 résidu Blender — géométrie originale conservée',e.message);return null;}
+ }catch(e){controller.abort();for(const r of roots)freeSource(r);for(const {g}of lookup.values())g.dispose();console.warn('N15 résidu Blender — géométrie originale conservée',e.message);return null;}finally{clearTimeout(timer);}
 }

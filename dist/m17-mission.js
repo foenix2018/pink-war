@@ -8,11 +8,23 @@ import * as L from './m17-layout.js?v=estrade-aegis-17-1';
 import {VEILLE_POST,posteBox} from './m17-veille.js';
 import {createReliefProgress} from './m17-relief-local.js?v=1';
 const noop=()=>{};
+export const m17CheckpointKey=(hero,campaign)=>(campaign?'pink-wars-m17-checkpoint-v1-':'pink-wars-preview-m17-checkpoint-v1-')+hero;
+export function readM17Checkpoint(storage,{characterId='ghju',campaign=true}={}){
+ try{
+  const p=JSON.parse(storage?.getItem(m17CheckpointKey(characterId,campaign))||'null');
+  if(p?.version!==1||!Number.isInteger(p.stage)||p.stage<0||p.stage>=L.INTERACTIONS.length||!Array.isArray(p.done)||p.done.length!==p.stage||!p.done.every((id,i)=>id===L.INTERACTIONS[i].id))return null;
+  return {version:1,stage:p.stage,done:[...p.done],reads:(Array.isArray(p.reads)?p.reads:[]).filter(id=>L.EXPLORATION_LOGS.some(i=>i.log===id))};
+ }catch{return null;}
+}
+export function m17BootCheckpoint(storage,{characterId='ghju',campaign=true,resume=true,inspection=false}={}){
+ const p=resume&&!inspection?readM17Checkpoint(storage,{characterId,campaign}):null;
+ return p?L.STAGES[p.stage].checkpoint:L.START;
+}
 export function createM17Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,campaign=false,pweisEnabled=false}={}){
  const zones=createZoneProgression(17,L);
  const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,resonance:noop,read:noop,pweis:noop,...hooks};
  const done=new Set(),reads=new Set(),groups=new Map(),local=createReliefProgress(pweisEnabled);let stage=0,completed=false,hold=null,serial=17000,resonance=false;
- const key=(campaign?'pink-wars-m17-checkpoint-v1-':'pink-wars-preview-m17-checkpoint-v1-')+characterId;
+ const key=m17CheckpointKey(characterId,campaign);
  const save=()=>{try{storage?.setItem(key,JSON.stringify({version:1,stage,done:[...done],reads:[...reads]}));}catch{}};
  function world(){const cols=[...L.buildCollisions(),posteBox(),local.barrierBox(),local.kitBox()].filter(Boolean);game.replaceObstacles(cols);h.setObstacles(cols);h.setLine(!done.has('truth'));}
  function place(p){Object.assign(game.player,{x:p.x,z:p.z,elevation:game.surfaceHeight(p.x,p.z,game.time,p.y+.3),grounded:true,verticalSpeed:0,yaw:p.yaw||0});}
@@ -27,7 +39,7 @@ export function createM17Mission({game,characterId='ghju',hooks={},storage=globa
  function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);world();if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function begin(it){h.read(it.id);if(L.HOLDS[it.id]){const total=stageCycleSeconds(17,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false};h.say(it.id);h.cue('hold');if(it.id==='truth')setResonance(true);}else advance();}
  const api={get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[...reads];},get opened(){return[];},get pending(){return[];},get n08(){return null;},get resonance(){return resonance;},get pweis(){return local.snapshot(L.STAGES[stage].id);},get hold(){return hold&&hold.total>0?{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:hold.total}:null;},groups:()=>Object.fromEntries([...groups].map(([id,units])=>[id,{deployed:units.length,alive:alive(id)}])),alive,
- start({resume=false}={}){done.clear();reads.clear();stage=0;completed=false;if(resume)try{const p=JSON.parse(storage?.getItem(key)||'null');if(p?.version===1&&Number.isInteger(p.stage)&&p.stage>=0&&p.stage<L.INTERACTIONS.length&&p.done?.length===p.stage&&p.done.every((id,i)=>id===L.INTERACTIONS[i].id)){stage=p.stage;for(const id of p.done)done.add(id);for(const id of p.reads||[])if(L.EXPLORATION_LOGS.some(i=>i.log===id))reads.add(id);}}catch{}fresh(L.STAGES[stage].checkpoint);setStage(stage);
+ start({resume=false}={}){done.clear();reads.clear();stage=0;completed=false;if(resume){const p=readM17Checkpoint(storage,{characterId,campaign});if(p){stage=p.stage;for(const id of p.done)done.add(id);for(const id of p.reads)reads.add(id);}}fresh(L.STAGES[stage].checkpoint);setStage(stage);
   // A return to a later checkpoint keeps the local objective, not the arrival briefing.
   if(stage===0)h.say('intro');
  },

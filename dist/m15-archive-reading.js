@@ -3,6 +3,7 @@ import {parsePWM} from './blender-models.js';
 import {gunzipSync} from './vendor/fflate.module.js';
 import {createContactShadows} from './contact-shadows.js';
 import {watchShadows} from './shadow-options.js';
+import {fetchN16Asset as fetchCampaignAsset} from './n16-startup-budget.js';
 
 export const ARCHIVE_READING=Object.freeze({
  'lab-suite-0-furn-0':{asset:new URL('./assets/m15/chimie-spectrometrie.pwm.gz',import.meta.url),yaw:Math.PI},
@@ -51,7 +52,22 @@ export const ARCHIVE_READING=Object.freeze({
  'evac-shelter-1-console':{asset:new URL('./assets/m15/abri-reserve-evac.pwm.gz',import.meta.url),yaw:-Math.PI/2,ceiling:3.4},
 });
 
-export function attachArchiveReading(T,parent,plans,renderFallback,{fetchImpl=globalThis.fetch,steelSurface,photoKit=null,catalog=ARCHIVE_READING,fetchTimeout=6000}={}){
+// Only opted-in chapter loaders use a bounded queue. Start each asset's
+// deadline when it obtains a slot, not while the browser waits behind dozens
+// of competing requests. A whole-phase deadline preserves recovery on 4G.
+export function createArchiveDownloadQueue(fetchImpl,{concurrency=3,fetchTimeout=12000,phaseTimeout=18000}={}){
+ const controller=new AbortController(),waiting=[];let active=0,ended=false;
+ const width=Math.max(1,Math.min(4,Number(concurrency)||1));
+ function stop(){if(ended)return;ended=true;clearTimeout(timer);controller.abort();while(waiting.length)waiting.shift().reject(new Error('Mobilier : délai du secteur dépassé'));}
+ const timer=setTimeout(stop,phaseTimeout);
+ function pump(){while(!ended&&active<width&&waiting.length){const job=waiting.shift();active++;
+  fetchCampaignAsset(job.asset,{fetchFile:fetchImpl,signal:controller.signal,timeout:fetchTimeout})
+   .then(job.resolve,job.reject).finally(()=>{active--;pump();});
+ }}
+ function get(asset){return new Promise((resolve,reject)=>{if(ended){reject(new Error('Mobilier : téléchargement interrompu'));return;}waiting.push({asset,resolve,reject});pump();});}
+ return {get,stop,finish(){clearTimeout(timer);}};
+}
+export function attachArchiveReading(T,parent,plans,renderFallback,{fetchImpl=globalThis.fetch,steelSurface,photoKit=null,catalog=ARCHIVE_READING,fetchTimeout=6000,downloadConcurrency=0,phaseTimeout=18000}={}){
  const group=new T.Group();group.name='PINK / Mobilier des annexes';parent.add(group);
  const make=(color,emissive,roughness=.64,metalness=.27)=>new T.MeshStandardMaterial({color,roughness,metalness,emissive,emissiveIntensity:.24});
  const mat={dark:make(0x293740,0x354752),steel:make(0x8c9497,0x8b948b),tan:make(0xaf835a,0x896a55,.83,.03),paper:make(0xe4ddbb,0x998e6d,.86,.02),slate:make(0x51656c,0x374b56),screen:make(0x6daaa5,0x44877c,.25,.13),pane:new T.MeshPhysicalMaterial({color:0x9bd3e5,transparent:true,opacity:.22,roughness:.2,metalness:.06,depthWrite:false})};
@@ -68,12 +84,13 @@ export function attachArchiveReading(T,parent,plans,renderFallback,{fetchImpl=gl
  shadow.mesh.userData.noWorldShadow=true;
  const unwatch=watchShadows(on=>{if(on)shadow.update(data.map(p=>({x:p.x,y:p.y+.021,z:p.z,w:p.w+.27,d:p.d+.26})));});
  let disposed=false;
- const sources=new Map();
+ const sources=new Map(),downloads=downloadConcurrency?createArchiveDownloadQueue(fetchImpl,{concurrency:downloadConcurrency,fetchTimeout,phaseTimeout}):null;
  function obtain(asset){
   if(!sources.has(asset.href))sources.set(asset.href,(async()=>{
-   const r=await fetchImpl(asset,{signal:globalThis.AbortSignal?.timeout?.(fetchTimeout)});
-   if(!r.ok)throw Error('Mobilier indisponible');
-   const packed=new Uint8Array(await r.arrayBuffer());
+   let bytes;
+   if(downloads)bytes=await downloads.get(asset);
+   else{const r=await fetchImpl(asset,{signal:globalThis.AbortSignal?.timeout?.(fetchTimeout)});if(!r.ok)throw Error('Mobilier indisponible');bytes=await r.arrayBuffer();}
+   const packed=new Uint8Array(bytes);
    if(packed.length>42000)throw Error('Mobilier hors budget');
    const raw=gunzipSync(packed);return {buffer:raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),bytes:packed.length};
   })());
@@ -95,6 +112,6 @@ export function attachArchiveReading(T,parent,plans,renderFallback,{fetchImpl=gl
    fallback.dispose();fallbacks.delete(fallback);
    states[p.id]={mode:'blender',triangles:model.triangles,bytes};return true;
   }catch(error){states[p.id].reason=error.name;return false;}
- }));
- return {ready,stats:()=>states,dispose(){if(disposed)return;disposed=true;sources.clear();unwatch();shadow.dispose();for(const f of fallbacks)f.dispose();group.traverse(o=>o.geometry?.dispose());Object.values(mat).forEach(m=>m.dispose());for(const m of finishMaterials.values())m.dispose();finishMaterials.clear();group.removeFromParent();}};
+ })).finally(()=>downloads?.finish());
+ return {ready,stats:()=>states,dispose(){if(disposed)return;disposed=true;downloads?.stop();sources.clear();unwatch();shadow.dispose();for(const f of fallbacks)f.dispose();group.traverse(o=>o.geometry?.dispose());Object.values(mat).forEach(m=>m.dispose());for(const m of finishMaterials.values())m.dispose();finishMaterials.clear();group.removeFromParent();}};
 }

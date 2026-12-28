@@ -1,0 +1,59 @@
+{
+  "id": "eclipse-01-hilt-blue",
+  "reference_file": "ECLIPSE-01",
+  "gltf_axes": {
+    "forward": "+X",
+    "up": "+Y",
+    "broadside": "+Z"
+  },
+  "anchors": {
+    "grip": [
+      -0.294211,
+      -0.002743,
+      -0.0
+    ],
+    "muzzle": [
+      -0.088469,
+      0.002743,
+      -0.0
+    ],
+    "optic": [
+      -0.115901,
+      0.002743,
+      -0.0
+    ],
+    "blade_tip": [
+      0.428628,
+      0.012344,
+      -0.0
+    ],
+    "blade_base": [
+      -0.091212,
+      0.004115,
+      -0.0
+    ]
+  },
+  "parts": 5,
+  "triangles": 1392,
+  "reference_size_px": [
+    705,
+    398
+  ],
+  "source_rect_px": [
+    46.0,
+    52.0,
+    296.0,
+    114.0
+  ],
+  "broadside_center_blender": [
+    -0.258548644338118,
+    0.0,
+    0.0
+  ],
+  "orthographic_span": 0.3840510366826157,
+  "scene_render_px": [
+    720,
+    440
+  ],
+  "note": "Exterior only. Hidden surfaces interpreted in 3D. No internal mechanism."
+}

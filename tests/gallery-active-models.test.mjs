@@ -22,7 +22,7 @@ test('Chaque arme en service a une fiche et un aperçu 3D',()=>{
   assert.ok(html.includes('"'+weapon.name+'"'),'Absent de la galerie: '+weapon.name);
   assert.ok(viewer.includes("'"+weapon.name+"'"),'Absent du viewer 3D: '+weapon.name);
  }
- assert.ok(existsSync(new URL('../dist/assets/pink-war/blaster-p-mk4.glb',import.meta.url)),'NOVA MK4 doit être disponible');
+ assert.ok(existsSync(new URL('../dist/assets/armory-gold/nova.glb',import.meta.url)),'NOVA Gold Blender doit être disponible');
 });
 test('Les personnages et les ennemis actifs sont représentés',()=>{
  for(const name of ['GHJU','LYLU','GAB-1','CAR-14','REC-01','SE-03','SY-05','P-07','SP-09','R-11','BR-11','TR-15','RPT-17','S-19'])assert.ok(html.includes('"'+name+'"'));

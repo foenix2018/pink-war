@@ -4,14 +4,13 @@ import {readFileSync,existsSync,statSync} from 'node:fs';
 const read=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
 const carousel=read('weapon-carousel.js'),css=read('weapon-carousel.css'),hud=read('combat-hud.js'),journal=read('controller-journal.js');
 
-test('chaque arme dessinée du carrousel a sa silhouette légère',()=>{
- for(const id of [0,1,2,3,4,6,8,10]){
-  const file=new URL(`../dist/art/weapon-carousel/${id}.webp`,import.meta.url);
-  assert.ok(existsSync(file),'silhouette '+id);assert.ok(statSync(file).size<30000,'silhouette légère '+id);
+test('les onze armes approuvées ont leur propre rendu Blender WebP léger',()=>{
+ for(const id of ['vx9','nexus-v9','ares-x9','thorn','nova','eclipse-01','m12','vx9-duo','vortex-ar7','voltis-iem','silex-40']){
+  const file=new URL(`../dist/assets/armory-gold/${id}.webp`,import.meta.url);
+  assert.ok(existsSync(file),'silhouette '+id);assert.ok(statSync(file).size<48_000,'silhouette légère '+id);
  }
- assert.match(carousel,/7: 0/,'le VX-9 DUO réutilise le VX-9 dessiné deux fois');
+ assert.match(carousel,/return armoryArt\(index\)/);
 });
-
 test('le carrousel se commande au doigt, à la molette, au clavier, aux flèches et à la manette',()=>{
  assert.match(carousel,/SWIPE_PX = 30/);assert.match(carousel,/Math\.abs\(dy\) > Math\.abs\(dx\)/,'seul un geste vertical compte');
  assert.match(carousel,/dy < 0 \? 1 : -1/,'glisser vers le haut = arme suivante');

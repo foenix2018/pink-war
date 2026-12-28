@@ -1,3 +1,4 @@
+import {fetchN16Asset as fetchCampaignAsset} from './n16-startup-budget.js';
 // Only Chapter 15. Original Gold screen/beam/ring/silhouettes and their update
 // closures are retained untouched; the real Blender hardware swaps atomically.
 const near=(a,b)=>Math.abs(a-b)<1e-5;
@@ -11,7 +12,7 @@ function selectOriginals(post,frame){
  if(desk.some(x=>!x)||framed.some(x=>!x)||new Set(desk).size!==21||new Set(framed).size!==2)throw Error('Gold register source layout mismatch');
  return {desk,framed};
 }
-export function attachM15FamilyRegister(T,group,{compact}={}){
+export function attachM15FamilyRegister(T,group,{compact,fetchTimeout=16000}={}){
  const report={ready:false,active:false,variant:compact?'compact':'full',triangles:0,originalsRetained:true,originalMeshCount:0};
  if(group.userData.familyRegisterReady)return group.userData.familyRegisterReady;
  group.userData.familyRegisterBlender=report;
@@ -20,10 +21,16 @@ export function attachM15FamilyRegister(T,group,{compact}={}){
   try{
    const post=group.getObjectByName('PosteDuRegistreFamilial'),frame=group.getObjectByName('CadrePhotoFamille');
    if(!post||!frame)throw Error('Original Gold register missing');const old=selectOriginals(post,frame);
-   const base=new URL('./assets/m15/obj/',import.meta.url),res=await fetch(new URL('n15-family-register.json',base));if(!res.ok)throw Error('Family register manifest');
-   const manifest=await res.json(),{GLTFLoader}=await import('./vendor/s19-gltf-loader.js');
-   const assets=await fetch(new URL('n15-family-register'+(compact?'-compact':'')+'.glb.gz',base));if(!assets.ok)throw Error('Family register GLB unavailable');
-   let bytes=await assets.arrayBuffer();if(String.fromCharCode(...new Uint8Array(bytes,0,4))!=='glTF'){
+   const base=new URL('./assets/m15/obj/',import.meta.url);
+   // Fetch the independent manifest, authored GLB and loader concurrently.
+   // Keep the original register until the two exact hardware parts validate.
+   const controller=new AbortController();let manifest,bytes,GLTFLoader;
+   try{[manifest,bytes,{GLTFLoader}]=await Promise.all([
+    fetchCampaignAsset(new URL('n15-family-register.json',base),{signal:controller.signal,timeout:fetchTimeout,read:r=>r.json()}),
+    fetchCampaignAsset(new URL('n15-family-register'+(compact?'-compact':'')+'.glb.gz',base),{signal:controller.signal,timeout:fetchTimeout}),
+    import('./vendor/s19-gltf-loader.js')
+   ]);}catch(error){controller.abort();throw error;}
+if(String.fromCharCode(...new Uint8Array(bytes,0,4))!=='glTF'){
     if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     else{const {gunzipSync}=await import('./vendor/fflate.module.js');const raw=gunzipSync(new Uint8Array(bytes));bytes=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);}
    }

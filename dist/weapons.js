@@ -9,7 +9,7 @@ import * as T from './vendor/three.webgpu.min.js';
 import { Assembly, bevelBox, profile, turned, matrix } from './geo.js';
 import { createGlove } from './hands.js';
 import { createEnergyBlade } from './energy-blade.js';
-import { installKenneyBlasters } from './kenney-blasters.js';
+import { installGoldWeapons, updateGoldVisual } from './armory-gold.js';
 import {attachNovaAmmo} from './nova-ammo-display.js';
 import {createM12Shotgun,M12_FRAME,M12_HOLD} from './m12-shotgun.js';
 import {dualRecoilPose} from './weapon-feel.js';
@@ -140,9 +140,9 @@ export const OPTICS = Object.freeze(Object.fromEntries(Object.entries(RAW_OPTICS
   const s = weaponFit(id);
   return [id, s === 1 ? o : Object.freeze({ ...o, y: o.y * s, z: o.z * s, radius: o.radius * s, eyeRelief: o.eyeRelief ?? Math.max(.12, o.radius * 7) })];
 })));
-const accessoryOptics=new Map();
+const accessoryOptics=new Map(),goldVisualOptics=new Map();
 export function weaponOptic(spec){
-  const base=OPTICS[spec?.id],part=WEAPON_PARTS.optic[spec?.optic];
+  const base=goldVisualOptics.get(spec?.id)||OPTICS[spec?.id],part=WEAPON_PARTS.optic[spec?.optic];
   if(!base||!part?.magnification)return base;
   const key=spec.id+':'+spec.optic;
   if(!accessoryOptics.has(key))accessoryOptics.set(key,{
@@ -788,6 +788,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
       g.userData.setFlash(false,time);return;
     }
     if(g.userData.index===6)models[6].userData.animate({time,kick,impulse,reloadProgress,reloading});
+    const goldModel=models[g.userData.index];if(goldModel?.userData.goldVisual)updateGoldVisual(goldModel,{ammo,capacity,pumpOffset:goldModel.getObjectByName('Ancien / M12 pump')?.position.z||0,pulse:Math.max(impulse,heat*.3)});
     // In a live loadout the armed core stays open while equipped, including between inputs.
     const eclipseArmed=weaponSpec?.melee===true?weaponSpec.phaseCore!==false:!!bladeHeld;
     blade?.update(time,g.userData.index===5&&eclipseArmed,mats.rose.color);
@@ -845,7 +846,7 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     for(let i=0;i<magazines.length;i++)if(magazines[i]){magazines[i].position.copy(magazineBind[i].position);magazines[i].rotation.copy(magazineBind[i].rotation);}
     if(g.userData.index===6&&index!==6)models[6].userData.resetAnimation();
     models.forEach((model, i) => model.visible = i === index);
-    const frame = WEAPON_FRAME[index],hold=index===6?FIT_M12_HOLD:AUTHORED_HOLD[index]|| (g.userData.kenneyAssets?.loadedByIndex?.[index]?KENNEY_HOLD[index]:null);
+    const frame = WEAPON_FRAME[index],hold=models[index].userData.goldVisual&&index===4?{palm:[0,0,0],support:frame.support,rake:0}:index===6?FIT_M12_HOLD:AUTHORED_HOLD[index]|| (g.userData.kenneyAssets?.loadedByIndex?.[index]?KENNEY_HOLD[index]:null);
     if(index===7){dualRight.add(hand,flash);dualLeft.add(support);support.scale.x=Math.abs(support.scale.x);}
     else {actionRoot.add(hand,support,flash);support.scale.x=-Math.abs(support.scale.x);}
     dualLeft.visible=index===7&&!!g.userData.showSupport&&!g.userData.leftArmBusy;leftFlash.visible=false;
@@ -885,34 +886,24 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
     g.userData.index = index;
     showNanoBody();
   };
-  g.userData.kenneyAssets=installKenneyBlasters(models,originalWeaponMeshes,WEAPON_FRAME,
+  let disposed=false;
+  g.userData.kenneyAssets=installGoldWeapons(models,originalWeaponMeshes,WEAPON_FRAME,
     (index,skin)=>{
       g.userData.kenneyVersion=(g.userData.kenneyVersion||0)+1;
-      if(index===4&&skin.getObjectByName('NOVA / carénage Spectre')){novaDisplay=attachNovaAmmo(skin);novaDisplay.setAmmo(novaAmmo);}
-      if(index===4&&!skin.userData.optic){skin.add(createNovaSight(mats));const {y,z,radius}=OPTICS.nova;skin.userData.optic={y,z,radius};}
-      // The sight stays round on a slimmed blaster.
-      const optic=optics[index],slim=models[index].scale.x;
-      if(optic){
-        if(skin.userData.optic){Object.assign(optic.cfg,skin.userData.optic);optic.glass.position.set(0,optic.cfg.y,optic.cfg.z);optic.glass.scale.setScalar(optic.cfg.radius);optic.glass.visible=true;models[index].userData.authoredOptic=true;}
-        else optic.glass.visible=false;
-        optic.reticle.visible=false;
-      }
-      // These cell rails belonged to the procedural receivers and otherwise
-      // float alongside the Kenney model. The real GLB is a closed assembly.
+      // The new visual is framed on its own artistic anchors; its skin is not
+      // overlaid with any of the previous carénage or decorative rails.
+      const optic=optics[index],id=WEAPON_FRAME[index].id;
+      if(skin.userData.optic&&OPTICS[id]){goldVisualOptics.set(id,{...OPTICS[id],...skin.userData.optic});for(const key of accessoryOptics.keys())if(key.startsWith(id+':'))accessoryOptics.delete(key);}
+      if(optic){syncOptic(index);optic.reticle.visible=false;}
+      if(index===7)syncOptic(7);
       const rail=batteries[index];if(rail){rail.visible=false;rail.userData.shell.visible=false;}
-      if(index===0){
-        // Both pistols reuse the approved production R9, including its textures.
-        // Replace just the visual nodes; the two glove skeletons stay private.
-        for(const carrier of [dualRight,dualLeft]){for(const child of [...carrier.children])if(child!==hand&&child!==support&&child!==flash&&child!==leftFlash)carrier.remove(child);const visual=models[0].clone();visual.visible=true;carrier.add(visual);}
-        models[7].userData.muzzle=[...models[0].userData.muzzle];
-        if(installed.has(7))g.userData.setWeaponParts(7,installed.get(7).spec,true);
-        if(g.userData.index===7)g.userData.setVariant(7);
-      }
+      const newMag=skin.getObjectByName('Reload magazine');
+      if(newMag){magazines[index]=newMag;magazineBind[index]={position:newMag.position.clone(),rotation:newMag.rotation.clone()};}
+      if(index===4&&skin.userData.ammoPanels){novaDisplay?.dispose();novaDisplay=attachNovaAmmo(skin,{panels:skin.userData.ammoPanels});novaDisplay.setAmmo(novaAmmo);}
       if(installed.has(index))g.userData.setWeaponParts(index,installed.get(index).spec,true);
       if(g.userData.index===index)g.userData.setVariant(index);
-    },KENNEY_HOLD,mats.steel.envMap);
+    },KENNEY_HOLD,mats.steel.envMap,{isDisposed:()=>disposed,accent:mats.rose?.color?.b>mats.rose?.color?.r?'blue':'pink'});
   g.userData.setVariant(0); g.userData.setLevel(1);
-  let disposed=false;
   g.userData.disposeDynamic=()=>{
     if(disposed)return;disposed=true;
     nanoCloud?.dispose();nanoCloud=null;nanoSwitch=null;revealNanoBody();

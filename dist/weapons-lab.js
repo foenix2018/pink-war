@@ -69,6 +69,6 @@ function frame(){const w=innerWidth,h=innerHeight,dpr=devicePixelRatio||1,aim=in
     camera.lookAt(model.localToWorld(aimTarget.set(0,cfg.y,cfg.z-1)));
   }
   gun.userData.setSight(inspectingAim&&weapon===4,camera);
-  renderer.render(scene,camera);frames++;const statusText=weapon===1?'NEXUS V9 · Mitraillette numérique · viseur transparent cyan':weapon===2?'ARES X9 · Châssis futuriste / optique numérique ×4 / bipied intégré':weapon===6?'M–12 · Graphite, acier satiné · Pompe mobile':weapon===0?'VX-9 Orbital · Viseur transparent et réticule cyan · Modèle V5':weapon===7?'GHJU · VX-9 DUO · Deux pistolets VX-9 · 12 + 12 cellules':weapon===4?'NOVA · Viseur reflex · Canon droit · Compteur latéral':weapon===8?'VORTEX AR-7 V5 · Métal satiné · viseur reflex transparent · 36 cellules roses':`${gun.userData.kenneyAssets.loaded}/5 blasters · Métal, céramique, polymère · Inspection libre`;if($('status').textContent!==statusText)$('status').textContent=statusText;requestAnimationFrame(frame);
+  renderer.render(scene,camera);frames++;const statusText=WEAPONS[weapon].name+' · Armurerie Gold Blender · '+gun.userData.kenneyAssets.loaded+'/'+gun.userData.kenneyAssets.total+' modèles chargés';if($('status').textContent!==statusText)$('status').textContent=statusText;requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
 window.__PINKWAR_ARMORY=Object.freeze({selectWeapon,selectCharacter:palette,snapshot:()=>({version:'3.54',frames,weapon,loaded:gun.userData.kenneyAssets.loaded,muzzle:gun.userData.flash.position.toArray()})});

@@ -1,0 +1,49 @@
+{
+  "id": "vx9-duo",
+  "reference_file": "VX-9_DUO",
+  "gltf_axes": {
+    "forward": "+X",
+    "up": "+Y",
+    "broadside": "+Z"
+  },
+  "anchors": {
+    "grip": [
+      -0.090909,
+      -0.059449,
+      -0.0
+    ],
+    "muzzle": [
+      0.159665,
+      0.029599,
+      -0.0
+    ],
+    "optic": [
+      -0.049723,
+      0.085436,
+      -0.0
+    ]
+  },
+  "parts": 24,
+  "triangles": 4456,
+  "reference_size_px": [
+    705,
+    398
+  ],
+  "source_rect_px": [
+    240.0,
+    18.0,
+    469.24,
+    192.40800000000002
+  ],
+  "broadside_center_blender": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "orthographic_span": 0.45814572738376613,
+  "scene_render_px": [
+    720,
+    440
+  ],
+  "note": "Exterior only. Hidden surfaces interpreted in 3D. No internal mechanism."
+}

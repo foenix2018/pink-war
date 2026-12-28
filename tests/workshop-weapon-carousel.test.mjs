@@ -4,6 +4,7 @@ import {readFileSync,statSync} from 'node:fs';
 import {workshopWeaponStats,carouselStep} from '../dist/workshop-weapon-carousel.js';
 import {terminalItems,isWeaponOptionPart} from '../dist/workshop-terminal-catalog.js';
 import {WEAPONS} from '../dist/game-logic.js';
+import {ARMORY_GOLD_IDS} from '../dist/armory-gold.js';
 
 test('la galerie boucle dans les deux sens sans changer le nombre de fiches',()=>{
  const n=WEAPONS.length;
@@ -24,13 +25,13 @@ test('valeurs tirées du jeu et distinctions pompe, duo, énergie, IEM et mêlé
 
 test('les onze armes ont un vrai portrait WebP distinct et léger',()=>{
  const seen=new Set();let total=0;
- for(const {id} of WEAPONS){
-  const url=new URL('../dist/assets/terminal/weapons/'+id+'.webp',import.meta.url),file=readFileSync(url);
+ for(const id of ARMORY_GOLD_IDS){
+  const url=new URL('../dist/assets/armory-gold/'+id+'.webp',import.meta.url),file=readFileSync(url);
   assert.equal(file.subarray(8,12).toString(),'WEBP',id);
   assert.ok(statSync(url).size<48_000,id);
   total+=file.length;seen.add(file.toString('base64'));
  }
- assert.equal(seen.size,WEAPONS.length);assert.ok(total<250_000);
+ assert.equal(seen.size,WEAPONS.length);assert.ok(total<350_000);
 });
 
 test('les viseurs sont installables même sans systèmes d’usure et de crans',()=>{

@@ -1,0 +1,68 @@
+{
+  "id": "nova",
+  "reference_file": "NOVA",
+  "gltf_axes": {
+    "forward": "+X",
+    "up": "+Y",
+    "broadside": "+Z"
+  },
+  "anchors": {
+    "grip": [
+      -0.154851,
+      -0.060082,
+      -0.0
+    ],
+    "muzzle": [
+      0.412522,
+      0.026634,
+      -0.0
+    ],
+    "optic": [
+      -0.084239,
+      0.129455,
+      -0.0
+    ],
+    "display": [
+      -0.055746,
+      0.0415,
+      0.040881
+    ],
+    "display_left": [
+      -0.060701,
+      0.0415,
+      0.040881
+    ],
+    "display_right": [
+      -0.060701,
+      0.0415,
+      -0.040881
+    ],
+    "display_size": [
+      0.105299,
+      0.034687
+    ]
+  },
+  "parts": 23,
+  "triangles": 3704,
+  "reference_size_px": [
+    705,
+    398
+  ],
+  "source_rect_px": [
+    22.0,
+    77.0,
+    692.0,
+    328.0
+  ],
+  "broadside_center_blender": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "orthographic_span": 0.9296000000000001,
+  "scene_render_px": [
+    720,
+    440
+  ],
+  "note": "Exterior only. Hidden surfaces interpreted in 3D. No internal mechanism."
+}

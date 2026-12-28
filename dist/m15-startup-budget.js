@@ -11,3 +11,12 @@ export function m15StartupBudget(profile,quality,{inspection=false}={}){
  return Object.freeze({compactArt,artQuality:light?'low':quality==='high'&&!compactArt?'high':'normal',
   heroTextureEdge:!inspection&&(phonePlay||profile.economy)?512:0});
 }
+
+// Do not leave Safari on a still cover indefinitely when a required asset
+// or rig has stalled. A rejected required stage goes through the existing
+// retry screen, without rendering a half-constructed world.
+export async function awaitM15StartupStage(task,label,timeout=45000){
+ let timer;
+ try{return await Promise.race([task,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' : délai dépassé. Vérifie la connexion puis réessaie.')),timeout);})]);}
+ finally{clearTimeout(timer);}
+}

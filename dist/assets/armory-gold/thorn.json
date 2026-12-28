@@ -1,0 +1,49 @@
+{
+  "id": "thorn",
+  "reference_file": "THORN",
+  "gltf_axes": {
+    "forward": "+X",
+    "up": "+Y",
+    "broadside": "+Z"
+  },
+  "anchors": {
+    "grip": [
+      -0.177226,
+      -0.082827,
+      -0.0
+    ],
+    "muzzle": [
+      0.405,
+      0.001218,
+      -0.0
+    ],
+    "optic": [
+      -0.107797,
+      0.132767,
+      -0.0
+    ]
+  },
+  "parts": 31,
+  "triangles": 4884,
+  "reference_size_px": [
+    705,
+    398
+  ],
+  "source_rect_px": [
+    22.0,
+    80.0,
+    687.0,
+    354.0
+  ],
+  "broadside_center_blender": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "orthographic_span": 0.9072000000000002,
+  "scene_render_px": [
+    720,
+    440
+  ],
+  "note": "Exterior only. Hidden surfaces interpreted in 3D. No internal mechanism."
+}

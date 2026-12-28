@@ -3,14 +3,14 @@
 // aux flèches du clavier, au bouton « ▲ ▼ » et à la manette ; le bouton rond du compagnon dans le HUD l'ouvre et le ferme.
 // Aucune règle de jeu ici : le module ne connaît que la liste des armes que le HUD lui donne et rappelle `onSelect` / `onConfirm`.
 import { weaponGlyph } from './combat-hud.js';
+import {armoryArt} from './armory-gold.js';
 
-// Silhouettes dessinées par arme (indice du jeu -> fichier). Les armes sans silhouette dessinée gardent le pictogramme du HUD.
-const ART = Object.freeze({ 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 6: 6, 7: 0, 8: 8, 10: 10 }); // 7 = VX-9 DUO : le VX-9 dessiné deux fois
+// Toutes les silhouettes sont des captures des mêmes modèles Gold Blender que le jeu.
 const DUO = 7;
 const SWIPE_PX = 30, WHEEL_MS = 190, SETTLE_MS = 240;
 
 export function weaponCarouselArt(index) {
-  return Object.prototype.hasOwnProperty.call(ART, index) ? new URL(`./art/weapon-carousel/${ART[index]}.webp`, import.meta.url).href : '';
+  return armoryArt(index);
 }
 
 export function createWeaponCarousel(doc, { onSelect = () => {}, onConfirm = () => {} } = {}) {

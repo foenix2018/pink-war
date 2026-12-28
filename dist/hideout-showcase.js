@@ -1,6 +1,6 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {createWeaponModels,createNovaSight,WEAPON_FRAME,KENNEY_HOLD} from './weapons.js';
-import {installKenneyBlasters} from './kenney-blasters.js';
+import {installGoldWeapons} from './armory-gold.js';
 import {installPinkWarsSoldier} from './level2-player.js';
 import {poseUnarmedForInspection} from './hero-posing.js';
 import {createGlove} from './hands.js';
@@ -84,7 +84,7 @@ export async function createHideoutShowcase({layout,levels={ghju:1,lylu:1},onPro
  const mats={armor:shell(0x232630),armorLight:shell(0x616773),dark:shell(0x15171d),steel:shell(0x444a55),suit:shell(0x101218),rose:light(0xff66a5),pale:light(0xdef4ff),white:shell(0xc6d3df),cyan:light(0x61caff),violet:light(0xa575ff)};
  async function productionReady(progress){const deadline=performance.now()+20000;while(progress.loaded+progress.failed<progress.total){if(performance.now()>deadline)throw Error('Chargement des modèles de production interrompu');await new Promise(r=>setTimeout(r,20));}if(progress.failed)throw Error('Modèle de production indisponible');}
  const models=createWeaponModels(mats),weaponSlots=layout.showcase.weapons;
- const production=installKenneyBlasters(models,models.map(m=>[...m.children]),WEAPON_FRAME,(index,skin)=>{if(index===4&&!skin.userData.optic)skin.add(createNovaSight(mats));},KENNEY_HOLD);
+ const production=installGoldWeapons(models,models.map(m=>[...m.children]),WEAPON_FRAME,null,KENNEY_HOLD);
  await productionReady(production);
  for(const slot of weaponSlots){
   const model=models[slot.index];
@@ -94,7 +94,7 @@ export async function createHideoutShowcase({layout,levels={ghju:1,lylu:1},onPro
   if(slot.index===5)carrier.rotation.set(0,0,-Math.PI/2);
   carrier.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(carrier),center=bounds.getCenter(new T.Vector3());
   carrier.position.set(slot.x-center.x,slot.bench?slot.y-bounds.min.y:slot.y-center.y,slot.bench?slot.z-center.z:slot.z-bounds.min.z);root.add(carrier);
-  const size=bounds.getSize(new T.Vector3());carrier.updateMatrixWorld(true);const mounted=new T.Box3().setFromObject(carrier);catalogue.push({index:slot.index,id:WEAPONS[slot.index].id,name:WEAPONS[slot.index].name,bench:!!slot.bench,triangles:frozenModel.triangles,size:size.toArray(),bounds:{min:mounted.min.toArray(),max:mounted.max.toArray()},source:'createWeaponModels'});
+  const size=bounds.getSize(new T.Vector3());carrier.updateMatrixWorld(true);const mounted=new T.Box3().setFromObject(carrier);catalogue.push({index:slot.index,id:WEAPONS[slot.index].id,name:WEAPONS[slot.index].name,bench:!!slot.bench,triangles:frozenModel.triangles,size:size.toArray(),bounds:{min:mounted.min.toArray(),max:mounted.max.toArray()},source:'Armurerie Gold Blender'});
  }
  for(const slot of layout.showcase.outfits){
   onProgress('Tenue originale de '+slot.hero.toUpperCase());

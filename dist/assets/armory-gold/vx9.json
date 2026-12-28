@@ -1,0 +1,49 @@
+{
+  "id": "vx9",
+  "reference_file": "VX-9",
+  "gltf_axes": {
+    "forward": "+X",
+    "up": "+Y",
+    "broadside": "+Z"
+  },
+  "anchors": {
+    "grip": [
+      -0.090909,
+      -0.061091,
+      -0.0
+    ],
+    "muzzle": [
+      0.16,
+      0.030545,
+      -0.0
+    ],
+    "optic": [
+      -0.049455,
+      0.088,
+      -0.0
+    ]
+  },
+  "parts": 28,
+  "triangles": 4504,
+  "reference_size_px": [
+    705,
+    398
+  ],
+  "source_rect_px": [
+    158.0,
+    34.0,
+    598.0,
+    378.0
+  ],
+  "broadside_center_blender": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "orthographic_span": 0.4707966942148761,
+  "scene_render_px": [
+    720,
+    440
+  ],
+  "note": "Exterior only. Hidden surfaces interpreted in 3D. No internal mechanism."
+}

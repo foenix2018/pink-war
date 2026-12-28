@@ -1,4 +1,5 @@
 import {WEAPONS} from './game-logic.js';
+import {armoryArt} from './armory-gold.js';
 
 const decimal=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
 export function workshopWeaponStats(w){
@@ -58,7 +59,7 @@ export function mountWeaponCarousel(parent,{indices,initial=indices[0],readState
   for(const {b,disabled} of secondary)b.disabled=!!disabled?.(i,state);
   if(img.dataset.weapon!==w.id){
    img.dataset.weapon=w.id;img.alt=w.name+' · modèle de Pink Wars';img.hidden=false;noPhoto.hidden=true;
-   img.src=new URL('./assets/terminal/weapons/'+w.id+'.webp',import.meta.url).href;
+   img.src=armoryArt(i);
   }
  }
  img.onerror=()=>{img.hidden=true;noPhoto.hidden=false;};

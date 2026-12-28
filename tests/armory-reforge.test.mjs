@@ -28,12 +28,12 @@ test('ÉCLIPSE extended blade still follows its gameplay segment',()=>{
  assert.equal(blade.extension,1);assert.ok(Math.abs((tip.y-base.y)-BLADE_LENGTH)<1e-8);
  blade.reset();assert.equal(blade.extension,0);blade.dispose();
 });
-test('gallery routes every actual weapon, and installs the game NOVA and ÉCLIPSE previews',()=>{
+test('gallery routes the exact Blender assets with no prior models in the gallery scene',()=>{
  const viewer=readFileSync(new URL('../dist/gallery-3d.js',import.meta.url),'utf8');
  const html=readFileSync(new URL('../dist/galerie.html',import.meta.url),'utf8');
- assert.match(viewer,/createWeaponModels\(armoryPalette\)/);
- assert.match(viewer,/installKenneyBlasters\(models/);
- assert.match(viewer,/display\.setAmmo\(4\)/);
- assert.match(viewer,/blade\.deployInstant\(0\)/);
+ assert.match(viewer,/replaceGoldModel\(model,index,WEAPON_FRAME\[index\]/);
+ assert.match(viewer,/gallery:true/);
+ assert.doesNotMatch(viewer,/installKenneyBlasters\(models/);
+ assert.doesNotMatch(viewer,/createWeaponModels\(armoryPalette\)/);
  assert.match(html,/entries\.arsenal\.map\(e=>e\[0\]\)/);
 });

@@ -28,12 +28,14 @@ function lightMaterial(){
  material=new T.MeshBasicMaterial({map,toneMapped:false,alphaTest:.5});
  return material;
 }
-export function attachNovaAmmo(skin){
+export function attachNovaAmmo(skin,{panels=null}={}){
  const vertices=[],faces=[];
- for(const side of [-1,1])for(let i=0;i<2;i++){
-  const x=side*.088,z=-.122+side*(i===0?.016:-.016),left=z+side*.014,right=z-side*.014;
+ const layout=panels||[-1,1].map(side=>({center:[side*.088,.058,-.122],width:.060,height:.030}));
+ for(const panel of layout)for(let i=0;i<2;i++){
+  const [x,y,z]=panel.center,side=Math.sign(x)||1,w=panel.width,h=panel.height;
+  const mid=z+side*(i===0?w*.25:-w*.25),left=mid+side*w*.21,right=mid-side*w*.21;
   const index=vertices.length/3;
-  vertices.push(x,.043,left,x,.043,right,x,.073,right,x,.073,left);
+  vertices.push(x,y-h/2,left,x,y-h/2,right,x,y+h/2,right,x,y+h/2,left);
   faces.push(index,index+1,index+2,index,index+2,index+3);
  }
  const geometry=new T.BufferGeometry();
