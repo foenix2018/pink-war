@@ -76,7 +76,11 @@ export function createPremiumStrikeFX(T,parent,{low=false}={}){
  function sample(p,t,token,color,camera,width=.055){
   if(!p||!Number.isFinite(t+p.x+p.y+p.z)||!camera){clear();return;}
   advance(t,camera);point.copy(p);
-  if(current?.token!==token||t-current.last>.13||(current.count&&point.distanceTo(current.points[current.count-1].p)>.55)){
+  // At lower frame rates the same limb covers more distance between samples.
+  // Keep the 60 Hz rejection threshold and widen only during a bounded gap.
+  const gap=current?Math.max(0,Math.min(.125,t-current.lastSample)):0;
+  const maxStep=.55+5*Math.max(0,gap-1/60);
+  if(current?.token!==token||t-current.last>.13||(current.count&&point.distanceTo(current.points[current.count-1].p)>maxStep)){
    // Pas de trait reliant les membres : la traînée précédente s'éteint indépendamment.
    current=slots.find(s=>!s.count)||slots.reduce((a,b)=>a.last<b.last?a:b);reset(current);current.token=token;
   }

@@ -30,7 +30,7 @@ export function rangeVentMix(p,yaw=0){
   const dx=v.x-p.x,dz=v.z-p.z,d=Math.hypot(dx,dz,v.y-eyeY(p));
   const strength=.033*Math.max(0,1-d/17)**2;
   gain+=strength;
-  pan+=strength*Math.sin(Math.atan2(dx,-dz)-yaw)*.72;
+  pan+=strength*Math.sin(Math.atan2(dx,-dz)+yaw)*.72;
  }
  return {gain,pan:gain?pan/gain:0};
 }

@@ -101,3 +101,8 @@
 
 /* Keep the baked logo and cartouche entirely above the vertical crop. */
 #loading-screen>picture>img[data-pw-new-cover="true"]{object-position:center top!important;object-fit:cover!important;filter:none!important}
+
+/* Native Refuge loading bar, visible against the original wallpaper. */
+#loading-screen[data-mode]>.loading-copy{position:absolute!important;width:min(340px,80vw)!important;height:auto!important;padding:0!important;border:0!important;overflow:visible!important;clip-path:none!important;pointer-events:none!important;left:50%!important;right:auto!important;bottom:max(36px,8vh,calc(env(safe-area-inset-bottom,0px) + 10px))!important;transform:translateX(-50%);background:transparent!important;text-shadow:0 1px 10px #000}
+#loading-screen[data-mode]>.loading-copy .pw-load-state-row{margin-top:12px}
+#loading-screen[data-mode]::after{display:block!important;background:linear-gradient(180deg,transparent 55%,rgba(5,8,18,.78))!important}

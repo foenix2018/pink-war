@@ -75,6 +75,7 @@ const profile={...graphicsProfile(env,params.get('quality')||settings.quality||'
 const low=profile.phone||profile.headset||['low','performance'].includes(profile.artQuality);
 document.documentElement.dataset.universe=blue?'blue':'pink';
 $('next').href=creusetNextURL(hero,params);
+$('pw-native-load').value=.08;
 const {renderer,canvas}=await createCompatibleRenderer({canvas:$('game'),WebGL:WebGLRenderer,WebGPU:T.WebGPURenderer,profile});
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=T.SRGBColorSpace;
 const scene=new T.Scene();scene.background=new T.Color(0x040505);scene.fog=new T.FogExp2(0x0b0908,.0095);
@@ -125,7 +126,7 @@ let game,seq,xr,touch,rig,visualSuit=0,view=['fps','third'].includes(params.get(
 const queries=params.has('debug');
 // Les deux premières salles suffisent pour jouer ; les suivantes arrivent pendant la descente, et une porte attend toujours la sienne.
 async function chargerCreuset(){
- const liste=world.travaux,dire=i=>{$('status').textContent='Préparation du Creuset · '+Math.min(i,liste.length)+' / '+liste.length+' salles';};
+ const liste=world.travaux,dire=i=>{$('pw-native-load').value=.24+.50*Math.min(i,2)/2;$('status').textContent='Préparation du Creuset · '+Math.min(i,liste.length)+' / '+liste.length+' salles';};
  dire(0);for(let i=0;i<2;i++){await world.charger(liste[i].id);dire(i+1);}
  void (async()=>{for(let i=2;i<liste.length;i++)for(let attente=1200;;attente=Math.min(8000,attente*1.6))try{await world.charger(liste[i].id);if(!running)$('status').textContent=(i+1)+' / '+liste.length+' salles prêtes';break;}catch(error){console.warn('Salle du Creuset : nouvel essai',liste[i].id,error);await new Promise(r=>setTimeout(r,attente));}})();
 }
@@ -507,10 +508,10 @@ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElemen
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!paused){
  const s=Number(settings.sensitivity)||1;yaw-=e.movementX*.00235*s;pitch=Math.max(-1.29,Math.min(1.25,pitch-e.movementY*.00235*s));
 }});
-await chargerCreuset();
+await chargerCreuset();$('pw-native-load').value=.84;
 // Les deux premières salles et les reflets sont prêts avant le départ.
 world.suivre(world.start.x,world.start.z);lampes.tenir();for(let i=0;i<2;i++){world.chauffer({renderer,camera:cam});await new Promise(r=>setTimeout(r));}
-$('start').disabled=false;
+$('pw-native-load').value=1;$('start').disabled=false;
 const prior=readCreusetSave(hero,store);
 $('start').textContent=prior.completed?'Rejouer le Creuset':prior.checkpoint?'Reprendre à la Descente':'Descendre dans le Creuset';
 $('status').textContent='Prêt à jouer'+(low?' · profil léger':'');

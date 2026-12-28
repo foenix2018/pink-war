@@ -1562,18 +1562,19 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
 }
 
 // ---------------------------------------------------------------- Boot -------------------------------------------
-export async function boot() {
+export async function boot({onProgress=()=>{}}={}) {
+  onProgress(.08,"Préparation du moteur…");
   const quality = ['low', 'balanced', 'high'].includes(params.get('quality')) ? params.get('quality') : (matchMedia('(pointer:coarse)').matches ? 'low' : 'balanced');
   const profile = graphicsProfile({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, platform: navigator.platform, gpu: !!navigator.gpu, rendererHint: params.get('renderer') }, quality);
   const { renderer, canvas } = await createCompatibleRenderer({ canvas: $('game'), WebGPU: T.WebGPURenderer, WebGL: WebGLRenderer, profile });
-  const backend = rendererLabel(renderer);
+  const backend = rendererLabel(renderer);onProgress(.24,"Construction de la forêt…");
   renderer.setPixelRatio(renderPixelRatio(profile, devicePixelRatio, innerWidth, innerHeight)); renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   const shadows = quality === 'high'; renderer.shadowMap.enabled = shadows&&shadowsEnabled(); renderer.shadowMap.type = T.PCFShadowMap;
   const FOG = quality === 'low' ? .016 : .012; const scene = new T.Scene(); scene.fog = new T.FogExp2(0x8caaa4, FOG);
   const camera = new T.PerspectiveCamera(70, innerWidth / innerHeight, .1, 900);
   const W = buildForestWorld(scene, { quality, webgpu: backend === 'WebGPU', shadows, fog: FOG, iphone:m07UseIPhoneHorizon(profile,navigator.userAgent) });
-  await W.blenderReady;
+  await W.blenderReady;onProgress(.72,"Décor Blender prêt · équipements…");
   const { skyDome, horizon, hemi, sun, river, fall, colliders, centre, grotte, relics, drones, dust, world, kinds, trunks } = W;
   sun.shadow.intensity=.42;const unwatchShadows=watchShadowMode(()=>{
    const {intensity,radius}=shadowAppearance();
@@ -1705,6 +1706,7 @@ export async function boot() {
   }
   addEventListener('resize', () => { renderer.setPixelRatio(renderPixelRatio(profile, devicePixelRatio, innerWidth, innerHeight)); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); forceVegetation=true; });
   window.__FORET = { scene, stats, story, view(v) { debugView = v; }, nano:()=>nanoSnapshot(nanoGame), hud: gameplayHud, get bench() { return bench?.result || null; }, teleport(x, z, yaw = 0) { player.x = x; player.z = z; terrainY=groundHeight(x,z);player.y=terrainY;jumpOffset=0;jumpVelocity=0;ctl.look.yaw=yaw; forceVegetation=true; }, look(yaw, pitch = 0) { ctl.look.yaw = yaw; ctl.look.pitch = pitch; forceVegetation=true; } };
-  requestAnimationFrame(frame);
+  onProgress(.88,"Premier rendu…");
+  await new Promise((resolve,reject)=>requestAnimationFrame(now=>{try{frame(now);resolve();}catch(e){reject(e);}}));
   return window.__FORET;
 }

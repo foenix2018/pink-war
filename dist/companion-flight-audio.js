@@ -23,7 +23,7 @@ export function companionFlightMix(listener,source,yaw=0){
  const dx=source.x-listener.x,dz=source.z-listener.z,dy=(source.y??0)-(listener.y??((listener.elevation||0)+1.55));
  const d=Math.hypot(dx,dy,dz);
  const distance=clamp(1-d/8,0,1);
- return {gain:.10*distance*distance/(1+d*.16),pan:clamp(Math.sin(Math.atan2(dx,-dz)-(Number(yaw)||0))*.64,-.64,.64)};
+ return {gain:.10*distance*distance/(1+d*.16),pan:clamp(Math.sin(Math.atan2(dx,-dz)+(Number(yaw)||0))*.64,-.64,.64)};
 }
 function bufferFor(ctx,fetchFile){
  if(banks.has(ctx))return banks.get(ctx);

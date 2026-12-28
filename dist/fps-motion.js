@@ -23,6 +23,7 @@ export function createFPSMotion({reduced=globalThis.matchMedia?.('(prefers-reduc
   if(tracked){reset();return state;}
   const vx=finite(velocity?.x),vz=finite(velocity?.z),rawSpeed=Math.hypot(vx,vz);
   if(lastTime!==null&&(time<lastTime||time-lastTime>1)||rawSpeed>25){reset();lastTime=time;lastGround=grounded;lastVertical=verticalSpeed;lastYaw=yaw;lastPitch=pitch;return state;}
+  if(lastTime!==null&&time===lastTime)dt=0;
   const speed=Math.min(8,rawSpeed),ads=clamp(finite(Number(aiming)),0,1),localSide=clamp(vx*Math.cos(yaw)-vz*Math.sin(yaw),-8,8),localForward=clamp(-vx*Math.sin(yaw)-vz*Math.cos(yaw),-8,8);
   // Repeated aim/camera calls in one simulation frame must not create another
   // landing or swallow look motion. Only consume a new sample as time advances.
@@ -57,9 +58,12 @@ export function createFPSMotion({reduced=globalThis.matchMedia?.('(prefers-reduc
 }
 // Call after assigning the normal camera pose. Never change a tracked XR camera.
 export function applyFPSCameraMotion(camera,game,{tracked=false,active=true,player=game?.player,velocity=game?.playerVelocity,yaw=player?.yaw}={}){
- if(tracked||!active||!player){camera.userData?.fpsMotion?.driver.reset();return;}
+ if(tracked||!active||!player){if(camera.userData?.fpsMotion){camera.userData.fpsMotion.driver.reset();delete camera.userData.fpsMotion;}return;}
  const data=camera.userData.fpsMotion||(camera.userData.fpsMotion={driver:createFPSMotion(),time:game.time});
- const dt=frameDelta(game.time-data.time);data.time=game.time;
- const p=player,state=data.driver.update({time:game.time,dt,velocity,yaw,pitch:camera.rotation.x,grounded:p.grounded&&!p.jetpackActive,verticalSpeed:p.verticalSpeed,crouched:p.crouched,aiming:Number(game.aimingPrecision||game.precisionAiming),sprinting:!!game.movement?.sprint});
+ const p=player,x=finite(p.x),z=finite(p.z),y=finite(p.elevation),elapsed=game.time-data.time;
+ const discontinuity=!!data.position&&(elapsed<0||elapsed>1||Math.hypot(x-data.position.x,z-data.position.z)>Math.max(1.5,frameDelta(elapsed)*15+.2)||Math.abs(y-data.position.y)>Math.max(1.8,frameDelta(elapsed)*18));
+ if(discontinuity)data.driver.reset();
+ const dt=discontinuity?0:frameDelta(elapsed);data.time=game.time;data.position={x,z,y};
+ const state=data.driver.update({time:game.time,dt,velocity,yaw,pitch:camera.rotation.x,grounded:p.grounded&&!p.jetpackActive,verticalSpeed:p.verticalSpeed,crouched:p.crouched,aiming:Number(game.aimingPrecision||game.precisionAiming),sprinting:!!game.movement?.sprint});
  camera.position.y+=state.cameraY;camera.rotation.z+=state.cameraRoll;
 }

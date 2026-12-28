@@ -26,6 +26,7 @@ import {createSuit6TargetLock} from './suit6-target-lock.js?v=guidage-2';
 import {missionCountdown} from './mission-countdown.js';
 import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {compactMissionArt} from './mission-quality.js';
+import {n16MobileGeometry} from './n16-startup-budget.js';
 import {showMissionFailure} from './mission-failure.js';
 import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
@@ -200,8 +201,9 @@ function closeDocument(){
 
 // ---------- World ----------
 function createWorld(profile){
+ const phoneGeometry=n16MobileGeometry(profile,{inspection:params.has('aerial')||creatorMode(params)==='control'});
  arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM16Art(T,scene,{renderer,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,spatialBudget:profile.economy&&!params.has('aerial'),loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ art=createM16Art(T,scene,{renderer,webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':activeQuality==='high'?'high':'normal',mobile:!!profile.phone,compactGeometry:phoneGeometry,spatialBudget:(profile.economy||phoneGeometry)&&!params.has('aerial'),onProgress:(i,n)=>{if(!started)status.textContent='Décor Blender · '+i+'/'+n;},loadHeroTexture:compactHeroTextures,characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
@@ -555,21 +557,21 @@ function unpauseMission(){
  if(!touchControls?.root&&!xr?.active)canvas.requestPointerLock?.().catch?.(()=>{});
 }
 async function boot(){
- bootStep='rendu';status.textContent='Préparation du moteur…';startButton.disabled=true;
+ bootStep='rendu';status.textContent='Préparation du moteur…';window.__pwDiag?.phase?.('rendu');startButton.disabled=true;
  try{
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
   compactByDefault=compactMissionArt(profile,activeQuality);
-  if(profile.economy&&!params.has('aerial')&&creatorMode(params)!=='control')compactHeroTextures??=createRefugeHeroTextureLoader(T,512);
+  if((profile.economy||n16MobileGeometry(profile,{inspection:params.has('aerial')||creatorMode(params)==='control'}))&&!params.has('aerial')&&creatorMode(params)!=='control')compactHeroTextures??=createRefugeHeroTextureLoader(T,512);
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,antialias:profile.antialias&&!low()}});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=creatorMode(params)==='control'&&shadowsEnabled();
-  bootStep='décor';status.textContent='Chargement du complexe BIO-LAB…';
+  bootStep='décor';status.textContent='Chargement du complexe BIO-LAB…';window.__pwDiag?.phase?.('décor');
   traversal=L.createTraversal();
-  scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
+  scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);resize();enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(profile);
   await art.ready;
   if(creatorMode(params)==='control'){
@@ -580,7 +582,7 @@ async function boot(){
   }
   const nativeMaps=!profile.phone&&!profile.headset&&!low();
   sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,localOnly:!nativeMaps,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low',mapsAllowed:()=>nativeMaps||localShadowMapsAllowed(profile,activeQuality)},direction:art.sun.position.clone()});
-  bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
+  bootStep='jouabilité';status.textContent='Armes, commandes et machines…';window.__pwDiag?.phase?.('jouabilité');
   setupPlayer();
   ordreHumains=mountCampaignGuards(T,scene,game,{level:16,characterId,stage:()=>mission?.stageId??L.STAGES[mission?.stage]?.id,stages:L.STAGES,low:low(),notice,canAct:()=>running&&!paused&&!reading&&!skillMenu?.isOpen});
   await ordreHumains?.ready;
@@ -590,15 +592,16 @@ async function boot(){
    getYaw:()=>yaw,setYaw:value=>{yaw=value;},onFrame:animation,isPaused:()=>paused||game.state!=='playing',onPause:pauseMission,
    onResume:()=>{unpauseMission();pauseMenu.hide(false);},onHome:()=>location.assign('./index.html'),onExit:()=>{snapCamera();resize();requestAnimationFrame(animation);},skillsInput:args=>skillMenu?.xrInput(args)});
   $('renderer').textContent=rendererLabel(renderer);
-  bootStep='premier rendu';status.textContent='Premier rendu…';
+  bootStep='premier rendu';status.textContent='Premier rendu…';window.__pwDiag?.phase?.('premier rendu');
   await arrivalPresentation.prepare(renderer,camera);
   startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
-  bootStep='prêt';document.documentElement.dataset.m16Revision='m16-memoire-v1';hud.hidden=false;started=true;requestAnimationFrame(animation);
+  bootStep='prêt';window.__pwDiag?.phase?.('prêt');document.documentElement.dataset.m16Revision='m16-memoire-v1';hud.hidden=false;started=true;requestAnimationFrame(animation);
   touchControls=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!changeView('fps'):view==='fps'&&!!changeView('third'),onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
    onNext:()=>game.cycleWeapon(),onReload:()=>game.reload(),onCrouch:()=>{crouchQueued=true;},onView:()=>changeView(),onPause:()=>pauseMission(),onAim:down=>{if(down)audioReady();mouseAim=down;}});
   if(params.has('aerial')){shade.style.display='none';hud.hidden=true;running=false;pauseMenu.setVisible(false);touchControls?.root?.setAttribute?.('hidden','');}else{begin();pauseMenu.setVisible(true);void loadAuthenticSoldier();}
  }catch(error){
+  window.__pwDiag?.phase?.('échec : '+bootStep);
   console.error('[M16] démarrage impossible ('+bootStep+')',error);
   status.textContent='Impossible de lancer ('+bootStep+') : '+(error?.message||error);startButton.textContent='RÉESSAYER →';startButton.disabled=false;
   if(params.get('renderer')!=='webgl'){const retry=new URL(location.href);retry.searchParams.set('renderer','webgl');status.textContent+=' · Mode compatible…';location.replace(retry.href);}

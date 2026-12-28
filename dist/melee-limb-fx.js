@@ -4,6 +4,7 @@ import {comboArm, comboFrame} from './hero-combo-pose.js';
 import {meleeBlow} from './armor-combat.js';
 import {createPremiumStrikeFX} from './melee-flow-fx.js';
 import {presentationMeleeBlow} from './melee-body-contact.js';
+import {frameDelta} from './frame-timing.js';
 // Coups à la première personne : le poing libre (main gauche, l'arme reste dans la main droite) et la botte du coup de pied
 // entrent dans le champ pendant le coup (couche partagée par tous les niveaux, comme le grappin et le canon à énergie).
 // Le moteur (armor-combat.js) décide du coup (`game.meleeKind`, `game.meleeAt`) ; ici on ne fait que le montrer :
@@ -26,11 +27,16 @@ function liveStrike(game){
 }
 export function createWorldStrikeFX(T,{scene,camera,getModel,getCivil=()=>false}){
  const ribbon=createStrikeTrail(T,scene),spot=new T.Vector3(),delta=new T.Vector3();
- let prevGame=null;
+ const rootPos=new T.Vector3(),prevRootPos=new T.Vector3();
+ let prevGame=null,prevRoot=null,prevTime=-Infinity;
  return {update(game,dt,enabled=true){
   const model=getModel?.(),b=liveStrike(game);
-  if(prevGame!==game){ribbon.clear();prevGame=game;}
-  if(!enabled||game?.state!=='playing'||(game.player?.hp??1)<=0||game.player?.mantle||!model?.root?.visible||game.player?.grounded===false||!model.jointPositions||!camera){ribbon.clear();return;}
+  if(prevGame!==game){ribbon.clear();prevGame=game;prevRoot=null;prevTime=-Infinity;}
+  if(!enabled||game?.state!=='playing'||(game.player?.hp??1)<=0||game.player?.mantle||!model?.root?.visible||game.player?.grounded===false||!model.jointPositions||!camera){ribbon.clear();prevRoot=null;prevTime=-Infinity;return;}
+  model.root.getWorldPosition(rootPos);
+  const elapsed=game.time-prevTime,limit=1.25+5*frameDelta(elapsed);
+  if(prevRoot!==model.root||elapsed<0||elapsed>.5||rootPos.distanceTo(prevRootPos)>limit)ribbon.clear();
+  prevRoot=model.root;prevRootPos.copy(rootPos);prevTime=game.time;
   if(!b){ribbon.advance(game.time,camera);return;}
   const move=comboFrame(b.step,b.t,b.delay,b.chain).move,side=move.cote<0?'left':'right';
   const joints=model.jointPositions(),kick=b.kind==='kick';
@@ -39,7 +45,7 @@ export function createWorldStrikeFX(T,{scene,camera,getModel,getCivil=()=>false}
   spot.copy(end);
   if(!kick){delta.subVectors(end,base);if(delta.lengthSq()>1e-6)spot.addScaledVector(delta.normalize(),.055);}
   scene.worldToLocal(spot);ribbon.sample(spot,game.time,b.id+':'+side+':'+b.kind,strikeColour(game,getCivil()),camera,kick?.086:b.kind==='butt'?.073:.066);
- },clear:ribbon.clear,stats:ribbon.stats,dispose:ribbon.dispose};
+ },clear(){ribbon.clear();prevRoot=null;prevTime=-Infinity;},stats:ribbon.stats,dispose:ribbon.dispose};
 }
 
 export function createMeleeLimbFX(T, {camera, renderer, getGame = () => null, getModel = () => null, getWeapon = () => null, getCivil = () => false, canControl = () => true} = {}) {
@@ -145,7 +151,7 @@ export function createMeleeLimbFX(T, {camera, renderer, getGame = () => null, ge
       if (!active) { if(firstPerson&&canControl()&&game.state==='playing'&&(game.player?.hp??1)>0&&!game.player?.mantle)ribbon.advance(game.time,camera);else ribbon.clear();if (shown) { root.visible = false; if (glove) glove.visible = false; if (leg) leg.visible = false; shown = false; } return; }
       camera.updateWorldMatrix(true, false);
       if (!ensure()) return;
-      const on = pose(game, Math.min(dt || .016, .05));
+      const on = pose(game, frameDelta(dt ?? .016));
       if (on && glove.visible) getWeapon()?.userData.brasFPS?.suivre(glove);
       root.visible = on; if (!on) { glove.visible = false; leg.visible = false; }
       shown = on;

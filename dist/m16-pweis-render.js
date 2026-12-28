@@ -1,6 +1,7 @@
 import {GLTFLoader} from './vendor/addons/loaders/GLTFLoader.js';
+import {fetchN16Asset} from './n16-startup-budget.js';
 export async function makeMedicalVisual(T,scene,stations){let holder=null;try{
- const {scene:g}=await new GLTFLoader().loadAsync(new URL('./assets/pweis/n16-dossier-relay.glb',import.meta.url).href),cassette=g.getObjectByName('ReadOnlyCassette'),reader=g.getObjectByName('CassetteDock'),radio=g.getObjectByName('RelayBase');if(!cassette||!reader||!radio)throw Error('Matériel absent');
+ const url=new URL('./assets/pweis/n16-dossier-relay.glb',import.meta.url),bytes=await fetchN16Asset(url),{scene:g}=await new GLTFLoader().parseAsync(bytes,new URL('.',url).href),cassette=g.getObjectByName('ReadOnlyCassette'),reader=g.getObjectByName('CassetteDock'),radio=g.getObjectByName('RelayBase');if(!cassette||!reader||!radio)throw Error('Matériel absent');
  holder=new T.Group();holder.name='N16 · dossier médical non vivant et radio PWEIS';holder.visible=false;scene.add(holder);
  const points=['scan','diagnosis','relay'].map(id=>stations.find(s=>s.id===id));if(points.some(s=>!s))throw Error('Pupitres introuvables');
  const dockAt=(o,s,y,side=0)=>{const a=new T.Group();a.position.set(s.x+s.dx*.15+Math.cos(s.yaw)*side,s.y+y,s.z+s.dz*.15-Math.sin(s.yaw)*side);a.rotation.y=s.yaw;a.add(o);holder.add(a);return a;};

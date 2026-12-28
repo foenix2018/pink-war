@@ -1182,9 +1182,12 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
 <script>
 (async()=>{
  const task=document.getElementById('load');
+ let progress;
  try {
+ const {createRefugeLoadingProgress}=await import('./refuge-loading-progress.js?v=1');progress=createRefugeLoadingProgress(document.getElementById('sheet'),{label:'Ouverture de Convergence…'});globalThis.__pwM20Loading=progress;progress.set(.02,'Vérification de la mission…');
  const cycleModule=await import('./refuge-mission-cycle.js');globalThis.__PW_M20_REFUGE_CYCLE=cycleModule;
  await (await import('./refuge-mission-entry.js')).requireMissionCycleEntry(20);
+ progress.set(.08,'Téléchargement des ressources de Convergence…');
  const filesPacked=JSON.parse(document.getElementById('pw-modules').textContent);
  const packedText=await Promise.all([0,1].map(async i=>{
    const r=await fetch('./convergence-v32-assets-'+i+'.bin',{cache:'force-cache'});
@@ -1197,6 +1200,7 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
    const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(encoded)));
    if(Array.from(sum,x=>x.toString(16).padStart(2,'0')).join('')!==expected)throw Error('Ressource Convergence V32 incomplète');
  }
+ progress.set(.18,'Ressources vérifiées · finitions…');
  const embeddedPack=JSON.parse(encoded);
  const embedded=embeddedPack.__base85||embeddedPack;
  // Les corrections cumulatives de Convergence V43 sont indépendantes des ressources V32 conservées.
@@ -1265,6 +1269,18 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
    try{const melee=globalThis.__PW_M20_LOADER_PATCHES;files=melee.patchM20Melee(files);}catch(e){console.warn('Convergence : effets de mêlée d’origine conservés',e);}
    try{const analog=globalThis.__PW_M20_LOADER_PATCHES;files=analog.patchM20AnalogPad(files);}catch(e){console.warn('Convergence : déplacement manette original conservé',e);}
    const {patchM20RefugeCycle}=await import('./m20-refuge-cycle-patch.js');files['v32-campaign-entry.mjs']=patchM20RefugeCycle(files['v32-campaign-entry.mjs']);
+   // The shipped payload is unchanged. Add presentation hooks to the decoded
+   // campaign entry after applying its existing compatibility patches.
+   const loadSource=files['v32-campaign-entry.mjs'];
+   const anchors=[["if(loading)return;loading=true;paused=true;valley=null;","if(loading)return;if(globalThis.__pwM20Loading?.progress===1||globalThis.__pwM20Loading?.root.dataset.loadingState==='error')globalThis.__pwM20Loading.reset();globalThis.__pwM20Loading?.show();globalThis.__pwM20Loading?.set(.30,'Préparation du moteur et du décor…');loading=true;paused=true;valley=null;"],
+    ["status.textContent='Chargement de la vallée et des tourelles…';","status.textContent='Chargement de la vallée et des tourelles…';globalThis.__pwM20Loading?.set(.60,status.textContent);"],
+    ["status.textContent='Préparation des unités de campagne…';","status.textContent='Préparation des unités de campagne…';globalThis.__pwM20Loading?.set(.85,status.textContent);"],
+    ["openRun();if(valley.active)sayNative('s0-0');","globalThis.__pwM20Loading?.set(.92,'Premier rendu…');openRun();if(valley.active)sayNative('s0-0');"],
+    ["status.textContent=e.message;console.error(e);","status.textContent=e.message;globalThis.__pwM20Loading?.fail('Chargement impossible : '+e.message);console.error(e);"],
+    ["renderer.render(scene,camera);","renderer.render(scene,camera);if(globalThis.__pwM20Loading?.progress<1){globalThis.__pwM20Loading.finish();globalThis.__pwM20Loading.hide();}"]];
+   let loadPatched=loadSource;
+   for(const [from,to] of anchors){if(!loadPatched.includes(from))throw Error('Convergence : ancre de chargement manquante');loadPatched=loadPatched.replace(from,to);}
+   files['v32-campaign-entry.mjs']=loadPatched;progress.set(.24,'Modules du jeu vérifiés…');
    const imports=Object.fromEntries(Object.entries(files).map(([name,code])=>['pw/'+name,URL.createObjectURL(new Blob([code],{type:'text/javascript'}))]));
    imports.three=imports['pw/vendor/three.module.min.js'];
    imports['pw/armor-contact.js']=new URL('./armor-contact.js',location.href).href;
@@ -1274,8 +1290,8 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
    // One campaign controller/HUD source, including the deferred weapon carousel and guide.
    for(const name of ['desktop-input.js','level2-input.js','controller-journal.js','combat-hud.js','fracture-menu.js','pause-view.js'])imports['pw/'+name]=new URL('./'+name,location.href).href;
    const map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports});document.head.append(map);
-   await import('pw/v32-campaign-entry.mjs');task.textContent='';
- }catch(e){task.textContent='Impossible de préparer Convergence : '+e.message;console.error(e);}
- }catch(e){task.textContent='Impossible de charger Convergence : '+e.message;console.error(e);}
+   await import('pw/v32-campaign-entry.mjs');task.textContent='';if(new URLSearchParams(location.search).get('manual')==='1')progress.hide();
+ }catch(e){task.textContent='Impossible de préparer Convergence : '+e.message;progress?.fail(task.textContent);console.error(e);}
+ }catch(e){task.textContent='Impossible de charger Convergence : '+e.message;progress?.fail(task.textContent);console.error(e);}
 })();
 </script></body></html>

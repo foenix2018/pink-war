@@ -1,3 +1,4 @@
+import {readCampaignProgress} from './campaign-progress.js';
 // Qui parle au joueur, et quand. Module pur (aucun DOM ni rendu) : testable sous Node.
 //
 // Canon (retouche « Tony / Mara ») : jusqu'au chapitre 15 inclus, le commandement d'AEGIS est tenu par ANTONY,
@@ -10,6 +11,7 @@ export const MARA=Object.freeze({id:'mara',name:'Mara Voss',title:'AEGIS · anci
 
 /** Premier chapitre où Mara assure les briefings (elle rejoint AEGIS après le chapitre 12). */
 export const MARA_FIRST_LEVEL=16;
+export const MARA_ARRIVAL_LEVEL=13;
 /** Dernier chapitre pour lequel Tony tient seul les briefings et les messages. */
 export const ANTONY_LAST_LEVEL=MARA_FIRST_LEVEL-1;
 
@@ -21,8 +23,9 @@ const SIGNATURE_KEY='pw-signature-1-';
 const HIDEOUT_KEY='pink-wars-hideout-v1-';
 
 /**
- * Mara a-t-elle rejoint AEGIS pour ce héros ? Oui dès que l'interlude II a une issue enregistrée,
- * ou que le chapitre 16 (ou un chapitre suivant) est terminé.
+ * Mara a-t-elle rejoint AEGIS pour ce héros ? Oui à la sortie de l'interlude II.
+ * Les anciennes sauvegardes sans champ done conservent leur issue;
+ * un chapitre 13+ terminé indique que la frontière a déjà été franchie.
  * `read(key)` renvoie la chaîne stockée ou null (localStorage en jeu, table en test).
  */
 export function maraArrived(hero,read){
@@ -30,18 +33,24 @@ export function maraArrived(hero,read){
  const h=heroOf(hero);
  try{
   const save=JSON.parse(get(SIGNATURE_KEY+h)||'null');
-  if(save&&typeof save.outcome==='string'&&save.outcome)return true;
+  if(save&&save.done!==false&&typeof save.outcome==='string'&&save.outcome)return true;
  }catch{}
  try{
   const profile=JSON.parse(get(HIDEOUT_KEY+h)||'null');
-  if(profile&&Array.isArray(profile.completed)&&profile.completed.some(n=>Number.isInteger(n)&&n>=MARA_FIRST_LEVEL))return true;
+  if(profile&&Array.isArray(profile.completed)&&profile.completed.some(n=>Number.isInteger(n)&&n>=MARA_ARRIVAL_LEVEL))return true;
  }catch{}
  return false;
 }
 
 /** Même chose avec le stockage du navigateur (jamais d'exception). */
 export function maraArrivedInBrowser(hero,storage=(()=>{try{return globalThis.localStorage;}catch{return null;}})()){
- return maraArrived(hero,key=>storage?storage.getItem(key):null);
+ const get=key=>{try{return storage?.getItem(key)??null;}catch{return null;}};
+ if(maraArrived(hero,get))return true;
+ // Histoire uses the same shared campaign boundary as pendingCampaignBeat;
+ // free replay continues to respect the selected hero's own saved dossier.
+ if(!storage||get('pink-wars-story-mode-v1')==='replay')return false;
+ if(maraArrived(heroOf(hero)==='ghju'?'lylu':'ghju',get))return true;
+ try{return Object.entries(readCampaignProgress(storage)).some(([n,p])=>Number(n)>=MARA_ARRIVAL_LEVEL&&p.state!=='unplayed');}catch{return false;}
 }
 
 /** Qui présente le briefing à la planque pour le prochain chapitre. */

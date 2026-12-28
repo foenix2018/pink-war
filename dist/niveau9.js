@@ -243,6 +243,7 @@ function startMission(){playerCover.show(false);
  mission.start({resume:params.get('resume')!=='0'});art.partner?.sync(game,mission.partnerStage);lookFrom(game.checkpointPosition);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
+ subtitles.length=0;subtitle=null;comms.clear();if(subtitlePlane)subtitlePlane.visible=false;
  reunionFilm?.restore();document.body.classList.remove('m09-reunion-active');
  arrivalPresentation?.reset();arrivalWarmup?.reset();
  for(const o of enemyMeshes.values())scene.remove(o);enemyMeshes.clear();enemyDestructionFX?.reset();robotShutdownAudio.stop();

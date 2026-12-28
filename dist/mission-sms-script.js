@@ -91,7 +91,7 @@ const T={
   ['p','ORDRE n’a fait que s’en servir pour devenir autonome.'],
   ['m','Garde ça pour la suite, tu en auras besoin. Autre chose : AEGIS a confirmé la liaison avec {other}.'],
   ['p','{other} suit la même piste ?'],
-  ['m','Par un autre relais, oui. Il faut neutraliser le Secteur Zéro sous le désert : Les Sables muets. Ensuite, vous vous retrouverez aux Jardins suspendus.'],
+  ['m','Par un autre relais, oui. Il faut neutraliser le Secteur Zéro sous le désert : Les Sables muets. Ensuite, vous aborderez les Jardins suspendus par deux accès et ferez jonction sous la verrière.'],
   ['p','J’y vais.'],
  ],
  9:[

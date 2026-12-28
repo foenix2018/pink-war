@@ -4,13 +4,18 @@ import {withStoryDepth} from './story-depth.js?v=1';
 export const LOGS={};
 const script={
  intro:[['voss','Vous êtes tous les deux sur place, chacun de son côté du complexe. Rendez-vous à la verrière haute. Des civils se sont réfugiés dans les serres ; ORDRE attaque. Les données PINK sont dans le complexe.']],
- 'reunion-resume':[['voss','Jonction faite. Restez ensemble et reprenez le dernier objectif avant l’extraction.']],
+ 'approach-resume':[['voss','Reprenez l’objectif en cours. Les deux trajectoires se rejoignent sous la verrière haute.']],
+ 'reunion-resume':[['voss','Jonction faite. Restez ensemble et rejoignez le terminal JANUS dans la grande serre.']],
+ 'control-resume':[['voss','Le programme JANUS est interrompu. Il reste à transmettre les données au nœud de contrôle.']],
+ 'liberation-resume':[['voss','Les données sont parties. Il reste à dégager les accès au jardin.']],
+ 'extraction-resume':[['voss','Le passage est dégagé. Rejoignez la plateforme circulaire et la navette AEGIS.']],
  access:[['gaby','Le sas accepte notre empreinte. Les Jardins sont encore alimentés.']],
  research:[['cara','Les données PINK sont copiées. Le pavillon de culture contrôle les capteurs des passerelles.']],
  pavilion:[['voss','Surveillance désactivée. Rejoignez la zone haute par la passerelle centrale.']],
  bridge:[['gaby','L’autre signal est tout près. Sur la terrasse, au-dessus de nous.']],
- core:[['cara','Programme JANUS interrompu. Il reste à isoler son nœud de contrôle et à libérer les Jardins.'],['cara','Tu m’as encore retrouvée.'],['gaby','Comme toujours.']],
+ core:[['cara','Programme JANUS interrompu. Il reste à isoler son nœud de contrôle et à libérer les Jardins. Une chose à la fois.']],
  control:[['voss','Le canal est ouvert. Tenez la position pendant l’envoi de l’attaque de données.']],
+ 'control-complete':[['voss','Transfert terminé. Vous pouvez rejoindre le jardin.']],
  liberation:[['gaby','Les défenses tombent. Le chemin vers AEGIS est dégagé.']],
  extraction:[['voss','Navette AEGIS en position. Rejoignez la plateforme circulaire. On vous ramène à la planque.']],
  fin:[['lylu','Les Jardins ne sont plus à ORDRE. On garde les données et on rentre.']]

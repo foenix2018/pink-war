@@ -20,18 +20,15 @@ export function createMissionLoading({mission=1,characterId='ghju'}={}){
  let progress=0,failed=false,complete=null;
  function set(value,label){
   if(failed||complete)return;progress=Math.max(progress,Math.min(1,Number(value)||0));
-  const percent=Math.round(progress*100);root.querySelector('.pw-load-track').setAttribute('aria-valuenow',String(percent));
-  root.querySelector('.pw-load-value').textContent=percent+' %';root.querySelector('.pw-load-track i').style.transform='scaleX('+progress+')';
-  if(label)root.querySelector('.pw-load-state').textContent=label;
+  root.pwLoadingProgress.set(progress,label);
  }
  return {root,set,
   finish(){
    if(complete)return complete;
-   set(1,'Secteur prêt');complete=new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!failed){setScreenMusic('gameplay',mission);root.hidden=true;}resolve(!failed);})));return complete;
+   set(1,'Secteur prêt');root.pwLoadingProgress.finish();complete=new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!failed){setScreenMusic('gameplay',mission);root.hidden=true;}resolve(!failed);})));return complete;
   },
   fail(message='Le chargement a été interrompu.'){
-   failed=true;root.dataset.loadError='true';setScreenMusic('loading',mission);root.hidden=false;root.querySelector('.pw-load-state').textContent=message;
-   const button=root.querySelector('.pw-load-error');button.hidden=false;button.onclick=()=>location.reload();
+   failed=true;root.dataset.loadError='true';setScreenMusic('loading',mission);root.hidden=false;root.pwLoadingProgress.fail(message);
   },
   get progress(){return progress;}
  };

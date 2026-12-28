@@ -37,7 +37,7 @@ import {FORUM_WELCOME,FORUM_DESTINATIONS} from './aegis-forum-welcome.js?v=rd2';
 import {canteenMenu,CANTEEN_SERVICE_ID} from './aegis-canteen-service.js';
 import {refugeLifePhase,AEGIS_LIFE,AEGIS_EXTRA_SEATS} from './aegis-refuge-life.js?v=rd2';
 import {DISTRICT_PLACES} from './hideout-district-layout.js';
-import {BRIEFINGS} from './mission-briefing.js';
+import {refugeBriefingFor} from './mission-briefing.js';
 import {ANTONY,MARA,maraArrivedInBrowser,contactForLevel,antonyBriefingLine} from './story-contacts.js';
 import {createNoxBench} from './hideout-nox-bench.js';
 import {createRDNox,installRDNoxStation} from './aegis-rd-nox.js?v=recall-v4';
@@ -118,9 +118,9 @@ const $=id=>document.getElementById(id),params=new URLSearchParams(location.sear
 let savedHero='ghju';try{savedHero=localStorage.getItem('pink-war-character')||'ghju';}catch{}
 // Poste de commandement : Tony prépare les briefings jusqu'au chapitre 15 ; Mara Voss les reprend au forum quand elle a rejoint AEGIS.
 function commandPlaceModel(place){
- const next=nextHideoutChapter(profile),mara=next?contactForLevel(next)===MARA:profile.completed.includes(15),b=next?BRIEFINGS[next]:null;
+ const target=activeBriefingTarget(),b=refugeBriefingFor(target,characterId),mara=contactForLevel(target?.level??20)===MARA;
  if(mara)return {title:place.name,kicker:'AEGIS · QUARTIER',body:[place.copy,MARA.name+' tient désormais les briefings au forum. Je garde le commandement et les rapports des équipes.'],buttons:[]};
- let text='';try{text=b?.text?.(characterId)||'';}catch{}
+ const text=b?.text||'';
  return {title:place.name,kicker:ANTONY.signature.toUpperCase(),body:[antonyBriefingLine(b?.title,text),'Le plan de l’opération est sur la table du forum. Consulte-le avant de repartir : consulter le plan ne lance pas la mission.'],buttons:[]};
 }
 const characterId=(params.get('character')||savedHero)==='lylu'?'lylu':'ghju',lylu=characterId==='lylu';
@@ -133,6 +133,13 @@ function nextCycleTarget(){
  const source=campaignStorySource(()=>characterId),n=nextStoryChapter(source.progress(),source.maps);
  return n?cycleTarget(n,source.pendingBeat()):null;
 }
+// Story mode follows the shared campaign and its mandatory interludes.
+// A replay keeps the selected hero's existing per-profile operation.
+function activeBriefingTarget(){
+ if(cycleOn())return nextCycleTarget();
+ const level=nextHideoutChapter(profile);return level?{level,beat:'chapter'}:null;
+}
+
 let cycleState=null,cycleEscort=null,cycleEscortLoading=false;
 function refreshCycle(){
  if(!cycleOn()){cycleState=null;return null;}
@@ -360,7 +367,7 @@ async function boot(){
   const loadHeroTexture=stagedRefuge?createRefugeHeroTextureLoader(T,mobileRefuge?384:512):undefined;
   graphics.orthographicBudget=true;outfitPreviewWidth=startup.previewWidth;
   // La lumière cuite des pièces refaites passe par WebGL 2, comme aux chapitres 1, 2 et 18.
-  const compatible=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...graphics,preferWebGL:graphics.preferWebGL||params.get('renderer')!=='webgpu'}});renderer=compatible.renderer;canvas=compatible.canvas;
+  const compatible=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...graphics,celRefuge:true,preferWebGL:graphics.preferWebGL||params.get('renderer')!=='webgpu'}});renderer=compatible.renderer;canvas=compatible.canvas;
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();stopRefugeRender('Le moteur graphique a été interrompu.');});
   renderer.onDeviceLost=()=>stopRefugeRender('Le moteur graphique a été interrompu.');
   renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio(graphics,devicePixelRatio,innerWidth,innerHeight));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
@@ -431,7 +438,7 @@ async function boot(){
    art.layout.colliders.push({id:'rd-closed-loading',kind:'wall',x:26.85,z:32.75,y:-4.6,hx:.30,hz:2.66,height:3.88,mantle:false,traversalFloor:true});
   }
   // Non-blocking: the active map loads separately from refuge startup.
-  const defaultMap=nextHideoutChapter(profile)||profile.lastChapter||1;
+  const defaultMap=activeBriefingTarget()?.level||profile.lastChapter||1;
   void art.briefingDisplay?.select(defaultMap);
   art.layout.stations.push(posteEchelle={...ECHELLE.station});art.layout.colliders.push({...ECHELLE_SOLIDE});
   if(rdArt?.noxDiagnostic)installRDNoxStation(art.layout,noxStatus(profile).found);else installNoxTable(art.layout,noxStatus(profile).found);installZozDock(art.layout);navigation=createHideoutNavigation(art.layout);art.setGabNavigation?.(navigation);
@@ -494,10 +501,17 @@ async function boot(){
   if(decor){refugeLampes=createLightBudget(T,scene,{point:12,spot:2,ignorer:[decor.root]});refugeLampes.tenir();}
   // Téléphone : pièces et objets partent vers la carte graphique pendant l'écran de chargement, pas au premier pas dans la rue.
   if(decor&&mobileRefuge)try{
+   renderer.pwCelRenderer?.prepareMaterials?.(scene);
    const etape=(n,k)=>progress(.97,'Préparation du refuge · '+Math.round(n/k*100)+' %');
    await decor.prechauffer({camera:visit,etape});await decor.prechaufferVivant({camera:visit});
+
   }catch(error){console.warn('Planque / préparation',error);}
   await renderRefuge();if(renderStopped)return;
+  // The actual first frame has applied the room's visibility mask. Warm that
+  // same view's optional display target shader variants before accepting touch input.
+  if(mobileRefuge&&renderer.pwCelRenderer?.stats().directAvailable&&!renderer.pwCelRenderer.stats().enabled){
+   progress(.985,'Préparation du rendu Cel Shading…');await renderer.pwCelRenderer.warmScene(scene,camera);
+  }
   firstFrameDone=true;ready=true;if(fromSurface)confirmerArriveeVallee(params,characterId,localStorage);if(alerte)message('Mara Voss — ORDRE est dans la vallée ! Monte au poste de défense, l’échelle est au bout de la rue des Passerelles.',9);mobileBoot?.clear();$('retry').hidden=true;$('loading').hidden=true;
   if(stagedRefuge&&!compactAppleRefuge)setTimeout(()=>{if(!renderStopped&&!leaving)void art.startShowcase();},850);
   setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromSurface?'La planque. Tony t’attend au forum AEGIS. Ici, la porte de départ mène aux missions et à la vallée.':fromMission?(arrivalArmorPending?'Retour au sas AEGIS. La tenue se chargera en passant en 3P.':civilMode?'Retour au sas AEGIS. Tu peux récupérer ta tenue au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
@@ -1208,9 +1222,11 @@ function openStation(id){
  }else if(id==='mission'){
   mountSurfaceChoice(content);
  }else if(id==='briefing'){
-  const next=HIDEOUT_HISTORY.find(c=>c.level===nextHideoutChapter(profile));
-  content.append(element('p',(contactForLevel(nextHideoutChapter(profile)||20).name)+' a préparé le plan de l’opération sur la table.'));
-  content.append(element('p',next?'Prochaine opération · '+next.title:'Les opérations de campagne sont consignées à la bibliothèque.'));
+  const target=activeBriefingTarget(),brief=refugeBriefingFor(target,characterId);
+  content.append(element('p',(contactForLevel(target?.level??20).name)+' a préparé le briefing de l’opération.'));
+  content.append(element('p',brief?'Prochaine opération · '+brief.title:'Les opérations de campagne sont consignées à la bibliothèque.'));
+  if(brief)content.append(element('p',brief.text));
+  if(target?.beat&&target.beat!=='chapter')content.append(element('p','Carte de référence : le plan du chapitre précédent est disponible. L’interlude est présenté dans le briefing.'));
   const picker=element('select');picker.id='briefing-map-level';picker.setAttribute('aria-label','Niveau affiché sur la table');
   const label=element('label','Plan affiché sur la table');label.htmlFor=picker.id;
   const control=element('div','','briefing-map-controls');control.append(label,picker);
@@ -1223,11 +1239,10 @@ function openStation(id){
    list.replaceChildren(...selected.d.map(d=>element('li',d.n)));
    void art.briefingDisplay?.select(selected.id);
   }
-  const current=cycleOn()&&cycleState?cycleState.level:art.briefingDisplay?.snapshot().id??next?.level??1;
+  const current=target?.level??art.briefingDisplay?.snapshot().id??1;
   picker.value=String(REFUGE_BRIEFING_MAPS.some(m=>m.id===current)?current:1);
   picker.onchange=choose;content.append(control,preview,list);art.briefingDisplay?.attachPreview(preview);choose();
-  if(cycleOn()&&cycleState){const t=nextCycleTarget(),b=BRIEFINGS[cycleState.level];if(b)content.append(element('p',b.text?.(characterId)||b.title));
-  if(t?.beat!=='chapter'){const copy={'creuset':'Creuset des Cendres : atteindre les archives et sortir par le monte-charge.','sables-muets':'Secteur Zéro : localiser la balise, neutraliser le relais et retrouver le plan de NOX-1.','signature':'Centre de tri : infiltration, retrouver Mara Voss et récupérer les preuves sans rompre la discrétion.','ordre-contre-attaque':'Alerte du refuge : rejoindre le poste au sommet et repousser les quatre vagues.'};content.append(element('p',copy[t?.beat]||'Opération préalable'));}
+  if(cycleOn()&&cycleState){
   content.append(primary('VALIDER LE BRIEFING',()=>{if(Number(picker.value)!==cycleState.level){message('Affiche le plan de la prochaine opération.',5);return;}if(changeCycle('brief',cycleState.level)){message('Briefing validé.',5);closePanel();}}));}
   content.append(element('p','Consulter le plan ne lance pas la mission.'));
  }else{
@@ -1864,8 +1879,8 @@ async function setupVR(graphics){
  }
 }
 function vrContext(){
- const operation=refreshCycle()?.level??nextHideoutChapter(profile),brief=BRIEFINGS[operation];
- return{game,civilMode,cycleState,cycleOn:cycleOn(),briefingLines:brief?[brief.title,brief.text?.(characterId)]:[],roomStationModel,outfitsBusy:armorTransferBusy(),weapons:WEAPONS,profile,tiers:NANO_ARMOR_TIERS,stages:ARMOR_STAGES,recipes:nanoRecipes(game),chapters:HIDEOUT_HISTORY,next:nextHideoutChapter(profile),history:historyForHero(profile),
+ refreshCycle();const target=activeBriefingTarget(),brief=refugeBriefingFor(target,characterId);
+ return{game,civilMode,cycleState,cycleOn:cycleOn(),briefingLines:brief?[contactForLevel(target.level).signature,brief.title,brief.text]:[],roomStationModel,outfitsBusy:armorTransferBusy(),weapons:WEAPONS,profile,tiers:NANO_ARMOR_TIERS,stages:ARMOR_STAGES,recipes:nanoRecipes(game),chapters:HIDEOUT_HISTORY,next:nextHideoutChapter(profile),history:historyForHero(profile),
   workshop:()=>{const m=nanoWorkshopVRMenu({game,family:workshopFamily,slot:vrWorkshopSlot,
    onFamily:kind=>{workshopFamily=kind;vrWorkshopSlot=null;vr.menu.refresh(stationMenu('workshop',vrContext()));},
    onSlot:slot=>{vrWorkshopSlot=slot;vr.menu.refresh(stationMenu('workshop',vrContext()));},

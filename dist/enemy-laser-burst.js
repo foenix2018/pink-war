@@ -1,4 +1,5 @@
 import {chassisRadius} from './explosion-profile.js';
+import {createVisualContactAnchor,updateVisualContactAnchor} from './visual-contact-anchor.js';
 
 // A single additive draw for all impacts. Four original masks, computed once
 // and shared in CPU memory. No shader patches, downloaded images or lights.
@@ -62,6 +63,7 @@ export function createEnemyLaserBurst(T,group,low=false) {
   const capacity=low?6:12, jets=low?10:19;
   const slots=Array.from({length:capacity},()=>({
     age:LIFE, center:new T.Vector3(), normal:new T.Vector3(), u:new T.Vector3(), v:new T.Vector3(),
+    contact:null,primary:new T.Vector3(),primaryNormal:new T.Vector3(),primaryU:new T.Vector3(),primaryV:new T.Vector3(),
     color:new T.Color(), rays:Array.from({length:jets},()=>({axis:new T.Vector3(),width:new T.Vector3()}))
   }));
   const tex=plasmaAtlas(T);
@@ -95,6 +97,7 @@ export function createEnemyLaserBurst(T,group,low=false) {
     s.u.crossVectors(Math.abs(s.normal.y)>.96?right:up,s.normal).normalize();
     s.v.crossVectors(s.normal,s.u);
     s.center.set(e.x,e.y,e.z).addScaledVector(s.normal,.036);
+    s.contact=createVisualContactAnchor(e,s.center,s.normal);s.primary.copy(s.center);s.primaryNormal.copy(s.normal);s.primaryU.copy(s.u);s.primaryV.copy(s.v);
     // Saturated vapour keeps even a pale beam recognisable against a white core.
     s.color.copy(tint).multiply(tint);
     s.count=response.rays;
@@ -119,27 +122,31 @@ export function createEnemyLaserBurst(T,group,low=false) {
       colors.setXYZW(count++,c.r,c.g,c.b,alpha);
     }
   }
-  function update(dt) {
+  function update(dt,game=null) {
     count=active=0;
     for(const s of slots){
       if(s.age>=LIFE)continue;
       s.age+=dt;
-      if(s.age>=LIFE)continue;
+      if(s.age>=LIFE){s.contact=null;continue;}
       active++;
       const t=s.age,k=s.size,flash=Math.max(0,1-t/s.hold),gas=Math.max(0,1-t/(s.heavy?.28:.235));
+      const contact=updateVisualContactAnchor(s.contact,game,dt,t<=s.hold);
+      if(contact){s.primary.copy(contact.point);s.primaryNormal.copy(contact.normal);
+        s.primaryU.copy(s.u).applyAxisAngle(up,contact.yawDelta);s.primaryV.copy(s.v).applyAxisAngle(up,contact.yawDelta);}
+
       if(gas>0){
         const radius=k*(.13+.31*(1-Math.exp(-22*t)));
         const angle=s.phase+t*2.5;
-        axis.copy(s.u).multiplyScalar(Math.cos(angle)).addScaledVector(s.v,Math.sin(angle));
-        side.copy(s.v).multiplyScalar(Math.cos(angle)).addScaledVector(s.u,-Math.sin(angle));
-        center.copy(s.center).addScaledVector(s.normal,k*.35*t);
+        axis.copy(s.primaryU).multiplyScalar(Math.cos(angle)).addScaledVector(s.primaryV,Math.sin(angle));
+        side.copy(s.primaryV).multiplyScalar(Math.cos(angle)).addScaledVector(s.primaryU,-Math.sin(angle));
+        center.copy(s.primary).addScaledVector(s.primaryNormal,k*.35*t);
         quad(0,center,axis,side,radius,radius*.92,s.color,gas*1.35);
         quad(0,center,side,axis,radius*.72,radius*.8,s.color,gas*gas);
-        quad(1,center,s.u,s.v,radius*1.5,radius*1.5,s.color,gas*.88);
+        quad(1,center,s.primaryU,s.primaryV,radius*1.5,radius*1.5,s.color,gas*.88);
         if(flash>0){
           quad(3,center,axis,side,k*.43,k*.43,s.color,flash*.58);
-          quad(1,center,s.u,s.v,k*.66,k*.048,s.color,flash*.68);
-          quad(1,center,s.u,s.v,k*.32,k*.32,white,flash*1.8);
+          quad(1,center,s.primaryU,s.primaryV,k*.66,k*.048,s.color,flash*.68);
+          quad(1,center,s.primaryU,s.primaryV,k*.32,k*.32,white,flash*1.8);
         }
       }
       for(let i=0;i<s.count;i++){
@@ -163,7 +170,8 @@ export function createEnemyLaserBurst(T,group,low=false) {
       colors.needsUpdate=true;
     }
   }
-  return {emit,update,get active(){return active;},
-    reset(){cursor=active=0;mesh.visible=false;for(const s of slots)s.age=LIFE;},
+  return {emit,update,get active(){return active;},get attached(){return slots.filter(s=>s.age<LIFE&&s.contact?.attached).length;},
+    contacts:()=>slots.filter(s=>s.age<LIFE).map(s=>({age:s.age,anchor:s.primary.toArray(),ejection:s.center.toArray(),attached:!!s.contact?.attached})),
+    reset(){cursor=active=0;mesh.visible=false;for(const s of slots){s.age=LIFE;s.contact=null;}},
     dispose(){mesh.removeFromParent();geometry.dispose();material.dispose();tex.dispose();}};
 }

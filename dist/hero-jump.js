@@ -8,7 +8,7 @@ const smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp;
 export function createHeroJump(model,solveChain,footFloor){
  const {root,actor,hips,spine,body,legs,knees,feet,arms}=model;
  root.updateMatrixWorld(true);
- let jet=null,frameTime=0;
+ let jet=null,frameTime=0,seedAirbornePose=false;
  const inverseRoot=root.getWorldQuaternion(new T.Quaternion()).invert();
  const neutral=feet.map(f=>inverseRoot.clone().multiply(f.getWorldQuaternion(new T.Quaternion())));
  const start=feet.map(()=>({p:new T.Vector3(),q:new T.Quaternion(),reach:0})),pelvis={p:new T.Vector3(),q:new T.Quaternion()},restPelvis=new T.Vector3();
@@ -25,6 +25,15 @@ export function createHeroJump(model,solveChain,footFloor){
  function sample(dt,flight){
   frameTime=dt;state.jetPitch=0;
   const airborne=!!flight.airborne,vy=Number.isFinite(flight.verticalSpeed)?flight.verticalSpeed:0;
+  // A revealed/checkpointed rig can have been invisible for an entire jump.
+  // Discard the old compression/boost, and seed a current airborne pose from
+  // the fresh native base after the mixer runs. This is not a new impulse.
+  if(flight.presentationSnap){
+   jet?.restore();jet=null;wasAirborne=airborne;lastVertical=vy;
+   landAge=Infinity;impact=0;entryWeight=airborne?1:0;
+   launched=airborne&&vy>1;age=airborne?.24:0;lead=state.launches%2;
+   thrust=airborne&&flight.jetpack?1:0;seedAirbornePose=airborne;
+  }
   // A second impulse (double jump / wall rebound) starts from the current
   // airborne pose instead of snapping the legs back to the standing pose.
   if(airborne&&(!wasAirborne||vy-lastVertical>2.5)){
@@ -33,6 +42,7 @@ export function createHeroJump(model,solveChain,footFloor){
    lead=Math.abs(start[0].p.z-start[1].p.z)>.025?Number(start[1].p.z<start[0].p.z):(state.launches-1)%2;
   }
   if(!airborne&&wasAirborne){capture();landAge=0;impact=clamp(-lastVertical/8,.15,1);}
+  if(!airborne&&flight.slide){landAge=Infinity;impact=0;}
   thrust+=(Number(airborne&&!!flight.jetpack)-thrust)*(1-Math.exp(-dt*13));state.thrust=thrust;
   if(airborne){
    age+=dt;state.phase=flight.jetpack?'powered':vy>1?'takeoff':vy<-.8?'descent':'apex';
@@ -53,7 +63,8 @@ export function createHeroJump(model,solveChain,footFloor){
   bone.quaternion.premultiply(parent.clone().multiply(rotation).multiply(parent.invert()));bone.updateWorldMatrix(false,true);
  }
  function pose(flight,locomotion,freeLeft=false){
-  if(state.phase==='grounded'){jet=null;return;}
+  if(state.phase==='grounded'){jet=null;seedAirbornePose=false;return;}
+  if(seedAirbornePose){capture();restPelvis.copy(pelvis.p);seedAirbornePose=false;}
   root.updateMatrixWorld(true);const airborne=!!flight.airborne,rootQ=root.getWorldQuaternion(new T.Quaternion());
   const nativeRotations=articulated.map(b=>b.quaternion.clone()),nativeFeet=feet.map(f=>f.getWorldQuaternion(new T.Quaternion()));
   const targets=feet.map(f=>({p:root.worldToLocal(f.getWorldPosition(new T.Vector3())),q:rootQ.clone().invert().multiply(f.getWorldQuaternion(new T.Quaternion()))}));

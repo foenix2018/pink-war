@@ -297,7 +297,7 @@ function affichage(dt){
 
 let profile=null;
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
-const charger=(v,t)=>{$('load-bar').style.width=Math.round(v*100)+'%';writeText($('load-text'),t);};
+const charger=(v,t)=>{const bar=$('load-bar');if(!/pas pu se charger/i.test(t))bar.value=Math.max(bar.value,v);writeText($('load-text'),t);};
 async function boot(){
  document.documentElement.dataset.universe=bleu?'blue':'pink';
  profile={...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},quality,true),preferWebGL:true};

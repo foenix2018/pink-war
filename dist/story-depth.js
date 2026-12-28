@@ -18,7 +18,7 @@ export const STORY_DEPTH = Object.freeze({
   9: Object.freeze({
     core: [
       L('ghju', 'Tu tiens debout, tu parles, tu râles déjà. Pour l’instant, ça me suffit.'),
-      L('lylu', 'Sept ans, et la première chose que tu vérifies, c’est si je tiens debout. Ça te ressemble.'),
+      L('lylu', 'Tu vérifies toujours que je tiens debout avant de parler de la mission. Ça te ressemble.'),
       L('cara', 'Quand vous aurez fini : le nœud de JANUS, lui, ne fait pas de pause sentimentale.')
     ],
     control: [
@@ -32,7 +32,7 @@ export const STORY_DEPTH = Object.freeze({
       L('ghju', 'Ouvrir ne suffit pas. Il faut que quelqu’un reste pour les tenir.')
     ],
     extraction: [
-      L('gaby', 'J’ai vos deux signatures sur la même fréquence. Je ne l’avais jamais vu.'),
+      L('gaby', 'Vos deux signatures sont stables depuis la verrière. Je garde le relevé.'),
       L('cara', 'Et elles n’ont pas bougé depuis. Très impressionnant, pour un frère et une sœur qui se parlent par phrases courtes.')
     ],
     fin: [

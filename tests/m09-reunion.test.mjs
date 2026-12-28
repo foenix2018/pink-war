@@ -52,7 +52,7 @@ test('cinematic cues and camera have deterministic time stamps, reduced-motion s
  assert.equal(reunionAt(22.39).glass,true);assert.equal(reunionAt(22.4).active,false);
  assert.equal(reunionAt(14).line.who,'GHJU');assert.deepEqual(reunionCamera(2,true),reunionCamera(17,true));
  assert.notDeepEqual(reunionCamera(2),reunionCamera(17));
- assert.match(reunionAt(10).line.text,/j’avais préparé un discours/i);
+ assert.match(reunionAt(10).line.text,/gardes de moins/i); // latest approved operational jonction, not a reunion after seven years
  assert.match(reunionAt(14).line.text,/sort les gens/);
  assert.deepEqual(SPHERE_DIALOGUE.map(l=>l.who),['CAR-14','GAB-1','CAR-14','GAB-1']);
  for(const {text,who,until} of SPHERE_DIALOGUE.slice(0,2)){assert.ok(text.includes(who));assert.ok(until<SPHERE_ECHO_AT);}

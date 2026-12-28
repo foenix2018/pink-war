@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {ANTONY,MARA,MARA_FIRST_LEVEL,contactForLevel,maraArrived,briefingHost,antonyBriefingLine} from '../dist/story-contacts.js';
 import {smsThread,SMS_LAST_LEVEL} from '../dist/mission-sms-script.js';
 import {NOX_RADIO_SPEAKERS} from '../dist/nox-radio.js';
+import {briefingFor,refugeBriefingFor} from '../dist/mission-briefing.js';
 import * as M03 from '../dist/m03-story.js';
 import * as M04 from '../dist/m04-story.js';
 
@@ -17,29 +18,30 @@ test('Tony tient le commandement du chapitre 1 au 15, Mara Voss du chapitre 16 a
   assert.equal(ANTONY.signature,'Tony · AEGIS');assert.equal(MARA.signature,'Mara Voss · AEGIS');
 });
 
-test('messages de fin de mission : jamais « Mara » avant le chapitre 16, jamais Tony en inconnu au chapitre 1',()=>{
+test('messages : Tony parle jusqu’au 15 ; Mara est nommée dans les archives dès le 10',()=>{
   for(const hero of ['ghju','lylu'])for(let level=1;level<=SMS_LAST_LEVEL;level++){
     const t=smsThread(level,{characterId:hero,choice:'escort',noxFound:true});
     const npc=t.filter(m=>m.from!=='player');
     assert.ok(npc.length>=3,'chapitre '+level);
     for(const m of npc)assert.equal(m.from,contactForLevel(level).id,'chapitre '+level);
-    if(level<=15)assert.doesNotMatch(t.map(m=>m.text).join(' '),/Mara/,'Mara trop tôt au chapitre '+level);
+    if(level<10)assert.doesNotMatch(t.map(m=>m.text).join(' '),/Mara/,'Mara nommée avant les archives HELIX : '+level);
   }
   assert.match(smsThread(1,{characterId:'ghju'})[0].text,/Tony, commandement AEGIS/,'Tony se présente au premier message');
 });
 
-test('chapitre 15 : Tony annonce la signature « M. Voss » et envoie vers le centre de tri ; chapitre 16 : Mara se présente',()=>{
-  const t15=smsThread(15,{characterId:'ghju'}).map(m=>m.text).join(' ');
-  assert.match(t15,/centre de tri postal/);assert.match(t15,/M\. Voss, transferts civils/);
+test('N10 identifie Mara, N12 envoie au tri, N15 Tony passe le briefing à Mara',()=>{
+  const t10=smsThread(10,{characterId:'ghju'}).map(m=>m.text).join(' '),t12=smsThread(12,{characterId:'ghju'}).map(m=>m.text).join(' '),t15=smsThread(15,{characterId:'ghju'}).map(m=>m.text).join(' ');
+  assert.match(t10,/régulatrice, Mara Voss/);assert.match(t12,/Avant le BIO-LAB.*Mara Voss au centre de tri/);
+  assert.match(t15,/Elle a rejoint AEGIS après le centre de tri.*elle assurera vos briefings/);
   const t16=smsThread(16,{characterId:'lylu'});
-  assert.match(t16[0].text,/Ici Mara Voss/);assert.match(t16[0].text,/Tony m’a donné ce canal/);
+  assert.match(t16[0].text,/Ici Mara Voss/);assert.match(t16[0].text,/Tony m’a confié vos briefings/);
   assert.match(t16.map(m=>m.text).join(' '),/J’ai servi, moi aussi|sous deux numéros/);
   assert.match(smsThread(17,{characterId:'ghju'}).map(m=>m.text).join(' '),/J’ai servi, moi aussi/,'elle assume avoir servi ORDRE');
 });
 
-test('Mara arrive quand l\'interlude II a une issue enregistrée, ou qu\'un chapitre 16+ est terminé ; par héros',()=>{
+test('Mara arrive au terme de I2 ou après une sauvegarde N13+ ; briefing distinct',()=>{
   assert.equal(maraArrived('ghju',mem({})),false);
-  assert.equal(maraArrived('ghju',mem({'pink-wars-hideout-v1-ghju':JSON.stringify({completed:[1,2,15]})})),false,'ch. 15 seul : pas encore');
+  assert.equal(maraArrived('ghju',mem({'pink-wars-hideout-v1-ghju':JSON.stringify({completed:[1,2,15]})})),true,'N15 terminé : la frontière I2 a été franchie');
   assert.equal(maraArrived('ghju',mem({'pw-signature-1-ghju':JSON.stringify({zone:3,questions:[]})})),false,'interlude en cours : pas encore');
   assert.equal(maraArrived('ghju',mem({'pw-signature-1-ghju':JSON.stringify({outcome:'AEGIS conserve les signatures.'})})),true);
   assert.equal(maraArrived('lylu',mem({'pw-signature-1-ghju':JSON.stringify({outcome:'fini'})})),false,'la sauvegarde de GHJU ne compte pas pour LYLU');
@@ -47,7 +49,7 @@ test('Mara arrive quand l\'interlude II a une issue enregistrée, ou qu\'un chap
   assert.equal(maraArrived('ghju',()=>{throw new Error('stockage refusé');}),false,'jamais d\'exception');
   assert.equal(maraArrived('ghju',mem({'pw-signature-1-ghju':'{pas du json'})),false);
   assert.equal(briefingHost('ghju',mem({})),ANTONY);
-  assert.equal(briefingHost('ghju',mem({'pw-signature-1-ghju':JSON.stringify({outcome:'x'})})),MARA);
+  assert.equal(briefingHost('ghju',mem({'pw-signature-1-ghju':JSON.stringify({outcome:'x'})})),ANTONY);
 });
 
 test('briefing d\'Tony : titre + texte du chapitre, ou rien en attente',()=>{
@@ -66,9 +68,12 @@ test('radio en mission : AEGIS · TONY jusqu\'au chapitre 15, AEGIS · VOSS ensu
 });
 
 test('aucun texte de chapitre 1 à 15 ne place Mara Voss à la tête d\'AEGIS',()=>{
-  for(const f of ['m03-story.js','m04-story.js','m06-story.js','m07-story.js','mission-briefing.js','nox-story.js','niveau3.html','niveau4.html','ligne9-story.js','entry.js']){
+  for(const f of ['m03-story.js','m04-story.js','m06-story.js','m07-story.js','nox-story.js','niveau3.html','niveau4.html','ligne9-story.js','entry.js']){
     assert.doesNotMatch(src(f),/Mara Voss|M\. Voss|Ici Voss/,f);
   }
+  for(let n=1;n<10;n++)assert.doesNotMatch(briefingFor(n,'ghju').text,/Mara Voss|M\. Voss|Ici Voss/);
+  assert.match(refugeBriefingFor({level:12,beat:'signature'},'ghju').text,/Mara Voss/);
+  assert.equal(contactForLevel(12),ANTONY);
   assert.match(src('niveau3.html'),/Tony et AEGIS/);assert.match(src('niveau4.html'),/cellule AEGIS de Tony/);
 });
 
@@ -79,13 +84,14 @@ test('planque : l\'officier du forum (Mara) n\'apparaît qu\'après son arrivée
   assert.match(art,/maraHere:maraArrivedInBrowser\(hero\)/);
   assert.match(planque,/function commandPlaceModel\(place\)/);assert.match(planque,/place\.id==='quarter-command'/);
   assert.match(planque,/antonyBriefingLine\(b\?\.title,text\)/);
-  assert.match(planque,/MARA\.name:ANTONY\.name\)\+' a préparé le plan/);
+  assert.match(planque,/contactForLevel\(target\?\.level\?\?20\)\.name/);
+  assert.match(planque,/refugeBriefingFor\(target,characterId\)/);
 });
 
 test('interlude II : Mara rejoint AEGIS (issue, bilan et dialogue final)',()=>{
   const s=src('i2-play.js'),st=src('signature-story.js');
   assert.match(s,/Mara quitte son poste avec son registre et rejoint AEGIS/);assert.match(s,/À partir du chapitre 16, c’est elle qui tient les échanges/);
-  assert.match(st,/j’arrive au refuge ensuite, avec mon registre/);
+  assert.match(st,/Je vous remets le registre et je rejoins AEGIS/);
   assert.match(s,/Tony convoquera Mara comme témoin/);
 });
 

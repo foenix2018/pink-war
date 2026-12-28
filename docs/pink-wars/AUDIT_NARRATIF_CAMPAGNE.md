@@ -1,6 +1,6 @@
 # Audit narratif de campagne
 
-Référence : *Les Héritiers du Silence*, bible V2. Dans cet audit, distinguer ce que le joueur a lu, ce que chacun peut savoir, et ce que la bible révèle au lecteur. Les variantes GHJU et LYLU sont des perspectives jouables ; elles ne doivent pas faire croire à une réunion physique prématurée.
+Référence : *Les Héritiers du Silence*, bible V3 Gold Standard. Dans cet audit, distinguer ce que le joueur a lu, ce que chacun peut savoir, et ce que la bible révèle au lecteur. Les variantes GHJU et LYLU sont des perspectives jouables ; les aînés vivent ensemble au refuge et peuvent intervenir sur des trajectoires distinctes.
 
 ## Voix retenues
 
@@ -13,7 +13,7 @@ Référence : *Les Héritiers du Silence*, bible V2. Dans cet audit, distinguer 
 
 - La Caserne AEGIS capte le canal 07. A3 **relaie** VEILLE-4 ; le terminal des Archives **conserve l’original**. Les trois rôles sont distingués dans les dialogues de découverte.
 - Hors réseau ne signifie pas inaudible. ORDRE peut repérer une émission locale ; aucune connexion au réseau principal n’est affirmée.
-- La main courante apprend où chacun est parti en 2189, pas ce qui lui est arrivé ensuite. Aucun des héros ne sait où est l’autre en 2196.
+- La main courante apprend où chacun est parti en 2189, pas ce qui lui est arrivé ensuite. Les aînés vivent ensemble en 2196 ; le sort des parents et des cadettes reste inconnu.
 - Les nouveaux échanges démarrent sur des déclencheurs existants : entrée, journal, vanne de gazole, reprise du générateur ou lecture du fragment. Un Épar du groupe déjà prévu répond lorsqu’on ouvre l’atelier ; pas de nouveau PNJ ou de nouvelle faction.
 - Les deux sphères marquent toujours un silence après « les deux unités ». Elles n’expliquent ni leurs propres identités ni le sort des parents. La destination des Bas-Niveaux est dite après le fragment, lorsqu’on referme le journal.
 - La Caserne reste identifiée AEGIS. Les tentatives de verrouillage par ORDRE restent dans les archives et dans les actes des machines, pas sur l’enseigne.
@@ -21,7 +21,7 @@ Référence : *Les Héritiers du Silence*, bible V2. Dans cet audit, distinguer 
 ## Relais à vérifier dans les prochains chapitres
 
 - **04–08** : vérifier les étapes entre le fragment de PINK et le contact JANUS, notamment les indices de la Ligne 9 et les souvenirs du centre médical.
-- **09, 12, 15** : retrouvailles physiques au 09 ; première Résonance complète au 12 ; identité des deux sphères confirmée au 15. Une fois les deux héros réunis, ajouter aussi les échanges entre eux, pas seulement avec leur sphère.
+- **09, 12, 15** : jonction opérationnelle au 09 ; première Résonance complète au 12 ; identité des deux sphères confirmée au 15. Une fois les deux héros réunis, ajouter aussi les échanges entre eux, pas seulement avec leur sphère.
 - **20 et épilogue** : conserver le consentement, le sacrifice, l’absence jouable puis l’ambiguïté des deux pixels.
 
 Ces étapes sont des points de contrôle, pas un audit complet des vingt chapitres. Première passe intégrée dans les sous-titres du chapitre 01, sans refaire les voix enregistrées ni modifier les objectifs.
@@ -41,9 +41,9 @@ Le trait bleu est une habitude reconnue par GHJU, pas une preuve d’un passage 
 
 - N06 : même équipe de quatre sur les deux parcours. Varenne témoigne uniquement de la nuit de la Chute. Kim indique le bureau où le bon de réquisition peut être lu, sans remettre un document que le joueur n’a pas encore récupéré.
 - N07 : Tomas a vu une armure, pas un visage. Une observation ancienne dans la forêt ne peut pas être postérieure à l’arrêt de la fonderie. Le relais repousse un accès local non autorisé ; le badge VEILLE de 2189 précède l’enregistrement de VEILLE-4 de sept minutes.
-- N08 : GHJU et LYLU se répondent sur le canal vérifié par AEGIS pendant l’appel de l’ascenseur. Le dernier échange passait auparavant après le déclenchement de la fin de mission. La liaison passe avant les sous-titres en attente et peut rejouer après reprise, sans ajouter de délai à l’ascenseur. Les retrouvailles en personne restent au N09.
+- N08 : GHJU et LYLU se répondent sur le canal vérifié par AEGIS pendant l’appel de l’ascenseur. Le dernier échange passait auparavant après le déclenchement de la fin de mission. La liaison passe avant les sous-titres en attente et peut rejouer après reprise, sans ajouter de délai à l’ascenseur. Le N09 constitue une jonction opérationnelle pendant une autre mission.
 
-Au N09, la verrière garde ses cadrages, son impact et son combat. LYLU perd le discours qu’il avait préparé, GHJU le ramène aux gens à évacuer. CAR-14 et GAB-1 se présentent pour la première fois. Après une impulsion simultanée et un silence, l’échange étrange de la bible (« Tu m’as encore retrouvée. » / « Comme toujours. ») revient sans qu’aucune des deux ne l’explique. Ce n’est ni la Résonance du N12 ni la révélation du N15.
+Au N09, la verrière garde ses cadrages, son impact et son combat. Les aînés échangent sur leurs accès et GHJU les ramène aux gens à évacuer. CAR-14 et GAB-1 confirment leur position. Après une impulsion simultanée et un silence, l’échange étrange de la bible (« Tu m’as encore retrouvée. » / « Comme toujours. ») revient sans qu’aucune des deux ne l’explique. Ce n’est ni la Résonance du N12 ni la révélation du N15.
 
 ## Chapitres 10–12 : les preuves, les choix, la Résonance
 
@@ -83,3 +83,7 @@ Les briefings d’arrivée jouent au début du chapitre, y compris si le joueur 
 
 ## Reprises aux points de contrôle N11–N14
 Le briefing d’arrivée reste au tout premier point de contrôle. Les reprises avancées gardent l’objectif actif sans rejouer la radio : le barrage du N11, l’assaut après la première Résonance du N12, la lecture des données du N13 et l’arène après la perturbation du nœud local du N14. Les sauvegardes restent compatibles, y compris les emplacements séparés de la campagne et de l’aperçu pour les N13–N14. Aucun changement de récit, de collision, de durée ni de progression.
+
+## N09 — continuité Gold Master, jonction et reprises (28 décembre)
+
+La réplique de LYLU ne suggère plus sept années de séparation. Les deux sphères connaissent déjà les aînés, et leur étrange échange est réservé au film minuté après le combat de la verrière : la radio du terminal ne le répète plus. Le briefing initial se joue au premier point ; aux points suivants, un rappel n’annonce que l’objectif qui reste. Pendant les deux attentes, les consignes passent une seule fois au début ; le contrôle confirme le transfert à la fin, puis l’extraction clôt le chapitre. Les anciens sous-titres sont purgés au chargement du checkpoint. La durée des scènes, les neuf objectifs, les collisions et la sauvegarde restent inchangés.

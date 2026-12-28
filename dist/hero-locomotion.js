@@ -136,7 +136,7 @@ export function createHeroLocomotion(model){
   lastPosition.copy(root.position);lastYaw=root.rotation.y;initialized=true;return state;
  }
  function advanceGait(hint,dt,flight){
-  const moving=actualSpeed>.025&&!flight.airborne,weights={};
+  const sliding=!!flight.slide&&!flight.airborne,moving=actualSpeed>.025&&!flight.airborne&&!sliding,weights={};
   if(moving){
    // A gait family needs hysteresis, otherwise minor analog-stick or
    // collision velocity variation around 3.1 m/s alternates clips every
@@ -152,7 +152,7 @@ export function createHeroLocomotion(model){
    const names=family==='crouch'?['crouchWalk','crouchBack','crouchLeft','crouchRight']:family==='run'?['run','runBack','runLeft','runRight']:[armedWalk?'walkRifle':'walk','walkBack','walkLeft','walkRight'];
    const amounts=[Math.max(0,-direction.z),Math.max(0,direction.z),Math.max(0,-direction.x),Math.max(0,direction.x)],sum=amounts.reduce((a,b)=>a+b,0);
    amounts.forEach((v,i)=>{if(v>1e-5)weights[names[i]]=v/sum;});
-  }else{if(!flight.airborne)runFamily=false;weights[flight.crouched&&!flight.airborne?'crouchIdle':flight.aim||flight.firing||hint==='rifle'?'rifle':'idle']=1;}
+  }else{if(!flight.airborne)runFamily=false;weights[sliding||flight.crouched&&!flight.airborne?'crouchIdle':flight.aim||flight.firing||hint==='rifle'?'rifle':'idle']=1;}
   selection=weights;let stride=0;
   for(const [name,w] of Object.entries(weights))stride+=w*(definitions[name]?.mocap?.stridePerCycle||1);
   const frequency=moving?actualSpeed/(Math.max(.1,stride)*root.getWorldScale(new T.Vector3()).y):0;
@@ -173,6 +173,20 @@ export function createHeroLocomotion(model){
   ground=target+(change+temp)*e;groundVelocity=(groundVelocity-omega*temp)*e;return ground;
  }
  function footFloor(i,q){let lowest=Infinity;const point=new T.Vector3();for(const p of soles[i])lowest=Math.min(lowest,point.copy(p).applyQuaternion(q).y);return -lowest+.004;}
+ function soleClearance(flight){
+  root.updateMatrixWorld(true);
+  const scale=root.getWorldScale(new T.Vector3()).y,rootY=root.getWorldPosition(new T.Vector3()).y;
+  const point=new T.Vector3();let minimum=Infinity;
+  for(let i=0;i<2;i++){
+   const p=feet[i].getWorldPosition(new T.Vector3()),q=feet[i].getWorldQuaternion(new T.Quaternion());
+   for(const sole of soles[i]){
+    point.copy(sole).applyQuaternion(q).multiplyScalar(scale).add(p);
+    const h=flight.ground?.(point.x,point.z,rootY);
+    minimum=Math.min(minimum,point.y-(Number.isFinite(h)?h:rootY));
+   }
+  }
+  return minimum;
+ }
  function plantGround(dt,flight){
   if(flight.airborne)return;
   root.updateMatrixWorld(true);const scale=root.getWorldScale(new T.Vector3()).y,rootY=root.getWorldPosition(new T.Vector3()).y;
@@ -391,6 +405,8 @@ export function createHeroLocomotion(model){
   }
  }
  function plant(dt,flight){
+  // Sliding feet move with the body; do not capture walking support locks.
+  if(flight.slide){releaseRolling();stationary.reset();drop=0;gait.pelvisDrop=0;contactProbe.fill(-1);contactGap.fill(Infinity);state.planted.fill(false);state.supportWeight.fill(0);gait.contacts.fill(null);return;}
   plantGround(dt,flight);
   rollingGround(dt,flight);
   separateCrossingFeet(dt,flight);
@@ -399,5 +415,5 @@ export function createHeroLocomotion(model){
   const locked=stationary.update(dt,actualSpeed<=.025&&!flight.airborne&&!flight.slide&&!flight.preview&&state.planted.every(Boolean),gait.motion);
   if(locked)for(let i=0;i<2;i++){state.planted[i]=true;state.supportWeight[i]=1;gait.contacts[i]={point:feet[i].getWorldPosition(new T.Vector3()),planted:true};}
  }
- return {state,sample,advanceGait,pose,plant,groundCorrection,groundTarget,setSoles,footFloor,groundOffset:()=> (ground??0)+drop};
+ return {state,sample,advanceGait,pose,plant,groundCorrection,groundTarget,setSoles,footFloor,soleClearance,groundOffset:()=> (ground??0)+drop};
 }

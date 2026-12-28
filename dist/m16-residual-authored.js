@@ -1,13 +1,15 @@
 import {eligibleN16Residual,geometryKey} from './m16-residual-rules.js?v=2';
+import {orderedShardDownload,fetchN16Asset} from './n16-startup-budget.js';
 const keyFor=o=>geometryKey(o.geometry)+(Array.isArray(o.material)?'_m'+o.material.length:'_s');
 function freeSource(s){const geometries=new Set(),materials=new Set(),textures=new Set();s?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){materials.add(mat);for(const v of Object.values(mat))if(v?.isTexture)textures.add(v);}});geometries.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());textures.forEach(x=>x.dispose());}
 // The physical geometry is authored in Blender and swapped onto the exact original game
 // meshes. Original transforms, materials, UV textures, state, collision and animation remain.
-export async function prepareN16Residual(T,scene,{low}){
- let roots=[],lookup=new Map(),disposed=false;
+export async function prepareN16Residual(T,scene,{low,onProgress=()=>{}}){
+ let roots=[],lookup=new Map(),disposed=false;const controller=new AbortController();
  try{
   const {GLTFLoader}=await import('./vendor/s19-gltf-loader.js');
-  const tag=low?'compact':'full',base=new URL('./assets/m16/obj/',import.meta.url),resp=await fetch(new URL('n16-residual-'+tag+'.json',base));if(!resp.ok)throw Error('Missing manifest');const manifest=await resp.json();
+  const tag=low?'compact':'full',base=new URL('./assets/m16/obj/',import.meta.url);
+  const manifest=await fetchN16Asset(new URL('n16-residual-'+tag+'.json',base),{signal:controller.signal,read:r=>r.json()});
   const names=[...new Set(Object.values(manifest.audit).map(r=>r.asset))];
   function assemble(parts,source,key){
    const geometries=parts.map(part=>{const n=source.getObjectByName(part.node);if(!n?.isMesh)throw Error('No Blender source '+part.node);const g=n.geometry.clone().applyMatrix4(n.matrixWorld);return {g,slot:part.materialIndex};});
@@ -20,19 +22,18 @@ export async function prepareN16Residual(T,scene,{low}){
     for(let i=0;i<ni;i++)idx[io+i]=vo+(g.index?g.index.getX(i):i);out.addGroup(io,ni,slot);vo+=nv;io+=ni;g.dispose();}
    for(const [k,stride] of attrs)out.setAttribute(k,new T.BufferAttribute(data.get(k),stride));out.setIndex(new T.BufferAttribute(idx,1));out.computeBoundingBox();out.computeBoundingSphere();out.name='N16 Blender '+key;return out;
   }
-  // Read one gzip GLB shard at a time (rather than retaining every original and copy).
-  // Same lossless transport as the project's existing PWM. Safari fallback is preexisting fflate.
-  for(const name of names){
-   const response=await fetch(new URL(name,base));if(!response.ok)throw Error('Missing Blender shard '+name);
-   let bytes=await response.arrayBuffer();
+  // Bounded prefetch of compressed shards; decompress and assemble serially.
+  // Never retain multiple decoded source scenes at once.
+  await orderedShardDownload(names,name=>fetchN16Asset(new URL(name,base),{signal:controller.signal}),async(name,downloaded,index,total)=>{
+   let bytes=downloaded;
    if(String.fromCharCode(...new Uint8Array(bytes,0,4))!=='glTF'){
     if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     else{const {gunzipSync}=await import('./vendor/fflate.module.js');const raw=gunzipSync(new Uint8Array(bytes));bytes=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);}
    }
    const gltf=await new GLTFLoader().parseAsync(bytes,base.href),source=gltf.scene;source.updateMatrixWorld(true);roots.push(source);
    for(const [key,r] of Object.entries(manifest.audit))if(r.asset===name)lookup.set(key,{g:assemble(r.parts,source,key),record:r});
-   freeSource(source);roots.pop();
-  }
+   freeSource(source);roots.pop();onProgress(index,total);
+  },{width:3});
   const report={ready:true,active:false,variant:tag,expected:manifest.expectedPlacements,referencePlacements:manifest.expectedPlacements,expectedInstances:manifest.expectedInstances,matchedInstances:0,unique:lookup.size,transport:manifest.transport,compressedBytes:manifest.compressedBytes,rawBytes:manifest.rawBytes,matched:0,unmatched:[],roles:{},sourceTriangles:0,blenderTriangles:0};
   function apply(){if(disposed||report.active)return report.active;const candidates=[];scene.traverse(o=>{const role=eligibleN16Residual(o);if(role)candidates.push({o,role,key:keyFor(o)});});
    for(const {o,role,key} of candidates)if(!lookup.has(key))report.unmatched.push({role,key,name:o.name});
@@ -49,5 +50,5 @@ export async function prepareN16Residual(T,scene,{low}){
   }
   function dispose(){if(disposed)return;disposed=true;for(const {g} of lookup.values())g.dispose();lookup.clear();}
   return {report,apply,dispose};
- }catch(e){for(const r of roots)freeSource(r);for(const {g}of lookup.values())g.dispose();console.warn('N16 résidu Blender — géométrie originale conservée',e.message);return null;}
+ }catch(e){controller.abort();for(const r of roots)freeSource(r);for(const {g}of lookup.values())g.dispose();console.warn('N16 résidu Blender — géométrie originale conservée',e.message);return null;}
 }

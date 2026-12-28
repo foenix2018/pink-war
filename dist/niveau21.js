@@ -83,9 +83,12 @@ for(const e of document.querySelectorAll('[data-hero]')){
 }
 const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints},params.get('quality')||settings.quality||'auto',true);
 const low=['low','performance'].includes(profile.artQuality)||profile.phone||profile.headset;
+$('pw-native-load').value=.08;
 const {renderer,canvas}=await createCompatibleRenderer({canvas:$('game'),WebGL:WebGLRenderer,WebGPU:T.WebGPURenderer,profile});
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.outputColorSpace=T.SRGBColorSpace;
+$('pw-native-load').value=.24;
 const desert=buildSablesDesert(T,renderer),under=new T.Scene();under.background=new T.Color(0x020407);under.fog=new T.FogExp2(0x0a1015,.012);
+$('pw-native-load').value=.62;
 const cam=new T.PerspectiveCamera(67,1,.065,890);cam.rotation.order='YXZ';
 const lamp=new T.SpotLight(0xffefd7,0,29,.46,.54,1.35);lamp.position.set(.13,-.085,.06);lamp.target.position.set(.01,-.16,-5);cam.add(lamp,lamp.target);desert.scene.add(cam);
 const {terrain,meshHeight}=desert;
@@ -421,7 +424,7 @@ async function checkpoint(wanted=null){
   }
   lampAction.set(false);
   if(wind)wind.gain.setTargetAtTime(phase==='surface'?.18:.016,audio.currentTime,.25);
-  running=true;paused=false;skillMenu.setVisible(true);document.body.classList.remove('pw-shaded');$('shade').hidden=true;pauseUI.setVisible(true);hud.setVisible(true);hud.setCompanionAvailable(true);status();camera();snapActors(0,false,false,false);if(!xr?.active)renderer.render(scene,cam);
+  $('pw-native-load').value=1;running=true;paused=false;skillMenu.setVisible(true);document.body.classList.remove('pw-shaded');$('shade').hidden=true;pauseUI.setVisible(true);hud.setVisible(true);hud.setCompanionAvailable(true);status();camera();snapActors(0,false,false,false);if(!xr?.active)renderer.render(scene,cam);
  }finally{switching=false;}
 }
 // Dehors, la recherche se fait au chaud-froid (aucun repère) ; dans la mine, le point de guidage mène à l'étape en cours.
@@ -804,7 +807,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',stableReset);document.addEventListener('visibilitychange',()=>{if(document.hidden){tracks.reset();foley?.pause();}});
 try{if(params.get('fresh')!=='1'&&JSON.parse(read(saveKey,'null'))?.phase==='gallery')$('start').textContent='Reprendre l’interlude';}catch{}
-$('start').disabled=false;$('status').textContent=rendererLabel(renderer)+' · '+(low?'profil léger':'prêt à jouer');
+$('pw-native-load').value=.88;$('start').disabled=false;$('status').textContent=rendererLabel(renderer)+' · '+(low?'profil léger':'prêt à jouer');
 $('start').onclick=async()=>{audioReady();$('start').disabled=true;try{await checkpoint(params.get('fresh')==='1'?{phase:'surface'}:null);}catch(e){$('status').textContent='Réessaie le chargement du secteur.';$('start').disabled=false;console.error(e);}};
 void installPinkWarsSoldier(T,desert.scene,hero,mats).then(r=>{rig=r;scene.add(r.model.root);r.model.root.visible=false;}).catch(e=>console.warn('Sables / modèle 3P',e));
 if(qa)window.__PINK_M21={

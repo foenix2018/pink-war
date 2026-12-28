@@ -614,7 +614,7 @@ const clearShutter=()=>lift>=2.20;
 const space=()=>[clearShutter(),rescueReady,annexReady&&annexDoor>=.97,westReady&&westDoor>=.97,bridgeReady&&bridgeLift>=.86,a3Ready&&a3Lift>=.86,archiveReady&&archiveGrille>=.97,archiveReady&&archiveDoor>=.97,greenhouseWalkable({ready:greenhouseReady,gate:greenhouseGate,locked:bossLocked(),cleared:clearedFields.has(CERBERE_STAGE)}),greenhouseReady&&liftGate>=.97];
 function loadingRoute(part,readyCount=0,max=8){
  const meter=$('m01-route-progress');
- meter.max=max;meter.value=readyCount;
+ meter.max=1;meter.value=Math.min(.80,.80*readyCount/max);
  $('m01-load-detail').textContent=part;
  $('m01-load-count').textContent=readyCount+' / '+max+' zones';
 }
@@ -679,7 +679,7 @@ async function boot(){
   }).catch(error=>console.warn('Épave CC0 du viaduc',error))
  })),{limit})]);
  const routeLoaded={warmed:routeState.ready,total:routeJobs.length};
- loadingRoute('Préparation de la première image',maximum,maximum);
+ loadingRoute('Préparation de la première image',maximum,maximum);$('m01-route-progress').value=.88;
  defenses=createM01Defenses(T,scene,{notice:ordreFieldNotice});
  // Hors combat, caméras et tourelles ne voient pas à travers les murs non plus.
  let veilleObstacles=null;
@@ -918,7 +918,7 @@ async function boot(){
    if(r?.then){pending=true;r.catch(fail).finally(()=>{pending=false;});}
  }
  applyCamera();updateShadows();lampes.tenir();
- await decor.prechauffer({renderer,camera,etape:(i,n)=>{$('m01-load-detail').textContent='Préparation de l’image · '+i+' / '+n;}});
+ await decor.prechauffer({renderer,camera,etape:(i,n)=>{$('m01-route-progress').value=.88+.10*i/n;$('m01-load-detail').textContent='Préparation de l’image · '+i+' / '+n;}});
  applyCamera();if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
  recovery.ouvrir(decor.stats.zone);
  if(official){
@@ -930,7 +930,7 @@ async function boot(){
  // Store the new start only after the scene has loaded; no other chapter save is touched.
  if(restartingCompletedRun||['level','checkpoint'].includes(pauseRestart))save();
  finishMissionRestart();
- $('m01-route-loading').hidden=true;
+ $('m01-route-progress').value=1;$('m01-route-loading').hidden=true;
  touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onAimView:a=>a==='enter'?screenView==='third'&&!viewBusy&&!xr?.active&&(changeScreenView('fps'),true):screenView==='fps'&&!viewBusy&&!xr?.active&&(changeScreenView('third'),true),onAim:value=>{aimIntent=value;},onFire:value=>{firing=value;if(value)fireEdge=true;},onJump:tryJump,
    onInteract:interact,onReload:()=>hudCommand('reload'),onNext:()=>hudCommand('next'),onCrouch:()=>hudCommand('crouch'),
    onView:()=>changeScreenView(screenView==='fps'?'third':'fps'),onPause:togglePause});

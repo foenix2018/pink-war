@@ -301,11 +301,14 @@ function updateCamera(){
 }
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.6,Math.sqrt(2100000/(innerWidth*innerHeight))));renderer.setSize(innerWidth,innerHeight,false)}
 async function boot(){
+ globalThis.__pwI2Loading?.set(.08,"Préparation du moteur…");
  renderer=new WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'});renderer.debug.checkShaderErrors=false;installCelRenderer(renderer);
  renderer.outputColorSpace=T.SRGBColorSpace;
  camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.05,140);scene.add(camera);
  addEventListener('resize',resize);resize();
+ globalThis.__pwI2Loading?.set(.24,"Construction du centre de tri…");
  world=createWorld(T,scene);
+ globalThis.__pwI2Loading?.set(.68,"Décor prêt · équipements…");
  playerCover=createPlayerCover();
  game=new ArenaGame([],Math.random,{routes:[],lifts:[],bounds:{min:-6,max:50},height:()=>0,
   surfaces:(x,z)=>x>=-6&&x<=50&&z>=-6&&z<=50?[{id:'i2-sol',height:0,surface:'metal'}]:[],traceGround:()=>null,routeForSurface:()=>null,navigation:{min:-6,max:50}},hero);
@@ -367,6 +370,7 @@ async function boot(){
  $('i2-bait').onclick=lure;$('i2-radar').onclick=togglePause;
  const hide=Array.from(touch.root?.querySelectorAll('[data-m02]')||[]).filter(n=>['aim','fire','next','reload'].includes(n.dataset.m02));
  if(view==='third')void loadRig();else setTimeout(()=>void loadRig(),600);
+ globalThis.__pwI2Loading?.set(.88,"Premier rendu…");
  function tick(now){
   requestAnimationFrame(tick);
   try{
@@ -403,12 +407,12 @@ async function boot(){
    if(!playing||paused)footfalls.reset();
    if(!playing){const pp=game.player;if(rig?.model)rig.model.root.visible=false;updateCamera()}
    updateCampaignOptics(T,renderer,scene,camera,{enabled:playing&&!paused,walls:game?.obstacles||[],floor:game?.player?.elevation});renderer.render(scene,camera);
-   if(!ready){ready=true;$('load').hidden=true}
-  }catch(error){console.error(error)}
+   if(!ready){ready=true;globalThis.__pwI2Loading?.finish();$('load').hidden=true}
+  }catch(error){if(!ready)globalThis.__pwI2Loading?.fail("Échec du premier rendu : "+error.message);console.error(error)}
  }
  let ready=false;
  window.__I2=Object.freeze({snapshot:()=>({zone:s.zone,step:s.step,playing,paused,alertness,view,yaw,pitch,rig:!!rig,x:game.player.x,z:game.player.z,crouched:game.player.crouched,drones:drones.length,items:items.length,done:s.done}),
   debug:{heroMotion:()=>{const m=rig?.model,p=game.player;return {time:game.time,player:{x:p.x,y:p.elevation,z:p.z},root:m?.root.position.toArray()||null,visible:!!m?.root.visible,motion:m?.nativeMotion||null,speed:m?.locomotion?.speed??null,distance:m?.locomotion?.gait?.distance??null,crouched:p.crouched,grounded:p.grounded};},audioState:()=>footfalls.stats(),items:()=>items.map(i=>({k:i.k,x:i.x,z:i.z,used:!!i.used})),drones:()=>drones.map(d=>({x:d.x,z:d.z,down:!!d.down})),look(y,pt=0){yaw=y;pitch=pt},goto(zone){s.zone=zone;s.step=0;s.position=null;load();resume()},resume,tp(x,z){Object.assign(game.player,{x,z})},view:v=>chooseView(v),interact,lure,get game(){return game}}});
  start();requestAnimationFrame(tick);
 }
-boot().catch(error=>{console.error(error);document.getElementById('load').textContent='Le moteur de l’interlude n’a pas pu démarrer : '+error.message});
+boot().catch(error=>{console.error(error);const label='Le moteur de l’interlude n’a pas pu démarrer : '+error.message;if(globalThis.__pwI2Loading)globalThis.__pwI2Loading.fail(label);else document.getElementById('load').textContent=label});

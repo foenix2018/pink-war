@@ -47,7 +47,7 @@ test('a thumb off full tilt still slides while carrying a run (touch)',()=>{
 test('the slide pose is wired in every level and in the character',async()=>{
   const {readFileSync}=await import('node:fs');
   for(const f of ['niveau3','niveau4','niveau6','ligne9','couronne-helix'])assert.match(readFileSync(new URL(`../dist/${f}.js`,import.meta.url),'utf8'),/heroFlightFlags\(game\.player\)/,f);
-  assert.match(readFileSync(new URL('../dist/rlh-firefighter.js',import.meta.url),'utf8'),/applySlidePose/);
+  assert.match(readFileSync(new URL('../dist/hero-body-motion.js',import.meta.url),'utf8'),/applySlidePose/);
 });
 test('the stand (shooting range) slides too',async()=>{
   const {ShootingRangeGame}=await import('../dist/shooting-range.js');
@@ -60,7 +60,7 @@ test('the stand (shooting range) slides too',async()=>{
 test('crouch acts on the press, not only on the click (iPhone, second finger)',async()=>{
   const {readFileSync}=await import('node:fs');
   const hud=readFileSync(new URL('../dist/combat-hud.js',import.meta.url),'utf8'),game=readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');
-  assert.match(hud,/pressNow/);assert.match(hud,/__pwCrouchPressAt/);
+  assert.match(hud,/pressNow/);assert.match(hud,/pressedAt=performance.now\(\).*command\('crouch'\)/);assert.match(hud,/pressNow.*performance.now\(\)-pressedAt<700/);
   assert.match(game,/\$\('crouch-button'\)\.addEventListener\('pointerdown'/);
 });
 test('fire + aim with one thumb: sliding inside the fire button turns the view, in the arena engine and the level engine',async()=>{
@@ -69,5 +69,5 @@ test('fire + aim with one thumb: sliding inside the fire button turns the view, 
   assert.match(game,/fireDrag/);assert.match(game,/\*1\.15/);assert.match(game,/firingPointers\.has\(e\.pointerId\)/);
   assert.match(input,/name==='fire'\)\{ \/\/ fire \+ aim/);assert.match(input,/state\.lookDX\+=/);
   // the free swipe on the screen is untouched
-  assert.match(game,/canvas\.addEventListener\('pointermove'/);assert.match(input,/host\.addEventListener\('pointermove'/);
+  assert.match(game,/canvas\.addEventListener\('pointermove'/);assert.match(input,/lookSurface\.addEventListener\('pointermove'/);
 });

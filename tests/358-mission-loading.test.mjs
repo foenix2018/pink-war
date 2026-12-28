@@ -25,14 +25,14 @@ test('a render failure during transition keeps a visible recovery screen',async 
  const nextFrame=loadingDOM(t),loading=createMissionLoading();loading.set(.9);
  const complete=loading.finish();loading.fail('Rendu perdu');nextFrame();nextFrame();
  assert.equal(await complete,false);assert.equal(loading.root.hidden,false);
- assert.equal(loading.root.querySelector('.pw-load-error').hidden,false);
- assert.equal(loading.root.querySelector('.pw-load-state').textContent,'Rendu perdu');
+ assert.equal(loading.root.pwLoadingProgress.retryButton.hidden,false);
+ assert.equal(loading.root.pwLoadingProgress.status.textContent,'Rendu perdu');
 });
 
 test('a lost rendering context can recover the cover after the mission has started',async t=>{
  const nextFrame=loadingDOM(t),loading=createMissionLoading();const complete=loading.finish();nextFrame();nextFrame();await complete;
  loading.fail('Contexte perdu');loading.set(.1,'Faux succès');assert.equal(loading.root.hidden,false);
- assert.equal(loading.root.querySelector('.pw-load-state').textContent,'Contexte perdu');
+ assert.equal(loading.root.pwLoadingProgress.status.textContent,'Contexte perdu');
 });
 
 test('mission presentation follows the chosen sibling and the actual chapter',()=>{

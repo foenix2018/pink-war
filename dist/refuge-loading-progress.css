@@ -1,0 +1,24 @@
+/* The Planque's existing native progress: 340px/80vw × 4px; same pink accent. */
+.pw-refuge-progress,#m01-route-progress,#m02-route-loading #m02-load-progress,#load #load-bar:is(progress),#loading-screen #loading-progress-track:is(progress){
+ display:block!important;width:min(340px,80vw)!important;height:4px!important;accent-color:#f467b0!important;margin:0 auto!important;max-width:100%;border:0;box-shadow:none;appearance:none;-webkit-appearance:none;background:transparent;
+}
+.pw-refuge-load{position:fixed;z-index:11;left:0;right:0;bottom:max(36px,8vh,calc(env(safe-area-inset-bottom,0px) + 10px));display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));color:#e9d3e8;font:12px/1.35 system-ui,sans-serif;text-shadow:0 1px 10px #000;pointer-events:none}
+.pw-refuge-load[hidden],.pw-refuge-load [hidden]{display:none!important}
+.pw-refuge-load-row{width:min(340px,80vw);display:flex;gap:10px;justify-content:space-between;align-items:baseline}
+.pw-refuge-load-status{margin:0;color:inherit;font:inherit;overflow-wrap:anywhere;max-width:100%}
+.pw-refuge-load-value{font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0}
+.pw-refuge-load-actions{display:flex;align-items:center;justify-content:center;gap:16px;pointer-events:auto}
+.pw-refuge-load-actions a{color:#b2bed4;text-decoration:none;font:12px system-ui}
+.pw-refuge-load-actions button{pointer-events:auto;color:#fff;background:#162334db;border:1px solid #a6b9d344;border-radius:9px;padding:8px 12px;font:12px system-ui}
+.pw-refuge-load[data-loading-state=error] .pw-refuge-load-status{color:#ffd4e6}
+.pw-briefing:has(>.pw-refuge-load:not([hidden]))::after,#load:has(>.pw-refuge-load:not([hidden]))::after,#sheet:has(>.pw-refuge-load:not([hidden]))::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(180deg,transparent,rgba(5,8,18,.78));pointer-events:none}
+.pw-briefing:has(>.pw-refuge-load:not([hidden])) .pwb-content #status{visibility:hidden!important}
+.pw-briefing.pwb-wallpaper.pwb-error:has(>.pw-refuge-load:not([hidden])) .pwb-content{visibility:hidden!important;pointer-events:none!important}
+/* Existing load screens retain their art/controls; native progress keeps the same visual. */
+#load #load-bar:is(progress){position:relative;max-width:80vw}
+#load>progress{z-index:2}
+/* Safari and Chromium's native progress defaults differ; force the same pink
+   fill as #loading progress in the Refuge, with no animated sheen. */
+.pw-refuge-progress::-webkit-progress-bar,#m01-route-progress::-webkit-progress-bar,#m02-load-progress::-webkit-progress-bar,#load-bar:is(progress)::-webkit-progress-bar{background:rgba(233,211,232,.28);border-radius:3px}
+.pw-refuge-progress::-webkit-progress-value,#m01-route-progress::-webkit-progress-value,#m02-load-progress::-webkit-progress-value,#load-bar:is(progress)::-webkit-progress-value{background:#f467b0;border-radius:3px}
+.pw-refuge-progress::-moz-progress-bar,#m01-route-progress::-moz-progress-bar,#m02-load-progress::-moz-progress-bar,#load-bar:is(progress)::-moz-progress-bar{background:#f467b0;border-radius:3px}

@@ -55,7 +55,10 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
    const ids=new Set(groups.get('rondesControle'));game.enemies=game.enemies.filter(e=>!ids.has(e.id));groups.delete('rondesControle');
   }
   const s=L.STAGES[i];game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();save();}
- function advance(){const id=L.STAGES[stage].id;done.add(id);if(id!=='meeting')h.say(id);if(id==='access')h.cue('door');if(id==='pavilion'){h.cue('valve');h.notice('IRRIGATION CIVILE · DÉBIT RÉTABLI · SURVEILLANCE ISOLÉE');}h.cue('stage');world();if(stage===8){completed=true;setStage(9);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
+ function advance(){const id=L.STAGES[stage].id;done.add(id);
+  // A timed hold already issued its instructions at the start; never replay
+  // those lines upon success. The console sends its distinct confirmation.
+  if(id==='control')h.say('control-complete');else if(id!=='meeting'&&id!=='extraction')h.say(id);if(id==='access')h.cue('door');if(id==='pavilion'){h.cue('valve');h.notice('IRRIGATION CIVILE · DÉBIT RÉTABLI · SURVEILLANCE ISOLÉE');}h.cue('stage');world();if(stage===8){completed=true;setStage(9);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
  function fight(){
   breached=true;scene={phase:'combat',elapsed:0};world();place(REUNION_RETURN);
   deploy('meeting',[{form:'brute',x:GARDEN_REUNION.impact.x,z:GARDEN_REUNION.impact.z}],true);
@@ -76,6 +79,13 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
   }
  }
  function begin(it){if(L.HOLDS[it.id]){const total=stageCycleSeconds(9,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total};h.say(it.id);h.cue('hold');}else advance();}
+ function resumeCue(){
+  const id=L.STAGES[stage].id;
+  if(id==='access')return 'intro';
+  if(stage<=L.STAGE_INDEX.meeting)return 'approach-resume';
+  if(id==='core')return 'reunion-resume';
+  return id+'-resume';
+ }
  const api={
   get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[];},get opened(){return done.has('access')?['access']:[];},get pending(){return[];},get n08(){return null;},
   get reunion(){return scene?{...scene,broken:breached}:null;},get reunionBroken(){return breached;},get partnerStage(){return scene&&scene.phase!=='film'?L.STAGE_INDEX.meeting+1:stage;},
@@ -84,9 +94,9 @@ export function createM09Mission({game,characterId='ghju',hooks={},storage=globa
   start({resume=false}={}){
    done.clear();stage=0;completed=false;scene=null;breached=false;
    if(resume)try{const p=JSON.parse(storage?.getItem(key)||'null');if(p?.version===1&&Number.isInteger(p.stage)&&p.stage>0&&p.stage<9&&p.done?.length===p.stage&&p.done.every((id,i)=>id===L.INTERACTIONS[i].id)){stage=p.stage;for(const id of p.done)done.add(id);breached=done.has('meeting')||(stage===L.STAGE_INDEX.meeting&&p.breached===true);}}catch{}
-   fresh(L.STAGES[stage].checkpoint);setStage(stage);if(stage===L.STAGE_INDEX.meeting&&breached)fight();else h.say(done.has('meeting')?'reunion-resume':'intro');
+   fresh(L.STAGES[stage].checkpoint);setStage(stage);if(stage===L.STAGE_INDEX.meeting&&breached)fight();else h.say(resumeCue());
   },
-  restoreCheckpoint(){completed=false;scene=null;fresh(L.STAGES[Math.min(stage,8)].checkpoint);setStage(Math.min(stage,8));if(stage===L.STAGE_INDEX.meeting&&breached)fight();h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
+  restoreCheckpoint(){completed=false;scene=null;fresh(L.STAGES[Math.min(stage,8)].checkpoint);setStage(Math.min(stage,8));if(stage===L.STAGE_INDEX.meeting&&breached)fight();else h.say(resumeCue());h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
   available(id){return !completed&&!hold&&!scene&&(!L.ENCOUNTERS[id]?.length||zones.active())&&id===L.STAGES[stage].id&&!done.has(id)&&(id==='access'||id==='meeting'||alive(id)===0);},
   nearInteraction(){const p=game.player;return L.INTERACTIONS.find(i=>!zones.automatic(i)&&api.available(i.id)&&Math.abs(p.elevation-i.y)<1.2&&Math.hypot(p.x-i.x,p.z-i.z)<i.radius)||null;},
   interact(){if(game.state!=='playing')return null;zones.enter(game.player,stage,id=>{if(id!=='meeting')deploy(id);});const it=api.nearInteraction();if(!it)return null;if(it.id==='meeting'){if(!h.canReunite()){h.notice('LES ARMURES SE SYNCHRONISENT');return null;}scene={phase:'film',elapsed:0};h.reunion('film');}else begin(it);return it;},

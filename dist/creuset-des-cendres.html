@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="hud.css?v=3.47"><link rel="stylesheet" href="fracture.css?v=3.76.0">
 <link rel="stylesheet" href="mobile-controls-v7.css?v=3.76.0"><link rel="stylesheet" href="m21-play-controls.css?v=1">
 <link rel="stylesheet" href="doto.css?v=notes-20261205"><link rel="stylesheet" href="m01-creuset.css?v=blender-1">
-</head><body class="pw-shaded">
+<link rel="stylesheet" href="./refuge-loading-progress.css?v=1"></head><body class="pw-shaded">
 <canvas id="game"></canvas>
 <div id="creuset-meta" hidden aria-live="polite">
  <b id="sector"></b><span id="objective"></span><progress id="cycle" max="1" value="0" aria-label="Cycle de la machine"></progress>
@@ -15,7 +15,7 @@
 <section id="shade" class="creuset-overlay" aria-label="Introduction au Creuset"><div class="creuset-panel">
  <p class="creuset-kicker">PINK WARS · NIVEAU 01 / SUITE</p><h1>Le Creuset<br>des Cendres</h1>
  <p>Sous le niveau 1, les lignes d’assemblage d’ORDRE sont encore sous tension. Rallie le palier de descente avant de pénétrer dans le Creuset.</p>
- <p id="status" role="status">Préparation du secteur…</p>
+ <p id="status" role="status">Préparation du secteur…</p><progress id="pw-native-load" class="pw-refuge-progress" max="1" value="0" aria-label="Progression du chargement"></progress>
  <button type="button" class="creuset-button" id="start" disabled>Descendre dans le Creuset</button>
  <a href="./index.html" class="creuset-button subtle">Accueil</a>
 </div></section>

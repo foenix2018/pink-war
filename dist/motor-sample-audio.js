@@ -9,13 +9,13 @@ export function nearestRotorMix(listener,listenerY,yaw,probes=[]){
  const thrust=clamp(Math.hypot(nearest.motionX||0,nearest.motionZ||0,nearest.verticalSpeed||0)/12,0,2.4);
  const live=1-(nearest.rotorDestroyed||[]).filter(Boolean).length/4;
  const bearing=Math.atan2(nearest.x-listener.x,-(nearest.z-listener.z));
- return {gain:.12*clamp(1-best/38,0,1)/(1+best/12)*clamp(live,0,1),pan:clamp(Math.sin(bearing-yaw)*.7,-.75,.75),rate:.90+thrust*.25};
+ return {gain:.12*clamp(1-best/38,0,1)/(1+best/12)*clamp(live,0,1),pan:clamp(Math.sin(bearing+yaw)*.7,-.75,.75),rate:.90+thrust*.25};
 }
 export function servoMix(listener,source,yaw=0){
  if(!listener||!source?.moving)return null;
  const dx=source.x-listener.x,dz=source.z-listener.z,d=Math.hypot(dx,dz,(source.y||0)-(listener.elevation||0));
  if(d>=30)return null;
- return {gain:.08*(1-d/30)**2,pan:Math.sin(Math.atan2(dx,-dz)-yaw)*.7,rate:clamp(.8+(source.speed||0)*.05,.8,1.3)};
+ return {gain:.08*(1-d/30)**2,pan:Math.sin(Math.atan2(dx,-dz)+yaw)*.7,rate:clamp(.8+(source.speed||0)*.05,.8,1.3)};
 }
 export function createMotorAudio(ctx,{fetchFile=globalThis.fetch,servo=false,rotor=true}={}){
  const buffers=new Map(),voices=new Map();let disposed=false,updates=0;

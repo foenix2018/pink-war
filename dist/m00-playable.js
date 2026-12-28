@@ -172,7 +172,7 @@ function validSpawn(){
  throw new Error('Point de contrôle obstrué.');
 }
 async function loadZone(space,{initial=false}={}){
- transitioning=true;clearInput();pauseAudio();
+ transitioning=true;clearInput();pauseAudio();$('pw-native-load').value=.24;
  const s=stageCopy(state.stage,state.hero);showLoading(s.name,({city:'Les rues de Vesper',lobby:'Hall de l’immeuble',apartment:'Appartement familial',lab:'Complexe médical des Tilleuls',caserne:'Salle radio AEGIS 07',refuge:'AEGIS · espace de repli',farewell:'AEGIS 07 · baie vitrée',capsules:'2191 · route de la caserne 07','radio-salvage':'AEGIS · local radio indépendant'})[space]||'Chargement du décor');
  await drawSoon();
  if(renderPending){let timer;try{await Promise.race([renderPending,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Rendu en attente')),2400);})]);}finally{clearTimeout(timer);}}
@@ -192,15 +192,16 @@ async function loadZone(space,{initial=false}={}){
  }else{
   world=await createBlenderRoom(T,space,{compact:profile.phone||profile.economy||profile.compatible});scene=world.scene;camera=world.camera;world.setLift?.(liftOpen);
  }
+ $('pw-native-load').value=.68;
  collision=world.collision||createWalkCollision(T,scene,space==='city'?CITY_BOUNDS:space==='refuge'?REFUGE_BOUNDS:CASERNE_BOUNDS);
  if(space==='refuge'&&s.adult){construction=await createRefugeConstruction(T,scene);construction.setStage(s.id);const base=collision,props=construction.collision;collision={...base,free:(x,z,r=BODY_RADIUS,live=true)=>base.free(x,z,r,live)&&props.free(x,z,r,false)};}
  staticCollision=collision;if(space==='apartment'||space==='lab'||s.adult){const base=collision;cast=createM00Cast(T,scene,space,{adult:!!s.adult,collision:base});collision={...base,free:(x,z,r=BODY_RADIUS,live=true)=>base.free(x,z,r,live)&&(!live||cast.depth(x,z,r)<1e-8),dynamicDepth:(x,z,r=BODY_RADIUS)=>(base.dynamicDepth?.(x,z,r)||0)+cast.depth(x,z,r)};}
  if(s.adult){for(const [i,defensive] of [true,false].entries()){const g=new T.Group();scene.add(g);const model=createCompanionModel(T,g,defensive);companions.push({g,model,first:true});}}
  validSpawn();if(!partner)partner=createYoungPartner(T,state.hero);const showSibling=!s.adult&&!['repli','evac'].includes(s.id);siblingShown=showSibling;partner.attach(scene,staticCollision,state.player,showSibling,{behind:!!s.reunion||!!s.discovery});void partner.ready.then(ok=>{if(ok)partner.setMemory(memories);});const live=collision;collision={...live,free:(x,z,r=BODY_RADIUS,liveCheck=true)=>live.free(x,z,r,liveCheck)&&(!liveCheck||partner.depth(x,z,r)<1e-8),dynamicDepth:(x,z,r=BODY_RADIUS)=>(live.dynamicDepth?.(x,z,r)||0)+partner.depth(x,z,r)};poseView();
  torch=new T.SpotLight(0xffefd7,0,16,.46,.66,2);torch.visible=false;torchTarget=new T.Object3D();torch.target=torchTarget;scene.add(torch,torchTarget);
- poseView();resize();route=[];lastRoute=-10;
+ poseView();resize();route=[];lastRoute=-10;$('pw-native-load').value=.88;
  await drawSoon();
- transitioning=false;$('prequel-loading').hidden=true;if(!initial)hud?.setVisible(true);
+ $('pw-native-load').value=1;transitioning=false;$('prequel-loading').hidden=true;if(!initial)hud?.setVisible(true);
  ambient();audioOn();
 }
 function applyStage(){optionalTask=null;viewer?.hide();quiet=null;$('m00-farewell-reply').hidden=true;
@@ -324,7 +325,7 @@ function frame(now){
 }
 async function start(index){
  if(state)return;state=createState(selected,index);memories=readMemories();optionalDone=memories.has('bracelet');viewer=createMemoryViewer(T);audioOn();void soundscape?.preload('motif');
- $('prequel-menu').hidden=true;showLoading('Vesper · 2189','Initialisation du moteur graphique');
+ $('prequel-menu').hidden=true;$('pw-native-load').value=.08;showLoading('Vesper · 2189','Initialisation du moteur graphique');
  await drawSoon();
  try{
   profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},quality,params.get('renderer')==='webgl');

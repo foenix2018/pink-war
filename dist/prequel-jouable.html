@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="./doto.css?v=notes-20261205">
 <link rel="stylesheet" href="./m00-playable.css?v=3-gold-continuity">
 <script defer src="./pw-identity.js?v=3.92.0"></script>
-</head><body data-hero="ghju">
+<link rel="stylesheet" href="./refuge-loading-progress.css?v=1"></head><body data-hero="ghju">
 <canvas id="world" aria-label="Préquel jouable, vue à la première personne"></canvas>
 <main id="prequel-menu">
  <div class="m00-card">
@@ -21,7 +21,7 @@
    <a href="./index.html?screen=chapters">Histoire</a>
  </div>
 </main>
-<div id="prequel-loading" hidden role="status"><p class="m00-eyebrow">PINK WARS · 2189</p><h2 id="load-title">Vesper</h2><p id="load-text">Préparation…</p><button id="recover" hidden>Reprendre le point de contrôle</button><a id="back-error" hidden href="./index.html?screen=chapters">Retour à Histoire</a></div>
+<div id="prequel-loading" hidden role="status"><p class="m00-eyebrow">PINK WARS · 2189</p><h2 id="load-title">Vesper</h2><p id="load-text">Préparation…</p><progress id="pw-native-load" class="pw-refuge-progress" max="1" value="0" aria-label="Progression du chargement"></progress><button id="recover" hidden>Reprendre le point de contrôle</button><a id="back-error" hidden href="./index.html?screen=chapters">Retour à Histoire</a></div>
 <div id="prequel-date" hidden><span id="chapter-label"></span><b id="world-clock"></b></div>
 <button id="equipment" type="button" hidden aria-pressed="false"><span id="equip-icon"></span><b id="equip-label">RADIO</b><small id="equip-state">07</small></button>
 <div id="prequel-caption" hidden><span id="caption-name"></span><p id="caption-text" role="status" aria-live="polite"></p><button type="button" id="dismiss-caption">OK</button></div>

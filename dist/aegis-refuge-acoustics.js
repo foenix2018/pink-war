@@ -6,6 +6,7 @@ import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js?v=ref
 import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-rd3';
 import {createRecordedZoneAudio} from './recorded-zone-audio.js';
 import {createBedroomDoorAudio} from './aegis-bedroom-door-audio.js';
+import {rdPoint,rdLabPoint,RD_ORIGIN} from './aegis-rd-layout.js?v=rd5-z2';
 const [upper,social,service]=REFUGE_HEIGHTS;
 // The same coordinates drive the physical ventilation units and the recorded audio.
 export const REFUGE_VENTS=Object.freeze([
@@ -81,7 +82,12 @@ const treatment=RESISTANCE_ROOMS.find(r=>r.id==='resistance-maintenance');
 const [,pumpX,pumpZ]=treatment.props.find(([kind])=>kind==='water');
 export const REFUGE_MACHINES=Object.freeze([
  ...[5.1,8].map((z,i)=>({id:'engineering-generator-'+i,kind:'generator',x:25.4,y:1.0,z,deck:upper,room:'aegis-engineering',r:10,gain:.047})),
- {id:'resistance-water-pump',kind:'vent',x:pumpX,y:social+1.95,z:pumpZ,deck:social,room:treatment.id,r:7,gain:.047}
+ {id:'resistance-water-pump',kind:'vent',x:pumpX,y:social+1.95,z:pumpZ,deck:social,room:treatment.id,r:7,gain:.047},
+ // Actual rack, electrical cabinet and nano-tank equipment in the second cavern.
+ // Reuse the existing licensed recordings, bounded to this deck and room.
+ {id:'rd-server-hum',kind:'vent',...rdPoint(-7.3,32.3,1.45),deck:RD_ORIGIN.y,room:'rd-grotte',r:9,gain:.055},
+ {id:'rd-electric-distribution',kind:'generator',...rdPoint(-11.6,33.92,1.35),deck:RD_ORIGIN.y,room:'rd-grotte',r:9,gain:.046},
+ {id:'rd-nano-circulation',kind:'vent',...rdLabPoint(-5.7,39.4,1.2),deck:RD_ORIGIN.y,room:'rd-labo',r:7,gain:.04}
 ]);
 export const REFUGE_STREET_WIND=Object.freeze([-15,0,15].map((x,i)=>({id:'passerelles-wind-'+i,kind:'wind',x,z:16.5,y:2.2,deck:upper,room:'district-street',r:15,gain:.047})));
 export function mixRefugeActivity(p,yaw=0,{obstacles=[],trace=null,doors=[],apartmentV3=false}={}){

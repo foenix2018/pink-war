@@ -131,7 +131,7 @@ function spaceFor(ctx){
   const guard=ctx.createWaveShaper?.();
   if(guard){guard.curve=laserPeakCurve();master.connect(guard);guard.connect(ctx.destination);}
   else master.connect(ctx.destination);
-  const state={master,enabled:true,nodes:guard?[master,guard]:[master],reflections:null,acousticTaps:null,room:'outdoor',roomAt:-Infinity,impactTime:-1,impactVoices:0,voices:new Set(),actionTimes:new Map(),charge:null};
+  const state={master,enabled:true,nodes:guard?[master,guard]:[master],reflections:null,acousticTaps:null,room:'outdoor',roomAt:-Infinity,roomGame:null,roomEye:null,impactTime:-1,impactVoices:0,voices:new Set(),actionTimes:new Map(),charge:null};
   if(ctx.createDelay){
     const send=ctx.createGain(),filter=ctx.createBiquadFilter();send.gain.value=1;
     filter.type='lowpass';filter.frequency.value=2300;filter.Q.value=.35;send.connect(filter);
@@ -146,9 +146,12 @@ function spaceFor(ctx){
 }
 export function updateLaserRoomAudio(ctx,game,head=null){
   if(!ctx||ctx.state!=='running'||!game?.player)return;
-  const space=spaceFor(ctx),now=ctx.currentTime;if(!space.acousticTaps||now-space.roomAt<.35)return;
-  space.roomAt=now;
-  const room=acousticRoomAt(game,enemyListener(game.player,head));
+  const space=spaceFor(ctx),now=ctx.currentTime,eye=enemyListener(game.player,head);
+  if(!space.acousticTaps)return;
+  const last=space.roomEye,changed=space.roomGame!==game||!last||Math.hypot(eye.x-last.x,eye.y-last.y,eye.z-last.z)>4||now<space.roomAt;
+  if(!changed&&now-space.roomAt<.35)return;
+  space.roomAt=now;space.roomGame=game;space.roomEye=eye;
+  const room=acousticRoomAt(game,eye);
   if(room!==space.room){space.room=room;setAcousticTaps(space.acousticTaps,room,now);}
 }
 // A low-volume, feedback-free shared send for recorded contacts.

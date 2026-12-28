@@ -5,6 +5,7 @@ import * as C7 from '../dist/m07-layout.js';
 import * as C8 from '../dist/m08-layout.js';
 import * as C9 from '../dist/m09-layout.js';
 import {createM07Mission} from '../dist/m07-mission.js';
+import {M07_ENTRY_SENSORS,M07_SENSOR_DELAY} from '../dist/m07-entry-sensor-plan.js';
 import {createM08Mission} from '../dist/m08-mission.js';
 import {createM09Mission} from '../dist/m09-mission.js';
 
@@ -39,8 +40,12 @@ test('07: trackside scouts stay on the forest ground and leave before the ford',
  moved(g,patrols(g)[0]);
  const go=(x,z)=>{Object.assign(g.player,{x,z,elevation:g.surfaceHeight(x,z)});m.update();};
  go(-72,40);assert.equal(m.stageId,'sousbois');
+ assert.equal(m.alive('sousbois'),0,'outside all detectors no reinforcement');
+ const sensor=M07_ENTRY_SENSORS[0];go(sensor.x,sensor.z);assert.equal(m.entrySensor,sensor.id);
+ g.time+=M07_SENSOR_DELAY-.01;m.update();assert.equal(m.alive('sousbois'),0);
+ g.time+=.02;m.update();assert.equal(m.alive('sousbois'),C7.ENCOUNTERS.sousbois.units.length);
  assert.equal(m.alive('sousbois'),6);
- m.restoreCheckpoint();assert.equal(patrols(g).length,2);
+ m.restoreCheckpoint();assert.equal(patrols(g).length,2);assert.equal(m.alive('sousbois'),6);
  go(-35,14);assert.equal(m.stageId,'gue');assert.equal(patrols(g).length,0);
 });
 test('08: quay and tower sentries remain optional and separate from badge defenders',()=>{
@@ -49,8 +54,8 @@ test('08: quay and tower sentries remain optional and separate from badge defend
  validate(g,C8,'quai',patrols(g),['listener','stalker']);
  moved(g,patrols(g)[0]);
  Object.assign(g.player,{x:20,z:70,elevation:g.surfaceHeight(20,70)});m.update();
- assert.equal(m.stageId,'quai');assert.equal(m.alive('quai'),4);
- m.restoreCheckpoint();assert.equal(patrols(g).length,4);assert.equal(m.alive('quai'),4);
+ assert.equal(m.stageId,'quai');assert.equal(m.alive('quai'),C8.ENCOUNTERS.quai.units.length);assert.equal(m.alive('quai'),5);
+ m.restoreCheckpoint();assert.equal(patrols(g).length,4);assert.equal(m.alive('quai'),5);
  assert.equal(m.alive('rondesQuai'),2);assert.equal(m.alive('rondesTours'),2);
  for(const e of patrols(g).filter(e=>e.mission==='rondesTours')){
    assert.ok(e.patrolRoute.points.every(([x,z])=>C8.areaAt(x,z)==='quai'));

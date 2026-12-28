@@ -1,3 +1,4 @@
+import {ensureRefugeLoadingStyle} from './refuge-loading-progress.js?v=1';
 import {chapterCover,chapterPortraitCover} from './mission-briefing.js?v=20261226-cinema-hd-2';
 /* Loading overlay for Pink Wars. No timers/fake network percentages:
    bar advances only when the engine completes actual initialization steps. */
@@ -34,13 +35,13 @@ export function setLoadingProgress(value,description=''){
  const fill=byId('loading-progress'),progress=byId('loading-progress-track'),val=byId('loading-value');
  const n=Math.min(100,Math.max(0,Number(value)||0));
  if(fill)fill.style.transform='scaleX('+(n/100)+')';
- if(progress){progress.setAttribute('aria-valuenow',String(Math.round(n)));progress.setAttribute('aria-valuetext',description||('Étape '+Math.round(n)+' sur 100'));}
+ if(progress){if(progress.localName==='progress')progress.value=n;progress.setAttribute('aria-valuenow',String(Math.round(n)));progress.setAttribute('aria-valuetext',description||('Étape '+Math.round(n)+' sur 100'));}
  if(val)val.textContent=Math.round(n)+' %';
  if(description && byId('loading-status'))byId('loading-status').textContent=description;
  root.classList.toggle('pw-load-complete',n===100);
 }
 export function beginScenarioLoading(mode,characterId='ghju',status='Initialisation du secteur…'){
- const root=byId('loading-screen');if(!root)return;
+ const root=byId('loading-screen');if(!root)return;ensureRefugeLoadingStyle();
  const img=root.querySelector('img[data-character-art]');
  const cfg=SCENARIO_LOADING_ART[mode];
  root.dataset.mode=mode;

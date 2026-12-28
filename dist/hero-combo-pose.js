@@ -4,6 +4,7 @@
 // L'arme est sanglée sur la poitrine le temps du combo (rlh-firefighter.js).
 import * as T from './vendor/three.webgpu.min.js';
 import {HERO_COMBO_MOTION as MOTION} from './hero-combo-motion-data.js';
+import {frameDelta} from './frame-timing.js';
 
 // Deux enchaînements de six, joués à tour de rôle ; le jeu reste crosse / poing / pied. `cote` : côté qui frappe (1 droite, -1 gauche).
 const coup=(clip,cote,o={})=>Object.freeze({clip,cote,mirror:false,torsion:1,penche:.10,...o});
@@ -53,7 +54,7 @@ export function createHeroComboPose({root,actor,hips}){
  // Rotation monde de repos : le miroir gauche / droite se fait sur l'écart au repos, pas sur le repère propre de chaque os.
  const reposMonde=new Map();for(const o of os){const q=new T.Quaternion();let i=actor.bones.indexOf(o.b);const chaine=[];while(i>=0){chaine.unshift(i);i=data.bones[i].parent;}for(const k of chaine)q.multiply(new T.Quaternion().fromArray(data.bones[k].q));reposMonde.set(o.nom,q);}
  const rq=new T.Quaternion(),pq=new T.Quaternion(),q=new T.Quaternion(),q2=new T.Quaternion(),tour=new T.Quaternion(),garde=new T.Quaternion(),v=new T.Vector3(),h=new T.Vector3(),Y=new T.Vector3(0,1,0),X=new T.Vector3(1,0,0),Z=new T.Vector3(0,0,1);
- const etat={w:0,coup:null,actif:false,debut:0,pas:0};
+ const etat={w:0,coup:null,actif:false,debut:0,pas:0,rootSpeed:0};
  const reposBassin=(()=>{root.updateMatrixWorld(true);const y=hips.getWorldPosition(new T.Vector3()).y-root.getWorldPosition(new T.Vector3()).y;return y/root.getWorldScale(new T.Vector3()).y;})();let hauteur=reposBassin;
  let decalage=new T.Vector3(),decalageDepart=new T.Vector3(),turn=0,turnDepart=0,dernierT=0;
  const racine=new T.Vector3(),racineAvant=new T.Vector3(),elan=new T.Vector3();
@@ -79,8 +80,8 @@ export function createHeroComboPose({root,actor,hips}){
  }
  /** `coup` : player.meleeBlow ({step,chain,t,delay,turn,id}). À appeler après l'animation de base ; renvoie le poids de la pose. */
  function poser(coup,pas=1/60){
-  if(!coup||coup.step==null){etat.w=0;etat.actif=false;etat.coup=null;return 0;}
-  const {move,frame,w}=comboFrame(coup.step,coup.t,coup.delay,coup.chain),clip=MOTION.clips[move.clip],delay=coup.delay||.17,dt=clamp(pas||1/60,1/240,.05);
+  if(!coup||coup.step==null){etat.w=0;etat.actif=false;etat.coup=null;etat.rootSpeed=0;return 0;}
+  const {move,frame,w}=comboFrame(coup.step,coup.t,coup.delay,coup.chain),clip=MOTION.clips[move.clip],delay=coup.delay||.17,dt=frameDelta(pas);
   if(w<=0){etat.w=0;etat.actif=false;return 0;}
   const neuf=etat.coup!==coup.id,entree=neuf&&!etat.actif;
   if(neuf){etat.coup=coup.id;decalageDepart.copy(etat.actif?decalage:v.set(0,0,0));turnDepart=etat.actif?turn:0;}
@@ -88,8 +89,10 @@ export function createHeroComboPose({root,actor,hips}){
   let d=(coup.turn||0)-turnDepart;d=Math.atan2(Math.sin(d),Math.cos(d));turn=turnDepart+d*u;tour.setFromAxisAngle(Y,turn);
   root.updateMatrixWorld(true);root.getWorldQuaternion(rq);const s=root.getWorldScale(h).y;root.getWorldPosition(racine);
   // Élan du bond : le buste plonge dans le sens du déplacement, puis se redresse.
-  if(entree){racineAvant.copy(racine);elan.set(0,0,0);}
-  v.copy(racine).sub(racineAvant).setY(0).multiplyScalar(1/dt);if(v.lengthSq()>400)v.set(0,0,0);v.applyQuaternion(q.copy(rq).invert());elan.lerp(v,1-Math.exp(-dt*14));racineAvant.copy(racine);
+  if(entree){racineAvant.copy(racine);elan.set(0,0,0);etat.rootSpeed=0;}
+  // Use the entire presentation frame, not the physics slice. A 125ms frame
+  // otherwise claims a 2.5x faster displacement and pitches the torso too far.
+  if(dt>0){v.copy(racine).sub(racineAvant).setY(0).multiplyScalar(1/dt);if(v.lengthSq()>400)v.set(0,0,0);etat.rootSpeed=v.length();v.applyQuaternion(q.copy(rq).invert());elan.lerp(v,1-Math.exp(-dt*14));racineAvant.copy(racine);}
   const rappel=comboRappel(t,delay),tors=comboTorsion(t,delay)*TORSION*move.torsion*move.cote,plonge=move.penche*smooth(t/delay)*Math.exp(-Math.max(0,t-delay-.08)*4)+clamp(elan.length()*.032,0,.26);
   axe.copy(elan);if(axe.lengthSq()<.04||pied)axe.copy(Z).applyQuaternion(tour);axe.normalize();const bascule=v.crossVectors(Y,axe).normalize().clone(),flanc=-.10*tors/TORSION;
   for(const o of os){
@@ -113,7 +116,7 @@ export function createHeroComboPose({root,actor,hips}){
    q2.copy(o.pose);depuisVecteur(reste(o,t,suivi,v),q);
    if(neuf&&entree)q2.copy(o.b.quaternion);
    o.pose.copy(q).multiply(o.but).normalize();
-   versVecteur(q.copy(o.pose).multiply(q2.invert()),o.vitesse).multiplyScalar(1/dt);
+   if(dt>0)versVecteur(q.copy(o.pose).multiply(q2.invert()),o.vitesse).multiplyScalar(1/dt);
    if(w<1)o.b.quaternion.slerp(o.pose,w);else o.b.quaternion.copy(o.pose);
    o.b.updateWorldMatrix(false,false);
   }
@@ -137,7 +140,7 @@ export function createHeroComboPose({root,actor,hips}){
   for(const n of ordre){
    const p=pieds[n],ecart=Math.hypot(p.but.x-p.pose.x,p.but.z-p.pose.z)/s;
    // Un pied reste planté ; il ne se lève que pour un vrai pas, l'un après l'autre (les deux seulement dans un long bond).
-   if(p.u>=1&&ecart>(enPas?.55:.17)){p.u=0;p.de.copy(p.pose);p.arc=clamp(.05+ecart*.09,.05,.14);enPas++;etat.pas++;}
+   if(dt>0&&p.u>=1&&ecart>(enPas?.55:.17)){p.u=0;p.de.copy(p.pose);p.arc=clamp(.05+ecart*.09,.05,.14);enPas++;etat.pas++;}
    if(p.u<1){p.u=Math.min(1,p.u+dt/.15);const e=smooth(p.u);p.pose.copy(p.de).lerp(p.but,e);}
    if(p.poids<.02)continue;
    A.copy(p.pose);A.y=p.but.y+(p.u<1?Math.sin(Math.PI*p.u)*p.arc*s:0);A.lerp(p.but,1-p.poids);jambe(p,A.clone());

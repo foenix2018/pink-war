@@ -5,12 +5,12 @@
 <link rel="stylesheet" href="./hud.css?v=3.47"><link rel="stylesheet" href="./mobile-controls-v7.css?v=3.76.0">
 <link rel="stylesheet" href="./fracture.css?v=3.76.0"><link rel="stylesheet" href="./m21-play-controls.css?v=1">
 <link rel="stylesheet" href="./doto.css?v=notes-20261205"><link rel="stylesheet" href="./ile.css?v=1">
-<script defer src="./pw-identity.js?v=3.92.0"></script></head>
+<script defer src="./pw-identity.js?v=3.92.0"></script><link rel="stylesheet" href="./refuge-loading-progress.css?v=1"></head>
 <body><canvas id="world"></canvas>
 <div id="altimetre" hidden aria-hidden="true"><span>ALT</span><b id="alt"></b><span id="vit"></span></div>
 <div id="alerte" role="status" hidden></div>
 <p id="sous-titre" role="status" hidden></p><i id="reticle" hidden aria-hidden="true"></i>
 <div id="voile" aria-hidden="true"></div>
-<section id="load"><b>Débrancher un dieu</b><p>Chapitre 19 · L’île d’ORDRE</p><i><span id="load-bar"></span></i><span id="load-text" role="status">Chargement…</span><button type="button" id="partir" hidden>Monter à bord du drone</button><a id="load-secours" hidden href="./index.html?screen=chapters">Retour aux chapitres</a></section>
+<section id="load"><b>Débrancher un dieu</b><p>Chapitre 19 · L’île d’ORDRE</p><progress id="load-bar" max="1" value="0" aria-label="Progression du chargement"></progress><span id="load-text" role="status">Chargement…</span><button type="button" id="partir" hidden>Monter à bord du drone</button><a id="load-secours" hidden href="./index.html?screen=chapters">Retour aux chapitres</a></section>
 <dialog id="echec" aria-labelledby="echec-titre"><h2 id="echec-titre">Liaison perdue</h2><button type="button" id="reprendre">Reprendre au dernier point</button><a href="./index.html?screen=chapters">Chapitres</a></dialog>
-<script type="module" src="./ile-play.js?v=1-motion-committed-2"></script></body></html>
+<script type="module" onerror="document.getElementById('load-text').textContent='Fichiers indisponibles. Vérifie la connexion puis réessaie.';document.getElementById('load-secours').hidden=false;" src="./ile-play.js?v=1-motion-committed-2"></script></body></html>

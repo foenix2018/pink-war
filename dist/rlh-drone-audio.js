@@ -42,7 +42,7 @@ export function createRLHDroneAudio(ctx){
     // Original RLH motor curve with distance falloff and one-motor failure.
     smooth(graph.bus.gain,distanceVolume,t,.12);
     const bearing=Math.atan2(nearest.x-listener.x,-(nearest.z-listener.z));
-    if(graph.panner)smooth(graph.panner.pan,clamp(Math.sin(bearing-yaw)*.7,-.75,.75),t,.15);
+    if(graph.panner)smooth(graph.panner.pan,clamp(Math.sin(bearing+yaw)*.7,-.75,.75),t,.15);
     for(let i=0;i<4;i++){
       const motor=graph.motors[i],destroyed=!!nearest.rotorDestroyed?.[i],uneven=nearest.rotorDestroyed?.some(Boolean);
       const wobble=uneven?Math.sin(time*(6+i*.6))*5:0;

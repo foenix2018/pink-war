@@ -570,7 +570,7 @@ async function boot(){
  const script=import('./m02bis-market-play.js?v=blender-1');
  await preloadM01Route(jobs,{limit:surfaceLow?2:3,onProgress:({ready:done,label})=>{
   routeWarmup.ready=done;waiting.delete(label);
-  $('m02-load-progress').max=jobs.length;$('m02-load-progress').value=done;$('m02-load-operating').textContent=done+' / '+jobs.length+' secteurs prêts';
+  $('m02-load-progress').max=1;$('m02-load-progress').value=.80*done/jobs.length;$('m02-load-operating').textContent=done+' / '+jobs.length+' secteurs prêts';
   const rest=[...waiting];$('m02-load-detail').textContent=rest.length?'En cours : '+rest.slice(0,2).join(', ')+(rest.length>2?' + '+(rest.length-2):''):'Tous les décors sont prêts.';
  }});
  await decor.finir();
@@ -980,9 +980,9 @@ async function boot(){
  if(official)fpsView=mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates:true,loadHeroTexture:legere?createRefugeHeroTextureLoader(T,640):undefined});
  setGate(gate);cameraFor();updateShadows({x:p.x,z:p.z,elevation:feet(),crouched:motion.crouched});lampes.tenir();
  // Toutes les matières et les images de lumière sont prêtes avant le départ : aucun gel à l'entrée d'un secteur.
- await decor.prechauffer({renderer,camera,etape:(i,n)=>{$('m02-load-detail').textContent='Préparation de l’image · '+i+' / '+n;}});
+ await decor.prechauffer({renderer,camera,etape:(i,n)=>{$('m02-load-progress').value=.88+.10*i/n;$('m02-load-detail').textContent='Préparation de l’image · '+i+' / '+n;}});
  cameraFor();draw();recovery.ouvrir(decor.stats.zone);keys.clear();ready=true;
- $('m02-route-loading').hidden=true;
+ $('m02-load-progress').value=1;$('m02-route-loading').hidden=true;
  if(['level','checkpoint'].includes(pauseRestart)){save();finishMissionRestart();}
  if(official){
   touchControls=createPinkWarsTouch(canvas,{swipeLook:true,onAimView:a=>a==='enter'?screenView==='third'&&!viewBusy&&!xr?.active&&(changeView('fps'),true):screenView==='fps'&&!viewBusy&&!xr?.active&&(changeView('third'),true),onAim:v=>{fpsAim=v;},onFire:v=>{firing=v;if(v){fireEdge=true;unlockCombatAudio();}},

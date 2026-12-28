@@ -28,13 +28,14 @@ const ink=`
  }
 `;
 const fs=`varying vec2 coord;uniform sampler2D picture;uniform vec2 px;
+ vec3 pwRead(vec2 uv){return texture2D(picture,uv).rgb;}
  float pwLum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
  void main(){
-  vec3 c=texture2D(picture,coord).rgb;
-  vec3 a=texture2D(picture,coord+vec2(px.x,0.)).rgb;
-  vec3 b=texture2D(picture,coord-vec2(px.x,0.)).rgb;
-  vec3 d=texture2D(picture,coord+vec2(0.,px.y)).rgb;
-  vec3 e=texture2D(picture,coord-vec2(0.,px.y)).rgb;
+  vec3 c=pwRead(coord);
+  vec3 a=pwRead(coord+vec2(px.x,0.));
+  vec3 b=pwRead(coord-vec2(px.x,0.));
+  vec3 d=pwRead(coord+vec2(0.,px.y));
+  vec3 e=pwRead(coord-vec2(0.,px.y));
   vec3 contrast=max(max(a,b),max(d,e))-c;
   float edge=smoothstep(.115,.34,max(contrast.r,max(contrast.g,contrast.b)));
   float bright=max(c.r,max(c.b,c.g));edge*=1.-smoothstep(.36,.8,bright);
@@ -58,25 +59,61 @@ function bindGL(material,actor){
  };
  material.needsUpdate=true;
 }
-function scanGL(root,actor=false){
- if(!root?.visible)return;
+function scanGL(root,actor=false,includeHidden=false,watch=null){
+ if(!root||(!includeHidden&&!root.visible))return;
  actor=actor||!!root.userData?.companionLight||!!root.userData?.shadowActor||root.isCamera||/^(GHJU|LYLU|GAB-1|CAR-14|NOX-1)(\b|\s|\/)/i.test(root.name||'');
+ watch?.(root,actor);
  if(root.isMesh)for(const m of Array.isArray(root.material)?root.material:[root.material])bindGL(m,actor);
- for(const child of root.children??[])scanGL(child,actor);
+ for(const child of root.children??[])scanGL(child,actor,includeHidden,watch);
 }
-function createGLPass(T,renderer,raw){
+function createGLPass(T,renderer,raw,{direct=false}={}){
  const stage=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1),size=new T.Vector2(),px=new T.Vector2();
  const picture={value:null};
  const material=new T.ShaderMaterial({depthWrite:false,depthTest:false,blending:T.NoBlending,toneMapped:false,
   uniforms:{picture,px:{value:px}},vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:fs});
  const mesh=new T.Mesh(new T.PlaneGeometry(2,2),material);mesh.frustumCulled=false;stage.add(mesh);
- return {render(){
-  renderer.getDrawingBufferSize(size);if(size.x<1||size.y<1)return;
-  if(!picture.value||picture.value.image.width!==size.x||picture.value.image.height!==size.y){
-   picture.value?.dispose();picture.value=new T.FramebufferTexture(size.x,size.y);px.set(1.3/size.x,1.3/size.y);
+ let target=null,validateTarget=false;
+ function resize(){
+  renderer.getDrawingBufferSize(size);if(size.x<1||size.y<1)return false;
+  if(direct){
+   if(!target){target=new T.WebGLRenderTarget(size.x,size.y,{type:T.UnsignedByteType,depthBuffer:true,stencilBuffer:false,samples:0,colorSpace:renderer.outputColorSpace});
+    // Pinned Three r180's display-target flag enables exactly the default
+    // framebuffer tone mapping + output transfer, without an XR session.
+    // Store display-encoded bytes in RGBA8 (not SRGB8) so texture sampling
+    // reads those exact bytes, just like FramebufferTexture. No extra tone-mapping ALU.
+    target.isXRRenderTarget=true;target.texture.internalFormat='RGBA8';picture.value=target.texture;validateTarget=true;}
+   else if(target.width!==size.x||target.height!==size.y){target.setSize(size.x,size.y);validateTarget=true;}
+  }else if(!picture.value||picture.value.image.width!==size.x||picture.value.image.height!==size.y){
+   picture.value?.dispose();picture.value=new T.FramebufferTexture(size.x,size.y);
   }
-  renderer.copyFramebufferToTexture(picture.value);raw(stage,camera);
- },dispose(){picture.value?.dispose();mesh.geometry.dispose();material.dispose();}};
+  px.set(1.3/size.x,1.3/size.y);return true;
+ }
+ function bindTarget(){renderer.setRenderTarget(target);if(validateTarget){const gl=renderer.getContext?.();if(gl?.checkFramebufferStatus&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Cible HDR indisponible');validateTarget=false;}}
+ return {direct,prepare(){renderer.compile?.(stage,camera);},async warm(scene,view){
+  if(!direct||!resize())return;
+  // Retain only a tiny target while the user is still in Original mode.
+  if(target.width!==2||target.height!==2){target.setSize(2,2);validateTarget=true;}
+  let timer;const oldON=ON.value,oldScissor=target.scissor.clone(),oldTest=target.scissorTest;
+  try{
+   bindTarget();
+   if(renderer.compileAsync)await Promise.race([renderer.compileAsync(scene,view),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Préparation Cel interrompue')),6000);})]);else renderer.compile?.(scene,view);
+   // Compile alone does not populate all actual WebGL draw variants. Submit
+   // the identical visible scene into a two-pixel scissor while still loading.
+   // No display copy, no hidden geometry draw, no visible alteration.
+   target.scissor.set(0,0,2,2);target.scissorTest=true;renderer.setRenderTarget(target);ON.value=1;raw(scene,view);renderer.getContext?.().flush?.();
+  }finally{clearTimeout(timer);ON.value=oldON;target.scissor.copy(oldScissor);target.scissorTest=oldTest;renderer.setRenderTarget(null);}
+ },render(scene,view,original,args){
+  if(!resize())return original(scene,view,...args);
+  if(direct){
+   // A tile GPU need not copy the default framebuffer; render once directly to
+   // the sampled display-encoded target. The five ink taps are unchanged.
+   try{bindTarget();original(scene,view,...args);}
+   finally{renderer.setRenderTarget(null);}
+   return raw(stage,camera);
+  }
+  const result=original(scene,view,...args);
+  renderer.copyFramebufferToTexture(picture.value);raw(stage,camera);return result;
+ },dispose(){if(target)target.dispose();else picture.value?.dispose();mesh.geometry.dispose();material.dispose();}};
 }
 // Native WebGPU / Three's WebGL backend: same stylised colour + emissive protection,
 // with depth-derived bands instead of GLSL material injection.
@@ -102,12 +139,21 @@ function createNativePass(T,renderer,scene,camera){
   return async?post.renderAsync():post.render();
  },dispose(){post.dispose();pass.dispose();}};
 }
-export function installCelRenderer(renderer,{three=Three}={}){
+export function installCelRenderer(renderer,{three=Three,refugeMobile=false}={}){
  if(!renderer||renderer.pwCelRenderer||!renderer.domElement?.ownerDocument)return renderer?.pwCelRenderer;
  const webgl=!!renderer.isWebGLRenderer,T=three,raw=renderer.render.bind(renderer),rawAsync=renderer.renderAsync?.bind(renderer),release=renderer.dispose?.bind(renderer);
- let busy=false,disposed=false,pass=null,stamp=-Infinity,lastScene=null,frames=0,failed=false,wasEnabled=false;
+ let busy=false,disposed=false,pass=null,stamp=-Infinity,lastScene=null,frames=0,failed=false,wasEnabled=false,prepared=false,copyFallback=false,preferDirect=true;
+ const directGL=webgl&&refugeMobile&&String(T.REVISION)==='180'&&!!T.WebGLRenderTarget&&!!renderer.setRenderTarget;
+ const glPasses=new Map(),hooks=new Map();
+ function unwatchMaterialTree(node){if(!node)return;const h=hooks.get(node);if(h){node.removeEventListener('childadded',h.added);node.removeEventListener('childremoved',h.removed);hooks.delete(node);}for(const child of node.children??[])unwatchMaterialTree(child);}
+ function watchMaterialTree(node,actor){
+  if(!node.addEventListener||hooks.has(node))return;
+  const added=e=>scanGL(e.child,actor,true,watchMaterialTree),removed=e=>unwatchMaterialTree(e.child);
+  node.addEventListener('childadded',added);node.addEventListener('childremoved',removed);hooks.set(node,{added,removed});
+ }
+ function glPass(direct){if(!glPasses.has(direct))glPasses.set(direct,createGLPass(T,renderer,raw,{direct}));return glPasses.get(direct);}
  const main=(s,c)=>!disposed&&!busy&&!failed&&celEnabled()&&s?.isScene&&c?.isPerspectiveCamera&&!renderer.xr?.isPresenting&&!renderer.getRenderTarget?.()&&!renderer.getScissorTest?.();
- const clear=()=>{pass?.dispose();pass=null;lastScene=null;stamp=-Infinity;};
+ const clear=()=>{if(webgl){for(const p of glPasses.values())p.dispose();glPasses.clear();}else pass?.dispose();pass=null;lastScene=null;stamp=-Infinity;};
  function recovery(error){
   if(!failed){failed=true;console.warn('Pink Wars / cel shading indisponible : retour au rendu original',error);setRenderStyle('original');}
   clear();
@@ -123,9 +169,15 @@ export function installCelRenderer(renderer,{three=Three}={}){
     const now=globalThis.performance?.now?.()??Date.now();
     if(s!==lastScene||now-stamp>900){scanGL(s);stamp=now;lastScene=s;}
     PINK.value=(renderer.domElement.ownerDocument.documentElement.dataset.universe==='blue')?0:1;ON.value=1;
-    const result=original(s,c,...args);
-    try{pass??=createGLPass(T,renderer,raw);pass.render();}catch(e){recovery(e);}
-    return result;
+    try{
+     const direct=directGL&&preferDirect&&!copyFallback;
+     pass=glPass(direct);
+     return pass.render(s,c,original,args);
+    }catch(e){
+     if(pass?.direct){copyFallback=true;glPasses.get(true)?.dispose();glPasses.delete(true);try{pass=glPass(false);return pass.render(s,c,original,args);}catch(fallback){recovery(fallback);}}
+     else recovery(e);
+     return original(s,c,...args);
+    }
    }finally{ON.value=0;busy=false;}
   }
   try{
@@ -137,7 +189,16 @@ export function installCelRenderer(renderer,{three=Three}={}){
  }
  renderer.render=(s,c,...args)=>draw(raw,s,c,args);
  if(rawAsync)renderer.renderAsync=(s,c,...args)=>draw(rawAsync,s,c,args,true);
- if(release)renderer.dispose=()=>{disposed=true;clear();return release();};
- renderer.pwCelRenderer={stats:()=>({enabled:celEnabled()&&!failed,frames,backend:webgl?'webgl':'nodes',xrBypass:true})};
+ if(release)renderer.dispose=()=>{disposed=true;for(const [node,h] of hooks){node.removeEventListener('childadded',h.added);node.removeEventListener('childremoved',h.removed);}hooks.clear();clear();return release();};
+ renderer.pwCelRenderer={
+  // The refuge already compiles room materials offscreen during loading.
+  // Bind the single uniform-controlled shader before that existing warm-up,
+  // so switching style does not invalidate every room on the first frame.
+  prepareMaterials(scene){if(!directGL||disposed)return false;scanGL(scene,false,true,watchMaterialTree);prepared=true;try{pass=glPass(true);pass.prepare();}catch(error){copyFallback=true;clear();}return true;},
+  async warmScene(scene,view){if(!directGL||copyFallback||disposed)return false;try{pass=glPass(true);await pass.warm(scene,view);return true;}catch(error){copyFallback=true;clear();return false;}},
+  // Diagnostic/compatibility selector; never changes the player's style or quality.
+  setDirectEnabled(value){preferDirect=!!value;},
+  stats:()=>({enabled:celEnabled()&&!failed,frames,backend:webgl?'webgl':'nodes',xrBypass:true,direct:!!pass?.direct,directAvailable:directGL&&!copyFallback,prepared})
+ };
  return renderer.pwCelRenderer;
 }

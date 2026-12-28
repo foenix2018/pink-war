@@ -27,7 +27,7 @@ export function waterfallMix(position,source,yaw=0,shelter=0){
  if(!position||!source)return {gain:0,pan:0};
  const dx=source.x-position.x,dz=source.z-position.z,dy=(source.y||0)-(position.elevation||0);
  const d=Math.hypot(dx,dz,dy);
- return {gain:Math.max(0,1-d/45)**2*.38*(1-Math.max(0,Math.min(1,shelter))*.45),pan:Math.max(-.8,Math.min(.8,Math.sin(Math.atan2(dx,-dz)-yaw)*.8))};
+ return {gain:Math.max(0,1-d/45)**2*.38*(1-Math.max(0,Math.min(1,shelter))*.45),pan:Math.max(-.8,Math.min(.8,Math.sin(Math.atan2(dx,-dz)+yaw)*.8))};
 }
 export function createNatureAudio(ctx,{fetchFile=globalThis.fetch,waterfall=null,ventilation=false}={}){
  let disposed=false,active=false,master=null;const loops=new Map(),wanted=new Map(),buffers=new Map();

@@ -143,7 +143,7 @@ export function createAmbience(ctx,{installations=[],footstepFetch=globalThis.fe
       // industrial/refuge profiles; stronger near actual installations.
       const rangeVent=indoorRange?rangeVentMix(position,yaw):null;
       const ventGain=rangeVent?rangeVent.gain:localVentilation||chapter==='foret'||chapter==='m13'?0:Math.min(.065,(.003+machinery*.023)*profile.hum);
-      nature.update({destination:graph.master,enabled:!footstepsOnly,windGain:indoorRange?0:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65-finite(yaw))*.3,ventGain,ventPan:rangeVent?.pan??Math.sin(sourceBearing-finite(yaw))*.65,position,yaw,shelter});
+      nature.update({destination:graph.master,enabled:!footstepsOnly,windGain:indoorRange?0:(.055+gust*.095+height*.025)*exposure*profile.wind,windPan:Math.sin(-.65+finite(yaw))*.3,ventGain,ventPan:rangeVent?.pan??Math.sin(sourceBearing+finite(yaw))*.65,position,yaw,shelter});
       droneAudio.update({active:!footstepsOnly,listener:position,listenerY:finite(elevation)+1.25,yaw:finite(yaw),lift:liftSource,destination:graph.master});
       if(!footstepsOnly&&position)enemyFoley.update({listener:enemyListener({...position,elevation,crouched},enemyContext?.head),
         yaw,actors:probes,extras:enemyContext?.extras,blocked:enemyContext?.blocked,surfaceAt:enemyContext?.surfaceAt,

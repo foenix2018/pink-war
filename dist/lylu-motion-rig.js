@@ -25,11 +25,13 @@ export function createLyluMotionRig(){
   const body={
     root,actor,hips:bone('Hips'),spine:bone('Spine'),body:bone('Spine2'),
     legs:bilateral('UpLeg'),knees:bilateral('Leg'),feet:bilateral('Foot'),arms:bilateral('Arm'),
-    update(time,dt,{position,yaw,velocity,ground,moving,sprint,crouched}){
+    update(time,dt,{position,yaw,velocity,ground,moving,sprint,crouched,...flight}){
       if(position)root.position.set(position.x,position.elevation||0,position.z);
       root.rotation.y=yaw;
       driver.update.call(body,time,moving,0,dt,{
-        velocity,ground,sprint,crouched,unarmed:true,airborne:position?.grounded===false,verticalSpeed:position?.verticalSpeed
+        ...flight,velocity,ground,sprint,crouched,unarmed:true,
+        slide:flight.slide??!!position?.sliding,airborne:flight.airborne??(position?.grounded===false),
+        verticalSpeed:flight.verticalSpeed??position?.verticalSpeed
       });
     },
     dispose:()=>actor.dispose()

@@ -7,6 +7,9 @@ const states=new WeakMap();
 export const resetShoulderBoom=camera=>states.delete(camera);
 const clamp01=v=>Math.max(0,Math.min(1,v));
 export function smoothShoulderBoom(camera,safe,time,anchor,{reduced}={}){
+ // Passing to the shoulder view invalidates the first-person motion history;
+ // a later reveal must not replay a landing that happened while hidden.
+ if(camera.userData?.fpsMotion){camera.userData.fpsMotion.driver.reset();delete camera.userData.fpsMotion;}
  safe=clamp01(Number.isFinite(safe)?safe:0);
  if(!Number.isFinite(time)||!anchor){resetShoulderBoom(camera);return safe;}
  let s=states.get(camera);
