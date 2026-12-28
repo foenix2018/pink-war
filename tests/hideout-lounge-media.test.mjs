@@ -7,7 +7,7 @@ import {createHideoutLoungeMedia,LOUNGE_TV_CHANNELS,LOUNGE_TV_STATION,tvControlP
 import {loungeTVMenu} from '../dist/hideout-immersion-controls.js';
 
 function setup(low=false,opts={}){
- const text=[],context={setTransform(){},fillRect(){},createLinearGradient(){return {addColorStop(){}}},beginPath(){},moveTo(){},lineTo(){},stroke(){},arc(){},fill(){},fillText(value){text.push(value);}};
+ const text=[],context={setTransform(){},fillRect(){},createLinearGradient(){return {addColorStop(){}}},createRadialGradient(){return {addColorStop(){}}},strokeRect(){},closePath(){},ellipse(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},arc(){},fill(){},fillText(value){text.push(value);}};
  const canvas={width:0,height:0,getContext(){return context;}};
  return {text,canvas,tv:createHideoutLoungeMedia(T,{low,canvasFactory:()=>canvas,...opts})};
 }
@@ -28,16 +28,17 @@ test('physical screen and its shelf stay flush in the existing lounge',()=>{
 test('channels and power change the actual LCD texture and the front status lamp',()=>{
  const {tv,canvas,text}=setup();assert.deepEqual([canvas.width,canvas.height],[512,288]);
  const lcd=tv.root.getObjectByName('AEGIS TV / dalle LCD'),lamp=tv.root.getObjectByName('AEGIS TV / voyant');
- assert.equal(tv.snapshot().channel,'journal');
- assert.ok(text.includes(LOUNGE_TV_CHANNELS[0].title));
+ assert.equal(tv.snapshot().channel,'cinema');
+ assert.ok(text.includes('LE DERNIER TRAM'));
  assert.equal(lcd.material.map.image,canvas);assert.ok(lamp.material.emissiveIntensity>0);
  const texVersion=lcd.material.map.version;
- assert.equal(tv.nextChannel().channel,'reseau');assert.ok(lcd.material.map.version>texVersion);
- assert.equal(tv.nextChannel().channel,'archives');assert.equal(tv.nextChannel().channel,'journal');
- assert.equal(tv.selectChannel('does-not-exist').channel,'journal');
+ assert.equal(tv.nextChannel().channel,'journal');assert.ok(lcd.material.map.version>texVersion);
+ assert.equal(tv.nextChannel().channel,'reseau');
+ assert.equal(tv.nextChannel().channel,'archives');assert.equal(tv.nextChannel().channel,'cinema');
+ assert.equal(tv.selectChannel('does-not-exist').channel,'cinema');
  tv.togglePower();assert.equal(lcd.material.map,null);assert.equal(lamp.material.emissiveIntensity,0);
  const stopped=tv.snapshot().updates;tv.selectChannel('archives');tv.update(4,LOUNGE_TV_STATION);assert.equal(tv.snapshot().updates,stopped);
- tv.togglePower();assert.equal(tv.snapshot().channel,'archives');assert.ok(text.includes(LOUNGE_TV_CHANNELS[2].title));
+ tv.togglePower();assert.equal(tv.snapshot().channel,'archives');assert.ok(text.includes(LOUNGE_TV_CHANNELS[3].title));
  tv.dispose();
 });
 test('LCD updates stay bounded, local to the same floor, and stop after disposal',()=>{
@@ -74,7 +75,7 @@ test('two visibly different cabinets, unobstructed panels and independent channe
  const p=tvControlPoint(wall,'apartment'),q=tvControlPoint();
  assert.ok(p.x<wall.x&&p.z>wall.z&&q.y<0);
  assert.equal(p.absoluteAudioY,true);assert.equal(q.absoluteAudioY,true);
- home.nextChannel();assert.equal(lounge.snapshot().channel,'journal');
+ home.nextChannel();assert.equal(lounge.snapshot().channel,'cinema');
  assert.equal(loungeTVMenu(home,{}, {apartment:true}).title,'Télévision du salon');
  home.dispose();lounge.dispose();
 });

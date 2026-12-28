@@ -8,7 +8,7 @@ const ICON={
 };
 const SKILLS=[
  ['grapple','Grappin',ICON.grapple],['arc','Arc électrique',ICON.arc],
- ['grenade','Grenade',hudIcon('grenade')],['shield','Bouclier',hudIcon('shield')],
+ ['grenade','Grenade',hudIcon('grenade')],
 ];
 
 export function mountTouchSkills(doc,root,{grenade,charge,eclipse=null}){

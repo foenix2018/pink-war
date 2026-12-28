@@ -9,7 +9,7 @@ export function compactRefugeBoot(graphics,{safe=false}={}){
 export function refugeStartupPolicy(graphics,{safe=false,quality='auto',preferCompatible=true}={}){
  const staged=!!(graphics.phone||graphics.economy||safe),mobileBudget=!!(graphics.phone||safe),
   compact=compactRefugeBoot(graphics,{safe}),renderProfile=hubProfile(graphics,safe?'low':quality,{preferCompatible});
- return {staged,safe,compact,previewWidth:staged?256:384,
+ return {staged,safe,compact,eagerGpuWarmup:!compact,previewWidth:staged?256:384,
   civilTextureEdge:compact?320:graphics.phone?512:graphics.economy?768:0,
   startInFirstPerson:compact,
   render:compact?{...renderProfile,preferWebGL:true,antialias:false,shadows:false,

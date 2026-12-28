@@ -7,6 +7,7 @@ import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {m17IphoneBudget,m17RecoveryURL} from './m17-iphone-budget.js?v=1';
+import {installN17GroundIndex,mountN17RenderBudget} from './n17-performance-budget.js';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {readTpsMuzzle,tpsAimFrame} from './third-person-aim.js?v=1';
 import {shotIntersection} from './world-collision.js';
@@ -90,7 +91,7 @@ const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('qual
 const activeQuality=prepareMissionQuality(quality,params);
 let compactByDefault=false,compactHeroTextures;
 const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
-let sunShadows=null,zones=null;
+let sunShadows=null,zones=null,localCollisionBudget=null,renderBudget=null;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules',bootFailed=false,checkpointStarted=false;
 let yaw=0,pitch=0,noticeUntil=0,hitUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
 let jumpQueued=false,crouchQueued=false,firePressQueued=false,heldFire=false,weaponReady=false,audioCtx=null;
@@ -233,7 +234,7 @@ function enemyMaterials(){
 }
 function setupPlayer(){
  collisions=L.buildCollisions();
- game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:17});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
+ game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:17});localCollisionBudget=installN17GroundIndex(game);game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  mission=createM17Mission({game,characterId,campaign:!params.has('aerial'),pweisEnabled:!params.has('aerial')&&art.pweisEnabled(),hooks:{pweis:s=>art.setPweis(s),
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,resonance:on=>art.setResonance(on),read:id=>{const fresh=enquete.read(id);lastClues=fresh;if(fresh.length&&!L.EXPLORATION_LOGS.some(l=>l.log===id))notice('INDICE NOTÉ · '+fresh.map(c=>c.label).join(' · '),4);}}});
@@ -593,7 +594,7 @@ function animation(t,frame){
  if(xr?.active){xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
-  try{zones?.renderReflections(camera,dt);updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation});const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{zones?.renderReflections(camera,dt);updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation});renderBudget?.begin(!xr?.active);const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
  }
@@ -643,6 +644,7 @@ async function boot(){
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);resize();enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld(profile);
   await awaitStage(art.ready,'Décor du Soulèvement');
+  if(profile.phone&&!profile.headset&&renderer.isWebGLRenderer&&!params.has('aerial')&&creatorMode(params)!=='control')renderBudget=mountN17RenderBudget(T,renderer,art.root,camera);
   await awaitStage(postProps?.group?.userData?.departPostReady,'Poste de départ',18000);
   const inspection=params.has('aerial')||creatorMode(params)==='control';
   const checkpoint=m17BootCheckpoint(localStorage,{characterId,campaign:!params.has('aerial'),resume:params.get('resume')!=='0',inspection});
@@ -673,7 +675,7 @@ async function boot(){
   await arrivalPresentation.prepare(renderer,camera);
   primeM17Rigs();
   startMission();snapCamera();updateActors(0);art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
-  zones?.renderReflections(camera,1);if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
+  zones?.renderReflections(camera,1);renderBudget?.begin();if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
   bootStep='prêt';hud.hidden=false;started=true;requestAnimationFrame(animation);
   touchControls=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!changeView('fps'):view==='fps'&&!!changeView('third'),onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
    onNext:()=>game.cycleWeapon(),onReload:()=>game.reload(),onCrouch:()=>{crouchQueued=true;},onView:()=>changeView(),onPause:()=>pauseMission(),onAim:down=>{if(down)audioReady();mouseAim=down;}});
@@ -754,7 +756,7 @@ window.__PINK_M17=Object.freeze({
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,pweis:mission?.pweis,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),departPost:postProps?.group?.userData?.departPostBlender,zones:zones?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
+  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),departPost:postProps?.group?.userData?.departPostBlender,zones:zones?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render,localCollision:localCollisionBudget?.stats(),...renderBudget?.stats()}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{arrivalPerf:()=>({...arrivalModels.stats(),loadPrepareMs:m17LoadPrepareMs}),resetArrivalPerf:()=>arrivalModels.resetStats(),cover:()=>playerCover.snapshot(),architectureAudit:()=>art?.auditArchitecture?.(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
@@ -764,4 +766,4 @@ window.__PINK_M17=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalModels.reset();arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalModels.reset();arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();localCollisionBudget?.dispose();renderBudget?.dispose();}});

@@ -465,7 +465,7 @@ export function attachShadowConcept(model, profile) {
   }
   model.root.updateMatrixWorld(true);
   return {
-    helmet,spine,limbGroups,mirrorPairs,batches:rendered.batches,bindings:rendered.bindings,triangles:rendered.triangles,revision:7,
+    helmet,spine,limbGroups,mirrorPairs,originalSoles:soles,batches:rendered.batches,bindings:rendered.bindings,triangles:rendered.triangles,revision:7,
     restoreAttachments(){
       for(const pair of mirrorPairs){
         pair.left.position.copy(pair.position);pair.left.quaternion.copy(pair.quaternion);pair.left.scale.copy(pair.scale);

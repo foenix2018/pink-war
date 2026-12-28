@@ -27,5 +27,6 @@ test('prologue-era chapter headers never contain Accueil or the view toggle; bot
  }
  assert.doesNotMatch(source('niveau8.js'),/e\.code==='KeyV'/);
  assert.doesNotMatch(source('level2-input.js'),/data-m02="view"/);
- assert.match(source('combat-hud.js'),/className='pw-hud-eclipse-direct pw-glass'/);
+ assert.doesNotMatch(source('combat-hud.js'),/className='pw-hud-eclipse-direct pw-glass'/);
+ assert.match(source('projected-shield-controls.js'),/button.className='pw-hud-shield-direct pw-glass'/);
 });

@@ -1,3 +1,4 @@
+import {RADIO_NOX_POINT,RADIO_ROOM} from './refuge-radio-life.js?v=26';
 import {NOX_TABLE,installNoxTable} from './nox-repair.js';
 import {RD_AIRLOCK_DOORS,rdPoint,rdLabPoint,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
 import {applyRobotVariant} from './nox-variant.js';
@@ -54,7 +55,7 @@ function support(tr,p,expected){
 }
 // Dense samples follow the SAME floor/stair surfaces as GHJU/LYLU.
 export function planRDRecallRoute(navigation,layout,from,to=RD_NOX_RECALL_TARGET,tr=createRefugeTraversal()){
- if(!navigation.free(to.x,to.z,to.elevation)||!navigation.inRoom(to,'atelier'))return null;
+ if(!navigation.free(to.x,to.z,to.elevation)||!navigation.inRoom(to,dist(to,RADIO_NOX_POINT)<.01&&sameDeck(to,RADIO_NOX_POINT)?RADIO_ROOM:'atelier'))return null;
  const raw=navigation.path(from,to);
  if(!raw?.length||dist(raw.at(-1),to)>.2)return null;
  const fixed=layout.colliders.filter(b=>solidCollider(b)&&!b.walkableSurface&&b.kind!=='deck');
@@ -74,16 +75,18 @@ export function planRDRecallRoute(navigation,layout,from,to=RD_NOX_RECALL_TARGET
  return points;
 }
 export function createRDRecall(navigation,layout,{doorStates=()=>[],doorBodies=()=>[],openDoor=()=>{},airlock=null,traversal=createRefugeTraversal()}={}){
- let phase='patrouille',reason=null,route=[],index=0;
+ let phase='patrouille',reason=null,route=[],index=0,purpose='atelier';
  const doors=layout?.doors||[];
- const stateOf=()=>({phase,reason,remaining:phase==='rappel'?Math.round(Math.max(0,route.length-index)*.13):0});
- function request(state,allowed){
+ const stateOf=()=>({phase,reason,purpose,remaining:phase==='rappel'?Math.round(Math.max(0,route.length-index)*.13):0});
+ function request(state,allowed,target=RD_NOX_RECALL_TARGET){
+  const task=dist(target,RADIO_NOX_POINT)<.01&&sameDeck(target,RADIO_NOX_POINT)?'radio':'atelier';
   if(!allowed){phase='indisponible';reason='NOX non réparé';return false;}
-  if(phase==='rappel'||phase==='arrivé')return true;
+  if((phase==='rappel'||phase==='arrivé')&&purpose===task)return true;
+  if(task==='radio'&&phase==='rappel'&&purpose==='atelier')return false;
   if(!layout){phase='indisponible';reason='Navigation indisponible';return false;}
-  route=planRDRecallRoute(navigation,layout,state,RD_NOX_RECALL_TARGET,traversal)||[];index=0;
+  route=planRDRecallRoute(navigation,layout,state,target,traversal)||[];index=0;
   if(!route.length){phase='indisponible';reason='Passage indisponible';return false;}
-  phase='rappel';reason=null;return true;
+  phase='rappel';purpose=task;reason=null;return true;
  }
  function ordinaryDoor(p,q){
   for(const d of doors){
@@ -204,7 +207,7 @@ export function createRDNox(T,{scene,diagnostic,navigation,layout=null,doorState
   root.visible=rendered;collider.noCollision=!rendered;
   if(!rendered)return;
   firstShown=true;
-  if(t<talkUntil||mode==='arrivé')state.moving=false;
+  if(t<talkUntil||mode==='arrivé'){state.moving=false;if(mode==='arrivé'&&recall.snapshot().purpose==='radio'){const a=Math.atan2(-(-9.89-state.x),-(47.25-state.z));const d=Math.atan2(Math.sin(a-state.yaw),Math.cos(a-state.yaw));state.yaw+=Math.max(-2.2*dt,Math.min(2.2*dt,d));}}
   else if(mode==='patrouille'||mode==='indisponible')stepRDResident(state,dt,{player,clear:(p,n)=>navigation.free(n.x,n.z,n.elevation)&&navigation.clear(p,n)});
   root.position.set(state.x,state.y,state.z);root.rotation.y=state.yaw;
   collider.x=state.x;collider.z=state.z;collider.y=collider.elevation=state.elevation;
@@ -214,7 +217,7 @@ export function createRDNox(T,{scene,diagnostic,navigation,layout=null,doorState
   if(face?.emissiveMap){const x=t<talkUntil ? .8 : 0;if(face.emissiveMap.offset.x!==x)face.emissiveMap.offset.x=x;}
  }
  syncDiagnostic();
- return{root,collider,setStatus,update,load,recall:()=>recall.request(state,status.repaired&&!error),occupant:()=>status.repaired?{x:state.x,z:state.z,elevation:state.elevation}:null,speak(seconds=3.4,time=0){talkUntil=time+seconds;},
+ return{root,collider,setStatus,update,load,recall:()=>recall.request(state,status.repaired&&!error),radioDuty:()=>recall.request(state,status.repaired&&!error,RADIO_NOX_POINT),occupant:()=>status.repaired?{x:state.x,z:state.z,elevation:state.elevation}:null,speak(seconds=3.4,time=0){talkUntil=time+seconds;},
   snapshot:()=>({found:status.found,repaired:status.repaired,stage:status.stage,shown,reserve:status.reserve,recall:recall.snapshot(),diagnostic:diagnostic.visible,visible:root.visible,loaded,error,state:root.visible?(state.moving?'walk':'idle'):status.repaired?'standby':'diagnostic',position:{x:state.x,z:state.z,elevation:state.elevation}}),
   dispose(){gone=true;syncDiagnostic();root.visible=false;collider.noCollision=true;mixer?.stopAllAction();scene.remove(root);removeModel(model);}
  };

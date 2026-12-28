@@ -1,3 +1,4 @@
+import {attachAirBoots} from './hero-air-boots.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {createAthleticShape} from './hero-athletic-shape.js';
 import {fitnessProgress} from './hideout-fitness.js';
@@ -47,6 +48,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   athletic.set(fitnessProgress(readHideoutProfile(profile.id).fitness));
   const outfits=installOutfitStages(model,profile,{armour,gear});
   // Tenues 4 et 5 : casques fournis (GHJU rose, LYLU bleu à visière animée).
+  const airBoots=attachAirBoots(model,profile,{armour,onChange:()=>outfits.refreshBoots()});outfits.setBootOverride(()=>airBoots.visible);
   const helmet=attachHeroHelmet(model,profile,{armour,outfits,loadHeroTexture});
   // Tête nue : seulement quand le joueur a retiré son casque (flight.bareHead, écrit par le bouton du casque).
   const bareHead=attachBareHead(model,helmet.id,{helmet});
@@ -106,7 +108,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
     const profile=measureBodyProfile(model,{exclude});cape.setBodyProfile(profile);tabard?.setBodyProfile?.(profile);
   };
   const syncCloth=n=>{const on=suitStage(n)>=ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;if(on)refitCloth();};
-  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;const wasCombat=combat.visible;stageLevel(n);suit.setStage(suitStage(n));helmet.sync(n);ultimate.sync(n);combat.sync(n);syncJetpackFit();if(wasCombat!==combat.visible)outfits.refreshCombat();gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
+  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;const wasCombat=combat.visible;stageLevel(n);airBoots.sync(suitStage(n));suit.setStage(suitStage(n));helmet.sync(n);ultimate.sync(n);combat.sync(n);syncJetpackFit();if(wasCombat!==combat.visible)outfits.refreshCombat();gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
   syncJetpackFit();suit.setStage(suitStage(model.equipmentLevel));gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);syncCloth(model.equipmentLevel);
   gear.ready?.then?.(()=>{clothFitKey='';refitCloth();jetFitKey='';syncJetpackFit();});
 
@@ -129,10 +131,10 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   };
   const dispose=model.dispose.bind(model);
   model.dispose=()=>{
-    arm?.dispose();combat.dispose();ultimate.dispose();helmet.dispose();bareHead.dispose();outfits.dispose();armour.dispose();
+    airBoots.dispose();arm?.dispose();combat.dispose();ultimate.dispose();helmet.dispose();bareHead.dispose();outfits.dispose();armour.dispose();
     cape.dispose();tabard.dispose();gear.dispose();athletic.dispose();suit.dispose();figure?.dispose();
     dispose();
   };
-  model.shadowUnit={outfits,helmet,bareHead,ultimate,combat,armour,cape,tabard,gear,figure,suit,athletic,profile:profile.id,get arm(){return arm;}};
+  model.shadowUnit={airBoots,outfits,helmet,bareHead,ultimate,combat,armour,cape,tabard,gear,figure,suit,athletic,profile:profile.id,get arm(){return arm;}};
   return model.shadowUnit;
 }

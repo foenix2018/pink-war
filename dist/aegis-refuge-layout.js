@@ -1,3 +1,4 @@
+import {RADIO_OPERATORS} from './refuge-radio-life.js?v=26';
 import {RD_DECKS,RD_ROOMS,RD_STATIONS,RD_STAFF,RD_COLLIDERS} from './aegis-rd-layout.js?v=rd5-z2';
 import {RESIDENT_DECK,RESIDENT_ROOMS,RESIDENT_DOORS,RESIDENT_BUNKS,RESIDENT_FIXTURES,RESIDENT_REST} from './aegis-lylu-dorm-layout.js?v=3';
 import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,addForumBridgeColliders,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
@@ -226,6 +227,7 @@ export const REFUGE_STAFF=Object.freeze([
  {id:'habitant-ouest',x:-23.8,y:upper,z:13.76,yaw:-.20},
  {id:'habitant-est',x:23.6,y:upper,z:13.32,yaw:.43},
  {...FORUM_WELCOME.operator,y:social},
+ ...RADIO_OPERATORS,
  ...RD_STAFF,
 ]);
 export const REFUGE_PLANTERS=Object.freeze([[-24.4,35.8],[-15.6,35.8],[13.17,30.7],[24.6,30.4]].map(([x,z],i)=>({id:'pot-'+i,x,z,y:social,hx:.35,hz:.35,height:.52})));

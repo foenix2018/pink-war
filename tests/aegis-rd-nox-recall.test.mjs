@@ -62,3 +62,19 @@ test('sas closure waits on the recalled resident just as for player, without all
  for(let i=0;i<120;i++)a.tick(.02,far,[rdPoint(0,5)]);
  assert.equal(a.snapshot().a.open,1);assert.equal(a.snapshot().b.open,0);
 });
+
+test('radio duty walks through existing sas, then yields to the original workshop recall',async()=>{
+ const {RADIO_NOX_POINT,RADIO_ROOM}=await import('../dist/refuge-radio-life.js');
+ const l=fixture(),n=createHideoutNavigation(l),a=makeAirlock(),d=createHideoutDoorState(l);
+ const r=createRDRecall(n,l,{airlock:a,doorStates:d.snapshot,doorBodies:()=>d.colliders,openDoor:id=>d.open(id)}),s=createRDResidentState();
+ for(const start of RD_NOX_WAYPOINTS){const route=planRDRecallRoute(n,l,start,RADIO_NOX_POINT);assert.ok(route?.length>250);assert.deepEqual(route.at(-1),RADIO_NOX_POINT);}
+ assert.equal(r.request(s,false,RADIO_NOX_POINT),false);
+ assert.equal(r.request(s,true,RADIO_NOX_POINT),true);
+ for(let i=0;i<5000;i++){const p={...s};r.tick(s,.08,far);a.tick(.08,far,[s]);d.update(.08,far);assert.ok(Math.hypot(s.x-p.x,s.z-p.z)<=.086);if(r.snapshot().phase==='arrivé')break;}
+ assert.equal(r.snapshot().phase,'arrivé',JSON.stringify({s,recall:r.snapshot()}));assert.equal(r.snapshot().purpose,'radio');assert.ok(n.inRoom(s,RADIO_ROOM));
+ assert.ok(Math.hypot(s.x-RADIO_NOX_POINT.x,s.z-RADIO_NOX_POINT.z)<.02);
+ assert.equal(r.request(s,true),true);assert.equal(r.snapshot().purpose,'atelier');assert.equal(r.request(s,true,RADIO_NOX_POINT),false);
+ for(let i=0;i<5000;i++){r.tick(s,.08,far);a.tick(.08,far,[s]);d.update(.08,far);if(r.snapshot().phase==='arrivé')break;}
+ assert.equal(r.snapshot().phase,'arrivé',JSON.stringify({s,recall:r.snapshot()}));assert.ok(n.inRoom(s,'atelier'));
+ assert.equal(r.request(s,true,RADIO_NOX_POINT),true,'explicit reassignment after workshop arrival');
+});

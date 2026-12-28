@@ -10,8 +10,8 @@ export function fixedM15Batch(o){
 // in spatial tiles. All tiles share the original position, normal, UV, AO and
 // vertex-color buffers; only index ranges and bounds are separate. No geometry
 // simplification, seam, vertex movement, new material or collision change.
-export function tileM15Terrain(T,root,{cell=80}={}){
- const ground=root.children.find(o=>o.isMesh&&!o.isInstancedMesh&&o.name==='Massif PINK / roche et névés sculptés');
+export function tileM15Terrain(T,root,{cell=80,name='Massif PINK / roche et névés sculptés',prefix='N15'}={}){
+ const ground=root.children.find(o=>o.isMesh&&!o.isInstancedMesh&&o.name===name);
  const geometry=ground?.geometry,position=geometry?.attributes?.position,index=geometry?.index;
  const tiles=[];
  if(!ground||!position||!index||Array.isArray(ground.material)||geometry.drawRange.start!==0||geometry.drawRange.count<index.count||
@@ -32,8 +32,8 @@ export function tileM15Terrain(T,root,{cell=80}={}){
   // Preserve vertex ids, sharing the immutable source vertex buffers.
   const indices=new index.array.constructor(tile.indices);
   g.setIndex(new T.BufferAttribute(indices,1));allocatedBytes+=indices.byteLength;
-  g.boundingBox=tile.bounds;g.boundingSphere=tile.bounds.getBoundingSphere(new T.Sphere());g.name='N15 / indices du massif '+key;
-  const mesh=new T.Mesh(g,ground.material);mesh.name='N15 / rendu du massif '+key;
+  g.boundingBox=tile.bounds;g.boundingSphere=tile.bounds.getBoundingSphere(new T.Sphere());g.name=prefix+' / indices du massif '+key;
+  const mesh=new T.Mesh(g,ground.material);mesh.name=prefix+' / rendu du massif '+key;
   mesh.position.copy(ground.position);mesh.quaternion.copy(ground.quaternion);mesh.scale.copy(ground.scale);
   mesh.updateMatrix();mesh.matrixAutoUpdate=false;mesh.castShadow=ground.castShadow;mesh.receiveShadow=ground.receiveShadow;mesh.renderOrder=ground.renderOrder;mesh.layers.mask=oldLayers;
   mesh.userData.noCeilingCollision=true;mesh.userData.n16RenderBatch=true;

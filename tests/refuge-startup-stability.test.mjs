@@ -29,7 +29,7 @@ test('graphics recovery keeps the hero and origin, and does not modify quality o
 });
 test('playing UI starts after the real first frame and context loss can stop the loop',()=>{
  const src=readFileSync(new URL('../dist/planque.js',import.meta.url),'utf8');
- assert.match(src,/await renderRefuge\(\);if\(renderStopped\)return;\s+firstFrameDone=true;ready=true/);
+ assert.match(src,/await renderRefuge\(\);if\(renderStopped\)return;[\s\S]*?firstFrameDone=true;ready=true/);
  assert.match(src,/webglcontextlost/);
  assert.match(src,/catch\(error=>\{console.error\(error\);stopRefugeRender/);
  assert.match(src,/if\(!stagedRefuge\&\&civilMode\&\&rig\)void nanoChambers.store/);
@@ -58,4 +58,19 @@ test('interrupted mobile boot gets a single automatic fallback without touching 
  const late=beginRefugeMobileBoot(storage,'lylu',{now:180000});
  assert.equal(late.recover,false);
  late.clear();assert.equal(m.get('progress'),'untouched');
+});
+
+test('Apple and recovery boots do not pre-upload invisible rooms or warm Cel before play',()=>{
+ const p={phone:true,ios:true,pixelRatioCap:2,maxPixels:3000000};
+ assert.equal(refugeStartupPolicy(p,{quality:'high'}).eagerGpuWarmup,false);
+ assert.equal(refugeStartupPolicy(p,{safe:true,quality:'high'}).eagerGpuWarmup,false);
+ assert.equal(refugeStartupPolicy({...p,ios:false},{quality:'high'}).eagerGpuWarmup,true);
+ const src=readFileSync(new URL('../dist/planque.js',import.meta.url),'utf8');
+ assert.match(src,/if\(startup.eagerGpuWarmup\)\{[\s\S]*?await decor.prechauffer\(\{camera:visit,etape\}\);await decor.prechaufferVivant/);
+ assert.match(src,/if\(startup.eagerGpuWarmup&&mobileRefuge&&renderer.pwCelRenderer/);
+ assert.match(src,/firstFrameDone=true;ready=true;progress\(1,'Refuge prêt'\)/);
+ assert.match(src,/window.__pwDiag\?\.phase\?\.\(text\)/);
+ assert.match(src,/const idle=performance.now\(\)-lastRefugeProgress/);
+ assert.match(src,/if\(idle>90000&&!safeRefuge\)autoRefugeRecovery/);
+ assert.doesNotMatch(src,/mobileRecoveryWait=setTimeout/);
 });

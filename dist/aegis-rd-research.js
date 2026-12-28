@@ -121,6 +121,7 @@ async function nativeCapture(T,slot,loadHeroTexture,low){
   const parts=await Promise.all([su.gear.ready,su.suit.ready,su.outfits.ready,su.helmet.ready]);if(parts.some(v=>v!==true))throw Error('Équipement ou casque natif incomplet');
   if(!m.actor||!rig.kit)throw Error('Squelette héros original absent');
   m.setLevel(slot.stage);
+  if(slot.stage>=5&&(!await su.airBoots.ready||!su.airBoots.visible))throw Error("La paire PW-B06 n’est pas encore prête");
   if(slot.stage===6){
    await Promise.all([su.ultimate.ready,su.helmet.carbonReady,su.gear.ultimateCloth.ready,su.arm?.ready]);
    if(!su.ultimate.visible||!su.arm?.loaded||!su.helmet.ultimate)throw Error('Pièces Ultimate Carbon incomplètes');
@@ -142,7 +143,7 @@ async function nativeCapture(T,slot,loadHeroTexture,low){
   carrier.rotation.y=Math.PI;carrier.add(c.root);
   const mid=c.bounds.getCenter(new T.Vector3());carrier.position.set(slot.x+mid.x,slot.y-c.bounds.min.y,slot.z+mid.z);
   carrier.userData.toujoursVu=true;carrier.userData.planqueVivant=true;
-  return {...c,carrier,gloves:'SIX_HAND '+SIX_HAND.width+'/'+SIX_HAND.length,source:'installPinkWarsSoldier · native static / meshoptimizer LOD',dispose(){carrier.removeFromParent();c.dispose();}};
+  return {...c,carrier,boots:slot.stage>=5?'PW-B06':null,gloves:'SIX_HAND '+SIX_HAND.width+'/'+SIX_HAND.length,source:'installPinkWarsSoldier · native static / meshoptimizer LOD',dispose(){carrier.removeFromParent();c.dispose();}};
  }finally{
   for(const g of gloves){g.removeFromParent();g.userData.dispose?.();}
   rig?.dispose();if(saved!==undefined)globalThis.__PW_SOLDIER=saved;else delete globalThis.__PW_SOLDIER;
@@ -195,6 +196,6 @@ export function createRDResearch(T,{low=false,loadCapture=nativeCapture,clock=()
   if(near){lastNear=clock();updateLabels();start();}
   else if((captures.size||labels.size)&&clock()-lastNear>12){generation++;clear();textureLoader=createRefugeHeroTextureLoader(T,low?384:512);}
  }
- const snapshot=()=>({chapter:plan.chapter,completed:plan.completed,current:plan.current,near,loading:!!inflight,slots:plan.slots.map(s=>({...s,loaded:captures.has(s.id),triangles:captures.get(s.id)?.triangles??0,originalTriangles:captures.get(s.id)?.originalTriangles??0,maxError:captures.get(s.id)?.maxError??0,vertices:captures.get(s.id)?.vertices??0,batches:captures.get(s.id)?.batches??0,source:captures.get(s.id)?.source??null,gloves:captures.get(s.id)?.gloves??null,error:errors.get(s.id)??null}))});
+ const snapshot=()=>({chapter:plan.chapter,completed:plan.completed,current:plan.current,near,loading:!!inflight,slots:plan.slots.map(s=>({...s,loaded:captures.has(s.id),triangles:captures.get(s.id)?.triangles??0,originalTriangles:captures.get(s.id)?.originalTriangles??0,maxError:captures.get(s.id)?.maxError??0,vertices:captures.get(s.id)?.vertices??0,batches:captures.get(s.id)?.batches??0,source:captures.get(s.id)?.source??null,boots:captures.get(s.id)?.boots??null,gloves:captures.get(s.id)?.gloves??null,error:errors.get(s.id)??null}))});
  return{root,configure,update,snapshot,export(slot){return slot?captures.get(slot)?.carrier.toJSON()??null:null;},exportMesh(slot,i){const c=captures.get(slot);const m=c?.root?.children?.[i];return m?m.toJSON():null;},dispose(){disposed=true;generation++;clear();root.removeFromParent();}};
 }

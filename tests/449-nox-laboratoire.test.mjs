@@ -90,10 +90,10 @@ test('aucun obstacle ne bouche le chemin : la salle reste traversable aux anneau
   for (const e of LAB_EXAMS) if (e.ring && e.ring.y == null) assert.ok(!walls.some(o => o.kind !== 'mur de la salle' && Math.abs(o.x - e.ring.x) < o.hx && Math.abs(o.z - e.ring.z) < o.hz && (o.y || 0) < .5), 'anneau ' + e.id + ' libre');
 });
 
-test('intégration : mode noxlab dans le menu, la scène, le jeu et la planque', () => {
+test('intégration : mode noxlab retiré de l’accueil, conservé dans la scène, le jeu et la planque', () => {
   const entry = src('entry.js'), game = src('game.js'), scene = src('scene.js'), planque = src('planque.js'), chars = src('characters.js'), html = src('index.html');
   assert.match(entry, /'noxlab'\]\.includes\(requestedMode\)/); assert.match(entry, /mode==='noxlab'\)character='nox'/);
-  assert.match(html, /id="noxlab-open"/); assert.match(html, /id="pause-lab-reset"/);
+  assert.doesNotMatch(html, /id="noxlab-open"/); assert.match(html, /id="pause-lab-reset"/);
   assert.match(game, /new NoxLabGame\(world\.obstacles/); assert.match(game, /world\.setLabActive\(selectedMode==='noxlab'\)/); assert.match(game, /noxLabHud\(/);
   assert.match(scene, /function setLabActive/); assert.match(scene, /createNoxLabArt\(/); assert.match(scene, /setRangeActive\(labActive\)/);
   assert.match(planque, /enterNoxLab/); assert.match(planque, /mode:'noxlab'/); assert.match(chars, /mode=noxlab/);

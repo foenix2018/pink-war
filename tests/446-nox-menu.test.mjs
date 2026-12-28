@@ -33,19 +33,16 @@ test('characterForId : NOX n\'existe qu\'une fois débloqué',async()=>{
  }finally{if(had)Object.defineProperty(globalThis,'localStorage',had);else delete globalThis.localStorage;}
 });
 
-test('le menu : carte NOX-1 entre LYLU et GHJU, cachée par défaut, campagne refusée avec un message',()=>{
+test('accueil classique : GHJU et LYLU uniquement, laboratoire accessible depuis le refuge',()=>{
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
  const order=[...html.matchAll(/data-character="(\w+)"/g)].map(m=>m[1]).filter((v,i,a)=>a.indexOf(v)===i);
- assert.deepEqual(order.slice(0,3),['lylu','nox','ghju']);
- assert.match(html,/<button class="character-card" data-character="nox" hidden /);
- assert.match(html,/pw-character-nox-icon\.webp/);
+ assert.deepEqual(order,['lylu','ghju']);
+ assert.doesNotMatch(html,/id="noxlab-open"|data-character="nox"/);
  const entry=readFileSync(new URL('../dist/entry.js',import.meta.url),'utf8');
- assert.match(entry,/noxRepairedInStorage\(\)/); assert.match(entry,/character==='nox'&&\(intent==='play'\|\|intent==='vr'\)&&mode!=='arena'&&mode!=='training'/);
- assert.match(entry,/NOX-1 ne joue pas encore la campagne/); assert.match(entry,/b\.dataset\.character!=='nox'\|\|noxOffered/);
- const css=readFileSync(new URL('../dist/character-emblems.css',import.meta.url),'utf8');
- assert.match(css,/\.character-cards\.has-nox/); assert.match(css,/character-card\[hidden\]\{display:none!important\}/);
- const icon=readFileSync(new URL('../dist/icons/pw-character-nox-icon.webp',import.meta.url));
- assert.equal(icon.subarray(0,4).toString(),'RIFF'); assert.ok(icon.length<12000);
+ assert.match(entry,/character=saved==='lylu'\?'lylu':'ghju'/);
+ assert.match(entry,/mode==='noxlab'&&launchParams.get\('source'\)==='refuge-nox'/);
+ const planque=readFileSync(new URL('../dist/planque.js',import.meta.url),'utf8');
+ assert.match(planque,/mode:'noxlab',character:'nox',source:'refuge-nox'/);
 });
 
 test('scène et jeu : NOX n\'est construit qu\'à la demande, forcé seulement par ?character=nox',()=>{

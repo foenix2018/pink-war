@@ -3,11 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../dist/m17-layout.js';
 import {ArenaGame} from '../dist/game-logic.js';
+import {installN17GroundIndex} from '../dist/n17-performance-budget.js';
 import {usesStation} from '../dist/m16-objectives.js';
 import {INTERIOR,PROFILE,trailSamples} from '../dist/m17-floor-spec.js';
 
 const cols=L.buildCollisions(),traversal=L.createTraversal();
-const game=()=>{const g=new ArenaGame(cols,()=>.5,traversal);g.nextWave=-1;g.mode='campaign';return g;};
+const game=()=>{const g=new ArenaGame(cols,()=>.5,traversal);g.nextWave=-1;g.mode='campaign';installN17GroundIndex(g);return g;};
 const at=(g,x,z)=>Object.assign(g.player,{x,z,elevation:L.groundSample(x,z),grounded:true,verticalSpeed:0});
 function walk(g,x,z,limit=4500){
  const y=L.groundSample(x,z);

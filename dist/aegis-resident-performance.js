@@ -7,7 +7,7 @@ export function residentBodyActivity(role,index,t,reduced=false){
  const idle={torso:0,upperL:0,foreL:0,upperR:0,foreR:0,headRoll:0};
  if(reduced||['sleep','walk','rise','arrive'].includes(role))return idle;
  const phase=(index+1)*2.39996323,one=Math.max(0,Math.sin(t*.61+phase))**4,two=Math.max(0,Math.sin(t*.44+phase*1.73+.8))**5;
- const seated=['meal','bar','lounge'].includes(role),social=['chat','brief','staff-forum-intake','staff-briefing-officer'].includes(role),meal=role==='meal'||role==='bar',working=role==='repair'||role.startsWith('staff-canteen')||role==='staff-logistics-operator'||role.startsWith('staff-rd-research');
+ const seated=['meal','bar','lounge'].includes(role)||role.startsWith('staff-radio-duty'),social=['chat','brief','staff-forum-intake','staff-briefing-officer'].includes(role),meal=role==='meal'||role==='bar',working=role==='repair'||role.startsWith('staff-canteen')||role==='staff-logistics-operator'||role.startsWith('staff-rd-research')||role.startsWith('staff-radio-duty');
  return {torso:(seated?.03:.008)*Math.sin(t*.72+phase)+(working?.052*one:0),
   upperL:working?.17*two:social?.15*two:.027*two,foreL:working?.30*two:social?.31*two:.033*two,
   upperR:meal?.38*one:working?.26*one:social?.22*one:.035*one,foreR:meal?.78*one:working?.48*one:social?.37*one:.045*one,
@@ -34,10 +34,11 @@ const diningTables=new Map(REFUGE_STRUCTURE.filter(p=>p.kind==='dining').map(p=>
 const diningSeats=new Map(REFUGE_DINING_CHAIRS.map(p=>[p.id,p]));
 const barTables=['long','long','long','long','round','round','counter','counter','counter'].map(k=>({...UPPER_BAR[k],id:'bar-'+k,x:UPPER_BAR[k].x+BAR_OFFSET.x,z:UPPER_BAR[k].z+BAR_OFFSET.z,y:UPPER_BAR.y,round:k==='round'}));
 const tv={x:-22.85,z:28.81,y:-4.6+1.50};
-const seatedRole=r=>['meal','bar','lounge'].includes(r);
+const seatedRole=r=>['meal','bar','lounge'].includes(r)||r.startsWith('staff-radio-duty');
 const stationary=p=>p&&!['sleep','walk','rise','arrive'].includes(p.role);
 const smoothstep=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u);};
 export function residentSurface(p){
+ if(p.role.startsWith('staff-radio-duty'))return {id:'radio-console',x:-8.98,z:48.45,y:-4.6,w:3.8,d:1.04,h:1.08};
  if(p.role==='meal')return diningTables.get(diningSeats.get(p.slot??p.chair)?.table)??diningTables.get(diningSeats.get(p.chair)?.table)??null;
  if(p.role==='bar')return barTables[Number(p.slot?.split('-').at(-1))]??null;
  return null;
@@ -46,6 +47,7 @@ function socialGroup(p){
  const table=residentSurface(p);if(table)return table.id;
  if(p.role==='lounge')return 'sofa-'+(p.x<-19?0:1);
  if(p.role==='chat')return 'cour';
+ if(p.role.startsWith('staff-radio-duty'))return 'radio-operations';
  return null;
 }
 export function residentConversationPairs(people){
@@ -93,7 +95,7 @@ export function residentTableContact(p,side){
  let depth=0;
  // Stay away from the tableware in the centre and intersect the actual top,
  // rather than using a generic arm rotation.
- for(let d=.28;d<=.64;d+=.015){
+ for(let d=.28;d<=(p.role.startsWith('staff-radio-duty')?.76:.64);d+=.015){
   const px=x+d*fx,pz=z+d*fz,ox=px-surface.x,oz=pz-surface.z;
   const inside=surface.round?Math.hypot(ox,oz)<surface.w*.5-.045:
    Math.abs(ox)<=surface.w*.5-.045&&Math.abs(oz)<=surface.d*.5-.045;

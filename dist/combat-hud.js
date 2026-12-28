@@ -152,15 +152,9 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   grenadeButton.dataset.hudAction='grenade';
   grenadeButton.setAttribute('aria-label','Lancer une grenade à impulsion');
   grenadeButton.innerHTML=hudIcon('grenade')+'<span class="pw-hud-grenade-count" aria-hidden="true">0</span>';
-  const eclipseButton=doc.createElement('button');eclipseButton.type='button';
-  eclipseButton.className='pw-hud-eclipse-direct pw-glass';eclipseButton.hidden=true;
-  eclipseButton.setAttribute('aria-label','Équiper ÉCLIPSE-01');eclipseButton.title='ÉCLIPSE-01';
-  eclipseButton.innerHTML=weaponGlyph(ECLIPSE_SLOT);
-  let eclipsePressAt=-1e4;
+  // ÉCLIPSE remains in the companion carousel and the secondary skills tray.
   const equipEclipse=()=>active&&!root.hidden&&!gearOpen&&!journal.open&&!doc.querySelector('dialog[open]')&&chooseWeapon(ECLIPSE_SLOT);
-  eclipseButton.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.pointerType==='touch'&&!eclipseButton.disabled){e.preventDefault();eclipsePressAt=performance.now();equipEclipse();}});
-  eclipseButton.onclick=e=>{e.preventDefault();e.stopPropagation();if(e.detail===0||performance.now()-eclipsePressAt>700)equipEclipse();};
-  touchActionLayer.append(grenadeButton,chargeButton,eclipseButton);
+  touchActionLayer.append(grenadeButton,chargeButton);
   // A direct child is not affected by the visibility of the touch/skills palettes.
   // Some hybrid iPhones/tablets report a fine primary pointer after connecting an accessory.
   const touchDevices=doc.defaultView.matchMedia?.('(any-pointer: coarse)');
@@ -289,7 +283,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const outside=e=>{if(root.contains(e.target))return;const wasOpen=open||gearOpen;setGearOpen(false);setOpen(false);if(wasOpen&&e.target.tagName==='CANVAS'){e.preventDefault();e.stopImmediatePropagation();}};
   // Shared input feedback: one delegated listener covers every combat mode, including
   // engine-owned buttons added after HUD initialization. Does not synthesize game input.
-  const feedbackSelector='[data-pw-immersion],.pw-hud-companion,.pw-hud-gear button,.pw-hud-reload,.pw-hud-crouch-direct,.pw-hud-grenade-direct,.pw-hud-eclipse-direct,.pw-mobile-combat button,.pw-mobile-charge,.pw-hud-context,.pw-hud-mission';
+  const feedbackSelector='[data-pw-immersion],.pw-hud-companion,.pw-hud-gear button,.pw-hud-reload,.pw-hud-crouch-direct,.pw-hud-grenade-direct,.pw-hud-shield-direct,.pw-mobile-combat button,.pw-mobile-charge,.pw-hud-context,.pw-hud-mission';
   const pressedPointers=new Map();
   const pressStart=e=>{
     if(!active||disposed)return;
@@ -337,9 +331,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
     update(game,{capabilities={},calme='',journalPosition=null}={}){
       const combatActions=combatOuvert(game,calme);
       actionCombat=combatActions;currentGame=game;journal.update(game,journalPosition);
-      eclipseButton.hidden=typeof game?.selectWeapon!=='function'||game?.canEquipWeapon?.(ECLIPSE_SLOT)!==true;
-      eclipseButton.disabled=!active||game?.state!=='playing';
-      writeAttr(eclipseButton,'aria-pressed',String(game?.weaponIndex===ECLIPSE_SLOT));
+      const eclipseAvailable=typeof game?.selectWeapon==='function'&&game?.canEquipWeapon?.(ECLIPSE_SLOT)===true;
       const suit=hudSuitState(game,capabilities);suitNow=suit;paintSuit(suit);
       if(last.get('fuel')!==suit.fuel){last.set('fuel',suit.fuel);suitButton.dataset.fuel=suit.fuel===null?'':String(Math.ceil(suit.fuel*100));
         prop(suitButton,'--pw-fuel',suit.fuel===null?'100%':Math.ceil(suit.fuel*100)+'%');}
@@ -363,7 +355,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       flag(vitals,'shield-broken',broken);flag(vitals,'shield-charging',s.shieldCharging);
       text('vitalNote',s.critical?'CRITIQUE':broken?'BOUCLIER ROMPU':'');text('charges',String(s.charges));
       const ready=!s.launcher40||s.launcherRemaining===0,can=canLaunch();
-      touchSkills.update(active&&combatActions,{eclipseAvailable:!eclipseButton.hidden,eclipseEquipped:game.weaponIndex===ECLIPSE_SLOT});chargeButton.hidden=!active||!combatActions;grenadeButton.hidden=!combatActions;
+      touchSkills.update(active&&combatActions,{eclipseAvailable,eclipseEquipped:game.weaponIndex===ECLIPSE_SLOT});chargeButton.hidden=!active||!combatActions;grenadeButton.hidden=!combatActions;
       chargeButton.disabled=!active||!!game.weapon?.melee;writeAttr(chargeButton,'aria-label','Charge : combo de corps à corps, un coup par appui — crosse, poing, pied, six coups au plus');
       grenadeButton.disabled=!active||!can;
       writeText(grenadeButton.querySelector('.pw-hud-grenade-count'),s.launcher40?(ready?'40':String(s.launcherRemaining)):String(s.charges));

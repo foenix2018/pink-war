@@ -8,7 +8,7 @@ export const ROBOT_PHASE=Object.freeze({standby:'DANS LE HALL',arriving:'EN APPR
 export function loungeTVMenu(tv,acts,{apartment=false}={}){
  const signal=tv?.snapshot()??{powered:false};
  return {title:apartment?'Télévision du salon':'Télévision du refuge',kicker:apartment?'AEGIS · APPARTEMENT':'AEGIS · SALLE DE REPOS',
-  body:[signal.powered?String(signal.title||'Signal intérieur AEGIS'):'Écran en veille. Les émissions du refuge ne révèlent pas les chapitres à venir.'],
+  body:[signal.powered?String(signal.film?signal.title+' · En ce moment : '+signal.film:signal.title||'Signal intérieur AEGIS'):'Écran en veille. Les émissions du refuge ne révèlent pas les chapitres à venir.'],
   buttons:[
    {id:'tv-power',label:signal.powered?'Éteindre la télé':'Allumer la télé',active:!!signal.powered,disabled:!tv,onSelect:acts.power},
    {id:'tv-station',label:'Changer de chaîne',disabled:!signal.powered,onSelect:acts.channel},

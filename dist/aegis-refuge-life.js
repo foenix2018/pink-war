@@ -1,10 +1,10 @@
 import {loadCrowdPack} from './campaign-crowd.js';
 import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js?v=melee-1';
 import {createAegisFeaturedCast} from './aegis-featured-cast.js';
-import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=forum-v1-rd3';
+import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=radio-v26';
 import {refugeDayPeriod,planRefugeResidents,placeSleepingResident} from './aegis-resident-clock.js';
 import {createResidentTravel} from './aegis-resident-travel.js';
-import {residentIdleOffset,residentLook,residentSeatBlend,residentVisualYaw,residentConversationPairs,residentSocialCue,residentNaturalActivity,residentLoungeFit} from './aegis-resident-performance.js?v=rd3';
+import {residentIdleOffset,residentLook,residentSeatBlend,residentVisualYaw,residentConversationPairs,residentSocialCue,residentNaturalActivity,residentLoungeFit} from './aegis-resident-performance.js?v=radio-v26';
 
 export const AEGIS_LIFE=Object.freeze({
  quotidien:Object.freeze({tag:'QUOTIDIEN',headline:'LE REFUGE EST OUVERT',line:'Repas au réfectoire · accueil au forum',tv:'Les services du refuge reprennent leur rythme.',color:'#a9e3ce'}),
@@ -18,7 +18,7 @@ export function refugeLifePhase(completed=[]){
 const floor=-4.6;
 export const REFUGE_CROWD_STAFF=Object.freeze({
  'canteen-operator-a':'H_CUISINE_A','canteen-operator-b':'H_CUISINE_B',
- 'habitant-ouest':'H_OUEST','habitant-est':'H_EST','forum-intake':'H_FORUM',
+ 'habitant-ouest':'H_OUEST','habitant-est':'H_EST','forum-intake':'H_FORUM','radio-duty-a':'H_FORUM','radio-duty-b':'H_REPARATION',
 });
 const seat=id=>REFUGE_DINING_CHAIRS.find(c=>c.id===id);
 export const AEGIS_EXTRA_SEATS=Object.freeze([
@@ -39,7 +39,7 @@ const routineIds=new Set(AEGIS_ROUTINE_RESIDENTS.map(p=>p.id));
 // Keep identities stable across the eight schedules, while avoiding two
 // identical faces sitting or sleeping next to one another. Only three of
 // the existing generic assignments needed correction; no new model/texture.
-const residentBodyOverrides=Object.freeze({'dining-neve':'civ_med','court-talk':'civ_f01','habitant-est':'civ_m01','rd-research-nano':'civ_med','rd-research-armor':'civ_work'});
+const residentBodyOverrides=Object.freeze({'radio-duty-a':'civ_work','radio-duty-b':'civ_med','dining-neve':'civ_med','court-talk':'civ_f01','habitant-est':'civ_m01','rd-research-nano':'civ_med','rd-research-armor':'civ_work'});
 export const refugeResidentBodyId=(p,index)=>residentBodyOverrides[p.id]??HUMAN_CIVIL[(index*5+2)%HUMAN_CIVIL.length];
 // The Rocketbox worker's rigid helmet and mesh visor are independent glTF primitives.
 // Make only the refuge's cloned actor bare-headed; the source body and campaign actors stay intact.
@@ -52,12 +52,12 @@ export function removeRefugeHelmet(root){
  });
  return hidden;
 }
-const isSeated=r=>r==='meal'||r==='lounge'||r==='bar';
+const isSeated=r=>r==='meal'||r==='lounge'||r==='bar'||r.startsWith('staff-radio-duty');
 export function refugeBodyCue(role,index,t,reduced=false,near=false){
  const r=reduced?0:Math.sin(t*.73+index*1.12),u=reduced?0:Math.sin(t*1.11+index*.47);
  const sitting=isSeated(role),active=role==='chat'||role==='brief'||role==='staff-briefing-officer'||role==='staff-forum-intake';
  const eat=(role==='meal'||role==='bar')&&!reduced?Math.max(0,Math.sin(t*.42+index*1.93))**4:0;
- const cook=role.startsWith('staff-canteen')||role.startsWith('staff-rd-research');
+ const cook=role.startsWith('staff-canteen')||role.startsWith('staff-rd-research')||role.startsWith('staff-radio-duty');
  return {sleeping:role==='sleep',sitting,drop:sitting?(role==='lounge'?.242:.402):0,body:.065+r*.026,
   look:(near?.17:0)+r*.14,gesture:(active?.23:role==='repair'?.40:cook?.29:.086)+(active?u*.18:u*.11),
   eat,work:role==='repair'?.4+u*.16:0};
@@ -165,7 +165,7 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
   const arrival=!!player&&!hadPlayer;if(player)hadPlayer=true;
   if(scheduleKey!==key||arrival){scheduleKey=key;schedule=planRefugeResidents(AEGIS_ROUTINE_RESIDENTS,phase,period);travel.assign(schedule,t,{snap:arrival});}
   travel.advance(t,player);
-  if(t>=nextSocial||t<nextSocial-1){socialPairs=residentConversationPairs([...schedule.keys()].map(id=>travel.pose(id)).filter(Boolean));nextSocial=t+.35;}
+  if(t>=nextSocial||t<nextSocial-1){socialPairs=residentConversationPairs([...schedule.keys()].map(id=>travel.pose(id)).filter(Boolean).concat(REFUGE_STAFF.filter(p=>p.id.startsWith('radio-duty')).map(p=>({...p,role:'staff-'+p.id}))));nextSocial=t+.35;}
   featured.update(t,player);
   repair.visible=phase==='reparation';triage.visible=phase==='accueil';
   for(const rig of rigs){

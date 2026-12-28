@@ -1,3 +1,4 @@
+import {paintRetroCinema,retroFrame} from './refuge-retro-cinema.js?v=26';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {bevelBox,limb,merge} from './geo.js';
 
@@ -6,6 +7,7 @@ export const LOUNGE_TV_STATION=Object.freeze({
  x:-22.85,z:30.25,y:-4.6,elevation:-4.6,radius:1.5
 });
 export const LOUNGE_TV_CHANNELS=Object.freeze([
+ Object.freeze({id:'cinema',title:'Vesper Cinéma · boucle rétro',strap:'ARCHIVES CINÉMATOGRAPHIQUES',accent:'#e9be87'}),
  Object.freeze({id:'journal',title:'Le journal de Vesper',strap:'BULLETIN DU REFUGE',accent:'#ff8bc4'}),
  Object.freeze({id:'reseau',title:'Réseau AEGIS',strap:'LIAISONS ET REPLIS',accent:'#77e1e1'}),
  Object.freeze({id:'archives',title:'Archives du refuge',strap:'MÉMOIRE DE VESPER',accent:'#e9be87'})
@@ -25,7 +27,7 @@ const clampChannel=n=>((n%LOUNGE_TV_CHANNELS.length)+LOUNGE_TV_CHANNELS.length)%
 const defaultCanvas=()=>document.createElement('canvas');
 
 function paintBroadcast(ctx,width,height,n,time,bulletin){
- const channel=LOUNGE_TV_CHANNELS[n],acc=channel.accent,scale=width/512;
+ const channel=LOUNGE_TV_CHANNELS[n+1],acc=channel.accent,scale=width/512;
  ctx.setTransform(scale,0,0,scale,0,0);
  const w=512,h=height/scale,frame=Math.floor(time*5);
  ctx.fillStyle='#061322';ctx.fillRect(0,0,w,h);
@@ -187,7 +189,7 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
  const screen=new T.Mesh(new T.PlaneGeometry(design.width,design.width*9/16),off);screen.name='AEGIS TV / dalle LCD';screen.position.set(0,design.y,design.z);root.add(screen);
  let powered=true,index=0,updates=0,last=-Infinity,disposed=false,bulletin=null,gabDemo=false,demoAt=null;
  function paint(time){
-  if(ctx){if(home&&gabDemo){demoAt??=time;paintGabReplay(ctx,canvas.width,canvas.height,Math.max(0,time-demoAt));}else paintBroadcast(ctx,canvas.width,canvas.height,index,time,bulletin);texture.needsUpdate=true;}
+  if(ctx){if(home&&gabDemo){demoAt??=time;paintGabReplay(ctx,canvas.width,canvas.height,Math.max(0,time-demoAt));}else if(index===0)paintRetroCinema(ctx,canvas.width,canvas.height,time);else paintBroadcast(ctx,canvas.width,canvas.height,index-1,time,bulletin);texture.needsUpdate=true;}
   updates++;last=time;
  }
  function sync(){
@@ -195,7 +197,7 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
   channel.color.setHex(powered?(home?0xeba970:0x76bea1):0x293941);
   channel.emissive.setHex(powered?(home?0xc36636:0x3da684):0x000000);channel.emissiveIntensity=powered?1.57:0;
  }
- const snapshot=()=>({powered,channel:LOUNGE_TV_CHANNELS[index].id,title:LOUNGE_TV_CHANNELS[index].title,updates,bulletin:bulletin?.tag||null,gabDemo:powered&&gabDemo});
+ const snapshot=()=>({powered,channel:LOUNGE_TV_CHANNELS[index].id,title:LOUNGE_TV_CHANNELS[index].title,film:index===0?retroFrame(Number.isFinite(last)?last:0).title:null,updates,bulletin:bulletin?.tag||null,gabDemo:powered&&gabDemo});
  function setPower(value){
   if(disposed||powered===!!value)return snapshot();
   powered=!!value;sync();if(powered)paint(Number.isFinite(last)?last:0);return snapshot();
@@ -213,7 +215,7 @@ export function createHideoutLoungeMedia(T,{low=false,canvasFactory=defaultCanva
   setBulletin(value){
    if(disposed||bulletin?.tag===value?.tag)return;
    bulletin=value;
-   if(powered&&index===0&&!gabDemo)paint(Number.isFinite(last)?last:0);
+   if(powered&&index===1&&!gabDemo)paint(Number.isFinite(last)?last:0);
   },
   togglePower:()=>setPower(!powered),
   nextChannel:()=>selectChannel(index+1),
