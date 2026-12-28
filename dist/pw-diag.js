@@ -6,7 +6,7 @@
  const erreurs=[],journal=[],contextes=[],depart=performance.now();
  const depuis=()=>((performance.now()-depart)/1000).toFixed(1)+' s';
  const noter=(L,t,max)=>{if(L.length<max)L.push(depuis()+' · '+String(t).slice(0,240));};
- let actes=0,dessins=0,parImage=0,echantillon='pas encore lu',fps=0,panneau=null,puce=null,ouvertSeul=false,quitte=false,phaseChargement='';
+ let actes=0,dessins=0,parImage=0,echantillon='pas encore lu',fps=0,panneau=null,puce=null,ouvertSeul=false,quitte=false,phaseChargement='',details=null,lightReadback=false;
 
  // Suit les contextes graphiques : perte d'affichage et nombre de dessins.
  const obtenir=HTMLCanvasElement.prototype.getContext;
@@ -49,10 +49,10 @@
 
  const principale=()=>contextes.filter(c=>c.type!=='webgpu'&&c.canvas.isConnected&&c.canvas.clientWidth>=200).sort((a,b)=>b.canvas.clientWidth*b.canvas.clientHeight-a.canvas.clientWidth*a.canvas.clientHeight)[0];
  // Lit neuf points de l'image juste après le rendu du jeu (rappel inscrit après le sien, dans la même image).
- function relever(fin){
+ function relever(fin,{pixels=true}={}){
   requestAnimationFrame(t0=>{const a=actes,d=dessins;requestAnimationFrame(t1=>{
    fps=Math.round(1000/Math.max(1,t1-t0));parImage=dessins-d;const c=principale();
-   if(!c||actes===a||c.gl.isContextLost()){fin(null);return;}
+   if(!c||actes===a||c.gl.isContextLost()||!pixels){fin(null);return;}
    const gl=c.gl,w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,px=new Uint8Array(4),vus=[];
    const lie=gl.getParameter(gl.FRAMEBUFFER_BINDING),lecture=gl.READ_FRAMEBUFFER_BINDING?gl.getParameter(gl.READ_FRAMEBUFFER_BINDING):null;
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -72,7 +72,7 @@
     if(noir===true)noirs++;else if(noir===false){noirs=0;bons++;}
     if(noirs===3){noter(journal,'image uniformément noire : '+echantillon+', '+parImage+' dessins par image',12);montrer('Le jeu tourne mais l’image reste noire.');}
     veiller();
-   });
+   },{pixels:!lightReadback||bons<5});
   },bons>4?20000:4000);
  }
 
@@ -91,6 +91,7 @@
   }
   const chargement=document.getElementById('load-text')?.textContent;if(chargement)L.push('chargement : '+chargement);
   if(phaseChargement)L.push('étape du démarrage : '+phaseChargement);
+  try{const x=details?.();if(Array.isArray(x))L.push(...x.filter(v=>typeof v==='string').slice(0,8).map(v=>v.slice(0,240)));}catch{}
   L.push('','ERREURS ('+erreurs.length+')',...erreurs,'','JOURNAL ('+journal.length+')',...journal);
   return L.join('\n');
  }
@@ -128,7 +129,7 @@
  addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.code==='KeyD'){e.preventDefault();relever(()=>ouvrir());}},true);
  if(new URLSearchParams(location.search).get('diag')==='1')setTimeout(()=>relever(()=>ouvrir()),6000);
  veiller();
- window.__pwDiag={ouvrir,fermer,rapport,phase(step){phaseChargement=String(step).slice(0,100);if(!document.hidden&&!quitte)vivant(true);},etat:()=>({erreurs:[...erreurs],journal:[...journal],noirs,parImage,echantillon})};
+ window.__pwDiag={ouvrir,fermer,rapport,metrics(provider,{noRepeatedReadback=false}={}){details=typeof provider==='function'?provider:null;lightReadback=!!noRepeatedReadback;},phase(step){phaseChargement=String(step).slice(0,100);if(!document.hidden&&!quitte)vivant(true);},etat:()=>({erreurs:[...erreurs],journal:[...journal],noirs,parImage,echantillon})};
 })();
 
 // Standalone gallery, AR and epilogue also get the same flat-screen navigation.

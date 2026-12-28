@@ -28,7 +28,7 @@ export function createFrameBudget({enabled=true,minScale=.55,slowFrame=36,fastFr
 }
 
 const frameSettings=p=>({enabled:!!p.adaptive,minScale:p.frameMinimumScale,
- slowFrame:p.frameTargetMs??(p.economy?30:36),fastFrame:p.frameRecoveryMs,stableWindows:p.frameRecoveryWindows,utile:!!p.phone,downshift:p.detailAdaptive?.91:.85,boost:p.detailAdaptive?.05:.07});
+ slowFrame:p.frameTargetMs??(p.economy?30:36),fastFrame:p.frameRecoveryMs,stableWindows:p.frameRecoveryWindows,utile:!!p.phone&&!p.frameHoldWhenSlow,downshift:p.detailAdaptive?.91:.85,boost:p.detailAdaptive?.05:.07});
 export function installRenderBudget(renderer,profile={},now=()=>performance.now()){
  if(renderer.frameBudget||!renderer.render||!renderer.setPixelRatio)return renderer.frameBudget;
  const render=renderer.render.bind(renderer),renderAsync=renderer.renderAsync?.bind(renderer);

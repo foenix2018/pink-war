@@ -1,4 +1,4 @@
-import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
+import {installRenderBudget} from './render-budget.js?v=fluidite-tous-2';
 import {registerPauseGraphics} from './pause-graphics.js?v=1';
 import {isMetaQuest,rememberQuestQuality} from './quest-render-budget.js';
 // The wrapper's class is not its backend: WebGPURenderer can fall back to WebGL2.

@@ -89,7 +89,7 @@ export function robotFallGround(game,x,y,z){
  return Number.isFinite(floor)?Math.min(floor,y):y;
 }
 
-export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeaths=8,maxParticles=160,onSound=null,surfaceAt=null}={}){
+export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeaths=8,maxParticles=160,onSound=null,surfaceAt=null,disposeActor=null}={}){
  const tracksSurface=typeof surfaceAt==='function',nano=createCampaignDamageNano(T,scene,{camera,low});
  const budget=low?Math.min(75,maxParticles):maxParticles,limit=low?Math.min(4,maxDeaths):maxDeaths;
  const smokeTex=(()=>{
@@ -228,7 +228,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
     soundFaultAt.set(e.id,elapsed+(stage.stage===4?.70:1.15)+rnd()*.22);
   }
  }
- const fallen=[],release=f=>{if(f.model.userData.dispose)f.model.userData.dispose();else f.model.removeFromParent();};
+ const fallen=[],retireRobot=model=>{if(disposeActor)disposeActor(model);else model.removeFromParent();},release=f=>{if(disposeActor)disposeActor(f.model);else if(f.model.userData.dispose)f.model.userData.dispose();else f.model.removeFromParent();};
  function kill(model,{id=null,form:modelForm,x,y,z,groundY=null,from=null}={}){
   if(!model)return;
   // Un soldat humain n'explose pas : il s'effondre avec sa propre animation et reste au sol quelques secondes.
@@ -260,7 +260,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   const heavy=form==='sentinel'||form==='brute'||form==='bulwark';
   rupture(record.x,record.startY+(form==='probe'?.3:heavy?1.5:1.15),record.z,record.y,dx,dz,profile.power,profile.chunks,null,profile.sparks);
   while(deaths.length>limit){
-   const old=deaths.shift();old.model.removeFromParent();
+   const old=deaths.shift();retireRobot(old.model);
   }
  }
  // Scripted mission props keep their authored collapse; add the same falling debris and audio
@@ -317,7 +317,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
      electricBurst(origin,low?Math.max(2,Math.round(cue.count*.58)):cue.count,.12,d.model);
    }
    if(tracksSurface&&(!Number.isFinite(d.y)||!d.landed)&&d.age>=Math.max(d.duration+.30,1.9)){
-    d.model.removeFromParent();deaths.splice(i,1);continue;
+    retireRobot(d.model);deaths.splice(i,1);continue;
    }
    if(d.age<d.duration||tracksSurface&&!d.landed){
     if(d.age>.15&&rnd()<delta*(low?8:14)){
@@ -332,7 +332,7 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
     rupture(d.x,d.y+.5,d.z,d.y,d.dx*.3,d.dz*.3,profile.power,Math.round(profile.chunks*.8),{id:d.seed,form:d.form,hits:0,nextAt:0},profile.sparks);
     push('scorch',d.x,d.y+.03,d.z,size*.62,9);
     for(let n=0;n<(low?5:11);n++)emit('spark',d.x,d.y+.7,d.z,.12);
-    d.model.removeFromParent();deaths.splice(i,1);
+    retireRobot(d.model);deaths.splice(i,1);
    }
   }
   for(let i=particles.length-1;i>=0;i--){
@@ -385,13 +385,14 @@ export function createEnemyDestructionFX(T,scene,{camera=null,low=false,maxDeath
   explosions.update(delta);
  }
  function reset(){
-  for(const d of deaths)d.model.removeFromParent();deaths.length=0;
+  if(disposeActor)for(const f of fallen.splice(0))release(f);
+  for(const d of deaths)retireRobot(d.model);deaths.length=0;
   timers.clear();soundFaultAt.clear();particles.length=0;burst.length=0;smoke.count=sparks.count=arcs.count=0;flashes.count=glows.count=chunks.count=scorches.count=0;elapsed=0;
   explosions.reset();nano.reset();
  }
  function dispose(){
   for(const f of fallen.splice(0))release(f);
-  for(const d of deaths)d.model.removeFromParent();deaths.length=0;timers.clear();soundFaultAt.clear();particles.length=0;
+  for(const d of deaths)retireRobot(d.model);deaths.length=0;timers.clear();soundFaultAt.clear();particles.length=0;
   explosions.dispose();nano.dispose();
   for(const m of [smoke,sparks,arcs,flashes,glows,chunks,scorches])scene.remove(m);burst.length=0;
   chunkGeo.dispose();flashMat.dispose();glowMat.dispose();chunkMat.dispose();scorchMat.dispose();glowTex.dispose();
