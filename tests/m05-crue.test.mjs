@@ -143,5 +143,9 @@ test('Baies de la rame, ouvertures des couchettes et repli sans obstacles fantô
  assert.notEqual(through(train,62,.45),null);
  assert.equal(through(bed,bed.x,.79),null);
  assert.notEqual(through(bed,bed.x,1.37),null);
- assert.equal(L.buildCollisions({tide:false}).filter(o=>['rame','bunk','barrow'].includes(o.kind)).length,0);
+ const stove=world.find(o=>o.kind==='stove');
+ assert.notEqual(through(stove,stove.x+.24,.4),null);
+ assert.equal(through(stove,stove.x+.24,1.3),null);
+ assert.notEqual(through(stove,stove.x,1.3),null);
+ assert.equal(L.buildCollisions({tide:false}).filter(o=>['rame','bunk','barrow','stove','flue'].includes(o.kind)).length,0);
 });

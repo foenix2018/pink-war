@@ -1,4 +1,4 @@
-import {bunks,train,barrows} from './m05-bunks.js';
+import {bunks,train,barrows,stove,elbow} from './m05-bunks.js';
 import {maintainKnownCampaignContact} from './campaign-enemy-context.js';
 import {CERBERE_ARENA as C} from './m05-cerbere-arena.js?v=m05-arena-2';
 import {attachM05PropShots} from './mid-campaign-cover-shapes.js';
@@ -294,7 +294,7 @@ function baseBuildCollisions({ open = [], drained = [], tide=true } = {}) {
   const openSet = new Set(open), drainedSet = new Set(drained);
   return [
     ...ceilings,...C.cover.map(p=>at('cerbere-cover',p.x,p.z,p.hx,p.hz,0,p.height,{surface:'concrete',render:false})),...chapterCovers('ligne9'), ...podiums(), ...stairSides(), ...walls(), ...props(),
-    ...(tide?[...bunks,train,...barrows]:[]),
+    ...(tide?[...bunks,train,...barrows,stove,elbow]:[]),
     ...DOORS.filter(d => !d.open && !openSet.has(d.id)).map(doorCollider),
     ...WATER.filter(w => !(w.drainable && drainedSet.has(w.id))).map(waterCollider)
   ].map(o => ({ ...o }));
