@@ -23,7 +23,7 @@ test('level 6 reference: real ArenaGame enables only the equipment worn, not the
    assert.equal(s.level,level);
    assert.equal(s.cap.doubleJump,level>=2);
    assert.equal(s.cap.shield,level>=2);
-   assert.equal(s.duration,level===6?3:level>=3?2:0);
+   assert.equal(s.duration,level>=5?10:level>=3?2:0);
    assert.equal(s.cap.grapple,level>=4);
    assert.equal(s.cap.arc,level>=6);
    assert.equal(s.cap.lock,level>=6);

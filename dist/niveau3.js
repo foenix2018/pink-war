@@ -1,3 +1,7 @@
+import {requireMissionCycleEntry} from './refuge-mission-entry.js';
+await requireMissionCycleEntry(3);
+import {missionReturnURL} from './refuge-mission-cycle.js';
+import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
@@ -303,7 +307,8 @@ function finishMission(){playerCover.show(false);
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Ambulance ${Math.ceil(mission.van.hp)} % · Documents ${docs}/${Object.keys(LOGS).length} · ${ENDING.next}`;
  const showPanel=()=>{startButton.textContent='REJOUER LE NIVEAU 3 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
   $('home').hidden=false;
-  const nextURL=reconstruction?m03NextChapterURL(location.href,{characterId,quality:new URLSearchParams(location.search).get('quality')??activeQuality,renderer:params.get('renderer'),revision:GAME_VERSION}).href:null;
+  const mandatory=missionReturnURL(characterId,{level:3,suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});
+  const nextURL=!mandatory&&reconstruction?m03NextChapterURL(location.href,{characterId,quality:new URLSearchParams(location.search).get('quality')??activeQuality,renderer:params.get('renderer'),revision:GAME_VERSION}).href:null;
   if(nextURL)$('home').onclick=()=>location.assign(nextURL);
   const refuge=addHideoutDebrief($('panel-text').parentElement,{level:3,characterId,game});
   const actions=refuge?.closest('.pw-debrief-actions');
@@ -335,7 +340,7 @@ function missionLost(){playerCover.show(false);
 
 // ---------- Camera, weapon and rig ----------
 function snapCamera(){
- if(view!=='third'||xr?.active)playerCover.show(false);
+ if(view!=='third'||xr?.active){playerCover.show(false);resetShoulderBoom(camera);}
  if(xr?.active){xr.syncPose();return;}
  if(debugCam){camera.fov=debugCam.fov;camera.position.set(debugCam.x,debugCam.y,debugCam.z);camera.up.set(0,debugCam.top?0:1,debugCam.top?-1:0);camera.lookAt(debugCam.lx,debugCam.ly,debugCam.lz);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);weapon.visible=false;return;}
  const p=game.player,eye=characterId==='lylu'?1.71:1.61,optic=weaponOptic(game.weapon),normal=view==='fps'?72:64;
@@ -347,10 +352,10 @@ function snapCamera(){
   const start={x:p.x,y:p.elevation+eye-.2-.45*stance,z:p.z},dist=4.2;
   const end={x:p.x+Math.sin(yaw)*dist*Math.cos(pitch)+Math.cos(yaw)*.65,y:start.y-Math.sin(pitch)*dist,z:p.z+Math.cos(yaw)*dist*Math.cos(pitch)-Math.sin(yaw)*.65};
   playerCover.cameraEnd(end);
-  let nearest=1;
-  for(const box of collisions){const t=segmentBox(start,end,{...box,hx:box.hx+.2,hz:box.hz+.2});if(t!==null)nearest=Math.min(nearest,Math.max(.09,t-.05));}
   const area=L.AREAS.find(a=>a.id===L.areaAt(p.x,p.z)),ceiling=area?.roof?area.roof-.3:Infinity;
-  camera.position.set(start.x+(end.x-start.x)*nearest,Math.min(ceiling,Math.max(p.elevation+.35,start.y+(end.y-start.y)*nearest)),start.z+(end.z-start.z)*nearest);
+  start.y=Math.min(ceiling,Math.max(p.elevation+.35,start.y));end.y=Math.min(ceiling,Math.max(p.elevation+.35,end.y));
+  const nearest=smoothShoulderBoom(camera,shoulderClearance(start,end,collisions),game.time,start);
+  camera.position.set(start.x+(end.x-start.x)*nearest,start.y+(end.y-start.y)*nearest,start.z+(end.z-start.z)*nearest);
  }
  if(view==='fps')applyFPSCameraMotion(camera,game,{tracked:!!xr?.active});
  // Living camera (bob, lean, landing dip, trauma shake): first person on screen only, never during the end scene.
@@ -547,7 +552,7 @@ function gameTick(dt){
  }
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  companion?.update(dt,{game,camera,active:false,escort:running,reloadGun:running?(view==='third'?playerRig?.model.gun:weapon):null});companionSkills?.update(dt,{game});companionSkills?.flushEffects(armorFx);skillMenu?.refresh();
- ambience?.update(dt,{active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),extras:[rec04?.audioSource()],head:xr?.active?renderer.xr.getCamera(camera).position:null},weather:{rain:.72,cover:L.m03RainCover(game.player.x,game.player.z)?1:0},surface:walkingSurface(game,{ground:m03SolNuit}),shelter:m03RecordedMix(game.player).shelter});
+ ambience?.update(dt,{acousticGame:game,active:running&&enableAudio&&!document.hidden,position:game.player,moving:Math.hypot(x,z)>.1,grounded:game.player.grounded,elevation:game.player.elevation,yaw,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),extras:[rec04?.audioSource()],head:xr?.active?renderer.xr.getCamera(camera).position:null},weather:{rain:.72,cover:L.m03RainCover(game.player.x,game.player.z)?1:0},surface:()=>walkingSurface(game,{ground:m03SolNuit}),shelter:m03RecordedMix(game.player).shelter});
  if(game.player.hp>0)$('damage').style.boxShadow='inset 0 0 '+(100-game.player.hp)*1.2+'px #c52c5e44';
  const ads=flatSightPose(weaponOptic(game.weapon),aimBlend),held=game.weapon.dual?{yaw:0,kick:0,pitch:0}:weaponFeel.state;
  weapon.position.set(ads.x+held.yaw*.15,ads.y-held.kick*.18,ads.z+held.kick);

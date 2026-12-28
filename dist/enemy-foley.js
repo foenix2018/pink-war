@@ -35,9 +35,9 @@ export function createEnemyFoley(ctx,{fetchFile=globalThis.fetch,stepBank=null}=
   if(stop)try{v.source.stop();}catch{}
   for(const n of [v.source,v.gain,v.filter,v.pan])n?.disconnect();
  }
- function hit(key,mix,gain,rate,dest){
+ function hit(key,mix,gain,rate,dest,reflection=null){
   const buffer=buffers.get(key);if(!buffer||hits.size>=maxSteps)return false;
-  const v=voice(buffer,dest);hits.add(v);
+  const v=voice(buffer,dest);hits.add(v);if(reflection)v.gain.connect(reflection);
   v.gain.gain.value=gain;v.filter.frequency.value=mix.cutoff;if(v.pan)v.pan.pan.value=mix.pan;
   v.source.playbackRate.value=rate;const t=ctx.currentTime,duration=Math.min(.30,buffer.duration/rate);
   v.gain.gain.setValueAtTime(gain,t+Math.max(0,duration-.028));
@@ -51,7 +51,7 @@ export function createEnemyFoley(ctx,{fetchFile=globalThis.fetch,stepBank=null}=
   const t=ctx.currentTime;v.until=t+.17;fade(v.gain.gain,0,t,.035);
   try{v.source.stop(v.until);}catch{}
  }
- function update({listener,yaw=0,actors=[],extras=[],blocked,surfaceAt,now=0,destination=ctx.destination}={}){
+ function update({listener,yaw=0,actors=[],extras=[],blocked,surfaceAt,now=0,destination=ctx.destination,reflection=null}={}){
   if(disposed||ctx.state!=='running'||!listener){mute();return;}
   if(!actors.length&&!extras.some(Boolean)){mute();return;}
   void load();stamp++;
@@ -88,9 +88,9 @@ export function createEnemyFoley(ctx,{fetchFile=globalThis.fetch,stepBank=null}=
    const m={...mix,cutoff:Math.min(mix.cutoff,f.tone)};
    const rate=f.pace*[.96,1.045,.985,1.025][variant];
    const floor=surfaceAt?.(enemy)||'concrete';
-   stepBank?.play(floor,{destination,panValue:m.pan,volume:level*.15,rate,cutoff:m.cutoff,variant,foreign:true});
+   stepBank?.play(floor,{destination,panValue:m.pan,volume:level*.15,rate,cutoff:m.cutoff,variant,foreign:true,reflection});
    const key=f.step==='joint'&&variant%2===1?'click':f.step;
-   if(hit(key,m,level*(f.step==='heavy'?.17:.115),rate,destination))steps++;
+   if(hit(key,m,level*(f.step==='heavy'?.17:.115),rate,destination,reflection))steps++;
   }
   flights.sort((a,b)=>a.mix.distance-b.mix.distance);
   const nearest=flights.slice(0,maxFlights);

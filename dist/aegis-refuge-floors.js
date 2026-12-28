@@ -2,13 +2,14 @@ import {bathTileAtlas,BATH_TILE_METRES} from './aegis-bath-tile.js';
 import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {bakeDecks,deckUV} from './aegis-bounce.js?v=vie-3';
 import {APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js?v=carrelage-1';
-import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=refuge-salle-repos-1';
+import {REFUGE_DECKS,REFUGE_ROOMS} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-rd3';
 
 // Physical floor finish and the recorded footstep family are defined together.
 const finishes=Object.freeze({
  operations:'concrete',clinical:'concrete',catwalk:'metal',pavers:'concrete',concrete:'concrete',tile:'concrete',bathTile:'concrete',oak:'wood',rubber:'carpet',steel:'metal'
 });
 const roomFinish=Object.freeze({
+ 'rd-passerelle':'catwalk','rd-grotte':'steel','rd-labo':'steel',
  'resident-dorm':'rubber','resident-sanitary':'bathTile','resident-hall':'concrete','resident-lockers':'steel',
  'resistance-school':'oak','resistance-office':'operations','resistance-archives':'rubber','resistance-maintenance':'steel',
  bibliotheque:'oak',briefing:'concrete',cour:'pavers',lounge:'oak',canteen:'tile',
@@ -28,6 +29,7 @@ export function refugeFloorType(room){return finishes[roomFinish[room]];}
 export function refugeFloorCells(){
  const cells=[];
  for(const d of REFUGE_DECKS.slice(1)){
+  if(d.id.startsWith('rd-'))continue;
   const r=REFUGE_ROOMS.filter(r=>r.y===d.y&&r.bounds[0]<d.x2&&r.bounds[2]>d.x1&&r.bounds[1]<d.z2&&r.bounds[3]>d.z1);
   const x=[...new Set([d.x1,d.x2,...r.flatMap(r=>[r.bounds[0],r.bounds[2]]).filter(x=>x>d.x1&&x<d.x2)])].sort((a,b)=>a-b);
   const z=[...new Set([d.z1,d.z2,...r.flatMap(r=>[r.bounds[1],r.bounds[3]]).filter(z=>z>d.z1&&z<d.z2)])].sort((a,b)=>a-b);

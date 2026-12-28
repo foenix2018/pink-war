@@ -2,8 +2,8 @@ import {FORUM_BRIDGE_DECKS,forumStairAt,forumStairHeight} from './aegis-forum-br
 import {UPPER_GALLERY_ROOMS,UPPER_GALLERY_FLIGHTS,upperStairContains,upperStairHeight} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1';
 import {RESISTANCE_ROOMS} from './aegis-resistance-layout.js';
 import {APARTMENT_V3_ROOMS,APARTMENT_V3_FLOORS} from './aegis-apartment-v3.js?v=carrelage-1';
-import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js?v=refuge-versant-v1';
-import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=refuge-salle-repos-1';
+import {apartmentFloorType,refugeFloorType} from './aegis-refuge-floors.js?v=refuge-versant-v1-rd3';
+import {REFUGE_ROOMS,REFUGE_HEIGHTS,REFUGE_STAIRS,REFUGE_DOORS,stairAt} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-rd3';
 import {createRecordedZoneAudio} from './recorded-zone-audio.js';
 import {createBedroomDoorAudio} from './aegis-bedroom-door-audio.js';
 const [upper,social,service]=REFUGE_HEIGHTS;

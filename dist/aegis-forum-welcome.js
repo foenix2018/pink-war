@@ -14,6 +14,7 @@ export const FORUM_DESTINATIONS=Object.freeze([
  {id:'canteen-service',label:'Réfectoire',sub:'Prendre un repas · au même étage'},
  {id:'quarter-clinic',label:'Clinique',sub:'Soins · rue des Passerelles'},
  {id:'hub-archive',label:'Bibliothèque',sub:'Archives · à l’étage'},
+ {id:'rd-nanoforge',label:'Recherche et développement',sub:'Deuxième grotte · à travers la passerelle métallique'},
  {id:'briefing',label:'Briefing',sub:'Prochaine opération · dans le forum'}
 ].map(Object.freeze));
 

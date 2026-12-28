@@ -1,3 +1,4 @@
+import {createFootfallCadence} from './player-footfall-cadence.js';
 const CAP=108,G=2,FACE=G*G*6;
 export function createTracks(T,scene,meshHeight){
  const canvas=document.createElement('canvas');canvas.width=48;canvas.height=96;
@@ -13,7 +14,7 @@ export function createTracks(T,scene,meshHeight){
  for(const [name,arr,sz] of [['position',xyz,3],['uv',uv,2],['color',alpha,4]])geo.setAttribute(name,new T.BufferAttribute(arr,sz).setUsage(T.DynamicDrawUsage));
  const mat=new T.MeshBasicMaterial({map:tex,transparent:true,opacity:.64,depthWrite:false,vertexColors:true,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.DstColorFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:T.DoubleSide});
  const o=new T.Mesh(geo,mat);o.name='N21 · semelles alternées';o.frustumCulled=false;o.renderOrder=1;scene.add(o);geo.setDrawRange(0,0);
- let serial=0,dist=0,lastX=NaN,lastZ=NaN,lastFoot=0;
+ let serial=0;const cadence=createFootfallCadence();
  function mark(x,z,yaw,foot){
   const n=serial%CAP;serial++;const side=foot%2===0?-.134:.134,c=Math.cos(yaw),s=Math.sin(yaw);
   x+=side*c;z-=side*s;
@@ -28,10 +29,11 @@ export function createTracks(T,scene,meshHeight){
   }
   geo.setDrawRange(0,Math.min(CAP,serial)*FACE);
  }
- return {get count(){return Math.min(serial,CAP);},step(p,yaw,sprint,enabled=true){
-  const d=Math.hypot(p.x-lastX,p.z-lastZ);lastX=p.x;lastZ=p.z;
-  if(!Number.isFinite(d)||d>1.8||!p.grounded){dist=0;return;}
-  dist+=d;const stride=p.crouched?.53:sprint?1.38:.88;if(dist<stride)return;
-  dist%=stride;lastFoot++;if(enabled)mark(p.x,p.z,yaw,lastFoot);return lastFoot;
- },reset(clear=false){lastX=lastZ=NaN;dist=0;if(clear){serial=0;geo.setDrawRange(0,0);}},mesh:o};
+ return {get count(){return Math.min(serial,CAP);},step(p,yaw,dt,enabled=true){
+  const contact=cadence.step(dt,p);
+  if(!contact)return null;
+  const foot=contact.foot+1; // existing nonzero alternating index for print/dust
+  if(enabled&&contact.kind==='step')mark(p.x,p.z,yaw,foot);
+  return {...contact,foot};
+ },reset(clear=false){cadence.reset();if(clear){serial=0;geo.setDrawRange(0,0);}}, mesh:o};
 }

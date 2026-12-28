@@ -1,3 +1,5 @@
+import {cycleTarget,requiresRefugePreparation,refugeCycleURL} from './refuge-mission-cycle.js';
+import {campaignBeatURL} from './campaign-pending-beat.js';
 import {menuPadRegister} from './menu-pad-navigation.js';
 import {creusetCampaignURL} from './m01-creuset-route.js?v=1';
 import {readCreusetSave,canResumeCreusetFromStory} from './m01-creuset-state.js?v=director-2';
@@ -5,8 +7,8 @@ import {showMissionQuality,normalizeMissionQuality} from './mission-quality.js';
 import {noxVoiceEnabled,setNoxVoiceEnabled,speakNox} from './nox-voice.js?v=voix-2';
 import {m03ChapterURL} from './m03-reconstruction-campaign.js?v=canonique-2';
 import {readM03ReconstructionSave,authorizeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
-import {campaignStorySource} from './campaign-story-source.js';
-import {mountCreatorSetting,chooseCreatorLaunch,fromStart} from './creator-mode.js';
+import {campaignStorySource} from './campaign-story-source.js?v=gold-beats-1';
+import {mountCreatorSetting,chooseCreatorLaunch,fromStart,creatorEnabled} from './creator-mode.js';
 import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
 import {playLabel} from './menu-play-label.js';
@@ -14,7 +16,7 @@ import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {histoireACommencer} from './vallee-route.js';
 import {noxRepairedInStorage} from './nox-repair.js';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
-import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1-createur-1-interludes-123-prequel-jouable';
+import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1-createur-1-interludes-123-prequel-jouable-gold-beats-1';
 import {alerteURL,contreAttaqueURL} from './i3-recit.js';
 import {sablesCampaignURL,signatureCampaignURL} from './m21-campaign-route.js?v=interludes-123-1';
 import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-2-chute88-epilogue1-prequel-jouable';
@@ -61,6 +63,10 @@ function openCreuset(vr=false){
  loading=true;refresh();save();location.assign(creusetCampaignURL(character,params));
 }
 // Première partie en mode Histoire : préquel, vallée, planque, puis mission 1 depuis la porte du sas.
+function pendingStoryBeat(){
+ if(character==='nox'||requestedMode)return null;
+ try{if(readStoryMode(localStorage)!=='story')return null;const beat=campaignStorySource(()=>character).pendingBeat();return beat?.before===chapterForMode(mode)?beat:null;}catch{return null;}
+}
 function debutHistoire(){return mode==='campaign'&&!requestedMode&&!startZone&&histoireACommencer(character,localStorage);}
 function refresh(){
  const resumeM04=mode==='campaign4'&&!!readCampaignCheckpoint(4,character);
@@ -83,6 +89,7 @@ function refresh(){
   // Le bouton principal dit où il mène : « DÉMARRER LE NIVEAU X », « ALLER À LA PLANQUE », « ALLER AU STAND ».
   $('play-label').textContent=playLabel({loading,mode,character,resume:level=>!!readCampaignCheckpoint(level,character),resumeM03,resumeM04});
   if(!loading&&shouldResumeCreuset())$('play-label').textContent='REPRENDRE LE CREUSET';
+  const beat=pendingStoryBeat();if(!loading&&beat){$('play-label').textContent='CONTINUER · '+beat.title.toUpperCase();$('mission-title').textContent=beat.title;$('mission-description').textContent='La prochaine étape de l’histoire avant le niveau '+String(beat.before).padStart(2,'0')+'.';}
   if(debutHistoire()&&!loading)$('play-label').textContent='COMMENCER L’HISTOIRE';
   if(mode==='epilogue'&&!loading)$('play-label').textContent='VOIR L’ÉPILOGUE';
   if(mode==='hideout'){document.querySelector('.mission-kicker').textContent='LA PLANQUE · REFUGE AEGIS';$('mission-title').textContent='La planque';$('mission-description').textContent='Atelier d’amélioration et de réparation, armurerie, salle de sport : prépare la prochaine mission avant de repartir.';}
@@ -148,19 +155,19 @@ function ensureStoryMap(){
       if(loading)return;
       save();
       const prefs=new URLSearchParams(launchParams);prefs.set('quality',settings.quality);
-      location.assign(signatureCampaignURL(character,prefs));
+      if(requiresRefugePreparation(character,{level:12,beat:'signature',search:prefs}))location.assign(refugeCycleURL(character,{renderer:prefs.get('renderer'),quality:prefs.get('quality')}));else location.assign(signatureCampaignURL(character,prefs));
     },
     onCounterattack({histoire,reprise}){
       if(loading)return;
       save();
       const prefs=new URLSearchParams(launchParams);prefs.set('quality',settings.quality);
-      location.assign(histoire&&!reprise?alerteURL(character,prefs):contreAttaqueURL(character,prefs));
+      if(histoire&&requiresRefugePreparation(character,{level:16,beat:'ordre-contre-attaque',search:prefs}))location.assign(refugeCycleURL(character,{renderer:prefs.get('renderer'),quality:prefs.get('quality')}));else location.assign(histoire&&!reprise?alerteURL(character,prefs):contreAttaqueURL(character,prefs));
     },
     onInterlude(){
       if(loading)return;
       const prefs=new URLSearchParams(launchParams);
       prefs.set('quality',settings.quality);
-      const url=sablesCampaignURL(character,prefs);
+      const url=requiresRefugePreparation(character,{level:8,beat:'sables-muets',search:prefs})?refugeCycleURL(character,{renderer:prefs.get('renderer'),quality:prefs.get('quality')}):sablesCampaignURL(character,prefs);
       save();location.assign(url);
     },
     onMode:next=>{if(loading||character==='nox')return;if(next==='story'){const story=storyModeOf(character);if(story){mode=story;startZone=null;creatorFresh=0;refresh();}}},
@@ -203,6 +210,13 @@ async function begin(intent='play'){
   if(character==='nox'&&intent==='outfit'){$('launch-status').textContent='NOX-1 n’a pas d’armures à essayer : c’est un robot.';return;}
   if(mode==='hideout'&&(intent==='play'||intent==='vr')){loading=true;refresh();save();location.assign($('hideout-open').href);return;}
   if(character==='nox'&&(intent==='play'||intent==='vr')&&mode!=='arena'&&mode!=='training'&&mode!=='noxlab'){$('launch-status').textContent='NOX-1 ne joue pas encore la campagne : choisis l’arène, le stand de tir ou le laboratoire, ou GHJU / LYLU.';return;}
+  if((intent==='play'||intent==='vr')&&character!=='nox'&&(mode.startsWith('campaign')||mode==='ligne9'||mode==='foret')){
+   const level=chapterForMode(mode),target=cycleTarget(level,pendingStoryBeat());
+   if(!(creatorEnabled()&&target.beat==='chapter')&&requiresRefugePreparation(character,{...target,search:launchParams,legacyResume:!!readCampaignCheckpoint(level,character)})){
+    save();location.assign(refugeCycleURL(character,{renderer:launchParams.get('renderer'),quality:settings.quality,vr:intent==='vr'}));return;
+   }
+  }
+  if(intent==='play'||intent==='vr'){const beat=pendingStoryBeat();if(beat){const prefs=new URLSearchParams(launchParams);prefs.set('quality',settings.quality);prefs.set('view',view);if(intent==='vr')prefs.set('vr','1');const url=campaignBeatURL(beat,character,prefs,localStorage);if(url){loading=true;refresh();save();location.assign(url);return;}}}
   if((intent==='play'||intent==='vr')&&shouldResumeCreuset()){openCreuset(intent==='vr');return;}
   // Départ à une zone choisie sur la carte : écrit le point de contrôle de l'étape puis reprend.
   const zonePrep=(intent==='play'||intent==='vr')&&startZone&&chapterForMode(mode)===startZone.level&&zoneStartSupported(startZone.level)

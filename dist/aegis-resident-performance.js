@@ -7,7 +7,7 @@ export function residentBodyActivity(role,index,t,reduced=false){
  const idle={torso:0,upperL:0,foreL:0,upperR:0,foreR:0,headRoll:0};
  if(reduced||['sleep','walk','rise','arrive'].includes(role))return idle;
  const phase=(index+1)*2.39996323,one=Math.max(0,Math.sin(t*.61+phase))**4,two=Math.max(0,Math.sin(t*.44+phase*1.73+.8))**5;
- const seated=['meal','bar','lounge'].includes(role),social=['chat','brief','staff-forum-intake','staff-briefing-officer'].includes(role),meal=role==='meal'||role==='bar',working=role==='repair'||role.startsWith('staff-canteen')||role==='staff-logistics-operator';
+ const seated=['meal','bar','lounge'].includes(role),social=['chat','brief','staff-forum-intake','staff-briefing-officer'].includes(role),meal=role==='meal'||role==='bar',working=role==='repair'||role.startsWith('staff-canteen')||role==='staff-logistics-operator'||role.startsWith('staff-rd-research');
  return {torso:(seated?.03:.008)*Math.sin(t*.72+phase)+(working?.052*one:0),
   upperL:working?.17*two:social?.15*two:.027*two,foreL:working?.30*two:social?.31*two:.033*two,
   upperR:meal?.38*one:working?.26*one:social?.22*one:.035*one,foreR:meal?.78*one:working?.48*one:social?.37*one:.045*one,

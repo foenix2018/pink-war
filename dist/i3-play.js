@@ -1,3 +1,8 @@
+import {requireMissionCycleEntry} from './refuge-mission-entry.js';
+await requireMissionCycleEntry(16,'ordre-contre-attaque');
+import {missionReturnURL} from './refuge-mission-cycle.js';
+import {createFootfallCadence} from './player-footfall-cadence.js';
+import {resetShoulderBoom,smoothShoulderBoom} from './shoulder-camera-boom.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {visualStance} from './posture-visual.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
@@ -66,7 +71,8 @@ const settings=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings'
 const scene=new T.Scene(),keys=new Set(),SOLEIL=new T.Vector3(-.43,.20,.88).normalize(),accent=bleu?0x80baff:0xef91b4,REPIT=16;
 let renderer,camera,game,rendu,sons,fx,armes,armor,hud,touch,pause,companion,acteurs,ruines,weapon,bras,rig=null,view=readPreferredView();
 const admt=creerADMT(),fire=createFireBuffer(),cover=createPlayerCover(),pad=createPinkWarsInput(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-let assaut,etat='arrivee',yaw=0,pitch=0,zoom=0,zoomFondu=1,auPoste=false,recul=0,secousse=0,rouge=0,touche=0,attente=0,running=false,paused=false,fini=false,audio=null,pas=null,foulee=0,pied=0,sousTitre=0,alerte=0,temps=0,visuel=0,visee=0,tir=0,sirene=0,viseAvant=false,tactileAvant=false,conseil=0;
+let assaut,etat='arrivee',yaw=0,pitch=0,zoom=0,zoomFondu=1,auPoste=false,recul=0,secousse=0,rouge=0,touche=0,attente=0,running=false,paused=false,fini=false,audio=null,pas=null,sousTitre=0,alerte=0,temps=0,visuel=0,visee=0,tir=0,sirene=0,viseAvant=false,tactileAvant=false,conseil=0;
+const footfalls=createFootfallCadence();
 let held=false,aimHeld=false,jumpEdge=false,crouch=false,melee=false,charge=false,touchSprint=false,colliders=[],cameraColliders=[];
 const file=[]; // répliques à dire, l'une après l'autre
 
@@ -145,6 +151,7 @@ function tenue(){const n=game?.suitStats?.level??1;if(n===visuel)return;visuel=n
 function placerCamera(dt,vise){
  const p=game.player,modele=rig?.model,tiers=view==='third'&&!!modele&&!auPoste,oeil=p.elevation+(bleu?1.71:1.61)-.53*visualStance(camera,p,game.time,{obstacles:game.obstacles,standing:bleu?1.71:1.61,drop:.53,tracked:auPoste}),portrait=camera.aspect<1;
  zoomFondu+=((auPoste?ADMT.zooms[zoom]:1)-zoomFondu)*(1-Math.exp(-dt*12));
+ if(!tiers)resetShoulderBoom(camera);
  if(auPoste){ // œil derrière la fente du bouclier ; dans la lunette, il avance à son axe
   const l=clamp(zoomFondu-1,0,1);camera.rotation.set(pitch,yaw,0,'YXZ');tmp.set(0,.60-.12*l,-.62+1.02*l).applyQuaternion(qe).add(pivot);camera.position.copy(tmp);
   const base=portrait?74:62;camera.fov=2*Math.atan(Math.tan(base*Math.PI/360)/zoomFondu)*180/Math.PI;visee=0;
@@ -152,7 +159,7 @@ function placerCamera(dt,vise){
   camera.position.set(p.x,oeil,p.z);camera.rotation.set(pitch,yaw,0,'YXZ');visee+=(Number(vise)-visee)*(1-Math.exp(-dt*13));
   const optique=weaponOptic(game.weapon),base=(tiers?64:67)+(portrait?9:0);camera.fov=optique?base+(magnifiedFov(base,optique.magnification)-base)*visee:base;
   if(tiers){const D=3.1,a={x:p.x,y:oeil-.11,z:p.z},b={x:p.x+Math.sin(yaw)*D*Math.cos(pitch)+Math.cos(yaw)*.5,y:oeil-Math.sin(pitch)*D,z:p.z+Math.cos(yaw)*D*Math.cos(pitch)-Math.sin(yaw)*.5};let u=1;cover.cameraEnd(b);b.y=Math.max(b.y,Y0+.3);
-   for(const o of cameraColliders){const t=shotIntersection(a,b,o);if(t!==null)u=Math.min(u,Math.max(.05,t-.05));}camera.position.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);}
+   for(const o of cameraColliders){const t=shotIntersection(a,b,o);if(t!==null)u=Math.min(u,Math.max(0,t-.05));}u=smoothShoulderBoom(camera,u,game.time,a,{reduced:settings.reduceMotion});camera.position.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);}
  }
  if(!tiers&&!auPoste&&!settings.reduceMotion)applyFPSCameraMotion(camera,game,{yaw,active:running&&!paused&&!fini});else camera.userData.fpsMotion?.driver.reset();
  if(secousse>.0005){const t=temps*41,s=secousse*(settings.reduceMotion?.25:1)/Math.sqrt(zoomFondu);camera.position.y+=Math.sin(t*1.73+1)*s*.6;camera.rotation.z+=Math.sin(t*1.13+2)*s*.32;camera.rotation.x+=Math.sin(t*1.57)*s*.22;}
@@ -161,7 +168,7 @@ function placerCamera(dt,vise){
 }
 
 // ---- partie
-function commencer(depuis=lireI3(hero).vague){
+function commencer(depuis=lireI3(hero).vague){footfalls.reset();pas?.pause();
  $('echec').open&&$('echec').close();writeHidden($('fin'),true);
  game.mode='campaign';game.reset(hero);game.configureWeaponAccess({mode:'campaign',level:16});game.enableArmorShield?.();game.enableProjectedShields();
  Object.assign(game,{nextWave:Infinity,toSpawn:0,spawned:0,spawnTimer:Infinity,enemies:[],ordreTroopers:false,campaignArrivalPolicy:true,wave:5});
@@ -182,7 +189,7 @@ function gagner(){
 }
 function conclure(){
  running=false;lacher();document.exitPointerLock?.();sons.arreter();hud.setVisible(false);pause.setVisible(false);writeHidden($('remparts'),true);writeHidden($('admt'),true);dire('');document.body.classList.remove('en-jeu');
- const F=$('fin');F.replaceChildren();writeHidden(F,false);const L=contreAttaqueLiens(hero,location.search),lien=(t,u,k)=>{const a=document.createElement('a');a.textContent=t;a.href=u;if(k)a.dataset[k]='';return a;};
+ const F=$('fin');F.replaceChildren();writeHidden(F,false);const L=contreAttaqueLiens(hero,location.search),mandatory=missionReturnURL(hero,{level:16,beat:'ordre-contre-attaque',suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});if(mandatory)L.suite=L.planque=mandatory;const lien=(t,u,k)=>{const a=document.createElement('a');a.textContent=t;a.href=u;if(k)a.dataset[k]='';return a;};
  mountMissionSms(document,F,{level:16,characterId:hero,thread:contreAttaqueFil(hero),stamp:'Interlude III · compte rendu',links:{home:lien('Accueil',L.accueil),next:lien('Mission suivante',L.suite),hideout:lien('Retour planque',L.planque,'hideoutReturn')}});
 }
 function evenementsAssaut(){
@@ -245,11 +252,11 @@ function tick(dt,fluide){
  const vm=!!(aimHeld||c.aim);if(auPoste){if(vm&&!viseAvant||!!t.aim!==tactileAvant)reglerZoom(2);const b=borneVisee(yaw,pitch);yaw=b.yaw;pitch=b.pitch;}else yaw=meleeCameraYaw(game,yaw,dt);viseAvant=vm;tactileAvant=!!t.aim;
  if(c.interact){if(!auPoste&&helmetRemoved()&&!presAffut(p))hud.helmet?.toggle();else agir();}
  if(c.reload)auPoste?admt.recharger():game.reload();if(c.next&&!auPoste)game.cycleWeapon();
- const vise=!auPoste&&!!(vm||t.aim);sprint=!vise&&!!(c.sprint||t.sprint||touchSprint);const saut=!auPoste&&(jumpEdge||c.jump||t.jump),sx=p.x,sz=p.z;
+ const vise=!auPoste&&!!(vm||t.aim);sprint=!vise&&!!(c.sprint||t.sprint||touchSprint);const saut=!auPoste&&(jumpEdge||c.jump||t.jump);
  const S=fluide.slices(dt);for(let i=0;i<S.count;i++){const h=S.dt??dt/S.count,cm=auPoste?null:cover.step(p,colliders,{dt:h,x,z,yaw,allow:view==='third'&&!!rig,jump:saut,aim:vise||held||c.fire||t.fire});if(cm?.newYaw!=null)yaw=cm.newYaw;
   game.step(h,{x,z,yaw,moveYaw:c.moveYaw??yaw,coverMove:cm,sprint:!cm&&sprint,jump:saut,jumpPressed:!auPoste&&i===0&&(jumpEdge||c.jumpPressed),crouchToggle:!auPoste&&i===0&&(crouch||c.crouchToggle),gamepadMoving:c.gamepadMoving,gamepadRunBlend:c.gamepadRunBlend,touchMoving:t.x!==0||t.z!==0});}
  jumpEdge=crouch=false;secousse*=Math.exp(-dt*7);if(auPoste)Object.assign(p,{x:AFFUT.x,z:AFFUT.z,crouched:false});
- const v=Math.hypot(game.planarVelocity.x,game.planarVelocity.z);foulee+=Math.hypot(p.x-sx,p.z-sz);if(!auPoste&&p.grounded&&v>.6&&foulee>(p.crouched?.62:v>6?1.25:.8)){foulee=0;pas?.play('concrete',{destination:audio.destination,crouched:p.crouched,speed:v,foot:pied++});}
+ const contact=footfalls.step(dt,p,{active:!auPoste&&audio?.state==='running'});if(contact)pas?.play('concrete',{destination:audio.destination,crouched:contact.crouched,speed:contact.speed,foot:contact.foot,landing:contact.kind==='landing'});
  poserTourelle(dt);placerCamera(dt,vise);
  if(auPoste){suitLock.clear();servir(dt,held||t.fire||c.fire);melee=charge=false;}
  else{
@@ -336,7 +343,7 @@ async function boot(){
  const action=(k,v)=>{if(k==='sprint'){touchSprint=!!v;return;}if(!running||paused)return;if(k==='interact')agir();else if(auPoste){if(k==='reload')admt.recharger();}else if(k==='reload')game.reload();else if(k==='next')game.cycleWeapon();else if(k==='crouch')crouch=true;else if(k==='melee')melee=true;else if(k==='charge')charge=true;};
  hud=mountCombatHud({characterId:hero,aimView:()=>({camera,view,active:running&&!paused&&!auPoste}),onAction:action});
  pause=createPauseMenu({title:'Interlude III — Ordre contre-attaque',canOpen:()=>running&&!fini,view:{getView:()=>view,onSelect:choisirVue,canChange:n=>n==='fps'||!!rig},
-  onPause(){paused=true;lacher();audio?.suspend?.();},onResume(){paused=false;audio?.resume?.().catch(()=>{});},onRestart(){pause.hide(false);noterI3(hero,{vague:0});commencer(0);},onCheckpoint(){commencer();},
+  onPause(){paused=true;footfalls.reset();pas?.pause();lacher();audio?.suspend?.();},onResume(){paused=false;audio?.resume?.().catch(()=>{});},onRestart(){pause.hide(false);noterI3(hero,{vague:0});commencer(0);},onCheckpoint(){commencer();},
   onHome:()=>location.assign('./index.html?screen=chapters'),onVR:()=>{throw Error('Le casque n’est pas pris en charge dans cet interlude.');}});
  pause.setVisible(false);hud.setVisible(false);
  touch=createPinkWarsTouch(canvas,{onFire(v){son();held=v;if(held)fire.press(game.time);},onJump:()=>{jumpEdge=true;},onInteract:agir,onNext:()=>action('next'),onReload:()=>action('reload'),onCrouch:()=>action('crouch'),onPause:()=>pause.show(),swipeLook:true,

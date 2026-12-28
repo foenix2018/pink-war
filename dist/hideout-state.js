@@ -1,3 +1,4 @@
+import {cycleEnforced,finishRefugeMission,readRefugeCycle} from './refuge-mission-cycle.js';
 import {ECLIPSE_SLOT} from './eclipse-knife.js';
 import {appendMissionQuality} from './mission-quality.js';
 import {normalizeFitness} from './hideout-fitness.js';
@@ -84,9 +85,11 @@ export function recordHideoutArrival({characterId='ghju',level=1,game=null,compl
  if(completed&&!p.completed.includes(level)){p.completed.push(level);p.completed.sort((a,b)=>a-b);}
  // Retour de mission : l’usage réel (tirs, coups reçus, grappin…) use les pièces emportées (terminal de l’atelier).
  if(game?.nano)recordMaintenanceWear(game,game.nanoWeapons);
- if(game){p.owned=[...new Set([...p.owned,...(game.ownedWeapons||[])])].filter(validIndex);p.selectedWeapon=validIndex(game.weaponIndex)?game.weaponIndex:p.selectedWeapon;p.health=Math.max(1,Math.min(100,game.player?.hp||100));p.shield=Math.max(0,game.player?.shield||0);p.charges=Math.max(0,Math.min(4,game.charges||0));p.rested=false;p.recharged=false;p.servicedSuit=null;}
+ if(game){p.owned=[...new Set([...p.owned,...(game.ownedWeapons||[])])].filter(validIndex);p.selectedWeapon=validIndex(game.weaponIndex)?game.weaponIndex:p.selectedWeapon;if(Array.isArray(game.carriedWeapons))p.missionWeapons=missionWeaponSlots(characterId,game.carriedWeapons);p.health=Math.max(1,Math.min(100,game.player?.hp||100));p.shield=Math.max(0,game.player?.shield||0);p.charges=Math.max(0,Math.min(4,game.charges||0));p.rested=false;p.recharged=false;p.servicedSuit=null;}
  if(['escort','proof'].includes(choice))p.choice=choice;
- saveHideoutProfile(characterId,p,storage);return p;
+ saveHideoutProfile(characterId,p,storage);
+ if(completed&&game&&cycleEnforced(storage)&&!game.nano?.creator)finishRefugeMission(characterId,{level,suit:game.nano?.profile?.equippedSuit||p.armorLevel,weapon:p.selectedWeapon??missionSidearm(characterId),storage});
+ return p;
 }
 export function nextHideoutChapter(profile){
  if(profile.completed.includes(profile.lastChapter))return CHAPTER_ROUTES[profile.lastChapter+1]?profile.lastChapter+1:null;
@@ -131,7 +134,9 @@ export function prepareHideoutDeparture(game,{level,armorLevel=1,storage=storage
   game.missionLevel=Number(level);
   const allowed=i=>armoryWeaponAvailable(game,i);
   const slots=missionWeaponSlots(game.characterId,game.hideoutLoadout??(p.missionWeapons.length?p.missionWeapons:[game.weaponIndex]),allowed);
-  p.selectedWeapon=slots[0];
+  const cycle=cycleEnforced(storage)?readRefugeCycle(game.characterId,storage):null;
+  if(cycle?.phase==='preparing'&&!slots.includes(cycle.weapon))return false;
+  p.selectedWeapon=cycle?.phase==='preparing'&&slots.includes(cycle.weapon)?cycle.weapon:slots[0];
   p.activeLoadout={level:Number(level),slots,selected:p.selectedWeapon};
  }finally{game.missionLevel=missionLevel;}
  p.missionWeapons=missionWeaponSlots(game.characterId,game.hideoutLoadout??p.activeLoadout.slots);p.armorLevel=game.nano?.profile.equippedSuit||1;
@@ -141,6 +146,7 @@ export function prepareHideoutDeparture(game,{level,armorLevel=1,storage=storage
 export function applyHideoutPreparation(game,{storage=storageOrNull()}={}){
  if(game.inHideout||game.mode!=='campaign'||game.hideoutPreparationChecked||!game.nanoWeapons)return false;
  const p=readHideoutProfile(game.characterId,storage),level=game.missionLevel??game.campaign?.level??1;
+ const custody=cycleEnforced(storage)?readRefugeCycle(game.characterId,storage):null;if(custody?.phase==='deployed'&&custody.level===level&&custody.suit&&game.nano?.profile?.equippedSuit!==custody.suit&&custody.suit<=game.nano?.profile?.suitStage&&!game.nano?.creator){game.nano.profile.equippedSuit=custody.suit;applySuitLoadout(game);}
  const prepared=p.pendingLevel===level&&!!p.preparedAt;
  const loadout=p.activeLoadout?.level===level?p.activeLoadout:prepared?{slots:[p.selectedWeapon],selected:p.selectedWeapon}:null;
  game.hideoutPreparationChecked=true;

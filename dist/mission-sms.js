@@ -84,7 +84,7 @@ export function mountMissionSms(doc,parent,{level,characterId='ghju',choice=null
  const {home,next,hideout}=links;
  home.dataset.pwSms='';hideout.dataset.pwSms='';
  home.textContent='Accueil';hideout.textContent='Retour planque';
- if(next){next.dataset.pwSmsNext='';next.dataset.pwSms='';next.textContent='Mission suivante';}
+ if(next){next.dataset.pwSmsNext='';next.dataset.pwSms='';if(!next.textContent)next.textContent='Mission suivante';}
  nav.append(...[home,next,hideout].filter(Boolean));
  foot.append(hint,nav);
  article.append(head,body,foot);

@@ -1,4 +1,5 @@
 import {touchLook} from './sensitivity-options.js';
+import {frameDelta} from './frame-timing.js';
 // Continuous mobile camera orbit, independent of pointermove event frequency.
 // Hold a finger to either side of its initial right-half contact point to turn.
 export const TOUCH_ORBIT_DEADZONE=12;
@@ -30,7 +31,9 @@ export function createTouchOrbit({deadzone=TOUCH_ORBIT_DEADZONE,reach=TOUCH_ORBI
   const x=Math.min(1,Math.max(0,(Math.abs(offset)-deadzone)/Math.max(1,effectiveReach-deadzone)));
   return Math.sign(offset)*maxSpeed*Math.pow(x,1.2);
  }
- function step(dt){return Number.isFinite(dt)&&dt>0?speed()*Math.min(dt,.05)*touchLook():0;}
+ // step returns angular displacement (radians), not angular velocity. Match the
+ // campaign clock when rendering falls below 20 fps; lifecycle resets still stop drift.
+ function step(dt){return speed()*frameDelta(dt)*touchLook();}
  function reset(){pointer=null;startX=lastX=lastY=offset=0;}
  function end(id){if(pointer===null||id!==pointer)return false;reset();return true;}
  return {start,move,step,end,reset,get active(){return pointer!==null;},get speed(){return speed();}};

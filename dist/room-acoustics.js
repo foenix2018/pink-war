@@ -1,3 +1,4 @@
+import {footprintContains,solidCollider,colliderBaseAt} from './world-collision.js';
 // Lightweight geometry-derived acoustics. No new geometry, convolution or assets.
 // A single ceiling query per listener movement interval; two bounded, feedback-free taps.
 export const ROOM_ACOUSTICS=Object.freeze({
@@ -8,12 +9,13 @@ export const ROOM_ACOUSTICS=Object.freeze({
 });
 export function acousticRoomAt(game,eye){
  if(!game||!eye||![eye.x,eye.y,eye.z].every(Number.isFinite))return 'outdoor';
+ const authored=game.acousticRoomAt?.(eye);if(Object.hasOwn(ROOM_ACOUSTICS,authored))return authored;
  const obstacles=game.combatObstacleCandidates?.(eye,eye,0)||game.obstacles||[];
  let roof=null,nearest=Infinity;
  for(const b of obstacles){
-   if(!Number.isFinite(b?.hx)||!Number.isFinite(b?.hz)||b.hx<1.6||b.hz<1.6||!Number.isFinite(b.y))continue;
-   const gap=b.y-eye.y;
-   if(gap<.15||gap>23||gap>=nearest||Math.abs(eye.x-b.x)>b.hx||Math.abs(eye.z-b.z)>b.hz)continue;
+   if(!b||!solidCollider(b)||!Number.isFinite(b?.hx)||!Number.isFinite(b?.hz)||b.hx<1.6||b.hz<1.6||!Number.isFinite(b.y))continue;
+   const gap=colliderBaseAt(b,eye.x,eye.z)-eye.y;
+   if(gap<.15||gap>23||gap>=nearest||!footprintContains(b,eye.x,eye.z,1e-6))continue;
    // Structural floors above the listener are acoustic roofs too. Reject thick walls and decor.
    if(!/roof|ceiling|plafond|toiture|floor|dalle|slab|deck/i.test(b.kind||'')&&!(b.walkableSurface&&b.height<1.25))continue;
    roof=b;nearest=gap;

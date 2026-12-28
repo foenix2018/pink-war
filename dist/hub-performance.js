@@ -46,7 +46,7 @@ export function refugeCameraClearance(start,end,statics,doors,ignoreKind,segment
   const rotated=box.collisionYaw??box.surfaceYaw??0,rx=rotated?hx+hz:hx,rz=rotated?hx+hz:hz;
   if(box.x+rx<loX||box.x-rx>hiX||box.z+rz<loZ||box.z-rz>hiZ)continue;
   const hit=segmentBox(start,end,{...box,hx,hz});
-  if(hit!==null)fraction=Math.min(fraction,Math.max(.10,hit-.04));
+  if(hit!==null)fraction=Math.min(fraction,Math.max(0,hit-.04));
  }
  return fraction;
 }

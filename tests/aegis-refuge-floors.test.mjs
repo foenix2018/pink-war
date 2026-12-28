@@ -7,6 +7,7 @@ import {refugeSurface} from '../dist/aegis-refuge-acoustics.js';
 test('new finish cells exactly cover each existing traversable deck without overlap',()=>{
  const cells=refugeFloorCells();
  for(const deck of REFUGE_DECKS.slice(1)){
+  if(deck.id.startsWith('rd-')){assert.equal(cells.filter(c=>c.id===deck.id).length,0);continue;}
   const matches=cells.filter(c=>c.id===deck.id);
   assert.ok(matches.length);
   assert.ok(Math.abs(matches.reduce((sum,c)=>sum+(c.x2-c.x1)*(c.z2-c.z1),0)-(deck.x2-deck.x1)*(deck.z2-deck.z1))<1e-8);
@@ -31,4 +32,6 @@ test('the metric UV origin and the actual recorded footstep families follow the 
  assert.equal(refugeSurface({x:-20,z:46,elevation:-4.6}),'wood');
  assert.equal(refugeSurface({x:3,z:46,elevation:-4.6}),'carpet');
  assert.equal(refugeSurface({x:13,z:46,elevation:-4.6}),'metal');
+ assert.equal(refugeSurface({x:40,z:32.75,elevation:-4.6}),'metal');
+ assert.equal(refugeSurface({x:64,z:39,elevation:-4.6}),'metal');
 });

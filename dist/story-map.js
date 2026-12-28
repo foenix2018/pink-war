@@ -89,7 +89,13 @@ export function createStoryMap(root,api){
 
  const progressNow=()=>api.progress?.()||{};
  const inStory=()=>storyMode==='story';
- const statusOf=c=>inStory()?storyStatus(c,progressNow(),maps()):'free';
+ const pendingBeat=()=>inStory()?api.pendingBeat?.():null;
+ const pendingInterlude=()=>{const b=pendingBeat();return b&&b.key!=='creuset'&&cards.some(c=>c.key===b.key)?b:null;};
+ const storyIndex=()=>{const b=pendingInterlude();return b?cardIndexForMode(cards,b.key):storyCardIndex(cards,progressNow(),maps());};
+ const statusOf=c=>{if(!inStory())return 'free';const b=pendingInterlude();
+  if(c.kind==='map'&&c.map.n===b?.before)return 'locked';
+  return storyStatus(c,progressNow(),maps());};
+ const interludeLocked=c=>inStory()&&c.kind==='interlude'&&!!api.pendingBeat&&pendingInterlude()?.key!==c.key;
  const nextChapter=()=>nextStoryChapter(progressNow(),maps());
 
  // ───────── Dessin d'un plan
@@ -261,7 +267,7 @@ export function createStoryMap(root,api){
    const saved=interludeSaved();
    zIndex.textContent='INTERLUDE';zName.textContent='Secteur Zéro';
    zGoal.textContent='Suis la balise de '+(hero()==='lylu'?'Carla':'Gaby')+' et intercepte les ordres du Directoire.';
-   zHint.textContent='Après Les Profondeurs, avant Le Convoi des oubliés.';
+   zHint.textContent='Après Les Ordres de JANUS, avant Les Jardins suspendus.';
    zNote.textContent=saved?.completed?'Déjà terminé · tu peux retourner dans la galerie':saved?.phase==='gallery'?'Point de contrôle disponible':'Départ en surface';
    card.dataset.state=saved?.completed?'completed':saved?.phase==='gallery'?'checkpoint':'unplayed';
    play.textContent=saved?.phase==='gallery'?'REPRENDRE LES SABLES MUETS':'JOUER LES SABLES MUETS';
@@ -288,9 +294,11 @@ export function createStoryMap(root,api){
    if(replayLocked(c)){play.disabled=true;play.dataset.locked='unplayed';card.dataset.story='unplayed';play.textContent='PAS ENCORE JOUÉ · COMMENCE-LE EN MODE « HISTOIRE »';zNote.textContent='Un chapitre se rejoue une fois commencé';}
    return;
   }
+  if(interludeLocked(c)){play.disabled=true;play.dataset.locked='story';card.dataset.story='locked';play.textContent='INTERLUDE HORS DE LA SUITE ACTUELLE';zNote.textContent='Disponible à son étape de l’histoire ou via « Rejouer un niveau »';return;}
   if(c.kind==='prequel'||c.kind==='interlude'||c.kind==='epilogue')return;
   const lock=statusOf(c);card.dataset.story=lock;
   if(lock==='story'){
+   const beat=pendingBeat();if(beat?.key==='creuset'&&c.map.n===beat.before){play.textContent='CONTINUER · LE CREUSET DES CENDRES';zNote.textContent='Termine le Creuset avant le chapitre 02';return;}
    const r=storyResume(c.map,info),d=c.map.d[r.zone];
    const saved=info.chapterState==='checkpoint'||info.save;
    play.textContent=saved?`CONTINUER L’HISTOIRE · REPRISE : ${String(d.n).toUpperCase()}`:`COMMENCER LE CHAPITRE ${pad2(c.map.n)} · ${String(c.map.d[0].n).toUpperCase()}`;
@@ -299,26 +307,27 @@ export function createStoryMap(root,api){
   }
   play.disabled=true;play.dataset.locked=lock;
   const next=nextChapter();
+  if(pendingInterlude()?.before===c.map.n){play.textContent='CONTINUEZ D’ABORD L’INTERLUDE';zNote.textContent=pendingInterlude().title;return;}
   play.textContent=lock==='locked'?`VERROUILLÉ · TERMINEZ D’ABORD LE CHAPITRE ${pad2(next??c.map.n)}`:PLAY_LOCK[lock];
   zNote.textContent=lock==='locked'?'Ce chapitre se débloque quand les précédents sont terminés':lock==='done'?'Chapitre déjà terminé':'Hors de la campagne';
  }
  function syncTicks(){
   const progress=progressNow(),next=nextChapter();
-  for(const [n,t] of tickNodes){t.dataset.story=inStory()?(n===next?'story':chapterStateOf(progress,n)==='completed'?'done':'locked'):'';}
+  for(const [n,t] of tickNodes){t.dataset.story=inStory()?(n===next&&!pendingInterlude()?'story':chapterStateOf(progress,n)==='completed'?'done':'locked'):'';}
  }
  function syncModes(){
   for(const [k,b] of Object.entries(modeButtons)){b.setAttribute('aria-pressed',String(k===storyMode));b.classList.toggle('on',k===storyMode);}
   root.dataset.storyMode=storyMode;
   const next=nextChapter(),map=next==null?null:cards.find(c=>c.kind==='map'&&c.map.n===next)?.map;
   modeNote.textContent=storyMode==='story'
-   ?(next==null?'Histoire terminée : tous les chapitres sont accomplis. Rejoue-les depuis « Rejouer un niveau ».':`Le scénario se joue dans l’ordre. Prochain chapitre : ${pad2(next)}${map?' — '+map.t:''}.`)
+   ?(pendingBeat()?'Suite de l’histoire : '+pendingBeat().title+'.':next==null?'Histoire terminée : tous les chapitres sont accomplis. Rejoue-les depuis « Rejouer un niveau ».':`Le scénario se joue dans l’ordre. Prochain chapitre : ${pad2(next)}${map?' — '+map.t:''}.`)
    :creator()?'Mode Créateur : tous les chapitres sont ouverts. Choisis celui à tester, et sa zone de départ à partir du chapitre 9.'
    :'Rejouer un niveau : choisis un chapitre déjà joué (terminé ou en cours) et sa zone de départ.';
  }
  function setMode(next){
   next=normalizeStoryMode(next);if(next===storyMode)return;
   storyMode=next;writeStoryMode(store(),storyMode);
-  if(storyMode==='story'){const i=storyCardIndex(cards,progressNow(),maps());pos={card:i,zone:zoneOf(i)};renderCard(0);}
+  if(storyMode==='story'){const i=storyIndex();pos={card:i,zone:zoneOf(i)};renderCard(0);}
   else{decorate();syncTicks();syncModes();}
   api.onMode?.(storyMode);
  }
@@ -345,6 +354,7 @@ export function createStoryMap(root,api){
 
  function confirm(){
   const c=cards[pos.card];
+  if(interludeLocked(c)){bump('locked');return;}
   if(c.kind==='prequel'){api.onPrequel();return;}
   if(c.key==='signature'){api.onSignature();return;}
   if(c.key===CONTRE_ATTAQUE_KEY){api.onCounterattack({histoire:inStory(),reprise:lireI3(hero()==='lylu'?'lylu':'ghju',store()).vague>0});return;}
@@ -388,9 +398,9 @@ export function createStoryMap(root,api){
  function open(){
   // Ouverture : chapitre du mode choisi dans le lobby, sinon dernier chapitre vu, sinon premier non terminé.
   storyMode=readStoryMode(store());
-  let idx=inStory()?storyCardIndex(cards,progressNow(),maps()):cardIndexForMode(cards,api.startMode?.());
+  let idx=inStory()?storyIndex():cardIndexForMode(cards,api.startMode?.());
   const deepLink=interludes.find(({card})=>String(card.number)===new URLSearchParams(location.search).get('interlude'));
-  if(deepLink)idx=deepLink.idx;
+  if(deepLink&&!interludeLocked(deepLink.card))idx=deepLink.idx;
   if(new URLSearchParams(location.search).get('epilogue')==='return')idx=cardIndexForMode(cards,'epilogue');
   if(idx<0){const last=memory().key;idx=cardIndexForMode(cards,last);}
   if(idx<0||!['map','interlude','epilogue'].includes(cards[idx].kind)){const progress=api.progress?.()||{};const first=cards.findIndex(c=>c.kind==='map'&&chapterStateOf(progress,c.map.n)!=='completed');idx=first<0?1:first;}

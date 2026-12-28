@@ -1,3 +1,4 @@
+import {RD_DECKS,RD_ROOMS,RD_STATIONS,RD_STAFF,RD_COLLIDERS} from './aegis-rd-layout.js?v=rd3';
 import {RESIDENT_DECK,RESIDENT_ROOMS,RESIDENT_DOORS,RESIDENT_BUNKS,RESIDENT_FIXTURES,RESIDENT_REST} from './aegis-lylu-dorm-layout.js?v=3';
 import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,addForumBridgeColliders,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
 import {addUpperGalleryLayout,upperGallerySurfaces} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';
@@ -28,6 +29,7 @@ export const REFUGE_DECKS=Object.freeze([
  rect('versant-resistance',social,left,court,right,back+.16),
  rect('services',service,-26.85,13,26.85,41.5),
  rect('palier-bas',service,19.875,41.5,26.85,50.7),
+ ...RD_DECKS,
 ]);
 const room=(id,name,y,bounds)=>({id,name,y,bounds});
 export const REFUGE_ROOMS=Object.freeze([
@@ -41,6 +43,7 @@ export const REFUGE_ROOMS=Object.freeze([
  room('equipement','Vestiaire et équipement',service,[-1.3,20.8,9.5,32.8]),
  room('logistique','Réserves et logistique',service,[10.25,20.8,19.5,32.8]),
  room('depart','Sas de départ en mission',service,[20.2,20.8,26.8,32.8]),
+ ...RD_ROOMS,
  ...RESIDENT_ROOMS,
  ...RESISTANCE_ROOMS.map(r=>room(r.id,r.name,social,[r.left,front,r.right,back])),
 ]);
@@ -60,6 +63,7 @@ export const REFUGE_STATIONS=Object.freeze([
  station('hub-outfits','Vestiaire et équipement','Préparer les tenues',4.2,29.9,service,'equipement'),
  station('logistique','Réserves AEGIS','Consulter le stock',14.85,29.55,service,'logistique'),
  station('mission','Porte de départ','Choisir la prochaine mission',23.55,24.7,service,'depart',1.85),
+ ...RD_STATIONS,
  RESIDENT_REST,
  ...RESISTANCE_ROOMS.map(r=>({...station(r.id,r.name,r.action,...r.approach,social,r.id,1.25),copy:r.copy})),
 ]);
@@ -119,7 +123,11 @@ for(const [id,left,right] of [['range',-26.25,-13.35],['armory',-12.8,-2.1],['ou
 for(const [id,y] of [['social',social],['service',service]]){
  wallZ(id+'-back',y,13,-26.85,26.85,{door:id==='social'?RESIDENT_DOORS[0]:null});
  wallX(id+'-west',y,-26.85,13,y===social?37:41.5);
- wallX(id+'-east',y,26.85,13,y===social?37:50.7);
+ if(y===social){
+  wallX(id+'-east-north',y,26.85,13,30.10);
+  wallX('rd-access-infill',y,26.85,30.10,35.40);
+  wallX(id+'-east-south',y,26.85,35.40,37);
+ }else wallX(id+'-east',y,26.85,13,50.7);
 }
 // The lower historic access remains on the forum elevation. Door cutouts
 // are used by both the meshes and the player collision tests.
@@ -218,6 +226,7 @@ export const REFUGE_STAFF=Object.freeze([
  {id:'habitant-ouest',x:-23.8,y:upper,z:13.76,yaw:-.20},
  {id:'habitant-est',x:23.6,y:upper,z:13.32,yaw:.43},
  {...FORUM_WELCOME.operator,y:social},
+ ...RD_STAFF,
 ]);
 export const REFUGE_PLANTERS=Object.freeze([[-24.4,35.8],[-15.6,35.8],[13.17,30.7],[24.6,30.4]].map(([x,z],i)=>({id:'pot-'+i,x,z,y:social,hx:.35,hz:.35,height:.52})));
 export const insideRefugeRect=(p,b)=>p.x>=b.x1-1e-6&&p.x<=b.x2+1e-6&&p.z>=b.z1-1e-6&&p.z<=b.z2+1e-6;
@@ -259,17 +268,17 @@ export function refugePerimeterCanWalk(x,z,radius=0,player){
 }
 export function createRefugeTraversal(){
  return{surfaces,canWalk:refugePerimeterCanWalk,height:(x,z,_time,max=Infinity)=>surfaces(x,z).find(s=>s.height<=max+1e-6)?.height??-24,
-  bounds:{min:-29,max:52},routes:[],lifts:[],routeForSurface:()=>null,maxMoveStep:.14};
+  bounds:{minX:-29,maxX:75,minZ:-29,maxZ:52},routes:[],lifts:[],routeForSurface:()=>null,maxMoveStep:.14};
 }
 export function extendRefugeLayout(layout){
- layout.bounds={x1:-26.85,x2:26.85,z1:-11.4,z2:back+.16};
+ layout.bounds={x1:-26.85,x2:74.7,z1:-11.4,z2:back+.16};
  layout.rooms.push(...REFUGE_ROOMS);
  layout.stations=layout.stations.filter(s=>s.id!=='mission').concat(REFUGE_STATIONS);
  layout.doors.push(...REFUGE_DOORS);
  layout.colliders=layout.colliders.filter(c=>c.kind!=='porte de mission'&&!(c.kind==='limite de planque'&&c.z>11));
  layout.colliders.push({id:'lounge-tv-assembly',kind:'lounge-media',x:-22.85,z:28.81,y:-3.91,hx:.92,hz:.165,height:1.50});
  for(const r of RESISTANCE_ROOMS)for(const [i,[kind,x,z,w,d,height]] of r.props.entries())layout.colliders.push({id:r.id+'-'+kind+'-'+i,kind:'resistance-furniture',x,z,y:social,hx:w/2,hz:d/2,height});
- for(const a of REFUGE_STRUCTURE)layout.colliders.push({id:a.id,kind:a.kind,x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
+ for(const a of REFUGE_STRUCTURE.filter(a=>a.id!=='rd-access-infill'))layout.colliders.push({id:a.id,kind:a.kind,x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
  for(const a of [...RESIDENT_BUNKS.map(b=>({...b,id:'resident-lit-'+b.n})),...RESIDENT_FIXTURES])
   layout.colliders.push({id:a.id,kind:'resident-furniture',x:a.x,z:a.z,y:social,hx:a.w/2,hz:a.d/2,height:a.h,mantle:false,traversalFloor:true});
  for(const a of [...REFUGE_DINING_CHAIRS,...ARCHIVE_CHAIRS])layout.colliders.push({id:a.id,kind:a.id.startsWith('archives-')?'archive-chair':'dining-chair',x:a.x,z:a.z,y:a.y,hx:a.w/2,hz:a.d/2,height:a.h});
@@ -283,6 +292,7 @@ export function extendRefugeLayout(layout){
    layout.colliders.push({kind:'stair-rail',x:s.x+side*s.width/2,z,y:stairY(s,z)-.35,hx:.12,hz:run/2+.011,height:1.55});
   }
  }
+ layout.colliders.push(...RD_COLLIDERS.map(c=>({...c})));
  addUpperGalleryLayout(layout);addForumBridgeColliders(layout);
  layout.refugeRevision=2;
  return layout;

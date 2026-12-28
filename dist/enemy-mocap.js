@@ -6,7 +6,7 @@ import {createFootPlant} from './enemy-body-response.js';
 // solved with each chassis' own knee (forward or reverse). Character traits and shooter reactions are layered on top.
 // Front is −Z in the robot frame; the native rig faces +Z, hence the half-turn flip.
 import * as T from './vendor/three.webgpu.min.js';
-import {reco1Assets} from './reco1-assets.js';
+import {reco1MotionAssets} from './reco1-assets.js';
 import {createReco1Pose} from './reco1-pose.js';
 
 export const MOCAP_REVISION='reco1-native-retarget-v1';
@@ -40,7 +40,7 @@ function hockSolver(leg){
 
 export function createMocapDriver({form,ranged,legs,arms,pelvis,thorax,head,gun,gunBind,hipHeight,receivers=[]}){
  const traits=MOCAP_TRAITS[form]||MOCAP_TRAITS.synth;
- const asset=reco1Assets(),states={motion:'idle',aim:false,mode:'patrol'},pose=createReco1Pose(asset,states);
+ const asset=reco1MotionAssets(),states={motion:'idle',aim:false,mode:'patrol'},pose=createReco1Pose(asset,states);
  pose.gun.visible=!!ranged;pose.setPose({aimPitch:0,aimYaw:0,speed:0});
  const nb=n=>pose.bones.get('mixamorig'+n),P=b=>b.getWorldPosition(new T.Vector3()),Q=b=>b.getWorldQuaternion(new T.Quaternion());
  pose.actor.updateMatrixWorld(true);

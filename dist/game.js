@@ -1,3 +1,4 @@
+import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
 import {readMeleeBodyImpact} from './melee-body-contact.js';
 import {meleeCameraYaw} from './melee-camera.js';
 import {orderPauseButtons} from './pause-order.js';
@@ -541,7 +542,7 @@ function updateCamera() {
   if(view!=='third'||vr?.mode!=='off'||phase!=='playing'||game.state!=='playing'||combatHud?.isOpen)playerCover.show(false);
   const compactRange=game.mode==='training'&&vr?.mode==='off';
   if(!compactRange||world.camera.view?.enabled)world.camera.clearViewOffset();
-  if (vr?.mode === 'xr') { vr.positionRig(); return; }
+  if (vr?.mode === 'xr') { resetShoulderBoom(world.camera);vr.positionRig(); return; }
   const { T, camera, soldier, weapon } = world, p = game.player;
   const oldFov=camera.fov,feel=weaponFeel.state,flatScreen=vr?.mode!=='stereo';
   const hold=game.mode==='training'&&flatScreen?rangeHoldOffset(game.time,{moving:Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.25,aiming,crouched:p.crouched,heat:feel.heat}):{pitch:0,yaw:0,recoilScale:.2};
@@ -556,15 +557,15 @@ function updateCamera() {
   // Camera follows the same crouch transition as the real soldier pelvis, not a sudden teleport.
   const cameraEye=(character.masculine?1.71:1.61)-.55*crouchCameraBlend;
   const cameraShoulder=(character.masculine?1.49:1.41)-.45*crouchCameraBlend;
-  if (view === 'fps') { camera.position.set(p.x, cameraEye + elevation, p.z); world.setPlayerVisible(false); weapon.visible = true; }
+  if (view === 'fps') { resetShoulderBoom(camera);camera.position.set(p.x, cameraEye + elevation, p.z); world.setPlayerVisible(false); weapon.visible = true; }
   else {
     world.setPlayerVisible(true); weapon.visible = false;
     const distance = 5.1, start = { x: p.x, y: cameraShoulder + elevation, z: p.z };
     const end = { x: p.x + Math.sin(yaw) * distance * Math.cos(pitch) + Math.cos(yaw) * .65,
       y: cameraShoulder + elevation - Math.sin(pitch) * distance, z: p.z + Math.cos(yaw) * distance * Math.cos(pitch) - Math.sin(yaw) * .65 };
     playerCover.cameraEnd(end);
-    let nearest = 1;
-    for (const box of world.obstacles) { const hit = segmentBox(start, end, { ...box, hx: box.hx + .2, hz: box.hz + .2 }); if (hit !== null) nearest = Math.min(nearest, Math.max(.09, hit - .05)); }
+    start.y=Math.max(.35,start.y);end.y=Math.max(.35,end.y);
+    const nearest=smoothShoulderBoom(camera,shoulderClearance(start,end,world.obstacles),game.time,start,{reduced:!flatScreen});
     camera.position.set(start.x + (end.x - start.x) * nearest, Math.max(.35, start.y + (end.y - start.y) * nearest), start.z + (end.z - start.z) * nearest);
   }
   const ads=flatSightPose(optic,aimBlend);
@@ -1107,9 +1108,9 @@ function stepFrame(timestamp, xrFrame) {
   saberAudio?.update({active:audioActive,equipped:!!game.weapon.melee,extended:!!game.weapon.melee&&!!game.triggerHeld,
     sound:settings.sound,speed:game.bladeSpeed,swing:saberSwingSound});saberSwingSound=false;
   const heading=listenerHeading();
-  ambience?.update(dt,{active:audioActive,position:game.player,yaw:heading,indoorRange:game.mode==='training',
+  ambience?.update(dt,{acousticGame:game,active:audioActive,position:game.player,yaw:heading,indoorRange:game.mode==='training',
     moving:phase==='playing',elevation:game.player.elevation,onLift:!!game.player.onLift,liftSource:audioActive?movingLiftSource(game.lifts,game.time,game.player):null,
-    grounded:game.player.grounded,crouched:game.player.crouched,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),head:vr.mode==='xr'?world.renderer.xr.getCamera(world.camera).position:null},surface:walkingSurface(game),
+    grounded:game.player.grounded,crouched:game.player.crouched,probes:activeCampaignEnemies(game),enemyContext:{time:game.time,blocked:(a,b)=>game.blocked(a,b),surfaceAt:actor=>walkingSurface(game,{actor}),head:vr.mode==='xr'?world.renderer.xr.getCamera(world.camera).position:null},surface:()=>walkingSurface(game),
     ...(selectedMode==='breach'?{installations:BREACH_INSTALLATIONS,shelter:breachShelter(game.player),alarm:game.stage==='extraction'}:{})});
   setScreenMusic(['lobby','outfit'].includes(phase)?'menu':phase==='loading'?'loading':phase==='playing'?'gameplay':'paused',selectedMode==='campaign2'?2:1,settings.music!==false,{game,mode:selectedMode});
   if(audioContext)setWeaponCharge(audioContext,game.weapon.id,game.charge,audioActive&&settings.sound&&game.charge>.015);

@@ -151,6 +151,12 @@ export function updateLaserRoomAudio(ctx,game,head=null){
   const room=acousticRoomAt(game,enemyListener(game.player,head));
   if(room!==space.room){space.room=room;setAcousticTaps(space.acousticTaps,room,now);}
 }
+// A low-volume, feedback-free shared send for recorded contacts.
+export function laserRoomState(ctx){const s=ctx&&spaces.get(ctx);return s?{room:s.room,taps:s.acousticTaps?.lines.length??0}:null;}
+export function footfallReflection(ctx,game,head=null){
+ if(!ctx||ctx.state!=='running'||!game?.player)return null;
+ updateLaserRoomAudio(ctx,game,head);const space=spaces.get(ctx);return space?.enabled?space.reflections:null;
+}
 export function setLaserAudioEnabled(ctx,enabled){
   if(!ctx)return;
   registerCompanionFlightContext(ctx,!!enabled);

@@ -6,7 +6,7 @@
  const erreurs=[],journal=[],contextes=[],depart=performance.now();
  const depuis=()=>((performance.now()-depart)/1000).toFixed(1)+' s';
  const noter=(L,t,max)=>{if(L.length<max)L.push(depuis()+' · '+String(t).slice(0,240));};
- let actes=0,dessins=0,parImage=0,echantillon='pas encore lu',fps=0,panneau=null,puce=null,ouvertSeul=false,quitte=false;
+ let actes=0,dessins=0,parImage=0,echantillon='pas encore lu',fps=0,panneau=null,puce=null,ouvertSeul=false,quitte=false,phaseChargement='';
 
  // Suit les contextes graphiques : perte d'affichage et nombre de dessins.
  const obtenir=HTMLCanvasElement.prototype.getContext;
@@ -39,9 +39,9 @@
  // Un rechargement forcé par le système (mémoire) ne laisse aucune erreur : on garde une trace tant que la page est à l'écran.
  const CLE='pw-diag-vivant',page=location.pathname.split('/').pop()||'index.html';
  const lire=()=>{try{return JSON.parse(localStorage.getItem(CLE));}catch{return null;}};
- const vivant=v=>{try{if(v)localStorage.setItem(CLE,JSON.stringify({page,t:Date.now()}));else localStorage.removeItem(CLE);}catch{}};
+ const vivant=v=>{try{if(v)localStorage.setItem(CLE,JSON.stringify({page,t:Date.now(),phase:phaseChargement}));else localStorage.removeItem(CLE);}catch{}};
  const avant=lire();
- if(avant&&!document.hidden&&Date.now()-avant.t<60000){noter(journal,'le lancement précédent ('+avant.page+') s’est arrêté brutalement',12);setTimeout(signaler,0);}
+ if(avant&&!document.hidden&&Date.now()-avant.t<60000){noter(journal,'le lancement précédent ('+avant.page+') s’est arrêté brutalement'+(avant.phase?' · étape : '+avant.phase:''),12);setTimeout(signaler,0);}
  vivant(!document.hidden);
  addEventListener('pagehide',()=>{quitte=true;vivant(false);});addEventListener('pageshow',()=>{quitte=false;});
  document.addEventListener('visibilitychange',()=>vivant(!document.hidden));
@@ -90,6 +90,7 @@
    if(!perdu){L.push('texture maximale : '+gl.getParameter(gl.MAX_TEXTURE_SIZE)+' · ASTC : '+(gl.getSupportedExtensions()?.includes('WEBGL_compressed_texture_astc')?'oui':'non'));}
   }
   const chargement=document.getElementById('load-text')?.textContent;if(chargement)L.push('chargement : '+chargement);
+  if(phaseChargement)L.push('étape du démarrage : '+phaseChargement);
   L.push('','ERREURS ('+erreurs.length+')',...erreurs,'','JOURNAL ('+journal.length+')',...journal);
   return L.join('\n');
  }
@@ -127,7 +128,7 @@
  addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.code==='KeyD'){e.preventDefault();relever(()=>ouvrir());}},true);
  if(new URLSearchParams(location.search).get('diag')==='1')setTimeout(()=>relever(()=>ouvrir()),6000);
  veiller();
- window.__pwDiag={ouvrir,fermer,rapport,etat:()=>({erreurs:[...erreurs],journal:[...journal],noirs,parImage,echantillon})};
+ window.__pwDiag={ouvrir,fermer,rapport,phase(step){phaseChargement=String(step).slice(0,100);if(!document.hidden&&!quitte)vivant(true);},etat:()=>({erreurs:[...erreurs],journal:[...journal],noirs,parImage,echantillon})};
 })();
 
 // Standalone gallery, AR and epilogue also get the same flat-screen navigation.

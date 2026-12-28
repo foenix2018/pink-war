@@ -23,15 +23,15 @@ import {createRefugeCavern} from './aegis-refuge-cavern.js?v=vie-2';
 import {furnishResistanceBank} from './aegis-resistance-art.js';
 import {isLegacyApartmentWall} from './aegis-apartment-v3.js?v=carrelage-1';
 import {attachGalleyExhaust,GALLEY_EXHAUST_ID} from './aegis-canteen-exhaust.js';
-import {createForumWelcome} from './aegis-forum-welcome.js?v=accueil-2';
+import {createForumWelcome} from './aegis-forum-welcome.js?v=accueil-2-rd3';
 import {createCanteenArt} from './aegis-canteen-art.js?v=blender-1';
 import {createCourTree} from './aegis-cour-tree.js?v=vie-2';
-import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=forum-v1-antony-nu-1';
+import {AEGIS_LIFE,createRefugeLife,refugeLifePhase} from './aegis-refuge-life.js?v=forum-v1-antony-nu-1-rd3';
 import {bevelBox} from './geo.js';
-import {REFUGE_VENTS} from './aegis-refuge-acoustics.js';
+import {REFUGE_VENTS} from './aegis-refuge-acoustics.js?v=rd3';
 import {createMapInfoPanel} from './world-info-panel.js';
 import {aegisPlateFace,compactAegisPlateSize} from './aegis-wayfinding.js?v=1';
-import {AEGIS_FREIGHT_BAY,LOUNGE_SERVICE,LOUNGE_ENTRY_CONSOLE,ARCHIVE_INDEX,ARCHIVE_CHAIRS,lowBedRockCenterY,REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3';
+import {AEGIS_FREIGHT_BAY,LOUNGE_SERVICE,LOUNGE_ENTRY_CONSOLE,ARCHIVE_INDEX,ARCHIVE_CHAIRS,lowBedRockCenterY,REFUGE_DECKS,REFUGE_DOORS,REFUGE_HEIGHTS,REFUGE_ROOMS,REFUGE_STAIRS,REFUGE_STRUCTURE,REFUGE_DINING_CHAIRS,REFUGE_STAFF,REFUGE_PLANTERS,stairY} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3-rd3';
 import {createVX9Orbital} from './vx9-orbital.js';
 import {createNexusV9} from './nexus-v9.js';
 import {createVortexAR7} from './vortex-ar7.js';
@@ -115,6 +115,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
   s.name='AEGIS / plaque '+title;s.rotation.y=yaw;s.position.set(x,y,z);signs.push(s);root.add(s);
  }
  for(const deck of REFUGE_DECKS.slice(1)){
+  if(deck.id.startsWith('rd-'))continue;
   const {x1,x2,z1,z2,y}=deck,w=x2-x1,d=z2-z1,x=(x1+x2)/2,z=(z1+z2)/2;
   slab(concrete,x,y-.25,z,w,.45,d);
   box(steel,x,y-.30,z2,w,.17,.22);
@@ -783,6 +784,7 @@ export function createRefugeArt(T,materials,{low=false,finishes,apartmentV3=fals
  // Rim beams are tied into the existing deck thickness, with bolted splice
  // plates and support brackets outside the walkable volume.
  for(const deck of REFUGE_DECKS.slice(1)){
+  if(deck.id.startsWith('rd-'))continue;
   const {x1,x2,z1,z2,y}=deck,w=x2-x1;
   for(const z of [z1+.09,z2-.09]){
    box(steel,(x1+x2)/2,y-.31,z,w,.20,.15);

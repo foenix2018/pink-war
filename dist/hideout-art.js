@@ -18,7 +18,7 @@ import {loadAegisStairKit} from './aegis-stair-blender.js';
 import {loadOptionalAegisDecor} from './aegis-optional-decor.js';
 import {loadAegisArchiveKit} from './aegis-archive-blender.js';
 import {loadAegisLoungeKit} from './aegis-lounge-blender.js';
-import {loadAegisForumKit} from './aegis-forum-welcome.js?v=accueil-2';
+import {loadAegisForumKit} from './aegis-forum-welcome.js?v=accueil-2-rd3';
 import {loadAegisCanteenKit} from './aegis-canteen-art.js?v=blender-1';
 import {loadAegisCommandKit} from './aegis-operations-art.js?v=clinic-command-v1';
 import {loadAegisClinicKit} from './aegis-clinic-blender.js?v=formes-clinique-2';
@@ -44,13 +44,13 @@ import {removeObsoleteDistrictFaces,normalizeDistrictPlan} from './hideout-distr
 import {createHideoutDistrictArt} from './hideout-district-art.js?v=plaques-1';
 import {replaceHideoutBathroom} from './hideout-bathroom-renovation.js?v=private-audit-v1';
 import {createVie,loadAegisVie} from './aegis-vie.js';
-import {makeRefugeFloors} from './aegis-refuge-floors.js?v=refuge-dortoir-lylu-5';
+import {makeRefugeFloors} from './aegis-refuge-floors.js?v=refuge-dortoir-lylu-5-rd3';
 import {finishMaterial,loadAegisFinishMaps} from './aegis-material-finishes.js';
 import {parsePWM} from './blender-models.js';
 import {createHideoutEnhancements,diversifyHideoutScreens} from './hideout-enhancements.js?v=homepod-direct-1';
 import {extendAegisLayout,removeOriginalSideWalls,createAegisExpansion} from './hideout-aegis.js?v=formes-clinique-2';
-import {extendRefugeLayout} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3';
-import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-dortoir-lylu-5-raccords-3-antony-nu-1';
+import {extendRefugeLayout} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3-rd3';
+import {createRefugeArt} from './aegis-refuge-art.js?v=refuge-dortoir-lylu-5-raccords-3-antony-nu-1-rd3';
 import {createApartmentDetail} from './aegis-apartment-detail.js?v=chambres-eteintes-2';
 import {createAegisRoomFixtures,retireAegisRoomFixtures} from './aegis-room-fixtures.js?v=atelier-mur-nord-2';
 import {createNanoWorkshopArt} from './nano-workshop-art.js';
@@ -200,7 +200,7 @@ export async function loadHideoutArt(T,{onProgress=()=>{},low=false,webgpu=false
  const workshopFrame=attachWorkshopBench(workshop.root);root.add(workshopFrame);
  const workshopChair=createWorkshopChair(T,{low});root.add(workshopChair.root);
  const contacts=addHideoutContacts(T,root,layout);onProgress(.80,'Armes et tenues originales');
- const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=spheres-hall-2'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=chambres-coulissantes-v1')]);
+ const [{loadHideoutShowcase},{createHideoutCity},{createHideoutDoors}]=await Promise.all([import('./hideout-showcase-assets.js?v=spheres-hall-2-mission-cycle-1'),import('./hideout-city.js?v=exterior-only-1'),import('./hideout-doors.js?v=chambres-coulissantes-v1')]);
  let city=null,cityPending=null,cityFailed=false,cityDisposed=false,cityIsOverview=false,citySuspended=false,cityEpoch=0;
  const windowMap=materials.get('Panorama Vesper')?.map;
  function startExterior(){

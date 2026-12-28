@@ -1,7 +1,7 @@
 import {FORUM_BRIDGE_DECKS,FORUM_BRIDGE_STAIR,FORUM_BRIDGE_ROUTE,forumStairAt,forumStairHeight} from './aegis-forum-bridge.js';
 import {UPPER_GALLERY_HEIGHTS,UPPER_GALLERY_DECKS,UPPER_GALLERY_FLIGHTS,UPPER_GALLERY_CONNECTIONS,upperGallerySurfaces,upperStairContains,upperStairHeight} from './aegis-upper-gallery-layout.js?v=refuge-dortoir-lylu-1-raccords-3';
 import {footprintContains} from './world-collision.js';
-import {REFUGE_DECKS,REFUGE_HEIGHTS,REFUGE_STAIRS,insideRefugeRect,stairAt,stairY} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3';
+import {REFUGE_DECKS,REFUGE_HEIGHTS,REFUGE_STAIRS,insideRefugeRect,stairAt,stairY} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3-rd3';
 
 // A compact, precomputed navigation grid for the furnished refuge. World units = metres.
 export function createHideoutNavigation(layout,options={}){

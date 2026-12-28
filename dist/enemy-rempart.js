@@ -1,6 +1,6 @@
 import {createImpactMotion} from './enemy-body-response.js';
 import * as T from './vendor/three.webgpu.min.js';
-import {reco1Assets} from './reco1-assets.js';
+import {reco1MotionAssets} from './reco1-assets.js';
 import {createReco1Pose} from './reco1-pose.js';
 import {enemyScale} from './enemy-combat.js';
 import {enemyAlertState,ENEMY_OPTICS} from './enemy-alert.js';
@@ -21,7 +21,7 @@ function footSupportPoints(detail,chassisFinish){
  supportCache.set(key,supports);return supports;
 }
 export function createRempart({elite=false,environment=null,detail='high',chassisFinish=null}={}){
- const asset=reco1Assets(),states={motion:'idle',aim:false,mode:'patrol'},root=new T.Group(),visual=new T.Group();
+ const asset=reco1MotionAssets(),states={motion:'idle',aim:false,mode:'patrol'},root=new T.Group(),visual=new T.Group();
  const armRest=new Map(),aimQ=new T.Quaternion(),parentQ=new T.Quaternion(),point=new T.Vector3(),shoulderPoint=new T.Vector3(),direction=new T.Vector3(),delta=new T.Quaternion();
  const isM12=chassisFinish==='m12';
  let bodyBind=null,lastEnemy=null;const bodyMotion=new T.Matrix4(),weaponOffset={x:0,y:0,z:0};

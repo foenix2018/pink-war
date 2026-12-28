@@ -1,3 +1,4 @@
+import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
 // Convergence V32: reuse actual campaign equipment and movement presentation.
 // This adapter neither adds geometry to the level nor creates new player assets.
 import {installPinkWarsSoldier} from './level2-player.js';
@@ -62,13 +63,13 @@ export function createV32Player(T,scene,camera,game,characterId='ghju',{notice=(
     camera.fov=normal+(optic?(magnifiedFov(normal,optic.magnification)-normal)*ads:0);
     camera.rotation.set(pitch+feel.state.pitch*.18,cameraYaw+feel.state.yaw*.07,0,'YXZ');
     const stance=visualStance(camera,p,game.time,{obstacles,standing:eye,tracked:climbing});
-    if(view==='fps'||climbing){camera.position.set(p.x,p.elevation+eye-.55*stance,p.z);if(!climbing)applyFPSCameraMotion(camera,game,{player:p,yaw,velocity:position===game.player?game.playerVelocity:presentationVelocity});else camera.userData.fpsMotion?.driver.reset();}
+    if(view==='fps'||climbing){resetShoulderBoom(camera);camera.position.set(p.x,p.elevation+eye-.55*stance,p.z);if(!climbing)applyFPSCameraMotion(camera,game,{player:p,yaw,velocity:position===game.player?game.playerVelocity:presentationVelocity});else camera.userData.fpsMotion?.driver.reset();}
     else{
       const start={x:p.x,y:p.elevation+eye-.2-.45*stance,z:p.z},dist=4.2;
       const end={x:p.x+Math.sin(yaw)*dist*Math.cos(pitch)+Math.cos(yaw)*.65,y:start.y-Math.sin(pitch)*dist,z:p.z+Math.cos(yaw)*dist*Math.cos(pitch)-Math.sin(yaw)*.65};
       cover.cameraEnd(end);
-      let near=1;
-      for(const b of obstacles){if(!b||!Number.isFinite(b.hx+b.hz+b.height))continue;const t=segmentBox(start,end,{...b,hx:b.hx+.2,hz:b.hz+.2});if(t!==null)near=Math.min(near,Math.max(.09,t-.05));}
+      start.y=Math.max(p.elevation+.35,start.y);end.y=Math.max(p.elevation+.35,end.y);
+      const near=smoothShoulderBoom(camera,shoulderClearance(start,end,obstacles),game.time,start);
       camera.position.set(start.x+(end.x-start.x)*near,Math.max(p.elevation+.35,start.y+(end.y-start.y)*near),start.z+(end.z-start.z)*near);
     }
     camera.updateProjectionMatrix();camera.updateMatrixWorld(true);visibility();return camera;

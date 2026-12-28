@@ -1,7 +1,8 @@
+import {enemyListener} from './enemy-audio-profiles.js';
 import {smoothLoop} from './nature-audio.js';
 export function zoneMix(p,yaw=0,{done=[],obstacles=[],trace=null}={},sources,locate,roof){
  if(!p)return {shelter:0,sources:[]};
- const room=locate(p.x,p.z),ear=(p.elevation||0)+1.55,flags=new Set(done),shelter=roof(room)?.91:0;
+ const room=locate(p.x,p.z),ear=enemyListener(p).y,flags=new Set(done),shelter=roof(room)?.91:0;
  const ranked=sources.filter(s=>(!s.on||s.on.every(k=>flags.has(k)))&&(!s.off||!s.off.every(k=>flags.has(k)))).map(s=>{
  const dx=s.x-p.x,dz=s.z-p.z,dist=Math.hypot(dx,dz,s.y-ear),different=room!==s.room;if(dist>=s.r)return {...s,level:0};
  const blocked=!!trace&&obstacles.some(o=>{if(o.walkableSurface||o.height<.3)return false;const hit=trace({x:p.x,y:ear,z:p.z},{x:s.x,y:s.y,z:s.z},o);return hit!==null&&hit>.015&&hit<.96;});

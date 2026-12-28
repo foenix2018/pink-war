@@ -1,3 +1,4 @@
+import {reco1MotionAssets} from './reco1-assets.js';
 import {updateRobotOptic} from './enemy-optical-vfx.js';
 import {trackAnimatedArmor} from './armor-contact.js';
 import {addRPT17RefBody,addRPT17RefLeg,addRPT17RefTools,RPT17_REF_TOOL_PIVOTS,RPT17_REF_REVISION} from './rpt17-reference.js';
@@ -59,8 +60,13 @@ const probeDuct=new T.TorusGeometry(.205,.038,6,24),probeRim=new T.TorusGeometry
 // mechanical forms. Small fittings are merged; no material or
 // geometry is allocated per animation frame, even when a portal spawns a full wave.
 class EnemyAssembly extends Assembly {
+  constructor(boxCache){super();this.boxCache=boxCache;}
   box(material,size,position=[0,0,0],rotation=[0,0,0],radius=.006,shadow=true){
-    const geometry=Math.min(...size)<.025?new T.BoxGeometry(...size):bevelBox(...size,radius,1);
+    // During one template bake, symmetric/repeated fittings have identical
+    // immutable source buffers. Assembly.add still makes the transformed copy.
+    const simple=Math.min(...size)<.025,key=size.join(':')+':'+(simple?'box':radius);
+    let geometry=this.boxCache.get(key);
+    if(!geometry){geometry=simple?new T.BoxGeometry(...size):bevelBox(...size,radius,1);this.boxCache.set(key,geometry);}
     return this.add(geometry,material,matrix(position,rotation),shadow);
   }
   limb(material,a,b,r1,r2=r1,shadow=true){
@@ -86,7 +92,7 @@ function bakeRig(assemblies){
   }
   return [...batches.values()].map(items=>{
     const geometry=merge(items.map(item=>item.geometry)),count=geometry.attributes.position.count;
-    const indices=new Uint16Array(count*4),weights=new Float32Array(count*4);let offset=0;
+    const indices=new Float32Array(count*4),weights=new Float32Array(count*4);let offset=0;
     for(const item of items)for(let i=0;i<item.geometry.attributes.position.count;i++){
       indices[offset*4]=item.bone;weights[offset*4]=1;offset++;
     }
@@ -153,9 +159,9 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawle
     const armor=form==='scuttler'?crawlerFrame:form==='spectre'?spectreFrame:form==='brute'?bruteFrame:form==='listener'?listenerFrame:(form==='stalker'||form==='synth')?(elite?posterHeavy:posterFrame):elite?heavyFrame:frame,dark=mechanism;
     const glow=(form==='scuttler'||form==='spectre'||form==='stalker'||form==='synth')?spectreSignal:form==='listener'?listenerSignal:ranged?mats.cyan:form==='scuttler'?mats.rose:form==='seer'?(mats.pale||mats.cyan):mats.violet;
     const optics=new T.MeshBasicMaterial({color:ENEMY_OPTICS.idle,toneMapped:false});if(form==='listener')optics.color.setHex(0xff302a);optics.name=form==='brute'?'BRUTE / scarlet thoracic reactor':'ORDRE independent optics';
-    const bones=[],assemblies=[],legRig=[],armRig=[],rotors=[],crawlerTools=[];let probeHead=null,probeSignal=null,groundGun=null,gunSignal=null,humanoid=null;
+    const boxCache=new Map(),bones=[],assemblies=[],legRig=[],armRig=[],rotors=[],crawlerTools=[];let probeHead=null,probeSignal=null,groundGun=null,gunSignal=null,humanoid=null;
     function bone(name,position,parent=-1){bones.push({name,position,parent});return bones.length-1;}
-    function assembly(index){const a=new EnemyAssembly();assemblies.push({assembly:a,bone:index});return a;}
+    function assembly(index){const a=new EnemyAssembly(boxCache);assemblies.push({assembly:a,bone:index});return a;}
     const probe=form==='probe',crawler=form==='scuttler',pelvis=bone('pelvis',[0,probe?.55:crawler?.73:HUMAN_REFERENCE.joints.LeftUpLeg[1],0]);
     const thorax=(probe||crawler)?pelvis:bone('thorax',[0,HUMAN_REFERENCE.joints.Spine2[1]-HUMAN_REFERENCE.joints.LeftUpLeg[1],HUMAN_REFERENCE.joints.Spine2[2]],pelvis),a=assembly(thorax);
 
@@ -246,6 +252,14 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawle
     cache.set(key,result);return result;
   }
 
+  function warmTemplate(elite=false,ranged=false,form='stalker'){
+    if(!['stalker','scuttler','brute','probe','listener','synth','spectre'].includes(form))return false;
+    if(form==='stalker')ranged=true;
+    if(form==='spectre')ranged=false;
+    const key=`${form}:${elite?1:0}:${ranged?1:0}`;
+    if(cache.has(key))return false;
+    template(elite,ranged,form);if(form!=='probe'&&form!=='scuttler')reco1MotionAssets();return true;
+  }
   function create(elite=false,ranged=false,form='stalker'){
     if(form==='sp09')return createSP09({detail,profile:ENEMY_PROFILES.sp09,fallback:()=>create(false,true,'stalker')});
     if(form==='sentinel'){
@@ -516,5 +530,5 @@ export function createEnemyFactory(mats,{detail='high',chassisFinish=null,crawle
     if(probe)installProbeS19V3(root,pelvis,{showOpenDucts:chassisFinish==='m12'});
     return root;
   }
-  return {create(...args){const actor=create(...args),animate=actor.userData.animate;if(animate)actor.userData.animate=(...pose)=>{const entity=pose[3],time=pose[4]??pose[0];updateRobotOptic(actor,time,(entity?.hp??1)<=0||entity?.iemUntil>time);if(entity?.id!=null)trackAnimatedArmor(entity,actor);if(entity?.iemUntil>time)return;return animate.apply(actor.userData,pose);};return actor;}};
+  return {warmTemplate,create(...args){const actor=create(...args),animate=actor.userData.animate;if(animate)actor.userData.animate=(...pose)=>{const entity=pose[3],time=pose[4]??pose[0];updateRobotOptic(actor,time,(entity?.hp??1)<=0||entity?.iemUntil>time);if(entity?.id!=null)trackAnimatedArmor(entity,actor);if(entity?.iemUntil>time)return;return animate.apply(actor.userData,pose);};return actor;}};
 }

@@ -1,3 +1,8 @@
+import {requireMissionCycleEntry} from './refuge-mission-entry.js';
+await requireMissionCycleEntry(8,'sables-muets');
+import {missionReturnURL,readRefugeCycle,cycleEnforced} from './refuge-mission-cycle.js';
+import {resetShoulderBoom,smoothShoulderBoom} from './shoulder-camera-boom.js';
+import {frameDelta} from './frame-timing.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {visualStance} from './posture-visual.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
@@ -38,7 +43,7 @@ import {createPlayerCover} from './player-cover.js';
 import {createSceneCeilingProbe} from './player-ceiling.js';
 import {createFireBuffer} from './fire-input.js';
 import {createSurfaceSteps} from './surface-steps.js';
-import {playEnemyEvent,playLaserShot,loadCombatSamples,loadRealLaserSample} from './laser-sound.js';
+import {playEnemyEvent,playLaserShot,loadCombatSamples,loadRealLaserSample,footfallReflection,laserRoomState} from './laser-sound.js';
 import {createCompanionSkills} from './companion-skills.js';
 import {createCompanionMenu} from './companion-menu.js';
 import {createArmorFeedback,MELEE_POSE} from './armor-feedback.js';
@@ -142,7 +147,7 @@ function audioReady(){
  if(settings.sound===false)return;if(audio){void audio.resume().catch(()=>{});return;}
  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
  try{
-  audio=new C();foley=createSurfaceSteps(audio,{fetchFile:(u,init)=>/\/(sand-|metal-|stone-)/.test(u.pathname)?fetch(u,init):Promise.reject()});void foley.load();
+  audio=new C();foley=createSurfaceSteps(audio,{surfaces:['sand','metal','stone']});void foley.load();
   let buf=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),d=buf.getChannelData(0),v=0;for(let i=0;i<d.length;i++){v=(v+Math.random()*.032-.016)*.984;d[i]=v*2;}
   const noise=audio.createBufferSource();noise.buffer=buf;noise.loop=true;wind=audio.createGain();wind.gain.value=.18;windFilter=audio.createBiquadFilter();windFilter.type='lowpass';windFilter.frequency.value=850;noise.connect(windFilter);windFilter.connect(wind);wind.connect(audio.destination);noise.start();
   if(phase==='gallery')preloadServiceDoor();void loadRealLaserSample(audio);void loadCombatSamples(audio);void audio.resume().catch(()=>{});
@@ -189,6 +194,7 @@ function initScene(s,next){
  game.playerCeiling=next==='gallery'?createSceneCeilingProbe(T,s):()=>null;
  p.worldBounds=next==='gallery'?{minX:-24,maxX:24,minZ:-3,maxZ:89.25}:traversal.bounds;
  syncSolids();
+ game.acousticRoomAt=eye=>phase==='surface'?'outdoor':eye.z<31?'corridor':eye.y>12.5&&upperCaveKit?.m21UpperCaveFloor(eye.x,eye.z)!=null?'corridor':'hall';
  game.campaignVisualCover=(p)=>phase==='gallery'&&(p.z<32||!gallery.read().power)&&!lampOn&&p.crouched;
 }
 function normalizeSolid(b){return b.baseY===undefined?b:{...b,y:b.baseY};}
@@ -211,17 +217,18 @@ async function advanceInterlude(vr=false){
  if(step!==7||!exitReached)return;
  const incoming=new URLSearchParams(location.search);if(vr)incoming.set('vr','1');
  if(vr)try{await xr.exit();}catch{return;}
- location.assign(sablesChapter9URL(hero,incoming));
+ location.assign(missionReturnURL(hero,{level:8,beat:'sables-muets',search:incoming,suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex})||sablesChapter9URL(hero,incoming));
 }
 function showInterludeEnd(){
  if(step!==7||!exitReached||reading)return;
  reading=true;stableReset();document.exitPointerLock?.();
+ const mandatory=missionReturnURL(hero,{level:8,beat:'sables-muets',suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});if(mandatory){nextChapter.href=mandatory;nextChapter.textContent='Retour au refuge';}
  if(xr?.active){xr.showJournal({stamp:'INTERLUDE TERMINÉ',title:'Signal coupé',lines:[SABLES_SUCCESS,SABLES_NEXT],choices:[
-  {label:'CHAPITRE 03',action:()=>void advanceInterlude(true)},
+  {label:'RETOUR AU REFUGE / CHAPITRE 09',action:()=>void advanceInterlude(true)},
   {label:'RESTER DANS LA GALERIE',action:()=>xr.closeJournal()}]},closeInterlude);
  }else{finishPanel.showModal();nextChapter.focus();}
 }
-nextChapter.addEventListener('click',()=>{nextChapter.href=sablesChapter9URL(hero,location.search);});
+nextChapter.addEventListener('click',()=>{nextChapter.href=missionReturnURL(hero,{level:8,beat:'sables-muets',suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex})||sablesChapter9URL(hero,location.search);});
 $('interlude-stay').onclick=closeInterlude;
 finishPanel.addEventListener('cancel',e=>{e.preventDefault();closeInterlude();});
 function updateBroadcast(){
@@ -230,9 +237,9 @@ function updateBroadcast(){
  gallery?.setBroadcast(enabled);
  if(!enabled)patrols?.closeRelay();
 }
-function stableReset(){suitLock.clear();held=fireEdge=aimHeld=crouch=queuedJump=false;fire.reset();keys.clear();pad.reset();touch?.reset();tracks.reset();}
+function stableReset(){suitLock.clear();held=fireEdge=aimHeld=crouch=queuedJump=false;fire.reset();keys.clear();pad.reset();touch?.reset();tracks.reset();foley?.pause();}
 function newGame(){
- skills.reset();fieldRadio=createFieldRadio();patrols=null;ascent=null;alarmCleared=false;serviceDoorVoice?.stop();serviceDoorVoice=null;game=new ArenaGame([],Math.random,traversal,hero);game.configureWeaponAccess({mode:'campaign',level:2});game.enableArmorShield();game.enableProjectedShields();
+ skills.reset();fieldRadio=createFieldRadio();patrols=null;ascent=null;alarmCleared=false;serviceDoorVoice?.stop();serviceDoorVoice=null;game=new ArenaGame([],Math.random,traversal,hero);game.configureWeaponAccess({mode:'campaign',level:cycleEnforced()&&readRefugeCycle(hero)?.phase==='deployed'&&readRefugeCycle(hero)?.beat==='sables-muets'?8:2});game.enableArmorShield();game.enableProjectedShields();
  game.toSpawn=0;game.spawned=0;game.nextWave=Infinity;game.ordreTroopers=false;game.campaignArrivalPolicy=true;
  weapon.userData.setVariant(game.weaponIndex);
 }
@@ -557,6 +564,7 @@ function tickHack(dt){
 }
 function openArchiveTerminal(){
  openFile='archive';reading=true;stableReset();document.exitPointerLock?.();
+ const mandatory=missionReturnURL(hero,{level:8,beat:'sables-muets',suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});if(mandatory){nextChapter.href=mandatory;nextChapter.textContent='Retour au refuge';}
  if(xr?.active){
   const show=index=>{
    const args=archiveKit.archiveJournal(index,{change:show,copy(){copyArchive();xr.closeJournal();},close:()=>xr.closeJournal()});
@@ -599,7 +607,7 @@ function descent(dt){
 }
 function camera(){
  lamp.intensity=lampOn&&phase!=='descent'?(phase==='gallery'?41:27):0;
- if(xr?.active){xr.syncPose();const eye=renderer.xr.getCamera();if(lamp.parent!==scene){scene.add(lamp);scene.add(lamp.target);}
+ if(xr?.active){resetShoulderBoom(cam);xr.syncPose();const eye=renderer.xr.getCamera();if(lamp.parent!==scene){scene.add(lamp);scene.add(lamp.target);}
   eye.getWorldPosition(lamp.position);const f=new T.Vector3();eye.getWorldDirection(f);lamp.target.position.copy(lamp.position).addScaledVector(f,6);return;}
  if(lamp.parent!==cam){cam.add(lamp,lamp.target);lamp.position.set(.13,-.085,.06);lamp.target.position.set(.01,-.16,-5);}
  const p=game.player,h=blue?1.71:1.61,eye=p.elevation+h-.53*visualStance(cam,p,game.time,{obstacles:game.obstacles,standing:h,drop:.53});
@@ -608,9 +616,11 @@ function camera(){
  cam.rotation.set(pitch,yaw,0,'YXZ');cam.position.set(p.x,eye,p.z);
  if(third){
   const a={x:p.x,y:eye-.12,z:p.z},b={x:p.x+Math.sin(yaw)*3.2+Math.cos(yaw)*.54,y:eye-Math.sin(pitch)*3.2,z:p.z+Math.cos(yaw)*3.2-Math.sin(yaw)*.54};cover.cameraEnd(b);
-  let t=1;for(const o of colliders){const hit=shotIntersection(a,b,{...o,hx:o.hx+.18,hz:o.hz+.18});if(hit!==null)t=Math.min(t,Math.max(.05,hit-.05));}
+  let t=1;for(const o of colliders){const hit=shotIntersection(a,b,{...o,hx:o.hx+.18,hz:o.hz+.18});if(hit!==null)t=Math.min(t,Math.max(0,hit-.05));}
+  t=smoothShoulderBoom(cam,t,game.time,a);
   cam.position.set(a.x+(b.x-a.x)*t,Math.max(p.elevation+.45,a.y+(b.y-a.y)*t),a.z+(b.z-a.z)*t);
  }
+ if(!third)resetShoulderBoom(cam);
  if(!third)applyFPSCameraMotion(cam,game,{yaw,active:running&&phase!=='descent'});
  cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
  lamp.intensity=lampOn&&phase!=='descent'?(phase==='gallery'?41:27):0;
@@ -689,11 +699,11 @@ const pauseUI=createPauseMenu({title:'LES SABLES MUETS',canOpen:()=>running&&!re
 pauseUI.setVisible(false);
 async function restart(){stateWrite();save(saveKey,'{}');await checkpoint({phase:'surface'});}
 function update(dt){
- if(phase==='descent'){suitLock.clear();descent(dt);return;}
+ if(phase==='descent'){tracks.reset();foley?.pause();suitLock.clear();descent(dt);return;}
  const xc=xr?.active?xr.controls:null,c=xc?{moveX:xc.x,moveZ:xc.z,jump:xc.jump,jumpPressed:xc.jumpPressed,interact:xc.interact,aim:xc.aim,fire:xc.fire,sprint:xc.sprint,melee:xc.melee,charge:xc.charge}:pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden}),t=touch.state;
  if(c.companion)skillMenu.setOpen(!skillMenu.isOpen);
- if(finishPanel.open){suitLock.clear();if(c.pause)closeInterlude();else if(c.interact)void advanceInterlude();return;}
- if(paused||reading||hud.isOpen||skillMenu.isOpen){suitLock.clear();return;}
+ if(finishPanel.open){tracks.reset();foley?.pause();suitLock.clear();if(c.pause)closeInterlude();else if(c.interact)void advanceInterlude();return;}
+ if(paused||reading||hud.isOpen||skillMenu.isOpen){tracks.reset();foley?.pause();suitLock.clear();return;}
  if(c.pause){pause();return;}if(c.interact)interact();if(phase==='descent'||reading)return;
  if(c.next)game.cycleWeapon();if(c.reload)game.reload();
  const sens=Number(settings.sensitivity)||1;
@@ -720,13 +730,14 @@ function update(dt){
  snapActors(dt,Math.hypot(x,z)>.1,sprint,firing);
  heroAudio.update(game,settings.sound!==false);
  skills.update(dt,{game});skills.flushEffects(armor);skillMenu.refresh();
- const p=game.player,foot=tracks.step(p,yaw,sprint,phase==='surface'&&shaftDist(p.x,p.z)>5.9);
- if(foot){
+ const p=game.player,contact=tracks.step(p,yaw,dt,phase==='surface'&&shaftDist(p.x,p.z)>5.9);
+ const reflection=settings.sound!==false?footfallReflection(audio,game):null;
+ if(contact){
   const upperSand=phase==='gallery'&&p.elevation>11.5&&upperCave?.sandUnder(p.x,p.z,p.elevation);
   const surface=phase==='surface'||upperSand?'sand':p.z<31||upperCaveKit?.m21UpperCaveFloor(p.x,p.z)!=null&&p.elevation>10?'stone':'metal';
-  if(audio)foley.play(surface,{destination:audio.destination,crouched:p.crouched,speed:Math.hypot(game.planarVelocity.x,game.planarVelocity.z),foot});
+  if(audio&&settings.sound!==false)foley.play(surface,{destination:audio.destination,...contact,landing:contact.kind==='landing',reflection});
   const kind=(phase==='surface'&&shaftDist(p.x,p.z)>5.9)||upperSand?'sand':phase==='gallery'&&p.z<30.7?'dirt':null;
-  dust.step(p,yaw,foot,kind,sprint);
+  if(contact.kind==='step')dust.step(p,yaw,contact.foot,kind,sprint);
  }
  dust.update(dt);
  for(const e of game.drainEvents()){
@@ -752,8 +763,8 @@ function update(dt){
  hud.setGuide(guideMine());hud.setContext(near()?.[1]);hud.update(game,{journalPosition:{x:p.x,z:p.z}});
 }
 function render(t,frame){
- if(!last)last=t;const dt=Math.min(.06,(t-last)/1000);last=t;
- if(document.hidden||!running||switching)suitLock.clear();
+ if(!last)last=t;const dt=frameDelta((t-last)/1000,!!xr?.active);last=t;
+ if(document.hidden||!running||switching){tracks.reset();foley?.pause();suitLock.clear();}
  if(document.hidden)return;
  if(running&&!switching){if(xr?.active&&frame)xr.input(frame,dt);update(dt);if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}updateCampaignOptics(T,renderer,scene,cam,{enabled:running&&!switching&&!paused&&!reading&&!xr?.active,walls:game?.obstacles||[],floor:game?.player?.elevation,mobile:profile.phone||profile.economy});if(xr?.active||(!paused&&!reading))renderer.render(scene,cam);}
 }
@@ -772,6 +783,8 @@ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElemen
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&!paused&&!reading&&phase!=='descent'){
  yaw-=e.movementX*.00235*(settings.sensitivity||1);pitch=clamp(pitch-e.movementY*.00235*(settings.sensitivity||1),-1.30,1.25);
  }});
+document.addEventListener('keydown',audioReady,{passive:true});
+document.addEventListener('touchend',audioReady,{passive:true,capture:true});
 document.addEventListener('keydown',e=>{
  if(!running||paused||finishPanel.open)return;
  if(reading){
@@ -787,13 +800,13 @@ document.addEventListener('keydown',e=>{
  }
  keys.add(e.code);
 });
-document.addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',stableReset);
+document.addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',stableReset);document.addEventListener('visibilitychange',()=>{if(document.hidden){tracks.reset();foley?.pause();}});
 try{if(params.get('fresh')!=='1'&&JSON.parse(read(saveKey,'null'))?.phase==='gallery')$('start').textContent='Reprendre l’interlude';}catch{}
 $('start').disabled=false;$('status').textContent=rendererLabel(renderer)+' · '+(low?'profil léger':'prêt à jouer');
 $('start').onclick=async()=>{audioReady();$('start').disabled=true;try{await checkpoint(params.get('fresh')==='1'?{phase:'surface'}:null);}catch(e){$('status').textContent='Réessaie le chargement du secteur.';$('start').disabled=false;console.error(e);}};
 void installPinkWarsSoldier(T,desert.scene,hero,mats).then(r=>{rig=r;scene.add(r.model.root);r.model.root.visible=false;}).catch(e=>console.warn('Sables / modèle 3P',e));
 if(qa)window.__PINK_M21={
- state:()=>({damageFX:enemyDestructionFX?.stats(),suit:game?.hideoutArmorLevel,jetpack:game?.player.jetpackActive,boundary:perimeter.stats(),dust:dust.stats(),surface:desert.sandStats,obstacles:colliders.length,hero,phase,step,card,scanFound,wallScan:mineReader.active?mineReader.progress:null,bulkhead,egressOpened,exitReached,noxPlan,noxDecoded,hack:hack?.mode??null,radio:fieldRadio.read(),gateClear:mine?.clear,tracks:tracks.count,game:!!game,running,pose:game&&{x:game.player.x,z:game.player.z,y:game.player.elevation},lampOn,signal:game&&signal(shaftDist(game.player.x,game.player.z)),archive:journal,models:!!rig,enemies:game?.enemies.map(e=>({id:e.id,form:e.form,x:e.x,z:e.z,y:e.elevation,ambush:!!e.isServiceAmbush,wave:e.serviceWave??0,source:e.serviceSource,visible:enemyMeshes.get(e.id)?.visible,modelLoaded:e.form!=='trooper'||!!enemyMeshes.get(e.id)?.userData.state?.actor,grounded:e.grounded,rotors:e.rotorHp})),power:gallery?.read(),stats:gallery?.stats,patrols:patrols?.stats(),ascent:ascent?.stats(),upperCave:upperCave?.stats,mineStats:mine?.stats,audio:foley?.stats(),draws:renderer.info.render.calls}),
+ state:()=>({damageFX:enemyDestructionFX?.stats(),suit:game?.hideoutArmorLevel,jetpack:game?.player.jetpackActive,boundary:perimeter.stats(),dust:dust.stats(),surface:desert.sandStats,obstacles:colliders.length,hero,phase,step,card,scanFound,wallScan:mineReader.active?mineReader.progress:null,bulkhead,egressOpened,exitReached,noxPlan,noxDecoded,hack:hack?.mode??null,radio:fieldRadio.read(),gateClear:mine?.clear,tracks:tracks.count,game:!!game,running,pose:game&&{x:game.player.x,z:game.player.z,y:game.player.elevation},lampOn,signal:game&&signal(shaftDist(game.player.x,game.player.z)),archive:journal,models:!!rig,enemies:game?.enemies.map(e=>({id:e.id,form:e.form,x:e.x,z:e.z,y:e.elevation,ambush:!!e.isServiceAmbush,wave:e.serviceWave??0,source:e.serviceSource,visible:enemyMeshes.get(e.id)?.visible,modelLoaded:e.form!=='trooper'||!!enemyMeshes.get(e.id)?.userData.state?.actor,grounded:e.grounded,rotors:e.rotorHp})),power:gallery?.read(),stats:gallery?.stats,patrols:patrols?.stats(),ascent:ascent?.stats(),upperCave:upperCave?.stats,mineStats:mine?.stats,audio:foley?.stats(),acoustics:laserRoomState(audio),draws:renderer.info.render.calls}),
  walk:(x,z,count=1)=>{yaw=Math.atan2(game.player.x-x,game.player.z-z);for(let i=0;i<count;i++){keys.add('KeyW');update(1/60);}keys.delete('KeyW');},
  locate:(x,z,a)=>{pose(x,z,a??yaw);perimeter.update(game.player,phase==='surface');camera();},
  seek:(i)=>{if(phase!=='descent')throw Error('not descending');for(let k=0;k<i;k++)descent(.08);},

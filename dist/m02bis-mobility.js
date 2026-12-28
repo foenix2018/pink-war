@@ -1,3 +1,4 @@
+import {frameDelta} from './frame-timing.js';
 import {clipAscent,stopAtCeiling} from './player-ceiling.js?v=1';
 import {m02bisReboundWalls} from './m02bis-structure.js';
 import {ARMOR_STAGES,suitCapabilities} from './armor-progression.js';
@@ -37,6 +38,9 @@ export function mobilityCeiling(x,z,floor,stage){
  return Infinity;
 }
 export function updateM02bisMobility(a,p,dt,{jump=false,jumpPressed=false,crouchToggle=false,physicalCrouch=null,blocked=false,sprinting=false,stage=0,suit=1,verified=null,ceilingProbe=null}={}){
+ // Use the same elapsed time for cooldowns, jump and thrust; the caller
+ // passes the smaller XR budget. The vertical solver still sweeps at 120 Hz.
+ dt=frameDelta(dt);
  const down=!blocked&&(jump||jumpPressed),edge=!blocked&&(jumpPressed||down&&!a.jumpHeld);
  a.jumpHeld=down;
  const cap=suitCapabilities(suit);
@@ -69,7 +73,7 @@ export function updateM02bisMobility(a,p,dt,{jump=false,jumpPressed=false,crouch
  }
  const ceiling=Math.max(0,clearance-bodyHeight(a.crouched));
  if(kind&&ceiling<=.015){a.verticalSpeed=a.jumpImpulseX=a.jumpImpulseZ=0;a.grounded=true;a.jetpackArmed=a.jetpackActive=false;return null;}
- let remaining=Math.min(.066,Math.max(0,dt));
+ let remaining=dt;
  while(remaining>1e-8){
   const step=Math.min(remaining,1/120);remaining-=step;
   updateJetpack(a,step,down);

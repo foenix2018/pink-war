@@ -1,3 +1,4 @@
+import {cutRefugeRDGroup} from './aegis-rd-portal.js';
 import {collectCampaignLamps} from './planque-lens.js?v=4-campaign';
 // Décors calculés dans Blender (chapitre 18 : tools/blender/m18, chapitre 1 : tools/blender/m01, Creuset : tools/blender/creuset) : géométrie, lumière et reflets.
 // Surfaces planes : lightmap. Détails : éclairage par sommet. Aucune lampe à calculer en jeu.
@@ -63,9 +64,12 @@ export function lireZone(buffer,options){
   if(g.c2!=null){const s=new Uint8Array(buffer,base+g.c2,n*3),v=out.vive=new Uint8Array(n*4);for(let i=0;i<n;i++){v[i*4]=s[i*3];v[i*4+1]=s[i*3+1];v[i*4+2]=s[i*3+2];}}
   if(g.l!=null)out.uv1=new Uint16Array(buffer.slice(base+g.l,base+g.l+n*4));
   const index=new Uint32Array(buffer.slice(base+g.i,base+g.i+g.ni*4)),ids=n<65536?Uint16Array.from(index):index;
-  g.arrays=out;g.morceaux=g.part?[ids]:decoupe(position,ids,pw,options);
+  const cut=options?.rdPortal?cutRefugeRDGroup(out,ids,pw):{arrays:out,index:ids};
+  g.arrays=cut.arrays;g.nv=cut.arrays.position.length/4;g.ni=cut.index.length;
+  g.morceaux=cut.index.length?(g.part?[cut.index]:decoupe(cut.arrays.position,cut.index,pw,options)):[];
+  
  }
- h.pw=pw;return h;
+ h.groups=h.groups.filter(g=>g.ni>0);h.pw=pw;return h;
 }
 // Décodage par la carte graphique : position, couleur et coordonnées de la matière (projetée selon l'axe dominant de la face).
 const PROJECTION=['MAP_UV','ROUGHNESSMAP_UV','NORMALMAP_UV'].map(n=>`#undef ${n}\n#define ${n} pwUv\n`).join('');
@@ -185,7 +189,7 @@ const souffler=()=>new Promise(r=>setTimeout(r,0));
 // `niveaux` : chaque morceau garde deux listes de triangles plus légères, choisies par `eloigner` selon sa distance.
 // Panorama compressé du téléphone : un seul par ciel, quel que soit le nom demandé (ciel, ciel-m, ciel-1k, ciel-n…).
 export const cielTelephone=fichier=>fichier.replace(/-(m|1k)$/,'')+'-m';
-export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false}={}){
+export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null,economie=false,niveaux=false,fusion:fusion_=false,rdPortal=false}={}){
  const seul=dossier==='planque'||dossier==='stand',ile=dossier==='m19-ile',pas=r=>ile&&ILE[r]||(seul&&r==='larmee'?1.3:TILE[r]),ROOT=DOSSIER[dossier],astc=compact&&!!renderer?.isWebGLRenderer&&renderer.extensions.has('WEBGL_compressed_texture_astc'),saut=economie?1:0;
  const petite=(f,d=ROOT)=>compressee(T,f,d,saut);
  // Pile de matières du lieu : chargée une fois, partagée par toutes les pièces.
@@ -208,7 +212,7 @@ export function createM18Rendu(T,root,{compact=false,dossier='m18',renderer=null
  async function zone(name){
   const group=new T.Group();group.name='Blender / '+name;root.add(group);
   const lumiere=s=>astc?petite(name+s+'-m'):load(name+s+(compact?'-m.webp':'.webp'));
-  const [buffer,lm,env]=await Promise.all([binary(name+'.bin.gz',ROOT),lumiere('-lm'),astc?petite(name+'-env-m'):load(name+'-env.webp')]),h=lireZone(buffer);let triangles=0;
+  const [buffer,lm,env]=await Promise.all([binary(name+(rdPortal&&dossier==='planque'&&['cour','grotte'].includes(name)?'-rd':'')+'.bin.gz',ROOT),lumiere('-lm'),astc?petite(name+'-env-m'):load(name+'-env.webp')]),h=lireZone(buffer);let triangles=0;
   // Lumière vive : seconde lightmap, chargée seulement si la zone en porte une.
   const force={value:1},lv=h.KV?await lumiere('-lv'):null;if(lv){lv.channel=1;lv.colorSpace=T.SRGBColorSpace;lv.anisotropy=2;}
   // Pièces mobiles (vantaux, portillons, cabine) : cuites avec leur zone, rangées chacune dans son groupe.

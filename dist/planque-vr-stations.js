@@ -20,7 +20,8 @@ export function weaponsMenu(ctx){
     buttons.push({label:w.name,sub:owned?(current?'PORTÉE DANS LE DOS':'Choisir cette arme'):i===9&&game.missionLevel<10?'À partir du chapitre 10':'Plan et fabrication requis',
       disabled:!owned,active:current,onSelect:()=>ctx.actions.selectWeapon(i)});
   });
-  buttons.push({label:packed?'Reposer l’arme':'Aucune arme longue',sub:packed?weapons[slots.find(isDorsalWeapon)].name+' · rien dans le dos':'RIEN DANS LE DOS',active:!packed,onSelect:()=>ctx.actions.selectWeapon(null)});
+  if(ctx.cycleOn)buttons.push({label:'Prendre le pistolet de dotation',onSelect:ctx.actions.takeSidearm});
+  buttons.push({label:ctx.cycleOn?'Déposer toutes les armes':packed?'Reposer l’arme':'Aucune arme longue',sub:packed?weapons[slots.find(isDorsalWeapon)].name+' · rien dans le dos':'RIEN DANS LE DOS',active:!packed,onSelect:()=>ctx.actions.selectWeapon(null)});
   return{title:'Armes',body:['Arme longue emportée : '+(packed?weapons[slots.find(isDorsalWeapon)].name+', dans le dos':'aucune')+' · '+(weapons[missionSidearm(game.characterId)]?.name||'Pistolet de dotation')],buttons};
 }
 
@@ -48,8 +49,8 @@ export function archiveEntryMenu(entry,back){
 }
 
 export function missionMenu(ctx){
-  const {profile,chapters,next}=ctx,buttons=[];
-  if(next){const c=chapters.find(c=>c.level===next);buttons.push({label:'PARTIR · '+c.title,sub:'Chapitre '+String(next).padStart(2,'0')+' · suite de l’histoire',disabled:false,active:true,onSelect:()=>ctx.actions.depart(next)});}
+  const {profile,chapters}=ctx,next=ctx.cycleOn?ctx.cycleState?.level:ctx.next,buttons=[];
+  if(next){const c=chapters.find(c=>c.level===next),special={'creuset':'Le Creuset des Cendres','sables-muets':'Les Sables muets','signature':'La Signature','ordre-contre-attaque':'ORDRE contre-attaque'}[ctx.cycleState?.beat];buttons.push({label:'PARTIR · '+(special||c.title),sub:'Chapitre '+String(next).padStart(2,'0')+' · suite de l’histoire',disabled:false,active:true,onSelect:()=>ctx.actions.depart(next)});}
   for(const c of chapters){
     if(c.level===next)continue;
     const done=profile.completed.includes(c.level);
@@ -71,7 +72,8 @@ export function stationMenu(id,ctx){
     return{title:'Comptoir du réfectoire',body:[menu.dish+' · '+menu.drink,menu.note],buttons:[{label:'Prendre un repas',sub:'Santé et bouclier',onSelect:()=>ctx.actions.heal(true)}]};
   }
   if(id==='range')return{title:'Stand de tir',body:['Accès au stand de qualification.'],buttons:[{label:'Entrer au stand',onSelect:ctx.actions.enterRange}]};
-  if(id==='briefing')return{title:'Forum AEGIS',body:[ctx.chapters.find(c=>c.level===ctx.next)?.title||'La bibliothèque conserve les opérations terminées.'],buttons:[]};
+  if(id==='briefing')return{title:'Forum AEGIS',body:ctx.briefingLines?.length?ctx.briefingLines:[ctx.chapters.find(c=>c.level===(ctx.cycleState?.level??ctx.next))?.title||'La bibliothèque conserve les opérations terminées.'],buttons:ctx.cycleOn?[{label:'Valider le briefing',onSelect:ctx.actions.brief}]:[]};
+  if(ctx.cycleOn&&id==='charge-'+(ctx.game.characterId==='lylu'?'cara':'gaby'))return{title:'Sphère personnelle',body:[ctx.cycleState?.sphere?'En escorte':'Au socle'],buttons:[{label:ctx.cycleState?.sphere?'Déposer la sphère':'Récupérer la sphère',onSelect:()=>ctx.actions.sphere(id)},{label:'Recharger l’équipement',onSelect:()=>ctx.actions.heal(false)}]};
   if(id==='cour')return{title:'Cour centrale',body:['Les escaliers relient la coursive de l’appartement au niveau des services.'],buttons:[]};
   if(id==='charge-zoz')return{title:'Borne de charge · ZOZ-0',body:['Liaison ZOZ-0 · surveillance du refuge.'],buttons:ctx.actions?.zozDrill?[{label:'Rapport',onSelect:ctx.actions.zozReport},{label:'Rappeler ZOZ-0',onSelect:ctx.actions.zozRecall},{label:'Simuler une incursion',sub:'Exercice holographique sans danger',onSelect:ctx.actions.zozDrill}]:[]};
   const action=refugeStationAction(id),c={...ctx,id:action};

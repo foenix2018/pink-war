@@ -30,7 +30,7 @@ test('planque camera rejects distant colliders without losing any door or wall s
  const statics=[...distant,make(.03,.6,{kind:'Gym rameur'}),make(.39,2.2)],doors=[door];
  const exact=(skip)=>[...statics,...doors].reduce((r,b)=>{
   if(b.noCollision||b.kind===skip&&skip)return r;
-  const hit=segmentBox(start,end,{...b,hx:b.hx+.10,hz:b.hz+.10});return hit===null?r:Math.min(r,Math.max(.10,hit-.04));
+  const hit=segmentBox(start,end,{...b,hx:b.hx+.10,hz:b.hz+.10});return hit===null?r:Math.min(r,Math.max(0,hit-.04));
  },1);
  let tested=0;
  const actual=skip=>refugeCameraClearance(start,end,statics,doors,skip,(...args)=>{tested++;return segmentBox(...args);});

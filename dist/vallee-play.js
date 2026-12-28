@@ -1,3 +1,5 @@
+import {createFootfallCadence} from './player-footfall-cadence.js';
+import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
 import {visualStance} from './posture-visual.js';
 // La vallée de la planque : on arrive par le chemin, deux gardes d'AEGIS tiennent la grotte, la galerie mène au sas de départ.
 // Décor cuit dans Blender (tools/blender/vallee), héros, commandes, HUD et pause communs. Aucun combat ici.
@@ -38,8 +40,9 @@ const SANS_ROCHE=rocheTombee(profil.completed,!!lireI3(hero).fini),PRESENTS=GARD
 const settings=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{return{};}})();
 const keys=new Set(),scene=new T.Scene();
 let renderer,camera,game,rendu,hud,touch,pause,companion,playerCover,rig=null,viewReady=null,view=readPreferredView(),yaw=0,pitch=.02;
-let playing=false,paused=false,leaving=false,jumpPressed=false,crouch=false,touchSprint=false,mouseDrag=null,parler=null,interpelle=retour,zoneCourante=null,porte=retour?1:0,porteVoulue=0,audio=null,pas=null,foulee=0,pied=0,sousTitre=0,temps=0;
-const gardes=[],sol={x:0,z:0};
+let playing=false,paused=false,leaving=false,jumpPressed=false,crouch=false,touchSprint=false,mouseDrag=null,parler=null,interpelle=retour,zoneCourante=null,porte=retour?1:0,porteVoulue=0,audio=null,pas=null,sousTitre=0,temps=0;
+const footfalls=createFootfallCadence();
+const gardes=[];
 
 function audioOn(){
  if(settings.sound===false)return;
@@ -130,9 +133,9 @@ function updateCamera(){
  if(tiers){
   const start={x:pp.x,y,z:pp.z},D=3.2,end={x:pp.x+Math.sin(yaw)*D*Math.cos(pitch)+Math.cos(yaw)*.5,y:y-Math.sin(pitch)*D+.25,z:pp.z+Math.cos(yaw)*D*Math.cos(pitch)-Math.sin(yaw)*.5};
   playerCover.cameraEnd(end);end.y=Math.max(end.y,game.traversal.height(end.x,end.z)+.25);if(dansGalerie(pp.z))end.y=Math.min(end.y,2.9);
-  let limit=1;for(const box of game.obstacles){if(box.noCollision||Math.abs(box.x-pp.x)>box.hx+5||Math.abs(box.z-pp.z)>box.hz+5)continue;const hit=segmentBox(start,end,box);if(hit!==null)limit=Math.min(limit,Math.max(.03,hit-.045));}
+  const limit=smoothShoulderBoom(camera,shoulderClearance(start,end,game.obstacles,{padding:0,margin:.045}),game.time,start);
   camera.position.lerp(new T.Vector3(end.x,end.y,end.z),limit);
- }
+ }else resetShoulderBoom(camera);
  camera.updateMatrixWorld(true);
 }
 let profile=null;
@@ -167,7 +170,7 @@ async function boot(){
  hud=mountCombatHud({aimView:()=>({camera,view,live:false,active:false}),characterId:hero,onAction:(kind,value)=>{
   if(kind==='sprint'){touchSprint=!!value;return;}if(!playing||paused)return;if(kind==='interact')interact();if(kind==='crouch')crouch=true;}});
  pause=createPauseMenu({title:'La vallée',canOpen:()=>playing&&!leaving&&!parler,view:{getView:()=>view,onSelect:chooseView,canChange:n=>n==='fps'||!!rig},
-  onPause:()=>{paused=true;clear();audio?.suspend?.();},onResume:()=>{paused=false;audio?.resume?.().catch(()=>{});},
+  onPause:()=>{paused=true;footfalls.reset();pas?.pause();clear();audio?.suspend?.();},onResume:()=>{paused=false;audio?.resume?.().catch(()=>{});},
   onCheckpoint:()=>{paused=false;Object.assign(game.player,{x:d.x,z:d.z,elevation:game.traversal.height(d.x,d.z)});yaw=d.yaw;pitch=.02;},
   onHome:()=>location.assign('./index.html'),onVR:()=>{throw Error('Le casque n’est pas pris en charge dans la vallée.');}});
  addEventListener('keydown',e=>{
@@ -197,16 +200,15 @@ async function boot(){
    if(playing&&!paused){
     temps+=dt;const player=game.player;
     if(!parler){
-     const st=touch.state,orbit=touch.step(Math.min(.066,dt));
+     const st=touch.state,orbit=touch.step(dt);
      if(canLook())rotateLook(c.lookX*dt+(st.lookDX*TOUCH_LOOK_YAW+orbit*TOUCH_LOOK_HOLD),c.lookY*dt+st.lookDY*TOUCH_LOOK_PITCH);else{touch.releaseLook();if(mouseDrag||document.pointerLockElement===canvas)clearMouseLook();}
      st.lookDX=st.lookDY=0;const fixe=leaving,mx=fixe?0:clamp(c.moveX+st.x,-1,1),mz=fixe?0:clamp(c.moveZ+st.z,-1,1),saut=!fixe&&(c.jump||st.jump||jumpPressed);
-     sol.x=player.x;sol.z=player.z;let couvert=null;const S=fluide.slices(dt);for(let i=0;i<S.count;i++)couvert=avancer(S.dt??dt/S.count,c,mx,mz,saut);
-     const v=Math.hypot(game.planarVelocity.x,game.planarVelocity.z);foulee+=Math.hypot(player.x-sol.x,player.z-sol.z);
-     if(player.grounded&&v>.6&&foulee>(player.crouched?.62:v>6?1.25:.80)){foulee=0;pas?.play(solVallee(player.x,player.z),{destination:audio.destination,crouched:player.crouched,speed:v,foot:pied++});}
+     let couvert=null;const S=fluide.slices(dt);for(let i=0;i<S.count;i++)couvert=avancer(S.dt??dt/S.count,c,mx,mz,saut);
+     const v=Math.hypot(game.planarVelocity.x,game.planarVelocity.z);const contact=footfalls.step(dt,player,{active:!leaving&&audio?.state==='running'});if(contact)pas?.play(solVallee(player.x,player.z),{destination:audio.destination,crouched:contact.crouched,speed:contact.speed,foot:contact.foot,landing:contact.kind==='landing'});
      const m=rig?.model;
      if(m&&view==='third'){m.root.position.set(player.x,player.elevation,player.z);playerCover.place(m.root);m.root.rotation.y=playerCover.yaw(yaw);m.animate(game.time,v>.1,0,0,0,dt,{airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!couvert&&(c.sprint||st.sprint),aim:false,...tpsAimFrame(T,{camera,enabled:true,aiming:false,game})});}else playerCover.show(false);
      if(c.interact)interact();
-    }
+    }else footfalls.reset();
     updateCamera();ambiance(player);vivreGardes(dt);bougerPorte(dt);if(compact)rendu.eloigner(camera.position,{pres:9,loin:30});
     companion.update(dt,{game,camera,active:true,escort:true,assistance:false,torchEnabled:false,tracked:false,audioContext:audio,sound:true});
     if(!interpelle&&player.z<DISTANCE_HALTE){interpelle=true;dire(halte(hero,PHASE,SANS_ROCHE),6.5);}

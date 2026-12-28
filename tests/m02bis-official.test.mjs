@@ -91,7 +91,28 @@ test('XR choices and recap stay in the active headset until departing for chapte
   panel.choices[i].action();
   assert.deepEqual(chosen,[choice]);assert.equal(exits,0);
   assert.match(panel.choices[0].label,/CHAPITRE 3/);
+  assert.match(panel.lines.at(-1),/convoi 02/);
+  assert.doesNotMatch(panel.lines.join(' '),/Secteur Zéro|Sables muets/);
   panel.choices[0].action();await Promise.resolve();
-  assert.equal(exits,1);assert.equal(url,'./niveau3.html?character='+hero+'&quality=low');
+  assert.equal(exits,1);assert.equal(url,'./niveau3.html?character='+hero+'&quality=low&vr=1');
  }
+});
+
+test('Gold Master handoff: N2 cannot skip chapters 3–8, and VR/graphics survive without debug flags',async()=>{
+ const {m02bisNextChapter}=await import('../dist/m02bis-journey.js');
+ const {sablesCampaignURL,sablesChapter9URL}=await import('../dist/m21-campaign-route.js');
+ const u=new URL(m02bisNextChapter('lylu','?renderer=webgl&quality=high&vr=1&debug=1&resume=0'),'https://game.test');
+ assert.equal(u.pathname,'/niveau3.html');assert.equal(u.searchParams.get('character'),'lylu');assert.equal(u.searchParams.get('vr'),'1');
+ assert.equal(u.searchParams.get('debug'),null);assert.equal(u.searchParams.get('resume'),null);
+ const storage=mem();
+ const next=finishM02Campaign({hero:'lylu',choice:'escort',snapshot:atDock('lylu'),storage,search:'?renderer=webgl&quality=high&vr=1'});
+ assert.equal(next?.next,m02bisNextChapter('lylu','?renderer=webgl&quality=high&vr=1'));
+ const finale=readFileSync('dist/m02bis-finale.js','utf8');
+ assert.match(finale,/next\.href=mandatory\|\|m02bisNextChapter\(hero,location\.search\)/);
+ assert.match(finale,/copy\.summary,copy\.learned,copy\.next/);
+ assert.doesNotMatch(finale,/sablesCampaignURL|SABLES_N02_LEAD/);
+ const links=readFileSync('dist/hideout-links.js','utf8');
+ assert.match(links,/level===8\?sablesCampaignURL\(characterId,location\.search\)/);
+ assert.match(sablesCampaignURL('lylu',''),/^\.\/niveau21\.html\?/);
+ assert.match(sablesChapter9URL('lylu',''),/^\.\/niveau9\.html\?/);
 });

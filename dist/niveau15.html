@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><script src="./pw-diag.js?v=1"></script>
+<meta charset="utf-8"><script src="./pw-diag.js?v=2-m15-startup"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="mobile-fit.js?v=mobile-fit-3"></script>
 <title>Pink Wars — 15 Les quatre enfants</title>
 <meta name="description" content="Chapitre 15 — Les quatre enfants, laboratoire PINK.">
@@ -94,7 +94,7 @@ decorateShade(document.getElementById('shade'),{mission:15,characterId:new URLSe
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./niveau15.html?character=lylu&renderer=webgl';
-import('./niveau15.js?v=family-register-blender-physical-3-veille-1-eboulis-1-replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-fluidite-1-signature-origine-r2-optique-1').catch(error=>{
+import('./niveau15.js?v=family-register-blender-physical-3-veille-1-eboulis-1-replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-fluidite-1-signature-origine-r2-optique-1-startup-budget-1-prewarm-1-cycle-1').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

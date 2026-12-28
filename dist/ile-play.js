@@ -1,3 +1,5 @@
+import {createFootfallCadence} from './player-footfall-cadence.js';
+import {resetShoulderBoom,smoothShoulderBoom} from './shoulder-camera-boom.js';
 import {visualStance} from './posture-visual.js';
 // Chapitre 19, ouverture : un drone d'AEGIS largue le joueur au-dessus de l'île d'ORDRE. Chute libre, réacteurs automatiques
 // sous 50 m, assaut de la batterie côtière, porte de la citadelle ; la suite se joue dans niveau19.html.
@@ -53,7 +55,8 @@ const hero=params.get('character')==='lylu'?'lylu':'ghju',bleu=hero==='lylu',nom
 const settings=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{return{};}})(),sens=Number(settings.sensitivity)||1;
 const scene=new T.Scene(),keys=new Set(),SOLEIL=new T.Vector3(-.80,.24,.30).normalize(),accent=bleu?0x80baff:0xef91b4;
 let renderer,camera,game,rendu,mer,air,reacteurs,sons,repere,hud,touch,pause,companion,defenses,gardes,fx,armor,ruines,weapon,bras,rig=null,view=readPreferredView();
-let chute=null,etape=0,porte=0,porteVoulue=0,yaw=0,pitch=0,secousse=0,running=false,paused=false,quitte=false,audio=null,pas=null,foulee=0,pied=0,sousTitre=0,alerte=0,temps=0,visuel=0,visee=0;
+let chute=null,etape=0,porte=0,porteVoulue=0,yaw=0,pitch=0,secousse=0,running=false,paused=false,quitte=false,audio=null,pas=null,sousTitre=0,alerte=0,temps=0,visuel=0,visee=0;
+const footfalls=createFootfallCadence();
 let held=false,aimHeld=false,jumpEdge=false,crouch=false,melee=false,charge=false,touchSprint=false,colliders=[],cameraColliders=[],dernierCompte=99,trajet=null;
 const hostiles=new Map(),pad=createPinkWarsInput(),fire=createFireBuffer(),cover=createPlayerCover(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const enVol=()=>!!chute&&chute.phase!=='pose';
@@ -117,9 +120,10 @@ function placerCamera(dt,vise){
  const near=vol?.3:.065;if(camera.near!==near)camera.near=near;
  if(tiers){
   const D=vol?4.1:3.1,a={x:p.x,y:oeil-.11,z:p.z},b={x:p.x+Math.sin(yaw)*D*Math.cos(pitch)+Math.cos(yaw)*(vol?.75:.5),y:oeil-Math.sin(pitch)*D,z:p.z+Math.cos(yaw)*D*Math.cos(pitch)-Math.sin(yaw)*(vol?.75:.5)};let u=1;
-  if(!vol||chute.hauteur<12){if(!vol)cover.cameraEnd(b);b.y=Math.max(b.y,hauteurIle(b.x,b.z)+.3);for(const o of cameraColliders){if(Math.abs(o.x-p.x)>o.hx+5||Math.abs(o.z-p.z)>o.hz+5)continue;const t=shotIntersection(a,b,o);if(t!==null)u=Math.min(u,Math.max(.05,t-.05));}}
+  if(!vol||chute.hauteur<12){if(!vol)cover.cameraEnd(b);b.y=Math.max(b.y,hauteurIle(b.x,b.z)+.3);for(const o of cameraColliders){if(Math.abs(o.x-p.x)>o.hx+5||Math.abs(o.z-p.z)>o.hz+5)continue;const t=shotIntersection(a,b,o);if(t!==null)u=Math.min(u,Math.max(0,t-.05));}}
+  if(vol)resetShoulderBoom(camera);else u=smoothShoulderBoom(camera,u,game.time,a,{reduced:settings.reduceMotion});
   camera.position.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);
- }
+ }else resetShoulderBoom(camera);
  // Ouverture : plan large de trois quarts sur le drone et le héros, qui glisse ensuite derrière lui, face à l'île.
  if(vol&&tiers&&!settings.reduceMotion){
   plan=clamp(plan+(chute.phase==='drone'&&chute.t<PLAN.duree?dt/.01:-dt/PLAN.glisse),0,1);
@@ -149,7 +153,7 @@ function evenementsChute(){
 }
 function atterrir(){
   document.body.classList.remove('en-chute');writeHidden($('altimetre'),true);Object.assign(game.player,{x:chute.x,z:chute.z,elevation:hauteurIle(chute.x,chute.z),verticalSpeed:0,grounded:true,airJumps:0});
- game.planarVelocity.x=game.planarVelocity.z=0;secousse=.10;vibrer(160);pitch=clamp(pitch,-.12,.12);pas?.play('concrete',{destination:audio?.destination,speed:8,foot:0});
+ game.planarVelocity.x=game.planarVelocity.z=0;secousse=.10;vibrer(160);pitch=clamp(pitch,-.12,.12);pas?.play('concrete',{destination:audio?.destination,speed:8,foot:0,landing:true});footfalls.reset();
  etape=0;noterIle(hero,0);auSol=1e-3;dire('Atterrissage confirmé. Je descends te rejoindre.',3.2);poserAuSol();
 }
 function poserAuSol(){ // dernière vérification : jamais posé dans un volume
@@ -178,7 +182,7 @@ function patrouilles(){
  }
  game.toSpawn=0;game.activePortals=[];game.nextWave=Infinity;
 }
-function commencer(depuis=lireIle(hero)){
+function commencer(depuis=lireIle(hero)){footfalls.reset();pas?.pause();
  for(const o of hostiles.values())o.removeFromParent();hostiles.clear();$('echec').open&&$('echec').close();
  game.mode='campaign';game.reset(hero);game.configureWeaponAccess({mode:'campaign',level:19});game.enableArmorShield?.();game.enableProjectedShields();
  Object.assign(game,{nextWave:Infinity,toSpawn:0,spawned:0,spawnTimer:Infinity,enemies:[],ordreTroopers:false,campaignArrivalPolicy:true,wave:5});
@@ -251,14 +255,15 @@ function tick(dt,fluide){
  if(!enVol())yaw=meleeCameraYaw(game,yaw,dt);
  const x=clamp((c.moveX||0)+t.x,-1,1),z=clamp((c.moveZ||0)+t.z,-1,1),p=game.player;let vise=false,sprint=false,tire=false;
  if(enVol()){
+  footfalls.reset();
   if(jumpEdge||c.jumpPressed||c.interact)chute.larguer();jumpEdge=crouch=melee=charge=false;volerChute(dt,x,z);if(enVol()&&chute.hauteur<260)gardes.afterStep();
  }else{
   if(c.interact){if(helmetRemoved()&&!presRelais())hud.helmet?.toggle();else agir();}if(c.reload)game.reload();if(c.next)game.cycleWeapon();
-  vise=!!(aimHeld||c.aim||t.aim);sprint=!vise&&!!(c.sprint||t.sprint||touchSprint);const saut=jumpEdge||c.jump||t.jump,sx=p.x,sz=p.z;
+  vise=!!(aimHeld||c.aim||t.aim);sprint=!vise&&!!(c.sprint||t.sprint||touchSprint);const saut=jumpEdge||c.jump||t.jump;
   const S=fluide.slices(dt);for(let i=0;i<S.count;i++){const h=S.dt??dt/S.count,cm=cover.step(p,colliders,{dt:h,x,z,yaw,allow:view==='third'&&!!rig,jump:saut,aim:vise||held||c.fire||t.fire});if(cm?.newYaw!=null)yaw=cm.newYaw;
    game.step(h,{x,z,yaw,moveYaw:c.moveYaw??yaw,coverMove:cm,sprint:!cm&&sprint,jump:saut,jumpPressed:i===0&&(jumpEdge||c.jumpPressed),crouchToggle:i===0&&(crouch||c.crouchToggle),gamepadMoving:c.gamepadMoving,gamepadRunBlend:c.gamepadRunBlend,touchMoving:t.x!==0||t.z!==0});}
   jumpEdge=crouch=false;secousse*=Math.exp(-dt*7);
-  const v=Math.hypot(game.planarVelocity.x,game.planarVelocity.z);foulee+=Math.hypot(p.x-sx,p.z-sz);if(p.grounded&&v>.6&&foulee>(p.crouched?.62:v>6?1.25:.8)){foulee=0;pas?.play(solIle(p.x,p.z),{destination:audio.destination,crouched:p.crouched,speed:v,foot:pied++});}
+  const contact=footfalls.step(dt,p,{active:audio?.state==='running'});if(contact)pas?.play(solIle(p.x,p.z),{destination:audio.destination,crouched:contact.crouched,speed:contact.speed,foot:contact.foot,landing:contact.kind==='landing'});
  }
  placerCamera(dt,vise);
  if(!enVol()){
@@ -321,7 +326,7 @@ async function boot(){
  const action=(k,v)=>{if(k==='sprint'){touchSprint=!!v;return;}if(!running||paused)return;if(k==='interact')agir();else if(enVol())return;else if(k==='reload')game.reload();else if(k==='next')game.cycleWeapon();else if(k==='crouch')crouch=true;else if(k==='melee')melee=true;else if(k==='charge')charge=true;};
  hud=mountCombatHud({characterId:hero,aimView:()=>({camera,view,active:running&&!paused&&!enVol()}),onAction:action});
  pause=createPauseMenu({title:'19 — Débrancher un dieu',canOpen:()=>running&&!quitte,view:{getView:()=>view,onSelect:choisirVue,canChange:n=>n==='fps'||!!rig},
-  onPause(){paused=true;lacher();audio?.suspend?.();},onResume(){paused=false;audio?.resume?.().catch(()=>{});},onRestart(){pause.hide(false);noterIle(hero,-1);commencer(-1);},onCheckpoint(){commencer();},
+  onPause(){paused=true;footfalls.reset();pas?.pause();lacher();audio?.suspend?.();},onResume(){paused=false;audio?.resume?.().catch(()=>{});},onRestart(){pause.hide(false);noterIle(hero,-1);commencer(-1);},onCheckpoint(){commencer();},
   onHome:()=>location.assign('./index.html?screen=chapters'),onVR:()=>{location.assign(suite({vr:'1'}));}});
  pause.setVisible(false);hud.setVisible(false);
  touch=createPinkWarsTouch(canvas,{onFire(v){son();held=v&&!enVol();if(held)fire.press(game.time);},onJump:()=>{jumpEdge=true;},onInteract:agir,onNext:()=>action('next'),onReload:()=>action('reload'),onCrouch:()=>action('crouch'),onPause:()=>pause.show(),swipeLook:true,

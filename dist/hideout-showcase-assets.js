@@ -112,10 +112,11 @@ export async function loadHideoutShowcase(T,{low=false,displayOutfits=true,layou
     mesh.visible=sphere.center.distanceToSquared(camera.position)<(maxDistance+sphere.radius)**2;
    }
   }
-  const liftCompanions=(offsets,{time=0,player=null,charging=null,rest=false,active=true,camera=null,audioContext=null,sound=false,output=null,dispatch={}}={})=>{
+  const liftCompanions=(offsets,{time=0,player=null,charging=null,rest=false,active=true,camera=null,audioContext=null,sound=false,output=null,dispatch={},carriedSphere=null}={})=>{
    const first=lastLiveTime==null,dt=first?.016:Math.max(0,Math.min(.10,time-lastLiveTime));lastLiveTime=time;
-   for(const [id,orb] of lifting)if(!live.has(id)){const r=dispatch[id];orb.position.y=offsets[id]??0;orb.visible=!r||r.phase==='standby';}
+   for(const [id,orb] of lifting)if(!live.has(id)){const r=dispatch[id];orb.position.y=offsets[id]??0;orb.visible=id!==carriedSphere&&(!r||r.phase==='standby');}
    for(const [id,v] of live){
+    if(id===carriedSphere){v.body.visible=false;v.flightAudio.mute();v.communication.reset();continue;}
     const r=dispatch[id],away=r&&r.phase!=='standby';
     v.body.position.x=away?r.x:v.center[0];v.body.position.z=away?r.z:v.center[2];v.body.rotation.y=away?r.yaw:0;
     const near=!!player&&Math.abs(player.elevation||0)<1.0&&Math.hypot(player.x-v.body.position.x,player.z-v.body.position.z)<10;

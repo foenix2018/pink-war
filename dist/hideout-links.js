@@ -1,3 +1,5 @@
+import {missionReturnURL} from './refuge-mission-cycle.js';
+import {creusetNextURL} from './m01-creuset-route.js';
 import {appendMissionQuality,readMissionQuality} from './mission-quality.js';
 import {recordHideoutArrival,hideoutURL,chapterURL} from './hideout-state.js';
 import {missionDebriefCopy} from './mission-debrief-copy.js';
@@ -64,17 +66,20 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  }catch{}
  const renderer=new URLSearchParams(location.search).get('renderer'),quality=readMissionQuality(location.search);
  const link=node(doc,'a','Retour au refuge');link.dataset.hideoutReturn='';
- link.href=hideoutURL({characterId,level,entrance:level<20?'mission':null,renderer,quality});
+ const mandatoryReturn=(record||game)?missionReturnURL(characterId,{level,suit:game?.nano?.profile?.equippedSuit,weapon:game?.weaponIndex}):null;
+ link.href=mandatoryReturn||hideoutURL({characterId,level,entrance:level<20?'mission':null,renderer,quality});
  const home=node(doc,'a','Accueil');home.dataset.debriefHome='';
  const homeParams=new URLSearchParams({character:characterId==='lylu'?'lylu':'ghju'});
  if(renderer==='webgl')homeParams.set('renderer','webgl');
  home.href='./index.html?'+appendMissionQuality(homeParams,quality);
  // Mode Histoire : le compte rendu est un échange de messages avec Tony (chapitres 1 à 15) puis Mara Voss (mission-sms.js) ; « Rejouer un niveau » garde la fiche écrite.
- const smsMode=new URLSearchParams(location.search).get('sms');
- if(smsMode!=='0'&&readStoryMode(safeStorage())==='story'){
-  // Après le chapitre 8 vient l'interlude « Les Sables muets » (m21), puis le chapitre 9.
-  const nextLevel=nextChapterOf(level),nextURL=level===16?alerteURL(characterId,location.search):level===8?sablesCampaignURL(characterId,location.search):level===12?signatureCampaignURL(characterId,location.search):nextLevel&&chapterURL(nextLevel,{characterId,renderer,quality});
-  let next=null;if(nextURL){next=node(doc,'a','Mission suivante');next.href=nextURL;}
+ const smsMode=new URLSearchParams(location.search).get('sms'),story=readStoryMode(safeStorage())==='story';
+ // Same route for the written or SMS report. Chapter 1's report appears AFTER
+ // the Creuset; chapters 1–4 retain their specialized written links.
+ const nextLevel=nextChapterOf(level),nextURL=level===1?creusetNextURL(characterId,location.search):level===16?alerteURL(characterId,location.search):level===8?sablesCampaignURL(characterId,location.search):level===12?signatureCampaignURL(characterId,location.search):nextLevel&&chapterURL(nextLevel,{characterId,renderer,quality});
+ const filmURL=level===20?'./epilogue.html?'+appendMissionQuality(homeParams,quality):null;
+ if(smsMode!=='0'&&story){
+  let next=null;if((nextURL&&!mandatoryReturn)||filmURL){next=node(doc,'a',filmURL?'Revoir l’épilogue':'Mission suivante');next.href=nextURL||filmURL;}
   const sms=mountMissionSms(doc,parent,{level,characterId,choice,noxFound:noxFound&&level===6,links:{home,next,hideout:link},instant:smsMode==='instant'});
   if(sms){
    parent.classList.add('pw-debrief-host');
@@ -91,6 +96,7 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  }
  const actions=node(doc,'nav',null,'pw-debrief-actions');actions.setAttribute('aria-label','Quitter le compte rendu');
  actions.append(link,home);
+ if((story&&nextURL&&!mandatoryReturn&&![1,2,3,4].includes(level))||filmURL){const next=node(doc,'a',filmURL?'Revoir l’épilogue':'Mission suivante');next.href=filmURL||nextURL;next.dataset.debriefNext='';actions.prepend(next);}
  article.append(node(doc,'p',contactForLevel(level).signature,'pw-debrief-signature'),actions);
  parent.classList.add('pw-debrief-host');parent.append(article);
  doc.dispatchEvent(new Event('pink-wars-mission-debrief'));

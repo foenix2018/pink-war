@@ -1,3 +1,10 @@
+import {requireMissionCycleEntry} from './refuge-mission-entry.js';
+await requireMissionCycleEntry(1,'creuset');
+import {missionReturnURL} from './refuge-mission-cycle.js';
+import {createMissionFootfallAudio} from './mission-footfall-audio.js';
+import {creusetAcousticRoom,creusetFootfallMaterial} from './rebuilt-footfall-materials.js';
+import {walkingSurface} from './surface-steps.js';
+import {resetShoulderBoom,smoothShoulderBoom} from './shoulder-camera-boom.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {visualStance} from './posture-visual.js';
 import {trackArmorTarget} from './armor-contact.js';
@@ -92,6 +99,7 @@ const weapon=createGun(),outfitArms=dressRebuiltFPSArms(T,weapon,characterForId(
 const lamp=new T.SpotLight(0xffefd7,0,26,.54,.60,1.35);lamp.position.set(.13,-.07,.08);lamp.target.position.set(.02,-.16,-5);cam.add(lamp,lamp.target);
 const companion=createCampaignPlayerCompanion(T,scene,hero),fx=createCampaignCombatEffects(T,scene,hero,{low});
 const pad=createPinkWarsInput(),fire=createFireBuffer(),cover=createPlayerCover(),factory=createEnemyFactory(mats,{detail:low?'low':'high'}),keys=new Set();
+const footfalls=createMissionFootfallAudio({surfaces:['metal','concrete','stone','wood']});
 const hostiles=new Map(),sounds={audio:null},lampes=createLightBudget(T,scene,{ignorer:[world.root]});
 // Affichage retiré par le téléphone : la page repart au dernier point de contrôle, avec des textures plus légères.
 recovery.surveiller(canvas,{echec:error=>{running=false;$('status').textContent=error.message;$('shade').hidden=false;}});
@@ -108,7 +116,7 @@ function loadBoss(){
 const pausesafe=()=>{suitLock.clear();keys.clear();fire.reset();pad.reset();touch?.reset();held=aimHeld=jumpEdge=crouch=melee=charge=touchSprint=false;};
 const traversal={bounds:world.bounds,routes:world.routes??[],lifts:world.lifts??[],
  height:(x,z,_time,maxY)=>world.height(x,z,maxY),
- surfaces:(x,z)=>world.surfaces?.(x,z)??[{id:'creuset-deck',height:world.height(x,z),surface:'metal'}],
+ surfaces:(x,z)=>world.surfaces?.(x,z)??[{id:'creuset-deck',height:world.height(x,z),surface:creusetFootfallMaterial(world.stageAt(x,z),{x,z})}],
  routeForSurface:(id)=>world.routeForSurface?.(id)??null,traceGround:world.traceGround,canWalk:(x,z,r,p)=>world.canWalk(x,z,r,p),maxMoveStep:.32};
 let game,seq,xr,touch,rig,visualSuit=0,view=['fps','third'].includes(params.get('view'))?params.get('view'):readPreferredView(),running=false,paused=false,yaw=0,pitch=0,last=0,
  held=false,aimHeld=false,jumpEdge=false,crouch=false,melee=false,charge=false,touchSprint=false,lookAim=0,
@@ -134,6 +142,7 @@ function audioReady(){
  try{
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   if(!sounds.audio){sounds.audio=new C();void loadCombatSamples(sounds.audio);void loadRealLaserSample(sounds.audio);}
+  footfalls.unlock(sounds.audio);
   if(sounds.audio.state==='suspended')void sounds.audio.resume();
  }catch{}
 }
@@ -150,6 +159,7 @@ function completeGate(count){
 }
 
 function reset(mode='saved'){
+ footfalls.reset();
  const saved=mode==='fresh'?{checkpoint:false,completed:false}:readCreusetSave(hero,store);
  if(mode==='fresh')writeCreusetSave(hero,saved,store);
  if(mode==='fresh')sessionCheckpoint=false;
@@ -157,7 +167,7 @@ function reset(mode='saved'){
  seq=createCreusetSequence(use);
  for(const o of hostiles.values())o.removeFromParent();hostiles.clear();
  bossActor=null;bossGate=-1;bossRetryAt=0;bossRequestAt=null;bossModel?.root.removeFromParent();bossModel?.reset();
- game=new ArenaGame([],Math.random,traversal,hero);game.configureWeaponAccess({mode:'campaign',level:1});
+ game=new ArenaGame([],Math.random,traversal,hero);game.acousticRoomAt=eye=>creusetAcousticRoom(world.stageAt(eye.x,eye.z));game.configureWeaponAccess({mode:'campaign',level:1});
  game.enableArmorShield();game.enableProjectedShields();game.helmetRequired=true;helmetAir.reset();game.playerCeiling=createSceneCeilingProbe(T,scene);
  game.nextWave=Infinity;game.toSpawn=0;game.spawned=0;game.ordreTroopers=false;game.campaignArrivalPolicy=true;
  portails??=createCampaignArrivalPresentation(T,scene,{renderer,low,getContext:()=>settings.sound!==false&&!document.hidden?sounds.audio:null,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>settings.sound!==false&&running&&!paused});portails.reset();
@@ -242,9 +252,11 @@ function setCamera(dt,aiming){
  const optic=weaponOptic(game.weapon),fov=third?64:67;cam.fov=optic?fov+(magnifiedFov(fov,optic.magnification)-fov)*lookAim:fov;
  if(third){
   const a={x:p.x,y:eye-.11,z:p.z},b={x:p.x+Math.sin(yaw)*3.1+Math.cos(yaw)*.50,y:eye-Math.sin(pitch)*3.1,z:p.z+Math.cos(yaw)*3.1-Math.sin(yaw)*.50};cover.cameraEnd(b);
-  let u=1;for(const bx of cameraColliders){const t=shotIntersection(a,b,bx);if(t!==null)u=Math.min(u,Math.max(.05,t-.05));}
+  let u=1;for(const bx of cameraColliders){const t=shotIntersection(a,b,bx);if(t!==null)u=Math.min(u,Math.max(0,t-.05));}
+  u=smoothShoulderBoom(cam,u,game.time,a);
   cam.position.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u);
  }
+ if(!third)resetShoulderBoom(cam);
  if(!third)applyFPSCameraMotion(cam,game,{yaw,active:running&&!paused,tracked:!!xr?.active});
  lamp.intensity=lampOn?37:0;cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
  const ads=flatSightPose(optic,lookAim);weapon.position.set(ads.x,ads.y,ads.z);weapon.rotation.set(0,ads.yaw,ads.roll);MELEE_POSE.apply(weapon,game);weapon.visible=!third;cover.show(Boolean(third));
@@ -347,6 +359,7 @@ function completeMission(){
  if(!exitReady)return;
  writeCreusetSave(hero,seq.snapshot(),store);running=false;recovery.fermer();pausesafe();document.exitPointerLock?.();hud.setVisible(false);pause.setVisible(false);
  // Le Creuset ferme le niveau 1 : échange de messages avec Tony en mode Histoire, fiche écrite en rejouant.
+ const mandatory=missionReturnURL(hero,{level:1,beat:'creuset',suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});if(mandatory){$('next').href=mandatory;$('next').textContent='Retour au refuge';}
  $('finish').classList.toggle('creuset-debrief',!!addHideoutDebrief($('finish-debrief'),{level:1,characterId:hero,game}));$('finish').showModal();mountDebriefGamepad($('finish'));
 }
 function ui(){
@@ -399,8 +412,8 @@ function consumeGameEvents(){
 }
 function tick(dt,frame){
  const xc=xr?.active?xr.controls:null,c=xc?{moveX:xc.x,moveZ:xc.z,jump:xc.jump,jumpPressed:xc.jumpPressed,interact:xc.interact,aim:xc.aim,fire:xc.fire,sprint:xc.sprint,melee:xc.melee,charge:xc.charge}:pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden}),t=touch.state;
- if(hud.isOpen){pausesafe();return;}
- if(c.pause){pause.show();return;}
+ if(hud.isOpen){footfalls.reset();pausesafe();return;}
+ if(c.pause){footfalls.reset();pause.show();return;}
  // Manette : sans rien à actionner, le bouton d'interaction remet le casque.
  if(c.interact){if(helmetRemoved()&&!approach())hud.helmet?.toggle();else interact();}if(c.reload)game.reload();if(c.next)game.cycleWeapon();
  const sens=Number(settings.sensitivity)||1;
@@ -426,6 +439,8 @@ function tick(dt,frame){
  if(game.ammo[game.weaponIndex]<ammo)fire.consume();
  if(!xr?.active){const air=helmetAir.tick(game,helmetRemoved());
   if(air)textNotice(air==='alerte'?'Air irrespirable : remets ton casque !':'Tu t’étouffes ! Remets ton casque.',2.2,true);}
+ footfalls.update(dt,game.player,{active:settings.sound!==false&&!document.hidden&&running&&!paused,moving:Math.abs(x)+Math.abs(z)>.01,
+  surface:()=>walkingSurface(game,{ground:p=>creusetFootfallMaterial(world.stageAt(p.x,p.z),p)}),room:game.acousticRoomAt});
  consumeGameEvents();
  if(!running)return;
  if(isNear(world.checkpoint,game.player,1.65)&&seq.reachCheckpoint())saveDescentCheckpoint();
@@ -456,7 +471,7 @@ function updateShadows(){
 }
 function render(t,frame){
  if(!last)last=t;/* Temps réel conservé jusqu’à 8 images/s (game-logic découpe le pas) : sinon la course est bridée quand l’affichage baisse. */const dt=frameDelta((t-last)/1000,!!xr?.active);last=t;
- if(document.hidden||!running||paused){suitLock.clear();return;}
+ if(document.hidden||!running||paused){footfalls.reset();suitLock.clear();return;}
  if(frame&&xr?.active)xr.input(frame,dt);
  tick(dt,frame);
  if(xr?.active){xr.update(dt,{kick:0,yaw:0,pitch:0},0);xr.renderScope();}
@@ -466,6 +481,9 @@ xr=createMissionXR({getWorld:()=>({T,scene,camera:cam,renderer,game,weapon,soldi
  createGun,createHand:()=>createGlove(gloves,{sleeve:false})}),getYaw:()=>yaw,setYaw:v=>{yaw=v},onFrame:render,isPaused:()=>paused||!running,
  onPause:()=>pause.show(),onResume:()=>{paused=false;pause.hide(false);},onHome:()=>location.assign('./index.html'),onExit:()=>{resize();last=0;if(!(queries&&params.has('qaFrozen')))renderer.setAnimationLoop(render);}});
 if(!(queries&&params.has('qaFrozen')))renderer.setAnimationLoop(render);
+document.addEventListener('pointerdown',audioReady,{passive:true,capture:true});
+document.addEventListener('touchend',audioReady,{passive:true,capture:true});
+document.addEventListener('keydown',audioReady,{passive:true});
 document.addEventListener('keydown',e=>{
  if(!running||paused||e.target?.matches?.('button,input,textarea,select'))return;
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
@@ -499,6 +517,7 @@ $('retry').onclick=()=>reset();
 if(params.get('autostart')==='1'&&!prior.completed)reset();
 void installPinkWarsSoldier(T,scene,hero,mats,{loadHeroTexture:compact?createRefugeHeroTextureLoader(T,512):undefined}).then(value=>{rig=value;rig.model.root.visible=false;visualSuit=0;syncSuit();}).catch(()=>{view='fps';});
 if(queries)window.__PINK_CREUSET={
+ audioState:()=>footfalls.stats(),
  status:()=>({running,phase:seq?.snapshot(),position:game?.player,obstacles:colliders.length,suit:game?.suitStats?.level,rigSuit:rig?.model.equipmentLevel,armsSuit:outfitArms?.stage,armsPieces:outfitArms?.snapshot().pieces,guidance:hud.root.querySelector('.pw-hud-guide')?.getAttribute('aria-label'),backend:rendererLabel(renderer),world:world.stats,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls}),
  station:i=>world.stations[i],
  snapshot:()=>seq?.snapshot(),cover:()=>cover.snapshot(),vague:(...a)=>wave(...a),

@@ -1,10 +1,10 @@
 import {loadCrowdPack} from './campaign-crowd.js';
 import {createHumanActor,loadHumanBody,loadHumanClips,HUMAN_CIVIL} from './human-actor.js?v=melee-1';
 import {createAegisFeaturedCast} from './aegis-featured-cast.js';
-import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=forum-v1';
+import {REFUGE_STAFF,REFUGE_DINING_CHAIRS} from './aegis-refuge-layout.js?v=forum-v1-rd3';
 import {refugeDayPeriod,planRefugeResidents,placeSleepingResident} from './aegis-resident-clock.js';
 import {createResidentTravel} from './aegis-resident-travel.js';
-import {residentIdleOffset,residentLook,residentSeatBlend,residentVisualYaw,residentConversationPairs,residentSocialCue,residentNaturalActivity,residentLoungeFit} from './aegis-resident-performance.js';
+import {residentIdleOffset,residentLook,residentSeatBlend,residentVisualYaw,residentConversationPairs,residentSocialCue,residentNaturalActivity,residentLoungeFit} from './aegis-resident-performance.js?v=rd3';
 
 export const AEGIS_LIFE=Object.freeze({
  quotidien:Object.freeze({tag:'QUOTIDIEN',headline:'LE REFUGE EST OUVERT',line:'Repas au réfectoire · accueil au forum',tv:'Les services du refuge reprennent leur rythme.',color:'#a9e3ce'}),
@@ -39,7 +39,7 @@ const routineIds=new Set(AEGIS_ROUTINE_RESIDENTS.map(p=>p.id));
 // Keep identities stable across the eight schedules, while avoiding two
 // identical faces sitting or sleeping next to one another. Only three of
 // the existing generic assignments needed correction; no new model/texture.
-const residentBodyOverrides=Object.freeze({'dining-neve':'civ_med','court-talk':'civ_f01','habitant-est':'civ_m01'});
+const residentBodyOverrides=Object.freeze({'dining-neve':'civ_med','court-talk':'civ_f01','habitant-est':'civ_m01','rd-research-nano':'civ_med','rd-research-armor':'civ_work'});
 export const refugeResidentBodyId=(p,index)=>residentBodyOverrides[p.id]??HUMAN_CIVIL[(index*5+2)%HUMAN_CIVIL.length];
 // The Rocketbox worker's rigid helmet and mesh visor are independent glTF primitives.
 // Make only the refuge's cloned actor bare-headed; the source body and campaign actors stay intact.
@@ -57,7 +57,7 @@ export function refugeBodyCue(role,index,t,reduced=false,near=false){
  const r=reduced?0:Math.sin(t*.73+index*1.12),u=reduced?0:Math.sin(t*1.11+index*.47);
  const sitting=isSeated(role),active=role==='chat'||role==='brief'||role==='staff-briefing-officer'||role==='staff-forum-intake';
  const eat=(role==='meal'||role==='bar')&&!reduced?Math.max(0,Math.sin(t*.42+index*1.93))**4:0;
- const cook=role.startsWith('staff-canteen');
+ const cook=role.startsWith('staff-canteen')||role.startsWith('staff-rd-research');
  return {sleeping:role==='sleep',sitting,drop:sitting?(role==='lounge'?.242:.402):0,body:.065+r*.026,
   look:(near?.17:0)+r*.14,gesture:(active?.23:role==='repair'?.40:cook?.29:.086)+(active?u*.18:u*.11),
   eat,work:role==='repair'?.4+u*.16:0};
@@ -129,7 +129,7 @@ export function createRefugeLife(T,root,{low=false,maraHere=true,loadCrowd=loadC
  .then(glb=>{
   if(disposed){glb.scene.traverse(o=>{if(o.isMesh){o.geometry?.dispose();o.material?.dispose?.();}});return;}
   glb.scene.traverse(o=>{if(o.isMesh){assets.add(o.geometry);mats.add(o.material);}});
-  const people=REFUGE_STAFF.filter(p=>Object.hasOwn(REFUGE_CROWD_STAFF,p.id)).map(p=>({...p,variant:REFUGE_CROWD_STAFF[p.id],role:'staff-'+p.id})).concat(AEGIS_EXTRA_SEATS);
+  const people=REFUGE_STAFF.filter(p=>Object.hasOwn(REFUGE_CROWD_STAFF,p.id)).map(p=>({...p,variant:REFUGE_CROWD_STAFF[p.id],role:'staff-'+p.id})).concat(AEGIS_EXTRA_SEATS,REFUGE_STAFF.filter(p=>p.id.startsWith('rd-research')).map(p=>({...p,variant:p.id.endsWith('nano')?'H_REPARATION':'H_FORUM',role:'staff-'+p.id})));
   const backups=REFUGE_STAFF.filter(p=>Object.hasOwn(REFUGE_BACKUP_CAST,p.id)).map(p=>({...p,variant:REFUGE_BACKUP_CAST[p.id],role:'staff-'+p.id,backup:true}));
   for(const [i,p] of [...people,...backups].entries()){
    const id=p.variant,body=glb.scene.getObjectByName(id)?.clone(true);

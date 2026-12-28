@@ -1,3 +1,10 @@
+import {requireMissionCycleEntry} from './refuge-mission-entry.js';
+await requireMissionCycleEntry(12,'signature');
+import {missionReturnURL,readRefugeCycle,cycleEnforced} from './refuge-mission-cycle.js';
+import {createMissionFootfallAudio} from './mission-footfall-audio.js';
+import {i2FootfallMaterial,i2AcousticRoom} from './rebuilt-footfall-materials.js';
+import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
+import {frameDelta} from './frame-timing.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {visualStance} from './posture-visual.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
@@ -28,6 +35,9 @@ const fresh=()=>({zone:0,step:0,proof:[],questions:[],tone:[],attitude:'',weapon
 let s=fresh(),has=false,stored=true;
 try{const old=JSON.parse(localStorage.getItem(key));if(old&&zones[old.zone]&&Array.isArray(old.questions)){s={...s,...old};has=true}}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s));has=true}catch{stored=false}}
+const footfalls=createMissionFootfallAudio({surfaces:['concrete','metal']});
+const footfallSurface=()=>i2FootfallMaterial(s.zone),footfallRoom=()=>i2AcousticRoom(s.zone);
+let soundEnabled=true;try{soundEnabled=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 let grid,drones,items,clock=0,trainZ=100,playing=false,paused=false,alertness=0,until=0,cool=0,audio,wind,lastTime=0;
 let game,world,rig=null,viewReady=null,view=readPreferredView(),yaw=0,pitch=.04,jumpPressed=false,crouch=false,touchSprint=false,mouseDrag=null,renderer,camera,hud,touch,pause,companion,playerCover;
 const keys=new Set(),scene=new T.Scene();
@@ -38,17 +48,17 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),ang=(a,b)=>Math.atan2(b.x-a.x,b.z-
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const home='./index.html?screen=chapters&interlude=2';
 function sound(freq=420,d=.12,vol=.04,type='sine'){
- if(!audio||audio.state!=='running')return;
+ if(!soundEnabled||!audio||audio.state!=='running')return;
  const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;o.connect(g).connect(audio.destination);g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.start();o.stop(audio.currentTime+d);
 }
 function audioOn(){
- if(!window.AudioContext)return;
+ const Context=window.AudioContext||window.webkitAudioContext;if(!soundEnabled||!Context)return;
  if(!audio){
-  audio=new AudioContext();const b=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),a=b.getChannelData(0);
+  audio=new Context();const b=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate),a=b.getChannelData(0);
   for(let i=0;i<a.length;i++)a[i]=Math.random()-.5;
   let n=audio.createBufferSource(),l=audio.createBiquadFilter();l.frequency.value=560;wind=audio.createGain();wind.gain.value=.066;n.buffer=b;n.loop=true;n.connect(l).connect(wind).connect(audio.destination);n.start();
  }
- audio.resume().catch(()=>{});
+ footfalls.unlock(audio);audio.resume().catch(()=>{});
 }
 function clearMouseLook(){
  const drag=mouseDrag;mouseDrag=null;
@@ -62,7 +72,7 @@ function rotateLook(dx,dy){yaw-=dx;pitch=clamp(pitch-dy,-1.30,1.30)}
 function setHud(on){document.body.classList.toggle('i2-look-active',on);hud?.setVisible(on);pause?.setVisible(on);for(const id of ['i2-gauge','i2-radar','i2-bait'])$(id).hidden=!on}
 
 function modal(pic,tag,title,body,options){
- playing=false;clear();setHud(false);$('overlay').hidden=false;
+ footfalls.reset();playing=false;clear();setHud(false);$('overlay').hidden=false;
  $('art').style.backgroundPosition=(pic%3*50)+'% '+(Math.floor(pic/3)*50)+'%';
  $('title').textContent=title;$('tag').textContent=tag;$('copy').textContent=body;
  $('choices').replaceChildren();$('back').href=home;
@@ -99,6 +109,7 @@ function buildObstacles(){
 }
 
 function load(){
+ footfalls.reset();
  const [name,pic,brief,rows]=zones[s.zone];grid=rows;items=[];drones=[];clock=0;until=0;cool=0;alertness=0;trainZ=68;
  let start={x:3,z:3};
  grid.forEach((row,j)=>[...row].forEach((k,i)=>{
@@ -131,9 +142,10 @@ function caught(){
  modal(2,'ALERTE · '+s.alerts,'Signal intercepté','Les optiques ont confirmé ta position. Les caisses coupent la ligne de vue. Reste accroupi derrière un obstacle ou utilise le leurre de '+ally+'.',[['Dernier point de contrôle',load],['Entrée du secteur',()=>{s.position=null;load()}]])
 }
 function end(){
+ const mandatory=missionReturnURL(hero,{level:12,beat:'signature',search:params});
  let ok=params.get('source')==='campaign';try{ok=ok||Number(localStorage.getItem('pink-wars-last-cleared'))>=12||JSON.parse(localStorage.getItem('pink-wars-hideout-v1-'+hero)||'null')?.completed?.includes(12)===true}catch{}
  const actions=[['Retour à la carte',()=>location.assign(home)],['Rejouer',()=>{s=fresh();load()}]];
- if(ok)actions.unshift(['Niveau 13 · Les vies sous contrôle',()=>location.assign(signatureChapter13URL(hero,params))]);
+ if(ok)actions.unshift([mandatory?'Retour au refuge':'Niveau 13 · Les vies sous contrôle',()=>location.assign(mandatory||signatureChapter13URL(hero,params))]);
  modal(8,'INTERLUDE II　 /　 TERMINÉ','La voie des facteurs',s.outcome+'\n\nÀ la relève, Mara quitte son poste avec son registre et rejoint AEGIS : Tony lui ouvre un canal. À partir du chapitre 16, c’est elle qui tient les échanges de fin de mission.\n\n'+Math.floor(s.time/60)+' min · '+s.alerts+' alerte(s) · '+s.proof.length+'/2 dossiers · '+(s.silent||0)+' neutralisation(s) silencieuse(s).',actions)
 }
 function talk(){
@@ -278,10 +290,10 @@ function updateCamera(){
   const start={x:pp.x,y,z:pp.z},distance=3.2;
   const end={x:pp.x+Math.sin(yaw)*distance*Math.cos(pitch)+Math.cos(yaw)*.5,y:y-Math.sin(pitch)*distance+.25,z:pp.z+Math.cos(yaw)*distance*Math.cos(pitch)-Math.sin(yaw)*.5};
   playerCover.cameraEnd(end);
-  let limit=1;
-  for(const box of game.obstacles){if(box.noCollision)continue;const hit=segmentBox(start,end,box);if(hit!==null)limit=Math.min(limit,Math.max(.03,hit-.045))}
+  const limit=smoothShoulderBoom(camera,shoulderClearance(start,end,game.obstacles,{padding:0,margin:.045}),game.time,start);
   camera.position.set(start.x,start.y,start.z).lerp(new T.Vector3(end.x,end.y,end.z),limit);
  }
+ else resetShoulderBoom(camera);
  if(view==='fps')applyFPSCameraMotion(camera,game,{yaw,active:playing&&!paused});
  camera.updateMatrixWorld(true);
 }
@@ -295,7 +307,7 @@ async function boot(){
  playerCover=createPlayerCover();
  game=new ArenaGame([],Math.random,{routes:[],lifts:[],bounds:{min:-6,max:50},height:()=>0,
   surfaces:(x,z)=>x>=-6&&x<=50&&z>=-6&&z<=50?[{id:'i2-sol',height:0,surface:'metal'}]:[],traceGround:()=>null,routeForSurface:()=>null,navigation:{min:-6,max:50}},hero);
- game.mode='campaign';game.reset(hero);game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
+ game.mode='campaign';game.reset(hero);if(cycleEnforced()&&readRefugeCycle(hero)?.phase==='deployed'&&readRefugeCycle(hero)?.beat==='signature')game.configureWeaponAccess({mode:'campaign',level:12});game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;game.enemies=[];
  companion=createCampaignPlayerCompanion(T,scene,hero);
  const pad=createPinkWarsInput();
  touch=createPinkWarsTouch($('world'),{swipeLook:true,lookSurface:document,
@@ -357,13 +369,12 @@ async function boot(){
   requestAnimationFrame(tick);
   try{
    const elapsed=(now-(lastTime||now-16))/1000;lastTime=now;
-   const dt=Math.min(.045,Math.max(.001,elapsed));
-   const touchDt=Math.min(.066,Math.max(0,elapsed)); // Same touch clock as the official second level.
+   const dt=frameDelta(Math.max(.001,elapsed)); // One campaign clock; ArenaGame subdivides long physics steps.
    const c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});
    if(c.pause)togglePause();
    for(const b of hide)b.hidden=true;
    if(playing&&!paused){
-    const st=touch.state,orbit=touch.step(touchDt),player=game.player,mx=clamp(c.moveX+st.x,-1,1),mz=clamp(c.moveZ+st.z,-1,1);
+    const st=touch.state,orbit=touch.step(dt),player=game.player,mx=clamp(c.moveX+st.x,-1,1),mz=clamp(c.moveZ+st.z,-1,1);
     if(canLook())rotateLook(c.lookX*dt+(st.lookDX*TOUCH_LOOK_YAW+orbit*TOUCH_LOOK_HOLD),c.lookY*dt+st.lookDY*TOUCH_LOOK_PITCH);
     else {touch.releaseLook();if(mouseDrag||document.pointerLockElement===canvas)clearMouseLook();}
     st.lookDX=st.lookDY=0;
@@ -371,6 +382,8 @@ async function boot(){
     if(coverMove?.newYaw!=null)yaw=coverMove.newYaw;
     game.step(dt,{coverMove,x:mx,z:mz,yaw,moveYaw:c.moveYaw??yaw,sprint:!coverMove&&(c.sprint||st.sprint||touchSprint),jump:c.jump||st.jump||jumpPressed,
      jumpPressed:jumpPressed||c.jumpPressed,crouchToggle:crouch||c.crouchToggle,gamepadMoving:c.gamepadMoving,gamepadRunBlend:c.gamepadRunBlend,touchMoving:!!(st.x||st.z)});
+    footfalls.update(dt,player,{active:canLook()&&soundEnabled,moving:Math.abs(mx)+Math.abs(mz)>.01,
+     surface:footfallSurface,room:footfallRoom});
     updateCamera();
     const model=rig?.model;
     if(model&&view==='third'){
@@ -380,9 +393,10 @@ async function boot(){
       {airborne:!player.grounded,verticalSpeed:player.verticalSpeed,crouched:player.crouched,...heroFlightFlags(player),sprint:!coverMove&&(c.sprint||st.sprint),aim:false,...tpsAimFrame(T,{camera,enabled:true,aiming:false,game})});
     }else playerCover.show(false);
     stealth(dt);if(c.interact)interact();
-    companion.update(dt,{game,camera,active:true,escort:true,assistance:false,torchEnabled:false,tracked:false,audioContext:audio,sound:true});
+    companion.update(dt,{game,camera,active:true,escort:true,assistance:false,torchEnabled:false,tracked:false,audioContext:audio,sound:soundEnabled});
     jumpPressed=crouch=false;
    }
+   if(!playing||paused)footfalls.reset();
    if(!playing){const pp=game.player;if(rig?.model)rig.model.root.visible=false;updateCamera()}
    updateCampaignOptics(T,renderer,scene,camera,{enabled:playing&&!paused,walls:game?.obstacles||[],floor:game?.player?.elevation});renderer.render(scene,camera);
    if(!ready){ready=true;$('load').hidden=true}
@@ -390,7 +404,7 @@ async function boot(){
  }
  let ready=false;
  window.__I2=Object.freeze({snapshot:()=>({zone:s.zone,step:s.step,playing,paused,alertness,view,yaw,pitch,rig:!!rig,x:game.player.x,z:game.player.z,crouched:game.player.crouched,drones:drones.length,items:items.length,done:s.done}),
-  debug:{items:()=>items.map(i=>({k:i.k,x:i.x,z:i.z,used:!!i.used})),drones:()=>drones.map(d=>({x:d.x,z:d.z,down:!!d.down})),look(y,pt=0){yaw=y;pitch=pt},goto(zone){s.zone=zone;s.step=0;s.position=null;load();resume()},resume,tp(x,z){Object.assign(game.player,{x,z})},view:v=>chooseView(v),interact,lure,get game(){return game}}});
+  debug:{audioState:()=>footfalls.stats(),items:()=>items.map(i=>({k:i.k,x:i.x,z:i.z,used:!!i.used})),drones:()=>drones.map(d=>({x:d.x,z:d.z,down:!!d.down})),look(y,pt=0){yaw=y;pitch=pt},goto(zone){s.zone=zone;s.step=0;s.position=null;load();resume()},resume,tp(x,z){Object.assign(game.player,{x,z})},view:v=>chooseView(v),interact,lure,get game(){return game}}});
  start();requestAnimationFrame(tick);
 }
 boot().catch(error=>{console.error(error);document.getElementById('load').textContent='Le moteur de l’interlude n’a pas pu démarrer : '+error.message});
