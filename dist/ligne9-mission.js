@@ -1,4 +1,4 @@
-import {VALVE_SECONDS,TROLLEY,drainFraction,valveAdvance,trolleyFraction,trolleyCollision} from './m05-pweis.js?v=1';
+import {VALVE_SECONDS,TROLLEY,drainFraction,valveAdvance,trolleyFraction,trolleyCollision,trolleyX} from './m05-pweis.js?v=1';
 import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 import {CERBERE_ARENA,isCerbereArena} from './m05-cerbere-arena.js?v=m05-arena-2';
 // LIGNE 9 — mission flow, independent from rendering so that the whole mission runs in tests. Stages follow
@@ -50,13 +50,13 @@ export function configureUnit(e, u, wave) {
   return e;
 }
 
-export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) {
+export function createLigne9Mission({ game, characterId = 'lylu', tide=true, hooks = {} }) {
   const h = { setObstacles: noop, openPortal: noop, setDoor: noop, setWater: noop, setPower: noop, reveal: noop, flood: noop, cue: noop, notice: noop, say: noop,
     stage: noop, finish: noop, clear: noop, emerge: noop, setValve:noop, setTrolley:noop, hasTrolley:()=>false, ...hooks };
   const groups = new Map(), pending = [], done = new Set(), said = new Set(), reads = new Set();
   const opened = new Set(), drained = new Set();
   let stage = 0, hold = null, escapeUntil = null, pressureAt = 0, completed = false, serial = 0, reinforced = false;
-  const baseCollisions=L.buildCollisions(),drainable=new Set(L.WATER.filter(w=>w.drainable).map(w=>w.id));
+  const baseCollisions=L.buildCollisions({tide}),drainable=new Set(L.WATER.filter(w=>w.drainable).map(w=>w.id));
   let collisions=baseCollisions;
   const valveProgress=new Map(VALVES.map(id=>[id,0]));let valveJob=null;
   let trolleyEnabled=false,trolleyState='idle',trolleyAt=0,trolleyProgress=0;
@@ -80,7 +80,7 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
   const roomOfPlayer = () => L.roomAt(game.player.x, game.player.z);
   function rebuild(){
     collisions=baseCollisions.filter(b=>!(b.door&&opened.has(b.door))&&!(b.water&&drainable.has(b.water)&&drained.has(b.water)));
-    if(trolleyEnabled&&drained.has('voie'))collisions.push(trolleyCollision(trolleyState));
+    if(trolleyEnabled&&drained.has('voie'))collisions.push(trolleyCollision(trolleyState,trolleyProgress));
     game.replaceObstacles(collisions);h.setObstacles(collisions);
   }
   function finishSluice(){
@@ -291,13 +291,16 @@ export function createLigne9Mission({ game, characterId = 'lylu', hooks = {} }) 
       }
       if(trolleyState==='rolling'){
         trolleyProgress=trolleyFraction(game.time-trolleyAt);syncTrolley();
+        // La grille de tir détecte les changements de position. Aucun mur sur la voie libre.
+        const wagon=collisions.find(b=>b.id==='pweis-wagon');
+        if(wagon)wagon.x=trolleyX(trolleyProgress);
         if(trolleyProgress>=1){trolleyState='parked';rebuild();syncTrolley();h.notice('CHARIOT AU BUTOIR · VOIE DÉGAGÉE');}
       }
       // Holds: waves along the countdown, then the effect of the machine.
       if (hold) {
         const d=drainFraction(hold.until-game.time);
-        if(d>0&&hold.name==='pompeA')h.setWater('tunnel','progress',d);
-        if(d>0&&hold.name==='ecluse')h.setWater('voie','progress',d);
+        if(d>0&&d<1&&hold.name==='pompeA')h.setWater('tunnel','progress',d);
+        if(d>0&&d<1&&hold.name==='ecluse')h.setWater('voie','progress',d);
         while (hold.waves.length && game.time >= hold.start + hold.waves[0][0]) { const [, name] = hold.waves.shift(); release(name); if (name === 'rampants1') say('rampants'); }
         if (game.time >= hold.until) {
           const name = hold.name; hold = null; done.add(name); h.cue('stage');

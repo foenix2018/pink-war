@@ -2,6 +2,8 @@ import {applyExteriorAtmosphere} from './campaign-exterior-profiles.js?v=1';
 import {ROOMS,WATER} from './ligne9-layout.js';
 
 const profiles=Object.freeze({
+ 'cerbere-arena':{mode:'service',step:6,ribY:5.35},
+ 'cerbere-corridor':{mode:'service',step:3.4,ribY:2.81},
  escalier:{mode:'forage',step:4,ribY:5.2},hall:{mode:'civic',step:5,ribY:3.85},local:{mode:'service',step:3.8,ribY:2.55},
  couloir1:{mode:'civic',step:6,ribY:2.58},secours:{mode:'clean',step:4,ribY:2.53},couloir2:{mode:'civic',step:6,ribY:2.58},
  halles:{mode:'forage',step:6,ribY:5.45},couloirE:{mode:'civic',step:5,ribY:2.58},abri:{mode:'salvage',step:4,ribY:2.31},

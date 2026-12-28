@@ -3,7 +3,7 @@ import {HEIGHTS,ROOMS,WATER,roomAt} from './ligne9-layout.js';
 export const FLOOR_FOLEY=Object.freeze({
  rue:'tarmac',escalier:'concrete',hall:'concrete',local:'metal',couloir1:'concrete',secours:'concrete',
  couloir2:'concrete',halles:'concrete',couloirE:'concrete',abri:'wood',quai:'concrete',tunnel:'concrete',
- ventilation:'metal',pompes:'concrete',couloirEcluse:'concrete',sas:'metal',voie:'concrete',chambre:'metal',orme:'concrete',cabine:'metal'
+ ventilation:'metal',pompes:'concrete',couloirEcluse:'concrete',sas:'metal','cerbere-corridor':'concrete','cerbere-arena':'concrete',voie:'gravel',chambre:'metal',orme:'concrete',cabine:'metal'
 });
 const R=(id,type,x1,x2,z1,z2,y=.012)=>Object.freeze({id,type,x1,x2,z1,z2,y});
 export const M05_INLAYS=Object.freeze([
@@ -56,6 +56,8 @@ const sound={service:'metal',grate:'metal',boards:'wood',ballast:'gravel'};
 const contains=(f,x,z)=>x>f.x1&&x<f.x2&&z>f.z1&&z<f.z2;
 export function m05GroundSurface({x,z,elevation=0}){
  const id=roomAt(x,z);
+ if(id==='cerbere-corridor'&&(x<44.4||x>50.56))return 'metal';
+ if(id==='voie'&&z>=74.1&&z<=75.61)return 'concrete';
  if(elevation>.4&&id!=='rue'&&id!=='escalier')return null;
  for(let i=M05_INLAYS.length-1;i>=0;i--){
   const f=M05_INLAYS[i];

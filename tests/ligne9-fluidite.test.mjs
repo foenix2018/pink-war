@@ -1,3 +1,4 @@
+import {VALVE_SECONDS} from '../dist/m05-pweis.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {ArenaGame} from '../dist/game-logic.js';
@@ -29,7 +30,7 @@ export function exerciseLigne9(create=createLigne9Mission,{hero='lylu',fast=true
  mission.start();game.enemies=[];
  use('tableau');room('halles');use('relais-ouest');use('relais-est');room('quai');
  use('pompe-a');step(HOLDS.pompeA+.01);assert.ok(mission.drained.includes('tunnel'));
- room('pompes');for(let i=1;i<=3;i++)use('vanne-'+i);
+ room('pompes');for(let i=1;i<=3;i++){use('vanne-'+i);step(VALVE_SECONDS+.01);}
  use('pupitre-p9');step(HOLDS.pompes+.01);assert.ok(mission.opened.includes('galerie'));
  use('ecluse');
  assert.ok(game.obstacles.some(b=>b.door==='ecluse')&&game.obstacles.some(b=>b.water==='voie'));

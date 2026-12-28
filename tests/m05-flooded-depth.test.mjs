@@ -4,7 +4,7 @@ import {statSync} from 'node:fs';
 import {ROOMS,WATER,DOORS,buildCollisions} from '../dist/ligne9-layout.js';
 import {ligne9DepthPlan} from '../dist/m05-flooded-depth.js';
 const walls=buildCollisions({open:DOORS.map(d=>d.id)});
-test('nineteen internal Ligne 9 zones have distinct, wall-supported relief and the street stays open',()=>{
+test('twenty-one internal Ligne 9 zones have distinct, wall-supported relief and the street stays open',()=>{
  for(const low of [false,true]){
   const {wallBays}=ligne9DepthPlan(walls,{low});
   assert.deepEqual(new Set(wallBays.map(b=>b.id)),new Set(ROOMS.filter(r=>r.id!=='rue').map(r=>r.id)));

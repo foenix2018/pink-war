@@ -1,3 +1,4 @@
+import {createTide} from './m05-tide.js';
 import {installM05Phase2,phase2Prop} from './m05-blender-phase2.js';
 import {createM05Architecture} from './m05-architecture-blender.js';
 import {bindLigne9Photo} from './m05-hf-materials.js?v=1';
@@ -25,7 +26,7 @@ import {renderM05StreetSilhouettes} from './m05-street-silhouettes.js';
 import {M05_TECH_CHAMBERS,renderM05TechnicalChamber} from './m05-technical-chambers.js';
 import {buildM05StationEnvelope} from './m05-station-envelope.js';
 import {CAMPAIGN_EXTERIORS} from './campaign-exterior-profiles.js?v=1';
-import {createFloodSetpiece} from './m05-flood-setpiece.js';
+import {createFloodSetpiece} from './m05-flood-setpiece.js?v=crue';
 import {createLigne9Depth} from './m05-flooded-depth.js';
 import {M05_DIRECTION_PLATES,M05_EXIT_PLATES} from './m05-direction-plates.js';
 import {LIGNE9_VAULTS,ligne9VaultY,buildLigne9Vault,buildLigne9PumpGalleries} from './m05-vaults.js';
@@ -93,6 +94,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   const brake=trolleyModel.getObjectByName('Brake');if(brake)brake.rotation.z=trolleyState==='idle'?0:-.7;
  }
 
+  const tide=createTide(T,root,ROOMS,low);
   let fpsChapter=null;
   const animated = [], stats = { meshes: 0, instances: 0, textures: 0, fixtures: 0 };
   let propCapture=false;const add = (o, parent = propCapture?propFallback:root) => { parent.add(o); stats.meshes++; return o; };
@@ -198,6 +200,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       const mesh = new T.InstancedMesh(geo, m, list.length); mesh.name = 'Ligne 9 / ' + (m.name || 'pièces');
       list.forEach(([x, y, z, sx, sy, sz, ry], i) => mesh.setMatrixAt(i, mat.compose(p.set(x, y + sy / 2, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sx, sy, sz))));
       mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.receiveShadow = true; add(mesh,parent); stats.instances += list.length;
+      if(parent===root)tide.batch(mesh,list);
     }
     boxes.clear();
     if(!includeLot3)return;
@@ -418,10 +421,11 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       // Fixture geometry, chroma and range are immutable. Reapply them only
       // when this light changes source; continue updating flicker every frame.
       if(slot.bound!==f){
-        l.position.set(f.x, f.y - .25, f.z); l.color.copy(f.color); l.distance = f.range;
+        l.position.set(f.x, f.y - .25, f.z); l.color.copy(f.color);
+        if(f.kind==='tube'||f.kind==='highbay')l.color.lerp(tmpColor.set(0x67d9ff),.67); l.distance = f.range;
         slot.bound=f; lightPoolWrites.transformWrites++;
       }
-      l.intensity = f.intensity * f.level * slot.level;
+      l.intensity = f.intensity * f.level * slot.level * (f.kind==='tube' ? .53 : .86);
     }
   }
 
@@ -440,11 +444,11 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     const r = ROOM[roomAt(eye.x, eye.z)] || ROOM.hall, look = r.look, state = r.id === 'tunnel' ? power.tunnel : r.id === 'chambre' || r.id === 'rue' ? 'secours' : power.station;
     const [on, off] = AMBIENT[look] || [.15, .03];
     const target = (state === 'secours' ? on : off) * (flooding && ['chambre', 'voie', 'sas'].includes(r.id) ? .7 : 1);
-    ambient += (target - ambient) * Math.min(1, dt * 2.2); hemi.intensity = ambient;
+    ambient += (target - ambient) * Math.min(1, dt * 2.2); hemi.intensity = ambient*.78;
     const red = flooding && ['chambre', 'voie', 'sas', 'orme'].includes(r.id);
     hemi.color.lerp(tmpColor.set(red ? 0xff8a7a : r.id === 'rue' ? 0x8ea4c8 : r.id === 'chambre' ? 0xc8a8d8 : 0x9fb2c4), Math.min(1, dt * 2));
     const far = r.id === 'rue' ? 80 : state === 'secours' ? 62 : 34; fogFar += (far - fogFar) * Math.min(1, dt * 1.5); scene.fog.far = fogFar;
-    scene.fog.color.lerp(tmpColor.set(r.id === 'rue' ? CAMPAIGN_EXTERIORS[5].sky[1] : red ? 0x140606 : 0x07090b), Math.min(1, dt * 2));
+    scene.fog.color.lerp(tmpColor.set(r.id === 'rue' ? 0x162832 : red ? 0x371219 : r.id==='chambre' ? 0x22132c : r.id==='halles'?0x203439:0x102935), Math.min(1, dt * 2));
   }
 
   // ---------- Rooms: floors, ceilings ----------
@@ -1184,7 +1188,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
   }
 
   return {
-    root, M, get objectUpgradeReady(){return p9MaintenanceReady;},
+    root, M, get watch(){return tide.watch;}, get objectUpgradeReady(){return p9MaintenanceReady;},
     build(collisions) {
       collisions=collisions.filter(o=>!o.id?.startsWith('s5-'));
       stats.serviceRooms=renderMidChapter(T,root,midChapterSpaces(),{low,materials:M});
@@ -1204,9 +1208,10 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
       architecture=createM05Architecture(T,root,M,{low});
       phase2=installM05Phase2(T,root,M,doors,{low,fallbacks:[surfaceFallback,propFallback,machineFallback,...technicalFallbacks],expectedProps});
       p9MaintenanceReady=Promise.all([installTrolley(),phase2.ready,architecture.ready.then(()=>{if(!architecture.reports.errors.length&&architecture.reports.rooms===ROOMS.length)wallFallback.visible=false;}),installP9Maintenance(T,root,{low,consoleModel:p9Console}).then(r=>{stats.p9Maintenance=r;return r;}),installM05EquipmentLot2(T,root,{low,devices}).then(r=>{stats.m05EquipmentLot2=r;return r;}),installM05StationEquipmentLot3(T,root,{low,records:lot3Records,legacy:lot3Legacy}).then(r=>{const {updateVisibility,...report}=r;lot3Visibility=updateVisibility||null;stats.m05StationEquipmentLot3=report;return report;})]);
+      p9MaintenanceReady=tide.install(p9MaintenanceReady).then(()=>{if(!tide.watch)floodCuts.fallbackCars();});
     },
     update(t, dt, eye = camera, player = eye.position, escape) {
-      phase2?.update(eye.position,player);architecture?.update(eye.position,player);
+      tide.update(eye.position);phase2?.update(eye.position,player);architecture?.update(eye.position,player);
       lot3Visibility?.(roomAt(eye.position.x,eye.position.z),roomAt(player.x,player.z));
       const outside=roomAt(player.x,player.z)==='rue' && eye.position.y>=HEIGHTS.rue;
       horizon.setOutside(outside);depthPass.sky(scene,outside);
@@ -1243,7 +1248,7 @@ export function createLigne9Art(T, scene, { quality = 'normal', webgpu=false, on
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
     // Is the place dark enough to want the head lamp?
     dark(x, z) { const r = ROOM[roomAt(x, z)]; if (!r) return true; if (r.id === 'rue' || r.id === 'chambre') return false; return (r.id === 'tunnel' ? power.tunnel : power.station) !== 'secours'; },
-    stats() { return { ...stats, architectureBlender:architecture?.reports,phase2:phase2?.reports, fixtureRanking:{...fixtureRanking}, fixtureColors:{...fixtureColors}, lightPoolWrites:{...lightPoolWrites}, indicatorStats:{...indicatorStats}, waterTransformWrites,pweisTrolley:{loaded:!!trolleyModel,enabled:trolleyActive,state:trolleyState,progress:trolleyProgress},residualTrackWater:!!residualTrackWater?.visible,doorPose:{...doorPose,total:doors.size}, depthPass:depthPass.stats(), horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, floodScene:floodCuts?.stats(), pumpsProgress:+pumpsSpeed.toFixed(2), doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
+    stats() { return { ...stats, tide:tide.stats, architectureBlender:architecture?.reports,phase2:phase2?.reports, fixtureRanking:{...fixtureRanking}, fixtureColors:{...fixtureColors}, lightPoolWrites:{...lightPoolWrites}, indicatorStats:{...indicatorStats}, waterTransformWrites,pweisTrolley:{loaded:!!trolleyModel,enabled:trolleyActive,state:trolleyState,progress:trolleyProgress},residualTrackWater:!!residualTrackWater?.visible,doorPose:{...doorPose,total:doors.size}, depthPass:depthPass.stats(), horizon:horizon.stats(), fps:fpsChapter?.stats(), worldEffects:worldFx.stats(), neons:neons.stats(), power: { ...power }, lights: pool.filter(s => s.fixture).length, portals: portals.length, anchor: +anchorPower.toFixed(2), flooding, floodScene:floodCuts?.stats(), pumpsProgress:+pumpsSpeed.toFixed(2), doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])), water: Object.fromEntries([...waters].map(([k, v]) => [k, +v.level.toFixed(2)])) }; }
   };
 }
 

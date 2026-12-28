@@ -110,7 +110,8 @@ export function createFloodSetpiece(T,root,M,byArea,{low=false}={}){
   }
   cars.push(unit);
  }
- for(const spec of WRECKS)railcar(spec);
+ // Le kit Blender remplace les épaves sur le quai. Ne construire le repli qu’en cas d’échec.
+ function fallbackCars(){if(!cars.length)for(const spec of WRECKS)railcar(spec);}
  // Sparse foam strips are colour faders on the already-existing water. No volume or collider.
  const canvas=document.createElement('canvas');canvas.width=192;canvas.height=64;
  const c=canvas.getContext('2d');
@@ -158,5 +159,5 @@ export function createFloodSetpiece(T,root,M,byArea,{low=false}={}){
   for(const a of gauges){const q=stages[a.id];a.marker.visible=q.visible;a.marker.position.y=q.y+.050;}
   last={cars:cars.length,stages:Object.fromEntries(Object.entries(stages).map(([k,s])=>[k,{...s,y:+s.y.toFixed(3)}])),reduced:!!reduced};
  }
- return{update,stats:()=>last};
+ return{update,fallbackCars,stats:()=>last};
 }
