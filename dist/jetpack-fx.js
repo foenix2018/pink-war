@@ -79,7 +79,7 @@ export function createJetpackFX(root,anchor,{masculine=false}={}){
   }
   advanced=jetpack;
  }
- function update(dt,active,fuel=1,{pulse=0,lateral=0,forward=0}={}){
+ function update(dt,active,fuel=1,{pulse=0,lateral=0,forward=0,bodyPitch=null}={}){
   if(!mount.visible||!model||dt<=0)return;
   age+=dt;
   burst.visible=pulse>0;
@@ -90,9 +90,14 @@ export function createJetpackFX(root,anchor,{masculine=false}={}){
   gauge+=(clamp(fuel,0,1)-gauge)*(1-Math.exp(-dt*12));
   const low=running&&fuel<LOW_FUEL,sputter=low&&Math.sin(age*100)<-.15?.30:1;
   const tiltBlend=1-Math.exp(-dt*16);
+  // Follow the smoothed lean through reversals. In forward flight direct
+  // the plume past the cape, retaining a downward component at full tilt.
+  const gimbal=bodyPitch==null ? -clamp(forward/3,-1,1)*.24
+    : clamp(bodyPitch*(bodyPitch<0 ? .20 : -.16),-.24,.24);
+  const tilt=running?gimbal:0;
   for(let i=0;i<flames.length;i++){
    const {nozzle,exit,plume,core}=flames[i];
-   nozzle.rotation.x=T.MathUtils.lerp(nozzle.rotation.x,running?-clamp(forward/3,-1,1)*.24:0,tiltBlend);
+   nozzle.rotation.x=T.MathUtils.lerp(nozzle.rotation.x,tilt,tiltBlend);
    nozzle.rotation.z=T.MathUtils.lerp(nozzle.rotation.z,running?-clamp(lateral/2,-1,1)*.24:0,tiltBlend);
    model.rotors[i].rotation.y+=dt*(2+28*output)*(i?1:-1);
    const flicker=.90+.11*Math.sin(age*43+i*2.7);

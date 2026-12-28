@@ -1,3 +1,4 @@
+import {createJetpackPose} from './hero-jetpack-pose.js';
 import * as T from './vendor/three.webgpu.min.js';
 
 const smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp;
@@ -7,6 +8,7 @@ const smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp;
 export function createHeroJump(model,solveChain,footFloor){
  const {root,actor,hips,spine,body,legs,knees,feet,arms}=model;
  root.updateMatrixWorld(true);
+ let jet=null,frameTime=0;
  const inverseRoot=root.getWorldQuaternion(new T.Quaternion()).invert();
  const neutral=feet.map(f=>inverseRoot.clone().multiply(f.getWorldQuaternion(new T.Quaternion())));
  const start=feet.map(()=>({p:new T.Vector3(),q:new T.Quaternion(),reach:0})),pelvis={p:new T.Vector3(),q:new T.Quaternion()},restPelvis=new T.Vector3();
@@ -14,12 +16,14 @@ export function createHeroJump(model,solveChain,footFloor){
  let wasAirborne=false,lastVertical=0,age=0,landAge=Infinity,launched=false,lead=0,impact=0,entryWeight=0,thrust=0;
  const state={phase:'grounded',airTime:0,landingTime:0,tuck:0,compression:0,weight:0,launches:0};
  function capture(){
+  jet?.restore();
   root.updateMatrixWorld(true);const inverse=root.getWorldQuaternion(new T.Quaternion()).invert();
   for(let i=0;i<2;i++){const foot=feet[i].getWorldPosition(new T.Vector3());start[i].reach=foot.distanceTo(legs[i].getWorldPosition(new T.Vector3()))/root.getWorldScale(new T.Vector3()).y;start[i].p.copy(root.worldToLocal(foot));start[i].q.copy(inverse).multiply(feet[i].getWorldQuaternion(new T.Quaternion()));}
   pelvis.p.copy(hips.position);pelvis.q.copy(hips.quaternion);
   articulated.forEach((b,i)=>captured[i].copy(b.quaternion));
  }
  function sample(dt,flight){
+  frameTime=dt;state.jetPitch=0;
   const airborne=!!flight.airborne,vy=Number.isFinite(flight.verticalSpeed)?flight.verticalSpeed:0;
   // A second impulse (double jump / wall rebound) starts from the current
   // airborne pose instead of snapping the legs back to the standing pose.
@@ -49,7 +53,7 @@ export function createHeroJump(model,solveChain,footFloor){
   bone.quaternion.premultiply(parent.clone().multiply(rotation).multiply(parent.invert()));bone.updateWorldMatrix(false,true);
  }
  function pose(flight,locomotion,freeLeft=false){
-  if(state.phase==='grounded')return;
+  if(state.phase==='grounded'){jet=null;return;}
   root.updateMatrixWorld(true);const airborne=!!flight.airborne,rootQ=root.getWorldQuaternion(new T.Quaternion());
   const nativeRotations=articulated.map(b=>b.quaternion.clone()),nativeFeet=feet.map(f=>f.getWorldQuaternion(new T.Quaternion()));
   const targets=feet.map(f=>({p:root.worldToLocal(f.getWorldPosition(new T.Vector3())),q:rootQ.clone().invert().multiply(f.getWorldQuaternion(new T.Quaternion()))}));
@@ -122,6 +126,9 @@ export function createHeroJump(model,solveChain,footFloor){
    for(let i=0;i<2;i++){const p=root.worldToLocal(feet[i].getWorldPosition(new T.Vector3()));raise=Math.max(raise,footFloor(i,feet[i].getWorldQuaternion(new T.Quaternion()))-p.y);}
    hips.position.y+=Math.max(0,raise);root.updateMatrixWorld(true);
   }
+  if(flight.jetpack&&!jet)jet=createJetpackPose(model);
+  jet?.apply(frameTime,flight,locomotion,state,freeLeft);
+  if(state.jetPitch)root.updateMatrixWorld(true);
  }
  return {state,sample,pose};
 }

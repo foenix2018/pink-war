@@ -236,7 +236,7 @@ export function createRLHSoldier(kit,createGun,profile){
     // Largage : le module de vol est sur le dos, même avec une tenue qui n'en a pas d'origine.
     jetpackFX.setStage(flight.fall?Math.max(3,equippedStage):cap==null?equippedStage:Math.min(equippedStage,cap>=3?equippedStage:cap));
     jetpackFX.update(dt,!!flight.jetpack,flight.jetpackFuel??1,{
-      pulse:flight.pneumaticPulse,lateral:motion.lateral,forward:motion.forward
+      pulse:flight.pneumaticPulse,lateral:motion.lateral,forward:motion.forward,bodyPitch:api.jumpPose?.jetPitch||0
     });
   }
   // A one-handed weapon must not leave the free hand holding an invisible
@@ -318,6 +318,7 @@ export function createRLHSoldier(kit,createGun,profile){
       if(!flight.fall&&freefall?.etat.w){freefall.etat.w=0;mount.quaternion.identity();}
       if(!flight.melee&&combo?.etat.actif){combo.poser(null);mount.quaternion.identity();}
       if(flight.mantle){
+        if(this.jumpPose)this.jumpPose.jetPitch=0;
         root.rotation.y=flight.mantle.yaw;
         actor.animateNative(time,dt,'idle',1);
         climbPose(flight.mantle.progress);

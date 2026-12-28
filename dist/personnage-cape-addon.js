@@ -280,6 +280,7 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
 
   const hip=model.actor.bone('Hips'),hipIndex=model.actor.bones.indexOf(hip);
   const hipBindInverse=new T.Matrix4().fromArray(model.actor.data.bones[hipIndex].inverse);
+  const jetPivot=new T.Vector3(),jetFrame=new T.Matrix4(),jetOffset=new T.Vector3();
   const inverseRoot=new T.Matrix4(),bodySkin=new T.Matrix4(),hipSkin=new T.Matrix4(),toAnchor=new T.Matrix4();
   // Le buste plie sur quatre os (bassin, bas, milieu et haut du dos) : le tissu les suit comme la peau du corps,
   // interpolé entre les hauteurs de liaison de ces os, au lieu d'un seul mélange poitrine / bassin.
@@ -421,7 +422,7 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
   const rope={x:new Float64Array(ROPE_N),y:new Float64Array(ROPE_N),o:new Float64Array(ROPE_N),px:new Float64Array(ROPE_N),py:new Float64Array(ROPE_N),po:new Float64Array(ROPE_N)};
   for(let i=0;i<ROPE_N;i++){rope.y[i]=rope.py[i]=-i*ropeSeg;}
   const anchorVelLocal=new T.Vector3();let airForward=0,airLateral=0,airVertical=0,flutter=0;
-  function stepRope(dt,givenForward,givenLateral,givenVertical){
+  function stepRope(dt,givenForward,givenLateral,givenVertical,pitch){
     // Vent relatif : vitesse mesurée de l'attache (le héros se déplace vraiment) ou, si la racine est fixe
     // (aperçus, tenues), la vitesse de locomotion annoncée.
     const mf=-anchorVelLocal.z,ml=anchorVelLocal.x,mv=anchorVelLocal.y;
@@ -431,7 +432,11 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
     airForward+=(f-airForward)*kIn;airLateral+=(l-airLateral)*kIn;airVertical+=(v-airVertical)*kIn;
     flutter+=(Math.min(1,Math.hypot(airForward,airLateral,airVertical*.6)/5.5)-flutter)*(1-Math.exp(-dt*3));
     const drag=1.7,g=9.81,settle=4.2; // settle : frottement interne du tissu (amortit les oscillations, ne change pas l'angle)
-    const windX=-airLateral,windY=-airVertical,windO=airForward*direction+.22;
+    // Resolve airflow in the cloth frame. At high pitch it runs along
+    // the legs instead of lifting the hem straight through the exhaust.
+    const c=Math.cos(pitch),s=Math.sin(pitch);
+    const windX=-airLateral,windY=-airVertical*c+airForward*s;
+    const windO=(airForward*c+airVertical*s)*direction+.22;
     const pseudoX=-accelLateral+turnSmooth*airForward*.9,pseudoY=-accelVertical,pseudoO=accelForward*direction;
     const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps;
     for(let step=0;step<steps;step++){
@@ -507,7 +512,8 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
     lateralSmooth+=(lateral-lateralSmooth)*inputBlend;
     turnSmooth+=(turn-turnSmooth)*inputBlend;
     model.root.updateMatrixWorld(true);
-    if(!symmetric){trackInertia(dt);if(dt>1e-6)stepRope(dt,velocity,lateral,vertical);}
+    const pitch=symmetric?0:(model.jumpPose?.jetPitch||0);
+    if(!symmetric){trackInertia(dt);if(dt>1e-6)stepRope(dt,velocity,lateral,vertical,pitch);}
     const strength=Math.max(0,Math.min(1,wind))*(.32+.68*activitySmooth);
     // Inertie : démarrer pousse l'ourlet vers l'arrière, freiner le projette vers l'avant (dans le sens de
     // `direction`, positif = vers l'extérieur du tissu). Chute : le tissu flotte un peu plus loin du corps.
@@ -546,10 +552,19 @@ export function addCapeToOriginalSoldier(model, profile, {front=false}={}) {
     const pushRelease=Math.exp(-dt*7);
 
     inverseRoot.copy(model.root.matrixWorld).invert();
+    // Keep the cloth solver in the tilted pilot's frame. All collision
+    // capsules, the armour surface and the jetpack use this same frame.
+    if(pitch){
+      jetPivot.setFromMatrixPosition(hip.matrixWorld).applyMatrix4(inverseRoot);
+      jetFrame.makeRotationX(-pitch);
+      jetOffset.copy(jetPivot).applyMatrix4(jetFrame).negate().add(jetPivot);
+      inverseRoot.premultiply(jetFrame.setPosition(jetOffset));
+    }
     bodySkin.multiplyMatrices(inverseRoot,model.body.matrixWorld).multiply(bindInverse);
     hipSkin.multiplyMatrices(inverseRoot,hip.matrixWorld).multiply(hipBindInverse);
     if(spineChain)for(const t of spineChain)t.skin.multiplyMatrices(inverseRoot,t.bone.matrixWorld).multiply(t.inverse);
     toAnchor.copy(anchor.matrixWorld).invert().multiply(model.root.matrixWorld);
+    if(pitch)toAnchor.multiply(jetFrame.invert());
     for(const c of capsules){
       c.start.setFromMatrixPosition(c.a.matrixWorld).applyMatrix4(inverseRoot);
       c.end.setFromMatrixPosition(c.b.matrixWorld).applyMatrix4(inverseRoot);
