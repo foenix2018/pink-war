@@ -565,11 +565,11 @@ export function buildGun({ mats, gloves, sleeve = true, arm = sleeve, makeFlash 
   // A model that carries its own reticle owns the sight axis: the glass sits on it and the extra dot hides
   // (the reticle group stays logically visible so the VR magnified sight keeps working).
   const syncOptic=index=>{
-    const optic=optics[index],own=(index===7?models[0]:models[index]).userData;if(!optic||!own.optic)return;
+    const optic=optics[index],own=(index===7&&!models[7].userData.goldVisual?models[0]:models[index]).userData;if(!optic||!own.optic)return;
     Object.assign(optic.cfg,own.optic);optic.glass.position.set(0,optic.cfg.y,optic.cfg.z);optic.glass.scale.setScalar(optic.cfg.radius);
     for(const child of optic.reticle.children)child.visible=!own.ownReticle;
     // The model's own window is the glass on screen; this disc only carries the VR magnified picture.
-    if(own.ownReticle)optic.glassMaterial.opacity=0;
+    if(own.ownReticle||own.goldOpticKind==='open'||own.goldOpticKind==='scope')optic.glassMaterial.opacity=0;
   };
   optics.forEach((optic,index)=>syncOptic(index));
   const installed=new Map(),cellPose=new T.Vector3();

@@ -21,7 +21,7 @@ const arButton = $('ar-launch'), modelViewer = $('model');
 const galleryProfile={...graphicsProfile(navigator,'high',true),preserveFrameEffects:true};
 const renderer = new WebGPURenderer({canvas, antialias: galleryProfile.antialias, alpha: false, forceWebGL:true});
 const rendererReady=renderer.init().then(()=>{installShadowReach(renderer);installRenderBudget(renderer,galleryProfile);});
-const galleryBuildVersion='armurerie-gold-blender-2026';
+const galleryBuildVersion='armurerie-gold-optics-20261228';
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.22;

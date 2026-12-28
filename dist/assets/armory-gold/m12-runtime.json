@@ -18,8 +18,8 @@
       -0.0
     ],
     "optic": [
-      -0.001254,
-      0.080891,
+      0.126832,
+      0.106794,
       -0.0
     ]
   },
@@ -49,5 +49,18 @@
   "visual_nodes": [
     "M12 pump"
   ],
-  "visual_nodes_note": "Exterior decorative animation surfaces only; default pose matches approved source. For VORTEX, intervals are 36 logical UV slices per side, not painted extra divisions. Each side pair shares its material; use visible=false to extinguish a slice."
+  "visual_nodes_note": "Exterior decorative animation surfaces only; default pose matches approved source. For VORTEX, intervals are 36 logical UV slices per side, not painted extra divisions. Each side pair shares its material; use visible=false to extinguish a slice.",
+  "optical_visual": {
+    "window_center_gltf": [
+      0.126832,
+      0.106794,
+      -0.0
+    ],
+    "glass": "Optical glazing",
+    "alpha": 0.13,
+    "opaque_at_window_test": [],
+    "opaque_global_check": []
+  },
+  "optic_aperture_radius": 0.007072,
+  "optic_kind": "open"
 }

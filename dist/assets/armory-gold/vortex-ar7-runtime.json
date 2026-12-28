@@ -18,7 +18,7 @@
       -0.0
     ],
     "optic": [
-      0.005109,
+      -0.006832,
       0.146246,
       -0.0
     ]
@@ -120,5 +120,18 @@
     "VORTEX cell left 35",
     "VORTEX cell right 35"
   ],
-  "visual_nodes_note": "Exterior decorative animation surfaces only; default pose matches approved source. For VORTEX, intervals are 36 logical UV slices per side, not painted extra divisions. Each side pair shares its material; use visible=false to extinguish a slice."
+  "visual_nodes_note": "Exterior decorative animation surfaces only; default pose matches approved source. For VORTEX, intervals are 36 logical UV slices per side, not painted extra divisions. Each side pair shares its material; use visible=false to extinguish a slice.",
+  "optical_visual": {
+    "window_center_gltf": [
+      -0.006832,
+      0.146246,
+      -0.0
+    ],
+    "glass": "Optical glazing",
+    "alpha": 0.13,
+    "opaque_at_window_test": [],
+    "opaque_global_check": []
+  },
+  "optic_aperture_radius": 0.012912,
+  "optic_kind": "open"
 }

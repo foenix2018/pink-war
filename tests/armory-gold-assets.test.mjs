@@ -9,7 +9,7 @@ function json(id){return JSON.parse(readFileSync(new URL(id+'.json',root),'utf8'
 function glb(id){const b=readFileSync(new URL(id+'.glb',root));assert.equal(b.readUInt32LE(0),0x46546c67);assert.equal(b.readUInt32LE(4),2);assert.equal(b.readUInt32LE(8),b.length);return JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());}
 test('all eleven approved fictional visuals share the same gallery and carousel asset IDs',()=>{
  assert.equal(ARMORY_GOLD_IDS.length,11);assert.equal(new Set(ARMORY_GOLD_IDS).size,11);
- for(let i=0;i<11;i++){const id=ARMORY_GOLD_IDS[i];assert.ok(armoryArt(i).endsWith('/'+id+'.webp'));assert.ok(statSync(new URL(id+'.webp',root)).size<48000);const a=json(id);assert.equal(a.id,id);const g=glb(id);assert.ok(g.meshes.length&&g.materials.length&&g.images.length);assert.equal(g.buffers.length,1);assert.ok(g.buffers.every(b=>!b.uri));}
+ for(let i=0;i<11;i++){const id=ARMORY_GOLD_IDS[i];assert.ok(new URL(armoryArt(i)).pathname.endsWith('/'+id+'.webp'));assert.ok(statSync(new URL(id+'.webp',root)).size<48000);const a=json(id);assert.equal(a.id,id);const g=glb(id);assert.ok(g.meshes.length&&g.materials.length&&g.images.length);assert.equal(g.buffers.length,1);assert.ok(g.buffers.every(b=>!b.uri));}
 });
 test('all visual-only runtime variants are valid local GLB and retain explicit independent artwork nodes',()=>{
  const ids=['nova-runtime','m12-runtime','vortex-ar7-runtime','voltis-iem-runtime','eclipse-01-hilt','eclipse-01-hilt-blue','eclipse-01-blue'];

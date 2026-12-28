@@ -18,7 +18,7 @@
       -0.0
     ],
     "optic": [
-      -0.084239,
+      -0.131523,
       0.129455,
       -0.0
     ],
@@ -64,5 +64,18 @@
     720,
     440
   ],
-  "note": "Exterior only. Hidden surfaces interpreted in 3D. No internal mechanism."
+  "note": "Exterior only. Hidden surfaces interpreted in 3D. No internal mechanism.",
+  "optical_visual": {
+    "window_center_gltf": [
+      -0.131523,
+      0.129455,
+      -0.0
+    ],
+    "glass": "Optical glazing",
+    "alpha": 0.13,
+    "opaque_at_window_test": [],
+    "opaque_global_check": []
+  },
+  "optic_aperture_radius": 0.009125,
+  "optic_kind": "open"
 }

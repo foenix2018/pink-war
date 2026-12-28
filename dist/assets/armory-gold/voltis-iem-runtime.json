@@ -18,7 +18,7 @@
       -0.0
     ],
     "optic": [
-      -0.08968,
+      -0.097297,
       0.09772,
       -0.0
     ]
@@ -49,5 +49,18 @@
   "visual_nodes": [
     "VOLTIS coil"
   ],
-  "visual_nodes_note": "Exterior decorative animation surfaces only; default pose matches approved source. For VORTEX, intervals are 36 logical UV slices per side, not painted extra divisions. Each side pair shares its material; use visible=false to extinguish a slice."
+  "visual_nodes_note": "Exterior decorative animation surfaces only; default pose matches approved source. For VORTEX, intervals are 36 logical UV slices per side, not painted extra divisions. Each side pair shares its material; use visible=false to extinguish a slice.",
+  "optical_visual": {
+    "window_center_gltf": [
+      -0.097297,
+      0.09772,
+      -0.0
+    ],
+    "glass": "Optical glazing",
+    "alpha": 0.13,
+    "opaque_at_window_test": [],
+    "opaque_global_check": []
+  },
+  "optic_aperture_radius": 0.005673,
+  "optic_kind": "open"
 }

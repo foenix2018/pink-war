@@ -13,17 +13,18 @@ function pump(){
   Promise.resolve().then(job.task).then(job.resolve,job.reject).finally(()=>{pending--;pump();});
  }
 }
-const base=new URL('./assets/armory-gold/',import.meta.url);
-export function armoryArt(index){return Number.isInteger(index)&&ids[index]?new URL(ids[index]+'.webp',base).href:'';}
+const base=new URL('./assets/armory-gold/',import.meta.url),revision='gold-optics-20261228';
+const assetURL=name=>new URL(name+'?v='+revision,base);
+export function armoryArt(index){return Number.isInteger(index)&&ids[index]?assetURL(ids[index]+'.webp').href:'';}
 function manifestEntry(id){
- if(!manifest.has(id))manifest.set(id,fetch(new URL(id+'.json',base)).then(r=>{if(!r.ok)throw Error('Planche '+id+' : '+r.status);return r.json();}));
+ if(!manifest.has(id))manifest.set(id,fetch(assetURL(id+'.json')).then(r=>{if(!r.ok)throw Error('Planche '+id+' : '+r.status);return r.json();}));
  return manifest.get(id);
 }
 function prototype(index,{gallery=false,accent='pink'}={}){
  const id=index===5?(gallery?(accent==='blue'?'eclipse-01-blue':'eclipse-01'):(accent==='blue'?'eclipse-01-hilt-blue':'eclipse-01-hilt')):!gallery&&[4,6,8,9].includes(index)?ids[index]+'-runtime':ids[index];if(!id)throw Error('Index armurerie invalide');
  if(!assets.has(id))assets.set(id,slot(async()=>{
   const [{GLTFLoader},meta]=await Promise.all([import('./vendor/addons/loaders/GLTFLoader.js'),manifestEntry(id)]);
-  const gltf=await new GLTFLoader().loadAsync(new URL(id+'.glb',base).href);
+  const gltf=await new GLTFLoader().loadAsync(assetURL(id+'.glb').href);
   const scene=gltf.scene;scene.updateMatrixWorld(true);
   if(!meta?.anchors?.grip||!meta?.anchors?.muzzle)throw Error('Repères de planche absents : '+id);
   if(!scene.children.length)throw Error('Modèle Blender vide : '+id);
@@ -44,7 +45,9 @@ export function armoryFrame(meta,frame,scene){
  if(melee){const transformed=local(meta.anchors.muzzle);position.y+=frame.muzzle[1]-transformed.y;position.x-=transformed.x;position.z-=transformed.z;}
  const anchor=p=>new T.Vector3().fromArray(p).multiplyScalar(scale).applyQuaternion(rotation).add(position);
  const muzzle=anchor(meta.anchors.muzzle).toArray(),optic=meta.anchors.optic?anchor(meta.anchors.optic):null;
- return {rotation,position,scale,muzzle,optic:optic?{y:optic.y,z:optic.z}:null,anchor};
+ const aperture=Number(meta.optic_aperture_radius);
+ const sight=optic?{y:optic.y,z:optic.z,...(Number.isFinite(aperture)&&aperture>0?{radius:aperture*scale}:{})}:null;
+ return {rotation,position,scale,muzzle,optic:sight,anchor};
 }
 const runtimeVisuals=new WeakMap(),runtimeModels=new WeakMap();
 const normName=n=>n.toLowerCase().replace(/[_-]/g,' ');
@@ -111,7 +114,7 @@ export async function makeGoldVisual(index,frame,options={}){
  const visual=new T.Group();visual.name='Armurerie Gold · '+ids[index];
  const clone=scene.clone(true);clone.position.copy(fit.position);clone.quaternion.copy(fit.rotation);clone.scale.setScalar(fit.scale);
  visual.add(clone);
- visual.userData={gold:true,id:ids[index],muzzle:fit.muzzle,optic:fit.optic,meta};
+ visual.userData={gold:true,id:ids[index],muzzle:fit.muzzle,optic:fit.optic,opticKind:meta.optic_kind||null,ownReticle:meta.optic_has_reticle===true,meta};
  if(index===4&&meta.anchors.display_left&&meta.anchors.display_right&&meta.anchors.display_size){
   const [w,h]=meta.anchors.display_size.map(n=>n*fit.scale);
   visual.userData.ammoPanels=[meta.anchors.display_left,meta.anchors.display_right].map(p=>{
@@ -121,7 +124,13 @@ export async function makeGoldVisual(index,frame,options={}){
  }
  // GLTFLoader names can include extras or sanitized object names.
  clone.traverse(o=>{
-  if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}
+  if(o.isMesh){o.castShadow=false;o.receiveShadow=true;
+   // The authored glass must stay visually transparent on both WebGL and
+   // mobile WebGPU; it must never write an opaque depth mask over its aperture.
+   for(const mat of [].concat(o.material||[]))if(mat?.transparent&&mat.opacity<.65){
+    mat.depthWrite=false;mat.envMap=null;mat.needsUpdate=true;
+   }
+  }
   const name=o.name.toLowerCase().replace(/[_-]/g,' ');
   if(name==='reload magazine'||name==='reload magazine mesh')o.name='Reload magazine';
   if(name==='stock optic'||name==='stock optic mesh')o.name='Stock optic';
@@ -149,12 +158,12 @@ export async function replaceGoldModel(model,index,frame,originals=[...model.chi
   muzzle:[...visual.userData.muzzle],goldAsset:ids[index]});
  if(visual.userData.optic){
   model.userData.optic={...model.userData.optic,...visual.userData.optic};
-  model.userData.ownReticle=true;
+  model.userData.ownReticle=visual.userData.ownReticle;model.userData.goldOpticKind=visual.userData.opticKind;
  }
  return visual;
 }
 export function installGoldWeapons(models,originals,frames,onLoad,holds=[],environment=null,{isDisposed=()=>false,accent='pink'}={}){
- const progress={loaded:0,total:ids.length,failed:0,revision:'armurerie-gold-blender-2026',loadedByIndex:ids.map(()=>false),errors:{}};
+ const progress={loaded:0,total:ids.length,failed:0,revision:'armurerie-gold-optics-20261228',loadedByIndex:ids.map(()=>false),errors:{}};
  const duo=models[7];
  for(const name of ['DUO right','DUO left'])for(const child of duo?.getObjectByName(name)?.children||[])child.userData.goldLegacyVisual=true;
  // In game, the first slot and nearby switch options load ahead of remaining assets.
@@ -162,7 +171,7 @@ export function installGoldWeapons(models,originals,frames,onLoad,holds=[],envir
  for(const i of order){
   replaceGoldModel(models[i],i,frames[i],originals[i],{accent}).then(visual=>{
    if(isDisposed())return;
-   if(environment)visual.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))if(m?.isMeshStandardMaterial){m.envMap=environment;m.envMapIntensity=.65;m.needsUpdate=true;}});
+   if(environment)visual.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))if(m?.isMeshStandardMaterial&&!(m.transparent&&m.opacity<.65)){m.envMap=environment;m.envMapIntensity=.65;m.needsUpdate=true;}});
    progress.loaded++;progress.loadedByIndex[i]=true;onLoad?.(i,visual);
   }).catch(error=>{progress.failed++;progress.errors[i]=error.message;console.warn('Armurerie Gold : '+ids[i],error.message);});
  }
