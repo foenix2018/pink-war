@@ -1,3 +1,4 @@
+import {EXTENDED_JETPACK_SECONDS} from './armor-progression.js';
 import {jetpackFuel,NPS03_PULSE_DURATION} from './locomotion.js';
 import {createJetpackAudio} from './jetpack-audio.js';
 import {helmetRemoved} from './helmet-state.js';
@@ -6,7 +7,7 @@ import {markHeroShown} from './armor-combat.js';
 // (game-logic.js + locomotion.js); each level only has to show and sound it. This module is that shared "show and sound"
 // layer, so a new ability is added here and in the engine, never level by level.
 export const HERO_CAPABILITIES=Object.freeze({
-  jump:'saut (sol, mur)', doubleJump:'tenue 2 : seconde impulsion aérienne', jetpack:'tenue 3 : maintien du second saut, 2 s de carburant',
+  jump:'saut (sol, mur)', doubleJump:'tenue 2 : seconde impulsion aérienne', jetpack:`Maintiens le second saut pour voler. Autonomie de base de 2 s en tenues 3 et 4, puis de ${EXTENDED_JETPACK_SECONDS} s en tenues 5 et 6.`,
   mantle:'avancer et sauter devant une caisse ou un obstacle bas pour se hisser', slide:'glissade pieds en avant (accroupi en courant)', crouch:'accroupi', sprint:'sprint', fireAim:'tir + visée du pouce dans le cercle du bouton tir',
   grapple:'tenue 4 : grappin du bras gauche (T, clic droit, bouton) : moteur partagé, hors chapitre 1 (contrôleur propre)',
   arc:'tenue 6 : boule d’énergie électrique du bras gauche (Y, clic molette, bouton ; casque : bouton ARC du poignet puis gâchette gauche), fusil baissé pendant le geste'

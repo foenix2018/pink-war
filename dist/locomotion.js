@@ -17,18 +17,19 @@ export const travelScale=({touch=false,gamepad=false}={})=>touch?TOUCH_SPEED_MUL
 export const touchAnalogSprint=(x,z)=>Math.hypot(Number(x)||0,Number(z)||0)>=.88;
 export const JUMP_RULES=Object.freeze({ground:7.25,air:6.65,wall:7.0,wallPush:6.2,wallReach:.82,coyote:.10});
 // The second airborne press arms the compact thrusters for a short, finite hold.
-// Hold the second press to hover for up to two seconds; releasing stops the thrusters at once and they do not recharge in the air.
+// Hold the second press to hover for the equipped duration; releasing stops the thrusters at once and they do not recharge in the air.
 export const NPS03_PULSE_DURATION=.27;
 export const JETPACK_RULES=Object.freeze({maxDuration:2,boostWindow:.16,brake:14,settleSpeed:.08,lowFuel:.2});
 // Fuel left, from 1 (full) to 0 (empty): drives the gauge on the pack and the sputter of the thrusters.
-// Autonomy of the worn suit (Ultimate Carbon: 3 s), 2 s by default.
+// The forge supplies the equipped duration including tank upgrades and wear.
 export const jetpackDuration=player=>player?.jetpackDuration>0?player.jetpackDuration:JETPACK_RULES.maxDuration;
 export const jetpackFuel=player=>player?.jetpackArmed?Math.max(0,Math.min(1,1-(player.jetpackElapsed||0)/jetpackDuration(player))):0;
 export function updateJetpack(player,dt,held){
   player.nps03Pulse=player.grounded||player.doubleJumpEnabled!==true?0:Math.max(0,(player.nps03Pulse||0)-dt);
   if(player.jetpackEnabled!==true||player.grounded||!held||!player.jetpackArmed){player.jetpackArmed=false;player.jetpackActive=false;return false;}
   player.jetpackElapsed=(player.jetpackElapsed||0)+Math.max(0,dt);
-  if(player.jetpackElapsed>=jetpackDuration(player)){player.jetpackArmed=false;player.jetpackActive=false;return false;}
+  // Allow for sub-nanosecond rounding when summing frame times at e.g. 30 Hz.
+  if(player.jetpackElapsed+1e-9>=jetpackDuration(player)){player.jetpackArmed=false;player.jetpackActive=false;return false;}
   player.jetpackActive=true;
   if(player.jetpackElapsed>JETPACK_RULES.boostWindow){
     const alpha=1-Math.exp(-JETPACK_RULES.brake*dt);
