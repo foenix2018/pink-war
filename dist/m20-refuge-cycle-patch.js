@@ -1,5 +1,5 @@
 // The published N20 uses a packed V50 entry, not dist/niveau20.js.
-// Patch just its two unique completion/return anchors, leaving the movie and all meshes intact.
+// Patch its unique completion/return anchors and attach the shared display mode.
 export function patchM20RefugeCycle(code){
  const replace=(from,to)=>{
   const at=code.indexOf(from);
@@ -11,5 +11,8 @@ export function patchM20RefugeCycle(code){
   'recordHideoutArrival({characterId:selected,level:20,game,completed:true});refugeCycleFinalURL=globalThis.__PW_M20_REFUGE_CYCLE?.missionReturnURL(selected,{level:20,suit:game.nano?.profile?.equippedSuit,weapon:game.weaponIndex});finalized=true;');
  replace("$('#home-link').onclick=()=>location.assign(hideoutURL({characterId:selected,level:20}));",
   "$('#home-link').onclick=()=>location.assign(refugeCycleFinalURL||hideoutURL({characterId:selected,level:20}));");
+ const rendererAnchor="renderer=new T.WebGLRenderer({canvas:surface,antialias:!matchMedia('(pointer:coarse)').matches,powerPreference:'high-performance'});";
+ // Optional and fail closed: do not prevent loading a future packed episode.
+ if(code.split(rendererAnchor).length===2)code=code.replace(rendererAnchor,rendererAnchor+"await hostImport('cel-renderer.js?v=1').then(m=>m.installCelRenderer(renderer,{three:T})).catch(e=>console.warn('Convergence : rendu original',e));");
  return code;
 }
