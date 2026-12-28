@@ -4,7 +4,7 @@ import {naturalHeroClips} from './hero-motion.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {decompressSync} from './vendor/fflate.module.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
-import {solveChain} from './hero-posing.js';
+import {solveChain,fitFreeGlove,settleSixHand} from './hero-posing.js';
 export {solveChain,poseUnarmedForInspection} from './hero-posing.js';
 import {createGlove,GRIP} from './hands.js';
 import {WEAPON_FRAME} from './weapons.js';
@@ -115,8 +115,14 @@ export function createRLHSoldier(kit,createGun,profile){
     if(!rightClimb){rightClimb=createGlove(kit.gloves,{sleeve:false});rightClimb.name='Main droite en appui';root.add(rightClimb);}
     const stage=api.equipmentLevel;
     if(rightClimbStage!==stage){rightClimb.userData.setLevel(stage);rightClimbStage=stage;}
+    const carbon=stage===6;
+    fitFreeGlove(rest.userData.rlh,carbon);fitFreeGlove(rightClimb.userData.rlh,carbon);
     rest.visible=rightClimb.visible=true;
-    rest.userData.animate(pose,dt);rightClimb.userData.animate(pose,dt);
+    if(carbon&&correctFreeRoll&&pose.relax===.65){
+      settleSixHand(rest.userData.rig,dt);settleSixHand(rightClimb.userData.rig,dt);
+    }else{
+      rest.userData.animate(pose,dt);rightClimb.userData.animate(pose,dt);
+    }
     fitClimbGlove(rest,arms[0].hand,plants[0],false,correctFreeRoll);fitClimbGlove(rightClimb,arms[1].hand,plants[1],correctFreeRoll,correctFreeRoll);
   }
   // Chute libre (flight.fall) : poses entières par-dessus l'animation de base, arme sanglée sur la poitrine, mains nues ouvertes.
@@ -268,7 +274,9 @@ export function createRLHSoldier(kit,createGun,profile){
     }
   }
   function attachFreeHand(){
-    if(!rest.visible)return;root.updateMatrixWorld(true);const hand=arms[0].hand;
+    if(!rest.visible)return;
+    fitFreeGlove(rest.userData.rlh,api.equipmentLevel===6);
+    root.updateMatrixWorld(true);const hand=arms[0].hand;
     rest.quaternion.copy(root.getWorldQuaternion(new T.Quaternion()).invert().multiply(hand.getWorldQuaternion(new T.Quaternion())).multiply(rest.userData.rlh.quaternion.clone().invert()));
     const position=root.worldToLocal(hand.getWorldPosition(new T.Vector3())).sub(new T.Vector3(...GRIP.wrist).multiply(rest.scale).applyQuaternion(rest.quaternion));rest.userData.setBasePosition(position.toArray());
   }

@@ -1,6 +1,24 @@
 // Reusable joint posing without importing the full body/animation payload.
 import * as T from './vendor/three.webgpu.min.js';
 import {GRIP} from './hands.js';
+// Stage VI. Scale around the real wrist in RLH anatomical axes (across, length, thickness).
+// Only detached gloves use this fit. The weapon's grip and support hand retain their calibration.
+export const SIX_HAND=Object.freeze({
+ width:.955,length:.89,depth:1.01,roll:.52,
+ pose:Object.freeze({index:.315,middle:.37,ring:.425,pinky:.47,thumbCurl:.29,thumbOpp:.17,spread:.27,wristFlex:1,wristSide:0})
+});
+export function settleSixHand(rig,dt=Infinity){
+ // Keep the natural easing out of a punch. Static inspections settle immediately.
+ const thumb=rig.pouce.base.rotation,oldX=thumb.x,oldZ=thumb.z,k=1-Math.exp(-20*dt);
+ rig.pose(SIX_HAND.pose);
+ rig.maj(dt);
+ thumb.set(oldX+(-.21-oldX)*k,0,oldZ+(.32-oldZ)*k);
+}
+export function fitFreeGlove(native,six){
+ const sign=native.scale.x<0?-1:1;
+ if(six)native.scale.set(sign*SIX_HAND.width,SIX_HAND.length,SIX_HAND.depth);
+ else native.scale.set(sign*.81,.81,.81);
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function orient(bone,child,target){
   bone.updateWorldMatrix(true,true);const origin=bone.getWorldPosition(new T.Vector3()),from=child.getWorldPosition(new T.Vector3()).sub(origin),to=target.clone().sub(origin);
@@ -17,7 +35,7 @@ export function solveChain(upper,lower,end,target,pole){
 
 // Neutral inspection stance only. Gameplay continues to use the weapon IK.
 export function poseUnarmedForInspection(model,gloves,dt=.016,{mirrorFromRight=true}={}){
-  const {root,actor}=model;
+  const {root,actor}=model,six=model.equipmentLevel===6;
   // Inspection is a stable, exactly frontal stance, rather than a random
   // frame of the breathing/weapon animation. Movement selections stay native.
   for(let i=0;i<actor.bones.length;i++){
@@ -38,7 +56,7 @@ export function poseUnarmedForInspection(model,gloves,dt=.016,{mirrorFromRight=t
   for(let i=0;i<2;i++){
     const side=i===0?'Left':'Right',sign=i===0?-1:1;
     const upper=actor.bone(side+'Arm'),fore=actor.bone(side+'ForeArm'),hand=actor.bone(side+'Hand');
-    const target=root.localToWorld(new T.Vector3(sign*.315,1.005,-.035));
+    const target=root.localToWorld(new T.Vector3(sign*(six ? .306:.315),six?1.012:1.005,six?-.076:-.035));
     const pole=root.localToWorld(new T.Vector3(sign*.43,1.18,.045));
     solveChain(upper,fore,hand,target,pole);
     const glove=gloves?.[i];
@@ -54,8 +72,11 @@ export function poseUnarmedForInspection(model,gloves,dt=.016,{mirrorFromRight=t
     // reverses the left palm a second time.
     const native=glove.userData.rlh;
     native.scale.x=Math.abs(native.scale.x);
+    fitFreeGlove(native,six);
+    if(six)settleSixHand(glove.userData.rig);
     const anatomical=new T.Matrix4().makeBasis(
       new T.Vector3(0,0,1),new T.Vector3(0,-1,0),new T.Vector3(1,0,0));
+    if(six)anatomical.premultiply(new T.Matrix4().makeRotationY(SIX_HAND.roll));
     const adapter=new T.Matrix4().makeRotationFromQuaternion(
       new T.Quaternion().setFromRotationMatrix(anatomical).multiply(native.quaternion.clone().invert()));
     if(i===0)adapter.premultiply(new T.Matrix4().makeScale(-1,1,1));

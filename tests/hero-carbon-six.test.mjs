@@ -1,3 +1,6 @@
+import * as T from '../dist/vendor/three.webgpu.min.js';
+import {attachHeroHelmet} from '../dist/hero-helmets.js';
+import {fitFreeGlove,settleSixHand,SIX_HAND} from '../dist/hero-posing.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {carbonSixPiece,carbonSixHelmet} from '../dist/hero-carbon-six.js';
@@ -41,3 +44,38 @@ for(const id of ['ghju','lylu']){
   helmet.dispose();
  });
 }
+
+for(const id of ['ghju','lylu']){
+ test(id+' · assise du casque sans accumulation sur les autres tenues',async()=>{
+  const head=new T.Bone(),actor={bones:[head],bone:()=>head,data:{bones:[{inverse:new T.Matrix4().toArray()}]}};
+  const model={actor,equipmentLevel:5};
+  const helmet=attachHeroHelmet(model,{id},{load:async()=>({scene:new T.Group(),clips:[],geometries:[],materials:[]}),loadFace:null});
+  assert(await helmet.ready);
+  for(const n of [6,6,5,6,4,1]){
+   model.equipmentLevel=n;helmet.sync(n);
+   assert.equal(helmet.anchor.position.y,n===6?(id==='lylu'?-.020:-.018):0);
+   assert.equal(head.position.y,0);
+  }
+  helmet.dispose();
+ });
+}
+test('Les deux mains conservent le pivot du poignet et retrouvent leur taille initiale',()=>{
+ for(const sign of [-1,1]){
+  const glove=new T.Group();glove.position.set(.03,.052,.098);glove.scale.set(.81*sign,.81,.81);
+  const position=glove.position.clone(),scale=glove.scale.clone();
+  for(const active of [true,true,false,true,false]){
+   fitFreeGlove(glove,active);
+   assert(glove.position.equals(position));
+   assert.equal(glove.scale.x,sign*(active?SIX_HAND.width:.81));
+   if(!active)assert(glove.scale.equals(scale));
+  }
+ }
+});
+test('Le pouce se détend progressivement après la frappe',()=>{
+ const rotation=new T.Euler(-.8,0,.5);
+ const rig={pouce:{base:{rotation}},pose(){},maj(){}};
+ settleSixHand(rig,1/60);
+ assert(rotation.x>-.8&&rotation.x<-.21);
+ settleSixHand(rig);
+ assert(Math.abs(rotation.x+.21)<1e-8);
+});

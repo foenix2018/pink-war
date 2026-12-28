@@ -145,6 +145,10 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
   const head=model.actor.bone('Head'),index=model.actor.bones.indexOf(head);
   const anchor=new T.Group();anchor.name='Casque tenues 4-6 · '+id.toUpperCase();
   new T.Matrix4().fromArray(model.actor.data.bones[index].inverse).decompose(anchor.position,anchor.quaternion,anchor.scale);
+  // The deep-cut VI shell sits down inside the collar. Offset the entire assembly
+  // in the bind frame so the face and ponytail stay aligned during head turns.
+  const originalSeat=anchor.position.clone();
+  const lowSeat=originalSeat.clone().add(new T.Vector3(0,id==='lylu'?-.020:-.018,0).applyQuaternion(anchor.quaternion));
   const fit=new T.Group();fit.position.fromArray(HELMET_FIT.position);fit.rotation.y=HELMET_FIT.yaw;fit.scale.setScalar(HELMET_FIT.scale);
   anchor.add(fit);head.add(anchor);anchor.visible=false;
   let six=null,asset=null,mixer=null,actions={},disposed=false,stage=0,ultimateApplied=null,clock=0;
@@ -194,6 +198,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
     sync(level=model.equipmentLevel){
       const next=suitStage(level),was=stage,replaced=api.replacesShadowHelmet;stage=next;
       const special=next>=ULTIMATE_HELMET_STAGE;
+      anchor.position.copy(special?lowSeat:originalSeat);
       if(special&&!six){
         six=carbonSixHelmet(id==='lylu');anchor.add(six.group);
         six.group.traverse(o=>o.layers.mask=anchor.layers.mask);
