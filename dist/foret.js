@@ -561,6 +561,19 @@ function waterfall(scene, quality, webgpu) {
   const count=low?66:132,pos=new Float32Array(count*3),seeds=new Float32Array(count*3),r=rng(219);
   for(let i=0;i<seeds.length;i++)seeds[i]=r();
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));
+  if(webgpu){
+    // L’écume repose sur le plan d’eau. Les points WebGPU échantillonnent
+    // le cœur du dégradé d’embruns avec une opacité propre à chaque goutte.
+    const film=foam.mesh.geometry,up=new Float32Array(film.attributes.position.count*3);
+    for(let i=1;i<up.length;i+=3)up[i]=1;
+    film.setAttribute('normal',new T.BufferAttribute(up,3));
+    const sprayUV=new Float32Array(count*2);
+    for(let i=0;i<count;i++){
+      sprayUV[2*i]=.5+.52*(seeds[3*i+1]-.5);
+      sprayUV[2*i+1]=.5+.52*(seeds[3*i+2]-.5);
+    }
+    g.setAttribute('uv',new T.BufferAttribute(sprayUV,2));
+  }
   const puff=canvasTexture(32,32,(c,w)=>{const gr=c.createRadialGradient(16,16,0,16,16,16);
    gr.addColorStop(0,'rgba(250,255,255,.82)');gr.addColorStop(.24,'rgba(230,244,240,.42)');gr.addColorStop(1,'rgba(225,244,240,0)');
    c.fillStyle=gr;c.fillRect(0,0,w,w);},{alpha:true});
