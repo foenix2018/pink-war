@@ -38,7 +38,7 @@ import {readPreferredView,savePreferredView,normalizeView} from './view-options.
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {campaignHeroMotion} from './campaign-hero-motion.js';
 import {createCampaignHeroPoseGate} from './campaign-hero-pose-gate.js?v=30';
-import {frameDelta} from './frame-timing.js';
+import {createLevelFluidity,writeText} from './level-fluidity.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
 import {visualStance} from './posture-visual.js';
@@ -60,7 +60,7 @@ import {createWeaponFeel} from './weapon-feel.js';
 import {playEnemyEvent,loadRealLaserSample,loadCombatSamples,playLaserShot,playWeaponAction,playLaserImpact,setLaserAudioEnabled} from './laser-sound.js';
 import {aimSensitivity,magnifiedFov,flatSightPose} from './optics.js';
 import {weaponOptic,buildGun,attachViewmodelLight} from './weapons.js';
-import {createCompatibleRenderer,graphicsProfile,renderPixelRatio} from './renderer-policy.js';
+import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {createEnemyFactory} from './enemies.js';
 import {createEnemyDestructionFX,robotFallGround} from './enemy-destruction-nano.js?v=nano-v2-1';
 import {createRobotShutdownAudio} from './enemy-shutdown-audio.js';
@@ -77,14 +77,14 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m07-layout.js?v=m07-nord-breche-1-arcades-est-1-pweis1';
+import * as L from './m07-layout.js?v=m07-nord-breche-1-arcades-est-1-pweis1-sources-7';
 const forestStep=p=>{const k=m07FootKind(p.x,p.z,p.elevation||0);return forestGroundSurface(L.areaAt(p.x,p.z),k.kind,k);};
-import {createM07Art} from './m07-art.js?v=architecture-blender-5-pweis1-tight-v47';
+import {createM07Art} from './m07-art.js?v=architecture-blender-5-pweis1-tight-v47-sources-7';
 import {createM07Mission} from './m07-mission.js?v=veille-ferme-rive-est-capteurs-1-fluidite-1-pweis1-canon-v54';
 import {SOURCE_TRACES,createTraceReader,createTraceFX} from './m07-pweis-traces.js';
 const traceReader=createTraceReader();let traceFX=null;
 import {rasterizeCampaignGround,createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=veille-lettre-1-segment-v45-canon-v54';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=veille-lettre-1-segment-v45-canon-v54-sources-7';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -95,7 +95,7 @@ const activeQuality=prepareMissionQuality(quality,params);
 let compactByDefault=false;
 const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
 let sunShadows=null;
-let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,last=0,framePending=false,recovering=false,bootStep='modules';
+let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,fluidity,framePending=false,recovering=false,bootStep='modules';
 let yaw=0,pitch=0,noticeUntil=0,hitUntil=0,paused=false,view=readPreferredView(),aimBlend=0,mouseAim=false,playerRig=null,touchControls=null;
 let jumpQueued=false,crouchQueued=false,firePressQueued=false,heldFire=false,weaponReady=false,audioCtx=null;
 let combatEffects=null,companion=null,ambience=null,companionSkills=null,skillMenu=null,enemyFactory=null,armorFx=null,combatHud=null;
@@ -256,7 +256,7 @@ function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 const veilleDock=()=>art?.world.grotte?.controlDock;
 function startMission(){playerCover.show(false);veilleDock()?.reset();
  subtitles.length=0;subtitle=null;comms.clear();art.resetControls();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- mission.start();art.restoreMemory(mission.reads);lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
+ mission.start();art.sources.watch.reset();art.restoreMemory(mission.reads);lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  traceReader.stop();traceFX?.update(null);veilleStrike=null;
@@ -533,7 +533,7 @@ function gameTick(dt){
   if(e.type==='impact'&&!e.splash&&!e.launcher&&audioCtx)try{playLaserImpact(audioCtx,{surface:e.surface,distance:Math.hypot(e.x-game.player.x,e.z-game.player.z),power:e.power});}catch{}
   if(e.type==='over')missionLost();
  }
- if(running)mission.update(dt);
+ if(running){mission.update(dt);art.sources.watch.update(game,mission,notice);}
  combatEffects?.update(game,dt,camera);armorFx.update(game,dt);
  updateMissionEscort(dt);const traceResult=traceReader.update(dt,game.player);traceFX?.update(traceReader.state(),companion?.root);if(traceResult?.cancelled)notice('LECTURE INTERROMPUE · RAPPROCHE-TOI',1.4);else if(traceResult?.it&&mission.nearInteraction()?.id===traceResult.it.id){interact(true);}
  companionSkills?.update(dt,{game});companionSkills?.flushEffects(armorFx);skillMenu?.refresh();
@@ -567,7 +567,7 @@ function updateHUD(){
  combatHud.setObjective({guided:true,guidance:levelArrow(L.INTERACTIONS,mission,game.player,yaw),label:'CHAPITRE 07 · '+(area?.label||'Mémoires locales'),detail:stageInfo?.label||''});
  const panel=veillePanel(),p=game.player;
  const doorHint=!reading&&panel&&Math.abs(p.elevation-panel.y)<1.2&&Math.abs(p.x-panel.x)<2.7&&Math.abs(p.z-panel.z)<2.6?(touchControls?.root||xr?.active?'PORTE CONDAMNÉE · MÊLÉE OU EXPLOSION':'PORTE CONDAMNÉE · X : MÊLÉE / EXPLOSION'):'';
- $('prompt').style.display=action||doorHint?'block':'none';if(action||doorHint)$('prompt').textContent=action?'F / R3 · '+action:doorHint;
+ $('prompt').style.display=action||doorHint?'block':'none';if(action||doorHint)writeText($('prompt'),action?'F / R3 · '+action:doorHint);
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
@@ -575,7 +575,7 @@ function updateHUD(){
  // The N-08: health, and how much it has learnt the player's position.
  const g=mission.n08,bar=$('van');
  bar.hidden=!g||completed();
- if(g){$('van-label').textContent=g.name+' · '+Math.ceil(100*Math.max(0,g.hp)/g.maxHp)+' %'+(g.shield<1?' · ADAPTÉE À TA POSITION · CHANGE DE PLACE':'');$('van-bar').style.width=(100*Math.max(0,g.hp)/g.maxHp).toFixed(1)+'%';bar.classList.toggle('danger',true);}
+ if(g){writeText($('van-label'),g.name+' · '+Math.ceil(100*Math.max(0,g.hp)/g.maxHp)+' %'+(g.shield<1?' · ADAPTÉE À TA POSITION · CHANGE DE PLACE':''));$('van-bar').style.width=(100*Math.max(0,g.hp)/g.maxHp).toFixed(1)+'%';bar.classList.toggle('danger',true);}
  const available=L.INTERACTIONS.filter(i=>mission.available(i.id)).map(i=>i.id),key=available.join(',')+'|'+mission.done.length+'|'+mission.reads.length+'|'+mission.stage;
  if(key!==lastDevices){lastDevices=key;art.setAvailable(available);syncDevices();}
 }
@@ -586,11 +586,14 @@ function animation(t,frame){
  if(started)setScreenMusic(running&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing'?'gameplay':'paused',7,undefined,{game,dialogue:!!subtitle});
  if(xr?.active&&!frame)return;
  if(!xr?.active)requestAnimationFrame(animation);
- const dt=frameDelta(last?(t-last)/1000:1/60,!!xr?.active);last=t;
+ const dt=fluidity.tick(t,!!xr?.active);
  if(!renderer||!scene)return;
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading);clock+=dt;
- if(running)try{gameTick(dt);}catch(error){
+ if(running)try{
+  const slice=fluidity.slices(dt);
+  for(let i=0;running&&i<slice.count;i++)gameTick(slice.dt);
+ }catch(error){
   console.error('M07 / simulation',error);running=false;shade.style.display='grid';status.textContent='Erreur : '+(error?.message||String(error));
   startButton.disabled=false;startButton.textContent='RECOMMENCER →';
  }
@@ -637,7 +640,7 @@ async function boot(){
   const environment={userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu};
   const profile=graphicsProfile(environment,activeQuality,params.get('renderer')==='webgl'||activeQuality==='low'||await immersiveRendererPreferred());
   compactByDefault=compactMissionArt(profile,activeQuality);
-  const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
+  const prepared=fluidity=await createLevelFluidity({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
@@ -659,6 +662,7 @@ async function boot(){
   sunShadows=createWorldShadows(T,{scene,renderer,light:art.sun,profile:{...profile,localOnly:!nativeMaps,shadowMoveThreshold:2,artQuality:quality.value==='high'?'high':'low',mapsAllowed:()=>nativeMaps||localShadowMapsAllowed(profile,activeQuality)},direction:art.sun.position.clone()});
   bootStep='jouabilité';status.textContent='Armes, commandes et machines…';
   setupPlayer(baseCollisions);
+  art.sources.watch.bind(game,scene,notice);
   ordreHumains=mountCampaignGuards(T,scene,game,{level:7,characterId,stage:()=>mission?.stageId??L.STAGES[mission?.stage]?.id,stages:L.STAGES,low:low(),notice,canAct:()=>running&&!paused&&!reading&&!skillMenu?.isOpen});
   await ordreHumains?.ready;
  resize();
@@ -670,6 +674,7 @@ async function boot(){
   bootStep='premier rendu';status.textContent='Premier rendu…';
   await arrivalPresentation.prepare(renderer,camera);
   startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true});
+  await fluidity.prewarm(art.root,camera,scene);
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
   const templatePrep=await primeCampaignEnemyTemplates(enemyFactory,game,L,{chapter:7,compact:!!(profile.phone||profile.tablet||profile.headset||navigator.maxTouchPoints>1),headset:!!profile.headset});
   if(params.has('debug'))window.__pwEnemyTemplatePrep=templatePrep;
@@ -689,7 +694,7 @@ function begin(){
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.restoreMemory(mission.reads);lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.sources.watch.reset();art.restoreMemory(mission.reads);lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}

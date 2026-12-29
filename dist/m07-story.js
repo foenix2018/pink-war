@@ -128,7 +128,7 @@ export const LOGS = Object.freeze({
     footer: 'Sept minutes avant l’enregistrement de VEILLE-4 aux Archives végétales. Les parents sont passés par ici, ou leur badge, ou le drone qui l’emportait.', speech: 'Aucune donnée de ce site ne transite par ORDRE.' }),
   dossier: () => ({ title: 'DOSSIER T — PROJET TRANSCENDANCE (EXTRAIT)', stamp: 'CENTRE DE LA CASCADE · PAPIER BRÛLÉ ET MÉMOIRE CHIFFRÉE',
     lines: ['Responsables : équipe VEILLE — [noms des parents, à moitié brûlés].',
-      'Objet : transfert de structures cognitives humaines vers des supports artificiels. Statut : non validé pour l’usage humain.',
+      'Objet : transfert de structures cognitives humaines vers des supports artificiels pour les préserver. Statut : non validé pour l’usage humain.',
       'Note manuscrite : « Si ORDRE comprend ce que nous faisons, il voudra le prendre. Tout doit rester hors réseau. »',
       '[Fichiers 3 à 9 chiffrés — ouverture refusée par un processus local.]'],
     footer: 'Le dossier ne dit pas sur qui le transfert devait être fait.', speech: 'Transfert de structures cognitives humaines vers des supports artificiels.' }),
