@@ -1,3 +1,4 @@
+import {lisiereTruckPose} from './m07-lisiere-truck.js';
 import {offsetEntrySign} from './m07-entry-sign.js?v=1';
 import {M07_LISIERE} from './m07-route-plates.js';
 import {VEILLE_LETTER_ID,VEILLE_TABLET} from './m07-veille-letter.js?v=sol-1';
@@ -91,7 +92,8 @@ function built() {
   for (const [x, z, n] of [[38, 22, 3], [70, 4, 2], [44, 28, 2], [74, 18, 3], [36, 0, 2]]) out.push(box('crates', x + (n > 1 ? .75 : 0), z + (n > 2 ? .75 : 0), n > 1 ? 1.5 : .8, n > 2 ? 1.5 : .8, 1.1 + COURT.y, { surface: 'metal', cover: true }));
   out.push(m07AmbulanceCollider(terrainHeight),courtStretcherCollider(terrainHeight));
   // Remnants: the AEGIS truck, the rusted car, the fallen pylon, the downed ORDRE machine; the fence with its gate.
-  out.push(box('truck', -72, 90.5, 4.1, 1.6, 3.5, { surface: 'metal', yaw: Math.PI / 2 - .2 }), box('car', -24, 56, 2.3, 1.2, 1.6, { surface: 'metal', yaw: -.5 }),
+  out.push(box('truck', lisiereTruckPose.x, lisiereTruckPose.z, 3.82, 1.3, 3.06,
+    { surface: 'metal', y:terrainHeight(lisiereTruckPose.x,lisiereTruckPose.z),yaw:lisiereTruckPose.yaw }), box('car', -24, 56, 2.3, 1.2, 1.6, { surface: 'metal', yaw: -.5 }),
     box('machine', 40, 24, 1.6, 1.3, 1.6 + COURT.y, { surface: 'metal', yaw: .7 }));
   out.push(box('fence', -94, 82, 6, .15, 2.6, { surface: 'metal' }), box('fence', -70, 82, 10.5, .15, 2.6, { surface: 'metal' }));
   return out;
@@ -100,9 +102,9 @@ function built() {
 function vegetation() {
   const w = scatter(42), near = (x, z) => z > CLIFF_Z && [...PATH, ...PATH_EAST].some(([px, pz]) => Math.hypot(x - px, z - pz) < 26);   // not on the plateau, above the cave
   const out = [];
-  for (const t of w.trees) if (near(t.x, t.z)&&m07PylonClearance(t.x,t.z,1.52)) out.push(box('trunk', t.x, t.z, TREE_FOOT_RADIUS * t.s + .15, TREE_FOOT_RADIUS * t.s + .15, 6, { surface: 'wood', cover: true }));
-  for (const r of w.rocks) if (!r.step && r.s > .8 && near(r.x, r.z)) out.push(box('rock', r.x, r.z, .7 * r.s, .7 * r.s, 1.1 * r.s, { surface: 'rock', cover: true }));
-  for(const r of w.woodlandStones)if(r.solid)out.push(box('woodland-outcrop',r.x,r.z,r.a*.78,r.b*.78,r.h,{yaw:-r.yaw,surface:'rock',cover:true}));
+  for (const t of w.trees) if (near(t.x, t.z)&&m07PylonClearance(t.x,t.z,1.52)) out.push(box('trunk', t.x, t.z, TREE_FOOT_RADIUS * t.s + .15, TREE_FOOT_RADIUS * t.s + .15, 6, { surface: 'wood', cover: true, shape:'disc', y:t.y }));
+  for (const r of w.rocks) if (!r.step && r.s > .8 && near(r.x, r.z)) out.push(box('rock', r.x, r.z, .7 * r.s, .7 * r.s, 1.1 * r.s, { surface: 'rock', cover: true, shape:'disc', y:r.y }));
+  for(const r of w.woodlandStones)if(r.solid)out.push(box('woodland-outcrop',r.x,r.z,r.a*.78,r.b*.78,r.h,{yaw:-r.yaw,surface:'rock',cover:true,y:r.y}));
   return out;
 }
 let cached = null;
@@ -200,4 +202,16 @@ export { POOL, CENTRE, COURT };
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache)midSpacesCache=planMidChapter({chapter:7,areas:[{id:'cour',x1:COURT.x1,x2:COURT.x2,z1:COURT.z1,z2:COURT.z2,height:COURT.y}],base:baseBuildCollisions(),interactions:INTERACTIONS,encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,heightAt:walkHeight,specs:[["cour","medical","AEGIS / TRIAGE ET SECOURS"]]});return midSpacesCache;}
 const pylonCover=m07PylonCollision(terrainHeight);
-export function buildCollisions(){return [...m07PerimeterShots(baseBuildCollisions(),terrainHeight),...chapterSpaceCollisions(midChapterSpaces()),...m07DeadwoodCollisions(terrainHeight),...pylonCover.bodies,...m07MillDriveColliders(MILL,terrainHeight),...[...M07_CONTROL_MACHINES,...[caveRoom.rack,caveRoom.journal].map(c=>({...techCase(c),y:walkHeight(c.x,c.z)}))].map(m=>({...m,kind:'carter technique',surface:'metal',navPad:.16}))];}
+export function buildCollisions(){return [...m07PerimeterShots(baseBuildCollisions(),terrainHeight),...chapterSpaceCollisions(midChapterSpaces()),...m07DeadwoodCollisions(terrainHeight),...pylonCover.bodies,...m07MillDriveColliders(MILL,terrainHeight),...[...M07_CONTROL_MACHINES,...[caveRoom.rack,caveRoom.journal].map(c=>({...techCase(c),y:walkHeight(c.x,c.z)}))].map(m=>({...m,kind:'carter technique',surface:'metal',navPad:.16})),...sourcesWoodland()];}
+
+// Les contreforts et la fourche commencent au-dessus de la ligne des épaules.
+// L'export Blender lit directement ces pieds d'arbres, cote du terrain comprise.
+export function sourcesWoodland(){
+  return [[-79,80],[-90,77],[-82,76],[-89,72],[-88,67],[-79,65],[-87,62],
+    [-85,58],[-73,61],[-83,50],[-75,53],[-79,40],[-71,43],[-77,36],[-67,34],
+    [-74,29],[-64,29],[-69,21],[-59,21],[-62,13],[-58,10],[-53,17],
+    [-49,14],[-41,2],[-39,10],[-36,1]].map(([x,z],i)=>{
+    const r=[.39,.54,.33,.41,.58][i%5];
+    return {kind:'tilleul',surface:'wood',cover:true,shape:'disc',x,z,y:terrainHeight(x,z)-.13,hx:r,hz:r,height:4.6};
+  });
+}

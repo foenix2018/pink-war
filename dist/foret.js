@@ -502,7 +502,7 @@ function riverHalfWidth(z,width=11){
   const distance=Math.abs(z-POOL.z),bowl=Math.max(0,1-(distance/(POOL.r+1.3))**2)**.67*(POOL.r+1.25);
   return z<CLIFF_Z?width*.35:Math.max(width*.5,bowl);
 }
-function riverMesh({webgpu=false,low=false,terrain}={}) {
+function riverMesh({webgpu=false,low=false,terrain,dusk=false}={}) {
   const reach=easternReach(RIVER),banks=terrain&&easternBanks(T,terrain,reach,waterY,terrainHeight,terrain.material[0],low);
   const shore=terrain&&bankSurfaceSampler(terrain);
   const renderedBed=(x,z)=>{
@@ -527,7 +527,7 @@ function riverMesh({webgpu=false,low=false,terrain}={}) {
   };
   const direction=SUN_DIR.toArray();
   const fx=createNeriticSurface(T,{webgpu,low,profile:'woodland',color:0x254341,shallowColor:0x5b7462,
-    skyColor:0x788987,light:direction,lightColor:0xe6e1d3,exposure:.48,
+    skyColor:dusk?0x446281:0x788987,light:direction,lightColor:dusk?0xebb994:0xe6e1d3,exposure:dusk ? .29 : .48,
     opacity:.82,flow:.97,swell:.11,refraction:false,impact});
   const group=new T.Group();group.name='Rivière · fond et berges des Sources';
   const lower=new T.Mesh(make(CLIFF_Z-.08,200,11,true),fx.material); lower.name="Rivière · surface aval";
@@ -584,6 +584,19 @@ function waterfall(scene, quality, webgpu) {
   const count=low?66:132,pos=new Float32Array(count*3),seeds=new Float32Array(count*3),r=rng(219);
   for(let i=0;i<seeds.length;i++)seeds[i]=r();
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));
+  if(webgpu){
+    // L’écume repose sur le plan d’eau. Les points WebGPU échantillonnent
+    // le cœur du dégradé d’embruns avec une opacité propre à chaque goutte.
+    const film=foam.mesh.geometry,up=new Float32Array(film.attributes.position.count*3);
+    for(let i=1;i<up.length;i+=3)up[i]=1;
+    film.setAttribute('normal',new T.BufferAttribute(up,3));
+    const sprayUV=new Float32Array(count*2);
+    for(let i=0;i<count;i++){
+      sprayUV[2*i]=.5+.52*(seeds[3*i+1]-.5);
+      sprayUV[2*i+1]=.5+.52*(seeds[3*i+2]-.5);
+    }
+    g.setAttribute('uv',new T.BufferAttribute(sprayUV,2));
+  }
   const puff=canvasTexture(32,32,(c,w)=>{const gr=c.createRadialGradient(16,16,0,16,16,16);
    gr.addColorStop(0,'rgba(250,255,255,.82)');gr.addColorStop(.24,'rgba(230,244,240,.42)');gr.addColorStop(1,'rgba(225,244,240,0)');
    c.fillStyle=gr;c.fillRect(0,0,w,w);},{alpha:true});
@@ -1430,7 +1443,7 @@ function createStory(characterId, relay, n08 = { land: () => true, down: true })
 
 // The whole forest world (sky, light, terrain, water, ruins, medical centre, cave, remnants, vegetation, hills), shared by
 // the exploration prototype (boot below) and the combat chapter (niveau7.js). update() animates it and culls the vegetation.
-export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, shadows = false, fog = null, iphone = false } = {}) {
+export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, shadows = false, fog = null, dusk = false, iphone = false } = {}) {
   const FOG = fog ?? (quality === 'low' ? .016 : .012);
   if (!scene.fog) scene.fog = new T.FogExp2(0x8caaa4, FOG);
   const exteriorFog=scene.fog.color.clone();
@@ -1442,7 +1455,7 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const geology=createGeologicalSurface(T,7,{compact:quality==='low'});
   const micro=microSurfaceMaps(T),terrain=terrainMesh(quality,micro.normal,geology);scene.add(terrain);
   const radiance=new Uint8Array(64*32*4);for(let y=0;y<32;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,k=y/31;radiance.set([Math.round(70+60*k),Math.round(91+9*k),Math.round(113-37*k),255],i);}const env=new T.DataTexture(radiance,64,32);env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;scene.environment=env;scene.environmentIntensity=.4;
-  const river = riverMesh({webgpu,low:quality==='low',terrain}); scene.add(river.group);
+  const river = riverMesh({webgpu,low:quality==='low',terrain,dusk}); scene.add(river.group);
   const fall = waterfall(scene, quality, webgpu), colliders = [];
   const cascadeBank=buildCascadeBank(T,scene,terrain,{water:waterAt,low:quality==='low',geology});
   const oldMill=ruins(scene, colliders,quality); const centre = medicalCentre(scene, colliders,quality,terrain); const grotte = cave(scene,quality,geology);grotte.stats.cascadeBank=cascadeBank.stats; const beams=sunbeams(scene);
@@ -1539,10 +1552,10 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const shoreFerns=exitUnderwood(renderedGround,(x,z,r)=>safePlants(x,z,r)&&riverInfo(x,z).d>7.23&&!livingTrunks.some(t=>Math.hypot(t.x-x,t.z-z)<.44),quality==='low');
   const oldFernClear=p=>woodlandCover(p.x,p.z)>.51&&hash(p.x*3,p.z*3)<.38&&!weedsCrowns.some(v=>Math.hypot(p.x-v.x,p.z-v.z)<.55+v.footprint);
   const kinds = [
-    vegetation(scene, 'conifères', con, sapins, { near: treeNear, mid: treeMid, far: 260, radius: 5.2, fade:true, stableTrees:true, tight:iphone }),
-    vegetation(scene, 'feuillus', brd, hetres, { near: treeNear, mid: treeMid, far: 260, radius: 5.0, fade:true, stableTrees:true, tight:iphone }),
+    vegetation(scene, 'conifères', con, sapins, { near: treeNear, mid: treeMid, far: dusk?(iphone?78:95):260, radius: 5.2, fade:true, stableTrees:true, tight:iphone }),
+    vegetation(scene, 'feuillus', brd, hetres, { near: treeNear, mid: treeMid, far: dusk?(iphone?78:95):260, radius: 5.0, fade:true, stableTrees:true, tight:iphone }),
     vegetation(scene, 'fougères', shoreFerns.concat(world.ferns.filter(p=>oldFernClear(p)&&!m07PlantOnHardscape(p.x,p.z)&&!isServerApron(p.x,p.z)&&!isCentreLinkPaving(p.x,p.z)&&!isServiceApron(p.x,p.z)&&!westCourtPaved(p.x,p.z)&&remainsClear(p))), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true, tight:iphone }),
-    vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?1:2), forestRockSurface, world.rocks.length), instanced(rock(3, 1), forestRockSurface, world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2, tight:iphone })
+    vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?1:2), forestRockSurface, world.rocks.length), instanced(rock(3, 1), forestRockSurface, world.rocks.length), null], { near: 50, mid: 160, far: dusk?78:160, radius: 1.2, tight:iphone })
   ];
   const horizonTrees=skirt(scene,terrain,[sapins[2].geometry,hetres[2].geometry],treeMaterials,quality,iphone);
   // Trunks and rocks block the player (the stepping stones of the ford stay walkable).

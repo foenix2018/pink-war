@@ -28,7 +28,7 @@ export function m07ForestEdgePlan({low=false}={}){
  }
  return positions;
 }
-export function createM07ForestDepth(T,scene,root,world,{low=false}={}){
+export function createM07ForestDepth(T,scene,root,world,{low=false,photo=true}={}){
  const stone=new T.MeshStandardMaterial({color:0x656765,roughness:.96});
  const bark=new T.MeshStandardMaterial({color:0x685040,roughness:.99});
  const fern=new T.MeshStandardMaterial({color:0x64863e,roughness:.95,side:T.DoubleSide});
@@ -39,7 +39,7 @@ export function createM07ForestDepth(T,scene,root,world,{low=false}={}){
   loader.load(url,t=>{t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;m.map=t;m.needsUpdate=true;});
  }
  let sky=null;
- loader.load('./assets/cc0-m07-env/sources-autumn-clearing.webp',t=>{
+ if(photo)loader.load('./assets/cc0-m07-env/sources-autumn-clearing.webp',t=>{
   t.name='Forêt des Sources / éclaircie photographique CC0';t.mapping=T.EquirectangularReflectionMapping;t.colorSpace=T.SRGBColorSpace;sky=t;
  });
  const unitUp=new T.Vector3(0,1,0);
