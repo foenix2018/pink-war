@@ -66,7 +66,7 @@ export function createM04Mission({ game, characterId = 'ghju', hooks = {} }) {
     else deploy(name, { alert: true });
   }
   function startHold(name) { hold = { name, start: game.time, until: game.time + L.HOLDS[name], waves: groupDefenceWaves(L.HOLD_WAVES[name] || [],L.ENCOUNTERS) }; h.cue('hold'); }
-  function supplies() { for (const s of L.SUPPLIES) game.pickups.push({ id: game.nextId++, kind: s.kind, x: s.x, y: s.y || 0, z: s.z, until: Infinity }); }
+  function supplies() { for (const s of L.SUPPLIES) game.addPickup({ id: game.nextId++, kind: s.kind, x: s.x, y: s.y || 0, z: s.z, until: Infinity }); }
   function armWeapons() {
     game.ownedWeapons = new Set([...game.ownedWeapons, game.weaponIndex, 0, 1, 2, 3, 4, 10].filter(i => weaponAllowedForCharacter(i, characterId) && game.isWeaponAvailable(i) && !WEAPONS[i].melee));
     game.ammo = WEAPONS.map(w => w.capacity);

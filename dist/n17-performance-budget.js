@@ -37,3 +37,6 @@ export function mountN17RenderBudget(T,renderer,root,camera){
  return {begin(active){cull.begin(active);},stats:()=>({staticDraws:staticDraws.stats(),terrainTiles:terrainTiles.stats(),tightDrawCull:cull.stats()}),
   dispose(){cull.dispose();terrainTiles.dispose();staticDraws.dispose();}};
 }
+
+// Shared presentation gate; the N17 API name stays stable.
+export {createCampaignHeroPoseGate as createN17HeroPoseGate} from './campaign-hero-pose-gate.js?v=1';

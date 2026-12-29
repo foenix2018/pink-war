@@ -70,7 +70,10 @@ test('resonance wings have accessible doors, real furniture collision and an int
 });
 test('recorded dome machinery has local, stage-aware sources',()=>{
  const triage=SOURCES.find(s=>s.id==='resonance-triage'),optics=SOURCES.find(s=>s.id==='resonance-optique');
- assert.equal(triage.kind,'vent');assert.equal(optics.kind,'generator');
+ // The recorded transformer replaced the old generator sample; the runtime
+ // preserves the generator fallback if that recording fails to load.
+ assert.equal(triage.kind,'vent');assert.equal(optics.kind,'transformer');
+ assert.equal(SOURCES.find(s=>s.id==='gen-a').kind,'generator');
  assert.deepEqual(optics.on,['noyau']);
  const sourceAt=(s,done=[])=>mix({x:s.x,z:s.z,elevation:16},0,{done}).sources.find(v=>v.id===s.id);
  assert.ok(sourceAt(triage).level>0);

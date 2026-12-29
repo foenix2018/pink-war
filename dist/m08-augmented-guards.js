@@ -7,7 +7,7 @@ import {guardAwareness} from './m08-guard-awareness.js';
 import {JANUS_BACK_FALL} from './m08-guard-fall-clip.js';
 import {fallMotion,settlingContacts,hitCaptureWeight} from './m08-guard-fall-motion.js?v=3';
 import {PAIN_BACK} from './m08-guard-hit-clip.js';
-import {GUARD_PARTS_LABEL,guardShot,guardFall} from './m08-guard-neutralization.js?v=viseur214';
+import {GUARD_PARTS_LABEL,guardShot,guardFall,autoCollectGuardParts} from './m08-guard-neutralization.js?v=viseur214';
 import {makeJanusEquipment} from './m08-guard-equipment.js?v=5';
 import {createGlove,GRIP} from './hands.js';
 import {solveChain} from './hero-posing.js';
@@ -736,7 +736,7 @@ export function attachJanusGuards(T,root,towers,{low=false,stations=null,policy=
   }
   return best;
  }
- return {ready,stepDefense,hitbox,bodies,impact,near,collect(id,parts){
+ return {ready,stepDefense,hitbox,bodies,impact,near,collectNeutralized(parts){return autoCollectGuardParts(actors,parts);},collect(id,parts){
   const a=byId.get(id);
   if(!a||a.pose!=='neutralisé'||a.loot||!parts.collect(id))return false;
   a.loot=true;a.module.visible=false;return true;

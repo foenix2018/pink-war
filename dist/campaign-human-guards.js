@@ -36,16 +36,6 @@ export function guardStageReached(spec,current,order){
  const first=order.indexOf(start),now=order.indexOf(current);
  return current===start||first>=0&&now>=first;
 }
-function ensureLootControl(collect){
- if(typeof document==='undefined')return null;
- const button=document.createElement('button');button.type='button';button.hidden=true;
- button.textContent='Récupérer la pièce électronique';
- button.style.cssText='position:fixed;z-index:24;left:50%;bottom:max(7rem,calc(env(safe-area-inset-bottom) + 6.5rem));transform:translateX(-50%);white-space:nowrap;border:1px solid #ffc8e07a;border-radius:1rem;background:#1a101cdc;color:#fff4fb;padding:.65rem .95rem;font:600 .85rem system-ui;cursor:pointer;';
- button.addEventListener('pointerdown',e=>e.stopPropagation());
- button.addEventListener('click',collect);
- document.body.append(button);return button;
-}
-
 export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>null,stages=[],low=false,notice=()=>{},stations=CAMPAIGN_ORDRE_STATIONS[level]??[],canAct=()=>true,wrapStep=true}={}){
  const order=stages.map(s=>typeof s==='string'?s:s.id);
  const posts=stations.map((p,i)=>normalizeGuardStation(p,level,i,game));
@@ -64,14 +54,9 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
   visible:(p,ctx)=>eligible(p,ctx?.stage)&&guardPlacementOpen(game,p)
  };
  const layer=attachJanusGuards(T,scene,[],{low,stations:posts,policy});
- let until=-Infinity,promptAt=-Infinity,occluded=(a,b)=>game.blockedByShot(a,b);
- const near=()=>canAct()&&game.state==='playing'&&layer.near(game.player,occluded,parts);
- const collectNearby=()=>{
-  const item=near();if(!item||!layer.collect(item.id,parts))return false;
-  if(button)button.hidden=true;notice('Pièce électronique récupérée',2.2);return true;
- };
- const button=ensureLootControl(collectNearby);
- const reset=()=>{until=promptAt=-Infinity;layer.reset();if(button)button.hidden=true;};
+ let until=-Infinity,occluded=(a,b)=>game.blockedByShot(a,b);
+ const collectNearby=()=>false; // Legacy API; no longer consumes the action button.
+ const reset=()=>{until=-Infinity;layer.reset();};
  const savedReset=game.reset, savedStep=game.step,savedEvent=game.event;
  game.reset=function(...a){const ret=savedReset.apply(this,a);reset();return ret;};
  game.event=function(type,detail,...rest){
@@ -97,7 +82,7 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
   if(fell?.wounded)game.event('hit',{...hit.at,zone:target.zone==='haut'?'head':target.zone==='jambes'?'legs':'torso',playerSource:true});
   else if(fell){
    game.event('hit',{...hit.at,playerSource:true,neutralized:true});
-   notice('Garde neutralisé · pièce électronique récupérable',2.2);
+   notice('Garde neutralisé',2.2);
   }
  };
  function beforeStep(dt){
@@ -113,9 +98,7 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
   const player=game.player;
   layer.setView({stage:stage(),player,wall:occluded});
   layer.update(game.time,{x:player.x,y:(player.elevation||0)+1.55,z:player.z});
-  if(button&&game.time>=promptAt){
-   promptAt=game.time+.12;button.hidden=!near();
-  }
+  if(canAct()&&game.state==='playing'&&layer.collectNeutralized(parts))notice('Pièce électronique récupérée',2.2);
  }
  // Poings et pieds : seulement les postes en service à cette étape.
  const meleeBodies=()=>{if(!canAct())return [];const beat=stage(),on=new Set(posts.filter(p=>eligible(p,beat)).map(p=>p.id));return layer.bodies().filter(b=>on.has(b.guardId));};
@@ -125,7 +108,7 @@ export function mountCampaignGuards(T,scene,game,{level,characterId,stage=()=>nu
  return {ready:layer.ready,collectNearby,stats:layer.stats,reset,beforeStep,afterStep,
   threatNear(distance=12){const supported=new Set(posts.filter(p=>eligible(p,stage())).map(p=>p.id));return layer.stats().posts.some(p=>supported.has(p.id)&&!p.fall&&p.visible&&Math.abs(p.position.y-(game.player.elevation||0))<1.5&&Math.hypot(p.position.x-game.player.x,p.position.z-game.player.z)<distance);},
   dispose(){
-   button?.remove();squad.clear();layer.dispose();game.reset=savedReset;game.step=savedStep;game.event=savedEvent;
+   squad.clear();layer.dispose();game.reset=savedReset;game.step=savedStep;game.event=savedEvent;
    if(game.campaignPropTarget===propTarget)game.campaignPropTarget=previousTarget;
    if(game.onCampaignPropImpact===propImpact)game.onCampaignPropImpact=previousImpact;
    game.meleeLayers?.delete(meleeBodies);

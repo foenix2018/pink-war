@@ -34,6 +34,7 @@ import {isolateM02bisSelection} from './m02bis-kit.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {campaignHeroMotion} from './campaign-hero-motion.js';
+import {createCampaignHeroPoseGate} from './campaign-hero-pose-gate.js?v=30';
 import {frameDelta} from './frame-timing.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js?v=janus-shadow-cache-1';
 import {applyFPSCameraMotion} from './fps-motion.js';
@@ -112,6 +113,7 @@ let meleeQueued=false,chargeQueued=false,touchSprinting=false,xr=null,fallbackGu
 let enemyDestructionFX=null;
 const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,getListener:()=>game?.player,getYaw:()=>yaw});
 let reading=null,lamp=null,lampMode='auto',lampOn=false,cityBed=null,subtitlePlane=null,breachLevel=1;
+const heroPoseGate=createCampaignHeroPoseGate();
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
@@ -290,7 +292,7 @@ function clearVisuals(){
 }
 function interact(){
  if(!running)return;if(reading){closeDocument();return;}
- if(!paused&&ordreHumains?.collectNearby())return;
+
  const it=mission.interact();if(!it)return;audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id,mission.done.includes(it.id)||!!it.log);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log)openDocument(it.log);
@@ -365,7 +367,10 @@ function changeView(next=view==='fps'?'third':'fps'){
  if(xr?.active)return false;
  const selected=normalizeView(next);
  if(!playerRig&&selected==='third'){notice('PERSONNAGE SHADOW UNIT EN COURS DE CHARGEMENT');return false;}
- view=selected;savePreferredView(view);snapCamera();return true;
+ const prior=view;view=selected;savePreferredView(view);snapCamera();
+ // Refresh the committed stance before paused third-person display.
+ if(prior!==view&&view==='third'&&!running&&!endCine)updateSoldier(1/60,false,false,false,false,true);
+ return true;
 }
 function toggleLamp(){lampMode=lampMode==='auto'?(lampOn?'off':'on'):lampMode==='on'?'off':'on';notice(lampMode==='on'?'LAMPE FRONTALE ALLUMÉE':'LAMPE FRONTALE ÉTEINTE',1.6);}
 function updateLamp(dt){
@@ -382,7 +387,7 @@ async function loadAuthenticSoldier(){
  if(weaponReady)return;weaponReady=true;
  try{
   const model=await installPinkWarsSoldier(T,scene,characterId,enemyMaterials());
-  playerRig=model;model.model.root.visible=view==='third';model.model.setWeapon(game.weaponIndex);
+  playerRig=model;heroPoseGate.reset();model.model.root.visible=view==='third';model.model.setWeapon(game.weaponIndex);
   const canonicalGun=model.createGun();canonicalGun.userData.setVariant(game.weaponIndex);
   weapon.removeFromParent();weapon=canonicalGun;camera.add(weapon);weapon.position.set(.19,-.24,-.56);snapCamera();
  }catch(error){console.warn('M04 / personnage Shadow Unit optionnel',error);}
@@ -396,7 +401,12 @@ function updateSoldier(dt,moving,sprint,firing,aiming3P=false,suppressed=false){
   model.gun.userData.setCombatState?.({weaponSpec:game.weapon,nanoReload:game.nanoReloading,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,reloading:game.reloadRemaining>0,
    reloadProgress:game.weapon.reload?1-game.reloadRemaining/game.weapon.reload:0,charge:game.charge});
   const travel=campaignHeroMotion(game,{dt,sprintHint:sprint,ground:view==='third'&&!xr?.active,suppressed});
-  model.animate(game.time,travel.moving,weaponFeel.state.pitch,0,Number(firing),dt,{...heroFlightFlags(game.player),...travel,firing:!!firing,aim:aimBlend>.2,...tpsAimFrame(T,{camera,enabled:view==='third'&&!xr?.active,aiming:aiming3P||firing,game,enemies:activeCampaignEnemies(game)})});
+  const pose=heroPoseGate.sample({view,tracked:!!xr?.active,visible:model.root.visible});
+  if(!pose.evaluate)return;
+  // Paused preview uses the same floor support, without stepping physics.
+  const pausedPreview=suppressed&&!running;
+  const previewGround=pausedPreview&&view==='third'&&!xr?.active?{ground:(x,z,y)=>game.footGroundHeight(x,z,y)}:{};
+  model.animate(game.time,travel.moving,weaponFeel.state.pitch,0,Number(firing),dt,{...heroFlightFlags(game.player),...travel,...previewGround,presentationSnap:travel.presentationSnap||pose.snap||pausedPreview,firing:!!firing,aim:aimBlend>.2,...tpsAimFrame(T,{camera,enabled:view==='third'&&!xr?.active,aiming:aiming3P||firing,game,enemies:activeCampaignEnemies(game)})});
  }catch(error){console.warn('M04 / animation',error);scene.remove(model.root);playerRig=null;}
 }
 function aimRay(){
@@ -741,7 +751,7 @@ const janusRuntime=Object.freeze({
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),guardian:mission?.guardian,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,webgpuFinish,art:art?.stats(),janusSecurity:janusSecurity?.snapshot(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
+  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,webgpuFinish,art:art?.stats(),janusSecurity:janusSecurity?.snapshot(),shadows:sunShadows?.stats(),render:renderer?.info?.render,heroPose:heroPoseGate.stats()}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{arrivalWarmup:()=>arrivalWarmup?.stats(),cover:()=>playerCover.snapshot(),fpsWeaponVisible:()=>!!weapon?.visible,views:L.SEQUENCES,focus(id){const v=L.SEQUENCES.find(x=>x.id===id);if(!v)return false;const [x,y,z]=v.eye,[lx,ly,lz]=v.target;debugCam={x,y,z,lx,ly,lz,fov:66,top:false};snapCamera();return true;},game:()=>game,get scene(){return scene;},aim:()=>({yaw,pitch}),surface:()=>walkingSurface(game,{ground:m04GroundSurface}),cam:(x,y,z,lx,ly,lz,fov=60,top=false)=>{debugCam=x===null?null:{x,y,z,lx,ly,lz,fov,top};snapCamera();},endScene:()=>finishMission(),cine:()=>endCine,teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepGuardian=false)=>{game.enemies=game.enemies.filter(e=>keepGuardian&&e.guardian);mission.update(1/60);},

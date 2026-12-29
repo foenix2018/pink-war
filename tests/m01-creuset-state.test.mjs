@@ -42,7 +42,7 @@ test('paused, blocked, or live enemies cannot progress the room; waves begin aft
  s.tick(120,{onWave:()=>false});assert.equal(s.snapshot().wave,0);
  s.tick(.02,{onWave:()=>true});assert.equal(s.command(),false);
  s.tick(99,{active:2,onWave:()=>{throw Error('excess arrival');}});assert.equal(s.snapshot().wave,1);
- assert.equal(s.supply(),true);assert.equal(s.supply(),false);
+ assert.equal(s.supply(),false);assert.equal(s.snapshot().supplied,false);
 });
 test('foundry remains active until the actual control in sector 05',()=>{
  const {before}=run(createCreusetSequence());

@@ -127,12 +127,28 @@ export function createRLHSoldier(kit,createGun,profile){
   // Chute libre (flight.fall) : poses entières par-dessus l'animation de base, arme sanglée sur la poitrine, mains nues ouvertes.
   const slingQ=new T.Quaternion().setFromEuler(new T.Euler(-1.45,0,.42)),slingP=new T.Vector3();
   function poseFreefall(fall,dt){
-    freefall??=createHeroFreefallPose({root,actor,hips});if(!freefall.poser(fall))return;
+    freefall??=createHeroFreefallPose({root,actor,hips});
+    // Before the cinematic lift, keep the genuine planted standing legs.
+    // Blend the suspended posture only as the aircraft raises the heroes.
+    if(fall.gripTargets&&Number.isFinite(fall.suspensionBlend)){
+      if(fall.suspensionBlend>0)freefall.poser({...fall,w:fall.w*fall.suspensionBlend});
+      else freefall.etat.w=0;
+    }else if(!freefall.poser(fall))return;
     const w=fall.w,open=w>.45;root.updateMatrixWorld(true);
     slingP.copy(root.worldToLocal(body.getWorldPosition(new T.Vector3()))).add(new T.Vector3(.10,.02,-.17));mount.position.lerp(slingP,w);mount.quaternion.identity().slerp(slingQ,w);
     if(!open)return;
     slung=true;gun.userData.hand.visible=gun.userData.support.visible=false;
-    bothHands(dt,{relax:.8},[0,0],false);
+    // Film-only Goéland contact: reuse the native wrist IK and the real
+    // articulated gloves. No change to the original drop when no targets exist.
+    const contacts=fall.gripTargets?.map(v=>new T.Vector3().fromArray(v));
+    if(contacts?.length===2&&contacts.every(v=>v.toArray().every(Number.isFinite))){
+      const w=clamp(fall.gripMix??1);
+      for(let i=0;i<2;i++){
+        const a=arms[i],goal=a.hand.getWorldPosition(new T.Vector3()).lerp(contacts[i],w);
+        solveChain(a.upper,a.fore,a.hand,goal,root.localToWorld(new T.Vector3(i===0?-.60:.60,1.02,.08)));
+      }
+      bothHands(dt,{wrap:true,prise:[.92,.93,.95,.94,.85,.85]},[0,0],false);
+    }else bothHands(dt,{relax:.8},[0,0],false);
   }
   // Combo vu de l'extérieur : corps entier, arme sanglée en travers de la poitrine, poings nus fermés.
   let combo=null;const POING={wrap:true,prise:[.95,.95,.95,.93,.8,.9]};

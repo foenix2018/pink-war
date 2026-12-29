@@ -24,38 +24,30 @@ test('kills chained within the window raise the multiplier a quarter at a time, 
   kill(g,foe(g));assert.equal(g.score,550,'a new streak starts at ×1');
 });
 
-test('every fifth kill, or an elite, leaves a pickup; a hurt player gets a medkit',()=>{
-  const g=game();
-  for(let i=0;i<4;i++){idle(g,COMBO_WINDOW+.1);kill(g,foe(g,i,-9));}
-  assert.equal(g.pickups.length,0);
-  idle(g,COMBO_WINDOW+.1);g.player.hp=50;kill(g,foe(g,3,-5));
-  assert.equal(g.pickups.length,1);assert.equal(g.pickups[0].kind,'heal');
-  assert.deepEqual([g.pickups[0].x,g.pickups[0].z],[3,-5],'it lies where the unit fell');
-  kill(g,foe(g,-3,-5,{elite:true}));assert.equal(g.pickups.length,2,'an elite always drops');
-  assert.ok(g.drainEvents().some(e=>e.type==='pickup-drop'));
+test('neither fifth kills nor elites drop health or energy',()=>{
+ const g=game();for(let i=0;i<8;i++){g.player.hp=50;kill(g,foe(g,i,-9,{elite:i%2===0}));}
+ assert.equal(g.pickups.length,0);assert.equal(g.kills,8);
+ assert.ok(!g.drainEvents().some(e=>e.type==='pickup-drop'));
+});
+test('retired items are rejected on spawn and discarded from old sessions without rewards',()=>{
+ const g=game();g.player.hp=50;g.ammo[g.weaponIndex]=1;g.reloadRemaining=.8;g.charges=0;
+ for(const [id,kind] of [[1,'heal'],[2,'cell']]){
+  const p={id,kind,x:0,y:0,z:0,until:Infinity};
+  assert.equal(g.addPickup(p),false);g.pickups.push(p);
+ }
+ assert.equal(g.snapshot().pickups.length,0);
+ g.collectPickups();
+ assert.equal(g.pickups.length,0);assert.equal(g.player.hp,50);assert.equal(g.ammo[g.weaponIndex],1);assert.equal(g.reloadRemaining,.8);assert.equal(g.charges,0);
+ assert.ok(!g.drainEvents().some(e=>e.type==='pickup'));
+});
+test('obsolete reserves do not heal, but another collectible can still be picked up',()=>{
+ const g=game();g.player.hp=50;g.medkitReserve=2;
+ assert.equal(g.useMedkit(),false);assert.equal(g.medkitReserve,0);assert.equal(g.player.hp,50);
+ assert.equal(g.addPickup({id:9,kind:'other-test',x:0,y:0,z:0,until:Infinity}),true);
+ g.collectPickups();assert.equal(g.pickups.length,0);assert.ok(g.drainEvents().some(e=>e.type==='pickup'&&e.kind==='other-test'));
 });
 
-test('walking onto a medkit heals, an energy cell refills the weapon in hand and ends a reload',()=>{
-  const g=game();g.player.hp=50;
-  g.pickups.push({id:1,kind:'heal',x:0,y:0,z:0,until:g.time+PICKUP_LIFE});g.step(.05,{});
-  assert.equal(g.pickups.length,0);assert.ok(Math.abs(g.player.hp-(50+PICKUP_HEAL))<2,'heals by the medkit');
-  g.player.hp=90;g.pickups.push({id:2,kind:'heal',x:0,y:0,z:.5,until:g.time+PICKUP_LIFE});g.step(.05,{});assert.equal(g.player.hp,100,'never above full health');
-  g.ammo[g.weaponIndex]=1;g.reloadRemaining=.8;
-  g.pickups.push({id:3,kind:'cell',x:0,y:0,z:-.6,until:g.time+PICKUP_LIFE});g.step(.05,{});
-  assert.equal(g.ammo[g.weaponIndex],g.weapon.capacity);assert.equal(g.reloadRemaining,0);
-  const picked=g.drainEvents().filter(e=>e.type==='pickup').map(e=>e.kind);assert.deepEqual(picked,['heal','heal','cell']);
-});
-
-test('pickups out of reach stay, then expire; at most a handful lie around',()=>{
-  const g=game();
-  g.pickups.push({id:4,kind:'cell',x:6,y:0,z:6,until:g.time+PICKUP_LIFE});idle(g,PICKUP_LIFE-1);
-  assert.equal(g.pickups.length,1,'still there before its time');idle(g,1.2);assert.equal(g.pickups.length,0,'gone after it');
-  for(let i=0;i<MAX_PICKUPS+3;i++)kill(g,foe(g,i*2,-8,{elite:true}));
-  assert.equal(g.pickups.length,MAX_PICKUPS);
-  assert.equal(g.snapshot().pickups.length,MAX_PICKUPS,'the renderer sees them');
-});
-
-test('only Survival drops pickups; streak feedback has its own vibration',()=>{
+test('training also does not drop recharges; streak feedback has its own vibration',()=>{
   const range=new ShootingRangeGame([],()=>.5,0);range.enemies=[];range.player.hp=40;
   const e={id:1,form:'stalker',x:0,z:-5,elevation:0,aimHeight:1.15,hp:1,elite:true};range.enemies.push(e);range.damageEnemy(e,10,{x:0,y:1,z:-5});
   assert.equal(range.pickups.length,0);

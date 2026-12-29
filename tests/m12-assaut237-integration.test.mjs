@@ -28,8 +28,8 @@ test('Human groups land during the assault, stay human, and do not lock the rela
  m.update();
  assert.ok(!g.enemies.includes(e));assert.ok(m.neutralized(e.id));assert.equal(m.reinforcementStats().neutralized,1);
  assert.deepEqual({kills:g.kills,score:g.score,nanos:g.nano,pickups:g.pickups.length},before);
- const r=m.neutralized(e.id);place(g,r.x,r.z,r.y);g.time+=.7;
- assert.ok(m.collectAirLoot());assert.equal(m.collectAirLoot(),false);
+ const r=m.neutralized(e.id);assert.equal(r.collected,true);assert.equal(m.reinforcementStats().electronics,1);place(g,r.x,r.z,r.y);g.time+=.7;
+ assert.equal(m.collectAirLoot(),false);
  g.enemies=g.enemies.filter(e=>e.m12Airborne);
  place(g,42,-39,16);m.update();m.update();assert.equal(m.stageId,'relais');assert.equal(m.resonance,false);
  place(g,87,-26,12);m.update();g.enemies=g.enemies.filter(e=>e.m12Airborne);

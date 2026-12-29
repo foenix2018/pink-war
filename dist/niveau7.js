@@ -1,7 +1,8 @@
+import {installM07SupportBudget} from './m07-support-budget.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(7);
 import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
-import {updateCampaignOptics} from './campaign-optics.js?v=1';
+import {updateCampaignOptics,campaignOpticsStats} from './campaign-optics.js?v=1-occlusion-v51';
 import {meleeCameraYaw} from './melee-camera.js';
 import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
 import {VEILLE_PANEL_ID,m07VeilleStrike,m07VeilleBlast} from './m07-veille-barrier-plan.js?v=1';
@@ -35,6 +36,7 @@ import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
 import {campaignHeroMotion} from './campaign-hero-motion.js';
+import {createCampaignHeroPoseGate} from './campaign-hero-pose-gate.js?v=30';
 import {frameDelta} from './frame-timing.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
 import {applyFPSCameraMotion} from './fps-motion.js';
@@ -76,12 +78,12 @@ import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m07-layout.js?v=m07-nord-breche-1-arcades-est-1-pweis1';
 const forestStep=p=>{const k=m07FootKind(p.x,p.z,p.elevation||0);return forestGroundSurface(L.areaAt(p.x,p.z),k.kind,k);};
-import {createM07Art} from './m07-art.js?v=architecture-blender-5-pweis1';
-import {createM07Mission} from './m07-mission.js?v=veille-ferme-rive-est-capteurs-1-fluidite-1-pweis1';
+import {createM07Art} from './m07-art.js?v=architecture-blender-5-pweis1-tight-v47';
+import {createM07Mission} from './m07-mission.js?v=veille-ferme-rive-est-capteurs-1-fluidite-1-pweis1-canon-v54';
 import {SOURCE_TRACES,createTraceReader,createTraceFX} from './m07-pweis-traces.js';
 const traceReader=createTraceReader();let traceFX=null;
 import {rasterizeCampaignGround,createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=veille-lettre-1';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m07-story.js?v=veille-lettre-1-segment-v45-canon-v54';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -100,6 +102,8 @@ let meleeQueued=false,chargeQueued=false,touchSprinting=false,xr=null,fallbackGu
 let enemyDestructionFX=null;
 const robotShutdownAudio=createRobotShutdownAudio({getContext:()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null,getListener:()=>game?.player,getYaw:()=>yaw});
 let reading=null,lamp=null,lampMode='off',lampOn=false,cityBed=null,riverBedAudio=null,subtitlePlane=null;
+const heroPoseGate=createCampaignHeroPoseGate();
+let supportBudget=null;
 const weaponFeel=createWeaponFeel(),pinkControls=createPinkWarsInput(),fireInput=createFireBuffer();
 let enableAudio=true;try{enableAudio=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
 const heroAudio=createHeroCapabilityAudio(()=>enableAudio&&audioCtx?.state==='running'?audioCtx:null);
@@ -215,6 +219,7 @@ function enemyMaterials(){
 function setupPlayer(baseCollisions){
  collisions=baseCollisions;
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:7});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
+ supportBudget?.dispose();supportBudget=installM07SupportBudget(game,{dynamic:art.world.centre.clinicDoor.boxes});
  mission=createM07Mission({game,characterId,baseCollisions,extraObstacles:art.world.centre.clinicDoor.boxes,hooks:{
   entrySensor:id=>art.setEntrySensor(id),setMillFlow:on=>art.setMillFlow(on),
   veillePowered:()=>veilleDock()?.letterReady()===true,
@@ -299,7 +304,7 @@ function interact(scanned=false){
  if(!scanned){if(traceReader.state())return;const candidate=mission.nearInteraction();if(candidate&&SOURCE_TRACES.has(candidate.id)&&!mission.reads.includes(candidate.log)&&traceReader.start(candidate)){traceFX??=createTraceFX(T,scene,characterId==='lylu'?0x65b7ff:0xff6ba9);notice('SPHÈRE · ANALYSE DES TRACES EN COURS',1.8);return;}}
  const escort=veilleDock()?.begin(game.player,companion,characterId);
  if(escort){audioReady();notice(escort+' SE CONNECTE AU SOCLE VEILLE',2);return;}
- if(!paused&&ordreHumains?.collectNearby())return;
+
  const it=mission.interact();if(!it)return;art.playControl(it.id);audioReady();if(enableAudio&&audioCtx)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});art.markDone(it.id);
  // Documents, and the two proofs and the relay log, open as readable pages.
  if(it.log===VEILLE_LETTER_ID)veilleDock()?.letterRead(true);
@@ -352,7 +357,10 @@ function changeView(next=view==='fps'?'third':'fps'){
  if(xr?.active)return false;
  const selected=normalizeView(next);
  if(!playerRig&&selected==='third'){notice('PERSONNAGE SHADOW UNIT EN COURS DE CHARGEMENT');return false;}
- view=selected;savePreferredView(view);snapCamera();return true;
+ const prior=view;view=selected;savePreferredView(view);snapCamera();
+ // Refresh the committed stance before paused third-person display.
+ if(prior!==view&&view==='third'&&!running)updateSoldier(1/60,false,false,false,false,true);
+ return true;
 }
 const caveBlackout=new T.Scene();
 caveBlackout.background=new T.Color(0);
@@ -376,7 +384,7 @@ async function loadAuthenticSoldier(){
  if(weaponReady)return;weaponReady=true;
  try{
   const model=await installPinkWarsSoldier(T,scene,characterId,enemyMaterials());
-  playerRig=model;model.model.root.visible=view==='third';model.model.setWeapon(game.weaponIndex);
+  playerRig=model;heroPoseGate.reset();model.model.root.visible=view==='third';model.model.setWeapon(game.weaponIndex);
   const canonicalGun=model.createGun();canonicalGun.userData.setVariant(game.weaponIndex);
   weapon.removeFromParent();weapon=canonicalGun;camera.add(weapon);weapon.position.set(.19,-.24,-.56);snapCamera();
  }catch(error){console.warn('M07 / personnage Shadow Unit optionnel',error);}
@@ -390,7 +398,12 @@ function updateSoldier(dt,moving,sprint,firing,aiming3P=false,suppressed=false){
   model.gun.userData.setCombatState?.({weaponSpec:game.weapon,nanoReload:game.nanoReloading,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,reloading:game.reloadRemaining>0,
    reloadProgress:game.weapon.reload?1-game.reloadRemaining/game.weapon.reload:0,charge:game.charge});
   const travel=campaignHeroMotion(game,{dt,sprintHint:sprint,ground:view==='third'&&!xr?.active,suppressed});
-  model.animate(game.time,travel.moving,weaponFeel.state.pitch,0,Number(firing),dt,{...heroFlightFlags(game.player),...travel,firing:!!firing,aim:aimBlend>.2,...tpsAimFrame(T,{camera,enabled:view==='third'&&!xr?.active,aiming:aiming3P||firing,game,enemies:activeCampaignEnemies(game)})});
+  const pose=heroPoseGate.sample({view,tracked:!!xr?.active,visible:model.root.visible});
+  if(!pose.evaluate)return;
+  // Paused preview uses the same floor support, without stepping physics.
+  const pausedPreview=suppressed&&!running;
+  const previewGround=pausedPreview&&view==='third'&&!xr?.active?{ground:(x,z,y)=>game.footGroundHeight(x,z,y)}:{};
+  model.animate(game.time,travel.moving,weaponFeel.state.pitch,0,Number(firing),dt,{...heroFlightFlags(game.player),...travel,...previewGround,presentationSnap:travel.presentationSnap||pose.snap||pausedPreview,firing:!!firing,aim:aimBlend>.2,...tpsAimFrame(T,{camera,enabled:view==='third'&&!xr?.active,aiming:aiming3P||firing,game,enemies:activeCampaignEnemies(game)})});
  }catch(error){console.warn('M07 / animation',error);scene.remove(model.root);playerRig=null;}
 }
 function aimRay(){
@@ -591,7 +604,7 @@ function animation(t,frame){
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
   try{const frameScene=sceneForPlayer();
-  updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active&&frameScene===scene,walls:game?.obstacles||[],floor:game?.player?.elevation});const result=renderer.renderAsync?renderer.renderAsync(frameScene,camera):renderer.render(frameScene,camera);
+  updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active&&frameScene===scene,walls:game?.obstacles||[],wallCandidates:game?.localObstacleCandidates,floor:game?.player?.elevation});const result=renderer.renderAsync?renderer.renderAsync(frameScene,camera):renderer.render(frameScene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
  }
@@ -732,12 +745,12 @@ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});
 
 window.__PINK_M07=Object.freeze({
- snapshot:()=>({humans:ordreHumains?.stats(),nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'m07-sols-v2',acoustics:cityBed?.stats(),streamAudio:riverBedAudio?.stats(),clinicDoor:art?.world.centre.clinicDoor.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,trace:traceReader.state()?.progress??null,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
+ snapshot:()=>({opticsBudget:campaignOpticsStats(renderer),supportBudget:supportBudget?.stats(),humans:ordreHumains?.stats(),nano:nanoSnapshot(game),level:L.LEVEL_ID,revision:'3.80.0',aaaRevision:'m07-sols-v2',acoustics:cityBed?.stats(),streamAudio:riverBedAudio?.stats(),clinicDoor:art?.world.centre.clinicDoor.stats(),running,paused,completed:completed(),stage:mission?.stage,stageId:mission?.stageId,trace:traceReader.state()?.progress??null,objective:L.STAGES[mission?.stage??0]?.label,characterId,time:game?.time,missionTime,
   area:game&&L.areaAt(game.player.x,game.player.z),health:game?.player.hp,shield:game?.player.shield,charges:game?.charges,
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,entrySensor:mission?.entrySensor,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  veille:veilleDock()?.snapshot(),backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render}),
+  veille:veilleDock()?.snapshot(),backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render,heroPose:heroPoseGate.stats()}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{cover:()=>playerCover.snapshot(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
@@ -747,4 +760,4 @@ window.__PINK_M07=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){arrivalWarmup?.reset();arrivalPresentation?.dispose();cityBed?.dispose();riverBedAudio?.dispose();ambience?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){supportBudget?.dispose();arrivalWarmup?.reset();arrivalPresentation?.dispose();cityBed?.dispose();riverBedAudio?.dispose();ambience?.dispose();}});

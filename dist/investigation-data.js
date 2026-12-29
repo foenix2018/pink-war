@@ -48,7 +48,7 @@ export const ENQUETES = Object.freeze({
       service: C('service', 'L’année de mise en service', 'Plaque d’un quadrupède QC-4 : mise en service 2186. Les deux derniers chiffres : 86.', ['plaque'], { value: '86' }),
       cadence: C('cadence', 'La hausse de cadence', 'Tableau de cadence de la halle de coulée : objectif révisé de +12 %.', ['cadence'], { value: '12' }),
       commande: C('commande', 'La commande P-0', 'Commande P-0 : 1 200 châssis, de mars à octobre 2189. Les prototypes retenus ont été éprouvés sur place.', ['bon-p0'], { value: '' }),
-      lecons: C('lecons', 'Ce que la SY-05 apprend', 'La SY-05 n’apprend pas dans le vide : chaque leçon vient d’un adversaire qu’elle a eu en face d’elle.', ['journal-n08'], { value: '' })
+      lecons: C('lecons', 'Ce que N-08 apprend', 'N-08, unité expérimentale de type SY-05, n’apprend pas dans le vide : chaque leçon vient d’un combat.', ['journal-n08'], { value: '' })
     }),
     locks: Object.freeze({
       'armoire-nx': Object.freeze({

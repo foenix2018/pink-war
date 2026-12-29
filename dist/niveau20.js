@@ -304,7 +304,7 @@ function clearVisuals(){
 }
 function interact(){
  if(!running||mission.farewell.active)return;if(reading){closeDocument();return;}
- if(!paused&&ordreHumains?.collectNearby())return;
+
  lastClues=[];const it=mission.interact();if(!it)return;
  if(it.kind==='prime-lift'){audioReady();return;}if(it.kind==='veille'){audioReady();openPost();return;}
  audioReady();if(enableAudio&&audioCtx&&!mission.inSilence&&!mission.farewell.active)playWorldControl(audioCtx,it,{layout:L,player:game.player,yaw,blocked:(a,b)=>game.blocked(a,b)});if(mission.done.includes(it.id))art.markDone(it.id);

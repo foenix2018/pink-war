@@ -1,5 +1,5 @@
 import {mountMapProbe} from './patrol-s19-visual.js';
-import {prepareN09Residual} from './m09-residual-authored.js?v=1';
+import {prepareN09Residual} from './m09-residual-authored.js?v=44';
 import {attachN09JanusAnnexes} from './m09-janus-annexes.js?v=1';
 import {attachN09BotanicalEquipment} from './m09-botanical-equipment.js?v=1';
 import {collectUniformMeshLamps} from './campaign-optics.js?v=1';

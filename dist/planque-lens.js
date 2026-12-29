@@ -115,11 +115,14 @@ export function collectCampaignLamps(zone,lecteur){
 
 // Interception des murs et portes par exactement le même test volumique que le jeu.
 // Arrêt juste AVANT la surface lumineuse, pour ne pas heurter son propre support.
-export function refugeLampBlocked(from,to,walls,trace){
+export function refugeLampBlocked(from,to,walls,trace,candidates=null){
  const d=Math.sqrt(distance2(from,to));if(d<.32)return true;
  const gap=Math.min(.16,d*.18),f=1-gap/d;
  const end={x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f,z:from.z+(to.z-from.z)*f};
- for(const wall of walls){
+ // Optional exact broad phase from the current campaign collision grid.
+ // Query the same shortened segment as the final occlusion test.
+ const live=candidates?.(from,end)??walls;
+ for(const wall of live){
   if(!wall||wall.disabled||wall.passable||wall.solid===false)continue;
   const hit=trace(from,end,wall);if(hit!==null&&hit!==undefined&&hit>=0&&hit<1)return true;
  }
@@ -205,7 +208,7 @@ export function createRefugeLensFlares(T,{mobile=false,trace,document=globalThis
   if(!haloTiles.has(key)){if(haloTiles.size>=24)haloTiles.delete(haloTiles.keys().next().value);haloTiles.set(key,makeHaloTexture(document,rgb));}
   return haloTiles.get(key);
  }
- function update({camera,zones,walls=[],doors=[],enabled=true,floor=null,occluded=null,now=performance.now()}){
+ function update({camera,zones,walls=[],doors=[],wallCandidates=null,enabled=true,floor=null,occluded=null,now=performance.now()}){
   if(disposed||!ctx||!enabled||!camera||!zones){hide();return;}
   camera.getWorldPosition(eye);camera.getWorldDirection(forward);
   const choices=[],strong=[];
@@ -237,7 +240,7 @@ export function createRefugeLensFlares(T,{mobile=false,trace,document=globalThis
   const main=strong[0],urgent=main&&due.indexOf(main);
   if(urgent>0){due.splice(urgent,1);due.unshift(main);}
   for(const c of due.slice(0,checks)){
-   allowed.set(c.lamp,{at:now,eye:{x:eye.x,y:eye.y,z:eye.z},ok:!(occluded&&occluded(eye,c.lamp))&&!refugeLampBlocked(eye,c.lamp,walls,trace)&&!refugeLampBlocked(eye,c.lamp,doors,trace)});
+   allowed.set(c.lamp,{at:now,eye:{x:eye.x,y:eye.y,z:eye.z},ok:!(occluded&&occluded(eye,c.lamp))&&!refugeLampBlocked(eye,c.lamp,walls,trace,wallCandidates)&&!refugeLampBlocked(eye,c.lamp,doors,trace)});
   }
   const onscreen=candidates.filter(c=>{const x=allowed.get(c.lamp);return x?.ok&&now-x.at<900&&distance2(eye,x.eye)<.65**2;});
   if(!onscreen.length){if(visible){layer.style.display='none';visible=false;}return;}

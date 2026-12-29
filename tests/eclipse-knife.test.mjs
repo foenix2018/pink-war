@@ -53,13 +53,11 @@ test('the first-person model is a short asymmetric blade, not the long saber',()
  assert.ok(Math.abs(blade.segment().tip.y-blade.segment().base.y-BLADE_LENGTH)<.001);blade.dispose();
  assert.equal(eclipseProjectile(9,origin,{x:0,y:0,z:0}),null);
 });
-test('medkits still heal immediately when needed, but full health stores up to two for R1',()=>{
+test('old medkit reserves and pickups no longer heal or occupy inventory',()=>{
  const g=fresh();const p=g.player;let id=41;
- const place=()=>g.pickups.push({id:id++,kind:'heal',x:p.x,y:p.elevation,z:p.z,until:20});
- for(let i=0;i<3;i++){place();g.collectPickups();}
- assert.equal(g.medkitReserve,2);assert.equal(g.pickups.length,1);assert.equal(g.useMedkit(),false);
- p.hp=55;assert.equal(g.useMedkit(),true);assert.equal(p.hp,90);assert.equal(g.medkitReserve,1);
- g.collectPickups();assert.equal(p.hp,100);assert.equal(g.medkitReserve,1);assert.equal(g.pickups.length,0);
+ g.medkitReserve=2;p.hp=55;
+ g.pickups.push({id:id++,kind:'heal',x:p.x,y:p.elevation,z:p.z,until:20});
+ g.collectPickups();assert.equal(g.medkitReserve,0);assert.equal(g.pickups.length,0);assert.equal(g.useMedkit(),false);assert.equal(p.hp,55);
 });
 
 test('a missed throw is recoverable on the ground, never from through a wall',()=>{

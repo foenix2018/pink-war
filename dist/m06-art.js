@@ -523,16 +523,41 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     tube(M.steel, [-.3, -.35, 0], [-.3, -.35, .9], .03, g, 6); tube(M.steel, [.3, -.35, 0], [.3, -.35, .9], .03, g, 6);
   }
   // The Brutes on the heavy chain are the game's own Brute model (enemies.js), inert, given by the page.
-  function dressLine(factory, { count = 7 } = {}) {
-    if (!factory?.create) return 0; let made = 0;
+  let lineDetailFactory=null;
+  const lineLodEye=new T.Vector3(),lineLodReport={enabled:false,compact:0,full:0,loading:0};
+  function updateLineDetail(eye){
+    if(!lineDetailFactory||!eye)return;
+    lineLodReport.compact=lineLodReport.full=lineLodReport.loading=0;
+    for(const c of line.chassis){
+      if(!c.real||!c.compactDetail)continue;
+      c.g.getWorldPosition(lineLodEye);const distance=lineLodEye.distanceTo(eye);
+      // The exact approved Lite GLB shares the same skeleton and silhouette.
+      // Keep high geometry while near; avoid churning the asset at the boundary.
+      c.wantFull=distance<(c.wantFull?28:20);
+      if(c.wantFull&&!c.fullDetail&&!c.fullPending&&!c.fullFailed){
+        try{
+          const high=lineDetailFactory.create(false,false,'brute');
+          high.scale.copy(c.real.scale);high.rotation.copy(c.real.rotation);high.position.copy(c.real.position);high.visible=false;
+          c.g.add(high);c.fullDetail=high;c.fullPending=true;
+          Promise.resolve(high.userData.ready).then(ok=>{c.fullPending=false;c.fullReady=!!ok;if(!ok)c.fullFailed=true;}).catch(()=>{c.fullPending=false;c.fullFailed=true;});
+        }catch{c.fullFailed=true;}
+      }
+      const showFull=!!(c.wantFull&&c.fullReady);
+      c.real.visible=!showFull;if(c.fullDetail)c.fullDetail.visible=showFull;
+      if(showFull)lineLodReport.full++;else lineLodReport.compact++;
+      if(c.fullPending)lineLodReport.loading++;
+    }
+  }
+  function dressLine(factory, { count = 7, compactFactory=null } = {}) {
+    if (!factory?.create) return 0; let made = 0;lineDetailFactory=compactFactory?factory:null;lineLodReport.enabled=!!compactFactory;
     for (const c of line.chassis) {
       if (made >= count) break;
       if(c.stage!==2)continue;
-      let model = null; try { model = factory.create(false, false, 'brute'); } catch { model = null; }
+      let model = null; try { model = (compactFactory||factory).create(false, false, 'brute'); } catch { model = null; }
       if (!model) continue;
       model.traverse?.(o => { if (o.isMesh) { o.castShadow = !low; o.frustumCulled = true; } });
       model.scale.setScalar(.95); model.rotation.y = Math.PI; model.position.set(0, 0, 0);
-      for (const child of [...c.g.children]) if(child!==c.cradle)child.visible = false; c.g.add(model); c.real = model; made++;
+      for (const child of [...c.g.children]) if(child!==c.cradle)child.visible = false; c.g.add(model); c.real = model;c.compactDetail=!!compactFactory; made++;
     }
     stats.realBrutes = made; return made;
   }
@@ -1074,7 +1099,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     update(t, dt, eye, player) {
       equipmentKit?.update(eye.position,player);narrativeKit?.update(eye.position,player);
       coolantFX.update(t,eye);daylight?.update(eye);fpsChapter?.update(t,dt,eye.position);horizon?.update(t, eye);
-      const e = eye.position; updatePool(dt, e); updateEffects(t, dt); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
+      const e = eye.position; updatePool(dt, e); updateEffects(t, dt);updateLineDetail(e); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
       for (const f of animated) f(t, dt); signs.update(t);
     },
     setDoor(id, open) { const d = doors.get(id); if (d) d.state = open ? (d.d.open ? 'auto' : 'open') : 'closed'; },
@@ -1085,6 +1110,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return {lightScans,lightSourceCount:sources.length,technicalFloor:technical.stats(), serverCables:powerLooms?.stats,revision:'m06-casting-shell-v3',atmosphere:coolantFX.stats(),...stats, foundryDepth:foundryDepth.stats(), rail:horizon?.railStats?.(), forest:horizon?.forestStats?.(), slag:horizon?.slagStats?.(), refinery:horizon?.refineryStats?.(), pylons:horizon?.pylonStats?.(), photo:photo.stats(),shaftVolumes:daylight?.stats().active??0,daylight:daylight?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, pweis:{transport:+line.transport.toFixed(3),craneOffset:+craneMotion.x.toFixed(2),parked:craneMotion.parked,circuits:[...line.cuts]}, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return {decorativeBruteLOD:{...lineLodReport},lightScans,lightSourceCount:sources.length,technicalFloor:technical.stats(), serverCables:powerLooms?.stats,revision:'m06-casting-shell-v3',atmosphere:coolantFX.stats(),...stats, foundryDepth:foundryDepth.stats(), rail:horizon?.railStats?.(), forest:horizon?.forestStats?.(), slag:horizon?.slagStats?.(), refinery:horizon?.refineryStats?.(), pylons:horizon?.pylonStats?.(), photo:photo.stats(),shaftVolumes:daylight?.stats().active??0,daylight:daylight?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, pweis:{transport:+line.transport.toFixed(3),craneOffset:+craneMotion.x.toFixed(2),parked:craneMotion.parked,circuits:[...line.cuts]}, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }

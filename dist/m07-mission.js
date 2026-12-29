@@ -64,7 +64,7 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
     else deploy(name, { alert: true });
   }
   function startHold(name) { hold = { name, start: game.time, until: game.time + L.HOLDS[name], waves: groupDefenceWaves(L.HOLD_WAVES[name] || [],L.ENCOUNTERS) }; h.cue('hold'); }
-  function supplies() { for (const s of L.SUPPLIES) game.pickups.push({ id: game.nextId++, kind: s.kind, x: s.x, y: s.y || 0, z: s.z, until: Infinity }); }
+  function supplies() { for (const s of L.SUPPLIES) game.addPickup({ id: game.nextId++, kind: s.kind, x: s.x, y: s.y || 0, z: s.z, until: Infinity }); }
   function armWeapons() {
     game.ownedWeapons = new Set([game.weaponIndex, 0, 1, 2, 3, 4, 10].filter(i => weaponAllowedForCharacter(i, characterId) && !WEAPONS[i].melee));
     game.ammo = WEAPONS.map(w => w.capacity);
@@ -82,7 +82,9 @@ export function createM07Mission({ game, characterId = 'ghju', hooks = {}, extra
     n.damageScale = learnt ? ADAPTED : 1;
     if (game.time >= nextAdapt) {
       nextAdapt = game.time + ADAPT_EVERY; adapt = { x: p.x, z: p.z }; adaptations++;
-      h.adapt(adapt); h.cue('alarm'); h.notice('SY-05 · COMPORTEMENT ENREGISTRÉ · CHANGE DE POSITION'); say('n08', { again: adaptations < 3 });
+      h.adapt(adapt); h.cue('alarm'); h.notice('SY-05 · COMPORTEMENT ENREGISTRÉ · CHANGE DE POSITION');
+      // Une seule conversation NOX par rencontre ; les avertissements courts restent à chaque adaptation.
+      say('n08');
     }
   }
   function deployN08() { n08Deployed = true; deploy('n08', { alert: true }); nextAdapt = game.time + ADAPT_EVERY; h.n08('land'); h.cue('alarm'); }

@@ -79,10 +79,11 @@ export function createM02OrdreGuards(T,scene,{low,hero,storage}){
     if(fell?.wounded)g.event('hit',{...at,zone:target.zone==='haut'?'head':target.zone==='jambes'?'legs':'torso',playerSource:true});
     else if(fell){
      g.event('hit',{...at,playerSource:true,neutralized:true});
-     notice('Garde neutralisé · pièce électronique récupérable');
+     notice('Garde neutralisé');
     }
    };
   },
+  collectNeutralized:()=>layer.collectNeutralized(parts),
   near(g,player){return g&&layer.near(player,(a,b)=>g.blockedByShot(a,b),parts);},
   collect:id=>layer.collect(id,parts)
  };

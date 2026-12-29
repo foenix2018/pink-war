@@ -311,7 +311,7 @@ async function boot(){
  function interact(){
   sound();
   if(paused||mode!=='walk'||game.state!=='playing')return false;
-  if(ordreHumains.collectNearby())return true;
+
   if(arrive())return true;
   let control=null;
   if(cleared&&!railDone&&railNear(game.player,RAIL_PANEL)&&gate.start()){

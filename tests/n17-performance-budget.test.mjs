@@ -38,3 +38,18 @@ test('terrain tiles preserve every original triangle index, attribute, material 
  assert.equal(source.layers.mask,0);assert.equal(source.visible,true);
  pack.dispose();assert.equal(source.layers.mask,1);assert.equal(root.children.length,1);
 });
+
+test('concealed FPS body skips pose, visible TPS and tracked XR are never throttled; reveal snaps once',async()=>{
+ const {createN17HeroPoseGate}=await import('../dist/n17-performance-budget.js');
+ const gate=createN17HeroPoseGate();
+ assert.deepEqual(gate.sample({view:'third',visible:true}),{evaluate:true,snap:false});
+ for(let i=0;i<120;i++)assert.deepEqual(gate.sample({view:'fps',visible:false}),{evaluate:false,snap:false});
+ assert.deepEqual(gate.sample({view:'third',visible:true}),{evaluate:true,snap:true});
+ assert.deepEqual(gate.sample({view:'third',visible:true}),{evaluate:true,snap:false});
+ assert.deepEqual(gate.sample({view:'fps',visible:false,tracked:true}),{evaluate:true,snap:false});
+ assert.deepEqual(gate.sample({view:'fps',visible:true}),{evaluate:true,snap:false},'visible body is never throttled');
+ gate.sample({view:'fps',visible:false});assert.deepEqual(gate.sample({view:'fps',visible:false,tracked:true}),{evaluate:true,snap:true});
+ assert.deepEqual(gate.stats(),{hidden:false,skipped:121,evaluated:6,resumed:2});
+ gate.sample({view:'fps',visible:false});gate.reset();
+ assert.deepEqual(gate.sample({view:'third',visible:true}),{evaluate:true,snap:false},'new rig does not inherit stale reveal');
+});

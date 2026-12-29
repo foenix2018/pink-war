@@ -192,11 +192,14 @@ export function clipMuzzleOrigin(player, muzzle, obstacles) {
   return {x:eye.x+(muzzle.x-eye.x)*t,y:eye.y+(muzzle.y-eye.y)*t,z:eye.z+(muzzle.z-eye.z)*t};
 }
 
-export function moveInArena(entity, dx, dz, radius, obstacles) {
+export function moveInArena(entity, dx, dz, radius, obstacles, broadPhase=null) {
   const [minX,maxX]=worldAxisLimits(entity.worldBounds,'x',radius,null,ARENA_SIZE/2-1);
   const [minZ,maxZ]=worldAxisLimits(entity.worldBounds,'z',radius,null,ARENA_SIZE/2-1);
   let x=clamp(entity.x+dx,minX,maxX),z=clamp(entity.z+dz,minZ,maxZ);
   if(entity.worldCanWalk&&!entity.worldCanWalk(x,entity.z,radius,entity))x=entity.x;
+  // Each clipped axis stays between its committed start and requested end.
+  // The conservative swept rectangle therefore contains every possible contact.
+  obstacles=broadPhase?.(entity,{x,z},radius)??obstacles;
   for (const b of obstacles) {
     if (!solidCollider(b) || b.walkableSurface || !bodyOverlapsHeight(entity,b)) continue;
     // Treads advance under the body; the sides of the flight remain solid.
@@ -458,7 +461,7 @@ export class ArenaGame {
         const next=clipAscent(previous,entity.elevation,{x:entity.x,z:entity.z,bodyHeight,
           radius:(isPlayer?.55:entity.radius||.45)*.85,obstacles:this.obstacles,probe:isPlayer?this.playerCeiling:null});
         if(next<entity.elevation){entity.elevation=next;stopAtCeiling(entity);}
-      }else for(const b of this.obstacles){
+      }else for(const b of this.movementObstacleCandidates?.(entity,entity,0)??this.obstacles){
         if(!solidCollider(b))continue;
         const top=colliderBaseAt(b,entity.x,entity.z)+b.height;
         if(previous>=top-.002&&entity.elevation<=top&&top>floor&&footprintContains(b,entity.x,entity.z))floor=top;
@@ -934,9 +937,9 @@ export class ArenaGame {
     return true;
   }
   grantCharges(count = 1) { grantCharges(this, count); }
-  knockback(enemy, dx, dz) { moveInArena(enemy, dx, dz, enemy.radius || .5, this.obstacles); }
+  knockback(enemy, dx, dz) { moveInArena(enemy, dx, dz, enemy.radius || .5, this.obstacles,this.movementObstacleCandidates); }
   // Pas en avant d'un coup au contact (armor-combat.js) : mêmes collisions que la marche.
-  advancePlayer(dx, dz) { moveInArena(this.player, dx, dz, .55, this.obstacles); }
+  advancePlayer(dx, dz) { moveInArena(this.player, dx, dz, .55, this.obstacles,this.movementObstacleCandidates); }
   // Visible charges in flight join the companions' energy spheres as dangers the machines step away from.
   chargeHazards() {
     const charges = (this.thrownCharges || []).map(c => ({ x: c.x, y: c.y, z: c.z, vx: c.vx, vz: c.vz, life: c.fuse??CHARGE_FUSE, age: this.time - c.thrownAt, radius: c.radius??CHARGE_RADIUS }));
@@ -1017,33 +1020,25 @@ export class ArenaGame {
       dropNanoSalvage(this,target);
     }
   }
-  // Survival only: an elite, or every fifth kill, leaves a pickup where it fell: a medkit when the player is
-  // hurt, otherwise an energy cell that refills the weapon in hand. No dice: the run stays reproducible.
+  // Health and energy crates are retired in all game modes. Keep the
+  // compatibility entry points for old clients/checkpoints, without rewards.
   get survival() { return this.constructor === ArenaGame; }
-  dropPickup(target) {
-    if (!this.survival || this.pickups.length >= MAX_PICKUPS || !(target.elite || this.kills % 5 === 0)) return;
-    const pickup = { id: this.nextId++, kind: this.player.hp < 70 ? 'heal' : 'cell', x: target.x, y: target.elevation || 0, z: target.z, until: this.time + PICKUP_LIFE };
-    this.pickups.push(pickup); this.event('pickup-drop', { ...pickup });
+  addPickup(pickup) {
+    if (!pickup || pickup.kind === 'heal' || pickup.kind === 'cell') return false;
+    this.pickups.push(pickup); return true;
   }
-  useMedkit(){
-    if(this.state!=='playing'||this.player.hp>=100||!(this.medkitReserve>0))return false;
-    this.medkitReserve--;this.player.hp=Math.min(100,this.player.hp+PICKUP_HEAL);
-    this.event('pickup',{kind:'heal',x:this.player.x,y:this.player.elevation+.6,z:this.player.z,reserve:true});
-    return true;
-  }
+  dropPickup() { return false; }
+  useMedkit() { this.medkitReserve=0; return false; }
   collectPickups() {
-    for (let i = this.pickups.length - 1; i >= 0; i--) {
-      const pickup = this.pickups[i];
-      if (this.time > pickup.until) { this.pickups.splice(i, 1); continue; }
-      if (Math.hypot(pickup.x - this.player.x, pickup.z - this.player.z) > PICKUP_RADIUS || Math.abs(pickup.y - this.player.elevation) > 1.4) continue;
-      if(pickup.kind==='heal'&&this.player.hp>=100&&this.medkitReserve>=2)continue;
-      this.pickups.splice(i, 1);
-      if (pickup.kind === 'heal') {
-        if(this.player.hp>=100)this.medkitReserve=Math.min(2,(this.medkitReserve??0)+1);
-        else this.player.hp=Math.min(100,this.player.hp+PICKUP_HEAL);
+    this.medkitReserve=0;
+    for (let i=this.pickups.length-1;i>=0;i--) {
+      const pickup=this.pickups[i];
+      if (pickup.kind==='heal'||pickup.kind==='cell'||this.time>pickup.until) {
+        this.pickups.splice(i,1);continue;
       }
-      else { if (!this.weapon.melee) { this.refillWeapon(); this.reloadRemaining = 0; } grantCharges(this, 1); }
-      this.event('pickup', { kind: pickup.kind, x: pickup.x, y: pickup.y + .6, z: pickup.z });
+      if(Math.hypot(pickup.x-this.player.x,pickup.z-this.player.z)>PICKUP_RADIUS||Math.abs(pickup.y-this.player.elevation)>1.4)continue;
+      this.pickups.splice(i,1);
+      this.event('pickup',{kind:pickup.kind,x:pickup.x,y:pickup.y+.6,z:pickup.z});
     }
   }
   step(dt,input={}) {
@@ -1092,7 +1087,7 @@ export class ArenaGame {
     tickSlideCooldown(p,dt);
     if(input.sprint||Math.hypot(this.planarVelocity.x,this.planarVelocity.z)>=SLIDE_RULES.runSpeed)p.lastRunAt=this.time;
     const crouchedBefore=p.crouched;
-    const lowCeiling=()=>this.obstacles.some(b=>{
+    const lowCeiling=()=>(this.movementObstacleCandidates?.(p,p,.46)??this.obstacles).some(b=>{
       const base=colliderBaseAt(b,p.x,p.z);
       return solidCollider(b)&&base>=p.elevation+.94&&base<p.elevation+1.8&&footprintContains(b,p.x,p.z,.46);
     });
@@ -1154,8 +1149,8 @@ export class ArenaGame {
     const climbing=this.traversal?.climb;
     const climbed=!grappleMoved&&(stepPlayerMantle(this,p,dt)||climbing?.(p,{dt,dx:(Math.cos(moveYaw)*lateralSpeed+Math.sin(moveYaw)*iz*speed)*moveScale*dt,dz:(-Math.sin(moveYaw)*lateralSpeed+Math.cos(moveYaw)*iz*speed)*moveScale*dt}));
     if(!grappleMoved&&!climbed)for(let step=0;step<substeps;step++){
-      moveInArena(p,dx/substeps,dz/substeps,.55,this.obstacles);
-      if(impulseX||impulseZ)moveInArena(p,impulseX/substeps,impulseZ/substeps,.55,this.obstacles);
+      moveInArena(p,dx/substeps,dz/substeps,.55,this.obstacles,this.movementObstacleCandidates);
+      if(impulseX||impulseZ)moveInArena(p,impulseX/substeps,impulseZ/substeps,.55,this.obstacles,this.movementObstacleCandidates);
       this.settle(p,dt/substeps,true);
     }
     const requestedMove=Math.hypot(dx,dz);
@@ -1359,7 +1354,7 @@ export class ArenaGame {
       const injury=(e.limpUntil>this.time?.62:1)*(order?.speedScale??1),searchSpeed=retreat?.8:e.awareness==='engaged'?1:e.awareness==='search'?.75:.48;
       const travelSpeed=(hunter?(seen?OT01.run:OT01.walk):e.speed*searchSpeed)*injury;
       const travel=steerEnemyTravel(e,walking?dx/norm*travelSpeed:0,walking?dz/norm*travelSpeed:0,dt,{stop:!walking});
-      moveInArena(e,travel.x,travel.z,e.radius,this.obstacles);
+      moveInArena(e,travel.x,travel.z,e.radius,this.obstacles,this.movementObstacleCandidates);
       if(Math.abs(e.x-motionOrigin.x)<Math.abs(travel.x)*.35)e.travelVelocity.x=0;
       if(Math.abs(e.z-motionOrigin.z)<Math.abs(travel.z)*.35)e.travelVelocity.z=0;
       this.settle(e,dt);
@@ -1507,5 +1502,5 @@ export class ArenaGame {
     reloadRemaining: this.reloadRemaining, charge: this.charge, regenerating: this.regenerating, regenIn: Math.max(0, REGEN_DELAY - (this.time - this.lastDamage)),
     toSpawn: this.toSpawn, nextWave: this.nextWave, activePortals:this.activePortals.map(p=>({...p})), enemies: this.enemies.map(e => ({ ...e })), bullets: this.bullets.map(b => ({ ...b })),
     shield: this.player.shield || 0, shieldCapacity: this.shieldCapacity || 0, shieldDeployed:!!this.player.shieldDeployed,projectedShields:!!this.projectedShieldsEnabled, shieldCharging: !!this.shieldCharging, charges: this.charges, thrownCharges: (this.thrownCharges || []).map(c => ({ ...c })), lastHit: this.lastHit && { ...this.lastHit }, meleeAt: this.meleeAt,
-    combo: this.time <= this.comboUntil ? this.combo : 0, comboRemaining: Math.max(0, this.comboUntil - this.time), bestCombo: this.bestCombo, pickups: this.pickups.map(p => ({ ...p })) }; }
+    combo: this.time <= this.comboUntil ? this.combo : 0, comboRemaining: Math.max(0, this.comboUntil - this.time), bestCombo: this.bestCombo, pickups: this.pickups.filter(p=>p.kind!=='heal'&&p.kind!=='cell').map(p => ({ ...p })) }; }
 }

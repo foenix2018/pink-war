@@ -1,4 +1,4 @@
-import {prepareN10Residual} from './m10-residual-authored.js?v=1';
+import {prepareN10Residual} from './m10-residual-authored.js?v=44';
 import {attachN10ServiceEquipment} from './m10-helix-service-equipment.js?v=1';
 import {attachBastionAnnexe195,isBastionAnnexeFixture} from './m10-refonte-annexe-v195.js?v=195';
 import {attachHelixQuai194,isHelixQuaiObject} from './m10-refonte-quai-v194.js?v=194';

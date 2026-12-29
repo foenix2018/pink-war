@@ -200,7 +200,7 @@ function avancerEtape(n){
 const presRelais=()=>etape===1&&Math.hypot(game.player.x-RELAIS.x,game.player.z-RELAIS.z)<RELAIS.portee;
 function agir(){
  if(!running||paused||quitte)return;if(enVol()){chute.larguer();return;}
- if(presRelais())avancerEtape(2);else gardes.collectNearby?.();
+ if(presRelais())avancerEtape(2);
 }
 /** La citadelle, avec les mêmes réglages ; `ile=0` évite de revenir ici. */
 function suite(plus={}){const q=new URLSearchParams(params);for(const k of ['resume','autostart','avert','debug'])q.delete(k);for(const [k,v] of Object.entries({character:hero,ile:'0',...plus}))q.set(k,v);return './niveau19.html?'+q;}

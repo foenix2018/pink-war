@@ -1,9 +1,9 @@
 import {groupDefenceWaves} from './campaign-wave-rhythm.js';
 import {assignAuthoredRound} from './authored-patrol.js';
 // CHAPITRE 06 — mission flow, independent from rendering so that the whole mission runs in tests (same scheme as the
-// chapters 03, 04 and 05). The SY-05 learns: every ADAPT_EVERY seconds of fighting it records where the player shoots
+// chapters 03, 04 and 05). N-08 (type SY-05) learns: every ADAPT_EVERY seconds of fighting it records where the player shoots
 // from, and while the player stays within ADAPT_RADIUS of that spot it only takes ADAPTED of the damage. Changing
-// position (the tactic the bible asks for: « la SY-05 adapte leurs tactiques à chaque affrontement ») restores it.
+// position (the tactic the bible asks for: « N-08 apprend de chaque combat ») restores it.
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {keepPressure} from './ligne9-layout.js';
@@ -60,7 +60,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseC
     else deploy(name, { alert: true });
   }
   function startHold(name) { hold = { name, start: game.time, until: game.time + L.HOLDS[name], waves: groupDefenceWaves(L.HOLD_WAVES[name] || [],L.ENCOUNTERS) }; h.cue('hold'); }
-  function supplies() { for (const s of L.SUPPLIES) game.pickups.push({ id: game.nextId++, kind: s.kind, x: s.x, y: s.y || 0, z: s.z, until: Infinity }); }
+  function supplies() { for (const s of L.SUPPLIES) game.addPickup({ id: game.nextId++, kind: s.kind, x: s.x, y: s.y || 0, z: s.z, until: Infinity }); }
   function armWeapons() {
     game.ownedWeapons = new Set([game.weaponIndex, 0, 1, 2, 3, 4, 10].filter(i => weaponAllowedForCharacter(i, characterId) && !WEAPONS[i].melee));
     game.ammo = WEAPONS.map(w => w.capacity);
@@ -72,14 +72,14 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseC
     pending.length = 0; groups.clear(); hold = null; pressureAt = 0; adapt = null; nextAdapt = Infinity; reinforced = false; h.clear(); supplies();
   }
   function setWorld() { for (const d of L.DOORS) h.setDoor(d.id, !!d.open || opened.has(d.id)); h.setLine(breakersDone() < 3); h.setCircuit?.(BREAKERS.filter(b=>done.has(b))); h.setCraneParked?.(done.has('varenne')); }
-  // The SY-05 takes ADAPTED of the damage while the player stays near the spot it learnt.
+  // N-08 takes ADAPTED of the damage while the player stays near the spot it learnt.
   function adaptation() {
     const n = n08(); if (!n) return;
     const p = game.player, learnt = adapt && Math.hypot(p.x - adapt.x, p.z - adapt.z) < ADAPT_RADIUS;
     n.damageScale = learnt ? ADAPTED : 1;
     if (game.time >= nextAdapt) {
       nextAdapt = game.time + ADAPT_EVERY; adapt = { x: p.x, z: p.z }; adaptations++;
-      h.adapt(adapt); h.cue('alarm'); h.notice('SY-05 · COMPORTEMENT ENREGISTRÉ · CHANGE DE POSITION'); say('n08Adapt');
+      h.adapt(adapt); h.cue('alarm'); h.notice('N-08 · COMPORTEMENT ENREGISTRÉ · CHANGE DE POSITION'); say('n08Adapt');
     }
     if (!reinforced && n.hp < (n.maxHp || n.hp) * .5) { reinforced = true; release('renfort'); say('n08Mi'); }
   }
@@ -128,7 +128,7 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseC
       if (key === 'kim') return s === 'pont' && alive('pont') <= 1;
       if (key === 'noyau') return s === 'noyau';
       if (key === 'nox') return s === 'sortie' && !done.has('nox');
-      // Poste de maintenance : calme seulement (la SY-05 et son escorte abattues), jamais pendant une tenue de position.
+      // Poste de maintenance : calme seulement (N-08 et son escorte abattues), jamais pendant une tenue de position.
       if (key === 'veille') return (s === 'noyau' || s === 'sortie') && alive('n08') === 0 && alive('escorte') === 0 && alive('renfort') === 0;
       return false;
     },

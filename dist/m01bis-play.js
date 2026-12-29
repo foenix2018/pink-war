@@ -382,7 +382,7 @@ function interact(){
    }
    return false;
   }
-  if(isOrdreField()&&ordreField.collectNearby())return true;
+
   if(gateField()||stage===23&&!archiveComplete)return false;
   if(stage===21&&!archiveDefense&&archiveLoadProblem){void loadArchiveDefense();return false;}
   if(stage===GREENHOUSE_END){showEnding();return true;}

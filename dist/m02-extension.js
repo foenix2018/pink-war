@@ -73,7 +73,7 @@ export function createM02Extension(game, { characterId = 'ghju', obstacles, hook
   function supplies(zone) {
     trackSupplies();supplyIds.clear();
     for (let i = game.pickups.length - 1; i >= 0; i--) if (game.pickups[i].extension) game.pickups.splice(i, 1);
-    for(const s of X.SUPPLIES){const key=s.kind+':'+s.x+':'+s.z;if(collectedSupplies.has(key)||zone&&X.ZONE[X.roomAt(s.x,s.z)]!==zone)continue;const id=game.nextId++;supplyIds.set(id,key);game.pickups.push({id,kind:s.kind,x:s.x,y:0,z:s.z,until:Infinity,extension:true,supplyKey:key});}
+    for(const s of X.SUPPLIES){const key=s.kind+':'+s.x+':'+s.z;if(collectedSupplies.has(key)||zone&&X.ZONE[X.roomAt(s.x,s.z)]!==zone)continue;const id=game.nextId++;if(game.addPickup({id,kind:s.kind,x:s.x,y:0,z:s.z,until:Infinity,extension:true,supplyKey:key}))supplyIds.set(id,key);}
   }
   function startHold(name) { hold = { name, start: game.time, until: game.time + X.HOLDS[name], waves: groupDefenceWaves(X.HOLD_WAVES[name] || [],X.ENCOUNTERS) }; h.cue('hold'); }
 

@@ -80,16 +80,31 @@ export function createGuardParts(hero,storage,available=[]){
  const ids=new Set([...Object.keys(CASES),...available]);
  const key=KEY+(hero==='lylu'?'lylu':'ghju');
  let receipts={};
- try{const map=JSON.parse(storage?.getItem(key)||'{}');
-  receipts=Object.fromEntries(Object.entries(map??{}).filter(([id,value])=>(ids.has(id)||/^m(?:0[1-9]|1[0-9]|20)-[a-z0-9-]{1,48}$/.test(id))&&value===true));
- }catch{}
+ function refresh(){
+  try{const map=JSON.parse(storage?.getItem(key)||'{}');
+   Object.assign(receipts,Object.fromEntries(Object.entries(map??{}).filter(([id,value])=>(ids.has(id)||/^m(?:0[1-9]|1[0-9]|20)-[a-z0-9-]{1,48}$/.test(id))&&value===true)));
+  }catch{}
+ }
+ refresh();
  return {
-  total:()=>Object.keys(receipts).length,
-  has:id=>receipts[id]===true,
+  total:()=>{refresh();return Object.keys(receipts).length;},
+  has:id=>{refresh();return receipts[id]===true;},
   collect(id){
+   refresh();
    if(!ids.has(id)||receipts[id])return false;
    receipts[id]=true;try{storage?.setItem(key,JSON.stringify(receipts));}catch{}
    return true;
   }
  };
+}
+
+// Human electronics are banked once when the neutralization starts, even if the actor is off-screen.
+export function autoCollectGuardParts(actors,parts){
+ let count=0;
+ for(const a of actors){
+  if(!a.fall||a.loot)continue;
+  if(parts.collect(a.p.id))count++;
+  if(parts.has(a.p.id)){a.loot=true;a.module.visible=false;}
+ }
+ return count;
 }

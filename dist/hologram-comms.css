@@ -163,3 +163,21 @@
  .pw-comms[data-expanded='true'] .pw-comms-name{font-size:11px}
  .pw-comms[data-expanded='true'] .pw-comms-meta{margin-bottom:2px;min-height:16px}
 }
+
+/* Radio pages preserve the original transcript and use the existing game clock.
+   No touch surface on the text: only the history button receives input. */
+.pw-comms[data-expanded='false'] .pw-comms-words{scrollbar-width:none;overflow-y:hidden;scroll-behavior:auto}
+.pw-comms[data-expanded='false'] .pw-comms-toggle[data-paged='true']{width:32px;font-size:10px;font-weight:800;letter-spacing:0}
+.pw-comms[data-expanded='false'] .pw-comms-meta{margin-right:34px}
+@media(orientation:landscape) and (max-height:510px){
+ .pw-comms[data-expanded='false'] .pw-comms-words{max-height:calc(1.38em * 4)}
+ .pw-comms[data-expanded='false'] .pw-comms-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+}
+/* The campaign Liquid Glass layer has a more specific mobile six-line rule.
+   Keep the radio entirely above the companion control even on short screens. */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:510px){
+ body.pw-immersion-hud .pw-comms[data-expanded='false'] .pw-comms-words.pw-comms-cut{max-height:calc(1.32em * 3)}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-height:660px){
+ body.pw-immersion-hud .pw-comms[data-expanded='false'] .pw-comms-words.pw-comms-cut{max-height:calc(1.32em * 4)}
+}

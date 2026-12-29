@@ -48,7 +48,7 @@ export function attachControllerJournal(root, read, invoke){
   if(!open)return;
   const s=read(), hud=s.equipment??{},p=s.game?.player??{};
   tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)));
-  const values=tab===0?['Trajet exploré · Nord en haut']:tab===1?(s.objective?.filter(Boolean)??[]):tab===2?comms:tab===3?['Santé : '+Math.ceil(p.hp??0),'Bouclier : '+Math.ceil(p.shield??0),'Grenades à impulsion : '+(hud.charges??0),'Soins de réserve : '+(s.game?.medkitReserve??0),...(s.game?.canEquipWeapon?.(5)?['Arme de dotation : ÉCLIPSE-01']:[])]:[s.game?.equipment?.name,...(hud.weapons??[]).map(t=>(t.index===hud.weaponIndex?'✓ ':'')+t.name)].filter(Boolean);
+  const values=tab===0?['Trajet exploré · Nord en haut']:tab===1?(s.objective?.filter(Boolean)??[]):tab===2?comms:tab===3?['Santé : '+Math.ceil(p.hp??0),'Bouclier : '+Math.ceil(p.shield??0),'Grenades à impulsion : '+(hud.charges??0),...(s.game?.canEquipWeapon?.(5)?['Arme de dotation : ÉCLIPSE-01']:[])]:[s.game?.equipment?.name,...(hud.weapons??[]).map(t=>(t.index===hud.weaponIndex?'✓ ':'')+t.name)].filter(Boolean);
   const key=JSON.stringify([tab,values,tab===0?path.length:0]);if(key===last)return;last=key;
   body.replaceChildren(...(values.length?values:['Aucune entrée enregistrée.']).map(v=>{const t=doc.createElement('p');t.textContent=v;return t;}));
   if(tab===0&&path.length){const v=doc.createElementNS('http://www.w3.org/2000/svg','svg');v.setAttribute('viewBox','0 0 360 160');v.style.cssText='width:min(100%,520px);background:#142439;color:#f8a5da';

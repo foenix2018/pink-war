@@ -68,8 +68,8 @@ const T={
  6:[
   ['m','La chaîne lourde de Vesper-Nord est à l’arrêt. Varenne et Kim sont vivants, je viens de les entendre à la radio.'],
   ['p','Je les ai sortis avant que la chaîne ne redémarre. Ils tiennent debout.'],
-  ['m','Et la SY-05 ?'],
-  ['p','Détruite. Mais elle a transmis quelque chose avant de tomber : ORDRE adapte ses unités après chaque combat.'],
+  ['m','Et N-08 ?'],
+  ['p','Détruite. Mais elle a transmis son modèle aux SY-05 avant de tomber. ORDRE adapte ses unités après chaque combat.'],
   ['m','Donc chaque victoire nous coûtera plus cher que la précédente. Il faut cesser d’être prévisibles.'],
   ['p','Ça, je sais faire.'],
   ['m','Je te fais suivre la piste des Tilleuls, dans la forêt des Sources. Il y a un relais indépendant, d’après les cartes.'],

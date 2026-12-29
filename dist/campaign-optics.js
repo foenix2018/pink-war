@@ -1,4 +1,4 @@
-import {createRefugeLensFlares,isLitRGB,isRefugeLightColor,elevatedLightKind,collectCampaignLamps} from './planque-lens.js?v=4-campaign';
+import {createRefugeLensFlares,isLitRGB,isRefugeLightColor,elevatedLightKind,collectCampaignLamps} from './planque-lens.js?v=4-campaign-occlusion-v51';
 import {segmentBox} from './world-collision.js';
 // Only physical scenery fixtures. Never turn guns, indicators, characters,
 // lasers, UI, active projectiles or dynamic light-budget proxies into emitters.
@@ -69,7 +69,7 @@ export function collectUniformMeshLamps(T,mesh){
 export const validOpticalCollider=b=>b&&finite(b.x)&&finite(b.z)&&finite(b.hx)&&finite(b.hz)&&finite(b.height);
 export function createCampaignOptics(T,renderer,{mobile=false,document=globalThis.document}={}){
  const canvas=renderer.domElement,fx=createRefugeLensFlares(T,{mobile,document,world:canvas,campaign:true,trace:(a,b,c)=>validOpticalCollider(c)?segmentBox(a,b,c):null});
- let scene=null,queue=[],head=0,scanAt=-Infinity,seen=new WeakSet(),groups=new Map(),last=-Infinity,timer=null,failed=false,stats={sources:0,updates:0,scanned:0};
+ let scene=null,queue=[],head=0,scanAt=-Infinity,seen=new WeakSet(),groups=new Map(),last=-Infinity,timer=null,failed=false,stats={sources:0,updates:0,scanned:0,wallRays:0,wallLinear:0,wallCandidates:0};
  function startScan(root,now){queue=[{o:root,names:''}];head=0;scanAt=now;seen=new WeakSet();}
  function scan(root,now){
   if(scene!==root){scene=root;groups.clear();startScan(root,now);}
@@ -87,7 +87,7 @@ export function createCampaignOptics(T,renderer,{mobile=false,document=globalThi
   }
   if(head>=queue.length){queue=[];head=0;}
  }
- function tick(root,camera,{enabled=true,walls=[],floor=null,authored=[],occluded=null,now=performance.now()}={}){
+ function tick(root,camera,{enabled=true,walls=[],wallCandidates=null,floor=null,authored=[],occluded=null,now=performance.now()}={}){
   last=now;
   if(failed)return;if(!enabled||document.hidden||renderer.xr?.isPresenting||!root||!camera){fx.hide();return;}
   scan(root,now);
@@ -103,12 +103,23 @@ export function createCampaignOptics(T,renderer,{mobile=false,document=globalThi
   }
   if(authored.length){views.set('authored',{group:{visible:true},refugeLamps:authored});count+=authored.length;}
   stats.sources=count;stats.updates++;
-  fx.update({camera,zones:views,walls,floor,enabled,occluded,now});
+  // Reuse a reviewed level's live collision broad phase, not another scene
+  // index. Preserve original ordering, moving leaves and all narrow tests.
+  // A missing/failing provider falls back to the full wall list, never a
+  // disabled emitter. No change to scan cadence, occlusion budget or paint.
+  const selectWalls=wallCandidates?((a,b)=>{
+   let selected=walls;
+   try{const subset=wallCandidates(a,b,0);if(Array.isArray(subset))selected=subset;}catch{}
+   stats.wallRays++;stats.wallLinear+=walls.length;stats.wallCandidates+=selected.length;
+   return selected;
+  }):null;
+  fx.update({camera,zones:views,walls,wallCandidates:selectWalls,floor,enabled,occluded,now});
   if(timer===null)timer=setInterval(()=>{if(!canvas.isConnected||document.hidden||renderer.xr?.isPresenting)fx.hide();},200);
  }
  function dispose(){fx.dispose();if(timer!==null)clearInterval(timer);timer=null;groups.clear();queue=[];}
  return {tick,dispose,hide:fx.hide,stats:()=>({...stats})};
 }
+export function campaignOpticsStats(renderer){const state=instances.get(renderer);return state&&state!==false?state.stats():null;}
 export function disposeCampaignOptics(renderer){
  const state=instances.get(renderer);if(state&&state!==false)state.dispose();instances.delete(renderer);
 }

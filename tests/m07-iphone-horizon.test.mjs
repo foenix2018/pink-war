@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '/tmp/pw126final/dist/vendor/three.webgpu.min.js';
+import * as T from '../dist/vendor/three.webgpu.min.js';
 import {createM07IPhoneHorizon,m07UseIPhoneHorizon} from '../dist/m07-iphone-horizon.js';
 
 function setup(){

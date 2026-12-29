@@ -25,6 +25,9 @@ export function createM12AirNeutralization(game,{hero='ghju',storage}={}){
    const v=f.kind==='genoux'?2:f.kind==='flanc'?1:0;
    const r={id,x:f.x,z:f.z,y:e.elevation,at:game.time,mode:f.kind,variant:v,
     yaw:Math.atan2(-f.dx,-f.dz),collected:createGuardParts(hero,storage,[id]).has(id)};
+   const ledger=createGuardParts(hero,storage,[id]);
+   if(ledger.collect(id))game.event?.('electronics-auto',{id});
+   r.collected=ledger.has(id);
    byId.set(e.id,r);return false;
   });
  }

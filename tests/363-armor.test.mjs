@@ -93,7 +93,7 @@ test('charges are earned between encounters and capped; the range refills them f
   g.charges=0;g.wave=0;g.beginWave();assert.equal(g.charges,0,'none for the first wave');
   g.beginWave();assert.equal(g.charges,1);
   const cell=game();cell.charges=0;cell.pickups=[{id:1,kind:'cell',x:0,y:0,z:0,until:99}];cell.step(.02,{});
-  assert.equal(cell.pickups.length,0);assert.equal(cell.charges,1,'an energy cell also brings a charge');
+  assert.equal(cell.pickups.length,0);assert.equal(cell.charges,0,'retired energy cell does not bring a charge');
   const range=new ShootingRangeGame([],()=>.5,0,'ghju');range.enableArmorShield();
   range.throwCharge({x:0,y:1.5,z:21},{x:0,y:0,z:-1});assert.equal(range.charges,CHARGE_MAX);
   assert.match(read('campaign-level1.js'),/if \(this\.encounter > 0\) this\.grantCharges\(1\);/);

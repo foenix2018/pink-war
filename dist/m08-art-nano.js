@@ -1,8 +1,8 @@
 import {mountMapProbe,animateMapProbe} from './patrol-s19-visual.js';
 import {prepareM08Architecture} from './m08-architecture.js?v=arch3';
-import {prepareN08Residual} from './m08-residual-authored.js?v=1';
+import {prepareN08Residual} from './m08-residual-authored.js?v=view-v47';
 import {attachN08UtilityEquipment} from './m08-utility-equipment.js?v=1';
-import {prepareN08Static} from './m08-static-authored.js?v=1';
+import {prepareN08Static} from './m08-static-authored.js?v=view-v47';
 import {attachN08OperatorEquipment} from './m08-operator-equipment.js?v=1';
 import {createJanusHFPhotos} from './m08-hf-materials.js?v=1';
 import {registerCampaignFixture} from './campaign-optics.js?v=1';
@@ -193,7 +193,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       for(const rows of division){
         const mesh=new T.InstancedMesh(geo,m,rows.length);
         rows.forEach(([x,y,z,sx,sy,sz,ry],i)=>mesh.setMatrixAt(i,mat.compose(p.set(x,y+sy/2,z),q.setFromEuler(e.set(0,ry,0)),s.set(sx,sy,sz))));
-        mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;add(mesh);
+        mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.userData.campaignStaticView=true;add(mesh);
         stats.instances+=rows.length;staticVisibility.batches++;
       }
     }
@@ -1314,6 +1314,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     guardBodies(){return augmentedGuards?.bodies()??[];},
     guardHitbox(a,b,max){return augmentedGuards?.hitbox(a,b,max);},
     neutralizeGuard(hit,bullet,time,random){return augmentedGuards?.impact(hit,bullet,time,random);},
+    collectNeutralizedGuardParts(parts){return augmentedGuards?.collectNeutralized(parts)??0;},
     guardLootNear(player,blocked,parts){return augmentedGuards?.near(player,blocked,parts);},
     collectGuardParts(id,parts){return augmentedGuards?.collect(id,parts);},
     resetGuards(){augmentedGuards?.reset();},

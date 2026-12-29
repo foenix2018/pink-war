@@ -63,7 +63,7 @@ export function installM01Extension(game, hooks = {}) {
   const alive = name => (groups.get(name) || []).filter(id => game.enemies.some(e => e.id === id)).length;
   function supplies(zone) {
     for (let i = game.pickups.length - 1; i >= 0; i--) if (game.pickups[i].extension) game.pickups.splice(i, 1);
-    for (const s of X.SUPPLIES) if (!zone || X.ZONE[X.roomAt(s.x, s.z)] === zone) game.pickups.push({ id: game.nextId++, kind: s.kind, x: s.x, y: 0, z: s.z, until: Infinity, extension: true });
+    for (const s of X.SUPPLIES) if (!zone || X.ZONE[X.roomAt(s.x, s.z)] === zone) game.addPickup({ id: game.nextId++, kind: s.kind, x: s.x, y: 0, z: s.z, until: Infinity, extension: true });
   }
   function startHold(name) { hold = { name, start: game.time, until: game.time + X.HOLDS[name], waves: [...X.HOLD_WAVES[name]] }; h.cue('hold'); }
 

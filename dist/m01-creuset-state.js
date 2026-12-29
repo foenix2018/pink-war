@@ -64,10 +64,7 @@ export function createCreusetSequence(initial={}){
    if(stage===1&&commands===0)route=option==='stealth'?'stealth':'bridge';
    commands++;return true;
   },
-  supply(){
-   if(supplied||!s())return false;
-   supplied=true;return true;
-  },
+  supply(){return false;},
   tick(dt,{inside:inSector=true,active:units=0,onWave}={}){
    inside=inSector;active=units;
    if(!inside||!s())return null;

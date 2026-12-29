@@ -33,9 +33,9 @@ export const NOX_RADIO = Object.freeze({
       m: [[`Ça y est, je suis sur le canal, avec un torse et tout ! Tony dit de me taire. Il sait pas qui il a ramassé.`]]
     }),
     n08: E({
-      w: [[`—ksh— C'est elle ! C'est N-08 ! Je la reconnais à sa façon de pencher la tête avant de taper. Elle lève le bras gauche en premier. Dis-lui bonjour de ma part, avec les deux pieds. —krrt—`]],
-      m: [[`C'est elle, N-08 ! Je la reconnais à sa façon de pencher la tête avant de taper. Bras gauche en premier, toujours. Utilise-le, ça m'a coûté trois cents démontages pour l'apprendre.`]],
-      a: [[`N-08 ! Laisse-moi sortir de là et je lui rends ses trois cents coups, avec les intérêts ! Bras gauche en premier, je te dis, regarde-la bouger.`]]
+      w: [[`—ksh— C'est elle ! C'est N-08 ! Je la reconnais à sa façon de pencher la tête avant de taper. Elle lève le bras gauche en premier. Dis-lui bonjour de ma part, avec les deux pieds. —krrt—`, ['S', 'Même modèle, NOX. Le châssis de la fonderie est détruit, mais elle a transmis ce qu’elle savait.']]],
+      m: [[`C'est elle, N-08 ! Je la reconnais à sa façon de pencher la tête avant de taper. Bras gauche en premier, toujours. Utilise-le, ça m'a coûté trois cents démontages pour l'apprendre.`, ['S', 'Même modèle, NOX. Le châssis de la fonderie est détruit, mais elle a transmis ce qu’elle savait.']]],
+      a: [[`N-08 ! Laisse-moi sortir de là et je lui rends ses trois cents coups, avec les intérêts ! Bras gauche en premier, je te dis, regarde-la bouger.`, ['S', 'Même modèle, NOX. Le châssis de la fonderie est détruit, mais elle a transmis ce qu’elle savait.']]]
     }),
     fin: E({ m: [[`Mission finie ? Bien. Reviens, balance des nanos dans mon tuyau, et on remet le bordel en marche.`]] })
   }),

@@ -203,7 +203,6 @@ function approach(snap=seq.snapshot()){
  const near=a=>isNear(a,p);
  if(snap.stage===1&&snap.commands===0&&snap.readyCommand&&near(station.alternate))return ['stealth','Dériver le sas par le passage latéral'];
  if(snap.readyCommand&&near(objectivePoint(snap))){if(snap.stage===2&&snap.commands===2&&!world.machineryStopped())return null;return ['control',snap.nextCommand];}
- if([1,2,5,6].includes(snap.stage)&&!snap.supplied&&snap.commands&&near(station.supply??station))return ['supply','Prendre une réserve d’urgence'];
  return null;
 }
 function interact(){
@@ -222,11 +221,6 @@ function interact(){
      prior.stage===5?'Circuit du palier alimenté. Sécurise la passerelle avant de monter.':
      prior.stage===6?'Le réacteur relance le gardien. Prépare-toi.':'Commande validée.',3.2);
   }
- }
- if(use[0]==='supply'&&seq.supply()){
-  game.player.hp=Math.min(game.player.maxHp??100,game.player.hp+33);
-  game.refillWeapon();
-  textNotice('Réserve d’urgence récupérée.',2.6);
  }
 }
 function action(kind,v){

@@ -21,8 +21,8 @@ import {attachM07BarrelDepot} from './m07-barrel-depot.js?v=1';
 import {mergeIndexedM07} from './m07-indexed-static.js?v=1';
 import {attachM07ForestFloor,planM07ForestFloor} from './m07-forest-floor.js?v=1';
 import {attachM07Weeds,planM07Weeds} from './m07-weeds.js?v=sous-bois-2-animation-fluide-1';
-import {createM07IPhoneHorizon,m07UseIPhoneHorizon} from './m07-iphone-horizon.js?v=1';
-import {makeM07PlantViewGate} from './m07-render-cost.js?v=1';
+import {createM07IPhoneHorizon,m07UseIPhoneHorizon} from './m07-iphone-horizon.js?v=tight-v47';
+import {makeM07PlantViewGate} from './m07-render-cost.js?v=tight-v47';
 import {m07AmbulanceCollider,fitM07Ambulance} from './m07-evac-metric.js?v=1';
 import {mountM07CourtTriage,courtStretcherCollider,wearM07CourtWreck} from './m07-court-triage.js?v=3';
 import {buildM07WestCourtGate,westGateBodies,westCourtPaved} from './m07-west-court-gate.js?v=2';
@@ -331,13 +331,13 @@ const rock=(seed,detail=2)=>shapeSourceStone(T,weld(new T.IcosahedronGeometry(1,
 // ---------------------------------------------------------------- Instanced vegetation with LOD ------------------
 // Each kind keeps its instances (position, rotation, scale, tint) and three meshes (near, mid, far). update() files
 // every visible instance into one of them; invisible ones are skipped entirely.
-function vegetation(scene, kind, instances, meshes, { near, mid, far, radius = 4, fade = false, stableTrees = false }) {
+function vegetation(scene, kind, instances, meshes, { near, mid, far, radius = 4, fade = false, stableTrees = false, tight = false }) {
   const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), tilt=new T.Euler(),localTilt=new T.Quaternion(), up = new T.Vector3(0, 1, 0), col = new T.Color(), sphere = new T.Sphere();
   const grid=createM07PlantGrid(instances,far>60?17:9),counts=new Uint32Array(meshes.length);
   const levels=stableTrees?new Int8Array(instances.length).fill(-1):null;
   let nearD,midD,near2,mid2,currentFrustum;
   function collect(it,index,d2){
-    sphere.center.set(it.x, it.y + radius * it.s, it.z); sphere.radius = radius * 1.6 * it.s;
+    sphere.center.set(it.x, it.y + radius * it.s, it.z); sphere.radius = radius * 1.6 * it.s+(tight?.30:0);
     if (!currentFrustum.intersectsSphere(sphere)) return;
     let level=d2<near2?0:d2<mid2?1:2;
     if(levels){
@@ -1516,21 +1516,23 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
   const shoreFerns=exitUnderwood(renderedGround,(x,z,r)=>safePlants(x,z,r)&&riverInfo(x,z).d>7.23&&!livingTrunks.some(t=>Math.hypot(t.x-x,t.z-z)<.44),quality==='low');
   const oldFernClear=p=>woodlandCover(p.x,p.z)>.51&&hash(p.x*3,p.z*3)<.38&&!weedsCrowns.some(v=>Math.hypot(p.x-v.x,p.z-v.z)<.55+v.footprint);
   const kinds = [
-    vegetation(scene, 'conifères', con, sapins, { near: treeNear, mid: treeMid, far: 260, radius: 5.2, fade:true, stableTrees:true }),
-    vegetation(scene, 'feuillus', brd, hetres, { near: treeNear, mid: treeMid, far: 260, radius: 5.0, fade:true, stableTrees:true }),
-    vegetation(scene, 'fougères', shoreFerns.concat(world.ferns.filter(p=>oldFernClear(p)&&!m07PlantOnHardscape(p.x,p.z)&&!isServerApron(p.x,p.z)&&!isCentreLinkPaving(p.x,p.z)&&!isServiceApron(p.x,p.z)&&!westCourtPaved(p.x,p.z)&&remainsClear(p))), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true }),
-    vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?1:2), forestRockSurface, world.rocks.length), instanced(rock(3, 1), forestRockSurface, world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2 })
+    vegetation(scene, 'conifères', con, sapins, { near: treeNear, mid: treeMid, far: 260, radius: 5.2, fade:true, stableTrees:true, tight:iphone }),
+    vegetation(scene, 'feuillus', brd, hetres, { near: treeNear, mid: treeMid, far: 260, radius: 5.0, fade:true, stableTrees:true, tight:iphone }),
+    vegetation(scene, 'fougères', shoreFerns.concat(world.ferns.filter(p=>oldFernClear(p)&&!m07PlantOnHardscape(p.x,p.z)&&!isServerApron(p.x,p.z)&&!isCentreLinkPaving(p.x,p.z)&&!isServiceApron(p.x,p.z)&&!westCourtPaved(p.x,p.z)&&remainsClear(p))), [instanced(withUV([0, 1, 2, 3, 4, 5].map(i => new T.PlaneGeometry(1.4, 1.1).translate(0, .55, 0).rotateY(i * Math.PI / 3 + (i > 2 ? Math.PI : 0)))), plant('fern'), 3500), null, null], { near: 34, mid: 34, far: 34, radius: .7, fade: true, tight:iphone }),
+    vegetation(scene, 'rochers', world.rocks, [instanced(rock(3,quality==='low'?1:2), forestRockSurface, world.rocks.length), instanced(rock(3, 1), forestRockSurface, world.rocks.length), null], { near: 50, mid: 160, far: 160, radius: 1.2, tight:iphone })
   ];
   const horizonTrees=skirt(scene,terrain,[sapins[2].geometry,hetres[2].geometry],treeMaterials,quality,iphone);
   // Trunks and rocks block the player (the stepping stones of the ford stay walkable).
   const trunks = new Map();
   for (const t of [...livingTrunks.map(t => ({ x: t.x, z: t.z, radius: TREE_FOOT_RADIUS * t.s + .15 })), ...world.rocks.filter(r => !r.step && r.s > .55).map(r => ({ x: r.x, z: r.z, radius: .82 * r.s * Math.max(r.sx, r.sz) }))]) { const k = `${Math.floor(t.x / 6)},${Math.floor(t.z / 6)}`; (trunks.get(k) || trunks.set(k, []).get(k)).push(t); }
 
-  const cull=new T.PerspectiveCamera(100,1.6,.1,650),frustum=new T.Frustum(),pv=new T.Matrix4(),plantGate=makeM07PlantViewGate();
+  const cull=new T.PerspectiveCamera(100,1.6,.1,650),frustum=new T.Frustum(),pv=new T.Matrix4(),plantGate=makeM07PlantViewGate({tight:iphone});
   function updateVegetation(camera,dt,aspect,force=false){
     horizonTrees?.update(camera);
     if(!plantGate.shouldRefresh(camera,dt,aspect,force))return;
-    if(cull.aspect!==aspect*1.25){cull.aspect=aspect*1.25;cull.updateProjectionMatrix();}
+    const exact=iphone&&camera.isPerspectiveCamera&&!camera.isArrayCamera;
+    const fov=exact?Math.min(camera.getEffectiveFOV()+8,165):100,ratio=aspect*(exact?1.10:1.25);
+    if(cull.aspect!==ratio||cull.fov!==fov){cull.aspect=ratio;cull.fov=fov;cull.updateProjectionMatrix();}
     cull.position.copy(camera.position);cull.quaternion.copy(camera.quaternion);cull.updateMatrixWorld();
     pv.multiplyMatrices(cull.projectionMatrix,cull.matrixWorldInverse);frustum.setFromProjectionMatrix(pv);
     for(const k of kinds)k.update(camera,frustum,Q);

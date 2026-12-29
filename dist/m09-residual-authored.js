@@ -1,4 +1,12 @@
 import {eligibleN09Residual,geometryKey} from './m09-residual-rules.js?v=1';
+// The PWEIS valve replaced the old pavilion beacon (two meshes).
+export function n09ExpectedPlacements(manifest,candidates){
+ const roles={};for(const c of candidates)roles[c.role]=(roles[c.role]||0)+1;
+ const equal=(adjust)=>Object.entries(manifest.roles).every(([role,count])=>(roles[role]||0)===count-(role==='objective-fixtures'?adjust:0))&&Object.keys(roles).every(role=>Object.hasOwn(manifest.roles,role));
+ if(candidates.length===manifest.expectedPlacements&&equal(0))return {expected:manifest.expectedPlacements,adjustment:null};
+ if(candidates.length===manifest.expectedPlacements-2&&equal(2))return {expected:manifest.expectedPlacements-2,adjustment:'pavilion-pweis-beacon-replaced'};
+ return null;
+}
 const keyFor=o=>geometryKey(o.geometry)+(Array.isArray(o.material)?'_m'+o.material.length:'_s');
 function freeSource(s){const geometries=new Set(),materials=new Set(),textures=new Set();s?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){materials.add(mat);for(const v of Object.values(mat))if(v?.isTexture)textures.add(v);}});geometries.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());textures.forEach(x=>x.dispose());}
 // The physical geometry is authored in Blender and swapped onto the exact original game
@@ -33,10 +41,12 @@ export async function prepareN09Residual(T,scene,{low}){
    for(const [key,r] of Object.entries(manifest.audit))if(r.asset===name)lookup.set(key,{g:assemble(r.parts,source,key),record:r});
    freeSource(source);roots.pop();
   }
-  const report={ready:true,active:false,variant:tag,expected:manifest.expectedPlacements,unique:lookup.size,transport:manifest.transport,compressedBytes:manifest.compressedBytes,rawBytes:manifest.rawBytes,matched:0,unmatched:[],roles:{},sourceTriangles:0,blenderTriangles:0};
+  const report={ready:true,active:false,variant:tag,expected:manifest.expectedPlacements,manifestExpected:manifest.expectedPlacements,placementAdjustment:null,unique:lookup.size,transport:manifest.transport,compressedBytes:manifest.compressedBytes,rawBytes:manifest.rawBytes,matched:0,unmatched:[],roles:{},sourceTriangles:0,blenderTriangles:0};
   function apply(){if(disposed||report.active)return report.active;const candidates=[];scene.traverse(o=>{const role=eligibleN09Residual(o);if(role)candidates.push({o,role,key:keyFor(o)});});
    for(const {o,role,key} of candidates)if(!lookup.has(key))report.unmatched.push({role,key,name:o.name});
-   if(candidates.length!==report.expected||report.unmatched.length){report.error='Unexpected scene change; originals retained';return false;}
+   const contract=n09ExpectedPlacements(manifest,candidates);
+   if(!contract||report.unmatched.length){report.error='Unexpected scene change; originals retained';return false;}
+   report.expected=contract.expected;report.placementAdjustment=contract.adjustment;
    const originals=[];for(const {o,role,key} of candidates){const part=lookup.get(key);originals.push(o.geometry);o.geometry=part.g;o.userData.blenderResidualN09=true;o.userData.blenderGeometryKey=key;if(o.isInstancedMesh&&o.count>0){o.computeBoundingSphere();o.computeBoundingBox();}report.matched++;report.roles[role]=(report.roles[role]||0)+1;report.sourceTriangles+=part.record.sourceTriangles*(o.count??1);report.blenderTriangles+=part.record.blenderTriangles*(o.count??1);}
    const live=new Set();scene.traverse(o=>{if(o.geometry)live.add(o.geometry)});for(const g of new Set(originals))if(!live.has(g))g.dispose();report.active=report.matched===report.expected;return report.active;
   }

@@ -198,10 +198,7 @@ const veilleReady=()=>!!veilleProps&&radioReady&&!combatFailed&&stage<21;
 // Le poste ne prend jamais la main sur la radio : la transmission d'Inès fait avancer l'histoire.
 const nearPoste=()=>veilleReady()&&stage>=3&&near(p,VEILLE)&&!near(p,RADIO);
 let ordreGuards=null,guardTime=0,guardToastUntil=0,guardToastElement;
-function nearbyGuardPart(){
- if(stage<15||stage>=21||combatFailed)return null;
- return ordreGuards?.near(encounter?.game,{x:p.x,z:p.z,elevation:feet()});
-}
+
 function guardNotice(message){
  if(!guardToastElement)return;
  guardToastElement.textContent=message;
@@ -229,8 +226,6 @@ function interact(){
    update();return;
   }
  }
- const electronics=nearbyGuardPart();
- if(electronics&&ordreGuards.collect(electronics.id)){guardNotice('Pièce électronique récupérée');update();return;}
  if(dockAction()&&encounter?.useDock(p)){update();return;}
  if((badgeAction()||vaultReader()||vaultModule())&&encounter){
   const result=encounter.useTower(p);
@@ -316,10 +311,9 @@ function update(){
  $('fire').hidden=!!touchControls?.root||(!official&&(!inFight||!encounter))||combatFailed||stage>=21;
  const clinic=streetReady&&stage===10&&near(p,STREET_CLINIC),terminal=streetReady&&stage===11&&patrolCleared&&near(p,STREET_TERMINAL);
  const battery=radioReady&&nextCellAction(),radio=radioReady&&stage>=5&&near(p,RADIO);
- const electronics=nearbyGuardPart();
  const carnet=veilleReady()&&stage>=2&&near(p,CUISINE),poste=nearPoste();
- action.hidden=!electronics&&seenIntro&&!carnet&&!poste&&!(stage>=2&&canRead(p))&&!battery&&!radio&&!crank&&!combatFailed&&!clinic&&!terminal&&!bridgeAction()&&!towerAction()&&!badgeAction()&&!vaultReader()&&!vaultModule()&&!dockAction();
- action.textContent=electronics?'Récupérer la pièce électronique':seenIntro&&carnet?'Lire le carnet de la cuisine':seenIntro&&poste?(stage<5?'Examiner le poste de veille':'Utiliser le poste de veille'):dockAction()?'Bloquer le convoi':vaultReader()?'Présenter le badge au lecteur':vaultModule()?'Prendre le module de décryptage':badgeAction()?'Prendre le badge du Directoire':bridgeAction()?'Consulter la passerelle':towerAction()?'Ouvrir le sas de la tour':combatFailed?'Reprendre au point de contrôle':crank?'Tourner la manivelle':clinic?'Identifier le poste de soins':terminal?'Consulter le terminal HELIX':!seenIntro?'Écouter le briefing':battery?(battery==='take'?'Prendre la cellule énergétique':battery==='install'?'Insérer la cellule dans le banc':'Raccorder les batteries'):radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
+ action.hidden=seenIntro&&!carnet&&!poste&&!(stage>=2&&canRead(p))&&!battery&&!radio&&!crank&&!combatFailed&&!clinic&&!terminal&&!bridgeAction()&&!towerAction()&&!badgeAction()&&!vaultReader()&&!vaultModule()&&!dockAction();
+ action.textContent=seenIntro&&carnet?'Lire le carnet de la cuisine':seenIntro&&poste?(stage<5?'Examiner le poste de veille':'Utiliser le poste de veille'):dockAction()?'Bloquer le convoi':vaultReader()?'Présenter le badge au lecteur':vaultModule()?'Prendre le module de décryptage':badgeAction()?'Prendre le badge du Directoire':bridgeAction()?'Consulter la passerelle':towerAction()?'Ouvrir le sas de la tour':combatFailed?'Reprendre au point de contrôle':crank?'Tourner la manivelle':clinic?'Identifier le poste de soins':terminal?'Consulter le terminal HELIX':!seenIntro?'Écouter le briefing':battery?(battery==='take'?'Prendre la cellule énergétique':battery==='install'?'Insérer la cellule dans le banc':'Raccorder les batteries'):radio?(stage===5?'Allumer la radio':'Réécouter la transmission'):'Lire le registre';
  refreshCombatHud();
 }
 function next(){
@@ -956,6 +950,7 @@ async function boot(){
   }else{showRouteGuide(now);refreshCombatHud();}
   if(ordreGuards){
    ordreGuards.update(guardTime,{x:p.x,y:feet()+1.45,z:p.z},stage,encounter?.game);
+   if(!blocked&&!combatFailed&&stage>=15&&stage<21&&ordreGuards.collectNeutralized())guardNotice('Pièce électronique récupérée');
    if(guardToastElement&&guardTime>guardToastUntil)guardToastElement.hidden=true;
   }
   footfalls.update(dt,{x:p.x,z:p.z,elevation:feet(),grounded:motion.grounded,crouched:motion.crouched,verticalSpeed:motion.verticalSpeed,sliding:motion.sliding,mantle:motion.mantle,jetpackActive:motion.jetpackActive},{active:combatSound&&!document.hidden&&!blocked&&stage<21,

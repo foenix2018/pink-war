@@ -60,7 +60,7 @@ import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m14-layout.js?v=pweis-lift-1';
 import {createM14EntrySas,ENTRY_SAS} from './m14-entry-sas.js';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
-export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,spatialBudget=false,loadHeroTexture}={}){
+export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,spatialBudget=false,tightMobileBatches=false,loadHeroTexture}={}){
  const low=quality==='low',compact=low||(mobile&&quality!=='high'),root=new T.Group();root.name='M14 — Tour de convergence';scene.add(root);
  scene.background=new T.Color(0x20233c);scene.fog=new T.FogExp2(0x393747,.0026);applyExteriorAtmosphere(T,scene,14);
  const sun=new T.DirectionalLight(0x99b9e7,1.4);sun.position.set(-80,110,-75);scene.add(sun,new T.HemisphereLight(0x9bbde5,0x38332d,1.28));
@@ -466,12 +466,13 @@ export function createM14Art(T,scene,{quality='normal',webgpu=false,characterId=
  for(const [owner,batches]of [[root,batch],[yardFallback,yardBatch]])for(const [key,matrices] of batches){
   const [g,m]=key.split('|'),geoRef=geo[g],mat=mats[m];
   // Fill and glass overdraw go through their original ordering.
-  const chunks=spatialBudget&&mat&&!mat.transparent?campaignInstanceSectors(matrices):[matrices];
+  const chunks=(spatialBudget||tightMobileBatches)&&mat&&!mat.transparent?campaignInstanceSectors(matrices,tightMobileBatches?{size:40}:undefined):[matrices];
   if(chunks.length>1)spatialParts+=chunks.length;
   for(const list of chunks){
    const o=new T.InstancedMesh(geoRef,mat,list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));
    o.instanceMatrix.needsUpdate=true;o.receiveShadow=true;o.castShadow=!compact;
    o.computeBoundingSphere();o.updateMatrix();o.matrixAutoUpdate=false;o.name=key;owner.add(o);
+   if(owner===root&&mat&&!mat.transparent)o.userData.n14StaticBatch=true;
 
   }
   total+=matrices.length;

@@ -12,6 +12,13 @@ const position=uniform(origin);
 const falloff=()=>smoothstep(SHADOW_FADE_START,SHADOW_REACH,positionWorld.distance(position.xyz)).oneMinus().mul(position.w);
 const webGLMaterials=new WeakSet(),nativeMaterials=new WeakSet(),nativeReceivers=new WeakMap(),renderers=new WeakSet();
 let glChunks=false;
+// This wrapper only derives a varying from the existing mvPosition and fades
+// received shadow. Record its identity so static view compaction can distinguish
+// it from a custom vertex shader that might actually displace the geometry.
+const standardGLShadowCallbacks=new WeakMap();
+export function hasOnlyStandardGLShadowCallback(material){
+ return material?.onBeforeCompile===standardGLShadowCallbacks.get(material)&&standardGLShadowCallbacks.has(material);
+}
 const reachFn=`
 #if defined(PW_LOCAL_SHADOW)
 varying vec3 pwShadowDelta;
@@ -48,6 +55,7 @@ function installGLMaterial(material){
   if(overlay&&!shader.fragmentShader.includes('#include <shadowmap_pars_fragment>'))shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+reachFn);
   if(overlay)shader.fragmentShader=shader.fragmentShader.replace('#include <alphamap_fragment>','#include <alphamap_fragment>\n diffuseColor.a *= pwShadowReach();');
  };
+ if(before===Three.Material.prototype.onBeforeCompile)standardGLShadowCallbacks.set(material,material.onBeforeCompile);
  material.needsUpdate=true;
 }
 function installNativeMaterial(node,source){

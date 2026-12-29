@@ -91,13 +91,13 @@ export function singlePassN16Panes(T,root){
 // a very wide sphere. An additional exact AABB/frustum test rejects only
 // submissions certainly outside the actual camera. Shadow passes, XR and
 // developer preview cameras retain the native path. No visibility flags change.
-export function installN16TightDrawCull(T,renderer,root,camera,{eligible=()=>true}={}){
+export function installN16TightDrawCull(T,renderer,root,camera,{eligible=()=>true,staticBatch=isStaticBatch}={}){
  if(!renderer?.isWebGLRenderer||typeof renderer.renderBufferDirect!=='function')return {begin(){},stats:()=>({candidates:0,skipped:0,triangles:0}),dispose(){}};
  root.updateMatrixWorld(true);
  const bounds=new WeakMap(),box=new T.Box3(),frustum=new T.Frustum(),projection=new T.Matrix4();
  let candidates=0,skipped=0,triangles=0,enabled=false;
  for(const o of root.children){
-  if(o.layers.mask!==1||!eligible(o)||(!isStaticBatch(o)&&!o.userData?.n16RenderBatch))continue;
+  if(o.layers.mask!==1||!eligible(o)||(!staticBatch(o)&&!o.userData?.n16RenderBatch))continue;
   if(o.isInstancedMesh)o.computeBoundingBox();else if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
   const b=o.isInstancedMesh?o.boundingBox:o.geometry.boundingBox;
   if(!b||b.isEmpty())continue;

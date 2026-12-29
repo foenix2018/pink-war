@@ -1310,6 +1310,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     guardBodies(){return augmentedGuards?.bodies()??[];},
     guardHitbox(a,b,max){return augmentedGuards?.hitbox(a,b,max);},
     neutralizeGuard(hit,bullet,time,random){return augmentedGuards?.impact(hit,bullet,time,random);},
+    collectNeutralizedGuardParts(parts){return augmentedGuards?.collectNeutralized(parts)??0;},
     guardLootNear(player,blocked,parts){return augmentedGuards?.near(player,blocked,parts);},
     collectGuardParts(id,parts){return augmentedGuards?.collect(id,parts);},
     resetGuards(){augmentedGuards?.reset();},

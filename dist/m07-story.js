@@ -11,11 +11,10 @@ import {VEILLE_LETTER_ID,veilleLetter} from './m07-veille-letter.js?v=1';
 // venue ici. » Ce lieu n'est PAS le complexe médical du chapitre 15 (effacé de toutes les cartes, retrouvé au
 // chapitre 14) : c'est le Centre de la Cascade, l'antenne de terrain de l'équipe de recherche des Tilleuls (VEILLE).
 // Continuité : 01 (VEILLE-4, les Tilleuls, la photo « nous six »), 04 (ORDRE a reconnu la sphère : procédure de
-// récupération), 05 (Tomas, Nira Solen, les archives de production transmises à Tony), 06 (la fonderie, SY-05
-// qui apprend). Suite : 08 « Les ordres de JANUS » (LYLU). Les compétences avancées des sphères s'ouvrent ici
+// récupération), 05 (Tomas, Nira Solen, les archives de production transmises à Tony), 06 (la fonderie, N-08 transmet son modèle aux SY-05). Suite : 08 « Les ordres de JANUS » (LYLU). Les compétences avancées des sphères s'ouvrent ici
 // (« compétences avancées à la mission 7 » dans companion-menu.js). Aucun lien sphères ↔ sœurs n'est dit.
 import {SPEAKERS as M04_SPEAKERS} from './m04-story.js';
-import {withNoxRadio} from './nox-radio.js?v=1';
+import {withNoxRadio} from './nox-radio.js?v=1-canon-v54';
 
 export const SPEAKERS = Object.freeze({
   ...M04_SPEAKERS,
@@ -97,7 +96,7 @@ export const SCRIPT = Object.freeze({
     ghju: L(['gaby', 'Quelque chose s’est ouvert en moi. Je peux faire plus que te suivre. Laisse-moi te protéger.']),
     lylu: L(['cara', 'Oh. Nouvelles options. Ciblage, surcharge… Tu vas adorer. Moi, j’adore déjà.'])
   },
-  n08: { all: L(['reco', 'COMPORTEMENT DE LA CIBLE ENREGISTRÉ · ADAPTATION EN COURS']) },
+  n08: { all: L(['reco', 'MODÈLE N-08 REÇU · COMPORTEMENT DE LA CIBLE ENREGISTRÉ · ADAPTATION EN COURS']) },
   n08Ok: { all: L(['tomas', 'Elle est tombée ! Par l’aqueduc, vite, avant les suivantes !']) },
   fin: {
     ghju: L(['voss', 'Transfert de structures cognitives… Tes parents travaillaient sur quoi, GHJU ?'], ['ghju', 'Je ne sais pas. Et je ne vais pas demander à GAB-1 de rouvrir le dossier. Pas comme ça.'], ['gaby', 'Pardon.'], ['ghju', 'Tu as le droit de dire non. Même à moi.']),
@@ -152,7 +151,7 @@ export const SEGMENTS = Object.freeze([
   seg('gue', 'Le gué', 'Cours d’eau, roseaux, passerelle relevée', { walk: 220, holds: [30], units: 8, puzzle: 30, lines: ['gue', 'treuil'] }),
   seg('ruines', 'Le moulin et l’aqueduc', 'Vieilles ruines de pierre', { walk: 320, units: 14, puzzle: 120, lines: ['ruines', 'vanne', 'vanneOk'], logs: ['moulin'] }),
   seg('cascade', 'Derrière la cascade', 'Sentier mouillé, bassin, marques dans la roche', { walk: 180, units: 6, puzzle: 40, lines: ['cascade', 'toise'], logs: ['toise'] }),
-  seg('grotte', 'La grotte', 'Galeries inondées, nid de rampants, turbine', { walk: 300, holds: [45], units: 12, stealth: 60, lines: ['grotte', 'rampants', 'turbine', 'turbineOk'], logs: ['relais-grotte'] }),
+  seg('grotte', 'La grotte', 'Galeries inondées, nid de rampants, turbine', { walk: 300, holds: [45], units: 12, stealth: 60, lines: ['grotte', 'rampants', 'turbine', 'turbineOk'], logs: ['relais-grotte', VEILLE_LETTER_ID] }),
   seg('centre', 'Le Centre de la Cascade', 'Antenne médicale envahie par les arbres', { walk: 200, units: 4, puzzle: 90, lines: ['centre', 'dossier', 'protection'], logs: ['dossier', 'journal'] }),
   seg('recuperation', 'La récupération', 'Centre et ruines : défense puis SY-05', { walk: 150, holds: [90], units: 18, lines: ['recuperation', 'liaison', 'n08', 'n08Ok'] }),
   seg('sortie', 'Par l’aqueduc', 'Exfiltration sur l’aqueduc, retour à la rivière', { walk: 380, units: 8, lines: ['fin'] })

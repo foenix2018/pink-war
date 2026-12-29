@@ -33,7 +33,7 @@ export function createM10Mission({game,characterId='ghju',hooks={},storage=globa
   game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);
   game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();bastion=null;hold=null;h.clear();world(true);place(cp);
   const height=game.traversal?.height??L.createTraversal().height;
-  for(const p of L.SUPPLIES){const y=height(p.x,p.z);if(y>=0)game.pickups.push({...p,y,id:game.nextId++,until:Infinity});}
+  for(const p of L.SUPPLIES){const y=height(p.x,p.z);if(y>=0)game.addPickup({...p,y,id:game.nextId++,until:Infinity});}
  }
  const alive=id=>(groups.get(id)||[]).filter(id=>game.enemies.some(e=>e.id===id&&e.hp>0)).length;
  function deploy(id){

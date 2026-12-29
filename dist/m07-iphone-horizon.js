@@ -42,13 +42,14 @@ export function createM07IPhoneHorizon(T,meshes){
    if(!full&&prevAspect===aspect&&prevFov===fov&&prevFar===far&&
        eye.distanceToSquared(previous)<.18*.18&&Math.abs(turn.dot(oldTurn))>.9998)return;
    prevAspect=aspect;prevFov=fov;prevFar=far;previous.copy(eye);oldTurn.copy(turn);full=false;updates++;
-   view.fov=Math.min(fov+26,165);view.aspect=aspect*1.25;view.near=.01;view.far=far;
+   view.fov=Math.min(fov+8,165);view.aspect=aspect*1.10;view.near=.01;view.far=far;
    view.position.copy(eye);view.quaternion.copy(turn);view.updateProjectionMatrix();view.updateMatrixWorld(true);
    pv.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse);frustum.setFromProjectionMatrix(pv);
    for(const b of batches){
     let n=0,dirty=!b.valid;
     for(let i=0;i<b.count;i++){
-     if(!frustum.intersectsSphere(bound.copy(b.spheres[i]).applyMatrix4(b.mesh.matrixWorld)))continue;
+     bound.copy(b.spheres[i]).applyMatrix4(b.mesh.matrixWorld);bound.radius+=.20;
+     if(!frustum.intersectsSphere(bound))continue;
      if(!b.valid||b.ids[n]!==i){
       b.ids[n]=i;b.matrix.array.set(b.source.subarray(i*16,i*16+16),n*16);
       if(b.tints)b.color.array.set(b.tints.subarray(i*3,i*3+3),n*3);
