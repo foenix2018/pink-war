@@ -1,7 +1,7 @@
 // CHAPITRE 06 — « Le Cœur d’Acier » : script, documents et déroulé chronométré.
 // Canon : BIBLE « Les Héritiers du Silence », Acte II, chapitre 6. GHJU infiltre une fonderie automatisée avec une
 // équipe de techniciens d’AEGIS. Les machines y fabriquent de nouveaux châssis militaires : des BR-11 assemblées sur
-// des chaînes lourdes, des R-11 aux accès, des S-19 sur les voies. Au centre, une unité expérimentale SY-05
+// des chaînes lourdes, des R-11 aux accès, des S-19 sur les voies. Au centre, une unité expérimentale N-08
 // coordonne les autres machines et adapte leurs tactiques à chaque affrontement. La mission devient une bataille pour
 // sauver les techniciens. Révélation : ORDRE teste les comportements, analyse les combats et améliore ses modèles ;
 // la Résistance combat un adversaire qui apprend de chacune de ses défaites.
@@ -19,7 +19,8 @@ import {SPEAKERS as M04_SPEAKERS} from './m04-story.js';
 export const SPEAKERS = Object.freeze({
   ...M04_SPEAKERS,
   varenne: { name: 'VARENNE · TECHNICIEN AEGIS', color: '#e8c37a' }, kim: { name: 'KIM · TECHNICIENNE AEGIS', color: '#9fd8c8' },
-  n08: { name: 'SY-05 · UNITÉ EXPÉRIMENTALE', color: '#ff3b4e' }, fonderie: { name: 'FONDERIE VESPER-NORD · SYSTÈME', color: '#ffb07a' }
+  nox: { name: 'NOX-1 · SIGNAL FAIBLE', color: '#78ffd3' },
+  n08: { name: 'N-08 · UNITÉ EXPÉRIMENTALE', color: '#ff3b4e' }, fonderie: { name: 'FONDERIE VESPER-NORD · SYSTÈME', color: '#ffb07a' }
 });
 const L = (...lines) => lines;
 const ia = c => c === 'lylu' ? 'CAR-14' : 'GAB-1';
@@ -69,8 +70,8 @@ export const SCRIPT = Object.freeze({
   },
   pont: { all: L(['kim', 'Ici Kim, sur le pont roulant ! Les sondes tournent autour de la cabine. Je ne peux pas descendre.']) },
   kim: {
-    ghju: L(['kim', 'Tu es venue… La SY-05 nous observait. Elle change de tactique dès qu’on répète un geste.'], ['kim', 'J’ai rangé un bon sur les Tilleuls dans le bureau du pont.'], ['ghju', 'Je le prendrai là-bas. D’abord, rejoins Varenne. Il t’attend.']),
-    lylu: L(['kim', 'Enfin ! La SY-05 nous observait. Répète un geste et elle change de tactique.'], ['kim', 'Le bon sur les Tilleuls est dans le bureau du pont.'], ['lylu', 'Je le prendrai là-bas. Montre-moi par où te faire descendre.'])
+    ghju: L(['kim', 'Tu es venue… N-08 nous observait. Elle change de tactique dès qu’on répète un geste.'], ['kim', 'J’ai rangé un bon sur les Tilleuls dans le bureau du pont.'], ['ghju', 'Je le prendrai là-bas. D’abord, rejoins Varenne. Il t’attend.']),
+    lylu: L(['kim', 'Enfin ! N-08 nous observait. Répète un geste et elle change de tactique.'], ['kim', 'Le bon sur les Tilleuls est dans le bureau du pont.'], ['lylu', 'Je le prendrai là-bas. Montre-moi par où te faire descendre.'])
   },
   requisition: {
     ghju: L(['ghju', 'Les Tilleuls… L’équipe VEILLE. Mes parents. « Antenne de terrain, forêt des Sources. »'], ['gaby', '…'], ['gaby', 'On ira, GHJU. Après.']),
@@ -97,8 +98,8 @@ export const SCRIPT = Object.freeze({
     lylu: L(['lylu', 'Tout y est. L’échangeur, la station Est, la Ligne 9. Ils ont étudié chaque combat.'], ['voss', 'On ne se bat pas contre des machines, LYLU. On se bat contre quelque chose qui apprend.'])
   },
   nox: {
-    ghju: L(['ghju', 'Une tête, un torse, un bras... C’est un robot. Il a encore une diode qui clignote.'], ['gaby', 'Il émet. Un signal faible, des jurons en boucle. Et regarde, rivetée sur le torse : « NX-1 · REBUT — À REFONDRE ». Ils l’ont jeté, GHJU. Il ne s’arrête pas de causer : on le ramène.'], ['voss', 'Embarquez ce qui reste. On devra retrouver son plan d’assemblage avant de terminer la réparation.']),
-    lylu: L(['lylu', 'Un robot démonté. Une diode clignote encore sur la tête.'], ['cara', 'Il jure en boucle sur toutes les fréquences. Sur le torse, une plaque : « NX-1 · REBUT — À REFONDRE ». ORDRE l’a jeté, et il est encore vivant. On l’emporte.'], ['voss', 'Prenez tout. On devra retrouver son plan d’assemblage avant de terminer la réparation.'])
+    ghju: L(['ghju', 'Une tête, un torse, un bras... C’est un robot. Il a encore une diode qui clignote.'], ['gaby', 'Il émet. Un signal faible, des jurons en boucle. Et regarde, rivetée sur le torse : « NX-1 · REBUT — À REFONDRE ». Son signal donne un autre nom. NOX-1.'], ['nox', 'Putain… Sept ans à servir de cible à N-08. J’esquive une fois et ORDRE me fout à la casse.'], ['voss', 'Embarquez ce qui reste. On devra retrouver son plan d’assemblage avant de terminer la réparation.']),
+    lylu: L(['lylu', 'Un robot démonté. Une diode clignote encore sur la tête.'], ['cara', 'Il jure en boucle sur toutes les fréquences. Sur le torse, une plaque : « NX-1 · REBUT — À REFONDRE ». Son signal dit NOX-1.'], ['nox', 'Sept ans à servir de cible à N-08. Une seule esquive et ORDRE me fout à la casse. Bordel…'], ['voss', 'Prenez tout. On devra retrouver son plan d’assemblage avant de terminer la réparation.'])
   },
   sortie: { all: L(['varenne', 'Le camion est au quai de chargement ! Tenez-les le temps qu’on charge tout le monde !']) },
   fin: {
@@ -130,14 +131,14 @@ export const LOGS = Object.freeze({
     footer: 'Plus les machines tombent, plus la fonderie produit.', speech: 'Objectif révisé à la hausse : plus douze pour cent.' }),
   consigne: () => ({ title: 'CONSIGNE DE LA CHAÎNE LOURDE', stamp: 'PANNEAU AFFICHÉ PAR ORDRE · ENCRE NEUVE',
     lines: ['« Toute défaite est une donnée. Toute donnée améliore le modèle. Tout modèle amélioré est transmis. »',
-      'Chaque BR-11 reçoit, avant sa sortie, la dernière version du modèle de comportement de l’unité SY-05.'],
+      'Chaque BR-11 reçoit, avant sa sortie, la dernière version du modèle de comportement de N-08.'],
     footer: 'Les machines ne sortent pas de la chaîne toutes pareilles : elles sortent avec ce que la précédente a appris.', speech: 'Toute défaite est une donnée. Toute donnée améliore le modèle.' }),
   requisition: () => ({ title: 'BON DE RÉQUISITION — MATÉRIEL MÉDICAL ET DE RECHERCHE', stamp: 'BUREAU DU PONT ROULANT · PAPIER, TAMPON ORDRE',
     lines: ['Origine : complexe médical des Tilleuls, équipe de recherche VEILLE (fermé le 17/11/2189).',
       'Objet : matériel de calcul et d’imagerie « à fondre pour récupération ». Exception : l’antenne de terrain de l’équipe, forêt des Sources, non localisée à ce jour.',
       'Note d’ORDRE : « Priorité aux données de l’équipe VEILLE. Toute trace de l’antenne de terrain doit être signalée. »'],
     footer: 'ORDRE cherche l’antenne de tes parents. Elle n’a pas encore été trouvée.', speech: 'Exception : l’antenne de terrain de l’équipe, forêt des Sources, non localisée à ce jour.' }),
-  'journal-n08': c => ({ title: 'JOURNAL D’APPRENTISSAGE — UNITÉ SY-05', stamp: 'TERMINAL DU CŒUR · TRANSMISSION TERMINÉE',
+  'journal-n08': c => ({ title: 'JOURNAL D’APPRENTISSAGE — UNITÉ N-08', stamp: 'TERMINAL DU CŒUR · TRANSMISSION TERMINÉE',
     lines: ['Engagement 0388 — secteur 03, échangeur. Résultat : convoi perdu. Leçon : ne pas engager sous une route haute.',
       `Engagement 0412 — station énergétique Est. Gardien BS01 détruit. Porteur accompagné de la sphère ${ia(c)}. Leçon : protéger les cages avant le gardien.`,
       'Engagement 0431 — Ligne 9, Halles-Basses. Nœud JANUS-9 exposé. Leçon : ne pas compter sur l’eau.',
@@ -150,7 +151,7 @@ export const LOGS = Object.freeze({
 export const logFor = (id, characterId = 'ghju') => LOGS[id]?.(characterId === 'lylu' ? 'lylu' : 'ghju') || null;
 
 // Déroulé chronométré (même méthode que m07-story.js) : marche à 3,5 m/s, attentes, 9 s par machine (36 s pour une
-// BR-11, 140 s pour la SY-05 qui s’adapte), énigmes et infiltration estimées, sous-titres et lecture des documents.
+// BR-11, 140 s pour N-08 qui s’adapte), énigmes et infiltration estimées, sous-titres et lecture des documents.
 const seg = (id, title, zone, o) => Object.freeze({ id, title, zone, walk: 0, holds: [], units: 0, heavy: 0, boss: 0, stealth: 0, puzzle: 0, lines: [], logs: [], ...o });
 export const SEGMENTS = Object.freeze([
   seg('voie', 'La voie ferrée', 'Quai d’arrivée, wagons, sondes sur les rails', { walk: 160, units: 2, stealth: 40, lines: ['intro'], logs: ['bon-p0', 'wagon'] }),
@@ -160,7 +161,7 @@ export const SEGMENTS = Object.freeze([
   seg('varenne', 'La cabine de contrôle', 'Rampe et cabine à 4,5 m', { walk: 120, lines: ['varenne'] }),
   seg('chaine', 'La chaîne lourde', 'BR-11 en assemblage, bras robotisés', { walk: 420, holds: [16, 16, 22], units: 9, heavy: 3, puzzle: 30, lines: ['chaine', 'disj1', 'disj2', 'disj3', 'chaineOk'], logs: ['consigne'] }),
   seg('pont', 'Le pont roulant', 'Rampe, pont à 6 m, bureau', { walk: 220, units: 4, lines: ['pont', 'kim', 'requisition'], logs: ['requisition'] }),
-  seg('coeur', 'Le cœur', 'Salle de coordination, la SY-05', { walk: 260, units: 6, heavy: 1, boss: 1, lines: ['coeur', 'n08', 'n08Adapt', 'n08Mi', 'n08Ok'] }),
+  seg('coeur', 'Le cœur', 'Salle de coordination, N-08', { walk: 260, units: 6, heavy: 1, boss: 1, lines: ['coeur', 'n08', 'n08Adapt', 'n08Mi', 'n08Ok'] }),
   seg('noyau', 'Le journal d’apprentissage', 'Terminal de la colonne', { walk: 40, lines: ['noyau'], logs: ['journal-n08'] }),
   seg('sortie', 'Le quai de chargement', 'Évacuation des techniciens au coucher du soleil', { walk: 120, holds: [40], units: 5, heavy: 1, lines: ['nox', 'sortie', 'fin'], logs: ['depart'] })
 ]);
@@ -173,7 +174,7 @@ export const estimatedMinutes = (characterId = 'ghju') => SEGMENTS.reduce((t, s)
 
 export const ENDING = Object.freeze({
   title: 'Le Cœur d’Acier',
-  text: { ghju: 'La chaîne lourde de Vesper-Nord est à l’arrêt et la SY-05 est tombée. Mais avant de tomber, elle a tout transmis : chaque SY-05 de Vesper sait désormais ce qu’elle savait. ORDRE apprend de chacune de nos défaites, et de nos victoires. Varenne et Kim sont vivants. Le camion d’AEGIS roule vers la forêt des Sources, où les Tilleuls avaient une antenne de terrain.',
-    lylu: 'La chaîne lourde de Vesper-Nord est à l’arrêt et la SY-05 est tombée, mais son modèle est parti vers toutes les autres. ORDRE apprend de chaque combat. Varenne, l’homme de la Ligne 9, est vivant, et Kim aussi. Le soir tombe ; la piste des Tilleuls passe par la forêt des Sources.' },
+  text: { ghju: 'La chaîne lourde de Vesper-Nord est à l’arrêt et N-08 est tombée. Mais avant de tomber, elle a tout transmis : chaque SY-05 de Vesper sait désormais ce qu’elle savait. ORDRE apprend de chacune de nos défaites, et de nos victoires. Varenne et Kim sont vivants. Le camion d’AEGIS roule vers la forêt des Sources, où les Tilleuls avaient une antenne de terrain.',
+    lylu: 'La chaîne lourde de Vesper-Nord est à l’arrêt et N-08 est tombée, mais son modèle est parti vers toutes les unités SY-05. ORDRE apprend de chaque combat. Varenne, l’homme de la Ligne 9, est vivant, et Kim aussi. Le soir tombe ; la piste des Tilleuls passe par la forêt des Sources.' },
   next: 'Suite : 07 — Mémoires Locales'
 });

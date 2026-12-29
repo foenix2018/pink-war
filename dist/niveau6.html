@@ -4,7 +4,7 @@
 <meta charset="utf-8"><script src="./pw-diag.js?v=1"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="mobile-fit.js?v=mobile-fit-3"></script>
 <title>Pink Wars — 06 Le Cœur d’Acier</title>
-<meta name="description" content="Pink Wars, chapitre 06 : la fonderie automatisée de Vesper-Nord, où ORDRE assemble ses BR-11 et où l’unité SY-05 apprend de chaque combat. Sauver les techniciens d’AEGIS.">
+<meta name="description" content="Pink Wars, chapitre 06 : la fonderie automatisée de Vesper-Nord, où ORDRE assemble ses BR-11 et où l’unité N-08 apprend de chaque combat. Sauver les techniciens d’AEGIS.">
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#05070a;color:#eef1f6}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070a}
@@ -80,7 +80,7 @@ body.pw-shaded .pw-hud,body.pw-shaded #hud,body.pw-shaded .pw-minimal-action{vis
   <div class="kicker">PINK WARS / ACTE II · LES ORIGINES DU SOULÈVEMENT · CHAPITRE 06</div>
   <h1 id="panel-title">Le Cœur <em>d’Acier</em></h1>
   <p id="panel-text">Les bons de fabrication P-0 sortis de la Ligne 9 mènent à la fonderie de Vesper-Nord. Varenne et Kim y sont entrés avec deux techniciens d’AEGIS, il y a une heure. Depuis, plus rien. La fonderie tourne encore.</p>
-  <p class="small" id="panel-small">Mission longue (≈ 30 à 40 min) : voie ferrée, parc à ferraille, grille, halle de coulée et sa cabine, chaîne lourde et pont roulant, cœur de la SY-05, quai de chargement. Documents (F), points de contrôle à chaque étape, lampe frontale (L).</p>
+  <p class="small" id="panel-small">Mission longue (≈ 30 à 40 min) : voie ferrée, parc à ferraille, grille, halle de coulée et sa cabine, chaîne lourde et pont roulant, cœur de N-08, quai de chargement. Documents (F), points de contrôle à chaque étape, lampe frontale (L).</p>
   <div class="chars"><a href="?character=ghju" id="pick-ghju">GHJU · GAB-1</a><a href="?character=lylu" id="pick-lylu">LYLU · CAR-14</a></div>
   <button id="start" class="primary">COMMENCER</button>
   <button id="home" class="primary" hidden onclick="location.assign('./index.html?mode=foret')" style="margin-top:0;background:#1c2733;color:#e8eef2">CHAPITRE 07 →</button>
@@ -93,7 +93,7 @@ decorateShade(document.getElementById('shade'),{mission:6,characterId:new URLSea
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./niveau6.html?character=lylu&renderer=webgl';
-import('./niveau6.js?v=cretes-1-foundry-single-replay-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-scrap-blender-v111-veille-1-viseur214-nano-v2-plafond-1-visee-1-combats-fluides-1-portes-renforts-1-optique-1-obj-lot1-narrative-lot2-industrial-lot4-pweis1-cycle-1-motion-committed-1').catch(error=>{
+import('./niveau6.js?v=cretes-1-foundry-single-replay-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-scrap-blender-v111-veille-1-viseur214-nano-v2-plafond-1-visee-1-combats-fluides-1-portes-renforts-1-optique-1-obj-lot1-narrative-lot2-industrial-lot4-pweis1-cycle-1-motion-committed-1-braise-1').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

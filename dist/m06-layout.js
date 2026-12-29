@@ -271,4 +271,52 @@ export const DRESSING = dressingProps();
 
 let midSpacesCache=null;
 export function midChapterSpaces(){if(!midSpacesCache){const t=createTraversal(),reserved=FLOORS.filter(f=>f.ramp||f.height>0).map(f=>({x:(f.x1+f.x2)/2,z:(f.z1+f.z2)/2,hx:(f.x2-f.x1)/2,hz:(f.z2-f.z1)/2,y:0,height:10}));midSpacesCache=planMidChapter({chapter:6,areas:AREAS,base:baseBuildCollisions({open:DOORS.map(d=>d.id)}),interactions:INTERACTIONS.filter(i=>i.id!=='nox'),encounters:ENCOUNTERS,supplies:SUPPLIES,stages:STAGES,doors:DOORS,heightAt:(x,z,y)=>t.height(x,z,0,y),specs:[["ferraille","bench","TRI / CONTRÔLE MÉTALLURGIQUE"],["coulee","control","COULÉE / SÉCURITÉ"],["chaine","bench","ASSEMBLAGE / DIAGNOSTIC"],["quai","control","AEGIS / EXPÉDITION"]],reserved});}return midSpacesCache;}
-export function buildCollisions(options={}){return [...baseBuildCollisions(options).map(c=>c.kind==='rail'?attachMidRailShots(6,c):c.look==='fence'?attachM06ChainLinkShots(c):c),...chapterSpaceCollisions(midChapterSpaces()),{ kind: 'post', x: VEILLE_POST.x, z: VEILLE_POST.z, y: 0, hx: VEILLE_POST.desk.hx, hz: VEILLE_POST.desk.hz, height: VEILLE_POST.desk.height, surface: 'metal' }];}
+// Fourgon AEGIS. Les tirs passent entre les pneus sous le châssis.
+function evacTruck(){
+  const part=(x,hx,hz,y,height,z=0)=>at('evac',x-85.25,z-65.35,hx,hz,height,{y,surface:'metal'});
+  const shotParts=[part(-.05,4.33,1.28,.54,.58),part(-2.67,1.5,1.39,1.05,.94),
+    part(-2.25,1.05,1.39,1.98,1.06),part(1.33,2.55,1.43,.95,2.37),part(4,.26,1.46,.56,.31)];
+  for(const x of [-2.82,1.25,2.77])for(const s of [-1,1]){
+    shotParts.push(part(x,.62,.34,.18,.88,1.2*s),part(x,.45,.29,0,1.24,1.22*s));
+  }
+  return {...part(-.06,4.34,1.55,0,3.33),shotParts,ember:true};
+}
+function foundryMetalwork(){
+  // Poteaux, traverses et plaques hors sol. Laisser vides les allées entre les bras.
+  const list=[evacTruck()];
+  function mount(x,z,hx,hz,y,height){
+    list.push(at('foundry-support',x,z,hx,hz,height,{y,surface:'metal',ember:true}));
+  }
+  for(const z of [-4,12,28,44])for(const s of [-1,1]){
+    const x=68+s*6.4,w=z+(s===1?6:0);
+    mount(x,w,.35,.4,3.39,3.72);
+    mount(68+2.86*s,w,2.88,.35,7.53,.76);
+  }
+  for(const [x,z]of [[50,60],[95,46],[50,-14]]){
+    mount(x-.33,z,.07,1.365,3.84,1.16);
+    for(const s of [-1,1])mount(x,z+1.23*s,.115,.115,2.4,3.03);
+  }
+  for(const x of [-58.12,-53.88]){
+    mount(x,62,.2,.19,4.2,6.4);
+    mount(x,96,.205,.205,0,10.58);
+  }
+  for(const z of [45.23,50.77])mount(-18.32,z,.07,.09,4.5,3.06);
+  mount(-18.18,48,.07,2.805,7.13,.78);
+  mount(0,71.12,9.15,.07,7.24,1.94);
+  mount(-91,-65.35,.07,3.05,4.83,1.26);
+  mount(-74,-65.4,2.09,.07,4.305,.75);
+  mount(-72,-64,.07,1.52,4.305,.75);
+  return list;
+}
+function body(c){
+  if(c.kind==='rail')return attachMidRailShots(6,c);
+  if(c.look==='fence')return attachM06ChainLinkShots(c);
+  if(c.kind!=='core')return c;
+  const drum=(y,height,r)=>({...c,y,height,shape:'disc',hx:r,hz:r});
+  return {...c,shape:'disc',shotParts:[drum(0,1.12,5),drum(1.12,1.29,4.13),drum(2.41,11.31,3.55)]};
+}
+export function buildCollisions(options={}){
+  return [...baseBuildCollisions(options).map(body),...chapterSpaceCollisions(midChapterSpaces()),
+    ...(options.ember===false?[]:foundryMetalwork()),
+    at('post',VEILLE_POST.x,VEILLE_POST.z,VEILLE_POST.desk.hx,VEILLE_POST.desk.hz,VEILLE_POST.desk.height,{surface:'metal'})];
+}

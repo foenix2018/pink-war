@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {buildCollisions,DOORS} from '../dist/m06-layout.js';
-import {ASSEMBLY_RAIL} from '../dist/m06-assembly.js';
+import {ASSEMBLY_RAIL,approachMachine,assemblyMotion,conveyorTarget} from '../dist/m06-assembly.js';
 const dist=(p)=>new URL('../dist/'+p,import.meta.url);
 function model(tag){
  const file=readFileSync(dist('assets/m06/models/chain-conveyor'+tag+'.glb.gz'));
@@ -40,5 +40,16 @@ test('Replacement wraps the old box only; the motion and original slots remain l
  assert.match(scene,/if\(!chainConveyorLoaded\)/);
  assert.match(scene,/\}\s+assembly\.rail\(o\);\s+for \(let k = 0; k < 7;/);
  assert.match(art,/chainConveyor=\{loaded:false\}/);
- assert.match(art,/if\(line\.running&&!lessMotion&&dt>0\)for\(const c of line\.chassis\)/);
+ // Le freinage dépend aussi du disjoncteur et conserve l’inertie après la coupure.
+ assert.match(art,/conveyorTarget\(line\.running,line\.cuts\)/);
+ assert.match(art,/if\(!lessMotion&&dt>0&&line\.transport>0\)for\(const c of line\.chassis\)/);
+ for(const [running,cuts] of [[false,[]],[true,['disj-2']]]){
+  const target=conveyorTarget(running,new Set(cuts));
+  assert.equal(target,0);
+  let speed=1;
+  for(let i=0;i<20;i++)speed=approachMachine(speed,target,.1,.7);
+  assert.equal(assemblyMotion(3,.1*speed,true),3);
+ }
+ assert.equal(conveyorTarget(true,new Set(['disj-1'])),1);
+ assert.ok(assemblyMotion(3,.1,true)>3);
 });

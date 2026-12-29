@@ -1,3 +1,4 @@
+import {createBraise} from './m06-braise.js';
 import {prepareM06Tail} from './m06-tail-authored.js?v=1';
 import {prepareM06Exterior} from './m06-exterior-authored.js?v=1';
 import {prepareM06Finish} from './m06-finish-authored.js?v=1';
@@ -33,7 +34,7 @@ import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {midRailParts,midFenceParts,paintChainLinkMask} from './mid-campaign-cover-shapes.js';
 import {attachServerCableLooms} from './server-cable-looms.js';
-import * as CABLE_LAYOUT from './m06-layout.js?v=foundry-sols-v5-veille-1-pweis1';
+import * as CABLE_LAYOUT from './m06-layout.js?v=foundry-sols-v5-veille-1-pweis1-braise-1';
 import {FOUNDRY_OBJECT_EDITS,SHOP_ROLES,createFoundryRoomObjects} from './m06-room-objects.js';
 import {createLocalAtmosphere} from './local-atmosphere-fx.js';
 import {attachM06CastingLadle} from './m06-casting-ladle.js?v=122';
@@ -66,7 +67,7 @@ import {createLevelNeons} from './level-neons.js';
 // ladles, the control booth), the heavy chain (Brutes on the line, robot arms, the crane deck), the core of the N-08,
 // the loading dock. Palette: sooty brick and steel, molten orange, ORDRE red. Same building blocks as chapter 04
 // (merged geometry with world UVs, instanced pieces, pooled point lights, doors, markers, portals, shared signage).
-import { AREAS, DOORS, INTERACTIONS, OBJECTIVE_STATIONS, FLOORS, HEIGHTS, midChapterSpaces } from './m06-layout.js?v=foundry-sols-v5-veille-1-pweis1';
+import { AREAS, DOORS, INTERACTIONS, OBJECTIVE_STATIONS, FLOORS, HEIGHTS, midChapterSpaces } from './m06-layout.js?v=foundry-sols-v5-veille-1-pweis1-braise-1';
 import { createSignage } from './signage.js';
 import { M06_THRESHOLD_PLATES } from './m06-threshold-plates.js';
 import { m06RoofSpans, renderM06RoofTrim } from './m06-roof-spans.js';
@@ -815,8 +816,8 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     for (const [x, z, r] of [[-.2, -.5, .3], [.1, .55, .9], [-.7, .6, .4], [.7, -.6, 1.2], [1.2, .05, .2]]) part(new T.BoxGeometry(.25 + r * .1, .08, .12), scrapMat, x, .05, z, 0, r, .1);
     part(new T.TorusGeometry(.3, .012, 6, 20), neon, .3, .06, -.15, Math.PI / 2, 0, 0);
     }
-    const mark = new T.Mesh(new T.RingGeometry(1.35, 1.45, 28), glow(0x39ff8a)); mark.rotation.x = -Math.PI / 2; mark.position.y = .03; g.add(mark);
-    return { setState(done, available) { pile.visible = !done; mark.visible = !done && available; mark.material.opacity = .5; diode.visible = Math.sin(performance.now() / 180) > -.2; } };
+    // Le marquage de refonte est peint sur le quai. La tête reste le seul signal mobile.
+    return {setState(done){pile.visible=!done;if(diode)diode.visible=Math.sin(performance.now()/180)>-.2;}};
   }
   function buildDevices() {
     for (const it of INTERACTIONS) {
@@ -955,7 +956,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
      lastEyeX=e.x;lastEyeY=e.y;lastEyeZ=e.z;count=0;lightScans+=sources.length;
     for(const s of sources){
       const dx=s.x-e.x,dy=s.y-e.y,dz=s.z-e.z;
-      const d=(dx*dx+dy*dy+dz*dz)*s.invIntensity;
+      const d=(dx*dx+dy*dy+dz*dz)*(s.invIntensity??10/s.intensity);
       if(!(d<784))continue;
       let j=count;
       while(j>0&&d<lightScores[j-1])j--;
@@ -1010,9 +1011,11 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
 
 
   let powerLooms;
+  const ember=createBraise(T,root,AREAS,low,scene,sky,sun);
+  let installed;
   const feeds=[['disj-1','fonderie-brutes-sortie'],['disj-2','fonderie-brutes-aval'],['disj-3','fonderie-brutes-amont']];
   return {
-    root, M, sun, openPortal, applyTail(){return tailKit?.apply();},get narrativeKit(){return narrativeKit;},
+    root, M, sun, ember, openPortal, applyTail(){return tailKit?.apply();},get narrativeKit(){return narrativeKit;},
     async prepareYard(){
       const tailReady=prepareM06Tail(T,scene,{low}).then(kit=>{tailKit=kit;if(kit)stats.tailAuthored=kit.report;});
       const exteriorReady=prepareM06Exterior(T,root,{low}).then(kit=>{exteriorKit=kit;if(kit)stats.exteriorAuthored=kit.report;});
@@ -1048,7 +1051,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       }catch(error){console.warn('Parc Blender indisponible : décor de repli conservé',error.message);}
       await feederReady;
     },
-    dispose(){tailKit?.dispose();exteriorKit?.dispose();finishKit?.dispose();residualKit?.dispose();fixturesKit?.dispose();architectureKit?.dispose();industrialKit?.dispose();hfPhoto.dispose();daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return Promise.all([photo.ready,hfPhoto.ready,modelsReady]);},
+    dispose(){ember.dispose();tailKit?.dispose();exteriorKit?.dispose();finishKit?.dispose();residualKit?.dispose();fixturesKit?.dispose();architectureKit?.dispose();industrialKit?.dispose();hfPhoto.dispose();daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return installed??=ember.install(Promise.all([photo.ready,hfPhoto.ready,modelsReady]));},
     build(obstacles) {
       architectureKit?.begin();daylight?.dispose();
       const sunDirection=directionToSun(sun);
@@ -1072,6 +1075,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
       fpsChapter=createFPSChapter(T,root,{chapter:'m06',obstacles:obstacles,areas:AREAS,low,webgpu,authored:residualKit,fixturesKit});fixturesKit?.finish();finishKit?.apply();exteriorKit?.apply();
     },
     update(t, dt, eye, player) {
+      ember.update(eye.position);
       equipmentKit?.update(eye.position,player);narrativeKit?.update(eye.position,player);
       coolantFX.update(t,eye);daylight?.update(eye);fpsChapter?.update(t,dt,eye.position);horizon?.update(t, eye);
       const e = eye.position; updatePool(dt, e); updateEffects(t, dt); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);
@@ -1085,6 +1089,6 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, onPor
     adapt() { learnt.level=1; },
     markDone(id, isDone = true) { const d = devices.get(id); if (d) d.done = isDone; },
     setAvailable(list) { const set = new Set(list); for (const [id, d] of devices) d.available = set.has(id); },
-    stats() { return {lightScans,lightSourceCount:sources.length,technicalFloor:technical.stats(), serverCables:powerLooms?.stats,revision:'m06-casting-shell-v3',atmosphere:coolantFX.stats(),...stats, foundryDepth:foundryDepth.stats(), rail:horizon?.railStats?.(), forest:horizon?.forestStats?.(), slag:horizon?.slagStats?.(), refinery:horizon?.refineryStats?.(), pylons:horizon?.pylonStats?.(), photo:photo.stats(),shaftVolumes:daylight?.stats().active??0,daylight:daylight?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, pweis:{transport:+line.transport.toFixed(3),craneOffset:+craneMotion.x.toFixed(2),parked:craneMotion.parked,circuits:[...line.cuts]}, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
+    stats() { return {ember:ember.stats,lightScans,lightSourceCount:sources.length,technicalFloor:technical.stats(), serverCables:powerLooms?.stats,revision:'m06-casting-shell-v3',atmosphere:coolantFX.stats(),...stats, foundryDepth:foundryDepth.stats(), rail:horizon?.railStats?.(), forest:horizon?.forestStats?.(), slag:horizon?.slagStats?.(), refinery:horizon?.refineryStats?.(), pylons:horizon?.pylonStats?.(), photo:photo.stats(),shaftVolumes:daylight?.stats().active??0,daylight:daylight?.stats(), fps:fpsChapter?.stats(), neons:neons.stats(), portals: portals.length, adaptationSignal:'column', adaptationPulse:+learnt.level.toFixed(2), line: line.running, pweis:{transport:+line.transport.toFixed(3),craneOffset:+craneMotion.x.toFixed(2),parked:craneMotion.parked,circuits:[...line.cuts]}, chassis: line.chassis.length, assembly:line.snapshot, chassisPhases:line.chassis.map(c=>c.stage), signs: signs.stats().signs, doors: Object.fromEntries([...doors].map(([k, v]) => [k, +v.open.toFixed(2)])) }; }
   };
 }
