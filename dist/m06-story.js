@@ -19,6 +19,7 @@ import {SPEAKERS as M04_SPEAKERS} from './m04-story.js';
 export const SPEAKERS = Object.freeze({
   ...M04_SPEAKERS,
   varenne: { name: 'VARENNE · TECHNICIEN AEGIS', color: '#e8c37a' }, kim: { name: 'KIM · TECHNICIENNE AEGIS', color: '#9fd8c8' },
+  nox: { name: 'NOX-1 · SIGNAL FAIBLE', color: '#78ffd3' },
   n08: { name: 'N-08 · UNITÉ EXPÉRIMENTALE', color: '#ff3b4e' }, fonderie: { name: 'FONDERIE VESPER-NORD · SYSTÈME', color: '#ffb07a' }
 });
 const L = (...lines) => lines;
@@ -97,8 +98,8 @@ export const SCRIPT = Object.freeze({
     lylu: L(['lylu', 'Tout y est. L’échangeur, la station Est, la Ligne 9. Ils ont étudié chaque combat.'], ['voss', 'N-08 a transmis son modèle aux SY-05, LYLU. On se bat contre quelque chose qui apprend.'])
   },
   nox: {
-    ghju: L(['ghju', 'Une tête, un torse, un bras... C’est un robot. Il a encore une diode qui clignote.'], ['gaby', 'Il émet. Un signal faible, des jurons en boucle. Et regarde, rivetée sur le torse : « NX-1 · REBUT — À REFONDRE ». Ils l’ont jeté, GHJU. Il ne s’arrête pas de causer : on le ramène.'], ['voss', 'Embarquez ce qui reste. On devra retrouver son plan d’assemblage avant de terminer la réparation.']),
-    lylu: L(['lylu', 'Un robot démonté. Une diode clignote encore sur la tête.'], ['cara', 'Il jure en boucle sur toutes les fréquences. Sur le torse, une plaque : « NX-1 · REBUT — À REFONDRE ». ORDRE l’a jeté, et il est encore vivant. On l’emporte.'], ['voss', 'Prenez tout. On devra retrouver son plan d’assemblage avant de terminer la réparation.'])
+    ghju: L(['ghju', 'Une tête, un torse, un bras... C’est un robot. Il a encore une diode qui clignote.'], ['gaby', 'Il émet. Un signal faible, des jurons en boucle. Et regarde, rivetée sur le torse : « NX-1 · REBUT — À REFONDRE ». Son signal donne un autre nom. NOX-1.'], ['nox', 'Putain… Sept ans à servir de cible à N-08. J’esquive une fois et ORDRE me fout à la casse.'], ['voss', 'Embarquez ce qui reste. On devra retrouver son plan d’assemblage avant de terminer la réparation.']),
+    lylu: L(['lylu', 'Un robot démonté. Une diode clignote encore sur la tête.'], ['cara', 'Il jure en boucle sur toutes les fréquences. Sur le torse, une plaque : « NX-1 · REBUT — À REFONDRE ». Son signal dit NOX-1.'], ['nox', 'Sept ans à servir de cible à N-08. Une seule esquive et ORDRE me fout à la casse. Bordel…'], ['voss', 'Prenez tout. On devra retrouver son plan d’assemblage avant de terminer la réparation.'])
   },
   sortie: { all: L(['varenne', 'Le camion est au quai de chargement ! Tenez-les le temps qu’on charge tout le monde !']) },
   fin: {

@@ -31,7 +31,8 @@ test('the pour starts at the furnace cut-out and lands within the receiving chan
   }
   const entry=readFileSync(new URL('../dist/niveau6.js',import.meta.url),'utf8');
   const art=readFileSync(new URL('../dist/m06-art.js',import.meta.url),'utf8');
-  assert.match(entry,/m06-art\.js\?v=casting-shell-v3/);
+  assert.match(entry,/m06-art\.js\?v=[^']*braise-1/);
+  assert.match(art,/revision:'m06-casting-shell-v3'/);
   assert.match(art,/stats\.castingShell=buildM06CastingShell/);
   assert.match(art,/m06HotMetalVertex\(t,/);
 });
