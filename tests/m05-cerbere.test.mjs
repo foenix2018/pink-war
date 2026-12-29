@@ -1,3 +1,4 @@
+import {VALVE_SECONDS} from '../dist/m05-pweis.js';
 import {CERBERE_ARENA,isCerbereArena} from '../dist/m05-cerbere-arena.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,7 +42,7 @@ test('the real Ligne 9 mission routes Orme through the new fight and retains the
  const use=id=>{const it=L.INTERACTIONS.find(e=>e.id===id);go(it.x,it.z);assert.equal(m.interact()?.id,id);};
  m.start();go(0,-66);use('tableau');clear();go(46,-20);use('relais-ouest');skip(4);clear();use('relais-est');
  go(84,30);clear();use('pompe-a');skip(61);clear();go(-64,36);
- for(const id of ['vanne-1','vanne-2','vanne-3'])use(id);
+ for(const id of ['vanne-1','vanne-2','vanne-3']){use(id);skip(VALVE_SECONDS+.01);}
  use('pupitre-p9');skip(91);clear();go(-76,58);use('ecluse');skip(46);clear();
  go(-36,72);clear();use('preuve-1');skip(4);clear();use('preuve-2');clear();go(26,86);
  assert.equal(m.boss,null);assert.ok(m.opened.includes(CERBERE_ARENA.gate));

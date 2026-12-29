@@ -6,7 +6,7 @@ export const drainFraction=(remaining,duration=DRAIN_SECONDS)=>clamp01(1-remaini
 export const valveAdvance=(progress,dt,near)=>near?clamp01(progress+Math.max(0,dt)/VALVE_SECONDS):progress;
 export const trolleyFraction=(elapsed)=>clamp01(elapsed/TROLLEY.duration);
 export function trolleyX(progress){let p=clamp01(progress);return TROLLEY.from+(TROLLEY.to-TROLLEY.from)*(p*p*(3-2*p));}
-export function trolleyCollision(state){
- const t=TROLLEY,a=state==='parked'?t.to:t.from,b=state==='rolling'?t.to:a;
- return {id:'pweis-wagon',kind:'wagon',x:(a+b)/2,z:t.z,y:0,hx:(b-a)/2+t.hx,hz:t.hz,height:t.height,surface:'metal'};
+export function trolleyCollision(state,progress=0){
+ const t=TROLLEY,x=state==='parked'?t.to:state==='rolling'?trolleyX(progress):t.from;
+ return {id:'pweis-wagon',kind:'wagon',x,z:t.z,y:0,hx:t.hx,hz:t.hz,height:t.height,surface:'metal'};
 }

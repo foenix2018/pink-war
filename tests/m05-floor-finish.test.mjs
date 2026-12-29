@@ -5,7 +5,7 @@ import {FLOOR_FOLEY,M05_INLAYS,finishM05Floors,m05GroundSurface} from '../dist/m
 import {ArenaGame} from '../dist/game-logic.js';
 import {walkingSurface} from '../dist/surface-steps.js';
 
-test('M05 distinct foot surfaces cover the 20 authored rooms',()=>{
+test('M05 distinct foot surfaces cover the 22 authored rooms',()=>{
  assert.deepEqual(Object.keys(FLOOR_FOLEY).sort(),ROOMS.map(r=>r.id).sort());
  for(const p of M05_INLAYS){
   const r=ROOMS.find(r=>r.id===p.id);
@@ -29,7 +29,7 @@ test('M05 visual finish never bridges either permanent water pit',()=>{
  for(const low of [false,true]){
   const panels=[];
   const stats=finishM05Floors({M,low,floorRect:(m,x1,x2,z1,z2,y)=>panels.push({m,x1,x2,z1,z2,y})});
-  assert.equal(stats.areas,20);assert.ok(stats.clipped>=1&&stats.panels>stats.inlays);
+  assert.equal(stats.areas,22);assert.ok(stats.clipped>=1&&stats.panels>stats.inlays);
   for(const p of panels){
    assert.ok(p.x2>p.x1&&p.z2>p.z1);
    for(const w of WATER.filter(w=>!w.drainable)){

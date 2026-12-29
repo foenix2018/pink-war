@@ -1,3 +1,4 @@
+import {VALVE_SECONDS} from '../dist/m05-pweis.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -113,7 +114,7 @@ test('the whole mission plays through: power, relays, three holds, valves, lock,
   assert.ok(!m.collisions.some(o=>o.water==='tunnel'),'the tunnel is walkable');
   kill();go(-36,36);assert.equal(log.power.tunnel,'off','the blackout in the tunnel');assert.ok(log.said.includes('delestage'));
   kill();go(-64,36);assert.equal(m.stage,8);
-  kill();use('vanne-1');use('vanne-2');assert.equal(m.nearInteraction(),null,'the desk waits for the third valve');use('vanne-3');assert.equal(m.stage,9);
+  kill();use('vanne-1');run(VALVE_SECONDS+.05);use('vanne-2');run(VALVE_SECONDS+.05);assert.equal(m.nearInteraction(),null,'the desk waits for the third valve');use('vanne-3');run(VALVE_SECONDS+.05);assert.equal(m.stage,9);
   kill();use('pupitre-p9');run(HOLDS.pompes+.5);assert.equal(m.stage,10);assert.equal(log.doors.galerie,true);assert.equal(log.water.voies,'low');
   kill();go(-76,58);go(-80,71);use('ecluse');assert.equal(log.doors.ecluse,'opening');run(HOLDS.ecluse+.5);assert.equal(m.stage,11);
   assert.equal(log.water.voie,'drained');assert.equal(log.revealed,true,'the drained track reveals the phase traces');
@@ -158,7 +159,7 @@ test('defeats: the stage restarts at its checkpoint; the flooded line drowns a s
   // Jump to the escape and let the water win.
   for(const id of ['relais-ouest','relais-est'])use(id);go(84,30);use('pompe-a');
   for(let t=0;t<61;t+=1/30){g.invulnerable=1e9;g.step(1/30,{});m.update();}
-  go(-64,36);for(const id of ['vanne-1','vanne-2','vanne-3'])use(id);use('pupitre-p9');
+  go(-64,36);for(const id of ['vanne-1','vanne-2','vanne-3']){use(id);g.time+=VALVE_SECONDS+.01;m.update();}use('pupitre-p9');
   for(let t=0;t<91;t+=1/30){g.invulnerable=1e9;g.step(1/30,{});m.update();}
   go(-80,71);use('ecluse');for(let t=0;t<46;t+=1/30){g.invulnerable=1e9;g.step(1/30,{});m.update();}
   go(-36,72);g.enemies.length=0;use('preuve-1');use('preuve-2');assert.equal(m.stage,13);
