@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ArenaGame} from '../dist/game-logic.js';
 import {advancePrisonState,newPrisonState,normalizePrisonState,prisonColliders,OBJECTIVES,readPrisonProgress,savePrisonProgress,CELLS,CAPTIVE,EXIT,ISOLATION,GATE_VENT,GATE_SURVEILLANCE,GATE_SERVICE,RELEASED,objectiveAt,createPrisonTraversal,rescueSuitChoice,scanExposure,prisonGrappleAim,createPrisonMantle,advancePrisonMantle} from '../dist/prison-state.js';
-const manifest=JSON.parse(readFileSync(new URL('../dist/assets/prison/prison-collisions.json',import.meta.url)));
+const manifest=JSON.parse(readFileSync(process.env.PW_PRISON_MANIFEST || new URL('../dist/assets/prison/prison-collisions.json',import.meta.url)));
 test('V68 checkpoint migration preserves routing identity and completed saves',()=>{
  const old={version:1,started:true,returnCharacter:'ghju',stage:3,captureSuit:5,completed:false,opened:[CAPTIVE]};
  const s=normalizePrisonState(old);assert.equal(s.stage,0);assert.equal(s.layoutVersion,3);assert.equal(s.captureSuit,5);assert.equal(s.started,true);assert.equal(s.returnCharacter,'ghju');assert.deepEqual(s.opened,[]);
@@ -115,4 +115,51 @@ test('Falling into the water hits death threshold, checkpoint remains the last b
 });
 test('Final coastal ramp and frontier aperture are continuously walkable',()=>{
  const {g}=fixture([]);place(g,0,159.9,-4.4);move(g,260);assert.ok(g.player.z<151&&Math.abs(g.player.elevation)<.06,JSON.stringify(g.player));
+});
+test('Swept ascending/descending ladders physically cross both facades and land with native controls',async()=>{
+ const {prisonLadders,nearbyPrisonLadder,beginPrisonLadder,stepPrisonLadder}=await import('../dist/prison-state.js');
+ const m=structuredClone(manifest);if(!m.ladders){for(const b of m.static.filter(b=>['Grapple_A','Grapple_B'].includes(b.name)))b.x=1.35;for(const a of m.grapples.filter(a=>['Grapple_A','Grapple_B'].includes(a.name)))a.anchor[0]=1.35;}
+ const t=createPrisonTraversal(m),g=new ArenaGame(prisonColliders(m,[]),()=>.5,t,'lylu');g.mode='campaign';g.hideoutPreparationChecked=true;g.nextWave=Infinity;g.spawnTimer=Infinity;g.toSpawn=0;
+ for(const [index,l] of prisonLadders(m).entries()){
+  place(g,l.base[0],l.base[2],l.base[1]);const near=nearbyPrisonLadder(m,g.player);assert.equal(near.index,index);assert.equal(near.side,'up');let a=beginPrisonLadder(g,near),r='moving';let frames=0;while(r==='moving'&&frames++<1300)r=stepPrisonLadder(g,a,1/60);
+  assert.equal(r,'landed',JSON.stringify({l,p:g.player,a}));assert.ok(frames>100);assert.ok(Math.abs(g.player.elevation-l.top[1])<.03);
+  a=beginPrisonLadder(g,nearbyPrisonLadder(m,g.player));assert.equal(a.side,'down');r='moving';frames=0;while(r==='moving'&&frames++<1300)r=stepPrisonLadder(g,a,1/60);
+  assert.equal(r,'landed',JSON.stringify({l,p:g.player,a}));assert.ok(Math.abs(g.player.elevation-l.base[1])<.03);
+ }
+});
+test('3D camera sweep retracts before wall, roof, floor and side barrier',async()=>{
+ const {prisonCameraFraction}=await import('../dist/prison-state.js');
+ const box={x:0,z:0,y:0,hx:1,hz:1,height:1};
+ for(const [start,end] of [[{x:0,y:2,z:0},{x:0,y:-1,z:0}],[{x:0,y:.5,z:2},{x:0,y:.5,z:-2}],[{x:2,y:.5,z:0},{x:-2,y:.5,z:0}]]){
+  const f=prisonCameraFraction(start,end,[box]);assert.ok(f>0&&f<.5);const p={x:start.x+(end.x-start.x)*f,y:start.y+(end.y-start.y)*f,z:start.z+(end.z-start.z)*f};assert.ok(p.y>1.18||Math.abs(p.x)>1.18||Math.abs(p.z)>1.18);
+ }
+ assert.equal(prisonCameraFraction({x:4,y:2,z:3},{x:5,y:2,z:3},[box]),1);
+});
+test('Continuous physical route from sea start to prison roof (no teleport between checkpoints)',async()=>{
+ const {beginCoastLedge,holdCoastLedge,coastJetpackLanded,prisonLadders,nearbyPrisonLadder,beginPrisonLadder,stepPrisonLadder}=await import('../dist/prison-state.js');
+ const m=structuredClone(manifest);if(!m.ladders){for(const b of m.static.filter(b=>['Grapple_A','Grapple_B'].includes(b.name)))b.x=1.35;for(const a of m.grapples.filter(a=>['Grapple_A','Grapple_B'].includes(a.name)))a.anchor[0]=1.35;}
+ const t=createPrisonTraversal(m),g=new ArenaGame(prisonColliders(m,[]),()=>.5,t,'lylu');g.mode='campaign';g.hideoutPreparationChecked=true;g.nextWave=Infinity;g.spawnTimer=Infinity;g.toSpawn=0;g.suitStage=4;g.player.jetpackEnabled=true;g.player.jetpackDuration=2;g.grappleEnabled=true;
+ const [sx,sy,sz]=m.points.spawn;place(g,sx,sz,sy);
+ function walk(x,z,epsilon=.17){for(let i=0;i<2000;i++){const p=g.player,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);if(d<epsilon){g.planarVelocity.x=g.planarVelocity.z=0;return;}const v=Math.min(1,d*2);g.step(1/60,{x:dx/d*v,z:dz/d*v,yaw:0,moveYaw:0});}assert.fail('Walk blocked '+JSON.stringify({target:[x,z],p:g.player}));}
+ function ledge(l){walk(l.from[0],l.from[2]);assert.ok(beginCoastLedge(g,l),JSON.stringify({l,p:g.player}));for(let i=0;i<180&&g.player.mantle;i++){holdCoastLedge(g.player.mantle,1/60);g.step(1/60,{x:0,z:0});}assert.ok(g.player.grounded&&Math.abs(g.player.elevation-l.land[1])<.06,JSON.stringify(g.player));}
+ function grapple(a){walk(a.from[0],a.from[2]);g.grapple.readyAt=0;assert.ok(g.toggleGrapple(prisonGrappleAim(g,a)),JSON.stringify({a,p:g.player,err:g.grapple.lastError}));for(let i=0;i<250&&g.grapple.phase!=='hold';i++)g.step(1/60,{x:0,z:0});assert.equal(g.grapple.phase,'hold',a.name);const mantle=createPrisonMantle(g,a);let r='moving';for(let i=0;i<400&&r==='moving';i++)r=advancePrisonMantle(g,mantle,1/60);assert.equal(r,'landed',JSON.stringify({a,p:g.player}));}
+ ledge(m.ledges[0]);walk(-1,209.6);walk(6,209.6);grapple(m.grapples.find(a=>a.name==='Grapple_Coast_01'));
+ const gap=m.jetpackGaps[0];walk(gap.from[0],gap.from[2]);const yaw=Math.atan2(-(gap.land[0]-gap.from[0]),-(gap.land[2]-gap.from[2]));let used=false;
+ for(let i=0;i<240;i++){g.step(1/60,{z:-1,yaw,moveYaw:yaw,sprint:true,jump:i===0||(i>=18&&i<=120),jumpPressed:i===0||i===18});used||=!!g.player.jetpackActive;if(coastJetpackLanded(g,gap,used))break;}
+ assert.ok(coastJetpackLanded(g,gap,used),JSON.stringify(g.player));grapple(m.grapples.find(a=>a.name==='Grapple_Coast_02'));ledge(m.ledges[1]);ledge(m.ledges[2]);walk(0,151);assert.ok(Math.abs(g.player.elevation)<.06);
+ for(const l of prisonLadders(m)){walk(l.base[0],l.base[2]);const near=nearbyPrisonLadder(m,g.player);assert.ok(near&&near.side==='up');const climb=beginPrisonLadder(g,near);let r='moving';for(let i=0;i<1300&&r==='moving';i++)r=stepPrisonLadder(g,climb,1/60);assert.equal(r,'landed',JSON.stringify(g.player));}
+ walk(0,113.1,.4);assert.ok(Math.abs(g.player.elevation-8)<.06&&g.player.z<113.6,JSON.stringify(g.player));
+});
+test('Camera clamps at the actual fortress plinth and upper facade, not only synthetic boxes',async()=>{
+ const {prisonCameraFraction}=await import('../dist/prison-state.js');
+ const boxes=prisonColliders(manifest,[]);
+ for(const [start,end] of [[{x:0,y:1.55,z:130.5},{x:0,y:1.55,z:125}],[{x:0,y:5,z:124.55},{x:0,y:5,z:121.5}]]){
+  const f=prisonCameraFraction(start,end,boxes);assert.ok(f>=0&&f<1,f);const z=start.z+(end.z-start.z)*f;assert.ok(z>=(start.y<3?128.1:122.33)+.17-.03,JSON.stringify({f,z}));
+ }
+});
+test('Native controller R1 maps to a single interaction edge, not continuous duplicate actions',async()=>{
+ const {DESKTOP_BUTTONS,createPadCommandEdges}=await import('../dist/desktop-input.js');assert.equal(DESKTOP_BUTTONS.interact,5);
+ const pad={index:0,id:'Wireless Controller',mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))},edge=createPadCommandEdges();
+ edge.read(pad,1/60,{armed:true});pad.buttons[5]={pressed:true,value:1};assert.ok(edge.read(pad,1/60,{armed:true}).edges.has('interact'));assert.ok(!edge.read(pad,1/60,{armed:true}).edges.has('interact'));
+ pad.buttons[5]={pressed:false,value:0};edge.read(pad,1/60,{armed:true});pad.buttons[5]={pressed:true,value:1};assert.ok(edge.read(pad,1/60,{armed:true}).edges.has('interact'));
 });

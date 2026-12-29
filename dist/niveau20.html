@@ -1262,6 +1262,8 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
      const text=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
      files=JSON.parse(text);
    }
+   // N20: accelerate exact navigation raster in the live packed campaign; retain fallback.
+   try{const {patchM20Navigation}=await import('./m20-v77-navigation-patch.js?v=1');files=patchM20Navigation(files);}catch(e){console.warn('Convergence : navigation originale conservée',e);}
    // N20 HF: optional ambient overlay on the actual V50 campaign entry. Keep all packed assets and narrative intact.
    try{const patch=globalThis.__PW_M20_LOADER_PATCHES;files['v32-campaign-entry.mjs']=patch.patchM20Entry(files['v32-campaign-entry.mjs']);}catch(e){console.warn('Convergence: ambiance optionnelle non chargée',e);}
    try{const physical=globalThis.__PW_M20_LOADER_PATCHES;files=physical.patchM20Physical(files);}catch(e){console.warn('Convergence : décor d’origine conservé',e);}
@@ -1271,6 +1273,8 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
    const {patchM20RefugeCycle}=await import('./m20-refuge-cycle-patch.js');files['v32-campaign-entry.mjs']=patchM20RefugeCycle(files['v32-campaign-entry.mjs']);
    // The shipped payload is unchanged. Add presentation hooks to the decoded
    // campaign entry after applying its existing compatibility patches.
+   // V81: calibrated N19 input only, on the live decoded entry after previous patches.
+   try{const {patchM20GameFeel}=await import('./m20-v81-gamefeel-patch.js?v=1');files=patchM20GameFeel(files);}catch(e){console.warn('Convergence : commandes originales conservées',e);}
    const loadSource=files['v32-campaign-entry.mjs'];
    const anchors=[["if(loading)return;loading=true;paused=true;valley=null;","if(loading)return;if(globalThis.__pwM20Loading?.progress===1||globalThis.__pwM20Loading?.root.dataset.loadingState==='error')globalThis.__pwM20Loading.reset();globalThis.__pwM20Loading?.show();globalThis.__pwM20Loading?.set(.30,'Préparation du moteur et du décor…');loading=true;paused=true;valley=null;"],
     ["status.textContent='Chargement de la vallée et des tourelles…';","status.textContent='Chargement de la vallée et des tourelles…';globalThis.__pwM20Loading?.set(.60,status.textContent);"],
@@ -1288,7 +1292,7 @@ body.m20-film-open .fracture-session-actions,body.m20-film-open #quality{visibil
    imports['pw/melee-body-contact.js']=new URL('./melee-body-contact.js',location.href).href;
    imports['pw/enemy-optical-vfx.js']=new URL('./enemy-optical-vfx.js',location.href).href;
    // One campaign controller/HUD source, including the deferred weapon carousel and guide.
-   for(const name of ['desktop-input.js','level2-input.js','controller-journal.js','combat-hud.js','fracture-menu.js','pause-view.js'])imports['pw/'+name]=new URL('./'+name,location.href).href;
+   for(const name of ['desktop-input.js','level2-input.js','controller-journal.js','combat-hud.js','fracture-menu.js','pause-view.js','campaign-gold-look.js'])imports['pw/'+name]=new URL('./'+name,location.href).href;
    const map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports});document.head.append(map);
    await import('pw/v32-campaign-entry.mjs');task.textContent='';if(new URLSearchParams(location.search).get('manual')==='1')progress.hide();
  }catch(e){task.textContent='Impossible de préparer Convergence : '+e.message;progress?.fail(task.textContent);console.error(e);}

@@ -1,3 +1,4 @@
+import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 // Canonical chapter rules and dialogue stay shared; the inspection art supplies its actual geometry.
 import * as Original from './m18-layout.js';
 import * as Geo from './m18bis-layout.js';
@@ -206,6 +207,7 @@ const cols=authoredProps.map(p=>({x:p.x,z:p.z,y:p.y??0,hx:p.w*.5,hz:p.d*.5,
  height:p.h??(tallObstacle(p)?5.6:1.38),collisionYaw:p.yaw??0,navPad:.01,kind:p.id,...(p.surface?{surface:p.surface}:{}),...(p.parts?tirs(p):{})})).concat(m18DefenseBases());
 export function buildCollisions({done}={}){return cols.filter(p=>p.kind!=='core-seal'||!done?.has?.('s8-0')).map(p=>({...p}));}
 const height=(x,z)=>place(x,z,0,true)?groundSample(x,z):-64;
+const navigationRaster=makeHeightfieldNavigationRaster(height);
 function traceGround(a,b){
  const n=Math.max(1,Math.min(96,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)*2)));
  for(let i=1;i<=n;i++){
@@ -218,7 +220,7 @@ export function createTraversal(){
  let coreOpen=false;
  return {routes:[],lifts:[],bounds:{min:-233,max:28},maxMoveStep:.12,setCoreOpen(open){coreOpen=!!open;},
   height,surfaces:(x,z)=>height(x,z)>-60?[{id:'m18bis-floor',height:height(x,z),surface:['puits','ancrages'].includes(areaAt(x,z))?'metal':'concrete'}]:[],
-  routeForSurface:()=>null,traceGround,navigation:{edge:-225,size:127,surface:height},
+  routeForSurface:()=>null,traceGround,navigation:{edge:-225,size:127,surface:height,rasterizeSolid:navigationRaster},
   // Sans marcheur (choix d'un point d'arrivée), seule la place au sol compte.
   canWalk:(x,z,r=.3,e=null)=>place(x,z,Math.min(r,.67),coreOpen)&&(!e||Math.abs(groundSample(x,z)-groundSample(e.x,e.z))<=.27),
  };

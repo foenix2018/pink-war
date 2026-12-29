@@ -1,3 +1,5 @@
+import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
+import {segmentBox} from "./world-collision.js";
 import {sweepGrapplePlayer} from './grapple-logic.js';
 import {findPlayerMantle} from './player-mantle.js';
 /** V68 campaign beat. Routing metadata stays version 1; layoutVersion tracks checkpoints. */
@@ -141,7 +143,8 @@ export function createPrisonTraversal(data){
  const surfaces=(x,z)=>{const a=[];for(const s of raw){const r=rect(s);if(x>=r.x1-.025&&x<=r.x2+.025&&z>=r.z1-.025&&z<=r.z2+.025){const h=floor(s,x,z);if(Number.isFinite(h))a.push({id:s.name||s.id||'prison',height:h,surface:s.surface||'metal'});}}return a;};
  const height=(x,z,t=0,max=Infinity)=>surfaces(x,z).reduce((a,s)=>s.height<=max+.011?Math.max(a,s.height):a,-65);
  const canWalk=(x,z,r=0,entity)=>{const here=entity?.elevation??height(x,z);if(data.coastCheckpoints&&z>=151.9&&z<=230&&Math.abs(x)<20)return true;return surfaces(x,z).some(s=>s.height<=here+.64&&s.height>=here-6.0);};
- return {routes:[],lifts:[],bounds:{min:-86,max:231,minX:-20,maxX:20,minZ:-85,maxZ:230},navigation:{edge:-86,size:121,surface:(x,z)=>height(x,z,0,.4)},height,surfaces,canWalk,maxMoveStep:.055,traceGround:()=>null,routeForSurface:()=>null};
+ const navigationHeight=(x,z)=>height(x,z,0,.4);
+ return {routes:[],lifts:[],bounds:{min:-86,max:231,minX:-20,maxX:20,minZ:-85,maxZ:230},navigation:{edge:-86,size:121,surface:navigationHeight,rasterizeSolid:makeHeightfieldNavigationRaster(navigationHeight)},height,surfaces,canWalk,maxMoveStep:.055,traceGround:()=>null,routeForSurface:()=>null};
 }
 export function rescueSuitChoice({originalHero='ghju',captureSuit,ghjuSuit,lyluSuit,lyluHasProfile=false}={}){
  const valid=n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=6?Number(n):null;
@@ -204,3 +207,60 @@ export function coastJetpackLanded(game,gap,used){
 }
 export function coastFall(p){return Number.isFinite(p.elevation)&&p.elevation<-33.3;}
 export function coastCheckpoint(state){return COAST_CHECKPOINTS[state.coast]??COAST_CHECKPOINTS[COAST_DONE];}
+
+// Camera clearance is a true padded segment in all three axes, including
+// ceiling/floor geometry omitted by the legacy shoulder-only horizontal pad.
+export function prisonCameraFraction(start,end,boxes,pad=.19){
+ let f=1;const minX=Math.min(start.x,end.x),maxX=Math.max(start.x,end.x),minZ=Math.min(start.z,end.z),maxZ=Math.max(start.z,end.z),minY=Math.min(start.y,end.y),maxY=Math.max(start.y,end.y);
+ for(const b of boxes||[]){
+  if(!b||b.noCollision||b.trigger||!Number.isFinite(b.hx+b.hz+b.height))continue;
+  const yaw=b.collisionYaw??b.surfaceYaw??0,rx=(yaw?b.hx+b.hz:b.hx)+pad,rz=(yaw?b.hx+b.hz:b.hz)+pad,ry=Math.abs(b.slope||0)*b.hz;
+  if(b.x+rx<minX||b.x-rx>maxX||b.z+rz<minZ||b.z-rz>maxZ||(b.y??0)+b.height+pad+ry<minY||(b.y??0)-pad-ry>maxY)continue;
+  const shape={...b,hx:b.hx+pad,hz:b.hz+pad,y:(b.y??0)-pad,height:b.height+2*pad};
+  const t=segmentBox(start,end,shape);if(t===null)continue;
+  if(t===0&&segmentBox(start,end,b)===null&&!pointInBox(end,shape))continue;
+  f=Math.min(f,Math.max(0,t-.025));
+ }return f;
+}
+function pointInBox(p,b){return segmentBox(p,p,b)!==null;}
+export function prisonLadders(data){return data.ladders||[
+ {name:'Ladder_A',x:0,z:128.4,base:[0,0,129],climbZ:128.78,top:[0,3.55,126.1]},
+ {name:'Ladder_B',x:0,z:122.55,base:[0,3.55,123.4],climbZ:122.93,top:[0,8,120.9]}
+];}
+export function nearbyPrisonLadder(data,p){
+ if(!p.grounded)return null;
+ for(const [index,l] of prisonLadders(data).entries()){
+  for(const [side,q] of [['up',l.base],['down',l.top]])if(Math.abs(p.elevation-q[1])<.24&&Math.hypot(p.x-q[0],p.z-q[2])<1.6)return {l,index,side};
+ }return null;
+}
+export function beginPrisonLadder(game,near){
+ if(!near||!game.player.grounded||game.player.mantle||game.grapple.phase!=='idle')return null;
+ const {l,index,side}=near,p=game.player,[x,y,z]=l.top,[bx,by,bz]=l.base,h=y+.19;
+ const up=[{x:bx,y:by,z:l.climbZ},{x:bx,y:h,z:l.climbZ},{x,y:h,z},{x,y,z}];
+ const down=[{x,y:h,z},{x:bx,y:h,z:l.climbZ},{x:bx,y:by,z:l.climbZ},{x:bx,y:by,z:bz}];
+ game.planarVelocity.x=game.planarVelocity.z=0;p.verticalSpeed=0;p.jumpImpulseX=p.jumpImpulseZ=0;p.grounded=false;p.crouched=false;
+ return {l,index,side,phase:0,targets:side==='up'?up:down,blocked:0,elapsed:0};
+}
+export function stepPrisonLadder(game,m,dt){
+ const p=game.player,t=m.targets[m.phase],dx=t.x-p.x,dy=t.y-p.elevation,dz=t.z-p.z,d=Math.hypot(dx,dy,dz);
+ p.grounded=false;p.verticalSpeed=0;p.jumpImpulseX=p.jumpImpulseZ=0;game.planarVelocity.x=game.planarVelocity.z=0;
+ if(d<.025){if(++m.phase<m.targets.length)return 'moving';p.grounded=true;p.elevation=t.y;p.verticalSpeed=0;return 'landed';}
+ const k=Math.min(d,dt*(Math.abs(dy)>.02?1.28:1.55))/d,r=sweepGrapplePlayer(game,{x:dx*k,y:dy*k,z:dz*k});m.elapsed+=dt;
+ if(r.blocked){m.blocked+=dt;if(m.blocked>.65)return 'blocked';}else m.blocked=0;
+ return 'moving';
+}
+
+// The physical landing is authoritative: a player may use free climbing,
+// jetpack or a suitable native grapple instead of the suggested route.
+export function coastMilestone(game,stage){
+ const p=game.player;if(!p.grounded||stage>=COAST_DONE)return stage;
+ const surfaces=game.traversal.surfaces(p.x,p.z);
+ let attained=stage;
+ for(let i=stage+1;i<=COAST_DONE;i++){
+  const cp=COAST_CHECKPOINTS[i],expected=game.traversal.surfaces(cp.x,cp.z).filter(s=>Math.abs(s.height-cp.y)<.12).map(s=>s.id);
+  if(Math.abs(p.elevation-cp.y)<.18&&surfaces.some(s=>expected.includes(s.id)&&Math.abs(s.height-p.elevation)<.16)){
+   if(i===COAST_DONE&&(p.z>152.1||Math.abs(p.x)>4))continue;
+   attained=i;
+  }
+ }return attained;
+}

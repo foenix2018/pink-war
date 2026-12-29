@@ -1,6 +1,6 @@
 import {orderPauseButtons} from './pause-order.js';
 import {createSensitivityControl} from './sensitivity-options.js';
-import {addMissionRestartActions,finishMissionRestart} from './mission-restart.js?v=1';
+import {addMissionRestartActions,finishMissionRestart} from './mission-restart.js?v=82';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
 import {createControllerGuide} from './desktop-input.js';
 import {menuPadRegister} from './menu-pad-navigation.js';
@@ -17,7 +17,7 @@ export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{
  orderPauseButtons(dialog.querySelector('.fracture-choices'));
  // Le choix FPS / 3P est le deuxième bouton de la pause (Triangle à la manette) : il s'applique et la partie reprend.
  const pauseViewControl=view?mountPauseView(dialog.querySelector('[data-pause-action="resume"]'),{...view,resume:()=>hide()}):null;
- addMissionRestartActions(dialog.querySelector('.fracture-choices'),{
+ const restartActions=addMissionRestartActions(dialog.querySelector('.fracture-choices'),{
   onRestart,onCheckpoint:onCheckpoint&&(()=>{hide(false);return onCheckpoint();}),onError:message=>{status(message);show();}
  });
  const settings=document.createElement('section');settings.className='fracture-settings';settings.hidden=true;settings.setAttribute('aria-label','Réglages de la partie');settings.append(createHudContrastControl());
@@ -29,16 +29,17 @@ export function createPauseMenu({title='PINK WARS',onPause=()=>{},onResume=()=>{
  const actions=document.createElement('nav');actions.className='fracture-session-actions';actions.setAttribute('aria-label','Pause et réalité virtuelle');
  actions.innerHTML='<button data-session="vr" aria-label="Passer en VR" title="Passer en VR"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l2 9-3 2h-4l-3-3-3 3H5l-3-2L4 7Z"/><circle cx="7" cy="12" r="2"/><circle cx="17" cy="12" r="2"/></svg><span>VR</span></button><button data-session="pause" aria-label="Menu pause" title="Menu pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg></button>';
  document.body.append(actions,dialog);let open=false;
- const unregisterPad=menuPadRegister(dialog,{options:()=>hide(),back:()=>settingsOpen?showSettings(false):hide(),triangle:()=>{if(!settingsOpen&&pauseViewControl&&!pauseViewControl.button.disabled)pauseViewControl.button.click();}});
+ const cancelRestart=()=>restartActions.cancelConfirmation();
+ const unregisterPad=menuPadRegister(dialog,{options:()=>{if(!cancelRestart())hide();},back:()=>{if(!cancelRestart())settingsOpen?showSettings(false):hide();},triangle:()=>{if(!restartActions.confirmationOpen&&!settingsOpen&&pauseViewControl&&!pauseViewControl.button.disabled)pauseViewControl.button.click();}});
  function show(){if(open||!canOpen())return;pauseViewControl?.refresh();open=true;document.dispatchEvent(new CustomEvent('pw-hud-overlay'));onPause();if(document.body.classList.contains('xr-mode')||document.body.classList.contains('in-xr'))return;document.exitPointerLock?.();dialog.showModal();}
- function hide(resume=true){const wasOpen=open;open=false;if(dialog.open)dialog.close();if(settingsOpen)showSettings(false);if(resume&&wasOpen)onResume();}
+ function hide(resume=true){cancelRestart();const wasOpen=open;open=false;if(dialog.open)dialog.close();if(settingsOpen)showSettings(false);if(resume&&wasOpen)onResume();}
  function status(message){dialog.querySelector('.fracture-status').textContent=message;}
  function enterVR(){show();try{Promise.resolve(onVR(status)).catch(error=>status(error?.message||'Le casque n’a pas pu démarrer.'));}catch(error){status(error.message);}}
  dialog.querySelector('[data-pause-action="settings"]').onclick=()=>showSettings(true);
  dialog.querySelector('[data-pause-action="resume"]').onclick=()=>hide();dialog.querySelector('[data-pause-action="vr"]').onclick=enterVR;
  dialog.querySelector('[data-pause-action="home"]').onclick=()=>{hide(false);onHome();};
  actions.querySelector('[data-session="pause"]').onclick=()=>open?hide():show();actions.querySelector('[data-session="vr"]').onclick=enterVR;
- dialog.addEventListener('cancel',e=>{e.preventDefault();settingsOpen?showSettings(false):hide();});
- const key=e=>{if(!open&&document.querySelector('.pw-actions-open'))return;if(e.code!=='Escape'||!canOpen()||document.querySelector('.pw-prologue')||(!open&&document.querySelector('dialog[open]')))return;e.preventDefault();e.stopImmediatePropagation();if(open&&settingsOpen)showSettings(false);else open?hide():show();};document.addEventListener('keydown',key,true);
+ dialog.addEventListener('cancel',e=>{e.preventDefault();if(!cancelRestart())settingsOpen?showSettings(false):hide();});
+ const key=e=>{if(!open&&document.querySelector('.pw-actions-open'))return;if(e.code!=='Escape'||!canOpen()||document.querySelector('.pw-prologue')||(!open&&document.querySelector('dialog[open]')))return;e.preventDefault();e.stopImmediatePropagation();if(cancelRestart())return;if(open&&settingsOpen)showSettings(false);else open?hide():show();};document.addEventListener('keydown',key,true);
  return{dialog,actions,show,hide,status,get isOpen(){return open;},setVisible(value){actions.hidden=!value;if(value&&onCheckpoint)finishMissionRestart();},dispose(){hide(false);unregisterPad();shadowControl.dispose();document.removeEventListener('keydown',key,true);for(const m of moved.reverse())m.parent.insertBefore(m.node,m.next?.parentNode===m.parent?m.next:null);dialog.remove();actions.remove();}};
 }

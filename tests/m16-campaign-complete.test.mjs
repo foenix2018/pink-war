@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as L from '../dist/m16-layout.js';
+import * as L from '../dist/m16-layout.js?v=shared-navigation-v76';
 import {ArenaGame} from '../dist/game-logic.js';
 import {createM16Mission} from '../dist/m16-mission.js';
 import * as T from '../dist/vendor/three.webgpu.min.js';
@@ -30,7 +30,7 @@ for(const characterId of ['ghju','lylu']){
   const game=new ArenaGame([],()=>.3,L.createTraversal(),characterId);
   // Traversal and proximity are verified separately with the actual controller. Here isolate
   // mission progression and keep authoritative colliders while skipping a nav graph rebuild.
-  game.replaceObstacles=colliders=>{game.obstacles=colliders.some(p=>p.id===L.GATE.id)?col.closed:col.open;};
+  let rebuilds=0;game.replaceObstacles=colliders=>{rebuilds++;game.obstacles=colliders.some(p=>p.id===L.GATE.id)?col.closed:col.open;};
   let saved=null,completed=0,line=true;const spoken=[];
   const storage={getItem:()=>saved,setItem:(_,v)=>{saved=v;},removeItem:()=>{saved=null;}};
   const setup=()=>createM16Mission({game,characterId,storage,campaign:true,hooks:{finish:()=>completed++,say:id=>spoken.push(id),setLine:v=>{line=v;}}});
@@ -56,6 +56,7 @@ for(const characterId of ['ghju','lylu']){
     assert.deepEqual(mission.opened,[L.GATE.id]);
    }
   }
+  assert.equal(rebuilds,3, "new mission, checkpoint restore and gate transition only");
   assert.equal(mission.completed,true);assert.equal(completed,1);assert.equal(mission.done.length,22);
   assert.ok(spoken.indexOf('gab')>=0&&spoken.indexOf('gab')<spoken.indexOf('car'));
   assert.ok(spoken.includes('fin'));assert.equal(saved,null);

@@ -1,0 +1,5 @@
+# V83 — raccord Gold Master N13 → Prison → N14
+
+Le noyau de conditionnement du BIO-LAB est neutralisé, pas PINK. Le journal de la planque distingue la capture en cours d'une libération effectivement validée. Après extraction, il consigne GHJU et trois détenus évacués, les autres toujours enfermés derrière la porte de confinement, AEGIS connaît la prison. Le briefing et l’intro N14 reconnaissent cet événement pour les deux héros, sans promettre une mission non créée ni révéler N15. Ancien état sans marqueur : texte N14 original. Replay : pas d'écriture du marqueur de campagne. Aucune modification du scénario Gold Master, des modèles, des routes, du HUD, de la mission N5 ou des voix.
+
+7/7 tests Node sur les véritables modules du dépôt et leurs dépendances au HEAD vérifié : capture, verrou N14, retour au héros original, cycle de dépôt, sauvegarde partagée, replay, texte, briefing, journal. 7/7 vérifications statiques des imports et appels effectifs de N13/N14/planque/prison issus du V80. Aucun modèle, aucun lancement 3D ou iPhone physique (passe de continuité textuelle et de route). Aucun versement.

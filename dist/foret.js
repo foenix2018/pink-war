@@ -1542,12 +1542,17 @@ export function buildForestWorld(scene, { quality = 'balanced', webgpu = false, 
     blenderReady:Promise.all([weeds.ready,oldMill.userData.blenderReady,centre.blenderReady,grotte.blenderReady,entry.ready,millLink.ready,aegisTruck.ready,barrelDepot.ready,millDrive.ready.then(()=>{grotte.stats.millDrive=millDrive.stats();}),fallenPylon.ready.then(()=>{grotte.stats.fallenPylon=fallenPylon.stats();}),firstWoodland.ready.then(()=>{grotte.stats.firstWoodland=firstWoodland.stats();}),...treeReady]),updateVegetation,aqueductFinish:oldMill.userData.aqueductFinish,
     setMillFlow:on=>{millOn=!!on;},millState,skyDome, horizon, horizonTrees, hemi, sun, terrain, river, fall, colliders,exitWoodland:{visual:living.filter(t=>t.tone),hidden:livingTrunks.length-living.length,ferns:shoreFerns.length,roots:roots?.geometry.attributes.position.count/3||0},disposeGeology:()=>geology.dispose(),disposeWaterfall:()=>fall.dispose(),disposeHFMaterials:()=>{terrain.userData.disposeTrail?.();millDrive.disposePhoto?.();}, centre, grotte, relics, drones, dust, world, kinds, trunks, Q, FOG,weeds,floor,
     // Per frame: water, waterfall, beacons, probes, dust, cave darkness, vegetation levels of detail.
-    update({ time, dt, camera, player, aspect = 1.6 }) {
+    update({ time, dt, camera, player, aspect = 1.6, worldVisible = true }) {
       const target=millOn?.38:0,step=Math.max(0,Math.min(.1,dt))*.35;millSpeed+=Math.sign(target-millSpeed)*Math.min(Math.abs(target-millSpeed),step);oldMill.userData.wheelPivot.rotation.x=(oldMill.userData.wheelPivot.rotation.x+millSpeed*dt)%(Math.PI*2);
+      const inCave=zoneAt(player.x,player.z)==='La grotte';
+      // A blacked-out cave renders a separate empty scene. Keep the
+      // physical mill and local service animation clocks, but skip GPU
+      // buffer updates, vegetation packing, outdoor water and dust while
+      // the actual world is not displayed at all.
+      if(!worldVisible){grotte.service.update(time,player,inCave);return inCave;}
       river.fx.update(time, camera.position); skyDome.position.copy(camera.position);
       updateVegetation(camera,dt,aspect);weeds.update(time,camera);floor.update(camera);
       fall.update(time,camera.position);
-      const inCave = zoneAt(player.x, player.z) === 'La grotte';
       drones.update(time); dust.update(time, camera.position);
       let k=0;
       for(const l of relics.lights){l.visible=Math.sin(time*(2+k)+k)>-.2;k++;}

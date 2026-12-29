@@ -6,7 +6,7 @@ import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder
 import {attachM17DepartPost} from './m17-depart-post-blender.js?v=2';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
 import {meleeCameraYaw} from './melee-camera.js';
-import {TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
+import {campaignGoldLook,campaignGoldPointer,campaignGoldMove} from './campaign-gold-look.js?v=80';
 import {m17IphoneBudget,m17RecoveryURL} from './m17-iphone-budget.js?v=1';
 import {installN17GroundIndex,mountN17RenderBudget,createN17HeroPoseGate} from './n17-performance-budget.js?v=pose-v29';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
@@ -25,7 +25,7 @@ import {creatorMode} from './creator-mode.js';
 import {DOTO_CANVAS} from './doto-canvas.js';
 import {playWorldControl} from './world-controls-audio.js';
 import {prepareMissionQuality,rememberMissionQuality,usesLightMissionArt,missionQualityURL} from './mission-quality.js';
-import {createAcoustics,mix as acousticMix} from './m17-acoustics.js?v=hf-n17-stream-1';
+import {createAcoustics,mix as acousticMix} from './m17-acoustics.js?v=hf-n17-stream-1-shared-plan-v76';
 import {createCampaignArrivalPresentation} from './campaign-arrival-presentation.js';
 import {activeCampaignEnemies,visibleCampaignEnemies} from './campaign-arrivals.js';
 let arrivalPresentation=null;
@@ -34,10 +34,10 @@ import {addHideoutDebrief} from './hideout-links.js';
 import {nanoSnapshot} from './nano-forge.js';
 import {readPreferredView,savePreferredView,normalizeView} from './view-options.js';
 import {heroFlightFlags,createHeroCapabilityAudio} from './hero-capabilities.js';
-import {campaignHeroMotion} from './campaign-hero-motion.js';
+import {campaignHeroMotion,resetCampaignHeroMotion} from './campaign-hero-motion.js';
 import {frameDelta} from './frame-timing.js';
 import {createWorldShadows,localShadowMapsAllowed} from './world-shadows.js';
-import {applyFPSCameraMotion} from './fps-motion.js';
+import {applyFPSCameraMotion,resetFPSCameraMotion} from './fps-motion.js';
 import {visualStance} from './posture-visual.js';
 import {rendererBackend,rendererLabel} from './renderer-policy.js';
 import {createSupplyPickup} from './power-props.js';
@@ -72,11 +72,11 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m17-layout.js?v=estrade-aegis-17-1';
+import * as L from './m17-layout.js?v=shared-navigation-v76';
 import {uprisingAt} from './m17-uprising.js';
-import {createM17Art} from './m17-art.js?v=pweis-relief-1';
+import {createM17Art} from './m17-art.js?v=pweis-relief-1-shared-plan-v76';
 import {attachM17Zones} from './m17-zones.js?v=hf-n17-stream-1';
-import {createM17Mission,m17BootCheckpoint} from './m17-mission.js?v=pweis-relief-1';
+import {createM17Mission,m17BootCheckpoint} from './m17-mission.js?v=pweis-relief-1-shared-plan-v76';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m17-story.js?v=nox-radio-1-veille-1-v3';
 import {createInvestigation} from './investigation-engine.js';
 import {ENQUETES} from './investigation-data.js';
@@ -346,7 +346,7 @@ function changeView(next=view==='fps'?'third':'fps'){
  if(xr?.active)return false;
  const selected=normalizeView(next);
  if(!playerRig&&selected==='third'){notice('PERSONNAGE SHADOW UNIT EN COURS DE CHARGEMENT');return false;}
- const prior=view;view=selected;savePreferredView(view);snapCamera();
+ const prior=view;if(view!==selected){resetFPSCameraMotion(camera);resetShoulderBoom(camera);resetCampaignHeroMotion(game);}view=selected;savePreferredView(view);snapCamera();
  // A paused view switch can render before another game tick. Pose once at the
  // actual current location; never advance the physics clock or a hidden stride.
  if(prior!==view&&view==='third'&&!running)updateSoldier(1/60,false,false,false,false,true);
@@ -481,12 +481,10 @@ function gameTick(dt){
  if(combatHud?.isOpen){playerCover.show(false);heldFire=false;firePressQueued=false;keys.clear();fireInput.reset();touchControls?.reset();combatHud.update(game);return;}
  const touch=touchControls?.state||{x:0,z:0,lookX:0,lookY:0,fire:false,aim:false};
  const sensitivity=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
- yaw-=(controls.lookX*1.8+touch.lookX*1.8)*sensitivity*dt;
- pitch=clamp(pitch-(controls.lookY+touch.lookY)*1.35*sensitivity*dt,-.85,.7);
- yaw-=(touch.lookDX||0)*TOUCH_LOOK_YAW*sensitivity;pitch=clamp(pitch-(touch.lookDY||0)*TOUCH_LOOK_PITCH*sensitivity,-.85,.7);touch.lookDX=touch.lookDY=0;
- yaw-=(touchControls?.step(dt)||0)*TOUCH_LOOK_HOLD*sensitivity; // Rotation continue, controle tactile iPhone
+ const goldLook=campaignGoldLook(yaw,pitch,{controls,touch,orbit:touchControls?.step(dt)||0,dt,sensitivity});
+ yaw=goldLook.yaw;pitch=goldLook.pitch;
  yaw=meleeCameraYaw(game,yaw,dt);
- const x=controls.moveX+touch.x,z=controls.moveZ+touch.z;
+ const goldMove=campaignGoldMove(controls,touch),x=goldMove.x,z=goldMove.z;
  const aiming=!!weaponOptic(game.weapon)&&game.reloadRemaining<=0&&(mouseAim||touch.aim||controls.aim);
  aimBlend+=(Number(aiming)-aimBlend)*(1-Math.exp(-dt*14));document.body.classList.toggle('aiming',aiming);
  const sprint=!aiming&&(controls.sprint||touchSprinting||touch.sprint);
@@ -563,7 +561,7 @@ function updateHUD(){
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
  combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...(mission.pweis?.guide||L.guideTarget(mission.stage,game.player))}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 17 · '+(area?.label||'Complexe ORDRE'),detail:mission.pweis?.barrier==='pushing'?'Marchez latéralement pour déplacer le barrage':mission.stageId==='s0-1'&&mission.pweis?.barrier==='released'?'Rejoignez la poignée du barrage':mission.stageId==='s1-1'&&mission.pweis?.kit==='ready'?'Récupérez les secours':mission.stageId==='s3-1'&&mission.pweis?.kit==='carried'?'Déposez la caisse à l’abri des civils':stageInfo?.label||''});
- $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R3 · '+it.label;
+ $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R1 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
  const hold=mission.hold,timer=$('timer');
@@ -623,10 +621,10 @@ function resize(){
 function pauseMission(){playerCover.show(false);heroAudio.stop();cityBed?.mute();
  combatHud?.reset();touchSprinting=false;
  if(!running||paused)return;paused=true;running=false;ambience?.pause?.();cityBed?.mute();heldFire=false;mouseAim=false;firePressQueued=false;fireInput.reset();
- touchControls?.reset();pinkControls.reset();document.exitPointerLock?.();pauseMenu.show();
+ touchControls?.reset();pinkControls.reset();keys.clear();jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;resetFPSCameraMotion(camera);resetShoulderBoom(camera);resetCampaignHeroMotion(game);document.exitPointerLock?.();pauseMenu.show();
 }
 function unpauseMission(){
- if(!paused)return;paused=false;running=true;shade.style.display='none';pauseMenu.hide(false);
+ if(!paused)return;keys.clear();jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;resetFPSCameraMotion(camera);resetShoulderBoom(camera);resetCampaignHeroMotion(game);touchControls?.reset();pinkControls.reset();paused=false;running=true;shade.style.display='none';pauseMenu.hide(false);
  audioReady();
  if(!touchControls?.root&&!xr?.active)canvas.requestPointerLock?.().catch?.(()=>{});
 }
@@ -739,7 +737,7 @@ window.addEventListener('contextmenu',e=>{if(e.target===canvas)e.preventDefault(
 window.addEventListener('mousemove',e=>{
  if(!running||reading||document.pointerLockElement!==canvas)return;
  const sensitivity=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
- yaw-=e.movementX*.004*sensitivity;pitch=clamp(pitch-e.movementY*.004*sensitivity,-.85,.7);
+ const goldPointer=campaignGoldPointer(yaw,pitch,e.movementX,e.movementY,sensitivity);yaw=goldPointer.yaw;pitch=goldPointer.pitch;
 });
 let dragPointer=null,dragX=0,dragY=0;
 window.addEventListener('pointerdown',e=>{
@@ -753,7 +751,7 @@ window.addEventListener('pointerdown',e=>{
 window.addEventListener('pointermove',e=>{
  if(!running||e.pointerId!==dragPointer||document.pointerLockElement===canvas)return;
  const sensitivity=aimSensitivity(weaponOptic(game.weapon)?.magnification,aimBlend);
- yaw-=(e.clientX-dragX)*.004*sensitivity;pitch=clamp(pitch-(e.clientY-dragY)*.004*sensitivity,-.85,.7);dragX=e.clientX;dragY=e.clientY;
+ const goldPointer=campaignGoldPointer(yaw,pitch,e.clientX-dragX,e.clientY-dragY,sensitivity);yaw=goldPointer.yaw;pitch=goldPointer.pitch;dragX=e.clientX;dragY=e.clientY;
 });
 for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{if(e.button===0||e.pointerId===dragPointer){heldFire=false;dragPointer=null;}if(e.button===2)mouseAim=false;});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)heldFire=false;});

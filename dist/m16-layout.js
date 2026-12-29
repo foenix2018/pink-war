@@ -1,3 +1,4 @@
+import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {alpineBedrock,alpineShoulder} from './m16-massif.js?v=cretes-1';
 import {evacColliders} from './m16-evac-plan.js?v=m16-evac-1';
 import {escapeTunnelColliders,escapePlanningReservations} from './m16-escape-tunnel-plan.js?v=m16-escape-1';
@@ -62,7 +63,9 @@ export function walkSurfaces(x,z,t=0){return x>=-190&&x<=190&&z>=-190&&z<=190?[{
 // Presentation height probes need the exact same support IDs and heights,
 // but not the room-by-room acoustic material lookup for each sole vertex.
 export function footSurfaces(x,z){return x>=-190&&x<=190&&z>=-190&&z<=190?[{id:'mountain',height:groundSample(x,z)},...maintenanceUpperSurfaces(x,z),...assautSurfaces(x,z)]:[];}
-export function createTraversal(){const height=(x,z,t,max=Infinity)=>{const ground=x>=-190&&x<=190&&z>=-190&&z<=190?groundSample(x,z):-65;if(max<=ground)return ground;return Math.max(ground,...[...maintenanceUpperSurfaces(x,z),...assautSurfaces(x,z)].filter(p=>p.height<=max).map(p=>p.height));};return{climb:climbMaintenanceLadder,routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,footSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:groundSample}};}
+// One exact heightfield cache per layout module; occupancy is rebuilt for the actual gate state.
+const navigationRaster=makeHeightfieldNavigationRaster(groundSample);
+export function createTraversal(){const height=(x,z,t,max=Infinity)=>{const ground=x>=-190&&x<=190&&z>=-190&&z<=190?groundSample(x,z):-65;if(max<=ground)return ground;return Math.max(ground,...[...maintenanceUpperSurfaces(x,z),...assautSurfaces(x,z)].filter(p=>p.height<=max).map(p=>p.height));};return{climb:climbMaintenanceLadder,routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,footSurfaces,height,traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:groundSample,rasterizeSolid:navigationRaster}};}
 export const areaAt=(x,z)=>(exact(x,z)||near(x,z))?.id||'montagne';
 export const UPPER_RAILS=[],RAILS=[],SLOPE_RAILS=[];
 const S=(id,x,z,y,w,d,h,material)=>({id,x,z,y,w,d,h,material});

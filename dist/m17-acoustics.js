@@ -1,4 +1,4 @@
-import {PROPS,MACHINES,ROOMS,areaAt} from './m17-layout.js';
+import {PROPS,MACHINES,ROOMS,areaAt} from './m17-layout.js?v=shared-navigation-v76';
 import {zoneMix,createRecordedZoneAudio} from './recorded-zone-audio.js';
 const racks=PROPS.filter(p=>p.material==='rack').map(p=>({id:p.id,room:areaAt(p.x,p.z),kind:'server',x:p.x,z:p.z,y:p.y+Math.min(p.h,2.4),r:19,gain:.047,on:['s4-0']}));
 export const SOURCES=Object.freeze([...racks]);

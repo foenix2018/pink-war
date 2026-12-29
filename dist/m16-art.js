@@ -39,7 +39,7 @@ import {applyExteriorAtmosphere,gradeExteriorRock,createBeddingGrade} from './ca
 import {archiveWindow,refugeGateShell} from './m16-refuge-shell.js?v=m16-sans-pancartes-1';
 import {detailPinkEntryProp,mountPinkFront} from './m16-pink-entry-finish.js?v=m16-sas-realisme-1';
 import {dressSasBastion,attachSasGlints} from './m16-sas-bastion-art.js?v=m16-sas-realisme-1';
-import {MEMORY_SKY,paintMemoryDepth} from './m16-memory-depth.js?v=m16-refuge-fenetres-v2';
+import {MEMORY_SKY,paintMemoryDepth} from './m16-memory-depth.js?v=m16-refuge-fenetres-v2-shared-plan-v76';
 import {memoryCeiling} from './m16-fixed-plaques.js';
 import {APRONS,ROOM_FLOORS,PRIMARY_PATH,SECONDARY_TILE,SECONDARY_WIDTH,m16TrailSamples} from './m16-floor-spec.js?v=m16-evac-1';
 import {loadM15Scans} from './m15-scan-materials.js';
@@ -59,7 +59,7 @@ import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation,tickObjectiveStations} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m16-layout.js?v=eau-vents-1';
+import * as L from './m16-layout.js?v=shared-navigation-v76';
 // AEGIS nocturnal siege — authored mobile art kit, instanced solids and texture atlases.
 export function createM16Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,compactGeometry=false,spatialBudget=false,renderer=null,loadHeroTexture,onProgress=()=>{}}={}){
  const low=quality==='low',compact=low||compactGeometry||(mobile&&quality!=='high'),root=new T.Group();root.name='M16 — Ce qui reste de nous';scene.add(root);

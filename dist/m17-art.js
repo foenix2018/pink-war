@@ -17,7 +17,7 @@ import {createRallyHardware} from './m17-rally-hardware.js';
 import {URBAN_ALBEDO} from './urban-surface-palette.js';
 import {gradeExteriorRock,createBeddingGrade} from './campaign-exterior-profiles.js?v=1';
 import {createUprisingArt} from './m17-uprising-art.js';
-import {paintUrbanDepth,paintRuinedRoof} from './m17-urban-depth.js?v=m17-helix-5';
+import {paintUrbanDepth,paintRuinedRoof} from './m17-urban-depth.js?v=m17-helix-5-shared-plan-v76';
 import {cityDoor,cityCeiling,cityTrailPlaque,streetPlaques,urbanDrainLayout} from './m17-city-fixtures.js';
 import {renderFreight} from './m17-freight-yard.js';
 import {PROFILE,INTERIOR,ROAD_WIDTH,ROAD_TILE,SERVICE_WIDTH,SERVICE_TILE,insideFootprint,trailSamples} from './m17-floor-spec.js';
@@ -34,7 +34,7 @@ import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
 import {createObjectiveStation,tickObjectiveStations} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
-import * as L from './m17-layout.js?v=estrade-aegis-17-1';
+import * as L from './m17-layout.js?v=shared-navigation-v76';
 import {zoneOwns,retireLegacyInZones} from './m17-zones.js?v=hf-n17-stream-1';
 // AEGIS uprising — authored mobile art kit, instanced solids and texture atlases.
 export function createM17Art(T,scene,{quality='normal',webgpu=false,characterId='ghju',mobile=false,spatialBudget=false,compactInstances=false,loadHeroTexture,onProgress=()=>{}}={}){

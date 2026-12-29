@@ -13,8 +13,8 @@ import {MEMORY_VIEWS} from './m16-memory-full-plan.js?v=m16-mem-full-1';
 import {MEDICAL_VIEWS} from './m16-medical-plan.js?v=m16-medical-1';
 import {ARCHIVE_LINK_VIEWS} from './m16-archive-link-plan.js?v=m16-archives-coffre-1';
 import {CONCEPT_VIEWS} from './m16-concept-plan.js';
-import * as L from './m16-layout.js?v=eau-vents-1';
-import {createM16Art} from './m16-art.js?v=parvis-1';
+import * as L from './m16-layout.js?v=shared-navigation-v76';
+import {createM16Art} from './m16-art.js?v=parvis-1-shared-plan-v76';
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),mobile=/iPhone|iPad|Android/.test(navigator.userAgent),gpu=q.get('gpu')==='1'||(!mobile&&q.get('gpu')!=='0'&&!!navigator.gpu);
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('Délai graphique dépassé')),ms))]);let T,renderer,canvas=$('world');const status=s=>$('status').textContent=s;
 async function init(){if(gpu){try{status('Initialisation WebGPU…');T=await timeout(import('./vendor/three.webgpu.min.js'),10000);renderer=new T.WebGPURenderer({canvas,antialias:!mobile});await timeout(renderer.init(),7000);return;}catch(e){try{renderer?.dispose()}catch{}const c=canvas.cloneNode();canvas.replaceWith(c);canvas=c;}}

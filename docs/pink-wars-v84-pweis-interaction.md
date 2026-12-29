@@ -1,0 +1,9 @@
+# V84 — PWEIS et interactions cohérentes R1
+
+Issue #87 (ouverte et consultée uniquement). HEAD 5bf4bd708ca0b2b6592fc6e62ccd3de37b4a4c5b. Les entrées réellement actives N1 (reconnexion), N2 (cellules amovibles), N6 (machines), N7 (traces), N8 (identité JANUS), N9 (installations), N10 (archives), N11 (scanner), N12 (réparation), N13 (ventilation/stase), N14 (ascenseur), N15 (thermique), N16 (médical), N17 (secours), N18 (isolement), Sables (lecture des parois), interlude 2 (quais) sont déjà raccordées à des dispositifs PWEIS. Ceci est une lecture de couverture, pas une certification totale ni une fermeture de l’issue.
+
+12 chapitres (3,4,6,7,8,9,11,14,15,16,17,18) : l'indication de commande F / R3 ou F / Rond contredisait le mapping officiel R1. Seule indication corrigée ; l'action tactile, HUD, collisions, sauvegardes et mécanismes restent identiques. Cache-bust d'entrée adapté. N1, N2, N5, N10, N12, N13, N19, prison et planque non modifiés.
+
+Le N20 autonome V81 contient un ancien mapping compressé mais l'importmap redirige réellement les modules contrôleur vers les modules hôtes actuels. Aucune modification du bundle, du mapping, de la caméra ni de ses patchs V77/V81. Le vrai adaptateur hôte level2-input renvoie maintenant interactHeld en plus de l'edge interact (omission confirmée). Cela permet la commande volontaire « Lâcher » du final : 2,2 secondes en continu après relâchement, l'interruption remet le progrès à zéro, aucun maintien en pause/menu/arrière-plan.
+
+19 tests Node réussis sur les modules exacts et le consentement extrait du véritable bundle N20 : R1 edge/maintien, Rond, Carré court/long, Triangle, L1, R3, perte de focus, menu pause, garde consentement, mécanique ascenseur N14, identité JANUS N8, 12 entrées et chemins tactile/HUD. Les routes physiques de bout en bout et un iPhone/manette physiques n’ont pas été testés dans cette passe ciblée. Aucun modèle, aucun versement.

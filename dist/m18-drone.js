@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),mobile=/iPhone|iPad|Android/.test(navigator.userAgent),gpu=q.get('gpu')==='1'||(!mobile&&q.get('gpu')!=='0'&&!!navigator.gpu);
 const useBis=q.get('edition')!=='legacy';
-const L=useBis?await import('./m18bis-campaign-layout.js'):await import('./m18-layout.js');
+const L=useBis?await import('./m18bis-campaign-layout.js?v=nav-v77'):await import('./m18-layout.js');
 document.documentElement.dataset.m18Edition=useBis?'18bis':'legacy';
 $('info').textContent=useBis?'PINK WARS / 18 BIS':'PINK WARS / 18 · ARCHIVE';
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('Délai graphique dépassé')),ms))]);let T,renderer,canvas=$('world');const status=s=>$('status').textContent=s;

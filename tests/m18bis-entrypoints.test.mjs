@@ -17,7 +17,7 @@ test('18bis is the default in campaign, creator inspection and aerial, with expl
 test('the official drone uses the 18bis campaign collision layout and the same scenery builder',()=>{
   const js=read('m18-drone.js');
   assert.match(js,/const useBis=q\.get\('edition'\)!=='legacy';/);
-  assert.match(js,/useBis\?await import\('\.\/m18bis-campaign-layout\.js'\)/);
+  assert.match(js,/useBis\?await import\('\.\/m18bis-campaign-layout\.js\?v=nav-v77'\)/);
   assert.match(js,/useBis\?await \(await import\('\.\/m18-decor\.js'\)\)\.buildM18Blender/);
   assert.match(read('niveau18-drone.html'),/m18-drone\.js\?v=m18bis-toutes-entrees-1/);
 });

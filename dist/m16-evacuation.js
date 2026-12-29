@@ -2,8 +2,8 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createM18Rendu} from './m18-rendu.js';
-import {makeEvacScene} from './m16-evacuation-scene.js';
-import {groundSample} from './m16-layout.js?v=cretes-1';
+import {makeEvacScene} from './m16-evacuation-scene.js?v=shared-plan-v76';
+import {groundSample} from './m16-layout.js?v=shared-navigation-v76';
 import {createElectricPortalSet} from './electric-portal.js';
 import {createLaserFX} from './laser-fx.js';
 import {createLocalAtmosphere} from './local-atmosphere-fx.js';

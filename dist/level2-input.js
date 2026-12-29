@@ -46,7 +46,7 @@ export function createPinkWarsInput(){
    sprint:actions.sprint||held(keys,...PINK_WARS_KEYS.sprint),
    jump:actions.jump||held(keys,...PINK_WARS_KEYS.jump),jumpPressed:edges.has('jump')||repeatCross,
    crouchToggle:edges.has('crouch'),
-   interact:edges.has('interact'),next:edges.has('next'),reload:edges.has('reload'),pause:edges.has('pause'),
+   interact:edges.has('interact'),interactHeld:!!actions.interact,next:edges.has('next'),reload:edges.has('reload'),pause:edges.has('pause'),
    melee:edges.has('melee'),charge:edges.has('charge')
   };
  }

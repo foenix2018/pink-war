@@ -21,7 +21,7 @@ import {createModernSwitch} from './modern-switch.js';
 // CHAPITRE 07 — the forest of the Sources drawn for the combat engine: the world of foret.js (terrain, river and
 // waterfall, ruins, medical centre, cave and relay, remnants, vegetation with levels of detail, hills, sky), plus what a
 // combat page needs: interaction stations, ORDRE portals and an adaptation cue on existing fixtures. Same API as m06-art.js.
-import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, groundHeight, SUN_DIR } from './foret.js?v=m07-nord-breche-1-arcades-est-1-animation-fluide-1-hf-v1-architecture-2-pweis1-tight-v47';
+import { buildForestWorld, CENTRE, COURT, AQUEDUCTS, terrainHeight, waterAt, groundHeight, SUN_DIR } from './foret.js?v=m07-nord-breche-1-arcades-est-1-animation-fluide-1-hf-v1-architecture-2-pweis1-blackout-v74';
 import { createElectricPortal, PORTAL_CLOSE_SECONDS } from './electric-portal.js';
 import { INTERACTIONS, OBJECTIVE_STATIONS, M07_CONTROL_MACHINES, midChapterSpaces } from './m07-layout.js?v=m07-seuil-aval-pweis1';
 
@@ -113,15 +113,15 @@ export function createM07Art(T, scene, { quality = 'normal', webgpu = false, iph
   return {
     root, sun: world.sun, world, openPortal, get ready() { return Promise.all([world.blenderReady,memory.ready,winchReady,valveReady,objects.ready,staticReady,naturalReady,residualReady,cliffReady,architectureReady]).then(()=>{staticKit?.apply();naturalKit?.apply();residualKit?.apply();architecture?.apply();}); },
     build() {},
-    update(t, dt, eye, player) {
+    update(t, dt, eye, player, {worldVisible=true}={}) {
       sensors.update(t);memory.update(t);for(const d of devices.values())d.station?.tick?.(dt);turbinePush?.update(dt);world.grotte?.controlBarrier?.update(dt);
-      const cam = eye?.isCamera ? eye : null;architecture?.update(cam);
-      if (cam && player) forestDepth.update(world.update({time:t,dt,camera:cam,player,aspect:aspect()}));
+      const cam = eye?.isCamera ? eye : null;if(worldVisible)architecture?.update(cam);
+      if (cam && player) forestDepth.update(world.update({time:t,dt,camera:cam,player,aspect:aspect(),worldVisible}));
       for (let i = portals.length - 1; i >= 0; i--) {
         const p = portals[i]; p.age += dt; const end = p.charge + p.hold, closingAge = p.age >= end ? p.age - end : null;
         if (closingAge !== null && !p.closing) { p.closing = true; onPortalClose(p.group.position); }
         if (eye?.position) p.group.lookAt(eye.position.x, p.group.position.y, eye.position.z);
-        p.effect.update(t, { age: p.age, closingAge });
+        if(worldVisible)p.effect.update(t, { age: p.age, closingAge });
         if (closingAge !== null && closingAge >= PORTAL_CLOSE_SECONDS) { p.effect.dispose(); portals.splice(i, 1); }
       }
       learnt.level=Math.max(0,learnt.level-dt*.24);

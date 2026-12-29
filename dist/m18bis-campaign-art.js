@@ -1,6 +1,6 @@
 import {createHelixTestimony} from './m18-helix-testimony.js?v=blender-synoptic-1';
 import {buildM18Blender,PORTE,porteOuverture} from './m18-decor.js';
-import {INTERACTIONS,EXPLORATION_LOGS} from './m18bis-campaign-layout.js';
+import {INTERACTIONS,EXPLORATION_LOGS} from './m18bis-campaign-layout.js?v=nav-v77';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {automaticStage} from './campaign-zone-progression.js';
 import {createLocalDefenseVisual} from './m18-pweis-render.js?v=1';

@@ -42,10 +42,13 @@ test('the blackout is confined to the cave with the manual lamp off',async()=>{
  const code=await readFile(new URL('../dist/niveau7.js',import.meta.url),'utf8');
  const gate=code.match(/function sceneForPlayer\(\)\{([^}]+)\}/)[1];
  const outside={},black={};
- const render=Function('game','lampMode','L','caveBlackout','scene',gate);
+ const render=Function('game','lampMode','L','caveBlackout','scene','veilleDock',gate);
  for(const room of ['lisiere','grotte','centre']){
   const L={areaAt:()=>room};
   for(const mode of ['off','on'])
-   assert.equal(render({player:{x:1,z:2}},mode,L,black,outside),room==='grotte'&&mode==='off'?black:outside);
+   assert.equal(render({player:{x:1,z:2}},mode,L,black,outside,()=>null),room==='grotte'&&mode==='off'?black:outside);
  }
+ const L={areaAt:()=> 'grotte'},game={player:{x:1,z:2}};
+ assert.equal(render(game,'off',L,black,outside,()=>({inside:()=>true,snapshot:()=>({power:1})})),outside);
+ assert.equal(render(game,'off',L,black,outside,()=>({inside:()=>true,snapshot:()=>({power:0})})),black);
 });

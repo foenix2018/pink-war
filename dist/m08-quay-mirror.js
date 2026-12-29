@@ -3,12 +3,22 @@ import {createJanusWetTexture} from './m08-reference-finish.js';
 
 const FLOOR=.027;
 export const QUAY_MIRROR_AREA=Object.freeze({x1:1,x2:79,z1:52,z2:96});
-export function planQuayMirror(eye,renderer,{low=false}={}){
+export function planQuayMirror(eye,renderer,{low=false,compact=false}={}){
  const area=QUAY_MIRROR_AREA;
  const inside=!!eye&&eye.y>FLOOR+.20&&eye.y<9&&eye.x>=area.x1-6&&eye.x<=area.x2+16&&eye.z>=area.z1-9&&eye.z<=area.z2+2;
  const allowed=inside&&!renderer?.xr?.isPresenting&&renderer?.frameBudget?.quality?.()!=='performance';
  return {active:!!(allowed&&renderer?.isWebGLRenderer),
-  width:low?320:640,height:low?200:360,proxyLimit:low?38:64,triangleLimit:low?42000:78000,step:low?.12:.08};
+  width:low?320:compact?480:640,height:low?200:compact?270:360,proxyLimit:low?38:compact?48:64,triangleLimit:low?42000:compact?56000:78000,step:low?.12:compact?.105:.08};
+}
+
+// The reflection only needs the original instance buffers on a frame
+// where a fresh proxy image is actually rendered. The primary view still
+// packs its own visible instances after that separate reflection pass.
+export function quayMirrorNeedsRefresh(plan,visible,t,clock,movement2){
+ return !!plan.active&&!(visible&&t>=clock&&t-clock<plan.step&&movement2<.30);
+}
+export function janusViewPassPolicy({xr=false,shadow=false,mirrorRefresh=false}={}){
+ return {restoreSource:!!(xr||shadow||mirrorRefresh),packPrimary:!xr&&!shadow};
 }
 
 // Reflect the viewing rays across the horizontal water film. Clip below the
@@ -28,18 +38,18 @@ export function setQuayMirrorLens(T,virtual,camera){
  virtual.projectionMatrixInverse.copy(virtual.projectionMatrix).invert();
  return true;
 }
-export function attachQuayMirror(T,root,{low,webgpu}={}){
+export function attachQuayMirror(T,root,{low,webgpu,compact=false}={}){
  const a=QUAY_MIRROR_AREA;
  const plate=new T.PlaneGeometry(a.x2-a.x1,a.z2-a.z1).rotateX(-Math.PI/2);
  const grain=createJanusWetTexture(T,'surface');
  const screenMatrix=new T.Matrix4(),cache=new WeakMap(),previous=new T.Vector3(Infinity,Infinity,Infinity);
- const budget=planQuayMirror(null,null,{low});
+ const budget=planQuayMirror(null,null,{low,compact});
  const proxy=createReflectionScene(T,{objectLimit:budget.proxyLimit,triangleLimit:budget.triangleLimit});
  let target=null,mesh=null,marker=null,R=null,material,clock=-Infinity,frames=0;
  function installNative(){
   const S=T.TSL;
   if(!S?.reflector||!T.MeshBasicNodeMaterial)return false;
-  R=S.reflector({resolutionScale:low?.16:.26,bounces:false,generateMipmaps:false});
+  R=S.reflector({resolutionScale:low?.16:compact?.21:.26,bounces:false,generateMipmaps:false});
   marker=R.target;marker.position.y=FLOOR;marker.rotation.x=-Math.PI/2;root.add(marker);
   const base=R.reflector,original=base.updateBefore;
   base.getVirtualCamera=c=>bareReflectionCamera(T,c,base.virtualCameras);
@@ -96,15 +106,22 @@ export function attachQuayMirror(T,root,{low,webgpu}={}){
  mesh=new T.Mesh(plate,material);mesh.position.set((a.x1+a.x2)/2,FLOOR,(a.z1+a.z2)/2);mesh.name='JANUS / reflet du quai';
  mesh.userData.noWorldShadow=true;mesh.visible=false;mesh.renderOrder=1;root.add(mesh);
  const vp=new T.Vector4(),sc=new T.Vector4();
+ const currentEye=new T.Vector3();
+ function willRender(r,camera,t){
+  if(native||!camera)return false;
+  const eye=camera.getWorldPosition(currentEye),plan=planQuayMirror(eye,r,{low,compact});
+  return quayMirrorNeedsRefresh(plan,mesh.visible,t,clock,previous.distanceToSquared(eye));
+ }
+
  function render(r,scene,camera,t){
   const eye=camera.getWorldPosition(new T.Vector3());
-  const plan=planQuayMirror(eye,r,{low});
+  const plan=planQuayMirror(eye,r,{low,compact});
   if(native){
    mesh.visible=!r.xr?.isPresenting&&r.frameBudget?.quality?.()!=='performance'&&eye.y<9&&eye.y>.3&&eye.x>a.x1-5&&eye.x<a.x2+12&&eye.z>a.z1-8&&eye.z<a.z2+2;
    return mesh.visible;
   }
   if(!plan.active){mesh.visible=false;return false;}
-  if(mesh.visible&&t>=clock&&t-clock<plan.step&&previous.distanceToSquared(eye)<.30)return true;
+  if(!quayMirrorNeedsRefresh(plan,mesh.visible,t,clock,previous.distanceToSquared(eye)))return true;
   const v=bareReflectionCamera(T,camera,cache);
   if(!setQuayMirrorLens(T,v,camera)){mesh.visible=false;return false;}
   // Use only bounded opaque proxies and original sky. No second shadow pass.
@@ -124,7 +141,7 @@ export function attachQuayMirror(T,root,{low,webgpu}={}){
   screenMatrix.multiplyMatrices(v.projectionMatrix,v.matrixWorldInverse);previous.copy(eye);clock=t;mesh.visible=true;frames++;
   return true;
  }
- return {render,mesh,stats:()=>({frames,active:mesh.visible,backend:native?'webgpu':'webgl',...proxy.stats(),width:target?.width??0}),
+ return {render,willRender,mesh,stats:()=>({frames,active:mesh.visible,backend:native?'webgpu':'webgl',...proxy.stats(),width:target?.width??0}),
   dispose(){mesh.removeFromParent();marker?.removeFromParent();plate.dispose();grain.dispose();material.dispose();target?.dispose();R?.dispose();proxy.dispose();}};
 }
 

@@ -1,3 +1,4 @@
+import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {mergeCampaignSquads,mergeReserveFront} from './campaign-wave-rhythm.js';
 import {lateRoomShotCollisions} from './late-room-shot-collisions.js';
 import {frontageCollisions} from './m17-liberation-frontage.js';
@@ -42,15 +43,17 @@ export function walkSurfaces(x,z,t=0){
  if(x<-66.4||x>-57.48||z<39.47||z>53.53)return [base];
  return [base,...AEGIS_STAGE_SURFACES.filter(a=>insideRect(a,x,z))];
 }
-export function createTraversal(){
- const height=(x,z,time=0,max=Infinity)=>{
+// The same immutable heightfield is used by every traversal instance.
+const height=(x,z,time=0,max=Infinity)=>{
   if(x<-190||x>190||z<-190||z>190)return -65;
   const base=groundSample(x,z);
   if(x<-66.4||x>-57.48||z<39.47||z>53.53)return base;
   return AEGIS_STAGE_SURFACES.reduce((h,a)=>insideRect(a,x,z)&&a.height<=max?Math.max(h,a.height):h,base);
- };
+};
+const navigationRaster=makeHeightfieldNavigationRaster(height);
+export function createTraversal(){
  return {routes:[],lifts:[],bounds:{min:-190,max:190},surfaces:walkSurfaces,height,
- traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height}};
+ traceGround:(a,b)=>heightfieldHit(a,b,groundSample,GROUND_GRID),routeForSurface:()=>null,maxMoveStep:.055,navigation:{edge:-189,size:190,surface:height,rasterizeSolid:navigationRaster}};
 }
 export const areaAt=(x,z)=>(exact(x,z)||near(x,z))?.id||'montagne';
 export const UPPER_RAILS=[],RAILS=[],SLOPE_RAILS=[];

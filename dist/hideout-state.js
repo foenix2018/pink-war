@@ -1,3 +1,4 @@
+import {prisonHistorySuffix} from './prison-story-continuity.js?v=83';
 import {cycleEnforced,finishRefugeMission,readRefugeCycle} from './refuge-mission-cycle.js';
 import {ECLIPSE_SLOT} from './eclipse-knife.js';
 import {appendMissionQuality} from './mission-quality.js';
@@ -113,7 +114,7 @@ export function chapterURL(level,{characterId='ghju',renderer=null,resume=false,
  if(!CHAPTER_ROUTES[level])return null;
  const q=new URLSearchParams({character:heroOf(characterId),source:'campaign',autostart:'1'});if(Number(level)===1)q.set('official','1');if(resume)q.set('resume','1');if(renderer==='webgl')q.set('renderer','webgl');return './'+CHAPTER_ROUTES[level]+'?'+appendMissionQuality(q,quality);
 }
-export function historyForHero(profile){return HIDEOUT_HISTORY.filter(e=>profile.completed.includes(e.level)).map(e=>({...e,text:e.level===2?e.text+(profile.choice==='proof'?' Les archives HELIX ont été protégées : les six caisses ont été sorties du convoi 03.':profile.choice==='escort'?' Les prisonniers du convoi 03 ont été libérés. Les six caisses HELIX n’ont pas été emportées.':''):e.text}));}
+export function historyForHero(profile,storage=storageOrNull()){return HIDEOUT_HISTORY.filter(e=>profile.completed.includes(e.level)).map(e=>({...e,text:e.level===2?e.text+(profile.choice==='proof'?' Les archives HELIX ont été protégées : les six caisses ont été sorties du convoi 03.':profile.choice==='escort'?' Les prisonniers du convoi 03 ont été libérés. Les six caisses HELIX n’ont pas été emportées.':''):e.level===13?e.text+prisonHistorySuffix(storage):e.text}));}
 export function serviceRefugeSuitShield(game,{storage=storageOrNull()}={}){
  if(!game?.inHideout||game.refugeSuitWorn!==false||!(game.shieldCapacity>0)||
     !Number.isFinite(game.player?.shield)||game.player.shield>=game.shieldCapacity)return false;

@@ -4,7 +4,7 @@ import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progressi
 import {usesStation} from './m16-objectives.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m17-layout.js?v=estrade-aegis-17-1';
+import * as L from './m17-layout.js?v=shared-navigation-v76';
 import {VEILLE_POST,posteBox} from './m17-veille.js';
 import {createReliefProgress} from './m17-relief-local.js?v=1';
 const noop=()=>{};

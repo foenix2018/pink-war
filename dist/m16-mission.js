@@ -4,7 +4,7 @@ import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progressi
 import {usesStation} from './m16-objectives.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m16-layout.js?v=cretes-1';
+import * as L from './m16-layout.js?v=shared-navigation-v76';
 import {createMedicalAccess} from './m16-pweis-local.js?v=1';
 const noop=()=>{};
 export function createM16Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,campaign=false,pweisEnabled=false}={}){
@@ -13,10 +13,21 @@ export function createM16Mission({game,characterId='ghju',hooks={},storage=globa
  const done=new Set(),reads=new Set(),groups=new Map(),local=createMedicalAccess(pweisEnabled);let stage=0,completed=false,hold=null,serial=16000,resonance=false;
  const key=(campaign?'pink-wars-m16-checkpoint-v1-':'pink-wars-preview-m16-checkpoint-v1-')+characterId;
  const save=()=>{try{storage?.setItem(key,JSON.stringify({version:1,stage,done:[...done],reads:[...reads]}));}catch{}};
- function world(){const gateOpen=done.has('gate');const cols=L.buildCollisions({gateOpen});game.replaceObstacles(cols);h.setObstacles(cols);h.setDoor(L.GATE.id,gateOpen);h.setLine(!done.has('seal'));}
+ let lastGate=null,lastWorld=null;
+ // Only the gate changes physical layout. Previously every narrative goal
+ // rebuilt the entire 2,600+ collider map and all enemy navigation grids.
+ // Keep the environment/event hooks current, but rebuild physics only on
+ // an actual gate change, checkpoint restore, or external world replacement.
+ function world(force=false){const gateOpen=done.has('gate');
+  if(force||lastGate!==gateOpen||lastWorld!==game.obstacles){
+   const cols=L.buildCollisions({gateOpen});game.replaceObstacles(cols);
+   lastGate=gateOpen;lastWorld=game.obstacles;h.setObstacles(cols);
+  }
+  h.setDoor(L.GATE.id,gateOpen);h.setLine(!done.has('seal'));
+ }
  function place(p){Object.assign(game.player,{x:p.x,z:p.z,elevation:game.surfaceHeight(p.x,p.z,game.time,p.y+.3),grounded:true,verticalSpeed:0,yaw:p.yaw||0});}
  function setResonance(on){if(resonance===on)return;resonance=on;h.resonance(on);if(!on){if(game.companionWard?.resonance)game.companionWard=null;game.companionAmplifyUntil=Math.min(game.companionAmplifyUntil||0,game.time);}}
- function fresh(cp){game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:16});game.enableArmorShield();game.enableProjectedShields();game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();hold=null;local.reset(done);h.pweis(local.snapshot());setResonance(false);h.clear();world();place(cp);for(const p of L.SUPPLIES){const y=L.createTraversal().height(p.x,p.z,0,p.y+.3);if(y>=0)game.addPickup({...p,y,id:game.nextId++,until:Infinity});}}
+ function fresh(cp){game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:16});game.enableArmorShield();game.enableProjectedShields();game.ownedWeapons=new Set([game.weaponIndex,0,1,2,3,4,9,10].filter(i=>weaponAllowedForCharacter(i,characterId)));game.ammo=WEAPONS.map(w=>w.capacity);game.spawned=0;game.nextWave=Infinity;game.toSpawn=0;game.spawnTimer=Infinity;groups.clear();hold=null;local.reset(done);h.pweis(local.snapshot());setResonance(false);h.clear();world(true);place(cp);for(const p of L.SUPPLIES){const y=L.createTraversal().height(p.x,p.z,0,p.y+.3);if(y>=0)game.addPickup({...p,y,id:game.nextId++,until:Infinity});}}
  const alive=id=>(groups.get(id)||[]).filter(i=>game.enemies.some(e=>e.id===i&&e.hp>0)).length;
  function deploy(id,units=L.ENCOUNTERS[id]||[],extra=false){if(groups.has(id)&&!extra)return;const ids=extra?[...(groups.get(id)||[])]:[];game.wave=16;if(!Number.isFinite(game.spawned))game.spawned=0;
   for(const u of units){game.toSpawn=1;game.activePortals=[{id:serial++,x:u.x,z:u.z,yaw:0,openedAt:game.time}];const old=game.enemies.length;game.spawnEnemy();const e=game.enemies.at(-1);if(!e||game.enemies.length===old)continue;configureUnit(e,u,16);const floor=game.surfaceHeight(u.x,u.z,game.time,u.y+.3);e.x=u.x;e.z=u.z;e.elevation=floor+(u.form==='probe'?3.2:0);e.homeHeight=floor;e.lastKnownHeight=game.player.elevation;e.awareness='search';e.alertedUntil=game.time+10;e.m16Group=id;if(u.patrolRoute){assignAuthoredRound(e,u.patrolRoute);e.lastKnownHeight=floor;}ids.push(e.id);}

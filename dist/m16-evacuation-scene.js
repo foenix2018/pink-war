@@ -1,4 +1,4 @@
-import * as L from './m16-layout.js?v=cretes-1';
+import * as L from './m16-layout.js?v=shared-navigation-v76';
 import {alpineSurface} from './m16-massif.js?v=cretes-1';
 import {renderM16Evac} from './m16-evac-art.js?v=baie-aegis-1';
 import {geometryKey,eligibleN16Residual} from './m16-residual-rules.js?v=2';

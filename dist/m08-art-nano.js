@@ -23,7 +23,7 @@ import {attachArchiveBeams,makeArchiveGrille,renderArchiveHD} from './m08-archiv
 import {makeJanusRainQuery,partitionJanusPieces,makeJanusLightRank,janusRackClusters,archiveRackVisible} from './m08-render-cost.js?v=4';
 import {planJanusWeatherRoof,rainCabinCovers,renderJanusWeatherRoof,updateJanusRainStreaks} from './m08-weatherproof.js?v=2';
 import {attachVesperLowMist,JANUS_CITY_FOG} from './m08-vesper-low-mist.js?v=2';
-import {attachQuayMirror,createQuayRainNormal} from './m08-quay-mirror.js?v=3';
+import {attachQuayMirror,createQuayRainNormal} from './m08-quay-mirror.js?v=4-quay-view';
 import {attachJanusSpecular,createJanusWetTexture,renderJanusReferenceDetails} from './m08-reference-finish.js?v=quay-doors-1';
 import {createJanusNight,attachJanusBanks,attachJanusContacts,renderJanusWallPractical} from './m08-night-lighting.js?v=architecture-1';
 import {createArchitecturalGlazing} from './architectural-glazing.js?v=1';
@@ -104,7 +104,7 @@ const TAU = Math.PI * 2;
 const seeded = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 function canvasTexture(T, w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
 
-export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPortalClose=()=>{}, accent = 0xff6fb4 } = {}) {
+export function createM08Art(T, scene, { quality = 'normal', webgpu=false, compactMirror=false, onPortalClose=()=>{}, accent = 0xff6fb4 } = {}) {
   const low = quality === 'low', rng = seeded(606);
   const rainWater=createWorldEffects(T,{webgpu,low});
   const root = new T.Group(); root.name = 'M08 / Les ordres de JANUS'; scene.add(root);
@@ -1290,7 +1290,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
       mist=attachJanusBanks(T,root,low);
       cityMist?.dispose();cityMist=attachVesperLowMist(T,root,{low});
       specular?.dispose();specular=attachJanusSpecular(T,root,low);
-      quayMirror?.dispose();quayMirror=attachQuayMirror(T,root,{low,webgpu});
+      quayMirror?.dispose();quayMirror=attachQuayMirror(T,root,{low,webgpu,compact:compactMirror});
       neons.meshes(); neons.build(); flushGeometry(); flushPieces();
     },
     update(t, dt, eye, player) {
@@ -1319,6 +1319,7 @@ export function createM08Art(T, scene, { quality = 'normal', webgpu=false, onPor
     collectGuardParts(id,parts){return augmentedGuards?.collect(id,parts);},
     resetGuards(){augmentedGuards?.reset();},
     updateWatchAccess(states){watchAccessArt?.update(states);},
+    needsQuayReflection(renderer,eye,t){return quayMirror?.willRender(renderer,eye,t)??false;},
     prepareQuayReflection(renderer,eye,t){
       const reflect=quayMirror?.render(renderer,scene,eye,t);
       specular?.update(mood.stats().zone,eye.position,reflect?.44:1);

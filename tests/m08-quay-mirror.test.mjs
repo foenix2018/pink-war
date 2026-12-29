@@ -34,3 +34,39 @@ test('normal map gives vertical rain variation but never changes the surface geo
  const root=new T.Group(),m=attachQuayMirror(T,root,{low:true,webgpu:false});
  assert.equal(root.children.length,1);assert(!m.stats().active);m.dispose();assert.equal(root.children.length,0);
 });
+
+import {quayMirrorNeedsRefresh,janusViewPassPolicy} from '../dist/m08-quay-mirror.js';
+import {createCampaignInstanceViewBudget} from '../dist/campaign-instance-view-budget.js';
+test('phone mirror keeps wet reflections with bounded resolution; full desktop and low unchanged',()=>{
+ const r={isWebGLRenderer:true,xr:{isPresenting:false}},eye={x:31,y:1.62,z:70};
+ const large=planQuayMirror(eye,r),compact=planQuayMirror(eye,r,{compact:true}),low=planQuayMirror(eye,r,{low:true,compact:true});
+ assert.equal(large.width*large.height,230400);assert.equal(compact.width*compact.height,129600);
+ assert.equal(1-(compact.width*compact.height)/(large.width*large.height),.4375);assert.equal(compact.triangleLimit,56000);
+ assert.ok(low.width<compact.width&&compact.active&&compact.step>large.step);
+ assert(!planQuayMirror(eye,{...r,xr:{isPresenting:true}},{compact:true}).active);
+});
+test('cached reflection does not restore buffers; fresh reflection does, primary packing remains active',()=>{
+ const plan=planQuayMirror({x:31,y:1.62,z:70},{isWebGLRenderer:true},{compact:true});
+ const cached=quayMirrorNeedsRefresh(plan,true,1.02,1,.04);
+ assert(!cached);assert(quayMirrorNeedsRefresh(plan,true,1.12,1,.04));
+ assert(quayMirrorNeedsRefresh(plan,true,1.02,1,.31));assert(quayMirrorNeedsRefresh(plan,false,1,1,0));
+ assert(!quayMirrorNeedsRefresh({...plan,active:false},false,3,1,1));
+ assert.deepEqual(janusViewPassPolicy({mirrorRefresh:cached}),{restoreSource:false,packPrimary:true});
+ assert.deepEqual(janusViewPassPolicy({mirrorRefresh:true}),{restoreSource:true,packPrimary:true});
+ assert.deepEqual(janusViewPassPolicy({shadow:true,mirrorRefresh:true}),{restoreSource:true,packPrimary:false});
+ assert.deepEqual(janusViewPassPolicy({xr:true}),{restoreSource:true,packPrimary:false});
+});
+test('reflective quay with repeated fresh/cached frames keeps full reflection input and packs every primary frame',()=>{
+ const r={isWebGLRenderer:true},eye={x:31,y:1.62,z:70},plan=planQuayMirror(eye,r,{compact:true});
+ const root=new T.Group(),g=new T.BoxGeometry(1,1,1,5,5,5),mat=new T.MeshStandardMaterial(),o=new T.InstancedMesh(g,mat,180);
+ o.userData.campaignStaticView=true;for(let i=0;i<180;i++){const t=i*2*Math.PI/180;o.setMatrixAt(i,new T.Matrix4().makeTranslation(Math.cos(t)*45,0,Math.sin(t)*45));}
+ root.add(o);const original=o.instanceMatrix.array.slice(),camera=new T.PerspectiveCamera(70,852/393,.06,300);camera.lookAt(0,0,-1);camera.updateMatrixWorld(true);
+ const budget=createCampaignInstanceViewBudget(T,root);let clock=-Infinity,refreshes=0,packed=0,oldPrimary=0;
+ for(let f=0;f<60;f++){const t=f/60,refresh=quayMirrorNeedsRefresh(plan,refreshes>0,t,clock,0),p=janusViewPassPolicy({mirrorRefresh:refresh});
+  if(p.restoreSource)budget.restore();
+  if(refresh){assert.equal(o.count,180);assert.deepEqual(o.instanceMatrix.array,original);clock=t;refreshes++;}
+  budget.update(camera,p.packPrimary);assert(o.count<180);packed+=o.count;oldPrimary+=180;
+ }
+ assert.equal(refreshes,9);assert.ok(packed<oldPrimary*.65);budget.restore();assert.deepEqual(o.instanceMatrix.array,original);
+ console.log('quay fixture:',{reflectionFrames:refreshes,mainInstancesBefore:oldPrimary,mainInstancesAfter:packed,ratio:packed/oldPrimary});
+});
