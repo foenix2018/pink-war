@@ -277,7 +277,7 @@ export function createM09Art(T,scene,{quality='normal',webgpu=false,onPortalClos
    mesh.visible=dx*dx+dz*dz<(mesh.visible?78:72)**2;
   }
   const target=irrigation?1:.28,k=Math.max(0,Math.min(dt,.1))*.42;irrigationFlow+=Math.sign(target-irrigationFlow)*Math.min(Math.abs(target-irrigationFlow),k);irrigationTime+=Math.max(0,dt)*irrigationFlow;irrigationCascade.material.opacity=.85*irrigationFlow;irrigationCascade.update(irrigationTime);
-  cascade.update(t);waterFX.update(t,eye?.position);coreLight.intensity=(janus?1900:690)*(1+Math.sin(t*1.7)*.035);
+  cascade.update(t);waterFX.update(t,eye?.position);displays.tick(dt);coreLight.intensity=(janus?1900:690)*(1+Math.sin(t*1.7)*.035);
   for(const v of devices.values()){
    const shown=v.available||v.done, color=v.done?0x85e3b1:0xff6cb4;
    if(v.group.visible!==shown){v.group.visible=shown;deviceVisualWrites.visibility++;}

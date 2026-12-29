@@ -1,3 +1,4 @@
+import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {awaitM15StartupStage as awaitStage} from './m15-startup-budget.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(17);
@@ -181,7 +182,7 @@ function renderUprisingSubtitle(){
 }
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
- if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:lineSeconds(line.text)};drawSubtitle(subtitle);}
+ if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:campaignVoiceSeconds(line,lineSeconds(line.text))};drawSubtitle(subtitle);}
  const box=$('subtitle');box.style.display='none';
  comms.update(dt,{xr:!!xr?.active,hidden:!!reading});
  if(subtitlePlane)subtitlePlane.visible=!!(subtitle&&xr?.active&&!reading);

@@ -1,5 +1,5 @@
 import { SENTINEL_HALL } from './m19bis-sentinel-plan.js';
-import { ordreEncounter } from './m19-confrontation.js';
+import { ORDRE_FILM_DURATION,ordreFilmEncounter } from './m19-ordre-cinematic.js';
 import { ORDRE_DISPLAY_RISE, ORDRE_DISPLAY_SCALE } from './m19-ordre-chamber.js';
 
 const {y,z}=SENTINEL_HALL;
@@ -37,11 +37,16 @@ export function ordreWalk(x,zz){
 export function ordreNear(player,site){
  return Math.abs(player.elevation-y)<.85&&Math.hypot(player.x-site.x,player.z-site.z)<site.radius;
 }
+// The entrance is the actual room threshold, not the earlier hall/relay.
+export function ordreEntryReady(player,{hallDone=false,ordreDone=false,mode='walk',paused=false,active=false}={}){
+ return !!player&&hallDone&&!ordreDone&&!paused&&!active&&mode==='walk'&&
+  Math.abs(player.elevation-y)<.85&&player.x>=ORDRE_ROOM.threshold+.35&&player.x<ORDRE_ROOM.end-1&&Math.abs(player.z-z)<12.6;
+}
 export function createOrdreVisit(){
  let time=0,active=false,complete=false,access=0;
  const gate=solid('herse-du-seuil-ordre',354.43,z,.18,4.19,y,7.12);
  function sync(){gate.y=y+8.20*access*access*(3-2*access);}
- const duration=19.25;
+ const duration=ORDRE_FILM_DURATION;
  return {
   gate,
   reset(done=false,released=false){complete=active=done;time=done?duration:0;access=released?1:0;sync();},
@@ -51,9 +56,14 @@ export function createOrdreVisit(){
    if(released&&access<1){access=Math.min(1,access+delta/2.5);sync();}
    if(active&&!complete)time=Math.min(duration,time+delta);
   },
+  // A paused/stalled HTML video must never advance the viewing milestone.
+  syncMedia(seconds,mediaDuration){if(!active||complete||!Number.isFinite(seconds)||!(mediaDuration>0))return false;
+   time=Math.max(time,Math.min(duration-.001,Math.max(0,seconds)/mediaDuration*duration));return true;},
+  finishViewing(){if(!active||complete||time>=duration)return false;time=duration;return true;},
+  skip(){if(!active||complete||time>=duration)return false;time=duration;return true;},
   close(){if(!active||time<duration||complete)return false;complete=true;return true;},
   snapshot(reduced=false){
-    const cue=ordreEncounter(active?{name:'arena',total:duration,remaining:duration-time}:null,reduced);
+    const cue=ordreFilmEncounter(active?time:-1,reduced,complete);
     return {active,complete,finished:active&&time>=duration,time,access,gateLift:gate.y-y,cue};
   }
  };

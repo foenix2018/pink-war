@@ -1,3 +1,4 @@
+import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(2);
 import {frameDelta} from './frame-timing.js';
@@ -66,7 +67,7 @@ import {bindViewButton} from './view-options.js';
 import {resolveM01View,keepM01View,m01Shoulder} from './m01bis-view.js';
 import {mountMissionPause} from './mission-pause.js';
 import {missionVRRequested} from './mission-view-continuity.js';
-import {createM02bisPad} from './m02bis-gamepad.js?v=mobility-1-veille-1';
+import {createM02bisPad} from './m02bis-gamepad.js?v=neutral-v58';
 import {DOCK_CONTROL} from './m02bis-dock.js?v=usages-1';
 import {showBisFinale,showBisXRFinale} from './m02bis-finale.js?v=gold-route-2-cycle-1';
 import {M02_CAMPAIGN_KEY,M02_PREVIEW_KEY,readM02CampaignCheckpoint,validateM02CampaignSave} from './m02-campaign-checkpoint.js?v=usages-1-sas-lateral-1';
@@ -179,8 +180,12 @@ function claimVeilleReward(){
 }
 
 const text=(tag,content)=>{const a=document.createElement(tag);a.textContent=content;return a;};
-const lines=id=>linesFor(id,hero).map(l=>l.speaker.name+' : '+l.text);
+const dialogueVoice=createCampaignVoicePlayer({getContext:()=>audioContext,enabled:()=>combatSound&&!document.hidden});
+let pendingVoice=[];
+const lines=id=>linesFor(id,hero).map(l=>{pendingVoice.push(l);return l.speaker.name+' : '+l.text;});
+dialog.addEventListener('close',()=>dialogueVoice.stop());window.addEventListener('pagehide',()=>dialogueVoice.dispose());
 function show(title,stamp,entries){
+ const spoken=pendingVoice.filter(l=>entries.includes(l.speaker.name+' : '+l.text));pendingVoice=[];dialogueVoice.playSequence(spoken);
  if(xr?.active){xr.showJournal({title,stamp,lines:entries.filter(Boolean)});return;}
  dialog.replaceChildren(text('h2',title));
  const s=text('p',stamp);s.className='stamp';dialog.append(s);
@@ -366,6 +371,8 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{mobilityAudio.stop();keys.clear();firing=false;padInput.reset();clearMobilityInput();});
+window.addEventListener('pagehide',()=>padInput.reset());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)padInput.reset();});
 const jumpBtn=$('jump'),crouchBtn=$('crouch');
 jumpBtn.onpointerdown=e=>{e.preventDefault();jumpBtn.setPointerCapture(e.pointerId);touchJump=jumpPressed=true;};
 jumpBtn.onlostpointercapture=()=>{touchJump=false;};
@@ -641,9 +648,9 @@ async function boot(){
  }
  const held=(...k)=>Number(k.some(x=>keys.has(x)));
  function pollPad(dt){
-  let device;try{device=Array.from(navigator.getGamepads?.()||[]).find(g=>g?.connected&&g.axes?.length>=4);}catch{}
+  let devices=[];try{devices=Array.from(navigator.getGamepads?.()||[]);}catch{}
   const openDialog=pauseDialog?.open?pauseDialog:failureUI?.open?failureUI:dialog;
-  const controls=padInput.poll(device,{menu:openDialog.open,hidden:document.hidden,dt});
+  const controls=padInput.poll(devices,{menu:openDialog.open,hidden:document.hidden,focused:!document.hasFocus||document.hasFocus(),dt});
   if(controls.pause){toggleM02Pause();return {...controls,fire:false,jump:false,jumpPressed:false};}
   if(controls.charge)hudAction('charge');if(controls.melee)hudAction('melee');
   if(openDialog.open){

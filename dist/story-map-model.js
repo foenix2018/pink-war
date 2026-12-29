@@ -6,12 +6,13 @@ export const PREQUEL_CARD=Object.freeze({kind:'prequel',key:'prequel',title:'PR�
 const ACT_II_END=STORY_ACTS.find(a=>a.n===2).chapters.at(-1),ACT_III_START=STORY_ACTS.find(a=>a.n===3).chapters[0];
 export const SABLES_CARD=Object.freeze({kind:'interlude',key:'sables-muets',number:1,title:'LES SABLES MUETS',sub:'Désert · ancienne mine · Secteur Zéro',after:ACT_II_END,before:ACT_III_START});
 export const SIGNATURE_CARD=Object.freeze({kind:'interlude',number:2,key:'signature',after:12,before:13,title:'LA SIGNATURE',sub:'Vesper · Centre de tri · Infiltration'});
+export const PRISON_CARD=Object.freeze({kind:'interlude',number:'13A',key:'prix-du-choix',after:13,before:14,title:'LE PRIX DU CHOIX',sub:'Côte et frontière de Vesper · Prison du BIO-LAB'});
 export const COUNTERATTACK_CARD=Object.freeze({kind:'interlude',number:3,key:'ordre-contre-attaque',after:16,before:17,title:'ORDRE CONTRE-ATTAQUE',sub:'Refuge AEGIS · Poste de défense · Siège'});
 export const EPILOGUE_CARD=Object.freeze({kind:'epilogue',key:'epilogue',mode:'epilogue',title:'ÉPILOGUE — LE PREMIER MATIN',sub:'Cinématique finale · l’aube de Vesper'});
 
 /** Ordre du balayage gauche/droite : préquel, chapitres 01 à 20, épilogue. */
-export function buildCards(maps=STORY_MAPS,{interlude=false,signature=false,counterattack=false}={}){
- const specials=[interlude&&SABLES_CARD,signature&&SIGNATURE_CARD,counterattack&&COUNTERATTACK_CARD].filter(c=>c&&maps.some(m=>m.n===c.before));
+export function buildCards(maps=STORY_MAPS,{interlude=false,signature=false,counterattack=false,prison=false}={}){
+ const specials=[interlude&&SABLES_CARD,signature&&SIGNATURE_CARD,prison&&PRISON_CARD,counterattack&&COUNTERATTACK_CARD].filter(c=>c&&maps.some(m=>m.n===c.before));
  return [PREQUEL_CARD,...maps.flatMap(map=>[{kind:'map',key:map.mode,map},...specials.filter(c=>c.after===map.n)]),EPILOGUE_CARD];
 }
 export const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));

@@ -1,6 +1,7 @@
 // A radial, re-scaled dead zone for the LEFT stick only.
 // Keep camera/keyboard/touch/XR policy outside this module.
-export const GAMEPAD_WALK_DEADZONE=.20;
+import {PAD_NEUTRAL_DEADZONE} from './gamepad-neutral.js';
+export const GAMEPAD_WALK_DEADZONE=PAD_NEUTRAL_DEADZONE;
 const clamp=v=>Math.max(0,Math.min(1,Number(v)||0));
 export function gamepadRunBlend(x,z){
  // No boost for pure strafing; preserve the existing backwards speed cap. Keep the longitudinal

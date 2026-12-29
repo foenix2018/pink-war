@@ -38,7 +38,7 @@ import {createKesslerScene,stripLegacyKessler} from './m10-kessler-scene.js?v=17
 import {buildCrownDepth} from './m10-crown-depth.js?v=entry166';
 import {createHelixFloorMaterials,helixCrownPatches,helixParvisPatches,helixDeckPatches,stripHelixDeckTops,stripHelixPadRings} from './m10-floor-finishes.js?v=parvis174';
 import {renderMidChapter} from './mid-chapter-spaces.js';
-import {createObjectiveStation} from './physical-objectives.js';
+import {createObjectiveStation,tickObjectiveStations} from './physical-objectives.js';
 import {createModernSwitch} from './modern-switch.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createMapInfoPanel} from './world-info-panel.js';
@@ -264,7 +264,7 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
    const control=createModernSwitch(T,mount,{y:1.26,z:.024,scale:.66,variant:it.id==='access'?'access':'breaker',id:it.id,label:it.label,low});
    markers.set(it.id,{control,done:false,available:false});continue;
   }
-  const station=createObjectiveStation(T,root,it,{chapter:10,low});markers.set(it.id,{ring:station.lamp,done:false,available:false});
+  const station=createObjectiveStation(T,root,it,{chapter:10,low});markers.set(it.id,{station,ring:station.lamp,done:false,available:false});
  }
  // The old baked feed is replaced by the two actual transmission receivers.
  const ready=(async()=>{
@@ -396,10 +396,10 @@ export function createM10Art(T,scene,{quality='normal',webgpu=false,characterId=
   residual=await prepareN10Residual(T,scene,{low});if(disposed){residual?.dispose();}else if(residual&&!residual.apply())residual.dispose();
   return{...compiled,source:'assets/m10/PinkWars_N10_Couronne_HELIX.blend'};
  })();
- function markDone(id,value=true){const p=markers.get(id);if(p){p.done=value;p.ring?.material.color.setHex(value?0x73e3b5:p.available?0x62dfff:0x526275);p.control?.setState(value,{available:p.available,dt:0});}if(id==='security')base.setConsole('securite',value);if(id==='confinement')base.setConsole('ancrage-est',value);}
+ function markDone(id,value=true){const p=markers.get(id);if(p){p.done=value;if(p.station)p.station.setState(value,p.available,{palette:{done:0x73e3b5,active:0x62dfff,idle:0x526275}});else p.ring?.material.color.setHex(value?0x73e3b5:p.available?0x62dfff:0x526275);p.control?.setState(value,{available:p.available,dt:0});}if(id==='security')base.setConsole('securite',value);if(id==='confinement')base.setConsole('ancrage-est',value);}
  return{root,sun,ready,partner,
   build(collisions){base.build(collisions.filter(c=>!L.isHelixAirfreight(c)&&!c.id?.startsWith('s10-')&&!['verrière laboratoire','linteau laboratoire','paillasse','baies archives','terminal laboratoire','terminal archives','terminal confinement','terminal extraction','rail liaison','rail AEGIS','porte opaque HELIX','support Vigie HELIX','bastion-annexe','poste de recherche'].includes(c.kind)),{deferShuttle:true,deferFountain:true,deferScanners:true,deferSupply:o=>(!labReady&&(isBastionAnnexeFixture(o)||isHelixQuaiObject(o)))||(!labReady&&(isHelixStabilizer(o)||isHelixEdgeFixture(o)))||isHelixHallFixture(o)||isHelixGalleryFixture(o)||(!labReady&&(isHelixLabCrate(o)||isHelixArchiveMarker(o)||isHelixSurete(o))),deferParvis:completedParvis?false:o=>isHelixLobbySkin(o)||isHelixParvisBarrier(o)||isHelixReception(o),dressFilter:o=>!(isBastionAnnexeFixture(o)&&annexe195.replacingFixture(o))&&!(isHelixQuaiObject(o)&&quai194.replacingFixture(o))&&!(isHelixStabilizer(o)&&terraces193.replacingStabilizers)&&!(isHelixEdgeFixture(o)&&terraces193.replacingFixture(o))&&!(surete.replacing&&isHelixSurete(o))&&!(archiveApproach.markerReady&&isHelixArchiveMarker(o))&&!(labApproach.crateReady&&isHelixLabCrate(o))&&!(completedParvis?.envelope&&(isHelixLobbySkin(o)||isHelixParvisBarrier(o)))&&!(completedParvis?.desk&&isHelixReception(o))&&o.kind!=='filter-wall'&&!replKiosk(o)});batching=batchStaticGeometry(T,root);},
-  update(t,dt,camera,player,playback){fountain.update(t,camera?.position);arena.setNearby(player?.x||0,player?.z||0);kessler.update(t,playback?.done,playback?.speaking);base.update(t,dt,camera);accents.update(t,dt,camera?.position);for(const p of doors.values())doorMotion+=applyHelixDoorMotion(p,dt);for(const p of markers.values())p.control?.tick?.(dt);partner.update(t,dt,camera);}
+  update(t,dt,camera,player,playback){fountain.update(t,camera?.position);arena.setNearby(player?.x||0,player?.z||0);kessler.update(t,playback?.done,playback?.speaking);base.update(t,dt,camera);accents.update(t,dt,camera?.position);for(const p of doors.values())doorMotion+=applyHelixDoorMotion(p,dt);for(const p of markers.values())p.control?.tick?.(dt);tickObjectiveStations(markers,dt);partner.update(t,dt,camera);}
   ,setDoor(id,open){if(id==='security')base.setGatesOpen(open);if(id==='bastion-airlock')sasAnnexe.setDoor(open);if(id==='access')accessSignal.color.setHex(open?0x79d9a5:0x80d9ef);const p=doors.get(id);if(p){p.target=open?1:0;p.indicator.color.setHex(open?0x79d9a5:0x80d9ef);}},setLine:on=>base.setAnchorPower(on?1:0),
   callKessler:(name,t)=>kessler.call(name,t),resetKessler:()=>kessler.reset(),
   markDone,setAvailable(ids){const active=new Set(ids);for(const[id,p]of markers){p.available=active.has(id);markDone(id,p.done);}},adapt(){},

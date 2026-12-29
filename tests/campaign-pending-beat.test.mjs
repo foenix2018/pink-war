@@ -29,6 +29,7 @@ test('a completed detour for either character counts, but a partial or malformed
    [creusetSaveKey(hero),{version:2,completed:true},{version:2,checkpoint:'descente',completed:false}],
    ['pink-war-sables-radio-'+hero,{completed:true},{phase:'gallery'}],
    ['pw-signature-1-'+hero,{done:true},{zone:3,done:false}],
+   ['pink-wars-prix-du-choix-'+hero,{version:1,started:true,completed:true},{version:1,started:true,completed:false}],
    ['pink-wars-interlude3-v1-'+hero,{version:1,fini:true},{version:1,vague:2,fini:false}],
   ];
   for(const [i,[key,done,partial]] of saves.entries()){
@@ -40,14 +41,14 @@ test('a completed detour for either character counts, but a partial or malformed
  }
 });
 test('detour destinations preserve hero and graphics, strip debug and old checkpoints',()=>{
- const paths=['/creuset-des-cendres.html','/niveau21.html','/interlude2.html','/planque.html'];
+ const paths=['/creuset-des-cendres.html','/niveau21.html','/interlude2.html','/interlude-prix-du-choix.html','/planque.html'];
  for(const h of ['ghju','lylu'])for(const [i,b] of CAMPAIGN_BEATS.entries()){
   const u=new URL(campaignBeatURL(b,h,'?renderer=webgl&quality=high&debug=1&resume=0',store()),'https://example.test');
   assert.equal(u.pathname,paths[i]);
-  for(const [k,v] of Object.entries({character:h,renderer:'webgl',quality:'high'}))assert.equal(u.searchParams.get(k),v);
-  assert.equal(u.searchParams.get('debug'),null);assert.equal(u.searchParams.get('resume'),null);
+  for(const [k,v] of Object.entries({character:b.key==='prix-du-choix'?'lylu':h,renderer:'webgl',quality:'high'}))assert.equal(u.searchParams.get(k),v);
+  assert.equal(u.searchParams.get('debug'),null);assert.equal(u.searchParams.get('resume'),b.key==='prix-du-choix'?'1':null);if(b.key==='prix-du-choix')assert.equal(u.searchParams.get('returnCharacter'),h);
  }
- const b=CAMPAIGN_BEATS[3],key='pink-wars-interlude3-v1-ghju';
+ const b=CAMPAIGN_BEATS[4],key='pink-wars-interlude3-v1-ghju';
  assert.match(campaignBeatURL(b,'ghju','',store({[key]:JSON.stringify({version:1,vague:2})})),/^\.\/interlude3\.html\?/);
 });
 test('real entry, map and refuge use the gate; refuge opens the playable prequel and written reports retain special routes',()=>{

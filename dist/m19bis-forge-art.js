@@ -256,7 +256,7 @@ export function buildForge(T,world,M,surfaces,{low=false}={}){
  const top=new T.Mesh(bevelBox(4.10,.43,2.0,.13,1),mats.iron);shuttle.add(top);
  const crate=new T.Mesh(bevelBox(3.55,.97,2.25,.18,1),mats.skin);crate.position.y=-3.05;shuttle.add(crate);
  for(const x of [-1.42,1.42])for(const z of [-.56,.56]){const l=new T.Mesh(limb([x,-.15,z],[x,-2.62,z],.043,.051,6),mats.gold);shuttle.add(l);}
- const control=buildForgeControl(T,root,FORGE_CONSOLE,d.y,{box,rod});
+ const control=buildForgeControl(T,root,FORGE_CONSOLE,d.y,{box,rod,buttonMaterial:mats.signal});
  {
   const x=FORGE_EXIT.x+2.55,z=FORGE_EXIT.z,y=d.y;
   box('coal',[x,y+.54,z],[.67,1.10,.65],0,.15);

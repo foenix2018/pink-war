@@ -42,7 +42,7 @@ test('browser standard mapping takes precedence and ambiguous or malformed raw d
   const pad = standard(); assert.equal(normalizeDesktopGamepad(pad), pad);
   for (const bad of [raw({ id: 'Wireless Controller' }), raw({ id: 'Pedals' }), raw({ mapping: 'xr-standard' }),
     raw({ id: 'Vendor: 1234 Product: 09cc' }), raw({ id: 'Vendor: 054c Product: 0ce6' }), raw({ axes: [0, 0, 0, 0] }),
-    raw({ buttons: buttons(12) }), raw({ connected: false })]) assert.equal(normalizeDesktopGamepad(bad), null);
+    raw({ buttons: buttons(11) }), raw({ connected: false })]) assert.equal(normalizeDesktopGamepad(bad), null);
   const invalid = raw(); invalid.axes[5] = NaN; assert.equal(normalizeDesktopGamepad(invalid), null);
   // A browser gaining its native mapping is a different profile and must re-arm.
   const input = new DesktopGamepadInput(), native = standard({ id: raw().id });
@@ -78,7 +78,7 @@ test('raw DS4 face buttons, shoulder inputs and hat normalize independently', ()
   }
 });
 
-test('DualShock standard uses Cross jump, Square reload, Triangle next, Circle crouch and R3 interaction', () => {
+test('DualShock standard uses Cross jump, L1 reload, Triangle next, Circle crouch and R1 interaction', () => {
   const device = standard();
   withController(device, ({ controller, calls, devices }) => {
     controller.input();
@@ -87,8 +87,8 @@ test('DualShock standard uses Cross jump, Square reload, Triangle next, Circle c
       assert.equal(controller.input()[property], true); assert.equal(controller.input()[property], false, 'held action has one edge');
       device.buttons[index].pressed = false; controller.input();
     }
-    device.buttons[2].pressed = true; controller.input(); controller.input(); assert.equal(calls.reload, 1);
-    device.buttons[2].pressed = false; controller.input();
+    device.buttons[DESKTOP_BUTTONS.reload].pressed = true; controller.input(); controller.input(); assert.equal(calls.reload, 1);
+    device.buttons[DESKTOP_BUTTONS.reload].pressed = false; controller.input();
     device.buttons[3].pressed = true; controller.input(); controller.input(); assert.equal(calls.next, 1);
     device.buttons[3].pressed = false; controller.input();
     device.buttons[6].value = .6; device.buttons[7].value = .8;
@@ -102,16 +102,16 @@ test('DualShock raw HID reaches gameplay, with no false edge after Options pause
   const device = raw();
   withController(device, ({ controller, calls, devices }) => {
     assert.equal(controller.input().fire, false);
-    device.buttons[0].pressed = true; controller.input(); controller.input(); assert.equal(calls.reload, 1);
-    device.buttons[0].pressed = false; controller.input();
+    device.buttons[4].pressed = true; controller.input(); controller.input(); assert.equal(calls.reload, 1);
+    device.buttons[4].pressed = false; controller.input();
     device.axes[4] = 1; assert.equal(controller.input().fire, true);
     device.axes[4] = -1; controller.input();
     device.buttons[9].pressed = true; assert.equal(controller.input().fire, false); controller.input(); assert.equal(calls.pause, 1);
     device.buttons[9].pressed = false; controller.input();
     device.buttons[9].pressed = true; controller.input(); controller.input(); assert.equal(calls.pause, 2);
     device.buttons[9].pressed = false; controller.input();
-    device.buttons[0].pressed = true; controller.input(); assert.equal(calls.reload, 2);
+    device.buttons[4].pressed = true; controller.input(); assert.equal(calls.reload, 2);
     devices.length = 0; controller.input(); devices.push(device); controller.input(); assert.equal(calls.reload, 2);
-    device.buttons[0].pressed = false; controller.input(); device.buttons[0].pressed = true; controller.input(); assert.equal(calls.reload, 3);
+    device.buttons[4].pressed = false; controller.input(); device.buttons[4].pressed = true; controller.input(); assert.equal(calls.reload, 3);
   });
 });

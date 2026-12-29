@@ -1,0 +1,118 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {ArenaGame} from '../dist/game-logic.js';
+import {advancePrisonState,newPrisonState,normalizePrisonState,prisonColliders,OBJECTIVES,readPrisonProgress,savePrisonProgress,CELLS,CAPTIVE,EXIT,ISOLATION,GATE_VENT,GATE_SURVEILLANCE,GATE_SERVICE,RELEASED,objectiveAt,createPrisonTraversal,rescueSuitChoice,scanExposure,prisonGrappleAim,createPrisonMantle,advancePrisonMantle} from '../dist/prison-state.js';
+const manifest=JSON.parse(readFileSync(new URL('../dist/assets/prison/prison-collisions.json',import.meta.url)));
+test('V68 checkpoint migration preserves routing identity and completed saves',()=>{
+ const old={version:1,started:true,returnCharacter:'ghju',stage:3,captureSuit:5,completed:false,opened:[CAPTIVE]};
+ const s=normalizePrisonState(old);assert.equal(s.stage,0);assert.equal(s.layoutVersion,3);assert.equal(s.captureSuit,5);assert.equal(s.started,true);assert.equal(s.returnCharacter,'ghju');assert.deepEqual(s.opened,[]);
+ const completed=normalizePrisonState({...old,completed:true});assert.equal(completed.completed,true);assert.equal(completed.stage,10);
+});
+test('route opens vent, surveillance, technical, restricted cells, GHJU, isolation then closes, exterior then extraction',()=>{
+ let s={...newPrisonState(),approach:2,coast:7};
+ for(let i=0;i<OBJECTIVES.length;i++){
+  const p={...OBJECTIVES[i],elevation:OBJECTIVES[i].y,crouched:i===1},context={evacReady:true,aircraftReady:true,detaineesReady:true};
+  assert.equal(s.stage,i);assert.equal(advancePrisonState(s,0,{...p,elevation:p.y+2},context),s);
+  assert.equal(advancePrisonState(s,0,{...p,x:p.x+40},context),s);
+  if(i===1)assert.equal(advancePrisonState(s,0,{...p,crouched:false},context),s);
+  if(i===5||i===6)assert.equal(advancePrisonState(s,1,p,context),s);
+  if(i===8)assert.equal(advancePrisonState(s,0,p,{...context,evacReady:false}),s);
+  if(i===10)assert.equal(advancePrisonState(s,0,p,{...context,aircraftReady:false}),s);
+  assert.ok(objectiveAt(s,0,p,context));s=advancePrisonState(s,0,p,context);
+  if(i===0)assert.ok(s.opened.includes(GATE_VENT));
+  if(i===2)assert.ok(s.opened.includes(GATE_SURVEILLANCE));
+  if(i===4)assert.ok(s.opened.includes(GATE_SERVICE));
+  if(i===6){assert.ok(RELEASED.every(n=>s.opened.includes(n)));assert.equal(CELLS.filter(n=>s.opened.includes(n)).length,3);assert.ok(!s.opened.includes(CAPTIVE));}
+  if(i===7){assert.ok(s.opened.includes(CAPTIVE));assert.ok(ISOLATION.every(n=>s.opened.includes(n)));}
+  if(i===8)assert.ok(ISOLATION.every(n=>!s.opened.includes(n)));
+  if(i===9)assert.ok(EXIT.every(n=>s.opened.includes(n)));
+ }
+ assert.ok(s.completed);
+});
+test('checkpoint scopes by originating hero and preserves N13 metadata',()=>{
+ const m=new Map([['pink-wars-prix-du-choix-ghju',JSON.stringify({version:1,started:true,returnCharacter:'ghju',completed:false})]]),storage={getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};
+ const p={...OBJECTIVES[0],elevation:8},s=advancePrisonState({...readPrisonProgress(storage,'ghju'),approach:2,coast:7},0,p);savePrisonProgress(storage,'ghju',s);
+ assert.equal(JSON.parse(m.values().next().value).started,true);
+ assert.equal(readPrisonProgress(storage,'ghju').stage,1);assert.equal(readPrisonProgress(storage,'lylu').stage,0);assert.equal(readPrisonProgress(storage,'ghju',{resume:false}).stage,0);
+});
+test('fictional camera detection depends on line of sight, facing, and crouch',()=>{
+ const scan={x:0,z:0,y:2,range:10,heading:0,halfAngle:.5};
+ const p={x:0,z:5,elevation:0};assert.ok(scanExposure(scan,p)>0);assert.ok(scanExposure(scan,{...p,crouched:true})<scanExposure(scan,p));assert.equal(scanExposure(scan,p,true),0);assert.equal(scanExposure(scan,{x:6,z:0,elevation:0}),0);assert.equal(scanExposure(scan,{...p,elevation:9}),0);
+});
+function fixture(opened){const traversal=createPrisonTraversal(manifest),g=new ArenaGame(prisonColliders(manifest,opened),()=>.5,traversal,'lylu');g.mode='campaign';g.hideoutPreparationChecked=true;g.nextWave=Infinity;g.spawnTimer=Infinity;g.toSpawn=0;return {g,traversal};}
+function place(g,x,z,y){Object.assign(g.player,{x,z,elevation:y,grounded:true,verticalSpeed:0,crouched:false});g.planarVelocity.x=g.planarVelocity.z=0;}
+function move(g,steps,input={z:-1,yaw:0}){for(let i=0;i<steps;i++)g.step(1/60,input);}
+test('ArenaGame real collision: closed hatch blocks roof; standing cannot enter vent; crouched passes',()=>{
+ const {g}=fixture([]);place(g,0,121,8);move(g,350);assert.ok(g.player.z>112.2&&g.player.z<114,JSON.stringify(g.player));
+ g.replaceObstacles(prisonColliders(manifest,[GATE_VENT]));move(g,300);assert.ok(g.player.z>111.7,'standing vent blocker '+g.player.z);
+ g.player.crouched=true;move(g,650);assert.ok(g.player.z<104.2&&g.player.elevation>7.9,'crouched roof transition '+JSON.stringify(g.player));
+});
+test('ArenaGame real floor: both sloped connections walk cleanly between roof and underground',()=>{
+ const {g,traversal}=fixture([GATE_VENT,GATE_SURVEILLANCE,GATE_SERVICE]);
+ assert.equal(traversal.height(0,93),8);assert.ok(Math.abs(traversal.height(0,68)+3)<.001);assert.ok(Math.abs(traversal.height(0,43)+3)<.001);assert.ok(Math.abs(traversal.height(0,29))<.001);
+ place(g,0,92,7.56);move(g,820);assert.ok(g.player.z<67&&g.player.elevation>-3.05&&g.player.elevation<-2.9,JSON.stringify(g.player));
+ move(g,1150);assert.ok(g.player.z<29&&g.player.elevation>-.1&&g.player.elevation<.1,JSON.stringify(g.player));
+});
+test('ArenaGame real lower hall: capsule reaches GHJU, cannot pass a closed cell, can pass opened cell',()=>{
+ const {g}=fixture([GATE_SERVICE]);place(g,0,5,0);move(g,1170);assert.ok(g.player.z<-34&&g.player.elevation===0,JSON.stringify(g.player));
+ place(g,2,-37,0);move(g,100,{x:1,yaw:0});assert.ok(g.player.x<3.55,JSON.stringify(g.player));g.replaceObstacles(prisonColliders(manifest,[GATE_SERVICE,CAPTIVE]));move(g,50,{x:1,yaw:0});assert.ok(g.player.x>4,JSON.stringify(g.player));
+});
+test('ArenaGame real isolation: player can cross while open, cannot cross when closed, reaches Goéland',()=>{
+ const {g}=fixture([GATE_SERVICE,CAPTIVE,...ISOLATION]);place(g,0,-43,0);move(g,300);assert.ok(g.player.z<-48,JSON.stringify(g.player));g.replaceObstacles(prisonColliders(manifest,[GATE_SERVICE,CAPTIVE]));move(g,550,{z:1,yaw:0});assert.ok(g.player.z<-46.1&&g.player.z>-47.3,JSON.stringify(g.player));
+ g.replaceObstacles(prisonColliders(manifest,[GATE_SERVICE,CAPTIVE,...EXIT]));move(g,1100);assert.ok(g.player.z<-80&&g.player.elevation===0,JSON.stringify(g.player));
+});
+test('rescue loadout preserves selected outfit when present, otherwise uses level-13 appropriate equipment',()=>{
+ assert.deepEqual(rescueSuitChoice({originalHero:'ghju',captureSuit:5,lyluSuit:3,lyluHasProfile:true}),{captured:5,rescuer:4});assert.deepEqual(rescueSuitChoice({originalHero:'lylu',captureSuit:6,lyluSuit:2,lyluHasProfile:true}),{captured:6,rescuer:6});assert.deepEqual(rescueSuitChoice({originalHero:'ghju',captureSuit:5}),{captured:5,rescuer:4});
+});
+
+test('Native game grapple traces both Blender anchors, pulls to hold and sweeps real collision mantle to each landing',()=>{
+ const {g}=fixture([]);g.grappleEnabled=true;
+ for(const a of manifest.grapples){const [x,y,z]=a.from;place(g,x,z,y);g.grapple.readyAt=0;g.grappleLastPosition=null;const aim=prisonGrappleAim(g,a);assert.ok(g.toggleGrapple(aim),JSON.stringify({name:a.name,err:g.grapple.lastError}));assert.equal(g.grappleCollider.name,a.name);
+  for(let i=0;i<250&&g.grapple.phase!=='hold';i++)g.step(1/60,{x:0,z:0});
+  assert.equal(g.grapple.phase,'hold',JSON.stringify({name:a.name,p:g.player,grapple:g.grapple.phase,error:g.grapple.lastError}));
+  const mantle=createPrisonMantle(g,a);let result='moving';for(let i=0;i<400&&result==='moving';i++)result=advancePrisonMantle(g,mantle,1/60);
+  assert.equal(result,'landed',JSON.stringify({name:a.name,p:g.player,mantle}));assert.ok(Math.abs(g.player.elevation-a.land[1])<.05);assert.ok(Math.abs(g.player.z-a.land[2])<.05);
+ }
+});
+test('ArenaGame climbs mezzanine staircase and traverses upper bridge without snapping to lower floor',()=>{
+ const {g}=fixture([]);place(g,-2.39,-11.5,0);move(g,500);assert.ok(g.player.z<-28&&Math.abs(g.player.elevation-4.76)<.05,JSON.stringify(g.player));move(g,350);assert.ok(g.player.z<-40.9&&g.player.z>-42.82);move(g,160,{x:1,yaw:0});assert.ok(g.player.x>1.8&&Math.abs(g.player.elevation-4.76)<.05,JSON.stringify(g.player));});
+test('WebGL recovery preserves origin hero, captured suit, source and resumes safely at low quality',async()=>{
+ const {prisonResumeURL}=await import('../dist/prison-state.js'),u=new URL(prisonResumeURL('https://pink-war.vercel.app/interlude-prix-du-choix.html?character=lylu&returnCharacter=ghju&capturedSuit=5&source=campaign&quality=high'));
+ assert.equal(u.searchParams.get('returnCharacter'),'ghju');assert.equal(u.searchParams.get('capturedSuit'),'5');assert.equal(u.searchParams.get('source'),'campaign');assert.equal(u.searchParams.get('quality'),'low');assert.equal(u.searchParams.get('resume'),'1');assert.equal(u.searchParams.get('renderer'),'webgl');
+});
+test('Three accessible prisoners, five remain behind actual closed cells including upper cell',async()=>{
+ const {PRISONER_PLAN}=await import('../dist/prison-state.js'),free=PRISONER_PLAN.filter(c=>c.liberated),locked=PRISONER_PLAN.filter(c=>!c.liberated);
+ assert.equal(free.length,3);assert.equal(locked.length,5);assert.equal(new Set(PRISONER_PLAN.map(c=>c.id)).size,3);
+ assert.deepEqual(free.map(c=>c.door).sort(),[...RELEASED].sort());
+ assert.equal(locked.filter(c=>c.y>0).length,1);assert.ok(locked.every(c=>!RELEASED.includes(c.door)&&c.door!==CAPTIVE));
+ for(const c of PRISONER_PLAN)assert.ok(createPrisonTraversal(manifest).surfaces(c.x,c.z).some(s=>Math.abs(s.height-c.y)<.06));
+});
+test('V69 checkpoint migration grants coast only after completed frontier approach',()=>{
+ assert.equal(normalizePrisonState({version:1,layoutVersion:2,approach:0,stage:0}).coast,0);
+ let s=normalizePrisonState({version:1,layoutVersion:2,approach:2,stage:6,started:true,returnCharacter:'ghju'});assert.equal(s.coast,7);assert.equal(s.stage,6);assert.equal(s.returnCharacter,'ghju');
+ assert.equal(normalizePrisonState({version:1,layoutVersion:2,completed:true}).coast,7);
+});
+test('Native mantle on all three actual ledges with suspended hand contact',async()=>{
+ const {beginCoastLedge,holdCoastLedge}=await import('../dist/prison-state.js');
+ const {g}=fixture([]);g.suitStage=6;
+ for(const l of manifest.ledges){
+  const [x,y,z]=l.from;place(g,x,z,y);assert.ok(beginCoastLedge(g,l),l.name);assert.equal(g.player.mantle.support.name,l.name);let held=false;
+  for(let i=0;i<180&&g.player.mantle;i++){holdCoastLedge(g.player.mantle,1/60);held ||= !!g.player.mantle.coastHeld;g.step(1/60,{x:0,z:0});}
+  assert.ok(held,l.name);assert.equal(g.player.mantle,null);assert.ok(g.player.grounded);assert.ok(Math.abs(g.player.elevation-l.land[1])<.06);
+ }
+ place(g,-8,224,-28);assert.ok(!beginCoastLedge(g,manifest.ledges[0]));
+});
+test('Native held double jump powers jetpack across void; real landing is required',async()=>{
+ const {coastJetpackLanded}=await import('../dist/prison-state.js');const {g}=fixture([]),gap=manifest.jetpackGaps[0];
+ g.suitStage=4;g.player.jetpackEnabled=true;g.player.jetpackDuration=2;place(g,...[gap.from[0],gap.from[2],gap.from[1]]);
+ const yaw=Math.atan2(-(gap.land[0]-gap.from[0]),-(gap.land[2]-gap.from[2]));let used=false;
+ for(let i=0;i<240;i++){g.step(1/60,{z:-1,yaw,moveYaw:yaw,sprint:true,jump:i===0||(i>=18&&i<=120),jumpPressed:i===0||i===18});used||=!!g.player.jetpackActive;if(coastJetpackLanded(g,gap,used))break;}
+ assert.ok(used,'native jetpack did not start');assert.ok(coastJetpackLanded(g,gap,used),JSON.stringify(g.player));assert.ok(!coastJetpackLanded(g,gap,false));
+});
+test('Falling into the water hits death threshold, checkpoint remains the last balcony',async()=>{
+ const {coastFall,coastCheckpoint}=await import('../dist/prison-state.js');const {g}=fixture([]);place(g,2,192,-19);g.player.grounded=false;for(let i=0;i<240&&!coastFall(g.player);i++)g.step(1/60,{x:0,z:0});assert.ok(coastFall(g.player));assert.deepEqual(coastCheckpoint({coast:2}),{x:7,y:-19,z:198});
+});
+test('Final coastal ramp and frontier aperture are continuously walkable',()=>{
+ const {g}=fixture([]);place(g,0,159.9,-4.4);move(g,260);assert.ok(g.player.z<151&&Math.abs(g.player.elevation)<.06,JSON.stringify(g.player));
+});

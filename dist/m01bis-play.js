@@ -1,3 +1,4 @@
+import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(1);
 import {createMissionFootfallAudio} from './mission-footfall-audio.js';
@@ -31,7 +32,8 @@ import {createPlayerCover} from './player-cover.js?v=aim-3';
 const playerCover=createPlayerCover();
 import {mountCampaignGuards} from './campaign-human-guards-nano.js?v=nano-v2-2';
 import {M01_ORDRE_STAGE,M01_ORDRE_STATIONS} from './m01-ordre-post.js?v=1';
-import {createHeldCross,createPadCommandEdges,normalizeDesktopGamepad} from './desktop-input.js';
+import {createHeldCross,createPadCommandEdges,DesktopGamepadInput,desktopActionPressed} from './desktop-input.js';
+import {createPadReleaseGate} from './gamepad-neutral.js';
 import {routeControllerEdges} from './controller-journal.js';
 import {xrTravelSpeed} from './xr-stick-motion.js';
 import {createPauseGraphics} from './pause-graphics.js?v=1';
@@ -194,6 +196,9 @@ async function enterField(){
  }).catch(error=>{fieldBroken=true;console.error('Patrouille indisponible',error);$('status').textContent='Patrouille indisponible. Recharge la page.';}).finally(()=>{fieldTask=null;});
 }
 let gestureAudio=null,feedback=null;
+const dialogueVoice=createCampaignVoicePlayer({getContext:()=>gestureAudio,enabled:()=>gameSound&&!document.hidden});
+window.addEventListener('pagehide',()=>dialogueVoice.dispose());
+$('journal').addEventListener('close',()=>dialogueVoice.stop());
 const footfalls=createMissionFootfallAudio({surfaces:['tarmac','concrete','stone','metal']});
 const footfallSurface=p=>m01FootfallMaterial(m01ZoneAt(p.x,p.z),p),footfallRoom=p=>m01AcousticRoom(m01ZoneAt(p.x,p.z),p);
 let gameSound=true;try{gameSound=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
@@ -223,26 +228,32 @@ function restoreKit(g,kit){
  if(Number.isFinite(kit.charges))g.charges=Math.max(0,Math.min(4,kit.charges));
 }
 const gateField=()=>!!FIELD_SECTORS[stage]&&(stage!==CERBERE_STAGE||greenhouseBossEnabled)&&(!clearedFields.has(stage)||relayPending());
-const m01Cross=createHeldCross(),padCommands=createPadCommandEdges();let padFireBlocked=false;
+const m01Cross=createHeldCross(),padCommands=createPadCommandEdges(),padSelector=new DesktopGamepadInput(),padRelease=createPadReleaseGate();let padFireBlocked=true;
+function stopPadMotion(){padButtons.clear();padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;padSprint.reset();m01Cross(false,0);padFireBlocked=true;}
+function resetPad(){stopPadMotion();padSelector.reset();padCommands.reset();padRelease.reset();}
+window.addEventListener('blur',resetPad);window.addEventListener('pagehide',resetPad);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetPad();});
 function pollPad(dt,blocked){
- let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).map(normalizeDesktopGamepad).find(Boolean);}catch{}
- if(!pad){m01Cross(false,0);padCommands.reset();padFireBlocked=false;padButtons.clear();padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;padSprint.reset();return;}
- const {edges}=padCommands.read(pad,dt,{menu:!!document.querySelector('dialog[open]')});
+ let devices=[];try{devices=Array.from(navigator.getGamepads?.()||[]);}catch{}
+ const focused=!document.hidden&&(!document.hasFocus||document.hasFocus()),pad=padSelector.select(devices,{focused});
+ if(!pad){stopPadMotion();padCommands.reset();return;}
+ const {edges}=padCommands.read(pad,dt,{armed:true,menu:!!document.querySelector('dialog[open]')});
  const consumed=menuPadBlocksGameplay(pad)||routeControllerEdges(edges);
  if(!consumed&&edges.has('pause')){togglePause();blocked=true;}
  const action=!consumed&&edges.has('interact'),sprint=edges.has('sprint'),reload=edges.has('reload'),crouch=edges.has('crouch');
- const hold=m01Cross(!blocked&&!consumed&&!!pad.buttons[M01_GAMEPAD.jump]?.pressed,dt);
- const jump=edges.has('jump')||hold;
- if(consumed){padCommands.suppressSquare();padFireBlocked=true;padMoving={x:0,z:0,runBlend:0};padFiring=padBoost=padAim=false;return;}
- if(!blocked&&edges.has('charge'))hudCommand('charge');if(!blocked&&edges.has('melee'))hudCommand('melee');
+ if(consumed||blocked)padRelease.requireRelease();
+ // The old first chapter can still close its own journal with R1 if the
+ // shared menu is unavailable. It never uses that same press in the world.
+ if(action&&$('journal').open){const close=$('journal').querySelector('button');close?.click();padRelease.requireRelease();blocked=true;}
+ if(consumed||blocked||padRelease.blocks(pad)){padCommands.suppressSquare();stopPadMotion();return;}
+ const jumpHeld=desktopActionPressed(pad,'jump');
+ padButtons.clear();if(jumpHeld)padButtons.add(M01_GAMEPAD.jump);
+ const jump=edges.has('jump')||m01Cross(jumpHeld,dt);
+ if(edges.has('charge'))hudCommand('charge');if(edges.has('melee'))hudCommand('melee');
  padMoving=gamepadTravelMotion(pad.axes[0]||0,pad.axes[1]||0);
- padBoost=padSprint.update(padMoving,sprint,blocked);
- if((pad.buttons[7]?.value||0)<=.45)padFireBlocked=false;padFiring=!blocked&&!padFireBlocked&&(pad.buttons[7]?.value||0)>.45;padAim=!blocked&&(pad.buttons[6]?.value||0)>.40;
- if(action){
-  if($('journal').open){const close=$('journal').querySelector('button');close?.click();}
-  else if(!blocked)interact();
- }
- if(blocked)return;
+ padBoost=padSprint.update(padMoving,sprint,false);
+ if((pad.buttons[7]?.value||0)<=.45)padFireBlocked=false;padFiring=!padFireBlocked&&(pad.buttons[7]?.value||0)>.45;padAim=(pad.buttons[6]?.value||0)>.40;
+ if(action)interact();
  const look=m01StickMotion(pad.axes[2]||0,pad.axes[3]||0);
  const k=padLook();player.yaw-=look.x*2.7*k*dt;player.pitch=Math.max(-1.35,Math.min(1.35,player.pitch-look.z*2.15*k*dt));
  if(edges.has('next'))hudCommand('next');else if(reload)hudCommand('reload');if(jump)tryJump();if(crouch)hudCommand('crouch');
@@ -392,6 +403,7 @@ function interact(){
   const next=advanceStation(stage,player,true);
   if(next===stage)return false;
   const task=OPENING[stage], spoken=task.dialogue?linesFor(task.dialogue,hero):[];
+  if(spoken.length)dialogueVoice.playSequence(spoken);
   const known=task.id==='registre-annexe'?ANNEX_LOG:logFor(task.id,hero);
  const dialogLines=spoken.map(line=>line.speaker.name+' : '+line.text);
  const log=(spoken.length&&known?{...known,lines:[...known.lines,...dialogLines]}:known)||(spoken.length?{
@@ -426,7 +438,8 @@ function showEnding(){
   $('m01-pause-panel').close();
   document.exitPointerLock?.();
   const lines=$('m01-ending-lines');
-  for(const line of linesFor('depart',hero)){
+  const farewell=linesFor('depart',hero);dialogueVoice.playSequence(farewell);
+  for(const line of farewell){
    const p=document.createElement('p');p.textContent=line.speaker.name+' : '+line.text;lines.append(p);
   }
   $('m01-ending-title').textContent=ENDING.title;

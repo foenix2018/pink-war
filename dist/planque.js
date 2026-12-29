@@ -1,3 +1,4 @@
+import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {radioReports,radioCurrent,radioSession,radioNear,RADIO_ROOM,RADIO_NEAR_POINT} from './refuge-radio-life.js?v=26';
 import {loadAegisRD} from './aegis-rd-art.js?v=rd7-nox';
 import {RD_STATIONS,RD_AIRLOCK_STATIONS,RD_HANGAR_STATIONS,isRDPortalObstacle,rdLocal} from './aegis-rd-layout.js?v=rd5-z2';
@@ -5,9 +6,10 @@ import {RD_CUT_BOXES} from './aegis-rd-portal.js';
 import {viderPieces} from './planque-coupe.js';
 import {missionMinimumSuit} from './armor-progression.js';
 import {beginRefugeCycle,readRefugeCycle,cycleAction,cycleChecklist,cycleEnforced,cycleTarget,sameCycleTarget,authorizeRefugeDeparture,sphereFor} from './refuge-mission-cycle.js';
-import {campaignStorySource} from './campaign-story-source.js?v=gold-beats-1';
+import {campaignStorySource} from './campaign-story-source.js?v=gold-beats-1-prison-cote-3';
 import {nextStoryChapter} from './story-map-model.js';
-import {campaignBeatURL} from './campaign-pending-beat.js';
+import {campaignBeatURL} from './campaign-pending-beat.js?v=prison-cote-3';
+import {prisonCampaignURL} from './prison-campaign-route.js';
 import {resetShoulderBoom,smoothShoulderBoom} from './shoulder-camera-boom.js';
 import {meleeCameraYaw} from './melee-camera.js';
 import {createRefugeSphereConversation} from './refuge-sphere-conversation.js';
@@ -15,7 +17,7 @@ import {createCourtyardSphere} from './hideout-zoz.js?v=refuge-3';
 import {installZozDock,nearZozDock,ZOZ_STATION} from './zoz-cour.js?v=dock2';
 import {createCompanionFlightAudio} from './companion-flight-audio.js';
 import {mountRefugePause} from './planque-pause.js?v=2';
-import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
+import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-edge-v56';
 import {REFUGE_BRIEFING_MAPS} from './aegis-refuge-briefing-map.js?v=1';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
 import {mountWorkshopEclipse,workshopEclipseOffer} from './workshop-eclipse.js';
@@ -46,7 +48,7 @@ import {createChargeCables} from './hideout-charge-cables.js';
 import {le0DockForLayout} from './hideout-le0.js?v=hall-2';
 import {NOX_TABLE,NOX_STAGES,NOX_TARGET,NOX_DEPOSITS,noxStatus,installNoxTable,planNoxDeposit,applyNoxDeposit} from './nox-repair.js';
 import {createNoxTalk} from './nox-character.js?v=voix-1';
-import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-2';
+import {speakNox,stopNoxVoice} from './nox-voice.js?v=jeune-1';
 import {noxMemoryAt} from './nox-story.js?v=histoire-2';
 import {createResearchView} from './nox-research-panel.js?v=recherche-1';
 import {createHideoutLoungeMedia,tvControlPoint,APARTMENT_TV_WALL} from './hideout-lounge-media.js?v=cinema-v26';
@@ -339,7 +341,8 @@ let vrDockPulse=null;
 function chargingDock(){return healing&&!healing.rest?openedStation:vrDockPulse?.until>clock?vrDockPulse.id:null;}
 let path=[],destination=null,near=null,opened=null,openedStation=null,healing=null,clock=0,previous=0,pending=false,messageUntil=0,lastStatus='',moving=false,leaving=false;
 const keys=new Set(),touch={x:0,z:0,jump:false},pads=createPinkWarsInput(),ray=new T.Raycaster(),mouse=new T.Vector2(),floor=new T.Plane(new T.Vector3(0,1,0),0),floorPoint=new T.Vector3();
-function message(text,seconds=4){$('notice').textContent=text;$('notice').hidden=false;messageUntil=performance.now()+seconds*1000;vrMessage={text,until:messageUntil};}
+let refugeVoice=null;
+function message(text,seconds=4){const spoken=String(text).match(/^(GAB-1|CAR-14|LE-0|ZOZ-0|OPÉRATEUR AEGIS|RADIO · [^:]+)\s*:\s*(.+)$/u);if(spoken){const who=spoken[1].startsWith('RADIO ·')?'radio':spoken[1]==='OPÉRATEUR AEGIS'?'radio-f':spoken[1];refugeVoice?.play({who,text:spoken[2]});}$('notice').textContent=text;$('notice').hidden=false;messageUntil=performance.now()+seconds*1000;vrMessage={text,until:messageUntil};}
 let lastRefugeProgress=performance.now(),lastRefugePhase='';
 function progress(value,text){
  const meter=$('loading').querySelector('progress'),label=$('loading').querySelector('p');
@@ -1326,7 +1329,7 @@ async function mountRefugeStoryMap(content){
  content.replaceChildren(root);$('panel').classList.add('refuge-mission-panel');
  try{
   const [{createStoryMap},{campaignStorySource},zone,m03,routes]=await(refugeStoryModules??=Promise.all([
-   import('./story-map.js?v=m03-campagne-reconstruite-1-histoire-2-epilogue1-createur-1-interludes-123-gold-beats-1'),import('./campaign-story-source.js?v=gold-beats-1'),import('./story-start.js'),import('./m03-reconstruction-save.js?v=checkpoint-safe-1'),import('./m21-campaign-route.js?v=interludes-123-1')
+   import('./story-map.js?v=m03-campagne-reconstruite-1-histoire-2-epilogue1-createur-1-interludes-123-gold-beats-1-prison-cote-3'),import('./campaign-story-source.js?v=gold-beats-1-prison-cote-3'),import('./story-start.js'),import('./m03-reconstruction-save.js?v=checkpoint-safe-1'),import('./m21-campaign-route.js?v=interludes-123-1')
   ]).catch(e=>{refugeStoryModules=null;throw e;}));
   if(openedStation!=='mission'||root.parentNode!==content)return;
   const source=campaignStorySource(()=>characterId);
@@ -1345,6 +1348,7 @@ async function mountRefugeStoryMap(content){
   const map=createStoryMap(root,{
    ...source,startMode:()=>source.maps.find(m=>m.n===nextHideoutChapter(profile))?.mode,
    onInterlude:()=>departInterlude(routes.sablesCampaignURL),onSignature:()=>departInterlude(routes.signatureCampaignURL),
+   onPrison:({histoire})=>{if(histoire&&cycleOn()){const t=nextCycleTarget();if(t)return depart(t.level);return;}const prefs=new URLSearchParams(params);prefs.set('quality',savedQuality||'auto');saveCurrent();void travel('aegis-mission',prisonCampaignURL(characterId,prefs,{storage:localStorage,replay:!histoire}),'Ouverture du sas de surface…');},
    onCounterattack:({histoire,reprise})=>{if(cycleOn()){const t=nextCycleTarget();if(t)return depart(t.level);return;}if(alerte){closePanel();message('L’échelle du sommet est au bout de la rue des Passerelles.',7);}else{saveCurrent();location.assign((histoire&&!reprise?alerteURL:contreAttaqueURL)(characterId,params));}},
    onBack:closePanel,onPrequel:()=>{saveCurrent();const q=new URLSearchParams({character:characterId,quality:savedQuality||'auto',source:'refuge-map'});if(params.get('renderer')==='webgl')q.set('renderer','webgl');location.assign('./prequel-jouable.html?'+q);},onEpilogue:openEpilogue,
    onPlay:choice=>{
@@ -1431,6 +1435,8 @@ function depart(level,map=null){
  return launch(url);
 }
 let refugeAudio=null,refugeContext=null,refugeAcoustics=null,refugeReverb=null,refugeCrouch=false,refugeJump=false,lastRefugeWeapon=null;
+refugeVoice=createCampaignVoicePlayer({getContext:()=>refugeContext,enabled:()=>!!refugeAudio&&!paused&&!leaving&&!document.hidden});
+window.addEventListener('pagehide',e=>{if(e.persisted)refugeVoice.stop();else refugeVoice.dispose();});
 const heroAudio=createHeroCapabilityAudio(()=>refugeContext?.state==='running'?refugeContext:null);
 function focusedDoorPanel(yaw=cameraYaw){
  return ['visit','third'].includes(view)||vr?.active?art.doorPanelTarget(game.player,yaw):null;
@@ -1528,6 +1534,7 @@ function refreshRefugeHud(){
  }
 }
 function updateRefugeAudio(dt,active,yaw,walking){
+ if(paused||leaving||document.hidden||!refugeAudio)refugeVoice?.stop();
  const p=game.player;
  const room=refugeRoom(p,{apartmentV3:true});
  updateSalonStereo(p,yaw,active);

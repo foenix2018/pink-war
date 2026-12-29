@@ -1,4 +1,4 @@
-import {createBraise} from './m06-braise.js';
+import {createBraise} from './m06-braise.js?v=mobile-2';
 import {prepareM06Tail} from './m06-tail-authored.js?v=1';
 import {prepareM06Exterior} from './m06-exterior-authored.js?v=1';
 import {prepareM06Finish} from './m06-finish-authored.js?v=1';
@@ -101,7 +101,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, compa
   const sky = new T.HemisphereLight(0xaebfdb, 0x38251d, 1.1); scene.add(sky);
   const sun = new T.DirectionalLight(0xffd2a9, 2.1); sun.position.set(-70, 45, 40); scene.add(sun);
   stats.horizon=createChapterHorizon(T,scene,{chapter:6,low,webgpu}).stats();
-  let horizon = null; try { horizon = createFoundryHorizon(T, { scene: root, low, sun: [sun.position.x, sun.position.y, sun.position.z] }); } catch (error) { console.warn('M06 / horizon simplifié', error); }
+  let horizon = null; try { horizon = createFoundryHorizon(T, { scene: root, low:low||compactFixtures, sun: [sun.position.x, sun.position.y, sun.position.z] }); } catch (error) { console.warn('M06 / horizon simplifié', error); }
 
   const foundryDepth=createM06FoundryDepth(T,scene,horizon);
 
@@ -193,12 +193,12 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, compa
   function flushPieces() {
     const mat = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3();
     for (const [m, all] of pieces) for (const [geo, list] of softSplit(all)) { const mesh = new T.InstancedMesh(geo, m, list.length); list.forEach(([x, y, z, sx, sy, sz, ry], i) => mesh.setMatrixAt(i, mat.compose(p.set(x, y + sy / 2, z), q.setFromEuler(e.set(0, ry, 0)), s.set(sx, sy, sz))));
-      mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.receiveShadow = true; add(mesh); stats.instances += list.length; }
+      mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.receiveShadow = true;mesh.userData.m06FixedBatch=true;add(mesh); stats.instances += list.length; }
     pieces.clear();
   }
   const braceBatches=new Map(),braceCube=new T.BoxGeometry(1,1,1);
   function brace(m,a,b,width=.20,depth=width){if(architectureKit?.intercept('brace',m,[...a,...b,width,depth],()=>brace(m,a,b,width,depth)))return;const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),len=v.length();if(len<.01)return;const matrix=new T.Matrix4().compose(A.add(B).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()),new T.Vector3(width,len,depth));if(!braceBatches.has(m))braceBatches.set(m,[]);braceBatches.get(m).push(matrix);}
-  function flushBraces(){for(const [m,list] of braceBatches){const o=new T.InstancedMesh(braceCube,m,list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.receiveShadow=true;add(o);stats.instances+=list.length;}braceBatches.clear();}
+  function flushBraces(){for(const [m,list] of braceBatches){const o=new T.InstancedMesh(braceCube,m,list.length);list.forEach((v,i)=>o.setMatrixAt(i,v));o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();o.receiveShadow=true;o.userData.m06FixedBatch=true;add(o);stats.instances+=list.length;}braceBatches.clear();}
   const cylinder = (m, x, y, z, r, h, { segments = 20, r2 = r, axis = 'y' } = {}) => { const c = new T.Mesh(new T.CylinderGeometry(r2, r, h, segments), m); c.position.set(x, y, z); if (axis === 'x') c.rotation.z = Math.PI / 2; if (axis === 'z') c.rotation.x = Math.PI / 2; return add(c); };
 
   // ---------- Grounds, roofs (skylights broken: light shafts come through) ----------
@@ -529,12 +529,15 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, compa
   function updateLineDetail(eye){
     if(!lineDetailFactory||!eye)return;
     lineLodReport.compact=lineLodReport.full=lineLodReport.loading=0;
-    for(const c of line.chassis){
-      if(!c.real||!c.compactDetail)continue;
-      c.g.getWorldPosition(lineLodEye);const distance=lineLodEye.distanceTo(eye);
+    const ranked=[];
+    for(const c of line.chassis){if(!c.real||!c.compactDetail)continue;c.g.getWorldPosition(lineLodEye);ranked.push({c,distance:lineLodEye.distanceTo(eye)});}
+    // Inert scenery, not combat enemies. Use the approved high-detail models only
+    // for the two closest carriages; the remaining five keep their authentic Lite silhouette.
+    const fullSlots=new Set(ranked.filter(({c,distance})=>distance<(c.wantFull?28:20)).sort((a,b)=>(a.distance-(a.c.wantFull?3:0))-(b.distance-(b.c.wantFull?3:0))).slice(0,2).map(({c})=>c));
+    for(const {c,distance} of ranked){
       // The exact approved Lite GLB shares the same skeleton and silhouette.
       // Keep high geometry while near; avoid churning the asset at the boundary.
-      c.wantFull=distance<(c.wantFull?28:20);
+      c.wantFull=fullSlots.has(c);
       if(c.wantFull&&!c.fullDetail&&!c.fullPending&&!c.fullFailed){
         try{
           const high=lineDetailFactory.create(false,false,'brute');
@@ -1050,7 +1053,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, compa
       const architectureReady=prepareM06Architecture(T,root,M,{low}).then(kit=>{architectureKit=kit;if(kit)stats.architectureAuthored=kit.report;});
       const industrialReady=prepareM06IndustrialAuthored(T,root,{low}).then(kit=>{industrialKit=kit;if(kit){stats.industrialAuthored=kit.report;assembly.setKit(kit);}});
       const narrativeReady=prepareM06NarrativeProps(T,root,{low,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{narrativeKit=kit;if(kit)stats.narrativeProps=kit.report;});
-      const equipmentReady=prepareM06Equipment(T,root,{low,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{equipmentKit=kit;if(kit)stats.foundryEquipment=kit.report;});
+      const equipmentReady=prepareM06Equipment(T,root,{low,compactFixtures,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{equipmentKit=kit;if(kit)stats.foundryEquipment=kit.report;});
       const serviceReady=loadM06ServiceLink(T,root,M).then(v=>{stats.serviceLink=v;}).catch(e=>{stats.serviceLink={loaded:false};console.warn('Chemin de service de repli :',e.message);});
       const logisticsReady=loadM06YardLogistics(T,root,M,{low}).then(v=>{stats.yardLogistics=v;logisticsLoaded=true;}).catch(e=>{stats.yardLogistics={loaded:false};console.warn('Logistique de repli :',e.message);});
       const freightReady=loadM06YardFreight(T,root,M,{low}).then(v=>{stats.yardFreight=v;freightLoaded=true;}).catch(e=>{stats.yardFreight={loaded:false};console.warn('Fret de repli :',e.message);});
@@ -1091,7 +1094,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, compa
       stats.architectureFinish=installWallFinish(T,root,obstacles.filter(o=>o.height<12&&!(blenderYard&&yardFence(o))),{low,style:'weathered',materials:{dark:M.soot,steel:M.steel,plate:M.plate,rust:M.oxidised}});
       buildGrounds(); buildDecks(obstacles); buildWalls(obstacles); foundryDepth.build(obstacles,M,box,{low,quad,root}); buildFoundryStructure(); for (const o of obstacles) dress(o); if(!blenderYard)finishScrapModels(); stats.roomObjects=roomObjects.finish(); loadModels();
       const dressing = buildDressing({ T, M, box, piece, add, low, stats, animated, skipScrap:!!blenderYard,equipment:equipmentKit,narrative:narrativeKit,industrial:industrialKit,residual:residualKit });
-      equipmentKit?.seal();
+      equipmentKit?.seal(obstacles);
       stats.dressing = dressing.count;
       const dressed = dressing.ready.then(lib => { if (!lib) return; for (const [kind, key] of [['transformer', 'transformer'], ['drone-rack', 'rack']]) lib.place(key, dressing.deferred.filter(o => o.kind === kind).map(o => ({ x: o.x, z: o.z, yaw: o.yaw || 0 })), root); })
         .catch(error => { console.warn('M06 / modèles du chapitre 4 indisponibles, volumes de repli', error); dressing.fallback(); flushGeometry(); });
@@ -1100,7 +1103,7 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, compa
       fpsChapter=createFPSChapter(T,root,{chapter:'m06',obstacles:obstacles,areas:AREAS,low,webgpu,authored:residualKit,fixturesKit});fixturesKit?.finish();finishKit?.apply();exteriorKit?.apply();
     },
     update(t, dt, eye, player) {
-      ember.update(eye.position);
+      ember.update(eye.position,player);
       equipmentKit?.update(eye.position,player);narrativeKit?.update(eye.position,player);
       coolantFX.update(t,eye);daylight?.update(eye);fpsChapter?.update(t,dt,eye.position);horizon?.update(t, eye);
       const e = eye.position; updatePool(dt, e); updateEffects(t, dt);updateLineDetail(e); updatePortals(t, dt, e); updateDevices(t, dt); if (player) updateDoors(dt, player);

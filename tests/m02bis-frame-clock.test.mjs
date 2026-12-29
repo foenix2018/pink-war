@@ -22,11 +22,13 @@ test('both chapter 2 entry points use the bounded shared clock; XR remains conse
 function walk(hz,{capped=false,gate=true,analog=false}={}){
  const p={...START,y:0},a=createM02bisMobility();
  const device={index:0,id:'DualShock 4',mapping:'standard',connected:true,axes:[0,-.8,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))},pad=createM02bisPad();
+ const hold=device.axes[1];device.axes[1]=0;pad.poll(device);device.axes[1]=hold;
  let time=0;
  for(let i=0;i<2*hz;i++){
   const dt=capped?Math.min(.066,1/hz):frameDelta(1/hz);
   const c=pad.poll(device,{dt});
   const z=analog?c.move.z:-1;
+  if(analog)assert.ok(z<-.5,'a primed analog stick actually moves');
   updateM02bisMobility(a,p,dt);
   const v=playerTravelSpeed({runBlend:analog?c.move.runBlend:0})*travelScale({gamepad:analog});
   const old=p.x;
@@ -95,10 +97,11 @@ test('bounded large frame keeps low ceiling and gate collisions, blocked movemen
 test('N2 gamepad and held touch look integrate a single elapsed angular delta',()=>{
  for(const hz of rates){
   const o=createTouchOrbit({swipe:true}),pad=createM02bisPad(),dev={index:0,id:'DualShock 4',mapping:'standard',connected:true,axes:[0,0,.7,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+  const look=dev.axes[2];dev.axes[2]=0;pad.poll(dev);dev.axes[2]=look;
   o.start(1,426,200,852);o.move(1,538,200);let touch=0,joy=0;
   for(let i=0;i<hz;i++){const dt=frameDelta(1/hz);touch+=o.step(dt)*TOUCH_LOOK_HOLD;joy+=pad.poll(dev,{dt}).look.x*2.7*dt;}
   assert.ok(Math.abs(touch-2.73)<1e-7);
-  assert.ok(Math.abs(joy-createM02bisPad().poll(dev).look.x*2.7)<1e-7);
+  assert.ok(joy>0.5);assert.ok(Math.abs(joy-pad.poll(dev).look.x*2.7)<1e-7);
   o.end(1);assert.equal(o.step(.125),0);
  }
 });

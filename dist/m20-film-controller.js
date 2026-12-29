@@ -1,3 +1,4 @@
+// Séquence narrative sous-titrée, sans doublage (direction validée le 29 décembre).
 // Le film de fin. La rue avant l'aube, le refuge vide, le toit, le matin, le titre ; puis, après le noir, les deux pixels.
 import {createFirstMorning,morningStoryTime,DIALOGUE_EXTENSION,MORNING_DURATION} from './m20-first-morning.js?v=gold-v3';
 import {createEpilogueActes,mettreEnCarte} from './epilogue-actes.js';
@@ -77,7 +78,7 @@ export function createM20Film(T,{compact=false,reduced=false,gear={},getContext=
  const suivant=()=>{mode=ACTES[ACTES.indexOf(mode)+1];time=0;cue=0;entre=false;};let entre=false;
  function tick(dt,ratio=2){
   camera.aspect=ratio;essai.aspect=ratio;
-  if(!ready||disposed||document.hidden)return {camera,scene:vide,music:false,ended:false};
+  if(!ready||disposed||document.hidden){return {camera,scene:vide,music:false,ended:false};}
   let view=vide,music=false,ended=false,black=1,text='',ton='',endCard=false,fini=false;
   if(!entre){
    const attente=preparer(mode);if(!finis.has(mode)){loading.hidden=false;fade.style.opacity='1';title.hidden=caption.hidden=true;lastText='';return {camera,scene:vide,music:mode==='matin'||mode==='titre',ended:false};}

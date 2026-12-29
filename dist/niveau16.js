@@ -1,3 +1,4 @@
+import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {n16IphoneStability,n16RecoveryURL} from './n16-iphone-stability.js?v=28';
 import {mountN16GPUResidency,retireN16Actor} from './n16-gpu-residency.js?v=28';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
@@ -177,7 +178,7 @@ function say(id){
 }
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
- if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:lineSeconds(line.text)};drawSubtitle(subtitle);}
+ if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:campaignVoiceSeconds(line,lineSeconds(line.text))};drawSubtitle(subtitle);}
  const box=$('subtitle');box.style.display='none';
  comms.update(dt,{xr:!!xr?.active,hidden:!!reading});
  if(subtitlePlane)subtitlePlane.visible=!!(subtitle&&xr?.active&&!reading);

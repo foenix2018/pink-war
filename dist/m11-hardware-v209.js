@@ -1,3 +1,4 @@
+import {createControlFeedback,reducedInteractionMotion} from './interaction-motion.js';
 import { bevelBox, limb, matrix, merge } from './geo.js';
 
 const PINK = 0xff539f;
@@ -87,16 +88,18 @@ export function buildRelayHardware(T, root, kit, x, index, { low = false, shell 
   const record = {
     position: at(0, 3.42, 2.40), colour: PINK, intensity: 38, range: 10.5,
   };
-  let current = '';
+  let current = '';const feedback=createControlFeedback({reduced:reducedInteractionMotion()});const baseColor=new T.Color(PINK),flashColor=new T.Color(0xe5fff4);
+  function tick(dt){if(!feedback.moving)return;const {flash}=feedback.tick(dt);lit.color.copy(baseColor).lerp(flashColor,.45*flash);}
   return {
-    light: record,
+    light: record,tick,
     setState(done, active) {
+      feedback.set(!!done,active);
       const state = done ? 'safe' : active ? 'ready' : 'live';
       if (state === current) return;
       current = state;
       record.colour = done ? SAFE_GREEN : active ? READY_PINK : PINK;
       record.intensity = done ? 8 : active ? 44 : 32;
-      lit.color.setHex(record.colour);
+      baseColor.setHex(record.colour);lit.color.copy(baseColor);
     },
     dispose() {
       lamp.removeFromParent();
@@ -283,6 +286,7 @@ export function buildM11ObjectiveStation(T, root, kit, station, {low=false}={}) 
  const status=new T.MeshBasicMaterial({color:0x55616a,toneMapped:false});
  const lamp=new T.Mesh(bevelBox(.158,.033,.027,.009,1),status);
  lamp.name='Voyant intégré Vesper / '+id;lamp.rotation.y=yaw;lamp.position.set(...at(.038,1.278,.189));
- lamp.userData.noWorldShadow=true;root.add(lamp);
- return {setState(done,active){status.color.setHex(done?SAFE_GREEN:active?0xffbe55:0x55616a);},dispose(){lamp.removeFromParent();lamp.geometry.dispose();status.dispose();}};
+ lamp.userData.noWorldShadow=true;lamp.userData.keepDynamic=true;root.add(lamp);
+ const feedback=createControlFeedback({reduced:reducedInteractionMotion()}),baseColor=new T.Color(0x55616a),flashColor=new T.Color(0xe5fff4);
+ return {setState(done,active){baseColor.setHex(done?SAFE_GREEN:active?0xffbe55:0x55616a);status.color.copy(baseColor);feedback.set(!!done,active);},tick(dt){if(feedback.moving)status.color.copy(baseColor).lerp(flashColor,.45*feedback.tick(dt).flash);},dispose(){lamp.removeFromParent();lamp.geometry.dispose();status.dispose();}};
 }

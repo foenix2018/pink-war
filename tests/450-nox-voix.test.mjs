@@ -26,10 +26,10 @@ test('la voix choisie est une voix française masculine quand il y en a une', ()
   assert.equal(V.pickNoxVoice([{ name: 'Samantha', lang: 'en-US' }]), null);
 });
 
-test('il parle grave et vite, une réplique en remplace une autre, la radio s’empile', () => {
+test('il parle jeune et vif, une réplique en remplace une autre, la radio s’empile', () => {
   calls.length = 0; cancelled = 0;
   assert.equal(V.speakNox('Ça va chier, merde.'), true);
-  const u = calls[0]; assert.equal(u.text, 'Ça va chier, merde.'); assert.ok(u.pitch <= .6); assert.ok(u.rate > 1); assert.equal(u.voice.name, 'Thomas'); assert.equal(u.lang, 'fr-FR');
+  const u = calls[0]; assert.equal(u.text, 'Ça va chier, merde.'); assert.ok(u.pitch >= 1 && u.pitch <= 1.3); assert.ok(u.rate > 1); assert.equal(u.voice.name, 'Thomas'); assert.equal(u.lang, 'fr-FR');
   assert.equal(cancelled, 1, 'interrompt la précédente');
   V.speakNox('Pour la radio.', { interrupt: false }); assert.equal(cancelled, 1, 'la radio ne coupe pas');
   assert.equal(calls.length, 2); assert.equal(V.noxVoiceState.last, 'Pour la radio.');
@@ -40,6 +40,13 @@ test('le réglage « Voix de NOX » coupe la voix (le texte reste lu)', () => {
   V.setNoxVoiceEnabled(false); assert.equal(V.noxVoiceEnabled(), false);
   assert.equal(V.speakNox('Muet.'), false); assert.equal(calls.length, 0);
   V.setNoxVoiceEnabled(true); assert.equal(V.speakNox('Je reparle.'), true);
+});
+
+test('le son général coupe aussi les voix de NOX sans modifier son réglage individuel',()=>{
+  calls.length=0;mem['rosee-settings']='{"sound":false}';
+  assert.equal(V.noxVoiceEnabled(),true);
+  assert.equal(V.speakNox('Pas de son.'),false);assert.equal(calls.length,0);
+  delete mem['rosee-settings'];assert.equal(V.speakNox('Retour.'),true);
 });
 
 test('branchements : radio des chapitres, établi, dossier, laboratoire, réglage', () => {

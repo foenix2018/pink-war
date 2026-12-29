@@ -1,3 +1,4 @@
+import {createControlFeedback,reducedInteractionMotion} from './interaction-motion.js';
 import {createTechnicalFloorKit} from './campaign-technical-floor.js?v=1';
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {Assembly,bevelBox,matrix} from './geo.js';
@@ -21,8 +22,10 @@ export function createGardenControlDisplays(T,root,{low=false}={}){
   ['BALISE / 09','PLATEFORME','PISTE / EST','EXTRACTION'],
  ];
  let phase='',disposed=false,powered=true,isolatedState=false;
+ const feedback=createControlFeedback({reduced:reducedInteractionMotion()});
  function setState(power,isolated){
   powered=power;isolatedState=isolated;
+  const changed=feedback.set(!!isolated,!isolated);if(changed)applyPose(feedback.pose);
   const state=isolated?'ISOLÉ':power?'SERVICE':'JANUS ARRÊTÉ';
   if(phase===state)return;
   phase=state;
@@ -67,7 +70,9 @@ export function createGardenControlDisplays(T,root,{low=false}={}){
   }
   map.needsUpdate=true;
  }
- const glass=new T.MeshBasicMaterial({color:0xc1ced3,map});
+ const glass=new T.MeshBasicMaterial({color:0xc1ced3,map}),baseColor=glass.color.clone();
+ function applyPose({latched,press}){glass.color.copy(baseColor).multiplyScalar(1-.48*latched-.16*press);}
+ function tick(dt){if(feedback.moving)applyPose(feedback.tick(dt));}
  const mount=new T.MeshStandardMaterial({color:0x243945,metalness:.54,roughness:.55});
  const frame=new Assembly(),pos=[],uv=[],indices=[];
  const lip=bevelBox(INSET.frameWidth,.10,.21,.038,1),rail=bevelBox(.10,INSET.frameHeight-.10,.18,.031,1);
@@ -97,7 +102,7 @@ export function createGardenControlDisplays(T,root,{low=false}={}){
  setState(true,false);
  refreshDoto(()=>{if(!disposed){phase='';setState(powered,isolatedState);}});
  return{
-  setState,stats:()=>({displays:labels.length}),
+  setState,tick,stats:()=>({displays:labels.length}),
   dispose(){technical.dispose();
    disposed=true;
    group.removeFromParent();

@@ -7,6 +7,7 @@ import {readStoryMode} from './story-map-model.js';
 import {mountMissionSms} from './mission-sms.js';
 import {nextChapterOf} from './mission-sms-script.js';
 import {alerteURL} from './i3-recit.js';
+import {prisonCampaignURL,readPrisonRescue} from './prison-campaign-route.js';
 import {contactForLevel} from './story-contacts.js';
 import {sablesCampaignURL,signatureCampaignURL} from './m21-campaign-route.js?v=interludes-123-1';
 
@@ -76,7 +77,7 @@ export function addHideoutDebrief(parent,{level,characterId='ghju',game=null,cho
  const smsMode=new URLSearchParams(location.search).get('sms'),story=readStoryMode(safeStorage())==='story';
  // Same route for the written or SMS report. Chapter 1's report appears AFTER
  // the Creuset; chapters 1–4 retain their specialized written links.
- const nextLevel=nextChapterOf(level),nextURL=level===1?creusetNextURL(characterId,location.search):level===16?alerteURL(characterId,location.search):level===8?sablesCampaignURL(characterId,location.search):level===12?signatureCampaignURL(characterId,location.search):nextLevel&&chapterURL(nextLevel,{characterId,renderer,quality});
+ const nextLevel=nextChapterOf(level),nextURL=level===1?creusetNextURL(characterId,location.search):level===16?alerteURL(characterId,location.search):level===8?sablesCampaignURL(characterId,location.search):level===12?signatureCampaignURL(characterId,location.search):level===13&&!readPrisonRescue(characterId)?.completed?prisonCampaignURL(characterId,location.search):nextLevel&&chapterURL(nextLevel,{characterId,renderer,quality});
  const filmURL=level===20?'./epilogue.html?'+appendMissionQuality(homeParams,quality):null;
  if(smsMode!=='0'&&story){
   let next=null;if((nextURL&&!mandatoryReturn)||filmURL){next=node(doc,'a',filmURL?'Revoir l’épilogue':'Mission suivante');next.href=nextURL||filmURL;}

@@ -22,10 +22,15 @@ test('unmapped HID resting at +1 cannot move the desktop player backwards', () =
     // The same standard controller deliberately moves once released to centre.
     devices[0] = pad(); controller.input(); devices[0].axes[1] = -.8;
     for (let i = 0; i < 60; i++) game.step(1 / 60, controller.input());
-    assert.ok(game.player.z < initial - 5);
+    // Current analog locomotion caps full run to 4.375 m/s and uses acceleration.
+    assert.ok(game.player.z < initial - 2.5 && game.player.z > initial - 4.375);
     devices[0].axes[1] = 0; const stopped = game.player.z;
     for (let i = 0; i < 60; i++) game.step(1 / 60, controller.input());
-    assert.equal(game.player.z, stopped);
+    // Inertia deliberately eases out instead of snapping to zero.
+    assert.ok(stopped-game.player.z>=0&&stopped-game.player.z<.4);
+    assert.ok(Math.abs(game.playerVelocity.z)<.001);
+    const settled=game.player.z;for(let i=0;i<60;i++)game.step(1/60,controller.input());
+    assert.equal(game.player.z,settled);
   } finally {
     if (descriptor) Object.defineProperty(navigator, 'getGamepads', descriptor);
     else delete navigator.getGamepads;

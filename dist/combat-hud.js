@@ -1,3 +1,4 @@
+import {mountCampaignHudClearance} from './campaign-hud-clearance.js?v=55';
 import {buzz} from './haptics.js';
 import {publishGuide} from './guide-point.js';
 import {mountEnemyAlerts} from './enemy-alerts-hud.js';
@@ -23,7 +24,7 @@ let activeCombatHud = null;
 function writeAttr(el,name,value){const v=String(value);if(el.getAttribute(name)!==v)el.setAttribute(name,v);}
 function writeText(el,value){const v=String(value);if(el.textContent!==v)el.textContent=v;}
 export const getActiveCombatHud = () => activeCombatHud;
-const STYLESHEET = 'combat-hud.css?v=voile-leger-2';
+const STYLESHEET = 'combat-hud.css?v=voile-leger-2-clearance-v55';
 const HEROES = Object.freeze({ ghju: 'GHJU', lylu: 'LYLU' });
 export const HUD_SEGMENTS = 10;
 
@@ -123,6 +124,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
   const $=s=>root.querySelector(s),vitals=$('.pw-hud-vitals'),arms=$('.pw-hud-arms'),palette=$('.pw-hud-palette'),more=$('.pw-hud-more'),mission=$('.pw-hud-mission'),objective=$('.pw-hud-objective'),context=$('.pw-hud-context');
   const vitalsDisc=mountCombatVitals(vitals),reloadButton=$('.pw-hud-reload'),ammoDisc=mountAmmoDisc(reloadButton);
   const guide=$('.pw-hud-guide');let guideSignature='';
+  const clearance=mountCampaignHudClearance(doc,root);
   // Point voulu atteint : flèche verte et une vibration (téléphone Android ou manette ; Safari sur iPhone n'en permet pas).
   let arrived=false;
   function arrive(metres){
@@ -374,7 +376,7 @@ export function mountCombatHud({ characterId = 'ghju', parent = null, lobbyPage 
       return s;
     },
     setVisible(visible){if(!visible)reset();root.hidden=!visible;},
-    dispose(){if(disposed)return;reset();setWeaponMenuRoute(null);carousel.dispose();helmet?.dispose();targetIdentity?.dispose();disposed=true;clearPresses();doc.removeEventListener('pointerdown',pressStart,true);doc.removeEventListener('pointerdown',noticeTouch,true);touchDevices?.removeEventListener?.('change',refreshTouchCrouch);for(const event of ['pointerup','pointercancel','lostpointercapture'])doc.removeEventListener(event,pressEnd,true);doc.defaultView.removeEventListener('blur',clearPresses);doc.removeEventListener('visibilitychange',clearPresses);doc.removeEventListener('pointerdown',outside,true);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pw-hud-overlay',blur);doc.defaultView.removeEventListener('blur',blur);doc.removeEventListener('visibilitychange',visibility);if(engineFire&&engineFireHome?.isConnected){engineFire.classList.remove('pw-hud-engine-fire');engineFireHome.insertBefore(engineFire,engineFireNext?.parentNode===engineFireHome?engineFireNext:null);}doc.removeEventListener('pw-open-nanoforge',openNano);nanoPanel.dispose();touchSkills.dispose();journal.dispose();root.remove();if(activeCombatHud===api)activeCombatHud=null;doc.body.classList.remove('pw-unified-hud','pw-immersion-hud','pw-hud-lobby-page');}
+    dispose(){if(disposed)return;reset();setWeaponMenuRoute(null);carousel.dispose();helmet?.dispose();targetIdentity?.dispose();disposed=true;clearPresses();doc.removeEventListener('pointerdown',pressStart,true);doc.removeEventListener('pointerdown',noticeTouch,true);touchDevices?.removeEventListener?.('change',refreshTouchCrouch);for(const event of ['pointerup','pointercancel','lostpointercapture'])doc.removeEventListener(event,pressEnd,true);doc.defaultView.removeEventListener('blur',clearPresses);doc.removeEventListener('visibilitychange',clearPresses);doc.removeEventListener('pointerdown',outside,true);doc.removeEventListener('keydown',key,true);doc.removeEventListener('pw-hud-overlay',blur);doc.defaultView.removeEventListener('blur',blur);doc.removeEventListener('visibilitychange',visibility);if(engineFire&&engineFireHome?.isConnected){engineFire.classList.remove('pw-hud-engine-fire');engineFireHome.insertBefore(engineFire,engineFireNext?.parentNode===engineFireHome?engineFireNext:null);}doc.removeEventListener('pw-open-nanoforge',openNano);nanoPanel.dispose();touchSkills.dispose();journal.dispose();clearance.dispose();root.remove();if(activeCombatHud===api)activeCombatHud=null;doc.body.classList.remove('pw-unified-hud','pw-immersion-hud','pw-hud-lobby-page');}
   };api.setCharacter(characterId);activeCombatHud=api;
   // Casque vu de l'intérieur : la page donne sa vue (`view`) et sa caméra par `aimView`.
   const helmet=aimView?mountHudHelmet({root,hero:characterId,getGame:()=>currentGame,getView:aimView,getHit:()=>hitBearing(currentGame),overlayOpen:()=>gearOpen||journal.open}):null;

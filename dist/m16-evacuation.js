@@ -1,3 +1,4 @@
+// Séquence narrative sous-titrée, sans doublage (direction validée le 29 décembre).
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
 import {createM18Rendu} from './m18-rendu.js';
@@ -30,6 +31,7 @@ const UP=new T.Vector3(0,1,0),Y=new T.Vector3(0,1,0);
 const world=(x,y,z)=>new T.Vector3(...localWorld(x,y,z));
 const heard=new Set();
 let sound=true;try{sound=JSON.parse(localStorage.getItem('rosee-settings')||'{}').sound!==false;}catch{}
+let lastCaption=null;
 function audioStart(){if(!sound||capture||ended)return;try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();sons=creerSonsChute(()=>audio);void sons.preparer();footsteps=createSurfaceSteps(audio,{surfaces:["concrete","metal"]});void footsteps.load();void loadPortalSamples(audio);void loadRealLaserSample(audio);void loadCombatSamples(audio);}void audio.resume().catch(()=>{});}catch{}}
 document.addEventListener('pointerdown',audioStart,{once:true,capture:true});
 function finish(){
@@ -141,7 +143,9 @@ function drawAt(time,dt=1/25){
  }
  document.body.classList.toggle("helmet-shot",plan.shot==="ghju"||plan.shot==="lylu");camera.lookAt(look);camera.fov=plan.fov;camera.updateProjectionMatrix();
  const vfx=effects(plan,dt);art.update(plan.t,camera);mist.update(plan.t,camera,{enabled:plan.shot==='plongee',reduced:false});scene.fog.density=plan.shot==='plongee'?.009:.0042;rendu.temps.value=plan.t;renderer.render(scene,camera);
- if(plan.line){$('sub').hidden=false;$('sub').replaceChildren();const b=document.createElement('b');b.style.color=['GHJU','GABY'].includes(plan.line.who)?'#ff8fc2':'#80cfff';b.textContent=plan.line.who;$('sub').append(b,document.createTextNode(plan.line.text));}else $('sub').hidden=true;
+ if(plan.line!==lastCaption){lastCaption=plan.line;
+  if(plan.line){$('sub').hidden=false;$('sub').replaceChildren();const b=document.createElement('b');b.style.color=['GHJU','GABY'].includes(plan.line.who)?'#ff8fc2':'#80cfff';b.textContent=plan.line.who;$('sub').append(b,document.createTextNode(plan.line.text));}else $('sub').hidden=true;
+ }
  $('fade').style.opacity=plan.fade;sons?.suivre({vitesse:plan.t>17?9:0,drone:Math.min(.62,.10+plan.t*.04)});
  return {shot:plan.shot,t:plan.t,aircraft:aircraft.group.position.toArray(),heroes:actors.map(a=>{const j=a.model.jointPositions();return {root:a.model.root.position.toArray(),head:j.head.toArray(),left:j.leftWrist.toArray(),right:j.rightWrist.toArray(),helmet:a.model.shadowUnit.helmet?.anchor?.visible,level:a.model.equipmentLevel};}),gripTargets:harnesses.map(h=>[.23,-.23].map(x=>h.group.localToWorld(new T.Vector3(x,.14,.065)).toArray())),robotCount:robots.filter(o=>o.visible).length,vfx,render:{...renderer.info.render}};
 }

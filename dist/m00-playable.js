@@ -1,3 +1,4 @@
+import {createCampaignVoicePlayer,campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {updateCampaignOptics,disposeCampaignOptics} from './campaign-optics.js?v=fixture-coverage-2';
 import * as T from './vendor/three.webgpu.min.js';
 import {WebGLRenderer} from './vendor/three.module.min.js';
@@ -76,7 +77,10 @@ function rotate(dx,dy){
  state.player.yaw=Math.atan2(Math.sin(state.player.yaw-dx),Math.cos(state.player.yaw-dx));
  state.player.pitch=clamp(state.player.pitch-dy,-1.28,1.28);
 }
+const prequelVoice=createCampaignVoicePlayer({getContext:()=>audio,enabled:()=>settings.sound!==false&&active&&!paused&&!document.hidden});
+function prequelVoiceLine(name,text){const key=String(name).toLowerCase();return {speaker:name,voice:key==='ghju'||key==='lylu'?key+(state&&STAGES[state.stage]?.adult?'':'-jeune'):undefined,text};}
 function speak(name,text,duration=8){speaker=name;
+ prequelVoice.play(prequelVoiceLine(name,text));
  $('caption-name').textContent=name;$('caption-text').textContent=text;$('prequel-caption').hidden=!text;
  captionUntil=text?time+duration:0;
  if(text)document.dispatchEvent(new CustomEvent('pw-journal-radio',{detail:{name,text}}));
@@ -89,7 +93,7 @@ function audioOn(){
   if(ambience&&active&&!paused)void ambience.play().catch(()=>{});
  }catch{}
 }
-function pauseAudio(){cadence.reset();steps?.pause?.();soundscape?.stopAll();ambience?.pause();void audio?.suspend?.().catch(()=>{});}
+function pauseAudio(){prequelVoice.stop();cadence.reset();steps?.pause?.();soundscape?.stopAll();ambience?.pause();void audio?.suspend?.().catch(()=>{});}
 function ambient(){if(settings.sound===false||!state||!soundscape||!active||paused||transitioning)return;void soundscape.set(stageCopy(state.stage,state.hero),state.player,{quiet:!!quiet||!!motif});}
 function cue(id,options={}){if(settings.sound!==false)void soundscape?.cue(id,options);}
 function readMemories(){try{return new Set(JSON.parse(storage?.getItem('pink-wars-prequel-v3-memories-'+state.hero)||'[]'));}catch{return new Set();}}
@@ -212,7 +216,7 @@ function applyStage(){optionalTask=null;viewer?.hide();quiet=null;$('m00-farewel
  if(s.id==='adult-arrival')speak('2196','Sept ans ont passé. Un nouveau refuge permanent prend forme.',7);
  updateHUD(true);ambient();saveCheckpoint(storage,state);
 }
-function presentLine(){const line=dialogue.lines[dialogue.index];if(!line)return;const duration=Math.max(line.seconds||4.5,line.text.length/17+1.6);speak(line.speaker,line.text,duration);cast?.setSpeaker?.(line.speaker);dialogue.until=time+duration+.80;$('dismiss-caption').hidden=true;}
+function presentLine(){const line=dialogue.lines[dialogue.index];if(!line)return;const duration=campaignVoiceSeconds(prequelVoiceLine(line.speaker,line.text),Math.max(line.seconds||4.5,line.text.length/17+1.6));speak(line.speaker,line.text,duration);cast?.setSpeaker?.(line.speaker);dialogue.until=time+duration+.80;$('dismiss-caption').hidden=true;}
 function beginDialogue(s,{after=null}={}){if(s.lines?.length){clearInput();dialogue={lines:s.lines,index:0,until:0,s,after};$('m00-family-photo').hidden=s.id!=='photo';presentLine();updateHUD(true);return;}if(after==='motif'){beginMotif(s,{afterDialogue:true});return;}finishWithQuiet(s);}
 function finishWithQuiet(s){$('prequel-caption').hidden=true;captionUntil=0;if(s.silentAfter){quiet={until:time+s.silentAfter};ambient();clearInput();updateHUD(true);return;}void finishInteraction();}
 function stepQuiet(){if(quiet&&time>=quiet.until){quiet=null;void finishInteraction();}}
@@ -342,5 +346,5 @@ async function start(index){
 if(params.has('resume')){const p=readPrequelProgress(storage,selected);if(params.get('resume')==='1'&&p.finished)showSavedComplete(p);else void start(params.get('resume')==='1'?p.stage:0);}
 window.addEventListener('pagehide',e=>{
  if(e.persisted){clearInput();pauseAudio();return;}
- disposed=true;cancelAnimationFrame(raf);clearInput();pauseAudio();steps?.dispose?.();soundscape?.dispose();partner?.dispose();viewer?.hide();construction?.dispose();world?.dispose();hud?.dispose();pause?.dispose();cast?.dispose();for(const c of companions)c.model.dispose();if(renderer)disposeCampaignOptics(renderer);renderer?.dispose?.();
+ disposed=true;cancelAnimationFrame(raf);clearInput();pauseAudio();prequelVoice.dispose();steps?.dispose?.();soundscape?.dispose();partner?.dispose();viewer?.hide();construction?.dispose();world?.dispose();hud?.dispose();pause?.dispose();cast?.dispose();for(const c of companions)c.model.dispose();if(renderer)disposeCampaignOptics(renderer);renderer?.dispose?.();
 });

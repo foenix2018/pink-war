@@ -96,6 +96,18 @@ export function createM06Mission({ game, characterId = 'ghju', hooks = {}, baseC
       opened.clear(); done.clear(); said.clear(); reads.clear(); completed = false; adaptations = 0;
       freshGame(L.START); setStage(S.voie); setWorld(); deploy('voie'); say('intro');
     },
+    exportGpuCheckpoint() {
+      return {version:1,characterId,stage,done:[...done],opened:[...opened],said:[...said],reads:[...reads],adaptations};
+    },
+    restoreGpuCheckpoint(snapshot) {
+      // One-use GPU reload handoff. The ordinary checkpoint rules still reset
+      // incomplete objectives, combat and supplies exactly as before.
+      const arrays=['done','opened','said','reads'];
+      if(snapshot?.version!==1||snapshot.characterId!==characterId||!Number.isInteger(snapshot.stage)||snapshot.stage<0||snapshot.stage>S.sortie||arrays.some(k=>!Array.isArray(snapshot[k])||snapshot[k].length>128||snapshot[k].some(v=>typeof v!=='string'||v.length>100)))return false;
+      stage=snapshot.stage;completed=false;adaptations=Math.max(0,Number(snapshot.adaptations)||0);
+      for(const [set,key] of [[done,'done'],[opened,'opened'],[said,'said'],[reads,'reads']]){set.clear();for(const id of snapshot[key])if(key!=='opened'||L.DOORS.some(d=>d.id===id))set.add(id);}
+      api.restoreCheckpoint();return true;
+    },
     restoreCheckpoint() {
       const at = Math.min(stage, S.sortie), sid = L.STAGES[at].id;
       // Partial progress of the current stage starts over; what earlier stages achieved stays.

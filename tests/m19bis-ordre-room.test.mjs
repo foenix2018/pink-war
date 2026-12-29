@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {ArenaGame} from '../dist/game-logic.js';
 import {COLLISIONS,createTraversal} from '../dist/m19bis-layout.js';
 import {ORDRE_ROOM as P,createOrdreVisit,ordreNear,ordreWalk} from '../dist/m19bis-ordre-plan.js';
+import {ORDRE_FILM_DURATION,ORDRE_FILM_LINES} from '../dist/m19-ordre-cinematic.js';
 import {ORDRE_DISPLAY_RISE,ORDRE_DISPLAY_SCALE} from '../dist/m19-ordre-chamber.js';
 
 test('closed gate holds the player; the running collider releases the same continuous floor',()=>{
@@ -35,10 +36,9 @@ test('projection matches canonical height and scale and faces the real approach 
 test('canonical subtitles run in order; closing and checkpoint restoration never replay them',()=>{
  const v=createOrdreVisit();assert.equal(v.close(),false);
  assert.equal(v.start(),true);assert.equal(v.start(),false);
- v.step(.8);assert.equal(v.snapshot().cue.beat.speaker,'ORDRE');
- v.step(11.9);assert.equal(v.snapshot().cue.beat.speaker,'GHJU');
- v.step(3.2);assert.equal(v.snapshot().cue.beat.speaker,'LYLU');
- assert.equal(v.close(),false);v.step(4);assert.equal(v.close(),true);
+ let elapsed=0;
+ for(const id of ['protection','ghju-familles','lylu-survie']){const cue=ORDRE_FILM_LINES.find(c=>c.id===id);const next=(cue.at+cue.end)/2;v.step(next-elapsed);elapsed=next;assert.equal(v.snapshot().cue.beat.speaker,cue.speaker);}
+ assert.equal(v.close(),false);v.step(ORDRE_FILM_DURATION);assert.equal(v.close(),true);
  v.reset(true,true);assert.equal(v.snapshot().complete,true);assert.equal(v.snapshot().cue.beat,null);
  assert.equal(v.snapshot().access,1);assert.equal(v.start(),false);
 });
@@ -49,7 +49,7 @@ test('the relay display follows the existing visit and never asks for a second a
  assert.equal(ordreRelayReadout(visit.snapshot()),'Canal en attente');
  visit.start();
  assert.equal(ordreRelayReadout(visit.snapshot()),'Réception du canal');
- visit.step(19.25,true);
+ visit.step(ORDRE_FILM_DURATION,true);
  assert.equal(ordreRelayReadout(visit.snapshot()),'Journal disponible');
  visit.close();
  assert.equal(ordreRelayReadout(visit.snapshot()),'Journal associé');
@@ -60,7 +60,7 @@ test('journal becomes ready only after the actual audition and stays recorded af
  const visit=createOrdreVisit();
  assert.equal(ordreJournalReadout(visit.snapshot()),'En attente du canal');
  visit.start();
- visit.step(19.24);
+ visit.step(ORDRE_FILM_DURATION-.01);
  assert.equal(ordreJournalReadout(visit.snapshot()),'Canal en réception');
  assert.equal(visit.close(),false);
  visit.step(.011);

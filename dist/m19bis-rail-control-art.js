@@ -1,3 +1,4 @@
+import {createPanelFeedback} from './interaction-motion.js';
 export const railControlState=({open,moving,progress})=>open?'open':moving||progress>0?'moving':'closed';
 const STATE=Object.freeze({
  closed:['PORTAIL FERMÉ','#ffc388'],
@@ -46,9 +47,10 @@ export function buildRailControl(T,group,site,height,{box,rod,cable,model=null})
  const c=canvas.getContext('2d'),tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
  const panel=new T.Mesh(new T.PlaneGeometry(.72,.49),new T.MeshBasicMaterial({map:tex,toneMapped:false}));
  panel.position.set(x,y+1.48,z-.031);group.add(panel);
- let live='';
+ let live='';const motion=createPanelFeedback();
  function update(gate){
-  const next=railControlState(gate.snapshot());if(next===live)return;
+  const next=railControlState(gate.snapshot());
+  panel.material.color.setScalar(motion.update(next==='open'?'done':next==='moving'?'working':'ready').brightness);if(next===live)return;
   live=next;const [label,pigment]=STATE[next];
   c.fillStyle='#13242d';c.fillRect(0,0,320,192);
   c.fillStyle='#294451';c.fillRect(9,9,302,40);

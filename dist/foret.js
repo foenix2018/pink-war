@@ -1,6 +1,6 @@
 import {mountMapProbe,animateMapProbe} from './patrol-s19-visual.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
-import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
+import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-edge-v56';
 import {EAST_FROM,buildEastPier,detailEastWedge,eastCoping} from './m07-east-arcades.js?v=1';
 import {profileLowerBank,trimDryShore,localBankWidth} from './m07-water-bank-profile.js?v=1';
 import {entrySignFrame,keepEntrySignFace,offsetEntrySign} from './m07-entry-sign.js?v=1';

@@ -1,3 +1,4 @@
+import {createPanelFeedback} from './interaction-motion.js';
 import {bevelBox} from './geo.js';
 import {THRESHOLD} from './m19bis-threshold-plan.js';
 import {SENTINEL_HALL} from './m19bis-sentinel-plan.js';
@@ -54,8 +55,9 @@ export function detailThresholdControl(T,root,metal,{block,bar}){
   bar('black',[x+.385,y+.23,zz+d*.105],[x+.385,y+.040,zz+d*.105],.035);
  }
  block('brushed',[x+.37,y+.038,zz],[.22,.065,.37],0);
- let previous='';
+ let previous='';const motion=createPanelFeedback();
  const update=(door)=>{
+  face.material.color.setScalar(motion.update(door.progress>=1?'done':door.opening||door.clear?'working':'ready').brightness);
   const o=thresholdConsoleSignal(door);
   if(o.key===previous)return;
   previous=o.key;

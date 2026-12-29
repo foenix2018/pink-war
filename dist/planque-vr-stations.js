@@ -50,7 +50,7 @@ export function archiveEntryMenu(entry,back){
 
 export function missionMenu(ctx){
   const {profile,chapters}=ctx,next=ctx.cycleOn?ctx.cycleState?.level:ctx.next,buttons=[];
-  if(next){const c=chapters.find(c=>c.level===next),special={'creuset':'Le Creuset des Cendres','sables-muets':'Les Sables muets','signature':'La Signature','ordre-contre-attaque':'ORDRE contre-attaque'}[ctx.cycleState?.beat];buttons.push({label:'PARTIR · '+(special||c.title),sub:'Chapitre '+String(next).padStart(2,'0')+' · suite de l’histoire',disabled:false,active:true,onSelect:()=>ctx.actions.depart(next)});}
+  if(next){const c=chapters.find(c=>c.level===next),special={'creuset':'Le Creuset des Cendres','sables-muets':'Les Sables muets','signature':'La Signature','ordre-contre-attaque':'ORDRE contre-attaque','prix-du-choix':'Le Prix du choix'}[ctx.cycleState?.beat];buttons.push({label:'PARTIR · '+(special||c.title),sub:'Chapitre '+String(next).padStart(2,'0')+' · suite de l’histoire',disabled:false,active:true,onSelect:()=>ctx.actions.depart(next)});}
   for(const c of chapters){
     if(c.level===next)continue;
     const done=profile.completed.includes(c.level);

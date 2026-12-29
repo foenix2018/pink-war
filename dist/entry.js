@@ -1,13 +1,14 @@
 import {cycleTarget,requiresRefugePreparation,refugeCycleURL} from './refuge-mission-cycle.js';
-import {campaignBeatURL} from './campaign-pending-beat.js';
+import {campaignBeatURL} from './campaign-pending-beat.js?v=prison-cote-3';
+import {PRISON_BEAT,prisonCampaignURL,prisonContinuationAllowed} from './prison-campaign-route.js';
 import {menuPadRegister} from './menu-pad-navigation.js';
 import {creusetCampaignURL} from './m01-creuset-route.js?v=1';
 import {readCreusetSave,canResumeCreusetFromStory} from './m01-creuset-state.js?v=director-2';
 import {showMissionQuality,normalizeMissionQuality} from './mission-quality.js';
-import {noxVoiceEnabled,setNoxVoiceEnabled,speakNox} from './nox-voice.js?v=voix-2';
+import {noxVoiceEnabled,setNoxVoiceEnabled,speakNox} from './nox-voice.js?v=jeune-1';
 import {m03ChapterURL} from './m03-reconstruction-campaign.js?v=canonique-2';
 import {readM03ReconstructionSave,authorizeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
-import {campaignStorySource} from './campaign-story-source.js?v=gold-beats-1';
+import {campaignStorySource} from './campaign-story-source.js?v=gold-beats-1-prison-cote-3';
 import {mountCreatorSetting,chooseCreatorLaunch,fromStart,creatorEnabled} from './creator-mode.js';
 import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
@@ -15,7 +16,7 @@ import {playLabel} from './menu-play-label.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {storyIntroStep,valleeURL} from './vallee-route.js?v=arrival-receipt-3';
 import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
-import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1-createur-1-interludes-123-prequel-jouable-gold-beats-1';
+import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1-createur-1-interludes-123-prequel-jouable-gold-beats-1-prison-cote-3';
 import {alerteURL,contreAttaqueURL} from './i3-recit.js';
 import {sablesCampaignURL,signatureCampaignURL} from './m21-campaign-route.js?v=interludes-123-1';
 import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-2-chute88-epilogue1-prequel-jouable';
@@ -155,6 +156,11 @@ function ensureStoryMap(){
       const prefs=new URLSearchParams(launchParams);prefs.set('quality',settings.quality);
       if(requiresRefugePreparation(character,{level:12,beat:'signature',search:prefs}))location.assign(refugeCycleURL(character,{renderer:prefs.get('renderer'),quality:prefs.get('quality')}));else location.assign(signatureCampaignURL(character,prefs));
     },
+    onPrison({histoire}){
+      if(loading)return;save();const prefs=new URLSearchParams(launchParams);prefs.set('quality',settings.quality);
+      if(histoire&&!prisonContinuationAllowed(character,localStorage)&&requiresRefugePreparation(character,{level:13,beat:PRISON_BEAT,search:prefs}))location.assign(refugeCycleURL(character,{renderer:prefs.get('renderer'),quality:prefs.get('quality')}));
+      else location.assign(prisonCampaignURL(character,prefs,{storage:localStorage,replay:!histoire}));
+    },
     onCounterattack({histoire,reprise}){
       if(loading)return;
       save();
@@ -210,7 +216,7 @@ async function begin(intent='play'){
   if(character==='nox'&&(intent==='play'||intent==='vr')&&mode!=='arena'&&mode!=='training'&&mode!=='noxlab'){$('launch-status').textContent='NOX-1 ne joue pas encore la campagne : choisis l’arène, le stand de tir ou le laboratoire, ou GHJU / LYLU.';return;}
   if((intent==='play'||intent==='vr')&&character!=='nox'&&(mode.startsWith('campaign')||mode==='ligne9'||mode==='foret')){
    const level=chapterForMode(mode),target=cycleTarget(level,pendingStoryBeat());
-   if(!(creatorEnabled()&&target.beat==='chapter')&&requiresRefugePreparation(character,{...target,search:launchParams,legacyResume:!!readCampaignCheckpoint(level,character)})){
+   if(!(target.beat===PRISON_BEAT&&prisonContinuationAllowed(character,localStorage))&&!(creatorEnabled()&&target.beat==='chapter')&&requiresRefugePreparation(character,{...target,search:launchParams,legacyResume:!!readCampaignCheckpoint(level,character)})){
     save();location.assign(refugeCycleURL(character,{renderer:launchParams.get('renderer'),quality:settings.quality,vr:intent==='vr'}));return;
    }
   }

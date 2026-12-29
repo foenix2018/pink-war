@@ -1,7 +1,8 @@
+import {isDesktopPadNeutral,PAD_NEUTRAL_DEADZONE} from './gamepad-neutral.js';
 import {installMenuPadNavigation,dedicatedPadMenuOpen,menuDirection,createMenuDirectionRepeat} from './menu-pad-navigation.js';
 // Prefer the browser's standard mapping. Raw HID devices must match a known
 // DualShock 4 signature: treating a resting trigger as a stick caused drift.
-export const DESKTOP_DEADZONE = .2;
+export const DESKTOP_DEADZONE = PAD_NEUTRAL_DEADZONE;
 export const DESKTOP_BUTTONS = Object.freeze({ jump: 0, crouch: 1, melee: 2, next: 3, reload: 4, interact: 5,
   aim: 6, fire: 7, pause: 9, sprint: 10, up: 12, down: 13, left: 14, right: 15, journal:17 });
 export const desktopAxis = value => Number.isFinite(value) && Math.abs(value) > DESKTOP_DEADZONE ? Math.max(-1, Math.min(1, value)) : 0;
@@ -13,7 +14,7 @@ export const desktopActionPressed = (pad,action) => desktopButtonPressed(pad?.bu
 export const readGamepadList = () => { try { return Array.from(globalThis.navigator?.getGamepads?.() || []); } catch { return []; } };
 const button = (value = 0, touched = false) => ({ value: Math.max(0, Math.min(1, value)), pressed: value > .15, touched: touched || value > 0 });
 const identity = pad => `${pad.index}:${pad.id}:${pad.sourceMapping || pad.mapping}`;
-const active = pad => pad.axes.slice(0, 4).some(value => desktopAxis(value) !== 0) || (Array.from(pad.buttons).slice(0,16).some(desktopButtonPressed) || desktopActionPressed(pad,'journal'));
+const active = pad => !isDesktopPadNeutral(pad);
 const knownDualShock4 = id => /\b054c\b.*\b(?:05c4|09cc|0ba0)\b/i.test(id) || /\bdualshock\s*4\b/i.test(id);
 
 // The macOS HID layout is shared by USB/Bluetooth DS4 revisions. Axis 3/4
@@ -59,10 +60,13 @@ export const SQUARE_HOLD=.45, TRIANGLE_REPEAT_DELAY=.36, TRIANGLE_REPEAT_INTERVA
 export function createPadCommandEdges(){
  const previous=new Set(),menuRepeat=createMenuDirectionRepeat();let menuClock=0;let heldSquare=0,squareLong=false,squareBlocked=false,repeatAt=0,nextBlocked=false,source=null,ready=false;
  function reset(){previous.clear();heldSquare=0;squareLong=false;squareBlocked=false;repeatAt=0;nextBlocked=false;source=null;ready=false;menuClock=0;menuRepeat(null,0);}
- function read(pad,dt,{menu=false}={}){
+ function read(pad,dt,{menu=false,armed=false}={}){
   if(!pad){reset();return {actions:{},edges:new Set()};}
   const key=identity(pad),d=Math.max(0,Math.min(.1,Number(dt)||0)),actions={},edges=new Set();
   if(key!==source){reset();source=key;}
+  // Only callers using DesktopGamepadInput may pass armed: the selector has
+  // already seen this physical device at neutral, even when it hands off.
+  if(armed)ready=true;
   if(!ready){if(!active(pad))ready=true;return {actions,edges};}
   for(const a of Object.keys(DESKTOP_BUTTONS)){const down=desktopActionPressed(pad,a);actions[a]=down;if(down&&!previous.has(a)&&a!=='melee')edges.add(a);}
   menuClock+=d;

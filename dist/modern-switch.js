@@ -1,4 +1,4 @@
-import {createInteractionLatch,reducedInteractionMotion} from './interaction-motion.js';
+import {createControlFeedback,reducedInteractionMotion} from './interaction-motion.js';
 import {DOTO_CANVAS,refreshDoto} from './doto-canvas.js';
 import {Assembly,bevelBox,matrix} from './geo.js';
 export const SWITCH_VARIANTS=Object.freeze(['breaker','rotary','access','touch']);
@@ -45,7 +45,7 @@ export function createModernSwitch(T,parent,{x=0,y=0,z=0,scale=1,variant='breake
  }else{
   box([.61,.37,.025],[0,-.015,.15],metal);
   box([.56,.32,.018],[0,-.015,.17],dark);
-  ring(.07,.009,[.23,-.28,.16],metal);cyl(.049,.015,[.23,-.28,.17],accent);
+  ring(.07,.009,[.23,-.28,.16],metal);const key=new T.CylinderGeometry(.049,.049,.015,low?12:20).rotateX(Math.PI/2);dynamic.add(key,accent,matrix([.23,-.16,-.01]));key.dispose();
   for(let i=0;i<3;i++)box([.08,.013,.012],[-.20+i*.11,-.28,.16],metal);
  }
  // Merge static hardware with the containing cabinet if it already has a batch.
@@ -63,20 +63,23 @@ export function createModernSwitch(T,parent,{x=0,y=0,z=0,scale=1,variant='breake
  const screenMaterial=own(new T.MeshBasicMaterial({map:texture,color:texture?0xffffff:0x28627a,toneMapped:false}));
  const screen=new T.Mesh(new T.PlaneGeometry(screenW,screenH),screenMaterial);screen.position.set(0,screenY,.186);root.add(screen);
  function draw(state){if(!context||state===lastState)return;lastState=state;const c=context;c.fillStyle='#07131e';c.fillRect(0,0,512,192);const color=active?'#76ffca':available?'#ffd080':'#7f99ad';c.fillStyle=color;c.fillRect(15,16,4,160);c.font='600 27px '+DOTO_CANVAS;c.fillText(label.toUpperCase().slice(0,28),35,45,450);c.font='700 34px '+DOTO_CANVAS;c.fillText(active?onLabel:available?offLabel:'VERROUILLÉ',35,102,450);c.font='650 18px '+DOTO_CANVAS;c.fillText(active?'●  ACTION CONFIRMÉE':available?'○  COMMANDE DISPONIBLE':'—  ACCÈS EN ATTENTE',35,148,450);for(let i=0;i<8;i++){c.fillStyle=i<(active?8:available?4:1)?color:'#203444';c.fillRect(35+i*54,167,42,6);}texture.needsUpdate=true;}
- const reduced=reducedInteractionMotion(),latch=createInteractionLatch({duration:variant==='rotary'?.34:.24,reduced});
+ const reduced=reducedInteractionMotion(),feedback=createControlFeedback({duration:variant==='rotary'?.66:.55,reduced});
+ const baseColor=new T.Color(),flashColor=new T.Color(0xe5fff4);
  let statusColor=-1;
- function tick(dt){if(!latch.moving)return;applyPose(latch.tick(dt));}
- function applyPose(amount){
-  if(variant==='breaker')pivot.rotation.x=-.12-.98*amount;
-  if(variant==='rotary')pivot.rotation.z=Math.PI*.65*(1-2*amount);
-  if(!reduced&&(variant==='access'||variant==='touch'))light.scale.setScalar(1+.12*Math.sin(Math.PI*amount));
+ function tick(dt){if(!feedback.moving)return;applyPose(feedback.tick(dt));}
+ function applyPose({latched,press,flash}){
+  if(variant==='breaker')pivot.rotation.x=-.12-.98*latched;
+  if(variant==='rotary')pivot.rotation.z=Math.PI*.65*(1-2*latched);
+  if(variant==='touch')pivot.position.z=.18-.018*press;
+  if(variant==='access'||variant==='touch')light.scale.setScalar(1+.12*press);
+  status.color.copy(baseColor).lerp(flashColor,.45*flash);
  }
  function setState(value,{available:enabled=true,dt=1/60}={}){
-  active=!!value;available=!!enabled;const color=active?0x65ffd0:available?0xffbc66:0x30485b;if(statusColor!==color){status.color.setHex(color);statusColor=color;}draw(active+':'+available);
-  latch.set(Number(active));if(reduced)applyPose(latch.value);else tick(dt);
+  active=!!value;available=!!enabled;const color=active?0x65ffd0:available?0xffbc66:0x30485b;if(statusColor!==color){baseColor.setHex(color);status.color.copy(baseColor);statusColor=color;}draw(active+':'+available);
+  const changed=feedback.set(active,available);if(changed)applyPose(feedback.pose);tick(dt);
   root.userData.controlState=active?'done':available?'ready':'locked';
  }
- applyPose(0);setState(false);
+ setState(false);applyPose(feedback.pose);
  if(context)void refreshDoto(()=>{if(!disposed){lastState=null;draw(active+':'+available);}});
  return {root,pivot,variant,setState,tick,dispose(){if(disposed)return;disposed=true;root.removeFromParent();const geos=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);});geos.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());}};
 }

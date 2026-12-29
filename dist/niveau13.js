@@ -1,3 +1,7 @@
+import {menuPadRegister} from './menu-pad-navigation.js';
+import {beginPrisonCapture,prisonCampaignURL} from './prison-campaign-route.js';
+import {mountOrdreAnimatic} from './m19-ordre-animatic.js?v=prison-1';
+import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(13);
 import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
@@ -72,7 +76,7 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m13-layout.js';
 import {createM13Art} from './m13-art.js?v=pweis-ventilation-1';
 import {createM13Mission} from './m13-mission.js?v=pweis-stase-2';
-import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js?v=nox-radio-1';
+import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m13-story.js?v=nox-radio-1-prison-1';
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -157,7 +161,7 @@ const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>e
 function say(id){for(const line of linesFor(id,characterId))subtitles.push(line);}
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
- if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:lineSeconds(line.text)};drawSubtitle(subtitle);}
+ if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:campaignVoiceSeconds(line,lineSeconds(line.text))};drawSubtitle(subtitle);}
  const box=$('subtitle');box.style.display='none';
  comms.update(dt,{xr:!!xr?.active,hidden:!!reading});
  if(subtitlePlane)subtitlePlane.visible=!!(subtitle&&xr?.active&&!reading);
@@ -259,16 +263,35 @@ function syncDevices(){
  const done=new Set(mission.done),reads=new Set(mission.reads);
  for(const it of L.INTERACTIONS)art.markDone(it.id,it.log?reads.has(it.log):done.has(it.id));
 }
-function finishMission(){playerCover.show(false);
- cityBed?.mute();running=false;ambience?.pause?.();cityBed?.mute();document.exitPointerLock?.();
- if(!params.has('aerial'))try{const current=Number(localStorage.getItem('pink-wars-last-cleared'))||0;localStorage.setItem('pink-wars-last-cleared',String(Math.max(current,13)));}catch{}
- const minutes=Math.floor(missionTime/60),seconds=String(Math.floor(missionTime%60)).padStart(2,'0');
- $('panel-title').innerHTML='Les vies <em>sous contrôle</em>';
- $('panel-text').textContent=ENDING.text[characterId];
- const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
- $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Survivants évacués · ${ENDING.next}`;
- startButton.textContent='REJOUER LE NIVEAU 13 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
- $('home').hidden=false;const debrief=addHideoutDebrief($('panel-text').parentElement,{level:13,characterId,game});$('home').onclick=()=>location.assign(debrief.href);
+// The N13 extraction is interrupted by the capture: no refuge return yet.
+let capture=null,capturePaused=false,captureFallback=false,captureRoute=null;
+const captureLines=[
+ {id:'c1',speaker:'GHJU',text:'On ne laisse personne ici.',at:0,end:4},
+ {id:'c2',speaker:'GHJU',text:'Gaby, rejoins LYLU. Protège les preuves.',at:4,end:8},
+ {id:'c3',speaker:'ORDRE',text:'Vous avez choisi de rester.',at:8,end:12},
+ {id:'c4',speaker:'LYLU',text:'J’arrive.',at:12,end:16},
+];
+function openRescue(){capture?.hide();if(captureRoute)location.assign(captureRoute);}
+function toggleCapturePause(){capturePaused=!capturePaused;if(capture)capture.pauseButton.textContent=capturePaused?'Reprendre':'Pause';}
+function showCaptureFallback(){
+ captureFallback=true;shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
+ $('panel-title').textContent='GHJU capturée';$('panel-text').textContent='GHJU est restée pour protéger les survivants. Gaby a rejoint LYLU. Il faut maintenant les libérer.';
+ $('panel-small').textContent='Interlude · Le Prix du choix';startButton.textContent='LIBÉRER GHJU →';startButton.disabled=false;status.textContent='';
+}
+function finishMission(){
+ if(captureRoute)return;playerCover.show(false);
+ cityBed?.mute();running=false;ambience?.pause?.();heroAudio.stop();setScreenMusic('paused',13);document.exitPointerLock?.();
+ if(params.has('aerial'))return;
+ const result=beginPrisonCapture(characterId,{game,search:location.search,storage:localStorage});
+ const captureParams=new URLSearchParams(location.search);const selectedSuit=game?.nano?.profile?.equippedSuit??game?.suitStage;if(Number.isInteger(selectedSuit)&&selectedSuit>0)captureParams.set('suit',String(selectedSuit));
+ captureRoute=prisonCampaignURL(characterId,captureParams,{replay:result.replay});
+ comms.clear();subtitles.length=0;subtitle=null;combatHud?.setVisible(false);pauseMenu.setVisible(false);
+ touchControls?.reset();touchControls?.root?.setAttribute('hidden','');hud.hidden=true;shade.style.display='none';
+ const startCapture=()=>{
+  capture=mountOrdreAnimatic(document,{src:'./assets/prison/capture-ghju.mp4',poster:'./assets/prison/capture-ghju.jpg',duration:16,label:'La capture de GHJU',captionFor:t=>captureLines.find(l=>t>=l.at&&t<l.end)??null,onFinish:openRescue,onSkip:openRescue,onPause:toggleCapturePause});
+  menuPadRegister(capture.root,{back:openRescue,options:toggleCapturePause});capture.start({sound:false});
+ };
+ if(xr?.active)void xr.exit().catch(()=>{}).finally(startCapture);else startCapture();
 }
 function missionLost(){playerCover.show(false);
  if(!running)return;running=false;document.exitPointerLock?.();closeDocument();
@@ -519,10 +542,11 @@ function updateHUD(){
 // ---------- Loop, pause, boot ----------
 function animation(t,frame){
  if(!running||paused||reading||xr?.active||skillMenu?.isOpen||combatHud?.isOpen)suitLock.clear();
- if(started)setScreenMusic(running&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing'?'gameplay':'paused',13,undefined,{game,dialogue:!!subtitle,finale:['shutdown','evacuation'].includes(mission?.stageId)});
+ if(started&&!captureRoute)setScreenMusic(running&&!paused&&!reading&&!skillMenu?.isOpen&&game?.state==='playing'?'gameplay':'paused',13,undefined,{game,dialogue:!!subtitle,finale:['shutdown','evacuation'].includes(mission?.stageId)});
  if(xr?.active&&!frame)return;
  if(!xr?.active)requestAnimationFrame(animation);
  const dt=frameDelta(last?(t-last)/1000:1/60,!!xr?.active);last=t;
+ if(captureRoute){if(capture&&!captureFallback){const r=capture.update({advance:!document.hidden&&!capturePaused,sound:false,elapsed:dt});if(r.state==='fallback')showCaptureFallback();}return;}
  if(!renderer||!scene)return;
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading);clock+=dt;
@@ -623,6 +647,7 @@ function begin(){
 }
 function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
+ if(captureFallback){openRescue();return;}if(captureRoute)return;
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
@@ -635,6 +660,7 @@ window.addEventListener('resize',resize);
 window.addEventListener('keydown',e=>{
  if(['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;
  if(reading&&['Escape','KeyF','Space','Enter'].includes(e.code)){e.preventDefault();closeDocument();return;}
+ if(captureRoute){if(e.code==='Escape'){e.preventDefault();toggleCapturePause();}return;}
  if(e.code==='Escape'){e.preventDefault();if(paused)unpauseMission();else pauseMission();return;}
  if(!running)return;
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();

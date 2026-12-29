@@ -1,3 +1,4 @@
+import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(1,'creuset');
 import {missionReturnURL} from './refuge-mission-cycle.js';
@@ -131,7 +132,9 @@ async function chargerCreuset(){
  void (async()=>{for(let i=2;i<liste.length;i++)for(let attente=1200;;attente=Math.min(8000,attente*1.6))try{await world.charger(liste[i].id);if(!running)$('status').textContent=(i+1)+' / '+liste.length+' salles prêtes';break;}catch(error){console.warn('Salle du Creuset : nouvel essai',liste[i].id,error);await new Promise(r=>setTimeout(r,attente));}})();
 }
 const settingsView={getView:()=>view,onSelect:v=>{view=v;savePreferredView(v);},canChange:v=>!xr?.active&&(v==='fps'||!!rig)};
-const showRadio=(who,msg,seconds)=>{$('comms').textContent=who+' : '+msg;$('comms').hidden=false;noticeEnd=(game?.time||0)+seconds;};
+const dialogueVoice=createCampaignVoicePlayer({getContext:()=>sounds.audio,enabled:()=>settings.sound!==false&&running&&!paused&&!document.hidden});
+window.addEventListener('pagehide',()=>dialogueVoice.dispose());
+const showRadio=(who,msg,seconds)=>{dialogueVoice.play({speaker:who,text:msg});$('comms').textContent=who+' : '+msg;$('comms').hidden=false;noticeEnd=(game?.time||0)+seconds;};
 const radio=createCreusetRadio(hero,showRadio,mood=>companion.say(mood,{audio:sounds.audio,sound:settings.sound!==false&&sounds.audio?.state==='running'}));
 const textNotice=(msg,seconds=4,urgent=false)=>{
  if(urgent)radio.interrupt();
@@ -449,6 +452,7 @@ function tick(dt,frame){
  weapon.userData.setCombatState?.({weaponSpec:game.weapon,ammo:game.ammo[game.weaponIndex],capacity:game.weapon.capacity,time:game.time,dualState:game.dual,charge:game.charge,reloading:game.reloadRemaining>0});
  weapon.userData.setFlash?.(running,game.time);weapon.userData.animateHands?.(Number(firing),firing?.34:.18,game.reloadRemaining>0?.8:0,dt);
  if(seq.snapshot().stage===7&&game.player.z>354&&game.time>noticeEnd)radio.launch('sortie',game.time);
+ if(paused||settings.sound===false||document.hidden)dialogueVoice.stop();
  radio.tick(game.time);portails.sync(game,performance.now()*.001,true);syncActors(dt,Math.abs(x)+Math.abs(z)>.17,sprint,firing);fx.update(game,dt,cam);armorFx.update(game,dt);updateWorld(game.time);syncGateCollision();ui();
 }
 function updateWorld(time){

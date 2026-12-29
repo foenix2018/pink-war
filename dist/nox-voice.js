@@ -1,12 +1,14 @@
 // Voix de NOX-1. Ses répliques sont des pistes enregistrées (audio/nox-voice/, une par phrase, produites par
 // tools/nox_voix.py : voix Piper « gilles », jeu de données CC0, puis effet robot). Un message composé par le jeu est dit en
 // enchaînant ses phrases. S'il manque une seule piste, ou sans Web Audio, toute la réplique passe par la synthèse de l'appareil.
+import {YOUNG_NOX_CLIPS} from './campaign-voice-clips.js?v=1';
 import {NOX_CLIPS} from './nox-voice-clips.js?v=1';
 export const NOX_VOICE_KEY = 'pink-wars-nox-voice';
 const synth = () => (typeof globalThis !== 'undefined' && globalThis.speechSynthesis && globalThis.SpeechSynthesisUtterance) ? globalThis.speechSynthesis : null;
 
 export function noxVoiceEnabled(storage = globalThis.localStorage) { try { return storage?.getItem(NOX_VOICE_KEY) !== '0'; } catch { return true; } }
 export function setNoxVoiceEnabled(on, storage = globalThis.localStorage) { try { storage?.setItem(NOX_VOICE_KEY, on ? '1' : '0'); } catch { /* stockage indisponible */ } if (!on) stopNoxVoice(); return !!on; }
+function gameSoundEnabled(storage=globalThis.localStorage){try{return JSON.parse(storage?.getItem('rosee-settings')||'{}').sound!==false;}catch{return true;}}
 export const noxVoiceSupported = () => !!synth();
 
 // Ce que le moteur de voix lirait de travers : sigles, nombres à espace, marques de mise en forme.
@@ -42,12 +44,14 @@ function unlock() {
   try { ctx ||= new (Ctx())(); if (ctx.state !== 'running') ctx.resume()?.catch?.(() => {}); } catch { ctx = null; }
   return ctx;
 }
-function load(key) {
-  if (!buffers.has(key)) buffers.set(key, fetch(new URL('./audio/nox-voice/' + key + '.mp3', import.meta.url))
+function load(key,young) {
+  const cacheKey=(young?'young:':'legacy:')+key;
+  if (!buffers.has(cacheKey)) buffers.set(cacheKey, fetch(new URL(young?'./audio/campaign-voice/nox-'+key+'.mp3':'./audio/nox-voice/'+key+'.mp3', import.meta.url))
     .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
     .then(data => new Promise((ok, ko) => ctx.decodeAudioData(data, ok, ko)))
-    .catch(e => { buffers.delete(key); throw e; }));
-  return buffers.get(key);
+    .catch(e => { buffers.delete(cacheKey); throw e; }));
+  const pending=buffers.get(cacheKey);buffers.delete(cacheKey);buffers.set(cacheKey,pending);while(buffers.size>12)buffers.delete(buffers.keys().next().value);
+  return pending;
 }
 function play(buffer, volume) {
   return new Promise(done => {
@@ -65,16 +69,16 @@ export function stopNoxVoice() {
   try { synth()?.cancel(); } catch { /* ignoré */ } noxVoiceState.speaking = false;
 }
 
-function speakClips(keys, line, { volume, storage }) {
+function speakClips(keys, line, { volume, storage, young }) {
   const mine = generation;
   chain = chain.then(async () => {
     if (mine !== generation) return;
     // Sans geste du joueur, le son reste suspendu : on ne l'attend pas indéfiniment.
     if (ctx.state !== 'running') await Promise.race([Promise.resolve(ctx.resume?.()).catch(() => {}), new Promise(ok => setTimeout(ok, 500))]);
     let list;
-    try { if (ctx.state !== 'running') throw new Error('son suspendu'); list = await Promise.all(keys.map(load)); } catch { if (mine === generation) speakDevice(line, { interrupt: false, volume }); return; }
+    try { if (ctx.state !== 'running') throw new Error('son suspendu'); list = await Promise.all(keys.map(k=>load(k,young))); } catch { if (mine === generation) speakDevice(line, { interrupt: false, volume }); return; }
     for (const buffer of list) {
-      if (mine !== generation || !noxVoiceEnabled(storage)) break;
+      if (mine !== generation || !noxVoiceEnabled(storage)||!gameSoundEnabled(storage)) break;
       noxVoiceState.speaking = true; noxVoiceState.clips++; await play(buffer, volume);
     }
     if (mine === generation) noxVoiceState.speaking = false;
@@ -87,10 +91,12 @@ function speakClips(keys, line, { volume, storage }) {
 export function speakNox(text, { interrupt = true, volume = 1, storage } = {}) {
   const line = spokenText(text); if (!line) return false;
   noxVoiceState.last = line; noxVoiceState.spoken.push(line); if (noxVoiceState.spoken.length > 20) noxVoiceState.spoken.shift();
-  if (!noxVoiceEnabled(storage)) return false;
+  if (!noxVoiceEnabled(storage)||!gameSoundEnabled(storage)){stopNoxVoice();return false;}
   if (interrupt) stopNoxVoice();
   const keys = voiceSentences(text).map(voiceKey), level = Math.max(0, Math.min(1, volume));
-  if (keys.length && keys.every(k => NOX_CLIPS.has(k)) && unlock()) return speakClips(keys, line, { volume: level, storage });
+  // Never alternate older and younger timbres inside a single utterance.
+  const young=keys.every(k=>YOUNG_NOX_CLIPS.has(k));
+  if (keys.length && (young||keys.every(k=>NOX_CLIPS.has(k))) && unlock()) return speakClips(keys, line, { volume: level, storage, young });
   return speakDevice(line, { volume: level });
 }
 function speakDevice(line, { volume }) {
@@ -98,7 +104,7 @@ function speakDevice(line, { volume }) {
   try {
     const u = new globalThis.SpeechSynthesisUtterance(line);
     const voice = pickNoxVoice(); if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'fr-FR';
-    u.pitch = .5; u.rate = 1.12; u.volume = volume;
+    u.pitch = 1.15; u.rate = 1.08; u.volume = volume;
     u.onstart = () => { noxVoiceState.speaking = true; }; u.onend = u.onerror = () => { noxVoiceState.speaking = false; };
     s.speak(u); return true;
   } catch { return false; }

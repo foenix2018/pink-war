@@ -1,8 +1,9 @@
+import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {createCompanionCuePlayer} from './companion-cue-audio.js';
 // Pink Wars – tactical holographic transcripts, based on the approved visual reference.
 // DOM-only overlay: no added renderer, no frame-by-frame canvas uploads, and no dialogue rewrite.
 import {paintCompanionPortrait} from './companion-portrait.js';
-import {speakNox,stopNoxVoice} from './nox-voice.js?v=voix-2';
+import {speakNox,stopNoxVoice} from './nox-voice.js?v=jeune-1';
 
 const STYLESHEET='hologram-comms.css?v=radio-pages-53';
 const kindOf=line=>{
@@ -35,6 +36,7 @@ export function radioPageIndex(clock,seconds,count){
 }
 export function createHologramComms({doc=document,expanded=false,maxMessages=4,getAudioContext=()=>null,soundEnabled=()=>true}={}){
  const cues=createCompanionCuePlayer({getContext:getAudioContext,enabled:soundEnabled});
+ const cast=createCampaignVoicePlayer({getContext:getAudioContext,enabled:soundEnabled});
  const root=doc.createElement('section');root.className='pw-comms';
  root.hidden=true;root.dataset.expanded=String(expanded);root.setAttribute('aria-label','Transmission holographique');
  root.setAttribute('role','region');
@@ -110,7 +112,9 @@ export function createHologramComms({doc=document,expanded=false,maxMessages=4,g
  }
  function push(line){
   if(disposed||!line)return;
-  cues.play(line,{duration:Math.min(.9,Math.max(.35,String(line.text||'').length/65))});
+  if(kindOf(line)==='nox'){cast.stop();cues.stop();}else {stopNoxVoice();}
+  if(kindOf(line)!=='nox'&&!cast.play(line))cues.play(line,{duration:Math.min(.9,Math.max(.35,String(line.text||'').length/65))});
+  else if(kindOf(line)!=='nox')cues.stop();
   if(kindOf(line)==='nox'&&soundEnabled())speakNox(line.text,{interrupt:false});
   history.push({who:line.who,speaker:line.speaker,text:String(line.text||'')});
   if(history.length>Math.max(2,maxMessages))history.shift();
@@ -123,7 +127,7 @@ export function createHologramComms({doc=document,expanded=false,maxMessages=4,g
  }
  function update(dt,{xr=false,hidden:forceHidden=false}={}){
   if(disposed)return;
-  if(forceHidden||!soundEnabled()){cues.stop();stopNoxVoice();}
+  if(forceHidden||!soundEnabled()){cues.stop();cast.stop();stopNoxVoice();}
   if(!forceHidden&&!xr&&dt>0)clock+=Math.min(.1,dt);
   hidden=!!xr||!!forceHidden||(compact()&&clock>displaySeconds);
   const gone=hidden||history.length===0;
@@ -134,8 +138,8 @@ export function createHologramComms({doc=document,expanded=false,maxMessages=4,g
   leaving=true;root.dataset.leaving='true';
   leaveTimer=setTimeout(()=>{leaving=false;delete root.dataset.leaving;root.hidden=true;},300);
  }
- function clear(){cues.stop();stopNoxVoice();history.length=0;list.replaceChildren();clock=0;words=null;offsets=[0];lastPage=-1;stopLeaving();root.hidden=true;setExpanded(expanded);}
- function dispose(){if(disposed)return;disposed=true;clear();observer?.disconnect();if(measureFrame)view.cancelAnimationFrame(measureFrame);doc.fonts?.removeEventListener?.('loadingdone',requestMeasure);view.removeEventListener?.('resize',requestMeasure);cues.dispose();root.remove();}
+ function clear(){cues.stop();cast.stop();stopNoxVoice();history.length=0;list.replaceChildren();clock=0;words=null;offsets=[0];lastPage=-1;stopLeaving();root.hidden=true;setExpanded(expanded);}
+ function dispose(){if(disposed)return;disposed=true;clear();observer?.disconnect();if(measureFrame)view.cancelAnimationFrame(measureFrame);doc.fonts?.removeEventListener?.('loadingdone',requestMeasure);view.removeEventListener?.('resize',requestMeasure);cues.dispose();cast.dispose();root.remove();}
  setExpanded(expanded);
  return {root,push,update,clear,dispose,preloadAudio:cues.preload,setExpanded,get count(){return history.length;},get expanded(){return root.dataset.expanded==='true';}};
 }

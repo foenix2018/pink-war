@@ -12,7 +12,7 @@ test('DualShock: radial dead zone, analog walk/run, L3 sprint until release of t
  p.axes[1]=0;assert.equal(input.poll(p).sprint,false);
  p.axes[1]=-1;assert.equal(input.poll(p).sprint,false);
 });
-test('R1 action and L1 reload are edges, right stick looks, and R2 must be released after a menu',()=>{
+test('R1 action and L1 reload are edges, right stick looks, and all held controls must be released after a menu',()=>{
  const input=createM02bisPad(),p=pad();
  input.poll(p);p.axes[2]=.62;set(p,5);set(p,4);set(p,7);
  const hit=input.poll(p);
@@ -21,7 +21,8 @@ test('R1 action and L1 reload are edges, right stick looks, and R2 must be relea
  set(p,13);assert.ok(input.poll(p,{menu:true}).next);
  set(p,5,false);input.poll(p,{menu:true});set(p,5);assert.ok(input.poll(p,{menu:true}).action);
  assert.equal(input.poll(p).fire,false);
- set(p,7,false);input.poll(p);set(p,7);assert.equal(input.poll(p).fire,true);
+ set(p,7,false);input.poll(p);set(p,7);assert.equal(input.poll(p).fire,false,'other held buttons and sticks still block gameplay');
+ p.axes.fill(0);for(let i=0;i<p.buttons.length;i++)set(p,i,false);input.poll(p);set(p,7);assert.equal(input.poll(p).fire,true);
  assert.equal(input.poll(p,{hidden:true}).fire,false);assert.equal(input.poll(p).fire,false);
  assert.equal(input.poll(null).sprint,false);
 });

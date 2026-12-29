@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DESKTOP_BUTTONS,createHeldCross} from '../dist/desktop-input.js';
 import {createPinkWarsInput} from '../dist/level2-input.js';
-test('PlayStation input uses Rond to interact and R3 to crouch, only on edges',()=>{
+test('PlayStation input uses R1 to interact and Rond to crouch, only on edges',()=>{
  const i=createPinkWarsInput(),keys=new Set(),pad={index:0,id:'DualSense',mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:18},()=>({pressed:false,value:0}))};
  const read=()=>i.read(1/60,keys,[pad]);
- read();pad.buttons[1].pressed=true;
+ read();pad.buttons[5].pressed=true;
  assert.equal(read().interact,true);assert.equal(read().interact,false);assert.equal(read().crouchToggle,false);
- pad.buttons[11].pressed=true;assert.equal(read().crouchToggle,true);assert.equal(read().crouchToggle,false);
+ pad.buttons[1].pressed=true;assert.equal(read().crouchToggle,true);assert.equal(read().crouchToggle,false);
+ pad.buttons[11].pressed=true;assert.equal(read().crouchToggle,false);
  assert.equal(DESKTOP_BUTTONS.journal,17);assert.deepEqual(['up','down','left','right'].map(k=>DESKTOP_BUTTONS[k]),[12,13,14,15]);
 });
 test('holding Cross creates exactly one extra jump request per hold',()=>{
@@ -42,7 +43,7 @@ test('DS4 touchpad and SHARE normalize into one journal edge with no Home activa
 
 import {applyQuickControllerEdges,quickControllerSlots} from '../dist/controller-journal.js';
 
-test('absolute PlayStation slots: left grenade, right grapple, up arc; R1 alone fires only the selected item',()=>{
+test('direct D-pad shortcuts remain independent of R1 interaction and Square melee',()=>{
  const used=[];
  const game={canEquipWeapon:()=>true,throwEclipse:()=>used.push('eclipse'),medkitReserve:1,useMedkit:()=>used.push('heal'),arcEnabled:true,triggerArc:()=>used.push('arc'),grappleEnabled:true,toggleGrapple:()=>used.push('grapple'),projectedShieldsEnabled:true,toggleProjectedShield:()=>used.push('shield')};
  const state={game},invoke=x=>used.push(x);
@@ -50,15 +51,14 @@ test('absolute PlayStation slots: left grenade, right grapple, up arc; R1 alone 
  assert.deepEqual(['left','right','up','down'].map(d=>slots[d].id),['grenade','grapple','arc','shield']);
  let selected=null;
  const edge=(...keys)=>{const a=new Set(keys);const r=applyQuickControllerEdges(state,a,selected,invoke);selected=r.selected;return {r,a};};
- edge('melee');assert.deepEqual(used,[]);
- edge('left');assert.deepEqual(used,[]);edge('melee');
- edge('right');assert.deepEqual(used,['grenade']);edge('melee');
- edge('up');assert.deepEqual(used,['grenade','grapple']);edge('melee');
- assert.deepEqual(used,['grenade','grapple','arc']);
+ edge('melee');edge('interact');assert.deepEqual(used,[]);
+ edge('left');assert.deepEqual(used,['grenade']);
+ edge('right');assert.deepEqual(used,['grenade','grapple']);
+ edge('up');assert.deepEqual(used,['grenade','grapple','arc']);
  assert.equal(edge('down','melee').r.feedback,'↓ Bouclier');
  assert.deepEqual(used,['grenade','grapple','arc','shield']);
- assert.equal(selected,'up');edge('melee');
- assert.deepEqual(used,['grenade','grapple','arc','shield','arc']);
+ assert.equal(selected,'down');edge('melee');edge('interact');
+ assert.deepEqual(used,['grenade','grapple','arc','shield']);
 });
 
 test('a locked grapple/arc cannot launch a different skill, and noncombat input is not consumed',()=>{
@@ -85,11 +85,10 @@ test('the gamepad selector actually triggers the shield, stocked grenade, grappl
  };
  edge('down');assert.equal(game.player.shieldDeployed,true);edge('down');assert.equal(game.player.shieldDeployed,false);
  const before=game.charges;
- edge('left');assert.equal(game.charges,before);
+ edge('left');assert.equal(game.charges,before-1);
  edge('melee');assert.equal(game.charges,before-1);
- edge('right');assert.equal(game.grapple.phase,'idle');
- edge('melee');assert.equal(game.grapple.phase,'flying');
+ edge('right');assert.equal(game.grapple.phase,'flying');
  game.releaseGrapple();
- edge('up');assert.notEqual(game.arc?.phase,'charge');
- edge('melee');assert.equal(game.arc.phase,'charge');
+ edge('up');assert.equal(game.arc.phase,'charge');
+ edge('interact');assert.equal(game.arc.phase,'charge');
 });

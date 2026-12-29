@@ -1,3 +1,4 @@
+import {createControlFeedback,reducedInteractionMotion} from './interaction-motion.js';
 import {hardwareDisplay} from './hardware-display.js';
 import {paintPhysicalSign} from './world-info-panel.js';
 import {Assembly} from './geo.js';
@@ -48,10 +49,11 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
  const shell=new T.ExtrudeGeometry(shape,{depth:.22,steps:1,bevelEnabled:false});add(shell,coat,0,1.13,-.11);
  box(dark,.47,.35,.035,0,1.13,.125);
  for(const x of [-.22,.22])for(const y of [.95,1.31])cyl(metal,.021,.025,x,y,.149,Math.PI/2);
+ let display=null,actuator=null,actuatorKind='press';
  const screen=(profile,w,h,x,y,z,rx=0)=>{
   const t=hardwareDisplay(T,profile);if(!t)return false;
   const panel=add(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,toneMapped:false}),x,y,z,rx);
-  panel.name='Écran intégré / '+profile;
+  panel.name='Écran intégré / '+profile;display=panel;
   return true;
  };
  // Leads terminate in integrated glands. Mounted units feed directly into their backing.
@@ -62,26 +64,29 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
  }
  let lamp;
  if(kind==='valve'){
-  cyl(metal,.075,.16,0,1.12,.19,Math.PI/2);ring(coat,.17,.028,0,1.12,.29);
-  for(let i=0;i<3;i++){const a=i*Math.PI/3;const spoke=box(metal,.025,.31,.028,0,1.12,.29);spoke.rotation.z=a;}
+  cyl(metal,.075,.16,0,1.12,.19,Math.PI/2);const wheel=ring(coat,.17,.028,0,1.12,.29);
+  const pivot=new T.Group();root.add(pivot);pivot.position.set(0,1.12,.29);pivot.add(wheel);wheel.position.set(0,0,0);
+  for(let i=0;i<3;i++){const a=i*Math.PI/3;const spoke=box(metal,.025,.31,.028,0,1.12,.29);pivot.add(spoke);spoke.position.set(0,0,0);spoke.rotation.z=a;}
+  const spokes=new Assembly();for(const m of [...pivot.children]){m.updateMatrix();spokes.add(m.geometry,m.material,m.matrix,false);pivot.remove(m);m.geometry.dispose();}
+  spokes.build(pivot);for(const q of spokes.items)q.geometry.dispose();spokes.items.length=0;actuator=pivot;actuatorKind='rotate';
  }else if(kind==='breaker'){
-  box(metal,.25,.12,.08,0,1.18,.19);const lever=box(dark,.075,.19,.085,0,1.10,.245);lever.rotation.x=-.32;
+  box(metal,.25,.12,.08,0,1.18,.19);const lever=box(dark,.075,.19,.085,0,1.10,.245);lever.rotation.x=-.32;actuator=lever;actuatorKind='lever';
   for(const x of [-.12,.12])cyl(coat,.04,.04,x,1.02,.18,Math.PI/2);
  }else if(kind==='access'){
   box(metal,.20,.23,.05,-.10,1.14,.16);box(dark,.15,.04,.02,-.10,1.14,.193);
-  for(let i=0;i<3;i++)for(let j=0;j<3;j++)box(metal,.035,.024,.025,.05+i*.052,1.07+j*.047,.175);
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){const key=box(metal,.035,.024,.025,.05+i*.052,1.07+j*.047,.175);if(i===1&&j===1)actuator=key;}
  }else if(kind==='radio'){
   box(metal,.31,.14,.07,0,1.19,.175);
   for(let i=0;i<5;i++)box(dark,.025,.10,.016,-.11+i*.055,1.19,.216);
   cyl(metal,.016,.53,.19,1.62,-.045);cyl(dark,.032,.12,.19,1.42,-.045);
-  cyl(coat,.07,.07,-.13,1.04,.18,Math.PI/2);
+  actuator=cyl(coat,.07,.07,-.13,1.04,.18,Math.PI/2);
  }else if(kind==='defense'){
   // Armoured field command: protected display, two angled grips, radio handset and confirmation buttons.
   box(metal,.46,.24,.095,0,1.18,.177);
   box(dark,.36,.15,.03,0,1.19,.237);
   for(const x of [-.20,.20]){box(accent,.055,.28,.09,x,1.19,.24);cyl(metal,.029,.19,x,1.03,.265);}
   if(!screen('defense',.332,.130,0,1.19,.255))box(status,.22,.026,.015,0,1.22,.257);
-  for(const x of [-.09,.09])cyl(accent,.044,.032,x,1.04,.234,Math.PI/2);
+  for(const x of [-.09,.09]){const key=cyl(accent,.044,.032,x,1.04,.234,Math.PI/2);if(x>0)actuator=key;}
   cyl(dark,.019,.35,-.23,1.54,-.05);
  }else if(kind==='checkpoint'){
   // An identification and route-confirmation post rather than a painted waypoint.
@@ -93,7 +98,7 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
   for(const x of [-.16,.16])box(accent,.04,.26,.03,x,.59,.205);
   box(metal,.18,.12,.08,0,1.16,.20);box(status,.12,.065,.02,0,1.16,.25);
  }else if(kind==='resonance'){
-  cyl(metal,.11,.07,0,1.15,.17,Math.PI/2);ring(status,.095,.018,0,1.15,.22);cyl(status,.04,.035,0,1.15,.235,Math.PI/2);
+  cyl(metal,.11,.07,0,1.15,.17,Math.PI/2);ring(status,.095,.018,0,1.15,.22);actuator=cyl(status,.04,.035,0,1.15,.235,Math.PI/2);
   for(const x of [-.19,.19]){box(accent,.065,.31,.11,x,1.15,.21);cyl(metal,.03,.13,x,1.39,.05);}
   box(dark,.28,.08,.14,0,.92,.19);box(status,.20,.028,.025,0,.94,.27);
  }else if(kind==='data'){
@@ -102,12 +107,12 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
   add(new T.ExtrudeGeometry(sh,{depth:.045,bevelEnabled:false}),metal,0,1.15,.17,-.20);
   box(dark,.32,.20,.018,0,1.21,.222,-.20);
   if(!screen('data',.29,.171,0,1.21,.235,-.20))for(let j=0;j<4;j++)box(status,.24-j*.033,.010,.012,-.015,1.28-j*.032,.241,-.20);
-  for(let i=0;i<4;i++)for(let j=0;j<2;j++)box(metal,.051,.021,.030,-.12+i*.078,1.015+j*.031,.194);
+  for(let i=0;i<4;i++)for(let j=0;j<2;j++){const key=box(metal,.051,.021,.030,-.12+i*.078,1.015+j*.031,.194);if(i===3&&j===1)actuator=key;}
   box(dark,.15,.052,.06,0,.91,.15);box(metal,.11,.045,.05,.008,.91,.19);
  }else{
   box(metal,.38,.24,.04,0,1.18,.16);box(dark,.33,.19,.022,0,1.18,.19);
   if(!screen('console',.305,.167,0,1.18,.203))for(let j=0;j<3;j++)box(status,.20-j*.035,.014,.009,-.02,1.22-j*.044,.205);
-  for(let j=0;j<4;j++)box(metal,.05,.035,.035,-.12+j*.08,.99,.18);
+  for(let j=0;j<4;j++){const key=box(metal,.05,.035,.035,-.12+j*.08,.99,.18);if(j===3)actuator=key;}
  }
  lamp=cyl(status,.044,.035,.195,1.34,.145,Math.PI/2);box(metal,.52,.14,.085,0,1.448,.078);lamp.name='Voyant objectif / '+it.id;
  root.userData.statusLamp=lamp;root.userData.visualOnly=true;
@@ -121,8 +126,36 @@ export function createObjectiveStation(T,parent,it,{low=false,local=false,y=it.y
  }
  // Merge static components by material; only the actual status lamp remains independent.
  const assembly=new Assembly();
- for(const m of [...root.children]){if(m===lamp||m.material?.map)continue;m.updateMatrix();assembly.add(m.geometry,m.material,m.matrix,false);root.remove(m);m.geometry.dispose();}
+ for(const m of [...root.children]){if(m===lamp||m===actuator||m.material?.map)continue;m.updateMatrix();assembly.add(m.geometry,m.material,m.matrix,false);root.remove(m);m.geometry.dispose();}
  assembly.build(root,{name:'Objectif / assemblage PBR',userData:{visualOnly:true}});
  for(const part of assembly.items)part.geometry.dispose();assembly.items.length=0;
- return {root,lamp,setState(done,active){status.color.setHex(done?0x65e9a1:active?0xffc65b:0x46535e);}};
+ // Reuse the authored switch, key or wheel. No new geometry, no new light and no
+ // gameplay state changes. Exclude only the moving hardware from static merging.
+ if(actuator){actuator.name='Commande mobile / '+it.id;actuator.userData.keepDynamic=true;}
+ if(display)display.userData.keepDynamic=true;
+ lamp.userData.keepDynamic=true;
+ const poseStart=actuator?{z:actuator.position.z,rx:actuator.rotation.x,rz:actuator.rotation.z}:null;
+ const feedback=createControlFeedback({reduced:reducedInteractionMotion()}),baseColor=new T.Color(),flashColor=new T.Color(0xe5fff4);
+ const shutdown=/couper|desactiv|neutralis|isol[ea]|arreter|debranch|eteindre/.test(String(it.label||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+ let lastColor=-1;
+ function applyPose({latched,press,flash}){
+  if(actuator){if(actuatorKind==='lever')actuator.rotation.x=poseStart.rx-.58*latched;
+   else if(actuatorKind==='rotate')actuator.rotation.z=poseStart.rz-Math.PI/2*latched;
+   else actuator.position.z=poseStart.z-.012*press;}
+  if(display)display.material.color.setScalar(shutdown?1-.84*latched:1-.20*press);
+  status.color.copy(baseColor).lerp(flashColor,.45*flash);
+ }
+ function tick(dt){if(feedback.moving)applyPose(feedback.tick(dt));}
+ function setState(done,active,{palette=null}={}){
+  const color=done?(palette?.done??0x65e9a1):active?(palette?.active??0xffc65b):(palette?.idle??0x46535e);
+  if(lastColor!==color){baseColor.setHex(color);status.color.copy(baseColor);lastColor=color;}
+  if(feedback.set(done,active))applyPose(feedback.pose);
+  root.userData.controlState=done?'done':active?'ready':'locked';
+ }
+ setState(false,false);
+ return {root,lamp,setState,tick,get moving(){return feedback.moving;}};
+}
+
+export function tickObjectiveStations(markers,dt){
+ for(const marker of markers.values())if(marker.station?.moving)marker.station.tick(dt);
 }

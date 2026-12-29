@@ -1,3 +1,4 @@
+import {createCampaignVoicePlayer} from './campaign-voice.js?v=2';
 import {createFootfallCadence} from './player-footfall-cadence.js';
 import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
 import {visualStance} from './posture-visual.js';
@@ -52,9 +53,11 @@ function audioOn(){
 }
 function clearMouseLook(){const d=mouseDrag;mouseDrag=null;const c=$('world');if(d&&c.hasPointerCapture?.(d.id))c.releasePointerCapture(d.id);if(document.pointerLockElement===c)document.exitPointerLock?.();}
 function clear(){keys.clear();touch?.reset();touchSprint=false;clearMouseLook();}
+const valleyVoice=createCampaignVoicePlayer({getContext:()=>audio,enabled:()=>settings.sound!==false&&!paused&&!leaving&&!document.hidden});
+window.addEventListener('pagehide',e=>{if(e.persisted)valleyVoice.stop();else valleyVoice.dispose();});
 const canLook=()=>playing&&!paused&&!parler&&!leaving&&!hud?.isOpen&&!document.hidden;
 function rotateLook(dx,dy){yaw-=dx;pitch=clamp(pitch-dy,-1.30,1.30);}
-function dire(texte,duree=5){writeText($('sous-titre'),texte);writeHidden($('sous-titre'),!texte);sousTitre=temps+duree;}
+function dire(texte,duree=5){const m=String(texte).match(/^(SERGENTE ROCHE|BASTIEN) — (.+)$/u);if(m)valleyVoice.play({speaker:m[1],text:m[2]});writeText($('sous-titre'),texte);writeHidden($('sous-titre'),!texte);sousTitre=temps+duree;}
 
 // ---- gardes : corps humains du jeu, tenue d'AEGIS (toile olive), carabine tenue basse
 let equipement=null;
@@ -84,13 +87,13 @@ function ouvrirConversation(g){
  const v=Math.atan2(-(g.x-game.player.x),-(g.z-game.player.z));yaw=v;pitch=-.25;ligne(c.accueil);
 }
 function ligne(texte){
- const {c,vus}=parler;writeText($('dit-nom'),c.nom);writeText($('dit-texte'),texte);writeHidden($('dialogue'),false);
+ const {c,vus}=parler;valleyVoice.play({speaker:c.nom,text:texte});writeText($('dit-nom'),c.nom);writeText($('dit-texte'),texte);writeHidden($('dialogue'),false);
  const boutons=c.sujets.map(([q,r],i)=>{const b=document.createElement('button');b.type='button';b.textContent=(i+1)+' · '+q;b.className=vus.has(i)?'vu':'';b.onclick=()=>{vus.add(i);ligne(r);};return b;});
  const fin=document.createElement('button');fin.type='button';fin.textContent='Reprendre la marche';fin.className='fin';fin.onclick=()=>fermerConversation(true);
  $('dit-choix').replaceChildren(...boutons,fin);(boutons.find((_,i)=>!vus.has(i))||fin).focus({preventScroll:true});
 }
 function fermerConversation(adieu=false){
- if(!parler)return;const c=parler.c;parler=null;writeHidden($('dialogue'),true);document.body.classList.remove('en-conversation');pitch=.02;clear();if(adieu)dire(c.nom+' — '+c.adieu,4);
+ if(!parler)return;valleyVoice.stop();const c=parler.c;parler=null;writeHidden($('dialogue'),true);document.body.classList.remove('en-conversation');pitch=.02;clear();if(adieu)dire(c.nom+' — '+c.adieu,4);
 }
 // Dialogue : navigation commune de la manette (questions et retour).
 // ---- porte du sas
@@ -158,7 +161,7 @@ function updateCamera(){
 let profile=null;
 function resize(){camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?78:70;camera.updateProjectionMatrix();renderer.setPixelRatio(renderPixelRatio(profile,devicePixelRatio,innerWidth,innerHeight));renderer.setSize(innerWidth,innerHeight,false);}
 const etape=(v,t)=>{$('load-bar').style.width=Math.round(v*100)+'%';writeText($('load-text'),t);};
-function togglePause(){if(!playing||leaving)return;if(parler){fermerConversation();return;}if(pause.isOpen)pause.hide();else pause.show();}
+function togglePause(){if(!playing||leaving)return;if(parler){fermerConversation();return;}if(pause.isOpen)pause.hide();else{valleyVoice.stop();pause.show();}}
 
 async function boot(){
  profile={...graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},quality,true),preferWebGL:true};
@@ -198,7 +201,7 @@ async function boot(){
   if(e.code==='KeyF'||e.code==='KeyE')interact();if(e.code==='KeyC')crouch=true;if(e.code==='Space')jumpPressed=true;if(e.code==='KeyV')chooseView(view==='fps'?'third':'fps');
  },true);
  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',clear);addEventListener('pointerdown',audioOn);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();if(playing&&!paused&&!parler&&!leaving)pause.show();audio?.suspend?.();}else if(!paused)audio?.resume?.().catch(()=>{});});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){valleyVoice.stop();clear();if(playing&&!paused&&!parler&&!leaving)pause.show();audio?.suspend?.();}else if(!paused)audio?.resume?.().catch(()=>{});});
  canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!canLook()||document.pointerLockElement===canvas)return;mouseDrag={id:e.pointerId,x:e.clientX,y:e.clientY};try{canvas.setPointerCapture?.(e.pointerId);}catch{}try{void canvas.requestPointerLock?.()?.catch?.(()=>{});}catch{}});
  canvas.addEventListener('pointermove',e=>{if(mouseDrag?.id!==e.pointerId||!canLook()||document.pointerLockElement===canvas)return;rotateLook((e.clientX-mouseDrag.x)*.003,(e.clientY-mouseDrag.y)*.0027);mouseDrag.x=e.clientX;mouseDrag.y=e.clientY;});
  for(const k of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(k,e=>{if(mouseDrag?.id===e.pointerId)mouseDrag=null;});

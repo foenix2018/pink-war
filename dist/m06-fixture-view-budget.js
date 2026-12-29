@@ -13,19 +13,23 @@ export function createM06FixtureViewBudget(T,root){
   const g=o.geometry,m=o.material,a=o.instanceMatrix;
   const equipment=o.parent?.parent===root&&/^Blender \/ (transformer|rack)$/.test(o.parent.name)&&
      /^Blender \/ (transformer|drone_rack) \/ /.test(o.name)&&g?.userData.webgpuShape==='blender';
-  if(!(housing||bracket||equipment)||!o.isInstancedMesh||!o.visible||o.children.length||o.count<(equipment?2:12)||o.instanceColor||(!equipment&&o.castShadow)||
-   (!equipment&&!o.userData.noWorldShadow)||a.usage!==T.StaticDrawUsage||!m?.isMeshStandardMaterial||m.transparent||m.opacity!==1||m.displacementMap||
+  const fixed=o.userData.m06FixedBatch===true;
+  if(!(housing||bracket||equipment||fixed)||!o.isInstancedMesh||!o.visible||o.children.length||o.count<(equipment||fixed?2:12)||o.instanceColor||(!equipment&&!fixed&&o.castShadow)||
+   (!equipment&&!fixed&&!o.userData.noWorldShadow)||a.usage!==T.StaticDrawUsage||!m?.isMeshStandardMaterial||m.transparent||m.opacity!==1||m.displacementMap||
    m.isNodeMaterial||(m.onBeforeCompile!==T.Material.prototype.onBeforeCompile&&!shadowReach.hasOnlyStandardGLShadowCallback?.(m))||o.frustumCulled===false)return;
   if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;
   const count=o.count,source=a.array,geometry=g,sourceVersion=a.version;
   const triangles=(g.index?.count||g.attributes.position.count)/3;
-  if(triangles*count<4000)return;
+  if(triangles*count<(fixed?1200:4000))return;
   // Own GPU buffer; never pack the parent lamp's shared emitter matrix.
   const packed=a.clone().setUsage(T.DynamicDrawUsage);
   const bounds=Array.from({length:count},(_,i)=>g.boundingSphere.clone().applyMatrix4(m4.fromArray(source,i*16)).applyMatrix4(o.matrixWorld));
-  batches.push({o,a,packed,sourceVersion,geometry,material:m,compile:m.onBeforeCompile,count,bounds,triangles,world:o.matrixWorld.elements.slice(),ids:new Int32Array(count).fill(-1),visible:count,valid:false});
+  batches.push({o,a,packed,fixed,sourceVersion,geometry,material:m,compile:m.onBeforeCompile,count,bounds,triangles,world:o.matrixWorld.elements.slice(),ids:new Int32Array(count).fill(-1),visible:count,valid:false});
  });
  let full=true,updates=0,previous=null;
+ // Added architecture batches are renderer-only. Restore original matrices
+ // before the next simulation/ceiling probe; previous frustum results stay cached.
+ function restoreFixed(){for(const b of batches)if(b.fixed&&b.o.instanceMatrix===b.packed){b.o.instanceMatrix=b.a;b.o.count=b.count;}}
  function restore(){
   for(const b of batches){if(b.o.instanceMatrix===b.packed){b.o.instanceMatrix=b.a;b.o.count=b.count;}b.visible=b.count;}full=true;previous=null;
  }
@@ -56,5 +60,5 @@ export function createM06FixtureViewBudget(T,root){
    b.o.instanceMatrix=b.packed;b.o.count=b.visible;
   }
  }
- return {update,restore,stats(){return {batches:batches.length,instances:batches.reduce((n,b)=>n+b.count,0),visible:batches.reduce((n,b)=>n+b.visible,0),triangles:batches.reduce((n,b)=>n+b.count*b.triangles,0),visibleTriangles:batches.reduce((n,b)=>n+b.visible*b.triangles,0),updates,full};}};
+ return {update,restore,restoreFixed,stats(){return {batches:batches.length,instances:batches.reduce((n,b)=>n+b.count,0),visible:batches.reduce((n,b)=>n+b.visible,0),triangles:batches.reduce((n,b)=>n+b.count*b.triangles,0),visibleTriangles:batches.reduce((n,b)=>n+b.visible*b.triangles,0),updates,full};}};
 }

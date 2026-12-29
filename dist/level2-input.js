@@ -1,6 +1,7 @@
+import {createPadReleaseGate} from './gamepad-neutral.js';
 import {menuPadBlocksGameplay} from './menu-pad-navigation.js';
 import {padLook} from './sensitivity-options.js';
-import {createTouchOrbit} from './touch-orbit.js?v=rotation-continue-1';
+import {createTouchOrbit} from './touch-orbit.js?v=rotation-edge-v56';
 import {savePreferredView} from './view-options.js';
 import {touchAnalogSprint} from './locomotion.js';
 import {gamepadTravelMotion} from './gamepad-travel.js';
@@ -18,14 +19,17 @@ export const PINK_WARS_KEYS=Object.freeze({
   melee:'KeyX',charge:'KeyB'
 });
 export function createPinkWarsInput(){
- const input=new DesktopGamepadInput(),commands=createPadCommandEdges(),heldCross=createHeldCross();let fireBlocked=false;
+ const input=new DesktopGamepadInput(),commands=createPadCommandEdges(),heldCross=createHeldCross(),releaseGate=createPadReleaseGate();let fireBlocked=false;
  const held=(keys,...codes)=>codes.some(k=>keys.has(k));
  function read(dt,keys,devices,{focused=true}={}){
+  if(!focused){input.reset();commands.reset();heldCross(false,0);releaseGate.reset();fireBlocked=true;return {moveX:0,moveZ:0,lookX:0,lookY:0,gamepadMoving:false,gamepadRunBlend:0};}
   const pad=input.select(devices||[],{focused});
   const normalized=pad?pad.axes:[0,0,0,0];
-  const {actions,edges}=commands.read(pad,dt,{menu:!!globalThis.document?.querySelector('dialog[open]')});
-  const consumed=menuPadBlocksGameplay(pad)||routeControllerEdges(edges);const repeatCross=heldCross(!consumed&&actions.jump,dt);
-  if(consumed){commands.suppressSquare();fireBlocked=true;return {moveX:0,moveZ:0,lookX:0,lookY:0};}
+  const {actions,edges}=commands.read(pad,dt,{armed:true,menu:!!globalThis.document?.querySelector('dialog[open]')});
+  const consumed=menuPadBlocksGameplay(pad)||routeControllerEdges(edges);
+  if(consumed)releaseGate.requireRelease();
+  const blocked=consumed||releaseGate.blocks(pad);const repeatCross=heldCross(!blocked&&actions.jump,dt);
+  if(blocked){commands.suppressSquare();fireBlocked=true;return {moveX:0,moveZ:0,lookX:0,lookY:0};}
   if(!actions.fire)fireBlocked=false;
   const move=gamepadTravelMotion(normalized[0],normalized[1]);
   const keyX=Number(held(keys,...PINK_WARS_KEYS.right))-Number(held(keys,...PINK_WARS_KEYS.left)),keyZ=Number(held(keys,...PINK_WARS_KEYS.back))-Number(held(keys,...PINK_WARS_KEYS.forward));
@@ -46,7 +50,7 @@ export function createPinkWarsInput(){
    melee:edges.has('melee'),charge:edges.has('charge')
   };
  }
- return {read,reset(){input.reset();commands.reset();heldCross(false,0);fireBlocked=false;}};
+ return {read,reset(){input.reset();commands.reset();heldCross(false,0);releaseGate.reset();fireBlocked=false;}};
 }
 // Shared Pink Wars / RLH mobile input: left movement stick, right half swipe-camera.
 // Keep gamepad/keyboard mappings from DesktopGamepadInput unchanged.

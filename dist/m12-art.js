@@ -78,7 +78,7 @@ import {SNOW_FIELD_SKY,REFUGE_OUTPOSTS,refugeRidgeGeometry,paintRefugeDepth} fro
 import {RESONANCE_HEADER,REFUGE_GATE_PLATES,refugeFacadePlates,refugeCoreCeiling} from './m12-refuge-plates.js?v=dome234';
 import {renderResonanceBays} from './m12-resonance-bays.js?v=centrale238';
 import {M12_FLOOR_BY_AREA,M12_FLOOR_METRIC} from './m12-floor-spec.js';
-import {createObjectiveStation} from './physical-objectives.js';
+import {createObjectiveStation,tickObjectiveStations} from './physical-objectives.js';
 import {renderMidChapter} from './mid-chapter-spaces.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import {createRefugeCivilians} from './m12-refuge-civilians.js';
@@ -662,7 +662,7 @@ export function createM12Art(T,scene,{quality='normal',webgpu=false,characterId=
  function setResonance(active){resonance=!!active;resonanceBays.setActive(resonance);resonanceEquipment.setActive(resonance);
   domeLensMat.color.setHex(resonance?0x9bdcff:0x416579);projectionLight.intensity=resonance?32:0;
  }
- return {root,sun,ready,partner,civilVans,technical252,build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance,setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{stage,time=t,flight=null}={}){aerial237.update(time,flight);
+ return {root,sun,ready,partner,civilVans,technical252,build(){},setDoor(){},setLine(){},openPortal(){},adapt(){},markDone,setResonance,setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player,{stage,time=t,flight=null}={}){tickObjectiveStations(markers,dt);aerial237.update(time,flight);
  cargoSpill237.intensity=aerial237.root.visible&&time-flight?.startedAt>=3.25?55:0;
  if(cargoSpill237.intensity>0){
   cargoLocal237.set(0,2.25,2.50).applyEuler(aerial237.root.rotation).add(aerial237.root.position);

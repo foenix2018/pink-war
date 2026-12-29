@@ -1,4 +1,4 @@
-import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-continue-1';
+import {createTouchOrbit, TOUCH_LOOK_YAW, TOUCH_LOOK_PITCH, TOUCH_LOOK_HOLD} from './touch-orbit.js?v=rotation-edge-v56';
 import {graphicsProfile,renderPixelRatio} from './renderer-policy.js';
 import {installRenderBudget} from './render-budget.js?v=fluidite-tous-1';
 import {installShadowReach} from './shadow-reach.js';

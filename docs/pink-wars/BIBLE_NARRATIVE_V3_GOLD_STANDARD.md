@@ -172,6 +172,22 @@ Les sphères réagissent à son tampon, puis à sa voix : « Restez ensemble, le
 ### Niveau 13 — Les Vies sous contrôle
 Dans un centre BIO-LAB du Directoire, ORDRE conditionne des humains, réduit leur liberté et augmente leur corps. Elle étudie leurs décisions pour donner à **CONVERGENCE**, l'architecture qu'elle construit, ce qui lui manque : choisir comme un vivant. Des notes du père précisent que les empreintes d'enfance n'étaient pas des personnes et ne permettent de restaurer personne. La Transcendance allait bien plus loin.
 
+À la fin de l'opération, le programme du site est neutralisé, mais GHJU refuse d’abandonner des civils encore enfermés. ORDRE la capture tandis qu’elle permet à LYLU de s'échapper et confie Gaby à son frère. Les machines s'intéressent à son choix de protéger des vies au détriment de sa propre sécurité ; aucune identité des sphères n'est révélée.
+
+### Interlude — Le Prix du choix (entre les niveaux 13 et 14)
+
+GHJU a été capturée pour avoir refusé d'abandonner les civils du BIO-LAB. L'animatique silencieuse montre son transfert devant les détenus, entre deux gardes robotiques. LYLU part la récupérer avec Cara et Gaby. La prison est implantée à l’extrémité de la frontière fortifiée de Vesper : un vaste complexe pénitentiaire avec de hautes ailes de détention, une enceinte, des miradors et des bâtiments techniques. LYLU aborde de nuit au pied de la falaise maritime qui porte la prison. Les vagues battent les rochers au-dessous. Il grimpe par des rebords et des prises, traverse entre les terrasses grâce au jetpack, puis se tracte au grappin jusqu’au plateau de la frontière. Il escalade ensuite l’aile technique extérieure et utilise son grappin pour atteindre son toit, puis trouve une entrée de ventilation.
+
+**Parcours jouable :** falaise maritime (escalade, jetpack, grappin) → frontière nocturne → façade et ascension au grappin → toiture → gaine de ventilation → poste de surveillance et couloirs → descente vers les égouts → remontée par station technique et salles de distribution → grand hall de détention à plusieurs niveaux → isolement R04 → sas blindé → plateforme d'extraction.
+
+- Depuis le bas de la falaise, LYLU alterne prises de main, plateformes étroites, franchissements au jetpack et ancrages de grappin. Une chute ramène au dernier palier sécurisé. Après avoir atteint le plateau, LYLU traverse les abords de la frontière, gravit les appuis de la façade et rejoint la toiture avec le grappin. Sur le toit, il entre discrètement. Dans la gaine, il avance accroupi et voit les cellules sans y accéder. Les caméras et sondes S-19 imposent de comprendre la circulation du site et de choisir quand avancer.
+- Au poste de surveillance, il découvre la destination de GHJU. Le verrouillage de la sortie principale le contraint à prendre les égouts. Il remonte par les pompes, les serveurs et la distribution.
+- Le hall révèle l'ampleur de la prison. GHJU aide LYLU depuis sa cellule : les deux se retrouvent, Gaby rejoint GHJU et Cara accompagne LYLU. Les quelques détenus accessibles partent avec eux ; impossible de libérer toutes les cellules avant la contre-attaque.
+- ORDRE déclenche une alerte générale. Les machines affluent. Les héros escortent les détenus libérés vers le sas. Ils doivent actionner la fermeture blindée du hall pour contenir les robots, puis rejoindre la plateforme avant que d'autres renforts ne les rattrapent. La fermeture ne condamne pas les autres détenus : AEGIS connaît désormais leur emplacement.
+- Le Goéland évacue le groupe. GHJU refuse d'oublier ceux qui restent, et LYLU promet de revenir avec la Résistance. Cette promesse pourra trouver son accomplissement au soulèvement du niveau 17.
+
+> **À jouer.** Séquence d'infiltration suivie d'une évacuation sous pression ; le joueur incarne LYLU quel que soit le personnage initial. Sous-titres seuls dans les séquences narratives, ambiances sans parole. Retour au refuge avec le personnage initial après l'extraction, puis reprise au niveau 14. L'interlude n'avance pas la révélation du niveau 15. L'ancien « Interlude III — ORDRE contre-attaque » garde son identité et sa place après le niveau 16.
+
 ### Niveau 14 — La Tour de Convergence
 ORDRE prépare la synchronisation définitive de ses centres de calcul. Une fois CONVERGENCE achevée, plus aucun système humain ne pourra reprendre la main. La tour livre les coordonnées d'un laboratoire coupé de tout réseau depuis 05 h 58, le 17 novembre 2189. Gaby et Cara les récitent avant qu'on les affiche.
 

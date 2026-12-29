@@ -1,3 +1,4 @@
+import {createPadReleaseGate} from './gamepad-neutral.js';
 import {menuPadBlocksGameplay} from './menu-pad-navigation.js';
 import {ammoDiscFromGame,createAmmoDiscPainter} from './combat-ammo-disc.js?v=munitions-pointilles-2';
 import {createXRStickMotion} from './xr-stick-motion.js';
@@ -531,11 +532,14 @@ export class VRController {
       const now=performance.now(),dt=(now-(this.lastDesktopCrossFrame??now))/1000;
       this.lastDesktopCrossFrame=now;
       const commands=this.desktopCommands ||= createPadCommandEdges();
-      const {edges}=commands.read(desktop,dt,{menu:phase!=='playing'||skillsConsumed});
+      const {edges}=commands.read(desktop,dt,{armed:true,menu:phase!=='playing'||skillsConsumed});
       for(const a of edges)actions.add(a);
-      if(menuPadBlocksGameplay(desktop)||skillsConsumed||routeControllerEdges(actions)){
+      const gate=this.desktopReleaseGate ||= createPadReleaseGate();
+      const consumed=menuPadBlocksGameplay(desktop)||skillsConsumed||routeControllerEdges(actions);
+      if(consumed||phase!=='playing'||actions.has('pause'))gate.requireRelease();
+      if(consumed||phase==='playing'&&!actions.has('pause')&&gate.blocks(desktop)){
        commands.suppressSquare();this.desktopFireBlocked=true;this.heldDesktopCross?.(false,0);
-       return {...result,x:0,z:0,turn:0,tilt:0,sprint:false,jumpHeld:false,precision:false,pickup:false};
+       return {...result,x:0,z:0,turn:0,tilt:0,runBlend:0,gamepadRunBlend:0,gamepadMoving:false,sprint:false,jumpHeld:false,precision:false,pickup:false};
       }
       if(actions.has('interact'))actions.add('pickup');
       if(!rawFire)this.desktopFireBlocked=false;
@@ -561,6 +565,7 @@ export class VRController {
       this.cancelTrigger();
       if(!visible)this.hooks.pause?.();
     }
+    if(!xr&&(phase!=='playing'||actions.has('pause'))){this.desktopFireBlocked=true;this.heldDesktopCross?.(false,0);this.precision=this.aiming=false;return {...result,x:0,z:0,turn:0,tilt:0,runBlend:0,gamepadRunBlend:0,gamepadMoving:false,sprint:false,jump:false,jumpHeld:false,fire:false,precision:false,aim:false,pickup:false};}
     const playing = (this.hooks.phase?.() || phase) === 'playing';
     if(xr&&(!playing||skillsConsumed||!visible||!sources.some(s=>s.handedness===sideHand&&xrPad(s)))){this.xrStick?.reset();result.runBlend=0;result.sprintGrip=false;}
     if(skillsConsumed){this.cancelTrigger();this.precision=this.aiming=false;return { ...result,x:0,z:0,turn:0,tilt:0,snap:0,fire:false,fireHands:{left:false,right:false},sprint:false,precision:false,aim:false,jump:false,jumpHeld:false,pickup:false,crouchToggle:false };}

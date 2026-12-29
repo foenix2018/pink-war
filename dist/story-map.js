@@ -4,7 +4,7 @@ import {CONTRE_ATTAQUE_KEY} from './i3-recit.js';
 import {lireI3} from './i3-save.js';
 import {STORY_ACTS} from './story-map-data.js';
 import {creatorEnabled} from './creator-mode.js';
-import {buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=interludes-123-1-prequel-jouable';
+import {buildCards,cardIndexForAct,cardIndexForMode,clamp,dotState,chapterStateOf,projector,cameraFor,swipeIntent,wheelIntent,keyIntent,step,defaultZone,isStartable,pad2,summary,readStoryMode,writeStoryMode,normalizeStoryMode,nextStoryChapter,storyStatus,replayStatus,storyCardIndex,storyResume,actOf} from './story-map-model.js?v=interludes-123-1-prequel-jouable-prison-cote-3';
 
 const NS='http://www.w3.org/2000/svg';
 const STATE_LABEL={completed:'Terminé',checkpoint:'Checkpoint sauvegardé',unplayed:'Non parcouru'};
@@ -22,7 +22,7 @@ const PLAY_LOCK={done:'CHAPITRE TERMINÉ · À REJOUER VIA « REJOUER UN NIVEAU 
  * et « Rejouer un niveau » (tous les chapitres et toutes les zones au choix).
  */
 export function createStoryMap(root,api){
- const cards=buildCards(api.maps,{interlude:typeof api.onInterlude==='function',signature:typeof api.onSignature==='function',counterattack:typeof api.onCounterattack==='function'});
+ const cards=buildCards(api.maps,{interlude:typeof api.onInterlude==='function',signature:typeof api.onSignature==='function',counterattack:typeof api.onCounterattack==='function',prison:typeof api.onPrison==='function'});
  const interludes=cards.map((card,idx)=>({card,idx})).filter(({card})=>card.kind==='interlude');
  const store=()=>api.storage||storage(),maps=()=>api.maps;
  let storyMode=readStoryMode(store());
@@ -71,7 +71,7 @@ export function createStoryMap(root,api){
   const g=el('div',{class:'sm-tick-group'});
   for(const n of act.chapters){const t=el('button',{class:'sm-tick',type:'button','aria-label':'Chapitre '+pad2(n),'data-n':String(n)});t.addEventListener('click',()=>jump(cards.findIndex(c=>c.kind==='map'&&c.map.n===n),null));g.append(t);tickNodes.set(n,t);
    for(const {card:c,idx} of interludes.filter(({card})=>card.after===n)){
-    const label='Interlude '+c.number+' · '+c.title;
+    const label=(c.key==='prix-du-choix'?'Interlude':'Interlude '+c.number)+' · '+c.title;
     const t=el('button',{class:'sm-tick sm-tick-interlude',type:'button','data-n':c.number===1?'interlude':'i'+c.number,'aria-label':label,title:label});
     t.addEventListener('click',()=>jump(idx,0));g.append(t);specialTicks.set(c.key,t);
    }
@@ -155,6 +155,7 @@ export function createStoryMap(root,api){
   const svg=sv('svg',{class:'sm-svg sm-special',viewBox:'0 0 600 400',preserveAspectRatio:'xMidYMid meet',role:'img','aria-label':c.title});
   const g=sv('g',{class:'sm-grid'});for(let i=0;i<=600;i+=30)g.append(sv('line',{x1:i,y1:0,x2:i,y2:400}));for(let j=0;j<=400;j+=30)g.append(sv('line',{x1:0,y1:j,x2:600,y2:j}));svg.append(g);
   if(c.key===CONTRE_ATTAQUE_KEY)return el('div',{class:'sm-interlude-scene sm-contre-attaque'},el('img',{src:'./assets/vallee/contre-attaque.webp',alt:'',loading:'lazy',decoding:'async'}),el('span',{class:'sm-interlude-place',text:'REFUGE AEGIS · SOMMET'}));
+  if(c.key==='prix-du-choix')return el('div',{class:'sm-interlude-scene'},el('img',{src:'./assets/prison/capture-ghju.jpg',alt:'GHJU escortée dans le bloc carcéral du BIO-LAB',loading:'lazy',decoding:'async'}),el('span',{class:'sm-interlude-place',text:'BIO-LAB · BLOC CARCÉRAL'}));
   if(c.key==='signature')return el('div',{class:'sm-interlude-scene sm-signature'},el('span',{class:'sm-interlude-place',text:'VESPER · TRI POSTAL'}));
   if(c.kind==='interlude'){
    return el('div',{class:'sm-interlude-scene'},el('img',{src:'./art/story-map/interlude-sables.webp',alt:'Le désert des Sables muets, aperçu du jeu'}),el('span',{class:'sm-interlude-place',text:'DÉSERT · SECTEUR ZÉRO'}));
@@ -210,7 +211,7 @@ export function createStoryMap(root,api){
    if(!inStory()&&replayLocked(c))badge.textContent='PAS ENCORE JOUÉ';
    badge.dataset.story=inStory()?lock:(replayLocked(c)?'locked':'');
   }else{
-   kicker.textContent=c.kind==='interlude'?'INTERLUDE '+['I','II','III'][c.number-1]+' · FIN '+act.title.split(' — ')[0]:c.kind==='prequel'?'AVANT LA CAMPAGNE':'APRÈS LA CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent=c.kind==='epilogue'?'CINÉMATIQUE':'';delete badge.dataset.chapterState;badge.dataset.story='';
+   kicker.textContent=c.key==='prix-du-choix'?'INTERLUDE · ACTE IV':c.kind==='interlude'?'INTERLUDE '+['I','II','III'][c.number-1]+' · FIN '+act.title.split(' — ')[0]:c.kind==='prequel'?'AVANT LA CAMPAGNE':'APRÈS LA CAMPAGNE';title.textContent=c.title;sub.textContent=c.sub;badge.textContent=c.kind==='epilogue'?'CINÉMATIQUE':'';delete badge.dataset.chapterState;badge.dataset.story='';
   }
   const svg=c.kind==='map'?drawMap(c,info):drawSpecial(c);
   view.replaceChildren(svg);
@@ -254,6 +255,14 @@ export function createStoryMap(root,api){
    zNote.textContent=save.fini?'Interlude terminé':save.vague?'Vague '+(save.vague+1)+' sur 4 · sauvegarde disponible':'Alerte rouge dans le refuge';
    card.dataset.state=save.fini?'completed':save.vague?'checkpoint':'unplayed';
    play.textContent=(save.fini?'REJOUER':save.vague?'REPRENDRE':'JOUER')+' LA CONTRE-ATTAQUE';
+  }else if(c.key==='prix-du-choix'){
+   let save;try{const records=['ghju','lylu'].map(h=>JSON.parse(store()?.getItem('pink-wars-prix-du-choix-'+h)||'null'));save=records.find(r=>r?.completed)||records.find(r=>r?.started);}catch{}
+   zIndex.textContent='INTERLUDE · BIO-LAB';zName.textContent='Côte de Vesper · Prison';
+   zGoal.textContent='Incarne LYLU. Remonte la falaise maritime (escalade, jetpack, grappin), infiltre la prison par le toit, retrouve GHJU et évacue les détenus accessibles.';
+   zHint.textContent='Côte, falaise, toiture, gaine, égouts, hall · Avant le niveau 14';
+   zNote.textContent=save?.completed?'Interlude terminé':save?.started?'Sauvetage en cours · checkpoint disponible':'Infiltration de nuit · Extraction sous pression';
+   card.dataset.state=save?.completed?'completed':save?.started?'checkpoint':'unplayed';
+   play.textContent=(save?.completed?'REJOUER':save?.started?'REPRENDRE':'JOUER')+' LE PRIX DU CHOIX';
   }else if(c.key==='signature'){
    let save;
    try{save=JSON.parse(store()?.getItem('pw-signature-1-'+(hero()==='lylu'?'lylu':'ghju')));}catch{}
@@ -298,7 +307,8 @@ export function createStoryMap(root,api){
   if(c.kind==='prequel'||c.kind==='interlude'||c.kind==='epilogue')return;
   const lock=statusOf(c);card.dataset.story=lock;
   if(lock==='story'){
-   const beat=pendingBeat();if(beat?.key==='creuset'&&c.map.n===beat.before){play.textContent='CONTINUER · LE CREUSET DES CENDRES';zNote.textContent='Termine le Creuset avant le chapitre 02';return;}
+   const beat=pendingBeat();if(beat?.key==='prix-du-choix'&&c.map.n===beat.before){play.textContent='CONTINUER · LE PRIX DU CHOIX';zNote.textContent='Libérer GHJU avant le chapitre 14';return;}
+   if(beat?.key==='creuset'&&c.map.n===beat.before){play.textContent='CONTINUER · LE CREUSET DES CENDRES';zNote.textContent='Termine le Creuset avant le chapitre 02';return;}
    const r=storyResume(c.map,info),d=c.map.d[r.zone];
    const saved=info.chapterState==='checkpoint'||info.save;
    play.textContent=saved?`CONTINUER L’HISTOIRE · REPRISE : ${String(d.n).toUpperCase()}`:`COMMENCER LE CHAPITRE ${pad2(c.map.n)} · ${String(c.map.d[0].n).toUpperCase()}`;
@@ -357,6 +367,7 @@ export function createStoryMap(root,api){
   if(interludeLocked(c)){bump('locked');return;}
   if(c.kind==='prequel'){api.onPrequel();return;}
   if(c.key==='signature'){api.onSignature();return;}
+  if(c.key==='prix-du-choix'){api.onPrison?.({histoire:inStory()});return;}
   if(c.key===CONTRE_ATTAQUE_KEY){api.onCounterattack({histoire:inStory(),reprise:lireI3(hero()==='lylu'?'lylu':'ghju',store()).vague>0});return;}
   if(c.kind==='interlude'){api.onInterlude?.();return;}
   if(c.kind==='epilogue'){api.onEpilogue?.();return;}

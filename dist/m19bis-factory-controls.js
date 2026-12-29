@@ -1,3 +1,4 @@
+import {createPanelFeedback} from './interaction-motion.js';
 import {bevelBox} from './geo.js';
 import {FACTORY_CONSOLE,FACTORY_EXIT,FACTORY_GATE,FACTORY_Y,FACTORY_Z} from './m19bis-factory-plan.js';
 import {THRESHOLD} from './m19bis-threshold-plan.js';
@@ -31,8 +32,9 @@ export function buildFactoryPanel(T,group,mats,{box,rod}){
    rod('dark',[x+.42,y+.27,az],[x+.42,y+.038,az],.041);
   }
   box('serviceSteel',[x+.40,y+.045,zz],[.18,.068,.37],0,0);
-  let old='';
+  let old='';const motion=createPanelFeedback({isolates:index===0});
   heads.push({update(o){
+   face.material.color.setScalar(motion.update(o.key==='open'||o.key==='egress'?'done':o.key==='moving'?'working':'ready').brightness);
    if(old===o.key)return;
    old=o.key;c.fillStyle='#13222b';c.fillRect(0,0,384,192);
    c.strokeStyle='#5e737c';c.strokeRect(7,7,370,178);

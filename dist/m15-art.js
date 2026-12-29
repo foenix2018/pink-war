@@ -50,7 +50,7 @@ import {dressScientific} from './scientific-props.js';
 import {dressMechanical} from './mechanical-props.js';
 import {dressServiceEquipment,dressServerRack} from './late-service-equipment.js';
 import {coverGeometry,coverDetail,facadeTrim} from './late-chapter-architecture.js';
-import {createObjectiveStation} from './physical-objectives.js';
+import {createObjectiveStation,tickObjectiveStations} from './physical-objectives.js';
 import {createHeroPartnerActor} from './hero-partner-actor.js';
 import * as L from './m15-layout.js';
 import {createIndustrialDoor} from './industrial-door.js';
@@ -711,9 +711,9 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  // Distant surveillance drones; no collision with player path.
  const drones=createPatrolFleet(T,mats,{compact,count:6});drones.forEach(g=>root.add(g));
  const distantPatrols=createDistantPatrols(T,drones,{renderer,enabled:patrolLOD});
- for(const it of L.OBJECTIVE_STATIONS){if(automaticStage(15,it.id))continue;const station=createObjectiveStation(T,root,it,{chapter:15,low:compact,y:it.y});markers.set(it.id,{r:station.lamp,done:false,active:false});}
+ for(const it of L.OBJECTIVE_STATIONS){if(automaticStage(15,it.id))continue;const station=createObjectiveStation(T,root,it,{chapter:15,low:compact,y:it.y});markers.set(it.id,{station,r:station.lamp,done:false,active:false});}
  const explorationStops=renderTrailStops(T,{ground:L.groundSample,mats,geo,inst,box,beam,sign,cyl,light,compact});
- for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:15,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{r:station.lamp,done:false,active:false});}
+ for(const it of L.EXPLORATION_LOGS){const {x,z}=L.terminalPosition(it);const station=createObjectiveStation(T,root,{...it,x,z,log:true},{chapter:15,low:compact,y:L.groundSample(x,z),archive:true});markers.set(it.id,{station,r:station.lamp,done:false,active:false});}
  const trailDepth=paintMountainTrailDepth({box,beam,inst},{compact});
  let total=0,spatialParts=0;
  for(const [key,matrices] of batch){
@@ -732,8 +732,8 @@ export function createM15Art(T,scene,{quality='normal',webgpu=false,characterId=
  atelier.update(L.START);
  const partner=createHeroPartnerActor(T,scene,{characterId,low:compact,loadHeroTexture,showcase:{x:-110,y:8,z:128}});let purged=false,resonating=false,resonanceAmount=0,truthKnown=false,familyElapsed=null;
  const familyMemory=createFamilyMemory(T,{root,light,compact});
- function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='purge')purged=val;if(id==='truth')truthKnown=val;const pod={'pod-a':'child-0','pod-b':'child-1','pod-c':'child-2','pod-d':'child-3'}[id];if(pod){const v=children.get(pod);if(v){v.open=val;v.figure.visible=v.physical||!val;const status=val&&!v.physical?0x74ffb7:v.color;v.indicatorMat.color.setHex(status);v.indicatorMat.emissive.setHex(status);}}}
- return {root,sun,atelier,auditArchitecture:()=>auditN15Authored(T,root,L,authoredSpaces,roomPlans,archiveReading.stats(),m15WorldCollisions(),auditRenderedArchitecture),partner,ready:Promise.all([stationR2.ready(),partner.ready,scanMaterials.ready,skyTask,machine.ready,blueLab.ready,familyMemory.ready,archiveReading.ready,thermalReady]),thermalEnabled:()=>!!thermalVisual,setThermal:s=>thermalVisual?.set(s),setFamilyProgress(value){familyElapsed=value;},build(){},setDoor(id,open){if(id===L.ACCESS_DOOR.id)accessDoor.update(open?1:0,!open);},setLine(){},openPortal(){},adapt(){},markDone,setResonance(on){resonating=!!on;},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){thermalVisual?.update(t,player);atelier.update(player);if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!reducedAtmosphere?.matches,powered:!purged&&!resonating});resonanceAmount+=(Number(resonating)-resonanceAmount)*Math.min(1,Math.max(0,dt)*2.1);
+ function markDone(id,val=true){const p=markers.get(id);if(p){p.done=val;if(p.station)p.station.setState(val,p.active,{palette:{done:0x74ffb7,active:0x50cfff,idle:0x384c62}});else p.r.material.color.setHex(val?0x74ffb7:p.active?0x50cfff:0x384c62);}if(id==='purge')purged=val;if(id==='truth')truthKnown=val;const pod={'pod-a':'child-0','pod-b':'child-1','pod-c':'child-2','pod-d':'child-3'}[id];if(pod){const v=children.get(pod);if(v){v.open=val;v.figure.visible=v.physical||!val;const status=val&&!v.physical?0x74ffb7:v.color;v.indicatorMat.color.setHex(status);v.indicatorMat.emissive.setHex(status);}}}
+ return {root,sun,atelier,auditArchitecture:()=>auditN15Authored(T,root,L,authoredSpaces,roomPlans,archiveReading.stats(),m15WorldCollisions(),auditRenderedArchitecture),partner,ready:Promise.all([stationR2.ready(),partner.ready,scanMaterials.ready,skyTask,machine.ready,blueLab.ready,familyMemory.ready,archiveReading.ready,thermalReady]),thermalEnabled:()=>!!thermalVisual,setThermal:s=>thermalVisual?.set(s),setFamilyProgress(value){familyElapsed=value;},build(){},setDoor(id,open){if(id===L.ACCESS_DOOR.id)accessDoor.update(open?1:0,!open);},setLine(){},openPortal(){},adapt(){},markDone,setResonance(on){resonating=!!on;},setAvailable(ids){for(const [id,p] of markers){p.active=ids.includes(id);markDone(id,p.done);}},update(t,dt,camera,player){tickObjectiveStations(markers,dt);thermalVisual?.update(t,player);atelier.update(player);if(camera)camera.getWorldPosition(sky.position);localAtmosphere.update(t,camera,player,{reduced:!!reducedAtmosphere?.matches,powered:!purged&&!resonating});resonanceAmount+=(Number(resonating)-resonanceAmount)*Math.min(1,Math.max(0,dt)*2.1);
  familyMemory.update(dt,resonating,truthKnown,familyElapsed);c01Facade.update(player);
  const frontWeather=player?Math.max(0,Math.min(1,(player.z-74)/27))*Math.max(0,Math.min(1,(91-Math.abs(player.x+110))/18)):0;
  sky.material.color.copy(clearSkyTint).lerp(c01SkyTint,frontWeather);

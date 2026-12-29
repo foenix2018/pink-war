@@ -1,3 +1,4 @@
+import {isDesktopPadNeutral} from './gamepad-neutral.js';
 // One flat-screen menu controller, independent of simulation and rendering.
 // Native XR input and tactical weapon selector keep their own routing.
 const ACTIVE='button:not(:disabled),a[href],input:not(:disabled):not([type=hidden]),select:not(:disabled),summary,[role=button]:not([aria-disabled=true]),[role=tab]:not([aria-disabled=true]),textarea:not(:disabled)';
@@ -117,7 +118,7 @@ function closeMenu(root){
  return false;
 }
 const isDown=(pad,i)=>!!pad?.buttons?.[i]?.pressed||Number(pad?.buttons?.[i]?.value)>.5;
-const neutral=pad=>!pad||!pad.buttons?.some(b=>b.pressed||b.value>.15)&&!pad.axes?.some(v=>Math.abs(v)>.2);
+const neutral=isDesktopPadNeutral;
 // Synchronous guard in gameplay polling, not reliant on RAF ordering.
 export function menuPadBlocksGameplay(pad){
  if(!pad||!globalThis.document)return false;

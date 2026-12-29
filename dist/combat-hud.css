@@ -600,3 +600,91 @@ body.pw-immersion-hud .pw-hud .pw-hud-objective:not([hidden]){display:block!impo
  body.pw-immersion-hud .pw-hud .pw-hud-mission:not([hidden]){top:calc(var(--pw-top) + 46px)!important;height:30px;padding:5px 10px}
  body.pw-immersion-hud .pw-hud .pw-hud-objective:not([hidden]){top:calc(var(--pw-top) + 206px)}
 }
+
+/* Campaign status dock V55 — only the homologous N3/N4/N6–18 pages with #van and #doc.
+   The game keeps its HUD nodes, data and events. The two clocks and hints use real grid rows,
+   not guesses based on a fixed one-line height. */
+body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])){
+ --pw-dock-top:calc(max(16px,env(safe-area-inset-top)) + 42px);
+ --pw-dock-left:max(92px,calc(env(safe-area-inset-left) + 76px));
+ --pw-dock-right:max(92px,calc(env(safe-area-inset-right) + 76px));
+ --pw-dock-center:calc((100vw + var(--pw-dock-left) - var(--pw-dock-right))/2);
+}
+body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) #hud{
+ display:grid;grid-template-columns:minmax(0,min(320px,100%));grid-template-rows:repeat(3,max-content);gap:5px 8px;
+ justify-content:center;justify-items:center;align-content:start;align-items:start;
+ padding:var(--pw-dock-top) var(--pw-dock-right) 0 var(--pw-dock-left);box-sizing:border-box;
+}
+body.pw-campaign-dock #hud:has(>#van:not([hidden])):has(>#timer:not([hidden])){
+ grid-template-columns:minmax(0,min(270px,59%)) minmax(0,min(162px,36%));
+}
+body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) #hud>:is(#van,#timer,#top,#notice){
+ position:relative!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;
+ min-width:0!important;max-width:100%!important;box-sizing:border-box;grid-column:1;align-self:start;justify-self:center;
+}
+body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) #hud>:is(#van,#timer){grid-row:1;width:100%;margin:0;overflow-wrap:anywhere;}
+body.pw-campaign-dock #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#timer{grid-column:2}
+body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) #hud>#top{grid-row:2;grid-column:1/-1;width:100%;margin:0;text-align:center}
+body.pw-campaign-dock:not(.pw-objective-open):has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) #hud>#top,
+body.pw-campaign-dock:has(.pw-hud-objective:not([hidden])):has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) #hud>#top{display:none!important}
+body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) #hud>#notice{grid-row:3;grid-column:1/-1;width:max-content;text-align:center;}
+body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) #hud #van-label{line-height:1.32;letter-spacing:.045em;overflow-wrap:anywhere;}
+/* The two small controls stay on the separate upper row, retaining their original hit targets. */
+body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) .pw-hud .pw-hud-mission:not([hidden]){
+ top:var(--pw-top)!important;left:50%!important;height:34px;max-width:142px;transform:translateX(-50%)!important;
+}
+body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])):has(.pw-hud-guide:not([hidden])) .pw-hud .pw-hud-mission:not([hidden]){left:calc(50% + 63px)!important}
+body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) .pw-hud .pw-hud-guide:not([hidden]){
+ top:calc(var(--pw-top) + 17px)!important;left:calc(50% - 65px)!important;max-width:104px;
+}
+body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) .pw-hud .pw-hud-objective:not([hidden]){
+ top:max(calc(var(--pw-top) + 100px),calc(var(--pw-dock-bottom,0px) + 8px))!important;
+ left:var(--pw-dock-center)!important;max-width:min(360px,calc(100vw - var(--pw-dock-left) - var(--pw-dock-right)));box-sizing:border-box;
+}
+@media (orientation:landscape) and (max-height:540px){
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])):has(.pw-comms[data-expanded='false']:not([hidden])){
+  --pw-dock-left:calc(max(10px,env(safe-area-inset-left)) + min(280px,38vw) + 8px);
+ }
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) #hud>#notice{font-size:11px;padding:7px 10px}
+}
+@media (orientation:portrait){
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])){
+  --pw-dock-top:calc(max(16px,env(safe-area-inset-top)) + 85px);--pw-dock-left:max(12px,env(safe-area-inset-left));--pw-dock-right:max(12px,env(safe-area-inset-right));
+ }
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) .pw-hud .pw-hud-guide:not([hidden]){left:50%!important;top:calc(var(--pw-top) + 27px)!important}
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) .pw-hud .pw-hud-mission:not([hidden]){left:50%!important;top:calc(var(--pw-top) + 48px)!important;height:30px}
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) .pw-comms[data-expanded='false']:not([hidden]){
+  top:max(calc(max(16px,env(safe-area-inset-top)) + 79px),calc(var(--pw-dock-bottom,0px) + 8px));
+ }
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])):has(.pw-comms[data-expanded='false']:not([hidden])) .pw-hud .pw-hud-companion{
+  top:max(35%,calc(var(--pw-dock-bottom,0px) + 147px));
+ }
+}
+@media (orientation:portrait) and (max-height:660px){
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) .pw-comms[data-expanded='false'] .pw-comms-words.pw-comms-cut{max-height:calc(1.32em * 3)}
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])):has(.pw-comms[data-expanded='false']:not([hidden])) .pw-hud .pw-hud-companion{top:max(35%,calc(var(--pw-dock-bottom,0px) + 103px))}
+}
+/* Archive over every combat overlay (including gear and radio), but not a native dialog.
+   The paper scrolls independently; close is always visible without crossing controls. */
+body.pw-campaign-dock>#doc:not([hidden]){
+ z-index:100!important;isolation:isolate;box-sizing:border-box;
+ padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+body.pw-campaign-dock>#doc>article{
+ box-sizing:border-box;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+ max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+}
+body.pw-campaign-dock>#doc #doc-stamp,body.pw-campaign-dock>#doc #doc-title,body.pw-campaign-dock>#doc #doc-close{flex:none}
+body.pw-campaign-dock>#doc #doc-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding-right:6px;outline:none}
+body.pw-campaign-dock>#doc #doc-body:focus-visible,body.pw-campaign-dock>#doc #doc-close:focus-visible{outline:2px solid #495d68;outline-offset:2px}
+body.pw-campaign-dock>#doc #doc-close{min-height:44px;align-self:flex-start;margin-top:8px;touch-action:manipulation;}
+@media (orientation:landscape) and (max-height:540px){body.pw-campaign-dock>#doc>article{padding:14px 20px}body.pw-campaign-dock>#doc h2{margin-bottom:8px}}
+/* Explicitly override the pre-dock notice offsets even when the legacy objective class is present. */
+body.pw-campaign-dock.pw-objective-open.pw-immersion-hud:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) #hud:has(>#van:not([hidden])):has(>#timer:not([hidden]))>#notice{top:auto!important;left:auto!important}
+@media (orientation:landscape) and (min-width:900px) and (max-width:1140px) and (pointer:fine){
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])):has(.pw-comms[data-expanded='false']:not([hidden])){--pw-dock-left:364px}
+}
+@media (orientation:portrait) and (max-width:350px){
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])){--pw-dock-top:calc(max(16px,env(safe-area-inset-top)) + 96px)}
+ body.pw-campaign-dock:has(#hud:not([hidden])>:is(#van,#timer):not([hidden])) .pw-hud .pw-hud-mission:not([hidden]){left:50%!important;right:auto!important;top:calc(var(--pw-top) + 60px)!important;transform:translateX(-50%)!important}
+}

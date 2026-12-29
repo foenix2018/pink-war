@@ -89,6 +89,7 @@ const REFUGE_BEAT_BRIEFINGS=Object.freeze({
  creuset:{title:'Le Creuset des Cendres',text:'Descends par le creuset souterrain. Suis les installations jusqu’à la sortie, avec les preuves de VEILLE-4.'},
  'sables-muets':{title:'Les Sables muets',text:'Localise le Secteur Zéro sous le désert. Neutralise le relais et récupère les schémas, notamment ceux nécessaires à NOX-1.'},
  signature:{title:'La Signature',text:'Infiltre le centre de tri. Retrouve Mara Voss : elle a signé des transferts pendant la Chute. Récupère les registres et rejoins le point de sortie.'},
+ 'prix-du-choix':{title:'Le Prix du choix',text:'GHJU est détenue au BIO-LAB. LYLU aborde la falaise maritime de Vesper avec Cara et Gaby. Grimpe par les prises, franchis les terrasses au jetpack et au grappin, puis escalade la façade, entre par le toit et contourne la surveillance, traverse les égouts et rejoint le quartier d’isolement. Récupère GHJU, évacue les détenus accessibles et ferme le hall avant l’extraction.'},
  'ordre-contre-attaque':{title:'ORDRE contre-attaque',text:'Le refuge est menacé. Rejoins le poste de défense au sommet et participe à la protection des habitants.'},
 });
 export function refugeBriefingFor(target,characterId='ghju'){

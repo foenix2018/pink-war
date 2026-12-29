@@ -2,6 +2,19 @@ import {gunzipSync} from './vendor/fflate.module.js';
 import {installWatch} from './m06-sentinelles.js';
 
 const base='./assets/m06/braise/';
+// The large images are world-space baked AO/light gradients, not high-frequency albedo.
+// 1024² keeps the in-scene light/shadow pattern while reducing two mipmapped RGBA maps.
+export function compactBraiseBake(tex,limit=1024,makeCanvas=()=>document.createElement('canvas')){
+ const image=tex?.image,w=image?.width??0,h=image?.height??0;if(!w||!h||Math.max(w,h)<=limit)return false;
+ const canvas=makeCanvas(),ratio=limit/Math.max(w,h);canvas.width=Math.max(1,Math.round(w*ratio));canvas.height=Math.max(1,Math.round(h*ratio));
+ const ctx=canvas.getContext('2d');if(!ctx)return false;try{ctx.imageSmoothingQuality='high';ctx.drawImage(image,0,0,canvas.width,canvas.height);}catch{return false;}tex.image=canvas;tex.needsUpdate=true;return true;
+}
+export function braiseSectorVisible(room,eye,wasVisible,{low=false,mobile=false}={},player=null){
+ const distance=p=>p?Math.hypot(Math.max(0,room.x1-p.x,p.x-room.x2),Math.max(0,room.z1-p.z,p.z-room.z2)):Infinity;
+ // Preload before the boundary, retain longer while turning/backtracking, include the avatar in 3P.
+ const threshold=low?(wasVisible?25:19):mobile?(wasVisible?43:32):(wasVisible?44:37);
+ return Math.min(distance(eye),distance(player))<threshold;
+}
 // WebGPU exige un pas multiple de quatre octets. L’alpha plein garde les mêmes teintes sous WebGL.
 export function foundryGeometry(T,v,ix){
  const pos=new Float32Array(v.length/4*3),rgba=new Uint8Array(v.length);
@@ -19,13 +32,15 @@ export function foundryGeometry(T,v,ix){
 
 export function createBraise(T,root,areas,low,scene,sky,sun,compactFixtures=false){
  const rooms=[...areas,{id:'pont',x1:47,x2:96,z1:-20,z2:4}];
- const stats={rooms:0,triangles:0,hidden:0,ready:false};
+ const stats={rooms:0,triangles:0,hidden:0,ready:false,visibleRooms:0,visibleTriangles:0,bakePixels:0};
  const sectors=[],small=[],fittings=[],materials=new Map();
  let watch;
  const resources=new Set();
  const loader=new T.TextureLoader();
  const images=['patine','diffusion','calamine'].map(name=>loader.loadAsync(base+name+'.png').then(tex=>{
   resources.add(tex);tex.channel=1;
+  if(compactFixtures&&name!=='calamine')compactBraiseBake(tex);
+  stats.bakePixels+=(tex.image?.width??0)*(tex.image?.height??0);
   if(name==='calamine')tex.wrapS=T.RepeatWrapping;
   return tex;
  }).catch(e=>{console.warn('M06 / texture',name,e);return null;}));
@@ -50,6 +65,7 @@ export function createBraise(T,root,areas,low,scene,sky,sun,compactFixtures=fals
     const mesh=new T.Mesh(geo,kind==='feu'?lamps:kind==='halo'?glow:casing);mesh.name=kind;
     mesh.receiveShadow=kind==='fonte';mesh.matrixAutoUpdate=false;group.add(mesh);stats.triangles+=ix.length/3;
    }
+   group.userData.braiseTriangles=Object.values(batches).reduce((n,[v,ix])=>n+ix.length/3,0);
    const room=rooms.find(r=>r.id===id);
    if(room){group.visible=false;sectors.push([room,group]);stats.rooms++;}
    else models[id]=group;
@@ -129,7 +145,7 @@ export function createBraise(T,root,areas,low,scene,sky,sun,compactFixtures=fals
  // et ne transférer les matrices proches que si la liste des instances change.
  function batch(mesh){
   // Sur téléphone WebGL, le filtre V54 gère ces matrices, dont certaines sont partagées avec les émetteurs.
-  if(compactFixtures&&/^(Luminaires \/ |Blender \/ (transformer|rack)$)/.test(mesh.parent.name))return;
+  if(compactFixtures&&(mesh.userData.m06FixedBatch||/^(Luminaires \/ |Blender \/ (transformer|rack)$)/.test(mesh.parent.name)))return;
   if(!mesh.count||mesh.instanceColor||mesh.morphTexture)return;
   mesh.computeBoundingSphere();
   const source=mesh.instanceMatrix.array.slice(),m=new T.Matrix4(),bounds=[];
@@ -153,14 +169,15 @@ export function createBraise(T,root,areas,low,scene,sky,sun,compactFixtures=fals
   scene.fog.density=.013-.005*outside+.001*heart;
  }
  let lastX=Infinity,lastZ=Infinity,bx=Infinity,bz=Infinity;
- function update(eye){
+ function update(eye,player){
   if(Math.abs(eye.x-lastX)+Math.abs(eye.z-lastZ)<.7)return;
   lastX=eye.x;lastZ=eye.z;
   if(!watch)return;
   atmosphere(eye);
+  stats.visibleRooms=stats.visibleTriangles=0;
   for(const [r,g]of sectors){
-   const d=Math.max(0,r.x1-eye.x,eye.x-r.x2,r.z1-eye.z,eye.z-r.z2);
-   g.visible=d<(low?19:37);
+   g.visible=braiseSectorVisible(r,eye,g.visible,{low,mobile:compactFixtures},player);
+   if(g.visible){stats.visibleRooms++;stats.visibleTriangles+=g.userData.braiseTriangles;}
   }
   if(Math.abs(eye.x-bx)+Math.abs(eye.z-bz)>3){
    bx=eye.x;bz=eye.z;stats.instancesHidden=0;

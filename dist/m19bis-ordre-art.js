@@ -1,3 +1,4 @@
+import {createPanelFeedback} from './interaction-motion.js';
 import {detailOrdreFinish} from './m19bis-ordre-finish.js?v=m19-modernisation-19';
 import { Assembly, bevelBox, limb, matrix, profile } from './geo.js';
 import { metricUvs } from './m19bis-front-materials.js';
@@ -305,12 +306,11 @@ export function buildOrdreRoom(T,root,M,surfaces,{low=false}={}) {
  }
  let portrait=null;
  function mountReadout(position,width,height,tilt,heading,readout){
-   let screen=null,text=null;
+   let screen=null,text=null;const motion=createPanelFeedback({isolates:heading.includes('RELAIS')});
    return {
     text:()=>text,
     update(state){
       const label=readout(state);
-      if(label===text)return;
       if(!screen){
         const c=globalThis.document?.createElement('canvas'),ctx=c?.getContext('2d');
         if(!ctx)return;
@@ -318,8 +318,11 @@ export function buildOrdreRoom(T,root,M,surfaces,{low=false}={}) {
         const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
         const m=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:tex,toneMapped:false}));
         m.rotation.set(-tilt,-Math.PI/2,0,'YXZ');m.position.set(...position);room.add(m);
-        screen={ctx,tex};
+        screen={ctx,tex,m};
       }
+      const phase=state.complete?'done':(heading.includes('RELAIS')?state.active:state.finished)?'working':'ready';
+      screen.m.material.color.setScalar(motion.update(phase).brightness);
+      if(label===text)return;
       text=label;
       const {ctx,tex}=screen;
       ctx.fillStyle='#0b1c28';ctx.fillRect(0,0,384,144);

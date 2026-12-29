@@ -1,3 +1,4 @@
+import {createPanelFeedback} from './interaction-motion.js';
 import {bevelBox} from './geo.js';
 import {DATA_CONTROL,DATA_Y,DATA_Z} from './m19bis-data-plan.js';
 
@@ -30,8 +31,10 @@ export function buildArchiveConsole(T,root,mats,{box,rod}){
   rod('dark',[x+.371,y+.32,z+q*.117],[x+.371,y+.043,z+q*.117],.039);
  }
  box('thresholdSteel',[x+.35,y+.050,z],[.22,.065,.41],0,0);
- let previous='';
+ let previous='';const motion=createPanelFeedback();
  const update=(state)=>{
+  const phase=state.readable?'done':state.active?'working':'ready';
+  screen.material.color.setScalar(motion.update(phase).brightness);
   const d=archiveDisplayState(state);
   if(d.key===previous)return;
   previous=d.key;

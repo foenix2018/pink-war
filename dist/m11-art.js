@@ -373,7 +373,7 @@ export function createM11Art(T,scene,{quality='normal',webgpu=false,characterId=
   update(t,dt,camera){
    if(skyDome&&camera)camera.getWorldPosition(skyDome.position);
    kit.update(camera?.position);crest202.update(camera?.position);eastTower204.update(camera?.position);relay205.update(camera?.position);relay206.update(camera?.position);hydro209.update(camera?.position);relief210.update(camera?.position);secours212.update(camera?.position);secours213.update(camera?.position);toits215.update(camera?.position);extraction208.update(camera?.position);climbFrame.update(camera?.position);fitoutKit.update(camera?.position);cascade.update(t);spillMist.update(t,camera);valleyMist211.update(t,camera);windMist.update(t,camera);stormTrace.update(t);tailrace.update(t);effects.update(t,camera?.position);
-   neon.update(t,dt,camera?.position);hydraulics.update(dt);
+   neon.update(t,dt,camera?.position);hydraulics.update(dt);for(const {panel} of markers.values())panel?.tick?.(dt);for(const relay of relays.values())relay.tick?.(dt);
    partner.update(t,dt,camera);
   },
   stats:()=>({barrageLink:linkLED.color.getHex()===0x76edbe,vigie199:vigie.stats(),vigieFallback:surveillanceLegacy?.stats().batchCount??0,civic198:civic.stats(),civicFallback:civicLegacy.stats().batchCount,quay197:quay.stats(),quayFallback:quayLegacy.stats().batchCount??0,source:'Vesper · La Traversée',...kit.stats(),relays:relays.size,objectiveStations:markers.size,secondHero:partner.hero,partner:partner.stats(),

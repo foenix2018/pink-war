@@ -1,3 +1,4 @@
+import {createPanelFeedback} from './interaction-motion.js';
 import {attachWaterFilms} from './water-films.js?v=pw-water-2';
 import {addTunnelExtraction,extractionSpeed} from './m19bis-tunnel-vent.js';
 import {staggeredDeckPanels} from './m19bis-deck-layout-art.js';
@@ -29,8 +30,9 @@ function monitor(T,title){
  const cv=document.createElement('canvas');cv.width=384;cv.height=192;const c=cv.getContext('2d');
  const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;
  const mat=new T.MeshBasicMaterial({map:t,toneMapped:false});
- let previous='';
- return {mat,set(label,hint,active=false){
+ let previous='';const motion=createPanelFeedback();
+ return {mat,set(label,hint,active=false,phase='ready'){
+  mat.color.setScalar(motion.update(phase).brightness);
   if(label===previous)return;
   previous=label;
   c.fillStyle='#102029';c.fillRect(0,0,384,192);
@@ -258,7 +260,7 @@ export function buildTunnel(T,scene,M,surfaces,{low=false,webgpu=false}={}){
    const t=reduced?.matches?1:time,k=state.position;
    leaf.position.y=y+k*gate.travel;
    const label=tunnelPanelSignal(state);
-   displays[0].set(label,state.open?'REJOINDRE LE QUAI':state.started?'CYCLE AUTOMATIQUE':'F / LANCER LA PURGE',state.open);
+   displays[0].set(label,state.open?'REJOINDRE LE QUAI':state.started?'CYCLE AUTOMATIQUE':'F / LANCER LA PURGE',state.open,state.open?'done':state.started?'working':'ready');
    lamp.emissive.setHex(state.open?0x84e9cb:0xffae65);
    lamp.emissiveIntensity=state.started&&!state.open?.62+.23*Math.sin(t*7):.8;
    for(const [i,o] of fanRoot.entries())o.rotation.y=(i%2?-1:1)*(.77*t+1.29*k);

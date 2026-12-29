@@ -1,4 +1,5 @@
-import {createM06FixtureViewBudget} from './m06-fixture-view-budget.js?v=1';
+import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
+import {createM06FixtureViewBudget} from './m06-fixture-view-budget.js?v=braise-mobile-2';
 let fixtureViewBudget;
 import {installCampaignSupportBudget} from './campaign-support-budget.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
@@ -76,8 +77,8 @@ import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m06-layout.js?v=foundry-sols-v5-veille-1-pweis1-braise-1';
-import {createM06Art} from './m06-art.js?v=crane-trolley-124-optique-1-hf-v1-dry-ballast-obj-lot1-narrative-lot2-industrial-lot4-pweis1-lod-v47-braise-1';
-import {createM06Mission} from './m06-mission.js?v=device-mask-112-veille-1-fluidite-1-pweis1-canon-v54-braise-1';
+import {createM06Art} from './m06-art.js?v=crane-trolley-124-optique-1-hf-v1-dry-ballast-obj-lot1-narrative-lot2-industrial-lot4-pweis1-lod-v47-braise-mobile-2';
+import {createM06Mission} from './m06-mission.js?v=device-mask-112-veille-1-fluidite-1-pweis1-canon-v54-braise-mobile-2';
 import {rasterizeCampaignGround,createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m06-story.js?v=rebut-1-canon-v54-braise-1';
 import {createInvestigation} from './investigation-engine.js';
@@ -88,10 +89,11 @@ import {buildMaintenancePost} from './veille-props.js';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const characterId=params.get('character')==='lylu'?'lylu':'ghju';
+const gpuCheckpointKey='pinkwars:n6:gpu-recovery:'+characterId;
 document.documentElement.dataset.universe=characterId==='lylu'?'blue':'pink';
 const shade=$('shade'),startButton=$('start'),status=$('status'),quality=$('quality'),hud=$('hud');
 const activeQuality=prepareMissionQuality(quality,params);
-let compactByDefault=false;
+let compactByDefault=false,safeResolution=false,lostContext=false,gpuRecoveryTimer=null,gpuRecoveryHref=null;
 const low=()=>usesLightMissionArt(activeQuality)||compactByDefault;
 let sunShadows=null;
 let canvas=$('game'),renderer,scene,camera,game,weapon,art,clock=0,running=false,started=false,fluidity,framePending=false,recovering=false,bootStep='modules';
@@ -175,7 +177,7 @@ const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>e
 function say(id){for(const line of linesFor(id,characterId))subtitles.push(line);}
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
- if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:lineSeconds(line.text)};drawSubtitle(subtitle);}
+ if(!subtitle&&subtitles.length){const line=subtitles.shift();subtitle={...line,left:campaignVoiceSeconds(line,lineSeconds(line.text))};drawSubtitle(subtitle);}
  const box=$('subtitle');box.style.display='none';
  comms.update(dt,{xr:!!xr?.active,hidden:!!reading});
  if(subtitlePlane)subtitlePlane.visible=!!(subtitle&&xr?.active&&!reading);
@@ -270,7 +272,14 @@ function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 // ---------- Mission presentation (rules in m06-mission.js) ----------
 function startMission(){playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- foundryVigie.reset();art.ember.watch?.reset();mission.start();lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
+ foundryVigie.reset();art.ember.watch?.reset();
+ let recovered=false;
+ if(params.get('resume-gpu')==='1'){
+  try{const saved=JSON.parse(sessionStorage.getItem(gpuCheckpointKey)||'null');sessionStorage.removeItem(gpuCheckpointKey);recovered=mission.restoreGpuCheckpoint(saved);}catch{}
+  params.delete('resume-gpu');try{const url=new URL(location.href);url.searchParams.delete('resume-gpu');history.replaceState(history.state,'',url.href);}catch{}
+ }
+ if(recovered){lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();}
+ else{mission.start();lookFrom(L.START);}missionTime=0;shotsFired=0;hits=0;
 }
 function clearVisuals(){
  arrivalPresentation?.reset();arrivalWarmup?.reset();
@@ -565,7 +574,8 @@ function animation(t,frame){
  if(xr?.active&&!frame)return;
  if(!xr?.active)requestAnimationFrame(animation);
  const dt=fluidity.tick(t,!!xr?.active);
- if(!renderer||!scene)return;
+ if(!renderer||!scene||lostContext)return;
+ fixtureViewBudget?.restoreFixed();
  if(xr?.active)xr.input(frame,dt);
  skillMenu?.setVisible(started&&running&&!reading);clock+=dt;
  if(running)try{
@@ -599,7 +609,7 @@ function onRenderFailure(error){
 function resize(){
  if(!renderer)return;const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();
  const profile=graphicsProfile({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,gpu:navigator.gpu},activeQuality);
- renderer.setPixelRatio(renderPixelRatio(compactAutoCanvas(profile,activeQuality),devicePixelRatio,width,height));renderer.setSize(width,height,false);
+ renderer.setPixelRatio(Math.min(safeResolution?.75:Infinity,renderPixelRatio(compactAutoCanvas(profile,activeQuality),devicePixelRatio,width,height)));renderer.setSize(width,height,false);
 }
 function pauseMission(){playerCover.show(false);heroAudio.stop();
  combatHud?.reset();touchSprinting=false;
@@ -620,14 +630,34 @@ async function boot(){
   const prepared=fluidity=await createLevelFluidity({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
-  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();onRenderFailure(new Error('Contexte WebGL perdu'));});
+  canvas.addEventListener('webglcontextlost',event=>{
+   event.preventDefault();
+   // Keep the live mission in memory. Three will rebuild GPU resources after
+   // restoration; avoid the former forced reload that lost the current stage.
+   if(!started){onRenderFailure(new Error('Contexte WebGL perdu'));return;}
+   fixtureViewBudget?.restore();lostContext=true;recovering=true;running=false;framePending=false;
+   pauseMenu?.hide(false);shade.style.display='grid';status.textContent='Affichage interrompu. Récupération du GPU…';startButton.textContent='RÉCUPÉRATION …';startButton.disabled=true;
+   // If the device cannot return the context, offer a one-tap compact restart
+   // at the actual mission checkpoint rather than restarting the full level.
+   try{sessionStorage.setItem(gpuCheckpointKey,JSON.stringify(mission.exportGpuCheckpoint()));}catch{}
+   clearTimeout(gpuRecoveryTimer);gpuRecoveryTimer=setTimeout(()=>{
+    if(!lostContext)return;
+    const url=new URL(location.href);url.searchParams.set('renderer','webgl');url.searchParams.set('quality','low');url.searchParams.set('resume-gpu','1');gpuRecoveryHref=url.href;
+    status.textContent='GPU indisponible. Reprendre au dernier checkpoint en mode léger.';startButton.textContent='REPRENDRE AU CHECKPOINT →';startButton.disabled=false;
+   },6000);
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{
+   if(!lostContext)return;
+   clearTimeout(gpuRecoveryTimer);gpuRecoveryHref=null;try{sessionStorage.removeItem(gpuCheckpointKey);}catch{}lostContext=false;safeResolution=true;recovering=false;framePending=false;
+   resize();status.textContent='Affichage restauré. Reprends au même point.';startButton.textContent='REPRENDRE →';startButton.disabled=false;
+  });
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
   bootStep='décor';status.textContent='Construction de la fonderie de Vesper-Nord…';
   traversal=L.createTraversal();traversal.navigation={rasterizeSolid:rasterizeCampaignGround};
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   const baseCollisions=L.buildCollisions();
-  const compactFixtures=profile.phone&&renderer.isWebGLRenderer&&!params.has('aerial');
+  const compactFixtures=profile.phone&&renderer.isWebGLRenderer&&!params.has('aerial')&&creatorMode(params)!=='control';
   await createWorld(baseCollisions,compactFixtures);
   await art.ready;
   if(creatorMode(params)==='control'){
@@ -674,6 +704,7 @@ function begin(){
 }
 function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();foundryVigie.reset();art.ember.watch?.reset();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices=-1;begin();}
 startButton.addEventListener('click',()=>{
+ if(gpuRecoveryHref){location.replace(gpuRecoveryHref);return;}
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}

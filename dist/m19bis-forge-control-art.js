@@ -1,3 +1,4 @@
+import {createPanelFeedback} from './interaction-motion.js';
 export function forgeControlState(cycle){
  return cycle.safe?'stable':cycle.started?'redirecting':'ready';
 }
@@ -7,7 +8,7 @@ const LABEL=Object.freeze({
  stable:['COULÉE DÉVIÉE','#a5ebdc'],
 });
 
-export function buildForgeControl(T,root,site,y,{box,rod}){
+export function buildForgeControl(T,root,site,y,{box,rod,buttonMaterial=null}){
  const x=site.x+1.50,z=site.z;
  const B=(m,xx,yy,zz,w,h,d,r=.043)=>box(m,[x+xx,y+yy,z+zz],[w,h,d],0,r);
  const R=(m,a,b,r)=>rod(m,[x+a[0],y+a[1],z+a[2]],[x+b[0],y+b[1],z+b[2]],r);
@@ -23,7 +24,10 @@ export function buildForgeControl(T,root,site,y,{box,rod}){
  B('coal',.025,1.355,0,.49,.60,.90,.078);
  for(const dz of [-.40,.40])B('iron',-.210,1.35,dz,.094,.43,.095,.028);
  B('iron',-.306,1.097,0,.23,.073,.70,.024);
- B('signal',-.325,1.15,.20,.080,.035,.077,.015);
+ // Existing authored switch cap, separated from the static batch so the accepted command can depress it.
+ let button=null;
+ if(buttonMaterial){button=new T.Mesh(new T.BoxGeometry(.080,.035,.077),buttonMaterial);button.position.set(x-.325,y+1.15,z+.20);button.name='FORGE / commande mobile';button.userData.keepDynamic=true;root.add(button);}
+ else B('signal',-.325,1.15,.20,.080,.035,.077,.015);
  B('gold',-.325,1.15,-.17,.105,.043,.107,.025);
  for(const dz of [-.055,.048])B('blue',-.34,1.142,dz,.044,.019,.038,.008);
 
@@ -43,9 +47,11 @@ export function buildForgeControl(T,root,site,y,{box,rod}){
  const c=cv.getContext('2d'),map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;
  const face=new T.Mesh(new T.PlaneGeometry(.72,.48),new T.MeshBasicMaterial({map,toneMapped:false}));
  face.position.set(x-.233,y+1.38,z);face.rotation.y=-Math.PI/2;root.add(face);
- let state='',previous=-1;
+ let state='',previous=-1;const motion=createPanelFeedback({isolates:true});
  function update(cycle){
   const current=forgeControlState(cycle),pct=Math.round(cycle.position*20);
+  const pose=motion.update(cycle.safe?'done':cycle.started?'working':'ready');
+  face.material.color.setScalar(pose.brightness);if(button)button.position.y=y+1.15-.012*pose.press;
   if(current===state&&pct===previous)return;
   state=current;previous=pct;
   const [title,tint]=LABEL[current];
