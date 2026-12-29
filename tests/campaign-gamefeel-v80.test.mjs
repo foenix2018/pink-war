@@ -49,13 +49,22 @@ test('Missing release-gated or suspended input never yields NaN or stale deltas'
 const levels=[3,4,6,7,8,9,10,11,12,13,14,15,16,17,18];
 for(const n of levels)test(`N${n} real entry route, look pipeline, FPS/3P reset and pause boundary`,()=>{
  const s=read(`dist/niveau${n}.js`),h=read(n===7?'dist/foret.html':`dist/niveau${n}.html`);
- const marker=`niveau${n}.js?v=`;assert.ok(h.includes(marker));assert.ok(h.slice(h.indexOf(marker)).split(/['"]/)[0].endsWith('-feel-v80'));
+ const active=[...h.matchAll(/import\(\s*['"]\.\/niveau(\d+)\.js\?v=([^'"\s]+)['"]\s*\)/g)];
+ assert.equal(active.length,1,'one active campaign level module');
+ assert.equal(Number(active[0][1]),n,'correct chapter entry');
+ const revision=active[0][2],prefix={6:'queue-v87-r1-v84-',15:'pbr-v86-r1-v84-',17:'restore-v88-r1-v84-'}[n];
+ if(prefix)assert.ok(revision.startsWith(prefix),'current chapter-specific cache bust');
+ assert.ok(revision.endsWith(n===7?'-feel-v80-v89':'-feel-v80'),'current gameplay cache bust');
+ if(n===7){assert.match(s,/\.\/foret\.js\?v=m07-vegetation-cache-v89/);assert.match(s,/\.\/m07-art\.js\?v=[^']+-v89/);}
  assert.match(s,/campaignGoldLook\(yaw,pitch,\{controls,touch,orbit:touchControls\?\.step\(dt\)\|\|0,dt,sensitivity\}\)/);
  assert.match(s,/campaignGoldMove\(controls,touch\)/);
  assert.equal(s.includes('controls.lookX*1.8'),false);
  assert.match(s,/if\(view!==selected\)\{resetFPSCameraMotion\(camera\);resetShoulderBoom\(camera\);/);
  assert.match(s,/touchControls\?\.reset\(\);pinkControls\.reset\(\);keys\.clear\(\);jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;/);
- assert.match(s,/if\(!paused\)return;keys\.clear\(\);jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;/);
+ if(n===17){
+  assert.match(s,/function unpauseMission\(\)\{\s*if\(recovering\|\|!paused\)return;keys\.clear\(\);jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;/);
+  assert.match(s,/\.\/m17-context-recovery\.js\?v=88/);
+ }else assert.match(s,/function unpauseMission\(\)\{\s*if\(!paused\)return;keys\.clear\(\);jumpQueued=crouchQueued=meleeQueued=chargeQueued=false;/);
  assert.ok(s.includes('mountCombatHud')||s.includes('mountCombatHud'));
  assert.ok(s.includes('game.step(dt,'));
 });

@@ -1,0 +1,35 @@
+    async prepareYard(){
+      const tailReady=prepareM06Tail(T,scene,{low}).then(kit=>{tailKit=kit;if(kit)stats.tailAuthored=kit.report;});
+      const exteriorReady=prepareM06Exterior(T,root,{low}).then(kit=>{exteriorKit=kit;if(kit)stats.exteriorAuthored=kit.report;});
+      const finishReady=prepareM06Finish(T,root,{low}).then(kit=>{finishKit=kit;if(kit)stats.finishAuthored=kit.report;});
+      const residualReady=prepareM06Residual(T,root,M,{low}).then(kit=>{residualKit=kit;if(kit)stats.residualAuthored=kit.report;});
+      const fixturesReady=prepareM06Fixtures(T,root,{low}).then(kit=>{fixturesKit=kit;if(kit)stats.fixturesAuthored=kit.report;});
+      const architectureReady=prepareM06Architecture(T,root,M,{low}).then(kit=>{architectureKit=kit;if(kit)stats.architectureAuthored=kit.report;});
+      const industrialReady=prepareM06IndustrialAuthored(T,root,{low}).then(kit=>{industrialKit=kit;if(kit){stats.industrialAuthored=kit.report;assembly.setKit(kit);}});
+      const narrativeReady=prepareM06NarrativeProps(T,root,{low,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{narrativeKit=kit;if(kit)stats.narrativeProps=kit.report;});
+      const equipmentReady=prepareM06Equipment(T,root,{low,compactFixtures,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{equipmentKit=kit;if(kit)stats.foundryEquipment=kit.report;});
+      const serviceReady=loadM06ServiceLink(T,root,M).then(v=>{stats.serviceLink=v;}).catch(e=>{stats.serviceLink={loaded:false};console.warn('Chemin de service de repli :',e.message);});
+      const logisticsReady=loadM06YardLogistics(T,root,M,{low}).then(v=>{stats.yardLogistics=v;logisticsLoaded=true;}).catch(e=>{stats.yardLogistics={loaded:false};console.warn('Logistique de repli :',e.message);});
+      const freightReady=loadM06YardFreight(T,root,M,{low}).then(v=>{stats.yardFreight=v;freightLoaded=true;}).catch(e=>{stats.yardFreight={loaded:false};console.warn('Fret de repli :',e.message);});
+      const castingEntryReady=loadM06CastingEntry(T,root,M,{low}).then(v=>{stats.castingEntry=v;castingEntryLoaded=true;}).catch(e=>{stats.castingEntry={loaded:false};console.warn('Entrée de repli :',e.message);});
+      const varenneReady=loadM06VarenneAccess(T,root,M,{low}).then(v=>{stats.varenneAccess=v;varenneAccessLoaded=true;}).catch(e=>{stats.varenneAccess={loaded:false};console.warn('Cabine de repli :',e.message);});
+      const controlReady=loadM06VarenneControl(T,root,M,{low}).then(v=>{varenneControl=v;stats.varenneControl=v.stats;}).catch(e=>{stats.varenneControl={loaded:false};console.warn('Poste de Varenne de repli :',e.message);});
+      const chainReady=loadM06ChainAccess(T,root,M,{low}).then(v=>{stats.chainAccess=v;chainAccessLoaded=true;}).catch(e=>{stats.chainAccess={loaded:false};console.warn('Passage de la chaîne de repli :',e.message);});
+      const chainPartsReady=loadM06ChainParts(T,root,M,{low}).then(v=>{stats.chainParts=v;chainPartsLoaded=true;}).catch(e=>{stats.chainParts={loaded:false};console.warn('Stockage de la chaîne de repli :',e.message);});
+      const conveyorReady=loadM06ChainConveyor(T,root,M,{low}).then(v=>{stats.chainConveyor=v;chainConveyorLoaded=true;}).catch(e=>{stats.chainConveyor={loaded:false};console.warn('Convoyeur de repli :',e.message);});
+      const kimAccessReady=loadM06KimAccess(T,root,M,{low}).then(v=>{stats.kimAccess=v;kimAccessLoaded=true;}).catch(e=>{stats.kimAccess={loaded:false};console.warn('Accès de repli au pont de Kim :',e.message);});
+      const kimCabReady=loadM06KimCab(T,root,M,{low}).then(v=>{kimCab=v;stats.kimCab=v.stats;}).catch(e=>{stats.kimCab={loaded:false};console.warn('Cabine d’origine du pont :',e.message);});
+      const heartEntryReady=loadM06HeartEntry(T,root,M,{low}).then(v=>{stats.heartEntry=v;heartEntryLoaded=true;}).catch(e=>{stats.heartEntry={loaded:false};console.warn('Seuil d’origine du cœur :',e.message);});
+      const heartLaneReady=loadM06HeartLane(T,root,M,{low}).then(v=>{stats.heartLane=v;heartLaneLoaded=true;}).catch(e=>{stats.heartLane={loaded:false};console.warn('Sol et coffrets d’origine du cœur :',e.message);});
+      const heartCoreReady=loadM06HeartCore(T,root,M,{low}).then(v=>{stats.heartCore=v;heartCoreLoaded=true;}).catch(e=>{stats.heartCore={loaded:false};console.warn('Colonne d’origine :',e.message);});
+      const coreBackReady=loadM06CoreBack(T,root,M,{low}).then(v=>{stats.coreBack=v;coreBackLoaded=true;}).catch(e=>{stats.coreBack={loaded:false};console.warn('Fond de salle d’origine :',e.message);});
+      const hotPlantReady=loadM06HotPlant(T,root,M,{low}).then(v=>{hotPlant=v;stats.hotPlant=v.stats;}).catch(e=>{stats.hotPlant={loaded:false};console.warn('Poches et robots d’origine :',e.message);});
+      const slagBasinReady=loadM06SlagBasin(T,root,M,{low}).then(v=>{stats.slagBasin=v;slagBasinLoaded=true;}).catch(e=>{stats.slagBasin={loaded:false};console.warn('Bac à laitier d’origine :',e.message);});
+      const craneTrolleyReady=loadM06CraneTrolley(T,root,M,{low}).then(v=>{const {group,...meta}=v;stats.craneTrolley=meta;craneMotion.trolley=group;craneTrolleyLoaded=true;}).catch(e=>{stats.craneTrolley={loaded:false};console.warn('Chariot de palan d’origine :',e.message);});
+      const feederReady=Promise.all([tailReady,exteriorReady,finishReady,residualReady,fixturesReady,architectureReady,industrialReady,narrativeReady,equipmentReady,craneTrolleyReady,slagBasinReady,hotPlantReady,coreBackReady,heartCoreReady,heartLaneReady,heartEntryReady,kimCabReady,kimAccessReady,conveyorReady,chainPartsReady,chainReady,controlReady,serviceReady,logisticsReady,freightReady,castingEntryReady,varenneReady,foundryDepth.prepare(),horizon?.prepareRail(M),horizon?.prepareForest(),horizon?.prepareSlag(),horizon?.prepareRefinery(M),horizon?.preparePylons(M)]);
+      try{
+        blenderYard=await loadScrapYard(T,{M,fenceMap:fenceTex,low});
+        root.add(blenderYard.scene);stats.blenderScrapYard={meshes:blenderYard.meshes,sourceMeshes:blenderYard.sourceMeshes,triangles:blenderYard.triangles};
+      }catch(error){console.warn('Parc Blender indisponible : décor de repli conservé',error.message);}
+      await feederReady;
+    },

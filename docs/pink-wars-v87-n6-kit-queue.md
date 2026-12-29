@@ -1,0 +1,9 @@
+# V87 — démarrage du niveau 6
+
+Base publiée c2989b9fdbcf98a04cc114299f8a4192c8a47813. V85 Goéland N16 et V86 textures N15 sont hors ligne, aucun chevauchement N6.
+
+Audit des entrées actives N6/N7/N8/N16/N17 : N7 et N8 préparent plusieurs ensembles de modèles en parallèle, N16/N17 ont déjà un chargement de résidu par segments avec décodage un par un et budgets graphiques. Cas distinct, nettement mesurable : N6 `prepareYard` lançait d'un seul coup 27 kits de décor, 6 ensembles de profondeur/horizon et le parc Blender. Plusieurs kits appellent le véritable GLTFLoader/parseAsync. Cette passe cible uniquement N6 : limiter à quatre préparations haut niveau simultanées pour le profil mobile WebGL compact existant, maintenir la concurrence desktop 34/34. Le compteur ne représente pas le nombre de textures ni de décodages internes d'un kit.
+
+Les 34 appels, leurs paramètres, les objets placés, les matériaux et les chemins d'actifs sont inchangés. Tous les kits sont attendus avant build, la file est idempotente et les erreurs optionnelles conservent leurs replis d'origine. En erreur obligatoire ou pagehide/GPU perdu, les tâches encore en file sont annulées, les kits actifs sont attendus jusqu'à leur fin (pas de promesse d'annulation réseau native individuelle des GLTFLoader). La boucle navigateur est libérée entre les lots ; le texte de chargement affiche le compteur réel, le diagnostic iPhone indique le pic et les compteurs GPU. Rendu, scène, collisions, scénario, HUD, PWEIS/R1 et niveau 5 inchangés.
+
+7/7 tests Node : exécution du bloc exact V84 et V87 avec les 34 fonctions de chargement instrumentées, 34→4 au pic mobile ; 34→34 desktop ; mêmes appels et métadonnées/placement ; optionnel manquant, obligatoire en erreur, annulation et absence de lancement tardif, yield entre vagues ; vraie entrée N6. Ce sont des tests de concurrence d'orchestration, pas des mesures de GPU, FPS ou parcours physique sur iPhone. Aucun déploiement.

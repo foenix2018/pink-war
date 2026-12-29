@@ -6,7 +6,7 @@ function progress(){try{return globalThis.localStorage;}catch{return null;}}
 export function evacuationURL({characterId,suit,partnerSuit,weapon,search='',storage=session()}){
  const character=heroOf(characterId),state={version:1,character,suit:outfit(suit),partnerSuit:outfit(partnerSuit),weapon:safeWeapon(weapon)};
  try{if(!storage)return null;storage.setItem(KEY,JSON.stringify(state));}catch{return null;}
- const q=new URLSearchParams(search);for(const k of ['resume','autostart','vr','aerial','debug','suit'])q.delete(k);
+ const q=new URLSearchParams(search);for(const k of ['resume','autostart','vr','aerial','debug','suit','goeland3d'])q.delete(k);
  q.set('character',character);q.set('film','mission');q.set('suit',String(state.suit));q.set('partnerSuit',String(state.partnerSuit));
  return './m16-evacuation.html?'+q;
 }
@@ -22,3 +22,13 @@ export function readEvacuation({search='',storage=session(),progressStorage=prog
  return {mission:false,character,suit:outfit(q.get('suit')||6),partnerSuit:outfit(q.get('partnerSuit')||q.get('suit')||6),weapon:0};
 }
 export function markEvacuationSeen(storage=session()){try{const v=JSON.parse(storage?.getItem(KEY)??'null');if(v?.version===1){storage.setItem(KEY,JSON.stringify({...v,seen:true}));return true;}}catch{}return false;}
+
+// Media progress is scoped to the existing, valid mission handoff in sessionStorage.
+// The campaign checkpoint, equipment inventory and localStorage are not changed.
+function matchMedia(state,value){return !!state?.mission&&!state.seen&&value?.version===1&&!value.seen&&value.character===state.character&&outfit(value.suit)===state.suit&&outfit(value.partnerSuit)===state.partnerSuit&&safeWeapon(value.weapon)===state.weapon;}
+export function readEvacuationMediaTime(state,storage=session()){
+ try{const v=JSON.parse(storage?.getItem(KEY)??'null');const t=Number(v?.mediaTime);return matchMedia(state,v)&&Number.isFinite(t)?Math.max(0,Math.min(27.55,t)):0;}catch{return 0;}
+}
+export function markEvacuationMediaTime(state,seconds,storage=session()){
+ try{const v=JSON.parse(storage?.getItem(KEY)??'null'),t=Number(seconds);if(!matchMedia(state,v)||!Number.isFinite(t)||t<0)return false;storage.setItem(KEY,JSON.stringify({...v,mediaTime:Math.max(0,Math.min(27.55,t))}));return true;}catch{return false;}
+}

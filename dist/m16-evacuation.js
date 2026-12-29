@@ -16,7 +16,7 @@ import {createEnemyFactory} from './enemies.js';
 import {createCompanionModel} from './companion-model.js';
 import {creerSonsChute} from './ile-reacteurs.js';
 import {evacPlan,EVAC_DURATION,localWorld,PORTAL_SITES} from './m16-evacuation-plan.js';
-import {readEvacuation,markEvacuationSeen} from './m16-evacuation-route.js';
+import {readEvacuation,markEvacuationSeen,readEvacuationMediaTime,markEvacuationMediaTime} from './m16-evacuation-route.js?v=85';
 import {addHideoutDebrief} from './hideout-links.js';
 import {starterWeaponIndex} from './game-logic.js';
 import './desktop-input.js';
@@ -44,7 +44,7 @@ function finish(){
 }
 $('skip').onclick=finish;menuPadRegister($('evac-actions'),{back:finish,options:finish});$('again').onclick=()=>location.reload();
 document.addEventListener('keydown',e=>{if(!ended&&(e.key==='Escape'||e.key==='Enter'||e.key===' ')){e.preventDefault();finish();}});
-window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);sons?.arreter();footsteps?.dispose();void audio?.close?.().catch(()=>{});});
+window.addEventListener('pagehide',()=>{if(!ended)markEvacuationMediaTime(state,t);cancelAnimationFrame(raf);sons?.arreter();footsteps?.dispose();void audio?.close?.().catch(()=>{});});
 function resize(){if(!renderer||!camera)return;const w=innerWidth,h=innerHeight>w?Math.round(w*9/16):innerHeight;renderer.setPixelRatio(capture?1:Math.min(devicePixelRatio,mobile?1:1.5,1600/Math.max(w,h)));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);
 const metal=(color,roughness=.54,metalness=.6)=>new T.MeshStandardMaterial({color,roughness,metalness}),glow=color=>new T.MeshBasicMaterial({color,toneMapped:false});
@@ -177,7 +177,7 @@ async function boot(){
   }
   setLoad(.81,'La horde…');const factory=createEnemyFactory(mats,{detail:'low'});
   for(const r of evacPlan(0).robots){const o=factory.create(false,true,r.form);scene.add(o);robots.push(o);}
-  setLoad(.96,'Derniers préparatifs…');drawAt(0);if(ended)return;
+  setLoad(.96,'Derniers préparatifs…');t=capture?0:readEvacuationMediaTime(state);drawAt(t);if(ended)return;
   $('loading').hidden=true;
   if(capture){window.__PW_EVAC={duration:EVAC_DURATION,renderAt:drawAt,stats:()=>({duration:EVAC_DURATION,ready:true,mission:state.mission,aircraft:aircraft.group.name,parkedBlenderMatches:art.matched,actors:actors.map(a=>a.character.id),robots:robots.length,state})};}
   else {audioStart();raf=requestAnimationFrame(frame);}

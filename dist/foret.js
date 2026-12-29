@@ -335,6 +335,9 @@ function vegetation(scene, kind, instances, meshes, { near, mid, far, radius = 4
   const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p = new T.Vector3(), tilt=new T.Euler(),localTilt=new T.Quaternion(), up = new T.Vector3(0, 1, 0), col = new T.Color(), sphere = new T.Sphere();
   const grid=createM07PlantGrid(instances,far>60?17:9),counts=new Uint32Array(meshes.length);
   const levels=stableTrees?new Int8Array(instances.length).fill(-1):null;
+  // Mobile: immutable plants keep their source slot and exact scale. Avoid rewriting
+  // identical instance buffers when the padded camera frustum/LOD is unchanged.
+  const cache=tight?meshes.map(m=>m&&{ids:new Int32Array(m.instanceMatrix.count).fill(-1),scales:new Float64Array(m.instanceMatrix.count),matrixEnd:0,colorEnd:0}):null;
   let nearD,midD,near2,mid2,currentFrustum;
   function collect(it,index,d2){
     sphere.center.set(it.x, it.y + radius * it.s, it.z); sphere.radius = radius * 1.6 * it.s+(tight?.30:0);
@@ -346,27 +349,47 @@ function vegetation(scene, kind, instances, meshes, { near, mid, far, radius = 4
     }
     const mesh=meshes[level];if(!mesh)return;
     const i=counts[level];if(i>=mesh.instanceMatrix.count)return;counts[level]++;
-    q.setFromAxisAngle(up,it.r);
-    if(it.tiltX||it.tiltZ)q.multiply(localTilt.setFromEuler(tilt.set(it.tiltX||0,0,it.tiltZ||0)));
     // Trees disappear only in far fog. Shrinking high foliage near the camera would be visible.
     const grow=fade?clamp((far-Math.sqrt(d2))/(far*.25),0,1):1,sc=it.s*grow;
-    m4.compose(p.set(it.x,it.y,it.z),q,s.set(sc*(it.sx||1),sc*(it.sy||1),sc*(it.sz||1)));mesh.setMatrixAt(i,m4);
-    if(mesh.instanceColor)mesh.setColorAt(i,it.tone?col.setRGB(...it.tone).multiplyScalar(it.tint):col.setScalar(it.tint));
+    const c=cache?.[level],same=!!c&&c.ids[i]===index;
+    if(!same||c.scales[i]!==sc){
+      q.setFromAxisAngle(up,it.r);
+      if(it.tiltX||it.tiltZ)q.multiply(localTilt.setFromEuler(tilt.set(it.tiltX||0,0,it.tiltZ||0)));
+      m4.compose(p.set(it.x,it.y,it.z),q,s.set(sc*(it.sx||1),sc*(it.sy||1),sc*(it.sz||1)));mesh.setMatrixAt(i,m4);
+      if(c){c.scales[i]=sc;c.matrixEnd=i+1;}
+    }
+    if(!same&&mesh.instanceColor){
+      mesh.setColorAt(i,it.tone?col.setRGB(...it.tone).multiplyScalar(it.tint):col.setScalar(it.tint));
+      if(c)c.colorEnd=i+1;
+    }
+    if(c)c.ids[i]=index;
   }
   for(const m of meshes)if(m){m.frustumCulled=false;m.count=0;scene.add(m);}
   return {
     kind,count:instances.length,visible:0,scanned:0,samples:0,
     update(camera,frustum,quality){
-      counts.fill(0);nearD=near*quality;midD=mid*quality;near2=nearD*nearD;mid2=midD*midD;currentFrustum=frustum;
+      counts.fill(0);if(cache)for(const c of cache)if(c)c.matrixEnd=c.colorEnd=0;nearD=near*quality;midD=mid*quality;near2=nearD*nearD;mid2=midD*midD;currentFrustum=frustum;
       this.samples++;this.scanned=grid.scan(camera.position.x,camera.position.z,far,collect);
       let visible=0;
       for(let i=0;i<meshes.length;i++){
         const m=meshes[i];if(!m)continue;
         m.count=counts[i];visible+=m.count;
         if(!m.count)continue;
-        for(const a of [m.instanceMatrix,m.instanceColor]){
-          if(!a)continue;
-          a.clearUpdateRanges();a.addUpdateRange(0,m.count*a.itemSize);a.needsUpdate=true;
+        const c=cache?.[i];
+        if(!c){
+          for(const a of [m.instanceMatrix,m.instanceColor]){
+            if(!a)continue;
+            a.clearUpdateRanges();a.addUpdateRange(0,m.count*a.itemSize);a.needsUpdate=true;
+          }
+          continue;
+        }
+        for(const [a,end] of [[m.instanceMatrix,c?.matrixEnd],[m.instanceColor,c?.colorEnd]]){
+          if(!a||!end)continue;
+          let n=end*a.itemSize;
+          // A hidden mesh or suspended draw can still have unconsumed dirty slots.
+          // Preserve the pending prefix until the renderer consumes it.
+          for(const range of a.updateRanges)n=Math.max(n,range.start+range.count);
+          a.clearUpdateRanges();a.addUpdateRange(0,n);a.needsUpdate=true;
         }
       }
       this.visible=visible;

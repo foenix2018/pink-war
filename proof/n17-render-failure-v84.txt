@@ -1,0 +1,8 @@
+function onRenderFailure(error){
+ if(recovering)return;console.error('M17 / rendu',error);recovering=true;running=false;paused=true;shade.style.display='grid';
+ playerCover?.show(false);heroAudio.stop();cityBed?.mute();ambience?.pause?.();combatHud?.reset();touchControls?.reset();pinkControls.reset();fireInput.reset();
+ document.body.classList.add('pw-shaded');shade.classList.remove('lost','ended');
+ if(rendererBackend(renderer)==='webgpu'&&params.get('renderer')!=='webgl'){status.textContent='Rendu interrompu · reprise du point de contrôle en WebGL…';location.replace(m17RecoveryURL(location.href,{checkpointStarted}));return;}
+ status.textContent='Rendu interrompu : '+(error?.message||String(error))+' · Point de contrôle conservé.';
+ startButton.textContent='REPRENDRE AU POINT DE CONTRÔLE →';startButton.disabled=false;
+}

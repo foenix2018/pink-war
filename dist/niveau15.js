@@ -6,7 +6,7 @@ import {m15StartupBudget,awaitM15StartupStage} from './m15-startup-budget.js?v=1
 import {prepareN15Residual} from './m15-residual-authored.js?v=2';
 import {attachM15FamilyRegister} from './m15-family-register-blender.js';
 import {updateCampaignOptics} from './campaign-optics.js?v=1';
-import {preloadM15SurfaceBake} from './m15-surface-bake.js?v=1';
+import {preloadM15SurfaceBake} from './m15-surface-bake.js?v=86';
 import {meleeCameraYaw} from './melee-camera.js';
 import {campaignGoldLook,campaignGoldPointer,campaignGoldMove} from './campaign-gold-look.js?v=80';
 import {createSceneCeilingProbe} from './player-ceiling.js?v=1';
@@ -629,8 +629,7 @@ async function boot(){
   compactByDefault=compactMissionArt(profile,activeQuality);
   startupBudget=m15StartupBudget(profile,activeQuality,{inspection:params.has('aerial')||creatorMode(params)==='control'});
   if(startupBudget.heroTextureEdge)compactHeroTextures??=createRefugeHeroTextureLoader(T,startupBudget.heroTextureEdge);
-  // Fetch lossless tiles alongside renderer preparation; retain original generator as fallback.
-  const surfaceTask=preloadM15SurfaceBake(T,{compact:startupBudget.compactArt});
+  // Prepare the renderer before decoding the authored PBR image batch.
   const prepared=await createCompatibleRenderer({canvas,WebGPU:T.WebGPURenderer,WebGL:WebGLRenderer,profile:{...profile,celRefuge:profile.phone&&startupBudget.compactArt&&!params.has('aerial')&&creatorMode(params)!=='control',antialias:profile.antialias&&!low()}});
   canvas=prepared.canvas;renderer=prepared.renderer;
   renderer.onDeviceLost=info=>onRenderFailure(new Error('Périphérique graphique perdu : '+(info?.message||info?.reason||'WebGPU')));
@@ -638,10 +637,18 @@ async function boot(){
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=false;
   await startupPhase('textures PBR','Préparation des textures du BIO-LAB…');
+  let surfacesLoaded=0,surfacesTotal=15,surfaceMode='chargement';
+  window.__pwDiag?.metrics?.(()=>{const info=renderer?.info,m=info?.memory,b=renderer?.frameBudget?.stats?.();return [
+   'textures PBR : '+surfacesLoaded+'/'+surfacesTotal+' · '+surfaceMode,
+   'zone : '+(game&&L.areaAt(game.player.x,game.player.z)||'chargement')+' · étape '+(mission?.stageId||'?'),
+   'GPU : '+(m?.geometries??0)+' géométries · '+(m?.textures??0)+' textures · '+(info?.programs?.length??'?')+' programmes',
+   'budget : DPR '+(b?.pixelRatio?.toFixed(2)??'?')+' · '+(b?.average?.toFixed(1)??'?')+' ms'];},{noRepeatedReadback:!!profile.iphone});
+  const surfaceTask=preloadM15SurfaceBake(T,{compact:startupBudget.compactArt,concurrency:profile.phone?3:6,onProgress:({ready,total})=>{surfacesLoaded=ready;surfacesTotal=total;status.textContent='Textures PBR · '+ready+'/'+total;}});
   traversal=L.createTraversal();
   traversal.navigation.rasterizeSolid=makeHeightfieldNavigationRaster(traversal.navigation.surface);
   scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);resize();enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
-  const surfaceBake=await surfaceTask;
+  const surfaceBake=await surfaceTask;surfaceMode=surfaceBake?'cartes PBR précalculées':'générateur natif (secours)';
+  if(recovering)return;
   await startupPhase('décor','Construction du complexe BIO-LAB…');
   createWorld(profile,surfaceBake);
   await startupPhase('matériaux et personnages','Chargement des matériaux et personnages…');

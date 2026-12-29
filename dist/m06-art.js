@@ -1,3 +1,4 @@
+import {createM06AssetQueue} from './m06-asset-queue.js?v=87';
 import {createBraise} from './m06-braise.js?v=mobile-2';
 import {prepareM06Tail} from './m06-tail-authored.js?v=1';
 import {prepareM06Exterior} from './m06-exterior-authored.js?v=1';
@@ -1040,46 +1041,54 @@ export function createM06Art(T, scene, { quality = 'normal', webgpu=false, compa
 
   let powerLooms;
   const ember=createBraise(T,root,AREAS,low,scene,sky,sun,compactFixtures);
-  let installed;
+  let installed,yardTask=null,yardQueue=null;
   const feeds=[['disj-1','fonderie-brutes-sortie'],['disj-2','fonderie-brutes-aval'],['disj-3','fonderie-brutes-amont']];
   return {
     root, M, sun, ember, openPortal, applyTail(){return tailKit?.apply();},get narrativeKit(){return narrativeKit;},
-    async prepareYard(){
-      const tailReady=prepareM06Tail(T,scene,{low}).then(kit=>{tailKit=kit;if(kit)stats.tailAuthored=kit.report;});
-      const exteriorReady=prepareM06Exterior(T,root,{low}).then(kit=>{exteriorKit=kit;if(kit)stats.exteriorAuthored=kit.report;});
-      const finishReady=prepareM06Finish(T,root,{low}).then(kit=>{finishKit=kit;if(kit)stats.finishAuthored=kit.report;});
-      const residualReady=prepareM06Residual(T,root,M,{low}).then(kit=>{residualKit=kit;if(kit)stats.residualAuthored=kit.report;});
-      const fixturesReady=prepareM06Fixtures(T,root,{low}).then(kit=>{fixturesKit=kit;if(kit)stats.fixturesAuthored=kit.report;});
-      const architectureReady=prepareM06Architecture(T,root,M,{low}).then(kit=>{architectureKit=kit;if(kit)stats.architectureAuthored=kit.report;});
-      const industrialReady=prepareM06IndustrialAuthored(T,root,{low}).then(kit=>{industrialKit=kit;if(kit){stats.industrialAuthored=kit.report;assembly.setKit(kit);}});
-      const narrativeReady=prepareM06NarrativeProps(T,root,{low,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{narrativeKit=kit;if(kit)stats.narrativeProps=kit.report;});
-      const equipmentReady=prepareM06Equipment(T,root,{low,compactFixtures,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{equipmentKit=kit;if(kit)stats.foundryEquipment=kit.report;});
-      const serviceReady=loadM06ServiceLink(T,root,M).then(v=>{stats.serviceLink=v;}).catch(e=>{stats.serviceLink={loaded:false};console.warn('Chemin de service de repli :',e.message);});
-      const logisticsReady=loadM06YardLogistics(T,root,M,{low}).then(v=>{stats.yardLogistics=v;logisticsLoaded=true;}).catch(e=>{stats.yardLogistics={loaded:false};console.warn('Logistique de repli :',e.message);});
-      const freightReady=loadM06YardFreight(T,root,M,{low}).then(v=>{stats.yardFreight=v;freightLoaded=true;}).catch(e=>{stats.yardFreight={loaded:false};console.warn('Fret de repli :',e.message);});
-      const castingEntryReady=loadM06CastingEntry(T,root,M,{low}).then(v=>{stats.castingEntry=v;castingEntryLoaded=true;}).catch(e=>{stats.castingEntry={loaded:false};console.warn('Entrée de repli :',e.message);});
-      const varenneReady=loadM06VarenneAccess(T,root,M,{low}).then(v=>{stats.varenneAccess=v;varenneAccessLoaded=true;}).catch(e=>{stats.varenneAccess={loaded:false};console.warn('Cabine de repli :',e.message);});
-      const controlReady=loadM06VarenneControl(T,root,M,{low}).then(v=>{varenneControl=v;stats.varenneControl=v.stats;}).catch(e=>{stats.varenneControl={loaded:false};console.warn('Poste de Varenne de repli :',e.message);});
-      const chainReady=loadM06ChainAccess(T,root,M,{low}).then(v=>{stats.chainAccess=v;chainAccessLoaded=true;}).catch(e=>{stats.chainAccess={loaded:false};console.warn('Passage de la chaîne de repli :',e.message);});
-      const chainPartsReady=loadM06ChainParts(T,root,M,{low}).then(v=>{stats.chainParts=v;chainPartsLoaded=true;}).catch(e=>{stats.chainParts={loaded:false};console.warn('Stockage de la chaîne de repli :',e.message);});
-      const conveyorReady=loadM06ChainConveyor(T,root,M,{low}).then(v=>{stats.chainConveyor=v;chainConveyorLoaded=true;}).catch(e=>{stats.chainConveyor={loaded:false};console.warn('Convoyeur de repli :',e.message);});
-      const kimAccessReady=loadM06KimAccess(T,root,M,{low}).then(v=>{stats.kimAccess=v;kimAccessLoaded=true;}).catch(e=>{stats.kimAccess={loaded:false};console.warn('Accès de repli au pont de Kim :',e.message);});
-      const kimCabReady=loadM06KimCab(T,root,M,{low}).then(v=>{kimCab=v;stats.kimCab=v.stats;}).catch(e=>{stats.kimCab={loaded:false};console.warn('Cabine d’origine du pont :',e.message);});
-      const heartEntryReady=loadM06HeartEntry(T,root,M,{low}).then(v=>{stats.heartEntry=v;heartEntryLoaded=true;}).catch(e=>{stats.heartEntry={loaded:false};console.warn('Seuil d’origine du cœur :',e.message);});
-      const heartLaneReady=loadM06HeartLane(T,root,M,{low}).then(v=>{stats.heartLane=v;heartLaneLoaded=true;}).catch(e=>{stats.heartLane={loaded:false};console.warn('Sol et coffrets d’origine du cœur :',e.message);});
-      const heartCoreReady=loadM06HeartCore(T,root,M,{low}).then(v=>{stats.heartCore=v;heartCoreLoaded=true;}).catch(e=>{stats.heartCore={loaded:false};console.warn('Colonne d’origine :',e.message);});
-      const coreBackReady=loadM06CoreBack(T,root,M,{low}).then(v=>{stats.coreBack=v;coreBackLoaded=true;}).catch(e=>{stats.coreBack={loaded:false};console.warn('Fond de salle d’origine :',e.message);});
-      const hotPlantReady=loadM06HotPlant(T,root,M,{low}).then(v=>{hotPlant=v;stats.hotPlant=v.stats;}).catch(e=>{stats.hotPlant={loaded:false};console.warn('Poches et robots d’origine :',e.message);});
-      const slagBasinReady=loadM06SlagBasin(T,root,M,{low}).then(v=>{stats.slagBasin=v;slagBasinLoaded=true;}).catch(e=>{stats.slagBasin={loaded:false};console.warn('Bac à laitier d’origine :',e.message);});
-      const craneTrolleyReady=loadM06CraneTrolley(T,root,M,{low}).then(v=>{const {group,...meta}=v;stats.craneTrolley=meta;craneMotion.trolley=group;craneTrolleyLoaded=true;}).catch(e=>{stats.craneTrolley={loaded:false};console.warn('Chariot de palan d’origine :',e.message);});
-      const feederReady=Promise.all([tailReady,exteriorReady,finishReady,residualReady,fixturesReady,architectureReady,industrialReady,narrativeReady,equipmentReady,craneTrolleyReady,slagBasinReady,hotPlantReady,coreBackReady,heartCoreReady,heartLaneReady,heartEntryReady,kimCabReady,kimAccessReady,conveyorReady,chainPartsReady,chainReady,controlReady,serviceReady,logisticsReady,freightReady,castingEntryReady,varenneReady,foundryDepth.prepare(),horizon?.prepareRail(M),horizon?.prepareForest(),horizon?.prepareSlag(),horizon?.prepareRefinery(M),horizon?.preparePylons(M)]);
-      try{
+    prepareYard({onProgress=()=>{}}={}){
+     if(yardTask)return yardTask;
+     yardQueue=createM06AssetQueue({maxActive:compactFixtures?4:Infinity,onProgress});
+     const queue=yardQueue;
+     return yardTask=(async()=>{
+      const tailReady=queue.run('tailReady',()=>prepareM06Tail(T,scene,{low}).then(kit=>{tailKit=kit;if(kit)stats.tailAuthored=kit.report;}));
+      const exteriorReady=queue.run('exteriorReady',()=>prepareM06Exterior(T,root,{low}).then(kit=>{exteriorKit=kit;if(kit)stats.exteriorAuthored=kit.report;}));
+      const finishReady=queue.run('finishReady',()=>prepareM06Finish(T,root,{low}).then(kit=>{finishKit=kit;if(kit)stats.finishAuthored=kit.report;}));
+      const residualReady=queue.run('residualReady',()=>prepareM06Residual(T,root,M,{low}).then(kit=>{residualKit=kit;if(kit)stats.residualAuthored=kit.report;}));
+      const fixturesReady=queue.run('fixturesReady',()=>prepareM06Fixtures(T,root,{low}).then(kit=>{fixturesKit=kit;if(kit)stats.fixturesAuthored=kit.report;}));
+      const architectureReady=queue.run('architectureReady',()=>prepareM06Architecture(T,root,M,{low}).then(kit=>{architectureKit=kit;if(kit)stats.architectureAuthored=kit.report;}));
+      const industrialReady=queue.run('industrialReady',()=>prepareM06IndustrialAuthored(T,root,{low}).then(kit=>{industrialKit=kit;if(kit){stats.industrialAuthored=kit.report;assembly.setKit(kit);}}));
+      const narrativeReady=queue.run('narrativeReady',()=>prepareM06NarrativeProps(T,root,{low,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{narrativeKit=kit;if(kit)stats.narrativeProps=kit.report;}));
+      const equipmentReady=queue.run('equipmentReady',()=>prepareM06Equipment(T,root,{low,compactFixtures,areaAt:CABLE_LAYOUT.areaAt}).then(kit=>{equipmentKit=kit;if(kit)stats.foundryEquipment=kit.report;}));
+      const serviceReady=queue.run('serviceReady',()=>loadM06ServiceLink(T,root,M).then(v=>{stats.serviceLink=v;}).catch(e=>{stats.serviceLink={loaded:false};console.warn('Chemin de service de repli :',e.message);}));
+      const logisticsReady=queue.run('logisticsReady',()=>loadM06YardLogistics(T,root,M,{low}).then(v=>{stats.yardLogistics=v;logisticsLoaded=true;}).catch(e=>{stats.yardLogistics={loaded:false};console.warn('Logistique de repli :',e.message);}));
+      const freightReady=queue.run('freightReady',()=>loadM06YardFreight(T,root,M,{low}).then(v=>{stats.yardFreight=v;freightLoaded=true;}).catch(e=>{stats.yardFreight={loaded:false};console.warn('Fret de repli :',e.message);}));
+      const castingEntryReady=queue.run('castingEntryReady',()=>loadM06CastingEntry(T,root,M,{low}).then(v=>{stats.castingEntry=v;castingEntryLoaded=true;}).catch(e=>{stats.castingEntry={loaded:false};console.warn('Entrée de repli :',e.message);}));
+      const varenneReady=queue.run('varenneReady',()=>loadM06VarenneAccess(T,root,M,{low}).then(v=>{stats.varenneAccess=v;varenneAccessLoaded=true;}).catch(e=>{stats.varenneAccess={loaded:false};console.warn('Cabine de repli :',e.message);}));
+      const controlReady=queue.run('controlReady',()=>loadM06VarenneControl(T,root,M,{low}).then(v=>{varenneControl=v;stats.varenneControl=v.stats;}).catch(e=>{stats.varenneControl={loaded:false};console.warn('Poste de Varenne de repli :',e.message);}));
+      const chainReady=queue.run('chainReady',()=>loadM06ChainAccess(T,root,M,{low}).then(v=>{stats.chainAccess=v;chainAccessLoaded=true;}).catch(e=>{stats.chainAccess={loaded:false};console.warn('Passage de la chaîne de repli :',e.message);}));
+      const chainPartsReady=queue.run('chainPartsReady',()=>loadM06ChainParts(T,root,M,{low}).then(v=>{stats.chainParts=v;chainPartsLoaded=true;}).catch(e=>{stats.chainParts={loaded:false};console.warn('Stockage de la chaîne de repli :',e.message);}));
+      const conveyorReady=queue.run('conveyorReady',()=>loadM06ChainConveyor(T,root,M,{low}).then(v=>{stats.chainConveyor=v;chainConveyorLoaded=true;}).catch(e=>{stats.chainConveyor={loaded:false};console.warn('Convoyeur de repli :',e.message);}));
+      const kimAccessReady=queue.run('kimAccessReady',()=>loadM06KimAccess(T,root,M,{low}).then(v=>{stats.kimAccess=v;kimAccessLoaded=true;}).catch(e=>{stats.kimAccess={loaded:false};console.warn('Accès de repli au pont de Kim :',e.message);}));
+      const kimCabReady=queue.run('kimCabReady',()=>loadM06KimCab(T,root,M,{low}).then(v=>{kimCab=v;stats.kimCab=v.stats;}).catch(e=>{stats.kimCab={loaded:false};console.warn('Cabine d’origine du pont :',e.message);}));
+      const heartEntryReady=queue.run('heartEntryReady',()=>loadM06HeartEntry(T,root,M,{low}).then(v=>{stats.heartEntry=v;heartEntryLoaded=true;}).catch(e=>{stats.heartEntry={loaded:false};console.warn('Seuil d’origine du cœur :',e.message);}));
+      const heartLaneReady=queue.run('heartLaneReady',()=>loadM06HeartLane(T,root,M,{low}).then(v=>{stats.heartLane=v;heartLaneLoaded=true;}).catch(e=>{stats.heartLane={loaded:false};console.warn('Sol et coffrets d’origine du cœur :',e.message);}));
+      const heartCoreReady=queue.run('heartCoreReady',()=>loadM06HeartCore(T,root,M,{low}).then(v=>{stats.heartCore=v;heartCoreLoaded=true;}).catch(e=>{stats.heartCore={loaded:false};console.warn('Colonne d’origine :',e.message);}));
+      const coreBackReady=queue.run('coreBackReady',()=>loadM06CoreBack(T,root,M,{low}).then(v=>{stats.coreBack=v;coreBackLoaded=true;}).catch(e=>{stats.coreBack={loaded:false};console.warn('Fond de salle d’origine :',e.message);}));
+      const hotPlantReady=queue.run('hotPlantReady',()=>loadM06HotPlant(T,root,M,{low}).then(v=>{hotPlant=v;stats.hotPlant=v.stats;}).catch(e=>{stats.hotPlant={loaded:false};console.warn('Poches et robots d’origine :',e.message);}));
+      const slagBasinReady=queue.run('slagBasinReady',()=>loadM06SlagBasin(T,root,M,{low}).then(v=>{stats.slagBasin=v;slagBasinLoaded=true;}).catch(e=>{stats.slagBasin={loaded:false};console.warn('Bac à laitier d’origine :',e.message);}));
+      const craneTrolleyReady=queue.run('craneTrolleyReady',()=>loadM06CraneTrolley(T,root,M,{low}).then(v=>{const {group,...meta}=v;stats.craneTrolley=meta;craneMotion.trolley=group;craneTrolleyLoaded=true;}).catch(e=>{stats.craneTrolley={loaded:false};console.warn('Chariot de palan d’origine :',e.message);}));
+      const feederReady=[tailReady,exteriorReady,finishReady,residualReady,fixturesReady,architectureReady,industrialReady,narrativeReady,equipmentReady,craneTrolleyReady,slagBasinReady,hotPlantReady,coreBackReady,heartCoreReady,heartLaneReady,heartEntryReady,kimCabReady,kimAccessReady,conveyorReady,chainPartsReady,chainReady,controlReady,serviceReady,logisticsReady,freightReady,castingEntryReady,varenneReady,queue.run('foundryDepth',()=>foundryDepth.prepare()),queue.run('horizonRail',()=>horizon?.prepareRail(M)),queue.run('horizonForest',()=>horizon?.prepareForest()),queue.run('horizonSlag',()=>horizon?.prepareSlag()),queue.run('horizonRefinery',()=>horizon?.prepareRefinery(M)),queue.run('horizonPylons',()=>horizon?.preparePylons(M))];
+      const yardReady=queue.run('blenderScrapYard',async()=>{try{
         blenderYard=await loadScrapYard(T,{M,fenceMap:fenceTex,low});
         root.add(blenderYard.scene);stats.blenderScrapYard={meshes:blenderYard.meshes,sourceMeshes:blenderYard.sourceMeshes,triangles:blenderYard.triangles};
-      }catch(error){console.warn('Parc Blender indisponible : décor de repli conservé',error.message);}
-      await feederReady;
+      }catch(error){console.warn('Parc Blender indisponible : décor de repli conservé',error.message);}});
+      // Do not advance to build or allow a retry while in-flight kit work remains.
+      const results=await Promise.allSettled([...feederReady,yardReady]);
+      const failure=results.find(r=>r.status==='rejected');if(failure)throw failure.reason;
+     })();
     },
-    dispose(){ember.dispose();tailKit?.dispose();exteriorKit?.dispose();finishKit?.dispose();residualKit?.dispose();fixturesKit?.dispose();architectureKit?.dispose();industrialKit?.dispose();hfPhoto.dispose();daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return installed??=ember.install(Promise.all([photo.ready,hfPhoto.ready,modelsReady]));},
+    cancelYardPreparation(reason){yardQueue?.cancel(reason);},get yardPreparation(){return yardQueue?.stats()??null;},
+    dispose(){yardQueue?.cancel();ember.dispose();tailKit?.dispose();exteriorKit?.dispose();finishKit?.dispose();residualKit?.dispose();fixturesKit?.dispose();architectureKit?.dispose();industrialKit?.dispose();hfPhoto.dispose();daylight?.dispose();for(const t of fenceTiles)t.dispose();fenceTex.dispose();powerLooms?.dispose();powerLooms=null;},get ready(){return installed??=ember.install(Promise.all([photo.ready,hfPhoto.ready,modelsReady]));},
     build(obstacles) {
       architectureKit?.begin();daylight?.dispose();
       const sunDirection=directionToSun(sun);

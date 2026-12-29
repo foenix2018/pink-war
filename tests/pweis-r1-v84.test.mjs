@@ -61,7 +61,12 @@ test('N8 identity geometry and 3-second connection, R1 trigger only',()=>{
  press(p,1);assert.equal(tick().interact,false);press(p,1,false);tick();press(p,5);assert.equal(tick().interact,true);
 });
 for(const n of [3,4,6,7,8,9,11,14,15,16,17,18])test('Active chapter '+n+' prompt and tactile routing match R1',()=>{
- const js=read('niveau'+n+'.js'),html=read(n===7?'foret.html':'niveau'+n+'.html');assert.ok(html.includes('niveau'+n+'.js?v=r1-v84-'));
+ const js=read('niveau'+n+'.js'),html=read(n===7?'foret.html':'niveau'+n+'.html');
+ const active=[...html.matchAll(/import\(\s*['"]\.\/niveau(\d+)\.js\?v=([^'"\s]+)['"]\s*\)/g)];
+ assert.equal(active.length,1,'one active campaign module');assert.equal(Number(active[0][1]),n,'correct chapter entry');
+ const revision=active[0][2],prefix={6:'queue-v87-r1-v84-',15:'pbr-v86-r1-v84-',17:'restore-v88-r1-v84-'}[n]||'r1-v84-';
+ assert.ok(revision.startsWith(prefix),'required R1 and current cache-bust revision');
+ assert.ok(revision.endsWith(n===7?'-feel-v80-v89':'-feel-v80'),'required gameplay revision');
  assert.match(js,/F \/ R1 · /);assert.doesNotMatch(js,/F \/ (?:R3|Rond) · /);assert.match(js,/controls\.interact/);assert.match(js,/onInteract:/);
  assert.match(js,/setContext\(/);
 });
