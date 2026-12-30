@@ -9,6 +9,11 @@ from doubles import departage,retouches,ombres_retirees,ajouts
 D=''+__import__('os').environ.get('SORTIE',os.path.abspath(os.path.dirname(os.path.abspath(__file__))+'/../../../dist/assets/m03-nuit')+'/')+''
 # pochoirs sombres repeints en clair quand leur mur est sombre
 CLAIR={47:(206,200,184)}
+def trame(P,N,U,pas=.40):
+    """caillebotis sans dépliage (coordonnées nulles) : projection à plat selon la face, à l'échelle réelle"""
+    U=np.array(U,'f4');nul=(np.ptp(U,axis=1)<1e-6).all(axis=1);n=np.abs(N.reshape(len(P),-1,3)).mean(1);h=n[:,1]>=np.maximum(n[:,0],n[:,2]);x=P[...,0].copy();y=np.where(h[:,None],P[...,2],P[...,1]);c=(~h)&(n[:,0]>n[:,2]);x[c]=P[c][...,2]
+    Q=np.stack([x,y],-1)/pas;Q-=np.floor(Q.min(axis=1,keepdims=True));U[nul]=Q[nul];return U
+
 def pochoir(i):
     m=Image.open(f"map/{i}.png")
     if i in CLAIR: a=m.convert('RGBA').getchannel('A').point(lambda v:int(v*.86));m=Image.new('RGBA',m.size,CLAIR[i]+(0,));m.putalpha(a)
@@ -90,7 +95,7 @@ def emballe(nom):
         ids=[i for i,t in enumerate(T) if t==k];s=np.isin(z['mp'],ids)
         if s.any(): groupe(z['Pp'][s],z['Np'][s],None,z['Lp'][s],enc(np.repeat(col[z['mp'][s]][:,None],3,1)),dict(t='plan',role=k[0],r=k[1],m=k[2],**({'part':k[3]} if k[3] else {})))
         s=np.isin(z['md'],ids)
-        if s.any(): groupe(z['Pd'][s],z['Nd'][s],z['Ud'][s] if k[0] in('feuille','lierre','fleur','caillebotis') else None,None,enc(col[z['md'][s]][:,None]*borne(z['vd'][s]*exp/K)),dict(t='feuille' if k[0] in('feuille','lierre','fleur') else 'caillebotis' if k[0]=='caillebotis' else 'detail',role=k[0],r=k[1],m=k[2],**({'part':k[3]} if k[3] else {})),enc(col[z['md'][s]][:,None]*borne(z['vv'][s]*exp/KV)) if vive else None)
+        if s.any(): groupe(z['Pd'][s],z['Nd'][s],trame(z['Pd'][s],z['Nd'][s],z['Ud'][s]) if k[0]=='caillebotis' else z['Ud'][s] if k[0] in('feuille','lierre','fleur') else None,None,enc(col[z['md'][s]][:,None]*borne(z['vd'][s]*exp/K)),dict(t='feuille' if k[0] in('feuille','lierre','fleur') else 'caillebotis' if k[0]=='caillebotis' else 'detail',role=k[0],r=k[1],m=k[2],**({'part':k[3]} if k[3] else {})),enc(col[z['md'][s]][:,None]*borne(z['vv'][s]*exp/KV)) if vive else None)
     lu=[(t.get('part',''),bool(t.get('vif'))) if t.get('em') and t['role']!='lave' else None for t in mt]
     for pt in sorted({x for x in lu if x is not None}):
         s=np.array([x==pt for x in lu])[z['ma']] if len(z['ma']) else np.zeros(0,bool)
