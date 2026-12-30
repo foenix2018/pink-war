@@ -1,7 +1,7 @@
 # centre d'interconnexion : le cœur magenta de JANUS, huit baies, passages vers le quai, le couloir et la galerie
 from zones.n8 import *
 from zones.atele import sas8
-CENTRE=(20.,3.,0.);DMAX=28;SALE=.9;MOUILLE=.10;EXPO=2.6;COUPE=1.2;POSE=0;KVU=2
+CENTRE=(6.,3.2,-12.);DMAX=28;SALE=.9;MOUILLE=.10;EXPO=3.3;VIF=10.;COUPE=1.2;POSE=0;KVU=2
 HC=16.
 def coeur(k,rg):
     """réacteur logique : socle octogonal, bobines, colonne de verre, nervures, câbles"""
