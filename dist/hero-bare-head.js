@@ -1,5 +1,6 @@
 import * as T from './vendor/three.webgpu.min.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
+import {aTete,chargerTete,chaufferTete} from './hero-head.js';
 // Tête nue des tenues 1 à 6 quand le joueur retire son casque (vue extérieure). Mêmes têtes que l'épilogue du chapitre 20
 // (m20-disarm.js) : le portrait de GHJU, celui de ses vêtements civils, et la tête de LYLU. Téléchargées au premier retrait seulement.
 const SPEECH=Object.freeze({ghju:2250932,lylu:2887248});
@@ -10,13 +11,14 @@ function speechFile(id){
   return files.get(id);
 }
 // Dès que le casque est retiré, même en FPS : la tête est déjà là au passage en 3P.
-export const warmBareHead=id=>(id==='ghju'?import('./ghju-portrait.js'):speechFile('lylu')).catch(()=>null);
+export const warmBareHead=id=>(aTete(id)?chaufferTete(id):id==='ghju'?import('./ghju-portrait.js'):speechFile('lylu')).catch(()=>null);
 async function speechHead(id){
   const url=headURL(id),[{GLTFLoader},data]=await speechFile(id);
   const buffer=data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength);
   return (await new GLTFLoader().parseAsync(buffer,new URL('./',url).href)).scene;
 }
 export async function loadBareHead(id){
+  if(aTete(id))try{return await chargerTete(id);}catch(error){if(typeof window!=='undefined')console.warn('Tête nue : modèle de secours',error);}
   if(id!=='ghju')return speechHead('lylu');
   try{return await (await import('./ghju-portrait.js')).portrait(T);}catch{return speechHead('ghju');}
 }

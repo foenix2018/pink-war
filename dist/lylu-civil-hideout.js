@@ -12,7 +12,7 @@ import {createStationaryFootLock} from './hero-locomotion.js';
 import {buildCivilMotion,FITNESS_CLIPS,STRIKE_CLIP} from './lylu-civil-motion.js?v=civil-mocap-1-bag-1';
 // Civil clothes use the same poses and movement controller for both heroes in the refuge.
 export const LYLU_CIVIL_ASSET=new URL('./assets/heroes/lylu-civil-v10.glb',import.meta.url).href;
-export const GHJU_CIVIL_ASSET=new URL('./assets/heroes/ghju-civil-v5.glb',import.meta.url).href;
+export const GHJU_CIVIL_ASSET=new URL('./assets/heroes/ghju-civil-v6.glb',import.meta.url).href;
 export const LYLU_EXPRESSIONS=Object.freeze(['Blink','Smile','Focus','Surprise']);
 const CIVIL_JOINTS={
  Hips:'Pelvis',Spine:'Spine',Spine2:'Chest',Neck:'Neck',Head:'Head',LeftEye:'Eye_L',
@@ -53,7 +53,9 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  }
  const root=new T.Group();root.name=hero+' / tenue civile';root.visible=false;
  const visual=gltf.scene;root.add(visual);visual.updateMatrixWorld(true);
- if(ghju)try{await (await import('./ghju-portrait.js')).fitCivilPortrait(T,visual)}catch(e){console.warn('GHJU / visage civil de secours',e)}
+ // Modèle refait d'après la planche : corps, tenue et visage déjà définitifs, aucune retouche au chargement.
+ const planche=!!visual.getObjectByName(characterId+'-visage');
+ if(ghju&&!planche)try{await (await import('./ghju-portrait.js')).fitCivilPortrait(T,visual)}catch(e){console.warn('GHJU / visage civil de secours',e)}
  garderExpressions(visual);
  const bones=new Map(),morphs=[],soles=[[],[]];let draws=0,triangles=0;
  const shoes=ghju?['Shoe outsole','Shoes','Boot shafts']:['Sneaker outsole'];
@@ -87,6 +89,7 @@ export async function createCivilHero(scene,{characterId='lylu',load,maxTextureE
  // Blender exports front +Z; the Pink Wars hero faces -Z. Keep world gameplay root separate.
  // LYLU : carrure et vêtements modélisés dans Blender ; seuls les volumes d'entraînement s'ajoutent ici.
  let shape=!ghju&&hasLyluCivilGarments(visual)?createLyluCivilShape(T,visual):null;
+ if(planche)shape={set(){},fitted:true};
  if(!shape?.fitted)shape=createAthleticShape(T,visual,{hero:characterId});
  shape.set(0);
  // Captures de mouvement Mixamo recibrées dans le GLB (tools/bake_civil_mocap.py) : marche, course, pas chassés,

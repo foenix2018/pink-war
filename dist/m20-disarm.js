@@ -1,3 +1,4 @@
+import {aTete,chargerTete} from './hero-head.js';
 import {fetchPinkBinary} from './pink-binary-payload.js';
 import {solveChain} from './hero-posing.js';
 import {createGlove,GRIP} from './hands.js';
@@ -50,7 +51,8 @@ export async function makeDisarm(T,scene,hero,index){
  const fallback=()=>Promise.all([import('./vendor/s19-gltf-loader.js?v=20261124b'),fetchPinkBinary(faceUrl,{
   expectedBytes:id==='lylu'?2887248:2250932,valid:data=>data[0]===103&&data[1]===108&&data[2]===84&&data[3]===70
  })]).then(([{GLTFLoader},data])=>new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),new URL('./',faceUrl).href)).then(g=>g.scene).catch(()=>null);
- const bare=id==='ghju'?await import('./ghju-portrait.js').then(m=>m.portrait(T)).catch(fallback):await fallback();
+ const ancienne=()=>id==='ghju'?import('./ghju-portrait.js').then(m=>m.portrait(T)).catch(fallback):fallback();
+ const bare=aTete(id)?await chargerTete(id).catch(ancienne):await ancienne();
  const attached=new T.Group(),faceMorphs=[];
  if(bare){
   const inv=new T.Matrix4().fromArray(m.actor.data.bones[m.actor.bones.indexOf(head)].inverse);

@@ -1,0 +1,1 @@
+P=${PYTHON:-python3}; $P paupiere.py ghju 2>&1 | grep -iE "error|line|passe 4"; ($P oeil.py ghju 2>&1 | grep -iE "error|line" & $P cuire_tete.py ghju 2>&1 | grep -iE "error|line " & wait); $P monter.py ghju /home/user/pink-war/dist/assets/heroes/ghju-civil-v6.glb 2>&1 | tail -1 | tail -c 60
