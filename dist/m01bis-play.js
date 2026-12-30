@@ -1098,7 +1098,7 @@ async function boot(){
    rigFiring=canShoot&&(controls?.fire??fireBuffer.requested(firing||padFiring,g.weapon,nowSeconds));
    fireEdge=false;
    applyCamera(dt);
-   if(!freeze&&combat&&!xr?.active&&aiming&&g.suitStats?.level===6){
+   if(!freeze&&combat&&!xr?.active&&aiming&&g.suitStats?.level>=6){
     const lockAim=screenView==='third'?aim():null;
     if(!lockAim)camera.getWorldDirection(lockForward);
     suitLock.update({game:g,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??lockForward,viewport:canvas});

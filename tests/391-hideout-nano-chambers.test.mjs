@@ -10,8 +10,8 @@ import {replaceHideoutBathroom} from '../dist/hideout-bathroom-renovation.js';
 import {createHideoutNanoChambers,NANO_ARMOR_TIERS,outfitReturnStation} from '../dist/hideout-nano-chambers.js';
 
 test('six material tiers match the crafted stages and chapter plan gates',()=>{
- assert.deepEqual(NANO_ARMOR_TIERS.map(t=>t.gameLevel),[1,2,3,4,5,6]);
- assert.deepEqual(NANO_ARMOR_TIERS.map(t=>t.planLevel),[1,2,5,9,15,17]);
+ assert.deepEqual(NANO_ARMOR_TIERS.map(t=>t.gameLevel),[1,2,3,4,5,6,7]);
+ assert.deepEqual(NANO_ARMOR_TIERS.map(t=>t.planLevel),[1,2,5,9,15,17,17]);
  assert.match(NANO_ARMOR_TIERS[5].name,/Ultimate Carbon/);assert.match(NANO_ARMOR_TIERS[5].material,/carbone ultime/i);
  assert.match(NANO_ARMOR_TIERS[4].material,/carbonatium.*kevlar.*céramique/i);
 });

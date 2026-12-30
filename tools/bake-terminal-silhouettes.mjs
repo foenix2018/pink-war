@@ -40,10 +40,10 @@ async function bakeHero(hero){
  const scene=new T.Scene(),h=await loadTerminalHero(T,scene,hero),results=[];
  const CELL=.008,v=new T.Vector3();
  const toBase64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s);};
- for(let stage=1;stage<=6;stage++){
+ for(let stage=1;stage<=7;stage++){
   await h.setStage(stage);h.isolate('none');h.root.updateMatrixWorld(true);
   const g=h.groups();
-  const groupOf=o=>{for(let p=o;p;p=p.parent){if(g.arm&&p===g.arm)return 4;if(p===g.rightGlove)return 2;if(p===g.leftGlove)return 3;if(g.head&&p===g.head)return 1;}return 0;};
+  const groupOf=o=>{if(o.userData.astraHead)return 1;for(let p=o;p;p=p.parent){if(g.arm&&p===g.arm)return 4;if(p===g.rightGlove)return 2;if(p===g.leftGlove)return 3;if(g.head&&p===g.head)return 1;}return 0;};
   // Géométrie posée de chaque maillage visible (peau appliquée), comme le rendu de l’aperçu.
   const meshes=[];
   h.root.traverseVisible(o=>{

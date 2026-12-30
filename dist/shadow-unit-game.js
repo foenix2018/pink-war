@@ -1,3 +1,4 @@
+import {attachAstra} from './hero-astra.js';
 import {attachAirBoots} from './hero-air-boots.js';
 import * as T from './vendor/three.webgpu.min.js';
 import {createAthleticShape} from './hero-athletic-shape.js';
@@ -24,6 +25,7 @@ export function applyShadowMaterials(kit,profile){
   const colors={...profile.armor,rose:0x232630,pearl:0x575d68,
     dark:0x15171d,steel:0x444a55,suit:0x101218,
     visor:0x090b10,lens:profile.masculine?0x133758:0x390e28};
+  if(kit.gloves)kit.gloves.astraHero=profile.astraId??profile.id;
   kit.setPalette(colors);
   for(const [key,color] of Object.entries({
     rose:0x232630,pearl:0x616773,dark:0x15171d,steel:0x444a55,suit:0x101218
@@ -59,7 +61,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   const syncArm=()=>{if(arm)arm.setVisible(ultimate.visible);};
   const replaceForearm=()=>{if(armReplaces||!arm?.loaded)return;armReplaces=true;const bone=model.actor?.bone?.(ARM_MODULE_BONE);
     for(const g of bone?.children||[])if(g.userData.outfitStage===2||g.userData.outfitStage===4)g.userData.outfitMax=5;outfits.refreshUltimate();};
-  const ensureArm=n=>{if(arm||suitStage(n)<ULTIMATE_STAGE||!model.actor?.bone)return;
+  const ensureArm=n=>{if(arm||suitStage(n)!==ULTIMATE_STAGE||!model.actor?.bone)return;
     arm=attachArmModule(model,profile,{...(armModuleLoad?{load:armModuleLoad}:{}),materials:ultimate.materials});syncArm();
     Promise.all([arm.ready,outfits.ready]).then(([ok])=>{if(ok){replaceForearm();syncArm();}});};
   const ultimate=attachUltimateCarbon(model,profile,{...(ultimateLoad?{load:ultimateLoad}:{}),loadHeroTexture,onReady:()=>{outfits.refreshUltimate();syncArm();refitCloth();syncJetpackFit();}});
@@ -107,10 +109,27 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
     const exclude=[cape.anchor,tabard?.anchor,model.jetpackFX?.root,...gear.anchors.filter(g=>/harnais|étuis|module nano/.test(g.name))];
     const profile=measureBodyProfile(model,{exclude});cape.setBodyProfile(profile);tabard?.setBodyProfile?.(profile);
   };
-  const syncCloth=n=>{const on=suitStage(n)>=ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;if(on)refitCloth();};
-  const stageLevel=model.setLevel;model.setLevel=n=>{const was=ultimate.visible;const wasCombat=combat.visible;stageLevel(n);airBoots.sync(suitStage(n));suit.setStage(suitStage(n));helmet.sync(n);ultimate.sync(n);combat.sync(n);syncJetpackFit();if(wasCombat!==combat.visible)outfits.refreshCombat();gear.setUltimate(suitStage(n)>=ULTIMATE_STAGE);syncCloth(n);ensureArm(n);syncArm();if(was!==ultimate.visible)outfits.refreshUltimate();};
+  const syncCloth=n=>{const on=suitStage(n)===ULTIMATE_STAGE;cape.anchor.visible=on;if(tabard?.anchor)tabard.anchor.visible=on;if(on)refitCloth();};
+  const astra=attachAstra(model,armour,helmet,()=>{
+    outfits.refreshUltimate();syncAstraGear();jetFitKey='';syncJetpackFit();
+  },profile);
+  outfits.setAstraOverride(()=>astra.visible);
+  const syncAstraGear=()=>{
+    for(const g of gear.anchors)if(/capuche drapée|ceinture tactique/.test(g.name))g.visible=!astra.visible&&model.equipmentLevel!==ULTIMATE_STAGE;
+    astra.syncHead();
+  };
+  const stageLevel=model.setLevel;
+  model.setLevel=n=>{
+    const level=suitStage(n),was=ultimate.visible,wasCombat=combat.visible;
+    stageLevel(level);astra.sync(level);airBoots.sync(level);suit.setStage(level);
+    helmet.sync(level);ultimate.sync(level);combat.sync(level);
+    if(wasCombat!==combat.visible)outfits.refreshCombat();
+    gear.setUltimate(level===ULTIMATE_STAGE);syncCloth(level);ensureArm(level);syncArm();
+    if(was!==ultimate.visible)outfits.refreshUltimate();
+    syncAstraGear();syncJetpackFit();
+  };
   syncJetpackFit();suit.setStage(suitStage(model.equipmentLevel));gear.setUltimate(suitStage(model.equipmentLevel)>=ULTIMATE_STAGE);syncCloth(model.equipmentLevel);
-  gear.ready?.then?.(()=>{clothFitKey='';refitCloth();jetFitKey='';syncJetpackFit();});
+  gear.ready?.then?.(()=>{syncAstraGear();clothFitKey='';refitCloth();jetFitKey='';syncJetpackFit();});
 
   // Drive the cape with the soldier's actual animation clock. This covers
   // 3rd-person campaign, arena, stand, outfit, lobby and AT HOME companion.
@@ -120,7 +139,7 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
     armour.restoreAttachments();
     gear.setStowed(flight.carriedWeapons,model.weapon,flight.unarmed,flight.weaponParts);
     gear.setSuitModule(flight.suitModule);
-    helmet.update(dt);bareHead.set(flight.bareHead);bareHead.update(dt);
+    helmet.update(dt);bareHead.set(flight.bareHead);bareHead.update(dt);if(astra.visible)astra.syncHead();
     animate(time,moving,recoil,reload,trigger,dt,flight);
     const locomotion=model.locomotion||{};
     const travelling=(locomotion.speed||0)>.1;
@@ -131,10 +150,10 @@ export function installShadowUnit(model,profile,{ultimateLoad,armModuleLoad,comb
   };
   const dispose=model.dispose.bind(model);
   model.dispose=()=>{
-    airBoots.dispose();arm?.dispose();combat.dispose();ultimate.dispose();helmet.dispose();bareHead.dispose();outfits.dispose();armour.dispose();
+    astra.dispose();airBoots.dispose();arm?.dispose();combat.dispose();ultimate.dispose();helmet.dispose();bareHead.dispose();outfits.dispose();armour.dispose();
     cape.dispose();tabard.dispose();gear.dispose();athletic.dispose();suit.dispose();figure?.dispose();
     dispose();
   };
-  model.shadowUnit={airBoots,outfits,helmet,bareHead,ultimate,combat,armour,cape,tabard,gear,figure,suit,athletic,profile:profile.id,get arm(){return arm;}};
+  model.shadowUnit={astra,airBoots,outfits,helmet,bareHead,ultimate,combat,armour,cape,tabard,gear,figure,suit,athletic,profile:profile.id,get arm(){return arm;}};
   return model.shadowUnit;
 }

@@ -4,14 +4,14 @@ import {creatorMode,creatorSuit,creatorLaunchURL} from '../dist/creator-mode.js'
 import {inspectionWaypoints} from '../dist/creator-inspection.js';
 import {ArenaGame} from '../dist/game-logic.js';
 import {createCompanionSkills} from '../dist/companion-skills.js';
-import {NANO_STORAGE_PREFIX,readNanoProfile} from '../dist/nano-forge.js';
+import {NANO_STORAGE_PREFIX,readNanoProfile,NANO_PICKUP_DWELL} from '../dist/nano-forge.js';
 
 test('creator permission and a launch choice are both needed to use an unlocked suit',()=>{
  const enabled={getItem:()=> '1'},disabled={getItem:()=> '0'};
  const play=new URLSearchParams('creator=play&suit=3');
  assert.equal(creatorSuit(play,disabled),null);
  assert.equal(creatorSuit(play,enabled),3);
- assert.equal(creatorSuit(new URLSearchParams('creator=play&suit=99'),enabled),6);
+ assert.equal(creatorSuit(new URLSearchParams('creator=play&suit=99'),enabled),7);
  assert.equal(creatorMode(new URLSearchParams('creator=control'),enabled),'control');
  assert.equal(creatorSuit(new URLSearchParams('creator=control&suit=6'),enabled),null);
  const inspect=creatorLaunchURL('niveau19.html?resume=1&vr=1&character=lylu&renderer=webgl','control',6);
@@ -25,16 +25,16 @@ test('creator play gives the real abilities of the selected stage without saving
  const store=new Map([['pink-wars-mode-createur','1']]);
  globalThis.localStorage={getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)};
  try{
-  for(const level of [1,9,20])for(const stage of [1,2,3,4,5,6]){
+  for(const level of [1,9,20])for(const stage of [1,2,3,4,5,6,7]){
    globalThis.location={search:`?creator=play&suit=${stage}`};
    const game=new ArenaGame([],()=>.5,null,'lylu');
    game.configureWeaponAccess({mode:'campaign',level});
-   assert.equal(game.nano.profile.suitStage,6);
+   assert.equal(game.nano.profile.suitStage,7);
    assert.equal(game.suitStage,stage);
    assert.equal(game.player.doubleJumpEnabled,stage>=2);
    assert.equal(game.player.jetpackEnabled,stage>=3);
    assert.equal(game.grappleEnabled,stage>=4);
-   assert.equal(game.arcEnabled,stage===6);
+   assert.equal(game.arcEnabled,stage>=6);
    assert.equal(createCompanionSkills({mission:level}).unlocked,true);
    assert.equal(game.nano.storage,null);
    assert.equal(game.maintenanceUse,null);
@@ -70,6 +70,8 @@ test('Creator play keeps real salvage across re-entry without exporting test gea
   Object.assign(g.player,{x:4,z:0,elevation:0,grounded:true});
   g.nextWave=Infinity;g.toSpawn=0;
   g.step(1/60,{});
+  assert.equal(g.nano.drops.length,1);
+  for(let i=0;i<60*NANO_PICKUP_DWELL;i++)g.step(1/60,{});
   assert.equal(g.nano.drops.length,0);
  };
  try{

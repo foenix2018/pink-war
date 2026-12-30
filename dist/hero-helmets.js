@@ -196,7 +196,7 @@ export function attachHeroHelmet(model,profile,{armour,outfits,load=loadHelmetAs
   const api={id,anchor,get loaded(){return !!asset||!!six;},get visible(){return anchor.visible;},get triangles(){return stage>=ULTIMATE_HELMET_STAGE&&six?six.triangles:asset?.triangles||0;},
     get replacesShadowHelmet(){return stage>=ULTIMATE_HELMET_STAGE||!!asset&&helmetForStage(stage);},
     sync(level=model.equipmentLevel){
-      const next=suitStage(level),was=stage,replaced=api.replacesShadowHelmet;stage=next;
+      const next=suitStage(level)===7?1:suitStage(level),was=stage,replaced=api.replacesShadowHelmet;stage=next;
       const special=next>=ULTIMATE_HELMET_STAGE;
       anchor.position.copy(special?lowSeat:originalSeat);
       if(special&&!six){

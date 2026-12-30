@@ -15,7 +15,7 @@ export function mountRebuiltViewmodel(T,scene,camera,hero,{outfitPlates=false,lo
   cyan:glow(0x3acddd),white:glow(0xc2e5eb),armor:mat(blue?0x356fa6:0xb64472,.38,.72),
   armorLight:mat(blue?0xb6d9e8:0xdec3cf,.35,.68),steel:mat(0x3b4752,.45,.76),
   rose:glow(accent),pale:glow(0xc2e5eb),violet:glow(0x4ba8ff)};
- const gloves={fabric:mat(0x222736,.9,.08),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
+ const gloves={astraHero:hero,fabric:mat(0x222736,.9,.08),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
  const gun=buildGun({mats,gloves,makeFlash:parent=>{const f=new T.Mesh(new T.SphereGeometry(.062,8,6),mats.rose);f.visible=false;parent.add(f);return f;}});
  gun.name='Pink Wars · bras et arme FPS';
  const arms=outfitPlates?dressRebuiltFPSArms(T,gun,characterForId(hero),{load:loadPlates,loadHeroTexture}):null;

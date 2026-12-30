@@ -2,7 +2,7 @@
 // No external viewer, iframe, downloaded GLB or surrogate armour: the meshes
 // are the same Shadow Unit soldiers installed by level2-player.js.
 import {ARMOR_STAGES} from './armor-progression.js';
-export const NANO_ARMOR_TIERS=Object.freeze(ARMOR_STAGES.map(s=>Object.freeze({tier:s.level,gameLevel:s.level,name:s.name,material:s.level===6?'Carbone ultime segmenté + Kevlar + céramique':s.level===5?'Carbonatium + Kevlar + céramique':s.name,planLevel:s.chapter,cost:s.cost})));
+export const NANO_ARMOR_TIERS=Object.freeze(ARMOR_STAGES.map(s=>Object.freeze({tier:s.level,gameLevel:s.level,name:s.name,material:s.level===7?'Ivoire et graphite · visière ambrée':s.level===6?'Carbone ultime segmenté + Kevlar + céramique':s.level===5?'Carbonatium + Kevlar + céramique':s.name,planLevel:s.chapter,cost:s.cost})));
 
 const clamp01=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{x=clamp01(x);return x*x*(3-2*x);};
@@ -204,7 +204,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
    c.rig.model.setLevel(NANO_ARMOR_TIERS[tier-1].gameLevel);
    if(tier>=6){
     const suit=c.rig.model.shadowUnit;
-    await Promise.all([suit?.ultimate?.ready,suit?.helmet?.faceReady,suit?.helmet?.carbonReady,suit?.gear?.ultimateCloth?.ready]);
+    await Promise.all([suit?.astra?.ready,suit?.ultimate?.ready,suit?.helmet?.faceReady,suit?.helmet?.carbonReady,suit?.gear?.ultimateCloth?.ready]);
    }
    // Register the mission's already-worn suit without spawning a duplicate
    // in the capsule or replaying the forge sequence.
@@ -277,7 +277,7 @@ export function createHideoutNanoChambers(T,{scene,locations,low=false,singleRig
    c.rig.model.setLevel(NANO_ARMOR_TIERS[tier-1].gameLevel);
    // Tenue 6 : the carbon plates are downloaded on demand; the formation needs them in place before collecting the parts.
    // Its helmet also downloads the hero's face and half mask for the translucent visor.
-   if(tier>=6){await Promise.all([c.rig.model.shadowUnit?.ultimate?.ready,c.rig.model.shadowUnit?.helmet?.faceReady,c.rig.model.shadowUnit?.helmet?.carbonReady,c.rig.model.shadowUnit?.gear?.ultimateCloth?.ready]);if(request!==c.request)return false;}
+   if(tier>=6){await Promise.all([c.rig.model.shadowUnit?.astra?.ready,c.rig.model.shadowUnit?.ultimate?.ready,c.rig.model.shadowUnit?.helmet?.faceReady,c.rig.model.shadowUnit?.helmet?.carbonReady,c.rig.model.shadowUnit?.gear?.ultimateCloth?.ready]);if(request!==c.request)return false;}
    // No animation clock in the chamber: LYLU's visor takes its closed, worn pose at once.
    c.rig.model.shadowUnit?.helmet?.settle?.();
    c.pose?.();

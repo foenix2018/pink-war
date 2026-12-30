@@ -1,3 +1,4 @@
+import {astraAccent} from './astra-colors.js';
 import * as THREE from './vendor/three.webgpu.min.js';
 import { merge } from './geo.js';
 // Adapted from the user-supplied RLH gants pompier G D WebGPU V40.html.
@@ -685,7 +686,7 @@ export function syncRLHMaterials(gloves){
   M.ceramique.color.copy(white).lerp(new THREE.Color(0xffffff),.35);M.reflect.color.copy(white).multiplyScalar(.78);M.metal.color.copy(white).multiplyScalar(.60);
   const name=accent.b>accent.r?'LYLU':'GHJU',hex='#'+accent.getHexString();
   for(const [side,label] of Object.entries(set.labels))paintLabel(label.map,hex,name,side);
-  for(const [stage,finish] of set.stages)applyStageFinish(finish,stage,accent);
+  for(const [stage,finish] of set.stages)applyStageFinish(finish,stage,accent,gloves.astraHero);
 }
 function materialSet(gloves){
   if(materialSets.has(gloves))return materialSets.get(gloves);
@@ -724,14 +725,15 @@ export const GLOVE_FINISHES=Object.freeze([
   {plate:0x343d48,edge:0x222832,metalness:.58,roughness:.38,accent:.54},
   {plate:0xdadde2,edge:0x262c35,metalness:.20,roughness:.44,accent:1.2},
   // Ultimate Carbon (tenue 6) : carbone sergé sombre et usé de l'illustration Shadow Unit, liserés vifs.
-  {plate:0x30343b,edge:0x0e1014,metalness:.52,roughness:.32,accent:1.15}
+  {plate:0x30343b,edge:0x0e1014,metalness:.52,roughness:.32,accent:1.15},
+  {plate:0xc9bbad,edge:0x282425,metalness:.29,roughness:.49,accent:.61}
 ].map(Object.freeze));
 // All six suits share the approved carbon glove. The fallback FPS forearm
 // remains a separate piece with the finish of the equipped suit.
 export const CARBON_GLOVE_STAGE=6;
 const STAGE_KEYS=['hardPlate','hardEdge','hardAccent','ceramique','reflect','matelasse','carbone','hiVis','metal'];
-function applyStageFinish(M,stage,identity){
-  const f=GLOVE_FINISHES[stage-1],accent=identity.clone().multiplyScalar(f.accent);
+function applyStageFinish(M,stage,identity,hero){
+  const f=GLOVE_FINISHES[stage-1],accent=(stage===7?new THREE.Color(astraAccent(hero)):identity.clone()).multiplyScalar(f.accent);
   for(const key of ['hardPlate','ceramique','reflect','matelasse']){
     const m=M[key];m.color.setHex(f.plate);m.metalness=f.metalness;m.roughness=f.roughness;
   }
@@ -746,7 +748,10 @@ function stageMaterials(set,gloves,level){
   if(!set.stages.has(stage)){
     const M={...set.materials};
     for(const key of STAGE_KEYS)M[key]=M[key].clone();
-    applyStageFinish(M,stage,gloves.glow?.color||gloves.plate.color);
+    if(stage===7)for(const key of ['textile','textile2','cuir','cuirF']){
+      M[key]=M[key].clone();M[key].color.setHex(0x383338);
+    }
+    applyStageFinish(M,stage,gloves.glow?.color||gloves.plate.color,gloves.astraHero);
     set.stages.set(stage,M);
   }
   return set.stages.get(stage);
@@ -840,11 +845,11 @@ export function createRLHGlove(gloves,{mirror=false,sleeve=true,arm=false}={}){
     setSide(next){if(next===side||!set.labels[next])return;side=next;for(const {mesh,part} of meshes)if(part.key==='label')mesh.material=set.labels[side];},
     finishStage:CARBON_GLOVE_STAGE,
     setLevel(n){level=Math.max(1,Math.min(10,Math.floor(n||1)));if(appliedLevel===level)return;appliedLevel=level;
-      const glove=stageMaterials(set,gloves,CARBON_GLOVE_STAGE);
+      const glove=stageMaterials(set,gloves,level===7?7:CARBON_GLOVE_STAGE);
       const forearm=arm&&sleeve?stageMaterials(set,gloves,level):glove;
-      group.userData.materials=glove;
+      group.userData.materials=glove;group.userData.finishStage=level===7?7:CARBON_GLOVE_STAGE;
       for(const {mesh,part} of meshes){
-        const stage=part.vambrace?level:CARBON_GLOVE_STAGE;
+        const stage=part.vambrace?Math.min(6,level):CARBON_GLOVE_STAGE;
         mesh.visible=part.level<=stage&&stage<=part.max&&(!part.vambrace||vambrace);
         if(part.key!=='label')mesh.material=(part.vambrace?forearm:glove)[part.key];
       }

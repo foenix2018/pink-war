@@ -138,11 +138,11 @@ async function actualObject(name){
   animate(0,.016);
   if(outfit){
    const parts=soldier.shadowUnit;
-   const pending=outfit.level===6?[parts.ultimate.ready,parts.arm?.ready]:[parts.combat.ready,parts.helmet.faceReady];
+   const pending=outfit.level===7?[parts.astra.ready]:outfit.level===6?[parts.ultimate.ready,parts.arm?.ready]:[parts.combat.ready,parts.helmet.faceReady];
    let timer;
    try{await Promise.race([Promise.allSettled(pending.filter(Boolean)),new Promise(resolve=>{timer=setTimeout(resolve,9000);})]);}
    finally{clearTimeout(timer);}
-   const exact=outfit.level===6?parts.ultimate.visible:parts.combat.visible;
+   const exact=outfit.level===7?parts.astra.visible:outfit.level===6?parts.ultimate.visible:parts.combat.visible;
    if(!exact){soldier.dispose();emblem.dispose();throw Error('Les pièces du modèle en jeu sont momentanément indisponibles. Réessaie.');}
    animate(.12,.016);
   }

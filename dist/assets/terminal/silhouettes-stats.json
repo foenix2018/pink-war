@@ -79,5 +79,31 @@
   ],
   "rawBytes": 2035554,
   "gzipBytes": 621855
+ },
+ "lylu-7": {
+  "meshes": 37,
+  "sourceTriangles": 186452,
+  "fillTriangles": 66380,
+  "fillVertices": 29737,
+  "edges": 71836,
+  "items": [
+   "tenue-7",
+   "casque-7"
+  ],
+  "rawBytes": 1838482,
+  "gzipBytes": 680364
+ },
+ "ghju-7": {
+  "meshes": 37,
+  "sourceTriangles": 186452,
+  "fillTriangles": 63501,
+  "fillVertices": 28095,
+  "edges": 71707,
+  "items": [
+   "tenue-7",
+   "casque-7"
+  ],
+  "rawBytes": 1792538,
+  "gzipBytes": 661289
  }
 }

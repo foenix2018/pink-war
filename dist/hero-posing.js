@@ -34,7 +34,7 @@ export function solveChain(upper,lower,end,target,pole){
 
 // Neutral inspection stance only. Gameplay continues to use the weapon IK.
 export function poseUnarmedForInspection(model,gloves,dt=.016,{mirrorFromRight=true}={}){
-  const {root,actor}=model;
+  const {root,actor}=model,astra=model.equipmentLevel===7;
   // Inspection is a stable, exactly frontal stance, rather than a random
   // frame of the breathing/weapon animation. Movement selections stay native.
   for(let i=0;i<actor.bones.length;i++){
@@ -42,25 +42,36 @@ export function poseUnarmedForInspection(model,gloves,dt=.016,{mirrorFromRight=t
     actor.bones[i].quaternion.fromArray(actor.data.bones[i].q);
   }
   actor.allongerCou?.();
+  if(astra){
+    // Alignement acromion – hanche, coudes légèrement en arrière et regard horizontal.
+    actor.bone('Spine2').rotateX(-.028);
+    actor.bone('Neck').rotateX(.048);
+    actor.bone('Head').rotateX(-.042);
+  }
   root.updateMatrixWorld(true);
   for(let i=0;i<2;i++){
     const sign=i===0?-1:1,foot=model.feet[i];
     const orientation=foot.getWorldQuaternion(new T.Quaternion());
     const target=root.worldToLocal(foot.getWorldPosition(new T.Vector3()));
-    target.x=sign*.185;
+    target.x=sign*(astra ? .164 : .185);
+    if(astra){
+      const yaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),sign*.039);
+      orientation.premultiply(yaw);
+    }
     solveChain(model.legs[i],model.knees[i],foot,root.localToWorld(target),
-      root.localToWorld(new T.Vector3(sign*.22,.54,-.35)));
+      root.localToWorld(new T.Vector3(sign*(astra ? .19 : .22),.54,-.35)));
     foot.quaternion.copy(foot.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(orientation));
   }
   for(let i=0;i<2;i++){
     const side=i===0?'Left':'Right',sign=i===0?-1:1;
     const upper=actor.bone(side+'Arm'),fore=actor.bone(side+'ForeArm'),hand=actor.bone(side+'Hand');
-    const target=root.localToWorld(new T.Vector3(sign*.306,1.012,-.076));
-    const pole=root.localToWorld(new T.Vector3(sign*.43,1.18,.045));
+    const target=root.localToWorld(new T.Vector3(sign*(astra ? .382 : .306),astra ? 1.04 : 1.012,astra ? -.014 : -.076));
+    const pole=root.localToWorld(new T.Vector3(sign*(astra ? .314 : .43),1.18,astra ? .175 : .045));
     solveChain(upper,fore,hand,target,pole);
     const glove=gloves?.[i];
     // AR can request the native neutral skeleton pose without adding game-grip adapters.
     if(!glove)continue;
+    glove.userData.setLevel?.(model.equipmentLevel);
     glove.userData.animate({relax:.85},dt);
     root.updateMatrixWorld(true);
     const p=root.worldToLocal(hand.getWorldPosition(new T.Vector3()));
@@ -73,9 +84,15 @@ export function poseUnarmedForInspection(model,gloves,dt=.016,{mirrorFromRight=t
     native.scale.x=Math.abs(native.scale.x);
     fitFreeGlove(native);
     settleSixHand(glove.userData.rig);
+    if(astra){
+      const f=glove.userData.rig;
+      f.pose({...SIX_HAND.pose,index:.206,middle:.242,ring:.29,pinky:.34,thumbOpp:.35,thumbCurl:.4,spread:.17});
+      f.maj(Infinity);
+      f.pouce.base.rotation.set(-.23,0,.24);
+    }
     const anatomical=new T.Matrix4().makeBasis(
       new T.Vector3(0,0,1),new T.Vector3(0,-1,0),new T.Vector3(1,0,0));
-    anatomical.premultiply(new T.Matrix4().makeRotationY(SIX_HAND.roll));
+    anatomical.premultiply(new T.Matrix4().makeRotationY(astra ? .456 : SIX_HAND.roll));
     const adapter=new T.Matrix4().makeRotationFromQuaternion(
       new T.Quaternion().setFromRotationMatrix(anatomical).multiply(native.quaternion.clone().invert()));
     if(i===0)adapter.premultiply(new T.Matrix4().makeScale(-1,1,1));

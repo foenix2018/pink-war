@@ -90,7 +90,7 @@ const vibrer=ms=>{try{navigator.vibrate?.(ms);for(const p of navigator.getGamepa
 // ---- matières des personnages et de l'arme
 const metal=(color,roughness=.54,metalness=.6)=>new T.MeshStandardMaterial({color,roughness,metalness}),glow=color=>new T.MeshBasicMaterial({color,toneMapped:false}),rose=glow(bleu?0x65b9ff:0xff7bab);
 const mats={dark:metal(0x17202b),iron:metal(0x45535d),black:metal(0x101a22),cyan:glow(0x58dde5),white:glow(0xcdedef),armor:metal(bleu?0x356fa6:0xb64472),armorLight:metal(bleu?0xb6d9e8:0xdec3cf),steel:metal(0x39464d),rose,pale:glow(0xe4f0ff),violet:glow(0x7d89ef),monster:metal(0x41494f),monsterFace:metal(0x12161a)};
-const gloves={fabric:metal(0x222736,.86,.05),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
+const gloves={astraHero:hero,fabric:metal(0x222736,.86,.05),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
 
 // ---- ADMT : affût fixe, tourelle qui suit le regard. Les pièces cuites ont leur origine au repère de la zone : on compense le pivot.
 const tourelle={yaw:Math.PI,pitch:-.18,braises:[]},qa=new T.Quaternion(),qe=new T.Quaternion(),Y=new T.Vector3(0,1,0),X=new T.Vector3(1,0,0),pivot=new T.Vector3(PIVOT.x,PIVOT.y,PIVOT.z),tmp=new T.Vector3(),avant=new T.Vector3();
@@ -264,7 +264,7 @@ function tick(dt,fluide){
  else{
   servir(dt,false);if(melee||c.melee)game.melee(viser().direction);if(charge||c.charge){const a=viser();game.throwCharge(a.origin,a.direction);}melee=charge=false;
   tire=fire.requested(held||t.fire||c.fire,game.weapon,game.time);const n=game.ammo[game.weaponIndex];
-  const a=game.suitStats?.level===6?viser():null;
+  const a=game.suitStats?.level>=6?viser():null;
   if(a)suitLock.update({game,camera,origin:a.origin,direction:a.direction,viewport:$('world'),enemies:assaultLockRoster(assaut)});
   else suitLock.clear();
   if(tire||game.charge){const ray=a??viser();suitLock.fire(game,tire,dt,ray.origin,ray.direction);}else{game.triggerHeld=false;game.semiPending=false;}if(game.ammo[game.weaponIndex]<n)fire.consume();

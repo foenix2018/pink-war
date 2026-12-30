@@ -113,9 +113,9 @@ test('VR : « Tout réparer » remet à neuf l’équipement accessible au même
  assert.equal(g.nano.profile.maintenance['gants:doigts'].condition,100);assert.equal(equipmentRepairOffer(g,'ghju').count,0);
 });
 
-test('silhouettes capturées : 2 héroïnes × 6 tenues, lisibles, cadrages et repères présents', ()=>{
+test('silhouettes capturées : 2 héroïnes × 7 tenues, lisibles, cadrages et repères présents', ()=>{
  const dir=new URL('../dist/assets/terminal/',import.meta.url),files=readdirSync(dir).filter(f=>f.endsWith('.bin.gz'));
- assert.equal(files.length,12);
+ assert.equal(files.length,14);
  for(const f of files)assert.ok(statSync(new URL(f,dir)).size<900_000,f);
  const raw=gunzipSync(readFileSync(new URL('silhouette-lylu-6.bin.gz',dir))),buffer=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength);
  const data=parseBakedSilhouette(T,buffer);

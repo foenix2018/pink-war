@@ -36,16 +36,16 @@ export function installOutfitStages(model,profile,{armour,gear}={}){
  for(const m of plateMaterials)originalMaterials.set(m,{map:m.map,normalMap:m.normalMap,roughnessMap:m.roughnessMap});
  // Planche « Tenue 01 · Tissu technique » : plaques gris clair, casque noir.
  const HELMET_STAGE1=0x25272e;
- const palette=[0,0x9b9fac,0xdddbe1,0xacb0ba,0x343540,0x282e39,0x2c3038];
+ const palette=[0,0x9b9fac,0xdddbe1,0xacb0ba,0x343540,0x282e39,0x2c3038,0xd3c5b6];
  function refresh(){for(const m of plateMaterials){m.color.setHex(m.userData.helmetShell?HELMET_STAGE1:palette[current]);m.map=finish(current);m.normalMap=null;m.roughnessMap=null;m.bumpMap=m.map;m.bumpScale=current===2?.0004:.00015;m.metalness=current<=3?.82:current>=6?.52:.58;m.roughness=current===1?.42:current===2?.30:current===3?.29:current>=6?.30:.38;m.needsUpdate=true;}
   model.jetpackFX?.setStage?.(current);
   refreshHips();
  }
  function refreshHips(){
-  for(const g of gear.anchors)if(/protections de hanche/.test(g.name))g.visible=current>=5&&!replacedByCombat()&&!replacedByUltimate();
+  for(const g of gear.anchors)if(/protections de hanche/.test(g.name))g.visible=!astraOverride()&&current>=5&&!replacedByCombat()&&!replacedByUltimate();
  }
  // Tenues 4-5 : le casque fourni (hero-helmets.js) remplace la coque Shadow dès qu'il est chargé.
- let helmetOverride=()=>false,bootOverride=()=>false;
+ let astraOverride=()=>false,helmetOverride=()=>false,bootOverride=()=>false;
  // Tenue 6 : les pièces Ultimate Carbon (hero-ultimate-carbon.js) remplacent toutes les coques sauf les bottes et le casque.
  let ultimateOverride=()=>false;const replacedByUltimate=()=>current>=6&&ultimateOverride();
  // Tenues 1 à 5 : les plaques propres à la tenue (hero-combat-outfits.js) remplacent toutes les coques partagées ; casque et
@@ -54,6 +54,7 @@ export function installOutfitStages(model,profile,{armour,gear}={}){
  const SHARED_PLATES=/thorax|épaule|abdomen|ceinture et bassin| Arm$| ForeArm$| UpLeg$| Leg$| Hip$| Knee$/;
 
  const armourStage=source=>{
+  if(astraOverride())return Infinity;
   const slot=source.parent;
   if(bootOverride()&&/segmented boot/.test(slot.name))return Infinity;
   if(slot===armour.helmet&&helmetOverride())return Infinity;
@@ -61,10 +62,10 @@ export function installOutfitStages(model,profile,{armour,gear}={}){
   if(replacedByCombat()&&SHARED_PLATES.test(slot.name))return Infinity;
   return stageFor(source);
  };
- const extraStage=source=>replacedByUltimate()&&source.parent.userData.outfitMax<current||replacedByCombat()&&source.parent.userData.outfitMax?Infinity:source.parent.userData.outfitStage;
+ const extraStage=source=>astraOverride()||replacedByUltimate()&&source.parent.userData.outfitMax<current||replacedByCombat()&&source.parent.userData.outfitMax?Infinity:source.parent.userData.outfitStage;
  model.setLevel=n=>{const stage=suitStage(n);if(current===stage)return;current=stage;mask(armour.bindings,armourStage);mask(extras.bindings,extraStage);model.gun?.userData.setLevel?.(stage);model.freeHand?.userData.setLevel?.(stage);refresh();};
  for(let i=0;i<pose.length;i++){model.actor.bones[i].position.copy(pose[i].p);model.actor.bones[i].quaternion.copy(pose[i].q);}model.root.updateMatrixWorld(true);
  Object.defineProperty(model,'equipmentLevel',{configurable:true,get:()=>current});
  const ready=gear.ready.then(()=>{if(disposed)return false;refresh();return true;});model.setLevel(1);
- return{ready,get stage(){return current;},setBootOverride(fn){bootOverride=fn||(()=>false);},refreshBoots(){if(current)mask(armour.bindings,armourStage);},setHelmetOverride(fn){helmetOverride=fn||(()=>false);},refreshHelmet(){if(current)mask(armour.bindings,armourStage);},setUltimateOverride(fn){ultimateOverride=fn||(()=>false);},setCombatOverride(fn){combatOverride=fn||(()=>false);},refreshCombat(){if(current){mask(armour.bindings,armourStage);mask(extras.bindings,extraStage);refresh();}},refreshUltimate(){if(current){refreshHips();mask(armour.bindings,armourStage);mask(extras.bindings,extraStage);}},snapshot:()=>({stage:current,name:ARMOR_STAGES[current-1].name,triangles:[...armour.batches,...extras.batches].reduce((n,m)=>n+(m.visible?m.geometry.index.count/3:0),0),batches:armour.batches.filter(m=>m.visible).length+extras.batches.filter(m=>m.visible).length,jetpack:model.jetpackFX?.root.visible}),dispose(){disposed=true;extras.dispose();for(const g of groups)g.removeFromParent();for(const g of extraGeo)g.dispose();for(const m of owned)m.dispose();for(const t of textures.values())t.dispose();}};
+ return{ready,get stage(){return current;},setAstraOverride(fn){astraOverride=fn;},setBootOverride(fn){bootOverride=fn||(()=>false);},refreshBoots(){if(current)mask(armour.bindings,armourStage);},setHelmetOverride(fn){helmetOverride=fn||(()=>false);},refreshHelmet(){if(current)mask(armour.bindings,armourStage);},setUltimateOverride(fn){ultimateOverride=fn||(()=>false);},setCombatOverride(fn){combatOverride=fn||(()=>false);},refreshCombat(){if(current){mask(armour.bindings,armourStage);mask(extras.bindings,extraStage);refresh();}},refreshUltimate(){if(current){refreshHips();mask(armour.bindings,armourStage);mask(extras.bindings,extraStage);}},snapshot:()=>({stage:current,name:ARMOR_STAGES[current-1].name,triangles:[...armour.batches,...extras.batches,...(model.shadowUnit?.astra?.batches||[])].reduce((n,m)=>n+(m.visible?m.geometry.index.count/3:0),0),batches:armour.batches.filter(m=>m.visible).length+extras.batches.filter(m=>m.visible).length+(model.shadowUnit?.astra?.batches.filter(m=>m.visible).length||0),jetpack:model.jetpackFX?.root.visible}),dispose(){disposed=true;extras.dispose();for(const g of groups)g.removeFromParent();for(const g of extraGeo)g.dispose();for(const m of owned)m.dispose();for(const t of textures.values())t.dispose();}};
 }

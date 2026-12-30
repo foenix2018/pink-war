@@ -172,7 +172,7 @@ const jetpackBase=profile=>ARMOR_STAGES[(profile?.wornStage??profile?.suitStage?
 // ── Objets par famille ──────────────────────────────────────────────────────────────────────────────────────────────
 const weaponItems=()=>WEAPONS.map((w,index)=>({id:'arme-'+w.id,family:'weapons',name:w.name,subtitle:w.label,tier:Math.max(1,w.level),requires:{weapon:index},model:{kind:'weapon',index},parts:weaponParts(index)}));
 const suitItems=()=>ARMOR_STAGES.map(s=>({id:'tenue-'+s.level,family:'suits',name:s.name,subtitle:s.addition,tier:s.level*2,requires:{suit:s.level},model:{kind:'hero',focus:'body',stage:s.level},parts:suitParts(s.level)}));
-const helmetItems=()=>ARMOR_STAGES.map(s=>({id:'casque-'+s.level,family:'helmets',name:'Casque '+s.name,subtitle:s.level===6?'Visière teintée Shadow Unit':'Casque fermé de la tenue '+s.level,tier:s.level*2,requires:{suit:s.level},model:{kind:'hero',focus:'head',stage:s.level},parts:helmetParts()}));
+const helmetItems=()=>ARMOR_STAGES.map(s=>({id:'casque-'+s.level,family:'helmets',name:'Casque '+s.name,subtitle:s.level===7?'Visière panoramique ambrée':s.level===6?'Visière teintée Shadow Unit':'Casque fermé de la tenue '+s.level,tier:s.level*2,requires:{suit:s.level},model:{kind:'hero',focus:'head',stage:s.level},parts:helmetParts()}));
 const gearItems=()=>GEAR.map(g=>({id:g.id,family:'gear',name:g.name,subtitle:g.subtitle,tier:8,requires:g.requires||null,model:g.model,parts:g.parts()}));
 let cache=null;
 export function terminalItems(family){

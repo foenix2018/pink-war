@@ -6,9 +6,10 @@ export const canonicalRempartGalleryName=name=>name==='R-11'||name==='REMPART B-
 export const GALLERY_HEROES=Object.freeze(['GHJU','LYLU']);
 export const outfitKey=(hero,level)=>`${hero}:TENUE:${level}`;
 export function parseGalleryOutfit(value){
- const hit=/^(GHJU|LYLU):TENUE:([1-6])$/i.exec(value??'');
+ const hit=/^(GHJU|LYLU):TENUE:([1-9]\d*)$/i.exec(value??'');
  if(!hit)return null;
  const hero=hit[1].toUpperCase(),level=Number(hit[2]);
+ if(!ARMOR_STAGES[level-1])return null;
  return {hero,level,key:outfitKey(hero,level),name:ARMOR_STAGES[level-1].name};
 }
 export function outfitDetails(level){

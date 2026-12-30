@@ -109,10 +109,10 @@ export function attachUltimateCarbon(model,profile,{load=defaultLoad,loadHeroTex
  let batches=[],stage=suitStage(model.equipmentLevel),loaded=false,disposed=false,triangles=0,ledCount=0;
  const api={
   get ledCells(){return ledCount;},
-  get loaded(){return loaded;},get visible(){return loaded&&stage>=ULTIMATE_STAGE;},get batches(){return batches;},get triangles(){return triangles;},materials:M,
+  get loaded(){return loaded;},get visible(){return loaded&&stage===ULTIMATE_STAGE;},get batches(){return batches;},get triangles(){return triangles;},materials:M,
   // Downloaded on demand: chapters and heroes below outfit 6 never fetch the carbon pieces.
   get ready(){return pending||Promise.resolve(false);},preload:()=>start(),
-  sync(level=model.equipmentLevel){stage=suitStage(level);if(stage>=ULTIMATE_STAGE)start();for(const b of batches)b.visible=api.visible;},
+  sync(level=model.equipmentLevel){stage=suitStage(level);if(stage===ULTIMATE_STAGE)start();for(const b of batches)b.visible=api.visible;},
   snapshot(){return{loaded,visible:api.visible,batches:batches.length,drawn:batches.filter(b=>b.visible).length,triangles,pieces:groups.length};},
   dispose(){disposed=true;for(const b of batches){b.removeFromParent();b.geometry.dispose();}for(const g of groups)g.removeFromParent();for(const g of geometries)g.dispose();for(const m of Object.values(M))m.dispose();}
  };
@@ -152,6 +152,6 @@ export function attachUltimateCarbon(model,profile,{load=defaultLoad,loadHeroTex
   }
   loaded=true;api.sync(stage);onReady(api);return true;
  }).catch(error=>{if(typeof window!=='undefined')console.warn('Ultimate Carbon indisponible',error);return false;});
- if(stage>=ULTIMATE_STAGE)start();
+ if(stage===ULTIMATE_STAGE)start();
  return api;
 }

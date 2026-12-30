@@ -262,8 +262,8 @@ async function boot(){
    if(!ordreMaterials)return;
    const partner=await installPinkWarsSoldier(T,scene,other,ordreMaterials,{loadHeroTexture:createRefugeHeroTextureLoader(T,640)});
    if(epoch!==filmEpoch||filmCast?.frozen){partner.dispose();return;}
-   partner.model.setLevel(Math.max(1,Math.min(6,readNanoProfile(other).equippedSuit||game.suitStage||1)));actors[other]=partner;
-   const pieces=Object.values(actors).flatMap(a=>{const sh=a.model.shadowUnit;return [sh?.gear?.ready,sh?.suit?.ready,sh?.helmet?.ready,sh?.ultimate?.ready,sh?.airBoots?.ready].filter(Boolean);});
+   partner.model.setLevel(readNanoProfile(other).equippedSuit||game.suitStage||1);actors[other]=partner;
+   const pieces=Object.values(actors).flatMap(a=>{const sh=a.model.shadowUnit;return [sh?.gear?.ready,sh?.astra?.ready,sh?.suit?.ready,sh?.helmet?.ready,sh?.ultimate?.ready,sh?.airBoots?.ready].filter(Boolean);});
    await Promise.race([Promise.allSettled(pieces),new Promise(resolve=>setTimeout(resolve,3500))]);
   }catch(e){console.warn('ORDRE / préparation des deux acteurs',e);}
   finally{if(epoch===filmEpoch&&filmCast)filmCast.ready=true;}})();return filmCastTask;
@@ -532,7 +532,7 @@ async function boot(){
     aimBlend+=(Number(game.aimingPrecision)-aimBlend)*(1-Math.exp(-dt*14));
     document.body.classList.toggle('aiming',game.aimingPrecision);
     updateCamera();
-    if(!xr.active&&game.aimingPrecision&&game.suitStats?.level===6){
+    if(!xr.active&&game.aimingPrecision&&game.suitStats?.level>=6){
      const lockAim=view==='third'?aimRay():null;
      if(!lockAim)camera.getWorldDirection(suitLockRay);
      suitLock.update({game,camera,origin:lockAim?.origin??camera.position,direction:lockAim?.direction??suitLockRay,

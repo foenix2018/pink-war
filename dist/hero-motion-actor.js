@@ -11,7 +11,11 @@ export function createHeroMotionActor(data,{legacyIdle=null,label='Squelette de 
   const mixer=new T.AnimationMixer(root),actions=Object.fromEntries(data.clips.map(c=>{const a=mixer.clipAction(c.animation);a.play();a.enabled=true;a.setEffectiveWeight(c.name==='idle'?1:0);return [c.name,a];}));
   let state='idle';const weights=Object.fromEntries(Object.keys(actions).map(key=>[key,key==='idle'?1:0]));
   const cMoving=new Set(data.clips.filter(c=>c.mocap?.moving).map(c=>c.name));
-  const tete=cou?bone('Head'):null,allonger=()=>{if(tete)tete.position.y+=cou;};
+  const tete=cou?bone('Head'):null,allonger=()=>{
+    if(tete)tete.position.y+=cou;
+    // Le remplacement est évalué sur les os fraîchement posés, avant les appuis et les prises.
+    api.fitOutfit?.(cou);
+  };
   const nativePose=bones.map(b=>({b,p:b.position.clone(),q:b.quaternion.clone()}));
   const api={root,bones,bone,mixer,actions,data,allongerCou:allonger,
     animateNative(time,dt=.016,motion='idle',speed=1,gait=null){

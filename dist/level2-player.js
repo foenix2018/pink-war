@@ -6,7 +6,9 @@ export async function installPinkWarsSoldier(T,scene,characterId,materials,{load
  const [{createCharacterKit,createSoldier},{installShadowUnit,applyShadowMaterials},{characterForId},{buildGun}]=await Promise.all([
   import('./soldier.js'),import('./shadow-unit-game.js'),import('./characters.js'),import('./weapons.js')
  ]);
- const character=characterForId(characterId);
+ const base=characterForId(characterId);
+ // Le corps de secours de GHJU ne détermine pas les couleurs d’un autre porteur.
+ const character=base.id===characterId?base:{...base,astraId:characterId??''};
  const c=document.createElement('canvas');c.width=256;c.height=128;
  const ctx=c.getContext('2d');
  ctx.fillStyle=character.masculine?'#142b42':'#281d33';ctx.fillRect(0,0,256,128);

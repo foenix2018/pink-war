@@ -172,7 +172,7 @@ async function boot(){
   for(const id of ['ghju','lylu']){
    const rig=await installPinkWarsSoldier(T,scene,id,mats,{loadHeroTexture:texture});if(ended){rig.dispose();return;}const m=rig.model,level=id===state.character?state.suit:state.partnerSuit;
    m.setWeapon(state.mission&&id===state.character?state.weapon:starterWeaponIndex(id));m.setLevel(level);actors.push(rig);
-   const sh=m.shadowUnit;await Promise.allSettled([sh.gear.ready,sh.suit.ready,sh.helmet?.ready,sh.ultimate?.ready,sh.airBoots?.ready].filter(Boolean));if(ended){rig.dispose();return;}
+   const sh=m.shadowUnit;await Promise.allSettled([sh.gear.ready,sh.astra?.ready,sh.suit.ready,sh.helmet?.ready,sh.ultimate?.ready,sh.airBoots?.ready].filter(Boolean));if(ended){rig.dispose();return;}
    const companionRoot=new T.Group();scene.add(companionRoot);spheres.push({root:companionRoot,model:createCompanionModel(T,companionRoot,id==='ghju')});
   }
   setLoad(.81,'La horde…');const factory=createEnemyFactory(mats,{detail:'low'});

@@ -18,7 +18,7 @@ const createHero=profile=>{
 
 test('the two supplied helmets are the outfit 4, 5 and 6 helmets, prepared for the game',()=>{
   assert.deepEqual([...HELMET_STAGES],[4,5,6],'stade 6 : même casque, finition Ultimate Carbon');
-  assert.deepEqual([1,2,3,4,5,6,10].map(helmetForStage),[false,false,false,true,true,true,true]);
+  assert.deepEqual([1,2,3,4,5,6,7,10].map(helmetForStage),[false,false,false,true,true,true,false,false]);
   const ghju=parseHelmetGLB(buffer(HERO_HELMETS.ghju.file)),lylu=parseHelmetGLB(buffer(HERO_HELMETS.lylu.file));
   for(const h of [ghju,lylu]){
     assert.ok(h.triangles>20000&&h.triangles<36000,'reduced for mobile, still detailed: '+h.triangles);

@@ -65,11 +65,14 @@ export function createJetpackFX(root,anchor,{masculine=false}={}){
    matrix.makeTranslation(i<5?-1.02:1.02,-.69+(i%5)*.42,.768);readout.setMatrixAt(i,matrix);readout.setColorAt(i,base);
   }
  }
+ let retract=false;
  function setStage(stage){
+  const stowed=stage===7;
+  if(stowed!==retract){retract=stowed;shownStage=-1;}
   const {doubleJump,jetpack}=suitCapabilities(stage);
   const visibleStage=jetpack?3:doubleJump?2:1;
   if(visibleStage===shownStage)return;
-  shownStage=visibleStage;mount.visible=doubleJump;
+  shownStage=visibleStage;mount.visible=doubleJump&&!retract;
   if(doubleJump&&!model)makeModule();
   if(!model)return;
   model.setMode(jetpack);readout.visible=jetpack;
@@ -80,6 +83,7 @@ export function createJetpackFX(root,anchor,{masculine=false}={}){
   advanced=jetpack;
  }
  function update(dt,active,fuel=1,{pulse=0,lateral=0,forward=0,bodyPitch=null}={}){
+  if(retract)mount.visible=!!active||pulse>0||output>.06;
   if(!mount.visible||!model||dt<=0)return;
   age+=dt;
   burst.visible=pulse>0;

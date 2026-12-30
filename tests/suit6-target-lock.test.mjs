@@ -50,9 +50,9 @@ test('campaign finales use the equipped suit and never place the cue in the fare
  const {readFileSync}=await import('node:fs');
  for(const n of [17,18,19,20]){
   const s=readFileSync(new URL('../dist/niveau'+n+'.js',import.meta.url),'utf8');
-  assert.match(s,/game.suitStats\?\.level===6/);
+  assert.match(s,/game.suitStats\?\.level>=6/);
   assert.match(s,/suitLock\.fire\(game,firing,dt,/);
-  if(n===20){assert.match(s,/game.suitStats\?\.level===6&&!mission.inSilence/);assert.match(s,/mission\?\.farewell.active\)suitLock.clear/);}
+  if(n===20){assert.match(s,/game.suitStats\?\.level>=6&&!mission.inSilence/);assert.match(s,/mission\?\.farewell.active\)suitLock.clear/);}
  }
 });
 

@@ -96,7 +96,7 @@ const accent=blue?0x65b9ff:0xff7bab;
 const metal=(color,roughness=.54,metalness=.6)=>new T.MeshStandardMaterial({color,roughness,metalness}),glow=color=>new T.MeshBasicMaterial({color,toneMapped:false});
 const mats={dark:metal(0x17202b),iron:metal(0x45535d),black:metal(0x101a22),cyan:glow(0x58dde5),white:glow(0xcdedef),
  armor:metal(blue?0x356fa6:0xb64472),armorLight:metal(blue?0xb6d9e8:0xdec3cf),steel:metal(0x39464d),rose:glow(accent),pale:glow(0xe4f0ff),violet:glow(0x7d89ef),monster:metal(0x41494f),monsterFace:metal(0x12161a)};
-const gloves={fabric:metal(0x222736,.86,.05),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
+const gloves={astraHero:hero,fabric:metal(0x222736,.86,.05),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
 const createGun=()=>buildGun({mats,gloves,sleeve:true,makeFlash:()=>{const f=new T.Mesh(new T.SphereGeometry(.062,8,6),mats.rose);f.visible=false;return f;}});
 const weapon=createGun(),outfitArms=dressRebuiltFPSArms(T,weapon,characterForId(hero),{loadHeroTexture:compact?createRefugeHeroTextureLoader(T,640):undefined});cam.add(weapon);attachViewmodelLight(cam,{rim:accent});
 const lamp=new T.SpotLight(0xffefd7,0,26,.54,.60,1.35);lamp.position.set(.13,-.07,.08);lamp.target.position.set(.02,-.16,-5);cam.add(lamp,lamp.target);
@@ -432,7 +432,7 @@ function tick(dt,frame){
  jumpEdge=crouch=false;setCamera(dt,aiming);
  if(melee||c.melee){const {direction}=aimRay();game.melee(direction);}if(charge||c.charge){const {origin,direction}=aimRay();game.throwCharge(origin,direction);}melee=charge=false;
  const firing=fire.requested(held||t.fire||c.fire,game.weapon,game.time),ammo=game.ammo[game.weaponIndex];
- if(!xr?.active&&game.suitStats?.level===6){
+ if(!xr?.active&&game.suitStats?.level>=6){
   const a=aimRay();suitLock.update({game,camera:cam,origin:a.origin,direction:a.direction,viewport:canvas,enemies:activeCampaignEnemies(game)});
  }else suitLock.clear();
  if(firing||game.charge){const {origin,direction}=aimRay();suitLock.fire(game,firing,dt,origin,direction);}else{game.triggerHeld=false;game.semiPending=false;}

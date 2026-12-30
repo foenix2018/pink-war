@@ -74,7 +74,7 @@ const vibrer=ms=>{try{navigator.vibrate?.(ms);for(const p of navigator.getGamepa
 // ---- matières des personnages et de l'arme
 const metal=(color,roughness=.54,metalness=.6)=>new T.MeshStandardMaterial({color,roughness,metalness}),glow=color=>new T.MeshBasicMaterial({color,toneMapped:false}),rose=glow(bleu?0x65b9ff:0xff7bab);
 const mats={dark:metal(0x17202b),iron:metal(0x45535d),black:metal(0x101a22),cyan:glow(0x58dde5),white:glow(0xcdedef),armor:metal(bleu?0x356fa6:0xb64472),armorLight:metal(bleu?0xb6d9e8:0xdec3cf),steel:metal(0x39464d),rose,pale:glow(0xe4f0ff),violet:glow(0x7d89ef),monster:metal(0x41494f),monsterFace:metal(0x12161a)};
-const gloves={fabric:metal(0x222736,.86,.05),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
+const gloves={astraHero:hero,fabric:metal(0x222736,.86,.05),plate:mats.armor,trim:mats.armorLight,glow:mats.rose,accent:mats.cyan,metal:mats.iron};
 
 // ---- drone : rotors tournants, harnais lâché au largage
 const ROTORS={'rotor-1':[-3.1,-2.7,1],'rotor-2':[3.1,-2.7,-1],'rotor-3':[-3.1,2.9,-1],'rotor-4':[3.1,2.9,1]},drone={x:0,y:0,z:0,vz:0,vy:0,parti:false,angle:0};

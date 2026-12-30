@@ -1,3 +1,4 @@
+import {astraMaterials,astraSleeve} from './hero-astra.js';
 import {parsePWM} from './blender-models.js';
 import {suitStage} from './armor-progression.js';
 import {COMBAT_FINISH,combatMaterials} from './hero-combat-outfits.js';
@@ -50,6 +51,7 @@ export function dressFPSArms(T,gun,model,profile,{loadHeroTexture,load}={}){
   const holders=cotes.map(support1),libres=new Map();
   const sets=new Map();let stage=0,disposed=false,manche=null;
   const loadPart=load||(async s=>{
+    if(s===7)return {piece:await astraSleeve(profile),maps:{}};
     const piece=fileOf(s?pieceName(s):MANCHE).then(b=>parsePWM(T,b));let maps={};
     if(!s){const [map,normalMap,roughnessMap]=await Promise.all([texture(blue?'suit_hex_lylu.jpg':'suit_hex_ghju.jpg'),texture('suit_hex_nor.jpg',false),texture('suit_hex_rough.jpg',false)]);maps={map,normalMap,roughnessMap};}
     else if(s>=6){const [map,normalMap,roughnessMap]=await Promise.all([texture('uc_carbon_diff.jpg'),texture('uc_carbon_nor.jpg',false),texture('uc_carbon_rough.jpg',false)]);maps={map,normalMap,roughnessMap};}
@@ -80,12 +82,18 @@ export function dressFPSArms(T,gun,model,profile,{loadHeroTexture,load}={}){
   }
   function start(s){
     if(sets.has(s))return sets.get(s).promise;
-    const base=s>=6?ultimateMaterials(profile):combatMaterials(profile,s),de=s>=6?{carbon:'uc_carbon',edge:'uc_edge',strap:'uc_strap',glow:'uc_glow'}:{plate:'co_plate',dark:'co_dark',edge:'co_edge',glow:'co_glow'};
+    const base=s===7?astraMaterials({helmet:false,hero:profile}):s>=6?ultimateMaterials(profile):combatMaterials(profile,s),de=s>=6?{carbon:'uc_carbon',edge:'uc_edge',strap:'uc_strap',glow:'uc_glow'}:{plate:'co_plate',dark:'co_dark',edge:'co_edge',glow:'co_glow'};
     const set={meshes:[],geometries:[],materials:base};sets.set(s,set);
     // Vus à trente centimètres sous la lampe des bras, les tons clairs seraient brûlés : teinte ramenée à celle de l'extérieur.
     for(const [k,m] of Object.entries(base))if(!m.isMeshBasicMaterial){m.vertexColors=true;if(k==='co_plate'||k==='uc_carbon')m.color.multiplyScalar(s===1||s===2?.56:.74);}
     set.promise=Promise.all([loadPart(s),startManche()]).then(([{piece,maps}])=>{
       if(disposed)return false;
+      if(s===7){
+        base.ivoire.color.multiplyScalar(.71);
+        monter(set,piece,m=>base[m],'Tenue 7 · Astra');
+        if(s===stage)show();
+        return true;
+      }
       const plate=s>=6?base.uc_carbon:base.co_plate;Object.assign(plate,maps);
       if(maps.normalMap)plate.normalScale.setScalar(s>=6?.4:(COMBAT_FINISH[s].normalScale??1));plate.needsUpdate=true;
       for(const p of piece.primitives)carbonUV(p.geometry,(s>=6?ULTIMATE_TILE:(COMBAT_FINISH[s].tile||.24))*.6);
@@ -162,7 +170,7 @@ export function dressFPSArms(T,gun,model,profile,{loadHeroTexture,load}={}){
     const pret=!!manche?.ok&&!!sets.get(stage)?.meshes.length;
     for(const [s,set] of sets)for(const mesh of set.meshes)mesh.visible=pret&&s===stage;
     if(manche)for(const mesh of manche.meshes)mesh.visible=pret;
-    if(manche?.ok){const u=stage>=6,m=manche.materials.tissu;m.color.setHex(u?0xc8c8cc:MATTE_BLACK);if(!u)m.color.multiplyScalar(.62);m.metalness=u?.10:0;m.roughness=u?.9:1.25;m.normalScale?.setScalar(u?.36:.24);}
+    if(manche?.ok){const u=stage===6,m=manche.materials.tissu;m.color.setHex(u?0xc8c8cc:MATTE_BLACK);if(!u)m.color.multiplyScalar(.62);m.metalness=u?.10:0;m.roughness=u?.9:1.25;m.normalScale?.setScalar(u?.36:.24);}
     for(const {glove} of [...cotes,...libres.values()]){if(glove.userData.vambrace!==!pret)glove.userData.setVambrace?.(!pret);glove.userData.setManche?.(!pret);}
     fit();
   }

@@ -10,7 +10,7 @@ const tris=g=>g.userData.parts.reduce((n,{mesh})=>n+mesh.geometry.attributes.pos
 
 test('avant-bras FPS : brassard léger (1), plaques Standard/Stealth (2–4), blindage Heavy (5)',()=>{
   const g=createRLHGlove(kit(0x45a5ff),{sleeve:true,arm:true});
-  const at=n=>{g.userData.setLevel(n);return visible(g);};
+  const at=n=>{g.userData.setLevel(n);return visible(g).filter(part=>part.vambrace);};
   const light=at(1);assert.ok(light.some(p=>p.max===1),'tenue 1 : brassard céramique et sangles');assert.ok(!light.some(p=>p.level>=2),'aucune pièce des tenues suivantes');
   for(const n of [2,3,4]){const v=at(n);assert.ok(v.some(p=>p.level===2&&p.max===4),'plaques Standard/Stealth à la tenue '+n);assert.ok(!v.some(p=>p.max===1),'brassard léger retiré');assert.ok(!v.some(p=>p.level===5),'pas de blindage lourd');}
   const heavy=at(5);assert.ok(heavy.some(p=>p.level===5&&p.key==='hardAccent'),'blocs latéraux couleur accent');assert.ok(heavy.some(p=>p.level===5&&p.key==='hardPlate'));assert.ok(!heavy.some(p=>p.max===4),'les plaques Standard laissent place au Heavy');

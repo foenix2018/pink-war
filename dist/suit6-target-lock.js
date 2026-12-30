@@ -6,7 +6,7 @@ const cone=v=>Math.min(30,Math.max(20,Number.isFinite(v)?v:SUIT6_LOCK.fullAngle)
 const blocked=(game,a,b)=>typeof game.blockedByShot==='function'
  ?game.blockedByShot(a,b)
  :(game.obstacles||[]).some(o=>shotIntersection(a,b,o)!==null)||(game.traversal?.traceGround?.(a,b)??null)!==null;
-const permitted=g=>g?.suitStats?.level===6&&g.state==='playing'&&!g.weapon?.melee;
+const permitted=g=>g?.suitStats?.level>=6&&g.state==='playing'&&!g.weapon?.melee;
 const living=e=>e?.hp>0&&!e.inactive&&!e.untargetable&&!e.intangible&&!e.arrivalPending&&!e.friendly&&!e.civilian&&!e.neutralized&&!e.ally;
 const isGuard=e=>e?.guard===true&&typeof e.guardId==='string';
 const passive=Object.freeze({hostile:false,partner:false,companion:false,identification:true});

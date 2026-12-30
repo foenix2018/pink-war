@@ -45,7 +45,7 @@ export function applyHexSuit(model, profile,{loadHeroTexture}={}) {
   // colour and its glowing outlines. Outfit 6 (Ultimate Carbon) keeps the coloured suit untouched.
   const tint = () => {
     for (const [mesh] of restored) {
-      const m = mesh.material, matte = stage <= 5;
+      const m = mesh.material, matte = stage !== 6;
       m.color.setHex(matte ? MATTE_BLACK : 0xffffff); m.metalness = matte ? .08 : .22; m.roughness = matte ? .86 : .62;
       if (matte) m.emissiveIntensity = 0; else if (loaded) m.emissiveIntensity = .28;
       if (loaded) m.normalScale.set(matte ? .23 : .44, matte ? .23 : .44);

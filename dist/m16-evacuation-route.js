@@ -1,6 +1,7 @@
+import {suitStage} from './armor-progression.js';
 import {readRefugeCycle,cycleEnforced} from './refuge-mission-cycle.js';
 const KEY='pink-wars-m16-evacuation-film-v1';
-const heroOf=x=>x==='lylu'?'lylu':'ghju',outfit=x=>Math.max(1,Math.min(6,Math.floor(Number(x)||1))),safeWeapon=x=>Math.max(0,Math.min(10,Math.floor(Number(x)||0)));
+const heroOf=x=>x==='lylu'?'lylu':'ghju',outfit=suitStage,safeWeapon=x=>Math.max(0,Math.min(10,Math.floor(Number(x)||0)));
 function session(){try{return globalThis.sessionStorage;}catch{return null;}}
 function progress(){try{return globalThis.localStorage;}catch{return null;}}
 export function evacuationURL({characterId,suit,partnerSuit,weapon,search='',storage=session()}){
