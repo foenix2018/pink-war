@@ -1,12 +1,13 @@
+import {HANGAR_ACCESS,HANGAR_OUTER_ACCESS,hangarClear,hangarSealed,nearHangarAccess,crossedHangar,createHangarTrip,readHangarReturn,hangarArrival,hangarWorn,consumeHangarTrip,hangarSpheres,hangarLoading} from './aegis-hangar-passage.js?v=2';
 import {astraPicker} from './astra-picker.js';
 import {ASTRA_FINISHES,astraFinish,setAstraFinish} from './astra-colors.js';
 import {installRefugeSpatialBudget} from './refuge-spatial-budget.js?v=79';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=1';
 import {radioReports,radioCurrent,radioSession,radioNear,RADIO_ROOM,RADIO_NEAR_POINT} from './refuge-radio-life.js?v=26';
 import {SHAHEEN_STATION,SHAHEEN_ARRIVEE,shaheenEssaiURL,isShaheenReturn,shaheenReturnWorn,nearShaheenStation,shaheenStationModel} from './shaheen-refuge-station.js?v=1';
-import {loadAegisRD} from './aegis-rd-art.js?v=rd9-t01-c2-2-shaheen1-zones-abc-pupitre';
+import {loadAegisRD} from './aegis-rd-art.js?v=rd9-t01-c2-2-shaheen1-zones-abc-pupitre-hangar2';
 import {installT01,T01_STATION,T01_ARRIVEE,essaiURL} from './aegis-t01.js?v=3-tenues';
-import {RD_STATIONS,RD_AIRLOCK_STATIONS,RD_HANGAR_STATIONS,isRDPortalObstacle,rdLocal} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work';
+import {RD_STATIONS,RD_AIRLOCK_STATIONS,RD_HANGAR_STATIONS,isRDPortalObstacle,rdLocal,rdPoint} from './aegis-rd-layout.js?v=rd5-z2-zones-abc-rd-work-hangar2';
 import {createZoneC} from './aegis-zone-c.js?v=3';
 import {installZoneCLayout,wrapZoneCNavigation} from './aegis-zone-c-layout.js?v=3';
 import {RD_C_OPENING,RD_C_SOLID,isRDCourFurnitureObstacle,rdRefugeIsolated,createRDMainOcclusion} from './aegis-rd-refuge-links.js?v=1';
@@ -81,10 +82,10 @@ import {createPlanqueDecor} from './planque-decor.js?v=6-halos-campagne-optique-
 import {createRefugeLensFlares} from './planque-lens.js?v=4-campaign';
 import {createLightBudget} from './light-budget.js';
 import {planqueSolides,planqueVide} from './planque-solides.js?v=3-circulation';
-import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-raccords-1-rd5-z2';
+import {createHideoutNavigation} from './hideout-navigation.js?v=refuge-raccords-1-rd5-z2-hangar2';
 import {readHideoutProfile,saveHideoutProfile,nextHideoutChapter,chapterURL,hideoutRangeURL,isMissionRefugeArrival,serviceRefugeSuitShield,prepareHideoutDeparture,historyForHero,HIDEOUT_HISTORY,CHAPTER_ROUTES,missionWeaponSlots,armoryWeaponAvailable,isDorsalWeapon} from './hideout-state.js';
 import {arriveeSurface,valleeURL,confirmerArriveeVallee,storyIntroStep} from './vallee-route.js?v=arrival-receipt-3';
-import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3-perimetre-1-rd5-z2-zones-abc-rd-work-zc1';
+import {createRefugeTraversal,REFUGE_ARRIVAL,REFUGE_MISSION_ARRIVAL,refugeStationAction} from './aegis-refuge-layout.js?v=refuge-salle-repos-1-raccords-3-perimetre-1-rd5-z2-zones-abc-rd-work-zc1-hangar2';
 import {createNanoForgePanel} from './nano-forge-ui.js';
 import {nanoWorkshopVRMenu} from './nano-workshop-panel.js';
 import {mountWeaponCarousel} from './workshop-weapon-carousel.js';
@@ -135,6 +136,7 @@ function commandPlaceModel(place){
  return {title:place.name,kicker:ANTONY.signature.toUpperCase(),body:[antonyBriefingLine(b?.title,text),'Le plan de l’opération est sur la table du forum. Consulte-le avant de repartir : consulter le plan ne lance pas la mission.'],buttons:[]};
 }
 const characterId=(params.get('character')||savedHero)==='lylu'?'lylu':'ghju',lylu=characterId==='lylu';
+const hangarRetour=readHangarReturn(sessionStorage,params,characterId),hangarReveal=hangarLoading(hangarRetour,$('loading'));
 try{localStorage.setItem('pink-war-character',characterId);}catch{}
 document.body.classList.add('hideout-page');restoreHudContrast(document);installHudInputMode(document);document.documentElement.style.setProperty('--accent',lylu?'#65bfff':'#ff6cae');document.documentElement.style.setProperty('--fracture',lylu?'#80baff':'#ef91b4');$('refuge-hero-name').textContent=characterId.toUpperCase();
 for(const b of document.querySelectorAll('[data-hero]')){b.setAttribute('aria-pressed',String(b.dataset.hero===characterId));b.onclick=()=>{saveCurrent();const u=new URL(location.href);u.searchParams.set('character',b.dataset.hero);location.assign(u.href);};}
@@ -171,7 +173,7 @@ function initMissionCycle(){
  if(!cycleOn())return null;
  const t=nextCycleTarget(),s=readRefugeCycle(characterId);
  const continuingI3=s?.phase==='deployed'&&s.beat==='ordre-contre-attaque'&&params.get('alerte')==='1';
- cycleState=beginRefugeCycle(characterId,{level:t?.level??s?.level,beat:t?.beat,returning:!continuingI3&&!isShaheenReturn(params)});
+ cycleState=beginRefugeCycle(characterId,{level:t?.level??s?.level,beat:t?.beat,returning:!continuingI3&&!isShaheenReturn(params)&&!hangarRetour});
  return cycleState;
 }
 let cycleNoticeBottom=0;
@@ -467,7 +469,9 @@ async function boot(){
       message('T-01 · '+result.hits+'/3 cibles atteintes · '+result.blocked+'/3 impacts interceptés.',4);
     });
    }
-   art.layout.stations.push(...[...RD_AIRLOCK_STATIONS,...RD_HANGAR_STATIONS].map(s=>({...s})));
+   art.layout.stations.push(...[...RD_AIRLOCK_STATIONS,...RD_HANGAR_STATIONS,...(rdArt.sas?[HANGAR_OUTER_ACCESS,...HANGAR_ACCESS.filter(s=>s.hangarVehicle==='t01'?rdArt.t01:rdArt.goeland)]:[])].map(s=>({...s})));
+   if(!rdArt.sas)art.layout.colliders.push({id:'rd-sas-fallback',kind:'rd-wall',x:86.7,z:32.75,y:-4.6,hx:.28,hz:15,height:12,mantle:false});
+   if(hangarRetour&&rdArt.sas){rdArt.hangar.resumeOpen();if(hangarRetour.kind==='t01'&&rdArt.t01){for(const id of ['gaby','cara'])if(rdArt.t01.snapshot()[id]!==hangarRetour[id])rdArt.t01.command(id);}}
    // Legacy geometry and missing baked zones are carved independently.
    viderPieces(T,art.root,rdArt.cPortal&&!decor?.pret('cour')?[...RD_CUT_BOXES,RD_C_OPENING]:RD_CUT_BOXES);
    art.root.add(rdArt.root,rdArt.research.root);if(rdArt.cPortal){art.root.add(rdArt.cPortal);zoneC=createZoneC(T,{outer:rdArt.cPortal,low:stagedRefuge||graphics.economy||graphics.phone,nav:()=>navigation,onStatus:message});if(zoneC){installZoneCLayout(art.layout);art.root.add(zoneC.root,zoneC.peopleRoot);}else art.layout.colliders.push({...RD_C_SOLID});}
@@ -522,13 +526,14 @@ async function boot(){
   if(cycleOn()&&Number.isInteger(cycleState?.weapon)&&armoryWeaponAvailable(game,cycleState.weapon)){
    game.hideoutLoadout=missionWeaponSlots(characterId,[cycleState.weapon]);game.player.carriedWeapons=game.hideoutLoadout;game.weaponIndex=cycleState.weapon;
   }
-  const spawn=isShaheenReturn(params)&&rdArt?.shaheenStation&&!fromMission?SHAHEEN_ARRIVEE:params.get('entrance')==='rd'&&rdArt?.t01&&!fromMission?T01_ARRIVEE:fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
+  const hangarArrived=!!(hangarRetour&&rdArt?.sas&&!fromMission);
+  const spawn=hangarArrived?hangarArrival(hangarRetour):isShaheenReturn(params)&&rdArt?.shaheenStation&&!fromMission?SHAHEEN_ARRIVEE:params.get('entrance')==='rd'&&rdArt?.t01&&!fromMission?T01_ARRIVEE:fromMission?REFUGE_MISSION_ARRIVAL:fromRange?REFUGE_ARRIVAL:art.layout.spawn;cameraYaw=spawn.yaw||0;Object.assign(game.player,{x:spawn.x,z:spawn.z,yaw:cameraYaw,elevation:spawn.elevation||0,hp:profile.health,shield:Math.min(game.shieldCapacity,profile.shield)});game.charges=profile.charges;
   nanoFx=createNanoForgeFX(T,{scene,camera:overview,getWeapon:()=>rig?.model.gun});
   resize(graphics);bindWorld();alerteLampes=lampes;lancerAlerte();
   if(!alerte){condamnerEchelle(T,scene);if(posteEchelle)Object.assign(posteEchelle,{name:'Accès au toit',action:'Accès condamné'});}
   const t01Return=params.get('entrance')==='rd'&&params.has('suit'),t01SameSuit=params.get('suit')===String(armorLevel);
   const shaheenWorn=shaheenReturnWorn(params,armorLevel,cycleOn(),cycleState);
-  const wornAtEntry=shaheenWorn??(cycleOn()?cycleState?.suit!=null:fromMission||(t01Return&&t01SameSuit));
+  const wornAtEntry=hangarArrived?hangarWorn(hangarRetour,armorLevel,cycleOn(),cycleState):shaheenWorn??(cycleOn()?cycleState?.suit!=null:fromMission||(t01Return&&t01SameSuit));
   if(!compactAppleRefuge){
    progress(.9,'Chargement de '+characterId.toUpperCase());
    await loadHero();
@@ -561,7 +566,7 @@ async function boot(){
   if(startup.eagerGpuWarmup&&mobileRefuge&&renderer.pwCelRenderer?.stats().directAvailable&&!renderer.pwCelRenderer.stats().enabled){
    progress(.985,'Préparation du rendu Cel Shading…');await renderer.pwCelRenderer.warmScene(scene,camera);
   }
-  firstFrameDone=true;ready=true;progress(1,'Refuge prêt');if(fromSurface)confirmerArriveeVallee(params,characterId,localStorage);if(alerte)message('Mara Voss — ORDRE est dans la vallée ! Monte au poste de défense, l’échelle est au bout de la rue des Passerelles.',9);mobileBoot?.clear();$('retry').hidden=true;$('loading').hidden=true;
+  firstFrameDone=true;ready=true;progress(1,'Refuge prêt');if(hangarArrived){consumeHangarTrip(sessionStorage,hangarRetour);hangarReveal?.();}if(fromSurface)confirmerArriveeVallee(params,characterId,localStorage);if(alerte)message('Mara Voss — ORDRE est dans la vallée ! Monte au poste de défense, l’échelle est au bout de la rue des Passerelles.',9);mobileBoot?.clear();$('retry').hidden=true;$('loading').hidden=true;
   if(stagedRefuge&&!compactAppleRefuge)setTimeout(()=>{if(!renderStopped&&!leaving)void art.startShowcase();},850);
   setupVR(graphics);renderer.setAnimationLoop(frame);setScreenMusic('menu',1,undefined,{mode:'planque'});message(fromSurface?'La planque. Tony t’attend au forum AEGIS. Ici, la porte de départ mène aux missions et à la vallée.':fromMission?(arrivalArmorPending?'Retour au sas AEGIS. La tenue se chargera en passant en 3P.':civilMode?'Retour au sas AEGIS. Tu peux récupérer ta tenue au vestiaire.':'Sas AEGIS. Tu peux rejoindre le vestiaire, l’armurerie ou l’atelier.'):fromRange?'Retour au refuge AEGIS.':'La porte de l’appartement ouvre sur le refuge AEGIS.',6);
   if(!stagedRefuge&&civilMode&&rig)void nanoChambers.store(characterId,armorLevel).catch(error=>console.warn('Capsule '+characterId,error));
@@ -1180,13 +1185,14 @@ function mountZozTerminal(content,report=false){content.replaceChildren();if(rep
 function openStation(id){
  if(!ready||paused||leaving)return;if(gabSeated)standFromGabSofa();if(training)stopTraining();
  if(id===returnStation?.id){void(async()=>{if(!rig&&!civilMode)await equipArrivalArmor();if(nearbyReturnStation()&&canReturnArmor()){clearMotion();await returnArmor();}})();return;}
- const s=art.layout.stations.find(s=>s.id===id)||fitnessStations().find(s=>s.id===id);if(!s)return;if(!navigation.inRoom(game.player,s.room)||(s.y!==undefined&&Math.hypot(game.player.x-s.x,game.player.z-s.z)>=s.radius)){if(s.rdDoor||s.zcDoor){message('Approche du pupitre de la porte pour actionner l’interrupteur.',4);return;}navigate(s,s);return;}path=[];destination=null;
+ const s=art.layout.stations.find(s=>s.id===id)||fitnessStations().find(s=>s.id===id);if(!s)return;if(!navigation.inRoom(game.player,s.room)||(s.y!==undefined&&Math.hypot(game.player.x-s.x,game.player.z-s.z)>=s.radius)){if(s.rdDoor||s.zcDoor||s.hangarVehicle){message('Approche du pupitre de la porte pour actionner l’interrupteur.',4);return;}navigate(s,s);return;}path=[];destination=null;
  setRefugeMenu(false);
  if(s.zcDoor){void zoneC?.control(id).then(done=>{if(done){playWorldControl(refugeContext,{...s,kind:'access'},{player:game.player,yaw:cameraYaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});message('Sas Zone C · commande enregistrée.',3);}});return;}
  if(s.rdDoor){
   if((s.rdDoor==='hangar'?rdArt?.hangar:rdArt?.airlock)?.control(id)){playWorldControl(refugeContext,{...s,kind:'access'},{player:game.player,yaw:cameraYaw,blocked:(a,b)=>game.blocked(a,b),destination:refugeReverb?.input});message((s.rdDoor==='hangar'?'Hangar':'Sas '+s.rdDoor.toUpperCase())+' · commande enregistrée.',3);}
   return;
  }
+ if(s.hangarVehicle){enterHangar(s.hangarVehicle);return;}
  if(id==='cour')return;
  if(id===ZOZ_STATION.id&&(!nearZozDock(game.player)||!zoz?.snapshot().dock))return;
  if(id==='range'){void enterRange();return;}
@@ -1444,6 +1450,28 @@ function enterRange(){
  if(leaving)return;
  saveCurrent();return travel('aegis-range',hideoutRangeURL({characterId,renderer:params.get('renderer'),quality:savedQuality}),'Ouverture du stand de tir…');
 }
+async function enterHangar(kind,before=null){
+ if(leaving||!rdArt?.sas)return;
+ const gate=rdArt.hangar.snapshot();
+ if(kind==='foot'?!hangarSealed(gate):!hangarClear(gate)){message(kind==='foot'?'Attends la fermeture de la porte intérieure du double sas.':'Ouvre entièrement la porte intérieure du hangar (ACTION / R1).',5);return;}
+ if(kind==='t01'&&!rdArt.t01||kind==='shaheen'&&!rdArt.goeland)return;
+ const player=game.player,spheres=kind==='t01'?rdArt.t01.snapshot():hangarSpheres(sessionStorage,characterId,kind);
+ const trip=createHangarTrip(sessionStorage,{kind,hero:characterId,suit:civilMode?'civil':armorLevel,quality:savedQuality,renderer:params.get('renderer'),gate,player,before,spheres,debug:params.has('debug'),safeRefuge:params.get('safe')==='1'});
+ if(!trip){message('Approche du point d’accès physique de la porte ou du véhicule.',4);return;}
+ if(!vr?.active&&opened)closePanel();saveCurrent();leaving=true;clearMotion();message(kind==='foot'?'Sas extérieur · chargement de la vallée…':kind==='t01'?'Embarquement au T-01 · transfert au double sas…':'Embarquement Shaheen · transfert au double sas…',6);
+ const veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;z-index:65;background:#0b080d;opacity:0;transition:opacity .42s ease;pointer-events:none;display:grid;place-items:end center;padding:8vh 20px;color:#e4e9eb;font-weight:700;text-shadow:0 2px 6px black';veil.style.backgroundImage='linear-gradient(transparent 25%,#090a0ed9),url(./assets/aegis-rd/sas-loading.webp?v=1)';veil.style.backgroundSize='cover';veil.style.backgroundPosition='center';veil.textContent='DOUBLE SAS AEGIS · FERMETURE INTÉRIEURE';document.body.append(veil);veil.offsetWidth;veil.style.opacity='1';
+ await new Promise(r=>setTimeout(r,450));
+ // The vehicles are parked models in the refuge. Transfer is automatic and masked;
+ // never pretend that the exterior arcade controller is driving inside this map.
+ if(kind!=='foot'){
+  const chamber=rdPointForHangarTransfer();Object.assign(player,chamber,{grounded:true,verticalSpeed:0});rdArt.hangar.seal();
+  const deadline=performance.now()+8000;
+  while(!hangarSealed(rdArt.hangar.snapshot())&&performance.now()<deadline)await new Promise(r=>setTimeout(r,100));
+  if(!hangarSealed(rdArt.hangar.snapshot())){leaving=false;veil.remove();consumeHangarTrip(sessionStorage,trip);message('Sas non verrouillé. Réouvre la porte intérieure puis réessaie.',6);return;}
+ }
+ location.assign(trip.url);
+}
+function rdPointForHangarTransfer(){return rdPoint(-.35,64.4);}
 function enterShaheen(){
  if(leaving||!rdArt?.shaheenStation||!nearShaheenStation(game.player)||!navigation.inRoom(game.player,SHAHEEN_STATION.room))return;
  if(!vr?.active)closePanel();saveCurrent();
@@ -1817,7 +1845,9 @@ function update(dt){
  // Doors and mobile equipment have committed their transforms before physics and foot contacts.
  refugeSpatial?.sync();
  const free=!opened&&!training&&!leaving&&!gabSeated&&view!=='portrait';
+ const beforeHangar=free&&rdArt?.hangar&&['visit','third'].includes(view)?{x:game.player.x,z:game.player.z,elevation:game.player.elevation}:null;
  if(free)game.step(dt,{x,z,yaw,moveYaw:yaw,sprint,jump:control.jump||touch.jump,jumpPressed:control.jumpPressed||refugeJump,crouchToggle:refugeCrouch||control.crouchToggle,gamepadMoving:control.gamepadMoving,gamepadRunBlend:control.gamepadRunBlend,touchMoving:!!(touch.x||touch.z)});
+ if(beforeHangar&&rdArt.sas&&crossedHangar(beforeHangar,game.player,rdArt.hangar.snapshot())){rdArt.hangar.seal();message('Sas · fermeture intérieure. Rejoins le pupitre de sortie.',5);}
  refugeCrouch=false;refugeJump=false;
  moving=free&&Math.hypot(game.playerVelocity?.x||0,game.playerVelocity?.z||0)>.1;
  const p=game.player;

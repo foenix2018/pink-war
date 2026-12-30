@@ -6,6 +6,7 @@ import {configureUnit} from './ligne9-mission.js';
 import * as L from './m14-layout.js?v=pweis-lift-1';
 import {shaftInside,SHAFT} from './m14-lift-pweis.js?v=1';
 const noop=()=>{};
+const isOpticalLock=id=>/^lock-[abc]$/.test(id);
 export function createM14Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,campaign=false}={}){
  const zones=createZoneProgression(14,L);
  const h={setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,resonance:noop,lift:noop,...hooks};
@@ -26,13 +27,13 @@ export function createM14Mission({game,characterId='ghju',hooks={},storage=globa
   game.toSpawn=0;groups.set(id,ids);
  }
  function setStage(i){stage=i;const s=L.STAGES[i];syncChapterRound(14,s.id,game,groups,deploy);game.checkpointPosition={...s.checkpoint,id:s.id,label:s.label};h.stage(i,s);zones.reset();setResonance(false);save();}
- function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id])h.say(id);world();if(id==='lift'&&!lift){
+ function advance(){const id=L.STAGES[stage].id;done.add(id);if(!L.HOLDS[id]||isOpticalLock(id))h.say(id);world();if(id==='lift'&&!lift){
   place({...L.INTERACTIONS.find(p=>p.id==='arrival'),yaw:0});
   // Refresh routes immediately after the floor change, without rebuilding solid cells.
   if(game.navigation){game.navigation.refreshAt=-1;game.navigation.goal=-1;}
  }if(stage===L.INTERACTIONS.length-1){completed=true;setStage(L.INTERACTIONS.length);try{storage?.removeItem(key);}catch{}h.say('fin');h.finish();}else setStage(stage+1);}
- function begin(it){if(it.id==='lift'&&lift){if(!lift.start(game.time,game.player))return;h.lift(lift.snapshot());h.notice('ASCENSEUR · GRILLES FERMÉES, MONTÉE VERS 68 M');}if(L.HOLDS[it.id]){const total=stageCycleSeconds(14,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false,...(/^lock-[abc]$/.test(it.id)?{contactUntil:game.time+2.5,contact:false}:null)};h.say(it.id);h.cue('hold');if(it.id==='pink')setResonance(true);}else advance();}
- const api={get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[];},get opened(){return[];},get pending(){return[];},get n08(){return null;},get resonance(){return resonance;},get lift(){return lift?.snapshot()??null;},get hold(){return hold&&hold.total>0?{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:hold.total}:null;},groups:()=>Object.fromEntries([...groups].map(([id,units])=>[id,{deployed:units.length,alive:alive(id)}])),alive,
+ function begin(it){if(it.id==='lift'&&lift){if(!lift.start(game.time,game.player))return;h.lift(lift.snapshot());h.notice('ASCENSEUR · GRILLES FERMÉES, MONTÉE VERS 68 M');}if(L.HOLDS[it.id]){const total=stageCycleSeconds(14,it.id,L.HOLDS[it.id]);hold={id:it.id,total,until:game.time+total,reinforced:false,...(isOpticalLock(it.id)?{contactUntil:game.time+2.5,contact:false}:null)};if(!isOpticalLock(it.id))h.say(it.id);h.cue('hold');if(it.id==='pink')setResonance(true);}else advance();}
+ const api={get stage(){return stage;},get stageId(){return L.STAGES[stage].id;},get completed(){return completed;},get done(){return[...done];},get reads(){return[];},get opened(){return[];},get pending(){return[];},get n08(){return null;},get resonance(){return resonance;},get lift(){return lift?.snapshot()??null;},get hold(){return hold&&hold.total>0?{name:hold.id,remaining:Math.max(0,hold.until-game.time),total:hold.total,...(isOpticalLock(hold.id)?{contactRemaining:hold.contact?0:Math.max(0,hold.contactUntil-game.time),contactEstablished:!!hold.contact}:null)}:null;},groups:()=>Object.fromEntries([...groups].map(([id,units])=>[id,{deployed:units.length,alive:alive(id)}])),alive,
  start({resume=false}={}){done.clear();stage=0;completed=false;if(resume)try{const p=JSON.parse(storage?.getItem(key)||'null');if(p?.version===1&&Number.isInteger(p.stage)&&p.stage>0&&p.stage<L.INTERACTIONS.length&&p.done?.length===p.stage&&p.done.every((id,i)=>id===L.INTERACTIONS[i].id)){stage=p.stage;for(const id of p.done)done.add(id);}}catch{}fresh(L.STAGES[stage].checkpoint);setStage(stage);if(stage===0)h.say('intro');},
  restoreCheckpoint(){completed=false;fresh(L.STAGES[Math.min(stage,L.INTERACTIONS.length-1)].checkpoint);setStage(Math.min(stage,L.INTERACTIONS.length-1));h.notice('POINT DE CONTRÔLE · '+L.STAGES[stage].label);},
  available(id){return !completed&&!hold&&(!L.ENCOUNTERS[id]?.length||zones.active())&&id===L.STAGES[stage].id&&!done.has(id)&&alive(id)===0&&(id!=='lift'||!lift||lift.canBoard(game.player));},

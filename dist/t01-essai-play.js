@@ -1,3 +1,4 @@
+import {readHangarTrip,hangarReturnURL,finishHangarTrip,nearHangarPad,RETURN_RADIUS,mountHangarReturnButton,hangarLoading} from './aegis-hangar-passage.js?v=2';
 // Essai du T-01 : le simulateur du banc R&D rejoue le relief de la vallée AEGIS (ou de l'île d'essai historique). On conduit (électrique, propulsion), on passe au poste de tir,
 // on implante Gaby (bouclier) et Cara (tourelle stabilisée). Aucune conséquence sur la campagne : rien n'est enregistré hors la vue choisie.
 import * as T from './vendor/three.webgpu.min.js';
@@ -27,6 +28,7 @@ const {CIBLES,PLOTS,impact,siteMini}=vallee?await import('./t01-vallee-plan.js?v
 const RELIEF=new URL('./assets/vallee/t01-vallee-libre.glb.gz?v=2',import.meta.url);
 const hero=params.get('character')==='lylu'?'lylu':'ghju',bleu=hero==='lylu',sienne=bleu?'cara':'gaby',quality=normalizeMissionQuality(params.get('quality'))||'auto';
 const selectedOutfit=t01Outfit(params.get('suit'));
+const hangarTrip=vallee?readHangarTrip(sessionStorage,params,hero,'t01'):null;let hangarButton=null,hangarLeft=false;const hangarReveal=hangarLoading(hangarTrip,$('load'));
 const reglages=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{return{};}})();
 const scene=new T.Scene(),keys=new Set(),v3=()=>new T.Vector3();
 let renderer,camera,profile,rendu,mer,air,fx,engin,essai,hud,pause,civil=null,audio=null,vue=readPreferredView();
@@ -37,9 +39,10 @@ let transition=null,approche=null,demandeDescente=false,saut=false,accesA=null,a
 const regard={yaw:0,pitch:0,repos:9},visee={yaw:0,pitch:0};
 const SOLEIL=v3().set(-.43,.20,.88).normalize(),lampe=new T.DirectionalLight(0xffa884,2.1),voute=new T.HemisphereLight(0xa890c8,0x40303a,1.5);
 
-const planqueURL=()=>{const q=new URLSearchParams({character:hero,entrance:'rd',suit:String(selectedOutfit)});if(params.get('renderer')==='webgl')q.set('renderer','webgl');return './planque.html?'+appendMissionQuality(q,quality);};
+const planqueURL=()=>{if(hangarTrip)return hangarReturnURL(hangarTrip);const q=new URLSearchParams({character:hero,entrance:'rd',suit:String(selectedOutfit)});if(params.get('renderer')==='webgl')q.set('renderer','webgl');return './planque.html?'+appendMissionQuality(q,quality);};
 function son(){if(reglages.sound===false)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audio??=window.__PINKWAR_BOOT_AUDIO||new A();void sons.preparer();void audio.resume().catch(()=>{});}catch{}}
 const sons=creerSonsT01(()=>reglages.sound!==false?audio:null);
+const hangarReady=()=>!!hangarTrip&&nearHangarPad('t01',{x:e.x,z:e.z,poste,speed:e.u},DEPART);
 function dire(t,duree=4){writeText($('t01-dit'),t);writeHidden($('t01-dit'),!t);ditFin=temps+duree;}
 const vibrer=ms=>{if(reglages.vibration!==false)try{navigator.vibrate?.(ms);}catch{}};
 function secouerManette(fort,ms){try{const g=[...(navigator.getGamepads?.()||[])].find(p=>p?.connected);g?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:fort,weakMagnitude:fort*.7}).catch?.(()=>{});}catch{}}
@@ -111,7 +114,7 @@ function recommencer(){
  for(const id of ['gaby','cara'])engin.implanter(id,params.has(id)?params.get(id)==='1':id===sienne);
  const bord=['gaby','cara'].filter(id=>engin.postes[id].voulu).map(id=>id==='gaby'?'Gaby':'Cara');dire((vallee?'Vallée AEGIS · exploration libre. ':'Simulateur du banc R&D. ')+(bord.length>1?'Gaby et Cara sont à bord. ':bord.length?bord[0]+' est à bord. ':'Aucune sphère à bord. ')+'Propulsion électrique : relâche l’accélérateur pour ralentir.',7);
 }
-async function quitter(){if(quitte)return;quitte=true;relacher();sons.taire();$('voile').classList.add('noir');await new Promise(r=>setTimeout(r,480));location.assign(planqueURL());}
+async function quitter(){if(quitte)return;if(hangarTrip&&!hangarReady()){if(pause.isOpen)pause.hide();dire('Ramène le T-01 au point de départ du hangar, au volant et à l’arrêt.',6);return;}if(hangarTrip)finishHangarTrip(sessionStorage,hangarTrip,{gaby:!!engin.postes.gaby.voulu,cara:!!engin.postes.cara.voulu});quitte=true;relacher();sons.taire();$('voile').classList.add('noir');await new Promise(r=>setTimeout(r,480));location.assign(planqueURL());}
 
 // ---- commandes : volant et pédales analogiques. Manette : R2 accélère, L2 freine, stick gauche tourne, Croix = frein à main.
 const orbite=createTouchOrbit({swipe:true});let doigt=null;const geste={dx:0,dy:0};
@@ -262,10 +265,10 @@ async function boot(){
  etape(.62,'AEGIS T-01…');engin=monterVehicule(T,scene,route,{hero});essai=poserEssai(T,scene,materiel,{cibles:CIBLES,plots:PLOTS,sol:solTerrain});
  etape(.72,bleu?'LYLU monte à bord…':'GHJU monte à bord…');
  civil=await createT01Person(scene,{hero,stage:selectedOutfit,mobile});engin.embarquer(civil);
- hud=monterHudT01({hero,action});hud.visible(false);
+ hud=monterHudT01({hero,action});hud.visible(false);if(hangarTrip)hangarButton=mountHangarReturnButton($('t01-hud'),()=>void quitter());
  pause=createPauseMenu({title:vallee?'AEGIS T-01 — vallée':'AEGIS T-01 — essai',canOpen:()=>enJeu&&!quitte,view:{getView:()=>vue,onSelect:changerVue,canChange:()=>true},
   onPause(){enPause=true;relacher();sons.taire();setTimeout(()=>enPause&&audio?.suspend?.(),120);},onResume(){enPause=false;audio?.resume?.().catch(()=>{});},onHome:()=>void quitter(),onVR:()=>{throw Error('Le simulateur du T-01 n’est pas encore disponible au casque.');}});
- {const b=document.querySelector('dialog.fracture-pause [data-pause-action="home"]');if(b){b.textContent='Retour à la planque';const d=document.createElement('button');d.type='button';d.dataset.pauseAction='depart';d.textContent='Remettre l’engin au départ';d.addEventListener('click',()=>{pause.hide();recommencer();});b.before(d);}}
+ {const b=document.querySelector('dialog.fracture-pause [data-pause-action="home"]');if(b){b.textContent=hangarTrip?'Retour au hangar':'Retour à la planque';const d=document.createElement('button');d.type='button';d.dataset.pauseAction='depart';d.textContent='Remettre l’engin au départ';d.addEventListener('click',()=>{pause.hide();recommencer();});b.before(d);}}
  ecouter(canvas);recommencer();engin.poser(e);montee=e.y;
  etape(.86,'Préparation de l’image…');ambiance();engin.racine.updateMatrixWorld(true);engin.animerPersonne(0,.5,{poste,premiere:false});
  // Tout ce qui apparaîtra ensuite (dômes, bouclier, tirs) est compilé avant le départ.
@@ -273,11 +276,12 @@ async function boot(){
  const pad=createPinkWarsInput(),aide=document.createElement('div');aide.id='t01-aide';aide.innerHTML='<kbd>Z Q S D</kbd> conduire · <kbd>Espace</kbd> frein à main · <kbd>F</kbd> monter / descendre<br><kbd>1 / 2</kbd> avant / arrière · <kbd>V</kbd> vue · <kbd>G</kbd> Gaby · <kbd>C</kbd> Cara<br><kbd>T</kbd> antipatinage · <kbd>Échap</kbd> pause';document.body.append(aide);
  const frame=now=>{requestAnimationFrame(frame);try{
   const dt=Math.min(.25,fluide.tick(now)||1/60),c=pad.read(dt,keys,navigator.getGamepads?.()||[],{focused:!document.hidden});if(c.pause)basculerPause();if(document.hidden||enPause||quitte)return;
-  if(c.interact)action('poste');if(c.companion)action(sienne);if(c.next)action('vue');if(c.crouchToggle&&poste==='pilote')action('esp');
+  if(hangarTrip){if(Math.hypot(e.x-DEPART.x,e.z-DEPART.z)>RETURN_RADIUS+1.5)hangarLeft=true;if(hangarButton)hangarButton.hidden=!hangarReady();}
+  if(c.interact){if(hangarLeft&&hangarReady())void quitter();else action('poste');}if(c.companion)action(sienne);if(c.next)action('vue');if(c.crouchToggle&&poste==='pilote')action('esp');
   jouer(dt,c);ambiance();rendu.zones.get(vallee?'vallee':'ile').group.visible=true;if(vallee)rendu.zones.get('antre').group.visible=(poste==='pied'?p.z:e.z)<32;if(compact)rendu.eloigner(camera.position,{pres:14,loin:vallee?50:46});renderer.render(scene,camera);
  }catch(x){if(!frame.vu){frame.vu=true;console.error(x);}}};
- enJeu=true;hud.visible(true);if(params.get('poste')==='tireur')posteActif('tireur');pause.setVisible(true);document.body.classList.add('en-jeu');requestAnimationFrame(frame);etape(1,'');requestAnimationFrame(()=>requestAnimationFrame(()=>{$('load').hidden=true;}));setTimeout(()=>{aide.hidden=true;},26000);
- if(params.has('debug'))window.__T01={tenue:()=>engin.personne?.outfit?.(),terrain:vallee?'vallee':'ile',conduite,tourelle,protection,engin,essai,scene,regard,visee,action,hud,get camera(){return camera;},get renderer(){return renderer;},poser(x,zz,y=0){if(poste==='pied'||transition)return;conduite.poser(x,zz,y);capCamera=y;montee=e.y;},etat:()=>({terrain:vallee?'vallee':'ile',poste,vue,x:e.x,z:e.z,yaw:e.yaw,kmh:conduite.kmh,abattues,plots,tirsTotal,enPause,pied:{...p},embarquement:{avant:!!accesA,arriere:!!accesR,approche:approche?.poste||null,transition:transition?{entre:transition.entre,poste:transition.poste,t:transition.t}:null},acteur:engin.personne?{tenue:engin.personne.outfit?.(),parent:engin.personne.root.parent===engin.caisse?'caisse':'scene',position:engin.personne.root.getWorldPosition(v3()).toArray(),visible:engin.personne.root.visible}:null,devers:e.devers,pente:e.pente,roueY:[...e.roueY],gaby:implantee('gaby'),cara:implantee('cara'),verrou:!!verrou,info:{appels:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};
+ enJeu=true;hud.visible(true);if(params.get('poste')==='tireur')posteActif('tireur');pause.setVisible(true);document.body.classList.add('en-jeu');requestAnimationFrame(frame);etape(1,'');requestAnimationFrame(()=>requestAnimationFrame(()=>{$('load').hidden=true;hangarReveal?.();}));setTimeout(()=>{aide.hidden=true;},26000);
+ if(params.has('debug'))window.__T01={hangar:()=>({trip:!!hangarTrip,near:hangarReady(),left:hangarLeft,return:planqueURL()}),tenue:()=>engin.personne?.outfit?.(),terrain:vallee?'vallee':'ile',conduite,tourelle,protection,engin,essai,scene,regard,visee,action,hud,get camera(){return camera;},get renderer(){return renderer;},poser(x,zz,y=0){if(poste==='pied'||transition)return;conduite.poser(x,zz,y);capCamera=y;montee=e.y;},etat:()=>({terrain:vallee?'vallee':'ile',poste,vue,x:e.x,z:e.z,yaw:e.yaw,kmh:conduite.kmh,abattues,plots,tirsTotal,enPause,pied:{...p},embarquement:{avant:!!accesA,arriere:!!accesR,approche:approche?.poste||null,transition:transition?{entre:transition.entre,poste:transition.poste,t:transition.t}:null},acteur:engin.personne?{tenue:engin.personne.outfit?.(),parent:engin.personne.root.parent===engin.caisse?'caisse':'scene',position:engin.personne.root.getWorldPosition(v3()).toArray(),visible:engin.personne.root.visible}:null,devers:e.devers,pente:e.pente,roueY:[...e.roueY],gaby:implantee('gaby'),cara:implantee('cara'),verrou:!!verrou,info:{appels:renderer.info.render.calls,triangles:renderer.info.render.triangles}})};
 }
 function ecouter(canvas){
  const libre=ev=>enJeu&&!enPause&&!quitte&&!ev.target?.closest?.('button,a,input,dialog,.t01-stick');

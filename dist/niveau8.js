@@ -89,7 +89,8 @@ import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
 import * as L from './m08-layout.js?v=janus-defenders-2';
 import {createM08Decor} from './m08-decor.js';
 import {createJanusIdentityVisual} from './m08-pweis-render.js?v=1';
-import {createM08Mission,janusCollisionSnapshot} from './m08-mission.js?v=janus-guard-access-1-fluidite-1';
+import {createM08Mission,janusCollisionSnapshot} from './m08-mission.js?v=janus-guard-access-1-fluidite-1-checkpoint-1-radio-1';
+import {m08CheckpointScope,m08ShouldResume,m08MarkResumable} from './m08-checkpoint.js?v=1';
 import {createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
 import {linesFor,lineSeconds,logFor,LOGS,ENDING} from './m08-story.js?v=nox-radio-1';
 
@@ -183,9 +184,19 @@ const subtitles=[];let subtitle=null;
 const comms=createHologramComms({getAudioContext:()=>audioCtx,soundEnabled:()=>enableAudio&&running&&!paused});
 function say(id){
  const lines=linesFor(id,characterId);
- // The verified radio call takes the next slot, not the end of the combat queue.
- if(id==='fin')subtitles.unshift(...lines);
- else subtitles.push(...lines);
+ // Keep the lift announcement and verified exchange together and in order.
+ // Do not interrupt the line currently playing or discard unrelated dialogue.
+ if(id==='ascenseur')subtitles.unshift(...lines.map(line=>({...line,extractionBeat:'ascenseur'})));
+ else if(id==='fin'){
+  let offset=0;
+  while(subtitles[offset]?.extractionBeat==='ascenseur')offset++;
+  subtitles.splice(offset,0,...lines.map(line=>({...line,extractionBeat:'fin'})));
+ }else subtitles.push(...lines);
+}
+function extractionRadioReady(){
+ // Actual displayed line durations (including recorded voice metadata) are
+ // consumed by updateSubtitles; never depend on an audio fetch/speech callback.
+ return !subtitle?.extractionBeat&&!subtitles.some(line=>line.extractionBeat);
 }
 function updateSubtitles(dt){
  if(subtitle&&!reading){subtitle.left-=dt;if(subtitle.left<=0)subtitle=null;}
@@ -257,9 +268,9 @@ function setupPlayer(baseCollisions){
    else if(fell){game.event('hit',{...at,playerSource:true,neutralized:true});guardToast('Garde neutralisé · pièce sur son équipement',2.2);}
   }
  };
- mission=createM08Mission({game,characterId,baseCollisions,hooks:{
+ mission=createM08Mission({game,characterId,baseCollisions,campaign:m08CheckpointScope(params),hooks:{
   setObstacles:list=>{collisions=list;art.updateWatchAccess(watchControls.sync(list));},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),adapt:spot=>art.adapt({...spot,y:traversal.height(spot.x,spot.z)}),
-  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,hasIdentityAsset:()=>!!identityVisual,setIdentity:s=>identityVisual?.set(s)}});
+  cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,extractionRadioReady,clear:clearVisuals,hasIdentityAsset:()=>!!identityVisual,setIdentity:s=>identityVisual?.set(s)}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
  const heroGlow=glow(lylu?0x4da8ff:0xff4fa1);
  const pm={dark:mat(0x121a25,.58,.62),iron:mat(0x3b4752,.45,.76),black:mat(0x071019,.69,.32),cyan:glow(0x3acddd),white:glow(0xc2e5eb),
@@ -286,10 +297,13 @@ function setupPlayer(baseCollisions){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m08-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission({resume=false}={}){playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
  guardToastUntil=0;guardThreatUntil=0;if($('guard-toast'))$('guard-toast').hidden=true;
- watchControls.reset();art.resetGuards();defenses?.reset();mission.start();lookFrom(L.START);missionTime=0;shotsFired=0;hits=0;
+ watchControls.reset();art.resetGuards();defenses?.reset();mission.start({resume});lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();missionTime=0;shotsFired=0;hits=0;
+ // Once the requested fresh start has been honored, reloads and quality
+ // changes resume this run instead of repeating resume=0 indefinitely.
+ try{history.replaceState(history.state,'',m08MarkResumable(params,location.href));}catch{}
 }
 function clearVisuals(){
  arrivalPresentation?.reset();arrivalWarmup?.reset();janusCamera?.reset();
@@ -564,7 +578,7 @@ function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:watchControls.climbing?null:watchControls.near(game.player)??mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow(mission.identityGuide?[mission.identityGuide,...L.INTERACTIONS]:L.INTERACTIONS,mission,game.player,yaw),label:'CHAPITRE 08 · '+(area?.label||'Les ordres de JANUS'),detail:mission.identity?.progress!==null&&mission.identity?.progress!==undefined?'DÉTOURNEMENT JANUS · '+Math.round(mission.identity.progress*100)+' %':mission.identityGuide?.label||(mission.identity?.state==='carried'&&mission.stageId==='securite'?'INSÉRER L’IDENTITÉ AU PUPITRE':stageInfo?.label)||''});
+ combatHud.setObjective({guided:true,guidance:levelArrow(mission.identityGuide?[mission.identityGuide,...L.INTERACTIONS]:L.INTERACTIONS,mission,game.player,yaw),label:'CHAPITRE 08 · '+(area?.label||'Les ordres de JANUS'),detail:mission.waitingRadio?'CABINE · ÉCOUTER LE CANAL AEGIS':mission.identity?.progress!==null&&mission.identity?.progress!==undefined?'DÉTOURNEMENT JANUS · '+Math.round(mission.identity.progress*100)+' %':mission.identityGuide?.label||(mission.identity?.state==='carried'&&mission.stageId==='securite'?'INSÉRER L’IDENTITÉ AU PUPITRE':stageInfo?.label)||''});
  $('prompt').style.display=it?'block':'none';if(it)writeText($('prompt'),'F / R1 · '+it.label);
  if(clock>guardToastUntil&&$('guard-toast'))$('guard-toast').hidden=true;
  if(clock>noticeUntil)$('notice').style.display='none';
@@ -675,7 +689,7 @@ async function boot(){
   lampes=createLightBudget(T,scene,{ignorer:[art.root]});lampes.tenir();
   await art.prechauffer({renderer,camera,etape:(i,n)=>{status.textContent='Préparation de l’image · '+i+' / '+n;}});
   await arrivalPresentation.prepare(renderer,camera);
-  startMission();snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true,maps:true});
+  startMission({resume:m08ShouldResume(params)});snapCamera();art.update(0,0,camera,game.player);sunShadows?.update(0,game.player,{force:true,maps:true});
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
   const templatePrep=await primeCampaignEnemyTemplates(enemyFactory,game,L,{chapter:8,compact:!!(profile.phone||profile.tablet||profile.headset||navigator.maxTouchPoints>1),headset:!!profile.headset});
   if(params.has('debug'))window.__pwEnemyTemplatePrep=templatePrep;

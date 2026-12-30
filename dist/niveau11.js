@@ -153,7 +153,7 @@ function cue(kind){
 function notice(message,seconds=3.6){$('notice').textContent=message;$('notice').style.display='block';noticeUntil=clock+seconds;}
 function showStage(index,s){
  const total=L.STAGES.length-1;
- $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.id==='surveillance'?'Évitez le balayage rouge S-19 et rejoignez le pupitre, ou neutralisez les unités.':s.hint;
+ $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.id==='surveillance'?'Évitez le balayage rouge S-19. Au pupitre, restez 3 s pendant la coupure, ou neutralisez les unités.':s.hint;
  document.body.classList.add('pw-objective-open');clearTimeout(window.__pwLigneObjective);
  window.__pwLigneObjective=setTimeout(()=>document.body.classList.remove('pw-objective-open'),6500);
  if(index>0)cue('stage');
@@ -247,9 +247,12 @@ function setupPlayer(){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m11-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission({resume=params.get('resume')!=='0'}={}){playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- mission.start({resume:params.get('resume')!=='0'});art.partner?.sync(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
+ mission.start({resume});art.partner?.sync(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';missionTime=0;shotsFired=0;hits=0;
+ // An explicit new launch consumes resume=0 only after the actual mission
+ // has started. A quality change or reload must now resume the new run.
+ if(params.get('resume')==='0')try{const url=new URL(location.href);url.searchParams.set('resume','1');history.replaceState(history.state,'',url.href);params.set('resume','1');}catch{}
 }
 function updateOrdreDefenses(){
  if(!ordreDefense&&M11_ORDRE_DEFENSES.some(p=>Math.hypot(p.x-game.player.x,p.z-game.player.z)<28))
@@ -283,7 +286,7 @@ function finishMission(){playerCover.show(false);
  $('panel-text').textContent=ENDING.text[characterId];
  const docs=Object.keys(LOGS).filter(id=>mission.reads.includes(id)).length;
  $('panel-small').textContent=`Temps ${minutes}:${seconds} · Machines neutralisées ${game.kills} · Précision ${shotsFired?Math.round(hits/shotsFired*100):0} % · Archives sauvegardées · ${ENDING.next}`;
- startButton.textContent='REJOUER LE NIVEAU 10 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
+ startButton.textContent='REJOUER LE NIVEAU 11 →';startButton.disabled=false;status.textContent='';shade.style.display='grid';shade.classList.add('ended');document.body.classList.add('pw-shaded');
  $('home').hidden=false;const debrief=addHideoutDebrief($('panel-text').parentElement,{level:11,characterId,game});$('home').onclick=()=>location.assign(debrief.href);
 }
 function missionLost(){playerCover.show(false);
@@ -520,12 +523,12 @@ function gameTick(dt){
 }
 const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
-const HOLD_LABEL={surveillance:'COUPURE DU RÉSEAU',archives:'COPIE DES ARCHIVES',confinement:'DÉSACTIVATION DU CONFINEMENT',extraction:'LIAISON AEGIS'};
+const HOLD_LABEL={surveillance:'COUPURE DU RÉSEAU','relais-a':'ISOLEMENT · RELAIS A','relais-b':'ISOLEMENT · RELAIS B','relais-c':'ISOLEMENT · RELAIS C',vannes:'OUVERTURE DES VANNES','contre-attaque':'DÉFENSE DU CORRIDOR',extraction:'LIAISON AEGIS'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
  const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z));
- combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 10 · '+(area?.label||'Vesper — La Traversée'),detail:mission.stageId==='surveillance'?(mission.scan?.locked?'S-19 · ALERTE — À COUVERT':mission.scan?.exposure>.18?'S-19 · BALAYAGE EN COURS':'VIGIE · ÉVITEZ LE BALAYAGE OU COMBATTEZ'):stageInfo?.label||''});
+ combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 11 · '+(area?.label||'Vesper — La Traversée'),detail:mission.stageId==='surveillance'?(mission.hold?.name==='surveillance'?'COUPURE DU RÉSEAU · RESTEZ AU PUPITRE':mission.scan?.locked?'S-19 · ALERTE — À COUVERT':mission.scan?.beam?.contact||mission.scan?.exposure>.18?'S-19 · BALAYAGE EN COURS':it?.id==='surveillance'?'PUPITRE · COUPER LA SURVEILLANCE':'VIGIE · ÉVITEZ LE BALAYAGE OU COMBATTEZ'):stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R1 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
@@ -648,12 +651,12 @@ function begin(){
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.partner?.sync(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
- if(completed()){startMission();}
+ if(completed()){startMission({resume:false});}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());

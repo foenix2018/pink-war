@@ -379,7 +379,7 @@ export function createStoryMap(root,api){
    api.onPlay({mode:map.mode,level:map.n,stage:r.stage,zone:d.n,zoneIndex:r.zone,ids:map.ids||null,startable:isStartable(map),story:true});return;
   }
   const d=map.d[pos.zone];
-  api.onPlay({mode:map.mode,level:map.n,stage:isStartable(map)?d.s:0,zone:d.n,zoneIndex:pos.zone,ids:map.ids||null,startable:isStartable(map),fresh:creator()&&!isStartable(map),creator:creator()});
+  api.onPlay({mode:map.mode,level:map.n,stage:isStartable(map)?d.s:0,zone:d.n,zoneIndex:pos.zone,ids:map.ids||null,startable:isStartable(map),fresh:map.n===8||creator()&&!isStartable(map),creator:creator()});
  }
  play.addEventListener('click',confirm);
 

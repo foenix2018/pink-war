@@ -73,7 +73,7 @@ import {createM14Art} from './m14-art.js?v=n14-tight-mobile-v37';
 import {batchN16StaticArt,installN16TightDrawCull} from './n16-render-optimization.js?v=n14-tight-v37';
 import {installN14SupportBudget} from './n14-support-budget.js?v=1';
 import {createConvergenceLift} from './m14-lift-pweis.js?v=1';
-import {createM14Mission} from './m14-mission.js?v=pweis-lift-1';
+import {createM14Mission} from './m14-mission.js?v=pweis-lift-1-checkpoint-optique-1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
 let arrivalWarmup=null;
@@ -151,7 +151,7 @@ function cue(kind){
 function notice(message,seconds=3.6){$('notice').textContent=message;$('notice').style.display='block';noticeUntil=clock+seconds;}
 function showStage(index,s){
  const total=L.STAGES.length-1;
- $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=s.hint;
+ $('objective').textContent=Math.min(index+1,total)+'/'+total+' · '+s.label;$('hint').textContent=/^lock-[abc]$/.test(s.id)?'Action F / R1, puis restez 2,5 s au terminal pour stabiliser la liaison optique.':s.id==='lift'?'Montez dans la cabine au niveau 44 m, approchez la commande et utilisez F / R1.':s.hint;
  document.body.classList.add('pw-objective-open');clearTimeout(window.__pwLigneObjective);
  window.__pwLigneObjective=setTimeout(()=>document.body.classList.remove('pw-objective-open'),6500);
  if(index>0)cue('stage');
@@ -240,9 +240,11 @@ function setupPlayer(){
 function lookFrom(cp){yaw=cp.yaw||0;pitch=-.04;}
 
 // ---------- Mission presentation (rules in m14-mission.js) ----------
-function startMission(){playerCover.show(false);
+function startMission({resume=params.get('resume')!=='0'}={}){playerCover.show(false);
  subtitles.length=0;subtitle=null;comms.clear();for(const it of L.INTERACTIONS)art.markDone(it.id,false);
- mission.start({resume:params.get('resume')!=='0'});art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);missionTime=0;shotsFired=0;hits=0;
+ mission.start({resume});art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';missionTime=0;shotsFired=0;hits=0;
+ // Consume an explicit fresh launch once, before a quality change or reload.
+ if(params.get('resume')==='0')try{const url=new URL(location.href);url.searchParams.set('resume','1');history.replaceState(history.state,'',url.href);params.set('resume','1');}catch{}
 }
 function clearVisuals(){
  arrivalPresentation?.reset();arrivalWarmup?.reset();
@@ -494,16 +496,16 @@ function gameTick(dt){
 }
 const armorTouch=(kind,value)=>{if(kind==='sprint'){touchSprinting=!!value;return;}if(!running||paused)return;audioReady();if(kind==='melee')meleeQueued=true;else if(kind==='charge')chargeQueued=true;else if(kind==='reload')game.reload();else if(kind==='next')game.cycleWeapon();else if(kind==='interact')interact();else if(kind==='crouch')crouchQueued=true;};
 let lastDevices='';
-const HOLD_LABEL={lift:'ASCENSEUR · MONTÉE 44 → 68 M','gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉNÉRATEUR C',breche:'DÉFENSE DE LA BRÈCHE',noyau:'NOYAU DE CONTRÔLE',resonance:'RÉSONANCE',assaut:'ASSAUT ORDRE',relais:'NEUTRALISATION DU RELAIS',extraction:'EMBARQUEMENT DES CIVILS',evacuation:'ÉVACUATION FINALE'};
+const HOLD_LABEL={'lock-a':'RELAIS OPTIQUE · A','lock-b':'RELAIS OPTIQUE · B','lock-c':'RELAIS OPTIQUE · C',lift:'ASCENSEUR · MONTÉE 44 → 68 M','gen-a':'GÉNÉRATEUR A','gen-b':'GÉNÉRATEUR B','gen-c':'GÉNÉRATEUR C',breche:'DÉFENSE DE LA BRÈCHE',noyau:'NOYAU DE CONTRÔLE',resonance:'RÉSONANCE',assaut:'ASSAUT ORDRE',relais:'NEUTRALISATION DU RELAIS',extraction:'EMBARQUEMENT DES CIVILS',evacuation:'ÉVACUATION FINALE'};
 function updateHUD(){
  (combatHud ||= mountCombatHud({aimView:()=>({camera,view,active:running&&!paused&&!reading&&!xr?.active}),characterId,onAction:armorTouch})).update(game);
- const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage];combatHud.setContext(it?.label);
+ const it=reading?null:mission.nearInteraction(),stageInfo=L.STAGES[mission.stage],hold=mission.hold;combatHud.setContext(it?.label);
  const area=L.AREAS.find(a=>a.id===L.areaAt(game.player.x,game.player.z,game.player.elevation));
- combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 14 · '+(area?.label||'Complexe ORDRE'),detail:mission.lift?.moving?'ASCENSEUR · '+mission.lift.y.toFixed(1)+' / 68 M':stageInfo?.label||''});
+ combatHud.setObjective({guided:true,guidance:levelArrow([{...L.INTERACTIONS[mission.stage],...L.guideTarget(mission.stage,game.player)}].filter(i=>i.id),{done:[],available:()=>true},game.player,yaw),label:'CHAPITRE 14 · '+(area?.label||'Complexe ORDRE'),detail:mission.lift?.moving?'ASCENSEUR · '+mission.lift.y.toFixed(1)+' / 68 M':hold?.contactRemaining!==undefined?(hold.contactEstablished?'LIAISON OPTIQUE · STABILISÉE':'RESTEZ AU TERMINAL · '+hold.contactRemaining.toFixed(1)+' S'):stageInfo?.label||''});
  $('prompt').style.display=it?'block':'none';if(it)$('prompt').textContent='F / R1 · '+it.label;
  if(clock>noticeUntil)$('notice').style.display='none';
  $('crosshair').style.filter=clock<hitUntil?'drop-shadow(0 0 7px #ffffff) brightness(3)':'';
- const hold=mission.hold,timer=$('timer');
+ const timer=$('timer');
  missionCountdown(timer,hold?{key:hold.name,title:(HOLD_LABEL[hold.name]||L.INTERACTIONS.find(i=>i.id===hold.name)?.label||'OBJECTIF'),remaining:hold.remaining}:null,{now:game.time,complete:key=>mission.done.includes(key)});
  // The N-08: health, and how much it has learnt the player's position.
  const g=mission.n08,bar=$('van');
@@ -630,12 +632,12 @@ function begin(){
  audioReady();
  if(!touchControls?.root)canvas.requestPointerLock?.().catch?.(()=>{});
 }
-function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();lookFrom(L.STAGES[mission.stage].checkpoint);lastDevices='';begin();}
+function retryMissionCheckpoint(){playerCover.show(false);shade.classList.remove('lost');subtitles.length=0;subtitle=null;comms.clear();mission.restoreCheckpoint();art.partner?.sync?.(game,mission.stage);lookFrom(L.STAGES[mission.stage].checkpoint);syncDevices();lastDevices='';begin();}
 startButton.addEventListener('click',()=>{
  audioReady();
  if(!started){startButton.disabled=true;boot();return;}
  if(shade.classList.contains('lost')){retryMissionCheckpoint();return;}
- if(completed()){startMission();}
+ if(completed()){startMission({resume:false});}
  begin();
 });
 $('doc-close').addEventListener('click',()=>closeDocument());

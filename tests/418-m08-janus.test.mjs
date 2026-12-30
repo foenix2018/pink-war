@@ -75,9 +75,12 @@ test('both heroes hear the same confirmed radio exchange before boarding, with t
   const lines=linesFor('fin',hero);
   assert.deepEqual(lines.map(l=>l.who),['voss','lylu','ghju','lylu','ghju',sphere]);
   assert.match(lines[0].text,/Canal AEGIS vérifié/);
-  assert.ok(lines.reduce((sum,line)=>sum+lineSeconds(line.text),0)+9<L.HOLDS.appel);
+  // The actual subtitle queue (including optional NOX) can outlast the fixed
+  // 30-second mechanical wait; boarding is gated by completion, not an estimate.
+  assert.ok(lines.every(line=>Number.isFinite(lineSeconds(line.text))));
  }
- assert.match(read('niveau8.js'),/if\(id==='fin'\)subtitles\.unshift\(\.\.\.lines\)/);
+ assert.equal(L.HOLDS.appel,30);
+ assert.match(read('niveau8.js'),/extractionRadioReady/);
 });
 
 

@@ -8,15 +8,15 @@ import {showMissionQuality,normalizeMissionQuality} from './mission-quality.js';
 import {noxVoiceEnabled,setNoxVoiceEnabled,speakNox} from './nox-voice.js?v=jeune-1';
 import {m03ChapterURL} from './m03-reconstruction-campaign.js?v=canonique-2';
 import {readM03ReconstructionSave,authorizeM03Restart} from './m03-reconstruction-save.js?v=checkpoint-safe-1';
-import {campaignStorySource} from './campaign-story-source.js?v=gold-beats-1-prison-cote-3';
+import {campaignStorySource} from './campaign-story-source.js?v=gold-beats-1-prison-cote-3-n08-checkpoint-1';
 import {mountCreatorSetting,chooseCreatorLaunch,fromStart,creatorEnabled} from './creator-mode.js';
 import {createShadowControl} from './shadow-options.js';
 import {chapterForMode} from './score-catalogue.js';
 import {playLabel} from './menu-play-label.js';
 import {hideoutURL,isRefugeRange,chapterURL} from './hideout-state.js';
 import {storyIntroStep,valleeURL} from './vallee-route.js?v=arrival-receipt-3';
-import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04';
-import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1-createur-1-interludes-123-prequel-jouable-gold-beats-1-prison-cote-3';
+import {readCampaignCheckpoint} from './campaign-progress.js?v=janus-04-n08-checkpoint-1';
+import {createStoryMap} from './story-map.js?v=m03-campagne-reconstruite-1-histoire-2-i2-signature-1-chute88-epilogue1-createur-1-interludes-123-prequel-jouable-gold-beats-1-prison-cote-3-n08-checkpoint-1';
 import {alerteURL,contreAttaqueURL} from './i3-recit.js';
 import {sablesCampaignURL,signatureCampaignURL} from './m21-campaign-route.js?v=interludes-123-1';
 import {readStoryMode,nextStoryChapter} from './story-map-model.js?v=histoire-2-chute88-epilogue1-prequel-jouable';
@@ -117,13 +117,14 @@ function openLigne9(page='./ligne9.html',vr=false){
   if(vr)url.searchParams.set('vr','1');
   location.assign(url.href);
 }
-function openMission(mission,{resume=false,vr=false,restart=null}={}){
+function openMission(mission,{resume=false,vr=false,restart=null,fresh=false}={}){
   loading=true;refresh();save();for(const d of document.querySelectorAll('dialog[open]'))d.close();
   const cover=createMissionLoading({mission,characterId:character});cover.set(.04,'Ouverture du secteur');
   const target=mission===8?'./niveau8.html':mission===17?'./niveau17.html':mission===18?'./niveau18.html':mission===19?'./niveau19.html':mission===20?'./niveau20.html':mission===16?'./niveau16.html':mission===15?'./niveau15.html':mission===14?'./niveau14.html':mission===13?'./niveau13.html':mission===12?'./niveau12.html':mission===11?'./niveau11.html':mission===10?'./niveau10.html':mission===9?'./niveau9.html':mission===2?'./niveau2.html':mission===3?m03ChapterURL():mission===4?'./niveau4.html':mission===6?'./niveau6.html':'./niveau1bis.html';
   const url=new URL(target,location.href);url.searchParams.set('source','campaign');url.searchParams.set('autostart','1');if(mission===3)url.searchParams.set('chapter','3');url.searchParams.set('character',character);url.searchParams.set('v',GAME_VERSION);
   const rebuilt=mission===3;
   if(rebuilt&&restart)url.searchParams.set('restart',restart);
+  else if(mission===8&&fresh)url.searchParams.set('resume','0');
   else if(resume||(rebuilt&&readM03ReconstructionSave(character)))url.searchParams.set('resume','1');
   if(mission===1)url.searchParams.set('official','1');
   if(vr)url.searchParams.set('vr','1');
@@ -243,7 +244,7 @@ async function begin(intent='play'){
     openMission(4,{resume:!!readCampaignCheckpoint(4,character),vr:intent==='vr'});return;
   }
   if(mode==='campaign8'){
-    openMission(8,{vr:intent==='vr'});return;
+    const fresh=creatorFresh===8;openMission(8,{vr:intent==='vr',resume:!fresh&&!!readCampaignCheckpoint(8,character),fresh});return;
   }
   if(mode==='campaign17'){openMission(17,{vr:intent==='vr'});return;}
   if(mode==='campaign18'){openMission(18,{vr:intent==='vr'});return;}

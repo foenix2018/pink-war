@@ -1,3 +1,4 @@
+import {readHangarTrip,hangarReturnURL,finishHangarTrip,hangarLoading} from './aegis-hangar-passage.js?v=2';
 import {createCampaignVoicePlayer} from './campaign-voice.js?v=2';
 import {createFootfallCadence} from './player-footfall-cadence.js';
 import {resetShoulderBoom,smoothShoulderBoom,shoulderClearance} from './shoulder-camera-boom.js';
@@ -37,7 +38,10 @@ import {valleyCustody,applyValleyCustody} from './vallee-custody.js';
 
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
 const hero=params.get('character')==='lylu'?'lylu':'ghju',retour=params.get('depuis')==='planque',quality=normalizeMissionQuality(params.get('quality'))||'auto';
-const custody=valleyCustody(hero,localStorage,location.search);
+const hangarTrip=readHangarTrip(sessionStorage,params,hero,'foot'),originalCustody=valleyCustody(hero,localStorage,location.search);
+const hangarReveal=hangarLoading(hangarTrip,$('load'));
+const custody=hangarTrip?.suit==='civil'?Object.freeze({...originalCustody,suit:null}):originalCustody;
+const retourPlanque=()=>hangarTrip?hangarReturnURL(hangarTrip):planqueDepuisVallee({characterId:hero,quality,renderer:params.get('renderer'),depuis:retour?'planque':'film'});
 const profil=readHideoutProfile(hero),PHASE=phase(profil.completed,maraArrived(hero,k=>localStorage.getItem(k))),SOLEIL=new T.Vector3(-.43,.20,.88).normalize();
 const SANS_ROCHE=rocheTombee(profil.completed,!!lireI3(hero).fini),PRESENTS=GARDES.filter(g=>!(SANS_ROCHE&&g.id==='roche'));
 const settings=(()=>{try{return JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};}catch{return{};}})();
@@ -106,7 +110,7 @@ function bougerPorte(dt){
 async function entrerPlanque(){
  if(leaving)return;leaving=true;clear();porteVoulue=1;audioOn();pas?.play('creak',{destination:audio?.destination,volume:.12});
  dire('Ouverture du sas…',6);await new Promise(r=>setTimeout(r,900));$('voile').classList.add('noir');await new Promise(r=>setTimeout(r,650));
- location.assign(planqueDepuisVallee({characterId:hero,quality,renderer:params.get('renderer'),depuis:retour?'planque':'film'}));
+ if(hangarTrip)finishHangarTrip(sessionStorage,hangarTrip);location.assign(retourPlanque());
 }
 function interact(){
  if(!playing||paused||parler||leaving)return;
@@ -193,7 +197,7 @@ async function boot(){
  pause=createPauseMenu({title:'La vallée',canOpen:()=>playing&&!leaving&&!parler,view:{getView:()=>view,onSelect:chooseView,canChange:()=>true},
   onPause:()=>{paused=true;footfalls.reset();pas?.pause();clear();audio?.suspend?.();},onResume:()=>{paused=false;audio?.resume?.().catch(()=>{});},
   onCheckpoint:()=>{paused=false;Object.assign(game.player,{x:d.x,z:d.z,elevation:game.traversal.height(d.x,d.z)});yaw=d.yaw;pitch=.02;},
-  onHome:()=>location.assign('./index.html'),onVR:()=>{throw Error('Le casque n’est pas pris en charge dans la vallée.');}});
+  onHome:()=>{if(hangarTrip){if(devantPorte(game.player))void entrerPlanque();else{pause.hide();dire('Retourne au seuil de la grotte pour rentrer au hangar.',5);}}else location.assign('./index.html');},onVR:()=>{throw Error('Le casque n’est pas pris en charge dans la vallée.');}});
  addEventListener('keydown',e=>{
   if(parler){if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();fermerConversation(true);}const n=Number(e.key);if(n>=1&&n<=9)$('dit-choix').children[n-1]?.click();
    if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();const L=[...$('dit-choix').children],k=Math.max(0,L.indexOf(document.activeElement));L[(k+(e.code==='ArrowDown'?1:L.length-1))%L.length].focus();}return;}
@@ -239,7 +243,7 @@ async function boot(){
     companion?.update(dt,{game,camera,active:true,escort:true,assistance:false,torchEnabled:false,tracked:false,audioContext:audio,sound:true});
     if(!interpelle&&player.z<DISTANCE_HALTE){interpelle=true;dire(halte(hero,PHASE,SANS_ROCHE),6.5);}
     if(sousTitre&&temps>sousTitre){sousTitre=0;dire('');sousTitre=0;}
-    const g=parler?null:garderPres(),b=objectif(player.z);hud.setContext(leaving||parler?'':devantPorte(player)?'Entrer dans la planque':g?'Parler · '+g.nom:'');
+    const g=parler?null:garderPres(),b=objectif(player.z);hud.setContext(leaving||parler?'':devantPorte(player)?(hangarTrip?'Rentrer au hangar':'Entrer dans la planque'):g?'Parler · '+g.nom:'');
     hudGame.state=paused?'paused':'playing';hud.update(hudGame,{calme:'zone amie, armes rangées'});hud.root.querySelector('.pw-hud-reload').disabled=true;hud.setObjective(parler?{label:''}:{label:'LA VALLÉE',detail:retour?'Prends l’air, ou reviens à la porte de la planque':'Rejoins la planque par la grotte',guided:!retour,guidance:retour?null:arrowGuidance(player,b,yaw)});
    }
    renderer.render(scene,camera);
@@ -247,8 +251,8 @@ async function boot(){
  }
  porteVoulue=0;playing=true;hud.setVisible(true);pause.setVisible(true);document.body.classList.add('en-jeu');
  if(view==='third')void loadRig();if(settings.music!==false)setScreenMusic('menu',1,undefined,{mode:'planque'});
- requestAnimationFrame(frame);etape(1,'');requestAnimationFrame(()=>requestAnimationFrame(()=>{$('load').hidden=true;}));
+ requestAnimationFrame(frame);etape(1,'');requestAnimationFrame(()=>requestAnimationFrame(()=>{$('load').hidden=true;hangarReveal?.();}));
  window.__VALLEE=Object.freeze({snapshot:()=>({playing,paused,leaving,view,yaw,x:game.player.x,z:game.player.z,y:game.player.elevation,zone:zoneCourante,gardes:gardes.length,rig:!!(rig||civil),custody,heroModel:civil?{type:'civil',...civil.snapshot()}:rig?{type:'armor',level:rig.model.equipmentLevel,visible:rig.model.root.visible}:null,companion:companion?.snapshot()??null,phase:PHASE,parler:parler?.garde.id||null,porte,info:{...renderer.info.render}}),
   tp(x,z,a=yaw,b=pitch){Object.assign(game.player,{x,z,elevation:game.traversal.height(x,z)});yaw=a;pitch=b;},view:chooseView,interact,get game(){return game;},scene,rendu});
 }
-boot().catch(error=>{console.error(error);writeText($('load-text'),'La vallée n’a pas pu s’ouvrir.');$('load-secours').hidden=false;$('load-secours').href=planqueDepuisVallee({characterId:hero,quality,renderer:params.get('renderer'),depuis:retour?'planque':'film'});});
+boot().catch(error=>{console.error(error);writeText($('load-text'),'La vallée n’a pas pu s’ouvrir.');$('load-secours').hidden=false;$('load-secours').href=retourPlanque();});
