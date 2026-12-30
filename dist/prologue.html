@@ -6,34 +6,53 @@
 <meta name="theme-color" content="#030508">
 <title>Pink Wars · Préquel · Le jour de la Chute</title>
 <link rel="icon" href="./icon.svg">
+<link rel="preload" as="image" href="./assets/prequel/animatique/ecole.webp">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#030508;color:white;font:16px system-ui}
-main{position:fixed;inset:0;display:grid;place-items:center}
-video{display:block;width:100%;height:100%;min-height:0;min-width:0;object-fit:contain}
-#panel{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;background:linear-gradient(#04060a85,#070915e6)}
+*{box-sizing:border-box}body{margin:0;background:#030508;color:#f3f5f8;font:16px system-ui;overflow:hidden}
+main{position:fixed;inset:0;display:grid;place-items:center;-webkit-user-select:none;user-select:none}
+#film{display:block;width:min(100vw,235.3vh);width:min(100vw,235.3dvh);aspect-ratio:2.353;touch-action:manipulation;transition:filter .4s}
+#film.attend{filter:brightness(.55)}
 [hidden]{display:none!important}
+#panel{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;background:linear-gradient(#04060a85,#070915e6);z-index:3}
 small{color:#ffa3c9;letter-spacing:4px;font-weight:700}
 h1{font-size:clamp(24px,5vw,62px);letter-spacing:-.04em;margin:10px 0}
 #status{color:#e1e4eb;margin:0 0 16px}
-a,button{padding:12px 19px;border-radius:28px;font:600 14px system-ui;cursor:pointer}
-a{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));text-decoration:none;color:white;background:#080b14bd;border:1px solid #ffffff44}
-button{color:#190e17;background:#ff92bf;border:0;justify-self:center}
+#legende{position:absolute;left:50%;transform:translateX(-50%);bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));width:min(88vw,860px);text-align:center;pointer-events:none;z-index:2;text-shadow:0 1px 2px #000,0 0 14px #000c}
+#qui{display:block;font-weight:750;font-size:clamp(10px,1.15vw,13px);letter-spacing:.18em;color:#ffb3d1;margin-bottom:4px}
+#dit{font-size:clamp(16px,2.05vw,25px);line-height:1.36;text-wrap:balance}
+#legende.voix #dit{font-style:italic;color:#e6eaf1}#legende.voix #qui{color:#a9b6c8}
+#carton{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0}
+#carton-1{font-size:clamp(25px,5vw,64px);font-weight:750;letter-spacing:.12em}#carton-2{margin-top:10px;color:#ffa3c9;letter-spacing:.24em;font-size:clamp(13px,1.5vw,20px)}
+#heure{position:absolute;left:max(20px,calc((100vw - 235.3vh)/2 + 26px),calc(env(safe-area-inset-left) + 12px));bottom:max(24vh,120px);font:700 clamp(17px,2.3vw,30px) ui-monospace,Menlo,monospace;letter-spacing:.08em;opacity:0;pointer-events:none;text-shadow:0 0 16px #000,0 1px 3px #000}
+#haut{position:fixed;right:max(12px,env(safe-area-inset-right));left:max(16px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;z-index:4}
+#chapitre{margin-right:auto;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#cfd6e2;text-shadow:0 0 10px #000}
+#haut a,#haut button,#play{min-height:44px;padding:11px 19px;border-radius:28px;font:600 14px system-ui;cursor:pointer;touch-action:manipulation}
+#haut a,#haut button{display:inline-flex;align-items:center;text-decoration:none;color:white;background:#080b14bd;border:1px solid #ffffff44}
+#play{color:#190e17;background:#ff92bf;border:0;justify-self:center}
+#piste{position:fixed;left:0;right:0;bottom:0;height:3px;background:#ffffff1c;z-index:4}#barre{height:100%;background:#ff92bf;transform:scaleX(0);transform-origin:left}
+.lecture #chapitre,.lecture #pause,.lecture #piste{opacity:0;transition:opacity .4s}.lecture.commandes #chapitre,.lecture.commandes #pause,.lecture.commandes #piste,.lecture #pause:focus-visible,.lecture #pause[aria-pressed=true]{opacity:1}
+body:not(.lecture) #pause,body:not(.lecture) #chapitre{visibility:hidden}
 :focus-visible{outline:3px solid white;outline-offset:3px}
+@media(orientation:portrait){#film{width:100vw;aspect-ratio:1.02;transform:translateY(-6vh)}#legende{bottom:auto;top:calc(47vh + 50vw);width:90vw}#dit{font-size:clamp(17px,4.6vw,24px)}#qui{font-size:11px}#heure{bottom:auto;top:calc(44vh - 49vw + 12px);left:18px}}
 </style>
 </head>
 <body>
 <main>
-<video id="film" playsinline controls preload="auto" poster="./assets/prequel/vesper.jpg" aria-label="Le jour de la Chute, cinématique de 88 secondes avec textes français intégrés"></video>
+<canvas id="film" role="img" aria-label="Le jour de la Chute : animatique de six minutes trente avec sous-titres français"></canvas>
+<div id="carton" hidden><div id="carton-1"></div><div id="carton-2"></div></div>
+<div id="heure" hidden></div>
+<div id="legende" hidden aria-live="polite"><strong id="qui"></strong><span id="dit"></span></div>
 <section id="panel"><small>PINK WARS · PRÉQUEL</small><h1>Le jour de la Chute</h1>
 <p id="status" role="status">Chargement du film…</p>
 <button id="play" hidden>Lire le film avec le son</button>
 <noscript>Active JavaScript pour regarder le film.</noscript></section>
-<a href="./index.html?screen=chapters" id="skip">Passer ›</a>
+<div id="haut"><span id="chapitre"></span><button id="pause" type="button" aria-pressed="false">Pause</button><a href="./index.html?screen=chapters" id="skip">Passer ›</a></div>
+<div id="piste"><div id="barre"></div></div>
 </main>
 <script type="module">
 // Mode Histoire : le film s'enchaîne avec l'arrivée dans la vallée, commandes en main. Mode « Rejouer » : retour à la carte.
 import {apresPrequel} from './vallee-route.js';
 try{const s=JSON.parse(localStorage.getItem('rosee-settings')||'{}')||{};document.getElementById('skip').href=apresPrequel(localStorage,{characterId:localStorage.getItem('pink-war-character'),quality:s.quality});}catch{}
 </script>
-<script type="module" src="./prequel-film.js?v=88-1"></script>
+<script type="module" src="./prequel-animatique.js?v=chute-animatique-1"></script>
 </body></html>
