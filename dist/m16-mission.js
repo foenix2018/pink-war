@@ -4,7 +4,7 @@ import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progressi
 import {usesStation} from './m16-objectives.js';
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
-import * as L from './m16-layout.js?v=shared-navigation-v76';
+import * as L from './m16-layout.js?v=shared-navigation-v106-asp-v107-ext-v108';
 import {createMedicalAccess} from './m16-pweis-local.js?v=1';
 const noop=()=>{};
 export function createM16Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage,campaign=false,pweisEnabled=false}={}){

@@ -69,9 +69,9 @@ import {createMissionXR,immersiveRendererPreferred} from './mission-xr.js';
 import {createGlove} from './hands.js';
 import {mountCombatHud} from './combat-hud.js?v=viseur214-charge-3';
 import {createArmorFeedback,meleeKick,MELEE_POSE} from './armor-feedback.js';
-import * as L from './m10-layout.js?v=195-veille';
-import {createM10Art} from './m10-art.js?v=195-veille-fontaine-fluide-1-hf-v1-blender-research-3-residual-v44';
-import {createM10Mission} from './m10-mission.js?v=pweis-archive-1';
+import * as L from './m10-layout.js?v=195-veille-enveloppes1';
+import {createM10Art} from './m10-art.js?v=195-veille-fontaine-fluide-1-hf-v1-blender-research-3-residual-v44-enveloppes1';
+import {createM10Mission} from './m10-mission.js?v=pweis-archive-1-enveloppes1';
 import {makeGardenNavigationRaster as makeHeightfieldNavigationRaster} from './m09-terrain-navigation.js';
 import {createArrivalModelWarmup,createArrivalShaderWarmup,primeCampaignEnemyTemplates} from './campaign-encounter-performance.js';
 let arrivalWarmup=null;
@@ -213,11 +213,13 @@ function closeDocument(){
 
 // ---------- World ----------
 function createWorld(){
- arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});
- art=createM10Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',characterId,reunion:true,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
+ const inspection=creatorMode(params)==='control';
+ if(!inspection){arrivalPresentation?.dispose();arrivalPresentation=createCampaignArrivalPresentation(T,scene,{renderer,low:low()||navigator.maxTouchPoints>1,getContext:()=>audioCtx,getListener:()=>game?.player,getYaw:()=>yaw,enabled:()=>enableAudio&&running&&!paused});}
+ art=createM10Art(T,scene,{webgpu:!!renderer.backend?.isWebGPUBackend,onPortalClose:source=>{if(enableAudio)playPortalLaser(audioCtx,'close',{source,listener:game?.player||{},yaw});},quality:low()?'low':'normal',characterId,reunion:true,inspection,accent:characterId==='lylu'?0x6fb8ff:0xff6fb4});
  art.build(L.buildCollisions());
  if(!postProps){postProps=buildResearchPost(T,L.VEILLE_POST,{x:-25,y:12+1.05,z:-72,yaw:.1});scene.add(postProps.group);researchReady=authorResearchPropsN10(T,postProps,{low:low()}).then(r=>researchReport=r);}
  const originalStats=art.stats;art.stats=()=>({...originalStats(),researchProps:researchReport});
+ if(inspection)return;
  // Head lamp of the AEGIS helmet: on automatically in the dark, L to force it.
  lamp=new T.SpotLight(0xf4f1e6,0,30,.46,.6,1.15);lamp.position.set(.12,.05,0);lamp.target.position.set(0,-.4,-6);camera.add(lamp);camera.add(lamp.target);
  const sc=document.createElement('canvas');sc.width=1024;sc.height=200;const tex=new T.CanvasTexture(sc);tex.colorSpace=T.SRGBColorSpace;
@@ -229,12 +231,12 @@ function enemyMaterials(){
  return {monster:m(0x3d4955,.62,.48),monsterFace:m(0x0b1119,.5,.4),cyan:g(0xff3a4c),rose:g(0xff4fa1),violet:g(0xff6a3d),pale:g(0xffc2c8)};
 }
 function setupPlayer(){
- collisions=L.buildCollisions();
+ collisions=L.buildCollisions({linksReady:art.envelopesReady});
  game=new ArenaGame(collisions,Math.random,traversal,characterId);game.playerCeiling=createSceneCeilingProbe(T,scene);game.reset(characterId);game.configureWeaponAccess({mode:'campaign',level:10});game.campaignArrivalPolicy=true;game.enableArmorShield();game.enableProjectedShields();
  helixVigie=createHelixVigie(T,scene,{notice});
  game.campaignPropTarget=(a,b,t,shot)=>!shot.hostile&&!shot.partner&&!shot.companion?helixVigie.hitbox(a,b,t):null;
  game.onCampaignPropImpact=()=>helixVigie.impact(game);
- mission=createM10Mission({game,characterId,hooks:{
+ mission=createM10Mission({game,characterId,linksReady:art.envelopesReady,hooks:{
   setObstacles:list=>{collisions=list;},openPortal:(x,y,z,o)=>{lastPortalSource={x,y,z};},setDoor:(id,open)=>art.setDoor(id,open),setLine:on=>art.setLine(on),adapt:spot=>art.adapt(spot),
   cue,notice:text=>notice(text,4),say,stage:showStage,finish:finishMission,clear:clearVisuals,read:id=>{lastClues=enquete.read(id);}}});
  const lylu=characterId==='lylu',mat=(c,r=.5,m=.5)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}),glow=c=>new T.MeshBasicMaterial({color:c,toneMapped:false});
@@ -640,7 +642,7 @@ async function boot(){
   bootStep='décor';status.textContent='Chargement des Couronne HELIX de Blender…';
   traversal=L.createTraversal();
   traversal.navigation.rasterizeSolid=makeHeightfieldNavigationRaster(traversal.navigation.surface);
-  scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
+  scene=new T.Scene();camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,.06,3600);scene.add(camera);if(creatorMode(params)!=='control')enemyDestructionFX=createEnemyDestructionFX(T,scene,{camera,low:low()||profile.phone||profile.headset,maxDeaths:7,onSound:(kind,source)=>robotShutdownAudio.play(kind,source)});
   createWorld();
   await Promise.all([art.ready,researchReady]);
   if(creatorMode(params)==='control'){

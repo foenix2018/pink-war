@@ -15,7 +15,7 @@ const profile={completed:[13]};const journal=s=>historyForHero(profile,s)[0].tex
 const intro=()=>m14('intro','lylu').map(x=>x.text).join(' ');
 test('Legacy/unknown save: no invented rescue, no spoilers, unchanged N14 objective',()=>{
  const s=storage();use(s);assert.equal(prisonStoryStatus(s),'unknown');assert.equal(prisonHistorySuffix(s),'');
- assert.doesNotMatch(journal(s),/capturée|Goéland|Trois détenus/);assert.doesNotMatch(brief(),/évacués/);assert.doesNotMatch(intro(),/trois personnes/);assert.match(brief(),/code PINK/);
+ assert.doesNotMatch(journal(s),/capturée|Shaheen|Trois détenus/);assert.doesNotMatch(brief(),/évacués/);assert.doesNotMatch(intro(),/trois personnes/);assert.match(brief(),/code PINK/);
  assert.equal(pendingCampaignBeat(progress(14),s),null);
 });
 test('Capture in progress: distinguish journal from completed rescue, keep N14 pending',()=>{

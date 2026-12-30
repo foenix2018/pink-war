@@ -66,13 +66,13 @@ export function mountN16GPUResidency(T,renderer,scene,root,options={}){
  });
  for(const [g,e] of uses)if(e.eligible&&!e.bounds.isEmpty()&&attributes(g).every(a=>attributeOwners.get(a)===1))led.add(g,'geometry',e.bounds,bytes(g));
  for(const [t,e] of textureUses)if(e.eligible&&!e.bounds.isEmpty()&&allowedTexture(t))led.add(t,'texture',e.bounds,textureBytes(t));
- const original=renderer.renderBufferDirect;let stamp=0,active=true;
+ const original=renderer.renderBufferDirect;let stamp=0,active=true;const terrainTilesSeen=new Set();
  const wrapped=function(camera,scene,geometry,material,object,group){
-  if(active){led.touch(geometry,stamp);if(material)for(const key of maps){const tex=material[key];if(tex)led.touch(tex,stamp);}}
+  if(active){if(object?.userData?.n16TerrainTile)terrainTilesSeen.add(geometry);led.touch(geometry,stamp);if(material)for(const key of maps){const tex=material[key];if(tex)led.touch(tex,stamp);}}
   return original.call(this,camera,scene,geometry,material,object,group);
  };
  renderer.renderBufferDirect=wrapped;
- return {begin(p,enabled=true){active=enabled;if(!enabled)return;stamp=(options.now||(()=>performance.now()))();led.sweep(p,renderer.info.memory,stamp);},stats:()=>({enabled:true,...led.stats()}),dispose(){active=false;led.clear();if(renderer.renderBufferDirect===wrapped)renderer.renderBufferDirect=original;}};
+ return {begin(p,enabled=true){active=enabled;if(!enabled)return;stamp=(options.now||(()=>performance.now()))();const memory=renderer.info.memory;if(memory.geometries<terrainTilesSeen.size)terrainTilesSeen.clear();const terrainGeometryAliases=Math.max(0,terrainTilesSeen.size-1);led.sweep(p,{geometries:Math.max(0,memory.geometries-terrainGeometryAliases),textures:memory.textures},stamp);},stats:()=>({enabled:true,terrainAliases:Math.max(0,terrainTilesSeen.size-1),...led.stats()}),dispose(){active=false;terrainTilesSeen.clear();led.clear();if(renderer.renderBufferDirect===wrapped)renderer.renderBufferDirect=original;}};
 }
 
 // Some imported actors own per-instance mixers, instanced replacement buffers

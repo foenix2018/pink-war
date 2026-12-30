@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><script src="./pw-diag.js?v=1"></script>
+<meta charset="utf-8"><script src="./pw-diag.js?v=1-n09-context2"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="mobile-fit.js?v=mobile-fit-3"></script>
 <title>Pink Wars — 09 Les Jardins suspendus</title>
 <meta name="description" content="Les Jardins suspendus : complexe Biotech ORDRE / HELIX, serres, cascades, réunion de GHJU et LYLU, cœur JANUS et extraction AEGIS. Scène Blender, moteur WebGPU.">
@@ -93,7 +93,7 @@ decorateShade(document.getElementById('shade'),{mission:9,characterId:new URLSea
 const lylu=new URLSearchParams(location.search).get('character')==='lylu';
 document.getElementById(lylu?'pick-lylu':'pick-ghju').setAttribute('aria-current','true');
 if(lylu)document.getElementById('compat').href='./niveau9.html?character=lylu&renderer=webgl';
-import('./niveau9.js?v=r1-v84-replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-calcul-visee-1-jardins-fluide-1-optique-1-blender-objects-3-pweis1-cycle-1-motion-committed-1-hero-reveal-v43-residual-v44-feel-v80').catch(error=>{
+import('./niveau9.js?v=r1-v84-replay-pair-1-ordre-1-jambes-1-equipement-5-renforts-couvert-3p2-hero-escort-1-couvert-3p3-pause-restart-1-accroupi-fixe-1-viseur214-nano-v2-plafond-1-visee-1-calcul-visee-1-jardins-fluide-1-optique-1-blender-objects-3-pweis1-cycle-1-motion-committed-1-hero-reveal-v43-residual-v44-feel-v80-n9verrieres1-bassins1-massifs2-context2').catch(error=>{
  const status=document.getElementById('status'),button=document.getElementById('start');
  if(status)status.textContent='Erreur de chargement : '+(error?.message||String(error))+' — essaye le mode compatibilité WebGL.';
  if(button){button.disabled=false;button.textContent='RECHARGER';button.addEventListener('click',()=>location.reload());}

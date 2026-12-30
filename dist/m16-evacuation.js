@@ -15,7 +15,7 @@ import {createRefugeHeroTextureLoader} from './refuge-hero-textures.js';
 import {createEnemyFactory} from './enemies.js';
 import {createCompanionModel} from './companion-model.js';
 import {creerSonsChute} from './ile-reacteurs.js';
-import {evacPlan,EVAC_DURATION,localWorld,PORTAL_SITES} from './m16-evacuation-plan.js';
+import {evacPlan,EVAC_DURATION,localWorld,PORTAL_SITES} from './m16-evacuation-plan.js?v=91-shaheen';
 import {readEvacuation,markEvacuationSeen,readEvacuationMediaTime,markEvacuationMediaTime} from './m16-evacuation-route.js?v=85';
 import {addHideoutDebrief} from './hideout-links.js';
 import {starterWeaponIndex} from './game-logic.js';
@@ -53,7 +53,7 @@ const ROTORS={'rotor-1':[-3.1,-2.7,1],'rotor-2':[3.1,-2.7,-1],'rotor-3':[-3.1,2.
 // Original harnais is duplicated from the actual Blender drone; use the
 // existing island sling cable dimensions/renderer. No new model or mesh asset.
 function fitHarness(){
- const original=aircraft.pieces.get('harnais');if(!original)throw Error('Harnais Goéland absent');
+ const original=aircraft.pieces.get('harnais');if(!original)throw Error('Harnais Shaheen absent');
  const material=new T.MeshStandardMaterial({color:0x2a2d33,roughness:.62,metalness:.55}),geometry=new T.CylinderGeometry(.014,.014,1,8);
  return [-.78,.78].map((x,i)=>{
   const group=i===0?original:original.clone(true);if(i)aircraft.group.add(group);
@@ -152,7 +152,7 @@ function drawAt(time,dt=1/25){
 function frame(now){
  if(ended)return;raf=requestAnimationFrame(frame);if(document.hidden){last=0;return;}
  const elapsed=last?Math.max(0,(now-last)/1000):1/60;last=now;t=Math.min(EVAC_DURATION,t+elapsed);
- try{drawAt(t,Math.min(.08,elapsed));if(t>=EVAC_DURATION)finish();}catch(e){console.error('Goéland / rendu',e);finish();}
+ try{drawAt(t,Math.min(.08,elapsed));if(t>=EVAC_DURATION)finish();}catch(e){console.error('Shaheen / rendu',e);finish();}
 }
 async function boot(){
  try{
@@ -181,6 +181,6 @@ async function boot(){
   $('loading').hidden=true;
   if(capture){window.__PW_EVAC={duration:EVAC_DURATION,renderAt:drawAt,stats:()=>({duration:EVAC_DURATION,ready:true,mission:state.mission,aircraft:aircraft.group.name,parkedBlenderMatches:art.matched,actors:actors.map(a=>a.character.id),robots:robots.length,state})};}
   else {audioStart();raf=requestAnimationFrame(frame);}
- }catch(e){if(ended)return;console.error('Goéland / préparation',e);$('loading-text').textContent='La séquence ne peut pas être affichée. Passer pour accéder au compte rendu.';$('progress').hidden=true;if(capture)window.__PW_EVAC_ERROR=String(e);}
+ }catch(e){if(ended)return;console.error('Shaheen / préparation',e);$('loading-text').textContent='La séquence ne peut pas être affichée. Passer pour accéder au compte rendu.';$('progress').hidden=true;if(capture)window.__PW_EVAC_ERROR=String(e);}
 }
 if(state.mission&&state.seen)finish();else void boot();

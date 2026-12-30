@@ -9,7 +9,7 @@ CENTRE=(-5.6,-2.8,26.4);DMAX=40;SALE=.7;MOUILLE=.12;EXPO=3.2;COUPE=.8
 AX,AZ=0.,29.7                      # pied du cerisier
 G=[]
 # Chaises de la terrasse du réfectoire : dossier côté allée, pas contre la table.
-TOURNE=[(x+.72*np.cos(i*2.09+x),z+.72*np.sin(i*2.09+x),-4.603,-3.6,float(1.5*np.pi-(i*2.09+x)),.25,.29) for x,z in((13.0,33.6),(16.2,34.6),(22.6,33.9),(24.2,31.9)) for i in range(3)]
+TOURNE=[(x+.72*np.cos(i*2.09+x),z+.72*np.sin(i*2.09+x),-4.603,-3.6,float(1.5*np.pi-(i*2.09+x)),.25,.29) for x,z in((13.0,33.6),(16.2,34.6)) for i in range(3)]
 def branche(k,mat,P,R_,n=9):
     """tube effilé le long d'une ligne, écorce d'un seul tenant"""
     P=np.array(P,float);m=len(P);t=np.gradient(P,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True);u=np.cross(t[0],[.3,.1,.9]);A=np.arange(n+1)/n*2*np.pi;V=np.zeros((m,n+1,3));N=V.copy()
@@ -168,10 +168,10 @@ def allee(k,rg):
             else: bidon(k,u,Y,42.58,'orangem',.88,.29)
     for x in(-24.6,-12.6,8.6): banc(k,x,37.55,2.2,-1)
     for x in(-26.2,-3.4,12.4): cachepot(k,x,Y,37.5,.25,rg,.46,'terren');buisson(k,x,Y+.80,37.5,.34,1.15,rg,24)
-    cadre(k,'affrefuge',(-26.705,Y+1.9,39.0),(1,0,0),.9,1.28,'noir',.0,False);[lit_camp(k,-24.4 if 0 else -26.2,Y,40.9,0,rg,True) for _ in(0,)];herisson(k,18.9,Y,38.2,.60);cadre(k,'affaegis',(-26.705,Y+1.9,40.6),(1,0,0),.9,1.28,'noir',.0,False)
+    cadre(k,'affrefuge',(-26.705,Y+1.9,39.0),(1,0,0),.9,1.28,'noir',.0,False);herisson(k,18.9,Y,38.2,.60);cadre(k,'affaegis',(-26.705,Y+1.9,40.6),(1,0,0),.9,1.28,'noir',.0,False)
 def terrasse(k,rg):
     k.boite('noir',18.4,Y+2.92,28.52,4.0,.36,.07,.010,seg=2);lettres(k,'laiton','RÉFECTOIRE',(18.4,Y+2.93,28.558),(0,0,1),.19,.014);k.boite('led',18.4,Y+2.735,28.54,3.7,.010,.03,0)
-    for x,z in((13.0,33.6),(16.2,34.6),(22.6,33.9),(24.2,31.9)):
+    for x,z in((13.0,33.6),(16.2,34.6)):
         k.cyl('noyer',(x,Y+.715,z),(x,Y+.755,z),.46,n=36,ch=.012);k.cyl('acierb',(x,Y+.02,z),(x,Y+.715,z),.028,n=14);k.cyl('acierb',(x,Y,z),(x,Y+.02,z),.26,n=28,ch=.006);k.cyl('guirl',(x,Y+.757,z),(x,Y+.84,z),.035,.042,n=14)
         for i in range(3): a=i*2.09+x;chaise(k,x+.72*np.cos(a),z+.72*np.sin(a),float(np.arctan2(np.cos(a),np.sin(a))) if 0 else float(np.pi/2-a+np.pi),'noyer',None,Y)
     A=[(11.2,Y+2.75,29.4),(19.0,Y+2.55,29.4),(19.0,Y+2.45,36.2),(11.2,Y+2.65,36.2)];bache(k,*A,'bachev',.32);[k.cyl('alub',(a_[0],Y,a_[2]),tuple(a_),.026,n=10) for a_ in A];[baladeuse(k,x_,Y+1.95,z_) or k.cyl('noir',(x_,Y+2.15,z_),(x_,Y+2.42,z_),.008,n=6) for x_,z_ in((13.0,33.0),(16.6,33.4))]
@@ -210,7 +210,7 @@ def lumieres(g):
     [lampe(g,(x,Y+1.95,z),20,(1,.72,.42),.05) for x,z in((13.0,33.0),(16.6,33.4))];g['surface']((9.6,Y+1.84,27.8),(6.8,Y+1.0,30.),24,(.86,.92,1),.28,.2);g['surface']((-8.42,Y+1.84,26.28),(-4,Y+1.0,30.),24,(.86,.92,1),.28,.2)
     for x,_,_ in DEV: g['surface']((x,Y+2.77,42.84),(x,Y,42.3),9,(1,.76,.5),3.0,.04);[lampe(g,(x+e*1.62,Y+1.86,42.78),7,(1,.72,.42),.05) for e in(-1,1)]
     for x0,x1 in((-26.6,-22.7),(-18.8,-10.9),(-7.0,.3),(4.2,12.1),(16.1,19.7)): g['surface'](((x0+x1)/2,Y+2.88,41.76),((x0+x1)/2,Y,41.9),2.6*(x1-x0),(1,.78,.54),x1-x0-.2,.04)
-    for x,z in((13.0,33.6),(16.2,34.6),(22.6,33.9),(24.2,31.9)): lampe(g,(x,Y+.90,z),3,(1,.62,.30),.04)
+    for x,z in((13.0,33.6),(16.2,34.6)): lampe(g,(x,Y+.90,z),3,(1,.62,.30),.04)
     # cerisier : lune par le puits, projecteurs au pied, liseré du bac
     g['surface']((0,12.5,29.7),(0,-4,29.7),1500,(.66,.62,.84),6,6)
     for i in range(6): a=i*np.pi/3+.3;g['surface']((AX+2.0*np.cos(a),Y+.66,AZ+2.0*np.sin(a)),(AX+1.2*np.cos(a),Y+5,AZ+1.2*np.sin(a)),26,(1,.80,.70),.22,.22)

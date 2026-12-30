@@ -9,7 +9,7 @@ export async function prepareN15Residual(T,scene,{low,onProgress=()=>{},fetchTim
  try{
   const {GLTFLoader}=await import('./vendor/s19-gltf-loader.js');
   const tag=low?'compact':'full',base=new URL('./assets/m15/obj/',import.meta.url);
-  const manifest=await fetchCampaignAsset(new URL('n15-residual-'+tag+'.json',base),{signal:controller.signal,timeout:fetchTimeout,read:r=>r.json()});
+  const manifest=await fetchCampaignAsset(new URL('n15-residual-'+tag+'.json?v=99-clinical',base),{signal:controller.signal,timeout:fetchTimeout,read:r=>r.json()});
   const byAsset=new Map();for(const [key,r] of Object.entries(manifest.audit)){if(!byAsset.has(r.asset))byAsset.set(r.asset,[]);byAsset.get(r.asset).push([key,r]);}
   const names=[...byAsset.keys()];
   function assemble(parts,source,key){
@@ -26,7 +26,7 @@ export async function prepareN15Residual(T,scene,{low,onProgress=()=>{},fetchTim
   // Like N16, overlap only compressed downloads; retain a single decoded
   // source scene at a time. No change to authored geometry or collision state.
   // The largest terrain shard may be 1.8 MB: allow enough time for cellular.
-  await orderedShardDownload(names,name=>fetchCampaignAsset(new URL(name,base),{signal:controller.signal,timeout:fetchTimeout}),async(name,downloaded,index,total)=>{
+  await orderedShardDownload(names,name=>fetchCampaignAsset(new URL(name+(name.includes('blue-lab-hardware')||name.includes('family-memory-physical')?'?v=99-clinical':''),base),{signal:controller.signal,timeout:fetchTimeout}),async(name,downloaded,index,total)=>{
    let bytes=downloaded;
    if(String.fromCharCode(...new Uint8Array(bytes,0,4))!=='glTF'){
     if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

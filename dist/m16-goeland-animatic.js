@@ -1,8 +1,8 @@
-// N16 — montage illustré Goéland V2, strictement sans voix ni musique.
+// N16 — montage illustré Shaheen V3, strictement sans voix ni musique.
 // The 3D original is intentionally not imported by this lightweight player.
-import {EVAC_LINES,EVAC_DURATION} from './m16-evacuation-plan.js';
+import {EVAC_LINES,EVAC_DURATION} from './m16-evacuation-plan.js?v=91-shaheen';
 export const GOELAND_ANIMATIC_SECONDS=EVAC_DURATION;
-export const GOELAND_ANIMATIC_SRC=new URL('./assets/films/m16-goeland-animatic-v2.mp4',import.meta.url).href;
+export const GOELAND_ANIMATIC_SRC=new URL('./assets/films/m16-goeland-animatic-v2.mp4?v=91-shaheen',import.meta.url).href;
 export function evacuationPresentation(state,search=''){
  const q=new URLSearchParams(search);
  if(state.mission&&state.seen)return 'seen';
@@ -17,7 +17,7 @@ const timeOf=video=>Number.isFinite(video.currentTime)?Math.max(0,video.currentT
 export function mountGoelandVideo(doc,{src=GOELAND_ANIMATIC_SRC,resumeAt=0,sound=true,onFinish=()=>{},onFallback=()=>{},onPosition=()=>{},stallMs=12000,now=()=>performance.now()}={}){
  const win=doc.defaultView||globalThis,$=id=>doc.getElementById(id);
  const actions=$('evac-actions'),skip=$('skip'),loading=$('loading'),progress=$('progress'),loadingText=$('loading-text'),sub=$('sub');
- const video=doc.createElement('video');video.id='pw-goeland-video';video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');video.setAttribute('aria-label','Le Goéland : séquence illustrée sans voix ni musique');video.controls=false;video.preload='auto';video.disablePictureInPicture=true;
+ const video=doc.createElement('video');video.id='pw-goeland-video';video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');video.setAttribute('aria-label','Le Shaheen : séquence illustrée sans voix ni musique');video.controls=false;video.preload='auto';video.disablePictureInPicture=true;
  const style=doc.createElement('style');style.textContent=`
  body.pw-goeland-video-active #world,body.pw-goeland-video-active .bar{display:none!important}
  #pw-goeland-video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#050609;z-index:1;pointer-events:none}

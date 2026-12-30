@@ -1,4 +1,4 @@
-import {eligibleN16Residual,geometryKey} from './m16-residual-rules.js?v=2';
+import {eligibleN16Residual,geometryKey} from './m16-residual-rules.js?v=2-104';
 import {orderedShardDownload,fetchN16Asset} from './n16-startup-budget.js';
 const keyFor=o=>geometryKey(o.geometry)+(Array.isArray(o.material)?'_m'+o.material.length:'_s');
 function freeSource(s){const geometries=new Set(),materials=new Set(),textures=new Set();s?.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:o.material?[o.material]:[]){materials.add(mat);for(const v of Object.values(mat))if(v?.isTexture)textures.add(v);}});geometries.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());textures.forEach(x=>x.dispose());}
@@ -9,7 +9,7 @@ export async function prepareN16Residual(T,scene,{low,onProgress=()=>{}}){
  try{
   const {GLTFLoader}=await import('./vendor/s19-gltf-loader.js');
   const tag=low?'compact':'full',base=new URL('./assets/m16/obj/',import.meta.url);
-  const manifest=await fetchN16Asset(new URL('n16-residual-'+tag+'.json',base),{signal:controller.signal,read:r=>r.json()});
+  const manifest=await fetchN16Asset(new URL('n16-residual-'+tag+'.json?v=101-blender',base),{signal:controller.signal,read:r=>r.json()});
   const names=[...new Set(Object.values(manifest.audit).map(r=>r.asset))];
   function assemble(parts,source,key){
    const geometries=parts.map(part=>{const n=source.getObjectByName(part.node);if(!n?.isMesh)throw Error('No Blender source '+part.node);const g=n.geometry.clone().applyMatrix4(n.matrixWorld);return {g,slot:part.materialIndex};});
@@ -24,7 +24,7 @@ export async function prepareN16Residual(T,scene,{low,onProgress=()=>{}}){
   }
   // Bounded prefetch of compressed shards; decompress and assemble serially.
   // Never retain multiple decoded source scenes at once.
-  await orderedShardDownload(names,name=>fetchN16Asset(new URL(name,base),{signal:controller.signal}),async(name,downloaded,index,total)=>{
+  await orderedShardDownload(names,name=>fetchN16Asset(new URL(name+(name.includes('archive-reader-hardware')||name.includes('operator-fixtures')?'?v=101-blender':''),base),{signal:controller.signal}),async(name,downloaded,index,total)=>{
    let bytes=downloaded;
    if(String.fromCharCode(...new Uint8Array(bytes,0,4))!=='glTF'){
     if(typeof DecompressionStream!=='undefined')bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

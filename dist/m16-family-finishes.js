@@ -28,7 +28,7 @@ export const M16_FAMILY_MODELS=Object.freeze(Object.fromEntries([
  ['evac-0','soute-aegis',Math.PI/2],
  ['access-0','controle-sas',Math.PI/2],['archives-0','conservation-bobines',0],
  ['archives-1','consultation-famille',Math.PI],['archives-2','registre-transferts',Math.PI],
-].map(([key,name,yaw])=>['s16-'+key+'-furn',{asset:new URL('./assets/m16/'+name+'.pwm.gz',import.meta.url),yaw}])));
+].map(([key,name,yaw])=>['s16-'+key+'-furn',{asset:new URL('./assets/m16/'+name+'.pwm.gz?v=101-blender',import.meta.url),yaw}])));
 
 // Fit panels only on faces with a real wall. Door segments and glazing are deliberately excluded.
 export function planFamilyFinishes(space){

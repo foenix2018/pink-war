@@ -185,6 +185,8 @@ let fireZoomBlend=0;
 let crouchCameraBlend=0, currentSprinting=false, aimBlend=0, aiming=false, mouseAim=false;
 const aimPointers=new Set();
 let touchAimLatched=false;
+let aimHoldTimer=0,aimFpsMode=false,aimHoldPointer=null,aimTouchId=null;
+function cancelArenaAimHold(){clearTimeout(aimHoldTimer);aimHoldTimer=0;aimHoldPointer=null;aimTouchId=null;}
 const persist = () => { try { localStorage.setItem('rosee-settings', JSON.stringify(settings)); } catch {} };
 const timeString = time => `${String(Math.floor(time / 60)).padStart(2, '0')}:${String(Math.floor(time % 60)).padStart(2, '0')}`;
 
@@ -263,7 +265,7 @@ function resetInput() {
   combatHud?.reset();armorFx?.clearMeleeTrails?.();touchSprinting=false;
   vr?.desktopGamepads?.reset();
   if(vr&&vr.mode!=='xr'){vr.previous?.clear();vr.desktopPadKey=null;}
-  meleeQueued=chargeQueued=false;keys.clear(); firingPointers.clear(); aimPointers.clear();touchAimLatched=false; firePressQueued=false; mouseAim=false; aiming=false; aimBlend=0;fireZoomBlend=0; document.body.classList.remove('scoped','aiming'); $('aim-button')?.setAttribute('aria-pressed','false'); jumpQueued = false;touchJumpPointers.clear();jetpackAudio.stop();pickupQueued = false;crouchQueued=false; canvasPointer = null; lastDrag = null;touchOrbit.reset();
+  meleeQueued=chargeQueued=false;keys.clear(); firingPointers.clear(); aimPointers.clear();cancelArenaAimHold();touchAimLatched=false; firePressQueued=false; mouseAim=false; aiming=false; aimBlend=0;fireZoomBlend=0; document.body.classList.remove('scoped','aiming'); $('aim-button')?.setAttribute('aria-pressed','false'); jumpQueued = false;touchJumpPointers.clear();jetpackAudio.stop();pickupQueued = false;crouchQueued=false; canvasPointer = null; lastDrag = null;touchOrbit.reset();
   for (const s of [move, look]) { s.x = 0; s.y = 0; s.id = null; }
   for (const id of ['move-stick', 'look-stick']) $(id).querySelector('.joystick-knob').style.transform = '';
   $('fire-button').classList.remove('firing');
@@ -291,9 +293,11 @@ function freeTouchControls(){
   for (const s of [move, look]) { s.x = 0; s.y = 0; s.id = null; }
   for (const id of ['move-stick', 'look-stick']) { const knob = $(id)?.querySelector('.joystick-knob'); if (knob) knob.style.transform = ''; }
   if(touchOrbit.active){touchOrbit.reset();canvasPointer=null;lastDrag=null;}
-  firingPointers.clear(); aimPointers.clear();touchJumpPointers.clear(); $('fire-button')?.classList.remove('firing');
+  firingPointers.clear(); aimPointers.clear();cancelArenaAimHold();touchJumpPointers.clear(); $('fire-button')?.classList.remove('firing');
 }
-for (const type of ['touchend', 'touchcancel']) document.addEventListener(type, e => { if (e.touches.length === 0) freeTouchControls(); }, { passive: true, capture: true });
+// Respect the original touch independently of its PointerEvent ID, even if a second thumb stays on the stick.
+document.addEventListener('touchstart',e=>{if(aimTouchId===null){const t=Array.from(e.changedTouches||[]).find(t=>$('aim-button').contains(t.target));if(t)aimTouchId=t.identifier;}},{passive:true,capture:true});
+for (const type of ['touchend', 'touchcancel']) document.addEventListener(type, e => { if(aimTouchId!==null&&Array.from(e.changedTouches||[]).some(t=>t.identifier===aimTouchId))cancelArenaAimHold();if (e.touches.length === 0) freeTouchControls(); }, { passive: true, capture: true });
 for (const type of ['blur', 'pagehide', 'orientationchange']) window.addEventListener(type, freeTouchControls);
 document.addEventListener('visibilitychange', () => { if (document.hidden) freeTouchControls(); });
 $('fire-button').addEventListener('pointerdown', e => { if (phase !== 'playing') return; e.preventDefault(); audioReady(); firePressQueued=true; firingPointers.add(e.pointerId); try { e.target.closest('button').setPointerCapture(e.pointerId); } catch {} $('fire-button').classList.add('firing'); });
@@ -317,16 +321,17 @@ $('crouch-button').addEventListener('click',()=>{if(phase==='playing'&&performan
 $('pickup-button').addEventListener('click', () => { if(phase === 'playing')pickupQueued = true; });
 // Appui LONG sur le viseur en 3e personne = vue FPS visée ; un nouvel appui = retour à la posture normale (3e personne). Appui bref : inchangé.
 // La préférence de vue enregistrée n'est pas touchée (bascule temporaire).
-let aimHoldTimer=0,aimFpsMode=false;
 $('aim-button').addEventListener('pointerdown',e=>{if(phase!=='playing')return;e.preventDefault();
   if(e.pointerType==='touch'&&!game.weapon.melee){
+    if(aimHoldPointer!==null&&aimHoldPointer!==e.pointerId)return;
+    aimHoldPointer=e.pointerId;
     if(aimFpsMode){aimFpsMode=false;if(view==='fps'&&!vr?.active){selectView('third',false);touchAimLatched=false;return;}}
     touchAimLatched=!touchAimLatched;
     clearTimeout(aimHoldTimer);
     aimHoldTimer=setTimeout(()=>{aimHoldTimer=0;if(phase==='playing'&&view==='third'&&!vr?.active&&!game.weapon.melee){selectView('fps',false);aimFpsMode=true;touchAimLatched=true;try{navigator.vibrate?.(18);}catch{}}},420);
   }else aimPointers.add(e.pointerId);
   try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}});
-for(const type of ['pointerup','pointercancel','lostpointercapture'])$('aim-button').addEventListener(type,e=>{clearTimeout(aimHoldTimer);aimHoldTimer=0;aimPointers.delete(e.pointerId);});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])$('aim-button').addEventListener(type,e=>{if(e.pointerId===aimHoldPointer)cancelArenaAimHold();aimPointers.delete(e.pointerId);});
 $('jump-button').addEventListener('pointerdown', e => { if (phase !== 'playing') return; e.preventDefault(); audioReady(); jumpQueued=true;touchJumpPointers.add(e.pointerId);try{e.currentTarget.setPointerCapture(e.pointerId);}catch{} });
 for(const type of ['pointerup','pointercancel','lostpointercapture'])$('jump-button').addEventListener(type,e=>touchJumpPointers.delete(e.pointerId));
 $('jump-button').addEventListener('click', e => { if (e.detail === 0 && phase === 'playing') jumpQueued = true; });

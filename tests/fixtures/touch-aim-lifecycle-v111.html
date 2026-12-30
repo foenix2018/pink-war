@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><canvas id="host" width="852" height="393"></canvas><script type="module">
+import {createPinkWarsTouch,AIM_HOLD_MS} from '/dist/level2-input.js';
+const host=document.querySelector('#host'),calls=[];let view='third';
+const controls=createPinkWarsTouch(host,{onAimView(action){calls.push(action);if(action==='enter'&&view==='third'){view='fps';return true}if(action==='exit'&&view==='fps'){view='third';return true}return false}});
+window.aimHarness={button:controls.root.querySelector('[data-m02=aim]'),controls,calls,get view(){return view},get aim(){return controls.state.aim},delay:AIM_HOLD_MS};
+</script>

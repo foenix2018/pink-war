@@ -2,7 +2,7 @@ import {EVAC_PAD as P} from './m16-evac-plan.js';
 // Original héliport of N16; Goéland arrives from outside the stage.
 export const EVAC_DURATION=28;
 export const EVAC_SHOTS=Object.freeze([{id:'portails',start:0,end:2.8},{id:'armee',start:2.8,end:5.25},{id:'ghju',start:5.25,end:7.9},{id:'lylu',start:7.9,end:9.75},{id:'gaby-course',start:9.75,end:11.5},{id:'couverture',start:11.5,end:13.6},{id:'arrimage',start:13.6,end:17.2},{id:'envol',start:17.2,end:22.3},{id:'plongee',start:22.3,end:28}]);
-export const EVAC_LINES=Object.freeze([{start:5.4,end:7.75,who:'GHJU',text:'LYLU… ils sont trop nombreux !'},{start:7.96,end:9.65,who:'LYLU',text:'Goéland ! On arrive !'},{start:9.9,end:11.45,who:'GABY',text:'Cours, je te suis !'},{start:11.65,end:13.25,who:'GABY',text:'On vous couvre !'},{start:14.05,end:16.5,who:'CARA',text:'Allez ! On vous rejoint !'}]);
+export const EVAC_LINES=Object.freeze([{start:5.4,end:7.75,who:'GHJU',text:'LYLU… ils sont trop nombreux !'},{start:7.96,end:9.65,who:'LYLU',text:'Shaheen ! On arrive !'},{start:9.9,end:11.45,who:'GABY',text:'Cours, je te suis !'},{start:11.65,end:13.25,who:'GABY',text:'On vous couvre !'},{start:14.05,end:16.5,who:'CARA',text:'Allez ! On vous rejoint !'}]);
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>{t=clamp(t);return t*t*(3-2*t);},mix=(a,b,u)=>a+(b-a)*u;
 export function localWorld(x,y,z){return [P.x+x,P.h+y,P.z+z];}
 export const PORTAL_SITES=Object.freeze([-4.4,0,4.4].map((x,i)=>({x,z:-22-i*.16,start:i*.3-.25,id:'evac-breach-'+i})));

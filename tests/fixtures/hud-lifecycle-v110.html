@@ -1,0 +1,7 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script type="importmap">{"imports":{"three":"/dist/vendor/three.module.min.js","three/addons/":"/dist/vendor/addons/"}}</script></head><body><div id="engine-controls"><button id="fire-button">Tir</button><button id="sentinel">Après</button></div><script type="module">
+import {mountCombatHud,getActiveCombatHud} from '/dist/combat-hud.js';
+import {WEAPONS,starterWeaponIndex} from '/dist/game-logic.js';
+import {routeControllerEdges} from '/dist/controller-journal.js';
+let fireClicks=0;document.querySelector('#fire-button').addEventListener('click',()=>fireClicks++);
+window.hudHarness={mountCombatHud,getActiveCombatHud,WEAPONS,starterWeaponIndex,routeControllerEdges,get fireClicks(){return fireClicks}};
+</script></body></html>

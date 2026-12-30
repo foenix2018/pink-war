@@ -137,7 +137,7 @@ function placerCamera(dt,vise){
 }
 
 // ---- largage et chute
-const COMPTE=[[.4,'Le Goéland est sur l’île. ORDRE nous a déjà vus.'],[3.6,'Je pose un repère sur la terrasse. Garde-le sous tes pieds.'],[7.0,'Tes réacteurs s’allument seuls sous cinquante mètres. Largage dans trois…']];
+const COMPTE=[[.4,'Le Shaheen est sur l’île. ORDRE nous a déjà vus.'],[3.6,'Je pose un repère sur la terrasse. Garde-le sous tes pieds.'],[7.0,'Tes réacteurs s’allument seuls sous cinquante mètres. Largage dans trois…']];
 let compte=0,corps=null,auSol=0;const ecart={x:0,y:0,z:0};   // attitude du corps ; temps depuis l'atterrissage (0 = pas de largage en cours)
 function preparerChute(){
  corps=creerCorps();auSol=0;

@@ -12,7 +12,7 @@ export function prisonStoryStatus(storage=browserStorage()){
  }
  return started?'started':'unknown';
 }
-export const PRISON_RESCUE_HISTORY=' GHJU a été capturée en protégeant les survivants. LYLU, Cara et Gaby l’ont retrouvée à la prison du BIO-LAB. Trois détenus ont été évacués avec eux par le Goéland. D’autres restent enfermés derrière la porte blindée, fermée pour contenir les machines. AEGIS connaît désormais l’emplacement de la prison.';
+export const PRISON_RESCUE_HISTORY=' GHJU a été capturée en protégeant les survivants. LYLU, Cara et Gaby l’ont retrouvée à la prison du BIO-LAB. Trois détenus ont été évacués avec eux par le Shaheen. D’autres restent enfermés derrière la porte blindée, fermée pour contenir les machines. AEGIS connaît désormais l’emplacement de la prison.';
 export const PRISON_CAPTURE_HISTORY=' GHJU est restée en arrière pour protéger les survivants et a été capturée. Gaby a rejoint LYLU. Le sauvetage n’est pas encore terminé.';
 export function prisonHistorySuffix(storage){
  const status=prisonStoryStatus(storage);

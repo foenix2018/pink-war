@@ -3,11 +3,11 @@ import {createZoneProgression,stageCycleSeconds} from './campaign-zone-progressi
 import {WEAPONS,weaponAllowedForCharacter} from './game-logic.js';
 import {configureUnit} from './ligne9-mission.js';
 import {discoverNanoBlueprint} from './nano-forge.js';
-import * as L from './m10-layout.js?v=195-veille';
+import * as L from './m10-layout.js?v=195-veille-enveloppes1';
 import {bastionStatus,configureBastionRx} from './m10-bastion-rx.js?v=rx2';
 import {BASTION_ARENA,inBastionArena} from './m10-bastion-arena.js?v=1';
 const noop=()=>{};
-export function createM10Mission({game,characterId='ghju',hooks={},storage=globalThis.localStorage}={}){
+export function createM10Mission({game,characterId='ghju',hooks={},linksReady=true,storage=globalThis.localStorage}={}){
  const zones=createZoneProgression(10,L);
  const h={read:noop,setObstacles:noop,setDoor:noop,setLine:noop,openPortal:noop,say:noop,stage:noop,cue:noop,notice:noop,finish:noop,clear:noop,...hooks};
  const done=new Set(),reads=new Set(),groups=new Map();let stage=0,completed=false,hold=null,serial=10000,bastion=null,bossPhase=1,bossDefeated=false,arenaStarted=false;
@@ -21,7 +21,7 @@ export function createM10Mission({game,characterId='ghju',hooks={},storage=globa
   if(doorOpen())opened.add(BASTION_ARENA.door.id);
   const state=[...opened].sort().join('|');
   if(force||collisionState!==state){
-   const cols=L.buildCollisions({open:[...opened]});
+   const cols=L.buildCollisions({open:[...opened],linksReady});
    game.replaceObstacles(cols);h.setObstacles(cols);collisionState=state;
   }
   for(const id of ['security',...L.DOORS.map(d=>d.id)])h.setDoor(id,opened.has(id));

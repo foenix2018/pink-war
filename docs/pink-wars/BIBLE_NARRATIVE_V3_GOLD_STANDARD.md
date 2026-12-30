@@ -184,7 +184,7 @@ GHJU a été capturée pour avoir refusé d'abandonner les civils du BIO-LAB. L'
 - Au poste de surveillance, il découvre la destination de GHJU. Le verrouillage de la sortie principale le contraint à prendre les égouts. Il remonte par les pompes, les serveurs et la distribution.
 - Le hall révèle l'ampleur de la prison. GHJU aide LYLU depuis sa cellule : les deux se retrouvent, Gaby rejoint GHJU et Cara accompagne LYLU. Les quelques détenus accessibles partent avec eux ; impossible de libérer toutes les cellules avant la contre-attaque.
 - ORDRE déclenche une alerte générale. Les machines affluent. Les héros escortent les détenus libérés vers le sas. Ils doivent actionner la fermeture blindée du hall pour contenir les robots, puis rejoindre la plateforme avant que d'autres renforts ne les rattrapent. La fermeture ne condamne pas les autres détenus : AEGIS connaît désormais leur emplacement.
-- Le Goéland évacue le groupe. GHJU refuse d'oublier ceux qui restent, et LYLU promet de revenir avec la Résistance. Cette promesse pourra trouver son accomplissement au soulèvement du niveau 17.
+- Le Shaheen évacue le groupe. GHJU refuse d'oublier ceux qui restent, et LYLU promet de revenir avec la Résistance. Cette promesse pourra trouver son accomplissement au soulèvement du niveau 17.
 
 > **À jouer.** Séquence d'infiltration suivie d'une évacuation sous pression ; le joueur incarne LYLU quel que soit le personnage initial. Sous-titres seuls dans les séquences narratives, ambiances sans parole. Retour au refuge avec le personnage initial après l'extraction, puis reprise au niveau 14. L'interlude n'avance pas la révélation du niveau 15. L'ancien « Interlude III — ORDRE contre-attaque » garde son identité et sa place après le niveau 16.
 

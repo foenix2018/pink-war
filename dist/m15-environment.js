@@ -1,7 +1,9 @@
+import {v103ArchitectureCollisions} from './m15-v103-architecture-spec.js';
+import {n15ClinicalEnabledCollisions} from './m15-clinical-spec.js';
 import {ridge15,ease} from './campaign-massif-sculpt.js?v=cretes-1';
-import {spaceCollisions} from './m15-spaces.js';
+import {spaceCollisions} from './m15-spaces.js?v=103';
 import {galleryCollisions,galleryShelter} from './m15-gallery.js';
-import * as L from './m15-layout.js';
+import * as L from './m15-layout.js?v=103';
 // Authoritative terrain and authored mission objects remain the sole physics sources.
 const hash=(x,z,k=0)=>{let n=Math.imul(Math.round(x*101)+k*73,374761393)+Math.imul(Math.round(z*97)-k*17,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
 const distRect=(o,x,z)=>Math.hypot(Math.max(0,Math.abs(x-o.x)-o.hx),Math.max(0,Math.abs(z-o.z)-o.hz));
@@ -28,7 +30,7 @@ function buildRocks(){
 export function m15WorldCollisions(options){
  const rocks=m15RockPlan().filter(r=>r.size>=1.30);
  // Both quality profiles render every collidable rock; only small gravel can disappear.
- return [...L.buildCollisions(options),...L.RESEARCH_STATIONS,...L.FIELD_STATIONS,...spaceCollisions(),...galleryCollisions(),...rocks.map(r=>({kind:'rock',x:r.x,z:r.z,y:r.y,hx:r.size*.52,hz:r.size*.48,height:r.h*.88,navPad:.08}))];
+ return [...L.buildCollisions(options),...n15ClinicalEnabledCollisions(),...v103ArchitectureCollisions(),...L.RESEARCH_STATIONS,...L.FIELD_STATIONS,...spaceCollisions(),...galleryCollisions(),...rocks.map(r=>({kind:'rock',x:r.x,z:r.z,y:r.y,hx:r.size*.52,hz:r.size*.48,height:r.h*.88,navPad:.08}))];
 }
 const clamp01=v=>Math.min(1,Math.max(0,v));
 const eased=v=>{const t=clamp01(v);return t*t*(3-2*t);};

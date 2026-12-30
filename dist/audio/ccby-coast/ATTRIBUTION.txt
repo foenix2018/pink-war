@@ -1,0 +1,21 @@
+Oceanwavescrushing — Luftrum
+Original field recording, 16 February 2008, Kalundborg Fjord at Røsnæs.
+Source: https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg
+Original source: https://freesound.org/people/Luftrum/sounds/48412/
+License: Creative Commons Attribution 3.0 Unported (CC BY 3.0).
+https://creativecommons.org/licenses/by/3.0/
+Original WAV/OGG published as Ogg 120 s; exact Wikimedia file:
+https://upload.wikimedia.org/wikipedia/commons/f/f1/Oceanwavescrushing.ogg
+Original SHA-1 = 3a598af423610eefef04c06bed6bcd6be8a28680 (matches Wikimedia file data)
+Original SHA-256 = 2a56648817264b6caa30426baa2245a03041b1febe9faa7b9235d7cc539aa9ca
+Adaptation for Pink Wars: extracted 00:05–00:41; mono 22.05 kHz; high-pass 55 Hz,
+gentle dynamics compression (threshold -20 dB, ratio 2, attack 15 ms, release 200 ms, makeup 2),
+MP3 64 kb/s; runtime 0.75 s loop crossfade. No added music or voice.
+File: ocean-surf.mp3
+SHA-256 = a66d47fb8b2d32af1dffdfa5dfb00e665201cf681739b34b3576558284ad1d01
+The recording and adaptation remain available under CC BY 3.0.
+No endorsement by Luftrum is implied.
+
+Sand & stone footsteps: existing Pink Wars CC0-1.0 recordings by Fantozzi (submitted by qubodup).
+https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+See ../cc0-surfaces/manifest.json for unchanged sample attribution and hashes.

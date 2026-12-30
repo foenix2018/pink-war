@@ -1,6 +1,7 @@
 import {campaignVoiceSeconds} from './campaign-voice.js?v=1';
-import {createM06FixtureViewBudget} from './m06-fixture-view-budget.js?v=braise-mobile-2';
-let fixtureViewBudget;
+import {createM06FixtureViewBudget} from './m06-fixture-view-budget.js?v=braise-mobile-3-forest-v115';
+let fixtureViewBudget,occludedRender;
+import {installM06OccludedRender} from './m06-occluded-render-v116.js?v=1';
 import {installCampaignSupportBudget} from './campaign-support-budget.js?v=1';
 import {requireMissionCycleEntry} from './refuge-mission-entry.js';
 await requireMissionCycleEntry(6);
@@ -594,7 +595,7 @@ function animation(t,frame){
  if(xr?.active){fixtureViewBudget?.restore();xr.update(dt,weaponFeel.state,weaponFeel.state.kick>.025?.075:0);xr.renderScope();}
  if(!framePending&&!recovering){
   sunShadows?.update(clock,game.player,{entities:[...visibleCampaignEnemies(game),game.player],heightAt:e=>game.surfaceHeight(e.x,e.z,game.time,(e.elevation||0)+.3)});
-  try{const secondary=!!xr?.active||(renderer.shadowMap.enabled&&(renderer.shadowMap.autoUpdate||renderer.shadowMap.needsUpdate));if(secondary)fixtureViewBudget?.restore();updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],wallCandidates:game?.localObstacleCandidates,floor:game?.player?.elevation});fixtureViewBudget?.update(camera,!secondary);const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
+  try{const secondary=!!xr?.active||(renderer.shadowMap.enabled&&(renderer.shadowMap.autoUpdate||renderer.shadowMap.needsUpdate));if(secondary)fixtureViewBudget?.restore();updateCampaignOptics(T,renderer,scene,camera,{enabled:running&&!paused&&!recovering&&!reading&&!xr?.active,walls:game?.obstacles||[],wallCandidates:game?.localObstacleCandidates,floor:game?.player?.elevation});fixtureViewBudget?.update(camera,!secondary);occludedRender?.update(!secondary);const result=renderer.renderAsync?renderer.renderAsync(scene,camera):renderer.render(scene,camera);
    if(result&&typeof result.then==='function'){framePending=true;result.then(()=>{framePending=false;}).catch(err=>{framePending=false;onRenderFailure(err);});}}
   catch(err){onRenderFailure(err);}
  }
@@ -686,7 +687,7 @@ async function boot(){
   if(renderer.renderAsync)await renderer.renderAsync(scene,camera);else renderer.render(scene,camera);
   const templatePrep=await primeCampaignEnemyTemplates(enemyFactory,game,L,{chapter:6,compact:!!(profile.phone||profile.tablet||profile.headset||navigator.maxTouchPoints>1),headset:!!profile.headset});
   if(params.has('debug'))window.__pwEnemyTemplatePrep=templatePrep;
-  if(compactFixtures)fixtureViewBudget=createM06FixtureViewBudget(T,art.root);
+  if(compactFixtures){fixtureViewBudget=createM06FixtureViewBudget(T,art.root);if(!low())try{occludedRender=installM06OccludedRender(T,renderer,scene,camera,art.root,baseCollisions);}catch(e){console.warn('M06 / occlusion de rendu optionnelle',e);}}
   bootStep='prêt';window.__pwDiag?.phase?.(bootStep);hud.hidden=false;started=true;requestAnimationFrame(animation);
   touchControls=createPinkWarsTouch(canvas,{onAimView:a=>a==='enter'?view==='third'&&!!changeView('fps'):view==='fps'&&!!changeView('third'),onFire:down=>{if(down)audioReady();heldFire=down;if(down)firePressQueued=true;},onJump:()=>{jumpQueued=true;},onInteract:()=>interact(),
    onNext:()=>game.cycleWeapon(),onReload:()=>game.reload(),onCrouch:()=>{crouchQueued=true;},onView:()=>changeView(),onPause:()=>pauseMission(),onAim:down=>{if(down)audioReady();mouseAim=down;}});
@@ -768,7 +769,7 @@ window.__PINK_M06=Object.freeze({
   position:game&&{x:+game.player.x.toFixed(2),z:+game.player.z.toFixed(2),elevation:+game.player.elevation.toFixed(2)},
   weapon:game?.weapon.id,ammo:game?.ammo[game.weaponIndex],enemies:game?.enemies.length,kills:game?.kills,opened:mission?.opened,done:mission?.done,reads:mission?.reads,
   hold:mission?.hold,pending:mission?.pending,groups:mission?.groups(),n08:mission?.n08,reading,vr:!!xr?.active,lamp:lampOn,subtitle:subtitle&&{who:subtitle.who,text:subtitle.text},queued:subtitles.length,
-  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render,heroPose:heroPoseGate.stats(),fixtureViewBudget:fixtureViewBudget?.stats()}),
+  backend:renderer?rendererBackend(renderer):null,rig:!!playerRig,art:art?.stats(),shadows:sunShadows?.stats(),render:renderer?.info?.render,heroPose:heroPoseGate.stats(),fixtureViewBudget:fixtureViewBudget?.stats(),occludedRender:occludedRender?.stats()}),
  // QA hooks (?debug=1): move the player, look, clear an encounter, fast-forward the mission clock, use an interaction.
  debug:params.has('debug')?{arrivalWarmup:()=>arrivalWarmup?.stats(),projectileMeshes:()=>projectileMeshes?.stats(),cover:()=>playerCover.snapshot(),teleport:(x,z)=>{Object.assign(game.player,{x,z,elevation:traversal.height(x,z),grounded:true,verticalSpeed:0});snapCamera();if(game.state==='playing'){game.step(1/60,{});mission.update(1/60);}},
   look:(y,p)=>{yaw=y;pitch=p;snapCamera();},clear:(keepBoss=false)=>{game.enemies=game.enemies.filter(e=>keepBoss&&e.n08);mission.update(1/60);},
@@ -778,5 +779,5 @@ window.__PINK_M06=Object.freeze({
 });
 if(params.get('manual')!=='1'){startButton.disabled=true;void boot();}
 
-window.addEventListener('pagehide',e=>{if(!e.persisted){art?.cancelYardPreparation?.();fixtureViewBudget?.restore();supportBudget?.dispose();arrivalWarmup?.reset();arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();foundryVigie?.dispose();}});
+window.addEventListener('pagehide',e=>{if(!e.persisted){art?.cancelYardPreparation?.();fixtureViewBudget?.restore();occludedRender?.dispose();supportBudget?.dispose();arrivalWarmup?.reset();arrivalPresentation?.dispose();cityBed?.dispose();ambience?.dispose();foundryVigie?.dispose();}});
 
